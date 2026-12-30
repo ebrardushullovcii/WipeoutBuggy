@@ -10,7 +10,7 @@ OBJ := $(GAMEOBJ) $(patsubst $(H)/engine/%.cpp,$(OUT)/engine/%.o,$(wildcard $(H)
 
 out/trip.js: $(OBJ) $(wildcard $(H)/../data/*.csv) $(wildcard $(H)/art/*.json)
 	@mkdir -p out
-	em++ -O2 $(OBJ) -o $@ -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=256MB -sSTACK_SIZE=4MB -sMODULARIZE -sEXPORT_NAME=Trip -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPF32,UTF8ToString,setValue,getValue -sENVIRONMENT=web -sUSE_ZLIB=1 \
+	em++ -O2 $(OBJ) -o $@ -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=256MB -sSTACK_SIZE=4MB -sMODULARIZE -sEXPORT_NAME=Trip -sEXPORTED_FUNCTIONS=_main,_malloc,_free -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPF32,HEAP32,UTF8ToString,setValue,getValue -sENVIRONMENT=web -sINCOMING_MODULE_JS_API=wasmBinary,print,printErr -sUSE_ZLIB=1 \
 		--embed-file $(H)/../data@/game/data --embed-file $(H)/../Game/Config@/game/Game/Config --embed-file $(H)/art@/harness/art
 
 $(OUT)/stamp: $(H)/engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
@@ -25,6 +25,6 @@ $(OUT)/engine/%.o: $(H)/engine/%.cpp $(wildcard $(H)/engine/*.h)
 	@mkdir -p $(@D); em++ $(FLAGS) -c $< -o $@
 $(OUT)/own/%.o: $(H)/%.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); em++ $(FLAGS) -MMD -MP -include-pch $(OUT)/game.pch -c $< -o $@
-$(OUT)/TripWeb.o: TripWeb.cpp $(OUT)/stamp
+$(OUT)/TripWeb.o: TripWeb.cpp $(H)/TripBot.h $(OUT)/stamp
 	em++ $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 -include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d) $(OUT)/TripWeb.d

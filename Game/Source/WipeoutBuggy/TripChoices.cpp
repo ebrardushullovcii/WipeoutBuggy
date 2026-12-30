@@ -8,8 +8,8 @@
 
 int32 ARoadTrip::Need() const
 {
-	// Distance pays a star every 24 m. Early rises come from driving alone, later ones need kills.
-	const float Cost = Rank <= 4 ? 7.f + (Rank - 1) * 3.f : 19.f + (Rank - 5) * 6.f;
+	// Four picks in the first minute, then about two a minute while the crowd and what it pays keep growing.
+	const float Cost = Rank <= 4 ? 18.f + (Rank - 1) * 24.f : 120.f * FMath::Pow(1.2f, float(Rank - 5));
 	return FMath::Max(1, FMath::RoundToInt(Cost / TripSettings::XpRate));
 }
 
@@ -20,6 +20,7 @@ void ARoadTrip::OfferLevel()
 	Xp -= Need(); ++Rank;
 	if (FirstPick < 0.f) FirstPick = News.RoundSeconds;
 	bLevelPick = true;
+	HealCar(MaxHealth * .1f); // a level is also a breather
 	SelectedCard = 0;
 	Chests->Open();
 	ArrangeCards();

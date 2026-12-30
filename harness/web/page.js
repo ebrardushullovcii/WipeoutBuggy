@@ -51,7 +51,7 @@ const many = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.count 
 const lit = (c, x) => new THREE.MeshLambertMaterial({ color: c, ...x }), glow = (c, x) => new THREE.MeshBasicMaterial({ color: c, ...x });
 const starShape = new THREE.Shape(); for (let i = 0; i < 10; ++i) { const a = i * Math.PI / 5, r = i % 2 ? .45 : 1; starShape[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
 const stars = many(new THREE.ExtrudeGeometry(starShape, { depth: .3, bevelEnabled: false }), glow(0xffc928), 1500), chests = many(new THREE.BoxGeometry(1, .7, .7), lit(0xffffff), 40), drops = many(new THREE.IcosahedronGeometry(.5, 1), glow(0x5cc8ff), 800),
-	rings = many(new THREE.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }), 60), puffs = many(new THREE.IcosahedronGeometry(.5, 1), lit(0xffffff, { transparent: true, opacity: .45, depthWrite: false }), 1500),
+	rings = many(new THREE.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }), 60), puffs = many(new THREE.IcosahedronGeometry(.5, 1), lit(0xffffff, { transparent: true, opacity: .16, depthWrite: false }), 1500),
 	marks = many(new THREE.ConeGeometry(.35, .8, 4).rotateX(Math.PI), glow(0xffffff), 60);
 const shapes = {}, SHAPE = [[/Sphere|Ball|Coconut|Bubble|Drop|Glob|Orb|Puff|Meteor/i, () => new THREE.IcosahedronGeometry(.5, 2)], [/Cylinder|Ring|Wave|Pool|Slick|Ripple|Trail/i, () => new THREE.CylinderGeometry(.5, .5, .3, 20)], [/Cone|Flame|Tornado/i, () => new THREE.ConeGeometry(.5, 1, 12)], [/Plane/i, () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)], [/./, () => new THREE.BoxGeometry(.5, .5, .5)]];
 const paint = n => new THREE.Color().setHSL([...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997, .75, .55);
@@ -83,7 +83,7 @@ const wasm = await get('trip.wasm'), game = await window.Trip({ wasmBinary: wasm
 for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['land', N, [N, N, N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
 const num = game._malloc(4), list = (f, w) => { const p = f(num) >> 2, n = game.getValue(num, 'i32'); return [game.HEAPF32.subarray(p, p + n * w), n]; };
 let seed = +(Q.get('seed') || 1 + Math.floor(Math.random() * 9999)), alive = false, robot = Q.has('auto'), all = Q.has('all') ? 0 : 1, T = null, names = [];
-const SETS = [['How many surfers', 0, 1, .25, 4, .25], ['How fast they run', 1, 1, .4, 3, .1], ['How fast you level up', 2, 1, .5, 4, .25], ['Seconds between crossing waves', 3, 13, 4, 40, 1], ['XP for clean landings', 4, 1, 0, 4, .25], ['Seconds between bosses', 7, 180, 20, 300, 10]];
+const SETS = [['How many surfers', 0, 1, .25, 4, .25], ['How fast they run', 1, 1, .4, 3, .1], ['How fast you level up', 2, 1, .5, 4, .25], ['Seconds between crossing waves', 3, 13, 4, 40, 1], ['XP for clean landings', 4, 1, 0, 4, .25], ['How fast the big ones get tougher', 9, 1, 0, 4, .25], ['Boss health', 10, 1, .25, 4, .25], ['Seconds between bosses', 7, 180, 20, 300, 10]];
 function start() {
 	for (const g of tiles.values()) scene.remove(g); tiles.clear(); names = [];
 	alive = !!trip.open(seed, all); if (robot && trip.robot) trip.robot(1);
@@ -170,5 +170,5 @@ $('try').addEventListener('click', e => { const b = e.target.closest('button'); 
 start(); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = true;
 function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) return false; T = JSON.parse(trip.text()); hud(); show(dt); return true; }
 let last = 0;
-if (Q.has('film')) window.film = { step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, names: () => names, renderer };
+if (Q.has('film')) window.film = { step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, names: () => names, counts: () => Object.entries(shapes).map(([n, m]) => n + ':' + m.count + ':' + [...m.instanceMatrix.array.slice(0, 16)].map(v => v.toFixed(1)).join(',')).join('\n'), renderer };
 else requestAnimationFrame(function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; frame(dt, input()); requestAnimationFrame(loop); });

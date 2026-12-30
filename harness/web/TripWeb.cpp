@@ -1,6 +1,7 @@
 // Road Trip to drive in a browser: the game's own C++ on the small engine, as WebAssembly. page.html draws what these functions hand out.
 // It is for trying out how the mode plays, long before Unreal has the level. Nothing of the game knows about it.
 #include "Stage.h"
+#include "TripBot.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraComponent.h"
@@ -28,6 +29,7 @@ namespace
 	std::map<const UStaticMesh*, int> NameOf;
 	std::vector<UStaticMeshComponent*> Drawn;
 	int32 Again = 0;
+	bool bRobot = false; FTripBot Bot;
 
 	FString Clean(const FString& S) { return S.Replace(TEXT("\\"), TEXT("\\\\")).Replace(TEXT("\""), TEXT("\\\"")).Replace(TEXT("\n"), TEXT(" ")); }
 	void Say(const char* Key, const FString& V) { Text += (Text.size() > 1 ? ",\"" : "\"") + std::string(Key) + "\":\"" + ToUtf8(*Clean(V)) + "\""; }
@@ -66,11 +68,13 @@ OUT int trip_step(float Dt, float Gas, float Steer, int Boost, int Drift)
 	if (!Trip) return 0;
 	FBuggyInput& In = Trip->Car()->AutoInput;
 	In.Throttle = Gas; In.Steer = Steer; In.bBoost = Boost; In.bDrift = Drift;
+	if (bRobot) Bot.Drive(*Trip, Dt);
 	FStage::World->Step(Dt);
 	if (FStage::bQuit) { Trip = nullptr; return 0; }
 	return 1;
 }
 
+OUT void trip_robot(int On) { bRobot = On; Bot = FTripBot(); }
 /** The keys of the cards, the pause and the end, by Unreal's name. Nothing else goes this way. */
 OUT int trip_key(const char* Name) { return Trip && Trip->Press(FKey(FName(FString(Name)))); }
 OUT void trip_do(int What, int Which)
@@ -82,7 +86,7 @@ OUT void trip_do(int What, int Which)
 OUT void trip_set(int What, float V)
 {
 	using namespace TripSettings;
-	if (What == 0) Density = V; else if (What == 1) Speed = V; else if (What == 2) XpRate = V; else if (What == 3) RowTime = V; else if (What == 4) Tricks = V; else if (What == 5) bPowers = V > 0; else if (What == 6) bChases = V > 0; else if (What == 7) BossPeriod = V; else if (What == 8) Limit = int32(V);
+	if (What == 0) Density = V; else if (What == 1) Speed = V; else if (What == 2) XpRate = V; else if (What == 3) RowTime = V; else if (What == 4) Tricks = V; else if (What == 5) bPowers = V > 0; else if (What == 6) bChases = V > 0; else if (What == 7) BossPeriod = V; else if (What == 8) Limit = int32(V); else if (What == 9) Tough = V; else if (What == 10) BossTough = V;
 }
 
 /** Camera and car: place and turn of each, then how wide the camera sees. */

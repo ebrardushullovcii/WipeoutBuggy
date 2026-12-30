@@ -35,7 +35,7 @@ UObject* FindAsset_(const FString& Path, UClass* Want)
 	if (Path.StartsWith(TEXT("/Game/Art/Crowd/")) && Path.EndsWith(TEXT("_0"))) { UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); return Out = M; }
 #if defined(WB_PLAYABLE)
 	// The page in web/ draws what the game shows. It only needs the names: a model without a shape stops nobody.
-	if (Want == UStaticMesh::StaticClass() && Path.StartsWith(TEXT("/Game/Art/"))) return Out = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path)));
+	if ((Want == UStaticMesh::StaticClass() && Path.StartsWith(TEXT("/Game/Art/"))) || Path.StartsWith(TEXT("/Game/Art/Props/"))) return Out = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path)));
 #endif
 	if (!Path.StartsWith(TEXT("/Engine/BasicShapes/")) || Path.Contains(TEXT("Material"))) return nullptr;
 	UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); M->Solid_ = std::make_shared<FSolid>();
@@ -56,6 +56,9 @@ bool HasAsset_(const FString& Path)
 		static const std::string Packed = [] { std::string B; FHarnessFiles::Read(FHarnessFiles::Project + "/Config/DefaultGame.ini", B); return B; }();
 		return Packed.find("\"" + ToUtf8(*Path) + "\"") != std::string::npos;
 	}
+#if defined(WB_PLAYABLE)
+	if (Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Items/"))) return true;
+#endif
 	if (Path.StartsWith(TEXT("/Game/Maps/"))) return true;
 	if (Path == TEXT("/Game/Art/Driver/Driver") || (Path.StartsWith(TEXT("/Game/Art/Drivers/")) && Path.EndsWith(TEXT("/Driver")))) return true;
 	if (Path == TEXT("/Game/Art/Car/Body") || (Path.StartsWith(TEXT("/Game/Art/Cars/")) && Path.EndsWith(TEXT("/Body")))) return true;

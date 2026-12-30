@@ -42,6 +42,10 @@ namespace
 			[] { return Density; }, [](double V) { Density = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Hunter speed"), TEXT("x"), "TripPace", .1, .2, 4, 1,
 			[] { return Speed; }, [](double V) { Speed = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How fast the big ones get tougher"), TEXT("x"), "TripTough", .25, 0, 6, 2,
+			[] { return Tough; }, [](double V) { Tough = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Boss health"), TEXT("x"), "TripBossTough", .25, .25, 6, 2,
+			[] { return BossTough; }, [](double V) { BossTough = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Crossing wave interval"), TEXT("s"), "TripRows", 1, 3, 60, 0,
 			[] { return RowTime; }, [](double V) { RowTime = float(V); }).Starts(13).EveryCar();
 		P.Number(TEXT("Level-up speed"), TEXT("x"), "TripXp", .25, .25, 8, 2,
@@ -57,7 +61,7 @@ namespace
 			P.Action(Name, [Me, Act] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) (R->*Act)(); }).When(OnTrip);
 		};
 		Try(TEXT("Give the next level on touchdown"), &ARoadTrip::GiveLevel);
-		Try(TEXT("Send a crossing wave"), &ARoadTrip::CrossRoad);
+		Try(TEXT("Send a crossing wave, a wall or two packs"), &ARoadTrip::CrossRoad);
 		Try(TEXT("Send a prize"), &ARoadTrip::SendPrize);
 		Try(TEXT("Call the next boss"), &ARoadTrip::SkipToBoss);
 	}, ShowTrip);

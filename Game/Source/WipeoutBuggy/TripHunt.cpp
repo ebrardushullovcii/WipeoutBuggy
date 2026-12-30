@@ -26,40 +26,96 @@ FVector2f ARoadTrip::Ahead(float Metres, float Offset) const
 
 FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 {
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, 1.f + .08f * (WaveNow - 1));
+	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
+	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
+	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, 1.f + .05f * (WaveNow - 1) * WaveNow);
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
-	S.Mood = ESurferMood::Chase;
+	// They climb out of the ground, so nobody is simply there from one picture to the next.
+	S.Mood = Info.bBoss ? ESurferMood::Chase : ESurferMood::GetUp;
+	S.MoodTime = 0.f;
 	S.Left = FVector::Dist2D(S.Pos, Buggy->GetActorLocation()) * .01f;
 	return S;
 }
 
+float ARoadTrip::ToughNow() const
+{
+	const float Minutes = News.RoundSeconds / 60.f;
+	return 1.f + TripSettings::Tough * (.2f * Minutes + .13f * Minutes * Minutes);
+}
+
+FName ARoadTrip::NextHunter()
+{
+	// Little ones never get tougher, so you feel how strong you've become. What changes is how many big ones walk among them.
+	const float Minutes = News.RoundSeconds / 60.f, Roll = Dice.FRand();
+	float Share = FMath::Clamp((Minutes - 1.f) * .025f, 0.f, .16f);
+	if (Roll < Share) return "CarHunter";
+	Share += FMath::Clamp((Minutes - 1.5f) * .03f, 0.f, .22f);
+	if (Roll < Share) return Dice.FRand() < .7f ? "SurferNoodles" : "RubberSurfer";
+	Share += FMath::Clamp((Minutes - 6.f) * .006f, 0.f, .03f);
+	if (Roll < Share) return "SurferKitchen";
+	return Dice.FRand() < .3f ? "SmallSurfer" : "Surfer";
+}
+
 void ARoadTrip::CrossRoad()
 {
-	// A fixed crossing point, never a homing wall. Read the row, then swerve, jump or boost.
+	// A row that rides across, a wall that stands in the way, or two packs that close in from both sides. All of them stay where they were sent:
+	// read them, then swerve, jump or boost.
+	const int32 Kind = News.RoundSeconds < 40.f ? 0 : Dice.RandRange(0, 2);
 	const float Pace = float(Buggy->GetState().Velocity.Size2D() * .01);
 	const float Side = Dice.FRand() < .5f ? -1.f : 1.f;
 	const FVector2f F = Heading(*Buggy), Across(-F.Y * Side, F.X * Side);
-	const int32 Wide = FMath::Min(4 + WaveNow, 12);
-	const float Far = FMath::Max(Pace * 2.f, 18.f);
-	const int32 Gap = Dice.RandRange(-Wide + 1, Wide - 1);
-	for (int32 i = -Wide; i <= Wide && Surfers->Alive() < TripSettings::Limit; ++i)
+	const auto Room = [this] { return Surfers->Alive() < TripSettings::Limit; };
+	if (Kind == 0)
 	{
-		if (FMath::Abs(i - Gap) <= 1) continue;
-		const FVector2f From = Ahead(Far, Side * (i * 2.1f - 27.f));
-		FSurfer& Rider = Send("Surfer", From);
-		Rider.Vel = FVector(Across.X * 1350., Across.Y * 1350., 0.);
-		Rider.SoftUntil = Surfers->Clock() + 3.8;
-		Rider.bRodeToCar = true;
+		const int32 Wide = FMath::Min(5 + WaveNow, 14);
+		const float Far = FMath::Max(Pace * 2.f, 18.f);
+		const int32 Gap = Dice.RandRange(-Wide + 1, Wide - 1);
+		for (int32 i = -Wide; i <= Wide && Room(); ++i)
+		{
+			if (FMath::Abs(i - Gap) <= 1) continue;
+			FSurfer& Rider = Send("Surfer", Ahead(Far, Side * (i * 2.1f - 27.f)));
+			Rider.Mood = ESurferMood::Chase;
+			Rider.Vel = FVector(Across.X * 1350., Across.Y * 1350., 0.);
+			Rider.SoftUntil = Surfers->Clock() + 3.8;
+			Rider.bRodeToCar = true;
+		}
+		Say(TEXT("Crossing wave   /   Aim for the gap or jump it"));
 	}
-	Say(TEXT("Crossing wave   /   Hit boost or aim for the gap"));
+	else if (Kind == 1)
+	{
+		// Bent around the car, so turning late doesn't help. The gap is on one side.
+		const int32 Wide = FMath::Min(9 + WaveNow, 20), Gap = Dice.RandRange(-Wide + 3, Wide - 3);
+		const float Far = FMath::Max(Pace * 2.6f, 34.f);
+		for (int32 Row = 0; Row < (WaveNow > 3 ? 3 : 2); ++Row) for (int32 i = -Wide; i <= Wide && Room(); ++i)
+		{
+			if (FMath::Abs(i - Gap) <= 2) continue;
+			const float Angle = i * 1.7f / Far, R = Far + Row * 1.8f;
+			FSurfer& Linked = Send(Row == 1 && WaveNow > 2 ? "SurferNoodles" : "Surfer", Ahead(R * FMath::Cos(Angle), R * FMath::Sin(Angle)));
+			Linked.StopUntil = Surfers->Clock() + 2.8;
+			Linked.StopClip = ESurferClip::Cheer;
+		}
+		Say(TEXT("Human wall   /   Boost straight through"));
+	}
+	else
+	{
+		const int32 Each = FMath::Min(5 + 4 * WaveNow, 50);
+		const float Far = FMath::Max(Pace * 2.3f, 26.f);
+		for (int32 i = 0; i < Each * 2 && Room(); ++i)
+		{
+			const float R = 7.f * FMath::Sqrt(Dice.FRand()), A = Dice.FRand() * 2.f * UE_PI;
+			Send(i % 9 == 8 && WaveNow > 2 ? "CarHunter" : "Surfer", Ahead(Far + R * FMath::Cos(A), (i % 2 ? 1.f : -1.f) * 17.f + R * FMath::Sin(A)));
+		}
+		Say(TEXT("They're closing in from both sides"));
+	}
 }
 
 void ARoadTrip::SkipToBoss()
 {
 	if (BossId || IsOver()) return;
 	static const FName Names[] = { "SurfVan", "SharkRider", "BoardGiant", "SurferKing" };
-	FSurfer& Boss = Send(Names[BossCount % UE_ARRAY_COUNT(Names)], Ahead(58.f), 1.f + .4f * BossCount);
+	FSurfer& Boss = Send(Names[BossCount % UE_ARRAY_COUNT(Names)], Ahead(58.f), TripSettings::BossTough * 8.f * FMath::Pow(4.f, float(BossCount)));
 	BossId = Boss.Id;
 	LastBoss = News.RoundSeconds;
 	NextDash = LastBoss + 2.5f;
@@ -121,9 +177,9 @@ void ARoadTrip::Hunt(float Dt)
 	}
 	const float Minute = Time / 60.f;
 	const bool bStress = Test && Test->Crowd > 0;
-	const float Rate = bStress ? 450.f : (5.f + FMath::Min(60.f, Minute * 6.f)) * TripSettings::Density;
-	AddTime = FMath::Min(10.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
-	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((38.f + 1.65f * Time) * TripSettings::Density));
+	const float Rate = bStress ? 450.f : FMath::Min(200.f, 5.5f + 5.f * Minute + 2.4f * Minute * Minute) * TripSettings::Density;
+	AddTime = FMath::Min(20.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
+	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((40.f + .7f * Time + .0065f * Time * Time) * TripSettings::Density));
 	while (AddTime >= 1.f && Surfers->Alive() < Target)
 	{
 		AddTime -= 1.f;
@@ -131,9 +187,8 @@ void ARoadTrip::Hunt(float Dt)
 		const float Speed = Buggy->GetState().Velocity.Size2D();
 		const float Arc = Speed < 450.f || Dice.FRand() < .2f ? 180.f : 48.f;
 		const float Angle = Dice.FRandRange(-Arc, Arc) * UE_PI / 180.f;
-		const float R = Dice.FRandRange(23.f, 48.f) + FMath::Min(Speed * .005f, 20.f);
-		const FName Kind = WaveNow >= 2 && Dice.FRand() < .09f ? FName("CarHunter") :
-			(Dice.FRand() < .25f ? FName("SmallSurfer") : FName("Surfer"));
+		const float R = Dice.FRandRange(30.f, 52.f) + FMath::Min(Speed * .01f, 25.f);
+		const FName Kind = NextHunter();
 		Send(Kind, Ahead(R * FMath::Cos(Angle), R * FMath::Sin(Angle)));
 	}
 }
@@ -197,9 +252,12 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 	const FVector2f To(CarAt.X - S.Pos.X, CarAt.Y - S.Pos.Y);
 	const float Dist = To.Size();
 	S.Left = Dist * .01f;
-	if (Dist > 12800.f)
+	// Whoever the car has left behind turns up ahead of it again.
+	const bool bBehind = Dist > 6500.f && To.X * Motion.X + To.Y * Motion.Y > 0. && Motion.SizeSquared2D() > 700. * 700.;
+	if (!S.Info->bBoss && S.Id != HuntId && (Dist > 12800.f || bBehind))
 	{
-		const FVector2f P = Ahead(Dice.FRandRange(57.f, 85.f), Dice.FRandRange(-41.f, 41.f));
+		const FVector2f P = Ahead(Dice.FRandRange(50.f, 80.f), Dice.FRandRange(-38.f, 38.f));
+		C.SetMood(S, ESurferMood::GetUp);
 		S.Pos = S.Was = FVector(P.X, P.Y, FloorAt(P));
 		S.bSwinging = false;
 		return;

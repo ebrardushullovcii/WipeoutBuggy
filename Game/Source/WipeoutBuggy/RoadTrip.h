@@ -84,6 +84,9 @@ private:
 	bool bWasBoosting = false;
 	FName Pocket;
 	int32 Need() const;
+	/** How much more the big ones take by now. */
+	float ToughNow() const;
+	FName NextHunter();
 	void TravelStep(float Dt);
 	void Hunt(float Dt);
 	void CrowdStep(float Dt);
