@@ -1,6 +1,8 @@
 #include "MenuScreens.h"
 #include "Dom/JsonObject.h"
 #include "PlayLog.h"
+#include "Engine/GameInstance.h"
+#include "TunePanel.h"
 #include "RaceData.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -694,10 +696,15 @@ void SMenuScreens::Title(FPainter& P)
 		FString Label = TEXT("Version ") + NumberText;
 		FDateTime Date;
 		if (Stamp->TryGetStringField(TEXT("version"), Version) && FDateTime::ParseIso8601(*Version.Left(10), Date))
-			Label += FString::Printf(TEXT(" · %d %s"), Date.GetDay(), *Date.ToString(TEXT("%B %Y")));
+			Label += TEXT(" · ") + Date.ToFormattedString(TEXT("%e %B %Y"));
 		return Label;
 	}();
-	if (!Release.IsEmpty()) P.Text(Release, { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+	if (!Release.IsEmpty())
+	{
+		const UGameInstance* Game = Owner.IsValid() ? Owner->GetGameInstance() : nullptr;
+		const UTunePanel* Tuning = Game ? Game->GetSubsystem<UTunePanel>() : nullptr;
+		if (!Tuning || !Tuning->IsOpen()) P.Text(Release, { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+	}
 #endif
 	if (!Me().Notice.IsEmpty())
 	{
