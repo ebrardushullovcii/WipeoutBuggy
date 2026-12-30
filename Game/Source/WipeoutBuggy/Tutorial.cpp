@@ -26,7 +26,7 @@ const TCHAR* FTutorial::Text(ETip Tip)
 	case ETip::Flip: return TEXT("Jump and hold this in the air to flip.");
 	case ETip::Goal: return TEXT("Set goals on both paths. Towers use their own XP first.");     // the panel says which button
 	case ETip::Last: return TEXT("Last wave! Keep them away from the tank.");
-	case ETip::Start: return TEXT("Start wave 1. Defend the tank!");
+	case ETip::Start: return TEXT("Start wave 1. Guard the tank above the garage!");
 	default: return TEXT("");
 	}
 }
