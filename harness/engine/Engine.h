@@ -141,6 +141,18 @@ class UPrimitiveComponent : public USceneComponent
 };
 class UMeshComponent : public UPrimitiveComponent { ENGINE_CLASS(UMeshComponent, UPrimitiveComponent) void GetUsedTextures(TArray<UTexture*>&, int) const {} int32 GetNumOverrideMaterials() const { return OverrideMaterials.Num(); } TArray<FName> GetMaterialSlotNames() const { return {}; } int32 GetMaterialIndex(FName) const { return INDEX_NONE; } TArray<TObjectPtr<UMaterialInterface>> OverrideMaterials; void SetOverlayMaterial(UMaterialInterface*) {} void EmptyOverrideMaterials() { Mats_.Reset(); } void SetScalarParameterValueOnMaterials(FName, float) {} void SetVectorParameterValueOnMaterials(FName, FVector) {} };
 class UStaticMeshComponent : public UMeshComponent { ENGINE_CLASS(UStaticMeshComponent, UMeshComponent) void WakeAllRigidBodies() {} int32 ForcedLodModel = 0; float StreamingDistanceMultiplier = 1; bool bEvaluateWorldPositionOffset = true; TObjectPtr<UStaticMesh> Mesh_; virtual bool SetStaticMesh(UStaticMesh* M) { if (Mesh_ == M) return false; Mesh_ = M; Stale_(); UpdateBounds(); return true; } TObjectPtr<UStaticMesh> GetStaticMesh() const { return Mesh_; } void SetForcedLodModel(int32) {} void ResetSceneVelocity() {} void SetWorldPositionOffsetDisableDistance(int32) {} void GetLocalBounds(FVector&, FVector&) const; void SetEvaluateWorldPositionOffset(bool) {} FBoxSphereBounds CalcBounds(const FTransform&) const override; void MakeSolid_(FSolid&) const override; UMaterialInterface* GetMaterial(int32) const override; int32 GetNumMaterials() const override; UBodySetup* GetBodySetup() override; };
+/** Ground made while playing, like Road Trip's land: triangles that stop from the side they look to. Everything that is only drawn is forgotten. */
+struct FProcMeshTangent {};
+class UProceduralMeshComponent : public UMeshComponent
+{
+	ENGINE_CLASS(UProceduralMeshComponent, UMeshComponent) bool bUseComplexAsSimpleCollision = true, bUseAsyncCooking = false; std::shared_ptr<FTriMesh> Shape_;
+	/** Unreal shows the side from which the corners go clockwise. The small engine's triangles go the other way round, see FStage::LoadMap. */
+	void CreateMeshSection(int32 Section, const TArray<FVector>& Points, const TArray<int32>& Corners, const TArray<FVector>&, const TArray<FVector2D>&, const TArray<FColor>&, const TArray<FProcMeshTangent>&, bool bCollision)
+	{
+		check(Section == 0); Shape_.reset(); if (bCollision) { Shape_ = std::make_shared<FTriMesh>(); Shape_->bOneSide = true; for (int32 i = 0; i + 2 < Corners.Num(); i += 3) Shape_->Tris.push_back({ FVector3f(Points[Corners[i]]), FVector3f(Points[Corners[i + 2]]), FVector3f(Points[Corners[i + 1]]) }); } Stale_(); Solid();
+	}
+	void ClearAllMeshSections() { Shape_.reset(); Stale_(); } void MakeSolid_(FSolid& S) const override { if (Shape_) S.Mesh = Shape_; }
+};
 /** Many copies of one model. Only drawn, so the copies are counted and otherwise forgotten, unless somebody asks where they are. */
 // What Unreal hands to the graphics card for a pool. Nothing is drawn here, so nobody asks for it.
 enum EShaderPlatform : uint16 { SP_NumPlatforms }; struct FInstanceUpdateComponentDesc { struct { bool bAnyMaterialHasWorldPositionOffset = false; } PrimitiveMaterialDesc; FBoxSphereBounds StaticMeshBounds; };

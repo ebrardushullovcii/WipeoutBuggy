@@ -1,6 +1,5 @@
 #include "TripGround.h"
 
-#if !defined(WB_HARNESS)
 #include "Async/Async.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
@@ -211,23 +210,3 @@ TSharedPtr<FTripGround> FTripGround::Make(AActor& Owner, TSharedPtr<const FEndle
 {
 	return MakeShared<TripGround::FStream>(Owner, Land);
 }
-#else
-namespace
-{
-	class FFormulaFloor final : public FTripGround
-	{
-		TSharedPtr<const FEndlessLand> Source;
-	public:
-		explicit FFormulaFloor(TSharedPtr<const FEndlessLand> Land) : Source(Land) {}
-		void Follow(const FVector&) override {}
-		void PrepareLanding(const FVector&) override {}
-		float Floor(const FVector2f& At) const override { return Source->Height(At); }
-		int32 Built() const override { return 0; }
-	};
-}
-
-TSharedPtr<FTripGround> FTripGround::Make(AActor&, TSharedPtr<const FEndlessLand> Land)
-{
-	return MakeShared<FFormulaFloor>(Land);
-}
-#endif

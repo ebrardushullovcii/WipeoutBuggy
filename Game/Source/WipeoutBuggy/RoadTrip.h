@@ -58,6 +58,8 @@ public:
 	void SendPrize();
 	void CrossRoad();
 	void Visit(int32 Zone);
+	/** F1: whether this trip has been to that kind of land. */
+	FString StopLabel(int32 Zone) const;
 	float FloorAt(const FVector2f& At) const;
 
 private:

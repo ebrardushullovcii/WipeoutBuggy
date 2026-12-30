@@ -69,7 +69,7 @@ public:
 			{W - 249, 34}, EFont::Sign, 39, Cream, EAlign::Center);
 		P.Text(Goals, {W - 249, 92}, EFont::Bold, 23, Mustard, EAlign::Center);
 		P.Plate(EPlate::Navy, {28, H - 198}, {432, 170});
-		P.Text(FString::Printf(TEXT("%d km/h"), FMath::RoundToInt(State.Velocity.Size2D() * .036)), {54, H - 184}, EFont::Sign, 40);
+		P.Text(FString::Printf(TEXT("%d km/h"), FMath::RoundToInt32(State.Velocity.Size2D() * .036)), {54, H - 184}, EFont::Sign, 40);
 		P.Text(FString::Printf(TEXT("%d KOs"), R.News.Kills), {432, H - 171}, EFont::ExtraBold, 25, Mustard, EAlign::Right);
 		P.Text(TEXT("CAR"), {54, H - 116}, EFont::Black, 21);
 		P.Bar({151, H - 111}, {277, 21}, R.CarHealth() / FMath::Max(R.CarMax(), 1.f), R.CarHealth() < R.CarMax() * .35f ? Red : Green, 8, true);

@@ -15,6 +15,11 @@ elif not levels.new_level(path):
     raise RuntimeError('Cannot make Blank')
 
 
+def props(o, **values):
+    for k, v in values.items():
+        o.set_editor_property(k, v)
+
+
 def spawn(cls, label, loc=ue.Vector(), rot=ue.Rotator()):
     a = actors.spawn_actor_from_class(cls, loc, rot)
     a.set_actor_label(label)

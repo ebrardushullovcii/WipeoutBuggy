@@ -10,6 +10,7 @@
 struct FRaceFeel {};
 #endif
 #include "RaceTrack.h"
+#include "RoadTrip.h"
 #include "Sea.h"
 #include <cstdio>
 #include <fstream>
@@ -91,7 +92,14 @@ const FJsonObject& FStage::MapInfo() { return *Info; }
 
 bool FStage::LoadMap(const std::string& Folder, const FString& Map)
 {
-	MapName = Map; const std::string Base = Folder + "/" + ToUtf8(*Map); std::string Text; if (!FHarnessFiles::Read(Base + ".json", Text)) return false; const TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(FString(Text.c_str())); if (!FJsonSerializer::Deserialize(R, Info)) return false;
+	MapName = Map;
+	// Road Trip's level has no land in it, the game makes that itself. So there is no file for it either. Like Game/Tools/build_blank.py.
+	if (Map == TEXT("Blank"))
+	{
+		static const char* Empty = R"({"pieces":[],"markers":{"PlayerStart":{"matrix":[[1,0,0,0],[0,1,0,0],[0,0,1,17.5],[0,0,0,1]]}},"geysers":[],"race":false,"desert":false,"water":-1000,"low":[-1e10,-1e10,-100],"high":[1e10,1e10,1e4]})";
+		Ground = FGround(); PieceBox.clear(); return FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(Empty)), Info);
+	}
+	const std::string Base = Folder + "/" + ToUtf8(*Map); std::string Text; if (!FHarnessFiles::Read(Base + ".json", Text)) return false; const TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(FString(Text.c_str())); if (!FJsonSerializer::Deserialize(R, Info)) return false;
 	std::ifstream F(Base + ".bin", std::ios::binary); int32 N = 0; if (!F.read(reinterpret_cast<char*>(&N), 4)) return false; FTriMesh& M = Ground.Mesh; M.Tris.resize(N); M.Piece.resize(N); std::vector<int32> S(N); F.read(reinterpret_cast<char*>(M.Tris.data()), int64(N) * 36); F.read(reinterpret_cast<char*>(M.Piece.data()), int64(N) * 4); F.read(reinterpret_cast<char*>(S.data()), int64(N) * 4); M.Surface.assign(S.begin(), S.end());
 	PieceBox.assign(Info->GetArrayField(TEXT("pieces")).Num(), FBox(ForceInit));
 	for (int32 i = 0; i < N; ++i) { FTri& T = M.Tris[i]; for (FVector3f* V : { &T.A, &T.B, &T.C }) { V->X *= 100; V->Y *= -100; V->Z *= 100; PieceBox[M.Piece[i]] += FVector(*V); } std::swap(T.B, T.C); }
@@ -135,7 +143,7 @@ UWorld* FStage::Open(const FString& Switches, uint64 Seed)
 			if (Role == TEXT("trunk")) { C->SetCollisionObjectType(ECC_WorldDynamic); C->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); C->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); } W->GroundParts_.push_back(C);
 		});
 	}
-	const FJsonObject& Marks = *Info->GetObjectField(TEXT("markers")); const double Water = Info->GetNumberField(TEXT("water")) * 100; const bool bRace = Info->GetBoolField(TEXT("race"));
+	const FJsonObject& Marks = *Info->GetObjectField(TEXT("markers")); const double Water = Info->GetNumberField(TEXT("water")) * 100; const bool bRace = Info->GetBoolField(TEXT("race")), bTrip = MapName == TEXT("Blank");
 	Place<ADriveMap>(W, FTransform(), [&](ADriveMap& D)
 	{
 		D.MapName = FName(*MapName); D.bDesert = Info->GetBoolField(TEXT("desert")) || MapName == TEXT("Redwater"); const FVector A = Cm(Info->GetArrayField(TEXT("low"))), B = Cm(Info->GetArrayField(TEXT("high"))); D.PlayMin = FVector(FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y), A.Z); D.PlayMax = FVector(FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y), B.Z); D.WaterLevel = float(Water);
@@ -148,10 +156,10 @@ UWorld* FStage::Open(const FString& Switches, uint64 Seed)
 		const FJsonObject& O = *G->AsObject(); const FVector At = Cm(O.GetArrayField(TEXT("at")));
 		Place<AGeyser>(W, FTransform(At), [&](AGeyser& Y) { Y.Launch = Cm(Info->GetArrayField(TEXT("launch"))); Y.Radius = float(O.GetNumberField(TEXT("radius")) * 100); if (const TSharedPtr<FJsonObject>* Gun; Info->TryGetObjectField(TEXT("cannon"), Gun)) { Y.Target = Cm((*Gun)->GetArrayField(TEXT("target"))); Y.Seconds = float((*Gun)->GetNumberField(TEXT("seconds"))); Y.Muzzle = At - FVector(0, 0, 130) + Cm((*Gun)->GetArrayField(TEXT("muzzle"))); } });
 	}
-	Place<ASea>(W, FTransform(FVector(0, 0, Water)), [&](ASea& S) { S.AreaMin = Floor.Min - FVector(9000, 9000, 0); S.AreaMax = Floor.Max + FVector(9000, 9000, 0); });
+	if (!bTrip) Place<ASea>(W, FTransform(FVector(0, 0, Water)), [&](ASea& S) { S.AreaMin = Floor.Min - FVector(9000, 9000, 0); S.AreaMax = Floor.Max + FVector(9000, 9000, 0); });
 
 	// ---- the player, like Unreal does when a level opens
-	ADriveGameMode* Mode = bRace ? W->SpawnActorDeferred<ARaceGameMode>(ARaceGameMode::StaticClass(), FTransform()) : W->SpawnActorDeferred<ADriveGameMode>(ADriveGameMode::StaticClass(), FTransform()); W->Mode_ = Mode; FString Error; Mode->InitGame(MapName, FString(), Error); Mode->FinishSpawning(FTransform());
+	ADriveGameMode* Mode = bRace ? W->SpawnActorDeferred<ARaceGameMode>(ARaceGameMode::StaticClass(), FTransform()) : bTrip ? W->SpawnActorDeferred<ATripGameMode>(ATripGameMode::StaticClass(), FTransform()) : W->SpawnActorDeferred<ADriveGameMode>(ADriveGameMode::StaticClass(), FTransform()); W->Mode_ = Mode; FString Error; Mode->InitGame(MapName, FString(), Error); Mode->FinishSpawning(FTransform());
 	APlayerController* C = W->SpawnActorDeferred<APlayerController>(Mode->PlayerControllerClass ? Mode->PlayerControllerClass.Get() : APlayerController::StaticClass(), FTransform()); W->Player_ = C; C->Player_ = Player; Player->PlayerController = C; C->PlayerInput = NewObject<UPlayerInput>(C); C->PlayerCameraManager = W->SpawnActor<APlayerCameraManager>(); C->PlayerCameraManager->Of_ = C; C->InputComponent = NewObject<UEnhancedInputComponent>(C); C->FinishSpawning(FTransform()); C->SetupInputComponent();
 	if (Mode->HUDClass) { FActorSpawnParameters P; P.Owner = C; C->Hud_ = W->SpawnActor<AHUD>(Mode->HUDClass, P); } Mode->RestartPlayer(C); W->Begin_(); FCoreUObjectDelegates::PostLoadMapWithWorld.Broadcast(W); return W;
 }

@@ -27,6 +27,12 @@ void ARoadTrip::Visit(int32 Zone)
 	}
 }
 
+FString ARoadTrip::StopLabel(int32 Zone) const
+{
+	if (Zone == ZoneIndex) return TEXT("Here");
+	return SeenZones & (1 << Zone) ? TEXT("Visited") : TEXT("New");
+}
+
 void ARoadTrip::Blast(float Metres, float Damage)
 {
 	const FVector P = Buggy->GetActorLocation();
