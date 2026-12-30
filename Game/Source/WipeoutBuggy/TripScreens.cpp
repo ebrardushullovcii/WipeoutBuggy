@@ -300,8 +300,12 @@ void FTripPages::Paint(const FPainter& P, const ARoadTrip& Trip, float W, float 
 			const FVector2f At(Left + (i % Wide) * 607.f, Top + (i / Wide - First) * 122.f), Size(586, 110);
 			P.Plate(G.IsFull() ? EPlate::Teal : EPlate::Navy, At, Size);
 			if (i == Selected) P.FocusRing(At, Size);
-			P.Text(G.Title, At + FVector2f(24, 12), EFont::Sign, Fit(G.Title, EFont::Sign, 26, 370.f), Mustard);
-			Block(P, G.What, At + FVector2f(24, 48), { 370, 56 }, EFont::Bold, 20, Cream, EAlign::Left);
+			// Cars have their picture from the garage, and everything else one of its own.
+			const FString Key = G.Key.ToString(), Icon = G.Kind == "Car" ? TEXT("car-") + FLootScreen::Icon(FName(*Key.RightChop(4))) : TEXT("shop-") + FLootScreen::Icon(G.Kind == "Tuning" ? FName("Tuning") : G.Key);
+			const float In = HasPicture(Icon) ? 112.f : 24.f, Wide1 = G.Kind == "Car" ? 430.f - In : 440.f - In;
+			if (In > 24.f) { if (G.Kind == "Car") P.Standing(Icon, At + FVector2f(12, 14), { 92, 82 }, FLinearColor::White); else P.Image(Icon, At + FVector2f(14, 11), { 88, 88 }); }
+			P.Text(G.Title, At + FVector2f(In, 12), EFont::Sign, Fit(G.Title, EFont::Sign, 26, Wide1), Mustard);
+			Block(P, G.What, At + FVector2f(In, 48), { Wide1, 56 }, EFont::Bold, 20, Cream, EAlign::Left);
 			if (G.Kind != "Car") Dots(P, At + FVector2f(562.f - (G.Most - 1) * 19.f - 8.f, 30), G.Level, G.Most);
 			P.Text(G.IsFull() ? FString(TEXT("Full")) : Number(G.Price), At + FVector2f(562, 56), EFont::Sign, 30, G.IsFull() ? Cream : G.bCanBuy ? Green : Foam.CopyWithNewOpacity(.55f), EAlign::Right);
 		}
