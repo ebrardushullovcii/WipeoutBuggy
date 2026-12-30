@@ -33,6 +33,7 @@ namespace RacePlane
 		float Go = 2.5f;     // how quickly it gets there, m/s2
 		float Door = 37.1f;  // seconds from the call until the door closes
 		float Lift = 4.f;    // m/s2 from then on
+		float Grace = 30.f;  // at most this many extra seconds to catch the plane
 	};
 
 	/** What it does right now. */
@@ -41,9 +42,38 @@ namespace RacePlane
 		/** Seconds since the call and since the door closed. Below zero: not yet. */
 		float Rolling = -1.f, Away = -1.f;
 		float Tail = Length + ParkedAfter, Speed = 0.f, High = 0.f, Climb = 0.f;
+		float Window = 0.f, Extra = 0.f; // usual boarding time and how much longer the player needs
 
 		bool IsRolling() const { return Rolling >= 0.f; }
 		bool IsShut() const { return Away >= 0.f; }
+
+		/** Measure once at the player's usual pace. Braking or crashing during the chase can't hold the plane up. */
+		void Start(float MetresToCall, float UsualSpeed, float AverageSpeed, const FNumbers& N)
+		{
+			Rolling = 0.f;
+			Window = LeftFor(N);
+			// A fast jump or a boost just before the call isn't a speed the car can keep up.
+			// Use the race average as a ceiling, but don't let an earlier stop drag it arbitrarily low.
+			const float Pace = std::fmax(1.f, std::fmax(.7f * UsualSpeed, std::fmin(UsualSpeed, AverageSpeed)));
+			// Give back the approach if a rival got here first. Leave a quarter of the usual
+			// boarding time to spare on the runway (about 9 seconds, or 7 with faster cars).
+			const float Runway = Tail + Rolled(Window, N) - Call;
+			Extra = std::fmax(MetresToCall, 0.f) / Pace + std::fmax(Runway / Pace - .75f * Window, 0.f);
+		}
+
+		/** Roll from the first call over the same stretch of runway. Extending only the timer
+		 * would still shut the door early when the plane runs out of road. */
+		FNumbers Chase(FNumbers N) const
+		{
+			if (Window > 0.f && Extra > 0.f && N.Grace > 0.f)
+			{
+				const float Rate = Window / (Window + std::fmin(Extra, N.Grace));
+				N.Roll *= Rate;
+				N.Go *= Rate * Rate;
+				N.Door /= Rate;
+			}
+			return N;
+		}
 
 		void Step(float Dt, const FNumbers& N)
 		{

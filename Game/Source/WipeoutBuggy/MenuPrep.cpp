@@ -11,6 +11,12 @@
 #include "Misc/PackageName.h"
 #include "RaceData.h"
 #include "RaceBonuses.h"
+#include "MenuRaceCar.h"
+#include "RaceFeel.h"
+#include "BuggyTuning.h"
+#include "CarModels.h"
+#include "Engine/GameInstance.h"
+#include "UObject/StrongObjectPtr.h"
 #include "CarStart.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -576,6 +582,65 @@ void SMenuScreens::HowHard(FPainter& P)
 
 // ---------------------------------------------------------------- driver and car
 
+FMenuRaceCar FMenuRaceCar::Preview(FName Race, FName Car, FName Driver, const TMap<FName, int32>& Levels, const UTunePanel* Panel)
+{
+	const int32 Stage = Panel ? Panel->PickedCar() : 1;
+	FCarInfo Info = FGameData::Get().Car(Car, Stage == 1 ? FCarStart::Levels(Levels) : FCarModel::Levels(Stage));
+	// Kevin's bonus isn't drawn until the start. Show the car before that draw.
+	if (!Driver.IsNone() && FGameData::Get().Table("drivers").Get(Driver).Name("Stat") == "Random") Driver = NAME_None;
+	FName Picked;
+	FRandomStream Dice(1);
+	const FRaceBonuses Stats = FRaceBonuses::Apply(Info, Driver, Picked, Dice);
+	const bool bFaster = FRaceFeel::FastFor(Race);
+	FRaceFeel::Lift(Info, bFaster);
+	// A private copy of the same plain tuning as SetTuning. Painting never changes the live car or allocates a UObject per frame.
+	static TStrongObjectPtr<UBuggyTuning> T;
+	if (!T) T.Reset(NewObject<UBuggyTuning>());
+	FCarModel::Numbers("Buggy", 1, *T);
+	Info.Drive(*T);
+	if (Panel && Stage == 1) Panel->PreviewChanges(Car, *T);
+	FRaceFeel::MakeFaster(*T, bFaster);
+	return { T->TopSpeed * 3.6f, T->BoostTopSpeed * 3.6f, T->BoostSeconds, T->EngineAccel, T->BoostAccel, Info.Health,
+		T->SideGrip, T->SteerResponse, T->BrakeAccel, T->DriftBoostPerSecond, T->Sand.TopSpeed, T->Sand.Grip,
+		T->DampingIn, T->FlipReward, T->AirSteer, T->Gravity, Stats };
+}
+
+FString FMenuRaceCar::UpgradeOffer(const FMenuRaceCar& Next) const
+{
+	TArray<FString> Gains;
+	const auto Gain = [&Gains](const TCHAR* Label, float Before, float After)
+	{
+		if (Before != After && Before > 0.f) Gains.Add(FString::Printf(TEXT("%s %s%.1f%%"), Label, After > Before ? TEXT("+") : TEXT(""), (After / Before - 1.f) * 100.f));
+	};
+	if (Top != Next.Top) Gains.Add(FString::Printf(TEXT("Top %.1f to %.1f km/h"), Top, Next.Top));
+	if (Boost != Next.Boost) Gains.Add(FString::Printf(TEXT("Boost %.1f to %.1f km/h"), Boost, Next.Boost));
+	if (Seconds != Next.Seconds) Gains.Add(FString::Printf(TEXT("Boost %.1f to %.1f s"), Seconds, Next.Seconds));
+	Gain(TEXT("Acceleration"), Pull, Next.Pull);
+	Gain(TEXT("Boost power"), Kick, Next.Kick);
+	Gain(TEXT("Grip"), Grip, Next.Grip);
+	Gain(TEXT("Steering"), Steering, Next.Steering);
+	Gain(TEXT("Braking"), Brakes, Next.Brakes);
+	Gain(TEXT("Boost from drifts"), Drift, Next.Drift);
+	Gain(TEXT("Speed on sand"), SandSpeed, Next.SandSpeed);
+	Gain(TEXT("Grip on sand"), SandGrip, Next.SandGrip);
+	Gain(TEXT("Landing damping"), Damping, Next.Damping);
+	Gain(TEXT("Boost from tricks"), Tricks, Next.Tricks);
+	Gain(TEXT("Air steering"), AirSteer, Next.AirSteer);
+	Gain(TEXT("Gravity"), Gravity, Next.Gravity);
+	Gain(TEXT("Ram damage"), Bonuses.Ram, Next.Bonuses.Ram);
+	Gain(TEXT("Damage taken from rams"), HitTaken(), Next.HitTaken());
+	if (Health != Next.Health) Gains.Add(FString::Printf(TEXT("Health %.0f to %.0f"), Health, Next.Health));
+	return Gains.IsEmpty() ? FString() : TEXT("This race: ") + FString::Join(Gains, TEXT(", "));
+}
+
+FMenuRaceCar SMenuScreens::RaceCarFor(FName Car, FName Part, int32 Level) const
+{
+	TMap<FName, int32> Levels = Me().Levels(Car);
+	if (!Part.IsNone()) Levels.Add(Part, Level);
+	const UGameInstance* Game = Owner.IsValid() ? Owner->GetGameInstance() : nullptr;
+	return FMenuRaceCar::Preview(Racing, Car, Pick.Driver, Levels, Game ? Game->GetSubsystem<UTunePanel>() : nullptr);
+}
+
 void SMenuScreens::Ride(FPainter& P)
 {
 	const int32 Crew = UE_ARRAY_COUNT(Drivers);
@@ -661,15 +726,16 @@ void SMenuScreens::Ride(FPainter& P)
 		Fitted(P, K.Title, L + FVector2f(0, 8), Room, EFont::Sign, 46, Mustard);
 		if (!Racing.IsNone())
 		{
-			const FCarInfo RaceCar = FGameData::Get().Car(K.Name, FCarStart::Levels(Me().Levels(K.Name)));
-			const FRaceBonuses RaceStats = FRaceBonuses::ForCar(RaceCar);
-			Fitted(P, TEXT("Race stats with your garage upgrades"), L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
+			const FMenuRaceCar RaceCar = RaceCarFor(K.Name);
+			const FRaceBonuses& RaceStats = RaceCar.Bonuses;
+			const FString Note = Pick.Driver == "Kevin" && FRaceBonuses::bDrivers ? TEXT("before Kevin's draw") : FRaceFeel::FastFor(Racing) ? TEXT("race speed bonus included") : TEXT("standard speed");
+			Fitted(P, FRaceData::Get().Track(Racing).Title + TEXT("  ·  ") + Note, L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
 			P.Fill(L + FVector2f(-6, 104), { Room + 12, 122 }, Ink, 12);
-			Fitted(P, FString::Printf(TEXT("Top speed  %.0f km/h"), RaceCar.Stats.FindRef("TopSpeed") * 3.6f), L + FVector2f(12, 113), Room - 24, EFont::Sign, 33, Mustard);
-			Fitted(P, FString::Printf(TEXT("Boost  %.0f km/h for %.1f s"), RaceCar.Stats.FindRef("BoostSpeed") * 3.6f, RaceCar.Stats.FindRef("BoostSeconds")), L + FVector2f(12, 165), Room - 24, EFont::Bold, 28, Cream);
+			Fitted(P, FString::Printf(TEXT("Top speed  %.0f km/h"), RaceCar.Top), L + FVector2f(12, 113), Room - 24, EFont::Sign, 33, Mustard);
+			Fitted(P, FString::Printf(TEXT("Boost  %.0f km/h for %.1f s"), RaceCar.Boost, RaceCar.Seconds), L + FVector2f(12, 165), Room - 24, EFont::Bold, 28, Cream);
 			Fitted(P, FString::Printf(TEXT("Car health  %.0f"), RaceCar.Health), L + FVector2f(0, 234), Room, EFont::Bold, 27, Cream);
 			Fitted(P, FString::Printf(TEXT("Damage from a normal ram  %.1f"), RaceStats.Ram), L + FVector2f(0, 269), Room, EFont::Bold, 27, Cream);
-			Fitted(P, FString::Printf(TEXT("Damage you take when rammed  %.0f%%"), RaceStats.RamTaken * 100.f), L + FVector2f(0, 304), Room, EFont::Bold, 27, Cream);
+			Fitted(P, FString::Printf(TEXT("Damage you take when rammed  %.0f%%"), RaceCar.HitTaken() * 100.f), L + FVector2f(0, 304), Room, EFont::Bold, 27, Cream);
 		}
 		else
 		{
@@ -884,6 +950,11 @@ void SMenuScreens::BuyCar(int32 Which)
 	Q.Title = FString(TEXT("Buy the ")) + FString(K.Title).ToLower() + TEXT("?");
 	const auto Specs = [this](FName Car)
 	{
+		if (!Racing.IsNone())
+		{
+			const FMenuRaceCar Card = RaceCarFor(Car);
+			return FString::Printf(TEXT("%s: %.0f km/h, boost %.0f km/h, %.0f health."), *FGameData::Get().Table("cars").Get(Car).Text("DisplayName"), Card.Top, Card.Boost, Card.Health);
+		}
 		const FCarInfo Info = FGameData::Get().Car(Car, FCarStart::Levels(Me().Levels(Car)));
 		return FString::Printf(TEXT("%s: %.0f km/h, %.0f health."), *FGameData::Get().Table("cars").Get(Car).Text("DisplayName"), Info.Stats.FindRef("TopSpeed") * 3.6f, Info.Health);
 	};
@@ -933,6 +1004,7 @@ void SMenuScreens::GaragePage(FPainter& P)
 		if (!Details.Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Details.Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
 		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { W * .5f, 234 }, Room, EFont::ExtraBold, 26, Mustard, EAlign::Center, 4); // outlined like the line above, because the sky behind it is light
 	}
+	const FMenuRaceCar BeforeUpgrade = Racing.IsNone() ? FMenuRaceCar{} : RaceCarFor(Pick.Car);
 	for (const FPartCard& C : PartCards)
 	{
 		const int32 Level = Me().Level(Pick.Car, C.Name);
@@ -945,7 +1017,12 @@ void SMenuScreens::GaragePage(FPainter& P)
 		P.Text(FSpelled::Of(C.Name), At + FVector2f(106, 34), EFont::Sign, 30);
 		P.Text(FString::Printf(TEXT("%d/%d"), Level, UProfile::MostLevels), At + FVector2f(396, 32), EFont::Black, 32, Cream, EAlign::Right);
 		// The two lines keep their room, so the four signs stay the same size.
-		const FString Says = bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What);
+		FString Says = bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What);
+		if (!Racing.IsNone() && !bFull)
+		{
+			Says = BeforeUpgrade.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
+			if (Says.IsEmpty()) Says = TEXT("In rounds: ") + Small(O.What);
+		}
 		float Px = 28.f;
 		while (Px > 16.f && LineCount(Says, 368, Font(EFont::Bold, Px)) * Px * 1.1f > 68.f) Px -= 1.f; // a long one gets three smaller lines and never runs behind the bar
 		P.Wrapped(Says, At + FVector2f(28, 96), 368, EFont::Bold, Px, bFull ? Cream : Mustard, 1.1f);

@@ -13,6 +13,7 @@
 
 class ARoundController;
 class ARoundGame;
+struct FMenuRaceCar;
 
 /** The sign in MenuHats.cpp is hooked in. */
 #define WB_HAT_SIGN 1
@@ -188,6 +189,7 @@ private:
 	void BuyPart(FName Part, FVector2f Middle);
 	/** Asks first, because a car costs many rounds. */
 	void BuyCar(int32 Which);
+	FMenuRaceCar RaceCarFor(FName Car, FName Part = NAME_None, int32 Level = 0) const;
 	/** A map always starts with all of its waves. */
 	void StartRound();
 	/** Asks first when another round is waiting. */

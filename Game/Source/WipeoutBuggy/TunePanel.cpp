@@ -25,6 +25,7 @@
 #include "Serialization/JsonWriter.h"
 #include "Styling/CoreStyle.h"
 #include "TuneView.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -151,6 +152,27 @@ double UTunePanel::Field(FName Name) const { const FFloatProperty* P = FloatFiel
 
 double UTunePanel::PlainField(FName Name) const { const FFloatProperty* P = FloatField(Name); return P ? P->GetPropertyValue_InContainer(&UBuggyTuning::Plain()) : 0.0; }
 
+static void ApplyChange(UBuggyTuning& Into, const FFloatProperty& Property, double Was, double Now)
+{
+	Property.SetPropertyValue_InContainer(&Into, FMath::Abs(Was) > 1e-6 ? Property.GetPropertyValue_InContainer(&Into) * Now / Was : Now);
+}
+
+void UTunePanel::PreviewChanges(FName Which, UBuggyTuning& Into) const
+{
+	if (Which == Showing) { AddChanges(Into); return; }
+	const FSetups* Other = Cars.Find(Which);
+	if (!Other || Other->Of[Setup].IsEmpty()) return;
+	static TStrongObjectPtr<UBuggyTuning> Usual;
+	if (!Usual) Usual.Reset(NewObject<UBuggyTuning>());
+	FCarModel::Numbers(Which, 1, *Usual);
+	for (const FTunePage& Q : Pages) for (const FTuneLine& L : Q.Lines)
+	{
+		if (!L.bSetup || L.bAnyCar) continue;
+		if (const double* Value = Other->Of[Setup].Find(L.Key))
+			if (const FFloatProperty* P = FloatField(L.Key)) ApplyChange(Into, *P, P->GetPropertyValue_InContainer(Usual.Get()), *Value);
+	}
+}
+
 void UTunePanel::AddChanges(UBuggyTuning& Into) const
 {
 	for (const FTunePage& Page1 : Pages) for (const FTuneLine& L : Page1.Lines)
@@ -159,8 +181,7 @@ void UTunePanel::AddChanges(UBuggyTuning& Into) const
 		const FFloatProperty* P = L.bSetup && !L.bAnyCar ? FloatField(L.Key) : nullptr;
 		const double* Was = P ? Untouched.Find(L.Key) : nullptr;
 		if (!Was || !Changed(L)) continue;
-		const double Now = Field(L.Key);
-		P->SetPropertyValue_InContainer(&Into, FMath::Abs(*Was) > 1e-6 ? P->GetPropertyValue_InContainer(&Into) * Now / *Was : Now);
+		ApplyChange(Into, *P, *Was, Field(L.Key));
 	}
 }
 
@@ -265,8 +286,10 @@ bool UTunePanel::ChangesRules(const FTunePage& P, const FTuneLine& L)
 {
 	if (!L.Change && !L.Slide && !L.Press) return false; // nobody can do anything with it
 	if (L.bRules.IsSet()) return L.bRules.GetValue();
+	// Race feel includes camera, sound and marks from several files. Only the actual driving and course settings affect play.
+	if (P.Name == TEXT("Race feel")) return L.Key == "RaceFast" || L.Key == "RaceFeelBase" || L.Key == "RaceFeelReal" || L.Key == "RaceFeelLonger";
 	// Pages for looks, sound, signs, menus and measuring. A new page changes the rules until it stands here, and single lines say it themselves with Looks() or Rules().
-	static const TSet<FString> Harmless = { TEXT("Camera"), TEXT("Look around"), TEXT("Build view"), TEXT("Driver's view"), TEXT("World"), TEXT("Trees and plants"), TEXT("Desert"), TEXT("Snow"), TEXT("Maps"), TEXT("Strips"), TEXT("Every strip"), TEXT("Animals"), TEXT("Beside the road"),
+	static const TSet<FString> Harmless = { TEXT("Race extras"), TEXT("Race speed"), TEXT("Camera"), TEXT("Look around"), TEXT("Build view"), TEXT("Driver's view"), TEXT("World"), TEXT("Trees and plants"), TEXT("Desert"), TEXT("Snow"), TEXT("Maps"), TEXT("Strips"), TEXT("Every strip"), TEXT("Animals"), TEXT("Beside the road"),
 		TEXT("Weapon sizes"), TEXT("Sound"), TEXT("Signs"), TEXT("Path lines"), TEXT("Title screen"), TEXT("Car pages"), TEXT("All upgrades"), TEXT("First hour"), TEXT("F1 menu"), TEXT("Engine & picture"), TEXT("Light & shadows"), TEXT("Fast mode"), TEXT("Loading & memory"), TEXT("Map speed"),
 		TEXT("Speed test"), TEXT("What costs speed"), TEXT("Your rounds"), TEXT("Problems"), TEXT("Saved round"), TEXT("Airport look"), TEXT("Abandon Ship: what you see"), TEXT("Black Run: what you see"), TEXT("Moon: what you see"), TEXT("Final Boarding Call: the look"), TEXT("Down the Drain: the look") };
 	return !Harmless.Contains(P.Name);

@@ -82,7 +82,9 @@ struct FRaceFeel
 	static bool Counts() { return !IsFast() || (FMath::IsNearlyEqual(RealSpeed, UsualSpeed) && (IsLong() || FMath::IsNearlyEqual(Longer, UsualLonger)) && FMath::IsNearlyEqual(Base, UsualBase)); }
 	/** For a race that goes on from a report: how long its track was there. It counts for the next race that loads, whatever the switch says. 0 is nothing asked. */
 	static inline float NextLonger = 0.f;
-	static void MakeFaster(UBuggyTuning& Tuning);
+	/** The garage knows the next track before it loads. In a race always use the loaded track. */
+	static bool FastFor(FName Track) { return bFast && (HasLong(Track) || LongerFor(Track) > 1.f); }
+	static void MakeFaster(UBuggyTuning& Tuning, bool bFaster = IsFast());
 
 	/**
 	 * With faster races: they start from a faster car. A new buggy does 50 km/h, so everybody's first races are the slowest ones. This moves a car's driving numbers so much of the way
@@ -90,7 +92,7 @@ struct FRaceFeel
 	 * Rivals copy the player's car, so they come along.
 	 */
 	static inline float Base = UsualBase;
-	static void Lift(FCarInfo& Info);
+	static void Lift(FCarInfo& Info, bool bFaster = IsFast());
 
 	/**
 	 * F1: how small a rival gets right in front of the lens, as a share of their size. The camera sits so close that somebody right behind the player's car used to fill a corner of the picture.
