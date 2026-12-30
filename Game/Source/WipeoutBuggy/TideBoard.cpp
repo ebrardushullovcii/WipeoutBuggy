@@ -135,6 +135,16 @@ void FTideBoard::Begin(int Which, int Difficulty)
 	Island = Which; Level = Difficulty;
 	Game.Tune = Settings;
 	Game.Begin(Which,Difficulty);
+	Plants.Reset();
+	for (int J = 0; J < 900 && Plants.Num() < 13; ++J)
+	{
+		const FVector2f C(90 + J*379%1300, 165 + J*211%790);
+		const float In = Tide::Inland(Which,{C.X,C.Y});
+		bool bFree = In > 14 && In < 44 && Game.From({C.X,C.Y}) > 92 && Tide::Distance({C.X,C.Y},Game.Road.Nodes.back()) > 130;
+		for (const Tide::Pool& W : Tide::Islands[Which].Pools) bFree &= Tide::Distance({C.X,C.Y},W.At) > W.Radius+40;
+		for (const FVector2f& O : Plants) bFree &= FVector2f::Distance(O,C) > 95;
+		if (bFree) Plants.Add(C);
+	}
 	bSetup = bMerge = bPaused = false;
 	Speed = 1; Tool = Selected = -1; Page = 0;
 	Toast = Delay = 0;

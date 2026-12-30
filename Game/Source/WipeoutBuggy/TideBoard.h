@@ -14,6 +14,7 @@ struct FTideBoard
 	int Farthest[Tide::Maps][Tide::Levels] = {};
 	static constexpr int PerPage = 6;
 	int Shelf = 0;
+	TArray<FVector2f> Plants;
 	int Island = 0, Level = 0, Tool = -1, Selected = -1, Page = 0, Speed = 1;
 	Tide::Point Cursor{ 530, 367 };
 	bool bSetup = true, bPaused = false, bMerge = false, bAuto = false, bStick = false, bSaved = true, bOpened = false;
