@@ -54,6 +54,8 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	/** Also remembers from where, so that the screen can show the side a hit came from. */
+	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
 	static bool StartTrip(UWorld* World);
 	static ARoadTrip* In(UWorld* World);
 	void SkipToBoss();
@@ -81,6 +83,11 @@ public:
 	/** The sight you could head for: its name, how far, and how far to the right of the nose in degrees. */
 	FString StopName;
 	float StopMetres = 0.f, StopTurn = 0.f;
+
+	struct FCarHurt { double At = 0.; float Share = 0.f; FVector From = FVector::ZeroVector; bool bFrom = false; };
+	/** The hits of the last moment, the newest at the end. Small ones from the same side come together as one. */
+	TArray<FCarHurt> Hurts;
+	static constexpr float HurtLasts = .9f;
 
 private:
 	friend class STripHud;

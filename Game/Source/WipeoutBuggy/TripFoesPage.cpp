@@ -60,6 +60,8 @@ namespace
 			[] { return Warning; }, [](double V) { Warning = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How hard the crowd hits"), TEXT("x"), "TripContact", .1, 0, 5, 1,
 			[] { return Contact; }, [](double V) { Contact = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How clearly a hit on the car shows"), TEXT("x"), "TripHitShows", .1, 0, 2, 1,
+			[] { return TripSettings::HitShows; }, [](double V) { TripSettings::HitShows = float(V); }).Starts(1);
 		P.Number(TEXT("A boss rests between moves"), TEXT("x"), "TripBossRest", .1, .2, 4, 1,
 			[] { return BossRest; }, [](double V) { BossRest = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("A boss lasts at least"), TEXT("s"), "TripBossLasts", 1, 0, 60, 0,

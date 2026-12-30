@@ -291,6 +291,10 @@ OUT const char* trip_text()
 	Say("zone", R.ZoneIndex); Say("land", R.Land->AllZones()[R.ZoneIndex].DisplayName); Say("next", R.Forecast); if (!R.StopName.IsEmpty()) { Say("stop", R.StopName); Say("stopMetres", R.StopMetres); Say("stopTurn", R.StopTurn); Say("stopHeld", R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); } Say("bosses", R.BossCount); Say("goal", TripSettings::BossGoal);
 	Say("over", R.IsOver()); Say("finish", R.bAtFinish); Say("paused", R.bPauseTrip); Say("won", R.bWonTrip); if (R.NoticeLeft > 0) Say("say", R.Notice);
 	if (const FSurfer* B = R.Surfers->Find(R.BossId)) { Say("boss", B->Info->DisplayName); Say("bossHealth", B->Health / B->MaxHealth); }
+	{	// hits of the last moment: how long ago, how much of the car it took, and from where, in degrees from the nose, or 999
+		std::string L; for (const ARoadTrip::FCarHurt& H : R.Hurts) { const double Ago = R.Surfers->Clock() - H.At; if (Ago < 0 || Ago > ARoadTrip::HurtLasts) continue; const FVector To = H.From - R.Buggy->GetActorLocation(); char B[64]; std::snprintf(B, sizeof B, "%s[%.2f,%.4f,%.0f]", L.empty() ? "" : ",", Ago, H.Share, H.bFrom ? FMath::UnwindDegrees(To.Rotation().Yaw - R.Buggy->GetActorRotation().Yaw) : 999.); L += B; }
+		if (!L.empty()) Text += ",\"hits\":[" + L + "]"; Say("healthMax", R.MaxHealth); Say("hitShows", TripSettings::HitShows);
+	}
 	std::string All;
 	const auto Has = [&All](FName Name, const FString& Title, int32 Level, int Kind) { All += (All.empty() ? "[\"" : ",[\"") + ToUtf8(*Name.ToString()) + "\",\"" + ToUtf8(*Clean(Title)) + "\"," + std::to_string(Level) + "," + std::to_string(Kind) + "]"; };
 	for (const FCarried& W : R.Weapons->Load.Weapons) Has(W.Name, TripCards::Title(R.Weapons->Load, W.Name), W.Level, 0);

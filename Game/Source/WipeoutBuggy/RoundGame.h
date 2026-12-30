@@ -330,7 +330,7 @@ public:
 	void SwingAtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
 	/** Who is only for those who hit the car themselves, so the cactus hug can prick them. */
-	void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
+	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
 	void Roll(const FRollingWave& W) { Waters.Add(W); }
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
