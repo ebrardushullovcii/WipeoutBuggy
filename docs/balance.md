@@ -143,7 +143,22 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 | Final Boarding Call | 46 / 39% | **33** / 39% |
 | Black Run | 51 / 45% | 43 / 52% |
 
-LONGTABLE
+**On the longer tracks with faster cars** the same is true, 160 races each. "Today" is today's length with the old rivals:
+
+| Won, new / upgraded buggy | Today | Longer, old rivals | Longer, now |
+|---|---:|---:|---:|
+| Salt Rush | 46 / 38% | 66 / 72% | 39 / 32% |
+| Pipe Dream | 27 / 33% | 48 / 59% | 34 / 28% |
+| Down the Drain | 26 / 31% | 36 / 48% | 30 / 36% |
+| Abandon Ship | 22 / 40% | 41 / 49% | 30 / **24%** |
+| Short Cut | 21 / 25% | 15 / 21% | 16 / 24% |
+| Final Boarding Call | 46 / 39% | 66 / 70% | 52 / 39% |
+| Black Run | 51 / 45% | 48 / 57% | 59 / 45% |
+
+- **A race there takes 4:12 to 4:18 with a new buggy and 3:33 to 3:37 with an upgraded one.**
+- **What still misses today's share by more than 8 points** is bold in both tables. The difference between two such numbers can be 11 points by chance.
+- **The first rival is farther ahead there than with the old ones,** in the last fifth 15 to 65 m instead of 9 to 34 m. The next car ahead was 6 to 10 m away where that was looked at, on Salt Rush and Pipe Dream.
+- **One late crash costs nothing measurable on the longer Salt Rush:** an average player won 44% without one, 41% with one at 70% and 42% at 85%, counted one version earlier. `MistakeBack` in F1 makes that stricter.
 - **Why the longer tracks need `RivalPaceLong`:** with the old rivals an average player won up to 34 points more often there, because the last fifth of the way, where the rivals slowed down to a fixed speed, was twice as long.
 - **Two kinds of simulation.** The first table and what a lead is worth are from before cars could come apart after getting stuck inside each other, the win rates below it from after. Only compare within one table.
 - **Not checked:** human players, and other cars than the buggy.
