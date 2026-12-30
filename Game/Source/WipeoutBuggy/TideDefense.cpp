@@ -243,7 +243,7 @@ namespace Tide
 		const bool bOn = Rule().Nonstop && Special.Count == 0 && WaveAge > Calm+5 && (Wave < Last() || Endless);
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
-		if (Owns(Gift::Snacks)) Saved += int(5 * Pay());
+		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
 		Saved += Evening();
 		Coins += Saved;
 		Special.Count = 0;

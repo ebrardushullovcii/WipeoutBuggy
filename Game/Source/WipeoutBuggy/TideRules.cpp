@@ -27,18 +27,18 @@ namespace Tide
 	};
 
 	const Souvenir Shelf[Souvenirs] = {
-		{ "Lucky coin", "Start with 30 XP more.", 2 },
-		{ "Rubber duck", "Two more lives.", 5 },
-		{ "Wet towel", "Wet surfers stay wet much longer.", 9 },
-		{ "Snack box", "5 XP more after every wave.", 14 },
-		{ "Postcard", "Your hero arrives at level 2.", 19 },
-		{ "Alarm clock", "Towers put out of action are back sooner.", 25 },
-		{ "Fish whistle", "The backwash starts half full.", 32 },
-		{ "Binoculars", "Every tower reaches a little farther.", 40 },
-		{ "Message in a bottle", "Abilities are ready again a little sooner.", 49 },
-		{ "Sand in the shoes", "Everybody is a little slower.", 60 },
-		{ "Golden flip-flop", "Every tower hits a little harder.", 74 },
-		{ "Life ring", "Once a game the sea comes back by itself to save the tank.", 90 }
+		{ "Lucky clover", "lucky", "Start with 30 XP more.", 2 },
+		{ "Rubber duck", "duck", "Two more lives.", 5 },
+		{ "Wet socks", "wet-socks", "Wet surfers stay wet much longer.", 9 },
+		{ "Hot dog", "snacks", "5 XP more after every wave.", 14 },
+		{ "Surf trophy", "show-off", "Your hero arrives at level 2.", 19 },
+		{ "Stopwatch", "faster-firing", "Towers put out of action are back sooner.", 25 },
+		{ "Singing fish", "loud-speakers", "The backwash starts half full.", 32 },
+		{ "Flying tire", "air-time", "Every tower reaches a little farther.", 40 },
+		{ "Stuck hourglass", "longer-lasting", "Abilities are ready a little sooner.", 49 },
+		{ "Royal sandcastle", "king-of-the-sandcastle", "Everybody is a little slower.", 60 },
+		{ "Box of flip-flops", "flip-flop-launcher", "Every tower hits a little harder.", 74 },
+		{ "Life ring", "last-stand", "Once a game the sea comes back by itself to save the tank.", 90 }
 	};
 	unsigned Earned(int Stars)
 	{
@@ -81,9 +81,9 @@ namespace Tide
 		Banned = R.Banned;
 		if (R.Lives) Life = Full = R.Lives;
 		if (R.Purse[Level]) Coins = R.Purse[Level];
-		if (Owns(Gift::Coin)) Coins += 30;
+		if (Owns(Gift::Clover)) Coins += 30;
 		if (Owns(Gift::Duck) && !R.Lives) Life = Full += 2;
-		if (Owns(Gift::Whistle)) Charge = 15;
+		if (Owns(Gift::Fish)) Charge = 15;
 		if (!R.Dip) return;
 		// Always something against flyers and something for crowds, so that every draw can be won.
 		for (int I = 0; I < 5; ++I) Roll();
