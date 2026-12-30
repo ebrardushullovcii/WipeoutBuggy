@@ -381,6 +381,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	// Some movement and weapon cycles use the round clock directly. Rebasing deadlines
 	// alone loses the phase of those cycles and can turn a previous shot into a never-fired gun.
 	O->SetNumberField(TEXT("playClock"), R.Surfers->Clock());
+	O->SetNumberField(TEXT("towerClock"), R.TowerClock);
 	O->SetNumberField(TEXT("roundSeconds"), R.News.RoundSeconds);
 	O->SetNumberField(TEXT("exactSeconds"), R.News.ExactSeconds);
 	O->SetBoolField(TEXT("endless"), R.bEndless); O->SetNumberField(TEXT("extra"), R.ExtraCleared());
@@ -443,6 +444,17 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	{
 		Row->SetNumberField(TEXT("slot"), T.Index);
 		Row->SetNumberField(TEXT("cooldown"), T.Cooldown);
+		if (!T.Character())
+		{
+			const auto Aim = MakeShared<FJsonObject>();
+			Aim->SetNumberField(TEXT("x"), T.AimPoint.X); Aim->SetNumberField(TEXT("y"), T.AimPoint.Y); Aim->SetNumberField(TEXT("z"), T.AimPoint.Z);
+			Aim->SetNumberField(TEXT("yaw"), T.Yaw); Aim->SetNumberField(TEXT("pitch"), T.Pitch);
+			Aim->SetNumberField(TEXT("kick"), T.Kick); Aim->SetNumberField(TEXT("squash"), T.Squash);
+			Aim->SetNumberField(TEXT("clock"), T.Clock); Aim->SetNumberField(TEXT("ramp"), T.Ramp);
+			Aim->SetNumberField(TEXT("lock"), T.LockId); Aim->SetNumberField(TEXT("lump"), T.Lump);
+			Aim->SetNumberField(TEXT("skipped"), T.CoreSkipped); Aim->SetBoolField(TEXT("culled"), T.bWasCulled);
+			Row->SetObjectField(TEXT("aim"), Aim);
+		}
 		Row->SetNumberField(TEXT("charge"), T.Charge);
 		Row->SetBoolField(TEXT("released"), T.bReleased); Row->SetBoolField(TEXT("beam"), T.bBeamOn);
 		if (T.RainUntil > AtSave) Row->SetNumberField(TEXT("rain"), T.RainUntil - AtSave);
@@ -756,6 +768,12 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	R.Restart(bHasSeed);
 	ARoundGame::Mode = ModeWas; // F1 decides about the next round, not this one
 	const FGameData& D = FGameData::Get(); // not earlier: a restart reads the tables again
+	if (O->HasField(TEXT("towerClock")))
+	{
+		R.TowerClock = Num(O, TEXT("towerClock"), 0., 1e8);
+		R.LastTowerMidTick = FMath::FloorToInt64(R.TowerClock / .05 + 1e-6);
+		R.LastTowerFarTick = FMath::FloorToInt64(R.TowerClock / .1 + 1e-6);
+	}
 	if (O->HasField(TEXT("playClock"))) R.Surfers->Now = Num(O, TEXT("playClock"), 0., 1e8);
 	const double Now = R.Surfers->Clock();
 
@@ -881,6 +899,26 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		if (Row->HasField(TEXT("rain"))) T.RainUntil = Now + Num(Row, TEXT("rain"), 0., 10000.);
 		T.ParkTime = Num(Row, TEXT("park"), 0., 10000.);
 		T.OutTime = Num(Row, TEXT("outTime"), 0., 1e8);
+		if (const auto Aim = Part(Row, TEXT("aim")); Aim && !T.Character())
+		{
+			T.AimPoint = Place(Aim);
+			T.Yaw = Num(Aim, TEXT("yaw"), -1e8, 1e8); T.Pitch = Num(Aim, TEXT("pitch"), -90., 90.);
+			T.Kick = Num(Aim, TEXT("kick"), 0., 10.); T.Squash = Num(Aim, TEXT("squash"), 0., 1., 1.);
+			T.Clock = Num(Aim, TEXT("clock"), 0., 1e8); T.Ramp = Num(Aim, TEXT("ramp"), 0., 1e6, 1.);
+			T.LockId = Whole(Aim, TEXT("lock"), 100000000, INDEX_NONE, INDEX_NONE);
+			T.Lump = Num(Aim, TEXT("lump"), -1., 1000., -1.);
+			// The next shot can fire before the next animation tick.
+			// A newly built tower still carries its first-frame squash. A fully grown
+			// one no longer recomputes that scale on its own.
+			if (T.Squash >= 1.f)
+			{
+				T.CurrentScale = FVector::OneVector;
+				if (!T.bInstanced || T.Pieces.IsEmpty()) T.SetActorScale3D(T.CurrentScale);
+			}
+			T.LastAimYaw = 1e9f; T.bVisualDirty = true;
+			T.Animate(0.f, false);
+			T.CoreSkipped = Num(Aim, TEXT("skipped"), 0., 1e8); T.bWasCulled = Yes(Aim, TEXT("culled"));
+		}
 		// Build can start a timer of its own, such as Max Volume's greeting. With a saved
 		// clock set, even the absence of a timer is meaningful: it was already ready.
 		if (Row->HasField(TEXT("cooldown"))) T.Timers.Reset();
