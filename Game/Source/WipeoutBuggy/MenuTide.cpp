@@ -1,6 +1,8 @@
 #include "MenuTest.h"
 #if WITH_EDITOR
-#include "AssetCompilingManager.h"
+#include "ShaderCompiler.h"
+#include "StaticMeshCompiler.h"
+#include "TextureCompiler.h"
 #endif
 #include "GameModes.h"
 #include "RoundController.h"
@@ -267,8 +269,9 @@ void AMenuTest::FillTideFilm()
 		const auto Ready = [Calm]
 		{
 #if WITH_EDITOR
-			*Calm = FAssetCompilingManager::Get().GetNumRemainingAssets() ? 0 : *Calm + 1;
-			return *Calm > 8;
+			const bool bBusy = GShaderCompilingManager->IsCompiling() || FTextureCompilingManager::Get().GetNumRemainingTextures() || FStaticMeshCompilingManager::Get().GetNumRemainingMeshes();
+			*Calm = bBusy ? 0 : *Calm + 1;
+			return *Calm > 5;
 #else
 			return ++*Calm > 60;
 #endif
