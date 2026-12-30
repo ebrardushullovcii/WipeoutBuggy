@@ -6,9 +6,17 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 30 December 2026, with faster and longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 30 December 2026, with Road Trip, and with faster and longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### Road Trip, the survivor mode · 30 December 2026
+
+- **No base and no towers.** Only the car, on land that never ends and is different on every trip.
+- **You win after about 20 minutes.** It was 12 minutes at first, which he found too short.
+- **Endless after that, whenever the player wants it.** It keeps getting harder, so no car lasts forever.
+- **Between trips you can buy better cars and small upgrades,** like in Vampire Survivors. Cards, weapons and levels from a trip don't carry over.
+- **The agents chose** six bosses with the king last, one more lasting danger for every minute after the win, all prices, and the challenges that open cars, drivers and first weapons for free.
 
 ### Faster and longer races · 30 December 2026
 

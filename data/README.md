@@ -72,6 +72,10 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `regatta_river` | One point of the lap the boats row in Redwater, in metres as in Blender. The last one leads back to the first |
 | `map_guards` | Invisible walls that only cars feel, at places where they got caught or got out. `Map` is a map's name, or a race's from `race_tracks`. A wall runs from `X`, `Y` to `ToX`, `ToY` in metres as in Blender, and is solid to the right of that way, `Depth` thick, from 1 m under `Ground` up to `Top`. With both points the same it's a round post, `Depth` wide from its middle. Test drives with the same table: [sim/drive](../sim/drive/README.md) |
 | `map_tricks` | One number of a map's trick, with its line in the F1 menu: unit, step, least and most. `Digits` is how many decimals it shows, and the unit `switch` makes it an on and off. See [map-tricks.md](../docs/map-tricks.md) |
+<<<<<<< HEAD
+| `trip_zones` | Road Trip: the shape of each land in metres (hills, dunes, craters, flat tops, channels, launch humps, pools), its paint in sRGB and how it drives. The first two rows make the short test route |
+| `trip_scenery` | Road Trip: what stands on each land. The big sights with their name and prize, and the houses, trees and small things with how many there are on a tile and where they may stand |
+=======
 | `trip_zones` | Road Trip terrain in metres, paint in sRGB, driving forces and the size of each zone’s landmark. The first two rows make the short test route |
 | `trip_minutes` | One theme of a Road Trip minute: from and to which minute it fits, who comes with which weight, how many against the usual, and events with the second they start in |
 | `trip_bosses` | One Road Trip boss: the land they live in (`Last` waits at the end), after how many bosses they can come, health and pace against the usual, moves in order, and the tip on screen |
@@ -79,6 +83,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `trip_cars`, `trip_drivers` | What a car and a driver bring to a Road Trip: the first weapon (`None` is the car's own) and its `Rank` at the start, a stunt, a souvenir, and the number that grows with every level up to `Most`. `Challenge` opens it, and `Price` buys a car without it |
 | `trip_shop` | One upgrade in Road Trip's own shop between trips. `Stat` and `PerLevel` are what it adds, `Price` is the first level in gas money, and `Growth` how many times dearer each next level is. The prices of cars are in `trip_cars` |
 | `trip_challenges` | One challenge of Road Trip. `Count` is what the trip counts, with `@Moon` only in that land. `Scope` `Trip` has to happen in one trip, `Total` over all of them. `Opens` is the car, driver or card it unlocks |
+>>>>>>> origin/claude/project-thread-9mcjwf
 | `modes` | One way to play besides rounds and races: what the menu says, and the level in `/Game/Maps` it plays in, or `None`. The menu leaves it out until `Ready` is True. F1 → Game modes shows unfinished ones |
 | `map_zones` | One place that a map's trick needs, in metres of the map project: a belt, a gap in the rail, a slope full of snow. See [map-tricks.md](../docs/map-tricks.md#places) |
 | `floating_things` | One kind of piece that floats when the water rises, and how deep it lies in it |

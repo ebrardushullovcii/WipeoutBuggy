@@ -21,8 +21,8 @@ export class Actors {
 	has(name) { return name in this.head.models; }
 	picture(i) {
 		if (!this.maps.has(i)) {
-			const [at, n] = this.head.pictures[i], t = new THREE.Texture(this.blank); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 2; this.maps.set(i, t);
-			createImageBitmap(new Blob([new Uint8Array(this.bin, at, n)], { type: 'image/webp' })).then(b => { t.dispose(); t.image = b; t.needsUpdate = true; }); t.needsUpdate = true;
+			const [at, n] = this.head.pictures[i], t = new THREE.Texture(this.blank); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 2; t.userData.late = true; this.maps.set(i, t);
+			createImageBitmap(new Blob([new Uint8Array(this.bin, at, n)], { type: 'image/webp' })).then(b => { t.dispose(); t.image = b; t.needsUpdate = true; t.userData.late = false; }); t.needsUpdate = true;
 		}
 		return this.maps.get(i);
 	}
@@ -80,7 +80,7 @@ export class Actors {
 		this.first = first + i * p.step; this.part = i + 1 < n ? t - i : 0;
 	}
 	end() {
-		for (const p of this.pools.values()) { const m = p.mesh, n = p.used; m.count = n; m.visible = n > 0; if (!n) continue; for (const x of [m.instanceMatrix, p.g.attributes.pose, p.g.attributes.more]) { x.clearUpdateRanges(); x.addUpdateRange(0, n * x.itemSize); x.needsUpdate = true; } }
+		for (const p of this.pools.values()) { const m = p.mesh, n = p.used; m.count = n; m.visible = n > 0 && !p.mats.some(x => x.map?.userData.late); if (!n) continue; for (const x of [m.instanceMatrix, p.g.attributes.pose, p.g.attributes.more]) { x.clearUpdateRanges(); x.addUpdateRange(0, n * x.itemSize); x.needsUpdate = true; } }
 	}
 }
 Actors.prototype.rough = 1; let i4 = 0;

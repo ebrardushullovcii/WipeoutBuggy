@@ -73,7 +73,11 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 `harness/build/play foes .` sends every event, elite, theme and boss of Road Trip once at a car that can't break, and drives seven minutes into the endless part. Run it after a change to the enemies.
 
+<<<<<<< HEAD
+**Road Trip's land** has a test drive of its own: `harness/build/play land . 40 200` drives 40 cars for 200 seconds each, with sharp turns at full boost and jumps to other lands. It fails when a car gets below the ground, stands still for more than 6 seconds or finds a step between two pieces of land. It also checks the formula: the same seed is the same land, no cliffs, every land as common as the others and no two sights in each other's way. `LAND_FROM=100` starts at another seed. `node harness/web/zones.js <page.html> <folder>` takes pictures of all eight lands in the browser version.
+=======
 `python3 harness/trip_builds.py all 6 720` plays Road Trip with ten plans, such as drifting, ramming, jumping or only weapons. Each plan drives its own way and takes the cards it likes. It says how often each one wins, what did the damage, and which cards help or never get taken. A few plans with commas between them work too, and `Name=value` changes a line of the F1 page.
+>>>>>>> origin/claude/project-thread-9mcjwf
 
 `python3 harness/trip_screens.py` makes pictures of Road Trip's cards, garage, challenges and end from the game's own code for them, without Unreal. Words, places and sizes are the real ones, and only the plates are plain. It needs `pip install fonttools` and Playwright.
 

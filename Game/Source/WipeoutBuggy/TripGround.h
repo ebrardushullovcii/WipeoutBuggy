@@ -22,6 +22,10 @@ public:
 	static TSharedPtr<FTripGround> Make(AActor& Owner, TSharedPtr<const FEndlessLand> Land);
 	/** One tile by itself, 33 by 33 points 3 m apart, for whoever draws the land without Unreal. */
 	static void MakeTile(const FEndlessLand& Land, const FLandScenery& Scenery, FIntPoint K, TArray<FVector>& Points, TArray<FColor>& Paint, TArray<FLandThing>& Things);
+	/** The skins of the launch humps on one tile, three corners for each triangle, in the world: beach balls, cheeses, targets. They lie on the ground and nothing touches them. */
+	static void MakeHumps(const FEndlessLand& Land, FIntPoint K, TArray<FVector>& Points, TArray<FColor>& Paint);
+	/** The water on one tile, the same way. Alpha says how deep it is there: 84 is the shore, and every 70 more is a metre. */
+	static void MakeWater(const FEndlessLand& Land, FIntPoint K, TArray<FVector>& Points, TArray<FColor>& Paint);
 	virtual ~FTripGround() = default;
 	virtual void Follow(const FVector& Car) = 0;
 	virtual void PrepareLanding(const FVector& Car) = 0;
