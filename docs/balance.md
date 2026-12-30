@@ -114,56 +114,31 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 
 *Counted on 30 December with the game's own robots. It replaces [the older numbers](#how-hard-the-races-are) wherever they differ.*
 
-**The question was whether rivals wait too much.** A robot had stood still for 25 seconds in one race and still won. That was luck: it happens in about one race of fifty. The real fault was another one: whatever happened before the finish hardly counted, for better or worse.
+**What was wrong.** Whatever happened before the finish hardly counted, for better or worse: one crash at 70% of the way cost nothing, a lead was worth nothing, and ramming cost more than it brought. A fully upgraded buggy often won less than a new one, because the rivals copied everything you bought. Waiting for somebody who stands still was not the problem: 25 seconds of standing wins about one race in fifty.
 
-| Good player, new buggy, three tracks, 240 races for each case | Won before | Won now |
-|---|---:|---:|
-| Nothing special | 56% | 54% |
-| Stands still for 25 s halfway | 2% | 1% |
-| One crash at 50% of the way | 53% | 59% |
-| One crash at 70% | 56% | 49% |
-| One crash at 85% | not counted, 59% at 80% and 49% at 90% | 42% |
-| Rams all the time | 49% | 50% |
-| Never rams | 56% | 63% |
+**An average player now wins about as often as before in a new buggy, and more often in an upgraded one.** 640 fresh races for each number, none of them used for choosing the settings. "Before" is today's length with the old rivals, 160 races, and 640 for Salt Rush.
 
-- **A lead counts late.** On all seven tracks a good player who leads at 80% of the way wins 83%, before 69%. Leading at half distance wins 65%, before 54%, and being up to 3 seconds behind there 70%, so no race is decided in the middle.
-- **A late crash costs something and leaves a chance.** An average player wins 33% without one, 25% with one at 70% and 24% with one at 85%.
-- **Ramming still doesn't pay for the robot.** A rival you hit stops chasing for 8 seconds, but the robot loses more time by ramming than it wins.
-- **Good players win more than the target.** The good robot wins about 70% in the car it has by then, before about 60%. The target is half to 60%. Bringing it down would also cost the average player, whose share was to stay.
-
-**An average player wins about as often as before.** 160 races each, so 8 points can be chance:
-
-| Won, new / upgraded buggy | Before | Now |
-|---|---:|---:|
-| Salt Rush | 46 / 38% | 44 / 37% |
-| Pipe Dream | 27 / 33% | 29 / 36% |
-| Down the Drain | 26 / 31% | 29 / **20%** |
-| Abandon Ship | 22 / 40% | 24 / 38% |
-| Short Cut | 21 / 25% | 19 / 22% |
-| Final Boarding Call | 46 / 39% | **33** / 39% |
-| Black Run | 51 / 45% | 43 / 52% |
-
-**On the longer tracks with faster cars** the same is true, 160 races each. "Today" is today's length with the old rivals:
-
-| Won, new / upgraded buggy | Today | Longer, old rivals | Longer, now |
+| Won, new / upgraded buggy | Before | Today's length | Longer, faster cars |
 |---|---:|---:|---:|
-| Salt Rush | 46 / 38% | 66 / 72% | 39 / 32% |
-| Pipe Dream | 27 / 33% | 48 / 59% | 34 / 28% |
-| Down the Drain | 26 / 31% | 36 / 48% | 30 / 36% |
-| Abandon Ship | 22 / 40% | 41 / 49% | 30 / **24%** |
-| Short Cut | 21 / 25% | 15 / 21% | 16 / 24% |
-| Final Boarding Call | 46 / 39% | 66 / 70% | 52 / 39% |
-| Black Run | 51 / 45% | 48 / 57% | 59 / 45% |
+| Salt Rush | 49 / 39% | 46 / 67% | 49 / 62% |
+| Pipe Dream | 27 / 33% | 26 / 42% | 28 / 44% |
+| Down the Drain | 26 / 31% | 21 / 36% | 28 / 48% |
+| Abandon Ship | 22 / 40% | 21 / 36% | 27 / 45% |
+| Short Cut | 21 / 25% | 25 / 38% | 25 / 35% |
+| Final Boarding Call | 46 / 39% | 55 / 68% | 45 / 66% |
+| Black Run | 51 / 45% | 55 / 64% | 50 / 61% |
 
-- **A race there takes 4:12 to 4:18 with a new buggy and 3:33 to 3:37 with an upgraded one.**
-- **What still misses today's share by more than 8 points** is bold in both tables. The difference between two such numbers can be 11 points by chance.
-- **The first rival is farther ahead there than with the old ones,** in the last fifth 15 to 65 m instead of 9 to 34 m. The next car ahead was 6 to 10 m away where that was looked at, on Salt Rush and Pipe Dream.
-- **One late crash costs nothing measurable on the longer Salt Rush:** an average player won 44% without one, 41% with one at 70% and 42% at 85%, counted one version earlier. `MistakeBack` in F1 makes that stricter.
-- **Why the longer tracks need `RivalPaceLong`:** with the old rivals an average player won up to 34 points more often there, because the last fifth of the way, where the rivals slowed down to a fixed speed, was twice as long.
-- **Two kinds of simulation.** The first table and what a lead is worth are from before cars could come apart after getting stuck inside each other, the win rates below it from after. Only compare within one table.
-- **Not checked:** human players, and other cars than the buggy.
+Each number can be 4 points off by chance, and the difference between new and upgraded about 5. The upgraded buggy wins 9 to 21 points more on every track, in both lengths.
 
-To measure again: `python3 harness/harness.py run harness/scenarios/races-who-wins.txt` and `races-what-if.txt`.
+- **Upgrades help step by step.** With 2,600 garage points, about a quarter of what all upgrades cost, an average player won 47% on the longer tracks, between 39% new and 52% full. 160 races for each track, before the last change to Salt Rush and Down the Drain.
+- **How a longer race goes** in a new buggy (this and the lead below were also counted before that change): in the first third the player drives in place 4 to 5, 38 m behind the first rival. In the middle third it's place 4, in the last third 3 to 4, 24 m behind. The lead changes four to six times in every third.
+- **A clear lead holds, a small one doesn't.** On the longer tracks, more than 20 m ahead at 90% of the way wins 71% in a new buggy and 82% in an upgraded one. A smaller lead there wins 57 and 62%. Leading at half distance is worth nothing yet. `ChaseLate` in F1 makes leads safer.
+- **A crash costs something but not everything.** On Salt Rush, Pipe Dream and Black Run at today's length, an average player in a new buggy wins 42% without one, 42% with one at 50% of the way, 38% at 70% and 28% at 85%.
+- **A ram pays off.** A hit of the player's gains about 5 to 6 m on the rivals around in the next 10 seconds. A robot that rams all the time wins as often as one that never does, 73 and 75%. Before it was 13 points behind.
+- **Final Boarding Call:** in a new buggy the plane leaves without the player in 13% of the longer races, in an upgraded one almost never.
+- **Not checked:** human players, other cars than the buggy, and how it feels in Unreal.
+
+To measure again: `python3 harness/harness.py run harness/scenarios/races-who-wins.txt` and `races-what-if.txt`, or on GitHub, see [harness.md](harness.md).
 
 ### How hard the races are
 
