@@ -305,6 +305,7 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		{ "race_blackrun_long",     TEXT("Black Run, the longer track (8 racers)"),                    "BlackRunLong",      807, "race_scene",    0,    "races_long", 0, NAME_None,  true  },
 		{ "race_pipedream_long",      TEXT("Pipe Dream, the longer track (8 racers)"),               "PipeDreamLong",     802, "race_scene",    0,    "races_long", 0, NAME_None,  true  },
 		{ "race_finalboardingcall_long",TEXT("Final Boarding Call, the longer track (8 racers)"),      "FinalBoardingCallLong",806, "race_scene",    0,    "races_long", 0, NAME_None,  true  },
+		{ "race_downthedrain_long",   TEXT("Down the Drain, the longer track (8 racers)"),           "DownTheDrainLong",  803, "race_scene",    0,    "races_long", 0, NAME_None,  true  },
 	};
 	return List;
 }

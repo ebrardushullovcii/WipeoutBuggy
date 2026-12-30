@@ -5,5 +5,6 @@
   "drops": [{"like": 3, "at": 1668}],
   "things": [{"like": ["Floating roof.001", "Floating roof \u2022 tiles.001"], "from": 653.4, "at": 480, "right": -5.5}, {"like": ["Floating roof.001", "Floating roof \u2022 tiles.001"], "from": 653.4, "at": 560, "right": 5.5}, {"like": ["Floating roof.001", "Floating roof \u2022 tiles.001"], "from": 653.4, "at": 1085, "right": -5.5}, {"like": ["Floating roof.001", "Floating roof \u2022 tiles.001"], "from": 653.4, "at": 1185, "right": -5.5}],
   "moved": {"Drain": [802.55, 249.97]},
-  "stripes": 5.2
+  "stripes": 5.2,
+  "water": [["Flood", 880, 1010, 0.1, 0.4]]
 }
