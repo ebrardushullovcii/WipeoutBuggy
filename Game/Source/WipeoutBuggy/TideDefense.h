@@ -25,7 +25,7 @@ namespace Tide
 	};
 
 	enum Kind { Cannon, Ice, Fan, Zap, Decoy, Whirlpool, Ramp, Light, Guard, Volume, Urchin, Crab, Shirt, Signpost, Bank, Kinds };
-	enum Rider { Surfer, Kid, Heavy, Kite, Van, Captain, King, Riders };
+	enum Rider { Surfer, Kid, Heavy, Kite, Rubber, Leader, Mum, Carrier, Van, Captain, King, Riders };
 	enum class Phase { Ready, Running, Won, Lost };
 	struct Kit
 	{
@@ -51,12 +51,17 @@ namespace Tide
 		int Kills = 0;
 		bool Has(int What) const;
 		float Reach() const;
+		float Interval() const;
+		float Power() const;
+		int Interest() const;
+		float Cheer() const;
 		int Price(int Path) const;
 	};
 	struct Unit
 	{
 		Point Pos;
 		int Type = 0;
+		bool Washed = false;
 		float Along = 0, Health = 1, Max = 1, Wet = 0, Slow = 0, Held = 0, Hot = 0, Flash = 0, Age = 0, Trick = 0;
 		bool Boss() const { return Type >= Van; }
 	};
@@ -90,6 +95,7 @@ namespace Tide
 		const Set& Next() const;
 		int Total() const;
 		int Upcoming() const;
+		float PaceAt(float Along) const;
 		bool Valid(int I) const { return I >= 0 && I < int(Towers.size()); }
 		void Skip(int Number);
 	private:

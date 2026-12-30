@@ -33,20 +33,22 @@ namespace Tide
 	};
 	const Visitor Visitors[Riders] = {
 		{ "Surfer", "surfer", 36, 93, 3, 1 }, { "Nipper", "small", 24, 144, 2, 1 }, { "Breaker", "breaker", 99, 68, 5, 2 },
-		{ "Kite", "flyer", 52, 121, 4, 2 }, { "Surf van", "boss-van", 700, 56, 50, 7 },
+		{ "Kite", "flyer", 52, 121, 4, 2 }, { "Rubber", "rubber", 40, 88, 4, 1 },
+		{ "Loudmouth", "leader", 65, 89, 5, 2 }, { "Worried mum", "mum", 57, 79, 5, 2 },
+		{ "Carrier", "carrier", 84, 69, 7, 2 }, { "Surf van", "boss-van", 700, 56, 50, 7 },
 		{ "Kite captain", "boss-kite-captain", 1150, 65, 75, 10 }, { "Surfer king", "boss-surfer-king", 2200, 49, 120, 20 }
 	};
 	const Set Sets[Waves] = {
 		{ "First splash", Surfer, Surfer, 10, 1.08f }, { "Lost the parents", Kid, Surfer, 17, .71f },
 		{ "Hard hats", Surfer, Heavy, 19, .83f }, { "Van full of kids", Kid, Surfer, 18, .68f, Van },
-		{ "Kite weather", Kite, Kid, 23, .75f }, { "Shoulder to shoulder", Heavy, Surfer, 24, .8f },
-		{ "No running!", Kid, Kite, 36, .47f }, { "The captain cuts in", Kite, Heavy, 26, .68f, Captain },
-		{ "The big squeeze", Heavy, Kid, 33, .62f }, { "Boarding school", Surfer, Kite, 44, .45f },
-		{ "Last bus home", Heavy, Kite, 38, .55f, Van }, { "King of the beach", Heavy, Kid, 38, .63f, King }
+		{ "Kite weather", Kite, Rubber, 23, .75f }, { "Mum brought snacks", Heavy, Mum, 24, .8f },
+		{ "No running!", Kid, Leader, 36, .47f }, { "The captain cuts in", Kite, Heavy, 26, .68f, Captain },
+		{ "Extra baggage", Rubber, Carrier, 33, .62f }, { "Boarding school", Surfer, Leader, 44, .45f },
+		{ "Last bus home", Heavy, Kite, 38, .55f, Van }, { "King of the beach", Heavy, Mum, 38, .63f, King }
 	};
 	const Island Islands[Maps] = {
 		{ "Sunscreen Bay", "Wide bends and one very popular beach." },
-		{ "Cactus Crossing", "A tight double loop with a long run home." },
+		{ "Cactus Crossing", "They sprint on hot sand. Watch the last stretch." },
 		{ "Slippery Slope", "Short turns. The last bend goes downhill fast." }
 	};
 	float Distance(Point A, Point B) { const Point D = A-B; return std::sqrt(D.X*D.X + D.Y*D.Y); }
@@ -102,6 +104,14 @@ namespace Tide
 		const float Radius = Merge < 0 ? Kits[Type].Reach : std::max(Kits[Recipes[Merge].A].Reach, Kits[Recipes[Merge].B].Reach) + 20;
 		return Radius + A*13.f;
 	}
+	float Structure::Power() const { return 1.f + B*.32f + B*B*.085f; }
+	float Structure::Interval() const
+	{
+		const int Main = Type == Volume && Merge >= 0 ? Recipes[Merge].B : Type;
+		return Kits[Main].Interval / (1.f + A*.17f);
+	}
+	int Structure::Interest() const { return 28+A*9+B*11; }
+	float Structure::Cheer() const { return 1.25f + B*.09f; }
 	int Structure::Price(int Path) const
 	{
 		if (Path < 0 || Path > 1) return 0;
@@ -220,6 +230,7 @@ namespace Tide
 	{
 		if (State != Phase::Running || Charge < 30 || Surge >= 0) return false;
 		Charge = 0;
+		for (auto& U : Pack) U.Washed = false;
 		Surge = Road.Length;
 		EffectAt(Cue::Horn,Road.Nodes.back(),Road.Nodes.back(),0,.7f);
 		return true;
@@ -233,7 +244,7 @@ namespace Tide
 		U.Along = std::clamp(Along,0.f,Road.Length-1);
 		U.Pos = Road.At(U.Along);
 		U.Health = U.Max = Visitors[Type].Health * (U.Boss() ? (1.f + W*.065f) : Growth) *
-			(.7f + .3f*Level + .09f*Map) * Tune.Health;
+			(.66f + .26f*Level + .045f*Map) * Tune.Health;
 		U.Trick = 3.f;
 		Pack.push_back(U);
 	}
@@ -244,18 +255,20 @@ namespace Tide
 		const bool Wet = U.Wet > 0;
 		float Safety = U.Boss() ? .2f : 1.f;
 		if (U.Type == Heavy && Type != Urchin && Type != Crab) Power *= .75f;
+		if (U.Type == Rubber && Type == Zap) Power *= .35f;
+		if (T.B >= 3 && U.Boss()) Power *= T.B == 6 ? 1.7f : 1.27f;
 		switch (Type)
 		{
-		case Cannon: U.Wet = 3.5f; break;
-		case Ice: U.Slow = 2.f; if (Wet) U.Held = .38f * Safety; break;
-		case Fan: if (U.Type == Kite || U.Type == Captain) Power *= 2; U.Along -= 17 * Safety; break;
-		case Zap: if (Wet) Power *= 2; break;
-		case Decoy: U.Held = .85f * Safety; break;
-		case Whirlpool: U.Wet = 4; U.Along -= 31 * Safety; break;
-		case Ramp: U.Along -= 48 * Safety; break;
-		case Light: U.Hot = 2.5f; break;
-		case Guard: U.Held = .72f * Safety; break;
-		case Signpost: U.Along -= 110 * Safety; break;
+		case Cannon: U.Wet = 3.5f; if (T.B >= 3) U.Along -= 14 * Safety; break;
+		case Ice: U.Slow = 2.f; if (Wet || T.B >= 3) U.Held = (T.B == 6 ? .85f : .38f) * Safety; break;
+		case Fan: if (U.Type == Kite || U.Type == Captain) Power *= 2; U.Along -= (17 + T.B*4) * Safety; break;
+		case Zap: if (Wet) Power *= T.B >= 3 ? 2.4f : 2.f; break;
+		case Decoy: U.Held = (.85f + .1f*T.B) * Safety; break;
+		case Whirlpool: U.Wet = 4; U.Along -= (31 + T.B*8) * Safety; break;
+		case Ramp: U.Along -= (48 + T.B*11) * Safety; break;
+		case Light: U.Hot = 2.5f + T.B*.45f; break;
+		case Guard: U.Held = (.72f + .06f*T.A) * Safety; break;
+		case Signpost: U.Along -= (110 + T.B*19) * Safety; break;
 		default: break;
 		}
 		// Even three fans cannot pin a boss or keep a whole wave at the entrance forever.
@@ -277,14 +290,14 @@ namespace Tide
 		}
 		if (!Target) return;
 		const int Main = T.Type == Volume ? Recipes[T.Merge].B : T.Type;
-		const Kit& K = Kits[Main];
+
 		float Bonus = 1;
 		for (const auto& Other : Towers)
 			if (&T != &Other && Other.Has(Volume) && Distance(T.Pos,Other.Pos) <= Other.Reach())
-				Bonus = std::max(Bonus,1.25f + Other.B*.09f);
-		const float Power = Tune.Damage * (1.f + T.B*.32f + T.B*T.B*.085f) * Bonus;
+				Bonus = std::max(Bonus,Other.Cheer());
+		const float Power = Tune.Damage * T.Power() * Bonus;
 		// The two paths trade area and cadence for individual hits. A fusion uses both attacks.
-		T.Kick = .17f; T.Wait = K.Interval / (1.f + T.A*.17f);
+		T.Kick = .17f; T.Wait = T.Interval();
 		for (int Part = 0; Part < (T.Merge >= 0 ? 2 : 1); ++Part)
 		{
 			const int Type = Part ? Recipes[T.Merge].B : T.Type;
@@ -295,7 +308,7 @@ namespace Tide
 			EffectAt(Cue::Shot,T.Pos,Impact,Type,.23f);
 			Hit(T,*Target,Type,HitPower);
 			if (!Group) continue;
-			int Remaining = 2 + T.A/2;
+			int Remaining = T.A == 6 ? 10 : 2 + T.A/2;
 			for (Unit& U : Pack)
 			{
 				if (&U == Target || U.Health <= 0 || Distance(Impact,U.Pos) > 92 + 15*T.A) continue;
@@ -327,6 +340,13 @@ namespace Tide
 		}
 	}
 
+	float Match::PaceAt(float Along) const
+	{
+		if (Map == 1 && Along > Road.Length*.82f) return 1.3f;
+		if (Map == 2 && Along > Road.Length*.73f) return 1.5f;
+		return 1.f;
+	}
+
 	void Match::Step(float Dt)
 	{
 		Time += Dt;
@@ -343,33 +363,38 @@ namespace Tide
 		}
 		const float Was = Surge;
 		if (Surge >= 0) Surge -= 1550*Dt;
-		int Passengers = 0;
-		float VanAt = 0;
+		std::vector<float> Kids;
 		for (Unit& U : Pack)
 		{
 			U.Age += Dt; U.Flash -= Dt; U.Wet -= Dt; U.Slow -= Dt; U.Held -= Dt; U.Hot -= Dt;
 			if (U.Hot > 0) U.Health -= 9*Dt;
-			if (U.Boss() && (U.Trick -= Dt) <= 0)
+			if ((U.Boss() || U.Type == Mum) && U.Health > 0 && (U.Trick -= Dt) <= 0)
 			{
 				U.Trick = 6.f;
-				if (U.Type == Van) { Passengers = 2; VanAt = U.Along; }
+				if (U.Type == Van) { Kids.push_back(U.Along-68); Kids.push_back(U.Along-136); }
+				if (U.Type == Mum)
+					for (auto& Friend : Pack) if (!Friend.Boss() && Friend.Health > 0 && Distance(U.Pos,Friend.Pos) < 142)
+						Friend.Health = std::min(Friend.Max,Friend.Health + Friend.Max*.13f);
 				if (U.Type == Captain) { U.Held = U.Slow = 0; U.Along += 110; }
 				if (U.Type == King) for (auto& T : Towers) if (Distance(T.Pos,U.Pos)<290) T.Wait += .95f;
 				EffectAt(Cue::Horn,U.Pos,U.Pos,U.Type,.5f);
 			}
-			const float Pace = Visitors[U.Type].Pace * Tune.Speed * (.9f + Level*.1f) * (Map == 2 && U.Along > Road.Length*.73f ? 1.5f : 1.f);
+			float Pace = Visitors[U.Type].Pace * Tune.Speed * (.9f + Level*.1f) * PaceAt(U.Along);
+			if (Next().Guest == Leader && U.Type != Leader)
+				for (const Unit& Friend : Pack) if (Friend.Type == Leader && Friend.Health > 0 && Distance(U.Pos,Friend.Pos) < 146) { Pace *= 1.33f; break; }
 			const float Drift = U.Held > 0 ? 0.f : U.Slow > 0 ? .56f : 1.f;
 			const float Before = U.Along;
 			U.Along += Pace * Drift * Dt;
-			if (Was >= Before && Surge < U.Along)
+			if (!U.Washed && Was >= Before && Surge < U.Along)
 			{
+				U.Washed = true;
 				U.Health -= 42 + 9*Wave; U.Wet = 5.f;
 				U.Along = std::max(0.f, U.Along - (U.Boss() ? 45.f : 225.f));
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
 			}
 			U.Pos = Road.At(U.Along);
 		}
-		for (int I = 0; I < Passengers; ++I) Spawn(Kid,VanAt-68*(I+1));
+
 		for (auto& T : Towers)
 		{
 			T.Special -= Dt;
@@ -380,6 +405,7 @@ namespace Tide
 		{
 			if (U.Health <= 0)
 			{
+				if (U.Type == Carrier) { Kids.push_back(U.Along); Kids.push_back(U.Along-68); }
 				++Popped; Charge = std::min(30,Charge+1);
 				Coins += int(std::round(Tune.Income * Visitors[U.Type].Bounty));
 				EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f);
@@ -391,13 +417,14 @@ namespace Tide
 			}
 		}
 		Pack.erase(std::remove_if(Pack.begin(),Pack.end(),[this](const Unit& U){ return U.Health <= 0 || U.Along >= Road.Length; }),Pack.end());
+		for (float At : Kids) Spawn(Kid,At);
 		if (Life <= 0) { State = Phase::Lost; return; }
 		if (!Pack.empty() || Sent < Total()) return;
 		Saved = int((62 + Wave*5) * Tune.Income);
 		for (auto& T : Towers)
 		{
 			if (T.Has(Guard)) Life = std::min(TankLife,Life+1+T.B/3);
-			if (T.Type == Bank) Saved += int((28+T.A*7+T.B*12) * Tune.Income);
+			if (T.Type == Bank) Saved += int(T.Interest() * Tune.Income);
 			T.Wait = T.Special = 0;
 		}
 		Coins += Saved;
