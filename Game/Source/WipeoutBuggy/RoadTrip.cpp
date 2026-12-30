@@ -32,8 +32,9 @@ namespace
 
 ARoadTrip* ARoadTrip::In(UWorld* World)
 {
-	if (World) for (TActorIterator<ARoadTrip> It(World); It; ++It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	TActorIterator<ARoadTrip> It(World);
+	return It ? *It : nullptr;
 }
 
 bool ARoadTrip::StartTrip(UWorld* World)

@@ -165,7 +165,7 @@ namespace TripGround
 			}
 			for (auto It = Jobs.CreateIterator(); It; ++It) if (It.Value().IsReady())
 			{
-				if (Distance(It.Key(), Here) <= Radius) Place(It.Key(), It.Value().Get(), true);
+				if (Distance(It.Key(), Here) <= Radius) { auto Tile = It.Value().Get(); Place(It.Key(), MoveTemp(Tile), true); }
 				It.RemoveCurrent();
 				break; // at most one render upload and collision cook per picture
 			}
