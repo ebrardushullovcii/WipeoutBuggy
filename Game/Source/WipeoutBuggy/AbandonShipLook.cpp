@@ -28,7 +28,7 @@ namespace AbandonShipLook
 			{ TEXT("Wrecks, duck boats, farms and clouds far away: show"), "AbandonShipFar", { TEXT("Wreck_"), TEXT("Duck_boat"), TEXT("Field_barn"), TEXT("Field_trees"), TEXT("Cloud_") } } };
 		return List;
 	}
-	static bool IsHere(const UWorld* W) { return W && W->GetMapName().EndsWith(TEXT("AbandonShip")); }
+	static bool IsHere(const UWorld* W) { return W && W->GetMapName().Contains(TEXT("AbandonShip")); }
 	static void Apply(const UWorld* W, const FGroup& G)
 	{
 		if (!W) return;

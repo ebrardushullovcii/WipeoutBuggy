@@ -79,7 +79,7 @@ namespace
 	/** A race's spectators and the boards they hold. Theirs are called Fan_..., so that nothing that looks for the old ones by name changes them. */
 	UStaticMesh* Fan(const UStaticMesh* Of)
 	{
-		if (!Of || !Of->GetPathName().StartsWith(TEXT("/Game/Art/Race/Tracks/SaltRush/"))) return nullptr;
+		if (!Of || !Of->GetPathName().StartsWith(TEXT("/Game/Art/Race/Tracks/SaltRush"))) return nullptr;
 		const FString Name = Of->GetName();
 		if (!Name.StartsWith(TEXT("Kip")) && !Name.StartsWith(TEXT("Riptide"))) return nullptr;
 		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/One/People/Fan_%s.Fan_%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);

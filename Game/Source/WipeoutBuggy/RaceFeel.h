@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 class ABuggyPawn;
+class ARaceTrack;
 class UBuggyTuning;
 struct FCarInfo;
 
@@ -46,18 +47,25 @@ struct FRaceFeel
 	static void Update(const ABuggyPawn& Car, FNow& Now, float Dt);
 
 	/**
-	 * F1: faster races, one switch for all of it. New cars start faster, every car gets faster on top, and the tracks that are ready for it get longer, see RaceStretch.cpp.
-	 * Off, cars and tracks are as they were.
+	 * F1: faster races, one switch for all of it. New cars start faster, every car gets faster on top, and the track gets longer, see RaceStretch.cpp.
+	 * It counts from the next time a race loads, and only on tracks that are ready for it: nobody drives faster cars on a road that is too short for them.
 	 */
 	static inline bool bFast = false;
 	/** With faster races: how fast every car is, the player's and with it the rivals'. 1 is as in the garage. */
 	static inline float RealSpeed = 1.2f;
 	/** With faster races: how much longer the tracks are that are ready for it. Counts from the next time a race loads. */
 	static inline float Longer = 1.3f;
-	/** Short Cut keeps its length: it has laps, and it is long enough. */
-	static float LongerFor(FName Track) { return bFast && Track != "ShortCut" ? Longer : 1.f; }
+	static float LongerFor(FName Track) { return bFast && Track == "SaltRush" ? Longer : 1.f; }
 	/** How much longer the race that is loaded right now is. */
 	static inline float LongerNow = 1.f;
+	/** Is it a race with faster cars? */
+	static bool IsFast() { return LongerNow > 1.f; }
+	/** The track that these ask, set when a race loads. */
+	static inline TWeakObjectPtr<const ARaceTrack> Road;
+	/** Where something is now that was measured on the track as it was built: a station, and a place beside the road in cm. And the other way round for a station. */
+	static float Station(float Built);
+	static FVector Place(const FVector& Built);
+	static float Built(float Station);
 	static void MakeFaster(UBuggyTuning& Tuning);
 
 	/**

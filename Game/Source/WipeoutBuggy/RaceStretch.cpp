@@ -2,8 +2,8 @@
 //
 // Faster cars finish sooner, and jumps that fit 60 km/h are over in a blink at 90. So a track that is ready for it gets bigger as a whole while it loads: everything moves apart and grows by
 // the same share, the road, its bends, gaps and landings too. Things smaller than 4 m keep their size and only move, so posts, cones and people still look right next to a car.
-// Only races do this, and only with faster races switched on. -RaceStretch=1.3 does it for any track, for films and measuring.
-// What the code and the tables measured on a track as it was built has to move along: multiply it by FRaceFeel::LongerNow. The corn of Short Cut doesn't yet, and that track keeps its length.
+// Only races do this, and only with faster races switched on. -RaceStretch=1.3 does it for any track, for films and measuring. What stands in metres in the tables of other tracks,
+// such as belts and corn, doesn't move along yet.
 #include "RaceFeel.h"
 #include "RaceTrack.h"
 
@@ -36,9 +36,13 @@ namespace RaceStretch
 	{
 		if (!W || !W->IsGameWorld()) return;
 		FRaceFeel::LongerNow = 1.f;
+		FRaceFeel::Road = nullptr;
 		ARaceTrack* Road = nullptr;
 		for (TActorIterator<ARaceTrack> It(W); It; ++It) Road = *It;
 		if (!Road) return;
+		FRaceFeel::Road = Road;
+		// A track that was made longer for good, by Tools/stretch_race.py, only says so.
+		if (Road->BuiltLength > 0.f) { FRaceFeel::LongerNow = Road->Length / Road->BuiltLength; return; }
 		float By = FRaceFeel::LongerFor(Road->TrackName);
 		FParse::Value(FCommandLine::Get(), TEXT("RaceStretch="), By);
 		if (By <= 0.5f || By > 3.f || FMath::IsNearlyEqual(By, 1.f)) return;
@@ -54,7 +58,12 @@ namespace RaceStretch
 			It->RegisterAllComponents();
 			++Count;
 		}
-		for (TActorIterator<ADriveMap> It(W); It; ++It) It->WaterLevel *= By;
+		for (TActorIterator<ADriveMap> It(W); It; ++It)
+		{
+			It->WaterLevel *= By; It->PlayMin *= By; It->PlayMax *= By;
+			It->Start.SetLocation(It->Start.GetLocation() * By);
+			for (FTransform& R : It->Recovery) R.SetLocation(R.GetLocation() * By);
+		}
 		Track(*Road, By);
 		FRaceFeel::LongerNow = By;
 		UE_LOG(LogTemp, Display, TEXT("RaceStretch: %d things and the road, %.2f times as big. The race is %.0f m long now"), Count, By, Road->Length);

@@ -37,7 +37,7 @@ void ARaceCartWheel::Begin(ARaceDirector* Race)
 	W->AddTickPrerequisiteActor(Race);
 	W->Art.Setup(W);
 	for (const FDataRow& R : FGameData::Get().Table("find_spots").Rows)
-		if (R.Name("Map") == Race->GetTrack()->TrackName && R.Name("Kind") == "CartWheel") { W->Number = R.Int("Number"); W->Place(ToGame(R.Num("X"), R.Num("Y")) * FRaceFeel::LongerNow, -R.Num("Heading")); break; }
+		if (R.Name("Map") == Race->GetTrack()->TrackName && R.Name("Kind") == "CartWheel") { W->Number = R.Int("Number"); W->Place(FVector2f(FVector2D(FRaceFeel::Place(FVector(FVector2D(ToGame(R.Num("X"), R.Num("Y"))), 0.)))), -R.Num("Heading")); break; }
 	// Both are small. They are made before the start, so nothing has to load while somebody drives.
 	if (W->Number) W->Art.Prewarm(LostWheel);
 	if (const FRacer* Me = Race->GetPlayer(); Me && Me->Car && Me->Car->Model().Name == Cart) W->Art.Prewarm(Slip);

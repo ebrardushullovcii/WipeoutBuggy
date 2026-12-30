@@ -66,8 +66,7 @@ float ARaceLean::AngleAt(float Seconds)
 
 float ARaceLean::ShareAt(float Station)
 {
-	// The table counts metres on the track as it was built.
-	Station /= FRaceFeel::LongerNow;
+	Station = FRaceFeel::Built(Station); // the table counts metres on the track as it was built
 	const float From = Num("ShipLeanFrom"), To = Num("ShipLeanTo");
 	return FMath::Clamp(FMath::Min(Station - From, To - Station) / 40.f, 0.f, 1.f);
 }
@@ -116,6 +115,6 @@ static FTunePageMaker RaceLeanPage(TEXT("Abandon Ship"), 38, [](FTunePage& P, UT
 	Line(TEXT("The picture leans along"), TEXT("times"), "ShipLeanPicture", 0.1, 0, 1.5, 1);
 	Line(TEXT("Starts at"), TEXT("m"), "ShipLeanFrom", 10, 0, 2200, 0);
 	Line(TEXT("Ends at"), TEXT("m"), "ShipLeanTo", 10, 0, 2200, 0);
-	P.Action(TEXT("Race from just before the slide"), [Me] { if (ARaceDirector* R = RaceLeanFacts::DirectorOf(Me->World())) R->StartFrom(1100.f * FRaceFeel::LongerNow); });
+	P.Action(TEXT("Race from just before the slide"), [Me] { if (ARaceDirector* R = RaceLeanFacts::DirectorOf(Me->World())) R->StartFrom(FRaceFeel::Station(1100.f)); });
 }, [](UWorld* W) { return ARaceLean::IsHere(W); });
 #endif

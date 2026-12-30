@@ -1,4 +1,6 @@
 #include "RaceData.h"
+#include "RaceFeel.h"
+#include "Misc/PackageName.h"
 #include "GameData.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -111,4 +113,10 @@ void FRaceData::Load()
 		TArray<FString> Parts; Set.ParseIntoArray(Parts, TEXT(","));
 		for (const FString& P : Parts) { FString K, V; if (P.Split(TEXT(":"), &K, &V)) Rules.Add(*K, FCString::Atof(*V)); }
 	}
+}
+
+FString FRaceTrackRow::Level() const
+{
+	const FString Usual = TEXT("/Game/Maps/") + Name.ToString(), Long = Usual + TEXT("Long");
+	return FRaceFeel::bFast && FPackageName::DoesPackageExist(Long) ? Long : Usual;
 }

@@ -17,6 +17,7 @@
 
 namespace RacePlaneFacts
 {
+	// RacePlaneRules.h counts stations on the track as it was built. From the call on, a longer track isn't stretched, so there they only shift.
 	/** The race knows about a moving finish, and both the player's car and the rivals can be carried. */
 #if defined(WB_RACE_PLANE) && defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
 	static constexpr bool bCan = true;
@@ -32,13 +33,6 @@ namespace RacePlaneFacts
 	static constexpr float GivesUp = 8.f;
 	/** Nobody gets closer than this to where it waits before that is settled. */
 	static constexpr float Settled = 40.f;
-
-	/**
-	 * With faster races the track is this much longer, and the plane as much bigger. RacePlaneRules.h keeps counting in the metres of the track as it was built.
-	 * So a station or a place in the plane goes in through Built, and what comes out is multiplied by Big.
-	 */
-	static float Big() { return FRaceFeel::LongerNow; }
-	static float Built(float Metres) { return Metres / Big(); }
 
 	static ARaceDirector* DirectorOf(const UWorld* W)
 	{
@@ -96,12 +90,7 @@ void ARacePlane::BeginPlay()
 	if (Race) AddTickPrerequisiteActor(Race); // it decides who has finished, then the plane moves, and then everybody in it
 	if (UStaticMesh* Cube = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube")).TryLoad())) Door->SetStaticMesh(Cube);
 	if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Marine_enamel.MI_Marine_enamel")).TryLoad())) Door->SetMaterial(0, Paint);
-	Door->SetRelativeScale3D(FVector(.2f, 12.f, RacePlaneFacts::DoorLong / 100.f) * RacePlaneFacts::Big());
-	for (UBoxComponent* B : Boxes)
-	{
-		B->SetBoxExtent(B->GetUnscaledBoxExtent() * RacePlaneFacts::Big());
-		B->SetRelativeLocation(B->GetRelativeLocation() * RacePlaneFacts::Big());
-	}
+	Door->SetRelativeScale3D(FVector(.2f, 12.f, RacePlaneFacts::DoorLong / 100.f));
 	Door->SetVisibility(false);
 }
 
@@ -113,7 +102,7 @@ float ARacePlane::LineFor(const ARaceDirector& Asks, const FRacer& X, float Trac
 	if (!bHere || Asks.GetRuns() != Run) return Track;
 	// Once the door is shut, nobody else can finish; missed rivals still roll out past the line in RaceBrain.
 	if (Now.IsShut()) return 1e9f;
-	return Now.Tail * RacePlaneFacts::Big();
+	return FRaceFeel::Station(Now.Tail);
 #else
 	return Track;
 #endif
@@ -123,13 +112,13 @@ bool ARacePlane::Carries(const FRacer& X) const { return FindSeat(X.Id) != nullp
 
 float ARacePlane::LaneFor(const FRacer& X, float Lane) const
 {
-	if (!bHere || Now.IsShut() || RacePlaneFacts::Built(X.Spot.S) > Now.Tail || Now.Tail - RacePlaneFacts::Built(X.Spot.S) > 70.f) return Lane;
+	if (!bHere || Now.IsShut() || FRaceFeel::Built(X.Spot.S) > Now.Tail || Now.Tail - FRaceFeel::Built(X.Spot.S) > 70.f) return Lane;
 	return FMath::Clamp(Lane * .5f, -5.f, 5.f);
 }
 
 float ARacePlane::HurryFor(const FRacer& X, float Spare, float From)
 {
-	const float Need = bHere && !X.bFinished ? Now.SpeedFor(RacePlaneFacts::Built(X.Spot.S), Spare, Numbers) * RacePlaneFacts::Big() : 0.f, Can = X.CarTop * X.Keeps;
+	const float Need = bHere && !X.bFinished ? Now.SpeedFor(FRaceFeel::Built(X.Spot.S), Spare, Numbers) : 0.f, Can = X.CarTop * X.Keeps;
 	// Out of reach is out of reach: then it drives on as in any race. A little more than the car can do is worth a try.
 	if (Need <= 0.f || Need > Can * 1.15f) Hurries.Remove(X.Id);
 	else if (Need >= Can * From) Hurries.Add(X.Id);
@@ -141,7 +130,7 @@ FBuggyInput ARacePlane::Settle(const FRacer& X) const
 	FBuggyInput In;
 	const FSeat* S = FindSeat(X.Id);
 	if (!S || S->bFixed || S->Glide >= 0.f) return In;
-	const FVector P = Frame.InverseTransformPosition(X.Pos) * (.01 / RacePlaneFacts::Big()), Nose = Frame.InverseTransformVectorNoScale(X.Actor()->GetActorForwardVector());
+	const FVector P = Frame.InverseTransformPosition(X.Pos) * .01, Nose = Frame.InverseTransformVectorNoScale(X.Actor()->GetActorForwardVector());
 	const float Left = RacePlane::SeatX(S->Number) - (float)P.X;
 	const FVector To(FMath::Clamp(Left, 4.f, 10.f), RacePlane::SeatY(S->Number) - P.Y, 0);
 	In.Steer = FMath::Clamp(FMath::FindDeltaAngleDegrees(Nose.Rotation().Yaw, To.Rotation().Yaw) / 20.f, -.6f, .6f);
@@ -173,7 +162,7 @@ void ARacePlane::Tick(float Dt)
 	SeatNewcomers();
 
 	const ERacePhase Phase = Race->GetPhase();
-	if (bHere && !Now.IsRolling() && Phase == ERacePhase::Race && Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return RacePlaneFacts::Built(X.Spot.S) >= RacePlane::Call; })) Now.Rolling = 0.f;
+	if (bHere && !Now.IsRolling() && Phase == ERacePhase::Race && Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return FRaceFeel::Built(X.Spot.S) >= RacePlane::Call; })) Now.Rolling = 0.f;
 	const bool bWasShut = Now.IsShut();
 #if defined(WB_RACE_PLANE)
 	const bool bWasRolling = Now.Rolling > 0.f;
@@ -198,8 +187,7 @@ void ARacePlane::Tick(float Dt)
 	const bool bJump = FVector::Dist(Next.GetLocation(), Frame.GetLocation()) > 1000.;
 	const bool bMoves = !Next.Equals(Frame, .001);
 	Frame = Next;
-	const float Cm = 100.f * RacePlaneFacts::Big();
-	Speed = (T->At(RacePlane::Call * RacePlaneFacts::Big() + 10.f) - T->At(RacePlane::Call * RacePlaneFacts::Big())).GetSafeNormal2D() * (Now.Speed * Cm) + FVector(0, 0, Now.Climb * Cm);
+	Speed = (T->At(FRaceFeel::Station(RacePlane::Call + 10.f)) - T->At(FRaceFeel::Station(RacePlane::Call))).GetSafeNormal2D() * (Now.Speed * 100.f) + FVector(0, 0, Now.Climb * 100.f);
 	if (bMoves)
 	{
 		const ETeleportType How = bJump ? ETeleportType::TeleportPhysics : ETeleportType::None;
@@ -210,7 +198,7 @@ void ARacePlane::Tick(float Dt)
 	{
 		DoorDown = FMath::Min(DoorDown + Dt / RacePlaneFacts::DoorSeconds, 1.f);
 		const float Open = FMath::Lerp(100.f, 0.f, RacePlane::Smooth(DoorDown)), A = FMath::DegreesToRadians(Open);
-		Door->SetRelativeLocationAndRotation((RacePlaneFacts::Hinge - FVector(FMath::Sin(A), 0, FMath::Cos(A)) * (RacePlaneFacts::DoorLong * .5f)) * RacePlaneFacts::Big(), FRotator(-Open, 0, 0));
+		Door->SetRelativeLocationAndRotation(RacePlaneFacts::Hinge - FVector(FMath::Sin(A), 0, FMath::Cos(A)) * (RacePlaneFacts::DoorLong * .5f), FRotator(-Open, 0, 0));
 		Door->SetVisibility(true);
 	}
 	MovePassengers(Dt);
@@ -219,10 +207,9 @@ void ARacePlane::Tick(float Dt)
 FTransform ARacePlane::FrameAt(float Tail, float High, float Climb, float Fast) const
 {
 	const ARaceTrack& T = *Race->GetTrack();
-	const float Call = RacePlane::Call * RacePlaneFacts::Big(), Cm = 100.f * RacePlaneFacts::Big();
-	const FVector From = T.At(Call), Way = (T.At(Call + 10.f) - From).GetSafeNormal2D();
+	const FVector From = T.At(FRaceFeel::Station(RacePlane::Call)), Way = (T.At(FRaceFeel::Station(RacePlane::Call + 10.f)) - From).GetSafeNormal2D();
 	const float Up = FMath::Min(FMath::RadiansToDegrees(FMath::Atan2(Climb, FMath::Max(Fast, 1.f))), 14.f);
-	return FTransform(FRotator(Up, Way.Rotation().Yaw, 0), From + Way * ((Tail - RacePlane::Call) * Cm) + FVector(0, 0, High * Cm));
+	return FTransform(FRotator(Up, Way.Rotation().Yaw, 0), From + Way * ((Tail - RacePlane::Call) * 100.f) + FVector(0, 0, High * 100.f));
 }
 
 void ARacePlane::Rewind()
@@ -256,7 +243,7 @@ void ARacePlane::ChooseEnd()
 {
 	if (Now.IsRolling()) return;
 	float Lead = -1e9f;
-	for (const FRacer& X : Race->GetRacers()) Lead = FMath::Max(Lead, RacePlaneFacts::Built(X.Spot.S));
+	for (const FRacer& X : Race->GetRacers()) Lead = FMath::Max(Lead, FRaceFeel::Built(X.Spot.S));
 	if (Now.Tail >= 0.f && Lead > RacePlane::Call - RacePlaneFacts::Settled) return; // too late to move it, somebody would notice
 	const float Waits = RacePlane::Call + Numbers.Head;
 	bHere = bRolls && RacePlaneFacts::bCan && Look.Num() && Lead < Waits;
@@ -302,7 +289,7 @@ void ARacePlane::SeatNewcomers()
 		const FRacer& X = Race->GetRacers()[S.Id];
 		const float Dt = FMath::Min(GetWorld()->GetDeltaSeconds(), .05f);
 		const FTransform Is = X.Actor()->GetActorTransform().GetRelativeTransform(Frame);
-		const FVector P = Is.GetLocation() * (.01 / RacePlaneFacts::Big());
+		const FVector P = Is.GetLocation() * .01;
 		const float Behind = (float)P.X;
 		S.Age += Dt;
 		const bool bSits = FVector::Dist2D(P, FVector(RacePlane::SeatX(S.Number), RacePlane::SeatY(S.Number), 0)) < 1.5 && (X.Vel - Speed).Size() < 90.;
@@ -321,11 +308,11 @@ void ARacePlane::MovePassengers(float Dt)
 		const FRacer& X = Race->GetRacers()[S.Id];
 		if (S.Glide >= 0.f && !S.bFixed)
 		{
-			const FTransform Seat(FQuat::Identity, FVector(RacePlane::SeatX(S.Number), RacePlane::SeatY(S.Number), RacePlane::Floor) * 100. * RacePlaneFacts::Big() + FVector(0, 0, Rest[S.Id]));
-			const FVector A = S.From.GetLocation(), B = Seat.GetLocation(), In = A / RacePlaneFacts::Big();
+			const FTransform Seat(FQuat::Identity, FVector(RacePlane::SeatX(S.Number), RacePlane::SeatY(S.Number), RacePlane::Floor) * 100. + FVector(0, 0, Rest[S.Id]));
+			const FVector A = S.From.GetLocation(), B = Seat.GetLocation();
 			// From outside it flies in a bow through the door. Somebody who is in already only hops over.
-			const bool bInside = In.X > RacePlane::Ramp * 50. && FMath::Abs(In.Y) < RacePlane::Half * 100. && In.X < RacePlane::Hold * 100. && In.Z > RacePlane::Floor * 50.;
-			const FVector Bow = bInside ? (A + B) * .5 + FVector(0, 0, 150) : FVector(-600, 0, 800) * RacePlaneFacts::Big();
+			const bool bInside = A.X > RacePlane::Ramp * 50. && FMath::Abs(A.Y) < RacePlane::Half * 100. && A.X < RacePlane::Hold * 100. && A.Z > RacePlane::Floor * 50.;
+			const FVector Bow = bInside ? (A + B) * .5 + FVector(0, 0, 150) : FVector(-600, 0, 800);
 			S.Glide += Dt / (bInside ? .5f : 1.1f);
 			if (S.Glide >= 1.f) { S.bFixed = true; S.Place = Seat; }
 			else
@@ -357,7 +344,7 @@ void ARacePlane::MovePassengers(float Dt)
 
 void ARacePlane::StartNow() { if (bHere && !Now.IsRolling() && Race && Race->GetPhase() == ERacePhase::Race) Now.Rolling = 0.f; }
 
-void ARacePlane::RaceFromHere() { if (Race) Race->StartFrom(RacePlane::Call * RacePlaneFacts::Big() - 27.f); }
+void ARacePlane::RaceFromHere() { if (Race) Race->StartFrom(FRaceFeel::Station(RacePlane::Call - 27.f)); }
 
 FString ARacePlane::Says() const
 {

@@ -82,10 +82,17 @@ void AMapGuards::BeginPlay()
 		};
 		if (Cell(TEXT("Map")) != Map) continue;
 		const auto Num = [&](const TCHAR* Column) { return FCString::Atod(*Cell(Column)); };
-		const double Big = Race ? FRaceFeel::LongerNow : 1.; // with faster races a track can be longer than the one these were measured on
-		const FVector2D A = FVector2D(Num(TEXT("X")), Num(TEXT("Y"))) * Big, B = FVector2D(Num(TEXT("ToX")), Num(TEXT("ToY"))) * Big;
-		if (A.Equals(B)) AddPost(A, Num(TEXT("Depth")) * Big, Num(TEXT("Ground")) * Big, Num(TEXT("Top")) * Big);
-		else AddWall(A, B, Num(TEXT("Depth")) * Big, Num(TEXT("Ground")) * Big, Num(TEXT("Top")) * Big);
+		// On a race's road that got longer, they stand beside the same spot as before. The table is in metres and its Y runs the other way.
+		const auto Spot = [&](const TCHAR* X, const TCHAR* Y)
+		{
+			const FVector2D P(Num(X), Num(Y));
+			if (!Race) return P;
+			const FVector Now = FRaceFeel::Place(FVector(P.X * 100., -P.Y * 100., 0.));
+			return FVector2D(Now.X * .01, -Now.Y * .01);
+		};
+		const FVector2D A = Spot(TEXT("X"), TEXT("Y")), B = Spot(TEXT("ToX"), TEXT("ToY"));
+		if (A.Equals(B)) AddPost(A, Num(TEXT("Depth")), Num(TEXT("Ground")), Num(TEXT("Top")));
+		else AddWall(A, B, Num(TEXT("Depth")), Num(TEXT("Ground")), Num(TEXT("Top")));
 	}
 	UE_LOG(LogTemp, Display, TEXT("Map guards: %d invisible walls on %s"), Walls.Num(), *Map);
 	Apply();

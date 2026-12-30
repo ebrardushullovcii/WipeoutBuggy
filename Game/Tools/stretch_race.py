@@ -1,0 +1,321 @@
+"""Makes a race track longer without changing its art: python Game/Tools/stretch_race.py <race_Track folder> <new folder> <metres> [--route art/race-coast/source/route.py]
+
+Works on what export_race.py wrote (layout.json and .glb files), so it needs no Blender, only numpy and scipy. Import the new folder like any other.
+
+Everything moves apart along the road and nothing across it: the road keeps its width and its banks, and what stands beside it keeps its size and its distance.
+How much depends on the place:
+  - a jump, from its run-up to the end of its landing, by JUMP. That's how much faster the cars got: with the same heights they fly for as long as before and land as far behind the gap
+  - the start, the finish and the bridges that drop not at all, because their pieces have to fit together, and what the track's own file names
+  - everything else as much as it takes to reach the length. One number inside each shortcut, so it stays a straight line
+Bends keep their angle and get wider. Where the road crosses itself, both parts still meet. Far from the road the land grows evenly.
+The small crests are taken out of the road and put back in at the length that throws a faster car up as before, and more of them where nothing else happens.
+Rows of small things and plants beside the road get more of the same in between, so as much passes by as before.
+"""
+import argparse, json, math, os, re, shutil, struct, sys
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from scipy.spatial import cKDTree
+
+JUMP = 1.64
+NEAR, FAR = 26., 72.   # metres from the middle of the road: up to the first everything keeps its place beside it, from the second on the land grows evenly
+CREST = 17.            # half the length of a small crest, as in the tracks' route.py
+soft = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+
+
+def smooth(v, width):
+    n = int(width * 3); k = np.exp(-.5 * (np.arange(-n, n + 1) / width) ** 2); k /= k.sum()
+    return np.convolve(np.pad(v, n, 'edge'), k, 'valid')
+
+
+# ---------------------------------------------------------------- the plan along the road
+class Line:
+    """A middle line in samples of about a metre: where it was, where it goes, and how much it was stretched there."""
+    def __init__(self, s, old, new, factor):
+        self.s, self.p, self.to, self.factor = s, old, new, factor
+        self.way = np.gradient(old, s, axis=0); self.way /= np.linalg.norm(self.way, axis=1)[:, None]
+        self.bend = smooth(np.gradient(np.unwrap(np.arctan2(self.way[:, 1], self.way[:, 0])), s), 8)
+        self.shift = new
+
+
+class Plan:
+    def __init__(self, layout, metres, crests=(), still_too=()):
+        r = layout['route']; pts = np.array(r['points']); step, first, self.length = r['step'], r['first'], r['length']
+        at = first + step * np.arange(len(pts)); s = np.arange(first, at[-1], 1.)
+        old = np.stack([np.interp(s, at, pts[:, i]) for i in (0, 1)], 1)
+        way = np.gradient(old, axis=0); size = np.linalg.norm(way, axis=1); way = way / size[:, None]
+        # ---- How much each metre gets
+        still = np.zeros(len(s), bool); jump = np.zeros(len(s), bool)
+        still |= (s < 45) | (s > self.length - 45)
+        for b in r['bridges']: still |= abs(s - b) < 34
+        for a, b in still_too: still |= (s > a) & (s < b)
+        for j in r['jumps']: jump |= (s > j['lip'] - 32) & (s < j['lip'] + j['gap'] + 62)
+        free = ~still & ~jump; want = np.where(jump, JUMP, 1.)
+        inside = (s >= 0) & (s <= self.length)
+        loops = self.crossings(s, old, r); self.loops = loops
+        # The free metres get what's missing, and a bit more or less so that both parts of a crossing still meet.
+        rows, goal = [inside * free * 1.], [metres - (want * inside * ~free).sum()]
+        for a, b in loops:
+            span = (s >= a) & (s < b)
+            for i in (0, 1): rows.append(span * free * way[:, i]); goal.append(-(span * ~free * want * way[:, i]).sum())
+        cuts = [(c['start'], c['end']) for c in r['cuts']]
+        group = np.arange(len(s))
+        for a, b in cuts:
+            g = np.flatnonzero((s >= a) & (s <= b) & free); group[g] = g[0]   # one number for the whole shortcut
+        _, group = np.unique(group, return_inverse=True); n = group.max() + 1
+        A = np.stack([np.bincount(group, w, n) for w in rows]); weight = np.bincount(group, free * 1., n)
+        base = np.full(n, goal[0] / max((inside * free).sum(), 1)); use = weight > 0
+        W = np.where(use, 1. / np.maximum(weight, 1), 0)
+        x = base + W * (A.T @ np.linalg.lstsq((A * W) @ A.T, np.array(goal) - A @ base, rcond=None)[0])
+        f = np.where(free, x[group], want); f = np.where(s > self.length, 1., f)
+        f0 = f.copy(); f = smooth(f, 5.)
+        for a, b in cuts: f = np.where((s >= a) & (s <= b), f0, f)
+        f *= np.where(inside & free, 1 + (metres - f[inside].sum()) / max((f * inside * free).sum(), 1), 1)
+        self.factor, self.s = f, s
+        S = np.r_[0, np.cumsum((f[1:] + f[:-1]) / 2)]; self.S = S - np.interp(0, s, S)
+        move = np.r_[[[0, 0]], np.cumsum((way * (f * size)[:, None])[1:] * .5 + (way * (f * size)[:, None])[:-1] * .5, 0)]
+        new = move - move[np.argmin(abs(s))] + old[np.argmin(abs(s))]
+        self.new_length = self.at(self.length); self.even = self.new_length / self.length
+        self.anchor = old[np.argmin(abs(s))]
+        self.lines = [Line(s, old, new, f)]
+        for c in r['cuts']:
+            p = np.array(c['points'])[:, :2]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; q = np.arange(0, l[-1], 1.); q = np.r_[q, l[-1]]
+            o = np.stack([np.interp(q, l, p[:, i]) for i in (0, 1)], 1); a, b = (np.array([np.interp(v, s, new[:, i]) for i in (0, 1)]) for v in (c['start'], c['end']))
+            a0, b0 = (np.array([np.interp(v, s, old[:, i]) for i in (0, 1)]) for v in (c['start'], c['end']))
+            # A straight line keeps being one: along it by as much as its ends moved apart, and across it not at all.
+            u = b0 - a0; far = u @ u; t = (o - a0) @ u / far; rest = o - a0 - t[:, None] * u
+            self.lines.append(Line(q, o, a + t[:, None] * (b - a) + rest, np.full(len(q), np.linalg.norm(b - a) / math.sqrt(far))))
+        self.old_crests = [(float(a), float(h)) for a, h in crests]; self.new_crests = self.lay_crests(r)
+        self.nodes = np.concatenate([l.p[::4] for l in self.lines]); self.moves = np.concatenate([l.to[::4] - self.big(l.p[::4]) for l in self.lines])
+
+    def big(self, p): return self.anchor + (p - self.anchor) * self.even
+    def at(self, s): return np.interp(s, self.s, self.S)
+    def back(self, S): return np.interp(S, self.S, self.s)
+
+    @staticmethod
+    def crossings(s, p, r):
+        near = cKDTree(p).query_pairs(3., output_type='ndarray'); near = near[abs(s[near[:, 0]] - s[near[:, 1]]) > 60]; found = []
+        for i, j in near[np.argsort(np.linalg.norm(p[near[:, 0]] - p[near[:, 1]], axis=1))]:
+            if all(abs(s[i] - a) + abs(s[j] - b) > 60 for a, b in found): found.append((s[i], s[j]))
+        return found
+
+    def lay_crests(self, r):
+        """The old ones where they were, and new ones in the long quiet stretches. Station on the new road, height."""
+        if not self.old_crests: return []
+        out = [(float(self.at(a)), h) for a, h in self.old_crests]
+        busy = [(self.at(j['lip'] - 60), self.at(j['lip'] + j['gap'] + 90)) for j in r['jumps']] + [(self.at(b - 45), self.at(b + 45)) for b in r['bridges']]
+        busy += [(self.at(v - 25), self.at(v + 25)) for c in r['cuts'] for v in (c['start'], c['end'])] + [(-100, self.at(50)), (self.at(self.length - 60), 1e9)]
+        half = CREST * JUMP
+        turn = lambda S: abs(np.interp(self.back(S), self.s, self.lines[0].bend / self.factor))
+        for S in np.arange(60, self.new_length - 60, 5.):
+            if any(a < S < b for a, b in busy) or min(abs(S - a) for a, _ in out) < 2 * half + 38: continue
+            out.append((float(S), 1.9 if turn(S) < .002 else .9))
+        return sorted(out)
+
+    def lift(self, s, S):
+        """How much higher the road is than before, at a station of the old road and its place on the new one."""
+        bump = lambda x, all_, half: sum((h * np.clip(1 - abs(x - a) / half, 0, 1) ** 1.35 for a, h in all_), np.zeros(np.shape(x)))
+        return bump(S, self.new_crests, CREST * JUMP) - bump(s, self.old_crests, CREST)
+
+    # ---------------------------------------------------------------- the land around it
+    def move(self, p, normals=None):
+        p = np.asarray(p, float); out = p.copy(); n = None if normals is None else np.asarray(normals, float).copy()
+        for a in range(0, len(p), 3000):
+            q = p[a:a + 3000, :2]; m = len(q); up, down, share, high = np.zeros((m, 2)), np.zeros(m), np.zeros(m), np.zeros(m); squeeze, along = np.zeros(m), np.zeros((m, 2))
+            for k, c in enumerate(self.lines):
+                d2 = ((q[:, None] - c.p[None]) ** 2).sum(2); wide = np.pad(d2, ((0, 0), (1, 1)), constant_values=np.inf)
+                r, j = np.nonzero((d2 <= wide[:, :-2]) & (d2 < wide[:, 2:]) & (d2 < (FAR + 3) ** 2))
+                if not len(r): continue
+                l, mid, h = wide[r, j], d2[r, j], wide[r, j + 2]; inner = np.isfinite(l) & np.isfinite(h)
+                t = np.zeros(len(r)); t[inner] = np.clip(.5 * (l[inner] - h[inner]) / np.maximum(l[inner] - 2 * mid[inner] + h[inner], 1e-9), -.5, .5)
+                j2 = np.clip(j + np.sign(t).astype(int), 0, len(c.p) - 1); w2 = abs(t)[:, None]
+                mix = lambda v: v[j] * (1 - (w2 if v.ndim > 1 else w2[:, 0])) + v[j2] * (w2 if v.ndim > 1 else w2[:, 0])
+                was, to = mix(c.p), mix(c.to); o = q[r] - was; d = np.linalg.norm(o, axis=1)
+                side = c.way[j, 0] * o[:, 1] - c.way[j, 1] * o[:, 0]; inside = np.clip(c.bend[j] * np.sign(side), 0, None)  # inside a bend there's only room up to its middle
+                far, near = np.minimum(FAR, .85 / np.maximum(inside, 1e-4)), np.minimum(NEAR, .5 / np.maximum(inside, 1e-4))
+                f = 1 - soft(0, 1, (d - near) / (far - near)); w = 1 / np.maximum(d, .05) ** 4
+                np.add.at(up, r, (w * f)[:, None] * (to + o)); np.add.at(down, r, w); np.add.at(share, r, w * f)
+                np.add.at(squeeze, r, w * f * (1 - 1 / mix(c.factor))); np.add.at(along, r, (w * f)[:, None] * c.way[j])
+                if k == 0:
+                    st = mix(c.s); np.add.at(high, r, w * f * self.lift(st, self.at(st)))
+            total = np.maximum(down, 1e-30); f = np.where(down > 0, share / total, 0)
+            w = 1 / (((q[:, None] - self.nodes[None]) ** 2).sum(2) + 4.) ** 2; even = self.big(q) + (w @ self.moves) / w.sum(1)[:, None]
+            out[a:a + m, :2] = np.where(down[:, None] > 0, up / total[:, None], 0) + (1 - f)[:, None] * even; out[a:a + m, 2] += np.where(down > 0, high / total, 0)
+            if n is not None:
+                g = n[a:a + m]; t = along / np.maximum(np.linalg.norm(along, axis=1), 1e-9)[:, None]; less = np.where(down > 0, squeeze / total, 0)
+                g[:, :2] -= t * ((g[:, :2] * t).sum(1) * less)[:, None]; g[:, :2] *= (1 - (1 - f) * (1 - 1 / self.even))[:, None]
+                n[a:a + m] = g / np.maximum(np.linalg.norm(g, axis=1), 1e-9)[:, None]
+        return out if n is None else (out, n)
+
+    def beside(self, p):
+        """Station and metres to the left of the main road."""
+        c = self.lines[0]; d, j = cKDTree(c.p).query(np.asarray(p)[..., :2]); o = np.asarray(p)[..., :2] - c.p[j]
+        return c.s[j] + (o * c.way[j]).sum(-1), c.way[j][..., 0] * o[..., 1] - c.way[j][..., 1] * o[..., 0]
+
+
+# ---------------------------------------------------------------- meshes
+class Glb:
+    def __init__(self, path):
+        raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]
+        self.doc = json.loads(raw[20:20 + n]); self.bin = bytearray(raw[28 + n:28 + n + struct.unpack('<I', raw[20 + n:24 + n])[0]])
+        self.uses = [(q['attributes']['POSITION'], q['attributes'].get('NORMAL')) for m in self.doc['meshes'] for q in m['primitives']]
+
+    def view(self, i):
+        a = self.doc['accessors'][i]; v = self.doc['bufferViews'][a['bufferView']]
+        assert a['componentType'] == 5126 and a['type'] == 'VEC3' and not v.get('byteStride')
+        return np.frombuffer(self.bin, np.float32, a['count'] * 3, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 3)
+
+    def save(self, path):
+        text = json.dumps(self.doc, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); data = bytes(self.bin) + b'\0' * (-len(self.bin) % 4)
+        open(path, 'wb').write(b'glTF' + struct.pack('<II', 2, 28 + len(text) + len(data)) + struct.pack('<I', len(text)) + b'JSON' + text + struct.pack('<I', len(data)) + b'BIN\0' + data)
+
+
+OURS = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # from a .glb's axes to Blender's
+
+
+def bend_mesh(job):
+    plan, source, target = job
+    g = Glb(source)
+    for pos, nor in dict.fromkeys(g.uses):
+        v = g.view(pos); p = v @ OURS.T; n = None if nor is None else g.view(nor) @ OURS.T
+        q = plan.move(p, n if n is not None else np.tile([0, 0, 1.], (len(p), 1)))
+        v[:] = q[0] @ OURS; a = g.doc['accessors'][pos]; a['min'], a['max'] = v.min(0).tolist(), v.max(0).tolist()
+        if nor is not None: g.view(nor)[:] = q[1] @ OURS
+    g.save(target); return os.path.basename(target)
+
+
+# ---------------------------------------------------------------- everything
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('source'); ap.add_argument('target'); ap.add_argument('metres', type=float); ap.add_argument('--route'); ap.add_argument('--plan', action='store_true'); o = ap.parse_args()
+    L = json.load(open(os.path.join(o.source, 'layout.json'), encoding='utf8')); crests = []
+    if o.route:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(o.route))); import route; crests = getattr(route, 'crests', [])
+    # A track's own file in Tools/races can say more under "longer": "still", stations from and to where nothing gets longer, and "moved", places far from the road that the code asks for
+    own = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'races', os.path.basename(os.path.normpath(o.source))[5:] + '.json')
+    own = json.load(open(own, encoding='utf8')).get('longer', {}) if os.path.exists(own) else {}
+    plan = Plan(L, o.metres, crests, own.get('still', ())); s, S = plan.s, plan.S
+    print(f'{plan.length:.0f} m become {plan.new_length:.0f} m, {plan.even:.2f} times. Crossings', [(round(a), round(b)) for a, b in plan.loops], 'crests', len(plan.old_crests), '->', len(plan.new_crests))
+    for a in range(0, int(plan.length), 100): print(f'{a}:{np.interp(a + 50, s, plan.factor):.2f}', end=' ')
+    print()
+    if o.plan: return plan
+    os.makedirs(o.target, exist_ok=True)
+    same = lambda m: np.allclose(m, np.eye(4))
+    unique = {p['mesh'] for p in L['places'] if same(p['matrix'])}; jobs = []
+    for f in sorted(os.listdir(o.source)):
+        if not f.endswith('.glb'): continue
+        base = re.sub(r'_LOD\d$', '', f[:-4])
+        if base in unique: jobs.append((plan, os.path.join(o.source, f), os.path.join(o.target, f)))
+        else: shutil.copy2(os.path.join(o.source, f), os.path.join(o.target, f))
+    with ProcessPoolExecutor(4) as pool:
+        for i, name in enumerate(pool.map(bend_mesh, jobs)): pass
+    print(len(jobs), 'meshes bent')
+
+    # ---- Things that are only put somewhere else, and more of them
+    base = lambda ps: np.array([[r[3] for r in p['matrix'][:3]] for p in ps])
+    rest = [p for p in L['places'] if not same(p['matrix'])]; at = base(rest); new = plan.move(at)
+    more = extra(plan, L, o.source, rest, at)
+    for p, q in zip(rest, new):
+        for i in range(3): p['matrix'][i][3] = float(q[i])
+    L['places'] += more; print(len(rest), 'things moved,', len(more), 'added')
+    marks = L['markers']; names = list(marks); q = plan.move(base([marks[n] for n in names]))
+    for n, v in zip(names, q):
+        for i in range(3): marks[n]['matrix'][i][3] = float(v[i])
+        if 'station_m' in marks[n]['props']: marks[n]['props']['station_m'] = float(plan.at(marks[n]['props']['station_m']))
+    boxes(plan, L)
+    for f in L['falls']:
+        for k in ('top', 'foot'): f[k] = plan.move(np.array([f[k]]))[0].tolist()
+
+    # ---- The driving line, in even steps again
+    r = L['route']; step = r['step']; at = r['first'] + step * np.arange(len(r['points'])); to = np.arange(S[0], S[-1], step); src = plan.back(to)
+    pts = np.array(r['points']); line = np.stack([np.interp(src, s, plan.lines[0].to[:, i]) for i in (0, 1)], 1)
+    height = np.interp(src, at, pts[:, 2]) + plan.lift(src, to)
+    r['points'] = np.c_[line, height].tolist(); r['first'] = float(to[0]); r['heading'] = np.interp(src, at, np.unwrap(r['heading'])).tolist()
+    for k in ('half', 'shoulder', 'bank'): r[k] = np.interp(src, at, r[k]).tolist()
+    for c, l in zip(r['cuts'], plan.lines[1:]):
+        length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l.to, axis=0), axis=1))]; q = np.arange(0, length[-1] + .01, step); old = np.interp(q, length, l.s); was = step * np.arange(len(c['points']))
+        c['points'] = np.c_[np.interp(q, length, l.to[:, 0]), np.interp(q, length, l.to[:, 1]), np.interp(old, was, np.array(c['points'])[:, 2])].tolist()
+        c['half'] = np.interp(old, was, c['half']).tolist(); c['length'] = float(length[-1]); c['start'], c['end'] = float(plan.at(c['start'])), float(plan.at(c['end']))
+    r['jumps'] = [dict(lip=float(plan.at(j['lip'])), gap=float(plan.at(j['lip'] + j['gap']) - plan.at(j['lip']))) for j in r['jumps']]
+    r['bridges'] = [float(plan.at(b)) for b in r['bridges']]; r['crests'] = [a for a, _ in plan.new_crests]; r['length'] = float(plan.new_length)
+    # What the game's code and tables put at a fixed place finds its new one with this: for every point its old station and the old middle of the road.
+    was = np.stack([np.interp(src, s, plan.lines[0].p[:, i]) for i in (0, 1)], 1)
+    r['longer'] = dict(length=plan.length, stations=src.round(3).tolist(), points=[[float(x), float(y), 0.] for x, y in was],
+                       moved={k: plan.move(np.array([[*v[:2], 0.]]))[0].tolist() for k, v in own.get('moved', {}).items()})
+    json.dump(L, open(os.path.join(o.target, 'layout.json'), 'w'))
+    print('done', {k: round(v, 1) for k, v in dict(length=r['length'], gap=r['jumps'][0]['gap'] if r['jumps'] else 0).items()})
+
+
+def extra(plan, L, source, things, at):
+    """More of the small things beside the road, where it got longer."""
+    ground = []
+    for p in L['places']:
+        if p['role'] == 'ground': g = Glb(os.path.join(source, p['mesh'] + '.glb')); ground += [g.view(a) @ OURS.T for a, _ in dict.fromkeys(g.uses)]
+    ground = np.concatenate(ground); tree = cKDTree(ground[:, :2])
+    def land(q): d, i = tree.query(q, k=4); w = 1 / np.maximum(d, .01) ** 2; return (ground[i, 2] * w).sum(-1) / w.sum(-1)
+    lines = cKDTree(np.concatenate([l.p for l in plan.lines])); c = plan.lines[0]; r = L['route']; half = np.array(r['half']); hs = r['first'] + r['step'] * np.arange(len(half))
+    st, side = plan.beside(at); out, dice = [], np.random.default_rng(5); jumps = [(j['lip'] - 24, j['lip'] + j['gap'] + 4) for j in r['jumps']]
+    groups = {}
+    for i, p in enumerate(things):
+        if p['role'] in ('drop', 'falls', 'ground', 'road') or abs(side[i]) > 60 or not 20 < st[i] < plan.length - 20: continue
+        name = p['mesh']
+        if p['role'] == 'solid' and not re.match('Ironstone|Tuff', name): continue
+        if re.match('Line_|Parasol', name): continue
+        kind = 'people' if re.match('Kip|Riptide', name) else re.sub(r'_?\d+(_\d+)?$', '', name)
+        groups.setdefault((kind, side[i] > 0), []).append(i)
+    for (kind, _), all_ in groups.items():
+        all_ = sorted(all_, key=lambda i: st[i]); clusters = [[all_[0]]]
+        gap = 7. if kind in ('people', 'FLY_Tires', 'FLY_Cone', 'Drum') else 0.
+        for i in all_[1:]:
+            if st[i] - st[clusters[-1][-1]] < gap: clusters[-1].append(i)
+            else: clusters.append([i])
+        owed = dice.random()
+        for k, group in enumerate(clusters):
+            here = float(np.mean(st[group])); after = float(np.mean(st[clusters[k + 1]])) if k + 1 < len(clusters) else here + 30.
+            owed += float(np.interp(here, plan.s, plan.factor)) - 1; n = int(owed); owed -= n
+            room = min(after - here, 40.)
+            for m in range(n):
+                go = room * (m + 1) / (n + 1)
+                if room < 3: go = dice.uniform(3, 14)
+                new = []
+                for i in group:
+                    a, b = st[i], st[i] + go
+                    if b > plan.length - 20 or any(x < b < y for x, y in jumps): new = []; break
+                    way = [np.array([np.interp(v, c.s, c.way[:, d]) for d in (0, 1)]) for v in (a, b)]; mid = np.array([np.interp(b, c.s, c.p[:, d]) for d in (0, 1)])
+                    q = mid + np.array([-way[1][1], way[1][0]]) * side[i]; near = lines.query(q)[0]
+                    if near < np.interp(b, hs, half) + .3 and near < abs(side[i]) - .5: new = []; break
+                    z0, z1 = land(at[i][:2]), land(q)
+                    if z1 < .4 and z0 > .6: new = []; break
+                    turn = math.atan2(way[1][1], way[1][0]) - math.atan2(way[0][1], way[0][0]); R = np.array([[math.cos(turn), -math.sin(turn), 0], [math.sin(turn), math.cos(turn), 0], [0, 0, 1]])
+                    M = np.array(things[i]['matrix']); M[:3, :3] = R @ M[:3, :3]; M[:3, 3] = [q[0], q[1], at[i][2] - z0 + z1]; new.append(dict(things[i], name=things[i]['name'] + f' more {m + 1}', matrix=M.tolist()))
+                out += new
+    if out:
+        q = plan.move(np.array([[r_[3] for r_ in p['matrix'][:3]] for p in out]))
+        for p, v in zip(out, q):
+            for i in range(3): p['matrix'][i][3] = float(v[i])
+    return out
+
+
+def boxes(plan, L):
+    """Rows of item boxes in the longest stretches without any."""
+    marks = L['markers']; rows = {}
+    for n, m in marks.items():
+        if n.startswith('Item '): rows.setdefault(n.split('.')[0], []).append(m)
+    c = plan.lines[0]; r = L['route']; at = r['first'] + r['step'] * np.arange(len(r['points'])); z = np.array(r['points'])[:, 2]
+    here = sorted(m[0]['props']['station_m'] for m in rows.values()); have = [0.] + here + [plan.new_length]; pattern = [-4.5, -1.5, 1.5, 4.5]
+    busy = [(plan.at(j['lip'] - 45), plan.at(j['lip'] + j['gap'] + 45)) for j in r['jumps']] + [(plan.at(b - 30), plan.at(b + 30)) for b in r['bridges']]; k = 50
+    while True:
+        i = int(np.argmax(np.diff(have)))
+        if have[i + 1] - have[i] < 300: break
+        S = (have[i] + have[i + 1]) / 2
+        for _ in range(40):
+            hit = [b for b in busy if b[0] < S < b[1]]
+            if not hit: break
+            S = hit[0][1] + 5
+        if not have[i] + 40 < S < have[i + 1] - 40: break
+        s = float(plan.back(S)); mid = np.array([np.interp(s, c.s, c.to[:, d]) for d in (0, 1)]); way = np.array([np.interp(s, c.s, c.way[:, d]) for d in (0, 1)])
+        for n, u in enumerate(pattern, 1):
+            M = np.eye(4); M[:2, 3] = mid + np.array([way[1], -way[0]]) * u; M[2, 3] = np.interp(s, at, z) + plan.lift(s, S) + 1.05
+            marks[f'Item {k}.{n}'] = dict(matrix=M.tolist(), props=dict(station_m=float(S)))
+        have.insert(i + 1, S); k += 1
+
+
+if __name__ == '__main__': main()

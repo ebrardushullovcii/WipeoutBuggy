@@ -9,7 +9,6 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
-#include "RaceFeel.h"
 #include "RaceTrack.h"
 #include "TunePanel.h"
 #include "UObject/UObjectGlobals.h"
@@ -82,9 +81,8 @@ void FDrainFlood::LookAt(UWorld* World)
 
 namespace DrainShape
 {
-	/** With faster races the track is this much longer, and the funnel as much bigger. */
-	double Big() { return FRaceFeel::LongerNow; }
-	FVector Drain() { return FVector(80255.0, -24997.0, 0.0) * Big(); } // DRAIN in art/race-drain/source/route.py
+	/** DRAIN in art/race-drain/source/route.py, or where Tools/stretch_race.py moved it. */
+	FVector DrainOf(const ARaceTrack& Track) { const FVector* Moved = Track.Moved.Find("Drain"); return Moved ? FVector(FVector2D(*Moved), 0.) : FVector(80255.0, -24997.0, 0.0); }
 	constexpr int32 Steps = 96;
 }
 
@@ -96,6 +94,7 @@ namespace DrainShape
 void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
 {
 	using namespace DrainShape;
+	const FVector Drain = DrainOf(Track);
 	const int32 Count = FMath::Max(Track.Spans.Num() - 4, 0);
 	if (Toys.Num() != Count || (Count && Toys[0].Actor.Get() != Track.Spans[4]))
 	{
@@ -109,7 +108,7 @@ void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
 			if (!T.Actor.IsValid()) continue;
 			T.Actor->GetStaticMeshComponent()->SetCastShadow(false); // a shadow that moves costs the most
 			T.Home = T.Actor->GetActorTransform();
-			const FVector Off = T.Home.GetLocation() - Drain();
+			const FVector Off = T.Home.GetLocation() - Drain;
 			T.Radius = Off.Size2D();
 			T.Angle = FMath::Atan2(Off.Y, Off.X);
 			// The funnel is a slanted one, so every place on the way round has its own height and slope.
@@ -119,12 +118,12 @@ void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
 				float Z[2] = { float(T.Home.GetLocation().Z), float(T.Home.GetLocation().Z) };
 				for (int32 j = 0; j < 2; ++j)
 				{
-					const FVector P = Drain() + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (T.Radius + (j ? 300.0 : -300.0) * Big());
+					const FVector P = Drain + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (T.Radius + (j ? 300.0 : -300.0));
 					FHitResult Hit;
-					if (Track.GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 4200 * Big()), P, FCollisionObjectQueryParams(ECC_WorldStatic))) Z[j] = Hit.ImpactPoint.Z;
+					if (Track.GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 4200), P, FCollisionObjectQueryParams(ECC_WorldStatic))) Z[j] = Hit.ImpactPoint.Z;
 				}
 				T.High.Add((Z[0] + Z[1]) * 0.5f);
-				T.Slope.Add(FMath::Atan2(Z[1] - Z[0], 600.f * float(Big())));
+				T.Slope.Add(FMath::Atan2(Z[1] - Z[0], 600.f));
 			}
 		}
 		if (Count) UE_LOG(LogTemp, Display, TEXT("DrainFlood: measured the funnel under %d toys with %d rays in %.1f ms, %s"), Count, Count * Steps * 2, (FPlatformTime::Seconds() - Began) * 1000.0, When);
@@ -135,11 +134,12 @@ void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
 void FDrainFlood::MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers, float Dt)
 {
 	using namespace DrainShape;
+	const FVector Drain = DrainOf(Track);
 	MeasureToys(Track, TEXT("in a picture"));
 	Turned = FMath::Fmod(Turned + Dt * 0.24 * Spin / 100.0, UE_DOUBLE_TWO_PI * 6);
 	// They circle at the very end of the road. Until a car is within 800 m nobody can see them move, so they rest and then go on from where they would be.
 	bool bSeen = Racers.IsEmpty();
-	for (const FRacer& X : Racers) bSeen |= FVector::DistSquared2D(X.Pos, Drain()) < FMath::Square(80000.);
+	for (const FRacer& X : Racers) bSeen |= FVector::DistSquared2D(X.Pos, Drain) < FMath::Square(80000.);
 	if (!bSeen) return;
 	const double Clock = Track.GetWorld()->GetTimeSeconds();
 	for (int32 i = 0; i < Toys.Num(); ++i)
@@ -147,12 +147,12 @@ void FDrainFlood::MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers
 		const FToy& T = Toys[i];
 		if (!T.Actor.IsValid() || T.High.Num() != Steps) continue;
 		// The ones further in go round faster, like the water.
-		const double By = FMath::Fmod(Turned * (T.Radius > 3600 * Big() ? 1.0 : T.Radius > 3000 * Big() ? 7.0 / 6.0 : 1.5), UE_DOUBLE_TWO_PI), At_ = By / UE_DOUBLE_TWO_PI * Steps;
+		const double By = FMath::Fmod(Turned * (T.Radius > 3600 ? 1.0 : T.Radius > 3000 ? 7.0 / 6.0 : 1.5), UE_DOUBLE_TWO_PI), At_ = By / UE_DOUBLE_TWO_PI * Steps;
 		const int32 A = int32(At_) % Steps, B = (A + 1) % Steps;
 		const float K = float(At_ - FMath::FloorToDouble(At_));
 		const double Angle = T.Angle - By;
 		const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0);
-		FVector P = Drain() + Out * T.Radius;
+		FVector P = Drain + Out * T.Radius;
 		P.Z = T.Home.GetLocation().Z + FMath::Lerp(T.High[A], T.High[B], K) - T.High[0] + 12.0 * FMath::Sin(Clock * 1.9 + i * 2.0);
 		const FQuat Round(FVector::UpVector, -By), Lean(FVector(-Out.Y, Out.X, 0), -(FMath::Lerp(T.Slope[A], T.Slope[B], K) - T.Slope[0]) + FMath::DegreesToRadians(4.0 * FMath::Sin(Clock * 1.3 + i)));
 		T.Actor->SetActorLocationAndRotation(P, Lean * Round * T.Home.GetRotation());
@@ -185,7 +185,7 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 		Shown = 0;
 		for (const FRacer& X : Racers)
 		{
-			if (X.Fall > 0.f || X.Down > 0.f || X.Spot.Cut >= 0 || FMath::Abs(X.Spot.U) > 26.f * float(DrainShape::Big())) continue; // the first shortcut runs above the water
+			if (X.Fall > 0.f || X.Down > 0.f || X.Spot.Cut >= 0 || FMath::Abs(X.Spot.U) > 26.f) continue; // the first shortcut runs above the water
 			const double Flow = DrainRules::Flow(X.Spot.S, Track.BendAt(X.Spot.S), Begin, End) * Strength / 100.0 * DrainRules::Share(X.Place, Racers.Num(), ForTheLast / 100.0);
 			if (Flow > 0.05) Next.Add(X.Actor(), { X.Spot.Dir, (float)Flow });
 			if (X.bPlayer) Shown = Flow;

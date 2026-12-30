@@ -10,7 +10,8 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buil
 STAGES = os.environ.get('WB_RACE', 'track,rivals,items,screens,map').split(',')
 RACE = '/Game/Art/Race'
 TRACK = os.environ.get('WB_TRACK', 'SaltRush')  # a row of data/race_tracks.csv
-FOLDER = 'race_' + TRACK
+LONG = os.environ.get('WB_LONG', '')  # 'Long' for the longer version that stretch_race.py made: a level and models of its own, next to the usual ones
+FOLDER = 'race_' + TRACK + LONG
 LAYOUT = lambda: json.load(open(os.path.join(CACHE, FOLDER, 'layout.json'), encoding='utf8'))
 RECIPE = 6  # raise this when the import settings below change
 # What this race needs beyond the coast's. A race without a file of its own is built with the coast's settings.
@@ -68,7 +69,7 @@ def river(name, way):
 
 def falls_back(f):
     """The dark sheet of a waterfall, as wide as this one. The maps share one, and it only fits the last fall that was imported."""
-    mi = fresh(f'MI_Falls_Back_{TRACK}_{clean(f["mesh"])}', LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    mi = fresh(f'MI_Falls_Back_{TRACK}{LONG}_{clean(f["mesh"])}', LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
     MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Falls'))
     for k, v in dict(Back=1, Width=f['width']).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
     MEL.update_material_instance(mi)
@@ -80,7 +81,7 @@ def make_track():
     info = {m['file']: m for m in layout['meshes'].values()}
     memo = os.path.join(CACHE, FOLDER + '_imported.json')
     old = json.load(open(memo)) if os.path.exists(memo) else {}
-    dest = RACE + '/Tracks/' + TRACK
+    dest = RACE + '/Tracks/' + TRACK + LONG
     # Lighter versions only come in when Unreal isn't told to thin the pieces out by itself.
     lods = lambda i: [] if NANITE else i.get('lods', [])
     versions = lambda i: [hashlib.sha1(open(os.path.join(CACHE, FOLDER, l + '.glb'), 'rb').read()).hexdigest() for l in lods(i)]
@@ -206,7 +207,7 @@ def paint_people():
             for k, v in dict(Rough=pbr.get('roughnessFactor', 1), Metal=pbr.get('metallicFactor', 1), Glow=.06).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
             MEL.update_material_instance(mi); look.append(mi)
         for i in '123':
-            mesh = EAL.load_asset(f'{RACE}/Tracks/{TRACK}/{kind}_00{i}'); n = len(mesh.get_editor_property('static_materials'))
+            mesh = EAL.load_asset(f'{RACE}/Tracks/{TRACK}{LONG}/{kind}_00{i}'); n = len(mesh.get_editor_property('static_materials'))
             if n != len(look): raise RuntimeError(f'{kind}_00{i} has {n} parts, but there are {len(look)} paints')
             for k, mi in enumerate(look): mesh.set_material(k, mi)
             nanite(mesh, False, False)  # the shared paint can't do Nanite, and these are simple figures
@@ -270,7 +271,7 @@ def make_screens_and_sounds():
 def make_race_map():
     layout = LAYOUT(); info = {m['file']: m for m in layout['meshes'].values()}; look = SETTINGS['look']
     levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem); actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
-    path = '/Game/Maps/' + TRACK
+    path = '/Game/Maps/' + TRACK + LONG
     if EAL.does_asset_exist(path):
         levels.load_level(path)
         actors.destroy_actors([a for a in actors.get_all_level_actors() if not isinstance(a, ue.WorldSettings)])
@@ -286,7 +287,7 @@ def make_race_map():
         c.set_static_mesh(mesh); c.set_collision_profile_name(collide); c.set_editor_property('cast_shadow', shadow)
         return a
 
-    mesh_of = {n: EAL.load_asset(f'{RACE}/Tracks/{TRACK}/{n}') for n in info}
+    mesh_of = {n: EAL.load_asset(f'{RACE}/Tracks/{TRACK}{LONG}/{n}') for n in info}
     batches, plants, spans, corners = {}, {}, [], []
     for p in layout['places']:
         role, mesh, t = p['role'], mesh_of.get(p['mesh']), transform(p['matrix'])
@@ -330,6 +331,9 @@ def make_race_map():
           lips=[j['lip'] for j in r['jumps']], gaps=[j['gap'] for j in r['jumps']], bridges=r['bridges'], spans=[a for _, a in sorted(spans, key=lambda s: s[0])],
           grid=[heading(m['matrix']) for n, m in sorted(marks.items()) if n.startswith('Grid')],
           boxes=[vec([m['matrix'][i][3] for i in range(3)]) for n, m in sorted(marks.items()) if n.startswith('Item')], plate=mesh_of['Release_plate'])
+    if 'longer' in r:
+        w = r['longer']
+        props(track, built_length=w['length'], built_stations=w['stations'], built_points=[vec(p) for p in w['points']], moved={k: vec(p) for k, p in w['moved'].items()})
     xs, ys = [p[0] for p in r['points']], [-p[1] for p in r['points']]
     resets = [heading(m['matrix']) for n, m in sorted(marks.items()) if n.startswith('Reset')]
     dm = spawn(ue.DriveMap, 'Drive map')
