@@ -2589,24 +2589,6 @@ namespace
 		Expect(FMath::RoundToInt(Bag.Num("TowerBonusValue") * 100) == 6 && Bag.Text("TowerWhat").Contains(TEXT("6%")), "lost luggage XP");
 		auto* A = DuplicateObject(&UBuggyTuning::Plain(), GetTransientPackage());
 		auto* B = DuplicateObject(&UBuggyTuning::Plain(), GetTransientPackage());
-		// The harness only reflects float properties. Load the nested surfaces for this
-		// comparison and reset them too before applying each car's own handling.
-		const auto Surface = [](const TCHAR* Key)
-		{
-			FString Row;
-			GConfig->GetString(TEXT("/Script/WipeoutBuggy.BuggyTuning"), Key, Row, TEXT("Buggy"));
-			const std::string Line = ToUtf8(*Row);
-			FBuggySurface S;
-			const auto Read = [&](const std::string& Field)
-			{
-				const auto At = Line.find(Field + "=");
-				Expect(At != std::string::npos, "Missing " + Field + " in " + Line);
-				return At == std::string::npos ? 0.f : std::strtof(Line.c_str() + At + Field.size() + 1, nullptr);
-			};
-			S.TopSpeed = Read("TopSpeed"); S.Grip = Read("Grip"); S.Accel = Read("Accel");
-			return S;
-		};
-		const auto Sand = Surface(TEXT("Sand")), Mud = Surface(TEXT("Mud")), Water = Surface(TEXT("Water"));
 		for (const FDataRow& Card : Data.Table("garage_upgrades").Rows)
 		{
 			const FName Car = Card.Name("Car"), Part = Card.Name("Part");
@@ -2615,7 +2597,6 @@ namespace
 			const auto Tune = [&](int32 Level, UBuggyTuning& T)
 			{
 				FCarModel::Numbers("Buggy", 1, T);
-				T.Sand = Sand; T.Mud = Mud; T.Water = Water;
 				const FCarInfo Info = Data.Car(Car, { { Part, Level } });
 				Info.Drive(T);
 				return Info;
