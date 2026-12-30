@@ -59,15 +59,16 @@ Weapons can't remove most of these, and every hit hurts 15% more than a minute b
 
 ## How hard it is
 
-Measured on 30 December with test drivers, who can't enjoy it but are fair judges of numbers. Nobody had bought anything in the first two lines. The third is five ways to build a car, two trips each, and one trip with a sixth.
+Measured on 30 December with test drivers, who can't enjoy it but are fair judges of numbers. Nobody had bought anything in the first three lines. The last is six ways to build a car, two trips each.
 
-| Driver | Trips | Won | Half of the trips got past | Out after a win |
+| Driver | Trips | Won | Half of the trips got past | The longest trip |
 |---|---|---|---|---|
-| `player`, sees half of the warnings and takes random cards | 10 | 2 | 15 min | 2 to 5 min |
-| `good`, sees all warnings and picks good cards | 10 | 3 | 17 min | 4 to 6 min |
-| The whole shop, `TRIP_SHOP=1 TRIP_ENDLESS=1` with `trip_builds.py` | 11 | 10 | 23 min | 2 to 6 min |
+| `new`, sees no warnings | 10 | 0 | 8 min | 17 min |
+| `player`, sees half of the warnings and takes random cards | 13 | 4 | 7 min | 25 min |
+| `good`, sees all warnings and picks good cards | 20 | 5 | 14 min | 24 min |
+| The whole shop, `TRIP_SHOP=1 TRIP_ENDLESS=1` with `trip_builds.py` | 12 | 8 | 23 min | 26 min |
 
-An earlier version of the same day had the beginner `new`, who sees no warnings, out after about 7 minutes, with no win in 10 trips.
+Every trip ended by itself, the longest about 6 minutes after the win.
 
 ## Trying it out
 
