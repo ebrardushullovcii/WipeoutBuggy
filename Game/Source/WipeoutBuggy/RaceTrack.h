@@ -85,6 +85,8 @@ public:
 	float HalfAt(float S, int32 Cut = -1) const;
 	/** How far from the middle a car may be before it counts as off the course. */
 	float EdgeAt(float S) const;
+	/** Beside a shortcut, up to so many metres from its edge. A shortcut can run a hundred metres from the road, and somebody who lands next to it is still on their way. */
+	bool BesideCut(const FVector& Where, float S, float Room) const;
 	/** How sharply the road bends in 1/m. Positive turns right. */
 	float BendAt(float S) const;
 	/** The fastest a car can be here and still land on the road if a crest throws it into the air, in m/s. */
