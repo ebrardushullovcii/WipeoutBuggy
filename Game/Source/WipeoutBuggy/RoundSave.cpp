@@ -15,6 +15,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Endless.h"
+#include "DropShow.h"
 #include "FirstHour.h"
 #include "Engine/World.h"
 #include "Finds.h"
@@ -1107,8 +1108,6 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		R.Freeze(true);
 		R.Noise2D("LootOpen");
 	}
-	// PutBack counts boxes still on the ground. Earlier saves have only that lower bound.
-	R.Chests->Seen = Whole(O, TEXT("boxesSeen"), 100000000, R.Chests->Seen, R.Chests->Seen);
 	R.Chests->Opened = Whole(O, TEXT("boxesOpened")); R.Chests->Missed = Whole(O, TEXT("boxesMissed"));
 	R.Chests->EnemyDrops = Whole(O, TEXT("enemyDrops")); R.Chests->MarkedDrops = Whole(O, TEXT("markedDrops"));
 	R.Chests->MapDrops = Whole(O, TEXT("mapDrops"));
@@ -1129,6 +1128,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		MW->bWants = MW->Water.bUp;
 	}
 	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
+	// Redwater has just added the unopened chests on the boats. They were already
+	// included in the total. Older saves keep the count reconstructed by both loaders.
+	R.Chests->Seen = Whole(O, TEXT("boxesSeen"), 100000000, R.Chests->Seen, R.Chests->Seen);
 	const auto Remaining = Part(O, TEXT("remaining"));
 	TArray<int32> KeptIds;
 	if (!bFinish && Remaining && !(bLoadsOther && Part(O, TEXT("moment")))) KeptIds = PutCrowd(R, Remaining);
@@ -1261,6 +1263,13 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 		FMapKeep Write(Surf, false, &SavedSurferIds);
 		Tide->KeepRiders(Write);
 		if (Surf->Values.Num()) M->SetObjectField(TEXT("stormRiders"), Surf);
+	}
+	if (ADropShow* River = ADropShow::Here(R.GetWorld()))
+	{
+		const auto Regatta = MakeShared<FJsonObject>();
+		FMapKeep Write(Regatta, false, &SavedSurferIds);
+		River->KeepRace(Write);
+		if (Regatta->Values.Num()) M->SetObjectField(TEXT("regatta"), Regatta);
 	}
 	// Whoever a map holds is in the list above, so what the map keeps is written again with their places in it.
 	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(&SavedSurferIds); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
@@ -1704,6 +1713,13 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
 		FMapKeep Read(Surf.ToSharedRef(), true, &Ids);
 		Tide->KeepRiders(Read);
+	}
+	if (const auto Regatta = Part(M, TEXT("regatta"))) if (ADropShow* River = ADropShow::Here(R.GetWorld()))
+	{
+		TMap<int32, int32> Ids;
+		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
+		FMapKeep Read(Regatta.ToSharedRef(), true, &Ids);
+		River->KeepRace(Read);
 	}
 	C.FillCells();
 	if (M->HasField(TEXT("handbags")))

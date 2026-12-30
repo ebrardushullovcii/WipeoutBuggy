@@ -1,5 +1,6 @@
 // The Drop on Redwater: the drop that falls, the regatta of the skeletons, and the tap that slurps it all up again. The guide is docs/water-shows.md.
 #include "DropShow.h"
+#include "MapKeep.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
@@ -156,6 +157,7 @@ void ADropShow::Prepare()
 
 void ADropShow::NewRound()
 {
+	RiverDice.Initialize(int32(uint32(Round->Seed()) * 37u + 11u));
 	for (int32 i = 0; i < Many; ++i) { Fleet[i] = FBoat(); Fleet[i].Way = First[i]; }
 	for (UStaticMeshComponent* C : Solids) Place(C, FTransform::Identity, false);
 	Bumped.Reset(); Wet.Reset();
@@ -524,7 +526,7 @@ void ADropShow::Splashing()
 		if (S.bDead || S.bOurs || S.bUnder || !ACrowd::IsWalking(S) || !S.Info || S.Info->bBoss || S.Info->bFlies || S.Info->bHuntsCar || S.Lure) continue;
 		if (S.Pos.Z > Sea + 20. || !IsRiver(S.Flat()) || Crowd().Grid.HeightAt(S.Flat()) > Sea - 25.f || Wet.Contains(S.Id)) continue;
 		Wet.Add(S.Id);
-		const float Long = Wish.SplashFor * FMath::FRandRange(.85f, 1.15f);
+		const float Long = Wish.SplashFor * RiverDice.FRandRange(.85f, 1.15f);
 		S.StopUntil = FMath::Max(S.StopUntil, Now + Long);
 		S.StopClip = ESurferClip::Cheer;
 		S.WetUntil = FMath::Max(S.WetUntil, Now + Long + 6.);
@@ -623,7 +625,7 @@ void ADropShow::GiveChests()
 	const int32 Extra = FMath::Clamp(FMath::RoundToInt32(Wish.MoreChests), 0, Many);
 	const int32 N = Extra + Loot->GiveAway(Many - Extra);
 	// Spread over the lap, and not always the same boats.
-	const int32 From = FMath::RandRange(0, Many - 1);
+	const int32 From = RiverDice.RandRange(0, Many - 1);
 	for (int32 i = 0; i < N; ++i) Fleet[(From + i * Many / FMath::Max(N, 1)) % Many].bChest = true;
 	Loot->Seen += N;
 }
@@ -668,6 +670,41 @@ void ADropShow::DrawBorrowed(FPropArt& Props)
 }
 
 // ---------------------------------------------------------------- the saved round
+
+void ADropShow::KeepRace(FMapKeep& K)
+{
+	if (!Round || !Water || Points.Num() < 3) return;
+	int32 Seed = RiverDice.GetCurrentSeed();
+	if (!K.Reads() && !Water->IsUp() && !Afloat() && !bGave && Seed == int32(uint32(Round->Seed()) * 37u + 11u)) return;
+	K(TEXT("dice"), Seed, MIN_int32, MAX_int32);
+	if (K.Reads()) RiverDice.Initialize(Seed);
+	K(TEXT("rowTime"), RowTime, 0.); K(TEXT("pace"), Pace, 0.f, 1.f);
+	K(TEXT("at"), LookAt, 0, 7); K(TEXT("onRamp"), bWasOnRamp);
+	K(TEXT("jumpRest"), JumpRest); K(TEXT("splashRest"), SplashRest); K(TEXT("knockRest"), KnockRest);
+	K(TEXT("knocked"), Knocked, 0); K(TEXT("caught"), Caught, 0);
+	K.Who(TEXT("wet"), Wet); K.Who(TEXT("bumped"), Bumped);
+	for (int32 i = 0; i < Many; ++i)
+	{
+		FBoat& B = Fleet[i];
+		const auto Key = [i](const TCHAR* Field) { return FString::Printf(TEXT("%s%d"), Field, i); };
+		K(*Key(TEXT("way")), B.Way, 0., Whole);
+		K(*Key(TEXT("hop")), B.Hop); K(*Key(TEXT("speed")), B.HopSpeed); K(*Key(TEXT("tilt")), B.HopTilt);
+		K(*Key(TEXT("passes")), B.Passes, -1, 1); K(*Key(TEXT("wave")), B.Wave);
+		K(*Key(TEXT("ashore")), B.bAshore);
+		// A thrown chest is already in the legacy incoming count. Never put it aboard again.
+		bool bAboard = B.bChest && B.Thrown < 0.f;
+		K(*Key(TEXT("chest")), bAboard);
+		K(*Key(TEXT("move")), B.Move); K(*Key(TEXT("moveTime")), B.MoveTime); K(*Key(TEXT("rest")), B.Rest);
+		FVector At = B.Rides.GetLocation();
+		FQuat Turn = B.Rides.GetRotation();
+		K(*Key(TEXT("pos")), At); K(*Key(TEXT("turn")), Turn);
+		if (K.Reads())
+		{
+			B.Rides = FTransform(Turn, At);
+			B.bChest = bAboard;
+		}
+	}
+}
 
 void ADropShow::Keep(FJsonObject& Into) const
 {

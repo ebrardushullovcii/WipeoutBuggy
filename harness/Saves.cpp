@@ -4055,6 +4055,26 @@ namespace
 		Expect(S->Pops.Num() == 21, "21 pieces in the air (" + std::to_string(S->Pops.Num()) + ")");
 	}
 
+	static void TestContinueRegatta(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenInWater(TempDir("resume_regatta"), P, "Redwater", 17, 20.f);
+		auto* D = R ? ADropShow::Here(R->GetWorld()) : nullptr;
+		if (!D || !P || !D->bUp) { Expect(false, "the flood is up"); return; }
+		const int32 Seen = R->Chests->Seen;
+		const auto Row = D->RowTime;
+		const auto Boat = D->Fleet[0].Way;
+		const auto Seed = D->RiverDice.GetCurrentSeed();
+		int32 Mask = 0;
+		for (int32 i = 0; i < D->Many; ++i) if (D->Fleet[i].bChest) Mask |= 1 << i;
+		const auto Moment = ThroughText(FRoundSave::Snap(*R, *P));
+		Expect(Moment && FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), "the regatta loads");
+		int32 Now = 0;
+		for (int32 i = 0; i < D->Many; ++i) if (D->Fleet[i].bChest) Now |= 1 << i;
+		Expect(Mask && Now == Mask && R->Chests->Seen == Seen, "same boats carry the same chests, counted once");
+		Expect(FMath::Abs(D->RowTime - Row) < .001 && FMath::Abs(D->Fleet[0].Way - Boat) < .001 && D->RiverDice.GetCurrentSeed() == Seed, "rowing and splash timing resume");
+	}
+
 	static void TestContinueDropChests(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -5511,6 +5531,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_dry_tide", true, TestContinueDryTide },
 		{ "continue_storm_riders", true, TestContinueStormRiders },
 		{ "continue_storm_tide_score", true, TestContinueStormTideScore },
+		{ "continue_regatta", true, TestContinueRegatta, "Redwater" },
 		{ "continue_drop_chests", true, TestContinueDropChests, "Redwater" },
 		{ "continue_chests_on_the_ground", true, TestContinueChestsOnTheGround },
 		{ "continue_chests_in_the_air_and_due", true, TestContinueChestsInTheAirAndDue },

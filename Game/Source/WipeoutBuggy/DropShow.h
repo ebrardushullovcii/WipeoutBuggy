@@ -40,6 +40,7 @@ class ADropShow : public AWaterShow
 
 public:
 	ADropShow() { ArtFile = TEXT("drop.json"); PathFile = "regatta_river"; }
+	void KeepRace(struct FMapKeep& K);
 	static ADropShow* Here(const UWorld* World) { return Cast<ADropShow>(Get(World)); }
 	static inline FDropWishes Wish;
 
@@ -118,6 +119,7 @@ private:
 	/** +1 or -1: on which side of the way the outer bank is. */
 	float Outside = 1.f;
 
+	FRandomStream RiverDice;
 	FBoat Fleet[Many];
 	double RowTime = 0.;
 	float Pace = 0.f;
