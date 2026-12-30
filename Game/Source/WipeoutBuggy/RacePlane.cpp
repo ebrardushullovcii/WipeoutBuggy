@@ -126,7 +126,7 @@ float ARacePlane::LaneFor(const FRacer& X, float Lane) const
 
 float ARacePlane::HurryFor(const FRacer& X, float Spare, float From)
 {
-	const float Need = bHere && !X.bFinished ? Now.SpeedFor(FRaceFeel::Built(X.Spot.S), Spare, Used()) : 0.f, Can = X.CarTop * X.Keeps;
+	const float Need = bHere && !X.bFinished ? Now.SpeedFor(FRaceFeel::Built(X.Spot.S), Spare, Now.Chase(Used())) : 0.f, Can = X.CarTop * X.Keeps;
 	// Out of reach is out of reach: then it drives on as in any race. A little more than the car can do is worth a try.
 	if (Need <= 0.f || Need > Can * 1.15f) Hurries.Remove(X.Id);
 	else if (Need >= Can * From) Hurries.Add(X.Id);
@@ -170,20 +170,27 @@ void ARacePlane::Tick(float Dt)
 	SeatNewcomers();
 
 	const ERacePhase Phase = Race->GetPhase();
-	if (bHere && !Now.IsRolling() && Phase == ERacePhase::Race && Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return FRaceFeel::Built(X.Spot.S) >= RacePlane::Call; })) Now.Rolling = 0.f;
+	const FRacer* Me = Race->GetPlayer();
+	if (bHere && !Now.IsRolling() && Phase == ERacePhase::Race && Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return FRaceFeel::Built(X.Spot.S) >= RacePlane::Call; }))
+	{
+		// Before the runway the longer road stretches unevenly. Measure the gap on the road being driven.
+		if (Me) Now.Start(FRaceFeel::Station(RacePlane::Call) - Me->Spot.S, Race->GetHunt().GetNormal(),
+			Me->Spot.S / FMath::Max(Race->GetClock(), 1.f), Used());
+		else Now.Rolling = 0.f;
+	}
 	const bool bWasShut = Now.IsShut();
 #if defined(WB_RACE_PLANE)
 	const bool bWasRolling = Now.Rolling > 0.f;
 #endif
-	Now.Step(Dt, Used());
+	const RacePlane::FNumbers N = Now.Chase(Used());
+	Now.Step(Dt, N);
 #if defined(WB_RACE_PLANE)
-	const FRacer* Me = Race->GetPlayer();
 	if (Phase == ERacePhase::Race && (!Me || !Me->bFinished))
 	{
 		if (Me)
 		{
 			if (!bWasRolling && Now.IsRolling()) Race->Shout(TEXT("FINAL BOARDING CALL!"), TEXT("Your plane is rolling. Catch it"));
-			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Now.LeftFor(Used()) < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
+			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Now.LeftFor(N) < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
 			if (!bWasShut && Now.IsShut()) Race->Shout(TEXT("TOO LATE!"), TEXT("There goes your plane"));
 		}
 		if (Now.Away > RacePlaneFacts::OverAfter) Race->EndMissed();
@@ -358,7 +365,7 @@ FString ARacePlane::Says() const
 {
 	if (!bHere) return TEXT("stands behind the line");
 	if (!Now.IsRolling()) return TEXT("waits");
-	return Now.IsShut() ? FString(TEXT("is gone")) : FString::Printf(TEXT("door closes in %.0f s"), Now.LeftFor(Used()));
+	return Now.IsShut() ? FString(TEXT("is gone")) : FString::Printf(TEXT("door closes in %.0f s"), Now.LeftFor(Now.Chase(Used())));
 }
 
 #if defined(WB_RACE_PLANE) && defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
@@ -376,10 +383,11 @@ static FTunePageMaker RacePlanePage(TEXT("Final Boarding Call"), 38, [](FTunePag
 	P.Switch(TEXT("The plane rolls away"), "PlaneRolls", [] { return ARacePlane::bRolls; }, [](bool b) { ARacePlane::bRolls = b; }).Starts(1).EveryCar();
 	P.Action(TEXT("Race from just before the runway"), [Me] { if (ARacePlane* A = ARacePlane::Of(Me->World())) A->RaceFromHere(); });
 	P.Action(TEXT("Start the plane now"), [Me] { if (ARacePlane* A = ARacePlane::Of(Me->World())) A->StartNow(); }, [Me] { const ARacePlane* A = ARacePlane::Of(Me->World()); return A ? A->Says() : FString(); });
-	Line(TEXT("How fast it rolls, and 0.5 more with faster races"), TEXT("m/s"), "PlaneRoll", .5, 0, 20, 1, N.Roll);
+	Line(TEXT("Usual rolling speed, and 0.5 more with faster races"), TEXT("m/s"), "PlaneRoll", .5, 0, 20, 1, N.Roll);
 	Line(TEXT("How quickly it gets there"), TEXT("m/s²"), "PlaneGo", .5, .5, 10, 1, N.Go);
 	Line(TEXT("Its head start, and 50 more with faster races"), TEXT("m"), "PlaneHead", 10, 40, 250, 0, N.Head);
-	Line(TEXT("Door closes after"), TEXT("s"), "PlaneDoor", 1, 5, 90, 1, N.Door);
+	Line(TEXT("Usual time before the door closes, at most"), TEXT("s"), "PlaneDoor", 1, 5, 90, 1, N.Door);
+	Line(TEXT("Extra time to reach the plane, at most"), TEXT("s"), "PlaneGrace", 1, 0, 30, 0, N.Grace);
 	Line(TEXT("How hard it takes off"), TEXT("m/s²"), "PlaneLift", .5, 1, 12, 1, N.Lift);
 	const auto Rule = [&P](const TCHAR* Text, const TCHAR* Unit, FName Which, double Step, double Least, double Most, int32 Digits, double Times)
 	{
