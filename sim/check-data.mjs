@@ -566,6 +566,9 @@ else {
   hold('MistakeMost', v => v >= 1 && v <= 8, 'Whoever stands still for long must not get all of it back.', 'Keep it from 1 to 8 seconds.');
 }
 
+// Every car makes something else of its top speed on a track. This is how fast the rivals go against it, next to the buggy.
+for (const c of table('cars')) need(c.RacePace >= .5 && c.RacePace <= 1.5 && (c.Name !== 'Buggy' || c.RacePace === 1), at('cars', c), `RacePace is ${c.RacePace}.`, 'Use 1 for the buggy, and 0.5 to 1.5 for the others. Below 1 the rivals drive slower against it.');
+
 // ---------------------------------------------------------------- the maps' ground
 
 // Everything a car can reach has to be drivable. grid.py measures that before it writes a walking grid, and notes which files passed.

@@ -1173,6 +1173,15 @@ namespace
 			for (const FTuneLine& L : P->Pages[Page].Lines) Found += L.Key == Its && L.Get && L.Set && L.Default.IsSet() && !P->Changed(L);
 			Expect(Found == 1, "one untouched line for " + ToUtf8(*Its.ToString()) + ", got " + std::to_string(Found));
 		}
+		// And every car's own number: how fast the rivals go against it.
+		for (const FDataRow& Row : FGameData::Get().Table("cars").Rows)
+		{
+			const FName Car = Row.Name("Name"), Its(*(TEXT("Race") + FRaceData::CarKey(Car).ToString()));
+			int32 Found = 0;
+			for (const FTuneLine& L : P->Pages[Page].Lines) Found += L.Key == Its && P->Shows(L) && !P->Changed(L) && L.Get && FMath::IsNearlyEqual(L.Get(), Row.Num("RacePace") * 100.0, .01);
+			Expect(Found == 1 && Row.Num("RacePace") > 0.5f, "one line for the rivals against " + ToUtf8(*Car.ToString()) + ", got " + std::to_string(Found));
+		}
+		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("NoSuchCar"), 1.f), "a car without a number gets the buggy's rivals");
 		// The same goes for the lost wheel's two lines: always made, and hidden where no wheel lies.
 		int32 Wheels = 0;
 		for (const FTunePage& Q : P->Pages) if (Q.Name == TEXT("Race")) for (const FTuneLine& L : Q.Lines) if (L.Name.StartsWith(TEXT("Shopping cart's lost wheel"))) Wheels += L.Shown && !P->Shows(L);
