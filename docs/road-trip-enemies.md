@@ -39,7 +39,7 @@ Big and dangerous kinds have a limit on how many can be around, in `FTripFoes::M
 
 The first comes after three minutes and the last one, the king, when it's time to win. The others are spread evenly in between. Whoever lives in the land you're in comes first, otherwise somebody you haven't met.
 
-[trip_bosses.csv](../data/trip_bosses.csv) lists their moves in order: Charge, Slam, Rain, Dive, Swoop, Wave, Summon, Drop and Arena. Every move shows on the ground before it hits. At two thirds and at one third of their health they rest less and do more of everything. A boss can't be beaten faster than "A boss lasts at least" in F1, so strong cars still see the fight.
+[trip_bosses.csv](../data/trip_bosses.csv) lists their moves in order: Charge, Slam, Rain, Dive, Swoop, Wave, Summon, Drop and Arena. Every move shows on the ground before it hits. Between two moves a boss stays about 27 metres in front of the car and faces it, and when the car passes him he leaps ahead again, so the fight stays in view. At two thirds and at one third of their health they rest less and do more of everything. A boss can't be beaten faster than "A boss lasts at least" in F1, so strong cars still see the fight.
 
 ## Endless
 

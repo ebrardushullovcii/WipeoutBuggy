@@ -34,7 +34,7 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	if (Who) { B.Moves = Who->Moves; B.Pace = Who->Pace; }
 	if (B.Moves.IsEmpty()) B.Moves = { "Charge" };
 	S.Boss.Act = EBossAct::None;
-	Trip.Say(S.Info->DisplayName + TEXT("   /   ") + (Who ? Who->Line : FString(TEXT("Watch for the charge"))));
+	Trip.Say(S.Info->DisplayName + TEXT("   /   ") + (Who ? Who->Line : FString(TEXT("Watch for the charge"))), true);
 	Trip.Noise2D("LastRush");
 	return S;
 }
@@ -51,7 +51,7 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		if (Far > 60.f) return false;
 		B.Left = B.Phase;
 		B.Way = (Soon(Trip, FMath::Min(Far / 33.f + .7f, 1.8f)) - S.Flat()).GetSafeNormal();
-		Lane(Trip, S.Flat(), B.Way, 5200.f, 280.f, .85f, By, S.Id);
+		Lane(Trip, S.Flat(), B.Way, 4300.f, 280.f, .85f, By, S.Id);
 		Trip.Effects->Ring(S.Pos, 650.f, FLinearColor(1.f, .18f, .03f), .7f);
 		return true;
 	}
@@ -63,13 +63,26 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		return true;
 	}
 	if (Act == "Rain") { B.Left = 7 + 4 * B.Phase; return true; }
+	if (Act == "Leap")
+	{
+		// The car outran him, so he lands in front of it, where the player can see him.
+		const float Flight = 1.5f * TripSettings::Warning;
+		B.Aim = Soon(Trip, Flight) + (Soon(Trip, 1.f) - Here).GetSafeNormal() * 3600.f;
+		B.Way = S.Flat();
+		B.Behind = 0.f;
+		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 420.f, 1.5f, 9.f, By, S.Id).Kick = 700.f;
+		const bool bUnder = B.Moves.Contains("Dive");
+		Trip.Noise(bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
+		return true;
+	}
 	if (Act == "Swoop" || Act == "Dive")
 	{
 		B.Aim = Soon(Trip, 1.9f * TripSettings::Warning);
 		B.Way = S.Flat();
 		B.Left = B.Phase;
 		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 520.f, 1.9f, 15.f, By, S.Id).Kick = 900.f;
-		Trip.Noise(Act == "Dive" ? "SharkDives" : "CaptainSwitch", S.Pos);
+		const bool bUnder = Act == "Dive";
+		Trip.Noise(bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
 		return true;
 	}
 	if (Act == "Wave")
@@ -88,6 +101,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	ACrowd& C = *Trip.Surfers;
 	const FVector2f Here = Soon(Trip, 0.f), To = Here - S.Flat(), Way = To.GetSafeNormal();
 	const float Far = To.Size() * .01f, Slow = S.WalkShare(C.Clock()), Drive = float(Trip.Buggy->GetState().Velocity.Size2D());
+	const FVector2f Ahead = (Soon(Trip, 1.f) - Here).GetSafeNormal();
 	const int32 Id = S.Id;
 	const FName By = S.Info->Name;
 	ARoadTrip* T = &Trip;
@@ -95,7 +109,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	if (const int32 Phase = S.Health < S.MaxHealth * .33f ? 2 : S.Health < S.MaxHealth * .66f ? 1 : 0; Phase > B.Phase)
 	{
 		B.Phase = Phase;
-		Trip.Say(S.Info->DisplayName + (Phase == 1 ? TEXT(" is getting angry") : TEXT(" is furious")));
+		Trip.Say(S.Info->DisplayName + (Phase == 1 ? TEXT(" is getting angry") : TEXT(" is furious")), true);
 		Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .1f, .1f), .6f);
 	}
 	const auto Done = [&] { B.Act = NAME_None; B.Time = 0.f; B.Rest = (2.6f - .7f * B.Phase) * TripSettings::BossRest; S.Boss.Act = EBossAct::None; S.Lift = 0.f; };
@@ -111,23 +125,36 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			}
 		});
 	};
+	const bool bPassed = Drive > 700.f && FVector2f::DotProduct(To, Ahead) > 0.f && Far > 10.f;
+	B.Behind = bPassed ? B.Behind + Dt : FMath::Max(0.f, B.Behind - Dt * 2.f);
+	// Between his moves he keeps ahead of a car that drives, a little to the side, so the fight stays in the picture.
+	const auto Escort = [&]
+	{
+		const FVector2f Side(-Ahead.Y, Ahead.X);
+		const FVector2f Goal = Here + Ahead * (TripSettings::BossAhead * 100.f) + Side * (FVector2f::DotProduct(To, Side) > 0.f ? -850.f : 850.f), Go = Goal - S.Flat();
+		Walk(Trip, S, Go.GetSafeNormal(), FMath::Clamp(Drive * .9f + Go.Size() * .8f, 500.f, 3100.f) * Slow * TripSettings::Speed, Dt);
+		// He looks at you while he does. Vans and carts can't.
+		if (By != "SurfVan" && By != "ExcessBaggage") S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+	};
 	if (B.Act.IsNone())
 	{
 		// Too far behind: he turns up ahead again, like everybody else.
-		if (Far > 85.f)
+		if (TripSettings::BossAhead > 0.f && B.Behind > .7f && Far <= 110.f) { StartMove(Trip, S, B, "Leap"); return; }
+		if (Far > 110.f)
 		{
 			const FVector2f P = Trip.Ahead(55.f, Trip.Dice.FRandRange(-15.f, 15.f));
 			C.SetMood(S, ESurferMood::GetUp);
 			S.Pos = S.Was = FVector(P.X, P.Y, Trip.FloorAt(P));
 			return;
 		}
-		if (B.Time > B.Rest)
+		if (B.Time > B.Rest && !(bPassed && TripSettings::BossAhead > 0.f))
 		{
 			const FName Next = B.Moves[B.Next % B.Moves.Num()];
 			if (StartMove(Trip, S, B, Next)) ++B.Next;
 			else { B.Act = NAME_None; B.Time = FMath::Max(0.f, B.Rest - .4f); if (Far < 40.f) ++B.Next; }
 			return;
 		}
+		if (Drive > 700.f && TripSettings::BossAhead > 0.f) { Escort(); return; }
 		// Stays close without standing on the bonnet.
 		const float Pace = Far > 26.f ? FMath::Clamp(Drive * 1.12f + (Far - 26.f) * 30.f, 700.f, 2650.f) : Far > 10.f ? S.Info->Speed * 170.f : S.Info->Speed * 100.f;
 		Walk(Trip, S, (Soon(Trip, FMath::Min(Far / 25.f, 1.2f)) - S.Flat()).GetSafeNormal(), Pace * B.Pace * Slow * TripSettings::Speed, Dt);
@@ -139,13 +166,13 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		if (B.Time < .85f * Warn) { Walk(Trip, S, B.Way, 0.f, Dt); C.Play(S, ESurferClip::SpecialIn); return; }
 		S.Boss.Act = EBossAct::Charge; // whoever stands in front of him gets thrown, see ACrowd::BossMeetsCar
 		Walk(Trip, S, B.Way, 3300.f, Dt);
-		if (B.Time < .85f * Warn + 1.55f) return;
+		if (B.Time < .85f * Warn + 1.2f) return;
 		S.Boss.Act = EBossAct::None;
 		if (B.Left > 0)
 		{
 			--B.Left; B.Time = 0.f;
 			B.Way = (Soon(Trip, FMath::Min(Far / 33.f + .7f, 1.8f)) - S.Flat()).GetSafeNormal();
-			Lane(Trip, S.Flat(), B.Way, 5200.f, 280.f, .85f, By, Id);
+			Lane(Trip, S.Flat(), B.Way, 4300.f, 280.f, .85f, By, Id);
 			return;
 		}
 		// Out of breath, and open for everything you have.
@@ -164,7 +191,8 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	}
 	else if (B.Act == "Rain")
 	{
-		Walk(Trip, S, Way, Far > 24.f ? Drive * 1.05f : 0.f, Dt);
+		if (Drive > 700.f && TripSettings::BossAhead > 0.f) Escort();
+		else Walk(Trip, S, Way, 0.f, Dt);
 		C.Play(S, ESurferClip::SpecialLoop);
 		// One for where you're going, the others around it, so that a steady bend always gets out.
 		const float Every = .34f - .06f * B.Phase;
@@ -176,11 +204,12 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		}
 		if (B.Left <= 0 && B.Time > .8f) Done();
 	}
-	else if (B.Act == "Dive" || B.Act == "Swoop")
+	else if (B.Act == "Dive" || B.Act == "Swoop" || B.Act == "Leap")
 	{
 		// Under the ground or high above it, and down exactly in the circle.
-		const float Whole = 1.9f * Warn, Part = FMath::Clamp(B.Time / Whole, 0.f, 1.f);
-		const bool bDives = B.Act == "Dive";
+		const bool bLeaps = B.Act == "Leap";
+		const float Whole = (bLeaps ? 1.5f : 1.9f) * Warn, Part = FMath::Clamp(B.Time / Whole, 0.f, 1.f);
+		const bool bDives = B.Act == "Dive" || (bLeaps && B.Moves.Contains("Dive"));
 		const FVector2f P = FMath::Lerp(B.Way, B.Aim, FMath::SmoothStep(0.f, 1.f, Part));
 		S.bUnder = bDives && Part > .12f && Part < .97f;
 		S.Lift = bDives ? 0.f : 900.f * FMath::Sin(Part * UE_PI);
@@ -193,6 +222,13 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		S.bUnder = false; S.Lift = 0.f;
 		Trip.Splash(S.Pos, 2.6f);
 		if (bDives) Trip.Noise("SharkRises", S.Pos);
+		if (bLeaps)
+		{
+			// Straight into his next move, while the car is still coming towards him.
+			Done();
+			B.Rest = .15f;
+			return;
+		}
 		if (B.Left > 0)
 		{
 			--B.Left; B.Time = 0.f; B.Way = S.Flat(); B.Aim = Soon(Trip, Whole);
@@ -251,7 +287,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 				Fan.StopUntil = T->Surfers->Clock() + 7.; Fan.StopClip = ESurferClip::Cheer;
 			}
 		});
-		Trip.Say(TEXT("The king wants an audience"));
+		Trip.Say(TEXT("The king wants an audience"), true);
 		Done();
 	}
 	else Done();

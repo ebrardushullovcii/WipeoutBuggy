@@ -19,7 +19,7 @@ namespace
 		static const std::map<std::string, TFunction<void(float)>> All = {
 			{ "Density", [](float X) { Density = X; } }, { "Speed", [](float X) { TripSettings::Speed = X; } }, { "Xp", [](float X) { XpRate = X; } }, { "Rows", [](float X) { RowTime = X; } }, { "Tricks", [](float X) { Tricks = X; } },
 			{ "Boss", [](float X) { BossPeriod = X; } }, { "Powers", [](float X) { bPowers = X > 0; } }, { "Chases", [](float X) { bChases = X > 0; } }, { "Tough", [](float X) { Tough = X; } }, { "BossTough", [](float X) { BossTough = X; } }, { "Limit", [](float X) { Limit = int32(X); } }, { "Goal", [](float X) { GoalSeconds = X; } },
-			{ "Contact", [](float X) { Contact = X; } }, { "BossLasts", [](float X) { BossLasts = X; } }, { "Overtime", [](float X) { Overtime = X; } }, { "Danger", [](float X) { Danger = X; } }, { "Warning", [](float X) { Warning = X; } }, { "BossRest", [](float X) { BossRest = X; } }, { "Themes", [](float X) { bThemes = X > 0; } }, { "Jobs", [](float X) { bJobs = X > 0; } }, { "Elites", [](float X) { bElites = X > 0; } },
+			{ "Contact", [](float X) { Contact = X; } }, { "BossLasts", [](float X) { BossLasts = X; } }, { "BossAhead", [](float X) { BossAhead = X; } }, { "MostNew", [](float X) { MostNew = X; } }, { "Overtime", [](float X) { Overtime = X; } }, { "Danger", [](float X) { Danger = X; } }, { "Warning", [](float X) { Warning = X; } }, { "BossRest", [](float X) { BossRest = X; } }, { "Themes", [](float X) { bThemes = X > 0; } }, { "Jobs", [](float X) { bJobs = X > 0; } }, { "Elites", [](float X) { bElites = X > 0; } },
 			{ "Challenges", [](float X) { bChallenges = X > 0; } }, { "RamPower", [](float X) { RamPower = X; } }, { "RamDents", [](float X) { RamDents = X; } }, { "StuntPower", [](float X) { StuntPower = X; } }, { "StuntShare", [](float X) { StuntShare = X; } }, { "Rolls", [](float X) { Rolls = int32(X); } }, { "Prizes", [](float X) { Prizes = int32(X); } } };
 		const auto It = All.find(Name); if (It == All.end()) return false; It->second(V); return true;
 	}
@@ -32,11 +32,12 @@ namespace
 		if (std::getenv("TRIP_SHOP")) FTripBook::Get().BuyAll();
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Seed, *FString(Switches.c_str())), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FTripBot Bot; Bot.Who = FName(FString(Who.c_str())); Bot.Dice.Initialize(Seed);
-		double Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;
+		double BossTime = 0, BossSeen = 0, Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;
 		while (T->News.RoundSeconds < Seconds && !T->IsOver() && W->RealTimeSeconds < Seconds * 4)
 		{
 			const float Dt = 1.f / 60.f; const float Before = T->News.RoundSeconds; Bot.Drive(*T, Dt); W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0.f) continue; ++Frames;
 			const FVector At = T->Car()->GetActorLocation(); Metres += FVector::Dist2D(At, Last) * .01; Last = At; Fast += T->Car()->GetState().Velocity.Size2D() * .01 * D; Air += T->Car()->GetState().GroundedWheels ? 0 : D; Worst = FMath::Max(Worst, double(T->FloorAt(FVector2f(At.X, At.Y))) - At.Z);
+			if (const FSurfer* Boss = T->BossId ? T->Crowd()->Find(T->BossId) : nullptr) { const FVector To = Boss->Pos - At, V = T->Car()->GetState().Velocity; BossTime += D; if (To.Size2D() < 6000. && FVector::DotProduct(To.GetSafeNormal2D(), V.GetSafeNormal2D()) > .7) BossSeen += D; }
 			int32 N = 0; T->Crowd()->Near(FVector2f(At.X, At.Y), 1200.f, [&N](const FSurfer&) { ++N; }); Close += N * D; if (!N) Quiet += D;
 			if (int(T->News.RoundSeconds) > int(Before)) Past.push_back(T->News.CarBy);
 			if (T->Health < Was) Lost += Was - T->Health; Was = T->Health;
@@ -49,8 +50,8 @@ namespace
 		std::string By; { TArray<TPair<FName, float>> All; for (const auto& P : T->News.CarBy) All.Emplace(FName(P.Key), P.Value); All.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; }); for (int32 i = 0; i < FMath::Min(All.Num(), 9); ++i) By += (i ? ",\"" : "\"") + ToUtf8(*All[i].Key.ToString()) + "\":" + std::to_string(int(All[i].Value)); }
 		std::string Load; for (const FCarried& C : T->Arms()->Load.Weapons) Load += (Load.empty() ? "\"" : ",\"") + ToUtf8(*C.Name.ToString()) + " " + std::to_string(C.Level) + "\"";
 		const double S = FMath::Max(T->News.RoundSeconds, .1f);
-		std::printf("{\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"bossSeconds\":[%s],\"by\":{%s},\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]}\n",
-			Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, Bosses.c_str(), By.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str());
+		std::printf("{\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"bossSeconds\":[%s],\"bossSeen\":%.2f,\"by\":{%s},\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]}\n",
+			Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, Bosses.c_str(), BossTime > 0 ? BossSeen / BossTime : 0., By.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str());
 		std::fflush(stdout); return 0;
 	}
 }

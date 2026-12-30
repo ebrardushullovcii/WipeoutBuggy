@@ -243,4 +243,4 @@ void ARoadTrip::TravelStep(float Dt)
 }
 
 float ARoadTrip::FloorAt(const FVector2f& At) const { return Ground->Floor(At); }
-void ARoadTrip::Say(const FString& Line) { Notice = Line; NoticeLeft = 3.5f; }
+void ARoadTrip::Say(const FString& Line, bool bCantWait) { if (!bCantWait && BossId && Surfers->Find(BossId)) return; Notice = Line; NoticeLeft = 3.5f; }
