@@ -1,11 +1,17 @@
 {
   "note": "What .github/workflows/race-count.yml counts. A push that changes this file on any branch but next and main starts it. file: a track in the draft release race-films. code: a commit that gets merged into this branch first, or nothing. again: another number counts the same once more. See docs/harness.md.",
-  "again": 2,
-  "races": 40,
+  "again": 3,
+  "races": 160,
   "player": "average",
   "cars": ["Buggy:new", "Buggy:full"],
   "versions": [
-    { "name": "Salt Rush longer", "track": "SaltRush", "file": "race_SaltRushLong.tar.gz", "code": "344f4cca53ff92b38fb4cfdf6416930f8417788c" }
+    { "name": "Salt Rush today", "track": "SaltRush", "file": "race_SaltRush.tar.gz" },
+    { "name": "Pipe Dream today", "track": "PipeDream", "file": "race_PipeDream.tar.gz" },
+    { "name": "Down the Drain today", "track": "DownTheDrain", "file": "race_DownTheDrain.tar.gz" },
+    { "name": "Abandon Ship today", "track": "AbandonShip", "file": "race_AbandonShip.tar.gz" },
+    { "name": "Short Cut today", "track": "ShortCut", "file": "race_ShortCut.tar.gz" },
+    { "name": "Final Boarding Call today", "track": "FinalBoardingCall", "file": "race_FinalBoardingCall.tar.gz" },
+    { "name": "Black Run today", "track": "BlackRun", "file": "race_BlackRun.tar.gz" }
   ],
   "scenarios": []
 }
