@@ -34,6 +34,8 @@ namespace TripGround
 		TArray<FVector> Points, Normals;
 		TArray<FColor> Paint;
 		TArray<FLandThing> Things;
+		TArray<FVector> Skin, SkinUp;
+		TArray<FColor> SkinPaint;
 		int32 Zone = 0;
 		FTile(const FEndlessLand& Land, const FLandScenery& Scenery, FIntPoint K, float More)
 		{
@@ -57,6 +59,13 @@ namespace TripGround
 				T.At -= Base;
 				T.At.Z = On(Points, T.At.X, T.At.Y);
 			}
+			FTripGround::MakeHumps(Land, K, Skin, SkinPaint);
+			FTripGround::MakeWater(Land, K, Skin, SkinPaint);
+			for (int32 i = 0; i < Skin.Num(); i += 3)
+			{
+				const FVector Up = ((Skin[i + 2] - Skin[i]) ^ (Skin[i + 1] - Skin[i])).GetSafeNormal();
+				for (int32 c = 0; c < 3; ++c) { SkinUp.Add(Up); Skin[i + c] -= Base; }
+			}
 		}
 	};
 
@@ -70,6 +79,8 @@ namespace TripGround
 	struct FPiece
 	{
 		UProceduralMeshComponent* Mesh = nullptr;
+		/** The patterns on the launch humps. */
+		UProceduralMeshComponent* Skin = nullptr;
 		TArray<FVector> Points;
 		TArray<FLandThing> Things;
 		TMap<int32, FGroup> Groups;
@@ -325,6 +336,12 @@ namespace TripGround
 				P.Mesh->SetCastShadow(false);
 				P.Mesh->SetMaterial(0, Paint.Get());
 				P.Mesh->RegisterComponent();
+				P.Skin = NewObject<UProceduralMeshComponent>(&Owner);
+				P.Skin->SetMobility(EComponentMobility::Movable);
+				P.Skin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				P.Skin->SetCastShadow(false);
+				P.Skin->SetMaterial(0, Paint.Get());
+				P.Skin->RegisterComponent();
 			}
 			P.Mesh->SetWorldLocation(Origin(K));
 			P.Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -332,6 +349,15 @@ namespace TripGround
 			P.Mesh->SetPhysMaterialOverride(Surfaces[T.Zone].Get());
 			P.Mesh->CreateMeshSection(0, T.Points, Triangles, T.Normals, {}, T.Paint, {}, true);
 			P.Mesh->SetVisibility(true);
+			P.Skin->SetVisibility(!T.Skin.IsEmpty());
+			if (!T.Skin.IsEmpty())
+			{
+				TArray<int32> Corners;
+				Corners.Reserve(T.Skin.Num());
+				for (int32 i = 0; i < T.Skin.Num(); ++i) Corners.Add(i);
+				P.Skin->SetWorldLocation(Origin(K));
+				P.Skin->CreateMeshSection(0, T.Skin, Corners, T.SkinUp, {}, T.SkinPaint, {}, false);
+			}
 			P.Points = MoveTemp(T.Points);
 			P.Things = MoveTemp(T.Things);
 			Plant(P, K);
@@ -379,6 +405,7 @@ namespace TripGround
 				{
 					FPiece& P = It.Value();
 					P.Mesh->SetVisibility(false);
+					P.Skin->SetVisibility(false);
 					P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 					Clear(P);
 					Pool.Add(MoveTemp(P));
@@ -492,6 +519,90 @@ namespace TripGround
 TSharedPtr<FTripGround> FTripGround::Make(AActor& Owner, TSharedPtr<const FEndlessLand> Land)
 {
 	return MakeShared<TripGround::FStream>(Owner, Land);
+}
+
+void FTripGround::MakeHumps(const FEndlessLand& Land, FIntPoint K, TArray<FVector>& Points, TArray<FColor>& Paint)
+{
+	using namespace TripGround;
+	const FVector Base = Origin(K);
+	TArray<TPair<FVector2D, int32>> Humps;
+	Land.HumpsIn(FVector2D(Base), Width, Humps);
+	// The ground's own triangles, wherever they are: a hump may reach over the edge of its tile.
+	const auto Floor = [&](const FVector2D& P)
+	{
+		const double X = P.X / Step, Y = P.Y / Step, I = FMath::FloorToDouble(X), J = FMath::FloorToDouble(Y), U = X - I, V = Y - J;
+		const auto Z = [&](int32 DX, int32 DY) { return double(Land.Height(FVector2D((I + DX) * Step, (J + DY) * Step))); };
+		return U + V <= 1. ? Z(0, 0) * (1. - U - V) + Z(1, 0) * U + Z(0, 1) * V : Z(1, 1) * (U + V - 1.) + Z(1, 0) * (1. - V) + Z(0, 1) * (1. - U);
+	};
+	constexpr int32 Wedges = 24, Rings = 6;
+	static const FColor Red(236, 58, 48), White(250, 246, 232), Yellow(255, 196, 38), Blue(36, 130, 226), Orange(255, 138, 30), Cheese(255, 206, 74), Rind(240, 160, 40), Dark(38, 42, 52), Sand(255, 214, 140), Rust(150, 52, 30), Green(84, 168, 62), Navy(24, 84, 190);
+	for (const TPair<FVector2D, int32>& Hump : Humps)
+	{
+		const FLandZone& Z = Land.AllZones()[Hump.Value];
+		FVector At[Rings + 1][Wedges];
+		for (int32 R = 0; R <= Rings; ++R) for (int32 W = 0; W < Wedges; ++W)
+		{
+			const double Away = FEndlessLand::HumpRadius * 97. * R / Rings, Turn = W * 2. * UE_PI / Wedges;
+			const FVector2D P = Hump.Key + FVector2D(FMath::Cos(Turn), FMath::Sin(Turn)) * Away;
+			At[R][W] = FVector(P.X, P.Y, Floor(P) + 16.);
+		}
+		for (int32 R = 0; R < Rings; ++R) for (int32 W = 0; W < Wedges; ++W)
+		{
+			const int32 Slice = W / 4, Half = W / 2, Next = (W + 1) % Wedges;
+			FColor C;
+			switch (Z.Pattern)
+			{
+			case ELandPattern::Strata: C = R < 2 ? Sand : R < 4 ? Rust : Orange; break;                                     // a target for daredevils
+			case ELandPattern::Pistes: C = R < 2 ? Red : R < 4 ? White : Navy; break;
+			case ELandPattern::Planks: C = R < 2 ? White : R == Rings - 1 ? White : Slice & 1 ? White : Red; break;         // a life ring
+			case ELandPattern::Airfield: C = R < 1 ? Yellow : ((Half + R / 2) & 1) ? Dark : Yellow; break;                  // hazard stripes
+			case ELandPattern::Fields: C = R < 1 ? Green : (Half & 1) ? Orange : FColor(226, 104, 20); break;               // a pumpkin
+			default:
+				if (Z.AirGravity < .9f) C = R == Rings - 1 ? Rind : ((W * 7 + R * 5) % 11 < 2) ? Rind : Cheese;             // a cheese with holes
+				else C = R < 1 ? White : Slice & 1 ? White : Slice == 0 ? Red : Slice == 2 ? Yellow : Blue;                 // a beach ball
+			}
+			const FVector &A = At[R][W], &B = At[R][Next], &D = At[R + 1][W], &E = At[R + 1][Next];
+			if (R) { Points.Append({ A, B, D, B, E, D }); for (int32 i = 0; i < 6; ++i) Paint.Add(C); }
+			else { Points.Append({ A, E, D }); for (int32 i = 0; i < 3; ++i) Paint.Add(C); }
+		}
+	}
+}
+
+void FTripGround::MakeWater(const FEndlessLand& Land, FIntPoint K, TArray<FVector>& Points, TArray<FColor>& Paint)
+{
+	using namespace TripGround;
+	const FVector Base = Origin(K);
+	bool bAny = false;
+	for (int32 i = 0; i < 9 && !bAny; ++i)
+	{
+		const FLandMix Mix = Land.MixAt(FVector2D(Base.X + (i % 3) * Width * .5, Base.Y + (i / 3) * Width * .5));
+		for (int32 Z = 0; Z < Mix.Num; ++Z) bAny |= Land.AllZones()[Mix.Zone[Z]].Pool > -99.f || Land.AllZones()[Mix.Zone[Z]].Pattern == ELandPattern::Planks;
+	}
+	if (!bAny) return;
+	TArray<FVector> Top;
+	TArray<FColor> Look;
+	TArray<bool> bWet;
+	Top.Reserve(Row * Row); Look.Reserve(Row * Row); bWet.Reserve(Row * Row);
+	for (int32 Y = 0; Y < Row; ++Y) for (int32 X = 0; X < Row; ++X)
+	{
+		const FVector2D P(Base.X + X * Step, Base.Y + Y * Step);
+		const FLandMix Mix = Land.MixAt(P);
+		const float Ground = Land.Height(P), Z = Land.WaterAt(P, Mix, Ground), Deep = (Z - Ground) * .01f;
+		FColor C = Land.AllZones()[Mix.Main].Water.ToFColorSRGB();
+		C.A = uint8(FMath::Clamp((Deep + 1.2f) * 70.f, 0.f, 250.f));
+		Top.Add(FVector(P.X, P.Y, Z)); Look.Add(C); bWet.Add(Deep > 0.f);
+	}
+	for (int32 Y = 0; Y < Steps; ++Y) for (int32 X = 0; X < Steps; ++X)
+	{
+		const int32 A = Y * Row + X;
+		// The same two triangles as the ground, or the shore would have teeth.
+		for (const FIntVector& T : { FIntVector(A, A + Row, A + 1), FIntVector(A + 1, A + Row, A + Row + 1) })
+		{
+			if (!bWet[T.X] && !bWet[T.Y] && !bWet[T.Z]) continue;
+			Points.Append({ Top[T.X], Top[T.Y], Top[T.Z] });
+			Paint.Append({ Look[T.X], Look[T.Y], Look[T.Z] });
+		}
+	}
 }
 
 void FTripGround::MakeTile(const FEndlessLand& Land, const FLandScenery& Scenery, FIntPoint K, TArray<FVector>& Points, TArray<FColor>& Paint, TArray<FLandThing>& Things)

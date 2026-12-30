@@ -47,7 +47,7 @@ const PLAIN = { Sphere: many(new THREE.PlaneGeometry(1.4, 1.4), glow(0xfff3dc, {
 
 // ---- the game
 const wasm = await get('trip.wasm'), game = await window.Trip({ wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t) }), N = 'number', trip = {};
-for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['land', N, [N, N, N]], ['sights', N, [N]], ['fell', N, [N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]], ['sounds', 'string', []], ['hum', N, [N, N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
+for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['land', N, [N, N, N]], ['humps', N, [N, N, N]], ['sights', N, [N]], ['fell', N, [N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]], ['sounds', 'string', []], ['hum', N, [N, N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
 const land = makeLand(scene, await get('scenery.bin'), await get('scenery.json', 'json'), game, trip), follow = land.follow;
 const num = game._malloc(4), list = (f, w) => { const p = f(num) >> 2, n = game.getValue(num, 'i32'); return [game.HEAPF32.subarray(p, p + n * w), n]; };
 let seed = +(Q.get('seed') || 1 + Math.floor(Math.random() * 9999)), alive = false, robot = Q.has('auto'), all = Q.has('pair') ? 1 : 0, T = null, names = [];

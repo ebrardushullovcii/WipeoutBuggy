@@ -188,6 +188,13 @@ OUT const float* trip_land(int X, int Y, int* N)
 	}
 	*N = int(Land.size()); return Land.data();
 }
+/** The patterns on a tile's launch humps and then its water: seven numbers for each corner, three corners for each triangle: place, colour, and 1 or how deep the water is as FTripGround::MakeWater says it. */
+OUT const float* trip_humps(int X, int Y, int* N)
+{
+	static std::vector<float> Out; Out.clear();
+	if (Trip) { TArray<FVector> P; TArray<FColor> C; FTripGround::MakeHumps(*Trip->Land, FIntPoint(X, Y), P, C); FTripGround::MakeWater(*Trip->Land, FIntPoint(X, Y), P, C); for (int32 i = 0; i < P.Num(); ++i) for (const float V : { float(P[i].X), float(P[i].Y), float(P[i].Z), C[i].R / 255.f, C[i].G / 255.f, C[i].B / 255.f, C[i].A / 255.f }) Out.push_back(V); }
+	*N = int(Out.size()); return Out.data();
+}
 /** The big sights far and near, nine numbers each: patch, model, place, turn, size, and whether it has paid out. */
 OUT const float* trip_sights(int* N)
 {

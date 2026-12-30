@@ -85,8 +85,14 @@ public:
 	/** What the ground looks like where it has this height and points this way. */
 	FLinearColor Paint(const FVector2D& At, float HeightCm, const FVector& Up) const;
 
+	/** The launch humps whose middle lies in a square, and the zone each belongs to. Whoever draws the land gives them a pattern: the ground's own colours are too coarse for one. */
+	void HumpsIn(const FVector2D& From, double Wide, TArray<TPair<FVector2D, int32>>& Out) const;
+	/** From the middle of a hump to its edge, in metres. */
+	static constexpr float HumpRadius = 13.5f;
 	/** The same, where the mix and the height are known already. From 0 to 1: how much this is a pool. */
 	float PoolShare(const FVector2D& At, const FLandMix& Mix, float HeightCm) const;
+	/** How high the water stands here, in cm. Where there is none it lies a little below the ground, so a surface through these heights ends at the shore. */
+	float WaterAt(const FVector2D& At, const FLandMix& Mix, float HeightCm) const;
 	/** Which way the ground under your feet moves here, in cm/s: the airport's belts. */
 	FVector2f Belt(const FVector2D& At, const FLandMix& Mix) const;
 	/** The same for a whole crowd: only somebody on a belt's strip costs more than a glance. */
