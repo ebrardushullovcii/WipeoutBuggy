@@ -5,58 +5,78 @@
 #include <cstdio>
 #include <cstdlib>
 #include <random>
+#include <string>
+#include <thread>
+#include <atomic>
 
 namespace
 {
 	using namespace Tide;
-	Point Spot(const Match& Game, std::mt19937& Dice, int Trials)
+	/** The best of a few random places: near as much road as it gets, on whichever road has the least cover so far. */
+	Point Spot(const Match& Game, std::mt19937& Dice, int Trials, float Reach)
 	{
+		std::vector<float> Need;
+		for (const Trail& R : Game.Roads)
+		{
+			float Cover = 1;
+			for (const auto& T : Game.Towers) for (float S = 0; S < R.Length; S += 60) Cover += Distance(T.Pos,R.At(S)) < T.Reach();
+			Need.push_back(1 / Cover);
+		}
 		Point Best;
-		int Top = -1;
+		float Top = -1;
 		for (int N = 0; N < Trials; ++N)
 		{
 			const Point P{ 128.f + Dice()%1225, 178.f + Dice()%735 };
 			if (Game.Ground(P) != Site::Clear) continue;
-			int Score = 0;
-			for (float S = 0; S < Game.Road.Length; S += 30)
-				Score += Distance(P,Game.Road.At(S)) < 196 ? 1 : 0;
+			float Score = 0;
+			for (size_t I = 0; I < Need.size(); ++I)
+				for (float S = 0; S < Game.Roads[I].Length; S += 30) if (Distance(P,Game.Roads[I].At(S)) < Reach*.95f) Score += Need[I];
 			if (Score > Top) { Top = Score; Best = P; }
 		}
 		return Best;
 	}
-	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, float Health)
+	/** Three players. 0 builds anywhere and upgrades anything, 1 looks for good places, 2 also plans, merges and sinks its money into few towers. */
+	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, const Rules& Tune, std::vector<int>* Lives = nullptr, int Until = 0)
 	{
 		Match Game;
-		Game.Tune.Health = Health;
+		Game.Tune = Tune;
 		Game.Begin(Map, Difficulty);
 		std::mt19937 Dice(Seed);
-		const int Order[] = { Cannon, Zap, Ice, Fan, Light, Crab, Guard, Whirlpool };
-		while (!Game.Finished())
+		const int Order[] = { Cannon, Zap, Ice, Light, Crab, Fan, Whirlpool, Urchin, Guard, Ramp };
+		while (!Game.Finished() && (!Until || Game.Wave < Until))
 		{
-			for (int I = 0; I < 20 && Game.Coins >= 40; ++I)
+			const int Most = Skill == 0 ? 6 + Game.Wave/3 : Skill == 1 ? 5 + Game.Wave/3 : 4 + Game.Wave/3;
+			for (int I = 0; I < 60 && Game.Coins >= 40; ++I)
 			{
 				const int Count = int(Game.Towers.size());
-				const int Type = Count < 2 ? Order[Count] : Order[Dice()%8];
-				if (Count < 2 || (Count < 9 && Game.Coins >= Kits[Type].Cost && Dice()%5 < 2))
+				const int Type = Count < 2 ? Order[Count] : Order[Dice()%10];
+				if (Count < 2 || (Count < Most && Game.Coins >= Kits[Type].Cost && Dice()%5 < 2))
 				{
-					if (Game.Build(Type,Spot(Game,Dice,Skill == 0 ? 8 : Skill == 1 ? 24 : 70)) < 0) break;
+					if (Game.Build(Type,Spot(Game,Dice,Skill == 0 ? 6 : Skill == 1 ? 24 : 70,Kits[Type].Reach)) < 0) break;
+					continue;
 				}
-				else
+				int Slot = int(Dice()%Count);
+				int Path = int(Dice()%2);
+				if (Skill == 2 && Dice()%4)
 				{
-					const int Slot = int(Dice()%Count);
-					const int Path = Skill >= 1 && Dice()%3 ? 1 : int(Dice()%2);
-					if (Game.Upgrade(Slot,Path) && Skill == 2 && Game.Wave >= 3 && Game.Coins > 100)
-						for (int J = 0; J < Count; ++J) if (Game.Fuse(Slot,J) >= 0) break;
+					// Finish what is already the best.
+					for (int J = 0; J < Count; ++J)
+						if (Game.Towers[J].Paid > Game.Towers[Slot].Paid && Game.Towers[J].Price(1) + Game.Towers[J].Price(0) > 0) Slot = J;
+					Path = Game.Towers[Slot].B <= Game.Towers[Slot].A + 1 ? 1 : 0;
 				}
+				if (Game.Upgrade(Slot,Path) && Skill == 2 && Game.Wave >= 3 && Game.Coins > 100)
+					for (int J = 0; J < int(Game.Towers.size()); ++J) if (Game.Fuse(Slot,J) >= 0) break;
 			}
-			assert(Game.Send());
+			const bool bSent = Game.Send();
+			assert(bSent); (void)bSent;
 			int Frames = 0;
 			while (Game.State == Phase::Running)
 			{
 				if (Skill > 0 && Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
 				Game.Advance(1./30.);
-				assert(++Frames < 30*180);
+				if (++Frames > 30*400) { std::printf("stuck: island %d wave %d\n",Map,Game.Wave); std::abort(); }
 			}
+			if (Lives) Lives->push_back(Game.Life);
 		}
 		return Game;
 	}
@@ -91,25 +111,73 @@ namespace
 		}
 	}
 }
+// play [games] [health] [damage] [income] [island]      wins of every island, level and bot
+// play spots                                            how much room each island has
+// play scene <island> <level> <wave> <seconds> <seed>   where everybody stands then, for harness/tide/draw.py
 int main(int argc, char** argv)
 {
+	const std::string Mode = argc > 1 ? argv[1] : "";
+	if (Mode == "spots")
+	{
+		for (int M = 0; M < Maps; ++M)
+		{
+			Match G; G.Begin(M,1);
+			float Long = 0, Short = 1.e9f;
+			for (const Trail& R : G.Roads) { Long = std::max(Long,R.Length); Short = std::min(Short,R.Length); }
+			int Open = 0; float Best = 0;
+			for (float X = 130; X < 1354; X += 12) for (float Y = 180; Y < 914; Y += 12) if (G.Ground({X,Y}) == Site::Clear)
+			{
+				++Open; float C = 0;
+				for (const Trail& R : G.Roads) for (float S = 0; S < R.Length; S += 10) C += Distance({X,Y},R.At(S)) < 213 ? 10 : 0;
+				Best = std::max(Best,C);
+			}
+			// Fill it up greedily to count how many towers really fit.
+			int Fit = 0;
+			for (float Y = 180; Y < 914; Y += 6) for (float X = 130; X < 1354; X += 6) if (G.Ground({X,Y}) == Site::Clear) { G.Towers.push_back({{X,Y},0}); ++Fit; }
+			std::printf("%-16s roads %d  length %4.0f-%4.0f  seconds %4.1f  open %4.1f%%  fit %2d  best cannon sees %4.0f\n",Islands[M].Name,int(G.Roads.size()),Short,Long,Short/93/Islands[M].Pace,Open*144/9000.f,Fit,Best);
+		}
+		return 0;
+	}
+	if (Mode == "scene")
+	{
+		const int M = std::atoi(argv[2]), L = std::atoi(argv[3]), W = std::atoi(argv[4]);
+		Match G = Play(M,2,L,unsigned(std::atoi(argv[6])),{},nullptr,W-1);
+		if (G.Finished()) { std::fprintf(stderr,"lost before that wave\n"); return 1; }
+		G.Send(); G.Advance(std::atof(argv[5]));
+		for (const Trail& R : G.Roads) { std::printf("road"); for (Point P : R.Nodes) std::printf(" %.1f %.1f",P.X,P.Y); std::puts(""); }
+		for (const Pool& P : Islands[M].Pools) std::printf("pool %.1f %.1f %.1f\n",P.At.X,P.At.Y,P.Radius);
+		for (const auto& T : G.Towers) std::printf("tower %.1f %.1f %d %d %d %d\n",T.Pos.X,T.Pos.Y,T.Type,T.A,T.B,T.Merge);
+		for (const auto& U : G.Pack) std::printf("rider %.1f %.1f %d %.3f\n",U.Pos.X,U.Pos.Y,U.Type,U.Health/U.Max);
+		const Look& K = Islands[M].Paint;
+		std::printf("look %u %u %u %u %u %d\nname %s\n",K.Sea,K.Shore,K.Sand,K.Lawn,K.Dirt,int(K.Grows),Islands[M].Name);
+		return 0;
+	}
 	Check();
 	const int Runs = argc > 1 ? std::max(1,std::atoi(argv[1])) : 12;
-	// A second number tries every surfer with that share of the usual health, before a table changes.
-	const float Health = argc > 2 ? float(std::atof(argv[2])) : 1.f;
-	for (int Map = 0; Map < Tide::Maps; ++Map)
-		for (int Level = 0; Level < Tide::Levels; ++Level)
-			for (int Skill = 0; Skill < 3; ++Skill)
-			{
-				int Won = 0, Life = 0, Reached = 0, Lost[Waves+1] = {};
-				for (int I = 0; I < Runs; ++I)
-				{
-					const auto Game = Play(Map, Skill, Level, 8119+I, Health);
-					Lost[Game.State == Phase::Won ? 0 : Game.Wave]++;
-					Won += Game.State == Phase::Won; Life += Game.Life; Reached += Game.Wave;
-				}
-				std::printf("%s  level %d  bot %d  wins %d/%d  lives %.1f  wave %.1f  lost in",Tide::Islands[Map].Name,Level,Skill,Won,Runs,Life/double(Runs),Reached/double(Runs));
-				for (int W = 1; W <= Waves; ++W) if (Lost[W]) std::printf(" %d:%d",W,Lost[W]);
-				std::puts("");
-			}
+	Rules Tune;
+	if (argc > 2) Tune.Health = float(std::atof(argv[2]));
+	if (argc > 3) Tune.Damage = float(std::atof(argv[3]));
+	if (argc > 4) Tune.Income = float(std::atof(argv[4]));
+	const int Only = argc > 5 ? std::atoi(argv[5]) : -1;
+	struct Cell { int Map, Level, Skill; std::vector<Match> Games; };
+	std::vector<Cell> Cells;
+	for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
+		for (int L = 0; L < Levels; ++L) for (int S = 0; S < 3; ++S) Cells.push_back({ M, L, S, std::vector<Match>(Runs) });
+	WaveAt(Written + 100);
+	std::atomic<int> Job{0};
+	std::vector<std::thread> Crew;
+	for (unsigned N = 0; N < std::max(1u,std::thread::hardware_concurrency()); ++N) Crew.emplace_back([&]
+	{
+		for (int J; (J = Job++) < int(Cells.size())*Runs;) { Cell& C = Cells[J/Runs]; C.Games[J%Runs] = Play(C.Map,C.Skill,C.Level,8119+J%Runs,Tune); }
+	});
+	for (auto& T : Crew) T.join();
+	for (const Cell& C : Cells)
+	{
+		int Won = 0, Life = 0; std::vector<int> Lost(Written+2);
+		double Minutes = 0;
+		for (const Match& G : C.Games) { if (G.State == Phase::Won) ++Won; else ++Lost[G.Wave]; Life += G.Life; Minutes += G.Time/60; }
+		std::printf("%-16s level %d  bot %d  wins %3d%%  lives %4.1f  minutes %4.1f  lost in",Islands[C.Map].Name,C.Level,C.Skill,Won*100/Runs,Life/double(Runs),Minutes/Runs);
+		for (int W = 1; W <= Written; ++W) if (Lost[W]) std::printf(" %d:%d",W,Lost[W]);
+		std::puts("");
+	}
 }

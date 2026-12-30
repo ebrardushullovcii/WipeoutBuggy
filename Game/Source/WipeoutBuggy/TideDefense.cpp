@@ -5,25 +5,6 @@
 
 namespace Tide
 {
-	float Distance(Point A, Point B) { const Point D = A-B; return std::sqrt(D.X*D.X + D.Y*D.Y); }
-	static float Segment(Point P, Point A, Point B)
-	{
-		const Point D = B-A, E = P-A;
-		return Distance(P, A + D * std::clamp((D.X*E.X + D.Y*E.Y) / std::max(.01f, D.X*D.X+D.Y*D.Y), 0.f, 1.f));
-	}
-	Point Trail::At(float Along) const
-	{
-		if (Along <= 0) return Nodes.front();
-		if (Along >= Length) return Nodes.back();
-		const int N = int(std::upper_bound(Lengths.begin(), Lengths.end(), Along) - Lengths.begin());
-		return Nodes[N-1] + (Nodes[N]-Nodes[N-1]) * ((Along-Lengths[N-1]) / (Lengths[N]-Lengths[N-1]));
-	}
-	float Trail::From(Point Place) const
-	{
-		float D = 1.e6f;
-		for (int I = 1; I < int(Nodes.size()); ++I) D = std::min(D, Segment(Place, Nodes[I-1], Nodes[I]));
-		return D;
-	}
 	void Match::Begin(int Which, int Difficulty)
 	{
 		const Rules Settings = Tune;
@@ -31,36 +12,41 @@ namespace Tide
 		Tune = Settings;
 		Map = std::clamp(Which, 0, Maps-1);
 		Level = std::clamp(Difficulty, 0, Levels-1);
-		Road.Layout(Map);
-		Coins += (1-Level)*40;
+		for (int I = 0; I < int(Islands[Map].Roads.size()); ++I) { Roads.emplace_back(); Roads.back().Layout(Map,I); }
+		Road = Roads.front();
+		Life = Full = Grades[Level].Lives;
+		Coins = Grades[Level].Coins;
 	}
-	const Set& Match::Next() const { return Sets[std::clamp(Wave - (State == Phase::Ready ? 0 : 1), 0, Waves-1)]; }
-	int Match::Total() const { return Next().Count + (Next().Boss >= 0 ? 1 : 0); }
-	int Match::Upcoming() const
+	const Set& Match::Next() const { return WaveAt(Wave + (State == Phase::Ready ? 1 : 0)); }
+	int Match::Dry() const
 	{
-		const Set& S = Next();
-		const int Index = State == Phase::Ready ? 0 : Sent;
-		if (Index >= Total()) return -1;
-		if (S.Boss >= 0 && Index == S.Count / 3) return S.Boss;
-		return Index%3 == 2 ? S.Guest : S.Lead;
+		return Islands[Map].Rule == Split::Tide ? (Wave + (State == Phase::Ready ? 1 : 0)) % int(Roads.size()) : -1;
+	}
+	float Match::From(Point P) const
+	{
+		float D = 1.e6f;
+		for (const Trail& T : Roads) D = std::min(D, T.From(P));
+		return D;
 	}
 	bool Match::Send()
 	{
-		if (State != Phase::Ready || Road.Nodes.empty()) return false;
+		if (State != Phase::Ready || Roads.empty()) return false;
 		State = Phase::Running;
-		++Wave; Sent = 0; NextAt = WaveAge = 0;
+		++Wave; Sent = Turn = 0; WaveAge = 0;
+		Out.assign(Next().Groups.size(), 0);
 		return true;
 	}
 	void Match::Skip(int Number)
 	{
 		Pack.clear(); Effects.clear(); Surge = -1;
-		State = Phase::Ready; Life = TankLife;
-		Wave = std::clamp(Number, 1, Waves)-1;
+		State = Phase::Ready; Life = Full;
+		Wave = std::max(Number, 1)-1;
 	}
 	Site Match::Ground(Point P) const
 	{
 		if (P.X < 127 || P.X > 1354 || P.Y < 177 || P.Y > 914) return Site::Beach;
-		if (Road.From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
+		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
+		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
 		for (const auto& T : Towers) if (Distance(P,T.Pos) < 91) return Site::Occupied;
 		return Site::Clear;
 	}
@@ -93,20 +79,38 @@ namespace Tide
 		if (State != Phase::Running || Charge < 30 || Surge >= 0) return false;
 		Charge = 0;
 		for (auto& U : Pack) U.Washed = false;
-		Surge = Road.Length;
+		Surge = 0;
+		for (const Trail& T : Roads) Surge = std::max(Surge, T.Length);
 		EffectAt(Cue::Horn,Road.Nodes.back(),Road.Nodes.back(),0,.7f);
 		return true;
 	}
-	void Match::Spawn(int Type, float Along)
+	void Match::Release()
 	{
-		const float W = float(Wave-1);
-		const float Growth = 1 + W*.17f + W*W*.045f;
+		const Set& S = Next();
+		for (int I = 0; I < int(S.Groups.size()); ++I)
+		{
+			const Group& G = S.Groups[I];
+			while (Out[I] < G.Count && WaveAge >= G.At + Out[I]*G.Gap)
+			{
+				Spawn(G.Type, 0, G.Road);
+				++Out[I]; ++Sent;
+			}
+		}
+	}
+	void Match::Spawn(int Type, float Along, int Which)
+	{
+		const int Count = int(Roads.size());
 		Unit U;
 		U.Type = Type;
-		U.Along = std::clamp(Along,0.f,Road.Length-1);
-		U.Pos = Road.At(U.Along);
-		U.Health = U.Max = Visitors[Type].Health * (U.Boss() ? (1.f + W*.065f) : Growth) *
-			(.46f + .17f*Level + .03f*Map) * Tune.Health;
+		U.Way = Which >= 0 ? Which % Count : Dry() >= 0 ? Dry() : Turn % Count;
+		// Side by side, so that a crowd is a crowd and not one long caterpillar. Bosses keep to the middle.
+		constexpr float Lanes[] = { -20, 20, 0 };
+		U.Lane = U.Boss() ? 0.f : Lanes[Turn / Count % 3];
+		++Turn;
+		const Trail& R = Roads[U.Way];
+		U.Along = std::clamp(Along,0.f,R.Length-1);
+		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
+		U.Health = U.Max = Visitors[Type].Health * Growth(Wave, U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health;
 		U.Trick = 3.f;
 		Pack.push_back(U);
 	}
@@ -130,22 +134,17 @@ namespace Tide
 		for (auto& T : Towers) T.Kick = std::max(0.f, T.Kick-Dt);
 		if (State != Phase::Running) return;
 		WaveAge += Dt;
-		if (Sent < Total() && WaveAge >= NextAt)
-		{
-			Spawn(Upcoming());
-			++Sent;
-			NextAt = WaveAge + Next().Gap * (Sent%7 == 0 ? 1.9f : 1.f);
-		}
+		if (Sent < Total()) Release();
 		const float Was = Surge;
 		if (Surge >= 0) Surge -= 1550*Dt;
-		std::vector<float> Kids;
+		std::vector<Young> Kids;
 		for (Unit& U : Pack)
 		{
 			U.Age += Dt; U.Flash -= Dt; U.Wet -= Dt; U.Slow -= Dt; U.Held -= Dt; U.Hot -= Dt;
 			if (U.Hot > 0) U.Health -= 9*Dt;
 			if (U.Health > 0) Trick(U, Dt, Kids);
 			const float Pace = PaceOf(U);
-			const float Drift = U.Held > 0 ? 0.f : U.Slow > 0 ? .56f : 1.f;
+			const float Drift = U.Held > 0 ? 1 - U.Mood() : U.Slow > 0 ? .56f : 1.f;
 			const float Before = U.Along;
 			U.Along += Pace * Drift * Dt;
 			if (!U.Washed && Was >= Before && Surge < U.Along)
@@ -155,43 +154,48 @@ namespace Tide
 				U.Along = std::max(0.f, U.Along - (U.Boss() ? 45.f : 225.f));
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
 			}
-			U.Pos = Road.At(U.Along);
+			const Trail& R = Roads[U.Way];
+			U.Pos = R.At(U.Along) + R.Side(U.Along) * (U.Lane * std::clamp((R.Length-U.Along) / 90.f, 0.f, 1.f));
 		}
 
+		Were.clear();
+		for (const Unit& U : Pack) Were.push_back(U.Along);
 		for (auto& T : Towers)
 		{
 			T.Special -= Dt;
 			T.Wait -= Dt;
 			if (T.Wait <= 0) Attack(T);
 		}
+		for (size_t I = 0; I < Pack.size(); ++I)
+			if (Unit& U = Pack[I]; U.Along < Were[I]) U.Along = Were[I] - (Were[I]-U.Along) * U.Mood();
 		for (const Unit& U : Pack)
 		{
 			if (U.Health <= 0)
 			{
-				if (U.Type == Carrier) { Kids.push_back(U.Along); Kids.push_back(U.Along-68); }
+				if (U.Type == Carrier) { Kids.push_back({ U.Along, U.Way }); Kids.push_back({ U.Along-68, U.Way }); }
 				++Popped; Charge = std::min(30,Charge+1);
 				Coins += int(std::round(Tune.Income * Visitors[U.Type].Bounty));
 				EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f);
 			}
-			else if (U.Along >= Road.Length)
+			else if (U.Along >= Roads[U.Way].Length)
 			{
 				if (!Tune.Invincible) Life = std::max(0,Life-Visitors[U.Type].Leak);
 				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f);
 			}
 		}
-		Pack.erase(std::remove_if(Pack.begin(),Pack.end(),[this](const Unit& U){ return U.Health <= 0 || U.Along >= Road.Length; }),Pack.end());
-		for (float At : Kids) Spawn(Kid,At);
+		Pack.erase(std::remove_if(Pack.begin(),Pack.end(),[this](const Unit& U){ return U.Health <= 0 || U.Along >= Roads[U.Way].Length; }),Pack.end());
+		for (const Young& K : Kids) Spawn(Kid,K.Along,K.Way);
 		if (Life <= 0) { State = Phase::Lost; return; }
 		if (!Pack.empty() || Sent < Total()) return;
 		Saved = int((62 + Wave*5) * Tune.Income);
 		for (auto& T : Towers)
 		{
-			if (T.Has(Guard)) Life = std::min(TankLife,Life+1+T.B/3);
+			if (T.Has(Guard)) Life = std::min(Full,Life+1+T.B/3);
 			if (T.Type == Bank) Saved += int(T.Interest() * Tune.Income);
 			T.Wait = T.Special = 0;
 		}
 		Coins += Saved;
 		Surge = -1;
-		State = Wave == Waves ? Phase::Won : Phase::Ready;
+		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
 	}
 }

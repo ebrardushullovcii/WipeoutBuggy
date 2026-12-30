@@ -1,0 +1,78 @@
+#pragma once
+
+// The islands of the overhead game: their roads, water, looks and waves. No Unreal in here, so the counting tool can use it too.
+#include <vector>
+
+namespace Tide
+{
+	struct Point
+	{
+		float X = 0, Y = 0;
+		Point operator+(Point B) const { return { X+B.X, Y+B.Y }; }
+		Point operator-(Point B) const { return { X-B.X, Y-B.Y }; }
+		Point operator*(float V) const { return { X*V, Y*V }; }
+	};
+	float Distance(Point A, Point B);
+
+	/** One road with rounded bends. The last point is the tank. */
+	struct Trail
+	{
+		std::vector<Point> Nodes;
+		std::vector<float> Lengths;
+		float Length = 0;
+		void Layout(int Map, int Road = 0);
+		Point At(float Along) const;
+		/** Sideways from the middle of the road, one unit long. */
+		Point Side(float Along) const;
+		float From(Point Place) const;
+	};
+
+	/** Water or rock nobody can build on, as a circle. */
+	struct Pool { Point At; float Radius; };
+	/** From this share of the road on, everybody goes this much faster. */
+	struct Stretch { float From = 1, Pace = 1; };
+	/** Turns: rider after rider takes the next road. Tide: the whole wave takes one road, the next wave the next. */
+	enum class Split { Turns, Tide };
+	enum class Tier { Easy, Medium, Hard, Expert };
+	enum class Plant { Palm, Cactus, Fir };
+	struct Look { unsigned Sea, Shore, Sand, Lawn, Dirt; Plant Grows; };
+	struct Island
+	{
+		const char *Name, *Line;
+		Tier Hardness;
+		/** Wins on other islands before this one opens. 0 is open from the start. */
+		int Opens;
+		Look Paint;
+		std::vector<std::vector<Point>> Roads;
+		std::vector<Pool> Pools = {};
+		Split Rule = Split::Turns;
+		Stretch Fast = {};
+		/** Of every rider here, so that a short road can still be won. */
+		float Health = 1, Pace = 1;
+	};
+	constexpr int Maps = 12;
+	extern const Island Islands[Maps];
+
+	/** Riders of one kind, one after another. At is seconds after the wave starts. Road -1 lets the island decide. */
+	struct Group { int Type, Count; float Gap; float At = 0; int Road = -1; };
+	struct Set
+	{
+		const char* Name;
+		std::vector<Group> Groups;
+		/** Who stands on the board's announcement: the boss, or else the first group. */
+		int Lead = 0, Boss = -1;
+		int Count = 0;
+		/** Each kind once with how many come, in the order they first appear. */
+		struct Some { int Type, Count; };
+		std::vector<Some> Coming = {};
+	};
+	/** Easy, Medium and Hard. After the last wave a player may go on for as long as they last. */
+	struct Grade { int Waves, Lives, Coins; float Health, Pace; };
+	constexpr int Levels = 3;
+	constexpr Grade Grades[Levels] = { { 20, 30, 280, .46f, .9f }, { 30, 20, 240, .63f, 1.f }, { 40, 20, 200, .8f, 1.1f } };
+	constexpr int Written = 40;
+	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. */
+	const Set& WaveAt(int Number);
+	/** How much more health riders have in this wave than in the first. */
+	float Growth(int Number, bool bBoss);
+}
