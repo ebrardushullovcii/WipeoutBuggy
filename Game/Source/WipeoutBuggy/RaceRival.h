@@ -55,6 +55,8 @@ public:
 	void ClimbBackOn();
 	/** Passes through everyone, for a moment after coming back and after the finish. */
 	void SetGhost(bool bGhost);
+	/** Is nobody inside it who would bump into it? Only then may it stop being a ghost: two cars that turn solid inside each other get stuck or are thrown apart. */
+	bool HasRoom() const;
 	bool IsDown() const { return bDown; }
 	FVector RiderAt() const;
 	/** Are they or their flying rider, as big as they are drawn right now, between these two places? For tests. */

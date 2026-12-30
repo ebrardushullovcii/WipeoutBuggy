@@ -87,7 +87,7 @@ def look(folder):
                 time=statistics.median(times) if times else 0, time_10=at(times, .1), time_90=at(times, .9), kmh=mean([w["length"] / t * 3.6 for t in times]),
                 won=mean([x["place"] == 1 for x in me]), place=mean([x["place"] for x in me]), never_arrives=mean([not x["time"] for x in me]),
                 falls=mean([x["falls"] for x in me]), stuck=mean([x["stuck"] for x in me]), put_back=mean([x["falls"] + x["stuck"] for x in me]), wipeouts=mean([x["wipeouts"] for x in me]))
-    out |= jumps(fine, me) | gaps(fine) | quiet(fine) | crawls(fine) | locked(fine, me)
+    out |= jumps(fine, me) | gaps(fine) | quiet(fine) | crawls(fine) | locked(fine, me) | overlaps(fine)
     out["missed_plane"] = mean([bool(r["watch"].get("missed_end")) for r in fine])
     spots = {}
     for x in me:
@@ -216,6 +216,16 @@ def locked(fine, me):
                 free_won=mean([x["place"] == 1 for x in free]), free_time=statistics.median(times) if times else 0)
 
 
+def overlaps(fine):
+    """How often the player's car and a rival were inside each other for a second and more, how that began, and how long a rival that was put back could be driven through."""
+    if "inside" not in fine[0]["watch"]:
+        return dict(inside=None)
+    long_ = [o for r in fine for o in r["watch"]["inside"] if o[3] >= 1]
+    ghosts = [g[3] for r in fine for g in r["watch"].get("ghosts", [])]
+    return dict(inside=len(long_), inside_4=sum(o[3] >= 4 for o in long_), inside_longest=max([o[3] for o in long_] or [0]), inside_began=[sum(o[6] == k and o[3] >= 1 for o in long_) for k in range(3)],
+                ghosts=len(ghosts), ghosts_3=sum(g > 3 for g in ghosts), ghosts_10=sum(g > 10 for g in ghosts), ghost_longest=max(ghosts or [0]))
+
+
 clock = lambda t: f"{int(t // 60)}:{t % 60:04.1f}" if t else "never"
 pct = lambda v: f"{v * 100:.0f}%"
 
@@ -232,6 +242,8 @@ def text(x):
              f"  most often quiet at: " + ", ".join(f"{k} m ({pct(v)})" for k, v in x["quiet_places"].items()),
              "  crawls: not recorded" if x["crawl_share"] is None else f"  crawls for 8 s or more in {pct(x['crawl_share'])} of the races: " + "; ".join(f"seed {c['seed']}, {c['seconds']} s from {c['start']} to {c['end']} m, {c['kmh']} km/h, {c['side']} m to the side of {c['half']}, {c['wheels']} wheels down, ground allows {c['pace']}, gas {c['gas']}, next to {c['near'] or 'nothing'}" for c in x["crawls"][:5]),
              "  cars inside each other: not recorded" if x["locked"] is None else f"  stuck inside a rival for 4 s or more in {x['locked']} races. Without them {pct(x['free_won'])} won, time {clock(x['free_time'])}",
+             "  overlaps: not recorded" if x["inside"] is None else f"  inside each other for 1 s or more {x['inside']} times, 4 s or more {x['inside_4']} times, at most {x['inside_longest']:.1f} s. Began on the road {x['inside_began'][0]}, as a put-back rival turned solid {x['inside_began'][1]}, as the player was put back {x['inside_began'][2]}. "
+             f"Rivals could be driven through {x['ghosts']} times, over 3 s {x['ghosts_3']}, over 10 s {x['ghosts_10']}, at most {x['ghost_longest']:.1f} s",
              f"  missed the plane: {pct(x['missed_plane'])}" if x["missed_plane"] else "  nobody missed the finish",
              f"  trouble: " + ", ".join(f"{k} ({v})" for k, v in x["trouble"].items())]
     return "\n".join(lines) + (f"\n  {x['broke_off']} broke off and don't count" if x["broke_off"] else "")
