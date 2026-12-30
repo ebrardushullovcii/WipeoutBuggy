@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "RaceMarks.h"
 #include "RaceMoment.h"
 #include "EdgeGuide.h"
 #include "LooseThings.h"
@@ -116,6 +117,7 @@ void ARaceDirector::BeginPlay()
 		for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag(*FString::Printf(TEXT("Lap%d"), L))) LapSigns.Add({ *It, L });
 
 	LoadCorn();
+	FRaceMarks::Lay(*this, *Track);
 
 	// ---- Everyone
 	const FRaceData& Data = FRaceData::Get();
@@ -165,7 +167,7 @@ void ARaceDirector::BeginPlay()
 	}
 	if (PlayerId >= 0) Racers[PlayerId].Car->SoundScale = 0.4f; // 8 dB down, as the sound guide asks
 	const UProfile* Profile = UProfile::Get(this);
-	BestTime = Profile ? Profile->RaceTime(Track->TrackName) : BestOn(Track->TrackName);
+	BestTime = Profile ? Profile->RaceTime(FRaceFeel::RecordNow(Track->TrackName)) : BestOn(FRaceFeel::RecordNow(Track->TrackName));
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
@@ -253,7 +255,8 @@ void ARaceDirector::DressPlayer()
 		}
 		if (!TestCar.IsNone()) Me.Car->DriveThis(TestCar);
 		Bonuses = FRaceBonuses::Apply(CarInfo, TestDriver, RacePick, Dice);
-		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); });
+		FRaceFeel::Lift(CarInfo);
+		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); FRaceFeel::MakeFaster(T); });
 		Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 		Me.Type.Toughness = CarInfo.Health;
 		return;
@@ -276,7 +279,8 @@ void ARaceDirector::DressPlayer()
 	FCarInfo Info = FGameData::Get().Car(Which, RaceLevels);
 	// Every driver is good at something. In a race that counts as far as it is about the car.
 	Bonuses = FRaceBonuses::Apply(Info, Driver, RacePick, Dice);
-	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
+	FRaceFeel::Lift(Info);
+	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); FRaceFeel::MakeFaster(T); });
 	Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 	Me.Type.Toughness = Info.Health;
 }
@@ -368,6 +372,7 @@ void ARaceDirector::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
+	FRaceMarks::Tick();
 	if (Phase == ERacePhase::Count && FShaderPrep::HoldsRace()) return; // the countdown starts once the screen shows the race
 	Dt = FMath::Min(Dt, 0.05f); // the most the cars themselves move in one picture (MaxPhysicsDeltaTime), so the race never runs ahead of them
 	ScoreAge += Dt; CallAge += Dt; PlaceAge += Dt; HurtAge += Dt; UsedAge += Dt;
@@ -543,6 +548,7 @@ void ARaceDirector::Drive(float Dt)
 			if (X.Brain.bUseItem) UseItem(X);
 		}
 		if (X.bPlayer && bBotStands) { In = FBuggyInput(); In.Throttle = (X.Vel | X.Spot.Dir) > 100.f ? -1.f : 0.f; }
+		if (X.bPlayer && bBotBoosts && !In.bDrift && In.Throttle > 0.f) In.bBoost = true;
 		if (X.bPlayer) { X.Car->bAutoDrive = true; X.Car->AutoInput = In; continue; }
 		X.Rival->Input = In;
 		if (X.bFinished) X.Rival->SetSpeed(X.CarTop, X.CarBoost);
@@ -720,9 +726,9 @@ void ARaceDirector::EndRace()
 	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
 	else
 	{
-		bNewBest = BestTime <= 0.f || Me.Time < BestTime;
+		bNewBest = FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
 		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
-		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(Track->TrackName, BestTime); }
+		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(FRaceFeel::RecordNow(Track->TrackName), BestTime); }
 	}
 	const bool bWon = Place == 1 && !bMissed;
 	// Paid into the garage, and the first win opens the next map.

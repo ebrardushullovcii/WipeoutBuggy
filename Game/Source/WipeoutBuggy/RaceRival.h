@@ -96,6 +96,8 @@ private:
 	TArray<const AActor*> Racers;
 	float HullHeight = 75.f, WheelRadius = 30.f, PivotHeight = 95.f;
 	float WheelTurn[4] = {};
+	/** The size the ride is drawn in, for one that is right in front of the lens. See FRaceFeel::RivalSize. */
+	float Shown = 1.f;
 	float PropTurn = 0.f, Lean = 0.f, Dive = 0.f, LeanAmount = 0.f;
 
 	bool bDown = false;

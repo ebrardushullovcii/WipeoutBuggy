@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RaceFeel.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "BuggySim.h"
@@ -146,6 +147,8 @@ public:
 	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
 	/** The speed this car could reach on the ground it is on, without boost, in cm/s. */
+	/** What a race adds to the picture, so it feels fast. All off in rounds. */
+	FRaceFeel::FNow RaceNow;
 	float CouldDrive() const { return Tuning().TopSpeed * State.GroundPace * 100.f; }
 	/** The houses the camera looks through right now. */
 	TArray<UPrimitiveComponent*> SeenThrough() const;

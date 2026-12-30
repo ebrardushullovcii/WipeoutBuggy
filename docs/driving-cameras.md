@@ -74,6 +74,27 @@ Late in a round the car can sit in the middle of a hundred surfers. Then the cam
 
 All six numbers are on the F1 page "Look around", with the count and how far it has lifted right now. It was built without a screen, like the cameras above, so the numbers are a first guess.
 
+## In a race
+
+A round's camera sits high, to look over a crowd. From up there a race looks slower than it is, so in races, and only there, this changes (`RaceFeel.h`):
+
+- **The camera sits lower and closer:** a share of the height and distance you've chosen, so your own setting still counts.
+- **The view opens with speed,** measured against the car's own top speed, and clearly more with boost.
+- **The picture bends a little towards its edges,** like through a wide lens, the more the wider the view is. Unreal calls this Panini projection.
+- **The camera leans into bends** at speed.
+- **Motion blur** is as long as at 30 pictures a second, however many there are. The less the car's picture moves on the screen, the sharper it stays. While the view turns, the blur gets shorter.
+- **Streaks** at the edges of the picture, **specks** that fly past beside the road, a light **shake** and more **wind**.
+- **Marks on the road** (`RaceMarks.h`): a worn dashed line, tire tracks and groups of bars across the road, so something rushes by between the kerbs too. They're only a picture and aren't on wood, belts, gaps or loose ground.
+- **A rival right in front of the lens gets smaller,** like the surfers in a thick crowd, so nobody right behind the car covers the road. They grow back as they pull up beside it.
+
+Free look and looking behind work as before. Every part has a line on the F1 page "Race feel", and one line turns all of it up or down. At 0% a race looks as it did before. All numbers are the agents' choice.
+
+**Faster races** is an F1 switch, on from the start. It counts from the next time a race loads, and only on tracks that are ready for it, so far Salt Rush. A new car starts 60% of the way to a fully upgraded one, and every car gets another 20% on top. So a new buggy's top speed goes from 50 to 82 km/h, and a fully upgraded one's from 79 to 95. Rivals come along, because they copy the player's car. Salt Rush gets 30% longer the next time it loads (`RaceStretch.cpp`): everything on it moves apart and grows by the same share, jumps and landings too, and small things keep their size. The longer track keeps a best time of its own, next to the old one, and only with the numbers it comes with. The old time shows again when the switch is off.
+
+**Rounds don't change.** The test `rounds_have_no_race_feel` in [`harness/Mechanics.cpp`](../harness/Mechanics.cpp) drives a round with everything off and with everything turned up, and compares camera, view, wind and top speed.
+
+Studies don't agree that blur makes a game feel faster ([more here](research/driving-and-races.md)). That's why it's only one part of several, and can be switched off on its own.
+
 ## What to watch out for
 
 - The makers of Wheels of Destruction gave up on a camera that turns with the right stick, because people looked sideways and drove into walls ([more here](road-items.md#nobody-can-stop-to-aim)). That's why free look swings back by itself, and why the crowd can also be watched with a held key. If the crowd camera turns too far when it's always on, lower "Crowd: turns at most" in the F1 menu.

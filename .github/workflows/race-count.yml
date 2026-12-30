@@ -1,0 +1,228 @@
+# Simulated races for the tracks and cars in harness/race-count.json. Push a change to that file on a branch of your own to start it.
+# docs/harness.md says how. At most three machines at once for each push.
+name: Count races
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [next, main]
+    paths: [harness/race-count.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: race-count-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  tracks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only this sees a draft release. Nothing here writes to it, and no game code runs in this job
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+      sets: ${{ steps.plan.outputs.sets }}
+      scenarios: ${{ steps.plan.outputs.scenarios }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /harness/race_count.py
+            /harness/race-count.json
+      - id: plan
+        run: python3 harness/race_count.py plan | tee -a "$GITHUB_OUTPUT"
+      - name: Fetch the tracks from the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: ${{ steps.plan.outputs.files }}
+        run: |
+          mkdir tracks
+          for f in $FILES; do gh release download race-films -R "$GITHUB_REPOSITORY" -p "$f" -D tracks & done
+          wait
+          for f in $FILES; do test -s "tracks/$f"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: tracks, path: tracks, retention-days: 1, compression-level: 0, overwrite: true }
+
+  build:
+    needs: tracks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        build: ${{ fromJSON(needs.tracks.outputs.builds) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Game/Config/**
+            /Game/Source/**
+            /Game/Tools/**
+            /data/**
+            /sim/**
+            /harness/**
+            /art/race-*/source/route.py
+      - name: Merge the code to count
+        if: matrix.build.code != ''
+        env:
+          CODE: ${{ matrix.build.code }}
+        run: |
+          git config user.name count
+          git config user.email count@users.noreply.github.com
+          git cat-file -e "$CODE^{commit}" 2>/dev/null || git fetch -q --filter=blob:none origin "$CODE"
+          git merge --no-edit "$CODE"
+      - name: Install what the build needs
+        run: |
+          packages=()
+          compiler=$(command -v clang++-21 || command -v clang++ || true)
+          [ -n "$compiler" ] || packages+=(clang)
+          [ -f /usr/include/zlib.h ] || packages+=(zlib1g-dev)
+          command -v ccache || packages+=(ccache)
+          if (( ${#packages[@]} )); then sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends "${packages[@]}"; fi
+          echo "REAL_CXX=${compiler:-$(command -v clang++)}" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: race-count-ccache-${{ matrix.build.id }}-${{ github.run_id }}
+          restore-keys: |
+            race-count-ccache-${{ matrix.build.id }}-
+            race-count-ccache-
+      - name: Build the harness
+        env:
+          MARCH: x86-64-v2
+          CCACHE_COMPILERCHECK: '%compiler% --version'
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: 'true'
+          CCACHE_COMPRESS: 'true'
+          CCACHE_MAXSIZE: 400M
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        run: |
+          mkdir -p ~/.cache/ccache /tmp/ccache-bin
+          cat > /tmp/ccache-bin/clang++ << 'SH'
+          #!/bin/sh
+          case " $* " in
+            *" -c "*|*" -x c++-header "*) exec ccache "$REAL_CXX" -Xclang -fno-pch-timestamp "$@" ;;
+            *) exec "$REAL_CXX" "$@" ;;
+          esac
+          SH
+          chmod +x /tmp/ccache-bin/clang++
+          PATH="/tmp/ccache-bin:$PATH" python3 harness/harness.py build
+          ccache -s
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: race-count-ccache-${{ matrix.build.id }}-${{ github.run_id }}
+      - name: Pack the game with its tables
+        run: tar czf /tmp/game.tar.gz --exclude=.git --exclude='harness/build/[!p]*' --exclude='*.o' .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "game-${{ matrix.build.id }}", path: /tmp/game.tar.gz, retention-days: 1, compression-level: 0, overwrite: true }
+
+  count:
+    name: ${{ matrix.set.name }}
+    needs: [tracks, build]
+    if: ${{ !cancelled() && needs.tracks.result == 'success' && needs.tracks.outputs.sets != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        set: ${{ fromJSON(needs.tracks.outputs.sets) }}
+    env:
+      TRACK: ${{ matrix.set.track }}
+      FILE: ${{ matrix.set.file }}
+      SET: ${{ matrix.set.id }}
+      METRES: ${{ matrix.set.metres }}
+      ROUTE: ${{ matrix.set.route }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: "game-${{ matrix.set.build }}", path: /tmp/game }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: tracks, path: /tmp/tracks }
+      - name: Unpack, and turn the track into what the harness drives on
+        run: |
+          tar xzf /tmp/game/game.tar.gz
+          mkdir /tmp/track
+          tar xzf "/tmp/tracks/$FILE" -C /tmp/track
+          python3 -m pip install -q numpy scipy
+          folder=$(dirname "$(find /tmp/track -name layout.json | head -1)")
+          if [ -n "$METRES" ]; then
+            python3 Game/Tools/stretch_race.py "$folder" /tmp/longer "$METRES" --route "$ROUTE"
+            folder=/tmp/longer
+          fi
+          python3 harness/race_track.py "$folder" "$TRACK" /tmp/maps
+      - name: Race
+        run: python3 harness/race_count.py run "$SET" /tmp/maps "/tmp/rows/$SET" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: "races-${{ matrix.set.id }}", path: /tmp/rows, retention-days: 14, overwrite: true }
+
+  scenarios:
+    name: ${{ matrix.one.scenario }}
+    needs: [tracks, build]
+    if: ${{ !cancelled() && needs.tracks.result == 'success' && needs.tracks.outputs.scenarios != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        one: ${{ fromJSON(needs.tracks.outputs.scenarios) }}
+    env:
+      SCENARIO: ${{ matrix.one.scenario }}
+      TRACKS: ${{ toJSON(matrix.one.tracks) }}
+      HARNESS_MAPS: /tmp/maps
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: "game-${{ matrix.one.build }}", path: /tmp/game }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: tracks, path: /tmp/tracks }
+      - name: Unpack, and turn the tracks into what the harness drives on
+        run: |
+          tar xzf /tmp/game/game.tar.gz
+          python3 -m pip install -q numpy
+          echo "$TRACKS" | jq -r 'to_entries[] | "\(.key) \(.value)"' | while read -r track file; do
+            mkdir -p "/tmp/track/$track"
+            tar xzf "/tmp/tracks/$file" -C "/tmp/track/$track"
+            python3 harness/race_track.py "$(dirname "$(find "/tmp/track/$track" -name layout.json | head -1)")" "$track" /tmp/maps
+          done
+      - name: Play the scenario
+        run: python3 harness/harness.py run "$SCENARIO" --json /tmp/result.json | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: scenario-${{ matrix.one.id }}
+          path: |
+            /tmp/result.json
+            harness/runs/
+          retention-days: 14
+          overwrite: true
+
+  report:
+    needs: [tracks, count]
+    if: ${{ !cancelled() && needs.tracks.outputs.sets != '[]' && needs.count.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /harness/race_count.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: races-*, path: rows }
+      - run: python3 harness/race_count.py report rows report.json | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: report, path: report.json, retention-days: 14, overwrite: true }
