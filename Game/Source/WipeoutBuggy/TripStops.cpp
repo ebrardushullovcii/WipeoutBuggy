@@ -1,0 +1,72 @@
+// The sights of the endless land and what they are good for.
+#include "RoadTrip.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "FxField.h"
+#include "LootField.h"
+#include "TripGround.h"
+#include "TripSettings.h"
+
+void ARoadTrip::StopStep(float Dt)
+{
+	StopName.Reset();
+	FIntPoint Patch;
+	FLandThing Thing;
+	const FVector At = Buggy->GetActorLocation();
+	if (!TripSettings::bSights || !Ground->NearestSight(At, Patch, Thing)) { StopHeld = 0.f; return; }
+	const FLandModel& M = Ground->Scenery().Models()[Thing.Model];
+	if (DoneStops.Contains(Patch)) { StopHeld = 0.f; return; }
+	const FVector2D To(Thing.At - At);
+	const float Away = float(To.Size()), Yard = Ground->Scenery().YardOf(M);
+	StopName = M.DisplayName;
+	StopMetres = FMath::Max(0.f, Away - Yard) * .01f;
+	StopTurn = float(FMath::UnwindDegrees(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)) - Buggy->GetActorRotation().Yaw));
+	if (Patch != StopPatch) { StopPatch = Patch; StopHeld = 0.f; NextStopRing = 0.f; }
+	if (Away > Yard)
+	{
+		// Leaving costs some of it, a wide lap doesn't cost everything.
+		StopHeld = FMath::Max(0.f, StopHeld - Dt * .5f);
+		if (Away > Yard * 2.5f) return;
+	}
+	else
+	{
+		if (StopHeld <= 0.f) Say(FString::Printf(TEXT("Hold your ground at %s"), *M.DisplayName));
+		StopHeld += Dt;
+	}
+	if ((NextStopRing -= Dt) <= 0.f)
+	{
+		NextStopRing = .8f;
+		Effects->Ring(Thing.At + FVector(0., 0., 60.), Yard, StopHeld > 0.f ? FLinearColor(.25f, 1.f, .35f) : FLinearColor(1.f, .75f, .1f), .8f);
+	}
+	if (StopHeld < TripSettings::Hold) return;
+	DoneStops.Add(Patch);
+	StopHeld = 0.f;
+	PayStop(M.Prize, M.DisplayName);
+}
+
+void ARoadTrip::PayStop(FName Prize, const FString& Where)
+{
+	FString What;
+	if (Prize == "Repair") { HealCar(MaxHealth * .35f); What = TEXT("Repairs +35%"); }
+	else if (Prize == "Boost") { Buggy->AddBoost(1.f); Weapons->FireNow(); Blast(26.f, 60.f + 20.f * WaveNow); What = TEXT("Full boost and everything fires"); }
+	else if (Prize == "Stars")
+	{
+		// A ring of stars to drive through.
+		const FVector At = Buggy->GetActorLocation();
+		for (int32 i = 0; i < 14; ++i)
+		{
+			const float A = i * 2.f * UE_PI / 14.f;
+			const FVector2f P(At.X + FMath::Cos(A) * 900.f, At.Y + FMath::Sin(A) * 900.f);
+			DropXp(FVector(P.X, P.Y, FloorAt(P) + 60.f), FMath::Max(1.f, Need() * .06f));
+		}
+		What = TEXT("A ring of stars");
+	}
+	else
+	{
+		const FVector2f P = Ahead(16.f);
+		Chests->DropGold(FVector(P.X, P.Y, FloorAt(P)));
+		What = TEXT("A golden chest");
+	}
+	Say(FString::Printf(TEXT("%s   /   %s"), *Where, *What));
+	Noise2D("LootEpic");
+}

@@ -13,4 +13,7 @@ namespace TripSettings
 	inline float Contact = 1.f, RamCost = .5f;
 	inline bool bThemes = true, bJobs = true, bElites = true;
 	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = false;
+	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.
+	inline float Scenery = 1.f, Belts = 9.f, Knock = .03f, Hold = 4.f;
+	inline bool bSolid = true, bSights = true;
 }
