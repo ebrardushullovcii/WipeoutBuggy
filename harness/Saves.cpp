@@ -640,6 +640,53 @@ namespace
 		}
 	}
 
+	static void TestTowerPicksByMap(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("tower-picks"), Path = Dir + "/Profile.json";
+		WriteRaw(Path, R"({"version":1,"points":777,"unlocked":{"maps":["Redwater","Ship"]},
+			"lastChoice":{"map":"Coast","difficulty":"Hard","towers":["GiantFan","Freezer","WaterCannon"]},"futureFlag":true})");
+		const TArray<FName> Coast = { "GiantFan", "Freezer", "WaterCannon" }, Canyon = { "LightningTower", "Freezer" };
+		UProfile* P = NewProfile(Repo, Dir);
+		Expect(P->Loadout().Towers == Coast && P->TowersFor("Redwater") == Coast, "legacy order is the fallback on a new map");
+		FMenuPick Pick = P->Loadout();
+		Pick.Map = "Redwater"; Pick.Towers = Canyon;
+		P->Choose(Pick, true);
+		P = NewProfile(Repo, Dir);
+		Expect(P->Loadout().Map == "Redwater" && P->Loadout().Difficulty == "Hard" && P->Loadout().Towers == Canyon, "title keeps the last map, level and hotkeys");
+		Expect(P->TowersFor("Coast") == Coast && P->TowersFor("Redwater") == Canyon && P->TowersFor("Ship") == Canyon, "known maps keep their teams and an unplayed one follows the latest pick");
+		TSharedPtr<FJsonObject> Root;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(ReadRaw(Path).c_str())), Root) && Root, "profile parses");
+		if (!Root) return;
+		const TSharedPtr<FJsonObject>* Last = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* OldKeys = nullptr;
+		Expect(Root->GetIntegerField(TEXT("version")) == 1 && Root->GetIntegerField(TEXT("points")) == 777 && Root->GetBoolField(TEXT("futureFlag"))
+			&& Root->TryGetObjectField(TEXT("lastChoice"), Last) && (*Last)->TryGetArrayField(TEXT("towers"), OldKeys) && OldKeys->Num() == 2
+			&& (*OldKeys)[0]->AsString() == TEXT("LightningTower") && (*OldKeys)[1]->AsString() == TEXT("Freezer"), "13.6 still has its ordered array, version and other fields");
+		UProfile::SpotsAsked = 1;
+		Pick.Map = "Coast"; Pick.Towers = P->TowersFor("Coast");
+		Expect(Pick.Towers == TArray<FName>{ "GiantFan" }, "F1 can temporarily limit spots");
+		P->Choose(Pick, true);
+		UProfile::SpotsAsked = 0;
+		Expect(P->TowersFor("Coast") == Coast, "restoring the spot limit brings back the full saved order");
+		UProfile::bMapTowers = false;
+		Expect(P->TowersFor("Redwater") == Pick.Towers, "F1 can use the shared choice");
+		Pick.Map = "Redwater"; P->Choose(Pick, true);
+		UProfile::bMapTowers = true;
+		Expect(P->TowersFor("Redwater") == Canyon, "using the shared choice leaves map picks intact");
+		P->StartFresh();
+		Expect(!P->InFile(TEXT("towersByMap")) && P->TowersFor("Coast") == P->Loadout().Towers, "starting fresh forgets map picks");
+
+		const std::string Other = TempDir("tower-picks-mixed");
+		WriteRaw(Other + "/Profile.json", R"({"version":1,"points":123,"lastChoice":{"map":"Coast","towers":["WaterCannon"]},
+			"towersByMap":{"Coast":["Freezer",3,"Gone","Decoy","Freezer","LightningTower"],"Redwater":["Gone","Decoy"],"Ship":{},"FutureMap":["FutureTower"]}})");
+		P = NewProfile(Repo, Other);
+		Expect(P->Points() == 123 && P->Notice.IsEmpty() && P->TowersFor("Coast") == TArray<FName>{ "Freezer", "LightningTower" }, "ignore locked, unknown, malformed and duplicate entries in place");
+		Expect(P->TowersFor("Redwater") == P->Loadout().Towers && P->TowersFor("Ship") == P->Loadout().Towers, "unusable teams fall back to the shared pick");
+		P->UnlockEverything();
+		Expect(P->TowersFor("Coast") == TArray<FName>{ "Freezer", "Decoy", "LightningTower" }, "unlocking a tower restores its key");
+		Expect(ReadRaw(Other + "/Profile.json").find("FutureTower") != std::string::npos, "unrecognized map entries survive a save");
+	}
+
 	static void TestProfileFullDiskRetry(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("prof_full");
@@ -1221,9 +1268,12 @@ namespace
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
 		Expect(Has(), "what F1 says is what the rivals drive by");
 		FTuneLine& Bumper = Line(P, TEXT("RaceBumperUpgradeHelp"));
+		FTuneLine& Dragster = Line(P, TEXT("RaceDragsterUpgradeHelp"));
 		Bumper.Set(50.);
+		Dragster.Set(75.);
 		const FRaceData& Data = FRaceData::Get();
 		Expect(FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "BumperCar"), .35f) && FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "Buggy"), .7f), "the bumper car gets its share of the edited course setting without changing the Buggy");
+		Expect(FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "Dragster"), .525f), "the Dragster has its own share independent of the Bumper car");
 		FRaceHunt Hunt;
 		Hunt.Reset(18.f, 18.f, 0.f);
 		Hunt.Help = Data.HelpOf(Drain, true, "BumperCar");
@@ -1231,6 +1281,7 @@ namespace
 		Hunt.SetCarTop(18.f, 18.f, 1.f);
 		Expect(Hunt.Copied() < 1.f && FMath::IsNearlyEqual(Hunt.Copied(), 1.f - .35f * Data.Rule("UpgradeEdge")), "the full bumper car still gets an advantage");
 		P->Reset(Bumper);
+		P->Reset(Dragster);
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, false), FRaceData::Get().PlainPace(Drain, false), .0001f), "the race's usual length keeps its own number");
 		P->Save();
 		const auto Reset = [&](UTunePanel* Of)
@@ -4803,6 +4854,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "profile_wrong_and_huge_values", false, TestProfileWrongAndHugeValues },
 		{ "profile_negative_and_inf_points", false, TestProfileNegativeAndInfPoints },
 		{ "profile_older_and_future_versions", false, TestProfileOlderAndFutureVersions },
+		{ "tower_picks_by_map", false, TestTowerPicksByMap },
 		{ "profile_full_disk_retry", false, TestProfileFullDiskRetry },
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
 		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },

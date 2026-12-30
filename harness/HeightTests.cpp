@@ -70,6 +70,57 @@ namespace
 			Expect(ExtendedHigh.X >= Extra.X && ExtendedLow.Y <= Extra.Y, Str(Name) + ": a free build beyond the roads is cropped");
 			Map.ForgetAdded();
 			int32 OffMap = 0, OffRing = 0, Rings = 0;
+			// The normal two-path card. Project into physical pixels like the viewport,
+			// including the second tray row and a player who zoomed in before selecting.
+			for (const int32 Pixels : { 720, 1080, 1440 })
+			{
+				const int32 Width = Pixels * 16 / 9;
+				const float Scale = Pixels / 1080.f, W = Width / Scale, H = Pixels / Scale;
+				for (const float Bottom : { H - 150.f, H - 271.f })
+				{
+					FVector Start; float Far;
+					Overview(Low, High, W, H, Bottom, Start, Far, false);
+					const auto Check = [&](const FVector& Centre, float Zoom, float Full)
+					{
+						FVector Aim = Start;
+						float D = Zoom;
+						CompareView(W, H, Bottom, Far, Centre, Full, 100.f, Aim, D);
+						const bool Moved = D != Zoom || FVector::DistSquared(Aim, Start) > .01;
+						if (Full <= 0.f || Full >= 50000.f) { OffRing += Moved; return; }
+						// Independently reserve the painted card, pointer and stroke at the nearer screen edge.
+						const bool Left = Centre.X > Start.X;
+						const double MinX = (Left ? 22 + 572 + 43 + 6 : 12) * Scale, MaxX = Width - (Left ? 12 : 22 + 572 + 43 + 6) * Scale;
+						const FRotator Down(-MapPitch(D, Far), -90.f, 0.f);
+						for (const float R : { Full * .52f, Full })
+						{
+							++Rings;
+							for (int32 I = 0; I < 120; ++I)
+							{
+								const double A = I * UE_DOUBLE_PI / 60.;
+								const FVector P = Centre + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 0.);
+								const FVector Q = Down.UnrotateVector(P - (Aim - Down.Vector() * D));
+								if (Q.X < 1.) { ++OffRing; continue; }
+								const double K = Width / (2. * FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Q.X);
+								const double X = Width * .5 + Q.Y * K, Y = Pixels * .5 - Q.Z * K;
+								OffRing += X < MinX || X > MaxX || Y < 139 * Scale || Y > (Bottom - 6) * Scale;
+							}
+						}
+						if (Centre == Start && Zoom == Far && Full == 3100.f) OffRing += Moved;
+					};
+					Check(Start, Far, 3100.f);
+					Check(Extra, 7000.f, 0.f);
+					Check(Extra, 7000.f, 99900.f);
+					for (const FTowerSite& Site : Map.Sites)
+					{
+						const FVector Centre(Site.Where.X, Site.Where.Y, Grid.HeightAt(FVector2f(Site.Where.X, Site.Where.Y)));
+						for (const float Full : { 3100.f, 7280.f, 8500.f })
+						{
+							Check(Centre, Far, Full);
+							Check(Centre, Far * .52f, Full);
+						}
+					}
+				}
+			}
 			for (const float W : { 1728.f, 1920.f, 2520.f })
 			{
 				constexpr float H = 1080.f;
@@ -83,8 +134,7 @@ namespace
 					const double X = W * .5 + Q.Y * K, Y = H * .5 - Q.Z * K;
 					return X >= Room.Min.X - .1 && X <= Room.Max.X + .1 && Y >= Room.Min.Y - .1 && Y <= Room.Max.Y + .1;
 				};
-				// The comparison card floats beside its tower without changing zoom. The original fixed panel
-				// still has its own framing checks below, including the closer view of the maximum ring.
+				// The overview before selection, then the original fixed panel.
 				for (const float Bottom : { H - 150.f, H - 271.f })
 				{
 					FVector Focus; float Far;
