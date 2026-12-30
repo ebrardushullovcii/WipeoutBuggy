@@ -55,6 +55,10 @@ struct FTornado
 
 struct FXpDrop
 {
+	static inline bool bBirdLanding = true;
+	static constexpr float PickupHeight = 900.f;
+	/** Leave stars within pickup range alone. A bird over a cliff can drop its star on shore. */
+	static FVector BirdLanding(const FWalkGrid& Grid, const FVector& Down, float Reach);
 	FVector At = FVector::ZeroVector;
 	float Xp = 5, Age = 0, Fly = -1.f;
 	FVector FlyFrom = FVector::ZeroVector;
