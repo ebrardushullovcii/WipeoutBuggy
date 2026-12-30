@@ -194,7 +194,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 			const FVector At = On[Dice.RandHelper(On.Num())]->Pos;
 			Zap(Up(At, 2400.f), At, 75.f, Spark, 0.3f);
 			RainAt = At; RainUntil = Now + 1.1;
-			Round->Fx()->Cloud(Up(At, 2500.f));
+			Round->Fx()->Cloud(Up(At, 2500.f), Round->bStage ? 0.45f : 1.f); // from above a big one hides who it hits
 			Round->Fx()->Ring(At, CloudRad, Spark, 0.25f);
 			for (FSurfer* S : C->Gather(FVector2f(At.X, At.Y), CloudRad)) C->Hurt(*S, CloudDmg, Me);
 			Round->Noise(N_LightningCloud, At);

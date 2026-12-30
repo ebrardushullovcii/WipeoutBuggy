@@ -68,7 +68,7 @@ public:
 	/** A crooked beam that looks different for every seed. */
 	void Bolt(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, int32 Seed);
 	/** A dark little storm cloud, for one moment. */
-	void Cloud(const FVector& At);
+	void Cloud(const FVector& At, float Big = 1.f);
 	void Tornado(const FVector& At, float Radius, float Height, float Spin);
 	void Beam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow);
 	/** A see-through column of light that softens at its rim and where it meets the ground. */

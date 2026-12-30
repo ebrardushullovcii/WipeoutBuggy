@@ -277,14 +277,14 @@ void AFxField::Bolt(const FVector& From, const FVector& To, float Width, const F
 	}
 }
 
-void AFxField::Cloud(const FVector& At)
+void AFxField::Cloud(const FVector& At, float Big)
 {
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 400.f)) return;
 	for (int32 i = 0; i < 7; ++i)
 	{
 		FPuff P;
-		P.Pos = At + FVector(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-60.f, 90.f));
-		P.Vel = FVector::ZeroVector; P.Size = FMath::FRandRange(150.f, 260.f); P.Grow = 0.15f; P.Life = FMath::FRandRange(0.7f, 1.2f); P.Gravity = 0.f; P.Drag = 1.f; P.Solid = 0.9f;
+		P.Pos = At + FVector(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-60.f, 90.f)) * Big;
+		P.Vel = FVector::ZeroVector; P.Size = FMath::FRandRange(150.f, 260.f) * Big; P.Grow = 0.15f; P.Life = FMath::FRandRange(0.7f, 1.2f); P.Gravity = 0.f; P.Drag = 1.f; P.Solid = 0.9f;
 		P.Color = FLinearColor(0.10f, 0.13f, 0.20f) * FMath::FRandRange(0.8f, 1.5f);
 		Puffs->Add(P);
 	}
