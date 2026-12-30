@@ -564,6 +564,8 @@ void ACrowd::Clear()
 	Widest = 1.f;
 	Workers = {};
 	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.5;
+	// Rewinding the clock would make even an expired group from the last round joinable.
+	RideGoal = FVector2f::ZeroVector; RideGoalUntil = -1.; RideGoalLeft = 0;
 	NextCrestSound = NextSmallCrest = NextCrestImpact = 0.;
 	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
