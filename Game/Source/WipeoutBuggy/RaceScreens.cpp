@@ -127,7 +127,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();
-	if (IsModal() && !Settings.IsOpen()) Spots.DrawDuck(P, Dt, Now);
+	if (IsModal() && !Settings.IsOpen()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	if (const UProfile* Mine = UProfile::Get(Race); Mine && Mine->HasUnwrittenProgress())
 	{
 		const FString Line = TEXT("Can't save progress. Check disk space. The game will retry.");
@@ -231,7 +231,7 @@ void SRaceScreens::Call(const FPainter& P) const
 	const float T = Race->GetCallAge(), Stay = Race->GetCallStay();
 	if (T < Stay && !Race->GetCall().IsEmpty())
 	{
-		float An; const float Sc = Slam(T / .32f, An);
+		float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Slam(T / .32f, An);
 		const FPainter C = P.Group({ 34, H - 282 - 118 }, { 900, 118 }, Sc, An - 4.f, { 0, 1 }).Faded(FMath::Clamp((Stay - T) * 5.f, 0.f, 1.f));
 		C.Text(Race->GetCall(), { 0, -8 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		if (T > .18f) C.Text(Race->GetCallSub(), { 8, 74 }, EFont::Black, 40, Cream, EAlign::Left, 5);
@@ -252,7 +252,7 @@ void SRaceScreens::WrongWay(const FPainter& P) const
 void SRaceScreens::PlaceSign(const FPainter& P0) const
 {
 	const bool bFirst = Me->Place == 1;
-	float An = 0.f; const float Sc = Race->GetPlaceAge() < .35f ? FMath::Lerp(1.f, Slam(Race->GetPlaceAge() / .35f, An), .25f) : 1.f;
+	float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Race->GetPlaceAge() < .35f ? FMath::Lerp(1.f, Slam(Race->GetPlaceAge() / .35f, An), .25f) : 1.f;
 	const FPainter P = P0.Group({ 30, 28 }, { 330, 226 }, Sc, 0.f);
 	const FLinearColor C = bFirst ? Ink : Cream;
 	const bool bFew = FCalmScreen::IsOn();
@@ -352,7 +352,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 
 void SRaceScreens::Points(const FPainter& P) const
 {
-	const float Bump = Race->GetScoreAge() < .26f ? 1.f + .35f * FMath::Sin(Race->GetScoreAge() / .26f * PI) : 1.f;
+	const float Bump = FGameSettings::Live.bCalm ? 1.f : Race->GetScoreAge() < .26f ? 1.f + .35f * FMath::Sin(Race->GetScoreAge() / .26f * PI) : 1.f;
 	const FString N = FString::FromInt(Race->GetScore()), Of = FString::Printf(TEXT("of %d"), Race->StyleMost());
 	const float Nw = Measure(N, Font(EFont::Black, 56)).X, Ow = Measure(Of, Font(EFont::ExtraBold, 28)).X, Lw = Measure(TEXT("STYLE POINTS"), Font(EFont::ExtraBold, 24)).X;
 	const float Wd = 18 + 74 + 12 + FMath::Max(Nw + Ow + 12, Lw) + 28;
@@ -392,7 +392,7 @@ void SRaceScreens::LifeRing(const FPainter& P) const
 {
 	const float Hp = FMath::Max(Me->Health, 0.f) / FMath::Max(Me->MostHealth, 1.f) * 100.f;
 	const bool bLow = Hp <= 30.f;
-	const float Jolt = Race->GetHurtAge() < .3f ? FMath::Sin(Now * 90.0) * 6.f : bLow ? FMath::Sin(Now * 24.0) * 2.f : 0.f;
+	const float Jolt = FGameSettings::Live.bCalm ? 0.f : Race->GetHurtAge() < .3f ? FMath::Sin(Now * 90.0) * 6.f : bLow ? FMath::Sin(Now * 24.0) * 2.f : 0.f;
 	const FVector2f Ring(26 + Jolt, H - 26 - 208);
 	P.Piece(FString::Printf(TEXT("life-ring-%d"), FMath::Clamp(FMath::CeilToInt(Hp / 12.5f), 0, 8)), Ring, { 208, 208 });
 	if (bLow) P.Circle(Ring + FVector2f(104, 104), 58, DarkRed);
@@ -403,7 +403,7 @@ void SRaceScreens::LifeRing(const FPainter& P) const
 void SRaceScreens::BoostBoard(const FPainter& P) const
 {
 	const FVector2f Stack(248, H - 36 - 74);
-	const float Grow = ShownBoost > .99f ? 1.f + .03f * FMath::Sin(Now * 9.0) : 1.f;
+	const float Grow = FGameSettings::Live.bCalm ? 1.f : ShownBoost > .99f ? 1.f + .03f * FMath::Sin(Now * 9.0) : 1.f;
 	const FPainter B = P.Group(Stack, { 356, 74 }, Grow);
 	B.Piece(TEXT("boost-empty"), { 0, 0 }, { 356, 75 });
 	if (ShownBoost > .01f)
@@ -442,7 +442,7 @@ void SRaceScreens::Item(const FPainter& P) const
 	for (const FVector2f& C : { FVector2f(9, 9), FVector2f(243, 9), FVector2f(9, 243), FVector2f(243, 243) }) Q.Circle(At + C, 19, Red, 4, Ink);
 	P.Layer = Q.Layer;
 	if (!bHas) return;
-	const float Pop2 = Me->ItemAge < 0.f ? FMath::Max(Pop((Me->ItemAge + .35f) / .3f), .05f) : 1.f + .05f * FMath::Sin(Now * 3.9);
+	const float Pop2 = FGameSettings::Live.bCalm ? 1.f : Me->ItemAge < 0.f ? FMath::Max(Pop((Me->ItemAge + .35f) / .3f), .05f) : 1.f + .05f * FMath::Sin(Now * 3.9);
 	const float S = 180.f * Pop2;
 	P.Image(ItemPicture(Me->Item), At + FVector2f(126 - S * .5f, 122 - S * .5f), { S, S });
 	const FString Name = FRaceData::Get().Items[(int32)Me->Item].Title;
@@ -505,7 +505,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 		// Straight behind it lies below the car, smaller, and to another place it glides.
 		float Size = EdgeGuide::bFollowCamera && Angle == 180.f ? .75f : 1.f, Turn = Angle;
 		if (EdgeGuide::bFollowCamera) { const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
-		const float Pulse = E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
+		const float Pulse = FGameSettings::Live.bCalm ? 1.f : E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size);
 		const FVector2f C(0, 0);
 		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
@@ -522,7 +522,7 @@ void SRaceScreens::Count(const FPainter& P) const
 	const float Back = Owner.IsValid() ? Owner->ResumeLeft() : 0.f;
 	if (Back > 0.f)
 	{
-		float An; const float Sc = Slam((1.f - FMath::Frac(Back / .6f)) * 2.f, An);
+		float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Slam((1.f - FMath::Frac(Back / .6f)) * 2.f, An);
 		const FPainter G = P.Group({ W * .5f - 300, H * .36f }, { 600, 300 }, Sc, An);
 		G.Text(FString::FromInt(FMath::CeilToInt(Back / .6f)), { 300, 0 }, EFont::Sign, 230, Mustard, EAlign::Center, 13, 10);
 		P.Layer = G.Layer;
@@ -537,7 +537,7 @@ void SRaceScreens::Count(const FPainter& P) const
 		F.Circle(C, 27, Ink); F.Circle(C, 23, Navy);
 	}
 	const float Since = FMath::Frac(Clock + 10.f);
-	float An; const float Sc = Slam(Since / .35f, An);
+	float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Slam(Since / .35f, An);
 	const FPainter G = F.Group({ W * .5f - 500, 380 }, { 1000, 330 }, Sc, An);
 	G.Text(N == 4 ? TEXT("GO!") : *FString::FromInt(4 - N), { 500, 0 }, EFont::Sign, 270, N == 4 ? Mustard : Cream, EAlign::Center, 18, 12);
 	P.Layer = G.Layer;

@@ -2719,6 +2719,23 @@ namespace
 		Expect(!PC->UsingGamepad(), "Race: second mouse click ignored");
 		PC->Stop(false);
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
+
+		PC->Possess(Car);
+		const int32 Original = S.Num("calm");
+		const auto Drive = [&]
+		{
+			Car->State.Velocity = FVector(9000, 0, 0);
+			Car->State.bBoosting = true;
+			for (int32 i = 0; i < 60; ++i) FRaceFeel::Update(*Car, Car->RaceNow, 1.f / 60.f);
+		};
+		S.Set("calm", 0, W, false);
+		Drive();
+		Expect(Car->RaceNow.Blur > 0.f && FRaceFeel::LinesNow(*Car) > 0.f, "Race: full motion has no blur or speed lines");
+		S.Set("calm", 1, W, false);
+		Drive();
+		Expect(Car->RaceNow.Blur == 0.f && !FRaceFeel::bAskedBlur && FRaceFeel::LinesNow(*Car) == 0.f, "Race: Calm still asks for motion blur or shows speed lines");
+		S.Set("calm", Original, W, false);
+		FRaceFeel::GiveBack();
 	}
 
 	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */

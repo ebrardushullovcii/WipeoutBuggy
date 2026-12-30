@@ -39,14 +39,14 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 	const float Yaw = float(Car.CameraPlace().Rotator().Yaw), Swing = Dt > 0.f ? FMath::FindDeltaAngleDegrees(Now.WasYaw, Yaw) / Dt : 0.f, Rate = FMath::Abs(Swing);
 	Now.WasYaw = Yaw;
 	Now.Turning = FMath::FInterpTo(Now.Turning, FMath::Min(Rate, 400.f), Dt, 12.f);
-	Now.Blur = FMath::Clamp(Strength * Blur * (0.8f * Now.Fast + 0.1f * Now.Boost) / (1.f + Now.Turning / 50.f), 0.f, 1.f);
+	Now.Blur = FGameSettings::Live.bCalm ? 0.f : FMath::Clamp(Strength * Blur * (0.8f * Now.Fast + 0.1f * Now.Boost) / (1.f + Now.Turning / 50.f), 0.f, 1.f);
 	const float Calm = FMath::Min(FGameSettings::Live.Shake, 1.f);
 	// Only with the bends of the road. When the player looks around, the view turns faster than any car.
 	Now.Swing = FMath::FInterpTo(Now.Swing, Rate < 110.f && State.GroundedWheels ? Swing : 0.f, Dt, 3.5f);
-	Now.Lean = Strength * Calm * Lean * Now.Fast * FMath::Clamp(Now.Swing / 45.f, -1.f, 1.f);
+	Now.Lean = FGameSettings::Live.bLevel ? 0.f : Strength * Calm * Lean * Now.Fast * FMath::Clamp(Now.Swing / 45.f, -1.f, 1.f);
 	Now.Rumble = Strength * Rumble * Calm * (State.GroundedWheels ? 1.f : 0.f) * (0.35f * Now.Fast + 0.65f * Now.Boost);
 	Now.Air = Strength * Air * (0.45f * Now.Fast * Now.Fast + 0.45f * Now.Boost);
-	NeedBlur(Blur > 0.f);
+	NeedBlur(Blur > 0.f && !FGameSettings::Live.bCalm);
 	// The step is ready all race long, so the first boost doesn't have to wait for it.
 	const float Bent = Bend > 0.f ? FMath::Clamp(Strength * Bend * FMath::GetRangePct(88.f, 130.f, Car.CameraFov()) * 0.6f, 0.02f, 0.9f) : 0.f;
 	if (FMath::Abs(Bent - Now.Bent) > 0.008f) { Now.Bent = Bent; NeedBend(Bent); }
@@ -139,7 +139,7 @@ void FRaceFeel::MakeFaster(UBuggyTuning& T, bool bFaster)
 float FRaceFeel::LinesNow(const ABuggyPawn& Car)
 {
 	const FNow& Now = Car.RaceNow;
-	return Now.bOn ? FMath::Clamp(Strength * Lines * (0.3f * FMath::SmoothStep(0.75f, 1.f, Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
+	return Now.bOn && !FGameSettings::Live.bCalm ? FMath::Clamp(Strength * Lines * (0.3f * FMath::SmoothStep(0.75f, 1.f, Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
 }
 
 void FRaceFeel::NeedBend(float Much)

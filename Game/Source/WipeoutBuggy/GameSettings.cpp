@@ -45,7 +45,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		{ TEXT("Comfort"), {
 			{ "shake", TEXT("Screen shake"), TEXT("How much landings, hits and explosions move the camera."), 0, 100, 10, 100, TEXT("%") },
 			{ "level", TEXT("Keep the horizon level"), TEXT("The camera no longer leans with the car on hills. Helps against feeling sick."), 0, 1, 1, 0, TEXT(""), OnOff },
-			{ "calm", TEXT("Flashing and pulsing"), TEXT("Calm stops blinking edges, shaking signs and bouncing pictures. Danger still changes color."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full") }, { 1, TEXT("Calm") } } },
+			{ "calm", TEXT("Flashing and motion"), TEXT("Calm steadies signs and reduces flashes. It turns off race motion blur and speed lines. Some effects still flash."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full") }, { 1, TEXT("Calm") } } },
 			{ "signs", TEXT("Signs while driving"), TEXT("Few: your health, and the rest only when it changes. Hold Tab, or left on the D-pad, to see it all."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Few") }, { 1, TEXT("Everything") } } },
 			{ "hud", TEXT("HUD size"), TEXT("Signs and gauges while driving. The game keeps them from touching each other."), 80, 120, 5, 100, TEXT("%") },
 			{ "danger", TEXT("Danger color"), TEXT("For surfers on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },

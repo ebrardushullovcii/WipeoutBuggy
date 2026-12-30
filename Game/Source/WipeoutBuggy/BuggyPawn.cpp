@@ -1278,7 +1278,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 
 	// Specks in the air on both sides of the road. They stand still, and the car drives past them: the eye reads its speed from what is close.
 	// They stay low and there are no new ones during a jump, because in front of the sky they look like snow.
-	if (RaceNow.bOn && !bWrecked && State.GroundedWheels > 0)
+	if (RaceNow.bOn && !FGameSettings::Live.bCalm && !bWrecked && State.GroundedWheels > 0)
 	{
 		const float Pace = float(State.Velocity.Size2D()) * 0.01f;
 		RaceNow.DebtOfSpecks = FMath::Min(RaceNow.DebtOfSpecks + Dt * Pace * 2.2f * FRaceFeel::Specks * FRaceFeel::Strength, 12.f);
