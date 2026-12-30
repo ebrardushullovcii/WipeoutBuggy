@@ -62,6 +62,59 @@ void AMenuTest::FillIsland()
 				}
 		UI()->ResetBuildView();
 	};
+	if (Name == TEXT("buildrange"))
+	{
+		const auto Before = MakeShared<TPair<FVector, float>>();
+		const auto OtherPath = [UI, Aim, Before]
+		{
+			UI()->BuildView(Before->Key, Before->Value);
+			Aim("QuickA");
+		};
+		const auto Fits = [UI, Before](int32 Path)
+		{
+			FVector Focus; float Distance;
+			UI()->BuildView(Focus, Distance);
+			return UI()->IsBoardOpen() && !UI()->FullBoard() && UI()->TestPreview(Path, 1)
+				&& Focus == Before->Key && Distance == Before->Value && UI()->TestFraming(Path ? 52.f : 38.f);
+		};
+		Stops = {
+			{ TEXT("start"), 2.f, [this]
+			{
+				Me().UnlockEverything();
+				Menu->Pick.Map = Round->MapName();
+				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+				Menu->StartRound();
+			}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("overview"), 10.f, [this]
+			{
+				Round->Xp = 5000;
+				const auto& Sites = Round->Map().Sites;
+				FBox Bounds(ForceInit);
+				for (const auto& Site : Sites) Bounds += Site.Where;
+				for (bool Edge : { false, true })
+				{
+					int32 Best = INDEX_NONE;
+					double Score = -MAX_dbl;
+					for (int32 I = 0; I < Sites.Num(); ++I)
+					{
+						if (!Round->CanBuild(I, "WaterCannon")) continue;
+						const double Value = Edge ? Sites[I].Where.Y : -FVector::DistSquared2D(Sites[I].Where, Bounds.GetCenter());
+						if (Value > Score) { Best = I; Score = Value; }
+					}
+					if (Best != INDEX_NONE) Round->Build(Best, "WaterCannon");
+				}
+				Round->SetBuilding(true);
+			}, [this, UI] { return Round->AllTowers().Num() == 2 && UI()->TestFraming(); }, false, true },
+			{ TEXT("middle"), 1.5f, [Click, IdOf] { Click(IdOf(0)); }, [UI] { return UI()->IsBoardOpen(); }, false },
+			{ TEXT("middle_left"), .4f, OtherPath, [Fits] { return Fits(0); }, false },
+			{ TEXT("middle_gain"), .6f, [Aim] { Aim("QuickB"); }, [Fits] { return Fits(1); } },
+			{ TEXT("back"), 1.5f, [UI] { UI()->Press(EKeys::Escape); }, [UI] { return UI()->TestFraming(); }, false },
+			{ TEXT("edge"), 1.5f, [Click, IdOf] { Click(IdOf(1)); }, [UI] { return UI()->IsBoardOpen(); }, false },
+			{ TEXT("edge_left"), .4f, OtherPath, [Fits] { return Fits(0); }, false },
+			{ TEXT("edge_gain"), .6f, [Aim] { Aim("QuickB"); }, [Fits] { return Fits(1); } }
+		};
+		return;
+	}
 	if (Name == TEXT("prices"))
 	{
 		const auto Set = [this, UI, FillTo](int32 Wave, int32 Count, int32 Cash)

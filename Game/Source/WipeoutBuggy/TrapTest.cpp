@@ -328,9 +328,9 @@ void ATrapTest::ResetCar(FAttempt& Trial)
 		Driver.bPlayer = true;
 		Driver.Pos = Before;
 		Driver.Spot = Track->Find(Before);
-		const FTrackSpot& P = Driver.Spot;
-		Director->StartFall(Driver, P.Cut >= 0 ? P.CutS : P.S, 0.f, P.Cut, TEXT("stuck"));
-		Director->PutBack(Driver, FRaceData::Get().Rule("RespawnSpeed"));
+		Driver.Vel = C.GetVelocity();
+		Director->StartFall(Driver, TEXT("stuck"));
+		Director->PutBack(Driver, Driver.BackSpeed);
 	}
 	else
 	{
