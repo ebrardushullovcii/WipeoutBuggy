@@ -104,6 +104,7 @@ FTowerArt& ARoundGame::TowerVisuals()
 void ARoundGame::BeginPlay()
 {
 	Super::BeginPlay();
+	if (bStage) return;
 	Heights.Bind(GetWorld());
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
@@ -587,6 +588,7 @@ void ARoundGame::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARoundGame_Tick);
 	Super::Tick(Dt);
+	if (bStage) return;
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (Buggy && TickPrereqBuggy.Get() != Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
@@ -1101,6 +1103,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
 	Surfers->Special.Beaten(S, From);
+	if (bStage) { ShowBeaten(S, 0); return; }
 	if (S.Info->bBoss) if (ASurprises* Odd = ASurprises::Of(this)) Odd->BossBeaten(S.Info->Name);
 	// EndBossEndsRound in the maps table: the last wave is won when its final boss falls. The dam does that in its own ending.
 	if (bBossEndsRound && !bEndless && WaveNow >= Waves.Num() && S.Info->bBoss && !ADamFinale::Get(GetWorld()))
@@ -1135,6 +1138,11 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	Weapons->SurferBeaten(S, From);
 	if (From.IsCar() && From.Weapon == "Ram") ++News.Rammed;
 	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
+	ShowBeaten(S, Boxes);
+}
+
+void ARoundGame::ShowBeaten(FSurfer& S, int32 Boxes)
+{
 	TOptional<float> SplashGroundZ;
 	if (FHeightCache::bEnabled)
 	{

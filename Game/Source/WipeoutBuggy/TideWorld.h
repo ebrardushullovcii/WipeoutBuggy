@@ -73,6 +73,8 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;
 	TUniquePtr<struct FTideSight> Sight;
 	int32 Shown = -1;
+	/** The towers the low plants have made room for. */
+	TMap<unsigned, FVector2D> Stood;
 	uint32 ShownGame = 0;
 	float ShownTime = 0;
 	FVector4f Framed = FVector4f(0, 0, 0, 0);

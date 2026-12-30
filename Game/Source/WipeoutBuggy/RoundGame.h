@@ -154,6 +154,7 @@ public:
 	bool HasSetup() const { return bSetup; }
 	/** A defense opened from a report can use its own XP and loot, but cannot change the player's collection. */
 	bool FromMoment() const { return Setup.bFromMoment; }
+	/** The tower defense mode borrows a round's crowd, towers, tank and effects to show its own game. Set before it begins to play: then nothing here starts, counts or ticks by itself, and ATideCrew says who stands where. */
 	bool bStage = false;
 	/** Goes up with every new round. */
 	int32 Serial = 0;
@@ -324,6 +325,8 @@ public:
 	// ---- called by surfers and towers
 	void SurferHurt(FSurfer& S, float Real, const FDamageFrom& From);
 	void SurferBeaten(FSurfer& S, const FDamageFrom& From);
+	/** The splash and the sound of it. */
+	void ShowBeaten(FSurfer& S, int32 Boxes);
 	/** bCrowd is for the surfers who stand at the tank and hit it: together they take no more in a second than TankLasts allows. */
 	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"), bool bCrowd = false);
 	void HurtTower(int32 Index, float Damage);
@@ -464,6 +467,7 @@ public:
 private:
 	friend struct FBuildUndo;
 	friend class AEndless; // sells and moves towers
+	friend class ATideCrew; // the stage of the tower defense mode
 	friend class FRoundSave;
 	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */

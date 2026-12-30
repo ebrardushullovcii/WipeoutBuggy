@@ -206,7 +206,7 @@ void ATideWorld::Tick(float Dt)
 	const int32 Which = B->bSetup ? B->Island : B->Game.Map;
 	if (Which != Shown)
 	{
-		Shown = Which;
+		Shown = Which; Stood.Reset();
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
@@ -218,6 +218,17 @@ void ATideWorld::Tick(float Dt)
 		if (ShownGame != FTideBoard::Games) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
 		C->Show(B->Game.Time - ShownTime);
 		ShownTime = B->Game.Time;
+	}
+#endif
+#if TIDE_LAND
+	if (ATideLand* L = Cast<ATideLand>(Land))
+	{
+		// Nothing grows through a tower.
+		TMap<unsigned, FVector2D> Now;
+		if (!B->bSetup) for (const auto& T : B->Game.Towers) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y));
+		for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 620, false);
+		for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 620, true);
+		Stood = MoveTemp(Now);
 	}
 #endif
 	const ARoundController* C = FTideSight::Hand(*this);
