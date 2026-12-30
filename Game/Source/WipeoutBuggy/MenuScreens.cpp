@@ -165,6 +165,9 @@ void SMenuScreens::Watch(float RealDt)
 
 void SMenuScreens::Open(EMenu To)
 {
+	// Several presses can arrive before the next paint. A click mustn't buy an upgrade on a page we just left.
+	Spots.ForgetButtons();
+	Sliders.Reset(); Arrows.Reset();
 	const EMenu Was = Page;
 	if (bAsking && Asked.Seconds > 0.f) Answer(false);
 	// Garage from the results goes back to this race. A practice report may have taken us to a locked course.
