@@ -18,6 +18,7 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RoundTest.h"
+#include "WeaponMerge.h"
 #include <cstdio>
 #include <functional>
 #include <set>
@@ -433,6 +434,22 @@ namespace
 			}
 			Load.Give(N, 0);
 		}
+		// Each merged weapon has its own extra move, described on the merge card.
+		for (const FRecipe& R : Load.AllRecipes()) if (R.bReady)
+		{
+			const FWeaponInfo* Super = Load.Weapon(R.Name);
+			Expect(Super && Super->bSuper && Super->bReady && FWeaponActMaker::Find(R.Name) && FMergeNumbers::On(R.Name), Str(R.Name) + " is a live weapon with its move on");
+		}
+		const auto Quoted = [&](FName Super, FName Stat, int32 Amount, const TCHAR* Words)
+		{
+			const FWeaponInfo* Info = Load.Weapon(Super);
+			Expect(Info && Info->What.Contains(Words) && FMergeNumbers::Get(Super, Stat) == Amount, Str(Super) + " card disagrees with " + Str(Stat));
+		};
+		Quoted("Pinball", "Hits", 2500, TEXT("2,500 hits"));
+		Quoted("Pinball", "PerWave", 2, TEXT("Two per wave"));
+		Quoted("CrabBombers", "Parts", 5, TEXT("Five parts"));
+		Quoted("DriveIn", "Seats", 40, TEXT("40 sit"));
+		Quoted("FireBrigade", "PerBucket", 10, TEXT("10 kills"));
 		// Each alternative printed in the book must work on its own.
 		for (const FRecipe& R : Load.AllRecipes()) if (R.bReady)
 			for (FName Key : { R.Effect, R.Effect2 }) if (R.IsKey(Key))

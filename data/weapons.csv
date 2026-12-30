@@ -16,7 +16,7 @@ LightningLink,Lightning link,Weapon,True,Link,Always,1,None,0,0,Electricity betw
 SawWheels,Saw wheels,Weapon,True,Ring,Always,0,None,0,0.15,Blades cut anyone beside you
 FrostExhaust,Frost exhaust,Weapon,True,Ring,Always,0.3,Damage,0.3,0.15,Freezes whoever chases you
 LaserHeadlights,Laser headlights,Weapon,True,Line,Always,1,None,0,0,Burn everything ahead
-SeagullSwarm,Seagull swarm,Weapon,True,Pick,Always,1.5,Damage,0.35,0,Dives at surfers. When it beats one you get the XP right away
+SeagullSwarm,Seagull swarm,Weapon,True,Pick,Always,1.5,Damage,0.35,0,Dives at surfers. Gulls bring back XP stars from ground kills
 GiantOctopus,Giant octopus,Weapon,True,Pick,Always,0.6,Damage,0.35,0,Slaps everything from your roof
 BlackHoleDrain,Black hole drain,Weapon,True,Bomb,Always,0.5,Seconds,1,0,Sucks surfers down
 UFO,UFO,Weapon,True,Pick,Always,1,None,0,0,Lifts surfers and drops them on others
@@ -29,19 +29,19 @@ InflatableFlamingo,Inflatable flamingo,Weapon,True,Pick,Always,1,Damage,0.35,0,C
 PopcornCannon,Popcorn cannon,Weapon,True,Spray,Always,1,Damage,0.35,0,Sprays kernels at the closest surfer and they pop into popcorn
 SquirtGun,Squirt gun,Weapon,True,Jet,Always,1,Reach,0.4,0,A steady jet at the closest surfer that goes right through
 FlipFlopLauncher,Flip-flop launcher,Weapon,True,Chain,Always,1,Bounces,1,0,Flip-flops slap the closest surfer and hop on to the next
-Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,Giant balls and boards bounce from surfer to surfer
-FireTornado,Fire tornado,Super,True,Storm,Always,1,Seconds,1,0,Burning tornadoes hunt the surfers
-Sharknado,Sharknado,Super,True,Storm,Always,1,Seconds,1,0,Tornadoes full of sharks
-MeteorShower,Meteor shower,Super,True,Bomb,Always,0.5,None,0,0,Meteors fall on every big group of surfers
-GhostArmy,Ghost army,Super,True,Ghost,Always,0.8,Damage,0.4,0,A convoy of ghosts follows you and scares surfers
-Tsunami,Tsunami,Super,True,Ring,Always,0.6,None,0,0.12,A giant ring of water carries whole groups of surfers away
-Kraken,Kraken,Super,True,Pick,Always,0.8,Damage,0.35,0,Eight huge arms slap and throw everyone around you
-DanceFloor,Dance floor,Super,True,Ring,Always,0.6,Damage,0.4,0.15,Everyone around you has to dance until they drop
-StormGrid,Storm grid,Super,True,Link,Always,1,None,0,0,Laser lightning links your car and nearby towers
-AlienAbduction,Alien abduction,Super,True,Bomb,Always,1,Seconds,1,0,A mothership sucks up whole groups of surfers
-NuclearDucks,Nuclear ducks,Super,True,Pick,Always,0.5,Reach,0.4,0,Every duck is a huge blast
-CrabBombers,Crab bombers,Super,True,Bomb,Always,1,Damage,0.35,0,Seagulls drop crabs on surfers and bring you the XP
-SlipAndSlide,Slip and slide,Super,True,Trail,Always,0.3,Seconds,1,0.2,A frozen slide behind you that nobody can stand on
-FlamingoBlender,Flamingo blender,Super,True,Ring,Always,1,Damage,0.35,0.15,Spinning flamingos shred everyone around you
-DriveIn,Drive-in,Super,True,Chain,Always,1,Bounces,1,0.15,Popcorn flip-flops pop on everyone and the surfers stop for a movie
-FireBrigade,Fire brigade,Super,True,Jet,Always,1,Reach,0.4,0,Water and fire hit together and leave clouds of steam
+Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,"Balls and boards bounce. 2,500 hits win a chest. Two per wave"
+FireTornado,Fire tornado,Super,True,Storm,Always,1,Seconds,1,0,Burning twisters hunt surfers. Drive into one for a flying tackle
+Sharknado,Sharknado,Super,True,Storm,Always,1,Seconds,1,0,Shark tornadoes hunt surfers. Spare sharks guard the tank
+MeteorShower,Meteor shower,Super,True,Bomb,Always,0.5,None,0,0,Meteors hit crowds. Low gravity slows surfers and lifts your car
+GhostArmy,Ghost army,Super,True,Ghost,Always,0.8,Damage,0.4,0,A convoy of ghosts scares surfers. A babysitter guards the far side
+Tsunami,Tsunami,Super,True,Ring,Always,0.6,None,0,0.12,Waves carry surfers away. A big one can sweep the map once per wave
+Kraken,Kraken,Super,True,Pick,Always,0.8,Damage,0.35,0,Eight arms slap crowds. Next wave he can close one entrance
+DanceFloor,Dance floor,Super,True,Ring,Always,0.6,Damage,0.4,0.15,Surfers dance. The beat drops and towers and weapons reload
+StormGrid,Storm grid,Super,True,Link,Always,1,None,0,0,Lightning links nearby towers. Idle starter towers can share shots
+AlienAbduction,Alien abduction,Super,True,Bomb,Always,1,Seconds,1,0,A mothership scoops up surfers and steals armor. And boss hats
+NuclearDucks,Nuclear ducks,Super,True,Pick,Always,0.5,Reach,0.4,0,Exploding ducks leave foam. Heavy feet set off a chain reaction
+CrabBombers,Crab bombers,Super,True,Bomb,Always,1,Damage,0.35,0,Gulls drop crabs and fetch ground XP. Five parts reverse a boss
+SlipAndSlide,Slip and slide,Super,True,Trail,Always,0.3,Seconds,1,0.2,Leaves an ice slide. Surfers go racing back in coffin sleds
+FlamingoBlender,Flamingo blender,Super,True,Ring,Always,1,Damage,0.35,0.15,Flamingos shred surfers. Get close to serve the boss a smoothie
+DriveIn,Drive-in,Super,True,Chain,Always,1,Bounces,1,0.15,Popcorn flip-flops slap surfers. Up to 40 sit down for a movie
+FireBrigade,Fire brigade,Super,True,Jet,Always,1,Reach,0.4,0,Fire and water make steam. 10 brigade kills can patch tank or car
