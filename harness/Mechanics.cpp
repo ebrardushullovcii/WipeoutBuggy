@@ -2209,7 +2209,7 @@ namespace
 			Plane.Tail = RacePlane::Call + Base.Head;
 			// A slow car can reach the call much faster than it can drive the whole runway.
 			Plane.Start(Gap, Gap == 15.f ? Pace * 1.25f : Pace, Pace, Base);
-			if (Gap == 15.f) Expect(Plane.Window + Plane.Extra > 365.f / Pace + 5.9f, "a burst of speed cost a slow car its runway time");
+			if (Gap == 15.f) Expect(Plane.Window + Plane.Extra > 365.f / Pace + (bFast ? 7.f : 9.f), "a burst of speed cost a slow car its runway time");
 			const RacePlane::FNumbers N = Plane.Chase(Base);
 			RacePlane::FNumbers Off = Base;
 			Off.Grace = 0.f;

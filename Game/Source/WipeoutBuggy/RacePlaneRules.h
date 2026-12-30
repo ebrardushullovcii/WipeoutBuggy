@@ -55,10 +55,10 @@ namespace RacePlane
 			// A fast jump or a boost just before the call isn't a speed the car can keep up.
 			// Use the race average as a ceiling, but don't let an earlier stop drag it arbitrarily low.
 			const float Pace = std::fmax(1.f, std::fmax(.7f * UsualSpeed, std::fmin(UsualSpeed, AverageSpeed)));
-			// Give back the approach if a rival got here first. Even a slow car should have
-			// six seconds to spare on the runway itself at its usual pace.
+			// Give back the approach if a rival got here first. Leave a quarter of the usual
+			// boarding time to spare on the runway (about 9 seconds, or 7 with faster cars).
 			const float Runway = Tail + Rolled(Window, N) - Call;
-			Extra = std::fmax(MetresToCall, 0.f) / Pace + std::fmax(Runway / Pace + 6.f - Window, 0.f);
+			Extra = std::fmax(MetresToCall, 0.f) / Pace + std::fmax(Runway / Pace - .75f * Window, 0.f);
 		}
 
 		/** Roll from the first call over the same stretch of runway. Extending only the timer
