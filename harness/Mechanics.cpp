@@ -3449,15 +3449,20 @@ namespace
 		for (const char* Model : { "Buggy", "MonsterTruck", "Motorcycle" })
 		{
 			Car->DriveThis(FName(Model)); const FCarModel& C = Car->Model(); const double Half = FMath::Max(double(C.Hull.Y), double(C.RoofSize.Y));
-			// On its side, and 15 cm above it a slab of 8 by 8 m.
-			for (const float Gas : { 0.f, 1.f })
+			// Its belly on a beam, one front wheel on a post, the others in the air, and a slab of 8 by 8 m 10 cm above its roof. It's upright and has a wheel down, so nothing but its hops says that it's in trouble.
+			// And on its side with the slab 15 cm above it, which the clock for a car on its roof has always looked after.
+			for (const bool bSide : { false, true }) for (const float Gas : { 0.f, 1.f })
 			{
-				Sweep(); Box(Mid + FVector(0, 0, Half * 2. + 5. + 15. + 50.), FVector(400., 400., 50.), 0.);
-				PutBack::WedgedSeconds = 0.f; const FSeen Old = Look(FVector(0, 0, Half + 5.), FRotator(0., 0., 90.), Gas, 0.f, 8.f);
-				PutBack::WedgedSeconds = Was; const FSeen New = Look(FVector(0, 0, Half + 5.), FRotator(0., 0., 90.), Gas, 0.f, 8.f);
-				std::fprintf(stderr, "Wedged: %s on its side under a slab, gas %.0f: put back after %.1f s, and with the line at 0 after %.1f s (-1 is never in 8 s)\n", Model, Gas, New.First, Old.First);
-				ExpectText(New.Times > 0 && New.First <= 3.f, FString::Printf(TEXT("Wedged: the %hs on its side under a slab with gas %.0f was put back after %.1f s, and it should take 3 at most"), Model, Gas, New.First));
+				const double High = bSide ? Half + 5. : 150. + C.Hull.Z + 2.;
+				Sweep(); Box(Mid + FVector(0, 0, bSide ? Half * 2. + 5. + 15. + 50. : High + C.Roof.Z + C.RoofSize.X + 10. + 50.), FVector(400., 400., 50.), 0.);
+				if (!bSide) { const double Post = (High - C.HullHeight) * .5; Box(Mid + FVector(0, 0, 75.), FVector(25., 300., 75.), 0.); Box(Mid + FVector(C.Wheels[0].X, C.Wheels[0].Y, Post), FVector(35., 35., Post), 0.); }
+				const FVector At(0, 0, High); const FRotator Turn(0., 0., bSide ? 90. : 0.);
+				PutBack::WedgedSeconds = 0.f; const FSeen Old = Look(At, Turn, Gas, 0.f, 8.f);
+				PutBack::WedgedSeconds = Was; const FSeen New = Look(At, Turn, Gas, 0.f, 8.f);
+				std::fprintf(stderr, "Wedged: %s %s under a slab, gas %.0f: put back after %.1f s, and with the line at 0 after %.1f s (-1 is never in 8 s). %d wheels down\n", Model, bSide ? "on its side" : "on a beam", Gas, New.First, Old.First, Car->GetState().GroundedWheels);
+				ExpectText(New.Times > 0 && New.First <= 3.f, FString::Printf(TEXT("Wedged: the %hs %hs under a slab with gas %.0f was put back after %.1f s, and it should take 3 at most"), Model, bSide ? "on its side" : "on a beam", Gas, New.First));
 				ExpectText(New.Times == 0 || (New.Up > .8f && FMath::Abs(New.Landed.Z - Mid.Z) > 1000.), FString::Printf(TEXT("Wedged: the %hs was put back in a worse place: %.0f cm above the slab's floor, upright %.2f"), Model, New.Landed.Z - Mid.Z, New.Up));
+				if (!bSide && Gas == 0.f) ExpectText(Old.Times == 0, FString::Printf(TEXT("Wedged: the %hs on a beam came free without the F1 line too, after %.1f s, so this shows nothing"), Model, Old.First));
 			}
 			// None of these may count.
 			const auto Never = [&](const char* What, const FSeen& S, bool bHappened) { ExpectText(S.Times == 0, FString::Printf(TEXT("Wedged: the %hs was put back after %.1f s though it only %hs"), Model, S.First, What)); ExpectText(bHappened, FString::Printf(TEXT("Wedged: the %hs never did what this is about, so it shows nothing: %hs"), Model, What)); };
