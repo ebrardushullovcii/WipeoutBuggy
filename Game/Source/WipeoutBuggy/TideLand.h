@@ -5,6 +5,7 @@
 #include "TideLand.generated.h"
 
 class ASea;
+namespace TideGround { struct FKind; }
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -46,7 +47,10 @@ private:
 	FSpot Look(FVector2D World) const;
 	float Rise(FVector2D World, const FSpot& S) const;
 	FLinearColor Paint(FVector2D World, const FSpot& S, float High, float Steep) const;
+	void Settle();
+	void Light();
 	void BuildGround();
+	FString Name(const TideGround::FKind& Kind);
 	void Grow();
 	void Furnish();
 	void Fill();
@@ -56,6 +60,9 @@ private:
 	void Finish();
 
 	int32 Map = -1;
+	/** Where the level had its sun. */
+	FRotator Sun;
+	bool bKnown = false;
 	/** Heights in cm on a grid. */
 	TArray<float> High;
 	TArray<TPair<FVector2D, float>> Taken;
