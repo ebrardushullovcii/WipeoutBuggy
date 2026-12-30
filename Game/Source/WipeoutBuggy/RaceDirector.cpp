@@ -1427,11 +1427,6 @@ void ARaceDirector::MoveBridges(float Dt)
 			}
 			continue;
 		}
-		if (B.Stage == FRaceBridge::EStage::Gone) { if (B.Time > 0.45f && !Span->IsHidden()) Span->SetActorHiddenInGame(true); }
-		// What falls has nothing to bump into, so it can come down right through the camera. It isn't drawn for as long as the lens is inside.
-		if (const FRacer* Me = GetPlayer(); Me && Me->Car && FLensClear::bOn && (B.Stage != FRaceBridge::EStage::Gone || B.Time <= 0.45f))
-			if (const bool bInside = Span->GetComponentsBoundingBox(true).ExpandBy(80.).IsInside(Me->Car->CameraSpot()); bInside != Span->IsHidden()) Span->SetActorHiddenInGame(bInside);
-
 		// Shakes, tips to one side like in the picture, then smashes flat on the road.
 		if (B.Stage == FRaceBridge::EStage::Creak)
 		{
@@ -1478,7 +1473,12 @@ void ARaceDirector::DrawBridges(float Extra)
 	{
 		const FRaceBridge& B = Bridges[i];
 		AStaticMeshActor* Span = Track->Spans.IsValidIndex(i) ? Track->Spans[i].Get() : nullptr;
-		if (!Span || Span->IsHidden()) continue;
+		if (!Span || B.Stage == FRaceBridge::EStage::Ready) continue;
+		if (B.Stage == FRaceBridge::EStage::Gone && B.Time > .45f)
+		{
+			if (!Span->IsHidden()) Span->SetActorHiddenInGame(true);
+			continue;
+		}
 		const float At = Track->Bridges[i];
 		const float ShowTime = B.Time + Extra;
 		if (B.Stage == FRaceBridge::EStage::Creak)
@@ -1497,6 +1497,10 @@ void ARaceDirector::DrawBridges(float Extra)
 		{
 			Span->SetActorLocationAndRotation(B.Home.GetLocation() - FVector(0, 0, FMath::Max(B.Home.GetLocation().Z - Track->At(At).Z - 15.f, 0.0)), B.Home.GetRotation());
 		}
+		// A hidden load still falls. Test its new position or a stationary camera can keep it hidden until it disappears.
+		const FRacer* Me = GetPlayer();
+		const bool bInside = FLensClear::bOn && Me && Me->Car && Span->GetComponentsBoundingBox(true).ExpandBy(80.).IsInside(Me->Car->CameraSpot());
+		if (bInside != Span->IsHidden()) Span->SetActorHiddenInGame(bInside);
 	}
 }
 

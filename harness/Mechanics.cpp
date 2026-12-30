@@ -63,6 +63,8 @@
 #include "RaceWatch.h"
 #include "CarModels.h"
 #include "RaceController.h"
+#include "RaceDirector.h"
+#include "LensClear.h"
 #include "RaceSettings.h"
 #include "RacePlane.h"
 #include "RaceTrack.h"
@@ -2240,6 +2242,44 @@ namespace
 		FRaceFeel::LongerNow = Long;
 	}
 
+	static void TestLoadPassesCamera()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1232);
+		if (!Round || !Car) return;
+		const TGuardValue<bool> Clear(FLensClear::bOn, true);
+		// Keep the lens still and drop a load through it onto a road ten metres lower.
+		const FVector Eye = Car->CameraSpot();
+		auto* D = W->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		ARaceTrack* Track = NewObject<ARaceTrack>();
+		D->Track = Track;
+		D->Racers.AddDefaulted_GetRef().Car = Car;
+		D->PlayerId = 0;
+		Track->First = 0.f; Track->Step = 2.f;
+		Track->Points = { Eye - FVector(100., 0., 1015.), Eye + FVector(100., 0., -1015.) };
+		Track->Half = { 8.f, 8.f }; Track->Bank = { 0.f, 0.f };
+		auto* Load = W->SpawnActor<AStaticMeshActor>();
+		Load->GetStaticMeshComponent()->SetStaticMesh(NewObject<UStaticMesh>());
+		Load->SetActorLocation(Eye);
+		Track->Spans.Add(Load); Track->Bridges.Add(1.f);
+		FRaceBridge& B = D->Bridges.AddDefaulted_GetRef();
+		B.Home = Load->GetActorTransform(); B.Stage = FRaceBridge::EStage::Fall;
+		D->DrawBridges(0.f);
+		Expect(Load->IsHidden(), "a falling load at the lens is hidden");
+		FLensClear::bOn = false;
+		D->DrawBridges(0.f);
+		Expect(!Load->IsHidden(), "turning off lens clearing brings it back immediately");
+		FLensClear::bOn = true;
+		D->DrawBridges(0.f);
+		B.Time = FRaceData::Get().Rule("BridgeFall") * .5f;
+		D->DrawBridges(0.f);
+		Expect(!Load->IsHidden() && FMath::Abs(Load->GetActorLocation().Z - Eye.Z + 250.) < 1.,
+			"the load passes the lens and appears below it without moving the car");
+		B.Stage = FRaceBridge::EStage::Gone; B.Time = .5f;
+		D->DrawBridges(0.f);
+		Expect(Load->IsHidden(), "spent debris stays gone");
+	}
+
 	/** The old best time on the short track stays what it is, the longer one gets its own, and other numbers from F1 set none. */
 	static void TestALongerTrackKeepsItsOwnRecord()
 	{
@@ -3651,6 +3691,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
+		{ "load_passes_camera", TestLoadPassesCamera },
 		{ "a_longer_track_keeps_its_own_record", TestALongerTrackKeepsItsOwnRecord },
 		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },
 		{ "RaceControls", TestRaceControls },
