@@ -76,6 +76,16 @@ namespace Tide
 	};
 	constexpr int Twisted = 13;
 	extern const Twist Twists[Twisted];
+	// Small things from earlier trips. Each comes with enough stars and then helps in every game.
+	enum class Gift { Coin, Duck, Towel, Snacks, Postcard, Clock, Whistle, Binoculars, Bottle, Sand, FlipFlop, Ring };
+	struct Souvenir { const char *Name, *Line; int Stars; };
+	constexpr int Souvenirs = 12;
+	extern const Souvenir Shelf[Souvenirs];
+	/** One bit for each souvenir that many stars have earned. */
+	unsigned Earned(int Stars);
+	/** The same game for everybody on one day. Day counts from any fixed date. */
+	struct Dare { int Map, Level, Play; unsigned Seed; };
+	Dare Daily(int Day);
 	extern const Visitor Visitors[Riders];
 	// One weapon. A merged tower has two, and each keeps its own upgrades.
 	struct Arm
@@ -158,7 +168,7 @@ namespace Tide
 	struct Late { int Type; float Along; int Way; };
 	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save };
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
-	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1; bool Invincible = false; };
+	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1; bool Invincible = false; unsigned Gifts = 0; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
 	{
@@ -183,6 +193,11 @@ namespace Tide
 		unsigned Banned = 0;
 		void Begin(int Which, int Difficulty, int Special = 0, unsigned Seed = 77);
 		const Twist& Rule() const { return Twists[Play]; }
+		bool Owns(Gift G) const { return (Tune.Gifts >> int(G) & 1) != 0; }
+		/** Somebody in the next wave whom no tower here can hit yet, or -1. */
+		int Blind() const;
+		/** The life ring has been used. */
+		bool Spent = false;
 		bool Allows(int Type) const { return !(Banned >> Type & 1); }
 		bool Crowded() const { return Rule().Most && int(Towers.size()) >= Rule().Most; }
 		/** What 1 XP is worth in this game. */

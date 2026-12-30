@@ -26,6 +26,53 @@ namespace Tide
 		{ .Name = "No mercy", .Line = "One life. No selling, no backwash, no Clamantha.", .Lives = 1, .Banned = 1u << Bank, .Pure = true }
 	};
 
+	const Souvenir Shelf[Souvenirs] = {
+		{ "Lucky coin", "Start with 30 XP more.", 2 },
+		{ "Rubber duck", "Two more lives.", 5 },
+		{ "Wet towel", "Wet surfers stay wet much longer.", 9 },
+		{ "Snack box", "5 XP more after every wave.", 14 },
+		{ "Postcard", "Your hero arrives at level 2.", 19 },
+		{ "Alarm clock", "Towers put out of action are back sooner.", 25 },
+		{ "Fish whistle", "The backwash starts half full.", 32 },
+		{ "Binoculars", "Every tower reaches a little farther.", 40 },
+		{ "Message in a bottle", "Abilities are ready again a little sooner.", 49 },
+		{ "Sand in the shoes", "Everybody is a little slower.", 60 },
+		{ "Golden flip-flop", "Every tower hits a little harder.", 74 },
+		{ "Life ring", "Once a game the sea comes back by itself to save the tank.", 90 }
+	};
+	unsigned Earned(int Stars)
+	{
+		unsigned Bits = 0;
+		for (int I = 0; I < Souvenirs; ++I) if (Stars >= Shelf[I].Stars) Bits |= 1u << I;
+		return Bits;
+	}
+	Dare Daily(int Day)
+	{
+		// Islands and rules each go through their own order, so that neither comes twice in a row.
+		const int D = ((Day % 1000000) + 1000000) % 1000000;
+		constexpr int Order[Maps] = { 2, 7, 0, 5, 10, 3, 8, 1, 6, 11, 4, 9 };
+		const int Rules = Twisted-1;
+		return { Order[D % Maps], D%7 == 6 ? 2 : D%7 < 2 ? 0 : 1, 1 + (D*5 + D/Maps) % Rules, unsigned(D)*2654435761u + 1 };
+	}
+	int Match::Blind() const
+	{
+		if (Towers.empty()) return -1;
+		bool bHigh = false, bSight = false;
+		for (const auto& T : Towers) for (const Arm* W : { static_cast<const Arm*>(&T), &T.Mate })
+		{
+			if (W->Type < 0 || W->Type == Bank || W->Type == Volume) continue;
+			bHigh |= Kits[W->Type].Air || T.High;
+			// A lighthouse sees through boxes and shows them to its neighbours, and whoever steps on an urchin is found.
+			bSight |= T.Sight || W->Type == Light || W->Type == Urchin;
+		}
+		for (const Group& G : Next().Groups)
+		{
+			if (!bHigh && Visitors[G.Type].Is(Flies)) return G.Type;
+			if (!bSight && Visitors[G.Type].Is(Hides)) return G.Type;
+		}
+		return -1;
+	}
+
 	// Called at the start, once the island and the difficulty are set.
 	void Match::Bend(unsigned Seed)
 	{
@@ -34,6 +81,9 @@ namespace Tide
 		Banned = R.Banned;
 		if (R.Lives) Life = Full = R.Lives;
 		if (R.Purse[Level]) Coins = R.Purse[Level];
+		if (Owns(Gift::Coin)) Coins += 30;
+		if (Owns(Gift::Duck) && !R.Lives) Life = Full += 2;
+		if (Owns(Gift::Whistle)) Charge = 15;
 		if (!R.Dip) return;
 		// Always something against flyers and something for crowds, so that every draw can be won.
 		for (int I = 0; I < 5; ++I) Roll();

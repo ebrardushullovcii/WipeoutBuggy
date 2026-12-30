@@ -3,6 +3,8 @@
 //   towers lab [seeds]  how much more a small team can take with two of each tower added, path by path and tier by tier
 //   towers games [count] [level]   whole games with random line-ups, and which towers the winners had
 //   towers rules [count] [level]   the same for every special rule
+//   towers souvenirs [count] [level]   whole games with none, some and all of the souvenirs
+//   towers days [count]   how often random line-ups win the game of the day
 //   towers merges       the same for merged pairs against the same two towers side by side
 #include "TideDefense.h"
 #include <algorithm>
@@ -137,6 +139,32 @@ namespace
 			for (int I = 0; I < 6 && !G.Finished(); ++I) { G.Send(); for (int S = 0; S < 4000 && G.State == Phase::Running; ++S) G.Advance(.1); }
 			Want(G.Finished() || G.Wave >= 6, std::string(Twists[R].Name) + " goes on");
 			Want((G.Coins > 0) == !Twists[R].Purse[1], std::string(Twists[R].Name) + " pays as it should");
+		}
+		// Souvenirs, the game of the day, and what the game says before and after a wave.
+		Want(Earned(0) == 0 && Earned(1000) == (1u << Souvenirs)-1, "stars earn souvenirs");
+		{
+			Match P, G; G.Tune.Gifts = ~0u; P.Begin(0,1); G.Begin(0,1);
+			Want(G.Coins > P.Coins && G.Life == P.Life+2 && G.Charge == 15, "souvenirs help at the start");
+			G.Coins = 1000;
+			Want(G.Hire(0,{ 462,350 }) == 0 && G.Towers[0].Level == 2 && G.Towers[0].Strong > 1, "souvenirs help heroes and towers");
+			for (auto* M : { &P, &G }) { M->Skip(20); M->Life = 1; M->Only(Surfer,3); for (int S = 0; S < 400 && M->State == Phase::Running && !M->Spent; ++S) M->Advance(.1); }
+			Want(P.State == Phase::Lost, "without the life ring the game is lost");
+			Want(G.Spent || G.State == Phase::Ready, "the life ring saves the tank once");
+		}
+		for (int D = 0; D < 400; ++D)
+		{
+			const Dare X = Daily(D), Y = Daily(D+1);
+			Want(X.Map != Y.Map && X.Play != Y.Play && X.Play > 0 && X.Play < Twisted && X.Map >= 0 && X.Map < Maps, "every day is another game");
+		}
+		for (int K = 0; K < Kinds; ++K) for (int R : { int(Kite), int(Sneak) })
+		{
+			// Whoever is called out of reach has to be, and nobody else.
+			if (K == Bank || K == Volume) continue;
+			Match G; G.Begin(0,1); G.Coins = 9000; G.Build(K,{ 462,350 });
+			G.Skip(10); G.Only(R,8);
+			const bool bBlind = G.Blind() == R;
+			for (int S = 0; S < 900 && G.State == Phase::Running; ++S) { G.Life = 20; G.Advance(.1); }
+			if (bBlind != (G.Towers[0].Dealt <= 0)) { Want(false,std::string(Kits[K].Name) + (bBlind ? " can hit " : " can't hit ") + Visitors[R].Name); }
 		}
 		// Every rider alone against a mixed team. Nobody may get stuck or be impossible.
 		for (int R = 0; R < Riders; ++R) if (R != Castle && R != Egg)
@@ -286,7 +314,7 @@ namespace
 		}
 	};
 	/** Random line-ups through whole games: which towers do the winners have? */
-	void Games(int Count, int Level, int Rule)
+	void Games(int Count, int Level, int Rule, unsigned Gifts = 0, int Day = -1)
 	{
 		struct Tally { int Games = 0, Won = 0; double Waves = 0; };
 		std::vector<Tally> Path(Kinds*2), Merge(Merges), Lead(Heroes+1);
@@ -295,7 +323,9 @@ namespace
 		std::vector<std::vector<std::pair<int,int>>> Kit(Count);
 		Spread(Count,[&](int J)
 		{
-			Match G; G.Begin(J%Maps,Level,Rule,unsigned(J)*7919u+1);
+			Match G; G.Tune.Gifts = Gifts;
+			if (Day >= 0) { const Dare D = Daily(Day); G.Begin(D.Map,D.Level,D.Play,D.Seed); }
+			else G.Begin(J%Maps,Level,Rule,unsigned(J)*7919u+1);
 			Fan5 P{ {}, unsigned(J)*2654435761u+9, {} };
 			std::vector<std::pair<int,int>> All;
 			for (int K = 0; K < Kinds; ++K) if (G.Allows(K)) { All.push_back({ K,0 }); All.push_back({ K,1 }); }
@@ -338,8 +368,9 @@ namespace
 			std::sort(Had[J].begin(),Had[J].end()); Had[J].erase(std::unique(Had[J].begin(),Had[J].end()),Had[J].end());
 			for (int M : Had[J]) { auto& T = Merge[M]; ++T.Games; T.Won += Won[J]; T.Waves += Wave[J]; }
 		}
+		if (Day >= 0) std::printf("day %d, %s, ",Day,Islands[Daily(Day).Map].Name);
 		std::printf("%s, level %d: %d of %d won, wave %.1f on average\n",Twists[Rule].Name,Level,Total,Count,Waves/Count);
-		if (Rule) return;
+		if (Rule || Gifts) return;
 		for (int K = 0; K < Kinds*2; ++K) std::printf("%-14s %-15s games %4d   won %3.0f%%   wave %5.1f\n",Kits[K/2].Name,K%2 ? Kits[K/2].Right : Kits[K/2].Left,Path[K].Games,100.*Path[K].Won/std::max(1,Path[K].Games),Path[K].Waves/std::max(1,Path[K].Games));
 		for (int H = 0; H <= Heroes; ++H) std::printf("%-30s games %4d   won %3.0f%%   wave %5.1f\n",H < Heroes ? Cast[H].Name : "No hero",Lead[H].Games,100.*Lead[H].Won/std::max(1,Lead[H].Games),Lead[H].Waves/std::max(1,Lead[H].Games));
 		for (int M = 0; M < Merges; ++M) std::printf("%-30s games %4d   won %3.0f%%   wave %5.1f\n",Recipes[M].Name,Merge[M].Games,100.*Merge[M].Won/std::max(1,Merge[M].Games),Merge[M].Waves/std::max(1,Merge[M].Games));
@@ -353,6 +384,8 @@ int main(int argc, char** argv)
 	else if (Mode == "merges") MergeLab(Seeds);
 	else if (Mode == "games") Games(argc > 2 ? Seeds : 400,argc > 3 ? std::atoi(argv[3]) : 1,0);
 	else if (Mode == "rules") for (int R = 0; R < Twisted; ++R) Games(argc > 2 ? Seeds : 120,argc > 3 ? std::atoi(argv[3]) : 1,R);
+	else if (Mode == "souvenirs") for (int Stars : { 0, 25, 60, 90 }) Games(argc > 2 ? Seeds : 400,argc > 3 ? std::atoi(argv[3]) : 2,0,Stars ? Earned(Stars) : 1u << 31);
+	else if (Mode == "days") for (int D = 0; D < (argc > 2 ? Seeds : 30); ++D) { const Dare X = Daily(D); Games(48,X.Level,X.Play,0,D); }
 	else Check();
 	return Failed ? 1 : 0;
 }
