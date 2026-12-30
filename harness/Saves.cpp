@@ -1560,7 +1560,7 @@ namespace
 		P->bOpen = true;
 		const auto Name = [](const FString& S) { return ToUtf8(*S); };
 		// Everything counts, also what needs a round or a race.
-		for (FTunePage& Page : P->Pages) Page.Shown = {};
+		for (FTunePage& Page : P->Pages) { Page.Shown = {}; for (FTuneLine& L : Page.Lines) L.Shown = {}; }
 		const auto Tour = [P](int32& Lines)
 		{
 			// With Tab, the way a player gets everywhere.
