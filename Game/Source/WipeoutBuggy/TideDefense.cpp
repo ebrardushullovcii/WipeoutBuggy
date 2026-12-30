@@ -244,7 +244,7 @@ namespace Tide
 		U.Along = std::clamp(Along,0.f,Road.Length-1);
 		U.Pos = Road.At(U.Along);
 		U.Health = U.Max = Visitors[Type].Health * (U.Boss() ? (1.f + W*.065f) : Growth) *
-			(.66f + .26f*Level + .045f*Map) * Tune.Health;
+			(.46f + .17f*Level + .03f*Map) * Tune.Health;
 		U.Trick = 3.f;
 		Pack.push_back(U);
 	}

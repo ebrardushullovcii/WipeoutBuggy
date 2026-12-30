@@ -1,7 +1,9 @@
 // Standalone harness for the overhead mode. Build with the game's TideDefense.cpp, no Unreal headers needed.
 #include "TideDefense.h"
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <random>
 
 namespace
@@ -22,9 +24,10 @@ namespace
 		}
 		return Best;
 	}
-	Match Play(int Map, int Skill, int Difficulty, unsigned Seed)
+	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, float Health)
 	{
 		Match Game;
+		Game.Tune.Health = Health;
 		Game.Begin(Map, Difficulty);
 		std::mt19937 Dice(Seed);
 		const int Order[] = { Cannon, Zap, Ice, Fan, Light, Crab, Guard, Whirlpool };
@@ -92,16 +95,21 @@ int main(int argc, char** argv)
 {
 	Check();
 	const int Runs = argc > 1 ? std::max(1,std::atoi(argv[1])) : 12;
+	// A second number tries every surfer with that share of the usual health, before a table changes.
+	const float Health = argc > 2 ? float(std::atof(argv[2])) : 1.f;
 	for (int Map = 0; Map < Tide::Maps; ++Map)
 		for (int Level = 0; Level < Tide::Levels; ++Level)
 			for (int Skill = 0; Skill < 3; ++Skill)
 			{
-				int Won = 0, Life = 0, Reached = 0;
+				int Won = 0, Life = 0, Reached = 0, Lost[Waves+1] = {};
 				for (int I = 0; I < Runs; ++I)
 				{
-					const auto Game = Play(Map, Skill, Level, 8119+I);
+					const auto Game = Play(Map, Skill, Level, 8119+I, Health);
+					Lost[Game.State == Phase::Won ? 0 : Game.Wave]++;
 					Won += Game.State == Phase::Won; Life += Game.Life; Reached += Game.Wave;
 				}
-				std::printf("%s  level %d  bot %d  wins %d/%d  lives %.1f  wave %.1f\n",Tide::Islands[Map].Name,Level,Skill,Won,Runs,Life/double(Runs),Reached/double(Runs));
+				std::printf("%s  level %d  bot %d  wins %d/%d  lives %.1f  wave %.1f  lost in",Tide::Islands[Map].Name,Level,Skill,Won,Runs,Life/double(Runs),Reached/double(Runs));
+				for (int W = 1; W <= Waves; ++W) if (Lost[W]) std::printf(" %d:%d",W,Lost[W]);
+				std::puts("");
 			}
 }
