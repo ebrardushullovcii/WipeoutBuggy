@@ -52,16 +52,25 @@ bool FLootScreen::Change(const FLoadout& Load, const FOffer& O, FString& What, F
 	{
 		const FEffectInfo* E = Load.Effect(O.Name);
 		if (!E) return false;
-		const float D = E->Level[FMath::Clamp(O.To - 1, 0, 2)] - (O.From ? E->Level[FMath::Clamp(O.From - 1, 0, 2)] : 0.f);
 		struct FWord { const TCHAR* Effect; const TCHAR* What; int32 Kind; }; // 0 percent, 1 a number, 2 metres, 3 seconds
-		static const FWord Words[] = { { TEXT("MoreAtOnce"), TEXT("Shots"), 1 }, { TEXT("BiggerArea"), TEXT("Size"), 0 }, { TEXT("FasterFiring"), TEXT("Speed"), 0 }, { TEXT("LongerLasting"), TEXT("Time"), 0 }, { TEXT("Bounce"), TEXT("Extra hits"), 1 }, { TEXT("CriticalHits"), TEXT("Chance"), 0 },
+		static const FWord Words[] = { { TEXT("MoreAtOnce"), TEXT("Extras"), 1 }, { TEXT("BiggerArea"), TEXT("Size"), 0 }, { TEXT("FasterFiring"), TEXT("Fire rate"), 0 }, { TEXT("LongerLasting"), TEXT("Time"), 0 }, { TEXT("Bounce"), TEXT("Extra hits"), 1 }, { TEXT("CriticalHits"), TEXT("Chance"), 0 },
 			{ TEXT("SpeedIsPower"), TEXT("Damage"), 0 }, { TEXT("AirTime"), TEXT("Damage"), 0 }, { TEXT("GiantMode"), TEXT("Crushing"), 1 }, { TEXT("Lucky"), TEXT("Luck"), 0 }, { TEXT("Magnet"), TEXT("Reach"), 2 }, { TEXT("BigTank"), TEXT("Boost"), 3 }, { TEXT("Armor"), TEXT("Damage taken"), 0 },
 			{ TEXT("ChainReaction"), TEXT("Chance"), 0 }, { TEXT("LastStand"), TEXT("Damage"), 0 },
-			{ TEXT("WetSocks"), TEXT("Slowdown"), 0 }, { TEXT("Grudge"), TEXT("Damage per hit"), 0 }, { TEXT("ShowOff"), TEXT("Weapons reloaded"), 1 }, { TEXT("Snacks"), TEXT("Chance"), 0 }, { TEXT("CactusHug"), TEXT("Hurts them"), 0 } };
+			{ TEXT("WetSocks"), TEXT("Slowdown"), 0 }, { TEXT("Grudge"), TEXT("Per step"), 0 }, { TEXT("ShowOff"), TEXT("Reloads"), 1 }, { TEXT("Snacks"), TEXT("Chance"), 0 }, { TEXT("CactusHug"), TEXT("Hurts them"), 0 } };
 		for (const FWord& W : Words) if (O.Name == W.Effect)
 		{
 			What = W.What;
-			By = W.Kind == 0 ? MorePercent(D) : W.Kind == 1 ? FString::Printf(TEXT("+%d"), FMath::RoundToInt(D)) : W.Kind == 2 ? FString::Printf(TEXT("+%d m"), FMath::RoundToInt(D)) : FString::Printf(TEXT("+%.1f s"), D);
+			// The effect replaces its previous bonus. A rise from +38% to +60% isn't 22% faster.
+			const auto Bonus = [&](int32 Level)
+			{
+				const float D = E->Level[FMath::Clamp(Level - 1, 0, 2)];
+				if (W.Kind == 0) return MorePercent(D);
+				if (W.Kind == 2) return FString::Printf(TEXT("+%d m"), FMath::RoundToInt(D));
+				if (W.Kind == 3) return FString::Printf(TEXT("+%.1f s"), D);
+				return FString::Printf(TEXT("+%d"), FMath::RoundToInt(D));
+			};
+			By = Bonus(O.To);
+			if (O.From && FCardSigns::bBefore) By = Bonus(O.From) + TEXT(" to ") + By;
 			return true;
 		}
 		return false;
@@ -70,10 +79,13 @@ bool FLootScreen::Change(const FLoadout& Load, const FOffer& O, FString& What, F
 	const FWeaponLevelInfo& A = FGameData::Get().Weapon(O.Name, O.From);
 	const FWeaponLevelInfo& B = FGameData::Get().Weapon(O.Name, O.To);
 	if (B.Count > A.Count) { What = Many(O.Name); By = FString::Printf(TEXT("+%d"), B.Count - A.Count); return true; }
+	// MoveBirds uses a fixed orbit speed at every level. A landing has no reload timer either.
+	const FWeaponInfo* Info = Load.Weapon(O.Name);
+	const bool bTimed = O.Name != "InflatableFlamingo" && Info && Info->Trigger != "Landing";
 	// Otherwise whatever grows the most
 	const auto Grown = [](float X, float Y) { return X > 0.01f ? Y / X - 1.f : 0.f; };
 	const TPair<const TCHAR*, float> All[] = { { TEXT("Damage"), Grown(A.Damage, B.Damage) }, { TEXT("Size"), FMath::Max(Grown(A.Radius, B.Radius), Grown(A.Arc, B.Arc)) }, { TEXT("Reach"), Grown(A.Reach, B.Reach) }, { TEXT("Time"), FMath::Max(Grown(A.Seconds, B.Seconds), Grown(A.StopSeconds, B.StopSeconds)) },
-		{ TEXT("Speed"), Grown(B.Interval, A.Interval) }, { TEXT("Bounces"), Grown((float)A.Bounces, (float)B.Bounces) } };
+		{ TEXT("Speed"), bTimed ? Grown(B.Interval, A.Interval) : 0.f }, { TEXT("Bounces"), Grown((float)A.Bounces, (float)B.Bounces) } };
 	int32 Best = 0;
 	for (int32 i = 1; i < UE_ARRAY_COUNT(All); ++i) if (All[i].Value > All[Best].Value) Best = i;
 	if (All[Best].Value < 0.02f) return false;
