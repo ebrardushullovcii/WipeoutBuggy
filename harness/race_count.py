@@ -104,14 +104,16 @@ def jumps(fine, me):
         w = r["watch"]
         for lip, gap in zip(w["lips"], w["gaps"]):
             # Who, second, from, to, seconds in the air, m/s, sideways before and after, half the road's width, shortcut before and after, fell, was hit.
-            mine = [a for a in w["air"] if a[0] and a[9] < 0 and lip - 8 <= a[2] <= lip + 4 and a[4] > .5]
-            if not mine:
+            # A fast car can be in the air from a crest before the edge, or leave the ground a few metres behind it.
+            mine = [a for a in w["air"] if a[0] and a[9] < 0 and lip - 20 <= a[2] <= lip + min(gap * .6, 10) and a[3] > lip and a[4] > .5]
+            fell = any(t.startswith("missed") and lip - 10 <= float(t.split(" at ")[1].split()[0]) <= lip + gap + 40 for t in x["troubles"])
+            if not mine and not fell:
                 continue
-            a = mine[0]
             count += 1
             spot = spots.setdefault(round(lip), [0, 0, 0, []])
             spot[0] += 1
-            if a[11] or any(t.startswith("missed") and lip - 10 <= float(t.split(" at ")[1].split()[0]) <= lip + gap + 40 for t in x["troubles"]):
+            a = max(mine, key=lambda q: q[4], default=None)
+            if fell or a[11]:
                 missed += 1
                 spot[1] += 1
             else:
