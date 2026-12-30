@@ -10,15 +10,23 @@ struct FTideBoard
 	Tide::Match Game;
 	FSafeFile Scores{ TEXT("Tide"), FSafeFile::IsTest() };
 	int Best[Tide::Maps][Tide::Levels] = {};
+	/** The last wave anybody saw there. */
+	int Farthest[Tide::Maps][Tide::Levels] = {};
+	static constexpr int PerPage = 6;
+	int Shelf = 0;
 	int Island = 0, Level = 0, Tool = -1, Selected = -1, Page = 0, Speed = 1;
 	Tide::Point Cursor{ 530, 367 };
-	bool bSetup = true, bPaused = false, bMerge = false, bAuto = false, bStick = false, bSaved = true;
+	bool bSetup = true, bPaused = false, bMerge = false, bAuto = false, bStick = false, bSaved = true, bOpened = false;
 	float Delay = 0, Toast = 0;
 	FVector2f Stick = FVector2f::ZeroVector;
 	FString Message;
 	static inline bool bAll = false;
 	static inline Tide::Rules Settings;
 	static inline int Jump = 1;
+	/** Somebody plays with a finger, so no keys are named. */
+	static inline bool bTouch = false;
+	/** How loud the towers are. */
+	static inline float Loud = 1;
 	/** The one that is open, for F1. */
 	static inline FTideBoard* Live = nullptr;
 	FTideBoard();
@@ -39,12 +47,19 @@ struct FTideBoard
 	void Buy(SMenuScreens& M, int Path);
 	void Merge();
 	void Sell();
-	void Launch();
+	void Launch(SMenuScreens& M);
 	void Back(SMenuScreens& M);
 	bool Press(SMenuScreens& M, FKey Key);
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
 	bool Unlocked(int Which) const;
+	/** Islands won so far, on any difficulty. */
+	int Wins() const;
 	void Save();
+	/** After the win, with the same towers. */
+	void GoOn(SMenuScreens& M);
+	void Listen(SMenuScreens& M, float Seconds);
+	/** One sound of the game's, quieter than the buttons. In MenuTide.cpp, and in the browser's own file. */
+	static void Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume);
 };

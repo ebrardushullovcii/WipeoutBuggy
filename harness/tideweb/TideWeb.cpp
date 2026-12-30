@@ -15,7 +15,7 @@
 EM_JS(double, js_measure, (int Text, int Face, double Px, double Gap), { return Module.measure(Text, Face, Px, Gap); });
 EM_JS(int, js_picture, (const char* Name, float* To), { const S = Module.picture(UTF8ToString(Name)); if (!S) return 0; HEAPF32[To >> 2] = S[0]; HEAPF32[(To >> 2) + 1] = S[1]; return 1; });
 EM_JS(void, js_word, (int Id, const char* Text), { Module.word(Id, UTF8ToString(Text)); });
-EM_JS(void, js_sound, (const char* Name), { Module.sound(UTF8ToString(Name)); });
+EM_JS(void, js_sound, (const char* Name, double Volume), { Module.sound(UTF8ToString(Name), Volume); });
 EM_JS(int, js_save, (const char* Name, const char* Text), { return Module.keep(UTF8ToString(Name), UTF8ToString(Text)) ? 1 : 0; });
 EM_JS(char*, js_load, (const char* Name), { return stringToNewUTF8(Module.kept(UTF8ToString(Name)) || ''); });
 
@@ -237,7 +237,12 @@ void SMenuScreens::Bits(const FPainter& P)
 {
 	for (const FBit& B : Paper) P.Faded(FMath::Clamp((1.1f - B.Age) * 3.f, 0.f, 1.f)).Group(B.At, { B.Size, B.Size * .6f }, 1.f, B.Turn).Fill({ 0, 0 }, { B.Size, B.Size * .6f }, B.Color, 3);
 }
-void SMenuScreens::Sound(const TCHAR* Name, int32 Versions, int32 Which) { js_sound(Utf(Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, Which ? Which : FMath::RandRange(1, Versions)) : FString(Name)).c_str()); }
+void SMenuScreens::Sound(const TCHAR* Name, int32 Versions, int32 Which) { js_sound(Utf(Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, Which ? Which : FMath::RandRange(1, Versions)) : FString(Name)).c_str(), .5); }
+void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
+{
+	static std::unordered_map<std::u16string, double> Last; double& Then = Last.try_emplace(Name, -1.).first->second; if (M.Now - Then < .09) return; Then = M.Now;
+	js_sound(Utf(Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, FMath::RandRange(1, Versions)) : FString(Name)).c_str(), Volume);
+}
 void SMenuScreens::Step(FVector2f D)
 {
 	if (Defense && !Defense->bSetup && !Defense->Game.Finished() && !bAsking) { Defense->Step(D); return; }
@@ -290,7 +295,7 @@ OUT void tide_open()
 	for (const FTunePageMaker* M : FTunePageMaker::All()) M->Fill(Tune, Panel);
 }
 OUT void tide_key(const char* Name) { Menu->Press(FKey(FName(FString(UTF8_TO_TCHAR(Name))))); }
-OUT void tide_stick(float X, float Y) { (void)X; (void)Y; }
+OUT void tide_touch(int On) { FTideBoard::bTouch = On; }
 /** The mouse or a finger, in design pixels. */
 OUT void tide_move(float X, float Y) { Menu->MouseAt = { X, Y }; if (!Menu->bAsking) Menu->Defense->PointAt(*Menu); const FName Was = Menu->Spots.Current; if (Menu->Spots.Hover(Menu->MouseAt) && Was != Menu->Spots.Current) Menu->Hop(); }
 OUT void tide_click(float X, float Y) { Menu->MouseAt = { X, Y }; if (!Menu->bAsking) Menu->Defense->PointAt(*Menu); if (Menu->Spots.Hover(Menu->MouseAt)) Menu->Spots.Act(); }
