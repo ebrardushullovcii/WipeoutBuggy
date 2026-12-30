@@ -100,10 +100,10 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Fill({ 0, Top + 40 }, { W, H + 200 }, Water);
 		for (int32 i = 0; i < 26; ++i) P.Circle({ i * W / 25.f, Top + 50.f + 14.f * FMath::Sin(i * 1.9f + (float)Now * 9.f) }, 52, i % 2 ? WaterLight : Foam);
 	}
-	const bool bFlight = ARaceFlight::Paint(P, Race->GetWorld(), W, H);
+	const bool bFlight = !Settings.IsOpen() && ARaceFlight::Paint(P, Race->GetWorld(), W, H);
 	if (Race->GetPhase() != ERacePhase::Done)
 	{
-		if (!bFlight)
+		if (!bFlight && !Settings.IsOpen())
 		{
 			SpeedLines(P);
 			// The player's own HUD size, as in RoundScreens.
@@ -126,7 +126,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		FShaderPrep::Paint(P, { W * .5f, H * .5f + 80 });
 	}
 	if (FGameSettings::Live.bFrames && !IsModal())
-		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
+		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();

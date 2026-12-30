@@ -2,6 +2,15 @@
 
 Agent review and repairs, 30 December 2026. The display and input choices here are engineering decisions. Hardware results still need the Windows package.
 
+## What ran on the Mac
+
+The Unreal 5.9 editor build succeeded. All runs were silent and offscreen, with temporary saves.
+
+- **98 of 98 menu checks passed.** The mouse walk through display choice, preview and rollback passed 22 of 22 at each of 1920×1080, 3440×1440 and 3840×2160. Save and load passed 10 and 2 at 1280×720, including a simulated full disk, retry and reopening the same accented profile. F1 passed 20 of 20 and reached all 104 pages with 3,159 lines.
+- **Salt Rush completed 25 of 25 capture steps** at 1280×800 with keyboard and pad hints, HUD at 120%, Calm on and shake off. Screenshots caught the game HUD showing through Settings. After hiding it, the second run showed the controls and preview clear of each other, with the race resuming and finishing.
+- **36 targeted harness checks passed**, including save retries during a preview, a spare pad, held keys, focus loss during loading, blocked saves and race blur. The tools suite passed 94 checks and skipped two requiring PowerShell.
+- Offscreen mode exercises the UI and its timer. It does not change a real monitor's mode. The harness supplies simulated inputs and clock readings. Windows DPI, device notifications, sound and native sleep still need hardware.
+
 ## Five checks on the package
 
 From the repository root, use the package in `Game/Packaged/Windows`. To run the actual friends’ copy, append `--exe "path to the extracted WipeoutBuggy.exe"` to each command. Close any other copy first. These are hands-on checks. The launcher opens a real window and uses sound. It never switches screens, network, headphones or power by itself.
