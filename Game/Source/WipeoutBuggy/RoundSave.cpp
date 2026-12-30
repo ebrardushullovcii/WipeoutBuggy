@@ -27,6 +27,7 @@
 #include "MovingWater.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Profile.h"
+#include "RaceMoment.h"
 #include "SaveWriter.h"
 #include "Surprises.h"
 #include "TankActor.h"
@@ -389,7 +390,14 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	}
 	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
 	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
-	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
+	O->SetNumberField(TEXT("carHealth"), R.Health); O->SetNumberField(TEXT("repairWait"), R.RepairWait());
+	if (R.Buggy)
+	{
+		const auto Drive = MakeShared<FJsonObject>();
+		FBuggyMoment::Drive(*R.Buggy, *Drive, false, R.bWrecked);
+		if (R.bInGarage) Drive->SetNumberField(TEXT("repairTime"), R.RepairTime);
+		O->SetObjectField(TEXT("drive"), Drive);
+	}
 	if (const double IceLeft = R.LastIceAge + R.IceAgeRest() - R.Surfers->Clock(); !R.IceAgeCanCome() && IceLeft > 0.0) Put(O, TEXT("iceAgeLeft"), IceLeft);
 	if (!R.MainRoads.IsEmpty())
 	{
@@ -815,6 +823,19 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	if (R.WaterTank) R.WaterTank->SetLook(R.TankLook());
 	R.Health = (float)Num(O, TEXT("carHealth"), 1.0, R.MaxHealth, R.MaxHealth);
 	R.RepairReady = Now + Num(O, TEXT("repairWait"), 0.0, 1000.0);
+	if (const auto Drive = Part(O, TEXT("drive")); R.Buggy && Drive && Drive->HasField(TEXT("position")))
+	{
+		const auto Moment = bLoadsOther ? Part(O, TEXT("moment")) : nullptr;
+		const bool bWreck = Yes(Moment, TEXT("lost")) && Yes(Moment, TEXT("wreck"));
+		FBuggyMoment::Drive(*R.Buggy, *Drive, true, bWreck);
+		if (Drive->HasField(TEXT("repairTime")) && !bWreck)
+		{
+			R.bInGarage = true;
+			R.RepairTime = Num(Drive, TEXT("repairTime"), 0., R.RepairSeconds());
+			R.Buggy->HoldAt(FVector(R.Roads.Tank.X, R.Roads.Tank.Y, R.Buggy->GetActorLocation().Z));
+			if (R.WaterTank) R.WaterTank->SetGarageBusy(true);
+		}
+	}
 	if (const double IceRest = R.IceAgeRest(), IceLeft = Num(O, TEXT("iceAgeLeft"), 0.0, IceRest); IceLeft > 0.0) R.LastIceAge = Now + IceLeft - IceRest;
 
 	// ---- what the end of the round talks about
@@ -938,6 +959,11 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 	}
 
 	M->SetBoolField(TEXT("fights"), bFights);
+	if (R.Phase == ERoundPhase::Lost)
+	{
+		M->SetBoolField(TEXT("lost"), true);
+		M->SetBoolField(TEXT("wreck"), R.bWrecked);
+	}
 	if (R.Buggy)
 	{
 		const TSharedRef<FJsonObject> Car = MakeShared<FJsonObject>();
@@ -1086,18 +1112,29 @@ bool FRoundSave::LoadOther(ARoundGame& R, const UProfile& Me, const TSharedRef<F
 	// If the player was in the middle of a round, that one now waits on the title.
 	Of.Reset(); Serial = -1; bLeft = bWaits; bOwnWaits = bWaits;
 	Guest = &R;
-	PutMoment(R, Part(Given, TEXT("moment")));
+	const auto Moment = Part(Given, TEXT("moment"));
+	PutMoment(R, Moment, Part(Part(Given, TEXT("drive")), TEXT("position")).IsValid());
+	// Only practice can contain the end of a fight. Restore the result without replaying Lose or paying again.
+	if (Yes(Moment, TEXT("lost")))
+	{
+		R.Phase = ERoundPhase::Lost;
+		R.bWrecked = Yes(Moment, TEXT("wreck"));
+		if (R.bWrecked) R.Health = 0.f;
+		else R.TankHealth = 0.f;
+		R.News.Ended = R.Surfers->Clock();
+		R.Queue.Reset();
+	}
 	return true;
 }
 
-void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
+void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M, bool bHasDrive)
 {
 	if (!M) return;
 	const FGameData& D = FGameData::Get();
 	const auto Has = [](const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { return O && O->HasField(Field); };
-	if (const TSharedPtr<FJsonObject> Car = Part(M, TEXT("car")); R.Buggy && Has(Car, TEXT("x")) && Has(Car, TEXT("y")))
+	if (const TSharedPtr<FJsonObject> Car = Part(M, TEXT("car")); !bHasDrive && R.Buggy && Has(Car, TEXT("x")) && Has(Car, TEXT("y")))
 	{
-		// In the air it starts on the ground below, because nobody knows how it got there.
+		// A legacy moment has only heading and forward speed. Use the original ground placement.
 		FVector At = Place(Car);
 		if (!Has(Car, TEXT("z"))) At.Z = R.Surfers->GroundHere(FVector2f(At.X, At.Y));
 		if (Has(Car, TEXT("boost"))) { R.Buggy->AddBoost(-1.f); R.Buggy->AddBoost((float)Num(Car, TEXT("boost"), 0.0, 1.0)); }

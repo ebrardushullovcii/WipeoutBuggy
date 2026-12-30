@@ -10,6 +10,7 @@
 #include "BuildRules.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "Components/BoxComponent.h"
 #include "DropShow.h"
 #include "DamFinale.h"
 #include "BuggySim.h"
@@ -2671,6 +2672,48 @@ namespace
 			FMath::IsNearlyEqual(Remaining->Bar, 44.f, .1f), "both goals and the wallet persist without bringing a sold tower back");
 	}
 
+	static void TestContinueDrive(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("continue_drive"), P);
+		if (!R || !P || !R->Car()) { Expect(false, "opened Coast with car"); return; }
+		R->SkipTo(7);
+		auto& Car = *R->Car();
+		const FVector At = Car.GetActorLocation() + FVector(200., 400., 1600.);
+		const FQuat Turn = FRotator(58., 122., -72.).Quaternion();
+		const FVector Velocity(1500., -2300., 817.), Spin(2.5, 1.5, -1.);
+		Car.SetActorLocationAndRotation(At, Turn, false, nullptr, ETeleportType::ResetPhysics);
+		Car.Hull->SetPhysicsLinearVelocity(Velocity);
+		Car.Hull->SetPhysicsAngularVelocityInRadians(Spin);
+		Car.Sim.State.Boost = .375f; Car.Sim.bAirborne = true; Car.Sim.bTrickHeld = true;
+		Car.Sim.Takeoff = At - FVector(0., 1234., 1500.);
+		Car.State.AirTime = 1.5f; Car.State.AirFlips = .6f; Car.State.ForwardSpeed = -734.f;
+		auto Check = [&]()
+		{
+			Expect(Car.GetActorLocation().Equals(At, .01) && Car.GetActorQuat().Equals(Turn, .00001), "position, pitch and roll in flight");
+			Expect(Car.Hull->GetPhysicsLinearVelocity().Equals(Velocity, .01) && Car.Hull->GetPhysicsAngularVelocityInRadians().Equals(Spin, .01), "sideways, up and spinning");
+			Expect(Car.GetState().Boost == .375f && Car.GetState().ForwardSpeed == -734.f && Car.GetState().AirTime == 1.5f && Car.GetState().AirFlips == .6f, "boost, reverse and unfinished flip");
+			Expect(Car.Sim.bAirborne && Car.Sim.bTrickHeld && FMath::Abs(Car.Sim.Takeoff.Y - At.Y + 1234.) < .01, "landing will count the whole jump");
+		};
+		KeepNow(*R, *P);
+		Car.BackToStart(); ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "continued a wave break in the air");
+		Check();
+		R->StartWave();
+		const auto Air = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
+		Car.BackToStart();
+		Expect(Air && FRoundSave::Get().LoadOther(*R, *P, Air.ToSharedRef()), "loaded a mid-wave jump");
+		Check();
+		R->Lose(true);
+		const auto Wreck = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
+		const FVector After = Car.Hull->GetPhysicsLinearVelocity();
+		Expect(Wreck && FRoundSave::Get().LoadOther(*R, *P, Wreck.ToSharedRef()), "loaded a wreck report");
+		Expect(R->FromMoment() && R->GetPhase() == ERoundPhase::Lost && R->LostByCar() && Car.bWrecked && !R->Health && Car.Hull->GetPhysicsLinearVelocity().Equals(After, .01), "no revival, payout or second kick");
+		if (!Air) return;
+		Air->RemoveField(TEXT("drive"));
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Air.ToSharedRef()) && !Car.bWrecked && !Car.Sim.bAirborne, "legacy moment retains ground placement");
+	}
+
 	static void TestContinueMidWaveSnapFidelity(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_mid");
@@ -4828,6 +4871,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "beside_both_files_closed_in_the_middle", true, TestBothFilesClosedInTheMiddle },
 		{ "beside_closed_in_the_middle", true, TestClosedInTheMiddleOfWriting },
 		{ "continue_rng_and_mainroad_preserved", true, TestContinueRngAndMainRoadPreserved },
+		{ "continue_drive", true, TestContinueDrive },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },

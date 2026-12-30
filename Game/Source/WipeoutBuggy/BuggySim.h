@@ -151,6 +151,7 @@ public:
 
 private:
 	friend struct FRaceMoment;
+	friend struct FBuggyMoment;
 	bool bInRound = false;
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
 	const FBuggySurface& Surface(EBuggyGround G, const UBuggyTuning& T) const;

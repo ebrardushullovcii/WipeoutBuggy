@@ -97,7 +97,7 @@ private:
 	void Hear();
 	static TSharedRef<FJsonObject> Picture(const ARoundGame& Round, const UProfile& Me);
 	/** The car, the surfers and the wave from the part "moment". */
-	static void PutMoment(ARoundGame& Round, const TSharedPtr<FJsonObject>& Moment);
+	static void PutMoment(ARoundGame& Round, const TSharedPtr<FJsonObject>& Moment, bool bHasDrive);
 
 	FSafeFile File;
 	/** The round itself, or nothing. */
