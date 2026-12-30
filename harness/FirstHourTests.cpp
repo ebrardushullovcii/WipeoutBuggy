@@ -655,6 +655,8 @@ namespace
 			Expect(Boxes.Num() == 1 && Boxes[0].bLanded && FVector::Dist2D(Boxes[0].At, At) < 1. && R->Loot()->SecondsLeft(Boxes[0]) > 100.f, "the first prize lands at the fight with time to fetch it");
 			Tips.Now(*R, 2.);
 			Expect(Tips.Now(*R, 3.) == FTutorial::ETip::Chest, "the first chest is explained even before ten wipeouts");
+			for (int i = 1; i <= 270; ++i) Tips.Now(*R, 3. + i / 30.);
+			Expect(Tips.Now(*R, 13.) != FTutorial::ETip::Chest, "a chest the driver passes up gives the other tips a turn");
 		}
 		R->Restart();
 		Expect(R->WaveCount() == 30 && R->PlayedList() == "Normal", "and the round after it is a usual one");
@@ -692,15 +694,17 @@ namespace
 		R->Restart();
 		Expect(!FTutorial::Is(R) && See(2.) == ETip::None, "a usual round has no tips");
 		{ const TGuardValue<FName> List(ARoundGame::Mode, FFirstHour::Waves()); R->Restart(); }
-		Expect(FTutorial::Is(R) && See(2.) == ETip::Build, "before the first wave: build a tower");
+		EAct Key = EAct::Count;
+		Expect(FTutorial::Is(R) && See(2.) == ETip::Start && FTutorial::Button(ETip::Start, Key) && Key == EAct::Wave, "the first sign offers the bound wave key before asking for a tower");
 		FTutorial::bTips = false;
 		Expect(See(1.) == ETip::None, "F1 switches them off");
 		FTutorial::bTips = true;
-		Expect(See(2.) == ETip::Build && See(60.) == ETip::None, "nobody is told the same thing forever");
+		Expect(See(2.) == ETip::Start && See(9.) == ETip::None, "the countdown stays quiet once the start sign has had a turn");
 		R->StartWave();
 		Expect(See(2.) == ETip::Fight, "the first wave: drive at them");
+		Expect(See(15.) == ETip::None, "no build instruction while still looking for the first surfer");
 		R->News.Kills = 10;
-		Expect(See(2.) != ETip::Fight, "done once some of them flew");
+		Expect(See(2.) == ETip::Build && FTutorial::Button(ETip::Build, Key) && Key == EAct::Build, "after the first fight the build button has a job");
 		R->HurtCar(R->CarMax() * .6f);
 		Expect(See(2.) == ETip::Repair, "a hurt car goes first");
 		R->News.Repairs = 1;
@@ -710,7 +714,7 @@ namespace
 		ATowerActor* T = R->Build(0, "WaterCannon");
 		if (!T) { Expect(false, "a tower for the tips"); return; }
 		R->Xp = 0; R->SkipTo(3);
-		Expect(See(2.) != ETip::Upgrade, "nobody is told to upgrade with nothing to pay it");
+		Expect(See(2.) == ETip::None, "a tower stands already and there is nothing to pay for an upgrade");
 		T->Bar = float(T->Price(0));
 		Expect(See(2.) == ETip::Upgrade, "the tower's savings can pay it: upgrade it");
 		T->Upgrade(0);

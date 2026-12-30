@@ -1098,14 +1098,16 @@ void AMenuTest::Fill()
 			{ TEXT("start"), 3.f, [this] { Press(EKeys::Enter); Then([this] { Press(EKeys::Enter); }); }, [this]
 				{
 					UE_LOG(LogTemp, Display, TEXT("MENU: the round has the list %s with %d waves"), *Round->PlayedList().ToString(), Round->WaveCount());
-					return !Menu->IsOpen() && FTutorial::Is(Round) && Round->WaveCount() == 5;
+					return !Menu->IsOpen() && FTutorial::Is(Round) && Round->WaveCount() == 5 && Round->CanStartWave();
 				} },
 			{ TEXT("pause"), .9f, Keys({ EKeys::Escape }), Is(EMenu::Pause) },
 			{ TEXT("pause_skip"), .8f, [this] { Point("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
 			{ TEXT("pause_back"), .8f, Keys({ EKeys::Escape, EKeys::Escape }), [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("first_ram"), 1.5f, [this] { Press(FGameSettings::Get().KeyOf(EAct::Wave, true)); }, [this] { return Round->Wave() == 1 && Round->GetPhase() == ERoundPhase::Fighting; } },
 			// Every tip once, at the bottom of the screen.
 			{ TEXT("tip_1"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_2"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_3"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_4"), 1.f, [] { FTutorial::ShowNext(); }, {} },
 			{ TEXT("tip_5"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_6"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_7"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_8"), 1.f, [] { FTutorial::ShowNext(); }, {} },
+			{ TEXT("tip_9"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_10"), 1.f, [] { FTutorial::ShowNext(); }, {} },
 			// Somebody plays it, and the tank can't fall, because the pictures after a win are what this is for.
 			{ TEXT("played"), 900.f, [this] { Round->bEndlessHealth = true; ARoundTest* Driver = GetWorld()->SpawnActor<ARoundTest>(); Driver->bGuest = true; Driver->Begin(TEXT("mixed")); }, [this] { return Round->IsOver(); }, true, true },
 			{ TEXT("end"), 6.f, [] {}, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; } },

@@ -18,14 +18,15 @@ const TCHAR* FTutorial::Text(ETip Tip)
 	switch (Tip)
 	{
 	case ETip::Repair: return TEXT("Your car is hurt. Drive into the tank's garage to fix it.");
-	case ETip::Fight: return TEXT("Drive at the surfers. Your car shoots by itself."); // every starting weapon shoots by itself
-	case ETip::Chest: return TEXT("Drive over the chest and pick an upgrade.");     // where chests come from isn't said
-	case ETip::Build: return TEXT("Pick a tower card, then a spot beside the road.");
-	case ETip::Upgrade: return TEXT("Pick the tower itself. Buy the next step on either path.");                // how an upgrade is paid isn't said
+	case ETip::Fight: return TEXT("Ram the surfers! Your car fires on its own."); // every starting weapon shoots by itself
+	case ETip::Chest: return TEXT("Drive over the chest. Pick one for this round.");     // where chests come from isn't said
+	case ETip::Build: return TEXT("Pause to build a tower beside the road.");
+	case ETip::Upgrade: return TEXT("Select your tower. Upgrade either path.");                // how an upgrade is paid isn't said
 	case ETip::Boost: return TEXT("Boost! Drift or land a trick to earn more.");        // how the boost fills
 	case ETip::Flip: return TEXT("Jump and hold this in the air to flip.");
 	case ETip::Goal: return TEXT("Set goals on both paths. Towers use their own XP first.");     // the panel says which button
 	case ETip::Last: return TEXT("Last wave! Keep them away from the tank.");
+	case ETip::Start: return TEXT("Start wave 1. Defend the tank!");
 	default: return TEXT("");
 	}
 }
@@ -35,6 +36,7 @@ bool FTutorial::Button(ETip Tip, EAct& Out)
 	switch (Tip)
 	{
 	case ETip::Build: case ETip::Upgrade: case ETip::Goal: Out = EAct::Build; return true;
+	case ETip::Start: Out = EAct::Wave; return true;
 	case ETip::Boost: Out = EAct::Boost; return true;
 	case ETip::Flip: Out = EAct::Go; return true;
 	default: return false;
@@ -55,7 +57,7 @@ namespace
 FString FTutorial::OfferText(int32 Points, const FString& Gift)
 {
 	const FString Get = RewardWords(Points, Gift);
-	return TEXT("Driving, towers and chests in five short waves. It takes about 7 minutes.") + (Get.IsEmpty() ? FString() : TEXT(" Play it or skip it, you get ") + Get + TEXT(".")) + TEXT(" It stays in the main menu.");
+	return TEXT("Learn to ram, build and grab chests in five short waves (about 7 minutes).") + (Get.IsEmpty() ? FString() : TEXT(" Either way you get ") + Get + TEXT(".")) + TEXT(" Always on the main menu.");
 }
 
 FString FTutorial::Keeps(int32 Points, const FString& Gift)
@@ -80,7 +82,7 @@ int32 FTutorial::Waves() { return FGameData::Get().Waves(FFirstHour::Waves(), "C
 
 // ---------------------------------------------------------------- which tip
 
-float FTutorial::Longest(ETip Tip) { return Tip == ETip::Build ? 40.f : Tip == ETip::Upgrade || Tip == ETip::Chest ? 25.f : Tip == ETip::Last ? 7.f : 14.f; }
+float FTutorial::Longest(ETip Tip) { return Tip == ETip::Chest || Tip == ETip::Start ? 8.f : Tip == ETip::Last ? 7.f : 14.f; }
 
 FTutorial::ETip FTutorial::Wanted(const ARoundGame& Round) const
 {
@@ -90,6 +92,8 @@ FTutorial::ETip FTutorial::Wanted(const ARoundGame& Round) const
 	if (Open(ETip::Repair) && !Round.News.Repairs && Round.CarHealth() < Round.CarMax() * .5f) return ETip::Repair;
 	// The first carrier can go down in the opening group. Teach pickup as soon as the prize is reachable.
 	if (Open(ETip::Chest) && !Round.Loot()->Opened && Round.Loot()->Chests().ContainsByPredicate([](const FChest& C) { return C.bLanded && !C.bLeaving; })) return ETip::Chest;
+	// Let the driver start immediately. The usual build button still works during the countdown.
+	if (Wave == 0) return Open(ETip::Start) && Round.CanStartWave() ? ETip::Start : ETip::None;
 	if (Open(ETip::Fight) && bFight && Wave == 1 && Round.News.Kills < 10) return ETip::Fight;
 	bool bTower = false, bUpgraded = false, bCan = false, bGoal = false;
 	for (const ATowerActor* T : Round.AllTowers())
@@ -100,7 +104,7 @@ FTutorial::ETip FTutorial::Wanted(const ARoundGame& Round) const
 		for (int32 p = 0; p < 2; ++p) bCan |= T->CanUpgrade(p) && (T->bFree || !T->Missing(p) || FClam::Purse(Round) >= T->Missing(p));
 		bGoal |= T->HasGoal();
 	}
-	if (Open(ETip::Build) && !bTower) return ETip::Build;
+	if (Open(ETip::Build) && !bTower && (!bFight || Wave > 1 || Round.News.Kills > 0)) return ETip::Build;
 	if (Open(ETip::Upgrade) && Wave >= 2 && !bUpgraded && bCan) return ETip::Upgrade;
 	if (Open(ETip::Boost) && bFight && Wave >= 2 && !bBoosted && Round.Car()->GetState().Boost >= .5f) return ETip::Boost;
 	if (Open(ETip::Flip) && bFight && Wave >= 3 && !Round.News.TricksLanded) return ETip::Flip;

@@ -569,7 +569,7 @@ void SMenuScreens::OfferTutorial()
 	FAsk Q;
 	Q.Title = FTutorial::OfferTitle();
 	Q.Text = FTutorial::OfferText(Me().StartPoints(), TutorialGift());
-	Q.No = TEXT("Play tutorial"); Q.Yes = TEXT("Skip it"); Q.YesKind = EPlate::Teal;
+	Q.No = TEXT("Play tutorial"); Q.Yes = TEXT("Skip to maps"); Q.YesKind = EPlate::Teal;
 	Q.bEscCloses = true;
 	Q.OnNo = [this] { StartTutorial(); };
 	Q.OnYes = [this] { Me().SkipTutorial(); DriveOff(); };
@@ -641,7 +641,7 @@ void SMenuScreens::Title(FPainter& P)
 		float Y = 452.f + (1.f - Rise) * 60.f;
 		const float Wide = WaitingWide;
 		if (bWaits) Y = ContinuePlanks(Q, Y);
-		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString(TEXT("Choose a map")) : UpNext());
+		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
 		const auto Tutorial = [&](float X, float At, float Size) { return Plank(Q, "Tutorial", X, At, Size, TEXT("Tutorial"), [this] { StartTutorial(); }, false, bFirst ? EPlate::Teal : EPlate::Navy); };
 		if (bFirst) Y = Tutorial(58, Y, Wide);
 		const float GarageY = Y;
