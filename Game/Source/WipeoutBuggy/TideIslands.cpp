@@ -46,22 +46,22 @@ namespace Tide
 			{ { {240,400}, {240,690}, 190 }, { {260,345}, {1210,345}, 200 }, { {260,750}, {1210,750}, 205 }, { {1210,400}, {1210,690}, 200 }, { {300,545}, {1200,545}, 120 } } },
 		{ "Slippery Slope", "Short turns. The last bend goes downhill fast.", Tier::Hard, 2, Snow,
 			{ { {42,252}, {523,252}, {523,557}, {242,557}, {242,839}, {826,839}, {826,215}, {1258,215}, {1258,560}, {1054,560}, {1054,853}, {1370,853} } },
-			{}, Split::Turns, { .73f, 1.5f }, .7f, 1 },
+			{}, Split::Turns, { .73f, 1.5f }, .68f, 1 },
 		{ "Sandcastle", "The best spots are under water. Make do with the rest.", Tier::Hard, 2, Lagoon,
 			{ { {42,300}, {1230,300}, {1230,800}, {230,800}, {230,540}, {560,540} } },
 			{ { {900,545}, 125 }, { {745,430}, 62 }, { {1060,430}, 62 }, { {400,420}, 58 }, { {760,665}, 62 }, { {1060,665}, 62 }, { {420,672}, 52 } }, Split::Turns, {}, .6f, 1 },
 		{ "Rush Hour", "They come from both ends and meet in the middle.", Tier::Hard, 2, Canyon,
 			{ { {42,245}, {420,245}, {420,430}, {960,430}, {960,700}, {700,700}, {700,880} },
 			  { {1430,240}, {1180,240}, {1180,565}, {330,565}, {330,880}, {700,880} } },
-			{ { {1190,770}, 105 }, { {700,270}, 80 } }, Split::Turns, {}, .7f, 1 },
+			{ { {1190,770}, 105 }, { {700,270}, 80 } }, Split::Turns, {}, .68f, 1 },
 		{ "Short Cut", "Somebody told them about the short cut.", Tier::Expert, 5, Snow,
 			{ { {42,545}, {480,545}, {480,320}, {900,320}, {900,700}, {1330,700} } },
-			{}, Split::Turns, {}, .9f, 1,
+			{}, Split::Turns, {}, .86f, 1,
 			{ { {260,520}, {520,420}, 215 }, { {520,390}, {860,390}, 235 }, { {860,430}, {930,650}, 235 }, { {930,690}, {1190,690}, 215 } } },
 		{ "Four Winds", "Four roads. One tank. Good luck!", Tier::Expert, 5, Dusk,
 			{ { {42,235}, {330,235}, {330,545}, {700,545} }, { {1230,60}, {1230,250}, {700,250}, {700,545} },
 			  { {1430,855}, {1050,855}, {1050,545}, {700,545} }, { {200,1040}, {200,810}, {700,810}, {700,545} } },
-			{}, Split::Turns, {}, .75f, .75f,
+			{}, Split::Turns, {}, .62f, .75f,
 			{ { {470,545}, {930,545}, 395 } } }
 	};
 
@@ -199,10 +199,10 @@ namespace Tide
 		{ Captain, Shark, Klaus },
 		{ Van, Captain, Baggage },
 		{ Van, Brenda, Gouda },
-		{ Captain, Giant, Thermidor },
+		{ Van, Giant, Thermidor },
 		{ Van, Brenda, Gouda },
 		{ Captain, Shark, Klaus },
-		{ Shark, Giant, Gouda },
+		{ Captain, Giant, Gouda },
 		{ Van, Captain, Baggage }
 	};
 	const Set& WaveAt(int Number, int Map)
