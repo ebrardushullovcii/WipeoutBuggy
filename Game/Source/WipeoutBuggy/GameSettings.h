@@ -82,8 +82,8 @@ public:
 	/** Which action has it already. Count when nobody does. */
 	EAct Holder(const FKey& K, bool bPad) const;
 	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || (bPad && (A == EAct::Left || A == EAct::Right)); }
-	/** Whether an action does anything in a race. Building, waves, tricks, throwing and the other cameras only exist in a round, so those may share a button with the race. */
-	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Camera && A != EAct::Watch && A != EAct::Count; }
+	/** Whether an action does anything in a race. Building, waves, tricks, throwing and watching the crowd only exist in a round, so those may share a button with the race. */
+	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Watch && A != EAct::Count; }
 	/** Buttons the race has for itself. The one list for the main menu, the race's own settings and the race. */
 	struct FRaceButton { const TCHAR* Name; Sign::FKeyName Shown; TArray<FKey> Keys; };
 	static const TArray<FRaceButton>& RaceButtons();
@@ -99,6 +99,8 @@ public:
 	static const TCHAR* IdOf(EAct A);
 	/** A nudge of a stick, which arrives like a button but can't be held on to. */
 	static bool IsStick(const FKey& K);
+	/** System shortcuts and the mouse wheel cannot act like held driving keys. */
+	static bool Reserved(const FKey& K);
 	/** Gives the button to an action. If another one had it, that one gets the old button. */
 	void Bind(EAct A, bool bPad, const FKey& K);
 	/** What to paint on a key cap. Follows the player's own buttons. */

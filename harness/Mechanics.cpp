@@ -2699,6 +2699,13 @@ namespace
 		FGameSettings& S = FGameSettings::Get();
 		S.DefaultKeys();
 		Expect(!FGameSettings::InRace(EAct::Item1) && !FGameSettings::InRace(EAct::Item2), "Race: defense item rows");
+		Expect(FGameSettings::InRace(EAct::Camera), "Race: camera change is missing from Buttons");
+		S.Bind(EAct::Camera, false, EKeys::E);
+		S.Bind(EAct::Camera, true, EKeys::Gamepad_FaceButton_Top);
+		Expect(S.KeyOf(EAct::Camera, false) == EKeys::C && S.KeyOf(EAct::Camera, true) == EKeys::Gamepad_DPad_Down, "Race: camera accepted reserved item controls");
+		for (const FKey& K : { EKeys::LeftCommand, EKeys::RightCommand, EKeys::Escape, EKeys::MouseScrollUp, EKeys::F3 })
+			S.Bind(EAct::Go, false, K);
+		Expect(S.KeyOf(EAct::Go, false) == EKeys::W, "Race: gas accepted a system or reserved key");
 		S.Bind(EAct::Boost, false, EKeys::E);
 		Expect(S.KeyOf(EAct::Boost, false) == EKeys::LeftShift, "Race: boost took item key");
 		S.Bind(EAct::Item2, false, EKeys::LeftShift);

@@ -207,7 +207,8 @@ void FRaceSettings::AskReset()
 {
 	FAsk Q;
 	Q.Title = FString::Printf(TEXT("Reset “%s”?"), Names[Page]);
-	Q.Text = TEXT("Everything on this page goes back to how it came. The other pages stay.");
+	Q.Text = Page == ButtonPage ? TEXT("Restore every keyboard and gamepad button, including the ones used only in rounds.")
+		: TEXT("Everything on this page goes back to how it came. The other pages stay.");
 	Q.Yes = TEXT("Reset"); Q.No = TEXT("Leave it");
 	Q.OnYes = [this] { Reset(); };
 	Ask(MoveTemp(Q));
@@ -280,10 +281,15 @@ void FRaceSettings::Listen(EAct A, bool bPad)
 void FRaceSettings::Heard(const FKey& K)
 {
 	FGameSettings& S = FGameSettings::Get();
-	if (K == EKeys::Escape) { bListening = false; Say(TEXT("ui_back"), 2); return; }
+	if (K == EKeys::Escape || K == EKeys::LeftMouseButton) { bListening = false; Say(TEXT("ui_back"), 2); return; }
 	// The other device, the mouse and the sticks don't count.
-	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || K == EKeys::F1 || K == EKeys::F2 || K == EKeys::F3) return;
-	for (const FKey& Stick : { EKeys::Gamepad_LeftStick_Up, EKeys::Gamepad_LeftStick_Down, EKeys::Gamepad_LeftStick_Left, EKeys::Gamepad_LeftStick_Right, EKeys::Gamepad_RightStick_Up, EKeys::Gamepad_RightStick_Down, EKeys::Gamepad_RightStick_Left, EKeys::Gamepad_RightStick_Right }) if (K == Stick) return;
+	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || FGameSettings::IsStick(K)) return;
+	if (FGameSettings::Reserved(K))
+	{
+		ListenNote = TEXT("That button is reserved. Try another one.");
+		ListenAt = Now;
+		return;
+	}
 	const EAct Had = S.Holder(K, bListenPad);
 	if (Had == ListenFor) { bListening = false; return; }
 	const FGameSettings::FRaceButton* Own = FGameSettings::RaceButton(K);
@@ -599,7 +605,7 @@ void FRaceSettings::Listening(FPainter& P) const
 	P.Text(FGameSettings::NameOf(ListenFor), A + FVector2f(460, 326), EFont::Sign, 60, Mustard, EAlign::Center);
 	P.Wrapped(ListenNote.IsEmpty() ? FString(bListenPad ? TEXT("Press a button on your gamepad.") : TEXT("Press a key.")) : ListenNote, A + FVector2f(80, 410), 760, EFont::Bold, 32, Cream, 1.2f, EAlign::Center);
 	P.Bar(A + FVector2f(52, 500), { 816, 22 }, FMath::Clamp(1.f - (Now - ListenAt) / 5.0, 0.0, 1.0), Mustard, 8);
-	P.Text(TEXT("Esc keeps ") + FGameSettings::Label(FGameSettings::Get().KeyOf(ListenFor, bListenPad)), A + FVector2f(460, 542), EFont::ExtraBold, 28, Cream, EAlign::Center);
+	P.Text(TEXT("Esc or a click keeps ") + FGameSettings::Label(FGameSettings::Get().KeyOf(ListenFor, bListenPad)), A + FVector2f(460, 542), EFont::ExtraBold, 28, Cream, EAlign::Center);
 }
 
 void FRaceSettings::Question(FPainter& P)

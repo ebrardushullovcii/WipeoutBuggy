@@ -165,7 +165,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 				continue;
 			}
 			const FKey K{ FName(*S) };
-			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1) && !(InRace((EAct)a) && RaceButton(K))) Keys[a][p] = K;
+			if (K.IsValid() && !IsStick(K) && !Reserved(K) && K.IsGamepadKey() == (p == 1) && !(InRace((EAct)a) && RaceButton(K))) Keys[a][p] = K;
 			else Unknown.Add({ a, p });
 		}
 	// An action that is newer than the file may find its key taken. Then it gets one that nobody uses.
@@ -473,6 +473,12 @@ bool FGameSettings::IsStick(const FKey& K)
 		|| K == EKeys::Gamepad_RightStick_Up || K == EKeys::Gamepad_RightStick_Down || K == EKeys::Gamepad_RightStick_Left || K == EKeys::Gamepad_RightStick_Right;
 }
 
+bool FGameSettings::Reserved(const FKey& K)
+{
+	return K == EKeys::LeftCommand || K == EKeys::RightCommand || K == EKeys::Escape || K == EKeys::Gamepad_Special_Right
+		|| K == EKeys::MouseScrollUp || K == EKeys::MouseScrollDown || K == EKeys::F1 || K == EKeys::F2 || K == EKeys::F3;
+}
+
 void FGameSettings::DefaultKeys()
 {
 	const FKey Usual[(int32)EAct::Count][2] = {
@@ -492,7 +498,7 @@ void FGameSettings::Bind(EAct A, bool bPad, const FKey& K)
 {
 	const EAct Had = Holder(K, bPad);
 	// A swap must also leave the displaced action on a usable key.
-	if (A == EAct::Count) return;
+	if (A == EAct::Count || IsFixed(A, bPad) || IsFixed(Had, bPad) || Reserved(K)) return;
 	if ((InRace(A) && RaceButton(K)) || (InRace(Had) && RaceButton(KeyOf(A, bPad)))) return;
 	const int32 p = bPad ? 1 : 0;
 	if (Had != EAct::Count && Had != A) Keys[(int32)Had][p] = Keys[(int32)A][p];
