@@ -68,9 +68,9 @@ float FRaceFeel::RivalSize(const FVector& At)
 	return FMath::Lerp(FMath::Clamp(RivalSmall, 0.05f, 1.f), 1.f, FMath::SmoothStep(0.4f, FMath::Lerp(0.78f, 0.98f, InLine), Ahead));
 }
 
-float FRaceFeel::FitLens(const FVector& At, float Radius)
+float FRaceFeel::FitLens(const FVector& From, const FVector& To, float Radius)
 {
-	return bLens && LensRoom > 0.f ? FMath::Clamp((float(FVector::Dist(At, Lens)) - 30.f) / FMath::Max(Radius * LensRoom, 1.f), 0.01f, 1.f) : 1.f;
+	return bLens && LensRoom > 0.f ? FMath::Clamp((float(FMath::PointDistToSegment(Lens, From, To)) - 30.f) / FMath::Max(Radius * LensRoom, 1.f), 0.01f, 1.f) : 1.f;
 }
 
 void FRaceFeel::Lift(FCarInfo& Info)
