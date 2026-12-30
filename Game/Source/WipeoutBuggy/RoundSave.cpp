@@ -29,6 +29,7 @@
 #include "Profile.h"
 #include "SaveWriter.h"
 #include "Surprises.h"
+#include "SurferKeep.h"
 #include "TankActor.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
@@ -357,7 +358,7 @@ void FRoundSave::CashIn(UProfile& Me)
 	ClearWaiting(&Me);
 }
 
-TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile& Me)
+TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile& Me, bool bMoment)
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
 	// ---- what the menus gave the round, and what it is at
@@ -374,8 +375,12 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.bEndless && Me.bGentle) O->SetNumberField(TEXT("givenAtWin"), Me.GivenNow);
 	O->SetNumberField(TEXT("seed"), R.RoundSeed); O->SetNumberField(TEXT("dice"), R.Dice.GetCurrentSeed()); O->SetNumberField(TEXT("lootDice"), R.Chests->Dice.GetCurrentSeed());
 	O->SetNumberField(TEXT("crowdDice"), R.Surfers->Dice.GetCurrentSeed()); O->SetNumberField(TEXT("arsenalDice"), R.Weapons->Dice.GetCurrentSeed());
-	// New riders choose their lane by ID. A checkpoint has no live crowd
-	// from which to infer the next one. Keep the cadence across waves too.
+	// IDs choose lanes and stagger decisions. The next one can exceed the last survivor's.
+	O->SetNumberField(TEXT("nextWaveIn"), R.Nonstop.Seconds); O->SetNumberField(TEXT("nextWaveWhole"), R.Nonstop.Whole);
+	O->SetNumberField(TEXT("sinceRide"), R.Surfers->Clock() - R.Nonstop.LastRide);
+	O->SetNumberField(TEXT("sinceResume"), R.Surfers->Clock() - R.Nonstop.LastResume);
+	O->SetNumberField(TEXT("riders"), R.Nonstop.Riders);
+	O->SetNumberField(TEXT("leaderCheck"), FMath::Max(0., R.Surfers->Newer.NextLook - R.Surfers->Clock()));
 	O->SetNumberField(TEXT("nextSurfer"), R.Surfers->NextId);
 	if (R.Surfers->NextSmallCrest > R.Surfers->Clock()) O->SetNumberField(TEXT("crestWait"), R.Surfers->NextSmallCrest - R.Surfers->Clock());
 	O->SetNumberField(TEXT("riderWait"), R.Surfers->RiderWait);
@@ -523,7 +528,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		for (const ALootField::FPlan& P : R.Chests->Plan)
 		{
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
-			Put(One, TEXT("in"), P.At - R.Surfers->Clock()); One->SetNumberField(TEXT("place"), P.Place);
+			One->SetNumberField(TEXT("in"), P.At - R.Surfers->Clock()); One->SetNumberField(TEXT("place"), P.Place);
 			Due.Add(MakeShared<FJsonValueObject>(One));
 		}
 		O->SetArrayField(TEXT("chestsDue"), Due);
@@ -589,7 +594,15 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.Chests->Incoming) Show->SetNumberField(TEXT("incoming"), R.Chests->Incoming + Whole(Show, TEXT("incoming"), 8));
 	O->SetObjectField(TEXT("waterShow"), Show);
 	// What the map itself keeps, like what still lies around after a wave. In a moment the running event's own things are in here too.
-	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
+	// Nonstop waves overlap. Keep their survivors outside "moment" so this remains
+	// a normal, paying checkpoint even to readers which predate the new field.
+	if (!bMoment && R.Phase == ERoundPhase::Ready && R.Surfers->Alive())
+	{
+		const auto Remaining = MakeShared<FJsonObject>();
+		SaveCrowd(R, O, Remaining);
+		O->SetObjectField(TEXT("remaining"), Remaining);
+	}
+	else if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
 
 	// ---- what it pays if nobody ever comes back to it
 	const FRoundResult Pays = UProfile::Read(R, R.MapName());
@@ -652,7 +665,16 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 13u + 5u)));
 	R.Surfers->Dice.Initialize(Whole(O, TEXT("crowdDice"), MAX_int32, MIN_int32, R.RoundSeed));
-	if (!bLoadsOther)
+	if (O->HasField(TEXT("nextWaveIn")))
+	{
+		R.Nonstop.Seconds = Num(O, TEXT("nextWaveIn"), 0., 10000.);
+		R.Nonstop.Whole = Num(O, TEXT("nextWaveWhole"), R.Nonstop.Seconds, 10000., R.Nonstop.Seconds);
+		R.Nonstop.LastRide = Now - Num(O, TEXT("sinceRide"), 0., 1e9, 1000.);
+		R.Nonstop.LastResume = Now - Num(O, TEXT("sinceResume"), 0., 1e9, 1000.);
+		R.Nonstop.Riders = Whole(O, TEXT("riders"), 10000);
+		R.Surfers->Newer.NextLook = Now + Num(O, TEXT("leaderCheck"), 0., .25);
+	}
+	if (!bLoadsOther || O->HasField(TEXT("nextWaveIn")))
 	{
 		R.Surfers->NextId = Whole(O, TEXT("nextSurfer"), 100000000, 1, 1);
 		R.Surfers->NextSmallCrest = Now + Num(O, TEXT("crestWait"), 0., 19.);
@@ -901,7 +923,10 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
 	if (bAlreadyTaken || Yes(O, TEXT("took"))) ASurprises::PickDone(&R); // the chest that ran away may owe another one
 	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
-	AMapTricks::PickedUp(R, Part(O, TEXT("mapKeeps")));
+	const auto Remaining = Part(O, TEXT("remaining"));
+	TArray<int32> KeptIds;
+	if (!bFinish && Remaining && !(bLoadsOther && Part(O, TEXT("moment")))) KeptIds = PutCrowd(R, Remaining);
+	AMapTricks::PickedUp(R, Part(O, TEXT("mapKeeps")), KeptIds);
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
 	if (bFinish)
 	{
@@ -923,9 +948,81 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 
 bool FRoundSave::HasGuest() const { return Guest.IsValid() && Guest->FromMoment(); }
 
+void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O, const TSharedRef<FJsonObject>& M)
+{
+	const double Now = R.Surfers->Clock();
+	FList Who;
+	TMap<int32, int32> SavedSurferIds;
+	for (const FSurfer& S : R.Surfers->Surfers)
+	{
+		if (S.bDead || S.bOurs || !S.Info) continue;
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		Put(One, TEXT("kind"), S.Info->Name); One->SetNumberField(TEXT("road"), S.Road); One->SetNumberField(TEXT("along"), S.Along); One->SetNumberField(TEXT("off"), S.Off);
+		One->SetNumberField(TEXT("x"), S.Pos.X); One->SetNumberField(TEXT("y"), S.Pos.Y); One->SetNumberField(TEXT("z"), S.Pos.Z);
+		One->SetNumberField(TEXT("id"), S.Id);
+		if (R.Surfers->Newer.Robbed.Contains(S.Id)) One->SetBoolField(TEXT("robbed"), true);
+		FSurfer Copy = S;
+		FMapKeep Write(One, false);
+		SurferKeep::Fighter(Write, Copy, Now, R.Roads.Roads.Num() - 1, R.Towers.Num() - 1);
+		if (S.bChestCarrier) One->SetBoolField(TEXT("carrier"), true);
+		if (S.bExtraRider) One->SetBoolField(TEXT("extraRider"), true);
+		// A rider has either a destination inland or a timed crossing. A surfer
+		// swept along by a weapon also has mood Ride, but owns neither route.
+		if (S.Mood == ESurferMood::Ride && S.bSurfsToCar && (S.bRidesIn || S.bRodeToCar || S.bInBreaker))
+		{
+			const TSharedRef<FJsonObject> Board = MakeShared<FJsonObject>();
+			Board->SetNumberField(TEXT("age"), S.MoodTime); Board->SetNumberField(TEXT("yaw"), S.Yaw);
+			Board->SetNumberField(TEXT("vx"), S.Vel.X); Board->SetNumberField(TEXT("vy"), S.Vel.Y);
+			if (S.bInBreaker)
+			{
+				Board->SetNumberField(TEXT("centreX"), S.CrestCentre.X); Board->SetNumberField(TEXT("centreY"), S.CrestCentre.Y);
+				Board->SetNumberField(TEXT("slotX"), S.CrestSlot.X); Board->SetNumberField(TEXT("slotY"), S.CrestSlot.Y);
+				if (S.bCommitted) Board->SetBoolField(TEXT("committed"), true);
+				Board->SetNumberField(TEXT("checkAt"), S.RideSide);
+				Board->SetNumberField(TEXT("spread"), S.Look);
+				Board->SetNumberField(TEXT("lane"), S.CrestLane);
+				Board->SetNumberField(TEXT("startX"), S.CrestStart.X); Board->SetNumberField(TEXT("startY"), S.CrestStart.Y);
+				Board->SetNumberField(TEXT("turn"), S.RideTo.Y);
+			}
+			else if (S.bRidesIn) { Board->SetNumberField(TEXT("toX"), S.RideTo.X); Board->SetNumberField(TEXT("toY"), S.RideTo.Y); }
+			else { Board->SetNumberField(TEXT("crossing"), S.RideCrossing); Board->SetNumberField(TEXT("again"), S.CarAgain - Now); }
+			One->SetObjectField(TEXT("board"), Board);
+		}
+		if (S.SoftUntil > Now) One->SetNumberField(TEXT("soft"), S.SoftUntil - Now);
+		if (S.GroggyUntil > Now)
+		{
+			One->SetNumberField(TEXT("groggy"), S.GroggyUntil - Now);
+			if (S.StopUntil == S.GroggyUntil && S.SoftUntil <= Now) One->SetBoolField(TEXT("waitingAtTank"), true);
+		}
+		if (S.StopUntil > Now && S.StopUntil <= S.SoftUntil && S.StopClip == ESurferClip::WhichWay)
+			One->SetNumberField(TEXT("wipedOut"), S.StopUntil - Now);
+		if (S.Part != 1.f) One->SetNumberField(TEXT("part"), S.Part);
+		One->SetNumberField(TEXT("health"), S.Health); One->SetNumberField(TEXT("most"), S.MaxHealth); One->SetNumberField(TEXT("hits"), S.Hits);
+		if (S.bFree) { One->SetBoolField(TEXT("free"), true); One->SetNumberField(TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
+		if (S.FooledRest > Now) One->SetNumberField(TEXT("fooledRest"), S.FooledRest - Now);
+		if (S.Turns > 0) One->SetNumberField(TEXT("turns"), S.Turns);
+		if (FFreshBosses::Knows(S)) { const TSharedRef<FJsonObject> Fresh = MakeShared<FJsonObject>(); R.Surfers->Fresh.SaveBoss(S, *Fresh); if (!Fresh->Values.IsEmpty()) One->SetObjectField(TEXT("fresh"), Fresh); }
+		SavedSurferIds.Add(S.Id, Who.Num());
+		Who.Add(MakeShared<FJsonValueObject>(One));
+	}
+	M->SetArrayField(TEXT("surfers"), Who);
+	// Whoever a map holds is in the list above, so what the map keeps is written again with their places in it.
+	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(&SavedSurferIds); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
+	{
+		TMap<const ATowerActor*, int32> SnapTowerIds;
+		for (int32 i = 0; i < R.Towers.Num(); ++i) if (R.Towers[i]) SnapTowerIds.Add(R.Towers[i], i);
+		FHandbags::Save(R, *M, SnapTowerIds, SavedSurferIds);
+	}
+	{
+		const TSharedRef<FJsonObject> Fresh = MakeShared<FJsonObject>();
+		R.Surfers->Fresh.SaveField(*Fresh);
+		if (!Fresh->Values.IsEmpty()) M->SetObjectField(TEXT("fresh"), Fresh);
+	}
+}
+
 TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me)
 {
-	const TSharedRef<FJsonObject> O = Picture(R, Me), M = MakeShared<FJsonObject>();
+	const TSharedRef<FJsonObject> O = Picture(R, Me, true), M = MakeShared<FJsonObject>();
 	const bool bFights = R.Phase != ERoundPhase::Ready;
 	const double Now = R.Surfers->Clock();
 	if (bFights) O->SetNumberField(TEXT("wave"), FMath::Max(R.WaveNow - 1, 0)); // the last one that was cleared, like between waves
@@ -946,84 +1043,27 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		Put(Car, TEXT("yaw"), R.Buggy->GetActorRotation().Yaw); Put(Car, TEXT("speed"), State.ForwardSpeed / 100.f); Put(Car, TEXT("boost"), State.Boost);
 		M->SetObjectField(TEXT("car"), Car);
 	}
-	FList Who, Next;
-	TMap<int32, int32> SavedSurferIds;
-	for (const FSurfer& S : R.Surfers->Surfers)
-	{
-		if (S.bDead || S.bOurs || !S.Info) continue;
-		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
-		Put(One, TEXT("kind"), S.Info->Name); One->SetNumberField(TEXT("road"), S.Road); Put(One, TEXT("along"), S.Along); Put(One, TEXT("off"), S.Off);
-		PutPlace(One, S.Pos);
-		if (S.bChestCarrier) One->SetBoolField(TEXT("carrier"), true);
-		if (S.bExtraRider) One->SetBoolField(TEXT("extraRider"), true);
-		// A rider has either a destination inland or a timed crossing. A surfer
-		// swept along by a weapon also has mood Ride, but owns neither route.
-		if (S.Mood == ESurferMood::Ride && S.bSurfsToCar && (S.bRidesIn || S.bRodeToCar || S.bInBreaker))
-		{
-			const TSharedRef<FJsonObject> Board = MakeShared<FJsonObject>();
-			Put(Board, TEXT("age"), S.MoodTime); Put(Board, TEXT("yaw"), S.Yaw);
-			Put(Board, TEXT("vx"), S.Vel.X); Put(Board, TEXT("vy"), S.Vel.Y);
-			if (S.bInBreaker)
-			{
-				Put(Board, TEXT("centreX"), S.CrestCentre.X); Put(Board, TEXT("centreY"), S.CrestCentre.Y);
-				Put(Board, TEXT("slotX"), S.CrestSlot.X); Put(Board, TEXT("slotY"), S.CrestSlot.Y);
-				if (S.bCommitted) Board->SetBoolField(TEXT("committed"), true);
-				Put(Board, TEXT("checkAt"), S.RideSide);
-				Board->SetNumberField(TEXT("spread"), S.Look);
-				Board->SetNumberField(TEXT("lane"), S.CrestLane);
-				Put(Board, TEXT("startX"), S.CrestStart.X); Put(Board, TEXT("startY"), S.CrestStart.Y);
-				Put(Board, TEXT("turn"), S.RideTo.Y);
-			}
-			else if (S.bRidesIn) { Put(Board, TEXT("toX"), S.RideTo.X); Put(Board, TEXT("toY"), S.RideTo.Y); }
-			else { Put(Board, TEXT("crossing"), S.RideCrossing); Put(Board, TEXT("again"), S.CarAgain - Now); }
-			One->SetObjectField(TEXT("board"), Board);
-		}
-		if (S.SoftUntil > Now) Put(One, TEXT("soft"), S.SoftUntil - Now);
-		if (S.GroggyUntil > Now)
-		{
-			Put(One, TEXT("groggy"), S.GroggyUntil - Now);
-			if (S.StopUntil == S.GroggyUntil && S.SoftUntil <= Now) One->SetBoolField(TEXT("waitingAtTank"), true);
-		}
-		if (S.StopUntil > Now && S.StopUntil <= S.SoftUntil && S.StopClip == ESurferClip::WhichWay)
-			Put(One, TEXT("wipedOut"), S.StopUntil - Now);
-		if (S.Part != 1.f) One->SetNumberField(TEXT("part"), S.Part);
-		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
-		if (S.bFree) { One->SetBoolField(TEXT("free"), true); Put(One, TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
-		if (S.FooledRest > Now) Put(One, TEXT("fooledRest"), S.FooledRest - Now);
-		if (S.Turns > 0) One->SetNumberField(TEXT("turns"), S.Turns);
-		if (FFreshBosses::Knows(S)) { const TSharedRef<FJsonObject> Fresh = MakeShared<FJsonObject>(); R.Surfers->Fresh.SaveBoss(S, *Fresh); if (!Fresh->Values.IsEmpty()) One->SetObjectField(TEXT("fresh"), Fresh); }
-		SavedSurferIds.Add(S.Id, Who.Num());
-		Who.Add(MakeShared<FJsonValueObject>(One));
-	}
-	M->SetArrayField(TEXT("surfers"), Who);
-	// Whoever a map holds is in the list above, so what the map keeps is written again with their places in it.
-	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(&SavedSurferIds); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
-	{
-		TMap<const ATowerActor*, int32> SnapTowerIds;
-		for (int32 i = 0; i < R.Towers.Num(); ++i) if (R.Towers[i]) SnapTowerIds.Add(R.Towers[i], i);
-		FHandbags::Save(R, *M, SnapTowerIds, SavedSurferIds);
-	}
-	{
-		const TSharedRef<FJsonObject> Fresh = MakeShared<FJsonObject>();
-		R.Surfers->Fresh.SaveField(*Fresh);
-		if (!Fresh->Values.IsEmpty()) M->SetObjectField(TEXT("fresh"), Fresh);
-	}
+	SaveCrowd(R, O, M);
+	FList Next;
 	if (bFights)
 	{
-		Put(M, TEXT("seconds"), Now - R.WaveClock);
-		Put(M, TEXT("rush"), R.RushAt > 0.0 ? R.RushAt - Now : 0.0);
+		M->SetNumberField(TEXT("seconds"), Now - R.WaveClock);
+		M->SetNumberField(TEXT("rush"), R.RushAt > 0.0 ? R.RushAt - Now : 0.0);
 		M->SetBoolField(TEXT("shield"), R.bShield);
 		M->SetNumberField(TEXT("waveSize"), R.WaveSize);
-		if (R.Surfers->NextSmallCrest > Now) Put(M, TEXT("nextCrest"), R.Surfers->NextSmallCrest - Now);
+		M->SetNumberField(TEXT("waveKills"), R.News.WaveKills);
+		M->SetNumberField(TEXT("riderCredit"), R.RiderCredit);
+		M->SetBoolField(TEXT("crowned"), R.bCrowned);
+		if (R.Surfers->NextSmallCrest > Now) M->SetNumberField(TEXT("nextCrest"), R.Surfers->NextSmallCrest - Now);
 		for (const ARoundGame::FGroup& G : R.Queue)
 		{
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
-			Put(One, TEXT("in"), G.At - Now); Put(One, TEXT("kind"), G.Enemy); One->SetNumberField(TEXT("count"), G.Count); One->SetNumberField(TEXT("road"), G.Road);
+			One->SetNumberField(TEXT("in"), G.At - Now); Put(One, TEXT("kind"), G.Enemy); One->SetNumberField(TEXT("count"), G.Count); One->SetNumberField(TEXT("road"), G.Road);
 			if (G.bChest) One->SetBoolField(TEXT("carrier"), true);
 			if (G.bRidesIn) One->SetBoolField(TEXT("ridesIn"), true);
 			if (G.bLooked) One->SetBoolField(TEXT("looked"), true);
 			if (G.TurnedFrom != INDEX_NONE) One->SetNumberField(TEXT("turnedFrom"), G.TurnedFrom);
-			if (G.EscortDelay > 0.f) Put(One, TEXT("escort"), G.EscortDelay);
+			if (G.EscortDelay > 0.f) One->SetNumberField(TEXT("escort"), G.EscortDelay);
 			Next.Add(MakeShared<FJsonValueObject>(One));
 		}
 		M->SetArrayField(TEXT("queue"), Next);
@@ -1031,7 +1071,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		for (const ALootField::FPlan& P : R.Chests->Plan)
 		{
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
-			Put(One, TEXT("in"), P.At - Now); One->SetNumberField(TEXT("place"), P.Place);
+			One->SetNumberField(TEXT("in"), P.At - Now); One->SetNumberField(TEXT("place"), P.Place);
 			ChestPlan.Add(MakeShared<FJsonValueObject>(One));
 		}
 		M->SetArrayField(TEXT("plan"), ChestPlan);
@@ -1051,7 +1091,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 	{
 		const TSharedRef<FJsonObject> Ev = MakeShared<FJsonObject>();
 		Ev->SetNumberField(TEXT("stage"), (int32)MT->Clock.Stage);
-		Put(Ev, TEXT("seconds"), MT->Clock.Seconds);
+		Ev->SetNumberField(TEXT("seconds"), MT->Clock.Seconds);
 		Ev->SetBoolField(TEXT("happened"), MT->Clock.bHappened);
 		Put(Ev, TEXT("wait"), MT->Clock.Wait);
 		Ev->SetNumberField(TEXT("served"), MT->Clock.Served);
@@ -1063,7 +1103,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		W->SetBoolField(TEXT("up"), MW->Water.bUp);
 		Put(W, TEXT("level"), MW->Water.Level);
 		Put(W, TEXT("from"), MW->Water.From);
-		Put(W, TEXT("seconds"), MW->Water.Seconds);
+		W->SetNumberField(TEXT("seconds"), MW->Water.Seconds);
 		M->SetObjectField(TEXT("water"), W);
 	}
 	O->SetObjectField(TEXT("moment"), M);
@@ -1117,6 +1157,9 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		const double Since = Num(M, TEXT("seconds"), 0.0, 10000.0);
 		R.WaveClock = R.News.WaveStarted = Now - Since;
 		if (Has(M, TEXT("shield"))) R.bShield = Yes(M, TEXT("shield"));
+		R.News.WaveKills = Whole(M, TEXT("waveKills"));
+		R.RiderCredit = Num(M, TEXT("riderCredit"), 0., 1e7);
+		R.bCrowned = Yes(M, TEXT("crowned"));
 		if (Has(M, TEXT("waveSize"))) R.WaveSize = Whole(M, TEXT("waveSize"), 100000, 0, R.WaveSize);
 		if (ACrowd::bBreakingWaves && Has(M, TEXT("nextCrest"))) R.Surfers->NextSmallCrest = Now + Num(M, TEXT("nextCrest"), 0., 19.);
 		if (Has(M, TEXT("queue")))
@@ -1133,7 +1176,12 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 						Whole(One, TEXT("turnedFrom"), R.Roads.Roads.Num() - 1, INDEX_NONE, INDEX_NONE),
 						Yes(One, TEXT("carrier")), Yes(One, TEXT("ridesIn")), Yes(One, TEXT("looked")) });
 				}
-			R.Queue.Sort([](const ARoundGame::FGroup& A, const ARoundGame::FGroup& B) { return A.At < B.At; });
+			// Do not permute simultaneous landings when the saved queue is already ordered.
+			for (int32 i = 1; i < R.Queue.Num(); ++i) if (R.Queue[i].At < R.Queue[i-1].At)
+			{
+				R.Queue.StableSort([](const ARoundGame::FGroup& A, const ARoundGame::FGroup& B) { return A.At < B.At; });
+				break;
+			}
 		}
 		else
 		{
@@ -1191,6 +1239,24 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		MW->Water.Clock = Now;
 		MW->ApplyRestored(R);
 	}
+	const auto LoadedSurferIds = PutCrowd(R, M);
+	// Map events refer to places in the file, even if a missing enemy left a hole.
+	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld()))
+	{
+		TMap<int32, int32> NewIds;
+		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) NewIds.Add(i, LoadedSurferIds[i]);
+		MT->ApplyRestored(R, Now, MT->LastKept, &NewIds);
+	}
+}
+
+TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
+{
+	const FGameData& D = FGameData::Get();
+	const auto Has = [](const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { return O && O->HasField(Field); };
+	ACrowd& C = *R.Surfers;
+	const double Now = C.Clock();
+	const int32 Seed = C.Dice.GetCurrentSeed();
+	int32 NextId = C.NextId;
 	int32 Room = 1600; // more than F1 allows at once, so nobody gets lost on the way through a file
 	TArray<int32> LoadedSurferIds;
 	if (!R.Roads.Roads.IsEmpty())
@@ -1202,8 +1268,17 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		const FVector At = Place(One);
 		const bool bPlace = Has(One, TEXT("x")) && Has(One, TEXT("y"));
 		const float Long = R.Roads.Roads[Road].Length(), Along = Has(One, TEXT("along")) || !bPlace ? (float)Num(One, TEXT("along"), 0.0, Long) : R.Roads.Roads[Road].Closest(FVector2f(At.X, At.Y));
+		// Set the ID before Spawn registers this enemy with the crowd and special jobs.
+		const int32 Id = Whole(One, TEXT("id"), 100000000);
+		C.NextId = Id && !C.IdIndex.Contains(Id) ? Id : NextId;
 		FSurfer& S = R.Surfers->Spawn(Kind, Road, Along, (float)Num(One, TEXT("off"), -5000.0, 5000.0), 1.f, 1.f);
+		NextId = FMath::Max(NextId, C.NextId);
 		S.bChestCarrier = Yes(One, TEXT("carrier"));
+		if (!S.bChestCarrier && Kind == "SurferLeader" && Yes(One, TEXT("robbed")))
+		{
+			C.Newer.Robbed.Add(S.Id);
+			if (S.Kind) S.Model = 1;
+		}
 		S.bExtraRider = S.Info->bCrowd && !S.bChestCarrier && Yes(One, TEXT("extraRider"));
 		if (One->HasField(TEXT("part"))) S.Part = (float)Num(One, TEXT("part"), 0.01, 100.0);
 		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, 1e9, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
@@ -1255,7 +1330,8 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 			}
 			else
 			{
-				R.Surfers->WalkOn(S);
+				if (!Has(One, TEXT("mood")) || Whole(One, TEXT("mood")) == int32(ESurferMood::Ride))
+					R.Surfers->WalkOn(S);
 				if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("groggy")))
 				{
 					S.GroggyUntil = Now + Num(One, TEXT("groggy"), 0., 180.);
@@ -1269,8 +1345,17 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 				}
 			}
 		}
+		if (Has(One, TEXT("mood")))
+		{
+			FMapKeep Read(One.ToSharedRef(), true);
+			SurferKeep::Fighter(Read, S, Now, R.Roads.Roads.Num() - 1, R.Towers.Num() - 1);
+			if (S.TankSlot != INDEX_NONE && S.Mood == ESurferMood::HitTank) C.TakenSlots.Add(S.TankSlot);
+			else S.TankSlot = INDEX_NONE;
+		}
 		LoadedSurferIds.Add(S.Id);
 	}
+	C.NextId = NextId;
+	C.FillCells();
 	if (M->HasField(TEXT("handbags")))
 	{
 		// Replace any bags loaded from Picture() with the mid-wave moment's bags (which include fighting surfers).
@@ -1280,13 +1365,9 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		FHandbags::Load(R, *M, SnapTowers, LoadedSurferIds);
 	}
 	if (const TSharedPtr<FJsonObject> Fresh = Part(M, TEXT("fresh"))) R.Surfers->Fresh.LoadField(*Fresh);
-	// Last, because the map's event may hold somebody who is only there now, under a new number.
-	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld()))
-	{
-		TMap<int32, int32> NewIds;
-		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) NewIds.Add(i, LoadedSurferIds[i]);
-		MT->ApplyRestored(R, Now, MT->LastKept, &NewIds);
-	}
+	// Creating the actors above spent random numbers a second time.
+	C.Dice.Initialize(Seed);
+	return LoadedSurferIds;
 }
 
 // ---------------------------------------------------------------- trying things out

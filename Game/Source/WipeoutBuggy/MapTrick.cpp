@@ -348,11 +348,13 @@ TSharedRef<FJsonObject> AMapTricks::Kept(const TMap<int32, int32>* Who)
 	return Own;
 }
 
-void AMapTricks::PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Own)
+void AMapTricks::PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Own, const TArray<int32>& Ids)
 {
 	AMapTricks* Me = Get(InRound.GetWorld());
 	if (!Me) return;
 	Me->LastKept = Own;
+	Me->KeptIds.Reset();
+	for (int32 i = 0; i < Ids.Num(); ++i) if (Ids[i]) Me->KeptIds.Add(i, Ids[i]);
 	// A level that has just opened may still be loading its ground. Then the map's first step with this round picks it up.
 	Me->KeptFor = InRound.Serial; Me->bKeptWaits = true;
 	if (Me->Trick && InRound.Crowd() && InRound.Crowd()->Grid.IsLoaded()) Me->PickUp(InRound);
@@ -365,7 +367,8 @@ void AMapTricks::PickUp(ARoundGame& InRound)
 	Clock.Reset();
 	const int32 N = InRound.GetPhase() == ERoundPhase::Ready ? InRound.Wave() + 1 : InRound.Wave();
 	if (Plan && Plan->IsPast(N, InRound.WaveCount())) Clock.bHappened = true;
-	ApplyRestored(InRound, InRound.Crowd()->Clock(), LastKept);
+	ApplyRestored(InRound, InRound.Crowd()->Clock(), LastKept, &KeptIds);
+	KeptIds.Reset();
 }
 
 void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr<FJsonObject>& Own, const TMap<int32, int32>* Who)

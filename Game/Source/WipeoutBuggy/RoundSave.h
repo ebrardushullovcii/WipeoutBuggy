@@ -95,7 +95,9 @@ private:
 	void Write(bool bWaits, const UProfile* Me = nullptr);
 	/** What the writer has to say, once it's done. */
 	void Hear();
-	static TSharedRef<FJsonObject> Picture(const ARoundGame& Round, const UProfile& Me);
+	static TSharedRef<FJsonObject> Picture(const ARoundGame& Round, const UProfile& Me, bool bMoment = false);
+	static void SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O, const TSharedRef<FJsonObject>& M);
+	static TArray<int32> PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>& M);
 	/** The car, the surfers and the wave from the part "moment". */
 	static void PutMoment(ARoundGame& Round, const TSharedPtr<FJsonObject>& Moment);
 

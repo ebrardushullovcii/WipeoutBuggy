@@ -195,7 +195,7 @@ public:
 	/** For the round's save: the map's dice and what its trick names in Keep(). Empty before the trick has begun. */
 	TSharedRef<FJsonObject> Kept(const TMap<int32, int32>* Who = nullptr);
 	/** A saved round was put back, between two waves. Own is what Kept() gave then, or nothing for a save from before maps kept anything. */
-	static void PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Own);
+	static void PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Own, const TArray<int32>& Ids = {});
 	bool EventByHand() const { return bByHand; }
 	FString EventText() const;
 	/** The first and the last lines of every map's page: start the event now, and in which wave it comes by itself. */
@@ -245,6 +245,7 @@ private:
 	/** The round that LastKept belongs to, while its map hasn't read it yet. */
 	int32 KeptFor = -1;
 	bool bKeptWaits = false;
+	TMap<int32, int32> KeptIds;
 };
 
 template <class T> TFunction<void()> AMapTricks::Do(UTunePanel* Panel, TFunction<void(T&)> What)

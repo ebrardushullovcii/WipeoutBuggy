@@ -2734,6 +2734,64 @@ namespace
 		Expect(bFoundEscort, "mid-wave LoadOther preserves Queue EscortDelay");
 	}
 
+	static void TestContinueSurvivors(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("continued_leaders"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		FNonstop::bOn = true; FNonstop::bByHand = false;
+		R->WaveNow = 12;
+		R->StartWave();
+		R->SkipQueue();
+		R->WaveSize = 300;
+		ACrowd& C = *R->Surfers;
+		C.NextId = 78;
+		FSurfer& Leader = C.Spawn("SurferLeader", 0, 40.f, 0.f, 1.f, 1.f);
+		Leader.Mood = ESurferMood::HitTank;
+		Leader.TankSlot = 2; C.TakenSlots.Add(2);
+		C.Newer.Advance(.01f);
+		C.NextId = 100;
+		FSurfer& Mark = C.Spawn("SurferLeader", 0, 21.125f, 75.f, 1.f, 1.f);
+		Mark.bChestCarrier = true; Mark.SquareSlow = .35f; Mark.SquareSlowUntil = C.Clock() + 1.125;
+		Mark.Burn = 11.f; Mark.BurnUntil = C.Clock() + 2.25;
+		C.NextId = 401;
+		R->CheckEnd();
+		Expect(R->GetPhase() == ERoundPhase::Ready && C.Alive() == 2, "two leaders left between waves");
+		R->Nonstop.Advance(*R, .25f);
+		const float Left = R->Nonstop.Left();
+		const int32 Seed = C.Dice.GetCurrentSeed();
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P) && !R->FromMoment(), "loaded a paying checkpoint");
+		Expect(C.NextId == 401 && C.Dice.GetCurrentSeed() == Seed && R->Nonstop.Left() == Left, "same next ID, roll and countdown");
+		FSurfer* A = C.Find(78); FSurfer* B = C.Find(100);
+		if (!A || !B) { Expect(false, "both leaders still present by ID"); return; }
+		Expect(A->Mood == ESurferMood::HitTank && C.TakenSlots.Contains(2) && !C.Newer.Chests(*A, 0.f, 1.f), "a leader who lost his chest cannot drop another");
+		Expect(B->bChestCarrier && C.Newer.Chests(*B, 0.f, 1.f) == 1 && B->Along == 21.125f, "the marked leader still carries his own chest");
+		Expect(B->Slowed(C.Clock() + 1.) == .35f && !B->IsSlowed(C.Clock() + 1.2) && B->Burn == 11.f && B->BurnUntil == C.Clock() + 2.25, "special square and fire expire independently");
+	}
+
+	static void TestContinueBossMove(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("continued_boss"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->StartWave();
+		ACrowd& C = *R->Surfers;
+		C.NextId = 87;
+		FSurfer& S = C.Spawn("KiteCaptain", 0, 31.f, 0.f, 1.f, 1.f);
+		S.Boss.Act = EBossAct::Switch; S.Boss.Time = 1.25f; S.Boss.Road = 1;
+		S.Boss.Path = { 1500.f, 1890.f, 1210.f }; S.Boss.Wait[1] = 9.75f;
+		S.Boss.To = FVector2f(101.f, 202.f); S.Boss.Long = 3000.f;
+		R->News.WaveKills = 6; R->RiderCredit = 2.25f;
+		const int32 Seed = C.Dice.GetCurrentSeed();
+		const auto Snap = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
+		Expect(Snap && FRoundSave::Get().LoadOther(*R, *P, Snap.ToSharedRef()), "boss moment loads");
+		const FSurfer* Back = C.Find(87);
+		Expect(Back && Back->Boss.Act == EBossAct::Switch && Back->Boss.Time == 1.25f && Back->Boss.Path.Num() == 3 && Back->Boss.Path[1] == 1890.f && Back->Boss.Wait[1] == 9.75f, "captain keeps the flight and next move");
+		Expect(C.Dice.GetCurrentSeed() == Seed && R->News.WaveKills == 6 && R->RiderCredit == 2.25f, "spawning the captain again costs no roll or wave credit");
+	}
+
 	static void TestMomentBoards(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -4832,6 +4890,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
 		{ "continue_tower_savings", true, TestContinueTowerSavings },
+		{ "continue_surviving_leaders", true, TestContinueSurvivors },
+		{ "continue_boss_move", true, TestContinueBossMove },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
 		{ "moment_boards", true, TestMomentBoards },
 		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
