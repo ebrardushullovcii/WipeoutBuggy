@@ -1,6 +1,7 @@
 // Road Trip to drive in a browser: the game's own C++ on the small engine, as WebAssembly. page.html draws what these functions hand out.
 // It is for trying out how the mode plays, long before Unreal has the level. Nothing of the game knows about it.
 #include "Stage.h"
+#include "TripBook.h"
 #include "TripBot.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -121,6 +122,8 @@ OUT const float* trip_head()
 	Add(Eye->GetCameraLocation(), Eye->GetCameraRotation().Quaternion());
 	Add(Trip->Car()->GetActorLocation(), Trip->Car()->GetActorQuat());
 	Head.push_back(Trip->Car()->Camera->FieldOfView);
+	float Large = 1.f; for (const UStaticMeshComponent* M : Drawn) if (!M->bGarbage_ && M->GetOwner() == Trip->Car() && M->GetStaticMesh() && M->GetStaticMesh()->GetName() == TEXT("Body")) Large = float(M->GetComponentTransform().GetScale3D().Z);
+	Head.push_back(Large);
 	return Head.data();
 }
 
@@ -217,6 +220,31 @@ OUT const float* trip_fell(int* N)
 	*N = int(Out.size()); return Out.data();
 }
 
+namespace
+{
+	std::string Quote(const FString& V) { return "\"" + ToUtf8(*Clean(V)) + "\""; }
+	std::string Number(double V) { char B[40]; std::snprintf(B, sizeof B, "%.5g", V); return B; }
+	std::string Goal(const FTripGoal& G) { return "{\"title\":" + Quote(G.Title) + ",\"what\":" + Quote(G.What) + ",\"opens\":" + Quote(G.Opens) + ",\"now\":" + Number(G.Now) + ",\"need\":" + Number(G.Need) + ",\"done\":" + (G.bDone ? "1" : "0") + ",\"fresh\":" + (G.bNew ? "1" : "0") + "}"; }
+}
+
+/** The pages before a trip: cars, drivers, first weapons, challenges and records. They work before one is open. */
+OUT const char* trip_book()
+{
+	static std::string Out; const FTripBook& B = FTripBook::Get(); Out = "{"; const auto List = [](const char* Key, const TArray<FTripChoice>& All)
+	{
+		Out += std::string(Out.size() > 1 ? "," : "") + "\"" + Key + "\":["; bool bFirst = true;
+		for (const FTripChoice& C : All) { Out += std::string(bFirst ? "" : ",") + "{\"name\":" + Quote(C.Name.ToString()) + ",\"title\":" + Quote(C.Title) + ",\"what\":" + Quote(C.What) + ",\"how\":" + Quote(C.How) + ",\"now\":" + Number(C.Now) + ",\"need\":" + Number(C.Need) + ",\"open\":" + (C.bOpen ? "1" : "0") + ",\"on\":" + (C.bPicked ? "1" : "0") + "}"; bFirst = false; }
+		Out += "]";
+	};
+	List("cars", B.Cars()); List("drivers", B.Drivers()); List("weapons", B.Weapons());
+	Out += ",\"goals\":["; bool bFirst = true; for (const FTripGoal& G : B.Goals()) { Out += (bFirst ? "" : ",") + Goal(G); bFirst = false; }
+	Out += "],\"records\":["; bFirst = true; for (const FTripRecord& R : B.Records()) { Out += std::string(bFirst ? "" : ",") + "[" + Quote(R.Title) + "," + Quote(R.Value) + "," + (R.bNew ? "1" : "0") + "]"; bFirst = false; }
+	Out += "],\"car\":" + Quote(B.Car().ToString()) + "}"; return Out.c_str();
+}
+OUT int trip_pick(const char* Kind, const char* Name) { return FTripBook::Get().Pick(FName(FString(Kind)), FName(FString(Name))); }
+/** What stays between trips, for the browser to keep. What: 1 forgets everything, 2 opens everything. */
+OUT const char* trip_keep(const char* Was, int What) { static std::string Out; FTripBook& B = FTripBook::Get(); if (What == 1) B.Forget(); else if (What == 2) B.OpenAll(); else if (Was && *Was) B.Read(FString(Was)); Out = ToUtf8(*B.Text()); return Out.c_str(); }
+
 /** Everything that is written on the screen. */
 OUT const char* trip_text()
 {
@@ -228,8 +256,11 @@ OUT const char* trip_text()
 	Say("over", R.IsOver()); Say("finish", R.bAtFinish); Say("paused", R.bPauseTrip); Say("won", R.bWonTrip); if (R.NoticeLeft > 0) Say("say", R.Notice);
 	if (const FSurfer* B = R.Surfers->Find(R.BossId)) { Say("boss", B->Info->DisplayName); Say("bossHealth", B->Health / B->MaxHealth); }
 	std::string All;
-	for (const FCarried& W : R.Weapons->Load.Weapons) if (const FWeaponInfo* I = R.Weapons->Load.Weapon(W.Name)) All += (All.empty() ? "[\"" : ",[\"") + ToUtf8(*W.Name.ToString()) + "\",\"" + ToUtf8(*Clean(I->DisplayName)) + "\"," + std::to_string(W.Level) + "]";
-	for (const FCarried& W : R.Weapons->Load.Effects) if (const FEffectInfo* I = R.Weapons->Load.Effect(W.Name)) All += (All.empty() ? "[\"" : ",[\"") + ToUtf8(*W.Name.ToString()) + "\",\"" + ToUtf8(*Clean(I->DisplayName)) + "\"," + std::to_string(W.Level) + ",1]";
+	const auto Has = [&All](FName Name, const FString& Title, int32 Level, int Kind) { All += (All.empty() ? "[\"" : ",[\"") + ToUtf8(*Name.ToString()) + "\",\"" + ToUtf8(*Clean(Title)) + "\"," + std::to_string(Level) + "," + std::to_string(Kind) + "]"; };
+	for (const FCarried& W : R.Weapons->Load.Weapons) Has(W.Name, TripCards::Title(R.Weapons->Load, W.Name), W.Level, 0);
+	for (const FCarried& W : R.Weapons->Load.Effects) Has(W.Name, TripCards::Title(R.Weapons->Load, W.Name), W.Level, 1);
+	int Kind = 2; for (const TArray<FTripHas>* L : { &R.Meta.Stunted, &R.Meta.Souvenirs, &R.Meta.Rules }) { for (const FTripHas& H : *L) if (const FTripPart* P = TripCards::Find(H.Name)) Has(H.Name, P->Title, H.Count, Kind); ++Kind; }
+	Say("circle", R.Meta.Stunts.Circle); Say("snow", R.Meta.Stunts.Snow); Say("hops", R.Meta.Stunts.Hops); Say("shaves", R.Meta.Stunts.ShavesNeeded > 0 ? double(R.Meta.Stunts.Shaves) / R.Meta.Stunts.ShavesNeeded : 0.); Say("harder", R.Meta.DamageNow());
 	Text += ",\"has\":[" + All + "]";
 	if (R.IsOver() || R.bAtFinish || R.bPauseTrip)
 	{
@@ -238,17 +269,21 @@ OUT const char* trip_text()
 		for (const auto& D : Most) { const FWeaponInfo* I = R.Weapons->Load.Weapon(D.Key); char B[32]; std::snprintf(B, sizeof B, "%.0f", D.Value); L += (L.empty() ? "[\"" : ",[\"") + ToUtf8(*D.Key.ToString()) + "\",\"" + ToUtf8(*Clean(I ? I->DisplayName : D.Key.ToString())) + "\"," + B + "]"; }
 		Text += ",\"dealt\":[" + L + "]";
 	}
-	if (Chest.IsPicking())
+	if (R.IsOver() || R.bAtFinish)
 	{
-		Say("picked", R.SelectedCard); Say("cards", FString(!Chest.Asks().IsEmpty() ? TEXT("Merge weapons?") : Chest.IsFullChest() ? TEXT("One for the road") : R.bLevelPick ? TEXT("Level up!") : TEXT("Treasure!")));
-		std::string L; const auto Card = [&L](const FString& A, const FString& B, const FString& C, const FString& Icon = FString()) { L += (L.empty() ? "[\"" : ",[\"") + ToUtf8(*Clean(A)) + "\",\"" + ToUtf8(*Clean(B)) + "\",\"" + ToUtf8(*Clean(C)) + "\",\"" + ToUtf8(*Icon) + "\"]"; };
-		const FLoadout& Load = R.Weapons->Load;
-		if (!Chest.Asks().IsEmpty()) { for (int32 i = 0; i < FMath::Min(Chest.Asks().Num(), 3); ++i) if (const FWeaponInfo* I = Load.Weapon(Chest.Asks()[i])) Card(I->DisplayName, I->What, TEXT("Merge"), Chest.Asks()[i].ToString()); Card(TEXT("Keep both"), TEXT("Leave them separate and pick an upgrade."), TEXT("")); }
-		else if (Chest.IsFullChest()) { Card(TEXT("Repair 28%"), TEXT("Patch the car up here and now."), TEXT(""), TEXT("Repair")); Card(TEXT("Refill boost"), TEXT("Fill the tank for your next escape."), TEXT("")); Card(TEXT("Clear the road"), TEXT("Hit everybody within 32 metres."), TEXT("")); }
-		else for (const FOffer& O : Chest.Offers())
+		std::string L; for (const FTripGoal& G : FTripBook::Get().Fresh()) L += (L.empty() ? "" : ",") + Goal(G); Text += ",\"fresh\":[" + L + "]";
+		if (FTripGoal G; FTripBook::Get().Closest(G)) Text += ",\"closest\":" + Goal(G);
+	}
+	// A pick: what the trip's own cards say, and nothing else.
+	if (const TArray<FTripCard>& Cards = R.Meta.Cards(R); Chest.IsPicking() && !Cards.IsEmpty())
+	{
+		Say("picked", R.SelectedCard); Say("cards", R.Meta.Heading()); Say("about", int(R.Meta.About())); Say("all", R.Meta.TakesAll()); Say("rolls", R.Meta.RollsLeft()); Say("throws", R.Meta.ThrowsLeft()); Say("canRoll", R.Meta.CanRoll());
+		std::string L; for (int32 i = 0; i < Cards.Num(); ++i)
 		{
-			const FWeaponInfo* W = Load.Weapon(O.Name); const FEffectInfo* E = Load.Effect(O.Name);
-			Card(W ? W->DisplayName : E ? E->DisplayName : O.Name.ToString(), W ? W->What : E ? E->What : FString(), O.bEvolves ? FString(TEXT("Evolves now")) : FString::Printf(TEXT("%s, level %d"), O.bEffect ? TEXT("Effect") : TEXT("Weapon"), O.To), O.Name.ToString());
+			const FTripCard& C = Cards[i]; std::string One; const auto Add = [&One](const FString& V) { One += (One.empty() ? "[\"" : ",\"") + ToUtf8(*Clean(V)) + "\""; };
+			Add(C.Title); Add(C.What); Add(C.Detail); Add(C.Name.ToString()); Add(C.GoesWith);
+			for (const int V : { int(C.Rarity), int(C.Kind), int(C.bEvolves), int(C.bHeld), int(R.Meta.CanThrow(i)), int(C.From) }) One += "," + std::to_string(V);
+			L += (L.empty() ? "" : ",") + One + "]";
 		}
 		Text += ",\"deck\":[" + L + "]";
 	}

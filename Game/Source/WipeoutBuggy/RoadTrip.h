@@ -70,6 +70,7 @@ private:
 	friend class FTripTest;
 	friend struct FTripFoes;
 	friend struct FTripMeta;
+	friend struct FTripStunts;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
@@ -115,7 +116,10 @@ private:
 	void OfferLevel();
 	void Choose(int32 Index);
 	bool Press(const FKey& Key);
-	void ArrangeCards();
+	void OfferRule();
+	void Show(ETripPick About);
+	/** What the cards are about once every merge is answered. */
+	ETripPick Wanted = ETripPick::None;
 	void SaveTrip();
 	void Say(const FString& Line);
 };

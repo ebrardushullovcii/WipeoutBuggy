@@ -11,8 +11,10 @@ def take(name, *files, size=144):
 rows = lambda t: csv.DictReader(open(os.path.join(repo, 'data', t + '.csv'), encoding='utf-8'))
 for t in ('weapons', 'effects', 'super_weapons'):
     for r in rows(t): take(r['Name'], kebab(r['Name']), kebab(r['DisplayName'].replace(' ', '-')))
-for r in rows('cars'): take('Car' + r['Name'], 'car-' + kebab(r['Name']), size=192)
+for r in rows('cars'):
+    if r['Name'] != 'Buggy': take('Car' + r['Name'], 'car-' + kebab(r['Name']), size=192)
 for r in rows('drivers'): take('Driver' + r['Name'], 'driver-' + kebab(r['DisplayName'].replace(' ', '-')), 'driver-' + kebab(r['Name']), size=160)
 for n in ('repair', 'lock', 'check', 'xp-star', 'gamepad'): take(''.join(w.capitalize() for w in n.split('-')), n)
+there = os.path.join(repo, 'harness', 'web', 'art'); take('CarBuggy', 'buggy', size=192); there = os.path.join(repo, 'art', 'screens', 'unreal')
 take('Logo', 'logo', size=640)
 json.dump(icons, open(os.path.join(out, 'icons.json'), 'w'), separators=(',', ':')); print(len(icons), 'icons', os.path.getsize(os.path.join(out, 'icons.json')) // 1000, 'kB. None for', none)

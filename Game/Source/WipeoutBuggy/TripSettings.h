@@ -7,6 +7,9 @@ namespace TripSettings
 	inline int32 Limit = 1000, BossGoal = 4, CardsGoal = 0, Seed = 0;
 	inline float Density = 1.f, BossPeriod = 180.f, GoalSeconds = 720.f, XpRate = 1.f, Speed = 1.f, Tough = 1.f, BossTough = 1.f;
 	inline float Tricks = 1.f, RowTime = 13.f, PrizeTime = 48.f;
+	/** How hard stunts hit, how often a card is one, how many cards can be rolled again or thrown out in a trip, and how many prizes a chest has at least. */
+	inline float StuntPower = 1.f, StuntShare = 1.f;
+	inline int32 Rolls = 2, Throws = 2, Prizes = 1;
 	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = false;
 	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.
 	inline float Scenery = 1.f, Belts = 9.f, Knock = .03f, Hold = 4.f;

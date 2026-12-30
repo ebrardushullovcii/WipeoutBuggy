@@ -16,7 +16,7 @@ struct FTripBot
 	{
 		ABuggyPawn& Car = *Trip.Buggy; FBuggyInput& In = Car.AutoInput; Car.bAutoDrive = true; In = FBuggyInput();
 		if (Trip.bAtFinish) { Trip.Press(EKeys::Enter); return; }
-		if (Trip.Loot()->IsPicking()) { if ((Wait += FApp::GetDeltaTime()) > 1.f) { Wait = 0.f; const int32 N = Trip.Loot()->Offers().Num(); Trip.Choose(Trip.Loot()->Asks().Num() ? 0 : Trip.Loot()->IsFullChest() ? 0 : N ? Dice.RandRange(0, N - 1) : 0); } return; }
+		if (Trip.Loot()->IsPicking()) { if ((Wait += FApp::GetDeltaTime()) > 1.f) { Wait = 0.f; const int32 N = Trip.Meta.Cards(Trip).Num(); Trip.Choose(Trip.Meta.About() == ETripPick::Merge ? 0 : N ? Dice.RandRange(0, N - 1) : 0); } return; }
 		if (Who == "still") return;
 		const FBuggyState& S = Car.GetState(); In.Throttle = 1.f;
 		if (Who == "straight") { In.bBoost = S.Boost > .3f; return; }
