@@ -2254,6 +2254,13 @@ namespace
 		Expect(!FRaceFeel::Counts(), "and not with faster cars from F1");
 		FRaceFeel::bFast = false; FRaceFeel::LongerNow = 1.f; FRaceFeel::Road = nullptr;
 		Expect(FRaceFeel::RecordOf("SaltRush") == FName("SaltRush") && FRaceFeel::RecordNow("SaltRush") == FName("SaltRush") && FRaceFeel::Counts(), "with the switch off the old time is back");
+		FRaceFeel::RealSpeed = Speed;
+		FRaceFeel::LongerNow = .8f;
+		Expect(!FRaceFeel::Counts(), "shortening the course cannot overwrite the original time");
+		FRaceFeel::LongerNow = 1.1f;
+		Expect(!FRaceFeel::Counts(), "a custom length from a report cannot beat the standard stretched time on retry");
+		FRaceFeel::LongerNow = FRaceFeel::UsualLonger;
+		Expect(FRaceFeel::Counts(), "the usual stretched track still counts even with the next race set to short");
 		FRaceFeel::bFast = bWas; FRaceFeel::RealSpeed = Speed; FRaceFeel::LongerNow = Long; FRaceFeel::Road = Road;
 	}
 
