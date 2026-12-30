@@ -290,6 +290,18 @@ public:
 		}, 250);
 		if (K.Reads()) Trail.RemoveAll([](const FTrail& T) { return T.Points.Num() < 2; });
 		K.Who(TEXT("onLane"), OnLane);
+		// The crowd moves before the map's first tick. Without a route it leaves the
+		// lane immediately, even though the mown ground itself is already back.
+		bool bRouted = !Lanes.Way.empty();
+		K(TEXT("routed"), bRouted);
+		K(TEXT("routeWait"), Wait, -1e7f, 1.f);
+		if (K.Reads() && Field.IsThere() && (bRouted || OnLane.Num()))
+		{
+			Lanes.Waves = FMath::RoundToInt(CornTrick::LaneWaves.Get());
+			Lanes.Detour = CornTrick::Detour;
+			Lanes.bDirty = true;
+			Lanes.Update();
+		}
 	}
 	virtual void Restored() override
 	{
