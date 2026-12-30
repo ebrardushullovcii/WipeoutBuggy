@@ -112,11 +112,15 @@ struct FRaceFeel
 	static void NeedBlur(bool bNeed);
 	/** The same for bending the picture: how much, and 0 gives it back. */
 	static void NeedBend(float Much);
+	/** The car calls this when it leaves with its race. The engine's settings outlive every level, so a round would keep them. */
+	/** Has a race asked the engine for blur or a bent picture, and nobody given it back yet? */
+	static bool IsAsking() { return bAskedBlur || bAskedBend; }
+	static void GiveBack() { NeedBlur(false); NeedBend(0.f); ToCar = 0.f; bLens = false; }
 
 private:
 	static FName RecordName(FName Track, bool bLong, bool bLonger) { return bLong ? FName(*(Track.ToString() + TEXT("Long"))) : bLonger ? FName(*(Track.ToString() + TEXT("Fast"))) : Track; }
 	/** Where the lens is, which way it looks on the map, and how far ahead of it the player's car is, in cm. 0 when rivals keep their size, as when looking behind. */
 	static inline FVector Lens = FVector::ZeroVector, LensWay = FVector::ForwardVector;
 	static inline float ToCar = 0.f;
-	static inline bool bLens = false;
+	static inline bool bLens = false, bAskedBlur = false, bAskedBend = false;
 };

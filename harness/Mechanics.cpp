@@ -2236,6 +2236,14 @@ namespace
 		}
 		std::printf("Race feel in a round, off against twice as strong: camera %.3f cm, view %.4f degrees, wind %.4f, top speed %.3f apart\n", Eye, Fov, Wind, Top);
 		Expect(Drives[0].Num() == 360 && Drives[1].Num() == 360, "Race feel: a drive ended early");
+		// A race asks the engine for motion blur and a bent picture, and both outlive every level. The car has to give them back when it goes, or the next round keeps them.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 1231);
+		if (!Car) return;
+		Car->RaceNow.bOn = true; FRaceFeel::NeedBlur(true); FRaceFeel::NeedBend(0.5f);
+		Expect(FRaceFeel::IsAsking(), "Race feel: the test couldn't ask for the race look");
+		Car->Destroy();
+		Expect(!FRaceFeel::IsAsking(), "Race feel: a round after a race still has its motion blur or its bent picture");
 		Expect(Eye < 0.1 && Fov < 0.001 && Wind < 0.0001 && Top < 0.001, "Race feel: it changes a round");
 		FRaceFeel::Strength = Was[0]; FRaceFeel::Low = Was[1]; FRaceFeel::Near = Was[2]; FRaceFeel::Blur = Was[3]; FRaceFeel::RealSpeed = Was[4]; FRaceFeel::bFast = true;
 	}
