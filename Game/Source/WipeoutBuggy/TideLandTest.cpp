@@ -1,6 +1,6 @@
 // -TideLand=0: shows one island of Tower Defense by itself and takes pictures of it.
 //
-//   <any map> -game -TideLand=<island> [-TideShots=play+low+close] [-TideWait=90] [-TideTag=name]
+//   <any map> -game -TideLand=<island, or several as 0+3+7> [-TideShots=play+low+close] [-TideWait=90] [-TideTag=name]
 //
 // Only the map's light and sky stay. -TideLand=-1 keeps the map itself, to compare with. Pictures go to Saved/TideLand. play is the view of the game, low and close go nearer, coast looks along the beach, top straight down.
 #include "CoreMinimal.h"
@@ -45,7 +45,8 @@ namespace TideLandTestLocal
 		{ TEXT("top"), { 740, 545 }, -89.9f, 0, 330, 30 },
 	};
 	static TWeakObjectPtr<ACameraActor> Cam;
-	static TArray<int32> Todo;
+	static TArray<int32> Todo, All, Isles;
+	static TWeakObjectPtr<ATideLand> Land;
 	static int32 Waited = 0, Wait = 90, Island = 0;
 	static FString Tag;
 
@@ -69,14 +70,21 @@ namespace TideLandTestLocal
 		if (!Cam.IsValid())
 		{
 			if (++Waited < 10) return;
-			if (Island >= 0) { Empty(World); World->SpawnActor<ATideLand>()->Show(Island); }
+			Island = Isles[0]; Isles.RemoveAt(0); Todo = All;
+			if (Island >= 0) { Empty(World); Land = World->SpawnActor<ATideLand>(); Land->Show(Island); }
 			Cam = World->SpawnActor<ACameraActor>();
 			Cam->GetCameraComponent()->bConstrainAspectRatio = false;
 			Waited = 0;
 		}
 		if (Player->GetViewTarget() != Cam.Get()) Player->SetViewTarget(Cam.Get());
 		if (UGameViewportClient* View = World->GetGameViewport()) View->bDisableWorldRendering = false; // the menu switches it off
-		if (Todo.IsEmpty()) { if (++Waited > 20) FPlatformMisc::RequestExit(false); return; }
+		if (Todo.IsEmpty())
+		{
+			if (++Waited < 3) return; // the last picture is still being written
+			if (Isles.IsEmpty() || !Land.IsValid()) { if (Waited > 8) FPlatformMisc::RequestExit(false); return; }
+			Island = Isles[0]; Isles.RemoveAt(0); Todo = All; Waited = 0;
+			Land->Show(Island);
+		}
 		const FView& V = Views[Todo[0]];
 		const FRotator Turn(V.Pitch, V.Yaw, 0);
 		Cam->SetActorLocationAndRotation(FVector(ATideLand::ToWorld(V.At), 0) - Turn.Vector() * V.Far * 100.f, Turn);
@@ -88,11 +96,14 @@ namespace TideLandTestLocal
 
 	static FDelayedAutoRegisterHelper Start(EDelayedRegisterRunPhase::EndOfEngineInit, []
 	{
-		if (!FParse::Value(FCommandLine::Get(), TEXT("TideLand="), Island)) return;
-		FString Names = TEXT("play");
+		FString Which, Names = TEXT("play");
+		if (!FParse::Value(FCommandLine::Get(), TEXT("TideLand="), Which)) return;
 		FParse::Value(FCommandLine::Get(), TEXT("TideShots="), Names); FParse::Value(FCommandLine::Get(), TEXT("TideWait="), Wait); FParse::Value(FCommandLine::Get(), TEXT("TideTag="), Tag);
-		TArray<FString> Parts; Names.ParseIntoArray(Parts, TEXT("+"));
-		for (const FString& P : Parts) for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Views)); ++i) if (P == Views[i].Name) Todo.Add(i);
+		TArray<FString> Parts; Which.ParseIntoArray(Parts, TEXT("+"));
+		for (const FString& P : Parts) Isles.Add(FCString::Atoi(*P));
+		if (Isles.IsEmpty()) return;
+		Names.ParseIntoArray(Parts, TEXT("+"));
+		for (const FString& P : Parts) for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Views)); ++i) if (P == Views[i].Name) All.Add(i);
 		FWorldDelegates::OnWorldTickStart.AddStatic(&Tick);
 	});
 }
