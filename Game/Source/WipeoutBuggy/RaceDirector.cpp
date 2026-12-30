@@ -579,7 +579,7 @@ void ARaceDirector::Drive(float Dt)
 
 void ARaceDirector::Watch(float Dt)
 {
-	const float Water2 = R("FallSeconds");
+	const float WashSeconds = R("FallSeconds");
 	const ARaceBelts* Belts = ARaceBelts::Of(GetWorld());
 	for (FRacer& X : Racers)
 	{
@@ -653,8 +653,10 @@ void ARaceDirector::Watch(float Dt)
 		}
 		if (X.Away <= 0.f && X.OffCut < 0 && P.S >= LineFor(X) && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
 	}
-	const bool bAway = PlayerId >= 0 && Racers[PlayerId].Fall > 0.f;
-	Wipe = FMath::FInterpConstantTo(Wipe, bAway ? 1.f : 0.f, Dt, bAway ? 1.f / FMath::Max(Water2 * 0.7f, 0.1f) : 3.5f);
+	// Keep the wave moving during a long fall. Only cover the whole screen as the car returns.
+	const float Left = PlayerId >= 0 ? Racers[PlayerId].Fall : 0.f;
+	const float WashSpeed = (1.f - Wipe) / FMath::Max(Left - WashSeconds * 0.3f, Dt);
+	Wipe = FMath::FInterpConstantTo(Wipe, Left > 0.f ? 1.f : 0.f, Dt, Left > 0.f ? WashSpeed : 3.5f);
 }
 
 void FRacer::PlanRecovery(const ARaceTrack& Road, float TopSpeed, ERaceRecovery Cause)
@@ -688,7 +690,7 @@ void FRacer::PlanRecovery(const ARaceTrack& Road, float TopSpeed, ERaceRecovery 
 		}
 	}
 	// Only a real fall or hit over a hole can move a car forward. Pay for the missing
-	// metres at ordinary driving pace on top of the same penalty as on solid ground.
+	// metres and the landing on top of the same penalty as on solid ground.
 	const float Skip = BackCut < 0 ? FMath::Max(0.f, BackS - From) : 0.f;
 	const float Wait = (bOut ? R("WipeoutSeconds") : R("FallSeconds")) + Skip / FMath::Max(TopSpeed * R("ReturnPace"), 1.f);
 	if (bOut) Down = Wait; else Fall = Wait;
