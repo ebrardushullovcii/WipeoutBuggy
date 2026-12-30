@@ -5,7 +5,7 @@
 
 namespace Tide
 {
-	void Match::Begin(int Which, int Difficulty)
+	void Match::Begin(int Which, int Difficulty, int Extra, unsigned Seed)
 	{
 		const Rules Settings = Tune;
 		*this = Match();
@@ -16,6 +16,8 @@ namespace Tide
 		Road = Roads.front();
 		Life = Full = Grades[Level].Lives;
 		Coins = Grades[Level].Coins;
+		Play = std::clamp(Extra, 0, Twisted-1);
+		Bend(Seed);
 	}
 	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
 	int Match::Dry() const
@@ -34,6 +36,7 @@ namespace Tide
 		State = Phase::Running;
 		++Wave; Sent = Turn = 0; WaveAge = 0;
 		Out.assign(Next().Groups.size(), 0);
+		if (Rule().Parade && Wave%5 == 0) Coming.push_back({ Van + std::min(King-Van, Wave/7), 1, -1 });
 		return true;
 	}
 	void Match::Skip(int Number)
@@ -74,7 +77,7 @@ namespace Tide
 	}
 	int Match::Build(int Type, Point P)
 	{
-		if (Finished() || Type < 0 || Type >= Kinds || !Afford(Kits[Type].Cost) || Ground(P) != Site::Clear) return -1;
+		if (Finished() || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Kits[Type].Cost) || Ground(P) != Site::Clear) return -1;
 		Coins -= Kits[Type].Cost;
 		Structure T;
 		T.Type = Type; T.Pos = P; T.Paid = Kits[Type].Cost; T.Prefer = Kits[Type].First; T.Id = ++Ids;
@@ -85,7 +88,7 @@ namespace Tide
 	}
 	bool Match::Ring()
 	{
-		if (State != Phase::Running || Charge < 30 || Surge >= 0) return false;
+		if (State != Phase::Running || Rule().Pure || Charge < 30 || Surge >= 0) return false;
 		Charge = 0;
 		for (auto& U : Pack) U.Washed = false;
 		Surge = 0;
@@ -102,7 +105,7 @@ namespace Tide
 			while (Out[I] < G.Count && WaveAge >= G.At + Out[I]*G.Gap)
 			{
 				Spawn(G.Type, 0, G.Road);
-				++Out[I]; ++Sent;
+				++Out[I]; ++Sent; Calm = WaveAge;
 			}
 		}
 	}
@@ -119,7 +122,7 @@ namespace Tide
 		const Trail& R = Roads[U.Way];
 		U.Along = std::clamp(Along,0.f,R.Length-1);
 		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
-		U.Health = U.Max = Visitors[Type].Health * Growth(Wave, U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health;
+		U.Health = U.Max = Visitors[Type].Health * Growth(Wave, U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
 		// A boss is one long fight, and on a short road there is less time for it.
 		if (U.Boss()) U.Health = U.Max *= std::clamp(R.Length / Islands[Map].Pace / 3200, .42f, 1.f);
 		Meet(U);
@@ -229,11 +232,16 @@ namespace Tide
 		Coming.clear();
 		for (const Late& K : Young) Spawn(K.Type,std::max(1.f,K.Along),K.Way);
 		if (Life <= 0) { State = Phase::Lost; return; }
-		if (!Pack.empty() || Sent < Total()) return;
-		Saved = int((62 + Wave*5) * Tune.Income);
+		if (Sent < Total()) return;
+		// Without breaks the next wave comes while the last one is still walking.
+		const bool bOn = Rule().Nonstop && Special.Count == 0 && WaveAge > Calm+5 && (Wave < Last() || Endless);
+		if (!Pack.empty() && !bOn) return;
+		Saved = int((62 + Wave*5) * Pay());
 		Saved += Evening();
 		Coins += Saved;
-		Surge = -1; Special.Count = 0;
+		Special.Count = 0;
+		if (Pack.empty()) Surge = -1;
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
+		if (bOn) Send();
 	}
 }

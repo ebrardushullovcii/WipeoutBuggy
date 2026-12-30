@@ -18,8 +18,8 @@ namespace Tide
 		{ "Max Volume", "max", "Big talk", "Audiobook", "Never shoots. Towers around him hit harder and stay awake.", 120, 200, 1, 0, 0, false },
 		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the path. Armour doesn't help.", 80, 165, 1.7f, 15, Spine, false },
 		{ "Sublet", "sublet", "Property", "Always moving", "Pinches whoever has the most health.", 115, 210, 1.4f, 36, Blow, false, Aim::Strong },
-		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 110, 205, 2.8f, 13, Blow, false },
-		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back up the path.", 100, 185, 2.6f, 10, Blow, false },
+		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 110, 205, 2.8f, 9, Blow, false },
+		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back up the path.", 100, 185, 2.5f, 14, Blow, false },
 		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 150, 170, 2.4f, 0, Blow, true, Aim::Strong }
 	};
 	const int StepCost[Steps] = { 45, 75, 150, 330, 700, 1500 };
@@ -96,7 +96,7 @@ namespace Tide
 			  { "Size XXXL", "Shirts fit the big ones now" }, { "Trophy cabinet", "Every wipeout adds time to the shirt" }, { "Transfer of the Century", "Ability: sign a boss for a few seconds", 45 } } },
 		{ // Norbert
 			{ { "Group ticket", "Two at a time" }, { "Scenic view", "The detour gets longer" }, { "Roundabout", "They walk round in a circle first" },
-			  { "Guided tour", "Four at a time, too busy looking to protect themselves" }, { "Coach parties", "The big ones follow the sign too" }, { "Spaghetti Junction", "Ability: everyone in reach goes round in circles", 40 } },
+			  { "Guided tour", "Five at a time, too busy looking to protect themselves" }, { "Coach parties", "Eight at a time, and the big ones follow too" }, { "Spaghetti Junction", "Ability: everyone in reach goes round in circles", 40 } },
 			{ { "Heavy signs", "Falling signs hurt" }, { "Wet paint", "They slip on the line and slow down" }, { "The Number 9", "A bus drives up the path and takes nobody along" },
 			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every path", 35 } } },
 		{ // Clamantha
@@ -106,20 +106,20 @@ namespace Tide
 			  { "Better credit", "You may go 500 XP below zero" }, { "Repo men", "Takes the armour off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest surfer, a tenth of a boss", 20 } } }
 	};
 	const Recipe Recipes[Merges] = {
-		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 8, 0, 45, 1.2f, 0, .5f },
-		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 7, 0, 55, 0, 130, 0 },
+		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 8, 0, 100, 1.2f, 0, .5f },
+		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 7, 0, 130, 0, 130, 0 },
 		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune", "Spins its wheel and shocks every wet surfer on the island.", 7, Anywhere, 75, .3f, 0, 0 },
 		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 6, 120, 80, 1.6f, 0, 0 },
 		{ Ice, Fan, "Snow Globe", "snow-globe", "Traps a group in a giant snow globe and shakes it.", 6, 110, 110, 2.4f, 0, 0 },
-		{ Ice, Zap, "Frankenfridge", "frankenfridge", "Its snowmen come alive and march up the path hugging surfers.", 6.5f, 0, 50, .7f, 0, 0 },
+		{ Ice, Zap, "Frankenfridge", "frankenfridge", "Its snowmen come alive and march up the path hugging surfers.", 6.5f, 0, 20, .7f, 0, 0 },
 		{ Ice, Decoy, "Free Samples", "free-samples", "Stuck to a giant ice cream by their tongues. They take more damage.", 7, 125, 40, 3, 0, 0 },
 		{ Fan, Zap, "Bad Hair Day", "bad-hair-day", "Charges everyone up until they stick together. Flyers fall down.", 5.5f, 150, 85, .6f, 0, 0 },
 		{ Fan, Decoy, "Wacky Walter", "wacky-walter", "Nobody can look away until he slaps them back up the path.", 6, 130, 100, .5f, 240, 0 },
 		{ Zap, Decoy, "Bug Zapper", "bug-zapper", "Can't resist the pretty light. Bzzt! One XP extra for each.", 6, 140, 105, .4f, 0, 0 },
 		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom", "In at the bottom of the slide, out at the top. Even the big ones.", 6, 120, 150, .5f, 280, 0 },
 		{ Light, Guard, "Speed Trap", "speed-trap", "NO RUNNING! Everyone stops and pays a fine.", 7, 0, 55, 1.8f, 0, 0 },
-		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 6, 170, 80, 2.2f, 0, .4f },
-		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 7, 160, 70, 0, 200, 0 }
+		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 7, 170, 60, 2.2f, 0, .4f },
+		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 7, 160, 90, 0, 200, 0 }
 	};
 
 	static float Extra(const Arm& W)
@@ -184,7 +184,7 @@ namespace Tide
 	}
 	bool Match::Sell(int Index)
 	{
-		if (Finished() || !Valid(Index)) return false;
+		if (Finished() || !Valid(Index) || Rule().Pure) return false;
 		Coins += Towers[Index].Paid * 3 / 4;
 		const unsigned Id = Towers[Index].Id;
 		Things.erase(std::remove_if(Things.begin(), Things.end(), [Id](const Thing& X) { return X.Owner == Id; }), Things.end());
