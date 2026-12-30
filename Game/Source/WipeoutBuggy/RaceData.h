@@ -73,7 +73,7 @@ struct FRaceData
 	/** A course's own two numbers, or what the F1 menu says instead: how fast its rivals are, on the longer version or not, and how much of the waiting it wants. */
 	static FName PaceKey(FName Course, bool bLong) { return FName(*(TEXT("Pace") + Course.ToString() + (bLong ? TEXT("Long") : TEXT("")))); }
 	static FName WaitKey(FName Course) { return FName(*(TEXT("Wait") + Course.ToString())); }
-	float PlainPace(FName Course, bool bLong) const { const FRaceTrackRow& T = Track(Course); return bLong && T.RivalPaceLong > 0.f ? T.RivalPaceLong : T.RivalPace; }
+	float PlainPace(FName Course, bool bLong) const { if (const float* Set = Rules.Find(PaceKey(Course, bLong))) return *Set; const FRaceTrackRow& T = Track(Course); return bLong && T.RivalPaceLong > 0.f ? T.RivalPaceLong : T.RivalPace; }
 	float PaceOf(FName Course, bool bLong) const { const float* Mine = Tried.Find(PaceKey(Course, bLong)); return Mine ? *Mine : PlainPace(Course, bLong); }
 	float WaitOf(FName Course) const { const float* Mine = Tried.Find(WaitKey(Course)); return Mine ? *Mine : Track(Course).RivalWait; }
 	static FRaceData& Get();

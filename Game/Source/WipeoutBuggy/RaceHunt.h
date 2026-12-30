@@ -33,8 +33,8 @@ struct FRaceAttack
 class FRaceHunt
 {
 public:
-	/** Before a start. The top speed of the player's car in this race, and the one it has in the garage, in m/s. Faster races raise only the first. */
-	void Reset(float InCarTop, float InGarageTop);
+	/** Before a start. The top speed of the player's car in this race, and the one it has in the garage, in m/s. Faster races raise only the first. And how much of all garage upgrades it has, 0 to 1. */
+	void Reset(float InCarTop, float InGarageTop, float InUpgrades = 0.f);
 	/** Once a frame, before the rivals think. Fight is how aggressive they are, Level how fast they are on their own, 1 for as fast as the player's car. */
 	void Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId, float Clock, float Dt, float Fight, float Level);
 	/** Sends one rival at the player right now, whoever is in the best place for it. For the F1 menu. */
@@ -46,7 +46,9 @@ public:
 	float GetPace() const { return Pace; }
 	/** How many metres the rivals ahead still give back for the player's last mistake. */
 	float GetOwed() const { return Owed; }
-	void SetCarTop(float Top, float InGarageTop) { CarTop = Top; GarageTop = InGarageTop; }
+	void SetCarTop(float Top, float InGarageTop, float InUpgrades = 0.f) { CarTop = Top; GarageTop = InGarageTop; Upgrades = InUpgrades; }
+	/** What the rivals drive next to a car with these upgrades, as a share: they copy the player's speed but not all of what was bought. So every upgrade helps a little. */
+	float Copied() const;
 	/** How far before the finish the attacks on the player end. */
 	float PeaceMetres() const;
 	static const TCHAR* NameOf(EHuntMove Move);
@@ -71,7 +73,7 @@ private:
 	/** From 1 down to 0 over the last seconds before the finish, where nobody catches up any more. */
 	float HelpLeft(const FRacer* Me, const ARaceTrack& Road) const;
 
-	float CarTop = 21.f, GarageTop = 21.f, Normal = 19.f, Pace = 19.f;
+	float CarTop = 21.f, GarageTop = 21.f, Upgrades = 0.f, Normal = 19.f, Pace = 19.f;
 	/** Of the player's last mistake: metres still to give back, metres given or owed altogether, and seconds of clean driving since. */
 	float Owed = 0.f, Forgiven = 0.f, Clean = 100.f;
 	float Break = 0.f, Next = 0.f;

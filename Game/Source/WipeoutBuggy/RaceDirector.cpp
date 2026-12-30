@@ -223,6 +223,13 @@ void ARaceDirector::SetDriver(FName Who)
 	DressPlayer();
 }
 
+float ARaceDirector::Upgraded() const
+{
+	int32 Has = 0, Most = 0;
+	for (const TPair<FName, int32>& Part : FCarModel::Levels(2)) { Has += FMath::Clamp(RaceLevels.FindRef(Part.Key), 0, Part.Value); Most += Part.Value; }
+	return Most > 0 ? float(Has) / Most : 0.f;
+}
+
 void ARaceDirector::DressPlayer()
 {
 	// The car from the garage, with everything the player bought for it. Tests and the F1 menu's own cars stay as they are.
@@ -339,7 +346,7 @@ void ARaceDirector::Restart()
 		Plates[i]->SetVisibility(true);
 	}
 	DressPlayer();
-	Hunt.Reset(PlayerTuning().TopSpeed, GarageTop > 0.f ? GarageTop : PlayerTuning().TopSpeed);
+	Hunt.Reset(PlayerTuning().TopSpeed, GarageTop > 0.f ? GarageTop : PlayerTuning().TopSpeed, Upgraded());
 	// Cones and tires that got knocked over stand up again.
 	if (Loose.IsEmpty()) for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("Drum")) Loose.Add({ *It, It->GetActorTransform() });
 	for (const TPair<TWeakObjectPtr<AStaticMeshActor>, FTransform>& L : Loose)
@@ -387,7 +394,7 @@ void ARaceDirector::Tick(float Dt)
 	if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning && PlayerId >= 0 && !IsTest())
 	{
 		DressPlayer();
-		Hunt.SetCarTop(PlayerTuning().TopSpeed, GarageTop > 0.f ? GarageTop : PlayerTuning().TopSpeed);
+		Hunt.SetCarTop(PlayerTuning().TopSpeed, GarageTop > 0.f ? GarageTop : PlayerTuning().TopSpeed, Upgraded());
 		for (FRacer& X : Racers) if (X.Rival) { X.Rival->TuneTo(X.Type, PlayerTuning()); TellTop(X); }
 	}
 

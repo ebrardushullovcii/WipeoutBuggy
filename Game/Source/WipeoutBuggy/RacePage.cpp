@@ -142,6 +142,9 @@ namespace RacePage
 		Rule(P, TEXT("After a mistake: clean driving until the next one counts again"), TEXT(" s"), "MistakeNew", 1, 0, 60, 0, 1);
 		P.Action(TEXT("What they still give back right now"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f m"), R->GetHunt().GetOwed()) : FString(); }).OnlyShown();
 		Rule(P, TEXT("A rival you hit doesn't chase you for"), TEXT(" s"), "HitLasts", 1, 0, 60, 0, 1);
+		Rule(P, TEXT("And drives at this much of its speed until then"), TEXT("%"), "HitPace", 5, 30, 100, 0, 100);
+		Rule(P, TEXT("Fully upgraded car: how much slower than you that makes them"), TEXT("%"), "UpgradeEdge", 1, 0, 50, 0, 100);
+		P.Action(TEXT("Your upgrades, and how fast they drive for it"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f%% of all, they drive at %.1f%%"), R->Upgraded() * 100.f, R->GetHunt().Copied() * 100.f) : FString(); }).OnlyShown();
 		Rule(P, TEXT("How far ahead they take it easy"), TEXT(" m"), "EaseMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How far ahead they stop waiting for you"), TEXT(" m"), "LostMetres", 10, 20, 1000, 0, 1);
 		Rule(P, TEXT("They ease off when the flood carries them, up to"), TEXT("%"), "CarriedMost", 10, 100, 400, 0, 100);

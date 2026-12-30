@@ -93,6 +93,8 @@ public:
 	/** One rival goes for the player right now. Returns false if nobody is close enough. */
 	bool SendRival(EHuntMove Move) { return Phase == ERacePhase::Race && Hunt.Send(Racers, *Track, PlayerId, Move); }
 	const FRaceHunt& GetHunt() const { return Hunt; }
+	/** How much of all garage upgrades the player's car has in this race, 0 to 1. */
+	float Upgraded() const;
 	/** The player is about to reach the finish. Nobody attacks or throws anything then, because there's no time left to make up for it. */
 	bool IsLastPeace() const { return PlayerId >= 0 && Racers[PlayerId].Spot.S > Track->Length - Hunt.PeaceMetres(); }
 	/** From the F1 menu, all as shares of normal. */

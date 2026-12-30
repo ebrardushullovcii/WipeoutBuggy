@@ -27,11 +27,14 @@ const TCHAR* FRaceHunt::NameOf(EHuntMove Move)
 	return Names[(int32)Move];
 }
 
-void FRaceHunt::Reset(float InCarTop, float InGarageTop)
+float FRaceHunt::Copied() const { return 1.f - FMath::Clamp(Num(TEXT("UpgradeEdge")), 0.f, 0.5f) * FMath::Clamp(Upgrades, 0.f, 1.f); }
+
+void FRaceHunt::Reset(float InCarTop, float InGarageTop, float InUpgrades)
 {
 	*this = FRaceHunt();
 	CarTop = InCarTop;
 	GarageTop = InGarageTop;
+	Upgrades = InUpgrades;
 	Normal = Pace = CarTop * 0.9f;
 }
 
@@ -168,14 +171,15 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	const float Chase = Gap < 0.f ? Part * FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")) * Farther(), 1.f), 1.f), FMath::Max(Num(TEXT("CatchUpCurve")), 0.1f)) : 0.f;
 	X.Eager = Me ? Chase * (1.f - Fade) : 0.f;
 	// A mistake of the player's slows down whoever is ahead, so it can be made up for. Whoever is behind doesn't wait for anybody and drives past.
-	const float Base = Me && Gap < 0.f ? Normal : Pace;
+	// A rival the player has just hit drives slower for a while, so a ram gains ground.
+	const float Base = (Me && Gap < 0.f ? Normal : Pace) * (Me ? Copied() * (X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f) : 1.f);
 	float Share = Gap > 0.f ? FMath::Lerp(Ahead, Far, FMath::SmoothStep(0.f, Ease, Gap) - FMath::SmoothStep(FMath::Max(Lost * 0.5f, Ease), Lost, Gap))
 		: FMath::Lerp(Ahead, Behind, Chase);
 	Share *= X.Row.Pace;
 	if (Gap > 0.f) Share = FMath::Min(Share, Ahead);
 	float Want = Base * Share;
 	// What this rival can do without any of that. On the last stretch that's all it gets, so whoever drives better wins.
-	const float Own = X.CarTop * Level * X.Row.Pace;
+	const float Own = X.CarTop * Level * X.Row.Pace * (Me ? Copied() * (X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f) : 1.f);
 	if (!Me) Want = Own * FMath::GetMappedRangeValueClamped(FVector2f(-80.f, 80.f), FVector2f(1.08f, 0.92f), Gap);
 	else Want = FMath::Lerp(Want, FMath::Min(Want, Own), Fade);
 	// Slowly up and down, so nobody sees it happen
