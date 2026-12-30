@@ -66,8 +66,8 @@ namespace BossPages
 		Drop(P, Panel, N);
 		Move(P, Panel, TEXT("Opens the doors now"), N, EBossAct::DoorsOpen);
 		Move(P, Panel, TEXT("Rams you now"), N, EBossAct::Warn);
-		Line(P, TEXT("Lets surfers out every"), TEXT("s"), TEXT("SurfVan_DropEvery"), 0.5, 2, 30, 1);
-		Line(P, TEXT("How many at a time"), TEXT(""), TEXT("SurfVan_DropCount"), 1, 0, 20, 0);
+		Line(P, TEXT("Seconds per load (two loads per stop)"), TEXT("s"), TEXT("SurfVan_DropEvery"), 0.5, 2, 30, 1);
+		Line(P, TEXT("Surfers per load"), TEXT(""), TEXT("SurfVan_DropCount"), 1, 0, 20, 0);
 		Line(P, TEXT("Rams every"), TEXT("s"), TEXT("SurfVan_ChargeEvery"), 1, 2, 60, 0);
 		Line(P, TEXT("Only when you are this close"), TEXT("m"), TEXT("SurfVan_ChargeRange"), 5, 10, 100, 0);
 		Line(P, TEXT("How fast it rams"), TEXT("m/s"), TEXT("SurfVan_ChargeSpeed"), 1, 5, 40, 0);
@@ -138,7 +138,7 @@ namespace BossPages
 		Line(P, TEXT("Big wave: damage to towers"), TEXT(""), TEXT("SurferKing_WaveKnock"), 5, 0, 500, 0);
 		Line(P, TEXT("Big wave: how close to him towers feel it"), TEXT("m"), TEXT("SurferKing_WaveTowers"), 1, 0, 80, 0);
 		Line(P, TEXT("Surfers jump off every"), TEXT("s"), TEXT("SurferKing_DropEvery"), 0.5, 2, 60, 1);
-		Line(P, TEXT("How many at a time"), TEXT(""), TEXT("SurferKing_DropCount"), 1, 0, 40, 0);
+		Line(P, TEXT("Surfers per load"), TEXT(""), TEXT("SurferKing_DropCount"), 1, 0, 40, 0);
 		Line(P, TEXT("His robe tears below"), TEXT("% health"), TEXT("SurferKing_Step1"), 1, 0, 100, 0, 100);
 		Line(P, TEXT("He gets angry below"), TEXT("% health"), TEXT("SurferKing_Step2"), 1, 0, 100, 0, 100);
 		Line(P, TEXT("Angry: big wave every"), TEXT("s"), TEXT("SurferKing_AngryWave"), 1, 4, 60, 0);
