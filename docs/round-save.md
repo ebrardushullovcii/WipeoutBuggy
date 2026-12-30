@@ -46,6 +46,7 @@ If the game closes during an ending, **Continue** starts that ending again with 
 | Knocked out, health, savings, goal, free upgrade | As they were. In rounds from before towers had savings, the old bar becomes savings and a waiting free upgrade is still one of any size |
 | Clamantha's vault, Whistler's rescue | The XP in it, and the wave from which he rescues again |
 | What a merge cost and a coupon saved | Counts when the tower is sold |
+| Firing order, aim and timing | A tower on a special square keeps its bonuses and remaining charge. A cannonball or snowball already in the air continues to its target |
 
 **The finds** give what they have to give once per round: the duck, the castle, the leap, the fishing and the wheel. What was won and not handed out yet comes back, and so do the wheel's blessing and curse.
 

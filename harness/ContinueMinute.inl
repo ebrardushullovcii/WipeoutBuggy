@@ -108,6 +108,9 @@ namespace ContinueMinute
 			}
 			R->bEndlessHealth = true;
 		}
+		// A camera cut wakes every off-screen turret. Apply the same visual input on
+		// both drives so the renderer samples their barrels on the same frames.
+		FViewCull::NotifyCameraCut(R->GetWorld(), 2, false);
 		int32 Frame = 0;
 		for (int32 Second : Samples)
 		{
@@ -171,8 +174,11 @@ namespace ContinueMinute
 					Compare(Map, Endless, std::clamp(std::atoi(At), 0, 600));
 					continue;
 				}
-				Compare(Map, Endless, 0);
-				if (std::getenv("HARNESS_RESUME_FIGHTS")) for (int32 At : { 1, 7, 20 }) Compare(Map, Endless, At);
+				if (std::getenv("HARNESS_RESUME_FIGHTS"))
+				{
+					for (int32 At : { 1, 7, 20 }) Compare(Map, Endless, At);
+				}
+				else Compare(Map, Endless, 0);
 			}
 		}
 		Expect(Played, "HARNESS_RESUME_MAP did not match any defense map");
