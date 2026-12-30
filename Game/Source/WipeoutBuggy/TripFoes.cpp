@@ -2,6 +2,7 @@
 // throw things to where it will be, or climb aboard. Everything that hurts a lot shows first where it will hit.
 #include "TripFoes.h"
 #include "Arsenal.h"
+#include "BossMoves.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "LootField.h"
@@ -83,12 +84,12 @@ bool FTripFoes::Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& Fr
 	const double Clock = Trip.Surfers->Clock();
 	// One at a time. Two things that land together count once, so a mistake costs a bit of health and never the trip.
 	if (Clock < HitRest || Damage <= 0.f) return false;
-	HitRest = Clock + .7;
+	HitRest = Clock + FMath::Max(.7f - .04f * Late(Trip), .3f);
 	const float Was = Trip.Health;
 	// The first boss teaches, the later ones hurt.
 	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(By); Its && Its->bBoss) Damage *= FMath::Min(.65f + .15f * Trip.BossCount, 1.3f);
 	// Later minutes hit harder, but never as fast as the crowd's health grows.
-	Trip.HurtCar(Damage * TripSettings::Danger * (1.f + .06f * Trip.News.RoundSeconds / 60.f), TEXT("Trip ") + By.ToString(), Who);
+	Trip.HurtCar(Damage * TripSettings::Danger * (1.f + .05f * Trip.News.RoundSeconds / 60.f) * LateHits(Trip), TEXT("Trip ") + By.ToString(), Who);
 	Hurts.FindOrAdd(By) += Was - Trip.Health;
 	ABuggyPawn& Car = *Trip.Buggy;
 	Car.Shake(.6f);
@@ -264,8 +265,65 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 	if (Aboard) Trip.Buggy->Bump(FMath::Pow(.93f, Aboard * Dt * 10.f * .35f), 9.f);
 	Working.Reset();
 	for (const FSurfer& S : C.Surfers) if (!S.bDead) ++Working.FindOrAdd(S.Info->Name);
+	Endless(Trip, Dt);
 	MoveLines(Trip, Dt);
 	MoveDangers(Trip);
+}
+
+// ---------------------------------------------------------------- after the win
+
+float FTripFoes::Late(const ARoadTrip& Trip) const
+{
+	return WonAt < 0.f ? 0.f : (Trip.News.RoundSeconds - WonAt) / 60.f * TripSettings::Overtime;
+}
+
+void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
+{
+	if (!Trip.bWonTrip) return;
+	if (WonAt < 0.f) { WonAt = Trip.News.RoundSeconds; LateMinutes = 0; }
+	// Every minute brings a danger of its own, and it stays. None of them can be shot, so the strongest car has to keep driving well.
+	// When all are here they come round again, twice as often. That's what ends every run in the end.
+	static const FName All[] = { "Balls", "Geese", "Bosses", "Geysers", "Tide", "Rings" };
+	if (const int32 Now = 1 + FMath::FloorToInt(Late(Trip)); Now > LateMinutes && TripSettings::Overtime > 0.f)
+	{
+		LateMinutes = Now;
+		if (Coming.IsEmpty()) for (const FName Each : All) Coming.Insert(Each, Trip.Dice.RandRange(0, Coming.Num()));
+		const FName Next = Coming.Pop();
+		const int32 Times = ++Curses.FindOrAdd(Next);
+		const TCHAR* Line = Next == "Balls" ? TEXT("Giant beach balls fall from the sky") : Next == "Geese" ? TEXT("The geese never stop") : Next == "Bosses" ? TEXT("One more boss at a time") :
+			Next == "Geysers" ? TEXT("The ground blows up, boost through") : Next == "Tide" ? TEXT("Big waves roll across the road") : TEXT("They surround you again and again");
+		Trip.Say(FString::Printf(TEXT("Endless, minute %d   /   %s%s"), Now, Line, Times > 1 ? TEXT(", even more often") : TEXT("")));
+		Trip.Noise2D("LastRush");
+	}
+	const auto Due = [&](FName What, float Every)
+	{
+		const int32 Times = Curses.FindRef(What);
+		if (!Times) return false;
+		float& In = CurseIn.FindOrAdd(What);
+		if ((In -= Dt) > 0.f) return false;
+		In = Every / (Times * (1.f + .08f * Late(Trip))) * Trip.Dice.FRandRange(.8f, 1.2f);
+		return true;
+	};
+	const float A = Trip.Dice.FRand() * UE_TWO_PI, Warn = FMath::Max(1.f - .03f * Late(Trip), .7f) * TripSettings::Warning;
+	if (Due("Balls", 1.5f))
+	{
+		const float Flight = 1.5f * Warn;
+		const FVector2f P = Soon(Trip, Flight) + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Trip.Dice.FRandRange(0.f, 700.f);
+		Throw(Trip, FVector(P.X, P.Y, Trip.FloorAt(P) + 3000.f), P, 1.5f * Warn / TripSettings::Warning, 420.f, 10.f, "Beach balls", 0);
+	}
+	if (Due("Geese", 13.f)) Event(Trip, "Stampede");
+	if (Due("Rings", 20.f)) Event(Trip, "Ring");
+	if (Due("Geysers", 7.f)) Mark(Trip, FTripDanger::EKind::Front, Soon(Trip, 1.4f) + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 500.f, 2000.f, 1.2f * Warn / TripSettings::Warning, 11.f, "Geysers");
+	if (Due("Tide", 9.f))
+	{
+		// From the side, to where the car will be when it gets there.
+		const FVector2f Way(FMath::Cos(A), FMath::Sin(A)), Start = Soon(Trip, 2.2f) - Way * 4400.f;
+		FBossWave W;
+		W.Boss = "Tide"; W.At = Start; W.Way = Way; W.Speed = 20.f; W.Reach = 95.f; W.Width = 24.f; W.Pos = FVector(Start.X, Start.Y, Trip.FloorAt(Start));
+		W.CarDamage = 11.f * TripSettings::Danger * (1.f + .05f * Trip.News.RoundSeconds / 60.f) * LateHits(Trip);
+		Trip.Surfers->SendWave(W);
+		Lane(Trip, Start, Way, 9500.f, 1200.f, 1.5f, "Tide", 0);
+	}
 }
 
 void FTripFoes::Sent(ARoadTrip& Trip, FSurfer& S)

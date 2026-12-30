@@ -30,7 +30,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
 	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * (.5f + .1f * FMath::Min(WaveNow - 1, 5) + .018f * (WaveNow - 1) * WaveNow) * (Info.bBoss ? .4f + .2f * BossCount : 1.f)); // the first boss teaches, the later ones hurt
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.5f + .1f * FMath::Min(WaveNow - 1, 5) + .018f * (WaveNow - 1) * WaveNow) * (Info.bBoss ? .4f + .2f * BossCount : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
 	// They climb out of the ground, so nobody is simply there from one picture to the next.
@@ -45,7 +45,7 @@ float ARoadTrip::ToughNow() const
 {
 	const float Minutes = News.RoundSeconds / 60.f;
 	// Upgrades multiply each other. From the fourth minute on the crowd has to do the same, or nobody reaches the car any more.
-	return 1.f + TripSettings::Tough * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.4f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
+	return 1.f + TripSettings::Tough * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.32f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
 }
 
 FName ARoadTrip::NextHunter()
@@ -300,9 +300,9 @@ void ARoadTrip::Hunt(float Dt)
 		bWonTrip = bAtFinish = true;
 		return;
 	}
-	if (!BossId && Time - LastBoss >= TripSettings::BossPeriod) SkipToBoss();
+	if (!BossId && Time - LastBoss >= TripSettings::BossPeriod * (bWonTrip ? .4f : 1.f)) SkipToBoss();
 	// After the finish they come in pairs, and nobody has to wait three minutes for them.
-	if (bWonTrip && BossId && Foes.BossesAlive() < 2 && Time - LastBoss > 45.f) { Foes.SendBoss(*this); LastBoss = Time; }
+	if (bWonTrip && BossId && Foes.BossesAlive() < 1 + Foes.Curses.FindRef("Bosses") && Time - LastBoss > 25.f) { Foes.SendBoss(*this); LastBoss = Time; }
 	Foes.Plan(*this, bBreath);
 	if (Time >= NextRow && !bBreath && !BossId)
 	{
@@ -344,7 +344,7 @@ void FTripFoes::Plan(ARoadTrip& Trip, bool bBreath)
 		PlannedMinute = Now;
 		// A theme that fits this minute and hasn't been there. After the last minute of the table everything from the later ones may come again.
 		TArray<int32> Can;
-		const int32 Like = FMath::Min(Now, 11);
+		const int32 Like = FMath::Min(Now, 14);
 		for (int32 Again = 0; Again < 2 && Can.IsEmpty(); ++Again)
 		{
 			for (int32 i = 0; i < Minutes.Num(); ++i) if (Minutes[i].From <= Like && Like <= Minutes[i].To && (Again || !Played.Contains(i))) Can.Add(i);

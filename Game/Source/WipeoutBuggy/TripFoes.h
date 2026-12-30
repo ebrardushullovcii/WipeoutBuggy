@@ -115,6 +115,11 @@ struct FTripFoes
 	void Plan(ARoadTrip& Trip, bool bBreath);
 	/** Whoever is busy with something doesn't turn up somewhere else. */
 	bool Keeps(const FSurfer& S) const;
+	/** Minutes since the win, and how much harder everything hits because of it. */
+	float Late(const ARoadTrip& Trip) const;
+	float LateHits(const ARoadTrip& Trip) const { return FMath::Pow(1.22f, Late(Trip)); }
+	/** What endless has added so far, for the screen: name and how many times. */
+	TMap<FName, int32> Curses;
 	int32 BossesAlive() const { return Alive.Num(); }
 
 	TArray<FTripMinute> Minutes;
@@ -132,7 +137,11 @@ private:
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
 	TArray<FTripBoss> Alive;
-	TArray<FName> Met;
+	TArray<FName> Met, Coming;
+	TMap<FName, float> CurseIn;
+	float WonAt = -1.f;
+	int32 LateMinutes = 0;
+	void Endless(ARoadTrip& Trip, float Dt);
 	TSet<FName> Told;
 	/** How many of each kind there are right now. */
 	TMap<FName, int32> Working;
