@@ -34,9 +34,9 @@ namespace Tide
 		{ "Board giant", "boss", 1500, 44, 90, 15, Chief|Large, Heat, 0, 0, "His shield is in front. Hit him from behind." },
 		{ "Lord Thermidor", "boss-lord-thermidor", 1300, 54, 90, 15, Chief|Armoured|Large, Heat, Cold, 16, "Thick shell. Push him often enough and he lands on his back." },
 		{ "Big Brenda", "boss-big-brenda", 1500, 58, 95, 15, Chief|Large, 0, Wind, 0, "Lays eggs on the way. They hatch if you leave them." },
-		{ "Excess Baggage", "boss-excess-baggage", 1700, 43, 100, 20, Chief|Large, Spine, Blow, 0, "Packs up the nearest tower. Every suitcase that breaks lets a carrier out." },
+		{ "Excess Baggage", "boss-excess-baggage", 1400, 43, 100, 20, Chief|Large, Spine, Blow, 0, "Packs up the nearest tower. Every suitcase that breaks lets a carrier out." },
 		{ "Cuckoo Klaus", "boss-cuckoo-klaus", 1700, 47, 105, 20, Chief|Large, Shock, 0, 6, "On the hour everybody runs. Just before that everything hurts him more." },
-		{ "Planet Gouda", "boss-planet-gouda", 1500, 46, 120, 25, Chief|Large, Heat, 0, 0, "Every hit breaks one thing in her ring, big or small. Then hit her belly." },
+		{ "Planet Gouda", "boss-planet-gouda", 1150, 46, 120, 25, Chief|Large, Heat, 0, 0, "Every hit breaks one thing in her ring, big or small. Then hit her belly." },
 		{ "Surfer king", "boss-surfer-king", 2200, 49, 150, 30, Chief|Large, 0, 0, 4, "His waves put towers out of action, and he brings his court." }
 	};
 
@@ -46,7 +46,7 @@ namespace Tide
 		U.Id = ++Ids;
 		U.Armour = Visitors[U.Type].Armour * (1 + float(Wave)*.05f);
 		U.Trick = 2.5f + Roll()*1.5f;
-		if (Rule().Boxes && !U.Boss() && !U.Is(Stays) && U.Id%4 == 0) U.Boxed = 1;
+		if (Rule().Boxes && !U.Boss() && !U.Is(Stays) && U.Id%5 == 0) U.Boxed = 1;
 		if (U.Type == Gouda) U.Ring = 24 + Wave/2;
 		if (U.Type == Castle || U.Type == Egg) { U.Trick = 5; U.Lane = 0; }
 	}
@@ -75,7 +75,7 @@ namespace Tide
 		float Pace = Visitors[U.Type].Pace * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
 		Pace *= Rule().Pace;
 		if (Rushed > 0) Pace *= 1.6f;
-		if (U.Side > 0) return -Pace*.7f;
+		if (U.Side > 0) return Pace * (1 - 1.7f*U.Mood());
 		// The premiere, but bosses only stop to look.
 		if (Curtain > 0 && !U.Linked) return U.Boss() ? Pace*.4f : -Pace*.9f;
 		if (U.Type == Melon && U.Throws > 0 && U.Throws < 5) return 0;
@@ -128,7 +128,7 @@ namespace Tide
 				// Fighting your friends hurts you too.
 				if (N && !U.Boss()) Hurt(T,U,Blow,U.SideHit*.3f,true);
 			}
-			// Whoever has been here for long wants to go home: a lone surfer could otherwise change sides for ever.
+			// Whoever has been here for long wants to go on: a lone surfer could otherwise change sides for ever.
 			U.Side -= Dt * (1 - U.Mood()) * 8;
 			if ((U.Side -= Dt) <= 0 && !U.Boss())
 			{

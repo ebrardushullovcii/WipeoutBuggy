@@ -37,8 +37,8 @@ namespace Tide
 
 	// Per path, found by measuring with harness/tide/towers.cpp. It counts in full from the third step on.
 	static const float Edge[Kinds][2] = {
-		{ 1, 1 }, { 1, 1 }, { 1.1f, .85f }, { 1, 1.1f }, { 1.3f, 1 }, { 1.35f, 1.4f }, { 1.3f, .8f }, { 1, 1.1f },
-		{ 1.15f, 1 }, { 1, 1 }, { 1.2f, 1.8f }, { 1.3f, 1.1f }, { .85f, 1.15f }, { 1.4f, 1.35f }, { 1, 1 }
+		{ 1, 1 }, { 1, 1 }, { 1.1f, .85f }, { 1, 1.1f }, { 1.3f, 1 }, { 1.6f, 1.7f }, { 1.3f, .85f }, { 1, 1.1f },
+		{ 1.15f, 1 }, { 1, 1 }, { 1.2f, 2.1f }, { 1.3f, 1.1f }, { 1.1f, 1.5f }, { 1.4f, 1.35f }, { 1, 1 }
 	};
 	float Match::Might(const Structure& T, const Arm& W) const
 	{

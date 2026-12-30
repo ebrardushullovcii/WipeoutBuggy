@@ -17,7 +17,7 @@ namespace Tide
 		{ .Name = "No breaks", .Line = "The next wave comes before you've beaten the last one.", .Nonstop = true },
 		{ .Name = "Big trouble", .Line = "The big ones and the bosses take 60% more.", .Large = 1.6f },
 		{ .Name = "Hot sand", .Line = "Everybody runs 35% faster.", .Pace = 1.35f },
-		{ .Name = "Special delivery", .Line = "Every fourth surfer hides in a cardboard box.", .Boxes = true },
+		{ .Name = "Special delivery", .Line = "Every fifth surfer hides in a cardboard box.", .Boxes = true },
 		{ .Name = "Boss parade", .Line = "Every fifth wave brings a boss along.", .Parade = true },
 		{ .Name = "Small crew", .Line = "Eight towers at most. Merging makes room.", .Most = 8 },
 		{ .Name = "Wind and water", .Line = "Only water cannon, freezer, fan, whirlpool and ramp.", .Banned = Without({ Cannon, Ice, Fan, Whirlpool, Ramp }) },
