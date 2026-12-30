@@ -206,7 +206,7 @@ OUT const float* trip_bits(int* N)
 		for (const FChest& B : Trip->Loot()->Chests()) if (!B.bLeaving) Add(B.bGold ? 2 : 1, B.At, 130., FLinearColor(.8f, .35f, .1f));
 		for (const FTripCoin& Coin : Trip->Meta.Money.Coins) Add(6, Coin.Fly < 0.f ? Coin.At : FMath::Lerp(Coin.At, Trip->Car()->GetActorLocation() + FVector(0, 0, 60), double(FMath::Clamp(Coin.Fly, 0.f, 1.f))), 100. * FMath::Min(1.6f, .8f + Coin.Worth * .1f), FLinearColor(1.f, .75f, .1f));
 		AFxField& F = *Trip->Effects;
-		for (const FFxShot& S : F.Shots) { const double A = FMath::Clamp(S.Time / FMath::Max(S.Flight, .01f), 0.f, 1.f); Add(3, FMath::Lerp(S.From, S.Follow ? S.Follow() : S.To, A) + FVector(0, 0, 4. * S.Arch * A * (1. - A)), S.Size, FLinearColor(.2f, .7f, 1.f)); }
+		for (const FFxShot& S : F.Shots) { const double A = FMath::Clamp(S.Time / FMath::Max(S.Flight, .01f), 0.f, 1.f); Add(S.Look == EFxLook::Heat ? 7 : 3, FMath::Lerp(S.From, S.Follow ? S.Follow() : S.To, A) + FVector(0, 0, 4. * S.Arch * A * (1. - A)), S.Look == EFxLook::Heat ? S.Size * 2.6 : S.Size, FLinearColor(.2f, .7f, 1.f)); }
 		for (const AFxField::FRing& R : F.Rings) { const float A = FMath::Clamp(R.Time / FMath::Max(R.Seconds, .01f), 0.f, 1.f); Add(4, R.At, R.Radius * A, R.Color * (1.f - A * .7f)); }
 		for (UPuffField* P : { Trip->Car()->Puffs.Get(), Trip->Car()->Dust.Get() }) if (P) for (const FPuff& Q : P->Puffs) { const float A = Q.Age / FMath::Max(Q.Life, .01f); if (A < 1.f) Add(5, Q.Pos, Q.Size * FMath::Lerp(1.f, Q.Grow, A), Q.Color); }
 	}

@@ -204,7 +204,7 @@ function show(dt) {
 	// stars, chests, water, rings, dust
 	const [B, bn] = list(trip.bits, 8), sets = [stars, chests, chests, drops, rings, puffs, coins, balls], c = new Map(sets.map(s => [s, 0]));
 	for (let i = 0; i < bn; ++i) {
-		const a = i * 8, kind = B[a] === 3 && B[a + 4] > 80 ? 7 : B[a], s = sets[kind], at = c.get(s); if (at >= s.instanceMatrix.count) continue; c.set(s, at + 1);
+		const a = i * 8, kind = B[a], s = sets[kind], at = c.get(s); if (at >= s.instanceMatrix.count) continue; c.set(s, at + 1);
 		place(O, B, a + 1); O.rotation.set(0, kind < 3 ? T.time * (kind ? 0 : 3) + i : kind === 6 ? T.time * 4 + B[a + 1] * .003 : 0, 0); if (kind === 7) O.rotation.set(T.time * 5 + i, i, 0); O.scale.setScalar(B[a + 4] / 100); if (kind === 5) O.quaternion.copy(camera.quaternion); if (kind === 0) { O.scale.multiplyScalar(.6); O.position.y += .5; } if (kind === 4) O.position.y += .4; if (kind === 6) O.position.y += .55; if (kind === 1 || kind === 2) O.position.y += .5; O.updateMatrix(); s.setMatrixAt(at, O.matrix);
 		if (kind && kind < 6) s.setColorAt(at, kind === 2 ? C.set(0xffc928) : kind === 1 ? C.set(0xb5642c) : C.setRGB(B[a + 5], B[a + 6], B[a + 7]));
 	}
