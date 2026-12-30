@@ -1,5 +1,6 @@
 // The round's page of the F1 menu, and its lines on the sound page.
 #include "BuggyPawn.h"
+#include "BossMoves.h"
 #include "BuildFraming.h"
 #include "Crowd.h"
 #include "GameData.h"
@@ -113,6 +114,7 @@ namespace RoundPage
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) RoundClock::SendHome(*R->Crowd()); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
+		P.Switch(TEXT("Bosses arrive on time even in a full crowd"), "BossOnTime", [] { return FBossMoves::bOnTime; }, [](bool b) { FBossMoves::bOnTime = b; }).Starts(1);
 		P.Switch(TEXT("The final boss ends the round, where the maps table says so"), "BossEndsRound", [] { return ARoundGame::bBossEndsRound; }, [](bool b) { ARoundGame::bBossEndsRound = b; }).Starts(1);
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("30, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
 		// How many kinds of towers come along. The picking screen follows at once, a running round keeps what it has.

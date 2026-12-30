@@ -1,5 +1,6 @@
 #include "RoundGame.h"
 #include "BreakingWaves.h"
+#include "BossMoves.h"
 #include "TowerSquares.h"
 #include "Crowd.h"
 #include "Engine/Engine.h"
@@ -734,8 +735,18 @@ void ARoundGame::Fight(float Dt)
 			const float Room = FGameData::bOldNumbers ? 0.f : Try(LandingTry, "LandingRoom");
 			TArray<int32> Full;
 			if (Room > 0.f && !Queue.IsEmpty() && Queue[0].At <= SpawnNow && Surfers->Alive() < Most) Surfers->FullestAtLandings(Full);
-			for (int32 q = 0, Asked = 0; q < Queue.Num() && Asked < 60 && Queue[q].At <= SpawnNow && Surfers->Alive() < Most;)
+			for (int32 q = 0, Asked = 0; q < Queue.Num() && Queue[q].At <= SpawnNow;)
 			{
+				// The entrance plays on the wave clock. Don't leave the real boss
+				// waiting behind a full beach, or behind 60 blocked landing groups.
+				if (Asked >= 60 || Surfers->Alive() >= Most)
+				{
+					if (!FBossMoves::bOnTime) break;
+					const FGameData& Data = FGameData::Get();
+					if (!Waves[WaveNow - 1].Groups.ContainsByPredicate([&Data](const FWaveGroup& Group) { return Data.Enemy(Group.Enemy).bBoss; })) break;
+					while (q < Queue.Num() && Queue[q].At <= SpawnNow && !Data.Enemy(Queue[q].Enemy).bBoss) ++q;
+					if (q == Queue.Num() || Queue[q].At > SpawnNow) break;
+				}
 				++Asked;
 				FGroup G = Queue[q];
 				const FEnemyInfo& Kin = FGameData::Get().Enemy(G.Enemy);

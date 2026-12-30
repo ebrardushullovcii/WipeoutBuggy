@@ -2554,6 +2554,34 @@ namespace
 		Expect(!Round->IsOver() && Then - Round->CarHealth() <= Full / Lasts + .01f, "Car lasts: the plane took " + std::to_string(Then - Round->CarHealth()) + " at once");
 	}
 
+	static void TestBossOnTime()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(R, Car, 145, "boss-on-time");
+		if (!R || !Car) return;
+		R->SkipTo(30);
+		R->StartWave();
+		R->SkipQueue();
+		ACrowd& C = *R->Crowd();
+		C.Clear();
+		const int32 Full = C.MostAtOnce();
+		for (int i = 0; i < Full; ++i) C.Spawn("SurferKitchen", i % 4, 10.f + i % 150, 0.f, 10.f, 0.f);
+		for (int i = 0; i < 64; ++i) R->Queue.Add({ 0., "Surfer", 1, 0 });
+		R->Queue.Add({ .2, "BoardGiant", 1, 0 });
+		R->Queue.Last().bChest = true;
+		R->Queue.Add({ 2., "KiteCaptain", 1, 1 });
+		StepWorld(W, .1f);
+		Expect(!C.Boss(), "the boss arrived early");
+		FBossMoves::bOnTime = false;
+		StepWorld(W, .2f);
+		Expect(!C.Boss() && R->Queue.Num() == 66, "the old queue should still delay him");
+		FBossMoves::bOnTime = true;
+		StepWorld(W, .1f);
+		Expect(C.Boss() && C.Boss()->Info->Name == "BoardGiant" && C.Boss()->bChestCarrier, "the due boss or his badge went missing");
+		Expect(R->Queue.Num() == 65 && R->Queue.Last().Enemy == "KiteCaptain", "other surfers skipped the queue");
+	}
+
 	static void TestLandingRoom()
 	{
 		ARoundGame* Round = nullptr;
@@ -4958,6 +4986,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "last_boss_at_tank", TestLastBossAtTank },
 		{ "one_of_flood", TestOneOfFlood },
 		{ "car_lasts", TestCarLasts },
+		{ "boss_on_time", TestBossOnTime },
 		{ "landing_room", TestLandingRoom },
 		{ "hurricane_leaves_no_heap", TestHurricaneLeavesNoHeap },
 		{ "second_start_is_told", TestSecondStartIsTold },
