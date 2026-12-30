@@ -4883,8 +4883,13 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;
 	for (const FCase& C : Cases)
 	{
-		if (!OnlyCase.empty() && OnlyCase != C.Name) continue;
-		// GitHub only makes the Coast. This says so instead of failing there.
+		// The other CI jobs already run the Coast suite. Here require every defense map,
+		// without requiring the separate race tracks.
+		if (OnlyCase == "defense-maps")
+		{
+			if (!C.OtherMap || std::string(C.OtherMap) == "SaltRush") continue;
+		}
+		else if (!OnlyCase.empty() && OnlyCase != C.Name) continue;
 		if (C.OtherMap && !fs::exists(Maps + "/" + C.OtherMap + ".bin"))
 		{
 			std::printf("  NOT HERE  %s needs the map %s, which isn't in %s\n", C.Name, C.OtherMap, Maps.c_str());
@@ -4905,5 +4910,5 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 	}
 	std::printf("\nSave tests: %d passed, %d failed%s\n", Passed, Failed, Skipped ? (", " + std::to_string(Skipped) + " skipped").c_str() : "");
 	if (Elsewhere) std::printf("%d not run, because their map isn't here\n", Elsewhere);
-	return Failed == 0 && Skipped == 0 ? 0 : 1;
+	return Failed == 0 && Skipped == 0 && (OnlyCase != "defense-maps" || (Passed && !Elsewhere)) ? 0 : 1;
 }

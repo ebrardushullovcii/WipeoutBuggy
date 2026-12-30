@@ -108,23 +108,23 @@ class WorkflowTests(unittest.TestCase):
 
     def test_check_always_runs_and_requires_all_four_parts(self):
         self.assertEqual(JOBS["check"]["if"], "always()")
-        self.assertCountEqual(JOBS["check"]["needs"], ["build", "tests", "smoke", "flyers", "play"])
+        self.assertCountEqual(JOBS["check"]["needs"], ["build", "tests", "smoke", "flyers", "play", "saves"])
         self.assertEqual(PARTS, 4)
         self.assertEqual(JOBS["play"]["strategy"]["matrix"]["part"], ["1", "2", "3", "4"])
         self.assertIn("ci_rounds.py collect", JOBS["check"]["steps"][-1]["run"])
 
     def test_only_an_explicit_skip_can_pass_with_skipped_jobs(self):
         script = JOBS["check"]["steps"][0]["run"]
-        passed = "success success success success"
-        skipped = "skipped skipped skipped skipped"
+        passed = "success success success success success"
+        skipped = "skipped skipped skipped skipped skipped"
         for event, build, needed, results, ok in [
             ("pull_request", "success", "false", skipped, True),
             ("push", "success", "false", skipped, False),
             ("pull_request", "failure", "false", skipped, False),
             ("pull_request", "success", "", skipped, False),
             ("push", "success", "true", passed, True),
-            ("pull_request", "success", "true", "success success success skipped", False),
-            ("pull_request", "success", "true", "success failure success success", False),
+            ("pull_request", "success", "true", "success success success success skipped", False),
+            ("pull_request", "success", "true", "success failure success success success", False),
         ]:
             with self.subTest(event=event, build=build, needed=needed, results=results):
                 code = bash(script, WORKFLOWS, GITHUB_EVENT_NAME=event, BUILD=build, NEEDED=needed, RESULTS=results)
