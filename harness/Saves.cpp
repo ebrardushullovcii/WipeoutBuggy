@@ -2672,6 +2672,41 @@ namespace
 		Expect(Fx->Shots.IsEmpty() && Crowd.Find(Id)->Health == Left && Crowd.Find(Id)->FrozenUntil == Thaw, "same hit and thaw, once");
 	}
 
+	static void TestContinueSpecialJobs(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(TempDir("special_jobs"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->Xp = 10000;
+		auto* T = R->Build(0, "WaterCannon");
+		if (!T) { Expect(false, "built a target for the singer"); return; }
+		R->StartWave();
+		auto& C = *R->Crowd();
+		auto Spawn = [&](FName Kind) { return C.Spawn(Kind, 0, 12.f, 0.f, 50.f, 1.f).Id; };
+		const int32 Singer = Spawn("Lullaby"), Roller = Spawn("TireRoller"), Rider = Spawn("Hitchhiker");
+		const int32 First = Spawn("ChainSurfer");
+		C.PassTime(.125f);
+		const int32 Second = Spawn("ChainSurfer");
+		auto& Rings = C.Newer.Chains;
+		auto& Jobs = C.Special.Jobs;
+		if (Rings.Chains.Num() != 2 || !Jobs.Contains(Singer) || !Jobs.Contains(Roller) || !Jobs.Contains(Rider))
+		{
+			Expect(false, "two separate chains, a singer, a tire and a hitchhiker"); return;
+		}
+		Jobs[Singer].Phase = 1; Jobs[Singer].Tower = T; Jobs[Singer].Timer = .75f;
+		Jobs[Roller].Phase = 2; Jobs[Roller].Bowled.Add(First); Jobs[Roller].Left = 47.5f;
+		Expect(C.Special.GetOn(*C.Find(Rider), Jobs[Rider]), "hitchhiker jumping onto the car");
+		const auto Moment = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
+		if (!Moment || !FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef())) { Expect(false, "loaded special jobs"); return; }
+		Expect(Jobs.Contains(Singer) && Jobs[Singer].Phase == 1 && Jobs[Singer].Tower.Get() == R->Tower(0) && Jobs[Singer].Timer == .75f,
+			"same tower and progress through the song");
+		Expect(Jobs.Contains(Roller) && Jobs[Roller].Phase == 2 && Jobs[Roller].Bowled.Contains(First) && Jobs[Roller].Left == 47.5f,
+			"same distance and nobody hit a second time");
+		Expect(C.Special.Riders() == 1 && C.Find(Rider) && C.Find(Rider)->Mood == ESurferMood::Held, "still on the way onto the car");
+		Expect(Rings.Chains.Num() == 2 && Rings.Members.Contains(First) && Rings.Members.Contains(Second) &&
+			Rings.Members[First].Chain != Rings.Members[Second].Chain, "spawning together at load did not join two chains");
+	}
+
 	static void TestContinueFiringClocks(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -5518,6 +5553,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_drive", true, TestContinueDrive },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
+		{ "continue_special_jobs", true, TestContinueSpecialJobs },
 		{ "continue_tower_shots", true, TestContinueTowerShots },
 		{ "continue_firing_clocks", true, TestContinueFiringClocks },
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },

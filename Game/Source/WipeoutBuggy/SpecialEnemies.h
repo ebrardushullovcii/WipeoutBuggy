@@ -39,6 +39,8 @@ public:
 	/** Keep is the crowd's list of meshes, so nobody throws away what they carry. */
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound, FEnemyDress& InDress, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep);
 	void Detach();
+	/** After spawning the saved crowd, put each surfer back in the job they had. */
+	void SaveProgress(struct FMapKeep& K);
 	/** Everyone is gone, and the numbers may have changed. */
 	void Clear();
 

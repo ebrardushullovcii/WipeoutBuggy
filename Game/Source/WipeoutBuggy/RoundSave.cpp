@@ -1295,6 +1295,11 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 	}
 	M->SetArrayField(TEXT("surfers"), Who);
 	if (Leaving.Num()) M->SetArrayField(TEXT("wipeouts"), Leaving);
+	const auto Jobs = MakeShared<FJsonObject>();
+	FMapKeep Work(Jobs, false, &SavedSurferIds);
+	R.Surfers->Special.SaveProgress(Work);
+	R.Surfers->Newer.Chains.SaveProgress(Work);
+	M->SetObjectField(TEXT("jobs"), Jobs);
 	if (AStormTide* Tide = AStormTide::Here(R.GetWorld()))
 	{
 		const auto Surf = MakeShared<FJsonObject>();
@@ -1751,24 +1756,26 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		while (Live < C.Surfers.Num()) All.Add(MoveTemp(C.Surfers[Live++]));
 		C.RestoreSurfers(MoveTemp(All));
 	}
+	TMap<int32, int32> Ids;
+	for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
+	if (const auto Jobs = Part(M, TEXT("jobs")))
+	{
+		FMapKeep Read(Jobs.ToSharedRef(), true, &Ids);
+		C.Special.SaveProgress(Read);
+		C.Newer.Chains.SaveProgress(Read);
+	}
 	if (const auto Surf = Part(M, TEXT("stormRiders"))) if (AStormTide* Tide = AStormTide::Here(R.GetWorld()))
 	{
-		TMap<int32, int32> Ids;
-		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
 		FMapKeep Read(Surf.ToSharedRef(), true, &Ids);
 		Tide->KeepRiders(Read);
 	}
 	if (const auto Active = Part(M, TEXT("activeSurprise"))) if (ASurprises* Odd = ASurprises::Of(&R))
 	{
-		TMap<int32, int32> Ids;
-		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
 		FMapKeep Read(Active.ToSharedRef(), true, &Ids);
 		Odd->Small.KeepActive(R, Read);
 	}
 	if (const auto Regatta = Part(M, TEXT("regatta"))) if (ADropShow* River = ADropShow::Here(R.GetWorld()))
 	{
-		TMap<int32, int32> Ids;
-		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
 		FMapKeep Read(Regatta.ToSharedRef(), true, &Ids);
 		River->KeepRace(Read);
 	}

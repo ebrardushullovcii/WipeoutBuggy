@@ -17,6 +17,8 @@ class FChainRings
 public:
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound, const FEnemyDress& InDress) { Crowd = &InCrowd; Round = &InRound; Dress = &InDress; }
 	void Detach() { Crowd = nullptr; Round = nullptr; Dress = nullptr; }
+	/** After spawning the saved crowd, put each surfer back in the job they had. */
+	void SaveProgress(struct FMapKeep& K);
 	/** Everybody is gone. Lets go of the car if a ring had it. */
 	void Clear();
 	bool Holding() const { return bHolds; }
