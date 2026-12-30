@@ -72,6 +72,10 @@ def export(name, directory):
     scope['bare'] = scope['export'] = keep
     scope['do_track' if race else 'do_map']()
     layout = json.loads((Path(scope['out']) / 'layout.json').read_text(encoding='utf8'))
+    if race and (HERE / 'original_scenery.py').is_file():
+        sys.path.insert(0, str(HERE))
+        import original_scenery
+        original_scenery.place(name, layout['places'])
     for p in layout['places']:
         if p['role'] == 'plant':
             meshes[p['mesh']] = bpy.data.meshes[p['mesh'] + '_LOD0']
@@ -163,7 +167,7 @@ class Scene:
         x, y, z = at
         best = None
         for obj in self.nearby(x, y):
-            if obj is ignore or (floor and not obj.floor):
+            if obj is ignore or (floor and not obj.floor and not obj.mesh.startswith(('Tuff', 'Ironstone'))):
                 continue
             if not (obj.lo[0] <= x <= obj.hi[0] and obj.lo[1] <= y <= obj.hi[1]
                     and obj.lo[2] <= z and obj.hi[2] >= z - limit):
@@ -183,12 +187,16 @@ class Scene:
             return
         if re.search(r'cloud|cumulus|balloon|buoy|rope|lift_chair|chair_float|gondola_cabin|dust_puff|^Stars|^Earth|^Ring|^Link_lamp', obj.mesh, re.I):
             return
+        if re.search('^Cabin_door_|^Portrait|^Deck_sign|^Kitchen_menu|^Sign_surf_school|^Sign_boat_hire', obj.mesh):
+            return  # measured against the wall below
         p = obj.base
+        if obj.role == 'backdrop' and obj.mesh.startswith(('Coconut', 'Wax_myrtle')):
+            p = np.array(obj.mat.translation)  # trunks and leaves lean over the edges of the rocks
         ground, _ = self.vertical(p + (0, 0, .18), obj)
         if ground is not None and p[2] - ground < .18:
             return
         # A root under a hill can also have a lower surface beneath it.
-        top, land = self.vertical(p + (0, 0, max(6, obj.size[2])), obj, True)
+        top, land = self.vertical(p + (0, 0, max(25, obj.size[2])), obj, True)
         if land and top > p[2]:
             if top - p[2] > max(.35, obj.size[2] * .55):
                 tips = obj.world()
@@ -253,17 +261,20 @@ class Scene:
     def walls(self):
         walls = [o for o in self.pieces if re.search('wall|hall|terminal|cabin|house|station|hangar|shop|tower', o.mesh, re.I)]
         for obj in self.pieces:
-            if not re.search('^Cabin_door_|^Portrait|^Deck_sign|Poster|Station_sign|Shop_sign|Picture|Wall_sign|Menu_board', obj.mesh, re.I):
+            if not re.search('^Cabin_door_|^Portrait|^Deck_sign|^Kitchen_menu|^Sign_surf_school|^Sign_boat_hire|Picture|Wall_sign|Menu_board', obj.mesh, re.I):
                 continue
-            # Scan horizontally from three points across the back. Cabin doors
-            # include the open leaf and water spilling into the room.
+            # Check the span of the frame, including narrow wall uprights.
+            # The open cabin door has a projecting leaf and water on the floor.
             v = obj.shape.v
             lo, hi = v.min(0), v.max(0)
             thin = int(np.argmin((hi - lo)[:2]))
+            if obj.mesh.startswith('Cabin_door_'):
+                thin = 1
+                lo[0], hi[0] = -1.95, 1.95
             gaps = []
             for side in (-1, 1):
                 distances = []
-                for u in (.1, .5, .9):
+                for u in np.linspace(.03, .97, 17):
                     p = (lo + hi) * .5
                     p[1-thin] = lo[1-thin] * (1-u) + hi[1-thin] * u
                     p[thin] = hi[thin] if side == 1 else lo[thin]
@@ -272,9 +283,10 @@ class Scene:
                     hits = [w.ray(start, d, 4) for w in walls if w is not obj]
                     distances.append(min((h - .4 for h in hits if h is not None), default=4))
                 gaps.append(distances)
-            best = min(gaps, key=lambda g: abs(g[1]))
-            if max(best) > .25 or min(best) < -.25:
-                self.flag('wall', obj, obj.centre, max(best, key=abs), str([round(v, 2) for v in best]))
+            best = min(gaps, key=lambda g: abs(g[len(g)//2]))
+            if max(best) > .16 or min(best) < -.13 or min(best) > .04:
+                detail = (min(best), best[len(best)//2], max(best))
+                self.flag('wall', obj, obj.centre, max(best, key=abs), str([round(v, 2) for v in detail]))
 
 
 def grid(name):
@@ -406,10 +418,37 @@ def race_checks(scene, layout):
             scene.flag('item off road', key, (px, py, z), u)
         h, o = scene.vertical((px, py, z+1.85), limit=1.55)
         if o:
-            scene.flag('item obstructed', key, (px, py, z+1.05), h-z, o.name)
+            # Compare the actual collection position. The original Down the Drain
+            # can separately lift the drawing above its roof ramps at runtime.
+            tag = 'pickup on roof ramp' if o.mesh.startswith('Floating_roof') else 'item obstructed'
+            scene.flag(tag, key, (px, py, z+1.05), h-z, o.name)
         if any(math.dist((px, py, z), p) < 1.5 for p in items):
             scene.flag('items overlap', key, (px, py, z))
         items.append((px, py, z))
+
+
+def report(path, rows):
+    """Keep a complete review list and highlight only new or changed measurements on reruns."""
+    header = ['check', 'object', 'x', 'y', 'z', 'metres_or_wave', 'other']
+    current = sorted({tuple(map(str, row)) for row in rows})
+    def write(target, records):
+        temporary = target.with_suffix('.tmp')
+        with temporary.open('w', encoding='utf8', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(header)
+            writer.writerows(records)
+        temporary.replace(target)
+    if path.exists():
+        with path.open(encoding='utf8', newline='') as f:
+            reader = csv.reader(f)
+            if next(reader, []) != header:
+                raise ValueError(f'Unexpected report format in {path}. Choose another --out directory.')
+            old = set(map(tuple, reader))
+        added = [row for row in current if row not in old]
+        write(path.with_name(path.stem + '-new.csv'), added)
+        print(path.stem, len(added), 'new or changed observations')
+    write(path, current)
+    return len(current)
 
 
 def inspect(name, output):
@@ -424,12 +463,8 @@ def inspect(name, output):
             round_checks(scene, name, layout['markers'])
         else:
             race_checks(scene, layout)
-        results = sorted(set(tuple(r) for r in scene.results), key=str)
-        with (Path(output) / (name + '.csv')).open('w', encoding='utf8', newline='') as f:
-            writer = csv.writer(f)
-            writer.writerow(['check', 'object', 'x', 'y', 'z', 'metres_or_wave', 'other'])
-            writer.writerows(results)
-        print(name, len(scene.pieces), 'placements, review', len(results), 'observations')
+        total = report(Path(output) / (name + '.csv'), scene.results)
+        print(name, len(scene.pieces), 'placements, review', total, 'observations')
 
 
 if __name__ == '__main__':
