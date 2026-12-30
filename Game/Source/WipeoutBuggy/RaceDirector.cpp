@@ -22,6 +22,7 @@
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
 #include "InstancePool.h"
+#include "LensClear.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
@@ -1427,6 +1428,9 @@ void ARaceDirector::MoveBridges(float Dt)
 			continue;
 		}
 		if (B.Stage == FRaceBridge::EStage::Gone) { if (B.Time > 0.45f && !Span->IsHidden()) Span->SetActorHiddenInGame(true); }
+		// What falls has nothing to bump into, so it can come down right through the camera. It isn't drawn for as long as the lens is inside.
+		if (const FRacer* Me = GetPlayer(); Me && Me->Car && FLensClear::bOn && (B.Stage != FRaceBridge::EStage::Gone || B.Time <= 0.45f))
+			if (const bool bInside = Span->GetComponentsBoundingBox(true).ExpandBy(80.).IsInside(Me->Car->CameraSpot()); bInside != Span->IsHidden()) Span->SetActorHiddenInGame(bInside);
 
 		// Shakes, tips to one side like in the picture, then smashes flat on the road.
 		if (B.Stage == FRaceBridge::EStage::Creak)
