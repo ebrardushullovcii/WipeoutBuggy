@@ -119,7 +119,7 @@ struct FTripFoes
 	bool Keeps(const FSurfer& S) const;
 	/** Minutes since the win, and how much harder everything hits because of it. */
 	float Late(const ARoadTrip& Trip) const;
-	float LateHits(const ARoadTrip& Trip) const { return FMath::Pow(1.22f, Late(Trip)); }
+	float LateHits(const ARoadTrip& Trip) const { return FMath::Pow(1.15f, Late(Trip)); }
 	/** What endless has added so far, for the screen: name and how many times. */
 	TMap<FName, int32> Curses;
 	int32 BossesAlive() const { return Alive.Num(); }

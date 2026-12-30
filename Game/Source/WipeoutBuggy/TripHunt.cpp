@@ -53,7 +53,7 @@ float ARoadTrip::Heat() const
 {
 	const float Goal = FMath::Max(TripSettings::GoalSeconds, 60.f), X = News.RoundSeconds / Goal * 20.f;
 	if (X <= 5.f) return .8f * X;
-	return X <= 20.f ? 4.f + .55f * (X - 5.f) : 12.25f + (News.RoundSeconds - Goal) / 60.f;
+	return X <= 20.f ? 4.f + .6f * (X - 5.f) : 13.f + .6f * (News.RoundSeconds - Goal) / 60.f;
 }
 
 float ARoadTrip::BossTime(int32 Turn) const

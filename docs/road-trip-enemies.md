@@ -14,7 +14,7 @@ Every minute has a theme, such as Fruit day or Rush hour. It says who comes and 
 
 The last six seconds of every minute are quiet. While a boss is here, only events that can share the stage with him happen.
 
-How dangerous everything is follows one curve, `ARoadTrip::Heat`. It climbs quickly for five minutes, then more slowly until the win, and at full speed after it. "Time to win" in F1 stretches the curve, the themes and the bosses together.
+How dangerous everything is follows one curve, `ARoadTrip::Heat`. It climbs quickly for five minutes, then more slowly until the win, and a little quicker again after it. "Time to win" in F1 stretches the curve, the themes and the bosses together.
 
 ## Who does what
 
@@ -45,7 +45,7 @@ The first comes after three minutes and the last one, the king, when it's time t
 
 After the win a new danger arrives every minute and stays: beach balls from the sky, geese that never stop, one more boss at a time, ground that blows up, big waves, and rings. Their order is different each time. After six minutes they come round again, more often.
 
-Weapons can't remove most of these, and every hit hurts 22% more than a minute before. So a strong car lasts longer, but every trip ends.
+Weapons can't remove most of these, and every hit hurts 15% more than a minute before. So a strong car lasts longer, but every trip ends.
 
 ## Trying it out
 
