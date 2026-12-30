@@ -23,6 +23,7 @@ struct FFxShot
 	float Show = 1.f;
 	/** Callbacks of a cannon or freezer capture that tower. Leave other shots in flight. */
 	const class ATowerActor* FiredBy = nullptr;
+	TSharedPtr<struct FTowerFlight> TowerFlight;
 };
 
 struct FFxWave
@@ -82,6 +83,7 @@ public:
 	int32 ActiveRings() const { return Rings.Num(); }
 
 private:
+	friend class FRoundSave;
 	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; };
 	TArray<FFxShot> Shots, ScratchLanded;
 	TArray<FRing> Rings;

@@ -35,6 +35,7 @@
 #include "TankActor.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerFlight.h"
 #include "WaterShow.h"
 #include "WeaponAct.h"
 
@@ -1170,6 +1171,19 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 		Walks->SetObjectField(Entry.Key, Plan);
 	}
 	M->SetObjectField(TEXT("walks"), Walks);
+	FList Shots;
+	if (R.Effects) for (const FFxShot& Shot : R.Effects->Shots)
+	{
+		if (!Shot.FiredBy || !Shot.TowerFlight) continue;
+		const auto Row = MakeShared<FJsonObject>();
+		Row->SetNumberField(TEXT("tower"), Shot.FiredBy->Index);
+		Put(Row, TEXT("kind"), Shot.FiredBy->Info->Name);
+		FFxShot Copy = Shot;
+		FMapKeep Write(Row, false);
+		Copy.TowerFlight->Keep(Copy, Write, R.Roads.Roads.Num() - 1);
+		Shots.Add(MakeShared<FJsonValueObject>(Row));
+	}
+	if (Shots.Num()) M->SetArrayField(TEXT("towerShots"), Shots);
 	FList Who, Leaving;
 	TMap<int32, int32> SavedSurferIds;
 	for (const FSurfer& S : R.Surfers->Surfers)
@@ -1625,6 +1639,22 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		LoadedSurferIds.Add(S.Id);
 	}
 	C.NextId = NextId;
+	if (R.Effects && R.Roads.Roads.Num()) for (const auto& Row : Parts(M, TEXT("towerShots")))
+	{
+		if (R.Effects->Shots.Num() >= 1024) break;
+		const FName Kind = RoundFile::Word(Row, TEXT("kind"));
+		ATowerActor* Tower = R.Tower(Whole(Row, TEXT("tower"), MostTowersRead * 2, INDEX_NONE, INDEX_NONE));
+		if (!Tower || !Tower->Info || Tower->Info->Name != Kind || (Kind != "WaterCannon" && Kind != "Freezer")) continue;
+		FFxShot Shot;
+		Shot.From = Shot.To = Tower->GetActorLocation();
+		Shot.Look = Kind == "Freezer" ? EFxLook::Snow : EFxLook::Water;
+		Shot.TowerFlight = MakeShared<FTowerFlight>();
+		FMapKeep Read(Row.ToSharedRef(), true);
+		Shot.TowerFlight->Keep(Shot, Read, R.Roads.Roads.Num() - 1);
+		FTowerFlight::Bind(*Tower, Shot);
+		// Throw() would apply the player's effect size to this shot a second time.
+		R.Effects->Shots.Add(MoveTemp(Shot));
+	}
 	if (const auto Walks = Part(M, TEXT("walks")))
 	{
 		C.Plans.Reset();

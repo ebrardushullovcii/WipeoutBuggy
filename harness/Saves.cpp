@@ -67,6 +67,7 @@
 #include "TankHats.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerFlight.h"
 #include "TowerSquares.h"
 #include "Endless.h"
 #include "TowerSale.h"
@@ -2634,6 +2635,40 @@ namespace
 		Expect(!R->IceAgeCanCome(), "IceAge remains on cooldown right after load");
 		R->Surfers->Now += double(RestTotal);
 		Expect(R->IceAgeCanCome(), "IceAge becomes ready after remaining cooldown elapses");
+	}
+
+	static void TestContinueTowerShots(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(TempDir("tower_flight"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->Xp = 10000;
+		auto* Cannon = R->Build(0, "WaterCannon");
+		ATowerActor* Freezer = nullptr;
+		for (int32 i = 1; !Freezer && i < R->Roads.Sites.Num(); ++i) Freezer = R->Build(i, "Freezer");
+		if (!Cannon || !Freezer) { Expect(false, "cannon and freezer built"); return; }
+		R->StartWave();
+		auto& Crowd = *R->Crowd();
+		auto& Target = Crowd.Spawn("Surfer", 0, 12.f, 0.f, 1000.f, 1.f);
+		const int32 Id = Target.Id;
+		const float Before = Target.Health;
+		TArray<FSurfer*> Group = { &Target };
+		Crowd.FillCells();
+		Cannon->FireNow(); Freezer->FireNow();
+		Cannon->ThinkCannon(.01f, Group); Freezer->ThinkFreezer(.01f, Group);
+		auto* Fx = R->Fx();
+		Fx->Advance(.05f);
+		Expect(Fx->Shots.Num() == 2, "two shots in the air");
+		const auto Moment = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
+		Fx->Advance(1.f);
+		const float Left = Target.Health;
+		const double Thaw = Target.FrozenUntil;
+		Expect(Left < Before && Fx->Shots.IsEmpty(), "the control shots landed");
+		Expect(Moment && FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), "loaded shots");
+		if (Fx->Shots.Num() != 2 || !Crowd.Find(Id)) { Expect(false, "same flights and live target"); return; }
+		Expect(Fx->Shots[0].Time == .05f && Fx->Shots[1].Time == .05f, "same arc progress");
+		Fx->Advance(1.f);
+		Expect(Fx->Shots.IsEmpty() && Crowd.Find(Id)->Health == Left && Crowd.Find(Id)->FrozenUntil == Thaw, "same hit and thaw, once");
 	}
 
 	static void TestContinueFiringClocks(const std::string&)
@@ -5433,6 +5468,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_drive", true, TestContinueDrive },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
+		{ "continue_tower_shots", true, TestContinueTowerShots },
 		{ "continue_firing_clocks", true, TestContinueFiringClocks },
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
 		{ "continue_endless_swaps", true, TestContinueEndlessSwaps },
