@@ -64,6 +64,10 @@ namespace
 			[] { return BossRest; }, [](double V) { BossRest = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("A boss lasts at least"), TEXT("s"), "TripBossLasts", 1, 0, 60, 0,
 			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(12).EveryCar();
+		P.Number(TEXT("A boss keeps this far in front of the car (0: he follows)"), TEXT("m"), "TripBossAhead", 1, 0, 60, 0,
+			[] { return BossAhead; }, [](double V) { BossAhead = float(V); }).Starts(27).EveryCar();
+		P.Number(TEXT("New people per second at most"), TEXT(""), "TripMostNew", 5, 5, 400, 0,
+			[] { return MostNew; }, [](double V) { MostNew = float(V); }).Starts(90).EveryCar();
 		P.Switch(TEXT("Every minute has a theme"), "TripThemes", [] { return bThemes; }, [](bool b) { bThemes = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Enemies do their own tricks"), "TripJobs", [] { return bJobs; }, [](bool b) { bJobs = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Elites come"), "TripElites", [] { return bElites; }, [](bool b) { bElites = b; }).Starts(1).EveryCar();

@@ -11,6 +11,8 @@ namespace TripSettings
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
 	/** How hard the crowd hits. */
 	inline float Contact = 1.f;
+	/** Metres a boss keeps in front of a car that drives, so you can see him. 0 lets him follow. And how many people a second there can be at most. */
+	inline float BossAhead = 27.f, MostNew = 90.f;
 	/** Seconds a boss lasts at least. */
 	inline float BossLasts = 12.f;
 	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */

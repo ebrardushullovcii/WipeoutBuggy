@@ -71,7 +71,8 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		B.Way = S.Flat();
 		B.Behind = 0.f;
 		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 420.f, 1.5f, 9.f, By, S.Id).Kick = 700.f;
-		Trip.Noise(B.Moves.Contains("Dive") ? "SharkDives" : "CaptainSwitch", S.Pos);
+		const bool bUnder = B.Moves.Contains("Dive");
+		Trip.Noise(bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
 		return true;
 	}
 	if (Act == "Swoop" || Act == "Dive")
@@ -80,7 +81,8 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		B.Way = S.Flat();
 		B.Left = B.Phase;
 		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 520.f, 1.9f, 15.f, By, S.Id).Kick = 900.f;
-		Trip.Noise(Act == "Dive" ? "SharkDives" : "CaptainSwitch", S.Pos);
+		const bool bUnder = Act == "Dive";
+		Trip.Noise(bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
 		return true;
 	}
 	if (Act == "Wave")
@@ -129,7 +131,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	const auto Escort = [&]
 	{
 		const FVector2f Side(-Ahead.Y, Ahead.X);
-		const FVector2f Goal = Here + Ahead * 2700.f + Side * (FVector2f::DotProduct(To, Side) > 0.f ? -850.f : 850.f), Go = Goal - S.Flat();
+		const FVector2f Goal = Here + Ahead * (TripSettings::BossAhead * 100.f) + Side * (FVector2f::DotProduct(To, Side) > 0.f ? -850.f : 850.f), Go = Goal - S.Flat();
 		Walk(Trip, S, Go.GetSafeNormal(), FMath::Clamp(Drive * .9f + Go.Size() * .8f, 500.f, 3100.f) * Slow * TripSettings::Speed, Dt);
 		// He looks at you while he does. Vans and carts can't.
 		if (By != "SurfVan" && By != "ExcessBaggage") S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
@@ -137,7 +139,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	if (B.Act.IsNone())
 	{
 		// Too far behind: he turns up ahead again, like everybody else.
-		if (B.Behind > .7f && Far <= 110.f) { StartMove(Trip, S, B, "Leap"); return; }
+		if (TripSettings::BossAhead > 0.f && B.Behind > .7f && Far <= 110.f) { StartMove(Trip, S, B, "Leap"); return; }
 		if (Far > 110.f)
 		{
 			const FVector2f P = Trip.Ahead(55.f, Trip.Dice.FRandRange(-15.f, 15.f));
@@ -145,14 +147,14 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			S.Pos = S.Was = FVector(P.X, P.Y, Trip.FloorAt(P));
 			return;
 		}
-		if (B.Time > B.Rest && !bPassed)
+		if (B.Time > B.Rest && !(bPassed && TripSettings::BossAhead > 0.f))
 		{
 			const FName Next = B.Moves[B.Next % B.Moves.Num()];
 			if (StartMove(Trip, S, B, Next)) ++B.Next;
 			else { B.Act = NAME_None; B.Time = FMath::Max(0.f, B.Rest - .4f); if (Far < 40.f) ++B.Next; }
 			return;
 		}
-		if (Drive > 700.f) { Escort(); return; }
+		if (Drive > 700.f && TripSettings::BossAhead > 0.f) { Escort(); return; }
 		// Stays close without standing on the bonnet.
 		const float Pace = Far > 26.f ? FMath::Clamp(Drive * 1.12f + (Far - 26.f) * 30.f, 700.f, 2650.f) : Far > 10.f ? S.Info->Speed * 170.f : S.Info->Speed * 100.f;
 		Walk(Trip, S, (Soon(Trip, FMath::Min(Far / 25.f, 1.2f)) - S.Flat()).GetSafeNormal(), Pace * B.Pace * Slow * TripSettings::Speed, Dt);
@@ -189,7 +191,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	}
 	else if (B.Act == "Rain")
 	{
-		if (Drive > 700.f) Escort();
+		if (Drive > 700.f && TripSettings::BossAhead > 0.f) Escort();
 		else Walk(Trip, S, Way, 0.f, Dt);
 		C.Play(S, ESurferClip::SpecialLoop);
 		// One for where you're going, the others around it, so that a steady bend always gets out.
