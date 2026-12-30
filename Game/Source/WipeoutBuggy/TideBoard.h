@@ -54,10 +54,31 @@ struct FTideBoard
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
+	/** The riders this player has met, one bit each, and whose card is up. */
+	uint32 Met = 0;
+	int Card = -1;
+	float CardLeft = 0;
+	void Introduce(float Dt);
+	void Seen();
+	/** A game that waits to be continued, as text, written whenever something was bought between waves. */
+	FSafeFile Shelved{ TEXT("TideGame"), FSafeFile::IsTest() };
+	FString Kept;
+	void Keep();
+	void Forget();
+	bool Resume();
+	/** What the button says: the island, the wave. Empty without one. */
+	FString Waiting() const;
+	/** Sets off a tower's ability. Below zero: the next one that is ready. */
+	void Unleash(SMenuScreens& M, int Index = -1);
+	void Aim();
+	void Things(const Sign::FPainter& P) const;
+	void Riders(const Sign::FPainter& P) const;
+	static inline int Crowd = 20, Whom = 0;
 	bool Unlocked(int Which) const;
 	/** Islands won so far, on any difficulty. */
 	int Wins() const;
 	void Save();
+	void Write();
 	/** After the win, with the same towers. */
 	void GoOn(SMenuScreens& M);
 	void Listen(SMenuScreens& M, float Seconds);

@@ -70,6 +70,9 @@ FTideBoard::FTideBoard()
 			int32 Wave = 0;
 			if (Data->TryGetNumberField(ScoreKey(I,D,TEXT("wave")),Wave)) Farthest[I][D] = FMath::Max(Wave,0);
 		}
+	double Known = 0;
+	if (Data->TryGetNumberField(TEXT("Met"),Known)) Met = uint32(FMath::Clamp(Known,0.,4294967295.));
+	Shelved.Load(Found)->TryGetStringField(TEXT("Game"),Kept);
 }
 
 void FTideBoard::Save()
@@ -82,7 +85,13 @@ void FTideBoard::Save()
 	Farthest[Island][Level] = FMath::Max(Farthest[Island][Level],Game.Wave);
 	bOpened = false;
 	for (const Tide::Island& I : Tide::Islands) bOpened |= I.Opens > Before && I.Opens <= Wins();
+	Write();
+}
+
+void FTideBoard::Write()
+{
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
+	Data->SetNumberField(TEXT("Met"),double(Met));
 	for (int I = 0; I < Tide::Maps; ++I)
 		for (int D = 0; D < Tide::Levels; ++D)
 		{
@@ -90,6 +99,96 @@ void FTideBoard::Save()
 			if (Farthest[I][D]) Data->SetNumberField(ScoreKey(I,D,TEXT("wave")),Farthest[I][D]);
 		}
 	bSaved = Scores.Save(Data);
+}
+
+void FTideBoard::Keep()
+{
+	// Only between waves: whoever comes back starts the wave they left.
+	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Game.Towers.empty())) return;
+	Kept = FString::Printf(TEXT("%s|%d|%d|%d|%d|%d|%d|%d"),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0);
+	for (const Tide::Structure& T : Game.Towers)
+		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt));
+	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
+	Data->SetStringField(TEXT("Game"),Kept);
+	Shelved.Save(Data);
+}
+
+void FTideBoard::Forget()
+{
+	if (Kept.IsEmpty()) return;
+	Kept.Reset();
+	Shelved.Save(MakeShared<FJsonObject>());
+}
+
+FString FTideBoard::Waiting() const
+{
+	TArray<FString> Bits;
+	Kept.ParseIntoArray(Bits,TEXT("|"));
+	return Bits.Num() < 8 ? FString() : FString::Printf(TEXT("%s, wave %d"),*Bits[0],FCString::Atoi(*Bits[2])+1);
+}
+
+bool FTideBoard::Resume()
+{
+	TArray<FString> Bits;
+	Kept.ParseIntoArray(Bits,TEXT("|"));
+	if (Bits.Num() < 8) return false;
+	int Which = -1;
+	for (int I = 0; I < Tide::Maps; ++I) if (Bits[0] == UTF8_TO_TCHAR(Tide::Islands[I].Name)) Which = I;
+	if (Which < 0) { Forget(); return false; }
+	const auto N = [&Bits](int I) { return FCString::Atoi(*Bits[I]); };
+	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1));
+	for (int I = 8; I < Bits.Num(); ++I)
+	{
+		TArray<FString> Of;
+		Bits[I].ParseIntoArray(Of,TEXT(","));
+		if (Of.Num() < 13) continue;
+		const auto K = [&Of](int J) { return FCString::Atoi(*Of[J]); };
+		if (K(0) < 0 || K(0) >= Tide::Kinds || K(6) >= Tide::Merges || K(7) >= Tide::Kinds) continue;
+		Game.Coins = 100000;
+		const int At = Game.Build(K(0),{ float(K(3)), float(K(4)) });
+		if (At < 0) continue;
+		Tide::Structure& T = Game.Towers[At];
+		const auto Step = [](int V) { return FMath::Clamp(V,0,Tide::Steps); };
+		T.A = Step(K(1)); T.B = Step(K(2)); T.Paid = K(5);
+		if (K(6) >= 0 && K(7) >= 0) { T.Merge = K(6); T.Mate.Type = K(7); T.Mate.A = Step(K(8)); T.Mate.B = Step(K(9)); }
+		T.Prefer = Tide::Aim(FMath::Clamp(K(10),0,3)); T.Kills = K(11); T.Dealt = float(K(12));
+	}
+	Game.Wave = FMath::Max(N(2),0); Game.Life = FMath::Clamp(N(3),1,Game.Full); Game.Coins = N(4); Game.Popped = N(5); Game.Charge = N(6); Game.Endless = N(7) != 0;
+	Game.Effects.clear();
+	return true;
+}
+
+void FTideBoard::Seen()
+{
+	if (Card >= 0 && !(Met & (1u << Card))) { Met |= 1u << Card; Write(); }
+	Card = -1;
+}
+
+void FTideBoard::Introduce(float Dt)
+{
+	// A card about everybody new, one after another.
+	if (Card >= 0 && Toast <= 0 && Tool < 0 && (CardLeft -= Dt) <= 0) Seen();
+	if (Card >= 0) return;
+	for (const auto& Some : Game.Next().Coming) if (!(Met & (1u << Some.Type))) { Card = Some.Type; CardLeft = 7; return; }
+}
+
+void FTideBoard::Unleash(SMenuScreens& M, int Index)
+{
+	if (Index < 0) for (int I = 0; I < int(Game.Towers.size()) && Index < 0; ++I) if (Game.Ability(I) && Game.Towers[I].Ready <= 0 && Game.Towers[I].Asleep <= 0) Index = I;
+	const Tide::Rung* R = Game.Ability(Index);
+	if (!R) { Tell(TEXT("No ability is ready")); return; }
+	if (!Game.Use(Index)) { Tell(Game.State != Tide::Phase::Running ? TEXT("Save it for the wave") : TEXT("Not ready yet")); M.Sound(TEXT("ui_denied"),2); return; }
+	static const TCHAR* Sounds[Tide::Kinds][2] = { { TEXT("cannon_flood_01"), nullptr }, { TEXT("freezer_ice_age"), TEXT("freezer_shatter_01") }, { TEXT("fan_category6"), TEXT("fan_circus_start") }, { TEXT("bolt_big_bang"), TEXT("bolt_battery_fire") },
+		{ TEXT("decoy_premiere"), TEXT("decoy_rocket") }, { TEXT("whirlpool_maelstrom"), TEXT("whirlpool_royal_01") }, { TEXT("ramp_perfect"), TEXT("ramp_golden_01") }, { nullptr, TEXT("lighthouse_horn_01") }, { TEXT("lifeguard_hunk"), nullptr },
+		{ TEXT("max_keynote"), nullptr }, { TEXT("ouch_school"), TEXT("ouch_beanbag_01") }, { TEXT("sublet_hotel"), nullptr }, { TEXT("topps_home_game"), TEXT("topps_signs") }, { TEXT("norbert_junction"), TEXT("norbert_rush_hour") }, { nullptr, TEXT("clam_takeover") } };
+	const int At = int(R - &Tide::Rungs[0][0][0]) / Tide::Steps;
+	if (const TCHAR* Name = Sounds[At/2][At%2]) Play(M,Name,1,.8f*Loud);
+	Tell(UTF8_TO_TCHAR(R->Name));
+}
+
+void FTideBoard::Aim()
+{
+	if (Game.Valid(Selected)) Game.Towers[Selected].Prefer = Tide::Aim((int(Game.Towers[Selected].Prefer)+1)%4);
 }
 
 int FTideBoard::Wins() const
@@ -114,17 +213,21 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 	static const FClip Shots[Tide::Kinds] = { { TEXT("cannon_shot"), 8, .3f }, { TEXT("freezer_breath"), 6, .3f }, { TEXT("fan_gust"), 6, .3f }, { TEXT("bolt_zap"), 8, .3f }, { TEXT("decoy_punch"), 5, .35f },
 		{ TEXT("whirlpool_gulp"), 3, .35f }, { TEXT("ramp_kick"), 6, .35f }, { TEXT("lighthouse_burn"), 6, .3f }, { TEXT("lifeguard_whistle"), 6, .25f }, { TEXT("max_talks"), 1, 0 }, { TEXT("ouch_step"), 8, .25f },
 		{ TEXT("sublet_pinch"), 5, .4f }, { TEXT("topps_hits"), 7, .35f }, { TEXT("norbert_points"), 5, .35f }, { TEXT("clam_pays"), 3, 0 } };
-	static const FClip Pops[] = { { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("small_wipeout"), 7, .3f }, { TEXT("breaker_wipeout"), 5, .4f }, { TEXT("kite_fall"), 5, .35f }, { TEXT("rubber_pop"), 4, .4f } };
+	static const FClip Pops[Tide::Riders] = { { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("small_wipeout"), 7, .3f }, { TEXT("breaker_wipeout"), 5, .4f }, { TEXT("kite_fall"), 5, .35f }, { TEXT("rubber_pop"), 4, .4f }, { TEXT("leader_beaten"), 4, .4f }, { TEXT("worrier_down"), 2, .35f }, { TEXT("carrier_burst"), 4, .4f }, { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("tough_off"), 4, .4f }, { TEXT("sneak_caught"), 4, .35f }, { TEXT("twins_one_down"), 3, .35f }, { TEXT("balloon_pops"), 8, .4f }, { TEXT("tire_falls"), 3, .4f }, { TEXT("lullaby_bonk"), 3, .4f }, { TEXT("builder_cries"), 3, .35f }, { TEXT("melon_down"), 3, .4f }, { TEXT("comber_bursts"), 3, .4f }, { TEXT("chain_torn"), 5, .35f }, { TEXT("castle_lost"), 2, .3f }, { TEXT("egg_hatches"), 6, .3f }, { TEXT("van_breakdown"), 1, .8f }, { TEXT("kite_captain_beaten"), 1, .8f }, { TEXT("shark_rider_beaten"), 1, .8f }, { TEXT("tiny_wipeout"), 1, .8f }, { TEXT("thermidor_beaten"), 1, .8f }, { TEXT("brenda_beaten"), 1, .8f }, { TEXT("baggage_beaten"), 1, .8f }, { TEXT("klaus_beaten"), 1, .8f }, { TEXT("gouda_beaten"), 1, .8f }, { TEXT("king_wipeout"), 1, .8f } };
+	static const FClip Tricks[Tide::Merges] = { { TEXT("slushie_attack"), 2, .45f }, { TEXT("carwash_attack"), 2, .45f }, { TEXT("eel_spin"), 2, .45f }, { TEXT("dunk_attack"), 2, .45f }, { TEXT("globe_attack"), 2, .45f }, { TEXT("frankenfridge_attack"), 2, .45f }, { TEXT("samples_attack"), 2, .45f }, { TEXT("hairday_attack"), 2, .45f }, { TEXT("walter_slaps"), 3, .45f }, { TEXT("zapper_attack"), 2, .45f }, { TEXT("flume_ride"), 2, .45f }, { TEXT("speedtrap_attack"), 2, .45f }, { TEXT("flow_attack"), 2, .45f }, { TEXT("coach_attack"), 3, .45f } };
 	// Whatever began in this very picture still has nearly all of its life.
 	for (const Tide::Effect& E : Game.Effects)
 	{
 		if (E.Total - E.Life >= Seconds - .001f) continue;
 		const auto Say = [&M](const FClip& C) { if (C.Volume > 0) Play(M, C.Name, C.Versions, C.Volume * Loud); };
 		if (E.What == Tide::Cue::Shot) Say(Shots[E.Type]);
-		else if (E.What == Tide::Cue::Pop) Say(E.Type == Tide::Van ? FClip{ TEXT("van_breakdown"), 1, .8f } : E.Type == Tide::King ? FClip{ TEXT("king_wipeout"), 1, .8f } : E.Type == Tide::Captain ? FClip{ TEXT("kite_captain_beaten"), 1, .8f } : Pops[E.Type < 5 ? E.Type : 0]);
+		else if (E.What == Tide::Cue::Pop) Say(Pops[E.Type]);
+		else if (E.What == Tide::Cue::Merge && E.Type >= 0 && E.Type < Tide::Merges && E.Total < .6f) Say(Tricks[E.Type]);
+		else if (E.What == Tide::Cue::Doze) Say(E.Type == Tide::Lullaby ? FClip{ TEXT("lullaby_sleeps"), 3, .5f } : FClip{ TEXT("tower_knocked"), 4, .4f });
+		else if (E.What == Tide::Cue::Save) Say({ TEXT("lifeguard_rescue"), 1, .5f });
 		else if (E.What == Tide::Cue::Leak) Say({ TEXT("tank_hit"), 6, .7f });
 		else if (E.What == Tide::Cue::Merge && E.Total > .6f) Say({ TEXT("towers_merge"), 1, .8f });
-		else if (E.What == Tide::Cue::Horn && E.Total == .7f) Say({ TEXT("tsunami_wave"), 8, .8f });
+		else if (E.What == Tide::Cue::Horn && E.Type == 0 && E.Total == .7f) Say({ TEXT("tsunami_wave"), 8, .8f });
 		else if (E.What == Tide::Cue::Horn && E.Type == Tide::Van) Say({ TEXT("van_horn"), 3, .5f });
 		else if (E.What == Tide::Cue::Horn && E.Type == Tide::King) Say({ TEXT("king_burp"), 4, .6f });
 	}
@@ -149,6 +252,7 @@ void FTideBoard::Begin(int Which, int Difficulty)
 	Speed = 1; Tool = Selected = -1; Page = 0;
 	Toast = Delay = 0;
 	Cursor = { 544, 348 };
+	Card = -1;
 }
 
 void FTideBoard::Update(SMenuScreens& M, float Dt)
@@ -161,19 +265,21 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
 	if (Stick.Size() > .2f && !Game.Finished()) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (Game.Finished() || bPaused) return;
+	Introduce(Dt);
 	const Tide::Phase Was = Game.State;
 	Game.Advance(double(Dt)*Speed);
 	Listen(M,Dt*Speed);
 	if (Game.State == Tide::Phase::Won)
 	{
-		Save(); M.Sound(TEXT("unlock_new")); M.Spots.Focus("Again");
+		Save(); Forget(); M.Sound(TEXT("unlock_new")); M.Spots.Focus("Again");
 	}
-	else if (Game.State == Tide::Phase::Lost) { Save(); Play(M,TEXT("tank_burst"),1,.8f); M.Spots.Focus("Again"); }
+	else if (Game.State == Tide::Phase::Lost) { Save(); Forget(); Play(M,TEXT("tank_burst"),1,.8f); M.Spots.Focus("Again"); }
 	else if (Was == Tide::Phase::Running && Game.State == Tide::Phase::Ready)
 	{
 		Delay = 2.8f;
 		Tell(FString::Printf(TEXT("Wave %d clear!    +%d XP"),Game.Wave,Game.Saved));
 		Play(M,TEXT("wave_clear"),1,.5f);
+		Keep();
 	}
 	else if (bAuto && Game.State == Tide::Phase::Ready && Game.Wave > 0 && (Delay -= Dt) <= 0) Launch(M);
 }
@@ -199,7 +305,7 @@ void FTideBoard::Shift(FVector2f By)
 
 void FTideBoard::Pick(int Type)
 {
-	if (Game.Coins < Tide::Kits[Type].Cost) { Tell(TEXT("Need more XP")); return; }
+	if (!Game.Afford(Tide::Kits[Type].Cost)) { Tell(TEXT("Need more XP")); return; }
 	Tool = Tool == Type ? -1 : Type;
 	bMerge = false; Selected = -1;
 }
@@ -210,24 +316,26 @@ void FTideBoard::Place(SMenuScreens& M)
 	if (bMerge)
 	{
 		const int I = Game.Fuse(Selected,Here);
-		if (I < 0) { Tell(Game.Coins < 60 ? TEXT("Merging costs 60 XP") : TEXT("Pick a glowing partner")); return; }
+		if (I < 0) { Tell(!Game.Afford(Tide::MergeCost) ? FString::Printf(TEXT("Merging costs %d XP"),Tide::MergeCost) : FString(TEXT("Pick a glowing partner"))); return; }
 		Selected = I; bMerge = false;
-		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); M.Sound(TEXT("unlock_new"));
+		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); M.Sound(TEXT("unlock_new")); Keep();
 	}
 	else if (Here >= 0) { Selected = Here; Tool = -1; M.Sound(TEXT("ui_click"),3); }
 	else if (Tool >= 0)
 	{
 		const int I = Game.Build(Tool,Cursor);
-		if (I < 0) { Tell(Game.Coins < Tide::Kits[Tool].Cost ? TEXT("Need more XP") : TEXT("Pick open ground beside the path")); return; }
-		Tool = -1; Play(M,TEXT("tower_build"),3,.7f);
+		if (I < 0) { Tell(!Game.Afford(Tide::Kits[Tool].Cost) ? TEXT("Need more XP") : TEXT("Pick open ground beside the path")); return; }
+		Tool = -1; Play(M,TEXT("tower_build"),3,.7f); Keep();
 	}
 	else Selected = -1;
 }
 
 void FTideBoard::Buy(SMenuScreens& M, int Path)
 {
-	if (Game.Upgrade(Selected,Path)) Play(M,TEXT("tower_upgrade"),3,.6f);
-	else Tell(Game.Valid(Selected) && !Game.Towers[Selected].Price(Path) ? TEXT("Fully upgraded") : TEXT("Need more XP"));
+	if (Game.Upgrade(Selected,Path)) { Play(M,TEXT("tower_upgrade"),3,.6f); Keep(); return; }
+	if (!Game.Valid(Selected)) return;
+	const Tide::Offer O = Game.Towers[Selected].Next(Path);
+	Tell(O.Locked ? TEXT("Only one side can go past two") : O.Price ? TEXT("Need more XP") : TEXT("Fully upgraded"));
 }
 
 void FTideBoard::Merge()
@@ -238,12 +346,12 @@ void FTideBoard::Merge()
 	{
 		bMerge = true; Tell(TEXT("Pick a glowing partner")); return;
 	}
-	Tell(TEXT("Upgrade two matching neighbours once each"));
+	Tell(FString::Printf(TEXT("Both towers need %d upgrades and to stand close together"),Tide::MergeNeeds));
 }
 
 void FTideBoard::Sell()
 {
-	if (Game.Sell(Selected)) { Selected = -1; bMerge = false; }
+	if (Game.Sell(Selected)) { Selected = -1; bMerge = false; Keep(); }
 }
 
 void FTideBoard::Launch(SMenuScreens& M)
@@ -260,7 +368,7 @@ void FTideBoard::Back(SMenuScreens& M)
 	if (Game.Finished() || (!Game.Wave && Game.Towers.empty())) { bSetup = true; M.Spots.Focus("StartTide"); return; }
 	SMenuScreens::FAsk Ask;
 	Ask.Title = TEXT("Leave this island?");
-	Ask.Text = TEXT("This defense will end. Your stars and unlocked islands stay.");
+	Ask.Text = Game.State == Tide::Phase::Ready ? TEXT("You can continue this game later.") : TEXT("You can continue later, from the start of this wave.");
 	Ask.Yes = TEXT("Leave"); Ask.No = TEXT("Keep playing");
 	Ask.OnYes = [this,&M] { bSetup = true; M.Spots.Focus("StartTide"); };
 	M.Ask(MoveTemp(Ask));
@@ -279,11 +387,13 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 		for (int J = 0; J < Tide::Kinds; ++J)
 		{
 			I = (I + Way + Tide::Kinds) % Tide::Kinds;
-			if (Game.Coins >= Tide::Kits[I].Cost) { Tool = I; Page = I/8; bMerge = false; Selected = -1; bStick = true; break; }
+			if (Game.Afford(Tide::Kits[I].Cost)) { Tool = I; Page = I/8; bMerge = false; Selected = -1; bStick = true; break; }
 		}
 	}
 	else if (Key == EKeys::One || Key == EKeys::Gamepad_FaceButton_Left) Buy(M,0);
 	else if (Key == EKeys::Two || Key == EKeys::Gamepad_FaceButton_Top) Buy(M,1);
+	else if (Key == EKeys::G || Key == EKeys::Gamepad_RightStick_Up) Unleash(M);
+	else if (Key == EKeys::T || Key == EKeys::Gamepad_RightStick_Down) Aim();
 	else if (Key == EKeys::M || Key == EKeys::Gamepad_LeftTrigger) Merge();
 	else if (Key == EKeys::Delete || Key == EKeys::Gamepad_RightThumbstick) Sell();
 	else if (Key == EKeys::F || Key == EKeys::Gamepad_RightTrigger) Game.Ring();
@@ -308,6 +418,11 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,60,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);
 	Percent(TEXT("Loudness of towers and surfers"),"TideLoud",Loud);
 	P.Action(TEXT("Go to that wave on the board"),[] { if (auto* B = Live; B && !B->bSetup) { B->Game.Skip(Jump); B->bPaused = false; } });
+	P.Choice(TEXT("Rider to try"),NAME_None,[] { TArray<FString> Names; for (const Tide::Visitor& V : Tide::Visitors) Names.Add(UTF8_TO_TCHAR(V.Name)); return Names; },[] { return Whom; },[](int32 V) { Whom = V; });
+	P.Number(TEXT("How many of them"),TEXT(""),NAME_None,1,1,120,0,[] { return double(Crowd); },[](double V) { Crowd = int(V); }).Starts(20);
+	P.Action(TEXT("Send only that rider"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { B->Game.Only(Whom,Crowd); B->bPaused = false; } });
+	P.Action(TEXT("Every ability is ready"),[] { if (auto* B = Live) for (auto& T : B->Game.Towers) T.Ready = 0; });
+	P.Action(TEXT("Explain every rider again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
 	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = 30; });
 }
