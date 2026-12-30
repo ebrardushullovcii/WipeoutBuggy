@@ -2380,6 +2380,39 @@ namespace
 		Expect(!B.Update(true, true, true, 1, false), "old protection");
 		Expect(!B.Update(true, true, false, 2, true), "always wait");
 		Expect(B.Update(true, true, true, 0, false), "always push");
+
+		// Feed identical nose-down rigid bodies to the real physics step. A slow
+		// nominal flip forces Air() to hurry even if the landing ray sees no ground.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1264);
+		if (!W || !Round || !Car) return;
+		Car->SetTuning([](UBuggyTuning& T) { T.FlipRate = .25f; T.BoostAir = 1.f; T.Gravity = 9.81f; });
+		const FVector Nose = FRotator(-50., 0., 0.).Vector();
+		const auto Thrust = [&](bool PressAgain, int32 Mode)
+		{
+			const TGuardValue<int32> Choice(FBuggySim::BoostInFlips, Mode);
+			FBuggySim Sim{};
+			Sim.World = W; Sim.Self = Car; Sim.AddBoost(1.f);
+			FRigid Rigid{};
+			Rigid.X = Car->GetActorLocation() + FVector(0, 0, 9000);
+			Rigid.R = FQuat(FRotator(-50., 0., 0.));
+			Chaos::FRigidBodyHandle_Internal Body;
+			Body.B = &Rigid;
+			FBuggyInput In;
+			In.Throttle = 1.f;
+			for (int Step = 0; Step < 3; ++Step)
+			{
+				In.bBoost = Step != 1 || !PressAgain;
+				Rigid.Force = FVector::ZeroVector;
+				Sim.Step(1.f / 120, Body, In, Car->Tuning());
+			}
+			Expect(Sim.State.bBoosting && Sim.State.GroundedWheels == 0, "boosting in flight");
+			return Rigid.Force;
+		};
+		const FVector Held = Thrust(false, 1), Dive = Thrust(true, 1), Full = Thrust(false, 0);
+		Expect(Held.Size() < 1., "held boost drove a hurried flip downward");
+		Expect(Dive.Z < -100. && (Dive.GetSafeNormal() | Nose) > .999 && FVector::Dist(Dive, Full) < .01, "re-press did not apply full thrust along the nose");
+		std::fprintf(stderr, "Flip vertical thrust per kg, held %.1f, pressed again %.1f cm/s^2\n", Held.Z, Dive.Z);
 	}
 
 	static void TestCalmLandings()
