@@ -184,7 +184,7 @@ def crawls(fine):
     found = []
     for r in fine:
         rows, start = r["watch"].get("slow", []), 0
-        for i in range(1, len(rows) + 1):
+        for i in range(1, len(rows) + 1) if rows else ():
             if i == len(rows) or rows[i][0] - rows[i - 1][0] > 1.2:
                 a, b = rows[start], rows[i - 1]
                 if b[0] - a[0] >= 8:
@@ -194,7 +194,7 @@ def crawls(fine):
                     found.append(dict(seed=r["seed"], seconds=round(b[0] - a[0], 1), start=round(a[1]), end=round(b[1]), kmh=middle(6), side=middle(2), half=middle(3), wheels=middle(7), ground=middle(8), pace=middle(9), gas=middle(10),
                                       upright=middle(15), health=middle(16), near=max(set(things), key=things.count) if things else ""))
                 start = i
-    return dict(crawls=sorted(found, key=lambda c: -c["seconds"]), crawl_share=len({c["seed"] for c in found}) / len(fine))
+    return dict(crawls=sorted(found, key=lambda c: -c["seconds"]), crawl_share=len({c["seed"] for c in found}) / len(fine) if "slow" in fine[0]["watch"] else None)
 
 
 clock = lambda t: f"{int(t // 60)}:{t % 60:04.1f}" if t else "never"
@@ -211,7 +211,7 @@ def text(x):
              "  each fifth of the way, metres to the first rival / the next ahead / the next behind, place: " + "; ".join(f"{g['first']} / {g['ahead']} / {g['behind']}, {g['place']}" for g in x["gaps"]),
              f"  nothing happens for over {QUIET} s: {x['quiet_per_race']:.1f} times a race, {pct(x['quiet_share'])} of the time. Longest: " + ", ".join(f"{q['seconds']} s from {q['start']} to {q['end']} m" for q in x["quiet_longest"][:3]),
              f"  most often quiet at: " + ", ".join(f"{k} m ({pct(v)})" for k, v in x["quiet_places"].items()),
-             f"  crawls for 8 s or more in {pct(x['crawl_share'])} of the races: " + "; ".join(f"seed {c['seed']}, {c['seconds']} s from {c['start']} to {c['end']} m, {c['kmh']} km/h, {c['side']} m to the side of {c['half']}, {c['wheels']} wheels down, ground allows {c['pace']}, gas {c['gas']}, next to {c['near'] or 'nothing'}" for c in x["crawls"][:5]),
+             "  crawls: not recorded" if x["crawl_share"] is None else f"  crawls for 8 s or more in {pct(x['crawl_share'])} of the races: " + "; ".join(f"seed {c['seed']}, {c['seconds']} s from {c['start']} to {c['end']} m, {c['kmh']} km/h, {c['side']} m to the side of {c['half']}, {c['wheels']} wheels down, ground allows {c['pace']}, gas {c['gas']}, next to {c['near'] or 'nothing'}" for c in x["crawls"][:5]),
              f"  missed the plane: {pct(x['missed_plane'])}" if x["missed_plane"] else "  nobody missed the finish",
              f"  trouble: " + ", ".join(f"{k} ({v})" for k, v in x["trouble"].items())]
     return "\n".join(lines) + (f"\n  {x['broke_off']} broke off and don't count" if x["broke_off"] else "")
