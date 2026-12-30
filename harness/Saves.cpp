@@ -3657,6 +3657,76 @@ namespace
 		Expect(P->Payouts() == Paid && Save.Has(*P) && Save.Word(TEXT("map")) == "Redwater" && Save.Cleared() == 6, "Continue left the waiting round on disk without cashing it in");
 	}
 
+	static void TestContinueRunaway(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("runaway_turn", P);
+		if (!R) return;
+		auto* Show = ASurprises::Of(R);
+		if (!Show) { Expect(false, "no surprises"); return; }
+		Show->NewRound();
+		FRunawayChest& Chest = Show->Chest;
+		R->Loot()->Decide = nullptr;
+		Chest.WakeNow(*R);
+		Chest.Advance(*R, .25f);
+		using State = FRunawayChest::EState;
+		for (State Step : { State::Notices, State::Runs, State::Skids })
+		{
+			if (Step != State::Notices)
+			{
+				Chest.State = Step; Chest.FromYaw = 15.f; Chest.ToYaw = Chest.WantYaw = 150.f;
+				Chest.Speed = 871.f; Chest.SkidRest = .3f; Chest.ThinkIn = .2f; Chest.Stuck = .12f;
+			}
+			const auto Before = Chest;
+			KeepNow(*R, *P);
+			Chest.Advance(*R, .05f);
+			const auto Next = Chest;
+			ResetRoundSaveSingleton();
+			Expect(FRoundSave::Get().Load(*R, *P), "loaded moving chest");
+			Expect(Chest.State == Step && Chest.Age == Before.Age && Chest.Speed == Before.Speed && Chest.ThinkIn == Before.ThinkIn, "same turn and next decision");
+			Chest.Advance(*R, .05f);
+			Expect(Chest.State == Next.State && Chest.Pos.Equals(Next.Pos, .05) && FMath::IsNearlyEqual(Chest.Yaw, Next.Yaw, .01f), "same next step");
+		}
+		Chest.CatchNow(*R);
+		auto& Save = FRoundSave::Get();
+		auto& Loot = *R->Loot();
+		Save.Watch(*R, *P, .01f);
+		Expect(Chest.Owed == 1 && Loot.IsPicking(), "caught chest owes another pick");
+		Loot.Take(0);
+		Save.Watch(*R, *P, .01f);
+		Loot.Close();
+		Save.Watch(*R, *P, .01f);
+		const auto Second = Loot.Offers();
+		Save.Finish();
+		ResetRoundSaveSingleton();
+		Expect(Save.Load(*R, *P) && Loot.Opened == 1 && Chest.Owed == 0 && Loot.IsPicking(), "second pick survives without a running frame");
+		Expect(Second.Num() && Second.Num() == Loot.Offers().Num(), "the second pick still has cards");
+		for (int32 i = 0; i < Second.Num() && Loot.Offers().IsValidIndex(i); ++i) Expect(Second[i].Name == Loot.Offers()[i].Name, "same second card");
+		Loot.Take(0); Loot.Close();
+		Expect(!Loot.IsPicking(), "no third pick");
+	}
+
+	static void TestContinueMergeAnswer(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("merge_answer", P);
+		if (!R) return;
+		auto& Load = R->Arms()->Load;
+		auto& Loot = *R->Loot();
+		Loot.Decide = nullptr;
+		Load.Give("PersonalWave", 5); Load.Give("BiggerArea", 1); Load.Give("WhaleDrop", 5);
+		Load.Clock += FLoadout::WaitForMerge() + 1.;
+		Loot.Open(true);
+		auto& Save = FRoundSave::Get();
+		Save.Watch(*R, *P, .01f);
+		Expect(Loot.Asks().Contains("Tsunami"), "a merge is offered");
+		Expect(Loot.Answer("Tsunami"), "merge leads to a choice");
+		Save.Watch(*R, *P, .01f);
+		Save.Finish();
+		ResetRoundSaveSingleton();
+		Expect(Save.Load(*R, *P) && Load.WeaponLevel("Tsunami") && Loot.Asks().IsEmpty() && Loot.Offers().Num() && Loot.bOpenGold, "the answer survives while the cards are still up");
+	}
+
 	static void TestContinueOldChestChoice(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -4851,6 +4921,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "map_event_ski_groove_after_the_wave", true, TestSkiKeepsTheGroove, "Ski" },
 		{ "map_corn_lanes_in_a_moment_and_after_the_wave", true, TestCornKeepsItsLanes, "Corn" },
 		{ "map_event_corn_harvest_cut_short_by_the_wave", true, TestCornKeepsHowFarTheCombineCame, "Corn" },
+		{ "continue_runaway", true, TestContinueRunaway },
+		{ "continue_merge_answer", true, TestContinueMergeAnswer },
 		{ "continue_old_chest_choice", true, TestContinueOldChestChoice },
 		{ "continue_without_storm_art", true, TestContinueWithoutStormArt },
 		{ "continue_incoming_catch", true, TestContinueIncomingCatch },

@@ -332,6 +332,7 @@ void ALootField::Open(bool bGold, float Luck)
 	}
 	if (Merges.IsEmpty() && !Deal()) return;
 	for (const FName N : Merges) if (!N.IsNone()) PendingPreloads.AddUnique(N);
+	++SignsChanged; // Two picks from a runaway chest need not have an unpaused frame between them.
 	bPicking = true;
 	Round->Freeze(true);
 	Round->Noise2D("LootOpen");

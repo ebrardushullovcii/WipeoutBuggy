@@ -260,7 +260,9 @@ void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt
 	if (!bOn || !CanKeep(Round)) return;
 	// New signs from the same chest: kept at once, or closing the game would bring the old ones and the roll back.
 	const int32 Signs = Round.IsPicking() ? Round.Loot()->SignsChanged : 0;
-	const bool bNewSigns = Signs != SignsSeen && Round.IsPicking();
+	// A merge answer, a taken card and the runaway's second choice can all happen without unpausing.
+	const bool bNewSigns = Round.IsPicking() && (Signs != SignsSeen || Yes(Held, TEXT("took")) != Round.Loot()->bTook
+		|| Yes(Held, TEXT("asks")) != (!Round.Loot()->bTook && !Round.Loot()->Merges.IsEmpty()));
 	SignsSeen = Signs;
 	// Writing takes a moment, so it happens when a wave is done and whenever the world stops or goes on between waves.
 	if (bTurned || bNewSigns || !IsOf(Round) || Whole(Held, TEXT("wave")) != Round.Wave()) Keep(Round, Me);
@@ -494,7 +496,8 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		{
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 			Put(One, TEXT("name"), C.Name); One->SetNumberField(TEXT("level"), C.Level);
-			if (C.bEvolved) Put(One, TEXT("evolvedFor"), float(Load.Clock - C.Since));
+			if (C.bEvolved) One->SetNumberField(TEXT("evolvedFor"), Load.Clock - C.Since);
+			if (C.bForced) One->SetBoolField(TEXT("forced"), true);
 			if (const int32 Born = R.Weapons->BornIn(C.Name); Born >= 0) One->SetNumberField(TEXT("bornWave"), Born);
 			L.Add(MakeShared<FJsonValueObject>(One));
 		}
@@ -506,6 +509,9 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	PutSums<FName>(O, TEXT("dealt"), R.Weapons->Dealt, [](const FName& N) { return N.ToString(); });
 
 	// ---- what lies around: chests, stars, and a chest that is open
+	O->SetNumberField(TEXT("boxesSeen"), R.Chests->Seen); O->SetNumberField(TEXT("boxesOpened"), R.Chests->Opened);
+	O->SetNumberField(TEXT("boxesMissed"), R.Chests->Missed); O->SetNumberField(TEXT("enemyDrops"), R.Chests->EnemyDrops);
+	O->SetNumberField(TEXT("markedDrops"), R.Chests->MarkedDrops); O->SetNumberField(TEXT("mapDrops"), R.Chests->MapDrops);
 	FList Boxes, Stars, Signs;
 	for (const FChest& C : R.Chests->Boxes)
 	{
@@ -562,7 +568,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	{
 		const TSharedRef<FJsonObject> Rested = MakeShared<FJsonObject>();
 		for (const TPair<FName, double>& M : R.Chests->Rested)
-			if (const double Ago = Load.Clock - M.Value; Ago >= 0.0 && Ago < FLoadout::AskAgainAfter()) Put(Rested, *M.Key.ToString(), Ago);
+			if (const double Ago = Load.Clock - M.Value; Ago >= 0.0 && Ago < FLoadout::AskAgainAfter()) Rested->SetNumberField(*M.Key.ToString(), Ago);
 		if (!Rested->Values.IsEmpty()) O->SetObjectField(TEXT("restedMerges"), Rested);
 	}
 
@@ -708,7 +714,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		TArray<FCarried> Out;
 		for (const TSharedPtr<FJsonObject>& One : Parts(O, Field))
 			if (const FName N = RoundFile::Word(One, TEXT("name")); Out.Num() < Places && !Out.ContainsByPredicate([N](const FCarried& C) { return C.Name == N; }))
-				if (const int32 Top = Most(N)) Out.Add({ N, FMath::Clamp(Whole(One, TEXT("level"), 100), 1, Top) });
+				if (const int32 Top = Most(N)) Out.Add({ N, FMath::Clamp(Whole(One, TEXT("level"), 100), 1, Top), false, Yes(One, TEXT("forced")) });
 		return Out;
 	};
 	Load.Weapons = Carried(TEXT("weapons"), FMath::RoundToInt(D.Rule("WeaponSlots")), [&Load](FName N) { return Load.Weapon(N) ? FLoadout::MostWeaponLevel(N) : 0; });
@@ -888,16 +894,21 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	if (bAlreadyTaken) R.Chests->Signs.Reset();
 	R.Chests->OpenLuck = float(Num(O, TEXT("openLuck"), -1.0, 10000.0, -1.0));
 	R.Chests->Always = EFullPrize(Whole(O, TEXT("fullAlways"), 3)); R.Chests->Points = Whole(O, TEXT("chestPoints"), 1000000); R.Chests->FullOnes = Whole(O, TEXT("fullChests"), 100000);
-	// The cards for a full car depend on nothing but the round, so they are simply dealt again.
-	if (Yes(O, TEXT("asks")) || Yes(O, TEXT("fullChest"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
-	else if (R.Chests->Signs.Num())
+	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck);
+	else if (R.Chests->Signs.Num() || Yes(O, TEXT("fullChest")))
 	{
-		// The same three signs as before, so nobody leaves to roll them again.
+		// A full chest was counted when dealt. Opening it again could count it twice or ask about another merge.
+		R.Chests->bFull = R.Chests->Signs.IsEmpty();
 		for (const FOffer& F : R.Chests->Signs) for (const FName N : { F.Name, F.LeadsTo }) R.Weapons->Preload(N);
 		R.Chests->bOpenGold = Yes(O, TEXT("goldSigns")); R.Chests->bPicking = true;
 		R.Freeze(true);
 		R.Noise2D("LootOpen");
 	}
+	// PutBack counts boxes still on the ground. Earlier saves have only that lower bound.
+	R.Chests->Seen = Whole(O, TEXT("boxesSeen"), 100000000, R.Chests->Seen, R.Chests->Seen);
+	R.Chests->Opened = Whole(O, TEXT("boxesOpened")); R.Chests->Missed = Whole(O, TEXT("boxesMissed"));
+	R.Chests->EnemyDrops = Whole(O, TEXT("enemyDrops")); R.Chests->MarkedDrops = Whole(O, TEXT("markedDrops"));
+	R.Chests->MapDrops = Whole(O, TEXT("mapDrops"));
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
 	if (bAlreadyTaken || Yes(O, TEXT("took"))) ASurprises::PickDone(&R); // the chest that ran away may owe another one
 	AWaterShow::Load(R, Part(O, TEXT("waterShow")));

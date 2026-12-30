@@ -211,6 +211,7 @@ namespace
 		Loot.Always = EFullPrize::None;
 		Open();
 		Expect(Loot.IsFullChest(), "it asks again");
+		const int32 Counted = Loot.FullOnes;
 		const TSharedPtr<FJsonObject> Asking = FRoundSave::Snap(*R, *Me);
 		Loot.Close();
 		// Something new to pick: the usual cards, whatever is taken without asking.
@@ -225,6 +226,7 @@ namespace
 		if (!Auto || !Asking) { Expect(false, "pictures of the round"); return; }
 		Expect(FMoments::Start(*R, Auto.ToSharedRef(), Why) && R->Loot()->Always == EFullPrize::Points && R->Loot()->Points == 2 * Each, "a saved round keeps it: " + Str(Why));
 		Expect(FMoments::Start(*R, Asking.ToSharedRef(), Why) && R->Loot()->IsFullChest() && R->Loot()->Always == EFullPrize::None, "an open one comes back open: " + Str(Why));
+		Expect(R->Loot()->FullOnes == Counted, "continuing a full choice counts that chest only once");
 		Expect(R->Loot()->PointsNow() == 0, "practice pays nothing");
 		R->Loot()->TakeFull(EFullPrize::Xp); R->Loot()->Close();
 		Auto->SetNumberField(TEXT("fullAlways"), 1e300); Auto->SetNumberField(TEXT("chestPoints"), -5); Auto->SetNumberField(TEXT("fullChests"), 1e300);

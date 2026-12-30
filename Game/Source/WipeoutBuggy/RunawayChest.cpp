@@ -451,6 +451,16 @@ void FRunawayChest::Save(FJsonObject& Into) const
 	if (State == EState::Sits) return; // the rest is in the list of the round's chests
 	Put(Into, TEXT("yaw"), State == EState::Notices ? ToYaw : Yaw); Put(Into, TEXT("left"), Left);
 	Into.SetNumberField(TEXT("owed"), Owed);
+	// Older games still see "runs" and the heading to run in. A new one can resume even halfway through a turn.
+	Into.SetNumberField(TEXT("chestAge"), Age);
+	if (!IsRunning()) return;
+	Into.SetBoolField(TEXT("notices"), State == EState::Notices);
+	Into.SetBoolField(TEXT("skids"), State == EState::Skids);
+	Into.SetNumberField(TEXT("heading"), Yaw); Into.SetNumberField(TEXT("wants"), WantYaw);
+	Into.SetNumberField(TEXT("turnFrom"), FromYaw); Into.SetNumberField(TEXT("turnTo"), ToYaw);
+	Into.SetNumberField(TEXT("speed"), Speed); Into.SetNumberField(TEXT("steps"), Steps);
+	Into.SetNumberField(TEXT("thinkIn"), ThinkIn); Into.SetNumberField(TEXT("skidRest"), SkidRest);
+	Into.SetNumberField(TEXT("stuck"), Stuck);
 }
 
 void FRunawayChest::Load(ARoundGame& Game, const FJsonObject& O)
@@ -470,11 +480,26 @@ void FRunawayChest::Load(ARoundGame& Game, const FJsonObject& O)
 	Yaw = WantYaw = float(Read(O, TEXT("yaw"), -360., 360.));
 	Left = float(Read(O, TEXT("left"), 0., 1000.));
 	Owed = FMath::RoundToInt32(Read(O, TEXT("owed"), 0., 10.));
-	if (Word == TEXT("runs")) { Speed = Num(TEXT("RunawaySpeed")) * 100.f; Set(EState::Runs); return; }
+	if (Word == TEXT("runs"))
+	{
+		Speed = Num(TEXT("RunawaySpeed")) * 100.f;
+		Set(EState::Runs);
+		if (!O.HasField(TEXT("chestAge"))) return;
+		bool bNotices = false, bSkids = false;
+		O.TryGetBoolField(TEXT("notices"), bNotices); O.TryGetBoolField(TEXT("skids"), bSkids);
+		State = bNotices ? EState::Notices : bSkids ? EState::Skids : EState::Runs;
+		Age = Read(O, TEXT("chestAge"), 0., 1000.);
+		Yaw = Read(O, TEXT("heading"), -720., 720.); WantYaw = Read(O, TEXT("wants"), -720., 720.);
+		FromYaw = Read(O, TEXT("turnFrom"), -720., 720.); ToYaw = Read(O, TEXT("turnTo"), -720., 720.);
+		Speed = Read(O, TEXT("speed"), 0., 10000.); Steps = Read(O, TEXT("steps"), 0., 10000.);
+		ThinkIn = Read(O, TEXT("thinkIn"), -1., 60.); SkidRest = Read(O, TEXT("skidRest"), -1000., 10.);
+		Stuck = Read(O, TEXT("stuck"), 0., 1000.);
+		return;
+	}
 	// The cards that were up come back with the round itself.
 	Lean = OnGround(Game, Pos, Yaw);
 	Set(EState::Lies);
-	Age = TripEnds / Fps + 0.1f;
+	Age = O.HasField(TEXT("chestAge")) ? float(Read(O, TEXT("chestAge"), 0., 1000.)) : TripEnds / Fps + 0.1f;
 }
 
 // ---------------------------------------------------------------- for the F1 menu
