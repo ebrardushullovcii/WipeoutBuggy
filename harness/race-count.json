@@ -1,11 +1,17 @@
 {
   "note": "What .github/workflows/race-count.yml counts. A push that changes this file on any branch but next and main starts it. file: a track in the draft release race-films. code: a commit that gets merged into this branch first, or nothing. again: another number counts the same once more. See docs/harness.md.",
-  "again": 4,
+  "again": 5,
   "races": 160,
   "player": "average",
   "cars": ["Buggy:new", "Buggy:full"],
   "versions": [
-    { "name": "Salt Rush longer", "track": "SaltRush", "file": "race_SaltRushLong.tar.gz", "code": "59e90e71a89854a5bdc68fca9654b108e5b45dcb" }
+    { "name": "Salt Rush 3750 m", "track": "SaltRush", "file": "race_SaltRush.tar.gz", "metres": 3750, "route": "art/race-coast/source/route.py", "code": "8d9dec944b495c90e61608e1f2560e8e8e17133a" },
+    { "name": "Salt Rush 4140 m", "track": "SaltRush", "file": "race_SaltRush.tar.gz", "metres": 4140, "route": "art/race-coast/source/route.py", "code": "8d9dec944b495c90e61608e1f2560e8e8e17133a" },
+    { "name": "Final Boarding Call 4350 m", "track": "FinalBoardingCall", "file": "race_FinalBoardingCall.tar.gz", "metres": 4350, "route": "art/race-airport/source/route.py", "code": "8d9dec944b495c90e61608e1f2560e8e8e17133a" },
+    { "name": "Down the Drain 4300 m", "track": "DownTheDrain", "file": "race_DownTheDrain.tar.gz", "metres": 4300, "route": "art/race-drain/source/route.py", "code": "8d9dec944b495c90e61608e1f2560e8e8e17133a" },
+    { "name": "Black Run 4200 m", "track": "BlackRun", "file": "race_BlackRun.tar.gz", "metres": 4200, "route": "art/race-black-run/source/route.py", "code": "8d9dec944b495c90e61608e1f2560e8e8e17133a" },
+    { "name": "Abandon Ship 4200 m", "track": "AbandonShip", "file": "race_AbandonShip.tar.gz", "metres": 4200, "route": "art/race-ship/source/route.py", "code": "8d9dec944b495c90e61608e1f2560e8e8e17133a" },
+    { "name": "Pipe Dream 4200 m", "track": "PipeDream", "file": "race_PipeDream.tar.gz", "metres": 4200, "route": "art/race-canyon/source/route.py", "code": "8d9dec944b495c90e61608e1f2560e8e8e17133a" }
   ],
   "scenarios": []
 }

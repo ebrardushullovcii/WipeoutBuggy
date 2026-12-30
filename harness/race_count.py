@@ -22,7 +22,8 @@ def plan():
             codes.append(code)
         for car in v.get("cars", p.get("cars", ["Buggy:new", "Buggy:full"])):
             sets.append(dict(id=len(sets), name=f"{v['name']}, {car}", version=v["name"], car=car, track=v["track"], file=v["file"], build=codes.index(code), code=code,
-                             races=v.get("races", p.get("races", 40)), first=v.get("first", 1), player=v.get("player", p.get("player", "average")), switches=v.get("switches", "")))
+                             races=v.get("races", p.get("races", 40)), first=v.get("first", 1), player=v.get("player", p.get("player", "average")), switches=v.get("switches", ""),
+                             metres=str(v.get("metres", "")), route=v.get("route", "")))
     scenarios = []
     for s in p.get("scenarios", []):
         code = s.get("code", "")
@@ -86,7 +87,8 @@ def look(folder):
                 time=statistics.median(times) if times else 0, time_10=at(times, .1), time_90=at(times, .9), kmh=mean([w["length"] / t * 3.6 for t in times]),
                 won=mean([x["place"] == 1 for x in me]), place=mean([x["place"] for x in me]), never_arrives=mean([not x["time"] for x in me]),
                 falls=mean([x["falls"] for x in me]), stuck=mean([x["stuck"] for x in me]), put_back=mean([x["falls"] + x["stuck"] for x in me]), wipeouts=mean([x["wipeouts"] for x in me]))
-    out |= jumps(fine, me) | gaps(fine) | quiet(fine)
+    out |= jumps(fine, me) | gaps(fine) | quiet(fine) | crawls(fine)
+    out["missed_plane"] = mean([bool(r["watch"].get("missed_end")) for r in fine])
     spots = {}
     for x in me:
         for t in x["troubles"]:
@@ -177,6 +179,24 @@ def quiet(fine):
                 quiet_places=dict(sorted(piles.items(), key=lambda k: -k[1])[:10]))
 
 
+def crawls(fine):
+    """Stretches of 8 seconds and more in which the player's car drives at less than 36 km/h along the road without being put back."""
+    found = []
+    for r in fine:
+        rows, start = r["watch"].get("slow", []), 0
+        for i in range(1, len(rows) + 1):
+            if i == len(rows) or rows[i][0] - rows[i - 1][0] > 1.2:
+                a, b = rows[start], rows[i - 1]
+                if b[0] - a[0] >= 8:
+                    part = rows[start:i]
+                    middle = lambda k: round(statistics.median(x[k] for x in part), 1)
+                    things = [x[20] for x in part if x[18] >= 0 and x[18] < 3]
+                    found.append(dict(seed=r["seed"], seconds=round(b[0] - a[0], 1), start=round(a[1]), end=round(b[1]), kmh=middle(6), side=middle(2), half=middle(3), wheels=middle(7), ground=middle(8), pace=middle(9), gas=middle(10),
+                                      upright=middle(15), health=middle(16), near=max(set(things), key=things.count) if things else ""))
+                start = i
+    return dict(crawls=sorted(found, key=lambda c: -c["seconds"]), crawl_share=len({c["seed"] for c in found}) / len(fine))
+
+
 clock = lambda t: f"{int(t // 60)}:{t % 60:04.1f}" if t else "never"
 pct = lambda v: f"{v * 100:.0f}%"
 
@@ -191,6 +211,8 @@ def text(x):
              "  each fifth of the way, metres to the first rival / the next ahead / the next behind, place: " + "; ".join(f"{g['first']} / {g['ahead']} / {g['behind']}, {g['place']}" for g in x["gaps"]),
              f"  nothing happens for over {QUIET} s: {x['quiet_per_race']:.1f} times a race, {pct(x['quiet_share'])} of the time. Longest: " + ", ".join(f"{q['seconds']} s from {q['start']} to {q['end']} m" for q in x["quiet_longest"][:3]),
              f"  most often quiet at: " + ", ".join(f"{k} m ({pct(v)})" for k, v in x["quiet_places"].items()),
+             f"  crawls for 8 s or more in {pct(x['crawl_share'])} of the races: " + "; ".join(f"seed {c['seed']}, {c['seconds']} s from {c['start']} to {c['end']} m, {c['kmh']} km/h, {c['side']} m to the side of {c['half']}, {c['wheels']} wheels down, ground allows {c['pace']}, gas {c['gas']}, next to {c['near'] or 'nothing'}" for c in x["crawls"][:5]),
+             f"  missed the plane: {pct(x['missed_plane'])}" if x["missed_plane"] else "  nobody missed the finish",
              f"  trouble: " + ", ".join(f"{k} ({v})" for k, v in x["trouble"].items())]
     return "\n".join(lines) + (f"\n  {x['broke_off']} broke off and don't count" if x["broke_off"] else "")
 

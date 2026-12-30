@@ -155,7 +155,7 @@ rounds: 40
 - **`scenarios`** plays scenario files instead or as well: `{ "scenario": "harness/scenarios/races.txt", "tracks": { "SaltRush": "race_SaltRush.tar.gz" } }`.
 - **The result** is on the run's page. The artifacts `races-<number>` hold every race as JSON, and `report` holds the numbers.
 - **It counts** time, wins, places, falls, cars put back, landings beside the road for each jump, the metres to the rivals in each fifth of the way, and stretches of over 10 seconds in which nothing happens to the player.
-- **A longer track** from `Game/Tools/stretch_race.py` works the same way. Faster cars switch themselves on there, as in the game.
+- **A longer track** from `Game/Tools/stretch_race.py` works the same way. Faster cars switch themselves on there, as in the game. With `metres` and `route` (the track's `art/.../source/route.py`) GitHub makes the longer track itself from the usual file, with the script of the `code` that gets counted.
 - **`race_track.py`** turns a packed track into what the harness reads. On all seven tracks it gave the same triangles as `export_world.py` on 30 December. Plants aren't in the packed files, so their trunks come from `race-trunks.json`. A new kind of plant with a trunk needs `race_track.py --trunks` once, or cars drive through it.
 - **40 races are few.** A win rate can be 15 points off by chance.
 

@@ -6,6 +6,7 @@
 #include "RaceGameMode.h"
 #include "RaceTrack.h"
 #include "RaceWatch.h"
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <fstream>
@@ -22,6 +23,27 @@ namespace
 
 void FRaceWatch::Event(const char* Kind, float T, float S) { Join(Events, Say("[%.2f,%.1f,\"%s\"]", T, S, Kind)); }
 
+void FRaceWatch::Crawl(UWorld* W, const FRacer& Me, float T)
+{
+	// Eight rays around the car, 8 m long, along its own floor. Nothing in the game notices them.
+	const FTransform At = Me.Car->GetActorTransform(); FCollisionQueryParams Q; Q.AddIgnoredActor(Me.Car);
+	double Near = 800.; int32 Turn = -1; std::string What;
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const double A = i * UE_PI / 4.; const FVector Way = At.TransformVectorNoScale(FVector(std::cos(A), std::sin(A), 0.));
+		FHitResult H; if (!W->LineTraceSingleByChannel(H, At.GetLocation(), At.GetLocation() + Way * 800., ECC_Vehicle, Q) || H.Distance >= Near) continue;
+		Near = H.Distance; Turn = i * 45; What = "?";
+		if (const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(H.GetComponent()); C && C->GetStaticMesh()) What = ToUtf8(*C->GetStaticMesh()->GetName());
+		else if (const AActor* Other = H.GetActor()) What = ToUtf8(*Other->GetName());
+	}
+	for (char& C : What) if (C == '"' || C == '\\') C = ' ';
+	const FBuggyState& S = Me.State(); const FBuggyInput In = Me.Car->GetInput();
+	// Second, station, sideways, half the road's width, above the road, km/h along the road, km/h at all, wheels on the ground, kind of ground, its share of the top speed,
+	// gas, steering, boost, drift, spinning, how upright, health, shortcut, metres to the nearest thing, its angle from ahead, its name.
+	Join(Slow, Say("[%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%d,%.2f,%.2f,%.2f,%d,%d,%d,%.2f,%.2f,%d,", T, Me.Spot.S, Me.Spot.U, Me.Spot.Half, Me.Spot.Above, (Me.Vel | Me.Spot.Dir) * 0.036, Me.Vel.Size() * 0.036, S.GroundedWheels, int32(S.Ground), S.GroundPace,
+		In.Throttle, In.Steer, In.bBoost ? 1 : 0, In.bDrift ? 1 : 0, S.bSpinning ? 1 : 0, At.TransformVectorNoScale(FVector::UpVector).Z, Me.Health / FMath::Max(Me.MostHealth, 1.f), Me.Spot.Cut) + Say("%.1f,%d,\"%s\"]", Turn < 0 ? -1. : Near / 100., Turn, What.substr(0, 80).c_str()));
+}
+
 void FRaceWatch::Step(UWorld* W, float Dt)
 {
 	const ARaceGameMode* Mode = W->GetAuthGameMode<ARaceGameMode>();
@@ -35,6 +57,7 @@ void FRaceWatch::Step(UWorld* W, float Dt)
 		Road = Say("\"length\":%.2f,\"lap\":%.2f,", R.Length, R.Lap) + "\"lips\":" + List(R.Lips) + ",\"gaps\":" + List(R.Gaps) + ",\"bridges\":" + List(R.Bridges) + ",\"cuts\":[" + Cuts + "]";
 		Flights.resize(All.Num());
 	}
+	bMissed = Race->IsMissed();
 	if (Race->GetPhase() != ERacePhase::Race) return;
 	const float T = Race->GetClock();
 	for (int32 i = 0; i < All.Num(); ++i)
@@ -67,6 +90,7 @@ void FRaceWatch::Step(UWorld* W, float Dt)
 			if (Now.bAir || Was.bAir) if (Now.bAir != Was.bAir || T >= NextLong) Event("jump", T, S);
 		}
 		Was = Now; bStarted = true;
+		if (T >= NextSlow && T > 8.f && Me->Fall <= 0.f && Me->Down <= 0.f && (Me->Vel | Me->Spot.Dir) < 1000.) { NextSlow = T + 0.5f; Crawl(W, *Me, T); }
 	}
 	if (T >= NextLong) NextLong = T + 0.5f;
 	if (T >= NextSample)
@@ -81,5 +105,5 @@ void FRaceWatch::Step(UWorld* W, float Dt)
 void FRaceWatch::Save(const std::string& File) const
 {
 	if (Road.empty()) return;
-	std::ofstream(File) << "{" << Road << (Top.empty() ? "" : ",") << Top << ",\"who\":[" << Who << "],\"at\":[" << Samples << "],\"air\":[" << Air << "],\"events\":[" << Events << "]}";
+	std::ofstream(File) << "{" << Road << (Top.empty() ? "" : ",") << Top << ",\"who\":[" << Who << "],\"at\":[" << Samples << "],\"air\":[" << Air << "],\"events\":[" << Events << "],\"slow\":[" << Slow << "],\"missed_end\":" << (bMissed ? "true" : "false") << "}";
 }

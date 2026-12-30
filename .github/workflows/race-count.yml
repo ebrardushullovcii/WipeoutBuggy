@@ -70,6 +70,7 @@ jobs:
             /data/**
             /sim/**
             /harness/**
+            /art/race-*/source/route.py
       - name: Merge the code to count
         if: matrix.build.code != ''
         env:
@@ -140,6 +141,8 @@ jobs:
       TRACK: ${{ matrix.set.track }}
       FILE: ${{ matrix.set.file }}
       SET: ${{ matrix.set.id }}
+      METRES: ${{ matrix.set.metres }}
+      ROUTE: ${{ matrix.set.route }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "game-${{ matrix.set.build }}", path: /tmp/game }
@@ -150,8 +153,13 @@ jobs:
           tar xzf /tmp/game/game.tar.gz
           mkdir /tmp/track
           tar xzf "/tmp/tracks/$FILE" -C /tmp/track
-          python3 -m pip install -q numpy
-          python3 harness/race_track.py "$(dirname "$(find /tmp/track -name layout.json | head -1)")" "$TRACK" /tmp/maps
+          python3 -m pip install -q numpy scipy
+          folder=$(dirname "$(find /tmp/track -name layout.json | head -1)")
+          if [ -n "$METRES" ]; then
+            python3 Game/Tools/stretch_race.py "$folder" /tmp/longer "$METRES" --route "$ROUTE"
+            folder=/tmp/longer
+          fi
+          python3 harness/race_track.py "$folder" "$TRACK" /tmp/maps
       - name: Race
         run: python3 harness/race_count.py run "$SET" /tmp/maps "/tmp/rows/$SET" | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
