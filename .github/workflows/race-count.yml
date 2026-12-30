@@ -189,8 +189,7 @@ jobs:
             python3 harness/race_track.py "$(dirname "$(find "/tmp/track/$track" -name layout.json | head -1)")" "$track" /tmp/maps
           done
       - name: Play the scenario
-        # The game is built already, and what make would look at to see that isn't here.
-        run: PYTHONPATH=harness python3 -c 'import harness; harness.build = lambda *a, **k: None; harness.main()' run "$SCENARIO" --json /tmp/result.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 harness/harness.py run "$SCENARIO" --json /tmp/result.json | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
