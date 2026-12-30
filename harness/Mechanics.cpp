@@ -2310,6 +2310,12 @@ namespace
 		Frame.Add("GhostCars", "Ghost_Buggy", NAME_None, FTransform::Identity, 0.f, 1.f);
 		Frame.Add("SquirtGun", "Water_Jet", "Jet", FTransform(FVector(110, 0, 0)), .4f, 1.f);
 		Expect(Frame.Count == 2 && Frame.Images[1].At.GetLocation().X == 110 && Frame.Images[1].Clip == "Jet", "one real model per volley, no recursive ghosts");
+		FGhostFrame Next = Frame;
+		Next.When = .04;
+		Next.Images[1].At.SetLocation(FVector(210, 0, 0));
+		Expect(FMath::Abs(Frame.Pose(1, .02, &Next).At.GetLocation().X - 160.) < .01, "interpolate in world space");
+		Next.Images[1].At.SetLocation(FVector(4000, 0, 0));
+		Expect(Frame.Pose(1, .02, &Next).At.GetLocation().X == 110, "do not bridge a cut");
 		TGhostHistory<FGhostImpact, 3> History;
 		for (int i = 0; i < 20; ++i) History.Sample(i);
 		Expect(!History.Read(16.) && History.Read(18.9) && History.Read(18.9)->When == 18., "history wraps in chronological order");

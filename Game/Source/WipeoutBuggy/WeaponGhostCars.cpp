@@ -22,7 +22,7 @@ class FGhostAct : public FCarPartAct
 	{
 		FMoment Here;
 		double Born = 0, Left = -1, Boo = -100, Played = -1;
-		bool bLoaded = false;
+		int32 Budget = 0;
 		float Behind = 0, Seen = 0, Puff = 0, Look = 1;
 		bool bHere = false, bScared = true, bMirror = false;
 		FShot W;
@@ -98,16 +98,17 @@ public:
 		{
 			if (!Ghosts[i].bHere || Ghosts[i].Left >= 0.0) continue;
 			// One non-stacking charge per original reload, shared by every recorded weapon.
+			const int32 Nearby = Close(Ghosts[i].Here.Body.GetLocation(), W).Num();
+			Ghosts[i].Budget = 0;
+			if (!Always() && !Nearby) continue;
 			if (Arms->Replay.On())
 			{
 				Ghosts[i].W = W;
 				Ghosts[i].bScared = true;
-				Ghosts[i].bLoaded = true;
+				Ghosts[i].Budget = Nearby;
 				bAny = true;
 				continue;
 			}
-			Ghosts[i].bLoaded = false;
-			if (!Always() && Close(Ghosts[i].Here.Body.GetLocation(), W).IsEmpty()) continue;
 			bAny = true;
 			if (!Ghosts[i].bScared) { Scare(i); if (!Ghosts.IsValidIndex(i)) return true; } // so quick that the last boo is still on its way
 			Ghosts[i].W = W; Ghosts[i].Boo = Now(); Ghosts[i].bScared = false;
@@ -136,7 +137,7 @@ public:
 			FGhost& G = Ghosts[i];
 			if (i >= Want)
 			{
-				if (G.bHere && G.Left < 0.0) { G.Left = T; G.bScared = true; }
+				if (G.bHere && G.Left < 0.0) { G.Left = T; G.bScared = true; G.Budget = 0; }
 				if (G.bHere && T - G.Left > ClipSeconds(Sheets[0], "Ghost_Vanish")) { G = FGhost(); }
 				continue;
 			}
@@ -161,8 +162,8 @@ public:
 			if (Arms->Replay.On())
 			{
 				const double Then = T - G.Behind;
-				const FGhostImpact* Hit = Arms->Replay.Impacts.Read(Then);
-				const bool bDue = G.bLoaded && Hit && Hit->When > G.Played && (G.Played >= 0. || Then - Hit->When < Dt);
+				const FGhostImpact* Hit = G.Budget ? Arms->Replay.Impacts.Read(Then) : nullptr;
+				const bool bDue = G.Budget > 0 && Hit && Hit->When > G.Played && (G.Played >= 0. || Then - Hit->When < Dt);
 				G.Played = Then;
 				if (bDue) { Repeat(i, *Hit); if (!Ghosts.IsValidIndex(i)) return; }
 			}
@@ -274,11 +275,12 @@ private:
 			if (Left <= 0) return;
 			if (!G.bHere || G.Left >= 0. || G.Seen <= .1f) continue;
 			const double Then = Now() - G.Behind;
-			const FGhostFrame* Frame = Arms->Replay.Frames.Read(Then);
+			const FGhostFrame* Next = nullptr;
+			const FGhostFrame* Frame = Arms->Replay.Frames.Read(Then, &Next);
 			if (!Frame || Then - Frame->When > .12) continue;
 			for (int32 k = 0; k < Frame->Count; ++k)
 			{
-				const FGhostFrame::FImage& I = Frame->Images[k];
+				const FGhostFrame::FImage I = Frame->Pose(k, Then, Next);
 				const FVector P = I.At.GetLocation();
 				if (FVector::DistSquared(P, FWeaponShow::Eye) < 400. * 400.) continue;
 				if (I.Piece == "GhostWave")
@@ -296,13 +298,11 @@ private:
 		// Never hit more people than the replaced boo could have hit here.
 		const FShot W = G.W;
 		const FVector P = Hit.At;
-		const int32 Budget = Close(G.Here.Body.GetLocation(), W).Num();
-		if (!Budget) return;
 		TArray<FSurfer*> Heard = Near(P, FMath::Min(W.Radius, FMath::Max(Hit.Radius, 145.f)), W);
 		Heard.RemoveAll([&](const FSurfer* S) { return Under(S->Id); });
 		if (Heard.IsEmpty()) return;
-		if (Heard.Num() > Budget) Heard.SetNum(Budget);
-		G.bLoaded = false;
+		if (Heard.Num() > G.Budget) Heard.SetNum(G.Budget);
+		G.Budget = 0;
 		G.Boo = Now();
 		Fx().Puff(P + Skyward(90), 55.f, FLinearColor(.25f, .85f, 1.f), .22f);
 		Say("ghost_boo", P, .45f);

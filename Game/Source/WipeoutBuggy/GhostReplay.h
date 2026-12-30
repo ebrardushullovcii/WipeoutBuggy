@@ -16,6 +16,25 @@ struct FGhostFrame
 	int32 Count = 0;
 	FImage Images[8];
 
+	// Blend successive poses of the same projectile. A different volley or a teleport cuts.
+	FImage Pose(int32 Index, double Then, const FGhostFrame* Next) const
+	{
+		const FImage& A = Images[Index];
+		if (!Next || Next->When - When > .1) return A;
+		for (int32 i = 0; i < Next->Count; ++i)
+		{
+			const FImage& B = Next->Images[i];
+			if (A.Of != B.Of || A.Piece != B.Piece || A.Clip != B.Clip
+				|| FVector::DistSquared(A.At.GetLocation(), B.At.GetLocation()) > 500. * 500.) continue;
+			FImage Out = A;
+			const float U = float((Then - When) / (Next->When - When));
+			Out.At.Blend(A.At, B.At, U);
+			if (B.Time >= A.Time && B.Time - A.Time < .25f) Out.Time = FMath::Lerp(A.Time, B.Time, U);
+			return Out;
+		}
+		return A;
+	}
+
 	void Add(FName Of, FName Piece, FName Clip, const FTransform& At, float Time, float Fade)
 	{
 		if (Count >= 8 || Of.IsNone() || Of == "GhostCars" || Of == "GhostArmy" || Of == "CarEffects" || Fade <= 0.f) return;
@@ -55,7 +74,7 @@ struct TGhostHistory
 		return &Items[Slot];
 	}
 
-	const T* Read(double When) const
+	const T* Read(double When, const T** Next = nullptr) const
 	{
 		int32 Lo = 0, Hi = Items.Num();
 		while (Lo < Hi)
@@ -64,6 +83,7 @@ struct TGhostHistory
 			if (At(Mid).When <= When) Lo = Mid + 1;
 			else Hi = Mid;
 		}
+		if (Next) *Next = Lo < Items.Num() ? &At(Lo) : nullptr;
 		return Lo ? &At(Lo - 1) : nullptr;
 	}
 };
