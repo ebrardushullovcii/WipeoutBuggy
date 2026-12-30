@@ -86,7 +86,7 @@ private:
 	/** What the pause menu wants to be sure about. */
 	enum class EAsk : uint8 { Nothing, Leave, Again } Asking = EAsk::Nothing;
 	FVector2f MouseAt = FVector2f(-1.f, -1.f);
-	float W = 1920, H = 1080, Dt = 0, ShownBoost = 0;
+	float W = 1920, H = 1080, Dt = 0, ShownBoost = 0, FrameTime = 1.f / 60.f;
 	double Now = 0;
 	mutable TArray<FVector2f> Road;
 	mutable float RoadSize = 0.f;

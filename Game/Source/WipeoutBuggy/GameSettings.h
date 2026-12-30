@@ -54,11 +54,16 @@ public:
 	const TArray<FSettingPage>& Pages();
 	const FSettingRow* Row(FName Key);
 
-	int32 Num(FName Key) const { return Values.FindRef(Key); }
+	int32 Num(FName Key) const { const int32* Trial = Preview.Find(Key); return Trial ? *Trial : Values.FindRef(Key); }
 	/** Without bKeep it only counts until the game closes. Keep() writes it down later. */
 	void Set(FName Key, int32 To, UWorld* World, bool bKeep = true);
-	/** Several at once, so the picture only changes one time. */
-	void SetAll(const TMap<FName, int32>& To, UWorld* World, bool bKeep);
+	/** Until the player says yes, even a save retry must write the old picture. */
+	void TryPicture(const TMap<FName, int32>& To);
+	void FinishPicture(bool bKeep, UWorld* World);
+	/** Read Alt+Enter or a window resize before opening the menu. */
+	void ReadWindow();
+	/** The size shown in borderless is always the desktop size. */
+	int32 DisplaySize(int32 Mode, int32 Size) const;
 	void Keep() { Save(); }
 	/** Hints that come only once on this computer. They stay in the same file. */
 	bool WasTold(const TCHAR* Hint) const;
@@ -77,8 +82,8 @@ public:
 	/** Which action has it already. Count when nobody does. */
 	EAct Holder(const FKey& K, bool bPad) const;
 	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || (bPad && (A == EAct::Left || A == EAct::Right)); }
-	/** Whether an action does anything in a race. Building, waves, tricks, throwing and the other cameras only exist in a round, so those may share a button with the race. */
-	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Camera && A != EAct::Watch && A != EAct::Count; }
+	/** Whether an action does anything in a race. Building, waves, tricks, throwing and watching the crowd only exist in a round, so those may share a button with the race. */
+	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Watch && A != EAct::Count; }
 	/** Buttons the race has for itself. The one list for the main menu, the race's own settings and the race. */
 	struct FRaceButton { const TCHAR* Name; Sign::FKeyName Shown; TArray<FKey> Keys; };
 	static const TArray<FRaceButton>& RaceButtons();
@@ -94,6 +99,8 @@ public:
 	static const TCHAR* IdOf(EAct A);
 	/** A nudge of a stick, which arrives like a button but can't be held on to. */
 	static bool IsStick(const FKey& K);
+	/** System shortcuts and the mouse wheel cannot act like held driving keys. */
+	static bool Reserved(const FKey& K);
 	/** Gives the button to an action. If another one had it, that one gets the old button. */
 	void Bind(EAct A, bool bPad, const FKey& K);
 	/** What to paint on a key cap. Follows the player's own buttons. */
@@ -111,7 +118,7 @@ private:
 	void Save();
 	void DefaultKeys();
 	/** Without the screen, only the quality and the render size count, and Unreal keeps its own window, resolution, V-Sync and frame limit. */
-	void ApplyPicture(bool bScreen = true);
+	void ApplyPicture(bool bScreen = true, bool bWindow = true);
 	void FirstQuality();
 	/** Uses the quality that was picked for this computer, and "reset" leads back to it from now on. */
 	void TakePick(const FFirstStart::FPick& P);
@@ -119,7 +126,8 @@ private:
 	void Labels();
 
 	TArray<FSettingPage> All;
-	TMap<FName, int32> Values;
+	TMap<FName, int32> Values, Preview;
+	bool bStarted = false;
 	FKey Keys[(int32)EAct::Count][2];
 	FString Shown[(int32)EAct::Count][2];
 	FSafeFile File;

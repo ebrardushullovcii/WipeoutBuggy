@@ -33,6 +33,7 @@ const FSettingRow* SMenuScreens::RowHere() const
 void SMenuScreens::OpenSettings(int32 Tab, FName By)
 {
 	Sound(TEXT("ui_click"), 3);
+	FGameSettings::Get().ReadWindow();
 	const EMenu Was = Page;
 	Open(EMenu::Settings);
 	From = Was;
@@ -52,7 +53,6 @@ namespace
 	/** A wrong one of these can leave somebody without a picture, so they wait for "Use this". */
 	bool IsRisky(FName Key) { return Key == "res" || Key == "mode"; }
 	constexpr int32 Borderless = 1, FullScreen = 0;
-	int32 ScreenSize() { const UGameUserSettings* G = GEngine ? GEngine->GetGameUserSettings() : nullptr; const FIntPoint S = G ? G->GetDesktopResolution() : FIntPoint(1920, 1080); return S.X * 10000 + S.Y; }
 }
 
 /** What the settings page says: the player's new choice, even while it isn't used yet. */
@@ -60,10 +60,7 @@ int32 SMenuScreens::Wanted(FName Key) const
 {
 	const int32* New = Draft.Find(Key);
 	const int32 V = New ? *New : FGameSettings::Get().Num(Key);
-	if (Key != "res" || Wanted("mode") != Borderless) return V;
-	const FSettingRow* R = FGameSettings::Get().Row(Key);
-	const int32 Own = ScreenSize();
-	return R && R->Options.ContainsByPredicate([Own](const auto& O) { return O.Key == Own; }) ? Own : V;
+	return Key == "res" ? FGameSettings::Get().DisplaySize(Wanted("mode"), V) : V;
 }
 
 void SMenuScreens::Put(const FSettingRow& Row, int32 To)
@@ -83,19 +80,17 @@ void SMenuScreens::UseDraft()
 {
 	if (Draft.IsEmpty()) return;
 	FGameSettings& S = FGameSettings::Get();
-	TMap<FName, int32> Was;
-	for (const auto& D : Draft) Was.Add(D.Key, S.Num(D.Key));
 	const auto Word = [this, &S](FName Key) { const FSettingRow* R = S.Row(Key); const int32 V = Wanted(Key); const auto* O = R ? R->Options.FindByPredicate([V](const auto& X) { return X.Key == V; }) : nullptr; return O ? O->Value : FString(); };
 	const FString What = Word("mode") + TEXT(", ") + Word("res");
-	S.SetAll(Draft, Round->GetWorld(), false); // a picture nobody can see mustn't be there again after a restart
+	S.TryPicture(Draft);
 	Draft.Reset();
 	// Nobody should be stuck with a picture they can't see.
 	FAsk Q;
 	Q.Title = TEXT("Can you see this?");
 	Q.Text = What + TEXT(". If you do nothing, the old picture comes back.");
 	Q.Yes = TEXT("Yes, keep it"); Q.No = TEXT("Go back"); Q.YesKind = EPlate::Teal; Q.Seconds = 10;
-	Q.OnYes = [] { FGameSettings::Get().Keep(); };
-	Q.OnNo = [this, Was] { FGameSettings::Get().SetAll(Was, Round->GetWorld(), true); };
+	Q.OnYes = [this] { FGameSettings::Get().FinishPicture(true, Round->GetWorld()); };
+	Q.OnNo = [] { FGameSettings::Get().FinishPicture(false, nullptr); };
 	Ask(MoveTemp(Q));
 }
 
@@ -156,7 +151,13 @@ void SMenuScreens::Heard(const FKey& K)
 	FGameSettings& S = FGameSettings::Get();
 	if (K == EKeys::Escape) { bListening = false; Sound(TEXT("ui_back"), 2); return; }
 	// The other device, the mouse and the sticks don't count.
-	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || FGameSettings::IsStick(K) || K == EKeys::F1 || K == EKeys::F2 || K == EKeys::F3) return;
+	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || FGameSettings::IsStick(K)) return;
+	if (FGameSettings::Reserved(K))
+	{
+		ListenNote = TEXT("That button is reserved. Try another one.");
+		ListenAt = Now;
+		return;
+	}
 	const EAct Had = S.Holder(K, bListenPad);
 	if (Had == ListenFor) { bListening = false; return; }
 	if (Had != EAct::Count && FGameSettings::IsFixed(Had, bListenPad))
@@ -281,9 +282,9 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 	{
 		const float V = S.Num(Key);
 		float Zoom = 1.12f; FVector2f Move(0, 0);
-		if (Key == "shake" && V > 0) { const float A = FMath::Max(1.f - FMath::Frac(Now / .9) * 1.8f, 0.f) * V * .22f; Move = FVector2f(FMath::Sin(Now * 61.0), FMath::Cos(Now * 47.0)) * A; }
+		if (Key == "shake" && V > 0 && !FGameSettings::Live.bCalm) { const float A = FMath::Max(1.f - FMath::Frac(Now / .9) * 1.8f, 0.f) * V * .22f; Move = FVector2f(FMath::Sin(Now * 61.0), FMath::Cos(Now * 47.0)) * A; }
 		if (Key == "view") Zoom = 1.5f - (V - 70.f) * .0105f;
-		if (Key == "level" && V == 0) Move.Y = 14.f * FMath::Sin(Now * 1.8);
+		if (Key == "level" && V == 0 && !FGameSettings::Live.bCalm) Move.Y = 14.f * FMath::Sin(Now * 1.8);
 		// Only the part that fits the frame is drawn, so nothing sticks out.
 		static TSharedPtr<FSlateBrush> View;
 		if (!View) View = MakeShared<FSlateBrush>(PictureToKeep(TEXT("drive-open")));
@@ -426,10 +427,21 @@ void SMenuScreens::Settings(FPainter& P)
 		Q.Title = FString::Printf(TEXT("Reset “%s”?"), PageName());
 		Q.Text = TEXT("Everything on this page goes back to how it came. The other pages stay.");
 		Q.Yes = TEXT("Reset"); Q.No = TEXT("Leave it");
-		Q.OnYes = [this] { FGameSettings::Get().Reset(PageName(), Round->GetWorld()); };
+		Q.OnYes = [this]
+		{
+			FGameSettings& Options = FGameSettings::Get();
+			if (Tabs == 3)
+			{
+				Draft.Reset();
+				for (const FSettingRow& R : Options.Pages()[2].Rows) if (Options.Num(R.Key) != R.Default) Draft.Add(R.Key, R.Default);
+				if (Draft.Contains("mode") || Draft.Contains("res")) { UseDraft(); return; }
+				Draft.Reset();
+			}
+			Options.Reset(PageName(), Round->GetWorld());
+		};
 		Ask(MoveTemp(Q));
 	}, &KeyReset, true, true);
-	if (Draft.IsEmpty()) P.Text(TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Hex(0xE4D09B), EAlign::Right);
+	if (Draft.IsEmpty()) P.Text(S.bUnsaved ? TEXT("Not saved yet") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Hex(0xE4D09B), EAlign::Right);
 	else
 	{
 		P.Text(TEXT("Not used yet"), { L.X + Size.X - 334, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Mustard, EAlign::Right);

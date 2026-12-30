@@ -3410,6 +3410,13 @@ namespace
 		FGameSettings& S = FGameSettings::Get();
 		S.DefaultKeys();
 		Expect(!FGameSettings::InRace(EAct::Item1) && !FGameSettings::InRace(EAct::Item2), "Race: defense item rows");
+		Expect(FGameSettings::InRace(EAct::Camera), "Race: camera change is missing from Buttons");
+		S.Bind(EAct::Camera, false, EKeys::E);
+		S.Bind(EAct::Camera, true, EKeys::Gamepad_FaceButton_Top);
+		Expect(S.KeyOf(EAct::Camera, false) == EKeys::C && S.KeyOf(EAct::Camera, true) == EKeys::Gamepad_DPad_Down, "Race: camera accepted reserved item controls");
+		for (const FKey& K : { EKeys::LeftCommand, EKeys::RightCommand, EKeys::Escape, EKeys::MouseScrollUp, EKeys::F3 })
+			S.Bind(EAct::Go, false, K);
+		Expect(S.KeyOf(EAct::Go, false) == EKeys::W, "Race: gas accepted a system or reserved key");
 		S.Bind(EAct::Boost, false, EKeys::E);
 		Expect(S.KeyOf(EAct::Boost, false) == EKeys::LeftShift, "Race: boost took item key");
 		S.Bind(EAct::Item2, false, EKeys::LeftShift);
@@ -3430,6 +3437,42 @@ namespace
 		Expect(!PC->UsingGamepad(), "Race: second mouse click ignored");
 		PC->Stop(false);
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
+
+		Menu.Open(PC);
+		Menu.Turn(3);
+		for (const float Width : { 1728.f, 1920.f, 2580.f, 3840.f })
+		{
+			FSlateWindowElementList Elements;
+			FGeometry Geometry;
+			Sign::FPainter Paint(Elements, Geometry, 0, false);
+			Menu.Paint(Paint, Width, 1080.f, .016f);
+			Expect(Menu.W - 774.f >= 1116.f && FMath::IsNearlyEqual(Menu.W * Menu.Fit, Width, .01f), "Race: preview overlaps controls or page exceeds screen");
+			const FVector2f Counter = Menu.Spots.MiddleOf("Row_ctr");
+			Menu.MouseMoved(Counter * Menu.Fit);
+			Expect(Counter.X > 0.f && Menu.Spots.Is("Row_ctr"), "Race: mouse missed frame counter after scaling");
+			const FVector2f Brightness = Menu.Spots.MiddleOf("Row_bright");
+			Menu.MouseMoved(FVector2f(787.f, Brightness.Y) * Menu.Fit);
+			Menu.Click();
+			Expect(Menu.bDragging && S.Num("bright") == 100, "Race: slider click scaled twice");
+			Menu.Input(EKeys::LeftMouseButton, IE_Released);
+		}
+		Menu.Close();
+		PC->Possess(Car);
+		const int32 Original = S.Num("calm");
+		const auto Drive = [&]
+		{
+			Car->State.Velocity = FVector(9000, 0, 0);
+			Car->State.bBoosting = true;
+			for (int32 i = 0; i < 60; ++i) FRaceFeel::Update(*Car, Car->RaceNow, 1.f / 60.f);
+		};
+		S.Set("calm", 0, W, false);
+		Drive();
+		Expect(Car->RaceNow.Blur > 0.f && FRaceFeel::LinesNow(*Car) > 0.f, "Race: full motion has no blur or speed lines");
+		S.Set("calm", 1, W, false);
+		Drive();
+		Expect(Car->RaceNow.Blur == 0.f && !FRaceFeel::bAskedBlur && FRaceFeel::LinesNow(*Car) == 0.f, "Race: Calm still asks for motion blur or shows speed lines");
+		S.Set("calm", Original, W, false);
+		FRaceFeel::GiveBack();
 	}
 
 	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */

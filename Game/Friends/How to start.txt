@@ -25,7 +25,13 @@ on towers. Press B on the keyboard or Y on a gamepad to pause and build.
 
 The arrow keys drive the car on every keyboard, and so do W, A, S and D.
 If your keyboard has those letters in other places, like a French one, use the
-arrow keys, or pick your own keys under Settings, Buttons. A gamepad works too.
+arrow keys, or pick your own keys under Settings, Buttons. A Windows XInput gamepad works too.
+For different button labels, choose Settings, Driving, Gamepad buttons show,
+then Positions. Reset this page on Buttons brings the original controls back.
+
+For less flashing and no race motion blur, choose Settings, Comfort, Flashing
+and motion, then Calm. Some effects still flash. Screen shake and Keep the
+horizon level are separate controls on that page.
 
 
 WHAT YOU NEED
@@ -52,6 +58,14 @@ that zip too.
 
 IF IT DOESN'T START
 
+- A new screen setting gives you a blank picture: wait 10 seconds without
+  pressing anything. If you still cannot see the game, close with Alt+F4.
+  Open the unpacked folder, type cmd in its address bar, press Enter, then type
+  WipeoutBuggy.exe -windowed -ResX=1280 -ResY=720
+  Press Enter. Choose a working screen mode in Settings, Picture and keep it.
+- The game cannot save: check free space and whether Windows lets you write
+  to the save folder shown below. Keep the game open while you fix it so it
+  can try again.
 - Windows only shows "Smart App Control blocked an app", with no "Run anyway":
   this Windows blocks all programs it doesn't know, and it can't make an
   exception for one game. Please don't turn off your protection just for this.

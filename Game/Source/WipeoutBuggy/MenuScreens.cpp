@@ -44,7 +44,11 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	SetVisibility(EVisibility::HitTestInvisible);
 }
 
-SMenuScreens::~SMenuScreens() { if (Music) Music->Stop(); }
+SMenuScreens::~SMenuScreens()
+{
+	if (bAsking && Asked.Seconds > 0.f && Asked.OnNo) Asked.OnNo();
+	if (Music) Music->Stop();
+}
 
 // ---------------------------------------------------------------- time
 
@@ -148,19 +152,21 @@ void SMenuScreens::Watch(float RealDt)
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
 	const FName TitleTune = FMapMusic::Title();
 	if (Music && Tune != TitleTune) { Music->Stop(); Music.Reset(); } // F1 has picked the other one
-	if (MusicLevel > 0.f && !Music)
+	const float TitleVolume = MusicLevel * FGameSettings::Live.Music;
+	if (TitleVolume > 0.f && !Music)
 		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *TitleTune.ToString(), *TitleTune.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet))
-			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, 1.f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); if (Tune != TitleTune) UE_LOG(LogTemp, Display, TEXT("Menu music: %s"), *TitleTune.ToString()); Tune = TitleTune; }
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, TitleVolume, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); if (Tune != TitleTune) UE_LOG(LogTemp, Display, TEXT("Menu music: %s"), *TitleTune.ToString()); Tune = TitleTune; }
 	if (Music)
 	{
-		Music->SetVolumeMultiplier(FMath::Max(MusicLevel * FGameSettings::Live.Music, .0001f));
-		if (MusicLevel <= 0.f) { Music->Stop(); Music.Reset(); }
+		Music->SetVolumeMultiplier(TitleVolume);
+		if (TitleVolume <= 0.f) { Music->Stop(); Music.Reset(); }
 	}
 }
 
 void SMenuScreens::Open(EMenu To)
 {
 	const EMenu Was = Page;
+	if (bAsking && Asked.Seconds > 0.f) Answer(false);
 	// Garage from the results goes back to this race. A practice report may have taken us to a locked course.
 	if (Was == EMenu::None && To == EMenu::Garage && !ShownRace.IsNone() && WhyClosed(ShownRace).IsEmpty()) Racing = ShownRace;
 	// Somebody new goes first.
@@ -529,7 +535,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	Spots.End();
 	if (Me().HasUnwrittenProgress() || FGameSettings::Get().bUnsaved || FRoundSave::Get().bUnsaved)
 	{
-		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
+		const FString S = TEXT("Can't save. Check free space and folder permissions. The game will retry.");
 		const float SW = Measure(S, Font(EFont::Bold, 28)).X;
 		const float Y = IsPrep() ? 112.f : H - 92.f; // there the big buttons are at the bottom
 		P.Plate(EPlate::Red, { (W - SW) * .5f - 40, Y }, { SW + 80, 72 });

@@ -73,7 +73,8 @@ void URaceSound::Begin(ARaceDirector* InRace)
 		USoundWave* Wave = LoadedFile(*S, 0);
 		if (!Wave) continue;
 		Wave->bLooping = true;
-		Motors.Last() = UGameplayStatics::SpawnSoundAttached(Wave, X.Rival->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.01f, 1.f, FMath::FRandRange(0.f, 3.5f), Near);
+		Wave->VirtualizationMode = EVirtualizationMode::PlayWhenSilent; // motors must come back after muting effects
+		Motors.Last() = UGameplayStatics::SpawnSoundAttached(Wave, X.Rival->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.01f * FGameSettings::Live.Effects, 1.f, FMath::FRandRange(0.f, 3.5f), Near);
 	}
 }
 
@@ -180,7 +181,7 @@ void URaceSound::FollowRace(float Dt)
 		const float Loud = X.Down > 0.f || X.Fall > 0.f ? 0.f : (bBehind ? 1.55f : 1.f) * EffectVolume * FGameSettings::Live.Effects;
 		T.Volume = Loud * FMath::Square(FMath::Clamp(1.f - (Dist - 5.f) / 45.f, 0.f, 1.f));
 		T.Pan = To.GetSafeNormal() | View.GetUnitAxis(EAxis::Y);
-		if (UAudioComponent* C = Motors[X.Id]) { C->SetVolumeMultiplier(FMath::Max(Loud, 0.001f)); C->SetPitchMultiplier(T.Pitch); }
+		if (UAudioComponent* C = Motors[X.Id]) { C->SetVolumeMultiplier(Loud); C->SetPitchMultiplier(T.Pitch); }
 
 		if (!bRace || X.Fall > 0.f || Me->Fall > 0.f) continue;
 		const float Ds = X.Spot.S - Me->Spot.S, Dv = ((X.Vel | X.Spot.Dir) - (Me->Vel | Me->Spot.Dir)) * 0.01f;
