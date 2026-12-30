@@ -41,6 +41,7 @@ namespace TideLandTestLocal
 		{ TEXT("close"), { 380, 380 }, -30, -35, 36, 45 },
 		{ TEXT("coast"), { 240, 960 }, -14, 60, 40, 55 },
 		{ TEXT("north"), { 430, 200 }, -28, 0, 62, 45 },
+		{ TEXT("start"), { 80, 350 }, -30, -30, 85, 45 },
 		{ TEXT("top"), { 740, 545 }, -89.9f, 0, 330, 30 },
 	};
 	static TWeakObjectPtr<ACameraActor> Cam;

@@ -188,7 +188,7 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 	const FWaves V(World, Map);
 	const float N = V.N, M = V.M, Q = V.Q, X = V.X, Y = V.Y, H0 = Up * .01f - Water;
 	FLinearColor Grass = Mix(Hex(0x53a938), Hex(0xc5dc44), Smooth(-.62f, .8f, M + .31f * N + .12f * Q + .24f * FMath::Sin(.22f * Y + .08f * X)));
-	Grass = Mix(Grass, Hex(0x23855a), .6f * Smooth(.1f, .95f, Noise(X * .38f + 78.f, Y * .34f)));
+	Grass = Mix(Grass, Hex(0x23855a), .4f * Smooth(.1f, .95f, Noise(X * .38f + 78.f, Y * .34f)));
 	const FLinearColor Mud = Mix(Hex(0x75412f), Hex(0xbf7941), Smooth(-.6f, .6f, Q + N));
 	FLinearColor Sand = Mix(Hex(0xf1ddae), Hex(0xfbecc6), Smooth(-.6f, .6f, M + .4f * N + .3f * Q));
 	Sand = Mix(Sand, Mix(Hex(0xd8c39a), Hex(0xe2cfa8), Smooth(-.5f, .5f, N + Q)), Smooth(.42f, .16f, H0 + .06f * N) * Smooth(-.9f, -.25f, H0));
@@ -208,7 +208,8 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 	C = Mix(C, Mud, .72f * Dry * Smooth(Half + 1.35f, Half + .1f, Edge));
 	C = Mix(C, Trail, Dry * Smooth(Half + .45f, Half - .55f, Edge) * FMath::Lerp(1.f, .72f, Smooth(-Water - .2f, .3f, H0)));
 	if (S.Pool < 5.f) C = Mix(C, Sand, Smooth(2.4f, .9f, S.Pool + .5f * N));
-	return C.GetClamped();
+	// The big maps' ground keeps its colours as plain light, and the paint material makes them deeper once more. Without the same step the island looks pale next to them.
+	return FLinearColor(C.GetClamped().ToFColor(false));
 }
 
 void ATideLand::BuildGround()
@@ -331,6 +332,22 @@ void ATideLand::Furnish()
 	House(TEXT("Town_house_1"), { 603, 84 }, 0.f, .8f, -770.f * .8f + 12.f, 7.f);
 	House(TEXT("Sunbreak_Light"), { 128, 98 }, 0.f, .62f, 10.f, 4.5f);
 	House(TEXT("Wind_pump"), { 1133, 92 }, 20.f, .8f, 10.f, 4.f);
+
+	// The surfers come off a landing ship, as on the Coast. Its bow lies on the beach where each road starts.
+	for (const Tide::Trail& Road : Roads)
+	{
+		const Tide::Point A = Road.Nodes.front(), B = Road.At(30.f); const FVector2D Bow = ToWorld({ A.X, A.Y }), In = (ToWorld({ B.X, B.Y }) - Bow).GetSafeNormal(), C = Bow - In * 2650.f;
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(In.Y, In.X)) + 90.f;
+		for (const TCHAR* Part : { TEXT("Map/Reef_runner_landing_ship"), TEXT("Map/Reef_runner_sail_and_pennants") }) Put(Part, C, Yaw, 1.f, 0.f, false, Level);
+		Take(C, 23.f);
+		// Small stones along both sides of the road
+		for (float Along = 100.f; Along < Road.Length - 60.f; Along += Any(4.f, 16.f))
+		{
+			const float Side = Dice.FRand() < .5f ? -1.f : 1.f; const Tide::Point P = Road.At(Along), S = Road.Side(Along); const float Off = Any(38.f, 45.f) * Side;
+			const FVector2D Q = ToWorld({ P.X + S.X * Off, P.Y + S.Y * Off });
+			if (Look(Q).Road > 4.4f) Put(FString::Printf(TEXT("Map/Shingle_0%d"), Dice.RandHelper(5)), Q, Any(0, 360), Any(.35f, .95f), 2.f, true);
+		}
+	}
 
 	// Rocks in the shallows and at the edge of the meadow, each group with one big one.
 	const auto Pick = [&](float Low, float Most, FVector2D& P, FSpot& S)
@@ -458,6 +475,7 @@ void ATideLand::Finish()
 		C->SetupAttachment(RootComponent);
 		C->SetStaticMesh(Mesh);
 		C->SetCollisionProfileName(bPlant ? "NoCollision" : "BlockAll");
+		if (Name.StartsWith(TEXT("Tuff")) || Name.StartsWith(TEXT("Shingle"))) C->SetCollisionObjectType(ECC_WorldDynamic); // the sea would paint a white plate around every rock
 		C->SetCanEverAffectNavigation(false);
 		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(!bCover);
