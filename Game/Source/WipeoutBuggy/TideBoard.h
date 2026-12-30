@@ -4,6 +4,9 @@
 #include "TideDefense.h"
 #include "SafeFile.h"
 
+/** A thick line with round ends and bends. Unreal and the browser each draw it their own way. */
+void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick, const FLinearColor& Color);
+
 /** Lives only while the player is in Tower Defense. No world actors or driving inputs. */
 struct FTideBoard
 {
@@ -67,6 +70,10 @@ struct FTideBoard
 	FSafeFile Shelved{ TEXT("TideGame"), FSafeFile::IsTest() };
 	FString Kept;
 	void Keep();
+	/** The wave that was lost, as it was before it began, and whether this game has been helped that way. Then it earns one star at most. */
+	FString Lost;
+	bool bHelped = false;
+	void TryAgain(SMenuScreens& M);
 	void Forget();
 	bool Resume();
 	/** What the button says: the island, the wave. Empty without one. */

@@ -93,7 +93,7 @@ void FTideBoard::Save()
 		if (bWon && !(Medals[Island] & (1u << Game.Play))) { Medals[Island] |= 1u << Game.Play; Write(); }
 		return;
 	}
-	const int Stars = !bWon ? 0 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1;
+	const int Stars = !bWon ? 0 : bHelped ? 1 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1;
 	if (Best[Island][Level] >= Stars && Farthest[Island][Level] >= Game.Wave && bSaved) return;
 	const int Before = Wins();
 	const unsigned Had = Tide::Earned(AllStars());
@@ -128,7 +128,7 @@ void FTideBoard::Keep()
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned);
 	// Last the day it belongs to, the souvenirs and whether the life ring is gone.
-	Kept += FString::Printf(TEXT("|%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0);
+	Kept += FString::Printf(TEXT("|%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0);
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("Game"),Kept);
 	Shelved.Save(Data);
@@ -159,9 +159,10 @@ bool FTideBoard::Resume()
 	const auto N = [&Bits](int I) { return FCString::Atoi(*Bits[I]); };
 	TArray<FString> Extra;
 	Bits.Last().ParseIntoArray(Extra,TEXT(","));
-	const bool bExtra = Extra.Num() == 3;
+	const bool bExtra = Extra.Num() == 3 || Extra.Num() == 4;
 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
 	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
+	bHelped = Extra.Num() == 4 && FCString::Atoi(*Extra[3]) != 0;
 	Game.Spent = bExtra && FCString::Atoi(*Extra[2]) != 0;
 	for (int I = 10; I < Bits.Num(); ++I)
 	{
@@ -198,7 +199,6 @@ void FTideBoard::Seen()
 {
 	if (Card >= 0 && !(Met & (1u << Card))) { Met |= 1u << Card; Write(); }
 	Card = -1;
-	FMemory::Memzero(Leaks);
 }
 
 void FTideBoard::Introduce(float Dt)
@@ -286,6 +286,18 @@ void FTideBoard::GoOn(SMenuScreens& M)
 	Tell(TEXT("Now it never ends"));
 }
 
+void FTideBoard::TryAgain(SMenuScreens& M)
+{
+	Kept = Lost;
+	if (!Resume()) return;
+	bHelped = true;
+	// With a little air, or the same wave would only end the same way.
+	Game.Life = FMath::Max(Game.Life,FMath::Min(10,Game.Full));
+	Keep();
+	M.Sound(TEXT("ui_click"),3);
+	Tell(TEXT("Change something this time"));
+}
+
 void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 {
 	struct FClip { const TCHAR* Name; int32 Versions; float Volume; };
@@ -320,6 +332,8 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	View = EView::Islands; Ringed = 0; Newest = -1;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken();
 	Game.Begin(Which,Difficulty,Rule,Seed);
+	Lost.Reset(); bHelped = false;
+	FMemory::Memzero(Leaks);
 	Plants.Reset();
 	for (int J = 0; J < 900 && Plants.Num() < 13; ++J)
 	{
@@ -360,7 +374,12 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	{
 		Save(); Forget(); M.Sound(TEXT("unlock_new")); M.Spots.Focus("Again");
 	}
-	else if (Game.State == Tide::Phase::Lost) { Save(); Forget(); Play(M,TEXT("tank_burst"),1,.8f); M.Spots.Focus("Again"); }
+	else if (Game.State == Tide::Phase::Lost)
+	{
+		// The usual game may try the wave again. Special rules, the game of the day and an endless one are over.
+		Lost = Game.Endless || Game.Play || Day >= 0 ? FString() : Kept;
+		Save(); Forget(); Play(M,TEXT("tank_burst"),1,.8f); M.Spots.Focus(Lost.Len() ? "Retry" : "Again");
+	}
 	else if (Was == Tide::Phase::Running && Game.Wave != Number) Tell(FString::Printf(TEXT("Wave %d joins in!"),Game.Wave));
 	else if (Was == Tide::Phase::Running && Game.State == Tide::Phase::Ready)
 	{

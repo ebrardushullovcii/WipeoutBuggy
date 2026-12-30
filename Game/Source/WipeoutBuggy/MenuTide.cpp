@@ -32,6 +32,17 @@ void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float 
 	if (Sound && M.Owner.IsValid()) UGameplayStatics::PlaySound2D(M.Owner.Get(), Sound.Get(), FGameSettings::Live.Effects * Volume);
 }
 
+void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick, const FLinearColor& Color)
+{
+	// One long pill for each piece. Slate's own lines go wrong when they are this thick: blocks stick out at the ends and ticks show in the bends.
+	++P.Layer;
+	for (int I = 1; I < Path.Num(); ++I)
+	{
+		const FVector2f A = Path[I-1], B = Path[I], Size(FVector2f::Distance(A,B)+Thick,Thick);
+		P.Group((A+B)*.5f-Size*.5f,Size,1,FMath::RadiansToDegrees(FMath::Atan2(B.Y-A.Y,B.X-A.X)),{.5f,.5f}).FillSame({0,0},Size,Color,Thick*.5f);
+	}
+}
+
 namespace
 {
 	/** Held here and not on the board, so that the browser version needs none of it. */
@@ -212,9 +223,9 @@ void AMenuTest::FillTideFilm()
 	};
 	const auto Yes = [Board] { return Board() != nullptr; };
 	/** A crew all along the road, each a different way up. */
-	const auto Crew = [Board](int Most, int Star, int Wave)
+	const auto Crew = [Board](int Most, int Star, int Wave, float Tough)
 	{
-		return TFunction<void()>([Board, Most, Star, Wave]
+		return TFunction<void()>([Board, Most, Star, Wave, Tough]
 		{
 			FTideBoard* D = Board();
 			if (!D) return;
@@ -235,6 +246,7 @@ void AMenuTest::FillTideFilm()
 				else (N % 2 ? G.Towers[I].B : G.Towers[I].A) = 4 + N % 3;
 				++N;
 			}
+			D->Settings.Health = Tough; // so that the wave is a fight and not over at once
 			G.Coins = 640; G.Skip(Wave); G.Effects.clear(); D->Selected = -1; D->Page = 0;
 			D->Met = ~0u; D->Card = -1;
 		});
@@ -273,7 +285,7 @@ void AMenuTest::FillTideFilm()
 		{ TEXT("zapups"), 1.f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::Two); }, Yes },
 		{ TEXT("merge"), .8f, [this] { Press(EKeys::M); }, Yes },
 		{ TEXT("eel"), 4.f, Click(385, 365), Yes },
-		{ TEXT("crew"), .8f, Crew(17, 0, 28), Yes },
+		{ TEXT("crew"), .8f, Crew(15, 0, 28, 2.6f), Yes },
 		{ TEXT("wave28"), 9.f, [this] { Press(EKeys::SpaceBar); }, Yes },
 		{ TEXT("trick1"), 2.5f, Trick(0), Yes },
 		{ TEXT("trick2"), 2.5f, Trick(1), Yes },
@@ -284,11 +296,12 @@ void AMenuTest::FillTideFilm()
 		{ TEXT("lowtide"), .8f, Go("Island5"), Yes },
 		{ TEXT("medium"), .5f, Go("Level1"), Yes, false },
 		{ TEXT("start2"), .6f, Go("StartTide"), Yes },
-		{ TEXT("crew2"), .8f, Crew(20, 5, 30), Yes },
+		{ TEXT("crew2"), .8f, Crew(18, 5, 30, 1.8f), Yes },
 		{ TEXT("king"), 12.f, [this] { Press(EKeys::SpaceBar); }, Yes },
 		{ TEXT("trick4"), 2.6f, Trick(1), Yes },
 		{ TEXT("trick5"), 2.6f, Trick(0), Yes },
 		{ TEXT("trick6"), 2.6f, Trick(1), Yes },
-		{ TEXT("end"), 5.f, [this] { Press(EKeys::Tab); }, Yes }
+		{ TEXT("won"), 25.f, [] {}, Yes, true, false, [Board] { return Board() && Board()->Game.Finished(); } },
+		{ TEXT("end"), 4.f, [] {}, Yes }
 	};
 }

@@ -240,6 +240,11 @@ void SMenuScreens::Bits(const FPainter& P)
 }
 void SMenuScreens::Sound(const TCHAR* Name, int32 Versions, int32 Which) { js_sound(Utf(Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, Which ? Which : FMath::RandRange(1, Versions)) : FString(Name)).c_str(), .5); }
 FTideBoard::~FTideBoard() { if (Live == this) Live = nullptr; }
+void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick, const FLinearColor& Color)
+{
+	++P.Layer; P.LineSame(Path, Color, Thick);
+	for (const FVector2f& End : { Path[0], Path.Last() }) P.FillSame(End - FVector2f(Thick, Thick) * .5f, { Thick, Thick }, Color, Thick * .5f);
+}
 void FTideBoard::Band() { for (int I = 0; I < Parts; ++I) js_band(I, Mixed[I] * Tunes); }
 void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
 {
