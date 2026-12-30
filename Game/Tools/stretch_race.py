@@ -4,7 +4,8 @@ Works on what export_race.py wrote (layout.json and .glb files), so it needs no 
 
 Everything moves apart along the road and nothing across it: the road keeps its width and its banks, and what stands beside it keeps its size and its distance.
 How much depends on the place:
-  - a jump, from its run-up to the end of its landing, by JUMP. That's how much faster the cars got: with the same heights they fly for as long as before and land as far behind the gap
+  - a jump's landing by JUMP, because that's how much faster the cars got. Its ramp by less, or it would get too flat, and its gap hardly at all: somebody who was just rammed is slower
+    than their car could be, and with a gap as much longer as the cars are faster, one in seven fell in
   - the start, the finish and the bridges that drop not at all, because their pieces have to fit together, and what the track's own file names
   - everything else as much as it takes to reach the length. One number inside each shortcut, so it stays a straight line
 Bends keep their angle and get wider. Where the road crosses itself, both parts still meet. Far from the road the land grows evenly.
@@ -16,7 +17,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.spatial import cKDTree
 
-JUMP = 1.64
+JUMP, RAMP, GAP = 1.64, 1.35, 1.
 NEAR, FAR = 26., 72.   # metres from the middle of the road: up to the first everything keeps its place beside it, from the second on the land grows evenly
 CREST = 17.            # half the length of a small crest, as in the tracks' route.py
 soft = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
@@ -50,7 +51,9 @@ class Plan:
         for b in r['bridges']: still |= abs(s - b) < 34
         for a, b in still_too: still |= (s > a) & (s < b)
         for j in r['jumps']: jump |= (s > j['lip'] - 32) & (s < j['lip'] + j['gap'] + 62)
-        want = np.where(jump, JUMP, 1.); by = np.zeros(len(s), bool)
+        want = np.where(jump, JUMP, 1.)
+        for j in r['jumps']: want[jump & (s > j['lip'] - 24) & (s < j['lip'] + 1)] = RAMP; want[jump & (s >= j['lip'] + 1) & (s < j['lip'] + j['gap'] + 1)] = GAP
+        by = np.zeros(len(s), bool)
         for a, b, much in self.more.get('by', ()): here = (s > a) & (s < b) & ~still & ~jump; by |= here; want[here] = much
         free = ~still & ~jump & ~by
         inside = (s >= 0) & (s <= self.length)
@@ -70,7 +73,7 @@ class Plan:
         W = np.where(use, 1. / np.maximum(weight, 1), 0)
         x = base + W * (A.T @ np.linalg.lstsq((A * W) @ A.T, np.array(goal) - A @ base, rcond=None)[0])
         f = np.where(free, x[group], want); f = np.where(s > self.length, 1., f)
-        f0 = f.copy(); f = smooth(f, 5.)
+        f0 = f.copy(); f = np.where(jump, smooth(f, 1.5), smooth(f, 5.))
         for a, b in cuts: f = np.where((s >= a) & (s <= b), f0, f)
         f *= np.where(inside & free, 1 + (metres - f[inside].sum()) / max((f * inside * free).sum(), 1), 1)
         self.factor, self.s = f, s
