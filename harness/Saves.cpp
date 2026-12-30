@@ -2581,50 +2581,6 @@ namespace
 		Expect(R->IceAgeCanCome(), "IceAge becomes ready after remaining cooldown elapses");
 	}
 
-	static void TestContinueClamanthaWaveClear(const std::string&)
-	{
-		const std::string Dir = TempDir("cont_clam");
-		UProfile* P = nullptr;
-		ARoundGame* R = OpenCoastNormal(Dir, P);
-		Expect(R && P, "opened Coast Normal round");
-		if (!R || !P) return;
-
-		R->Xp = 20000;
-		ATowerActor* Bank = R->Build(0, "Bank");
-		ATowerActor* Cheap = R->Build(1, "WaterCannon");
-		Expect(Bank && Cheap, "built Bank and WaterCannon");
-		if (!Bank || !Cheap) return;
-		for (int i = 0; i < 6 && Bank->CanUpgrade(0); ++i) Bank->Upgrade(0);
-		R->Xp = 100;
-
-		R->StartWave();
-		R->GetWorld()->Step(0.016f);
-		Bank->Character()->PutBack(100.f);
-		Expect(Bank->Character()->Savings() >= 99.f, "Clamantha vault filled");
-
-		// Clear all surfers and trigger CheckEnd() on the exact wave-clear frame before towers tick again.
-		R->SkipQueue();
-		RoundClock::SendHome(*R->Surfers);
-		R->CheckEnd();
-		Expect(R->GetPhase() == ERoundPhase::Ready && R->Wave() == 1, "wave 1 cleared");
-
-		KeepNow(*R, *P);
-		ResetRoundSaveSingleton();
-		Expect(FRoundSave::Get().Load(*R, *P), "reloaded wave 1 save");
-
-		Expect(R->Xp > 200, "Clamantha paid vault + interest on wave clear before save (xp=" + std::to_string(R->Xp) + ")");
-		ATowerActor* ReloadedBank = nullptr;
-		ATowerActor* ReloadedCheap = nullptr;
-		for (ATowerActor* T : R->Towers)
-		{
-			if (T && T->Info && T->Info->Name == "Bank") ReloadedBank = T;
-			if (T && T->Info && T->Info->Name == "WaterCannon") ReloadedCheap = T;
-		}
-		Expect(ReloadedBank && ReloadedBank->Character()->Savings() < 1.f, "Clamantha vault emptied after payout");
-		Expect(ReloadedCheap && ReloadedCheap->bFree, "Clamantha granted Dividend free upgrade on wave clear before save");
-	}
-
-	/** A round saved before towers had savings, with a free upgrade waiting and more in the bar, and one saved with a goal. */
 	static void TestContinueFiringClocks(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -2669,6 +2625,50 @@ namespace
 		Expect(Pair && Pair->Charge == .625f && Pair->bReleased && Pair->bBeamOn && Pair->RainUntil == R->Crowd()->Clock() + 2., "starting the restored wave kept the charge");
 	}
 
+	static void TestContinueClamanthaWaveClear(const std::string&)
+	{
+		const std::string Dir = TempDir("cont_clam");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		Expect(R && P, "opened Coast Normal round");
+		if (!R || !P) return;
+
+		R->Xp = 20000;
+		ATowerActor* Bank = R->Build(0, "Bank");
+		ATowerActor* Cheap = R->Build(1, "WaterCannon");
+		Expect(Bank && Cheap, "built Bank and WaterCannon");
+		if (!Bank || !Cheap) return;
+		for (int i = 0; i < 6 && Bank->CanUpgrade(0); ++i) Bank->Upgrade(0);
+		R->Xp = 100;
+
+		R->StartWave();
+		R->GetWorld()->Step(0.016f);
+		Bank->Character()->PutBack(100.f);
+		Expect(Bank->Character()->Savings() >= 99.f, "Clamantha vault filled");
+
+		// Clear all surfers and trigger CheckEnd() on the exact wave-clear frame before towers tick again.
+		R->SkipQueue();
+		RoundClock::SendHome(*R->Surfers);
+		R->CheckEnd();
+		Expect(R->GetPhase() == ERoundPhase::Ready && R->Wave() == 1, "wave 1 cleared");
+
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded wave 1 save");
+
+		Expect(R->Xp > 200, "Clamantha paid vault + interest on wave clear before save (xp=" + std::to_string(R->Xp) + ")");
+		ATowerActor* ReloadedBank = nullptr;
+		ATowerActor* ReloadedCheap = nullptr;
+		for (ATowerActor* T : R->Towers)
+		{
+			if (T && T->Info && T->Info->Name == "Bank") ReloadedBank = T;
+			if (T && T->Info && T->Info->Name == "WaterCannon") ReloadedCheap = T;
+		}
+		Expect(ReloadedBank && ReloadedBank->Character()->Savings() < 1.f, "Clamantha vault emptied after payout");
+		Expect(ReloadedCheap && ReloadedCheap->bFree, "Clamantha granted Dividend free upgrade on wave clear before save");
+	}
+
+	/** A round saved before towers had savings, with a free upgrade waiting and more in the bar, and one saved with a goal. */
 	static void TestContinueTowerSavings(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_savings");

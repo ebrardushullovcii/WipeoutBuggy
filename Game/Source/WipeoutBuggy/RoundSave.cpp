@@ -512,6 +512,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 			Put(One, TEXT("name"), C.Name); One->SetNumberField(TEXT("level"), C.Level);
 			if (C.bEvolved) Put(One, TEXT("evolvedFor"), float(Load.Clock - C.Since));
+			if (const int32 Born = R.Weapons->BornIn(C.Name); Born >= 0) One->SetNumberField(TEXT("bornWave"), Born);
 			if (const auto* Gun = R.Weapons->Guns.Find(C.Name))
 			{
 				const double Now = R.Surfers->Clock();
@@ -522,7 +523,6 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 				One->SetNumberField(TEXT("shots"), R.Weapons->Shots.FindRef(C.Name));
 				One->SetNumberField(TEXT("hits"), R.Weapons->Hits.FindRef(C.Name));
 			}
-			if (const int32 Born = R.Weapons->BornIn(C.Name); Born >= 0) One->SetNumberField(TEXT("bornWave"), Born);
 			L.Add(MakeShared<FJsonValueObject>(One));
 		}
 		O->SetArrayField(Field, L);
