@@ -3171,6 +3171,7 @@ namespace
 				S.SoftUntil = C.Clock() + 2.5;
 				S.bExtraRider = true;
 				S.GroggyUntil = C.Clock() + 11.5;
+				S.MoodTime = .5625f;
 				S.StopUntil = C.Clock() + 2.;
 				S.StopClip = ESurferClip::WhichWay;
 				continue;
@@ -3209,10 +3210,12 @@ namespace
 		Expect(C.Surfers[2].GroggyUntil == C.Clock() + 11.5 && C.Surfers[3].CrestStart.X == 250.f && C.Surfers[3].CrestStart.Y == -340.f,
 			"recovery time and the actual board start survive loading");
 		Expect(C.Surfers[2].SoftUntil == C.Clock() + 2.5 && C.Surfers[2].StopUntil == C.Clock() + 2. &&
-			C.Surfers[2].StopClip == ESurferClip::WhichWay && C.Surfers[2].MoodTime == .5f, "recovery resumes partway through the tumble");
+			C.Surfers[2].StopClip == ESurferClip::WhichWay && C.Surfers[2].MoodTime == .5625f, "recovery keeps the actual time into the tumble");
 
 		const TSharedPtr<FJsonObject>* M = nullptr;
 		if (!Given->TryGetObjectField(TEXT("moment"), M) || !M) { Expect(false, "moment in snapshot"); return; }
+		for (const auto& V : (*M)->GetArrayField(TEXT("surfers"))) V->AsObject()->RemoveField(TEXT("moodTime"));
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()) && C.Surfers[2].MoodTime == .5f, "earlier saves derive recovery time from the remaining exposure");
 		for (const auto& V : (*M)->GetArrayField(TEXT("surfers")))
 		{
 			V->AsObject()->RemoveField(TEXT("board"));

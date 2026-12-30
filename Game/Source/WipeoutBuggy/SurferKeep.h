@@ -40,7 +40,7 @@ namespace SurferKeep
 		// The map or weapon takes hold of its own after everyone is back. A ride needs its board.
 		if (K.Reads() && ESurferMood(Mood) != ESurferMood::Held && ESurferMood(Mood) != ESurferMood::Gather &&
 			(ESurferMood(Mood) != ESurferMood::Ride || S.bSurfsToCar)) S.Mood = ESurferMood(Mood);
-		if (S.StopClip != ESurferClip::WhichWay || S.SoftUntil <= Now) K(TEXT("moodTime"), S.MoodTime, 0.f);
+		K(TEXT("moodTime"), S.MoodTime, 0.f);
 		K(TEXT("wantOff"), S.WantOff, -5000.f, 5000.f); K(TEXT("left"), S.Left);
 		K(TEXT("velocity"), S.Vel); K(TEXT("facing"), S.Yaw); K(TEXT("lift"), S.Lift);
 		K(TEXT("look"), S.Look, 0.f, 1.f); K(TEXT("size"), S.Size, .01f, 20.f);
