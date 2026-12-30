@@ -41,7 +41,7 @@ struct FRaceBrain
 	bool bUseItem = false;
 };
 
-enum class ERaceRecovery { Fall, Jump, Shortcut, Asked, Wipeout };
+enum class ERaceRecovery { Fall, Jump, Asked, Wipeout };
 
 /** Everyone in the race, the player included. */
 struct FRacer

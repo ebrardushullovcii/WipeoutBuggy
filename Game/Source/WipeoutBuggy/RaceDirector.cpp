@@ -464,10 +464,17 @@ void ARaceDirector::Look()
 		// Off the side of a pier
 		const bool bLeft = Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS < Track->Cuts[Old.Cut].Length - 14.f;
 		if (bLeft) { X.OffCut = Old.Cut; X.OffCutS = Old.CutS; X.OffUntil = Clock + 2.f; }
-		if (X.Spot.Cut >= 0 || Clock > X.OffUntil) X.OffCut = -1;
+		if (X.Spot.Cut >= 0 || Clock > X.OffUntil || (!bLeft && FMath::Abs(X.Spot.U) <= X.Spot.Half + 2.f)) X.OffCut = -1;
 		// Whoever flies off fast is still high up at first. Over dry land no water stops them later, so look again until they are down.
-		if (X.OffCut >= 0 && (bLeft || FMath::Abs(X.Spot.U) > X.Spot.Half + 2.f) && X.Pos.Z < Track->At(X.OffCutS, 0.f, X.OffCut).Z - 150.f)
-			StartFall(X, TEXT("fell off the shortcut"), ERaceRecovery::Shortcut);
+		if (X.OffCut >= 0)
+		{
+			// The nearest stretch of main road can be a hundred metres ahead or behind the pier.
+			const FRaceCut& C = Track->Cuts[X.OffCut];
+			X.Spot.S = FMath::Lerp(C.Start, C.End, X.OffCutS / C.Length);
+			const FVector Pier = Track->At(X.OffCutS, 0.f, X.OffCut, &X.Spot.Dir);
+			X.Spot.Right = (FVector::UpVector ^ X.Spot.Dir).GetSafeNormal();
+			if (X.Pos.Z < Pier.Z - 150.f) StartFall(X, TEXT("fell off the shortcut"));
+		}
 		else if (Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS > Track->Cuts[Old.Cut].Length - 14.f && X.bPlayer) Award("Shortcut", FString(), TEXT("Clean"));
 	}
 }
@@ -644,7 +651,7 @@ void ARaceDirector::Watch(float Dt)
 			const bool bBack = X.Vel.Size2D() > 400.f && (X.Vel.GetSafeNormal2D() | P.Dir) < -0.4f;
 			WrongWay = bBack ? WrongWay + Dt : 0.f;
 		}
-		if (P.S >= LineFor(X) && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
+		if (X.Away <= 0.f && X.OffCut < 0 && P.S >= LineFor(X) && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
 	}
 	const bool bAway = PlayerId >= 0 && Racers[PlayerId].Fall > 0.f;
 	Wipe = FMath::FInterpConstantTo(Wipe, bAway ? 1.f : 0.f, Dt, bAway ? 1.f / FMath::Max(Water2 * 0.7f, 0.1f) : 3.5f);
@@ -653,30 +660,30 @@ void ARaceDirector::Watch(float Dt)
 void FRacer::PlanRecovery(const ARaceTrack& Road, float TopSpeed, ERaceRecovery Cause)
 {
 	const bool bAsked = Cause == ERaceRecovery::Asked, bOut = Cause == ERaceRecovery::Wipeout;
-	const float Back = R("ReturnBack"), Along = float(Vel | Spot.Dir) * .01f;
+	const float Back = R("ReturnBack"), Along = float(Vel | Spot.Dir.GetSafeNormal2D()) * .01f;
 	BackSpeed = FMath::Min(R("RespawnSpeed"), FMath::Clamp(Along, 0.f, TopSpeed) * R("ReturnSpeed"));
 	BackU = 0.f;
-	BackCut = Cause == ERaceRecovery::Shortcut ? OffCut : Spot.Cut;
+	BackCut = OffCut >= 0 ? OffCut : Spot.Cut;
 	const float From = Away > 0.f ? FMath::Min(Spot.S, BackS) : Spot.S;
 	BackS = FMath::Max(Road.First, From - Back);
 	if (Road.Cuts.IsValidIndex(BackCut))
 	{
 		// The shortcut has its own metres. Never push a car forward to get it past the fork.
 		const FRaceCut& C = Road.Cuts[BackCut];
-		const float OnCut = Cause == ERaceRecovery::Shortcut ? OffCutS : Spot.CutS;
-		const float At = FMath::Min(OnCut, (Spot.S - C.Start) * C.Length / FMath::Max(C.End - C.Start, 1.f));
-		if (At - Back > 6.f) BackS = At - Back; // Follow keeps a car on the shortcut beyond 6 m
+		const float OnCut = OffCut >= 0 ? OffCutS : Spot.CutS;
+		if (OnCut - Back > 6.f) BackS = OnCut - Back; // Follow keeps a car on the shortcut beyond 6 m
 		else { BackCut = -1; BackS = FMath::Min(BackS, C.Start); }
 	}
 	if (BackCut < 0)
 	{
+		const float RunUp = R("ReturnRunUp"), Clearance = R("ReturnLanding");
 		for (int32 i = 0; i < Road.Lips.Num(); ++i)
 		{
 			const float Lip = Road.Lips[i], Land = Lip + Road.Gaps[i];
-			if (BackS >= Land + R("ReturnLanding") || From < Lip - R("ReturnRunUp")) continue;
-			if (From >= Land) BackS = FMath::Min(From, Land + R("ReturnLanding"));
-			else if (bAsked || (From <= Lip && Cause != ERaceRecovery::Jump)) BackS = FMath::Min(BackS, Lip - R("ReturnRunUp"));
-			else BackS = Land + R("ReturnLanding");
+			if (BackS >= Land + Clearance || From < Lip - RunUp) continue;
+			if (From >= Land && bAsked) BackS = FMath::Min(From, Land + Clearance);
+			else if (bAsked || (From <= Lip && Cause != ERaceRecovery::Jump)) BackS = FMath::Min(BackS, Lip - RunUp);
+			else BackS = Land + Clearance;
 			break;
 		}
 	}

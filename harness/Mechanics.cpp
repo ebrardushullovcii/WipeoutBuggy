@@ -2235,10 +2235,10 @@ namespace
 			Fork.Spot.Cut = 0; Fork.Spot.CutS = 12.f;
 			Fork.PlanRecovery(*Road, Top, ERaceRecovery::Asked);
 			Expect(Fork.BackCut == 0 && Fork.BackS < 12.f, "a reset jumped past the fork");
-			FRacer Pier = Driver(275.f, Top);
+			FRacer Pier = Driver(210.f, Top); // nearest road is far behind the shortcut
 			Pier.OffCut = 0; Pier.OffCutS = 48.f;
-			Pier.PlanRecovery(*Road, Top, ERaceRecovery::Shortcut);
-			Expect(Pier.BackCut == 0 && Pier.BackS < 48.f, "falling off a shortcut moved the car forward");
+			Pier.PlanRecovery(*Road, Top, ERaceRecovery::Fall);
+			Expect(Pier.BackCut == 0 && Pier.BackS == 44.f, "falling off a shortcut lost the car's real position");
 		}
 	}
 
