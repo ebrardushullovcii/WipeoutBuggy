@@ -429,7 +429,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.bHaunted)
 	{
 		const TSharedRef<FJsonObject> Where = MakeShared<FJsonObject>();
-		Put(Where, TEXT("x"), R.Haunt.X); Put(Where, TEXT("y"), R.Haunt.Y);
+		Where->SetNumberField(TEXT("x"), R.Haunt.X); Where->SetNumberField(TEXT("y"), R.Haunt.Y);
 		O->SetObjectField(TEXT("haunt"), Where);
 	}
 
@@ -1143,17 +1143,31 @@ bool FRoundSave::HasGuest() const { return Guest.IsValid() && Guest->FromMoment(
 void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O, const TSharedRef<FJsonObject>& M)
 {
 	const double Now = R.Surfers->Clock();
-	FList Who;
+	FList Who, Leaving;
 	TMap<int32, int32> SavedSurferIds;
 	for (const FSurfer& S : R.Surfers->Surfers)
 	{
-		if (S.bDead || S.bOurs || !S.Info) continue;
+		if (S.bOurs || !S.Info) continue;
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		if (S.bDead)
+		{
+			// RemoveAtSwap will fill this place from the back when the wipeout ends.
+			// Without it the live crowd changes order, including who gets the next seat.
+			One->SetNumberField(TEXT("slot"), Who.Num() + Leaving.Num());
+			Put(One, TEXT("kind"), S.Info->Name);
+			One->SetNumberField(TEXT("id"), S.Id); One->SetNumberField(TEXT("road"), S.Road);
+			One->SetNumberField(TEXT("model"), S.Model);
+			FSurfer Fall = S;
+			FMapKeep Write(One, false);
+			SurferKeep::Wipeout(Write, Fall, Now);
+			Leaving.Add(MakeShared<FJsonValueObject>(One));
+			continue;
+		}
 		Put(One, TEXT("kind"), S.Info->Name); One->SetNumberField(TEXT("road"), S.Road); One->SetNumberField(TEXT("along"), S.Along); One->SetNumberField(TEXT("off"), S.Off);
 		One->SetNumberField(TEXT("x"), S.Pos.X); One->SetNumberField(TEXT("y"), S.Pos.Y); One->SetNumberField(TEXT("z"), S.Pos.Z);
 		One->SetNumberField(TEXT("id"), S.Id);
 		if (R.Surfers->Newer.Robbed.Contains(S.Id)) One->SetBoolField(TEXT("robbed"), true);
-		if (S.Kind && !S.Info->bBoss) One->SetNumberField(TEXT("model"), S.Model);
+		if (!S.Info->bBoss) One->SetNumberField(TEXT("model"), S.Model);
 		FSurfer Copy = S;
 		FMapKeep Write(One, false);
 		SurferKeep::Fighter(Write, Copy, Now, R.Roads.Roads.Num() - 1, R.Towers.Num() - 1);
@@ -1199,6 +1213,7 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 		Who.Add(MakeShared<FJsonValueObject>(One));
 	}
 	M->SetArrayField(TEXT("surfers"), Who);
+	if (Leaving.Num()) M->SetArrayField(TEXT("wipeouts"), Leaving);
 	if (AStormTide* Tide = AStormTide::Here(R.GetWorld()))
 	{
 		const auto Surf = MakeShared<FJsonObject>();
@@ -1498,7 +1513,7 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		NextId = FMath::Max(NextId, C.NextId);
 		if (Has(One, TEXT("mood"))) S.Off = Num(One, TEXT("off"), -5000., 5000.);
 		S.bChestCarrier = Yes(One, TEXT("carrier"));
-		if (S.Kind && !S.Info->bBoss && Has(One, TEXT("model")))
+		if (!S.Info->bBoss && Has(One, TEXT("model")))
 			S.Model = Whole(One, TEXT("model"), FMath::Max(C.Kind(S).Looks.Num() - 1, 0), 0, S.Model);
 		if (!S.bChestCarrier && Kind == "SurferLeader" && Yes(One, TEXT("robbed")))
 		{
@@ -1583,6 +1598,31 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		LoadedSurferIds.Add(S.Id);
 	}
 	C.NextId = NextId;
+	if (const auto Leaving = Parts(M, TEXT("wipeouts")); Leaving.Num() && R.Roads.Roads.Num())
+	{
+		TArray<FSurfer> All;
+		int32 Live = 0;
+		for (const auto& One : Leaving)
+		{
+			if (All.Num() >= 4096) break;
+			const int32 Id = Whole(One, TEXT("id"), 100000000);
+			const int32 Slot = Whole(One, TEXT("slot"), 4096);
+			const FName Kind = RoundFile::Word(One, TEXT("kind"));
+			if (!Id || C.IdIndex.Contains(Id) || !D.Table("enemies").Find(Kind) || Slot < All.Num()) continue;
+			while (Live < C.Surfers.Num() && All.Num() < Slot) All.Add(MoveTemp(C.Surfers[Live++]));
+			C.IdIndex.Add(Id, All.Num());
+			FSurfer& Fall = All.AddDefaulted_GetRef();
+			Fall.Id = Id; Fall.Info = &D.Enemy(Kind); Fall.Kind = C.KindOf(Kind);
+			Fall.Road = Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1);
+			Fall.Model = Whole(One, TEXT("model"), FMath::Max(C.Kind(Fall).Looks.Num() - 1, 0));
+			Fall.bDead = true; Fall.Health = 0.f; Fall.Mood = ESurferMood::Fly;
+			FMapKeep Read(One.ToSharedRef(), true);
+			SurferKeep::Wipeout(Read, Fall, Now);
+			Fall.Was = Fall.Pos; Fall.WasYaw = Fall.Yaw;
+		}
+		while (Live < C.Surfers.Num()) All.Add(MoveTemp(C.Surfers[Live++]));
+		C.RestoreSurfers(MoveTemp(All));
+	}
 	if (const auto Surf = Part(M, TEXT("stormRiders"))) if (AStormTide* Tide = AStormTide::Here(R.GetWorld()))
 	{
 		TMap<int32, int32> Ids;

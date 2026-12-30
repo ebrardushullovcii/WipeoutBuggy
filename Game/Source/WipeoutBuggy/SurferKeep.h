@@ -7,6 +7,19 @@
 // Keep times relative to the crowd clock. The clock starts over when loading an older file.
 namespace SurferKeep
 {
+	inline void Wipeout(FMapKeep& K, FSurfer& S, double Now)
+	{
+		double Left = S.GoneAt - Now;
+		K(TEXT("left"), Left, -1., 60.);
+		int32 Clip = int32(S.Clip);
+		K(TEXT("clip"), Clip, 0, int32(ESurferClip::Num) - 1);
+		if (K.Reads()) { S.GoneAt = Now + Left; S.Clip = ESurferClip(Clip); }
+		K(TEXT("pos"), S.Pos); K(TEXT("vel"), S.Vel);
+		K(TEXT("yaw"), S.Yaw); K(TEXT("spin"), S.Spin); K(TEXT("spinSpeed"), S.SpinSpeed);
+		K(TEXT("time"), S.MoodTime); K(TEXT("clipTime"), S.ClipTime); K(TEXT("look"), S.Look, 0.f, 1.f);
+		K(TEXT("size"), S.Size, .01f, 20.f); K(TEXT("lift"), S.Lift);
+	}
+
 	inline void Fighter(FMapKeep& K, FSurfer& S, double Now, int32 LastRoad, int32 LastTower)
 	{
 		auto Until = [&](const TCHAR* Key, double& End)
