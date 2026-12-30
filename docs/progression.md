@@ -2,7 +2,7 @@
 
 **Decided by the owner on 23 December 2026:** only the won race opens the next map, with no stars on top. Stars open extra towers, cars cost garage points, and every map has four stars.
 
-**The original plan below the garage costs is a suggestion.** the plan for the first 10 hours, ideas 2 to 11 and every number. Nothing is built. The hours come from the simulation, not from people. Rows marked *later* only change numbers and wait until the owner wants to balance.
+The garage costs below use the current game tables. The [original proposal](#original-proposal-for-the-first-10-hours) uses older simulations and includes ideas that have yet to be built.
 
 ## Garage costs in the game
 
@@ -21,7 +21,7 @@ A Medium loss after wave 20 pays 300. A first win pays 915 and a repeat pays 690
 
 **The gap comes after the route.** The last star unlock is at 14 of 32 stars. New saves get at most two towers or slots per round, so delivery can lag behind. With the alternating Medium results and the cheapest cars first, the last four purchases are 7, 7, 7 and 8 attempts apart. A player saving for the last car can go seven attempts without a purchase. At the same pace a single upgrade takes at most two attempts, but after the last car there are still 338 attempts' worth of upgrades. Challenges, records and collecting are optional goals during that stretch.
 
-## In short
+## Original proposal for the first 10 hours
 
 The first five hours are in good shape. In simulation, 90% of the evenings up to hour 5 bring a new map, tower, car, driver, secret or sticker. From hour 5 to 10 it's 63%, and after that about 35%. The rest only bring garage levels.
 

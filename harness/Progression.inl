@@ -469,6 +469,50 @@ static void TestBagTiers(const std::string&)
 	}
 }
 
+// Play the completion transitions on each actual map. Supply boss defeats
+// and fast-forward the remaining crowds, leaving payout and objectives live.
+static void CheckMapRewards(ARoundGame& R, UProfile& P, const std::string& Repo, const std::string& Dir)
+{
+	const FName Here = R.MapName();
+	const auto& Map = FGameData::Get().Table("maps").Get(Here);
+	R.Car()->bAutoDrive = false;
+	if (auto* House = AMapTricks::Get(R.GetWorld())) House->Tick(.016f);
+	auto* Odd = ASurprises::Of(&R);
+	if (!Odd) { Expect(false, "hat actor"); return; }
+	Odd->NewRound();
+	for (const FName Column : { FName("MidBoss"), FName("EndBoss") })
+	{
+		const FName Boss = Map.Name(Column);
+		const auto* Wave = R.AllWaves().FindByPredicate([Boss](const auto& W)
+		{
+			return W.Groups.ContainsByPredicate([Boss](const auto& Group) { return Group.Enemy == Boss; });
+		});
+		if (!Wave) { Expect(false, "scheduled boss"); return; }
+		R.SkipTo(Wave->Number); R.StartWave(); R.SkipQueue();
+		auto& S = R.Crowd()->Spawn(Boss, 0, 20.f, 0.f, 1.f, 1.f);
+		R.Crowd()->Beat(S, { INDEX_NONE, "SquirtGun" });
+		Odd->Hats.Advance(R);
+		R.CheckEnd();
+	}
+	const auto Result = UProfile::Read(R, Here);
+	Expect(Result.bWon && Result.bMidBoss && Result.bEndBoss && Result.Cleared == 30, "boss schedule produces a complete result");
+	for (const auto& H : FTankHats::All()) if (H.Map == Here && (!H.Foe.IsNone() || H.Goal == "ShipCaptain" || H.Goal == "CleanTank"))
+		Expect(FTankHats::Owns(H.Name), "hat earned by the real defeat handler: " + ToUtf8(*H.Name.ToString()));
+	const auto Pay = P.FinishRound(Result);
+	Expect(Pay.bFirstWin && Pay.Stars == 1 && Pay.Points == 810, "Easy win with the first 200 points");
+	R.KeepGoing();
+	Expect(FTankHats::NewLines().IsEmpty(), "win announcements do not repeat in endless");
+	for (int i = 1; i <= 5; ++i)
+	{
+		R.StartWave(); R.SkipQueue(); R.CheckEnd();
+		Expect(R.ExtraCleared() == i && UProfile::EndlessGoal(0, i) == (i == 5 ? 0 : 5), "one more extra wave");
+	}
+	R.StartWave(); R.Lose(false);
+	const auto Extra = P.FinishEndless(Here, R.DifficultyName(), R.ExtraCleared());
+	auto* Loaded = NewProfile(Repo, Dir);
+	Expect(Extra.Points == 160 && Loaded->StarsOn(Here) == 9 && Loaded->BestExtra(Here) == 5 && Loaded->Points() == 970, "only five completed extra waves paid and saved");
+}
+
 // SPOILERS. Exercise the actual markers, collision checks and round-save
 // path. The harness places the car along the route, without F1 or auto-win.
 static void TestMapFinds(const std::string& Repo, const char* Name)
@@ -537,6 +581,7 @@ static void TestMapFinds(const std::string& Repo, const char* Name)
 	Expect(P->Owns("Tower", "Gnorman") && (!Wheel || P->Owns("Car", FName(*FString::Printf(TEXT("CartWheel_%02d"), Wheel)))), "permanent finds saved");
 	R->Restart();
 	Expect(R->Kinds.Contains("Gnorman") && F->Kept().Due.IsEmpty(), "permanent find in next loadout, no duplicate prizes");
+	CheckMapRewards(*R, *UProfile::Get(R), Repo, Dir);
 }
 
 static void TestRaceFind(const std::string& Repo)

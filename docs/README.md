@@ -50,7 +50,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [first-hour.md](first-hour.md) | The first hour of a new save: the tutorial, and new towers a few at a time. On since 25 December, the tutorial since the 27th |
 | [flyers.md](flyers.md) | Which towers hit flying surfers, the kite symbol that shows it, the tip before the first flyers, and the check that keeps the table true |
 | [car-upgrades.md](car-upgrades.md) | How weak a brand new car is, and what every garage level gives, for the buggy and the motorcycle |
-| [progression.md](progression.md) | What opens when in the first 10 hours |
+| [progression.md](progression.md) | Garage prices, rounds to afford the collection and the original first ten hours proposal |
 | [storm-tide.md](storm-tide.md) | The coast's big event |
 | [the-drop.md](the-drop.md) | Redwater's big event |
 | [more-surprises.md](more-surprises.md) | Small jokes and places for the maps we have, with [models](more-surprises/models.md) |
