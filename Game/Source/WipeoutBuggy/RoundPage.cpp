@@ -49,6 +49,7 @@ namespace RoundPage
 		P.Number(TEXT("Room for the fixed side menu"), TEXT("%"), "BuildMenuRoom", 1, 0, 35, 0, [] { return BuildFraming::MenuPercent; }, [Refresh](double V) { BuildFraming::MenuPercent = V; Refresh(); }).Starts(21);
 		P.Number(TEXT("Click distance around a tower"), TEXT("px"), "BuildHitRadius", 2, 12, 46, 0, [] { return SRoundScreens::HitRadius; }, [](double V) { SRoundScreens::HitRadius = V; }).Starts(26);
 		P.Number(TEXT("Largest range fills this much of the tower view"), TEXT("%"), "BuildRangeFill", 5, 70, 100, 0, [] { return SRoundScreens::RangeFill; }, [](double V) { SRoundScreens::RangeFill = V; }).Starts(100);
+		P.Switch(TEXT("Fit both rings beside the upgrade cards"), "BuildFitCompare", [] { return BuildFraming::bFitCompare; }, [](bool V) { BuildFraming::bFitCompare = V; }).Starts(1);
 		P.Switch(TEXT("Tower details below the map"), "BuildDetailsBelow", [] { return SRoundScreens::bDetailsBelow; }, [](bool b) { SRoundScreens::bDetailsBelow = b; }).Starts(1);
 		P.Switch(TEXT("Clear away clouds and the distant wave"), "BuildClearSky", [] { return SRoundScreens::bClearSky; }, [Me = &Panel](bool b)
 		{
