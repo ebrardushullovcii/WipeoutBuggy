@@ -146,7 +146,7 @@ int main(int argc, char** argv)
 		int Earned = Grades[1].Coins;
 		for (int W = 1; W <= Written + 20; ++W)
 		{
-			const Set& S = WaveAt(W);
+			const Set& S = WaveAt(W,0);
 			float Raw = 0, All = 0, Bosses = 0, Ends = 0; int Pay = 62 + W*5;
 			for (const Group& G : S.Groups)
 			{
@@ -190,7 +190,7 @@ int main(int argc, char** argv)
 	std::vector<Cell> Cells;
 	for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
 		for (int L = 0; L < Levels; ++L) for (int S = 0; S < 3; ++S) Cells.push_back({ M, L, S, std::vector<Match>(Runs) });
-	WaveAt(Written + 100);
+	WaveAt(1,0);
 	std::atomic<int> Job{0};
 	std::vector<std::thread> Crew;
 	for (unsigned N = 0; N < std::max(1u,std::thread::hardware_concurrency()); ++N) Crew.emplace_back([&]
