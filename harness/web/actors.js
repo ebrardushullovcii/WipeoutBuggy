@@ -12,14 +12,17 @@ mat4 Pose() { mat4 m = Between(pose.y, more.z); return pose.z < .98 ? m * pose.z
 export class Actors {
 	constructor(scene, bin, head) {
 		this.scene = scene; this.bin = bin; this.head = head; this.pools = new Map(); this.looks = new Map(); this.maps = new Map(); this.eye = new THREE.Vector3(); this.clips = new Map();
+		this.blank = document.createElement('canvas'); this.blank.width = this.blank.height = 1; const x = this.blank.getContext('2d'); x.fillStyle = '#c9a27a'; x.fillRect(0, 0, 1, 1); // until its picture is there
 		const [at, n] = head.moves, rows = Math.ceil(n / W), a = new Uint16Array(W * rows * 4); a.set(new Uint16Array(bin, at, n * 4));
 		this.moves = new THREE.DataTexture(a, W, rows, THREE.RGBAFormat, THREE.HalfFloatType); this.moves.needsUpdate = true;
 	}
+	/** The crowd's own pictures, which are needed at once. */
+	async ready() { for (const n of ['Kip_0', 'SmallA_0', 'SmallB_0', 'SmallC_0', 'Hunter_0', 'Gear1_0', 'Squirt_Gun']) if (this.has(n)) for (const g of this.head.models[n].lods[0][5]) this.picture(this.head.paints[g[0]].pic); await new Promise(r => setTimeout(r, 60)); }
 	has(name) { return name in this.head.models; }
 	picture(i) {
 		if (!this.maps.has(i)) {
-			const [at, n] = this.head.pictures[i], t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 2; this.maps.set(i, t);
-			createImageBitmap(new Blob([new Uint8Array(this.bin, at, n)], { type: 'image/webp' })).then(b => { t.image = b; t.needsUpdate = true; });
+			const [at, n] = this.head.pictures[i], t = new THREE.Texture(this.blank); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 2; this.maps.set(i, t);
+			createImageBitmap(new Blob([new Uint8Array(this.bin, at, n)], { type: 'image/webp' })).then(b => { t.dispose(); t.image = b; t.needsUpdate = true; }); t.needsUpdate = true;
 		}
 		return this.maps.get(i);
 	}

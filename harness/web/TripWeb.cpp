@@ -214,20 +214,20 @@ OUT const char* trip_text()
 	Say("over", R.IsOver()); Say("finish", R.bAtFinish); Say("paused", R.bPauseTrip); Say("won", R.bWonTrip); if (R.NoticeLeft > 0) Say("say", R.Notice);
 	if (const FSurfer* B = R.Surfers->Find(R.BossId)) { Say("boss", B->Info->DisplayName); Say("bossHealth", B->Health / B->MaxHealth); }
 	std::string All;
-	for (const FCarried& W : R.Weapons->Load.Weapons) if (const FWeaponInfo* I = R.Weapons->Load.Weapon(W.Name)) All += (All.empty() ? "" : ",") + ("\"" + ToUtf8(*Clean(I->DisplayName)) + " " + std::to_string(W.Level) + "\"");
-	for (const FCarried& W : R.Weapons->Load.Effects) if (const FEffectInfo* I = R.Weapons->Load.Effect(W.Name)) All += (All.empty() ? "" : ",") + ("\"" + ToUtf8(*Clean(I->DisplayName)) + " " + std::to_string(W.Level) + "\"");
+	for (const FCarried& W : R.Weapons->Load.Weapons) if (const FWeaponInfo* I = R.Weapons->Load.Weapon(W.Name)) All += (All.empty() ? "[\"" : ",[\"") + ToUtf8(*W.Name.ToString()) + "\",\"" + ToUtf8(*Clean(I->DisplayName)) + "\"," + std::to_string(W.Level) + "]";
+	for (const FCarried& W : R.Weapons->Load.Effects) if (const FEffectInfo* I = R.Weapons->Load.Effect(W.Name)) All += (All.empty() ? "[\"" : ",[\"") + ToUtf8(*W.Name.ToString()) + "\",\"" + ToUtf8(*Clean(I->DisplayName)) + "\"," + std::to_string(W.Level) + ",1]";
 	Text += ",\"has\":[" + All + "]";
 	if (Chest.IsPicking())
 	{
 		Say("picked", R.SelectedCard); Say("cards", FString(!Chest.Asks().IsEmpty() ? TEXT("Merge weapons?") : Chest.IsFullChest() ? TEXT("One for the road") : R.bLevelPick ? TEXT("Level up!") : TEXT("Treasure!")));
-		std::string L; const auto Card = [&L](const FString& A, const FString& B, const FString& C) { L += (L.empty() ? "[\"" : ",[\"") + ToUtf8(*Clean(A)) + "\",\"" + ToUtf8(*Clean(B)) + "\",\"" + ToUtf8(*Clean(C)) + "\"]"; };
+		std::string L; const auto Card = [&L](const FString& A, const FString& B, const FString& C, const FString& Icon = FString()) { L += (L.empty() ? "[\"" : ",[\"") + ToUtf8(*Clean(A)) + "\",\"" + ToUtf8(*Clean(B)) + "\",\"" + ToUtf8(*Clean(C)) + "\",\"" + ToUtf8(*Icon) + "\"]"; };
 		const FLoadout& Load = R.Weapons->Load;
-		if (!Chest.Asks().IsEmpty()) { for (int32 i = 0; i < FMath::Min(Chest.Asks().Num(), 3); ++i) if (const FWeaponInfo* I = Load.Weapon(Chest.Asks()[i])) Card(I->DisplayName, I->What, TEXT("Merge")); Card(TEXT("Keep both"), TEXT("Leave them separate and pick an upgrade."), TEXT("")); }
-		else if (Chest.IsFullChest()) { Card(TEXT("Repair 28%"), TEXT("Patch the car up here and now."), TEXT("")); Card(TEXT("Refill boost"), TEXT("Fill the tank for your next escape."), TEXT("")); Card(TEXT("Clear the road"), TEXT("Hit everybody within 32 metres."), TEXT("")); }
+		if (!Chest.Asks().IsEmpty()) { for (int32 i = 0; i < FMath::Min(Chest.Asks().Num(), 3); ++i) if (const FWeaponInfo* I = Load.Weapon(Chest.Asks()[i])) Card(I->DisplayName, I->What, TEXT("Merge"), Chest.Asks()[i].ToString()); Card(TEXT("Keep both"), TEXT("Leave them separate and pick an upgrade."), TEXT("")); }
+		else if (Chest.IsFullChest()) { Card(TEXT("Repair 28%"), TEXT("Patch the car up here and now."), TEXT(""), TEXT("Repair")); Card(TEXT("Refill boost"), TEXT("Fill the tank for your next escape."), TEXT("")); Card(TEXT("Clear the road"), TEXT("Hit everybody within 32 metres."), TEXT("")); }
 		else for (const FOffer& O : Chest.Offers())
 		{
 			const FWeaponInfo* W = Load.Weapon(O.Name); const FEffectInfo* E = Load.Effect(O.Name);
-			Card(W ? W->DisplayName : E ? E->DisplayName : O.Name.ToString(), W ? W->What : E ? E->What : FString(), O.bEvolves ? FString(TEXT("Evolves now")) : FString::Printf(TEXT("%s, level %d"), O.bEffect ? TEXT("Effect") : TEXT("Weapon"), O.To));
+			Card(W ? W->DisplayName : E ? E->DisplayName : O.Name.ToString(), W ? W->What : E ? E->What : FString(), O.bEvolves ? FString(TEXT("Evolves now")) : FString::Printf(TEXT("%s, level %d"), O.bEffect ? TEXT("Effect") : TEXT("Weapon"), O.To), O.Name.ToString());
 		}
 		Text += ",\"deck\":[" + L + "]";
 	}
