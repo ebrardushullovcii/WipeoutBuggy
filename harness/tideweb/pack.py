@@ -31,6 +31,12 @@ for voice in re.findall(r'TEXT\("([a-z_]+)"\)', code[code.index('Voices['):].spl
 for f in sorted((art / 'sound/effects').glob('*.wav')):
     if f.stem in heard or re.sub(r'_\d\d$', '', f.stem) in heard:
         meta['sounds'].append(f.stem); pack[f.stem + '.mp3'] = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-ac', '1', '-ar', '32000', '-b:a', '56k', '-f', 'mp3', '-'], capture_output=True, check=True).stdout
+music = art / 'sound/music'; parts = {'tune_calm': ['music_build'], 'tune_groove': ['music_battle_1_groove'], 'tune_full': ['music_battle_2_drive', 'music_battle_3_tune'], 'tune_boss': ['music_battle_5_boss']}
+for n, of in parts.items():
+    # As long as the song and a little more, so that the page can loop over the seam.
+    ins = [x for f in of for x in ('-stream_loop', '1', '-i', str(music / (f + '.wav')))]; mix = [] if len(of) == 1 else ['-filter_complex', f'amix=inputs={len(of)}:normalize=0']
+    pack[n + '.mp3'] = subprocess.run(['ffmpeg', '-v', 'error', *ins, *mix, '-t', '72.3', '-ac', '1', '-ar', '32000', '-b:a', '48k', '-f', 'mp3', '-'], capture_output=True, check=True).stdout
+meta['tunes'] = list(parts); meta['sounds'] += list(parts)
 pack['meta.json'] = json.dumps(meta, separators=(',', ':')).encode(); pack['tide.wasm'] = (out / 'tide.wasm').read_bytes()
 data = ''.join(f'<script type="text/plain" id="file-{n}">{base64.b64encode(b).decode()}</script>\n' for n, b in pack.items())
 load = "<script>window.FILES = async n => { const s = atob(document.getElementById('file-' + n).textContent), b = new Uint8Array(s.length); for (let i = 0; i < s.length; ++i) b[i] = s.charCodeAt(i); return b.buffer; };</script>\n"

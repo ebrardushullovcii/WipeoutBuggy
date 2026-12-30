@@ -16,6 +16,7 @@ EM_JS(double, js_measure, (int Text, int Face, double Px, double Gap), { return 
 EM_JS(int, js_picture, (const char* Name, float* To), { const S = Module.picture(UTF8ToString(Name)); if (!S) return 0; HEAPF32[To >> 2] = S[0]; HEAPF32[(To >> 2) + 1] = S[1]; return 1; });
 EM_JS(void, js_word, (int Id, const char* Text), { Module.word(Id, UTF8ToString(Text)); });
 EM_JS(void, js_sound, (const char* Name, double Volume), { Module.sound(UTF8ToString(Name), Volume); });
+EM_JS(void, js_band, (int Part, double Volume), { Module.band(Part, Volume); });
 EM_JS(int, js_save, (const char* Name, const char* Text), { return Module.keep(UTF8ToString(Name), UTF8ToString(Text)) ? 1 : 0; });
 EM_JS(char*, js_load, (const char* Name), { return stringToNewUTF8(Module.kept(UTF8ToString(Name)) || ''); });
 
@@ -238,6 +239,8 @@ void SMenuScreens::Bits(const FPainter& P)
 	for (const FBit& B : Paper) P.Faded(FMath::Clamp((1.1f - B.Age) * 3.f, 0.f, 1.f)).Group(B.At, { B.Size, B.Size * .6f }, 1.f, B.Turn).Fill({ 0, 0 }, { B.Size, B.Size * .6f }, B.Color, 3);
 }
 void SMenuScreens::Sound(const TCHAR* Name, int32 Versions, int32 Which) { js_sound(Utf(Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, Which ? Which : FMath::RandRange(1, Versions)) : FString(Name)).c_str(), .5); }
+FTideBoard::~FTideBoard() { if (Live == this) Live = nullptr; }
+void FTideBoard::Band() { for (int I = 0; I < Parts; ++I) js_band(I, Mixed[I] * Tunes); }
 void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
 {
 	static std::unordered_map<std::u16string, double> Last; double& Then = Last.try_emplace(Name, -1.).first->second; if (M.Now - Then < .09) return; Then = M.Now;

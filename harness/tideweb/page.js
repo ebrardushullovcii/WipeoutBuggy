@@ -32,6 +32,14 @@ function sound(n, volume = .6) {
 	const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = b; v.gain.value = volume; s.connect(v).connect(audio.destination); s.start();
 }
 
+/** The music: calm, battle and boss, always side by side, each as loud as the game wants. The page has the battle's quiet and full parts as two mixes. */
+const BAND = [], WANT = [0, 0, 0, 0, 0, 0], MIX = [w => w[0], w => w[1], w => w[3], w => w[5]];
+function band(part, v) {
+	WANT[part] = v; if (part !== 5 || !audio || !META.tunes || !META.tunes.every(n => clips[n])) return;
+	if (!BAND.length) { const t = audio.currentTime + .1; for (const n of META.tunes) { const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = clips[n]; s.loop = true; s.loopStart = .05; s.loopEnd = 72.05; v.gain.value = 0; s.connect(v).connect(audio.destination); s.start(t, .05); BAND.push(v.gain); } }
+	BAND.forEach((g, i) => { g.value = MIX[i](WANT) * .5; });
+}
+
 // ---- the game
 const words = [], fontOf = (f, px) => `${px}px ${FACES[f]}`, store = k => { try { return localStorage.getItem('tide-' + k); } catch { return null; } };
 let kept = {};
@@ -39,7 +47,7 @@ const M = await window.Tide({
 	wasmBinary: await window.FILES('tide.wasm'), print: t => console.log(t), printErr: t => console.log(t),
 	word: (i, t) => { words[i] = t; }, measure: (i, f, px, gap) => { g.font = fontOf(f, 100); return (g.measureText(words[i]).width + words[i].length * gap * .1) * px / 100; },
 	picture: n => { const a = art(n.replace('~soft', '')); if (!a) console.log('no picture', n); return a && [a[5], a[6]]; },
-	sound, keep: (n, t) => { kept[n] = t; try { localStorage.setItem('tide-' + n, t); } catch {} return true; }, kept: n => kept[n] || store(n) || '',
+	sound, band, keep: (n, t) => { kept[n] = t; try { localStorage.setItem('tide-' + n, t); } catch {} return true; }, kept: n => kept[n] || store(n) || '',
 });
 const c = (n, r, a) => M.cwrap('tide_' + n, r, a), num = 'number', str = 'string';
 const T = { open: c('open', null, []), frame: c('frame', num, [num, num, num, num]), touch: c('touch', null, [num]), key: c('key', null, [str]), move: c('move', null, [num, num]), click: c('click', null, [num, num]), under: c('under', str, [num, num]), spot: c('spot', null, [str, num]), state: c('state', str, []), pack: c('pack', str, []), lines: c('lines', num, []), line: c('line', str, [num]), change: c('change', null, [num, num]), put: c('put', null, [num, num]), panel: c('panel', null, [num]) };
@@ -99,7 +107,7 @@ const onBoard = n => n === 'Island' || n === '';
 canvas.addEventListener('pointerdown', e => {
 	wake(); audio?.resume?.(); touch = e.pointerType !== 'mouse'; T.touch(touch ? 1 : 0); if (e.button === 2) { T.key('Escape'); return; }
 	canvas.setPointerCapture(e.pointerId); const [x, y] = spot(e.clientX, e.clientY), name = T.under(x, y); held = { name, x, y, far: false }; T.move(x, y);
-	if (name.startsWith('TideKit')) { T.click(x, y); held.tray = true; }
+	if (/^(TideKit|Hero\d)/.test(name)) { T.click(x, y); held.tray = true; }
 });
 /** A finger hides what's under it, so the tower hangs a little above. */
 const lift = () => touch && held && (held.tray || held.far) ? 90 : 0;
@@ -136,5 +144,5 @@ $('gear').onclick = () => show($('try').hidden);
 T.open(); T.touch(matchMedia('(pointer: coarse)').matches ? 1 : 0); try { const o = JSON.parse(localStorage.getItem('tide-f1') || '{}'); for (let i = 0; i < T.lines(); ++i) { const k = T.line(i).split('\t')[4]; if (k in o) T.put(i, o[k]); } } catch {}
 const step = dt => { const at = T.frame(dt, W, 1080, pN); draw(at, M.HEAP32[pN >> 2]); };
 $('wait').hidden = true; $('gear').hidden = false;
-window.tide = { T, step, spotOf: n => { T.spot(n, pN); return [M.HEAPF32[pN >> 2], M.HEAPF32[(pN >> 2) + 1]]; }, state: () => JSON.parse(T.state()), side: () => (W - 1920) / 2, glass: (x, y) => { y += (H - 1080) / 2; return turned ? [wide - y * K, x * K] : [x * K, y * K]; } };
+window.tide = { T, step, band: () => BAND.map(g => +g.value.toFixed(2)), hear: () => audio, spotOf: n => { T.spot(n, pN); return [M.HEAPF32[pN >> 2], M.HEAPF32[(pN >> 2) + 1]]; }, state: () => JSON.parse(T.state()), side: () => (W - 1920) / 2, glass: (x, y) => { y += (H - 1080) / 2; return turned ? [wide - y * K, x * K] : [x * K, y * K]; } };
 if (!Q.has('hold')) { let last = performance.now(); const tick = t => { const dt = Math.min(.1, (t - last) / 1000); last = t; step(dt); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }

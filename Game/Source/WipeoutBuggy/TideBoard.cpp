@@ -215,6 +215,39 @@ void FTideBoard::Unleash(SMenuScreens& M, int Index, int Slot)
 	Tell(UTF8_TO_TCHAR(R->Name));
 }
 
+void FTideBoard::Score(float (&Want)[Parts]) const
+{
+	for (float& W : Want) W = 0;
+	if (bSetup || Game.Finished()) return;
+	if (Game.State == Tide::Phase::Ready || bPaused) { Want[0] = 1; return; }
+	bool bBoss = false;
+	for (const auto& U : Game.Pack) bBoss |= U.Boss();
+	const float From[] = { 0, .12f, .32f, .68f };
+	for (int I = 0; I < 4; ++I) Want[I+1] = Heat >= From[I] || (bBoss && I < 3) ? 1.f : 0.f;
+	Want[5] = bBoss ? 1.f : 0.f;
+}
+
+void FTideBoard::Mix(float Dt)
+{
+	// Full of riders, or riders close to the tank: then it gets wild. It cools down slowly, so the parts don't come and go.
+	float Now = 0;
+	for (const auto& U : Game.Pack) Now += (U.Boss() ? .2f : .022f) * (1 + 1.5f*FMath::Max(0.f,U.Along/FMath::Max(Game.Roads[U.Way].Length,1.f)-.6f));
+	Heat = Now > Heat ? FMath::Min(Now,Heat+Dt*.5f) : FMath::Max(Now,Heat-Dt*.05f);
+	float Want[Parts];
+	Score(Want);
+	for (int I = 0; I < Parts; ++I) Mixed[I] = FMath::FInterpConstantTo(Mixed[I],Want[I],Dt,I ? 1.3f : .9f);
+	Band();
+}
+
+void FTideBoard::LetGo(SMenuScreens& M)
+{
+	const bool bFar = Grabbed.X >= 0 && FVector2f::Distance(Grabbed,M.MouseAt) > 60;
+	Grabbed = FVector2f(-1,-1);
+	if (!bFar || Tool < 0 || bSetup || Game.Finished()) return;
+	PointAt(M);
+	if (Cursor.X > 35 && Cursor.X < 1445 && Cursor.Y > 113 && Cursor.Y < 961) Place(M);
+}
+
 void FTideBoard::Aim()
 {
 	if (Game.Valid(Selected)) Game.Towers[Selected].Prefer = Tide::Aim((int(Game.Towers[Selected].Prefer)+1)%4);
@@ -287,6 +320,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck)
 
 void FTideBoard::Update(SMenuScreens& M, float Dt)
 {
+	Mix(Dt);
 	if (bSetup) return;
 	if (M.Owner.IsValid())
 		if (const UTunePanel* F1 = M.Owner->GetGameInstance()->GetSubsystem<UTunePanel>(); F1 && F1->IsOpen()) return;
@@ -461,6 +495,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,60,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);
 	Percent(TEXT("Loudness of towers and surfers"),"TideLoud",Loud);
+	Percent(TEXT("Loudness of the music here"),"TideTunes",Tunes);
 	P.Action(TEXT("Go to that wave on the board"),[] { if (auto* B = Live; B && !B->bSetup) { B->Game.Skip(Jump); B->bPaused = false; } });
 	P.Choice(TEXT("Rider to try"),NAME_None,[] { TArray<FString> Names; for (const Tide::Visitor& V : Tide::Visitors) Names.Add(UTF8_TO_TCHAR(V.Name)); return Names; },[] { return Whom; },[](int32 V) { Whom = V; });
 	P.Number(TEXT("How many of them"),TEXT(""),NAME_None,1,1,120,0,[] { return double(Crowd); },[](double V) { Crowd = int(V); }).Starts(20);

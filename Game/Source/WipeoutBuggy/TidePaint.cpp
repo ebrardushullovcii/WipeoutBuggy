@@ -643,7 +643,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 			const FLinearColor C = Can ? Ink : Cream;
 			Fitted(P,UTF8_TO_TCHAR(H.Name),Pos+FVector2f(108,11),250,EFont::Sign,25,C,EAlign::Left);
 			P.Text(bKnown ? FString::Printf(TEXT("%d XP"),H.Cost) : FString::Printf(TEXT("Win on %d more"),I-2-Wins()),Pos+FVector2f(108,42),EFont::Black,24,C);
-			M.Add(Id,Pos,Size,[this,I] { Pick(Tide::Kinds+I); },true);
+			M.Add(Id,Pos,Size,[this,&M,I] { Pick(Tide::Kinds+I); Grabbed = M.MouseAt; },true);
 		}
 		More();
 		return;
@@ -663,7 +663,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		const FLinearColor C = Can ? Ink : Cream;
 		Fitted(P,UTF8_TO_TCHAR(K.Name),Pos+FVector2f(90,111),156,EFont::Sign,21,C);
 		P.Text(Allowed ? FString::Printf(TEXT("%d XP"),K.Cost) : FString(TEXT("Day off")),Pos+FVector2f(90,138),EFont::Black,25,C,EAlign::Center);
-		M.Add(Id,Pos,Size,[this,Type] { Pick(Type); },true);
+		M.Add(Id,Pos,Size,[this,&M,Type] { Pick(Type); Grabbed = M.MouseAt; },true);
 	}
 	More();
 }

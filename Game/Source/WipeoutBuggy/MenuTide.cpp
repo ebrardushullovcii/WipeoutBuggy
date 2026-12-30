@@ -5,8 +5,12 @@
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Components/AudioComponent.h"
+#include "UObject/StrongObjectPtr.h"
 
 void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
 {
@@ -18,6 +22,41 @@ void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float 
 	const FString File = Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, FMath::RandRange(1, Versions)) : FString(Name);
 	if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet))
 		if (M.Owner.IsValid()) UGameplayStatics::PlaySound2D(M.Owner.Get(), S, FGameSettings::Live.Effects * Volume);
+}
+
+namespace
+{
+	/** Held here and not on the board, so that the browser version needs none of it. */
+	TStrongObjectPtr<UAudioComponent> Band_[FTideBoard::Parts];
+	void Silence() { for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } }
+}
+
+FTideBoard::~FTideBoard()
+{
+	if (Live == this) Live = nullptr;
+	Silence();
+}
+
+void FTideBoard::Band()
+{
+	static const TCHAR* Names[Parts] = { TEXT("music_build"), TEXT("music_battle_1_groove"), TEXT("music_battle_2_drive"), TEXT("music_battle_3_tune"), TEXT("music_battle_4_wild"), TEXT("music_battle_5_boss") };
+	if (bSetup) { float Most = 0; for (float V : Mixed) Most = FMath::Max(Most,V); if (Most <= 0) { Silence(); return; } }
+	UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
+	if (!World || !GEngine->UseSound()) return;
+	for (int I = 0; I < Parts; ++I)
+	{
+		// All start in the same moment and stay in step. One that isn't wanted is only too quiet to hear.
+		if (!Band_[I])
+			if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), Names[I], Names[I]), nullptr, LOAD_NoWarn | LOAD_Quiet))
+				if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Band_[I].Reset(C); }
+		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FGameSettings::Live.Music, .0001f));
+	}
+}
+
+void SMenuScreens::MouseUp()
+{
+	bDragging = false;
+	if (Page == EMenu::Defense && Defense && !bAsking) Defense->LetGo(*this);
 }
 
 void AMenuTest::FillTide()

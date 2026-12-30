@@ -33,7 +33,7 @@ struct FTideBoard
 	/** The one that is open, for F1. */
 	static inline FTideBoard* Live = nullptr;
 	FTideBoard();
-	~FTideBoard() { if (Live == this) Live = nullptr; }
+	~FTideBoard();
 	static bool Offered();
 	static bool Start(UWorld* World);
 	static void Choices(SMenuScreens& M, Sign::FPainter& P);
@@ -80,6 +80,17 @@ struct FTideBoard
 	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
 	void Star(SMenuScreens& M, Sign::FPainter& P, float Left);
 	void Aim();
+	/** How loud each part of the music should be: the calm tune, then groove, drive, tune, wild and boss. All of them run side by side. */
+	static constexpr int Parts = 6;
+	void Score(float (&Want)[Parts]) const;
+	float Heat = 0, Mixed[Parts] = {};
+	void Mix(float Dt);
+	/** Lets the parts sound. In MenuTide.cpp, and in the browser's own file. */
+	void Band();
+	static inline float Tunes = 1;
+	/** Where the mouse took a tower or hero from the tray, to drag it onto the island. */
+	FVector2f Grabbed = FVector2f(-1,-1);
+	void LetGo(SMenuScreens& M);
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	/** The special rule picked for the next game, the page they stand on, and what was won with them: one bit each. */

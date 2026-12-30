@@ -139,7 +139,9 @@ void SMenuScreens::Watch(float RealDt)
 	if (Round->Car() && !Round->IsPicking()) Round->Car()->SetBlur(Soft);
 
 	// The title tune plays in all menus with a full picture and fades under the rest.
-	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
+	// Tower defense has the battle music while a game is on.
+	const bool bTitleTune = CoversWorld() && !(Page == EMenu::Defense && Defense && !Defense->bSetup);
+	MusicLevel = FMath::FInterpConstantTo(MusicLevel, bTitleTune ? 1.f : 0.f, RealDt, bTitleTune ? 1.2f : 1.8f);
 	const FName TitleTune = FMapMusic::Title();
 	if (Music && Tune != TitleTune) { Music->Stop(); Music.Reset(); } // F1 has picked the other one
 	if (MusicLevel > 0.f && !Music)
