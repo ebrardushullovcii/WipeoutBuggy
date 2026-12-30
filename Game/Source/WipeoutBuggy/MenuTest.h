@@ -84,6 +84,7 @@ private:
 	void FillTideGame(bool bWin);
 	void FillTideFilm();
 	void FillTideTrip();
+	void InTheLevel();
 	FVector2f Aimed(float X, float Y) const;
 	void FillSquares();
 	void FillSale();

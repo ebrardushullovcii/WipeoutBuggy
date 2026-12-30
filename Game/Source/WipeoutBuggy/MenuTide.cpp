@@ -159,6 +159,7 @@ void AMenuTest::FillTide()
 		{ TEXT("leave"), .6f, [this] { if (Menu->bAsking) Menu->Answer(true); }, [this,Open] { return Open() && Menu->Defense->bSetup; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current()==EMenu::Title && !Menu->Defense; } }
 	});
+	InTheLevel();
 }
 
 /** From the title through the modes into the level of tower defense, a tower there with the mouse, and back home. Every level starts the test anew, so it remembers which leg it is on. */
@@ -183,6 +184,15 @@ void AMenuTest::FillTideTrip()
 		{ TEXT("never_home"), 600.f, [this] { Press(EKeys::Escape); }, [] { return false; } }
 	};
 	else Stops = { { TEXT("home"), 3.f, [] {}, [this] { return !FTideBoard::Eye && Menu->Current() == EMenu::Modes; } } };
+}
+
+/** The title and the way home are in another level. So a test that starts on the island begins at its first page and ends there. */
+void AMenuTest::InTheLevel()
+{
+	if (!Tide::InLevel(GetWorld())) return;
+	Stops.RemoveAt(0, 2);
+	Stops[0].Do = [this] { if (Name == TEXT("tidefilm")) FTideBoard::bAll = true; };
+	if (Stops.Last().Name == TEXT("home")) Stops.Pop();
 }
 
 /** Plays the way somebody with a mouse does: every purchase is a click on the tray and one on the ground, every upgrade a click on a tower and a key. */
@@ -434,4 +444,5 @@ void AMenuTest::FillTideFilm()
 		{ TEXT("won"), 25.f, [] {}, Yes, true, false, [Board] { return Board() && Board()->Game.Finished(); } },
 		{ TEXT("end"), 4.f, [] {}, Yes }
 	};
+	InTheLevel();
 }

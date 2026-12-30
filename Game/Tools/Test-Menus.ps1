@@ -6,6 +6,7 @@
   .\Test-Menus.ps1 -Tests tour -Size 1280x720
   .\Test-Menus.ps1 -Tests real   # a whole round from the menu, played to the end. Takes minutes
   .\Test-Menus.ps1 -Tests film -Video D:\menus.mp4   # films the way from the title into a round, and back to the garage
+  .\Test-Menus.ps1 -Tests tidetrip,tide,tidepad,tidewin,tidelose,tideisles   # tower defense: the way there, every control, whole games, and a picture of every island
   .\Test-Menus.ps1 -Tests save,load,damaged    # saving, a second start, and a broken file
 #>
 param([string[]]$Tests = @('tour', 'mouse', 'book', 'drivers', 'stars', 'races', 'tricks', 'lying', 'items', 'danger', 'anywhere', 'slopes', 'kept', 'continue', 'hurry', 'pad', 'save', 'load', 'damaged'), [string]$Size = '1920x1080', [string]$Tag = 'menu', [string]$Exe, [string]$Engine = $env:UE_ROOT, [switch]$OneByOne, [string]$Video, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }))
@@ -34,9 +35,11 @@ function Start-Menu([string]$t) {
   $result = "$log.json"
   if (Test-Path -LiteralPath $result) { Remove-Item -LiteralPath $result }
   $a += "-MenuResult=$result"
-  $job = if ($Exe) { Start-Tool $Exe ($a + "-abslog=$log") "menus-$t" }
-  else { Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" (@($Project, '-game') + $a + "-abslog=$log") "menus-$t" }
-  [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes($(if ($t -in 'film', 'real', 'tidefilm', 'tidewin', 'tidelose') { 20 } else { 4 })); Tries = 1 }
+  # Tower defense is played in a level of its own. Only the trip there begins at the title.
+  $level = @(if ($t -like 'tide*' -and $t -ne 'tidetrip') { '/Game/Maps/Tide' })
+  $job = if ($Exe) { Start-Tool $Exe ($level + $a + "-abslog=$log") "menus-$t" }
+  else { Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" (@($Project) + $level + '-game' + $a + "-abslog=$log") "menus-$t" }
+  [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes($(if ($t -in 'film', 'real', 'tidefilm', 'tidewin', 'tidelose', 'tideisles', 'tideworld') { 20 } else { 4 })); Tries = 1 }
 }
 
 function Test-Result($Job) {
