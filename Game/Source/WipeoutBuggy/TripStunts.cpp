@@ -259,7 +259,7 @@ void FTripStunts::WatchCircle(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	if (const int32 L = Meta.Stunt("Doughnut"))
 	{
 		const FVector C(Middle.X, Middle.Y, Trip.FloorAt(Middle) + 40.f);
-		Bang(Trip, Meta, C, R * .01f + By(L, 4.f, 5.5f, 7.f), By(L, 40.f, 75.f, 130.f), By(L, .45f, .6f, .8f), "Doughnut", Dust, 1000.f);
+		Bang(Trip, Meta, C, R * .01f + By(L, 5.5f, 7.f, 9.f), By(L, 70.f, 130.f, 220.f), By(L, .45f, .6f, .8f), "Doughnut", Dust, 1000.f);
 		Trip.Fx()->Burst(C, 14, 1.4f, Dust, Pink);
 		Trip.Noise("CannonSplash", C, 1.2f, .85f);
 	}

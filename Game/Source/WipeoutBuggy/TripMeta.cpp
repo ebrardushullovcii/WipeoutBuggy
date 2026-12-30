@@ -110,7 +110,7 @@ void FTripMeta::TuneCar(ARoadTrip& Trip)
 		for (const TCHAR* K : { TEXT("TopSpeed"), TEXT("BoostSpeed"), TEXT("Acceleration") }) if (float* V = Trip.CarInfo.Stats.Find(K)) *V *= 1.f + SumSpeed;
 		Trip.Buggy->SetTuning([&Trip](UBuggyTuning& T) { Trip.CarInfo.Drive(T); });
 	}
-	const float More = FMath::Max(1.f + Sum("MaxHealth"), .3f);
+	const float More = FMath::Max(1.f + Sum("MaxHealth") + (Rule("WideLoad") ? .35f : 0.f), .3f); // there is more car to hit
 	Trip.MaxHealth *= More; Trip.Health *= More;
 	MostHealth = Trip.MaxHealth;
 	TopSpeed = Trip.CarInfo.Stats.FindRef("TopSpeed");
