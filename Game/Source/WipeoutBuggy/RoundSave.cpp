@@ -36,6 +36,7 @@
 #include "TowerAct.h"
 #include "TowerActor.h"
 #include "WaterShow.h"
+#include "WeaponAct.h"
 
 namespace RoundFile
 {
@@ -552,6 +553,13 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 				One->SetNumberField(TEXT("interval"), Gun->Every);
 				One->SetNumberField(TEXT("shots"), R.Weapons->Shots.FindRef(C.Name));
 				One->SetNumberField(TEXT("hits"), R.Weapons->Hits.FindRef(C.Name));
+				if (const auto* Act = R.Weapons->Acts.Find(C.Name); Act && *Act)
+				{
+					const auto Attack = MakeShared<FJsonObject>();
+					FMapKeep Write(Attack, false);
+					(*Act)->KeepAttack(Write);
+					if (Attack->Values.Num()) One->SetObjectField(TEXT("attack"), Attack);
+				}
 			}
 			L.Add(MakeShared<FJsonValueObject>(One));
 		}
@@ -838,6 +846,11 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 			if (C->bEvolved) C->Since = Load.Clock - Num(One, TEXT("evolvedFor"), 0.0, 100000.0);
 			if (auto* Gun = R.Weapons->Guns.Find(N); Gun && One->HasField(TEXT("nextShot")))
 			{
+				if (const auto Attack = Part(One, TEXT("attack"))) if (FWeaponAct* Act = R.Weapons->Act(N))
+				{
+					FMapKeep Read(Attack.ToSharedRef(), true);
+					Act->KeepAttack(Read);
+				}
 				Gun->Next = Now + Num(One, TEXT("nextShot"), -1e8, 10000.);
 				Gun->Fired = Now - Num(One, TEXT("firedAgo"), 0., 1e8, 100.);
 				Gun->Born = Now - Num(One, TEXT("bornAgo"), 0., 1e8, 100.);

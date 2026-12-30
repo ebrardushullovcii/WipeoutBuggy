@@ -76,6 +76,7 @@
 #include "Nonstop.h"
 #include "PlayLog.h"
 #include "WeaponCalm.h"
+#include "WeaponAct.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -2667,6 +2668,10 @@ namespace
 		const FName Gun = R->Arms()->Load.Weapons[0].Name;
 		if (!R->Arms()->Guns.Contains(Gun)) { Expect(false, "mounted starter"); return; }
 		R->Arms()->Guns[Gun].Next = R->Crowd()->Clock() + .375;
+		const auto Aim = MakeShared<FJsonObject>();
+		Aim->SetNumberField(TEXT("look"), 141.75); Aim->SetNumberField(TEXT("tilt"), -7.5);
+		FMapKeep ReadAim(Aim, true);
+		if (auto* Act = R->Arms()->Act(Gun)) Act->KeepAttack(ReadAim);
 		KeepNow(*R, *P);
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(*R, *P), "loaded tower clocks");
@@ -2678,6 +2683,11 @@ namespace
 		Expect(Max && Max->Timers.Num() == 1 && Max->Timers.Contains("chat"), "rebuilding Max did not restart his greeting");
 		Expect(R->Tower(Slot + 1) && R->Tower(Slot + 1)->ParkTime == .875f, "partial drive repair");
 		Expect(R->Arms()->Guns.FindRef(Gun).Next == R->Crowd()->Clock() + .375, "starter fires at the same time");
+		const auto Resumed = MakeShared<FJsonObject>();
+		FMapKeep WriteAim(Resumed, false);
+		if (auto* Act = R->Arms()->Act(Gun)) Act->KeepAttack(WriteAim);
+		double Look = 0., Tilt = 0.;
+		Expect(Resumed->TryGetNumberField(TEXT("look"), Look) && Look == 141.75 && Resumed->TryGetNumberField(TEXT("tilt"), Tilt) && Tilt == -7.5, "starter keeps its direction");
 		R->StartWave();
 		Pair->Charge = .625f; Pair->bReleased = Pair->bBeamOn = true; Pair->RainUntil = R->Crowd()->Clock() + 2.;
 		const auto Moment = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
