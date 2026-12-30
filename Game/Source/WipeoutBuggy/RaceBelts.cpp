@@ -72,6 +72,7 @@ TArray<FRaceBelt> ARaceBelts::Read(FName Track)
 			return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]).TrimStartAndEnd() : FString();
 		};
 		if (Rows[i].Num() < 2 || FName(*Cell(TEXT("Track"))) != Track) continue;
+		if (FCString::Atoi(*Cell(TEXT("OnlyLonger"))) && !FRaceFeel::IsFast()) continue; // it fills a stretch that only the longer track has
 		FRaceBelt& B = Out.AddDefaulted_GetRef();
 		B.Title = Cell(TEXT("DisplayName"));
 		B.From = FCString::Atof(*Cell(TEXT("FromM"))); B.Until = FCString::Atof(*Cell(TEXT("ToM")));

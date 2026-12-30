@@ -38,7 +38,8 @@ class Line:
 
 
 class Plan:
-    def __init__(self, layout, metres, crests=(), still_too=()):
+    def __init__(self, layout, metres, crests=(), still_too=(), more=None, hop=None):
+        self.more = more or {}; self.hop = hop   # what the track's own file adds, see spice() below
         r = layout['route']; pts = np.array(r['points']); step, first, self.length = r['step'], r['first'], r['length']
         at = first + step * np.arange(len(pts)); s = np.arange(first, at[-1], 1.)
         old = np.stack([np.interp(s, at, pts[:, i]) for i in (0, 1)], 1)
@@ -49,7 +50,9 @@ class Plan:
         for b in r['bridges']: still |= abs(s - b) < 34
         for a, b in still_too: still |= (s > a) & (s < b)
         for j in r['jumps']: jump |= (s > j['lip'] - 32) & (s < j['lip'] + j['gap'] + 62)
-        free = ~still & ~jump; want = np.where(jump, JUMP, 1.)
+        want = np.where(jump, JUMP, 1.); by = np.zeros(len(s), bool)
+        for a, b, much in self.more.get('by', ()): here = (s > a) & (s < b) & ~still & ~jump; by |= here; want[here] = much
+        free = ~still & ~jump & ~by
         inside = (s >= 0) & (s <= self.length)
         loops = self.crossings(s, old, r); self.loops = loops
         # The free metres get what's missing, and a bit more or less so that both parts of a crossing still meet.
@@ -106,15 +109,28 @@ class Plan:
         busy += [(self.at(v - 25), self.at(v + 25)) for c in r['cuts'] for v in (c['start'], c['end'])] + [(-100, self.at(50)), (self.at(self.length - 60), 1e9)]
         half = CREST * JUMP
         turn = lambda S: abs(np.interp(self.back(S), self.s, self.lines[0].bend / self.factor))
+        for a, h in self.more.get('crests', ()):   # placed by hand: they take the place of what is there
+            S = float(self.at(a)); out = [c for c in out if abs(c[0] - S) > 2 * half]; out.append((S, h))
+        busy += [(self.at(a), self.at(b)) for a, b in self.more.get('calm', ())] + [(self.at(a) - 2 * half, self.at(a) + 2 * half) for a, *_ in self.more.get('sides', ())]
         for S in np.arange(60, self.new_length - 60, 5.):
             if any(a < S < b for a, b in busy) or min(abs(S - a) for a, _ in out) < 2 * half + 38: continue
             out.append((float(S), 1.9 if turn(S) < .002 else .9))
         return sorted(out)
 
-    def lift(self, s, S):
+    def lift(self, s, S, right=0.):
         """How much higher the road is than before, at a station of the old road and its place on the new one."""
         bump = lambda x, all_, half: sum((h * np.clip(1 - abs(x - a) / half, 0, 1) ** 1.35 for a, h in all_), np.zeros(np.shape(x)))
-        return bump(S, self.new_crests, CREST * JUMP) - bump(s, self.old_crests, CREST)
+        up = bump(S, self.new_crests, CREST * JUMP) - bump(s, self.old_crests, CREST)
+        # Bumps on one half of the road, like the baggage sorter's flaps: station, height, 1 right or -1 left
+        for a, h, side in self.more.get('sides', ()): up = up + h * np.clip(1 - abs(S - self.at(a)) / (CREST * JUMP), 0, 1) ** 1.35 * soft(-2.5, 4., side * right) * soft(17, 11.5, side * right)
+        # Hops that the route makes by itself: higher by this share, because stretching makes them flat
+        if self.hop and self.more.get('hops'): up = up + (self.more['hops'] - 1) * self.hop(np.asarray(s, float))
+        return up
+
+    def lift_cut(self, k, l):
+        """The same on shortcut k, l old metres after its fork. Hops as [share of its length, height]."""
+        c = self.lines[k + 1]; far = c.s[-1]; much = c.factor[0]
+        return sum((h * np.clip(1 - abs(l - a * far) * much / (15. * JUMP), 0, 1) ** 1.35 for a, h in self.more.get('cut_hops', {}).get(str(k), ())), np.zeros(np.shape(l)))
 
     # ---------------------------------------------------------------- the land around it
     def move(self, p, normals=None):
@@ -136,7 +152,8 @@ class Plan:
                 np.add.at(up, r, (w * f)[:, None] * (to + o)); np.add.at(down, r, w); np.add.at(share, r, w * f)
                 np.add.at(squeeze, r, w * f * (1 - 1 / mix(c.factor))); np.add.at(along, r, (w * f)[:, None] * c.way[j])
                 if k == 0:
-                    st = mix(c.s); np.add.at(high, r, w * f * self.lift(st, self.at(st)))
+                    st = mix(c.s); np.add.at(high, r, w * f * self.lift(st, self.at(st), -side))
+                else: np.add.at(high, r, w * f * self.lift_cut(k - 1, mix(c.s)))
             total = np.maximum(down, 1e-30); f = np.where(down > 0, share / total, 0)
             w = 1 / (((q[:, None] - self.nodes[None]) ** 2).sum(2) + 4.) ** 2; even = self.big(q) + (w @ self.moves) / w.sum(1)[:, None]
             out[a:a + m, :2] = np.where(down[:, None] > 0, up / total[:, None], 0) + (1 - f)[:, None] * even; out[a:a + m, 2] += np.where(down > 0, high / total, 0)
@@ -189,10 +206,10 @@ def main():
     L = json.load(open(os.path.join(o.source, 'layout.json'), encoding='utf8')); crests = []
     if o.route:
         sys.path.insert(0, os.path.dirname(os.path.abspath(o.route))); import route; crests = getattr(route, 'crests', [])
-    # A track's own file in Tools/races can say more under "longer": "still", stations from and to where nothing gets longer, and "moved", places far from the road that the code asks for
-    own = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'races', os.path.basename(os.path.normpath(o.source))[5:] + '.json')
-    own = json.load(open(own, encoding='utf8')).get('longer', {}) if os.path.exists(own) else {}
-    plan = Plan(L, o.metres, crests, own.get('still', ())); s, S = plan.s, plan.S
+    # A track's own file in Tools/races/longer can say more, all in metres of the track as it was built: "still", stations from and to where nothing gets longer, and "moved", places far from the road that the code asks for
+    own = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'races', 'longer', os.path.basename(os.path.normpath(o.source))[5:] + '.json')
+    own = json.load(open(own, encoding='utf8')) if os.path.exists(own) else {}
+    plan = Plan(L, o.metres, crests, own.get('still', ()), own, getattr(sys.modules.get('route'), 'hop', None)); s, S = plan.s, plan.S
     print(f'{plan.length:.0f} m become {plan.new_length:.0f} m, {plan.even:.2f} times. Crossings', [(round(a), round(b)) for a, b in plan.loops], 'crests', len(plan.old_crests), '->', len(plan.new_crests))
     for a in range(0, int(plan.length), 100): print(f'{a}:{np.interp(a + 50, s, plan.factor):.2f}', end=' ')
     print()
@@ -220,7 +237,7 @@ def main():
     for n, v in zip(names, q):
         for i in range(3): marks[n]['matrix'][i][3] = float(v[i])
         if 'station_m' in marks[n]['props']: marks[n]['props']['station_m'] = float(plan.at(marks[n]['props']['station_m']))
-    boxes(plan, L)
+    boxes(plan, L); again(plan, L, own)
     for f in L['falls']:
         for k in ('top', 'foot'): f[k] = plan.move(np.array([f[k]]))[0].tolist()
 
@@ -232,10 +249,10 @@ def main():
     for k in ('half', 'shoulder', 'bank'): r[k] = np.interp(src, at, r[k]).tolist()
     for c, l in zip(r['cuts'], plan.lines[1:]):
         length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l.to, axis=0), axis=1))]; q = np.arange(0, length[-1] + .01, step); old = np.interp(q, length, l.s); was = step * np.arange(len(c['points']))
-        c['points'] = np.c_[np.interp(q, length, l.to[:, 0]), np.interp(q, length, l.to[:, 1]), np.interp(old, was, np.array(c['points'])[:, 2])].tolist()
+        c['points'] = np.c_[np.interp(q, length, l.to[:, 0]), np.interp(q, length, l.to[:, 1]), np.interp(old, was, np.array(c['points'])[:, 2]) + plan.lift_cut(plan.lines.index(l) - 1, old)].tolist()
         c['half'] = np.interp(old, was, c['half']).tolist(); c['length'] = float(length[-1]); c['start'], c['end'] = float(plan.at(c['start'])), float(plan.at(c['end']))
     r['jumps'] = [dict(lip=float(plan.at(j['lip'])), gap=float(plan.at(j['lip'] + j['gap']) - plan.at(j['lip']))) for j in r['jumps']]
-    r['bridges'] = [float(plan.at(b)) for b in r['bridges']]; r['crests'] = [a for a, _ in plan.new_crests]; r['length'] = float(plan.new_length)
+    r['bridges'] = [float(plan.at(b)) for b in r['bridges']] + [float(plan.at(d['at'])) for d in own.get('drops', ())]; r['crests'] = [a for a, _ in plan.new_crests]; r['length'] = float(plan.new_length)
     # What the game's code and tables put at a fixed place finds its new one with this: for every point its old station and the old middle of the road.
     was = np.stack([np.interp(src, s, plan.lines[0].p[:, i]) for i in (0, 1)], 1)
     r['longer'] = dict(length=plan.length, stations=src.round(3).tolist(), points=[[float(x), float(y), 0.] for x, y in was],
@@ -301,21 +318,55 @@ def boxes(plan, L):
         if n.startswith('Item '): rows.setdefault(n.split('.')[0], []).append(m)
     c = plan.lines[0]; r = L['route']; at = r['first'] + r['step'] * np.arange(len(r['points'])); z = np.array(r['points'])[:, 2]
     here = sorted(m[0]['props']['station_m'] for m in rows.values()); have = [0.] + here + [plan.new_length]; pattern = [-4.5, -1.5, 1.5, 4.5]
-    busy = [(plan.at(j['lip'] - 45), plan.at(j['lip'] + j['gap'] + 45)) for j in r['jumps']] + [(plan.at(b - 30), plan.at(b + 30)) for b in r['bridges']]; k = 50
+    busy = [(plan.at(j['lip'] - 45), plan.at(j['lip'] + j['gap'] + 45)) for j in r['jumps']] + [(plan.at(b - 30), plan.at(b + 30)) for b in r['bridges']]
+    def put(S, sides, tilt=0.):
+        s = float(plan.back(S)); mid = np.array([np.interp(s, c.s, c.to[:, d]) for d in (0, 1)]); way = np.array([np.interp(s, c.s, c.way[:, d]) for d in (0, 1)]); k = 50 + sum(n.startswith('Item') and n.endswith('.1') and int(n[5:7]) >= 50 for n in marks)
+        for n, u in enumerate(sides, 1):
+            M = np.eye(4); M[:2, 3] = mid + np.array([way[1], -way[0]]) * u; M[2, 3] = np.interp(s, at, z) + plan.lift(s, S, u) + tilt * u * np.interp(s, at, r['bank']) + 1.05
+            marks[f'Item {k}.{n}'] = dict(matrix=M.tolist(), props=dict(station_m=float(S)))
+    busy += [(plan.at(a), plan.at(b)) for a, b in plan.more.get('calm', ())]; full = set()
+    for a, sides in plan.more.get('boxes', ()): put(float(plan.at(a)), sides, 1.); have.append(float(plan.at(a)))
+    have.sort()
     while True:
-        i = int(np.argmax(np.diff(have)))
-        if have[i + 1] - have[i] < 300: break
+        gaps = np.diff(have); gaps[[i for i in range(len(gaps)) if have[i] in full]] = 0; i = int(np.argmax(gaps))
+        if gaps[i] < 300: break
         S = (have[i] + have[i + 1]) / 2
         for _ in range(40):
             hit = [b for b in busy if b[0] < S < b[1]]
             if not hit: break
             S = hit[0][1] + 5
-        if not have[i] + 40 < S < have[i + 1] - 40: break
-        s = float(plan.back(S)); mid = np.array([np.interp(s, c.s, c.to[:, d]) for d in (0, 1)]); way = np.array([np.interp(s, c.s, c.way[:, d]) for d in (0, 1)])
-        for n, u in enumerate(pattern, 1):
-            M = np.eye(4); M[:2, 3] = mid + np.array([way[1], -way[0]]) * u; M[2, 3] = np.interp(s, at, z) + plan.lift(s, S) + 1.05
-            marks[f'Item {k}.{n}'] = dict(matrix=M.tolist(), props=dict(station_m=float(S)))
-        have.insert(i + 1, S); k += 1
+        if not have[i] + 40 < S < have[i + 1] - 40:
+            if not plan.more: break   # as before, for a track that adds nothing
+            full.add(have[i]); continue   # no room here, but maybe in the next longest stretch
+        put(S, pattern); have.insert(i + 1, S)
+
+
+def again(plan, L, own):
+    """Pieces the track already has, once more: things that drop, and single things such as the drowned roofs. Everything keeps its height above the road and its angle to it."""
+    c = plan.lines[0]; r = L['route']; at = r['first'] + r['step'] * np.arange(len(r['points'])); z = np.array(r['points'])[:, 2]
+    def copy(M, a, b, right=None, over=None):
+        """The matrix of something at old station a, already moved, put to old station b. right: metres from the middle, over: metres above the road, else as high above it as it was."""
+        A, B = float(plan.at(a)), float(plan.at(b)); M = np.array(M); (pa, ta), (pb, tb) = [(np.array([np.interp(v, c.s, c.to[:, d]) for d in (0, 1)]), np.array([np.interp(v, c.s, c.way[:, d]) for d in (0, 1)])) for v in (a, b)]
+        turn = math.atan2(tb[1], tb[0]) - math.atan2(ta[1], ta[0]); R = np.array([[math.cos(turn), -math.sin(turn), 0], [math.sin(turn), math.cos(turn), 0], [0, 0, 1]]); o = M[:2, 3] - pa
+        if right is not None: o = np.array([ta[1], -ta[0]]) * right
+        up = [np.interp(v, at, z) + plan.lift(v, V, 0. if right is None else right) for v, V in ((a, A), (b, B))]
+        if right is not None:   # beside the middle a road that leans is higher or lower
+            was = float((M[:2, 3] - pa) @ [ta[1], -ta[0]]); tilt = [np.interp(v, at, r['bank']) for v in (a, b)]; over = M[2, 3] - np.interp(a, at, z) - plan.lift(a, A, was) - tilt[0] * was if over is None else over
+            M[2, 3] = up[0] + over + tilt[1] * right
+        M[:3, :3] = R @ M[:3, :3]; M[:2, 3] = pb + R[:2, :2] @ o; M[2, 3] += up[1] - up[0]; return M.tolist()
+    marks = L['markers']
+    for n, d in enumerate(own.get('drops', ()), len(r['bridges']) + 1):
+        a = r['bridges'][d['like'] - 1]; A = np.array([np.interp(a, c.s, c.to[:, i]) for i in (0, 1)])
+        span = next(p for p in L['places'] if p['role'] == 'drop' and p['name'].startswith(f"DROP {d['like']} ")); there = np.array(span['matrix'])[:2, 3]
+        for p in [p for p in L['places'] if p is span or p['mesh'].startswith('Breakaway') and p['role'] != 'drop' and np.hypot(*(np.array(p['matrix'])[:2, 3] - there)) < 3]:
+            L['places'].append(dict(p, name=p['name'].replace(f"DROP {d['like']} ", f'DROP {n} ') if p is span else p['name'] + f' again {n}', matrix=copy(p['matrix'], a, d['at'])))
+        for k in ('Release', 'Pivot'):
+            m = marks[f"{k} {d['like']}"]; q = dict(m['props'], station_m=m['props']['station_m'] - float(plan.at(a)) + float(plan.at(d['at'])))
+            if 'trigger_target' in q: q['trigger_target'] = q['trigger_target'].replace(f"DROP {d['like']} ", f'DROP {n} ')
+            marks[f'{k} {n}'] = dict(matrix=copy(m['matrix'], a, d['at']), props=q)
+    for i, d in enumerate(own.get('things', ())):
+        for name in d['like']:
+            p = next(p for p in L['places'] if p['name'] == name); L['places'].append(dict(p, name=f'{name} again {i + 1}', matrix=copy(p['matrix'], d['from'], d['at'], d['right'], d.get('over'))))
 
 
 if __name__ == '__main__': main()
