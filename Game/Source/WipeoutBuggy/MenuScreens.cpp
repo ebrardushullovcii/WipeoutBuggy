@@ -425,8 +425,15 @@ void SMenuScreens::Question(FPainter& P)
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
 	const FAsk& Q = Asked;
 	const bool bList = !Q.Lose.IsEmpty();
-	const auto Lines = [](const FString& S, float Width, float Px) { TArray<FString> Words; S.ParseIntoArray(Words, TEXT(" ")); int32 N = 1; FString Row; const FSlateFontInfo F = Font(EFont::Bold, Px); for (const FString& X : Words) { const FString Try = Row.IsEmpty() ? X : Row + TEXT(" ") + X; if (!Row.IsEmpty() && Measure(Try, F).X > Width) { ++N; Row = X; } else Row = Try; } return N; };
-	const float TextH = Q.Text.IsEmpty() ? 0.f : 16.f + Lines(Q.Text, 760, 32) * 39.f, ListH = bList ? 26.f + 74.f + FMath::Max(Lines(Q.Lose, 350, 29), Lines(Q.Keep, 350, 29)) * 35.f : 0.f, BarH = Q.Seconds > 0.f ? 48.f : 0.f, PadH = Q.bPad ? 220.f : 0.f;
+	// The garage puts each car on its own line. Count and paint those lines separately:
+	// measuring the whole string as one paragraph left the last car behind the buttons.
+	TArray<FString> Paragraphs;
+	Q.Text.ParseIntoArrayLines(Paragraphs);
+	constexpr float Leading = 1.22f;
+	float TextH = Paragraphs.IsEmpty() ? 0.f : 16.f;
+	for (const FString& Part : Paragraphs) TextH += LineCount(Part, 760, Font(EFont::Bold, 32)) * 32.f * Leading;
+	const float ListH = bList ? 26.f + 74.f + FMath::Max(LineCount(Q.Lose, 350, Font(EFont::Bold, 29)), LineCount(Q.Keep, 350, Font(EFont::Bold, 29))) * 35.f : 0.f;
+	const float BarH = Q.Seconds > 0.f ? 48.f : 0.f, PadH = Q.bPad ? 220.f : 0.f;
 	const FVector2f Size(920, 42 + PadH + 64 + TextH + ListH + BarH + 70 + 92 + 46), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);
 	float Y = At.Y + 42;
@@ -434,7 +441,8 @@ void SMenuScreens::Question(FPainter& P)
 	const float Px = FMath::Min(60.f, 60.f * 816.f / FMath::Max(Measure(Q.Title, Font(EFont::Sign, 60)).X, 1.f));
 	P.Text(Q.Title, { At.X + 460, Y - 6 }, EFont::Sign, Px, Mustard, EAlign::Center);
 	Y += 64;
-	if (TextH > 0.f) { P.Wrapped(Q.Text, { At.X + 80, Y + 16 }, 760, EFont::Bold, 32, Cream, 1.22f, EAlign::Center); Y += TextH; }
+	if (!Paragraphs.IsEmpty()) Y += 16;
+	for (const FString& Part : Paragraphs) Y += P.Wrapped(Part, { At.X + 80, Y }, 760, EFont::Bold, 32, Cream, Leading, EAlign::Center);
 	if (bList)
 	{
 		for (int32 i = 0; i < 2; ++i)
