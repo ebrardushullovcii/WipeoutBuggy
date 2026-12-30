@@ -3373,11 +3373,51 @@ namespace
 		Expect(Gone.empty(), Map + ": and stays after the first steps (" + Gone + ")");
 	}
 
+	// Runs even on machines with only Coast installed. Exercise the actual map readers with known
+	// moving objects, then compare every supplied field after writing through JSON.
+	static void TestMovingScenery(const std::string&)
+	{
+		auto Check = [](const char* Map, const char* Input)
+		{
+			const auto Before = ParseJson(Input);
+			for (const FMapTrickMaker* Maker : FMapTrickMaker::All()) if (FName(Map) == Maker->Map)
+			{
+				auto Trick = Maker->Make();
+				FMapKeep Read(Before.ToSharedRef(), true);
+				Trick->Keep(Read);
+				auto Out = MakeShared<FJsonObject>();
+				FMapKeep Write(Out, false);
+				Trick->Keep(Write);
+				const auto After = ThroughText(Out);
+				for (const auto& Pair : Before->Values)
+				{
+					const FString Key(Pair.Key);
+					const auto Bad = Differs(Pair.Value, After->TryGetField(*Key), TCHAR_TO_UTF8(*Key));
+					Expect(Bad.empty(), std::string(Map) + " moving scenery: " + Bad);
+				}
+				return;
+			}
+			Expect(false, std::string(Map) + " has no trick");
+		};
+		Check("Ship", R"({
+			"deck":[{"paint":2,"ball":true,"turn":768,"at":[32,-12],"vel":[41,52]},
+			        {"paint":0,"ball":false,"turn":98,"at":[34,16],"vel":[3,4]}],
+			"penguins":[{"home":[10,11],"reach":200,"mood":2,"at":[12,13],"to":[14,15],"vel":[16,17],"clock":1,"left":2,"yaw":88}],
+			"pelicans":[{"at":[18,19],"yaw":15,"clock":13,"rest":-0.1,"air":0.4,"turn":-1,"way":45}],
+			"dolphinClock":341,"bandVel":[10,20],"railPause":0.125,"netPause":1.5
+		})");
+		Check("Corn", R"({
+			"animalDice":-1874562201,"animalWait":0.125,"lanePhase":5,"offGround":false,"lastAt":[13,14],
+			"animals":[{"kind":1,"mood":2,"clock":1.25,"at":[1,2,3],"yaw":150,"turn":-14,"size":1.1},
+			           {"kind":2,"mood":1,"clock":0.5,"at":[5,6,7],"yaw":45,"turn":0,"size":1}]
+		})");
+	}
+
 	static void TestShipKeepsItsIceCube(const std::string&)
 	{
 		// One second after it appears, the cube is still in the air.
 		CheckMapEvent({ "Ship", 19, 13.f, 4.f,
-			[](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("cube")) && KeptNumber(K, TEXT("landing")) > .1 ? std::string() : std::string("no cube in the middle of its fall"); },
+			[](const TSharedPtr<FJsonObject>& K) { return KeptCount(K, TEXT("deck")) && KeptCount(K, TEXT("penguins")) && KeptYes(K, TEXT("cube")) && KeptNumber(K, TEXT("landing")) > .1 ? std::string() : std::string("no cube in the middle of its fall"); },
 			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
 			{
 				if (!KeptYes(Later, TEXT("cube"))) return std::string("the cube is gone");
@@ -3526,7 +3566,7 @@ namespace
 	static void TestCornKeepsItsHarvest(const std::string&)
 	{
 		CheckMapEvent({ "Corn", 17, 10.f + 25.f, 4.f,
-			[](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("rig")) && KeptNumber(K, TEXT("rigGone")) > 5000. ? std::string() : std::string("no combine on its way"); },
+			[](const TSharedPtr<FJsonObject>& K) { return K->HasField(TEXT("animalDice")) && K->HasField(TEXT("animals")) && KeptYes(K, TEXT("rig")) && KeptNumber(K, TEXT("rigGone")) > 5000. ? std::string() : std::string("no combine on its way"); },
 			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
 			{
 				if (!KeptYes(Later, TEXT("rig"))) return std::string("the combine is gone");
@@ -4840,6 +4880,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "map_keeps_between_waves", true, TestMapKeepsBetweenWaves },
 		{ "map_keeps_old_and_broken_saves", true, TestMapKeepsOldAndBrokenSaves },
 		{ "map_keeps_while_the_ground_loads", true, TestMapKeepsWhileTheGroundLoads },
+		{ "map_moving_scenery", true, TestMovingScenery },
 		{ "map_event_ship_ice_cube", true, TestShipKeepsItsIceCube, "Ship" },
 		{ "map_event_ski_snowmans_head", true, TestSkiKeepsItsSnowmansHead, "Ski" },
 		{ "map_event_moon_why", true, TestMoonKeepsWhoFloats, "Moon" },
