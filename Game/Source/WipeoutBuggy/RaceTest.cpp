@@ -203,6 +203,16 @@ void ARaceTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Race || Race->GetRacers().IsEmpty()) return;
+	// What the car weighs and how hard it is to turn, to compare the harness with Unreal.
+	if (const FRacer* Me = Race->GetPlayer(); Me && Me->Car && !bWeighed && Race->GetPhase() == ERacePhase::Race)
+	{
+		bWeighed = true;
+		if (const UPrimitiveComponent* Hull = Cast<UPrimitiveComponent>(Me->Car->GetRootComponent()))
+		{
+			const FVector Turn = Hull->GetInertiaTensor() * 0.0001, Mid = Hull->GetComponentTransform().InverseTransformPosition(Hull->GetCenterOfMass());
+			UE_LOG(LogTemp, Display, TEXT("RaceTest: %s weighs %.0f kg, its middle is at %.1f, %.1f, %.1f cm, and turning it takes %.0f, %.0f, %.0f kg m2"), *Me->Car->Model().Name.ToString(), Hull->GetMass(), Mid.X, Mid.Y, Mid.Z, Turn.X, Turn.Y, Turn.Z);
+		}
+	}
 	if (float From = 0.f; !bPlaced && FParse::Value(FCommandLine::Get(), TEXT("RaceFrom="), From)) { bPlaced = true; Race->StartFrom(From); return; }
 	const float T = Race->GetClock();
 	if (bFullBoost) if (const FRacer* Me = Race->GetPlayer()) Me->Car->AddBoost(1.f);
