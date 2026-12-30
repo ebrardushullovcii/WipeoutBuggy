@@ -223,7 +223,7 @@ function show(dt) {
 	renderer.render(scene, camera);
 }
 
-const two = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); let deck = '', kit = '', ended = 0, hurt = 0, was = 1, best = null;
+const two = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); let deck = '', kit = '', ended = 0, trail = 1, best = null;
 const icon = n => icons[n] ? `<img src="${icons[n]}" alt="">` : '', put = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; }, wide = (id, v) => { $(id).style.width = Math.max(0, Math.min(100, 100 * v)).toFixed(1) + '%'; };
 const power = () => { const d = (T.dealt || []).slice(0, 6), all = (T.dealt || []).reduce((s, x) => s + x[2], 0); return d.length ? `<div id="dealt">${d.map(x => `<span>${icon(x[0])}</span><span>${esc(x[1])}</span><div class="bar"><i style="width:${(100 * x[2] / d[0][2]).toFixed(0)}%"></i></div><b>${Math.round(100 * x[2] / all)}%</b>`).join('')}</div>` : ''; };
 const chips = () => (T.has || []).map(h => `<div class="chip k${h[3]}" title="${esc(h[1])}">${icon(h[0]) || `<i>${FACE[h[0]] || esc(h[1].slice(0, 2))}</i>`}${h[3] === 4 ? '' : `<b>${h[2]}</b>`}</div>`).join('');
@@ -252,7 +252,13 @@ function hud(dt) {
 	wide('health', T.health); $('health').style.setProperty('--c', T.health < .35 ? '#ff4b3a' : '#5fdb6e'); wide('boost', T.boost); { const w = T.say && !/^Clean landing.*\+[1-4] XP/.test(T.say) ? T.say : ''; $('say').classList.toggle('on', !!w); if (w && $('say').dataset.w !== w) { $('say').dataset.w = w; $('say').innerHTML = w.split(/ +\/ +/).map((x, i) => i ? `<small>${esc(x)}</small>` : esc(x)).join(''); } }
 	const c = T.chain ? `${T.chain} ×<small>land clean to bank it</small>` : ''; if ($('chain').dataset.c !== c) { $('chain').dataset.c = c; $('chain').innerHTML = c; } const k = chips(); if (k !== kit) $('has').innerHTML = kit = k;
 	const S = $('stop'); S.hidden = !T.stop || !!T.boss; if (T.stop) { S.firstElementChild.style.transform = `rotate(${T.stopTurn}deg)`; const w = T.stopHeld > 0 ? `Hold on at ${T.stop}!` : `${T.stop} · ${Math.round(T.stopMetres / 10) * 10} m`; if (S.children[1].textContent !== w) S.children[1].textContent = w; S.children[2].hidden = !(T.stopHeld > 0); wide('held', T.stopHeld); }
-	hurt = Math.max(0, hurt - dt * 1.6); if (T.health < was - .004) hurt = Math.min(.75, hurt + (was - T.health) * 3.5); was = T.health; $('hurt').style.opacity = Math.max(hurt, T.health < .25 && !T.over ? .22 + .12 * Math.sin(T.time * 6) : 0); $('keys').style.opacity = T.time < 14 ? .85 : 0;
+	{ // a hit: the side it came from, how much it took, and the red edge of the screen
+		const hits = (T.hits || []).filter(h => !T.over), e = $('from'), L = T.hitShows ?? 1, lost = hits.reduce((s, h) => s + h[1], 0), fresh = hits.length ? 1 - Math.min(...hits.map(h => h[0])) / .9 : 0; while (e.children.length < hits.length) e.append(document.createElement('i'));
+		for (let i = 0; i < e.children.length; ++i) { const h = hits[i], x = e.children[i]; x.style.opacity = h && h[2] < 900 ? Math.min(1, (1 - h[0] / .9) * 1.6) * Math.min(1, L) : 0; if (h) { x.style.transform = `rotate(${h[2]}deg)`; x.style.borderTopWidth = `${(.5 + Math.min(.15, h[1]) * 9) * L}em`; } }
+		$('hurt').style.opacity = Math.max(L && lost ? Math.min(.85, .25 + lost * 5) * fresh * Math.min(1, L) : 0, T.health < .25 && !T.over ? .22 + .12 * Math.sin(T.time * 6) : 0); const m = $('minus'); m.style.opacity = lost && L ? Math.min(1, fresh * 2) : 0; if (lost) put('minus', `-${Math.max(1, Math.round(lost * T.healthMax))}`);
+		trail = Math.max(T.health, trail - dt * (fresh > .3 ? 0 : .5)); wide('trail', trail);
+	}
+	$('keys').style.opacity = T.time < 14 ? .85 : 0;
 	$('boss').hidden = !T.boss; $('say').classList.toggle('low', !!T.boss); if (T.boss) { put('bossName', T.boss); wide('bossBar', T.bossHealth); } words();
 }
 $('deck').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) { b.blur(); ACT[b.dataset.act](); } else trip.key(['One', 'Two', 'Three', 'Four'][b.dataset.i]); });

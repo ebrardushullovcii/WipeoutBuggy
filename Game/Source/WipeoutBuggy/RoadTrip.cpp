@@ -172,6 +172,24 @@ void ARoadTrip::SaveTrip()
 	bSaved = Book.Save(SavedTrip);
 }
 
+void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
+{
+	const float Was = Health;
+	const FVector From = Who ? Who->Pos : FVector(Foes.HitFrom.X, Foes.HitFrom.Y, 0.); // he may be gone after it
+	const bool bFrom = Who || !Foes.HitFrom.IsZero();
+	// Boost is the way out of a crowd, so it has to be worth it.
+	if (Buggy && Buggy->GetState().bBoosting) { if (By.EndsWith(TEXT(" rammed"))) Damage *= .25f; else if (Who && Who->bSwinging) Damage *= .2f; }
+	Super::HurtCar(Damage, By, Who);
+	const float Share = (Was - Health) / FMath::Max(MaxHealth, 1.f);
+	if (Share <= 0.f || !Surfers) return;
+	const double Now = Surfers->Clock();
+	Hurts.RemoveAll([Now](const FCarHurt& H) { return Now - H.At > HurtLasts || H.At > Now; });
+	for (FCarHurt& H : Hurts)
+		if (Now - H.At < .25 && H.bFrom == bFrom && (!bFrom || FVector::Dist2D(H.From, From) < 300.)) { H.Share += Share; return; }
+	Hurts.Add({ Now, Share, From, bFrom });
+	if (Buggy) Buggy->Shake(FMath::Min((.12f + Share * 5.f) * TripSettings::HitShows, .8f));
+}
+
 void ARoadTrip::Tick(float Dt)
 {
 	AActor::Tick(Dt);

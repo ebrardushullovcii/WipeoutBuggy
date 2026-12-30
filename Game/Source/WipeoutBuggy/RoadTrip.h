@@ -54,6 +54,8 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	/** Also remembers from where, so that the screen can show the side a hit came from. */
+	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
 	static bool StartTrip(UWorld* World);
 	static ARoadTrip* In(UWorld* World);
 	void SkipToBoss();
@@ -67,9 +69,6 @@ public:
 	void CrossRoad();
 	/** 0 a row that rides across, 1 a wall, 2 two packs. */
 	void CrossKind(int32 Kind);
-	/** Everything that has hurt the car in the last second, with what it really cost and where it came from. For the picture and the sound. */
-	struct FHurt { FVector From = FVector::ZeroVector; float Damage = 0.f; double At = 0; FName By; };
-	TArray<FHurt> LastHurts;
 	FTripFoes& Enemies() { return Foes; }
 	void Visit(int32 Zone);
 	/** F1: whether this trip has been to that kind of land. */
@@ -84,6 +83,11 @@ public:
 	/** The sight you could head for: its name, how far, and how far to the right of the nose in degrees. */
 	FString StopName;
 	float StopMetres = 0.f, StopTurn = 0.f;
+
+	struct FCarHurt { double At = 0.; float Share = 0.f; FVector From = FVector::ZeroVector; bool bFrom = false; };
+	/** The hits of the last moment, the newest at the end. Small ones from the same side come together as one. */
+	TArray<FCarHurt> Hurts;
+	static constexpr float HurtLasts = .9f;
 
 private:
 	friend class STripHud;
@@ -119,7 +123,6 @@ private:
 	float ToughNow() const;
 	virtual float CarLasts() const override;
 	virtual FVector RamThrow(const FVector2f& V, const FVector2f& Out) const override;
-	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
 	/** How far the danger has come, in minutes. Quick at first, slower until the win, and a little quicker again after it. It stretches with the length of the trip, so that one setting moves everything. */
 	float Heat() const;
 	/** When the boss with this number comes, in seconds. The first one after BossPeriod, the last one when it's time to win. */
