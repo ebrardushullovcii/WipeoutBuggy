@@ -82,6 +82,10 @@ struct FRaceData
 	float HelpOf(FName Course, bool bLong) const { const float* Mine = Tried.Find(HelpKey(Course, bLong)); return Mine ? *Mine : PlainHelp(Course, bLong); }
 	float PlainWait(FName Course) const { const float* Set = Rules.Find(WaitKey(Course)); return Set ? *Set : Track(Course).RivalWait; }
 	float WaitOf(FName Course) const { const float* Mine = Tried.Find(WaitKey(Course)); return Mine ? *Mine : PlainWait(Course); }
+	/** What the player's car makes of its speed on a track, next to the buggy: the rivals go so much faster or slower against it. RacePace in cars.csv, 1 for a car without one. */
+	static FName CarKey(FName Car) { return FName(*(TEXT("Car") + Car.ToString())); }
+	float PlainCar(FName Car) const;
+	float CarOf(FName Car) const { const float* Mine = Tried.Find(CarKey(Car)); return Mine ? *Mine : PlainCar(Car); }
 	static FRaceData& Get();
 	void Load();
 

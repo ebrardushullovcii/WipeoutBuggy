@@ -52,6 +52,14 @@ float FRaceData::PlainRule(FName Name) const
 	return V ? *V : 0.f;
 }
 
+float FRaceData::PlainCar(FName Car) const
+{
+	if (const float* Set = Rules.Find(CarKey(Car))) return *Set;
+	const FDataRow* R = FGameData::Get().Table("cars").Find(Car);
+	const float Is = R && R->Columns->Contains("RacePace") ? R->Num("RacePace") : 0.f;
+	return Is > 0.f ? Is : 1.f;
+}
+
 const FRaceTrackRow& FRaceData::Track(FName Name) const
 {
 	static const FRaceTrackRow Unknown;

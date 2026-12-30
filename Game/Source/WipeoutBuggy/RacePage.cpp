@@ -167,6 +167,14 @@ namespace RacePage
 			}
 		}
 
+		// ---- Every car's own number, by the same rule: the one you drive, or all of them.
+		for (const FDataRow& Row : FGameData::Get().Table("cars").Rows)
+		{
+			const FName Car = Row.Name("Name"), Key = FRaceData::CarKey(Car);
+			P.Number(*(Row.Text("DisplayName") + TEXT(": rivals' speed against it")), TEXT("%"), *(TEXT("Race") + Key.ToString()), 1, 50, 150, 0, [Car] { return FRaceData::Get().CarOf(Car) * 100.0; }, [Key](double New) { FRaceData::Get().TryRule(Key, float(New / 100.0)); })
+				.Starts(FRaceData::Get().PlainCar(Car) * 100.0).EveryCar().When([Car](UWorld* W) { const ARaceDirector* R = Race(W); return !R || (R->GetPlayer() && R->GetPlayer()->Car && R->GetPlayer()->Car->Model().Name == Car); });
+		}
+
 		// ---- All the time
 		Share(P, TEXT("How fast the rivals are altogether"), "RaceSpeed", 130, ARaceDirector::RivalSpeed);
 		Share(P, TEXT("How many mistakes they make"), "RaceMistakes", 500, ARaceDirector::RivalMistakes);
