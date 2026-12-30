@@ -49,6 +49,65 @@ namespace
 		}
 		P.Circle(C,7*Z,Mustard,2,Ink);
 	}
+	/** One shot on its way, U from 0 to 1. Every tower throws something of its own. */
+	void Shot(const FPainter& P, int Type, FVector2f From, FVector2f To, float U, float Time)
+	{
+		const FLinearColor Color = Tint(Type);
+		const FVector2f Way = To-From, Ahead = Way.GetSafeNormal(), Side(-Ahead.Y,Ahead.X);
+		const float Go = FMath::Min(1.f,U*1.6f), End = FMath::Max(0.f,(U-.5f)*2);
+		const auto Arc = [&](float T, float High) { return FMath::Lerp(From,To,T)-FVector2f(0,High*4*T*(1-T)); };
+		const auto Splash = [&](FLinearColor C, float R) { C.A = .8f*(1-End); if (End > 0) for (int J = 0; J < 7; ++J) P.Circle(To+FVector2f(FMath::Cos(J*.9f),FMath::Sin(J*.9f)*.7f)*R*End,9*(1-End),C); };
+		switch (Type)
+		{
+		case Tide::Cannon:
+			for (int J = 0; J < 9; ++J) { const float T = Go-J*.055f; if (T > 0 && T < 1) P.Circle(Arc(T,38),11-J*.9f,J%3 ? Water : Foam); }
+			Splash(WaterLight,58); break;
+		case Tide::Ice:
+			for (int J = 0; J < 7; ++J) { const float T = Go*(1-J*.09f); FLinearColor C = J%2 ? Foam : Hex(0xFFFFFF); C.A = .75f*(1-U*.7f); P.Circle(FMath::Lerp(From,To,T)+Side*FMath::Sin(J*2.3f)*22*T,8+16*T,C); }
+			break;
+		case Tide::Fan:
+			for (int J = -1; J <= 1; ++J)
+			{
+				TArray<FVector2f> Gust;
+				for (int K = 0; K <= 8; ++K) { const float T = FMath::Clamp(Go-.4f+K*.05f,0.f,1.f); Gust.Add(FMath::Lerp(From,To,T)+Side*(J*20.f+7*FMath::Sin(K*1.1f+Time*20))); }
+				P.Line(Gust,Hex(0xE9FFF0,.85f*(1-U)),6);
+			}
+			break;
+		case Tide::Zap:
+		{
+			TArray<FVector2f> Bolt;
+			const int Kinks = 7, Seed = int(U*7)*13;
+			for (int K = 0; K <= Kinks; ++K) Bolt.Add(FMath::Lerp(From,To,float(K)/Kinks)+Side*(K%Kinks ? float((K*37+Seed*29)%41-20) : 0.f));
+			P.Line(Bolt,Purple.CopyWithNewOpacity(1-U*.6f),13); P.Line(Bolt,Hex(0xFFF6A8,1-U*.4f),5);
+			P.Circle(To,20*(1-U),Hex(0xFFF6A8,.7f)); break;
+		}
+		case Tide::Whirlpool:
+			for (int Arm = 0; Arm < 3; ++Arm)
+			{
+				TArray<FVector2f> Curl;
+				for (int K = 0; K <= 9; ++K) { const float Turn = Arm*2.094f+K*.36f-U*9, R = (8+K*7)*(1-U*.5f); Curl.Add(To+FVector2f(FMath::Cos(Turn)*R,FMath::Sin(Turn)*R*.72f)); }
+				P.Line(Curl,Arm ? WaterLight.CopyWithNewOpacity(1-U) : Foam.CopyWithNewOpacity(1-U),8);
+			}
+			break;
+		case Tide::Light:
+			P.Shape({ From-Side*7, From+Side*7, To+Side*36, To-Side*36 },Hex(0xFFE36E,.5f*(1-U))); P.Circle(To,38,Hex(0xFFB02E,.55f*(1-U))); break;
+		case Tide::Guard: { const FVector2f C = Arc(Go,60); P.Circle(C,19,Red,3,Ink); P.Circle(C,8,Cream,3,Ink); Splash(Foam,44); break; }
+		case Tide::Decoy: case Tide::Shirt: case Tide::Signpost:
+		{
+			const FPainter G = P.Group(Arc(Go,70)-FVector2f(24,24),{48,48},1,U*540);
+			if (Type == Tide::Decoy) { G.Fill({4,12},{40,30},Ink,9); G.Fill({7,15},{34,24},Red,7); G.Fill({15,3},{18,12},Ink,6); G.Fill({20,24},{8,8},Mustard,3); }
+			else if (Type == Tide::Shirt) { G.Shape({{0,14},{14,4},{34,4},{48,14},{40,24},{8,24}},Ink); G.Fill({11,6},{26,38},Ink,4); G.Fill({14,9},{20,32},WaterLight,3); G.Shape({{4,14},{14,8},{34,8},{44,14},{39,20},{9,20}},WaterLight); }
+			else { G.Shape({{0,12},{34,12},{48,24},{34,36},{0,36}},Ink); G.Shape({{4,16},{32,16},{42,24},{32,32},{4,32}},Green); }
+			Splash(Cream,40); break;
+		}
+		case Tide::Urchin:
+			for (int J = -2; J <= 2; ++J) { const FVector2f D = (To+Side*J*15-From)*Go+From; P.Line({ D-Ahead*22, D },Ink,8); P.Line({ D-Ahead*20, D },Purple,4); }
+			break;
+		case Tide::Crab: { const float Snap = FMath::Abs(FMath::Sin(U*9))*22+6; for (const float J : { -1.f, 1.f }) { P.Line({ To-Ahead*46, To-Ahead*20+Side*J*(Snap+12), To+Ahead*12+Side*J*Snap*.4f },Ink,17); P.Line({ To-Ahead*46, To-Ahead*20+Side*J*(Snap+12), To+Ahead*12+Side*J*Snap*.4f },Orange,10); } break; }
+		case Tide::Ramp: P.Star(To-FVector2f(0,20*U),34*(1-U*.6f),Mustard,U*160); Ring(P,To,18+40*U,Cream.CopyWithNewOpacity(1-U),6); break;
+		default: P.Line({ From, FMath::Lerp(From,To,Go) },Color,6); P.Circle(FMath::Lerp(From,To,Go),10,Color,3,Cream);
+		}
+	}
 	/** One line that never runs out of its box. */
 	void Fitted(const FPainter& P, const FString& Words, FVector2f At, float Width, EFont Face, float Px, FLinearColor Color, EAlign Align = EAlign::Center)
 	{
@@ -177,22 +236,30 @@ void FTideBoard::Board(const FPainter& P) const
 	{
 		const float U = 1-FX.Life/FX.Total;
 		const FVector2f A = V(FX.From), B = V(FX.To);
-		if (FX.What == Tide::Cue::Shot)
+		if (FX.What == Tide::Cue::Shot) { Shot(P,FX.Type,A-FVector2f(0,56),B,U,T); continue; }
+		if (FX.What == Tide::Cue::Pop)
 		{
-			const FVector2f Start = A-FVector2f(0,56);
-			const FVector2f To = FMath::Lerp(Start,B,FMath::Min(1.f,U*1.45f));
-			const FVector2f Mid = (Start+To)*.5f+FVector2f(0,-12);
-			const FLinearColor Color = Tint(FX.Type);
-			P.Line({FMath::Lerp(Start,Mid,U), Mid, To}, Color,FX.Type==Tide::Zap?10:6);
-			P.Circle(To,10,Color,3,Cream);
+			// Off they go, head over heels.
+			const float Size = Tide::Width(FX.Type)*(1-U*.55f), Way = FX.Type%2 ? 1.f : -1.f;
+			const FVector2f C = B+FVector2f(Way*70*U,-150*U+130*U*U);
+			for (int J = 0; J < 6; ++J) P.Circle(B+FVector2f(FMath::Cos(J*1.047f),FMath::Sin(J*1.047f))*(14+46*U),13*(1-U),Hex(0xFFFFFF,.75f*(1-U)));
+			P.Image(RiderArt(FX.Type),C-FVector2f(Size,Size)*.5f,{Size,Size},FLinearColor(1,1,1,1-U*U),Way*420*U);
+			P.Text(FString::Printf(TEXT("+%d"),Tide::Visitors[FX.Type].Bounty),B-FVector2f(0,46+44*U),EFont::Black,27,Mustard.CopyWithNewOpacity(1-U*U),EAlign::Center,3);
+			continue;
 		}
-		else
+		if (FX.What == Tide::Cue::Leak)
 		{
-			const float R = FX.What==Tide::Cue::Merge ? 132 : 51;
-			FLinearColor C = FX.What == Tide::Cue::Leak ? Red : FX.What==Tide::Cue::Pop ? Foam : Mustard;
-			C.A = 1-U;
-			Ring(P,B,12+U*R,C,6);
-			for (int J = 0; J < 6; ++J) P.Circle(B+FVector2f(FMath::Cos(J*1.047f),FMath::Sin(J*1.047f))*R*U,6*(1-U),C);
+			P.Text(FString::Printf(TEXT("-%d"),Tide::Visitors[FX.Type].Leak),B-FVector2f(0,70+40*U),EFont::Black,44,Red.CopyWithNewOpacity(1-U),EAlign::Center,4);
+			for (int J = 0; J < 9; ++J) P.Circle(B+FVector2f(FMath::Cos(J*.698f)*90*U,FMath::Sin(J*.698f)*60*U+90*U*U-40*U),11*(1-U),Foam);
+		}
+		const float R = FX.What==Tide::Cue::Merge ? 132 : 51;
+		FLinearColor C = FX.What == Tide::Cue::Leak ? Red : Mustard;
+		C.A = 1-U;
+		Ring(P,B,12+U*R,C,6);
+		for (int J = 0; J < 6; ++J)
+		{
+			const FVector2f Dot = B+FVector2f(FMath::Cos(J*1.047f+U),FMath::Sin(J*1.047f+U))*R*U;
+			if (FX.What == Tide::Cue::Merge) P.Star(Dot,17*(1-U),C,U*200); else P.Circle(Dot,6*(1-U),C);
 		}
 	}
 	if (Game.Surge >= 0)
