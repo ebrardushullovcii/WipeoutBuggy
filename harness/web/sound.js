@@ -4,6 +4,7 @@ export class Sound {
 	async start() {
 		if (this.ctx) { this.ctx.resume(); return; }
 		const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), press = C.createDynamicsCompressor(); this.out = C.createGain(); this.out.gain.value = this.level; press.threshold.value = -14; press.ratio.value = 5; this.out.connect(press).connect(C.destination);
+		const ear = C.createAnalyser(); press.connect(ear); this.peak = () => { const a = new Float32Array(2048); ear.getFloatTimeDomainData(a); return Math.max(...a); }; // for tests
 		const [bin, list] = await Promise.all([this.get('sounds.bin'), this.get('sounds.json', 'json')]); this.bin = bin; this.list = list;
 	}
 	loud(v) { this.level = v; if (this.ctx) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }

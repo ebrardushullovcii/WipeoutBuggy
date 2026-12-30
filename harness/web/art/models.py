@@ -93,7 +93,7 @@ def crowd_model(name, folder, picture_file, clips, bones, big, more={}):
     def material(m):
         f = more.get(m, picture_file); return paint(f, pic=picture(os.path.join(folder, f'T_{f}_Base.png'), 1024), lit=1)
     if name.startswith('Gear'): levels = [(pick(900), 900), (pick(300), 260)]
-    elif big: levels = [(lods[0], 9000), (lods[0], 2600)]
+    elif big: levels = [(lods[0], 13000), (lods[0], 2600)]
     else: levels = [(pick(4000), 2600), (pick(1200), 900), (lods[-1], 340)]
     models[name + '_0'] = dict(lods=[mesh(lighter(l, n), material) for l, n in levels], bones=bones, clips=clips)
 for kind, big in KINDS.items():
