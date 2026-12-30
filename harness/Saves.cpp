@@ -4715,6 +4715,7 @@ namespace
 
 #include "RandomBuilding.inl"
 #include "ContinueMinute.inl"
+#include "ExchangeRound.inl"
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -4723,6 +4724,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 	FStage::Wake(Repo);
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 
+	if (OnlyCase == "exchange_round")
+		return RunForked({ "exchange_round", true, ExchangeRound }, Repo, false) ? 0 : 1;
 	if (OnlyCase == "continue_minute")
 		return RunForked({ "continue_minute", true, ContinueMinute::Test }, Repo, false) ? 0 : 1;
 
