@@ -21,6 +21,14 @@ A Medium loss after wave 20 pays 300. A first win pays 915 and a repeat pays 690
 
 **The gap comes after the route.** The last star unlock is at 14 of 32 stars. New saves get at most two towers or slots per round, so delivery can lag behind. With the alternating Medium results and the cheapest cars first, the last four purchases are 7, 7, 7 and 8 attempts apart. A player saving for the last car can go seven attempts without a purchase. At the same pace a single upgrade takes at most two attempts, but after the last car there are still 338 attempts' worth of upgrades. Challenges, records and collecting are optional goals during that stretch.
 
+### One playthrough with the longer races
+
+The harness's good player earned **15,508 points in 5.89 hours of game time**. It bought all 40 levels of the starting car and had 5,068 left. It played the tutorial, won all eight maps on Easy, repeated the first map for five endless waves, then won six of eight first attempts on Medium. It finished the seven races in ten starts. It earned 12 more drivers, 14 stickers, six hats, all 15 regular towers and all eight slots. The longest stretch with no new collection item, route or first win was 17 minutes. This measures the early game only.
+
+The last eight attempts are also a second way to estimate the later pace. Replay those results in the same order, allowing 690 for each repeat win and 408 and 120 for the two losses. That adds 4,668 points per eight attempts, about 584 each. Assume no more optional bonuses or races. At that rate the same player would afford the remaining cars at **73 rounds including the tutorial** after paying for the starting car, and the entire garage at **342 rounds**. The calculation keeps the same 10 races. It extrapolates from a single run and does not predict how often a person will win.
+
+To repeat it, supply all eight levels and the seven longer tracks to `python3 harness/journey.py --player good --shop upgrades --tries 6`. The player keeps its profile between steps, including a mid-round restart. The separate shop test above uses a lower win rate and the same payout rules.
+
 ## Original proposal for the first 10 hours
 
 The first five hours are in good shape. In simulation, 90% of the evenings up to hour 5 bring a new map, tower, car, driver, secret or sticker. From hour 5 to 10 it's 63%, and after that about 35%. The rest only bring garage levels.

@@ -491,6 +491,9 @@ static void CheckMapRewards(ARoundGame& R, UProfile& P, const std::string& Repo,
 		R.SkipTo(Wave->Number); R.StartWave(); R.SkipQueue();
 		auto& S = R.Crowd()->Spawn(Boss, 0, 20.f, 0.f, 1.f, 1.f);
 		R.Crowd()->Beat(S, { INDEX_NONE, "SquirtGun" });
+		// Some bosses release a second crowd half a second later. Fast-forward
+		// those arrivals just like the ordinary wave queue.
+		R.Crowd()->DropPending();
 		Odd->Hats.Advance(R);
 		R.CheckEnd();
 	}
