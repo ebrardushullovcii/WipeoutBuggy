@@ -77,6 +77,8 @@ namespace RacePage
 		P.Choice(TEXT("Take an item (Enter)"), NAME_None, [] { TArray<FString> L; for (const TCHAR* X : Items) L.Add(X); return L; }, [] { return Item; }, [](int32 I) { Item = I; })
 			.OnEnter([G, Me] { if (ARaceDirector* R = G()) { R->GiveItem((ERaceItem)(Item + 1)); Me->Say(FString(Items[Item]) + TEXT(": press E")); } });
 		Share(P, TEXT("How long item boxes stay away"), "RaceBoxes", 400, ARaceDirector::BoxWait);
+		P.Switch(TEXT("Down the Drain: show item boxes above roof ramps"), "RaceBoxRoof", [] { return ARaceDirector::bBoxesAboveRoofs; },
+			[](bool b) { ARaceDirector::bBoxesAboveRoofs = b; }).Looks();
 		P.Switch(TEXT("Bridges can be dropped"), "RaceBridges", [] { return ARaceDirector::bDropBridges; }, [](bool b) { ARaceDirector::bDropBridges = b; });
 		P.Number(TEXT("A race is over after"), TEXT(" s"), "RaceMostSeconds", 10, 20, 400, 0, [] { return (double)ARaceDirector::MostSeconds; }, [](double V) { ARaceDirector::MostSeconds = V; }).Starts(400);
 		P.Switch(TEXT("Garage upgrades count for ramming and taking a ram"), "RaceGarageRam", [] { return FRaceBonuses::bGarageRam; }, [](bool b) { FRaceBonuses::bGarageRam = b; }).Starts(1);

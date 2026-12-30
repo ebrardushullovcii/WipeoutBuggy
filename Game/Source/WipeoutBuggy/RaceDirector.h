@@ -100,6 +100,7 @@ public:
 	/** The player is about to reach the finish. Nobody attacks or throws anything then, because there's no time left to make up for it. */
 	bool IsLastPeace() const { return PlayerId >= 0 && Racers[PlayerId].Spot.S > Track->Length - Hunt.PeaceMetres(); }
 	/** From the F1 menu, all as shares of normal. */
+	static inline bool bBoxesAboveRoofs = true;
 	static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, BoxWait = 1.f;
 	/** Backing out of trouble and when the rescue steps in, also in the F1 menu. */
 	static inline bool bRivalBackOut = true;
@@ -267,7 +268,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> CornPlants;
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMesh>> Meshes;
 
-	struct FItemBox { FVector Pos; float S = 0.f, U = 0.f, Away = 0.f; };
+	struct FItemBox { FVector Pos; float S = 0.f, U = 0.f, Away = 0.f, DrawLift = 0.f; };
 	TArray<FItemBox> Boxes;
 	TArray<FRacer> Racers;
 	TArray<FRaceThing> Things;
