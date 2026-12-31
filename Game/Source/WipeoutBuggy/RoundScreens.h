@@ -158,6 +158,8 @@ private:
 	TWeakObjectPtr<APlayerController> Viewer;
 	struct FArrowTo { FIntPoint Key; FVector At; float Half, Tall; const TCHAR* Piece; FString Icon, Word; int32 Rank; };
 	TArray<FArrowTo> MoreArrows;
+	/** How many chests in the picture carry their time, the closest first. A round shows all of them. */
+	int32 MostChestTags = MAX_int32;
 	APlayerController* Eyes() const;
 	void Drive(Sign::FPainter& P);
 	// ---- few signs, in RoundCalm.cpp

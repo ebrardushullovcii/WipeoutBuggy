@@ -109,7 +109,7 @@ OUT int trip_step(float Dt, float Gas, float Steer, int Boost, int Drift)
 	In.Throttle = Gas; In.Steer = Steer; In.bBoost = Boost; In.bDrift = Drift;
 	if (bOwnKeys) Drive(In);
 	if (bRobot) Bot.Drive(*Trip, Dt);
-	FStage::World->Step(Dt);
+	FStage::World->Step(Dt * Trip->Pace()); // what the controller does with the engine's clock
 	if (FStage::bQuit) { Trip = nullptr; return 0; }
 	Count();
 	// The game plays this when its own cards turn round. Here the page draws them.

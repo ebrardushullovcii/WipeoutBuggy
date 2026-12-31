@@ -10,15 +10,30 @@ namespace TripSettings
 	/** Enemies and bosses: how hard their own moves hit, how long you're warned, and how long a boss rests between two moves. */
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
 	/** How hard the crowd hits. */
-	inline float Contact = 1.f;
+	inline float Contact = .85f;
 	/** The crowd around the car: metres they keep from it, how many jump at it at once, how hard one such jump hits, how long you see it coming, and how long a full car lasts among them at least. */
-	inline float Keep = 3.f, Jumpers = 6.f, JumpHits = 1.f, JumpWarning = .5f, Surrounded = 6.f;
+	inline float Keep = 3.f, Jumpers = 6.f, JumpHits = .55f, JumpWarning = .5f, Surrounded = 6.f;
 	/** Metres a boss keeps in front of a car that drives, so you can see him. 0 lets him follow. And how many people a second there can be at most. */
 	/** How clearly a hit on the car shows: the red side of the screen, the shake and the number. 0 is off. */
 	inline float HitShows = 1.f;
+	/** How wide a beach ball gets at most, in metres. A trip lasts so long that they used to grow until they covered the picture. */
+	inline float Ball = 6.f;
+	/** How many chests in the picture show their time at once. */
+	inline int32 ChestTags = 1;
 	/** The clock and the level stay on the screen. Otherwise they only come when something happens, like the wave in a round. */
 	inline bool bClock = true;
 	inline float BossAhead = 27.f, MostNew = 90.f;
+	/** How much ordinary surfers take before they fly, times what the minute asks for. */
+	inline float Thick = 1.f;
+	/** How much harder everything hits with every minute of danger after the first five, so a car that is nearly full still has something to fear. */
+	inline float Bite = .1f;
+	/** What happens when a boss comes and goes: with a big sign or not, seconds of slow motion, how long cards wait after it, and how far the wave reaches in metres. */
+	inline bool bBossShow = true;
+	inline float BossSlow = 1.2f, BossHold = 1.8f, BossWave = 45.f;
+	/** The share of its health that a car in bad shape gets back at a sight. */
+	inline float Fix = .5f;
+	/** Somebody's first trips come with a second spare tire. */
+	inline bool bFirstSpare = true;
 	/** Seconds a boss lasts at least. */
 	inline float BossLasts = 12.f;
 	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */

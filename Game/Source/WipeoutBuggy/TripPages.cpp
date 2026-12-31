@@ -42,6 +42,11 @@ namespace
 			[] { return Speed; }, [](double V) { Speed = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How fast the big ones get tougher"), TEXT("x"), "TripTough", .25, 0, 6, 2,
 			[] { return Tough; }, [](double V) { Tough = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How much ordinary surfers take"), TEXT("x"), "TripThick", .25, 0, 10, 2,
+			[] { return Thick; }, [](double V) { Thick = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Repairs at a sight when the car is in bad shape"), TEXT("%"), "TripFix", 5, 0, 100, 0,
+			[] { return Fix * 100.f; }, [](double V) { Fix = float(V) * .01f; }).Starts(50).EveryCar();
+		P.Switch(TEXT("A second spare tire on the first trips"), "TripFirstSpare", [] { return bFirstSpare; }, [](bool b) { bFirstSpare = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Boss health"), TEXT("x"), "TripBossTough", .25, .25, 6, 2,
 			[] { return BossTough; }, [](double V) { BossTough = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Crossing wave interval"), TEXT("s"), "TripRows", 1, 3, 60, 0,

@@ -133,6 +133,9 @@ public:
 	static inline float AreaLook = 0.5f;
 	/** No ball gets a bigger radius than this, in metres. Bigger area and an old ball together made one 23 m wide. */
 	static inline float BallLargest = 5.5f;
+	/** A smaller limit for this drive alone, in metres from the middle. Zero is none. */
+	float BallCap = 0.f;
+	float BallMost() const { return BallCap > 0.f ? FMath::Min(BallCap, BallLargest) : BallLargest; }
 	/** How the whale drop comes, to compare. 0: she jumps from one whirlpool into another, 1: she falls and takes a bow, 2: like 1, but as big and strong as on 23 December. */
 	static inline int32 WhaleVersion = 0;
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */

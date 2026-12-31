@@ -15,7 +15,7 @@ namespace
 	constexpr float Longest = 9.f, Enough = 5.f;
 
 	/** The most urgent one first. Behind these come the stunts, one for each. */
-	const TArray<FName>& Basics() { static const TArray<FName> All = { "Chest", "Drive", "Star", "Trick", "Boss" }; return All; }
+	const TArray<FName>& Basics() { static const TArray<FName> All = { "Fix", "Chest", "Drive", "Star", "Trick", "Boss" }; return All; }
 
 	TArray<FName> All()
 	{
@@ -36,6 +36,7 @@ FTripTips::FLine FTripTips::Make(const ARoadTrip& Trip, FName Tip) const
 {
 	if (Tip == "Drive") return { TEXT("Drive at the surfers"), TEXT("Your car rams them and shoots by itself."), FString() };
 	if (Tip == "Star") return { TEXT("The star is your level"), TEXT("Pick up the stars surfers drop. When the bar is full, you choose a card."), TEXT("xp-star") };
+	if (Tip == "Fix") return { TEXT("Fix your car"), TEXT("Follow the wrench to a sight and stay there for a few seconds."), TEXT("repair") };
 	if (Tip == "Chest") return { TEXT("A chest!"), TEXT("Drive over it. Whatever is inside is yours."), TEXT("chest") };
 	if (Tip == "Boss") return { TEXT("The clock"), FString::Printf(TEXT("Beside it is the time until the next boss. Hold out for %d minutes and beat %d of them to win."), FMath::RoundToInt(TripSettings::GoalSeconds / 60.f), TripSettings::BossGoal), TEXT("enemy-boss") };
 	if (Tip == "Trick")
@@ -51,6 +52,7 @@ bool FTripTips::Helps(const ARoadTrip& Trip, FName Tip)
 {
 	const float Time = Trip.News.RoundSeconds;
 	if (Tip == "Drive") return Time > .5f;
+	if (Tip == "Fix") return Trip.bNeedsFix && !Trip.StopName.IsEmpty();
 	if (Tip == "Star") return Trip.News.Kills > 0;
 	if (Tip == "Trick") return Time > 30.f && Trip.Trick.Exists() && Trip.Trick.Charge() >= 1.f;
 	if (Tip == "Boss") return Time > 70.f && !Trip.bWonTrip;
@@ -65,6 +67,7 @@ bool FTripTips::IsDone(const ARoadTrip& Trip, FName Tip)
 	if (Tip == "Trick") return Trip.Trick.Used > 0;
 	if (Tip == "Chest") return Trip.Loot()->Opened > 0;
 	if (Tip == "Boss") return false;
+	if (Tip == "Fix") return Trip.bNeedsFix && Trip.StopHeld > 1.f;
 	const FTripStunts& Did = Trip.Meta.Stunts;
 	return Tip == "Snowball" ? Did.Snow > .3f : Tip == "BunnyHop" ? Did.Hops > 0 : Trip.Arms()->Dealt.Contains(Tip);
 }

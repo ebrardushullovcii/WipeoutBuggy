@@ -70,7 +70,7 @@ void ATripController::PlayerTick(float Dt)
 	const bool bTune = Tune && Tune->IsOpen(), bPage = Trip->Pages.WantsMouse(*Trip), bMouse = bTune || bPage;
 	if (Trip->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
 	SeenHit = Trip->News.CarHit;
-	if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
+	if (const float Want = FGameSettings::Live.Speed * Trip->Pace(); SeenSpeed != Want) { SeenSpeed = Want; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
 	// Whatever is still held when a page goes away drives on right away. A level comes every few seconds, so this is felt all the time.
 	if (bPage != bPageWas) { bPageWas = bPage; Car->ForgetKeys(); FlushPressedKeys(); }
 	const FBuggyInput Still = Held.Step(*this, bPage, false);

@@ -56,7 +56,7 @@ void ARoadTrip::Choose(int32 Index)
 			TGuardValue<bool> NoSticker(bSetup, false);
 			Chests->Answer(Super);
 		}
-		if (!Super.IsNone()) Meta.Count("Merges", 1.f);
+		if (!Super.IsNone()) { Meta.Count("Merges", 1.f); Merged = Super; }
 		Noise2D(Super.IsNone() ? "LootChoose" : "LootMerge");
 		const TFunction<int32(const TArray<FTripCard>&)> Decide = MoveTemp(Meta.Decide);
 		Meta.Decide = nullptr;

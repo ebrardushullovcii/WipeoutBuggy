@@ -62,7 +62,7 @@ public:
 		FGum B;
 		B.W = W; B.Power = Saved; B.Target = S ? S->Id : 0;
 		B.From = B.At = PartPlace().TransformPosition(FVector(0, 0, 84));
-		B.Radius = FMath::Min(FMath::Max(W.Radius, 40.f) * Arms->BallSize() * Tuned(Bigger) * W.Look, AArsenal::BallLargest * 100.f);
+		B.Radius = FMath::Min(FMath::Max(W.Radius, 40.f) * Arms->BallSize() * Tuned(Bigger) * W.Look, Arms->BallMost() * 100.f);
 		B.Yaw = YawAlong(S ? S->Pos - B.At : Ahead());
 		Say("BallThrow", B.At);
 		Gums.Add(MoveTemp(B));
