@@ -14,6 +14,7 @@ struct FCrowdCells
 	/** Take(i, Out) says whether number i counts, and where it stands. */
 	template <class F> void Fill(int32 Count, F&& Take)
 	{
+		if (!Count) { Reset(); return; }
 		const int32 Scaled = ShelfDiv > 1 ? (Count * 2) / ShelfDiv : Count * 2;
 		const int32 Want = FMath::RoundUpToPowerOfTwo(FMath::Max(Scaled, MinShelves));
 		Mask = Want - 1;
@@ -32,24 +33,22 @@ struct FCrowdCells
 			PutPtr[Used++] = { Pack(CX, CY), i, S };
 			++FirstPtr[S + 1];
 		}
-		Next.SetNumUninitialized(Want, EAllowShrinking::No);
-		int32* NextPtr = Next.GetData();
+		// First[s + 1] starts as the insertion cursor for shelf s. Filling in
+		// crowd order advances it to the end of s, which is the start of s + 1.
 		int32 Sum = 0;
-		for (int32 i = 0; i < Want; ++i)
+		for (int32 i = 1; i <= Want; ++i)
 		{
-			const int32 C = FirstPtr[i + 1];
+			const int32 C = FirstPtr[i];
 			FirstPtr[i] = Sum;
-			NextPtr[i] = Sum;
 			Sum += C;
 		}
-		FirstPtr[Want] = Sum;
 		Entries.SetNumUninitialized(Used, EAllowShrinking::No);
 		FEntry* EntryPtr = Entries.GetData();
 		// In order, so whoever comes first in the crowd also comes first in the square.
 		for (int32 i = 0; i < Used; ++i)
 		{
 			const FPut& P = PutPtr[i];
-			const int32 Slot = NextPtr[P.Shelf]++;
+			const int32 Slot = FirstPtr[P.Shelf + 1]++;
 			EntryPtr[Slot] = { P.Key, P.Index };
 		}
 	}
@@ -88,7 +87,7 @@ private:
 	/** Squares in a column lie side by side. Different ones can share a shelf, that's why everybody keeps their square. */
 	int32 Shelf(int32 X, int32 Y) const { return int32((uint32(X) * 0x9E3779B1u >> 8) + uint32(Y)) & Mask; }
 	int32 Mask = 0;
-	TArray<int32> First, Next;
+	TArray<int32> First;
 	TArray<FEntry> Entries;
 	TArray<FPut> Put;
 };
