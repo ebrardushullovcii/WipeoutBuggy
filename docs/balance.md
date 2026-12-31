@@ -10,6 +10,18 @@ The numbers are in [data](../data/README.md) and the simulation is in `sim`. All
 
 **The tables further down are from before this.** They come from the older simulation in `sim`, which is still good for quick comparisons. For whether a round can be won, the harness (`harness` folder, pull request 189) counts, because it runs the game's own code. With numbers in between it won 33 of 100 rounds on medium where `sim` said 73.
 
+## Ski and how to count round difficulty · 31 December
+
+Counted in the harness on `next` (`20726d8df`, after PRs #843 and #873, with 15° sliding and real `DefaultBuggy.ini` surfaces).
+
+- **Ski is right on its Medium goal, so `data/waves.csv` stays untouched.** On 200 fresh seeds per robot (400 Medium rounds: expert + goal builder), current `next` won **52.2 ± 4.9%** (209/400: expert 128/200 = 64.0%, goal builder 81/200 = 40.5%), right beside the 53% target (and **49.1 ± 3.7%** across all 688 Ski Medium rounds pooled). Earlier smaller samples (40/96 = 41.7% and 89/192 = 46.4%) were dragged down by seed and tower-pick luck.
+- **Paired W21–30 RubberSurfer swap (not shipped):** replacing a third of Ski's wave 21–30 `RubberSurfer`s (-162) with XP-matched `Surfer` (+244) and `SurferNoodles` (+169, net +251 bodies) cut `RubberSurfer` tank damage by 20% (193 → 154/round) and gave **54.0 ± 4.9%** (216/400, paired diff **+1.8 ± 2.7 pp**). Not needed while `next` is already at 52.2%.
+- **Hard on Ski is very tight:** only **3 of 48 (6.2 ± 6.8%)** won on `next` (expert 3/24, goal builder 0/24; 1 of 48 with the swap, -4.2 ± 5.7 pp). Worth a closer look the next time Hard is tuned.
+- **PR #843 paired check across all eight maps (1,248 rounds on the 13.7 seeds):** difficulty held steady — Medium **59.0% vs 60.5%** (453 vs 465 of 768, paired diff **-1.6 ± 3.5 pp**; Coast 67.7% vs 69.8%, -2.1 ± 10.0 pp), Hard **16.1% vs 19.8%** (-3.6 ± 6.0 pp), and Easy plus all 16 weak starts won **100%** (288/288). (PR #876's 1,216-round wave 6–9 breaking-waves count is in [numbers-13.md](numbers-13.md#growing-breaking-waves-from-wave-6-to-9).)
+- **Lesson for future round counts:**
+  - **Measuring an absolute win rate needs at least 200 seeds per robot** (400 rounds across both robots). Blocks of 48 seeds can swing 10–18 points on the exact same binary purely from which three random towers are drawn (for example, on Ski `1.42`, seeds `930000..47` won 55.2% while `930048..95` won 37.5%, and an unlucky 48-seed draw made lower `Tougher` values look harder than `1.42`).
+  - **Comparing two versions or balance tweaks must be done in pairs on the exact same seeds**, so tower picks match 1:1 and paired margins stay tight.
+
 ## Dustin, the XP vacuum
 
 [Dustin](surprises-code.md#dustin) collects all the XP on the map and a tenth of what had already faded. Average player on medium on the coast, new car, waves that [come by themselves](nonstop-waves.md), 100 simulated rounds each:
