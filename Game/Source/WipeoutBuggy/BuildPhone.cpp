@@ -54,9 +54,9 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		if (Spots.Is(Id)) P.FocusRing(A, Box, 16);
 		P.Plate(Kind, A, Box);
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : 18.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : 22.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 36.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f }, Box.X - 36.f, EFont::ExtraBold, 31, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + 9.f }, Box.X - 36.f, EFont::ExtraBold, 31, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 
