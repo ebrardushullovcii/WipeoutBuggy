@@ -26,8 +26,44 @@ namespace ControlsPage
 		}
 	}
 
+	inline FName FirstKey(EButtonGroup Group, bool bRace)
+	{
+		const int32 Columns[] = { FGameSettings::Keyboard, FGameSettings::Mouse, FGameSettings::Pad };
+		for (int32 I = 0; I < (int32)EAct::Count; ++I)
+		{
+			const EAct A = (EAct)I;
+			if (FGameSettings::GroupOf(A) != Group || (bRace && A == EAct::Honk)) continue;
+			for (const int32 D : Columns)
+				if (!FGameSettings::IsFixed(A, D)) return FName(*FString::Printf(TEXT("Key_%d_%d"), I, D));
+		}
+		return NAME_None;
+	}
+
+	inline FString Shared(EAct A, int32 Device)
+	{
+		const FGameSettings& S = FGameSettings::Get();
+		const FKey K = S.KeyOf(A, Device);
+		if (!K.IsValid()) return FString();
+		TArray<FString> Others;
+		for (int32 I = 0; I < (int32)EAct::Count; ++I)
+		{
+			const EAct Other = (EAct)I;
+			if (Other == A || S.KeyOf(Other, Device) != K) continue;
+			if ((A == EAct::Left && Other == EAct::Right) || (A == EAct::Right && Other == EAct::Left)) continue;
+			Others.Add(FGameSettings::NameOf(Other));
+		}
+		if (Others.IsEmpty()) return FString();
+		return FString::Printf(TEXT("Also on %s: %s."), *Name(K), *FString::Join(Others, TEXT(", ")));
+	}
+
 	inline FString Note(EAct A, int32 Device)
 	{
+		const FString Also = Shared(A, Device);
+		if (!Also.IsEmpty())
+		{
+			if (Device == FGameSettings::Mouse) return Also + TEXT(" Delete clears a mouse shortcut.");
+			return Also;
+		}
 		if ((A == EAct::Gate || A == EAct::SwapKit) && Device != FGameSettings::Mouse) return TEXT("Auto picks a shortcut for you. Press Delete while assigning to return to Auto.");
 		if (Device == FGameSettings::Mouse) return TEXT("Delete clears a mouse shortcut. Clicking and dragging still work in menus.");
 		if (A == EAct::Left || A == EAct::Right) return TEXT("Move a stick sideways to steer with it. The other stick turns the view.");

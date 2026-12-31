@@ -3563,7 +3563,7 @@ bool SRoundScreens::Press(const FKey& K)
 			}
 		}
 		if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton) { Close(); return true; }
-		if (!FGameSettings::IsPageKey(K) && (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true))) { Round->SetBuilding(false); return true; }
+		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, K)) { Round->SetBuilding(false); return true; }
 		// With up to eight kinds, the cards have number keys in the order you picked them, and the shoulder buttons walk through them.
 		static const FKey Digits[10] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
 		static const FKey NumPad[10] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine, EKeys::NumPadZero };

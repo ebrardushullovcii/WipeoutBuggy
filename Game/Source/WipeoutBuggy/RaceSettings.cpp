@@ -130,6 +130,8 @@ void FRaceSettings::Step(FVector2f D)
 {
 	if (!bOpen || bListening) return;
 	if (!bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
+	if (Page == ButtonPage && !bAsking && D.Y > 0.f && Spots.Current.ToString().StartsWith(TEXT("Controls_")))
+		if (const FName First = ControlsPage::FirstKey(ButtonGroup, true); !First.IsNone()) { Spots.Focus(First); Say(TEXT("ui_hop"), 6); return; }
 	const FName Was = Spots.Current;
 	Spots.Step(D);
 	if (Was != Spots.Current) Say(TEXT("ui_hop"), 6);

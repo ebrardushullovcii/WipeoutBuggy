@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "ControlsPage.h"
 #include "Dom/JsonObject.h"
 #include "PlayLog.h"
 #include "Engine/GameInstance.h"
@@ -249,7 +250,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		// Enter, Space and A choose here, whatever else the player gave them to do.
-		if (!FGameSettings::IsPageKey(K) && (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, K) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
 		break;
 	case EMenu::Meet:
 		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
@@ -280,6 +281,8 @@ void SMenuScreens::Step(FVector2f D)
 		}
 	}
 	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
+	if (Page == EMenu::Settings && Tabs == 2 && !bAsking && D.Y > 0.f && Spots.Current.ToString().StartsWith(TEXT("Controls_")))
+		if (const FName First = ControlsPage::FirstKey(ButtonGroup, false); !First.IsNone()) { Spots.Focus(First); Hop(); return; }
 	const FName Was = Spots.Current;
 	Spots.Step(D);
 	if (Was != Spots.Current) Hop();

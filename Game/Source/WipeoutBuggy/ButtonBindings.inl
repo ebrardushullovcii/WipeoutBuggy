@@ -227,6 +227,8 @@ void FGameSettings::LoadButtons()
 	const TSharedPtr<FJsonObject>* Extra = nullptr;
 	Raw->TryGetObjectField(TEXT("shortcuts"), Extra);
 	const FKey Spares[] = { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::Z, EKeys::LeftShift, EKeys::SpaceBar, EKeys::J, EKeys::K, EKeys::L,
+		EKeys::U, EKeys::Y, EKeys::I, EKeys::O, EKeys::P, EKeys::H, EKeys::N, EKeys::M, EKeys::Q, EKeys::E, EKeys::R, EKeys::B,
+		EKeys::Enter, EKeys::BackSpace, EKeys::Tab, EKeys::Delete, EKeys::Home, EKeys::End, EKeys::PageUp, EKeys::PageDown,
 		EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left,
 		EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Bottom,
 		EKeys::Gamepad_LeftTrigger, EKeys::Gamepad_RightTrigger, EKeys::Gamepad_Special_Left };
@@ -254,6 +256,12 @@ void FGameSettings::LoadButtons()
 			}
 			Missing.Add(I);
 		}
+		// Give Accept and Back first pick of spares so a hand-edited save can never lock out menus.
+		Missing.StableSort([](int32 A, int32 B)
+		{
+			const auto Rank = [](int32 X) { return X == (int32)EAct::Accept || X == (int32)EAct::Back ? 0 : 1; };
+			return Rank(A) < Rank(B);
+		});
 		for (int32 I : Missing)
 		{
 			const EAct A = (EAct)I;
