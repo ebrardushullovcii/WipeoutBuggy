@@ -55,7 +55,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	const float Unit = FMath::Max(Owner->ViewScale(), .01f);
 	if (Type == ETouchType::Began)
 	{
-		bFinger = true; bFingerMoved = false; FingerAt = FingerWas = Pixels;
+		bFinger = true; bFingerMoved = false; FingerAt = FingerWas = Pixels; FingerFocus = Spots.Current;
 		if (Page == EMenu::Result && !bAsking && !ResultReady()) { bFinger = false; return; }
 		MouseMoved(Pixels); // the ring shows what is under the finger
 		bPointing = true;
@@ -75,7 +75,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 		if (Type == ETouchType::Ended) { bDragging = false; bFinger = false; }
 		return;
 	}
-	if (!bFingerMoved && FVector2f::Distance(Pixels, FingerAt) > 26.f * Unit) bFingerMoved = true;
+	if (!bFingerMoved && FVector2f::Distance(Pixels, FingerAt) > 26.f * Unit) { bFingerMoved = true; Spots.Focus(FingerFocus); }
 	if (bFingerMoved && !bAsking && ListOf.IsNone())
 	{
 		if (Page == EMenu::Map) MapScroll -= (Pixels.X - FingerWas.X) / (Unit * Fit);
