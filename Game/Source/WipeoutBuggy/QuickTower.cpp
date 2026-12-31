@@ -153,6 +153,7 @@ void SRoundScreens::QuickPreview()
 {
 	const ATowerActor& T = *Chosen;
 	bPreviewTier = false;
+	if (CardAlone()) return; // on the phone's card a tap picks the path, and it stays picked until Buy
 	// Mouse focus can still name a previous tile after leaving the panel.
 	const FSpot* Hit = Spots.Get();
 	const FVector2f Pointer = ToSheet(MousePx);
