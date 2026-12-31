@@ -18,6 +18,7 @@
 #include "PuffField.h"
 #include "RoundGame.h"
 #include "SharedSettings.h"
+#include "SoftSpots.h"
 #include "SpeedSwitches.h"
 #include "TuneMenu.h"
 #include "ViewCull.h"
@@ -191,6 +192,7 @@ namespace PhoneHeatLocal
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneEarly="), FPhoneHeat::EarlyAfter);
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
+		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FSpeedLab::bStandInCrowdBlobs = true; // surfers throw no real shadow here, so a soft spot keeps them on the ground, all of them in one order to draw
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
 		Step = Wanted();
@@ -221,6 +223,8 @@ namespace PhoneHeatLocal
 		}
 		const auto Share = [&P](const TCHAR* Text, FName Key, float& Value, double Low, double High) { P.Number(Text, TEXT("%"), Key, 5, Low, High, 0, [&Value] { return Value * 100.0; }, [&Value](double V) { Value = float(V / 100.0); }); };
 		Share(TEXT("Weapons may cover this much, compared with the PC"), "PhoneCalm", H::Calm, 30, 100);
+		P.Switch(TEXT("Soft spots under the car and the rivals"), "PhoneCarSpots", [] { return USoftSpots::bCars; }, [](bool b) { USoftSpots::bCars = b; });
+		Share(TEXT("How dark the spot right under them is"), "PhoneCarUnder", USoftSpots::Under, 0, 90);
 		Share(TEXT("Surfers look this big"), "PhoneSurfers", FPhoneLook::Surfers, 80, 160);
 		Share(TEXT("Bosses look this big"), "PhoneBosses", FPhoneLook::Bosses, 80, 150);
 		Share(TEXT("Chests and XP stars look this big"), "PhoneLoot", FPhoneLook::Loot, 80, 200);
