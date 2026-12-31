@@ -10,7 +10,7 @@ namespace SettingsDiagram
 	{
 		const FString Label = FGameSettings::Label(FGameSettings::Get().KeyOf(Act, true)).ToLower();
 		if (Label == TEXT("left stick") || Label == TEXT("l3")) return TEXT("ls");
-		if (Label == TEXT("r3")) return TEXT("rs");
+		if (Label == TEXT("right stick") || Label == TEXT("r3")) return TEXT("rs");
 		if (Label.StartsWith(TEXT("d-pad"))) return TEXT("d");
 		return Label;
 	}

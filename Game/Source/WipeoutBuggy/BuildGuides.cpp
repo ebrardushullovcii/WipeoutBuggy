@@ -147,8 +147,8 @@ void SRoundScreens::MergeSign(const FPainter& P)
 		bBuildHelp && Fee > 0 && Fee > Round->Xp ? TEXT("Borrow ") + Number(Fee - Round->Xp) : Number(Fee);
 	const float PricePx = 27.f * FMath::Min(1.f, (P.bPad ? 100.f : 147.f) / FMath::Max(1.f, Measure(Price, Font(EFont::Black, 27)).X));
 	P.Text(Price, At + FVector2f(142, 49), EFont::Black, PricePx, TextColor);
-	if (P.bPad) P.Text(TEXT("View + RB"), At + FVector2f(345, 54), EFont::Black, 19, TextColor, EAlign::Right);
-	else P.Key({ TEXT("M"), TEXT("RB") }, At + FVector2f(297, 45), .91f);
+	if (P.bPad) P.Text(FGameSettings::Get().Shortcut(EAct::Merge,true), At + FVector2f(345, 54), EFont::Black, 19, TextColor, EAlign::Right);
+	else P.Key(FGameSettings::Get().Hint(EAct::Merge), At + FVector2f(297, 45), .91f);
 	Spots.Add({ "MergeNow", At, Size, [this, Recipe] { if (Offer.IsValid()) MergeNow(*Offer, Recipe); }, true });
 }
 

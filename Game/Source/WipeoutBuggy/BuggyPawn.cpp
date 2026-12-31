@@ -235,25 +235,29 @@ void ABuggyPawn::MapKeys()
 		}
 		if (bNegate) Row.Modifiers.Add(NewObject<UInputModifierNegate>(Keys));
 	};
+	const bool bRace = Cast<ARaceController>(GetController()) != nullptr;
 	const auto Main = [&](UInputAction* A, EAct What, bool bNegate = false)
 	{
 		Map1(A, S.KeyOf(What, false), bNegate);
 		FKey Pad = S.KeyOf(What, true);
 		// Triggers give more or less gas, not just on or off.
 		if (A == GasAction) Pad = Pad == EKeys::Gamepad_RightTrigger ? EKeys::Gamepad_RightTriggerAxis : Pad == EKeys::Gamepad_LeftTrigger ? EKeys::Gamepad_LeftTriggerAxis : Pad;
-		if (A != SteerAction) Map1(A, Pad, bNegate);
+		if (const FKey Mouse = S.KeyOf(What, FGameSettings::Mouse); Mouse.IsValid()) Map1(A, Mouse, bNegate);
+		if (Pad == EKeys::Gamepad_LeftX || Pad == EKeys::Gamepad_RightX)
+		{
+			if (What == EAct::Right || S.KeyOf(EAct::Right,true) != Pad) Map1(A, Pad);
+		}
+		else Map1(A, Pad, bNegate);
 	};
-	const auto Also = [&](UInputAction* A, FKey Key, bool bNegate = false) { if (S.Holder(Key, Key.IsGamepadKey()) == EAct::Count) Map1(A, Key, bNegate); };
+	const auto Also = [&](UInputAction* A, FKey Key, bool bNegate = false) { if (S.Holder(Key, Key.IsGamepadKey(), bRace) == EAct::Count) Map1(A, Key, bNegate); };
 	Main(GasAction, EAct::Go); Also(GasAction, EKeys::Up);
 	Main(GasAction, EAct::Brake, true); Also(GasAction, EKeys::Down, true);
 	Main(SteerAction, EAct::Right); Also(SteerAction, EKeys::Right);
 	Main(SteerAction, EAct::Left, true); Also(SteerAction, EKeys::Left, true);
-	Map1(SteerAction, EKeys::Gamepad_LeftX);
 	Main(BoostAction, EAct::Boost); Also(BoostAction, EKeys::RightShift);
 	Main(DriftAction, EAct::Drift); Also(DriftAction, EKeys::Gamepad_FaceButton_Left);
 	// RB throws in a round. Where nobody throws, like in a race, it still drifts.
-	const EAct OnRB = S.Holder(EKeys::Gamepad_RightShoulder, true);
-	if (OnRB == EAct::Count || (!FGameSettings::InRace(OnRB) && !Cast<ARoundController>(GetController()))) Map1(DriftAction, EKeys::Gamepad_RightShoulder);
+	Also(DriftAction, EKeys::Gamepad_RightShoulder);
 	Main(ResetAction, EAct::Reset);
 	if (!Cast<ARoundController>(GetController()) && !Cast<ARaceController>(GetController())) Also(ResetAction, EKeys::Gamepad_FaceButton_Top); // Y builds in a round and throws in a race
 	Map1(HelpAction, EKeys::H); Map1(HelpAction, EKeys::Gamepad_Special_Right);

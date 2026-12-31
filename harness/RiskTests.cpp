@@ -4160,7 +4160,7 @@ namespace
 		const TArray<FKey> Pc = { EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::Tab, EKeys::One, EKeys::W, EKeys::B };
 		const TArray<FKey> Pad = { EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_Special_Right, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder,
 			EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right };
-		for (const bool bPad : { false, true }) for (int32 a = 0; a < (int32)EAct::Count; ++a) for (const FKey& K : bPad ? Pad : Pc)
+		for (const bool bPad : { false, true }) for (int32 a = 0; a < (int32)EAct::NavUp; ++a) for (const FKey& K : bPad ? Pad : Pc)
 		{
 			const EAct A = (EAct)a;
 			// What the settings page refuses can't happen: the pause key belongs to pausing, and a race has buttons of its own.
@@ -4365,7 +4365,7 @@ namespace
 		};
 
 		// As the game comes: H belongs to the controls.
-		Expect(FGameSettings::Get().Holder(EKeys::H, false) == EAct::Count, "H key: H already does something else as the game comes");
+		Expect(FGameSettings::Get().Holder(EKeys::H, false) == EAct::Help, "H key: controls should own H by default");
 		SRoundScreens& Signs = *PC->Panel;
 		Signs.Owner = PC; // the small engine makes the signs without their Construct. Without an owner their Tick finds no round and does nothing
 		const auto Press = [&] { return !ReachesTheCar(EKeys::H); };

@@ -20,7 +20,6 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyHome{ TEXT("Esc"), TEXT("B") };
 	FString ClockOf(float Seconds) { const int32 S = FMath::RoundToInt(Seconds); return FString::Printf(TEXT("%d:%02d"), S / 60, S % 60); }
 	FString Few(int32 N, const TCHAR* One, const TCHAR* Many) { return FString::Printf(TEXT("%s %s"), *Number(N), N == 1 ? One : Many); }
 }
@@ -182,7 +181,7 @@ void SMenuScreens::Pause(FPainter& P)
 	{
 		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 98 + (i / 2) * High);
 		float X = Lines[i].Acts.Num() ? 0.f : P.Key(Every, R + FVector2f(0, 6)) + 10;
-		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(S.Hint(A), R + FVector2f(X, 6)) + 10; }
+		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right && S.KeyOf(EAct::Left,true) == S.KeyOf(A,true)) continue; X += P.Key(S.Hint(A), R + FVector2f(X, 6)) + 10; }
 		X = FMath::Max(X + 8, 176.f);
 		const float Room = Col - X, TW2 = Measure(Lines[i].What, Font(EFont::Bold, 30)).X;
 		P.Text(Lines[i].What, R + FVector2f(X, 8), EFont::Bold, FMath::Min(30.f, 30.f * Room / FMath::Max(TW2, 1.f)));
@@ -225,6 +224,7 @@ void SMenuScreens::Pause(FPainter& P)
 
 void SMenuScreens::Result(FPainter& P)
 {
+	const FKeyName KeyHome = FGameSettings::Get().Hint(EAct::Back);
 	if (Round->IsEndless()) ResultEndless(P); else if (Last.bWon) ResultWon(P); else ResultLost(P);
 	// Not before "Try again" is there, or the duck would sit down here and Enter would lead away.
 	if (!ResultReady()) return;
@@ -342,30 +342,30 @@ void SMenuScreens::ResultWon(FPainter& P)
 	const int32 OwnWaves = bShort ? FGameData::Get().Waves(ARoundGame::WaveList(Own.Map), Own.Map).Num() : 0;
 	const FCard Cards[2] = {
 		bShort
-			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), bFirstWin ? FString::Printf(TEXT("%d waves on %s. Pick a map to change difficulty or swap towers."), OwnWaves, *OwnLevel) : FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), OwnWaves, *OwnLevel), TEXT("Start on ") + OwnLevel, { TEXT("1"), TEXT("A") }, [this] { StartOwnRound(); } }
+			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), bFirstWin ? FString::Printf(TEXT("%d waves on %s. Pick a map to change difficulty or swap towers."), OwnWaves, *OwnLevel) : FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), OwnWaves, *OwnLevel), TEXT("Start on ") + OwnLevel, { TEXT("1"), FGameSettings::Get().Hint(EAct::Accept).Pad }, [this] { StartOwnRound(); } }
 		: bRace
-			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), FString(TEXT("Finish first to open the map. ")) + RaceTip(Onward), TEXT("Race now"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
-			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
+			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), FString(TEXT("Finish first to open the map. ")) + RaceTip(Onward), TEXT("Race now"), { TEXT("1"), FGameSettings::Get().Hint(EAct::Accept).Pad }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
+			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), { TEXT("1"), FGameSettings::Get().Hint(EAct::Accept).Pad },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		bShort
-			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), bFirstWin ? TEXT("Spend points on parts. They stay on this car between rounds.") : TEXT("Choose your car and driver or spend points on upgrades."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this, bFirstWin]
+			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), bFirstWin ? TEXT("Spend points on parts. They stay on this car between rounds.") : TEXT("Choose your car and driver or spend points on upgrades."), TEXT("To the garage"), { TEXT("2"), FGameSettings::Get().Hint(EAct::ResetPage).Pad }, [this, bFirstWin]
 				{
 					Sound(TEXT("ui_click"), 3);
 					if (bFirstWin) { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = Racing = NAME_None; }
 					Open(EMenu::Garage);
 					if (bFirstWin) GarageFrom = EMenu::Map;
 				} }
-		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Go on in Endless"), FString(TEXT("You keep your car, weapons and all towers. Your win is safe. ")) + (Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Five more waves bring a star."))), TEXT("Keep going"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
+		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Go on in Endless"), FString(TEXT("You keep your car, weapons and all towers. Your win is safe. ")) + (Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Five more waves bring a star."))), TEXT("Keep going"), { TEXT("2"), FGameSettings::Get().Hint(EAct::ResetPage).Pad }, [this] { Stay(); } } };
 	// The garage is always one key away, and glows when there is something to buy. After the tutorial the second card leads there already.
 	if (T > 1.1f && !bShort)
 	{
-		static const FKeyName KeyGarage{ TEXT("3"), TEXT("Y") };
+		const FKeyName KeyGarage{ TEXT("3"), FGameSettings::Get().Hint(EAct::Honk).Pad };
 		Button(P, "Third", Can > 0 ? EPlate::Mustard : EPlate::Cream, { W - 556, 560 }, { 516, 92 }, Can > 0 && Offer.Level ? FString::Printf(TEXT("Garage: %s %d"), *FSpelled::Of(Offer.Part), Offer.Level) : FString(TEXT("Garage")), 32, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, &KeyGarage);
 	}
 	// The tutorial was on Easy and the map isn't, so another difficulty is one key away too. Below the line about what was thrown.
 	if (T > 1.1f && bShort)
 	{
-		static const FKeyName KeyLevel{ TEXT("3"), TEXT("Y") };
+		const FKeyName KeyLevel{ TEXT("3"), FGameSettings::Get().Hint(EAct::Honk).Pad };
 		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Pick a map"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = NAME_None; Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel()); }, &KeyLevel);
 	}
 	const float Cw = (W - 80 - 32) * .5f;

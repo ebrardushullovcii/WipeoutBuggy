@@ -57,7 +57,7 @@ private:
 	void TryPicture(const TMap<FName, int32>& New);
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);
-	void Listen(EAct A, bool bPad);
+	void Listen(EAct A, int32 Device);
 	void Heard(const FKey& K);
 	const FSettingRow* RowHere() const;
 	TArray<const FSettingRow*> Shown() const;
@@ -80,7 +80,9 @@ private:
 
 	TWeakObjectPtr<ARaceController> Owner;
 	Sign::FSpots Spots;
-	bool bOpen = false, bAsking = false, bUnder = false, bDragging = false, bListening = false, bListenPad = false;
+	bool bOpen = false, bAsking = false, bUnder = false, bDragging = false, bListening = false;
+	int32 ListenDevice = 0;
+	EButtonGroup ButtonGroup = EButtonGroup::Drive;
 	int32 Page = 0;
 	float W = 1920.f, H = 1080.f, Fit = 1.f;
 	double Now = 0.0, AskedAt = 0.0, ListenAt = 0.0, ShakeAt = -100.0;

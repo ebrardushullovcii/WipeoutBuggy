@@ -82,7 +82,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "camspeed", TEXT("Free look with the mouse"), TEXT("How fast the mouse turns the view."), 20, 300, 20, 40, TEXT("%") },
 			{ "camstick", TEXT("Free look with the stick"), TEXT("How fast the right stick turns the view."), 20, 300, 20, 100, TEXT("%") },
 			{ "camflip", TEXT("Free look up and down"), TEXT("Flipped: moving the mouse or stick up looks down."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Normal") }, { 1, TEXT("Flipped") } } },
-			{ "sym", TEXT("Gamepad buttons show"), TEXT("Positions show where the button sits, so they are right on every gamepad."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Letters") }, { 1, TEXT("Positions") } } } } },
+			{ "sym", TEXT("Gamepad buttons show"), TEXT("Auto follows the active controller. If an adapter hides its name, pick the symbols on your pad."), 0, 4, 1, 0, TEXT(""), { { 0, TEXT("Auto") }, { 1, TEXT("Positions") }, { 2, TEXT("Xbox") }, { 3, TEXT("PlayStation") }, { 4, TEXT("Switch") } } } } },
 		{ TEXT("Picture"), {
 			{ "mode", TEXT("Screen"), TEXT("Borderless makes it easy to switch to other programs."), 0, 2, 1, Mode, TEXT(""), { { 0, TEXT("Full screen") }, { 1, TEXT("Borderless") }, { 2, TEXT("Window") } } },
 			{ "res", TEXT("Resolution"), TEXT("More pixels look sharper and cost speed. Borderless always uses your screen's own size, so another one switches to full screen."), 0, 0, 1, Size.X * 10000 + Size.Y, TEXT(""), Sizes },
@@ -160,30 +160,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	}
 	// Until the stick got its own line, one speed counted for both.
 	if (bHasValues && (*Is)->HasField(FName("camspeed").ToString()) && !(*Is)->HasField(FName("camstick").ToString())) Values["camstick"] = Values["camspeed"];
-	TArray<TPair<int32, int32>> Unknown;
-	if (Raw->TryGetObjectField(TEXT("buttons"), Is))
-		for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p)
-		{
-			if (IsFixed((EAct)a, p == 1)) continue;
-			FString S;
-			if (!(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S) || S.IsEmpty() || S.Len() >= NAME_SIZE)
-			{
-				Unknown.Add({ a, p });
-				continue;
-			}
-			const FKey K{ FName(*S) };
-			if (K.IsValid() && !IsStick(K) && !Reserved(K) && K.IsGamepadKey() == (p == 1) && !(InRace((EAct)a) && RaceButton(K))) Keys[a][p] = K;
-			else Unknown.Add({ a, p });
-		}
-	// An action that is newer than the file may find its key taken. Then it gets one that nobody uses.
-	for (const TPair<int32, int32>& U : Unknown)
-	{
-		bool bTaken = false;
-		for (int32 a = 0; a < (int32)EAct::Count; ++a) bTaken |= a != U.Key && Keys[a][U.Value] == Keys[U.Key][U.Value];
-		if (!bTaken) continue;
-		static const FKey Spare[2][9] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::Z, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left } };
-		for (const FKey& K : Spare[U.Value]) if (K.IsValid() && Holder(K, U.Value == 1) == EAct::Count) { Keys[U.Key][U.Value] = K; break; }
-	}
+	LoadButtons();
 	Raw->TryGetBoolField(TEXT("ownPicture"), bPicture);
 	Labels();
 }
@@ -201,7 +178,8 @@ void FGameSettings::Save()
 	Raw->SetNumberField(TEXT("version"), 1);
 	const TSharedRef<FJsonObject> V = MakeShared<FJsonObject>(), B = MakeShared<FJsonObject>();
 	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) V->SetNumberField(R.Key.ToString(), Values[R.Key]);
-	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) B->SetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), Keys[a][p].ToString());
+	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < Devices; ++p)
+		B->SetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p == Mouse ? TEXT("mouse") : p == Pad ? TEXT("gamepad") : TEXT("keyboard")), Keys[a][p].IsValid() ? Keys[a][p].ToString() : FString());
 	Raw->SetObjectField(TEXT("values"), V);
 	Raw->SetObjectField(TEXT("buttons"), B);
 	Raw->SetBoolField(TEXT("ownPicture"), bPicture);
@@ -424,7 +402,8 @@ void FGameSettings::Apply(UWorld* World)
 	Live.Vibration = Num("vib") / 100.f;
 	Live.bBoostToggle = Num("boost") != 0;
 	Live.bAutoGas = Num("gas") != 0;
-	Live.bSymbols = Num("sym") != 0;
+	PadChoice = (EPadStyle)Num("sym");
+	Live.bSymbols = Style() == EPadStyle::Positions;
 	Live.Fov = Num("view") - 90.f;
 	Live.bFrames = Num("ctr") != 0;
 	Live.Camera = Num("cam");
@@ -451,22 +430,7 @@ void FGameSettings::ApplySound(UWorld* World) const
 
 // ---------------------------------------------------------------- buttons
 
-/** The names in the settings file. They stay as they are, whatever the screen calls them. */
-const TCHAR* FGameSettings::IdOf(EAct A)
-{
-	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Trick"), TEXT("Item 1"), TEXT("Item 2"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Change the camera"), TEXT("Watch the crowd"), TEXT("Look behind"), TEXT("Back on track"), TEXT("Pause menu") };
-	return A < EAct::Count ? Names[(int32)A] : TEXT("");
-}
-
-const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : A == EAct::Watch ? TEXT("Hold: watch the surfers") : A == EAct::Behind ? TEXT("Hold: look behind") : IdOf(A); }
-
-const TArray<FGameSettings::FRaceButton>& FGameSettings::RaceButtons()
-{
-	static const TArray<FRaceButton> List = {
-		{ TEXT("Use your item"), { TEXT("E"), TEXT("Y") }, { EKeys::E, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder } },
-		{ TEXT("Race again"), { TEXT("Back"), TEXT("View") }, { EKeys::BackSpace, EKeys::Gamepad_Special_Left } } };
-	return List;
-}
+#include "ButtonBindings.inl"
 
 bool FGameSettings::IsPageKey(const FKey& K)
 {
@@ -492,38 +456,12 @@ bool FGameSettings::Reserved(const FKey& K)
 		|| K == EKeys::MouseScrollUp || K == EKeys::MouseScrollDown || K == EKeys::F1 || K == EKeys::F2 || K == EKeys::F3;
 }
 
-void FGameSettings::DefaultKeys()
-{
-	const FKey Usual[(int32)EAct::Count][2] = {
-		{ EKeys::W, EKeys::Gamepad_RightTrigger }, { EKeys::S, EKeys::Gamepad_LeftTrigger }, { EKeys::A, EKeys::Gamepad_LeftX }, { EKeys::D, EKeys::Gamepad_LeftX },
-		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::F, EKeys::Gamepad_RightThumbstick }, { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
-		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::C, EKeys::Gamepad_DPad_Down }, { EKeys::V, EKeys::Gamepad_LeftThumbstick }, { EKeys::X, EKeys::Gamepad_FaceButton_Left }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
-	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Keys[a][p] = Usual[a][p];
-}
-
-EAct FGameSettings::Holder(const FKey& K, bool bPad) const
-{
-	for (int32 a = 0; a < (int32)EAct::Count; ++a) if (Keys[a][bPad ? 1 : 0] == K) return (EAct)a;
-	return EAct::Count;
-}
-
-void FGameSettings::Bind(EAct A, bool bPad, const FKey& K)
-{
-	const EAct Had = Holder(K, bPad);
-	// A swap must also leave the displaced action on a usable key.
-	if (A == EAct::Count || IsFixed(A, bPad) || IsFixed(Had, bPad) || Reserved(K)) return;
-	if ((InRace(A) && RaceButton(K)) || (InRace(Had) && RaceButton(KeyOf(A, bPad)))) return;
-	const int32 p = bPad ? 1 : 0;
-	if (Had != EAct::Count && Had != A) Keys[(int32)Had][p] = Keys[(int32)A][p];
-	Keys[(int32)A][p] = K;
-	Labels();
-	++KeyChanges;
-	Save();
-}
-
 FString FGameSettings::Label(const FKey& K)
 {
+	if (!K.IsValid()) return TEXT("-");
 	static const TMap<FKey, const TCHAR*> Short = {
+		{ EKeys::LeftMouseButton, TEXT("Left click") }, { EKeys::RightMouseButton, TEXT("Right click") }, { EKeys::MiddleMouseButton, TEXT("Middle") }, { EKeys::ThumbMouseButton, TEXT("Side 1") },
+		{ EKeys::Gamepad_RightX, TEXT("Right stick") },
 		{ EKeys::Gamepad_FaceButton_Bottom, TEXT("A") }, { EKeys::Gamepad_FaceButton_Right, TEXT("B") }, { EKeys::Gamepad_FaceButton_Left, TEXT("X") }, { EKeys::Gamepad_FaceButton_Top, TEXT("Y") },
 		{ EKeys::Gamepad_LeftShoulder, TEXT("LB") }, { EKeys::Gamepad_RightShoulder, TEXT("RB") }, { EKeys::Gamepad_LeftTrigger, TEXT("LT") }, { EKeys::Gamepad_RightTrigger, TEXT("RT") },
 		{ EKeys::Gamepad_LeftX, TEXT("Left stick") }, { EKeys::Gamepad_LeftThumbstick, TEXT("L3") }, { EKeys::Gamepad_RightThumbstick, TEXT("R3") },

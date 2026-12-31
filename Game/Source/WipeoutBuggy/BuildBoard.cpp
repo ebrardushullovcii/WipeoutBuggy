@@ -68,8 +68,8 @@ void SRoundScreens::WaveBoard(const FPainter& P)
 			const auto Lesson = Place ? UProfile::EBuildLesson::Place : UProfile::EBuildLesson::Select;
 			if (!Me->KnowsBuild(Lesson))
 			{
-				const FString Hint = Place ? (P.bPad ? TEXT("Pick a tower, then press A on the ground.") : TEXT("Pick a tower, then click the ground.")) :
-					(P.bPad ? TEXT("Press A on a tower to upgrade it.") : TEXT("Click a tower to upgrade it."));
+				const FString Hint = Place ? (P.bPad ? TEXT("Pick a tower, then press ") + FGameSettings::Get().Caption(EAct::Accept,true) + TEXT(" on the ground.") : FString(TEXT("Pick a tower, then click the ground."))) :
+					(P.bPad ? TEXT("Press ") + FGameSettings::Get().Caption(EAct::Accept,true) + TEXT(" on a tower to upgrade it.") : FString(TEXT("Click a tower to upgrade it.")));
 				Fit(P, Hint, At + FVector2f(392, 54), Room - 159, EFont::ExtraBold, 24, Cream);
 			}
 		}
@@ -152,7 +152,7 @@ float SRoundScreens::Tray(FPainter& P)
 		if (I < 10 && !P.bPad)
 		{
 			P.Fill(At + FVector2f(Width - 37, 43), { 26, 30 }, Ink, 6);
-			P.Text(Number((I + 1) % 10), At + FVector2f(Width - 24, 44), EFont::Black, 21, Cream, EAlign::Center);
+			Fit(P, FGameSettings::Get().Caption((EAct)((int32)EAct::Slot1 + I), false), At + FVector2f(Width - 24, 44), 25, EFont::Black, 21, Cream, EAlign::Center);
 		}
 		if (bPurpose) for (int32 Side : { 0, 1 }) TowerSigns::Draw(P, TowerSigns::Path(*Info, Side), At + FVector2f(Left + 14 + 33 * Side, 84), 14);
 		Spots.Add({ Id, At, { Width, 109 }, [this, Type] { ChooseCard(Type); }, true, FVector2f(At.X + Width * .5f, H + 4000.f + (I / Across) * 300.f) });
@@ -174,7 +174,7 @@ void SRoundScreens::Overview(FPainter& P)
 	{
 		const FVector2f A(28, 76), Size(272, 43);
 		P.Outlined(A, Size, Navy, 12, 4, Spots.Is("Undo") ? Mustard : Ink);
-		Fit(P, P.bPad ? TEXT("View + X   Undo") : TEXT("Z   Undo"), A + FVector2f(136, 6), 226, EFont::Black, 24, Cream, EAlign::Center);
+		Fit(P, FGameSettings::Get().Shortcut(EAct::Undo,P.bPad) + TEXT("   Undo"), A + FVector2f(136, 6), 226, EFont::Black, 24, Cream, EAlign::Center);
 		Spots.Add({ "Undo", A, Size, [this] { UndoBuild(); }, true });
 	}
 	if (bSold)
@@ -183,7 +183,7 @@ void SRoundScreens::Overview(FPainter& P)
 		Fit(P, Goodbye, { W * .5f, 42.f }, 575, EFont::Black, 28, Cream, EAlign::Center);
 	}
 	else WaveBoard(P);
-	const FKeyName Out = FGameSettings::Get().HintOnPage(EAct::Build, { TEXT("Esc"), TEXT("B") });
+	const FKeyName Out = FGameSettings::Get().HintOnPage(EAct::Build, FGameSettings::Get().Hint(EAct::Back));
 	const FVector2f Exit(W - 310, 26);
 	if (Spots.Is("Leave")) P.FocusRing(Exit, { 285, 72 });
 	P.Plate(EPlate::Cream, Exit, { 285, 72 });

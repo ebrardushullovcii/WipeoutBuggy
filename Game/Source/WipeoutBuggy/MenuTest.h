@@ -74,6 +74,7 @@ private:
 	/** The island map, quick purchases and goal confirmation. */
 	void FillIsland();
 	void FillScreenWalk();
+	void FillButtons();
 	void FillSquares();
 	void FillSale();
 	/** In MenuTricks.cpp. */

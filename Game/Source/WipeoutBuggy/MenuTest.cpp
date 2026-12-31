@@ -104,6 +104,7 @@ void AMenuTest::Fill()
 		});
 	};
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("buttons") || Name == TEXT("buttonsload")) { FillButtons(); return; }
 	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
@@ -2553,8 +2554,8 @@ void AMenuTest::Fill()
 		{ TEXT("settings_listen"), .6f, [this] { Press(EKeys::Escape); Point("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
 		{ TEXT("settings_taken"), .8f, Keys({ EKeys::SpaceBar }), [this] { return Menu->bAsking && !Menu->bListening; } },
 		{ TEXT("settings_swapped"), .5f, [this] { Menu->Answer(true); }, [] { const FGameSettings& S = FGameSettings::Get(); return S.KeyOf(EAct::Boost, false) == EKeys::SpaceBar && S.KeyOf(EAct::Drift, false) == EKeys::LeftShift; } },
-		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return Menu->bAsking; } },
-		{ TEXT("settings_picture"), .6f, [this] { Menu->Answer(true); Press(EKeys::E); }, [this] { return Menu->Tabs == 3 && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
+		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return !Menu->bAsking && FGameSettings::Get().KeyOf(EAct::Boost,false) == EKeys::LeftShift; } },
+		{ TEXT("settings_picture"), .6f, [this] { Press(EKeys::E); }, [this] { return Menu->Tabs == 3 && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
 		{ TEXT("settings_sound"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 4; } },
 		{ TEXT("drive"), 2.f, [this] { Press(EKeys::Escape); Then([this] { Menu->Open(EMenu::Towers); }); Press(EKeys::Enter); }, [this] { return !Menu->IsOpen() && !GetWorld()->IsPaused() && Round->HasSetup(); } },
 		{ TEXT("drive_fight"), 6.f, [this] { Round->bEndlessHealth = true; /* nobody fights them, and the tank has to be there until the wave ends */ Round->StartWave(); Round->DropSurfers(50); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },

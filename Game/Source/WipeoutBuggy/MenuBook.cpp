@@ -32,7 +32,6 @@ namespace UpgradeBook
 	static bool bUnfinished = false, bMarks = true, bStartedFirst = true, bBothBonuses = true;
 	static int32 OpensOn = WeaponMerges;
 
-	const FKeyName BackKey{ TEXT("Esc"), TEXT("B") }, LeftKey{ TEXT("Q"), TEXT("LB") }, RightKey{ TEXT("E"), TEXT("RB") };
 	const FLinearColor Lilac = Hex(0xD3AEFF), Quiet = Hex(0xFBF0D0, .72f);
 	constexpr float Wide = 1860.f, SignWide = 624.f, Gap = 14.f, Top = 176.f;
 
@@ -596,7 +595,7 @@ struct FUpgradeBook
 		const float HeadW = P.Text(FString::Printf(TEXT("Garage: %s"), *Title(CarShown)), { X0 + 4, PartsY }, EFont::Sign, 32, Mustard, EAlign::Left, 5);
 		if (Picked[Tab] != CarShown && !Four.Contains(Picked[Tab]))
 		{
-			const FKeyName PickKey{ TEXT("Enter"), TEXT("A") };
+			const FKeyName PickKey = FGameSettings::Get().Hint(EAct::Accept);
 			const float KX = X0 + 4 + HeadW + 34.f, KW = P.Key(PickKey, { KX, PartsY });
 			const FString Other = FString::Printf(TEXT("Show the %s"), *Title(Picked[Tab]).ToLower());
 			P.Text(Other, { KX + KW + 14.f, PartsY + 3 }, EFont::ExtraBold, FMath::Min(28.f, 28.f * (X0 + Left - KX - KW - 14.f) / FMath::Max(Measure(Other, Font(EFont::ExtraBold, 28, 4)).X, 1.f)), Cream, EAlign::Left, 4);
@@ -721,6 +720,9 @@ struct FUpgradeBook
 
 	void Paint(FPainter& P)
 	{
+		const FKeyName BackKey = FGameSettings::Get().Hint(EAct::Back);
+		const FKeyName LeftKey = FGameSettings::Get().Hint(EAct::Previous);
+		const FKeyName RightKey = FGameSettings::Get().Hint(EAct::Next);
 		X0 = (Menu.W - Wide) * .5f; Bottom = Menu.H - 30.f;
 		if (Menu.CoversWorld()) Menu.Backdrop(P, TEXT("drive-jump"), true, .45f);
 		else P.Fill({ 0, 0 }, { Menu.W, Menu.H }, Hex(0x0E1B28, .72f));

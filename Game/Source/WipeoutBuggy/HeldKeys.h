@@ -70,28 +70,28 @@ struct FHeldKeys
 		Driving.RemoveAll([this, Window](const FKey& K) { return !Down.Contains(K) || (Window && !Window->KeyState(K)); });
 		if (Driving != Told) { UE_LOG(LogTemp, Display, TEXT("HELD: the car now gets from held keys: %s"), *Names(Driving)); Told = Driving; }
 		FBuggyInput Out;
-		for (const FKey& K : Driving) Add(Out, Who, K);
+		for (const FKey& K : Driving) Add(Out, Who, K, bRace);
 		Out.Throttle = FMath::Clamp(Out.Throttle, -1.f, 1.f);
 		Out.Steer = FMath::Clamp(Out.Steer, -1.f, 1.f);
 		return Out;
 	}
 
 private:
-	static bool Chooses(const FKey& K) { return K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom || K == EKeys::Gamepad_FaceButton_Right; }
+	static bool Chooses(const FKey& K) { return K == EKeys::SpaceBar || FGameSettings::Get().Uses(EAct::Accept,K) || FGameSettings::Get().Uses(EAct::Back,K); }
 	/** What a key does while driving: its own action, or as a second key while nothing else has it. See ABuggyPawn::MapKeys. Count when it doesn't drive. */
 	static EAct ActOf(const FKey& K, bool bRace)
 	{
-		const EAct A = FGameSettings::Get().Holder(K, K.IsGamepadKey());
+		const EAct A = FGameSettings::Get().Holder(K, K.IsGamepadKey(), bRace);
 		if (A == EAct::Go || A == EAct::Brake || A == EAct::Left || A == EAct::Right || A == EAct::Boost || A == EAct::Drift) return A;
-		if (K == EKeys::Gamepad_RightShoulder) return A == EAct::Count || (bRace && !FGameSettings::InRace(A)) ? EAct::Drift : EAct::Count;
+		if (K == EKeys::Gamepad_RightShoulder) return A == EAct::Count ? EAct::Drift : EAct::Count;
 		if (A != EAct::Count) return EAct::Count;
 		return K == EKeys::Up ? EAct::Go : K == EKeys::Down ? EAct::Brake : K == EKeys::Left ? EAct::Left : K == EKeys::Right ? EAct::Right : K == EKeys::RightShift ? EAct::Boost : K == EKeys::Gamepad_FaceButton_Left ? EAct::Drift : EAct::Count;
 	}
 	static bool Drives(const FKey& K, bool bRace) { return ActOf(K, bRace) != EAct::Count; }
 	/** Only for keys that drive, so the race makes no difference any more. */
-	static void Add(FBuggyInput& To, const APlayerController& Who, const FKey& K)
+	static void Add(FBuggyInput& To, const APlayerController& Who, const FKey& K, bool bRace)
 	{
-		const EAct A = ActOf(K, true);
+		const EAct A = ActOf(K, bRace);
 		if (A == EAct::Go || A == EAct::Brake)
 		{
 			// A trigger says itself how far it is pulled. This only helps out until it does.

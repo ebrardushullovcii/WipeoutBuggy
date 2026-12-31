@@ -1,4 +1,5 @@
 #include "LootScreen.h"
+#include "GameSettings.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CardSigns.h"
@@ -334,8 +335,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	}
 	if (!P.bPad || bFocus)
 	{
-		const FString N = FString::FromInt(Number);
-		const FKeyName K{ *N, TEXT("A") };
+		const FKeyName K = FGameSettings::Get().PickHint(Number - 1);
 		P.Key(K, { CardW * .5f - FPainter::KeyWidth(K, P.bPad, 1.24f) * .5f, High - 25 }, 1.24f);
 	}
 }
@@ -385,7 +385,7 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 		if (bFocus) P.FocusRing(At, Size, 18);
 		P.Plate(!B.bOn ? EPlate::Off : bThrowing ? EPlate::Navy : EPlate::Teal, At, Size);
 		const FPainter Q = B.bOn ? P : P.Faded(.6f);
-		const FKeyName K{ B.Key, B.Pad };
+		const FKeyName K = FGameSettings::Get().Hint(bThrowing ? EAct::Back : B.Id == "LootRoll" ? EAct::Reroll : EAct::Banish);
 		const float KW = FPainter::KeyWidth(K, P.bPad), X = At.X + 22.f + KW + 16.f, Room = At.X + Wide - 32.f - X;
 		Q.Layer = P.Layer;
 		Q.Key(K, { At.X + 22.f, At.Y + High * .5f - 21.f });
@@ -669,8 +669,7 @@ void FLootScreen::Ask(FPainter& P, ARoundGame& Round, FSpots& Spots)
 		// How long that no holds is a rule: the next chest, or the first one after so many seconds.
 		const int32 Rest = FMath::RoundToInt(FLoadout::AskAgainAfter());
 		const FString Text = TEXT("Keep both for now"), More = Rest <= 0 ? FString(TEXT("The next chest asks again")) : Rest % 60 ? FString::Printf(TEXT("A chest asks again in %d seconds"), Rest) : Rest == 60 ? FString(TEXT("A chest asks again in a minute")) : FString::Printf(TEXT("A chest asks again in %d minutes"), Rest / 60);
-		const FString Digit = FString::FromInt(N + 1);
-		const FKeyName K{ *Digit, TEXT("A") };
+		const FKeyName K = FGameSettings::Get().PickHint(N);
 		const bool bFocus = Spots.Is("MergeKeep"), bKey = !P.bPad || bFocus;
 		const float KW = bKey ? FPainter::KeyWidth(K, P.bPad) + 16.f : 0.f, Wide = KW + FMath::Max(Measure(Text, Font(EFont::Sign, 34)).X, Measure(More, Font(EFont::Bold, 26)).X) + 64.f;
 		const FVector2f At(W * .5f - Wide * .5f, CardTop + CardH + 46.f), Size(Wide, 100);
@@ -715,8 +714,7 @@ void FLootScreen::AskCard(const FPainter& P, const ARoundGame& Round, FName Supe
 		Px += Cell + Gap;
 	}
 	if (P.bPad && !bFocus) return;
-	const FString N = FString::FromInt(Number);
-	const FKeyName K{ *N, TEXT("A") };
+	const FKeyName K = FGameSettings::Get().PickHint(Number - 1);
 	P.Key(K, { CardW * .5f - FPainter::KeyWidth(K, P.bPad, 1.24f) * .5f, CardH - 25 }, 1.24f);
 }
 
@@ -773,7 +771,7 @@ void FLootScreen::Full(FPainter& P, ARoundGame& Round, FSpots& Spots)
 	if (bReady)
 	{
 		const FString Text = TEXT("Always take this for the rest of the round"), More = bAlways ? TEXT("Such chests won't stop you any more. The pause menu can change it") : TEXT("Turn it on, then pick a card");
-		const FKeyName K{ TEXT("R"), TEXT("X") };
+		const FKeyName K = FGameSettings::Get().Hint(EAct::Reroll);
 		constexpr float Box = 48.f;
 		const float KW = FPainter::KeyWidth(K, P.bPad) + 18.f, Wide = KW + Box + 18.f + FMath::Max(Measure(Text, Font(EFont::Sign, 30)).X, Measure(More, Font(EFont::Bold, 24)).X) + 60.f;
 		// Between the keys under the cards and the slots in the corner.
@@ -823,8 +821,7 @@ void FLootScreen::FullCard(const FPainter& P, const FFullOffer& O, int32 Number,
 		P.Text(O.Lines[i], At + FVector2f((CardW - 36) * .5f, 14.f + i * 50.f + (Px - Fits) * .6f), EFont::ExtraBold, Fits, i ? Cream : Mustard, EAlign::Center);
 	}
 	if (P.bPad && !bFocus) return;
-	const FString N = FString::FromInt(Number);
-	const FKeyName K{ *N, TEXT("A") };
+	const FKeyName K = FGameSettings::Get().PickHint(Number - 1);
 	P.Key(K, { CardW * .5f - FPainter::KeyWidth(K, P.bPad, 1.24f) * .5f, CardH - 25 }, 1.24f);
 }
 
@@ -952,7 +949,7 @@ void FLootScreen::Merge(FPainter& P, const ARoundGame& Round)
 	}
 	if (T > 1.8f)
 	{
-		const FKeyName K{ TEXT("Enter"), TEXT("A") };
+		const FKeyName K = FGameSettings::Get().Hint(EAct::Accept);
 		const FString Next = Round.Loot()->Offers().Num() || Round.Loot()->IsFullChest() ? TEXT("And now pick one of three") : TEXT("Try it out");
 		const float KW = FPainter::KeyWidth(K, P.bPad), TW = Measure(Next, Font(EFont::Sign, 30)).X;
 		P.Key(K, { W * .5f - (KW + 16 + TW) * .5f, 978 }); P.Text(Next, { W * .5f - (KW + 16 + TW) * .5f + KW + 16, 978 }, EFont::Sign, 30, Cream, EAlign::Left, 5);

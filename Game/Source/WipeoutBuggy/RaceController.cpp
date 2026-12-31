@@ -151,24 +151,24 @@ void ARaceController::LookAround(bool bMayLook)
 	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
 	if (!Car) return;
 	const FGameSettings& Set = FGameSettings::Get();
-	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || IsInputKeyDown(EKeys::MiddleMouseButton));
+	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || (Set.KeyOf(EAct::Behind, FGameSettings::Mouse).IsValid() && IsInputKeyDown(Set.KeyOf(EAct::Behind, FGameSettings::Mouse))));
 	// The car may take a frame longer to look, so points add up until it does.
 	Car->View.Mouse = bMayLook ? Car->View.Mouse + By : FVector2f::ZeroVector;
-	Car->View.Stick = bMayLook ? FVector2f(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY)) : FVector2f::ZeroVector;
+	Car->View.Stick = bMayLook ? FVector2f(GetInputAnalogKeyState(FGameSettings::Get().LookX()), GetInputAnalogKeyState(FGameSettings::Get().LookY())) : FVector2f::ZeroVector;
 }
 
 bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 {
 	if (bWatchesWindow && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) return true;
 	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
-	const bool bDown = Args.Event == IE_Pressed || (Args.Event == IE_DoubleClick && Args.Key == EKeys::LeftMouseButton);
+	const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
 	Held.NoteInput(Args, bPadNow);
 	if (Held.Eats(Args, Panel && Panel->IsModal(), true)) return true;
 	// Sticks still have to reach the engine, or the page could not ask where they are.
 	if (Panel && Panel->SettingsInput(Args.Key, Args.Event)) return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
 	if (bDown && Panel)
 	{
-		const FKey& K = Args.Key;
+		const FKey K = Panel->IsModal() ? FGameSettings::Get().PageKey(Args.Key) : Args.Key;
 		if (Panel->IsModal())
 		{
 			if (K == EKeys::LeftMouseButton) { Panel->Click(); return true; }
@@ -178,7 +178,7 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 			if (Panel->Press(K)) return true;
 		}
 		else if ((K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) && Resume <= 0.f) { Stop(true); return true; }
-		else if (const FGameSettings& Set = FGameSettings::Get(); Resume <= 0.f && !FGameSettings::RaceButton(K) && (K == Set.KeyOf(EAct::Camera, false) || K == Set.KeyOf(EAct::Camera, true)))
+		else if (const FGameSettings& Set = FGameSettings::Get(); Resume <= 0.f && (Set.Uses(EAct::Camera, K)))
 		{
 			if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car);
 			return true;

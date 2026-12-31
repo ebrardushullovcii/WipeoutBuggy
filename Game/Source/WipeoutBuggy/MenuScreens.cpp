@@ -28,7 +28,6 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") }, KeyHonk{ TEXT("H"), TEXT("Y") };
 	constexpr float WashStart = .3f, WashEnd = .72f, PlayTime = .76f;
 }
 
@@ -198,11 +197,12 @@ void SMenuScreens::Open(EMenu To)
 
 // ---------------------------------------------------------------- keys and mouse
 
-bool SMenuScreens::Press(const FKey& K, bool bRepeat)
+bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 {
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
-	if (bListening) { if (K == EKeys::LeftMouseButton) Click(); else if (!bRepeat) Heard(K); return true; }
+	if (bListening) { if (!bRepeat) Heard(Raw); return true; }
+	const FKey K = FGameSettings::Get().PageKey(Raw);
 	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
 	if (bAsking && Asked.bPad && K.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
@@ -477,7 +477,7 @@ void SMenuScreens::Question(FPainter& P)
 	}
 	if (BarH > 0.f) { P.Bar({ At.X + 52, Y + 26 }, { 816, 22 }, 1.f - (Now - AskedAt) / Q.Seconds, Mustard, 8); Y += BarH; }
 	Y += 70;
-	const FKeyName No{ Q.NoKey, Q.NoPad };
+	const FKeyName No = Q.bPad ? FGameSettings::Get().Hint(EAct::Accept) : FGameSettings::Get().Hint(EAct::Back);
 	if (Q.OnRetry)
 	{
 		Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { 204, 92 }, Q.No, 28, [this] { Answer(false); }, &No);
@@ -492,7 +492,7 @@ void SMenuScreens::Question(FPainter& P)
 	}
 	const float Wide = Q.Yes.IsEmpty() ? 816.f : 396.f;
 	// Without a no, the key stands on whichever button the duck sits on.
-	const FKeyName Take{ TEXT("Enter"), TEXT("A") };
+	const FKeyName Take = FGameSettings::Get().Hint(EAct::Accept);
 	Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { Wide, 92 }, Q.No, 32, [this] { Answer(false); }, !Q.bEscCloses ? &No : On("No") ? &Take : nullptr);
 	if (!Q.Yes.IsEmpty()) Button(P, "Yes", Q.YesKind, { At.X + 472, Y }, { 396, 92 }, Q.Yes, 32, [this] { Answer(true); }, Q.bEscCloses && On("Yes") ? &Take : nullptr);
 }
@@ -608,6 +608,7 @@ void SMenuScreens::OfferTutorial()
 
 void SMenuScreens::Title(FPainter& P)
 {
+	const FKeyName KeyHonk = FGameSettings::Get().Hint(EAct::Honk);
 	const float Z = FMath::Max(W / 1920.f, H / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
 	const FVector2f Pic((W - 1920 * Z) * .5f, H - 1080 * Z);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
@@ -732,6 +733,7 @@ void SMenuScreens::Title(FPainter& P)
 
 void SMenuScreens::Credits(FPainter& P)
 {
+	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
 	const FVector2f Size(1180, 760), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);

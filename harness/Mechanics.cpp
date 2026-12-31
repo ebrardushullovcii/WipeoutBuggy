@@ -3429,6 +3429,22 @@ namespace
 		Menu.bListening = true;
 		Menu.Heard(EKeys::LeftShift);
 		Expect(Menu.bListening && !Menu.bAsking, "Race: menu offered a forbidden reverse swap");
+		S.Bind(EAct::RaceItem,false,EKeys::K);
+		S.Bind(EAct::RaceAgain,false,EKeys::J);
+		S.Bind(EAct::Boost,false,EKeys::E);
+		Expect(S.Uses(EAct::RaceItem,EKeys::K) && S.Uses(EAct::RaceAgain,EKeys::J) && S.Uses(EAct::Boost,EKeys::E) &&
+			S.Uses(EAct::Item2,EKeys::LeftShift), "Race: moving the item frees E and swaps only the affected round action");
+		S.Bind(EAct::Goal,false,EKeys::U);
+		S.Bind(EAct::Accept,true,EKeys::Gamepad_FaceButton_Right);
+		Expect(S.PageKey(EKeys::U,EButtonGroup::Towers) == EKeys::G && !S.PageKey(EKeys::G,EButtonGroup::Towers).IsValid() &&
+			S.PageKey(EKeys::U) == EKeys::U, "Only the tower page handles the new goal shortcut");
+		Expect(S.PageKey(EKeys::Gamepad_FaceButton_Right)==EKeys::Gamepad_FaceButton_Bottom && S.PageKey(EKeys::Escape)==EKeys::Escape,
+			"Swapping confirm and back preserves escape");
+		S.Bind(EAct::Item1,FGameSettings::Mouse,EKeys::RightMouseButton);
+		Expect(S.Uses(EAct::Item2,EKeys::LeftMouseButton) && S.Uses(EAct::RaceItem,EKeys::LeftMouseButton), "Mouse swap leaked into race");
+		S.Bind(EAct::Left,true,EKeys::Gamepad_RightX);
+		Expect(S.RightSteer() && S.LookX()==EKeys::Gamepad_LeftX, "Steering and look use separate sticks");
+		S.Reset(TEXT("Buttons"),W);
 		ARaceController* PC = W->SpawnActor<ARaceController>();
 		W->Player_ = PC;
 		PC->PauseForPad();

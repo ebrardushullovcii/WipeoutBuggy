@@ -1,4 +1,5 @@
 // The small build sign and group orders. No simulated purchases while the map is paused.
+#include "GameSettings.h"
 #include "RoundScreens.h"
 #include "ClamAct.h"
 #include "Endless.h"
@@ -252,7 +253,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		Label(Price, 368, Y + 7, 100, 23, EFont::Black, bHot ? Ink : Mint, EAlign::Right);
 		if (bCanBuy)
 		{
-			P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(13, 19), .78f);
+			P.Key(FGameSettings::Get().Hint(Path ? EAct::Path2 : EAct::Path1), A + FVector2f(13, 19), .78f);
 			Spots.Add({ BuyId, A, Size, [this, Path] { BuyNext(Path); }, true });
 		}
 		Label(!bOpen && !bGroup && T.Tier[Path] < 6 ? FString(TEXT("Path closed")) : I.Upgrades[Path][Show - 1].DisplayName,
@@ -275,7 +276,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 	FString Guide;
 	if (Now - GoalNoticeAt < 3.) Guide = GoalNotice;
 	else if (bGroup) Guide = TEXT("Choose a tier on one or both paths");
-	else if (!HasPlan) Guide = P.bPad ? TEXT("D-pad picks a tier. X sets its goal") : TEXT("Right-click a tier on each path for goals");
+	else if (!HasPlan) Guide = P.bPad ? FGameSettings::Get().Caption(EAct::Goal,true) + TEXT(" sets the tier as a goal") : FString(TEXT("Right-click a tier on each path for goals"));
 	else for (int32 Path : { 0, 1 }) if (T.Goals[Path])
 	{
 		if (!Guide.IsEmpty()) Guide += TEXT("    /    ");
