@@ -24,6 +24,9 @@ namespace
 		P.Switch(TEXT("Every land has its own map's light"), "TripLight", [] { return bOwnLight; }, [](bool b) { bOwnLight = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Clouds"), "TripClouds", [] { return bClouds; }, [](bool b) { bClouds = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Things make room for the camera"), "TripClearView", [] { return bClearView; }, [](bool b) { bClearView = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("They turn see-through instead of small"), "TripSeeThrough", [] { return bSeeThrough; }, [](bool b) { bSeeThrough = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Things in the way stay visible"), TEXT("%"), "TripSeen", 5, 0, 100, 0,
+			[] { return SeenThrough * 100.; }, [](double V) { SeenThrough = float(V) / 100.f; }).Starts(20).EveryCar();
 		P.Switch(TEXT("Real water"), "TripWater", [] { return bWater; }, [](bool b) { bWater = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Sunlight"), TEXT("x"), "TripSun", .1, 0, 3, 1,
 			[] { return SunPower; }, [](double V) { SunPower = float(V); }).Starts(1).EveryCar();
