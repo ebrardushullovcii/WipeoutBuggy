@@ -645,7 +645,7 @@ void FSunShadows::AddSwitches(TArray<FSpeedSwitch>& OutSwitches)
 	AddShadowSwitch("LightShadowContact", TEXT("Kept shadows: contact shadow under wheels"),
 		{ { TEXT("Off (0 cm)"), 0.f }, { TEXT("20 cm"), 20.f } },
 		[](float Val) { FSunShadows::ContactShadowCm = Val; FSunShadows::RefreshAllWorlds(false); });
-	FSpeedSwitches::All().Last().bPrice = true; // only to compare, never saved. For good it's a line on Light & shadows
+	OutSwitches.Last().bPrice = true; // only to compare, never saved. For good it's a line on Light & shadows
 
 	// Step 5 independent switches (all OFF by default).
 	AddShadowSwitch("ShadowNearOnly", TEXT("Shadows only for what's near"),
