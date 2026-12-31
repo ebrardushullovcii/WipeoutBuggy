@@ -1,4 +1,5 @@
 // A page of the F1 menu for what you see on Abandon Ship: every group of things on and off, to look at it without them and to measure what they cost.
+#include "CarDeck.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -29,11 +30,21 @@ namespace AbandonShipLook
 		return List;
 	}
 	static bool IsHere(const UWorld* W) { return W && W->GetMapName().Contains(TEXT("AbandonShip")); }
+	static void ShowDeck(const UWorld* W)
+	{
+		if (W) for (TActorIterator<ACarDeck> It(W); It; ++It) It->Show();
+	}
 	static void Apply(const UWorld* W, const FGroup& G)
 	{
+		if (G.Key == "AbandonShipFurniture")
+		{
+			ACarDeck::bFurniture = G.bShown;
+			ShowDeck(W);
+		}
 		if (!W) return;
 		for (TActorIterator<AArtInstances> It(W); It; ++It)
 		{
+			if (It->IsA<ACarDeck>()) continue; // the band and the passengers here belong to the car deck
 			TInlineComponentArray<UStaticMeshComponent*> All(*It);
 			for (UStaticMeshComponent* C : All)
 			{
@@ -66,6 +77,11 @@ namespace AbandonShipLook
 	static FTunePageMaker Page(TEXT("Abandon Ship: what you see"), 39, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
+		const auto HasDeck = [](UWorld* W) { return W && bool(TActorIterator<ACarDeck>(W)); };
+		P.Switch(TEXT("Car deck: the passengers evacuate"), "AbandonShipEvacuation", [] { return ACarDeck::bEvacuation; },
+			[Me](bool b) { ACarDeck::bEvacuation = b; ShowDeck(Me->World()); }).Starts(1).EveryCar().When(HasDeck);
+		P.Switch(TEXT("Car deck: parked cars slide down their bays"), "AbandonShipSlide", [] { return ACarDeck::bSlide; },
+			[Me](bool b) { ACarDeck::bSlide = b; ShowDeck(Me->World()); }).Starts(1).EveryCar().When(HasDeck);
 		for (int32 i = 0; i < Groups().Num(); ++i)
 			P.Switch(Groups()[i].Name, Groups()[i].Key, [i] { return Groups()[i].bShown; }, [Me, i](bool b) { Groups()[i].bShown = b; Apply(Me->World(), Groups()[i]); }).Starts(1).EveryCar();
 		P.Number(TEXT("Planks, tiles and seams on the floor: how strong"), TEXT("%"), "AbandonShipPattern", 10, 0, 300, 0, [] { return Pattern * 100.0; }, [Me](double V) { Pattern = float(V / 100.0); Draw(Me->World()); }).Starts(100).EveryCar();

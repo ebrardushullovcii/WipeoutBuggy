@@ -51,7 +51,10 @@ private:
 	TSharedPtr<SInvalidationPanel> HudCache;
 	TSharedPtr<SMenuScreens> Menus;
 	TSharedPtr<SWidget> Holder, MenuHolder;
-	FDelegateHandle WindowFocus, Pads;
+	FDelegateHandle WindowFocus, Pads, Closing;
+	/** The last save of a round, once. Before the first actor ends, because a save reads all of them: after ACrowd::EndPlay, the crowd has let go of its bosses. */
+	void SaveLast();
+	bool bSavedLast = false;
 	/** A person plays, so the round waits while the window is away. Never in tests, which run unattended. */
 	bool bWatchesWindow = false;
 	void ReleaseControls();

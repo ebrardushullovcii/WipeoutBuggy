@@ -4,7 +4,7 @@
 
 ## Title screen
 
-For a numbered release, set `$env:WB_DISPLAY_VERSION = '13.8'` once in the shell that runs the build, using the actual release number. `Set-Version` writes it to the optional `displayVersion` field in `version.json`. Desktop and friends builds show that number with the local build date. Without a number, the title leaves the corner clear. The full `version` field still identifies the build in F3 reports and play logs.
+For a numbered release, set `$env:WB_DISPLAY_VERSION = '13.8'` once in the shell that runs the build, using the actual release number. `Set-Version` writes it to the optional `displayVersion` field in `version.json`. Desktop and friends builds show that number with the local build date. `Build.ps1` refuses to package Shipping without it. A Development build may go without, and then the title leaves the corner clear. The full `version` field still identifies the build in F3 reports and play logs.
 
 ## Shipping on the desktop
 

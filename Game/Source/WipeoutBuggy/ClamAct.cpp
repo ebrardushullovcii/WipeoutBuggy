@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "Components/PrimitiveComponent.h"
 #include "FxField.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
 
@@ -306,7 +307,7 @@ private:
 		ATowerActor* Best = nullptr;
 		for (const TObjectPtr<ATowerActor>& O : R.AllTowers())
 		{
-			if (!O || O->bFree || O->IsKnockedOut() || (Best && O->Tier[0] + O->Tier[1] >= Best->Tier[0] + Best->Tier[1])) continue;
+			if (!O || O->bFree || O->IsKnockedOut() || MergedTowers::Whole(R, *O) || (Best && O->Tier[0] + O->Tier[1] >= Best->Tier[0] + Best->Tier[1])) continue;
 			// The player picks the path, so both have to be cheap enough.
 			bool bAny = false, bCheap = true;
 			for (int32 Path = 0; Path < 2; ++Path) if (O->CanUpgrade(Path)) { bAny = true; bCheap &= O->Price(Path) <= Most; }
@@ -325,7 +326,7 @@ private:
 		if (!O || !O->IsBroken())
 		{
 			Wet = nullptr;
-			for (const TObjectPtr<ATowerActor>& X : R.AllTowers()) if (X && X->IsBroken() && FVector::Dist2D(X->GetActorLocation(), T.GetActorLocation()) < Cm("RainyRadius")) { Wet = X.Get(); WetSince = Now(); break; }
+			for (const TObjectPtr<ATowerActor>& X : R.AllTowers()) if (X && !MergedTowers::Whole(R, *X) && X->IsBroken() && FVector::Dist2D(X->GetActorLocation(), T.GetActorLocation()) < Cm("RainyRadius")) { Wet = X.Get(); WetSince = Now(); break; }
 			return;
 		}
 		if (Now() - WetSince < RainWait) return;

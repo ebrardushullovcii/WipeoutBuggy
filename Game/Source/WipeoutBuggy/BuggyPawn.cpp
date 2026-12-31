@@ -843,14 +843,16 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 		if (Safe.Num() > 12) Safe.RemoveAt(0);
 	}
 
+	// Held in the garage, a bale, a boss's grip or wrecked, it stays where it is put.
+	if (bHeld || bWrecked) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); Wedged.Reset(); return; }
+
 	if (Map)
 	{
 		const bool bOut = At.X < Map->PlayMin.X || At.Y < Map->PlayMin.Y || At.X > Map->PlayMax.X || At.Y > Map->PlayMax.Y || At.Z < Map->PlayMin.Z;
 		if (bOut || State.WaterDepth > Map->MaxWaterDepth) { Dips += !bOut; Recover(bOut ? TEXT("left the map") : TEXT("deep water")); return; }
 	}
 
-	// Held in the garage or wrecked, it stands still on purpose.
-	if (bHeld || bWrecked || Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); Wedged.Reset(); return; }
+	if (Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); Wedged.Reset(); return; }
 
 	// On its roof or side: hop, and the car rights itself in the air.
 	// Where things fall slowly, a car hangs in the air for a moment at the top of a jump. That isn't lying around, unless it's upside down and doesn't move.

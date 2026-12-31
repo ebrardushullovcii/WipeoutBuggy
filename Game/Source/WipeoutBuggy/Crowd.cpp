@@ -732,6 +732,9 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 	};
 	const float X = At.X / 100.f, Y = At.Y / 100.f;
 	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
+	float H00, H10, H01, H11;
+	if (Heights.FindQuad(i, j, H00, H10, H01, H11))
+		return FMath::Max(FMath::BiLerp(H00, H10, H01, H11, X - i, Y - j), AMovingWater::SwimZ);
 	// Where the water is too deep to wade, they swim.
 	return FMath::Max(FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j), AMovingWater::SwimZ);
 }
@@ -1228,10 +1231,10 @@ void ACrowd::RideIn(int32 Road, int32 Count, int32 Extra)
 	{
 		// Extra riders arrive last. For every pair, one of the original
 		// riders can keep the ordinary route towards the tank.
-		const int32 Riders = Wave >= 10 ? Count - Extra / 2 : FMath::Min(Count, 5 + 2 * (Wave - 6));
+		const int32 Riders = BreakingWaves::Riders(Wave, Count) - Extra / 2;
 		if (BreakingWave(Road, Riders))
 		{
-			if (Wave < 19 && Now >= NextSmallCrest) NextSmallCrest = Now + (Wave < 10 ? 25 - Wave : 4);
+			if (Wave < 19 && Now >= NextSmallCrest) NextSmallCrest = Now + BreakingWaves::Gap(Wave);
 			if (Riders == Count) return;
 		}
 	}

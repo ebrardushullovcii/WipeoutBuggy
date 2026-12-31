@@ -19,6 +19,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
 #include "RoundScreens.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
@@ -43,6 +44,8 @@ void ARoundController::BeginPlay()
 {
 	Super::BeginPlay();
 	if (!IsLocalController()) return;
+	// Comes for every way out: the menu, the window's X, Alt+F4 and another level.
+	Closing = FWorldDelegates::OnWorldBeginTearDown.AddWeakLambda(this, [this](UWorld* World) { if (World == GetWorld()) SaveLast(); });
 	// Test rounds play right away. Everyone else starts on the title.
 	FString Test;
 	const bool bMenus = !FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("ProofTest="), Test) && !FParse::Param(FCommandLine::Get(), TEXT("HiddenTest"));
@@ -112,9 +115,18 @@ void ARoundController::PauseForWindow(const TCHAR* Why)
 	if (Menus->IsOpen()) UE_LOG(LogTemp, Display, TEXT("Round paused: the window %s"), Why);
 }
 
+void ARoundController::SaveLast()
+{
+	if (bSavedLast) return;
+	bSavedLast = true;
+	const TGuardValue<bool> Whole(FRoundSave::bStillWhole, true);
+	if (Menus) Menus->SaveUnfinished();
+}
+
 void ARoundController::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (Menus) Menus->SaveUnfinished();
+	FWorldDelegates::OnWorldBeginTearDown.Remove(Closing);
+	SaveLast(); // only when this controller goes alone, otherwise it is done
 	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport())

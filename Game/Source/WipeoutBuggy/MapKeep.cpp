@@ -88,6 +88,8 @@ void FMapKeep::operator()(const TCHAR* Name, FQuat& V)
 	Row(Name, N, 4);
 	if (!bReads || N.Num() != 4) return;
 	const FQuat Is(N[0], N[1], N[2], N[3]);
+	// Normalizing a unit rotation again can change the last bit and make F1 report a changed boat.
+	if (FMath::Abs(Is.SizeSquared() - 1.) < 1e-12) { V = Is; return; }
 	// A turn of no length turns nothing.
 	V = Is.SizeSquared() > 1e-6 && Is.SizeSquared() < 1e6 ? Is.GetNormalized() : FQuat::Identity;
 }

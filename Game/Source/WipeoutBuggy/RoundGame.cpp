@@ -248,6 +248,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	News = FRoundNews(); Story = FWaveStory(); TankWas.Reset(); DoneWas.Reset();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
+	bUsedCredit = false;
 	TankMax = TankHealth = Rule("TankHealth");
 	TankSpare = 0.f; TankSpareAt = 0.; CarSpare = 0.f; CarSpareAt = 0.;
 	MaxHealth = Health = CarInfo.Health;
@@ -1286,8 +1287,12 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	News.CarLost += Damage;
 	News.CarBy.FindOrAdd(By) += Damage;
 	if (By != TEXT("Other") && !By.EndsWith(TEXT("rammed"))) Weapons->CarHurt();
-	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
-	if (Health <= 0.f && !FWhistler::Rescue(*this)) Lose(true);
+	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); News.CarHitBy = Kind; Noise2D("CarHit"); }
+	if (Health <= 0.f)
+	{
+		if (!FWhistler::Rescue(*this)) Lose(true);
+		else if (bInGarage || (Buggy && !Buggy->IsFree())) FreeCar(); // only out of a hold: a towed tower or a trick goes on
+	}
 }
 
 float ARoundGame::GapToCar(const FVector& From) const
@@ -1406,7 +1411,7 @@ void ARoundGame::Garage(float Dt)
 	const bool bInside = FMath::Abs(At.X - T.X) < 330.f && FMath::Abs(At.Y - T.Y) < 620.f && At.Z > Floor - 200.f && At.Z < Floor + 400.f;
 	const double Now = Surfers->Clock();
 	const bool bNeeds = Health < MaxHealth - 0.5f && Now >= RepairReady;
-	if (bInside && bNeeds && !bInGarage)
+	if (bInside && bNeeds && !bInGarage && Buggy->IsFree())
 	{
 		bInGarage = true; RepairTime = 0.f;
 		Buggy->HoldAt(FVector(T.X, T.Y, At.Z));
@@ -1449,16 +1454,19 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	Weapons->CarLanded(L.AirTime);
 	Trick.Landed(*this, L);
 	++News.Landings; News.LastAir = L.AirTime;
-	if (LaunchedBy != INDEX_NONE && L.AirTime > 0.8f)
+	if (LaunchedBy != INDEX_NONE)
 	{
-		// Out of the wind tunnel comes a landing nobody forgets.
-		if (const ATowerActor* T = Tower(LaunchedBy))
+		if (L.AirTime > 0.8f)
 		{
-			const FVector At = Buggy->GetActorLocation();
-			const float R = T->Stat("LaunchBlastRadius", 10.f) * 100.f;
-			for (FSurfer* S : Surfers->Gather(FVector2f(At.X, At.Y), R)) Surfers->Hurt(*S, T->Stat("LaunchBlastDamage"), { LaunchedBy, NAME_None });
-			Effects->Ring(At, R, FLinearColor(0.9f, 0.98f, 1.f), 0.45f); Effects->Splash(At, 1.8f); Effects->Foam(At, 1.4f);
-			Noise("CannonSplash", At, 1.4f);
+			// Out of the wind tunnel comes a landing nobody forgets.
+			if (const ATowerActor* T = Tower(LaunchedBy))
+			{
+				const FVector At = Buggy->GetActorLocation();
+				const float R = T->Stat("LaunchBlastRadius", 10.f) * 100.f;
+				for (FSurfer* S : Surfers->Gather(FVector2f(At.X, At.Y), R)) Surfers->Hurt(*S, T->Stat("LaunchBlastDamage"), { LaunchedBy, NAME_None });
+				Effects->Ring(At, R, FLinearColor(0.9f, 0.98f, 1.f), 0.45f); Effects->Splash(At, 1.8f); Effects->Foam(At, 1.4f);
+				Noise("CannonSplash", At, 1.4f);
+			}
 		}
 		LaunchedBy = INDEX_NONE;
 	}
@@ -1486,6 +1494,7 @@ void ARoundGame::RemoveTower(ATowerActor& T)
 {
 	const int32 Gone = T.Index;
 	check(Tower(Gone) == &T);
+	if (Xp < 0 && T.Info && T.Info->Name == "Bank") bUsedCredit = true; // whatever it was spent on
 	Effects->ForgetTower(T);
 	Towers.RemoveAt(Gone);
 	T.Destroy();
@@ -1551,7 +1560,7 @@ void ARoundGame::TowersHelpCar(float Dt)
 				Noise2D("FanCircus");
 			}
 		}
-		if (T->Stat("LaunchSpeed") > 0.f && Away < 4.2f && Buggy->GetState().GroundedWheels > 1 && Buggy->GetState().Velocity.Size2D() > 500.f && T->Every("launch", T->Stat("LaunchEvery")))
+		if (T->Stat("LaunchSpeed") > 0.f && Away < 4.2f && Buggy->IsFree() && Buggy->GetState().GroundedWheels > 1 && Buggy->GetState().Velocity.Size2D() > 500.f && T->Every("launch", T->Stat("LaunchEvery")))
 		{
 			// Driving through the tunnel shoots the car out the way it was going.
 			const FVector Way = Buggy->GetState().Velocity.GetSafeNormal2D();
@@ -2007,6 +2016,7 @@ bool ARoundGame::HasAffordable() const
 	ATowerActor* Mate = nullptr; FMergeInfo MergeOut;
 	for (const ATowerActor* T : Towers)
 	{
+		if (MergedTowers::Whole(*this, *T)) continue;
 		if (T->IsKnockedOut()) { if (T->IsBroken() && Have >= RepairPrice(*T)) return true; continue; }
 		if (MergedTowers::Offered(*this, *T, Mate, MergeOut) && Have >= MergedTowers::Price(*this)) return true;
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || (!T->HasGoal() && (T->Missing(p) == 0 || Have >= T->Missing(p))))) return true; // one with a goal buys by itself

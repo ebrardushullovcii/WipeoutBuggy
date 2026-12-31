@@ -6,13 +6,13 @@
 /** What the F1 page "Race corn" changes. */
 struct FRaceCornRules
 {
-	bool bOpen = false;       // rivals go into standing corn, too
-	float Share = 0.5f;       // otherwise they want this much of a shortcut's corn flat
+	float Share = 0.5f;       // rivals want this much of a shortcut's corn flat
 	float LaneWidth = 6.f;    // m
 	float Leaves = 0.55f;     // of top speed and push, in standing corn
 	float Height = 1.5f;      // m
 	bool bShow = true;
 	bool bStraw = true;       // flat corn is combed straw, otherwise plants lying down
+	bool bTracks = true;      // on the next lap, show the wheel tracks in last lap's straw
 	bool bScenery = true;     // everything beside the road that nobody can touch
 };
 inline FRaceCornRules RaceCorn;

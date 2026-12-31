@@ -250,7 +250,7 @@ private:
 			if (Round().Serial != Serial || Round().IsOver()) return;
 			if (FSurfer* V = bSlips ? Who(F.Id) : nullptr; V && T < V->StopUntil) { V->StopClip = Spinning(); Say("slide_spin", V->Pos); }
 		}
-		if (Struck.Num() > 300) Struck.Reset();
+		if (Struck.Num() > 300) for (auto It = Struck.CreateIterator(); It; ++It) if (It.Value() <= T) It.RemoveCurrent();
 		if (Rested.Num() > 600) for (auto It = Rested.CreateIterator(); It; ++It) if (It.Value() < T) It.RemoveCurrent();
 		Overtake();
 	}

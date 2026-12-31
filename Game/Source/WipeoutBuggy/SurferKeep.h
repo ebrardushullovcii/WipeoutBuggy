@@ -20,7 +20,7 @@ namespace SurferKeep
 		K(TEXT("size"), S.Size, .01f, 20.f); K(TEXT("lift"), S.Lift);
 	}
 
-	inline void Fighter(FMapKeep& K, FSurfer& S, double Now, int32 LastRoad, int32 LastTower)
+	inline void Fighter(FMapKeep& K, FSurfer& S, double Now, int32 LastRoad, int32 LastTower, bool bBoss, bool bKite, const TArray<FString>* RestNames = nullptr)
 	{
 		auto Until = [&](const TCHAR* Key, double& End, bool bKeepExpired = false)
 		{
@@ -48,10 +48,10 @@ namespace SurferKeep
 		K(TEXT("leash"), S.CarLeash); K(TEXT("rode"), S.bRodeToCar);
 		K(TEXT("swing"), S.bSwinging); K(TEXT("swingTime"), S.SwingTime); K(TEXT("atCar"), S.bSwingAtCar);
 		// A diving kite locks the impact time at takeoff. Do not infer it again from F1 or the ordinary attack clip.
-		[&K](auto& Rider)
+		[&K, bKite](auto& Rider)
 		{
 			if constexpr (requires { Rider.KiteLands; })
-				if (Rider.Info->Name == "KiteSurfer" && Rider.bSwinging) K(TEXT("kiteLands"), Rider.KiteLands, 0.f, 10.f);
+				if (bKite && Rider.bSwinging) K(TEXT("kiteLands"), Rider.KiteLands, 0.f, 10.f);
 		}(S);
 		int32 Props = S.Props;
 		K(TEXT("props"), Props, 0, 255);
@@ -68,10 +68,13 @@ namespace SurferKeep
 		double Attack = FMath::Max(0., S.NextAttack - Now);
 		K(TEXT("attack"), Attack, 0., 10000.);
 		if (K.Reads()) S.NextAttack = Now + Attack;
-		if (K.Reads() || S.Tired.Num()) K.List(TEXT("rests"), S.Tired, [](FMapKeep& One, TPair<FName, double>& Rest)
+		int32 RestIndex = 0;
+		if (K.Reads() || S.Tired.Num()) K.List(TEXT("rests"), S.Tired, [RestNames, &RestIndex](FMapKeep& One, TPair<FName, double>& Rest)
 		{
 			if (One.Reads()) Rest.Value = 0.;
-			One(TEXT("kind"), Rest.Key); One(TEXT("until"), Rest.Value);
+			if (RestNames) One.PutText(TEXT("kind"), (*RestNames)[RestIndex++]);
+			else One(TEXT("kind"), Rest.Key);
+			One(TEXT("until"), Rest.Value);
 		}, 100);
 		// SendRiders distinguishes an expired cooldown from a surfer who was never called.
 		Until(TEXT("carAgain"), S.CarAgain, true);
@@ -92,7 +95,7 @@ namespace SurferKeep
 		K(TEXT("back"), S.BackLeft); K(TEXT("weak"), S.Weak, 0.f); K(TEXT("worn"), S.Worn, 0.f);
 		K(TEXT("lit"), S.LitTaken, 0.f); K(TEXT("downTaken"), S.DownTaken, 0.f);
 		K(TEXT("dizzyDamage"), S.DizzyDamage, 0.f); K(TEXT("dizzyBy"), S.DizzyBy, INDEX_NONE, LastTower);
-		if (!S.Info->bBoss) return;
+		if (!bBoss) return;
 
 		FBossState& B = S.Boss;
 		int32 Act = int32(B.Act);

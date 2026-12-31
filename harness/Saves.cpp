@@ -43,6 +43,7 @@
 #include "MovingWater.h"
 #include "Nonstop.h"
 #include "Profile.h"
+#include "PipeDreamShows.h"
 #include "RaceCartWheel.h"
 #include "RaceDirector.h"
 #include "RaceController.h"
@@ -87,6 +88,7 @@
 #include <fstream>
 #include <tuple>
 #include <functional>
+#include <future>
 #include <set>
 #include <string>
 #include <signal.h>
@@ -816,6 +818,82 @@ namespace
 		Expect(R->Waves.Num() <= R->UsualWaves + 201, "Waves array bounded (no 100000-element OOM/hang)");
 	}
 
+	static void TestRoundSaveLargeEndlessDamage(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_endless_dmg");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+
+		FRoundSave::Example(*R);
+		ATowerActor* T = R->AllTowers().Num() ? R->AllTowers()[0] : nullptr;
+		Expect(T != nullptr, "example round has a tower");
+		if (!T) return;
+
+		// Numbers already hit around wave 50 (+20 endless) and wave 140 (+110 endless).
+		R->News.TowerDamage = 2.5e9f;
+		R->News.CarDamage = 1.4e9f;
+		R->News.ItemDamage = 1.1e9f;
+		R->News.TowerBy.Add(TEXT("WaterCannon"), 2.5e9f);
+		R->News.DoneBy.Add("WaterCannon", 2.5e9f);
+		R->News.DoneBy.Add("PersonalWave", 1.4e9f);
+		R->News.DoneBy.Add("Lighthouse", 1.5e14f);
+		R->Weapons->Dealt.Add("PersonalWave", 1.4e9f);
+		T->Earned = 2.5e9f;
+		T->EarnedAtWaveStart = 1.8e9f;
+		T->EarnedLastWave = 1.2e9f;
+		R->News.DamageByTowerIndex.Add(T->Index, 2.5e9f);
+
+		KeepNow(*R, *P);
+
+		// Raw Round.json stays valid JSON with finite numbers (13.6/13.7 parse and harmlessly clamp them).
+		FString Raw;
+		Expect(FFileHelper::LoadFileToString(Raw, *(FString(Dir.c_str()) / TEXT("Round.json"))), "read saved Round.json");
+		TSharedPtr<FJsonObject> Parsed;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Raw), Parsed) && Parsed.IsValid(), "saved Round.json is valid JSON");
+
+		// Force a real disk read rather than the in-memory Held shortcut.
+		FRoundSave::Get().bRead = false;
+		FRoundSave::Get().Held.Reset();
+		UProfile* P2 = nullptr;
+		ARoundGame* R2 = OpenCoast(Dir, P2);
+		if (!R2 || !P2) { Expect(false, "reopened Coast"); return; }
+		Expect(FRoundSave::Get().Load(*R2, *P2), "loaded large-damage Round.json");
+
+		const auto Close = [](float A, float B) { return std::isfinite(A) && std::fabs(A - B) <= std::fabs(B) * 1e-4f + 1.f; };
+		Expect(Close(R2->News.TowerDamage, 2.5e9f), "TowerDamage above 1e9 preserved on Continue");
+		Expect(Close(R2->News.CarDamage, 1.4e9f), "CarDamage above 1e9 preserved on Continue");
+		Expect(Close(R2->News.ItemDamage, 1.1e9f), "ItemDamage above 1e9 preserved on Continue");
+		Expect(Close(R2->News.TowerBy.FindRef(TEXT("WaterCannon")), 2.5e9f), "TowerBy above 1e9 preserved");
+		Expect(Close(R2->News.DoneBy.FindRef("WaterCannon"), 2.5e9f), "DoneBy above 1e9 preserved");
+		Expect(Close(R2->News.DoneBy.FindRef("Lighthouse"), 1.5e14f), "DoneBy above 1e13 preserved");
+		Expect(Close(R2->Weapons->Dealt.FindRef("PersonalWave"), 1.4e9f), "Weapons->Dealt above 1e9 preserved");
+		Expect(R2->AllTowers().Num() >= 1, "tower restored");
+		if (R2->AllTowers().Num() >= 1)
+		{
+			const ATowerActor* T2 = R2->AllTowers()[0];
+			Expect(Close(T2->Earned, 2.5e9f), "tower Earned above 1e9 preserved");
+			Expect(Close(T2->EarnedAtWaveStart, 1.8e9f), "tower EarnedAtWaveStart above 1e9 preserved");
+			Expect(Close(T2->EarnedLastWave, 1.2e9f), "tower EarnedLastWave above 1e9 preserved");
+			Expect(Close(R2->News.DamageByTowerIndex.FindRef(T2->Index), 2.5e9f), "DamageByTowerIndex above 1e9 preserved");
+		}
+		const FWaveStory Story = R2->WholeRound();
+		Expect(Story.Best == "Lighthouse" && Story.BestShare > 0.99f, "WholeRound BestShare reflects unclipped damage");
+
+		// Non-finite numbers in memory must never corrupt Round.json on save.
+		R2->News.ItemDamage = std::numeric_limits<float>::quiet_NaN();
+		R2->News.CarDamage = std::numeric_limits<float>::infinity();
+		KeepNow(*R2, *P2);
+
+		FRoundSave::Get().bRead = false;
+		FRoundSave::Get().Held.Reset();
+		UProfile* P3 = nullptr;
+		ARoundGame* R3 = OpenCoast(Dir, P3);
+		if (!R3 || !P3) { Expect(false, "reopened Coast after non-finite guard"); return; }
+		Expect(FRoundSave::Get().Load(*R3, *P3), "Round.json after non-finite guard loads cleanly");
+		Expect(R3->News.ItemDamage == 0.f && R3->News.CarDamage == 0.f, "non-finite damage sanitized to 0 on save");
+	}
+
 	static void TestRoundSaveWrongAndHugeValues(const std::string&)
 	{
 		const std::string Dir = TempDir("rs_huge");
@@ -1395,6 +1473,30 @@ namespace
 		UTunePanel* P = NewTunePanel(Repo, File);
 		Expect(P->PickedSetup() == 1, "DrivingTune recovers setup 2 from .new");
 		Expect(FMath::IsNearlyEqual(FMapMusic::Volume, 1.8f, 0.01f), "DrivingTune recovers MapSurroundingsVolume from .new");
+	}
+
+	static void TestTunePanelStaleNewCleanup(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("tp_stale_new");
+		const std::string File = Dir + "/DrivingTune.json";
+		// 1. A failed Move (e.g. locked/read-only Main) keeps .new, which can be the only file with the newest values.
+		UTunePanel* P = NewTunePanel(Repo, File);
+		fs::create_directory(File);
+		P->Save();
+		Expect(fs::exists(File + ".new"), "a failed Move may have taken the old file away already, so .new has to stay");
+		fs::remove(File);
+		WriteRaw(File + ".new", "{\"setup\": 2, \"other\": {\"MapSurroundingsVolume\": {\"value\": 60}}}");
+		WriteRaw(File + ".copy", "{\"setup\": 3, \"other\": {\"MapSurroundingsVolume\": {\"value\": 140}}}");
+		Expect(NewTunePanel(Repo, File)->PickedSetup() == 1 && FMath::IsNearlyEqual(FMapMusic::Volume, .6f, 0.01f), "without the main file the newest values come from .new, not from .copy");
+		// 2. A stale .new beside a healthy Main must be dropped on Load so a later damaged Main recovers from .copy, not the stale .new.
+		WriteRaw(File, "{\"setup\": 3, \"other\": {\"MapSurroundingsVolume\": {\"value\": 140}}}");
+		WriteRaw(File + ".copy", "{\"setup\": 3, \"other\": {\"MapSurroundingsVolume\": {\"value\": 140}}}");
+		WriteRaw(File + ".new", "{\"setup\": 1, \"other\": {\"MapSurroundingsVolume\": {\"value\": 20}}}");
+		NewTunePanel(Repo, File);
+		Expect(!fs::exists(File + ".new"), "healthy Load in UTunePanel must remove stale .new");
+		WriteRaw(File, "{broken");
+		UTunePanel* After = NewTunePanel(Repo, File);
+		Expect(After->PickedSetup() == 2 && FMath::IsNearlyEqual(FMapMusic::Volume, 1.4f, 0.01f), "damaged Main after healthy Load must recover from .copy, not stale .new");
 	}
 
 	static void TestTunePanelWrongAndHugeValues(const std::string& Repo)
@@ -2631,6 +2733,101 @@ namespace
 				}
 			Expect(Tried == 3, "tried all three Pipe Dream shortcuts");
 		}
+	}
+
+	/** Pipe Dream's three surprises wait for the player: each starts once, for the player, whatever the rivals ahead do. Only the paper across the road tears for them too. */
+	static void TestPipeDreamWaits(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("pipe_waits"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		UWorld* W = R->GetWorld();
+		ARaceDirector* D = StraightRace(W, "PipeDream", 2100);
+		if (!D->GetPlayer() || D->Racers.Num() < 3) { Expect(false, "Pipe Dream has a player and rivals"); return; }
+		FRaceFeel::Road = D->Track;
+		// The pipe's shortcut: past the firs, and out again 44 m before the jump.
+		FRaceCut Pipe; Pipe.Start = 1430.f; Pipe.End = 1701.f; Pipe.Length = 240.f; D->Track->Cuts.Add(Pipe);
+		APipeDreamShows* Show = APipeDreamShows::Get(W);
+		if (!Show) Show = W->SpawnActor<APipeDreamShows>();
+		Show->Race = D; Show->Track = D->Track;
+		D->Phase = ERacePhase::Race;
+		FRacer& Me = D->Racers[D->PlayerId];
+		FRacer& First = D->Racers[D->PlayerId == 0 ? 1 : 0];
+		for (FRacer& X : D->Racers) X.Vel = FVector(2500, 0, 0);
+		const float Never = APipeDreamShows::Never;
+		const auto Fresh = [&] { Show->Reset(); Show->Clock = 10.f; for (FRacer& X : D->Racers) { X.Spot = FTrackSpot(); X.Spot.S = 100.f; X.Down = X.Fall = 0.f; } };
+		/** One moment of the race: where both are now. */
+		const auto At = [&](float Mine, float Theirs) { Show->Was = Show->Clock; Show->Clock += .1f; Me.Spot.S = Mine; First.Spot.S = Theirs; Show->Watch(); Show->WatchPaper(); };
+		/** A car drives from one place to another while the other one stands. */
+		const auto Drive = [&](bool bMe, float From, float To, float Other) { for (float S = From; S <= To; S += 2.5f) bMe ? At(S, Other) : At(Other, S); };
+
+		Expect(APipeDreamShows::bWaitForPlayer, "they wait for the player without anybody switching it on");
+		// ---- a rival drives past everything, far ahead
+		Fresh();
+		Drive(false, 1300.f, 1900.f, 900.f);
+		Expect(Show->TubAt <= Never && Show->SneakAt <= Never && Show->PanicAt <= Never && Show->WokeAt <= Never, "a rival ahead starts one of them");
+		Expect(Show->TornAt > Never, "a rival drives through the paper and it stays whole");
+		for (int32 i = 0; i < 40; ++i) At(900.f, 1900.f);
+		Expect(Show->TornAt <= Never, "no new paper for a player who is far away");
+		// ---- then the player comes, and every one of them starts, once
+		Drive(true, 1400.f, 1900.f, 2300.f);
+		const float Tub = Show->TubAt, Sneak = Show->SneakAt, Freeze = Show->FreezeAt, Panic = Show->PanicAt, Woke = Show->WokeAt, Torn = Show->TornAt;
+		Expect(Tub > Never && Sneak > Never && Freeze > Sneak && Panic > Freeze && Woke > Never && Torn > Woke, "the player misses one that waited");
+		// ---- put back before all of it, and once more through: nothing starts again
+		Drive(true, 1450.f, 1950.f, 2300.f); Drive(false, 1700.f, 1900.f, 1950.f);
+		for (int32 i = 0; i < 60; ++i) At(1950.f, 2300.f);
+		Expect(Show->TubAt == Tub && Show->SneakAt == Sneak && Show->FreezeAt == Freeze && Show->PanicAt == Panic && Show->WokeAt == Woke && Show->TornAt == Torn, "one of them starts a second time");
+
+		// ---- a rival right in front of the player: the paper stays torn where the player can see it
+		Fresh();
+		Drive(false, 1790.f, 1850.f, 1790.f);
+		for (int32 i = 0; i < 60; ++i) At(1790.f, 1900.f);
+		Expect(Show->TornAt > Never, "new paper appears before the player's eyes");
+		// ---- and never while a car is about to go through it
+		Fresh();
+		Drive(false, 1790.f, 1850.f, 900.f);
+		for (int32 i = 0; i < 60; ++i) At(900.f, 1836.f);
+		Expect(Show->TornAt > Never, "new paper appears on a car");
+
+		// ---- through the pipe: the firs stay asleep, the tub still comes, and so does the paper
+		Fresh();
+		for (float S = 0.f; S < 240.f; S += 2.5f) { Me.Spot.Cut = D->Track->Cuts.Num() - 1; Me.Spot.CutS = S; At(1430.f + S, 2300.f); }
+		Expect(Show->TubAt > Never && Show->SneakAt <= Never, "out of the pipe: the tub, and no firs");
+		Me.Spot.Cut = -1; Drive(true, 1702.f, 1900.f, 2300.f);
+		Expect(Show->SneakAt <= Never && Show->WokeAt > Never && Show->TornAt > Show->WokeAt, "after the pipe: the guard and his paper");
+
+		// ---- a wipeout and a fall right where they would start: they wait for the player to be back
+		Fresh();
+		Me.Down = 1.f; Drive(true, 1440.f, 1460.f, 2300.f);
+		Expect(Show->SneakAt <= Never, "the firs start for a player who lies on the ground");
+		Me.Down = 0.f; Drive(true, 1460.f, 1640.f, 2300.f);
+		Expect(Show->SneakAt > Never && Show->PanicAt > Never, "the firs don't come after a wipeout");
+		Me.Fall = .5f; Drive(true, 1645.f, 1700.f, 2300.f);
+		Expect(Show->TubAt <= Never, "the tub starts for a player who is falling");
+		Me.Fall = 0.f; Drive(true, 1725.f, 1760.f, 2300.f);
+		Expect(Show->TubAt > Never, "put back close to the jump, the player misses the tub");
+		// Put down behind the paper isn't driving through it. Sliding through it on the side is.
+		At(1800.f, 2300.f); At(1845.f, 2300.f);
+		Expect(Show->TornAt <= Never, "a car put down behind the paper tears it");
+		Me.Down = 1.f; Drive(true, 1815.f, 1845.f, 2300.f);
+		Expect(Show->TornAt > Never, "a car slides through the paper and it stays whole");
+		Me.Down = 0.f;
+
+		// ---- high over the paper: it stays, and so it does for the rest of the race
+		Fresh();
+		Me.Spot.Above = 6.f; Drive(true, 1700.f, 1850.f, 2300.f); Me.Spot.Above = 0.f;
+		Expect(Show->WokeAt > Never && Show->TornAt <= Never, "a jump over the paper tears it");
+
+		// ---- F1's other way, and a race without a player: the first car starts them
+		Fresh(); APipeDreamShows::bWaitForPlayer = false;
+		Drive(false, 1300.f, 1900.f, 900.f);
+		for (int32 i = 0; i < 60; ++i) At(900.f, 1900.f);
+		Expect(Show->TubAt > Never && Show->PanicAt > Never && Show->WokeAt > Never && Show->TornAt > Never, "F1 can't bring the first car back");
+		APipeDreamShows::bWaitForPlayer = true;
+		Fresh(); const int32 Mine = D->PlayerId; D->PlayerId = -1;
+		Drive(false, 1300.f, 1900.f, 900.f);
+		Expect(Show->TubAt > Never && Show->PanicAt > Never && Show->WokeAt > Never && Show->TornAt > Never, "without a player nobody starts them");
+		D->PlayerId = Mine;
 	}
 
 	static void TestSprintAfterWin(const std::string&)
@@ -5526,6 +5723,106 @@ namespace
 		Expect(ReadRaw(Dir + "/Round.json").find("888") != std::string::npos, "with the newest round in it");
 	}
 
+	enum class EWayOut { Menu, Window, Level };
+	/** The level goes as Unreal takes it: first the news, then one actor after the other. The crowd first and the controller last is the order that crashed 13.8's first build. */
+	static void EndLevel(UWorld* W, EWayOut How, bool bControllerFirst)
+	{
+		W->bIsTearingDown = true;
+		FWorldDelegates::OnWorldBeginTearDown.Broadcast(W);
+		std::vector<AActor*> All = W->Actors_;
+		AActor* PC = W->GetFirstPlayerController();
+		std::erase(All, PC);
+		All.insert(bControllerFirst ? All.begin() : All.end(), PC);
+		for (AActor* A : All)
+		{
+			if (!A || A->bGoing_) continue;
+			A->bGoing_ = true;
+			if (A->bBegun_) A->EndPlay(How == EWayOut::Level ? EEndPlayReason::LevelTransition : EEndPlayReason::Quit);
+		}
+	}
+
+	/** Closes a round between two waves while the disk is slow and an older save is still on its way. The file must hold the field as it stood right before, with all of it. */
+	static void TestWayOut(EWayOut How, bool bControllerFirst)
+	{
+		const std::string Dir = TempDir("way_out");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		UWorld* W = R->GetWorld();
+		auto* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* M = PC->Menu();
+		M->Round = R;
+		M->Pick = P->Loadout();
+		FRoundSave& S = FRoundSave::Get();
+		SlowDisk(SlowStep);
+		FRoundSave::Example(*R);
+		for (int32 i = 0; i < 30; ++i) R->Surfers->Spawn(i % 3 ? "Surfer" : "BalloonSeller", 0, 30.f + i, 0.f, 1.f, 1.f);
+		R->Surfers->Spawn("SurfVan", 0, 20.f, 0.f, 1.f, 1.f);
+		Expect(FRoundSave::CanKeep(*R) && R->AllTowers().Num() > 0, "a round between two waves, with towers and surfers on the field");
+		R->Xp = 1001; S.Keep(*R, *P);
+		Expect(FSaveWriter::Get().IsBusy(), "an older save is still being written");
+		R->Xp = 4321;
+		const FString Field = FSafeFile::MakeText(FRoundSave::Picture(*R, *P));
+
+		if (How == EWayOut::Menu) M->SaveAndLeave();
+		else
+		{
+			GClosing_ = How == EWayOut::Window;
+			EndLevel(W, How, bControllerFirst);
+			// Whatever still asks now would see half a round.
+			R->Xp = 9; S.Keep(*R, *P);
+			if (How == EWayOut::Window) { P->Deinitialize(); FCoreDelegates::OnPreExit.Broadcast(); }
+		}
+		Expect(How == EWayOut::Level || !FSaveWriter::Get().IsBusy(), "the way out waits for the file");
+		FSaveWriter::Get().Wait();
+		GClosing_ = false;
+		FSafeFile F(TEXT("Round"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> O = F.Load(Found);
+		const TSharedPtr<FJsonObject>* Kept = nullptr;
+		if (Found != FSafeFile::EFound::Good || !O->TryGetObjectField(TEXT("round"), Kept)) { Expect(false, "a whole save on the disk"); return; }
+		TSharedPtr<FJsonObject> Was;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Field), Was) && Was, "the field can be read back");
+		if (!Was) return;
+		Expect((*Kept)->GetIntegerField(TEXT("xp")) == 4321, "the newest state, not the one from before");
+		for (const auto& V : Was->Values)
+		{
+			const TSharedPtr<FJsonValue> New = (*Kept)->TryGetField(FString(V.Key));
+			Expect(New && FJsonValue::CompareEqual(*V.Value, *New), "the file has the field's " + ToUtf8(*FString(V.Key)));
+		}
+		Expect((*Kept)->Values.Num() == Was->Values.Num(), "and nothing else");
+		const TSharedPtr<FJsonObject>* Rest = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* Who = nullptr;
+		Expect((*Kept)->TryGetObjectField(TEXT("remaining"), Rest) && (*Rest)->TryGetArrayField(TEXT("surfers"), Who) && Who->Num() == 31, "all 31 surfers are in it");
+	}
+
+	/** A disk that doesn't answer may not keep the game open. */
+	static void TestCloseWithDeadDisk(const std::string&)
+	{
+		const std::string Dir = TempDir("dead_disk");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		FRoundSave::Example(*R);
+		KeepNow(*R, *P);
+		SlowDisk(.6f);
+		const TGuardValue<double> Limit(FSaveWriter::CloseSeconds, .5);
+		R->Xp = 4321; FRoundSave::Get().Keep(*R, *P);
+		GClosing_ = true;
+		const double From = Clock();
+		FRoundSave::Get().Finish();
+		FSaveWriter::Get().Wait();
+		Expect(FSaveWriter::Get().IsBusy() && Clock() - From < .9, "the game gives up on the disk once, not at every wait");
+		FCoreDelegates::OnPreExit.Broadcast();
+		Expect(Clock() - From < .9, "closing doesn't wait for a dead disk again");
+		Expect(FStage::bQuit && FStage::QuitCode == 1, "it ends at once instead of taking the engine from under the writer");
+		GClosing_ = false;
+		FSaveWriter::Get().Wait();
+		Expect(!FSaveWriter::Get().IsBusy(), "without closing it waits as long as it takes");
+	}
+
 	static void TestLeavingWaitsForTheWriter(const std::string&)
 	{
 		const std::string Dir = TempDir("wr_leave");
@@ -5825,6 +6122,30 @@ namespace
 		Expect(!FSaveWriter::Get().IsBusy() && ReadRaw(Dir + "/Profile.json").find("555") != std::string::npos, "closing the game waits for the profile");
 	}
 
+	static void TestStartFreshClearsPendingTimesAndWaitingRound(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("fresh_clean");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast round"); return; }
+		FRoundSave& S = FRoundSave::Get();
+		FRoundSave::Example(*R);
+		KeepNow(*R, *P);
+		Expect(S.Has(*P), "saved round waits before StartFresh");
+		// Simulate an open kept moment/report (guest) and an unwritten pending race time.
+		const TSharedRef<FJsonObject> Snap = FRoundSave::Snap(*R, *P);
+		Expect(S.LoadOther(*R, *P, Snap) && S.HasGuest(), "guest moment is active");
+		P->PendingTimes.Add("SaltRush", 42.5f);
+		P->StartFresh();
+		FSaveWriter::Get().Wait();
+		Expect(!S.Has(*P), "StartFresh must retire the pre-wipe saved round even while a guest moment is active");
+		Expect(P->PendingTimes.IsEmpty(), "StartFresh must clear pending unwritten race times");
+		Expect(ReadRaw(Dir + "/Profile.json").find("raceTimesToWrite") == std::string::npos, "fresh Profile.json must not carry pre-wipe pending race times");
+		// Reloading from disk must not resurrect the old saved round either.
+		S.bRead = false; S.Held.Reset();
+		Expect(!S.Has(*P), "reloaded Round.json must stay empty after StartFresh");
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); const char* OtherMap = nullptr; };
 
 	static bool RunForked(const FCase& C, const std::string& Repo, bool bSlow)
@@ -5883,6 +6204,7 @@ namespace
 
 #include "RandomBuilding.inl"
 #include "ContinueMinute.inl"
+#include "CheckpointWork.inl"
 #include "ExchangeRound.inl"
 }
 
@@ -5892,12 +6214,17 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 	FStage::Wake(Repo);
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 
+	if (OnlyCase == "checkpoint_cost")
+		return RunForked({ "checkpoint_cost", true, [](const std::string&) { CheckpointWork::Measure(true); } }, Repo, false) ? 0 : 1;
 	if (OnlyCase == "exchange_round")
 		return RunForked({ "exchange_round", true, ExchangeRound }, Repo, false) ? 0 : 1;
 	if (OnlyCase == "continue_minute")
 		return RunForked({ "continue_minute", true, ContinueMinute::Test }, Repo, false) ? 0 : 1;
 
 	const std::vector<FCase> Cases = {
+		{ "checkpoint_work", true, [](const std::string&) { CheckpointWork::Measure(false); } },
+		{ "checkpoint_in_flight", true, CheckpointWork::InFlight },
+		{ "checkpoint_interrupted", true, CheckpointWork::Interrupted },
 		{ "safefile_roundtrip", false, TestSafeFileRoundtrip },
 		{ "safefile_empty_and_heal", false, TestSafeFileEmptyAndHeal },
 		{ "safefile_truncated_main", false, TestSafeFileTruncatedMain },
@@ -5922,6 +6249,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
 		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
 		{ "pipe_dream_starts", true, TestPipeDreamStarts },
+		{ "pipe_dream_waits", true, TestPipeDreamWaits },
 		{ "race_report", true, TestRaceReport },
 		{ "flood_without_window", true, TestFloodWithoutWindow },
 		{ "sprint_after_win", true, TestSprintAfterWin },
@@ -5991,6 +6319,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_empty_and_truncated", true, TestRoundSaveEmptyAndTruncated },
 		{ "roundsave_interrupted_move_recovery", true, TestRoundSaveInterruptedMoveRecovery },
 		{ "roundsave_huge_endless_extra", true, TestRoundSaveHugeEndlessExtra },
+		{ "roundsave_large_endless_damage", true, TestRoundSaveLargeEndlessDamage },
 		{ "roundsave_wrong_and_huge_values", true, TestRoundSaveWrongAndHugeValues },
 		{ "roundsave_corrupt_cashin_protects_profile", false, TestRoundSaveCorruptCashInProtectsProfile },
 		{ "roundsave_corrupt_result_and_negative_merge", true, TestRoundSaveCorruptResultAndNegativeMerge },
@@ -6014,6 +6343,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "tunepanel_rules", false, TestTunePanelRules },
 		{ "tunepanel_every_race_has_its_numbers", false, TestTunePanelEveryRaceHasItsNumbers },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
+		{ "tunepanel_stale_new_cleanup", false, TestTunePanelStaleNewCleanup },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
 		{ "tunepanel_camfov_empty_and_lifecycle", false, TestTunePanelCamFovEmptyAndLifecycle },
 		{ "hats_roundtrip_and_corrupt", false, TestHatsRoundtripAndCorrupt },
@@ -6035,6 +6365,12 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "beside_set_aside_waits", false, TestSetAsideWaitsForTheWriter },
 		{ "beside_both_files_closed_in_the_middle", true, TestBothFilesClosedInTheMiddle },
 		{ "beside_closed_in_the_middle", true, TestClosedInTheMiddleOfWriting },
+		{ "way_out_menu", true, [](const std::string&) { TestWayOut(EWayOut::Menu, false); } },
+		{ "way_out_window_crowd_first", true, [](const std::string&) { TestWayOut(EWayOut::Window, false); } },
+		{ "way_out_window_controller_first", true, [](const std::string&) { TestWayOut(EWayOut::Window, true); } },
+		{ "way_out_level_crowd_first", true, [](const std::string&) { TestWayOut(EWayOut::Level, false); } },
+		{ "way_out_level_controller_first", true, [](const std::string&) { TestWayOut(EWayOut::Level, true); } },
+		{ "close_with_dead_disk", true, TestCloseWithDeadDisk },
 		{ "continue_rng_and_mainroad_preserved", true, TestContinueRngAndMainRoadPreserved },
 		{ "continue_drive", true, TestContinueDrive },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
@@ -6114,6 +6450,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "random_building_endless", true, [](const std::string&) { PlayRandomBuilding("Coast", 3); } },
 		{ "random_building_pairs", true, [](const std::string&) { PlayRandomBuilding("Coast", 29); } },
 		{ "random_building_redwater", true, [](const std::string&) { PlayRandomBuilding("Redwater", 1); }, "Redwater" },
+		{ "random_building_redwater_endless", true, [](const std::string&) { PlayRandomBuilding("Redwater", 843); }, "Redwater" },
 		{ "random_building_dam", true, [](const std::string&) { PlayRandomBuilding("Dam", 5); }, "Dam" },
 		{ "random_building_airport", true, [](const std::string&) { PlayRandomBuilding("Airport", 9); }, "Airport" },
 		{ "random_building_corn", true, [](const std::string&) { PlayRandomBuilding("Corn", 11); }, "Corn" },
@@ -6122,6 +6459,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "random_building_ski", true, [](const std::string&) { PlayRandomBuilding("Ski", 21); }, "Ski" },
 		{ "random_building_more", true, [](const std::string&) { const char *Many = std::getenv("HARNESS_BUILDING_SEEDS"), *From = std::getenv("HARNESS_BUILDING_FROM"); const int32 First = From ? std::atoi(From) : 100; for (int32 i = 0; Many && i < std::atoi(Many) && Failures.empty(); ++i) for (const char* Map : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" }) if (Failures.empty() && fs::exists(MapsFolder + "/" + Map + ".bin")) PlayRandomBuilding(Map, First + i); } },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
+		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

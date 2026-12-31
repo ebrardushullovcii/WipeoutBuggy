@@ -69,6 +69,8 @@ private:
 	void Point(FName Spot);
 	void Then(TFunction<void()> Do) { Typing.Add(MoveTemp(Do)); }
 	void Fill();
+	/** The second half. As one function it got too big for the compiler on Windows (C4883). */
+	void FillRest();
 	/** In MenuBook.cpp. */
 	void FillBook();
 	/** The island map, quick purchases and goal confirmation. */

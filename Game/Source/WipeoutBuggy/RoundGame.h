@@ -101,6 +101,8 @@ struct FRoundNews
 	double Evolved = -100;
 	FName EvolvedWhat;
 	FVector TankHitFrom = FVector::ZeroVector;
+	/** Enemy responsible for the last health jolt. No pointer survives a crowd update. */
+	FName CarHitBy;
 	int32 TowerHitIndex = INDEX_NONE;
 	float CarDamage = 0, TowerDamage = 0, ItemDamage = 0, TankLost = 0, CarLost = 0;
 	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
@@ -378,7 +380,7 @@ public:
 	/** The world stands still while the player picks 1 of 3. */
 	void Freeze(bool bOn);
 	bool IsPicking() const { return bLooting; }
-	void HealCar(float By) { Health = FMath::Min(Health + By, MaxHealth); }
+	void HealCar(float By) { if (!IsOver() && By > 0.f) Health = FMath::Min(Health + By, MaxHealth); }
 	/** The Fire brigade's buckets. Nothing else ever puts water back into the tank. */
 	void FillTank(float By);
 	/** From the towers: how much faster the weapons fire now, and how much harder they hit while the car flies. */
@@ -460,6 +462,8 @@ public:
 	void RemoveTower(ATowerActor& T);
 	TArray<FTornado> Tornadoes;
 	int32 Xp = 0;
+	/** Clamantha was sold while Xp was below zero, so the debt that stays isn't a bug. */
+	bool bUsedCredit = false;
 	FRoundNews News;
 	/** -Round plays by itself; the screens read this to stay out of the way. */
 	bool bQuiet = false;

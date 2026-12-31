@@ -24,6 +24,8 @@ struct FMapKeep
 	void operator()(const TCHAR* Name, float& V, float Least = -1e7f, float Most = 1e7f);
 	void operator()(const TCHAR* Name, double& V, double Least = -1e9, double Most = 1e9);
 	void operator()(const TCHAR* Name, FName& V);
+	/** For names resolved before a detached snapshot leaves the game thread. */
+	void PutText(const TCHAR* Name, const FString& Text) { To->SetStringField(Name, Text); }
 	void operator()(const TCHAR* Name, FVector2f& V);
 	void operator()(const TCHAR* Name, FVector& V);
 	void operator()(const TCHAR* Name, FQuat& V);

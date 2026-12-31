@@ -2,6 +2,7 @@
 .SYNOPSIS
   Compiles the game code. Add -Package to also make the playable build and the desktop shortcut.
   Add -Shipping to build and package the fast Shipping configuration (Development stays the default for tests and logs).
+  Packaging Shipping needs the release number for the title: $env:WB_DISPLAY_VERSION = '13.8'
   -Package -DesktopShipping checks a Development build first, then checks and promotes Shipping from the same commit.
   Packaging defaults to -FullCook. Use -Iterative only with -Package for local Development builds.
   With -NoSwap the new build waits in PackagedNew and the desktop version stays as it is.
@@ -28,6 +29,7 @@ if ($DesktopShipping) {
   if (-not $Package -or $GameOnly -or $SkipCompile -or $Iterative -or $SingleFile -or $Check -or $Swap) {
     throw 'Use -Package -DesktopShipping for two full builds, with optional -NoSwap or -NoSpeed.'
   }
+  $null = Get-ReleaseNumber -Needed
   $revision = Get-CleanRevision
   # The first invocation ends before any swap. Keep its binaries for diagnostic tools that need the engine log.
   & $PSCommandPath -Package -NoSwap -NoSpeed:$NoSpeed -Engine $Engine -Jobs $Jobs -FailFast:$FailFast -CrashReporter:$CrashReporter
@@ -35,6 +37,8 @@ if ($DesktopShipping) {
   Keep-Development $new $dev
   $Shipping = $true
 }
+# Before anything takes time: a package for players needs its number.
+if ($Package) { $null = Get-ReleaseNumber -Needed:$Shipping }
 $batch = "$Engine\Engine\Build\BatchFiles"
 $config = if ($Shipping) { 'Shipping' } else { 'Development' }
 # On 25 December, 29 compiler processes used 0.6 to 1.4 GB of RAM each, with about 1.6 to 2.2 GB committed per process.

@@ -145,7 +145,11 @@ namespace Sign
 		for (TPair<FString, FLoaded>& P : Pictures)
 		{
 			FLoaded& L = P.Value;
-			if (L.bKeep || !L.Texture.IsValid()) continue;
+			if (L.bKeep) continue;
+			// A menu can close between requesting the picture and drawing it.
+			// In that case Find never moved the loaded asset from Coming to Texture.
+			L.Coming.Reset();
+			if (!L.Texture.IsValid()) continue;
 			L.Brush->SetResourceObject(nullptr); L.Brush->DrawAs = ESlateBrushDrawType::NoDrawType;
 			L.Texture.Reset();
 		}

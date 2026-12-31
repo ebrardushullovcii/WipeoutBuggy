@@ -4,6 +4,7 @@
 #include "NameSpelling.h"
 #include "PathLines.h"
 #include "SeeCar.h"
+#include "DrivingEffects.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -985,12 +986,23 @@ void SRoundScreens::LifeRing(const FPainter& P) const
 {
 	const float Hp = Round->CarHealth() / FMath::Max(Round->CarMax(), 1.f) * 100.f;
 	const bool bLow = Hp <= 30.f;
-	const float Jolt = Round->Crowd()->Clock() - Round->News.CarHit < .3 ? Beat(Now * 90.0) * 6.f : bLow ? Beat(Now * 24.0) * 2.f : 0.f;
+	const double SinceHit = Round->Crowd()->Clock() - Round->News.CarHit;
+	const float Jolt = SinceHit < .3 ? Beat(Now * 90.0) * 6.f : bLow ? Beat(Now * 24.0) * 2.f : 0.f;
 	const FVector2f Ring(26 + Jolt, H - 26 - 208);
 	P.Piece(FString::Printf(TEXT("life-ring-%d"), FMath::Clamp(FMath::CeilToInt(Hp / 12.5f), 0, 8)), Ring, { 208, 208 });
 	if (bLow) P.Circle(Ring + FVector2f(104, 104), 58, DarkRed);
 	P.Image(FChallenges::Icon(Round->DriverName(), true, bLow), Ring + FVector2f(44, 40), { 121, 121 });
 	P.Text(FString::FromInt(FMath::CeilToInt(Hp - .01f)), Ring + FVector2f(104, 156), EFont::Black, 58, Cream, EAlign::Center, 5);
+	// One face on the rim, never a second sign across the road. Map hazards have no enemy portrait.
+	if (FDrivingEffects::bOn && FDrivingEffects::bHitSource && SinceHit >= 0. && SinceHit < 1.25
+		&& FGameData::Get().Enemies.Contains(Round->News.CarHitBy))
+	{
+		const FVector2f Spot = Ring + FVector2f(175, 36);
+		const FPainter Badge = P.Faded(float(FMath::Min(1., (1.25 - SinceHit) * 5.)));
+		Badge.Circle(Spot, 42.f, Red, 5.f, Ink);
+		Badge.Image(EnemyIcon(Round->News.CarHitBy), Spot - FVector2f(36, 36), { 72, 72 });
+		P.Layer = Badge.Layer;
+	}
 }
 
 void SRoundScreens::XpCount(const FPainter& P, float Down) const

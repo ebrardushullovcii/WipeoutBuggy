@@ -95,6 +95,7 @@ void SEndlessScreen::Open(bool bOn)
 {
 	const AEndless* E = Mine();
 	if (bOn == bOpen || (bOn && (!E || !E->CanSwap()))) return;
+	Spots.ForgetButtons();
 	bOpen = bOn;
 	bMoving = bSure = false; Lean = FVector2f::ZeroVector; Chosen = nullptr;
 	if (!Owner.IsValid() || !Owner->GetRound()) return;
@@ -115,6 +116,7 @@ void SEndlessScreen::Open(bool bOn)
 
 void SEndlessScreen::Turn(bool bToTowers)
 {
+	Spots.ForgetButtons();
 	bTowers = bToTowers; bMoving = bSure = false;
 	Round->Noise2D("Click");
 	if (!bTowers) { Spots.Focus(Spot(TEXT("Slot"), Picked)); return; }
@@ -124,7 +126,7 @@ void SEndlessScreen::Turn(bool bToTowers)
 
 void SEndlessScreen::Back()
 {
-	if (bMoving) { bMoving = false; Round->Noise2D("Click"); return; }
+	if (bMoving) { bMoving = false; Spots.ForgetButtons(); Round->Noise2D("Click"); return; }
 	Open(false);
 }
 
@@ -568,6 +570,7 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 			if (!Me || !Chosen.IsValid() || !Me->Move(*Chosen, s)) { Round->Noise2D("Denied"); return; }
 			bMoving = false;
 			Chosen = Round->TowerAt(s); // it was built anew there
+			Spots.ForgetButtons();
 			Spots.Focus(Spot(TEXT("Tower"), Chosen->Index));
 		} });
 	}
@@ -620,7 +623,7 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 	Button(P, "Move", TEXT("Move it, for free"), FKey(), FKey(), Low, EPlate::Teal, [this]
 	{
 		if (FBuildRules::Count(*Round) >= Round->Map().Sites.Num()) { Round->Noise2D("Denied"); return; } // no empty square
-		bMoving = true; Round->Noise2D("Click");
+		bMoving = true; bSure = false; Spots.ForgetButtons(); Round->Noise2D("Click");
 	});
 	const int32 Back2 = E->Refund(*T);
 	if (bSure && !Spots.Is("Sell")) bSure = false;
@@ -632,6 +635,7 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 		AEndless* Me = Mine();
 		if (!Me || !Chosen.IsValid() || !Me->Sell(*Chosen)) { Round->Noise2D("Denied"); return; }
 		Chosen = nullptr;
+		Spots.ForgetButtons();
 		for (ATowerActor* Item : Round->AllTowers()) if (Item && !MergedTowers::IsMerged(*Item)) { Chosen = Item; break; }
 		Spots.Focus(Chosen.IsValid() ? Spot(TEXT("Tower"), Chosen->Index) : FName("TabTowers"));
 	});

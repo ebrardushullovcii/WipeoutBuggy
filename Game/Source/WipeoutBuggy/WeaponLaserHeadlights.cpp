@@ -1,6 +1,8 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "DrivingEffects.h"
 #include "TunePanel.h"
+#include "RoundGame.h"
 #include "WeaponTwinPart.h"
 
 /**
@@ -436,6 +438,8 @@ private:
 		const double T = Now();
 		const float Time = FMath::Fmod(Clock(), FMath::Max(ClipSeconds("RainbowBeam_1", "Beam_Run"), 0.05f)), Wide = Tuned(MirrorWide), Bright = Tuned(MirrorFlash), Pops = ClipSeconds("BounceFlash", "Flash_Pop");
 		const FVector Eye = Car()->CameraPlace().GetLocation();
+		const FViewCull* View = !Zigzags.IsEmpty() && FDrivingEffects::bOn && FDrivingEffects::bWeaponBeams && !Round().IsBuilding()
+			? &FViewCull::Current(Fx().GetWorld()) : nullptr;
 		for (FZigzag& Z : Zigzags)
 		{
 			if (Z.Path.IsEmpty()) continue;
@@ -448,7 +452,9 @@ private:
 				// It shoots over to him within one note.
 				const float Age = float(T - P.Born);
 				const FVector D = (P.To - From) * FMath::Clamp((Age + 0.02f) / Beat, 0.1f, 1.f);
-				Put(Colors[i % 6], FTransform(Along(D), From, FVector(Slim, FMath::Max(D.Size() / StretchLong, 0.01), Slim)), "Beam_Run", Time, &P.Memo);
+				// The glass around the core is 92 cm across. Preserve the original fade at the end of each bounce.
+				const float RadiusScale = View ? Slim * FDrivingEffects::Beam(*View, From, From + D, 92.f * Wide) : Slim;
+				Put(Colors[i % 6], FTransform(Along(D), From, FVector(RadiusScale, FMath::Max(D.Size() / StretchLong, 0.01), RadiusScale)), "Beam_Run", Time, &P.Memo);
 				const FVector ToEye = (Eye - P.To).GetSafeNormal();
 				if (P.Host && Age >= Beat && Age - Beat < Pops && Bright > 0.f) Put("BounceFlash", FTransform(Along(ToEye), P.To + ToEye * 40., FVector(Bright)), "Flash_Pop", Age - Beat, &P.Bend);
 				From = P.To;

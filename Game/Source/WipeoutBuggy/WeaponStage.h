@@ -2,6 +2,7 @@
 
 #include "Crowd.h"
 #include "FxField.h"
+#include "DrivingEffects.h"
 #include "WeaponCalm.h"
 #include "WeaponClear.h"
 #include "WeaponDriversView.h"
@@ -58,6 +59,8 @@ struct FWeaponStage
 	static void Twister(AFxField& Fx, const FVector& Ground, float Radius, float High, float Spin, const FLinearColor& Deep, const FLinearColor& Light, float Strong = Twist(), float Thick = 1.f)
 	{
 		constexpr int32 Jets = 5, Parts = 4;
+		// Leave the footprint and the far side of the funnel visible when its near wall sweeps over the lens.
+		const bool bNear = FDrivingEffects::bOn && FDrivingEffects::bNearJets;
 		for (int32 i = 0; i < Jets; ++i)
 		{
 			const auto Along = [&](float H)
@@ -68,7 +71,7 @@ struct FWeaponStage
 			for (int32 k = 0; k < Parts; ++k)
 			{
 				const FVector From = Along(float(k) / Parts), To = Along(float(k + 1) / Parts);
-				const float Seen = FMath::SmoothStep(400.f, 900.f, float(FMath::PointDistToSegment(FWeaponShow::Eye, From, To)));
+				const float Seen = FMath::SmoothStep(bNear ? 950.f : 400.f, bNear ? 1650.f : 900.f, float(FMath::PointDistToSegment(FWeaponShow::Eye, From, To)));
 				if (Seen > 0.f) Fx.LightBeam(From, To, FMath::Min(Radius * 0.035f, 32.f) * Thick * (1.f + 0.25f * k), i % 2 ? Light * 0.7f : Deep, 0.35f * Strong, FMath::Min((0.55f - 0.09f * k) * Strong * Seen, 0.95f));
 			}
 		}

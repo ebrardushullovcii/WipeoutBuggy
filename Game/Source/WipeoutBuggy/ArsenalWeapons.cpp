@@ -113,8 +113,12 @@ bool AArsenal::FireSharks(const FShot& W)
 		if (bTastes && List.Num() > W.Count) List.RemoveSingleSwap(S);
 		if (S->bDead) continue;
 		if (!Sharks.IsValidIndex(i)) { for (FSurfer* O : Near(S->Flat(), W.Radius, W)) Strike(*O, W.Damage, W); continue; }
+		const int32 Id = S->Id;
+		if (!Sharks[i].bBit) BiteNow(Sharks[i]);
+		if (Round->IsOver() || !Sharks.IsValidIndex(i)) return true;
+		S = Who(Id);
+		if (!S || S->bDead) continue;
 		FShark& K = Sharks[i];
-		if (!K.bBit) BiteNow(K);
 		K.W = W; K.T = 0.f; K.bBit = false; K.Target = S->Id; K.From = K.At; K.Aim = S->Pos;
 	}
 	return true;
@@ -1288,7 +1292,7 @@ void AArsenal::MoveBirds(float Dt)
 				Say("BallBounce", B.At, 1.f, 1.35f);
 			if (!Birds.IsValidIndex(i)) return;
 		}
-		if (B.Rest.Num() > 200) B.Rest.Reset();
+		if (B.Rest.Num() > 200) for (auto It = B.Rest.CreateIterator(); It; ++It) if (It.Value() <= T) It.RemoveCurrent();
 	}
 	if (FGun* G = Guns.Find("InflatableFlamingo")) G->Fired = T;
 }

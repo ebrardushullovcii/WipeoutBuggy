@@ -1,5 +1,6 @@
 #include "PipeDreamShows.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "BuggyPawn.h"
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -92,6 +93,7 @@ void APipeDreamShows::BeginPlay()
 	if (bTub) for (const FName N : { FName("PipeTub"), FName("PipeTub_Kip") }) Art.Need(N);
 	if (bFirs) for (const FFir& F : Firs) Art.Need(F.Piece);
 	if (bToll) for (const FName N : { FName("TollBooth"), FName("TollPaper") }) Art.Need(N);
+	PrepareCrossing();
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("RockStop")) Rocks.Add(*It);
 	// In the booth's own space, from its README: from -3.65, -3.92 to 4.35, 2.61, and 8 m high.
 	Booth->SetBoxExtent(FVector(400., 326.5, 400.));
@@ -101,7 +103,9 @@ void APipeDreamShows::BeginPlay()
 
 void APipeDreamShows::Reset()
 {
-	TubAt = SneakAt = FreezeAt = PanicAt = WokeAt = TornAt = Never;
+	CrossAt = TubAt = SneakAt = FreezeAt = PanicAt = WokeAt = TornAt = Never;
+	bPlayerTore = false;
+	ToPaperWas.Reset();
 	for (FVector& F : Feet) F = FVector(1e9);
 }
 
@@ -117,16 +121,91 @@ void APipeDreamShows::Tick(float Dt)
 	// A new race, or one that starts somewhere else: the clock jumps.
 	if (FMath::Abs(Clock - Was - Dt) > 0.5f) { Was = Clock; Reset(); }
 	Watch();
+	WatchPaper();
 	Art.Begin();
 	if (bTub && bTubOn) ShowTub();
 	if (bFirs && bFirsOn) ShowFirs();
 	if (bToll && bTollOn) ShowToll();
 	Art.End();
+	if (bCrossing)
+	{
+		Crossing.Begin();
+		if (bCrossingOn) ShowCrossing();
+		Crossing.End();
+	}
 	const bool bSolid = bToll && bTollOn && bBoothSolid;
 	if (bSolid != (Booth->GetCollisionEnabled() != ECollisionEnabled::NoCollision)) Booth->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 }
 
-bool APipeDreamShows::Counts(const FRacer& X) const { return X.Down <= 0.f && X.Fall <= 0.f && (!bWaitForPlayer || X.bPlayer); }
+// The two high pipes stop on either side of the second breakaway span.
+// Measure from the fixed bridge station, never from the piece that drops.
+void APipeDreamShows::PrepareCrossing()
+{
+	if (!Track || Track->BuiltLength <= 0.f || !Track->Bridges.IsValidIndex(1)) return;
+	FVector Along;
+	const FVector Centre = Track->At(Track->Bridges[1], 0.f, -1, &Along) + FVector(0., 0., 1470.);
+	const FVector Across = (FVector::UpVector ^ Along).GetSafeNormal();
+	JetMouth = Centre - Across * 3070.;
+	JetEnd = Centre + Across * 2940.;
+	Crossing.Setup(this, TEXT("props.json"), true);
+	Crossing.SetShadows(false);
+	for (FName Piece : { FName("Water_Jet"), FName("Jet_Splash"), FName("PoolCaptain"), FName("PoolDuckling") })
+	{
+		if (!Crossing.HasModel(Piece)) return;
+		Crossing.Need(Piece);
+	}
+	bCrossing = true;
+}
+
+void APipeDreamShows::ShowCrossing()
+{
+	if (Race->GetPhase() != ERacePhase::Race) return;
+	if (CrossAt == Never)
+	{
+		const FRacer* Driver = Race->GetPlayer();
+		if (!Driver) return;
+		const float To = Track->Bridges[1] - Driver->Spot.S;
+		if (To < 0.f || To > FMath::Clamp(float(Driver->Vel.Size2D()) * .068f, 135.f, 170.f)) return;
+		CrossNow();
+	}
+	const float T = Clock - CrossAt;
+	// A 60 m flight in 2.45 s, falling at 9.81 m/s². The last duck misses the
+	// others by a beat. The back of the stream follows it into the far pipe.
+	constexpr float Flight = 2.45f, Stop = 3.85f;
+	if (T < 0.f || T > Stop + Flight + .3f) return;
+	const FVector Span = JetEnd - JetMouth;
+	const auto At = [&](float U)
+	{
+		return JetMouth + Span * U + FVector(0., 0., 490.5 * Flight * Flight * U * (1.f - U));
+	};
+	const auto Aim = [](const FVector& D) { return FRotationMatrix::MakeFromYZ(D, FVector::UpVector).ToQuat(); };
+	const float Front = T / Flight, Back = (T - Stop) / Flight;
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const float A = FMath::Max(Back, i / 8.f), B = FMath::Min(Front, (i + 1) / 8.f);
+		if (B - A < .003f) continue;
+		const FVector Start = At(A), D = At(B) - Start;
+		Crossing.Put("Water_Jet", FTransform(Aim(D), Start, FVector(5., D.Size() / 1000., 5.)), "Jet_Run", T + .03f * i, &Stream[i]);
+	}
+	if (T >= Flight)
+	{
+		const float Size = 4.f * PipeDreamFacts::Smooth((T - Flight) / .12f) * PipeDreamFacts::Smooth((Stop + Flight + .3f - T) / .3f);
+		if (Size > .01f) Crossing.Put("Jet_Splash", FTransform(Aim(-Span), JetEnd, FVector(Size)), "Splash_Loop", T, &Spray);
+	}
+	constexpr float Starts[] = { .55f, 1.14f, 1.67f, 2.20f, 3.3f };
+	for (int32 i = 0; i < 5; ++i)
+	{
+		const float U = (T - Starts[i]) / Flight;
+		if (U <= 0.f || U >= 1.f) continue;
+		const float Up = PipeDreamFacts::Smooth(FMath::Min(U, 1.f - U) * 11.f);
+		const FVector Tangent = Span + FVector(0., 0., 490.5 * Flight * Flight * (1.f - 2.f * U));
+		const FTransform Pose(Aim(Tangent), At(U) + FVector(0., 0., 60. * Up), FVector(Up * (i == 0 ? 1.55 : 1.05)));
+		if (i == 0) Crossing.Put("PoolCaptain", Pose, "Captain_Salute", FMath::Max(0.f, U * Flight - .75f), &Ducks[i]);
+		else Crossing.Put("PoolDuckling", Pose, "Duckling_Idle", T + i * .2f, &Ducks[i]);
+	}
+}
+
+bool APipeDreamShows::Counts(const FRacer& X) const { return X.Down <= 0.f && X.Fall <= 0.f && (!bWaitForPlayer || X.bPlayer || !Race->GetPlayer()); }
 
 void APipeDreamShows::Watch()
 {
@@ -161,14 +240,54 @@ void APipeDreamShows::Watch()
 			if (PanicAt <= Never && ToForest <= Panic) PanicAt = Clock;
 		}
 
-		// The guard and his paper. After it, nobody sets it off any more.
+		// The guard. Behind his paper nobody wakes him any more.
 		const float ToPaper = Sheet - S - CarNose;
-		if (ToPaper > -20.f)
-		{
-			if (WokeAt <= Never && ToPaper <= Speed * Num("TollWakeSeconds")) WokeAt = Clock;
-			if (TornAt <= Never && ToPaper <= 0.f && X.Spot.Above < PaperHigh) TornAt = Clock;
-		}
+		if (ToPaper > -20.f && WokeAt <= Never && ToPaper <= Speed * Num("TollWakeSeconds")) WokeAt = Clock;
 	}
+}
+
+bool APipeDreamShows::PaperInSight(const FRacer& Me, float Ahead) const
+{
+	if (Ahead > Num("TollUnseenMetres")) return false;
+	if (Ahead < 60.f) return true;
+	// Hills and rocks hide it, and one end of it showing is enough to see it.
+	const FVector Eye = Me.Car->CameraPlace().GetLocation(), Middle = ToGame(PaperX, PaperY, PaperZ), Across = Turned(TollYaw).GetAxisX();
+	FCollisionQueryParams Q;
+	Q.AddIgnoredActor(this);
+	for (const double Side : { 0., -1200., 1200. })
+	{
+		FHitResult Hit;
+		if (!GetWorld()->LineTraceSingleByObjectType(Hit, Eye, Middle + Across * Side + FVector(0, 0, 350), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) return true;
+	}
+	return false;
+}
+
+void APipeDreamShows::WatchPaper()
+{
+	const TArray<FRacer>& All = Race->GetRacers();
+	const float Sheet = FRaceFeel::Station(PaperStation);
+	const FRacer* Me = Race->GetPlayer();
+	const bool bFirstLook = ToPaperWas.Num() != All.Num();
+	if (bFirstLook) ToPaperWas.Init(-1.f, All.Num());
+	bool bClear = true;
+	for (int32 i = 0; i < All.Num(); ++i)
+	{
+		const FRacer& X = All[i];
+		// In a shortcut or on the way back from a fall, nobody touches it.
+		const bool bThere = X.Spot.Cut < 0 && X.Fall <= 0.f;
+		const float To = bThere ? Sheet - X.Spot.S - CarNose : -1.f, From = ToPaperWas[i];
+		ToPaperWas[i] = To;
+		if (bThere && To < 25.f && To > -15.f) bClear = false;
+		// Through it, and not put down behind it. A car that lies on its side and slides tears it too.
+		if (bFirstLook || !bThere || From <= 0.f || To > 0.f || From - To > 15.f) continue;
+		const bool bUnder = X.Spot.Above < PaperHigh;
+		if (X.bPlayer) bPlayerTore = true; // over it or through it: from now on it stays as it is
+		if (bUnder && TornAt <= Never) TornAt = Clock;
+	}
+	// A rival tore it before the player got there. The guard has put up another one by then, but never while the player looks or a car is close.
+	if (!bWaitForPlayer || !Me || bPlayerTore || TornAt <= Never || Clock - TornAt < 3.f || !bClear) return;
+	const float Ahead = Sheet - Me->Spot.S - CarNose;
+	if (Ahead > 0.f && !PaperInSight(*Me, Ahead)) TornAt = Never;
 }
 
 void APipeDreamShows::Say(const ANSICHAR* Sound, const FVector& At, float Volume, float Pitch) const

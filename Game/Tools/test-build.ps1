@@ -21,10 +21,15 @@ function Run-BuildCase($Options, $Expected, $Failure = '') {
   }
 }
 
+$numberBefore = $env:WB_DISPLAY_VERSION; $env:WB_DISPLAY_VERSION = $null
 New-Item -ItemType Directory -Path $root | Out-Null
 try {
   New-Item -ItemType Directory -Path $batch, "$root\Game", "$root\data" | Out-Null
   New-Item -ItemType File -Path $cpp, "$root\data\one.csv", "$root\data\one.bin.gz", "$root\Version.ps1" | Out-Null
+  # The real check of the release number, without the rest of that file.
+  $version = Get-Content -Raw (Join-Path $PSScriptRoot 'Version.ps1')
+  if ($version -notmatch '(?ms)^function Get-ReleaseNumber.*?^}') { throw 'Version.ps1 has no Get-ReleaseNumber.' }
+  Set-Content -LiteralPath "$root\Version.ps1" -Value $Matches[0]
   # Stub the measurement as well. The disposable engine has no editor.
   $driver = Get-Content -Raw (Join-Path $PSScriptRoot 'Build.ps1')
   $driver.Replace('& "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"', '& "$batch\Measure.bat"') | Set-Content -LiteralPath $build
@@ -69,7 +74,15 @@ try {
   Run-BuildCase @{Package=$true; FailFast=$true} @(($editor + $stop + ' *$')) 'Compiling * failed.'
   Run-BuildCase @{DesktopShipping=$true; Package=$true; SkipCompile=$true} @() 'Use -Package -DesktopShipping*'
   Run-BuildCase @{DesktopShipping=$true; Package=$true; Iterative=$true} @() 'Use -Package -DesktopShipping*'
-  Write-Host '14 build script cases passed.'
+  # A package for players needs its number, and that is said before anything is compiled or cooked. Development goes without, as above.
+  Run-BuildCase @{Package=$true; Shipping=$true} @() 'Packaging Shipping needs the release number*'
+  Run-BuildCase @{Package=$true; DesktopShipping=$true} @() 'Packaging Shipping needs the release number*'
+  $env:WB_DISPLAY_VERSION = 'soon'
+  Run-BuildCase @{Package=$true; Shipping=$true} @() 'WB_DISPLAY_VERSION must be*'
+  $env:WB_DISPLAY_VERSION = '13.8'
+  Run-BuildCase @{Package=$true; Shipping=$true; SkipCompile=$true} @('^BuildCookRun .* -prereqs *$') 'Packaging failed.'
+  Write-Host '18 build script cases passed.'
 } finally {
+  $env:WB_DISPLAY_VERSION = $numberBefore
   Remove-Item -LiteralPath $root -Recurse -Force
 }
