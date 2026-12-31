@@ -104,13 +104,15 @@ void ACarDeck::DrawSpots(const ARaceDirector& Race)
 	const auto Near = [Driver](const FVector& At) { return FVector::DistSquared(At, Driver->Pos) < FMath::Square(17000.); };
 	if (bDraw)
 	{
-		for (const FStands& S : Still) if (Near(S.At.GetLocation())) { Spots.Put(S.At, S.Half); bSpots = true; }
+		// Cars and boats are as wide at the bottom as anywhere, so their spot has to reach out from under them.
+		constexpr double Out = 1.4;
+		for (const FStands& S : Still) if (Near(S.At.GetLocation())) { Spots.Put(S.At, S.Half * Out); bSpots = true; }
 		for (int32 i = 0; i < Bays.Num() && i < Moving.Num(); ++i)
 		{
 			if (!Bays[i].Car || !Near(Bays[i].Car->GetActorLocation())) continue;
 			const FTransform At = Bays[i].Car->GetActorTransform();
 			const FVector Size = At.GetScale3D().GetAbs();
-			Spots.Put(FTransform(At.GetRotation(), At.TransformPosition(Moving[i].At.GetLocation())), FVector2D(Moving[i].Half.X * Size.X, Moving[i].Half.Y * Size.Y));
+			Spots.Put(FTransform(At.GetRotation(), At.TransformPosition(Moving[i].At.GetLocation())), FVector2D(Moving[i].Half.X * Size.X, Moving[i].Half.Y * Size.Y) * Out);
 			bSpots = true;
 		}
 	}
