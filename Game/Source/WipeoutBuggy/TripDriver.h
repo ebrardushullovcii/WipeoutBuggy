@@ -20,5 +20,8 @@ struct FTripDriver
 	float Slid = 0.f;
 
 private:
-	float Steer = 0.f, Hand = 0.f, Think = 0.f, Slow = 0.f, Back = 0.f, Slide = 0.f, Rest = 1.f, Next = 0.f, Side = 1.f;
+	float Steer = 0.f, Hand = 0.f, Think = 0.f, Slow = 0.f, Back = 0.f, Slide = 0.f, Rest = 1.f, Next = 0.f, Side = 1.f, Look = 0.f;
+	/** The hump it's heading for, to fly off it. */
+	FVector2D Hump = FVector2D::ZeroVector;
+	bool bHump = false, bRunUp = false;
 };

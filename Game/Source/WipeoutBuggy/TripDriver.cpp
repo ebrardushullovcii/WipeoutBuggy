@@ -25,6 +25,21 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 		const FVector At = Car.GetActorLocation();
 		const FVector2f P(At.X, At.Y);
 		const double Yaw = FMath::DegreesToRadians(Car.GetActorRotation().Yaw), Clock = Trip.Crowd()->Clock();
+		// The next hump that lies more or less ahead. Up there with a boost the car flies.
+		if ((Look -= Think) <= 0.f)
+		{
+			Look = .6f; bHump = false;
+			TArray<TPair<FVector2D, int32>> Humps;
+			Trip.Land->HumpsIn(FVector2D(P) - FVector2D(9000., 9000.), 18000., Humps);
+			double Nearest = 9000.;
+			for (const TPair<FVector2D, int32>& Pair : Humps)
+			{
+				const FVector2D Way = Pair.Key - FVector2D(P);
+				if (Way.Size() < Nearest && (Way.X * FMath::Cos(Yaw) + Way.Y * FMath::Sin(Yaw)) > .55 * Way.Size()) { Nearest = Way.Size(); Hump = Pair.Key; bHump = true; }
+			}
+		}
+		const FVector2f Up = FVector2f(Hump) - P;
+		bRunUp = bHump && !Trip.BossId && Up.Size() < 3000.f && FVector2f::DotProduct(Up.GetSafeNormal(), FVector2f(FMath::Cos(Yaw), FMath::Sin(Yaw))) > .8f;
 		float Best = -1e9f;
 		for (int32 k = -4; k <= 4; ++k)
 		{
@@ -48,6 +63,7 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 				if (L < 3000.f && L > 100.f) Worth += 5600.f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .93f) / (L + 500.f);
 			}
 			if (Home != INDEX_NONE) for (const float M : { 40.f, 90.f }) Worth += 2.5f * (Trip.Land->MixAt(FVector2D(P + F * (M * 100.f))).Main == Home);
+			if (bHump && !Trip.BossId && Up.Size() > 500.f) Worth += 3.5f * FVector2f::DotProduct(Up.GetSafeNormal(), F);
 			// A boss is what everybody drives at, until he fills the bumper. Then around him.
 			if (const FSurfer* Boss = Trip.Crowd()->Find(Trip.BossId))
 			{
@@ -56,10 +72,20 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 				Worth += L > 16.f ? 4.f * Toward : -5.f * FMath::Abs(Toward - .45f);
 			}
 			// Trees, huts and rocks, as high as the bonnet. What lies flat is a hill, and hills are fun.
-			FHitResult Hit;
-			const FVector From = At + FVector(0, 0, 50), To = From + FVector(F.X, F.Y, .06) * 2600.;
-			if (Car.GetWorld()->LineTraceSingleByObjectType(Hit, From, To, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(TripDriver), false, &Car)) && Hit.ImpactNormal.Z < .6)
-				Worth -= 12.f * (1.f - float(FVector::Dist2D(From, Hit.ImpactPoint)) / 2700.f) + 2.f;
+			// The look follows the ground, so it also counts where the car comes down after a jump.
+			FVector From(P.X, P.Y, Trip.FloorAt(P) + 90.);
+			for (const float M : { 9.f, 18.f, 28.f, 38.f })
+			{
+				const FVector2f There = P + F * (M * 100.f);
+				const FVector Ends(There.X, There.Y, Trip.FloorAt(There) + 90.);
+				FHitResult Hit;
+				if (Car.GetWorld()->LineTraceSingleByObjectType(Hit, From, Ends, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(TripDriver), false, &Car)) && Hit.ImpactNormal.Z < .6)
+				{
+					Worth -= 15.f * (1.f - float(FVector::Dist2D(At, Hit.ImpactPoint)) / 4200.f) + 2.f;
+					break;
+				}
+				From = Ends;
+			}
 			if (Worth > Best) { Best = Worth; Steer = k * .25f; }
 		}
 	}
@@ -69,7 +95,7 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 	Rest -= Dt;
 	Next += Dt;
 	const bool bAsks = FMath::Abs(Steer) >= .5f, bWants = DriftEvery > 0.f && Next > DriftEvery;
-	if (Slide <= 0.f && Rest <= 0.f && Pace > 13.f && S.GroundedWheels > 2 && (bAsks || bWants)) { Slide = bAsks ? .75f : 1.f; Rest = 2.6f; Next = 0.f; }
+	if (Slide <= 0.f && Rest <= 0.f && Pace > 13.f && S.GroundedWheels > 2 && (bAsks || bWants) && !bRunUp) { Slide = bAsks ? .75f : 1.f; Rest = 2.6f; Next = 0.f; }
 	In.Steer = Hand;
 	if (Slide > 0.f)
 	{
@@ -78,6 +104,6 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 		In.Steer = Side * FMath::Max(FMath::Abs(Hand), .8f);
 		In.bDrift = true;
 	}
-	In.bBoost = Slide <= 0.f && (S.Boost > .45f || (S.bBoosting && S.Boost > .08f));
+	In.bBoost = Slide <= 0.f && !Trip.BossId && ((bRunUp ? S.Boost > .05f : S.Boost > (bHump ? .6f : .45f)) || (S.bBoosting && S.Boost > .08f));
 	Car.LatchAutoInput();
 }

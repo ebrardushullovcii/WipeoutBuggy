@@ -32,7 +32,7 @@ private:
 	};
 	TArray<FScene> Scenes;
 	int32 At = -1, Moved = 0, Drawn = 0;
-	float Age = 0.f, AtEnd = 0.f, Thinking = 0.f, Lowest = 1.f;
+	float Age = 0.f, AtEnd = 0.f, Air = 0.f, Boosted = 0.f, Thinking = 0.f, Lowest = 1.f;
 	/** A level comes when the scene asks for one, and none in between. */
 	bool bFilms = false, bDone = false, bWantsCards = false;
 	double Clock = 0., Began = 0.;
