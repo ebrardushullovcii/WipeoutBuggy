@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "PropArt.h"
+#include "SceneShade.h"
 #include "RaceSpectators.generated.h"
 
 class ARaceDirector;
@@ -24,13 +25,15 @@ private:
 	UPROPERTY() TObjectPtr<ARaceDirector> Race;
 	TWeakObjectPtr<const ARaceTrack> Course;
 	FPropArt Art;
-	FPropMemo Memo[6];
+	FSceneShade Spots;
+	FPropMemo Memo[8];
 	int32 Scene = INDEX_NONE, Run = INDEX_NONE;
 	bool bDrew = false;
-	float Started = -1.f;
+	float Started[1] = { -1.f };
 	TArray<FTransform> Feet;
 	bool Prepare();
-	bool Foot(float Station, float Side);
+	bool Foot(float Station, float Side, bool bFaceRoad);
 	void Penguins(float Here, float Clock);
 	void Pigeons(float Here, float Clock);
+	void Crabs(float Here, float Clock);
 };

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "MapActors.h"
+#include "SceneShade.h"
 #include "CarDeck.generated.h"
 
 class AStaticMeshActor;
@@ -33,10 +34,18 @@ public:
 
 	virtual void BeginPlay() override;
 	void Roll(const ARaceDirector& Race, float Dt, float Lean);
+	/** The soft shadows under everything here, around the driver. */
+	void DrawSpots(const ARaceDirector& Race);
 	void Show();
 	static bool bEvacuation, bSlide, bFurniture;
 
 private:
 	int32 LastRace = -1;
+	struct FStands { FTransform At; FVector2D Half; };
+	TArray<FStands> Still;
+	/** For each car that slides: its middle and lowest point in its own space, and half its size. */
+	TArray<FStands> Moving;
+	FSceneShade Spots;
+	bool bSpots = false;
 	void Park();
 };

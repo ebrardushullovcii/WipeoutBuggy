@@ -82,6 +82,7 @@ namespace AbandonShipLook
 			[Me](bool b) { ACarDeck::bEvacuation = b; ShowDeck(Me->World()); }).Starts(1).EveryCar().When(HasDeck);
 		P.Switch(TEXT("Car deck: parked cars slide down their bays"), "AbandonShipSlide", [] { return ACarDeck::bSlide; },
 			[Me](bool b) { ACarDeck::bSlide = b; ShowDeck(Me->World()); }).Starts(1).EveryCar().When(HasDeck);
+		P.Number(TEXT("Car deck: how dark the soft shadows are"), TEXT("%"), "AbandonShipSoftShadows", 10, 0, 100, 0, [] { return FSceneShade::Dark * 100.0; }, [](double V) { FSceneShade::Dark = float(V / 100.0); }).Starts(60).EveryCar().When(HasDeck);
 		for (int32 i = 0; i < Groups().Num(); ++i)
 			P.Switch(Groups()[i].Name, Groups()[i].Key, [i] { return Groups()[i].bShown; }, [Me, i](bool b) { Groups()[i].bShown = b; Apply(Me->World(), Groups()[i]); }).Starts(1).EveryCar();
 		P.Number(TEXT("Planks, tiles and seams on the floor: how strong"), TEXT("%"), "AbandonShipPattern", 10, 0, 300, 0, [] { return Pattern * 100.0; }, [Me](double V) { Pattern = float(V / 100.0); Draw(Me->World()); }).Starts(100).EveryCar();

@@ -103,7 +103,7 @@ void ARaceLean::Tick(float Dt)
 	Dt = FMath::Min(Dt, .05f); // as the race itself
 	Clock = Race->GetPhase() == ERacePhase::Count ? 0.f : Race->FromMoment() ? Race->GetClock() : Clock + Dt;
 	const float Angle = AngleAt(Clock);
-	if (ACarDeck* Parked = Deck.Get()) Parked->Roll(*Race, Dt, Angle);
+	if (ACarDeck* Parked = Deck.Get()) { Parked->Roll(*Race, Dt, Angle); Parked->DrawSpots(*Race); }
 	// WB_RIVAL_PLACE says that rivals can lean, too. Without it nobody does, so the race stays fair.
 #if defined(WB_RIVAL_PLACE)
 	const ARaceBelts* Belts = ARaceBelts::Of(GetWorld());
