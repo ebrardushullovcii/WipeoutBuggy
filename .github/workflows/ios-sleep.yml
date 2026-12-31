@@ -256,13 +256,17 @@ jobs:
             python3 -m pip install -q uv
             uv venv --python 3.13 /tmp/bpy-venv
             uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+            if [ "${{ matrix.map }}" != "Coast" ] && [ ! -f "harness/defense-maps/Coast-tank.npz" ]; then
+              /tmp/bpy-venv/bin/python -I sim/drive/export_world.py Coast harness/defense-maps
+            fi
             /tmp/bpy-venv/bin/python -I sim/drive/export_world.py "${{ matrix.map }}" harness/defense-maps
           fi
 
       - name: Run 48 paired Medium rounds on ${{ matrix.map }} (Base PC vs -PhoneSleep)
         run: |
+          set -o pipefail
           chmod +x harness/build/play
-          python3 harness/ios_paired.py --map "${{ matrix.map }}" --pairs 48 --switches "-PhoneSleep" --maps harness/defense-maps --out /tmp/ios-sleep-paired | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 harness/ios_paired.py --map "${{ matrix.map }}" --pairs 48 --switches=-PhoneSleep --maps harness/defense-maps --out /tmp/ios-sleep-paired | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload paired result for ${{ matrix.map }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
