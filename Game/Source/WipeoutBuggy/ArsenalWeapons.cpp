@@ -1288,7 +1288,7 @@ void AArsenal::MoveBirds(float Dt)
 				Say("BallBounce", B.At, 1.f, 1.35f);
 			if (!Birds.IsValidIndex(i)) return;
 		}
-		if (B.Rest.Num() > 200) B.Rest.Reset();
+		if (B.Rest.Num() > 200) for (auto It = B.Rest.CreateIterator(); It; ++It) if (It.Value() <= T) It.RemoveCurrent();
 	}
 	if (FGun* G = Guns.Find("InflatableFlamingo")) G->Fired = T;
 }

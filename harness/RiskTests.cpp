@@ -5344,6 +5344,106 @@ namespace
 		Expect(!bHalfExit, "storm_grid: FPluggedIn used hidden merged half as exit tower");
 	}
 
+	static void TestFlamingoKeepsCooldownInDenseCrowd()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 610, "flamingo_dense");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		Round->Arms()->Load.Give("InflatableFlamingo", 1); // 1 bird so any repeat hit within RestFor is the same bird
+		Round->Arms()->Refresh();
+		const FVector C = Car->GetActorLocation();
+		const int32 Road = 0;
+		const float Along = Round->Map().Roads[Road].Closest(FVector2f(C.X, C.Y));
+		const FVector2f RoadPt = Round->Map().Roads[Road].At(Along);
+		Car->PlaceAt(FVector(RoadPt.X, RoadPt.Y, Round->Crowd()->Ground(RoadPt, C.Z + 200.f) + 80.f), FVector(1, 0, 0));
+		StepWorld(World, 2.0f);
+		const FVector CarPos = Car->GetActorLocation();
+		const float OrbitR = Round->Arms()->MakeShot("InflatableFlamingo").Reach;
+		const float StartDeg = Round->Arms()->BirdTurn;
+
+		// Pack 240 surfers into the 60-degree arc right ahead of the single bird so >200 are hit within 0.5s (< RestFor = 1.2s).
+		TArray<int32> Ids;
+		for (int32 i = 0; i < 240; ++i)
+		{
+			const float Ang = FMath::DegreesToRadians(StartDeg + 5.f + float(i) * (50.f / 240.f));
+			FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", Road, Along, 0.f, 500.f, 0.f);
+			S.Pos = CarPos + FVector(FMath::Cos(Ang) * OrbitR, FMath::Sin(Ang) * OrbitR, 0.f);
+			S.Pos.Z = Round->Crowd()->Ground(S.Flat(), CarPos.Z + 200.f);
+			S.Health = S.MaxHealth = 100000.f;
+			Round->Crowd()->Stop(S, 10.f, false);
+			Ids.Add(S.Id);
+		}
+		Round->WaveSize += 240;
+
+		TMap<int32, float> PrevHp;
+		TMap<int32, int32> HitCounts;
+		for (int32 Id : Ids) if (const FSurfer* S = Round->Crowd()->Find(Id)) PrevHp.Add(Id, S->Health);
+		for (int32 step = 0; step < 36; ++step) // 0.6s < RestFor (1.2s)
+		{
+			World->Step(1.f / 60.f);
+			for (int32 Id : Ids)
+				if (const FSurfer* S = Round->Crowd()->Find(Id); S && S->Health < PrevHp[Id] - 0.1f) { ++HitCounts.FindOrAdd(Id); PrevHp[Id] = S->Health; }
+		}
+		int32 MaxHits = 0;
+		for (const auto& P : HitCounts) MaxHits = FMath::Max(MaxHits, P.Value);
+		Expect(HitCounts.Num() > 210 && MaxHits <= 1, "flamingo_dense: surfer hit " + std::to_string(MaxHits) + " times within 0.6s (hit " + std::to_string(HitCounts.Num()) + ")");
+	}
+
+	static void TestSlipAndSlideKeepsCooldownInDenseCrowd()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 614, "slip_dense");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		Round->Arms()->Load.Give("SlipAndSlide", 1);
+		Round->Arms()->Refresh();
+		const FRoad& Rd = Round->Map().Roads[0];
+		const float StartAlong = 20.f;
+		const FVector2f P0 = Rd.At(StartAlong), Fwd = Rd.Forward(StartAlong);
+		Car->PlaceAt(FVector(P0.X, P0.Y, Round->Crowd()->Ground(P0, 500.f) + 80.f), FVector(Fwd.X, Fwd.Y, 0));
+		for (int32 s = 0; s < 12; ++s)
+		{
+			const FVector2f Pi = Rd.At(StartAlong + float(s) * 2.f);
+			Car->PlaceAt(FVector(Pi.X, Pi.Y, Round->Crowd()->Ground(Pi, 500.f) + 80.f), FVector(Fwd.X, Fwd.Y, 0));
+			World->Step(1.f / 60.f);
+		}
+		TArray<int32> Ids;
+		for (int32 i = 0; i < 320; ++i)
+		{
+			const float A = StartAlong + 2.f + float(i % 20) * 0.9f;
+			const float Off = float(i / 20 - 8) * 0.15f;
+			const FVector2f Pt = Rd.At(A, Off);
+			FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", 0, A, Off, 500.f, 0.f);
+			S.Pos = FVector(Pt.X, Pt.Y, Round->Crowd()->Ground(Pt, 500.f));
+			S.Health = S.MaxHealth = 100000.f;
+			Round->Crowd()->Stop(S, 10.f, false);
+			Ids.Add(S.Id);
+		}
+		Round->WaveSize += 320;
+
+		TMap<int32, float> PrevHp;
+		TMap<int32, int32> HitCounts;
+		for (int32 Id : Ids) if (const FSurfer* S = Round->Crowd()->Find(Id)) PrevHp.Add(Id, S->Health);
+		for (int32 step = 0; step < 21; ++step) // 0.35s < Portion (0.5s)
+		{
+			World->Step(1.f / 60.f);
+			for (int32 Id : Ids)
+				if (const FSurfer* S = Round->Crowd()->Find(Id); S && S->Health < PrevHp[Id] - 0.1f) { ++HitCounts.FindOrAdd(Id); PrevHp[Id] = S->Health; }
+		}
+		int32 MaxHits = 0;
+		for (const auto& P : HitCounts) MaxHits = FMath::Max(MaxHits, P.Value);
+		Expect(HitCounts.Num() > 300 && MaxHits <= 1, "slip_dense: surfer hit " + std::to_string(MaxHits) + " times within 0.35s");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5495,6 +5595,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "kicker_does_not_fire_while_knocked_out", TestKickerDoesNotFireWhileKnockedOut },
 		{ "glare_foghorn_fires_without_visual_shape", TestGlareFoghornFiresWithoutVisualShape },
 		{ "storm_grid_skips_merged_halves", TestStormGridSkipsMergedHalves },
+		{ "flamingo_keeps_cooldown_in_dense_crowd", TestFlamingoKeepsCooldownInDenseCrowd },
+		{ "slip_and_slide_keeps_cooldown_in_dense_crowd", TestSlipAndSlideKeepsCooldownInDenseCrowd },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
