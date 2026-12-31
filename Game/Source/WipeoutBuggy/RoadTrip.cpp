@@ -177,6 +177,7 @@ void ARoadTrip::SaveTrip()
 
 void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 {
+	if (Moment.HoldLeft > 0.f && Damage < 1e6f) return; // nobody loses a trip in the moment they beat a boss
 	const float Was = Health;
 	const FVector From = Who ? Who->Pos : FVector(Foes.HitFrom.X, Foes.HitFrom.Y, 0.); // he may be gone after it
 	const bool bFrom = Who || !Foes.HitFrom.IsZero();
@@ -211,6 +212,7 @@ void ARoadTrip::Tick(float Dt)
 	Weapons->Draw(Safe);
 	Thrower->Draw(Safe);
 	Meta.Money.Draw(*this);
+	MomentDraw();
 	Effects->Draw();
 	Sounds->Follow(Safe);
 	Beat.Hide(*Surfers);

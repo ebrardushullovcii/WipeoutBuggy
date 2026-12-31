@@ -102,7 +102,8 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	ACrowd& C = *Trip.Surfers;
 	const FVector2f Here = Soon(Trip, 0.f), To = Here - S.Flat(), Way = To.GetSafeNormal();
 	const float Far = To.Size() * .01f, Slow = S.WalkShare(C.Clock()), Drive = float(Trip.Buggy->GetState().Velocity.Size2D());
-	const FVector2f Ahead = (Soon(Trip, 1.f) - Here).GetSafeNormal();
+	const FVector Nose = Trip.Buggy->GetActorForwardVector();
+	const FVector2f Ahead = Drive > 700.f ? (Soon(Trip, 1.f) - Here).GetSafeNormal() : FVector2f(Nose.X, Nose.Y).GetSafeNormal();
 	const int32 Id = S.Id;
 	const FName By = S.Info->Name;
 	ARoadTrip* T = &Trip;
@@ -126,7 +127,8 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			}
 		});
 	};
-	const bool bPassed = Drive > 700.f && FVector2f::DotProduct(To, Ahead) > 0.f && Far > 10.f;
+	// A crowd can hold the car nearly still. Then he may circle it for a moment, but he doesn't stay out of the picture either.
+	const bool bPassed = Drive > 150.f && FVector2f::DotProduct(To, Ahead) > 0.f && Far > 10.f;
 	B.Behind = bPassed ? B.Behind + Dt : FMath::Max(0.f, B.Behind - Dt * 2.f);
 	// Between his moves he keeps ahead of a car that drives, a little to the side, so the fight stays in the picture.
 	const auto Escort = [&]
@@ -140,7 +142,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	if (B.Act.IsNone())
 	{
 		// Too far behind: he turns up ahead again, like everybody else.
-		if (TripSettings::BossAhead > 0.f && B.Behind > .7f && Far <= 110.f) { StartMove(Trip, S, B, "Leap"); return; }
+		if (TripSettings::BossAhead > 0.f && B.Behind > (Drive > 700.f ? .7f : 1.4f) && Far <= 110.f) { StartMove(Trip, S, B, "Leap"); return; }
 		if (Far > 110.f)
 		{
 			const FVector2f P = Trip.Ahead(55.f, Trip.Dice.FRandRange(-15.f, 15.f));
@@ -155,7 +157,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			else { B.Act = NAME_None; B.Time = FMath::Max(0.f, B.Rest - .4f); if (Far < 40.f) ++B.Next; }
 			return;
 		}
-		if (Drive > 700.f && TripSettings::BossAhead > 0.f) { Escort(); return; }
+		if (Drive > 350.f && TripSettings::BossAhead > 0.f) { Escort(); return; }
 		// Stays close without standing on the bonnet.
 		const float Pace = Far > 26.f ? FMath::Clamp(Drive * 1.12f + (Far - 26.f) * 30.f, 700.f, 2650.f) : Far > 10.f ? S.Info->Speed * 170.f : S.Info->Speed * 100.f;
 		Walk(Trip, S, (Soon(Trip, FMath::Min(Far / 25.f, 1.2f)) - S.Flat()).GetSafeNormal(), Pace * B.Pace * Slow * TripSettings::Speed, Dt);
