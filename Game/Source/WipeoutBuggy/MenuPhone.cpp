@@ -155,7 +155,7 @@ void SMenuScreens::PhoneResult(FPainter& P)
 	P.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * Count)), { In.X + Wide - 64, Y + 6 }, EFont::Black, 60, Mustard, EAlign::Right);
 	Bolt(P, { In.X + Wide - 54, Y + 16 }, 54);
 	Y += 96;
-	if (!bShort && bWon) { StarRow(P, { In.X + Wide * .5f, Y + 4 }, 60, Pay.Stars, Pay.StarsBefore, T - .3f); Y += 112; }
+	if (!bShort && bWon) { StarRow(P, { In.X + Wide * .5f, Y + 38 }, 60, Pay.Stars, Pay.StarsBefore, T - .3f); Y += 128; }
 	TArray<FString> News = FTankHats::NewLines();
 	for (const FName U : Pay.Opened) News.Add(OpensText(U));
 	const int32 Fits = FMath::Max(int32((At.Y + Size.Y - 20 - Y) / 50.f), 0);
@@ -217,7 +217,7 @@ void SMenuScreens::PhoneResult(FPainter& P)
 		if (!C.Under.IsEmpty())
 		{
 			const float U = FMath::Min(34.f, 34.f * (ButtonWide - 60) / FMath::Max(Measure(C.Under, Font(EFont::ExtraBold, 34)).X, 1.f));
-			P.Text(C.Under, B + FVector2f(ButtonWide * .5f, Mid + Px * K * .5f), EFont::ExtraBold, U, Color, EAlign::Center);
+			P.Text(C.Under, B + FVector2f(ButtonWide * .5f, Mid + Px * K * .62f), EFont::ExtraBold, U, Color, EAlign::Center);
 		}
 	}
 	const FVector2f Low(X, H - 14 - LowRow);
