@@ -48,12 +48,13 @@ c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Ga
 /tmp/tide scene 4 1 20 12 8119 | python3 harness/tide/draw.py island.png
 ```
 
-- **In the browser, also on a phone:** `harness/tideweb` builds the same rules and the same board as one HTML file, with the pictures, sounds and music in it. It needs Emscripten, Pillow, fontTools and ffmpeg. Only the drawing is its own (`page.js`), so whatever changes in the `Tide` files is in both. F1 is a button in the corner there. `play.js` plays whole games with the page's own buttons and says how each wave went, or who is stuck. `look.js` takes a picture of every island and `shoot.js` goes through the pages as a desk, a phone and an upright phone.
+- **In the browser, also on a phone:** `harness/tideweb` builds the same rules and the same board as one HTML file, with the pictures, sounds and music in it. It needs Emscripten, Pillow, fontTools and ffmpeg. The drawing is its own (`page.js`), and so is the island: `TideScene.h` shows a picture of the real one and puts everybody on it as pictures taken in Unreal from the game's camera (`TideLens.h`). Whatever else changes in the `Tide` files is in both. F1, page **Browser**, has a switch back to the flat board. F1 is a button in the corner there. `play.js` plays whole games with the page's own buttons and says how each wave went, or who is stuck. `look.js` takes a picture of every island and `shoot.js` goes through the pages as a desk, a phone and an upright phone.
 
 ```sh
 cd harness/tideweb && make -j4 && python3 pack.py    # out/tide.html
 node play.js out/tide.html /tmp/game 3 1 7            # island 3, Medium, the seventh random player
 ```
 
+- **New pictures for the browser:** when a tower, a surfer or an island looks different, start `/Game/Maps/Tide` with `-TideSprites=<empty folder> -TideOnly=towers -ResX=1920 -ResY=1080` (or `merged`, `heroes`, `tank`, `riders`, `bosses`, or `kind4` for one tower) and `-dpcvars=r.TextureStreaming=0`. The islands want `-TideOnly=isles -ResX=2340 -ResY=1080`. It takes everybody on a green and a purple floor and closes itself. `sprites.py <folders>` makes see-through pictures of that, and `pack.py` puts them into `harness/tideweb/real`, which is in Git.
 - **Pictures of an island:** start `/Game/Maps/Tide` with `-MenuTest=tideworld -MenuTag=name`, and `-TideIsland=5` for another one. It puts up twelve towers and starts wave 14.
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.

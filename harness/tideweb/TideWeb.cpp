@@ -6,6 +6,7 @@
 #include "TideBoard.h"
 #include "TunePanel.h"
 #include "GameModes.h"
+#include "TideScene.h"
 #include <emscripten.h>
 #include <string>
 #include <unordered_map>
@@ -297,6 +298,8 @@ FTuneLine& FTunePage::Action(const TCHAR* InName, TFunction<void()> Do, TFunctio
 
 namespace { FTunePage Tune; UTunePanel Panel; std::string Said; }
 
+/** Where a place on the island is on the screen, for tests that click there. */
+OUT void tide_place(float X, float Y, float* To) { const FVector2f S = FTideBoard::Eye ? FTideBoard::Eye->Spot({ X, Y }) : FVector2f(X + (Menu->W - 1920) * .5f, Y); To[0] = S.X; To[1] = S.Y; }
 OUT void tide_open()
 {
 	Menu = new SMenuScreens; Menu->Defense = MakeShared<FTideBoard>();
@@ -317,6 +320,7 @@ OUT const float* tide_frame(float Dt, float W, float H, int* N)
 	for (SMenuScreens::FBit& B : M.Paper) { B.Age += Dt; B.Speed.Y += 1500.f * Dt; B.At += B.Speed * Dt; B.Turn += B.Speed.X * Dt * .6f; }
 	M.Paper.RemoveAll([](const SMenuScreens::FBit& B) { return B.Age > 1.1f; });
 	static FSlateWindowElementList Out; FPainter P(Out, FWebGeo(), 0, bPad); Put({ 0, 1, 0, 0, 1, 0, 0 });
+	Scene.Draw(M, P);
 	M.Spots.Begin(); M.bUnder = M.bAsking; M.Defense->Paint(M, P); M.bUnder = false; M.Bits(P); if (M.bAsking) M.Question(P); M.Spots.End();
 	*N = int(Ink_.size()); return Ink_.data();
 }
