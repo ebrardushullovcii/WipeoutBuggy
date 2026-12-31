@@ -5061,6 +5061,47 @@ namespace
 		Expect(T2DmgAfter <= T2DmgBefore + 0.1f, "BalloonSeller landing damage must NOT be miscredited to T2 (shifted to index 1)");
 	}
 
+	static void TestHeldOrWreckedCarDoesNotRecover()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 7703, "held_recover");
+		if (!World || !Round || !Car || !Car->Map) return;
+
+		StepWorld(World, 0.2f);
+		const FVector StartAt = Car->GetActorLocation();
+		const FVector Oob(Car->Map->PlayMin.X - 500.f, StartAt.Y, StartAt.Z);
+
+		// 1. A held car placed out of bounds (or in deep water) must not trigger Recover() while held.
+		Car->PlaceAt(Oob, FVector::ForwardVector, 0.f);
+		Car->HoldAt(Oob);
+		const int32 RecBeforeHeld = Car->Recoveries;
+		const int32 DipsBeforeHeld = Car->Dips;
+		StepWorld(World, 0.2f);
+		Expect(Car->Recoveries == RecBeforeHeld, "held car out of bounds must not trigger Recover()");
+		Expect(Car->Dips == DipsBeforeHeld, "held car must not increment Dips");
+		Expect(FVector::Dist2D(Car->GetActorLocation(), Oob) < 100.f, "held car must stay at HoldSpot");
+		Car->LetGo();
+
+		// 2. A wrecked car out of bounds / in deep water must not trigger Recover() or increment Dips.
+		Car->PlaceAt(Oob, FVector::ForwardVector, 0.f);
+		Car->SetWrecked(true);
+		const int32 RecBeforeWreck = Car->Recoveries;
+		const int32 DipsBeforeWreck = Car->Dips;
+		StepWorld(World, 0.2f);
+		Expect(Car->Recoveries == RecBeforeWreck, "wrecked car out of bounds must not trigger Recover()");
+		Expect(Car->Dips == DipsBeforeWreck, "wrecked car must not increment Dips");
+		Car->SetWrecked(false);
+
+		// 3. A free floating (Moon) car that drifts out of bounds must STILL recover.
+		FMapForces FloatPlace;
+		FloatPlace.bFloat = true;
+		Car->SetPlace(FloatPlace);
+		Car->PlaceAt(Oob, FVector::ForwardVector, 0.f);
+		const int32 RecBeforeFloat = Car->Recoveries;
+		StepWorld(World, 0.2f);
+		Expect(Car->Recoveries > RecBeforeFloat, "free floating car out of bounds must still recover");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5206,6 +5247,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
 		{ "height_cache_empty_base_no_crash", TestHeightCacheEmptyBaseNoCrash },
 		{ "forget_tower_remaps_ice_and_specials", TestForgetTowerRemapsIceAndSpecials },
+		{ "held_or_wrecked_car_no_recover", TestHeldOrWreckedCarDoesNotRecover },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
