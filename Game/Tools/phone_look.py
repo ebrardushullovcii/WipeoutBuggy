@@ -16,7 +16,7 @@ engine = ['[/Script/Engine.RendererSettings]:' + l for l in re.findall(r'^r\.\S+
 game = ['[WipeoutBuggy.Picture]:' + l for l in re.findall(r'^(?:LookOne|MostSurfers)=\S+', ini('IOSGame.ini'), re.M)]
 # Comparing look 1 with itself changes nothing here, and is how the speed test takes pictures.
 code = subprocess.run([EDITOR, os.path.join(GAME, 'WipeoutBuggy.uproject'), '-game', '-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=884',
-    '-es31', '-d3d12', '-Seed=1', '-SpeedTest=' + scenes, '-SpeedTag=phone-' + tag, '-SpeedSeconds=8', '-SpeedCompare=LookOne', '-SpeedShots=' + out, '-ini:Engine:' + ','.join(engine), '-ini:Game:' + ','.join(game),
+    '-es31', '-d3d12', '-Seed=1', '-SpeedTest=' + scenes, '-SpeedTag=phone-' + tag, '-SpeedWarmup=12', '-SpeedDumpDraws', '-SpeedSeconds=8', '-SpeedCompare=LookOne', '-SpeedShots=' + out, '-ini:Engine:' + ','.join(engine), '-ini:Game:' + ','.join(game),
     '-DPCVars=' + ','.join(f'{k}={v}' for k, v in look.items()), '-ExecCmds=t.MaxFPS 0, r.VSync 0', '-abslog=' + os.path.join(out, 'log.txt')]).returncode
 found = os.path.join(GAME, 'Saved', 'SpeedTests', f'phone-{tag}.json')
 if os.path.exists(found):
