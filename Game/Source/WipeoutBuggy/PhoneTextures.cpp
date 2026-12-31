@@ -122,7 +122,9 @@ namespace PhoneTextures
 			return 1024;
 		}
 
-		if (bSign || bCar) return 1024;
+		if (bSign) return 1024;
+		// Player car color stays 1024 @ 4x4; car linear masks/ORM/roughness cap at 512 (matching VehicleSpecular).
+		if (bCar) return bMask ? 512 : 1024;
 		if (bSkyFar || bMask || Tex->CompressionSettings == TC_Normalmap) return 512;
 
 		if (StartsWithAny(Pkg, {
