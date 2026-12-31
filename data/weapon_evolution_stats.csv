@@ -144,10 +144,10 @@ CrabCrew_BossFall,CrabCrew,BossFall,0.15
 CrabCrew_Queue,CrabCrew,Queue,6
 CrabCrew_Apart,CrabCrew,Apart,4
 DiscoBall_LineSeconds,DiscoBall,LineSeconds,10
-DiscoBall_Most,DiscoBall,Most,20
+DiscoBall_Most,DiscoBall,Most,36
 DiscoBall_JoinReach,DiscoBall,JoinReach,1
-DiscoBall_KickDamage,DiscoBall,KickDamage,0.25
-DiscoBall_KickReach,DiscoBall,KickReach,3.5
+DiscoBall_KickDamage,DiscoBall,KickDamage,0.6
+DiscoBall_KickReach,DiscoBall,KickReach,8
 DiscoBall_Aside,DiscoBall,Aside,2.4
 DiscoBall_GiantAhead,DiscoBall,GiantAhead,25
 SunscreenSlick_Roll,SunscreenSlick,Roll,6
