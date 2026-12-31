@@ -3,6 +3,7 @@
 #include "TowerSquares.h"
 #include "Crowd.h"
 #include "FxField.h"
+#include "DrivingEffects.h"
 #include "MaxAct.h"
 #include "GameData.h"
 #include "RoundGame.h"
@@ -148,7 +149,15 @@ void ATowerActor::DrawGusts(float Dt)
 		if (B > A) Round->Fx()->Beam(FMath::Lerp(G.From, G.To, A), FMath::Lerp(G.From, G.To, B), 7.f + 16.f * B, Wind, 0.7f);
 	}
 	Gusts.RemoveAll([](const FGust& G) { return G.Time > 1.25f; });
-	for (FBolt& B : Bolts) { B.Time += Dt; Round->Fx()->Bolt(B.From, B.To, B.Width * (1.f - B.Time / B.Seconds), B.Color, B.Seed + FMath::FloorToInt(B.Time * 30.f)); }
+	const FViewCull* View = !Bolts.IsEmpty() && FDrivingEffects::bOn && FDrivingEffects::bTowerBeams && !Round->IsBuilding()
+		? &FViewCull::Current(GetWorld()) : nullptr;
+	for (FBolt& B : Bolts)
+	{
+		B.Time += Dt;
+		if (View && B.Time >= B.Seconds) continue;
+		const float Scale = View ? FDrivingEffects::Beam(*View, B.From, B.To, B.Width) : 1.f;
+		Round->Fx()->Bolt(B.From, B.To, B.Width * (1.f - B.Time / B.Seconds) * Scale, B.Color, B.Seed + FMath::FloorToInt(B.Time * 30.f));
+	}
 	Bolts.RemoveAll([](const FBolt& B) { return B.Time >= B.Seconds; });
 }
 

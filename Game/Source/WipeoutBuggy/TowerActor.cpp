@@ -18,6 +18,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
+#include "DrivingEffects.h"
 #include "GameData.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
@@ -1166,8 +1167,11 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		Ramp = FMath::Min(Stat(N_BeamMostRamp), Ramp + BeamRamp * Dt);
 		const float D = Damage / Stat(N_Interval, 1.5f) * Rate * Ramp * Dt;
 		const FVector End = T->Pos + FVector(0, 0, 70);
-		Round->Fx()->Beam(Muzzle(), End, 55.f + 30.f * Ramp, FLinearColor(1.f, 0.42f, 0.08f), 2.f + Ramp);
-		Round->Fx()->Beam(Muzzle(), End, 26.f + 12.f * Ramp, FLinearColor(1.f, 0.95f, 0.7f), 5.f);
+		const FVector Start = Muzzle();
+		const float Width = 55.f + 30.f * Ramp;
+		const float Scale = FDrivingEffects::TowerBeam(GetWorld(), Round->IsBuilding(), Start, End, Width);
+		Round->Fx()->Beam(Start, End, Width * Scale, FLinearColor(1.f, 0.42f, 0.08f), 2.f + Ramp);
+		Round->Fx()->Beam(Start, End, (26.f + 12.f * Ramp) * Scale, FLinearColor(1.f, 0.95f, 0.7f), 5.f);
 		if (FMath::FRand() < Dt * 24.f) Round->Fx()->Splash(End, 0.35f, EFxLook::Heat);
 		const FDamageFrom Beam{ Index, NAME_None, NAME_None, Dt };
 		const auto Scald = [&](FSurfer& S, float Hot)
@@ -1272,7 +1276,9 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 				Freeze(*S, Stat(N_BossFreezeSeconds), true);
 				S->Smash = Stat(N_BossSmashDamage);
 				AimAt(S->Pos + FVector(0, 0, 400));
-				Round->Fx()->Beam(Muzzle(), S->Pos + FVector(0, 0, 400), 200.f, FLinearColor(0.6f, 0.9f, 1.f), 6.f);
+				const FVector Start = Muzzle(), End = S->Pos + FVector(0, 0, 400);
+				const float Scale = FDrivingEffects::TowerBeam(GetWorld(), Round->IsBuilding(), Start, End, 200.f);
+				Round->Fx()->Beam(Start, End, 200.f * Scale, FLinearColor(0.6f, 0.9f, 1.f), 6.f);
 				Round->Fx()->Ring(S->Pos, 1600.f, FLinearColor(0.6f, 0.92f, 1.f), 0.7f); Round->Fx()->Splash(S->Pos + FVector(0, 0, 300), 2.5f, EFxLook::Ice);
 				Round->Noise2D(N_IceAge);
 			}
@@ -1308,8 +1314,10 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		{
 			AimAt(T->Pos + FVector(0, 0, 80));
 			const FVector End = T->Pos + FVector(0, 0, 90);
-			Round->Fx()->Beam(Muzzle(), End, 60.f, FLinearColor(0.25f, 0.75f, 1.f), 2.f);
-			Round->Fx()->Beam(Muzzle(), End, 26.f, FLinearColor(0.9f, 0.98f, 1.f), 5.f);
+			const FVector Start = Muzzle();
+			const float Scale = FDrivingEffects::TowerBeam(GetWorld(), Round->IsBuilding(), Start, End, 60.f);
+			Round->Fx()->Beam(Start, End, 60.f * Scale, FLinearColor(0.25f, 0.75f, 1.f), 2.f);
+			Round->Fx()->Beam(Start, End, 26.f * Scale, FLinearColor(0.9f, 0.98f, 1.f), 5.f);
 			Freeze(*T, 0.4f, !T->Info->bBoss);
 			C->Hurt(*T, BeamDps * Dt * Rate, { Index, NAME_None, NAME_None, Dt });
 		}
