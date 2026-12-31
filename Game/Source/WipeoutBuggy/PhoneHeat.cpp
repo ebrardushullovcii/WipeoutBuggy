@@ -4,7 +4,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "HAL/PlatformMisc.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
@@ -31,9 +31,9 @@ namespace PhoneHeatLocal
 	static FPhoneHeat::EWant Want = FPhoneHeat::EWant::Balanced;
 	static int32 Step = 1, Pictures = 0;
 	static float Dots = 0.f, SinceDots = 0.f, CoolerFor = 0.f;
-	static bool bIdle = false;
+	static bool bIdle = false, bSmooth = false;
 	/** From the command line. Below 0 the phone itself says it. */
-	static int32 Given = -1;
+	static int32 Given = -1, GivenWant = -1;
 
 	static bool Saves() { return Phone::LowPower(); }
 
@@ -97,6 +97,14 @@ namespace PhoneHeatLocal
 		// Decided for everybody: Best picture always makes 60 and Cool always 40. Balanced makes 60 until the phone is warm.
 		const int32 Moving = Want == P::EWant::Best ? 60 : S.Pictures;
 		SetPictures(bIdle ? FMath::Min(P::IdlePictures, Moving) : Moving);
+		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without.
+		const bool bSmoothNow = P::bSmoothClouds && Want == P::EWant::Best && P::Warm() < 2;
+		if (bSmoothNow != bSmooth)
+		{
+			bSmooth = bSmoothNow;
+			if (bSmooth) FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.Mobile.AntiAliasing"), TEXT("2"));
+			else FSharedSettings::Drop(FSharedSettings::EOwner::Phone, TEXT("r.Mobile.AntiAliasing"));
+		}
 		// The size glides. While a page covers the world nobody sees it, so it jumps there.
 		SinceDots += Dt;
 		if (Dots <= 0.f || (Dots != S.Dots && (SinceDots >= 1.5f || bIdle)))
@@ -105,6 +113,12 @@ namespace PhoneHeatLocal
 			SinceDots = 0.f;
 			FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.ScreenPercentage"), FString::SanitizeFloat(Dots));
 		}
+		static int32 Told = -1;
+		if (Told != Step * 1000 + Pictures)
+		{
+			Told = Step * 1000 + Pictures;
+			UE_LOG(LogTemp, Display, TEXT("PhoneHeat: %s, at most %d surfers, smoothing %s"), *P::Summary(), S.Surfers, *IConsoleManager::Get().FindConsoleVariable(TEXT("r.Mobile.AntiAliasing"))->GetString());
+		}
 		return true;
 	}
 
@@ -112,6 +126,7 @@ namespace PhoneHeatLocal
 	{
 		if (!FPhoneHeat::On()) return;
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneWarm="), Given);
+		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
 		Step = Wanted();
@@ -126,6 +141,7 @@ namespace PhoneHeatLocal
 		P.Action(TEXT("Right now"), [] {}, [] { return H::Summary(); }).OnlyShown();
 		P.Number(TEXT("Cooler for this long before the picture gets richer"), TEXT("s"), "HeatPatience", 10, 0, 300, 0, [] { return H::Patience; }, [](double V) { H::Patience = float(V); });
 		P.Number(TEXT("Pictures a second in menus and while building"), TEXT(""), "HeatIdle", 10, 20, 60, 0, [] { return H::IdlePictures; }, [](double V) { H::IdlePictures = FMath::RoundToInt(V); });
+		P.Switch(TEXT("Best picture has smooth clouds in place of dotted ones"), "HeatSmooth", [] { return H::bSmoothClouds; }, [](bool b) { H::bSmoothClouds = b; });
 		static const TCHAR* const Short[H::Num] = { TEXT("Best"), TEXT("Balanced"), TEXT("Warm"), TEXT("Hot") };
 		for (int32 i = 0; i < H::Num; ++i)
 		{
@@ -156,7 +172,7 @@ bool FPhoneHeat::On()
 void FPhoneHeat::Choose(EWant To)
 {
 	using namespace PhoneHeatLocal;
-	if (To == Want) return;
+	if (To == Want || GivenWant >= 0) return;
 	Want = To;
 	Step = Wanted(); // the player asked for it, so no waiting
 	CoolerFor = 0.f;

@@ -11,6 +11,7 @@
  *   Settings > Picture, "Battery and heat"   Cool, Balanced or Best picture
  *   F1, "Battery and heat"                   what it does right now, and every number
  *   -PhoneWarm=2                             tries it from the command line: 0 cool, 1 warm, 2 hot
+ *   -PhoneWant=2                             picks the setting: 0 Cool, 1 Balanced, 2 Best picture
  */
 struct FPhoneHeat
 {
@@ -29,6 +30,7 @@ struct FPhoneHeat
 	/** 0 cool, 1 warm, 2 hot, as Phone::Heat() says. F1 > Phone can pretend. */
 	static int32 Warm();
 	static inline int32 IdlePictures = 30;
+	static inline bool bSmoothClouds = true;
 	/** How much of the road and of the picture all weapons together may cover, compared with the PC. */
 	static inline float Calm = 0.75f;
 	/** Seconds the phone has to stay cooler before the picture gets richer again. */
