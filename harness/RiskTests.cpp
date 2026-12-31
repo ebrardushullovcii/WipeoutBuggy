@@ -81,6 +81,7 @@
 #include "TowerSigns.h"
 #include "BuildUndo.h"
 #include "TowerAct.h"
+#include "FxField.h"
 #include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
@@ -5739,6 +5740,55 @@ namespace
 		FRaceFeel::bFast = bWasFast;
 	}
 
+	static void TestTowHookForgetsInFlightShots()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 601, "tow_uaf");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+		Car->DriveThis("TowTruck");
+		Round->ResetTrick();
+		FTow::Forget();
+
+		int32 Site = INDEX_NONE, BestRoad = 0; float BestAlong = 20.f;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "WaterCannon"))
+			{
+				const FTowerSite& St = Round->Map().Sites[s];
+				for (int32 r = 0; r < St.Near.Num(); ++r)
+					if (St.Near[r].X < 25.f) { Site = s; BestRoad = r; BestAlong = St.Near[r].Y; break; }
+				if (Site != INDEX_NONE) break;
+			}
+		}
+		Expect(Site != INDEX_NONE, "tow_uaf: found water cannon site near road");
+		if (Site == INDEX_NONE) return;
+		ATowerActor* Cannon = Round->Build(Site, "WaterCannon");
+		if (!Cannon) { Expect(false, "tow_uaf: built water cannon"); return; }
+
+		FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", BestRoad, BestAlong, 0.f, 10.f, 0.1f);
+		Round->Crowd()->Stop(S, 10.f, false);
+		++Round->WaveSize;
+
+		bool bHasShot = false;
+		for (int32 i = 0; i < 180 && !bHasShot; ++i)
+		{
+			World->Step(1.f / 60.f);
+			for (const FFxShot& Shot : Round->Fx()->Shots) if (Shot.FiredBy == Cannon) { bHasShot = true; break; }
+		}
+		Expect(bHasShot, "tow_uaf: water cannon fired an in-flight shot");
+		if (!bHasShot) return;
+
+		Expect(FTow::Hook(*Round, *Cannon), "tow_uaf: tow truck hooked water cannon");
+		bool bDangling = false;
+		for (const FFxShot& Shot : Round->Fx()->Shots) if (Shot.FiredBy == Cannon) { bDangling = true; break; }
+		Expect(!bDangling, "tow_uaf: FxField::Shots still holds in-flight shot referencing destroyed tower after FTow::Hook");
+		StepWorld(World, 0.6f);
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5893,6 +5943,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "held_car_trick_geyser_and_short_hop", TestHeldCarBlocksTrickAndGeyserAndShortHopClearsLaunch },
 		{ "crowdfast_roam_safe_way", TestCrowdFastRoamMatchesSerialSafeWay },
 		{ "race_place_forces_combine", TestRacePlaceForcesCombine },
+		{ "tow_hook_forgets_in_flight_shots", TestTowHookForgetsInFlightShots },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
