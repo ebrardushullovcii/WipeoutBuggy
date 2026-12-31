@@ -1500,6 +1500,36 @@ namespace
 		return { Hash.H, R.News.Kills, R.Wave(), R.News.TowerDamage };
 	}
 
+	static void TestCrowdCellOrder()
+	{
+		// At X=0, Y=0 and Y=2048 share the first shelf. -1 shares the last
+		// with 2047. Filtering one key must not disturb the other's visit order.
+		FCrowdCells<300> Cells;
+		const int32 Rows[] = { 0, -1, 2048, 2047, 7 };
+		for (const int32 Count : { 1000, 0, 17, 1024, 1 })
+		{
+			Cells.Fill(Count, [&](int32 i, FVector2f& At)
+			{
+				At = FVector2f(0.f, Rows[i % 5] * 300.f);
+				return i % 7 != 0;
+			});
+			for (const int32 Row : Rows)
+			{
+				TArray<int32> Want, Got;
+				for (int32 i = 0; i < Count; ++i) if (i % 7 && Rows[i % 5] == Row) Want.Add(i);
+				Cells.In(0, Row, [&](int32 i) { Got.Add(i); });
+				Expect(Got == Want, "surfers must stay in crowd order through a shelf collision or refill");
+				int32 Seen = 0;
+				const bool bFound = Cells.InUntil(0, Row, [&](int32 i)
+				{
+					Expect(Want.IsValidIndex(Seen) && Want[Seen] == i, "first targets must match the full visit");
+					return ++Seen == 3;
+				});
+				Expect(bFound == (Want.Num() >= 3) && Seen == FMath::Min(Want.Num(), 3), "stop at the third target");
+			}
+		}
+	}
+
 	static void TestPreparedCrowd()
 	{
 		FSpeedSwitch* Switch = nullptr;
@@ -4568,6 +4598,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
+		{ "crowd_cell_order", TestCrowdCellOrder },
 		{ "prepare_crowd", TestPreparedCrowd },
 	};
 
