@@ -23,6 +23,9 @@ static FTunePageMaker FingersPage(TEXT("Fingers"), 11, [](FTunePage& P, UTunePan
 	P.Action(TEXT("Feel all four vibrations"), [] { static int32 N = 0; Fingers::Buzz(Fingers::EBuzz(N++ % 4)); });
 	Share(TEXT("Pull down this far to brake"), "TouchBrake", T::BrakeFrom, 20, 95);
 	P.Number(TEXT("How fast dragging turns the view"), TEXT(""), "TouchLook", .2, .4, 8, 1, [] { return T::LookTurns; }, [](double V) { T::LookTurns = V; });
+	P.Number(TEXT("The camera looks ahead"), TEXT("s"), "TouchAhead", .05, 0, 1, 2, [] { return T::AheadSeconds; }, [](double V) { T::AheadSeconds = V; });
+	Share(TEXT("How far it looks into a turn"), "TouchAheadTurn", T::AheadTurn, 0, 200);
+	P.Number(TEXT("Never farther than"), TEXT("m"), "TouchAheadMost", .5, 0, 15, 1, [] { return T::AheadMost; }, [](double V) { T::AheadMost = V; });
 	Share(TEXT("Size of the buttons"), "TouchButtons", T::ButtonSize, 60, 140);
 	Share(TEXT("How solid the buttons are"), "TouchSee", T::See, 20, 100);
 	Share(TEXT("Size of the signs while driving"), "TouchSigns", T::SignSize, 50, 120);

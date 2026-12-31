@@ -7,6 +7,7 @@
 #include "InputKeyEventArgs.h"
 #include "Items.h"
 #include "MapGate.h"
+#include "Misc/App.h"
 #include "MenuScreens.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
@@ -343,7 +344,10 @@ FBuggyInput STouchControls::Drive() const
 	else if (S.GroundedWheels > 2 && !S.bDrifting && !S.bSpinning && Fast > .2f && FMath::Abs(S.AngularVelocity.Z) > .12f) In.Steer = FMath::Clamp(float(-S.AngularVelocity.Z) * Straightens, -.35f, .35f) * (S.ForwardSpeed < 0.f ? -1.f : 1.f); // backwards the wheels turn it the other way
 	// Past 20 degrees of sliding the wheels turn a little to where the car really goes, so it doesn't spin. It never looks at the road.
 	if (S.GroundedWheels > 2 && !S.bDrifting && !S.bSpinning && !IsDown(EAct::Drift) && S.ForwardSpeed > 300.f && FMath::Abs(S.SlipAngle) > 20.f)
+	{
+		SpinHelped += FApp::GetDeltaTime();
 		In.Steer = FMath::Clamp(In.Steer + FMath::Sign(S.SlipAngle) * SpinHelp * FMath::Clamp((FMath::Abs(S.SlipAngle) - 20.f) / 25.f, 0.f, 1.f), -1.f, 1.f);
+	}
 	// In the air the gas turns the car over, so there only the stick decides.
 	if (S.GroundedWheels == 0 && S.AirTime > .12f) In.Throttle = FMath::Abs(Pull.Y) < .35f ? 0.f : Pull.Y;
 	else In.Throttle = Pull.Y < -BrakeFrom ? -1.f : bAutoGas ? (bAwake || InRace() ? 1.f : 0.f) : FMath::Max(Pull.Y, 0.f);
@@ -352,6 +356,28 @@ FBuggyInput STouchControls::Drive() const
 	In.bBoost = IsDown(EAct::Boost);
 	In.bDrift = IsDown(EAct::Drift);
 	return In;
+}
+
+FVector STouchControls::LooksAhead(const ABuggyPawn& Car, bool bCut, float Dt)
+{
+	static FVector Lead = FVector::ZeroVector;
+	static TWeakObjectPtr<const ABuggyPawn> Whose;
+	if (!Fingers::Used() || AheadSeconds <= 0.f || !Cast<APlayerController>(Car.GetController())) { Lead = FVector::ZeroVector; return Lead; }
+	const FBuggyState& S = Car.GetState();
+	const FVector Way = S.Velocity.GetSafeNormal2D(), Right(-Way.Y, Way.X, 0.);
+	const float Speed = S.Velocity.Size2D(), Fast = FMath::Clamp(Speed / FMath::Max(Car.Tuning().TopSpeed * 100.f, 1.f), 0.f, 1.f);
+	FVector Want = Lead;
+	// In the air it stays as it was: the car turns over there, and the road doesn't.
+	if (S.GroundedWheels > 0)
+	{
+		const float Far = S.ForwardSpeed > 0.f && !S.bSpinning ? FMath::Min(Speed * AheadSeconds * Fast, AheadMost * 100.f) : 0.f;
+		Want = Way * Far + Right * (Far * FMath::Clamp(float(S.AngularVelocity.Z) * AheadSeconds * AheadTurn, -.45f, .45f));
+		// Whoever looks to the side wants to see what is there.
+		Want *= FMath::Clamp(1.5f - FMath::Abs(Car.View.Turned()) / 40.f, 0.f, 1.f);
+	}
+	// Slowly, so it never moves with every little turn of the wheel.
+	if (bCut || Whose.Get() != &Car) { Whose = &Car; Lead = Want; } else Lead = FMath::VInterpTo(Lead, Want, Dt, 2.4f);
+	return Lead;
 }
 
 // ---------------------------------------------------------------- painting

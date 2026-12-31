@@ -7,6 +7,7 @@
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
 
+class ABuggyPawn;
 class APlayerController;
 class ARoundController;
 class ARaceController;
@@ -48,6 +49,12 @@ public:
 	/** F1, page Fingers. */
 	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 145.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
 	static inline bool bAutoGas = true;
+	/** The camera on a phone looks at where the car will be in so many seconds, and this much of the way into a turn. Never farther than so many metres, or the car would sink under the signs. */
+	static inline float AheadSeconds = .42f, AheadTurn = 1.f, AheadMost = 6.5f;
+	/** How far to move the point it looks at, in cm. For ABuggyPawn::MoveCamera, once a frame. Nothing without fingers. */
+	static FVector LooksAhead(const ABuggyPawn& Car, bool bCut, float Dt);
+	/** For the trials: how many seconds the help against spinning has steered so far. */
+	static inline float SpinHelped = 0.f;
 	/** One millimetre on a 16 Pro Max, in units of the sheet. */
 	static constexpr float Mm = 14.8f;
 
