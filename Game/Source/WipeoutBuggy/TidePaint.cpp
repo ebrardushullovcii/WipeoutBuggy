@@ -532,7 +532,7 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 			P.Fill({At.X+18,At.Y+62},{108,34},Hex(Badge[int(Isle.Hardness)]),17);
 			P.Text(Tiers[int(Isle.Hardness)],{At.X+72,At.Y+64},EFont::ExtraBold,22,Ink,EAlign::Center);
 			if (Yes) for (int S = 0; S < 3; ++S) P.Star({At.X+162+S*38,At.Y+79},16,S < Best[I][Level] ? (Picked ? Cream : Mustard) : Hex(0x0E1B28,Picked ? .28f : .75f));
-			else { M.Lock(P,{At.X+151,At.Y+79},17); P.Text(FString::Printf(TEXT("Win %d more"),Isle.Opens-Won),{At.X+172,At.Y+65},EFont::Bold,21,Text); }
+			else { M.Lock(P,{At.X+139,At.Y+79},17); P.Text(FString::Printf(TEXT("Win %d more"),Isle.Opens-Won),{At.X+156,At.Y+65},EFont::Bold,21,Text); }
 			M.Add(Id,At,Size,[this,I,&M,Yes,Id] { if (Yes) { Island = I; M.Sound(TEXT("ui_click"),3); } else M.Shake(Id); },true);
 			continue;
 		}
