@@ -1,0 +1,84 @@
+// Fingers that play by themselves: -faketouches -FingerPlay=<file>. A mouse is only one finger, and two thumbs have to be tried together.
+// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "quit".
+// Pictures go to Saved/Fingers.
+#include "CoreMinimal.h"
+#if !UE_BUILD_SHIPPING
+#include "BuggyPawn.h"
+#include "Containers/Ticker.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
+#include "Misc/CommandLine.h"
+#include "Misc/DelayedAutoRegister.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+
+namespace
+{
+	struct FFingerPlay
+	{
+		TArray<FString> Lines;
+		int32 At = 0, Finger = 0;
+		float Wait = 0.f, Took = 0.f, Long = 0.f;
+		FVector2D From = FVector2D::ZeroVector, To = FVector2D::ZeroVector;
+		TMap<int32, FVector2D> Down;
+		bool bMoves = false, bTapped = false;
+
+		void Touch(int32 Index, ETouchType::Type Type, const FVector2D& Share)
+		{
+			UGameViewportClient* V = GEngine->GameViewport;
+			const FVector2D Size(V->Viewport->GetSizeXY());
+			V->InputTouch(V->Viewport, FTouchId(IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), (ETouchIndex::Type)Index), Type, Share * Size, 1.f, FPlatformTime::Cycles64());
+			if (Type == ETouchType::Ended) Down.Remove(Index); else Down.Add(Index, Share);
+		}
+		bool Tick(float Dt)
+		{
+			if (!GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport || !GEngine->GameViewport->GetWorld()) return true;
+			if (bTapped) { bTapped = false; Touch(0, ETouchType::Ended, To); }
+			if (bMoves)
+			{
+				Took += Dt;
+				Touch(Finger, ETouchType::Moved, FMath::Lerp(From, To, FMath::Clamp(Took / FMath::Max(Long, .01f), 0.f, 1.f)));
+				bMoves = Took < Long;
+				return true;
+			}
+			if ((Wait -= Dt) > 0.f) return true;
+			if (!Lines.IsValidIndex(At)) return false;
+			TArray<FString> W;
+			Lines[At++].ParseIntoArrayWS(W);
+			const auto Num = [&W](int32 i) { return W.IsValidIndex(i) ? FCString::Atod(*W[i]) : 0.; };
+			if (W.IsEmpty()) return true;
+			if (W[0] == TEXT("wait")) Wait = Num(1);
+			else if (W[0] == TEXT("down")) Touch(int32(Num(1)), ETouchType::Began, { Num(2), Num(3) });
+			else if (W[0] == TEXT("up")) Touch(int32(Num(1)), ETouchType::Ended, Down.FindRef(int32(Num(1))));
+			else if (W[0] == TEXT("tap")) { To = { Num(1), Num(2) }; Touch(0, ETouchType::Began, To); bTapped = true; Wait = .1f; }
+			else if (W[0] == TEXT("move")) { Finger = int32(Num(1)); From = Down.FindRef(Finger); To = { Num(2), Num(3) }; Long = Num(4); Took = 0.f; bMoves = true; }
+			else if (W[0] == TEXT("shot") && W.Num() > 1)
+			{
+				FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Fingers") / W[1] + TEXT(".png"), true, false);
+				const APlayerController* PC = GEngine->GameViewport->GetWorld()->GetFirstPlayerController();
+				if (const ABuggyPawn* Car = PC ? Cast<ABuggyPawn>(PC->GetPawn()) : nullptr)
+				{
+					const FBuggyInput In = Car->GetInput();
+					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned());
+				}
+				Wait = .4f;
+			}
+			else if (W[0] == TEXT("quit")) FPlatformMisc::RequestExit(false);
+			return true;
+		}
+	};
+	FDelayedAutoRegisterHelper StartFingerPlay(EDelayedRegisterRunPhase::EndOfEngineInit, []
+	{
+		FString File;
+		if (!FParse::Value(FCommandLine::Get(), TEXT("FingerPlay="), File)) return;
+		const TSharedRef<FFingerPlay> Play = MakeShared<FFingerPlay>();
+		FFileHelper::LoadFileToStringArray(Play->Lines, *File);
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Play](float Dt) { return Play->Tick(Dt); }));
+	});
+}
+#endif
