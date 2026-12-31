@@ -4983,6 +4983,84 @@ namespace
 		Expect(std::isfinite(Z), "Height on empty cache should return a finite value");
 	}
 
+	static void TestForgetTowerRemapsIceAndSpecials()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 7702, "forget_tower");
+		if (!World || !Round) return;
+		Round->StartWave();
+
+		// Build three towers at indices 0, 1, 2.
+		ATowerActor* T0 = Round->Build(0, "WaterCannon");
+		ATowerActor* T1 = Round->Build(1, "Freezer");
+		ATowerActor* T2 = Round->Build(2, "Freezer");
+		Expect(T0 && T1 && T2 && T0->Index == 0 && T1->Index == 1 && T2->Index == 2, "three towers built at 0, 1, 2");
+		if (!T0 || !T1 || !T2) return;
+
+		ACrowd* Crowd = Round->Crowd();
+		Expect(Crowd != nullptr, "crowd exists");
+		if (!Crowd) return;
+
+		// 1. Tower T1 (index 1) beats a BalloonSeller in the air; a bystander stands underneath.
+		FSurfer& Balloon = Crowd->Spawn("BalloonSeller", 0, 80.f, 0.f, 1.f, 1.f);
+		const int32 BalloonId = Balloon.Id;
+		const FVector2f DropAt = Balloon.Flat();
+		FSurfer& Below = Crowd->Spawn("Surfer", 0, 80.f, 0.f, 1.f, 1.f);
+		Below.Pos.X = DropAt.X; Below.Pos.Y = DropAt.Y;
+		Below.Health = Below.MaxHealth = 5000.f;
+		const int32 BelowId = Below.Id;
+		// Put the BalloonSeller in the air and pop its balloons via T1 (index 1) so J.bLandsOn = true, J.ByTower = 1.
+		for (int32 Pop = 0; Pop < 20; ++Pop)
+		{
+			StepWorld(World, 0.6f);
+			FSurfer* B = Crowd->Find(BalloonId, true);
+			if (!B || B->bDead) break;
+			B->Pos.X = DropAt.X; B->Pos.Y = DropAt.Y; B->Pos.Z = Crowd->Ground(DropAt, B->Pos.Z) + 600.f;
+			Crowd->Hurt(*B, B->MaxHealth * 10.f, { T1->Index, NAME_None });
+			if (B->bDead) break;
+		}
+		if (FSurfer* BelowNow = Crowd->Find(BelowId, true))
+		{
+			BelowNow->Pos.X = DropAt.X; BelowNow->Pos.Y = DropAt.Y;
+			BelowNow->Health = BelowNow->MaxHealth;
+			BelowNow->StopUntil = Crowd->Clock() + 10.0;
+		}
+		{
+			const FSurfer* B = Crowd->Find(BalloonId, true);
+			Expect(B && B->bDead, "BalloonSeller defeated by T1");
+		}
+
+		// 2. Freezer T1 (index 1) ices a surfer right before T0 (index 0) is removed so T1 shifts to 0 and T2 shifts to 1.
+		FSurfer& Victim = Crowd->Spawn("Surfer", 0, 40.f, 0.f, 1.f, 1.f);
+		const int32 VictimId = Victim.Id;
+		Crowd->Iced(Victim, 2.f, T1->Index);
+		Expect(Crowd->CanIce(Victim, T1->Index), "T1 can re-ice its own target before removal");
+		Expect(!Crowd->CanIce(Victim, T2->Index), "T2 is blocked by IceRest before removal");
+
+		// Record damage before removing T0, then remove T0 so T1 -> index 0 and T2 -> index 1.
+		Round->RemoveTower(*T0);
+		Expect(T1->Index == 0 && T2->Index == 1, "remaining towers shifted to 0 and 1");
+		// Freeze both towers from firing so only the falling BalloonSeller landing causes damage.
+		T1->Health = 0.f; T2->Health = 0.f;
+		const float T1DmgBefore = Round->News.DamageByTowerIndex.FindRef(T1->Index);
+		const float T2DmgBefore = Round->News.DamageByTowerIndex.FindRef(T2->Index);
+
+		if (const FSurfer* V = Crowd->Find(VictimId))
+		{
+			Expect(Crowd->CanIce(*V, T1->Index), "T1 (now index 0) must still be allowed to re-ice its target after T0 removal");
+			Expect(!Crowd->CanIce(*V, T2->Index), "T2 (now index 1) must still be blocked by IceRest after T0 removal");
+		}
+
+		// Step until the BalloonSeller lands on the bystander below.
+		StepWorld(World, 2.5f);
+		const FSurfer* BNow = Crowd->Find(BelowId, true);
+		Expect(BNow && BNow->Health < BNow->MaxHealth, "bystander took damage from BalloonSeller landing");
+		const float T1DmgAfter = Round->News.DamageByTowerIndex.FindRef(T1->Index);
+		const float T2DmgAfter = Round->News.DamageByTowerIndex.FindRef(T2->Index);
+		Expect(T1DmgAfter > T1DmgBefore + 1.f, "BalloonSeller landing damage must be credited to T1 (shifted to index 0)");
+		Expect(T2DmgAfter <= T2DmgBefore + 0.1f, "BalloonSeller landing damage must NOT be miscredited to T2 (shifted to index 1)");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5127,6 +5205,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_truck_sets_down_anywhere", TestTowTruckSetsDownAnywhere },
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
 		{ "height_cache_empty_base_no_crash", TestHeightCacheEmptyBaseNoCrash },
+		{ "forget_tower_remaps_ice_and_specials", TestForgetTowerRemapsIceAndSpecials },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
