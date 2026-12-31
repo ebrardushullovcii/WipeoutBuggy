@@ -465,7 +465,7 @@ namespace Sign
 
 	float FPainter::KeyWidth(FKeyName K, bool bPad, float Scale)
 	{
-		if (bPad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad)) return 42.f * Scale;
+		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad)) return 42.f * Scale;
 		const FString S = bPad ? FGameSettings::PadLabel(K.Pad) : FString(K.Key);
 		return FMath::Max(Measure(S, Font(EFont::ExtraBold, 26.f)).X + (S.Len() > 1 ? 22.f : 0.f), 42.f) * Scale;
 	}
@@ -474,7 +474,7 @@ namespace Sign
 	{
 		const FString S = bPad ? FGameSettings::PadLabel(K.Pad) : FString(K.Key);
 		const float W = KeyWidth(K, bPad, Scale), H = 42.f * Scale;
-		if (bPad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad))
+		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad))
 		{
 			const FVector2f Mid = At + FVector2f(W,H)*.5f;
 			const auto Point = [&](float X, float Y) { return Mid + FVector2f(X,Y)*Scale; };

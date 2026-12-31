@@ -21,13 +21,17 @@ HOW TO DRIVE
 
 Keep the surfers away from the tank. Ram them and drive through chests for
 upgrades. The buggy's squirt gun fires on its own. Purple stars give you XP
-to spend on towers. Press B on the keyboard or Y on a gamepad to pause and build.
+to spend on towers. Press B on the keyboard or the top face button on a gamepad to pause and build.
 
 The arrow keys drive the car on every keyboard, and so do W, A, S and D.
 If your keyboard has those letters in other places, like a French one, use the
-arrow keys, or pick your own keys under Settings, Buttons. A Windows XInput gamepad works too.
-For different button labels, choose Settings, Driving, Gamepad buttons show,
-then Positions. Reset this page on Buttons brings the original controls back.
+arrow keys, or pick your own controls under Settings, Buttons. Choose a key,
+mouse button or gamepad button and press its replacement. Reset all buttons
+brings the original controls back. Esc always opens the pause menu while driving.
+
+Windows uses an Xbox-compatible pad first. If none is connected it tries a
+standard USB or Bluetooth gamepad. If a controller adapter changes the labels,
+pick Gamepad symbols on the Buttons page. Positions shows where to press.
 
 For less flashing and no race motion blur, choose Settings, Comfort, Flashing
 and motion, then Calm. Some effects still flash. Screen shake and Keep the
