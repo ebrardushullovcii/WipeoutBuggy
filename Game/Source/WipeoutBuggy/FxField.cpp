@@ -1,6 +1,7 @@
 #include "FxField.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
+#include "PhoneUnseen.h"
 #include "LightShapes.h"
 #include "DrivingEffects.h"
 #include "SpeedSwitches.h"
@@ -374,10 +375,13 @@ void AFxField::Draw()
 		DrawDisc(Mark.At, Mark.Radius, Mark.bCovered ? FLinearColor(1.f, .055f, .018f) : Mark.Color,
 			Mark.bCovered ? .18f + .8f * Mark.Alpha : Mark.Alpha, false);
 	Warnings.Reset();
+	const bool bPhoneFarFx = FPhoneUnseen::DistantRate() && View.bValid;
 	for (const FFxShot& S : Shots)
 	{
 		const FLinearColor C = Tint(S.Look);
-		for (int32 k = 0; k < FMath::Max(S.Trail, 1); ++k)
+		int32 TrailCount = FMath::Max(S.Trail, 1);
+		if (bPhoneFarFx && TrailCount > 2 && FVector::DistSquared(View.Eye, S.To) > 6000.0 * 6000.0) TrailCount = 2;
+		for (int32 k = 0; k < TrailCount; ++k)
 		{
 			const float A = FMath::Clamp(S.Time / S.Flight - k * 0.055f, 0.f, 1.f);
 			if (k > 0 && A <= 0.f) break;

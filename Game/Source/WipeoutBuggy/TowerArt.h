@@ -37,8 +37,8 @@ struct FTowerView
 	bool bMidTick = true;
 	bool bFarTick = true;
 
-	/** Evaluates distance, frustum visibility and synchronized update cadence for a tower. */
-	ETowerStep Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const;
+	/** Evaluates distance, frustum visibility and synchronized (or phone screen-size staggered) update cadence for a tower. */
+	ETowerStep Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm, uint32 InStaggerId = 0) const;
 };
 
 /**

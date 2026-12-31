@@ -1,5 +1,6 @@
 #include "TowerArt.h"
 #include "PhoneCpu.h"
+#include "PhoneUnseen.h"
 #include "TowerFade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -97,7 +98,7 @@ bool FTowerArt::IsNonShadowTowerFx(const UStaticMesh* InMesh)
 		|| MeshName.Contains(TEXT("_Mark")) || MeshName.Contains(TEXT("_Splat"));
 }
 
-ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const
+ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm, uint32 InStaggerId) const
 {
 	if (!bHasCam)
 	{
@@ -118,6 +119,7 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 	const double Up = FMath::Abs(FVector::DotProduct(Delta, CamUp));
 	const bool bBehind = Fwd < -InRadiusCm;
 	const bool bOutside = bBehind || (Right > Fwd * TanHalfH + InRadiusCm) || (Up > Fwd * TanHalfV + InRadiusCm);
+	const bool bStagger = FPhoneUnseen::DistantRate();
 
 	if (bCameraCut)
 	{
@@ -144,8 +146,9 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 			InOutWasCulled = true;
 			return ETowerStep::Skip;
 		}
-		// Close off-screen towers can still cast shadows into view, so step them on the shared low-rate time tick (10 Hz).
-		if (!bFarTick)
+		// Close off-screen towers can still cast shadows into view, so step them at 10 Hz (staggered on phone).
+		const bool bDoShadowStep = bStagger ? FPhoneUnseen::IsTurn(InStaggerId, Frame, 6) : bFarTick;
+		if (!bDoShadowStep)
 		{
 			InOutWasCulled = true;
 			return ETowerStep::Skip;
@@ -159,6 +162,16 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 	{
 		InOutWasCulled = false;
 		return ETowerStep::StepSync;
+	}
+
+	if (bStagger)
+	{
+		// Phone: staggered 60 / 30 / 15 / 10 Hz updates based on projected tower screen height so load stays even.
+		const double TowerFrac = 800.0 / FMath::Max(OutDistCm * FMath::Max(TanHalfV, 0.2), 1.0);
+		const double NearFrac = bPhoneInst ? 0.25 : 0.18;
+		if (TowerFrac >= NearFrac) return ETowerStep::StepNear;
+		const int32 Stride = TowerFrac >= 0.10 ? 2 : TowerFrac >= 0.06 ? 4 : 6;
+		return FPhoneUnseen::IsTurn(InStaggerId, Frame, Stride) ? ETowerStep::StepSync : ETowerStep::Skip;
 	}
 
 	const double NearCut = bPhoneInst ? 3500.0 : 7500.0;

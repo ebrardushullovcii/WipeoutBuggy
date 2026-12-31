@@ -1,5 +1,6 @@
 #include "RoundGame.h"
 #include "PhoneSleep.h"
+#include "PhoneUnseen.h"
 #include "BreakingWaves.h"
 #include "BossMoves.h"
 #include "TowerSquares.h"
@@ -602,14 +603,16 @@ void ARoundGame::Tick(float Dt)
 		&& Phase == ERoundPhase::Fighting && !bBuilding && !bLooting && !bMenu)
 		Surfers->PrepareStep();
 	const bool bMenuSleep = FPhoneSleep::MenuSleep();
-	const bool bWorldCovered = bMenuSleep && (Mood >= 2 || FPhoneSleep::IsWorldCovered(GetWorld()));
+	const bool bWorldCovered = (bMenuSleep && (Mood >= 2 || FPhoneSleep::IsWorldCovered(GetWorld())))
+		|| (FPhoneUnseen::IsWorldCovered(GetWorld()) && (bPaused || IsOver() || Mood >= 2));
 	if (bWorldCovered)
 	{
 		PausedDrawFrames = 0;
+		if (bLooting && Chests) Chests->StepPreload();
 		if (Sounds && !FSpeedLab::bNoSounds)
 		{
 			const FFrameCost::FScope Its(FFrameCost::Sounds);
-			Sounds->Follow(bFreezeVisuals ? 0.f : FMath::Min(float(FApp::GetDeltaTime()), 0.05f));
+			Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt));
 		}
 		return;
 	}

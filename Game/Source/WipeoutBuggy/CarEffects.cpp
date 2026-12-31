@@ -1,5 +1,7 @@
 // Wet socks, grudge, show-off, snacks and cactus hug: what they do, and how you see them. docs/more-effects.md is the plan.
 #include "CarEffects.h"
+#include "PhoneUnseen.h"
+#include "ViewCull.h"
 #include "SpeedSwitches.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
@@ -455,11 +457,15 @@ void FCarEffects::Draw()
 	DrawSigns();
 	DrawAerial();
 	const float Lies = Round().Rule("XpDropSeconds");
+	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
+	const FViewCull* View = bPhoneOff && Arms ? &FViewCull::Current(Arms->GetWorld()) : nullptr;
+	if (View && !View->bValid) View = nullptr;
 	for (FHotDog& D : HotDogs)
 	{
 		// It blinks before it is gone, like XP.
 		const float Left = Lies - D.Age;
 		if (D.Fly < 0.f && Left < 4.f && FMath::Fmod(Left, 0.5f) < 0.2f) continue;
+		if (View && !View->InFrustum(D.At, 220.f)) continue;
 		const FTransform At(FPropArt::Facing(D.Turn + (D.Fly >= 0.f ? D.Fly * 540.f : 0.f)), D.At, FVector((D.Fly >= 0.f ? 1.f - 0.6f * FMath::Min(D.Fly, 1.f) : 1.f) * FMath::Min(D.Age * 5.f, 1.f)));
 		if (Arms->Art().Has("Pickup_HotDog")) Put("Pickup_HotDog", At, "HotDog_Bob", D.Age, &D.Memo);
 		else Fx().Star(D.At + Skyward(90), D.Age * 90.f, 2.2f, true); // until the model is in

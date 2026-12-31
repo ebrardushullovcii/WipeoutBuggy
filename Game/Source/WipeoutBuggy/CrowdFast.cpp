@@ -1,6 +1,9 @@
 #include "CrowdFast.h"
+#include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
+#include "PhonePoseCache.h"
+#include "PhoneUnseen.h"
 #include "GameSettings.h"
 #include "Async/ParallelFor.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -542,6 +545,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 {
 	if (Crowd.Kinds.IsEmpty() || Crowd.Kinds[0].Looks.IsEmpty()) return;
+	if (FPhoneUnseen::IsWorldCovered(Crowd.GetWorld())) return;
 
 	const FViewCull& CamCull = FViewCull::Current(Crowd.GetWorld());
 	FVector Eye = FVector::ZeroVector;
@@ -566,6 +570,13 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double FarCutoffSq = double(FSpeedLab::FarCutoffCm) * double(FSpeedLab::FarCutoffCm);
 	const double NearScale = (double)FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
+	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
+	const bool bPhoneOcc = bHaveCam && FPhoneUnseen::HeightOcclude() && CamCull.bValid && !CamCull.bCameraCut;
+	if (bPhoneOcc) FHeightOccluder::BeginCrowdFrame(Crowd.GetWorld(), Crowd, Eye, EyeFwd, CamCull.bCameraCut);
+	const bool bPhoneRate = bHaveCam && FPhoneUnseen::DistantRate() && CamCull.bValid && !CamCull.bCameraCut && !bStill && !bNoAnim;
+	const uint32 PoseWorldHash = FPhonePoseCache::HashWorld(Crowd.GetWorld());
+	const uint64 PoseFrameNow = GFrameCounter;
+	const double PoseTanV = CamCull.TanV;
 
 	const bool bPhoneInst = FPhoneCpu::Instances();
 	const bool bHoldFar = bPhoneInst && !CamCull.bCameraCut && !bStill;
@@ -628,8 +639,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (!bStill)
 		{
 			S.ClipTime += Dt * (bStiff && !ACrowd::InIcePop(S) ? 0.f : S.ClipRate);
-			S.LastClipTime += Dt;
-			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
 		const bool bNeedsSpecialPos = bHasSpecial && Crowd.Special.HasJob(S.Id);
 		const bool bFarHeld = bHoldFar && !S.Info->bBoss && ((GFrameCounter + uint64((S.Kind % 250) + 1)) % 3 != 0);
@@ -658,15 +667,88 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		{
 			const FVector VisCenter(At.X, At.Y, At.Z + 90.f * S.Size);
 			const float SurferCullRad = FMath::Max(180.f, K.Wide * 150.f) * S.Size;
-			const float SurferFarEst = float(FVector::Dist(Eye, VisCenter) / (double(FMath::Clamp(K.Wide, 0.7f, 1.8f)) * NearScale));
-			const bool bSurferShadow = SurferFarEst < 6000.f || !Pools[3].Mesh;
+			const double ShadowLim = 6000.0 * double(FMath::Clamp(K.Wide, 0.7f, 1.8f)) * NearScale;
+			const bool bSurferShadow = !Pools[3].Mesh || FVector::DistSquared(Eye, VisCenter) < ShadowLim * ShadowLim;
 			const float SurferCullH = bSurferShadow ? FMath::Max(240.f, K.Wide * 190.f) * S.Size : 0.f;
 			if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
 			{
-				if (!bPhoneInst) S.WasFrame = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
+				if (bPhoneOff)
+				{
+					S.ClipBlend = 1.f;
+					S.WasFrame = -1.f;
+				}
+				else
+				{
+					if (!bStill)
+					{
+						S.LastClipTime += Dt;
+						S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
+					}
+					if (!bPhoneInst) S.WasFrame = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
+				}
 				if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
 				P.bSkip = true;
 				P.bFront = false;
+				return;
+			}
+		}
+		if (bPhoneOcc && !S.bDead && !S.Info->bBoss && !bNeedsSpecialPos && !S.Info->bFlies && !bHasMapTrick
+			&& FHeightOccluder::IsSurferHidden(Crowd.GetWorld(), S.Id, CrowdNow))
+		{
+			S.ClipBlend = 1.f;
+			S.WasFrame = -1.f;
+			if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+			P.bSkip = true;
+			P.bFront = false;
+			return;
+		}
+		if (!bStill)
+		{
+			S.LastClipTime += Dt;
+			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
+		}
+
+		const double DistSq = FVector::DistSquared(Eye, S.Pos);
+		if (bPhoneRate && !S.bDead && !S.Info->bBoss && !bNeedsSpecialPos && !bHasMapTrick)
+		{
+			const int32 Stride = FPhonePoseCache::SurferStride(DistSq, S.Size, PoseTanV);
+			if (const FPhonePoseCache::FEntry* Cached = FPhonePoseCache::TryReuse(S.Id, PoseWorldHash, PoseFrameNow, Stride))
+			{
+				const FVector ScaleVec(S.Size * FPhoneLook::Surfers);
+				P.Tf = FTransform(Cached->FinalRot, At, ScaleVec);
+				P.Was = FTransform(Cached->FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
+				P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
+				if ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq))
+				{
+					if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+					P.bSkip = true;
+					return;
+				}
+				int32 CachedLod = Cached->Lod;
+				while (CachedLod > 0 && !Pools[CachedLod].Mesh) --CachedLod;
+				if (bFarHeld && CachedLod >= 2)
+				{
+					if (S.DrawLod < 0 && bCanHold)
+					{
+						P.bSkip = true;
+						return;
+					}
+					CachedLod = Pools[1].Mesh ? 1 : 0;
+				}
+				P.Model = ModelIdx;
+				P.Lod = CachedLod;
+				const float Ice = bStiff ? IceFrozen : CrowdNow < S.FrozenUntil || S.IsSlowed(CrowdNow) ? IceCold : 0.f;
+				P.Data[0] = Cached->FrameA;
+				P.Data[1] = Cached->FrameB;
+				P.Data[2] = Cached->BlendVal;
+				P.Data[3] = Cached->FrameB;
+				P.Data[4] = bNoHitFlash ? 0.f : S.Flash;
+				P.Data[5] = Ice;
+				P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
+				P.Data[7] = CachedLod < (bPhoneInst ? 1 : 2) ? Cached->Face : 0.f;
+				P.Data[8] = 1.f;
+				P.Keep = Cached->Keep;
+				P.bFixup = false;
 				return;
 			}
 		}
@@ -706,7 +788,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Tf = FTransform(FinalRot, At, ScaleVec);
 		P.Was = FTransform(FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
 
-		const double DistSq = FVector::DistSquared(Eye, S.Pos);
 		P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 		if (!bNeedsSpecialPos && ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)))
 		{
@@ -738,7 +819,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[0] = FrameA;
 		P.Data[1] = FrameB;
 		P.Data[2] = BlendVal;
-		P.Data[3] = S.WasFrame;
+		P.Data[3] = (bPhoneOff && S.WasFrame < 0.f) ? FrameB : S.WasFrame;
 		P.Data[4] = bNoHitFlash ? 0.f : S.Flash;
 		P.Data[5] = Ice;
 		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
@@ -749,6 +830,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	});
 
 	const bool bShrinks = FClearFight::Shrinks();
+	int32 RateReusedCount = 0;
 	for (int32 Idx = 0; Idx < Count; ++Idx)
 	{
 		FDrawPrep& P = PrepPtr[Idx];
@@ -813,7 +895,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				if (bHoldFar && !S.Info->bBoss && Lod >= 2 && Pools[Lod].IsFarHeld(true))
 					Lod = Pools[1].Mesh ? 1 : 0;
 				P.Lod = Lod;
-				if (Lod >= 2) P.Data[7] = 0.f;
+				if (Lod >= (bPhoneInst ? 1 : 2)) P.Data[7] = 0.f;
 
 				if (!bNoAnim) Crowd.Special.Pose(S, P.Data[0], P.Data[1], P.Data[2]);
 			}
@@ -831,6 +913,22 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		else if (!S.bDead && P.bFront)
 		{
 			++FSpeedLab::CurSurfersSeen;
+		}
+
+		if (bPhoneRate && !S.bDead && !S.Info->bBoss && !P.bSpecialJob && !bHasMapTrick)
+		{
+			const int32 StoreStride = FPhonePoseCache::SurferStride(FVector::DistSquared(Eye, S.Pos), S.Size, PoseTanV);
+			if (StoreStride > 1)
+			{
+				if (FPhonePoseCache::TryReuse(S.Id, PoseWorldHash, PoseFrameNow, StoreStride) != nullptr)
+				{
+					++RateReusedCount;
+				}
+				else
+				{
+					FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, P.Tf.GetRotation(), P.Data[0], P.Data[1], P.Data[2], P.Data[7], P.Keep, P.Lod);
+				}
+			}
 		}
 
 		// Floor sampling can fill the height cache. Keep it on the game thread, after the workers.
@@ -912,6 +1010,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		S.WasFrame = P.Data[1];
 	}
 
+	if (bPhoneRate) FPhoneUnseen::StatRateReused = RateReusedCount;
 	FSeeCar::Now = InTheWay;
 	if (!bNoBoss) Crowd.Fresh.Draw();
 	Crowd.EndCrowdDrawPools(bHoldFar);

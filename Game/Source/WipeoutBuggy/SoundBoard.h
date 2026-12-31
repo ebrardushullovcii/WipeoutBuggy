@@ -122,7 +122,7 @@ protected:
 	/** Those that somebody wanted before they were here. */
 	TMap<FSoftObjectPath, TSharedPtr<struct FStreamableHandle>> Wanted;
 	/** The last step of Start: a voice for this file. */
-	void Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From);
+	void Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From, bool bStealable = false);
 	UAudioComponent* AcquireVoice();
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f, const FVector* At = nullptr, float Tone = 1.f);
@@ -163,7 +163,7 @@ protected:
 	/** Only layers of previous pieces that have not finished fading yet. */
 	TArray<FName> FadingLayers;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
-	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
+	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; bool bStealable = false; };
 	TArray<FVoice> Voices;
 	/** Groups whose sounds wait for each other, and when the last one of each started. */
 	TMap<FName, double> Groups;

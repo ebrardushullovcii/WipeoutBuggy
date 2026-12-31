@@ -143,8 +143,11 @@ def summarize(files: list[Path]):
     all_pairs = []
     by_map = {}
     by_robot = {r: [] for r in ROBOTS}
+    sw_label = "-LightCpu"
     for f in sorted(files):
         data = json.loads(f.read_text(encoding="utf-8"))
+        if data.get("switches"):
+            sw_label = data["switches"]
         m = data["map"]
         pairs = data["pairs"]
         by_map.setdefault(m, []).extend(pairs)
@@ -152,8 +155,8 @@ def summarize(files: list[Path]):
         for p in pairs:
             by_robot.setdefault(p["robot"], []).append(p)
 
-    print("## Paired Win-Rate Check (Medium, 400 surfers cap, 60 Hz, Base PC vs -LightCpu)\n")
-    print("| Slice | Base PC | Phone (`-LightCpu`) | Paired diff (±95% CI) | Phone-only / Base-only | Med wave | Won tank |")
+    print(f"## Paired Win-Rate Check (Medium, 400 surfers cap, 60 Hz, Base PC vs {sw_label})\n")
+    print(f"| Slice | Base PC | Phone (`{sw_label}`) | Paired diff (±95% CI) | Phone-only / Base-only | Med wave | Won tank |")
     print("|---|---:|---:|---:|---:|---:|---:|")
     for m in ("Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon"):
         if m not in by_map:

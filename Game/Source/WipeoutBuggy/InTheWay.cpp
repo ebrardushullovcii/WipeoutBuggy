@@ -1,5 +1,6 @@
 #include "InTheWay.h"
 #include "PhoneSleep.h"
+#include "PhoneUnseen.h"
 #include "ViewCull.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -138,7 +139,7 @@ void UInTheWay::LookPast(const UWorld* World, FCollisionQueryParams& Q)
 
 void UInTheWay::Tick(float Dt)
 {
-	if (FPhoneSleep::IsWorldCovered(GetWorld())) return;
+	if (FPhoneUnseen::IsWorldCovered(GetWorld()) || FPhoneSleep::IsWorldCovered(GetWorld())) return;
 	const double Began = FPlatformTime::Seconds();
 	// A pause menu shows the picture as it was. While the player builds, every tower comes back.
 	if (GetWorld()->IsPaused() && !(Round.IsValid() && Round->IsBuilding())) return;

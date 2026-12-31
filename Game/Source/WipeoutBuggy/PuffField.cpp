@@ -1,5 +1,6 @@
 #include "PuffField.h"
 #include "PhoneCpu.h"
+#include "PhoneUnseen.h"
 #include "BuggyTuning.h"
 #include "Engine/StaticMesh.h"
 #include "FrameCost.h"
@@ -111,7 +112,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 {
 	const FFrameCost::FScope Cost(FFrameCost::Splashes);
 	Super::TickComponent(Dt, Kind, Me);
-	if (FSpeedLab::bNoSparks) return;
+	if (FSpeedLab::bNoSparks || FPhoneUnseen::IsWorldCovered(GetWorld())) return;
 	FViewCull::ReportFieldPuffs(Puffs.Num());
 	if (!bMoved)
 	{
@@ -139,6 +140,8 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	bMoved = false;
 	const FViewCull& View = FViewCull::Current(GetWorld());
 	const bool bCull = FViewCull::bFxCull && View.bValid;
+	const bool bTinyCull = FPhoneUnseen::DistantRate() && View.bValid;
+	const double TinyCoeff = 0.0025 * FMath::Max(View.TanV, 0.2);
 	Where.Reset(); Looks.Reset();
 	FVector MinP(BIG_NUMBER), MaxP(-BIG_NUMBER);
 	double MaxScale = 0.0;
@@ -150,6 +153,12 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		// Solid bits pop in and shrink away. Dust swells and thins out instead.
 		const float S = FMath::Max(P.Size * FMath::Lerp(1.f, P.Grow, FMath::Sqrt(A)) * FMath::Min(A * 12.f, 1.f) * (P.Solid < 1.f ? 1.f : 1.f - FMath::Pow(A, 3.f)) / 100.f, 0.0001f);
 		const float Alpha = P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f;
+		if (bTinyCull)
+		{
+			const double RadCm = double(S) * 50.0;
+			const double MaxVisDist = RadCm / TinyCoeff;
+			if (FVector::DistSquared(P.Pos, View.Eye) > MaxVisDist * MaxVisDist) continue;
+		}
 		if (FadeCutMode > 0)
 		{
 			const float Cut = FadeCutMode >= 2 ? 0.16f : 0.08f;

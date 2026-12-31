@@ -1,5 +1,6 @@
 #include "BuggyPawn.h"
 #include "PhoneHeat.h"
+#include "PhoneUnseen.h"
 #include "SeeCar.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
@@ -381,9 +382,10 @@ void ABuggyPawn::Tick(float Dt)
 		Hull->SetPhysicsLinearVelocity(V);
 	}
 	WatchForTrouble(Dt);
-	MoveParts(Dt);
+	const bool bCovered = FPhoneUnseen::IsWorldCovered(GetWorld());
+	if (!bCovered) MoveParts(Dt);
 	MoveCamera(Dt);
-	MakeEffects(Dt);
+	if (!bCovered) MakeEffects(Dt);
 	MakeNoise(Dt);
 }
 

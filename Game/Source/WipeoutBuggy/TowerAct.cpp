@@ -135,7 +135,7 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 		bHasViewEye = true;
 		double DistCm = 0.0;
 		const bool bForce = T.IsSquashing() || T.IsVisualDirty() || KeepShapeWhenOffscreen();
-		StepMode = View->Evaluate(T.GetActorLocation() + FVector(0.0, 0.0, 900.0), CullRadiusCm(), FTowerArt::bThrottleFar, bForce, bWasCulled, DistCm);
+		StepMode = View->Evaluate(T.GetActorLocation() + FVector(0.0, 0.0, 900.0), CullRadiusCm(), FTowerArt::bThrottleFar, bForce, bWasCulled, DistCm, uint32(FMath::Max(T.Index, 0)));
 		if (StepMode == ETowerStep::Skip)
 		{
 			OffscreenShape(Dt);
