@@ -3281,6 +3281,65 @@ namespace
 		if (Saved->HasField(TEXT("dice"))) Expect(Field.Dice.FRand() == Next.FRand(), "the next boss makes the same roll on a fresh process");
 	}
 
+	static void TestContinueRiderBreak(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(TempDir("rider_break"), P, "SirFloats");
+		if (!R || !P || !R->Car()) { Expect(false, "opened Coast"); return; }
+		FNonstop::bOn = true; FNonstop::bByHand = false;
+		R->SkipTo(14);
+		R->StartWave();
+		auto& C = *R->Crowd();
+		const auto Send = [&]()
+		{
+			C.CarDrawCm = 6000.f;
+			C.SurfSeconds = FNonstop::Num("SurfSeconds");
+			C.SurfSpeed = FNonstop::Num("SurfSpeed") * 100.f;
+			C.SendRiders();
+			return C.Surfers.ContainsByPredicate([](const FSurfer& S) { return S.bSurfsToCar; });
+		};
+		for (int32 i = 0; i < 8; ++i)
+		{
+			auto& S = C.Spawn("SurferNoodles", 0, 10.f, 0.f, 1.f, 1.f);
+			S.Pos = S.Was = R->Car()->GetActorLocation() + FVector(4600., i * 10., 0.);
+			S.Left = 120.f;
+		}
+		if (!Send()) { Expect(false, "first group rides"); return; }
+		C.Hurt(C.Surfers[0], 4.f, { INDEX_NONE, "SquirtGun" });
+		const float Credit = R->RiderCredit;
+		for (auto& S : C.Surfers) C.SetMood(S, ESurferMood::Walk);
+		C.PassTime(45.f);
+		const float Health = R->Health;
+		R->HurtCar(2.f, TEXT("SurferNoodles"));
+		R->Queue.Reset();
+		R->CheckEnd();
+		if (!FRoundSave::CanKeep(*R) || Credit <= 0.f || R->Health != Health || R->bShield)
+		{ Expect(false, "wave cleared with eight survivors, tower credit and a spent shield"); return; }
+		R->Loot()->Decide = nullptr;
+		R->Loot()->Open(true);
+		KeepNow(*R, *P);
+		R->Loot()->Close();
+		R->HurtCar(2.f, TEXT("SurferNoodles"));
+		const float After = R->Health;
+		// The uninterrupted control must not replace the checkpoint with its next auto-save.
+		{ TGuardValue<bool> NoSave(FRoundSave::bOn, false); R->StartWave(); }
+		C.PassTime(6.f);
+		Expect(After < Health && !Send(), "the next hit hurts and the same group cannot ride twice");
+		ResetRoundSaveSingleton();
+		if (!FRoundSave::Get().Load(*R, *P) || !R->IsPicking()) { Expect(false, "continued at the chest"); return; }
+		R->Loot()->Close();
+		Expect(R->RiderCredit == Credit, "unspent tower XP survives the break");
+		R->HurtCar(2.f, TEXT("SurferNoodles"));
+		Expect(R->Health == After, "no second shield while choosing a chest between waves");
+		R->StartWave();
+		C.PassTime(6.f);
+		Expect(!Send(), "Continue does not send the same eight riders twice");
+		Expect(R->bShield && !R->RiderCredit, "the next wave renews the shield and clears the credit");
+		R->RiderCredit = Credit;
+		R->Restart();
+		Expect(!R->RiderCredit, "a new round cannot inherit tower XP");
+	}
+
 	static void TestContinueKiteSwing(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -5898,6 +5957,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_endless_swaps", true, TestContinueEndlessSwaps },
 		{ "continue_tower_savings", true, TestContinueTowerSavings },
 		{ "continue_empty_boss_field", true, TestContinueEmptyField },
+		{ "continue_rider_break", true, TestContinueRiderBreak },
 		{ "continue_kite_swing", true, TestContinueKiteSwing },
 		{ "continue_surviving_leaders", true, TestContinueSurvivors },
 		{ "continue_boss_move", true, TestContinueBossMove },
