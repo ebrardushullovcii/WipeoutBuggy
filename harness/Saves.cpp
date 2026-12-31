@@ -6084,6 +6084,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "random_building_endless", true, [](const std::string&) { PlayRandomBuilding("Coast", 3); } },
 		{ "random_building_pairs", true, [](const std::string&) { PlayRandomBuilding("Coast", 29); } },
 		{ "random_building_redwater", true, [](const std::string&) { PlayRandomBuilding("Redwater", 1); }, "Redwater" },
+		{ "random_building_redwater_endless", true, [](const std::string&) { PlayRandomBuilding("Redwater", 843); }, "Redwater" },
 		{ "random_building_dam", true, [](const std::string&) { PlayRandomBuilding("Dam", 5); }, "Dam" },
 		{ "random_building_airport", true, [](const std::string&) { PlayRandomBuilding("Airport", 9); }, "Airport" },
 		{ "random_building_corn", true, [](const std::string&) { PlayRandomBuilding("Corn", 11); }, "Corn" },
