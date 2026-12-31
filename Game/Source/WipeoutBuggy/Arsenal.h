@@ -53,6 +53,7 @@ class AArsenal : public AActor
 
 public:
 	AArsenal();
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound);
 	/** Empties the car and starts over with this weapon alone. */
 	void Start(FName StartingWeapon);

@@ -95,14 +95,6 @@ void AMenuTest::Fill()
 {
 	const auto Is = [this](EMenu P) { return TFunction<bool()>([this, P] { return Menu->Current() == P; }); };
 	const auto Keys = [this](TArray<FKey> K) { return TFunction<void()>([this, K] { for (const FKey& One : K) Press(One); }); };
-	const auto Finish = [this](bool bWin, bool bCar = false)
-	{
-		return TFunction<void()>([this, bWin, bCar]
-		{
-			if (bWin) { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); }
-			else { Round->SkipTo(4); Round->StartWave(); if (bCar) Round->HurtCar(100000.f); else Round->HurtTank(1000000.f, FVector::ZeroVector); }
-		});
-	};
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
 	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
@@ -1432,6 +1424,21 @@ void AMenuTest::Fill()
 	if (Name == TEXT("sell")) { FillSale(); return; }
 	if (Name == TEXT("squares") || Name == TEXT("squarefilm")) { FillSquares(); return; }
 	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides") || Name == TEXT("prices") || Name == TEXT("buildrange")) { FillIsland(); return; }
+	FillRest();
+}
+
+void AMenuTest::FillRest()
+{
+	const auto Is = [this](EMenu P) { return TFunction<bool()>([this, P] { return Menu->Current() == P; }); };
+	const auto Keys = [this](TArray<FKey> K) { return TFunction<void()>([this, K] { for (const FKey& One : K) Press(One); }); };
+	const auto Finish = [this](bool bWin, bool bCar = false)
+	{
+		return TFunction<void()>([this, bWin, bCar]
+		{
+			if (bWin) { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); }
+			else { Round->SkipTo(4); Round->StartWave(); if (bCar) Round->HurtCar(100000.f); else Round->HurtTank(1000000.f, FVector::ZeroVector); }
+		});
+	};
 	if (Name == TEXT("buildview"))
 	{
 		// Start on any round map. The first pair on the coast can become a Slushie Machine.

@@ -1,9 +1,11 @@
 #include "FadingAir.h"
 #include "BuggyPawn.h"
 #include "EngineUtils.h"
+#include "RaceBelts.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "RaceLean.h"
 #include "RaceRival.h"
 #include "RaceFeel.h"
 #include "RaceTrack.h"
@@ -58,11 +60,18 @@ void AFadingAir::Tick(float Dt)
 	// WB_RIVAL_PLACE comes with art/race-black-run/game/fading-gravity.patch. Without it nobody gets lighter, so the race stays fair.
 #if defined(WB_RIVAL_PLACE)
 	const ARaceDirector* Race = FadingRace(GetWorld());
-	if (Race) for (const FRacer& X : Race->GetRacers())
+	if (Race)
 	{
-		FMapForces Air;
-		Air.AirGravity = ShareAt(X.Spot.S);
-		if (X.Rival) X.Rival->SetPlace(Air); else if (X.Car) X.Car->SetPlace(Air);
+		const ARaceBelts* Belts = ARaceBelts::Of(GetWorld());
+		const ARaceLean* Lean = ARaceLean::Of(GetWorld());
+		for (const FRacer& X : Race->GetRacers())
+		{
+			FMapForces Place;
+			if (Lean) Lean->AddTo(X.Spot.S, Place);
+			if (Belts) Place.Carry += Belts->CarryOf(X.Id);
+			Place.AirGravity = ShareAt(X.Spot.S);
+			if (X.Rival) X.Rival->SetPlace(Place); else if (X.Car) X.Car->SetPlace(Place);
+		}
 	}
 #endif
 }

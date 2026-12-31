@@ -105,6 +105,15 @@ public:
 
 	/** For weapons that take what hangs on the bone "board", such as the burglar gulls: whoever loses their things stops their job for a while, or for good. */
 	void Rob(FSurfer& S);
+	/** A tower is gone and the ones after it moved up one place. */
+	void ForgetTower(int32 Index)
+	{
+		for (TPair<int32, FJob>& Pair : Jobs)
+		{
+			int32& T = Pair.Value.ByTower;
+			if (T == Index) T = INDEX_NONE; else if (T > Index) --T;
+		}
+	}
 
 	// ---- numbers
 	/** From data/enemy_moves.csv, unless the F1 menu says otherwise. */

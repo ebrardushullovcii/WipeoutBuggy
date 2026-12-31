@@ -162,7 +162,7 @@ void UProfile::Initialize(FSubsystemCollectionBase& Collection)
 void UProfile::ReadAll()
 {
 	Bank = Whole(Raw, TEXT("points"));
-	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset(); Album.Reset(); Challenges.Reset(); Welcome.Reset(); Extras.Reset();
+	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset(); PendingTimes.Reset(); Album.Reset(); Challenges.Reset(); Welcome.Reset(); Extras.Reset();
 	const auto Names = [](const TSharedPtr<FJsonObject>& Of, const TCHAR* Field, TSet<FName>& Into)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
@@ -916,7 +916,7 @@ void UProfile::StartFresh()
 {
 	FSaveWriter::Get().Wait();
 	File->SetAside(TEXT("before-fresh-start"));
-	FRoundSave::Get().Forget();
+	FRoundSave::Get().ClearWaiting();
 	FTankHats::ForgetAll();
 	FNewcomers::ForgetAll();
 	Raw = MakeShared<FJsonObject>();

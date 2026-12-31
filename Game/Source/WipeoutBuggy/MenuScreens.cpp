@@ -214,9 +214,9 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (Page == EMenu::Result && !bAsking && !ResultReady()) return true;
 	if (K == EKeys::LeftMouseButton) { Click(); return true; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
-	if (bAsking && bBack && Asked.bEscCloses) { bAsking = false; Spots.Focus(Before); Sound(TEXT("ui_back"), 2); return true; }
+	if (bAsking && bBack && Asked.bEscCloses) { bAsking = false; Spots.ForgetButtons(); Spots.Focus(Before); Sound(TEXT("ui_back"), 2); return true; }
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
-	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
+	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
 	if (!ListOf.IsNone()) { if (bBack) { CloseList(); Sound(TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }
 
@@ -434,6 +434,7 @@ void SMenuScreens::Answer(bool bYes)
 {
 	if (!bAsking) return;
 	bAsking = false;
+	Spots.ForgetButtons();
 	Spots.Focus(Before);
 	const TFunction<void()> Do = bYes ? Asked.OnYes : Asked.OnNo;
 	Sound(bYes ? TEXT("ui_click") : TEXT("ui_back"), bYes ? 3 : 2);
@@ -483,6 +484,7 @@ void SMenuScreens::Question(FPainter& P)
 		Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { 204, 92 }, Q.No, 28, [this] { Answer(false); }, &No);
 		Button(P, "Retry", EPlate::Teal, { At.X + 276, Y }, { 252, 92 }, TEXT("Try again"), 28, [this]
 		{
+			if (!bAsking) return;
 			const TFunction<void()> Retry = Asked.OnRetry;
 			Answer(false);
 			if (Retry) Retry();
@@ -696,7 +698,7 @@ void SMenuScreens::Title(FPainter& P)
 	}
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
 	const float HonkW = P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
-	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
+	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 #if !defined(WB_HARNESS)
 	// The title uses the local build date, without the diagnostic time or commit.
 	static const FString Release = []
@@ -742,5 +744,5 @@ void SMenuScreens::Credits(FPainter& P)
 		{ TEXT("All licenses"), TEXT("In the folder \"Licenses\", next to the game.") }, { TEXT("Special thanks"), TEXT("A rubber duck, for holding on.") } };
 	float Y = At.Y + 140;
 	for (const auto& R : Rows) { P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard); Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16; }
-	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
+	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
 }

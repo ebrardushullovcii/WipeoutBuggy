@@ -365,8 +365,12 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 				NewStuckAt = At;
 				NewStuckTime = 0.f;
 			}
+			const bool bOnGrid = GridRef.CanWalk(At);
+			const auto Safe = [&](const FVector2f& D) { return !D.IsNearlyZero() && (!bOnGrid || (GridRef.CanWalk(At + D * 50.f) && GridRef.CanWalk(At + D * 100.f))); };
 			FVector2f Way = CrowdNow < NewEscapeUntil ? GridRef.Escape(NewGate, At) : GridRef.Way(NewGate, At);
-			if (Way.IsNearlyZero() && NewGate >= 0) { NewGate = INDEX_NONE; Way = GridRef.Way(INDEX_NONE, At); }
+			if (!Safe(Way)) Way = GridRef.Escape(NewGate, At);
+			if (!Safe(Way) && NewGate >= 0) { NewGate = INDEX_NONE; Way = GridRef.Way(INDEX_NONE, At); }
+			if (!Safe(Way)) Way = GridRef.Escape(INDEX_NONE, At);
 			if (Way.IsNearlyZero())
 			{
 				Way = (TankPos - At).GetSafeNormal();

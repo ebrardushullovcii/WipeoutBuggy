@@ -115,8 +115,7 @@ The coast's test car drives on exactly the shapes that the game's own race expor
 
 | Line | Starts at |
 | --- | ---: |
-| **Rivals open lanes, too.** On brings back the old dice | off |
-| Rivals take a lane that is flat by | 50% |
+| Rivals take a lane that is flat by. At 0% they open lanes themselves | 50% |
 | Lane width | 6 m |
 | Speed that standing corn leaves | 55% |
 | Corn height | 1.5 m |

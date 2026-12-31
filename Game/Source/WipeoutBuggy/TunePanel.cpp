@@ -837,11 +837,17 @@ void UTunePanel::Load()
 		return O && (O->HasField(TEXT("setups")) || O->HasField(TEXT("changed")) || O->HasField(TEXT("setup")) || O->HasField(TEXT("cars")) || O->HasField(TEXT("other")));
 	};
 	TSharedPtr<FJsonObject> Root;
-	for (const FString& Candidate : { Main, Main + TEXT(".new"), Main + TEXT(".copy") })
+	const FString New = Main + TEXT(".new");
+	for (const FString& Candidate : { Main, New, Main + TEXT(".copy") })
 	{
 		FString Text;
 		TSharedPtr<FJsonObject> Parsed;
-		if (FFileHelper::LoadFileToString(Text, *Candidate) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Parsed) && HasTuneData(Parsed)) { Root = Parsed; break; }
+		if (FFileHelper::LoadFileToString(Text, *Candidate) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Parsed) && HasTuneData(Parsed))
+		{
+			Root = Parsed;
+			if (Candidate == Main && IFileManager::Get().FileExists(*New)) IFileManager::Get().Delete(*New);
+			break;
+		}
 	}
 	if (!Root) return;
 	const auto Read = [this](const TSharedPtr<FJsonObject>& From, TMap<FName, double>& To, bool bClampTuning)
@@ -945,6 +951,7 @@ void UTunePanel::Save()
 		UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *Main);
 		return;
 	}
+	// Unreal takes the old file away before it moves the new one there. If that fails halfway, .new is the only one with these values, so it stays for the next start.
 	if (!Files.Move(*Main, *New)) { UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *Main); return; }
 	Files.Copy(*(Main + TEXT(".copy")), *Main);
 }

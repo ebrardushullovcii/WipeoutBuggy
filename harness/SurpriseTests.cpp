@@ -73,7 +73,9 @@ namespace
 			L.Props += (S.Props & (SmallCrowd::Sandwich | SmallCrowd::Bitten)) != 0;
 			L.Lured += S.Lure != 0;
 			L.Held += S.Mood == ESurferMood::Held;
-			L.Stopped += S.StopUntil > Now + 1.0;
+			// Riders who crossed on an earlier breaking wave may still be paying off their
+			// saved time at the tank (`WhichWay`); that stop is unrelated to the surprise.
+			L.Stopped += S.StopUntil > Now + 1.0 && S.StopClip != ESurferClip::WhichWay;
 			const auto Before = Was.find(S.Id);
 			// Only those who have nothing else to do: no flyer, no boss, nobody with a job of their own.
 			if (Before == Was.end() || !SmallTools::IsNormal(S) || S.Info->Name != "Surfer" || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::Gather || S.Left < Before->second - 1.f || S.Left < 3.f) continue;

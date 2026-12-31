@@ -1223,10 +1223,10 @@ void ACrowd::RideIn(int32 Road, int32 Count, int32 Extra)
 	{
 		// Extra riders arrive last. For every pair, one of the original
 		// riders can keep the ordinary route towards the tank.
-		const int32 Riders = Wave >= 10 ? Count - Extra / 2 : FMath::Min(Count, 5 + 2 * (Wave - 6));
+		const int32 Riders = BreakingWaves::Riders(Wave, Count) - Extra / 2;
 		if (BreakingWave(Road, Riders))
 		{
-			if (Wave < 19 && Now >= NextSmallCrest) NextSmallCrest = Now + (Wave < 10 ? 25 - Wave : 4);
+			if (Wave < 19 && Now >= NextSmallCrest) NextSmallCrest = Now + BreakingWaves::Gap(Wave);
 			if (Riders == Count) return;
 		}
 	}

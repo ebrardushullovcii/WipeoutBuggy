@@ -45,7 +45,11 @@ namespace RoundFile
 	using FList = TArray<TSharedPtr<FJsonValue>>;
 
 	/** Two digits are plenty for almost everything, and what was read is written back exactly the same. */
-	static void Put(const TSharedRef<FJsonObject>& O, const TCHAR* Field, double V) { O->SetNumberField(Field, FMath::RoundToDouble(V * 100.0) / 100.0); }
+	static void Put(const TSharedRef<FJsonObject>& O, const TCHAR* Field, double V)
+	{
+		if (!FMath::IsFinite(V)) V = 0.0;
+		O->SetNumberField(Field, FMath::Abs(V) < 1e13 ? FMath::RoundToDouble(V * 100.0) / 100.0 : V);
+	}
 	static void Put(const TSharedRef<FJsonObject>& O, const TCHAR* Field, FName V) { O->SetStringField(Field, V.ToString()); }
 	static void PutPlace(const TSharedRef<FJsonObject>& O, const FVector& P) { Put(O, TEXT("x"), P.X); Put(O, TEXT("y"), P.Y); Put(O, TEXT("z"), P.Z); }
 	static void PutNames(const TSharedRef<FJsonObject>& O, const TCHAR* Field, const TArray<FName>& Given)
@@ -94,10 +98,12 @@ namespace RoundFile
 	static constexpr int32 MostExtra = 200;
 	/** More than a round can hold, so a healthy file never loses anything: F1 allows 100 towers and the speed tests build 160. */
 	static constexpr int32 MostTowersRead = 200, MostChestsRead = 200, MostSignsRead = 16, MostQueueRead = 2000;
+	/** High enough for long endless rounds where damage and health pass 1e9 around wave 50, while staying finite in float and harmlessly clamped by 13.6/13.7. */
+	static constexpr double MostDamage = 1e30;
 	static void EachSum(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, TFunctionRef<void(const FString&, float)> Do)
 	{
 		double V = 0.0;
-		if (const TSharedPtr<FJsonObject> From = Part(O, Field)) for (const auto& S : From->Values) if (!S.Key.IsEmpty() && S.Key.Len() < NAME_SIZE && S.Value && S.Value->TryGetNumber(V) && FMath::IsFinite(V)) Do(FString(S.Key), (float)FMath::Clamp(V, 0.0, 1e9));
+		if (const TSharedPtr<FJsonObject> From = Part(O, Field)) for (const auto& S : From->Values) if (!S.Key.IsEmpty() && S.Key.Len() < NAME_SIZE && S.Value && S.Value->TryGetNumber(V) && FMath::IsFinite(V)) Do(FString(S.Key), (float)FMath::Clamp(V, 0.0, MostDamage));
 	}
 
 	/** The whole numbers of the round's news that go on counting. Knights and landings stay out: the challenges add those up themselves, and would count them twice. */
@@ -105,10 +111,10 @@ namespace RoundFile
 	static const FCount AllCounts[] = {
 		{ TEXT("kills"), &FRoundNews::Kills }, { TEXT("tricks"), &FRoundNews::TricksLanded }, { TEXT("freeUpgrades"), &FRoundNews::FreeUpgrades }, { TEXT("repairs"), &FRoundNews::Repairs }, { TEXT("paid"), &FRoundNews::Paid },
 		{ TEXT("free"), &FRoundNews::Free }, { TEXT("knockedOut"), &FRoundNews::KnockedOut }, { TEXT("peak"), &FRoundNews::Peak }, { TEXT("dropsTaken"), &FRoundNews::DropsTaken }, { TEXT("itemHits"), &FRoundNews::ItemHits } };
-	struct FSum { const TCHAR* Field; float FRoundNews::* Where; };
+	struct FSum { const TCHAR* Field; float FRoundNews::* Where; double Most; };
 	static const FSum AllSums[] = {
-		{ TEXT("seconds"), &FRoundNews::RoundSeconds }, { TEXT("xpEarned"), &FRoundNews::XpEarned }, { TEXT("carDamage"), &FRoundNews::CarDamage }, { TEXT("towerDamage"), &FRoundNews::TowerDamage }, { TEXT("itemDamage"), &FRoundNews::ItemDamage },
-		{ TEXT("tankLost"), &FRoundNews::TankLost }, { TEXT("carLost"), &FRoundNews::CarLost }, { TEXT("bestTrickWorth"), &FRoundNews::BestTrickWorth } };
+		{ TEXT("seconds"), &FRoundNews::RoundSeconds, 1e9 }, { TEXT("xpEarned"), &FRoundNews::XpEarned, 1e9 }, { TEXT("carDamage"), &FRoundNews::CarDamage, MostDamage }, { TEXT("towerDamage"), &FRoundNews::TowerDamage, MostDamage }, { TEXT("itemDamage"), &FRoundNews::ItemDamage, MostDamage },
+		{ TEXT("tankLost"), &FRoundNews::TankLost, 1e9 }, { TEXT("carLost"), &FRoundNews::CarLost, 1e9 }, { TEXT("bestTrickWorth"), &FRoundNews::BestTrickWorth, 1e9 } };
 
 	/** What a tower cost, for when it can't be put back. */
 	static int32 CostOf(const FTowerInfo& I, int32 A, int32 B)
@@ -296,6 +302,7 @@ bool FRoundSave::CanWait(const ARoundGame& Round, const UProfile& Me) { return b
 void FRoundSave::Keep(const ARoundGame& Round, const UProfile& Me)
 {
 	if (!bOn || !CanKeep(Round) || Round.FromMoment()) return;
+	if (!bStillWhole && Round.GetWorld() && Round.GetWorld()->bIsTearingDown) return; // towers, crowd or car may be gone already
 	Open();
 	const double From = FPlatformTime::Seconds();
 	Deferred = MakeShared<FRoundCrowdCopy>();
@@ -981,7 +988,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	{
 		const int32 Slot = Whole(Row, TEXT("slot"), MostTowersRead * 2, INDEX_NONE, INDEX_NONE);
 		if (Slot >= 0) Slots.Add(Slot, &T);
-		if (Row->HasField(TEXT("damage"))) Damage.Add(&T, Num(Row, TEXT("damage"), 0., 1e15));
+		if (Row->HasField(TEXT("damage"))) Damage.Add(&T, (float)Num(Row, TEXT("damage"), 0., MostDamage));
 		T.Cooldown = Num(Row, TEXT("cooldown"), -1e8, 10000., T.Cooldown);
 		T.Charge = Num(Row, TEXT("charge"), 0., 1e6);
 		T.bReleased = Yes(Row, TEXT("released")); T.bBeamOn = Yes(Row, TEXT("beam"));
@@ -1066,7 +1073,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		T->SetGoal(GoalPath, Whole(One, TEXT("goalTier"), 6));
 		T->bToldReady = T->IsReady();
 		if (One->HasField(TEXT("placedIn"))) T->PlacedIn = Whole(One, TEXT("placedIn"));
-		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
+		T->Earned = (float)Num(One, TEXT("earned"), 0.0, MostDamage); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, MostDamage); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, MostDamage);
 		if (Yes(One, TEXT("out"))) { T->Health = 0.f; T->HurtTower(1.f); }
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
 		RestoreTower(*T, One);
@@ -1120,6 +1127,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 
 	// ---- where the round is
 	R.Xp = (int32)FMath::Clamp<int64>((int64)Whole(O, TEXT("xp"), 100000000, -100000000) + Back, -100000000, 100000000); // Clamantha's credit goes below zero
+	R.bUsedCredit = R.Xp < 0;
 	R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
 	R.TankHealth = FMath::Max((float)(Num(O, TEXT("tank"), 1.0, 1e9, R.TankMax) / Num(O, TEXT("tankMax"), 1.0, 1e9, R.TankMax)) * R.TankMax, 1.f);
 	R.TankHealth = FMath::Min(R.TankHealth, R.TankMax);
@@ -1154,7 +1162,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	// ---- what the end of the round talks about
 	const TSharedPtr<FJsonObject> News = Part(O, TEXT("news"));
 	for (const FCount& C : AllCounts) R.News.*C.Where = Whole(News, C.Field);
-	for (const FSum& X : AllSums) R.News.*X.Where = (float)Num(News, X.Field, 0.0, 1e9);
+	for (const FSum& X : AllSums) R.News.*X.Where = (float)Num(News, X.Field, 0.0, X.Most);
 	R.News.BestTrick = Text(News, TEXT("bestTrick"));
 	R.News.RoundSeconds = Num(O, TEXT("roundSeconds"), 0., 1e9, R.News.RoundSeconds);
 	R.News.ExactSeconds = Num(O, TEXT("exactSeconds"), 0., 1e9, R.News.RoundSeconds);
@@ -1755,7 +1763,7 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		}
 		S.bExtraRider = S.Info->bCrowd && !S.bChestCarrier && Yes(One, TEXT("extraRider"));
 		if (One->HasField(TEXT("part"))) S.Part = (float)Num(One, TEXT("part"), 0.01, 100.0);
-		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, 1e9, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
+		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, MostDamage, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
 		if (Has(One, TEXT("free")) || bPlace) { S.bFree = Yes(One, TEXT("free")); S.LeaveAt = (float)Num(One, TEXT("leaveAt"), 0.0, Long); S.Gate = FMath::RoundToInt32(Num(One, TEXT("gate"), -1.0, FWalkGrid::Gates - 1.0, -1.0)); }
 		if (bPlace) { S.Pos = S.Was = Has(One, TEXT("z")) ? At : FVector(At.X, At.Y, R.Surfers->GroundHere(FVector2f(At.X, At.Y)) + S.Lift); }
 		if (const double RestLeft = Num(One, TEXT("fooledRest"), 0.0, 1000.0); RestLeft > 0.0) S.FooledRest = Now + RestLeft;
@@ -1962,6 +1970,25 @@ namespace
 	}
 }
 
+/** Setting a car's rotation can change the last bit of it. Nothing else in the drive may differ. */
+static bool SameDrive(const TSharedPtr<FJsonObject>& Was, const TSharedPtr<FJsonObject>& New)
+{
+	const auto Near = [](const TSharedPtr<FJsonObject>& A, const TSharedPtr<FJsonObject>& B, const TCHAR* Field)
+	{
+		double One = 0., Two = 0.;
+		return A && B && A->TryGetNumberField(Field, One) && B->TryGetNumberField(Field, Two) && FMath::Abs(One - Two) < 1e-12;
+	};
+	const auto Same = MakeShared<FJsonObject>();
+	Same->Values = New->Values;
+	const TSharedPtr<FJsonObject> A = Part(Was, TEXT("axis")), B = Part(New, TEXT("axis"));
+	if (Near(A, B, TEXT("x")) && Near(A, B, TEXT("y")) && Near(A, B, TEXT("z")) && Near(Was, New, TEXT("w")))
+	{
+		Same->SetField(TEXT("axis"), Was->TryGetField(FString(TEXT("axis"))));
+		Same->SetField(TEXT("w"), Was->TryGetField(FString(TEXT("w"))));
+	}
+	return FJsonValue::CompareEqual(FJsonValueObject(Was), FJsonValueObject(Same));
+}
+
 FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
 {
 	if (!bOn || !CanKeep(Round)) return TEXT("Only between waves, after the first one");
@@ -1972,7 +1999,12 @@ FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
 	Keep(Round, Me);
 	FString Off = Moved(Stood, Standing(Round));
 	const TSharedPtr<FJsonObject> After = CompletePicture();
-	for (const auto& F : Was->Values) if (const TSharedPtr<FJsonValue> New = After->TryGetField(FString(F.Key)); !New || !FJsonValue::CompareEqual(*F.Value, *New)) Off += (Off.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(F.Key);
+	for (const auto& F : Was->Values)
+	{
+		const TSharedPtr<FJsonValue> New = After->TryGetField(FString(F.Key));
+		if (New && (FJsonValue::CompareEqual(*F.Value, *New) || (FString(F.Key) == TEXT("drive") && SameDrive(Part(Was, TEXT("drive")), Part(After, TEXT("drive")))))) continue;
+		Off += (Off.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(F.Key);
+	}
 	return Off;
 }
 

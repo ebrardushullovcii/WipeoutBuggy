@@ -11,7 +11,14 @@ FSaveWriter& FSaveWriter::Get() { static FSaveWriter One; return One; }
 FSaveWriter::FSaveWriter()
 {
 	// Whoever closes the game loses nothing that was on its way to the disk. A crash waits only a moment, because the writer may be a part of it.
-	FCoreDelegates::OnPreExit.AddLambda([this] { Wait(); });
+	FCoreDelegates::OnPreExit.AddLambda([this]
+	{
+		Wait();
+		if (!IsBusy()) return;
+		// The disk doesn't answer. From here on the engine takes away what the writer still uses, so the game ends at once. The save from before is whole.
+		UE_LOG(LogTemp, Error, TEXT("The disk didn't answer for %.0f seconds. The last save may be missing."), CloseSeconds);
+		FPlatformMisc::RequestExitWithStatus(true, 1);
+	});
 	FCoreDelegates::GetApplicationWillTerminateDelegate().AddLambda([this] { WaitAtMost(5.0); });
 	FCoreDelegates::OnHandleSystemError.AddLambda([this] { WaitAtMost(3.0); });
 }
@@ -70,7 +77,12 @@ void FSaveWriter::Work()
 	}
 }
 
-void FSaveWriter::Wait() { if (Running.IsValid()) Running.Wait(); }
+void FSaveWriter::Wait()
+{
+	if (!Running.IsValid()) return;
+	if (!IsEngineExitRequested()) { Running.Wait(); return; }
+	if (!bGaveUp) bGaveUp = !Running.WaitFor(FTimespan::FromSeconds(CloseSeconds));
+}
 
 void FSaveWriter::WaitAtMost(double Seconds)
 {
