@@ -55,8 +55,12 @@ namespace LegacyPad
 		S.Axes[2] = Stick(R.bHasZ && R.bHasRz ? R.Z : R.bHasRx ? R.Rx : 0.f);
 		S.Axes[3] = Stick(-(R.bHasZ && R.bHasRz ? R.Rz : R.bHasRy ? R.Ry : 0.f));
 		// Don't treat an absent or centred stick axis on a generic pad as half throttle.
-		S.Axes[4] = Sony && R.bHasRx ? (R.Rx + 1.f)*.5f : float(S.DownNow[FState::L2]);
-		S.Axes[5] = Sony && R.bHasRy ? (R.Ry + 1.f)*.5f : float(S.DownNow[FState::R2]);
+		// DualSense over USB and Bluetooth reports analog L2/R2 on Rx/Ry (-1 at rest, +1 full pull);
+		// if a driver leaves them at rest while reporting the digital trigger bits, fall back to those.
+		const float L2 = Sony && R.bHasRx ? (R.Rx + 1.f) * .5f : 0.f;
+		const float R2 = Sony && R.bHasRy ? (R.Ry + 1.f) * .5f : 0.f;
+		S.Axes[4] = L2 > .02f ? L2 : float(S.DownNow[FState::L2]);
+		S.Axes[5] = R2 > .02f ? R2 : float(S.DownNow[FState::R2]);
 		for (int32 I = 0; I < 2; ++I)
 		{
 			S.DownNow[FState::L2 + I] |= S.Axes[4 + I] > .12f;

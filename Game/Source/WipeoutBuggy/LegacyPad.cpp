@@ -53,8 +53,19 @@ namespace LegacyPad
 			Path.diph.dwHow = DIPH_DEVICE;
 			const bool XInput = SUCCEEDED(Candidate->GetProperty(DIPROP_GUIDANDPATH, &Path.diph)) && FCString::Stristr(Path.wszPath, TEXT("IG_"));
 			if (XInput || FAILED(Candidate->SetDataFormat(&c_dfDIJoystick2)) ||
-				FAILED(Candidate->SetCooperativeLevel(Self.Window, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE)) ||
-				FAILED(Candidate->Acquire()))
+				FAILED(Candidate->SetCooperativeLevel(Self.Window, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE)))
+			{
+				Candidate->Release();
+				return DIENUM_CONTINUE;
+			}
+			DIPROPRANGE Range{};
+			Range.diph.dwSize = sizeof(Range);
+			Range.diph.dwHeaderSize = sizeof(Range.diph);
+			Range.diph.dwHow = DIPH_DEVICE;
+			Range.lMin = 0;
+			Range.lMax = 65535;
+			Candidate->SetProperty(DIPROP_RANGE, &Range.diph);
+			if (FAILED(Candidate->Acquire()))
 			{
 				Candidate->Release();
 				return DIENUM_CONTINUE;
@@ -70,6 +81,21 @@ namespace LegacyPad
 			Self.bRx = HasAxis(DIJOFS_RX); Self.bRy = HasAxis(DIJOFS_RY);
 			Self.Kind = Detect(LOWORD(Item->guidProduct.Data1), HIWORD(Item->guidProduct.Data1));
 			return DIENUM_STOP;
+		}
+
+		// When Windows or Steam exposes a PlayStation or Switch pad as XInput, we must not read
+		// DirectInput (avoid double input), but we can still show matching button symbols on Auto.
+		static BOOL CALLBACK PeekStyle(const DIDEVICEINSTANCEW* Item, void* Context)
+		{
+			const DWORD Type = GET_DIDEVICE_TYPE(Item->dwDevType);
+			if (Type != DI8DEVTYPE_GAMEPAD && Type != DI8DEVTYPE_JOYSTICK && Type != DI8DEVTYPE_1STPERSON) return DIENUM_CONTINUE;
+			const EPadStyle FoundStyle = Detect(LOWORD(Item->guidProduct.Data1), HIWORD(Item->guidProduct.Data1));
+			if (FoundStyle == EPadStyle::PlayStation || FoundStyle == EPadStyle::Switch)
+			{
+				*static_cast<EPadStyle*>(Context) = FoundStyle;
+				return DIENUM_STOP;
+			}
+			return DIENUM_CONTINUE;
 		}
 
 		void Send(FSlateApplication& App, const FState& State)
@@ -147,7 +173,18 @@ namespace LegacyPad
 			bScan |= !bFocused || bNative != Native;
 			bFocused = true;
 			bNative = Native;
-			if (Native) { Close(&App); return; }
+			if (Native)
+			{
+				Close(&App);
+				if (bScan)
+				{
+					bScan = false;
+					EPadStyle Style = EPadStyle::Xbox;
+					Api->EnumDevices(DI8DEVCLASS_GAMECTRL, PeekStyle, &Style, DIEDFL_ATTACHEDONLY);
+					FGameSettings::ActiveStyle = Style;
+				}
+				return;
+			}
 			if (!Device && bScan)
 			{
 				Window = ::GetActiveWindow();
@@ -156,7 +193,7 @@ namespace LegacyPad
 				Api->EnumDevices(DI8DEVCLASS_GAMECTRL, Found, this, DIEDFL_ATTACHEDONLY);
 			}
 			if (!Device) return;
-			if (FAILED(Device->Poll()) && FAILED(Device->Acquire())) { Close(&App); bScan = true; return; }
+			if (FAILED(Device->Poll()) && (FAILED(Device->Acquire()) || FAILED(Device->Poll()))) { Close(&App); bScan = true; return; }
 			DIJOYSTATE2 Joystick{};
 			// The default DirectInput range is 0..65535. Only use axes reported by the device.
 			Joystick.lX = Joystick.lY = 32768;
@@ -179,7 +216,8 @@ namespace LegacyPad
 			R.X = Value(Joystick.lX); R.Y = Value(Joystick.lY);
 			R.Z = Value(Joystick.lZ); R.Rz = Value(Joystick.lRz);
 			R.Rx = Value(Joystick.lRx); R.Ry = Value(Joystick.lRy);
-			R.bHasZ = bZ; R.bHasRz = bRz; R.bHasRx = bRx; R.bHasRy = bRy;
+			R.bHasZ = bZ && Joystick.lZ >= 0; R.bHasRz = bRz && Joystick.lRz >= 0;
+			R.bHasRx = bRx && Joystick.lRx >= 0; R.bHasRy = bRy && Joystick.lRy >= 0;
 			Send(App, Translate(R, Kind));
 		}
 	};

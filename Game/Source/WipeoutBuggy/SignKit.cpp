@@ -470,13 +470,13 @@ namespace Sign
 	float FPainter::KeyWidth(FKeyName K, bool bPad, float Scale)
 	{
 		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad)) return 42.f * Scale;
-		const FString S = bPad ? FGameSettings::PadLabel(K.Pad) : FString(K.Key);
+		const FString S = bPad ? FGameSettings::PadLabel(K.Pad ? K.Pad : TEXT("")) : FString(K.Key ? K.Key : TEXT(""));
 		return FMath::Max(Measure(S, Font(EFont::ExtraBold, 26.f)).X + (S.Len() > 1 ? 22.f : 0.f), 42.f) * Scale;
 	}
 
 	float FPainter::Key(FKeyName K, FVector2f At, float Scale) const
 	{
-		const FString S = bPad ? FGameSettings::PadLabel(K.Pad) : FString(K.Key);
+		const FString S = bPad ? FGameSettings::PadLabel(K.Pad ? K.Pad : TEXT("")) : FString(K.Key ? K.Key : TEXT(""));
 		const float W = KeyWidth(K, bPad, Scale), H = 42.f * Scale;
 		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad))
 		{

@@ -18,6 +18,7 @@ So whenever you add or change something you can see, hear or feel in the game, a
 
 - Resolve routine questions yourself. Ask only for decisions the owner needs to make, and keep working on independent tasks while you wait.
 - Keep updates short. Lead with what happened and what it means for the owner.
+- **No time goes into older saves or backwards compatibility:** the current version is what counts.
 
 ## Leave the computers tidy
 

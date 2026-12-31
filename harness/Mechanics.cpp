@@ -3495,14 +3495,39 @@ namespace
 	{
 		{
 			using namespace LegacyPad;
-			Expect(Detect(0x054c,0x0ce6)==EPadStyle::PlayStation && Detect(0x057e,0x2009)==EPadStyle::Switch &&
-				Detect(0,0)==EPadStyle::Positions, "Pad families and unknown fallback");
+			Expect(Detect(0x054c,0x0ce6)==EPadStyle::PlayStation && Detect(0x054c,0x0df2)==EPadStyle::PlayStation &&
+				Detect(0x057e,0x2009)==EPadStyle::Switch && Detect(0,0)==EPadStyle::Positions, "Pad families and unknown fallback");
 			FReading R;
 			R.Buttons = (1u<<1) | (1u<<9); R.Hat = 31500;
-			R.X = -.84f; R.Rx = -1; R.Ry = .5f; R.bHasRx = R.bHasRy = R.bHasZ = R.bHasRz = true;
+			R.X = -.84f; R.Z = .6f; R.Rz = -.7f; R.Rx = -1; R.Ry = .5f; R.bHasRx = R.bHasRy = R.bHasZ = R.bHasRz = true;
 			const auto PS = Translate(R,EPadStyle::PlayStation);
-			Expect(PS.DownNow[LegacyPad::FState::South] && PS.DownNow[LegacyPad::FState::Menu] && PS.DownNow[LegacyPad::FState::Up] &&
-				PS.DownNow[LegacyPad::FState::Left] && PS.DownNow[LegacyPad::FState::StickLeft] && PS.Axes[5]==.75f && PS.Axes[4]==0.f, "DualSense cross, menu, diagonal and analog trigger");
+			Expect(PS.DownNow[LegacyPad::FState::South] && !PS.DownNow[LegacyPad::FState::East] && PS.DownNow[LegacyPad::FState::Menu] &&
+				PS.DownNow[LegacyPad::FState::Up] && PS.DownNow[LegacyPad::FState::Left] && PS.DownNow[LegacyPad::FState::StickLeft] &&
+				FMath::IsNearlyEqual(PS.Axes[2], .6f) && FMath::IsNearlyEqual(PS.Axes[3], .7f) &&
+				PS.Axes[5]==.75f && PS.Axes[4]==0.f && PS.DownNow[LegacyPad::FState::R2] && !PS.DownNow[LegacyPad::FState::L2],
+				"DualSense cross, options, sticks, diagonal hat and analog trigger");
+			// Circle goes back, Square is West, Triangle is North, and digital L2/R2 still work if analog Rx/Ry stay at rest.
+			FReading Bt;
+			Bt.Buttons = (1u<<2) | (1u<<0) | (1u<<3) | (1u<<6) | (1u<<7) | (1u<<8) | (1u<<10) | (1u<<11);
+			Bt.Rx = -1.f; Bt.Ry = -1.f; Bt.bHasRx = Bt.bHasRy = true;
+			const auto PSBt = Translate(Bt, EPadStyle::PlayStation);
+			Expect(!PSBt.DownNow[LegacyPad::FState::South] && PSBt.DownNow[LegacyPad::FState::East] &&
+				PSBt.DownNow[LegacyPad::FState::West] && PSBt.DownNow[LegacyPad::FState::North] &&
+				PSBt.DownNow[LegacyPad::FState::View] && PSBt.DownNow[LegacyPad::FState::L3] && PSBt.DownNow[LegacyPad::FState::R3] &&
+				PSBt.Axes[4]==1.f && PSBt.Axes[5]==1.f,
+				"DualSense Bluetooth face buttons, sticks and digital trigger fallback");
+			// PlayStation labels cover every face, shoulder, trigger and system button.
+			const EPadStyle OldChoice = FGameSettings::PadChoice, OldActive = FGameSettings::ActiveStyle;
+			FGameSettings::PadChoice = EPadStyle::Auto;
+			FGameSettings::ActiveStyle = EPadStyle::PlayStation;
+			Expect(FGameSettings::PadLabel(TEXT("A")) == TEXT("Cross") && FGameSettings::PadLabel(TEXT("B")) == TEXT("Circle") &&
+				FGameSettings::PadLabel(TEXT("X")) == TEXT("Square") && FGameSettings::PadLabel(TEXT("Y")) == TEXT("Triangle") &&
+				FGameSettings::PadLabel(TEXT("LB")) == TEXT("L1") && FGameSettings::PadLabel(TEXT("RB")) == TEXT("R1") &&
+				FGameSettings::PadLabel(TEXT("LT")) == TEXT("L2") && FGameSettings::PadLabel(TEXT("RT")) == TEXT("R2") &&
+				FGameSettings::PadLabel(TEXT("View")) == TEXT("Share") && FGameSettings::PadLabel(TEXT("Menu")) == TEXT("Options"),
+				"PlayStation labels translate all face, shoulder, trigger and menu hints");
+			FGameSettings::PadChoice = OldChoice;
+			FGameSettings::ActiveStyle = OldActive;
 			R.Buttons = 1u | (1u<<7); R.Hat = 65535;
 			const auto Pro = Translate(R,EPadStyle::Switch);
 			Expect(Pro.DownNow[LegacyPad::FState::South] && !Pro.DownNow[LegacyPad::FState::Up] && Pro.Axes[5]==1.f, "Switch B, hat released and digital trigger");
