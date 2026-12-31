@@ -166,7 +166,7 @@ void SMenuScreens::Heard(const FKey& Raw)
 		Sound(TEXT("ui_back"), 2);
 		return;
 	}
-	const bool bClear = ListenDevice == FGameSettings::Mouse && Raw == EKeys::Delete;
+	const bool bClear = S.Optional(ListenFor, ListenDevice) && Raw == EKeys::Delete;
 	const FKey K = bClear ? FKey() : ControlsPage::Capture(ListenFor, Raw);
 	if (!bClear && (S.DeviceOf(K) != ListenDevice || S.IsStick(K))) return;
 	EAct Had;

@@ -4,6 +4,7 @@
 #include "MenuScreens.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundScreens.h"
 
 void AMenuTest::FillButtons()
 {
@@ -36,6 +37,17 @@ void AMenuTest::FillButtons()
 				if (S.KeyOf((EAct)I,D) != S.Standard((EAct)I,D)) return false;
 			return !Menu->bAsking;
 		} });
+		Stops.Add({ TEXT("round"), 2.3f, [this,&S]
+		{
+			S.Bind(EAct::Build,FGameSettings::Mouse,EKeys::MiddleMouseButton);
+			S.Bind(EAct::Slot1,false,EKeys::J);
+			Menu->Pick.Map = "Coast"; Menu->Pick.Difficulty = "Easy"; Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			Menu->StartRound();
+		}, [this] { return !Menu->IsOpen() && Round->HasSetup(); } });
+		Stops.Add({ TEXT("mouse_build"), 1.f, [this] { Press(EKeys::MiddleMouseButton); }, [this] { return Round->IsBuilding(); } });
+		Stops.Add({ TEXT("tray_key"), .8f, [this] { Press(EKeys::J); }, [this] { return Round->IsBuilding() && Player->Screens()->InHand() == "WaterCannon"; } });
+		Stops.Add({ TEXT("leave"), .6f, [this,&S] { Press(EKeys::Escape); Press(EKeys::Escape); Then([this,&S] { S.Reset(TEXT("Buttons"),GetWorld()); }); },
+			[this] { return !Round->IsBuilding() && !Menu->IsOpen(); }, false });
 		return;
 	}
 	Stops.Add({ TEXT("drive"), 1.2f, [this,&S,Open] { S.Reset(TEXT("Buttons"), GetWorld()); Open(); Point("Key_4_0"); }, Here });

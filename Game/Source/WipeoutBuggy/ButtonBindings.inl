@@ -1,7 +1,7 @@
 // Included by GameSettings.cpp. The first sixteen IDs are also read by 13.6 and 13.7.
 namespace ButtonBindings
 {
-	enum : uint8 { Round = 1, Race = 2, Menus = 4, Towers = 8, Chests = 16, Drive = Round | Race, Pages = Menus | Towers | Chests };
+	enum : uint8 { Round = 1, Race = 2, Menus = 4, Towers = 8, Chests = 16, Results = 32, Drive = Round | Race, Pages = Menus | Towers | Chests | Results };
 	struct FAction
 	{
 		const TCHAR* Id;
@@ -60,7 +60,12 @@ namespace ButtonBindings
 			{ TEXT("Roll again"), Chests, EKeys::R, EKeys::Gamepad_FaceButton_Left },
 			{ TEXT("Throw out"), Chests, EKeys::X, EKeys::Gamepad_FaceButton_Top },
 			{ TEXT("Card 1"), Chests, EKeys::One }, { TEXT("Card 2"), Chests, EKeys::Two },
-			{ TEXT("Card 3"), Chests, EKeys::Three }, { TEXT("Card 4"), Chests, EKeys::Four }
+			{ TEXT("Card 3"), Chests, EKeys::Three }, { TEXT("Card 4"), Chests, EKeys::Four },
+			{ TEXT("Race at gate"), Round, {} }, { TEXT("Endless swap"), Round, {} },
+			{ TEXT("Show all tiers"), Towers, EKeys::I },
+			{ TEXT("First result action"), Results, EKeys::One },
+			{ TEXT("Second result action"), Results, EKeys::Two, EKeys::Gamepad_FaceButton_Left },
+			{ TEXT("Third result action"), Results, EKeys::Three, EKeys::Gamepad_FaceButton_Top }
 		};
 		static_assert(sizeof(All)/sizeof(All[0]) == (int32)EAct::Count);
 		return All[(int32)A];
@@ -72,6 +77,7 @@ namespace ButtonBindings
 		if (!K.IsValid() || FGameSettings::DeviceOf(K) != Device || FGameSettings::Reserved(K) || K == EKeys::AnyKey || FGameSettings::IsStick(K)) return false;
 		if (StickAxis(K)) return Steer(A);
 		if (K.IsAxis1D() || K.IsAxis2D()) return false;
+		if (A == EAct::SwapKit && (K == EKeys::LeftControl || K == EKeys::RightControl || K == EKeys::LeftAlt || K == EKeys::RightAlt)) return false;
 		if (Info(A).Context & Pages)
 		{
 			// Keep pointer gestures, pan, zoom and a keyboard recovery route.
@@ -98,6 +104,9 @@ const TCHAR* FGameSettings::NameOf(EAct A)
 bool FGameSettings::InRace(EAct A) { return A < EAct::Count && (ButtonBindings::Info(A).Context & ButtonBindings::Race); }
 EButtonGroup FGameSettings::GroupOf(EAct A)
 {
+	if (A >= EAct::Result1) return EButtonGroup::Results;
+	if (A == EAct::Gate || A == EAct::SwapKit) return EButtonGroup::Round;
+	if (A == EAct::Details) return EButtonGroup::Towers;
 	if (A >= EAct::Reroll) return EButtonGroup::Chests;
 	if (A >= EAct::Slot1) return EButtonGroup::Tray;
 	if (A >= EAct::Path1) return EButtonGroup::Towers;
@@ -127,7 +136,7 @@ EAct FGameSettings::Holder(const FKey& K, bool bPad, bool bRace) const
 {
 	if (!K.IsValid()) return EAct::Count;
 	const int32 P = bPad ? Pad : DeviceOf(K);
-	for (int32 I = 0; I < (int32)EAct::NavUp; ++I)
+	for (int32 I = 0; I < (int32)EAct::Count; ++I)
 		if (Keys[I][P] == K && (ButtonBindings::Info((EAct)I).Context & (bRace ? ButtonBindings::Race : ButtonBindings::Round))) return (EAct)I;
 	return EAct::Count;
 }
@@ -136,7 +145,8 @@ bool FGameSettings::CanBind(EAct A, int32 Device, const FKey& K, EAct& Had, FStr
 {
 	using namespace ButtonBindings;
 	Had = EAct::Count;
-	if (Device == Mouse && !K.IsValid() && !IsFixed(A, Device)) return true;
+	if (Device < 0 || Device >= Devices || A >= EAct::Count) return false;
+	if (Optional(A,Device) && !K.IsValid() && !IsFixed(A, Device)) return true;
 	if (IsFixed(A, Device) || !Accepts(A, Device, K))
 	{
 		Why = TEXT("That control is reserved. Try another one.");
@@ -194,7 +204,7 @@ void FGameSettings::Bind(EAct A, int32 Device, const FKey& K)
 FKey FGameSettings::PageKey(const FKey& K, EButtonGroup Context) const
 {
 	using namespace ButtonBindings;
-	const int32 Mask = Context == EButtonGroup::Towers ? Towers : Context == EButtonGroup::Chests ? Chests : Menus;
+	const int32 Mask = Context == EButtonGroup::Towers ? Towers : Context == EButtonGroup::Chests ? Chests : Context == EButtonGroup::Results ? Results : Menus;
 	const int32 P = DeviceOf(K);
 	bool bOld = false;
 	for (int32 I = (int32)EAct::NavUp; I < (int32)EAct::Count; ++I)
@@ -238,7 +248,7 @@ void FGameSettings::LoadButtons()
 			const FString Field = FString::Printf(TEXT("%s, %s"), IdOf(A), P == Mouse ? TEXT("mouse") : P == Pad ? TEXT("gamepad") : TEXT("keyboard"));
 			if (((Extra && (*Extra)->TryGetStringField(Field, S)) || (*Saved)->TryGetStringField(Field, S)) && S.Len() < NAME_SIZE)
 			{
-				if (S.IsEmpty() && (P == Mouse || !Standard(A,P).IsValid())) continue;
+				if (S.IsEmpty() && Optional(A,P)) continue;
 				const FKey K{ FName(*S) };
 				if (Accepts(A,P,K) && Free(A,K)) { Keys[I][P] = K; continue; }
 			}

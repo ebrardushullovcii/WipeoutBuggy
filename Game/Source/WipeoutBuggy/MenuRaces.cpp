@@ -211,6 +211,7 @@ SMenuScreens::FRaceOffer SMenuScreens::OfferRace() const
 
 FKey SMenuScreens::RaceKey(bool bPad)
 {
+	if (const FKey Assigned = FGameSettings::Get().KeyOf(EAct::Gate,bPad); Assigned.IsValid()) return Assigned;
 	// D-pad left and Tab show all the signs. Keep those and the endless swap button free.
 	static const TArray<FKey> Pad = { EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Up,
 		EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_FaceButton_Top };

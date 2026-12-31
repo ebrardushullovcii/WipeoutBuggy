@@ -28,6 +28,7 @@ namespace ControlsPage
 
 	inline FString Note(EAct A, int32 Device)
 	{
+		if ((A == EAct::Gate || A == EAct::SwapKit) && Device != FGameSettings::Mouse) return TEXT("Auto picks a shortcut for you. Press Delete while assigning to return to Auto.");
 		if (Device == FGameSettings::Mouse) return TEXT("Delete clears a mouse shortcut. Clicking and dragging still work in menus.");
 		if (A == EAct::Left || A == EAct::Right) return TEXT("Move a stick sideways to steer with it. The other stick turns the view.");
 		if (A == EAct::Undo || A == EAct::Merge || A == EAct::Attention)
@@ -56,6 +57,7 @@ namespace ControlsPage
 	inline FString Prompt(EAct A, int32 Device)
 	{
 		if (Device == FGameSettings::Mouse) return TEXT("Press a mouse button. Delete clears it.");
+		if (FGameSettings::Optional(A,Device)) return TEXT("Press a new button. Delete clears the shortcut.");
 		if (Device == FGameSettings::Keyboard) return TEXT("Press a key.");
 		if (A == EAct::Left || A == EAct::Right) return TEXT("Move a stick sideways for both directions, or press a button.");
 		return TEXT("Press a button on your gamepad.");
@@ -94,10 +96,10 @@ namespace ControlsPage
 	}
 
 	template<class Register>
-	void Draw(FPainter& P, const FSpots& Spots, EButtonGroup& Selected, bool bRace, Register Add, TFunction<void(EAct,int32)> Listen)
+	void Draw(FPainter& P, FSpots& Spots, EButtonGroup& Selected, bool bRace, Register Add, TFunction<void(EAct,int32)> Listen)
 	{
 		const FGameSettings& S = FGameSettings::Get();
-		const TCHAR* Titles[] = { TEXT("Drive"), TEXT("Round"), TEXT("Race"), TEXT("Menus"), TEXT("Towers"), TEXT("Tray"), TEXT("Chests") };
+		const TCHAR* Titles[] = { TEXT("Drive"), TEXT("Round"), TEXT("Race"), TEXT("Menus"), TEXT("Towers"), TEXT("Tray"), TEXT("Chests"), TEXT("Results") };
 		const float Span = 966.f / (bRace ? 3 : (int32)EButtonGroup::Count);
 		int32 Tab = 0;
 		for (int32 I = 0; I < (int32)EButtonGroup::Count; ++I)
@@ -108,20 +110,21 @@ namespace ControlsPage
 			const FVector2f At(124 + Span * Tab++, 157), Size(Span - 8, 54);
 			if (Spots.Is(Id)) P.FocusRing(At, Size, 12);
 			P.Outlined(At, Size, Selected == G ? Mustard : NavyLight, 12);
-			P.Text(Titles[I], At + FVector2f(Size.X * .5f, 9), EFont::Black, 26, Selected == G ? Ink : Cream, EAlign::Center);
-			Add(Id, At, Size, [&Selected,G] { Selected = G; });
+			P.Text(Titles[I], At + FVector2f(Size.X * .5f, 10), EFont::Black, 23, Selected == G ? Ink : Cream, EAlign::Center);
+			Add(Id, At, Size, [&Selected,G,&Spots] { Selected = G; Spots.ForgetButtons(); });
 		}
 
+		const auto Visible = [&](EAct A) { return FGameSettings::GroupOf(A) == Selected && (!bRace || A != EAct::Honk); };
 		const int32 Columns[] = { FGameSettings::Keyboard, FGameSettings::Mouse, FGameSettings::Pad };
 		const TCHAR* Labels[] = { TEXT("KEYBOARD"), TEXT("MOUSE"), TEXT("GAMEPAD") };
 		for (int32 I = 0; I < 3; ++I) P.Text(Labels[I], { 615.f + I * 188.f, 227 }, EFont::ExtraBold, 24, Cream, EAlign::Center);
 		int32 Count = 0, Line = 0;
-		for (int32 I = 0; I < (int32)EAct::Count; ++I) if (FGameSettings::GroupOf((EAct)I) == Selected) ++Count;
+		for (int32 I = 0; I < (int32)EAct::Count; ++I) if (Visible((EAct)I)) ++Count;
 		const float Step = FMath::Min(77.f, 665.f / FMath::Max(Count, 1));
 		for (int32 I = 0; I < (int32)EAct::Count; ++I)
 		{
 			const EAct A = (EAct)I;
-			if (FGameSettings::GroupOf(A) != Selected) continue;
+			if (!Visible(A)) continue;
 			const FVector2f At(124, 268 + Line * Step);
 			if (Line++ % 2 == 0) P.Fill(At, { 964, Step }, Hex(0x0E1B28, .34f), 12);
 			P.Text(FGameSettings::NameOf(A), At + FVector2f(16, Step * .5f - 19), EFont::Bold, 29);
@@ -141,7 +144,8 @@ namespace ControlsPage
 				const FKey Key = S.KeyOf(A,D);
 				if (!Key.IsValid())
 				{
-					P.Text(bFixed ? TEXT("-") : TEXT("+"), Box + FVector2f(85, Size.Y*.5f-20), EFont::Black, 30, bOn ? Ink : Cream, EAlign::Center);
+					const bool Auto = (A == EAct::Gate || A == EAct::SwapKit) && D != FGameSettings::Mouse;
+					P.Text(bFixed ? TEXT("-") : Auto ? TEXT("Auto") : TEXT("+"), Box + FVector2f(85, Size.Y*.5f-18), EFont::Black, 27, bOn ? Ink : Cream, EAlign::Center);
 					continue;
 				}
 				const FString Label = S.Label(Key);

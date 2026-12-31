@@ -181,7 +181,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	}
 	if (bDown && Round && Panel)
 	{
-		const FKey K = Panel->IsModal() ? Set.PageKey(Args.Key, Round->IsBuilding() ? EButtonGroup::Towers : EButtonGroup::Chests) : Args.Key;
+		const FKey K = Panel->IsModal() ? Set.PageKey(Args.Key, Round->IsBuilding() ? EButtonGroup::Towers : Round->IsPicking() ? EButtonGroup::Chests : EButtonGroup::Results) : Args.Key;
 		if (Panel->IsModal())
 		{
 			if (Panel->IsMapOpen() && !Panel->Selling())
@@ -219,7 +219,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 				if (K == EKeys::Two || K == EKeys::Gamepad_DPad_Right) { Round->SetStage(Round->Stage() + 1); Round->Restart(); Round->Noise2D("Click"); return true; }
 			}
 			// Only while the sign at the open gate says so
-			if (Menus && K.IsValid() && K == SMenuScreens::RaceKey(K.IsGamepadKey()))
+			if (Menus && K.IsValid() && (Set.Uses(EAct::Gate,K) || K == SMenuScreens::RaceKey(K.IsGamepadKey())))
 				if (const UMapGate* Gate = UMapGate::Get(GetWorld()); Gate && Gate->Offers() && Menus->OfferRace().bOpen) { Menus->TakeRace(); return true; }
 			if (K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) { Round->SetPaused(true); return true; }
 			// H shows the controls, unless the player gave that key to something else: then it belongs to that.

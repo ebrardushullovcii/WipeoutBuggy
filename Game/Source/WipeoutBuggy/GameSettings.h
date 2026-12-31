@@ -14,9 +14,10 @@ enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, It
 	NavUp, NavDown, NavLeft, NavRight, Accept, Back, Previous, Next, ResetPage, Honk,
 	Path1, Path2, Goal, Wallet, Sell, Group, Undo, Attention, Merge,
 	Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10,
-	Reroll, Banish, Pick1, Pick2, Pick3, Pick4, Count };
+	Reroll, Banish, Pick1, Pick2, Pick3, Pick4,
+	Gate, SwapKit, Details, Result1, Result2, Result3, Count };
 
-enum class EButtonGroup : uint8 { Drive, Round, Race, Menus, Towers, Tray, Chests, Count };
+enum class EButtonGroup : uint8 { Drive, Round, Race, Menus, Towers, Tray, Chests, Results, Count };
 enum class EPadStyle : uint8 { Auto, Positions, Xbox, PlayStation, Switch };
 
 /** One line of the settings screen. */
@@ -95,6 +96,7 @@ public:
 	static int32 DeviceOf(const FKey& K) { return K.IsGamepadKey() ? Pad : K.IsMouseButton() ? Mouse : Keyboard; }
 	EAct Holder(const FKey& K, bool bPad, bool bRace = false) const;
 	static bool IsFixed(EAct A, int32 Device);
+	static bool Optional(EAct A, int32 Device) { return Device == Mouse || !Standard(A,Device).IsValid(); }
 	static bool InRace(EAct A);
 	static EButtonGroup GroupOf(EAct A);
 	static FKey Standard(EAct A, int32 Device);
@@ -111,6 +113,7 @@ public:
 	static FString PadLabel(const FString& Name);
 	FString Shortcut(EAct A, bool bPad) const;
 	Sign::FKeyName PickHint(int32 Index) const;
+	Sign::FKeyName FirstResult() const { return { Hint(EAct::Result1).Key, Hint(KeyOf(EAct::Result1, Pad).IsValid() ? EAct::Result1 : EAct::Accept).Pad }; }
 	FString Caption(EAct A, bool bPad) const { return bPad ? PadLabel(Shown[(int32)A][1]) : Shown[(int32)A][0]; }
 	/**
 	 * Keys and buttons that mean something of their own on every page, in every question and in the building view: they choose, step, go back or pick a card.

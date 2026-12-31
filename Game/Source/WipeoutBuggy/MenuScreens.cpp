@@ -202,7 +202,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
 	if (bListening) { if (!bRepeat) Heard(Raw); return true; }
-	const FKey K = FGameSettings::Get().PageKey(Raw);
+	const FKey K = FGameSettings::Get().PageKey(Raw, Page == EMenu::Result ? EButtonGroup::Results : EButtonGroup::Menus);
 	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
 	if (bAsking && Asked.bPad && Raw.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)

@@ -81,6 +81,7 @@ AEndless* SEndlessScreen::Mine() const { return Owner.IsValid() ? AEndless::Of(O
 
 FKey SEndlessScreen::OpenKey(bool bGamepad)
 {
+	if (const FKey Assigned = FGameSettings::Get().KeyOf(EAct::SwapKit,bGamepad); Assigned.IsValid()) return Assigned;
 	const TArray<FKey> Tries = bGamepad ? TArray<FKey>{ EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Down } : TArray<FKey>{ EKeys::T, EKeys::X, EKeys::C, EKeys::V, EKeys::Y, EKeys::U, EKeys::I, EKeys::O, EKeys::P, EKeys::J, EKeys::K, EKeys::L, EKeys::N, EKeys::M }; // more than there are actions, so one is always free
 	for (const FKey& K : Tries) if (FGameSettings::Get().Holder(K, bGamepad) == EAct::Count) return K;
 	return Tries.Last();
@@ -135,7 +136,7 @@ bool SEndlessScreen::Press(const FKey& Raw, bool bRepeat)
 	if (!bOpen)
 	{
 		const ARoundGame* G = E->Game();
-		if (bRepeat || (K != OpenKey(false) && K != OpenKey(true)) || !E->CanSwap() || G->IsBuilding() || G->IsPaused() || G->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return false;
+		if (bRepeat || (K != OpenKey(false) && K != OpenKey(true) && !FGameSettings::Get().Uses(EAct::SwapKit,K)) || !E->CanSwap() || G->IsBuilding() || G->IsPaused() || G->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return false;
 		bPad = K.IsGamepadKey();
 		Open(true);
 		return true;
@@ -157,6 +158,7 @@ bool SEndlessScreen::Press(const FKey& Raw, bool bRepeat)
 
 bool SEndlessScreen::Click(const FVector2D& Screen, const FKey& Which)
 {
+	if (!bOpen && FGameSettings::Get().Uses(EAct::SwapKit,Which)) return Press(Which,false);
 	if (!Listens()) return false;
 	if (Which != EKeys::LeftMouseButton && Which != EKeys::RightMouseButton) return Press(Which, false);
 	Point(Screen);
