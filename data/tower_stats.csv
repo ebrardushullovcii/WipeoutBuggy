@@ -517,10 +517,10 @@ UrchinNursery_SharpLessons_5_HopsBig,UrchinNursery,SharpLessons,5,HopsBig,Set,1
 UrchinNursery_SharpLessons_5_SisterDamage,UrchinNursery,SharpLessons,5,SisterDamage,Multiply,2
 UrchinNursery_SharpLessons_5_SisterHits,UrchinNursery,SharpLessons,5,SisterHits,Set,20
 UrchinNursery_SharpLessons_5_Damage,UrchinNursery,SharpLessons,5,Damage,Multiply,2
-UrchinNursery_SharpLessons_6_SitEvery,UrchinNursery,SharpLessons,6,SitEvery,Set,16
-UrchinNursery_SharpLessons_6_SitRadius,UrchinNursery,SharpLessons,6,SitRadius,Set,9
+UrchinNursery_SharpLessons_6_SitEvery,UrchinNursery,SharpLessons,6,SitEvery,Set,3.5
+UrchinNursery_SharpLessons_6_SitRadius,UrchinNursery,SharpLessons,6,SitRadius,Set,20
 UrchinNursery_SharpLessons_6_SitSeconds,UrchinNursery,SharpLessons,6,SitSeconds,Set,3
-UrchinNursery_SharpLessons_6_SitDamage,UrchinNursery,SharpLessons,6,SitDamage,Set,80
+UrchinNursery_SharpLessons_6_SitDamage,UrchinNursery,SharpLessons,6,SitDamage,Set,650
 UrchinNursery_SharpLessons_6_SisterDamage,UrchinNursery,SharpLessons,6,SisterDamage,Multiply,1.8
 UrchinNursery_SharpLessons_6_Damage,UrchinNursery,SharpLessons,6,Damage,Multiply,1.8
 HermitCrab_Base_0_Range,HermitCrab,Base,0,Range,Set,60
