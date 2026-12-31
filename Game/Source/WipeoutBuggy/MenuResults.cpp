@@ -35,8 +35,8 @@ void SMenuScreens::PauseGame(bool bGone)
 	if (!bGone) return;
 	FAsk Q;
 	Q.Title = TEXT("Your gamepad is gone!");
-	Q.Text = TEXT("Plug it back in and press any button. Or go on with mouse and keyboard.");
-	Q.No = TEXT("Use the keyboard"); Q.NoKey = TEXT("Enter"); Q.NoPad = TEXT("A"); Q.bPad = true;
+	Q.Text = Fingers::Has() ? TEXT("Turn it back on and press any button. Or go on with your fingers.") : TEXT("Plug it back in and press any button. Or go on with mouse and keyboard.");
+	Q.No = Fingers::Has() ? TEXT("Use my fingers") : TEXT("Use the keyboard"); Q.NoKey = TEXT("Enter"); Q.NoPad = TEXT("A"); Q.bPad = true;
 	Q.OnNo = [this] { Resume(); };
 	Ask(MoveTemp(Q));
 }

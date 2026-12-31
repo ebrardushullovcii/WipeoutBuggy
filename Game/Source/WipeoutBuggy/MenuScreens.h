@@ -138,6 +138,7 @@ private:
 	void PhoneMap(Sign::FPainter& P);
 	void PhoneTowers(Sign::FPainter& P);
 	void PhoneSettings(Sign::FPainter& P);
+	void PhoneRide(Sign::FPainter& P);
 	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
 	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
 	TOptional<FGrid> Grid;
