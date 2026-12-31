@@ -681,8 +681,10 @@ namespace Sign
 			const FVector2f B = S.Middle(), V = B - A;
 			const float Along = V.X * D.X + V.Y * D.Y, Aside = FMath::Abs(V.X * D.Y) + FMath::Abs(V.Y * D.X);
 			if (Along <= 4.f) continue;
-			// Measure edge-to-edge when two boxes sit in front of each other, so a wide button stepping down
-			// to a narrower left-aligned one underneath it doesn't skip past it to a small centered button below.
+			// Measure edge-to-edge continuously, so a wide button stepping to a narrower aligned neighbor
+			// never skips past it, and slightly overlapping boxes never hit a scoring cliff at EdgeAlong == -4.
+			// For Virtual point spots (A0 == A1 == A, B0 == B1 == B), EdgeAlong == Along > 4 and Gap == Aside,
+			// which reduces to the exact original Along + Aside * 2.6f.
 			const FVector2f B0 = S.Virtual.IsSet() ? B : S.At;
 			const FVector2f B1 = S.Virtual.IsSet() ? B : S.At + S.Size;
 			const float EdgeAlong = FMath::Abs(D.X) > FMath::Abs(D.Y)
@@ -691,9 +693,7 @@ namespace Sign
 			const float Gap = FMath::Abs(D.X) > FMath::Abs(D.Y)
 				? FMath::Max(0.f, FMath::Max(A0.Y, B0.Y) - FMath::Min(A1.Y, B1.Y))
 				: FMath::Max(0.f, FMath::Max(A0.X, B0.X) - FMath::Min(A1.X, B1.X));
-			const float Score = EdgeAlong >= -4.f
-				? FMath::Max(0.f, EdgeAlong) + Gap * 2.35f + Aside * .25f
-				: Along + Aside * 2.6f;
+			const float Score = FMath::Abs(EdgeAlong) + Gap * 2.35f + Aside * .25f;
 			if (Score < Best) { Best = Score; To = S.Id; }
 		}
 		Current = To;

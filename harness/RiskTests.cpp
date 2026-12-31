@@ -6212,9 +6212,43 @@ namespace
 			Expect(Go(Garage, "Armor", D) == "Suspension", "garage: Armor -> Down -> Suspension");
 			Expect(Go(Garage, "Suspension", D) == "TankHat", "garage: Suspension -> Down -> TankHat");
 			Expect(Go(Garage, "Engine", D) == "Tires", "garage: Engine -> Down -> Tires");
+			Expect(Go(Garage, "Tires", L) == "Go", "garage: Tires -> Left -> Go");
+			Expect(Go(Garage, "Crew", U) == "TankHat", "garage: Crew -> Up -> TankHat");
 			Expect(Go(Garage, "Crew", R) == "Go", "garage: Crew -> Right -> Go");
 			Expect(Go(Garage, "Go", L) == "Crew", "garage: Go -> Left -> Crew");
 			CheckAllReachable(Garage, "garage");
+		}
+		// Overlapping adjacent boxes must not be skipped for farther buttons (Loot, BuildCompare, ResultLost).
+		{
+			const float CW = 480.f, CH = 580.f, GapX = 34.f, SX = (W - (3.f * CW + 2.f * GapX)) * .5f, SY = (H - CH) * .5f - 20.f;
+			Sign::FSpots Loot = Make({
+				{ "Card0", SX, SY, CW, CH },
+				{ "Card1", SX + CW + GapX, SY, CW, CH },
+				{ "Card2", SX + 2.f * (CW + GapX), SY, CW, CH },
+				{ "LootRoll", 30, H - 122, 344, 92 },
+				{ "LootThrow", 388, H - 122, 344, 92 },
+			});
+			Expect(Go(Loot, "LootThrow", R) == "Card1", "loot: LootThrow -> Right -> Card1 (not skipping over Card1 to Card2)");
+			CheckAllReachable(Loot, "loot");
+		}
+		{
+			Sign::FSpots Compare = Make({
+				{ "Close", 525, 117, 46, 45 },
+				{ "QuickA", 43, 174, 259, 373 },
+				{ "QuickB", 310, 174, 259, 373 },
+			});
+			Expect(Go(Compare, "Close", L) == "QuickB", "build compare: Close -> Left -> QuickB (not skipping to QuickA)");
+			CheckAllReachable(Compare, "build compare");
+		}
+		{
+			Sign::FSpots Lost = Make({
+				{ "First", W - 870, 726, 246, 92 },
+				{ "Second", W - 590, 726, 270, 92 },
+				{ "Third", W - 302, 726, 192, 92 },
+				{ "Easy", W - 374, 558, 252, 88 },
+			});
+			Expect(Go(Lost, "Easy", L) == "Second", "result lost: Easy -> Left -> Second (not skipping to First)");
+			CheckAllReachable(Lost, "result lost");
 		}
 		// Map screen: map/race rows, difficulty stack, and full reachability.
 		{
