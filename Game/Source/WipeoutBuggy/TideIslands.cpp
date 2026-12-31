@@ -20,7 +20,9 @@ namespace Tide
 	const Island Islands[Maps] = {
 		{ "Sunscreen Bay", "Wide bends and one very popular beach.", Tier::Easy, 0, Coast,
 			{ { {42,340}, {284,340}, {284,210}, {881,210}, {881,511}, {401,511}, {401,829}, {1180,829}, {1180,356}, {1370,356} } },
-			{}, Split::Turns, {}, .98f, 1 },
+			{}, Split::Turns, {}, .98f, 1, {},
+			// The pair in the middle can merge and keeps both.
+			{ { {500,360}, 0 }, { {200,440}, 2 }, { {1010,420}, 4 }, { {775,650}, 3 }, { {885,690}, 1 }, { {250,680}, 6 }, { {1290,490}, 0 } } },
 		{ "Rubber Ring", "Round and round they go. The middle sees everything.", Tier::Easy, 0, Lagoon,
 			{ { {42,215}, {1290,215}, {1290,860}, {200,860}, {200,420}, {1075,420}, {1075,645}, {520,645} } },
 			{}, Split::Turns, {}, 1.15f, 1 },

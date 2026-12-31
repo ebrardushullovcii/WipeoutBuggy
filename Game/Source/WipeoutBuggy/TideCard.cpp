@@ -182,16 +182,63 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	else if (bAim) Traffic(P);
 }
 
+FString FTideBoard::Gives(int Kind)
+{
+	const int N = FMath::RoundToInt(Tide::Bonus[Kind]*Settings.Squares*100);
+	switch (Kind)
+	{
+	case Tide::ForCrowds: return FString::Printf(TEXT("%d%% more damage to crowds"),N);
+	case Tide::ForStrong: return FString::Printf(TEXT("%d%% more damage to the strong"),N);
+	case Tide::ForSlow: return TEXT("Everybody it hits slows down");
+	case Tide::ForFlyers: return FString::Printf(TEXT("%d%% more damage to flyers"),N);
+	case Tide::ForFar: return FString::Printf(TEXT("%d%% more range"),N);
+	default: return FString::Printf(TEXT("%d%% more XP from its surfers"),N);
+	}
+}
+
+FLinearColor FTideBoard::Tint(int Kind) { return Kind < TowerSigns::Count ? TowerSigns::Color(Kind) : Hex(0xF05F8D); }
+
+bool FTideBoard::Helps(int Kind, int Type)
+{
+	if (Kind == Tide::ForFar || Type >= Tide::Kinds) return true;
+	if (Type == Tide::Volume || Type == Tide::Bank) return false; // they hurt nobody
+	return Kind != Tide::ForFlyers || Tide::Kits[Type].Air;
+}
+
+/** The signs on the free special squares. The disc below is part of the ground. */
+void FTideBoard::Squares(const FPainter& P) const
+{
+	if (!Eye || bSetup || Game.Finished()) return;
+	const auto& All = Tide::Islands[Game.Map].Squares;
+	const Tide::Point Now = Aimed();
+	for (int I = 0; I < int(All.size()); ++I)
+	{
+		if (!Game.Free(I)) continue;
+		const int Kind = All[I].Kind;
+		const bool bHeld = Tool >= 0, bGood = bHeld && Helps(Kind,Tool), bHere = Tide::Distance(bHeld ? Now : Cursor,All[I].At) < (bHeld ? 1 : 42);
+		const FVector2f At = Eye->Spot(All[I].At);
+		if (bHeld && !bGood && !bHere) continue;
+		Mark(P,Kind,At,bGood ? 19+1.5f*FMath::Sin(Game.Time*5) : 16);
+		if (!bHere || Selected >= 0) continue;
+		const FString Words = bHeld && !bGood ? FString(TEXT("No help for this tower")) : Gives(Kind);
+		const float Wide = Measure(Words,Font(EFont::ExtraBold,22)).X+30;
+		const FVector2f Box = At-FVector2f(Wide*.5f,bHeld ? 172 : 66);
+		P.Outlined(Box,{Wide,38},Navy,11,3,Cream);
+		P.Text(Words,Box+FVector2f(Wide*.5f,6),EFont::ExtraBold,22,Cream,EAlign::Center);
+	}
+}
+
 /** How much of the road the tower in the hand would reach from here. */
 void FTideBoard::Traffic(const FPainter& P) const
 {
-	if (!Eye || Game.Ground(Cursor) != Tide::Site::Clear) return;
+	if (!Eye || Game.Ground(Aimed()) != Tide::Site::Clear) return;
+	const Tide::Point To = Aimed();
 	const float Reach = Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach;
 	float In = 0, Bend = 1;
-	for (const Tide::Trail& R : Game.Roads) for (float S = 0; S < R.Length; S += 20) In += Tide::Distance(Cursor,R.At(S)) <= Reach ? 20 : 0;
+	for (const Tide::Trail& R : Game.Roads) for (float S = 0; S < R.Length; S += 20) In += Tide::Distance(To,R.At(S)) <= Reach ? 20 : 0;
 	Bend = Reach*3.2f; // about what a bend gives
 	const float Share = FMath::Clamp(In/Bend,0.f,1.f);
-	const FVector2f C = Eye->Spot(Cursor), At = C+FVector2f(-118,46);
+	const FVector2f C = Eye->Spot(To), At = C+FVector2f(-118,46);
 	const FLinearColor Color = Share > .62f ? Hex(0x215D36) : Share > .3f ? Hex(0x956012) : Hex(0x913A29);
 	P.Outlined(At,{236,46},Color,13,4,Cream);
 	Fitted(P,Share > .62f ? TEXT("Great spot, lots of road") : Share > .3f ? TEXT("Good spot") : In > 0 ? TEXT("Reaches little road") : TEXT("Reaches no road"),At+FVector2f(118,9),214,EFont::ExtraBold,23,Cream);
@@ -297,7 +344,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			}
 			else for (int Row = 0; Row < 4; ++Row) Meter(P,A+FVector2f(11,190+Row*23),240,Row,Tide::Rate(W,Row),Tide::Rate(Then,Row));
 			const FVector2f Pay = A+FVector2f(10,287);
-			const FString Cost = Step <= Now ? FString(TEXT("You have it")) : O.Locked ? FString(TEXT("Closed")) : !O.Price ? FString(TEXT("All the way up!")) : !bNext ? FString::Printf(TEXT("After step %d"),Step-1) : Can ? FString::Printf(TEXT("%d XP"),O.Price) : FString::Printf(TEXT("%d XP more"),O.Price-Game.Coins-Game.Credit());
+			const FString Cost = Step <= Now ? FString(TEXT("You have it")) : O.Locked ? FString(TEXT("Closed")) : !O.Price ? FString(TEXT("All the way up!")) : T.Goal[Path] >= Step ? FString::Printf(TEXT("Buys itself up to %d"),T.Goal[Path]) : !bNext ? FString::Printf(TEXT("Click: save up for %d"),Step) : Can ? FString::Printf(TEXT("%d XP"),O.Price) : FString::Printf(TEXT("%d XP more"),O.Price-Game.Coins-Game.Credit());
 			P.Outlined(Pay,{241,41},Can ? Mustard : Ink,10,2);
 			Fitted(P,Cost,Pay+FVector2f(120,4),220,EFont::Black,26,Can ? Ink : Cream);
 			M.Add(Id,A,Box,[this,&M,Path] { Buy(M,Path); },true);
@@ -306,9 +353,11 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			{
 				const FVector2f Dot = A+FVector2f(5+(N-1)*42,344);
 				const bool bHad = N <= Now, bShut = O.Locked && !bHad;
-				P.Outlined(Dot,{38,33},bHad ? Teal : bShut ? Ink : NavyLight,7,M.On(Tile(Path,N)) ? 4.f : 2.f,M.On(Tile(Path,N)) || N == Step ? Mustard : Ink);
+				const bool bPlanned = !bHad && N <= T.Goal[Path];
+				P.Outlined(Dot,{38,33},bHad ? Teal : bShut ? Ink : bPlanned ? Hex(0x956012) : NavyLight,7,M.On(Tile(Path,N)) ? 4.f : 2.f,M.On(Tile(Path,N)) || N == Step ? Mustard : Ink);
 				P.Text(FString::FromInt(N),Dot+FVector2f(19,4),EFont::Black,20,bShut ? Hex(0x5B7288) : Cream,EAlign::Center);
-				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N == Now+1) Buy(M,Path); },true);
+				if (bPlanned && N == T.Goal[Path]) P.Star(Dot+FVector2f(35,2),11,Mustard);
+				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Tell(TEXT("Only one side can go past two")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
 			}
 		}
 		Down += 392;
@@ -377,6 +426,7 @@ FLinearColor FTideBoard::Shade(int Merge)
 void FTideBoard::Tags(const FPainter& P) const
 {
 	if (!Eye) return;
+	Squares(P);
 	TArray<FBox2f> Taken;
 	TArray<int> Order;
 	for (int I = 0; I < int(Game.Towers.size()); ++I) Order.Add(I);
@@ -394,7 +444,7 @@ void FTideBoard::Tags(const FPainter& P) const
 			P.Text(TEXT("z"),At+FVector2f(16+22*Up+6*FMath::Sin(Up*9),-62-62*Up),EFont::Sign,24+17*Up,Cream.CopyWithNewOpacity(1-Up),EAlign::Center,4);
 		}
 		const bool bNamed = A.Merge >= 0;
-		const FString Words = bNamed ? FString(UTF8_TO_TCHAR(Tide::Recipes[A.Merge].Name)) : FString::FromInt(A.Star >= 0 ? A.Level : A.A+A.B);
+		const FString Words = bNamed ? FString(UTF8_TO_TCHAR(Tide::Recipes[A.Merge].Name)) : FMath::Max(A.Goal[0],A.Goal[1]) > 0 ? FString::Printf(TEXT("%d > %d"),A.A+A.B,FMath::Max(A.Goal[0],A.A)+FMath::Max(A.Goal[1],A.B)) : FString::FromInt(A.Star >= 0 ? A.Level : A.A+A.B);
 		const float Px = bNamed ? 20 : 19, Text = Measure(Words,Font(bNamed ? EFont::Sign : EFont::Black,Px)).X, Wide = Text+(bNamed ? 24 : 42);
 		FVector2f Tag = At+FVector2f(-Wide*.5f,24);
 		// Side by side they would cover each other, so the later one steps down.
@@ -402,7 +452,7 @@ void FTideBoard::Tags(const FPainter& P) const
 		Taken.Add(FBox2f(Tag,Tag+FVector2f(Wide,28)));
 		P.Fill(Tag-FVector2f(2,2),{Wide+4,32},Ink,12);
 		P.Fill(Tag,{Wide,28},bNamed ? Shade(A.Merge) : N == Selected ? Teal : Navy,10);
-		if (bNamed) P.Text(Words,Tag+FVector2f(Wide*.5f,2),EFont::Sign,Px,Cream,EAlign::Center,3);
+		if (bNamed) P.Text(Words,Tag+FVector2f(Wide*.5f,-1),EFont::Sign,Px,Cream,EAlign::Center,3);
 		else
 		{
 			Mark(P,A.Star >= 0 ? int(Tide::ForHelp) : Tide::Guides[A.Type].Sign[A.Lead()],Tag+FVector2f(14,14),11);

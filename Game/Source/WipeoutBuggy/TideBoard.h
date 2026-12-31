@@ -34,6 +34,13 @@ struct FTideBoard
 	TArray<FVector2f> Plants;
 	int Island = 0, Level = 0, Tool = -1, Selected = -1, Page = 0, Speed = 1;
 	Tide::Point Cursor{ 530, 367 };
+	/** Where the tower in the hand would stand: a special square takes it from close by. */
+	Tide::Point Aimed() const { return Tool >= 0 ? Game.Snap(Cursor) : Cursor; }
+	/** What a special square of this kind gives, and whether it helps this tower. */
+	static FString Gives(int Kind);
+	static bool Helps(int Kind, int Type);
+	static FLinearColor Tint(int Kind);
+	void Squares(const Sign::FPainter& P) const;
 	bool bSetup = true, bPaused = false, bMerge = false, bAuto = false, bStick = false, bSaved = true, bOpened = false;
 	float Delay = 0, Toast = 0;
 	/** Seconds since the game ended. Whoever is still tapping away must not hit a button on the result. */
@@ -129,6 +136,8 @@ struct FTideBoard
 	void Wave(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	/** Where the tray begins, whether its card covers what is said there, and which tower the card beside it belongs to. */
 	float Rim = 842;
+	/** Turns of the mouse wheel the camera hasn't followed yet. */
+	int Wheel = 0;
 	bool bCovered = false, bCardLeft = false;
 	unsigned CardOf = 0;
 	int Peek = -1;

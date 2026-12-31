@@ -18,6 +18,10 @@
 
 **New players meet the towers one at a time:** the water cannon first and another after every wave of a usual game. Whoever has played before has them all, and F1 can start that over.
 
+**Special squares work like in the rounds** and have the same signs: more damage to crowds, the strong or flyers, slower surfers, more range, or more XP. A tower let go close to one stands right on it, and a merged tower keeps what both halves had. Seven on Sunscreen Bay so far, in `TideIslands.cpp`. The other islands have none yet.
+
+**A goal buys itself.** Click a later step on a tower's card, and the tower buys its way there as soon as there is XP, the cheapest step of all goals first and never on credit. Click it again to clear it. The number under the tower then says "3 > 5".
+
 **To play it:** F1, page **Game modes**, switch on "The menu also shows game modes that aren't finished". Then **Other ways to play** stands on the title.
 
 | | Mouse and keyboard | Gamepad |
@@ -26,6 +30,8 @@
 | Place it, or choose one that stands | Click. Anywhere on the tower counts, and another click takes the one behind it | Left stick or D-pad, then A |
 | Upgrade left, right, with a tower chosen | Q, E, as in the rounds | LB, RB |
 | Undo, until the wave begins | Z | LT |
+| Goal: a later step the tower buys by itself | Click the step on its card | not yet |
+| Look closer, and back | Mouse wheel | not yet |
 | Next ability that is ready | G, or its button on the island | Right stick up |
 | Whom a tower aims at | T | Right stick down |
 | Merge, sell | M, Delete | Y, right stick pressed |

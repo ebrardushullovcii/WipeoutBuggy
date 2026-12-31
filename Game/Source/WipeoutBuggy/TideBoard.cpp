@@ -133,7 +133,7 @@ void FTideBoard::Keep()
 	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Game.Towers.empty())) return;
 	Kept = FString::Printf(TEXT("%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
-		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned);
+		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1]);
 	// Last the day it belongs to, the souvenirs and whether the life ring is gone.
 	Kept += FString::Printf(TEXT("|%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0);
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
@@ -183,7 +183,7 @@ bool FTideBoard::Resume()
 			if (const int H = Game.Hire(K(13),{ float(K(3)), float(K(4)) }); H >= 0)
 			{
 				Tide::Structure& T = Game.Towers[H];
-				T.Role = FMath::Clamp(K(14),0,Tide::Heroes-1); T.Level = FMath::Clamp(K(15),1,Tide::TopLevel); T.Learned = K(16); T.Kills = K(11); T.Dealt = float(K(12));
+				T.Role = FMath::Clamp(K(14),0,Tide::Heroes-1); T.Level = FMath::Clamp(K(15),1,Tide::TopLevel); T.Learned = K(16); if (Of.Num() > 17) T.Under = unsigned(K(17)); T.Kills = K(11); T.Dealt = float(K(12));
 			}
 			continue;
 		}
@@ -195,6 +195,8 @@ bool FTideBoard::Resume()
 		const auto Step = [](int V) { return FMath::Clamp(V,0,Tide::Steps); };
 		T.A = Step(K(1)); T.B = Step(K(2)); T.Paid = K(5);
 		if (K(6) >= 0 && K(7) >= 0) { T.Merge = K(6); T.Mate.Type = K(7); T.Mate.A = Step(K(8)); T.Mate.B = Step(K(9)); }
+		if (Of.Num() > 17) T.Under = unsigned(K(17));
+		if (Of.Num() > 19) { T.Goal[0] = Step(K(18)); T.Goal[1] = Step(K(19)); }
 		T.Prefer = Tide::Aim(FMath::Clamp(K(10),0,3)); T.Kills = K(11); T.Dealt = float(K(12));
 	}
 	Game.Wave = FMath::Max(N(2),0); Game.Life = FMath::Clamp(N(3),1,Game.Full); Game.Coins = N(4); Game.Popped = N(5); Game.Charge = N(6); Game.Endless = N(7) != 0;
@@ -373,6 +375,14 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Stick.Size() > .2f && !Game.Finished()) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (Game.Finished() || bPaused) return;
 	Introduce(Dt);
+	bool bSaves = false;
+	for (const auto& T : Game.Towers) bSaves |= T.Goal[0] || T.Goal[1];
+	if (Tide::Match Old = bSaves ? Game : Tide::Match(); bSaves && Game.Strive() >= 0)
+	{
+		// Taking it back takes the goals back too, or it would be bought again at once.
+		for (auto& T : Old.Towers) T.Goal[0] = T.Goal[1] = 0;
+		Remember(Old); Play(M,TEXT("tower_upgrade"),3,.6f); Keep();
+	}
 	const Tide::Phase Was = Game.State;
 	const int Number = Game.Wave;
 	const bool bSpent = Game.Spent;
@@ -530,6 +540,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 {
 	if (Key == EKeys::Escape || Key == EKeys::RightMouseButton || Key == EKeys::Gamepad_FaceButton_Right) { Back(M); return true; }
 	if (bSetup || Game.Finished()) return false;
+	if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown) { Wheel += Key == EKeys::MouseScrollUp ? 1 : -1; return true; }
 	if (Key == EKeys::SpaceBar || Key == EKeys::Gamepad_Special_Right) Launch(M);
 	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom) { bStick = true; Place(M); }
 	// Like in today's rounds: with a tower chosen they buy its next step, else they go through the tray.
@@ -579,6 +590,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Number(TEXT("Hits that get through a swim ring"),TEXT("%"),"TideThrough",5,0,100,0,[] { return Settings.Through*100.; },[](double V) { Settings.Through = float(V*.01); }).Starts(25);
 	P.Number(TEXT("Swim rings slip off after this much of the road"),TEXT("%"),"TideSlips",5,0,100,0,[] { return Settings.Slips*100.; },[](double V) { Settings.Slips = float(V*.01); }).Starts(30);
 	Percent(TEXT("Tower damage"),"TideDamage",Settings.Damage);
+	Percent(TEXT("How much the special squares give"),"TideSquares",Settings.Squares);
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,60,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);
 	Percent(TEXT("Loudness of towers and surfers"),"TideLoud",Loud);

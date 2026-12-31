@@ -131,8 +131,9 @@ struct FTideScene : FTideEye
 		P.Fill({ 0, 0 }, { M.W, 1080 }, Hex(0x2B66A8));
 		P.Image(FString::Printf(TEXT("isle%d-%s"), B.bSetup ? B.Island : G.Map, B.bSetup ? TEXT("pick") : TEXT("play")), { Wide * .5f - 1170, 0 }, { 2340, 1080 });
 		if (B.bSetup) return;
-		const Tide::Point C = B.Cursor;
+		const Tide::Point C = B.Aimed();
 		const bool bPlaces = B.Tool >= 0 && !G.Finished() && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969, bYes = bPlaces && G.Ground(C) == Tide::Site::Clear;
+		for (int I = 0; I < int(Tide::Islands[G.Map].Squares.size()); ++I) { const auto& Q = Tide::Islands[G.Map].Squares[I]; Disc(P, Q.At, 44, FTideBoard::Tint(Q.Kind), G.Free(I) ? .55f : .3f); }
 		if (bPlaces)
 		{
 			const FLinearColor Color = bYes ? FLinearColor(.05f, .8f, .75f) : FLinearColor(1, .1f, .03f);

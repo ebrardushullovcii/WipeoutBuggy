@@ -178,6 +178,32 @@ namespace
 			Want(G.State == Phase::Ready, std::string(Visitors[R].Name) + " can be beaten");
 			std::printf("  %-18s %5.1f s   lives lost %2d   beaten %d\n",Visitors[R].Name,S*.1,G.Full-G.Life,G.Popped);
 		}
+		// Goals: the cheaper side first, never on credit, and only one side past two.
+		{
+			Match G; G.Begin(0,0); G.Coins = 10000;
+			const int T = G.Build(Cannon,{ 500, 360 });
+			Want(G.Plan(T,0,4) && G.Plan(T,1,2), "goals can be set");
+			G.Coins = 0; Want(G.Strive() < 0, "a goal waits for XP");
+			G.Coins = 10000; int Many = 0; while (G.Strive() >= 0 && Many < 20) ++Many;
+			Want(Many == 6 && G.Towers[size_t(T)].A == 4 && G.Towers[size_t(T)].B == 2, "goals are reached and then stop");
+			Want(!G.Plan(T,1,3), "only one side goes past two");
+		}
+		// The special squares: each can be built on, takes a tower from close by, and does what its sign says.
+		for (int I = 0; I < Maps; ++I)
+		{
+			Match G; G.Begin(I,0);
+			for (int Q = 0; Q < int(Islands[I].Squares.size()); ++Q)
+			{
+				const Square& Is = Islands[I].Squares[size_t(Q)];
+				const std::string Who = std::string(Islands[I].Name) + ", square " + std::to_string(Q);
+				Want(G.Free(Q), Who + " is open ground");
+				G.Coins = 10000;
+				const int T = G.Build(Cannon,{ Is.At.X+30, Is.At.Y-30 });
+				Want(T >= 0 && G.Towers[size_t(T)].Pos.X == Is.At.X && G.Towers[size_t(T)].On(Is.Kind), Who + " takes the tower");
+				if (T >= 0 && Is.Kind == ForFar) Want(G.Towers[size_t(T)].Reach() > Kits[Cannon].Reach*1.2f, Who + " gives range");
+				Want(!G.Free(Q), Who + " is taken");
+			}
+		}
 		std::puts(Failed ? "some checks failed" : "all checks passed");
 	}
 

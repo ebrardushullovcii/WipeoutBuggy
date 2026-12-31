@@ -88,6 +88,10 @@ private:
 	uint32 ShownGame = 0;
 	float ShownTime = 0;
 	int32 FramedFor = -1;
+	/** The mouse wheel brings the camera nearer to what is under the mouse, and back. */
+	void Approach(FTideBoard& Board);
+	float Closer = 1;
+	FVector Aside = FVector::ZeroVector;
 	FVector4f Framed = FVector4f(0, 0, 0, 0);
 	float FramedTall = 0;
 	bool bPicked = false;

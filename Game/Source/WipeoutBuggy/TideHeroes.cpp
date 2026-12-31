@@ -28,6 +28,7 @@ namespace Tide
 
 	int Match::Hire(int Which, Point P)
 	{
+		P = Snap(P);
 		if (Finished() || Which < 0 || Which >= Heroes || Hired() >= 0 || Crowded() || !Afford(Cast[Which].Cost) || Ground(P) != Site::Clear) return -1;
 		Coins -= Cast[Which].Cost;
 		Structure T;
@@ -35,6 +36,7 @@ namespace Tide
 		T.Star = Which; T.Level = Owns(Gift::Trophy) ? 2 : 1;
 		T.Role = Which == Heroes-1 ? int(Roll()*float(Heroes-1)) % (Heroes-1) : Which;
 		if (T.Role == 4) T.Prefer = Aim::Strong;
+		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		Towers.push_back(T);
 		EffectAt(Cue::Build,P,P,Kinds,.38f);
 		Support();

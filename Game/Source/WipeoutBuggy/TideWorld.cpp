@@ -101,7 +101,7 @@ struct FTideSight : FTideEye
 	{
 		const Tide::Match& G = B.Game;
 		// How far it reaches, laid over hills and cliffs.
-		const Tide::Point C = B.Cursor;
+		const Tide::Point C = B.Aimed();
 		const bool bHold = B.Tool >= 0 && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969;
 		if (ATideWorld::bRings && !G.Finished() && (bHold || G.Valid(B.Selected)))
 		{
@@ -238,7 +238,7 @@ void ATideWorld::Tick(float Dt)
 		// After the last hit the game stands still, but whoever flies through the air has to land.
 		C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
 		ShownTime = B->Game.Time;
-		const Tide::Point At = B->Cursor;
+		const Tide::Point At = B->Aimed();
 		const bool bShows = !B->bSetup && B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
 		C->Ghost(bShows ? B->Tool : -1, At, bShows && B->Game.Ground(At) == Tide::Site::Clear);
 	}
@@ -254,6 +254,7 @@ void ATideWorld::Tick(float Dt)
 		Stood = MoveTemp(Now);
 	}
 #endif
+	Approach(*B);
 	const ARoundController* C = FTideSight::Hand(*this);
 	Look(C && C->Menu() ? FTideBoard::Wide(*C->Menu()) : 1920.f, C && C->Menu() ? FTideBoard::Tall(*C->Menu()) : 1080.f, B->bSetup, FMath::Min(Dt, .05f));
 	Rings(*B);
@@ -299,7 +300,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		Eye->GetCameraComponent()->SetAspectRatio(Wide / Tall); // the height is kept, and without this it's worked out for 16:9
 		Eye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(H)));
 	}
-	Steady = FMath::VInterpTo(bFirst ? Stand : Steady, Stand, Dt, 5.f);
+	Steady = FMath::VInterpTo(bFirst ? Stand : Steady, Stand + Aside, Dt, 7.f);
 	FVector Off = FVector::ZeroVector;
 #if TIDE_CREW
 	// Big things shake the ground: a boss who comes or falls, and the strongest abilities.
@@ -311,6 +312,22 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 #endif
 	Eye->SetActorLocation(Steady + Off);
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
+}
+
+void ATideWorld::Approach(FTideBoard& B)
+{
+	const int32 Turns = B.Wheel;
+	B.Wheel = 0;
+	if (B.bSetup || B.Game.Finished()) { Closer = 1; Aside = FVector::ZeroVector; return; }
+	const APlayerController* C = GetWorld()->GetFirstPlayerController();
+	if (!Turns || !C) return;
+	const float Was = Closer;
+	Closer = FMath::Clamp(Closer * FMath::Pow(1.18f, float(Turns)), 1.f, 3.f);
+	if (Closer <= Was) { Aside *= Was > 1.001f ? (Closer - 1) / (Was - 1) : 0.f; return; }
+	float X = 0, Y = 0; FVector From, Way;
+	if (!C->GetMousePosition(X, Y) || !C->DeprojectScreenPositionToWorld(X, Y, From, Way) || Way.Z > -.05) return;
+	const FVector Now = Stand + Aside, On = Now + Way * ((600 - Now.Z) / Way.Z);
+	Aside = On - (On - Now) * (Was / Closer) - Stand;
 }
 
 void ATideWorld::Shine(bool bNew)
@@ -334,7 +351,14 @@ void ATideWorld::Rings(const FTideBoard& B)
 	const Tide::Match& G = B.Game;
 	if (bRings && !B.bSetup && !G.Finished())
 	{
-		const Tide::Point C = B.Cursor;
+		const Tide::Point C = B.Aimed();
+		for (int I = 0; I < int(Tide::Islands[G.Map].Squares.size()); ++I)
+		{
+			// A special square lies in its colour, fainter once a tower stands on it.
+			const auto& Q = Tide::Islands[G.Map].Squares[I];
+			const FLinearColor Color = FTideBoard::Tint(Q.Kind);
+			Want.Add({ Q.At, 46, Color, G.Free(I) ? .75f : .4f });
+		}
 		if (B.Tool >= 0 && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969)
 		{
 			const bool bYes = G.Ground(C) == Tide::Site::Clear;

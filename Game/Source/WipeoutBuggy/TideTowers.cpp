@@ -201,6 +201,34 @@ namespace Tide
 			if (W->Type == Bank) Most = std::max(Most, W->B >= 4 ? 500 : W->B >= 2 ? 150 : 0);
 		return Most;
 	}
+	bool Match::Plan(int Index, int Path, int Step)
+	{
+		if (!Valid(Index) || Path < 0 || Path > 1 || Towers[size_t(Index)].Star >= 0) return false;
+		Structure& T = Towers[size_t(Index)];
+		const Offer Mine = T.Next(Path), Other = T.Next(1-Path);
+		if (Step <= Mine.Tier || Step > Steps || T.Goal[Path] == Step) { T.Goal[Path] = 0; return true; }
+		if (T.Merge < 0 && Step > SideSteps)
+		{
+			if (Other.Tier > SideSteps) return false;
+			T.Goal[1-Path] = std::min(T.Goal[1-Path], SideSteps);
+		}
+		T.Goal[Path] = Step;
+		return true;
+	}
+	int Match::Strive()
+	{
+		if (Finished()) return -1;
+		int Who = -1, Side = 0, Least = 0;
+		for (int I = 0; I < int(Towers.size()); ++I) for (int Path = 0; Path < 2; ++Path)
+		{
+			Structure& T = Towers[size_t(I)];
+			if (!T.Goal[Path]) continue;
+			const Offer O = T.Next(Path);
+			if (O.Tier >= T.Goal[Path] || !O.Price) { T.Goal[Path] = 0; continue; }
+			if (Who < 0 || O.Price < Least) { Who = I; Side = Path; Least = O.Price; }
+		}
+		return Who >= 0 && Coins >= Least && Upgrade(Who,Side) ? Who : -1;
+	}
 	bool Match::Upgrade(int Index, int Path)
 	{
 		if (Finished() || !Valid(Index)) return false;
@@ -248,7 +276,7 @@ namespace Tide
 		Coins -= MergeCost; T.Paid += MergeCost + R.Paid;
 		T.Mate = R;
 		if (T.Type != Recipes[M].A) std::swap(static_cast<Arm&>(T), T.Mate);
-		T.Merge = M; T.Kills += R.Kills; T.Dealt += R.Dealt; T.Ready = std::max(T.Ready, R.Ready); T.Special = 2;
+		T.Merge = M; T.Kills += R.Kills; T.Dealt += R.Dealt; T.Ready = std::max(T.Ready, R.Ready); T.Special = 2; T.Under |= R.Under; T.Goal[0] = T.Goal[1] = 0;
 		for (Thing& X : Things) if (X.Owner == R.Id) X.Owner = T.Id;
 		EffectAt(Cue::Merge,R.Pos,T.Pos,M,.62f);
 		Towers.erase(Towers.begin()+Second);

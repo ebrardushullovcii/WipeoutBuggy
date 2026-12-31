@@ -38,6 +38,8 @@ namespace Tide
 	enum class Tier { Easy, Medium, Hard, Expert };
 	enum class Plant { Palm, Cactus, Fir };
 	struct Look { unsigned Sea, Shore, Sand, Lawn, Dirt; Plant Grows; };
+	/** A place that gives the tower on it something extra. Kind is one of the signs in TideDefense.h. */
+	struct Square { Point At; int Kind; };
 	struct Island
 	{
 		const char *Name, *Line;
@@ -53,6 +55,7 @@ namespace Tide
 		float Health = 1, Pace = 1;
 		/** Empty is the usual island, a rounded rectangle from 79,118 to 1402,970. Roads that leave the land are bridges. */
 		std::vector<Strip> Land = {};
+		std::vector<Square> Squares = {};
 	};
 	constexpr int Maps = 12;
 	extern const Island Islands[Maps];

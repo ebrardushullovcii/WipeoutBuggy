@@ -209,8 +209,8 @@ void AMenuTest::InTheLevel()
 void AMenuTest::FillTideGame(bool bWin)
 {
 	struct FPlan { int Kind; float X, Y; };
-	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 460, 380 }, { Tide::Light, 688, 654 },
-		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 560, 370 }, { Tide::Light, 652, 746 } };
+	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 500, 360 }, { Tide::Light, 688, 654 },
+		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 395, 290 }, { Tide::Light, 652, 746 } };
 	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
 	// One win opens nothing yet but gives the first special rules, so that is what the tests look at.
@@ -221,8 +221,8 @@ void AMenuTest::FillTideGame(bool bWin)
 		Then([this, X, Y] { Menu->MouseMoved(Aimed(X, Y) * Player->ViewScale() * Menu->Fit); });
 		Press(EKeys::LeftMouseButton);
 	};
-	const TSharedRef<int32> Bought = MakeShared<int32>(0);
-	const auto Play = [this, Board, Click, Bought, bWin]
+	const TSharedRef<int32> Bought = MakeShared<int32>(0), Missed = MakeShared<int32>(0);
+	const auto Play = [this, Board, Click, Bought, Missed, bWin]
 	{
 		FTideBoard* D = Board();
 		if (!D || D->bSetup || D->Game.Finished() || Typing.Num()) return;
@@ -248,6 +248,7 @@ void AMenuTest::FillTideGame(bool bWin)
 			if (!Price) { ++*Bought; return; }
 			if (G.Coins >= Price)
 			{
+				if (D->Selected >= 0 && D->Selected != Which) { if (++*Missed % 4 == 0) { Press(EKeys::Escape); return; } } // its card may lie over the other one
 				if (D->Selected != Which) { Click(G.Towers[Which].Pos.X, G.Towers[Which].Pos.Y); return; }
 				Press(Path ? EKeys::E : EKeys::Q); ++*Bought;
 				return;
@@ -417,13 +418,17 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("on"), .5f, On(13), Yes, false },
 				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
 				{ TEXT("wave"), 3.f, [Board] { if (auto* D = Board()) D->bPaused = false; }, Yes },
-				{ TEXT("cardcomes"), 1.f, [Board, Calm] { *Calm = 0; if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) D->Selected = I; }, Ready, false, true },
+				{ TEXT("cardcomes"), 90.f, [Board, Calm] { *Calm = 0; if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) D->Selected = I; }, Ready, false, true },
 				{ TEXT("card"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) D->Selected = I; } }, Yes },
 				{ TEXT("merged"), 1.f, [Board] { if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge >= 0) D->Selected = I; }, Yes },
+				{ TEXT("goal"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; D->Game.Coins = 20; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) { D->Selected = I; D->Game.Plan(I, 1, 2); } } }, [Board] { return Board() && Board()->Game.Valid(Board()->Selected) && Board()->Game.Towers[Board()->Selected].Goal[1] == 2; } },
+				{ TEXT("near"), 1.f, [this] { Point("TideKit0"); Press(EKeys::MouseScrollUp); Press(EKeys::MouseScrollUp); Press(EKeys::MouseScrollUp); }, Yes },
+				{ TEXT("far"), 1.f, [this] { for (int I = 0; I < 6; ++I) Press(EKeys::MouseScrollDown); }, Yes },
 				{ TEXT("tray"), 1.f, [this, Board] { if (auto* D = Board()) D->Selected = -1; Point("TideKit3"); }, Yes },
 				// A new player: one tower, and another one after each wave. A purchase can be taken back.
 				{ TEXT("first"), 1.f, [this, Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->Begin(0, 0); D->Crew = 1; } Point("Send"); }, [Board] { return Board() && !Board()->Open(Tide::Ice); } },
 				{ TEXT("second"), 1.f, [Board] { if (auto* D = Board()) D->Meet(); }, [Board] { return Board() && Board()->Open(Tide::Ice) && !Board()->Open(Tide::Zap); } },
+				{ TEXT("square"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Pick(Tide::Cannon); D->Cursor = { 790, 635 }; } }, [Board] { return Board() && Board()->Aimed().X == 775; } },
 				{ TEXT("placing"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Pick(Tide::Cannon); D->Cursor = { 760, 372 }; } }, [Board] { return Board() && Board()->Tool == 0; } },
 				{ TEXT("undo"), 1.f, [this, Board] { if (auto* D = Board()) { D->Place(*Menu); if (D->Game.Towers.size() != 1) D->Tool = 99; else Press(EKeys::Z); } }, [Board] { return Board() && Board()->Game.Towers.empty() && Board()->Tool < 0 && Board()->Game.Coins >= 200; } }
 			};

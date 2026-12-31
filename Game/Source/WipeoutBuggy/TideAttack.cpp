@@ -119,6 +119,14 @@ namespace Tide
 		const Visitor& V = Visitors[U.Type];
 		if (V.Weak & What) Power *= 1.6f;
 		if (V.Tough & What) Power *= .35f;
+		if (T && T->Under)
+		{
+			const bool bBig = U.Boss() || U.Is(Large), bHigh = U.Is(Flies);
+			if (T->On(ForCrowds) && !bBig && !bHigh) Power *= 1 + Bonus[ForCrowds]*Tune.Squares;
+			if (T->On(ForStrong) && bBig) Power *= 1 + Bonus[ForStrong]*Tune.Squares;
+			if (T->On(ForFlyers) && bHigh) Power *= 1 + Bonus[ForFlyers]*Tune.Squares;
+			if (T->On(ForSlow)) Chill(U,1.5f,Bonus[ForSlow]*Tune.Squares);
+		}
 		if ((What & Shock) && U.Wet > 0) Power *= 2;
 		if (U.Weak > 0) Power *= 1 + U.WeakBy;
 		if (U.Iced > 0 && U.Held > 0) Power *= 2;
@@ -141,6 +149,7 @@ namespace Tide
 		if (T)
 		{
 			++T->Kills;
+			if (T->On(ForXp)) { T->Spare += float(V.Bounty)*Bonus[ForXp]*Tune.Squares; const int Whole = int(T->Spare); U.Purse += Whole; T->Spare -= float(Whole); }
 			for (Arm* W : Arms(*T)) if (W->Type == Ramp) W->Rush = std::min(5.f, W->Rush+1);
 		}
 		if (U.Iced >= 2 && U.Held > 0)
@@ -195,7 +204,7 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
-		for (auto& T : Towers) { T.Fast = T.Cheap = 1; T.Strong = Owns(Gift::FlipFlop) ? 1.03f : 1; T.Far = Owns(Gift::Tire) ? 1.025f : 1; T.Sight = T.High = T.Steady = false; }
+		for (auto& T : Towers) { T.Fast = T.Cheap = 1; T.Strong = Owns(Gift::FlipFlop) ? 1.03f : 1; T.Far = Owns(Gift::Tire) ? 1.025f : 1; T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
 		std::vector<std::vector<float>> Fast(Kinds+1, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
 		std::vector<float> Reach;
 		for (size_t G = 0; G < Towers.size(); ++G)

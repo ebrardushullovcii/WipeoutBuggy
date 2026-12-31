@@ -59,6 +59,23 @@ namespace Tide
 		for (const auto& T : Towers) if (Distance(P,T.Pos) < (T.Merge >= 0 ? 120 : 97)) return Site::Occupied; // a merged one is bigger
 		return Site::Clear;
 	}
+	int Match::Square(Point P) const
+	{
+		const auto& All = Islands[Map].Squares;
+		for (size_t I = 0; I < All.size(); ++I) if (Distance(P,All[I].At) < 1) return int(I);
+		return -1;
+	}
+	bool Match::Free(int Which) const
+	{
+		return Ground(Islands[Map].Squares[size_t(Which)].At) == Site::Clear;
+	}
+	Point Match::Snap(Point P) const
+	{
+		// Nobody can stand so close that the square is lost, because two towers need more room than this.
+		const auto& All = Islands[Map].Squares;
+		for (size_t I = 0; I < All.size(); ++I) if (Distance(P,All[I].At) < 60 && Free(int(I))) return All[I].At;
+		return P;
+	}
 	int Match::Find(Point P) const
 	{
 		int Best = -1;
@@ -77,10 +94,12 @@ namespace Tide
 	}
 	int Match::Build(int Type, Point P)
 	{
+		P = Snap(P);
 		if (Finished() || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Kits[Type].Cost) || Ground(P) != Site::Clear) return -1;
 		Coins -= Kits[Type].Cost;
 		Structure T;
 		T.Type = Type; T.Pos = P; T.Paid = Kits[Type].Cost; T.Prefer = Kits[Type].First; T.Id = ++Ids;
+		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		Towers.push_back(T);
 		Support();
 		EffectAt(Cue::Build,P,P,Type,.38f);

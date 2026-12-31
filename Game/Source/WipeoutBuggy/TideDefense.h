@@ -56,6 +56,8 @@ namespace Tide
 	enum Sign { ForCrowds, ForStrong, ForSlow, ForFlyers, ForFar, ForHelp, ForXp, NoSign = -1 };
 	struct Guide { const char* Does; const char* Side[2]; int Sign[2], Also[2]; };
 	extern const Guide Guides[Kinds];
+	/** What the tower on a special square gets more of, one share for each sign: damage to ordinary riders, damage to bosses and the big ones, how much it slows, damage to flyers, range, nothing, XP. */
+	constexpr float Bonus[] = { .25f, .35f, .25f, .5f, .25f, 0, .4f };
 	/** The order in which a new player meets the towers. */
 	extern const int Arrives[Kinds];
 	// One hero per game: a driver without a car. Gets better by itself, wave after wave.
@@ -126,6 +128,12 @@ namespace Tide
 		// What neighbours give it. Match::Support fills these in.
 		float Fast = 1, Strong = 1, Far = 1, Cheap = 1;
 		bool Sight = false, High = false, Steady = false;
+		/** One bit for each kind of special square under it, and XP from it that isn't a whole one yet. */
+		unsigned Under = 0;
+		/** The step each button buys its way up to by itself, or 0. */
+		int Goal[2] = { 0, 0 };
+		float Spare = 0;
+		bool On(int Sign) const { return (Under >> Sign & 1) != 0; }
 		bool Has(int What) const { return Type == What || (Merge >= 0 && Mate.Type == What); }
 		float Reach() const;
 		float Reach(const Arm& W) const;
@@ -182,7 +190,7 @@ namespace Tide
 	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save };
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f; bool Invincible = false; unsigned Gifts = 0; };
+	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1; bool Invincible = false; unsigned Gifts = 0; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
 	{
@@ -219,9 +227,18 @@ namespace Tide
 		bool Send();
 		void Advance(double Seconds);
 		Site Ground(Point P) const;
+		/** Close to a free special square a tower goes right onto it. */
+		Point Snap(Point P) const;
+		/** The special square here, or -1. */
+		int Square(Point P) const;
+		bool Free(int Square) const;
 		int Find(Point P) const;
 		int Build(int Type, Point P);
 		bool Upgrade(int Index, int Path);
+		/** Sets or clears a goal. False when the other side already goes past two. */
+		bool Plan(int Index, int Path, int Step);
+		/** Buys the cheapest next step anybody has as a goal, never on credit. Says whose, or -1. */
+		int Strive();
 		bool Sell(int Index);
 		int RecipeFor(int First, int Second) const;
 		int Fuse(int First, int Second);
