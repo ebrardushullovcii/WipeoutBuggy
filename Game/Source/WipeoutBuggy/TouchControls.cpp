@@ -215,6 +215,8 @@ FBuggyInput STouchControls::Drive() const
 	// In the air the gas turns the car over, so there only the stick decides.
 	if (S.GroundedWheels == 0 && S.AirTime > .12f) In.Throttle = FMath::Abs(Pull.Y) < .35f ? 0.f : Pull.Y;
 	else In.Throttle = Pull.Y < -BrakeFrom ? -1.f : bAutoGas ? (bAwake || InRace() ? 1.f : 0.f) : FMath::Max(Pull.Y, 0.f);
+	// Gas just before the start gives a push, and gas all the time gives none. So there the boost button decides.
+	if (const ARaceController* C = InRace(); C && C->GetRace() && C->GetRace()->GetPhase() == ERacePhase::Count) In.Throttle = IsDown(EAct::Boost) ? 1.f : 0.f;
 	In.bBoost = IsDown(EAct::Boost);
 	In.bDrift = IsDown(EAct::Drift);
 	return In;
