@@ -12,7 +12,7 @@ void* operator new(std::size_t Size)
 		FHarnessCounters::AllocBytes.fetch_add(uint64_t(Size), std::memory_order_relaxed);
 	}
 	void* P = std::malloc(Size ? Size : 1);
-	if (!P) throw std::bad_alloc();
+	if (!P) std::abort();
 	return P;
 }
 void* operator new(std::size_t Size, const std::nothrow_t&) noexcept

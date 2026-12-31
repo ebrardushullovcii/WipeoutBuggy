@@ -230,7 +230,10 @@ void AFinds::FitGround()
 	for (const FFoot& F : Feet)
 	{
 		const FTransform& At = bFitGround ? F.Fitted : F.Original;
+		const bool bWasStatic = F.Mesh->Mobility == EComponentMobility::Static;
+		if (bWasStatic) F.Mesh->SetMobility(EComponentMobility::Movable);
 		F.Mesh->SetWorldTransform(At);
+		if (bWasStatic) F.Mesh->SetMobility(EComponentMobility::Static);
 		if (S && F.Original.GetLocation().Equals(S->At)) Hill = At;
 	}
 }
