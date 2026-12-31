@@ -21,7 +21,7 @@ namespace SkiTrick
 	const TCHAR* Ski = TEXT("Ski");
 	static const FName FrontA("Avalanche_Front_A"), FrontB("Avalanche_Front_B"), Hops("Avalanche_Lump"), Debris("Avalanche_Catch");
 	static const FName CrackPiece("Slope_Crack"), Pennant("Slope_Pennant"), GroovePiece("Head_Groove");
-	const FMapValue Sled(Ski, TEXT("SledSpeed")), SledSlopes(Ski, TEXT("SledOnSlopes")), AirTime(Ski, TEXT("AirTime")), Wide(Ski, TEXT("SnowWidth")), Hurts(Ski, TEXT("SnowHurts")), Buried(Ski, TEXT("BuriedSeconds")),
+	const FMapValue Sled(Ski, TEXT("SledSpeed")), AirTime(Ski, TEXT("AirTime")), Wide(Ski, TEXT("SnowWidth")), Hurts(Ski, TEXT("SnowHurts")), Buried(Ski, TEXT("BuriedSeconds")),
 		Refill(Ski, TEXT("RefillWaves")), SnowSpeed(Ski, TEXT("SnowSpeed")), Surf(Ski, TEXT("SurfTheSnow")), Slippery(Ski, TEXT("RinkSlippery")),
 		HeadSize(Ski, TEXT("HeadSize")), HeadSpeed(Ski, TEXT("HeadSpeed")), HeadHolds(Ski, TEXT("HeadHolds")), HeadLaps(Ski, TEXT("HeadLaps")), HeadRams(Ski, TEXT("HeadRams")), HeadHurts(Ski, TEXT("HeadHurts")),
 		LiftSpeed(Ski, TEXT("LiftSpeed")), LiftRiders(Ski, TEXT("LiftRiders")), LiftBack(Ski, TEXT("LiftBack")),
@@ -135,7 +135,6 @@ public:
 	{
 		using namespace SkiTrick;
 		if (S.Info->bBoss || S.Info->bFlies || S.Info->bHuntsCar || Sled <= 4.f) return 1.f;
-		if (SledSlopes.On() && !Slopes.ContainsByPredicate([&](const FSlope& Is) { return IsOn(Is, S.Flat(), 1.f); })) return 1.f;
 		// Only where it goes down. Uphill they have to walk.
 		const float Yaw = FMath::DegreesToRadians(S.Yaw), Down = -(Slope(S.Flat()) | FVector2f(FMath::Cos(Yaw), FMath::Sin(Yaw)));
 		return FMath::Lerp(1.f, Sled / 4.f, FMath::Clamp((Down - .02f) / .06f, 0.f, 1.f));
@@ -1057,7 +1056,7 @@ static FTunePageMaker SkiPage(TEXT("Ski"), 6, [](FTunePage& P, UTunePanel& Panel
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->SchoolText() : FString(TEXT("-")); });
 	P.Action(TEXT("Put surfers back into the chairlifts"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.FillChairs(); }),
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->RiderText() : FString(TEXT("-")); });
-	FMapTables::Lines(P, "Ski", { TEXT("SnowWidth"), TEXT("SnowHurts"), TEXT("BuriedSeconds"), TEXT("RefillWaves"), TEXT("AirTime"), TEXT("SnowSpeed"), TEXT("SurfTheSnow"), TEXT("SledSpeed"), TEXT("SledOnSlopes"), TEXT("RinkSlippery"),
+	FMapTables::Lines(P, "Ski", { TEXT("SnowWidth"), TEXT("SnowHurts"), TEXT("BuriedSeconds"), TEXT("RefillWaves"), TEXT("AirTime"), TEXT("SnowSpeed"), TEXT("SurfTheSnow"), TEXT("SledSpeed"), TEXT("RinkSlippery"),
 		TEXT("HeadSize"), TEXT("HeadSpeed"), TEXT("HeadHolds"), TEXT("HeadLaps"), TEXT("HeadRams"), TEXT("HeadHurts"),
 		TEXT("LiftSpeed"), TEXT("LiftRiders"), TEXT("LiftBack"), TEXT("SchoolPupils"), TEXT("SchoolSpeed"), TEXT("SchoolRest"), TEXT("SkiAnimals") });
 	FFlyAways::Lines(P);

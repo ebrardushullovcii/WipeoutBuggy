@@ -23,7 +23,7 @@ void SRoundScreens::WalletSwitch(const FPainter& P, FVector2f At, float Width)
 	const FVector2f Size(Width, 52);
 	const FLinearColor C = On ? Mustard : Hex(0x53FFCE);
 	P.Outlined(At, Size, Ink, 12, 2, Spots.Is("GoalWallet") ? Cream : C);
-	const float KW = P.Key({ TEXT("P"), TEXT("L3") }, At + FVector2f(9, 9), .75f);
+	const float KW = P.Key(FGameSettings::Get().Hint(EAct::Wallet), At + FVector2f(9, 9), .75f);
 	const FString S = On ? TEXT("Goals use tower + your XP") : TEXT("Goals use tower XP only");
 	const float Px = 23.f * FMath::Min(1.f, (Width - KW - 85.f) / FMath::Max(1.f, Measure(S, Font(EFont::Black, 23)).X));
 	P.Text(S, At + FVector2f(KW + 19, 24.f - Px * .55f), EFont::Black, Px, C);
@@ -41,7 +41,7 @@ bool SRoundScreens::SellButton(const FPainter& P, FVector2f At, float Width)
 	const bool On = Spots.Is("Sell");
 	P.Outlined(At, Size, On ? NavyLight : Ink, 12, 2, On ? Mustard : NavyLight);
 	const bool Compact = Width < 200;
-	const float KW = Compact ? 0.f : P.Key({ TEXT("Del"), TEXT("R3") }, At + FVector2f(12, 9), .75f);
+	const float KW = Compact ? 0.f : P.Key(FGameSettings::Get().Hint(EAct::Sell), At + FVector2f(12, 9), .75f);
 	const FString S = FString::Printf(TEXT("Sell%s  %s XP"), Sale.Whole ? TEXT(" pair") : TEXT(""), *Number(Sale.Refund));
 	const float Px = 24.f * FMath::Min(1.f, (Width - KW - (Compact ? 13.f : 42.f)) / FMath::Max(1.f, Measure(S, Font(EFont::ExtraBold, 24)).X));
 	P.Text(S, At + FVector2f((Width + KW) * .5f, 24.f - Px * .55f), EFont::ExtraBold, Px, Cream, EAlign::Center);
@@ -121,6 +121,6 @@ void SRoundScreens::SalePrompt(const FPainter& P)
 		P.Text(S, A + FVector2f(28 + KW, 20), EFont::ExtraBold, 26, Kind == EPlate::Cream ? Ink : Cream);
 		Spots.Add({ Id, A, Size, MoveTemp(Act), true });
 	};
-	Button("CancelSale", 34, EPlate::Cream, { TEXT("Esc"), TEXT("B") }, TEXT("Keep tower"), [this] { CancelSale(); });
-	Button("ConfirmSale", 400, EPlate::Red, { TEXT("Del"), TEXT("R3") }, TEXT("Confirm sale"), [this] { ConfirmSale(); });
+	Button("CancelSale", 34, EPlate::Cream, FGameSettings::Get().Hint(EAct::Back), TEXT("Keep tower"), [this] { CancelSale(); });
+	Button("ConfirmSale", 400, EPlate::Red, FGameSettings::Get().Hint(EAct::Sell), TEXT("Confirm sale"), [this] { ConfirmSale(); });
 }

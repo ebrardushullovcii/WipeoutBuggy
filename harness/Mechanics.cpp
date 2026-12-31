@@ -71,6 +71,7 @@
 #include "RaceDirector.h"
 #include "LensClear.h"
 #include "RaceSettings.h"
+#include "LegacyPad.h"
 #include "RacePlane.h"
 #include "RaceTrack.h"
 #include "InputKeyEventArgs.h"
@@ -986,13 +987,6 @@ namespace
 			const float Passed = Round->News.RoundSeconds - From;
 			Expect(FMath::Abs(Passed - 60.f) < 0.02f, "RoundTime: 60 s after " + std::to_string(int(From)) + " s counted as " + std::to_string(Passed));
 		}
-		{
-			// The F1 switch off is the clock as it was, which is how this test knows that it would notice.
-			const TGuardValue<bool> Off(ARoundGame::bExactTime, false);
-			Round->News.RoundSeconds = 14400.f;
-			StepWorld(W, 60.f);
-			Expect(Round->News.RoundSeconds - 14400.f < 59.9f, "RoundTime: with the switch off, 60 s after 14400 s counted as " + std::to_string(Round->News.RoundSeconds - 14400.f) + ", so the old clock isn't the old clock");
-		}
 		Round->News.RoundSeconds = 14400.f;
 		StepWorld(W, 60.f, 1.f / 144.f);
 		Expect(FMath::Abs(Round->News.RoundSeconds - 14460.f) < 0.02f, "RoundTime: 60 s at 144 pictures a second after 14400 s counted as " + std::to_string(Round->News.RoundSeconds - 14400.f));
@@ -1012,7 +1006,6 @@ namespace
 			const float Got = D.TowerStats(Tower, A, B).FindRef(Stat);
 			Expect(FMath::IsNearlyEqual(Got, Want, 0.0001f), std::string(Tower) + " " + std::to_string(A) + "/" + std::to_string(B) + " " + Stat + ": wanted " + std::to_string(Want) + ", got " + std::to_string(Got));
 		};
-		const TGuardValue<bool> On(FGameData::bBetterUpgradeWins, true);
 		// Try both purchase orders, including every second path available in Endless.
 		for (FName Kind : D.TowerOrder) for (int A = 0; A <= 6; ++A) for (int B = 0; B <= 6; ++B)
 		{
@@ -1038,14 +1031,6 @@ namespace
 		Is("ShirtCannon", 6, 2, "TeamSeconds", 14.f);
 		Is("ShirtCannon", 6, 6, "TeamMost", 18.f);
 		Is("Whirlpool", 6, 4, "PoolCount", 4.f);
-		// With the switch off, the later one counts again.
-		{
-			const TGuardValue<bool> Off(FGameData::bBetterUpgradeWins, false);
-			Is("MaxVolume", 0, 6, "TapeDamage", 0.75f);
-			Is("ShirtCannon", 2, 6, "Interval", 2.5f);
-			Is("ShirtCannon", 6, 2, "TeamSeconds", 13.f);
-			Is("LightningTower", 2, 6, "Jumps", 0.f);
-		}
 		// No upgrade makes a number that only ever goes one way worse than the tier below had it.
 		for (const char* Tower : { "ShirtCannon", "MaxVolume" }) for (int32 A = 0; A <= 6; ++A) for (int32 B = 1; B <= 6; ++B)
 		{
@@ -2780,7 +2765,6 @@ namespace
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
 		if (!OpenCleanCoast(Round, Car, 1231) || !Round || !Car) return;
-		const TGuardValue<bool> Whole(AArsenal::bWholeTrail, true);
 		Car->DriveThis("Motorcycle");
 		AArsenal& A = *Round->Arms();
 		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
@@ -2948,45 +2932,39 @@ namespace
 		for (const FDrive& D : { FDrive{ "the bike at full boost", "Motorcycle", 0.f, 20.f, 1.f }, FDrive{ "the bike in a hard turn", "Motorcycle", 1.f, 14.f, 1.f }, FDrive{ "the bike at walking speed", "Motorcycle", 0.f, 2.f, 1.f }, FDrive{ "the bike with taps of half a second", "Motorcycle", 0.f, 0.f, 1.f, true },
 			FDrive{ "the buggy at full boost", "Buggy", 0.f, 20.f, 1.f }, FDrive{ "a giant buggy in a turn", "Buggy", -.6f, 16.f, 1.8f }, FDrive{ "the long limo in a turn", "StretchLimo", .6f, 14.f, 1.f } })
 		{
-			int32 Tiles[2] = {}, Gaps[2] = {}; double Widest[2] = {};
-			for (int32 Now = 0; Now < 2; ++Now)
+			int32 Tiles = 0, Gaps = 0; double Widest = 0.;
+			Car->DriveThis(FName(D.Which)); Car->SetSize(D.Big); Car->PlaceAt(Start, Ahead, D.Speed);
+			Round->Arms()->Load.Clear(); Round->Arms()->Start("FireTrail"); Round->Arms()->Load.Give("FireTrail", 2); Round->Arms()->Refresh(); // and no tiles from the last drive
+			for (int32 i = 0; i < 30; ++i) { Round->Crowd()->Clear(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
+			Car->PlaceAt(Start, Ahead, D.Speed);
+			int32 Jumps = 0; bool bUp = false;
+			for (int32 i = 0; i < 180; ++i)
 			{
-				AArsenal::bWholeTrail = Now == 1;
-				Car->DriveThis(FName(D.Which)); Car->SetSize(D.Big); Car->PlaceAt(Start, Ahead, D.Speed);
-				Round->Arms()->Load.Clear(); Round->Arms()->Start("FireTrail"); Round->Arms()->Load.Give("FireTrail", 2); Round->Arms()->Refresh(); // and no tiles from the last drive
-				for (int32 i = 0; i < 30; ++i) { Round->Crowd()->Clear(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
-				Car->PlaceAt(Start, Ahead, D.Speed);
-				int32 Jumps = 0; bool bUp = false;
-				for (int32 i = 0; i < 180; ++i)
-				{
-					Round->Crowd()->Clear();
-					FBuggyInput In; In.Throttle = D.bTaps ? 0.f : 1.f; In.Steer = D.Steer; In.bBoost = !D.bTaps || i % 60 < 30;
-					Car->bAutoDrive = true; Car->AutoInput = In; Car->AddBoost(1.f);
-					W->Step(Dt);
-					const bool bAir = Car->GetState().GroundedWheels == 0 && Car->GetState().AirTime > .2f;
-					Jumps += bAir && !bUp; bUp = bAir;
-				}
-				FVector At = FVector::ZeroVector; float Long = 0.f;
-				Round->Arms()->TrailTiles([&](const FVector& P, float Length)
-				{
-					if (Tiles[Now]++)
-					{
-						const double Open = FVector::Dist2D(P, At) - (Length + Long) * .5;
-						if (Open > 40.) ++Gaps[Now];
-						Widest[Now] = FMath::Max(Widest[Now], Open);
-					}
-					At = P; Long = Length;
-				});
-				const std::string Tag = std::string("Fire trail, ") + D.Name + ": ";
-				if (Now && !D.bTaps) Expect(Gaps[1] <= Jumps, Tag + std::to_string(Gaps[1]) + " gaps with " + std::to_string(Jumps) + " jumps, the widest " + std::to_string(Widest[1]) + " cm");
-				if (Now) Expect(Tiles[1] >= 3, Tag + "only " + std::to_string(Tiles[1]) + " tiles");
+				Round->Crowd()->Clear();
+				FBuggyInput In; In.Throttle = D.bTaps ? 0.f : 1.f; In.Steer = D.Steer; In.bBoost = !D.bTaps || i % 60 < 30;
+				Car->bAutoDrive = true; Car->AutoInput = In; Car->AddBoost(1.f);
+				W->Step(Dt);
+				const bool bAir = Car->GetState().GroundedWheels == 0 && Car->GetState().AirTime > .2f;
+				Jumps += bAir && !bUp; bUp = bAir;
 			}
-			if (D.bTaps) { Expect(Tiles[1] <= 14, "Fire trail: short taps lay too many tiles"); continue; } // between two taps nothing burns, and that's right
-			Expect(Gaps[0] > 0, std::string("Fire trail, ") + D.Name + ": the old way has no gaps here either, so this proves nothing");
-			std::printf("Fire trail, %s: %d tiles and %d gaps up to %.0f cm before, now %d tiles and %d gaps up to %.0f cm\n", D.Name, Tiles[0], Gaps[0], Widest[0], Tiles[1], Gaps[1], Widest[1]);
-			Expect(Tiles[1] <= Tiles[0] * 2 + 4, std::string("Fire trail, ") + D.Name + ": many more tiles than before");
+			FVector At = FVector::ZeroVector; float Long = 0.f;
+			Round->Arms()->TrailTiles([&](const FVector& P, float Length)
+			{
+				if (Tiles++)
+				{
+					const double Open = FVector::Dist2D(P, At) - (Length + Long) * .5;
+					if (Open > 40.) ++Gaps;
+					Widest = FMath::Max(Widest, Open);
+				}
+				At = P; Long = Length;
+			});
+			const std::string Tag = std::string("Fire trail, ") + D.Name + ": ";
+			if (!D.bTaps) Expect(Gaps <= Jumps, Tag + std::to_string(Gaps) + " gaps with " + std::to_string(Jumps) + " jumps, the widest " + std::to_string(Widest) + " cm");
+			Expect(Tiles >= 3, Tag + "only " + std::to_string(Tiles) + " tiles");
+			if (D.bTaps) { Expect(Tiles <= 14, "Fire trail: short taps lay too many tiles"); continue; } // between two taps nothing burns, and that's right
+			std::printf("Fire trail, %s: %d tiles and %d gaps up to %.0f cm\n", D.Name, Tiles, Gaps, Widest);
 		}
-		AArsenal::bWholeTrail = true; Car->SetSize(1.f); Car->DriveThis("Buggy");
+		Car->SetSize(1.f); Car->DriveThis("Buggy");
 	}
 
 	// ================================================================ Calm landings (FBuggySim::CalmLanding, docs/bouncing.md)
@@ -3492,6 +3470,47 @@ namespace
 
 	static void TestRaceControls()
 	{
+		{
+			using namespace LegacyPad;
+			Expect(Detect(0x054c,0x0ce6)==EPadStyle::PlayStation && Detect(0x054c,0x0df2)==EPadStyle::PlayStation &&
+				Detect(0x057e,0x2009)==EPadStyle::Switch && Detect(0,0)==EPadStyle::Positions, "Pad families and unknown fallback");
+			FReading R;
+			R.Buttons = (1u<<1) | (1u<<9); R.Hat = 31500;
+			R.X = -.84f; R.Z = .6f; R.Rz = -.7f; R.Rx = -1; R.Ry = .5f; R.bHasRx = R.bHasRy = R.bHasZ = R.bHasRz = true;
+			const auto PS = Translate(R,EPadStyle::PlayStation);
+			Expect(PS.DownNow[LegacyPad::FState::South] && !PS.DownNow[LegacyPad::FState::East] && PS.DownNow[LegacyPad::FState::Menu] &&
+				PS.DownNow[LegacyPad::FState::Up] && PS.DownNow[LegacyPad::FState::Left] && PS.DownNow[LegacyPad::FState::StickLeft] &&
+				FMath::IsNearlyEqual(PS.Axes[2], .6f) && FMath::IsNearlyEqual(PS.Axes[3], .7f) &&
+				PS.Axes[5]==.75f && PS.Axes[4]==0.f && PS.DownNow[LegacyPad::FState::R2] && !PS.DownNow[LegacyPad::FState::L2],
+				"DualSense cross, options, sticks, diagonal hat and analog trigger");
+			// Circle goes back, Square is West, Triangle is North, and digital L2/R2 still work if analog Rx/Ry stay at rest.
+			FReading Bt;
+			Bt.Buttons = (1u<<2) | (1u<<0) | (1u<<3) | (1u<<6) | (1u<<7) | (1u<<8) | (1u<<10) | (1u<<11);
+			Bt.Rx = -1.f; Bt.Ry = -1.f; Bt.bHasRx = Bt.bHasRy = true;
+			const auto PSBt = Translate(Bt, EPadStyle::PlayStation);
+			Expect(!PSBt.DownNow[LegacyPad::FState::South] && PSBt.DownNow[LegacyPad::FState::East] &&
+				PSBt.DownNow[LegacyPad::FState::West] && PSBt.DownNow[LegacyPad::FState::North] &&
+				PSBt.DownNow[LegacyPad::FState::View] && PSBt.DownNow[LegacyPad::FState::L3] && PSBt.DownNow[LegacyPad::FState::R3] &&
+				PSBt.Axes[4]==1.f && PSBt.Axes[5]==1.f,
+				"DualSense Bluetooth face buttons, sticks and digital trigger fallback");
+			// PlayStation labels cover every face, shoulder, trigger and system button.
+			const EPadStyle OldChoice = FGameSettings::PadChoice, OldActive = FGameSettings::ActiveStyle;
+			FGameSettings::PadChoice = EPadStyle::Auto;
+			FGameSettings::ActiveStyle = EPadStyle::PlayStation;
+			Expect(FGameSettings::PadLabel(TEXT("A")) == TEXT("Cross") && FGameSettings::PadLabel(TEXT("B")) == TEXT("Circle") &&
+				FGameSettings::PadLabel(TEXT("X")) == TEXT("Square") && FGameSettings::PadLabel(TEXT("Y")) == TEXT("Triangle") &&
+				FGameSettings::PadLabel(TEXT("LB")) == TEXT("L1") && FGameSettings::PadLabel(TEXT("RB")) == TEXT("R1") &&
+				FGameSettings::PadLabel(TEXT("LT")) == TEXT("L2") && FGameSettings::PadLabel(TEXT("RT")) == TEXT("R2") &&
+				FGameSettings::PadLabel(TEXT("View")) == TEXT("Share") && FGameSettings::PadLabel(TEXT("Menu")) == TEXT("Options"),
+				"PlayStation labels translate all face, shoulder, trigger and menu hints");
+			FGameSettings::PadChoice = OldChoice;
+			FGameSettings::ActiveStyle = OldActive;
+			R.Buttons = 1u | (1u<<7); R.Hat = 65535;
+			const auto Pro = Translate(R,EPadStyle::Switch);
+			Expect(Pro.DownNow[LegacyPad::FState::South] && !Pro.DownNow[LegacyPad::FState::Up] && Pro.Axes[5]==1.f, "Switch B, hat released and digital trigger");
+			const auto Idle = Translate(FReading(),EPadStyle::Positions);
+			Expect(Idle.Axes[2]==0.f && Idle.Axes[5]==0.f && !Idle.DownNow[LegacyPad::FState::Up], "Absent axes do not steer or accelerate");
+		}
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
 		UWorld* W = OpenCleanCoast(Round, Car, 816);
 		if (!Round || !Car) return;
@@ -3516,6 +3535,22 @@ namespace
 		Menu.bListening = true;
 		Menu.Heard(EKeys::LeftShift);
 		Expect(Menu.bListening && !Menu.bAsking, "Race: menu offered a forbidden reverse swap");
+		S.Bind(EAct::RaceItem,false,EKeys::K);
+		S.Bind(EAct::RaceAgain,false,EKeys::J);
+		S.Bind(EAct::Boost,false,EKeys::E);
+		Expect(S.Uses(EAct::RaceItem,EKeys::K) && S.Uses(EAct::RaceAgain,EKeys::J) && S.Uses(EAct::Boost,EKeys::E) &&
+			S.Uses(EAct::Item2,EKeys::LeftShift), "Race: moving the item frees E and swaps only the affected round action");
+		S.Bind(EAct::Goal,false,EKeys::U);
+		S.Bind(EAct::Accept,true,EKeys::Gamepad_FaceButton_Right);
+		Expect(S.PageKey(EKeys::U,EButtonGroup::Towers) == EKeys::G && !S.PageKey(EKeys::G,EButtonGroup::Towers).IsValid() &&
+			S.PageKey(EKeys::U) == EKeys::U, "Only the tower page handles the new goal shortcut");
+		Expect(S.PageKey(EKeys::Gamepad_FaceButton_Right)==EKeys::Gamepad_FaceButton_Bottom && S.PageKey(EKeys::Escape)==EKeys::Escape,
+			"Swapping confirm and back preserves escape");
+		S.Bind(EAct::Item1,FGameSettings::Mouse,EKeys::RightMouseButton);
+		Expect(S.Uses(EAct::Item2,EKeys::LeftMouseButton) && S.Uses(EAct::RaceItem,EKeys::LeftMouseButton), "Mouse swap leaked into race");
+		S.Bind(EAct::Left,true,EKeys::Gamepad_RightX);
+		Expect(S.RightSteer() && S.LookX()==EKeys::Gamepad_LeftX, "Steering and look use separate sticks");
+		S.Reset(TEXT("Buttons"),W);
 		ARaceController* PC = W->SpawnActor<ARaceController>();
 		W->Player_ = PC;
 		PC->PauseForPad();
@@ -3753,9 +3788,6 @@ namespace
 		const auto Slower = After(Rival, 20.f, 14.f);
 		Expect(Slower.Key && FMath::IsNearlyEqual(Slower.Value, 12.2f, .01f), "Bumper car: expected a 1.8 m/s rebound from a 6 m/s closing speed, got " + std::to_string(Slower.Value));
 		Expect(!After(Rival, 20.f, 19.f).Key, "Bumper car: it bounces off a rival that is as fast as it is");
-		FNewCars::bRivalsAreWalls = true;
-		Expect(After(Rival, 20.f, 14.f).Value < -15.f, "Bumper car: F1 can't bring the old way back");
-		FNewCars::bRivalsAreWalls = false;
 		Rival->Destroy();
 		// More grip right after a landing, for a car that has it. It fades out, and nobody has any in a round.
 		UBuggyTuning& T = *NewObject<UBuggyTuning>(); FBuggySim Sim;
@@ -3810,8 +3842,8 @@ namespace
 		ExpectText(T != nullptr, TEXT("Towers: can't build a tower on the first square"));
 		if (!T) return;
 		for (int32 i = 0; i < 30; ++i) W->Step(1.f / 120.f);
-		const float Usual = FBuggySim::HeadOn; const bool bUsual = FBuggySim::bWallFreesWheels; int32 Runs = 0;
-		ExpectText(Usual == 15.f && !bUsual, TEXT("Towers: a round should start at 15 degrees with the usual front-wheel braking"));
+		const float Usual = FBuggySim::HeadOn; int32 Runs = 0;
+		ExpectText(Usual == 15.f, TEXT("Towers: a round should start at 15 degrees"));
 		FBuggySim Drive;
 		Expect(Drive.SlideAngle() == 90.f, "Towers: a fresh racer is using the angle for rounds");
 		Drive.ResetAll(true);
@@ -3819,18 +3851,15 @@ namespace
 		Drive.ResetAll();
 		Expect(Drive.SlideAngle() == 90.f, "Towers: the round angle carried over into a race");
 		const FVector Mid = T->GetActorLocation();
-		FBuggySim::HeadOn = 90.f; FBuggySim::bWallFreesWheels = false;
+		FBuggySim::HeadOn = 90.f;
 		const float Old = SlowAtTower(W, Round, Car, Mid, Runs);
 		FBuggySim::HeadOn = 15.f;
 		const float Way = SlowAtTower(W, Round, Car, Mid, Runs);
-		FBuggySim::bWallFreesWheels = true;
-		const float Both = SlowAtTower(W, Round, Car, Mid, Runs);
-		FBuggySim::HeadOn = Usual; FBuggySim::bWallFreesWheels = bUsual;
-		std::fprintf(stderr, "Towers: %d runs along a tower while steering at it. Slower than 2 m/s for %.1f s at 90 degrees, %.1f s at 15 degrees, and %.1f s when the front wheels don't brake either.\n", Runs, Old, Way, Both);
+		FBuggySim::HeadOn = Usual;
+		std::fprintf(stderr, "Towers: %d runs along a tower while steering at it. Slower than 2 m/s for %.1f s at 90 degrees and %.1f s at 15 degrees.\n", Runs, Old, Way);
 		ExpectText(Runs >= 48, FString::Printf(TEXT("Towers: only %d of the 64 runs found a start on the ground"), Runs));
 		ExpectText(Old >= 1.5f * Runs, FString::Printf(TEXT("Towers: at 90 degrees the car was slow for only %.1f s in %d runs, so this test no longer shows the trap"), Old, Runs));
 		ExpectText(Way <= Old * 0.4f, FString::Printf(TEXT("Towers: at 15 degrees the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s at 90 degrees"), Way, Runs, Old));
-		ExpectText(Both <= Old * 0.4f, FString::Printf(TEXT("Towers: with both lines on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s at 90 degrees"), Both, Runs, Old));
 	}
 
 	// ================================================================ Behind the tank's invisible walls

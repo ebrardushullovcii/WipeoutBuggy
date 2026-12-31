@@ -29,7 +29,7 @@ By hand: `wb.TowerSkins 0` and `1`, or F1 > Speed test > "Each finished tower is
 
 The shadows have a switch of their own: `-SpeedTest=merged_14+towers_35 -SpeedCompare=SkinShadows`, or F1 > What costs speed.
 
-Two more ways to save on shadows are off, because they could be visible: `wb.TowerShadowRate 30` (or 60) draws the shadows of moving towers that many times a second instead of in every picture, merged towers included. `wb.MergedLightShadows 1` lets a merged tower up close throw the shadow of its lighter version. To measure them: `-SpeedTest=merged_14 -SpeedCompare=TowerShadowRate+MergedLightShadows`
+One more way to save on shadows is off, because it could be visible: `wb.MergedLightShadows 1` lets a merged tower up close throw the shadow of its lighter version. To measure it: `-SpeedTest=merged_14 -SpeedCompare=MergedLightShadows`
 
 Joined towers can also get lighter nearer: `wb.TowerSkinLodScale 0.5` starts the lighter versions from half as far. Measure with `-SpeedCompare=SkinNear`.
 
@@ -43,7 +43,7 @@ Joined towers can also get lighter nearer: `wb.TowerSkinLodScale 0.5` starts the
 |---|---|
 | Towers as one mesh, with lighter versions far away | `.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Before: wb.TowerSkins=0; After: wb.TowerSkins=1'` |
 | Getting lighter from half as far | `.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Before: wb.TowerSkins=0; After: wb.TowerSkins=1, wb.TowerSkinLodScale=0.5'` |
-| Shadows 30 times a second, and lighter ones for merged towers | `.\Compare-Looks.ps1 -Scenes merged_14 -Looks 'Before: wb.TowerShadowRate=0; After: wb.TowerShadowRate=30, wb.MergedLightShadows=1'` |
+| Lighter shadows for merged towers | `.\Compare-Looks.ps1 -Scenes merged_14 -Looks 'Before: wb.MergedLightShadows=0; After: wb.MergedLightShadows=1'` |
 
 Measured in the cloud, where the graphics card only pretends, switched live within one run:
 

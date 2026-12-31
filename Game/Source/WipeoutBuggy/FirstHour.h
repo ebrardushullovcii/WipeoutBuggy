@@ -15,8 +15,6 @@ struct FFirstHour
 	static FName Waves() { return "First"; }
 	/** At most so many new towers and tower spots after one round. What's left comes after the next rounds. */
 	static int32 MostPerRound();
-	/** Whether a race that opens is one of them. It's never held back either way, because it's the way to the next map. */
-	static bool RaceCounts();
 	/** The first so many rounds bring something new even when nothing was earned, so also after a loss. */
 	static int32 GiftRounds();
 	/** Garage points every new start gets once: when the tutorial ends in any way, when it's skipped, or with the first whole round. */
@@ -32,7 +30,7 @@ struct FFirstHour
 	static FString FinishText();
 
 	// ---- from the F1 menu. Below zero means: what data/rules.csv says
-	static inline int32 AskedOn = -1, AskedMost = -1, AskedGifts = -1, AskedPoints = -1, AskedRace = -1, AskedTipAfter = -1, AskedTips = -1, AskedFinish = -1;
+	static inline int32 AskedOn = -1, AskedMost = -1, AskedGifts = -1, AskedPoints = -1, AskedTipAfter = -1, AskedTips = -1, AskedFinish = -1;
 	/** The round that is about to start is the tutorial. Only SMenuScreens::StartTutorial sets it, and it lives on while another map's level closes. */
 	static inline bool bTutorialNext = false;
 	/** F1: Play on the title offers the tutorial once more, on any save. */

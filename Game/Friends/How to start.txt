@@ -50,7 +50,15 @@ Next wave / Back on track   Enter  /  R               View  /  D-pad up
 Pause & settings            Esc                       Menu
 
 Alt+Enter switches fullscreen/window; Alt+F4 quits. Arrow keys work on every
-keyboard layout, and you can remap buttons anytime under Settings -> Buttons.
+keyboard layout. Every key, mouse button and gamepad button can be changed
+anytime under Settings -> Buttons (choose a cell and press its replacement;
+Reset all buttons restores the defaults, and Esc / Menu always pause).
+
+Windows uses an Xbox-compatible pad first; if none is connected, it also works
+with PlayStation, Nintendo Switch and standard USB or Bluetooth (DirectInput)
+gamepads. If a controller adapter changes your button labels, pick Gamepad
+symbols (Auto, Positions, Xbox, PlayStation or Switch) on the Buttons page.
+
 Less flashing and no race blur: Settings -> Comfort -> Flashing and motion ->
 Calm. Some effects still flash.
 

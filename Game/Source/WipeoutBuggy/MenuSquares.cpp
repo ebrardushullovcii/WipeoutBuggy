@@ -125,11 +125,6 @@ void AMenuTest::FillSquares()
 		}
 		return UI()->IsMapOpen() && StonesMatch(false);
 	} });
-	if (!FilmOnly && !CardsOnly)
-	{
-		Stops.Add({ TEXT("stones"), .45f, [this] { TowerSquares::bOldStones = true; TowerSquares::ShowStones(GetWorld()); }, [StonesMatch] { return StonesMatch(true); } });
-		Stops.Add({ TEXT("clean"), .45f, [this] { TowerSquares::bOldStones = false; TowerSquares::ShowStones(GetWorld()); }, [StonesMatch] { return StonesMatch(false); } });
-	}
 	const auto Hover = [this, UI, Pad, Aim](int32 I, float Seconds, FString Label)
 	{
 		Stops.Add({ Label, Seconds, [Aim, Pad, I] { Aim(Pad(I)); }, [this, I, UI]

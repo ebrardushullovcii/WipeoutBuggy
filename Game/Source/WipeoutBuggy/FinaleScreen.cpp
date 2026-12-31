@@ -1,4 +1,5 @@
 #include "FinaleScreen.h"
+#include "GameSettings.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -59,7 +60,7 @@ int32 SFinaleScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	if (F->CanSkip())
 	{
 		const FPainter D = P.Group(In.At, { 1920, 1080 }, In.Scale, 0.f, { 0, 0 });
-		const float W = D.Key({ TEXT("Enter"), TEXT("A") }, { 1650, 992 }, .8f);
+		const float W = D.Key(FGameSettings::Get().Hint(EAct::Accept), { 1650, 992 }, .8f);
 		D.Text(TEXT("Skip"), { 1664.f + W, 1000 }, EFont::Bold, 28, Cream, EAlign::Left, 4.f);
 		if (F->SkipShare() > 0.f) D.Bar({ 1650, 1052 }, { 200, 10 }, F->SkipShare(), Mustard, 5.f);
 		P.Layer = D.Layer;

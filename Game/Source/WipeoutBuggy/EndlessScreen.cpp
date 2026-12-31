@@ -81,6 +81,7 @@ AEndless* SEndlessScreen::Mine() const { return Owner.IsValid() ? AEndless::Of(O
 
 FKey SEndlessScreen::OpenKey(bool bGamepad)
 {
+	if (const FKey Assigned = FGameSettings::Get().KeyOf(EAct::SwapKit,bGamepad); Assigned.IsValid()) return Assigned;
 	const TArray<FKey> Tries = bGamepad ? TArray<FKey>{ EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Down } : TArray<FKey>{ EKeys::T, EKeys::X, EKeys::C, EKeys::V, EKeys::Y, EKeys::U, EKeys::I, EKeys::O, EKeys::P, EKeys::J, EKeys::K, EKeys::L, EKeys::N, EKeys::M }; // more than there are actions, so one is always free
 	for (const FKey& K : Tries) if (FGameSettings::Get().Holder(K, bGamepad) == EAct::Count) return K;
 	return Tries.Last();
@@ -129,14 +130,15 @@ void SEndlessScreen::Back()
 	Open(false);
 }
 
-bool SEndlessScreen::Press(const FKey& K, bool bRepeat)
+bool SEndlessScreen::Press(const FKey& Raw, bool bRepeat)
 {
+	const FKey K = bOpen ? FGameSettings::Get().PageKey(Raw) : Raw;
 	AEndless* E = Mine();
 	if (!E) return false;
 	if (!bOpen)
 	{
 		const ARoundGame* G = E->Game();
-		if (bRepeat || (K != OpenKey(false) && K != OpenKey(true)) || !E->CanSwap() || G->IsBuilding() || G->IsPaused() || G->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return false;
+		if (bRepeat || (K != OpenKey(false) && K != OpenKey(true) && !FGameSettings::Get().Uses(EAct::SwapKit,K)) || !E->CanSwap() || G->IsBuilding() || G->IsPaused() || G->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return false;
 		bPad = K.IsGamepadKey();
 		Open(true);
 		return true;
@@ -158,7 +160,9 @@ bool SEndlessScreen::Press(const FKey& K, bool bRepeat)
 
 bool SEndlessScreen::Click(const FVector2D& Screen, const FKey& Which)
 {
+	if (!bOpen && FGameSettings::Get().Uses(EAct::SwapKit,Which)) return Press(Which,false);
 	if (!Listens()) return false;
+	if (Which != EKeys::LeftMouseButton && Which != EKeys::RightMouseButton) return Press(Which, false);
 	Point(Screen);
 	if (Which == EKeys::RightMouseButton) Back();
 	else if (Which == EKeys::LeftMouseButton && Spots.Hover(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen)))) Spots.Act();
@@ -322,8 +326,7 @@ void SEndlessScreen::PaintSwap(FPainter& P)
 	{
 		const FName Id = i ? FName("TabTowers") : FName("TabCar");
 		const FString Text = i ? TEXT("Towers") : TEXT("Your car");
-		const FString Pc = i ? TEXT("E") : TEXT("Q"), Con = i ? TEXT("RB") : TEXT("LB");
-		const FKeyName K{ *Pc, *Con };
+		const FKeyName K = FGameSettings::Get().Hint(i ? EAct::Next : EAct::Previous);
 		const float KW = FPainter::KeyWidth(K, P.bPad), Wide = KW + Measure(Text, Font(EFont::Sign, 32)).X + 60.f;
 		X -= Wide;
 		if (Spots.Is(Id)) P.FocusRing({ X, 40 }, { Wide, 74 });
@@ -342,8 +345,8 @@ void SEndlessScreen::PaintSwap(FPainter& P)
 	}
 	// Bottom line
 	const FVector2f Low(60, H - 94);
-	const float Done = Button(P, "Done", bMoving ? TEXT("Leave it there") : TEXT("Done"), EKeys::Escape, EKeys::Gamepad_FaceButton_Right, Low, EPlate::Teal, [this] { Back(); });
-	if (!bTowers && E->CanUndo()) Button(P, "Undo", TEXT("Undo the last swap"), EKeys::Z, EKeys::Gamepad_FaceButton_Left, Low + FVector2f(Done + 24, 0), EPlate::Navy, [this] { if (AEndless* M = Mine(); M && !M->Undo()) Round->Noise2D("Denied"); });
+	const float Done = Button(P, "Done", bMoving ? TEXT("Leave it there") : TEXT("Done"), EKeys::Escape, FGameSettings::Get().KeyOf(EAct::Back,true), Low, EPlate::Teal, [this] { Back(); });
+	if (!bTowers && E->CanUndo()) Button(P, "Undo", TEXT("Undo the last swap"), EKeys::Z, FGameSettings::Get().KeyOf(EAct::ResetPage,true), Low + FVector2f(Done + 24, 0), EPlate::Navy, [this] { if (AEndless* M = Mine(); M && !M->Undo()) Round->Noise2D("Denied"); });
 	int32 Count = 0;
 	for (int32 i = 0; i < (int32)EReaction::Num; ++i) Count += (E->Seen >> i) & 1;
 	P.Text(FString::Printf(TEXT("Reactions seen this round: %d of %d"), Count, (int32)EReaction::Num), { W - 60, H - 78 }, EFont::ExtraBold, 29, Cream, EAlign::Right);

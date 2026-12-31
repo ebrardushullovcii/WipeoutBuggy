@@ -1,7 +1,6 @@
 // F1 page "Map speed": the cheaper ways that belong to one map or to the things on it, next to what they did in the last pictures.
-// The switches are the same as on "What costs speed", which saves them. See ShipRest.h and KeptNumbers.h.
+// The switches are the same as on "What costs speed", which saves them. See KeptNumbers.h.
 #include "KeptNumbers.h"
-#include "ShipRest.h"
 #include "SpeedSwitches.h"
 #include "TunePanel.h"
 
@@ -27,10 +26,6 @@ namespace MapSpeedPage
 
 	static FTunePageMaker Page(TEXT("Map speed"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
-		Line(P, TEXT("Cruise ship: loungers and beach balls are sent to the graphics card"), "ShipThingsRest");
-		P.Number(TEXT("Cruise ship: how far off a lounger on the screen may be drawn"), TEXT("dots"), "ShipRestDots", 0.25, 0., 8., 2,
-			[] { return double(FShipRest::Dots); }, [](double V) { FShipRest::Dots = float(V); }).Starts(0.5).EveryCar();
-		P.Action(TEXT("Cruise ship: pictures that sent them, of the last hundred"), [] {}, [] { return FString::FromInt(FShipRest::SentOfHundred); });
 		Line(P, TEXT("Shrines, Gnorman and the leaning ship read their numbers from the table"), "TableNumbersOnce");
 		P.Action(TEXT("Numbers they asked for in the last picture"), [] {}, [] { return FString::FromInt(FKeptNumbers::AskedBefore); });
 	});

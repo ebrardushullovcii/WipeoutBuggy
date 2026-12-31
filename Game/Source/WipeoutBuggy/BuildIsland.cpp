@@ -245,7 +245,7 @@ void SRoundScreens::Figures(FPainter& P)
 				{
 					TabHintAt = Now; Me->LearnedBuild(UProfile::EBuildLesson::Idle);
 				}
-				if (Now - TabHintAt < 4.) TowerDetail += P.bPad ? TEXT("   /   View + Y for next") : TEXT("   /   Tab for next");
+				if (Now - TabHintAt < 4.) TowerDetail += TEXT("   /   ") + FGameSettings::Get().Shortcut(EAct::Attention,P.bPad) + TEXT(" for next");
 			}
 			if (!bDetailsBelow) SpotSays = { TowerDetail, Body, true, 0.f };
 		}
@@ -347,7 +347,7 @@ void SRoundScreens::AfterBuild(ATowerActor* T)
 	Celebrate(*T);
 	bHeld = false; Pad = INDEX_NONE;
 	const bool Repeat = bRepeat && (bPinned || RepeatKey.IsValid() || bExtendSelection || (Owner.IsValid() &&
-		(Owner->IsInputKeyDown(EKeys::LeftShift) || Owner->IsInputKeyDown(EKeys::RightShift))));
+		(Owner->IsInputKeyDown(FGameSettings::Get().KeyOf(EAct::Group,false)) || Owner->IsInputKeyDown(EKeys::RightShift))));
 	Pick = Repeat && FClam::Purse(*Round) >= T->Info->BuildXp ? T->Info->Name : NAME_None;
 	bRepeated = !Pick.IsNone() && RepeatKey.IsValid();
 	if (Pick.IsNone()) bPinned = false;

@@ -45,12 +45,6 @@ namespace
 		TEXT("Joined towers that show a finer version than this one throw its shadow, 0 to 4 (0 = always their own)."),
 		ECVF_Default);
 
-	FAutoConsoleVariableRef CVarTowerShadowRate(
-		TEXT("wb.TowerShadowRate"),
-		FTowerShadows::Rate,
-		TEXT("How often a second the shadow of a moving tower is drawn again (0 = in every picture)."),
-		ECVF_Default);
-
 	FAutoConsoleVariableRef CVarMergedLightShadows(
 		TEXT("wb.MergedLightShadows"),
 		FTowerShadows::bLightMerged,

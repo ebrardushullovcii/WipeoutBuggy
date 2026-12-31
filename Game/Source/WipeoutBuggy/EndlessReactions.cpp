@@ -826,7 +826,7 @@ bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 	static const FName Full("GoldCrown"), Bare("GoldCrown_NoLegs"), Mid("GoldCrown_Far"), Tiny("GoldCrown_Tiny");
 	static const FName MidBare("GoldCrown_FarNoLegs"), TinyBare("GoldCrown_TinyNoLegs"), Land("GC_Land"), Kick("GC_Kick");
 	constexpr float CrownLands = FCrown::Landing;
-	if (!bRealCrown || !Art.HasModel(Full)) return false;
+	if (!Art.HasModel(Full)) return false;
 	const bool bBoth = T.Tier[0] >= 6 && T.Tier[1] >= 6;
 	const FIntPoint Look = LookOf(Round, T);
 	FCrown& C = Crowns.FindOrAdd(&T);

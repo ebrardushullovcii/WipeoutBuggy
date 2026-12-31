@@ -234,12 +234,6 @@ void FMergedArt::FPool::End(int32 Index)
 	if (!Comp->IsVisible()) Comp->SetVisibility(true);
 	const bool bCast = bShadow && !(bFinest && FTowerShadows::bLightMerged);
 	if (bool(Comp->CastShadow) != bCast) Comp->SetCastShadow(bCast);
-	if (const bool bWant = FTowerShadows::Rate > 0.f; bTimed != bWant)
-	{
-		bTimed = bWant;
-		Comp->ShadowCacheInvalidationBehavior = bTimed ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Auto;
-		Comp->MarkRenderStateDirty();
-	}
 
 	const int32 Have = Comp->GetInstanceCount();
 	const bool bCountChanged = (Used != Shown || Used != Have);
@@ -257,12 +251,6 @@ void FMergedArt::FPool::End(int32 Index)
 		{
 			if (FMath::Abs(Data[Idx] - LastData[Idx]) > 0.0005f) { bDataChanged = true; break; }
 		}
-	}
-	if (bTimed && bCast)
-	{
-		// The material moves the points, which the engine doesn't see. Saying that the tower moved, even to where it already is, redraws its shadow.
-		bStale |= bTransformChanged || bDataChanged;
-		if (bStale && Clock.Due(Index)) { bStale = false; bTransformChanged = true; }
 	}
 	if (!bTransformChanged && !bDataChanged && !bHadMotion) return;
 

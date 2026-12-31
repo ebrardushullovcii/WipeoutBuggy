@@ -1,4 +1,4 @@
-// make -C harness arrows. Run build/arrows --old for the same checks with F1's old arrows.
+// make -C harness arrows.
 #include "EdgeGuide.h"
 #include "SignRoom.h"
 #include <cstdio>
@@ -57,9 +57,7 @@ struct FLens
 	bool Guide(const FBody& B, bool IsChest, FHistory& History, float& Angle, int Id = 1) const
 	{
 		const FView View{ Matrix, Eye, FVector::ZeroVector, Yaw };
-		if (bFollowCamera) return View.Arrow(B, History, { int(IsChest), Id }, Angle);
-		return View.OldArrow(B.At + FVector(0, 0, IsChest ? 0 : 500), IsChest, Width / Scale, Height / Scale,
-			[this](FVector At, FVector2f& S) { if (!Pixel(At, S)) return false; S = S / float(Scale); return true; }, Angle, IsChest ? 0.f : 60.f);
+		return View.Arrow(B, History, { int(IsChest), Id }, Angle);
 	}
 };
 
@@ -103,7 +101,7 @@ static void Sweep()
 			SignRoom::FArrows Layout;
 			Layout.Wide = float(Pixels / Lens.Scale); Layout.High = float(Lens.Height / Lens.Scale);
 			FVector2f Place;
-			if (!Layout.Put(float(FRotator::ClampAxis(Angle)), 96, 114, 104, Place, bFollowCamera)
+			if (!Layout.Put(float(FRotator::ClampAxis(Angle)), 96, 114, 104, Place, true)
 				|| (Place.X - Layout.Wide * .5f) * Side < 0) ++Misplaced;
 			if (Last && Side && Side != Last) ++Flips;
 			if (Side) Last = Side;
@@ -186,11 +184,11 @@ static void Swaying()
 			SignRoom::FArrows Layout;
 			Layout.Wide = SheetWide; Layout.High = SheetHigh;
 			FVector2f Place;
-			if (!Layout.Put(float(FRotator::ClampAxis(A)), 96, 114, 104, Place, bFollowCamera)) { ++Hops; break; }
+			if (!Layout.Put(float(FRotator::ClampAxis(A)), 96, 114, 104, Place, true)) { ++Hops; break; }
 			Places += Frame && FVector2f::Distance(Place, Goal) > 60.f;
 			Goal = Place;
 			float Size = 1.f, Turn = A;
-			if (bFollowCamera) Place = Glide.Move({ 1, 1 }, Place, Size, Turn, Now);
+			Place = Glide.Move({ 1, 1 }, Place, Size, Turn, Now);
 			++Views;
 			// In the middle it lies below the car, which reaches down to about 330 above the lower edge from the usual distance.
 			if (A == 180.f && Goal.Y < SheetHigh - 200.f) ++Covers;
@@ -297,30 +295,29 @@ static void Regressions()
 	for (int Y = -1000; Y <= 1000; Y += 5)
 	{
 		const FVector Car(0, Y + (Y % 10 ? 15 : -15), 0);
-		const auto* Target = Choice.Pick(Boxes, Car, bFollowCamera);
+		const auto* Target = Choice.Pick(Boxes, Car);
 		const int Side = Target == &Boxes[0] ? -1 : 1;
 		Switches += Before && Side != Before; Before = Side;
 	}
 	std::printf("Chest switches in a drive past equal distances: %d\n", Switches);
 	Require(Switches == 1, "a clearly nearer chest takes over once");
 	Boxes[1].bLeaving = true;
-	Require(Choice.Pick(Boxes, FVector(0, 4999, 0), bFollowCamera) == &Boxes[0], "a leaving chest releases the arrow");
+	Require(Choice.Pick(Boxes, FVector(0, 4999, 0)) == &Boxes[0], "a leaving chest releases the arrow");
 	// Block the requested corner, including the wave plate, then the whole side.
 	SignRoom::FArrows Room;
 	Room.Placed.Add(FBox2f(FVector2f(0, 0), FVector2f(720, 490)));
 	FVector2f Place;
-	Require(Room.Put(300, 96, 96, 104, Place, bFollowCamera) && Place.X < 960 && Place.Y >= 586, "left arrow clears the wave plate");
+	Require(Room.Put(300, 96, 96, 104, Place, true) && Place.X < 960 && Place.Y >= 586, "left arrow clears the wave plate");
 	Room.Placed.Add(FBox2f(FVector2f(0, 0), FVector2f(960, 1080)));
-	Require(!Room.Put(270, 96, 96, 104, Place, bFollowCamera) || Place.X < 960, "no left arrow on the right");
+	Require(!Room.Put(270, 96, 96, 104, Place, true) || Place.X < 960, "no left arrow on the right");
 	SignRoom::FArrows Full;
 	Full.Placed.Add(FBox2f(FVector2f(0, 0), FVector2f(935, 1080)));
 	Full.Placed.Add(FBox2f(FVector2f(985, 0), FVector2f(1920, 1080)));
 	Require(!Full.Tag({960, 540}, 80, 50, 60, Place, true) && Full.Tag({960, 540}, 16, 16, 16, Place, true), "compact badge when no timer fits");
 }
 
-int main(int argc, char** argv)
+int main()
 {
-	bFollowCamera = !(argc > 1 && !std::strcmp(argv[1], "--old"));
 	Sweep();
 	DrivePast();
 	Swaying();

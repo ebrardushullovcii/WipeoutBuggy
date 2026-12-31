@@ -80,7 +80,6 @@ namespace ArsenalPage
 			const bool bSuper = R.Text("Kind") == TEXT("Super");
 			Line(P, Me, *((bSuper ? TEXT("SUPER: ") : TEXT("")) + R.Text("DisplayName")), FName(M->Weapon), bSuper ? 1 : 5, false, FName(M->Weapon) == Starter ? 1 : 0);
 		}
-		P.Switch(TEXT("Fire trail: one line without gaps. Off: as it was, in separate tiles"), "WholeFireTrail", [] { return AArsenal::bWholeTrail; }, [](bool b) { AArsenal::bWholeTrail = b; }).Starts(1);
 		P.Action(TEXT("Take everything off the car"), [Me] { Fill(Round(Me->World()), {}, {}); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Weapons.Num() : 0); });
 	}, Shown);
 
@@ -103,7 +102,6 @@ namespace ArsenalPage
 		P.Action(TEXT("A chest right in front of the car"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the map"), R ? R->Loot()->Chests().Num() : 0); });
 		P.Action(TEXT("A golden chest, like after a good jump"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(true); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d golden spots"), R ? R->Loot()->GoldSpots() : 0); });
 		P.Action(TEXT("A chest on every loot spot"), [G] { if (ARoundGame* R = G()) R->Loot()->DropEverywhere(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d spots"), R ? R->Loot()->Spots() : 0); });
-		P.Switch(TEXT("Chests stand where they did before version 13, some of them high in the air"), "ChestOldPlaces", [] { return ALootField::bOldPlaces; }, [G](bool b) { if (ALootField::bOldPlaces == b) return; ALootField::bOldPlaces = b; if (ARoundGame* R = G()) R->Loot()->ReadPlaces(); }).Starts(0).EveryCar();
 		P.Switch(TEXT("A chest an enemy loses lands where a car can fetch it"), "ChestLand", [] { return ALootField::bLand; }, [](bool b) { ALootField::bLand = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Such a chest stays this far from the border"), TEXT("m"), "ChestFromBorder", 5, 0, 80, 0, [] { return ALootField::FromBorder; }, [](double V) { ALootField::FromBorder = float(V); }).Starts(25).EveryCar();
 		P.Action(TEXT("Three chests on the same spot, they should land side by side"), [G] { if (ARoundGame* R = G()) R->Loot()->DropTogether(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%.1f m between the closest two"), R ? R->Loot()->Closest() : 0.f); });

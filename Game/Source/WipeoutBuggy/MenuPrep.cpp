@@ -28,7 +28,6 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyNext{ TEXT("Enter"), TEXT("Menu") }, KeyBack{ TEXT("Esc"), TEXT("B") }, KeyLeft{ TEXT("Q"), TEXT("LB") }, KeyRight{ TEXT("E"), TEXT("RB") };
 
 	/** What the screens say about a map. Numbers come from the data once the map is in the game. */
 	struct FMapCard { FName Name; const TCHAR* Title; const TCHAR* Text; const TCHAR* Small; const TCHAR* Big; };
@@ -202,6 +201,8 @@ void SMenuScreens::DriverBadge(FPainter& P)
 
 void SMenuScreens::Shell(FPainter& P)
 {
+	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
+	const FKeyName KeyRight = FGameSettings::Get().Hint(EAct::Next);
 	const bool bShop = Page == EMenu::Ride || Page == EMenu::Garage;
 	const bool bHome = Page == EMenu::Map || (Page == EMenu::Garage && Racing.IsNone() && GarageFrom == EMenu::Title);
 	Button(P, "Home", EPlate::Cream, { 30, 30 }, { 270, 66 }, bHome ? TEXT("Main menu") : TEXT("Back"), 26, [this] { BackOne(); }, &KeyBack, true, true);
@@ -502,6 +503,7 @@ void SMenuScreens::ChooseLevel(int32 Which)
 
 void SMenuScreens::DifficultyButtons(FPainter& P)
 {
+	const FKeyName KeyNext = FKeyName{ FGameSettings::Get().Hint(EAct::Accept).Key, TEXT("Menu") };
 	const FVector2f At(W - 590, H - 496);
 	P.Plate(EPlate::Navy, At, { 560, 354 });
 	P.Text(TEXT("Difficulty"), At + FVector2f(26, 20), EFont::Sign, 36, Mustard);
@@ -586,7 +588,7 @@ void SMenuScreens::HowHard(FPainter& P)
 		Add(Id, At, Size, [this, i] { ChooseLevel(i); }, false, .93f); // clear of the title
 	}
 	const FString Hint = TEXT("Choose towers");
-	const FKeyName Go{ TEXT("Enter"), TEXT("A") };
+	const FKeyName Go = FGameSettings::Get().Hint(EAct::Accept);
 	const float KW = FPainter::KeyWidth(Go, P.bPad), TW = Measure(Hint, Font(EFont::ExtraBold, 28)).X, X = (W - KW - 16 - TW) * .5f;
 	P.Key(Go, { X, H - 92 }); P.Text(Hint, { X + KW + 16, H - 88 }, EFont::ExtraBold, 28, Cream, EAlign::Left, 4);
 	Shell(P);
@@ -656,6 +658,7 @@ FMenuRaceCar SMenuScreens::RaceCarFor(FName Car, FName Part, int32 Level) const
 
 void SMenuScreens::Ride(FPainter& P)
 {
+	const FKeyName KeyNext = FKeyName{ FGameSettings::Get().Hint(EAct::Accept).Key, TEXT("Menu") };
 	const int32 Crew = UE_ARRAY_COUNT(Drivers);
 	for (int32 i = 0; i < Crew; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
 	const TArray<int32> Tiles = CarTiles(Me());
@@ -781,7 +784,7 @@ void SMenuScreens::Ride(FPainter& P)
 			const bool bCan = State == ECarSign::Sale;
 			if (On("BuyCar")) P.FocusRing(Foot, FootSize);
 			P.Outlined(Foot, FootSize, bCan ? Teal : Hex(0x46586A), 11);
-			const FKeyName Buy{ TEXT("Enter"), TEXT("A") };
+			const FKeyName Buy = FGameSettings::Get().Hint(EAct::Accept);
 			const float BuyKey = bCan && (On("BuyCar") || On(SpotId(TEXT("Car"), Car))) ? P.Key(Buy, Foot + FVector2f(14, 7)) + 14.f : 0.f;
 			const float Price = P.Text(Number(Cost), Foot + FVector2f(FootSize.X - 18, 6), EFont::Black, 36, Cream, EAlign::Right);
 			Bolt(P, Foot + FVector2f(FootSize.X - 60 - Price, 10), 36);
@@ -800,7 +803,7 @@ void SMenuScreens::Ride(FPainter& P)
 			P.Text(State == ECarSign::Driving ? TEXT("You drive this one") : TEXT("It's yours"), Foot + FVector2f(60, 9), EFont::Sign, 27, Cream);
 			if (State == ECarSign::Mine)
 			{
-				const FKeyName Take{ TEXT("Enter"), TEXT("A") };
+				const FKeyName Take = FGameSettings::Get().Hint(EAct::Accept);
 				const float Drive = P.Text(TEXT("Drive it"), Foot + FVector2f(FootSize.X - 8, 11), EFont::ExtraBold, 28, Cream, EAlign::Right);
 				P.Key(Take, Foot + FVector2f(FootSize.X - 22 - Drive - FPainter::KeyWidth(Take, P.bPad), 7));
 			}
@@ -845,6 +848,7 @@ namespace CarPagesTune
 
 void SMenuScreens::Towers(FPainter& P)
 {
+	const FKeyName KeyNext = FKeyName{ FGameSettings::Get().Hint(EAct::Accept).Key, TEXT("Menu") };
 	Backdrop(P, TEXT("drive-jump"), true);
 	// One row with as many spots as there can ever be. The ones that still take stars show their lock, so everybody sees that more are coming.
 	const int32 Most = UProfile::MostTowerSpots(), Room = Me().TowerSpots();
@@ -987,6 +991,7 @@ void SMenuScreens::BuyCar(int32 Which)
 
 void SMenuScreens::GaragePage(FPainter& P)
 {
+	const FKeyName KeyLeft = FGameSettings::Get().Hint(EAct::Previous);
 	const FCarView& View = ViewOf(Pick.Car);
 	Backdrop(P, TEXT("title"), true, .28f);
 	const FVector2f Off((W - 1920) * .5f, (H - 1080) * .5f);

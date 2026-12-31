@@ -28,7 +28,6 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
-#include "HeightCache.h"
 #include "InTheWay.h"
 #include "InstancePool.h"
 #include "Leaves.h"
@@ -1301,21 +1300,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Cached levels + fast shadow slope"), 1.f }, { TEXT("Trace each level + 4x OnSlope, as before"), 0.f } },
 		[](float V) { AArsenal::bFloorCache = V > 0.5f; });
 
-	// Comes switched off, so it's no "optimization" line: "all on" and "all off" both leave it alone, and its first choice is off.
-	// On Ski Lift it let new surfers start inside the mountain, which made the map far harder.
-	AddOwn("SharedHeights", TEXT("Optimizations"), TEXT("Shared round height cache (grid pre-seed, calm warm, zero-trace splashes)"),
-		{ { TEXT("As the game comes: separate caches + splash traces"), 0.f }, { TEXT("Shared cache"), 1.f } },
-		[](float V)
-		{
-			const bool bWas = FHeightCache::bEnabled;
-			FHeightCache::bEnabled = V > 0.5f;
-			if (bWas == FHeightCache::bEnabled) return;
-			// The command line comes after the round has measured its roads. Without measuring again, "off" would keep what the shared map found.
-			for (TObjectIterator<ACrowd> It; It; ++It)
-				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->MeasureAgain();
-		});
-	List.Last().bOffFirst = true;
-
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
 		[](float V) { FInstancePool::bFastBounds = V > 0.5f; });
@@ -1417,7 +1401,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			for (TObjectIterator<ARoundGame> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->Skin.RefreshShadows();
 		});
-	AddVar("TowerShadowRate", TEXT("Towers"), TEXT("Shadows of moving towers, times a second"), TEXT("wb.TowerShadowRate"), { { TEXT("60"), 60.f }, { TEXT("30"), 30.f } });
 	AddVar("MergedLightShadows", TEXT("Towers"), TEXT("Merged towers: shadow of the lighter version"), TEXT("wb.MergedLightShadows"), { { TEXT("On"), 1.f } });
 	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers get lighter nearer"), TEXT("wb.MergedLodScale"),
 		{ { TEXT("At half the way"), 0.5f }, { TEXT("At a third"), 0.35f } });

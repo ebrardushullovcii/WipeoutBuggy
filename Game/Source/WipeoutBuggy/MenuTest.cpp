@@ -96,6 +96,8 @@ void AMenuTest::Fill()
 	const auto Is = [this](EMenu P) { return TFunction<bool()>([this, P] { return Menu->Current() == P; }); };
 	const auto Keys = [this](TArray<FKey> K) { return TFunction<void()>([this, K] { for (const FKey& One : K) Press(One); }); };
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("controlcheck") || Name == TEXT("control137")) { FillControlCheck(); return; }
+	if (Name == TEXT("buttons") || Name == TEXT("buttonsload")) { FillButtons(); return; }
 	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
@@ -117,6 +119,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("shipcompany")) { FillShipCompany(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("mappage")) { FillMapPage(); return; }
+	if (Name == TEXT("runaway")) { FillRunaway(); return; }
 	if (Name == TEXT("drivers"))
 	{
 		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };
@@ -2560,8 +2563,8 @@ void AMenuTest::FillRest()
 		{ TEXT("settings_listen"), .6f, [this] { Press(EKeys::Escape); Point("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
 		{ TEXT("settings_taken"), .8f, Keys({ EKeys::SpaceBar }), [this] { return Menu->bAsking && !Menu->bListening; } },
 		{ TEXT("settings_swapped"), .5f, [this] { Menu->Answer(true); }, [] { const FGameSettings& S = FGameSettings::Get(); return S.KeyOf(EAct::Boost, false) == EKeys::SpaceBar && S.KeyOf(EAct::Drift, false) == EKeys::LeftShift; } },
-		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return Menu->bAsking; } },
-		{ TEXT("settings_picture"), .6f, [this] { Menu->Answer(true); Press(EKeys::E); }, [this] { return Menu->Tabs == 3 && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
+		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return !Menu->bAsking && FGameSettings::Get().KeyOf(EAct::Boost,false) == EKeys::LeftShift; } },
+		{ TEXT("settings_picture"), .6f, [this] { Press(EKeys::E); }, [this] { return Menu->Tabs == 3 && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
 		{ TEXT("settings_sound"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 4; } },
 		{ TEXT("drive"), 2.f, [this] { Press(EKeys::Escape); Then([this] { Menu->Open(EMenu::Towers); }); Press(EKeys::Enter); }, [this] { return !Menu->IsOpen() && !GetWorld()->IsPaused() && Round->HasSetup(); } },
 		{ TEXT("drive_fight"), 6.f, [this] { Round->bEndlessHealth = true; /* nobody fights them, and the tank has to be there until the wave ends */ Round->StartWave(); Round->DropSurfers(50); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
@@ -2624,6 +2627,28 @@ void AMenuTest::Drive()
 	if (Picking > 2.2) { Picking = 0.; Press(EKeys::Enter); }
 }
 
+void AMenuTest::FillRunaway()
+{
+	const auto Sup = [this] { return ASurprises::Of(Round); };
+	Stops = {
+		{ TEXT("start"), 1.5f, [this] { ARoundGame::Mode = "Normal"; Menu->Pick.Map = "Coast"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("runaway_arrow"), 4.f, [this, Sup]
+		{
+			Round->SkipTo(12);
+			// WakeNow spawns the runaway chest directly without PutAhead dropping an unrelated normal chest whose arrow would confound ArrowsDrawn.
+			if (ASurprises* S = Sup()) S->Chest.WakeNow(*Round);
+			if (ABuggyPawn* Car = Round->Car()) Car->PlaceAt(Car->GetActorLocation(), -Car->GetActorForwardVector(), 0.f);
+		}, [this, Sup] { FVector At; const ASurprises* S = Sup(); return S && S->Chest.IsRunning() && ASurprises::Arrow(Round, At) && SRoundScreens::ArrowsDrawn > 0; }, true, true },
+		{ TEXT("runaway_caught"), 3.f, [this, Sup] { if (ASurprises* S = Sup()) S->Chest.CatchNow(*Round); },
+			[this, Sup] { FVector At; const ASurprises* S = Sup(); return S && !S->Chest.IsRunning() && !ASurprises::Arrow(Round, At); }, true, true },
+		{ TEXT("runaway_gone"), 8.f, [this, Sup]
+		{
+			Round->Restart(); Round->SkipTo(12);
+			if (ASurprises* S = Sup()) { S->Chest.WakeNow(*Round); S->Chest.DigNow(*Round); }
+		}, [this, Sup] { FVector At; const ASurprises* S = Sup(); return S && !S->Chest.IsRunning() && !S->Chest.IsSpilled() && !ASurprises::Arrow(Round, At) && SRoundScreens::ArrowsDrawn == 0; }, true, true },
+	};
+}
+
 void AMenuTest::Tick(float)
 {
 	// A film has a clock of its own, so it plays at the right speed however long a frame took.
@@ -2659,6 +2684,7 @@ void AMenuTest::Tick(float)
 		{
 			const bool bGood = !S.Check || S.Check();
 			Failed += !bGood;
+			if (!bGood && FirstFailure.IsEmpty()) FirstFailure = S.Name;
 			UE_LOG(LogTemp, Display, TEXT("MENU: %-20s %s"), *S.Name, bGood ? TEXT("ok") : TEXT("FAILED"));
 			if (S.bShot && FApp::CanEverRender()) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("MenuTests/%s_%02d_%s.png"), *Tag, NowAt, *S.Name), true, false);
 			bShotTaken = true;
@@ -2673,7 +2699,10 @@ void AMenuTest::Tick(float)
 		FString ResultFile;
 		if (FParse::Value(FCommandLine::Get(), TEXT("MenuResult="), ResultFile) && !ResultFile.IsEmpty())
 		{
-			const FString Result = FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d}\n"), Stops.Num(), Failed);
+			const bool Controls = Name == TEXT("controlcheck") || Name == TEXT("control137");
+			const FString Result = Controls
+				? FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d,\"test\":\"%s\",\"firstFailure\":\"%s\"}\n"), Stops.Num(), Failed, *Name, *FirstFailure)
+				: FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d}\n"), Stops.Num(), Failed);
 			if (!FFileHelper::SaveStringToFile(Result, *ResultFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) ++Failed;
 		}
 		Tape.Stop();

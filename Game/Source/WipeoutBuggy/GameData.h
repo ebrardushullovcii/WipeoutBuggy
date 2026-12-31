@@ -137,13 +137,7 @@ public:
 	static const FGameData& Get();
 	/** Reads all files again. Returns false and keeps the old numbers if something is missing. */
 	static bool Reload();
-	/** Play with the numbers from before the balancing, which are in data/balance_before.csv. */
-	static inline bool bOldNumbers = false;
-	/** From the F1 menu. Off: the upgrade that comes later in path A, then path B, counts, as it was before. */
-	static inline bool bBetterUpgradeWins = true;
 	static inline bool bSingleBolt = true;
-	/** Switches between the two while a round runs. Every number stays where it is in memory, because surfers and weapons point at theirs. */
-	static void UseOldNumbers(bool bOld);
 	static FString Folder();
 
 	float Rule(FName Name) const;
@@ -178,9 +172,6 @@ public:
 
 private:
 	bool Load(const FString& From);
-	/** Writes the old numbers over the new ones, before anything reads them. */
-	void PutBack(const FString& From);
-	void TakeOver(const FGameData& Fresh);
 	struct FTowerStatRows
 	{
 		TArray<int32> Base;

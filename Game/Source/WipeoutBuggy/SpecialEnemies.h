@@ -138,7 +138,7 @@ public:
 	bool HasJob(int32 Id) const { return Jobs.Contains(Id); }
 	// ---- for the F1 menu
 	static FSpecialEnemies* Get() { return Current; }
-	static inline bool bInWaves = true, bWithoutModel = true, bTowersSeeSneaks = false, bShapes = true, bSitsInTheWay = false;
+	static inline bool bInWaves = true, bWithoutModel = true, bShapes = true;
 	static inline float HowMany = 1.f;
 	/** The closest one with a model shows its next movement. Returns what it is called, or nothing. */
 	FString ShowOff();

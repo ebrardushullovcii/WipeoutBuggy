@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "GameSettings.h"
 #include "RaceCartWheel.h"
 #include "RaceMarks.h"
 #include "RaceMoment.h"
@@ -558,8 +559,13 @@ void ARaceDirector::PlayerKeys(float Dt)
 	FRacer& Me = Racers[PlayerId];
 	const APlayerController* PC = Cast<APlayerController>(Me.Car->GetController());
 	if (!PC) return;
-	const auto Pressed = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->WasInputKeyJustPressed(K)) return true; return false; };
-	if (Pressed({ EKeys::BackSpace, EKeys::Gamepad_Special_Left }) && Clock > -2.f)
+	const auto Pressed = [PC](EAct A)
+	{
+		for (int32 D = 0; D < FGameSettings::Devices; ++D)
+			if (const FKey K = FGameSettings::Get().KeyOf(A,D); K.IsValid() && PC->WasInputKeyJustPressed(K)) return true;
+		return false;
+	};
+	if (Pressed(EAct::RaceAgain) && Clock > -2.f)
 	{
 		// Once the race is on, better ask first.
 		ARaceController* C = Phase == ERacePhase::Race ? Cast<ARaceController>(Me.Car->GetController()) : nullptr;
@@ -571,7 +577,7 @@ void ARaceDirector::PlayerKeys(float Dt)
 		const bool bGas = Me.Car->GetInput().Throttle > 0.5f;
 		GasAge = bGas ? (GasAge < 0.f ? 0.f : GasAge + Dt) : -1.f;
 	}
-	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder })) UseItem(Me);
+	if (Phase == ERacePhase::Race && !Me.bFinished && (Pressed(EAct::RaceItem) || Pressed(EAct::RaceAlt))) UseItem(Me);
 }
 
 void ARaceDirector::Drive(float Dt)
@@ -823,7 +829,7 @@ void ARaceDirector::EndRace()
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
-	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
+	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); return; } // like running out of time: no finish, no points
 	else
 	{
 		bNewBest = !bOtherNumbers && FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
@@ -1610,9 +1616,8 @@ void ARaceDirector::MakeWarnings()
 		const FRaceAttack& H = X.Brain.Hunt;
 		if (X.bPlayer || !H.IsOn() || X.Down > 0.f) continue;
 		const float Angle = AngleTo(X.Pos);
-		if (EdgeGuide::bFollowCamera || FMath::Abs(Angle) > 60.f) Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you"), X.Pos, X.Id });
+		Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you"), X.Pos, X.Id });
 	}
-	if (!EdgeGuide::bFollowCamera && Warnings.Num() > 3) Warnings.SetNum(3);
 }
 
 void ARaceDirector::Splash(const FVector& At, float Size, const FLinearColor& Color, int32 Count)

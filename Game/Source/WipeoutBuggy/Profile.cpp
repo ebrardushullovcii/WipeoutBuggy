@@ -770,8 +770,8 @@ void UProfile::HandOut(FPay& Pay, FName Map, int32 Most)
 {
 	Pay.Stars = StarsOn(Map);
 	const FDataTableFile& Table = FGameData::Get().Table("unlocks");
-	// A race is earned on the spot and never waits. Whether it's one of the round's few new things is a rule.
-	for (const FDataRow& R : Table.Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == Map && (int32)FMath::CountBits(Pay.StarsBefore) < StarsForRace() && IsRaceOpen(R.Name("Unlocks")) && !Owns(KMap, R.Name("Unlocks"))) { Pay.Opened.Add(FName(*R.Cells[0])); GivenNow += FFirstHour::RaceCounts() ? 1 : 0; }
+	// A race is earned on the spot and never waits or counts against the round's cap.
+	for (const FDataRow& R : Table.Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == Map && (int32)FMath::CountBits(Pay.StarsBefore) < StarsForRace() && IsRaceOpen(R.Name("Unlocks")) && !Owns(KMap, R.Name("Unlocks"))) Pay.Opened.Add(FName(*R.Cells[0]));
 	// Everything stars open, in the order of its stars.
 	TArray<const FDataRow*> Order;
 	for (const FDataRow& R : Table.Rows) if (R.Name("Needs") == "Stars" && IsTowerReward(R)) Order.Add(&R);

@@ -116,8 +116,6 @@ public:
 	static constexpr float RoundHeadOn = 15.f;
 	static inline float HeadOn = RoundHeadOn;
 	float SlideAngle() const { return bInRound ? HeadOn : 90.f; }
-	/** For the F1 menu: while the body rubs along something upright, front wheels turned into it don't brake the car. Off is how the game has driven so far. */
-	static inline bool bWallFreesWheels = false;
 
 	/** For the F1 menu: a flip only starts if there is time to finish it. */
 	static inline bool bOnlyWhatFits = true;

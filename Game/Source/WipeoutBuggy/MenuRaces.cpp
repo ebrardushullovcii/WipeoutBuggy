@@ -15,7 +15,6 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyOn{ TEXT("Enter"), TEXT("Menu") };
 	const TArray<FRaceTrackRow>& Courses() { return FRaceData::Get().Tracks; }
 	const FRaceTrackRow* CourseOf(FName Race) { return Courses().FindByPredicate([Race](const FRaceTrackRow& T) { return T.Name == Race; }); }
 	/** race-saltrush and so on, from Game/Tools/build_round.py. Salt Rush can also show the picture from the end of a round. Nothing means the card stays plain. */
@@ -122,6 +121,7 @@ FString SMenuScreens::WhyClosed(FName Race) const
 
 void SMenuScreens::RaceInfo(FPainter& P)
 {
+	const FKeyName KeyOn = FKeyName{ FGameSettings::Get().Hint(EAct::Accept).Key, TEXT("Menu") };
 	const FRaceTrackRow* T = CourseOf(ShownRace);
 	if (!T) return;
 	const FName To = T->OpensMap, Start = UProfile::RaceFrom(To);
@@ -154,7 +154,7 @@ void SMenuScreens::RaceInfo(FPainter& P)
 	Lock(P, L + FVector2f(27, 24), 54);
 	P.Wrapped(Closed, L + FVector2f(68, 4), 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 	// On a locked tile, Enter and Menu try the race. Only the focused button plays its map.
-	const FKeyName PlayMap{ TEXT("Enter"), TEXT("A") };
+	const FKeyName PlayMap = FGameSettings::Get().Hint(EAct::Accept);
 	if (bThere && Me().CanUse("Map", Start)) Button(P, "Go", EPlate::Mustard, { W - 510, H - 134 }, { 480, 104 }, TEXT("Play ") + MapTitle(Start), 36, [this, Start] { ShownRace = NAME_None; ShowMap(Start); Next(); }, On("Go") ? &PlayMap : nullptr);
 }
 
@@ -211,6 +211,7 @@ SMenuScreens::FRaceOffer SMenuScreens::OfferRace() const
 
 FKey SMenuScreens::RaceKey(bool bPad)
 {
+	if (const FKey Assigned = FGameSettings::Get().KeyOf(EAct::Gate,bPad); Assigned.IsValid()) return Assigned;
 	// D-pad left and Tab show all the signs. Keep those and the endless swap button free.
 	static const TArray<FKey> Pad = { EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Up,
 		EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_FaceButton_Top };

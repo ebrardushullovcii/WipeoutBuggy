@@ -73,7 +73,7 @@ namespace TitleCarDetail
 bool FTitleCar::Ready()
 {
 	using namespace TitleCarDetail;
-	return bAlive && Plan().bGood && HasPicture(TEXT("title-alive-ground")) && HasPicture(TEXT("title-alive-back")) && HasPicture(TEXT("title-alive-car")) && HasPicture(TEXT("title-alive-front"));
+	return Plan().bGood && HasPicture(TEXT("title-alive-ground")) && HasPicture(TEXT("title-alive-back")) && HasPicture(TEXT("title-alive-car")) && HasPicture(TEXT("title-alive-front"));
 }
 
 void FTitleCar::Step(double Now, bool bCalm)
@@ -154,7 +154,6 @@ void FTitleCar::Paint(Sign::FPainter& P, FVector2f Pic, float Z, float Go, const
 static FTunePageMaker TitlePage(TEXT("Title screen"), 58, [](FTunePage& P, UTunePanel&)
 {
 	P.Group = ETuneGroup::Picture;
-	P.Switch(TEXT("The car jumps and splashes (off: still picture)"), "TitleCarAlive", [] { return FTitleCar::bAlive; }, [](bool b) { FTitleCar::bAlive = b; });
 	P.Number(TEXT("Its speed"), TEXT("%"), "TitleCarSpeed", 5, 10, 200, 0, [] { return FTitleCar::Speed * 100.0; }, [](double V) { FTitleCar::Speed = float(V / 100.0); });
 	P.Number(TEXT("Higher jump when you honk"), TEXT("m"), "TitleCarHonk", .05, 0, 1.5, 2, [] { return FTitleCar::HonkHeight; }, [](double V) { FTitleCar::HonkHeight = float(V); });
 	P.Number(TEXT("Splash after a honk"), TEXT("%"), "TitleCarSplash", 5, 100, 250, 0, [] { return FTitleCar::HonkSplash * 100.0; }, [](double V) { FTitleCar::HonkSplash = float(V / 100.0); });

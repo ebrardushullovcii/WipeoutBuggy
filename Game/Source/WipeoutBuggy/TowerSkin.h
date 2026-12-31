@@ -99,7 +99,6 @@ private:
 		uint64 Touched = 0;
 		float Seen = 1.f;
 		bool bSend = false, bSettle = false, bStale = false, bOther = true;  // stale: the shadow is behind. other: it has more or fewer parts than its shadow
-		FTowerShadows::FClock Clock;
 		TArray<FPlace> Now, Before, Shade;  // Shade: where the parts were when the shadow was last drawn
 	};
 	struct FShown { const FLook* Look = nullptr; int32 Lod = 0; bool bShade = false, bThin = false; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };

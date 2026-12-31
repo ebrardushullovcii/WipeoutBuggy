@@ -217,7 +217,7 @@ void SRaceScreens::Behind(const FPainter& P) const
 {
 	if (BehindFor < 0.f) return;
 	const FKeyName K = FGameSettings::Get().Hint(EAct::Behind);
-	const TCHAR* const What = P.bPad ? TEXT("Hold it to look behind") : TEXT("or hold the mouse wheel to look behind");
+	const TCHAR* const What = TEXT("Hold to look behind");
 	constexpr float Px = 34.f;
 	const float Kw = FPainter::KeyWidth(K, P.bPad), Wide = Kw + Measure(What, Font(EFont::Bold, Px)).X + 74.f;
 	// At the top: at the bottom are the car, whoever is behind it, and the arrows that warn of them.
@@ -449,7 +449,7 @@ void SRaceScreens::Item(const FPainter& P) const
 	const float S = 180.f * Pop2;
 	P.Image(ItemPicture(Me->Item), At + FVector2f(126 - S * .5f, 122 - S * .5f), { S, S });
 	const FString Name = FRaceData::Get().Items[(int32)Me->Item].Title;
-	const FKeyName K{ TEXT("E"), TEXT("Y") }; // B and X drift
+	const FKeyName K = FGameSettings::Get().Hint(EAct::RaceItem);
 	const float Kw = FPainter::KeyWidth(K, P.bPad), Tw = Measure(Name, Font(EFont::ExtraBold, 28)).X, Wd = Kw + Tw + 12 + 40;
 	const FVector2f A(FMath::Min(At.X + 126 - Wd * .5f, W - 28 - Wd), At.Y + 286 - 66);
 	P.Plate(EPlate::Navy, A, { Wd, 68 });
@@ -465,7 +465,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 	const float K = bFew ? FCalmScreen::Size : 1.f;
 	TArray<FRaceWarning> List = Race->GetWarnings();
 	EdgeHistory.Begin();
-	if (EdgeGuide::bFollowCamera && !List.IsEmpty())
+	if (!List.IsEmpty())
 	{
 		// Use this paint's view, including a cut to the rear camera. Filter before
 		// taking the first three so a visible rival doesn't spend a warning slot.
@@ -504,10 +504,10 @@ void SRaceScreens::Edges(const FPainter& P) const
 		if (X > W - 420 * K && Y < 430 * K) Y = 430 * K;
 		if (bMap && X > W - (W - M.At.X + 95) * K) Y = FMath::Max(Y, (M.At.Y + M.Size.Y + 95) * K); // never on the map
 		if (X < 430 * K && Y < 370 * K) Y = 370 * K;
-		if (EdgeGuide::bFollowCamera && (Angle == 180.f || Angle == 0.f)) { X = X0; Y = Angle == 180.f ? H - 80.f * K : Tp; }
+		if (Angle == 180.f || Angle == 0.f) { X = X0; Y = Angle == 180.f ? H - 80.f * K : Tp; }
 		// Straight behind it lies below the car, smaller, and to another place it glides.
-		float Size = EdgeGuide::bFollowCamera && Angle == 180.f ? .75f : 1.f, Turn = Angle;
-		if (EdgeGuide::bFollowCamera) { const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
+		float Size = Angle == 180.f ? .75f : 1.f, Turn = Angle;
+		{ const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
 		const float Pulse = FGameSettings::Live.bCalm ? 1.f : E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size);
 		const FVector2f C(0, 0);
@@ -591,13 +591,13 @@ void SRaceScreens::Controls(const FPainter& P, FVector2f At, float Size) const
 	const auto One = [&S](EAct A, bool bPad) { return TArray<FString>{ bPad ? S.Hint(A).Pad : S.Hint(A).Key }; };
 	// X drifts as well while nothing else has it, see ABuggyPawn::MapKeys.
 	TArray<FString> Drifts = One(EAct::Drift, true);
-	if (S.Holder(EKeys::Gamepad_FaceButton_Left, true) == EAct::Count) Drifts.Add(TEXT("X"));
+	if (S.Holder(EKeys::Gamepad_FaceButton_Left, true, true) == EAct::Count) Drifts.Add(TEXT("X"));
 	const TArray<FRow> Rows = {
 		{ TEXT("Gas"), One(EAct::Go, false), One(EAct::Go, true) }, { TEXT("Brake, reverse"), One(EAct::Brake, false), One(EAct::Brake, true) },
-		{ TEXT("Steer"), Two(EAct::Left, EAct::Right, false), One(EAct::Left, true), false }, { TEXT("Boost"), One(EAct::Boost, false), One(EAct::Boost, true) },
+		{ TEXT("Steer"), Two(EAct::Left, EAct::Right, false), S.KeyOf(EAct::Left,true) == S.KeyOf(EAct::Right,true) ? One(EAct::Left,true) : Two(EAct::Left,EAct::Right,true), false }, { TEXT("Boost"), One(EAct::Boost, false), One(EAct::Boost, true) },
 		{ TEXT("Brake and drift"), One(EAct::Drift, false), Drifts }, { TEXT("Hold to flip in the air"), Two(EAct::Go, EAct::Brake, false), Two(EAct::Go, EAct::Brake, true) },
-		{ TEXT("Use your item"), { TEXT("E") }, { TEXT("Y"), TEXT("LB") } }, { TEXT("Hold to look behind"), One(EAct::Behind, false), One(EAct::Behind, true) }, { TEXT("Back on track"), One(EAct::Reset, false), One(EAct::Reset, true) },
-		{ TEXT("Pause"), One(EAct::Menu, false), One(EAct::Menu, true) }, { TEXT("Race again"), { TEXT("Backspace") }, { TEXT("View") } } };
+		{ TEXT("Use your item"), One(EAct::RaceItem, false), Two(EAct::RaceItem, EAct::RaceAlt, true) }, { TEXT("Hold to look behind"), One(EAct::Behind, false), One(EAct::Behind, true) }, { TEXT("Back on track"), One(EAct::Reset, false), One(EAct::Reset, true) },
+		{ TEXT("Pause"), One(EAct::Menu, false), One(EAct::Menu, true) }, { TEXT("Race again"), One(EAct::RaceAgain, false), One(EAct::RaceAgain, true) } };
 	constexpr int32 ItemRow = 6;
 	const float High = 582.f / Rows.Num();
 	const FPainter Q = P.Group(At, { 660, 744 }, Size, 0.f, { 0.f, 0.f });
@@ -652,7 +652,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	// As tall as what's on it: a first win has more to say than an eighth place.
 	// Out of time with no rival at the finish either: then nobody "got there first".
 	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
-	const FString Words = Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(ARaceDirector::bMissedPays ? TEXT("Plane missed. Boost to the door before it shuts.") : TEXT("No points for a missed flight. Boost to the door before it shuts."))
+	const FString Words = Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(TEXT("No points for a missed flight. Boost to the door before it shuts."))
 		: bWon ? Race->Course().Won : FString(bNobody ? TEXT("Time ran out. ") : TEXT("Finish first. ")) + SMenuScreens::RaceTip(Race->Course().OpensMap);
 	const float Rest = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 104 + FCalmScreen::DuckRoom + 92 + 40;
 	// A first win that also opens something has so many lines that they move closer together.

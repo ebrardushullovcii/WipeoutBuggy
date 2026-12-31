@@ -11,8 +11,11 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "LootField.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
+#include "SpeedSwitches.h"
 #include "TunePanel.h"
 #include "WaterClock.h"
 
@@ -825,3 +828,13 @@ static FTunePageMaker DropPage(TEXT("The Drop show"), 38, [](FTunePage& P, UTune
 	P.Choice(TEXT("The signs"), NAME_None, [] { return TArray<FString>{ TEXT("As the round says"), TEXT("Tomorrow"), TEXT("Today and now") }; }, [&Mine] { return Mine.Signs; }, [&Mine](int32 i) { Mine.Signs = i; }).Starts(0);
 	P.Switch(TEXT("Show what the wheels feel"), NAME_None, [&Mine] { return Mine.bShowSolid; }, [&Mine](bool b) { Mine.bShowSolid = b; }).Starts(0);
 }, [](UWorld* World) { return ADropShow::Here(World) != nullptr; });
+
+static void AddDropShadowSwitch()
+{
+	FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
+	Sw.Key = "DropShadows"; Sw.Category = TEXT("MapSpeed"); Sw.Title = TEXT("The Drop show: the boats cast shadows");
+	Sw.bPrice = true; // only to compare, never saved. For good it's a line on The Drop show
+	Sw.Choices = { { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } };
+	Sw.Apply = [](float Val) { ADropShow::Wish.bShadows = Val > 0.5f; };
+}
+static FDelayedAutoRegisterHelper RegisterDropShadows(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreDelegates::GetOnPostEngineInit().AddStatic(&AddDropShadowSwitch); });

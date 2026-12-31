@@ -43,7 +43,7 @@ public:
 	/** Off: every chest is a chest. */
 	static inline bool bOn = true;
 	/** The usual chest arrow while it runs. */
-	static inline bool bArrow = false;
+	static inline bool bArrow = true;
 	/** One of these in front of the car, 30 m away. It looks like a normal chest. */
 	void PutAhead(ARoundGame& Game);
 	void WakeNow(ARoundGame& Game);

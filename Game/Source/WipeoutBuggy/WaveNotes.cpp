@@ -26,7 +26,7 @@ namespace
 	const TCHAR* DustinSays() { return TEXT("Dustin is here"); }
 }
 
-bool SRoundScreens::IsArrival() const { return CornerNotes() && Round->News.TrickText == DustinSays(); }
+bool SRoundScreens::IsArrival() const { return Round->News.TrickText == DustinSays(); }
 
 float SRoundScreens::Chips(const FPainter& P, FVector2f At, const TArray<TPair<FName, int32>>& Coming, float Icon, float Px, float Space)
 {
@@ -123,6 +123,8 @@ bool SRoundScreens::PickNote(FNote& N) const
 	const FWaveInfo* Info = Round->WaveInfo();
 	if (!Info || Round->IsOver() || (bHelp && HelpFade > 0.f)) return false; // the keys have the corner for themselves
 	if (Now < DemoUntil && FillNote(ENote(Demo), N)) { N.Left = float(DemoUntil - Now); return true; }
+	if (FFlyerFacts::bShowNow) { FFlyerFacts::bShowNow = false; FFlyerFacts::ShowUntil = Now + 8.; }
+	if (Now < FFlyerFacts::ShowUntil && FillNote(ENote::Flyers, N)) { N.Left = float(FFlyerFacts::ShowUntil - Now); return true; }
 	const double Clock = Round->Crowd()->Clock();
 	const auto Between = [&N](double T, double From, double Seconds, float& Left) { Left = float(From + Seconds - T); return T >= From && Left > 0.f; };
 	float Left = 0.f;
@@ -138,7 +140,6 @@ bool SRoundScreens::PickNote(FNote& N) const
 	Left = 10.f;
 	if (Round->GetPhase() == ERoundPhase::Fighting) return Say(ENote::Newcomer);
 	if (Round->GetPhase() != ERoundPhase::Ready) return false;
-	if (Now < FFlyerFacts::ShowUntil && Say(ENote::Flyers)) return true;
 	if (Round->Wave() > 0)
 	{
 		// One after the other. With little time until the next wave each gets its share of it.
@@ -233,7 +234,6 @@ FString SRoundScreens::StoryWords(const ARoundGame& Game)
 static FTunePageMaker WaveNoteLines(TEXT("Signs"), 39, [](FTunePage& P, UTunePanel& Panel)
 {
 	UTunePanel* Me = &Panel;
-	P.Choice(TEXT("What a wave says while you drive"), "WaveNotes", [] { return TArray<FString>{ TEXT("Big, in the middle, as until 28 December"), TEXT("Small, in the corner") }; }, [] { return SRoundScreens::bCorner ? 1 : 0; }, [](int32 I) { SRoundScreens::bCorner = I != 0; }).Starts(1).EveryCar();
 	P.Number(TEXT("Corner: how big it is"), TEXT("%"), "WaveNoteSize", 5, 50, 130, 0, [] { return SRoundScreens::NoteSize * 100.0; }, [](double V) { SRoundScreens::NoteSize = float(V / 100.0); }).Starts(80).EveryCar();
 	P.Number(TEXT("Calls after a trick or an arrival: how big"), TEXT("%"), "CallSize", 5, 30, 100, 0, [] { return SRoundScreens::CallSize * 100.0; }, [](double V) { SRoundScreens::CallSize = float(V / 100.0); }).Starts(70).EveryCar();
 	P.Action(TEXT("Corner: show the next kind of message now (Enter)"), [Me] { SRoundScreens::ShowNextNote(); Me->Say(TEXT("It's top left for five seconds, while you drive"), 3.f); });

@@ -369,7 +369,7 @@ void FTowerSkin::EndFrame()
 		if (ShadowStep >= 0 && (Row.bSend || Row.bStale))
 		{
 			Row.bStale = Row.bOther || MovedSince(Row, Row.Lod >= StillFrom);
-			if (Row.bStale && Row.Clock.Due(Index))
+			if (Row.bStale)
 			{
 				// The engine doesn't see what the material moves. Saying that the tower moved, even to where it already is, redraws its shadow.
 				Row.bStale = Row.bOther = false;
