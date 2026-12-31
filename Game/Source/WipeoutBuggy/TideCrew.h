@@ -103,7 +103,7 @@ private:
 	uint32 Turn = 0;
 	double Clock = 0;
 	/** What the other game modes use, put back when this one closes. */
-	float WasNear = 1.f, WasFar = 120.f;
+	float WasNear = 1.f, WasMerged = 1.f, WasFar = 120.f;
 	bool bWasThrottled = true, bWasCulled = true;
 	bool bTook = false;
 };

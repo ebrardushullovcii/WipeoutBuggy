@@ -69,7 +69,7 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	const FVector Tank = At(Match->Roads[0].At(Match->Roads[0].Length));
 	// As high as the road, so whatever lands there lies on it.
 	SetActorLocation(FVector(Tank.X, Tank.Y, Tank.Z - 100.f));
-	if (!bTook) { bTook = true; WasNear = FSpeedSwitches::CrowdNear; WasFar = FViewCull::FxMaxDistM; bWasThrottled = FTowerArt::bThrottleFar; bWasCulled = FTowerArt::bCullSmall; }
+	if (!bTook) { bTook = true; WasNear = FSpeedSwitches::CrowdNear; WasMerged = FSpeedSwitches::MergedNear; WasFar = FViewCull::FxMaxDistM; bWasThrottled = FTowerArt::bThrottleFar; bWasCulled = FTowerArt::bCullSmall; }
 	// The camera is as far away as a driver never is. Everything still moves, down to the smallest piece.
 	FViewCull::FxMaxDistM = 1500.f;
 	FTowerArt::bThrottleFar = FTowerArt::bCullSmall = false;
@@ -150,7 +150,7 @@ void ATideCrew::Clear()
 	}
 	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset();
 	Match = nullptr; Clock = 0; Turn = 0;
-	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; }
+	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; }
 }
 
 void ATideCrew::EndPlay(const EEndPlayReason::Type Reason)
@@ -666,6 +666,7 @@ void ATideCrew::Draw(float Dt)
 		View.LodDistScale = Aspect / Tan / 2.19 * Finer;
 		View.bHasCam = true;
 		FSpeedSwitches::CrowdNear = float(1.2 / Tan * Finer * SurferSize);
+		FSpeedSwitches::MergedNear = float(View.LodDistScale); // without it they were boxes with a few corners
 	}
 	for (ATowerActor* T : Round->Towers) { Enlarge(*T); T->Animate(Dt, Dt <= 0.f, &View); }
 	if (ATowerActor* T = Cast<ATowerActor>(Ghostly)) { Enlarge(*T); T->Animate(Dt, true); }
