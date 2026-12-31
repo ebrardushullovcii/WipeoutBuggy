@@ -47,7 +47,7 @@ namespace TideSprites
 	/** More detail than the game's own view of 1080 lines, and the lens is longer, so that things at the rim lean less. */
 	static float Zoom = 1.5f, Far = 3.f;
 
-	static void Line(const FString& S) { Notes.Add(S); FFileHelper::SaveStringArrayToFile(Notes, *(To / TEXT("sheets.txt"))); }
+	static void Line(const FString& S) { Notes.AddUnique(S); FFileHelper::SaveStringArrayToFile(Notes, *(To / TEXT("sheets.txt"))); }
 	static void Shoot(const FString& Name) { FScreenshotRequest::RequestScreenshot(To / Name + TEXT(".png"), false, false); }
 	static FVector2D Size(UWorld* World) { FVector2D S(1920, 1080); if (World->GetGameViewport()) World->GetGameViewport()->GetViewportSize(S); return S; }
 
@@ -187,6 +187,12 @@ namespace TideSprites
 		const FSheet None, &S = bEmpty ? None : Sheets[At];
 		const float PxW = S.Wide * Zoom * Pixels.Y / 1080, PxH = S.High * Zoom * Pixels.Y / 1080;
 		const int32 Cols = FMath::Max(int32(Pixels.X / PxW), 1), Rows = FMath::Max(int32(Pixels.Y / PxH), 1), Each = Cols * Rows;
+		if (bNew && !bEmpty && FPaths::FileExists(To / FString::Printf(TEXT("%s-%d-%d-1.png"), *S.Name, Page, S.Frames - 1)))
+		{
+			// A run that broke off goes on where it was.
+			if ((++Page) * Each >= S.Who.Num()) { Page = 0; ++At; }
+			return;
+		}
 		if (bNew)
 		{
 			bNew = false; Waited = 0;
@@ -228,6 +234,7 @@ namespace TideSprites
 	static FDelayedAutoRegisterHelper Start(EDelayedRegisterRunPhase::EndOfEngineInit, []
 	{
 		if (!FParse::Value(FCommandLine::Get(), TEXT("TideSprites="), To)) return;
+		FFileHelper::LoadFileToStringArray(Notes, *(To / TEXT("sheets.txt")));
 		FParse::Value(FCommandLine::Get(), TEXT("TideFar="), Far);
 		FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), Isle);
 		FString Only; FParse::Value(FCommandLine::Get(), TEXT("TideOnly="), Only);

@@ -65,6 +65,24 @@ struct FTideScene : FTideEye
 		return "t" + std::to_string(Type) + "-" + (A >= B ? std::to_string(Has) + "0" : "0" + std::to_string(Has));
 	}
 
+	/** The picture of a surfer without the step: who, in which clothes, and running where. */
+	static std::string Look(const Tide::Match& G, const Tide::Unit& U)
+	{
+		const Tide::Trail& Road = G.Roads[U.Way];
+		const Tide::Point To = Road.At(FMath::Min(U.Along + 14.f, Road.Length)), Was = Road.At(FMath::Max(U.Along - 14.f, 0.f));
+		const int Way = (FMath::RoundToInt(FMath::Atan2(To.Y - Was.Y, To.X - Was.X) / (PI / 4)) + 8) % 8;
+		static const char* Clothes[] = { "r", "s", "u" };
+		const bool bCrowd = U.Type == Tide::Surfer || U.Type == Tide::Kid;
+		return std::string(bCrowd ? Clothes[(U.Id * 2654435761u >> 16) % 3] : "r") + std::to_string(U.Type) + "-" + std::to_string(Way);
+	}
+	/** Where the top of a surfer is, for the bar above. */
+	FVector2f Top(const Tide::Match& G, const Tide::Unit& U) const
+	{
+		const std::string Name = Look(G, U);
+		const FPic& X = Pic(Name).bHas ? Pic(Name) : Pic(Name + "-0");
+		return X.bHas ? Spot(U.Pos) + FVector2f(0, FMath::Min(X.At[1] * Big(U.Pos) - 2, -50.f)) : Spot(U.Pos, 620);
+	}
+
 	void Rider(const Sign::FPainter& Sheet, const Tide::Match& G, const Tide::Unit& U) const
 	{
 		using namespace Sign;
@@ -80,12 +98,7 @@ struct FTideScene : FTideEye
 		if (U.Side > 0) P.Line(Round(U.Pos, Half * .8f), Hex(0x8BE36B), 6);
 		else if (U.Hot > 0 || U.Wet > 0 || U.Slow > 0) P.Line(Round(U.Pos, Half * .7f), U.Hot > 0 ? Red : U.Slow > 0 ? Foam : WaterLight, 4);
 		if (U.Soft > 0) P.Line(Round(U.Pos, Half + 4 * FMath::Sin(T * 16)), Mustard, 6);
-		const Tide::Trail& Road = G.Roads[U.Way];
-		const Tide::Point To = Road.At(FMath::Min(U.Along + 14.f, Road.Length)), Was = Road.At(FMath::Max(U.Along - 14.f, 0.f));
-		const int Way = (FMath::RoundToInt(FMath::Atan2(To.Y - Was.Y, To.X - Was.X) / (PI / 4)) + 8) % 8;
-		static const char* Clothes[] = { "r", "s", "u" };
-		const bool bCrowd = U.Type == Tide::Surfer || U.Type == Tide::Kid;
-		const std::string Name = std::string(bCrowd ? Clothes[(U.Id * 2654435761u >> 16) % 3] : "r") + std::to_string(U.Type) + "-" + std::to_string(Way);
+		const std::string Name = Look(G, U);
 		// Four pictures for two steps. Bosses have two.
 		const float Step = U.Along / (U.Boss() ? 90.f : 52.f) + U.Id * .37f;
 		const bool bStill = U.Held > 0 || U.Down > 0;
@@ -186,7 +199,7 @@ struct FTideScene : FTideEye
 		}
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health < U.Max)
 		{
-			const FVector2f At = Spot(U.Pos, 620);
+			const FVector2f At = Top(G, U);
 			const float Wide_ = FMath::Clamp(Tide::Width(U.Type) * .7f, 34.f, 80.f);
 			P.Bar(At - FVector2f(Wide_ * .5f, 4), { Wide_, 8 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
 		}
