@@ -244,24 +244,25 @@ void ATideWorld::Tick(float Dt)
 	}
 #endif
 	const ARoundController* C = FTideSight::Hand(*this);
-	Look(C && C->Menu() ? FTideBoard::Wide(*C->Menu()) : 1920.f, B->bSetup, FMath::Min(Dt, .05f));
+	Look(C && C->Menu() ? FTideBoard::Wide(*C->Menu()) : 1920.f, C && C->Menu() ? FTideBoard::Tall(*C->Menu()) : 1080.f, B->bSetup, FMath::Min(Dt, .05f));
 	Rings(*B);
 }
 
-void ATideWorld::Look(float Wide, bool bPicking, float Dt)
+void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 {
 	APlayerController* C = GetWorld()->GetFirstPlayerController();
 	if (!C) return;
 	const FVector4f Want(Wide, Pitch, Fov, Near);
 	const bool bFirst = Framed.X <= 0;
-	if (Want != Framed || bPicking != bPicked)
+	if (Want != Framed || Tall != FramedTall || bPicking != bPicked)
 	{
-		Framed = Want; bPicked = bPicking;
+		Framed = Want; FramedTall = Tall; bPicked = bPicking;
 		// The room between the bar at the top, the one at the bottom and the towers on the right, as parts of half a screen.
 		// While somebody picks an island, it has the whole width above their names.
+		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
 		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + (bPicking ? 1880 : 1430), Y0 = 104, Y1 = bPicking ? 640 : 968;
-		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / 1080 * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / 1080 * 2);
-		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)), H = V * Wide / 1080;
+		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
+		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);
 		const FVector Ahead = Turn.Vector(), Right = FRotationMatrix(Turn).GetScaledAxis(EAxis::Y), Up = FRotationMatrix(Turn).GetScaledAxis(EAxis::Z);
 		FVector At = -Ahead * 45000;
@@ -285,7 +286,7 @@ void ATideWorld::Look(float Wide, bool bPicking, float Dt)
 		Stand = At;
 		if (bFirst) Eye->SetActorLocation(Stand);
 		Eye->SetActorRotation(Turn);
-		Eye->GetCameraComponent()->SetAspectRatio(Wide / 1080); // the height is kept, and without this it's worked out for 16:9
+		Eye->GetCameraComponent()->SetAspectRatio(Wide / Tall); // the height is kept, and without this it's worked out for 16:9
 		Eye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(H)));
 	}
 	Eye->SetActorLocation(FMath::VInterpTo(Eye->GetActorLocation(), Stand, Dt, 5.f));

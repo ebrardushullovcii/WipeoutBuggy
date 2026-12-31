@@ -64,7 +64,7 @@ public:
 private:
 	friend struct FTideSight;
 	/** Puts the camera where the whole island fills the room the panels leave. */
-	void Look(float Wide, bool bPicking, float Dt);
+	void Look(float Wide, float Tall, bool bPicking, float Dt);
 	void Rings(const FTideBoard& Board);
 
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
@@ -78,6 +78,7 @@ private:
 	uint32 ShownGame = 0;
 	float ShownTime = 0;
 	FVector4f Framed = FVector4f(0, 0, 0, 0);
+	float FramedTall = 0;
 	bool bPicked = false;
 	FVector Stand = FVector::ZeroVector;
 };

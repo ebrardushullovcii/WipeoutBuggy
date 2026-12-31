@@ -11,7 +11,7 @@
 | | Mouse and keyboard | Gamepad |
 |---|---|---|
 | Pick a tower | Click it on the right or drag it onto the island, or Q and E. H shows the heroes | LB, RB |
-| Place it, or choose one that stands | Click | Left stick or D-pad, then A |
+| Place it, or choose one that stands | Click. Anywhere on the tower counts, and another click takes the one behind it | Left stick or D-pad, then A |
 | Upgrade left, right | 1, 2 | X, Y |
 | Next ability that is ready | G, or its button on the island | Right stick up |
 | Whom a tower aims at | T | Right stick down |

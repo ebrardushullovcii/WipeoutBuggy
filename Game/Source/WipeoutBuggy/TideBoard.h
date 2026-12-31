@@ -62,6 +62,7 @@ struct FTideBoard
 	~FTideBoard();
 	/** The menus' size, and how much they shrink on a narrow screen. */
 	static float Wide(const SMenuScreens& M) { return M.W; }
+	static float Tall(const SMenuScreens& M) { return M.H; }
 	static float Shrunk(const SMenuScreens& M) { return M.Fit; }
 	static bool Offered();
 	static bool Start(UWorld* World);
