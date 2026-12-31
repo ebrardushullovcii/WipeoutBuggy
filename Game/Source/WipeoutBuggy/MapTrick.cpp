@@ -152,7 +152,7 @@ void FMapTrick::Place(UStaticMeshComponent* Solid, const FTransform& At, bool bT
 	const bool bWas = Solid->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
 	if (bThere && FPhoneCpu::Physics())
 	{
-		if (const APawn* Car = UGameplayStatics::GetPlayerPawn(Home->GetWorld(), 0))
+		if (const APawn* Car = UGameplayStatics::GetPlayerPawn(Solid->GetWorld(), 0))
 		{
 			const double MaxD = bWas ? 5500.0 : 4500.0;
 			if (FVector::DistSquared(Car->GetActorLocation(), At.GetLocation()) > MaxD * MaxD) bThere = false;
