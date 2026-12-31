@@ -5,6 +5,7 @@
 #include "FxField.h"
 #include "LootField.h"
 #include "TripGround.h"
+#include "TripScenery.h"
 #include "TripSettings.h"
 
 void ARoadTrip::StopStep(float Dt)
@@ -77,6 +78,47 @@ void ARoadTrip::PayStop(FName Prize, const FString& Where)
 void ARoadTrip::Replant()
 {
 	if (Ground) Ground->Replant();
+}
+
+void ARoadTrip::NextPlace()
+{
+	const int32 Kinds = Ground ? Ground->Scenery().Places().Num() : 0;
+	for (int32 i = 1, From = PlaceSeen; i <= Kinds; ++i) if (VisitPlace((From + i + Kinds) % Kinds)) return;
+}
+
+FString ARoadTrip::PlaceName() const
+{
+	return Ground && Ground->Scenery().Places().IsValidIndex(PlaceSeen) ? Ground->Scenery().Places()[PlaceSeen].Name.ToString() : FString(TEXT("None yet"));
+}
+
+bool ARoadTrip::VisitPlace(int32 Kind)
+{
+	if (!Ground || !Ground->Scenery().Places().IsValidIndex(Kind)) return false;
+	const FVector2D Here(Buggy->GetActorLocation());
+	const FIntPoint Home(FMath::FloorToInt32(Here.X / FLandScenery::Tile), FMath::FloorToInt32(Here.Y / FLandScenery::Tile));
+	for (int32 R = 0; R <= 60; ++R)
+	{
+		for (int32 Y = -R; Y <= R; ++Y) for (int32 X = -R; X <= R; ++X)
+		{
+			if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != R) continue;
+			int32 Set = 0;
+			FVector2D Middle(0., 0.);
+			float Yaw = 0.f;
+			if (!Ground->Scenery().PlaceOn(Home + FIntPoint(X, Y), TripSettings::Scenery, Set, Middle, Yaw) || Set != Kind) continue;
+			// Things look towards their own Y. A gate is best seen from the road that leads through it.
+			const FVector2D Side = FVector2D(0., 1.).GetRotated(Yaw), Along = FVector2D(1., 0.).GetRotated(Yaw);
+			const FLandPlace& Place = Ground->Scenery().Places()[Kind];
+			const FVector2D From = Place.Where == FLandModel::EWhere::Road && Place.Beside == 0.f ? Along * -3200. : Side * 2100. - Along * 600.;
+			const FVector2D P = Middle + From;
+			const FVector Where(P.X, P.Y, Land->Height(P) + 145.f);
+			Ground->PrepareLanding(Where);
+			const FVector2D Look = (Middle - P).GetSafeNormal();
+			Buggy->PlaceAt(Where, FVector(Look.X, Look.Y, 0.));
+			PlaceSeen = Kind;
+			return true;
+		}
+	}
+	return false;
 }
 
 void ARoadTrip::VisitSight()

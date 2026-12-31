@@ -58,6 +58,8 @@ namespace TripSettings
 	inline bool bSeeThrough = true;
 	inline float SeenThrough = .2f;
 	inline float SunPower = 1.f, Haze = 1.f, GroundDetail = 1.f;
+	/** How clearly the dirt roads show, 0 to 1. */
+	inline float Roads = 1.f;
 	inline bool bSolid = true, bSights = true;
 	/** Every land plays its own map's music and background. */
 	inline bool bLandMusic = true;

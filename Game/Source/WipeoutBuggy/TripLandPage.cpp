@@ -2,6 +2,7 @@
 #include "RoadTrip.h"
 #include "BuggyPawn.h"
 #include "TripGround.h"
+#include "TripScenery.h"
 #include "TripSettings.h"
 #include "TunePanel.h"
 
@@ -17,6 +18,12 @@ namespace
 		const auto Again = [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->Replant(); };
 		P.Number(TEXT("Trees, houses and signs"), TEXT("x"), "TripScenery", .1, 0, 2, 1,
 			[] { return Scenery; }, [Again](double V) { Scenery = float(V); Again(); }).Starts(1).EveryCar();
+		P.Number(TEXT("Tiles with a small place, like a surf camp"), TEXT("%"), "TripPlaces", 5, 0, 100, 0,
+			[] { return FLandScenery::PlaceShare; }, [Again](double V) { FLandScenery::PlaceShare = float(V); Again(); }).Starts(55).EveryCar();
+		P.Action(TEXT("Go to the next kind of small place"), [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->NextPlace(); },
+			[Me] { const ARoadTrip* R = ARoadTrip::In(Me->World()); return R ? R->PlaceName() : FString(); }).Live();
+		P.Number(TEXT("Dirt roads show"), TEXT("%"), "TripRoads", 10, 0, 100, 0,
+			[] { return TripSettings::Roads * 100.; }, [](double V) { TripSettings::Roads = float(V) / 100.f; }).Starts(100).EveryCar();
 		P.Switch(TEXT("Houses and rocks are solid"), "TripSolid",
 			[] { return bSolid; }, [Again](bool b) { bSolid = b; Again(); }).Starts(1).EveryCar();
 		P.Number(TEXT("Boost for each tree or sign you flatten"), TEXT("%"), "TripKnock", 1, 0, 50, 0,
