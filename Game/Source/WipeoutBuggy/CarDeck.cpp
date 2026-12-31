@@ -1,4 +1,6 @@
 #include "CarDeck.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "RaceDirector.h"
 #include "RaceLean.h"
@@ -10,6 +12,32 @@ bool ACarDeck::bFurniture = true;
 void ACarDeck::BeginPlay()
 {
 	Super::BeginPlay();
+	const auto Under = [](const UStaticMesh* M, FStands& S)
+	{
+		const FBox Box = M->GetBoundingBox();
+		S.At = FTransform(FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z));
+		S.Half = FVector2D(Box.GetExtent().X, Box.GetExtent().Y);
+	};
+	TInlineComponentArray<UInstancedStaticMeshComponent*> Batches(this);
+	for (const UInstancedStaticMeshComponent* C : Batches)
+	{
+		if (!C->GetStaticMesh()) continue;
+		FStands Own;
+		Under(C->GetStaticMesh(), Own);
+		for (int32 i = 0; i < C->GetInstanceCount(); ++i)
+		{
+			FTransform At;
+			if (!C->GetInstanceTransform(i, At, true)) continue;
+			const FVector Size = At.GetScale3D().GetAbs();
+			Still.Add({ FTransform(At.GetRotation(), At.TransformPosition(Own.At.GetLocation())), FVector2D(Own.Half.X * Size.X, Own.Half.Y * Size.Y) });
+		}
+	}
+	for (const FParkingBay& B : Bays)
+	{
+		FStands& S = Moving.AddDefaulted_GetRef();
+		if (B.Car && B.Car->GetStaticMeshComponent()->GetStaticMesh()) Under(B.Car->GetStaticMeshComponent()->GetStaticMesh(), S);
+	}
+	Spots.Setup(this);
 	Show();
 }
 
@@ -64,4 +92,29 @@ void ACarDeck::Roll(const ARaceDirector& Race, float Dt, float Lean)
 		Pose.Blend(B.Path[k], B.Path[k + 1], B.Travel - k);
 		B.Car->SetActorTransform(Pose);
 	}
+}
+
+void ACarDeck::DrawSpots(const ARaceDirector& Race)
+{
+	const FRacer* Driver = Race.GetPlayer();
+	const bool bDraw = bEvacuation && bFurniture && Driver && FSceneShade::Dark > 0.f && !Bays.IsEmpty();
+	if (!bDraw && !bSpots) return;
+	Spots.Art.Begin();
+	bSpots = false;
+	const auto Near = [Driver](const FVector& At) { return FVector::DistSquared(At, Driver->Pos) < FMath::Square(17000.); };
+	if (bDraw)
+	{
+		// Cars and boats are as wide at the bottom as anywhere, so their spot has to reach out from under them.
+		constexpr double Out = 1.4;
+		for (const FStands& S : Still) if (Near(S.At.GetLocation())) { Spots.Put(S.At, S.Half * Out); bSpots = true; }
+		for (int32 i = 0; i < Bays.Num() && i < Moving.Num(); ++i)
+		{
+			if (!Bays[i].Car || !Near(Bays[i].Car->GetActorLocation())) continue;
+			const FTransform At = Bays[i].Car->GetActorTransform();
+			const FVector Size = At.GetScale3D().GetAbs();
+			Spots.Put(FTransform(At.GetRotation(), At.TransformPosition(Moving[i].At.GetLocation())), FVector2D(Moving[i].Half.X * Size.X, Moving[i].Half.Y * Size.Y) * Out);
+			bSpots = true;
+		}
+	}
+	Spots.Art.End();
 }
