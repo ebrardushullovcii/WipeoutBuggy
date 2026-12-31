@@ -60,10 +60,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(flow["on"]["push"], {"branches": ["count/**"], "paths": ["harness/race-count.json"]})
         self.assertEqual(set(flow["on"]), {"push", "workflow_dispatch"})
 
-    def test_both_workflows_cover_next_and_main(self):
+    def test_check_stacked_release_pr_without_extra_push_runs(self):
         for flow in (BUILD, workflow("guardrails.yml")):
-            for event in ("push", "pull_request"):
-                self.assertEqual(flow["on"][event], {"branches": ["next", "main"]})
+            self.assertEqual(flow["on"]["push"], {"branches": ["next", "main"]})
+            self.assertEqual(flow["on"]["pull_request"], {
+                "branches": ["next", "main", "play/everything-after-137"]
+            })
 
     def test_native_local_build_and_portable_ci_build(self):
         makefile = Path(__file__).with_name("Makefile").read_text(encoding="utf-8")
