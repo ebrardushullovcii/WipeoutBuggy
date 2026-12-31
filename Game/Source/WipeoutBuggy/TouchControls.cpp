@@ -42,6 +42,7 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 	{
 		for (const FButton& B : Buttons()) Boxes.Add(FBox2f((B.At - FVector2f(B.R, B.R)) * Scale, (B.At + FVector2f(B.R, B.R)) * Scale));
 	}
+	Soften(Dt);
 	Feel(Dt);
 	StepHints(FMath::Min(Dt, .1f));
 	if (Now == EMode::Drive)
@@ -53,6 +54,21 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 		if (bWords && !bWordsTold && ((D && D->GetRace() && D->GetRace()->GetClock() > 20.f) || (C && C->GetRound() && C->GetRound()->Wave() > 1))) { bWordsTold = true; FGameSettings::Get().Tell(Told); }
 	}
 	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+/** The 1 euro filter (Casiez 2012): 1 Hz while the thumb lies still, and hardly any filter when it moves. */
+void STouchControls::Soften(float Dt)
+{
+	if (Dt <= 0.f) return;
+	const auto Share = [Dt](float Hz) { const float Tau = 1.f / (2.f * PI * FMath::Max(Hz, .01f)); return 1.f / (1.f + Tau / Dt); };
+	for (TPair<int32, FFinger>& P : Down)
+	{
+		FFinger& F = P.Value;
+		if (F.What != FFinger::Stick) continue;
+		F.SoftSpeed += ((F.At - F.SoftWas) / Dt - F.SoftSpeed) * Share(1.f);
+		F.SoftWas = F.At;
+		F.Soft += (F.At - F.Soft) * Share(1.f + .05f * F.SoftSpeed.Size());
+	}
 }
 
 void STouchControls::Feel(float Dt)
@@ -134,16 +150,17 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 	const auto Top = [&](EAct A, float Left, float Down, float R, const TCHAR* Text, const FLinearColor& Color) -> FButton& { FButton& B = Add(A, Left, 0.f, R, Text, Color); B.At.Y = Up + Down * K; return B; };
 	const ABuggyPawn* Car = Cast<ABuggyPawn>(Owner->GetPawn());
 	if (!Car) return All;
+	// Boost and drift are 16 and 13 mm wide on the phone, the others 8 to 11, with 2 mm between them.
 	// The boost lies where the thumb rests, the drift beside it, and the rest in an arc above both.
-	Add(EAct::Boost, 134.f, 132.f, 130.f, TEXT("BOOST"), Red).Full = Car->GetState().Boost;
-	Add(EAct::Drift, 388.f, 132.f, 104.f, TEXT("DRIFT"), Teal);
-	Top(EAct::Menu, 54.f, 66.f, 52.f, TEXT(""), Navy).Key = EKeys::Escape;
-	Top(EAct::Behind, 48.f, 400.f, 48.f, TEXT("BACK"), Navy);
+	Add(EAct::Boost, 122.f, 120.f, 118.f, TEXT("BOOST"), Red).Full = Car->GetState().Boost;
+	Add(EAct::Drift, 368.f, 120.f, 98.f, TEXT("DRIFT"), Teal);
+	Top(EAct::Menu, 70.f, 78.f, 66.f, TEXT(""), Navy).Key = EKeys::Escape;
+	Top(EAct::Behind, 66.f, 385.f, 62.f, TEXT("BACK"), Navy);
 	if (const ARaceController* C = InRace())
 	{
 		static const TCHAR* const Pictures[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") };
 		const FRacer* Me = C->GetRace() ? C->GetRace()->GetPlayer() : nullptr;
-		FButton& B = Add(EAct::RaceItem, 286.f, 340.f, 108.f, TEXT("ITEM"), Mustard);
+		FButton& B = Add(EAct::RaceItem, 264.f, 323.f, 100.f, TEXT("ITEM"), Mustard);
 		B.bReady = Me && Me->Item != ERaceItem::None;
 		if (B.bReady) B.Picture = Pictures[FMath::Clamp((int32)Me->Item, 0, 4)];
 		return All;
@@ -154,7 +171,7 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 	if (const AItemThrower* T = Round->Items(); T && AItemThrower::bInGame)
 		for (int32 i = 0; i < AItemThrower::Slots; ++i)
 		{
-			FButton& B = i ? Add(EAct::Item2, 97.f, 388.f, 90.f, TEXT("GOAT"), Hex(0x2BC4BC)) : Add(EAct::Item1, 284.f, 319.f, 90.f, TEXT("GRANDPA"), Mustard);
+			FButton& B = i ? Add(EAct::Item2, 90.f, 400.f, 84.f, TEXT("GOAT"), Hex(0x2BC4BC)) : Add(EAct::Item1, 263.f, 304.f, 84.f, TEXT("GRANDPA"), Mustard);
 			B.Picture = i ? TEXT("item-goat") : TEXT("item-grandpa");
 			B.bReady = T->Left(i) > 0;
 			if (T->Left(i) > 1) B.Count = T->Left(i);
@@ -164,7 +181,7 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 	{
 		bool bTow = true;
 		const FString Tow = FTow::Sign(*Round, bTow);
-		FButton& B = Add(EAct::Trick, 470.f, 316.f, 78.f, TEXT(""), Purple);
+		FButton& B = Add(EAct::Trick, 453.f, 307.f, 76.f, TEXT(""), Purple);
 		B.Text = (Tow.IsEmpty() ? FString(Round->Trick.Title()) : Tow).ToUpper();
 		B.Full = Tow.IsEmpty() ? Round->Trick.Charge() : float(bTow);
 		B.bReady = B.Full >= 1.f || Round->Trick.IsOn();
@@ -178,11 +195,11 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 		}
 	}
 	if (const UMapGate* Gate = UMapGate::Get(Owner->GetWorld()); Gate && !bArranges && Gate->Offers() && C->Menu() && C->Menu()->OfferRace().bOpen)
-		Add(EAct::Gate, 654.f, 328.f, 84.f, TEXT("RACE!"), Orange).Key = SMenuScreens::RaceKey(false);
-	Top(EAct::Build, 172.f, 66.f, 52.f, TEXT("BUILD"), Round->HasAffordable() ? Teal : Navy);
-	if (const AEndless* E = AEndless::Of(Round); E && !bArranges && E->Screen() && E->CanSwap()) Top(EAct::SwapKit, 48.f, 290.f, 48.f, TEXT("SWAP"), Purple);
+		Add(EAct::Gate, 645.f, 320.f, 84.f, TEXT("RACE!"), Orange).Key = SMenuScreens::RaceKey(false);
+	Top(EAct::Build, 232.f, 78.f, 66.f, TEXT("BUILD"), Round->HasAffordable() ? Teal : Navy);
+	if (const AEndless* E = AEndless::Of(Round); E && !bArranges && E->Screen() && E->CanSwap()) Top(EAct::SwapKit, 66.f, 236.f, 56.f, TEXT("SWAP"), Purple);
 	// Only when it is time, and then nobody can miss it.
-	if (!bArranges && Round->CanStartWave()) { FButton& B = Add(EAct::Wave, 394.f, 498.f, 100.f, TEXT("NEXT WAVE"), Orange); B.Picture = TEXT("mini-wave"); B.bWords = true; }
+	if (!bArranges && Round->CanStartWave()) { FButton& B = Add(EAct::Wave, 360.f, 494.f, 100.f, TEXT("NEXT WAVE"), Orange); B.Picture = TEXT("mini-wave"); B.bWords = true; }
 	return All;
 }
 
@@ -209,6 +226,14 @@ void STouchControls::Release(FFinger& F)
 	if (F.What != FFinger::Press || !F.Key.IsValid()) return;
 	const FKey K = F.Key;
 	F.Key = FKey();
+	if ((F.Act == EAct::Item1 || F.Act == EAct::Item2) && F.bAway && FVector2f::Distance(F.At, F.From) < 2.2f * Mm)
+	{
+		// Dragged out and back to the middle: not now after all.
+		const ARoundController* C = InRound();
+		if (C && C->GetRound() && C->GetRound()->Items()) C->GetRound()->Items()->Cancel();
+		Fingers::Tick(); Send(K, false);
+		return;
+	}
 	if (F.Act == EAct::Item1 || F.Act == EAct::Item2) { if (ThrowKey.IsValid()) Send(ThrowKey, false); ThrowKey = K; ThrowWait = 0.f; }
 	else Send(K, false);
 }
@@ -232,11 +257,12 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		if (Now == EMode::Off) return false;
 		if (FFinger* Old = Down.Find(Index)) { FFinger F = *Old; Down.Remove(Index); Release(F); }
 		FFinger F;
-		F.From = F.At = At; F.Began = FPlatformTime::Seconds();
+		F.From = F.At = F.Soft = F.SoftWas = At; F.Began = FPlatformTime::Seconds();
 		const FButton* Hit = nullptr;
-		float Best = 36.f; // a little beside a button still means it
+		float Best = 1.9f * Mm; // a little beside a button still means it
+		const FVector2f Meant = At - FVector2f(0.f, 1.5f * Mm); // people touch a little below what they aim at
 		const TArray<FButton> All = Buttons();
-		if (!bFound) for (const FButton& B : All) if (const float Away = FVector2f::Distance(At, B.At) - B.R; Away < Best) { Best = Away; Hit = &B; }
+		if (!bFound) for (const FButton& B : All) if (const float Away = FVector2f::Distance(Meant, B.At) - B.R; Away < Best) { Best = Away; Hit = &B; }
 		if (Hit) { F.What = FFinger::Press; F.Act = Hit->Act; F.Key = Hit->Key; }
 		else
 		{
@@ -244,13 +270,6 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 			for (const TPair<int32, FFinger>& X : Down) bStick |= X.Value.What == FFinger::Stick;
 			F.What = (LeftHanded() ? At.X > W * .55f : At.X < W * .45f) && !bStick ? FFinger::Stick : FFinger::Look;
 			if (F.What == FFinger::Stick) bAwake = true;
-			else if (!bFound && bDoubleTap && InRound() && F.Began - TapAt < .32 && FVector2f::Distance(At, TapSpot) < 170.f)
-			{
-				// Twice on the free side: the car's trick.
-				TapAt = -10.;
-				const FKey K = FGameSettings::Get().KeyOf(EAct::Trick, FGameSettings::Keyboard);
-				Fingers::Tick(); Send(K, true); Send(K, false);
-			}
 			// A tap skips the flight over the course.
 			if (const ARaceController* C = InRace(); C && C->GetRace() && C->GetRace()->GetPhase() == ERacePhase::Count && !bFound) { Send(EKeys::LeftMouseButton, true); Send(EKeys::LeftMouseButton, false); }
 		}
@@ -277,7 +296,7 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 	{
 		FFinger Was = *F;
 		Down.Remove(Index);
-		if (Was.What == FFinger::Look && FPlatformTime::Seconds() - Was.Began < .24 && FVector2f::Distance(Was.From, At) < 30.f) { TapAt = FPlatformTime::Seconds(); TapSpot = At; }
+		Was.At = At;
 		Release(Was);
 		return true;
 	}
@@ -292,6 +311,7 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 	// Holding a throw and dragging aims it, because the ring goes where the player looks.
 	const bool bAims = F->What == FFinger::Press && (F->Act == EAct::Item1 || F->Act == EAct::Item2) && FVector2f::Distance(At, F->From) > 18.f;
 	if (F->What == FFinger::Look || bAims) { const FVector2f By = At - F->At; Turned += FVector2f(By.X, -By.Y) * LookTurns; }
+	F->bAway |= FVector2f::Distance(At, F->From) > 4.f * Mm;
 	F->At = At;
 	// The stick comes along when the thumb wanders off.
 	if (F->What == FFinger::Stick)
@@ -313,14 +333,17 @@ FBuggyInput STouchControls::Drive() const
 	const ABuggyPawn* Car = Owner.IsValid() ? Cast<ABuggyPawn>(Owner->GetPawn()) : nullptr;
 	if (Now != EMode::Drive || !Car) return In;
 	FVector2f Pull = FVector2f::ZeroVector;
-	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) Pull = (F.Value.At - F.Value.From) / FMath::Max(Reach(), 1.f);
+	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) Pull = (F.Value.Soft - F.Value.From) / FMath::Max(Reach(), 1.f);
 	Pull.X = FMath::Clamp(Pull.X, -1.f, 1.f); Pull.Y = FMath::Clamp(-Pull.Y, -1.f, 1.f);
 	const FBuggyState& S = Car->GetState();
 	const float Fast = FMath::Clamp(FMath::Abs(S.ForwardSpeed) / FMath::Max(Car->Tuning().TopSpeed * 100.f, 1.f), 0.f, 1.f), Far = (FMath::Abs(Pull.X) - Dead) / (1.f - Dead);
 	// Gentle around the middle, more so at speed, and always everything at the edge.
 	if (Far > 0.f) In.Steer = FMath::Sign(Pull.X) * FMath::Pow(Far, SteerCurve + CalmFast * Fast);
 	// Let go, the car stops turning by itself a little sooner.
-	else if (S.GroundedWheels > 2 && !S.bDrifting && Fast > .2f && FMath::Abs(S.AngularVelocity.Z) > .12f) In.Steer = FMath::Clamp(float(-S.AngularVelocity.Z) * Straightens, -.35f, .35f) * (S.ForwardSpeed < 0.f ? -1.f : 1.f); // backwards the wheels turn it the other way
+	else if (S.GroundedWheels > 2 && !S.bDrifting && !S.bSpinning && Fast > .2f && FMath::Abs(S.AngularVelocity.Z) > .12f) In.Steer = FMath::Clamp(float(-S.AngularVelocity.Z) * Straightens, -.35f, .35f) * (S.ForwardSpeed < 0.f ? -1.f : 1.f); // backwards the wheels turn it the other way
+	// Past 20 degrees of sliding the wheels turn a little to where the car really goes, so it doesn't spin. It never looks at the road.
+	if (S.GroundedWheels > 2 && !S.bDrifting && !S.bSpinning && !IsDown(EAct::Drift) && S.ForwardSpeed > 300.f && FMath::Abs(S.SlipAngle) > 20.f)
+		In.Steer = FMath::Clamp(In.Steer + FMath::Sign(S.SlipAngle) * SpinHelp * FMath::Clamp((FMath::Abs(S.SlipAngle) - 20.f) / 25.f, 0.f, 1.f), -1.f, 1.f);
 	// In the air the gas turns the car over, so there only the stick decides.
 	if (S.GroundedWheels == 0 && S.AirTime > .12f) In.Throttle = FMath::Abs(Pull.Y) < .35f ? 0.f : Pull.Y;
 	else In.Throttle = Pull.Y < -BrakeFrom ? -1.f : bAutoGas ? (bAwake || InRace() ? 1.f : 0.f) : FMath::Max(Pull.Y, 0.f);
