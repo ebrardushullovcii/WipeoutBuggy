@@ -15,13 +15,9 @@ namespace PhoneCpuLocal
 		int32 Val = -1;
 		if (FParse::Value(Cmd, TEXT("LightCpu="), Val)) return Val > 0;
 		if (FParse::Param(Cmd, TEXT("LightCpu"))) return true;
-#if PLATFORM_IOS
-		return true;
-#else
 		bool bIni = false;
 		if (GConfig && GConfig->GetBool(TEXT("WipeoutBuggy.Picture"), TEXT("LightCpu"), bIni, GGameIni)) return bIni;
 		return false;
-#endif
 	}
 
 	/** Reset cached default on map load so command-line changes in tests/harness always take effect. */
