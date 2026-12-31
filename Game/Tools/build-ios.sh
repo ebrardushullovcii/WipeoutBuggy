@@ -31,8 +31,7 @@ upload)
 <key>uploadSymbols</key><false/>
 </dict></plist>
 P
-  key=$(read_ini AppStoreConnectKeyID)
-  auth=(); [[ -z $IOS_XCODE_ACCOUNT ]] && auth=(-authenticationKeyID $key -authenticationKeyIssuerID $(read_ini AppStoreConnectIssuerID) -authenticationKeyPath $HOME/.appstoreconnect/private_keys/AuthKey_$key.p8)
-  xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist $plist -exportPath $out/export -allowProvisioningUpdates $auth ;;
+  # Signs with the Apple account in Xcode: an App Manager key may not make App Store signatures.
+  xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist $plist -exportPath $out/export -allowProvisioningUpdates ;;
 *) print "compile, pack [maps] or upload"; exit 2 ;;
 esac
