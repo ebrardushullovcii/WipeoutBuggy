@@ -1,0 +1,155 @@
+#include "TripFilm.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "HAL/PlatformMisc.h"
+#include "InputCoreTypes.h"
+#include "LootField.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "RoadTrip.h"
+#include "SignKit.h"
+#include "TripSettings.h"
+#include "TripTips.h"
+
+TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
+{
+	const TCHAR* Line = FCommandLine::Get();
+	FString Path, Encoder, Only;
+	if (!FParse::Value(Line, TEXT("TripFilm="), Path)) return {};
+	auto Film = MakeShared<FTripFilm>();
+	FTripFilm* Me = &Film.Get();
+	ARoadTrip* T = &Trip;
+	Me->File = Path;
+	FParse::Value(Line, TEXT("FFmpeg="), Encoder);
+	Me->Tape.Start(Path, Encoder);
+	Sign::FilmTime = 0.;
+	FTripTips::bOn = false;
+	int32 FightLand = 6;
+	FParse::Value(Line, TEXT("FilmLand="), FightLand);
+
+	const auto Clean = [T] { for (const TCHAR* Old : { TEXT("SquirtGun"), TEXT("BeachBall"), TEXT("PersonalWave") }) T->Arms()->Load.Give(Old, 0); };
+	const auto Has = [T](std::initializer_list<const TCHAR*> Weapons, int32 Level)
+	{
+		for (const TCHAR* Weapon : Weapons) T->Arms()->Load.Give(Weapon, Level > 5 ? FLoadout::MostWeaponLevel(Weapon) + 1 : Level);
+		T->Arms()->Refresh();
+	};
+	const auto Is = [T](float Seconds, int32 Level) { T->News.ExactSeconds = Seconds; T->News.RoundSeconds = Seconds; T->Rank = Level; T->Xp = 0; };
+	/** Nobody waits for a boss or a level that belongs to another scene. */
+	const auto NoBoss = [T](int32 Beaten) { T->BossCount = Beaten; };
+
+	Me->Scenes = {
+		{ TEXT("beach"), 0, 2.4f, 10.f, [] {}, [T, Me, Told = false](float S) mutable { if (S > 4.6f && !Told) { Told = true; T->GiveLevel(); Me->bWantsCards = true; } } },
+		{ TEXT("moon"), 1, 8.6f, 5.f, [=] { T->Visit(1); Is(95.f, 5); Has({ TEXT("BeachBall"), TEXT("LightningLink") }, 2); } },
+		{ TEXT("canyon"), 2, 8.f, 5.f, [=] { NoBoss(1); T->Visit(2); Is(205.f, 9); Has({ TEXT("LightningLink"), TEXT("SharkPack") }, 4); } },
+		{ TEXT("snow"), 7, 9.f, 5.f, [=] { NoBoss(1); T->Visit(7); Is(310.f, 13); Has({ TEXT("LightningLink"), TEXT("SharkPack"), TEXT("CoconutMortar") }, 5); } },
+		{ TEXT("fight"), FightLand, 12.f, 20.f, [=]
+			{
+				NoBoss(2); T->Visit(FightLand); Is(455.f, 20); Clean();
+				for (const TCHAR* Effect : { TEXT("MoreAtOnce"), TEXT("BiggerArea"), TEXT("FasterFiring") }) T->Arms()->Load.Give(Effect, 3);
+				Has({ TEXT("SharkPack"), TEXT("TornadoDrift") }, 6);
+				Has({ TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("SeagullSwarm"), TEXT("FireTrail") }, 5);
+				FLoadout::MergeWait = 1000.f; // not before the film shows it
+			}, [T, Me, Told = false](float S) mutable { if (S > 4.f && !Told) { Told = true; FLoadout::MergeWait = 0.f; T->GiveLevel(); Me->bWantsCards = true; } } },
+		{ TEXT("boss"), 0, 11.f, 28.f, [=]
+			{
+				// The last of six, in minute 20. When he's down, the finish follows by itself.
+				NoBoss(TripSettings::BossGoal - 1); T->Visit(0);
+				Is(TripSettings::GoalSeconds - 11.6f, 30);
+				TripSettings::BossTough = .004f; TripSettings::BossLasts = 6.f;
+				// Fewer people, so that the car keeps its pace and he stays in front of it.
+				TripSettings::Density = .2f; TripSettings::BossAhead = 18.f; TripSettings::Danger = TripSettings::Contact = .5f;
+				// What a car has by then: four merged weapons, and the effects for them.
+				T->Arms()->Load.Clear();
+				Has({ TEXT("Sharknado"), TEXT("StormGrid"), TEXT("MeteorShower"), TEXT("CrabBombers"), TEXT("RubberDuckArmy"), TEXT("LaserHeadlights") }, 5);
+				for (const TCHAR* Effect : { TEXT("MoreAtOnce"), TEXT("BiggerArea"), TEXT("FasterFiring"), TEXT("Bounce"), TEXT("CriticalHits"), TEXT("AirTime") }) T->Arms()->Load.Give(Effect, 5);
+				T->Arms()->Refresh();
+			} } };
+	if (FParse::Value(Line, TEXT("FilmOnly="), Only))
+	{
+		TArray<FString> Picked;
+		Only.ParseIntoArray(Picked, TEXT("+"));
+		// The others still happen, so that the car has what it had by then. They only take no time.
+		for (int32 i = 0; i < Me->Scenes.Num(); ++i) if (!Picked.Contains(FString::FromInt(i + 1))) { Me->Scenes[i].Warm = .1f; Me->Scenes[i].Seconds = 0.f; }
+	}
+	return Film;
+}
+
+void FTripFilm::Next(ARoadTrip& Trip)
+{
+	if (At >= 0)
+		UE_LOG(LogTemp, Display, TEXT("FILM: %-8s %.1f s, %d here, %d rammed or shot, level %d, lowest health %.0f%%, backed out %d times, %.1f s of drifting, %.1f s of boost, longest jump %.1f s"), *Scenes[At].Name, Age, Trip.Crowd()->Alive(), Trip.News.Kills, Trip.Rank,
+			Lowest * 100.f, Driver.Backed, Driver.Slid, Boosted, Air);
+	if (bFilms) Cuts += FString::Printf(TEXT("%s,%.4f,%.3f\n"), *Scenes[At].Name, Began, FApp::GetCurrentTime() - Began);
+	++At;
+	Age = AtEnd = Air = Boosted = 0.f; Lowest = 1.f; bFilms = bWantsCards = false;
+	Driver = FTripDriver();
+	Driver.DriftEvery = 5.f;
+	if (Scenes.IsValidIndex(At)) { Scenes[At].Start(); Driver.Home = Scenes[At].Land; return; }
+	bDone = true;
+	Tape.Stop();
+	FFileHelper::SaveStringToFile(Cuts, *(File + TEXT(".cuts.csv")));
+	UE_LOG(LogTemp, Display, TEXT("FILM: done, %d pictures in %s"), Drawn, *File);
+	FPlatformMisc::RequestExit(false);
+}
+
+/** Looks at them, moves to the best one and takes it, like a player who knows what they want. */
+void FTripFilm::Cards(ARoadTrip& Trip, float Dt)
+{
+	const int32 Count = Trip.Upgrades().Cards(Trip).Num();
+	if (!Count) { Trip.Choose(0); return; } // a merge
+	if (!bFilms) { Trip.Choose(0); return; }
+	Thinking += Dt;
+	// Everybody can read the first one and the merge. The others are only there to be seen.
+	const bool bLong = At == 0 || Trip.Upgrades().About() == ETripPick::Merge;
+	if (Thinking > (bLong ? .9f : .6f) && !Moved && Count > 1 && Trip.Upgrades().About() != ETripPick::Merge) { Moved = 1; Trip.Press(EKeys::Right); }
+	if (Thinking > (bLong ? 1.7f : 1.f)) { Trip.Press(EKeys::Enter); Thinking = 0.f; Moved = 0; }
+}
+
+void FTripFilm::Step(ARoadTrip& Trip, float Dt)
+{
+	if (bDone) return;
+	// The film runs on in slow motion and behind the cards, so it has a clock of its own.
+	const float Real = FApp::GetDeltaTime();
+	Sign::FilmTime = Clock += Real;
+	if (At < 0) Next(Trip);
+	if (bDone) return;
+	const FScene& Now = Scenes[At];
+	const bool bSoon = Age > Now.Warm - .6f && Now.Seconds > 0.f;
+	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bFilms && !bSoon;
+	if (bFilms) { Tape.Frame(Trip.GetWorld()); ++Drawn; }
+	Age += Real;
+	if (Trip.bAtFinish) AtEnd += Real;
+	if (!bFilms && Age >= Now.Warm)
+	{
+		if (Now.Seconds <= 0.f) { Next(Trip); return; }
+		bFilms = true; Age = 0.f;
+		if (Now.Name != TEXT("boss")) Trip.Car()->AddBoost(1.f);
+		Began = FApp::GetCurrentTime();
+	}
+	else if (bFilms && (Age >= Now.Seconds || AtEnd > 5.f)) { Next(Trip); return; }
+	// The film shows every hit, but the drive has to reach the end.
+	Lowest = FMath::Min(Lowest, Trip.CarHealth() / FMath::Max(Trip.CarMax(), 1.f));
+	if (!bFilms) Trip.HealCar(Trip.CarMax());
+	else if (const float Lacks = Trip.CarMax() * .22f - Trip.CarHealth(); Lacks > 0.f) Trip.HealCar(Lacks);
+	if (Trip.bAtFinish || Trip.IsOver()) return;
+	if (bFilms && Now.During) Now.During(Age);
+	const FBuggyState& Car = Trip.Car()->GetState();
+	if (bFilms) { Air = FMath::Max(Air, Car.AirTime); Boosted += Car.bBoosting ? Real : 0.f; }
+	if (bFilms && int32(Age) != int32(Age - Real))
+	{
+		const FSurfer* Boss = Trip.Crowd()->Find(Trip.BossId);
+		const FVector To = Boss ? Boss->Pos - Trip.Car()->GetActorLocation() : FVector::ZeroVector;
+		UE_LOG(LogTemp, Display, TEXT("FILM: %2.0f s, %.0f km/h, land %d, health %.0f, %d here, %s"), Age, Car.Velocity.Size() * .036, Trip.ZoneIndex, Trip.CarHealth() / FMath::Max(Trip.CarMax(), 1.f) * 100.f, Trip.Crowd()->Alive(),
+			Trip.Loot()->IsPicking() ? TEXT("cards") : Boss ? *FString::Printf(TEXT("the boss has %.0f of %.0f, %.0f m away, %.0f degrees beside the bonnet"), Boss->Health, Boss->MaxHealth, To.Size2D() * .01, FMath::UnwindDegrees(To.Rotation().Yaw - Trip.Car()->GetActorRotation().Yaw)) : TEXT(""));
+	}
+	if (Trip.Loot()->IsPicking()) { bWantsCards = false; Cards(Trip, Real); return; }
+	Thinking = 0.f; Moved = 0;
+	if (!bWantsCards) Trip.Xp = FMath::Min(Trip.Xp, Trip.Need() * 7 / 10);
+	Driver.Drive(Trip, Dt);
+}

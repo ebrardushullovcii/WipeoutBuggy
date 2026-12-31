@@ -89,7 +89,7 @@ bool FTripFoes::Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& Fr
 	// The first boss teaches, the later ones hurt.
 	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(By); Its && Its->bBoss) Damage *= FMath::Min(.65f + .15f * Trip.BossCount, 1.3f);
 	// Later minutes hit harder, but never as fast as the crowd's health grows.
-	Damage *= TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip);
+	Damage *= TripSettings::Danger * (.72f + .078f * Trip.Heat()) * LateHits(Trip);
 	const float Full = .35f * LateHits(Trip);
 	Leeway = FMath::Min(Full, Leeway + float(Clock - LeewayAt) * Full / 14.f);
 	LeewayAt = Clock;
@@ -316,7 +316,7 @@ bool FTripFoes::Mob(ARoadTrip& Trip, FSurfer& S, float Dt)
 		{
 			if (Was < Warn + Jump && Gap < 1.1f && IsDown(*Trip.Buggy) && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 260.)
 			{
-				Trip.HurtCar(S.Info->CarDamage * TripSettings::Contact * TripSettings::JumpHits * (.7f + .23f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
+				Trip.HurtCar(S.Info->CarDamage * TripSettings::Contact * TripSettings::JumpHits * (.42f + .24f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
 				Trip.Buggy->Shake(.12f);
 				Trip.Effects->Foam(S.Pos + FVector(Way.X * 40., Way.Y * 40., 90.), .45f);
 			}
@@ -394,7 +394,7 @@ void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
 		const FVector2f Way(FMath::Cos(A), FMath::Sin(A)), Start = Soon(Trip, 2.2f) - Way * 4400.f;
 		FBossWave W;
 		W.Boss = "Tide"; W.At = Start; W.Way = Way; W.Speed = 20.f; W.Reach = 95.f; W.Width = 24.f; W.Pos = FVector(Start.X, Start.Y, Trip.FloorAt(Start));
-		W.CarDamage = 11.f * TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip);
+		W.CarDamage = 11.f * TripSettings::Danger * (.72f + .078f * Trip.Heat()) * LateHits(Trip);
 		Trip.Surfers->SendWave(W);
 		Lane(Trip, Start, Way, 9500.f, 1200.f, 1.5f, "Tide", 0);
 	}
@@ -421,6 +421,8 @@ void FTripFoes::Sent(ARoadTrip& Trip, FSurfer& S)
 	default: break;
 	}
 }
+
+float FTripFoes::LateHits(const ARoadTrip& Trip) const { return FMath::Pow(1.15f, Late(Trip)) * (1.f + TripSettings::Bite * FMath::Max(Trip.Heat() - 4.f, 0.f)); }
 
 void FTripFoes::Gone(ARoadTrip& Trip, const FTripMind& M, const FSurfer* S)
 {

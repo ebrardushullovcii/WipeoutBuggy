@@ -107,6 +107,7 @@ namespace SoundFile
 			{
 				M->StartRecording(nullptr, Seconds + 1.f);
 				Step = EStep::Records;
+				UE_LOG(LogSoundFile, Display, TEXT("SoundFile: begins at %.4f of the game's clock"), FApp::GetCurrentTime());
 				// Films without speakers use the same place, and theirs was first.
 				if (!USoundBoard::Heard) USoundBoard::Heard = [](const FString& Name, const FVector*, float, float) { if (Step == EStep::Records) Began.Emplace(float(Taped), Name); };
 				return true;

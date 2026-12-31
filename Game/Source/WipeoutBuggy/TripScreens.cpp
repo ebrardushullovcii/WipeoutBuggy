@@ -175,8 +175,8 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 			if (G.bDone) P.Piece(TEXT("check"), At + FVector2f(806, 50), { 44, 44 });
 			else
 			{
-				P.Bar(At + FVector2f(620, 62), { 244, 22 }, G.Now / FMath::Max(G.Need, .001f), Mustard, 8, true);
-				P.Text(FString::Printf(TEXT("%s / %s"), *Tally(G.Now, FMath::Frac(G.Need) > .01f), *Tally(G.Need, FMath::Frac(G.Need) > .01f)), At + FVector2f(742, 84), EFont::Bold, 17, Cream, EAlign::Center);
+				P.Bar(At + FVector2f(620, 52), { 244, 22 }, G.Now / FMath::Max(G.Need, .001f), Mustard, 8, true);
+				P.Text(FString::Printf(TEXT("%s / %s"), *Tally(G.Now, FMath::Frac(G.Need) > .01f), *Tally(G.Need, FMath::Frac(G.Need) > .01f)), At + FVector2f(742, 76), EFont::Bold, 19, Cream, EAlign::Center);
 			}
 		}
 		P.Text(FString::Printf(TEXT("%d of %d done"), Done, All.Num()), { Mid, H - 118.f }, EFont::Sign, 30, Mustard, EAlign::Center, 4);

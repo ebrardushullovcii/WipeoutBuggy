@@ -335,13 +335,22 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	const float Up = EaseOut(T / .5f);
 	for (int32 i = 0; i < 3; ++i) { const float A = FGameSettings::Live.bCalm ? .4f : FMath::Frac(Now / 2.4 + i / 3.); P.Circle({ 330.f + i * 170, H - 480 - A * 420 }, (70 + 25 * i) * (.4f + A * 1.3f), Hex(0x33424F, .8f * (1 - A))); }
 	P.Image(TEXT("buggy"), { 60, H - 30 - 769 + (1 - Up) * 60 }, { 900, 769 }, FLinearColor::White, 172);
-	float RewardY = 124.f;
-	for (const FTripGoal& G : Book.Fresh())
+	// What the wreck still got you, on the plates of the finish. They come one after the other.
+	const TArray<FTripGoal> Got = Book.Fresh();
+	const int32 New = Got.Num(), Fits = New > 5 ? 4 : New;
+	for (int32 i = 0; i < FMath::Min(New, Fits + 1); ++i)
 	{
-		if (RewardY > 400.f) break;
-		const FString Line = TripSettings::bChallenges ? G.Opens : G.Title;
-		P.Text(Line, { 52, RewardY }, EFont::Sign, Fit(Line, EFont::Sign, 34, 760.f), Mustard, EAlign::Left, 5);
-		RewardY += 54.f;
+		const float In = EaseOut(FMath::Clamp((T - .5f - .14f * i) / .3f, 0.f, 1.f));
+		if (In <= 0.f) break;
+		const FTripGoal& G = Got[FMath::Min(i, New - 1)];
+		const FString Line = i == Fits ? FString::Printf(TEXT("%d more"), New - Fits) : TripSettings::bChallenges ? G.Opens : G.Title;
+		const float Px = Fit(Line, EFont::Sign, 30, 600.f), SW = Measure(Line, Font(EFont::Sign, Px)).X;
+		const FVector2f Spot(40.f - (1.f - In) * 260.f, 118.f + i * 78.f);
+		const FPainter Q = P.Faded(In);
+		Q.Plate(EPlate::Mustard, Spot, { SW + 112, 68 });
+		Q.Star(Spot + FVector2f(38, 34), 19, Cream);
+		Q.Text(Line, Spot + FVector2f(74, 34 - Px * .66f), EFont::Sign, Px, Ink);
+		P.Layer = FMath::Max(P.Layer, Q.Layer);
 	}
 
 	float Y, An; Drop(T / .75f, Y, An);

@@ -73,7 +73,7 @@ public:
 			Ball.Target = Pick->Id;
 			Ball.From = Ball.At = Origin;
 			Ball.To = Pick->Pos;
-			Ball.Radius = FMath::Min(FMath::Max(W.Radius, 40.f), AArsenal::BallLargest * 100.f);
+			Ball.Radius = FMath::Min(FMath::Max(W.Radius, 40.f), Arms->BallMost() * 100.f);
 			Ball.Flight = FMath::Clamp(float(FVector::Dist2D(Origin, Pick->Pos)) / 3200.f, 0.26f, 0.8f);
 			Ball.Arch = 160.f + FVector::Dist2D(Origin, Pick->Pos) * 0.22f;
 			Ball.Time = -0.13f * (i % 5) / Ball.Flight;
@@ -151,7 +151,7 @@ public:
 				if (CurRadius > 250.f) Shake(Ball.To, 0.14f);
 			}
 			++Ball.Hits;
-			Ball.Radius = FMath::Min(Ball.Radius * (1.f + BallShot.L->Grow * 0.5f), MostRadiusM * 100.f * FMath::Min(1.f + Arms->Power().Area, AArsenal::BallLargest / FMath::Max(MostRadiusM, 0.1f)));
+			Ball.Radius = FMath::Min(Ball.Radius * (1.f + BallShot.L->Grow * 0.5f), MostRadiusM * 100.f * FMath::Min(1.f + Arms->Power().Area, Arms->BallMost() / FMath::Max(MostRadiusM, 0.1f)));
 			FSurfer* NextTarget = Ball.Hits < BallShot.Bounces
 				? Choose(Near(FlatP, 1200.f, BallShot), 10, [&](const FSurfer& Other) { return float(Around(Other.Flat(), CurRadius + 100.f)) - (FVector2f::Distance(Other.Flat(), FlatP) < CurRadius ? 100.f : 0.f); })
 				: nullptr;

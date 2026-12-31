@@ -115,8 +115,8 @@ private:
 	/** The round's signs. Nobody sees this one itself: it only lends its paint. */
 	TSharedPtr<SRoundScreens> Signs;
 	FTripTips Tips;
-	float FrameTime = .016f, ShownLevel = 0.f, ForecastLeft = 0.f;
-	FString ForecastWas;
+	float FrameTime = .016f, ShownLevel = 0.f, ForecastLeft = 0.f, ForecastQuiet = 0.f;
+	bool bBorderWas = false;
 	mutable FName CardWas;
 
 	bool IsReady() const { return Trip.IsValid() && Trip->Land && Trip->Car() && Trip->Loot() && Trip->Arms(); }
@@ -138,7 +138,7 @@ private:
 	void Watch(const ARoadTrip& R)
 	{
 		SRoundScreens& S = *Signs;
-		if (S.SeenSerial != R.Serial) { S.SeenSerial = R.Serial; S.Signs.Reset(); S.BoostWas = R.Car()->GetState().Boost; ForecastWas = R.Forecast; ForecastLeft = 0.f; Tips.Reset(); }
+		if (S.SeenSerial != R.Serial) { S.SeenSerial = R.Serial; S.Signs.Reset(); S.BoostWas = R.Car()->GetState().Boost; bBorderWas = R.bBorder; ForecastLeft = 0.f; Tips.Reset(); }
 		S.WatchCar();
 		float Wait;
 		const float Next = NextBoss(R, Wait);
@@ -150,17 +150,17 @@ private:
 		uint32 Stunts = 0;
 		for (const FTripHas& One : R.Meta.Stunted) Stunts = HashCombine(Stunts, HashCombine(GetTypeHash(One.Name), One.Count));
 		S.Signs.Watch(ESign::Item, Stunts);
-		if (R.Forecast != ForecastWas) { ForecastWas = R.Forecast; ForecastLeft = ESign::Stay; }
+		if (R.bBorder != bBorderWas) { bBorderWas = R.bBorder; if (!bBorderWas) ForecastLeft = FMath::Min(ForecastLeft, .5f); else if (R.BossId == 0 && ForecastQuiet <= 0.f) { ForecastLeft = ESign::Stay; ForecastQuiet = 40.f; } } // only where there is something to choose
 		const bool bDrives = !IsStopped(R) && !R.Pages.IsOpen() && !R.Loot()->IsPicking();
-		if (bDrives) { ForecastLeft -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f && R.BossId == 0); } // nobody reads tips while a boss is after them
+		if (bDrives) { ForecastLeft -= S.Dt; ForecastQuiet -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f && R.BossId == 0); } // nobody reads tips while a boss is after them
 		S.Signs.Step(S.Viewer.Get(), S.Dt, bDrives);
 
 		S.MoreArrows.Reset();
 		if (const FSurfer* Thief = R.Crowd()->Find(R.HuntId)) S.MoreArrows.Add({ { 100, Thief->Id }, Thief->Pos, 100.f, 220.f, TEXT("edge-warn"), TEXT("chest"), TEXT("Thief"), 1 });
-		if (!R.StopName.IsEmpty() && R.StopHeld <= 0.f)
+		if (!R.StopName.IsEmpty() && R.StopHeld <= 0.f && (R.BossId == 0 || R.bNeedsFix))
 		{
 			const float Way = FMath::DegreesToRadians(float(R.Car()->GetActorRotation().Yaw) + R.StopTurn);
-			S.MoreArrows.Add({ { 101, 0 }, R.Car()->GetActorLocation() + FVector(FMath::Cos(Way), FMath::Sin(Way), 0.) * (R.StopMetres * 100.f + 1500.f), 900.f, 900.f, TEXT("edge-loot"), TEXT("scenic-route"), FString::Printf(TEXT("%d m"), FMath::RoundToInt(R.StopMetres)), 5 });
+			S.MoreArrows.Add({ { 101, 0 }, R.Car()->GetActorLocation() + FVector(FMath::Cos(Way), FMath::Sin(Way), 0.) * (R.StopMetres * 100.f + 1500.f), 900.f, 900.f, R.bNeedsFix ? TEXT("edge-warn") : TEXT("edge-loot"), R.bNeedsFix ? TEXT("repair") : TEXT("scenic-route"), (R.bNeedsFix ? TEXT("Repairs ") : TEXT("")) + FString::Printf(TEXT("%d m"), FMath::RoundToInt(R.StopMetres)), R.bNeedsFix ? 0 : 5 });
 		}
 	}
 
@@ -179,7 +179,8 @@ private:
 		Hits(P, R);
 		// Top left: the clock and the next boss, and one note below
 		if (!FSpeedLab::bHideHudWave) On(TopLeft, 0.f, Few.Shown(ESign::Wave), [&](const FPainter& Q) { Clock(Q, R); });
-		if (!FSpeedLab::bHideHudChests) Note(P, R, (28.f + 76.f * Few.Room(ESign::Wave)) * K, Few.IsPeeking());
+		if (!FSpeedLab::bHideHudBoss && R.Moment.SignLeft > 0.f) Boss(P, R);
+		else if (!FSpeedLab::bHideHudChests) Note(P, R, (28.f + 76.f * Few.Room(ESign::Wave)) * K, Few.IsPeeking());
 		// Top middle: the boss, where a round has him below the tank
 		if (!FSpeedLab::bHideHudBoss) On(Top, -(R.TankLook() >= 2 ? 216.f : 144.f), 1.f, [&](const FPainter& Q) { S.BossBar(Q); });
 		// Bottom left: the car
@@ -207,13 +208,14 @@ private:
 			if (!FSpeedLab::bNoNumbers) On(LowRight, 206.f - Rows - (R.Meta.Stunted.Num() ? 104.f : 0.f), 1.f, [&](const FPainter& Q) { S.Evolved(Q); });
 		}
 		if (R.StopHeld > 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { S.Underway(Q, R.StopName, TripSettings::Hold - R.StopHeld, R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); });
-		else if (!Tips.Now().IsEmpty()) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { Tip(Q, Tips.Now()); });
+		else if (!Tips.Now().IsEmpty() && R.Moment.SignLeft <= 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { Tip(Q, Tips.Now()); });
 		if (bAll) On({ 0.f, .5f }, 0.f, 1.f, [&](const FPainter& Q) { Rules(Q, R); });
 
 		// What stands in the world and where to find it, exactly like in a round
 		if (EdgeGuide::bFollowCamera && S.NoteLow > 0.f) S.ChestTagBoxes.Add(FBox2f(FVector2f(0, 0), FVector2f(S.NoteRight + 8.f, S.NoteLow + 8.f)));
 		if (EdgeGuide::bFollowCamera) S.ChestTagBoxes.Append(S.SignsCovered);
 		if (!FSpeedLab::bHideHudChests) S.CarrierTags(P);
+		S.MostChestTags = R.BossId ? 0 : TripSettings::ChestTags;
 		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) S.ChestTags(P);
 		if (!FSpeedLab::bHideHudEdges) S.Edges(P);
 	}
@@ -235,6 +237,25 @@ private:
 		P.Image(Boss ? SRoundScreens::EnemyIcon(Boss->Info->Name) : TEXT("enemy-boss"), At + FVector2f(X, 7.f), { 46.f, 46.f });
 		P.Text(Boss ? FString(TEXT("here")) : Stopwatch(Left), At + FVector2f(X + 54.f, 7.f), EFont::Black, 36, !Boss && Left < 15.f ? Mustard : Cream);
 		P.Fill(At + FVector2f(14.f, 55.f), { (Wide - 28.f) * (Boss ? 1.f : FMath::Clamp(1.f - Left / Wait, 0.f, 1.f)), 4.f }, Boss ? Red : Mustard, 2.f);
+	}
+
+	/** A boss comes or is beaten: the one sign in a trip that is big and in the middle. It drops in below the car, because the boss himself is above it, stays two seconds and goes. */
+	void Boss(const FPainter& P, const ARoadTrip& R) const
+	{
+		const auto& M = R.Moment;
+		const float W = S().W, Age = (M.bGood ? 2.2f : 2.6f) - M.SignLeft, In = Pop(Age / .3f), Out = FMath::Clamp(M.SignLeft / .22f, 0.f, 1.f);
+		const FString Title = M.Title.ToUpper();
+		const float Wide = FMath::Max(Measure(Title, Font(EFont::Sign, 84)).X, Measure(M.Line, Font(EFont::Black, 38)).X) + 290.f, High = 196.f;
+		// Beside the health and the level, however narrow the window is.
+		const float Size = FMath::Min(.8f, (W - 660.f) / Wide);
+		const FVector2f Middle(FMath::Max(W * .5f, 640.f + Wide * Size * .5f), S().H - 40.f - High * .5f), At = Middle - FVector2f(Wide, High) * .5f;
+		S().Covers(Middle - FVector2f(Wide, High) * (Size * .5f), FVector2f(Wide, High) * Size);
+		const FPainter Q = P.Group(At, { Wide, High }, Size * FMath::Lerp(1.7f, 1.f, In) * (.9f + .1f * Out), M.bGood ? -1.2f : 1.2f, { .5f, .5f }).Faded(FMath::Min(FMath::Clamp(Age / .12f, 0.f, 1.f), Out));
+		Q.Plate(M.bMerge ? EPlate::Navy : M.bGood ? EPlate::Teal : EPlate::Red, { 0.f, 0.f }, { Wide, High });
+		Q.Image(M.bMerge ? FLootScreen::Icon(M.Who) : SRoundScreens::EnemyIcon(M.Who), { 34.f, 18.f }, { 160.f, 160.f });
+		Q.Text(Title, { 224.f, 28.f }, EFont::Sign, 84, M.bMerge ? Hex(0xD3AEFF) : Mustard);
+		Q.Text(M.Line, { 228.f, 130.f }, EFont::Black, 38, Cream);
+		P.Layer = Q.Layer;
 	}
 
 	/** One thing to say, on the round's plate in the corner: news first, otherwise the land that comes. */
@@ -386,7 +407,7 @@ private:
 			Q.Line(Arc, Ink, Thick + 8.f); Q.Line(Arc, Danger, Thick);
 			P.Layer = Q.Layer;
 		}
-		if (Sum > 0.f) P.EdgeGlow({ S().W, S().H }, 190.f, Danger.CopyWithNewOpacity(FMath::Min(.12f + Sum * 3.f, .6f) * Fresh * FMath::Min(Clear, 1.f)));
+		if (Sum > .03f) P.EdgeGlow({ S().W, S().H }, 190.f, Danger.CopyWithNewOpacity(FMath::Min((Sum - .03f) * 3.f, .6f) * Fresh * FMath::Min(Clear, 1.f)));
 	}
 	/** How much the last hits took, right at the life ring. */
 	void Lost(const FPainter& P, const ARoadTrip& R) const

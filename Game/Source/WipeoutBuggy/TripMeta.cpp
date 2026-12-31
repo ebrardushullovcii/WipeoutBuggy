@@ -60,7 +60,7 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	for (const FName E : Trip.Weapons->Load.EffectNames()) if (!Allowed(E)) Trip.Weapons->Load.ThrownOut.Add(E);
 	if (const FTripPart* P = TripCards::Find(FirstStunt)) Add(Stunted, P->Name, 1);
 	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
-	if (Shop.FindRef("SecondSpare") > 0.f) Add(Souvenirs, "SecondSpare", 1);
+	if (Shop.FindRef("SecondSpare") > 0.f || (TripSettings::bFirstSpare && FTripBook::Get().IsBeginner())) Add(Souvenirs, "SecondSpare", 1);
 	Trip.Xp += FMath::RoundToInt(Shop.FindRef("HeadStart") * Trip.Need());
 	RankWas = Trip.Rank; KillsWas = Trip.News.Kills; ChestsWas = Trip.Chests->Opened; XpWas = Trip.News.XpEarned;
 	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();

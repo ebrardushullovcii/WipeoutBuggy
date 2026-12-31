@@ -119,6 +119,8 @@ namespace TripGround
 		FLandThing Thing;
 		TArray<UStaticMeshComponent*> Parts;
 		UCapsuleComponent* Pillar = nullptr;
+		/** Below 1 while it makes room for the camera. */
+		float Size = 1.f, Hold = 0.f;
 	};
 
 	struct FPillar
@@ -356,6 +358,23 @@ namespace TripGround
 			}
 		}
 
+		/** A house, a rock or a parked plane between the camera and the car, or around the camera. A corner or a wing tip doesn't count. Eye and To are where T counts from. */
+		bool Hides(const FLandThing& T, const FVector& Eye, const FVector& To) const
+		{
+			for (int32 Part = 0; Part < Models[T.Model].Num(); ++Part)
+			{
+				const UStaticMesh* M = Models[T.Model][Part].Get();
+				if (!M) continue;
+				const FTransform X = Stand(T, Part);
+				const FBox B = M->GetBoundingBox();
+				const FVector A = X.InverseTransformPosition(Eye), E = X.InverseTransformPosition(Eye + To), Mid = B.GetCenter(), Half = B.GetExtent();
+				if (B.ExpandBy(120. / FMath::Max(T.Scale, .01f)).IsInside(A)) return true;
+				const FVector Core(Half.X * .65, Half.Y * .65, Half.Z);
+				if (FMath::LineBoxIntersection(FBox(Mid - Core, Mid + Core), A, E, E - A)) return true;
+			}
+			return false;
+		}
+
 		/** What stands between the camera and the car, or around the camera, shrinks out of the way for a moment. */
 		void ClearView(const FVector& Car, float Dt)
 		{
@@ -374,7 +393,17 @@ namespace TripGround
 				for (int32 i = 0; i < P->Things.Num(); ++i)
 				{
 					const FLandThing& T = P->Things[i];
-					if (Things->Models()[T.Model].Kind != FLandModel::EKind::Small || FVector2D(T.At - From).SizeSquared() > FMath::Square(Way + 800.) || P->Down.Contains(i)) continue;
+					const FLandModel::EKind Kind = Things->Models()[T.Model].Kind;
+					const bool bBig = Kind == FLandModel::EKind::Big;
+					if ((!bBig && Kind != FLandModel::EKind::Small) || FVector2D(T.At - From).SizeSquared() > FMath::Square(Way + (bBig ? 2500. : 800.)) || P->Down.Contains(i)) continue;
+					if (bBig)
+					{
+						if (!Hides(T, From, To)) continue;
+						FShy* House = Shy.FindByPredicate([&](const FShy& F) { return F.Tile == K && F.Slot == i; });
+						if (!House) { House = &Shy.AddDefaulted_GetRef(); House->Tile = K; House->Slot = i; }
+						House->Hold = .6f;
+						continue;
+					}
 					const FVector S = T.At - From;
 					const double Along = FMath::Clamp((S.X * To.X + S.Y * To.Y) / FMath::Max(To.X * To.X + To.Y * To.Y, 1.), 0., 1.), Off = FVector2D(S - To * Along).Size(), Up = To.Z * Along - S.Z;
 					double Wide = 0., High = 0.;
@@ -389,6 +418,18 @@ namespace TripGround
 					if (!Known) { Known = &Shy.AddDefaulted_GetRef(); Known->Tile = K; Known->Slot = i; }
 					Known->Hold = .4f;
 				}
+			}
+			for (TPair<FIntPoint, FSightPiece>& Pair : Sights)
+			{
+				FSightPiece& P = Pair.Value;
+				P.Hold -= Dt;
+				if (Way > 200. && Way < 4000. && FVector2D(P.Thing.At - Car).SizeSquared() < FMath::Square(Way + 5000.) && Hides(P.Thing, Eye, To)) P.Hold = .8f;
+				const float Was = P.Size;
+				P.Size = FMath::Clamp(P.Size + (P.Hold > 0.f ? -6.f : 2.5f) * Dt, .02f, 1.f);
+				if (P.Size == Was) continue;
+				FLandThing T = P.Thing;
+				T.Scale *= P.Size;
+				for (int32 Part = 0, Of = 0; Part < Models[T.Model].Num(); ++Part) if (Models[T.Model][Part].Get() && P.Parts.IsValidIndex(Of)) P.Parts[Of++]->SetWorldTransform(Stand(T, Part));
 			}
 			for (int32 i = Shy.Num() - 1; i >= 0; --i)
 			{

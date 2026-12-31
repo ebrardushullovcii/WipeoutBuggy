@@ -103,6 +103,7 @@ void ARoadTrip::ChangeLand(float Dt)
 	if ((NextForecast -= Dt) <= 0.f)
 	{
 		NextForecast = .5f;
+		bBorder = Land->ZoneAt(FVector2D(Ahead(130.f, 0.f))).Name != Zone.Name;
 		const auto& Left = Land->ZoneAt(FVector2D(Ahead(260.f, -200.f)));
 		const auto& Right = Land->ZoneAt(FVector2D(Ahead(260.f, 200.f)));
 		Forecast = Left.Name == Right.Name ? TEXT("Ahead   ") + Left.DisplayName :
@@ -164,5 +165,6 @@ void ARoadTrip::ChangeLand(float Dt)
 	Buggy->SetPlace(Forces);
 	Buggy->SetThrough(Through);
 	if (const int32 Trees = Ground->TakeKnocked()) Buggy->AddBoost(Trees * TripSettings::Knock);
+	Weapons->BallCap = TripSettings::Ball * .5f;
 	StopStep(Dt);
 }

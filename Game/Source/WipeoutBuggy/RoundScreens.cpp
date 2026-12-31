@@ -1418,8 +1418,10 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 	TArray<const FChest*> Order;
 	for (const FChest& Box : Round->Loot()->Chests()) Order.Add(&Box);
 	Order.StableSort([&Eye](const FChest& A, const FChest& B) { return FVector::DistSquared(A.At, Eye) < FVector::DistSquared(B.At, Eye); });
+	int32 Tagged = 0;
 	for (const FChest* Box : Order)
 	{
+		if (Tagged >= MostChestTags) break;
 		const FChest& C = *Box;
 		FVector2f S;
 		if (C.bLeaving || !C.bLanded) continue;
@@ -1433,6 +1435,7 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 			}
 		}
 		else if (((C.At - Eye) | Look) < 0. || !Project(C.At + FVector(0, 0, 330), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
+		++Tagged;
 		const float Left = Round->Loot()->SecondsLeft(C), Size = FMath::Clamp(60.f * 6000.f / FMath::Max(float(FVector::Dist(C.At, Eye)), 1.f), 44.f, 74.f) * (FCalmScreen::IsOn() ? .8f : 1.f);
 		const bool bHurry = Left < 10.f;
 		const float Hop = bHurry ? FMath::Abs(FMath::Sin(Now * 7.0)) * 10.f : 3.f * FMath::Sin(Now * 3.0);

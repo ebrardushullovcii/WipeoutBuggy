@@ -96,6 +96,8 @@ public:
 
 	// ---- for the trip
 	bool IsOpen(FName Kind, FName Name) const;
+	/** One of the first few trips, and no more than one boss beaten in any. The car is saved once then. */
+	bool IsBeginner() const { return Totals.FindRef("Trips") < 5.f && Bests.FindRef("Bosses") < 2.f; }
 	/** Reads what this trip has counted. True when a challenge was met just now, and it's in Out. */
 	bool Look(const TMap<FName, float>& Trip, FTripGoal& Out);
 	void Begin();

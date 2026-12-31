@@ -53,6 +53,8 @@ struct FTripBot
 				}
 				if (Who != "ram") for (const FXpDrop& D : Trip.Stars()) { const FVector2f To = FVector2f(D.At.X, D.At.Y) - P; const float L = To.Size(); if (L < 3000.f && L > 100.f) Worth += .5f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .93f) * 14.f * 800.f / (L + 500.f); }
 				if (Who == "player") for (const FChest& B : Trip.Loot()->Chests()) { const FVector2f To = FVector2f(B.At.X, B.At.Y) - P; const float L = To.Size(); if (L < 9000.f && L > 100.f) Worth += 3.f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .8f) * 5.f; }
+				// In bad shape he goes where the car gets fixed, and stays there.
+				if ((Who == "good" || Who == "player") && Trip.bNeedsFix && !Trip.StopName.IsEmpty() && Trip.StopMetres < 350.f) Worth += 2.5f * FMath::Cos(k * .22f - FMath::DegreesToRadians(Trip.StopTurn));
 				if (Worth > Best) { Best = Worth; Steer = k * .25f; }
 			}
 		}
