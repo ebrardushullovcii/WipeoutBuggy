@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "Components/PrimitiveComponent.h"
 #include "FxField.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
 
@@ -325,7 +326,7 @@ private:
 		if (!O || !O->IsBroken())
 		{
 			Wet = nullptr;
-			for (const TObjectPtr<ATowerActor>& X : R.AllTowers()) if (X && X->IsBroken() && FVector::Dist2D(X->GetActorLocation(), T.GetActorLocation()) < Cm("RainyRadius")) { Wet = X.Get(); WetSince = Now(); break; }
+			for (const TObjectPtr<ATowerActor>& X : R.AllTowers()) if (X && !MergedTowers::Whole(R, *X) && X->IsBroken() && FVector::Dist2D(X->GetActorLocation(), T.GetActorLocation()) < Cm("RainyRadius")) { Wet = X.Get(); WetSince = Now(); break; }
 			return;
 		}
 		if (Now() - WetSince < RainWait) return;

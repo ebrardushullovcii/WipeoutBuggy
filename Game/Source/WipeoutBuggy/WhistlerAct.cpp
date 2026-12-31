@@ -3,6 +3,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "MergedTowers.h"
 #include "PropArt.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
@@ -208,7 +209,7 @@ public:
 		const bool bEverywhere = T.Stat("RingAnywhere") > 0.f;
 		for (ATowerActor* O : R.AllTowers())
 		{
-			if (O == &T || (!bEverywhere && FVector::Dist2D(O->GetActorLocation(), T.GetActorLocation()) > T.Stat("RepairRadius") * 100.f)) continue;
+			if (O == &T || MergedTowers::Whole(R, *O) || (!bEverywhere && FVector::Dist2D(O->GetActorLocation(), T.GetActorLocation()) > T.Stat("RepairRadius") * 100.f)) continue;
 			if (O->IsBroken()) { if (T.Every("repair", T.Stat("RepairEvery", 18.f))) { PatchUp(*O); if (bEverywhere) Send(O->GetActorLocation(), 4.0); } }
 			else if (const float Heal = T.Stat("HealPerSecond"); Heal > 0.f && O->Health < O->MaxHealth) O->Health = FMath::Min(O->Health + Heal * Dt, O->MaxHealth);
 		}
@@ -882,7 +883,7 @@ private:
 			Car->PlaceAt(FVector(P.X, P.Y, C->Ground(P, T.GetActorLocation().Z + 400.f)), FVector(F.X, F.Y, 0));
 			Car->Toss(FVector(0, 0, HoistPull * Hoist * 0.5f));
 			HeliAt = Car->GetActorLocation() + FVector(0, 0, 900); HeliYaw = YawOf(F);
-			for (ATowerActor* O : R.AllTowers()) if (O != &T && O->IsKnockedOut()) PatchUp(*O);
+			for (ATowerActor* O : R.AllTowers()) if (O != &T && !MergedTowers::Whole(R, *O) && O->IsBroken()) PatchUp(*O);
 			return;
 		}
 		HoistTime += Dt;

@@ -5052,6 +5052,82 @@ namespace
 		Expect(Merged->IsBroken() && Cannon->IsBroken() && Decoy->IsBroken(), "merged_dmg: combined lethal damage on half and whole must knock out merged tower");
 	}
 
+	static void TestMergedTowerWhistlerHealAndRepair()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 603, "merged_whistler");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Freezer", SiteA, SiteB);
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "merged_whistler: no sites"); return; }
+		ATowerActor* TA = Round->Build(SiteA, "WaterCannon");
+		ATowerActor* TB = Round->Build(SiteB, "Freezer");
+		if (!TA || !TB) { Expect(false, "merged_whistler: build failed"); return; }
+		while (TA->Tier[0] < 6 && TA->CanUpgrade(0)) TA->Upgrade(0);
+		while (TB->Tier[0] < 6 && TB->CanUpgrade(0)) TB->Upgrade(0);
+		Round->LinkTowers();
+		ATowerActor* Merged = MergedTowers::Merge(*Round, *TA, *TB);
+		if (!Merged) { Expect(false, "merged_whistler: merge failed"); return; }
+
+		const FVector Mid = Merged->GetActorLocation();
+		ATowerActor* Whistler = nullptr;
+		for (int32 s = 0; s < Round->Map().Sites.Num() && !Whistler; ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "LifeguardPost") &&
+				FVector::Dist2D(Round->Map().Sites[s].Where, Mid) < 2500.f)
+				Whistler = Round->Build(s, "LifeguardPost");
+		}
+		for (float Rad = 1600.f; Rad <= 2600.f && !Whistler; Rad += 250.f)
+			for (int32 k = 0; k < 48 && !Whistler; ++k)
+			{
+				const FBuildSpot Sp = FBuildRules::Check(*Round, FVector2f(Mid.X + FMath::Cos(k * PI / 24.f) * Rad, Mid.Y + FMath::Sin(k * PI / 24.f) * Rad), "LifeguardPost");
+				if (Sp.bOk && Sp.Square == INDEX_NONE) Whistler = Round->BuildAt(Sp, "LifeguardPost");
+			}
+		if (!Whistler) { Expect(false, "merged_whistler: built Whistler beside merged tower"); return; }
+		Whistler->Upgrade(1); // Rescue 1 -> HealPerSecond = 2
+		const float HealRate = Whistler->Stat("HealPerSecond");
+		Expect(HealRate > 0.f && FVector::Dist2D(Whistler->GetActorLocation(), Mid) <= Whistler->Stat("RepairRadius") * 100.f,
+			"merged_whistler: Whistler within RepairRadius");
+
+		World->Step(1.f / 60.f);
+		Merged->HurtTower(120.f);
+		World->Step(1.f / 60.f);
+		const float StartHp = Merged->Health;
+		StepWorld(World, 2.0f);
+		const float Gained = Merged->Health - StartHp;
+		Expect(Gained > HealRate * 1.5f && Gained <= HealRate * 2.0f * 1.25f,
+			"merged_whistler: Whistler heal rate on merged tower wrong (expected ~" + std::to_string(HealRate * 2.f) + ", got " + std::to_string(Gained) + ")");
+
+		const float BeforeHit = Merged->Health;
+		Merged->HurtTower(80.f);
+		World->Step(1.f / 60.f);
+		Expect(Merged->Health < BeforeHit - 60.f, "merged_whistler: direct hit erased while Whistler heals");
+
+		Merged->HurtTower(Merged->MaxHealth + 100.f);
+		Expect(Merged->IsBroken() && TA->IsBroken() && TB->IsBroken(), "merged_whistler: all three knocked out");
+		TA->Repair();
+		Expect(!Merged->IsBroken() && !TB->IsBroken(), "merged_whistler: repairing hidden half must repair Whole and other half");
+
+		while (Whistler->Tier[1] < 6 && Whistler->CanUpgrade(1)) Whistler->Upgrade(1);
+		Car->DriveThis("TowTruck"); Round->ResetTrick(); FTow::Forget();
+		int32 TowSite = INDEX_NONE;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "WaterCannon")) { TowSite = s; break; }
+		ATowerActor* Towed = TowSite != INDEX_NONE ? Round->Build(TowSite, "WaterCannon") : nullptr;
+		if (Towed && FTow::Hook(*Round, *Towed))
+		{
+			const int32 RepairsBefore = FWhistler::Repairs;
+			Round->HurtCar(Round->Health + 1000.f); // triggers Rescue 6 BringBack
+			StepWorld(World, 0.2f);
+			Expect(FWhistler::Repairs == RepairsBefore, "merged_whistler: Whistler BringBack repaired a healthy towed tower");
+		}
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5197,6 +5273,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
 		{ "tow_hook_forgets_in_flight_shots", TestTowHookForgetsInFlightShots },
 		{ "merged_tower_keeps_direct_damage", TestMergedTowerKeepsDirectDamage },
+		{ "merged_tower_whistler_heal_and_repair", TestMergedTowerWhistlerHealAndRepair },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
