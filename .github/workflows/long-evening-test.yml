@@ -1,0 +1,297 @@
+name: Long evening and endless tests
+
+on:
+  push:
+    branches: ['fix/long-evening']
+    paths:
+      - '.github/workflows/long-evening-test.yml'
+      - 'harness/LongPlay.cpp'
+      - 'harness/Main.cpp'
+      - 'Game/Source/**'
+      - 'data/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: long-evening-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # read draft release race-films (no writes)
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Game/Config/**
+            /Game/Source/**
+            /Game/Tools/**
+            /data/**
+            /sim/**
+            /harness/**
+
+      - name: Key defense maps
+        id: defkey
+        shell: bash
+        run: |
+          ART=(
+            /art/map-coast/map-coast.blend /art/plants/*.blend
+            /art/map-redwater/redwater-look.blend /art/map-redwater/look/plants/*.blend
+            /art/map-dam/map-dam.blend /art/plants-dam/*.blend
+            /art/map-ship/map-ship.blend
+            /art/map-corn/corn-look.blend /art/map-corn/look/plants/*.blend
+            /art/map-airport/map-airport.blend /art/map-airport/plants/*.blend
+            /art/map-ski/ski-look.blend /art/map-ski/look/plants/*.blend
+            /art/map-moon/moon-look.blend
+          )
+          paths=(sim/drive/export_world.py Game/Tools/export_art.py Game/Tools/map_settings.json
+                 Game/Tools/map_shapes.json Game/Tools/maps Game/Tools/round_scenery.csv data/race_tracks.csv)
+          for p in "${ART[@]}"; do paths+=(":(glob)${p#/}"); done
+          hash=$(git ls-files -s -z -- "${paths[@]}" | sha256sum | cut -d' ' -f1)
+          echo "key=long-evening-def-maps-v1-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore defense maps cache
+        id: defcache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/def-maps
+          key: ${{ steps.defkey.outputs.key }}
+          restore-keys: |
+            defense-maps-v1-
+            long-evening-def-maps-v1-
+
+      - name: Export defense maps on cache miss
+        if: steps.defcache.outputs.cache-hit != 'true'
+        run: |
+          printf '%s\n' \
+            /art/map-coast/map-coast.blend '/art/plants/*.blend' \
+            /art/map-redwater/redwater-look.blend '/art/map-redwater/look/plants/*.blend' \
+            /art/map-dam/map-dam.blend '/art/plants-dam/*.blend' \
+            /art/map-ship/map-ship.blend \
+            /art/map-corn/corn-look.blend '/art/map-corn/look/plants/*.blend' \
+            /art/map-airport/map-airport.blend '/art/map-airport/plants/*.blend' \
+            /art/map-ski/ski-look.blend '/art/map-ski/look/plants/*.blend' \
+            /art/map-moon/moon-look.blend | git sparse-checkout add --stdin
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+          python3 -m pip install -q uv
+          uv venv --python 3.13 /tmp/bpy-venv
+          uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+          mkdir -p /tmp/def-maps
+          for map in Coast Redwater Dam Ship Corn Airport Ski Moon; do
+            /tmp/bpy-venv/bin/python -I sim/drive/export_world.py "$map" /tmp/def-maps
+          done
+          rm -rf /tmp/def-maps/exporter /tmp/def-maps/Coast-tank.npz /tmp/bpy-venv
+
+      - name: Restore race tracks cache
+        id: racecache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/race-maps
+          key: long-evening-race-tracks-v1
+
+      - name: Download and convert long race tracks on cache miss
+        if: steps.racecache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m pip install -q numpy
+          mkdir -p /tmp/race-dl /tmp/race-maps
+          declare -A TRACKS=(
+            [SaltRush]=long5_SaltRush.tar.gz
+            [PipeDream]=long6_PipeDream.tar.gz
+            [DownTheDrain]=long8_DownTheDrain.tar.gz
+            [AbandonShip]=long5_AbandonShip.tar.gz
+            [ShortCut]=long9_ShortCut.tar.gz
+            [FinalBoardingCall]=long6_FinalBoardingCall.tar.gz
+            [BlackRun]=long8_BlackRun.tar.gz
+          )
+          for track in "${!TRACKS[@]}"; do
+            f="${TRACKS[$track]}"
+            gh release download race-films -R "$GITHUB_REPOSITORY" -p "$f" -D /tmp/race-dl
+            mkdir -p "/tmp/race-dl/$track"
+            tar xzf "/tmp/race-dl/$f" -C "/tmp/race-dl/$track"
+            folder=$(dirname "$(find "/tmp/race-dl/$track" -name layout.json | head -1)")
+            python3 harness/race_track.py "$folder" "$track" /tmp/race-maps
+          done
+          rm -rf /tmp/race-dl
+
+      - name: Install build tools
+        run: |
+          packages=()
+          compiler=$(command -v clang++-21 || command -v clang++ || true)
+          [ -n "$compiler" ] || packages+=(clang)
+          [ -f /usr/include/zlib.h ] || packages+=(zlib1g-dev)
+          command -v ccache || packages+=(ccache)
+          if (( ${#packages[@]} )); then sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends "${packages[@]}"; fi
+          echo "REAL_CXX=${compiler:-$(command -v clang++)}" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: harness-ccache-v2-${{ runner.os }}-${{ github.sha }}
+          restore-keys: harness-ccache-v2-${{ runner.os }}-
+
+      - name: Build harness
+        env:
+          MARCH: x86-64-v2
+          CCACHE_COMPILERCHECK: '%compiler% --version'
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: 'true'
+          CCACHE_COMPRESS: 'true'
+          CCACHE_MAXSIZE: 400M
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        run: |
+          mkdir -p ~/.cache/ccache /tmp/ccache-bin
+          cat > /tmp/ccache-bin/clang++ << 'SH'
+          #!/bin/sh
+          case " $* " in
+            *" -c "*|*" -x c++-header "*) exec ccache "$REAL_CXX" -Xclang -fno-pch-timestamp "$@" ;;
+            *) exec "$REAL_CXX" "$@" ;;
+          esac
+          SH
+          chmod +x /tmp/ccache-bin/clang++
+          PATH="/tmp/ccache-bin:$PATH" python3 harness/harness.py build
+          ccache -s
+
+      - name: Combine maps and upload bundle
+        run: |
+          mkdir -p /tmp/bundle/maps
+          cp /tmp/def-maps/*.bin /tmp/def-maps/*.json /tmp/bundle/maps/
+          cp /tmp/race-maps/*.bin /tmp/race-maps/*.json /tmp/bundle/maps/
+          cp harness/build/play /tmp/bundle/play
+          ls -lh /tmp/bundle/maps/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: long-evening-bundle
+          path: /tmp/bundle
+          retention-days: 2
+          compression-level: 1
+          overwrite: true
+
+  evening-5h:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Game/Config/**
+            /data/**
+            /harness/**
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: long-evening-bundle, path: /tmp/bundle }
+      - name: Run 5-hour single-process evening (rounds + races + garage + continue)
+        run: |
+          chmod +x /tmp/bundle/play
+          mkdir -p /tmp/results
+          set +e
+          HARNESS_LOG=1 HARNESS_SAVED=/tmp/saved-evening /tmp/bundle/play long-evening . /tmp/bundle/maps /tmp/results/evening.jsonl 5.0 60 | tee /tmp/results/evening.log
+          rc=${PIPESTATUS[0]}
+          ls -la /tmp/saved-evening > /tmp/results/evening-saved-files.txt 2>&1 || true
+          echo "exit_code=$rc" >> /tmp/results/evening-saved-files.txt
+          exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: res-evening-5h, path: /tmp/results, retention-days: 7, overwrite: true }
+
+  journey-average:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Game/Config/**
+            /data/**
+            /sim/**
+            /harness/**
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: long-evening-bundle, path: /tmp/bundle }
+      - name: Run complete new save from tutorial to Moon (average player)
+        env:
+          HARNESS_MAPS: /tmp/bundle/maps
+          HARNESS_BUILD: /tmp/bundle
+        run: |
+          chmod +x /tmp/bundle/play
+          mkdir -p /tmp/results
+          set +e
+          python3 -c 'import sys; sys.path.insert(0, "harness"); import harness, journey; harness.build = lambda *a, **k: None; sys.argv = ["journey.py", "--first-hour", "--player", "average", "--tries", "5", "--out", "/tmp/results/journey"]; journey.main()' | tee /tmp/results/journey.log
+          rc=${PIPESTATUS[0]}
+          ls -la /tmp/results/journey/save > /tmp/results/journey-save-files.txt 2>&1 || true
+          echo "exit_code=$rc" >> /tmp/results/journey-save-files.txt
+          exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: res-journey-average, path: /tmp/results, retention-days: 7, overwrite: true }
+
+  endless-natural:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Game/Config/**
+            /data/**
+            /harness/**
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: long-evening-bundle, path: /tmp/bundle }
+      - name: Run natural Endless across all 8 maps
+        run: |
+          chmod +x /tmp/bundle/play
+          mkdir -p /tmp/results
+          for m in Coast Redwater Dam Ship Corn Airport Ski Moon; do
+            echo "=== NATURAL ENDLESS: $m ===" | tee -a /tmp/results/endless-natural.log
+            HARNESS_LOG=1 HARNESS_SAVED="/tmp/saved-nat-$m" /tmp/bundle/play endless-map . /tmp/bundle/maps "$m" "/tmp/results/nat-$m.jsonl" natural 150 60 | tee -a /tmp/results/endless-natural.log || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: res-endless-natural, path: /tmp/results, retention-days: 7, overwrite: true }
+
+  endless-deep:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Game/Config/**
+            /data/**
+            /harness/**
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: long-evening-bundle, path: /tmp/bundle }
+      - name: Run deep Endless push across all 8 maps + math + precision
+        run: |
+          chmod +x /tmp/bundle/play
+          mkdir -p /tmp/results
+          HARNESS_LOG=1 /tmp/bundle/play long-precision . /tmp/bundle/maps /tmp/results/precision.jsonl | tee /tmp/results/endless-deep.log
+          HARNESS_LOG=1 /tmp/bundle/play endless-math . /tmp/bundle/maps /tmp/results/math.jsonl | tee -a /tmp/results/endless-deep.log
+          for m in Coast Redwater Dam Ship Corn Airport Ski Moon; do
+            echo "=== DEEP ENDLESS: $m ===" | tee -a /tmp/results/endless-deep.log
+            HARNESS_LOG=1 HARNESS_SAVED="/tmp/saved-god-$m" /tmp/bundle/play endless-map . /tmp/bundle/maps "$m" "/tmp/results/god-$m.jsonl" god 220 60 | tee -a /tmp/results/endless-deep.log || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: res-endless-deep, path: /tmp/results, retention-days: 7, overwrite: true }
