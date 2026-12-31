@@ -260,9 +260,6 @@ struct FSurfer
 	double GroggyUntil = -1.;
 	float WalkShare(double Clock) const { return (1.f - Slowed(Clock)) * (Clock < GroggyUntil ? .5f : 1.f); }
 	FVector2f CrestCentre = FVector2f::ZeroVector, CrestSlot = FVector2f::ZeroVector;
-	/** Phone-only lookahead cache for breaking-wave obstacle traces (unused on PC). */
-	FVector2f CrestClearDir = FVector2f::ZeroVector;
-	float CrestClearLeft = 0.f;
 	double SoftUntil = -1.;
 	FVector2f RideTo = FVector2f::ZeroVector;
 	float RideSide = 0.f;

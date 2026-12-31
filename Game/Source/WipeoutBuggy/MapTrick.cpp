@@ -1,5 +1,7 @@
 // The shared part of all maps' tricks: the clock of the big event, plain shapes, and handing the car its forces. The guide is docs/map-tricks.md.
 #include "MapTrick.h"
+#include "Kismet/GameplayStatics.h"
+#include "PhoneCpu.h"
 #include "FrameCost.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -148,6 +150,14 @@ void FMapTrick::Place(UStaticMeshComponent* Solid, const FTransform& At, bool bT
 {
 	if (!Solid) return;
 	const bool bWas = Solid->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+	if (bThere && FPhoneCpu::Physics())
+	{
+		if (const APawn* Car = UGameplayStatics::GetPlayerPawn(Home->GetWorld(), 0))
+		{
+			const double MaxD = bWas ? 5500.0 : 4500.0;
+			if (FVector::DistSquared(Car->GetActorLocation(), At.GetLocation()) > MaxD * MaxD) bThere = false;
+		}
+	}
 	if (!bThere && !bWas) return;
 	// It moves like something solid while it is there, and only jumps to where it appears.
 	if (bThere) Solid->SetWorldLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, bWas ? ETeleportType::None : ETeleportType::TeleportPhysics);

@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "PhoneCpu.h"
 #include "TowerFlight.h"
 #include "TowerSquares.h"
 #include "Camera/PlayerCameraManager.h"
@@ -247,6 +248,16 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
 	}
 	LoadPieces();
 	Foot = FTransform(FRotator(0, GetActorRotation().Yaw, 0), GetActorLocation());
+	if (FPhoneCpu::Physics())
+	{
+		Block->SetUsingAbsoluteRotation(true);
+		Block->SetUsingAbsoluteScale(true);
+		if (Index != INDEX_NONE && Info && Info->Name != "HermitCrab")
+		{
+			Block->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+			Block->SetMobility(EComponentMobility::Static);
+		}
+	}
 	SetBase();
 	Act = FTowerAct::For(*this);
 	ShowTiers(0, 0);
@@ -351,6 +362,13 @@ void ATowerActor::SetBase()
 bool ATowerActor::MoveTo(const FTransform& To)
 {
 	SetActorLocationAndRotation(To.GetLocation(), To.GetRotation());
+	if (Block && Block->GetAttachParent() != RootComponent)
+	{
+		const bool bWasStatic = Block->Mobility == EComponentMobility::Static;
+		if (bWasStatic) Block->SetMobility(EComponentMobility::Movable);
+		Block->SetWorldLocation(To.GetLocation() + FVector(0, 0, 690.f));
+		if (bWasStatic) Block->SetMobility(EComponentMobility::Static);
+	}
 	Foot = FTransform(FRotator(0, To.Rotator().Yaw, 0), To.GetLocation());
 	const bool bNeeds = Site && Info && Site->Base > 0.f && Info->Name != "RampTower";
 	if (Under) Under->SetVisibility(bNeeds);
@@ -374,7 +392,13 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
 	const TObjectPtr<UStaticMeshComponent>* S = Solids.Find(Name);
 	if (!S || !(*S)) return;
 	const FVector TargetLoc = GetActorLocation() + FVector(0, 0, Up);
-	if (!(*S)->GetComponentLocation().Equals(TargetLoc, 0.1)) (*S)->SetWorldLocation(TargetLoc);
+	if (!(*S)->GetComponentLocation().Equals(TargetLoc, 0.1))
+	{
+		const bool bWasStatic = (*S)->Mobility == EComponentMobility::Static;
+		if (bWasStatic) (*S)->SetMobility(EComponentMobility::Movable);
+		(*S)->SetWorldLocation(TargetLoc);
+		if (bWasStatic) (*S)->SetMobility(EComponentMobility::Static);
+	}
 	const ECollisionEnabled::Type WantCol = bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
 	if ((*S)->GetCollisionEnabled() != WantCol) (*S)->SetCollisionEnabled(WantCol);
 }
@@ -417,7 +441,9 @@ void ATowerActor::LoadPieces()
 			SolidComp->SetCastShadow(false);
 			SolidComp->SetPhysMaterialOverride(CachedWood.Get());
 			SolidComp->SetUsingAbsoluteLocation(true); SolidComp->SetUsingAbsoluteRotation(true); SolidComp->SetUsingAbsoluteScale(true);
-			SolidComp->SetupAttachment(RootComponent);
+			const bool bStaticSolid = FPhoneCpu::Physics() && Index != INDEX_NONE && Info && Info->Name != "HermitCrab";
+			if (bStaticSolid) SolidComp->SetMobility(EComponentMobility::Static);
+			else SolidComp->SetupAttachment(RootComponent);
 			SolidComp->SetWorldTransform(FTransform(GetActorRotation(), GetActorLocation()));
 			SolidComp->SetVisibility(false);
 			SolidComp->SetHiddenInGame(true);

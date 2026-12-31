@@ -68,6 +68,7 @@ ARaceDirector::ARaceDirector()
 	auto Many = [this](const TCHAR* Name)
 	{
 		auto* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
+		C->bDisableCollision = true;
 		C->SetupAttachment(RootComponent);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCanEverAffectNavigation(false);

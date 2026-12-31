@@ -41,9 +41,9 @@ namespace PhoneCpuLocal
 			[] { return FPhoneCpu::On(); },
 			[](bool b) { FPhoneCpu::Mode = b ? 1 : 0; FPhoneCpu::Refresh(); })
 			.Starts(FPhoneCpu::PlatformDefault() ? 1.0 : 0.0).EveryCar();
-		P.Switch(TEXT("Fast ground and wave-rider checks"), "PhoneCpuQueries",
-			[] { return FPhoneCpu::bQueries; },
-			[](bool b) { FPhoneCpu::bQueries = b; })
+		P.Switch(TEXT("Keep physics tree quiet"), "PhoneCpuPhysics",
+			[] { return FPhoneCpu::bPhysics; },
+			[](bool b) { FPhoneCpu::bPhysics = b; })
 			.Starts(1.0).EveryCar();
 	}, [](UWorld*) { return FPhoneCpu::PlatformDefault() || Fingers::Has() || FPhoneCpu::Mode > 0; });
 }

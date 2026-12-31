@@ -1,5 +1,41 @@
 // Names, strings, math, files, JSON and CSV for the harness. See Core.h.
 #include "Files.h"
+#include "HarnessCounters.h"
+#include <cstdlib>
+#include <new>
+
+void* operator new(std::size_t Size)
+{
+	if (FHarnessCounters::bActive.load(std::memory_order_relaxed))
+	{
+		FHarnessCounters::Allocs.fetch_add(1, std::memory_order_relaxed);
+		FHarnessCounters::AllocBytes.fetch_add(uint64_t(Size), std::memory_order_relaxed);
+	}
+	void* P = std::malloc(Size ? Size : 1);
+	if (!P) throw std::bad_alloc();
+	return P;
+}
+void* operator new(std::size_t Size, const std::nothrow_t&) noexcept
+{
+	if (FHarnessCounters::bActive.load(std::memory_order_relaxed))
+	{
+		FHarnessCounters::Allocs.fetch_add(1, std::memory_order_relaxed);
+		FHarnessCounters::AllocBytes.fetch_add(uint64_t(Size), std::memory_order_relaxed);
+	}
+	return std::malloc(Size ? Size : 1);
+}
+void operator delete(void* P) noexcept
+{
+	if (P && FHarnessCounters::bActive.load(std::memory_order_relaxed))
+		FHarnessCounters::Frees.fetch_add(1, std::memory_order_relaxed);
+	std::free(P);
+}
+void operator delete(void* P, std::size_t) noexcept
+{
+	if (P && FHarnessCounters::bActive.load(std::memory_order_relaxed))
+		FHarnessCounters::Frees.fetch_add(1, std::memory_order_relaxed);
+	std::free(P);
+}
 #include <chrono>
 #include <ctime>
 #include <dirent.h>

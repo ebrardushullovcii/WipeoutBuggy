@@ -135,6 +135,7 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod, bool bShade, bool bThi
 	// Without its see-through paint the tower stays solid.
 	if (bThin) for (int32 Idx = 0; Idx < Model->GetStaticMaterials().Num(); ++Idx) if (!Wired(Model->GetMaterial(Idx), true)) return INDEX_NONE;
 	UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(On);
+	Comp->bDisableCollision = true;
 	Comp->SetMobility(EComponentMobility::Movable);
 	Comp->SetStaticMesh(Model);
 	for (int32 Idx = 0; Idx < Comp->GetNumMaterials(); ++Idx) Comp->SetMaterial(Idx, Wired(Model->GetMaterial(Idx), bThin));

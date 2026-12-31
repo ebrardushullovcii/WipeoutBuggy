@@ -1,4 +1,5 @@
 #include "MergedArt.h"
+#include "PhoneCpu.h"
 #include "InstancePool.h"
 #include "MergedTowers.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -462,7 +463,8 @@ UStaticMeshComponent* FMergedArt::MakeSolid(FName Model, const FTransform& At) c
 	S->SetCastShadow(false);
 	S->SetPhysMaterialOverride(CachedWood.Get());
 	S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
-	S->SetupAttachment(Owner->GetRootComponent());
+	if (FPhoneCpu::Physics()) S->SetMobility(EComponentMobility::Static);
+	else S->SetupAttachment(Owner->GetRootComponent());
 	S->SetWorldTransform(FTransform(At.GetRotation(), At.GetLocation()));
 	S->SetVisibility(false);
 	S->SetHiddenInGame(true);

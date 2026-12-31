@@ -180,7 +180,7 @@ def main():
     ap.add_argument("--seed", type=int, default=745000, help="First seed")
     ap.add_argument("--workers", type=int, default=max(1, os.cpu_count() or 4))
     ap.add_argument("--play", type=Path, default=harness.BUILD / "play")
-    ap.add_argument("--maps", type=Path, default=harness.maps())
+    ap.add_argument("--maps", type=Path, default=None)
     ap.add_argument("--switches", type=str, default="-LightCpu")
     ap.add_argument("--out", type=Path, default=Path("/tmp/ios-paired"))
     ap.add_argument("--summarize", nargs="+", type=Path, help="Summarize one or more per-map JSON files")
@@ -198,6 +198,8 @@ def main():
 
     if not args.map or args.map not in MAP_SETUP:
         sys.exit(f"Specify --map from: {', '.join(MAP_SETUP)}")
+    if args.maps is None:
+        args.maps = harness.maps()
 
     per_robot = args.pairs // len(ROBOTS)
     seeds = list(range(args.seed, args.seed + per_robot))

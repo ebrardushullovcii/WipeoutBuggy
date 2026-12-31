@@ -33,6 +33,7 @@ ABirds::ABirds()
 	{
 		auto* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
 		C->SetupAttachment(RootComponent);
+		C->bDisableCollision = true;
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCanEverAffectNavigation(false);
 		C->bReceivesDecals = false;

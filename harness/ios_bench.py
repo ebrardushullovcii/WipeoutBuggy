@@ -64,6 +64,7 @@ def run_job(play: Path, maps: Path, job: dict, out_dir: Path, switches: str, see
         "step_ms_mean": step_ms_mean,
         "step_ms_p99": p99_ms,
         "parts_ms": parts["parts"],
+        "counters": parts.get("counters", {}),
         "result": res.get("result"),
         "kills": res.get("kills", 0),
         "tank": res.get("tank", 0),
@@ -163,6 +164,30 @@ def main():
             print(f"| {job['name']} | {base['peak_alive']} | {base['avg_alive']:.0f} | {base['cpu_ms_per_sim_sec']:.1f} | {phone['cpu_ms_per_sim_sec']:.1f} | **{saved:+.1f}%** | {base['full_cpu_ms_per_sim_sec']:.1f} -> {phone['full_cpu_ms_per_sim_sec']:.1f} ({full_saved:+.1f}%) | {base['kills']}/{base['tank']:.0f} | {phone['kills']}/{phone['tank']:.0f} |")
         else:
             print(f"| {job['name']} | {base['peak_alive']} | {base['avg_alive']:.0f} | {base['cpu_ms_per_sim_sec']:.1f} | {base['step_ms_mean']:.3f} | {base['step_ms_p99']:.3f} | {base['full_cpu_ms_per_sim_sec']:.1f} | {fmt_parts(base['parts_ms'], base['sim_sec'])} |")
+
+    print("\n### Harness Counts (Physics Tree / Instance Updates / Allocations per step)\n")
+    print("| Wave | Arm | PhysMoves/s | ColToggles | MovableBodies | InstBatches/step | InstTfs/step | CustomFloats/step | Allocs/step | Frees/step | KB/step |")
+    print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    def fmt_cnt(label, arm, row):
+        c = row.get("counters", {})
+        st = max(row["steps"], 1)
+        sec = max(row["sim_sec"], 1e-6)
+        return (
+            f"| {label} | {arm} "
+            f"| {c.get('phys_moves', 0) / sec:.1f} "
+            f"| {c.get('phys_col_toggles', 0)} "
+            f"| {c.get('phys_movable_bodies', 0)} "
+            f"| {c.get('inst_batches', 0) / st:.2f} "
+            f"| {c.get('inst_transforms', 0) / st:.1f} "
+            f"| {c.get('inst_custom_floats', 0) / st:.0f} "
+            f"| {c.get('allocs', 0) / st:.1f} "
+            f"| {c.get('frees', 0) / st:.1f} "
+            f"| {c.get('alloc_bytes', 0) / st / 1024.0:.1f} |"
+        )
+    for idx, base in enumerate(summary["base"]):
+        print(fmt_cnt(base["name"], "base", base))
+        if args.compare:
+            print(fmt_cnt(summary["phone"][idx]["name"], "phone", summary["phone"][idx]))
 
     print("\n### FFrameCost Subsystem Breakdown (ms per simulated second)\n")
     for idx, base in enumerate(summary["base"]):

@@ -349,7 +349,13 @@ void FMergedAct::Settle()
 			if (!Name.Contains(TEXT("_Col_"))) continue;
 			if (!bRamp) { Tower->SetSolid(FName(*Name), false); continue; }
 			const FTransform To(Tower->GetActorRotation(), Tower->GetActorLocation(), FVector(Merge.Ramp));
-			if (!M->GetComponentTransform().Equals(To, 0.01)) M->SetWorldTransform(To, false, nullptr, ETeleportType::TeleportPhysics);
+			if (!M->GetComponentTransform().Equals(To, 0.01))
+			{
+				const bool bWasStatic = M->Mobility == EComponentMobility::Static;
+				if (bWasStatic) M->SetMobility(EComponentMobility::Movable);
+				M->SetWorldTransform(To, false, nullptr, ETeleportType::TeleportPhysics);
+				if (bWasStatic) M->SetMobility(EComponentMobility::Static);
+			}
 			// The model has the plain ramp, whatever she had before. Coaches' heads never stop the car.
 			if (Name == TEXT("KK_Col_Ramp")) Tower->SetSolid("KK_Col_Ramp", true);
 			else if (Name == TEXT("S1_Col_Ramp") || (Merge.Ramp > 1.f && Name == TEXT("KK_Col_Body"))) Tower->SetSolid(FName(*Name), false);
@@ -375,7 +381,13 @@ void FMergedAct::End()
 		if (!Tower || Tower->IsActorBeingDestroyed()) continue;
 		Tower->SetActorTransform(Home[i], false, nullptr, ETeleportType::TeleportPhysics);
 		TInlineComponentArray<UStaticMeshComponent*> Meshes(Tower);
-		for (UStaticMeshComponent* M : Meshes) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName().Contains(TEXT("_Col_"))) M->SetWorldTransform(FTransform(Home[i].GetRotation(), Home[i].GetLocation()), false, nullptr, ETeleportType::TeleportPhysics);
+		for (UStaticMeshComponent* M : Meshes) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName().Contains(TEXT("_Col_")))
+		{
+			const bool bWasStatic = M->Mobility == EComponentMobility::Static;
+			if (bWasStatic) M->SetMobility(EComponentMobility::Movable);
+			M->SetWorldTransform(FTransform(Home[i].GetRotation(), Home[i].GetLocation()), false, nullptr, ETeleportType::TeleportPhysics);
+			if (bWasStatic) M->SetMobility(EComponentMobility::Static);
+		}
 		const FIntPoint Look = AEndless::LookOf(&R, *Tower); // there are no shapes for two long paths
 		Tower->ShowTiers(Look.X, Look.Y);
 	}

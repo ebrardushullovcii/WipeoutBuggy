@@ -1,5 +1,7 @@
 // What the storm tide and The Drop share. The guide is docs/water-shows.md.
 #include "WaterShow.h"
+#include "Kismet/GameplayStatics.h"
+#include "PhoneCpu.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -198,6 +200,15 @@ void AWaterShow::Place(UStaticMeshComponent* Piece, const FTransform& At, bool b
 {
 	if (!Piece) return;
 	const bool bWas = Piece->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+	if (bThere && FPhoneCpu::Physics())
+	{
+		// Only blocks ECC_Vehicle: keep off Chaos's broadphase while the car is far away.
+		if (const APawn* Car = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+		{
+			const double MaxD = bWas ? 5500.0 : 4500.0;
+			if (FVector::DistSquared(Car->GetActorLocation(), At.GetLocation()) > MaxD * MaxD) bThere = false;
+		}
+	}
 	if (!bThere && !bWas) return;
 	if (bThere) Piece->SetWorldTransform(At, false, nullptr, bWas ? ETeleportType::None : ETeleportType::TeleportPhysics);
 	if (bThere != bWas) Piece->SetCollisionEnabled(bThere ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
