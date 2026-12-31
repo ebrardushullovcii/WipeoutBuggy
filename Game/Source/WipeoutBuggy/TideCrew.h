@@ -44,6 +44,14 @@ public:
 	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.15f, CarSize = 3.f, TankSize = .55f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
+	/** Splashes, sparks and shots, compared to a round. Up there they'd be a few pixels. */
+	static inline float ShowSize = 2.6f;
+	/** Surfers flash and jump a little when they're hit. */
+	static inline bool bHitsShow = true;
+	/** Stars and a pop when somebody is beaten, and what abilities, heroes and bosses do. */
+	static inline bool bPopsShow = true, bTricksShow = true;
+	/** 0 to 1, for the camera: how much the ground shakes right now. */
+	float Rumble = 0.f;
 	static inline bool bWipeouts = true, bTowerShots = true;
 
 private:
@@ -56,13 +64,13 @@ private:
 		TWeakObjectPtr<AActor> Car;
 		FName Name;
 		int32 A = 0, B = 0, Merge = -1;
-		float Kick = 0.f, Special = 0.f, Yaw = 180.f, Jump = 0.f;
+		float Kick = 0.f, Special = 0.f, Yaw = 180.f, Jump = 0.f, Leap = 0.f;
 		bool bAsleep = false;
 	};
 	struct FRiderShown
 	{
 		int32 Id = 0;
-		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Fit = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f;
+		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Fit = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f, Health = 0.f, Hit = 0.f, Rested = 0.f;
 		uint32 Seen = 0;
 		bool bNew = true;
 	};
@@ -82,6 +90,21 @@ private:
 	void Fall(float Dt);
 	void Draw(float Dt);
 	void HurtTank(const Tide::Unit& U);
+	/** What the match has just reported: who was beaten, which ability began. Dt as in Show. */
+	void ShowCues(float Dt);
+	void ShowTrick(const Tide::Effect& E, const Tide::Structure* By);
+	void ShowHeroShot(const Tide::Effect& E, const Tide::Structure& Hero);
+	/** Everything that lasts longer than one moment. */
+	void DrawCues(float Dt);
+	/** Something small that flies from here to there: a coconut, a handbag, a bubble, or the star somebody loses. */
+	struct FToss { FVector From, To; float Time = 0.f, Flight = .4f, High = 300.f, Size = 1.f; FName Strip, Paint, Lands; float Landing = 1.f; int32 Star = 0; TOptional<FLinearColor> Color; };
+	/** A column of light on whoever does something big. */
+	struct FBeacon { FVector At; float Time = 0.f, Lasts = .8f, Wide = 400.f; FLinearColor Color; };
+	TArray<FToss> Tosses;
+	TArray<FBeacon> Beacons;
+	/** Things that begin a moment later, so that ten explosions aren't one. */
+	struct FLater { float Wait; TFunction<void()> Do; };
+	TArray<FLater> Laters;
 	FVector At(Tide::Point P) const { return Place(P); }
 
 	const Tide::Match* Match = nullptr;
@@ -101,7 +124,10 @@ private:
 	TMap<unsigned, double> Castles;
 	int32 Life = 0;
 	uint32 Turn = 0;
-	double Clock = 0;
+	double Clock = 0, Heard = -1;
+	/** Of the picture strips and puffs. */
+	float WasReach = 14000.f, WasBigger = 1.f;
+	int32 WasPuffs = 0;
 	/** What the other game modes use, put back when this one closes. */
 	float WasNear = 1.f, WasMerged = 1.f, WasFar = 120.f;
 	bool bWasThrottled = true, bWasCulled = true;

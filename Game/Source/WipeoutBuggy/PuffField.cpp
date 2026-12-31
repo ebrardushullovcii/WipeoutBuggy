@@ -82,7 +82,14 @@ void UPuffField::Add(const FPuff& Puff)
 		}
 	}
 	if (FInstancePool::bUnregEmpty && !IsRegistered() && GetOwner() && !GetOwner()->IsActorBeingDestroyed()) RegisterComponent();
-	if (Puffs.Num() < Max) Puffs.Add(Puff);
+	if (Bigger != 1.f)
+	{
+		FPuff Big = Puff;
+		Big.Size *= Bigger; Big.Vel *= Bigger; Big.Gravity *= Bigger;
+		if (Puffs.Num() < Max) Puffs.Add(Big);
+		else { Next = (Next + 1) % Max; Puffs[Next] = Big; }
+	}
+	else if (Puffs.Num() < Max) Puffs.Add(Puff);
 	else { Next = (Next + 1) % Max; Puffs[Next] = Puff; }
 	if (FInstancePool::bPoolSleep) { bMoved = true; if (!IsComponentTickEnabled()) SetComponentTickEnabled(true); }
 }

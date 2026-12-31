@@ -360,7 +360,9 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 		if (const UTunePanel* F1 = M.Owner->GetGameInstance()->GetSubsystem<UTunePanel>(); F1 && F1->IsOpen()) return;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken();
 	Toast -= Dt; Ringed -= Dt;
-	Ended = Game.Finished() ? Ended + Dt : 0;
+	// In the real world the last one falls before the page comes, so it begins below zero.
+	Ended = Game.Finished() ? Ended + Dt : Eye ? -1.8f : 0.f;
+	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Lost.Len() ? "Retry" : "Again"); // the page is there now
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
 	if (Stick.Size() > .2f && !Game.Finished()) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (Game.Finished() || bPaused) return;

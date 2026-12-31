@@ -801,7 +801,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Board(Scene);
 		P.Layer = Scene.Layer;
 	}
-	const bool Over = Game.Finished();
+	const bool Over = Game.Finished() && Ended >= 0;
 	if (!Over) M.Add("Island",{X+35,113},{1410,848},[this,&M] { PointAt(M); Place(M); },true);
 	const auto Bar = [this,&M,&P,X,Over](FName Id, float Start, float Width, EPlate Kind, const FString& Words, TFunction<void()> Act)
 	{

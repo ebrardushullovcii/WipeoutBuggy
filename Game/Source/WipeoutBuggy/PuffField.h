@@ -32,6 +32,8 @@ class UPuffField : public UInstancedStaticMeshComponent
 public:
 	/** F1 "What costs speed": 0 = draw all puffs, 1 = skip invisible near_fade (<250 cm) & alpha <0.08, 2 = skip alpha <0.16 & close veil. */
 	static inline int32 FadeCutMode = 0;
+	/** Everything splashes this many times as big. Only Tower Defense changes it, because its camera is hundreds of metres away. */
+	static inline float Bigger = 1.f;
 	UPuffField();
 	virtual bool SetStaticMesh(UStaticMesh* Mesh) override;
 	void Prewarm();

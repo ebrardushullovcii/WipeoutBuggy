@@ -118,11 +118,20 @@ struct FTideSight : FTideEye
 				P.Text(A.Star >= 0 ? FString::FromInt(A.Level) : FString::Printf(TEXT("%d / %d"), A.A, A.B), At + FVector2f(0, 25), EFont::Black, 18, A.Star >= 0 ? Mustard : Cream, EAlign::Center);
 			}
 		}
-		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health < U.Max)
+		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
+		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
+		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);
+		if (Hurt.Num() > ATideWorld::MostBars)
 		{
-			const FVector2f At = Spot(U.Pos, 620);
-			const float Wide = FMath::Clamp(Tide::Width(U.Type) * .7f, 34.f, 80.f);
-			P.Bar(At - FVector2f(Wide * .5f, 4), { Wide, 8 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
+			Hurt.Sort([](const Tide::Unit& L, const Tide::Unit& R) { return L.Max != R.Max ? L.Max > R.Max : L.Along != R.Along ? L.Along > R.Along : L.Id < R.Id; });
+			Hurt.SetNum(FMath::Max(ATideWorld::MostBars, 0));
+		}
+		for (const Tide::Unit* Who : Hurt)
+		{
+			const Tide::Unit& U = *Who;
+			const FVector2f At = Spot(U.Pos, U.Is(Tide::Large) ? 900 : 620);
+			const float Wide = U.Is(Tide::Large) ? 40 : 28;
+			P.Bar(At - FVector2f(Wide * .5f, 3), { Wide, 6 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
 		}
 		for (const auto& X : G.Effects)
 		{
@@ -225,7 +234,8 @@ void ATideWorld::Tick(float Dt)
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
 		if (ShownGame != FTideBoard::Games) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
-		C->Show(B->Game.Time - ShownTime);
+		// After the last hit the game stands still, but whoever flies through the air has to land.
+		C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
 		ShownTime = B->Game.Time;
 		const Tide::Point At = B->Cursor;
 		const bool bShows = !B->bSetup && B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
@@ -289,7 +299,17 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		Eye->GetCameraComponent()->SetAspectRatio(Wide / Tall); // the height is kept, and without this it's worked out for 16:9
 		Eye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(H)));
 	}
-	Eye->SetActorLocation(FMath::VInterpTo(Eye->GetActorLocation(), Stand, Dt, 5.f));
+	Steady = FMath::VInterpTo(bFirst ? Stand : Steady, Stand, Dt, 5.f);
+	FVector Off = FVector::ZeroVector;
+#if TIDE_CREW
+	// Big things shake the ground: a boss who comes or falls, and the strongest abilities.
+	if (const ATideCrew* Hands = Cast<ATideCrew>(Crew); Hands && Hands->Rumble > 0.f && !bPicking)
+	{
+		const float T = float(GetWorld()->GetTimeSeconds()), R = Hands->Rumble * Hands->Rumble * Shakes * 190.f;
+		Off = Eye->GetActorRightVector() * (FMath::Sin(T * 47.f) * R) + Eye->GetActorUpVector() * (FMath::Sin(T * 61.f + 1.f) * R);
+	}
+#endif
+	Eye->SetActorLocation(Steady + Off);
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
 
@@ -329,6 +349,8 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(24);
 	P.Number(TEXT("How near the island is"), TEXT("%"), "TideNear", 5, 40, 250, 0, [] { return ATideWorld::Near * 100.; }, [](double V) { ATideWorld::Near = float(V * .01); }).Starts(100);
 	P.Switch(TEXT("Rings show how far a tower reaches"), "TideRings", [] { return ATideWorld::bRings; }, [](bool b) { ATideWorld::bRings = b; }).Starts(1);
+	P.Number(TEXT("Health bars at once, the toughest first"), TEXT(""), "TideBars", 1, 0, 100, 0, [] { return double(ATideWorld::MostBars); }, [](double V) { ATideWorld::MostBars = int32(V); }).Starts(8);
+	P.Number(TEXT("The ground shakes"), TEXT("%"), "TideShake", 10, 0, 300, 0, [] { return ATideWorld::Shakes * 100.; }, [](double V) { ATideWorld::Shakes = float(V * .01); }).Starts(100);
 #if TIDE_CREW
 	ATideCrew::Tuning(P);
 #endif

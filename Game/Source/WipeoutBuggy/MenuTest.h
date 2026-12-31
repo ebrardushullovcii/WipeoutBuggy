@@ -84,6 +84,8 @@ private:
 	void FillTide();
 	void FillTideGame(bool bWin);
 	void FillTideFilm();
+	/** In MenuTideShow.cpp. */
+	void FillTideShow();
 	void FillTideTrip();
 	void InTheLevel();
 	FVector2f Aimed(float X, float Y) const;

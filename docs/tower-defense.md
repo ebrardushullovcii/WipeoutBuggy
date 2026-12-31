@@ -6,6 +6,10 @@
 
 **How `TideCrew` shows a match:** it reads `Tide::Match` and never changes it. It fills a round that isn't played (`ARoundGame::bStage`) with the real classes: `ATowerActor` for towers, `ACrowd` for surfers and bosses, `AFxField` for effects. Each tower attacks with its own real act, and damage there counts for nothing, because the match decides who is hit. A merged tower is two real halves joined by the game's own merging. Heroes are the drivers (`FShownCar`), each in a car of their own, because from above nobody sees who's at the wheel. Everything is shown larger than it is, or it would be too small from up there. Some effects are smaller on a stage, because a cloud or tornado seen from above hides who is under it.
 
+**Hits, kills and big moves:** `TideCrew::ShowCues` looks at what the match has just reported (`Match::Effects`) and shows it with the game's own picture strips, stars, light beams and rings: a pop and stars for everybody beaten, what heroes throw, a leap with a turn for their abilities, a column of light and a ring for every ability, explosions and lightning where they strike, and a red glow under bosses. The camera is hundreds of metres away, so `AFxStrips::Reach` lets strips play that far, and `AFxStrips::Bigger` and `UPuffField::Bigger` enlarge them. Both are 1 in every round and race. When a boss comes ashore, `TideShelf` shows a sign with their name and plays their own entrance.
+
+**Films:** `-MenuTest=tideshow -TidePart=1` films a small wave, `2` a thick one and `3` a boss, with `-MenuVideo`, `-FFmpeg` and `-TideNotes`. `harness/tide/score.py` adds the sounds afterwards.
+
 **To play it:** F1, page **Game modes**, switch on "The menu also shows game modes that aren't finished". Then **Other ways to play** stands on the title.
 
 | | Mouse and keyboard | Gamepad |
