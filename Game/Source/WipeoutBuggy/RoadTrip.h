@@ -13,6 +13,7 @@
 
 class FEndlessLand;
 class FTripGround;
+class FTripFilm;
 class FTripTest;
 class FTripWalk;
 class STripHud;
@@ -108,6 +109,7 @@ public:
 private:
 	friend class STripHud;
 	friend class ATripController;
+	friend class FTripFilm;
 	friend class FTripTest;
 	friend class FTripWalk;
 	friend struct FTripFoes;
@@ -125,6 +127,7 @@ private:
 	TSharedPtr<FTripGround> Ground;
 	TSharedPtr<FTripTest> Test;
 	TSharedPtr<FTripWalk> Walk;
+	TSharedPtr<FTripFilm> Film;
 	int32 ZoneIndex = 0, SeenZones = 0, Rank = 1, BossCount = 0, BossId = 0;
 	int32 Chain = 0, WasRammed = 0, Collected = 0, Record = 0, HuntId = 0;
 	float AddTime = 0.f, NextRow = 24.f, NextPrize = 12.f, LastBoss = 0.f;

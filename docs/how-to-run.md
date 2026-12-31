@@ -414,6 +414,8 @@ A line in `photos.txt` is a car's place and pose, six numbers. The word `behind`
 
 `.\Test-Trip.ps1` drives a trip for two minutes with 600 people around the car and says how fast it runs. The first time, and whenever the land's ground or light changed, it builds the trip's own level first. `-Walk` plays a whole trip with real keys, from the title through all eight lands, a boss and the end back to the title, with a picture of every stop in `Game\Saved\MenuTests`. `-Walk -Video D:\trip.mp4` films it.
 
+`-TripFilm=<full path>/trip.mkv -FFmpeg=<ffmpeg>` on the level `Blank`, with `-UseFixedTimeStep -FPS=30`, films about a minute of a trip: the start with the first cards, three more lands, a big fight with a merge, the last boss and the finish. A driver of its own steers like a person. `-FilmOnly=5` draws only that scene, `-FilmLand=3` has the big fight in another land. With `-SoundFile=<full path>/trip.wav -SoundFrom=0 -SoundSeconds=160` beside it the sound comes too, and `trip.mkv.cuts.csv` says at which second of the game's clock each scene began and how long it is.
+
 ## Compare two looks in a video
 
 `.\Compare-Looks.ps1` films the same 8 seconds on the coast with Ultra and with Fast, and joins both into one video with each look's frame rate on it. `-Scenes maps`, `races` or `fights` films more, and `-Looks 'Now: Ultra; No bloom: Ultra, r.BloomQuality=0'` compares any picture quality, speed switch, console setting, rule or F1 line. No window, no sound, one game at a time. The results are in `Game\Saved\Looks`: the video, each look alone, and a real screenshot of each look that the video is checked against, so a soft video can't pass for a soft look. See [compare-looks.md](compare-looks.md).

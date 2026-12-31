@@ -21,6 +21,7 @@
 #include "SoundBoard.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripFilm.h"
 #include "TripTest.h"
 #include "TripWalk.h"
 #include "TunePanel.h"
@@ -145,6 +146,7 @@ void ARoadTrip::BeginPlay()
 	Meta.Start(*this);
 	Test = FTripTest::Begin(*this);
 	Walk = FTripWalk::Begin(*this);
+	Film = FTripFilm::Begin(*this);
 	Say(Record > 0 ? FString::Printf(TEXT("Sunburn Beach   /   Your best: %d knocked out"), Record) : FString(TEXT("Sunburn Beach   /   Drive right through them")));
 	Noise2D("RoundStart");
 }
@@ -155,6 +157,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	if (Land && !bSaved) SaveTrip();
 	Test.Reset();
 	Walk.Reset();
+	Film.Reset();
 	Ground.Reset();
 	Meta.Leave();
 	Super::EndPlay(Reason);
@@ -163,7 +166,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 void ARoadTrip::SaveTrip()
 {
 	Meta.End(*this);
-	if (Test || FSafeFile::IsTest()) return;
+	if (Test || Film || FSafeFile::IsTest()) return;
 	FSafeFile Book(TEXT("RoadTrip"), false);
 	FSafeFile::EFound Found;
 	auto SavedTrip = Book.Load(Found);
@@ -201,6 +204,7 @@ void ARoadTrip::Tick(float Dt)
 	const float Safe = FMath::Clamp(Dt, 0.f, .05f);
 	Ground->Follow(Buggy->GetActorLocation());
 	if (Test) Test->Drive(*this);
+	else if (Film) Film->Step(*this, Dt);
 	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
 	if (Walk) Walk->Step(*this, Dt);
 	if (GetWorld()->IsPaused() || IsOver()) return;
