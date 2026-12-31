@@ -336,7 +336,7 @@ void SMenuScreens::Button(FPainter& P, FName Id, EPlate Kind, FVector2f At, FVec
 	const FPainter B = P.Group(At + FVector2f(ShakeOf(Id), 0), Size, bOn ? 1.04f : 1.f);
 	if (bOn) B.FocusRing({ 0, 0 }, Size);
 	B.Plate(Kind, { 0, 0 }, Size);
-	const float KW = Key ? FPainter::KeyWidth(*Key, P.bPad) + 16.f : 0.f;
+	const float KW = Key && !Fingers::Used() ? FPainter::KeyWidth(*Key, P.bPad) + 16.f : 0.f;
 	Px = FMath::Min(Px, Px * (Size.X - 44.f - KW) / FMath::Max(Measure(Text, Font(EFont::Sign, Px)).X, 1.f));
 	const float TW = Measure(Text, Font(EFont::Sign, Px)).X, X = (Size.X - TW - KW) * .5f;
 	const FLinearColor Ink2 = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
@@ -552,7 +552,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Hard: My->HowHard(P); break;
 	case EMenu::Ride: if (Fingers::Used()) My->PhoneRide(P); else My->Ride(P); break;
 	case EMenu::Towers: if (Fingers::Used()) My->PhoneTowers(P); else My->Towers(P); break;
-	case EMenu::Garage: My->GaragePage(P); break;
+	case EMenu::Garage: if (Fingers::Used()) My->PhoneGarage(P); else My->GaragePage(P); break;
 	case EMenu::Settings: if (Fingers::Used()) My->PhoneSettings(P); else My->Settings(P); break;
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: My->Result(P); break;

@@ -139,6 +139,7 @@ private:
 	void PhoneTowers(Sign::FPainter& P);
 	void PhoneSettings(Sign::FPainter& P);
 	void PhoneRide(Sign::FPainter& P);
+	void PhoneGarage(Sign::FPainter& P);
 	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
 	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
 	TOptional<FGrid> Grid;
@@ -146,6 +147,8 @@ private:
 	/** Around the page, in units of the whole screen. */
 	FMargin Around = FMargin(0.f);
 	bool bFinger = false, bFingerMoved = false;
+	/** What had the ring before the finger came down. Scrolling gives it back. */
+	FName FingerFocus;
 	/** How far the cards of the map page are pushed to the left. */
 	float MapScroll = 0.f;
 	/** The same for the settings, upwards. */

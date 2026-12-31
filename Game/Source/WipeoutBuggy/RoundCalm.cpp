@@ -115,7 +115,7 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	const float WaveIn = Signs.Room(ESign::Wave);
 	if (!FSpeedLab::bHideHudWave) On(TopLeft, 0.f, Signs.Shown(ESign::Wave), [this](const FPainter& Q) { WaveLine(Q); }, K);
 	if (!FSpeedLab::bHideHudChests) Notes(P, (28.f + 76.f * WaveIn) * K);
-	if (bHelp && !FSpeedLab::bHideHudChests) On(TopLeft, 76.f * WaveIn - 168.f, FMath::Clamp(HelpFade * 4.f, 0.f, 1.f), [this](const FPainter& Q) { Help(Q); }, FMath::Min(K * 1.2f, 1.f));
+	if (bHelp && !Fingers::Used() && !FSpeedLab::bHideHudChests) On(TopLeft, 76.f * WaveIn - 168.f, FMath::Clamp(HelpFade * 4.f, 0.f, 1.f), [this](const FPainter& Q) { Help(Q); }, FMath::Min(K * 1.2f, 1.f));
 
 	// Top middle, one under the other: the tank, the boss, and the next wave
 	const float TankIn = Signs.Room(ESign::Tank);

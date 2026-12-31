@@ -29,7 +29,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	switch (Page)
 	{
 	case EMenu::Title: PhoneSheet(800, 1300); break;
-	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: PhoneSheet(820, 1500); break;
+	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: PhoneSheet(820, 1500); break;
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
 	case EMenu::Settings: PhoneSheet(820, 1400); break;
 	case EMenu::Result: PhoneSheet(Last.bWon && !(Round && Round->IsEndless()) ? 1070 : 940, 1500); break;
@@ -55,7 +55,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	const float Unit = FMath::Max(Owner->ViewScale(), .01f);
 	if (Type == ETouchType::Began)
 	{
-		bFinger = true; bFingerMoved = false; FingerAt = FingerWas = Pixels;
+		bFinger = true; bFingerMoved = false; FingerAt = FingerWas = Pixels; FingerFocus = Spots.Current;
 		if (Page == EMenu::Result && !bAsking && !ResultReady()) { bFinger = false; return; }
 		MouseMoved(Pixels); // the ring shows what is under the finger
 		bPointing = true;
@@ -75,7 +75,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 		if (Type == ETouchType::Ended) { bDragging = false; bFinger = false; }
 		return;
 	}
-	if (!bFingerMoved && FVector2f::Distance(Pixels, FingerAt) > 26.f * Unit) bFingerMoved = true;
+	if (!bFingerMoved && FVector2f::Distance(Pixels, FingerAt) > 26.f * Unit) { bFingerMoved = true; Spots.Focus(FingerFocus); }
 	if (bFingerMoved && !bAsking && ListOf.IsNone())
 	{
 		if (Page == EMenu::Map) MapScroll -= (Pixels.X - FingerWas.X) / (Unit * Fit);
