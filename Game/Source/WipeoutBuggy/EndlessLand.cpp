@@ -311,6 +311,12 @@ double FEndlessLand::PisteAt(double X, double Y) const
 	return FMath::Clamp(Here / FMath::Max(FMath::Sqrt(DX * DX + DY * DY), .004), -90., 90.);
 }
 
+float FEndlessLand::RedGround(double X, double Y) const
+{
+	// Broad tongues of bare red rock between the sand. Both the paint and the sand's edge follow them.
+	return Smooth((Noise(X / 64., Y / 38., SaltPaint + 5) + .3f * Noise(X / 17., Y / 17., SaltPaint + 6) + .16f) / .22f);
+}
+
 FLandLook FEndlessLand::LookAt(const FLandMix& Mix, const FVector2D& At, float HeightCm, const FVector& Up) const
 {
 	FLandLook L;
@@ -325,7 +331,7 @@ FLandLook FEndlessLand::LookAt(const FLandMix& Mix, const FVector2D& At, float H
 		case ELandPattern::Strata:
 			// Sand lies in the valleys, and the wind leaves patches of it on the tops.
 			L.DesertMoon.X += Share;
-			L.Own += Share * Smooth(.5f - (Over - .22f * Z.Mesas - 1.2f * Noise(X / 37., Y / 37., SaltPaint + 1)) / FMath::Max(.3f * Z.Mesas, 1.f)) * Smooth(float(Up.Z - .86) / .08f);
+			L.Own += Share * Smooth(.5f - (Over - .22f * Z.Mesas - 1.2f * Noise(X / 37., Y / 37., SaltPaint + 1)) / FMath::Max(.3f * Z.Mesas, 1.f)) * Smooth(float(Up.Z - .86) / .08f) * (1.f - Z.SpotShare * RedGround(X, Y));
 			break;
 		case ELandPattern::Pistes: L.SnowDeck.X += Share; L.Piste.X = PisteAt(X, Y); break;
 		case ELandPattern::Planks: L.SnowDeck.Y += Share; L.PoolAirport.X = FMath::Clamp(DeckPool(X, Y), -20., 20.); break;
@@ -362,7 +368,7 @@ FLinearColor FEndlessLand::Paint(const FLandMix& Mix, const FVector2D& At, float
 			Grown = Smooth((Over - Z.TopFrom + 2.2f * Patches) / 1.1f);
 			C = FMath::Lerp(C, Grass, Grown);
 		}
-		if (Z.SpotShare > 0.f) C = FMath::Lerp(C, Z.Spot, Grown * Z.SpotShare * Smooth((Noise(X / 31., Y / 31., SaltPaint + 3) - .12f) / .3f));
+		if (Z.SpotShare > 0.f) C = FMath::Lerp(C, Z.Spot, Grown * Z.SpotShare * (Z.Pattern == ELandPattern::Strata ? RedGround(X, Y) : Smooth((Noise(X / 31., Y / 31., SaltPaint + 3) - .12f) / .3f)));
 		if (Z.RareShare > 0.f) C = FMath::Lerp(C, Z.Rare, Grown * Z.RareShare * Smooth((Noise(X / 19., Y / 19., SaltPaint + 4) - .38f) / .22f));
 		float Rock = Cliff;
 		switch (bPatterns ? Z.Pattern : ELandPattern::Plain)

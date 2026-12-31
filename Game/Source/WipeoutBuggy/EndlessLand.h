@@ -126,6 +126,7 @@ public:
 	/** How far inside the corn a place is, in metres. The lanes between the squares are left out if you ask for the inside only. */
 	double FieldEdge(const FVector2D& At, bool bLanes = true) const;
 	/** Metres to the middle of the nearest groomed run. */
+	float RedGround(double X, double Y) const;
 	double PisteAt(double X, double Y) const;
 	/** How far inside a swimming pool of the ship's deck a place is. Below 0 it's outside. This one is in metres. */
 	double DeckPool(double X, double Y) const;
