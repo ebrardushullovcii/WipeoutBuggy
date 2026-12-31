@@ -104,7 +104,7 @@ void FCornCritics::Pick(ARoundGame& Game)
 		// Only Kind=Basic in enemies.csv can go with the critics.
 		static const FName Basic("Surfer"), Noodles("SurferNoodles"), Kitchen("SurferKitchen");
 		const FName Name = S->Info->Name;
-		return (Name != Basic && Name != Noodles && Name != Kitchen) || !SmallTools::IsNormal(*S) || !SmallTools::IsFree(*S);
+		return S->bChestCarrier || (Name != Basic && Name != Noodles && Name != Kitchen) || !SmallTools::IsNormal(*S) || !SmallTools::IsFree(*S);
 	});
 	List.Sort([&](const FSurfer& A, const FSurfer& B) { return FVector2f::DistSquared(A.Flat(), Flat) < FVector2f::DistSquared(B.Flat(), Flat); });
 	if (List.Num() > Many) List.SetNum(FMath::Max(Many, 0));

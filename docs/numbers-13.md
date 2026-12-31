@@ -234,6 +234,31 @@ Counted on 29 December like the Moon below: the expert and the goal builder, the
 - **Luck is still large:** with 48 rounds a share can be off by about 14 points, with 96 by about 10.
 - The numbers count on Easy and Hard too.
 
+## Growing breaking waves from wave 6 to 9
+
+Counted on 31 December 2026 on top of the 13.7 map slope and PR #843 (1,216 paired rounds across all eight maps: 48 Medium pairs per map with both robots, 8 Easy pairs per map, and 160 Easy weak-start pairs, switched ON at 100% vs OFF at 0% on identical seeds).
+
+Surfers within 40 m of the car on average, all eight maps:
+
+| Wave | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---:|---:|---:|---:|---:|---:|
+| Medium, off | 18.2 | 28.1 | 23.2 | 23.4 | 55.9 | 62.8 |
+| **Medium, on** | 18.2 | 29.2 | **29.0** | **45.5** | 59.3 | 61.9 |
+| Easy, off | 3.3 | 4.6 | 4.5 | 5.0 | 20.2 | 25.7 |
+| **Easy, on** | 3.3 | 5.1 | **8.1** | **19.5** | 22.8 | 26.6 |
+| Easy weak starts, off | 4.2 | 5.8 | 6.2 | 7.4 | 22.2 | 26.7 |
+| **Easy weak starts, on** | 4.2 | 6.5 | **10.2** | **20.6** | 25.4 | 27.0 |
+
+| Rounds won, same seeds | Off (0%) | On (100%) | Paired diff (±95%) |
+|---|---:|---:|---:|
+| Medium, all eight maps (384 pairs) | 201/384 (52.3%) | 211/384 (54.9%) | +2.6 ± 5.2 pp |
+| Medium, expert (192 pairs) | 115/192 (59.9%) | 118/192 (61.5%) | +1.6 ± 7.7 pp |
+| Medium, goal builder (192 pairs) | 86/192 (44.8%) | 93/192 (48.4%) | +3.6 ± 6.8 pp |
+| Easy, all eight maps (64 pairs) | 63/64 (98.4%) | 63/64 (98.4%) | 0.0 ± 4.4 pp |
+| Easy, sixteen weak starts (160 pairs) | 160/160 (100.0%) | 159/160 (99.4%) | -0.6 ± 1.2 pp |
+
+Every single map stayed within its paired 95% margin on Medium (-6.2 to +8.3 pp), Easy stayed at 98.4%, and weak starts stayed at 99.4%.
+
 ## Moon Beach with breaking waves
 
 On 29 December we counted again with breaking waves and special tower squares. The expert and the goal builder each played the same 24 seeds on Medium and the first eight on Hard, starting at 745000, with the garage and towers expected by the eighth map.

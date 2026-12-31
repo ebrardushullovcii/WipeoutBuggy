@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WeaponMerge.h"
+#include "MapKeep.h"
 
 /**
  * What the three steady weapons share: Popcorn cannon, Squirt gun and Flip-flop launcher. They shoot often, and always at whoever is closest.
@@ -16,6 +17,14 @@ protected:
 	/** When it last fired. */
 	double Fired = -100;
 	FPropMemo Foot, Top;
+
+	virtual void KeepAttack(FMapKeep& K) override
+	{
+		// The nozzle position determines who is hit and the direction of the knockback.
+		K(TEXT("target"), Target, 0, 100000000);
+		K(TEXT("look"), Look, -360.f, 360.f); K(TEXT("tilt"), Tilt, -90.f, 90.f);
+		K(TEXT("fired"), Fired, -100., 1e8);
+	}
 
 	void Forget() { Target = 0; Look = Tilt = 0.f; Fired = -100; }
 

@@ -1,5 +1,6 @@
 #include "RoundGame.h"
 #include "BreakingWaves.h"
+#include "BossMoves.h"
 #include "TowerSquares.h"
 #include "Crowd.h"
 #include "Engine/Engine.h"
@@ -49,6 +50,7 @@
 #include "SoundBoard.h"
 #include "SpeedTest.h"
 #include "Surprises.h"
+#include "TankHats.h"
 #include "TankActor.h"
 #include "TowTower.h"
 #include "TowerActor.h"
@@ -87,7 +89,6 @@ ARoundGame::~ARoundGame() = default;
 
 void ARoundGame::EndPlay(const EEndPlayReason::Type Reason)
 {
-	Heights.Unbind();
 	Super::EndPlay(Reason);
 }
 
@@ -105,7 +106,6 @@ void ARoundGame::BeginPlay()
 {
 	Super::BeginPlay();
 	if (bStage) return;
-	Heights.Bind(GetWorld());
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
 	RoundSeed = FMath::Rand();
@@ -247,11 +247,13 @@ void ARoundGame::Restart(bool bKeepSeed)
 	News = FRoundNews(); Story = FWaveStory(); TankWas.Reset(); DoneWas.Reset();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
+	bUsedCredit = false;
 	TankMax = TankHealth = Rule("TankHealth");
 	TankSpare = 0.f; TankSpareAt = 0.; CarSpare = 0.f; CarSpareAt = 0.;
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
+	RiderCredit = 0.f;
 	MainRoads.Reset(); bHaunted = false;
 	Nonstop.Wait(true);
 	RepairReady = 0; RepairTime = 0; WaveClock = 0; LastIceAge = -1000.;
@@ -348,27 +350,8 @@ int32 ARoundGame::MainRoad(int32 OfWave) const
 	const int32 Last = Before ? *Before : OfWave > From && !bSoon ? MainRoad(OfWave - 1) : INDEX_NONE;
 	FRandomStream Luck(RoundSeed + 77 + OfWave * 131);
 	int32 Is = Last == INDEX_NONE || Last >= Open ? Luck.RandRange(0, Open - 1) : (Last + Luck.RandRange(1, Open - 1)) % Open;
-	// Mostly the road that comes closest to where the car has been lately, but never the same one twice in a row. So the big crowd comes to the player, and still from another side every wave.
-	if (bSoon && bHaunted && Luck.FRand() < MainRoadNearCar())
-	{
-		float Best = MAX_flt;
-		for (int32 r = 0; r < Open; ++r)
-		{
-			if (r == Last) continue;
-			const FRoad& R = Roads.Roads[r];
-			float Near = MAX_flt;
-			for (float M = 0.f; M <= R.Length(); M += 5.f) Near = FMath::Min(Near, FVector2f::DistSquared(R.At(M), Haunt));
-			if (Near < Best) { Best = Near; Is = r; }
-		}
-	}
 	if (bSoon) MainRoads.Add(OfWave, Is);
 	return Is;
-}
-
-float ARoundGame::HunterShare(int32 OfWave)
-{
-	const float From = FGameData::Get().Rule("HuntersFromWave");
-	return (Hunters >= 0.f ? Hunters : FGameData::Get().Rule("HunterShare")) * FMath::Clamp((OfWave - From + 1.f) / 5.f, 0.f, 1.f); // over five waves
 }
 
 bool ARoundGame::LandingFor(FGroup& G, const TArray<int32>& Full, float Room)
@@ -408,7 +391,7 @@ float ARoundGame::XpShare(const FSurfer& Who) const { return Who.bExtraRider ? 0
 float ARoundGame::FloodShare(int32 OfWave)
 {
 	const FGameData& D = FGameData::Get();
-	return FGameData::bOldNumbers ? 0.f : FDifficultyInfo::GrowShare(OfWave, FMath::RoundToInt(D.Rule("CrowdTimesFrom")), FMath::RoundToInt(D.Rule("CrowdTimesFull")));
+	return FDifficultyInfo::GrowShare(OfWave, FMath::RoundToInt(D.Rule("CrowdTimesFrom")), FMath::RoundToInt(D.Rule("CrowdTimesFull")));
 }
 
 float ARoundGame::FloodFalls(int32 OfWave)
@@ -458,7 +441,6 @@ namespace
 			if (Main == INDEX_NONE || FGameData::Get().Enemy(G.Enemy).bBoss) return (N + Shift) % Open;
 			return Turn(N, ARoundGame::MainRoadShare()) ? Main : (Main + 1 + Others++ % (Open - 1)) % Open;
 		}
-		static int32 Hunters(int32 K, float Rate) { return FMath::Max(FMath::RoundToInt(K * Rate), 1); }
 	};
 }
 
@@ -474,18 +456,14 @@ int32 ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, i
 	{
 		const int32 Shift = PreviewDice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
 		int32 Others = Shift;
-		const float Hunt = G.Enemy == "Surfer" ? HunterShare(W.Number) : 0.f;
 		for (int32 N = 0, Left = HowMany(G, W.Number); Left > 0; ++N)
 		{
 			const int32 Size = FMath::Min(Plan.Size(G), Left);
 			int32 Road = FLandingPlan::Landing(G, Main, W.RoadsOpen, N, Shift, Others);
-			const bool HuntersHere = FLandingPlan::Turn(N, Hunt);
-			const FName Who = HuntersHere ? FName("CarHunter") : G.Enemy;
-			if (Reroute && Road == Shut && !FGameData::Get().Enemy(Who).bBoss) Road = To;
-			const int32 Count = HuntersHere ? FLandingPlan::Hunters(Size, Rule("HuntersPerSurfer")) : Size;
-			Send(Who, Count, Road);
-			if (ACrowd::bBreakingWaves && Plan.Boards(N, Plan.Spread(G), Who))
-				Spare += BreakingWaves::Places(Who, W.Number, Count, Difficulty);
+			if (Reroute && Road == Shut && !FGameData::Get().Enemy(G.Enemy).bBoss) Road = To;
+			Send(G.Enemy, Size, Road);
+			if (ACrowd::bBreakingWaves && Plan.Boards(N, Plan.Spread(G), G.Enemy))
+				Spare += BreakingWaves::Places(G.Enemy, W.Number, Size, Difficulty);
 			Left -= Size;
 		}
 	}
@@ -518,25 +496,16 @@ void ARoundGame::StartWave()
 		const int32 LandingSize = Plan.Size(G);
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, LandingSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
-		const float Hunt = G.Enemy == "Surfer" ? HunterShare(WaveNow) : 0.f;
-		// Every so many groups, spread evenly over the wave.
-		const auto Turn = FLandingPlan::Turn;
-		int32 Left = Count, Others = Shift, Rest = 0;
+		int32 Left = Count, Others = Shift;
 		for (int32 g = 0; g < Groups; ++g)
 		{
-			int32 K = FMath::Min(LandingSize, Left);
+			const int32 K = FMath::Min(LandingSize, Left);
 			Left -= K;
 			const int32 Road = FLandingPlan::Landing(G, Main, W.RoadsOpen, g, Shift, Others);
-			FName Who = G.Enemy;
-			if (Turn(Rest++, Hunt))
-			{
-				const int32 Birds = FLandingPlan::Hunters(K, Rule("HuntersPerSurfer"));
-				WaveSize -= K - Birds; K = Birds; Who = "CarHunter";
-			}
 			const float Offset = Groups > 1 ? float(g) / (Groups - 1) * G.OverSeconds * (FGameData::Get().Enemy(G.Enemy).bCrowd ? Arrive : 1.f) : 0.f;
-			const float Delay = bSpread && Who == G.Enemy ? Offset * (Plan.Stretch - 1.f) : 0.f;
-			Queue.Add({ Now + G.StartSecond + Offset + Delay, Who, K, Road, Delay });
-			Queue.Last().bRidesIn = Plan.Boards(g, bSpread, Who);
+			const float Delay = bSpread ? Offset * (Plan.Stretch - 1.f) : 0.f;
+			Queue.Add({ Now + G.StartSecond + Offset + Delay, G.Enemy, K, Road, Delay });
+			Queue.Last().bRidesIn = Plan.Boards(g, bSpread, G.Enemy);
 		}
 		WaveSize += Count;
 	}
@@ -689,12 +658,6 @@ void ARoundGame::Tick(float Dt)
 	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
 	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
-	if (FHeightCache::bEnabled && !bPaused && !bFreezeVisuals && Phase == ERoundPhase::Ready)
-	{
-		// Pre-warm the shared height cache in parallel batches (1 ms budget/frame, traces in parallel,
-		// writes on game thread) ONLY while Ready between/before waves — never while a wave is running.
-		Heights.WarmParallel(GetWorld(), 0.001, 512);
-	}
 }
 
 void ARoundGame::ReleaseEscort()
@@ -717,12 +680,8 @@ void ARoundGame::Fight(float Dt)
 		if (RushAt > 0.0 && Now >= RushAt) { RushAt = 0.0; Noise2D("LastRush"); }
 	}
 	// A loaded round and a test bring only the float along, so the clock starts from it then.
-	if (!bExactTime) News.RoundSeconds += bRunning ? Dt : 0.f;
-	else
-	{
-		if (float(News.ExactSeconds) != News.RoundSeconds) News.ExactSeconds = News.RoundSeconds;
-		News.RoundSeconds = float(News.ExactSeconds += bRunning ? Dt : 0.f);
-	}
+	if (float(News.ExactSeconds) != News.RoundSeconds) News.ExactSeconds = News.RoundSeconds;
+	News.RoundSeconds = float(News.ExactSeconds += bRunning ? Dt : 0.f);
 	Surfers->PassTime(Dt);
 	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
 	if (Think > 0.f)
@@ -733,15 +692,26 @@ void ARoundGame::Fight(float Dt)
 			const double SpawnNow = Surfers->Clock();
 			const int32 Most = ACrowd::MostAtOnce();
 			// Nobody lands where there is no room: the group goes to another open landing, or waits on the ship while the next ones have a look.
-			const float Room = FGameData::bOldNumbers ? 0.f : Try(LandingTry, "LandingRoom");
+			const float Room = Try(LandingTry, "LandingRoom");
 			TArray<int32> Full;
 			if (Room > 0.f && !Queue.IsEmpty() && Queue[0].At <= SpawnNow && Surfers->Alive() < Most) Surfers->FullestAtLandings(Full);
-			for (int32 q = 0, Asked = 0; q < Queue.Num() && Asked < 60 && Queue[q].At <= SpawnNow && Surfers->Alive() < Most;)
+			for (int32 q = 0, Asked = 0; q < Queue.Num() && Queue[q].At <= SpawnNow;)
 			{
+				// The entrance plays on the wave clock. Don't leave the real boss
+				// waiting behind a full beach, or behind 60 blocked landing groups.
+				if (Asked >= 60 || Surfers->Alive() >= Most)
+				{
+					if (!FBossMoves::bOnTime) break;
+					const FGameData& Data = FGameData::Get();
+					if (!Waves[WaveNow - 1].Groups.ContainsByPredicate([&Data](const FWaveGroup& Group) { return Data.Enemy(Group.Enemy).bBoss; })) break;
+					while (q < Queue.Num() && Queue[q].At <= SpawnNow && !Data.Enemy(Queue[q].Enemy).bBoss) ++q;
+					if (q == Queue.Num() || Queue[q].At > SpawnNow) break;
+				}
 				++Asked;
-				FGroup G = Queue[q];
-				const FEnemyInfo& Kin = FGameData::Get().Enemy(G.Enemy);
-				if (Full.Num() && !Kin.bBoss && !Kin.bFlies && !LandingFor(G, Full, Room)) { ++q; continue; }
+				const FEnemyInfo& Kin = FGameData::Get().Enemy(Queue[q].Enemy);
+				// A waiting group must remember it already looked for the car, even when every landing was full.
+				if (Full.Num() && !Kin.bBoss && !Kin.bFlies && !LandingFor(Queue[q], Full, Room)) { ++q; continue; }
+				const FGroup G = Queue[q];
 				Queue.RemoveAt(q, 1, EAllowShrinking::No);
 				const FWaveInfo& W = Waves[WaveNow - 1];
 				const FEnemyInfo& Who = FGameData::Get().Enemy(G.Enemy);
@@ -858,7 +828,7 @@ void ARoundGame::CheckEnd()
 		Phase = ERoundPhase::Won;
 		News.Ended = Surfers->Clock();
 		// A player can leave on this very frame. Pay every earned hat now.
-		if (ASurprises* Odd = ASurprises::Of(this)) Odd->Hats.Advance(*this);
+		if (ASurprises* Odd = ASurprises::Of(this)) Odd->FinishHats();
 		FreeCar();
 		Noise2D("Win");
 		if (WaterTank) Effects->Confetti(WaterTank->GetActorLocation() + FVector(0, 0, 3200.f), 140);
@@ -926,6 +896,7 @@ void ARoundGame::Lose(bool bCar)
 {
 	if (IsOver()) return;
 	Phase = ERoundPhase::Lost;
+	if (ASurprises* Odd = ASurprises::Of(this)) Odd->FinishHats();
 	bWrecked = bCar;
 	News.Ended = Surfers->Clock();
 	Surfers->Celebrate();
@@ -949,6 +920,7 @@ void ARoundGame::KeepGoing()
 {
 	if (Phase != ERoundPhase::Won) return;
 	bEndless = true;
+	FTankHats::StartEndless();
 	AEndless::AddKinds(this, Kinds);
 	AddExtraWave();
 	Phase = ERoundPhase::Ready;
@@ -960,7 +932,7 @@ void ARoundGame::KeepGoing()
 float ARoundGame::MapTougher() const
 {
 	if (MapTougherTry > 0.f) return MapTougherTry;
-	const FDataRow* Place = FGameData::bOldNumbers ? nullptr : FGameData::Get().Table("maps").Find(MapName());
+	const FDataRow* Place = FGameData::Get().Table("maps").Find(MapName());
 	const float Own = Place && Place->Columns->Contains("Tougher") ? Place->Num("Tougher") : 1.f;
 	return Own > 0.f ? Own : 1.f;
 }
@@ -971,7 +943,7 @@ void ARoundGame::HarderEnd(TArray<FWaveInfo>& List) const
 	if (const float Map = MapTougher(); Map != 1.f) for (FWaveInfo& W : List) { W.HealthMultiplier *= Map; W.DamageMultiplier *= FMath::Sqrt(Map); }
 	// The early rise. A wave with none of it isn't touched at all, so it comes out to the last digit as the table has it.
 	// The numbers from before the balancing had neither rise.
-	const float MoreHealth = GrowHealthTry > 0.f ? GrowHealthTry : FGameData::bOldNumbers ? 1.f : D.GrowHealth, MoreDamage = GrowDamageTry > 0.f ? GrowDamageTry : FGameData::bOldNumbers ? 1.f : D.GrowDamage;
+	const float MoreHealth = GrowHealthTry > 0.f ? GrowHealthTry : D.GrowHealth, MoreDamage = GrowDamageTry > 0.f ? GrowDamageTry : D.GrowDamage;
 	const int32 GrowFrom = GrowFromTry > 0 ? GrowFromTry : D.GrowFromWave, GrowFull = GrowFullTry > 0 ? GrowFullTry : D.GrowFullWave;
 	if (GrowFrom > 0 && MoreHealth > 0.f && MoreDamage > 0.f && (MoreHealth != 1.f || MoreDamage != 1.f))
 		for (FWaveInfo& W : List) if (const float Share = FDifficultyInfo::GrowShare(W.Number, GrowFrom, GrowFull); Share > 0.f)
@@ -980,7 +952,7 @@ void ARoundGame::HarderEnd(TArray<FWaveInfo>& List) const
 			W.DamageMultiplier *= 1.f + (MoreDamage - 1.f) * Share;
 		}
 	// The harder end.
-	const float Times = LateHealthTry > 0.f ? LateHealthTry : FGameData::bOldNumbers ? 1.f : D.LateHealth; const int32 From = LateFromTry > 0 ? LateFromTry : D.LateFromWave, Over = FMath::Max(LateOver, 1);
+	const float Times = LateHealthTry > 0.f ? LateHealthTry : D.LateHealth; const int32 From = LateFromTry > 0 ? LateFromTry : D.LateFromWave, Over = FMath::Max(LateOver, 1);
 	if (From <= 0 || Times <= 0.f || Times == 1.f) return;
 	for (FWaveInfo& W : List) if (const int32 Step = FMath::Min(W.Number - From + Over, Over); Step > 0) W.HealthMultiplier *= FMath::Pow(Times, float(Step) / Over);
 }
@@ -1100,6 +1072,18 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 		if (ATowerActor* Helper = Tower(S.HeldBy)) Helper->Feed(Share * Rule("TowerAssistShare"));
 }
 
+FVector FXpDrop::BirdLanding(const FWalkGrid& Grid, const FVector& Down, float Reach)
+{
+	if (!bBirdLanding || !Grid.IsLoaded()) return Down;
+	const FVector2f Here(Down.X, Down.Y);
+	FVector2f Land = Here;
+	// The same grid and water stage that lead from a chest back to the tank.
+	if (Grid.Left(Here) < 0.f && !Grid.Nearest(Here, 1e7f, Land)) return Down;
+	const float Surface = FMath::Max(Grid.HeightAt(Land), Grid.Water());
+	if (FVector2f::Distance(Here, Land) < Reach && FMath::Abs(Down.Z - Surface) < PickupHeight) return Down;
+	return FVector(Land.X, Land.Y, Surface);
+}
+
 void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
 	Surfers->Special.Beaten(S, From);
@@ -1126,7 +1110,12 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
 		// The usual star follows the car that beat its rider, even if it has already driven past.
 		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num("SurfStars") * 100.f);
-		Drops.Add({ Down, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
+		// The gulls fetch a star at the victim's position themselves. Keep that handoff
+		// and the rider's automatic pickup intact. Only a stranded loose star may move.
+		const bool bBird = From.IsCar() && (From.Weapon == "SeagullSwarm" || From.Weapon == "CrabBombers");
+		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1.
+			? FXpDrop::BirdLanding(Surfers->Grid, Down, (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f) : Down;
+		Drops.Add({ Star, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Star });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
 	const float Share = ALootField::bCarriers ? XpShare(S) * ALootField::LooseFraction() : XpShare(S);
@@ -1143,21 +1132,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 
 void ARoundGame::ShowBeaten(FSurfer& S, int32 Boxes)
 {
-	TOptional<float> SplashGroundZ;
-	if (FHeightCache::bEnabled)
-	{
-		const bool bSplashAirborne = S.Info->bFlies || S.Info->bBoss || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Ride;
-		float CachedZ = 0.f;
-		if (bSplashAirborne && Heights.TryHeightReadOnly(S.Flat(), float(S.Pos.Z), true, CachedZ))
-		{
-			SplashGroundZ = CachedZ;
-		}
-		else
-		{
-			SplashGroundZ = float(S.Pos.Z) - S.Lift;
-		}
-	}
-	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel, SplashGroundZ);
+	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" }, { "KiteCaptain", "CaptainDown" }, { "SharkRider", "SharkDown" }, { "SurferKing", "KingDown" },
 		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" } };
 	const FName* End = Ends.Find(S.Info->Name);
@@ -1190,7 +1165,7 @@ float ARoundGame::TankLasts() { return TankLastsFor >= 0.f ? TankLastsFor : FGam
 void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By, bool bCrowd)
 {
 	if (IsOver()) return;
-	if (bCrowd && !FGameData::bOldNumbers) Damage *= Try(TankHitsTry, "CrowdTankHits");
+	if (bCrowd) Damage *= Try(TankHitsTry, "CrowdTankHits");
 	if (const float Lasts = bCrowd ? TankLasts() : 0.f; Lasts > 0.f)
 	{
 		// What they didn't take is kept for two seconds, so the first hits after a quiet while count whole.
@@ -1202,7 +1177,7 @@ void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By, 
 		TankSpare -= Damage;
 	}
 	// Nobody holds a boss back, so in the last wave one that reaches the tank would empty it by himself in a minute or two.
-	if (!bEndless && WaveNow == Waves.Num() && FGameData::Get().Enemy(FName(*By)).bBoss) Damage *= LastBossTry >= 0.f ? LastBossTry : FGameData::bOldNumbers ? 1.f : Rule("LastBossTankHits");
+	if (!bEndless && WaveNow == Waves.Num() && FGameData::Get().Enemy(FName(*By)).bBoss) Damage *= LastBossTry >= 0.f ? LastBossTry : Rule("LastBossTankHits");
 	const int32 Was = TankLook();
 	if (!bEndlessHealth) TankHealth = FMath::Max(TankHealth - Damage, 0.f);
 	News.TankLost += Damage;
@@ -1261,8 +1236,12 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	News.CarLost += Damage;
 	News.CarBy.FindOrAdd(By) += Damage;
 	if (By != TEXT("Other") && !By.EndsWith(TEXT("rammed"))) Weapons->CarHurt();
-	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
-	if (Health <= 0.f && !FWhistler::Rescue(*this)) Lose(true);
+	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); News.CarHitBy = Kind; Noise2D("CarHit"); }
+	if (Health <= 0.f)
+	{
+		if (!FWhistler::Rescue(*this)) Lose(true);
+		else if (bInGarage || (Buggy && !Buggy->IsFree())) FreeCar(); // only out of a hold: a towed tower or a trick goes on
+	}
 }
 
 float ARoundGame::GapToCar(const FVector& From) const
@@ -1381,7 +1360,7 @@ void ARoundGame::Garage(float Dt)
 	const bool bInside = FMath::Abs(At.X - T.X) < 330.f && FMath::Abs(At.Y - T.Y) < 620.f && At.Z > Floor - 200.f && At.Z < Floor + 400.f;
 	const double Now = Surfers->Clock();
 	const bool bNeeds = Health < MaxHealth - 0.5f && Now >= RepairReady;
-	if (bInside && bNeeds && !bInGarage)
+	if (bInside && bNeeds && !bInGarage && Buggy->IsFree())
 	{
 		bInGarage = true; RepairTime = 0.f;
 		Buggy->HoldAt(FVector(T.X, T.Y, At.Z));
@@ -1424,16 +1403,19 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	Weapons->CarLanded(L.AirTime);
 	Trick.Landed(*this, L);
 	++News.Landings; News.LastAir = L.AirTime;
-	if (LaunchedBy != INDEX_NONE && L.AirTime > 0.8f)
+	if (LaunchedBy != INDEX_NONE)
 	{
-		// Out of the wind tunnel comes a landing nobody forgets.
-		if (const ATowerActor* T = Tower(LaunchedBy))
+		if (L.AirTime > 0.8f)
 		{
-			const FVector At = Buggy->GetActorLocation();
-			const float R = T->Stat("LaunchBlastRadius", 10.f) * 100.f;
-			for (FSurfer* S : Surfers->Gather(FVector2f(At.X, At.Y), R)) Surfers->Hurt(*S, T->Stat("LaunchBlastDamage"), { LaunchedBy, NAME_None });
-			Effects->Ring(At, R, FLinearColor(0.9f, 0.98f, 1.f), 0.45f); Effects->Splash(At, 1.8f); Effects->Foam(At, 1.4f);
-			Noise("CannonSplash", At, 1.4f);
+			// Out of the wind tunnel comes a landing nobody forgets.
+			if (const ATowerActor* T = Tower(LaunchedBy))
+			{
+				const FVector At = Buggy->GetActorLocation();
+				const float R = T->Stat("LaunchBlastRadius", 10.f) * 100.f;
+				for (FSurfer* S : Surfers->Gather(FVector2f(At.X, At.Y), R)) Surfers->Hurt(*S, T->Stat("LaunchBlastDamage"), { LaunchedBy, NAME_None });
+				Effects->Ring(At, R, FLinearColor(0.9f, 0.98f, 1.f), 0.45f); Effects->Splash(At, 1.8f); Effects->Foam(At, 1.4f);
+				Noise("CannonSplash", At, 1.4f);
+			}
 		}
 		LaunchedBy = INDEX_NONE;
 	}
@@ -1461,6 +1443,7 @@ void ARoundGame::RemoveTower(ATowerActor& T)
 {
 	const int32 Gone = T.Index;
 	check(Tower(Gone) == &T);
+	if (Xp < 0 && T.Info && T.Info->Name == "Bank") bUsedCredit = true; // whatever it was spent on
 	Effects->ForgetTower(T);
 	Towers.RemoveAt(Gone);
 	T.Destroy();
@@ -1526,7 +1509,7 @@ void ARoundGame::TowersHelpCar(float Dt)
 				Noise2D("FanCircus");
 			}
 		}
-		if (T->Stat("LaunchSpeed") > 0.f && Away < 4.2f && Buggy->GetState().GroundedWheels > 1 && Buggy->GetState().Velocity.Size2D() > 500.f && T->Every("launch", T->Stat("LaunchEvery")))
+		if (T->Stat("LaunchSpeed") > 0.f && Away < 4.2f && Buggy->IsFree() && Buggy->GetState().GroundedWheels > 1 && Buggy->GetState().Velocity.Size2D() > 500.f && T->Every("launch", T->Stat("LaunchEvery")))
 		{
 			// Driving through the tunnel shoots the car out the way it was going.
 			const FVector Way = Buggy->GetState().Velocity.GetSafeNormal2D();
@@ -1675,7 +1658,7 @@ void ARoundGame::MoveDrops(float Dt)
 		if (D.Fly < 0.f && D.Age > .5f) D.At.Z += FMapTrick::Carry(D.At, Surfers->Grid, Dt);
 		if (D.Fly < 0.f && Water > D.At.Z) D.bAfloat = true;
 		if (D.Fly < 0.f && D.bAfloat) D.At.Z = FMath::Max(Water, (double)Surfers->Ground(FVector2f(D.At.X, D.At.Y), D.At.Z));
-		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < 900.f) { D.Fly = 0.f; D.FlyFrom = D.At; }
+		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < FXpDrop::PickupHeight) { D.Fly = 0.f; D.FlyFrom = D.At; }
 		if (D.Fly >= 0.f)
 		{
 			D.Fly += Dt * D.Pace;
@@ -1982,6 +1965,7 @@ bool ARoundGame::HasAffordable() const
 	ATowerActor* Mate = nullptr; FMergeInfo MergeOut;
 	for (const ATowerActor* T : Towers)
 	{
+		if (MergedTowers::Whole(*this, *T)) continue;
 		if (T->IsKnockedOut()) { if (T->IsBroken() && Have >= RepairPrice(*T)) return true; continue; }
 		if (MergedTowers::Offered(*this, *T, Mate, MergeOut) && Have >= MergedTowers::Price(*this)) return true;
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || (!T->HasGoal() && (T->Missing(p) == 0 || Have >= T->Missing(p))))) return true; // one with a goal buys by itself

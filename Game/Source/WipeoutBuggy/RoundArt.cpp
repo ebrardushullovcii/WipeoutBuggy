@@ -7,7 +7,9 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FirstLook.h"
 #include "MapActors.h"
 #include "MergedArt.h"
 #include "MergedTowers.h"
@@ -25,6 +27,7 @@
 #include "SolidPaint.h"
 #include "SpeedSwitches.h"
 #include "TowerActor.h"
+#include "TowerFade.h"
 #include "UObject/SoftObjectPath.h"
 
 namespace
@@ -62,6 +65,7 @@ namespace
 	bool bMerges = false;
 	/** In a normal round one pair can merge at most, so only that one is asked for, as soon as both are finished. */
 	bool bOneMerge = false;
+	double NextSharp = 0.0;
 	double NextMergeLook = 0.0;
 	/** The same for the big cards at the end of a round. */
 	bool bCards = false;
@@ -219,6 +223,27 @@ namespace
 		Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
 	}
 
+	/** Two towers can become one right now: that one's pictures come at full size, and stay that long. Their models are here already or on their way. */
+	void SharpenMerges(const ARoundGame& Round)
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (!FFirstLook::bMerged || Now < NextSharp) return;
+		NextSharp = Now + 1.0;
+		TArray<FName> Names;
+		for (const ATowerActor* T : Round.AllTowers())
+		{
+			ATowerActor* Other = nullptr;
+			FMergeInfo Becomes;
+			if (T && MergedTowers::Offered(Round, *T, Other, Becomes)) Names.AddUnique(Becomes.Name);
+		}
+		for (const FName Name : Names)
+		{
+			TArray<FString> Parts;
+			FMergedArt::ArtOf({ Name }, Parts);
+			for (const FString& P : Parts) if (const UStaticMesh* Model = Cast<UStaticMesh>(FSoftObjectPath(P).ResolveObject())) FFirstLook::Wear(*Model, 20.f);
+		}
+	}
+
 	bool Tick(float)
 	{
 		if (!For.IsValid())
@@ -233,7 +258,13 @@ namespace
 		Feed();
 		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
 		else if (!bMerges && !bOneMerge && MergedTowers::IsLucky(*For)) AskOneMerge(*For);
-		if (!bCards && For->IsOver()) { bCards = true; AskScreens(&IsCard); }
+		SharpenMerges(*For);
+		if (!bCards && For->IsOver())
+		{
+			bCards = true;
+			// Only the Dam creates SFinaleScreen. The regular results use menu photos.
+			if (For->MapName() == "Dam") AskScreens(&IsCard);
+		}
 		WantShaders();
 		if (!AreHere()) return true;
 		if (Last.Num()) Last.Reset();
@@ -424,8 +455,14 @@ void FRoundArt::Start(ARoundGame& Round)
 	if (RoundWorld.Get() != Round.GetWorld()) { Sign::LetGo(); RoundWorld = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
 	const FString Map = Round.MapName().ToString();
 
+	// Reading all the clip tracks on the first merge offer can stall the fight.
+	// Do that during loading for rounds that allow a merge, but leave the actual
+	// meshes to AskOneMerge so we still load only the pair the player builds.
+	if (WaitHow < 2 && (FMerged::bAnyRound || MergedTowers::IsLucky(Round))) FMergedArt::ReadModels();
+
 	// First what can be on the screen within seconds: a tower to place, and what it stands on.
 	FList List;
+	for (const FString& Paint : FTowerFade::Paints()) List.Add(Paint + TEXT(".") + FPackageName::GetShortName(Paint));
 	for (const TCHAR* M : { TEXT("MI_GhostYes"), TEXT("MI_GhostNo"), TEXT("PM_Wood"), TEXT("M_Puff"), TEXT("M_Atlas"), TEXT("MI_Marine_enamel"), TEXT("M_Haze"), TEXT("M_Disc") }) List.Add(TEXT("Art/Materials"), M);
 	// Command-line switches are applied after the first round begins. Warm their optional
 	// paints with the round so the first distant surfer or shot doesn't wait for disk.

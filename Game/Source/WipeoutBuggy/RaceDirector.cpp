@@ -1,7 +1,10 @@
 #include "RaceDirector.h"
+#include "GameSettings.h"
+#include "RaceCartWheel.h"
 #include "RaceMarks.h"
 #include "RaceMoment.h"
 #include "EdgeGuide.h"
+#include "DrainFlood.h"
 #include "LooseThings.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -15,6 +18,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "GameFramework/PlayerController.h"
@@ -95,6 +99,16 @@ void ARaceDirector::BeginPlay()
 	{
 		const FTrackSpot Spot = Track->Find(P);
 		Boxes.Add({ Track->At(Spot.S, Spot.U) + FVector(0, 0, 105), Spot.S, Spot.U, 0.f });
+		// The roofs in the flood are ramps above the driving line. Leave the
+		// pickup and the rivals' target alone. Only the spinning model rises.
+		if (Track->TrackName == "DownTheDrain" && Track->BuiltLength <= 0.f)
+		{
+			FItemBox& Box = Boxes.Last();
+			FHitResult Hit;
+			if (GetWorld()->LineTraceSingleByObjectType(Hit, Box.Pos + FVector(0, 0, 65), Box.Pos - FVector(0, 0, 80),
+				FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(BoxRoof), true)))
+				Box.DrawLift = float(Hit.ImpactPoint.Z - Box.Pos.Z) + 125.f;
+		}
 		for (UInstancedStaticMeshComponent* C : { BoxFrames.Get(), BoxPanels.Get(), BoxMarks.Get() }) C->AddInstance(FTransform(P), true);
 	}
 	for (int32 i = 0; i < Track->Bridges.Num(); ++i)
@@ -171,6 +185,8 @@ void ARaceDirector::BeginPlay()
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
+	// Track and player are ready here, even if BeginPlay was deferred past StartPlay.
+	ARaceCartWheel::Begin(this);
 }
 
 void ARaceDirector::SetBot(const FRaceRivalRow* Who, float Human) { bBot = Who != nullptr; if (Who) BotRow = *Who; BotHuman = Human; }
@@ -361,6 +377,7 @@ void ARaceDirector::Restart()
 	}
 	DressPlayer();
 	Hunt.Reset(PlayerTuning().TopSpeed, GarageTop > 0.f ? GarageTop : PlayerTuning().TopSpeed, Upgraded());
+	if (const UProfile* Mine = UProfile::Get(this)) Hunt.bWonCourse = Mine->HasWonRace(Track->TrackName);
 	// Cones and tires that got knocked over stand up again.
 	if (Loose.IsEmpty()) for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("Drum")) Loose.Add({ *It, It->GetActorTransform() });
 	for (const TPair<TWeakObjectPtr<AStaticMeshActor>, FTransform>& L : Loose)
@@ -385,6 +402,7 @@ void ARaceDirector::Restart()
 
 void ARaceDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (Track && Track->TrackName == "DownTheDrain") FDrainFlood::Clear();
 	if (UPlayLog* Trail = UPlayLog::Get(this)) Trail->ResetTrail();
 	Super::EndPlay(Reason);
 }
@@ -397,6 +415,8 @@ void ARaceDirector::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	FRaceMarks::Tick();
+	// Use the previous frame's positions, once per frame even when several race beats are due.
+	if (Track && Track->TrackName == "DownTheDrain" && !GetWorld()->IsPaused()) FDrainFlood::Tick(*this, Dt);
 	if (Phase == ERacePhase::Count && FShaderPrep::HoldsRace()) return; // the countdown starts once the screen shows the race
 	Dt = FMath::Min(Dt, 0.05f); // the most the cars themselves move in one picture (MaxPhysicsDeltaTime), so the race never runs ahead of them
 	ScoreAge += Dt; CallAge += Dt; PlaceAge += Dt; HurtAge += Dt; UsedAge += Dt;
@@ -539,8 +559,13 @@ void ARaceDirector::PlayerKeys(float Dt)
 	FRacer& Me = Racers[PlayerId];
 	const APlayerController* PC = Cast<APlayerController>(Me.Car->GetController());
 	if (!PC) return;
-	const auto Pressed = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->WasInputKeyJustPressed(K)) return true; return false; };
-	if (Pressed({ EKeys::BackSpace, EKeys::Gamepad_Special_Left }) && Clock > -2.f)
+	const auto Pressed = [PC](EAct A)
+	{
+		for (int32 D = 0; D < FGameSettings::Devices; ++D)
+			if (const FKey K = FGameSettings::Get().KeyOf(A,D); K.IsValid() && PC->WasInputKeyJustPressed(K)) return true;
+		return false;
+	};
+	if (Pressed(EAct::RaceAgain) && Clock > -2.f)
 	{
 		// Once the race is on, better ask first.
 		ARaceController* C = Phase == ERacePhase::Race ? Cast<ARaceController>(Me.Car->GetController()) : nullptr;
@@ -552,7 +577,7 @@ void ARaceDirector::PlayerKeys(float Dt)
 		const bool bGas = Me.Car->GetInput().Throttle > 0.5f;
 		GasAge = bGas ? (GasAge < 0.f ? 0.f : GasAge + Dt) : -1.f;
 	}
-	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder })) UseItem(Me);
+	if (Phase == ERacePhase::Race && !Me.bFinished && (Pressed(EAct::RaceItem) || Pressed(EAct::RaceAlt))) UseItem(Me);
 }
 
 void ARaceDirector::Drive(float Dt)
@@ -804,17 +829,18 @@ void ARaceDirector::EndRace()
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
-	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
+	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); return; } // like running out of time: no finish, no points
 	else
 	{
 		bNewBest = !bOtherNumbers && FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
 		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
-		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(FRaceFeel::RecordNow(Track->TrackName), BestTime); }
+		if (bNewBest) BestTime = Me.Time;
 	}
 	const bool bWon = Place == 1 && !bMissed;
 	// Paid into the garage, and the first win opens the next map.
 	const bool bHadMap = Mine && Mine->Owns("Map", Course().OpensMap);
-	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits) : FPay();
+	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits,
+		bNewBest ? FRaceFeel::RecordNow(Track->TrackName) : NAME_None, BestTime) : FPay();
 	if (Paid.bFirstWin)
 	{
 		bOpenedMap = !bHadMap && !Course().OpensMap.IsNone();
@@ -1397,7 +1423,7 @@ void ARaceDirector::DrawItems(float Extra)
 		const bool bThere = B.Away <= 0.f;
 		const float Pop = bThere ? FMath::Min(1.f, -(B.Away - Extra) * 4.f + 0.05f) : 0.0001f;
 		const float Spin = ShowClock * 1.1f + i * 0.7f;
-		const FVector At = B.Pos + FVector(0, 0, 8.f * FMath::Sin(ShowClock * 2.2f + i));
+		const FVector At = B.Pos + FVector(0, 0, (bBoxesAboveRoofs ? B.DrawLift : 0.f) + 8.f * FMath::Sin(ShowClock * 2.2f + i));
 		const FQuat Turn = FQuat(FVector::UpVector, Spin) * FQuat(FVector::RightVector, 0.22f * FMath::Sin(Spin)) * FQuat(FVector::ForwardVector, 0.18f * FMath::Cos(Spin));
 		const bool bLast = i == Boxes.Num() - 1;
 		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
@@ -1487,11 +1513,6 @@ void ARaceDirector::MoveBridges(float Dt)
 			}
 			continue;
 		}
-		if (B.Stage == FRaceBridge::EStage::Gone) { if (B.Time > 0.45f && !Span->IsHidden()) Span->SetActorHiddenInGame(true); }
-		// What falls has nothing to bump into, so it can come down right through the camera. It isn't drawn for as long as the lens is inside.
-		if (const FRacer* Me = GetPlayer(); Me && Me->Car && FLensClear::bOn && (B.Stage != FRaceBridge::EStage::Gone || B.Time <= 0.45f))
-			if (const bool bInside = Span->GetComponentsBoundingBox(true).ExpandBy(80.).IsInside(Me->Car->CameraSpot()); bInside != Span->IsHidden()) Span->SetActorHiddenInGame(bInside);
-
 		// Shakes, tips to one side like in the picture, then smashes flat on the road.
 		if (B.Stage == FRaceBridge::EStage::Creak)
 		{
@@ -1538,7 +1559,12 @@ void ARaceDirector::DrawBridges(float Extra)
 	{
 		const FRaceBridge& B = Bridges[i];
 		AStaticMeshActor* Span = Track->Spans.IsValidIndex(i) ? Track->Spans[i].Get() : nullptr;
-		if (!Span || Span->IsHidden()) continue;
+		if (!Span || B.Stage == FRaceBridge::EStage::Ready) continue;
+		if (B.Stage == FRaceBridge::EStage::Gone && B.Time > .45f)
+		{
+			if (!Span->IsHidden()) Span->SetActorHiddenInGame(true);
+			continue;
+		}
 		const float At = Track->Bridges[i];
 		const float ShowTime = B.Time + Extra;
 		if (B.Stage == FRaceBridge::EStage::Creak)
@@ -1557,6 +1583,10 @@ void ARaceDirector::DrawBridges(float Extra)
 		{
 			Span->SetActorLocationAndRotation(B.Home.GetLocation() - FVector(0, 0, FMath::Max(B.Home.GetLocation().Z - Track->At(At).Z - 15.f, 0.0)), B.Home.GetRotation());
 		}
+		// A hidden load still falls. Test its new position or a stationary camera can keep it hidden until it disappears.
+		const FRacer* Me = GetPlayer();
+		const bool bInside = FLensClear::bOn && Me && Me->Car && Span->GetComponentsBoundingBox(true).ExpandBy(80.).IsInside(Me->Car->CameraSpot());
+		if (bInside != Span->IsHidden()) Span->SetActorHiddenInGame(bInside);
 	}
 }
 
@@ -1574,18 +1604,20 @@ void ARaceDirector::MakeWarnings()
 	for (const FRaceThing& T : Things)
 	{
 		if (T.Owner == PlayerId) continue;
-		if (T.Kind == ERaceItem::Balloon && T.Target == PlayerId) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Look out!"), T.Pos, T.Owner });
-		if (T.Kind == ERaceItem::Wave && Me.Spot.S - T.S > 0.f && Me.Spot.S - T.S < 45.f && FMath::Abs(T.U - Me.Spot.U) < 5.f) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Wave!"), T.Pos, T.Owner });
-		if (T.Kind == ERaceItem::Gull && T.Target == PlayerId && T.Stage == 0) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Thief!"), T.Pos, T.Owner });
+		const TCHAR* Tag = nullptr;
+		if (T.Kind == ERaceItem::Balloon && T.Target == PlayerId) Tag = TEXT("Look out!");
+		if (T.Kind == ERaceItem::Wave && !T.Hit.Contains(PlayerId) && Me.Spot.S - T.S > 0.f && Me.Spot.S - T.S < 45.f && FMath::Abs(T.U - Me.Spot.U) < 5.f) Tag = TEXT("Wave!");
+		if (T.Kind == ERaceItem::Gull && T.Target == PlayerId && T.Stage == 0) Tag = TEXT("Thief!");
+		// DrawItems has already placed this frame's model. The gull flies up to seven metres above its simulation point.
+		if (Tag) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, Tag, T.Look ? T.Look->GetComponentLocation() : T.Pos, T.Owner });
 	}
 	for (const FRacer& X : Racers)
 	{
 		const FRaceAttack& H = X.Brain.Hunt;
 		if (X.bPlayer || !H.IsOn() || X.Down > 0.f) continue;
 		const float Angle = AngleTo(X.Pos);
-		if (EdgeGuide::bFollowCamera || FMath::Abs(Angle) > 60.f) Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you"), X.Pos, X.Id });
+		Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you"), X.Pos, X.Id });
 	}
-	if (!EdgeGuide::bFollowCamera && Warnings.Num() > 3) Warnings.SetNum(3);
 }
 
 void ARaceDirector::Splash(const FVector& At, float Size, const FLinearColor& Color, int32 Count)

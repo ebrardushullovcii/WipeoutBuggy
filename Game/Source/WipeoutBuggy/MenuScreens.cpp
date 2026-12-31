@@ -1,5 +1,10 @@
 #include "MenuScreens.h"
 #include "TideBoard.h"
+#include "ControlsPage.h"
+#include "Dom/JsonObject.h"
+#include "PlayLog.h"
+#include "Engine/GameInstance.h"
+#include "TunePanel.h"
 #include "RaceData.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -25,7 +30,6 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") }, KeyHonk{ TEXT("H"), TEXT("Y") };
 	constexpr float WashStart = .3f, WashEnd = .72f, PlayTime = .76f;
 }
 
@@ -41,7 +45,11 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	SetVisibility(EVisibility::HitTestInvisible);
 }
 
-SMenuScreens::~SMenuScreens() { if (Music) Music->Stop(); }
+SMenuScreens::~SMenuScreens()
+{
+	if (bAsking && Asked.Seconds > 0.f && Asked.OnNo) Asked.OnNo();
+	if (Music) Music->Stop();
+}
 
 // ---------------------------------------------------------------- time
 
@@ -51,7 +59,9 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
-	if (Round && (Page == EMenu::Garage || Page == EMenu::Ride || (Page == EMenu::Title && TitleVehicle())))
+	if (Round && Page == EMenu::Result && Round->LostByCar() && !Round->IsEndless() && Round->Car())
+		TitleCar.Prepare(Round->GetWorld(), Round->Car()->Model().Name, Round->DriverName(), false);
+	else if (Round && (Page == EMenu::Garage || Page == EMenu::Ride || (Page == EMenu::Title && TitleVehicle())))
 		TitleCar.Prepare(Round->GetWorld(), Pick.Car, Pick.Driver, Page == EMenu::Garage);
 	else TitleCar.Prepare(nullptr, NAME_None, NAME_None, false);
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
@@ -146,19 +156,24 @@ void SMenuScreens::Watch(float RealDt)
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, bTitleTune ? 1.f : 0.f, RealDt, bTitleTune ? 1.2f : 1.8f);
 	const FName TitleTune = FMapMusic::Title();
 	if (Music && Tune != TitleTune) { Music->Stop(); Music.Reset(); } // F1 has picked the other one
-	if (MusicLevel > 0.f && !Music)
+	const float TitleVolume = MusicLevel * FGameSettings::Live.Music;
+	if (TitleVolume > 0.f && !Music)
 		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *TitleTune.ToString(), *TitleTune.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet))
-			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, 1.f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); if (Tune != TitleTune) UE_LOG(LogTemp, Display, TEXT("Menu music: %s"), *TitleTune.ToString()); Tune = TitleTune; }
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, TitleVolume, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); if (Tune != TitleTune) UE_LOG(LogTemp, Display, TEXT("Menu music: %s"), *TitleTune.ToString()); Tune = TitleTune; }
 	if (Music)
 	{
-		Music->SetVolumeMultiplier(FMath::Max(MusicLevel * FGameSettings::Live.Music, .0001f));
-		if (MusicLevel <= 0.f) { Music->Stop(); Music.Reset(); }
+		Music->SetVolumeMultiplier(TitleVolume);
+		if (TitleVolume <= 0.f) { Music->Stop(); Music.Reset(); }
 	}
 }
 
 void SMenuScreens::Open(EMenu To)
 {
+	// Several presses can arrive before the next paint. A click mustn't buy an upgrade on a page we just left.
+	Spots.ForgetButtons();
+	Sliders.Reset(); Arrows.Reset();
 	const EMenu Was = Page;
+	if (bAsking && Asked.Seconds > 0.f) Answer(false);
 	// Garage from the results goes back to this race. A practice report may have taken us to a locked course.
 	if (Was == EMenu::None && To == EMenu::Garage && !ShownRace.IsNone() && WhyClosed(ShownRace).IsEmpty()) Racing = ShownRace;
 	// Somebody new goes first.
@@ -190,13 +205,14 @@ void SMenuScreens::Open(EMenu To)
 
 // ---------------------------------------------------------------- keys and mouse
 
-bool SMenuScreens::Press(const FKey& K, bool bRepeat)
+bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 {
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
-	if (bListening) { if (K == EKeys::LeftMouseButton) Click(); else if (!bRepeat) Heard(K); return true; }
+	if (bListening) { if (!bRepeat) Heard(Raw); return true; }
+	const FKey K = FGameSettings::Get().PageKey(Raw, Page == EMenu::Result ? EButtonGroup::Results : EButtonGroup::Menus);
 	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
-	if (bAsking && Asked.bPad && K.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
+	if (bAsking && Asked.bPad && Raw.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	// A key that is held repeats, and only walks the duck when it was pressed on this page. A steering key held since the round must not.
@@ -206,9 +222,9 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (Page == EMenu::Result && !bAsking && !ResultReady()) return true;
 	if (K == EKeys::LeftMouseButton) { Click(); return true; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
-	if (bAsking && bBack && Asked.bEscCloses) { bAsking = false; Spots.Focus(Before); Sound(TEXT("ui_back"), 2); return true; }
+	if (bAsking && bBack && Asked.bEscCloses) { bAsking = false; Spots.ForgetButtons(); Spots.Focus(Before); Sound(TEXT("ui_back"), 2); return true; }
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
-	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
+	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
 	if (!ListOf.IsNone()) { if (bBack) { CloseList(); Sound(TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }
 
@@ -236,7 +252,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		}
 		break;
 	case EMenu::Settings:
-		if (bLeft || bRight) { Tabs = (Tabs + (bRight ? 1 : 4)) % 5; Spots.Focus(NAME_None); Sound(TEXT("ui_click"), 3); return true; }
+		if (bLeft || bRight) { TurnSettings((Tabs + (bRight ? 1 : 4)) % 5); return true; }
 		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveSettings(); return true; }
 		if (K == EKeys::R || K == EKeys::Gamepad_FaceButton_Left) { Spots.Focus("Reset"); Spots.Act(); return true; }
 		break;
@@ -247,7 +263,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		// Enter, Space and A choose here, whatever else the player gave them to do.
-		if (!FGameSettings::IsPageKey(K) && (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, K) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
 		break;
 	case EMenu::Meet:
 		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
@@ -279,6 +295,8 @@ void SMenuScreens::Step(FVector2f D)
 		}
 	}
 	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
+	if (Page == EMenu::Settings && Tabs == 2 && !bAsking && D.Y > 0.f && Spots.Current.ToString().StartsWith(TEXT("Controls_")))
+		if (const FName First = ControlsPage::FirstKey(ButtonGroup, false); !First.IsNone()) { Spots.Focus(First); Hop(); return; }
 	const FName Was = Spots.Current;
 	Spots.Step(D);
 	if (Was != Spots.Current) Hop();
@@ -390,8 +408,13 @@ void SMenuScreens::Bolt(const FPainter& P, FVector2f At, float Size) const { P.P
 
 float SMenuScreens::Dotted(const FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt) const
 {
-	P.Text(Left, At + FVector2f(0, 6), EFont::Bold, 30);
-	P.Text(Right, At + FVector2f(Width - (bBolt ? 46 : 0), 2), EFont::Black, 36, Cream, EAlign::Right);
+	// Keep the gap when a result pairs a long enemy or weapon name with its share.
+	const float End = Width - (bBolt ? 46.f : 0.f);
+	const float LeftWidth = Measure(Left, Font(EFont::Bold, 30)).X;
+	const float RightWidth = Measure(Right, Font(EFont::Black, 36)).X;
+	const float Scale = FMath::Min(1.f, (End - 24.f) / FMath::Max(1.f, LeftWidth + RightWidth));
+	P.Text(Left, At + FVector2f(0, 6 + 20*(1-Scale)), EFont::Bold, 30*Scale);
+	P.Text(Right, At + FVector2f(End, 2 + 24*(1-Scale)), EFont::Black, 36*Scale, Cream, EAlign::Right);
 	if (bBolt) Bolt(P, At + FVector2f(Width - 40, 4), 38);
 	for (float x = 0; x < Width; x += 9) P.Fill(At + FVector2f(x, 56), { 4, 4 }, Hex(0xFBF0D0, .3f), 2);
 	return 68;
@@ -429,6 +452,7 @@ void SMenuScreens::Answer(bool bYes)
 {
 	if (!bAsking) return;
 	bAsking = false;
+	Spots.ForgetButtons();
 	Spots.Focus(Before);
 	const TFunction<void()> Do = bYes ? Asked.OnYes : Asked.OnNo;
 	Sound(bYes ? TEXT("ui_click") : TEXT("ui_back"), bYes ? 3 : 2);
@@ -472,12 +496,13 @@ void SMenuScreens::Question(FPainter& P)
 	}
 	if (BarH > 0.f) { P.Bar({ At.X + 52, Y + 26 }, { 816, 22 }, 1.f - (Now - AskedAt) / Q.Seconds, Mustard, 8); Y += BarH; }
 	Y += 70;
-	const FKeyName No{ Q.NoKey, Q.NoPad };
+	const FKeyName No = Q.bPad ? FGameSettings::Get().Hint(EAct::Accept) : FGameSettings::Get().Hint(EAct::Back);
 	if (Q.OnRetry)
 	{
 		Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { 204, 92 }, Q.No, 28, [this] { Answer(false); }, &No);
 		Button(P, "Retry", EPlate::Teal, { At.X + 276, Y }, { 252, 92 }, TEXT("Try again"), 28, [this]
 		{
+			if (!bAsking) return;
 			const TFunction<void()> Retry = Asked.OnRetry;
 			Answer(false);
 			if (Retry) Retry();
@@ -487,7 +512,7 @@ void SMenuScreens::Question(FPainter& P)
 	}
 	const float Wide = Q.Yes.IsEmpty() ? 816.f : 396.f;
 	// Without a no, the key stands on whichever button the duck sits on.
-	const FKeyName Take{ TEXT("Enter"), TEXT("A") };
+	const FKeyName Take = FGameSettings::Get().Hint(EAct::Accept);
 	Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { Wide, 92 }, Q.No, 32, [this] { Answer(false); }, !Q.bEscCloses ? &No : On("No") ? &Take : nullptr);
 	if (!Q.Yes.IsEmpty()) Button(P, "Yes", Q.YesKind, { At.X + 472, Y }, { 396, 92 }, Q.Yes, 32, [this] { Answer(true); }, Q.bEscCloses && On("Yes") ? &Take : nullptr);
 }
@@ -535,7 +560,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	Spots.End();
 	if (Me().HasUnwrittenProgress() || FGameSettings::Get().bUnsaved || FRoundSave::Get().bUnsaved)
 	{
-		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
+		const FString S = TEXT("Can't save. Check free space and folder permissions. The game will retry.");
 		const float SW = Measure(S, Font(EFont::Bold, 28)).X;
 		const float Y = IsPrep() ? 112.f : H - 92.f; // there the big buttons are at the bottom
 		P.Plate(EPlate::Red, { (W - SW) * .5f - 40, Y }, { SW + 80, 72 });
@@ -596,7 +621,7 @@ void SMenuScreens::OfferTutorial()
 	FAsk Q;
 	Q.Title = FTutorial::OfferTitle();
 	Q.Text = FTutorial::OfferText(Me().StartPoints(), TutorialGift());
-	Q.No = TEXT("Play tutorial"); Q.Yes = TEXT("Skip it"); Q.YesKind = EPlate::Teal;
+	Q.No = TEXT("Play tutorial"); Q.Yes = TEXT("Skip to maps"); Q.YesKind = EPlate::Teal;
 	Q.bEscCloses = true;
 	Q.OnNo = [this] { StartTutorial(); };
 	Q.OnYes = [this] { Me().SkipTutorial(); DriveOff(); };
@@ -605,6 +630,7 @@ void SMenuScreens::OfferTutorial()
 
 void SMenuScreens::Title(FPainter& P)
 {
+	const FKeyName KeyHonk = FGameSettings::Get().Hint(EAct::Honk);
 	const float Z = FMath::Max(W / 1920.f, H / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
 	const FVector2f Pic((W - 1920 * Z) * .5f, H - 1080 * Z);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
@@ -668,7 +694,7 @@ void SMenuScreens::Title(FPainter& P)
 		float Y = 452.f + (1.f - Rise) * 60.f;
 		const float Wide = WaitingWide;
 		if (bWaits) Y = ContinuePlanks(Q, Y);
-		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString(TEXT("Choose a map")) : UpNext());
+		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
 		const auto Tutorial = [&](float X, float At, float Size) { return Plank(Q, "Tutorial", X, At, Size, TEXT("Tutorial"), [this] { StartTutorial(); }, false, bFirst ? EPlate::Teal : EPlate::Navy); };
 		if (bFirst) Y = Tutorial(58, Y, Wide);
 		const float GarageY = Y;
@@ -694,8 +720,27 @@ void SMenuScreens::Title(FPainter& P)
 	}
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
 	const float HonkW = P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
-	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
-	P.Text(TEXT("Version 0.1"), { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
+#if !defined(WB_HARNESS)
+	// The title uses the local build date, without the diagnostic time or commit.
+	static const FString Release = []
+	{
+		const TSharedPtr<FJsonObject> Stamp = UPlayLog::Stamp();
+		FString NumberText, Version;
+		if (!Stamp || !Stamp->TryGetStringField(TEXT("displayVersion"), NumberText) || NumberText.IsEmpty()) return FString();
+		FString Label = TEXT("Version ") + NumberText;
+		FDateTime Date;
+		if (Stamp->TryGetStringField(TEXT("version"), Version) && FDateTime::ParseIso8601(*Version.Left(10), Date))
+			Label += TEXT(" · ") + Date.ToFormattedString(TEXT("%e %B %Y"));
+		return Label;
+	}();
+	if (!Release.IsEmpty())
+	{
+		const UGameInstance* Game = Owner.IsValid() ? Owner->GetGameInstance() : nullptr;
+		const UTunePanel* Tuning = Game ? Game->GetSubsystem<UTunePanel>() : nullptr;
+		if (!Tuning || !Tuning->IsOpen()) P.Text(Release, { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+	}
+#endif
 	if (!Me().Notice.IsEmpty())
 	{
 		const float TW = FMath::Min(Measure(Me().Notice, Font(EFont::Bold, 28)).X, 1000.f);
@@ -711,6 +756,7 @@ void SMenuScreens::Title(FPainter& P)
 
 void SMenuScreens::Credits(FPainter& P)
 {
+	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
 	const FVector2f Size(1180, 760), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);
@@ -721,5 +767,5 @@ void SMenuScreens::Credits(FPainter& P)
 		{ TEXT("All licenses"), TEXT("In the folder \"Licenses\", next to the game.") }, { TEXT("Special thanks"), TEXT("A rubber duck, for holding on.") } };
 	float Y = At.Y + 140;
 	for (const auto& R : Rows) { P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard); Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16; }
-	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
+	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
 }

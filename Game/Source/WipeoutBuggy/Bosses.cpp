@@ -6,11 +6,6 @@
 #include "DamFinale.h"
 #include "RoundGame.h"
 
-namespace
-{
-	constexpr float RamStrikes = 37.f / 30.f; // the warning in the van's Ram move, before it shoots forward
-}
-
 float ACrowd::ClipSeconds(const FSurfer& S, ESurferClip Clip) const
 {
 	const FClip& C = Kind(S).Clips[(int32)Clip];
@@ -171,8 +166,8 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 			// It looks at you, revs and pulls back the ram. The last moment before it goes, it stops turning: then you can dodge.
 			if (Was <= 0.f) Round->Noise("VanRam", S.Pos);
 			Play(S, ESurferClip::Attack); Settle();
-			if (B.Time < RamStrikes - 0.3f) TurnTo(ToCar, 140.f);
-			if (B.Time >= RamStrikes) { B.Aim = Forward(); Act(S, EBossAct::Charge); }
+			if (B.Time < FBossMoves::RamStrikes - 0.3f) TurnTo(ToCar, 140.f);
+			if (B.Time >= FBossMoves::RamStrikes) { B.Aim = Forward(); Act(S, EBossAct::Charge); }
 			return true;
 		case EBossAct::Charge:
 		{

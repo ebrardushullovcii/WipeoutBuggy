@@ -1,3 +1,4 @@
+#include "SmallProgress.h"
 // The ship's small surprises. Reserved so far, Abandon Pool! follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -74,6 +75,26 @@ public:
 		Runs(Game, Centre);
 		Game.Noise("ReservedWraps", Centre);
 		Shout(Game, TEXT("RESERVED!"), TEXT("Clip a lounger and send its towel bowling"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("age"), Age); K(TEXT("place"), Place);
+		K.List(TEXT("chairs"), Chairs, [&Game](FMapKeep& One, FChair& C)
+		{
+			One.Who(TEXT("who"), C.Id); One(TEXT("paint"), C.Paint, 0, 3);
+			int32 Phase = int32(C.State);
+			One(TEXT("phase"), Phase, 0, int32(EState::Empty));
+			One(TEXT("at"), C.At); One(TEXT("rolled"), C.Rolled); One(TEXT("direction"), C.Dir);
+			One(TEXT("yaw"), C.Yaw); One(TEXT("since"), C.Since); One(TEXT("turned"), C.Turned);
+			TArray<int32> Hit;
+			if (!One.Reads()) for (int32 Who : C.Hit) Hit.Add(Who);
+			One.Who(TEXT("hit"), Hit, 1600);
+			if (One.Reads()) { C.State = EState(Phase); for (int32 Who : Hit) C.Hit.Add(Who); }
+			if (C.State != EState::Empty) SmallProgress::Rider(*Game.Crowd(), C.Id, One);
+		}, 8);
+		if (K.Reads()) Runs(Game, Place);
 		return true;
 	}
 
@@ -302,6 +323,14 @@ public:
 		Runs(Game, Centre);
 		Game.Noise("PoolMarch", Centre);
 		Shout(Game, TEXT("ABANDON POOL!"), TEXT("Nudge the lost duckling back into line"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("centre"), Centre); K(TEXT("ring"), Ring, 1.f, 1e5f); K(TEXT("turned"), Turned);
+		K(TEXT("spin"), Spin, -1.f, 1.f); K(TEXT("age"), Age); K(TEXT("hopped"), Hopped); K(TEXT("paid"), bPaid);
+		if (K.Reads()) Runs(Game, Centre);
 		return true;
 	}
 

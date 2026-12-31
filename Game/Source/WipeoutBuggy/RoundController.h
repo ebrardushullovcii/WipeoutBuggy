@@ -27,6 +27,9 @@ public:
 	virtual bool InputKey(const FInputKeyEventArgs& Args) override;
 
 	ARoundGame* GetRound() const { return Round; }
+	/** F1 can try either interruption without touching the operating system. */
+	void PauseForPad();
+	void PauseForWindow(const TCHAR* Why = TEXT("was put away in F1"));
 	bool UsingGamepad() const { return bPadNow; }
 	bool WindowAway() const;
 	/** Screen pixels for one design pixel. The design is 1080 high. */
@@ -48,10 +51,13 @@ private:
 	TSharedPtr<SInvalidationPanel> HudCache;
 	TSharedPtr<SMenuScreens> Menus;
 	TSharedPtr<SWidget> Holder, MenuHolder;
-	FDelegateHandle WindowFocus, Pads;
+	FDelegateHandle WindowFocus, Pads, Closing;
+	/** The last save of a round, once. Before the first actor ends, because a save reads all of them: after ACrowd::EndPlay, the crowd has let go of its bosses. */
+	void SaveLast();
+	bool bSavedLast = false;
 	/** A person plays, so the round waits while the window is away. Never in tests, which run unattended. */
 	bool bWatchesWindow = false;
-	void PauseForWindow(const TCHAR* Why);
+	void ReleaseControls();
 	double SeenHit = -100;
 	float SeenSpeed = -1.f; // so a saved speed counts from the first frame
 	/** The mouse belongs to a menu right now, and not to the driving. */

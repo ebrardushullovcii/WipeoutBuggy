@@ -54,7 +54,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [first-hour.md](first-hour.md) | The first hour of a new save: the tutorial, and new towers a few at a time. On since 25 December, the tutorial since the 27th |
 | [flyers.md](flyers.md) | Which towers hit flying surfers, the kite symbol that shows it, the tip before the first flyers, and the check that keeps the table true |
 | [car-upgrades.md](car-upgrades.md) | How weak a brand new car is, and what every garage level gives, for the buggy and the motorcycle |
-| [progression.md](progression.md) | What opens when in the first 10 hours |
+| [progression.md](progression.md) | Garage prices, rounds to afford the collection and the original first ten hours proposal |
 | [storm-tide.md](storm-tide.md) | The coast's big event |
 | [the-drop.md](the-drop.md) | Redwater's big event |
 | [more-surprises.md](more-surprises.md) | Small jokes and places for the maps we have, with [models](more-surprises/models.md) |
@@ -62,7 +62,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [surprises-code.md](surprises-code.md) | How the runaway chest, the tank's hats and Dustin the XP vacuum work |
 | [small-surprises-code.md](small-surprises-code.md) | How to put the six small surprises of waves 5 and 13 into the game. Never compiled yet |
 | [small-surprises-new-maps.md](small-surprises-new-maps.md) | The ten small surprises of the five new maps: how each plays in the code, what was tried, their numbers, how to import their models |
-| [pipe-dream-surprises.md](pipe-dream-surprises.md) | The bathtub, the sneaking forest and the toll booth in the second race. Never compiled yet |
+| [pipe-dream-surprises.md](pipe-dream-surprises.md) | The bathtub, the sneaking forest and the toll booth in the second race, plus the duck crossing on its longer course |
 | [next-maps.md](next-maps.md) | The next five maps: [ship](next-maps/ship.md), [corn field](next-maps/corn.md), [airport](next-maps/airport.md), [ski valley](next-maps/ski.md), [moon](next-maps/moon.md). Not before the first three are finished |
 | [new-maps-gaps.md](new-maps-gaps.md) | What the ship, the corn field, the airport, the ski valley, the moon and their races still miss next to the first three maps |
 | [map-tricks.md](map-tricks.md) | The tricks and big events of those five maps, and what any new map needs for its card, its small map and the finished game. Compiled, but not played yet |
@@ -182,6 +182,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | Document | What it's for |
 |---|---|
 | [findings/plan-against-the-game.md](findings/plan-against-the-game.md) | What was planned and isn't there for a player: the loot reroll, silent drivers and sounds, bonuses without an effect, late upgrades that do less than their card says. With files and lines, by agents on 26 December |
+| [findings/pc-player.md](findings/pc-player.md) | Windows display recovery, input interruptions, comfort, volume and saves, with five isolated checks on the friends’ package |
 | [findings/before-friends-play.md](findings/before-friends-play.md) | A read of the game's C++ before version 7 goes to friends: what could crash, freeze, lose a save or leave somebody stuck in a Shipping build on an unknown Windows PC. One repaired finding (the window away during a load), the test with a user name like `Åsa Müller`, and the open decisions and guesses. |
 | [findings/gamepad-and-keyboard.md](findings/gamepad-and-keyboard.md) | Every page and moment of a new player's path read for gamepad-only and keyboard-only play: reach and leave, hints, getting stuck and double presses. Three repairs, nine smaller findings with file and line, and what only a real gamepad on the PC can show |
 | [findings/texts-and-truth.md](findings/texts-and-truth.md) | What a player reads against what the tables and the code do, after the four earlier text checks: six corrected texts, seven things left because a repair changes the balance, and what was checked and holds |
@@ -192,12 +193,14 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/endless-long.md](findings/endless-long.md) | Endless mode past 150 waves across all 8 maps: wave-start freezes, `int32`/`float` overflows (`+inf`/`-nan`), unbounded containers, and per-map measurements |
 | [findings/object-lifetime.md](findings/object-lifetime.md) | Object lifetime audit of `Game/Source/WipeoutBuggy`: raw `UObject*`, timers/lambdas, delegates, and cross-level cleanup (fixed, deferred, and doubtful findings) |
 | [findings/sanitizers.md](findings/sanitizers.md) | AddressSanitizer and UndefinedBehaviorSanitizer audit across all 8 maps, 7 races, scenarios and 30 endless waves: three signed-overflow fixes (PR #369), stand-in leaks, coverage and exact repeat commands |
-| [findings/cpu-hotspots.md](findings/cpu-hotspots.md) | Processor-time `perf` profile on Coast (heavy 700-surfer / 35-tower fights, late waves, endless): ranked hotspots, PR #326/#346/#365 speedups, reported-only findings, and exact `perf` commands |
+| [findings/cpu-hotspots.md](findings/cpu-hotspots.md) | Wave 30 with 1,000 surfers on three maps, individual stutters and earlier Linux profiles on Coast |
 | [findings/every-weapon-and-item.md](findings/every-weapon-and-item.md) | Every weapon (L1, L5, mini-evolution), super weapon, passive effect and thrown item from the same start at 120 FPS: rankings, costs, regressions, never-pick list and one-command scenario |
 | [findings/every-tower-alone.md](findings/every-tower-alone.md) | Every Ready tower alone at every level and upgrade path against all 31 enemy types and real Coast waves at 120 FPS: ranked DPS, kills, wave reach and XP value, overpowered/useless/regressing paths, one-command rerun script, and seeded reproducers |
+| [findings/placements.md](findings/placements.md) | How to repeat the placement check on eight round maps and seven original races, what changed, what stayed and which levels to import |
 | [findings/stuck-places.md](findings/stuck-places.md) | Systematic audit of stuck surfers, dead-minimum/cliff WalkGrid spots, low-traffic or blocked tower squares, and unreachable chests/XP stars across all 8 maps (296 sites, 96 loot spots, 96 live rounds), with PR #390 fixes and seeded scenarios |
 | [findings/cars-and-drivers.md](findings/cars-and-drivers.md) | Audit of all 15 cars and 15 drivers against their garage/book text: before/after numbers, fixed bugs (PR #376, PR #379), text-vs-code disagreements, and seeded harness scenarios |
 | [findings/tables-against-code.md](findings/tables-against-code.md) | Audit of all 75 CSV tables in `data/` against `Game/Source/WipeoutBuggy`: silently replaced/clamped values, unread rows/stats, unreachable rows, unread columns, seeded reproducers and new `sim/check-data.mjs` checks |
+| [findings/enemy-warnings.md](findings/enemy-warnings.md) | Enemy tips, attack warnings, boss routes, prize carriers, map events and crowded driving checks on all eight maps. Dam spoilers are at the end |
 | [findings/surprises-and-bosses.md](findings/surprises-and-bosses.md) | Audit of all small surprises, Runaway Chest, Dustin, Tank Hats, fresh/original bosses, and Dam Finale across all 8 maps: fixed bugs (PR #396, PR #400), ranked report-only findings, and seeded scenarios |
 | [findings/bosses-specials-surprises-in-the-harness.md](findings/bosses-specials-surprises-in-the-harness.md) | Every boss, special enemy and surprise played once in the harness after it learned them: what a player would notice, what works, how long each boss lives, and what turned out to be the test |
 | [findings/progress.md](findings/progress.md) | Progression audit from tables and 40 C++ harness rounds: first-hour round-by-round timeline for a new average player, weak vs. good player unlock counts for every map, tower, car, weapon and driver, grinds, bursts and seeded scenario |

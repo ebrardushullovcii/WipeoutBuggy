@@ -25,7 +25,7 @@ GhostArmy_AwayMetres,GhostArmy,AwayMetres,60
 GhostArmy_WeaponShare,GhostArmy,WeaponShare,1
 GhostArmy_BabyDamage,GhostArmy,BabyDamage,660
 GhostArmy_BabyEvery,GhostArmy,BabyEvery,0.6
-GhostArmy_BabyRadius,GhostArmy,BabyRadius,18
+GhostArmy_BabyRadius,GhostArmy,BabyRadius,36
 GhostArmy_BooRadius,GhostArmy,BooRadius,40
 GhostArmy_BooMetres,GhostArmy,BooMetres,70
 GhostArmy_BooSeconds,GhostArmy,BooSeconds,1.5

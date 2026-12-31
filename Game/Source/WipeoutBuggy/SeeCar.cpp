@@ -92,7 +92,7 @@ bool FSeeCar::EdgeCovers(const FView& View, const FSurfer& S, const FVector& Foo
 
 float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wide, float Dt)
 {
-	if (S.Info->bBoss && bOverBoss)
+	if (S.Info->bBoss)
 	{
 		// ViewHold counts how long he has been in the way. The camera needs a moment to rise, and until then he is simply there, solid.
 		FBody Body;
@@ -109,7 +109,7 @@ float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wi
 	// With what they hold: a board beside them, and noodles or a flag above.
 	const float Broad = FMath::Max(Wide, 1.f);
 	if (View.bAny && Hides(View, Foot, 75.f * Broad * S.Size, 300.f * FMath::Min(Broad, 2.f) * S.Size)) S.ViewHold = 0.4f; else S.ViewHold -= Dt;
-	const float Least = FMath::Clamp(S.Info->bBoss ? Boss : Small, 0.f, 1.f), To = S.ViewHold > 0.f && !bOnlyCounts ? Least : 1.f;
+	const float Least = FMath::Clamp(Small, 0.f, 1.f), To = S.ViewHold > 0.f && !bOnlyCounts ? Least : 1.f;
 	S.ViewSize = FMath::FInterpTo(S.ViewSize, To, Dt, To < S.ViewSize ? 12.f : 4.f);
 	if (FMath::Abs(S.ViewSize - To) < 0.01f) S.ViewSize = To;
 	return S.ViewSize;
@@ -142,14 +142,12 @@ static FTunePageMaker SeeCarLines(TEXT("Camera"), 20, [](FTunePage& P, UTunePane
 {
 	P.Switch(TEXT("Surfers between the camera and your car get small, so you always see the car"), "SeeCar", [] { return FSeeCar::bOn; }, [](bool b) { FSeeCar::bOn = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("So much of their size those surfers keep"), TEXT("%"), "SeeCarSize", 5, 0, 100, 0, [] { return FSeeCar::Small * 100.0; }, [](double V) { FSeeCar::Small = float(V / 100.0); }).Starts(30).EveryCar();
-	P.Switch(TEXT("The camera makes way for a boss between it and your car. Off: he turns into dots, as on 28 December"), "SeeCarOver", [] { return FSeeCar::bOverBoss; }, [](bool b) { FSeeCar::bOverBoss = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("So far it rises over a boss, before it comes closer instead"), TEXT("°"), "SeeCarBossRise", 5, 0, 60, 0, [] { return double(FSeeCar::BossRise); }, [](double V) { FSeeCar::BossRise = float(V); }).Starts(18).EveryCar();
 	P.Number(TEXT("So far it steps aside for a boss"), TEXT("°"), "SeeCarBossSide", 3, 0, 60, 0, [] { return double(FSeeCar::BossSide); }, [](double V) { FSeeCar::BossSide = float(V); }).Starts(18).EveryCar();
 	P.Number(TEXT("How big a boss counts for that, of the room his moves need"), TEXT("%"), "SeeCarBossBody", 5, 30, 120, 0, [] { return FSeeCar::BodyShare * 100.0; }, [](double V) { FSeeCar::BodyShare = float(V / 100.0); }).Starts(75).EveryCar();
 	P.Number(TEXT("And how much of him counts when most of your car is behind it"), TEXT("%"), "SeeCarBossEdge", 5, 30, 120, 0, [] { return FSeeCar::EdgeShare * 100.0; }, [](double V) { FSeeCar::EdgeShare = float(V / 100.0); }).Starts(75).EveryCar();
 	P.Number(TEXT("So far below the middle of the picture your car gets then, so you still see ahead"), TEXT("°"), "SeeCarBossLow", 2, 0, 28, 0, [] { return double(FSeeCar::BossLow); }, [](double V) { FSeeCar::BossLow = float(V); }).Starts(18).EveryCar();
 	P.Number(TEXT("A boss with no room beside him isn't drawn after"), TEXT("s"), "SeeCarBossWait", 0.1, 0, 5, 1, [] { return double(FSeeCar::BossWait); }, [](double V) { FSeeCar::BossWait = float(V); }).Starts(0.7).EveryCar();
-	P.Number(TEXT("The dots: so much of a boss in the way stays visible"), TEXT("%"), "SeeCarBoss", 5, 0, 100, 0, [] { return FSeeCar::Boss * 100.0; }, [](double V) { FSeeCar::Boss = float(V / 100.0); }).Starts(40).EveryCar();
 	P.Number(TEXT("How much room around the car stays clear of them"), TEXT("%"), "SeeCarRoom", 10, 30, 250, 0, [] { return FSeeCar::Room * 100.0; }, [](double V) { FSeeCar::Room = float(V / 100.0); }).Starts(110).EveryCar();
 	P.Number(TEXT("So far the camera rises for them, next to a thick crowd"), TEXT("%"), "SeeCarRises", 10, 0, 100, 0, [] { return FSeeCar::Rise * 100.0; }, [](double V) { FSeeCar::Rise = float(V / 100.0); }).Starts(50).EveryCar();
 	P.Number(TEXT("It has risen that far with this many of them in the way"), TEXT("surfers"), "SeeCarRise", 1, 1, 100, 0, [] { return double(FSeeCar::RiseAt); }, [](double V) { FSeeCar::RiseAt = float(V); }).Starts(14).EveryCar();

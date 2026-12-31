@@ -6,12 +6,13 @@
 class ARoundGame;
 class FJsonObject;
 class UProfile;
+struct FRoundCrowdCopy;
 
 /**
  * One round, put away between two waves: map, difficulty, wave, tank, XP, towers, weapons, effects, car and driver. It lives in Round.json beside the profile.
  * It's written when a wave is cleared, when the world stands still between waves, and right before the next wave starts. Nothing is written in the middle of a fight,
  * so whoever leaves there starts that wave again. When a round ends, the file is emptied, so a lost round stays lost.
- * The round is turned into text right there. The files are written beside the game (SaveWriter.h), and leaving the round or the game waits for them.
+ * Keep takes an owned snapshot. SaveWriter expands the crowd, makes text and writes the file. Leaving waits for all three.
  * MenuContinue.cpp has the menu's side of it and the F1 page.
  */
 class FRoundSave
@@ -29,6 +30,8 @@ public:
 	bool CanWait(const ARoundGame& Round, const UProfile& Me);
 
 	void Keep(const ARoundGame& Round, const UProfile& Me);
+	/** Only while a level that is about to close still has all its actors. Later nothing is kept any more, so half a round never replaces a good one. */
+	static inline bool bStillWhole = false;
 	/** Waits until everything is in the files. For leaving a round and closing the game, never while somebody plays. */
 	void Finish();
 	/** Save and leave during a fight can retry the last checkpoint, never the live fight. */
@@ -41,6 +44,8 @@ public:
 	void Leave() { bLeft = true; }
 	/** The round is over, or somebody started another one. */
 	void Forget(const UProfile* Me = nullptr);
+	/** Retires any waiting saved round, even while a guest moment or report is open. */
+	void ClearWaiting(const UProfile* Me = nullptr);
 	/** Starts the saved round where it was. False when this version of the game can't play it any more. */
 	bool Load(ARoundGame& Round, UProfile& Me);
 	/** Gives up a waiting round: the waves it cleared are paid now. */
@@ -82,7 +87,7 @@ public:
 	bool bUnsaved = false;
 	/** On the way to the map where the round was. The menus there go on with it. */
 	bool bTravels = false;
-	/** What it took of the picture, once to look at the round and once to make text of it, and what the files took after that. */
+	/** What it took of the picture, then the writer’s time preparing text and writing the files. */
 	float LookMs = 0.f, TextMs = 0.f, FilesMs = 0.f;
 
 private:
@@ -90,18 +95,22 @@ private:
 	void Open();
 	bool Restore(ARoundGame& Round, const UProfile& Me);
 	void RestoreUnlockCount(UProfile& Me) const;
-	void ClearWaiting(const UProfile* Me);
 	/** With bWaits it comes back when the files are written. */
 	void Write(bool bWaits, const UProfile* Me = nullptr);
 	/** What the writer has to say, once it's done. */
 	void Hear();
-	static TSharedRef<FJsonObject> Picture(const ARoundGame& Round, const UProfile& Me);
+	static TSharedRef<FJsonObject> Picture(const ARoundGame& Round, const UProfile& Me, bool bMoment = false, FRoundCrowdCopy* Defer = nullptr);
+	static void SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O, const TSharedRef<FJsonObject>& M, FRoundCrowdCopy* Defer = nullptr);
+	static TArray<int32> PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>& M);
 	/** The car, the surfers and the wave from the part "moment". */
-	static void PutMoment(ARoundGame& Round, const TSharedPtr<FJsonObject>& Moment);
+	static void PutMoment(ARoundGame& Round, const TSharedPtr<FJsonObject>& Moment, bool bHasDrive);
 
 	FSafeFile File;
 	/** The round itself, or nothing. */
 	TSharedPtr<FJsonObject> Held;
+	/** Only the per-surfer rows are deferred. The menu can read the rest immediately. */
+	TSharedPtr<FRoundCrowdCopy> Deferred;
+	TSharedPtr<FJsonObject> CompletePicture() const;
 	/** How many ends of rounds the profile had paid when it was saved. An old file that turns up again doesn't fit any more. */
 	int32 Rounds = 0;
 	bool bRead = false, bLeft = false, bStood = false;

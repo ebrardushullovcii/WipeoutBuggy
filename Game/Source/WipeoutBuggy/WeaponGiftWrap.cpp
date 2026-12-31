@@ -59,7 +59,19 @@ public:
 
 	virtual bool Fire(const FShot& W) override
 	{
-		if (!Car() || Parcels.Num() >= AtOnce) return false;
+		const int32 Extra = FTricks::bExtraDogs ? FTricks::Extras(W) : 0;
+		const int32 Room = AtOnce + Extra - Parcels.Num();
+		if (!Car() || Room <= 0) return false;
+		int32 Sent = 0;
+		for (; Sent < FMath::Min(1 + Extra, Room); ++Sent) if (!SendDog(W)) break;
+		if (!Sent) return false;
+		FiredAt = Now();
+		Say("HarpoonFire", Home());
+		return true;
+	}
+
+	bool SendDog(const FShot& W)
+	{
 		TArray<FSurfer*> List = Near(CarAt(), W.Reach, W);
 		List.RemoveAll([this](const FSurfer* S) { return S->Mood == ESurferMood::Held || S->Mood == ESurferMood::Fly || Wanted(S->Id); });
 		// The biggest group he can tie up. If there's nobody like that, he only bites.
@@ -69,14 +81,17 @@ public:
 			if (!Fits(O)) return 0.f;
 			float N = 1.f;
 			for (const FSurfer* Other : List) N += Fits(*Other) && FVector::DistSquared(Other->Pos, O.Pos) < FMath::Square(Far);
-			return FMath::Min(N, Tuned(Most) + 1.f) + float(FVector2f::Distance(O.Flat(), CarFlat())) / FMath::Max(W.Reach, 1.f) * 0.5f;
+			const float Score = FMath::Min(N, Tuned(Most) + 1.f) + float(FVector2f::Distance(O.Flat(), CarFlat())) / FMath::Max(W.Reach, 1.f) * 0.5f;
+			// Give each dog a different pack if there is one.
+			if (FTricks::bExtraDogs && FTricks::Extras(W) > 0)
+				for (const FParcel& Other : Parcels)
+					if (Other.Step == Leaping && FVector::DistSquared2D(Other.At, O.Pos) < FMath::Square(Far * 2.f)) return Score * .1f;
+			return Score;
 		});
 		if (!S) return false;
 		FParcel P;
 		P.W = W; P.Target = S->Id; P.At = P.Was = S->Pos; P.Dog = P.DogFrom = Home(); P.DogYaw = YawAlong(S->Pos - P.Dog);
 		Parcels.Add(MoveTemp(P));
-		FiredAt = Now();
-		Say("HarpoonFire", Home());
 		return true;
 	}
 
@@ -295,7 +310,7 @@ private:
 		{
 			// The second parcel stays behind the first one.
 			float Shortest = Tuned(ChainShort) * 100.f * FMath::Max(Car()->GetSize(), 1.f);
-			for (const FParcel& Other : Parcels) if (&Other != &P && Other.Step == Tied && Other.Since < P.Since) Shortest += 450.f;
+			for (const FParcel& Other : Parcels) if (&Other != &P && Other.Step == Tied && (Other.Since < P.Since || (Other.Since == P.Since && Other.Target < P.Target))) Shortest += 450.f;
 			P.Rope = FMath::Max(P.Rope - 1500.f * Dt, Shortest);
 		}
 		FVector To = P.At - From; To.Z = 0;

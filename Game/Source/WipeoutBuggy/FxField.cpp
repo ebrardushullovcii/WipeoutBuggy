@@ -1,5 +1,7 @@
 #include "FxField.h"
 #include "LightShapes.h"
+#include "DrivingEffects.h"
+#include "SpeedSwitches.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "PuffField.h"
@@ -78,7 +80,7 @@ void AFxField::SyncShadows()
 		if (P->Mesh) P->Mesh->SetCastShadow(bCastShadows);
 }
 
-void AFxField::Clear() { Shots.Reset(); Rings.Reset(); }
+void AFxField::Clear() { Shots.Reset(); Rings.Reset(); Warnings.Reset(); }
 
 void AFxField::Throw(FFxShot Shot)
 {
@@ -189,7 +191,7 @@ void AFxField::Ring(const FVector& At, float Radius, const FLinearColor& Color, 
 	const float Faint = bLine ? 0.12f : FMath::Min(FWeaponShow::Part(0.22f), 1.f) * FClearFight::Ring(Rings.Num());
 	if (FWeaponShow::bMeter) FWeaponShow::Meter(At, 1.6 * Radius * Radius * 0.35 * 0.5 * Faint, Seconds); // lies flat, and fades
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
-	Rings.Add({ At, Radius, 0.f, Seconds, FLinearColor(Color.R, Color.G, Color.B, Faint) });
+	Rings.Add({ At, Radius, 0.f, Seconds, FLinearColor(Color.R, Color.G, Color.B, Faint), !FWeaponShow::Of.IsNone() });
 }
 
 void AFxField::Advance(float Dt)
@@ -323,10 +325,32 @@ void AFxField::Snowman(const FVector& At, float Yaw, float Size)
 	Snowmen.Add(FTransform(FastYawQuat(Yaw - 90.f), At, FVector(Size)));
 }
 
+void AFxField::WarningDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha)
+{
+	if (FSpeedLab::bNoShots) return;
+	if (!FDrivingEffects::bOn || !FDrivingEffects::bWarnings) { Disc(At, Radius, Color, Alpha); return; }
+	// A mark beyond the camera edge must not dim a large ring on screen.
+	if (!FViewCull::bFxCull || FViewCull::Current(GetWorld()).InFrustum(At, Radius + 100.f))
+		Warnings.Add({ At, Radius, Color, Alpha });
+}
+
 void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha)
+{
+	DrawDisc(At, Radius, Color, Alpha, !FWeaponShow::Of.IsNone());
+}
+
+void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon)
 {
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, Radius + 100.f)) return;
+	// Crowd draws before weapons. Only thin friendly fills that touch a real warning.
+	// Never classify a hostile ring (such as a diving kite) by its colour.
+	if (bWeapon) for (FWarningDisc& Mark : Warnings)
+		if (FMath::Abs(At.Z - Mark.At.Z) < 200. && FVector::DistSquared2D(At, Mark.At) < FMath::Square(Radius + Mark.Radius))
+		{
+			Mark.bCovered = true;
+			Alpha = FMath::Min(Alpha, .12f);
+		}
 	Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) });
 }
 
@@ -336,8 +360,13 @@ void AFxField::Draw()
 	for (const FRing& R : Rings)
 	{
 		const float A = R.Time / R.Seconds;
-		Disc(R.At, R.Radius * (0.35f + 0.65f * FMath::Sqrt(A)), R.Color, (1.f - A) * R.Color.A);
+		DrawDisc(R.At, R.Radius * (0.35f + 0.65f * FMath::Sqrt(A)), R.Color, (1.f - A) * R.Color.A, R.bWeapon);
 	}
+	// Submit warnings last to the same instance pool, without adding another pass.
+	for (const FWarningDisc& Mark : Warnings)
+		DrawDisc(Mark.At, Mark.Radius, Mark.bCovered ? FLinearColor(1.f, .055f, .018f) : Mark.Color,
+			Mark.bCovered ? .18f + .8f * Mark.Alpha : Mark.Alpha, false);
+	Warnings.Reset();
 	for (const FFxShot& S : Shots)
 	{
 		const FLinearColor C = Tint(S.Look);

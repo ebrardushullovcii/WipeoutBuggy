@@ -2,12 +2,14 @@
 #include "BuggyPawn.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FadingAir.h"
 #include "GameData.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "RaceLean.h"
 #include "RaceRival.h"
 #include "RaceFeel.h"
 #include "RaceTrack.h"
@@ -29,6 +31,10 @@ namespace RaceBeltFacts
 	/** Slower than this along the road, in cm/s, is standing still: a belt runs many times faster. */
 	static constexpr float Still = 50.f;
 	static const FLinearColor Along(.95f, .75f, .1f), Against(.95f, .2f, .12f);
+	// ---- the carpets: a warm deep red that nothing else on the track has, a cream border, gold thread, and dark blue only in the pattern
+	static const FLinearColor Red(.4f, .012f, .02f), Bright(.62f, .05f, .035f), Blue(.018f, .03f, .15f), Gold(.8f, .43f, .05f), Cream(.86f, .7f, .46f);
+	/** How high its top lies above the road, in cm: high enough for the road's small bumps, too low to look like a step. */
+	static constexpr float Pile = 7.f;
 
 	static ARaceDirector* DirectorOf(const UWorld* W)
 	{
@@ -75,6 +81,7 @@ TArray<FRaceBelt> ARaceBelts::Read(FName Track)
 		if (FCString::Atoi(*Cell(TEXT("OnlyLonger"))) && !FRaceFeel::IsFast()) continue; // it fills a stretch that only the longer track has
 		FRaceBelt& B = Out.AddDefaulted_GetRef();
 		B.Title = Cell(TEXT("DisplayName"));
+		B.bCarpet = Cell(TEXT("Name")).Contains(TEXT("Carpet"));
 		B.From = FCString::Atof(*Cell(TEXT("FromM"))); B.Until = FCString::Atof(*Cell(TEXT("ToM")));
 		B.Side = FCString::Atof(*Cell(TEXT("SideM"))); B.Half = FCString::Atof(*Cell(TEXT("WidthM"))) * .5f;
 		B.From = FRaceFeel::Station(B.From); B.Until = FRaceFeel::Station(B.Until); // the table counts on the track as it was built
@@ -92,6 +99,21 @@ void ARaceBelts::BeginPlay()
 		UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
 		Look = FInstancePool::Make(this, Cube, 5, false, false, 16, Paint);
 		Arrows.Mesh = Look;
+		if (Belts.ContainsByPredicate([](const FRaceBelt& B) { return B.bCarpet; }))
+		{
+			// Woven once and never touched again, so it isn't one of the pools: those are only as big as what was put into them last.
+			Cloth = NewObject<UInstancedStaticMeshComponent>(this);
+			Cloth->SetupAttachment(GetRootComponent());
+			Cloth->SetStaticMesh(Cube);
+			if (Paint) Cloth->SetMaterial(0, Paint);
+			Cloth->SetNumCustomDataFloats(5);
+			Cloth->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Cloth->SetCanEverAffectNavigation(false);
+			Cloth->SetCastShadow(false);
+			Cloth->RegisterComponent();
+			PatternLook = FInstancePool::Make(this, Cube, 5, false, false, 16, Paint);
+			Pattern.Mesh = PatternLook;
+		}
 	}
 }
 
@@ -151,6 +173,8 @@ void ARaceBelts::Tick(float Dt)
 	if (!Race || !Race->GetTrack()) return;
 	Dt = FMath::Min(Dt, .05f); // as the race itself
 #if defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
+	const ARaceLean* Lean = ARaceLean::Of(GetWorld());
+	const bool bFading = AFadingAir::IsHere(GetWorld());
 	for (const FRacer& X : Race->GetRacers())
 	{
 		while (Ride.Num() <= X.Id) Ride.Add(FVector::ZeroVector);
@@ -161,12 +185,106 @@ void ARaceBelts::Tick(float Dt)
 		// It takes on the belt's speed in about a third of a second. In the air it simply keeps what it has.
 		Mine += (Want - Mine) * (1.f - FMath::Exp(-9.7511f * Dt));
 		if (Want.IsZero() && Mine.Size() < 5.) Mine = FVector::ZeroVector;
-		FMapForces Belt;
-		Belt.Carry = Mine;
-		if (X.Rival) X.Rival->SetPlace(Belt); else if (X.Car) X.Car->SetPlace(Belt);
+		FMapForces Place;
+		if (Lean) Lean->AddTo(X.Spot.S, Place);
+		Place.Carry += Mine;
+		if (bFading) Place.AirGravity = AFadingAir::ShareAt(X.Spot.S);
+		if (X.Rival) X.Rival->SetPlace(Place); else if (X.Car) X.Car->SetPlace(Place);
 	}
 #endif
 	Draw(Dt);
+}
+
+void ARaceBelts::Weave()
+{
+	using namespace RaceBeltFacts;
+	bWoven = true;
+	const ARaceTrack& T = *Race->GetTrack();
+	TArray<FTransform> Pieces;
+	TArray<float> Paint;
+	for (const FRaceBelt& B : Belts)
+	{
+		if (!B.bCarpet) continue;
+		const auto Strip = [&](float From, float To, float Side, float Wide, float Top, const FLinearColor& Color)
+		{
+			const FVector P = T.At(From, B.Side + Side), Q = T.At(To, B.Side + Side), Mid = T.At((From + To) * .5f, B.Side + Side);
+			const FVector Ahead = (Q - P).GetSafeNormal(), Beside = (T.At((From + To) * .5f, B.Side + Side + .5f) - T.At((From + To) * .5f, B.Side + Side - .5f)).GetSafeNormal();
+			// A little longer than its share, so bends leave no gaps.
+			Pieces.Add(FTransform(FRotationMatrix::MakeFromXY(Ahead, Beside).ToQuat(), Mid + FVector(0, 0, Top - 2.), FVector((Q - P).Size() * .01 + .06, Wide, .04)));
+			Paint.Append({ Color.R, Color.G, Color.B, .12f, 1.f });
+		};
+		const int32 Count = FMath::Max(1, FMath::RoundToInt(B.Until - B.From));
+		const float Long = (B.Until - B.From) / Count;
+		for (int32 i = 0; i < Count; ++i)
+		{
+			const float A = B.From + i * Long, Z = A + Long;
+			// The field in two halves, because the road can lean.
+			for (const float K : { -1.f, 1.f })
+			{
+				Strip(A, Z, K * B.Half * .5f, B.Half, Pile, Red);
+				Strip(A, Z, K * (B.Half - .3f), .6f, Pile + .6f, Cream);
+				Strip(A, Z, K * (B.Half - .64f), .1f, Pile + 1.f, Gold);
+				Strip(A, Z, K * (B.Half - .05f), .1f, Pile + 1.f, Gold);
+			}
+		}
+		// The border goes across both ends too, with a long fringe beyond it.
+		for (const float End : { B.From, B.Until })
+		{
+			const float In = End == B.From ? 1.f : -1.f;
+			const auto Across = [&](float From, float To, float Side, float Wide, float Top, const FLinearColor& Color) { Strip(FMath::Min(End + In * From, End + In * To), FMath::Max(End + In * From, End + In * To), Side, Wide, Top, Color); };
+			for (const float K : { -1.f, 1.f }) { Across(0.f, .8f, K * B.Half * .5f, B.Half, Pile + .8f, Cream); Across(.8f, .95f, K * B.Half * .5f, B.Half, Pile + 1.2f, Gold); }
+			for (float Side = -B.Half + .12f; Side < B.Half; Side += .3f) Across(-1.1f, 0.f, Side, .15f, Pile - 1.f, Cream);
+		}
+	}
+	Cloth->AddInstances(Pieces, false, true, false);
+	Cloth->SetCustomData(0, Pieces.Num() - 1, Paint, true);
+}
+
+void ARaceBelts::DrawPattern(const FRaceBelt& B, float Here)
+{
+	// Between two arrows there's a medallion, with small diamonds beside it, and gold tassels run along both edges. All of it at the carpet's own speed.
+	using namespace RaceBeltFacts;
+	const ARaceTrack& T = *Race->GetTrack();
+	const float First = FMath::Max(B.From, Here - 25.f), Last = FMath::Min(B.Until, Here + 170.f);
+	const auto Piece = [&](float S, float Side, float Turn, const FVector2D& Size, float Top, const FLinearColor& Color, float Lift = 0.f)
+	{
+		const FVector Ahead = (T.At(S + .5f, B.Side + Side) - T.At(S - .5f, B.Side + Side)).GetSafeNormal(), Beside = (T.At(S, B.Side + Side + .5f) - T.At(S, B.Side + Side - .5f)).GetSafeNormal();
+		const FQuat Lies = FRotationMatrix::MakeFromXY(Ahead, Beside).ToQuat();
+		const float Paint[5] = { Color.R, Color.G, Color.B, .12f, 1.f };
+		Pattern.Add(FTransform(Lies * FQuat(FVector::UpVector, FMath::DegreesToRadians(Turn)), T.At(S, B.Side + Side) + FVector(0, 0, Top + Lift - 1.), FVector(Size.X, Size.Y, .02)), Paint);
+	};
+	const auto Run = [&](float Every, float Shift, float Room, TFunctionRef<void(float)> Do)
+	{
+		float S = B.From + FMath::Fmod(B.Phase + Shift, Every);
+		if (S < First) S += FMath::CeilToFloat((First - S) / Every) * Every;
+		for (; S < Last; S += Every) if (S > B.From + Room && S < B.Until - Room) Do(S);
+	};
+	// Broad lighter bands over the whole width, so the carpet itself is seen running and not only what's on it.
+	Run(ArrowEvery * .5f, ArrowEvery * .25f, 1.6f, [&](float S)
+	{
+		for (const float K : { -1.f, 1.f }) Piece(S, K * (B.Half - .7f) * .5f, 0.f, FVector2D(.9, B.Half - .7), Pile + .5f, Bright);
+	});
+	Run(ArrowEvery, ArrowEvery * .5f, 1.6f, [&](float S)
+	{
+		Piece(S, 0.f, 45.f, FVector2D(1.5, 1.5), Pile + 1.f, Gold);
+		Piece(S, 0.f, 45.f, FVector2D(1.24, 1.24), Pile + 1.5f, Blue);
+		Piece(S, 0.f, 45.f, FVector2D(.7, .7), Pile + 2.f, Cream);
+		Piece(S, 0.f, 45.f, FVector2D(.36, .36), Pile + 2.5f, Red);
+	});
+	const float Inner = B.Half - 1.1f;
+	Run(ArrowEvery / 4.f, 0.f, 1.2f, [&](float S)
+	{
+		for (const float K : { -1.f, 1.f })
+		{
+			Piece(S, K * Inner, 45.f, FVector2D(.42, .42), Pile + 1.f, Cream);
+			Piece(S, K * Inner, 45.f, FVector2D(.2, .2), Pile + 1.5f, Blue);
+		}
+	});
+	Run(ArrowEvery / 12.f, 0.f, .1f, [&](float S)
+	{
+		// They flutter, so the edges are alive.
+		for (const float K : { -1.f, 1.f }) Piece(S, K * (B.Half + .14f), 0.f, FVector2D(.13, .3), Pile, Gold, 1.5f + 2.5f * FMath::Sin(S * 1.7f + B.Phase * 2.1f + K));
+	});
 }
 
 void ARaceBelts::Draw(float Dt)
@@ -174,12 +292,20 @@ void ARaceBelts::Draw(float Dt)
 	// Arrows that run along with it. Red ones come towards you.
 	using namespace RaceBeltFacts;
 	const ARaceTrack& T = *Race->GetTrack();
+	const FRacer* You = Race->GetPlayer();
+	const float Here = You ? You->Spot.S : 0.f;
+	const bool bLies = bCarpets && Cloth;
+	if (bLies && !bWoven) Weave();
+	if (Cloth && Cloth->IsVisible() != bLies) Cloth->SetVisibility(bLies);
+	if (PatternLook) Pattern.Begin();
 	Arrows.Begin();
 	for (FRaceBelt& B : Belts)
 	{
 		const float Moves = bOn ? Runs(B) : 0.f, Way = B.Speed < 0.f ? -1.f : 1.f;
 		B.Phase = FMath::Fmod(FMath::Fmod(B.Phase + Moves * Dt, ArrowEvery) + ArrowEvery, ArrowEvery); // never below 0, however fast it runs backwards
 		const FLinearColor Color = Way < 0.f ? Against : Along;
+		const float Lift = B.bCarpet && bLies ? 6.f : 0.f;
+		if (B.bCarpet && bLies) DrawPattern(B, Here);
 		const float Paint[5] = { Color.R, Color.G, Color.B, .25f, 1.f };
 		for (float S = B.From + B.Phase; S < B.Until; S += ArrowEvery)
 		{
@@ -187,10 +313,11 @@ void ARaceBelts::Draw(float Dt)
 			const FVector Ahead = (T.At(S + 1.f, B.Side) - T.At(S - 1.f, B.Side)).GetSafeNormal() * Way, Beside = (T.At(S, B.Side + 1.f) - T.At(S, B.Side - 1.f)).GetSafeNormal() * Way;
 			const FQuat Lies = FRotationMatrix::MakeFromXY(Ahead, Beside).ToQuat();
 			for (const float K : { -1.f, 1.f })
-				Arrows.Add(FTransform(Lies * FQuat(FRotator(0, K * 35.f, 0)), At + Beside * K * 85.f + FVector(0, 0, 6.f), FVector(.32f, 2.2f, .06f)), Paint);
+				Arrows.Add(FTransform(Lies * FQuat(FRotator(0, K * 35.f, 0)), At + Beside * K * 85.f + FVector(0, 0, 6.f + Lift), FVector(.32f, 2.2f, .06f)), Paint);
 		}
 	}
 	Arrows.End();
+	if (PatternLook) Pattern.End();
 }
 
 static FTunePageMaker RaceBeltPage(TEXT("Race belts"), 38, [](FTunePage& P, UTunePanel& Panel)
@@ -201,6 +328,7 @@ static FTunePageMaker RaceBeltPage(TEXT("Race belts"), 38, [](FTunePage& P, UTun
 	P.Switch(TEXT("Belts carry cars along"), "RaceBelts", [] { return ARaceBelts::bOn; }, [](bool b) { ARaceBelts::bOn = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("How fast they run"), TEXT("%"), "RaceBeltSpeed", 10, 0, 300, 0, [] { return ARaceBelts::Share * 100.0; }, [](double V) { ARaceBelts::Share = float(V / 100.0); }).Starts(100).EveryCar();
 	P.Switch(TEXT("Belts against you are slower for slow cars"), "RaceBeltEasy", [] { return ARaceBelts::bEasy; }, [](bool b) { ARaceBelts::bEasy = b; }).Starts(1).EveryCar();
+	P.Switch(TEXT("Magic carpets look like carpets, off is only their arrows"), "RaceBeltCarpets", [] { return ARaceBelts::bCarpets; }, [](bool b) { ARaceBelts::bCarpets = b; }).Starts(1).EveryCar().Looks();
 	P.Switch(TEXT("Driving against a belt isn't being stuck"), "RaceBeltNotStuck", [] { return ARaceBelts::bNotStuck; }, [](bool b) { ARaceBelts::bNotStuck = b; }).Starts(1).EveryCar();
 	P.Switch(TEXT("Rivals look for the better belt"), "RaceBeltRivals", [] { return ARaceBelts::bRivalsKnow; }, [](bool b) { ARaceBelts::bRivalsKnow = b; }).Starts(1).EveryCar();
 	P.Choice(TEXT("Race from just before (Enter)"), NAME_None, [Belts] { TArray<FString> L; for (const FRaceBelt& B : Belts()) L.Add(B.Title); return L; }, [] { return Before; }, [](int32 I) { Before = I; })

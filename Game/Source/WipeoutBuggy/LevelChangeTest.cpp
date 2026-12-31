@@ -108,6 +108,8 @@ namespace
 			FPluggedIn::Exits.Add(0, 1); FPluggedIn::DamageShare = .5f;
 			FStripped::Until.Add(1, Far); FStripped::Taken = 2.f;
 			FBouncer::Shut = 0;
+			FBigWaveShow::bOn = true; FBigWaveShow::Taken.Add(1, 0.f);
+			FSoundStep::Now.Add("smoothie_glass", 3);
 		}
 
 		bool Step(float Dt)
@@ -187,7 +189,7 @@ namespace
 				UE_LOG(LogTemp, Display, TEXT("LevelChange:       the weapons set by themselves in %.0f s: %s"), Seconds, PlayedSet.Num() ? *FString::Join(PlayedSet.Array(), TEXT(", ")) : TEXT("nothing"));
 				TellAll(*Round);
 				FWeaponTells::Left().ParseIntoArray(Set, TEXT(", "));
-				Say(Set.Num() == 7, FString::Printf(TEXT("all 7 are set when the round is left for the race, the test finds %d"), Set.Num()));
+				Say(Set.Num() == 9, FString::Printf(TEXT("all 9 are set when the round is left for the race, the test finds %d"), Set.Num()));
 				ToRace(W);
 				break;
 			}

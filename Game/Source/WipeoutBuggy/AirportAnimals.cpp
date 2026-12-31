@@ -1,6 +1,7 @@
 // The airport's pigeons and moles, see AirportAnimals.h. The models are in art/map-airport/airport-pieces.
 #include "AirportAnimals.h"
 #include "MapTables.h"
+#include "MapKeep.h"
 #include "TankHats.h"
 
 namespace AirportAnimals
@@ -41,6 +42,40 @@ void FAirportAnimals::Reset()
 		M = FMole(); M.At = At;
 		M.Yaw = Dice.FRandRange(-180.f, 180.f); M.Clip = Dice.FRandRange(0.f, 6.f); M.Look = Dice.FRand() * AirportAnimals::LookSeconds;
 	}
+}
+
+void FAirportAnimals::Keep(FMapKeep& K)
+{
+	int32 Seed = Dice.GetCurrentSeed();
+	K(TEXT("animalDice"), Seed, MIN_int32, MAX_int32);
+	if (K.Reads()) Dice.Initialize(Seed);
+	K(TEXT("animalClock"), Clock, 0.); K(TEXT("startle"), bStartle);
+	// Keep the current map's flock sites. Only the birds themselves move.
+	for (int32 i = 0; i < Flocks.Num(); ++i)
+	{
+		FFlock& Group = Flocks[i];
+		K(*FString::Printf(TEXT("flockThere%d"), i), Group.bThere);
+		K(*FString::Printf(TEXT("flockLook%d"), i), Group.Look);
+		K.List(*FString::Printf(TEXT("flock%d"), i), Group.Birds, [](FMapKeep& One, FPigeon& Bird)
+		{
+			int32 Mood = int32(Bird.Mood);
+			One(TEXT("mood"), Mood, 0, int32(FPigeon::EMood::Flies));
+			if (One.Reads()) Bird.Mood = FPigeon::EMood(Mood);
+			One(TEXT("at"), Bird.At); One(TEXT("from"), Bird.From); One(TEXT("to"), Bird.To);
+			One(TEXT("yaw"), Bird.Yaw); One(TEXT("left"), Bird.Left); One(TEXT("whole"), Bird.Whole, 0.f, 60.f);
+			One(TEXT("clip"), Bird.Clip); One(TEXT("size"), Bird.Size, .1f, 5.f);
+			if (One.Reads() && Bird.Whole <= 0.f && Bird.Mood == FPigeon::EMood::Flies) Bird.Mood = FPigeon::EMood::Dozes;
+		}, AirportAnimals::InFlock);
+		if (K.Reads()) Group.Birds.SetNum(AirportAnimals::InFlock);
+	}
+	K.List(TEXT("moles"), Moles, [](FMapKeep& One, FMole& Mole)
+	{
+		int32 Mood = int32(Mole.Mood);
+		One(TEXT("mood"), Mood, 0, int32(FMole::EMood::Rises));
+		if (One.Reads()) Mole.Mood = FMole::EMood(Mood);
+		One(TEXT("at"), Mole.At); One(TEXT("yaw"), Mole.Yaw); One(TEXT("clip"), Mole.Clip);
+		One(TEXT("waits"), Mole.Waits); One(TEXT("there"), Mole.bThere); One(TEXT("look"), Mole.Look);
+	}, 256);
 }
 
 FVector FAirportAnimals::Spot(const FFlock& F, const FGround& Ground)

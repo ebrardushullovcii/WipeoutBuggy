@@ -1,6 +1,6 @@
 // -MenuTest=wavesigns: what the screen says while the car drives through the end of a wave and the start of the next one.
-// It plays the full 30 waves, also on an empty save, and every stop needs the round to be running. In the new way half of the stops after a wave need a plate in the picture.
-//   -WaveNotes=old shows the signs of version 13, for comparing. -WaveFrom=6 is the wave that ends. -WaveStep=1.5 seconds between two pictures.
+// It plays the full 30 waves, also on an empty save, and every stop needs the round to be running. Half of the stops after a wave need a plate in the picture.
+//   -WaveFrom=6 is the wave that ends. -WaveStep=1.5 seconds between two pictures.
 // Every message has to stay in the corner: left of a third of the screen, and above its middle.
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -18,13 +18,10 @@
 
 void AMenuTest::FillWaveSigns()
 {
-	FString How;
 	int32 From = 6;
 	float Every = 1.5f;
-	FParse::Value(FCommandLine::Get(), TEXT("WaveNotes="), How);
 	FParse::Value(FCommandLine::Get(), TEXT("WaveFrom="), From);
 	FParse::Value(FCommandLine::Get(), TEXT("WaveStep="), Every);
-	const bool bOld = How == TEXT("old");
 	// Along the first road towards the tank and round again, as somebody who fetches XP would drive.
 	const auto Follow = [this]
 	{
@@ -46,19 +43,18 @@ void AMenuTest::FillWaveSigns()
 		Car->AutoInput.Throttle = .6f; Car->AutoInput.Steer = FMath::Clamp(Turn / 25.f, -1.f, 1.f);
 	};
 	const auto Runs = [this] { return !Round->IsOver() && Round->WaveCount() >= 30 && !Menu->IsOpen(); };
-	const auto InCorner = [this, bOld, Runs] { return Runs() && (bOld || Player->Screens()->NoteLowest() <= Player->Screens()->SheetHigh() * .5f); };
+	const auto InCorner = [this, Runs] { return Runs() && Player->Screens()->NoteLowest() <= Player->Screens()->SheetHigh() * .5f; };
 	const TSharedRef<int32> Seen = MakeShared<int32>(0);
 	Stops = {
-		{ TEXT("start"), 1.5f, [this, bOld] { SRoundScreens::bCorner = !bOld; FFirstHour::AskedOn = 0; const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, Runs },
+		{ TEXT("start"), 1.5f, [this] { FFirstHour::AskedOn = 0; const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, Runs },
 		{ TEXT("first_drive"), 3.f, [this, Follow] { Always = Follow; }, InCorner },
 		{ TEXT("wave"), 8.f, [this, From] { Round->bEndlessHealth = true; Round->SkipTo(From); Round->StartWave(); }, [this, From, Runs] { return Runs() && Round->Wave() == From; }, false },
 		{ TEXT("ends"), .2f, [this] { Round->SkipQueue(); RoundClock::SendHome(*Round->Crowd()); }, nullptr, false } };
 	for (int32 i = 1; i * Every <= 24.f; ++i) Stops.Add({ FString::Printf(TEXT("after_%04.1f"), i * Every), Every, nullptr, [this, InCorner, Seen] { *Seen += Player->Screens()->NoteLowest() > 0.f; return InCorner(); } });
-	Stops.Add({ TEXT("plates_seen"), .1f, nullptr, [bOld, Seen, Every] { return bOld || *Seen * Every >= 12.f; }, false });
+	Stops.Add({ TEXT("plates_seen"), .1f, nullptr, [Seen, Every] { return *Seen * Every >= 12.f; }, false });
 	Stops.Append(TArray<FStop>{
 		{ TEXT("next"), .1f, [this, From] { if (Round->Wave() == From) Round->StartWave(); }, [this, From, Runs] { return Runs() && Round->Wave() > From; }, false },
 		{ TEXT("next_1"), 1.f, nullptr, InCorner }, { TEXT("next_4"), 3.f, nullptr, InCorner }, { TEXT("next_8"), 4.f, nullptr, InCorner } });
-	if (bOld) return;
 	// Each kind of message once, also those this round doesn't bring, and then where the whole story is.
 	for (int32 i = 0; i < 10; ++i) Stops.Add({ FString::Printf(TEXT("kind_%02d"), i), .8f, [] { SRoundScreens::ShowNextNote(); }, [this, InCorner] { return Player->Screens()->NoteLowest() > 0.f && InCorner(); } });
 	if (From >= 29) return; // after the last wave the round is won, and the winner's screen is no part of this

@@ -12,7 +12,6 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "ShipAnimals.h"
-#include "ShipRest.h"
 #include "TowerSquares.h"
 #include "TunePanel.h"
 
@@ -23,6 +22,7 @@ namespace ShipTrick
 		CrowdPace(Ship, TEXT("CrowdPace")), Drift(Ship, TEXT("Drift")), Stunned(Ship, TEXT("Stunned")), Loose(Ship, TEXT("Loose")), Things(Ship, TEXT("Things")), Bounce(Ship, TEXT("RailBounce")), NetThrow(Ship, TEXT("NetThrow")), SeaThrow(Ship, TEXT("SeaThrow")),
 		CubeSize(Ship, TEXT("CubeSize")), CubeLean(Ship, TEXT("CubeLean")), CubeBumps(Ship, TEXT("CubeBumps")), CubeHurts(Ship, TEXT("CubeHurts"));
 	const FLinearColor Ice(.62f, .9f, 1.f), Stripe(.1f, .62f, .7f), White(.92f, .95f, .95f), Red(.9f, .2f, .16f);
+	const FLinearColor Paints[] = { Stripe, Red, FLinearColor(.95f, .75f, .15f), White };
 	constexpr int32 MostThings = 240;
 
 	/**
@@ -239,6 +239,20 @@ public:
 	virtual void EventResumes() override { if (const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube")) Trough = *Z; }
 	virtual void Keep(FMapKeep& K) override
 	{
+		KeepCompany(K);
+		KeepAnimals(K);
+		K(TEXT("railPause"), RailPause); K(TEXT("netPause"), NetPause);
+		// Redrawing can start fresh. Rerolling the deck would advance the map's dice.
+		K.List(TEXT("deck"), Bits, [](FMapKeep& One, FThing& T)
+		{
+			if (One.Reads()) T = { FVector2f::ZeroVector, FVector2f::ZeroVector, ShipTrick::Stripe, 0.f, false };
+			int32 Paint = 0;
+			for (int32 i = 1; i < 4; ++i) if (T.Tint == ShipTrick::Paints[i]) Paint = i;
+			One(TEXT("paint"), Paint, 0, 3);
+			if (One.Reads()) T.Tint = ShipTrick::Paints[Paint];
+			One(TEXT("at"), T.At); One(TEXT("vel"), T.Vel);
+			One(TEXT("turn"), T.Turn, -1e9f, 1e9f); One(TEXT("ball"), T.bBall);
+		}, ShipTrick::MostThings);
 		K(TEXT("cycle"), Cycle, 0.f, 3600.f); K(TEXT("low"), Low, -1, 1); K(TEXT("angle"), Angle, -45.f, 45.f); K(TEXT("closer"), Closer, 0.f, 1.f);
 		K(TEXT("cube"), bCube); K(TEXT("wet"), bWet); K(TEXT("bumps"), Bumps, 0, 1000);
 		K(TEXT("cubeAt"), CubeAt); K(TEXT("cubeVel"), CubeVel); K(TEXT("cubeRest"), CubeRest, -1e6f, 10.f);
@@ -256,22 +270,17 @@ public:
 	virtual void Draw() override
 	{
 		using namespace ShipTrick;
-		// They are drawn where they were until you could see that they moved, see ShipRest.h.
 		static const FName BallPiece("Loose_Ball"), Aqua("Lounger_Aqua"), Coral("Lounger_Coral");
 		const bool bBallModel = Shows(BallPiece), bAqua = Shows(Aqua), bCoral = Shows(Coral);
-		FShipRest Resting(Home->GetWorld());
-		for (const FThing& T : Bits) Resting.Look(T.Drawn, T.At, T.Turn, T.bBall);
-		Resting.Done();
 		for (FThing& T : Bits)
 		{
-			if (Resting.Follows(T.bBall)) T.Drawn = { T.At, T.Turn, float(High(T.At)), true };
-			const FShipRest::FShown& D = T.Drawn;
-			if (T.bBall && bBallModel) { Art().Put(BallPiece, FTransform(FRotator(D.Turn, 0, D.Turn * .6f), FVector(D.At.X, D.At.Y, D.High + 60.f)), NAME_None, 0.f, &T.Memo); continue; }
-			if (T.bBall) { Put(EToyShape::Sphere, FVector(D.At.X, D.At.Y, D.High + 60.f), FVector(120), T.Tint, FQuat(FRotator(D.Turn, 0, D.Turn * .6f))); continue; }
-			const FQuat Q(FRotator(0, D.Turn, 0));
+			const float Z = float(High(T.At));
+			if (T.bBall && bBallModel) { Art().Put(BallPiece, FTransform(FRotator(T.Turn, 0, T.Turn * .6f), FVector(T.At.X, T.At.Y, Z + 60.f)), NAME_None, 0.f, &T.Memo); continue; }
+			if (T.bBall) { Put(EToyShape::Sphere, FVector(T.At.X, T.At.Y, Z + 60.f), FVector(120), T.Tint, FQuat(FRotator(T.Turn, 0, T.Turn * .6f))); continue; }
+			const FQuat Q(FRotator(0, T.Turn, 0));
 			const bool bWhite = T.Tint == Stripe || T.Tint == White;
-			if (bWhite ? bAqua : bCoral) { Art().Put(bWhite ? Aqua : Coral, FTransform(Q, FVector(D.At.X, D.At.Y, D.High)), NAME_None, 0.f, &T.Memo); continue; }
-			const FVector P(D.At.X, D.At.Y, D.High + 40.f);
+			if (bWhite ? bAqua : bCoral) { Art().Put(bWhite ? Aqua : Coral, FTransform(Q, FVector(T.At.X, T.At.Y, Z)), NAME_None, 0.f, &T.Memo); continue; }
+			const FVector P(T.At.X, T.At.Y, Z + 40.f);
 			Put(EToyShape::Cube, P, FVector(190, 70, 12), T.Tint, Q);
 			Put(EToyShape::Cube, P + Q.RotateVector(FVector(-105, 0, 32)), FVector(80, 70, 10), T.Tint, Q * FQuat(FRotator(-50, 0, 0)));
 			for (const float X : { -80.f, 80.f }) Put(EToyShape::Cube, P + Q.RotateVector(FVector(X, 0, -22)), FVector(8, 60, 36), White, Q);
@@ -358,7 +367,7 @@ public:
 	}
 
 private:
-	struct FThing { FVector2f At, Vel; FLinearColor Tint; float Turn; bool bBall; FShipRest::FShown Drawn; FPropMemo Memo; };
+	struct FThing { FVector2f At, Vel; FLinearColor Tint; float Turn; bool bBall; FPropMemo Memo; };
 
 	// Landing, changing models in F1 or a fast sideways slide can put a wall around
 	// the car between physics steps. Lift a buried car clear, keeping its velocity.
@@ -421,7 +430,6 @@ private:
 				return TowerSquares::Of(S) != TowerSquares::None && FVector2f::DistSquared(P, FVector2f(S.Where.X, S.Where.Y)) < FMath::Square(740.f);
 			})) continue;
 			const bool bBall = Bits.Num() % 3 == 2;
-			static const FLinearColor Paints[] = { Stripe, Red, FLinearColor(.95f, .75f, .15f), White };
 			Bits.Add({ P, FVector2f::ZeroVector, Paints[Dice.RandRange(0, 3)], float(Dice.FRandRange(0.f, 360.f)), bBall });
 		}
 		const ABuggyPawn* C = Buggy();

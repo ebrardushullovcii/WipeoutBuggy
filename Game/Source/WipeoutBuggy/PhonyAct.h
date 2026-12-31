@@ -21,8 +21,6 @@ struct FPhony
 	static inline int32 BagLeast = 4;
 	/** Percent of table values for room at the bag and health of the bag. */
 	static inline float BagRoom = 100.f, BagHealth = 100.f;
-	/** Only one bag on the whole map at once. */
-	static inline bool bOnlyOneBag = false;
 	/** Car hunters fall for him/bags: 0 = never, 1 = from Superstar 4 (plus chased-car throws), 2 = always. */
 	static inline int32 CarHunters = 1;
 	/** How far he fools surfers himself (base m; Superstar 1 adds +20 m on top), and rest seconds before fooled again. */

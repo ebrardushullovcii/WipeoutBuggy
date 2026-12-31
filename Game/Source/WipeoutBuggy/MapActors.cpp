@@ -16,6 +16,8 @@
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "RoundController.h"
+#include "Surprises.h"
 #include "UObject/Package.h"
 #include "ViewCull.h"
 
@@ -151,7 +153,7 @@ void AGeyser::Tick(float Dt)
 	}
 	else Debt = 0.f;
 	ABuggyPawn* Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
-	if (!Car || Cooldown > 0.f) return;
+	if (!Car || !Car->IsFree() || Cooldown > 0.f) return;
 	const FVector To = Car->GetActorLocation() - GetActorLocation();
 	if (To.Size2D() < Radius && To.Z > -100.f && To.Z < 260.f)
 	{
@@ -159,6 +161,8 @@ void AGeyser::Tick(float Dt)
 		Burst = 1.f;
 		Car->LaunchFrom(LaunchFor(Car), GetActorLocation());
 		if (Seconds > 0.f) Puff(70, 1.6f);
+		else if (const ARoundController* PC = Cast<ARoundController>(Car->GetController()))
+			if (ASurprises* Odd = ASurprises::Of(PC->GetRound())) Odd->LaunchedCar();
 	}
 }
 
@@ -181,7 +185,7 @@ void AArtInstances::PostInitializeComponents()
 		const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
 		if (Name.StartsWith(TEXT("Cache_")) || Name.StartsWith(TEXT("Salvage_"))) { C->DestroyComponent(); continue; }
 		// The old tower squares' stones. Only the special ones are left, and those are painted, see TowerSquares.h.
-		if (TowerSquares::IsStone(Name)) C->SetVisibility(TowerSquares::bOldStones);
+		if (TowerSquares::IsStone(Name)) C->SetVisibility(false);
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;

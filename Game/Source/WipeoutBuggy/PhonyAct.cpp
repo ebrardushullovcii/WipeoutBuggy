@@ -1,6 +1,7 @@
 // Big Phony, the taunt tower who pretends to be the water tank and throws Nana's Handbag into the thickest crowd near him.
 // Follows docs/big-phony.md, art/decoy-tower/README.md, and art/road-items/README.md.
 #include "PhonyAct.h"
+#include "GameSettings.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -468,7 +469,7 @@ protected:
 		}
 
 		// ---- Superstar 3+ camera flashes
-		const bool bFlashing = FlashShowTimer > 0.f && !bOut;
+		const bool bFlashing = FlashShowTimer > 0.f && !bOut && !FGameSettings::Live.bCalm;
 		for (const FName FlashPiece : { FName("A3_FX_Flash_1"), FName("A3_FX_Flash_2"), FName("A3_FX_Flash_3"), FName("A3_FX_Flash_4") })
 			Show(FlashPiece, bFlashing);
 
@@ -719,7 +720,7 @@ private:
 			C->Hurt(*Victim, FlashDmg, Me());
 		}
 		R.Noise("DecoyFlash", T.GetActorLocation() + FVector(0, 0, 1100));
-		if (R.Fx())
+		if (R.Fx() && !FGameSettings::Live.bCalm)
 		{
 			R.Fx()->Ring(T.GetActorLocation() + FVector(0, 0, 80), FlashR, FlashCol, 0.35f);
 			R.Fx()->Burst(T.GetActorLocation() + FVector(0, 0, 1100), 14, 0.8f, FlashCol, GoldCol, 0.8f);
@@ -1092,7 +1093,6 @@ private:
 		if (BagPhase == EBagPhase::Waiting)
 		{
 			if (!bFighting) return;
-			if (FPhony::bOnlyOneBag && FHandbags::AnyBag(R)) return;
 			ActiveBagName = FHandbags::BagForTier(FMath::Max(A, B));
 			if (CanHoldInHands())
 			{
@@ -1122,7 +1122,6 @@ private:
 		{
 			BagPhaseTime += Dt;
 			if (!bFighting || bToppling) return;
-			if (FPhony::bOnlyOneBag && FHandbags::AnyBag(R)) return;
 
 			// Look for the thickest crowd at most twice a second.
 			CrowdPoll -= Dt;
@@ -1427,7 +1426,7 @@ void FPhony::MergedTick(FMergedAct& Merged, float Dt)
 	{
 		if (!bFighting) return;
 		St.Cooldown -= Dt * Tower.Rate;
-		if (St.Cooldown <= 0.f && !(FPhony::bOnlyOneBag && FHandbags::AnyBag(Round)))
+		if (St.Cooldown <= 0.f)
 		{
 			St.Phase = EMergedBagPhase::Ready;
 			if (!Merged.IsAttacking() && !Prof.ReadyClip.IsNone() && FMergedArt::Seconds(Merged.Merge.Name, Prof.ReadyClip) > 0.f)
@@ -1442,7 +1441,6 @@ void FPhony::MergedTick(FMergedAct& Merged, float Dt)
 			Merged.StartClip(Prof.WaitClip);
 
 		if (!bFighting || Merged.IsAttacking()) return;
-		if (FPhony::bOnlyOneBag && FHandbags::AnyBag(Round)) return;
 
 		St.Poll -= Dt;
 		if (St.Poll > 0.f) return;

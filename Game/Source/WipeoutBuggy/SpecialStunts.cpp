@@ -82,7 +82,7 @@ int32 FSpecialEnemies::FreeSeat(const FJob* Asks) const
 	for (int32 i = 0; i < Seats.Num(); ++i)
 	{
 		const FSeat& It = Seats[i];
-		if (Taken.Contains(i) || (It.bInTheWay && !bSitsInTheWay)) continue;
+		if (Taken.Contains(i) || It.bInTheWay) continue;
 		if (It.NotWith.ContainsByPredicate([&](int32 N) { return Taken.Contains(N); }) || Parts.ContainsByPredicate([&](const FString& P) { return It.Blocked.Contains(P); })) continue;
 		return i;
 	}

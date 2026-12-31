@@ -54,7 +54,7 @@ public:
 		{
 			FPatch& P = Patches[k];
 			if (T < P.Check || T >= P.Until) continue;
-			const float Step = bFasterTrails ? FMath::Max(0.5f * (P.W.L->Interval / SlickBase) / SlickRate, 0.08f) : 0.5f;
+			const float Step = FMath::Max(0.5f * (P.W.L->Interval / SlickBase) / SlickRate, 0.08f);
 			P.Check = T + FMath::Min(0.25f, Step * 0.5f);
 			const FShot W = P.W; const FVector At = P.At, Along = P.Along; const float Fast = P.Fast;
 			for (FSurfer* S : Near(FVector2f(At.X, At.Y), W.Radius, W))

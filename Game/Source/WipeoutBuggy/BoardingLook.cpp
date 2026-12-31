@@ -1,10 +1,14 @@
 // Final Boarding Call's look on a page of its own in the F1 menu: every layer that lies on the plain race, on and off, to see and to measure what it costs, and which shadows there are.
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "MapActors.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "RaceTrack.h"
+#include "SpeedSwitches.h"
 #include "TunePanel.h"
 
 namespace BoardingLook
@@ -30,6 +34,13 @@ namespace BoardingLook
 		return It && It->TrackName == "FinalBoardingCall";
 	}
 
+	static void ApplyPlaneShadow(UWorld* W)
+	{
+		if (!W) return;
+		for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
+			if (UStaticMeshComponent* C = It->GetStaticMeshComponent(); C && C->GetStaticMesh() && C->GetStaticMesh()->GetName().StartsWith(TEXT("Flight_10"))) C->SetCastShadow(bPlaneShadow);
+	}
+
 	static void Apply(UWorld* W)
 	{
 		if (!W) return;
@@ -44,9 +55,24 @@ namespace BoardingLook
 				if (Casters.Contains(C)) C->SetCastShadow(bPieceShadows);
 			}
 		}
-		for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
-			if (UStaticMeshComponent* C = It->GetStaticMeshComponent(); C && C->GetStaticMesh() && C->GetStaticMesh()->GetName().StartsWith(TEXT("Flight_10"))) C->SetCastShadow(bPlaneShadow);
+		ApplyPlaneShadow(W);
 	}
+
+	static void AddSpeedSwitch()
+	{
+		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
+		Sw.Key = "BoardingPlaneShadow"; Sw.Category = TEXT("RaceSpeed"); Sw.Title = TEXT("Final Boarding Call: the plane casts a shadow");
+		Sw.bPrice = true; // only to compare, never saved. For good it's a line on Final Boarding Call: the look
+		Sw.Choices = { { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } };
+		Sw.Apply = [](float Val)
+		{
+			bPlaneShadow = Val > 0.5f;
+			if (!GEngine) return;
+			for (const FWorldContext& Ctx : GEngine->GetWorldContexts())
+				if (UWorld* W = Ctx.World(); W && W->IsGameWorld() && IsHere(W)) ApplyPlaneShadow(W);
+		};
+	}
+	static FDelayedAutoRegisterHelper Register(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreDelegates::GetOnPostEngineInit().AddStatic(&AddSpeedSwitch); });
 
 	static void Opened(UWorld* W)
 	{

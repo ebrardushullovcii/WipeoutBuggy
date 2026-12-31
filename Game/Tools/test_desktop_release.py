@@ -177,7 +177,7 @@ if ($Package) {
 """ + driver[after:]
         driver = driver[:driver.index("if ($Package -or $Swap)")] + "throw 'unexpected promotion'"
         (tools / "Build.ps1").write_text(driver, encoding="utf8")
-        env = dict(os.environ, WB_FIXTURE=str(self.root), WB_VERSIONS=str(self.root / "versions"))
+        env = dict(os.environ, WB_FIXTURE=str(self.root), WB_VERSIONS=str(self.root / "versions"), WB_DISPLAY_VERSION="13.8")
         cmd = ["pwsh", "-NoProfile", "-File", str(tools / "Build.ps1"), "-NoSwap", "-NoSpeed"]
         result = subprocess.run(cmd + ["-Package", "-DesktopShipping"], env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

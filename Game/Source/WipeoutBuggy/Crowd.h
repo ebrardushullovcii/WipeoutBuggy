@@ -248,6 +248,7 @@ struct FSurfer
 	uint8 Props = 0;
 	bool bSwinging = false;
 	float SwingTime = 0.f;
+	float KiteLands = 0.f; // locked at takeoff so a live F1 edit can't land the same hit twice
 	bool bSwingAtCar = false;
 	bool bRodeToCar = false, bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
 	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
@@ -422,8 +423,9 @@ public:
 	void ForgetTower(int32 Index)
 	{
 		const auto Fix = [Index](int32& T) { if (T == Index) T = INDEX_NONE; else if (T > Index) --T; };
-		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); Fix(S.Boss.Tower); }
+		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); Fix(S.IcedBy); Fix(S.Boss.Tower); }
 		for (FAttraction& A : Attractions) Fix(A.Tower);
+		Special.ForgetTower(Index);
 		MarkTowersDirty();
 	}
 	/** Call whenever a tower is built, sold, merged, split, knocked out, repaired, or moves. */
@@ -457,14 +459,13 @@ public:
 	/** Where a hat sits on this one right now, in the space of its model. The scale is how big the hat has to be. False if it has no place for one. */
 	bool Hat(const FSurfer& S, FTransform& Out) const;
 	/** Whether this one's model knows a move, without anything standing in for it. */
-	/** F1: the real ice pop, or the bar of ice from before it. And its flavour: 0 for each surfer's own, or 1 to 3. */
-	static inline bool bIcePop = true;
 	/** The six basic looks freeze, scream and get dizzy in the face. F1 > Newer enemies. 0 by what happens to them, 1 to 4 gives everybody one face. See art/surfers/faces. */
 	static inline bool bFaces = true;
 	static inline int32 FaceAll = 0;
 	float FaceOf(const FSurfer& S) const;
+	/** Flavour of the ice pop: 0 for each surfer's own, or 1 to 3. */
 	static inline int32 PopFlavor = 0;
-	bool HasIcePop() const { return bIcePop && PopSuits[0][0].Mesh && PopSuits[1][0].Mesh && PopSuits[2][0].Mesh; }
+	bool HasIcePop() const { return PopSuits[0][0].Mesh && PopSuits[1][0].Mesh && PopSuits[2][0].Mesh; }
 	static bool PopPose(ESurferClip Clip) { return Clip >= ESurferClip::IcePopFreeze && Clip <= ESurferClip::IcePopBump; }
 	static int32 FlavorOf(int32 Own) { return PopFlavor > 0 ? (PopFlavor - 1) % 3 : FMath::Abs(Own) % 3; }
 	static bool InIcePop(const FSurfer& S) { return S.Clip >= ESurferClip::IcePopFreeze && S.Clip <= ESurferClip::IcePopBump && S.Kind == 0; }
@@ -615,10 +616,6 @@ public:
 	inline static float FreeShare = -1.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
 	/** What counts: the number from the F1 menu, or below 0 the one from rules.csv. */
 	static float Leaving();
-	/** The share of basic surfers who turn to the car when it comes near, and from how many metres. Below 0: the ones from rules.csv. */
-	inline static float CarShare = -1.f, CarWithin = -1.f;
-	static float TurningToCar();
-	static float CarReach();
 	/** How much likelier the way in on the car's side of the tank is for whoever leaves the road: 0 is not at all, 3 is four times as likely as the far side. */
 	inline static float CarSide = -1.f;
 	static float GateToCar();
@@ -635,13 +632,13 @@ public:
 	struct FTrail { int32 Road = 0; float LeaveAt = 0.f; bool bFree = false; TArray<FVector> Points; };
 	/** A hundred made-up surfers, spread over the open landing places like in the wave. For showing where a tower is worth it. Worked out again only when something changes. */
 	const TArray<FTrail>& Trails(int32 ForWave = 0);
-	/** Every how manieth of them gets a line on the ground. */
-	static constexpr int32 TrailsDrawn = 3;
 	/** The way somebody came from, for pushing them back. */
 	FVector2f Uphill(const FSurfer& S) const;
 	inline static float SpeedScale = 1.f;
 	/** Everybody hits the car while it is within reach of their own attack, not only those who are after it. How hard, as a share. */
 	inline static bool bAllHitCar = true;
+	inline static bool bKiteDives = true;
+	inline static float KiteWarning = 0.7f;
 	inline static float CarHitPower = 1.f;
 	/** Geese never run faster than this share of what the car could do on its ground, so nobody who keeps moving gets caught. */
 	inline static float GoosePace = 0.85f;
@@ -703,8 +700,7 @@ private:
 	uint32 GuessedFor = 0;
 	void MeasureLeft(FSurfer& S) const;
 	FVector2f Heading(FSurfer& S, float Dt);
-	/** The car came near: part of the crowd turns to it for a while. And what they do once it's gone or they've had enough. */
-	void TurnToCar(FSurfer& S, const FVector& CarAt);
+	/** What surfers chasing the car do once it's gone or they've had enough. */
 	void LeaveCar(FSurfer& S);
 	void SendRiders();
 	double RiderWait = 0.0;
@@ -712,9 +708,9 @@ private:
 	void BringBack();
 	double BringBackWait = 0.5;
 	void SurfToCar(FSurfer& S, float Dt);
-	float SurfSpeed = 0.f, SurfLead = 0.f, SurfBrake = 0.f, SurfLand = 0.f, SurfSeconds = 0.f, SurfGuard = 0.f;
-	/** Read once a tick for everybody: cm, seconds, and whether the wave is late enough. */
-	float CarDrawCm = 0.f, CarDrawShare = 0.f, CarDrawSeconds = 0.f, CarDrawRest = 0.f, CarDrawPace = 1.f;
+	float SurfSpeed = 0.f, SurfLead = 0.f, SurfBrake = 0.f, SurfLand = 0.f, SurfSeconds = 0.f;
+	/** Read once a tick for riders chasing the car. */
+	float CarDrawCm = 0.f, CarDrawSeconds = 0.f, CarDrawRest = 0.f, CarDrawPace = 1.f;
 	/** The same way, but around towers and what they stand on. */
 	FVector2f AroundTowers(const FSurfer& S, const FVector2f& Way) const;
 	int32 TowerNear(const FSurfer& S) const;

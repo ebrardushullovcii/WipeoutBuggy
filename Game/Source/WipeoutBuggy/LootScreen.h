@@ -30,6 +30,9 @@ public:
 	/** Name of a weapon's or effect's sticker: SharkPack becomes shark-pack. */
 	static FString Icon(FName Name);
 
+	/** The number under a chest card and in All upgrades. */
+	static bool Change(const FLoadout& Load, const FOffer& O, FString& What, FString& By);
+
 private:
 	friend struct FUpgradeBook;
 	friend struct FTripDeck;
@@ -64,7 +67,6 @@ private:
 	static FVector2f SlotMiddle(const FLoadout& Load, const FOffer& O, float W, float H, float& Size);
 	/** The purple line of a sign: which trick this leads to. */
 	static FString TrickLine(const FLoadout& Load, const FOffer& O);
-	static bool Change(const FLoadout& Load, const FOffer& O, FString& What, FString& By);
 
 	EStep Step = EStep::Closed;
 	double Since = 0;

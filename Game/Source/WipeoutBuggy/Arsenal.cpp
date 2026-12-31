@@ -60,6 +60,12 @@ namespace
 
 AArsenal::AArsenal() { RootComponent = CreateDefaultSubobject<USceneComponent>("Root"); }
 
+void AArsenal::EndPlay(const EEndPlayReason::Type Reason)
+{
+	FWeaponTells::Clear();
+	Super::EndPlay(Reason);
+}
+
 void AArsenal::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
@@ -82,8 +88,13 @@ void AArsenal::Start(FName Starting)
 	Ripples.Reset(); Sharks.Reset(); Balls.Reset(); Bombs.Reset(); Ducks.Reset(); Boards.Reset(); Storms.Reset(); Bubbles.Reset(); Fires.Reset(); Pancakes.Reset(); Tides.Reset(); Beats.Reset(); Dogs.Reset(); Arms.Reset();
 	for (TPair<FName, float>& L : Loops) L.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
 	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset(); NextElsewhere.Reset();
+	Replay.Clear();
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false; FirstLookIn = 2;
+	// Releasing boost lays the unfinished strip. A retry must never finish the previous ride.
+	FireHead.Length = Blaze = LastFireYaw = 0.f;
+	LastFire = FireTip = FVector::ZeroVector;
+	bFireGoesOn = bFireBackwards = false;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
 	// What the merges tell the rest of the game outlives a change of map, and the clock starts at 0 again there. A weapon that isn't made yet can't take it back.
 	FWeaponTells::Clear(); FTricks::Read();
@@ -100,6 +111,10 @@ void AArsenal::ForgetTower(int32 Index)
 
 void AArsenal::Refresh()
 {
+	// Picking up the trail with boost held starts at the wheels, even if another weapon was just swapped out.
+	if (!Load.WeaponLevel("FireTrail")) { bBoostWas = bFireGoesOn = false; FireHead.Length = 0.f; }
+	Replay.bEquipped = Load.WeaponLevel("GhostCars") > 0 && Load.Weapons.Num() > 1;
+	if (!Replay.bEquipped) Replay.Clear();
 	for (auto It = Guns.CreateIterator(); It; ++It) if (!Load.WeaponLevel(It.Key())) It.RemoveCurrent();
 	for (const FCarried& C : Load.Weapons) if (!Guns.Contains(C.Name)) { FGun& G = Guns.Add(C.Name); G.Next = Now() + 0.6; G.BornWave = Round->Wave(); Preload(C.Name); }
 	PlaceParts();
@@ -418,11 +433,6 @@ FVector AArsenal::CarAt() const { return Elsewhere ? Elsewhere->GetLocation() : 
 FVector2f AArsenal::CarFlat() const { const FVector C = CarAt(); return FVector2f(C.X, C.Y); }
 void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const
 {
-	if (FHeightCache::bEnabled && Round)
-	{
-		Round->GroundHeights().SampleQuad(GetWorld(), At, FromZ, OutH00, OutH10, OutH01, OutH11, OutFx, OutFy);
-		return;
-	}
 	// Traced once per metre and per floor of about a house's height, then remembered in 64x64 m blocks.
 	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
 	const float GridX = At.X / 100.f, GridY = At.Y / 100.f;
@@ -455,6 +465,14 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 		float MaxHit = -1e30f;
 		for (int32 RayIdx = 0; RayIdx < 3; ++RayIdx)
 		{
+			// Two equal heights settle the median. We still need the third hit
+			// when it could change which lower levels get warmed below.
+			if (RayIdx == 2 && Found[0] != 0.f && Found[0] == Found[1] &&
+				(!bFloorCache || !bAllHit || FMath::CeilToInt((MaxHit + 5.f - 120.f) / 400.f) - 1 >= Level))
+			{
+				Found[2] = Found[0];
+				break;
+			}
 			FHitResult Hit;
 			const FVector SamplePt(CX * 100. + Points[RayIdx].X, CY * 100. + Points[RayIdx].Y, 0.);
 			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(SamplePt.X, SamplePt.Y, Top), FVector(SamplePt.X, SamplePt.Y, -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WeaponFloor), true));
@@ -693,20 +711,6 @@ FShot AArsenal::MakeShot(FName Weapon) const
 		Heavy[i].Damage = Slow[i][0]; Heavy[i].Interval = Slow[i][1]; Heavy[i].Push = Slow[i][2];
 		W.L = &Heavy[i];
 	}
-	const bool bWasWhale = WhaleVersion > 0 && Weapon == "WhaleDrop";
-	if (bWasWhale)
-	{
-		// Damage, seconds, radius and size per level: the first smaller whale, and the one on 23 December. Count, reach and stop haven't changed.
-		static const float Was[2][5][4] = {
-			{ { 28, 10.f, 5.f, 0.6f }, { 50, 9.5f, 5.5f, 0.65f }, { 150, 9.f, 6.f, 0.7f }, { 190, 8.5f, 6.8f, 0.77f }, { 250, 8.f, 7.5f, 0.85f } },
-			{ { 29, 10.f, 8.f, 0.5f }, { 55, 9.5f, 8.5f, 0.62f }, { 125, 9.f, 9.5f, 0.75f }, { 140, 8.f, 10.5f, 0.88f }, { 140, 7.5f, 11.5f, 1.f } } };
-		static FWeaponLevelInfo Old[5];
-		const int32 i = FMath::Clamp(W.L->Level, 1, 5) - 1;
-		const float* Row = Was[FMath::Min(WhaleVersion, 2) - 1][i];
-		Old[i] = *W.L;
-		Old[i].Damage = Row[0]; Old[i].Interval = Row[1]; Old[i].Radius = Row[2]; Old[i].Size = Row[3];
-		W.L = &Old[i];
-	}
 	const FPower& P = Load.Power;
 	const float Bigger = 1.f + P.Area + FGlare::CarArea(Now()), *OwnArea = AreaOf.Find(Weapon), *OwnDamage = DamageOf.Find(Weapon), Area = Bigger * (OwnArea ? *OwnArea : 1.f);
 	const auto Longer = [&](const TCHAR* Stat) { return W.Info && W.Info->LongerStat == FName(Stat) ? 1.f + P.Duration * W.Info->LongerShare : 1.f; };
@@ -718,13 +722,9 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	W.Look = LookOf(Weapon);
 	W.bEvolved = Load.IsEvolved(Weapon);
-	if (bWasWhale) W.Look *= W.L->Size / FMath::Max(FGameData::Get().Weapon(Weapon, W.L->Level).Size, 0.01f);
-	if (!bWasWhale || WhaleVersion == 1)
-	{
-		// These are drawn as big as they hit. With Bigger area a whale or a tornado would fill the whole screen, so the picture grows less than the hit.
-		static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
-		if (Weapon == "WhaleDrop" || Weapon == "TornadoDrift" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
-	}
+	// These are drawn as big as they hit. With Bigger area a whale or a tornado would fill the whole screen, so the picture grows less than the hit.
+	static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
+	if (Weapon == "WhaleDrop" || Weapon == "TornadoDrift" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
 	if (W.bEvolved) W.Damage *= FLoadout::EvolvedDamage(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
 	if (W.Info && (W.Info->Pattern == "Ball" || W.Info->Pattern == "Chain")) W.Bounces += P.ExtraHits; // balls and flip-flops don't pass hits on, they jump more often instead
@@ -774,6 +774,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	if (bCrit) { Round->Fx()->Burst(At + FVector(0, 0, 130), 5, 0.7f, FLinearColor(1.f, 0.75f, 0.08f), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 300.f); }
 	S.Kick = Blow.Kick; S.EndClip = Blow.End;
 	if (Blow.bFlat && D >= S.Health) Flatten(S, 1.f, true);
+	if (Replay.On() && !Blow.bAlone && Guns.Contains(W.Name())) Replay.Hit(Now(), W.Name(), At, W.Radius, Damage);
 	FWeaponShow::Hit(W.Name(), At);
 	Crowd->Hurt(S, D, { INDEX_NONE, W.Name() });
 	S.Kick = FVector::ZeroVector; S.EndClip = ESurferClip::Num;
@@ -1054,7 +1055,7 @@ void AArsenal::Advance(float Dt)
 	Decor.RemoveAll([](const FDecor& D) { return D.T >= D.Life; });
 	for (FFlat& F : Pancakes) F.T += Dt;
 	Pancakes.RemoveAll([](const FFlat& F) { return F.T >= F.Life + (F.bGone ? 0.5f : 0.f); });
-	bBoostWas = State.bBoosting;
+	bBoostWas = State.bBoosting && Load.WeaponLevel("FireTrail") > 0;
 }
 
 float GMaxWeaponAboveCm = 0.f;
@@ -1099,7 +1100,13 @@ void AArsenal::Draw(float Dt)
 		}
 		return Out;
 	};
+	if (Replay.On())
+	{
+		Props.Recording = Replay.Frames.Sample(Now());
+		if (Props.Recording) Props.Recording->Count = 0;
+	}
 	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_DrawWeapons); DrawWeapons(); }
+	Props.Recording = nullptr;
 	Props.Veil = nullptr;
 	// What the car carries gets its pictures at full size right away, at the start and after every chest. One picture later, because by then its pieces have their places.
 	if (FirstLookIn > 0 && --FirstLookIn == 0) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_FirstLook); FFirstLook::Wear(*this); }

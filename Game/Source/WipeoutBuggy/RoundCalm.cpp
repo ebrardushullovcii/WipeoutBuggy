@@ -57,7 +57,7 @@ void SRoundScreens::Watch(float Pace)
 	WatchCar();
 	Signs.Want(ESign::Tank, IsNews(News.TankHit, .3) || Round->TankLook() >= 2);
 	// When it starts, and the last few
-	Signs.Want(ESign::Wave, (bWaits && CornerNotes()) || (bFights && (IsNews(News.WaveStarted, 1.) || Round->SurfersLeft() <= FMath::Max(5, Round->SurfersInWave() / 10))));
+	Signs.Want(ESign::Wave, bWaits || (bFights && (IsNews(News.WaveStarted, 1.) || Round->SurfersLeft() <= FMath::Max(5, Round->SurfersInWave() / 10))));
 
 	// The build key and the XP belong together: when something new can be had, and in the rest between two waves.
 	uint32 CanBuild = Round->HasAffordable();
@@ -118,11 +118,7 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	// Top left: the wave, and what the last one was like. Whatever is missing makes room.
 	const float WaveIn = Signs.Room(ESign::Wave);
 	if (!FSpeedLab::bHideHudWave) On(TopLeft, 0.f, Signs.Shown(ESign::Wave), [this](const FPainter& Q) { WaveLine(Q); }, K);
-	if (!FSpeedLab::bHideHudChests)
-	{
-		if (CornerNotes()) Notes(P, (28.f + 76.f * WaveIn) * K);
-		else On(TopLeft, 76.f * WaveIn - 154.f, 1.f, [this](const FPainter& Q) { Story(Q); }, K);
-	}
+	if (!FSpeedLab::bHideHudChests) Notes(P, (28.f + 76.f * WaveIn) * K);
 	if (bHelp && !FSpeedLab::bHideHudChests) On(TopLeft, 76.f * WaveIn - 168.f, FMath::Clamp(HelpFade * 4.f, 0.f, 1.f), [this](const FPainter& Q) { Help(Q); }, FMath::Min(K * 1.2f, 1.f));
 
 	// Top middle, one under the other: the tank, the boss, and the next wave
@@ -134,18 +130,14 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	{
 		if (bWaits) On(Top, Below + 20.f - (SignSize >= .5f ? 172.f : bLeaks ? 232.f : 160.f), 1.f, [this](const FPainter& Q) { Banner(Q); }, K);
 		else { const float Small = K * .8f; On(Top, (Below + 20.f) * K / Small - 186.f, 1.f, [this](const FPainter& Q) { Banner(Q); }, Small); } // it drops down behind the tank's bar
-		if (Round->GetPhase() == ERoundPhase::Fighting && !CornerNotes()) On(Top, Below + 20.f, 1.f, [this](const FPainter& Q) { NewEnemy(Q, 0.f); }, K);
 	}
 	if (!FSpeedLab::bHideHudTank) On(Top, 0.f, Signs.Shown(ESign::Tank), [this](const FPainter& Q) { TankBar(Q); }, K);
 
 	// Top right: the map
 	const float MapIn = Signs.Room(ESign::Map);
 	if (!FSpeedLab::bHideHudMinimap) On(TopRight, 0.f, Signs.Shown(ESign::Map), [this](const FPainter& Q) { Minimap(Q); }, K);
-	if (Round->IsEndless() && !FSpeedLab::bHideHudEndless)
-	{
-		if (bWaits || bAll) On(TopRight, 308.f * (MapIn - 1.f), 1.f, [this](const FPainter& Q) { Record(Q); }, K);
-		if (!CornerNotes()) On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { ToGo(Q); }, K);
-	}
+	if (Round->IsEndless() && !FSpeedLab::bHideHudEndless && (bWaits || bAll))
+		On(TopRight, 308.f * (MapIn - 1.f), 1.f, [this](const FPainter& Q) { Record(Q); }, K);
 
 	// Full size: it's small already, and at the size of the others its words were too small to read while driving.
 	On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { CurseNote(Q); }, 1.f);

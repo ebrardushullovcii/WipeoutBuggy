@@ -76,6 +76,8 @@ private:
 	void Point(FName Spot);
 	void Then(TFunction<void()> Do) { Typing.Add(MoveTemp(Do)); }
 	void Fill();
+	/** The second half. As one function it got too big for the compiler on Windows (C4883). */
+	void FillRest();
 	/** In MenuBook.cpp. */
 	void FillBook();
 	/** The island map, quick purchases and goal confirmation. */
@@ -89,6 +91,9 @@ private:
 	void FillTideTrip();
 	void InTheLevel();
 	FVector2f Aimed(float X, float Y) const;
+	void FillScreenWalk();
+	void FillButtons();
+	void FillControlCheck();
 	void FillSquares();
 	void FillSale();
 	/** In MenuTricks.cpp. */
@@ -135,11 +140,12 @@ private:
 	void FillTrip();
 	/** In MenuMapPage.cpp. */
 	void FillMapPage();
+	void FillRunaway();
 	void Drive();
 	UProfile& Me() const;
 
 	TArray<FStop> Stops;
-	FString Name, Tag = TEXT("menu");
+	FString Name, Tag = TEXT("menu"), FirstFailure;
 	TArray<TFunction<void()>> Typing;
 	/** Called in every picture while a test wants it, for steering. */
 	TFunction<void()> Always;

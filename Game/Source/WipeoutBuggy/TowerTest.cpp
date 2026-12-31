@@ -555,7 +555,8 @@ void ATowerTest::Merged(float Dt)
 
 		// Pick the best pair of dry linked squares where both halves fit and can reach a road.
 		const TArray<FTowerSite>& MapSites = Round->Map().Sites;
-		int32 PickA = INDEX_NONE, PickB = INDEX_NONE;
+		int32 PickA = Merge.SiteA, PickB = Merge.SiteB; // chosen already while the two towers wait, see MergeWait
+		const bool bChosen = PickA != INDEX_NONE;
 		float BestScore = -1e9f;
 		const auto TryPair = [&](int32 FirstIdx, int32 SecondIdx)
 		{
@@ -568,7 +569,7 @@ void ATowerTest::Merged(float Dt)
 			const float Score = (NearRoad < 38.f ? 500.f : 0.f) - NearRoad * 4.f + float(FMath::Min(FrontA, BackA) + FMath::Min(FrontB, BackB)) * 6.f + float(FrontA + BackA + FrontB + BackB);
 			if (Score > BestScore) { BestScore = Score; PickA = FirstIdx; PickB = SecondIdx; }
 		};
-		for (int32 i = 0; i < MapSites.Num(); ++i)
+		for (int32 i = 0; i < MapSites.Num() && !bChosen; ++i)
 		{
 			if (!MapSites[i].Group || !ADamFinale::IsDry(*Round, i)) continue;
 			for (int32 k = i + 1; k < MapSites.Num(); ++k)
@@ -591,12 +592,15 @@ void ATowerTest::Merged(float Dt)
 		}
 
 		Round->Xp = 100000;
-		ATowerActor* HalfA = Round->Build(PickA, InfoOpt->From[0]);
-		ATowerActor* HalfB = Round->Build(PickB, InfoOpt->From[1]);
+		ATowerActor* HalfA = bChosen ? Round->TowerAt(PickA) : Round->Build(PickA, InfoOpt->From[0]);
+		ATowerActor* HalfB = bChosen ? Round->TowerAt(PickB) : Round->Build(PickB, InfoOpt->From[1]);
 		if (HalfA) while (HalfA->Tier[0] < 6 && Round->PayUpgrade(*HalfA, 0)) {}
 		if (HalfB) while (HalfB->Tier[0] < 6 && Round->PayUpgrade(*HalfB, 0)) {}
 		// Ready is still False while judging, so allow the merge offer while keeping the real MergeXp price.
 		FMerged::bAnyRound = true; FMerged::bFree = false;
+		// A player sees the offer before taking it. -MergeWait=3 waits as long, in seconds.
+		static const float MergeWait = [] { float V = 0.f; FParse::Value(FCommandLine::Get(), TEXT("MergeWait="), V); return V; }();
+		if (MergeWait > 0.f && Merge.PhaseTime < 1.5f + MergeWait) return;
 		const int32 XpWas = Round->Xp;
 		const int32 Cost = MergedTowers::Price(*Round);
 		const bool bBought = HalfA && HalfB && MergedTowers::Buy(*Round, *HalfA);

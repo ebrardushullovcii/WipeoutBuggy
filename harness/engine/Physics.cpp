@@ -1,5 +1,6 @@
 #include "Physics.h"
 #include <algorithm>
+#include <cstdlib>
 #include <numeric>
 
 static FVector D3(const FVector3f& V) { return FVector(V.X, V.Y, V.Z); }
@@ -153,6 +154,10 @@ void FRigid::Move(double Dt) { const FVector C = Center() + V * Dt; const double
 /** Share is how far the time that is left over has already gone towards the next step. */
 void FRigid::Look(double Share)
 {
-	if (Past.empty()) { Seen = { X, V, W, R }; return; }
+	// A separate save test samples the actual physics step on both drives. This isolates
+	// lost game state from the two previous frames that only the renderer knows.
+	static const char* Sync = std::getenv("HARNESS_SYNC_PHYSICS");
+	static const bool AtStep = Sync && *Sync == '1';
+	if (Past.empty() || AtStep) { Seen = { X, V, W, R }; return; }
 	const FPast& A = Past.front(), & B = Past[std::min<size_t>(1, Past.size() - 1)]; Seen.X = A.X + (B.X - A.X) * Share; Seen.V = A.V + (B.V - A.V) * Share; Seen.W = A.W + (B.W - A.W) * Share; Seen.R = Share > 0 ? FQuat::Slerp(A.R, B.R, Share) : A.R;
 }

@@ -62,6 +62,10 @@ if ($Long) {
     $route = Join-Path (Split-Path (Join-Path $Art $row.Art)) 'source\route.py'
     python -X utf8 (Join-Path $PSScriptRoot 'stretch_race.py') (Join-Path $cache "race_$Track") (Join-Path $cache "race_${Track}Long") $Long --route $route
     if ($LASTEXITCODE) { throw 'The track could not be made longer.' }
+    if ($Track -eq 'AbandonShip' -and $Long -eq 4200) {
+      python -X utf8 (Join-Path $PSScriptRoot 'car_deck.py') (Join-Path $cache 'race_AbandonShipLong')
+      if ($LASTEXITCODE) { throw 'Could not place the passengers on the car deck.' }
+    }
   }
 }
 $env:WB_RACE = $Only -join ','

@@ -15,30 +15,7 @@ namespace
 
 float ACrowd::Leaving() { return FreeShare >= 0.f ? FreeShare : FGameData::Get().Rule("LeaveRoadShare"); }
 
-float ACrowd::TurningToCar() { return CarShare >= 0.f ? CarShare : FGameData::Get().Rule("CarDrawShare"); }
 float ACrowd::GateToCar() { return CarSide >= 0.f ? CarSide : FGameData::Get().Rule("GateNearCar"); }
-float ACrowd::CarReach() { return CarWithin >= 0.f ? CarWithin : FGameData::Get().Rule("CarDrawMeters"); }
-
-void ACrowd::TurnToCar(FSurfer& S, const FVector& CarAt)
-{
-	if (S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::Roam && S.Mood != ESurferMood::GoHome) return;
-	const FVector2f To(CarAt.X - S.Pos.X, CarAt.Y - S.Pos.Y);
-	if (FMath::Abs(To.X) > CarDrawCm || FMath::Abs(To.Y) > CarDrawCm || To.SizeSquared() > CarDrawCm * CarDrawCm || FMath::Abs(CarAt.Z - S.Pos.Z) > 600.f) return;
-	// Only the ones who walk and hit cars anyway, and always the same ones. So a crowd splits into those who come and those who walk on to the tank.
-	const bool bCurious = S.Info->bRoams && !S.Info->bBoss && !S.Info->bFlies && !S.Info->bHuntsCar && S.Info->CarDamage > 0.f && (uint32(S.Id) * 2654435761u >> 16) % 1000 < uint32(CarDrawShare * 1000.f);
-	if (!bCurious || S.Lure || InAir(S)) { S.CarAgain = Now + (bCurious ? 1.0 : 6.0); return; }
-	// Not if something is in the way. They'd run into it and stand there.
-	if (Grid.IsLoaded())
-	{
-		const float Far = To.Size();
-		const FVector2f Step = To / FMath::Max(Far, 1.f) * 300.f;
-		FVector2f At = S.Flat();
-		for (float Gone = 300.f; Gone < Far; Gone += 300.f) { At += Step; if (!Grid.CanWalk(At)) { S.CarAgain = Now + 1.0; return; } }
-	}
-	S.AngryUntil = FMath::Max(S.AngryUntil, Now + double(CarDrawSeconds));
-	S.CarLeash = CarDrawCm * 0.0125f;
-	S.CarAgain = Now + double(CarDrawSeconds + CarDrawRest);
-}
 
 void ACrowd::LeaveCar(FSurfer& S)
 {
@@ -55,7 +32,7 @@ void ACrowd::LeaveCar(FSurfer& S)
 float ACrowd::ShareOf(const FEnemyInfo& Who, int32 Road, int32 ForWave) const
 {
 	const int32 Main = ForWave > 0 ? Round->MainRoad(ForWave) : Round->MainRoad();
-	const float OnMain = Road == Main ? (FGameData::bOldNumbers ? 0.f : FGameData::Get().Rule("MainRoadLeaves")) : 1.f; // most of the big crowd stays together, the others come from all sides
+	const float OnMain = Road == Main ? FGameData::Get().Rule("MainRoadLeaves") : 1.f; // most of the big crowd stays together, the others come from all sides
 	if (OnMain <= 0.f) return 0.f;
 	if (!Grid.IsLoaded() || Who.bBoss || Who.bFlies || Who.bHuntsCar || !Who.bRoams) return 0.f;
 	// The first waves keep to the roads, so a new player learns those first and a few towers are enough. Then more leave with every wave.

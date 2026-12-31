@@ -91,7 +91,6 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	Round->Waves = FGameData::Get().Waves("Normal", "Coast");
 	Round->UsualWaves = Round->Waves.Num();
 	Round->TankMax = Round->TankHealth = 1000.f;
-	Round->Heights.Bind(GetWorld());
 	MakeRoads();
 	Round->Surfers = GetWorld()->SpawnActor<ACrowd>();
 	Round->Effects = GetWorld()->SpawnActor<AFxField>();

@@ -7,28 +7,53 @@
 #include "MapActors.h"
 #include "Materials/Material.h"
 #include "RoundGame.h"
+#include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerArt.h"
 #include "UObject/UObjectIterator.h"
 
 namespace
 {
-	/** Whether the camera looks at its car through this tower, or sits inside it. From and To: the camera and a point on the way to the car. */
-	bool Hides(const ATowerActor& T, const FVector& From, const FVector& To)
+	/** The ways from the camera that have to be free: to the middle, the sides and the top of the car, and close by all over the picture. */
+	struct FWays
 	{
+		FVector Eye;
+		TArray<FVector, TInlineAllocator<12>> To;
+		TArray<float, TInlineAllocator<12>> Thick;
+	};
+
+	bool Hides(const ATowerActor& T, const FWays& W)
+	{
+		if (const FTowerAct* Act = T.Character()) for (int32 k = 0; k < W.To.Num(); ++k) if (Act->InWay(W.Eye, W.To[k], W.Thick[k])) return true;
 		// The tower may be small already. Ask for it at its full size, or it would grow back while the camera is still in there.
 		const FVector Foot = T.GetActorLocation();
 		const double Full = 1. / FMath::Max(T.ViewSize, 0.1f);
 		for (int32 i = 0; i < T.Pieces.Num(); ++i)
 		{
 			const ATowerActor::FPiece& P = T.Pieces[i];
-			if (!P.bSeen || !P.Mesh) continue;
+			if (!P.bSeen || !P.Mesh || T.IsVisualHidden()) continue;
 			FTransform At = T.PieceWorldTransform(i);
 			At.SetLocation(Foot + (At.GetLocation() - Foot) * Full);
 			At.SetScale3D(At.GetScale3D() * Full);
 			if (At.GetScale3D().GetAbsMin() < 0.01) continue;
-			const FVector A = At.InverseTransformPosition(From), B = At.InverseTransformPosition(To);
-			const FBox Box = P.Mesh->GetBoundingBox().ExpandBy(50.);
-			if (Box.IsInsideOrOn(A) || FMath::LineBoxIntersection(Box, A, B, B - A)) return true;
+			// Most parts are nowhere near. That is cheap to see.
+			const FBoxSphereBounds& Is = P.Mesh->GetBounds();
+			const FVector Middle = At.TransformPosition(Is.Origin);
+			const double Size = Is.SphereRadius * At.GetMaximumAxisScale() + 60.;
+			bool bFirst = true;
+			FVector A;
+			for (int32 k = 0; k < W.To.Num(); ++k)
+			{
+				if (FMath::PointDistToSegmentSquared(Middle, W.Eye, W.To[k]) > FMath::Square(Size)) continue;
+				if (bFirst)
+				{
+					if (FTowerArt::IsNonShadowTowerFx(P.Mesh)) break; // light and marks on the ground hide nothing
+					A = At.InverseTransformPosition(W.Eye); bFirst = false;
+				}
+				const FVector B = At.InverseTransformPosition(W.To[k]);
+				const FBox Box = P.Mesh->GetBoundingBox().ExpandBy(W.Thick[k] / At.GetScale3D().GetAbsMin());
+				if (Box.IsInsideOrOn(A) || FMath::LineBoxIntersection(Box, A, B, B - A)) return true;
+			}
 		}
 		return false;
 	}
@@ -111,38 +136,82 @@ void UInTheWay::LookPast(const UWorld* World, FCollisionQueryParams& Q)
 
 void UInTheWay::Tick(float Dt)
 {
-	// In every picture only the towers that are small or growing back, and mostly there are none.
+	const double Began = FPlatformTime::Seconds();
+	// A pause menu shows the picture as it was. While the player builds, every tower comes back.
+	if (GetWorld()->IsPaused() && !(Round.IsValid() && Round->IsBuilding())) return;
+	Look(Dt);
+	Follow(FMath::Min(Dt, 0.1f));
+	Cost = FMath::Lerp(Cost, float((FPlatformTime::Seconds() - Began) * 1.e6), 0.02f);
+}
+
+void UInTheWay::Follow(float Dt)
+{
+	// In every picture only the towers that are in the way or coming back, and mostly there are none.
+	SmallNow = FadedNow = 0;
+	const ABuggyPawn* Car = Round.IsValid() ? Round->Car() : nullptr;
+	const float Least = FMath::Clamp(Car && Car->View.bAiming ? FMath::Max(TowerSeen, SeenAiming) : TowerSeen, 0.05f, 1.f);
+	const bool bBuilds = Round.IsValid() && Round->IsBuilding();
 	for (int32 i = Small.Num() - 1; i >= 0; --i)
 	{
 		FSmall& S = Small[i];
 		ATowerActor* T = S.Tower.Get();
 		if (!T) { Small.RemoveAtSwap(i); continue; }
 		S.Hold -= Dt;
-		const float To = S.Hold > 0.f && bTowers ? FMath::Clamp(TowerSize, 0.1f, 1.f) : 1.f;
-		T->ViewSize = FMath::FInterpTo(T->ViewSize, To, Dt, To < T->ViewSize ? 9.f : 3.5f);
-		if (To >= 1.f && T->ViewSize > 0.995f) { T->ViewSize = 1.f; Small.RemoveAtSwap(i); }
+		const bool bIn = S.Hold > 0.f && !bBuilds, bThin = bFade && T->CanFade();
+		const float Size = bIn && bTowers && !bThin ? FMath::Clamp(TowerSize, 0.1f, 1.f) : 1.f, Seen = bIn && bThin ? Least : 1.f;
+		T->ViewSize = FMath::FInterpTo(T->ViewSize, Size, Dt, Size < T->ViewSize ? 9.f : 3.5f);
+		// Quickly away, softly back.
+		S.Seen = FMath::FInterpTo(S.Seen, Seen, Dt, Seen < S.Seen ? 14.f : bBuilds ? 12.f : 4.f);
+		if (Size >= 1.f && T->ViewSize > 0.995f) T->ViewSize = 1.f;
+		if (Seen >= 1.f && S.Seen > 0.98f) S.Seen = 1.f;
+		const bool bAll = T->ShowSeen(S.Seen);
+		SmallNow += T->ViewSize < 1.f; FadedNow += S.Seen < 1.f;
+		if (!bIn && bAll && T->ViewSize == 1.f && S.Seen == 1.f) Small.RemoveAtSwap(i);
 	}
-	SmallNow = Small.Num();
+}
+
+void UInTheWay::Look(float Dt)
+{
 	if ((Wait -= Dt) > 0.f) return;
-	Wait = 0.15f;
-	if (!bTowers) return;
+	Wait = 0.05f;
+	if (!bTowers && !bFade) return;
 	if (!Round.IsValid())
 	{
 		// Races and the free drive have no towers. Look for a round only now and then.
-		if ((Search -= 0.15f) > 0.f) return;
+		if ((Search -= 0.05f) > 0.f) return;
 		Search = 2.f;
 		if (TActorIterator<ARoundGame> It(GetWorld()); It) Round = *It;
 		if (!Round.IsValid()) return;
 	}
 	const ABuggyPawn* Car = Round->Car();
-	if (!Car) return;
-	// What's close to the car looks as big as it always did. Only the camera's half of the way counts.
-	const FVector Eye = Car->CameraSpot(), To = FMath::Lerp(Eye, Car->GetActorLocation(), 0.5);
+	if (!Car || Round->IsBuilding()) return;
+	FWays W;
+	W.Eye = Car->CameraSpot();
+	const FVector Middle = Car->GetActorLocation() + FVector(0, 0, 40), Way = Middle - W.Eye;
+	const double Far = Way.Size();
+	if (Far < 50.) return;
+	const FVector Ahead = Way / Far, Right = (FVector::UpVector ^ Ahead).GetSafeNormal(), Up = Ahead ^ Right;
+	const auto Add = [&W](const FVector& To, float Thick) { W.To.Add(To); W.Thick.Add(Thick); };
+	for (const FVector& P : { Middle, Middle + Right * 130., Middle - Right * 130., Middle + Up * 110. }) Add(W.Eye + (P - W.Eye) * 0.94, 12.f);
+	// Whatever stands in the first half of the way fills the picture, even beside the car.
+	const double Wide = Far * 0.55;
+	for (const FVector2D& P : { FVector2D(.62, 0), FVector2D(-.62, 0), FVector2D(.5, .32), FVector2D(-.5, .32), FVector2D(.5, -.3), FVector2D(-.5, -.3) }) Add(W.Eye + (Ahead + Right * P.X + Up * P.Y) * Wide, 20.f);
+	bool bWarmed = false;
 	for (ATowerActor* T : Round->AllTowers())
 	{
-		if (!T || !T->IsInstanced() || FVector::DistSquared2D(T->GetActorLocation(), Eye) > FMath::Square(4000.) || !Hides(*T, Eye, To)) continue;
+		if (!T || !T->IsInstanced()) continue;
+		const double Off = FVector::DistSquared2D(T->GetActorLocation(), W.Eye);
+		if (Off > FMath::Square(6000.)) continue;
+		if (bFade && !bWarmed && T->CanFade())
+		{
+			int32& Next = Warm.FindOrAdd(T);
+			// Now and then from the start again, because an upgrade brings other parts. What is ready already costs nothing.
+			if (Next != INDEX_NONE) { bWarmed = true; if (T->WarmSeen(Next)) Next = INDEX_NONE; }
+			else if (T->Tier[0] + T->Tier[1] != T->WarmedAt) { T->WarmedAt = T->Tier[0] + T->Tier[1]; Next = 0; }
+		}
+		if (Off > FMath::Square(4000.) || !Hides(*T, W)) continue;
 		FSmall* S = Small.FindByPredicate([T](const FSmall& X) { return X.Tower == T; });
 		if (!S) { S = &Small.AddDefaulted_GetRef(); S->Tower = T; }
-		S->Hold = 0.5f; // a tower at the edge of the view shouldn't pump
+		S->Hold = 0.35f; // a tower at the edge of the view shouldn't pump
 	}
 }

@@ -32,5 +32,5 @@ struct FCardSigns
 	static constexpr float High = 64.f;
 
 	/** F1, page Loot. */
-	static inline bool bShow = true;
+	static inline bool bShow = true, bBefore = true;
 };

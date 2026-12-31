@@ -50,12 +50,6 @@ namespace BalancePage
 	static FTunePageMaker Page(TEXT("Balance"), 40, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Choice(TEXT("Numbers for waves, enemies and prices"), "BalanceNumbers", [] { return TArray<FString>{ TEXT("New"), TEXT("Before the balancing") }; }, [] { return FGameData::bOldNumbers ? 1 : 0; }, [Me](int32 I)
-		{
-			if ((I == 1) == FGameData::bOldNumbers) return;
-			FGameData::UseOldNumbers(I == 1);
-			if (ARoundGame* R = Round(Me->World())) R->NumbersChanged();
-		}).Starts(0);
 		Share(P, TEXT("How many surfers come, from the next wave on"), "MoreSurfers", ARoundGame::MoreSurfers);
 		P.Number(TEXT("Crowd size, as hard as before: more surfers who are weaker and worth less each, or fewer and stronger ones, from the next wave on"), TEXT("%"), "CrowdSize", 10, 25, 300, 0, [] { return ARoundGame::CrowdSize * 100.0; }, [](double V) { ARoundGame::CrowdSize = float(V / 100.0); }).Starts(100);
 		P.Number(TEXT("How fast the plain surfers land, from the next wave on: so much of the time in the waves table"), TEXT("%"), "CrowdArrival", 5, 20, 200, 0, [] { return (ARoundGame::ArrivalTry >= 0.f ? ARoundGame::ArrivalTry : FGameData::Get().Rule("CrowdArrival")) * 100.0; }, [](double V) { ARoundGame::ArrivalTry = float(V / 100.0); }).Starts(FGameData::Get().Rule("CrowdArrival") * 100.0);

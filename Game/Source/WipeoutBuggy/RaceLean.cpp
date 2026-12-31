@@ -1,8 +1,11 @@
 #include "RaceLean.h"
 #include "BuggyPawn.h"
+#include "CarDeck.h"
 #include "EngineUtils.h"
+#include "FadingAir.h"
 #include "KeptNumbers.h"
 #include "MapTrick.h"
+#include "RaceBelts.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
@@ -29,6 +32,19 @@ void URaceLeanStarter::OnWorldBeginPlay(UWorld& World)
 }
 
 ARaceLean::ARaceLean() { PrimaryActorTick.bCanEverTick = true; }
+
+ARaceLean* ARaceLean::Of(const UWorld* World)
+{
+	if (!World) return nullptr;
+	TActorIterator<ARaceLean> It(World);
+	return It ? *It : nullptr;
+}
+
+void ARaceLean::BeginPlay()
+{
+	Super::BeginPlay();
+	if (TActorIterator<ACarDeck> It(GetWorld()); It) Deck = *It;
+}
 
 bool ARaceLean::IsHere(const UWorld* World)
 {
@@ -71,6 +87,14 @@ float ARaceLean::ShareAt(float Station)
 	return FMath::Clamp(FMath::Min(Station - From, To - Station) / 40.f, 0.f, 1.f);
 }
 
+void ARaceLean::AddTo(float Station, FMapForces& Out) const
+{
+	const float Mine = AngleAt(Clock) * ShareAt(Station);
+	Out.Pull += FVector(0, -981. * FMath::Sin(FMath::DegreesToRadians(Mine)), 0);
+	// On the road the tires hold against that, so the deck also takes a car along a little, as on the ship's own map.
+	Out.Carry += FVector(0, -Mine / 6. * Num("ShipLeanSlides") * 100., 0);
+}
+
 void ARaceLean::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -79,16 +103,18 @@ void ARaceLean::Tick(float Dt)
 	Dt = FMath::Min(Dt, .05f); // as the race itself
 	Clock = Race->GetPhase() == ERacePhase::Count ? 0.f : Race->FromMoment() ? Race->GetClock() : Clock + Dt;
 	const float Angle = AngleAt(Clock);
+	if (ACarDeck* Parked = Deck.Get()) { Parked->Roll(*Race, Dt, Angle); Parked->DrawSpots(*Race); }
 	// WB_RIVAL_PLACE says that rivals can lean, too. Without it nobody does, so the race stays fair.
 #if defined(WB_RIVAL_PLACE)
+	const ARaceBelts* Belts = ARaceBelts::Of(GetWorld());
+	const bool bFading = AFadingAir::IsHere(GetWorld());
 	for (const FRacer& X : Race->GetRacers())
 	{
-		const float Mine = Angle * ShareAt(X.Spot.S);
-		FMapForces Lean;
-		Lean.Pull = FVector(0, -981. * FMath::Sin(FMath::DegreesToRadians(Mine)), 0);
-		// On the road the tires hold against that, so the deck also takes a car along a little, as on the ship's own map.
-		Lean.Carry = FVector(0, -Mine / 6. * Num("ShipLeanSlides") * 100., 0);
-		if (X.Rival) X.Rival->SetPlace(Lean); else if (X.Car) { X.Car->SetPlace(Lean); FMapTrick::RaceLeans = Mine * Num("ShipLeanPicture"); }
+		FMapForces Place;
+		AddTo(X.Spot.S, Place);
+		if (Belts) Place.Carry += Belts->CarryOf(X.Id);
+		if (bFading) Place.AirGravity = AFadingAir::ShareAt(X.Spot.S);
+		if (X.Rival) X.Rival->SetPlace(Place); else if (X.Car) { X.Car->SetPlace(Place); FMapTrick::RaceLeans = Angle * ShareAt(X.Spot.S) * Num("ShipLeanPicture"); }
 	}
 #endif
 }

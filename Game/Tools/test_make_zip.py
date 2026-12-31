@@ -1,5 +1,5 @@
 """Tests make_zip.py with a small pretend build and a pretend engine: python test_make_zip.py. Needs only Python."""
-import contextlib, io, json, tempfile, unittest, zipfile
+import contextlib, csv, io, json, tempfile, unittest, zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -42,9 +42,25 @@ class MakeZip(unittest.TestCase):
             self.assertEqual(json.loads(read("version.json")), {"version": "2026-12-26_101500_abc1234", "commit": "abc1234", "config": "Shipping", "for_friends": True})
             self.assertTrue(read("WipeoutBuggy/Binaries/Win64/WipeoutBuggy.friends"))
             self.assertIn(b"WipeoutBuggyFriends", read("How to start.txt"))
+            data = make_zip.GAME.parent / "data"
+            with (data / "cars.csv").open(encoding="utf-8-sig") as cars:
+                starter = next(row["StartingWeapon"] for row in csv.DictReader(cars) if row["Name"] == "Buggy")
+            with (data / "weapons.csv").open(encoding="utf-8-sig") as weapons:
+                name = next(row["DisplayName"] for row in csv.DictReader(weapons) if row["Name"] == starter)
+            self.assertIn(name.casefold(), read("How to start.txt").decode().casefold())
             parts = read("Licenses/Parts of Unreal Engine.txt").decode("utf-8")
             self.assertTrue(all(f"License {i}\r\nfree" in parts for i in range(120)))
             self.assertEqual(read("WipeoutBuggy/Content/Paks/WipeoutBuggy-Windows.ucas"), bytes(range(256)) * 40)
+
+    def test_display_version(self):
+        source = self.at / "build/version.json"
+        stamp = json.loads(source.read_text())
+        stamp["displayVersion"] = "13.10"
+        source.write_text(json.dumps(stamp))
+        with zipfile.ZipFile(self.make()) as z:
+            packed = json.loads(z.read("Wipeout Buggy/version.json"))
+        self.assertEqual(packed["displayVersion"], "13.10")
+        self.assertEqual(packed["version"], stamp["version"])
 
     def test_same_every_time(self):
         self.assertEqual(self.make("one").read_bytes(), self.make("two").read_bytes())

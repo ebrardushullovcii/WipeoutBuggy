@@ -48,6 +48,13 @@ protected:
 		ShowUmbrella{ TEXT("Ship"), TEXT("Umbrella") }, ShowSweepers{ TEXT("Ship"), TEXT("Sweepers") },
 		QueueSize{ TEXT("Ship"), TEXT("Queue") }, SpeakerDelay{ TEXT("Ship"), TEXT("Speaker") };
 
+	void KeepCompany(FMapKeep& K)
+	{
+		K(TEXT("band"), Band); K(TEXT("bandVel"), BandVel); K(TEXT("bandYaw"), BandYaw); K(TEXT("turns"), Turns);
+		K(TEXT("flap"), Flap); K(TEXT("cubeSide"), CubeSide); K(TEXT("cubeFront"), CubeFront); K(TEXT("leans"), Leans);
+		K(TEXT("captain"), bCaptain); K(TEXT("quiet"), Quiet); K(TEXT("said"), Said, 0);
+	}
+
 	void NewCompany()
 	{
 		Band = Pool(); BandVel = FVector2f::ZeroVector; BandYaw = 20.f; Turns = 1.5f;

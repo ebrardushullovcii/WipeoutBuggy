@@ -143,6 +143,8 @@ public:
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override;
 	virtual bool NeedsRange() const override { return false; }
 	virtual void KnockedOut(bool bOut) override;
+	virtual void SetSeen(float InSeen) override { TowerSeen = InSeen; }
+	virtual bool InWay(const FVector& From, const FVector& To, float Thick) const override;
 	virtual void MeetCar(float Dt, ABuggyPawn& Car) override;
 
 	const FMergeInfo Merge;
@@ -267,6 +269,8 @@ private:
 	bool bLeaving = false, bFlushed = false, bHushed = false;
 	/** The tiers of both when their shapes were last put in order. */
 	int32 SettledAt = -1, Attacks = 0, Struck = 0;
+	/** Of the tower alone. What it sends out stays solid. */
+	float TowerSeen = 1.f;
 	float IdleWas = 0.f, SyncedHealth = -1.f, Dealt = 0.f, PlayAdvanced = 0.f;
 };
 

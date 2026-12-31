@@ -23,7 +23,6 @@ namespace NorbertPage
 		ShoreTry::Percent(P, TEXT("How many follow a sign"), "NorbertCount", FNorbert::Count, 400);
 		ShoreTry::Percent(P, TEXT("How often one surfer believes him"), "NorbertTrust", FNorbert::Trust, 1000);
 		ShoreTry::Percent(P, TEXT("How fast everything on him turns"), "NorbertTurning", FNorbert::Turning, 1000);
-		P.Switch(TEXT("The big arrow follows my car"), "NorbertWithCar", [] { return FNorbert::bWithCar; }, [](bool b) { FNorbert::bWithCar = b; });
 		P.Switch(TEXT("Show the detours"), "NorbertShow", [] { return FNorbert::bShow; }, [](bool b) { FNorbert::bShow = b; });
 	}, [](UWorld* W) { return TowerTry::Round(W) != nullptr; });
 }

@@ -258,14 +258,6 @@ namespace
 		for (int32 i = 0; i < M::Pieces; ++i) for (int32 k = 0; k < M::Layers; ++k) Names.insert(ToUtf8(*M::Layer(i, k).ToString()));
 		Expect(int32(Names.size()) == M::Pieces * M::Layers && !Names.count("None"), "every piece has five layers of its own");
 		Expect(M::IsFor("music_ship_new_5_boss", "Ship") && !M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Corn"), "only the pieces that play are loaded");
-		M::bEarlier[3] = true;
-		Is(Plays("Ship", 1), "music_ship_1_groove", "F1 brings the earlier piece back");
-		Is(Plays("Ship", 2), "music_ship_b_1_groove", "and the earlier second piece");
-		Expect(M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Ship"), "and loads that one");
-		M::bEarlier[3] = false;
-		M::bBorrow[0] = true;
-		Is(Plays("Ship", 1), "music_battle_b_1_groove", "borrowed music stays the coast's");
-		M::bBorrow[0] = false;
 		const int32 New = M::PieceFor("Ship", 1, false), Old = M::Instead("Ship", New), Older = M::Instead("Ship", Old);
 		Is(ToUtf8(*M::Layer(Old, 0).ToString()), "music_ship_1_groove", "without the new files the earlier piece plays");
 		Is(ToUtf8(*M::Layer(Older, 0).ToString()), "music_battle_b_1_groove", "without those the borrowed one");

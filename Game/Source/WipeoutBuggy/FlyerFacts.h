@@ -35,8 +35,6 @@ struct FFlyerFacts
 	static bool WantsTip(const ARoundGame& Round);
 	/** What the tip says: up to two kinds of tower the player brought that hit flyers, or that the car's weapons do. */
 	static FString TipText(const ARoundGame& Round, bool bShort = false);
-	/** Paints the tip with its lower left corner at this place, when it's due or F1 asked for it. Returns the height it took. */
-	static float PaintTip(const Sign::FPainter& P, const ARoundGame& Round, FVector2f LowerLeft, double Now);
 
 	// ---- the F1 page "Flyers"
 	static inline bool bSymbol = true, bTip = true;

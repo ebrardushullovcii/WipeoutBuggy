@@ -98,7 +98,6 @@ Ski_AirTime,Ski,AirTime,1.3,s,0.1,0.2,4,1,Time in the air you need for one
 Ski_SnowSpeed,Ski,SnowSpeed,18,m/s,1,5,40,0,How fast the snow comes down
 Ski_SurfTheSnow,Ski,SurfTheSnow,1,switch,1,0,1,0,You can surf on it
 Ski_SledSpeed,Ski,SledSpeed,6,m/s,0.5,4,12,1,How fast surfers sled
-Ski_SledOnSlopes,Ski,SledOnSlopes,0,switch,1,0,1,0,They only sled on the six slopes
 Ski_RinkSlippery,Ski,RinkSlippery,70,%,5,0,95,0,How slippery the rink is
 Ski_HeadSize,Ski,HeadSize,18,m,1,12,30,0,How big the head gets
 Ski_HeadSpeed,Ski,HeadSpeed,12,m/s,1,3,25,0,How fast it rolls

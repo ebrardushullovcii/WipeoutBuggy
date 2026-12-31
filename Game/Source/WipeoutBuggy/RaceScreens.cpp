@@ -47,6 +47,7 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	if (FSpeedLab::bNoHud) return;
 	Now = Time; Dt = FMath::Min(InDt, .1f);
+	FrameTime = FMath::Lerp(FrameTime, InDt, .05f);
 	Settings.Tick(Time);
 	Race = Owner.IsValid() ? Owner->GetRace() : nullptr;
 	Me = Race ? Race->GetPlayer() : nullptr;
@@ -99,10 +100,10 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Fill({ 0, Top + 40 }, { W, H + 200 }, Water);
 		for (int32 i = 0; i < 26; ++i) P.Circle({ i * W / 25.f, Top + 50.f + 14.f * FMath::Sin(i * 1.9f + (float)Now * 9.f) }, 52, i % 2 ? WaterLight : Foam);
 	}
-	const bool bFlight = ARaceFlight::Paint(P, Race->GetWorld(), W, H);
+	const bool bFlight = !Settings.IsOpen() && ARaceFlight::Paint(P, Race->GetWorld(), W, H);
 	if (Race->GetPhase() != ERacePhase::Done)
 	{
-		if (!bFlight)
+		if (!bFlight && !Settings.IsOpen())
 		{
 			SpeedLines(P);
 			// The player's own HUD size, as in RoundScreens.
@@ -124,13 +125,15 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Text(TEXT("The race is about to start"), { W * .5f, H * .5f - 80 }, EFont::Sign, 84, Mustard, EAlign::Center, 9, 7);
 		FShaderPrep::Paint(P, { W * .5f, H * .5f + 80 });
 	}
+	if (FGameSettings::Live.bFrames && !IsModal())
+		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();
-	if (IsModal() && !Settings.IsOpen()) Spots.DrawDuck(P, Dt, Now);
+	if (IsModal() && !Settings.IsOpen()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	if (const UProfile* Mine = UProfile::Get(Race); Mine && Mine->HasUnwrittenProgress())
 	{
-		const FString Line = TEXT("Can't save progress. Check disk space. The game will retry.");
+		const FString Line = TEXT("Can't save. Check free space and folder permissions. The game will retry.");
 		const float Wide = Measure(Line, Font(EFont::Bold, 27)).X + 44.f;
 		P.Plate(EPlate::Red, { (W - Wide) * .5f, H - 74.f }, { Wide, 60.f });
 		P.Text(Line, { W * .5f, H - 62.f }, EFont::Bold, 27, Cream, EAlign::Center);
@@ -214,7 +217,7 @@ void SRaceScreens::Behind(const FPainter& P) const
 {
 	if (BehindFor < 0.f) return;
 	const FKeyName K = FGameSettings::Get().Hint(EAct::Behind);
-	const TCHAR* const What = P.bPad ? TEXT("Hold it to look behind") : TEXT("or hold the mouse wheel to look behind");
+	const TCHAR* const What = TEXT("Hold to look behind");
 	constexpr float Px = 34.f;
 	const float Kw = FPainter::KeyWidth(K, P.bPad), Wide = Kw + Measure(What, Font(EFont::Bold, Px)).X + 74.f;
 	// At the top: at the bottom are the car, whoever is behind it, and the arrows that warn of them.
@@ -231,7 +234,7 @@ void SRaceScreens::Call(const FPainter& P) const
 	const float T = Race->GetCallAge(), Stay = Race->GetCallStay();
 	if (T < Stay && !Race->GetCall().IsEmpty())
 	{
-		float An; const float Sc = Slam(T / .32f, An);
+		float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Slam(T / .32f, An);
 		const FPainter C = P.Group({ 34, H - 282 - 118 }, { 900, 118 }, Sc, An - 4.f, { 0, 1 }).Faded(FMath::Clamp((Stay - T) * 5.f, 0.f, 1.f));
 		C.Text(Race->GetCall(), { 0, -8 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		if (T > .18f) C.Text(Race->GetCallSub(), { 8, 74 }, EFont::Black, 40, Cream, EAlign::Left, 5);
@@ -252,7 +255,7 @@ void SRaceScreens::WrongWay(const FPainter& P) const
 void SRaceScreens::PlaceSign(const FPainter& P0) const
 {
 	const bool bFirst = Me->Place == 1;
-	float An = 0.f; const float Sc = Race->GetPlaceAge() < .35f ? FMath::Lerp(1.f, Slam(Race->GetPlaceAge() / .35f, An), .25f) : 1.f;
+	float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Race->GetPlaceAge() < .35f ? FMath::Lerp(1.f, Slam(Race->GetPlaceAge() / .35f, An), .25f) : 1.f;
 	const FPainter P = P0.Group({ 30, 28 }, { 330, 226 }, Sc, 0.f);
 	const FLinearColor C = bFirst ? Ink : Cream;
 	const bool bFew = FCalmScreen::IsOn();
@@ -352,7 +355,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 
 void SRaceScreens::Points(const FPainter& P) const
 {
-	const float Bump = Race->GetScoreAge() < .26f ? 1.f + .35f * FMath::Sin(Race->GetScoreAge() / .26f * PI) : 1.f;
+	const float Bump = FGameSettings::Live.bCalm ? 1.f : Race->GetScoreAge() < .26f ? 1.f + .35f * FMath::Sin(Race->GetScoreAge() / .26f * PI) : 1.f;
 	const FString N = FString::FromInt(Race->GetScore()), Of = FString::Printf(TEXT("of %d"), Race->StyleMost());
 	const float Nw = Measure(N, Font(EFont::Black, 56)).X, Ow = Measure(Of, Font(EFont::ExtraBold, 28)).X, Lw = Measure(TEXT("STYLE POINTS"), Font(EFont::ExtraBold, 24)).X;
 	const float Wd = 18 + 74 + 12 + FMath::Max(Nw + Ow + 12, Lw) + 28;
@@ -392,7 +395,7 @@ void SRaceScreens::LifeRing(const FPainter& P) const
 {
 	const float Hp = FMath::Max(Me->Health, 0.f) / FMath::Max(Me->MostHealth, 1.f) * 100.f;
 	const bool bLow = Hp <= 30.f;
-	const float Jolt = Race->GetHurtAge() < .3f ? FMath::Sin(Now * 90.0) * 6.f : bLow ? FMath::Sin(Now * 24.0) * 2.f : 0.f;
+	const float Jolt = FGameSettings::Live.bCalm ? 0.f : Race->GetHurtAge() < .3f ? FMath::Sin(Now * 90.0) * 6.f : bLow ? FMath::Sin(Now * 24.0) * 2.f : 0.f;
 	const FVector2f Ring(26 + Jolt, H - 26 - 208);
 	P.Piece(FString::Printf(TEXT("life-ring-%d"), FMath::Clamp(FMath::CeilToInt(Hp / 12.5f), 0, 8)), Ring, { 208, 208 });
 	if (bLow) P.Circle(Ring + FVector2f(104, 104), 58, DarkRed);
@@ -403,7 +406,7 @@ void SRaceScreens::LifeRing(const FPainter& P) const
 void SRaceScreens::BoostBoard(const FPainter& P) const
 {
 	const FVector2f Stack(248, H - 36 - 74);
-	const float Grow = ShownBoost > .99f ? 1.f + .03f * FMath::Sin(Now * 9.0) : 1.f;
+	const float Grow = FGameSettings::Live.bCalm ? 1.f : ShownBoost > .99f ? 1.f + .03f * FMath::Sin(Now * 9.0) : 1.f;
 	const FPainter B = P.Group(Stack, { 356, 74 }, Grow);
 	B.Piece(TEXT("boost-empty"), { 0, 0 }, { 356, 75 });
 	if (ShownBoost > .01f)
@@ -442,11 +445,11 @@ void SRaceScreens::Item(const FPainter& P) const
 	for (const FVector2f& C : { FVector2f(9, 9), FVector2f(243, 9), FVector2f(9, 243), FVector2f(243, 243) }) Q.Circle(At + C, 19, Red, 4, Ink);
 	P.Layer = Q.Layer;
 	if (!bHas) return;
-	const float Pop2 = Me->ItemAge < 0.f ? FMath::Max(Pop((Me->ItemAge + .35f) / .3f), .05f) : 1.f + .05f * FMath::Sin(Now * 3.9);
+	const float Pop2 = FGameSettings::Live.bCalm ? 1.f : Me->ItemAge < 0.f ? FMath::Max(Pop((Me->ItemAge + .35f) / .3f), .05f) : 1.f + .05f * FMath::Sin(Now * 3.9);
 	const float S = 180.f * Pop2;
 	P.Image(ItemPicture(Me->Item), At + FVector2f(126 - S * .5f, 122 - S * .5f), { S, S });
 	const FString Name = FRaceData::Get().Items[(int32)Me->Item].Title;
-	const FKeyName K{ TEXT("E"), TEXT("Y") }; // B and X drift
+	const FKeyName K = FGameSettings::Get().Hint(EAct::RaceItem);
 	const float Kw = FPainter::KeyWidth(K, P.bPad), Tw = Measure(Name, Font(EFont::ExtraBold, 28)).X, Wd = Kw + Tw + 12 + 40;
 	const FVector2f A(FMath::Min(At.X + 126 - Wd * .5f, W - 28 - Wd), At.Y + 286 - 66);
 	P.Plate(EPlate::Navy, A, { Wd, 68 });
@@ -462,7 +465,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 	const float K = bFew ? FCalmScreen::Size : 1.f;
 	TArray<FRaceWarning> List = Race->GetWarnings();
 	EdgeHistory.Begin();
-	if (EdgeGuide::bFollowCamera && !List.IsEmpty())
+	if (!List.IsEmpty())
 	{
 		// Use this paint's view, including a cut to the rear camera. Filter before
 		// taking the first three so a visible rival doesn't spend a warning slot.
@@ -501,11 +504,11 @@ void SRaceScreens::Edges(const FPainter& P) const
 		if (X > W - 420 * K && Y < 430 * K) Y = 430 * K;
 		if (bMap && X > W - (W - M.At.X + 95) * K) Y = FMath::Max(Y, (M.At.Y + M.Size.Y + 95) * K); // never on the map
 		if (X < 430 * K && Y < 370 * K) Y = 370 * K;
-		if (EdgeGuide::bFollowCamera && (Angle == 180.f || Angle == 0.f)) { X = X0; Y = Angle == 180.f ? H - 80.f * K : Tp; }
+		if (Angle == 180.f || Angle == 0.f) { X = X0; Y = Angle == 180.f ? H - 80.f * K : Tp; }
 		// Straight behind it lies below the car, smaller, and to another place it glides.
-		float Size = EdgeGuide::bFollowCamera && Angle == 180.f ? .75f : 1.f, Turn = Angle;
-		if (EdgeGuide::bFollowCamera) { const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
-		const float Pulse = E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
+		float Size = Angle == 180.f ? .75f : 1.f, Turn = Angle;
+		{ const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
+		const float Pulse = FGameSettings::Live.bCalm ? 1.f : E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size);
 		const FVector2f C(0, 0);
 		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
@@ -522,7 +525,7 @@ void SRaceScreens::Count(const FPainter& P) const
 	const float Back = Owner.IsValid() ? Owner->ResumeLeft() : 0.f;
 	if (Back > 0.f)
 	{
-		float An; const float Sc = Slam((1.f - FMath::Frac(Back / .6f)) * 2.f, An);
+		float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Slam((1.f - FMath::Frac(Back / .6f)) * 2.f, An);
 		const FPainter G = P.Group({ W * .5f - 300, H * .36f }, { 600, 300 }, Sc, An);
 		G.Text(FString::FromInt(FMath::CeilToInt(Back / .6f)), { 300, 0 }, EFont::Sign, 230, Mustard, EAlign::Center, 13, 10);
 		P.Layer = G.Layer;
@@ -537,7 +540,7 @@ void SRaceScreens::Count(const FPainter& P) const
 		F.Circle(C, 27, Ink); F.Circle(C, 23, Navy);
 	}
 	const float Since = FMath::Frac(Clock + 10.f);
-	float An; const float Sc = Slam(Since / .35f, An);
+	float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Slam(Since / .35f, An);
 	const FPainter G = F.Group({ W * .5f - 500, 380 }, { 1000, 330 }, Sc, An);
 	G.Text(N == 4 ? TEXT("GO!") : *FString::FromInt(4 - N), { 500, 0 }, EFont::Sign, 270, N == 4 ? Mustard : Cream, EAlign::Center, 18, 12);
 	P.Layer = G.Layer;
@@ -551,7 +554,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 	P.Rope(W * .5f - 150, 40); P.Rope(W * .5f + 140, 40);
 	P.Plate(EPlate::Navy, { W * .5f - 330, 40 }, { 660, 156 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
-	P.Text(Owner.IsValid() && Owner->LostPad() ? TEXT("Your gamepad is gone! Reconnect it or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
+	P.Text(Owner.IsValid() && Owner->LostPad() ? TEXT("Gamepad lost. Reconnect or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
 	SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };
@@ -561,12 +564,12 @@ void SRaceScreens::Pause(const FPainter& P) const
 	{
 		const FVector2f At(W * .5f - 380, 260);
 		P.Plate(EPlate::Navy, At, { 760, 190 });
-		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Race again from the start?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
+		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Restart the race?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Text(TEXT("This race won't count."), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
-		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = EAsk::Nothing; } }, bLeave ? FButton{ "Leave", TEXT("Back to the menu"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
+		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", TEXT("Back to maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
-	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->Asking = EAsk::Again; Self->Spots.Focus("Resume"); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->Asking = EAsk::Leave; Self->Spots.Focus("Resume"); } } };
-	float Y = bAsk ? 500.f : 270.f;
+	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
+	float Y = bAsk ? 538.f : 280.f;
 	for (const FButton& B : Buttons)
 	{
 		const FVector2f At(W * .5f - 260, Y), Size(520, 100);
@@ -588,13 +591,13 @@ void SRaceScreens::Controls(const FPainter& P, FVector2f At, float Size) const
 	const auto One = [&S](EAct A, bool bPad) { return TArray<FString>{ bPad ? S.Hint(A).Pad : S.Hint(A).Key }; };
 	// X drifts as well while nothing else has it, see ABuggyPawn::MapKeys.
 	TArray<FString> Drifts = One(EAct::Drift, true);
-	if (S.Holder(EKeys::Gamepad_FaceButton_Left, true) == EAct::Count) Drifts.Add(TEXT("X"));
+	if (S.Holder(EKeys::Gamepad_FaceButton_Left, true, true) == EAct::Count) Drifts.Add(TEXT("X"));
 	const TArray<FRow> Rows = {
 		{ TEXT("Gas"), One(EAct::Go, false), One(EAct::Go, true) }, { TEXT("Brake, reverse"), One(EAct::Brake, false), One(EAct::Brake, true) },
-		{ TEXT("Steer"), Two(EAct::Left, EAct::Right, false), One(EAct::Left, true), false }, { TEXT("Boost"), One(EAct::Boost, false), One(EAct::Boost, true) },
+		{ TEXT("Steer"), Two(EAct::Left, EAct::Right, false), S.KeyOf(EAct::Left,true) == S.KeyOf(EAct::Right,true) ? One(EAct::Left,true) : Two(EAct::Left,EAct::Right,true), false }, { TEXT("Boost"), One(EAct::Boost, false), One(EAct::Boost, true) },
 		{ TEXT("Brake and drift"), One(EAct::Drift, false), Drifts }, { TEXT("Hold to flip in the air"), Two(EAct::Go, EAct::Brake, false), Two(EAct::Go, EAct::Brake, true) },
-		{ TEXT("Use your item"), { TEXT("E") }, { TEXT("Y"), TEXT("LB") } }, { TEXT("Hold to look behind"), One(EAct::Behind, false), One(EAct::Behind, true) }, { TEXT("Back on track"), One(EAct::Reset, false), One(EAct::Reset, true) },
-		{ TEXT("Pause"), One(EAct::Menu, false), One(EAct::Menu, true) }, { TEXT("Race again"), { TEXT("Backspace") }, { TEXT("View") } } };
+		{ TEXT("Use your item"), One(EAct::RaceItem, false), Two(EAct::RaceItem, EAct::RaceAlt, true) }, { TEXT("Hold to look behind"), One(EAct::Behind, false), One(EAct::Behind, true) }, { TEXT("Back on track"), One(EAct::Reset, false), One(EAct::Reset, true) },
+		{ TEXT("Pause"), One(EAct::Menu, false), One(EAct::Menu, true) }, { TEXT("Race again"), One(EAct::RaceAgain, false), One(EAct::RaceAgain, true) } };
 	constexpr int32 ItemRow = 6;
 	const float High = 582.f / Rows.Num();
 	const FPainter Q = P.Group(At, { 660, 744 }, Size, 0.f, { 0.f, 0.f });
@@ -649,7 +652,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	// As tall as what's on it: a first win has more to say than an eighth place.
 	// Out of time with no rival at the finish either: then nobody "got there first".
 	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
-	const FString Words = Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(ARaceDirector::bMissedPays ? TEXT("Plane missed. Boost to the door before it shuts.") : TEXT("No points for a missed flight. Boost to the door before it shuts."))
+	const FString Words = Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(TEXT("No points for a missed flight. Boost to the door before it shuts."))
 		: bWon ? Race->Course().Won : FString(bNobody ? TEXT("Time ran out. ") : TEXT("Finish first. ")) + SMenuScreens::RaceTip(Race->Course().OpensMap);
 	const float Rest = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 104 + FCalmScreen::DuckRoom + 92 + 40;
 	// A first win that also opens something has so many lines that they move closer together.
@@ -702,15 +705,26 @@ void SRaceScreens::Result(const FPainter& P) const
 	else if (bMap) Buttons.Add({ "Onward", TEXT("Defend ") + SMenuScreens::MapInWords(To), [C] { C->GoOn(); } });
 	Buttons.Add({ "Again", TEXT("Race again"), [C] { C->Again(); } });
 	if (Buttons.Num() < 2) Buttons.Add({ "Garage", TEXT("Garage"), [C] { C->Leave(true); } });
-	Buttons.Add({ "Menu", TEXT("Menu"), [C] { C->Leave(); } });
+	Buttons.Add({ "Menu", TEXT("Maps"), [C] { C->Leave(); } });
 	const float Wides[3] = { 316, 230, 178 };
 	for (int32 i = 0; i < Buttons.Num(); ++i)
 	{
 		const FVector2f A(52 + (i > 0 ? Wides[0] + 16 : 0) + (i > 1 ? Wides[1] + 16 : 0), L), Size(Wides[i], 92);
 		if (Spots.Is(Buttons[i].Id)) S.FocusRing(A, Size);
 		S.Plate(i ? EPlate::Cream : EPlate::Mustard, A, Size);
-		const float Px = i ? 27.f : 31.f, Shrunk = Px * FMath::Min(1.f, (Size.X - 56.f) / FMath::Max(Measure(Buttons[i].Text, Font(EFont::Sign, Px)).X, 1.f)); // some maps have long names
-		S.Text(Buttons[i].Text, A + FVector2f(Size.X * .5f, 25 + (Px - Shrunk) * .7f), EFont::Sign, Shrunk, Ink, EAlign::Center);
+		// Give long map and track names a second line before shrinking the letters.
+		const FString& Label = Buttons[i].Text;
+		const float Room = Size.X - 40.f;
+		float Px = i ? 27.f : 31.f;
+		const float One = Px * Room / FMath::Max(Measure(Label, Font(EFont::Sign, Px)).X, 1.f);
+		if (One >= 22.f) Px = FMath::Min(Px, One);
+		else
+		{
+			Px = 25.f;
+			while (Px > 16.f && LineCount(Label, Room, Font(EFont::Sign, Px)) > 2) --Px;
+		}
+		const float High = LineCount(Label, Room, Font(EFont::Sign, Px)) * Px * 1.16f;
+		S.Wrapped(Label, A + FVector2f(20, (Size.Y - High) * .5f - 3), Room, EFont::Sign, Px, Ink, 1.16f, EAlign::Center);
 		Spots.Add({ Buttons[i].Id, Base + A, Size, Buttons[i].Act });
 	}
 	P.Layer = S.Layer;
@@ -733,7 +747,7 @@ bool SRaceScreens::Press(const FKey& K)
 	if (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom) { Spots.Act(); return true; }
 	if (Owner.IsValid() && Owner->IsStopped() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::Gamepad_Special_Right))
 	{
-		if (Asking != EAsk::Nothing) Asking = EAsk::Nothing; else Owner->Stop(false);
+		if (Asking != EAsk::Nothing) PausePage(EAsk::Nothing); else Owner->Stop(false);
 		return true;
 	}
 	// The result: back to the menus, like after a round

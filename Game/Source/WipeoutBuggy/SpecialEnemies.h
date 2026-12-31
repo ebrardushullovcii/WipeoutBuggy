@@ -39,6 +39,8 @@ public:
 	/** Keep is the crowd's list of meshes, so nobody throws away what they carry. */
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound, FEnemyDress& InDress, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep);
 	void Detach();
+	/** After spawning the saved crowd, put each surfer back in the job they had. */
+	void SaveProgress(struct FMapKeep& K);
 	/** Everyone is gone, and the numbers may have changed. */
 	void Clear();
 
@@ -103,6 +105,15 @@ public:
 
 	/** For weapons that take what hangs on the bone "board", such as the burglar gulls: whoever loses their things stops their job for a while, or for good. */
 	void Rob(FSurfer& S);
+	/** A tower is gone and the ones after it moved up one place. */
+	void ForgetTower(int32 Index)
+	{
+		for (TPair<int32, FJob>& Pair : Jobs)
+		{
+			int32& T = Pair.Value.ByTower;
+			if (T == Index) T = INDEX_NONE; else if (T > Index) --T;
+		}
+	}
 
 	// ---- numbers
 	/** From data/enemy_moves.csv, unless the F1 menu says otherwise. */
@@ -127,7 +138,7 @@ public:
 	bool HasJob(int32 Id) const { return Jobs.Contains(Id); }
 	// ---- for the F1 menu
 	static FSpecialEnemies* Get() { return Current; }
-	static inline bool bInWaves = true, bWithoutModel = true, bTowersSeeSneaks = false, bShapes = true, bSitsInTheWay = false;
+	static inline bool bInWaves = true, bWithoutModel = true, bShapes = true;
 	static inline float HowMany = 1.f;
 	/** The closest one with a model shows its next movement. Returns what it is called, or nothing. */
 	FString ShowOff();

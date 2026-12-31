@@ -45,6 +45,9 @@ public:
 	void Feed(float Xp);
 	/** The path of the next step: towards its goal, or else on the longer path as long as that one goes on. INDEX_NONE when nothing is left to buy. */
 	int32 NextPath() const;
+	/** Jumping sparks with One huge bolt changes only the flash, never the hit. */
+	static inline bool bWideFlash = true;
+	FString UpgradeText(int32 Path, int32 Level) const;
 	/** The price of that step, so Bar / BarSize() is how far its savings are. 0 when nothing is left to buy. */
 	float BarSize() const;
 	/** The upgrade it works towards by itself, see ARoundGame::TowersBuy(). */
@@ -184,6 +187,15 @@ public:
 	FTransform VisualRootTransform() const;
 	/** 1, or smaller while the tower stands right in front of the camera, see InTheWay.h. Only what you see: it reaches and hits as always. */
 	float ViewSize = 1.f;
+	/** 1, or less while it is see-through because it stands between the camera and the car. */
+	float ViewSeen = 1.f;
+	/** Shows it like that, with all of its parts. False while some of them have to stay as they are, because the graphics card isn't ready. Ask in every picture, because an upgrade brings new parts. */
+	bool CanFade() const;
+	bool ShowSeen(float Seen);
+	/** Gets a few of its parts ready for that. True once all are. */
+	bool WarmSeen(int32& Next);
+	/** The sum of its tiers when that was last begun. */
+	int32 WarmedAt = 0;
 	double VisibleTopZ() const;
 	void SyncTierVisuals();
 	void ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded, bool bEmitVelocity = true);
@@ -201,6 +213,7 @@ public:
 private:
 	friend struct FBuildUndo;
 	friend class ATideCrew;
+	friend class FRoundSave;
 	void LoadPieces();
 	void CacheStats();
 	bool TimerDue(FName Key) const;

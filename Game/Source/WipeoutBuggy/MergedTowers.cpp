@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Endless.h"
+#include "FirstLook.h"
 #include "FxField.h"
 #include "GameData.h"
 #include "MapTrick.h"
@@ -308,6 +309,7 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 	}
 	// The world may stand still while the player builds, so it has to be there at once.
 	Art.Begin(bHasViewEye ? &ViewEye : nullptr); Art.Put(Merge.Name, Here, Play, &Memo); Art.End();
+	if (FFirstLook::bMerged) FFirstLook::Wear(T);
 }
 
 void FMergedAct::Hide(bool bOn)
@@ -409,9 +411,14 @@ void FMergedAct::ShareHealth()
 	}
 	const float Sum = One->Health + Two->Health;
 	float Total = Sum;
-	// Direct hits or healing on the merged tower itself (for example from a boss or Whistler) would otherwise be erased.
-	if (SyncedHealth >= 0.f && FMath::IsNearlyEqual(Sum, SyncedHealth, 0.01f) && !FMath::IsNearlyEqual(T.Health, SyncedHealth, 0.01f))
-		Total = FMath::Clamp(T.Health, 0.f, T.MaxHealth);
+	if (SyncedHealth >= 0.f)
+	{
+		// A hit on the whole counts even while a half is being healed, and the other way round.
+		// A boss's blow or a cure for everything around reaches the two halves and the whole, so the same thing must not count twice.
+		const float Parts = Sum - SyncedHealth, Whole = T.Health - SyncedHealth;
+		Total = SyncedHealth + (Parts * Whole < 0.f ? Parts + Whole : FMath::Abs(Parts) > FMath::Abs(Whole) ? Parts : Whole);
+	}
+	Total = FMath::Clamp(Total, 0.f, T.MaxHealth);
 	const float Share = Total / FMath::Max(T.MaxHealth, 1.f);
 	One->Health = One->MaxHealth * Share; Two->Health = Two->MaxHealth * Share; T.Health = T.MaxHealth * Share;
 	SyncedHealth = T.Health;
@@ -809,6 +816,21 @@ void FMergedAct::OffscreenShape(float Dt)
 	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, Dt, 6.f);
 }
 
+bool FMergedAct::InWay(const FVector& From, const FVector& To, float Thick) const
+{
+	FBox Box;
+	if (!bArt || !FMergedArt::Box(Merge.Name, Box)) return false;
+	const FTransform At = T.GetActorTransform();
+	const FVector Start = At.InverseTransformPosition(From), Stop = At.InverseTransformPosition(To);
+	Box = Box.ExpandBy(Thick);
+	if (!Box.IsInsideOrOn(Start) && !FMath::LineBoxIntersection(Box, Start, Stop, Stop - Start)) return false;
+	// The box also holds the way through the middle and the air beside a sign. The shape that stops the car is close to what you see.
+	UStaticMeshComponent* Body = Solid.Get();
+	if (!Body || Body->GetCollisionEnabled() == ECollisionEnabled::NoCollision) return true;
+	FHitResult Hit;
+	return Body->SweepComponent(Hit, From, To, FQuat::Identity, FCollisionShape::MakeSphere(Thick));
+}
+
 void FMergedAct::Shape(float Dt)
 {
 	SyncMergedStatus();
@@ -828,7 +850,7 @@ void FMergedAct::Shape(float Dt)
 	}
 	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, PlayDt, 6.f);
 	Art.Begin(bHasViewEye ? &ViewEye : nullptr);
-	Art.Put(Merge.Name, T.GetActorTransform(), Play, &Memo, Aim);
+	Art.Put(Merge.Name, T.GetActorTransform(), Play, &Memo, Aim, 0.f, TowerSeen);
 	Show(Dt);
 	Art.End();
 }

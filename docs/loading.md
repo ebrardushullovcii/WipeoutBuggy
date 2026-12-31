@@ -53,3 +53,13 @@ Then play one round with `-LoadHow=2`, build each of the four towers, open a che
 The towers' folder, the merged towers, the weapons and the surfers each bring their own copy of the same paint. `Tools/Share-Pictures.ps1` keeps one and lets all materials use it. `-OnlyLook` only lists them. Run it after an import, with the editor closed, and run it again after the next import.
 
 Tried on a full copy of the art on 24 December: it took half a minute, 135 pictures became small pointers to the one that stays, and the art went from 3.9 to 3.3 GB. Pictures with other settings, such as the race's item boxes, are left alone. Importing a model again brings its own copy back.
+
+## A first tower merge and the end of a round
+
+Measured by an agent on 31 December 2026 in the Apple Silicon harness. With normal loading, a round seeded to allow tower merges reads the shared animation data at round setup. This moves a one-time parse of 35,281 transforms out of the first offer. It does not preload every model. The first eligible pair still asks for its own meshes. With on-demand loading, or when entering Endless from an ordinary round that did not allow a merge, the first request can still pay that cost.
+
+A local counter around the first successful `MergedTowers::Merge` on a 35-tower board measured 502–505 million instructions cold and 2.1–2.7 million with the data ready on Coast, Dam and Ship. These isolated Slushie Machine tests used the [late fight](../harness/scenarios/late-crowd.txt) with MergeChance at 100 and merged before driving. The result and every step hash matched. Live play can already incur the read when a merge is offered, before buying it. This shifts CPU work to loading and keeps about 3.2 MiB of transforms earlier, even if the player passes. Actual model and shader waits require a packaged game.
+
+On those boards a separate probe of the checkpoint picture plus its text took 4.5–6 million instructions before disk I/O. The harness doesn't measure the Windows file writer or storage delays. The real game logs the time to capture, serialize and write each save separately.
+
+The round loader now requests the Dam's postcard pictures only there. See [the small PC notes](other-computers.md#a-friend-with-8-gb-of-ram-and-4-gb-on-the-card) for what stays resident and what to check in a package.

@@ -74,8 +74,35 @@ namespace
 	FIntPoint SquareOf(const FVector2f& At) { return FIntPoint(FMath::FloorToInt(At.X / Square), FMath::FloorToInt(At.Y / Square)); }
 	FVector2f MiddleOf(const FIntPoint& P) { return FVector2f((P.X + 0.5f) * Square, (P.Y + 0.5f) * Square); }
 
+	// An open stretch of road lets one negative wall test cover nine squares. A hit
+	// says nothing about the individual squares, so they still get their original tests.
+	// Only share the answer inside one search, while the collision scene is unchanged.
+	struct FWallChecks
+	{
+		struct FArea { float Z; bool bEmpty; };
+		TMap<FIntPoint, FArea> Areas;
+		int32 Asked = 0;
+
+		bool Clear(const UWorld& World, const FIntPoint& P, float Z)
+		{
+			if (++Asked <= 12) return false; // don't make a short search more expensive
+			const FIntPoint Tile(FMath::FloorToInt(P.X / 3.f), FMath::FloorToInt(P.Y / 3.f));
+			constexpr float Margin = 40.f;
+			if (const FArea* Seen = Areas.Find(Tile)) return Seen->bEmpty && FMath::Abs(Z - Seen->Z) <= Margin;
+
+			const FVector2f Mid = MiddleOf(FIntPoint(Tile.X * 3 + 1, Tile.Y * 3 + 1));
+			// Enclose every 120 x 120 x 60 half-extent box, including its height
+			// difference and a centimetre of slack at each boundary.
+			const FVector Half(Square + 121.f, Square + 121.f, 61.f + Margin);
+			const bool bEmpty = !World.OverlapAnyTestByObjectType(FVector(Mid.X, Mid.Y, Z + 160.f), FQuat::Identity,
+				FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(Half), FCollisionQueryParams(SCENE_QUERY_STAT(ShoreWalls), false));
+			Areas.Add(Tile, { Z, bEmpty });
+			return bEmpty;
+		}
+	};
+
 	/** Looked at once and remembered, because the ground never changes. How high somebody comes from matters where a bridge crosses a road. */
-	const FSquare& Look(ARoundGame& R, const FIntPoint& P, float FromZ)
+	const FSquare& Look(ARoundGame& R, const FIntPoint& P, float FromZ, FWallChecks* Walls = nullptr)
 	{
 		FGroundMap& M = MapOf(R);
 		const FIntVector Key(P.X, P.Y, FMath::FloorToInt(FromZ / 400.f));
@@ -86,7 +113,8 @@ namespace
 		if (R.GetWorld()->LineTraceSingleByObjectType(Hit, FVector(At.X, At.Y, FromZ + 300.f), FVector(At.X, At.Y, -1200.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(ShoreGround), true)))
 		{
 			New.Z = Hit.ImpactPoint.Z;
-			New.bFree = New.Z > M.Water - Wade && !R.GetWorld()->OverlapAnyTestByObjectType(FVector(At.X, At.Y, New.Z + 160.f), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(FVector(120, 120, 60)), FCollisionQueryParams(SCENE_QUERY_STAT(ShoreWalls), false));
+			New.bFree = New.Z > M.Water - Wade && ((Walls && Walls->Clear(*R.GetWorld(), P, New.Z)) ||
+				!R.GetWorld()->OverlapAnyTestByObjectType(FVector(At.X, At.Y, New.Z + 160.f), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(FVector(120, 120, 60)), FCollisionQueryParams(SCENE_QUERY_STAT(ShoreWalls), false)));
 		}
 		return M.Squares.Add(Key, New);
 	}
@@ -246,6 +274,7 @@ bool FShore::FindWay(ARoundGame& Round, const FVector& From, const FVector& To, 
 	Way.Reset();
 	const FIntPoint Start = SquareOf(FVector2f(From.X, From.Y)), End = SquareOf(FVector2f(To.X, To.Y));
 	if (Start == End) { Way.Add(To); return true; }
+	FWallChecks Walls;
 	TMap<FIntPoint, FNode> Nodes;
 	TArray<FOpen> Open;
 	const auto Left = [&End](const FIntPoint& P) { return FVector2f(float(P.X - End.X), float(P.Y - End.Y)).Size(); };
@@ -255,8 +284,9 @@ bool FShore::FindWay(ARoundGame& Round, const FVector& From, const FVector& To, 
 	{
 		FOpen O;
 		Open.HeapPop(O);
-		if (Nodes[O.At].bDone) continue;
-		Nodes[O.At].bDone = true;
+		FNode& Current = Nodes[O.At];
+		if (Current.bDone) continue;
+		Current.bDone = true;
 		if (O.At == End)
 		{
 			Way.Add(To);
@@ -265,12 +295,12 @@ bool FShore::FindWay(ARoundGame& Round, const FVector& From, const FVector& To, 
 			for (int32 i = 0; i + 2 < Way.Num();) if (Straight(Round, Way[i], Way[i + 2], Step)) Way.RemoveAt(i + 1); else ++i;
 			return true;
 		}
-		const FNode Here = Nodes[O.At];
+		const FNode Here = Current; // adding a neighbour may move the map
 		for (int32 X = -1; X <= 1; ++X) for (int32 Y = -1; Y <= 1; ++Y)
 		{
 			if (!X && !Y) continue;
 			const FIntPoint P(O.At.X + X, O.At.Y + Y);
-			const FSquare Is = Look(Round, P, Here.Z);
+			const FSquare Is = Look(Round, P, Here.Z, &Walls);
 			if (!Is.bFree || FMath::Abs(Is.Z - Here.Z) > Step) continue;
 			const float Cost = Here.Cost + (X && Y ? 1.414f : 1.f);
 			if (const FNode* Old = Nodes.Find(P); Old && (Old->bDone || Old->Cost <= Cost)) continue;

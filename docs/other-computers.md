@@ -61,3 +61,27 @@ The game must be a packaged one. **Keep both paths outside the real save folder*
 2. **The game with DirectX 11.** The same line with `-d3d11`. If the picture is broken, the message should stop offering it.
 3. **The message.** `-OldCard` shows it on any computer, and so does F1 > First start.
 4. **The real test needs a Windows that never had Unreal or Visual Studio,** such as a friend's computer or Windows Sandbox. Sandbox shows whether the files are enough. Its graphics card isn't a real one, so it says little about the picture.
+
+## A friend with 8 GB of RAM and 4 GB on the card
+
+Code and source asset audit, 31 December 2026. These are starting points until a packaged build runs on that hardware.
+
+Try **Settings > Picture > Fast, Render size 75%, Frame limit 60** at 1080p. That draws the world at 1440 × 810 and keeps the signs sharp. On a high resolution laptop, choose Full screen and 1920 × 1080 first. If busy waves still jump, try 30. Smaller render sizes help a busy graphics card but do little for the processor. The first start measures CPU and GPU speed and dedicated video memory, not installed RAM. A reported 4 GB misses both Ultra rows and normally gets Fast.
+
+**Fast has a gameplay tradeoff.** It already limits landings at 600 live enemies instead of 950. Groups can overshoot and others wait. To keep the usual crowd, try Low at the same render size instead. Low requests a 500 MB streaming pool, less detail, no bloom, no water reflections and simpler smoothing. Fast starts from High with a 1,400 MB pool and overrides including cheaper shadows. Low's request to disable virtual shadows loses to the project setting unless a stronger code override applies. F1 > Light & shadows can try Low and Medium with cascades. No preset or default changed here.
+
+**The texture pool is only part of video memory.** UI pictures, crowd textures and strips are marked never-stream in the importer. Meshes, render targets and shadows also need space. The default round loader holds shared art through the transition, releases old handles when the new set is ready, and waits for most assets before driving to avoid hitches. It intentionally keeps all available weapons and the chosen tower upgrades ready. Loading everything pins art for the process lifetime. Keep the default round loading.
+
+Only the Dam has the postcard screen. Previously every map asked for its 15 pictures at round end. The other seven now skip that request. The source dimensions give about 31.2 MiB at the top BC7 level or 41.6 MiB with a full mip chain, before platform cooking. These estimates count 16 bytes per 4 × 4 block in the files selected by `make_cards` in the importer. The picture cache also drops unclaimed asynchronous requests when leaving a level. Actual residency, eviction and page faults need a PC.
+
+### Checks on a small PC
+
+Run one at a time with a Development package. Use the first two commands from the repository root and the third from the package's Windows folder.
+
+| What to check | Command |
+|---|---|
+| Card budget, spill into shared memory and the 500 MB Fast experiment | `python Game/Tools/new_pc.py memory --sizes 1920x1080 --qualities Low,Fast --scenes endgame+map_ship+map_airport+race_finalboardingcall` |
+| Late shaders and first use stalls, especially merges | `python Game/Tools/new_pc.py shaders --quality Fast --scenes map_dam,merged_towers,weapons,endgame` |
+| Process RAM and retained assets across travel, including the second Coast | `WipeoutBuggy.exe -LoadTest=Coast+Dam+Ship+Airport+Coast -LoadHow=2 -LoadTag=small-pc -nosound -RenderOffscreen` |
+
+For the last run compare the first and last Coast in Saved/LoadTests/small-pc.json. Watch available RAM and hard faults in Resource Monitor alongside the process working set. A map tour alone never reaches a results screen. For that check, finish Coast and the Dam and use F1 > Loading & memory > Count what lies in memory on each. Check for the postcard textures on the Dam only, and verify the postcard itself. The Mac harness has no texture streamer or Windows memory budget.

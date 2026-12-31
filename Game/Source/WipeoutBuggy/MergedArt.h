@@ -37,6 +37,8 @@ struct FMergedPlay
 class FMergedArt
 {
 public:
+	/** Read clip and attachment data once. No meshes or materials are loaded. */
+	static void ReadModels() { All(); }
 	/** Has the import run, and does this model exist? Without it a merged tower still works and shows its two towers. */
 	static bool Has(FName Model) { return Find(Model) != nullptr; }
 	/** Length of a clip, or 0 when there is none. */
@@ -98,8 +100,6 @@ private:
 		bool bShadeOnly = false;
 		/** The finest of several versions, whose shadow a lighter one can throw. */
 		bool bFinest = false;
-		bool bTimed = false, bStale = false;
-		FTowerShadows::FClock Clock;
 		TArray<FTransform> Now, Before, LastNow;
 		TArray<float> Data, LastData;
 		int32 Shown = 0;

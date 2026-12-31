@@ -28,6 +28,8 @@ public:
 	void Setup(ARoundGame* InRound) { Round = InRound; Hats.Prepare(*InRound, true); }
 	/** Called by the round, so pausing stops it. */
 	void Advance(float Dt);
+	/** Check even the last hit before the player can leave the round. */
+	void FinishHats() { NewRound(); Hats.Advance(*Round); }
 	/** Shows everything, also while paused. */
 	/** Before the first picture: asks for what the small surprises of this map need. */
 	void Prepare(FPropArt& Art);
@@ -59,6 +61,7 @@ public:
 	FSmallSurprises Small;
 	FTankHats Hats;
 	void BossBeaten(FName Enemy);
+	void LaunchedCar();
 	FDustin Dustin;
 	FLittleDustins Little;
 	FRandomStream& Luck() { return Dice; }

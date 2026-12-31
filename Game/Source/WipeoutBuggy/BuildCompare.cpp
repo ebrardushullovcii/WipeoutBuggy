@@ -1,4 +1,5 @@
 // Keep both next steps visible beside the tower and its range.
+#include "GameSettings.h"
 #include "RoundScreens.h"
 #include "BuildFraming.h"
 #include "Endless.h"
@@ -109,6 +110,9 @@ void SRoundScreens::Compare(FPainter& P)
 		Spots.Add({ Id, A, Box, MoveTemp(Action), true });
 	};
 	Button("Close", At + FVector2f(505, 17), { 46, 45 }, EPlate::Cream, TEXT("X"), [this] { Close(); });
+	// Broken towers cannot buy either path. Use their two price rows for one repair
+	// action, leaving the square bonus, wallet and goals in their normal positions.
+	const bool bRepair = T.IsBroken() && !bGroup;
 	const bool Mixed = bGroup && Selected.ContainsByPredicate([&](const auto& Other) { return Other.IsValid() && Other->Info != T.Info; });
 	const FString Who = Mixed ? FString(TEXT("Mixed towers")) : Whole ? Whole->Info->DisplayName : Info.DisplayName;
 	Caption(P, Who, At + FVector2f(24, 17), 266, EFont::Sign, 28, Cream);
@@ -121,14 +125,14 @@ void SRoundScreens::Compare(FPainter& P)
 	}
 	const FLinearColor Mint = Hex(0x53FFCE);
 	const bool Explain = bBuildHelp && !bGroup && bPreviewTier && Spots.Is(TierButton(SubPath, SubTier));
-	const FString Record = Explain ? FString(P.bPad ? TEXT("X sets a goal") : TEXT("Right-click sets a goal")) : bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : Earned(T) > 0.f ?
+	const FString Record = Explain ? (P.bPad ? FGameSettings::Get().Caption(EAct::Goal,true) + TEXT(" sets a goal") : FString(TEXT("Right-click sets a goal"))) : bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : Earned(T) > 0.f ?
 		FString::Printf(TEXT("#%d of %d last wave"), Rank, Total) : FString::Printf(TEXT("Tiers %d + %d"), T.Tier[0], T.Tier[1]);
 	Caption(P, Record, At + FVector2f(bGroup ? 382 : 485, 23), bGroup ? 90.f : 193.f, EFont::Black, 21, Explain ? Mustard : Mint, EAlign::Right);
 
 	for (int32 Path : { 0, 1 })
 	{
 		const FVector2f A = At + FVector2f(23 + 267 * Path, 74);
-		const FVector2f Box(259, 373 - Trim);
+		const FVector2f Box(259, (bRepair ? 316.f : 373.f) - Trim);
 		const bool Open = T.CanUpgrade(Path) && !Whole;
 		const int32 Next = FMath::Min(T.Tier[Path] + 1, 6);
 		const bool Inspect = bPreviewTier && SubPath == Path && Spots.Is(TierButton(Path, SubTier));
@@ -161,7 +165,7 @@ void SRoundScreens::Compare(FPainter& P)
 		P.Fill(A + FVector2f(0, 95 - Trim), { 259, 41 }, Hex(0xECD9AD));
 		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132 - Trim), { 143, 140 - Trim });
 		const bool ShortArt = Trim > 54.f;
-		if (!bGroup) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, ShortArt ? 3 : 12), ShortArt ? .7f : .97f);
+		if (!bGroup && !bRepair) P.Key(FGameSettings::Get().Hint(Path ? EAct::Path2 : EAct::Path1), A + FVector2f(9, ShortArt ? 3 : 12), ShortArt ? .7f : .97f);
 		const int32 Role = TowerSigns::Path(Info, Path);
 		if (bPurpose && Role != INDEX_NONE)
 		{
@@ -179,8 +183,7 @@ void SRoundScreens::Compare(FPainter& P)
 		if (Locks)
 		{
 			P.Fill(A + FVector2f(0, 133 - Trim), { 259, 29 }, Ink);
-			Caption(P, Path ? (P.bPad ? TEXT("Tier 3 closes if you buy LB") : TEXT("Tier 3 closes if you buy Q")) :
-				(P.bPad ? TEXT("Tier 3 closes if you buy RB") : TEXT("Tier 3 closes if you buy E")),
+			Caption(P, TEXT("Tier 3 closes if you buy ") + FGameSettings::Get().Caption(Path ? EAct::Path1 : EAct::Path2, P.bPad),
 				A + FVector2f(129, 134 - Trim), 240, EFont::Black, 19, Cream, EAlign::Center);
 		}
 		else Caption(P, FPathLines::DisplayName(Info.Paths[Path]), A + FVector2f(129, 136 - Trim), 229, EFont::Black, 19, Foam, EAlign::Center);
@@ -189,6 +192,7 @@ void SRoundScreens::Compare(FPainter& P)
 		while (Px > 13 && P.Faded(0).Wrapped(U.What, { 0, 0 }, 239, EFont::Bold, Px, Cream, 1.f) > 2.1f * Px) --Px;
 		P.Wrapped(U.What, A + FVector2f(10, 198 - Trim), 239, EFont::Bold, Px, Cream, 1.f);
 		CompareMeters(P, T, A + FVector2f(10, 242 - Trim), Path, Preview);
+		if (bRepair) continue;
 		const FVector2f Pay = A + FVector2f(10, 316 - Trim);
 		const bool bCan = !bGroup && Open && !T.IsKnockedOut();
 		const bool bShownNext = Preview == Next && Open;
@@ -204,6 +208,9 @@ void SRoundScreens::Compare(FPainter& P)
 		Caption(P, Price, Pay + FVector2f(119, 5), 210, EFont::Black, 28, Gold ? Ink : Cream, EAlign::Center);
 		if (bCan) Spots.Add({ Id, A, Box, [this, Path] { BuyNext(Path); }, true });
 	}
+
+	if (bRepair) Button("Fix", At + FVector2f(25, 400 - Trim), { 520, 48 }, EPlate::Red,
+		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
 
 	const FVector2f Footer = At + FVector2f(22, 459 - Trim);
 	P.Fill(Footer, { 528, 100 }, Ink, 12);
@@ -255,9 +262,8 @@ void SRoundScreens::Compare(FPainter& P)
 			Last.Y += 36;
 		}
 	}
-	if (T.IsBroken() && !bGroup) Button("Fix", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Red,
-		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
-	else if (ShowPair)
+	if (bRepair) return;
+	if (ShowPair)
 	{
 		const FVector2f Box(522, 71);
 		if (Ready && Spots.Is("Merge")) P.FocusRing(Last, Box);
@@ -271,7 +277,7 @@ void SRoundScreens::Compare(FPainter& P)
 		const FString State = Poor ? Missing(Fee - Purse) : Ready && bBuildHelp && Fee > 0 && Fee > Round->Xp ? TEXT("Borrow ") + Number(Fee - Round->Xp) : Ready ? FString::Printf(TEXT("%s XP"), *Number(Fee)) : FString::Printf(TEXT("%d/6  +  %d/6"), A, B);
 		Caption(P, State, Last + FVector2f(504, 4), 141, EFont::Black, 24, Ready ? TextColor : Mustard, EAlign::Right);
 		const FString Help = Mate->bTowed ? FString(TEXT("Set your partner down first")) : Mate->IsBroken() ? FString(TEXT("Repair your partner first")) :
-			Ready ? FString::Printf(TEXT("%s   Merge with %s"), P.bPad ? TEXT("View + RB") : TEXT("M"), *Mate->Info->DisplayName) :
+			Ready ? FString::Printf(TEXT("%s   Merge with %s"), *FGameSettings::Get().Shortcut(EAct::Merge,P.bPad), *Mate->Info->DisplayName) :
 			FString::Printf(TEXT("With %s, both to tier 6"), *Mate->Info->DisplayName);
 		Caption(P, Help, Last + FVector2f(82, 35), 419, EFont::Bold, 22, TextColor);
 		if (Ready) Spots.Add({ "Merge", Last, Box, [this, &T, Recipe] { MergeNow(T, Recipe); }, true });

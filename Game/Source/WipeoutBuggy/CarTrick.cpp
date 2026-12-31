@@ -48,7 +48,7 @@ bool FCarTrick::Press(ARoundGame& Round)
 	if (FTow::Press(Round)) return true;
 	ABuggyPawn* Buggy = Round.Car();
 	if (bOn && Kind == Wheelie) { if (Charge() < .93f) Stop(Round); return true; } // again: down he comes, before he falls over
-	if (!Exists() || bOn || !Buggy || Round.IsOver()) return false;
+	if (!Exists() || bOn || !Buggy || !Buggy->IsFree() || Round.IsOver()) return false;
 	const FBuggyState& B = Buggy->GetState();
 	const bool bAir = B.GroundedWheels == 0;
 	// A flop needs height, and a surfboard needs something under it.

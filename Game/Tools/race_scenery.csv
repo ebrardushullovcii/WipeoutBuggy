@@ -1,0 +1,44 @@
+Track,Name,Role,X,Y,Z,MoveX,MoveY,MoveZ,Turn,Scale
+AbandonShip,Ballroom • table 1.012,prop,126.351,-246.407,-0.25,3.0,-1.0,0.0,0,1
+AbandonShip,Cabin door 703.008,prop,195.345,-180.992,28.931,-1.2559,-0.0193,0.0,-5.0605,1
+AbandonShip,Cabin door 704.008,prop,188.566,-181.046,29.138,-1.2229,-0.2648,0.0,2.7901,1
+AbandonShip,Cabin door 705.004,prop,356.757,-180.932,28.742,-1.2494,-0.0423,0.0,1.4411,1
+AbandonShip,Cabin trolley.019,prop,329.93,45.491,-0.25,0.3,4.5,0.0,0,1
+AbandonShip,Deck sign • C7,prop,87.702,-77.452,8.779,0.2023,0.1644,0.0,-0.0302,1
+AbandonShip,Deck sign • C7.002,prop,251.097,-81.0,9.302,2.25,0.0426,0.0,-0.5335,1
+AbandonShip,Deck sign • C7.003,prop,334.498,-81.0,10.061,-0.2501,0.0615,0.0,-0.0182,1
+AbandonShip,Deck sign • C7.004,prop,434.796,-71.075,6.503,0.9873,-0.1648,0.0,-0.5637,1
+AbandonShip,Deck sign • C7.007,prop,151.549,-121.496,8.691,-0.4799,0.1489,0.0,-0.333,1
+AbandonShip,Deck sign • C7.008,prop,233.897,-129.0,8.613,1.75,-0.059,0.0,0.0684,1
+AbandonShip,Deck sign • C7.010,prop,417.733,-140.5,7.191,0.25,-0.06,0.0,-0.0,1
+AbandonShip,Deck sign • C7.012,prop,580.167,-140.5,16.469,-1.5,-0.06,0.0,-0.0,1
+AbandonShip,Duck boat 2.006,prop,-163.552,-294.412,-0.2,-2.5,-4.5,0.0,0,1
+AbandonShip,Field • trees 1.006,far,1055.395,52.135,10.093,-11,3,0,0,1
+AbandonShip,Kitchen • fridge.004,prop,183.72,-73.531,33.233,0,0,-0.154,0,1
+AbandonShip,Kitchen • menu,prop,171.878,-26.687,31.661,-0.0072,0.1071,0.0,0.3902,1
+AbandonShip,Kitchen • menu.001,prop,287.759,35.125,31.237,-1.1953,-0.3726,1.76,5.892,0.6
+AbandonShip,Kitchen • menu.005,prop,276.095,-28.444,31.252,1.7145,-1.0908,1.76,-12.8862,0.6
+AbandonShip,Kitchen • plates 2.001,prop,281.124,31.791,31.258,0,0,-0.137,0,1
+AbandonShip,Kitchen • plates 3.005,prop,250.122,-28.939,31.036,0,0,-0.136,0,1
+BlackRun,PASS_Post.028,prop,62.874,117.753,121.258,-0.523,-0.169,0.0,0,1
+BlackRun,PASS_Post.030,prop,57.067,127.316,120.22,-0.485,-0.26,0.0,0,1
+BlackRun,PASS_Post.032,prop,54.767,134.729,119.397,-0.511,-0.203,0.0,0,1
+BlackRun,PASS_Post.058,prop,100.692,198.827,114.557,0.037,0.549,0.0,0,1
+BlackRun,PASS_Post.060,prop,111.509,197.271,115.363,-0.049,0.548,0.0,0,1
+BlackRun,Snowman 2.002,prop,134.105,193.518,113.555,3.0,-2.0,-0.391,0,1
+FinalBoardingCall,Hangar 0,prop,1029.967,-15.709,24.368,18.0,17.0,-2.168,0,1
+FinalBoardingCall,Hangar 0.001,prop,1846.634,23.04,29.416,0.0,0.0,-3.0,0,1
+FinalBoardingCall,Hangar 1,prop,913.913,158.517,25.018,0.0,0.0,-3.342,0,1
+FinalBoardingCall,Hangar 1.001,prop,1553.389,-105.44,28.918,-1.0,6.0,-4.021,0,1
+FinalBoardingCall,Hangar 2,prop,1143.856,105.061,27.309,0.0,0.0,-2.087,0,1
+FinalBoardingCall,Hangar 2.001,prop,1668.367,-163.166,21.432,0.0,0.0,-3.526,0,1
+FinalBoardingCall,Road bollard.033,prop,160.077,-9.408,18.311,-0.403,-0.375,0.0,0,1
+FinalBoardingCall,Road bollard.284,prop,970.204,93.178,24.604,-0.346,0.428,0.0,0,1
+FinalBoardingCall,Road bollard.320,prop,1068.188,66.341,25.154,0.511,0.203,0.0,0,1
+ShortCut,Baggage train,prop,-96.0,268.766,9.663,-3.0,2.4,0.0669,0.0,1
+ShortCut,Blossom tree 1.001,far,-233.362,109.075,9.763,0.0,-6.0,-0.2053,0.0,1
+ShortCut,Blossom tree 2,far,-262.79,139.57,10.349,0.0,7.0,0.211,0.0,1
+ShortCut,Blossom tree 2.008,far,-225.566,124.983,9.728,7.0,0.0,-0.0445,0.0,1
+ShortCut,Cow stand 2.002,prop,101.042,-12.046,14.799,0.0,-6.0,0.05,0,1
+ShortCut,Cow.001,far,314.269,-214.344,18.091,-3.0,0.0,-0.364,0,1
+ShortCut,Cow.002,far,226.973,386.625,15.187,-4.0,1.0,-0.057,0,1

@@ -132,6 +132,7 @@ namespace
 	struct FStage
 	{
 		TWeakObjectPtr<const ARoundGame> Round;
+		int32 Serial = -1;
 		TArray<FTalker> Talkers;
 		TArray<FListener> Listeners;
 		/** On your roof. */
@@ -154,7 +155,6 @@ namespace
 		mutable uint32 HeardRev = 0;
 		mutable uint64 HeardSig = 0;
 		mutable float HeardFar = -1.f, HeardNear = -1.f, HeardTape = -1.f;
-		mutable bool bHeardAdd = false;
 		mutable TWeakObjectPtr<const ATowerActor> HeardTower;
 		mutable TWeakObjectPtr<ATowerActor> HeardFrom;
 		mutable bool bHeardHadFrom = false;
@@ -163,10 +163,12 @@ namespace
 		mutable FHeard HeardVal;
 	};
 	FStage StageNow;
+	void StartOver(FStage& S, const ARoundGame& R);
 	/** Only one round is played at a time. */
 	FStage& StageOf(const ARoundGame& R)
 	{
-		if (StageNow.Round.Get() != &R) { StageNow = FStage(); StageNow.Round = &R; }
+		if (StageNow.Round.Get() != &R) { StageNow = FStage(); StageNow.Round = &R; StageNow.Serial = R.Serial; }
+		else if (StageNow.Serial != R.Serial) { StageNow.Serial = R.Serial; StartOver(StageNow, R); }
 		return StageNow;
 	}
 
@@ -226,7 +228,7 @@ namespace
 		if (!To && S.HeardTower.Get() == &T && S.bHeardTalks == bTalksT
 			&& (!S.bHeardHadFrom || S.HeardFrom.IsValid())
 			&& S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig
-			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape && S.bHeardAdd == FMax::bAdd
+			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape
 			&& S.HeardLoc == TLoc)
 		{
 			FHeard Out = S.HeardVal;
@@ -240,8 +242,7 @@ namespace
 			{
 				if (To && Round && From) By *= TowerSquares::Grip(*Round, *To, From->Index);
 				if (By <= 0.f) return;
-				if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; }
-				H.By = FMax::bAdd ? H.By + By : Best;
+				if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; H.By = Best; }
 			};
 			for (const FTalker& K : S.Talkers)
 			{
@@ -258,7 +259,7 @@ namespace
 		if (To) return H;
 		S.HeardTower = &T; S.HeardFrom = H.From; S.bHeardHadFrom = H.From != nullptr; S.bHeardTalks = bTalksT;
 		S.HeardNow = Now; S.HeardRev = S.Rev; S.HeardSig = Sig;
-		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape; S.bHeardAdd = FMax::bAdd;
+		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape;
 		S.HeardLoc = TLoc; S.HeardVal = H; S.HeardVal.From = nullptr;
 		return H;
 	}
@@ -772,7 +773,7 @@ namespace
 		if (UInstancedStaticMeshComponent* Old = S.BandClothComp.Get()) Old->DestroyComponent();
 		if (UInstancedStaticMeshComponent* Old = S.BandStripeComp.Get()) Old->DestroyComponent();
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> Roof = MoveTemp(S.OnRoof);
-		S = FStage(); S.Round = &R; S.OnRoof = MoveTemp(Roof);
+		S = FStage(); S.Round = &R; S.Serial = R.Serial; S.OnRoof = MoveTemp(Roof);
 	}
 
 	void Lines(const ARoundGame& R, const ATowerActor& M)
@@ -832,9 +833,6 @@ void FMax::Link(ARoundGame& Round)
 	FStage& S = StageOf(Round);
 	++S.Rev;
 	const double Now = Round.Crowd()->Clock();
-	// The first tower of a round, and not the only one of this round getting an upgrade.
-	const TArray<TObjectPtr<ATowerActor>>& All = Round.AllTowers();
-	if (All.Num() == 1 && !S.Talkers.ContainsByPredicate([&All](const FTalker& K) { return K.Who.Get() == All[0]; })) StartOver(S, Round);
 	S.Talkers.RemoveAll([&Round](const FTalker& K) { return !K.Who.IsValid() || !Round.AllTowers().Contains(K.Who.Get()); });
 	for (ATowerActor* T : Round.AllTowers())
 	{

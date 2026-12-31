@@ -16,7 +16,6 @@ namespace
 
 bool FFirstHour::On() { return AskedOn >= 0 ? AskedOn > 0 : Said(TEXT("FirstHour")) > .5f; }
 int32 FFirstHour::MostPerRound() { return FMath::Clamp(AskedMost >= 0 ? AskedMost : FMath::RoundToInt(Said(TEXT("FirstHourMostPerRound"))), 1, 20); }
-bool FFirstHour::RaceCounts() { return AskedRace >= 0 ? AskedRace > 0 : Said(TEXT("FirstHourRaceCounts")) > .5f; }
 int32 FFirstHour::GiftRounds() { return FMath::Clamp(AskedGifts >= 0 ? AskedGifts : FMath::RoundToInt(Said(TEXT("FirstHourGiftRounds"))), 0, 20); }
 int32 FFirstHour::StartPoints() { return FMath::Clamp(AskedPoints >= 0 ? AskedPoints : FMath::RoundToInt(Said(TEXT("FirstHourPoints"))), 0, 100000); }
 int32 FFirstHour::TipAfter() { return FMath::Clamp(AskedTipAfter >= 0 ? AskedTipAfter : FMath::RoundToInt(Said(TEXT("FirstHourEasyTipAfter"))), 0, 20); }
@@ -53,6 +52,7 @@ namespace FirstHourPage
 			// Not over a round that is running: it would be gone without a question.
 			if (M && M->IsOpen() && M->Current() != EMenu::Pause) M->StartTutorial(); else Me->Say(TEXT("Go to the main menu first"), 3.f);
 		}, [] { return FString::Printf(TEXT("%d waves"), FTutorial::Waves()); });
+		P.Switch(TEXT("Try the first win's garage and map choices on tutorial replays"), "PreviewTutorialWin", [] { return FFirstHour::bPreviewTutorialWin; }, [](bool b) { FFirstHour::bPreviewTutorialWin = b; }).Starts(0).EveryCar();
 		P.Action(TEXT("Play on the title offers the tutorial once more, on any save (Enter)"), [Me] { FFirstHour::bOfferNext = !FFirstHour::bOfferNext; Me->Say(FFirstHour::bOfferNext ? TEXT("Press Play on the title") : TEXT("It's offered by its own rule again"), 3.f); },
 			[] { return FString(FFirstHour::bOfferNext ? TEXT("yes") : TEXT("no")); });
 		P.Number(TEXT("Garage points a new save gets once, for the tutorial or for skipping it"), TEXT(""), "FirstHourPoints", 10, 0, 2000, 0, [] { return FFirstHour::StartPoints(); }, [](double V) { FFirstHour::AskedPoints = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourPoints"))).EveryCar();
@@ -68,7 +68,6 @@ namespace FirstHourPage
 			return !R ? FString() : FTutorial::Is(R) ? FString::Printf(TEXT("the tutorial, %d waves"), R->WaveCount()) : FString::Printf(TEXT("the usual ones, %d waves"), R->WaveCount());
 		});
 		P.Number(TEXT("New towers and tower spots after one round, at most"), TEXT(""), "FirstHourMost", 1, 1, 8, 0, [] { return FFirstHour::MostPerRound(); }, [](double V) { FFirstHour::AskedMost = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourMostPerRound"))).EveryCar();
-		P.Switch(TEXT("A race that opens is one of them"), "FirstHourRaceCounts", [] { return FFirstHour::RaceCounts(); }, [](bool b) { FFirstHour::AskedRace = b ? 1 : 0; }).Starts(Said(TEXT("FirstHourRaceCounts")) > .5f ? 1 : 0).EveryCar();
 		P.Number(TEXT("First rounds that always bring something, also lost ones"), TEXT("rounds"), "FirstHourGifts", 1, 0, 6, 0, [] { return FFirstHour::GiftRounds(); }, [](double V) { FFirstHour::AskedGifts = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourGiftRounds"))).EveryCar();
 		P.Number(TEXT("The tip about Easy comes after rounds lost in a row (0 is never)"), TEXT("rounds"), "FirstHourEasyTipAfter", 1, 0, 6, 0, [] { return FFirstHour::TipAfter(); }, [](double V) { FFirstHour::AskedTipAfter = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourEasyTipAfter"))).EveryCar();
 		P.Number(TEXT("The tip about Easy comes in one save, at most"), TEXT("times"), "FirstHourEasyTips", 1, 0, 6, 0, [] { return FFirstHour::MostTips(); }, [](double V) { FFirstHour::AskedTips = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourEasyTips"))).EveryCar();
@@ -87,6 +86,7 @@ namespace FirstHourPage
 		P.Switch(TEXT("The lightning link says whose it is, at its first wire"), "NewWeaponLine", [] { return FNewcomers::bWeapons; }, [](bool b) { FNewcomers::bWeapons = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("It says so again at its next wire (Enter)"), [Me] { FNewcomers::bWeaponNext = !FNewcomers::bWeaponNext; Me->Say(FNewcomers::bWeaponNext ? TEXT("Drive near a tower with the lightning link") : TEXT("Only the first time again"), 3.f); }, [] { return FString(FNewcomers::bWeaponNext ? TEXT("yes") : FNewcomers::KnowsWeapon("LightningLink") ? TEXT("this save has seen it") : TEXT("still to come")); });
 		P.Switch(TEXT("The first chests' arrows say \"Chest\""), "ChestWord", [] { return FNewcomers::bChests; }, [](bool b) { FNewcomers::bChests = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Preview first chest and weapon merge wording on any save"), "PreviewFirstCards", [] { return FNewcomers::bPreviewCards; }, [](bool b) { FNewcomers::bPreviewCards = b; }).Starts(0).EveryCar();
 		P.Switch(TEXT("Without a hat, the garage says how to win one"), "HatHint", [] { return FNewcomers::bHats; }, [](bool b) { FNewcomers::bHats = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Start over with the enemies and chests this save has seen (Enter)"), [Me] { FNewcomers::ForgetAll(); Me->Say(TEXT("Every line comes once more"), 3.f); });
 		P.Number(TEXT("The result takes a press after, also for everybody else"), TEXT("s"), "ResultWait", .05, .5, 3, 2, [] { return SMenuScreens::ResultWait; }, [](double V) { SMenuScreens::ResultWait = V; }).Starts(.95).EveryCar();

@@ -5,12 +5,6 @@
 #include "Misc/Parse.h"
 #include "SpeedSwitches.h"
 
-namespace CalmKeys
-{
-	/** Free unless the player gave it to something else. */
-	static bool IsFree(const FKey& K, bool bPad) { return FGameSettings::Get().Holder(K, bPad) == EAct::Count; }
-}
-
 bool FCalmScreen::IsOn()
 {
 	if (FSpeedLab::bForceAllSigns) return false;
@@ -33,7 +27,9 @@ void FCalmScreen::Step(const APlayerController* Who, float Dt, bool bDriving)
 	// For pictures: as if Tab was held
 	static const bool bAsTab = FParse::Param(FCommandLine::Get(), TEXT("PeekSigns"));
 	if (bDriving) Clock += Dt;
-	bPeek = bAsTab || FApp::GetCurrentTime() < AllUntil || (bDriving && Who && ((CalmKeys::IsFree(EKeys::Tab, false) && Who->IsInputKeyDown(EKeys::Tab)) || (CalmKeys::IsFree(EKeys::Gamepad_DPad_Left, true) && Who->IsInputKeyDown(EKeys::Gamepad_DPad_Left))));
+	bPeek = bAsTab || FApp::GetCurrentTime() < AllUntil;
+	if (bDriving && Who) for (int32 D = 0; D < FGameSettings::Devices; ++D)
+		if (const FKey K = FGameSettings::Get().KeyOf(EAct::Signs,D); K.IsValid() && Who->IsInputKeyDown(K)) bPeek = true;
 	for (int32 i = 0; i < Count; ++i)
 	{
 		const bool bShow = bPeek || When[i] == Always || (When[i] == WhenItMatters && Clock < Until[i]);
@@ -44,7 +40,7 @@ void FCalmScreen::Step(const APlayerController* Who, float Dt, bool bDriving)
 
 Sign::FKeyName FCalmScreen::Key()
 {
-	return { CalmKeys::IsFree(EKeys::Tab, false) ? TEXT("Tab") : TEXT(""), CalmKeys::IsFree(EKeys::Gamepad_DPad_Left, true) ? TEXT("D-pad left") : TEXT("") };
+	return FGameSettings::Get().Hint(EAct::Signs);
 }
 
 void FCalmScreen::Reset()
