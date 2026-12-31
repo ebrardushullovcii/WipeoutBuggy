@@ -401,13 +401,14 @@ void AArsenal::DrawParts(float Dt)
 		const float Long = Fire.IsNone() ? 1.f : Props.Seconds(L->Part, Fire);
 		bool bFire = !Fire.IsNone() && Shot * Rate < Long;
 		float Time = Shot * Rate;
+		const float ArtT = float(FMath::Fmod(ArtClock, 10000.0));
 		if (C.Name == "LoudSpeakers") { Rate = Long / FMath::Max(G->Every, 0.2f); Time = Shot * Rate; bFire = Shot < G->Every * 1.1f; }
-		else if (C.Name == "TornadoDrift") { bFire = DriftTime > 0.3f || Storms.Num() > 0; Time = ArtClock; }
+		else if (C.Name == "TornadoDrift") { bFire = DriftTime > 0.3f || Storms.Num() > 0; Time = ArtT; }
 		else if (C.Name == "FireTrail") { bFire = Car->GetState().bBoosting; Time = FMath::Fmod((float)(T - G->Fired), Long); }
 		else if (C.Name == "MeteorLanding") { Time = float(T - BraceAt); bFire = Time < Long; }
 		else if (C.Name == "DiscoBall" && Party.bOn) { bFire = true; Time = Party.T; }
 		const FName Clip = bFire ? Fire : Idle;
-		if (!bFire) Time = ArtClock;
+		if (!bFire) Time = ArtT;
 
 		if (C.Name == "CoconutMortar")
 		{
@@ -1087,7 +1088,7 @@ void AArsenal::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AArsenal_Draw);
 	if (!Round || !Round->Car()) return;
-	if (!GetWorld()->IsPaused()) ArtClock += Dt;
+	if (!GetWorld()->IsPaused()) ArtClock += double(Dt);
 	Props.Begin();
 	DrawParts(Dt);
 	const float Late2 = FCalmView::Pretend >= 0.f ? FCalmView::Pretend : float(FMath::Max(Round->Wave() - 1, 0)) / FMath::Max(Round->WaveCount() - 1, 1);

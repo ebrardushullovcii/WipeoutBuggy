@@ -95,7 +95,7 @@ private:
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
 	FInstancePool Balls, Twisters, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
-	float Clock = 0.f;
+	double Clock = 0.0;
 	/** How many splashes there were in about the last second, for FClearFight. */
 	float Recent = 0.f;
 	/** Seconds of this frame. */

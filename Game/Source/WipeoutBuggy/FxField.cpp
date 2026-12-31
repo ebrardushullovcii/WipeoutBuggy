@@ -196,7 +196,7 @@ void AFxField::Ring(const FVector& At, float Radius, const FLinearColor& Color, 
 
 void AFxField::Advance(float Dt)
 {
-	Clock += Dt; Step = Dt;
+	Clock += double(Dt); Step = Dt;
 	Recent *= FMath::Exp(-Dt);
 	for (FRing& R : Rings) R.Time += Dt;
 	Rings.RemoveAllSwap([](const FRing& R) { return R.Time >= R.Seconds; }, EAllowShrinking::No);
@@ -234,8 +234,9 @@ void AFxField::Wave(const FFxWave& W, bool bLeftAndRight)
 		if (bLeftAndRight) FWeaponShow::Seen(W.At * 2. - Mid, FVector2f(Half.X, Half.Y), T.Rotator().Yaw);
 	}
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(W.At, 650.f * W.Size, 320.f * W.Size)) return;
-	WaveL.Add(T, { Clock });
-	if (bLeftAndRight) WaveR.Add(T, { Clock });
+	const float WaveClock = float(FMath::Fmod(Clock, 10000.0));
+	WaveL.Add(T, { WaveClock });
+	if (bLeftAndRight) WaveR.Add(T, { WaveClock });
 }
 
 void AFxField::Beam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow)
@@ -379,7 +380,8 @@ void AFxField::Draw()
 			if (FViewCull::bFxCull && !View.InViewOrShadow(P, S.Size * 1.5f + 80.f, S.Size * 2.f)) continue;
 			const float Size = S.Size * (1.f - k * 0.09f) / 100.f;
 			const FLinearColor K = k % 2 && S.Look == EFxLook::Water ? FLinearColor(0.8f, 0.95f, 1.f) : C;
-			Balls.Add(FTransform(FRotator(Clock * 300.f, k * 50.f, 0), P, FVector(Size)), { K.R, K.G, K.B, 0.25f, 1.f });
+			const float Spin = float(FMath::Fmod(Clock * 300.0, 360.0));
+			Balls.Add(FTransform(FRotator(Spin, k * 50.f, 0), P, FVector(Size)), { K.R, K.G, K.B, 0.25f, 1.f });
 		}
 	}
 	for (FInstancePool* P : { &Balls, &Twisters, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
