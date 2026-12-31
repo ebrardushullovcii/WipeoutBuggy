@@ -6,6 +6,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
+#include "RoadTrip.h"
 #include "RaceController.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -551,7 +552,7 @@ void ABuggyPawn::SetWrecked(bool bOn)
 	for (int32 i = 0; i < 4; ++i) Burst(GetActorLocation(), EBuggyGround::Mud, 14, 1.f);
 }
 
-void ABuggyPawn::ResetState()
+void ABuggyPawn::ResetState(bool bForRound)
 {
 	bHeld = false; bHasDriven = false; bBoostOn = bBoostHeld = false;
 	Safe.Reset();
@@ -574,7 +575,7 @@ void ABuggyPawn::ResetState()
 	CornSays = 1.f; MapSays = FMapForces();
 	Wanted = StillHeld = Used = FBuggyInput();
 	FScopeLock Lock(&Guard);
-	Sim.ResetAll();
+	Sim.ResetAll(bForRound);
 	SharedInput = FBuggyInput();
 	State = Sim.State;
 }
@@ -622,7 +623,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		CamKick = FMath::Max(CamKick, Power);
 		if (L.Impact > 6.f) JawSpeed = 60.f + 260.f * Power; // the truck's bumper drops open
 		const ARoundController* Player = Cast<ARoundController>(GetController());
-		const ARoundGame* Match = Player ? Player->GetRound() : nullptr;
+		const ARoundGame* Match = Player ? Player->GetRound() : ARoadTrip::In(GetWorld());
 		bFlopSound = USoundBoard::bDetails && Match && Match->Trick.Flopping() && Match->GetSounds() && Match->GetSounds()->IsThere("flop_lands");
 		if (!bFlopSound)
 		{
@@ -724,11 +725,11 @@ void ABuggyPawn::SetOthers(const TArray<const AActor*>& Racers)
 	Sim.Others = Racers;
 }
 
-void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FVector, const FHitResult& Hit)
+void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, FVector, const FHitResult& Hit)
 {
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
 	Touched = NameOf(Hit);
-	if (Bounce(Away)) return;
+	if (Bounce(Away, Other)) return;
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }

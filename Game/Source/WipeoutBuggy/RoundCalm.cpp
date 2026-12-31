@@ -21,6 +21,28 @@ using namespace Sign;
 float SRoundScreens::CallStay() const { return FMath::Max(Round->News.TrickStays(), FMath::Min(1.6f + FMath::Max(Round->News.TrickText.Len() + Round->News.TrickWorth.Len() - 20, 0) * CallPerLetter, 5.f)); }
 bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < CallStay(); }
 
+void SRoundScreens::WatchCar()
+{
+	using ESign = FCalmScreen;
+	const double Clock = Round->Crowd()->Clock();
+	Signs.Want(ESign::Health, (Clock >= Round->News.CarHit && Clock - Round->News.CarHit < .3) || Round->CarHealth() < Round->CarMax() * .5f);
+
+	const float Boost = Round->Car()->GetState().Boost;
+	Signs.Want(ESign::Boost, Boost < BoostWas - .0001f || (Boost > .99f && BoostWas <= .99f));
+	BoostWas = Boost;
+
+	uint32 Arms = 0;
+	for (const TArray<FCarried>* List : { &Round->Arms()->Load.Weapons, &Round->Arms()->Load.Effects })
+		for (const FCarried& C : *List) Arms = HashCombine(Arms, HashCombine(GetTypeHash(C.Name), C.Level * 2 + C.bEvolved));
+	Signs.Watch(ESign::Weapons, Arms);
+
+	const bool bButtons = Round->Wave() >= FCalmScreen::ButtonsFrom;
+	const FCarTrick& Trick = Round->Trick;
+	Signs.Watch(ESign::Trick, HashCombine(bButtons && Trick.Charge() >= 1.f ? 1u : 0u, uint32(Trick.Refused)));
+	bool bTowNow;
+	Signs.Want(ESign::Trick, Trick.IsOn() || !FTow::Sign(*Round, bTowNow).IsEmpty());
+}
+
 void SRoundScreens::Watch(float Pace)
 {
 	using ESign = FCalmScreen;
@@ -32,14 +54,10 @@ void SRoundScreens::Watch(float Pace)
 	const auto IsNews = [Clock](double At, double Seconds) { return Clock >= At && Clock - At < Seconds; };
 	const bool bFights = Round->GetPhase() == ERoundPhase::Fighting, bWaits = Round->GetPhase() == ERoundPhase::Ready, bStands = Pace < 2.f && StoodFor > 2.5f;
 
-	Signs.Want(ESign::Health, IsNews(News.CarHit, .3) || Round->CarHealth() < Round->CarMax() * .5f);
+	WatchCar();
 	Signs.Want(ESign::Tank, IsNews(News.TankHit, .3) || Round->TankLook() >= 2);
 	// When it starts, and the last few
 	Signs.Want(ESign::Wave, (bWaits && CornerNotes()) || (bFights && (IsNews(News.WaveStarted, 1.) || Round->SurfersLeft() <= FMath::Max(5, Round->SurfersInWave() / 10))));
-
-	const float Boost = Round->Car()->GetState().Boost;
-	Signs.Want(ESign::Boost, Boost < BoostWas - .0001f || (Boost > .99f && BoostWas <= .99f));
-	BoostWas = Boost;
 
 	// The build key and the XP belong together: when something new can be had, and in the rest between two waves.
 	uint32 CanBuild = Round->HasAffordable();
@@ -48,11 +66,6 @@ void SRoundScreens::Watch(float Pace)
 	Signs.Want(ESign::Build, bWaits);
 	Signs.Watch(ESign::Xp, CanBuild);
 	Signs.Want(ESign::Xp, bWaits || bStands);
-
-	uint32 Arms = 0;
-	for (const TArray<FCarried>* List : { &Round->Arms()->Load.Weapons, &Round->Arms()->Load.Effects })
-		for (const FCarried& C : *List) Arms = HashCombine(Arms, HashCombine(GetTypeHash(C.Name), C.Level * 2 + C.bEvolved));
-	Signs.Watch(ESign::Weapons, Arms);
 
 	// The two throws and the trick only come from the second wave on, unless somebody uses them before.
 	const bool bButtons = InWave >= FCalmScreen::ButtonsFrom;
@@ -63,10 +76,6 @@ void SRoundScreens::Watch(float Pace)
 		Signs.Watch(ESign::Throws, HashCombine(bButtons ? Ready : 0u, uint32(T->Refused)));
 		Signs.Want(ESign::Throws, T->IsHeld() || T->IsTelling(0) || T->IsTelling(1));
 	}
-	const FCarTrick& Trick = Round->Trick;
-	Signs.Watch(ESign::Trick, HashCombine(bButtons && Trick.Charge() >= 1.f ? 1u : 0u, uint32(Trick.Refused)));
-	bool bTowNow;
-	Signs.Want(ESign::Trick, Trick.IsOn() || !FTow::Sign(*Round, bTowNow).IsEmpty());
 
 	// The map: a wave from several sides, a new road, a chest, and Dustin
 	if (InWave >= FCalmScreen::MapFrom)
@@ -81,28 +90,29 @@ void SRoundScreens::Watch(float Pace)
 	Signs.Step(Owner.Get(), Dt, !IsModal() && !(Owner->Menu() && Owner->Menu()->IsOpen()));
 }
 
+void SRoundScreens::InCorner(const FPainter& P, FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const FPainter&)> Paint, float By) const
+{
+	if (Alpha < .01f) return;
+	FPainter Q = P.Group({ 0.f, Down * By }, { W, H }, By, 0.f, Corner).Faded(Alpha);
+	Q.Thin = P.Thin * By;
+	const FVector2f Before = SignsNow;
+	SignsNow = FVector2f(0.f, 0.f);
+	const int32 First = SignsCover.Num();
+	Paint(Q);
+	const FVector2f Pin(Corner.X * W, Corner.Y * H), Moved(0.f, Down * By);
+	for (int32 i = First; i < SignsCover.Num(); ++i) SignsCover[i] = FBox2f(Pin + (SignsCover[i].Min - Pin) * By + Moved, Pin + (SignsCover[i].Max - Pin) * By + Moved);
+	// What it reaches, in the pixels of the big sheet
+	const FVector2f Here(SignsNow.X * By, SignsNow.Y > 0.f ? (Down + SignsNow.Y) * By : 0.f);
+	SignsNow = FVector2f(FMath::Max(Before.X, Here.X), FMath::Max(Before.Y, Here.Y));
+	P.Layer = Q.Layer;
+}
+
 void SRoundScreens::DriveCalm(const FPainter& P)
 {
 	using ESign = FCalmScreen;
 	const float K = FCalmScreen::Size;
 	const bool bAll = Signs.IsPeeking(), bLeaks = Round->TankLook() >= 2, bWaits = Round->GetPhase() == ERoundPhase::Ready;
-	// Every sign is painted where it always was, but the whole sheet shrinks into the corner the sign belongs to. Down moves it, in pixels of the small sign.
-	const auto On = [&](FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const FPainter&)> Paint, float By)
-	{
-		if (Alpha < .01f) return;
-		FPainter Q = P.Group({ 0.f, Down * By }, { W, H }, By, 0.f, Corner).Faded(Alpha);
-		Q.Thin = P.Thin * By;
-		const FVector2f Before = SignsNow;
-		SignsNow = FVector2f(0.f, 0.f);
-		const int32 First = SignsCover.Num();
-		Paint(Q);
-		const FVector2f Pin(Corner.X * W, Corner.Y * H), Moved(0.f, Down * By);
-		for (int32 i = First; i < SignsCover.Num(); ++i) SignsCover[i] = FBox2f(Pin + (SignsCover[i].Min - Pin) * By + Moved, Pin + (SignsCover[i].Max - Pin) * By + Moved);
-		// What it reaches, in the pixels of the big sheet
-		const FVector2f Here(SignsNow.X * By, SignsNow.Y > 0.f ? (Down + SignsNow.Y) * By : 0.f);
-		SignsNow = FVector2f(FMath::Max(Before.X, Here.X), FMath::Max(Before.Y, Here.Y));
-		P.Layer = Q.Layer;
-	};
+	const auto On = [&](FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const FPainter&)> Paint, float By) { InCorner(P, Corner, Down, Alpha, Paint, By); };
 	const FVector2f TopLeft(0.f, 0.f), Top(.5f, 0.f), TopRight(1.f, 0.f), LowLeft(0.f, 1.f), LowRight(1.f, 1.f);
 
 	// Top left: the wave, and what the last one was like. Whatever is missing makes room.

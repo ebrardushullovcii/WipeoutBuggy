@@ -733,7 +733,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	return W;
 }
 
-float AArsenal::RateNow() const { return (1.f + Load.Power.FireRate + Round->CarCharge()) * RateScale; }
+float AArsenal::RateNow() const { return (1.f + Load.Power.FireRate + Round->CarCharge() + Load.Power.Faster) * RateScale; }
 bool AArsenal::Airborne() const { const ABuggyPawn* C = Round->Car(); return C && C->GetState().GroundedWheels == 0 && C->GetState().AirTime > 0.12f; }
 
 float AArsenal::Boosted() const
@@ -742,7 +742,7 @@ float AArsenal::Boosted() const
 	if (!C) return 1.f;
 	const FPower& P = Load.Power;
 	const float Speed = C->GetState().Velocity.Size2D() / 100.f / FMath::Max(C->Tuning().TopSpeed, 1.f), Hp = Round->CarHealth() / FMath::Max(Round->CarMax(), 1.f);
-	return 1.f + P.DamageAtTopSpeed * FMath::Min(Speed, 1.f) + (Airborne() || Now() < Landed + 1.5 || FMoonTime::On(Now()) ? P.AirDamage : 0.f) + P.LowHealthDamage * FMath::Clamp((0.6f - Hp) / 0.45f, 0.f, 1.f) + Round->FlyBonus();
+	return 1.f + P.DamageAtTopSpeed * FMath::Min(Speed, 1.f) + (Airborne() || Now() < Landed + 1.5 || FMoonTime::On(Now()) ? P.AirDamage : 0.f) + P.LowHealthDamage * FMath::Clamp((0.6f - Hp) / 0.45f, 0.f, 1.f) + Round->FlyBonus() + P.Harder;
 }
 
 void AArsenal::Touch(FSurfer& S, const FShot& W, const FVector2f& Dir)

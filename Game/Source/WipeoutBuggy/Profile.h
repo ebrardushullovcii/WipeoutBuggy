@@ -206,7 +206,11 @@ public:
 	static FRoundResult Read(const ARoundGame& Round, FName Map);
 
 	const FMenuPick& Loadout() const { return Choice; }
-	void Choose(const FMenuPick& L);
+	/** The number keys for this map, falling back to the last choice anywhere. */
+	TArray<FName> TowersFor(FName Map) const;
+	/** Browsing, the garage and F1 also remember choices, but don't assign a team to a map. */
+	void Choose(const FMenuPick& L, bool bRememberTowers = false);
+	static inline bool bMapTowers = true;
 
 	// ---- for the F1 menu
 	/** Before the F1 menu changes anything here: puts a copy of the real save aside, once each time the game runs. */
@@ -244,6 +248,7 @@ private:
 	void Hear();
 	void ReadAll();
 	void Fix();
+	void FilterTowers(TArray<FName>& Towers) const;
 	/** Nothing was ever played, earned, bought or opened. */
 	bool IsFresh() const;
 	/** An empty save becomes a new start while the switch is on. Nothing else ever does. */

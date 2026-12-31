@@ -29,10 +29,21 @@ static void Bump(const FString& Path, UStaticMesh* M)
 
 UObject* FindAsset_(const FString& Path, UClass* Want)
 {
+	// Pictures of the screens, while somebody wants to see them. See SlateTape.cpp. A name may come in the spelling somebody else gave it first, so only its letters count. What was asked for before that isn't gone for good.
+	if (Path.StartsWith(TEXT("/Game/Art/Screens/")))
+	{
+		static std::map<std::string, UObject*> Shown; const std::string Name = ToUtf8(*FPaths::GetExtension(Path).ToLower()); if (const auto It = Shown.find(Name); It != Shown.end()) return It->second;
+		const auto Is = FSlateTape::Pictures.find(Name); if (Is == FSlateTape::Pictures.end()) return nullptr;
+		UTexture2D* T = NewObject<UTexture2D>(nullptr, FName(*FPaths::GetExtension(Path))); T->Data_.SizeX = Is->second.X; T->Data_.SizeY = Is->second.Y; return Shown[Name] = T;
+	}
 	static std::map<std::string, UObject*> Known; const std::string P = ToUtf8(*Path); if (const auto It = Known.find(P); It != Known.end()) return It->second;
 	UObject*& Out = Known[P];
 	if (Path.StartsWith(TEXT("/Game/Art/Towers/"))) { UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); Bump(Path, M); return Out = M; }
 	if (Path.StartsWith(TEXT("/Game/Art/Crowd/")) && Path.EndsWith(TEXT("_0"))) { UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); return Out = M; }
+#if defined(WB_PLAYABLE)
+	// The page in web/ draws what the game shows. It only needs the names: a model without a shape stops nobody.
+	if ((Want == UStaticMesh::StaticClass() && Path.StartsWith(TEXT("/Game/Art/"))) || Path.StartsWith(TEXT("/Game/Art/Props/"))) return Out = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path)));
+#endif
 	if (!Path.StartsWith(TEXT("/Engine/BasicShapes/")) || Path.Contains(TEXT("Material"))) return nullptr;
 	UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); M->Solid_ = std::make_shared<FSolid>();
 	if (Path.Contains(TEXT("Sphere"))) M->Solid_->AddCapsule(FVector(), FVector(), 50); else if (Path.Contains(TEXT("Cylinder")) || Path.Contains(TEXT("Cone"))) { TArray<FVector> L; for (int32 i = 0; i < 16; ++i) { const double A = i * UE_DOUBLE_PI / 8; L.Add(FVector(50 * std::cos(A), 50 * std::sin(A), -50)); if (Path.Contains(TEXT("Cylinder"))) L.Add(FVector(50 * std::cos(A), 50 * std::sin(A), 50)); } if (Path.Contains(TEXT("Cone"))) L.Add(FVector(0, 0, 50)); M->Solid_->AddHull(L); }
@@ -52,9 +63,13 @@ bool HasAsset_(const FString& Path)
 		static const std::string Packed = [] { std::string B; FHarnessFiles::Read(FHarnessFiles::Project + "/Config/DefaultGame.ini", B); return B; }();
 		return Packed.find("\"" + ToUtf8(*Path) + "\"") != std::string::npos;
 	}
+#if defined(WB_PLAYABLE)
+	if (Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Items/")) || Path.StartsWith(TEXT("/Game/Art/Sound/"))) return true;
+#endif
 	if (Path.StartsWith(TEXT("/Game/Maps/"))) return true;
 	if (Path == TEXT("/Game/Art/Driver/Driver") || (Path.StartsWith(TEXT("/Game/Art/Drivers/")) && Path.EndsWith(TEXT("/Driver")))) return true;
 	if (Path == TEXT("/Game/Art/Car/Body") || (Path.StartsWith(TEXT("/Game/Art/Cars/")) && Path.EndsWith(TEXT("/Body")))) return true;
+	if (Path.StartsWith(TEXT("/Game/Art/Screens/"))) return FSlateTape::Pictures.count(ToUtf8(*FPaths::GetCleanFilename(Path))) > 0;
 	return false;
 }
 

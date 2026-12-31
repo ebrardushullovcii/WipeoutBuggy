@@ -99,7 +99,27 @@ void AMenuTest::FillTide()
 	// -TideBlind draws only the buttons. A whole game takes minutes then and not hours on a computer without a graphics card, and every click still goes through the real camera.
 	if (FParse::Param(FCommandLine::Get(), TEXT("TideBlind"))) SMenuScreens::bBlind = true;
 	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
-	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld") || Name == TEXT("tideisles")) { FillTideFilm(); return; }
+	if (Name == TEXT("tidepad"))
+	{
+		// Straight in the level, with nothing but a gamepad: a tower, a wave, the tower chosen and upgraded, and out again.
+		const auto On = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense ? Menu->Defense.Get() : nullptr; };
+		const auto Keys = [this](FKey Key, int Times) { return TFunction<void()>([this, Key, Times] { for (int I = 0; I < Times; ++I) Press(Key); }); };
+		Stops = {
+			{ TEXT("islands"), 3.f, [] {}, [On] { return On() && On()->bSetup; } },
+			{ TEXT("start"), 2.f, [this] { Point("StartTide"); Press(EKeys::Gamepad_FaceButton_Bottom); }, [On] { return On() && !On()->bSetup; } },
+			{ TEXT("tool"), 1.f, Keys(EKeys::Gamepad_RightShoulder, 1), [On] { return On() && On()->Tool >= 0; } },
+			{ TEXT("move"), 1.f, Keys(EKeys::Gamepad_DPad_Down, 8), [On] { return On() && On()->bStick && On()->Cursor.Y > 500; } },
+			{ TEXT("built"), 2.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Game.Towers.size() == 1; } },
+			{ TEXT("chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Selected == 0; } },
+			{ TEXT("upgrade"), 1.f, [this, On] { if (On()) On()->Game.Coins += 500; Press(EKeys::Gamepad_FaceButton_Left); }, [On] { return On() && On()->Game.Towers.size() && On()->Game.Towers[0].A == 1; } },
+			{ TEXT("wave"), 2.f, Keys(EKeys::Gamepad_Special_Right, 1), [On] { return On() && On()->Game.State == Tide::Phase::Running; } },
+			{ TEXT("fast"), 1.f, Keys(EKeys::Gamepad_LeftThumbstick, 1), [On] { return On() && On()->Speed == 2; } },
+			{ TEXT("nothing_chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Right, 1), [On] { return On() && On()->Selected < 0; } },
+			{ TEXT("ask"), 1.f, Keys(EKeys::Gamepad_FaceButton_Right, 1), [this] { return Menu->bAsking; } },
+		};
+		return;
+	}
+	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld") || Name == TEXT("tideisles") || Name == TEXT("tidespeed")) { FillTideFilm(); return; }
 	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
 	const auto Open = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense.IsValid(); };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this,Id] { Point(Id); Press(EKeys::Enter); }); };
@@ -139,6 +159,7 @@ void AMenuTest::FillTide()
 		{ TEXT("leave"), .6f, [this] { if (Menu->bAsking) Menu->Answer(true); }, [this,Open] { return Open() && Menu->Defense->bSetup; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current()==EMenu::Title && !Menu->Defense; } }
 	});
+	InTheLevel();
 }
 
 /** From the title through the modes into the level of tower defense, a tower there with the mouse, and back home. Every level starts the test anew, so it remembers which leg it is on. */
@@ -163,6 +184,15 @@ void AMenuTest::FillTideTrip()
 		{ TEXT("never_home"), 600.f, [this] { Press(EKeys::Escape); }, [] { return false; } }
 	};
 	else Stops = { { TEXT("home"), 3.f, [] {}, [this] { return !FTideBoard::Eye && Menu->Current() == EMenu::Modes; } } };
+}
+
+/** The title and the way home are in another level. So a test that starts on the island begins at its first page and ends there. */
+void AMenuTest::InTheLevel()
+{
+	if (!Tide::InLevel(GetWorld())) return;
+	Stops.RemoveAt(0, 2);
+	Stops[0].Do = [this] { if (Name == TEXT("tidefilm")) FTideBoard::bAll = true; };
+	if (Stops.Last().Name == TEXT("home")) Stops.Pop();
 }
 
 /** Plays the way somebody with a mouse does: every purchase is a click on the tray and one on the ground, every upgrade a click on a tower and a key. */
@@ -260,7 +290,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		Stops.Add({ TEXT("result"), 12.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
 	Stops.Append({
-		{ TEXT("again"), .8f, [this] { Press(EKeys::Enter); }, Fresh },
+		{ TEXT("again"), 1.5f, [this] { Point("Again"); Press(EKeys::Enter); }, Fresh },
 		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
@@ -317,7 +347,7 @@ void AMenuTest::FillTideFilm()
 		if (FTideBoard* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Ability(I) && D->Game.Towers[I].Ready <= 0 && N++ == Which % 2) { D->Unleash(*Menu, I); return; }
 		if (FTideBoard* D = Board()) D->Unleash(*Menu);
 	}); };
-	if (Name == TEXT("tideworld") || Name == TEXT("tideisles"))
+	if (Name == TEXT("tideworld") || Name == TEXT("tideisles") || Name == TEXT("tidespeed"))
 	{
 		const auto On = [Board](float Seconds) { return TFunction<void()>([Board, Seconds] { if (auto* D = Board()) for (float S = 0; S < Seconds; S += .1f) D->Game.Advance(.1); }); };
 		const TSharedRef<int32> Calm = MakeShared<int32>(0);
@@ -331,6 +361,30 @@ void AMenuTest::FillTideFilm()
 			return ++*Calm > 60;
 #endif
 		};
+		if (Name == TEXT("tidespeed"))
+		{
+			// How fast it is at its fullest: twenty finished towers and a late, tough wave on three islands. Start it with r.VSync 0 and t.MaxFPS 0.
+			const TSharedRef<TArray<float>> Took = MakeShared<TArray<float>>();
+			FTideBoard::bAll = true;
+			for (const int32 I : { 0, 5, 7 }) Stops.Append({
+				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Shelf = I / FTideBoard::PerPage; D->Settings.Invincible = true; } }, Yes, false },
+				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("crew"), 1.5f, Crew(20, I % Tide::Heroes, 38, 12.f), Yes, false },
+				{ TEXT("send"), 1.f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
+				{ TEXT("on"), 1.f, On(9), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
+				{ TEXT("play"), 20.f, [this, Took] { Took->Reset(); Always = [Took] { Took->Add(FApp::GetDeltaTime() * 1000.f); }; }, Yes, false },
+				{ FString::Printf(TEXT("speed_%d"), I), .5f, [this, Took, I, Board]
+				{
+					Always = nullptr;
+					Took->Sort();
+					float Sum = 0; for (float V : *Took) Sum += V;
+					const int32 N = Took->Num();
+					if (N) UE_LOG(LogTemp, Display, TEXT("MENU: TIDESPEED island %d: %.1f fps on average, slowest 1 in 100 %.1f ms, %d pictures, %d surfers, %d towers"), I, 1000.f * N / Sum, (*Took)[FMath::Min(N - 1, N * 99 / 100)], N, Board() ? int(Board()->Game.Pack.size()) : 0, Board() ? int(Board()->Game.Towers.size()) : 0);
+				}, [Took] { return Took->Num() > 0; } }
+			});
+			return;
+		}
 		if (Name == TEXT("tideisles"))
 		{
 			// Every island in the middle of a wave, one picture each. -TideFrom=3 -TideTo=6 takes only some.
@@ -414,4 +468,5 @@ void AMenuTest::FillTideFilm()
 		{ TEXT("won"), 25.f, [] {}, Yes, true, false, [Board] { return Board() && Board()->Game.Finished(); } },
 		{ TEXT("end"), 4.f, [] {}, Yes }
 	};
+	InTheLevel();
 }

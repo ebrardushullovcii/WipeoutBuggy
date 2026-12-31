@@ -121,6 +121,8 @@ void SRoundScreens::Construct(const FArguments&, ARoundController* InOwner)
 	if (FCalmScreen::IsOn()) SignSize = 0.f;
 }
 
+APlayerController* SRoundScreens::Eyes() const { return Owner.IsValid() ? Owner.Get() : Viewer.Get(); }
+
 bool SRoundScreens::IsModal() const { return Round && (Round->IsBuilding() || Round->IsPaused() || Round->IsPicking() || (!Owner->Menu() && Round->IsOver() && Now - PhaseAt > 1.6)); }
 
 int32 SRoundScreens::CloseToRoad(const FVector& From) const
@@ -390,8 +392,7 @@ void SRoundScreens::ZoomBy(float Times)
 float SRoundScreens::MapPitch(float Distance) const
 {
 	// The shallower angle widens the landscape without discarding any playable cells.
-	const float T = FMath::Clamp((Distance / FMath::Max(1.f, MaxZoom) - .6f) * 2.5f, 0.f, 1.f);
-	return FMath::Lerp(BuildFraming::Pitch, BuildFraming::OverviewPitch, T * T * (3.f - 2.f * T));
+	return BuildFraming::MapPitch(Distance, MaxZoom);
 }
 
 float SRoundScreens::TierRadius(const ATowerActor& T, int32 Path, int32 Tier) const
@@ -405,10 +406,11 @@ void SRoundScreens::FrameTower(const ATowerActor& T)
 {
 	// Measure once per selection. Neither pointing at a tier nor buying one moves the camera.
 	FramedModel = FTowerSize::Of(*Round, T);
-	FrameRadius = FMax::Reach(T);
+	FrameRadius = BuildFraming::LocalRadius(FMax::Reach(T));
+	if (!FrameRadius) return;
 	for (int32 Path : { 0, 1 })
 		for (int32 Tier = T.Tier[Path] + 1; Tier <= 6 && T.CanReach(Path, Tier); ++Tier)
-			FrameRadius = FMath::Max(FrameRadius, TierRadius(T, Path, Tier));
+			FrameRadius = FMath::Max(FrameRadius, BuildFraming::LocalRadius(TierRadius(T, Path, Tier)));
 }
 
 float SRoundScreens::PreviewRadius(const ATowerActor& T) const
@@ -438,22 +440,30 @@ bool SRoundScreens::TestFraming(float ExpectedMetres) const
 	if (Chosen.IsValid())
 	{
 		const float Radius = PreviewRadius(*Chosen);
-		if (Radius > FrameRadius + 1.f) return false;
-		if (bCompare && !FullBoard())
+		const bool Comparing = bCompare && !FullBoard();
+		if (BuildFraming::LocalRadius(Radius) > FrameRadius + 1.f) return false;
+		if (Comparing)
 		{
 			FVector2f At;
 			if (!Project(Chosen->GetActorLocation(), At) || !CompareArea.bIsValid) return false;
 			if (At.X > CompareArea.Min.X && At.X < CompareArea.Max.X && At.Y > CompareArea.Min.Y && At.Y < CompareArea.Max.Y) return false;
-			return Radius > 0.f && (ExpectedMetres <= 0.f || FMath::Abs(Radius - ExpectedMetres * 100.f * Chosen->Reach) < 1.f);
+			if (!FrameRadius) return ExpectedMetres <= 0.f;
 		}
 		FVector2f Lo(W, H), Hi(0, 0);
-		for (int32 I = 0; I < 120; ++I)
+		const FVector Centre = FShore::Middle(*Chosen);
+		for (const float R : { FMax::Reach(*Chosen), Radius, FrameRadius })
 		{
-			const float Angle = I * PI / 60.f;
-			const FVector Point = FShore::Middle(*Chosen) + FVector(FMath::Cos(Angle) * FrameRadius, FMath::Sin(Angle) * FrameRadius, 0);
-			FVector2f XY;
-			if (!Visible(Point) || !Project(Point, XY)) return false;
-			Lo = FVector2f::Min(Lo, XY); Hi = FVector2f::Max(Hi, XY);
+			if (!BuildFraming::LocalRadius(R)) continue;
+			for (int32 I = 0; I < 120; ++I)
+			{
+				const float Angle = I * PI / 60.f;
+				const FVector Point = Centre + FVector(FMath::Cos(Angle) * R, FMath::Sin(Angle) * R, 0);
+				FVector2f XY;
+				if (!Visible(Point) || !Project(Point, XY)) return false;
+				// Check the painted card and its pointer, independently of the camera's chosen side.
+				if (Comparing && (bCardLeft ? XY.X < CompareArea.Max.X + 49.f : XY.X > CompareArea.Min.X - 49.f)) return false;
+				Lo = FVector2f::Min(Lo, XY); Hi = FVector2f::Max(Hi, XY);
+			}
 		}
 		if (FullBoard() && (Hi.X - Lo.X) < Room.GetSize().X * .90f && (Hi.Y - Lo.Y) < Room.GetSize().Y * .90f) return false;
 		return Radius > 0.f && (ExpectedMetres <= 0.f || FMath::Abs(Radius - ExpectedMetres * 100.f * Chosen->Reach) < 1.f);
@@ -483,6 +493,7 @@ bool SRoundScreens::TestFraming(float ExpectedMetres) const
 
 FBox2f SRoundScreens::QuickRoom() const
 {
+	if (bCompare) return FBox2f(FVector2f(18, 145), FVector2f(W - 18, MapBottom() - 12));
 	return FBox2f(FVector2f(18, 156), FVector2f(RackWidth() - 16, MapBottom()));
 }
 
@@ -490,9 +501,14 @@ void SRoundScreens::BuildView(FVector& Focus, float& Distance) const
 {
 	Focus = LookAt;
 	Distance = Zoom;
-	if (!Chosen.IsValid() || ((bCompare || bGroup) && !FullBoard())) return;
+	if (!Chosen.IsValid() || (bGroup && !FullBoard())) return;
 	if (!FullBoard())
 	{
+		if (bCompare)
+		{
+			BuildFraming::CompareView(W, H, MapBottom(), MaxZoom, FShore::Middle(*Chosen), FrameRadius, RangeFill, Focus, Distance);
+			return;
+		}
 		// Keep the island still if the largest reachable ring already fits. Only back up as needed.
 		for (int32 I = 0; I < 3; ++I)
 		{
@@ -519,12 +535,13 @@ void SRoundScreens::BuildView(FVector& Focus, float& Distance) const
 SRoundScreens::FLens SRoundScreens::MakeLens() const
 {
 	FLens L;
-	const ULocalPlayer* Me = Owner.IsValid() ? Owner->GetLocalPlayer() : nullptr;
+	const APlayerController* Who = Eyes();
+	const ULocalPlayer* Me = Who ? Who->GetLocalPlayer() : nullptr;
 	FSceneViewProjectionData Data;
 	if (!Me || !Me->ViewportClient || !Me->GetProjectionData(Me->ViewportClient->Viewport, Data)) return L;
 	L.Matrix = Data.ComputeViewProjectionMatrix();
 	L.View = Data.GetConstrainedViewRect();
-	L.Scale = Owner->ViewScale();
+	L.Scale = Owner.IsValid() ? Owner->ViewScale() : Scale;
 	L.bOk = true;
 	return L;
 }
@@ -1253,14 +1270,16 @@ void SRoundScreens::Evolved(const FPainter& P) const
 
 void SRoundScreens::Fixing(const FPainter& P) const
 {
-	if (Round->RepairProgress() > 0.f)
-	{
-		const FVector2f R(W * .5f - 320, H - 64 - 128);
-		P.Plate(EPlate::Teal, R, { 640, 128 });
-		P.Text(TEXT("Fixing your car"), R + FVector2f(30, 20), EFont::Sign, 36);
-		P.Text(FString::Printf(TEXT("%d s"), FMath::CeilToInt((1.f - Round->RepairProgress()) * Round->RepairSeconds())), R + FVector2f(610, 20), EFont::Black, 40, Cream, EAlign::Right);
-		P.Bar(R + FVector2f(30, 72), { 580, 34 }, Round->RepairProgress(), Mustard, 9, true);
-	}
+	if (Round->RepairProgress() > 0.f) Underway(P, TEXT("Fixing your car"), (1.f - Round->RepairProgress()) * Round->RepairSeconds(), Round->RepairProgress());
+}
+
+void SRoundScreens::Underway(const FPainter& P, const FString& What, float SecondsLeft, float Share) const
+{
+	const FVector2f R(W * .5f - 320, H - 64 - 128);
+	P.Plate(EPlate::Teal, R, { 640, 128 });
+	P.Text(What, R + FVector2f(30, 20), EFont::Sign, FMath::Min(36.f, 36.f * 490.f / FMath::Max(Measure(What, Font(EFont::Sign, 36)).X, 1.f)));
+	P.Text(FString::Printf(TEXT("%d s"), FMath::CeilToInt(SecondsLeft)), R + FVector2f(610, 20), EFont::Black, 40, Cream, EAlign::Right);
+	P.Bar(R + FVector2f(30, 72), { 580, 34 }, Share, Mustard, 9, true);
 }
 
 void SRoundScreens::RaceSign(const FPainter& P) const
@@ -1387,8 +1406,9 @@ FVector2f SRoundScreens::Glided(FIntPoint Key, FVector2f To, float Half, float A
 
 void SRoundScreens::ChestTags(const FPainter& P) const
 {
-	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
-	const FVector Look = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
+	const APlayerCameraManager* Camera0 = Eyes() ? Eyes()->PlayerCameraManager.Get() : nullptr;
+	const FVector Eye = Camera0 ? Camera0->GetCameraLocation() : FVector::ZeroVector;
+	const FVector Look = Camera0 ? Camera0->GetCameraRotation().Vector() : FVector::ForwardVector;
 	// The closest ones first: they keep their place, and the others make way.
 	SignRoom::FArrows Room = MakeRoom();
 	Room.Placed = ChestTagBoxes;
@@ -1450,8 +1470,9 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 void SRoundScreens::SquareTags(const FPainter& P) const
 {
 	if (!TowerSquares::bWhileDriving || !Round->Car()) return;
-	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
-	const FVector Look = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
+	const APlayerCameraManager* Camera0 = Eyes() ? Eyes()->PlayerCameraManager.Get() : nullptr;
+	const FVector Eye = Camera0 ? Camera0->GetCameraLocation() : FVector::ZeroVector;
+	const FVector Look = Camera0 ? Camera0->GetCameraRotation().Vector() : FVector::ForwardVector;
 	const float From = TowerSquares::SignsFrom * 100.f;
 	SignRoom::FArrows Room = MakeRoom();
 	Room.Placed = ChestTagBoxes;
@@ -1481,8 +1502,9 @@ void SRoundScreens::Edges(const FPainter& P) const
 {
 	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; FVector2f Place; float Alpha = 1.f; bool bBoss = false; FIntPoint Key = FIntPoint(0, 0); };
 	TArray<FEdge> List;
-	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
-	const float View = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Yaw : 0.f;
+	const APlayerCameraManager* Camera0 = Eyes() ? Eyes()->PlayerCameraManager.Get() : nullptr;
+	const FVector Eye = Camera0 ? Camera0->GetCameraLocation() : FVector::ZeroVector;
+	const float View = Camera0 ? Camera0->GetCameraRotation().Yaw : 0.f;
 	const FVector Car = Round->Car()->GetActorLocation();
 	const bool bNew = EdgeGuide::bFollowCamera;
 	const FLens& L = Lens.GetValue();
@@ -1561,7 +1583,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 			Point({ Tower, Round->News.TowerHitIndex }, EdgeGuide::Body(T->GetActorLocation(), 250, 600), TEXT("edge-hit"), TEXT("enemy-surfer"), 0, TEXT("Hitting tower"), 1, true);
 	for (const FFarNews& F : Round->Crowd()->Special.FarAway())
 		if (F.Who == "Lullaby") Point({ Asleep, EdgeGuide::PlaceId(F.At) }, EdgeGuide::Body(F.At, 250, 600), TEXT("edge-warn"), EnemyIcon(F.Who), 0, F.Word, 1, false);
-	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point({ Home, 0 }, TankBody, TEXT("edge-home"), *FChallenges::Icon(Round->DriverName(), true), 0, TEXT("Repairs"), 1, false);
+	if (Owner.IsValid() && Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point({ Home, 0 }, TankBody, TEXT("edge-home"), *FChallenges::Icon(Round->DriverName(), true), 0, TEXT("Repairs"), 1, false);
 	const int32 ToChest = FCalmScreen::IsOn() ? 4 : 2;
 	if (const FChest* Best = ChestChoice.Pick(Round->Loot()->Chests(), Car, bNew))
 		Point({ Prize, EdgeGuide::PlaceId(Best->At) }, EdgeGuide::Chest(Best->At, Best->bGold), (FCalmScreen::bGoldChests || Best->bGold) ? TEXT("edge-warn") : TEXT("edge-loot"), TEXT("chest"), 0, ChestTimer(Best->bGold, Round->Loot()->SecondsLeft(*Best)), ToChest, false);
@@ -1574,6 +1596,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		Point({ Group, 0 }, EdgeGuide::Body(FVector(XY.X, XY.Y, bNew ? Round->Crowd()->Grid.HeightAt(XY) : Car.Z), 100, 220), TEXT("edge-warn"), TEXT("enemy-surfer"), ToCrowd.Count(), FString(), 3, false);
 		if (List.Num() > Known) List.Last().Alpha = ToCrowd.Shown();
 	}
+	for (const FArrowTo& To : MoreArrows) Point(To.Key, EdgeGuide::Body(To.At, To.Half, To.Tall), To.Piece, *To.Icon, 0, To.Word, To.Rank, false);
 	List.StableSort([](const FEdge& A, const FEdge& B) { return A.Rank != B.Rank ? A.Rank < B.Rank : A.Count > B.Count; });
 	TArray<FEdge> Shown;
 	FCalmScreen::FEdgeRoom Slots(FCalmScreen::IsOn() ? FCalmScreen::Arrows : 2);
@@ -2599,6 +2622,7 @@ void SRoundScreens::RangeMap(const FPainter& P, const ATowerActor& T) const
 	const float Shown = bGrowing ? FMath::Lerp(FromRadius, Current, EaseOut(float((Now - GrowthAt) / GrowSeconds))) : Current;
 	const auto Ring = [&](float Radius, bool bDashed)
 	{
+		if (!BuildFraming::LocalRadius(Radius)) return;
 		TArray<FVector2f> Points;
 		for (int32 I = 0; I <= 120; ++I)
 		{

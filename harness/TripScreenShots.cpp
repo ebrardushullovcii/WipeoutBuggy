@@ -1,0 +1,93 @@
+// Road Trip's screens and those of a normal round as web pages, to look at them side by side without Unreal: play tripscreens <repo> <out folder>, or harness/trip_screens.py for pictures.
+// The game paints, exactly as it does on the PC, and engine/SlateTape.cpp writes down what it paints.
+#include "Stage.h"
+#include "TripBot.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "LootField.h"
+#include "MenuScreens.h"
+#include "EngineUtils.h"
+#include "CalmScreen.h"
+#include "RoadTrip.h"
+#include "RoundController.h"
+#include "RoundScreens.h"
+#include "SignKit.h"
+#include "TripBook.h"
+#include "TripSettings.h"
+#include "TripTips.h"
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <unistd.h>
+
+TSharedRef<SWidget> TripScreen(ATripHud* Hud);
+
+int DrawTripScreens(const std::string& Repo, const std::string& Out)
+{
+	namespace fs = std::filesystem; fs::create_directories(Out); const std::string Art = fs::absolute(Repo).string() + "/art/";
+	const auto Look = [](const fs::path& P, const std::string& Front) { if (!fs::exists(P)) return; for (const auto& F : fs::directory_iterator(P)) if (F.path().extension() == ".png") { std::ifstream In(F.path(), std::ios::binary); unsigned char H[24]; In.read((char*)H, 24); FSlateTape::Pictures[Front + F.path().stem().string()] = { fs::absolute(F.path()).string(), H[18] * 256 + H[19], H[22] * 256 + H[23] }; } };
+	Look(Art + "screens/img/props", ""); Look(Art + "screens/img/icons", ""); Look(Art + "screens/img/drivers", "driver-"); Look(Art + "screens/cars", "car-"); Look(Art + "screens/unreal", "");
+	if (const auto Is = FSlateTape::Pictures.find("chest"); FSlateTape::Pictures.count("chest-big") == 0) Look(Art + "screens/img/props", "big-"), FSlateTape::Pictures["chest-big"] = FSlateTape::Pictures["big-chest"];
+	Look(Art + "screens/img/icons", "");
+	// The pictures on the two big cards at the end. Unreal has them in one size.
+	for (const char* N : { "attack", "late", "buggy-side", "race-start", "drive-open" }) FSlateTape::Pictures[N] = { fs::absolute(Art + "screens/img/bg/" + N + ".jpg").string(), 1600, 1000 };
+	{ std::ifstream In(Out + "/widths.txt"); for (int i = 0; i < 4; ++i) { for (float& W : FSlateTape::Wide[i]) In >> W; In >> FSlateTape::Up[i] >> FSlateTape::Down[i]; } }
+	FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo);
+	for (const char* F : { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }) FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + F + ".ttf", "");
+	const auto Save = [&](SWidget& Screen, const char* Name, const char* Behind = "drive", FVector2D Sheet = FVector2D(1920, 1080))
+	{
+		FSlateTape Tape; FSlateTape::On = &Tape; const FGeometry Geo = FGeometry::MakeRoot(FVector2f(Sheet), FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
+		// A second of the clock, so that everything is where it comes to rest.
+		for (int i = 0; i < 90; ++i) { FApp::Now_ += 1. / 60.; Screen.Tick(Geo, FApp::Now_, 1.f / 60.f); Tape.Items.clear(); Screen.OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1920, 1080), List, 0, FWidgetStyle(), true); }
+		std::ofstream F(Out + "/" + Name + ".html"); F << "<meta charset=utf-8><style>body{margin:0}"; const char* Faces[] = { "Sign", "BowlbyOne-Regular", "Bold", "BarlowSemiCondensed-Bold", "ExtraBold", "BarlowSemiCondensed-ExtraBold", "Black", "BarlowSemiCondensed-Black" };
+		for (int i = 0; i < 8; i += 2) F << "@font-face{font-family:" << Faces[i] << ";src:url(" << Art << "screens/fonts/" << Faces[i + 1] << ".ttf)}";
+		F << "</style>" << Tape.Page(*Behind ? Art + "screens/img/bg/" + Behind + ".jpg" : std::string()); FSlateTape::On = nullptr;
+	};
+	const auto Eyes = [](UWorld* W) { APlayerController* C = W->GetFirstPlayerController(); C->GetLocalPlayer()->ViewportClient = NewObject<UGameViewportClient>(W); return C; };
+	FStage::LoadMap("", TEXT("Blank")); FTripBook::Get().Pick("Car", "Buggy");
+	UWorld* W = FStage::Open(TEXT("-TripSeed=3"), 3); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
+	APlayerController* C = Eyes(W); FTripBot Bot; bool bPad = false;
+	ATripHud* Hud = W->SpawnActor<ATripHud>(); Hud->SetOwner(C); const TSharedRef<SWidget> Screen = TripScreen(Hud);
+	std::map<int, bool> Seen; int Levels = 0;
+	T->Meta.Decide = [&](const TArray<FTripCard>& Cards)
+	{
+		const int K = int(T->Meta.About()) * 10 + (T->Meta.TakesAll() ? Cards.Num() : 0);
+		const bool bMerge = T->Meta.About() == ETripPick::Merge; if (T->Meta.About() == ETripPick::Level) ++Levels;
+		if (!Seen[K] || Levels == 9)
+		{
+			const bool bAgain = Levels == 9; if (bAgain) { ++Levels; T->Pocket = Cards[0].Name; }
+			Seen[K] = true; T->SelectedCard = FMath::Min(1, Cards.Num() - 1); Save(*Screen, ("cards-" + std::to_string(K) + (bAgain ? "b" : "")).c_str()); T->Pocket = NAME_None; T->SelectedCard = 0;
+		}
+		if (bMerge) return 0; for (int32 i = 0; i < Cards.Num(); ++i) if (Cards[i].Kind == ETripCard::Stunt || Cards[i].bEvolves) return i; return 0;
+	};
+	const auto DriveTo = [&](float Until, TFunction<bool()> Now) { while (T->News.RoundSeconds < Until && !T->IsOver() && !T->bAtFinish) { T->Health = FMath::Max(T->Health, T->MaxHealth * .6f); Bot.Drive(*T, 1.f / 60.f); W->Step(1.f / 60.f); if (Now && Now()) return; } };
+	DriveTo(1.5f, nullptr); Save(*Screen, "tip-first"); DriveTo(12.f, nullptr); Save(*Screen, "tip-soon");
+	DriveTo(40.f, nullptr); Save(*Screen, "drive-early");
+	for (int i = 0; i < 7; ++i) { FTripTips::ShowNext(); Save(*Screen, ("tip-" + std::to_string(i)).c_str()); }
+	T->Meta.Souvenirs.Reset(); T->Meta.Give(*T, "HotSauce"); T->bPauseTrip = true; Save(*Screen, "pause-early"); T->bPauseTrip = false;
+	{ const TGuardValue<FString> Name(T->StopName, FString("Big duck")); const TGuardValue<float> Far(T->StopMetres, 252.f), Turn(T->StopTurn, -140.f); FCalmScreen::ShowAll(1000.f); Save(*Screen, "small-arrow", "drive", { 1000, 1080 }); T->StopTurn = -100.f; Save(*Screen, "small-arrow2", "drive", { 1000, 1000 }); T->StopTurn = -165.f; Save(*Screen, "small-arrow3", "drive", { 1920, 1080 }); FCalmScreen::ShowAll(-1.f); }
+	DriveTo(400.f, [&] { return T->Crowd()->Boss() != nullptr && T->NoticeLeft > 2.f; }); Save(*Screen, "drive-boss");
+	DriveTo(620.f, [&] { return T->News.RoundSeconds > 560.f && T->Hurts.Num() > 0 && T->Chain > 1; }); Save(*Screen, "drive-late");
+	FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-all"); FCalmScreen::ShowAll(-1.f);
+	T->bPauseTrip = true; Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-settings"); T->Pages.Settings.Close();
+	Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-ask"); T->Press(EKeys::Escape); Save(*Screen, "pause"); T->bPauseTrip = false;
+	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
+	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
+	TripSettings::bChallenges = true; const char* Names[] = { "cars", "drivers", "weapons", "shop", "goals", "records" }; T->Pages.bOpen = true;
+	for (int i = 0; i < 6; ++i) { T->Pages.Page = FTripPages::EPage(i); T->Pages.Selected = i == 0 ? 8 : 3; Save(*Screen, Names[i]); }
+	// The same moments of a normal round, to hold against the trip's.
+	if (!FStage::LoadMap(Repo + "/harness/maps", TEXT("Coast"))) return 0;
+	W = FStage::Open(TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1"), 1); ARoundGame* G = nullptr; for (TActorIterator<ARoundGame> It(W); It; ++It) G = *It;
+	ARoundController* PC = Cast<ARoundController>(Eyes(W)); if (!G || !PC) return 0;
+	const auto Play = [&](TFunction<bool()> Now, float Most) { for (float S = 0; S < Most && !G->IsOver() && !Now(); S += 1.f / 60.f) { G->Health = FMath::Max(G->Health, G->MaxHealth * .6f); W->Step(1.f / 60.f); } };
+	PC->Panel = SNew(SRoundScreens, PC); SRoundScreens& Signs = *PC->Panel; Signs.bHelp = false;
+	const TSharedRef<SMenuScreens> Menu = SNew(SMenuScreens, PC);
+	// A round for tests shows no signs, and with the menus there it has those that a player sees.
+	const auto Show = [&](const char* Name) { TGuardValue<bool> Loud(G->bQuiet, false); PC->Menus = Menu; Save(Signs, Name); PC->Menus.Reset(); };
+	Play([&] { return G->Wave() >= 4; }, 900.f); { TGuardValue Mine(G->Loot()->Decide, {}); G->Loot()->Open(); Show("round-cards"); G->Loot()->Close(); }
+	Play([&] { return G->Crowd()->Boss() != nullptr; }, 1500.f); Play([] { return false; }, 4.f); Show("round-boss"); FCalmScreen::ShowAll(1000.f); Show("round-all"); FCalmScreen::ShowAll(-1.f);
+	Menu->Open(EMenu::Pause); Save(*Menu, "round-pause");
+	{ const auto Was = G->Phase; G->Phase = ERoundPhase::Lost; Menu->PayResult(); Menu->Page = EMenu::Result; Menu->PageAt = Menu->Now; Save(*Menu, "round-wreck", "wipeout"); G->Phase = ERoundPhase::Won; Menu->bPaidOut = false; Menu->PayResult(); Menu->PageAt = Menu->Now; Save(*Menu, "round-won"); G->Phase = Was; }
+	return 0;
+}

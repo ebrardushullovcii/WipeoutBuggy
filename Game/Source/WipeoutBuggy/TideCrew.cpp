@@ -1,6 +1,7 @@
 #include "TideCrew.h"
 #include "Components/BoxComponent.h"
 #include "Components/MeshComponent.h"
+#include "CarModels.h"
 #include "Crowd.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -40,6 +41,10 @@ namespace
 	constexpr float TideKite = 620.f, TideCastleSize = 1.3f;
 	/** In the order of Tide::Cast. */
 	const TCHAR* const TideHeroNames[Tide::Heroes] = { TEXT("NanaNitro"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("ProfessorPuddle"), TEXT("Pinchy"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("AuntieGravity"), TEXT("Kevin") };
+	/** What each of them drives here, in the same order. From above nobody sees who's at the wheel, but everybody can tell a swan from a snow cat. */
+	const TCHAR* const TideHeroCars[Tide::Heroes] = { TEXT("Buggy"), TEXT("StretchLimo"), TEXT("IceCreamTruck"), TEXT("SwanBoat"), TEXT("BumperCar"), TEXT("SnowCat"), TEXT("PopcornHarvester"), TEXT("FlyingSaucer"), TEXT("Lawnmower") };
+	/** Long cars a bit smaller and tiny ones a bit bigger, so that everybody needs about the same room. */
+	float TideCarFit(int32 Hero) { return FMath::Clamp(190.f / FMath::Max(FCarModel::Of(TideHeroCars[Hero]).Box.X, 1.f), .5f, 1.5f); }
 }
 
 ATideCrew::ATideCrew()
@@ -139,10 +144,10 @@ void ATideCrew::Clear()
 		if (Round->WaterTank) Round->WaterTank->Destroy();
 		if (Round->Weapons) Round->Weapons->Destroy();
 		Round->Weapons = nullptr; Round->Surfers = nullptr; Round->Effects = nullptr; Round->WaterTank = nullptr;
-		Round->Jets.Reset(); Round->Snow.Reset();
+		// Nothing of this island may roll on into the next one, which can have fewer roads.
+		Round->Waters.Reset(); Round->Tornadoes.Reset(); Round->Jets.Reset(); Round->Snow.Reset(); Round->Drops.Reset();
 		Round = nullptr;
 	}
-	for (TPair<uint32, TObjectPtr<AActor>>& Egg : Eggs) if (Egg.Value) Egg.Value->Destroy();
 	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset();
 	Match = nullptr; Clock = 0; Turn = 0;
 	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; }
@@ -271,9 +276,11 @@ void ATideCrew::SetTowers()
 void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 {
 	const FVector Where = At(S.Pos);
+	const int32 Who = FMath::Clamp(S.Star, 0, Tide::Heroes - 1);
+	const float Big = CarSize * TideCarFit(Who);
 	if (!Shown.Car.IsValid())
 	{
-		Shown.Car = FShownCar::Make(GetWorld(), "Buggy", FName(TideHeroNames[FMath::Clamp(S.Star, 0, Tide::Heroes - 1)]), FTransform(FRotator(0, Shown.Yaw, 0), Where, FVector(CarSize)));
+		Shown.Car = FShownCar::Make(GetWorld(), TideHeroCars[Who], TideHeroNames[Who], FTransform(FRotator(0, Shown.Yaw, 0), Where, FVector(Big)));
 		Round->Effects->Foam(Where + FVector(0, 0, 60), 1.2f);
 	}
 	AActor* Car = Shown.Car.Get();
@@ -292,8 +299,8 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	if (!Shown.Name.IsNone()) Shown.Yaw += FMath::FindDeltaAngleDegrees(Shown.Yaw, Shown.Special) * FMath::Min(9.f * Dt, 1.f);
 	Shown.Jump = FMath::Max(Shown.Jump - Dt * 3.2f, 0.f);
 	const float Up = FMath::Sin(Shown.Jump * PI), Asleep = S.Asleep > 0 ? 1.f : 0.f;
-	Car->SetActorScale3D(FVector(CarSize));
-	Car->SetActorLocationAndRotation(Where + FVector(0, 0, (82.f + 60.f * Up) * CarSize + 2.f * FMath::Sin(float(Clock) * 31.f) * (1.f - Asleep)), FRotator(10.f * Up, Shown.Yaw, Asleep * 6.f));
+	Car->SetActorScale3D(FVector(Big));
+	Car->SetActorLocationAndRotation(Where + FVector(0, 0, (FCarModel::Of(TideHeroCars[Who]).HullHeight + 60.f * Up) * Big + 2.f * FMath::Sin(float(Clock) * 31.f) * (1.f - Asleep)), FRotator(10.f * Up, Shown.Yaw, Asleep * 6.f));
 }
 
 void ATideCrew::Fight(float Dt)
@@ -353,6 +360,13 @@ void ATideCrew::SetRiders(float Dt)
 	ACrowd& Crowd = *Round->Surfers;
 	++Turn;
 	const double Now = Crowd.Now;
+	// How many walk close to each of them, on foot and in the air apart.
+	TMap<unsigned, int32> Near;
+	for (const Tide::Unit& U : Match->Pack)
+	{
+		int32& N = Near.Add(U.Id, 0);
+		for (const Tide::Unit& O : Match->Pack) N += O.Way == U.Way && O.Aloft() == U.Aloft() && FMath::Abs(O.Along - U.Along) < 36.f;
+	}
 	for (const Tide::Unit& U : Match->Pack)
 	{
 		const FName Name(TideRiderNames[U.Type]);
@@ -371,7 +385,10 @@ void ATideCrew::SetRiders(float Dt)
 		FSurfer* Its = SurferOf(R);
 		if (!Its) continue;
 		FSurfer& S = *Its;
-		S.Size = R.Size * (U.Boss() ? BossSize : U.Is(Tide::Large) ? SurferSize * .7f : SurferSize); // the big ones are big enough already
+		// Those who are big already grow less, and so does everybody in a crowd. Otherwise a thick wave is one heap.
+		const float Fit = U.Boss() ? 1.f : (U.Is(Tide::Flies) ? KiteSize : U.Is(Tide::Large) ? .62f : 1.f) * FMath::Lerp(1.f, CrowdSize, FMath::Clamp((Near.FindRef(U.Id) - 1) / 5.f, 0.f, 1.f));
+		R.Fit = R.bNew ? Fit : FMath::FInterpTo(R.Fit, Fit, Dt, 2.5f);
+		S.Size = R.Size * (U.Boss() ? BossSize : SurferSize) * R.Fit;
 
 		// A tower may just have thrown him up. He comes down again wherever the match has him by then.
 		if (S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held)
@@ -405,7 +422,9 @@ void ATideCrew::SetRiders(float Dt)
 		const float High = U.Aloft() ? TideKite : 0.f;
 		S.Lift = R.bNew ? High : FMath::FInterpTo(S.Lift, High + (High > 0.f ? 50.f * FMath::Sin(float(Now) * 1.3f + S.Look * 20.f) : 0.f), Dt, High > 0.f ? 1.8f : 7.f);
 		S.Was = S.Pos;
-		S.Pos = At(U.Pos) + FVector(0, 0, S.Lift + R.Hop);
+		// The road is wider than the match uses. Only the picture spreads them out, always the same way for the same surfer.
+		const FVector Aside = FVector(-Way.Y, Way.X, 0).GetSafeNormal2D() * (U.Boss() ? 0.f : (float(U.Id * 7 % 11) / 5.f - 1.f) * Spread * Unit * FMath::Clamp((Road.Length - U.Along) / 90.f, 0.f, 1.f));
+		S.Pos = At(U.Pos) + Aside + FVector(0, 0, S.Lift + R.Hop);
 		if (R.bNew) S.Was = S.Pos;
 		S.Road = U.Way; S.Along = Metres; S.Left = (Road.Length - U.Along) * Unit / 100.f;
 		S.Health = TideUnbeaten;
@@ -551,14 +570,14 @@ void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
 			T->Build(Round, FName(TideTowerNames[Tool]), &GhostSite, INDEX_NONE);
 			Ghostly = T;
 		}
-		else Ghostly = FShownCar::Make(GetWorld(), "Buggy", FName(TideHeroNames[Tool - Tide::Kinds]), FTransform(FRotator(0, 180, 0), Here, FVector(CarSize)));
+		else Ghostly = FShownCar::Make(GetWorld(), TideHeroCars[Tool - Tide::Kinds], TideHeroNames[Tool - Tide::Kinds], FTransform(FRotator(0, 180, 0), Here, FVector(CarSize * TideCarFit(Tool - Tide::Kinds))));
 		bGhostGood = !bGood;
 	}
 	if (!Ghostly) return;
 	const FVector Here = At(Where);
 	ATowerActor* T = Cast<ATowerActor>(Ghostly);
 	if (T) T->MoveTo(FTransform(FRotator(0, TideFacing, 0), Here));
-	else Ghostly->SetActorLocation(Here + FVector(0, 0, 82.f * CarSize));
+	else Ghostly->SetActorLocation(Here + FVector(0, 0, FCarModel::Of(TideHeroCars[Tool - Tide::Kinds]).HullHeight * CarSize * TideCarFit(Tool - Tide::Kinds)));
 	if (bGood == bGhostGood) return;
 	bGhostGood = bGood;
 	if (T) { T->SetGhost(true, bGood); return; }
@@ -575,6 +594,7 @@ void ATideCrew::DrawNests()
 	TArray<FSpecialEnemies::FShow>& Shows = Round->Surfers->Special.Shows;
 	Shows.RemoveAll([Now](const FSpecialEnemies::FShow& X) { return X.Seconds == Mine || Now > X.Since + X.Seconds; });
 	TSet<unsigned> Here;
+	TArray<FTransform> Laid;
 	for (const Tide::Unit& U : Match->Pack)
 	{
 		if (U.Type != Tide::Castle && U.Type != Tide::Egg) continue;
@@ -590,23 +610,17 @@ void ATideCrew::DrawNests()
 			Shows.Add(X);
 			continue;
 		}
-		TObjectPtr<AActor>& Egg = Eggs.FindOrAdd(U.Id);
-		if (!Egg)
-		{
-			AStaticMeshActor* New = GetWorld()->SpawnActor<AStaticMeshActor>(Where, FRotator::ZeroRotator);
-			New->SetMobility(EComponentMobility::Movable);
-			New->SetActorEnableCollision(false);
-			New->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Props/Boss_Brenda_Egg.Boss_Brenda_Egg")));
-			Egg = New;
-		}
 		const float Big = SurferSize * 1.1f;
-		Egg->SetActorTransform(FTransform(FRotator(0, 0, 9.f * FMath::Sin(float(Now) * 11.f + U.Id)), Where + FVector(0, 0, 90.f * Big), FVector(Big)));
+		Eggs.Add(U.Id, Where + FVector(0, 0, 90.f * Big));
+		Laid.Add(FTransform(FRotator(0, 0, 9.f * FMath::Sin(float(Now) * 11.f + U.Id)), Where + FVector(0, 0, 90.f * Big), FVector(Big)));
 	}
+	Round->Surfers->Fresh.Staged.Reset();
+	if (Laid.Num()) Round->Surfers->Fresh.Staged.Add("Brenda_Egg", MoveTemp(Laid));
 	for (auto It = Castles.CreateIterator(); It; ++It) if (!Here.Contains(It.Key())) It.RemoveCurrent();
 	for (auto It = Eggs.CreateIterator(); It; ++It)
 	{
 		if (Here.Contains(It.Key())) continue;
-		if (It.Value()) { Round->Effects->Burst(It.Value()->GetActorLocation(), 14, 1.5f, FLinearColor(.95f, .88f, .75f), FLinearColor(1.f, .55f, .08f)); It.Value()->Destroy(); }
+		Round->Effects->Burst(It.Value(), 14, 1.5f, FLinearColor(.95f, .88f, .75f), FLinearColor(1.f, .55f, .08f));
 		It.RemoveCurrent();
 	}
 }
@@ -626,7 +640,6 @@ void ATideCrew::DrawThings()
 		case Tide::Item::Snowman: case Tide::Item::Fridge: Fx.Snowman(Where, Yaw, SurferSize); break;
 		case Tide::Item::Tornado: // slim, because from above a wide one hides who's in it
 			Fx.Tornado(Where, Wide * .36f, Wide * 2.2f, float(Clock));
-			if (Turn % 7 == 0) Fx.Ring(Where + FVector(0, 0, 40), Wide * .8f, FLinearColor(.75f, .9f, 1.f), .35f);
 			break;
 		case Tide::Item::Cloud: if (Turn % 6 == 0) Fx.Cloud(Where + FVector(0, 0, 1300), .45f); break; // each puff stays for a second
 		case Tide::Item::Wave: { FFxWave W; W.At = Where; W.Yaw = Yaw; W.Size = Wide / 420.f; W.Rise = FMath::Min(1.f, 3.f * X.Life / FMath::Max(X.Total, .1f)); Fx.Wave(W); break; }
@@ -662,6 +675,7 @@ void ATideCrew::Draw(float Dt)
 	Round->WaterTank->Animate(Dt, *Round, &View);
 	DrawNests();
 	Round->Surfers->Draw(Dt);
+	Round->Tornadoes.Reset(); // the match has its own, and DrawThings draws those
 	Round->DrawWater();
 	DrawThings();
 	Round->Effects->Draw();
@@ -670,10 +684,13 @@ void ATideCrew::Draw(float Dt)
 void ATideCrew::Tuning(FTunePage& P)
 {
 	P.Number(TEXT("Surfers, times their real size"), TEXT("x"), "TideSurferSize", .1, 1, 8, 1, [] { return double(SurferSize); }, [](double V) { SurferSize = float(V); }).Starts(4.4);
+	P.Number(TEXT("Surfers in a crowd, compared to one alone"), TEXT("%"), "TideCrowdSize", 5, 20, 100, 0, [] { return double(CrowdSize) * 100.; }, [](double V) { CrowdSize = float(V / 100.); }).Starts(60);
+	P.Number(TEXT("Kite flyers, compared to the others"), TEXT("%"), "TideKiteSize", 5, 10, 100, 0, [] { return double(KiteSize) * 100.; }, [](double V) { KiteSize = float(V / 100.); }).Starts(45);
+	P.Number(TEXT("Surfers spread to each side of the road"), TEXT("m"), "TideSpread", .1, 0, 4, 1, [] { return double(Spread) * .12; }, [](double V) { Spread = float(V / .12); }).Starts(1.2);
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 5, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.2);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.15);
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);
-	P.Number(TEXT("Heroes' buggies, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
+	P.Number(TEXT("Heroes' cars, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);
 	P.Switch(TEXT("Towers shoot in 3D"), "TideShots", [] { return bTowerShots; }, [](bool b) { bTowerShots = b; }).Starts(1);

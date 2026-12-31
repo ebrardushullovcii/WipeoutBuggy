@@ -13,6 +13,7 @@
 #include "HomeCars.h"
 #include "NewCarLooks.h"
 #include "PropArt.h"
+#include "RaceRival.h"
 #include "RoundGame.h"
 #include "TowTower.h"
 #include "TowerActor.h"
@@ -385,20 +386,22 @@ void FNewCars::Rang(ARoundGame& Round)
 bool FNewCars::DropBale(ARoundGame& Round) { FNewCarTrick* T = Round.Trick.Newer(); return T && T->DropBale(Round); }
 
 /** Called first by ABuggyPawn::HitBody. True when it bounced, so the car doesn't also slide along what it hit. */
-bool ABuggyPawn::Bounce(const FVector& Away)
+bool ABuggyPawn::Bounce(const FVector& Away, const AActor* Off)
 {
 	if (Shape->Name != NewCars::Bumper || bHeld) return false;
 	const FVector2f Wall = FVector2f(Away.X, Away.Y).GetSafeNormal();
 	const float Now = GetWorld()->GetTimeSeconds();
 	// How fast it was before the wall. By the time anybody hears about a hit, physics has already taken that speed away.
-	const FVector V = State.Velocity;
+	// A rival isn't a wall: they drive too, so only the difference between the two counts. Off a wall the car would be thrown back from a rival right ahead at nearly its whole speed.
+	const ARaceRival* Rival = FNewCars::bRivalsAreWalls ? nullptr : Cast<ARaceRival>(Off);
+	const FVector Their = Rival ? Rival->GetState().Velocity : FVector::ZeroVector, V = State.Velocity - Their;
 	const float Into = -(float(V.X) * Wall.X + float(V.Y) * Wall.Y);
 	// The ground and gentle slopes aren't walls. And one bump is one bump, however long they touch.
 	if (Away.Z > .55 || Wall.IsNearlyZero() || Into < FNewCars::BounceFrom * 100.f || Now < BounceRest) return false;
 	BounceRest = Now + .22f;
 	const float Speed = V.Size2D();
-	const FVector2f Back = (FVector2f(V.X, V.Y) + Wall * (2.f * Into)).GetSafeNormal() * Speed * FNewCars::BounceKeep;
-	Hull->SetPhysicsLinearVelocity(FVector(Back.X, Back.Y, FMath::Max(V.Z, 60.)));
+	const FVector2f Back = (FVector2f(V.X, V.Y) + Wall * (2.f * Into)).GetSafeNormal() * Speed * (Rival ? FNewCars::RivalKeep : FNewCars::BounceKeep) + FVector2f(Their.X, Their.Y);
+	Hull->SetPhysicsLinearVelocity(FVector(Back.X, Back.Y, FMath::Max(State.Velocity.Z, 60.)));
 	// The nose comes round to the new way, or at least half of it when it hit head-on. Backwards is fine too, it's a bumper car.
 	const FVector Nose = GetActorForwardVector();
 	const float Turn = FMath::FindDeltaAngleDegrees(FMath::RadiansToDegrees(FMath::Atan2(Nose.Y, Nose.X)), FMath::RadiansToDegrees(FMath::Atan2(Back.Y, Back.X)));

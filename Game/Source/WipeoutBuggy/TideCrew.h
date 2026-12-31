@@ -41,7 +41,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 4.4f, BossSize = 1.2f, TowerSize = 1.15f, CarSize = 3.f, TankSize = .55f;
+	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.15f, CarSize = 3.f, TankSize = .55f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	static inline bool bWipeouts = true, bTowerShots = true;
@@ -62,7 +62,7 @@ private:
 	struct FRiderShown
 	{
 		int32 Id = 0;
-		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f;
+		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Fit = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f;
 		uint32 Seen = 0;
 		bool bNew = true;
 	};
@@ -97,7 +97,7 @@ private:
 	int32 GhostTool = -1;
 	bool bGhostGood = false;
 	/** Brenda's eggs, by the number the match gave them. */
-	UPROPERTY() TMap<uint32, TObjectPtr<AActor>> Eggs;
+	TMap<uint32, FVector> Eggs;
 	TMap<unsigned, double> Castles;
 	int32 Life = 0;
 	uint32 Turn = 0;
