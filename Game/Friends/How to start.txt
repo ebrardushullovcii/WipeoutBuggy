@@ -1,95 +1,114 @@
-WIPEOUT BUGGY: HOW TO START
+WIPEOUT BUGGY — READ ME FIRST
+=============================
 
-1. Unpack the zip first. Right-click it, choose "Extract All..." and then "Extract".
-   The game doesn't start from inside the zip.
-
-2. Open the new folder and double-click "WipeoutBuggy".
-   Leave all the other files where they are. The game needs them.
-
-3. Windows may now say "Windows protected your PC".
-   It says that about every program it hasn't seen often, and this one is new.
-   If you got the game directly from a friend, click "More info" and then "Run anyway".
-
-The first start can take longer than later ones.
-
-[needs Game/Source/WipeoutBuggy/FirstStart.cpp]
-The first time you start it, the game picks a picture quality for your computer.
-You can change it under Settings, Picture.
+Drive a cartoon-weaponized buggy through absurd floods of surfers to keep your
+water tank from bursting, pausing anytime to drop and upgrade towers along the
+roads. Beat maps to unlock wild arcade races, new cars, and silly upgrades.
 
 
-HOW TO DRIVE
+HOW TO START
+------------
+1. Unzip the whole folder first: right-click the zip, pick "Extract All...",
+   and click "Extract" (Desktop or C:\Games is ideal — don't run from inside
+   the zip).
+2. Open the extracted folder and double-click "WipeoutBuggy.exe" (leave all
+   the other files right where they are).
+3. Windows may show "Windows protected your PC" the first time because this
+   build isn't signed. Click "More info", then "Run anyway".
 
-Keep the surfers away from the tank. Ram them and drive through chests for
-upgrades. The buggy's squirt gun fires on its own. Purple stars give you XP
-to spend on towers. Press B on the keyboard or Y on a gamepad to pause and build.
+The very first launch takes a little longer while the game checks your PC and
+picks a starting picture quality automatically.
 
-The arrow keys drive the car on every keyboard, and so do W, A, S and D.
-If your keyboard has those letters in other places, like a French one, use the
-arrow keys, or pick your own keys under Settings, Buttons. A Windows XInput gamepad works too.
-For different button labels, choose Settings, Driving, Gamepad buttons show,
-then Positions. Reset this page on Buttons brings the original controls back.
-
-For less flashing and no race motion blur, choose Settings, Comfort, Flashing
-and motion, then Calm. Some effects still flash. Screen shake and Keep the
-horizon level are separate controls on that page.
-
-
-WHAT YOU NEED
-
-Windows 10 or 11 and a graphics card with full DirectX 12.
-If the game complains about the graphics card, or the picture looks broken,
-get the newest driver from NVIDIA, AMD or Intel first. That often helps.
-
-
-SOMETHING IS WRONG, ANNOYING OR GREAT?
-
-Press F3 while you play. The game takes a picture and asks for a few words.
-Press Enter, and a zip called "Wipeout Buggy problem" is on your desktop.
-Send that zip to whoever gave you the game.
-
-The game never sends anything by itself. The zip holds the picture, your words,
-that round, your game settings and what kind of computer you have. Your Windows
-user name, your computer's name and your folders are taken out. The first file in
-the zip lists everything.
-
-Did the game close by itself? Start it again and press F3. Why it closed is in
-that zip too.
+Needs Windows 10/11 and DirectX 12. If anything stops it starting:
+- "VCRUNTIME140.dll" missing: run Engine\Extras\Redist\en-us\vc_redist.x64.exe
+  (from Microsoft), then try again.
+- "Already running": check your taskbar — you probably double-clicked twice.
+- Black or blank after you changed a screen setting: wait 10 seconds without
+  pressing anything, and the game goes back by itself.
+- "Smart App Control blocked an app" (no "Run anyway" button) or an antivirus
+  grabbed a file: don't disable your Windows protection, just tell whoever
+  gave you the game.
+- Nothing happens at all: check that you unzipped everything, and not into a
+  folder that sits very deep. The desktop is a good place.
 
 
-IF IT DOESN'T START
+CONTROLS  (Keyboard / Gamepad)
+------------------------------
+Drive, brake & reverse      W, S (or Arrow keys)      RT / LT
+Steer                       A, D (or Arrow keys)      Left stick
+Boost                       Shift                     A
+Brake & drift               Space                     B  (RB in races too)
+Build & upgrade towers      B  (pauses the fight)     Y
+Throw items (hold to aim,   Left / Right mouse or     LB / RB
+  tap to drop behind you)   Q / E  (aim: Mouse)       (aim: Right stick)
+Use item (in a race)        E or mouse button         Y or LB
+Car trick (e.g. crowd surf) F                         R3 (press right stick)
+Flip in the air (big jumps) Hold W or S               Hold RT or LT
+Look / camera / behind      Mouse / C / hold X        Right stick / D-pad ↓ / X
+Show all HUD signs          Hold Tab                  D-pad left
+Next wave / Back on track   Enter  /  R               View  /  D-pad up
+Pause & settings            Esc                       Menu
 
-- A new screen setting gives you a blank picture: wait 10 seconds without
-  pressing anything. If you still cannot see the game, close with Alt+F4.
-  Open the unpacked folder, type cmd in its address bar, press Enter, then type
-  WipeoutBuggy.exe -windowed -ResX=1280 -ResY=720
-  Press Enter. Choose a working screen mode in Settings, Picture and keep it.
-- The game cannot save: check free space and whether Windows lets you write
-  to the save folder shown below. Keep the game open while you fix it so it
-  can try again.
-- Windows only shows "Smart App Control blocked an app", with no "Run anyway":
-  this Windows blocks all programs it doesn't know, and it can't make an
-  exception for one game. Please don't turn off your protection just for this.
-  Tell whoever gave you the game.
-- Your virus scanner took a file away: tell whoever gave you the game what it said.
-- It says that "VCRUNTIME140.dll" or a similar file is missing: open the folders
-  "Engine", "Extras", "Redist" and "en-us", and start "vc_redist.x64".
-  It comes from Microsoft. Then start the game again.
-- It says "Wipeout Buggy is already running": it is, from an earlier double-click.
-  Look for it in the taskbar at the bottom of the screen.
-- Nothing happens at all: check that you unpacked the whole zip, and that the
-  folder isn't somewhere very deep. The desktop is a good place.
+Alt+Enter switches fullscreen/window; Alt+F4 quits. Arrow keys work on every
+keyboard layout, and you can remap buttons anytime under Settings -> Buttons.
+Less flashing and no race blur: Settings -> Comfort -> Flashing and motion ->
+Calm. Some effects still flash.
 
 
-A NEW VERSION, OR DONE PLAYING
+THREE TIPS FOR YOUR FIRST ROUND
+-------------------------------
+1. Max out one weapon first. Your buggy starts with a squirt gun that fires on
+   its own at the nearest surfer; drive over chests for upgrades, and finishing
+   one weapon beats juggling five weak ones. (The 5-wave tutorial takes ~7 min
+   — play it or skip it, you get the same starter points either way.)
+2. Pause often to build, and let towers upgrade themselves. Grab purple XP
+   stars, press B (or Y) to pause and place towers beside the roads (watch for
+   colored special squares!), and right-click upgrade steps (X on pad) to set
+   goals so towers spend their own earned XP first.
+3. Drift and flip for free boost, and visit the garage. Drifts and landed flips
+   refill your boost bar. Battered buggy? Pull into the garage under the water
+   tank for a quick fix — and park beside a knocked-out tower for 3 seconds to
+   patch it up for free.
 
-New version: unpack it into its own folder and delete the old one.
-What you've unlocked stays, because it isn't kept in the game's folder.
 
-To remove everything: delete the game's folder. What you've unlocked is in
-%LOCALAPPDATA%\WipeoutBuggyFriends
-Copy that line into the address bar of a folder window to get there, and delete
+IF IT STUTTERS (ESPECIALLY ON AN OLDER LAPTOP)
+----------------------------------------------
+Open Settings -> Picture and try:
+  Picture quality: Fast   |   Render size: 75%   |   Frame limit: 60
+
+That keeps edges crisp and frame rates smooth on older machines. One tradeoff:
+"Fast" caps surfers on screen at once (600 instead of 950) to save your CPU.
+Want the full crazy crowd instead? Pick Picture quality "Low" and keep Render
+size at 75% and Frame limit at 60. Updating your NVIDIA, AMD, or Intel driver
+also fixes most graphical quirks.
+
+
+SPOT A BUG OR SOMETHING HILARIOUS? PRESS F3
+-------------------------------------------
+Press F3 anytime while playing. The game snaps a screenshot, asks for a few
+words (Tab switches between Problem / Annoying / Great / Idea; Enter saves;
+Esc skips typing), and puts a zip named "Wipeout Buggy problem ..." right on
+your desktop so you can send it to whoever gave you the game.
+
+Nothing is EVER sent automatically. Your Windows user name, computer name, and
+folder paths are stripped out, and "what-is-in-here.txt" inside lists every
+file. If the game crashed, just start it again and press F3 — the crash report
+goes in the zip too.
+
+
+SAVES, UPDATES, AND REMOVING THE GAME
+-------------------------------------
+Your save and settings live outside the game folder at:
+  %LOCALAPPDATA%\WipeoutBuggyFriends
+
+If the game says it can't save, keep it open and make some free space. It
+tries again by itself.
+
+To update: unzip the new version into a fresh folder and delete the old one —
+your unlocks stay safe.
+To uninstall completely: delete the game folder, then paste
+%LOCALAPPDATA%\WipeoutBuggyFriends into File Explorer's address bar and delete
 that folder too.
 
-
-Please don't pass the game on or put it online. It's a test version.
-Who made what is in "Credits.txt".
+Please don't share the zip or upload it online — it's a private test build for
+friends. Credits and licenses are in "Credits.txt" and the "Licenses" folder.
