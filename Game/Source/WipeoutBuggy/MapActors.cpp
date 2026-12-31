@@ -153,7 +153,7 @@ void AGeyser::Tick(float Dt)
 	}
 	else Debt = 0.f;
 	ABuggyPawn* Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
-	if (!Car || Cooldown > 0.f) return;
+	if (!Car || !Car->IsFree() || Cooldown > 0.f) return;
 	const FVector To = Car->GetActorLocation() - GetActorLocation();
 	if (To.Size2D() < Radius && To.Z > -100.f && To.Z < 260.f)
 	{

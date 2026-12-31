@@ -5160,6 +5160,57 @@ namespace
 		Expect(!Round->bInGarage && !Car->bHeld, "garage must not grab a flying car");
 	}
 
+	static void TestHeldCarBlocksTrickAndGeyserAndShortHopClearsLaunch()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 7705, "trick_geyser_launch");
+		if (!World || !Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.2f);
+		Round->Crowd()->Clear();
+
+		// 1. Pressing a car trick while the car is held must be refused (must not start CrowdSurf / ParasolBrake / etc.).
+		const FVector At = Car->GetActorLocation();
+		Car->HoldAt(At);
+		StepWorld(World, 0.05f);
+		Expect(!Round->Trick.Press(*Round) && !Round->Trick.IsOn(), "car trick must not activate while car is held");
+
+		// 2. An AGeyser under a held car must not launch it.
+		AGeyser* Geyser = World->SpawnActor<AGeyser>();
+		Geyser->SetActorLocation(At);
+		Geyser->Cooldown = 0.f;
+		StepWorld(World, 0.1f);
+		Expect(Geyser->Cooldown <= 0.f, "geyser must not launch a held car");
+		Geyser->Destroy();
+		Car->LetGo();
+
+		// 3. A short hop (AirTime <= 0.8s) after a GiantFan wind-tunnel launch must clear LaunchedBy,
+		// so an unrelated later jump does not detonate LaunchBlastDamage.
+		ATowerActor* Fan = Round->Build(0, "GiantFan");
+		Expect(Fan != nullptr, "built GiantFan");
+		if (!Fan) return;
+		while (Fan->Tier[1] < 4 && Fan->CanUpgrade(1)) Fan->Upgrade(1);
+		Expect(Fan->Stat("LaunchBlastDamage") > 0.f, "GiantFan upgraded to Tailwind 4 (LaunchBlastDamage > 0)");
+		Round->LaunchedBy = Fan->Index;
+
+		FBuggyLanding ShortHop;
+		ShortHop.AirTime = 0.4f;
+		Round->CarLanded(ShortHop, 0.f);
+		Expect(Round->LaunchedBy == INDEX_NONE, "short hop after wind-tunnel launch must clear LaunchedBy");
+
+		// Spawn a surfer right next to the car and simulate an unrelated later big jump.
+		FSurfer& Near = Round->Crowd()->Spawn("Surfer", 0, 10.f, 0.f, 1.f, 1.f);
+		Near.Pos = Near.Was = At;
+		Near.Health = Near.MaxHealth = 5000.f;
+		const int32 NearId = Near.Id;
+		FBuggyLanding LaterJump;
+		LaterJump.AirTime = 1.5f;
+		Round->CarLanded(LaterJump, 0.f);
+		const FSurfer* After = Round->Crowd()->Find(NearId, true);
+		Expect(After && FMath::IsNearlyEqual(After->Health, After->MaxHealth, 0.01f),
+			"unrelated later jump must not trigger stale GiantFan LaunchBlastDamage");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5307,6 +5358,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "forget_tower_remaps_ice_and_specials", TestForgetTowerRemapsIceAndSpecials },
 		{ "held_or_wrecked_car_no_recover", TestHeldOrWreckedCarDoesNotRecover },
 		{ "whistler_rescue_and_garage_hold", TestWhistlerRescueAndGarageHold },
+		{ "held_car_trick_geyser_and_short_hop", TestHeldCarBlocksTrickAndGeyserAndShortHopClearsLaunch },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

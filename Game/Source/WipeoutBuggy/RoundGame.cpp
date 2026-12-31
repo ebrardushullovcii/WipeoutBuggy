@@ -1453,16 +1453,19 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	Weapons->CarLanded(L.AirTime);
 	Trick.Landed(*this, L);
 	++News.Landings; News.LastAir = L.AirTime;
-	if (LaunchedBy != INDEX_NONE && L.AirTime > 0.8f)
+	if (LaunchedBy != INDEX_NONE)
 	{
-		// Out of the wind tunnel comes a landing nobody forgets.
-		if (const ATowerActor* T = Tower(LaunchedBy))
+		if (L.AirTime > 0.8f)
 		{
-			const FVector At = Buggy->GetActorLocation();
-			const float R = T->Stat("LaunchBlastRadius", 10.f) * 100.f;
-			for (FSurfer* S : Surfers->Gather(FVector2f(At.X, At.Y), R)) Surfers->Hurt(*S, T->Stat("LaunchBlastDamage"), { LaunchedBy, NAME_None });
-			Effects->Ring(At, R, FLinearColor(0.9f, 0.98f, 1.f), 0.45f); Effects->Splash(At, 1.8f); Effects->Foam(At, 1.4f);
-			Noise("CannonSplash", At, 1.4f);
+			// Out of the wind tunnel comes a landing nobody forgets.
+			if (const ATowerActor* T = Tower(LaunchedBy))
+			{
+				const FVector At = Buggy->GetActorLocation();
+				const float R = T->Stat("LaunchBlastRadius", 10.f) * 100.f;
+				for (FSurfer* S : Surfers->Gather(FVector2f(At.X, At.Y), R)) Surfers->Hurt(*S, T->Stat("LaunchBlastDamage"), { LaunchedBy, NAME_None });
+				Effects->Ring(At, R, FLinearColor(0.9f, 0.98f, 1.f), 0.45f); Effects->Splash(At, 1.8f); Effects->Foam(At, 1.4f);
+				Noise("CannonSplash", At, 1.4f);
+			}
 		}
 		LaunchedBy = INDEX_NONE;
 	}
@@ -1555,7 +1558,7 @@ void ARoundGame::TowersHelpCar(float Dt)
 				Noise2D("FanCircus");
 			}
 		}
-		if (T->Stat("LaunchSpeed") > 0.f && Away < 4.2f && Buggy->GetState().GroundedWheels > 1 && Buggy->GetState().Velocity.Size2D() > 500.f && T->Every("launch", T->Stat("LaunchEvery")))
+		if (T->Stat("LaunchSpeed") > 0.f && Away < 4.2f && Buggy->IsFree() && Buggy->GetState().GroundedWheels > 1 && Buggy->GetState().Velocity.Size2D() > 500.f && T->Every("launch", T->Stat("LaunchEvery")))
 		{
 			// Driving through the tunnel shoots the car out the way it was going.
 			const FVector Way = Buggy->GetState().Velocity.GetSafeNormal2D();
