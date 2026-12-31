@@ -591,7 +591,7 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	if (Owner->Menu() && !Round->IsBuilding() && !Round->IsPicking())
 	{
 		// The player's own HUD size, as far as the wave sign stays clear of the tank.
-		const float Full = W, FullH = H, K = FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
+		const float Full = W, FullH = H, K = Fingers::Used() ? 1.f : FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f)); // a phone's signs have fixed places
 		Me->W = Full / K; Me->H = FullH / K; Me->HudScale = K;
 		FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
 		Me->Drive(Q);
@@ -604,7 +604,7 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 		const float K = FMath::Max(Owner->ViewScale(), .01f);
 		const FMargin S = Fingers::Safe();
 		const FVector2f Room(W - (S.Left + S.Right) / K, H - (S.Top + S.Bottom * .5f) / K);
-		Me->PickFit = FMath::Min(Room.Y / Loot.PhoneHigh(), Room.X / 1580.f);
+		Me->PickFit = FMath::Min(Room.Y / Loot.PhoneHigh(), Room.X / Loot.PhoneLeast());
 		Me->PickAt = FVector2f(S.Left, S.Top) / K; Me->PickSize = Room / PickFit;
 		Sign::SheetSize = PickSize;
 		Sign::SheetRim = FMargin(S.Left / K / PickFit, S.Top / K / PickFit, S.Right / K / PickFit, S.Bottom * .5f / K / PickFit);
@@ -655,7 +655,8 @@ void SRoundScreens::Drive(FPainter& P)
 	SignsCovered = MoveTemp(SignsCover); SignsCover.Reset();
 	bHelpCovers = bHelp && !Fingers::Used() && HelpFade > .05f && !FSpeedLab::bHideHudChests;
 	LearnedWide = TallyWide = 0.f; ChestTagBoxes.Reset(); MarkedBosses.Reset(); NoteLow = 0.f;
-	if (bFew) DriveCalm(P);
+	if (Fingers::Used()) DrivePhone(P);
+	else if (bFew) DriveCalm(P);
 	else
 	{
 		if (!FSpeedLab::bHideHudWave) WaveSign(P);
@@ -786,14 +787,14 @@ void SRoundScreens::TankBar(const FPainter& P0) const
 		for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.LineSame(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
 	}
 	else for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.Line(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
-	P.Text(TEXT("HIGH TIDE"), B + FVector2f(46, 16), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
+	if (!Fingers::Used()) P.Text(TEXT("HIGH TIDE"), B + FVector2f(46, 16), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
 	P.Text(FString::Printf(TEXT("%d%%"), FMath::CeilToInt(ShownTank * 100.f - .01f)), B + FVector2f(424, 4), EFont::Black, 46, Cream, EAlign::Right, 5);
 	static const TCHAR* Faces[] = { TEXT("tank-face-calm"), TEXT("tank-face-worried"), TEXT("tank-face-crying") };
 	P.Piece(Faces[FMath::Clamp(Mood, 0, 2)], At, { 198, 133 });
 	if (Mood == 2)
 	{
 		P.Plate(EPlate::Red, { W * .5f - 215.f, 170 }, { 430, 52 });
-		P.Text(TEXT("TANK IS LEAKING!"), { W * .5f, 179 }, EFont::Sign, 28, Cream, EAlign::Center);
+		P.Text(TEXT("TANK IS LEAKING!"), { W * .5f, Fingers::Used() ? 171.f : 179.f }, EFont::Sign, Fingers::Used() ? 40 : 28, Cream, EAlign::Center);
 	}
 }
 
@@ -807,7 +808,8 @@ void SRoundScreens::BossBar(const FPainter& P)
 	Reaches(324.f, At.Y + 100.f); // his picture sticks out
 	Covers({ W * .5f - 324.f, At.Y }, { 648.f, 100.f });
 	P.Plate(EPlate::Navy, At, { 620, 88 });
-	P.Text(B->Info->DisplayName, At + FVector2f(104, 9), EFont::Sign, 30);
+	if (Fingers::Used()) P.Text(B->Info->DisplayName, At + FVector2f(108, -6), EFont::Sign, FMath::Min(42.f, 42.f * 480.f / FMath::Max(Measure(B->Info->DisplayName, Font(EFont::Sign, 42)).X, 1.f)), Cream, EAlign::Left, 5);
+	else P.Text(B->Info->DisplayName, At + FVector2f(104, 9), EFont::Sign, 30);
 	P.Fill(At + FVector2f(100, 46), { 502, 34 }, Ink, 9);
 	P.Fill(At + FVector2f(104, 50), { 494.f * ShownBoss, 26 }, Red, 7);
 	if (ShownBoss > .02f) P.Fill(At + FVector2f(101 + 494.f * ShownBoss, 50), { 5, 26 }, Cream);

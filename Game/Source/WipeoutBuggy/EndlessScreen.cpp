@@ -254,14 +254,14 @@ int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	const float Full = W, FullH = H, K = Owner->Menu() ? FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f)) : 1.f;
 	Me->W = Full / K; Me->H = FullH / K;
 	const FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
-	if (E->CanSwap() && Round->GetPhase() == ERoundPhase::Ready)
+	if (E->CanSwap() && !Fingers::Used() && Round->GetPhase() == ERoundPhase::Ready)
 	{
 		// As small as the sign it hangs beside
 		const FPainter Small = Q.Group({ 0, 0 }, { W, H }, FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f, 0.f, { .5f, 0.f });
 		Me->PaintButton(Small);
 		Q.Layer = Small.Layer;
 	}
-	if (!FSpeedLab::bNoNumbers) Me->PaintShout(Q);
+	if (!FSpeedLab::bNoNumbers && !Fingers::Used()) Me->PaintShout(Q);
 	Me->W = Full; Me->H = FullH;
 	return Q.Layer + 1;
 }

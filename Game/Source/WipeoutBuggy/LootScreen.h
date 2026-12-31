@@ -25,7 +25,10 @@ public:
 	double HeldSince = 0;
 	bool IsLooking(double At) const { return HeldSince > 0 && At - HeldSince > .45; }
 	/** How high the page is on a phone. Less means bigger. */
-	float PhoneHigh() const { return Step == EStep::Merge ? 1040.f : 880.f; }
+	float PhoneHigh() const { return Step == EStep::Merge ? 1040.f : IsShort() ? 745.f : 880.f; }
+	float PhoneLeast() const { return IsShort() ? 1450.f : 1580.f; }
+	/** On a phone the three cards only say what counts, twice as easy to read. Holding a finger on the page brings the rest. */
+	bool IsShort() const;
 	void Reset() { HeldSince = 0; Step = EStep::Closed; bThrowing = bAgain = bAlways = false; Newest = INDEX_NONE; NewestSince = 0; Gone.Reset(); }
 
 	/** Six weapons and six effects, bottom right. The slot a sign would fill glows. */

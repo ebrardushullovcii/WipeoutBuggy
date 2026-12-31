@@ -212,7 +212,10 @@ void SMenuScreens::Shell(FPainter& P)
 	if (!bShop)
 	{
 		const FString Where = Page == EMenu::Towers ? FString(TEXT("Towers for ")) + TitleOf(Pick.Map) : Page == EMenu::Hard ? TitleOf(Pick.Map) : FString(TEXT("Choose a map"));
-		Fitted(P, Where, { W * .5f, 24 }, W - 690, EFont::Sign, 52, Mustard, EAlign::Center, 6);
+		const bool bTowers = bTouch && Page == EMenu::Map && Me().CanUse("Map", Maps[ShownMap].Name) && ShownRace.IsNone();
+		if (bTowers) Button(P, "MyTowers", EPlate::Navy, { W - 588, 14 }, { 274, 90 }, TEXT("Towers"), 30, [this] { PickMap(Maps[ShownMap].Name); Keep(); Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); }, nullptr, true);
+		if (bTouch && Page == EMenu::Map) Fitted(P, Where, { 310, 24 }, W - 920, EFont::Sign, 50, Mustard, EAlign::Left, 6);
+		else Fitted(P, Where, { W * .5f, 24 }, W - 690, EFont::Sign, 52, Mustard, EAlign::Center, 6);
 		if (Page != EMenu::Hard) Button(P, "Garage", EPlate::Navy, { W - 300, bTouch ? 14.f : 30.f }, { 270, bTouch ? 90.f : 66.f }, TEXT("Garage"), 30, [this] { GarageDoor(); }, nullptr, true);
 		return;
 	}
@@ -848,6 +851,8 @@ void SMenuScreens::ChooseLevel(int32 Which)
 	Pick.Difficulty = Difficulties[Which];
 	Sound(TEXT("pick_difficulty"), 3, Which + 1);
 	Keep();
+	// A finger that picks how hard wants to play. Towers, car and driver are the last ones, and each has its button on the map page.
+	if (Fingers::Used() && Pick.Towers.Num() && Pick.Towers.Num() <= Me().TowerSpots()) { StartRound(); return; }
 	Open(EMenu::Towers);
 }
 
