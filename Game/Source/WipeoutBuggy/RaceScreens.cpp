@@ -134,7 +134,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (Fingers::Used() && (Settings.IsOpen() || bStopped || bResult))
 	{
 		int32 VX = 0, VY = 0; if (Owner.IsValid()) Owner->GetViewportSize(VX, VY);
-		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 1080.f : bStopped ? 820.f : 1000.f, Settings.IsOpen() ? 1920.f : 1400.f);
+		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 860.f : bStopped ? 820.f : 1000.f, Settings.IsOpen() ? 1660.f : 1400.f);
 		SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 		const FVector2f Full(W, H);
 		FPainter Q = Sheet.Painter(P);
@@ -787,5 +787,12 @@ void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
 	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
 	MouseMoved(Pixels * (1080.f / FMath::Max(Y, 1)));
+	if (Settings.IsOpen())
+	{
+		// Nothing scrolls there, so a press counts at once and sliders follow the finger.
+		if (Type == ETouchType::Began) SettingsInput(EKeys::LeftMouseButton, IE_Pressed); else if (Type == ETouchType::Ended) SettingsInput(EKeys::LeftMouseButton, IE_Released);
+		bFingerMoved = true; // the page behind it must not hear the rest of this finger
+		return;
+	}
 	if (Type == ETouchType::Ended && !bFingerMoved) { if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
 }

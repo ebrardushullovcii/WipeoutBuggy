@@ -380,7 +380,8 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	const FKeyName KeyReset = FGameSettings::Get().Hint(EAct::ResetPage);
 	if (!bOpen) return;
 	// Match the title menu on 16:10 laptops. Otherwise the preview covers the right-hand arrows.
-	Fit = FMath::Clamp(InW / 1920.f, .01f, 1.f);
+	const bool bTouch = Fingers::Used(); // its sheet already has the right size
+	Fit = bTouch ? 1.f : FMath::Clamp(InW / 1920.f, .01f, 1.f);
 	W = InW / Fit; H = InH / Fit;
 	FPainter P = Whole.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
@@ -394,7 +395,15 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	Button(P, "Reset", EPlate::Cream, { L.X + 28, L.Y + Size.Y - 90 }, { 358, 64 }, Page == ButtonPage ? TEXT("Reset all buttons") : TEXT("Reset this page"), 26, [this] { AskReset(); }, KeyReset, true, true);
 	const bool bUnsaved = FGameSettings::Get().bUnsaved;
 	P.Text(bUnsaved ? TEXT("Can't save. Check space and permissions.") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
-	Preview(P, Here);
+	if (bTouch)
+	{
+		// Beside the wide rows there is only room for a small one.
+		constexpr float K = .68f;
+		FPainter Small = P.Group({ 1140.f - K * (W - 774.f), 132.f - K * 132.f }, { W, H }, K, 0.f, { 0, 0 });
+		Preview(Small, Here);
+		P.Layer = Small.Layer;
+	}
+	else Preview(P, Here);
 	if (Page == ButtonPage) ControlsPage::StyleButton(P, Spots, W,
 		[this](FName Id, FVector2f At, FVector2f Box, TFunction<void()> Action) { Add(Id, At, Box, MoveTemp(Action), true); },
 		[this] { FGameSettings& Options = FGameSettings::Get(); Options.Set("sym", (Options.Num("sym") + 1) % Options.Row("sym")->Options.Num(), World()); });
