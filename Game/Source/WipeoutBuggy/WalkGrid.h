@@ -86,7 +86,7 @@ private:
 	struct FWays { FLayer Rough; TArray<uint16> Far[Gates]; FVector2f At[Gates]; };
 
 	void Dry(int32 Stage);
-	static TSharedPtr<FWays> FindWays(const FLayer& From, const TArray<uint16>& ToTank, const FVector2f& Tank);
+	static TSharedPtr<FWays> FindWays(const FLayer& From, const FVector2f& Tank);
 	void Wait() { if (Work.IsValid()) Work.Wait(); }
 
 	FLayer Fine;

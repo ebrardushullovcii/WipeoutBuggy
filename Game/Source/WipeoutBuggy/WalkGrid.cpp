@@ -258,7 +258,7 @@ void FWalkGrid::UseWave(int32 Wave)
 	Now = Want;
 	Dry(Now);
 	// The thread works on its own copy. Until it's done, everybody keeps using the ways from before.
-	Work = UE::Tasks::Launch(TEXT("Ways to the gates"), [From = Fine, Far = Stages[Now].Far, To = Tank] { return FindWays(From, Far, To); });
+	Work = UE::Tasks::Launch(TEXT("Ways to the gates"), [From = Fine, To = Tank] { return FindWays(From, To); });
 }
 
 void FWalkGrid::Update()
@@ -268,7 +268,7 @@ void FWalkGrid::Update()
 	Work = {};
 }
 
-TSharedPtr<FWalkGrid::FWays> FWalkGrid::FindWays(const FLayer& From, const TArray<uint16>& ToTank, const FVector2f& Tank)
+TSharedPtr<FWalkGrid::FWays> FWalkGrid::FindWays(const FLayer& From, const FVector2f& Tank)
 {
 	const double Began = FPlatformTime::Seconds();
 	const TSharedPtr<FWays> Out = MakeShared<FWays>();
@@ -293,7 +293,33 @@ TSharedPtr<FWalkGrid::FWays> FWalkGrid::FindWays(const FLayer& From, const TArra
 		const FVector2f Want = Tank + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Ring * 100.f;
 		int32 Best = INDEX_NONE;
 		float Least = TNumericLimits<float>::Max();
-		for (int32 i = 0; i < Far.Num(); ++i) if (Far[i] != None) if (const float D = FVector2f::DistSquared(R.Middle(i), Want); D < Least) { Least = D; Best = i; }
+		// The nearest reachable centre is usually right at the gate. Expand in
+		// squares until even the nearest edge of the next ring is farther away.
+		// Resolve equal distances in row order, just like scanning the whole map.
+		const int32 X = FMath::Clamp(FMath::FloorToInt((Want.X - R.X0) / R.Cell), 0, R.W - 1);
+		const int32 Y = FMath::Clamp(FMath::FloorToInt((-Want.Y - R.Y0) / R.Cell), 0, R.H - 1);
+		const auto Try = [&](int32 x, int32 y)
+		{
+			const int32 i = y * R.W + x;
+			if (Far[i] == None) return;
+			const float D = FVector2f::DistSquared(R.Middle(i), Want);
+			if (D < Least || (D == Least && i < Best)) { Least = D; Best = i; }
+		};
+		for (int32 r = 0; r < FMath::Max(R.W, R.H); ++r)
+		{
+			if (r > 1 && Least < FMath::Square((r - 1) * R.Cell)) break;
+			const int32 Lo = FMath::Max(X - r, 0), Hi = FMath::Min(X + r, R.W - 1);
+			for (int32 x = Lo; x <= Hi; ++x)
+			{
+				if (Y >= r) Try(x, Y - r);
+				if (r && Y + r < R.H) Try(x, Y + r);
+			}
+			for (int32 y = FMath::Max(Y - r + 1, 0); y <= FMath::Min(Y + r - 1, R.H - 1); ++y)
+			{
+				if (X >= r) Try(X - r, y);
+				if (X + r < R.W) Try(X + r, y);
+			}
+		}
 		if (Best == INDEX_NONE) return nullptr;
 		Out->At[g] = R.Middle(Best);
 		Out->Far[g] = R.Spread({ Best });
