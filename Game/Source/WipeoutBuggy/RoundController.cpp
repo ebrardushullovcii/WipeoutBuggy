@@ -214,12 +214,13 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 	if (Type == ETouchType::Began)
 	{
 		BuildFingers.Add(Index, Pixels);
-		if (BuildFingers.Num() > 1) { if (bPlacing) Panel->KeepPlace(true); bPlacing = false; bPinch = true; Forget(); return; }
+		if (BuildFingers.Num() > 1) { if (bPlacing && FPlatformTime::Seconds() - PlacingSince < .25) Panel->KeepPlace(true); // both came down for a zoom, so the first one didn't mean to move it
+			 bPlacing = false; bPinch = true; Forget(); return; }
 		Pointer.Position = FVector2D(Pixels);
 		if (Panel->Placing() && !Panel->OnSign(Pixels))
 		{
 			// The tower in the hand comes to this finger. Only the tick builds it.
-			bPlacing = true;
+			bPlacing = true; PlacingSince = FPlatformTime::Seconds();
 			Panel->KeepPlace(false);
 			Panel->PlaceFinger(Pixels);
 			return;

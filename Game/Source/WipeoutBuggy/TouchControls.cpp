@@ -48,9 +48,9 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 	{
 		// The words are for the first round and the first race. After that everybody knows the pictures.
 		const ARoundController* C = InRound(); const ARaceController* D = InRace();
-		const TCHAR* const Hint = D ? TEXT("TouchWordsRace") : TEXT("TouchWords");
-		if (!bWordsKnown) { bWordsKnown = true; bWords = !FGameSettings::Get().WasTold(Hint); }
-		if (bWords && !bWordsTold && ((D && D->GetRace() && D->GetRace()->GetClock() > 20.f) || (C && C->GetRound() && C->GetRound()->Wave() > 1))) { bWordsTold = true; FGameSettings::Get().Tell(Hint); }
+		const TCHAR* const Told = D ? TEXT("TouchWordsRace") : TEXT("TouchWords");
+		if (!bWordsKnown) { bWordsKnown = true; bWords = !FGameSettings::Get().WasTold(Told); }
+		if (bWords && !bWordsTold && ((D && D->GetRace() && D->GetRace()->GetClock() > 20.f) || (C && C->GetRound() && C->GetRound()->Wave() > 1))) { bWordsTold = true; FGameSettings::Get().Tell(Told); }
 	}
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
@@ -85,6 +85,8 @@ void STouchControls::Feel(float Dt)
 // ---------------------------------------------------------------- what is where
 
 bool STouchControls::LeftHanded() const { return FGameSettings::Get().Num("tleft") != 0; }
+// Pause and build stay in their corner for both hands: the other one belongs to the signs.
+bool STouchControls::Mirrors(EAct A) const { return LeftHanded() && A != EAct::Menu && A != EAct::Build; }
 float STouchControls::SizeNow() const { return ButtonSize * FMath::Max(FGameSettings::Get().Num("tsize"), 50) / 100.f; }
 
 int32 STouchControls::PlaceOf(EAct A)
@@ -103,10 +105,9 @@ TArray<STouchControls::FButton> STouchControls::Buttons() const
 	const FGameSettings& Set = FGameSettings::Get();
 	const FMargin Safe = Fingers::Safe();
 	const FVector2f Least(FMath::Max(Safe.Left / Scale, 8.f), 8.f), Most(W - FMath::Max(Safe.Right / Scale, 8.f), H - 12.f);
-	const bool bLeft = LeftHanded();
 	for (FButton& B : All)
 	{
-		if (bLeft) B.At.X = W - B.At.X;
+		if (Mirrors(B.Act)) B.At.X = W - B.At.X;
 		const int32 Place = PlaceOf(B.Act);
 		if (Place == INDEX_NONE) continue;
 		B.At += FVector2f(Set.Num(Fingers::PlaceKey(Place, 0)), Set.Num(Fingers::PlaceKey(Place, 1)));
@@ -319,7 +320,7 @@ FBuggyInput STouchControls::Drive() const
 	// Gentle around the middle, more so at speed, and always everything at the edge.
 	if (Far > 0.f) In.Steer = FMath::Sign(Pull.X) * FMath::Pow(Far, SteerCurve + CalmFast * Fast);
 	// Let go, the car stops turning by itself a little sooner.
-	else if (S.GroundedWheels > 2 && !S.bDrifting && Fast > .2f && FMath::Abs(S.AngularVelocity.Z) > .12f) In.Steer = FMath::Clamp(float(-S.AngularVelocity.Z) * Straightens, -.35f, .35f);
+	else if (S.GroundedWheels > 2 && !S.bDrifting && Fast > .2f && FMath::Abs(S.AngularVelocity.Z) > .12f) In.Steer = FMath::Clamp(float(-S.AngularVelocity.Z) * Straightens, -.35f, .35f) * (S.ForwardSpeed < 0.f ? -1.f : 1.f); // backwards the wheels turn it the other way
 	// In the air the gas turns the car over, so there only the stick decides.
 	if (S.GroundedWheels == 0 && S.AirTime > .12f) In.Throttle = FMath::Abs(Pull.Y) < .35f ? 0.f : Pull.Y;
 	else In.Throttle = Pull.Y < -BrakeFrom ? -1.f : bAutoGas ? (bAwake || InRace() ? 1.f : 0.f) : FMath::Max(Pull.Y, 0.f);
@@ -340,7 +341,8 @@ void STouchControls::Symbol(const FPainter& P, EAct A, FVector2f At, float R, co
 	{
 		TArray<FVector2f> L;
 		for (const FVector2f& X : Points) L.Add(At + X * R);
-		P.Line(L, Ink, (Wide * R + 10.f) * Px); P.Line(L, Color, Wide * R * Px);
+		if (Color != Ink) P.Line(L, Ink, (Wide * R + 10.f) * Px); // a pressed one is dark itself
+		P.Line(L, Color, Wide * R * Px);
 	};
 	const auto Tip = [&](FVector2f Where, FVector2f Way, float Big)
 	{
@@ -473,7 +475,7 @@ void STouchControls::ArrangeFinger(int32 Index, ETouchType::Type Type, FVector2f
 	for (const FButton& B : Buttons()) if (B.Act == DragAct) Is = B.At;
 	for (const FButton& B : UsualButtons()) if (B.Act == DragAct)
 	{
-		const FVector2f By = Is - FVector2f(LeftHanded() ? W - B.At.X : B.At.X, B.At.Y);
+		const FVector2f By = Is - FVector2f(Mirrors(B.Act) ? W - B.At.X : B.At.X, B.At.Y);
 		Set.Set(Fingers::PlaceKey(PlaceOf(DragAct), 0), FMath::RoundToInt(By.X), World, false);
 		Set.Set(Fingers::PlaceKey(PlaceOf(DragAct), 1), FMath::RoundToInt(By.Y), World, false);
 	}
@@ -529,7 +531,7 @@ void STouchControls::PaintHint(const FPainter& P, float Px) const
 	T.Outlined({ 24, 14 }, { 56, 62 }, Hex(0xFCE3D3), 26, 3, Hex(0xC98762));
 	Q.Layer = T.Layer;
 	const float Wide = Measure(Says[Hint], Font(EFont::Sign, 36)).X + 60.f;
-	const FVector2f A(FMath::Clamp(Hint == 0 ? Home.X - Wide * .5f : (Boost.X + Drift.X) * .5f - Wide * .5f, Fingers::Safe().Left / Scale + 8.f, W - Fingers::Safe().Right / Scale - Wide - 8.f), Hint == 0 ? Home.Y - 260.f : Boost.Y - 560.f);
+	const FVector2f A(FMath::Clamp(Hint == 0 ? Home.X - Wide * .5f : (Boost.X + Drift.X) * .5f - Wide * .5f, Fingers::Safe().Left / Scale + 8.f, W - Fingers::Safe().Right / Scale - Wide - 8.f), Hint == 0 ? Home.Y - 260.f : FMath::Max(Boost.Y - 660.f, 160.f));
 	Q.Plate(EPlate::Mustard, A, { Wide, 80 });
 	Q.Text(Says[Hint], A + FVector2f(Wide * .5f, 16), EFont::Sign, 36, Ink, EAlign::Center);
 	P.Layer = FMath::Max(P.Layer, Q.Layer);
