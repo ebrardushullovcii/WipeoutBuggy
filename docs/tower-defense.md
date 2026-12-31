@@ -27,8 +27,8 @@
 
 - **A game** is 20 waves on Easy, 30 on Medium and 40 on Hard, with a boss every tenth, and the rules can go on for ever after that. A new kind of surfer comes on its own first, and after a hard wave comes an easy one. All lives left give three stars, 10 or more two.
 - **Twelve islands,** and each asks for another plan: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). The first seven are open from the start, the next three after two wins, the last two after five.
-- **How hard it is,** counted over 24 games for each island and level: a bot that plans, hires a hero and finishes its upgrades wins 100, 96 and 76 of 100 on Easy, Medium and Hard, one that only looks for good places 98, 80 and 45, and one that builds anywhere 70, 23 and 7. A boss has less health on a short road, because there is less time to beat it. Count again after every change to towers or riders.
-- **Where on the road waves are stopped:** about 70% of them between a third and three quarters of the way (`play reach`). Before that, half of them never got past the first third, and four towers at the entrance won nearly every game on all three levels. Three things changed that. New surfers wear a swim ring that lets only a quarter of every hit through, until it slips off after 30% of the road (bosses have none). Whoever loses too many seconds in one place gets stubborn and walks on, and can be held again further along. And everybody walks at a slightly different pace, so a wave stretches out. Four towers at the entrance now win 69, 35 and 16 of 100.
+- **How hard it is,** counted over 24 games for each island and level: a bot that plans, hires a hero and finishes its upgrades wins 100, 86 and 74 of 100 on Easy, Medium and Hard, one that only looks for good places 99, 68 and 37, and one that builds anywhere 67, 12 and 4. A boss has less health on a short road, because there is less time to beat it. Count again after every change to towers or riders.
+- **Where on the road waves are stopped:** about 70% of them between a third and three quarters of the way (`play reach`). Before that, half of them never got past the first third, and four towers at the entrance won nearly every game on all three levels. Three things changed that. New surfers wear a swim ring that lets only a quarter of every hit through, until it slips off after 30% of the road (bosses have none). Whoever loses too many seconds in one place gets stubborn and walks on, and can be held again further along. And everybody walks at a slightly different pace, so a wave stretches out. Four towers at the entrance now win about 55, 10 and 10 of 100.
 - **How many surfers one can still tell apart:** about 35 to 45 at 1080p. It isn't the number that hides them, it's the pile: where towers hold a crowd, only a third of 45 kites could be seen well. So surfers push apart, whoever is held in one place for long gets stubborn, and waves are spread out so that few have more on the road at once.
 - **Fifteen towers with two paths of six.** One path goes to 6, the other stops at 2, so a tower is one thing or the other. The steps have the names the game already uses. What a step did for the car now does something for the towers around. The last steps are mostly abilities the player sets off.
 - **Merging** needs three upgrades on each of two neighbours and 250 XP. The merged tower keeps both weapons with their own steps, frees a place, and has one trick of its own every few seconds.
@@ -41,10 +41,10 @@
 - **Music:** the calm tune between waves, then the coast's battle song, whose parts come in as the road fills up. Bosses have their own part.
 - **Losing:** the end page names the three best towers and says what would have helped. In the usual game the lost wave can be tried again from its start, with at least ten lives, as often as wanted. A game won that way gives one star.
 - **Hints:** if the next wave brings somebody none of the towers can hit, a red sign below the start button says so and what to build.
-- **Is any tower useless or a must?** Counted over 3,000 games in which the bot gets five random towers: every one of the 30 paths is in winning teams, from about half to three quarters of the games on Medium and a sixth to two fifths on Hard. Teams without anything against flyers lose more, so the towers that only reach the ground look a bit weaker in that count than they are.
+- **Is any tower useless or a must?** Counted over 3,000 games in which the bot gets five random towers: every one of the 30 paths is in winning teams, from about half to 70% of the games on Medium and a fifth to two fifths on Hard. Teams without anything against flyers lose more, so the towers that only reach the ground look a bit weaker in that count than they are.
 - **Measuring towers:** `harness/tide/towers.cpp` checks every upgrade, merge, ability, hero, rule and surfer. `towers lab 1` says how each path does against crowds, fast ones, armour, flyers and a boss, `towers merges 2` what a merge is worth, `towers games 1500 2` which towers and heroes the winners had, `towers rules 200 1` how hard each rule is, `towers days 24` the same for the game of the day, and `towers souvenirs 500 2` what the souvenirs do. Each takes less than half a minute.
 - **Where it is in the code:** `TideTowers` has the tables and buying, `TideAttack` what towers do, `TideRiders` the surfers, `TideHeroes` and `TideRules` what their names say. `TideShelf` draws the souvenirs, the game of the day and the warning before a wave. `TideDefense` holds the game itself and knows nothing of Unreal. `TideBoard` is input, saving and F1, `TidePaint` draws it. `GameModes` and [modes.csv](../data/modes.csv) are the one list of modes, for this one and every other.
-- **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `spots` says how much room each island has, `reach` how far each wave comes along the road (its last number 3 is a bot with only four towers at the entrance), `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
+- **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `spots` says how much room each island has, `reach` how far each wave comes along the road (its last number 3 is a bot with only four towers at the entrance), `few` how often so many towers win, `same` how often one kind of tower wins alone, `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
 
 ```sh
 c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Towers,Riders,Attack,Rules,Heroes}.cpp -o /tmp/tide
@@ -62,3 +62,45 @@ node play.js out/tide.html /tmp/game 3 1 7            # island 3, Medium, the se
 - **New pictures for the browser:** when a tower, a surfer or an island looks different, start `/Game/Maps/Tide` with `-TideSprites=<empty folder> -TideOnly=towers -ResX=1920 -ResY=1080` (or `merged`, `heroes`, `tank`, `riders`, `bosses`, or `kind4` for one tower) and `-dpcvars=r.TextureStreaming=0`. The islands want `-TideOnly=isles -ResX=2340 -ResY=1080`. It takes everybody on a green and a purple floor and closes itself. `sprites.py <folders>` makes see-through pictures of that, and `pack.py` puts them into `harness/tideweb/real`, which is in Git.
 - **Pictures of an island:** start `/Game/Maps/Tide` with `-MenuTest=tideworld -MenuTag=name`, and `-TideIsland=5` for another one. It puts up twelve towers and starts wave 14.
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.
+
+## How many towers it takes
+
+Counted on 31 December 2026 with `play few 10`: games won of 100, before the change and after it. "Entrance" is four towers beside the first quarter of the road and no hero. The other columns are a bot that plans, with so many towers at most, anywhere on the island, and a hero beside them. Ten games stand behind each number of an island, so only differences of 30 and more mean something there. The last row counts 120.
+
+| | Medium: entrance | 2 towers | 4 | 10 | Hard: entrance | 2 towers | 4 | 10 |
+|---|---|---|---|---|---|---|---|---|
+| Sunscreen Bay | 70 → 0 | 90 → 70 | 100 → 70 | 100 → 80 | 10 → 0 | 10 → 0 | 50 → 20 | 70 → 60 |
+| Rubber Ring | 100 → 10 | 100 → 80 | 100 → 90 | 100 → 90 | 80 → 30 | 80 → 20 | 70 → 60 | 100 → 60 |
+| Lazy River | 20 → 0 | 100 → 60 | 100 → 70 | 100 → 90 | 0 → 0 | 40 → 20 | 80 → 40 | 90 → 70 |
+| Cactus Crossing | 10 → 0 | 100 → 70 | 100 → 80 | 100 → 100 | 0 → 0 | 60 → 40 | 100 → 50 | 90 → 80 |
+| Flip-Flop | 100 → 90 | 100 → 80 | 100 → 90 | 100 → 90 | 80 → 60 | 50 → 10 | 90 → 60 | 80 → 60 |
+| Twin Piers | 0 → 0 | 70 → 50 | 90 → 40 | 100 → 100 | 0 → 0 | 30 → 20 | 30 → 30 | 80 → 100 |
+| Low Tide | 0 → 0 | 70 → 30 | 100 → 80 | 100 → 90 | 0 → 0 | 40 → 20 | 90 → 70 | 90 → 90 |
+| Slippery Slope | 40 → 0 | 80 → 40 | 90 → 40 | 100 → 100 | 0 → 0 | 20 → 0 | 20 → 10 | 30 → 30 |
+| Sandcastle | 40 → 0 | 100 → 70 | 90 → 90 | 100 → 100 | 20 → 0 | 80 → 50 | 90 → 80 | 100 → 90 |
+| Rush Hour | 0 → 0 | 70 → 50 | 90 → 90 | 90 → 90 | 0 → 0 | 40 → 10 | 50 → 40 | 60 → 50 |
+| Short Cut | 0 → 0 | 90 → 60 | 100 → 100 | 100 → 100 | 0 → 0 | 60 → 20 | 100 → 80 | 60 → 90 |
+| Four Winds | 0 → 0 | 80 → 40 | 100 → 90 | 90 → 90 | 0 → 0 | 10 → 0 | 60 → 30 | 80 → 70 |
+| **All** | 32 → 8 | 88 → 58 | 97 → 78 | 98 → 93 | 16 → 8 | 43 → 18 | 69 → 48 | 77 → 71 |
+
+Easy stays easy: two towers and a hero win nearly every game there, before and after.
+
+**What it was:** all the XP of 30 waves pays for two and a half finished towers, so few towers doesn't mean little money. It means everything in one place, and that was as good as spreading it out. One finished tower hit 8.5 times as hard as a new one.
+
+**What changed,** in small steps, a few numbers at a time and counted after each:
+
+| | Before | After |
+|---|---|---|
+| How hard towers hit after step 4, 5 and 6 (a new one is 1) | 3.2, 5.2, 8.5 | 2.8, 3.7, 5 |
+| Health on Medium | 54% | 50%, and 2% more for every wave after the eighth |
+| Health on Hard | 59% | 57% |
+| Water cannon's Flood, Lighthouse's Searchlight and Lookout | 1, 1, 1.1 | 0.9, 0.85, 1 |
+| Whirlpool's Plughole, Ramp tower's Kickboxer | 1.7, 0.85 | 1.85, 0.9 |
+| Auntie Ouch's Sharp lessons, Tank Topps' two paths | 2.1, 1.1, 1.5 | 2.3, 1.2, 1.7 |
+| What a hero gains with every level | 24% | 22% |
+| Health on Rubber Ring and Flip-Flop | 1.1, 1 | 1.15, 1.08 |
+| Special rules: Pay cut, Big trouble, Hot sand | 25% less, 60% more, 35% faster | 20% less, 45% more, 30% faster |
+
+**Towers that are always or never worth buying:** none is useless. With five random towers every path wins between 50 and 71 of 100 games on Medium (58 to 84 before) and between 22 and 44 on Hard (30 to 61 before). Two were too good: nothing but Water cannons with Flood won 53 of 100 games on Medium, and nothing but Lighthouses with Searchlight 58. Now it's about 21 and 10 (`play same 4 1`). Only a hero is always worth it: without one, a third to a half fewer games are won.
+
+**What's still open:** Flip-Flop is won from the entrance on Medium in 9 of 10 games, because its road crosses itself right there and four towers see most of it. A little more health there (1 to 1.08) hardly changed that, and much more would make the island too hard for everyone else. The rule Pay cut on Rubber Ring is the hardest game of the day in the first 24 (4 of 48 random line-ups won).

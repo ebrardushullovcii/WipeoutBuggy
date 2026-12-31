@@ -46,6 +46,7 @@ namespace
 		std::mt19937 Dice;
 		unsigned Hero;
 		std::vector<int> Path = {}; // The one each tower is to finish, by Id.
+		int Cap = 0, Same = -1, Row = -1; // For counting: so many towers at most, only this one, and only this path of it.
 		Point Place(float Reach)
 		{
 			if (Skill != 3) return Spot(Game,Dice,Skill == 0 ? 6 : Skill == 1 ? 24 : 70,Reach);
@@ -63,11 +64,12 @@ namespace
 		}
 		int Main(const Structure& T)
 		{
-			while (Path.size() <= T.Id) Path.push_back(int(Dice()%2));
+			while (Path.size() <= T.Id) Path.push_back(Row >= 0 ? Row : int(Dice()%2));
 			return Path[T.Id];
 		}
 		int Choose()
 		{
+			if (Same >= 0) return Same;
 			const int Count = int(Game.Towers.size());
 			// Water and lightning first: they hit everything. A lighthouse soon, for whoever hides.
 			const int First[] = { Cannon, Zap, Ice, Light };
@@ -75,21 +77,21 @@ namespace
 			for (int I = 0; I < 9; ++I)
 			{
 				const int Type = int(Dice()%Kinds);
-				int Same = 0;
-				for (const auto& T : Game.Towers) Same += T.Has(Type);
-				if (Same >= (Skill >= 2 && (Type == Bank || Type == Volume) ? 1 : 2) || (Type == Bank && (Skill < 2 || Game.Wave > Game.Last()/2)) || (Type == Volume && Count < 5)) continue;
+				int Alike = 0;
+				for (const auto& T : Game.Towers) Alike += T.Has(Type);
+				if (Alike >= (Skill >= 2 && (Type == Bank || Type == Volume) ? 1 : 2) || (Type == Bank && (Skill < 2 || Game.Wave > Game.Last()/2)) || (Type == Volume && Count < 5)) continue;
 				return Type;
 			}
 			return Cannon;
 		}
 		void Shop()
 		{
-			const int Most = Skill == 3 ? 4 : 4 + Game.Wave / (Skill == 2 ? 4 : 3);
+			const int Most = Cap ? std::min(Cap,Skill == 3 ? Cap : 4 + Game.Wave / 4) + (Game.Hired() >= 0 ? 1 : 0) : Skill == 3 ? 4 : 4 + Game.Wave / (Skill == 2 ? 4 : 3);
 			for (int I = 0; I < 90; ++I)
 			{
 				const int Count = int(Game.Towers.size());
 				// A hero early, because heroes learn with every wave. Everyone but the first bot saves up for one.
-				if (Skill > 0 && Skill < 3 && Count >= 3 && Game.Hired() < 0 && !Game.Crowded())
+				if (Skill > 0 && Skill < 3 && Count >= std::min(3,Cap ? Cap : 3) && !(Cap && Same >= 0) && Game.Hired() < 0 && !Game.Crowded())
 				{
 					const int Star = int(Hero % Heroes);
 					if (!Game.Afford(Cast[Star].Cost)) return;
@@ -145,12 +147,13 @@ namespace
 			}
 		}
 	};
-	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, const Rules& Tune, std::vector<Went>* Ways = nullptr, int Until = 0)
+	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, const Rules& Tune, std::vector<Went>* Ways = nullptr, int Until = 0, int Cap = 0, int Same = -1, int Row = -1)
 	{
 		Match Game;
 		Game.Tune = Tune;
 		Game.Begin(Map, Difficulty);
 		Player P{ Game, Skill, std::mt19937(Seed), Seed };
+		P.Cap = Cap; P.Same = Same; P.Row = Row;
 		while (!Game.Finished() && (!Until || Game.Wave < Until))
 		{
 			P.Shop();
@@ -211,6 +214,8 @@ namespace
 // play waves                                            how strong each wave is, beside the XP earned until then
 // play spots                                            how much room each island has
 // play reach [games] [island, -1 for all] [bot]         how far each wave comes along the road
+// play few [games]                                      how often so many towers win, by island and level: at the entrance, then anywhere
+// play same [games] [level]                             how often only one kind of tower wins, by its paths
 // play scene <island> <level> <wave> <seconds> <seed> [lanes]   where everybody stands then, for harness/tide/draw.py
 int main(int argc, char** argv)
 {
@@ -272,6 +277,32 @@ int main(int argc, char** argv)
 		for (const auto& U : G.Pack) std::printf("rider %.1f %.1f %s %.3f %.0f\n",U.Pos.X,U.Pos.Y,Visitors[U.Type].Art,U.Health/U.Max,Width(U.Type));
 		const Look& K = Islands[M].Paint;
 		std::printf("look %u %u %u %u %u %d\nname %s\n",K.Sea,K.Shore,K.Sand,K.Lawn,K.Dirt,int(K.Grows),Islands[M].Name);
+		return 0;
+	}
+	if (Mode == "few" || Mode == "same")
+	{
+		const bool bFew = Mode == "few"; const int Runs = argc > 2 ? std::atoi(argv[2]) : 12, Hard = argc > 3 ? std::atoi(argv[3]) : 1;
+		struct Try { int Map, Level, Skill, Cap, Same, Row, Won = 0; float Waves = 0; };
+		std::vector<Try> All;
+		if (bFew) { for (int L = 0; L < Levels; ++L) for (int M = 0; M < Maps; ++M) { for (int C : { 4, 6 }) All.push_back({ M,L,3,C,-1,-1 }); for (int C : { 2, 3, 4, 5, 6, 8, 10 }) All.push_back({ M,L,2,C,-1,-1 }); } }
+		else for (int T = 0; T < Kinds; ++T) for (int R = 0; R < 2; ++R) for (int M = 0; M < Maps; ++M) All.push_back({ M,Hard,2,99,T,R });
+		WaveAt(1,0);
+		std::vector<std::pair<bool,int>> Ends(All.size()*size_t(Runs));
+		std::atomic<int> Job{0}; std::vector<std::thread> Crew;
+		for (unsigned N = 0; N < std::max(1u,std::thread::hardware_concurrency()); ++N) Crew.emplace_back([&] { for (int J; (J = Job++) < int(Ends.size());) { const Try& T = All[size_t(J/Runs)]; const Match G = Play(T.Map,T.Skill,T.Level,8119+J%Runs,Rules(),nullptr,0,T.Cap,T.Same,T.Row); Ends[size_t(J)] = { G.State == Phase::Won, G.Wave }; } });
+		for (auto& T : Crew) T.join();
+		for (size_t J = 0; J < Ends.size(); ++J) { All[J/size_t(Runs)].Won += Ends[J].first; All[J/size_t(Runs)].Waves += float(Ends[J].second)/float(Runs); }
+		const int Row = bFew ? 9 : Maps*2;
+		if (bFew) std::puts("Games won of 100. At the entrance with 4 and 6 towers, then anywhere with 2, 3, 4, 5, 6, 8 and 10, and a hero beside them");
+		std::vector<float> Sum(size_t(Row), 0.f);
+		for (size_t J = 0; J < All.size(); J += size_t(Row))
+		{
+			if (bFew) std::printf("%d %-16s",All[J].Level,Islands[All[J].Map].Name); else std::printf("%-16s",Kits[All[J].Same].Name);
+			if (bFew) for (int I = 0; I < Row; ++I) { std::printf(" %4d%s",100*All[J+I].Won/Runs,I == 1 ? "  |" : ""); Sum[I] += 100.f*All[J+I].Won/float(Runs*Maps); }
+			else for (int R = 0; R < 2; ++R) { float W = 0, F = 0; for (int M = 0; M < Maps; ++M) { W += 100.f*All[J+R*Maps+M].Won/float(Runs*Maps); F += All[J+R*Maps+M].Waves/float(Maps); } std::printf("   path %d: won %3.0f, to wave %4.1f",R,W,F); }
+			std::puts("");
+			if (bFew && All[J].Map == Maps-1) { std::printf("%d %-16s",All[J].Level,"All"); for (int I = 0; I < Row; ++I) { std::printf(" %4.0f%s",Sum[I],I == 1 ? "  |" : ""); Sum[I] = 0; } std::puts("\n"); }
+		}
 		return 0;
 	}
 	if (Mode == "reach")
