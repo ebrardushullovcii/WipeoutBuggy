@@ -36,6 +36,9 @@ class MeasureOffSwitchesTests(unittest.TestCase):
             sw for j in plan if j.get("shots") for sw in j.get("switches", [])
         }
         self.assertEqual(mod.VISUAL_SWITCHES - visual_with_shots, set())
+        # SceneryCasters is forced on whenever Look 1 is active, so its job must disable Look 1 (LookOne=1).
+        scenery_jobs = [j for j in plan if "SceneryCasters" in j.get("switches", [])]
+        self.assertTrue(scenery_jobs and all("LookOne=1" in j.get("speed_on", []) for j in scenery_jobs))
 
     def test_queue_command_uses_turn_sh(self):
         cmd = mod.queue_command("D:/UnrealSetup/turn.sh", ["--job-id=shadow_plane"])

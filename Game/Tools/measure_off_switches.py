@@ -122,14 +122,25 @@ def build_plan():
             "kind": "abba",
             "scene": "endgame",
             "switches": [
-                "OnePlants", "SceneryCasters", "KeptDetail", "SoftSpots",
+                "OnePlants", "KeptDetail", "SoftSpots",
                 "FlatShadowPictures", "ShadowStandIns", "AoBeside",
                 "TowerFarShadows", "TowerShadowVersion", "TsrPair",
                 "SolidCrowd", "SolidWeapons", "SolidPuffs",
             ],
             "quality": "Ultra",
             "shots": True,
-            "note": "Dam endgame: 650 surfers, 45 towers (merged), 6 super weapons, boss, Dustin",
+            "note": "Dam endgame: 650 surfers, 45 towers (merged), 6 super weapons, boss, Dustin (KeptDetail choice 2 tests 3072 dots over Look 1)",
+        },
+        {
+            "id": "scenery_casters_no_look1",
+            "group": "late",
+            "kind": "abba",
+            "scene": "endgame",
+            "switches": ["SceneryCasters"],
+            "quality": "Ultra",
+            "speed_on": ["LookOne=1"],  # Look 1 forces SceneryCasters on (SceneryCasters.cpp: bOn || bLookOne)
+            "shots": True,
+            "note": "Dam endgame without Look 1 (where SceneryCasters actually toggles)",
         },
         {
             "id": "late_coast_ground",
@@ -171,7 +182,7 @@ def build_plan():
             "switches": ["PrepareCrowd", "DrawFirst", "CalmPools", "HudCache", "UnregEmptyGroups"],
             "quality": "Ultra",
             "shots": False,
-            "note": "Dam endgame CPU/threading/HUD/pool experiments",
+            "note": "Dam endgame CPU/threading/HUD/pool experiments (note: CalmPools only acts while GameFirst raises a focused window above normal)",
         },
         {
             "id": "late_crowd700_cpu",
