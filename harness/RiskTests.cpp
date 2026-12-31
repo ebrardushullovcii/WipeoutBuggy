@@ -5163,6 +5163,89 @@ namespace
 		}
 	}
 
+	/** Switching tabs, entering Move mode, or reopening the Endless swap screen must clear stale buttons so same-step clicks cannot swap weapons or sell towers from the previous view. */
+	static void TestEndlessScreenForgetsStaleButtons()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 613, "endless_stale");
+		ARoundController* PC = World ? Cast<ARoundController>(World->GetFirstPlayerController()) : nullptr;
+		if (!Round || !Car || !PC) return;
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Ready;
+		Round->Xp = 50000;
+
+		ATowerActor* Tower = Round->Build(QuietSquare(*Round, "WaterCannon"), "WaterCannon");
+		Expect(Tower != nullptr, "endless stale: built tower");
+		if (!Tower) return;
+		Round->Arms()->Load.Give("PersonalWave", 3);
+
+		SEndlessScreen UI;
+		UI.Owner = PC;
+		UI.Round = Round;
+		UI.W = 1920.f; UI.H = 1080.f;
+
+		const auto PaintSwap = [&]
+		{
+			UI.Now = 10.0; UI.OpenedAt = 9.0;
+			FSlateWindowElementList Out;
+			FGeometry Geo;
+			Sign::FPainter P(Out, Geo, 0, false);
+			UI.Spots.Begin();
+			UI.PaintSwap(P);
+			UI.Spots.End();
+		};
+		const auto ClickAt = [&](FVector2f At)
+		{
+			// Mirrors SEndlessScreen::Click (harness FGeometry::AbsoluteToLocal returns {0,0}).
+			if (UI.Listens() && UI.Spots.Hover(At)) UI.Spots.Act();
+		};
+
+		// 1. Car tab -> Towers tab: a same-step click at a Car Put* button must NOT replace a weapon.
+		UI.Open(true);
+		Expect(UI.IsOpen() && !UI.bTowers, "endless stale: opened on Car tab");
+		PaintSwap();
+		const TArray<FName> Choices = AEndless::Of(Round)->Choices(false);
+		Expect(!Choices.IsEmpty(), "endless stale: Car tab has replacement choices");
+		if (!Choices.IsEmpty())
+		{
+			const FName PickedBefore = UI.Picked;
+			const FName Choice = Choices[0];
+			const FName PutId(*FString::Printf(TEXT("Put%s"), *Choice.ToString()));
+			const FVector2f PutPos = UI.Spots.MiddleOf(PutId);
+			Expect(PutPos.X >= 0.f, "endless stale: Car tab painted first Put choice");
+			UI.Press(EKeys::E, false); // switches to Towers tab
+			Expect(UI.bTowers, "endless stale: E switched to Towers tab");
+			ClickAt(PutPos);
+			Expect(Round->Arms()->Load.WeaponLevel(PickedBefore) > 0 && Round->Arms()->Load.WeaponLevel(Choice) == 0,
+				"endless stale: same-step click after switching to Towers replaced a weapon from Car tab");
+		}
+
+		// 2. Towers tab -> Move mode: arming Sell, clicking Move, then clicking Sell in the same step must NOT sell the tower.
+		PaintSwap();
+		const FVector2f MovePos = UI.Spots.MiddleOf("Move");
+		const FVector2f SellPos = UI.Spots.MiddleOf("Sell");
+		Expect(MovePos.X >= 0.f && SellPos.X >= 0.f, "endless stale: Towers tab painted Move and Sell");
+		if (MovePos.X >= 0.f && SellPos.X >= 0.f)
+		{
+			ClickAt(SellPos); // arms bSure
+			ClickAt(MovePos); // enters Move mode
+			Expect(UI.bMoving, "endless stale: clicking Move entered Move mode");
+			ClickAt(SellPos); // same-step click where Sell used to be
+			Expect(Round->AllTowers().Num() == 1, "endless stale: same-step click after entering Move mode sold the tower");
+		}
+
+		// 3. Reopen from Towers tab: closing and reopening opens on Car tab and must not leave Towers buttons clickable.
+		if (Round->AllTowers().IsEmpty()) Tower = Round->Build(QuietSquare(*Round, "WaterCannon"), "WaterCannon");
+		UI.bTowers = true; UI.bMoving = false; UI.Chosen = Tower;
+		PaintSwap();
+		const FVector2f MovePosAgain = UI.Spots.MiddleOf("Move");
+		UI.Open(false);
+		UI.Open(true);
+		Expect(UI.IsOpen() && !UI.bTowers && !UI.bMoving, "endless stale: reopened on Car tab");
+		ClickAt(MovePosAgain);
+		Expect(!UI.bMoving, "endless stale: same-step click after reopening hit stale Towers Move button");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5308,6 +5391,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
 		{ "selling_clamantha_in_debt_keeps_rules_happy", TestSellingClamanthaInDebtKeepsRulesHappy },
 		{ "menu_modals_forget_stale_buttons", TestMenuModalsForgetStaleButtons },
+		{ "endless_screen_forgets_stale_buttons", TestEndlessScreenForgetsStaleButtons },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
