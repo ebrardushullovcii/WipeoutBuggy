@@ -31,10 +31,10 @@ namespace RaceBeltFacts
 	/** Slower than this along the road, in cm/s, is standing still: a belt runs many times faster. */
 	static constexpr float Still = 50.f;
 	static const FLinearColor Along(.95f, .75f, .1f), Against(.95f, .2f, .12f);
-	// ---- the carpets: a red field, a dark blue border, gold thread and cream
-	static const FLinearColor Red(.33f, .012f, .03f), Blue(.018f, .03f, .15f), Gold(.8f, .43f, .05f), Cream(.82f, .66f, .42f);
+	// ---- the carpets: a warm deep red that nothing else on the track has, a cream border, gold thread, and dark blue only in the pattern
+	static const FLinearColor Red(.4f, .012f, .02f), Bright(.62f, .05f, .035f), Blue(.018f, .03f, .15f), Gold(.8f, .43f, .05f), Cream(.86f, .7f, .46f);
 	/** How high its top lies above the road, in cm: high enough for the road's small bumps, too low to look like a step. */
-	static constexpr float Pile = 5.f;
+	static constexpr float Pile = 7.f;
 
 	static ARaceDirector* DirectorOf(const UWorld* W)
 	{
@@ -101,7 +101,16 @@ void ARaceBelts::BeginPlay()
 		Arrows.Mesh = Look;
 		if (Belts.ContainsByPredicate([](const FRaceBelt& B) { return B.bCarpet; }))
 		{
-			Cloth = FInstancePool::Make(this, Cube, 5, false, false, 16, Paint);
+			// Woven once and never touched again, so it isn't one of the pools: those are only as big as what was put into them last.
+			Cloth = NewObject<UInstancedStaticMeshComponent>(this);
+			Cloth->SetupAttachment(GetRootComponent());
+			Cloth->SetStaticMesh(Cube);
+			if (Paint) Cloth->SetMaterial(0, Paint);
+			Cloth->SetNumCustomDataFloats(5);
+			Cloth->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Cloth->SetCanEverAffectNavigation(false);
+			Cloth->SetCastShadow(false);
+			Cloth->RegisterComponent();
 			PatternLook = FInstancePool::Make(this, Cube, 5, false, false, 16, Paint);
 			Pattern.Mesh = PatternLook;
 		}
@@ -213,18 +222,18 @@ void ARaceBelts::Weave()
 			for (const float K : { -1.f, 1.f })
 			{
 				Strip(A, Z, K * B.Half * .5f, B.Half, Pile, Red);
-				Strip(A, Z, K * (B.Half - .3f), .6f, Pile + .6f, Blue);
+				Strip(A, Z, K * (B.Half - .3f), .6f, Pile + .6f, Cream);
 				Strip(A, Z, K * (B.Half - .64f), .1f, Pile + 1.f, Gold);
 				Strip(A, Z, K * (B.Half - .05f), .1f, Pile + 1.f, Gold);
 			}
 		}
-		// A border across both ends, and a cream fringe beyond it.
+		// The border goes across both ends too, with a long fringe beyond it.
 		for (const float End : { B.From, B.Until })
 		{
 			const float In = End == B.From ? 1.f : -1.f;
 			const auto Across = [&](float From, float To, float Side, float Wide, float Top, const FLinearColor& Color) { Strip(FMath::Min(End + In * From, End + In * To), FMath::Max(End + In * From, End + In * To), Side, Wide, Top, Color); };
-			for (const float K : { -1.f, 1.f }) { Across(0.f, .6f, K * B.Half * .5f, B.Half, Pile + .8f, Blue); Across(.6f, .72f, K * B.Half * .5f, B.Half, Pile + 1.2f, Gold); }
-			for (float Side = -B.Half + .12f; Side < B.Half; Side += .24f) Across(-.5f, 0.f, Side, .09f, Pile - 1.f, Cream);
+			for (const float K : { -1.f, 1.f }) { Across(0.f, .8f, K * B.Half * .5f, B.Half, Pile + .8f, Cream); Across(.8f, .95f, K * B.Half * .5f, B.Half, Pile + 1.2f, Gold); }
+			for (float Side = -B.Half + .12f; Side < B.Half; Side += .3f) Across(-1.1f, 0.f, Side, .15f, Pile - 1.f, Cream);
 		}
 	}
 	Cloth->AddInstances(Pieces, false, true, false);
@@ -250,6 +259,11 @@ void ARaceBelts::DrawPattern(const FRaceBelt& B, float Here)
 		if (S < First) S += FMath::CeilToFloat((First - S) / Every) * Every;
 		for (; S < Last; S += Every) if (S > B.From + Room && S < B.Until - Room) Do(S);
 	};
+	// Broad lighter bands over the whole width, so the carpet itself is seen running and not only what's on it.
+	Run(ArrowEvery * .5f, ArrowEvery * .25f, 1.6f, [&](float S)
+	{
+		for (const float K : { -1.f, 1.f }) Piece(S, K * (B.Half - .7f) * .5f, 0.f, FVector2D(.9, B.Half - .7), Pile + .5f, Bright);
+	});
 	Run(ArrowEvery, ArrowEvery * .5f, 1.6f, [&](float S)
 	{
 		Piece(S, 0.f, 45.f, FVector2D(1.5, 1.5), Pile + 1.f, Gold);
@@ -290,7 +304,7 @@ void ARaceBelts::Draw(float Dt)
 		const float Moves = bOn ? Runs(B) : 0.f, Way = B.Speed < 0.f ? -1.f : 1.f;
 		B.Phase = FMath::Fmod(FMath::Fmod(B.Phase + Moves * Dt, ArrowEvery) + ArrowEvery, ArrowEvery); // never below 0, however fast it runs backwards
 		const FLinearColor Color = Way < 0.f ? Against : Along;
-		const float Lift = B.bCarpet && bLies ? 4.f : 0.f;
+		const float Lift = B.bCarpet && bLies ? 6.f : 0.f;
 		if (B.bCarpet && bLies) DrawPattern(B, Here);
 		const float Paint[5] = { Color.R, Color.G, Color.B, .25f, 1.f };
 		for (float S = B.From + B.Phase; S < B.Until; S += ArrowEvery)
