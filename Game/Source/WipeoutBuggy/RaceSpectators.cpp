@@ -8,7 +8,7 @@
 
 namespace RaceSpectators
 {
-	enum { Snow, Airport, River, Sand };
+	enum { Snow, Airport, Sand };
 	struct FShow
 	{
 		FName Course, Key;
@@ -20,7 +20,6 @@ namespace RaceSpectators
 	static FShow Shows[] = {
 		{ "BlackRun", "RacePenguinSlide", TEXT("Penguins race to the ice bridge"), TEXT("pieces-Ship.json"), 1025.f, 1250.f },
 		{ "FinalBoardingCall", "RacePigeonFlight", TEXT("Pigeons fly with hand luggage"), TEXT("pieces-Airport.json"), 1360.f, 1730.f },
-		{ "DownTheDrain", "RaceDolphinLeap", TEXT("Dolphins leap beside the riverbank"), TEXT("pieces-Ship.json"), 90.f, 480.f },
 		{ "SaltRush", "RaceCrabWave", TEXT("The crabs do the wave"), TEXT("props.json"), 918.f, 1170.f }
 	};
 
@@ -108,7 +107,6 @@ bool ARaceSpectators::Prepare()
 				if (!Foot(1056.f + 12.f * i + 2.f * k, 17.5f, false)) return false;
 		return true;
 	case Airport: return Load("Pigeon");
-	case River: return Load("Dolphin");
 	case Sand:
 		if (!Load("Crab") || !Load("CrabKing")) return false;
 		for (int32 i = 0; i < 8; ++i) if (!Foot(CrabAt(i), i == 7 ? -24.f : -19.7f, true)) return false;
@@ -138,7 +136,7 @@ void ARaceSpectators::Tick(float Dt)
 	if (Run != Race->GetRuns())
 	{
 		Run = Race->GetRuns();
-		Started[0] = Started[1] = -1.f;
+		Started = -1.f;
 	}
 	const FRacer* Driver = Race->GetPlayer();
 	const float Here = Driver ? Driver->Spot.S : -1.f;
@@ -155,7 +153,6 @@ void ARaceSpectators::Tick(float Dt)
 		{
 		case Snow: Penguins(Here, Clock); break;
 		case Airport: Pigeons(Here, Clock); break;
-		case River: Dolphins(Here, Clock); break;
 		case Sand: Crabs(Here, Clock); break;
 		}
 	}
@@ -166,11 +163,11 @@ void ARaceSpectators::Tick(float Dt)
 void ARaceSpectators::Penguins(float Here, float Clock)
 {
 	using namespace RaceSpectators;
-	if (Here >= 1028.f && Started[0] < 0.f) Started[0] = Clock;
+	if (Here >= 1028.f && Started < 0.f) Started = Clock;
 	for (int32 i = 0; i < Sleds; ++i)
 	{
 		// The leader dives first, the last one needs a moment to get up the courage.
-		const float T = Started[0] < 0.f ? -1.f : Clock - Started[0] - (Sleds - 1 - i) * .22f - (i ? 0.f : .55f);
+		const float T = Started < 0.f ? -1.f : Clock - Started - (Sleds - 1 - i) * .22f - (i ? 0.f : .55f);
 		const float K = Steps * FMath::SmoothStep(.26f, 3.05f, T);
 		const int32 j = FMath::Min(FMath::FloorToInt(K), Steps - 1), Base = i * (Steps + 1) + j;
 		FTransform Pose;
@@ -188,8 +185,8 @@ void ARaceSpectators::Penguins(float Here, float Clock)
 void ARaceSpectators::Pigeons(float Here, float Clock)
 {
 	if (Here < 1425.f) return;
-	if (Started[0] < 0.f) Started[0] = Clock;
-	const float T = Clock - Started[0];
+	if (Started < 0.f) Started = Clock;
+	const float T = Clock - Started;
 	if (T > 9.f) return;
 	// The airport birds already have neck pillows and hand luggage. One is late for the flight.
 	FVector Forward;
@@ -209,37 +206,6 @@ void ARaceSpectators::Pigeons(float Here, float Clock)
 		const FQuat Turn = FRotationMatrix::MakeFromYZ(Way, FVector::UpVector).ToQuat();
 		const float Fade = FMath::SmoothStep(0.f, .55f, T) * (1.f - FMath::SmoothStep(8.f, 9.f, T));
 		Art.Put("Pigeon", FTransform(Turn, At, FVector(2.65)), "Pigeon_Fly", T + i * .074f, &Memo[i], Fade);
-	}
-}
-
-void ARaceSpectators::Dolphins(float Here, float Clock)
-{
-	// The stream is 2.7 m below the road. Two pods break the surface on
-	// successive bends. Each follows a free flight between two points in the stream.
-	for (int32 Pod = 0; Pod < 2; ++Pod)
-	{
-		const float Bank = Pod ? 350.f : 205.f;
-		if (Here < Bank - 86.f) continue;
-		if (Started[Pod] < 0.f) Started[Pod] = Clock;
-		for (int32 i = 0; i < 3; ++i)
-		{
-			const float T = Clock - Started[Pod] - i * .52f;
-			constexpr float Flight = 3.45f;
-			if (T < 0.f || T > Flight) continue;
-			const float Side = -34.f - 8.f * i;
-			const auto OverStream = [this, Side](float Station)
-			{
-				FVector Way;
-				const FVector Mid = Course->At(Station, 0.f, -1, &Way);
-				return Mid + (FVector::UpVector ^ Way).GetSafeNormal() * (Side * 100.);
-			};
-			const FVector A = OverStream(Bank), B = OverStream(Bank + 50.f);
-			const float U = T / Flight;
-			const FVector At = A + (B - A) * U + FVector(0., 0., 490.5 * T * (Flight - T) - 660.);
-			const FVector Way = (B - A) / Flight + FVector(0., 0., 490.5 * (Flight - 2.f * T));
-			Art.Put("Dolphin", FTransform(FRotationMatrix::MakeFromYZ(Way, FVector::UpVector).ToQuat(), At, FVector(1.65)),
-				"Dolphin_Leap", T + i * .26f, &Memo[Pod * 3 + i]);
-		}
 	}
 }
 
