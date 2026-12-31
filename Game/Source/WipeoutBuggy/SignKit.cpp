@@ -486,7 +486,7 @@ namespace Sign
 			else { Line({ Point(-10,-10), Point(10,10) }, Hex(0x78C6FF), Stroke); Line({ Point(10,-10), Point(-10,10) }, Hex(0x78C6FF), Stroke); }
 			return W;
 		}
-		if (bPad && FGameSettings::Live.bSymbols && S.Len() == 1 && FString(TEXT("ABXY")).Contains(S))
+		if (bPad && FGameSettings::Style() == EPadStyle::Positions && S.Len() == 1 && FString(TEXT("ABXY")).Contains(S))
 		{
 			// Where the button sits, right on every gamepad. These pictures have no empty space around them, so they go in whole.
 			// On a dark disc like the letters, or the yellow dot would be gone on a yellow sign.

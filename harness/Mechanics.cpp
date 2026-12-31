@@ -68,6 +68,7 @@
 #include "RaceDirector.h"
 #include "LensClear.h"
 #include "RaceSettings.h"
+#include "LegacyPad.h"
 #include "RacePlane.h"
 #include "RaceTrack.h"
 #include "InputKeyEventArgs.h"
@@ -3405,6 +3406,22 @@ namespace
 
 	static void TestRaceControls()
 	{
+		{
+			using namespace LegacyPad;
+			Expect(Detect(0x054c,0x0ce6)==EPadStyle::PlayStation && Detect(0x057e,0x2009)==EPadStyle::Switch &&
+				Detect(0,0)==EPadStyle::Positions, "Pad families and unknown fallback");
+			FReading R;
+			R.Buttons = (1u<<1) | (1u<<9); R.Hat = 31500;
+			R.X = -.84f; R.Rx = -1; R.Ry = .5f; R.bHasRx = R.bHasRy = R.bHasZ = R.bHasRz = true;
+			const auto PS = Translate(R,EPadStyle::PlayStation);
+			Expect(PS.DownNow[LegacyPad::FState::South] && PS.DownNow[LegacyPad::FState::Menu] && PS.DownNow[LegacyPad::FState::Up] &&
+				PS.DownNow[LegacyPad::FState::Left] && PS.DownNow[LegacyPad::FState::StickLeft] && PS.Axes[5]==.75f && PS.Axes[4]==0.f, "DualSense cross, menu, diagonal and analog trigger");
+			R.Buttons = 1u | (1u<<7); R.Hat = 65535;
+			const auto Pro = Translate(R,EPadStyle::Switch);
+			Expect(Pro.DownNow[LegacyPad::FState::South] && !Pro.DownNow[LegacyPad::FState::Up] && Pro.Axes[5]==1.f, "Switch B, hat released and digital trigger");
+			const auto Idle = Translate(FReading(),EPadStyle::Positions);
+			Expect(Idle.Axes[2]==0.f && Idle.Axes[5]==0.f && !Idle.DownNow[LegacyPad::FState::Up], "Absent axes do not steer or accelerate");
+		}
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
 		UWorld* W = OpenCleanCoast(Round, Car, 816);
 		if (!Round || !Car) return;

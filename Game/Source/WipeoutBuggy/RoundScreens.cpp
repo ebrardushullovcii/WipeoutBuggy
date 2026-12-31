@@ -1151,8 +1151,8 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 		if (P.bPad || (MouseKey != EKeys::LeftMouseButton && MouseKey != EKeys::RightMouseButton))
 		{
 			const FKeyName K = HintFor(Item);
-			const float Scale = FMath::Min(1.f, 100.f / FPainter::KeyWidth(K, P.bPad));
-			P.Key(K, C + FVector2f(-FPainter::KeyWidth(K, P.bPad, Scale)*.5f, R - 24), Scale);
+			const float CapScale = FMath::Min(1.f, 100.f / FPainter::KeyWidth(K, P.bPad));
+			P.Key(K, C + FVector2f(-FPainter::KeyWidth(K, P.bPad, CapScale)*.5f, R - 24), CapScale);
 		}
 		else
 		{
