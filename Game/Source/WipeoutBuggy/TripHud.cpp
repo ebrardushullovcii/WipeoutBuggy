@@ -152,7 +152,7 @@ private:
 		S.Signs.Watch(ESign::Item, Stunts);
 		if (R.Forecast != ForecastWas) { ForecastWas = R.Forecast; ForecastLeft = ESign::Stay; }
 		const bool bDrives = !IsStopped(R) && !R.Pages.IsOpen() && !R.Loot()->IsPicking();
-		if (bDrives) { ForecastLeft -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f); }
+		if (bDrives) { ForecastLeft -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f && R.BossId == 0); } // nobody reads tips while a boss is after them
 		S.Signs.Step(S.Viewer.Get(), S.Dt, bDrives);
 
 		S.MoreArrows.Reset();
@@ -301,6 +301,9 @@ private:
 		C.Text(What, { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		C.Text(Worth, { 8, 76 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
+		// Arrows stay out of it. It leans up to the right, so its end stands a little higher than its start.
+		const float Wide = FMath::Max(Measure(What, Font(EFont::Sign, 68)).X, 8.f + Measure(Worth, Font(EFont::Black, 40)).X) * SRoundScreens::CallSize, High = 130.f * SRoundScreens::CallSize + Wide * .07f;
+		S().Covers({ 34.f, S().H - 440.f - High }, { Wide, High });
 	}
 
 	/** Discs like the ones for the things to throw, with a ring for how close each stunt is. One that fills up shows by itself. */
@@ -340,6 +343,7 @@ private:
 		const bool bNarrow = S().W * .5f < (Wide * .5f + 630.f) * (ESign::IsOn() ? ESign::Size : 1.f);
 		const FVector2f A((S().W - Wide) * .5f, S().H - (bNarrow ? 370.f : 64.f) - High);
 		S().RaceSignAt = A; S().RaceSignSize = { Wide, High }; S().RaceSignSeen = S().Now; S().bRaceHasIt = false;
+		S().Covers(A, { Wide, High }); // a stop's metres stand beside its arrow, and they stay out of here too
 		P.Plate(EPlate::Teal, A, { Wide, High });
 		if (Iw > 0.f) P.Image(Line.Icon, A + FVector2f(26.f, High * .5f - 46.f), { 92, 92 });
 		if (Kw > 0.f) P.Key(Key, A + FVector2f(30.f + Iw, 16.f));
