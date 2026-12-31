@@ -16,6 +16,8 @@ void FWeaponTells::Clear()
 	FStripped::Until.Reset();
 	FBouncer::Shut = INDEX_NONE;
 	FLinkLook::Feet.Reset();
+	FBigWaveShow::Clear();
+	FSoundStep::Now.Reset();
 }
 
 FString FWeaponTells::Left()
@@ -29,5 +31,7 @@ FString FWeaponTells::Left()
 	if (FStripped::Until.Num()) Out.Add(TEXT("a boss without its hat"));
 	if (FBouncer::Shut != INDEX_NONE) Out.Add(TEXT("a closed landing place"));
 	if (FLinkLook::Feet.Num()) Out.Add(TEXT("a lightning link"));
+	if (FBigWaveShow::bOn || FBigWaveShow::Taken.Num()) Out.Add(TEXT("the big wave"));
+	if (FSoundStep::Now.Num()) Out.Add(TEXT("a climbing sound"));
 	return FString::Join(Out, TEXT(", "));
 }
