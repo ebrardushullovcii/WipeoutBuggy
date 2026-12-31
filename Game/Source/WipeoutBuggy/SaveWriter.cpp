@@ -81,9 +81,7 @@ void FSaveWriter::Wait()
 {
 	if (!Running.IsValid()) return;
 	if (!IsEngineExitRequested()) { Running.Wait(); return; }
-	const double Now = FPlatformTime::Seconds();
-	if (CloseBy <= 0.) CloseBy = Now + CloseSeconds;
-	Running.WaitFor(FTimespan::FromSeconds(FMath::Max(CloseBy - Now, 0.)));
+	if (!bGaveUp) bGaveUp = !Running.WaitFor(FTimespan::FromSeconds(CloseSeconds));
 }
 
 void FSaveWriter::WaitAtMost(double Seconds)

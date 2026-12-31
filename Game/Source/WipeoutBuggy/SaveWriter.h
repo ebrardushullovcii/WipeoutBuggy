@@ -22,7 +22,7 @@ public:
 	void Give(FSafeFile& File, FString Text);
 	/** Queued in the same order as finished text. Capture only owned data, never the live world. */
 	void Prepare(FSafeFile& File, TFunction<FString()> MakeText);
-	/** Until all of it is written. While the game closes, all waits together take CloseSeconds at most, so a dead disk can't keep it open. */
+	/** Until all of it is written. While the game closes, it gives up on a disk that doesn't answer for CloseSeconds, and never waits for that one again. */
 	void Wait();
 	static inline double CloseSeconds = 8.;
 	/** The same, but not for longer than that. For a crash, where the writer itself may be what's broken. */
@@ -47,8 +47,8 @@ private:
 	bool bWorks = false;
 
 	std::atomic<uint32> Worker{ 0 };
-	/** When the game stops waiting, once it closes. */
-	double CloseBy = 0.;
+	/** The disk didn't answer while the game closed. */
+	bool bGaveUp = false;
 	/** Only the game's own thread touches it. */
 	TFuture<void> Running;
 };

@@ -5779,15 +5779,15 @@ namespace
 		FRoundSave::Example(*R);
 		KeepNow(*R, *P);
 		SlowDisk(.6f);
-		const TGuardValue<double> Limit(FSaveWriter::CloseSeconds, .3);
+		const TGuardValue<double> Limit(FSaveWriter::CloseSeconds, .5);
 		R->Xp = 4321; FRoundSave::Get().Keep(*R, *P);
 		GClosing_ = true;
 		const double From = Clock();
 		FRoundSave::Get().Finish();
 		FSaveWriter::Get().Wait();
-		Expect(FSaveWriter::Get().IsBusy() && Clock() - From < .5, "all waits together end at the limit");
+		Expect(FSaveWriter::Get().IsBusy() && Clock() - From < .9, "the game gives up on the disk once, not at every wait");
 		FCoreDelegates::OnPreExit.Broadcast();
-		Expect(Clock() - From < .5, "closing doesn't wait for a dead disk again");
+		Expect(Clock() - From < .9, "closing doesn't wait for a dead disk again");
 		Expect(FStage::bQuit && FStage::QuitCode == 1, "it ends at once instead of taking the engine from under the writer");
 		GClosing_ = false;
 		FSaveWriter::Get().Wait();
