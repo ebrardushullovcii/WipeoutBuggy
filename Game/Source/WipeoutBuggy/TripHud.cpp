@@ -301,6 +301,9 @@ private:
 		C.Text(What, { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		C.Text(Worth, { 8, 76 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
+		// Arrows stay out of it. It leans up to the right, so its end stands a little higher than its start.
+		const float Wide = FMath::Max(Measure(What, Font(EFont::Sign, 68)).X, 8.f + Measure(Worth, Font(EFont::Black, 40)).X) * SRoundScreens::CallSize, High = 130.f * SRoundScreens::CallSize + Wide * .07f;
+		S().Covers({ 34.f, S().H - 440.f - High }, { Wide, High });
 	}
 
 	/** Discs like the ones for the things to throw, with a ring for how close each stunt is. One that fills up shows by itself. */
