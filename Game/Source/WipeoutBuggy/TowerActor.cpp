@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "PhoneSleep.h"
 #include "TowerFlight.h"
 #include "TowerSquares.h"
 #include "Camera/PlayerCameraManager.h"
@@ -855,6 +856,8 @@ void ATowerActor::Upgrade(int32 Path)
 	ShowTiers(Look.X, Look.Y);
 	Squash = 0.f;
 	LockId = INDEX_NONE;
+	bRangeSleeping = false;
+	CachedTargetIds.Reset();
 }
 
 void ATowerActor::TakeNumbers()
@@ -870,6 +873,7 @@ void ATowerActor::CacheStats()
 	bHasFlood = Stat("RoadFloodEvery") > 0.f;
 	bHasSnowman = Stat("SnowmanEvery") > 0.f;
 	bHasTornado = Stat("TornadoEvery") > 0.f;
+	bHasIceAge = Stat(N_IceAgeEvery) > 0.f;
 }
 
 bool ATowerActor::TimerDue(FName Key) const
@@ -907,6 +911,8 @@ void ATowerActor::Repair()
 	if (Round) if (ATowerActor* Whole = MergedTowers::Whole(*Round, *this); Whole && Whole->IsBroken()) { Whole->Repair(); return; }
 	const bool bHadOut = bOut;
 	bOut = false; Health = MaxHealth; ParkTime = 0.f; Squash = 0.3f;
+	bRangeSleeping = false;
+	CachedTargetIds.Reset();
 	if (Act && bHadOut) Act->KnockedOut(false);
 }
 
@@ -1007,10 +1013,20 @@ void ATowerActor::Think(float Dt)
 	const FSpecialEnemies& Special = Round->Crowd()->Special;
 	if (Special.Sleeps(*this)) return; // somebody sang to it
 	Cooldown -= Dt * Rate;
+	const bool bPhoneSleep = FPhoneSleep::SleepIdle();
+	const bool bPhoneRhythm = FPhoneSleep::SlowRhythms();
+	if (bPhoneSleep && Round->Crowd()->Alive() == 0)
+	{
+		bRangeSleeping = true;
+		CachedTargetIds.Reset();
+		if (!Act && !bBeamOn && LockId == INDEX_NONE && Lump < 0.f) return;
+	}
 	bool bNeedGather = Act ? Act->NeedsRange() : true;
+	const int32 PhoneStride = (bPhoneSleep || bPhoneRhythm) ? FPhoneSleep::TowerTargetStride() : 1;
+	const bool bPhoneTurn = (PhoneStride <= 1) || (((uint64(Round->Beat.StepCount()) + uint64(Index)) % uint64(PhoneStride)) == 0);
+	const bool bPlugged = !Act && FPluggedIn::ExitOf(Index) != INDEX_NONE;
 	if (!Act)
 	{
-		const bool bPlugged = FPluggedIn::ExitOf(Index) != INDEX_NONE;
 		const bool bCoreGameplay = Cooldown <= 0.f || bPlugged || bHasContinuousRange
 			|| (bHasBossFreeze && Round->Crowd()->Boss() != nullptr)
 			|| (bHasFlood && TimerDue("flood"))
@@ -1019,6 +1035,10 @@ void ATowerActor::Think(float Dt)
 		if (!bCoreGameplay)
 		{
 			if (Info->Name == Freezer) bNeedGather = false;
+			else if (bPhoneRhythm)
+			{
+				bNeedGather = !bWasCulled && bPhoneTurn;
+			}
 			else if (FTowerArt::bThrottleFar)
 			{
 				// Visual turret aim between shots: sleep off-screen, refresh every 4th think step (~15 Hz at 60 Hz FightBeat, smooth in Animate).
@@ -1026,7 +1046,69 @@ void ATowerActor::Think(float Dt)
 			}
 		}
 	}
-	if (bNeedGather)
+	if (bNeedGather && bPhoneSleep && Round->Crowd()->Alive() == 0)
+	{
+		bNeedGather = false;
+		Targets.Reset();
+	}
+	else if (bNeedGather && (bPhoneSleep || bPhoneRhythm))
+	{
+		const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
+		const float RangeCm = Range();
+		const float RangeSq = RangeCm * RangeCm;
+		const bool bSpecial = Special.HasJobs();
+		const bool bCanFastExit = !Act && !bBeamOn && LockId == INDEX_NONE && !bPlugged && !(bHasIceAge && TimerDue(N_Age));
+		if (bPhoneSleep && bRangeSleeping)
+		{
+			if (!bPhoneTurn)
+			{
+				bNeedGather = false;
+				Targets.Reset();
+				if (bCanFastExit) { Lump = -1.f; return; }
+			}
+			else
+			{
+				// Fast O(1) grid early-out probe: wake immediately on first surfer in range without filling Targets.
+				const bool bAnyInRange = Round->Crowd()->AnyNear(Me, RangeCm, [&Special, bSpecial](const FSurfer& S)
+				{
+					return !S.bSurfsToCar && (!bSpecial || !Special.Hides(S));
+				});
+				if (!bAnyInRange)
+				{
+					bNeedGather = false;
+					Targets.Reset();
+					if (bCanFastExit) { Lump = -1.f; return; }
+				}
+				else
+				{
+					bRangeSleeping = false;
+				}
+			}
+		}
+		else if (bPhoneRhythm && !bPhoneTurn && PhoneStride > 1)
+		{
+			// Between staggered 10 Hz grid refreshes, reuse cached target IDs without rescanning grid cells.
+			Targets.Reset();
+			for (const int32 Tid : CachedTargetIds)
+			{
+				FSurfer* S = Round->Crowd()->Find(Tid);
+				if (S && ACrowd::IsFoe(*S) && !S->bSurfsToCar && (!bSpecial || !Special.Hides(*S)) && FVector2f::DistSquared(S->Flat(), Me) <= RangeSq)
+					Targets.Add(S);
+			}
+			bNeedGather = false;
+		}
+		if (bNeedGather)
+		{
+			Round->Crowd()->Gather(Me, RangeCm, Targets);
+			int32 Write = 0;
+			for (FSurfer* S : Targets) if (!S->bSurfsToCar && (!bSpecial || !Special.Hides(*S))) Targets[Write++] = S;
+			Targets.SetNum(Write, EAllowShrinking::No);
+			CachedTargetIds.Reset();
+			for (const FSurfer* S : Targets) CachedTargetIds.Add(S->Id);
+			if (bPhoneSleep) bRangeSleeping = Targets.IsEmpty() && (Act || (!bBeamOn && !bPlugged));
+		}
+	}
+	else if (bNeedGather)
 	{
 		const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 		Round->Crowd()->Gather(Me, Range(), Targets);

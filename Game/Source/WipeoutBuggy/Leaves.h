@@ -29,4 +29,5 @@ private:
 	TMap<TWeakObjectPtr<const AActor>, FVector> LastSpeed;
 	TArray<TWeakObjectPtr<APawn>> CachedPawns;
 	float PawnRefreshAt = -10.f;
+	float SleepAccum = 0.f;
 };

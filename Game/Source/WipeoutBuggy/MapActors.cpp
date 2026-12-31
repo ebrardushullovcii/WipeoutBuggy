@@ -1,4 +1,5 @@
 #include "MapActors.h"
+#include "PhoneSleep.h"
 #include "TowerSquares.h"
 #include "OnePaint.h"
 #include "SpeedSwitches.h"
@@ -125,6 +126,27 @@ void AGeyser::Tick(float Dt)
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.05f); // as far as the cars came, and no burst of splashes after a long picture
 	if (FSpeedLab::bNoAnimals) return;
+	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
+	if (FPhoneSleep::SleepIdle() && Cooldown <= 0.f && Burst <= 0.f)
+	{
+		if (SleepAccum > 0.f)
+		{
+			SleepAccum -= Dt;
+			if (SleepAccum > 0.f) return;
+		}
+		const FViewCull& FastCull = FViewCull::Current(GetWorld());
+		const bool bVisibleGeyser = FastCull.CanSpawnFx(GetActorLocation(), 700.f);
+		const APawn* FastCar = UGameplayStatics::GetPlayerPawn(this, 0);
+		const bool bNearCar = FastCar && FVector::DistSquared2D(FastCar->GetActorLocation(), GetActorLocation()) < 4000.0 * 4000.0;
+		if (!bVisibleGeyser && !bNearCar)
+		{
+			Debt = 0.f;
+			if (Smoke) Smoke->Advance(Dt);
+			SleepAccum = 0.2f; // 5 Hz check while off-screen and car > 40 m away
+			return;
+		}
+		SleepAccum = 0.f;
+	}
 	Cooldown -= Dt;
 	Burst = FMath::Max(Burst - Dt * 0.9f, 0.f);
 	const FViewCull& GeyserCull = FViewCull::Current(GetWorld());
