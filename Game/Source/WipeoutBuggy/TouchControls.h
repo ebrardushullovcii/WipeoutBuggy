@@ -46,7 +46,7 @@ public:
 	static const TArray<FBox2f>& Covered() { return Boxes; }
 
 	/** F1, page Fingers. */
-	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 120.f, Dead = .07f, SteerCurve = 1.5f, CalmFast = .45f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
+	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 120.f, Dead = .07f, SteerCurve = 1.25f, CalmFast = .3f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
 	static inline bool bAutoGas = true, bDoubleTap = true;
 
 private:
