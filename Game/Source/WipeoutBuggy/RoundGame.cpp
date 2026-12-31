@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "PhoneSleep.h"
 #include "BreakingWaves.h"
 #include "BossMoves.h"
 #include "TowerSquares.h"
@@ -597,8 +598,29 @@ void ARoundGame::Tick(float Dt)
 	if (bPrepare && Beat.IsGliding() && Beat.StepCount() == BeforeFight
 		&& Phase == ERoundPhase::Fighting && !bBuilding && !bLooting && !bMenu)
 		Surfers->PrepareStep();
-	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
-	if (!FSpeedLab::bNoTowerParts)
+	const bool bMenuSleep = FPhoneSleep::MenuSleep();
+	const bool bWorldCovered = bMenuSleep && (Mood >= 2 || FPhoneSleep::IsWorldCovered(GetWorld()));
+	if (bWorldCovered)
+	{
+		PausedDrawFrames = 0;
+		if (Sounds && !FSpeedLab::bNoSounds)
+		{
+			const FFrameCost::FScope Its(FFrameCost::Sounds);
+			Sounds->Follow(bFreezeVisuals ? 0.f : FMath::Min(float(FApp::GetDeltaTime()), 0.05f));
+		}
+		return;
+	}
+	const bool bQuietPause = bMenuSleep && bPaused && !bFreezeVisuals;
+	if (!bQuietPause || bBuilding != bLastPausedBuilding || Serial != LastPausedSerial)
+	{
+		PausedDrawFrames = 0;
+		bLastPausedBuilding = bBuilding;
+		LastPausedSerial = Serial;
+	}
+	const bool bSkipFrozenWorld = bQuietPause && PausedDrawFrames >= 1;
+	if (bQuietPause) ++PausedDrawFrames;
+	if (!bSkipFrozenWorld) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
+	if (!FSpeedLab::bNoTowerParts && (!bSkipFrozenWorld || bBuilding))
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt);
@@ -648,14 +670,17 @@ void ARoundGame::Tick(float Dt)
 			FGlare::FlushSharedShorts(*this);
 		}
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : SafeDt, *this, &View);
+		if (WaterTank && !bSkipFrozenWorld) WaterTank->Animate(bFreezeVisuals ? 0.f : SafeDt, *this, &View);
 	}
 	const float DrawDt = bFreezeVisuals ? 0.f : SafeDt;
 	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt)); }
-	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(DrawDt); }
-	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
-	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
-	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
+	if (!bSkipFrozenWorld)
+	{
+		if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(DrawDt); }
+		if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
+	}
+	if (!FSpeedLab::bNoShots && (!bSkipFrozenWorld || bBuilding)) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	if (!bSkipFrozenWorld) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
 }
 
 void ARoundGame::ReleaseEscort()

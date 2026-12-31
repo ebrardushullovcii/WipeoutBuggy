@@ -1,4 +1,5 @@
 #include "SoftSpots.h"
+#include "PhoneSleep.h"
 #include "BuggyPawn.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -183,7 +184,15 @@ void USoftSpots::PutMoving()
 void USoftSpots::Tick(float Dt)
 {
 	if (!bOn) { if (Holder) Clear(); return; }
+	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
 	if (!GetWorld()->HasBegunPlay() || !Prepare()) return;
+	if (const float LightStep = FPhoneSleep::WeatherLightStep(); LightStep > 0.f)
+	{
+		SleepAccum += Dt;
+		if (SleepAccum < LightStep) return;
+		Dt = SleepAccum;
+		SleepAccum = 0.f;
+	}
 	TRACE_CPUPROFILER_EVENT_SCOPE(SoftSpots);
 	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
 	{

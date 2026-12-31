@@ -70,6 +70,6 @@ private:
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMesh>> Grounds;
 	TArray<FGroup> Groups;
 	TSet<TWeakObjectPtr<const UStaticMeshComponent>> Replaced;
-	float NextLook = 0.f;
+	float NextLook = 0.f, SleepAccum = 0.f;
 	bool bScenery = false, bOwn = false;
 };

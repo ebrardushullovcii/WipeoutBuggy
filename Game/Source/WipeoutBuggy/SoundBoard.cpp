@@ -1,4 +1,5 @@
 #include "SoundBoard.h"
+#include "PhoneSleep.h"
 #include "SpeedSwitches.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -671,6 +672,19 @@ void USoundBoard::Follow(float Dt)
 	if (FSpeedLab::bNoSounds) return;
 	if (!Round || !Round->Crowd()) return;
 	AuditionTick();
+	const bool bQuietSound = FPhoneSleep::MenuSleep() && (Round->IsBuilding() || Round->GetWorld()->IsPaused() || Round->Mood >= 2);
+	const float SoundStep = bQuietSound ? 0.2f : FPhoneSleep::SoundStep();
+	if (SoundStep > 0.f && !Sample.IsValid())
+	{
+		FollowSleepAccum += Dt;
+		if (FollowSleepAccum < SoundStep) return;
+		Dt = FollowSleepAccum;
+		FollowSleepAccum = 0.f;
+	}
+	else
+	{
+		FollowSleepAccum = 0.f;
+	}
 	FollowNearby(Dt, !Round->IsOver() && !Round->IsBuilding() && !Round->GetWorld()->IsPaused() && Round->GetPhase() == ERoundPhase::Fighting);
 	if (All.IsEmpty()) return;
 	const bool bBuild = Round->IsBuilding();

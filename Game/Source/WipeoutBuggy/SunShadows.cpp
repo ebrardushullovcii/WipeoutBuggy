@@ -2,6 +2,7 @@
 #pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
 #endif
 #include "SunShadows.h"
+#include "PhoneSleep.h"
 #include "RaceFeel.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
@@ -1167,6 +1168,14 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 {
 	UWorld* WorldPtr = GetWorld();
 	if (!WorldPtr) return;
+	if (FPhoneSleep::IsWorldCovered(WorldPtr)) return;
+	if (const float LightStep = FPhoneSleep::WeatherLightStep(); LightStep > 0.f && FullLooks <= 0 && bAppliedKeepState == FSunShadows::Keeps() && bAppliedProxyState == FSunShadows::bBigProxies)
+	{
+		SleepAccum += DeltaTime;
+		if (SleepAccum < LightStep) return;
+		DeltaTime = SleepAccum;
+		SleepAccum = 0.f;
+	}
 
 	// A level without a sun is looked through again once a second, not in every frame: applying goes over everything that casts a shadow.
 	if (SunLookWait > 0.f) SunLookWait -= DeltaTime;
