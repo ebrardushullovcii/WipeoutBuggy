@@ -1,4 +1,5 @@
 #include "Sea.h"
+#include "PhoneSleep.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Async/ParallelFor.h"
@@ -293,7 +294,7 @@ void ASea::ShowShore()
 	NextShore = Time + .2;
 	Finding = MakeShared<FNewShore>();
 	Finding->Level = Level;
-	FindWork = UE::Tasks::Launch(TEXT("Shoreline"), [this, New = Finding]
+	FindWork = FPhoneSleep::LaunchFrugal(TEXT("Shoreline"), [this, New = Finding]
 	{
 		TArray<float> High;
 		High.SetNumUninitialized(W * H);
@@ -530,7 +531,7 @@ void ASea::Tick(float Dt)
 	Doing = MoveTemp(Pokes);
 	Pokes.Reset();
 	bStepped = true;
-	Work = UE::Tasks::Launch(TEXT("Ripples"), [this, Steps] { for (int32 i = 0; i < Steps; ++i) Step(); });
+	Work = FPhoneSleep::LaunchFrugal(TEXT("Ripples"), [this, Steps] { for (int32 i = 0; i < Steps; ++i) Step(); });
 }
 
 // ---------------------------------------------------------------- drops
