@@ -123,6 +123,8 @@ bool SRoundScreens::PickNote(FNote& N) const
 	const FWaveInfo* Info = Round->WaveInfo();
 	if (!Info || Round->IsOver() || (bHelp && HelpFade > 0.f)) return false; // the keys have the corner for themselves
 	if (Now < DemoUntil && FillNote(ENote(Demo), N)) { N.Left = float(DemoUntil - Now); return true; }
+	if (FFlyerFacts::bShowNow) { FFlyerFacts::bShowNow = false; FFlyerFacts::ShowUntil = Now + 8.; }
+	if (Now < FFlyerFacts::ShowUntil && FillNote(ENote::Flyers, N)) { N.Left = float(FFlyerFacts::ShowUntil - Now); return true; }
 	const double Clock = Round->Crowd()->Clock();
 	const auto Between = [&N](double T, double From, double Seconds, float& Left) { Left = float(From + Seconds - T); return T >= From && Left > 0.f; };
 	float Left = 0.f;
@@ -138,7 +140,6 @@ bool SRoundScreens::PickNote(FNote& N) const
 	Left = 10.f;
 	if (Round->GetPhase() == ERoundPhase::Fighting) return Say(ENote::Newcomer);
 	if (Round->GetPhase() != ERoundPhase::Ready) return false;
-	if (Now < FFlyerFacts::ShowUntil && Say(ENote::Flyers)) return true;
 	if (Round->Wave() > 0)
 	{
 		// One after the other. With little time until the next wave each gets its share of it.

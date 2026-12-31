@@ -32,6 +32,7 @@
 #include "EngineUtils.h"
 #include "Finds.h"
 #include "FirstHour.h"
+#include "FlyerFacts.h"
 #include "FreshBosses.h"
 #include "GameData.h"
 #include "GarageDoors.h"
@@ -379,6 +380,10 @@ namespace
 			Expect(Back == 0, Who + "a message comes back after another one");
 			FNonstop::bRobots = bRobots;
 		}
+		FFlyerFacts::ShowUntil = 0.;
+		FFlyerFacts::bShowNow = true;
+		Expect(Kind() == ENote::Flyers && !FFlyerFacts::bShowNow, "wave notes: F1 Flyers 'Show that tip now' shows the flyers tip");
+		FFlyerFacts::ShowUntil = 0.;
 	}
 
 	static void TestGateButtons()
