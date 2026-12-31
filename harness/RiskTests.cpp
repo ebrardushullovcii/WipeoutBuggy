@@ -5490,6 +5490,39 @@ namespace
 		Expect(!bSawStuck, "whistler_twin: surviving Twin stayed Held or kept stale bWhole after Whistler Throw");
 	}
 
+	static void TestFireSharksSkipsTargetKilledByPreviousBite()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 615, "shark_bite");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		Round->Arms()->Load.Give("SharkPack", 1);
+		Round->Arms()->Refresh();
+		StepWorld(World, 0.1f);
+		const FVector C = Car->GetActorLocation();
+		const float Along = Round->Map().Roads[0].Closest(FVector2f(C.X, C.Y));
+		FSurfer& Fragile = Round->Crowd()->Spawn("Surfer", 0, Along, 0.f, 0.05f, 0.f);
+		Fragile.Pos = C + FVector(300, 0, 0);
+		Fragile.Pos.Z = Round->Crowd()->Ground(Fragile.Flat(), C.Z + 200.f);
+		Fragile.Health = Fragile.MaxHealth = 1.f;
+		Round->Crowd()->Stop(Fragile, 10.f, false);
+		++Round->WaveSize;
+
+		const FShot W = Round->Arms()->MakeShot("SharkPack");
+		Expect(Round->Arms()->Sharks.Num() >= 1, "shark_bite: SharkPack spawned a shark");
+		if (Round->Arms()->Sharks.IsEmpty()) return;
+		AArsenal::FShark& K = Round->Arms()->Sharks[0];
+		K.W = W; K.bBit = false; K.Target = Fragile.Id; K.Aim = Fragile.Pos;
+
+		Round->Arms()->FireSharks(W);
+		Expect(Fragile.bDead, "shark_bite: BiteNow killed fragile surfer");
+		Expect(K.bBit || K.Target != Fragile.Id, "shark_bite: shark 0 was launched at a surfer just killed by its own BiteNow");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5644,6 +5677,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "flamingo_keeps_cooldown_in_dense_crowd", TestFlamingoKeepsCooldownInDenseCrowd },
 		{ "slip_and_slide_keeps_cooldown_in_dense_crowd", TestSlipAndSlideKeepsCooldownInDenseCrowd },
 		{ "whistler_throw_releases_surviving_twin", TestWhistlerThrowReleasesSurvivingTwin },
+		{ "fire_sharks_skips_target_killed_by_previous_bite", TestFireSharksSkipsTargetKilledByPreviousBite },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
