@@ -5893,6 +5893,30 @@ namespace
 		Expect(!FSaveWriter::Get().IsBusy() && ReadRaw(Dir + "/Profile.json").find("555") != std::string::npos, "closing the game waits for the profile");
 	}
 
+	static void TestStartFreshClearsPendingTimesAndWaitingRound(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("fresh_clean");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast round"); return; }
+		FRoundSave& S = FRoundSave::Get();
+		FRoundSave::Example(*R);
+		KeepNow(*R, *P);
+		Expect(S.Has(*P), "saved round waits before StartFresh");
+		// Simulate an open kept moment/report (guest) and an unwritten pending race time.
+		const TSharedRef<FJsonObject> Snap = FRoundSave::Snap(*R, *P);
+		Expect(S.LoadOther(*R, *P, Snap) && S.HasGuest(), "guest moment is active");
+		P->PendingTimes.Add("SaltRush", 42.5f);
+		P->StartFresh();
+		FSaveWriter::Get().Wait();
+		Expect(!S.Has(*P), "StartFresh must retire the pre-wipe saved round even while a guest moment is active");
+		Expect(P->PendingTimes.IsEmpty(), "StartFresh must clear pending unwritten race times");
+		Expect(ReadRaw(Dir + "/Profile.json").find("raceTimesToWrite") == std::string::npos, "fresh Profile.json must not carry pre-wipe pending race times");
+		// Reloading from disk must not resurrect the old saved round either.
+		S.bRead = false; S.Held.Reset();
+		Expect(!S.Has(*P), "reloaded Round.json must stay empty after StartFresh");
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); const char* OtherMap = nullptr; };
 
 	static bool RunForked(const FCase& C, const std::string& Repo, bool bSlow)
@@ -6197,6 +6221,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "random_building_ski", true, [](const std::string&) { PlayRandomBuilding("Ski", 21); }, "Ski" },
 		{ "random_building_more", true, [](const std::string&) { const char *Many = std::getenv("HARNESS_BUILDING_SEEDS"), *From = std::getenv("HARNESS_BUILDING_FROM"); const int32 First = From ? std::atoi(From) : 100; for (int32 i = 0; Many && i < std::atoi(Many) && Failures.empty(); ++i) for (const char* Map : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" }) if (Failures.empty() && fs::exists(MapsFolder + "/" + Map + ".bin")) PlayRandomBuilding(Map, First + i); } },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
+		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;
