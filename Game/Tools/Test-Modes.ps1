@@ -42,9 +42,11 @@ if (-not $Step) {
     if ($From) { $a += '-From', $From }
     if (-not $NoQueue -and (Test-Path $turn)) {
       $was = $env:PRIO
+      # Compiling has a kind of its own in the queue. As 'unreal' it could run beside somebody else's compile.
+      $kind = if ($one -eq 'build') { 'compile', 4300 } else { 'unreal', 4000 }
       # A measurement at the queue's usual, lowest priority says nothing.
       if ($one -like '*speed') { $env:PRIO = '0' }
-      try { & (Join-Path $env:ProgramFiles 'Git\bin\bash.exe') $turn unreal 4000 $shell @a } finally { $env:PRIO = $was }
+      try { & (Join-Path $env:ProgramFiles 'Git\bin\bash.exe') $turn @kind $shell @a } finally { $env:PRIO = $was }
     } else { & $shell @a }
     $code = $LASTEXITCODE
     $found = Join-Path $saves "$one.txt"
