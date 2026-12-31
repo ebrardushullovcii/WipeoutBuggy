@@ -85,6 +85,8 @@ void STouchControls::Feel(float Dt)
 // ---------------------------------------------------------------- what is where
 
 bool STouchControls::LeftHanded() const { return FGameSettings::Get().Num("tleft") != 0; }
+// Pause and build stay in their corner for both hands: the other one belongs to the signs.
+bool STouchControls::Mirrors(EAct A) const { return LeftHanded() && A != EAct::Menu && A != EAct::Build; }
 float STouchControls::SizeNow() const { return ButtonSize * FMath::Max(FGameSettings::Get().Num("tsize"), 50) / 100.f; }
 
 int32 STouchControls::PlaceOf(EAct A)
@@ -103,10 +105,9 @@ TArray<STouchControls::FButton> STouchControls::Buttons() const
 	const FGameSettings& Set = FGameSettings::Get();
 	const FMargin Safe = Fingers::Safe();
 	const FVector2f Least(FMath::Max(Safe.Left / Scale, 8.f), 8.f), Most(W - FMath::Max(Safe.Right / Scale, 8.f), H - 12.f);
-	const bool bLeft = LeftHanded();
 	for (FButton& B : All)
 	{
-		if (bLeft) B.At.X = W - B.At.X;
+		if (Mirrors(B.Act)) B.At.X = W - B.At.X;
 		const int32 Place = PlaceOf(B.Act);
 		if (Place == INDEX_NONE) continue;
 		B.At += FVector2f(Set.Num(Fingers::PlaceKey(Place, 0)), Set.Num(Fingers::PlaceKey(Place, 1)));
@@ -474,7 +475,7 @@ void STouchControls::ArrangeFinger(int32 Index, ETouchType::Type Type, FVector2f
 	for (const FButton& B : Buttons()) if (B.Act == DragAct) Is = B.At;
 	for (const FButton& B : UsualButtons()) if (B.Act == DragAct)
 	{
-		const FVector2f By = Is - FVector2f(LeftHanded() ? W - B.At.X : B.At.X, B.At.Y);
+		const FVector2f By = Is - FVector2f(Mirrors(B.Act) ? W - B.At.X : B.At.X, B.At.Y);
 		Set.Set(Fingers::PlaceKey(PlaceOf(DragAct), 0), FMath::RoundToInt(By.X), World, false);
 		Set.Set(Fingers::PlaceKey(PlaceOf(DragAct), 1), FMath::RoundToInt(By.Y), World, false);
 	}

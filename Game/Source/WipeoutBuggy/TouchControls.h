@@ -91,6 +91,7 @@ private:
 	void StepHints(float Dt);
 	void PaintHint(const Sign::FPainter& P, float Px) const;
 	bool LeftHanded() const;
+	bool Mirrors(EAct A) const;
 	float Reach() const;
 	float SizeNow() const;
 	static bool HasSymbol(EAct A);
