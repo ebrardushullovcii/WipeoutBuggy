@@ -1,4 +1,5 @@
 #include "CrowdFast.h"
+#include "PhoneHeat.h"
 #include "GameSettings.h"
 #include "Async/ParallelFor.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -685,7 +686,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			FinalRot = Turn * ArtQ;
 		}
 
-		const FVector ScaleVec(S.Size);
+		const FVector ScaleVec(S.Size * (S.Info->bBoss ? FPhoneLook::Bosses : FPhoneLook::Surfers));
 		P.Tf = FTransform(FinalRot, At, ScaleVec);
 		P.Was = FTransform(FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
 
@@ -767,7 +768,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				FVector At = P.Tf.GetLocation();
 				Crowd.Special.Stand(S, Turn, At);
 				const FQuat FinalRot = Turn * ArtQ;
-				const FVector ScaleVec(S.Size);
+				const FVector ScaleVec(S.Size * (S.Info->bBoss ? FPhoneLook::Bosses : FPhoneLook::Surfers));
 				P.Tf = FTransform(FinalRot, At, ScaleVec);
 				P.Was = FTransform(FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
 

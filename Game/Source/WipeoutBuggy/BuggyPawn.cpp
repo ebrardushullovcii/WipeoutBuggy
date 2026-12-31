@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "PhoneHeat.h"
 #include "SeeCar.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
@@ -1477,8 +1478,8 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
 	// The bike is small on the picture from where a car is watched, so for it alone everything comes closer by the same share. The player's own distance and height are multiplied, not replaced.
 	const float BikeNear = Model().bBike ? BikeCamera : 1.f;
-	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Near;
-	const float High = T.CamHeight * FDriveCamera::TestHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Low;
+	const float Dist = (T.CamDistance * FDriveCamera::TestFar * FPhoneLook::Camera + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Near;
+	const float High = T.CamHeight * FDriveCamera::TestHigh * FPhoneLook::Camera * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Low;
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
 	const auto WayFor = [&](float Turn) { return Turn == 0.f ? CamDir : CamDir.RotateAngleAxis(Turn, FVector::UpVector); };
