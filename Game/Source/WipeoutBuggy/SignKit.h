@@ -56,9 +56,9 @@ namespace Sign
 	void Drop(float T, float& Y, float& Angle);
 	float Slam(float T, float& Angle);
 
-	/** On a phone the pages keep clear of the round corners and the camera, but what fills the whole page still reaches the edges. Page: the size of the page. Over: how much is left around it. Nothing on a PC. */
-	inline FVector2f Page = FVector2f::ZeroVector;
-	inline FMargin Over = FMargin(0.f);
+	/** On a phone the pages keep clear of the round corners and the camera, but what fills the whole page still reaches the edges. SheetSize: the size of the page. SheetRim: how much is left around it. Nothing on a PC. */
+	inline FVector2f SheetSize = FVector2f::ZeroVector;
+	inline FMargin SheetRim = FMargin(0.f);
 
 	struct FKeyName { const TCHAR* Key; const TCHAR* Pad; };
 

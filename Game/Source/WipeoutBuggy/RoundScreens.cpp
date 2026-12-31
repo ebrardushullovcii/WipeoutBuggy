@@ -606,12 +606,12 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 		const FVector2f Room(W - (S.Left + S.Right) / K, H - (S.Top + S.Bottom * .5f) / K);
 		Me->PickFit = FMath::Min(Room.Y / Loot.PhoneHigh(), Room.X / 1580.f);
 		Me->PickAt = FVector2f(S.Left, S.Top) / K; Me->PickSize = Room / PickFit;
-		Sign::Page = PickSize;
-		Sign::Over = FMargin(S.Left / K / PickFit, S.Top / K / PickFit, S.Right / K / PickFit, S.Bottom * .5f / K / PickFit);
+		Sign::SheetSize = PickSize;
+		Sign::SheetRim = FMargin(S.Left / K / PickFit, S.Top / K / PickFit, S.Right / K / PickFit, S.Bottom * .5f / K / PickFit);
 		FPainter Q = P;
 		Q.Geo = Geo.MakeChild(PickSize, FSlateLayoutTransform(PickFit, PickAt));
 		Me->Loot.Paint(Q, *Round, Spots, PickSize.X, PickSize.Y, Now, Dt);
-		Sign::Page = FVector2f::ZeroVector; Sign::Over = FMargin(0.f);
+		Sign::SheetSize = FVector2f::ZeroVector; Sign::SheetRim = FMargin(0.f);
 		Spots.End();
 		return Q.Layer + 1;
 	}

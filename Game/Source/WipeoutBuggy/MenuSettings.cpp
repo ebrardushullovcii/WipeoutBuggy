@@ -408,8 +408,8 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 	}, nullptr, true);
 
 	// The strip with the pages lies over the rows, also for the finger.
-	P.Fill({ -Over.Left, -Over.Top }, { W + Over.Left + Over.Right, Top - 8 + Over.Top }, Ink);
-	Add("Strip", { -Over.Left, -Over.Top }, { W + Over.Left + Over.Right, Top - 8 + Over.Top }, [] {}, true);
+	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, Ink);
+	Add("Strip", { -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, [] {}, true);
 	Button(P, "Leave", EPlate::Cream, { 14, 10 }, { 220, 96 }, TEXT("Back"), 34, [this] { LeaveSettings(); }, nullptr, true);
 	const float Wide = (W - 262.f) / 4.f;
 	for (int32 i = 0, n = 0; i < 5; ++i)
