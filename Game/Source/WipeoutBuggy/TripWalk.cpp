@@ -84,7 +84,7 @@ TSharedPtr<FTripWalk> FTripWalk::Begin(ARoadTrip& Trip)
 			{
 				T->Visit(0);
 				T->News.ExactSeconds = FMath::Max(T->News.ExactSeconds, 330.);
-				for (const TCHAR* Name : { TEXT("SquirtGun"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("SharkPack"), TEXT("LightningLink"), TEXT("SeagullSwarm") }) T->Arms()->Load.Give(Name, 5);
+				for (const TCHAR* Weapon : { TEXT("SquirtGun"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("SharkPack"), TEXT("LightningLink"), TEXT("SeagullSwarm") }) T->Arms()->Load.Give(Weapon, 5);
 				T->Arms()->Refresh();
 			}, [T] { return T->Arms()->Load.Weapons.Num() >= 6; }, false, false },
 		{ TEXT("fight"), Fight, [] {}, [T] { return T->Crowd()->Alive() > 100; } },
