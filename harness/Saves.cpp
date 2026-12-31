@@ -1370,6 +1370,27 @@ namespace
 		Expect(FMath::IsNearlyEqual(FMapMusic::Volume, 1.8f, 0.01f), "DrivingTune recovers MapSurroundingsVolume from .new");
 	}
 
+	static void TestTunePanelStaleNewCleanup(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("tp_stale_new");
+		const std::string File = Dir + "/DrivingTune.json";
+		// 1. A failed Move (e.g. locked/read-only Main) must not leave a stale .new behind.
+		UTunePanel* P = NewTunePanel(Repo, File);
+		fs::create_directory(File);
+		P->Save();
+		Expect(!fs::exists(File + ".new"), "failed Move in UTunePanel::Save must delete leftover .new");
+		fs::remove(File);
+		// 2. A stale .new beside a healthy Main must be dropped on Load so a later damaged Main recovers from .copy, not the stale .new.
+		WriteRaw(File, "{\"setup\": 3, \"other\": {\"MapSurroundingsVolume\": {\"value\": 140}}}");
+		WriteRaw(File + ".copy", "{\"setup\": 3, \"other\": {\"MapSurroundingsVolume\": {\"value\": 140}}}");
+		WriteRaw(File + ".new", "{\"setup\": 1, \"other\": {\"MapSurroundingsVolume\": {\"value\": 20}}}");
+		NewTunePanel(Repo, File);
+		Expect(!fs::exists(File + ".new"), "healthy Load in UTunePanel must remove stale .new");
+		WriteRaw(File, "{broken");
+		UTunePanel* After = NewTunePanel(Repo, File);
+		Expect(After->PickedSetup() == 2 && FMath::IsNearlyEqual(FMapMusic::Volume, 1.4f, 0.01f), "damaged Main after healthy Load must recover from .copy, not stale .new");
+	}
+
 	static void TestTunePanelWrongAndHugeValues(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("tp_huge");
@@ -6112,6 +6133,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "tunepanel_rules", false, TestTunePanelRules },
 		{ "tunepanel_every_race_has_its_numbers", false, TestTunePanelEveryRaceHasItsNumbers },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
+		{ "tunepanel_stale_new_cleanup", false, TestTunePanelStaleNewCleanup },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
 		{ "tunepanel_camfov_empty_and_lifecycle", false, TestTunePanelCamFovEmptyAndLifecycle },
 		{ "hats_roundtrip_and_corrupt", false, TestHatsRoundtripAndCorrupt },
