@@ -51,7 +51,7 @@ namespace RaceSpectators
 			P.Switch(Shows[i].Title, Shows[i].Key, [i] { return Shows[i].bOn; }, [i](bool b) { Shows[i].bOn = b; })
 				.Starts(1).EveryCar().Looks().When([i](UWorld* W) { return SceneIn(W) == i; });
 		}
-		P.Number(TEXT("How dark the soft shadows under them are"), TEXT("%"), "RaceSoftShadows", 10, 0, 100, 0, [] { return FSceneShade::Dark * 100.0; }, [](double V) { FSceneShade::Dark = float(V / 100.0); }).Starts(60).EveryCar().Looks();
+		P.Number(TEXT("How dark the soft shadows under them are"), TEXT("%"), "RaceSoftShadows", 10, 0, 200, 0, [] { return FSceneShade::Dark * 100.0; }, [](double V) { FSceneShade::Dark = float(V / 100.0); }).Starts(130).EveryCar().Looks();
 		P.Action(TEXT("Start the race just before them"), [Me = &Panel]
 		{
 			ARaceDirector* R = RaceIn(Me->World());
