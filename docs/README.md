@@ -33,6 +33,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
 | [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. Hidden until it's ready |
 | [road-trip-enemies.md](road-trip-enemies.md) | What you fight in Road Trip: themes, events, elites, bosses and the endless part, and where to change them |
+| [Testing both new modes on a PC](../Game/Tools/modes-pc/README.md) | Tower Defense and Road Trip on hold: how to run their test in the shared line, and what reading the script showed |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
 | [boss-moves.md](boss-moves.md) | What the five bosses do, and how to give a new boss the same moves |
 | [new-enemies.md](new-enemies.md) | Ten more enemies, with [models](new-enemies/models.md) |
