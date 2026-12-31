@@ -1,4 +1,5 @@
 #include "InstancePool.h"
+#include "PhoneCpu.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "LightShapes.h"
@@ -96,8 +97,14 @@ void FInstancePool::SyncMesh()
 	CachedPooled = Cast<UPooledMeshComponent>(Mesh);
 	bTrackPrev = !CachedPooled || CachedPooled->TracksPrevTransforms();
 	bHasLast = false;
+	bHasLastData = false;
 	bHasProbe = false;
 	ProbeIdx = 0;
+}
+
+bool FInstancePool::IsFarHeld(bool bHoldFar) const
+{
+	return bHoldFar && FarGroup != 0 && ((GFrameCounter + uint64(FarGroup)) % 3 != 0);
 }
 
 void FInstancePool::EnablePrevTransforms()
@@ -223,6 +230,8 @@ void FInstancePool::End()
 	if (PaintChoice.IsActive() || FSolidPaint::bCrowd || FSolidPaint::bWeapons)
 		PaintChoice.Update(*Mesh, Now, Data, FViewCull::Current(Mesh->GetWorld()));
 	const int32 Used = Now.Num();
+	const bool bPhoneInst = FPhoneCpu::Instances();
+	const double EffectiveIdle = bPhoneInst ? 1.0 : IdleSeconds;
 	if (Used > 0)
 	{
 		LastUsed = FApp::GetCurrentTime();
@@ -231,7 +240,7 @@ void FInstancePool::End()
 	}
 	else if (FViewCull::bHideEmptyPools)
 	{
-		if (FApp::GetCurrentTime() - LastUsed >= IdleSeconds)
+		if (FApp::GetCurrentTime() - LastUsed >= EffectiveIdle)
 		{
 			if (Mesh->IsVisible()) Mesh->SetVisibility(false);
 			if (bUnregEmpty && Mesh->IsRegistered()) Mesh->UnregisterComponent();
@@ -254,6 +263,7 @@ void FInstancePool::End()
 	const int32 Touch = FMath::Max(Used, Shown);
 	if (Touch == 0)
 	{
+		bHasLastData = false;
 		if (Kept.IsEmpty())
 		{
 			Now.Reset();
@@ -267,14 +277,20 @@ void FInstancePool::End()
 
 	// Skip redundant CPU + render-thread uploads for stationary pools whose transforms, prev transforms and custom data are identical to last frame.
 	// With bPoolSleep, probe one rotating index in O(1) so moving pools pay ~5 ns and zero copies, while stationary pools up to 512 instances
-	// (including non-gliding FightBeat replays) skip EndOfFrameUpdates / SceneCulling / GPUScene uploads completely.
-	auto SameOneTransform = [](const FTransform& A, const FTransform& B)
+	// (1024 on phone) skip EndOfFrameUpdates / SceneCulling / GPUScene uploads completely.
+	auto SameOneTransform = [bPhoneInst](const FTransform& A, const FTransform& B)
 	{
-		return A.GetTranslation() == B.GetTranslation()
-			&& A.GetRotation() == B.GetRotation()
-			&& A.GetScale3D() == B.GetScale3D();
+		if (!bPhoneInst)
+		{
+			return A.GetTranslation() == B.GetTranslation()
+				&& A.GetRotation() == B.GetRotation()
+				&& A.GetScale3D() == B.GetScale3D();
+		}
+		return A.GetTranslation().Equals(B.GetTranslation(), 0.05)
+			&& A.GetRotation().Equals(B.GetRotation(), 0.0005)
+			&& A.GetScale3D().Equals(B.GetScale3D(), 0.001);
 	};
-	const int32 StaticCheckLimit = bPoolSleep ? 512 : 8;
+	const int32 StaticCheckLimit = bPoolSleep ? (bPhoneInst ? 1024 : 512) : 8;
 	const bool bAllowStatic = bFastBounds && Used > 0 && Used <= StaticCheckLimit && (!bReplayedKept || (bPoolSleep && !bAnyGlided));
 	bool bMightBeStatic = bAllowStatic && Used == Shown;
 	if (bMightBeStatic && bPoolSleep)
@@ -294,6 +310,8 @@ void FInstancePool::End()
 			}
 		}
 	}
+	const bool bSameDataCached = bHasLastData && Data.Num() == LastData.Num()
+		&& (Data.IsEmpty() || FMemory::Memcmp(Data.GetData(), LastData.GetData(), Data.Num() * sizeof(float)) == 0);
 	if (bMightBeStatic && bHasLast && LastNow.Num() >= Used && (!bTrackPrev || LastBefore.Num() >= Used))
 	{
 		auto FirstDiffTransform = [&SameOneTransform](const TArray<FTransform>& A, const TArray<FTransform>& B, int32 Count) -> int32
@@ -302,8 +320,8 @@ void FInstancePool::End()
 				if (!SameOneTransform(A[Idx], B[Idx])) return Idx;
 			return int32(INDEX_NONE);
 		};
-		const bool bSameData = Data.Num() == LastData.Num()
-			&& (Data.IsEmpty() || FMemory::Memcmp(Data.GetData(), LastData.GetData(), Data.Num() * sizeof(float)) == 0);
+		const bool bSameData = bPhoneInst ? bSameDataCached : (Data.Num() == LastData.Num()
+			&& (Data.IsEmpty() || FMemory::Memcmp(Data.GetData(), LastData.GetData(), Data.Num() * sizeof(float)) == 0));
 		const int32 DiffNow = bSameData ? FirstDiffTransform(Now, LastNow, Used) : 0;
 		const int32 DiffPrev = (DiffNow == INDEX_NONE && bTrackPrev) ? FirstDiffTransform(Before, LastBefore, Used) : INDEX_NONE;
 		if (bSameData && DiffNow == INDEX_NONE && DiffPrev == INDEX_NONE)
@@ -316,7 +334,23 @@ void FInstancePool::End()
 	if (CachedPooled) CachedPooled->SetPooledBounds(MinP, MaxP, MaxScale, Used);
 	while (Now.Num() < Touch) Now.Add(Hidden);
 	const int32 N = Mesh->NumCustomDataFloats;
-	if (N > 0 && Used > 0) Mesh->SetCustomData(0, Used - 1, Data, false);
+	if (N > 0 && Used > 0)
+	{
+		if (!bPhoneInst || !bSameDataCached)
+		{
+			Mesh->SetCustomData(0, Used - 1, Data, false);
+			if (bPhoneInst)
+			{
+				LastData.SetNumUninitialized(Data.Num(), EAllowShrinking::No);
+				if (Data.Num() > 0) FMemory::Memcpy(LastData.GetData(), Data.GetData(), Data.Num() * sizeof(float));
+				bHasLastData = true;
+			}
+		}
+	}
+	else if (Used == 0)
+	{
+		bHasLastData = false;
+	}
 	const bool bMarkDirty = bRebuild && !FSpeedLab::bNoProxyRebuild;
 	if (bTrackPrev)
 	{
@@ -332,7 +366,7 @@ void FInstancePool::End()
 	++FSpeedLab::CurPoolsChanged;
 	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 
-	if (bAllowStatic && (!bPoolSleep || bMightBeStatic))
+	if (bAllowStatic && (!bPoolSleep || bMightBeStatic || (bPhoneInst && Used <= 64)))
 	{
 		LastNow.SetNumUninitialized(Used, EAllowShrinking::No);
 		for (int32 Idx = 0; Idx < Used; ++Idx) LastNow[Idx] = Now[Idx];
@@ -341,8 +375,12 @@ void FInstancePool::End()
 			LastBefore.SetNumUninitialized(Used, EAllowShrinking::No);
 			for (int32 Idx = 0; Idx < Used; ++Idx) LastBefore[Idx] = Before[Idx];
 		}
-		LastData.SetNumUninitialized(Data.Num(), EAllowShrinking::No);
-		if (Data.Num() > 0) FMemory::Memcpy(LastData.GetData(), Data.GetData(), Data.Num() * sizeof(float));
+		if (!bPhoneInst || !bHasLastData)
+		{
+			LastData.SetNumUninitialized(Data.Num(), EAllowShrinking::No);
+			if (Data.Num() > 0) FMemory::Memcpy(LastData.GetData(), Data.GetData(), Data.Num() * sizeof(float));
+			bHasLastData = true;
+		}
 		bHasLast = true;
 	}
 	else

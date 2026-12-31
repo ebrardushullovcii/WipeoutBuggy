@@ -171,22 +171,12 @@ void ACrowd::SyncActivePools()
 	bPoolsBound = true;
 }
 
-void ACrowd::BeginCrowdDrawPools()
+void ACrowd::BeginCrowdDrawPools(bool bHoldFar)
 {
 	EnsureStandInPools();
 	if (!bActivePools)
 	{
-		for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
-		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
-		for (FKind& K : Kinds) K.Shade.Begin();
-		Suit.Begin();
-		for (auto& Flavor : PopSuits) for (FInstancePool& P : Flavor) P.Begin();
-		for (FInstancePool& P : WornBits) P.Begin();
-		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
-		Newer.Dress.Begin();
-		Special.BeginDraw();
-		if (StandInBlobs.Mesh) StandInBlobs.Begin();
-		if (StandInCards.Mesh) StandInCards.Begin();
+		ForEachCrowdPool([bHoldFar](FInstancePool& PoolItem) { if (!PoolItem.IsFarHeld(bHoldFar)) PoolItem.Begin(); });
 		return;
 	}
 	if (!bPoolsBound) BindAllCrowdPools();
@@ -205,29 +195,21 @@ void ACrowd::BeginCrowdDrawPools()
 			}
 		});
 	}
-	for (FInstancePool* PoolPtr : ActivePools) PoolPtr->Begin();
+	for (FInstancePool* PoolPtr : ActivePools) if (!PoolPtr->IsFarHeld(bHoldFar)) PoolPtr->Begin();
 }
 
-void ACrowd::EndCrowdDrawPools()
+void ACrowd::EndCrowdDrawPools(bool bHoldFar)
 {
 	if (!bActivePools)
 	{
-		for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
-		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
-		for (FKind& K : Kinds) K.Shade.End();
-		Suit.End();
-		for (auto& Flavor : PopSuits) for (FInstancePool& P : Flavor) P.End();
-		for (FInstancePool& P : WornBits) P.End();
-		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
-		Newer.Dress.End();
-		Special.EndDraw();
-		if (StandInBlobs.Mesh) StandInBlobs.End();
-		if (StandInCards.Mesh) StandInCards.End();
+		ForEachCrowdPool([bHoldFar](FInstancePool& PoolItem) { if (!PoolItem.IsFarHeld(bHoldFar)) PoolItem.End(); });
+		Special.EndDrawPropsOnly();
 		return;
 	}
 	for (int32 PoolIdx = ActivePools.Num() - 1; PoolIdx >= 0; --PoolIdx)
 	{
 		FInstancePool* PoolPtr = ActivePools[PoolIdx];
+		if (PoolPtr->IsFarHeld(bHoldFar)) continue;
 		PoolPtr->End();
 		if (PoolPtr->IsDormant())
 		{
@@ -508,6 +490,20 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Newer.Setup(*this, *Round, Meshes);
 	Special.Setup(*this, *Round, Newer.Dress, Meshes);
 	Fresh.Setup(*this, *Round);
+	// Tag far crowd LOD pools (LOD2/3) with their kind phase so phones update far crowds at 20 Hz staggered across kinds.
+	for (int32 KindIdx = 0; KindIdx < Kinds.Num(); ++KindIdx)
+	{
+		FKind& K = Kinds[KindIdx];
+		if (FGameData::Get().Enemy(K.Name).bBoss) continue;
+		const uint8 Phase = uint8((KindIdx % 250) + 1);
+		for (FLook& O : K.Looks)
+		{
+			O.Pools[2].FarGroup = Phase;
+			O.Pools[3].FarGroup = Phase;
+		}
+		K.Kit[2].FarGroup = Phase;
+	}
+	for (auto& Three : PropBits) Three[2].FarGroup = 1; // Kind 0 surfers only
 	BindAllCrowdPools();
 }
 

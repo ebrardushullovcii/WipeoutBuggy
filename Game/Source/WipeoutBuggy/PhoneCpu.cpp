@@ -45,6 +45,10 @@ namespace PhoneCpuLocal
 			[] { return FPhoneCpu::bPhysics; },
 			[](bool b) { FPhoneCpu::bPhysics = b; })
 			.Starts(1.0).EveryCar();
+		P.Switch(TEXT("Update far instances less often"), "PhoneCpuInstances",
+			[] { return FPhoneCpu::bInstances; },
+			[](bool b) { FPhoneCpu::bInstances = b; })
+			.Starts(1.0).EveryCar();
 	}, [](UWorld*) { return FPhoneCpu::PlatformDefault() || Fingers::Has() || FPhoneCpu::Mode > 0; });
 }
 

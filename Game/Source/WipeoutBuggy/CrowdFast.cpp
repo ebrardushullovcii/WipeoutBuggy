@@ -1,4 +1,5 @@
 #include "CrowdFast.h"
+#include "PhoneCpu.h"
 #include "GameSettings.h"
 #include "Async/ParallelFor.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -565,7 +566,9 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double NearScale = (double)FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 
-	Crowd.BeginCrowdDrawPools();
+	const bool bPhoneInst = FPhoneCpu::Instances();
+	const bool bHoldFar = bPhoneInst && !CamCull.bCameraCut && !bStill;
+	Crowd.BeginCrowdDrawPools(bHoldFar);
 	const bool bNoBoss = FSpeedLab::bNoBosses;
 	const bool bNoGear = FSpeedLab::bNoCrowdGear;
 	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && Crowd.StandInBlobs.Mesh != nullptr;
@@ -612,6 +615,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		FDrawPrep& P = PrepPtr[Idx];
 		if (CrowdNow < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under) || (bNoBoss && S.Info->bBoss))
 		{
+			const bool bFarHeld = bHoldFar && !S.Info->bBoss && ((GFrameCounter + uint64((S.Kind % 250) + 1)) % 3 != 0);
+			if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
 			P.bSkip = true;
 			P.bFront = false;
 			return;
@@ -625,6 +630,17 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			S.LastClipTime += Dt;
 			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
+		const bool bNeedsSpecialPos = bHasSpecial && Crowd.Special.HasJob(S.Id);
+		const bool bFarHeld = bHoldFar && !S.Info->bBoss && ((GFrameCounter + uint64((S.Kind % 250) + 1)) % 3 != 0);
+		const bool bCanHold = bFarHeld && !bNeedsSpecialPos && !bHasMapTrick && !bFarCards && !bBlobShadows
+			&& !ACrowd::InIcePop(S) && !S.Wears && !(S.Kit & 2) && CrowdNow >= S.ShrunkUntil && S.Clip != ESurferClip::Stuffed;
+		if (bCanHold && S.DrawLod >= 2)
+		{
+			// Instance already sits untouched in its held 20 Hz far pool: skip transform & custom-data work on held frames.
+			P.bSkip = true;
+			P.bFront = true;
+			return;
+		}
 		const ACrowd::FClip& C = K.Clips[(int32)S.Clip];
 		FVector At = S.Pos;
 		if (!S.Info->bBoss)
@@ -634,7 +650,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		}
 		At.Z += FCrowdHop::Lift(S, CrowdNow);
 
-		const bool bNeedsSpecialPos = bHasSpecial && Crowd.Special.HasJob(S.Id);
 		P.bSpecialJob = bNeedsSpecialPos;
 		const int32 ModelIdx = FMath::Min(S.Model, K.Looks.Num() - 1);
 		const FInstancePool* Pools = K.Looks[ModelIdx].Pools;
@@ -647,7 +662,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			const float SurferCullH = bSurferShadow ? FMath::Max(240.f, K.Wide * 190.f) * S.Size : 0.f;
 			if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
 			{
-				S.WasFrame = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
+				if (!bPhoneInst) S.WasFrame = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
+				if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
 				P.bSkip = true;
 				P.bFront = false;
 				return;
@@ -693,6 +709,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 		if (!bNeedsSpecialPos && ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)))
 		{
+			if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
 			P.bSkip = true;
 			return;
 		}
@@ -700,6 +717,15 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		const double T0 = 1200.0 * WideScaled, T1 = 3000.0 * WideScaled, T2 = 6000.0 * WideScaled;
 		int32 Lod = DistSq < T0 * T0 ? 0 : DistSq < T1 * T1 ? 1 : DistSq < T2 * T2 ? 2 : 3;
 		while (Lod > 0 && !Pools[Lod].Mesh) --Lod;
+		if (bFarHeld && Lod >= 2)
+		{
+			if (S.DrawLod < 0 && bCanHold)
+			{
+				P.bSkip = true;
+				return;
+			}
+			Lod = Pools[1].Mesh ? 1 : 0;
+		}
 		P.Model = ModelIdx;
 		P.Lod = Lod;
 
@@ -715,7 +741,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[4] = bNoHitFlash ? 0.f : S.Flash;
 		P.Data[5] = Ice;
 		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
-		P.Data[7] = Lod < 2 || bNeedsSpecialPos ? Crowd.FaceOf(S) : 0.f;
+		P.Data[7] = (Lod < (bPhoneInst ? 1 : 2) || bNeedsSpecialPos) ? Crowd.FaceOf(S) : 0.f;
 		P.Data[8] = Fade;
 		P.Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt);
 		P.bFixup = bHasMapTrick || bNeedsSpecialPos || (!bNoAnim && ((bHasFresh && S.Info->bBoss) || bHasChains || (bHasBoings && S.Kind != 0)));
@@ -758,6 +784,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
 				{
 					S.WasFrame = P.Data[1];
+					S.DrawLod = -1;
 					continue;
 				}
 			}
@@ -775,13 +802,15 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);
 				const double DistSq = FVector::DistSquared(Eye, SeenPos);
 				if (!S.bDead && P.bFront) ++FSpeedLab::CurSurfersSeen;
-				if ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)) continue;
+				if ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)) { S.DrawLod = -1; continue; }
 
 				const double WideScaled = (double)FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale;
 				const double T0 = 1200.0 * WideScaled, T1 = 3000.0 * WideScaled, T2 = 6000.0 * WideScaled;
 				int32 Lod = DistSq < T0 * T0 ? 0 : DistSq < T1 * T1 ? 1 : DistSq < T2 * T2 ? 2 : 3;
 				const FInstancePool* Pools = K.Looks[P.Model].Pools;
 				while (Lod > 0 && !Pools[Lod].Mesh) --Lod;
+				if (bHoldFar && !S.Info->bBoss && Lod >= 2 && Pools[Lod].IsFarHeld(true))
+					Lod = Pools[1].Mesh ? 1 : 0;
 				P.Lod = Lod;
 				if (Lod >= 2) P.Data[7] = 0.f;
 
@@ -832,6 +861,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			continue;
 		}
 		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
+		S.DrawLod = int8(P.Lod);
 		// Add copies the data. Gear can borrow the body's material, but has its own UVs.
 		P.Data[7] = 0.f;
 		if (!bNoGear && S.Kind == 0 && FEnemyDress::bGear) Crowd.Newer.Dress.Add(S, P.Lod, P.Tf, P.Was, Nums);
@@ -883,7 +913,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 
 	FSeeCar::Now = InTheWay;
 	if (!bNoBoss) Crowd.Fresh.Draw();
-	Crowd.EndCrowdDrawPools();
+	Crowd.EndCrowdDrawPools(bHoldFar);
 }
 
 void FCrowdWorkers::Run(const TCHAR* Name, int32 Count, int32 Helpers, TFunctionRef<void(int32)> Body) const

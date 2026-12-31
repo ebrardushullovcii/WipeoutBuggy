@@ -278,6 +278,8 @@ struct FSurfer
 	double FlashRest = 0;
 	/** Which sort of enemy it is, and which of that kind's looks it has. */
 	int32 Kind = 0, Model = 0;
+	/** Phone CPU: last LOD bucket drawn into (-1 = culled/unseen, 0..1 = 60 Hz near, 2..3 = 20 Hz far). */
+	int8 DrawLod = -1;
 	/** How high a flyer hangs right now, in cm. Anything that knocks it down keeps it low until DownUntil. */
 	float Lift = 0.f;
 	double DownUntil = 0, GoneAt = 0;
@@ -308,9 +310,9 @@ public:
 	/** Re-syncs sparse active-pool tracking when CrowdActivePools is toggled live in F1. */
 	void SyncActivePools();
 	/** Begins active crowd pools (or all pools when bActivePools is off). */
-	void BeginCrowdDrawPools();
+	void BeginCrowdDrawPools(bool bHoldFar = false);
 	/** Ends active crowd pools and retires newly dormant ones (or all pools when bActivePools is off). */
-	void EndCrowdDrawPools();
+	void EndCrowdDrawPools(bool bHoldFar = false);
 
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
 	/** The clock runs in every picture, also when nobody moves in it. */

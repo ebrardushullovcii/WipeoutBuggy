@@ -15,6 +15,8 @@ struct FPhoneCpu
 	static inline int32 Mode = -1;
 	/** Step 1: stop Chaos physics broadphase tree rebuilds from stationary/distant/water colliders. */
 	static inline bool bPhysics = true;
+	/** Step 2: update far surfers/birds/towers/stars/ripples less often and skip unchanged custom data uploads. */
+	static inline bool bInstances = true;
 
 	/** True when this platform/command-line wants light CPU mode by default. */
 	static bool PlatformDefault();
@@ -27,6 +29,7 @@ struct FPhoneCpu
 		return bActive;
 	}
 	static FORCEINLINE bool Physics() { return On() && bPhysics; }
+	static FORCEINLINE bool Instances() { return On() && bInstances; }
 
 private:
 	static inline bool bReady = false;
