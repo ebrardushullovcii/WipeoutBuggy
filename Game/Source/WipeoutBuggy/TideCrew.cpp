@@ -154,7 +154,7 @@ void ATideCrew::Clear()
 		Round = nullptr;
 	}
 	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Rumble = 0.f;
-	Match = nullptr; Clock = 0; Turn = 0;
+	Match = nullptr; Clock = 0; Heard = -1; Turn = 0;
 	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; }
 }
 
@@ -561,6 +561,8 @@ void ATideCrew::ShowCues(float Dt)
 	for (int32 i = Laters.Num() - 1; i >= 0; --i) if ((Laters[i].Wait -= Dt) <= 0.f) { const TFunction<void()> Do = MoveTemp(Laters[i].Do); Laters.RemoveAt(i); Do(); }
 	Rumble = FMath::Max(Rumble - Dt * 1.6f, 0.f);
 	AFxField& Fx = *Round->Effects;
+	if (Match->Time == Heard) return; // the game is over, and only the picture goes on
+	Heard = Match->Time;
 	const auto Owner = [this](const Tide::Point& P) -> const Tide::Structure* { for (const Tide::Structure& S : Match->Towers) if (Tide::Distance(S.Pos, P) < 1.f) return &S; return nullptr; };
 	for (const Tide::Effect& E : Match->Effects)
 	{

@@ -124,7 +124,7 @@ private:
 	TMap<unsigned, double> Castles;
 	int32 Life = 0;
 	uint32 Turn = 0;
-	double Clock = 0;
+	double Clock = 0, Heard = -1;
 	/** Of the picture strips and puffs. */
 	float WasReach = 14000.f, WasBigger = 1.f;
 	int32 WasPuffs = 0;

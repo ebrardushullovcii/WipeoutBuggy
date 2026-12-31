@@ -234,7 +234,8 @@ void ATideWorld::Tick(float Dt)
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
 		if (ShownGame != FTideBoard::Games) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
-		C->Show(B->Game.Time - ShownTime);
+		// After the last hit the game stands still, but whoever flies through the air has to land.
+		C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
 		ShownTime = B->Game.Time;
 		const Tide::Point At = B->Cursor;
 		const bool bShows = !B->bSetup && B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;

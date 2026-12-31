@@ -144,11 +144,11 @@ static void Announce(const FTideBoard& B, TFunctionRef<void(const TCHAR*)> Say, 
 		if (Age < 0 || Age > Shows) continue;
 		const float In = FMath::Min(1.f,Age*5), Out = FMath::Min(1.f,(Shows-Age)*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
 		const FPainter F = P.Faded(Out);
-		const FVector2f Size(860*Pop,190*Pop), At(X+750-Size.X*.5f, 215-70*(1-In)-(Pop-1)*95);
+		const FVector2f Size(800*Pop,164*Pop), At(X+750-Size.X*.5f, 690+70*(1-In)-(Pop-1)*82); // low, because they come from the top
 		F.Plate(EPlate::Red,At,Size);
-		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(Tide::Visitors[U.Type].Art),At+FVector2f(22,10),{170,170});
-		F.Text(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Name),At+FVector2f(214,26),EFont::Sign,60,Cream);
-		F.Wrapped(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Tip),At+FVector2f(216,104),610,EFont::ExtraBold,25,Cream);
+		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(Tide::Visitors[U.Type].Art),At+FVector2f(20,8),{148,148});
+		F.Text(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Name),At+FVector2f(190,20),EFont::Sign,54,Cream);
+		F.Wrapped(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Tip),At+FVector2f(192,86),585,EFont::ExtraBold,24,Cream);
 		return;
 	}
 }
