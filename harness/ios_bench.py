@@ -90,37 +90,36 @@ def run_race(play: Path, maps: Path, track: str, out_dir: Path, switches: str, s
     return {"track": track, "wall_sec": wall, "cpu_sec": cpu_sec, "stdout": r.stdout.strip()}
 
 
-def try_perf_profile(play: Path, maps: Path, job: dict, out_dir: Path, switches: str):
+def try_perf_profile(play: Path, maps: Path, cmd_args: list[str], out_dir: Path, switches: str, extra_env: dict | None = None):
     perf = shutil.which("perf")
     if not perf:
         return "perf not installed"
     out_dir.mkdir(parents=True, exist_ok=True)
-    j = dict(job)
-    j.update(workers=1, seeds=[1], checksum=0)
-    job_file = out_dir / "job.json"
-    job_file.write_text(json.dumps(j))
     env = dict(os.environ, HARNESS_NO_FORK="1")
+    if extra_env:
+        env.update(extra_env)
     if switches:
         env["HARNESS_SWITCHES"] = switches
     else:
         env.pop("HARNESS_SWITCHES", None)
     perf_data = out_dir / "perf.data"
-    rec = subprocess.run(
-        [perf, "record", "-e", "cpu-clock:u", "-F", "999", "--call-graph", "fp", "-o", str(perf_data), "--",
-         str(play), "job", str(harness.REPO), str(maps), str(job_file), str(out_dir)],
-        env=env, capture_output=True, text=True,
-    )
+    # On ubuntu-latest runners, perf_event_paranoid defaults to 4; sudo lowers it or runs perf directly.
+    subprocess.run(["sudo", "-n", "sysctl", "-w", "kernel.perf_event_paranoid=-1"], capture_output=True)
+    base_cmd = [perf, "record", "-e", "cpu-clock:u", "-F", "999", "--call-graph", "fp", "-o", str(perf_data), "--"] + cmd_args
+    rec = subprocess.run(base_cmd, env=env, capture_output=True, text=True)
+    if rec.returncode != 0:
+        rec = subprocess.run(["sudo", "-n", "-E"] + base_cmd, env=env, capture_output=True, text=True)
     if rec.returncode != 0:
         return f"perf record failed ({rec.returncode}): {rec.stderr.strip()[:400]}"
     rep_self = subprocess.run(
-        [perf, "report", "-i", str(perf_data), "--stdio", "--dsos=play", "--no-children", "--no-call-graph", "--percent-limit", "0.5"],
+        [perf, "report", "-i", str(perf_data), "--stdio", "--dsos=play", "--no-children", "--no-call-graph", "--percent-limit", "0.4"],
         capture_output=True, text=True,
     )
     rep_inc = subprocess.run(
-        [perf, "report", "-i", str(perf_data), "--stdio", "--dsos=play", "--children", "--no-call-graph", "--percent-limit", "1.0"],
+        [perf, "report", "-i", str(perf_data), "--stdio", "--dsos=play", "--children", "--no-call-graph", "--percent-limit", "0.8"],
         capture_output=True, text=True,
     )
-    return "=== PERF SELF ===\n" + "\n".join(rep_self.stdout.splitlines()[:45]) + "\n\n=== PERF INCLUSIVE ===\n" + "\n".join(rep_inc.stdout.splitlines()[:45])
+    return "=== PERF SELF ===\n" + "\n".join(rep_self.stdout.splitlines()[:60]) + "\n\n=== PERF INCLUSIVE ===\n" + "\n".join(rep_inc.stdout.splitlines()[:60])
 
 
 def fmt_parts(parts_ms: dict, sim_sec: float):
@@ -184,13 +183,35 @@ def main():
             print(f"- Phone: cpu={rp['cpu_sec']:.2f}s wall={rp['wall_sec']:.2f}s (**{rsaved:+.1f}%**) ({rp['stdout']})")
 
     if args.perf:
-        w27 = next((j for j in jobs if j["name"] == "w27"), jobs[-1])
-        print("\n## Function Profile (w27)\n```")
-        print(try_perf_profile(args.play, args.maps, w27, args.out / "perf-base", switches=""))
-        print("```")
-        if args.compare:
-            print("\n## Function Profile (w27 phone)\n```")
-            print(try_perf_profile(args.play, args.maps, w27, args.out / "perf-phone", switches=args.switches))
+        for wave_name in ("w27", "w20"):
+            wj = next((j for j in jobs if j["name"] == wave_name), None)
+            if not wj:
+                continue
+            pdir = args.out / f"perf-base-{wave_name}"
+            pdir.mkdir(parents=True, exist_ok=True)
+            j = dict(wj)
+            j.update(workers=1, seeds=[1], checksum=0)
+            jf = pdir / "job.json"
+            jf.write_text(json.dumps(j))
+            cmd = [str(args.play), "job", str(harness.REPO), str(args.maps), str(jf), str(pdir)]
+            print(f"\n## Function Profile ({wave_name} base)\n```")
+            print(try_perf_profile(args.play, args.maps, cmd, pdir, switches=""))
+            print("```")
+            if args.compare:
+                pdir2 = args.out / f"perf-phone-{wave_name}"
+                pdir2.mkdir(parents=True, exist_ok=True)
+                jf2 = pdir2 / "job.json"
+                jf2.write_text(json.dumps(j))
+                cmd2 = [str(args.play), "job", str(harness.REPO), str(args.maps), str(jf2), str(pdir2)]
+                print(f"\n## Function Profile ({wave_name} phone)\n```")
+                print(try_perf_profile(args.play, args.maps, cmd2, pdir2, switches=args.switches))
+                print("```")
+        if args.race_maps and (args.race_maps / f"{args.race_track}.bin").exists():
+            rdir = args.out / "perf-base-race"
+            rdir.mkdir(parents=True, exist_ok=True)
+            rcmd = [str(args.play), str(harness.REPO), str(args.race_maps), args.race_track, "-RaceTest=good", "-RaceSeed=1"]
+            print(f"\n## Function Profile ({args.race_track} race base)\n```")
+            print(try_perf_profile(args.play, args.race_maps, rcmd, rdir, switches="", extra_env={"HARNESS_SAVED": str(rdir / "saved"), "HARNESS_FPS": "60", "HARNESS_SECONDS": "90"}))
             print("```")
 
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2))
