@@ -41,6 +41,7 @@ bool SRoundScreens::MultiSelect(ATowerActor& T)
 
 void SRoundScreens::Compare(FPainter& P)
 {
+	if (Fingers::Used()) { PhoneCard(P); return; }
 	ATowerActor& T = *Chosen;
 	const auto& Info = *T.Info;
 	const int32 Purse = FClam::Purse(*Round);

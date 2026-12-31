@@ -290,6 +290,8 @@ private:
 	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
 	void QuickBoard(Sign::FPainter& P);
 	void Compare(Sign::FPainter& P);
+	/** The same on a phone, in BuildPhone.cpp. */
+	void PhoneCard(Sign::FPainter& P);
 	void Overview(Sign::FPainter& P);
 	void WaveBoard(const Sign::FPainter& P);
 	void Census(const Sign::FPainter& P);
