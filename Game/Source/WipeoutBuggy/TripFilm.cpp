@@ -56,13 +56,15 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 				Has({ TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("SeagullSwarm"), TEXT("FireTrail") }, 5);
 				FLoadout::MergeWait = 1000.f; // not before the film shows it
 			}, [T, Me, Told = false](float S) mutable { if (S > 4.f && !Told) { Told = true; FLoadout::MergeWait = 0.f; T->GiveLevel(); Me->bWantsCards = true; } } },
-		{ TEXT("boss"), 0, 11.f, 19.f, [=]
+		{ TEXT("boss"), 0, 11.f, 28.f, [=]
 			{
 				// The last of six, in minute 20. When he's down, the finish follows by itself.
 				NoBoss(TripSettings::BossGoal - 1); T->Visit(0);
 				Is(TripSettings::GoalSeconds - 11.6f, 30);
-				TripSettings::BossTough = .12f; TripSettings::BossLasts = 7.f;
-			}, [T](float S) { if (S > 9.4f) if (FSurfer* Boss = T->Crowd()->Find(T->BossId)) Boss->Health = FMath::Min(Boss->Health, 1.f); } } };
+				TripSettings::BossTough = .05f; TripSettings::BossLasts = 6.f;
+				// Fewer people, so that the car keeps its pace and he stays in front of it.
+				TripSettings::Density = .4f; TripSettings::BossAhead = 18.f;
+			} } };
 	if (FParse::Value(Line, TEXT("FilmOnly="), Only))
 	{
 		TArray<FString> Picked;
@@ -78,8 +80,9 @@ void FTripFilm::Next(ARoadTrip& Trip)
 	if (At >= 0)
 		UE_LOG(LogTemp, Display, TEXT("FILM: %-8s %.1f s, %d here, %d rammed or shot, level %d, lowest health %.0f%%, backed out %d times, %.1f s of drifting"), *Scenes[At].Name, Age, Trip.Crowd()->Alive(), Trip.News.Kills, Trip.Rank,
 			Lowest * 100.f, Driver.Backed, Driver.Slid);
+	if (bFilms) Cuts += FString::Printf(TEXT("%s,%.4f,%.3f\n"), *Scenes[At].Name, Began, FApp::GetCurrentTime() - Began);
 	++At;
-	Age = 0.f; Lowest = 1.f; bFilms = bWantsCards = false;
+	Age = AtEnd = 0.f; Lowest = 1.f; bFilms = bWantsCards = false;
 	Driver = FTripDriver();
 	Driver.DriftEvery = 5.f;
 	if (Scenes.IsValidIndex(At)) { Scenes[At].Start(); Driver.Home = Scenes[At].Land; return; }
@@ -116,13 +119,14 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bFilms && !bSoon;
 	if (bFilms) { Tape.Frame(Trip.GetWorld()); ++Drawn; }
 	Age += Real;
+	if (Trip.bAtFinish) AtEnd += Real;
 	if (!bFilms && Age >= Now.Warm)
 	{
 		if (Now.Seconds <= 0.f) { Next(Trip); return; }
 		bFilms = true; Age = 0.f;
-		Cuts += FString::Printf(TEXT("%s,%.4f,%.3f\n"), *Now.Name, FApp::GetCurrentTime(), Now.Seconds);
+		Began = FApp::GetCurrentTime();
 	}
-	else if (bFilms && Age >= Now.Seconds) { Next(Trip); return; }
+	else if (bFilms && (Age >= Now.Seconds || AtEnd > 5.f)) { Next(Trip); return; }
 	// The film shows every hit, but the drive has to reach the end.
 	Lowest = FMath::Min(Lowest, Trip.CarHealth() / FMath::Max(Trip.CarMax(), 1.f));
 	if (!bFilms) Trip.HealCar(Trip.CarMax());

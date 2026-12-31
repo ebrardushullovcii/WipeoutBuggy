@@ -48,6 +48,13 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 				if (L < 3000.f && L > 100.f) Worth += 5600.f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .93f) / (L + 500.f);
 			}
 			if (Home != INDEX_NONE) for (const float M : { 40.f, 90.f }) Worth += 2.5f * (Trip.Land->MixAt(FVector2D(P + F * (M * 100.f))).Main == Home);
+			// A boss is what everybody drives at, until he fills the bumper. Then around him.
+			if (const FSurfer* Boss = Trip.Crowd()->Find(Trip.BossId))
+			{
+				const FVector2f To = Boss->Flat() - P;
+				const float L = To.Size() * .01f, Toward = FVector2f::DotProduct(To.GetSafeNormal(), F);
+				Worth += L > 16.f ? 4.f * Toward : -5.f * FMath::Abs(Toward - .45f);
+			}
 			// Trees, huts and rocks, as high as the bonnet. What lies flat is a hill, and hills are fun.
 			FHitResult Hit;
 			const FVector From = At + FVector(0, 0, 50), To = From + FVector(F.X, F.Y, .06) * 2600.;
