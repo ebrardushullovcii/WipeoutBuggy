@@ -144,19 +144,38 @@ void FRaceHunt::FollowPlayer(const FRacer* Me, float Clock, float Dt)
 
 float FRaceHunt::PeaceMetres() const { return Normal * Num(TEXT("LastPeace")); }
 
+float FRaceHunt::SprintMetres() const
+{
+	return bWonCourse || Num(TEXT("SprintAlways")) > 0.f ? FMath::Max(Num(TEXT("SprintMetres")), 0.f) : 0.f;
+}
+
 float FRaceHunt::HelpLeft(const FRacer* Me, const ARaceTrack& Road) const
 {
 	if (!Me) return 0.f;
 	// In seconds and not as a share of the way: a race twice as long would hand over twice the time there. On a very short course it's still only the last part.
 	const float Metres = FMath::Clamp(Normal * Num(TEXT("LastSeconds")), 1.f, Road.Length * 0.4f);
-	return 1.f - FMath::SmoothStep(Road.Length - Metres, Road.Length, Me->Spot.S);
+	// Give the player the same time to make a pass before the leaders are free to sprint.
+	const float Line = Road.Length - SprintMetres();
+	return 1.f - FMath::SmoothStep(Line - Metres, Line, Me->Spot.S);
 }
 
 void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, float Middle, float Level, float Dt) const
 {
 	const float Ahead = Num(TEXT("SpeedAhead")), Behind = FMath::Max(Num(TEXT("SpeedBehind")), Ahead);
 	const float Gap = X.Spot.S - Middle;
-	// Ahead of the player nobody is faster than the player, and the ones far ahead take it easy. The farther behind, the more they hurry.
+	const float Sprint = SprintMetres();
+	const bool bRunUp = X.Spot.Cut < 0 && (Road.ToLip(X.Spot.S) < 45.f || Road.GapAt(X.Spot.S, 1.f) >= 0);
+	// A leader crossing the sprint line uses its own engine. The driver still steers, brakes
+	// and spends the boost in its tank. Getting hit still costs time, and jumps need the usual run-up.
+	if (Me && Gap > 0.f && Sprint > 0.f && X.Spot.S >= Road.Length - Sprint)
+	{
+		const float Kept = X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f;
+		X.Eager = 0.f;
+		X.Want = X.Top = X.CarTop * (bRunUp ? FMath::Max(Kept, 0.95f) : Kept);
+		X.BoostTop = bRunUp ? X.Top : X.CarBoost * Kept;
+		return;
+	}
+	// Outside the sprint the leaders go by the player's pace. The farther behind, the more they hurry.
 	// But whoever stands around for long doesn't get such a big lead back for nothing.
 	// Where they start to take it easy stays the same in faster races, so the first one stays in sight.
 	const float Ease = FMath::Max(Num(TEXT("EaseMetres")), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")) * Farther(), Ease + 1.f);
@@ -178,10 +197,15 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	Share *= X.Row.Pace;
 	if (Gap > 0.f) Share = FMath::Min(Share, Ahead);
 	float Want = Base * Share;
-	// What this rival can do without any of that. On the last stretch that's all it gets, so whoever drives better wins.
+	// The course's usual finish pace. With a sprint the pack settles before the line,
+	// using this course's existing easing for rivals far ahead. This also ends the chase.
 	const float Own = X.CarTop * Level * X.Row.Pace * (Me ? Copied() * (X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f) : 1.f);
 	if (!Me) Want = Own * FMath::GetMappedRangeValueClamped(FVector2f(-80.f, 80.f), FVector2f(1.08f, 0.92f), Gap);
-	else Want = FMath::Lerp(Want, FMath::Min(Want, Own), Fade);
+	else
+	{
+		const float Settle = Sprint > 0.f ? FMath::Min(Own, Base * Far * X.Row.Pace) : Own;
+		Want = FMath::Lerp(Want, FMath::Min(Want, Settle), Fade);
+	}
 	// Slowly up and down, so nobody sees it happen
 	X.Want = X.Want <= 0.f ? Want : FMath::FInterpConstantTo(X.Want, Want, Dt, Num(TEXT("SpeedChange")));
 
@@ -200,7 +224,6 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	if (H.IsOn()) Top = FMath::Clamp(H.Speed * 1.04f + FMath::Max(H.Speed - Along(X), 0.f), 6.f, Most);
 	// A jump takes the same run-up for everyone, however easy the others take it.
 	// And nobody hurries so much that it flies past the bend behind the jump.
-	const bool bRunUp = X.Spot.Cut < 0 && (Road.ToLip(X.Spot.S) < 45.f || Road.GapAt(X.Spot.S, 1.f) >= 0);
 	if (bRunUp) Top = FMath::Clamp(Top, X.CarTop * 0.95f, X.CarTop * 1.05f);
 	X.Top = Top;
 	// Boost is a short push. Behind the player it adds as much as the player's own, ahead of the player only a little.

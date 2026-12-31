@@ -4,6 +4,7 @@
 // swaps, undo, tier-6 both paths, sell, move, and full-chest rewards (Endless.cpp).
 // Each test group runs in a forked child process after loading Coast once so singletons
 // start clean and crashes are caught per test.
+#include <cstdlib>
 #include <unordered_map>
 #include <map>
 #include <array>
@@ -22,6 +23,7 @@
 #include "Crowd.h"
 #include "CrowdArrow.h"
 #include "CalmScreen.h"
+#include "RaceScreens.h"
 #include "Endless.h"
 #include "Engine/World.h"
 #include "EngineSound.h"
@@ -63,6 +65,8 @@
 #include "RaceWatch.h"
 #include "CarModels.h"
 #include "RaceController.h"
+#include "RaceDirector.h"
+#include "LensClear.h"
 #include "RaceSettings.h"
 #include "RacePlane.h"
 #include "RaceTrack.h"
@@ -751,6 +755,29 @@ namespace
 		ABuggyPawn* Car = nullptr;
 		OpenCleanCoast(Round, Car, 31);
 		if (!Round || !Car) return;
+		// The same merge and card in either order, including pairs added after the original ten.
+		for (const FDataRow& Row : FGameData::Get().Table("merged_towers").Rows)
+		{
+			if (!Row.Flag("Ready")) continue;
+			const FName One = Row.Name("Tower1"), Two = Row.Name("Tower2"), Name(*Row.Cells[0]);
+			const auto A = MergedTowers::Of(One, Two), B = MergedTowers::Of(Two, One);
+			Expect(A && B && A->Name == Name && B->Name == Name && A->What == Row.Text("What") && B->What == A->What, "wrong merge card for " + ToUtf8(*Name.ToString()));
+		}
+		// Check all overlaps of the three marks. Each card quotes its own multiplier.
+		const auto& Data = FGameData::Get();
+		FSurfer Marked;
+		Marked.Brittle = Data.TowerStats("Freezer", 0, 4).FindRef("FrozenDamageTaken");
+		Marked.LitTaken = Data.TowerStats("Lighthouse", 0, 6).FindRef("LitDamageTaken");
+		Marked.Worn = Data.TowerStats("Whirlpool", 1, 0).FindRef("WornDamageTaken");
+		for (int Mask = 0; Mask < 8; ++Mask)
+		{
+			const double Now = Round->Crowd()->Clock();
+			Marked.FrozenUntil = Now + ((Mask & 1) ? 1 : -1);
+			Marked.LitUntil = Now + ((Mask & 2) ? 1 : -1);
+			Marked.WornUntil = Now + ((Mask & 4) ? 1 : -1);
+			const float Expected = Mask & 1 ? 2.f : Mask & 2 ? 1.5f : Mask & 4 ? 1.35f : 1.f;
+			Expect(FMath::IsNearlyEqual(Round->Crowd()->Taken(Marked), Expected, .001f), "ice, light and whirlpools use the strongest mark");
+		}
 		const TGuardValue<float> Chance(FMerged::RoundChance, 0.f);
 
 		TArray<ATowerActor*> Firsts, Seconds;
@@ -983,6 +1010,19 @@ namespace
 			Expect(FMath::IsNearlyEqual(Got, Want, 0.0001f), std::string(Tower) + " " + std::to_string(A) + "/" + std::to_string(B) + " " + Stat + ": wanted " + std::to_string(Want) + ", got " + std::to_string(Got));
 		};
 		const TGuardValue<bool> On(FGameData::bBetterUpgradeWins, true);
+		// Try both purchase orders, including every second path available in Endless.
+		for (FName Kind : D.TowerOrder) for (int A = 0; A <= 6; ++A) for (int B = 0; B <= 6; ++B)
+		{
+			const auto Now = D.TowerStats(Kind, A, B);
+			for (int Path : { 0, 1 })
+			{
+				if ((Path ? B : A) == 0) continue;
+				const auto Before = D.TowerStats(Kind, A - (Path == 0), B - (Path == 1));
+				bool Changed = Now.Num() != Before.Num();
+				for (const auto& Pair : Now) Changed |= !FMath::IsNearlyEqual(Pair.Value, Before.FindRef(Pair.Key), .00001f);
+				Expect(Changed, ToUtf8(*Kind.ToString()) + " unchanged at " + std::to_string(A) + "/" + std::to_string(B) + " via path " + std::to_string(Path));
+			}
+		}
 		// The one huge bolt is one bolt, whatever the storm path added.
 		for (int32 A = 0; A <= 6; ++A) for (int32 B = 3; B <= 6; ++B) Is("LightningTower", A, B, "Jumps", 0.f);
 		Is("LightningTower", 2, 0, "Jumps", 6.f);
@@ -1068,6 +1108,131 @@ namespace
 		int32 Hits = 0;
 		for (const FSurfer& S : C->Surfers) if (S.Health < S.MaxHealth) ++Hits;
 		Expect(Hits == 1, "Overcharge: a single huge bolt should hit exactly one dry target");
+		Expect(Bolt->UpgradeText(0, 2).Contains(TEXT("wider flash")), "Jumping sparks explains the swap");
+		Expect(Bolt->Bolts.Num() == 1 && Bolt->Bolts[0].Width == 82.5f, "Jumping sparks widens the 55 cm flash by half");
+	}
+
+	// Check every shot assembled by the live arsenal. Isolate the effect from the
+	// evolution it can unlock, then repeat with the evolution already active.
+	static void TestWeaponPairs()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 821);
+		if (!Round || !Car) return;
+		AArsenal* Arms = Round->Arms();
+		FLoadout& Load = Arms->Load;
+		Load.SetGift(NAME_None, 0.f);
+		const auto Near = [](float A, float B) { return FMath::IsNearlyEqual(A, B, FMath::Max(.001f, FMath::Abs(B) * .00001f)); };
+		for (const FName Name : Load.WeaponNames())
+		{
+			const FWeaponInfo* Info = Load.Weapon(Name);
+			if (!Info || !Info->bReady) continue;
+			const int32 Max = FLoadout::MostWeaponLevel(Name);
+			for (int32 Step = 1; Step <= Max + int32(!Info->bSuper); ++Step)
+			{
+				const bool Evolved = Step > Max;
+				const TGuardValue<bool> Evolutions(FLoadout::bEvolutions, Evolved);
+				Load.Clear();
+				Load.Give(Name, Step); // one beyond the last level forces the trick in F1
+				const FShot Plain = Arms->MakeShot(Name);
+				const std::string Tag = ToUtf8(*Name.ToString()) + (Evolved ? " evolved" : " level " + std::to_string(Step));
+				Expect(Plain.bEvolved == Evolved && Plain.L->Level == std::min(Step, Max), Tag + " loaded the wrong level");
+				if (Evolved)
+				{
+					Expect(Arms->Late(Name) || Arms->Act(Name), Tag + " has no action");
+					Expect(Near(Plain.Damage, Plain.L->Damage * FLoadout::EvolvedDamage(Name)), Tag + " evolution damage");
+				}
+				for (const FName Effect : Load.EffectNames())
+				{
+					const FEffectInfo& E = *Load.Effect(Effect);
+					for (int L = 1; L <= 3; ++L)
+					{
+						Load.Give(Effect, L);
+						const FShot Shot = Arms->MakeShot(Name);
+						const float Amount = E.Level[L - 1];
+						const float Extra = Effect == "MoreAtOnce" ? Amount : 0.f;
+						const float Bigger = Effect == "BiggerArea" ? 1.f + Amount : 1.f;
+						const float Giant = Effect == "GiantMode" && (Name == "GiantOctopus" || Name == "HarpoonChain") ? E.Level2[L - 1] : 1.f;
+						const auto Lasts = [&](FName Stat) { return Effect == "LongerLasting" && Info->LongerStat == Stat ? 1.f + Amount * Info->LongerShare : 1.f; };
+						const int Hops = Effect == "Bounce" && (Info->Pattern == "Ball" || Info->Pattern == "Chain") ? FMath::RoundToInt(Amount) : 0;
+						const bool Ok = Shot.bEvolved == Evolved && Shot.Count == Plain.Count + FMath::RoundToInt(Extra)
+							&& Near(Shot.Reach, Plain.Reach * Bigger * Giant * Lasts("Reach"))
+							&& Near(Shot.Radius, Plain.Radius * Bigger * Giant)
+							&& Near(Shot.Damage, Plain.Damage * Lasts("Damage") * (1.f + Info->MoreDamage * Extra))
+							&& Near(Shot.Seconds, Plain.Seconds * Lasts("Seconds"))
+							&& Shot.Bounces == FMath::RoundToInt(Plain.Bounces * Lasts("Bounces")) + Hops;
+						if (!Ok) Expect(false, Tag + " with " + ToUtf8(*Effect.ToString()) + " " + std::to_string(L));
+					}
+					Load.Give(Effect, 0);
+				}
+			}
+		}
+
+		// Driver bonuses add to the current effect level, never all levels bought so far.
+		const auto& Data = FGameData::Get();
+		const auto Value = [](const FPower& P, FName Stat) -> float
+		{
+			if (Stat == "ExtraCount") return P.ExtraCount;
+			if (Stat == "Area") return P.Area;
+			if (Stat == "FireRate") return P.FireRate;
+			if (Stat == "Duration") return P.Duration;
+			if (Stat == "ExtraHits") return P.ExtraHits;
+			if (Stat == "ExtraHitShare") return P.ExtraHitShare;
+			if (Stat == "CritChance") return P.CritChance;
+			if (Stat == "CritDamage") return P.CritDamage;
+			if (Stat == "DamageAtTopSpeed") return P.DamageAtTopSpeed;
+			if (Stat == "AirDamage") return P.AirDamage;
+			if (Stat == "CrushDamage") return P.CrushDamage;
+			if (Stat == "CarSize") return P.CarSize;
+			if (Stat == "Luck") return P.Luck;
+			if (Stat == "PickupRadius") return P.PickupRadius;
+			if (Stat == "BoostSeconds") return P.BoostSeconds;
+			if (Stat == "BoostRefill") return P.BoostRefill;
+			if (Stat == "DamageTaken") return P.DamageTaken;
+			if (Stat == "ExplodeChance") return P.ExplodeChance;
+			if (Stat == "ExplodeHealthShare") return P.ExplodeHealthShare;
+			if (Stat == "LowHealthDamage") return P.LowHealthDamage;
+			if (Stat == "HitSlow") return P.HitSlow;
+			if (Stat == "GrudgePerHit") return P.GrudgePerHit;
+			if (Stat == "GrudgeMost") return P.GrudgeMost;
+			if (Stat == "TrickReload") return P.TrickReload;
+			if (Stat == "TrickDamage") return P.TrickDamage;
+			if (Stat == "SnackChance") return P.SnackChance;
+			if (Stat == "SnackHeal") return P.SnackHeal;
+			if (Stat == "Thorns") return P.Thorns;
+			Expect(false, "untested power " + ToUtf8(*Stat.ToString()));
+			return 0.f;
+		};
+		Load.Clear();
+		for (const FDataRow& Driver : Data.Table("drivers").Rows)
+		{
+			if (Driver.Text("Op") != TEXT("Add")) continue;
+			const FName Gift = Driver.Name("Stat");
+			const float Bonus = Driver.Num("Value");
+			Load.SetGift(Gift, Bonus);
+			for (FName Effect : Load.EffectNames())
+			{
+				const FEffectInfo& E = *Load.Effect(Effect);
+				for (int L = 1; L <= 3; ++L)
+				{
+					Load.Give(Effect, L);
+					const std::string Tag = ToUtf8(*Driver.Cells[0]) + " with " + ToUtf8(*Effect.ToString()) + " " + std::to_string(L);
+					Expect(Near(Value(Load.Power, E.Stat), E.Level[L-1] + (Gift == E.Stat ? Bonus : 0.f)), Tag + " primary bonus");
+					if (E.Stat2 != "None" && !E.Stat2.IsNone()) Expect(Near(Value(Load.Power, E.Stat2), E.Level2[L-1] + (Gift == E.Stat2 ? Bonus : 0.f)), Tag + " secondary bonus");
+					if (Gift != E.Stat && Gift != E.Stat2) Expect(Near(Value(Load.Power, Gift), Bonus), Tag + " lost driver bonus");
+				}
+				Load.Give(Effect, 0);
+			}
+		}
+		Load.SetGift(NAME_None, 0.f);
+
+		const auto CheckTrick = [&](FName Name, FName Stat, float Amount, const TCHAR* Phrase)
+		{
+			const FEvolution* Trick = FLoadout::Evolution(Name);
+			Expect(Trick && Trick->What.Contains(Phrase) && FTricks::Table(Name, Stat, -1.f) == Amount, "card and trick disagree for " + ToUtf8(*Name.ToString()));
+		};
+		CheckTrick("SquirtGun", "HoseCrowd", 4.f, TEXT("Four nearby"));
+		CheckTrick("FlipFlopLauncher", "ClapEvery", 3.f, TEXT("3 seconds"));
 	}
 
 	static void TestLateWeaponPowers()
@@ -1118,6 +1283,68 @@ namespace
 			Arms->Load.Give("MoreAtOnce", Extra);
 			const FShot Beam = Arms->MakeShot("LaserHeadlights");
 			Expect(Beam.bEvolved && FTricks::MirrorShots(Beam.Count) == 1 + Extra, "Hall of Mirrors: missing extra beam");
+		}
+	}
+
+	static void TestEvolvedCompanions()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 876);
+		if (!Round || !Car) return;
+		AArsenal* Arms = Round->Arms();
+		ACrowd* C = Round->Crowd();
+		Round->Phase = ERoundPhase::Fighting;
+		FVector Centre;
+		PlaceCarAndCrowd(World, Round, Car, 100.f, 0.f, 0.f, 0, false, false, Centre);
+		for (int Extra = 0; Extra <= 3; ++Extra)
+		{
+			for (FName Name : { FName("HarpoonChain"), FName("TornadoDrift") })
+			{
+				C->Clear();
+				Arms->Load.Clear();
+				Arms->Load.Give(Name, 6); Arms->Load.Give("MoreAtOnce", Extra);
+				Arms->Refresh();
+				FLateAct* Act = Arms->Late(Name);
+				Expect(Act != nullptr, "no evolved companion");
+				if (!Act) return;
+				Act->Clear();
+				const bool Dogs = Name == "HarpoonChain";
+				const float Edge = Extra < 2 ? 40.f : Extra == 2 ? 56.f : 72.f;
+				for (int i = 0; i <= Extra; ++i)
+				{
+					// At 16 m the second target is 4.69 m below the car, beyond the dog's 4.5 m vertical reach.
+					// At 10 m all four are in range and still farther apart than a parcel can reach.
+					const float Angle = Dogs ? i * 90.f : 180.f + (Extra ? Edge * (1.f - 2.f * i / Extra) : Edge);
+					FVector At = Car->GetActorLocation() + FRotator(0, Car->GetActorRotation().Yaw + Angle, 0).Vector() * (Dogs ? 1000.f : 1100.f);
+					At.Z = Arms->Floor(FVector2f(At.X, At.Y), Car->GetActorLocation().Z);
+					FSurfer& S = C->Spawn("Surfer", 0, 100.f, 0, 1, 1);
+					S.Pos = S.Was = At; S.Health = S.MaxHealth = 10000;
+				}
+				C->FillCells();
+				const FShot Shot = Arms->MakeShot(Name);
+				if (Dogs) Expect(Act->Near(Car->GetActorLocation(), Shot.Reach, Shot).Num() == Extra + 1, "each dog has a reachable target");
+				Expect(Arms->Fire(Name, Shot), "the pack should go out");
+				Act->Move(Dogs ? .27f : .7f);
+				int Reached = 0;
+				for (const FSurfer& S : C->Surfers) Reached += S.Mood == ESurferMood::Held || S.Health < S.MaxHealth;
+				Expect(Reached == Extra + 1, ToUtf8(*Name.ToString()) + " with Extra " + std::to_string(Extra) + " reached " + std::to_string(Reached));
+				Act->Clear();
+			}
+
+			C->Clear();
+			Arms->Load.Clear();
+			Arms->Load.Give("BlackHoleDrain", 6); Arms->Load.Give("LongerLasting", Extra);
+			FWalkaboutAct Walker;
+			Walker.Arms = Arms; Walker.Weapon = "BlackHoleDrain";
+			auto& Hole = Walker.Walkers.AddDefaulted_GetRef();
+			Hole.W = Arms->MakeShot("BlackHoleDrain");
+			Hole.At = Car->GetActorLocation(); Hole.Do = FWalkaboutAct::EDo::Roams;
+			const float Times[] = { 9.f, 11.7f, 14.4f, 18.f };
+			Hole.Life = Times[Extra] - .04f;
+			Walker.Move(.02f);
+			Expect(Hole.Do == FWalkaboutAct::EDo::Roams, "Walkabout went home too early");
+			Walker.Move(.03f);
+			Expect(Hole.Do == FWalkaboutAct::EDo::Leaves, "Walkabout outstayed the bonus");
 		}
 	}
 
@@ -1342,6 +1569,40 @@ namespace
 		}
 	}
 
+	static void TestFullLandings()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 53) || !Round || !Car) return;
+		const TGuardValue<float> Room(ARoundGame::LandingTry, 10.f);
+		Round->SkipTo(26);
+		Round->StartWave();
+		Round->SkipQueue();
+		ACrowd& C = *Round->Crowd();
+		const int32 Open = Round->RoadsOpen();
+		Expect(Open > 1, "several landings to choose from");
+		for (int32 i = 0; i < Open; ++i) C.Spawn("Surfer", i, 3.f, 0.f, 1.f, 1.f);
+		Round->Queue.Add({ C.Clock(), "Surfer", 10, 0 });
+		Round->Fight(.05f);
+		Expect(Round->Queue.Num() == 1 && Round->Queue[0].bLooked, "a blocked group remembers checking the landings");
+		const int32 Seed = Round->Dice.GetCurrentSeed();
+		Round->Fight(.05f);
+		Expect(Round->Queue.Num() == 1 && Round->Dice.GetCurrentSeed() == Seed, "waiting another step does not reroll the landing");
+		RoundClock::SendHome(C);
+		Round->Fight(.05f);
+		Expect(!Round->QueueLeft() && C.Alive() == 10, "the whole group lands when there is room");
+
+		// Use the dam's real roads without needing the dam's art on the test machine.
+		FRoadMap Dam;
+		if (!Dam.Load("Dam") || Dam.Roads.Num() < 3) { Expect(false, "loaded the dam roads"); return; }
+		const TGuardValue<const FRoadMap*> Map(C.Map, &Dam);
+		const FVector2f Shared = Dam.Roads[2].At(57.f);
+		for (FSurfer& S : C.Surfers) S.Pos = FVector(Shared.X, Shared.Y, 0.);
+		TArray<int32> Full;
+		C.FullestAtLandings(Full);
+		Expect(Full[0] == 10 && Full[2] == 10 && Full[1] == 0,
+			"a crowd within 75 metres of two landings counts once for each");
+	}
+
 	/** A parked, unarmed car on Coast, coming back from building in a live wave. */
 	static void TestRiderReturn()
 	{
@@ -1501,6 +1762,67 @@ namespace
 		Fill(397);
 		Arrow.Step(*Round, Car->GetActorLocation(), .01f);
 		Expect(!Arrow.Shown(), "search arrow lingered into a crowd");
+	}
+
+	/** Neighbouring landings share a destination, but retrying the same map starts a new group. */
+	static void TestRideInRetry()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 63) || !Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		const auto Land = [&]()
+		{
+			for (int i = 0; i < 4; ++i) C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
+			C.RideIn(0, 4);
+			Expect(C.Surfers.Last().bRidesIn, "the group has an inland destination");
+		};
+		Round->Restart(true);
+		Land();
+		const int32 Left = C.RideGoalLeft, Seed = C.Luck().GetCurrentSeed();
+		const FVector2f First = C.Surfers.Last().RideTo;
+		Land();
+		Expect(C.RideGoalLeft == Left - 4, "another landing in this round shares the destination");
+		Round->Restart(true);
+		Land();
+		Expect(C.RideGoalLeft == Left && C.Luck().GetCurrentSeed() == Seed && C.Surfers.Last().RideTo == First,
+			"a retry picks its first route afresh, just like a clean start");
+	}
+
+	static void TestKiteDive()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 136);
+		if (!W || !Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		const auto Tick = [&](int Frames)
+		{
+			for (int i = 0; i < Frames; ++i) { C.PassTime(1.f / 60); C.Advance(1.f / 60); }
+		};
+		for (int Pass = 0; Pass < 4; ++Pass)
+		{
+			const TGuardValue<bool> Dives(ACrowd::bKiteDives, Pass != 3);
+			C.Clear();
+			FVector Ahead;
+			PlaceCarAndCrowd(W, Round, Car, 90.f, 0.f, 0.f, 0, false, false, Ahead);
+			FSurfer& S = C.Spawn("KiteSurfer", 0, 90.f, 0.f, 1.f, 1.f);
+			S.NextAttack = 0;
+			const FVector Spot = S.Pos;
+			const float Before = Round->News.CarLost;
+			Tick(15);
+			Expect(Round->News.CarLost == Before, "no kite damage before warning");
+			if (Pass == 3) { Expect(!S.bSwinging, "dives disabled"); break; }
+			Expect(S.bSwinging && S.bSwingAtCar && S.Pos.Z > Spot.Z, "kite rises before diving");
+			if (Pass == 1) Car->PlaceAt(Spot + FVector(1800, 0, -330), FVector::ForwardVector, 0.f);
+			if (Pass == 2) C.Ground(S, 3.f);
+			Tick(30);
+			if (Pass != 2) Expect(FVector::DistSquared2D(Spot, S.Pos) < 1., "kite tracked the driver");
+			const float Lost = Round->News.CarLost - Before;
+			Expect(Pass == 0 ? Lost > 0.f : Lost == 0.f, "only a parked car takes the dive");
+			Tick(22);
+			Expect(!S.bSwinging && Round->News.CarLost == Before + Lost, "one impact and recovery");
+		}
 	}
 
 	/** A real Coast road. Repeat with the same warning and steer clear on the second pass. */
@@ -2306,6 +2628,44 @@ namespace
 		FRaceFeel::LongerNow = Long;
 	}
 
+	static void TestLoadPassesCamera()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1232);
+		if (!Round || !Car) return;
+		const TGuardValue<bool> Clear(FLensClear::bOn, true);
+		// Keep the lens still and drop a load through it onto a road ten metres lower.
+		const FVector Eye = Car->CameraSpot();
+		auto* D = W->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		ARaceTrack* Track = NewObject<ARaceTrack>();
+		D->Track = Track;
+		D->Racers.AddDefaulted_GetRef().Car = Car;
+		D->PlayerId = 0;
+		Track->First = 0.f; Track->Step = 2.f;
+		Track->Points = { Eye - FVector(100., 0., 1015.), Eye + FVector(100., 0., -1015.) };
+		Track->Half = { 8.f, 8.f }; Track->Bank = { 0.f, 0.f };
+		auto* Load = W->SpawnActor<AStaticMeshActor>();
+		Load->GetStaticMeshComponent()->SetStaticMesh(NewObject<UStaticMesh>());
+		Load->SetActorLocation(Eye);
+		Track->Spans.Add(Load); Track->Bridges.Add(1.f);
+		FRaceBridge& B = D->Bridges.AddDefaulted_GetRef();
+		B.Home = Load->GetActorTransform(); B.Stage = FRaceBridge::EStage::Fall;
+		D->DrawBridges(0.f);
+		Expect(Load->IsHidden(), "a falling load at the lens is hidden");
+		FLensClear::bOn = false;
+		D->DrawBridges(0.f);
+		Expect(!Load->IsHidden(), "turning off lens clearing brings it back immediately");
+		FLensClear::bOn = true;
+		D->DrawBridges(0.f);
+		B.Time = FRaceData::Get().Rule("BridgeFall") * .5f;
+		D->DrawBridges(0.f);
+		Expect(!Load->IsHidden() && FMath::Abs(Load->GetActorLocation().Z - Eye.Z + 250.) < 1.,
+			"the load passes the lens and appears below it without moving the car");
+		B.Stage = FRaceBridge::EStage::Gone; B.Time = .5f;
+		D->DrawBridges(0.f);
+		Expect(Load->IsHidden(), "spent debris stays gone");
+	}
+
 	/** The old best time on the short track stays what it is, the longer one gets its own, and other numbers from F1 set none. */
 	static void TestALongerTrackKeepsItsOwnRecord()
 	{
@@ -2320,6 +2680,13 @@ namespace
 		Expect(!FRaceFeel::Counts(), "and not with faster cars from F1");
 		FRaceFeel::bFast = false; FRaceFeel::LongerNow = 1.f; FRaceFeel::Road = nullptr;
 		Expect(FRaceFeel::RecordOf("SaltRush") == FName("SaltRush") && FRaceFeel::RecordNow("SaltRush") == FName("SaltRush") && FRaceFeel::Counts(), "with the switch off the old time is back");
+		FRaceFeel::RealSpeed = Speed;
+		FRaceFeel::LongerNow = .8f;
+		Expect(!FRaceFeel::Counts(), "shortening the course cannot overwrite the original time");
+		FRaceFeel::LongerNow = 1.1f;
+		Expect(!FRaceFeel::Counts(), "a custom length from a report cannot beat the standard stretched time on retry");
+		FRaceFeel::LongerNow = FRaceFeel::UsualLonger;
+		Expect(FRaceFeel::Counts(), "the usual stretched track still counts even with the next race set to short");
 		FRaceFeel::bFast = bWas; FRaceFeel::RealSpeed = Speed; FRaceFeel::LongerNow = Long; FRaceFeel::Road = Road;
 	}
 
@@ -2368,7 +2735,120 @@ namespace
 
 	// ================================================================ The fire trail is one line (AArsenal::MoveFire)
 
+	static void TestFireTrailRestart()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 1231) || !Round || !Car) return;
+		const TGuardValue<bool> Whole(AArsenal::bWholeTrail, true);
+		Car->DriveThis("Motorcycle");
+		AArsenal& A = *Round->Arms();
+		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
+		const auto Drive = [&](float Cm, bool Boost)
+		{
+			Car->PlaceAt(Start + Ahead * Cm, Ahead, 0.f);
+			Car->State.bBoosting = Boost;
+			Car->State.GroundedWheels = 4;
+			A.Advance(1.f / 60.f);
+		};
+		A.Start("FireTrail");
+		Drive(0, false);
+		Expect(A.Fires.IsEmpty(), "no fire on the island before the first boost");
+		Drive(0, true);
+		Drive(150, true);
+		Expect(A.FireHead.Length > .6f, "a short boost has an unfinished strip");
+		Round->Restart(true);
+		Expect(A.Load.WeaponLevel("FireTrail") > 0, "the bike starts again with its trail");
+		Drive(0, false);
+		Expect(A.Fires.IsEmpty() && A.Blaze == 0.f, "no fire or glow carried into the retry");
+		Drive(0, true);
+		Drive(150, true);
+		Drive(150, false);
+		Expect(A.Fires.Num() == 1, "releasing a real short boost still leaves one burning strip");
+		A.Load.Give("FireTrail", 0);
+		A.Refresh();
+		Drive(300, true);
+		A.Load.Give("FireTrail", 1);
+		A.Refresh();
+		Drive(600, true);
+		Expect(A.Fires.Num() == 1 && A.FireHead.Length == 0.f, "a pickup during boost never burns the approach");
+	}
+
 	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
+	static void TestGhostReplay()
+	{
+		FGhostFrame Frame;
+		for (int i = 0; i < 1000; ++i) Frame.Add("BeachBall", "BeachBall", NAME_None, FTransform(FVector(i, 0, 0)), 0.f, 1.f);
+		Frame.Add("GhostCars", "Ghost_Buggy", NAME_None, FTransform::Identity, 0.f, 1.f);
+		Frame.Add("SquirtGun", "Water_Jet", "Jet", FTransform(FVector(110, 0, 0)), .4f, 1.f);
+		Expect(Frame.Count == 2 && Frame.Images[1].At.GetLocation().X == 110 && Frame.Images[1].Clip == "Jet", "one real model per volley, no recursive ghosts");
+		FGhostFrame Next = Frame;
+		Next.When = .04;
+		Next.Images[1].At.SetLocation(FVector(210, 0, 0));
+		Expect(FMath::Abs(Frame.Pose(1, .02, &Next).At.GetLocation().X - 160.) < .01, "interpolate in world space");
+		Next.Images[1].At.SetLocation(FVector(4000, 0, 0));
+		Expect(Frame.Pose(1, .02, &Next).At.GetLocation().X == 110, "do not bridge a cut");
+		TGhostHistory<FGhostImpact, 3> History;
+		for (int i = 0; i < 20; ++i) History.Sample(i);
+		Expect(!History.Read(16.) && History.Read(18.9) && History.Read(18.9)->When == 18., "history wraps in chronological order");
+		Expect(!History.Sample(19.01) && History.Sample(.5) && !History.Read(.4), "rate limit and clock reset");
+
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 175);
+		if (!W || !Round || !Car) return;
+		AArsenal& A = *Round->Arms();
+		ACrowd& C = *Round->Crowd();
+		C.Clear();
+		FVector Ahead;
+		PlaceCarAndCrowd(W, Round, Car, 90.f, 0.f, 0.f, 0, false, false, Ahead);
+		A.Start("GhostCars");
+		A.Load.Give("MeteorLanding", 1);
+		A.Refresh();
+		FSurfer& S = C.Spawn("Surfer", 0, 90.f, 0.f, 100.f, 1.f);
+		C.PassTime(.01f); C.Advance(.01f);
+		const auto Tick = [&](int Frames) { for (int i = 0; i < Frames; ++i) { C.PassTime(1.f / 60); A.Advance(1.f / 60); } };
+		Tick(180);
+		Expect(A.Hits.FindRef("GhostCars") == 0, "a silent drive must stay silent");
+		A.CarLanded(.35f);
+		const FGhostImpact* Hit = A.Replay.Impacts.Read(C.Clock());
+		Expect(Hit && Hit->Of == "MeteorLanding" && FVector::Dist(Hit->At, S.Pos) < 1., "real landing not recorded");
+		Tick(118);
+		Expect(A.Hits.FindRef("GhostCars") == 0, "early replay");
+		Tick(6);
+		Expect(A.Hits.FindRef("GhostCars") == 1, "one delayed hit");
+		Tick(180);
+		Expect(A.Hits.FindRef("GhostCars") == 1, "ghost recursively fired");
+		A.Load.Give("MeteorLanding", 0);
+		A.Refresh();
+		Tick(90);
+		Expect(A.Replay.Impacts.Items.IsEmpty() && A.Hits.FindRef("GhostCars") > 1, "solo Dragster lost its attack");
+
+		// Eight seconds with the real gun and a stationary target. At ten metres
+		// there is nobody close enough to fund a boo, even at maximum level.
+		const auto Squirt = [&](bool Replay, float Along)
+		{
+			const TGuardValue<bool> Switch(FGhostReplay::bEnabled, Replay);
+			C.Clear();
+			A.Start("GhostCars");
+			A.Load.Give("SquirtGun", 1);
+			A.Refresh();
+			FSurfer& Victim = C.Spawn("Surfer", 0, Along, 0.f, 1000.f, 1.f);
+			C.PassTime(.01f); C.Advance(.01f);
+			const bool Far = Along > 95.f;
+			Expect((FVector::Dist2D(Victim.Pos, Car->GetActorLocation()) > 800.) == Far, "target placement");
+			Tick(152);
+			Expect(A.Hits.FindRef("SquirtGun") > 0, "real gun never fired");
+			if (Replay) Expect(!A.Hits.FindRef("GhostCars"), "echo arrived before the jet");
+			Tick(328);
+			return A.Dealt.FindRef("GhostCars");
+		};
+		const float OldNear = Squirt(false, 93.f), NewNear = Squirt(true, 93.f);
+		const float OldFar = Squirt(false, 100.f), NewFar = Squirt(true, 100.f);
+		std::fprintf(stderr, "Ghost damage over 8 s, close %.1f -> %.1f, distant %.1f -> %.1f\n", OldNear, NewNear, OldFar, NewFar);
+		Expect(OldFar == 0.f && NewFar > 0.f && NewFar <= OldNear * .25f, "one distant shot at reduced damage");
+		Expect(NewNear > 0.f && NewNear <= OldNear, "no extra close damage");
+	}
+
 	static void TestFireTrailIsOneLine()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -2431,6 +2911,56 @@ namespace
 	 * The lightest car, the first one and the heaviest hop on a flat floor, down a hill and up a ramp, at five speeds, with the calm landing and without it.
 	 * Standing or slow, a car settles after one landing. At 20 m/s and more nothing at all may have changed, and the first hop is the same at every speed.
 	 */
+	static void TestDiveBoost()
+	{
+		FFlipBoost B;
+		Expect(B.Update(true, false, false, 1, true), "ground boost");
+		Expect(B.Update(true, true, false, 1, true), "roomy flip");
+		Expect(!B.Update(true, true, true, 1, true), "held boost waits when time runs short");
+		B.Update(false, true, true, 1, true);
+		for (int i = 0; i < 20; ++i)
+			Expect(B.Update(true, true, true, 1, true), "fresh press dives for the whole downward arc");
+		Expect(B.Update(true, false, true, 1, true), "boost through level");
+		Expect(!B.Update(true, true, true, 1, true), "second flip protected");
+		B.Update(false, true, true, 1, true);
+		Expect(!B.Update(true, true, true, 1, false), "old protection");
+		Expect(!B.Update(true, true, false, 2, true), "always wait");
+		Expect(B.Update(true, true, true, 0, false), "always push");
+
+		// Feed identical nose-down rigid bodies to the real physics step. A slow
+		// nominal flip forces Air() to hurry even if the landing ray sees no ground.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1264);
+		if (!W || !Round || !Car) return;
+		Car->SetTuning([](UBuggyTuning& T) { T.FlipRate = .25f; T.BoostAir = 1.f; T.Gravity = 9.81f; });
+		const FVector Nose = FRotator(-50., 0., 0.).Vector();
+		const auto Thrust = [&](bool PressAgain, int32 Mode)
+		{
+			const TGuardValue<int32> Choice(FBuggySim::BoostInFlips, Mode);
+			FBuggySim Sim{};
+			Sim.World = W; Sim.Self = Car; Sim.AddBoost(1.f);
+			FRigid Rigid{};
+			Rigid.X = Car->GetActorLocation() + FVector(0, 0, 9000);
+			Rigid.R = FQuat(FRotator(-50., 0., 0.));
+			Chaos::FRigidBodyHandle_Internal Body;
+			Body.B = &Rigid;
+			FBuggyInput In;
+			In.Throttle = 1.f;
+			for (int Step = 0; Step < 3; ++Step)
+			{
+				In.bBoost = Step != 1 || !PressAgain;
+				Rigid.Force = FVector::ZeroVector;
+				Sim.Step(1.f / 120, Body, In, Car->Tuning());
+			}
+			Expect(Sim.State.bBoosting && Sim.State.GroundedWheels == 0, "boosting in flight");
+			return Rigid.Force;
+		};
+		const FVector Held = Thrust(false, 1), Dive = Thrust(true, 1), Full = Thrust(false, 0);
+		Expect(Held.Size() < 1., "held boost drove a hurried flip downward");
+		Expect(Dive.Z < -100. && (Dive.GetSafeNormal() | Nose) > .999 && FVector::Dist(Dive, Full) < .01, "re-press did not apply full thrust along the nose");
+		std::fprintf(stderr, "Flip vertical thrust per kg, held %.1f, pressed again %.1f cm/s^2\n", Held.Z, Dive.Z);
+	}
+
 	static void TestCalmLandings()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -2629,6 +3159,122 @@ namespace
 		return Slow;
 	}
 
+	// Compare the numbers on each round card with two actual cars, either side of the purchase.
+	static void TestRoundGarageCards()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Buggy = nullptr;
+		OpenCleanCoast(Round, Buggy);
+		if (!Round || !Buggy) return;
+		const FGameData& Data = FGameData::Get();
+		Expect(Data.Table("garage_upgrades").Rows.Num() == Data.Table("cars").Rows.Num() * 4 * UProfile::MostLevels, "every garage card is present");
+		const auto& Extras = Data.Table("car_extras");
+		for (const auto& Row : Extras.Rows)
+		{
+			const FName Model = Row.Name("Car"), For = Row.Name("FavoriteFor");
+			for (bool Drift : { false, true })
+			{
+				const bool Applies = For == "Both" || For == (Drift ? FName("Drifts") : FName("Tricks"));
+				const float Actual = FNewCars::GroundBonus(Model, Row.Name("FavoriteGround"), Drift);
+				Expect(FMath::IsNearlyEqual(Actual, Applies ? Row.Num("FavoriteBoost") - 1.f : 0.f, .001f), ToUtf8(*Model.ToString()) + " favorite ground");
+			}
+		}
+		const auto& Limo = Extras.Get("StretchLimo");
+		Expect(Limo.Num("TowerBonusRadius") == 40 && Limo.Num("TowerBonusValue") == .5f && Limo.Text("TowerWhat").Contains(TEXT("50%")) && Limo.Text("TowerWhat").Contains(TEXT("40 m")), "limo XP and range");
+		const auto& Bag = Extras.Get("LostLuggage");
+		Expect(FMath::RoundToInt(Bag.Num("TowerBonusValue") * 100) == 6 && Bag.Text("TowerWhat").Contains(TEXT("6%")), "lost luggage XP");
+		auto* A = DuplicateObject(&UBuggyTuning::Plain(), GetTransientPackage());
+		auto* B = DuplicateObject(&UBuggyTuning::Plain(), GetTransientPackage());
+		for (const FDataRow& Card : Data.Table("garage_upgrades").Rows)
+		{
+			const FName Car = Card.Name("Car"), Part = Card.Name("Part");
+			const int32 L = Card.Int("Level");
+			const std::string Label = ToUtf8(*Card.Cells[0]);
+			const auto Tune = [&](int32 Level, UBuggyTuning& T)
+			{
+				FCarModel::Numbers("Buggy", 1, T);
+				const FCarInfo Info = Data.Car(Car, { { Part, Level } });
+				Info.Drive(T);
+				return Info;
+			};
+			const auto Old = Tune(L - 1, *A), New = Tune(L, *B);
+			std::vector<double> Values;
+			const auto Pair = [&](float X, float Y, float Scale)
+			{
+				Values.push_back(X * Scale); Values.push_back(Y * Scale);
+			};
+			const auto Gain = [&](float X, float Y)
+			{
+				if (X == Y) return;
+				Expect(Y > X && X > 0.f, Label + " should improve");
+				Values.push_back(100. * (Y / X - 1.f));
+			};
+			double Tolerance = .5001; // whole km/h or percent
+			if (A->TopSpeed != B->TopSpeed)
+			{
+				Pair(A->TopSpeed, B->TopSpeed, 3.6f);
+				if (L == 10) Expect(B->BoostTopSpeed > A->BoostTopSpeed && B->EngineAccel > A->EngineAccel && B->BoostAccel > A->BoostAccel, Label + " improves both speeds and both accelerations");
+				else Gain(A->EngineAccel, B->EngineAccel);
+			}
+			else if (A->BoostTopSpeed != B->BoostTopSpeed)
+			{
+				Pair(A->BoostTopSpeed, B->BoostTopSpeed, 3.6f);
+				Gain(A->BoostAccel, B->BoostAccel);
+			}
+			else if (A->BoostSeconds != B->BoostSeconds) { Pair(A->BoostSeconds, B->BoostSeconds, 1); Tolerance = .0501; }
+			else if (Old.Health != New.Health) Pair(Old.Health, New.Health, 1);
+			else if (Old.RepairTime != New.RepairTime) { Pair(Old.RepairTime, New.RepairTime, Data.Rule("RepairSeconds")); Tolerance = .0501; }
+			else if (Old.Stats.FindRef("DragMost") != New.Stats.FindRef("DragMost"))
+			{
+				Pair(New.Stats.FindRef("DragMost"), Old.Stats.FindRef("DragMost"), 1);
+				Expect(New.Stats.FindRef("DragTime") > Old.Stats.FindRef("DragTime"), Label + " longer tow");
+			}
+			else if (Old.Stats.FindRef("LureRadius") != New.Stats.FindRef("LureRadius"))
+			{
+				Pair(New.Stats.FindRef("LureRadius"), Old.Stats.FindRef("LureRadius"), 1);
+				Expect(New.Stats.FindRef("LureSeconds") > Old.Stats.FindRef("LureSeconds"), Label + " longer queue");
+			}
+			else if (Old.RamSlowdown != New.RamSlowdown)
+			{
+				if (New.RamSlowdown != 0) Values.push_back(100. * (1.f - New.RamSlowdown / Old.RamSlowdown));
+				else Expect(Card.Text("What").Contains(TEXT("no longer")), Label + " ramming costs no speed");
+			}
+			else if (Old.RamDamageTaken != New.RamDamageTaken) Values.push_back(100. * (1.f - New.RamDamageTaken / Old.RamDamageTaken));
+			else
+			{
+				Gain(A->EngineAccel, B->EngineAccel);
+				Gain(A->FlipReward, B->FlipReward);
+				Gain(A->AirSteer, B->AirSteer);
+				Gain(B->Gravity, A->Gravity);
+				Gain(A->SideGrip, B->SideGrip);
+				Gain(A->SteerResponse, B->SteerResponse);
+				Gain(A->BrakeAccel, B->BrakeAccel);
+				Gain(A->Sand.TopSpeed, B->Sand.TopSpeed);
+				Gain(A->Sand.Grip, B->Sand.Grip);
+				Gain(A->DriftBoostPerSecond, B->DriftBoostPerSecond);
+				Gain(Old.RamDamage, New.RamDamage);
+				Expect(!Values.empty() || B->DampingIn > A->DampingIn, Label + " changes handling or damage");
+				const FString What = Card.Text("What");
+				if (What.Contains(TEXT("Mud and water too")) || What.Contains(TEXT("Mud too")))
+					Expect(B->Mud.TopSpeed > A->Mud.TopSpeed && B->Mud.Grip > A->Mud.Grip, Label + " improves mud speed and grip");
+				if (What.Contains(TEXT("Faster in mud"))) Expect(B->Mud.TopSpeed > A->Mud.TopSpeed, Label + " improves mud speed");
+				if (What.Contains(TEXT("water too"))) Expect(B->Water.TopSpeed > A->Water.TopSpeed && B->Water.Grip > A->Water.Grip, Label + " improves water speed and grip");
+				if (What.Contains(TEXT("More grip on water"))) Expect(B->Water.Grip > A->Water.Grip, Label + " improves water grip");
+			}
+			const std::string Text = ToUtf8(*Card.Text("What"));
+			std::vector<double> Shown;
+			for (const char* P = Text.c_str(); *P;)
+			{
+				char* End = nullptr;
+				const double Num = std::strtod(P, &End);
+				if (End == P) { ++P; continue; }
+				Shown.push_back(Num); P = End;
+			}
+			Expect(Shown.size() == Values.size(), Label + " number count: " + Text);
+			for (size_t I = 0; I < std::min(Values.size(), Shown.size()); ++I)
+				Expect(std::abs(Shown[I] - Values[I]) < Tolerance, Label + " says " + std::to_string(Shown[I]) + ", got " + std::to_string(Values[I]));
+		}
+	}
+
 	static void TestRaceGaragePreview()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -2765,6 +3411,13 @@ namespace
 		FGameSettings& S = FGameSettings::Get();
 		S.DefaultKeys();
 		Expect(!FGameSettings::InRace(EAct::Item1) && !FGameSettings::InRace(EAct::Item2), "Race: defense item rows");
+		Expect(FGameSettings::InRace(EAct::Camera), "Race: camera change is missing from Buttons");
+		S.Bind(EAct::Camera, false, EKeys::E);
+		S.Bind(EAct::Camera, true, EKeys::Gamepad_FaceButton_Top);
+		Expect(S.KeyOf(EAct::Camera, false) == EKeys::C && S.KeyOf(EAct::Camera, true) == EKeys::Gamepad_DPad_Down, "Race: camera accepted reserved item controls");
+		for (const FKey& K : { EKeys::LeftCommand, EKeys::RightCommand, EKeys::Escape, EKeys::MouseScrollUp, EKeys::F3 })
+			S.Bind(EAct::Go, false, K);
+		Expect(S.KeyOf(EAct::Go, false) == EKeys::W, "Race: gas accepted a system or reserved key");
 		S.Bind(EAct::Boost, false, EKeys::E);
 		Expect(S.KeyOf(EAct::Boost, false) == EKeys::LeftShift, "Race: boost took item key");
 		S.Bind(EAct::Item2, false, EKeys::LeftShift);
@@ -2780,11 +3433,79 @@ namespace
 		W->Player_ = PC;
 		PC->PauseForPad();
 		Expect(PC->IsStopped() && PC->LostPad(), "Race: no disconnect notice");
+		SRaceScreens Panel;
+		Panel.Construct(SRaceScreens::FArguments(), PC);
+		Panel.Paused(true);
+		FSlateWindowElementList Elements;
+		FGeometry Geometry;
+		Sign::FPainter Paint(Elements, Geometry, 0, true);
+		Panel.Spots.Begin(); Panel.Pause(Paint); Panel.Spots.End();
+		Panel.Step(FVector2f(0, 1));
+		Expect(Panel.Spots.Is("Leave"), "Race: focused the restart confirmation");
+		Panel.Press(EKeys::Gamepad_FaceButton_Right);
+		Panel.Press(EKeys::Gamepad_FaceButton_Bottom);
+		Expect(PC->IsStopped() && PC->LostPad(), "Race: cancelling then pressing A before repaint cannot restart the race");
 		PC->bPadNow = true;
 		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, IE_DoubleClick, 1.f));
 		Expect(!PC->UsingGamepad(), "Race: second mouse click ignored");
 		PC->Stop(false);
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
+
+		Menu.Open(PC);
+		Menu.Turn(3);
+		for (const float Width : { 1728.f, 1920.f, 2580.f, 3840.f })
+		{
+			FSlateWindowElementList Elements;
+			FGeometry Geometry;
+			Sign::FPainter Paint(Elements, Geometry, 0, false);
+			Menu.Paint(Paint, Width, 1080.f, .016f);
+			Expect(Menu.W - 774.f >= 1116.f && FMath::IsNearlyEqual(Menu.W * Menu.Fit, Width, .01f), "Race: preview overlaps controls or page exceeds screen");
+			const FVector2f Counter = Menu.Spots.MiddleOf("Row_ctr");
+			Menu.MouseMoved(Counter * Menu.Fit);
+			Expect(Counter.X > 0.f && Menu.Spots.Is("Row_ctr"), "Race: mouse missed frame counter after scaling");
+			const FVector2f Brightness = Menu.Spots.MiddleOf("Row_bright");
+			Menu.MouseMoved(FVector2f(787.f, Brightness.Y) * Menu.Fit);
+			Menu.Click();
+			Expect(Menu.bDragging && S.Num("bright") == 100, "Race: slider click scaled twice");
+			Menu.Input(EKeys::LeftMouseButton, IE_Released);
+		}
+		// A single frame can contain a key press and a click at the old cursor location.
+		const int32 Mode = S.Num("mode");
+		const FVector2f Reset = Menu.Spots.MiddleOf("Reset");
+		Menu.MouseMoved(Menu.Spots.MiddleOf("Row_mode") * Menu.Fit);
+		Menu.Input(EKeys::Enter, IE_Pressed);
+		Expect(Reset.X > 0.f && Menu.bAsking && S.Num("mode") != Mode, "race display preview started");
+		Menu.MouseMoved(Reset * Menu.Fit);
+		Menu.Input(EKeys::LeftMouseButton, IE_Pressed);
+		Menu.Tick(11.);
+		Expect(!Menu.bAsking && S.Num("mode") == Mode, "a stale Reset cannot replace the timed display rollback");
+		Menu.Close();
+
+		Menu.Open(PC);
+		Menu.Turn(3);
+		Menu.Paint(Paint, 1920.f, 1080.f, .016f);
+		const int32 CounterBefore = S.Num("ctr");
+		Menu.MouseMoved(Menu.Spots.MiddleOf("Row_ctr"));
+		Menu.Input(EKeys::E, IE_Pressed);
+		Menu.Input(EKeys::LeftMouseButton, IE_Pressed);
+		Expect(Menu.Page == 4 && S.Num("ctr") == CounterBefore, "race tab change retires the previous settings");
+		Menu.Close();
+		PC->Possess(Car);
+		const int32 Original = S.Num("calm");
+		const auto Drive = [&]
+		{
+			Car->State.Velocity = FVector(9000, 0, 0);
+			Car->State.bBoosting = true;
+			for (int32 i = 0; i < 60; ++i) FRaceFeel::Update(*Car, Car->RaceNow, 1.f / 60.f);
+		};
+		S.Set("calm", 0, W, false);
+		Drive();
+		Expect(Car->RaceNow.Blur > 0.f && FRaceFeel::LinesNow(*Car) > 0.f, "Race: full motion has no blur or speed lines");
+		S.Set("calm", 1, W, false);
+		Drive();
+		Expect(Car->RaceNow.Blur == 0.f && !FRaceFeel::bAskedBlur && FRaceFeel::LinesNow(*Car) == 0.f, "Race: Calm still asks for motion blur or shows speed lines");
+		S.Set("calm", Original, W, false);
+		FRaceFeel::GiveBack();
 	}
 
 	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */
@@ -2887,6 +3608,39 @@ namespace
 		FRaceHunt Hunt; Hunt.Reset(18.f, 18.f);
 		const float Peace = Hunt.PeaceMetres() / FMath::Max(Hunt.GetNormal(), 1.f);
 		Expect(FMath::IsNearlyEqual(Peace, FRaceData::Get().Rule("LastPeace"), 0.1f), "Rivals: the peace before the finish isn't in seconds");
+		// A sprint is earned on the road. It never gives a chaser the leader's speed.
+		ARaceRival* Rival = W->SpawnActor<ARaceRival>();
+		FRaceData& Data = FRaceData::Get();
+		const float Usual = Data.Rule("SprintMetres");
+		Road->Length = 4200.f;
+		const auto Speed = [&](float Left, float Gap, float Sprint, bool bHit = false)
+		{
+			Data.TryRule("SprintMetres", Sprint);
+			Hunt.Reset(22.f, 18.f, 1.f);
+			Hunt.bWonCourse = true;
+			TArray<FRacer> All;
+			All.SetNum(2);
+			FRacer& Me = All[0]; FRacer& Them = All[1];
+			Me.Id = 0; Me.bPlayer = true; Me.Car = Car; Me.Spot.Dir = FVector::ForwardVector;
+			Me.Spot.S = Road->Length - Left - Gap; Me.Vel = FVector(1800, 0, 0);
+			Them.Id = 1; Them.Rival = Rival; Them.Spot.Dir = FVector::ForwardVector;
+			Them.Spot.S = Road->Length - Left; Them.CarTop = 22.f; Them.CarBoost = 30.f;
+			Them.Shaken = bHit ? 2.f : 0.f;
+			Hunt.Step(All, *Road, 0, 20.f, Frame, 0.f, .6f);
+			return TPair<float, float>(Them.Top, Them.BoostTop);
+		};
+		const auto Leading = Speed(225.f, 30.f, 225.f);
+		Expect(Leading.Key == 22.f && Leading.Value == 30.f, "a leader can use the whole engine and boost from the sprint line");
+		Expect(Speed(100.f, 30.f, 0.f).Key < Leading.Key, "zero restores the previous finish");
+		Expect(Speed(100.f, -10.f, 225.f).Key <= Speed(100.f, -10.f, 0.f).Key, "the sprint must not help somebody behind");
+		Expect(Speed(325.f, 30.f, 225.f).Key < Speed(325.f, 30.f, 0.f).Key, "drivers have a chance to make a pass before the sprint");
+		Expect(Speed(1600.f, 30.f, 225.f).Key == Speed(1600.f, 30.f, 0.f).Key, "the early race stays unchanged");
+		Expect(Speed(100.f, 30.f, 225.f, true).Key < Leading.Key, "a ram still slows a sprinting rival");
+		Road->Lips.Add(4120.f); Road->Gaps.Add(12.f);
+		const auto Jump = Speed(100.f, 30.f, 225.f);
+		Expect(Jump.Key == 22.f && Jump.Value == Jump.Key, "sprint boost stays off on a jump's run-up");
+		Data.TryRule("SprintMetres", Usual);
+		Rival->Destroy();
 		Road->Destroy();
 	}
 
@@ -3660,6 +4414,92 @@ namespace
 		ExpectText(FMath::Abs(Late - 2. * 0.008333) < 0.002, FString::Printf(TEXT("Weights: the game sees a car %.4f s late, in Unreal it's 0.0167"), Late));
 	}
 
+	/** Every driving surface in the harness matches Config/DefaultBuggy.ini, and FCarModel::Numbers resets surface tweaks between cars. */
+	static void TestBuggySurfacesFromIni()
+	{
+		FString IniText;
+		const FString IniPath = FPaths::ProjectDir() / TEXT("Config/DefaultBuggy.ini");
+		Expect(FFileHelper::LoadFileToString(IniText, *IniPath), "Surfaces: could not read Config/DefaultBuggy.ini");
+		TArray<FString> Lines;
+		IniText.ParseIntoArrayLines(Lines);
+		TMap<FString, FBuggySurface> FromIni;
+		bool bInSection = false;
+		for (const FString& Raw : Lines)
+		{
+			const FString T = Raw.TrimStartAndEnd();
+			if (T.IsEmpty() || T.StartsWith(TEXT(";"))) continue;
+			if (T.StartsWith(TEXT("["))) { bInSection = T == TEXT("[/Script/WipeoutBuggy.BuggyTuning]"); continue; }
+			if (!bInSection) continue;
+			FString Key, Val;
+			if (!T.Split(TEXT("="), &Key, &Val)) continue;
+			Key = Key.TrimStartAndEnd(); Val = Val.TrimStartAndEnd();
+			if (!Val.StartsWith(TEXT("(")) || !Val.EndsWith(TEXT(")"))) continue;
+			FBuggySurface S;
+			TArray<FString> Fields;
+			Val.Mid(1, Val.Len() - 2).ParseIntoArray(Fields, TEXT(","), true);
+			for (const FString& F : Fields)
+			{
+				FString FK, FV;
+				if (!F.Split(TEXT("="), &FK, &FV)) continue;
+				FK = FK.TrimStartAndEnd(); const float N = FCString::Atof(*FV.TrimStartAndEnd());
+				if (FK == TEXT("Grip")) S.Grip = N;
+				else if (FK == TEXT("Accel")) S.Accel = N;
+				else if (FK == TEXT("TopSpeed")) S.TopSpeed = N;
+				else if (FK == TEXT("Drag")) S.Drag = N;
+				else if (FK == TEXT("Rumble")) S.Rumble = N;
+			}
+			FromIni.Add(Key, S);
+		}
+		ExpectText(FromIni.Num() == 6, FString::Printf(TEXT("Surfaces: expected 6 surfaces in DefaultBuggy.ini, parsed %d"), FromIni.Num()));
+
+		struct FNamedSurface { const TCHAR* Name; FBuggySurface UBuggyTuning::* Field; };
+		static const FNamedSurface All[] = {
+			{ TEXT("Dirt"), &UBuggyTuning::Dirt },
+			{ TEXT("Grass"), &UBuggyTuning::Grass },
+			{ TEXT("Sand"), &UBuggyTuning::Sand },
+			{ TEXT("Mud"), &UBuggyTuning::Mud },
+			{ TEXT("Water"), &UBuggyTuning::Water },
+			{ TEXT("Wood"), &UBuggyTuning::Wood },
+		};
+		const auto Same = [](const FBuggySurface& A, const FBuggySurface& B)
+		{
+			return FMath::Abs(A.Grip - B.Grip) < 1e-4f && FMath::Abs(A.Accel - B.Accel) < 1e-4f && FMath::Abs(A.TopSpeed - B.TopSpeed) < 1e-4f && FMath::Abs(A.Drag - B.Drag) < 1e-4f && FMath::Abs(A.Rumble - B.Rumble) < 1e-4f;
+		};
+		const auto CheckAll = [&](const TCHAR* Label, const UBuggyTuning& Tuning)
+		{
+			for (const FNamedSurface& N : All)
+			{
+				const FBuggySurface* Want = FromIni.Find(N.Name);
+				Expect(Want != nullptr, std::string("Surfaces: missing ") + ToUtf8(N.Name) + " in DefaultBuggy.ini");
+				if (!Want) continue;
+				const FBuggySurface& Got = Tuning.*(N.Field);
+				if (FCString::Strcmp(Label, TEXT("CDO")) == 0)
+					std::fprintf(stderr, "Surfaces: %-5s harness=(Grip=%.2f Accel=%.2f Top=%.2f Drag=%.2f Rumble=%.2f) ini=(Grip=%.2f Accel=%.2f Top=%.2f Drag=%.2f Rumble=%.2f)\n",
+						ToUtf8(N.Name).c_str(), Got.Grip, Got.Accel, Got.TopSpeed, Got.Drag, Got.Rumble, Want->Grip, Want->Accel, Want->TopSpeed, Want->Drag, Want->Rumble);
+				ExpectText(Same(Got, *Want), FString::Printf(TEXT("Surfaces [%s]: %s got (%.2f, %.2f, %.2f, %.2f, %.2f), ini has (%.2f, %.2f, %.2f, %.2f, %.2f)"),
+					Label, N.Name, Got.Grip, Got.Accel, Got.TopSpeed, Got.Drag, Got.Rumble, Want->Grip, Want->Accel, Want->TopSpeed, Want->Drag, Want->Rumble));
+			}
+		};
+
+		CheckAll(TEXT("CDO"), UBuggyTuning::Get());
+		CheckAll(TEXT("Plain"), UBuggyTuning::Plain());
+		UBuggyTuning* Copy = NewObject<UBuggyTuning>();
+		CheckAll(TEXT("NewObject"), *Copy);
+		// Open the world before Numbers reads the car tables from the harness data directory.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr; OpenCleanCoast(Round, Car, 817); if (!Round || !Car) return;
+		// Each switch starts from the configured surfaces. Check a real change before testing the reset.
+		FCarModel::Numbers("SnowCat", 1, *Copy);
+		Expect(Copy->Grass.TopSpeed > FromIni[TEXT("Grass")].TopSpeed + 0.01f, "Surfaces: Snow cat should raise grass top speed");
+		FCarModel::Numbers("SwanBoat", 1, *Copy);
+		Expect(Same(Copy->Grass, FromIni[TEXT("Grass")]) && Copy->Water.TopSpeed == 1.15f, "Surfaces: Swan boat resets grass and improves water");
+		FCarModel::Numbers("PopcornHarvester", 1, *Copy);
+		Expect(Copy->Mud.TopSpeed >= .96f && Copy->Water.TopSpeed < 1.f, "Surfaces: Harvester improves mud without keeping the boat's water speed");
+		FCarModel::Numbers("Buggy", 1, *Copy);
+		CheckAll(TEXT("ResetAfterCars"), *Copy);
+
+		CheckAll(TEXT("BuggyPawn"), Car->Tuning());
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -3712,8 +4552,11 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 
 	const std::vector<FCase> Cases = {
 		{ "rider_crossing", TestRiderCrossing },
+		{ "ride_in_retry", TestRideInRetry },
+		{ "kite_dive", TestKiteDive },
 		{ "breaking_wave", TestBreakingWave },
 		{ "rider_attack", TestRiderAttack },
+		{ "full_landings", TestFullLandings },
 		{ "rider_return", TestRiderReturn },
 		{ "OriginalGrounds", TestOriginalGrounds },
 		{ "car_tricks_base_5", TestAllCarTricksGroup1 },
@@ -3728,7 +4571,9 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "merge_in_normal_rounds", TestMergeInNormalRounds },
 		{ "LateTowerPowers", TestLateTowerPowers },
 		{ "LateWeaponPowers", TestLateWeaponPowers },
+		{ "WeaponPairs", TestWeaponPairs },
 		{ "tow_truck_counts_everybody", TestTowedCount },
+		{ "evolved_companions", TestEvolvedCompanions },
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
@@ -3746,16 +4591,22 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "cars_weigh_as_in_unreal", TestCarsWeighAsInUnreal },
+		{ "buggy_surfaces_match_ini", TestBuggySurfacesFromIni },
 		{ "wedged_buggy_comes_free", [] { WedgedCarComesFree("Buggy"); } },
 		{ "wedged_monster_truck_comes_free", [] { WedgedCarComesFree("MonsterTruck"); } },
 		{ "wedged_motorcycle_comes_free", [] { WedgedCarComesFree("Motorcycle"); } },
 		{ "crowd_never_counts_as_wedged", [] { WedgedCarComesFree(nullptr); } },
 		{ "RaceGaragePreview", TestRaceGaragePreview },
+		{ "RoundGarageCards", TestRoundGarageCards },
+		{ "dive_boost", TestDiveBoost },
 		{ "calm_landings", TestCalmLandings },
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
+		{ "fire_trail_restart", TestFireTrailRestart },
+		{ "ghost_replay", TestGhostReplay },
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
+		{ "load_passes_camera", TestLoadPassesCamera },
 		{ "a_longer_track_keeps_its_own_record", TestALongerTrackKeepsItsOwnRecord },
 		{ "recovery_does_not_buy_distance_or_speed", TestRecoveryDoesNotBuyDistanceOrSpeed },
 		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },

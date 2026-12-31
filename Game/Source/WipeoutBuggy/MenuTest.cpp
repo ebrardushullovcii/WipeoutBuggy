@@ -32,6 +32,7 @@
 #include "LookOne.h"
 #include "LootField.h"
 #include "MovingWater.h"
+#include "Newcomers.h"
 #include "MergedTowers.h"
 #include "RoundSave.h"
 #include "TimerManager.h"
@@ -103,6 +104,7 @@ void AMenuTest::Fill()
 		});
 	};
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
 	if (Name == TEXT("f3twice")) { FillFriends(); return; }
@@ -1098,14 +1100,16 @@ void AMenuTest::Fill()
 			{ TEXT("start"), 3.f, [this] { Press(EKeys::Enter); Then([this] { Press(EKeys::Enter); }); }, [this]
 				{
 					UE_LOG(LogTemp, Display, TEXT("MENU: the round has the list %s with %d waves"), *Round->PlayedList().ToString(), Round->WaveCount());
-					return !Menu->IsOpen() && FTutorial::Is(Round) && Round->WaveCount() == 5;
+					return !Menu->IsOpen() && FTutorial::Is(Round) && Round->WaveCount() == 5 && Round->CanStartWave();
 				} },
 			{ TEXT("pause"), .9f, Keys({ EKeys::Escape }), Is(EMenu::Pause) },
 			{ TEXT("pause_skip"), .8f, [this] { Point("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
 			{ TEXT("pause_back"), .8f, Keys({ EKeys::Escape, EKeys::Escape }), [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("first_ram"), 1.5f, [this] { Press(FGameSettings::Get().KeyOf(EAct::Wave, true)); }, [this] { return Round->Wave() == 1 && Round->GetPhase() == ERoundPhase::Fighting; } },
 			// Every tip once, at the bottom of the screen.
 			{ TEXT("tip_1"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_2"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_3"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_4"), 1.f, [] { FTutorial::ShowNext(); }, {} },
 			{ TEXT("tip_5"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_6"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_7"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_8"), 1.f, [] { FTutorial::ShowNext(); }, {} },
+			{ TEXT("tip_9"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_10"), 1.f, [] { FTutorial::ShowNext(); }, {} },
 			// Somebody plays it, and the tank can't fall, because the pictures after a win are what this is for.
 			{ TEXT("played"), 900.f, [this] { Round->bEndlessHealth = true; ARoundTest* Driver = GetWorld()->SpawnActor<ARoundTest>(); Driver->bGuest = true; Driver->Begin(TEXT("mixed")); }, [this] { return Round->IsOver(); }, true, true },
 			{ TEXT("end"), 6.f, [] {}, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; } },
@@ -1134,6 +1138,33 @@ void AMenuTest::Fill()
 				[this, Says] { Says(TEXT("after the lost round on Medium")); UE_LOG(LogTemp, Display, TEXT("MENU: the save has seen the tip about Easy %d times"), Me().EasyTipsSeen()); return Menu->Current() == EMenu::Result; } },
 			{ TEXT("f1_page_tip"), 1.5f, [Panel] { for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("First hour")) break; }, [Panel] { return Panel()->IsOpen(); } },
 			{ TEXT("f1_shut_again"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } });
+		return;
+	}
+	if (Name == TEXT("tutorialmap"))
+	{
+		// From a tutorial win through the garage and the actual difficulty and tower buttons, then a replay.
+		const auto Win = [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); };
+		const auto Greet = [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); };
+		const auto Choose = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
+		Stops = {
+			{ TEXT("tutorial"), 3.f, [this] { FFirstHour::AskedOn = 1; Menu->StartTutorial(); }, [this] { return FTutorial::Is(Round) && Me().OwesStart(); }, false },
+			{ TEXT("finish"), 6.f, Win, [this] { return Round->GetPhase() == ERoundPhase::Won; }, false },
+			{ TEXT("win"), 2.f, Greet, [this] { return Menu->Current() == EMenu::Result && Me().Owns("Tower", "Decoy") && Me().Points() == FFirstHour::StartPoints(); } },
+			{ TEXT("map_choice"), 1.f, Keys({ EKeys::Gamepad_FaceButton_Top }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is("Hard1"); } },
+			{ TEXT("again"), 2.f, [this] { Menu->Open(EMenu::Result); }, Is(EMenu::Result), false },
+			{ TEXT("garage"), 1.5f, Keys({ EKeys::Two }), [this] { return Menu->Current() == EMenu::Garage && Menu->GarageFrom == EMenu::Map; } },
+			{ TEXT("engine"), 1.f, Choose("Engine"), [this] { return Me().Level("Buggy", "Engine") == 1; } },
+			{ TEXT("maps"), 1.f, Choose("Go"), Is(EMenu::Map) },
+			{ TEXT("easy"), 1.f, Choose("Hard0"), [this] { return Menu->Current() == EMenu::Towers && Menu->Pick.Difficulty == "Easy"; } },
+			{ TEXT("make_room"), .5f, Choose("Tower0"), [this] { return Menu->Pick.Towers.Num() == 3; }, false },
+			{ TEXT("decoy"), 1.f, Choose("Tower4"), [this] { return Menu->Pick.Towers.Contains("Decoy"); } },
+			{ TEXT("round"), 3.f, Choose("Go"), [this] { return !Menu->IsOpen() && Round->WaveCount() == 30 && Round->DifficultyName() == "Easy" && Me().Loadout().Towers.Contains("Decoy"); } },
+			{ TEXT("back"), .8f, [this] { Menu->LeaveRound(); Menu->Open(EMenu::Title); }, Is(EMenu::Title), false },
+			{ TEXT("replay"), 2.f, [this] { Menu->StartTutorial(); }, [this] { return FTutorial::Is(Round) && !Me().OwesStart(); }, false },
+			{ TEXT("finish_again"), 6.f, Win, [this] { return Round->GetPhase() == ERoundPhase::Won; }, false },
+			{ TEXT("replay_win"), 2.f, Greet, Is(EMenu::Result) },
+			{ TEXT("replay_garage"), 1.f, Keys({ EKeys::Two }), [this] { return Menu->Current() == EMenu::Garage && Menu->GarageFrom == EMenu::Title && Me().Loadout().Difficulty == "Easy"; } }
+		};
 		return;
 	}
 	if (Name == TEXT("onebolt"))
@@ -1273,6 +1304,37 @@ void AMenuTest::Fill()
 						break;
 					}
 				}, [this] { return Round->Loot()->Chests().ContainsByPredicate([](const FChest& C) { return C.Stay >= ALootField::CarrierSeconds(); }); } }
+		};
+		return;
+	}
+	if (Name == TEXT("firstcards"))
+	{
+		// A real card choice, followed by a ready Sharknado recipe. No wait for random drops.
+		const bool bGold = FParse::Param(FCommandLine::Get(), TEXT("FirstGold"));
+		const auto Open = [this, bGold] { ++Round->Loot()->Opened; FNewcomers::OpenedChest(); Round->Loot()->Open(bGold && Round->Loot()->Opened == 1); };
+		const auto Pair = [this, Open]
+		{
+			FLoadout& L = Round->Arms()->Load;
+			L.Give("SharkPack", 5); L.Give("TornadoDrift", 5); L.Give("MoreAtOnce", 3);
+			L.Clock += FLoadout::WaitForMerge() + 1.;
+			Round->Arms()->Refresh(); Open();
+		};
+		Stops = {
+			{ TEXT("new_driver"), 3.f, [this] { FFirstHour::AskedOn = 1; Me().SkipTutorial(); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Me().BeforeFirstMapResult(); }, false },
+			{ TEXT("first_pick"), 2.f, Open, [this, bGold] { return Round->IsPicking() && Round->Loot()->IsGold() == bGold && FNewcomers::FirstPick(*Round); } },
+			{ TEXT("take"), 1.6f, Keys({ EKeys::One }), [this] { return !Round->IsPicking(); }, false },
+			{ TEXT("first_merge"), 2.f, Pair, [this] { return Round->Loot()->Asks().Contains("Sharknado") && FNewcomers::FirstMerge(*Round) && !FNewcomers::FirstPick(*Round); } },
+			{ TEXT("keep_both"), 2.f, Keys({ EKeys::Two }), [this] { return Round->Loot()->Asks().IsEmpty() && !FNewcomers::FirstMerge(*Round); } },
+			{ TEXT("after_keep"), 1.6f, Keys({ EKeys::One }), [this] { return !Round->IsPicking(); }, false },
+			// Restart clears the recipe cooldown. Only the save's history can keep the tip away now.
+			{ TEXT("clean_round"), 1.f, [this] { Round->Restart(); }, [this] { return Me().BeforeFirstMapResult(); }, false },
+			{ TEXT("second_merge"), 2.f, Pair, [this] { return Round->Loot()->Asks().Contains("Sharknado") && !FNewcomers::FirstMerge(*Round); } },
+			{ TEXT("merged"), 2.f, Keys({ EKeys::Gamepad_FaceButton_Bottom }), [this]
+				{
+					const FLoadout& L = Round->Arms()->Load;
+					return L.WeaponLevel("Sharknado") && !L.WeaponLevel("SharkPack") && !L.WeaponLevel("TornadoDrift") && L.EffectLevel("MoreAtOnce") == 3 && !FNewcomers::FirstMerge(*Round);
+				} },
+			{ TEXT("next_pick"), 2.f, Keys({ EKeys::Enter }), [this] { return Round->IsPicking() && Round->Loot()->Offers().Num() && !FNewcomers::FirstPick(*Round); } }
 		};
 		return;
 	}
@@ -1446,15 +1508,33 @@ void AMenuTest::Fill()
 					{
 						const FBuildSpot Spot = FBuildRules::Check(*Round, ToGame(X, Y), "WaterCannon");
 						FVector2D Pixel;
-						if (!Spot.bOk || !Player->ProjectWorldLocationToScreen(Spot.Where, Pixel)) continue;
+						if (!Spot.bOk || Spot.Square != INDEX_NONE || !Player->ProjectWorldLocationToScreen(Spot.Where, Pixel)) continue;
+						// On an ultrawide screen the first buildable point may project under the tray.
+						// Pick exposed land, not another card or a special square. Still make just one click.
+						const FVector2f Point = FVector2f(Pixel) / Player->ViewScale();
+						if (Point.X < 40 || Point.X > Menu->W - 40 || Point.Y < 200 || Point.Y > 820) continue;
+						bool bNearPad = false;
+						for (int32 I = 0; I < Round->Map().OwnSites; ++I)
+						{
+							const FVector2f PadAt = Player->Screens()->TestSpot(FName(*FString::Printf(TEXT("Pad%d"), I)));
+							if (PadAt.X > 0 && FVector2f::Distance(Point, PadAt) < 56.f) { bNearPad = true; break; }
+						}
+						if (bNearPad) continue;
 						Player->Screens()->MouseMoved(FVector2f(Pixel));
+						if (!Player->Screens()->CardUnderMouse().IsNone()) continue;
 						Player->Screens()->Click();
 						return; // one click, with no retry on a miss
 					}
 				});
 			}, [this, Fits] { return Round->AllTowers().Num() == 27 && Round->AllTowers().Last()->Site->bAdded && Fits(); } });
 			Stops.Add({ TEXT("repair"), 1.5f, [this, Click] { if (ATowerActor* T = Round->TowerAt(27)) T->HurtTower(1.e6f); Then([Click] { Click("Tower27"); }); },
-				[this, Fits] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(27) && Round->TowerAt(27)->IsBroken() && Fits(); } });
+				[this, Fits]
+				{
+					const SRoundScreens* UI = Player->Screens();
+					const FVector2f Fix = UI->TestSpot("Fix"), Undo = UI->TestSpot("Undo");
+					return UI->IsBoardOpen() && Round->TowerAt(27) && Round->TowerAt(27)->IsBroken() && Fits()
+						&& Undo.Y > 0 && Undo.Y + 22 < 129 && Fix.Y > 0 && Fix.Y + 24 < UI->TestSpot("Tier1").Y;
+				} });
 			Stops.Add({ TEXT("fixed"), 1.5f, [this, Click] { Click("Fix"); Then([this] { Player->Screens()->Press(EKeys::Escape); }); },
 				[this, Fits] { return Player->Screens()->IsMapOpen() && Round->TowerAt(27) && !Round->TowerAt(27)->IsBroken() && Fits(); } });
 			Stops.Add({ TEXT("merge"), 1.5f, [this, Click]

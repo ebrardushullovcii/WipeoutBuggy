@@ -56,6 +56,7 @@ public:
 	static float ArmorLeast();
 
 private:
+	friend class FRoundSave;
 	float ThroughArmor(const FDamageFrom& From) const;
 	/** Columns of enemies.csv that only matter here. */
 	struct FExtra

@@ -12,6 +12,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "SpeedSwitches.h"
+#include "UnrealEngine.h"
 
 using namespace Sign;
 
@@ -37,15 +38,32 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	TArray<TPair<int32, FString>> Sizes;
 	for (const FIntPoint& R : Resolutions()) Sizes.Add({ R.X * 10000 + R.Y, FString::Printf(TEXT("%d × %d"), R.X, R.Y) });
 	const UGameUserSettings* Now = GEngine ? GEngine->GetGameUserSettings() : nullptr;
-	const FIntPoint Size = Now ? Now->GetScreenResolution() : FIntPoint(1920, 1080);
-	const int32 Mode = Now ? (Now->GetFullscreenMode() == EWindowMode::Fullscreen ? 0 : Now->GetFullscreenMode() == EWindowMode::WindowedFullscreen ? 1 : 2) : 1;
-	if (!Sizes.ContainsByPredicate([&](const auto& S) { return S.Key == Size.X * 10000 + Size.Y; })) Sizes.Add({ Size.X * 10000 + Size.Y, FString::Printf(TEXT("%d × %d"), Size.X, Size.Y) });
+	const FIntPoint Desktop = Now ? Now->GetDesktopResolution() : FIntPoint(0, 0);
+	const auto AddSize = [&Sizes](const FIntPoint& R)
+	{
+		if (R.X > 0 && R.Y > 0 && !Sizes.ContainsByPredicate([&](const auto& O) { return O.Key == R.X * 10000 + R.Y; }))
+			Sizes.Add({ R.X * 10000 + R.Y, FString::Printf(TEXT("%d × %d"), R.X, R.Y) });
+	};
+	AddSize(Desktop);
+	FIntPoint Size = Now ? Now->GetScreenResolution() : FIntPoint(1920, 1080);
+	int32 Mode = Now ? int32(Now->GetFullscreenMode()) : 1;
+	// After undocking, Unreal's ini may describe a monitor that is no longer there.
+	// A custom window size is valid, but don't put a missing fullscreen mode back in the list.
+	const bool bFits = Desktop.X > 0 && Desktop.Y > 0 && Size.X <= Desktop.X && Size.Y <= Desktop.Y;
+	if (Desktop.X > 0 && Desktop.Y > 0 && (Size.X <= 0 || Size.Y <= 0 || (Mode == 2 ? !bFits :
+		!Sizes.ContainsByPredicate([&](const auto& O) { return O.Key == Size.X * 10000 + Size.Y; }))))
+	{
+		Size = Desktop;
+		Mode = 1;
+	}
+	if (Size.X <= 0 || Size.Y <= 0) Size = FIntPoint(1280, 720);
+	AddSize(Size);
 
 	All = {
 		{ TEXT("Comfort"), {
 			{ "shake", TEXT("Screen shake"), TEXT("How much landings, hits and explosions move the camera."), 0, 100, 10, 100, TEXT("%") },
 			{ "level", TEXT("Keep the horizon level"), TEXT("The camera no longer leans with the car on hills. Helps against feeling sick."), 0, 1, 1, 0, TEXT(""), OnOff },
-			{ "calm", TEXT("Flashing and pulsing"), TEXT("Calm stops blinking edges, shaking signs and bouncing pictures. Danger still changes color."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full") }, { 1, TEXT("Calm") } } },
+			{ "calm", TEXT("Flashing and motion"), TEXT("Calm steadies signs and reduces flashes. It turns off race motion blur and speed lines. Some effects still flash."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full") }, { 1, TEXT("Calm") } } },
 			{ "signs", TEXT("Signs while driving"), TEXT("Few: your health, and the rest only when it changes. Hold Tab, or left on the D-pad, to see it all."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Few") }, { 1, TEXT("Everything") } } },
 			{ "hud", TEXT("HUD size"), TEXT("Signs and gauges while driving. The game keeps them from touching each other."), 80, 120, 5, 100, TEXT("%") },
 			{ "danger", TEXT("Danger color"), TEXT("For surfers on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },
@@ -56,7 +74,8 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		{ TEXT("Driving"), {
 			{ "dead", TEXT("Stick dead zone"), TEXT("If the car steers by itself, turn this up until the dot stays inside the red circle."), 0, 40, 2, 16, TEXT("%") },
 			{ "vib", TEXT("Vibration"), TEXT("How hard the gamepad shakes."), 0, 100, 10, 70, TEXT("%") },
-			{ "boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
+			// The PC comfort page can open settings before card_signs.csv first registers this name.
+			{ "Boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
 			{ "gas", TEXT("Automatic gas"), TEXT("The car drives by itself. You steer, brake and boost."), 0, 1, 1, 0, TEXT(""), OnOff },
 			{ "cam", TEXT("Camera"), TEXT("Free look: mouse or right stick turn the view. Watch the surfers: it turns to the biggest group. Steering never changes."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Behind the car") }, { 1, TEXT("Free look") }, { 2, TEXT("Watch the surfers") } } },
 			{ "camback", TEXT("Free look swings back"), TEXT("How long after you let go the view returns behind the car."), 0, 0, 1, 15, TEXT(""), { { 5, TEXT("After 0.5 s") }, { 10, TEXT("After 1 s") }, { 15, TEXT("After 1.5 s") }, { 30, TEXT("After 3 s") }, { 60, TEXT("After 6 s") }, { 0, TEXT("Never") } } },
@@ -67,7 +86,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		{ TEXT("Picture"), {
 			{ "mode", TEXT("Screen"), TEXT("Borderless makes it easy to switch to other programs."), 0, 2, 1, Mode, TEXT(""), { { 0, TEXT("Full screen") }, { 1, TEXT("Borderless") }, { 2, TEXT("Window") } } },
 			{ "res", TEXT("Resolution"), TEXT("More pixels look sharper and cost speed. Borderless always uses your screen's own size, so another one switches to full screen."), 0, 0, 1, Size.X * 10000 + Size.Y, TEXT(""), Sizes },
-			{ "fps", TEXT("Frame limit"), TEXT("A steady lower number feels better than a jumping higher one."), 0, 0, 1, 0, TEXT(""), { { 30, TEXT("30") }, { 60, TEXT("60") }, { 120, TEXT("120") }, { 144, TEXT("144") }, { 0, TEXT("No limit") } } },
+			{ "fps", TEXT("Frame limit"), TEXT("A steady lower number feels better than a jumping higher one."), 0, 0, 1, 0, TEXT(""), { { 30, TEXT("30") }, { 60, TEXT("60") }, { 120, TEXT("120") }, { 144, TEXT("144") }, { 240, TEXT("240") }, { 0, TEXT("No limit") } } },
 			{ "sync", TEXT("V-Sync"), TEXT("Stops the picture from tearing, but adds a little delay."), 0, 1, 1, Now && Now->IsVSyncEnabled() ? 1 : 0, TEXT(""), OnOff },
 			{ "qual", TEXT("Picture quality"), TEXT("Fast gives the highest frame rate while keeping edges crisp and colors clean. Ultra is the full picture."), 0, 4, 1, 3, TEXT(""), { { 4, TEXT("Fast") }, { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Ultra") } } },
 			{ "rend", TEXT("Render size"), TEXT("Draws the world smaller and sharpens it. Signs and text always stay sharp."), 50, 100, 5, 100, TEXT("%") },
@@ -122,7 +141,13 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
 		{
 			double V;
-			if (!(*Is)->TryGetNumberField(R.Key.ToString(), V) || !FMath::IsFinite(V)) continue;
+			// Older settings may have written the lower-case spelling. JSON keys are case-sensitive.
+			if (R.Key == "Boost")
+			{
+				if (!(*Is)->TryGetNumberField(TEXT("Boost"), V) && !(*Is)->TryGetNumberField(TEXT("boost"), V)) continue;
+			}
+			else if (!(*Is)->TryGetNumberField(R.Key.ToString(), V)) continue;
+			if (!FMath::IsFinite(V)) continue;
 			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, -1e9, 1e9));
 			// A resolution this screen doesn't have, or a choice from another version, falls back to the default.
 			if (R.IsSlider() ? N >= R.Least && N <= R.Most : R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) Values[R.Key] = N;
@@ -147,7 +172,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 				continue;
 			}
 			const FKey K{ FName(*S) };
-			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1) && !(InRace((EAct)a) && RaceButton(K))) Keys[a][p] = K;
+			if (K.IsValid() && !IsStick(K) && !Reserved(K) && K.IsGamepadKey() == (p == 1) && !(InRace((EAct)a) && RaceButton(K))) Keys[a][p] = K;
 			else Unknown.Add({ a, p });
 		}
 	// An action that is newer than the file may find its key taken. Then it gets one that nobody uses.
@@ -199,18 +224,84 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 	if (Key == "dead") ++KeyChanges; // part of how the stick is mapped
 	const FSettingPage* Picture = All.FindByPredicate([](const FSettingPage& P) { return FCString::Strcmp(P.Name, TEXT("Picture")) == 0; });
 	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr";
-	if (bScreen) { bPicture = true; ApplyPicture(); }
+	if (bScreen) { bPicture = true; ApplyPicture(true, Key == "mode" || Key == "res"); }
 	Apply(World);
 	if (bKeep) Save();
 }
 
-void FGameSettings::SetAll(const TMap<FName, int32>& To, UWorld* World, bool bKeep)
+int32 FGameSettings::DisplaySize(int32 Mode, int32 Size) const
 {
-	for (const auto& One : To) Values.Add(One.Key, One.Value);
+	if (Mode != 1) return Size;
+	const UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (!S) return Size;
+	const FIntPoint Desktop = S->GetDesktopResolution();
+	const int32 Own = Desktop.X * 10000 + Desktop.Y;
+	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
+		if (R.Key == "res" && R.Options.ContainsByPredicate([Own](const auto& O) { return O.Key == Own; })) return Own;
+	return Size;
+}
+
+namespace
+{
+	EWindowMode::Type PictureMode(int32 Mode)
+	{
+		return Mode == 0 ? EWindowMode::Fullscreen : Mode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed;
+	}
+
+	// ApplySettings writes GameUserSettings.ini immediately, even on a first launch
+	// with no Settings.json. Ask only the viewport until the player can see it.
+	void ShowPicture(int32 Mode, int32 Size)
+	{
+		if (!GEngine || !FApp::CanEverRender() || FSafeFile::IsTest() || FApp::IsUnattended()) return;
+		if (const UGameUserSettings* S = GEngine->GetGameUserSettings())
+			UGameUserSettings::RequestResolutionChange(Size / 10000, Size % 10000, PictureMode(Mode), false, S->GetClosestMonitorIndex());
+	}
+}
+
+void FGameSettings::ReadWindow()
+{
+	if (!Preview.IsEmpty() || !GEngine || !FApp::CanEverRender() || FApp::IsUnattended() || FSafeFile::IsTest()) return;
+	const FIntPoint Size(GSystemResolution.ResX, GSystemResolution.ResY);
+	if (Size.X <= 0 || Size.Y <= 0) return;
+	const int32 Mode = int32(GSystemResolution.WindowMode);
+	const int32 Code = Mode == 1 ? Num("res") : Size.X * 10000 + Size.Y;
+	Values.Add("mode", Mode);
+	Values.Add("res", Code);
+	// A hand-sized window is rarely in the fullscreen list.
+	for (FSettingPage& Page : All) for (FSettingRow& R : Page.Rows)
+		if (R.Key == "res" && !R.Options.ContainsByPredicate([Code](const auto& O) { return O.Key == Code; }))
+			R.Options.Add({ Code, FString::Printf(TEXT("%d × %d"), Size.X, Size.Y) });
+}
+
+void FGameSettings::TryPicture(const TMap<FName, int32>& To)
+{
+	Preview = To;
+	ShowPicture(Num("mode"), DisplaySize(Num("mode"), Num("res")));
+}
+
+void FGameSettings::FinishPicture(bool bKeep, UWorld* World)
+{
+	if (Preview.IsEmpty()) return;
+	if (bKeep) for (const auto& One : Preview) Values.Add(One.Key, One.Value);
+	Preview.Reset();
+	if (!bKeep)
+	{
+		// Unreal also notes windowed resizes on the settings object. Put its fields
+		// back before a later save (including shutdown) can pick them up.
+		if (GEngine && FApp::CanEverRender() && !FApp::IsUnattended() && !FSafeFile::IsTest())
+			if (UGameUserSettings* S = GEngine->GetGameUserSettings())
+			{
+				S->SetScreenResolution(FIntPoint(Num("res") / 10000, Num("res") % 10000));
+				S->SetFullscreenMode(PictureMode(Num("mode")));
+				S->ConfirmVideoMode();
+			}
+		ShowPicture(Num("mode"), DisplaySize(Num("mode"), Num("res")));
+		return;
+	}
 	bPicture = true;
 	ApplyPicture();
 	Apply(World);
-	if (bKeep) Save();
+	Save();
 }
 
 void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
@@ -221,7 +312,7 @@ void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
 	{
 		if (FCString::Strcmp(P.Name, Page) != 0) continue;
 		for (const FSettingRow& R : P.Rows) Values[R.Key] = R.Default;
-		if (FCString::Strcmp(Page, TEXT("Picture")) == 0) ApplyPicture();
+		if (FCString::Strcmp(Page, TEXT("Picture")) == 0) { bPicture = true; ApplyPicture(); }
 	}
 	Apply(World);
 	Save();
@@ -280,11 +371,14 @@ void FGameSettings::Start(UWorld* World)
 {
 	FirstQuality();
 	// A computer that got its quality at the first start gets it again at every start, because Unreal doesn't save Fast. Its screen is only touched once the player changed the picture.
-	if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture);
+	if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture, !bStarted && !FParse::Param(FCommandLine::Get(), TEXT("windowed")));
+	// Unreal already opened the requested rescue window. Don't undo it with Settings.json.
+	if (!bStarted && FParse::Param(FCommandLine::Get(), TEXT("windowed"))) ReadWindow();
+	bStarted = true;
 	Apply(World);
 }
 
-void FGameSettings::ApplyPicture(bool bScreen)
+void FGameSettings::ApplyPicture(bool bScreen, bool bWindow)
 {
 	UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (!S || !FApp::CanEverRender() || FSafeFile::IsTest()) return; // tests never touch the real screen
@@ -296,16 +390,20 @@ void FGameSettings::ApplyPicture(bool bScreen)
 	// F1's "Overall quality preset" holds the quality levels for as long as it's set, above anything the menu can set. The menu is the player's own
 	// choice, so the line lets go first: what is applied and saved below is the menu's quality, not the one being tried out.
 	for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "Preset" && Sw.Now != 0) FSpeedSwitches::Set(Sw, 0);
+	if (bScreen && bWindow)
+	{
+		S->SetFullscreenMode(PictureMode(Mode));
+		S->SetScreenResolution(FIntPoint(Size / 10000, Size % 10000));
+		S->ConfirmVideoMode();
+	}
 	if (bScreen)
 	{
-		S->SetFullscreenMode(Mode == 0 ? EWindowMode::Fullscreen : Mode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
-		S->SetScreenResolution(FIntPoint(Size / 10000, Size % 10000));
 		S->SetVSyncEnabled(Num("sync") != 0);
 		S->SetFrameRateLimit(Num("fps"));
 	}
 	S->SetOverallScalabilityLevel(bFast ? 2 : FMath::Clamp(Qual, 0, 3));
 	S->SetResolutionScaleValueEx(Num("rend")); // after the quality, which sets it too
-	if (bScreen) S->ApplySettings(false);
+	if (bScreen && bWindow) S->ApplySettings(false);
 	else { S->ApplyNonResolutionSettings(); S->SaveSettings(); }
 	if (bFast) FFastMode::SetEnabled(true);
 }
@@ -334,14 +432,20 @@ void FGameSettings::Apply(UWorld* World)
 	Live.LookSpeed = Num("camspeed") / 100.f;
 	Live.StickSpeed = Num("camstick") / 100.f;
 	Live.bLookFlipped = Num("camflip") != 0;
+	const bool bTest = FSafeFile::IsTest();
+	ApplySound(bTest ? nullptr : World);
+	if (bTest) return;
+	if (GEngine) GEngine->DisplayGamma = 2.2f * Num("bright") / 100.f;
+	FApp::SetUnfocusedVolumeMultiplier(Num("bgs") ? 1.f : 0.f);
+}
+
+void FGameSettings::ApplySound(UWorld* World) const
+{
 	Live.Music = Num("music") / 100.f;
 	Live.Effects = Num("sfx") / 100.f;
 	Live.Engine = Num("motorvol") / 100.f;
 	Live.bTalk = Num("talk") != 0;
 	Live.Voice = Num("voice") / 100.f;
-	if (FSafeFile::IsTest()) return;
-	if (GEngine) GEngine->DisplayGamma = 2.2f * Num("bright") / 100.f;
-	FApp::SetUnfocusedVolumeMultiplier(Num("bgs") ? 1.f : 0.f);
 	if (World) if (FAudioDevice* A = World->GetAudioDeviceRaw()) A->SetTransientPrimaryVolume(Num("all") / 100.f);
 }
 
@@ -382,6 +486,12 @@ bool FGameSettings::IsStick(const FKey& K)
 		|| K == EKeys::Gamepad_RightStick_Up || K == EKeys::Gamepad_RightStick_Down || K == EKeys::Gamepad_RightStick_Left || K == EKeys::Gamepad_RightStick_Right;
 }
 
+bool FGameSettings::Reserved(const FKey& K)
+{
+	return K == EKeys::LeftCommand || K == EKeys::RightCommand || K == EKeys::Escape || K == EKeys::Gamepad_Special_Right
+		|| K == EKeys::MouseScrollUp || K == EKeys::MouseScrollDown || K == EKeys::F1 || K == EKeys::F2 || K == EKeys::F3;
+}
+
 void FGameSettings::DefaultKeys()
 {
 	const FKey Usual[(int32)EAct::Count][2] = {
@@ -401,7 +511,7 @@ void FGameSettings::Bind(EAct A, bool bPad, const FKey& K)
 {
 	const EAct Had = Holder(K, bPad);
 	// A swap must also leave the displaced action on a usable key.
-	if (A == EAct::Count) return;
+	if (A == EAct::Count || IsFixed(A, bPad) || IsFixed(Had, bPad) || Reserved(K)) return;
 	if ((InRace(A) && RaceButton(K)) || (InRace(Had) && RaceButton(KeyOf(A, bPad)))) return;
 	const int32 p = bPad ? 1 : 0;
 	if (Had != EAct::Count && Had != A) Keys[(int32)Had][p] = Keys[(int32)A][p];

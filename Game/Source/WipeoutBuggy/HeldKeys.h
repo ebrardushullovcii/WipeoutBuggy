@@ -17,6 +17,26 @@
  */
 struct FHeldKeys
 {
+	/** Track the device that actually moved a stick or pressed a button. Releasing a spare pad is not a switch. */
+	void NoteInput(const FInputKeyEventArgs& Args, bool& bPad)
+	{
+		const bool bPress = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
+		if (!Args.Key.IsGamepadKey()) { if (bPress) bPad = false; return; }
+		if (!bPress && !(Args.Event == IE_Axis && FMath::Abs(Args.AmountDepressed) > .4f)) return;
+		bPad = true;
+		ActivePad = Args.InputDevice;
+	}
+
+	bool UsingPad(FInputDeviceId Id) const { return !ActivePad.IsValid() || !Id.IsValid() || ActivePad == Id; }
+
+	/** After Alt+Tab, sleep or a disconnect, a release may never reach the game. */
+	void Interrupt()
+	{
+		Down.Reset(); Old.Reset(); Driving.Reset();
+	}
+
+	bool Woke();
+
 	/** Every key, before anybody else gets it. True: it is what is left of a press on a page, and nobody else should hear of it. */
 	bool Eats(const FInputKeyEventArgs& Args, bool bPage, bool bRace)
 	{
@@ -91,6 +111,16 @@ private:
 	}
 
 	/** Down right now, those of them that were pressed on a page or before it, those that drive the car from here, and what the log was told last. */
+	FInputDeviceId ActivePad;
+	int64 SleepMs = 0;
+	bool bHaveClock = false;
+	bool CheckSleep(int64 Total)
+	{
+		const bool bWoke = bHaveClock && Total - SleepMs > 1000;
+		bHaveClock = true;
+		SleepMs = Total;
+		return bWoke;
+	}
 	TArray<FKey> Down, Old, Driving, Told;
 	bool bWas = false;
 };

@@ -318,6 +318,7 @@ private:
 	// Shared with the physics thread
 	mutable FCriticalSection Guard;
 	friend struct FRaceMoment;
+	friend struct FBuggyMoment;
 	FBuggySim Sim;
 	FBuggyInput SharedInput;
 	bool bReady = false;

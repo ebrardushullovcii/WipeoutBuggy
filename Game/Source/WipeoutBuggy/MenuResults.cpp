@@ -61,7 +61,12 @@ void SMenuScreens::LeaveRound()
 
 void SMenuScreens::SaveUnfinished()
 {
-	if (Round && Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut) PayResult();
+	if (Round && Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut)
+	{
+		// Closing between the final hit and Watch must keep the drivers too.
+		Goals.Watch(*Round, Me(), 0.f);
+		PayResult();
+	}
 	else Me().Keep(); // challenges count, however the round ends
 	if (!Round || Round->FromMoment() || KeepForLater()) return;
 	if (!Round->IsOver())
@@ -291,19 +296,24 @@ void SMenuScreens::ResultWon(FPainter& P)
 		if (const float B = EaseOut((T - .5f) / .35f); Wins.Num() && B > 0.f)
 		{
 			const FPainter O = P.Faded(B);
-			float Down = 214;
+			// The duck on the left action reaches 69 px above the card. Leave it room even
+			// when a first win pays several towers, a race and another slot at once.
+			const float Step = FMath::Min(90.f, (H - 428.f - 214.f) / Wins.Num());
+			const float Height = Step - 14.f;
+			float Down = 214 + (1 - B) * 30;
 			for (const FString& Line : Wins)
 			{
 				// Between the two signs at the sides there is room for this much.
-				const float Px = FMath::Min(32.f, 32.f * (W - 1330.f) / FMath::Max(Measure(Line, Font(EFont::Sign, 32)).X, 1.f)), SW = Measure(Line, Font(EFont::Sign, Px)).X;
-				O.Plate(EPlate::Mustard, { (W - SW) * .5f - 62, Down + (1 - B) * 30 }, { SW + 124, 76 });
-				O.Star({ (W - SW) * .5f - 26, Down + 38 + (1 - B) * 30 }, 21, Cream);
-				O.Text(Line, { (W - SW) * .5f + 14, Down + 38 - Px * .66f + (1 - B) * 30 }, EFont::Sign, Px, Ink);
-				Down += 90;
+				const float Px = FMath::Min(FMath::Min(32.f, Height * .56f), 32.f * (W - 1368.f) / FMath::Max(Measure(Line, Font(EFont::Sign, 32)).X, 1.f));
+				const float SW = Measure(Line, Font(EFont::Sign, Px)).X, Left = (W - SW) * .5f, Mid = Down + Height * .5f;
+				O.Plate(EPlate::Mustard, { Left - 62, Down }, { SW + 124, Height });
+				O.Star({ Left - 26, Mid }, FMath::Min(21.f, Height * .32f), Cream);
+				O.Text(Line, { Left + 14, Mid - Px * .66f }, EFont::Sign, Px, Ink);
+				Down += Step;
 			}
 			P.Layer = O.Layer;
 		}
-		P.Layer = FMath::Max(Q.Layer, R.Layer);
+		P.Layer = FMath::Max(P.Layer, FMath::Max(Q.Layer, R.Layer));
 	}
 
 	// Left: onward. Right: something to spend the points on, or once more.
@@ -327,15 +337,24 @@ void SMenuScreens::ResultWon(FPainter& P)
 	// After the tutorial there is no race and no endless: the player's own map is next, and the garage has its first points.
 	const FMenuPick& Own = Me().Loadout();
 	const FString OwnLevel = FGameData::Get().LevelName(Own.Difficulty);
+	// Only the first payout leads through the garage to map setup. Replays keep their usual way back.
+	const bool bFirstWin = bShort && (FFirstHour::bPreviewTutorialWin || (Me().IsGentle() && (Pay.Points || Pay.Opened.Num())));
+	const int32 OwnWaves = bShort ? FGameData::Get().Waves(ARoundGame::WaveList(Own.Map), Own.Map).Num() : 0;
 	const FCard Cards[2] = {
 		bShort
-			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), FGameData::Get().Waves(ARoundGame::WaveList(Own.Map), Own.Map).Num(), *OwnLevel), TEXT("Start on ") + OwnLevel, { TEXT("1"), TEXT("A") }, [this] { StartOwnRound(); } }
+			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), bFirstWin ? FString::Printf(TEXT("%d waves on %s. Pick a map to change difficulty or swap towers."), OwnWaves, *OwnLevel) : FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), OwnWaves, *OwnLevel), TEXT("Start on ") + OwnLevel, { TEXT("1"), TEXT("A") }, [this] { StartOwnRound(); } }
 		: bRace
 			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), FString(TEXT("Finish first to open the map. ")) + RaceTip(Onward), TEXT("Race now"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		bShort
-			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), TEXT("Choose your car and driver or spend points on upgrades."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
+			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), bFirstWin ? TEXT("Spend points on parts. They stay on this car between rounds.") : TEXT("Choose your car and driver or spend points on upgrades."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this, bFirstWin]
+				{
+					Sound(TEXT("ui_click"), 3);
+					if (bFirstWin) { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = Racing = NAME_None; }
+					Open(EMenu::Garage);
+					if (bFirstWin) GarageFrom = EMenu::Map;
+				} }
 		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Go on in Endless"), FString(TEXT("You keep your car, weapons and all towers. Your win is safe. ")) + (Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Five more waves bring a star."))), TEXT("Keep going"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
 	// The garage is always one key away, and glows when there is something to buy. After the tutorial the second card leads there already.
 	if (T > 1.1f && !bShort)
@@ -347,7 +366,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 	if (T > 1.1f && bShort)
 	{
 		static const FKeyName KeyLevel{ TEXT("3"), TEXT("Y") };
-		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Another difficulty"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel()); }, &KeyLevel);
+		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Pick a map"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = NAME_None; Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel()); }, &KeyLevel);
 	}
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)
@@ -370,7 +389,10 @@ void SMenuScreens::ResultWon(FPainter& P)
 		const float TW = Measure(Cards[i].Title, Font(EFont::Sign, 42)).X;
 		Q.Text(Cards[i].Title, At + FVector2f(384, 26), EFont::Sign, FMath::Min(42.f, 42.f * (Cw - 410) / FMath::Max(TW, 1.f)));
 		Q.Wrapped(Cards[i].What, At + FVector2f(384, 88), Cw - 410, EFont::Bold, 29);
-		const float KW = Q.Key(Cards[i].K, At + FVector2f(384, 226)); Q.Text(Cards[i].Go, At + FVector2f(398 + KW, 230), EFont::ExtraBold, 28);
+		// A activates the focused card. Unlike the number keys and X, it is not a shortcut.
+		const bool ShowKey = !P.bPad || i || On(Id);
+		const float KeyRoom = ShowKey ? 14 + Q.Key(Cards[i].K, At + FVector2f(384, 226)) : 0.f;
+		Q.Text(Cards[i].Go, At + FVector2f(384 + KeyRoom, 230), EFont::ExtraBold, 28);
 		P.Layer = Q.Layer;
 		Add(Id, At, Size, Cards[i].Act, false, .8f); // the stars are on the left
 	}
@@ -452,8 +474,13 @@ void SMenuScreens::ResultEndless(FPainter& P)
 	S.Text(TEXT("On top of your win"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
 	StarRow(S, { 430, L + 140 }, 62, Pay.Stars, Pay.StarsBefore, T - 1.1f);
-	for (int32 i = 0; i < Pay.Opened.Num(); ++i)
-		P.Text(OpensText(Pay.Opened[i]), { 52, 124.f + i * 54.f }, EFont::Sign, 32, Mustard, EAlign::Left, 5);
+	TArray<FString> Rewards = FTankHats::NewLines();
+	for (const FName Unlock : Pay.Opened) Rewards.Add(OpensText(Unlock));
+	for (int32 i = 0; i < Rewards.Num(); ++i)
+	{
+		const float Px = FMath::Min(32.f, 32.f * 420.f / FMath::Max(Measure(Rewards[i], Font(EFont::Sign, 32)).X, 1.f));
+		P.Text(Rewards[i], { 52, 124.f + i * 54.f }, EFont::Sign, Px, Mustard, EAlign::Left, 5);
+	}
 	P.Layer = S.Layer;
 	if (T < .5f) return;
 	Found(P, { W - 576, 884 }, false);
@@ -471,15 +498,22 @@ void SMenuScreens::ResultLost(FPainter& P)
 	if (bCar)
 	{
 		for (int32 i = 0; i < 3; ++i) { const float A = bCalm ? .4f : FMath::Frac(Now / 2.4 + i / 3.); P.Circle({ 330.f + i * 170, H - 480 - A * 420 }, (70 + 25 * i) * (.4f + A * 1.3f), Hex(0x33424F, .8f * (1 - A))); }
-		P.Image(TEXT("buggy"), { 60, H - 30 - 769 + (1 - R) * 60 }, { 900, 769 }, FLinearColor::White, 172);
+		// The same driver and car as the round, including a test drive or a continued game.
+		const FPainter Wreck = P.Group({ 74, H - 730 + (1 - R) * 60 }, { 850, 650 }, 1.f, 172.f);
+		const FVector2f Room(850, 650);
+		const float Half = TitleCar.PairSize(Room, false).Y * .5f;
+		if (TitleCar.DrawPair(Wreck, { 425, 325 + Half }, Room)) P.Layer = Wreck.Layer;
+		else if (Round->Car() && Round->Car()->Model().Name == "Buggy")
+			P.Image(TEXT("buggy"), { 60, H - 30 - 769 + (1 - R) * 60 }, { 900, 769 }, FLinearColor::White, 172);
 	}
 	else P.Image(TEXT("tank-3"), { -190, H + 60 - 702 + (1 - R) * 60 }, { 1420, 702 });
 
 	// Early gifts and queued unlocks also arrive on a loss. Leave the tip and buttons in place.
 	float RewardY = 124.f;
-	for (const FName Unlock : Pay.Opened)
+	TArray<FString> Rewards = FTankHats::NewLines();
+	for (const FName Unlock : Pay.Opened) Rewards.Add(OpensText(Unlock));
+	for (const FString& Line : Rewards)
 	{
-		const FString Line = OpensText(Unlock);
 		const float Px = FMath::Min(34.f, 34.f * 760.f / FMath::Max(Measure(Line, Font(EFont::Sign, 34)).X, 1.f));
 		P.Text(Line, { 52, RewardY }, EFont::Sign, Px, Mustard, EAlign::Left, 5);
 		RewardY += 54.f;
@@ -533,7 +567,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
 		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { if (Last.bShort) StartTutorial(); else StartRound(); } },
 		// Losing the tutorial never keeps anybody from the maps.
-		{ "Second", Last.bShort ? TEXT("Pick a map") : Last.Difficulty == "Easy" ? TEXT("Change towers") : TEXT("Towers / difficulty"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(Last.bShort ? EMenu::Map : EMenu::Towers); } },
+		{ "Second", Last.bShort ? TEXT("Pick a map") : TEXT("Change towers"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(Last.bShort ? EMenu::Map : EMenu::Towers); } },
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
 	P.Layer = S.Layer;
 	if (T < .5f) return;

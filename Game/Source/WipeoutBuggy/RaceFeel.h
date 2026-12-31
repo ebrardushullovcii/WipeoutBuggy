@@ -79,7 +79,13 @@ struct FRaceFeel
 	static FName TrackOf(FName Level);
 	static bool IsLong();
 	/** A time only counts with the numbers a race comes with, not with others from F1. */
-	static bool Counts() { return !IsFast() || (FMath::IsNearlyEqual(RealSpeed, UsualSpeed) && (IsLong() || FMath::IsNearlyEqual(Longer, UsualLonger)) && FMath::IsNearlyEqual(Base, UsualBase)); }
+	static bool Counts()
+	{
+		// Retrying a report keeps the loaded road, even if the next race would use another length.
+		if (!IsFast()) return FMath::IsNearlyEqual(LongerNow, 1.f);
+		return (IsLong() || FMath::IsNearlyEqual(LongerNow, UsualLonger)) &&
+			FMath::IsNearlyEqual(RealSpeed, UsualSpeed) && FMath::IsNearlyEqual(Base, UsualBase);
+	}
 	/** For a race that goes on from a report: how long its track was there. It counts for the next race that loads, whatever the switch says. 0 is nothing asked. */
 	static inline float NextLonger = 0.f;
 	/** The garage knows the next track before it loads. In a race always use the loaded track. */

@@ -29,7 +29,7 @@ namespace UpgradeBook
 	const TCHAR* const PartNames[Parts] = { TEXT("Weapon merges"), TEXT("Tower merges"), TEXT("Weapons"), TEXT("Effects"), TEXT("Towers"), TEXT("Cars"), TEXT("Enemies") };
 
 	// What the F1 page changes
-	static bool bUnfinished = false, bMarks = true, bStartedFirst = true;
+	static bool bUnfinished = false, bMarks = true, bStartedFirst = true, bBothBonuses = true;
 	static int32 OpensOn = WeaponMerges;
 
 	const FKeyName BackKey{ TEXT("Esc"), TEXT("B") }, LeftKey{ TEXT("Q"), TEXT("LB") }, RightKey{ TEXT("E"), TEXT("RB") };
@@ -483,7 +483,9 @@ struct FUpgradeBook
 			FOffer O; O.Name = N; O.bEffect = true; O.To = L;
 			FString What, By;
 			FLootScreen::Change(Tables, O, What, By);
-			Step(P, { In.X, Y }, Width, L, What, By, HasEffect(N));
+			const FString Other = bBothBonuses ? E->OtherBonus(L) : FString();
+			if (Other.IsEmpty()) Step(P, { In.X, Y }, Width, L, What, By, HasEffect(N));
+			else Step(P, { In.X, Y }, Width, L, What + TEXT(" ") + By, Other, HasEffect(N));
 		}
 		const float Was = Y + 16;
 		Y = MergesOf(P, { In.X, Was }, N);
@@ -800,6 +802,7 @@ namespace UpgradeBook
 		const auto Open = [Me](int32 Part) { SMenuScreens* M = MenuOf(Me->World()); const ARoundGame* R = RoundOf(Me->World()); if (M && R && !R->IsOver()) M->OpenBook(Part); else Me->Say(TEXT("Not now")); };
 		P.Action(TEXT("Open the page"), [Open] { Open(-1); });
 		P.Choice(TEXT("Opens on"), "BookOpensOn", [] { TArray<FString> Out; for (const TCHAR* N : PartNames) Out.Add(N); return Out; }, [] { return OpensOn; }, [](int32 i) { OpensOn = FMath::Clamp(i, 0, Parts - 1); });
+		P.Switch(TEXT("Show both bonuses at each effect level"), "BookBothBonuses", [] { return bBothBonuses; }, [](bool b) { bBothBonuses = b; }).Starts(1);
 		P.Switch(TEXT("Mark what you have in this round"), "BookMarks", [] { return bMarks; }, [](bool b) { bMarks = b; });
 		P.Switch(TEXT("Merges you've started come first"), "BookStarted", [] { return bStartedFirst; }, [](bool b) { bStartedFirst = b; });
 		P.Switch(TEXT("Also show what isn't in the game yet"), "BookUnfinished", [] { return bUnfinished; }, [](bool b) { bUnfinished = b; });

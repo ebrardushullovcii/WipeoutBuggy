@@ -1,5 +1,6 @@
 // The round's page of the F1 menu, and its lines on the sound page.
 #include "BuggyPawn.h"
+#include "BossMoves.h"
 #include "BuildFraming.h"
 #include "Crowd.h"
 #include "GameData.h"
@@ -114,6 +115,7 @@ namespace RoundPage
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) RoundClock::SendHome(*R->Crowd()); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
+		P.Switch(TEXT("Bosses arrive on time even in a full crowd"), "BossOnTime", [] { return FBossMoves::bOnTime; }, [](bool b) { FBossMoves::bOnTime = b; }).Starts(1);
 		P.Switch(TEXT("The final boss ends the round, where the maps table says so"), "BossEndsRound", [] { return ARoundGame::bBossEndsRound; }, [](bool b) { ARoundGame::bBossEndsRound = b; }).Starts(1);
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("30, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
 		// How many kinds of towers come along. The picking screen follows at once, a running round keeps what it has.
@@ -133,6 +135,8 @@ namespace RoundPage
 		P.Action(TEXT("500 XP"), [G] { if (ARoundGame* R = G()) R->Xp += 500; }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("You have %d"), R ? R->Xp : 0); });
 		P.Number(TEXT("Surfers' speed"), TEXT("%"), "SurferSpeed", 10, 0, 400, 0, [] { return ACrowd::SpeedScale * 100.0; }, [](double V) { ACrowd::SpeedScale = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Everybody hits the car when it's close"), "AllHitCar", [] { return ACrowd::bAllHitCar; }, [](bool b) { ACrowd::bAllHitCar = b; });
+		P.Switch(TEXT("Kite surfers dive at the car"), "KiteDives", [] { return ACrowd::bKiteDives; }, [](bool b) { ACrowd::bKiteDives = b; }).Starts(1);
+		P.Number(TEXT("Kite dive warning"), TEXT("s"), "KiteWarning", .05, .4, 1.1, 2, [] { return ACrowd::KiteWarning; }, [](double V) { ACrowd::KiteWarning = V; }).Starts(.7);
 		P.Number(TEXT("How hard surfers hit the car"), TEXT("%"), "CarHitPower", 10, 0, 400, 0, [] { return ACrowd::CarHitPower * 100.0; }, [](double V) { ACrowd::CarHitPower = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Fast driving flattens small surfers"), "FlattenSmall", [] { return ACrowd::bFlattenSmall; }, [](bool b) { ACrowd::bFlattenSmall = b; });
 		P.Number(TEXT("Hits on the monster truck while it's fast"), TEXT("%"), "CrusherHits", 10, 0, 200, 0, [] { return ACrowd::CrusherHits * 100.0; }, [](double V) { ACrowd::CrusherHits = V / 100.0; }).Starts(50);

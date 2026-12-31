@@ -1,0 +1,61 @@
+# Real event waves, each with both of its map's bosses added, plus the Dam ending as shipped.
+# Start with a new truck. Use the shipping crowd settings.
+name: Events with bosses
+player: driver
+car: MonsterTruck
+garage: 0
+difficulty: Medium
+rounds: 1
+seed: 87
+seconds: 75
+fps: 30
+loot: off
+weapon: FireTrail 3
+weapon: SharkPack 3
+
+[Coast]
+map: Coast
+waves: 21-21
+in wave 21 after 1: enemies 1 SurfVan on road 1 at 64
+in wave 21 after 2: enemies 1 BoardGiant on road 2 at 64
+
+[Redwater]
+map: Redwater
+waves: 17-17
+in wave 17 after 1: enemies 1 KiteCaptain on road 1 at 64
+in wave 17 after 2: enemies 1 SharkRider on road 2 at 64
+
+[Ship]
+map: Ship
+waves: 19-19
+in wave 19 after 1: enemies 1 KiteCaptain on road 1 at 64
+in wave 19 after 2: enemies 1 LordThermidor on road 2 at 64
+
+[Corn]
+map: Corn
+waves: 17-17
+in wave 17 after 1: enemies 1 SurfVan on road 1 at 64
+in wave 17 after 2: enemies 1 BigBrenda on road 2 at 64
+
+[Airport]
+map: Airport
+waves: 21-21
+in wave 21 after 1: enemies 1 BoardGiant on road 1 at 64
+in wave 21 after 2: enemies 1 ExcessBaggage on road 2 at 64
+
+[Moon]
+map: Moon
+waves: 17-17
+in wave 17 after 1: enemies 1 SurferKing on road 1 at 64
+in wave 17 after 2: enemies 1 PlanetGouda on road 2 at 64
+
+[Ski]
+map: Ski
+waves: 19-19
+in wave 19 after 1: enemies 1 SharkRider on road 1 at 64
+in wave 19 after 2: enemies 1 CuckooKlaus on road 2 at 64
+
+[Dam]
+map: Dam
+waves: 30-30
+seconds: 125

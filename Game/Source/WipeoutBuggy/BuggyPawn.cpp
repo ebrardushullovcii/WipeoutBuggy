@@ -1278,7 +1278,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 
 	// Specks in the air on both sides of the road. They stand still, and the car drives past them: the eye reads its speed from what is close.
 	// They stay low and there are no new ones during a jump, because in front of the sky they look like snow.
-	if (RaceNow.bOn && !bWrecked && State.GroundedWheels > 0)
+	if (RaceNow.bOn && !FGameSettings::Live.bCalm && !bWrecked && State.GroundedWheels > 0)
 	{
 		const float Pace = float(State.Velocity.Size2D()) * 0.01f;
 		RaceNow.DebtOfSpecks = FMath::Min(RaceNow.DebtOfSpecks + Dt * Pace * 2.2f * FRaceFeel::Specks * FRaceFeel::Strength, 12.f);
@@ -1639,6 +1639,29 @@ void ABuggyPawn::AdvanceKick(float Dt)
 	BoostKick = bCutCamera ? KickLeft : FMath::FInterpConstantTo(BoostKick, KickLeft, Dt, 6.f);
 }
 
+// Inspect a coordinate from check_places.py without moving the buggy or changing collision.
+namespace SceneryView
+{
+	static bool bInspect = false;
+	static double X = 192, Y = -314, Z = 17, Distance = 10, Bearing = 150, Down = 6;
+	static FTunePageMaker Page(TEXT("Inspect scenery"), 24, [](FTunePage& P, UTunePanel&)
+	{
+		P.Group = ETuneGroup::Maps;
+		P.Switch(TEXT("Look at this spot while F1 is open"), "InspectSpot", [] { return bInspect; }, [](bool b) { bInspect = b; }).Looks();
+		const auto Field = [&P](const TCHAR* Label, FName Key, double& Value, double Low, double High, bool bAngle = false)
+		{
+			P.Number(Label, bAngle ? TEXT("deg") : TEXT("m"), Key, bAngle ? 1. : .5, Low, High, 1,
+				[&Value] { return Value; }, [&Value](double V) { Value = V; }).Looks();
+		};
+		Field(TEXT("East (X)"), "InspectEast", X, -3000, 3000);
+		Field(TEXT("North (Y)"), "InspectNorth", Y, -3000, 3000);
+		Field(TEXT("Height (Z)"), "InspectUp", Z, -100, 400);
+		Field(TEXT("Distance"), "InspectDistance", Distance, 1, 150);
+		Field(TEXT("Around the spot"), "InspectBearing", Bearing, -180, 180, true);
+		Field(TEXT("Look down"), "InspectDown", Down, -45, 90, true);
+	});
+}
+
 void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, const FVector& Look)
 {
 	const UBuggyTuning& T = Tuning();
@@ -1650,6 +1673,17 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 	if (RaceNow.Rumble > 0.f) Eye.Z += FMath::PerlinNoise1D(CamClock * 23.f) * 5.f * RaceNow.Rumble;
 	FRotator Turned = (Look - Eye).Rotation();
 	Turned.Roll += FMapTrick::RollFor(ViewDir) + RaceNow.Lean;
+	if (SceneryView::bInspect)
+	{
+		const UGameInstance* Game = GetGameInstance();
+		const UTunePanel* Panel = Game ? Game->GetSubsystem<UTunePanel>() : nullptr;
+		if (Panel && Panel->IsOpen())
+		{
+			const FVector Target(SceneryView::X, -SceneryView::Y, SceneryView::Z);
+			Turned = FRotator(-SceneryView::Down, 180. - SceneryView::Bearing, 0.);
+			Eye = Target * 100. - Turned.Vector() * (100. * SceneryView::Distance);
+		}
+	}
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 	if (RaceNow.bOn) FLensClear::Look(GetWorld(), Eye, State.Velocity); else FLensClear::GiveBack();
 

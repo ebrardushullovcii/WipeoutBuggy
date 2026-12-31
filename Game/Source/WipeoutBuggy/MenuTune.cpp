@@ -1,5 +1,8 @@
 // -MenuTest=f1: the F1 menu in groups. Clicks through every group and page with the mouse, types into the search with real keys, and takes pictures of the old list and the new menu.
 #include "MenuTest.h"
+#include "LootField.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Framework/Application/SlateApplication.h"
 #include "MenuScreens.h"
 #include "RoundController.h"
@@ -24,6 +27,69 @@ void AMenuTest::FillTune()
 		FSlateApplication::Get().ProcessKeyUpEvent(E);
 		return bTaken;
 	};
+	// Exercise the Slate input processor, including repeats and the release of the button that closed F1.
+	if (FParse::Param(FCommandLine::Get(), TEXT("TunePad")))
+	{
+		const auto Key = [](FKey Button, EInputEvent Event)
+		{
+			const FModifierKeysState Mods(false, false, false, false, false, false, false, false, false);
+			const FKeyEvent E(Button, Mods, 0, Event == IE_Repeat, 0, 0);
+			if (Event == IE_Released) return FSlateApplication::Get().ProcessKeyUpEvent(E);
+			return FSlateApplication::Get().ProcessKeyDownEvent(E);
+		};
+		const auto Find = [F1](FName Id) { return F1->Pages[F1->Page].Lines.IndexOfByPredicate([Id](const FTuneLine& L) { return L.Key == Id; }); };
+		const auto On = [F1, Find](FName Id) { F1->Picked = Find(Id); };
+		const auto Results = MakeShared<TArray<bool>>();
+		const auto All = [Results] { return !Results->IsEmpty() && !Results->Contains(false); };
+		Stops = {
+			{ TEXT("keys_off"), .4f, [F1, Results]
+			{
+				const TGuardValue<bool> Off(UTunePanel::KeysOn(), false);
+				Results->Add(F1->Key(EKeys::F1) && !F1->IsOpen() && !F1->Key(EKeys::Gamepad_RightShoulder));
+			}, All, false },
+			{ TEXT("camera"), .9f, [F1, Tap, Show] { Show(TEXT("Driving"), true)(); Tap(EKeys::Gamepad_RightShoulder); },
+				[this, F1] { return F1->Pages[F1->Page].Name == TEXT("Camera") && Menu->Current()==EMenu::Title; } },
+			{ TEXT("change"), .7f, [F1, Results, On, Key]
+			{
+				On("CamHeight");
+				if (F1->Picked==INDEX_NONE) { Results->Add(false); return; }
+				FTuneLine& L = F1->Pages[F1->Page].Lines[F1->Picked];
+				L.Set(3.);
+				const double From = L.Get();
+				Results->Add(Key(EKeys::Gamepad_DPad_Right, IE_Pressed));
+				const double Single = L.Get()-From;
+				F1->Panel->PadSince -= 2.;
+				const double Before = L.Get();
+				Results->Add(Key(EKeys::Gamepad_DPad_Right, IE_Repeat));
+				Results->Add(Single > 0. && L.Get()-Before > Single*2.);
+				Results->Add(Key(EKeys::Gamepad_DPad_Right, IE_Released));
+			}, All },
+			{ TEXT("toggle"), .5f, [F1, Results, On, Tap]
+			{
+				On("ShowParkedJets");
+				if (F1->Picked==INDEX_NONE) { Results->Add(false); return; }
+				FTuneLine& L = F1->Pages[F1->Page].Lines[F1->Picked];
+				const double Was = L.Get();
+				Tap(EKeys::Gamepad_FaceButton_Bottom);
+				Results->Add(Was != L.Get());
+				Tap(EKeys::Gamepad_DPad_Down); Tap(EKeys::Gamepad_DPad_Up);
+			}, [this, All, F1, Find] { return All() && F1->Picked == Find("ShowParkedJets") && Menu->Current() == EMenu::Title && !Menu->bGoing; } },
+			{ TEXT("search"), .6f, [F1, Tap] { F1->StartSearch(TEXT("height")); Tap(EKeys::Gamepad_DPad_Down); },
+				[F1] { return F1->IsSearching() && F1->PickedFound == 1; } },
+			{ TEXT("closed"), .5f, [Results, Key]
+			{
+				Results->Add(Key(EKeys::Gamepad_FaceButton_Right, IE_Pressed));
+				Results->Add(Key(EKeys::Gamepad_FaceButton_Right, IE_Repeat));
+				Results->Add(Key(EKeys::Gamepad_FaceButton_Right, IE_Released));
+			}, [this, F1, All] { return All() && !F1->IsOpen() && !Menu->bAsking; } },
+			{ TEXT("chest"), 2.5f, [this] { Menu->StartRound(); Then([this] { Round->StartWave(); Round->Loot()->Open(); }); }, [this] { return Round->IsPicking(); } },
+			{ TEXT("over_chest"), 1.f, [Show, Tap] { Show(TEXT("Camera"), true)(); Tap(EKeys::Gamepad_LeftShoulder); Tap(EKeys::Gamepad_FaceButton_Bottom); },
+				[this, F1] { return F1->IsOpen() && Round->IsPicking(); } },
+			{ TEXT("still_picking"), 1.5f, [Tap] { Tap(EKeys::Gamepad_FaceButton_Right); },
+				[this, F1] { return !F1->IsOpen() && Round->IsPicking() && !Menu->IsOpen(); } }
+		};
+		return;
+	}
 	const auto Write = [Tap](const TCHAR* Text) { for (const TCHAR* C = Text; *C; ++C) { const TCHAR Up = FChar::ToUpper(*C); Tap(Up == TEXT(' ') ? EKeys::SpaceBar : FKey(*FString::Chr(Up)), (uint32)Up); } };
 	const auto Say = [Names, Count](const TCHAR* What) { UE_LOG(LogTemp, Display, TEXT("MENU: F1, %s: the names take %.0f of 1020, %d lines fit below, %d pages stand there"), What, Names(), Count(ETunePart::Row), Count(ETunePart::Tab)); };
 	/** What the walk through all pages found wrong, and which it reached. */

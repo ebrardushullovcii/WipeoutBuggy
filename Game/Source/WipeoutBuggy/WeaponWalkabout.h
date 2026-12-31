@@ -103,10 +103,14 @@ public:
 					if (N.T >= Long) Next(N, EDo::Roams);
 					break;
 				case EDo::Roams:
+				{
 					Roam(N, Dt);
-					if (N.Life >= Tuned(WalkSeconds) || Level() == 0) { Next(N, EDo::Leaves); Say("walkabout_leave", N.At); }
+					// The drain's shot already includes Longer lasting and Professor Puddle.
+					const float Duration = FTricks::bLongWalk && N.W.L && N.W.L->Seconds > 0.f ? N.W.Seconds / N.W.L->Seconds : 1.f;
+					if (N.Life >= Tuned(WalkSeconds) * Duration || Level() == 0) { Next(N, EDo::Leaves); Say("walkabout_leave", N.At); }
 					else if (N.Rest <= 0.f && Smells(N)) { Next(N, EDo::Gulps); Say("walkabout_gulp", N.At + Skyward(200)); }
 					break;
+				}
 				case EDo::Gulps:
 					if (!Eat(k, Dt)) return;
 					if (Walkers[k].T >= Long) { Spit(Walkers[k]); Next(Walkers[k], EDo::Roams); Walkers[k].Rest = Tuned(LunchPause); }

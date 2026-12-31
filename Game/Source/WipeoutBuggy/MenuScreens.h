@@ -141,7 +141,7 @@ private:
 	FString OpensText(FName Unlock, bool bInSentence = false) const;
 	float Dotted(const Sign::FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt = false) const;
 	void Question(Sign::FPainter& P);
-	void Ask(FAsk Q) { Asked = MoveTemp(Q); bAsking = true; AskedAt = Now; Before = Spots.Current; Spots.Focus("No"); Sound(TEXT("ui_click"), 3); }
+	void Ask(FAsk Q) { Asked = MoveTemp(Q); bAsking = true; AskedAt = Now; Before = Spots.Current; Spots.ForgetButtons(); Spots.Focus("No"); Sound(TEXT("ui_click"), 3); }
 	void Answer(bool bYes);
 	void Shake(FName What);
 	float ShakeOf(FName What) const;
@@ -211,6 +211,7 @@ private:
 	void Keyboard(const Sign::FPainter& P, FVector2f At, const FString& Lit) const;
 	/** Which page of the settings, and the button that opened them: the duck sits there again afterwards. */
 	void OpenSettings(int32 Tab = 0, FName By = "Settings");
+	void TurnSettings(int32 Tab);
 	void LeaveSettings();
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);

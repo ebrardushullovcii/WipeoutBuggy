@@ -50,7 +50,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [first-hour.md](first-hour.md) | The first hour of a new save: the tutorial, and new towers a few at a time. On since 25 December, the tutorial since the 27th |
 | [flyers.md](flyers.md) | Which towers hit flying surfers, the kite symbol that shows it, the tip before the first flyers, and the check that keeps the table true |
 | [car-upgrades.md](car-upgrades.md) | How weak a brand new car is, and what every garage level gives, for the buggy and the motorcycle |
-| [progression.md](progression.md) | What opens when in the first 10 hours |
+| [progression.md](progression.md) | Garage prices, rounds to afford the collection and the original first ten hours proposal |
 | [storm-tide.md](storm-tide.md) | The coast's big event |
 | [the-drop.md](the-drop.md) | Redwater's big event |
 | [more-surprises.md](more-surprises.md) | Small jokes and places for the maps we have, with [models](more-surprises/models.md) |
@@ -178,6 +178,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | Document | What it's for |
 |---|---|
 | [findings/plan-against-the-game.md](findings/plan-against-the-game.md) | What was planned and isn't there for a player: the loot reroll, silent drivers and sounds, bonuses without an effect, late upgrades that do less than their card says. With files and lines, by agents on 26 December |
+| [findings/pc-player.md](findings/pc-player.md) | Windows display recovery, input interruptions, comfort, volume and saves, with five isolated checks on the friends’ package |
 | [findings/before-friends-play.md](findings/before-friends-play.md) | A read of the game's C++ before version 7 goes to friends: what could crash, freeze, lose a save or leave somebody stuck in a Shipping build on an unknown Windows PC. One repaired finding (the window away during a load), the test with a user name like `Åsa Müller`, and the open decisions and guesses. |
 | [findings/gamepad-and-keyboard.md](findings/gamepad-and-keyboard.md) | Every page and moment of a new player's path read for gamepad-only and keyboard-only play: reach and leave, hints, getting stuck and double presses. Three repairs, nine smaller findings with file and line, and what only a real gamepad on the PC can show |
 | [findings/texts-and-truth.md](findings/texts-and-truth.md) | What a player reads against what the tables and the code do, after the four earlier text checks: six corrected texts, seven things left because a repair changes the balance, and what was checked and holds |
@@ -194,6 +195,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/stuck-places.md](findings/stuck-places.md) | Systematic audit of stuck surfers, dead-minimum/cliff WalkGrid spots, low-traffic or blocked tower squares, and unreachable chests/XP stars across all 8 maps (296 sites, 96 loot spots, 96 live rounds), with PR #390 fixes and seeded scenarios |
 | [findings/cars-and-drivers.md](findings/cars-and-drivers.md) | Audit of all 15 cars and 15 drivers against their garage/book text: before/after numbers, fixed bugs (PR #376, PR #379), text-vs-code disagreements, and seeded harness scenarios |
 | [findings/tables-against-code.md](findings/tables-against-code.md) | Audit of all 75 CSV tables in `data/` against `Game/Source/WipeoutBuggy`: silently replaced/clamped values, unread rows/stats, unreachable rows, unread columns, seeded reproducers and new `sim/check-data.mjs` checks |
+| [findings/enemy-warnings.md](findings/enemy-warnings.md) | Enemy tips, attack warnings, boss routes, prize carriers, map events and crowded driving checks on all eight maps. Dam spoilers are at the end |
 | [findings/surprises-and-bosses.md](findings/surprises-and-bosses.md) | Audit of all small surprises, Runaway Chest, Dustin, Tank Hats, fresh/original bosses, and Dam Finale across all 8 maps: fixed bugs (PR #396, PR #400), ranked report-only findings, and seeded scenarios |
 | [findings/bosses-specials-surprises-in-the-harness.md](findings/bosses-specials-surprises-in-the-harness.md) | Every boss, special enemy and surprise played once in the harness after it learned them: what a player would notice, what works, how long each boss lives, and what turned out to be the test |
 | [findings/progress.md](findings/progress.md) | Progression audit from tables and 40 C++ harness rounds: first-hour round-by-round timeline for a new average player, weak vs. good player unlock counts for every map, tower, car, weapon and driver, grinds, bursts and seeded scenario |

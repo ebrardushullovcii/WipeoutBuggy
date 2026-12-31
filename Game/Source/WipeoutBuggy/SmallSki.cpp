@@ -1,3 +1,4 @@
+#include "SmallProgress.h"
 // The ski valley's small surprises. Soup to Go so far, Loose Change follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -60,6 +61,19 @@ public:
 		Runs(Game, At);
 		Game.Noise("SoupBark", At);
 		Shout(Game, TEXT("SOUP TO GO!"), TEXT("Catch the dog before he finishes it"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		if (Game.Map().Roads.IsEmpty()) return false;
+		int32 Phase = int32(State);
+		K(TEXT("phase"), Phase, 0, int32(EState::Empty)); K(TEXT("road"), Road, 0, Game.Map().Roads.Num() - 1);
+		K(TEXT("along"), Along, 0.f, Game.Map().Roads[Road].Length());
+		K(TEXT("heading"), Heading, -1.f, 1.f); K(TEXT("side"), Side, -5000.f, 5000.f);
+		K(TEXT("age"), Age); K(TEXT("since"), Since); K(TEXT("left"), Left, 0.f, 1.f);
+		K(TEXT("at"), At); K(TEXT("yaw"), Yaw); K(TEXT("puffed"), Puffed); K(TEXT("slurped"), Slurped);
+		if (K.Reads()) { State = EState(Phase); Runs(Game, At); }
 		return true;
 	}
 
@@ -221,6 +235,32 @@ public:
 		Runs(Game, Below);
 		Game.Noise("LooseHooks", Riders[0].From);
 		Shout(Game, TEXT("LOOSE CHANGE!"), TEXT("Drive beneath the chair's catch"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("age"), Age); K(TEXT("place"), Place); K(TEXT("leaves"), Leaves); K(TEXT("empty"), Empty);
+		K(TEXT("left"), Left, 0, 3); K(TEXT("own"), bOwn);
+		if (bOwn)
+		{
+			FVector At = Own.GetLocation(); FQuat Turn = Own.GetRotation();
+			K(TEXT("at"), At); K(TEXT("turn"), Turn);
+			if (K.Reads()) Own = FTransform(Turn, At);
+		}
+		else
+		{
+			if (K.Reads() && (!Game.Car() || !FindChair(Game, true))) return false;
+			K(TEXT("chair"), Index, 0, 100000);
+			if (!Chairs.IsValid() || Index >= Chairs->GetInstanceCount()) return false;
+		}
+		K.List(TEXT("riders"), Riders, [&Game](FMapKeep& One, FRider& R)
+		{
+			One.Who(TEXT("who"), R.Id); One(TEXT("from"), R.From); One(TEXT("slot"), R.Slot, -1.f, 1.f);
+			One(TEXT("shaken"), R.Shaken); One(TEXT("paid"), R.bPaid); One(TEXT("gone"), R.bGone);
+			if (!R.bGone) SmallProgress::Rider(*Game.Crowd(), R.Id, One);
+		}, 3);
+		if (K.Reads()) Runs(Game, Place);
 		return true;
 	}
 

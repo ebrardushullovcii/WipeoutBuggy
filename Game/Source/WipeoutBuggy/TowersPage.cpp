@@ -77,6 +77,7 @@ namespace TowersPage
 		{
 			ARoundGame::SnowmenHoldTry = FMath::IsNearlyEqual(float(V), InTable("Freezer_Blizzard_4_SnowmanHolds"), 0.001f) ? -1.f : float(V);
 		}).Starts(InTable("Freezer_Blizzard_4_SnowmanHolds"));
+		P.Switch(TEXT("Jumping sparks gives One huge bolt a wider flash"), "WideStormFlash", [] { return ATowerActor::bWideFlash; }, [](bool b) { ATowerActor::bWideFlash = b; }).Starts(1);
 		P.Switch(TEXT("One huge bolt stops at the first surfer"), "OverchargeSingle", [] { return FGameData::bSingleBolt; }, [](bool b) { FGameData::bSingleBolt = b; }).Starts(1);
 		P.Switch(TEXT("Upgrades never undo a better one of the other path or a lower tier"), "BetterUpgradeWins", [] { return FGameData::bBetterUpgradeWins; }, [G](bool b)
 		{

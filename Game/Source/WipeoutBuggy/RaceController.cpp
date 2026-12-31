@@ -38,18 +38,33 @@ void ARaceController::BeginPlay()
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
+	Held.Woke(); // establish the sleep clock before play
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
-	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow) PauseForPad(); });
+	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
+	{
+		if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Held.UsingPad(Device)) PauseForPad();
+	});
 }
 
 void ARaceController::PauseForPad()
 {
+	ReleaseControls();
 	Stop(true);
 	bPadGone = bStopped;
 }
 
+void ARaceController::ReleaseControls()
+{
+	Held.Interrupt();
+	Looked = FVector2f::ZeroVector;
+	if (Panel) Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released);
+	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
+	FlushPressedKeys();
+}
+
 void ARaceController::PauseForWindow(const TCHAR* Why)
 {
+	ReleaseControls();
 	const bool bWas = bStopped;
 	Stop(true);
 	// The PC's tests of Alt+Tab look for this line.
@@ -144,10 +159,10 @@ void ARaceController::LookAround(bool bMayLook)
 
 bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 {
+	if (bWatchesWindow && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) return true;
 	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const bool bDown = Args.Event == IE_Pressed || (Args.Event == IE_DoubleClick && Args.Key == EKeys::LeftMouseButton);
-	if (bDown) bPadNow = Args.Key.IsGamepadKey();
-	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
+	Held.NoteInput(Args, bPadNow);
 	if (Held.Eats(Args, Panel && Panel->IsModal(), true)) return true;
 	// Sticks still have to reach the engine, or the page could not ask where they are.
 	if (Panel && Panel->SettingsInput(Args.Key, Args.Event)) return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
@@ -174,6 +189,7 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 
 void ARaceController::PlayerTick(float Dt)
 {
+	if (bWatchesWindow && Held.Woke()) PauseForWindow(TEXT("returned from sleep"));
 	Super::PlayerTick(Dt);
 	// A player can spend the rest of the session racing without visiting a defense menu.
 	if (UProfile* Mine = UProfile::Get(this)) Mine->TryAgain(FMath::Min(FApp::GetDeltaTime(), .05));

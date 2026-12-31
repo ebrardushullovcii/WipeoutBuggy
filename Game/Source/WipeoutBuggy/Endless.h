@@ -79,6 +79,8 @@ public:
 	bool Replace(FName Old, FName New);
 	bool CanUndo() const;
 	bool Undo();
+	/** The swap history lasts only until the next wave. Reactions last for the round. */
+	void Keep(struct FMapKeep& K, int32 Wave);
 	/** Net XP paid, including a merge fee, excluding coupons, free steps and tower savings. */
 	int32 PaidFor(const ATowerActor& T) const;
 	/** Refund for one half in the Endless swap screen. */

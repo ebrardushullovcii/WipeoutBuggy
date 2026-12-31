@@ -8,7 +8,7 @@ struct FRacer;
 class AStaticMeshActor;
 
 /**
- * The race "Down the Drain": the flood pushes every car along, and the finish line floats away. Never compiled in the game yet, see art/race-drain/README.md.
+ * The race "Down the Drain": the flood pushes every car along, and the finish line floats away. See art/race-drain/README.md.
  * On every other map there is no push, so the line that asks for it can stay in for all of them.
  */
 class FDrainFlood
@@ -29,8 +29,10 @@ public:
 	/** Whether this car drives on the flood, so its wheels throw up water instead of dust. */
 	static bool Wets(const AActor* Car);
 
-	/** Once a frame. */
-	static void Tick(UWorld* World, float Dt);
+	/** Once per race frame, including drives with no window or F1 menu. */
+	static void Tick(const ARaceDirector& Race, float Dt);
+	/** Forget this course's actors before another level can reuse their addresses. */
+	static void Clear();
 	/** Looks up the funnel under every toy that circles in the drain, if that hasn't been done for this track. When says where it was asked from, for the log. */
 	static void MeasureToys(const ARaceTrack& Track, const TCHAR* When);
 	/** The finish floats off now, or goes back to where it was moored. */

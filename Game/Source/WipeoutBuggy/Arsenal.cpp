@@ -82,8 +82,13 @@ void AArsenal::Start(FName Starting)
 	Ripples.Reset(); Sharks.Reset(); Balls.Reset(); Bombs.Reset(); Ducks.Reset(); Boards.Reset(); Storms.Reset(); Bubbles.Reset(); Fires.Reset(); Pancakes.Reset(); Tides.Reset(); Beats.Reset(); Dogs.Reset(); Arms.Reset();
 	for (TPair<FName, float>& L : Loops) L.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
 	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset(); NextElsewhere.Reset();
+	Replay.Clear();
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false; FirstLookIn = 2;
+	// Releasing boost lays the unfinished strip. A retry must never finish the previous ride.
+	FireHead.Length = Blaze = LastFireYaw = 0.f;
+	LastFire = FireTip = FVector::ZeroVector;
+	bFireGoesOn = bFireBackwards = false;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
 	// What the merges tell the rest of the game outlives a change of map, and the clock starts at 0 again there. A weapon that isn't made yet can't take it back.
 	FWeaponTells::Clear(); FTricks::Read();
@@ -100,6 +105,10 @@ void AArsenal::ForgetTower(int32 Index)
 
 void AArsenal::Refresh()
 {
+	// Picking up the trail with boost held starts at the wheels, even if another weapon was just swapped out.
+	if (!Load.WeaponLevel("FireTrail")) { bBoostWas = bFireGoesOn = false; FireHead.Length = 0.f; }
+	Replay.bEquipped = Load.WeaponLevel("GhostCars") > 0 && Load.Weapons.Num() > 1;
+	if (!Replay.bEquipped) Replay.Clear();
 	for (auto It = Guns.CreateIterator(); It; ++It) if (!Load.WeaponLevel(It.Key())) It.RemoveCurrent();
 	for (const FCarried& C : Load.Weapons) if (!Guns.Contains(C.Name)) { FGun& G = Guns.Add(C.Name); G.Next = Now() + 0.6; G.BornWave = Round->Wave(); Preload(C.Name); }
 	PlaceParts();
@@ -774,6 +783,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	if (bCrit) { Round->Fx()->Burst(At + FVector(0, 0, 130), 5, 0.7f, FLinearColor(1.f, 0.75f, 0.08f), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 300.f); }
 	S.Kick = Blow.Kick; S.EndClip = Blow.End;
 	if (Blow.bFlat && D >= S.Health) Flatten(S, 1.f, true);
+	if (Replay.On() && !Blow.bAlone && Guns.Contains(W.Name())) Replay.Hit(Now(), W.Name(), At, W.Radius, Damage);
 	FWeaponShow::Hit(W.Name(), At);
 	Crowd->Hurt(S, D, { INDEX_NONE, W.Name() });
 	S.Kick = FVector::ZeroVector; S.EndClip = ESurferClip::Num;
@@ -1054,7 +1064,7 @@ void AArsenal::Advance(float Dt)
 	Decor.RemoveAll([](const FDecor& D) { return D.T >= D.Life; });
 	for (FFlat& F : Pancakes) F.T += Dt;
 	Pancakes.RemoveAll([](const FFlat& F) { return F.T >= F.Life + (F.bGone ? 0.5f : 0.f); });
-	bBoostWas = State.bBoosting;
+	bBoostWas = State.bBoosting && Load.WeaponLevel("FireTrail") > 0;
 }
 
 float GMaxWeaponAboveCm = 0.f;
@@ -1099,7 +1109,13 @@ void AArsenal::Draw(float Dt)
 		}
 		return Out;
 	};
+	if (Replay.On())
+	{
+		Props.Recording = Replay.Frames.Sample(Now());
+		if (Props.Recording) Props.Recording->Count = 0;
+	}
 	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_DrawWeapons); DrawWeapons(); }
+	Props.Recording = nullptr;
 	Props.Veil = nullptr;
 	// What the car carries gets its pictures at full size right away, at the start and after every chest. One picture later, because by then its pieces have their places.
 	if (FirstLookIn > 0 && --FirstLookIn == 0) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_FirstLook); FFirstLook::Wear(*this); }

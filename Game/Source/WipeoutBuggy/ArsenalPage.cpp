@@ -141,6 +141,7 @@ namespace ArsenalPage
 				for (const FName N : L.ThrownOut) { const FWeaponInfo* W = L.Weapon(N); const FEffectInfo* E = L.Effect(N); Out += (Out.IsEmpty() ? TEXT("") : TEXT(", ")) + (W ? W->DisplayName : E ? E->DisplayName : N.ToString()); }
 				return FString::Printf(TEXT("%d and %d left, out: %s"), R->Loot()->RollsLeft(), R->Loot()->ThrowsLeft(), Out.IsEmpty() ? TEXT("nothing") : *Out);
 			});
+		P.Switch(TEXT("Effect cards show the old bonus beside the new one"), "CardBefore", [] { return FCardSigns::bBefore; }, [](bool b) { FCardSigns::bBefore = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Small signs on the cards"), "CardSigns", [] { return FCardSigns::bShow; }, [](bool b) { FCardSigns::bShow = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Hunt a chest carrier from the next wave"), "ChestCarriers", [] { return ALootField::bCarriers; }, [](bool b) { ALootField::bCarriers = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("The last wave with several prizes, from the next wave on"), TEXT(""), "PrizesToWave", 1, 0, 30, 0, [] { return double(ALootField::LastPrizes >= 0.f ? ALootField::LastPrizes : FGameData::Get().Rule("PrizesToWave")); }, [](double V) { ALootField::LastPrizes = float(V); }).Starts(FGameData::Get().Rule("PrizesToWave")).EveryCar();
@@ -166,12 +167,14 @@ namespace ArsenalPage
 		P.Choice(TEXT("Full chest: without asking, for this round"), NAME_None, [] { TArray<FString> All; for (int32 i = 0; i < 4; ++i) All.Add(ALootField::NameOf(EFullPrize(i))); return All; },
 			[G] { const ARoundGame* R = G(); return R && R->Loot() ? int32(R->Loot()->Always) : 0; }, [G](int32 I) { if (ARoundGame* R = G()) if (R->Loot()) R->Loot()->Always = EFullPrize(FMath::Clamp(I, 0, 3)); });
 		P.Switch(TEXT("Show the carrier and chest badge"), "ShowCarriers", [] { return ALootField::bShowCarriers; }, [](bool b) { ALootField::bShowCarriers = b; }).Starts(1).EveryCar();
-		P.Action(TEXT("Bring a marked armored surfer near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "SurferKitchen", true); }, [G]
+		const auto Marked = [G]
 		{
 			int32 N = 0;
 			if (const ARoundGame* R = G()) for (const FSurfer& S : R->Crowd()->Surfers) N += S.bChestCarrier && !S.bDead;
 			return FString::Printf(TEXT("%d marked"), N);
-		});
+		};
+		P.Action(TEXT("Bring a marked armored surfer near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "SurferKitchen", true); }, Marked);
+		P.Action(TEXT("Bring marked twins near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "Twins", true); }, Marked);
 		const auto ShareLine = [&P](const TCHAR* Title, FName Key, float& Override)
 		{
 			const float Usual = FGameData::Get().Rule(Key);

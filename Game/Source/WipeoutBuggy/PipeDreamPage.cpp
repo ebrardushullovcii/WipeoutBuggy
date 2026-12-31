@@ -2,6 +2,7 @@
 #include "PipeDreamShows.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
+#include "RaceFeel.h"
 #include "RaceGameMode.h"
 #include "TunePanel.h"
 
@@ -10,7 +11,7 @@ namespace PipeDreamPage
 	static void From(const UWorld* W, float Station)
 	{
 		const ARaceGameMode* M = W ? W->GetAuthGameMode<ARaceGameMode>() : nullptr;
-		if (ARaceDirector* R = M ? M->GetDirector() : nullptr) R->StartFrom(Station);
+		if (ARaceDirector* R = M ? M->GetDirector() : nullptr) R->StartFrom(FRaceFeel::Station(Station));
 	}
 	/** A number from data/race_rules.csv. */
 	static void Line(FTunePage& P, const TCHAR* Text, const TCHAR* Unit, FName Name, double Step, double Least, double Most, int32 Digits)

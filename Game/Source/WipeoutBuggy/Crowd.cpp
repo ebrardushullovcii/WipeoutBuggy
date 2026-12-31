@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "GameSettings.h"
 #include "BreakingWaves.h"
 #include "TowerSquares.h"
 #include "Arsenal.h"
@@ -16,6 +17,7 @@
 #include "StaticMeshResources.h"
 #include "Engine/World.h"
 #include "Finds.h"
+#include "FxField.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapTrick.h"
@@ -564,6 +566,8 @@ void ACrowd::Clear()
 	Widest = 1.f;
 	Workers = {};
 	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.5;
+	// Rewinding the clock would make even an expired group from the last round joinable.
+	RideGoal = FVector2f::ZeroVector; RideGoalUntil = -1.; RideGoalLeft = 0;
 	NextCrestSound = NextSmallCrest = NextCrestImpact = 0.;
 	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
@@ -1176,7 +1180,9 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 	// Squares of 10 metres, by where they really stand: whoever left the road or was thrown beside it takes room there too.
 	constexpr float Close = 7500.f; // from the landing, where the towers hold them up
 	const int32 N = Map->Roads.Num();
-	TMap<FIntPoint, int32> Squares;
+	// The Boat House and Sunken Town overlap on the dam. Each landing needs its own count for a shared square.
+	TArray<TMap<FIntPoint, int32>, TInlineAllocator<4>> Squares;
+	Squares.SetNum(N);
 	TArray<int32> Beach;
 	Out.Init(0, N); Beach.Init(0, N);
 	for (const FSurfer& S : Surfers)
@@ -1188,9 +1194,8 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 			const float Far = FVector2f::DistSquared(P, Map->Roads[r].At(0.f));
 			if (Far > FMath::Square(Close)) continue;
 			if (Far < FMath::Square(2500.f)) ++Beach[r];
-			int32& There = Squares.FindOrAdd(FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)));
+			int32& There = Squares[r].FindOrAdd(FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)));
 			Out[r] = FMath::Max(Out[r], ++There);
-			break; // no two landings are that close
 		}
 	}
 	// Several half full squares slide together into one as soon as something holds them up. So everybody within 25 metres of the landing counts too, with room for two full squares.
@@ -1364,7 +1369,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 		const FVector2f D = To - From;
 		const float Len2 = D.SizeSquared();
 		if (!Grid.CanWalk(From) || !Grid.CanWalk(To) || Grid.Left(To) < 0.f) return false;
-		const int32 Steps = FMath::Max(1, FMath::CeilToInt(D.Size() / (Grid.CellSize() * .45f)));
+		const int32 Steps = BreakingWaves::LaneSamples(D.Size(), Grid.CellSize());
 		float Prev = Grid.HeightAt(From);
 		const AFinds* Finds = AFinds::Of(Round);
 		for (int32 i = 1; i <= Steps; ++i)
@@ -1843,6 +1848,29 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 		if (OnTheWay(S) == ESurferMood::GoHome) S.Along = Nearest(S, 60.f);
 		SetMood(S, OnTheWay(S));
 	}
+	// A kite drops straight down onto the marked patch. It can't steer after the warning.
+	if (InAir(S) && S.Info->Name == "KiteSurfer" && S.Info->CarDamage > 0.f)
+	{
+		if (S.bSwinging && S.bSwingAtCar && (!bAllHitCar || !bKiteDives || !Car))
+		{
+			S.bSwinging = false;
+			S.NextAttack = Now + S.Info->AttackSeconds;
+		}
+		if (Car && bAllHitCar && bKiteDives)
+		{
+			if (S.bSwinging && S.bSwingAtCar) { Swing(S, Dt, true); return; }
+			if (!S.bSwinging && Now >= S.NextAttack && (S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::HitTank)
+				&& FVector::DistSquared2D(Car->GetActorLocation(), S.Pos) < 1500. * 1500.
+				&& (Car->GetState().GroundedWheels || Car->GetState().AirTime < 0.15f)
+				&& Round->GapToCar(S.Pos) < S.Info->AttackRange * 100.f - 20.f
+				&& FMath::Abs(Car->GetActorLocation().Z - Ground(S.Flat(), S.Pos.Z)) < 260.f
+				&& Swinging < FMath::RoundToInt(Round->Rule("CarHitLimit")))
+			{
+				Swing(S, Dt, true);
+				return;
+			}
+		}
+	}
 	// ---- the car right beside them: everybody hits it with their own attack, and walks on once it's gone
 	if (!bSpent && Car && bAllHitCar && !S.Info->bBoss && S.Info->CarDamage > 0.f && !InAir(S) && (S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower) && (!S.bSwinging || S.bSwingAtCar))
 	{
@@ -1988,14 +2016,30 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 		else if (S.Info->Name == "Lullaby") Round->Detail("lullaby_bonk", S.Pos, 1.f);
 		else if (S.Info->Name == "Twins") Round->Detail("twins_attack", S.Pos, 2.f, true);
 		else if (S.Info->Name == "Builder") Round->Detail("builder_swats", S.Pos, 1.f);
-		Play(S, ESurferClip::Attack, 1.f, true);
+		S.KiteLands = bAtCar && S.Info->Name == "KiteSurfer" && InAir(S) ? KiteWarning : 0.f;
+		if (S.KiteLands > 0.f)
+		{
+			const FVector Mark(S.Pos.X, S.Pos.Y, Ground(S.Flat(), S.Pos.Z) + 18.f);
+			Round->Fx()->Ring(Mark, S.Info->AttackRange * 100.f, FLinearColor(1.f, .24f, .035f), S.KiteLands);
+		}
+		Play(S, ESurferClip::Attack, S.KiteLands > 0.f ? Kind(S).Lands / S.KiteLands : 1.f, true);
 	}
 	const float Was = S.SwingTime;
 	S.SwingTime += Dt;
 	const FKind& K = Kind(S);
 	const FClip& C = K.Clips[(int32)ESurferClip::Attack];
-	const float Lands = FMath::Min(K.Lands, S.Info->AttackSeconds * 0.6f);
-	if (Was < Lands && S.SwingTime >= Lands)
+	const float Lands = S.KiteLands > 0.f ? S.KiteLands : FMath::Min(K.Lands, S.Info->AttackSeconds * 0.6f);
+	const bool bImpact = Was < Lands && S.SwingTime >= Lands;
+	if (S.KiteLands > 0.f)
+	{
+		// Tug up on the lines, drop the board, then climb back out. Sample the bottom even on a long frame.
+		const float U = bImpact ? 1.f : S.SwingTime / Lands;
+		const float Dive = U < 1.f ? FMath::SmoothStep(.35f, 1.f, U) : 1.f - FMath::SmoothStep(0.f, .3f, S.SwingTime - Lands);
+		const float Lift = S.Lift + 100.f * FMath::Sin(PI * FMath::Min(U * 1.6f, 1.f));
+		S.Pos.Z = Ground(S.Flat(), S.Pos.Z) + FMath::Lerp(Lift, 95.f, Dive);
+		if (bImpact) Round->FoamPuff(S.Pos, 0.8f);
+	}
+	if (bImpact)
 	{
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
 		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S) / (S.Part < 1.f ? ARoundGame::FloodTough(Round->Wave()) : 1.f), // sturdier only so that they are around the car for longer
@@ -2003,7 +2047,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 		else if (S.Mood == ESurferMood::HitTower) Round->SwingAtTower(S.Tower, S.Info->TowerDamage * Force(S));
 		else if (S.Mood == ESurferMood::Gather) if (const FAttraction* A = Attraction(S.Lure); A && A->Poke) { const TFunction<void(FSurfer&)> Hit = A->Poke; Hit(S); if (S.bDead) return; }
 	}
-	const float Length = C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;
+	const float Length = S.KiteLands > 0.f ? Lands + .3f : C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;
 	if (S.SwingTime >= Length) { S.bSwinging = false; S.NextAttack = Now + FMath::Max(S.Info->AttackSeconds - Length, 0.05f); }
 }
 
@@ -2164,6 +2208,11 @@ void ACrowd::Burst(const FSurfer& S)
 void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 {
 	if (!IsFoe(S) || !S.Info->bFlies) return;
+	if (S.bSwinging && S.KiteLands > 0.f)
+	{
+		S.bSwinging = false;
+		S.NextAttack = Now + S.Info->AttackSeconds;
+	}
 	if (S.Info->Name == "KiteCaptain" && S.Kind)
 	{
 		// He falls, gets up and takes off again as one long move, always just as long. Then he has learned something for a while.
@@ -2672,26 +2721,27 @@ void ACrowd::Draw(float Dt)
 			S.WasFrame = B;
 			continue;
 		}
+		const float HitFlash = FGameSettings::Live.bCalm ? 0.f : S.Flash;
 		if (!bNoGear)
 		{
-			Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
-			Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+			Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+			Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 		}
 		// Only the nearby body gets a face in number 8. A team shirt borrows the skin material but uses different UVs.
-		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, L < 2 ? FaceOf(S) : 0.f, Fade });
-		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
-		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
-		if (!bNoGear && bIcePop && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, 0.f, 0.f, 0.f, Fade }); }
+		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, L < 2 ? FaceOf(S) : 0.f, Fade });
+		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+		if (!bNoGear && bIcePop && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, HitFlash, 0.f, 0.f, 0.f, Fade }); }
 		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, 0.f, Fade });
 		if (!bNoGear && S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
 		{
 			int32 V = FMath::Min(L, 2);
 			while (V > 0 && !PropBits[i][V].Mesh) --V;
-			PropBits[i][V].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, 0.f, 0.f, Fade });
+			PropBits[i][V].Add(Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, 0.f, 0.f, Fade });
 		}
 		if (!bNoGear && (S.Kit || Now < S.ShrunkUntil))
 		{
-			const float Same[] = { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade };
+			const float Same[] = { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade };
 			int32 V = FMath::Min(L, 2);
 			while (V > 0 && !K.Kit[V].Mesh) --V;
 			if (S.Kit & 1) K.Kit[V].Add(Tf, Was, Same);

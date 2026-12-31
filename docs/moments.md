@@ -47,16 +47,18 @@ Everything inside `moment` is optional:
 | `fights`, `seconds` | Whether the wave is on, and for how long already |
 | `rush` | Seconds until the wave's last big push. 0 once it has begun |
 | `car` | `x`, `y`, `z` in Unreal centimeters, `yaw` in degrees, `speed` in m/s, `boost` from 0 to 1. Without `z` it stands on the ground |
-| `surfers` | Up to 700. Either `road` (the first is 0), `along` in meters and `off` in centimeters to the side, or `x`, `y`, `z`. Then `kind` as in `enemies.csv`, `health`, `most` |
+| `surfers` | Up to 1,600. Either `road` (the first is 0), `along` in meters and `off` in centimeters to the side, or `x`, `y`, `z`. Then `kind` as in `enemies.csv`, `health`, `most` |
 | `queue` | Who still comes: `in` seconds, `kind`, `count`, `road`. Without it, the wave's own groups come, minus those that are already due |
 
 **Easiest for a simulation:** give `wave`, towers and weapons, set `fights` to true, leave out `seconds`, `surfers` and `queue`, and say in `after` how many seconds into the wave the picture should be. Then the game plays that wave from its start and fills it by itself.
 
 **`sim/moments.mjs` writes such files** from simulated rounds, each with a drawing from above beside it: the biggest crowds, the first time a normal crowd reaches the tank, the bosses, and the end of a lost round. `node sim/moments.mjs <folder> 3 average`.
 
-## What doesn't come back
+## What a report can repeat
 
-Moves a boss was in the middle of, chains between surfers, shirts, shots in the air, a car in the middle of a jump, and the dice. So the same file looks nearly the same every time, but it's not an exact replay.
+The game also writes the car's pose and speed in the air, surf and boss actions, chain membership, special enemy jobs, map events and the progress of tower shots such as cannonballs and snowballs. The game restores its random streams after building the actors. Older reports still work with the information they have.
+
+A report is a place to try a fight again. It does not record later controls, sound, every special effect or the renderer's last few frames. The [harness](harness.md) can compare the next minute with the same inputs. Playing a report still earns no rewards and never replaces the player's own round.
 
 ## In the code
 

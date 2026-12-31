@@ -5,7 +5,7 @@ Freezer_Blizzard,Freezer,Blizzard,Slows every surfer in reach.,,,,,Slow,
 Freezer_IceBeam,Freezer,IceBeam,"Freezes one strong surfer. From tier 4, frozen surfers take double damage.",FrozenDamageTaken,4,1.9,2.1,Strong,Far
 GiantFan_Hurricane,GiantFan,Hurricane,Pushes surfers back and throws them in the air.,,,,,Crowds,
 GiantFan_Tailwind,GiantFan,Tailwind,"Helps your car: boost and higher jumps. From tier 3, flyers it grounds take much more damage.",GroundedDamageTaken,3,1.5,,Flyers,
-LightningTower_Storm,LightningTower,Storm,For many small surfers: the bolt jumps through the group.,,,,,Crowds,
+LightningTower_Storm,LightningTower,Storm,Bolts jump through groups until you pick One huge bolt.,,,,,Crowds,
 LightningTower_Overcharge,LightningTower,Overcharge,"For strong surfers: one very hard bolt. From tier 4, towers nearby shoot faster.",AllyFireRate,4,,,Strong,
 Decoy_Superstar,Decoy,Superstar,Stops more surfers for longer.,,,,,Slow,
 Decoy_Stuntman,Decoy,Stuntman,Takes hits and hits back.,,,,,Strong,

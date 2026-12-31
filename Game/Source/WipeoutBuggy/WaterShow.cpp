@@ -211,6 +211,9 @@ TSharedRef<FJsonObject> AWaterShow::Picture(const ARoundGame& Game)
 	if (const AWaterShow* S = Get(Game.GetWorld()); S && S->Round == &Game && S->Serial == Game.Serial)
 	{
 		S->Keep(*O);
+		// The show ticks before the fight. Account for the time since it last moved its riders.
+		if (S->Seen >= 0. && Game.Crowd()->Clock() > S->Seen)
+			O->SetNumberField(TEXT("elapsed"), Game.Crowd()->Clock() - S->Seen);
 		// The round is kept as soon as a wave is beaten, a moment before the show sees that. What it still has to give comes when the round goes on.
 		const bool bJustEnded = S->bUp && Game.GetPhase() == ERoundPhase::Ready && !S->Water->GetRise()->IsUp(Game.Wave() + 1, Game.WaveCount(), Game.IsEndless());
 		if (S->bAdopts ? S->bOwes : bJustEnded)
@@ -253,7 +256,9 @@ void AWaterShow::Load(ARoundGame& Game, const TSharedPtr<FJsonObject>& From)
 	}
 	if (!S->bPrepared) { S->bPrepared = true; S->Prepare(); }
 	S->Serial = Game.Serial;
-	S->Now = S->Seen = Game.Crowd()->Clock();
+	double Elapsed = 0.;
+	if (From) From->TryGetNumberField(TEXT("elapsed"), Elapsed);
+	S->Now = S->Seen = Game.Crowd()->Clock() - FMath::Clamp(FMath::IsFinite(Elapsed) ? Elapsed : 0., 0., FMath::Min(.1, Game.Crowd()->Clock()));
 	S->bUp = false;
 	S->NewRound();
 	S->bAdopts = true; // the water gets its own saved state after this

@@ -53,6 +53,7 @@ namespace FirstHourPage
 			// Not over a round that is running: it would be gone without a question.
 			if (M && M->IsOpen() && M->Current() != EMenu::Pause) M->StartTutorial(); else Me->Say(TEXT("Go to the main menu first"), 3.f);
 		}, [] { return FString::Printf(TEXT("%d waves"), FTutorial::Waves()); });
+		P.Switch(TEXT("Try the first win's garage and map choices on tutorial replays"), "PreviewTutorialWin", [] { return FFirstHour::bPreviewTutorialWin; }, [](bool b) { FFirstHour::bPreviewTutorialWin = b; }).Starts(0).EveryCar();
 		P.Action(TEXT("Play on the title offers the tutorial once more, on any save (Enter)"), [Me] { FFirstHour::bOfferNext = !FFirstHour::bOfferNext; Me->Say(FFirstHour::bOfferNext ? TEXT("Press Play on the title") : TEXT("It's offered by its own rule again"), 3.f); },
 			[] { return FString(FFirstHour::bOfferNext ? TEXT("yes") : TEXT("no")); });
 		P.Number(TEXT("Garage points a new save gets once, for the tutorial or for skipping it"), TEXT(""), "FirstHourPoints", 10, 0, 2000, 0, [] { return FFirstHour::StartPoints(); }, [](double V) { FFirstHour::AskedPoints = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourPoints"))).EveryCar();
@@ -87,6 +88,7 @@ namespace FirstHourPage
 		P.Switch(TEXT("The lightning link says whose it is, at its first wire"), "NewWeaponLine", [] { return FNewcomers::bWeapons; }, [](bool b) { FNewcomers::bWeapons = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("It says so again at its next wire (Enter)"), [Me] { FNewcomers::bWeaponNext = !FNewcomers::bWeaponNext; Me->Say(FNewcomers::bWeaponNext ? TEXT("Drive near a tower with the lightning link") : TEXT("Only the first time again"), 3.f); }, [] { return FString(FNewcomers::bWeaponNext ? TEXT("yes") : FNewcomers::KnowsWeapon("LightningLink") ? TEXT("this save has seen it") : TEXT("still to come")); });
 		P.Switch(TEXT("The first chests' arrows say \"Chest\""), "ChestWord", [] { return FNewcomers::bChests; }, [](bool b) { FNewcomers::bChests = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Preview first chest and weapon merge wording on any save"), "PreviewFirstCards", [] { return FNewcomers::bPreviewCards; }, [](bool b) { FNewcomers::bPreviewCards = b; }).Starts(0).EveryCar();
 		P.Switch(TEXT("Without a hat, the garage says how to win one"), "HatHint", [] { return FNewcomers::bHats; }, [](bool b) { FNewcomers::bHats = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Start over with the enemies and chests this save has seen (Enter)"), [Me] { FNewcomers::ForgetAll(); Me->Say(TEXT("Every line comes once more"), 3.f); });
 		P.Number(TEXT("The result takes a press after, also for everybody else"), TEXT("s"), "ResultWait", .05, .5, 3, 2, [] { return SMenuScreens::ResultWait; }, [](double V) { SMenuScreens::ResultWait = V; }).Starts(.95).EveryCar();

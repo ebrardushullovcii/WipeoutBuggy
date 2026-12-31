@@ -249,6 +249,44 @@ public:
 	}
 	virtual void Keep(FMapKeep& K) override
 	{
+		K(TEXT("slide"), Ride);
+		int32 Seed = Scenery.GetCurrentSeed();
+		K(TEXT("sceneryDice"), Seed, MIN_int32, MAX_int32);
+		if (K.Reads()) Scenery.Initialize(Seed);
+		K(TEXT("knocked"), Knocked, 0, 100000000);
+		K(TEXT("chairShare"), ChairShare, 0.f, 1.f);
+		K(TEXT("chairs"), ChairNow);
+		K(TEXT("refilled"), Refilled);
+		TMap<int32, double> Empty;
+		if (!K.Reads()) for (const auto& Seat : Emptied) Empty.Add(Seat.Key, Seat.Value);
+		K(TEXT("emptyChairs"), Empty);
+		if (K.Reads())
+		{
+			for (const auto& Seat : Empty) if (ChairSpots.IsValidIndex(Seat.Key)) Emptied.Add(Seat.Key, float(FMath::Clamp(Seat.Value, 0., 3600.)));
+			if (ChairNow.Num() != ChairSpots.Num() || ChairNow.ContainsByPredicate([this](int32 i) { return !NextChair.IsValidIndex(i); })) ChairNow.Reset();
+			if (ChairsReady() && !ChairNow.IsEmpty()) MoveChairs(0.f);
+		}
+		K.List(TEXT("fallen"), Fallen, [](FMapKeep& One, FFaller& F)
+		{
+			if (One.Reads()) { F.At = F.Vel = FVector::ZeroVector; F.Was = MakeShared<FPropMemo>(); }
+			One(TEXT("piece"), F.Piece); One(TEXT("at"), F.At); One(TEXT("vel"), F.Vel);
+			One(TEXT("yaw"), F.Yaw); One(TEXT("spin"), F.Spin); One(TEXT("lies"), F.Lies);
+		}, 512);
+		K(TEXT("schoolSlope"), School.On, INDEX_NONE, Slopes.Num() - 1);
+		K(TEXT("schoolGone"), School.Gone); K(TEXT("schoolRest"), School.Rest); K(TEXT("scream"), School.Scream);
+		auto Toss = [](FMapKeep& One, FTossed& F)
+		{
+			One(TEXT("off"), F.Off); One(TEXT("vel"), F.Vel); One(TEXT("spin"), F.Spin); One(TEXT("air"), F.bAir);
+		};
+		K.List(TEXT("skiClass"), School.Who, Toss, 13);
+		K(TEXT("animalsAsk"), AnimalsAsk);
+		K.List(TEXT("skiAnimals"), Animals, [&Toss](FMapKeep& One, FAnimal& A)
+		{
+			One(TEXT("piece"), A.Piece); One(TEXT("at"), A.At); One(TEXT("yaw"), A.Yaw);
+			if (One.Reads()) A.Ring = 700.f;
+			One(TEXT("clock"), A.Clock, 0.f); One(TEXT("ring"), A.Ring, 1.f, 1e5f); One(TEXT("up"), A.Up); One(TEXT("free"), A.bFree);
+			Toss(One, A.Hit);
+		}, 512);
 		TArray<int32> Ready, Earn;
 		TArray<FVector2f> Down;
 		for (const FSlope& S : Slopes) { Ready.Add(S.ReadyIn); Earn.Add(S.EarnIn); Down.Add(FVector2f(S.Front, S.bEarns ? 1.f : 0.f)); }
@@ -293,6 +331,7 @@ public:
 	}
 	virtual void Restored() override
 	{
+		Car.Carry = FVector(Ride.X, Ride.Y, 0.);
 		// The head is only there while its event runs. Its groove stays.
 		if (!IsEventOn()) { bHead = false; Stuck.Reset(); }
 		if (HeadVel.Size() > 20000.f) HeadVel = HeadVel.GetSafeNormal() * 20000.f;

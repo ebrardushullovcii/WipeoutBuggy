@@ -1,0 +1,61 @@
+# Play the actual Dam wave with a new truck, light weapons and no towers to fill the beach.
+# The other pair uses a fully upgraded buggy, four merged weapons and tower XP.
+name: Full beach boss timing
+map: Dam
+waves: 30-30
+difficulty: Medium
+rounds: 1
+seed: 87
+seconds: 125
+fps: 30
+
+
+[wait]
+player: driver
+car: MonsterTruck
+garage: 0
+loot: off
+weapon: FireTrail 3
+weapon: SharkPack 3
+f1: Round / Bosses arrive on time even in a full crowd = off
+
+[on-time]
+player: driver
+car: MonsterTruck
+garage: 0
+loot: off
+weapon: FireTrail 3
+weapon: SharkPack 3
+f1: Round / Bosses arrive on time even in a full crowd = on
+
+[armed-wait]
+player: expert
+car: Buggy
+garage: 2
+xp: 25000
+seconds: 320
+weapon: Tsunami 1
+weapon: GhostArmy 1
+weapon: AlienAbduction 1
+weapon: StormGrid 1
+effect: BiggerArea 5
+effect: FasterFiring 5
+effect: CriticalHits 5
+effect: Armor 5
+f1: Round / Bosses arrive on time even in a full crowd = off
+
+[armed-on-time]
+player: expert
+car: Buggy
+garage: 2
+xp: 25000
+seconds: 320
+weapon: Tsunami 1
+weapon: GhostArmy 1
+weapon: AlienAbduction 1
+weapon: StormGrid 1
+effect: BiggerArea 5
+effect: FasterFiring 5
+effect: CriticalHits 5
+effect: Armor 5
+f1: Round / Bosses arrive on time even in a full crowd = on
