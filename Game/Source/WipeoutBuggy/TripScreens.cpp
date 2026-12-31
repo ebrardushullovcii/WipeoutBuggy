@@ -129,8 +129,8 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 		P.Text(PageNames[i], At + FVector2f(123, 16), EFont::Sign, 26, i == Page ? Ink : Cream, EAlign::Center);
 		Spots.Add({ FName(*FString::Printf(TEXT("Tab%d"), i)), At, { 246, 66 }, [this, i] { Turn(i - int32(Page)); }, true });
 	}
-	P.Text(P.bPad ? TEXT("LB") : TEXT("Q"), { Mid - Count * 131.f - 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
-	P.Text(P.bPad ? TEXT("RB") : TEXT("E"), { Mid + Count * 131.f + 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
+	P.Text(FGameSettings::Get().Caption(EAct::Previous, P.bPad), { Mid - Count * 131.f - 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
+	P.Text(FGameSettings::Get().Caption(EAct::Next, P.bPad), { Mid + Count * 131.f + 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
 
 	P.Text(Number(Book.Money()) + TEXT(" gas money"), { Left + 1800.f, 40 }, EFont::Sign, 32, Mustard, EAlign::Right, 4);
 	const int32 Wide = Columns();

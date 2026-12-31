@@ -29,6 +29,7 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	// How long a fight should last is what counts, so all of them start from the same health, whatever they have on the maps.
 	const float Minute = Trip.Heat(), Wants = 1700.f * FMath::Pow(1.82f, FMath::Max(0.f, Minute - 2.4f)) * (Who ? Who->Health : 1.f) * TripSettings::BossTough;
 	FSurfer& S = Trip.Send(Name, Trip.Ahead(Metres), Wants / FGameData::Get().Enemy(Name).Health);
+	if (Who) S.Size *= Who->Size; // seen from a car next to him, and not from across a map
 	FTripBoss& B = Alive.AddDefaulted_GetRef();
 	B.Id = S.Id; B.Began = Trip.News.RoundSeconds;
 	if (Who) { B.Moves = Who->Moves; B.Pace = Who->Pace; }
