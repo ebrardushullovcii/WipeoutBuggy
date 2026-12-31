@@ -111,6 +111,8 @@ namespace PhoneTextures
 			{
 				return 2048;
 			}
+			// Multi-frame UI strips (NoMipmaps) stay at 1024 so individual cells don't shrink too small.
+			if (Tex->MipGenSettings == TMGS_NoMipmaps) return 1024;
 			return IsBigScreen(Name) ? 1024 : 512;
 		}
 
