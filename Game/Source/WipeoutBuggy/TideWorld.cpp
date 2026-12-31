@@ -227,8 +227,10 @@ void ATideWorld::Tick(float Dt)
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
+		Pass(*B, 0.f, true);
 		Shine(true);
 	}
+	Pass(*B, Dt, false);
 	Shine(false);
 #if TIDE_CREW
 	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound()) Crew = GetWorld()->SpawnActor<ATideCrew>();
@@ -248,7 +250,7 @@ void ATideWorld::Tick(float Dt)
 	{
 		// Nothing grows through a tower.
 		TMap<unsigned, FVector2D> Now;
-		if (!B->bSetup) for (const auto& T : B->Game.Towers) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y));
+		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y)); // a car needs no foundation
 		for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
 		for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
 		Stood = MoveTemp(Now);
@@ -301,6 +303,16 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		Eye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(H)));
 	}
 	Steady = FMath::VInterpTo(bFirst ? Stand : Steady, Stand + Aside, Dt, 7.f);
+	// At the end it goes to the tank, watches, and comes back when the page is there.
+	const FTideBoard* B = FTideBoard::Live;
+	Finale = B && !bPicking && B->Game.Finished() && B->Ended < -.7f ? FMath::Min(Finale + Dt * 1.1f, 1.f) : FMath::Max(Finale - Dt * .9f, 0.f);
+	FVector Seen = Steady;
+	if (Finale > 0.f && B)
+	{
+		const Tide::Point End = B->Game.Road.Nodes.back();
+		const FVector Tank = Tide::Place(End, Height(End) + 1500.f);
+		Seen = FMath::Lerp(Steady, Tank - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Tank) * .4, double(FMath::InterpEaseInOut(0.f, 1.f, Finale, 2.f)));
+	}
 	FVector Off = FVector::ZeroVector;
 #if TIDE_CREW
 	// Big things shake the ground: a boss who comes or falls, and the strongest abilities.
@@ -310,7 +322,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		Off = Eye->GetActorRightVector() * (FMath::Sin(T * 47.f) * R) + Eye->GetActorUpVector() * (FMath::Sin(T * 61.f + 1.f) * R);
 	}
 #endif
-	Eye->SetActorLocation(Steady + Off);
+	Eye->SetActorLocation(Seen + Off);
 	Follow(!bPicking && FTideBoard::Live && FTideBoard::Live->bWheel, Dt);
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
@@ -334,12 +346,13 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 	FVector At = Behind - Way * (BehindBy + 3.f * Wider) * 100.f + FVector(0, 0, AboveBy * 100.f);
 	// Never in the hill behind it.
 	for (const double Back : { 0., .35, .7 }) { const FVector S = FMath::Lerp(At, Behind, Back); At.Z = FMath::Max(At.Z, Height(Tide::Board(S)) + 380.); }
-	const FQuat Look = (Behind + Way * 1300.f + FVector(0, 0, 330.f) - At).ToOrientationQuat();
 	const float Share = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
 	const FQuat From = FRotator(-Pitch, 0, 0).Quaternion();
-	const FVector Shake = Eye->GetActorLocation() - Steady;
-	Eye->SetActorLocationAndRotation(FMath::Lerp(Steady, At, double(Share)) + Shake * (1.f - .8f * Share), FQuat::Slerp(From, Look, Share));
-	const float Aspect = FMath::Max(Eye->GetCameraComponent()->AspectRatio, .5f), Tan = FMath::Tan(FMath::DegreesToRadians(Fov * .5f)) * FramedTall / 1080.f * Aspect;
+	const FVector Here = FMath::Lerp(Eye->GetActorLocation(), At, double(Share));
+	// On the way down it already looks at the car, or that would be out of the picture for a moment.
+	const FQuat Look = (Behind + Way * (850.f * Share) + FVector(0, 0, 160.f) - Here).ToOrientationQuat();
+	Eye->SetActorLocationAndRotation(Here, FQuat::Slerp(From, Look, FMath::Min(Share * 2.f, 1.f)));
+	const float Aspect = FMath::Max(Framed.X / FMath::Max(FramedTall, 1.f), .5f), Tan = FMath::Tan(FMath::DegreesToRadians(Fov * .5f)) * FramedTall / 1080.f * Aspect;
 	const FVector From3 = Eye->GetActorLocation();
 	Hands->Veil(Down > .5f ? &From3 : nullptr, Dt);
 	Eye->GetCameraComponent()->SetFieldOfView(FMath::Lerp(FMath::RadiansToDegrees(2 * FMath::Atan(Tan)), WheelFov + 12.f * Wider, Share));
@@ -363,6 +376,19 @@ void ATideWorld::Approach(FTideBoard& B)
 	Aside = On - (On - Now) * (Was / Closer) - Stand;
 }
 
+void ATideWorld::Pass(const FTideBoard& B, float Dt, bool bNew)
+{
+	// In a game that never ends the days come and go.
+	const float Waves = float(FMath::Max(B.Game.Last(), 2));
+	const float Want = B.bSetup ? 0.f : (.5f - .5f * FMath::Cos(PI * FMath::Max(B.Game.Wave - 1, 0) / (Waves - 1.f))) * DayPart;
+	if (!bNew && FMath::Abs(Want - Hour) < 1.e-4f) return;
+	Hour = bNew ? Want : FMath::FInterpConstantTo(Hour, Want, Dt, FMath::Max(.04f, FMath::Abs(Want - Hour) * 1.2f));
+#if TIDE_LAND
+	if (ATideLand* L = Cast<ATideLand>(Land)) L->Evening(Hour, bNew || FMath::Abs(Want - Hour) < 1.e-4f);
+#endif
+	if (!bNew) Shine(true);
+}
+
 void ATideWorld::Shine(bool bNew)
 {
 	const TActorIterator<ADirectionalLight> Sun(GetWorld());
@@ -372,7 +398,7 @@ void ATideWorld::Shine(bool bNew)
 	const FVector4f Want(SunHigh, SunTurn, SunPart, SkyPart);
 	if (!bNew && Want == Lit) return;
 	Lit = Want;
-	Sun->SetActorRotation(FRotator(SunHigh > 0 ? -SunHigh : OwnSun.Pitch, OwnSun.Yaw + SunTurn, 0));
+	Sun->SetActorRotation(FRotator(FMath::Min((SunHigh > 0 ? -SunHigh : OwnSun.Pitch) - DayPart * 12.f + Hour * 22.f, -8.f), OwnSun.Yaw + SunTurn + Hour * 38.f, 0));
 	Sun->GetLightComponent()->SetIntensity(OwnLight.X * SunPart);
 	if (Sky) Sky->GetLightComponent()->SetIntensity(OwnLight.Y * SkyPart);
 }
@@ -420,6 +446,7 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(36);
 	P.Number(TEXT("How near the island is"), TEXT("%"), "TideNear", 5, 40, 250, 0, [] { return ATideWorld::Near * 100.; }, [](double V) { ATideWorld::Near = float(V * .01); }).Starts(100);
 	P.Number(TEXT("How high the sun stands, 0 is the map's own"), TEXT("degrees"), "TideSunHigh", 2, 0, 85, 0, [] { return double(ATideWorld::SunHigh); }, [](double V) { ATideWorld::SunHigh = float(V); }).Starts(30);
+	P.Number(TEXT("How late it gets by the last wave"), TEXT("%"), "TideDayPart", 10, 0, 100, 0, [] { return ATideWorld::DayPart * 100.; }, [](double V) { ATideWorld::DayPart = float(V * .01); }).Starts(100);
 	P.Number(TEXT("Turn the sun"), TEXT("degrees"), "TideSunTurn", 10, -180, 180, 0, [] { return double(ATideWorld::SunTurn); }, [](double V) { ATideWorld::SunTurn = float(V); }).Starts(0);
 	P.Number(TEXT("How bright the sun is"), TEXT("%"), "TideSunPart", 5, 20, 300, 0, [] { return ATideWorld::SunPart * 100.; }, [](double V) { ATideWorld::SunPart = float(V * .01); }).Starts(125);
 	P.Number(TEXT("How bright the shade is"), TEXT("%"), "TideSkyPart", 5, 0, 200, 0, [] { return ATideWorld::SkyPart * 100.; }, [](double V) { ATideWorld::SkyPart = float(V * .01); }).Starts(70);

@@ -252,6 +252,22 @@ namespace
 			Want(Many == 6 && G.Towers[size_t(T)].A == 4 && G.Towers[size_t(T)].B == 2, "goals are reached and then stop");
 			Want(!G.Plan(T,1,3), "only one side goes past two");
 		}
+		// Crates fall where the driver can get to, wait for the car and give what is in them.
+		for (int I = 0; I < Maps; ++I)
+		{
+			Match G; G.Begin(I,1); G.Hire(0,G.Door());
+			for (int N = 0; N < 12; ++N)
+			{
+				Want(G.Drop(), std::string(Islands[I].Name) + " has room for a crate");
+				if (G.Parcels.empty()) continue;
+				const Parcel X = G.Parcels.back();
+				const int Had = G.Coins, Sea = G.Charge = 0;
+				Want(G.Go(X.Pos), "the driver goes for the crate");
+				for (int S = 0; S < 300 && !G.Parcels.empty(); ++S) G.Advance(.1);
+				Want(G.Parcels.empty(), std::string(Islands[I].Name) + ": the driver opens the crate");
+				Want(X.What == Treat::Coins ? G.Coins > Had : X.What == Treat::Sea ? G.Charge > Sea : true, "there is something in the crate");
+			}
+		}
 		// The special squares: each can be built on, takes a tower from close by, and does what its sign says.
 		for (int I = 0; I < Maps; ++I)
 		{

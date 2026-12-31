@@ -25,6 +25,8 @@ public:
 
 	/** Builds this island and takes away the one before. */
 	void Show(int32 Map);
+	/** How late it is, from 0 at noon to 1 when the sun nearly touches the sea. The sky's own light follows with bLast, because that takes a moment. */
+	void Evening(float Late, bool bLast);
 	void Clear();
 	/** Height of the ground in cm at a place on the board. */
 	float Height(FVector2D Board) const;
@@ -60,7 +62,8 @@ private:
 	float Rise(FVector2D World, const FSpot& S) const;
 	FLinearColor Paint(FVector2D World, const FSpot& S, float High, float Steep) const;
 	void Settle();
-	void Light();
+	void Light(bool bSky = true);
+	float Hour = 0.f;
 	void BuildGround();
 	FString Name(const TideGround::FKind& Kind);
 	void Grow();

@@ -81,6 +81,7 @@ void FTideBoard::WheelHud(SMenuScreens& M, FPainter& P)
 	for (const Tide::Structure& S : Game.Towers) if (S.Star < 0) P.Circle(Spot(S.Pos),6,Teal,2,Ink);
 	P.Circle(Spot(Game.Road.Nodes.back()),11,WaterLight,3,Cream);
 	for (const Tide::Unit& U : Game.Pack) if (U.Health > 0) P.Circle(Spot(U.Pos),U.Boss() ? 9 : 4,U.Along > .75f*Game.Roads[U.Way].Length ? Red : FLinearColor(1.f,.55f,.2f));
+	for (const Tide::Parcel& X : Game.Parcels) P.Star(Spot(X.Pos),14+2*FMath::Sin(Game.Time*6),Mustard);
 	const FVector2f Car = Spot(T.Pos), Nose(FMath::Cos(T.Heading),FMath::Sin(T.Heading)), Side(-Nose.Y,Nose.X);
 	P.Shape({ Car+Nose*15, Car-Nose*9+Side*9, Car-Nose*9-Side*9 },Mustard);
 	// What the buttons do.

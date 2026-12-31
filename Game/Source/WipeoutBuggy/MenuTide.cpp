@@ -52,8 +52,8 @@ void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick,
 namespace
 {
 	/** Held here and not on the board, so that the browser version needs none of it. */
-	TStrongObjectPtr<UAudioComponent> Band_[FTideBoard::Parts];
-	void Silence() { for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } }
+	TStrongObjectPtr<UAudioComponent> Band_[FTideBoard::Parts], Sea_;
+	void Silence() { for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } if (Sea_) { Sea_->Stop(); Sea_.Reset(); } }
 }
 
 FTideBoard::~FTideBoard()
@@ -70,6 +70,11 @@ void FTideBoard::Band()
 	if (bSetup) { float Most = 0; for (float V : Mixed) Most = FMath::Max(Most,V); if (Most <= 0) { Silence(); return; } }
 	UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
 	if (!World || !GEngine->UseSound()) return;
+	// The sea never stops. Down in the car it is all around.
+	if (!Sea_)
+		if (USoundWave* S = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Sound/beach_loop.beach_loop"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Sea_.Reset(C); }
+	if (Sea_) Sea_->SetVolumeMultiplier(FMath::Max((bSetup ? .2f : bWheel ? .55f : .35f) * Surf * FGameSettings::Live.Effects, .0001f));
 	for (int I = 0; I < Parts; ++I)
 	{
 		// All start in the same moment and stay in step. One that isn't wanted is only too quiet to hear.
@@ -457,6 +462,33 @@ void AMenuTest::FillTideFilm()
 			for (int32 I = 0; I < Pictures; ++I) Stops.Add({ TEXT("drive"), .27f, Hunt, Drives });
 			Stops.Add({ TEXT("up"), .3f, [this] { Press(EKeys::B); }, [Board] { return Board() && !Board()->bWheel; } });
 			Stops.Add({ TEXT("above"), .8f, [] {}, Yes });
+			// A crate falls, lies there, and the driver fetches it.
+			Stops.Add({ TEXT("falls"), .45f, [Board] { if (auto* D = Board()) { D->Game.Parcels.clear(); D->Game.Drop(); } }, [Board] { return Board() && Board()->Game.Parcels.size() == 1; } });
+			Stops.Add({ TEXT("lies"), 90.f, [] {}, [Board] { return Board() && !Board()->Game.Parcels.empty() && Board()->Game.Parcels[0].Age > 1.6f; }, true, true });
+			Stops.Add({ TEXT("fetch"), .8f, [this, Board] { if (auto* D = Board(); D && !D->Game.Parcels.empty()) { D->Selected = D->Tool = -1; D->Cursor = D->Game.Parcels[0].Pos; D->Place(*Menu); } }, [Board] { return Board() && Board()->Game.Hired() >= 0 && Board()->Game.Towers[Board()->Game.Hired()].bDrives; } });
+			Stops.Add({ TEXT("opens"), 200.f, [Calm] { *Calm = 0; }, [Board] { return Board() && Board()->bUnpacked; }, true, true });
+			return;
+		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideEnds")))
+		{
+			// The day over a whole game, and how it ends: fireworks, or all the water at once. Also with -UseFixedTimeStep -FPS=15.
+			FTideBoard::bAll = true;
+			const auto Seen = MakeShared<int32>(0);
+			const auto Late = [Board, Seen](int32 Wave) { return [Board, Seen, Wave] { *Seen = 0; if (auto* D = Board()) { D->Game.State = Tide::Phase::Ready; D->Game.Life = D->Game.Full; D->Game.Wave = Wave; D->Ended = -4.2f; } }; };
+			const auto Over = [Board](bool bWon) { return [Board, bWon] { if (auto* D = Board()) { D->Game.Life = bWon ? D->Game.Full : 0; D->Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; } }; };
+			// A slow computer draws a picture every few seconds, so these wait for pictures and for the game's own time.
+			const auto Pass = [Seen](int32 Many) { return [Seen, Many] { return ++*Seen > Many; }; };
+			const auto At = [Board](float When) { return [Board, When] { return Board() && Board()->Game.Finished() && Board()->Ended >= When; }; };
+			Stops = {
+				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("crew"), 1.f, Crew(8, 0, 1, 1.f), Yes, false },
+				{ TEXT("noon"), 200.f, Late(1), Pass(40), true, true },
+				{ TEXT("later"), 200.f, Late(12), Pass(45), true, true },
+				{ TEXT("evening"), 200.f, Late(20), Pass(45), true, true },
+				{ TEXT("won"), 200.f, Over(true), At(-2.8f), true, true }, { TEXT("rockets"), 200.f, [] {}, At(-1.9f), true, true }, { TEXT("more"), 200.f, [] {}, At(-1.f), true, true }, { TEXT("page"), 200.f, [] {}, At(1.6f), true, true },
+				{ TEXT("again"), 200.f, Late(12), Pass(45), false, true },
+				{ TEXT("lost"), 200.f, Over(false), At(-3.8f), true, true }, { TEXT("flood"), 200.f, [] {}, At(-3.f), true, true }, { TEXT("drained"), 200.f, [] {}, At(-1.4f), true, true }
+			};
 			return;
 		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideBusy")))
@@ -483,10 +515,10 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("on"), .5f, On(13), Yes, false },
 				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
 				{ TEXT("wave"), 3.f, [Board] { if (auto* D = Board()) D->bPaused = false; }, Yes },
-				{ TEXT("cardcomes"), 90.f, [Board, Calm] { *Calm = 0; if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) D->Selected = I; }, Ready, false, true },
-				{ TEXT("card"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) D->Selected = I; } }, Yes },
+				{ TEXT("cardcomes"), 90.f, [Board, Calm] { *Calm = 0; if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0 && D->Game.Towers[I].Star < 0) D->Selected = I; }, Ready, false, true },
+				{ TEXT("card"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0 && D->Game.Towers[I].Star < 0) D->Selected = I; } }, Yes },
 				{ TEXT("merged"), 1.f, [Board] { if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge >= 0) D->Selected = I; }, Yes },
-				{ TEXT("goal"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; D->Game.Coins = 20; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) { D->Selected = I; D->Game.Plan(I, 1, 2); } } }, [Board] { return Board() && Board()->Game.Valid(Board()->Selected) && Board()->Game.Towers[Board()->Selected].Goal[1] == 2; } },
+				{ TEXT("goal"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; D->Game.Coins = 20; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0 && D->Game.Towers[I].Star < 0) { D->Selected = I; D->Game.Plan(I, 1, 2); } } }, [Board] { return Board() && Board()->Game.Valid(Board()->Selected) && Board()->Game.Towers[Board()->Selected].Goal[1] == 2; } },
 				{ TEXT("near"), 1.f, [this] { Point("TideKit0"); Press(EKeys::MouseScrollUp); Press(EKeys::MouseScrollUp); Press(EKeys::MouseScrollUp); }, Yes },
 				{ TEXT("far"), 1.f, [this] { for (int I = 0; I < 6; ++I) Press(EKeys::MouseScrollDown); }, Yes },
 				{ TEXT("tray"), 1.f, [this, Board] { if (auto* D = Board()) D->Selected = -1; Point("TideKit3"); }, Yes },
@@ -494,8 +526,8 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("first"), 1.f, [this, Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->Begin(0, 0); D->Crew = 1; } Point("Send"); }, [Board] { return Board() && !Board()->Open(Tide::Ice); } },
 				{ TEXT("second"), 1.f, [Board] { if (auto* D = Board()) D->Meet(); }, [Board] { return Board() && Board()->Open(Tide::Ice) && !Board()->Open(Tide::Zap); } },
 				{ TEXT("square"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Pick(Tide::Cannon); D->Cursor = { 790, 635 }; } }, [Board] { return Board() && Board()->Aimed().X == 775; } },
-				{ TEXT("placing"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Pick(Tide::Cannon); D->Cursor = { 760, 372 }; } }, [Board] { return Board() && Board()->Tool == 0; } },
-				{ TEXT("undo"), 1.f, [this, Board] { if (auto* D = Board()) { D->Place(*Menu); if (D->Game.Built() != 1) D->Tool = 99; else Press(EKeys::Z); } }, [Board] { return Board() && Board()->Game.Built() == 0 && Board()->Tool < 0 && Board()->Game.Coins >= 200; } }
+				{ TEXT("placing"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Tool = -1; D->Pick(Tide::Cannon); D->Cursor = { 760, 372 }; } }, [Board] { return Board() && Board()->Tool == 0; } },
+				{ TEXT("undo"), 1.f, [this, Board] { if (auto* D = Board()) { D->Place(*Menu); if (D->Game.Built() != 1) D->Game.Coins = 0; else Press(EKeys::Z); } }, [Board] { return Board() && Board()->Game.Built() == 0 && Board()->Tool < 0 && Board()->Game.Coins >= 200; } }
 			};
 			return;
 		}

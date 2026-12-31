@@ -131,6 +131,45 @@ namespace Tide
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius+8) return false;
 		return true;
 	}
+	bool Match::Drop()
+	{
+		const int H = Hired();
+		if (H < 0) return false;
+		const Point From = Towers[size_t(H)].Pos;
+		const auto Lucky = [this] { Fortune = Fortune*1664525u + 1013904223u; return float(Fortune >> 8) / 16777216.f; };
+		for (int I = 0; I < 60; ++I)
+		{
+			const Point P{ 110 + Lucky()*1260, 190 + Lucky()*710 };
+			if (Inland(Map,P) < 40 || !Rolls(P) || Distance(P,From) < 330) continue;
+			if (const auto Way = Route(From,P); Way.empty() || Distance(Way.back(),P) > 30) continue;
+			const float L = Lucky();
+			const Treat What = L < (Pay() > 0 ? .5f : 0.f) ? Treat::Coins : L < .78f ? Treat::Hurry : Treat::Sea;
+			Parcels.push_back({ P,What });
+			EffectAt(Cue::Parcel,P,P,int(What),.5f);
+			return true;
+		}
+		return false;
+	}
+	/** Crates fall, wait and go, and open for a car that comes past. */
+	void Match::Unpack(float Dt)
+	{
+		if (State == Phase::Running && Due >= 0 && (Due -= Dt) < 0) Drop();
+		const int H = Hired();
+		for (Parcel& X : Parcels)
+		{
+			X.Age += Dt;
+			// Between waves they wait.
+			if (State == Phase::Running && X.Landed()) X.Left -= Dt;
+			if (!X.Landed() || H < 0 || Distance(X.Pos,Towers[size_t(H)].Pos) > DriveWide+24) continue;
+			X.Left = 0;
+			float Much = 0;
+			if (X.What == Treat::Coins) { Much = std::round((35 + 4*Wave) * Pay() * Tune.Parcels); Coins += int(Much); }
+			else if (X.What == Treat::Hurry) { Much = 8*Tune.Parcels; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
+			else { Much = std::round(10*Tune.Parcels); Charge = std::min(30,Charge+int(Much)); }
+			EffectAt(Cue::Opened,X.Pos,X.Pos,int(X.What),.8f,Much);
+		}
+		Parcels.erase(std::remove_if(Parcels.begin(),Parcels.end(),[](const Parcel& X){ return X.Left <= 0; }),Parcels.end());
+	}
 	void Match::Park()
 	{
 		if (const int I = Hired(); I >= 0) { Structure& T = Towers[size_t(I)]; T.bWheel = T.bBoost = false; T.Pace = 0; }

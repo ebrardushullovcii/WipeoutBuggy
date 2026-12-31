@@ -421,7 +421,7 @@ private:
 
 			const auto SpotTf = [this](const FVector& At, float Radius, float Speed) -> FTransform
 			{
-				return FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f));
+				return FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius * OnStage() / SpotWide, Radius * OnStage() / SpotWide, 1.f));
 			};
 			const bool bCar = bShines && bAimed && !bFocus;
 			const bool bSpot0 = bShines && bSweeps && !bFocusTwo;
@@ -446,7 +446,7 @@ private:
 			if (M)
 			{
 				if (!M->CastShadow) M->SetCastShadow(true);
-				M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f)));
+				M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius * OnStage() / SpotWide, Radius * OnStage() / SpotWide, 1.f)));
 			}
 		};
 		const bool bCar = bShines && bAimed && !bFocus;
@@ -455,6 +455,7 @@ private:
 		Put(Loose(Discs[2], "GL_FX_Spot", bShines && bFocusTwo), FocusTwoAt, T.Stat("FocusRadius", 6.f) * 100.f, -3.f);
 	}
 
+	float OnStage() const { return R.bStage ? FGlare::StageSpot : 1.f; }
 	/** A loose copy, made the first time it is needed. None while it is hidden. */
 	UStaticMeshComponent* Loose(UStaticMeshComponent*& M, FName Part, bool bOn)
 	{

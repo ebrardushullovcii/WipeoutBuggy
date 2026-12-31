@@ -576,9 +576,24 @@ void ATideLand::Settle()
 }
 
 /** The weather of the map the island borrows its look from. */
-void ATideLand::Light()
+void ATideLand::Evening(float Late, bool bLast)
 {
-	const FMood& L = Theme(Map).Mood; UWorld* World = GetWorld();
+	Hour = FMath::Clamp(Late, 0.f, 1.f);
+	Light(bLast);
+}
+
+void ATideLand::Light(bool bSky)
+{
+	FMood L = Theme(Map).Mood; UWorld* World = GetWorld();
+	if (Hour > 0.f)
+	{
+		// Every island gets the same warm end of its day.
+		const FMood Gold{ 11.f, { 1, .54f, .25f }, 2.f, { .9f, .76f, .94f }, { .38f, .25f, .2f }, { 1, .58f, .34f }, { .62f, .5f, .66f }, { .1f, .19f, .5f }, .42f, .5f, .0036f, { .92f, .56f, .42f }, .42f, 7500, .03f, 1, 0, 0 };
+		const auto Warm = [this](FLinearColor& A, const FLinearColor& B) { A = FMath::Lerp(A, B, Hour); };
+		const auto Move = [this](float& A, float B) { A = FMath::Lerp(A, B, Hour); };
+		Warm(L.SunColour, Gold.SunColour); Warm(L.SkyColour, Gold.SkyColour); Warm(L.Bounce, Gold.Bounce); Warm(L.Horizon, Gold.Horizon); Warm(L.Middle, Gold.Middle); Warm(L.Top, Gold.Top); Warm(L.HazeColour, Gold.HazeColour);
+		Move(L.Sun, Gold.Sun); Move(L.Sky, Gold.Sky); Move(L.MiddleAt, Gold.MiddleAt); Move(L.Power, Gold.Power); Move(L.Haze, Gold.Haze); Move(L.Exposure, Gold.Exposure); Move(L.Warmth, Gold.Warmth); Move(L.Tint, Gold.Tint);
+	}
 	if (TActorIterator<ADirectionalLight> It(World); It)
 	{
 		if (!bKnown) { Sun = It->GetActorRotation(); bKnown = true; }
@@ -595,7 +610,7 @@ void ATideLand::Light()
 	if (TActorIterator<ASkyLight> It(World); It)
 	{
 		USkyLightComponent* C = It->GetLightComponent();
-		C->SetIntensity(L.Sky); C->SetLightColor(L.SkyColour); C->SetLowerHemisphereColor(L.Bounce); C->RecaptureSky();
+		C->SetIntensity(L.Sky); C->SetLightColor(L.SkyColour); C->SetLowerHemisphereColor(L.Bounce); if (bSky) C->RecaptureSky();
 	}
 	if (TActorIterator<AExponentialHeightFog> It(World); It)
 	{

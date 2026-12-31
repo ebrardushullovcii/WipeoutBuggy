@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "PropArt.h"
 #include "RoadMap.h"
 #include "TideDefense.h"
 #include "TideCrew.generated.h"
@@ -97,6 +98,14 @@ private:
 	void Fell(ATowerActor* T);
 	void SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt);
 	void DrawThings();
+	/** The crates from the sky: the very ones from the rounds, with their column of light. */
+	void DrawCrates();
+	/** Fireworks over the tank, or all of its water at once. */
+	void End(bool bWon);
+	bool bEnded = false;
+	FPropArt Props;
+	bool bProps = false;
+	TArray<FPropMemo> Memos;
 	void DrawNests();
 	void SetRiders(float Dt);
 	void Fight(float Dt);

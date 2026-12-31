@@ -426,8 +426,17 @@ FLinearColor FTideBoard::Shade(int Merge)
 /** Over every tower: what it is for and how far it is. A merged one says its name. After a wave, what each of them did. */
 void FTideBoard::Tags(const FPainter& P) const
 {
-	if (!Eye) return;
+	if (!Eye || bWheel) return; // down there they'd only be in the way
 	Squares(P);
+	// A crate may lie behind a tower, so a sign hangs over it, which gets smaller towards the end.
+	for (const Tide::Parcel& X : Game.Parcels) if (X.Landed())
+	{
+		const float Size = 25*FMath::Clamp(.55f+X.Left/60,.55f,1.2f)*(X.Left < 8 ? 1+.16f*FMath::Sin(X.Age*14) : 1.f);
+		const FVector2f Over = Eye->Spot(X.Pos)-FVector2f(0,84+7*FMath::Sin(X.Age*4));
+		P.Shape({ Over+FVector2f(-Size*.5f,Size*.8f), Over+FVector2f(Size*.5f,Size*.8f), Over+FVector2f(0,Size*1.7f) },Mustard);
+		P.Circle(Over,Size,Mustard,5,Ink);
+		P.Star(Over,Size*.68f,Cream,X.Age*40);
+	}
 	TArray<FBox2f> Taken;
 	TArray<int> Order;
 	for (int I = 0; I < int(Game.Towers.size()); ++I) Order.Add(I);
@@ -436,7 +445,6 @@ void FTideBoard::Tags(const FPainter& P) const
 	for (const int N : Order)
 	{
 		const Tide::Structure& A = Game.Towers[N];
-		if (bWheel && A.Star >= 0) continue; // that's you
 		const FVector2f At = Eye->Spot(A.Pos);
 		if (bMerge && Game.RecipeFor(Selected,N) >= 0) P.Star(At-FVector2f(0,92+5*FMath::Sin(Game.Time*6)),21,Mustard,Game.Time*50);
 		else if (A.Asleep <= 0 && ((Game.Ability(N) && A.Ready <= 0) || (Game.Ability(N,1) && A.Again <= 0))) P.Star(At+FVector2f(34,-76),13+2*FMath::Sin(Game.Time*7),Mustard,Game.Time*60);

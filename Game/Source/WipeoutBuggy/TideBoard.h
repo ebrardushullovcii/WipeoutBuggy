@@ -45,6 +45,7 @@ struct FTideBoard
 	float Delay = 0, Toast = 0;
 	/** Seconds since the game ended. Whoever is still tapping away must not hit a button on the result. */
 	float Ended = 0;
+	void Cheer(SMenuScreens& M, float From, float To);
 	FVector2f Stick = FVector2f::ZeroVector;
 	FString Message;
 	static inline bool bAll = false;
@@ -126,6 +127,10 @@ struct FTideBoard
 	bool Bare() const { return Game.Towers.size() == size_t(Game.Hired() >= 0 ? 1 : 0); }
 	/** Sends the driver to this place, or as close to it as there is land. */
 	void Send(SMenuScreens& M, Tide::Point To);
+	/** The crate here, if there is one. */
+	const Tide::Parcel* Crate(Tide::Point P) const;
+	/** Has opened a crate before in this game, and needs no more help with them. */
+	bool bUnpacked = false;
 	/** Who was at the wheel last. */
 	int Driver = 0;
 	/** How many the car has hit in one go, and how long ago the last one was. */
@@ -184,7 +189,7 @@ struct FTideBoard
 	void Mix(float Dt);
 	/** Lets the parts sound. In MenuTide.cpp, and in the browser's own file. */
 	void Band();
-	static inline float Tunes = 1;
+	static inline float Tunes = 1, Surf = 1;
 	/** Where the mouse took a tower or hero from the tray, to drag it onto the island. */
 	FVector2f Grabbed = FVector2f(-1,-1);
 	void LetGo(SMenuScreens& M);

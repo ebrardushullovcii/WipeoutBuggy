@@ -370,6 +370,7 @@ void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 void FTideBoard::Things(const FPainter& P) const
 {
 	const float T = Game.Time;
+	for (const Tide::Parcel& X : Game.Parcels) if (X.Landed()) { P.Circle(V(X.Pos),34+3*FMath::Sin(T*5),Mustard,5,Ink); P.Star(V(X.Pos),20,Cream); }
 	for (const Tide::Thing& X : Game.Things)
 	{
 		const FVector2f At = V(X.Pos);
@@ -696,6 +697,14 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 {
 	const float X = (M.W-1920)*.5f;
 	if (bSetup) { Choose(M,P,X); return; }
+	if (Eye && Game.Finished() && Ended < 0)
+	{
+		// The end belongs to the tank: nothing but a line of big words, and a click goes on to the page.
+		const float In = FMath::Clamp((Ended+3.3f)*3,0.f,1.f), Out = FMath::Clamp(-Ended*4,0.f,1.f);
+		if (In > 0) P.Faded(Out).Text(Game.State == Tide::Phase::Won ? TEXT("The tank is safe!") : TEXT("There goes the tank!"),{M.W*.5f,870+60*(1-In)},EFont::Black,FMath::Max(8.f,96*(In < 1 ? In*1.12f : 1.f)),Game.State == Tide::Phase::Won ? Mustard : Cream,EAlign::Center,10);
+		M.Add("Island",{0,0},{M.W,1080},[this] { if (Ended > -3) Ended = -.01f; },true);
+		return;
+	}
 	if (Eye) { Eye->Over(*this,P); ++P.Layer; }
 	else
 	{
@@ -742,7 +751,14 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	// In the real level this line only comes when there is something to say, just above the towers.
 	const float LX = bLow ? M.W*.5f-509 : X+25, LY = bLow ? Rim-98 : 973;
 	const bool bCardUp = Card >= 0 && !bWheel && !First && Toast <= 0 && Tool < 0 && !Over;
-	const bool bSays = bWheel ? Toast > 0 : !bLow || (!bCovered && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
+	// At the wheel only the news, up where it hides neither the car nor the crowd.
+	if (bWheel && Toast > 0 && !Over)
+	{
+		const float Wide = FMath::Min(Measure(Message,Font(EFont::Sign,36)).X+70,980.f);
+		P.Plate(EPlate::Navy,{M.W*.5f-Wide*.5f,134},{Wide,74});
+		Fitted(P,Message,{M.W*.5f,152},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
+	}
+	const bool bSays = bWheel ? false : !bLow || (!bCovered && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
 	if (bSays) P.Plate(EPlate::Navy,{LX,LY},{1018,88});
 	const auto& Set = Game.Next();
 	const FString Words = First == 1 ? FString(bLow ? TEXT("Pick a tower below") : TEXT("Pick a tower on the right")) : First == 2 ? FString(TEXT("Now start the wave")) : Toast > 0 ? Message : Tool >= 0 ? FString(TEXT("Place ")) + Called(Tool) :

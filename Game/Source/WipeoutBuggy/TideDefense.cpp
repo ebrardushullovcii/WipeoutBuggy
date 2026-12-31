@@ -17,6 +17,7 @@ namespace Tide
 		Life = Full = Grades[Level].Lives;
 		Coins = Grades[Level].Coins;
 		Play = std::clamp(Extra, 0, Twisted-1);
+		Fortune += Seed*7919u;
 		Bend(Seed);
 	}
 	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
@@ -36,12 +37,13 @@ namespace Tide
 		State = Phase::Running;
 		++Wave; Sent = Turn = 0; WaveAge = 0;
 		Out.assign(Next().Groups.size(), 0);
+		Due = Wave >= 2 && !Rule().Pure && Special.Count == 0 ? 5.f + float((Fortune >> 9) % 8) : -1;
 		if (Rule().Parade && Wave%5 == 0) Coming.push_back({ Van + std::min(King-Van, Wave/7), 1, -1 });
 		return true;
 	}
 	void Match::Skip(int Number)
 	{
-		Pack.clear(); Effects.clear(); Things.clear(); Coming.clear(); Surge = -1;
+		Pack.clear(); Effects.clear(); Things.clear(); Parcels.clear(); Coming.clear(); Surge = -1;
 		State = Phase::Ready; Life = Full;
 		Wave = std::max(Number, 1)-1;
 	}
@@ -221,6 +223,7 @@ namespace Tide
 		for (auto& T : Towers) T.Kick = std::max(0.f, T.Kick-Dt);
 		for (Unit& U : Pack) U.Hit -= Dt;
 		for (auto& T : Towers) if (T.Star >= 0) Drive(T,Dt);
+		Unpack(Dt);
 		if (State != Phase::Running) return;
 		WaveAge += Dt;
 		if (Sent < Total()) Release();

@@ -557,7 +557,7 @@ namespace Sign
 		TArray<FSlateVertex> V; TArray<SlateIndex> I;
 		for (const FVector2f& C : Corners) V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, C, FVector2f(.5f, .5f), A));
 		for (int32 k = 2; k < Corners.Num(); ++k) I.Append({ (SlateIndex)0, (SlateIndex)(k - 1), (SlateIndex)k });
-		FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
+		if (I.Num()) FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
 	}
 
 	void FPainter::Star(FVector2f Center, float Radius, const FLinearColor& Color, float Degrees) const

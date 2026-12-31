@@ -353,7 +353,7 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 		for (; Shown.Dust > 0.f; Shown.Dust -= 1.f)
 		{
 			const float Left = FMath::FRand() < .5f ? -1.f : 1.f;
-			Fx.Puff(Where - Forward * 150.f * Big + Shown.Slope.GetRightVector() * (Left * 85.f * Big) + TideUp * 30., FMath::FRandRange(40.f, 75.f) * Big, FLinearColor(.86f, .7f, .47f), FMath::FRandRange(.45f, .8f), .5f, .05f, -Forward * 260.f + TideUp * FMath::FRandRange(140., 330.));
+			Fx.Puff(Where - Forward * 150.f * Big + Shown.Slope.GetRightVector() * (Left * 85.f * Big) + TideUp * 30., FMath::FRandRange(40.f, 75.f) * Big * FMath::Lerp(1.f, .5f, Down), FMath::Lerp(FLinearColor(.86f, .7f, .47f), FLinearColor(.55f, .34f, .17f), Down), FMath::FRandRange(.45f, .8f), .5f, .05f * (1.f - Down), -Forward * 260.f + TideUp * FMath::FRandRange(140., 330.));
 		}
 	}
 	// The boost burns behind both rear wheels.
@@ -643,6 +643,44 @@ namespace
 		{ 1.f, .12f, .06f }, { 1.f, .15f, .6f }, { .35f, .08f, .55f }, { 1.f, .35f, .1f }, { .2f, .9f, .35f }, { 1.f, .75f, .1f }, { 1.f, .7f, .1f } };
 }
 
+void ATideCrew::End(bool bWon)
+{
+	const FVector Tank = Round->WaterTank->GetActorLocation();
+	if (!bWon)
+	{
+		// The glass goes first, then everything that was in there, and the sea takes it.
+		Rumble = 1.f;
+		StripFx::Explode(this, Tank + TideUp * 1100., 2.4f);
+		for (int32 i = 0; i < 16; ++i) Laters.Add({ .1f + i * .11f, [this, Tank, i]
+		{
+			const float A = i * 2.4f, Far = 300.f + i * 130.f;
+			const FVector Where = Tank + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Far;
+			Round->Effects->Splash(Where + TideUp * 90., 2.6f, EFxLook::Water, FVector(FMath::Cos(A), FMath::Sin(A), 0) * 900.);
+			AFxStrips::Play(this, FStrip("Foam_Pop", Where, 2.4f));
+			if (i % 4 == 0) { AFxStrips::Play(this, FStrip("Shock_Ring", Tank + TideUp * 60., 1.6f + i * .22f)); Rumble = FMath::Max(Rumble, .6f); }
+		} });
+		return;
+	}
+	Beacons.Add({ Tank, 0.f, 3.4f, 1100.f, FLinearColor(1.f, .78f, .25f) });
+	static const FLinearColor Colors[] = { { 1.f, .25f, .12f }, { .1f, .8f, .9f }, { 1.f, .75f, .15f }, { 1.f, .35f, .65f }, { .45f, 1.f, .35f } };
+	for (int32 i = 0; i < 16; ++i) Laters.Add({ .8f + i * .2f, [this, Tank, i]
+	{
+		const FLinearColor C = Colors[i % 5];
+		const FVector Where = Tank + FVector(FMath::FRandRange(-1500.f, 1500.f), FMath::FRandRange(-4200.f, 3400.f), FMath::FRandRange(1500.f, 3600.f));
+		Round->Effects->Burst(Where, 46, 5.f, C, FMath::Lerp(C, FLinearColor::White, .35f), 1.1f, 500.f);
+		AFxStrips::Play(this, FStrip("Spark_Burst", Where, 3.4f, i % 2 ? "Gold" : "Storm"));
+		Round->Effects->Confetti(Where, 16);
+	} });
+	// Whoever drives and every tower jumps for joy.
+	for (const Tide::Structure& S : Match->Towers) for (int32 i = 0; i < 6; ++i) Laters.Add({ .5f + i * .55f + float(S.Id % 5) * .08f, [this, Id = S.Id, i, bHero = S.Star >= 0]
+	{
+		FTowerShown* Shown = Towers.Find(Id);
+		if (!Shown) return;
+		if (bHero) { Shown->Jump = 1.f; if (i % 3 == 0) Shown->Leap = 1.f; }
+		if (ATowerActor* T = Shown->Actor.Get()) T->Squash = FMath::Max(T->Squash, .4f);
+	} });
+}
+
 void ATideCrew::ShowCues(float Dt)
 {
 	if (Dt <= 0.f) return;
@@ -703,6 +741,19 @@ void ATideCrew::ShowCues(float Dt)
 			if (E.Total > .5f) Beacons.Add({ At(E.To), 0.f, .7f, 300.f, FLinearColor(1.f, .85f, .35f) }); // a hero learned something
 			break;
 		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
+		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { AFxStrips::Play(this, FStrip("Shock_Ring", Where + TideUp * 30., .8f)); Round->Effects->Burst(Where + TideUp * 60., 14, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
+		case Tide::Cue::Opened:
+			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(1.f, .8f, .3f) });
+			Fx.Confetti(At(E.To) + TideUp * 500., 34);
+			AFxStrips::Play(this, FStrip("Spark_Burst", At(E.To) + TideUp * 300., 1.8f, "Gold"));
+			for (int32 i = 0; i < 7; ++i)
+			{
+				FToss T;
+				T.From = At(E.To) + TideUp * 250.; T.To = T.From + FVector(FMath::FRandRange(-900.f, 900.f), FMath::FRandRange(-900.f, 900.f), 0.);
+				T.Flight = FMath::FRandRange(.5f, .8f); T.High = 1100.f; T.Size = 3.4f; T.Star = 2; T.Lands = "Twinkle"; T.Landing = 2.f;
+				Tosses.Add(T);
+			}
+			break;
 		case Tide::Cue::Ram:
 		{
 			if (E.Type < 0) { Rumble = FMath::Max(Rumble, .45f * E.Size); Fx.Burst(At(E.To) + TideUp * 120., 8, 1.f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); break; }
@@ -850,6 +901,7 @@ void ATideCrew::Show(float Dt)
 		if (Match->Life < Life) { Round->News.TankHit += 1.; Round->Noise("TankHit", Round->WaterTank->GetActorLocation()); }
 		Life = Match->Life;
 	}
+	FGlare::StageSpot = FMath::Lerp(1.f, .5f, Down);
 	Round->TankHealth = Round->TankMax * FMath::Clamp(float(Life) / FMath::Max(Match->Full, 1), 0.f, 1.f);
 	Round->WaterTank->SetLook(Round->TankLook());
 	// At three times the speed one picture is a long time for something that flies.
@@ -864,6 +916,7 @@ void ATideCrew::Show(float Dt)
 	// The towers have pushed them around in the meantime. Only the match may do that.
 	SetRiders(0.f);
 	Clock += Dt;
+	if (Match->Finished() != bEnded) { bEnded = !bEnded; if (bEnded && Dt > 0.f) End(Match->State == Tide::Phase::Won); }
 	ShowCues(Dt);
 	for (const Tide::Structure& S : Match->Towers) if (S.Star >= 0) SetHero(S, Towers.FindOrAdd(S.Id), Dt);
 	Draw(Dt);
@@ -964,6 +1017,44 @@ void ATideCrew::DrawThings()
 	}
 }
 
+void ATideCrew::DrawCrates()
+{
+	if (!bProps) { bProps = true; Props.Setup(this, TEXT("props.json"), true); Props.Need("LootBox"); }
+	AFxField& Fx = *Round->Effects;
+	Memos.SetNum(int32(Match->Parcels.size()));
+	Props.Begin();
+	int32 Nth = 0;
+	for (const Tide::Parcel& X : Match->Parcels)
+	{
+		constexpr float Falls = .95f;
+		const FVector Low = At(X.Pos);
+		const float Big = 4.6f * Share(), Left = X.Left;
+		float Z = 0.f, Wide = 1.f, High = 1.f, Time = X.Age;
+		if (!X.Landed()) { const float A = X.Age / Falls; Z = 7800.f * (1.f - A * A); High = 1.25f; Wide = .9f; }
+		else
+		{
+			const float S = X.Age - Falls, Wobble = FMath::Exp(-S * 6.f) * FMath::Cos(S * 24.f);
+			High = 1.f - .4f * Wobble; Wide = 1.f + .3f * Wobble;
+			if (Left < 10.f)
+			{
+				// About to leave: it hops on the spot, faster and faster.
+				const float H = FMath::Abs(FMath::Sin(X.Age * (Left < 4.f ? 11.f : 7.f)));
+				Z = 45.f * H * Big; High *= .9f + .18f * H; Time *= 2.5f;
+			}
+		}
+		Props.Put("LootBox", FTransform(FPropArt::Facing(-90.f + 20.f * FMath::Sin(X.Pos.X)), Low + TideUp * Z, FVector(Wide, Wide, High) * Big), "Loot_Idle", Time, &Memos[Nth++], 1.f, Left < 4.f && FMath::Frac(X.Age * 4.f) > .5f ? .35f : 0.f);
+		const float Pulse = 1.f + .18f * FMath::Sin(X.Age * 3.f), Fade = FMath::Clamp(FMath::Min(X.Age * 2.f, Left), 0.f, 1.f);
+		const FLinearColor Light(1.f, .58f, .06f);
+		Fx.Beam(Low + TideUp * 620. * Share(), Low + TideUp * (1100. + 60. * Left), FMath::Lerp(120.f, 60.f, Down) * Pulse * Fade, Light, .7f);
+		for (int32 k = 0; k < 2; ++k)
+		{
+			const float H = FMath::Frac(X.Age * .35f + k / 2.f);
+			Fx.Disc(Low + TideUp * (30. + H * 500.), (560.f - 300.f * H) * Fade * Share(), Light, .32f * (1.f - H));
+		}
+	}
+	Props.End();
+}
+
 void ATideCrew::Draw(float Dt)
 {
 	FTowerView View;
@@ -995,6 +1086,7 @@ void ATideCrew::Draw(float Dt)
 	Round->Tornadoes.Reset(); // the match has its own, and DrawThings draws those
 	Round->DrawWater();
 	DrawThings();
+	DrawCrates();
 	DrawCues(Dt);
 	Round->Effects->Draw();
 }

@@ -198,12 +198,15 @@ namespace Tide
 		unsigned Owner = 0, Id = 0;
 	};
 	struct Late { int Type; float Along; int Way; };
-	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram };
+	/** A crate that falls from the sky. The driver opens it by driving there. */
+	enum class Treat { Coins, Hurry, Sea, Count };
+	struct Parcel { Point Pos; Treat What; float Age = 0, Left = 45; bool Landed() const { return Age >= .95f; } };
+	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened };
 	/** A hero's car: pixels a second at full speed, and how far from its middle it hits people. */
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1; bool Invincible = false; unsigned Gifts = 0; };
+	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
 	{
@@ -219,6 +222,7 @@ namespace Tide
 		std::vector<Unit> Pack;
 		std::vector<Effect> Effects;
 		std::vector<Thing> Things;
+		std::vector<Parcel> Parcels;
 		Rules Tune;
 		Phase State = Phase::Ready;
 		int Map = 0, Level = 1, Wave = 0, Life = TankLife, Coins = 240, Popped = 0, Saved = 0, Charge = 0, Sent = 0;
@@ -266,6 +270,8 @@ namespace Tide
 		/** The player drives the hero's car, until Park. */
 		void Steer(float Gas, float Turn, bool bBoost);
 		void Park();
+		/** Lets a crate fall somewhere the driver can get to, but not right beside the car. False when there is no such place. */
+		bool Drop();
 		/** Whether the car may be there: on land, and in nothing. */
 		bool Rolls(Point P) const;
 		/** Open ground close to the tank, where the driver waits at first. */
@@ -325,6 +331,10 @@ namespace Tide
 		// TideHeroes.cpp
 		bool Encore(Structure& T, int Slot);
 		void Drive(Structure& T, float Dt);
+		void Unpack(float Dt);
+		/** Its own luck, so that crates change nothing about who comes and what towers do. */
+		unsigned Fortune = 4021;
+		float Due = -1;
 		bool Shine(Structure& T);
 		void Teach(Structure& T, int Points);
 		float Feast = 0;

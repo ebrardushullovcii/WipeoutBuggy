@@ -330,6 +330,13 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 		else if (E.What == Tide::Cue::Merge && E.Type >= 0 && E.Type < Tide::Merges && E.Total < .6f) Say(Tricks[E.Type]);
 		else if (E.What == Tide::Cue::Ram && E.Type < 0) Say({ TEXT("car_hit"), 6, .55f });
 		else if (E.What == Tide::Cue::Ram) { ++Bowled; BowledFor = .9f; Say(E.Type >= 0 && E.Type < Tide::Riders && Tide::Visitors[E.Type].Is(Tide::Chief) ? FClip{ TEXT("car_hit"), 6, .7f } : Bowled % 3 == 0 ? FClip{ TEXT("strike_pin"), 8, .45f } : FClip{ TEXT("surfer_bonk"), 10, .5f }); }
+		else if (E.What == Tide::Cue::Parcel) { Say({ TEXT("loot_drop"), 3, .7f }); if (!bUnpacked) Tell(bWheel ? TEXT("A crate fell from the sky. Go and get it!") : TEXT("A crate! Click it, and your driver gets it")); }
+		else if (E.What == Tide::Cue::Opened)
+		{
+			Say({ TEXT("loot_open"), 2, .8f }); Say({ TEXT("xp_large"), 3, .6f });
+			bUnpacked = true;
+			Tell(E.Type == int(Tide::Treat::Coins) ? FString::Printf(TEXT("In the crate: %d XP"),int(E.Size)) : E.Type == int(Tide::Treat::Hurry) ? FString::Printf(TEXT("In the crate: every tower is twice as fast for %d seconds"),int(E.Size)) : FString(TEXT("In the crate: a third of the Backwash")));
+		}
 		else if (E.What == Tide::Cue::Doze) Say(E.Type == Tide::Lullaby ? FClip{ TEXT("lullaby_sleeps"), 3, .5f } : FClip{ TEXT("tower_knocked"), 4, .4f });
 		else if (E.What == Tide::Cue::Save) Say({ TEXT("lifeguard_rescue"), 1, .5f });
 		else if (E.What == Tide::Cue::Leak && E.Type >= 0 && E.Type < Tide::Riders && (Leaks[E.Type] += Tide::Visitors[E.Type].Leak) >= 0) Say({ TEXT("tank_hit"), 6, .7f });
@@ -347,6 +354,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Gifts = Carry >= 0 ? unsigned(Carry) : Day >= 0 ? 0u : Tide::Earned(AllStars());
 	View = EView::Islands; Ringed = 0; Newest = -1;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken();
+	bUnpacked = false;
 	Game.Begin(Which,Difficulty,Rule,Seed);
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
@@ -369,6 +377,24 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Card = -1;
 }
 
+/** What is heard while the camera is with the tank: fireworks and a song, or the surfers' party. */
+void FTideBoard::Cheer(SMenuScreens& M, float From, float To)
+{
+	const auto Now = [From,To](float At) { return From < At && To >= At; };
+	if (Game.State == Tide::Phase::Won)
+	{
+		if (Now(-4.f)) Play(M,TEXT("music_win"),1,.8f*Tunes);
+		for (int I = 0; I < 7; ++I) if (Now(-3.4f+I*.42f)) Play(M,TEXT("decoy_fireworks"),4,.55f*Loud);
+		if (Now(-3.3f)) Play(M,TEXT("race_crowd_cheer"),3,.6f*Loud);
+		if (const int H = Game.Hired(); H >= 0 && Now(-2.4f)) Say(M,Game.Towers[H].Star,TEXT("boost"));
+	}
+	else
+	{
+		for (int I = 0; I < 4; ++I) if (Now(-3.4f+I*.55f)) Play(M,TEXT("surfer_voice_cheer"),6,.6f*Loud);
+		if (Now(-1.6f)) Play(M,TEXT("music_lose"),1,.8f*Tunes);
+	}
+}
+
 void FTideBoard::Update(SMenuScreens& M, float Dt)
 {
 	Mix(Dt);
@@ -379,7 +405,9 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Greets >= 0) { Say(M,Greets,TEXT("start")); Greets = -1; Spoke = 5; }
 	Spoke -= Dt; Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
 	// In the real world the last one falls before the page comes, so it begins below zero.
-	Ended = Game.Finished() ? Ended + Dt : Eye && !bThrough ? -1.8f : 0.f;
+	const float Before = Ended;
+	Ended = Game.Finished() ? Ended + Dt : Eye && !bThrough ? -4.2f : 0.f;
+	if (Game.Finished() && Ended < .5f) Cheer(M,Before,Ended);
 	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Lost.Len() ? "Retry" : "Again"); // the page is there now
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
 	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
@@ -497,6 +525,7 @@ void FTideBoard::Place(SMenuScreens& M)
 		Remember(Was); Selected = I; bMerge = false;
 		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); M.Sound(TEXT("unlock_new")); Keep();
 	}
+	else if (const Tide::Parcel* Box = Crate(Cursor); Box && Tool < 0) Send(M,Box->Pos);
 	else if (Here >= 0 && !(Tool >= 0 && Game.Towers[Here].Star >= 0)) { Selected = Here; Tool = -1; M.Sound(TEXT("ui_click"),3); }
 	else if (Tool >= 0)
 	{
@@ -509,6 +538,12 @@ void FTideBoard::Place(SMenuScreens& M)
 	// With the driver chosen, a place on the ground is where to drive.
 	else if (Game.Valid(Selected) && Game.Towers[Selected].Star >= 0) Send(M,Cursor);
 	else Selected = -1;
+}
+
+const Tide::Parcel* FTideBoard::Crate(Tide::Point P) const
+{
+	for (const Tide::Parcel& X : Game.Parcels) if (Tide::Distance(X.Pos,P) < 58) return &X;
+	return nullptr;
 }
 
 void FTideBoard::Send(SMenuScreens& M, Tide::Point To)
@@ -632,10 +667,12 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	Percent(TEXT("Tower damage"),"TideDamage",Settings.Damage);
 	Percent(TEXT("How much the special squares give"),"TideSquares",Settings.Squares);
 	Percent(TEXT("How hard the driver's car hits"),"TideRam",Settings.Ram);
+	Percent(TEXT("How much the crates from the sky hold"),"TideParcels",Settings.Parcels);
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,60,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);
 	Percent(TEXT("Loudness of towers and surfers"),"TideLoud",Loud);
 	Percent(TEXT("Loudness of the music here"),"TideTunes",Tunes);
+	Percent(TEXT("Loudness of the sea around the island"),"TideSurf",Surf);
 	P.Action(TEXT("Go to that wave on the board"),[] { if (auto* B = Live; B && !B->bSetup) { B->Game.Skip(Jump); B->bPaused = false; } });
 	P.Choice(TEXT("Rider to try"),NAME_None,[] { TArray<FString> Names; for (const Tide::Visitor& V : Tide::Visitors) Names.Add(UTF8_TO_TCHAR(V.Name)); return Names; },[] { return Whom; },[](int32 V) { Whom = V; });
 	P.Number(TEXT("How many of them"),TEXT(""),NAME_None,1,1,120,0,[] { return double(Crowd); },[](double V) { Crowd = int(V); }).Starts(20);
@@ -645,6 +682,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Action(TEXT("Meet the towers one at a time again"),[] { bAll = false; if (auto* B = Live) { B->Crew = 1; B->Fresh = -1; B->Page = 0; B->Write(); } });
 	P.Action(TEXT("Explain every rider again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
+	P.Action(TEXT("Drop a crate from the sky"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Drop(); });
 	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = 30; });
 	ShelfTuning(P);
 }

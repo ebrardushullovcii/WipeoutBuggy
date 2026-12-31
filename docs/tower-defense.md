@@ -1,6 +1,6 @@
 # Tower defense
 
-**Being built by agents since 30 December 2026. Hidden until it's worth showing.** A mode of its own in the same game: a small island from above, no car, and surfers who follow one path to the tank. It uses the game's towers, surfers, bosses and merged towers, with its own prices and numbers. The usual rounds and races know nothing of it.
+**Being built by agents since 30 December 2026. Hidden until it's worth showing.** A mode of its own in the same game: a small island from above, surfers who follow one path to the tank, and a driver who runs them over, by himself or with you at the wheel. It uses the game's towers, surfers, bosses and merged towers, with its own prices and numbers. The usual rounds and races know nothing of it.
 
 **It's shown in the real world,** in a level of its own (`/Game/Maps/Tide`, made by `Import-Art.ps1 -Only tide`). The rules (`Tide::Match`) run on a board of 1920 by 1080, one unit of it is 12 cm. `TideWorld` holds the camera, the rings and placing, `TideLand` builds the island with the coast's paint, plants and sea, and `TideCrew` moves the game's own towers, tank and surfers. Without that level, and in the browser, the board is painted flat.
 
@@ -11,6 +11,14 @@
 **Hits, kills and big moves:** `TideCrew::ShowCues` looks at what the match has just reported (`Match::Effects`) and shows it with the game's own picture strips, stars, light beams and rings: a pop and stars for everybody beaten, what heroes throw, a leap with a turn for their abilities, a column of light and a ring for every ability, explosions and lightning where they strike, and a red glow under bosses. The camera is hundreds of metres away, so `AFxStrips::Reach` lets strips play that far, and `AFxStrips::Bigger` and `UPuffField::Bigger` enlarge them. Both are 1 in every round and race. When a boss comes ashore, `TideShelf` shows a sign with their name and plays their own entrance.
 
 **Films:** `-MenuTest=tideshow -TidePart=1` films a small wave, `2` a thick one and `3` a boss, with `-MenuVideo`, `-FFmpeg` and `-TideNotes`. `harness/tide/score.py` adds the sounds afterwards.
+
+**You come with a driver, and he really drives.** One driver per game, free and there from the start; another one may take over until the first wave. Choose him and click the ground, or right-click anywhere, and he goes there round water and towers and straight through whoever is in the way. **Drive** (your own key for build mode, B at first) puts you behind the wheel in the middle of a wave, with the keys you drive with everywhere: gas, brake, steering, boost, both items for his tricks, trick for the Backwash. Time then runs at normal speed. The same key or Esc goes back up. `TideHeroes` holds how the car moves (`Route`, `Drive`, `Steer`), `TideWheel` the keys and what is on the screen, `ATideWorld::Follow` the camera behind it. Towers between camera and car turn see-through. Medium and Hard surfers got about a tenth more health for it.
+
+**Crates fall from the sky,** one in every wave after the first, never close to the car. Click one or drive there. In it are XP, eight seconds in which every tower is twice as fast, or a third of the Backwash. It waits 45 seconds of a wave, and hops before it goes. The rule "No mercy" has none.
+
+**A game is a day.** It starts around noon, the sun wanders on after each wave, and in the last one it nearly touches the sea. In a game that never ends the days come and go. The sun stands still during a wave, so shadows cost no more than before.
+
+**How it ends:** the camera goes to the tank. A win has fireworks, and driver and towers jump. After a defeat the tank bursts with all of its water, and the surfers cheer. Then the page comes. `-MenuTest=tideisles -TideEnds` shows the day and both ends, `-TideWheel` a drive and a crate, `-TideFight` real fights, all best with `-UseFixedTimeStep -FPS=15` on a computer without a graphics card.
 
 **What tells the player what a tower does** is in `TideCard.cpp`, made like build mode in the rounds and with the same signs. Pointing at a tower in the tray shows one sentence, four bars and what both sides become. Choosing one that stands shows both next steps side by side: cream is what it has, gold what comes on top, red what gets lost. Point at a number below to look further ahead. The wave board puts the sign that beats them under everybody who comes.
 
@@ -32,6 +40,8 @@
 | Undo, until the wave begins | Z | LT |
 | Goal: a later step the tower buys by itself | Click the step on its card | not yet |
 | Look closer, and back | Mouse wheel | not yet |
+| Send the driver, or to a crate | Right click, or click with him chosen. Click a crate | X |
+| Take the wheel, and back | Drive, or your key for build mode | Y with no tower chosen |
 | Next ability that is ready | G, or its button on the island | Right stick up |
 | Whom a tower aims at | T | Right stick down |
 | Merge, sell | M, Delete | Y, right stick pressed |
@@ -48,7 +58,7 @@
 - **Fifteen towers with two paths of six.** One path goes to 6, the other stops at 2, so a tower is one thing or the other. The steps have the names the game already uses. What a step did for the car now does something for the towers around. The last steps are mostly abilities the player sets off.
 - **Merging** needs three upgrades on each of two neighbours and 250 XP. The merged tower keeps both weapons with their own steps, frees a place, and has one trick of its own every few seconds.
 - **Nineteen kinds of surfers, ten bosses.** Hits are made of water, cold, wind, lightning, blows, spines or heat, and every surfer is weak or tough against some of it. Armour takes a fixed bite out of every hit, so it's bad news for many small ones. Flyers need a tower that reaches up, the one in the box has to be found first, and some put towers to sleep, which Max Volume prevents. Holding or pushing the same surfer again works less each time.
-- **Heroes** are the drivers, one per game. They get better after every wave, learn a trick at level 4 and one at 8, and can't be bought better. Kevin copies another one, a different one each time.
+- **Heroes** are the drivers, one per game and free. They get better after every wave, learn a trick at level 4 and one at 8, and can't be bought better. Kevin copies another one, a different one each time.
 - **Twelve special rules** for a whole game: less pay, all XP at the start, no breaks, bigger big ones, faster surfers, boxes, more bosses, eight towers at most, only some towers (three kinds), and one life.
 - **The game of the day** is the same for everybody: an island, a difficulty and a special rule that follow from the date. Random line-ups won between 4 and 48 of 48 games on each of the first 24 days, so none was impossible.
 - **Twelve souvenirs** (their own page on the island page, and a line in F1 for all or none) come with 2 to 90 stars and then help a little in every game: some XP, two more lives, wet surfers who stay wet, or a life ring that saves the tank once. All together they lift random line-ups on Hard from about a third to about three quarters of the games, so Hard gets friendlier the more of the mode somebody has finished. The game of the day goes without them, and counts how many days in a row somebody won.
