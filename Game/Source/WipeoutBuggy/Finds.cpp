@@ -182,23 +182,24 @@ bool AFinds::IsTaken(const FVector2f& At, float Pad) const
 		const float T = L2 > 1e-4f ? FMath::Clamp(FVector2f::DotProduct(At - A, AB) / L2, 0.f, 1.f) : 0.f;
 		return FVector2f::DistSquared(At, A + AB * T) < FMath::Square(Reach);
 	};
+	static const FName N_Sandcastle("Sandcastle"), N_Wheel("Wheel"), N_GoldenDuck("GoldenDuck"), N_DuckPond("DuckPond"), N_LeapOfShame("LeapOfShame"), N_CartWheel("CartWheel"), N_Gnorman("Gnorman");
 	for (const FFindSpot& S : Spots)
 	{
-		if (S.Kind == "Sandcastle") { if (Far2(S.At) < FMath::Square((S.bMarker ? 1800.f : 1600.f) + Pad)) return true; }
-		else if (S.Kind == "Wheel")
+		if (S.Kind == N_Sandcastle) { if (Far2(S.At) < FMath::Square((S.bMarker ? 1800.f : 1600.f) + Pad)) return true; }
+		else if (S.Kind == N_Wheel)
 		{
 			const FVector2f Mid(S.At.X, S.At.Y), Way(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw)));
 			if (FVector2f::DistSquared(At, Mid) < FMath::Square(700.f + Pad) || NearSeg(Mid, Mid + Way * 1400.f, 400.f + Pad)) return true;
 		}
-		else if (S.Kind == "GoldenDuck") { if (Far2(S.At) < FMath::Square(300.f + Pad)) return true; }
-		else if (S.Kind == "DuckPond") { if (Far2(S.At) < FMath::Square(550.f + Pad)) return true; }
-		else if (S.Kind == "LeapOfShame")
+		else if (S.Kind == N_GoldenDuck) { if (Far2(S.At) < FMath::Square(300.f + Pad)) return true; }
+		else if (S.Kind == N_DuckPond) { if (Far2(S.At) < FMath::Square(550.f + Pad)) return true; }
+		else if (S.Kind == N_LeapOfShame)
 		{
 			const FVector2f Mid(S.At.X, S.At.Y), Way(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw))), Side(-Way.Y, Way.X);
 			if (NearSeg(Mid - Way * 1200.f, Mid, 500.f + Pad) || FVector2f::DistSquared(At, Mid + Side * 700.f - Way * 200.f) < FMath::Square(350.f + Pad)) return true;
 		}
-		else if (S.Kind == "CartWheel") { if (Far2(S.At) < FMath::Square(300.f + Pad)) return true; }
-		else if (S.Kind == "Gnorman") { if (Far2(S.At) < FMath::Square(350.f + Pad)) return true; }
+		else if (S.Kind == N_CartWheel) { if (Far2(S.At) < FMath::Square(300.f + Pad)) return true; }
+		else if (S.Kind == N_Gnorman) { if (Far2(S.At) < FMath::Square(350.f + Pad)) return true; }
 	}
 	for (const FHoop& H : Hoops) if (Far2(H.At.GetLocation()) < FMath::Square(600.f + Pad)) return true;
 	if (bJury && Far2(Jury.GetLocation()) < FMath::Square(750.f + Pad)) return true;

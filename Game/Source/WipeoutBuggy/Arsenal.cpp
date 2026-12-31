@@ -1,4 +1,5 @@
 #include "Arsenal.h"
+#include "PhoneCpu.h"
 #include "FrameBlackBox.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GlareAct.h"
@@ -439,6 +440,11 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 	const int32 CellI = FMath::FloorToInt(GridX), CellJ = FMath::FloorToInt(GridY);
 	OutFx = GridX - CellI;
 	OutFy = GridY - CellJ;
+	const bool bLightQ = FPhoneCpu::Queries();
+	if (bLightQ && Crowd && Crowd->Grid.HeightQuad(CellI, CellJ, FromZ, 140.f, OutH00, OutH10, OutH01, OutH11))
+	{
+		return;
+	}
 	FGroundHeights* LevelHeightsPtr = Level == LastFloorLevel ? LastFloorPtr : nullptr;
 	if (!LevelHeightsPtr)
 	{
@@ -463,7 +469,8 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 		float Found[3];
 		bool bAllHit = true;
 		float MaxHit = -1e30f;
-		for (int32 RayIdx = 0; RayIdx < 3; ++RayIdx)
+		const int32 RayCount = bLightQ ? 1 : 3;
+		for (int32 RayIdx = 0; RayIdx < RayCount; ++RayIdx)
 		{
 			// Two equal heights settle the median. We still need the third hit
 			// when it could change which lower levels get warmed below.
@@ -488,6 +495,7 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 				bAllHit = false;
 			}
 		}
+		if (bLightQ) Found[1] = Found[2] = Found[0];
 		const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
 		LevelHeights.Add(CX, CY, Mid);
 		// Every lower level whose Top lies strictly above MaxHit (by >=5 cm) traversed proven empty air on all 3 rays and must yield the exact same Mid.

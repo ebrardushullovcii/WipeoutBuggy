@@ -1,5 +1,6 @@
 // The weapons' floor below bridges and roofs.
 #include "Arsenal.h"
+#include "PhoneCpu.h"
 #include "Engine/World.h"
 
 namespace
@@ -36,7 +37,9 @@ float AArsenal::FloorUnder(int32 X, int32 Y, float Deck) const
 	// The same three points off the grid as for the level, and again the middle one counts.
 	static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
 	float Found[3];
-	for (int32 i = 0; i < 3; ++i)
+	const bool bLightQ = FPhoneCpu::Queries();
+	const int32 RayCount = bLightQ ? 1 : 3;
+	for (int32 i = 0; i < RayCount; ++i)
 	{
 		// The median is fixed if both samples agree, including two misses.
 		if (i == 2 && Found[0] != 0.f && Found[0] == Found[1]) { Found[2] = Found[0]; break; }
@@ -58,6 +61,7 @@ float AArsenal::FloorUnder(int32 X, int32 Y, float Deck) const
 			From = Here - 5.f;
 		}
 	}
+	if (bLightQ) Found[1] = Found[2] = Found[0];
 	const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
 	const bool bFloor = Mid < Deck - 1.f;
 	FloorsUnder.Add(Key, bFloor ? Mid : NoFloor);
