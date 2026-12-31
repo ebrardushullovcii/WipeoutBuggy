@@ -123,7 +123,7 @@ void SMenuScreens::Choices(FPainter& P)
 	if (!R) { ListOf = NAME_None; return; }
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
 	const int32 Many = R->Options.Num(), Columns = Many > 20 ? 3 : Many > 8 ? 2 : 1, Rows = FMath::DivideAndRoundUp(Many, Columns);
-	const float Wide = Columns > 1 ? 340.f : 460.f, High = FMath::Min(78.f, (H - 300.f) / Rows);
+	const float Wide = Columns > 1 ? 340.f : 460.f, High = FMath::Min(Fingers::Used() ? 112.f : 78.f, (H - (Fingers::Used() ? 260.f : 300.f)) / Rows);
 	const FVector2f Size(FMath::Max(Columns * Wide + 80.f, 560.f), Rows * High + 240.f), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);
 	P.Text(R->Label, { At.X + Size.X * .5f, At.Y + 32 }, EFont::Sign, 48, Mustard, EAlign::Center);
@@ -367,9 +367,10 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 		P.Text(R.Label, A + FVector2f(26, 10), EFont::ExtraBold, 36, Cream);
 		{
 			const float Room = X - A.X - 56.f;
-			float Px = 26.f;
-			while (Px > 19.f && LineCount(What, Room, Font(EFont::Bold, Px)) > 2) Px -= 1.f;
-			P.Wrapped(What, A + FVector2f(26, LineCount(What, Room, Font(EFont::Bold, Px)) > 1 ? 52 : 58), Room, EFont::Bold, Px, Hex(0xC9D2D6), 1.02f);
+			float Px = 27.f;
+			if (LineCount(What, Room, Font(EFont::Bold, Px)) > 1) Px = 23.f;
+			while (Px > 18.f && LineCount(What, Room, Font(EFont::Bold, Px)) > 2) Px -= 1.f;
+			P.Wrapped(What, A + FVector2f(26, LineCount(What, Room, Font(EFont::Bold, Px)) > 1 ? 51 : 58), Room, EFont::Bold, Px, Hex(0xC9D2D6), 1.02f);
 		}
 		const int32 V = Wanted(R.Key);
 		if (R.IsSlider())

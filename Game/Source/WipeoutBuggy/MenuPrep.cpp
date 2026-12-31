@@ -539,7 +539,7 @@ void SMenuScreens::PhoneMap(FPainter& P)
 			P.Layer = Q.Layer;
 			Add(Id, { X, MapY }, Card, [this, i] { ShownMap = i; ShownRace = NAME_None; Next(); }, true);
 		}
-		if (!Races[n].IsNone())
+		if (!Races[n].IsNone() && !(bRace && X + Card.X > InfoX)) // beside an open race its button needs that place
 		{
 			FPainter Q = P.Group({ X, RaceY }, { 240, 206 }, Big, 0.f, { 0, 0 });
 			const bool bWas = bUnder;
@@ -792,7 +792,7 @@ void SMenuScreens::PhoneTowers(FPainter& P)
 		const FString Says = T ? FString(T->Title) : i < Room ? FString(TEXT("Free")) : Stars > 0 && Me().Stars() >= Stars ? FString(TEXT("Next round")) : FString::Printf(TEXT("%d %s"), Stars, Stars == 1 ? TEXT("star") : TEXT("stars"));
 		Fitted(P, Says, At + FVector2f(Wide * .5f, 134), Wide - 12, EFont::ExtraBold, 28, T || i < Room ? Cream : Mustard, EAlign::Center);
 	}
-	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 14 - GoWide, Top }, { GoWide, 122 }, bNone ? FString(TEXT("Pick a tower")) : FString::Printf(TEXT("Start on %s!"), *FGameData::Get().LevelName(Pick.Difficulty)), 42, [this] { Next(); }, nullptr, true);
+	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 14 - GoWide, Top + 14 }, { GoWide, 122 }, bNone ? FString(TEXT("Pick a tower")) : FString::Printf(TEXT("Start on %s!"), *FGameData::Get().LevelName(Pick.Difficulty)), 42, [this] { Next(); }, nullptr, true);
 
 	// One line about the tower that was touched last.
 	const int32 Count = UE_ARRAY_COUNT(TowerFaces);
