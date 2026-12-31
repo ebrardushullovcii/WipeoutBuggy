@@ -337,6 +337,7 @@ void FRaceSettings::Pad(const FPainter& P, FVector2f At, float Width, const TCHA
 	const FVector2f Size(Width, Width * 722.f / 1040.f);
 	P.Image(TEXT("gamepad"), At, Size);
 	if (Lit) P.Image(FString(TEXT("gamepad-lit-")) + Lit, At, Size, FLinearColor(1, 1, 1, FGameSettings::Live.bCalm ? 1.f : .7f + .3f * FMath::Cos(Now * 7.0)));
+	SettingsDiagram::Symbols(P,At,Width,Lit);
 }
 
 void FRaceSettings::Keyboard(const FPainter& P, FVector2f At, const FString& Lit) const

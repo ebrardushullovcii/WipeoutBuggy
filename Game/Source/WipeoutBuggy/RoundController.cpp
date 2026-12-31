@@ -399,7 +399,7 @@ void ARoundController::LookAround(bool bMayLook)
 	const FGameSettings& Set = FGameSettings::Get();
 	Car->View.bAiming = Round->Items() && Round->Items()->IsAiming();
 	Car->View.bCrowdKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Watch, false)) || IsInputKeyDown(Set.KeyOf(EAct::Watch, true)) || (Set.KeyOf(EAct::Watch, FGameSettings::Mouse).IsValid() && IsInputKeyDown(Set.KeyOf(EAct::Watch, FGameSettings::Mouse))));
-	// The mouse wheel always looks behind, like the other two mouse buttons always throw.
+	// The optional mouse shortcut follows the same binding as the driving HUD.
 	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || (Set.KeyOf(EAct::Behind, FGameSettings::Mouse).IsValid() && IsInputKeyDown(Set.KeyOf(EAct::Behind, FGameSettings::Mouse))));
 	const bool bLook = bMayLook && (!Car->View.bAiming || LooksWhileAiming());
 	// The car may take a frame longer to look, so points add up until it does.
