@@ -95,7 +95,9 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 	SignsNow = FVector2f(224.f, Round->Crowd()->Boss() ? Under + 72.f : Under);
 
 	// ---- top right: left of the two buttons
-	for (const float MapX : { FMath::Min(W - 600.f, Right - 448.f), Right - 210.f, Left + 400.f })
+	float Beside = Right; // the left edge of whatever buttons are up there
+	for (const FBox2f& B : Thumbs) if (B.Min.Y / Px < Top + 180.f && B.Min.X / Px > W * .5f) Beside = FMath::Min(Beside, B.Min.X / Px);
+	for (const float MapX : { Beside - 224.f, Right - 210.f, Left + 400.f })
 	{
 		if (FSpeedLab::bHideHudMinimap || !IsFree({ MapX, Top + 2.f }, { 210.f, 175.f })) continue;
 		Put({ W - 380.f, 28.f }, { MapX, Top + 2.f }, .6f, .6f, [this](const FPainter& Q) { Minimap(Q); });
