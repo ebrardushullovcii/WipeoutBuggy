@@ -269,6 +269,10 @@ private:
 		auto end() { return Ptr->end(); }
 		auto begin() const { return Ptr->begin(); }
 		auto end() const { return Ptr->end(); }
+		template <class Pred> bool ContainsByPredicate(Pred&& P) const { return Ptr->ContainsByPredicate(Forward<Pred>(P)); }
+		template <class Pred> auto FindByPredicate(Pred&& P) const { return Ptr->FindByPredicate(Forward<Pred>(P)); }
+		template <class Pred> int32 IndexOfByPredicate(Pred&& P) const { return Ptr->IndexOfByPredicate(Forward<Pred>(P)); }
+		template <class Pred> TArray<FSurfer*> FilterByPredicate(Pred&& P) const { return Ptr->FilterByPredicate(Forward<Pred>(P)); }
 		operator TArray<FSurfer*>() const { return *Ptr; }
 	};
 	FNearList Near(const FVector2f& At, float Radius, const FShot& W);
