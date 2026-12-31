@@ -223,6 +223,7 @@ void ARoadTrip::Tick(float Dt)
 	MomentDraw();
 	Effects->Draw();
 	Sounds->Follow(Safe);
+	FaceBoss(Safe);
 	Beat.Hide(*Surfers);
 	if (IsOver() || bAtFinish)
 	{

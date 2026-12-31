@@ -169,5 +169,6 @@ void ARoadTrip::ChangeLand(float Dt)
 	Buggy->SetThrough(Through);
 	if (const int32 Trees = Ground->TakeKnocked()) Buggy->AddBoost(Trees * TripSettings::Knock);
 	Weapons->BallCap = TripSettings::Ball * .5f;
+	Weapons->PlainStorms = TripSettings::Storms;
 	StopStep(Dt);
 }

@@ -135,6 +135,8 @@ public:
 	static inline float BallLargest = 5.5f;
 	/** A smaller limit for this drive alone, in metres from the middle. Zero is none. */
 	float BallCap = 0.f;
+	/** How strong a tornado beyond those with a model is drawn. A mode where they all circle the car turns it down, or they hide everything. */
+	float PlainStorms = 1.f;
 	float BallMost() const { return BallCap > 0.f ? FMath::Min(BallCap, BallLargest) : BallLargest; }
 	/** How the whale drop comes, to compare. 0: she jumps from one whirlpool into another, 1: she falls and takes a bow, 2: like 1, but as big and strong as on 23 December. */
 	static inline int32 WhaleVersion = 0;

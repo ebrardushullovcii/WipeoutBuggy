@@ -124,6 +124,24 @@ void ARoadTrip::MomentDraw() const
 	}
 }
 
+void ARoadTrip::FaceBoss(float Dt)
+{
+	float Want = 0.f;
+	const FTransform Cam = Buggy->CameraPlace();
+	const float Wide = Buggy->CameraFov() * .5f, High = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Wide)) * 9.f / 16.f));
+	for (const FSurfer& S : Surfers->Surfers)
+	{
+		FTransform Head;
+		if (S.bDead || !S.Info->bBoss || !Surfers->Hat(S, Head)) continue;
+		const FVector To = Head.GetLocation() + FVector(0., 0., 150.) - Cam.GetLocation();
+		const double Far = To.Size2D();
+		if (Far > 7000. || Far < 300. || FMath::Abs(FMath::FindDeltaAngleDegrees(Cam.Rotator().Yaw, To.Rotation().Yaw)) > Wide + 4.) continue;
+		const float Up = float(FMath::RadiansToDegrees(FMath::Atan2(To.Z, Far))), Usual = float(Cam.Rotator().Pitch) - Buggy->LookUp;
+		Want = FMath::Max(Want, Up - High * .7f - Usual); // the top seventh of the picture is his health bar's
+	}
+	Buggy->LookUp = FMath::FInterpTo(Buggy->LookUp, FMath::Clamp(Want, 0.f, TripSettings::BossLookUp), Dt, Want > Buggy->LookUp ? 2.5f : 1.2f);
+}
+
 float ARoadTrip::Pace() const { return Moment.SlowLeft > 0.f && !IsOver() && !bAtFinish ? SlowPace : 1.f; }
 
 void ARoadTrip::BeatBoss()
