@@ -8,7 +8,7 @@
 
 namespace RaceSpectators
 {
-	enum { Snow, Airport, Sand };
+	enum { Snow, Airport };
 	struct FShow
 	{
 		FName Course, Key;
@@ -19,8 +19,7 @@ namespace RaceSpectators
 	};
 	static FShow Shows[] = {
 		{ "BlackRun", "RacePenguinSlide", TEXT("Penguins race to the ice bridge"), TEXT("pieces-Ship.json"), 1025.f, 1250.f },
-		{ "FinalBoardingCall", "RacePigeonFlight", TEXT("Pigeons fly with hand luggage"), TEXT("pieces-Airport.json"), 1360.f, 1730.f },
-		{ "SaltRush", "RaceCrabWave", TEXT("The crabs do the wave"), TEXT("props.json"), 918.f, 1170.f }
+		{ "FinalBoardingCall", "RacePigeonFlight", TEXT("Pigeons fly with hand luggage"), TEXT("pieces-Airport.json"), 1360.f, 1730.f }
 	};
 
 	static ARaceDirector* RaceIn(const UWorld* W)
@@ -59,7 +58,6 @@ namespace RaceSpectators
 	}, [](UWorld* W) { return SceneIn(W) != INDEX_NONE; });
 
 	constexpr int32 Sleds = 6, Steps = 8;
-	static float CrabAt(int32 i) { return i == 7 ? 1072.f : 1000.f + 9.f * i; }
 }
 
 ARaceSpectators::ARaceSpectators()
@@ -104,18 +102,14 @@ bool ARaceSpectators::Prepare()
 		// The snow falls away just before the bridge. Sample each run only once, at load time.
 		for (int32 i = 0; i < Sleds; ++i)
 			for (int32 k = 0; k <= Steps; ++k)
-				if (!Foot(1056.f + 12.f * i + 2.f * k, 17.5f, false)) return false;
+				if (!Foot(1056.f + 12.f * i + 2.f * k, 17.5f)) return false;
 		return true;
 	case Airport: return Load("Pigeon");
-	case Sand:
-		if (!Load("Crab") || !Load("CrabKing")) return false;
-		for (int32 i = 0; i < 8; ++i) if (!Foot(CrabAt(i), i == 7 ? -24.f : -19.7f, true)) return false;
-		return true;
 	default: return false;
 	}
 }
 
-bool ARaceSpectators::Foot(float Station, float Side, bool bFaceRoad)
+bool ARaceSpectators::Foot(float Station, float Side)
 {
 	if (FMath::Abs(Side) < Course->HalfAt(Station) + 5.f) return false;
 	FVector Way;
@@ -123,7 +117,6 @@ bool ARaceSpectators::Foot(float Station, float Side, bool bFaceRoad)
 	FHitResult Hit;
 	if (!GetWorld()->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 400), At - FVector(0, 0, 500),
 		FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(RaceSpectators), true)) || Hit.ImpactNormal.Z < .85) return false;
-	if (bFaceRoad) Way = Course->At(Station - 10.f) - At;
 	Feet.Add(FTransform(FRotationMatrix::MakeFromZY(Hit.ImpactNormal, Way).ToQuat(), Hit.ImpactPoint));
 	return true;
 }
@@ -153,7 +146,6 @@ void ARaceSpectators::Tick(float Dt)
 		{
 		case Snow: Penguins(Here, Clock); break;
 		case Airport: Pigeons(Here, Clock); break;
-		case Sand: Crabs(Here, Clock); break;
 		}
 	}
 	Art.End();
@@ -206,24 +198,5 @@ void ARaceSpectators::Pigeons(float Here, float Clock)
 		const FQuat Turn = FRotationMatrix::MakeFromYZ(Way, FVector::UpVector).ToQuat();
 		const float Fade = FMath::SmoothStep(0.f, .55f, T) * (1.f - FMath::SmoothStep(8.f, 9.f, T));
 		Art.Put("Pigeon", FTransform(Turn, At, FVector(2.65)), "Pigeon_Fly", T + i * .074f, &Memo[i], Fade);
-	}
-}
-
-void ARaceSpectators::Crabs(float Here, float Clock)
-{
-	using namespace RaceSpectators;
-	for (int32 i = 0; i < 8; ++i)
-	{
-		// The king at the far end sends the wave back along the line.
-		const float Out = (Here - (CrabAt(i) - 65.f)) / 30.f;
-		const float Back = (Here - (1028.f + (7 - i) * 3.f)) / 26.f;
-		const float T = Back >= 0.f && i != 7 ? Back : Out;
-		const bool bCheer = T >= 0.f && T < 1.f;
-		const bool bKing = i == 7;
-		FTransform Pose = Feet[i];
-		Pose.SetScale3D(FVector(bKing ? 4. : 3.6));
-		const FName Piece = bKing ? "CrabKing" : "Crab";
-		const FName Clip = bKing ? (bCheer ? "King_Cheer" : "King_Hold") : (bCheer ? "Crab_Cheer" : "Crab_Hold");
-		Art.Put(Piece, Pose, Clip, bCheer ? T : Clock + i * .11f, &Memo[i]);
 	}
 }

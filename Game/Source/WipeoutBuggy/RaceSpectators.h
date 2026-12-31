@@ -24,14 +24,13 @@ private:
 	UPROPERTY() TObjectPtr<ARaceDirector> Race;
 	TWeakObjectPtr<const ARaceTrack> Course;
 	FPropArt Art;
-	FPropMemo Memo[8];
+	FPropMemo Memo[6];
 	int32 Scene = INDEX_NONE, Run = INDEX_NONE;
 	bool bDrew = false;
 	float Started = -1.f;
 	TArray<FTransform> Feet;
 	bool Prepare();
-	bool Foot(float Station, float Side, bool bFaceRoad);
+	bool Foot(float Station, float Side);
 	void Penguins(float Here, float Clock);
 	void Pigeons(float Here, float Clock);
-	void Crabs(float Here, float Clock);
 };
