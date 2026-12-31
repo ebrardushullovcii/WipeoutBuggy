@@ -560,7 +560,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Book: My->Book(P); break;
 	default: break;
 	}
-	if (bUnder && Fingers::Has()) { My->PhoneSheetFor(true); const int32 Above = P.Layer; P = PhonePainter(All); P.Layer = Above + 1; }
+	if (bUnder && Fingers::Has()) { My->PhoneSheetFor(true); P.Geo = PhonePainter(All).Geo; ++P.Layer; }
 	My->bUnder = false;
 	if (bAsking) My->Question(P);
 	else if (bCredits) My->Credits(P);
