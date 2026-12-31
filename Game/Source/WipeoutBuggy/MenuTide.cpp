@@ -111,7 +111,7 @@ void AMenuTest::FillTide()
 			{ TEXT("move"), 1.f, Keys(EKeys::Gamepad_DPad_Down, 8), [On] { return On() && On()->bStick && On()->Cursor.Y > 500; } },
 			{ TEXT("built"), 2.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Game.Towers.size() == 1; } },
 			{ TEXT("chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Selected == 0; } },
-			{ TEXT("upgrade"), 1.f, [this, On] { if (On()) On()->Game.Coins += 500; Press(EKeys::Gamepad_FaceButton_Left); }, [On] { return On() && On()->Game.Towers.size() && On()->Game.Towers[0].A == 1; } },
+			{ TEXT("upgrade"), 1.f, [this, On] { if (On()) On()->Game.Coins += 500; Press(EKeys::Gamepad_LeftShoulder); }, [On] { return On() && On()->Game.Towers.size() && On()->Game.Towers[0].A == 1; } },
 			{ TEXT("wave"), 2.f, Keys(EKeys::Gamepad_Special_Right, 1), [On] { return On() && On()->Game.State == Tide::Phase::Running; } },
 			{ TEXT("fast"), 1.f, Keys(EKeys::Gamepad_LeftThumbstick, 1), [On] { return On() && On()->Speed == 2; } },
 			{ TEXT("nothing_chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Right, 1), [On] { return On() && On()->Selected < 0; } },
@@ -131,6 +131,16 @@ void AMenuTest::FillTide()
 			Press(EKeys::LeftMouseButton);
 		});
 	};
+	/** A button by its name, wherever the page has it. */
+	const auto Tap = [this](FName Id)
+	{
+		return TFunction<void()>([this, Id]
+		{
+			const FVector2f At = Menu->Spots.MiddleOf(Id);
+			Then([this, At] { Menu->MouseMoved(At * Player->ViewScale() * Menu->Fit); });
+			Press(EKeys::LeftMouseButton);
+		});
+	};
 	const auto Count = [this,Open](int N) { return TFunction<bool()>([this,Open,N] { return Open() && int(Menu->Defense->Game.Towers.size()) == N; }); };
 	Stops = {
 		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title && Menu->Spots.MiddleOf("Modes").X>0; } },
@@ -138,20 +148,20 @@ void AMenuTest::FillTide()
 		{ TEXT("island"), 1.8f, Go("TowerDefense"), Open },
 		{ TEXT("board"), 1.1f, Go("StartTide"), Count(0) },
 		{ TEXT("wallet"), .1f, [this] { Menu->Defense->Game.Coins += 1500; }, Count(0), false },
-		{ TEXT("pick"), .7f, Click(1592,189), Open },
+		{ TEXT("pick"), .7f, Tap("TideKit0"), Open },
 		{ TEXT("cannon"), 1.3f, Click(385,365), Count(1) },
-		{ TEXT("wave"), 2.3f, Click(1260,62), [this,Open] { return Open() && Menu->Defense->Game.State == Tide::Phase::Running; } },
+		{ TEXT("wave"), 2.3f, Tap("Send"), [this,Open] { return Open() && Menu->Defense->Game.State == Tide::Phase::Running; } },
 		{ TEXT("panel"), .8f, Click(385,365), [this,Open] { return Open() && Menu->Defense->Selected == 0; } },
-		{ TEXT("shoot"), 2.3f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::One); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() && Menu->Defense->Game.Towers[0].A == 3; } },
-		{ TEXT("tray"), .7f, Click(1653,59), Count(1) },
-		{ TEXT("zap"), .7f, Click(1773,373), Count(1) },
+		{ TEXT("shoot"), 2.3f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::Q); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() && Menu->Defense->Game.Towers[0].A == 3; } },
+		{ TEXT("tray"), .7f, Tap("Clear"), Count(1) },
+		{ TEXT("zap"), .7f, Tap("TideKit3"), Count(1) },
 		{ TEXT("lightning"), 2.5f, Click(591,350), Count(2) },
 		{ TEXT("second"), .7f, Click(591,350), [this,Open] { return Open() && Menu->Defense->Selected == 1; } },
-		{ TEXT("power"), 5.8f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::Two); Press(EKeys::Tab); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() == 2 && Menu->Defense->Game.Towers[1].B == 3; } },
+		{ TEXT("power"), 5.8f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::E); Press(EKeys::Tab); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() == 2 && Menu->Defense->Game.Towers[1].B == 3; } },
 		{ TEXT("merge"), 1.f, [this] { Press(EKeys::M); }, Count(2) },
 		{ TEXT("eel"), 3.f, Click(385,365), [this,Open] { return Open() && Menu->Defense->Game.Towers.size()==1 && Menu->Defense->Game.Towers[0].Merge==2; } },
 		{ TEXT("speed"), 3.f, [this] { Press(EKeys::Tab); }, Count(1) },
-		{ TEXT("shore"), 4.f, Click(1630,58), Count(1) }
+		{ TEXT("shore"), 4.f, Tap("Clear"), Count(1) }
 	};
 	Stops.Append({
 		{ TEXT("pause"), .6f, [this] { Press(EKeys::SpaceBar); }, Open },
@@ -177,7 +187,7 @@ void AMenuTest::FillTideTrip()
 	else if (Leg == 2) Stops = {
 		{ TEXT("there"), 6.f, [] {}, [this, In] { return In() && Menu->Defense->bSetup; } },
 		{ TEXT("start"), 3.f, Go("StartTide"), [this, In] { return In() && !Menu->Defense->bSetup; } },
-		{ TEXT("pick"), 2.f, Click(1592, 189), [this, In] { return In() && Menu->Defense->Tool >= 0; } },
+		{ TEXT("pick"), 2.f, [this] { Point("TideKit0"); Press(EKeys::Enter); }, [this, In] { return In() && Menu->Defense->Tool >= 0; } },
 		{ TEXT("built"), 4.f, Click(385, 365), [this, In] { return In() && Menu->Defense->Game.Towers.size() == 1; } },
 		{ TEXT("ask"), 1.f, [this] { Press(EKeys::Escape); }, [this] { return Menu->bAsking; } },
 		{ TEXT("islands_again"), 3.f, [this] { if (Menu->bAsking) Menu->Answer(true); }, [this, In] { return In() && Menu->Defense->bSetup; } },
@@ -225,9 +235,7 @@ void AMenuTest::FillTideGame(bool bWin)
 			if (G.Coins >= Tide::Kits[Next.Kind].Cost)
 			{
 				if (D->Selected >= 0) { Press(EKeys::Escape); return; }
-				if (D->Page != Next.Kind / 8) { Click(1693, 978); return; }
-				const int Place = Next.Kind % 8;
-				if (D->Tool != Next.Kind) Click(1595 + Place % 2 * 195, 200 + Place / 2 * 196);
+				if (D->Tool != Next.Kind) { const FVector2f At = Menu->Spots.MiddleOf(*FString::Printf(TEXT("TideKit%d"), Next.Kind)); Then([this, At] { Menu->MouseMoved(At * Player->ViewScale() * Menu->Fit); }); Press(EKeys::LeftMouseButton); }
 				else Click(Next.X, Next.Y);
 				return;
 			}
@@ -241,7 +249,7 @@ void AMenuTest::FillTideGame(bool bWin)
 			if (G.Coins >= Price)
 			{
 				if (D->Selected != Which) { Click(G.Towers[Which].Pos.X, G.Towers[Which].Pos.Y); return; }
-				Press(Path ? EKeys::Two : EKeys::One); ++*Bought;
+				Press(Path ? EKeys::E : EKeys::Q); ++*Bought;
 				return;
 			}
 		}
@@ -385,6 +393,42 @@ void AMenuTest::FillTideFilm()
 			});
 			return;
 		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideBusy")))
+		{
+			// What has to stay readable: wave 38 with merged towers close together, and every card of the tray and beside a tower.
+			FTideBoard::bAll = true;
+			const auto Pile = [Board]
+			{
+				FTideBoard* D = Board();
+				if (!D) return;
+				Tide::Match& G = D->Game;
+				G.Coins = 1000000;
+				struct FPair { int Kind; Tide::Point At; };
+				static const FPair Pairs[] = { { Tide::Ice, { 300, 372 } }, { Tide::Zap, { 420, 350 } }, { Tide::Cannon, { 560, 366 } }, { Tide::Fan, { 660, 372 } }, { Tide::Whirlpool, { 480, 660 } }, { Tide::Ramp, { 590, 672 } }, { Tide::Light, { 380, 560 } }, { Tide::Crab, { 760, 372 } } };
+				for (const FPair& X : Pairs) if (const int I = G.Build(X.Kind, X.At); I >= 0) for (int K = 0; K < 5; ++K) G.Upgrade(I, 0);
+				for (int I = 0; I < int(G.Towers.size()); ++I) for (int J = 0; J < int(G.Towers.size()); ++J) if (G.Fuse(I, J) >= 0) { I = -1; break; }
+				D->Settings.Health = 3; G.Coins = 640; G.Skip(38); G.Effects.clear(); D->Selected = -1; D->Met = ~0u; D->Card = -1;
+				D->Settings.Invincible = true;
+			};
+			Stops = {
+				{ TEXT("start"), 1.5f, Go("StartTide"), Yes, false },
+				{ TEXT("pile"), 1.5f, Pile, Yes, false },
+				{ TEXT("send"), 1.f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
+				{ TEXT("on"), .5f, On(13), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
+				{ TEXT("wave"), 3.f, [Board] { if (auto* D = Board()) D->bPaused = false; }, Yes },
+				{ TEXT("cardcomes"), 1.f, [Board, Calm] { *Calm = 0; if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) D->Selected = I; }, Ready, false, true },
+				{ TEXT("card"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0) D->Selected = I; } }, Yes },
+				{ TEXT("merged"), 1.f, [Board] { if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge >= 0) D->Selected = I; }, Yes },
+				{ TEXT("tray"), 1.f, [this, Board] { if (auto* D = Board()) D->Selected = -1; Point("TideKit3"); }, Yes },
+				// A new player: one tower, and another one after each wave. A purchase can be taken back.
+				{ TEXT("first"), 1.f, [this, Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->Begin(0, 0); D->Crew = 1; } Point("Send"); }, [Board] { return Board() && !Board()->Open(Tide::Ice); } },
+				{ TEXT("second"), 1.f, [Board] { if (auto* D = Board()) D->Meet(); }, [Board] { return Board() && Board()->Open(Tide::Ice) && !Board()->Open(Tide::Zap); } },
+				{ TEXT("placing"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Pick(Tide::Cannon); D->Cursor = { 760, 372 }; } }, [Board] { return Board() && Board()->Tool == 0; } },
+				{ TEXT("undo"), 1.f, [this, Board] { if (auto* D = Board()) { D->Place(*Menu); if (D->Game.Towers.size() != 1) D->Tool = 99; else Press(EKeys::Z); } }, [Board] { return Board() && Board()->Game.Towers.empty() && Board()->Tool < 0 && Board()->Game.Coins >= 200; } }
+			};
+			return;
+		}
 		if (Name == TEXT("tideisles"))
 		{
 			// Every island in the middle of a wave, one picture each. -TideFrom=3 -TideTo=6 takes only some.
@@ -435,18 +479,18 @@ void AMenuTest::FillTideFilm()
 		{ TEXT("pickisland"), .6f, Go("Island0"), Yes },
 		{ TEXT("start"), .9f, Go("StartTide"), Yes },
 		{ TEXT("money"), .1f, [Board] { if (auto* D = Board()) D->Game.Coins += 1500; }, Yes, false },
-		{ TEXT("cannon"), .5f, Click(1592, 189), Yes },
+		{ TEXT("cannon"), .5f, Go("TideKit0"), Yes },
 		{ TEXT("cannonhere"), .5f, Click(385, 365), Yes },
 		{ TEXT("send"), .8f, [this] { Press(EKeys::SpaceBar); }, Yes },
 		{ TEXT("cannonpanel"), .9f, Click(385, 365), Yes },
-		{ TEXT("up1"), .7f, [this] { Press(EKeys::One); }, Yes },
-		{ TEXT("up2"), .7f, [this] { Press(EKeys::One); }, Yes },
-		{ TEXT("up3"), .9f, [this] { Press(EKeys::One); }, Yes },
-		{ TEXT("trayback"), .3f, Click(1690, 62), Yes },
-		{ TEXT("zap"), .4f, Click(1773, 412), Yes },
+		{ TEXT("up1"), .7f, [this] { Press(EKeys::Q); }, Yes },
+		{ TEXT("up2"), .7f, [this] { Press(EKeys::Q); }, Yes },
+		{ TEXT("up3"), .9f, [this] { Press(EKeys::Q); }, Yes },
+		{ TEXT("trayback"), .3f, Go("Clear"), Yes },
+		{ TEXT("zap"), .4f, Go("TideKit3"), Yes },
 		{ TEXT("zaphere"), .5f, Click(591, 350), Yes },
 		{ TEXT("zappanel"), .6f, Click(591, 350), Yes },
-		{ TEXT("zapups"), 1.f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::Two); }, Yes },
+		{ TEXT("zapups"), 1.f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::E); }, Yes },
 		{ TEXT("merge"), .8f, [this] { Press(EKeys::M); }, Yes },
 		{ TEXT("eel"), 4.f, Click(385, 365), Yes },
 		{ TEXT("crew"), .8f, Crew(15, 0, 28, 2.6f), Yes },

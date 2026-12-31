@@ -4,22 +4,31 @@
 
 **It's shown in the real world,** in a level of its own (`/Game/Maps/Tide`, made by `Import-Art.ps1 -Only tide`). The rules (`Tide::Match`) run on a board of 1920 by 1080, one unit of it is 12 cm. `TideWorld` holds the camera, the rings and placing, `TideLand` builds the island with the coast's paint, plants and sea, and `TideCrew` moves the game's own towers, tank and surfers. Without that level, and in the browser, the board is painted flat.
 
+**Hills:** `Relief` in `TideLand.cpp` says how high the road lies at each of its corners and how high other places are. The land follows the nearest of them, so terraces with rocky banks form by themselves, with a cliff and a beach below all around. Keep the front low, so nothing hides the road. Islands without an entry stay flat, and the rules know nothing of it. `-TideLand=0 -TideShots=view` takes a picture from the low camera.
+
 **How `TideCrew` shows a match:** it reads `Tide::Match` and never changes it. It fills a round that isn't played (`ARoundGame::bStage`) with the real classes: `ATowerActor` for towers, `ACrowd` for surfers and bosses, `AFxField` for effects. Each tower attacks with its own real act, and damage there counts for nothing, because the match decides who is hit. A merged tower is two real halves joined by the game's own merging. Heroes are the drivers (`FShownCar`), each in a car of their own, because from above nobody sees who's at the wheel. Everything is shown larger than it is, or it would be too small from up there. Some effects are smaller on a stage, because a cloud or tornado seen from above hides who is under it.
 
 **Hits, kills and big moves:** `TideCrew::ShowCues` looks at what the match has just reported (`Match::Effects`) and shows it with the game's own picture strips, stars, light beams and rings: a pop and stars for everybody beaten, what heroes throw, a leap with a turn for their abilities, a column of light and a ring for every ability, explosions and lightning where they strike, and a red glow under bosses. The camera is hundreds of metres away, so `AFxStrips::Reach` lets strips play that far, and `AFxStrips::Bigger` and `UPuffField::Bigger` enlarge them. Both are 1 in every round and race. When a boss comes ashore, `TideShelf` shows a sign with their name and plays their own entrance.
 
 **Films:** `-MenuTest=tideshow -TidePart=1` films a small wave, `2` a thick one and `3` a boss, with `-MenuVideo`, `-FFmpeg` and `-TideNotes`. `harness/tide/score.py` adds the sounds afterwards.
 
+**What tells the player what a tower does** is in `TideCard.cpp`, made like build mode in the rounds and with the same signs. Pointing at a tower in the tray shows one sentence, four bars and what both sides become. Choosing one that stands shows both next steps side by side: cream is what it has, gold what comes on top, red what gets lost. Point at a number below to look further ahead. The wave board puts the sign that beats them under everybody who comes.
+
+**The bars are measured, not guessed.** `harness/tide/towers.cpp strength 6` puts every tower at every step into the same small team and finds how much more health crowds, a strong one and flyers may have. It prints `TideStrength.inl`. Run it again after every change to what towers do.
+
+**New players meet the towers one at a time:** the water cannon first and another after every wave of a usual game. Whoever has played before has them all, and F1 can start that over.
+
 **To play it:** F1, page **Game modes**, switch on "The menu also shows game modes that aren't finished". Then **Other ways to play** stands on the title.
 
 | | Mouse and keyboard | Gamepad |
 |---|---|---|
-| Pick a tower | Click it on the right or drag it onto the island, or Q and E. H shows the heroes | LB, RB |
+| Pick a tower | Click it in the tray or drag it onto the island, or 1 to 0. Q and E go through them. H shows the heroes | LB, RB |
 | Place it, or choose one that stands | Click. Anywhere on the tower counts, and another click takes the one behind it | Left stick or D-pad, then A |
-| Upgrade left, right | 1, 2 | X, Y |
+| Upgrade left, right, with a tower chosen | Q, E, as in the rounds | LB, RB |
+| Undo, until the wave begins | Z | LT |
 | Next ability that is ready | G, or its button on the island | Right stick up |
 | Whom a tower aims at | T | Right stick down |
-| Merge, sell | M, Delete | LT, right stick pressed |
+| Merge, sell | M, Delete | Y, right stick pressed |
 | Start a wave, pause | Space | Menu |
 | Backwash, once 30 surfers are down | F | RT |
 | Speed, next wave by itself | Tab, R | Left stick pressed, View |

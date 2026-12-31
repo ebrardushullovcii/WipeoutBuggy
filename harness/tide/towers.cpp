@@ -5,6 +5,7 @@
 //   towers rules [count] [level]   the same for every special rule
 //   towers souvenirs [count] [level]   whole games with none, some and all of the souvenirs
 //   towers days [count]   how often random line-ups win the game of the day
+//   towers strength [seeds]  how strong each tower is alone, step by step, for the bars in the game: writes TideStrength.inl
 //   towers merges       the same for merged pairs against the same two towers side by side
 #include "TideDefense.h"
 #include <algorithm>
@@ -239,6 +240,34 @@ namespace
 			}
 		}
 	}
+	/** What one tower adds to a small team that never changes, in health the riders may have. The bars in the game show it on a scale of ten, each step twice as strong. */
+	void Bars(int Seeds)
+	{
+		struct Scene { const char* Name; int Trouble; }; const Scene Scenes[] = { { "crowds", 0 }, { "strong", 4 }, { "flyers", 3 } };
+		constexpr int S3 = 3, Cols = Steps+1;
+		std::vector<float> Base(S3), Cell(Kinds*2*Cols*S3);
+		const auto Start = [](Match& G, int M, int I, unsigned& D) { G.Begin(M,1); D = 100+I; Put(G,Cannon,1,1,D); Put(G,Crab,1,1,D,true); Put(G,Zap,1,1,D,true); };
+		const auto Each = [&](const std::function<void(Match&,unsigned&)>& Add, int X) { float V = 0; for (int M : { 0, 4 }) for (int I = 0; I < Seeds; ++I) { Match G; unsigned D; Start(G,M,I,D); Add(G,D); V += Strength(G,Troubles[Scenes[X].Trouble])/float(2*Seeds); } return V; };
+		Spread(S3,[&](int X) { Base[X] = Each([](Match&, unsigned&) {},X); });
+		Spread(int(Cell.size()),[&](int J)
+		{
+			const int X = J%S3, T = J/S3%Cols, P = J/S3/Cols%2, K = J/S3/Cols/2;
+			if (T == 0 && P) return;
+			Cell[J] = std::pow(2.f,Each([&](Match& G, unsigned& D) { Put(G,K,P ? 0 : T,P ? T : 0,D,K == Volume || K == Fan || K == Light); },X)-Base[X])-1;
+		});
+		std::puts("// How much one tower adds against crowds, the strong and flyers, in percent of a small team. Written by harness/tide/towers.cpp, don't edit.");
+		for (int K = 0; K < Kinds; ++K)
+		{
+			std::printf("{ // %s\n",Kits[K].Name);
+			for (int P = 0; P < 2; ++P)
+			{
+				std::printf("\t{");
+				for (int T = 0; T < Cols; ++T) { std::printf(" {"); for (int X = 0; X < S3; ++X) std::printf(" %d%s",int(std::lround(100*std::max(0.f,Cell[size_t(((K*2+(T ? P : 0))*Cols+T)*S3+X)]))),X < 2 ? "," : " }"); std::printf(T < Steps ? "," : " }"); }
+				std::puts(P ? "" : ",");
+			}
+			std::puts("},");
+		}
+	}
 	void MergeLab(int Seeds)
 	{
 		std::vector<float> R(Merges*2*Kinds5*2);
@@ -381,6 +410,7 @@ int main(int argc, char** argv)
 	const std::string Mode = argc > 1 ? argv[1] : "";
 	const int Seeds = argc > 2 ? std::max(1,std::atoi(argv[2])) : 2;
 	if (Mode == "lab") Lab(Seeds,argc > 3 ? 1 : 2);
+	else if (Mode == "strength") Bars(Seeds);
 	else if (Mode == "merges") MergeLab(Seeds);
 	else if (Mode == "games") Games(argc > 2 ? Seeds : 400,argc > 3 ? std::atoi(argv[3]) : 1,0);
 	else if (Mode == "rules") for (int R = 0; R < Twisted; ++R) Games(argc > 2 ? Seeds : 120,argc > 3 ? std::atoi(argv[3]) : 1,R);

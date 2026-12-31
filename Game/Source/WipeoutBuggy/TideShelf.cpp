@@ -162,8 +162,8 @@ void FTideBoard::Warn(SMenuScreens& M, FPainter& P, float X)
 	const bool bFlies = Tide::Visitors[Who].Is(Tide::Flies);
 	int Help = -1;
 	for (const int K : { bFlies ? int(Tide::Fan) : int(Tide::Light), bFlies ? int(Tide::Zap) : int(Tide::Urchin), bFlies ? int(Tide::Cannon) : -1 })
-		if (Help < 0 && K >= 0 && Game.Allows(K)) Help = K;
-	const FVector2f At(X+1030,106), Size(419,92);
+		if (Help < 0 && K >= 0 && Game.Allows(K) && Open(K)) Help = K;
+	const FVector2f At(Below() ? M.W-449.f : X+1030,Below() ? 122.f : 106.f), Size(419,92);
 	if (M.On("Warning")) P.FocusRing(At,Size);
 	P.Plate(EPlate::Red,At,Size);
 	P.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(Tide::Visitors[Who].Art),At+FVector2f(12,8),{76,76});

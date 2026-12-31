@@ -194,7 +194,8 @@ void ATideCrew::Grow(ATowerActor& T, FName Name, int32 A, int32 B)
 
 void ATideCrew::Enlarge(ATowerActor& T)
 {
-	const FVector Size(TowerSize);
+	static const FName Merged("TideMerged");
+	const FVector Size(TowerSize * (T.ActorHasTag(Merged) ? MergedSize : 1.f));
 	if (T.Foot.GetScale3D().Equals(Size)) return;
 	T.SetActorScale3D(Size);
 	T.Foot.SetScale3D(Size);
@@ -218,7 +219,8 @@ void ATideCrew::Fell(ATowerActor* T)
 void ATideCrew::SetTowers()
 {
 	TSet<unsigned> Here;
-	for (const Tide::Structure& S : Match->Towers) Here.Add(S.Id);
+	// Whoever was merged and no longer is has been undone: that one starts afresh as well.
+	for (const Tide::Structure& S : Match->Towers) if (const FTowerShown* Was = Towers.Find(S.Id); !Was || Was->Merge < 0 || S.Merge >= 0) Here.Add(S.Id);
 	for (auto It = Towers.CreateIterator(); It; ++It)
 	{
 		if (Here.Contains(It.Key())) continue;
@@ -246,7 +248,7 @@ void ATideCrew::SetTowers()
 				ATowerActor* Two = Raise(FName(TideTowerNames[S.Mate.Type]), Where + Beside, S.Mate.A, S.Mate.B);
 				Shown.Merge = S.Merge; Shown.Halves[0] = One; Shown.Halves[1] = Two; Shown.Special = S.Special;
 				Shown.Actor = T = One && Two ? MergedTowers::Merge(*Round, *One, *Two, true) : nullptr;
-				if (T) T->Cooldown = 1.e6f;
+				if (T) { T->Cooldown = 1.e6f; T->Tags.AddUnique("TideMerged"); }
 			}
 		}
 		else if (!T)
@@ -908,6 +910,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Kite flyers, compared to the others"), TEXT("%"), "TideKiteSize", 5, 10, 100, 0, [] { return double(KiteSize) * 100.; }, [](double V) { KiteSize = float(V / 100.); }).Starts(45);
 	P.Number(TEXT("Surfers spread to each side of the road"), TEXT("m"), "TideSpread", .1, 0, 4, 1, [] { return double(Spread) * .12; }, [](double V) { Spread = float(V / .12); }).Starts(1.2);
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 5, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.2);
+	P.Number(TEXT("Merged towers, times the size of the others"), TEXT("x"), "TideMergedSize", .05, .5, 2.5, 2, [] { return double(MergedSize); }, [](double V) { MergedSize = float(V); }).Starts(1.3);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.15);
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);
 	P.Number(TEXT("Heroes' cars, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);

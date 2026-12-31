@@ -73,7 +73,8 @@ struct FTideBoard
 	void Update(SMenuScreens& M, float Dt);
 	void Paint(SMenuScreens& M, Sign::FPainter& P);
 	void Board(const Sign::FPainter& P) const;
-	void Flying(const Sign::FPainter& P) const;
+	/** Low: what belongs under the towers, so that they stay to be seen. High: words and whoever flies off. */
+	void Flying(const Sign::FPainter& P, bool bLow = true, bool bHigh = true) const;
 	void Panel(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Choose(SMenuScreens& M, Sign::FPainter& P, float X);
 	void PointAt(SMenuScreens& M);
@@ -116,7 +117,33 @@ struct FTideBoard
 	int Price(int What) const { return What < Tide::Kinds ? Tide::Kits[What].Cost : Tide::Cast[What - Tide::Kinds].Cost; }
 	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }
 	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
-	void Star(SMenuScreens& M, Sign::FPainter& P, float Left);
+	// TideCard.cpp: what a tower does and what an upgrade changes.
+	/** Towers along the bottom, in the real level. The browser keeps them on the right, because its pictures were taken for that. */
+	bool Below() const { return Eye && !bThrough; }
+	void Tray(SMenuScreens& M, Sign::FPainter& P);
+	void Explain(const Sign::FPainter& P, int Type, FVector2f Foot, bool bLeft) const;
+	void Traffic(const Sign::FPainter& P) const;
+	void Tags(const Sign::FPainter& P) const;
+	static FLinearColor Shade(int Merge);
+	void Compare(SMenuScreens& M, Sign::FPainter& P, float Low, float Right);
+	void Wave(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
+	/** Where the tray begins, whether its card covers what is said there, and which tower the card beside it belongs to. */
+	float Rim = 842;
+	bool bCovered = false, bCardLeft = false;
+	unsigned CardOf = 0;
+	int Peek = -1;
+	/** How many kinds of towers this player has met. A new one after every wave, in every usual game, until all are there. */
+	int Crew = Tide::Kinds, Fresh = -1;
+	float FreshFor = 0;
+	bool Open(int Type) const;
+	void Meet();
+	/** The game before each of the last purchases. Until the wave begins they can be taken back. */
+	TArray<Tide::Match> Undone;
+	void Remember(const Tide::Match& Was);
+	void Undo(SMenuScreens& M);
+	/** What each tower did in the wave that just ended, over its head for a moment. */
+	TMap<unsigned, int> Began;
+	float Tally = 0;
 	void Aim();
 	/** How loud each part of the music should be: the calm tune, then groove, drive, tune, wild and boss. All of them run side by side. */
 	static constexpr int Parts = 6;

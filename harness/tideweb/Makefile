@@ -7,8 +7,8 @@ FLAGS := -std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-m
 # The game's files and the shims lie side by side in one folder, so every "include" finds the shim first.
 # The island in 3D needs Unreal. The browser shows pictures of it (sprites.py) from the same camera (TideLens.h), and TideScene.h puts everybody on it.
 REAL := $(foreach F,TideWorld TideLand TideLandTest TideCrew TideSprites,$(GAME)/$(F).cpp $(GAME)/$(F).h)
-TIDE := $(filter-out $(GAME)/MenuTide.cpp $(REAL),$(wildcard $(GAME)/Tide*.cpp))
-NEED := $(filter-out $(REAL),$(wildcard $(GAME)/Tide*)) $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
+TIDE := $(filter-out $(GAME)/MenuTide.cpp $(REAL),$(wildcard $(GAME)/Tide*.cpp)) $(GAME)/TowerSignsDraw.cpp
+NEED := $(filter-out $(REAL),$(wildcard $(GAME)/Tide*)) $(GAME)/TowerSigns.h $(GAME)/TowerSignsDraw.cpp $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
 OBJ  := $(patsubst $(GAME)/%.cpp,$(B)/%.o,$(TIDE)) $(B)/TideWeb.o $(patsubst $(H)/engine/%.cpp,$(B)/engine/%.o,$(wildcard $(H)/engine/*.cpp))
 
 out/tide.js: $(OBJ)
@@ -21,6 +21,8 @@ $(B)/src/stamp: $(NEED) $(wildcard shim/*) $(GAME)/SignKit.h
 	@{ echo '#pragma once'; echo 'struct FWebGeo { float A = 1, B = 0, C = 0, D = 1, X = 0, Y = 0; };'; sed -e 's/#pragma once//' -e 's/const FGeometry& InGeo/const FWebGeo\& InGeo/' -e 's/FGeometry Geo;/FWebGeo Geo;/' $(GAME)/SignKit.h; } > $(B)/src/SignKit.h; touch $@
 $(B)/Tide%.o: $(GAME)/Tide%.cpp $(B)/src/stamp $(B)/inc/stamp
 	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $(B)/src/Tide$*.cpp -o $@
+$(B)/TowerSignsDraw.o: $(GAME)/TowerSignsDraw.cpp $(B)/src/stamp $(B)/inc/stamp
+	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $(B)/src/TowerSignsDraw.cpp -o $@
 $(B)/TideWeb.o: TideWeb.cpp TideScene.h $(B)/src/stamp $(B)/inc/stamp
 	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $< -o $@
 $(B)/engine/%.o: $(H)/engine/%.cpp $(B)/inc/stamp

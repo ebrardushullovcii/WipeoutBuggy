@@ -832,8 +832,7 @@ namespace Tide
 				if (W->Type == Guard && !Rule().Pure) Life = std::min(Full, Life + 1 + (W->B >= 1 ? 1 : 0) + (W->B >= 4 ? 1 : 0));
 				if (W->Type == Bank)
 				{
-					constexpr float Rent[Steps+1] = { 20, 29, 34, 58, 76, 100, 130 };
-					Paid += int((Rent[W->A] + (W->A >= 2 ? std::min(60.f, float(Wave)*1.5f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay());
+					Paid += int((float(Rent(W->A)) + (W->A >= 2 ? std::min(60.f, float(Wave)*1.5f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay());
 					bGift |= W->A >= 6;
 				}
 			}

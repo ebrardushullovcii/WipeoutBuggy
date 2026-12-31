@@ -32,7 +32,7 @@ namespace Tide
 	const Rung Rungs[Kinds][2][Steps] = {
 		{ // Water cannon
 			{ { "Wide spray", "Each blast hits a wider area" }, { "Soapy water", "Surfers slide back a little" }, { "Twin barrels", "Two barrels, each at its own group" },
-			  { "Rolling waves", "Every blast rolls up the path as a wave" }, { "Monster waves", "Much bigger waves that carry the big ones too" }, { "Tsunami Machine", "Ability: flood every path from end to end", 40 } },
+			  { "Rolling waves", "Every blast rolls up the path as a wave" }, { "Monster waves", "Bigger waves that carry the big ones too" }, { "Tsunami Machine", "Ability: flood every path from end to end", 40 } },
 			{ { "Long lance", "Reaches farther" }, { "High pressure", "Hits much harder" }, { "Cutting jet", "Cuts through everyone in a line" },
 			  { "Boiling water", "Hit surfers keep burning" }, { "Sharpshooter", "Far reach, and huge hits on the strongest" }, { "Boss Melter", "A constant beam that grows hotter on one target" } } },
 		{ // Freezer
@@ -76,10 +76,10 @@ namespace Tide
 			{ { "First aid kit", "Patches up the tank more after each wave" }, { "On your marks", "Quicker, and farther" }, { "Rescue rings", "Big rings that stop a group" },
 			  { "Life jackets", "Towers nearby can't be put out of action" }, { "Rescue helicopter", "Drops rings anywhere on the island" }, { "Nobody Gets Left Behind", "Carries the first eight who reach the tank back to the start, every wave" } } },
 		{ // Max Volume
-			{ { "Deep breath", "Towers nearby hit harder" }, { "The long cable", "Reaches farther" }, { "Power suit", "They hit much harder" },
-			  { "Group hug", "And harder still" }, { "Bestseller", "Everybody has read the book" }, { "Maximum Volume", "Ability: towers nearby hit more than twice as hard", 30 } },
-			{ { "Side B", "The best tower nearby works faster" }, { "Fast forward", "Much faster" }, { "Box set", "Tapes for the best three" },
-			  { "Podcast", "They hit harder too" }, { "Mail order", "Tapes for the best five, anywhere on the island" }, { "Live on Air", "Every tower on the island hears him" } } },
+			{ { "Deep breath", "Towers nearby hit 22% harder" }, { "The long cable", "28% harder, and he reaches farther" }, { "Power suit", "Towers nearby hit 40% harder" },
+			  { "Group hug", "Towers nearby hit 52% harder" }, { "Bestseller", "Towers nearby hit 66% harder" }, { "Maximum Volume", "85% harder. Ability: more than twice as hard for a while", 30 } },
+			{ { "Side B", "The best tower nearby works 20% faster" }, { "Fast forward", "The best tower nearby works 35% faster" }, { "Box set", "The best three nearby work 35% faster" },
+			  { "Podcast", "45% faster, and they hit 20% harder" }, { "Mail order", "Now for the best five, anywhere on the island" }, { "Live on Air", "60% faster, and every tower on the island hits harder" } } },
 		{ // Auntie Ouch
 			{ { "Bigger class", "More urchins" }, { "Field trip", "They walk farther before their nap" }, { "Hopscotch", "Whoever hops lands on the next one" },
 			  { "Recess", "Urchins also roll straight at surfers" }, { "Sleepover", "A second class naps right by the tank" }, { "School's Out", "Ability: the whole school rolls up every path", 35 } },
@@ -89,23 +89,47 @@ namespace Tide
 			{ { "Door knocker", "His claw hits harder" }, { "Housewarming", "Hot coals burn whoever he hits" }, { "Beach villa", "Sits on a whole group" },
 			  { "Nosy neighbors", "Two old lobsters throw flowerpots too" }, { "Extension", "Flattens the big ones" }, { "Grand Hotel", "Ability: the strongest eight check in", 30 } },
 			{ { "Running shoes", "Hits faster" }, { "Long lease", "Goes farther from home" }, { "Camper van", "Runs people over on the way" },
-			  { "House keys", "Knows a shortcut. Hits harder" }, { "Flatmates", "Three small crabs come along" }, { "Worldwide Shipping", "Mails himself under the biggest group anywhere" } } },
+			  { "House keys", "His claw hits 50% harder" }, { "Flatmates", "Three small crabs come along" }, { "Worldwide Shipping", "Mails himself under the biggest group anywhere" } } },
 		{ // Tank Topps
 			{ { "Bigger squad", "Two shirts at once" }, { "Extra starch", "Shirts last longer" }, { "Triple shirt", "Three shirts at once" },
 			  { "Pompoms", "The team hits everyone around them" }, { "Hand-me-downs", "The next one puts on a dropped shirt" }, { "Home Game", "Ability: a shirt for everyone in reach", 45 } },
-			{ { "Size XL", "The team hits harder" }, { "Shin pads", "And lasts longer" }, { "Team captain", "One captain who hits much harder" },
-			  { "Size XXXL", "Shirts fit the big ones now" }, { "Trophy cabinet", "Every wipeout adds time to the shirt" }, { "Transfer of the Century", "Ability: sign a boss for a few seconds", 45 } } },
+			{ { "Size XL", "The team hits harder" }, { "Shin pads", "The team fights for longer" }, { "Team captain", "One captain who hits much harder" },
+			  { "Size XXXL", "Big surfers can join the team too" }, { "Trophy cabinet", "Every wipeout adds time to the shirt" }, { "Transfer of the Century", "Ability: sign a boss for a few seconds", 45 } } },
 		{ // Norbert
 			{ { "Group ticket", "Two at a time" }, { "Scenic view", "The detour gets longer" }, { "Roundabout", "They walk round in a circle first" },
 			  { "Guided tour", "Five at a time, too busy looking to protect themselves" }, { "Coach parties", "Eight at a time, and the big ones follow too" }, { "Spaghetti Junction", "Ability: everyone in reach goes round in circles", 40 } },
 			{ { "Heavy signs", "Falling signs hurt" }, { "Wet paint", "They slip on the line and slow down" }, { "The Number 9", "A bus drives up the path and takes nobody along" },
 			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every path", 35 } } },
 		{ // Clamantha
-			{ { "Long gloves", "Pays more" }, { "Bigger vault", "Pays more, and a little for every wave so far" }, { "Gold card", "Much more interest" },
+			{ { "Long gloves", "Pays 29 XP after every wave" }, { "Bigger vault", "Pays 34 XP, plus up to 60 the later it gets" }, { "Gold card", "Pays 58 XP plus the extra" },
 			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is in trouble" }, { "Dividend Day", "Every wave one tower gets its next upgrade for free" } },
 			{ { "Small print", "Her shell snaps at surfers" }, { "Credit", "You may go 150 XP below zero" }, { "The loan shark", "He bites the strongest surfer" },
 			  { "Better credit", "You may go 500 XP below zero" }, { "Repo men", "Takes the armour off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest surfer, a tenth of a boss", 20 } } }
 	};
+	const Guide Guides[Kinds] = {
+		{ "Sprays a small group. Wet surfers take double damage from lightning.", { "Wider blasts and waves", "One long, hard jet" }, { ForCrowds, ForStrong }, { NoSign, ForFar } },
+		{ "Slows everyone it hits and freezes the one in front.", { "Slows everyone in reach", "Freezes one, and that one takes more damage" }, { ForSlow, ForStrong }, { ForCrowds, NoSign } },
+		{ "Blows a group back down the path, and flyers to the ground.", { "Pushes farther, then tornadoes", "Helps towers nearby, also against flyers" }, { ForCrowds, ForHelp }, { NoSign, ForFlyers } },
+		{ "The bolt jumps from surfer to surfer. Wet ones take double damage.", { "Jumps to more and more surfers", "One huge bolt" }, { ForCrowds, ForStrong }, { NoSign, ForHelp } },
+		{ "Surfers stop here to fight over a handbag, while other towers shoot.", { "Stops more of them, for longer", "Punches back and falls on them" }, { ForSlow, ForCrowds }, { NoSign, NoSign } },
+		{ "Pulls a group into one wet heap. Splashes then hit all of them.", { "Bigger pools, and more of them", "Pulls the weakened down the drain" }, { ForCrowds, ForStrong }, { NoSign, NoSign } },
+		{ "Kicks heavy coconuts. Each hits one surfer hard and knocks them back.", { "Burning coconuts and more shots", "Harder kicks, farther away" }, { ForCrowds, ForStrong }, { NoSign, ForFar } },
+		{ "Burns one surfer from very far away, and sees the ones who hide.", { "Hotter light and more beams", "Helps towers nearby see and reach farther" }, { ForCrowds, ForHelp }, { ForFar, ForFar } },
+		{ "Lifeguards tackle runners one by one. They also repair the tank after each wave.", { "More and stronger lifeguards", "Stops groups and saves the tank" }, { ForCrowds, ForSlow }, { NoSign, ForHelp } },
+		{ "Doesn't attack. Towers near him hit 15% harder and never fall asleep.", { "Towers nearby hit harder", "The best towers nearby work faster" }, { ForHelp, ForHelp }, { NoSign, NoSign } },
+		{ "Puts spiny urchins on the path. Whoever steps on one gets hurt, armour or not.", { "More urchins in more places", "Bigger urchins that hurt more" }, { ForCrowds, ForStrong }, { NoSign, ForCrowds } },
+		{ "Pinches the surfer with the most health.", { "Hits harder and wider", "Faster, and walks anywhere" }, { ForStrong, ForStrong }, { ForCrowds, ForFar } },
+		{ "Throws a free shirt. Whoever wears it fights for you for a while.", { "More surfers on your team", "Fewer players, but stronger ones" }, { ForCrowds, ForStrong }, { NoSign, NoSign } },
+		{ "Sends one surfer a long way back down the path.", { "Sends back more, and farther", "A bus runs them over" }, { ForSlow, ForCrowds }, { NoSign, NoSign } },
+		{ "Doesn't attack. Pays you 20 XP after every wave.", { "Pays more and more", "Lends you XP and starts to bite" }, { ForXp, ForStrong }, { NoSign, ForXp } }
+	};
+	const int Arrives[Kinds] = { Cannon, Ice, Zap, Fan, Decoy, Ramp, Whirlpool, Light, Guard, Urchin, Volume, Crab, Shirt, Signpost, Bank };
+	// How much one more tower adds to a small team, in percent of the health its surfers may have: against crowds, the strong and flyers.
+	static const short Adds[Kinds][2][Steps+1][3] = {
+#include "TideStrength.inl"
+	};
+	int Rent(int Step) { constexpr int Each[Steps+1] = { 20, 29, 34, 58, 76, 100, 130 }; return Each[Step]; }
+
 	const Recipe Recipes[Merges] = {
 		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 8, 0, 100, 1.2f, 0, .5f },
 		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 7, 0, 130, 0, 130, 0 },
@@ -140,6 +164,15 @@ namespace Tide
 		case Crab: return (B >= 2 ? 60.f : 0.f) + (B >= 6 ? Anywhere : 0.f);
 		default: return 0;
 		}
+	}
+	float Rate(const Arm& W, int What)
+	{
+		if (What == BarReach) return std::min(10.f, std::max(.5f, (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f - 130) / 30));
+		const auto& Of = Adds[W.Type];
+		const int Side = W.Lead(), Low = W.A < W.B ? W.A : W.B;
+		// The side path adds its own little bit.
+		const float V = float(Of[Side][W.Top()][What] + std::max(0, Of[1-Side][Low][What] - Of[0][0][What]));
+		return V < 11 ? 0.f : std::min(10.f, 1.15f*std::log2(V/7));
 	}
 	float Structure::Reach(const Arm& W) const { return Star >= 0 ? (Cast[Star].Reach + float(Level)*5) * Far : (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f) * Far; }
 	float Structure::Reach() const { return Merge < 0 ? Reach(*this) : std::max(Reach(*this), Reach(Mate)); }

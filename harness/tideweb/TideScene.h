@@ -148,6 +148,9 @@ struct FTideScene : FTideEye
 			Ribbon(P, Path, 66, Hex(0x2FA9C4, .55f));
 		}
 		B.Things(P);
+		// Shots and blasts under everybody, or a busy wave hides the towers they come from. A merged tower stands on a disc of its own colour.
+		B.Flying(P, true, false);
+		for (const auto& A : G.Towers) if (A.Merge >= 0) { Disc(P, A.Pos, 62, FTideBoard::Shade(A.Merge), .5f); }
 		struct FOne { float Y; int Kind, Index; };
 		std::vector<FOne> All;
 		const Tide::Point End = G.Road.Nodes.back();
@@ -165,13 +168,13 @@ struct FTideScene : FTideEye
 			if (A.Hurry > 0) P.Line(Round(A.Pos, 45 + 3 * FMath::Sin(G.Time * 14)), Mustard, 6);
 			if (A.Loud > 0) P.Line(Round(A.Pos, 54 + 3 * FMath::Sin(G.Time * 11)), Purple, 5);
 			const float Kick = FMath::Max(A.Kick, 0.f);
-			if (!Stand(P, Of(A), A.Pos, A.Asleep > 0 ? FLinearColor(.4f, .44f, .6f) : FLinearColor::White, 1, 1 + Kick * .3f + .008f * FMath::Sin(G.Time * 3 + X.Index))) P.Circle(Spot(A.Pos), 30, Mustard, 4, Ink);
+			if (!Stand(P, Of(A), A.Pos, A.Asleep > 0 ? FLinearColor(.4f, .44f, .6f) : FLinearColor::White, A.Merge >= 0 ? 1.32f : 1.f, 1 + Kick * .3f + .008f * FMath::Sin(G.Time * 3 + X.Index))) P.Circle(Spot(A.Pos), 30, Mustard, 4, Ink);
 			break;
 		}
 		case 2: Rider(P, G, G.Pack[X.Index]); break;
 		case 3: Stand(P, B.Tool < Tide::Kinds ? Of(B.Tool, 0, 0) : "h" + std::to_string(B.Tool - Tide::Kinds), C, bYes ? FLinearColor(1, 1, 1, .75f) : FLinearColor(1, .45f, .4f, .75f)); break;
 		}
-		B.Flying(P);
+		B.Flying(P, false, true);
 	}
 
 	/** What's written over it, the same as ATideWorld does. */
@@ -180,28 +183,17 @@ struct FTideScene : FTideEye
 		using namespace Sign;
 		const Tide::Match& G = B.Game;
 		P.Bar(Spot(G.Road.Nodes.back()) + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
-		for (int N = 0; N < int(G.Towers.size()); ++N)
+		B.Tags(P);
+		// In a thick wave the bars would hide everybody, so only the toughest keep theirs, as in the real level.
+		TArray<const Tide::Unit*> Hurt;
+		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health < U.Max) Hurt.Add(&U);
+		Hurt.StableSort([](const Tide::Unit& A, const Tide::Unit& B) { return A.Max > B.Max; });
+		for (int I = 0; I < Hurt.Num() && I < 8; ++I)
 		{
-			const Tide::Structure& A = G.Towers[N];
-			const FVector2f At = Spot(A.Pos);
-			if (B.bMerge && G.RecipeFor(B.Selected, N) >= 0) P.Star(At - FVector2f(0, 92 + 5 * FMath::Sin(G.Time * 6)), 21, Mustard, G.Time * 50);
-			else if (A.Asleep <= 0 && ((G.Ability(N) && A.Ready <= 0) || (G.Ability(N, 1) && A.Again <= 0))) P.Star(At + FVector2f(34, -76), 13 + 2 * FMath::Sin(G.Time * 7), Mustard, G.Time * 60);
-			if (A.Asleep > 0) for (int J = 0; J < 3; ++J)
-			{
-				const float Up = FMath::Frac(G.Time * .6f + J * .333f);
-				P.Text(TEXT("z"), At + FVector2f(16 + 22 * Up + 6 * FMath::Sin(Up * 9), -62 - 62 * Up), EFont::Sign, 24 + 17 * Up, Cream.CopyWithNewOpacity(1 - Up), EAlign::Center, 4);
-			}
-			if (A.Star >= 0 || A.A + A.B > 0)
-			{
-				P.Fill(At + FVector2f(-29, 25), { 58, 26 }, Ink.CopyWithNewOpacity(.82f), 10);
-				P.Text(A.Star >= 0 ? FString::FromInt(A.Level) : FString::Printf(TEXT("%d / %d"), A.A, A.B), At + FVector2f(0, 25), EFont::Black, 18, A.Star >= 0 ? Mustard : Cream, EAlign::Center);
-			}
-		}
-		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health < U.Max)
-		{
+			const Tide::Unit& U = *Hurt[I];
 			const FVector2f At = Top(G, U);
-			const float Wide_ = FMath::Clamp(Tide::Width(U.Type) * .7f, 34.f, 80.f);
-			P.Bar(At - FVector2f(Wide_ * .5f, 4), { Wide_, 8 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
+			const float Wide_ = FMath::Clamp(Tide::Width(U.Type) * .5f, 26.f, 60.f);
+			P.Bar(At - FVector2f(Wide_ * .5f, 4), { Wide_, 6 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
 		}
 	}
 };

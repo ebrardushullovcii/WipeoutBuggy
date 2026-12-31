@@ -3,7 +3,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameSettings.h"
@@ -86,38 +88,35 @@ struct FTideSight : FTideEye
 		const ARoundController* C = Hand(World);
 		const FVector2f S = At * Px();
 		if (!C || !C->DeprojectScreenPositionToWorld(S.X, S.Y, From, Way) || Way.Z > -.05) return { -999, -999 };
-		// The ground is nearly flat, so two looks at its height are enough.
-		double Z = 0;
-		Tide::Point P{};
-		for (int I = 0; I < 3; ++I) { P = Tide::Board(From + Way * ((Z - From.Z) / Way.Z)); Z = World.Height(P); }
-		return P;
+		// Down the ray from above the highest hill until it goes under the ground, then halves of that step.
+		constexpr double Top = 6000, Low = -400;
+		const auto At3 = [&](double Z) { return From + Way * ((Z - From.Z) / Way.Z); };
+		double Above = FMath::Min(Top, From.Z - 1), Below = Low;
+		for (double Z = Above; Z > Low; Z -= 200) { if (World.Height(Tide::Board(At3(Z))) >= Z) { Below = Z; break; } Above = Z; }
+		for (int I = 0; I < 8; ++I) { const double Z = (Above + Below) * .5; (World.Height(Tide::Board(At3(Z))) >= Z ? Below : Above) = Z; }
+		return Tide::Board(At3(Below));
 	}
 
 	virtual void Over(const FTideBoard& B, const FPainter& P) const override
 	{
 		const Tide::Match& G = B.Game;
+		// How far it reaches, laid over hills and cliffs.
+		const Tide::Point C = B.Cursor;
+		const bool bHold = B.Tool >= 0 && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969;
+		if (ATideWorld::bRings && !G.Finished() && (bHold || G.Valid(B.Selected)))
+		{
+			const Tide::Point Mid = bHold ? C : G.Towers[B.Selected].Pos;
+			const float R = !bHold ? G.Towers[B.Selected].Reach() : B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach;
+			const FLinearColor Color = !bHold ? Mustard : G.Ground(C) == Tide::Site::Clear ? Hex(0x53FFCE) : Red;
+			TArray<FVector2f> Rim;
+			for (int I = 0; I <= 96; ++I) { const float A = I * PI / 48; Rim.Add(Spot({ Mid.X + FMath::Cos(A) * R, Mid.Y + FMath::Sin(A) * R }, 40)); }
+			if (R < 1500) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Rim, Color, 4); }
+		}
 		// The tank's lives, right where they are lost.
 		const Tide::Point End = G.Road.Nodes.back();
 		const FVector2f Tank = Spot(End, 0);
 		P.Bar(Tank + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
-		for (int N = 0; N < int(G.Towers.size()); ++N)
-		{
-			const Tide::Structure& A = G.Towers[N];
-			const FVector2f At = Spot(A.Pos, 0);
-			const bool bPartner = B.bMerge && G.RecipeFor(B.Selected, N) >= 0;
-			if (bPartner) P.Star(At - FVector2f(0, 92 + 5 * FMath::Sin(G.Time * 6)), 21, Mustard, G.Time * 50);
-			else if (A.Asleep <= 0 && ((G.Ability(N) && A.Ready <= 0) || (G.Ability(N, 1) && A.Again <= 0))) P.Star(At + FVector2f(34, -76), 13 + 2 * FMath::Sin(G.Time * 7), Mustard, G.Time * 60);
-			if (A.Asleep > 0) for (int J = 0; J < 3; ++J)
-			{
-				const float Up = FMath::Frac(G.Time * .6f + J * .333f);
-				P.Text(TEXT("z"), At + FVector2f(16 + 22 * Up + 6 * FMath::Sin(Up * 9), -62 - 62 * Up), EFont::Sign, 24 + 17 * Up, Cream.CopyWithNewOpacity(1 - Up), EAlign::Center, 4);
-			}
-			if (A.Star >= 0 || A.A + A.B > 0)
-			{
-				P.Fill(At + FVector2f(-29, 25), { 58, 26 }, Ink.CopyWithNewOpacity(.82f), 10);
-				P.Text(A.Star >= 0 ? FString::FromInt(A.Level) : FString::Printf(TEXT("%d / %d"), A.A, A.B), At + FVector2f(0, 25), EFont::Black, 18, A.Star >= 0 ? Mustard : Cream, EAlign::Center);
-			}
-		}
+		B.Tags(P);
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
 		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);
@@ -228,7 +227,9 @@ void ATideWorld::Tick(float Dt)
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
+		Shine(true);
 	}
+	Shine(false);
 #if TIDE_CREW
 	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound()) Crew = GetWorld()->SpawnActor<ATideCrew>();
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
@@ -264,13 +265,12 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	if (!C) return;
 	const FVector4f Want(Wide, Pitch, Fov, Near);
 	const bool bFirst = Framed.X <= 0;
-	if (Want != Framed || Tall != FramedTall || bPicking != bPicked)
+	if (Want != Framed || Tall != FramedTall || bPicking != bPicked || FramedFor != Shown)
 	{
-		Framed = Want; FramedTall = Tall; bPicked = bPicking;
-		// The room between the bar at the top, the one at the bottom and the towers on the right, as parts of half a screen.
-		// While somebody picks an island, it has the whole width above their names.
+		Framed = Want; FramedTall = Tall; bPicked = bPicking; FramedFor = Shown;
+		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
-		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + (bPicking ? 1880 : 1430), Y0 = 104, Y1 = bPicking ? 640 : 968;
+		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + 1880, Y0 = 118, Y1 = bPicking ? 640 : 812;
 		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
 		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);
@@ -282,7 +282,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 			double Deep = 0;
 			for (const float X : { 40.f, 1420.f }) for (const float Y : { 102.f, 987.f })
 			{
-				const FVector D = Tide::Place({ X, Y }) - At;
+				const FVector D = Tide::Place({ X, Y }, FMath::Max(0., Height({ X, FMath::Clamp(Y, 190.f, 900.f) })) + (Y < 500 ? 1700 : 0)) - At; // and a whole tower at the back
 				const FVector2D S((D | Right) / (D | Ahead) / H, (D | Up) / (D | Ahead) / V);
 				Min = FVector2D::Min(Min, S); Max = FVector2D::Max(Max, S);
 				Deep += (D | Ahead) * .25;
@@ -313,6 +313,20 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
 
+void ATideWorld::Shine(bool bNew)
+{
+	const TActorIterator<ADirectionalLight> Sun(GetWorld());
+	const TActorIterator<ASkyLight> Sky(GetWorld());
+	if (!Sun) return;
+	if (bNew) { OwnSun = Sun->GetActorRotation(); OwnLight = FVector2f(Sun->GetLightComponent()->Intensity, Sky ? Sky->GetLightComponent()->Intensity : 1.f); }
+	const FVector4f Want(SunHigh, SunTurn, SunPart, SkyPart);
+	if (!bNew && Want == Lit) return;
+	Lit = Want;
+	Sun->SetActorRotation(FRotator(SunHigh > 0 ? -SunHigh : OwnSun.Pitch, OwnSun.Yaw + SunTurn, 0));
+	Sun->GetLightComponent()->SetIntensity(OwnLight.X * SunPart);
+	if (Sky) Sky->GetLightComponent()->SetIntensity(OwnLight.Y * SkyPart);
+}
+
 void ATideWorld::Rings(const FTideBoard& B)
 {
 	struct FDisc { Tide::Point At; float Radius; FLinearColor Color; float Alpha; };
@@ -325,10 +339,10 @@ void ATideWorld::Rings(const FTideBoard& B)
 		{
 			const bool bYes = G.Ground(C) == Tide::Site::Clear;
 			const FLinearColor Color = bYes ? FLinearColor(.05f, .8f, .75f) : FLinearColor(1, .1f, .03f);
-			Want.Add({ C, B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach, Color, .24f });
 			Want.Add({ C, 44, Color, .5f });
 		}
-		else if (G.Valid(B.Selected)) Want.Add({ G.Towers[B.Selected].Pos, G.Towers[B.Selected].Reach(), FLinearColor(1, .8f, .35f), .2f });
+		// Whoever merged stands on a disc of its own colour, the one its name has.
+		for (const auto& T : G.Towers) if (T.Merge >= 0) Want.Add({ T.Pos, 66, FTideBoard::Shade(T.Merge), .55f });
 		if (B.bStick && B.Tool < 0) Want.Add({ C, 34, FLinearColor(1, .95f, .8f), .5f });
 	}
 	while (Discs->GetInstanceCount() > Want.Num()) Discs->RemoveInstance(Discs->GetInstanceCount() - 1);
@@ -345,9 +359,13 @@ void ATideWorld::Rings(const FTideBoard& B)
 static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePage& P, UTunePanel&)
 {
 	P.Group = ETuneGroup::Rounds;
-	P.Number(TEXT("How steeply the camera looks down"), TEXT("degrees"), "TidePitch", 1, 30, 85, 0, [] { return double(ATideWorld::Pitch); }, [](double V) { ATideWorld::Pitch = float(V); }).Starts(56);
-	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(24);
+	P.Number(TEXT("How steeply the camera looks down"), TEXT("degrees"), "TidePitch", 1, 30, 85, 0, [] { return double(ATideWorld::Pitch); }, [](double V) { ATideWorld::Pitch = float(V); }).Starts(40);
+	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(36);
 	P.Number(TEXT("How near the island is"), TEXT("%"), "TideNear", 5, 40, 250, 0, [] { return ATideWorld::Near * 100.; }, [](double V) { ATideWorld::Near = float(V * .01); }).Starts(100);
+	P.Number(TEXT("How high the sun stands, 0 is the map's own"), TEXT("degrees"), "TideSunHigh", 2, 0, 85, 0, [] { return double(ATideWorld::SunHigh); }, [](double V) { ATideWorld::SunHigh = float(V); }).Starts(30);
+	P.Number(TEXT("Turn the sun"), TEXT("degrees"), "TideSunTurn", 10, -180, 180, 0, [] { return double(ATideWorld::SunTurn); }, [](double V) { ATideWorld::SunTurn = float(V); }).Starts(0);
+	P.Number(TEXT("How bright the sun is"), TEXT("%"), "TideSunPart", 5, 20, 300, 0, [] { return ATideWorld::SunPart * 100.; }, [](double V) { ATideWorld::SunPart = float(V * .01); }).Starts(125);
+	P.Number(TEXT("How bright the shade is"), TEXT("%"), "TideSkyPart", 5, 0, 200, 0, [] { return ATideWorld::SkyPart * 100.; }, [](double V) { ATideWorld::SkyPart = float(V * .01); }).Starts(70);
 	P.Switch(TEXT("Rings show how far a tower reaches"), "TideRings", [] { return ATideWorld::bRings; }, [](bool b) { ATideWorld::bRings = b; }).Starts(1);
 	P.Number(TEXT("Health bars at once, the toughest first"), TEXT(""), "TideBars", 1, 0, 100, 0, [] { return double(ATideWorld::MostBars); }, [](double V) { ATideWorld::MostBars = int32(V); }).Starts(8);
 	P.Number(TEXT("The ground shakes"), TEXT("%"), "TideShake", 10, 0, 300, 0, [] { return ATideWorld::Shakes * 100.; }, [](double V) { ATideWorld::Shakes = float(V * .01); }).Starts(100);

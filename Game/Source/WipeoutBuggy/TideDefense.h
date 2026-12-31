@@ -52,6 +52,12 @@ namespace Tide
 	extern const Rung Rungs[Kinds][2][Steps];
 	extern const int StepCost[Steps];
 	extern const Recipe Recipes[Merges];
+	// What a player reads before buying: one plain sentence for the tower and for each side, and the signs from today's rounds. Six stands for XP and five for helping other towers.
+	enum Sign { ForCrowds, ForStrong, ForSlow, ForFlyers, ForFar, ForHelp, ForXp, NoSign = -1 };
+	struct Guide { const char* Does; const char* Side[2]; int Sign[2], Also[2]; };
+	extern const Guide Guides[Kinds];
+	/** The order in which a new player meets the towers. */
+	extern const int Arrives[Kinds];
 	// One hero per game: a driver without a car. Gets better by itself, wave after wave.
 	struct Hero
 	{
@@ -97,6 +103,11 @@ namespace Tide
 		int Top() const { return A > B ? A : B; }
 		int Lead() const { return A >= B ? 0 : 1; }
 	};
+	/** How good a tower with these upgrades is, from 0 to 10: against crowds, the strong and flyers, measured by harness/tide/towers.cpp, and its reach. */
+	enum Bar { BarCrowds, BarStrong, BarFlyers, BarReach, BarCount };
+	float Rate(const Arm& W, int What);
+	/** What Clamantha pays after a wave. */
+	int Rent(int Step);
 	struct Structure : Arm
 	{
 		Point Pos;
