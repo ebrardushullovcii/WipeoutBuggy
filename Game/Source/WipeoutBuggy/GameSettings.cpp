@@ -105,8 +105,8 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "bgs", TEXT("Sound in the background"), TEXT("Keep playing sound when you switch to another program."), 0, 1, 1, 0, TEXT(""), OnOff } } } };
 
 	// Only a phone has this one, and there it stands for the picture quality, the render size and the frame limit.
-	if (FPhoneHeat::On()) for (FSettingPage& P : All) if (P.Name == TEXT("Picture"))
-		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("Cool: longest battery, 40 pictures a second. It gets easier by itself when the phone is warm."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Cool") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") } } }, 0);
+	if (FPhoneHeat::On()) for (FSettingPage& P : All) if (!FCString::Strcmp(P.Name, TEXT("Picture")))
+		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("Balanced is smooth and saves power as soon as the phone gets warm. Cool always does. Best picture is always smooth."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Cool") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") } } }, 0);
 
 	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) Values.Add(R.Key, R.Default);
 	DefaultKeys();

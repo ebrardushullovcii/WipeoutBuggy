@@ -9,19 +9,21 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "Phone.h"
+#include "PlantDraw.h"
+#include "PuffField.h"
 #include "RoundGame.h"
 #include "SharedSettings.h"
 #include "TuneMenu.h"
 #include "ViewCull.h"
-#if PLATFORM_IOS
-#include "HAL/PlatformFramePacer.h"
-#endif
+#include "WeaponCalm.h"
+#include "WeaponStage.h"
 
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
-	{ TEXT("Best picture"), 70.f, 360, 400, 60 },
-	{ TEXT("Balanced"), 60.f, 240, 400, 60 },
-	{ TEXT("Warm"), 52.5f, 150, 300, 60 },
-	{ TEXT("Hot"), 45.f, 90, 250, 40 } };
+	{ TEXT("Best picture"), 80.f, 360, 400, 60 },
+	{ TEXT("Balanced"), 66.f, 240, 400, 60 },
+	{ TEXT("Warm"), 57.f, 150, 300, 40 },
+	{ TEXT("Hot"), 50.f, 90, 250, 40 } };
 
 namespace PhoneHeatLocal
 {
@@ -29,8 +31,10 @@ namespace PhoneHeatLocal
 	static int32 Step = 1, Pictures = 0;
 	static float Dots = 0.f, SinceDots = 0.f, CoolerFor = 0.f;
 	static bool bIdle = false;
+	/** From the command line. Below 0 the phone itself says it. */
+	static int32 Given = -1;
 
-	static bool Saves() { return FPlatformMisc::IsInLowPowerMode(); }
+	static bool Saves() { return Phone::LowPower(); }
 
 	/** What the player chose is where it starts, and the warmth only makes it easier. */
 	static int32 Wanted()
@@ -56,19 +60,32 @@ namespace PhoneHeatLocal
 		if (To == Pictures) return;
 		Pictures = To;
 #if PLATFORM_IOS
-		// The screen shows 120 a second, so 60, 40 and 30 are all even. An older one with 60 can't do 40.
-		if (!FPlatformRHIFramePacer::SupportsFramePace(To)) To = 30;
 		FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.VSync"), TEXT("1")); // the phone only listens to a new pace with this on
-		FPlatformRHIFramePacer::SetFramePace(To);
+		Phone::Pace(To);
 #else
 		static const bool bMeasures = FString(FCommandLine::Get()).Contains(TEXT("-SpeedTest"));
 		if (!bMeasures) FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("t.MaxFPS"), FString::FromInt(To));
 #endif
 	}
 
+	/** Less around the car: the weapons share a smaller part of the picture, and what is nearly gone isn't drawn as loose dots. */
+	static void CalmDown()
+	{
+		static float Was = -1.f;
+		if (Was == FPhoneHeat::Calm) return;
+		Was = FPhoneHeat::Calm;
+		for (FCalmNumber& N : FCalmView::Picture) N.Mine = N.Usual() * Was;
+		for (FCalmNumber& N : FCalmView::Most) N.Mine = N.Usual() * Was;
+		for (FCalmNumber& N : FCalmView::Shows) N.Mine = FMath::Min(N.Usual() * 0.5f, 0.75f);
+		FWeaponStage::Beams.Mine = FWeaponStage::Lights.Mine = 0.f; // on a small screen these lines and lights hid the fight
+		FCalmView::SkipBelow = 0.25f;
+		UPuffField::FadeCutMode = 2;
+	}
+
 	static bool Look(float Dt)
 	{
 		using P = FPhoneHeat;
+		CalmDown();
 		const int32 To = Wanted();
 		// Easier at once. Richer only after it has stayed cooler for a while, one step at a time, or it would go back and forth.
 		if (To >= Step) { Step = To; CoolerFor = 0.f; }
@@ -76,7 +93,9 @@ namespace PhoneHeatLocal
 		const P::FStep& S = P::Steps[Step];
 		FViewCull::MaxGlobalPuffs = S.Specks;
 		bIdle = Idles();
-		SetPictures(bIdle ? FMath::Min(P::IdlePictures, S.Pictures) : Want == P::EWant::Cool ? FMath::Min(40, S.Pictures) : S.Pictures);
+		// Decided for everybody: Best picture always makes 60 and Cool always 40. Balanced makes 60 until the phone is warm.
+		const int32 Moving = Want == P::EWant::Best ? 60 : S.Pictures;
+		SetPictures(bIdle ? FMath::Min(P::IdlePictures, Moving) : Moving);
 		// The size glides. While a page covers the world nobody sees it, so it jumps there.
 		SinceDots += Dt;
 		if (Dots <= 0.f || (Dots != S.Dots && (SinceDots >= 1.5f || bIdle)))
@@ -91,8 +110,9 @@ namespace PhoneHeatLocal
 	static void Start()
 	{
 		if (!FPhoneHeat::On()) return;
-		FParse::Value(FCommandLine::Get(), TEXT("PhoneWarm="), FPhoneHeat::Pretend);
-		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.1f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
+		FParse::Value(FCommandLine::Get(), TEXT("PhoneWarm="), Given);
+		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
+		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
 		Step = Wanted();
 		FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneHeat"), 0.25f, &Look);
 	}
@@ -103,7 +123,6 @@ namespace PhoneHeatLocal
 		using H = FPhoneHeat;
 		P.Group = ETuneGroup::Picture;
 		P.Action(TEXT("Right now"), [] {}, [] { return H::Summary(); }).OnlyShown();
-		P.Choice(TEXT("Pretend the phone is"), NAME_None, [] { return TArray<FString>{ TEXT("As it really is"), TEXT("Cool"), TEXT("Warm"), TEXT("Hot") }; }, [] { return H::Pretend + 1; }, [](int32 I) { H::Pretend = I - 1; });
 		P.Number(TEXT("Cooler for this long before the picture gets richer"), TEXT("s"), "HeatPatience", 10, 0, 300, 0, [] { return H::Patience; }, [](double V) { H::Patience = float(V); });
 		P.Number(TEXT("Pictures a second in menus and while building"), TEXT(""), "HeatIdle", 10, 20, 60, 0, [] { return H::IdlePictures; }, [](double V) { H::IdlePictures = FMath::RoundToInt(V); });
 		static const TCHAR* const Short[H::Num] = { TEXT("Best"), TEXT("Balanced"), TEXT("Warm"), TEXT("Hot") };
@@ -115,6 +134,7 @@ namespace PhoneHeatLocal
 			P.Number(*FString::Printf(TEXT("%s: most surfers"), S->Name), TEXT(""), FName(*FString::Printf(TEXT("Heat%sSurfers"), Short[i])), 50, 100, 600, 0, [S] { return S->Surfers; }, [S](double V) { S->Surfers = FMath::RoundToInt(V); });
 		}
 		const auto Share = [&P](const TCHAR* Text, FName Key, float& Value, double Low, double High) { P.Number(Text, TEXT("%"), Key, 5, Low, High, 0, [&Value] { return Value * 100.0; }, [&Value](double V) { Value = float(V / 100.0); }); };
+		Share(TEXT("Weapons may cover this much, compared with the PC"), "PhoneCalm", H::Calm, 30, 100);
 		Share(TEXT("Surfers look this big"), "PhoneSurfers", FPhoneLook::Surfers, 80, 160);
 		Share(TEXT("Bosses look this big"), "PhoneBosses", FPhoneLook::Bosses, 80, 150);
 		Share(TEXT("Chests and XP stars look this big"), "PhoneLoot", FPhoneLook::Loot, 80, 200);
@@ -146,9 +166,8 @@ int32 FPhoneHeat::Surfers() { return On() ? Steps[PhoneHeatLocal::Step].Surfers 
 
 int32 FPhoneHeat::Warm()
 {
-	if (Pretend >= 0) return FMath::Min(Pretend, 2);
-	const int32 State = int32(FPlatformMisc::GetDeviceThermalState());
-	return State >= int32(EDeviceThermalState::Moderate) ? 2 : State >= int32(EDeviceThermalState::Light) ? 1 : 0;
+	if (PhoneHeatLocal::Given >= 0) return FMath::Min(PhoneHeatLocal::Given, 2);
+	return FMath::Min(int32(Phone::Heat()), 2);
 }
 
 FString FPhoneHeat::Summary()
