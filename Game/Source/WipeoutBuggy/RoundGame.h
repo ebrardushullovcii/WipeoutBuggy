@@ -295,6 +295,8 @@ public:
 	void Splash(const FVector& At, float Size);
 	/** XP that came in from so many stars. Less than a whole XP waits in the bank. */
 	void TakeStars(float Worth, int32 Count);
+	/** A star has reached the car. */
+	virtual void HearStar() { Noise2D("XpPickup"); }
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	/** This many surfers land at one of the open places, like in a wave. */
 	void LandSurfers(int32 Count);

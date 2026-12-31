@@ -167,6 +167,17 @@ private:
 	/** Until the driver says something about the end, in seconds. The world stands still by then. */
 	float LastWords = 0.f;
 	void Quiet(float RealDt);
+	/** Hits, streaks, stars and the breath after the cards. In TripFeel.cpp. */
+	struct FTripFeel
+	{
+		FString Call;
+		int32 Step = 0, Hits = 0, Paid = 0, Note = 0;
+		float KickWait = 0.f, CallLeft = 0.f;
+		double StarAt = -10., SafeUntil = -1.;
+	} Feel;
+	void FeelRams(int32 Many, float Dt);
+	virtual void HearStar() override;
+	void Breathe();
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;

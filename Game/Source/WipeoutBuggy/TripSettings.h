@@ -48,6 +48,9 @@ namespace TripSettings
 	inline float Prices = 1.f, MoneyRate = 1.f;
 	/** Driving is the first weapon of a trip: how much harder the car rams than in an ordinary round, and how much of the dents it keeps. */
 	inline float RamPower = 2.5f, RamDents = .35f;
+	/** How much a hit with the car shakes the picture, what a streak of hits pays, whether stars ring higher in a row, and seconds nothing hurts after the cards. */
+	inline float RamShows = 1.f, Streaks = 1.f, Breather = .8f;
+	inline bool bStarScale = true;
 	inline int32 Rolls = 2, Throws = 2, Prizes = 1;
 	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = true;
 	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.

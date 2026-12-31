@@ -56,6 +56,13 @@ namespace
 			[] { return RamPower; }, [](double V) { RamPower = float(V); }).Starts(2.5).EveryCar();
 		P.Number(TEXT("Dents from ramming"), TEXT("x"), "TripRamDents", .05, 0, 3, 2,
 			[] { return RamDents; }, [](double V) { RamDents = float(V); }).Starts(.35).EveryCar();
+		P.Number(TEXT("How much hits with the car shake"), TEXT("x"), "TripRamShows", .25, 0, 4, 2,
+			[] { return RamShows; }, [](double V) { RamShows = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("What a streak of hits pays"), TEXT("x"), "TripStreaks", .25, 0, 5, 2,
+			[] { return Streaks; }, [](double V) { Streaks = float(V); }).Starts(1).EveryCar();
+		P.Switch(TEXT("Stars ring higher in a row"), "TripStarScale", [] { return bStarScale; }, [](bool b) { bStarScale = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Nothing hurts after the cards for"), TEXT("s"), "TripBreather", .1, 0, 5, 1,
+			[] { return Breather; }, [](double V) { Breather = float(V); }).Starts(.8).EveryCar();
 		P.Number(TEXT("How hard stunts hit"), TEXT("x"), "TripStuntPower", .1, 0, 10, 1,
 			[] { return StuntPower; }, [](double V) { StuntPower = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How often a stunt is on the cards"), TEXT("x"), "TripStuntShare", .25, 0, 3, 2,

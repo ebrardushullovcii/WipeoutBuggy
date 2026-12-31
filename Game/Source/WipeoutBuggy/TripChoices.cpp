@@ -74,6 +74,7 @@ void ARoadTrip::Choose(int32 Index)
 	bLevelPick = false;
 	SelectedCard = 0;
 	Wanted = ETripPick::None;
+	Breathe();
 }
 
 bool ARoadTrip::Press(const FKey& Key)
