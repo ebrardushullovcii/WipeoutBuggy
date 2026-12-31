@@ -3502,6 +3502,26 @@ namespace
 			Expect(Menu.bDragging && S.Num("bright") == 100, "Race: slider click scaled twice");
 			Menu.Input(EKeys::LeftMouseButton, IE_Released);
 		}
+		// A single frame can contain a key press and a click at the old cursor location.
+		const int32 Mode = S.Num("mode");
+		const FVector2f Reset = Menu.Spots.MiddleOf("Reset");
+		Menu.MouseMoved(Menu.Spots.MiddleOf("Row_mode") * Menu.Fit);
+		Menu.Input(EKeys::Enter, IE_Pressed);
+		Expect(Reset.X > 0.f && Menu.bAsking && S.Num("mode") != Mode, "race display preview started");
+		Menu.MouseMoved(Reset * Menu.Fit);
+		Menu.Input(EKeys::LeftMouseButton, IE_Pressed);
+		Menu.Tick(11.);
+		Expect(!Menu.bAsking && S.Num("mode") == Mode, "a stale Reset cannot replace the timed display rollback");
+		Menu.Close();
+
+		Menu.Open(PC);
+		Menu.Turn(3);
+		Menu.Paint(Paint, 1920.f, 1080.f, .016f);
+		const int32 CounterBefore = S.Num("ctr");
+		Menu.MouseMoved(Menu.Spots.MiddleOf("Row_ctr"));
+		Menu.Input(EKeys::E, IE_Pressed);
+		Menu.Input(EKeys::LeftMouseButton, IE_Pressed);
+		Expect(Menu.Page == 4 && S.Num("ctr") == CounterBefore, "race tab change retires the previous settings");
 		Menu.Close();
 		PC->Possess(Car);
 		const int32 Original = S.Num("calm");
@@ -3621,6 +3641,38 @@ namespace
 		FRaceHunt Hunt; Hunt.Reset(18.f, 18.f);
 		const float Peace = Hunt.PeaceMetres() / FMath::Max(Hunt.GetNormal(), 1.f);
 		Expect(FMath::IsNearlyEqual(Peace, FRaceData::Get().Rule("LastPeace"), 0.1f), "Rivals: the peace before the finish isn't in seconds");
+		// A sprint is earned on the road. It never gives a chaser the leader's speed.
+		ARaceRival* Rival = W->SpawnActor<ARaceRival>();
+		FRaceData& Data = FRaceData::Get();
+		const float Usual = Data.Rule("SprintMetres");
+		Road->Length = 4200.f;
+		const auto Speed = [&](float Left, float Gap, float Sprint, bool bHit = false)
+		{
+			Data.TryRule("SprintMetres", Sprint);
+			Hunt.Reset(22.f, 18.f, 1.f);
+			TArray<FRacer> All;
+			All.SetNum(2);
+			FRacer& Me = All[0]; FRacer& Them = All[1];
+			Me.Id = 0; Me.bPlayer = true; Me.Car = Car; Me.Spot.Dir = FVector::ForwardVector;
+			Me.Spot.S = Road->Length - Left - Gap; Me.Vel = FVector(1800, 0, 0);
+			Them.Id = 1; Them.Rival = Rival; Them.Spot.Dir = FVector::ForwardVector;
+			Them.Spot.S = Road->Length - Left; Them.CarTop = 22.f; Them.CarBoost = 30.f;
+			Them.Shaken = bHit ? 2.f : 0.f;
+			Hunt.Step(All, *Road, 0, 20.f, Frame, 0.f, .6f);
+			return TPair<float, float>(Them.Top, Them.BoostTop);
+		};
+		const auto Leading = Speed(225.f, 30.f, 225.f);
+		Expect(Leading.Key == 22.f && Leading.Value == 30.f, "a leader can use the whole engine and boost from the sprint line");
+		Expect(Speed(100.f, 30.f, 0.f).Key < Leading.Key, "zero restores the previous finish");
+		Expect(Speed(100.f, -10.f, 225.f).Key <= Speed(100.f, -10.f, 0.f).Key, "the sprint must not help somebody behind");
+		Expect(Speed(325.f, 30.f, 225.f).Key < Speed(325.f, 30.f, 0.f).Key, "drivers have a chance to make a pass before the sprint");
+		Expect(Speed(1600.f, 30.f, 225.f).Key == Speed(1600.f, 30.f, 0.f).Key, "the early race stays unchanged");
+		Expect(Speed(100.f, 30.f, 225.f, true).Key < Leading.Key, "a ram still slows a sprinting rival");
+		Road->Lips.Add(4120.f); Road->Gaps.Add(12.f);
+		const auto Jump = Speed(100.f, 30.f, 225.f);
+		Expect(Jump.Key == 22.f && Jump.Value == Jump.Key, "sprint boost stays off on a jump's run-up");
+		Data.TryRule("SprintMetres", Usual);
+		Rival->Destroy();
 		Road->Destroy();
 	}
 

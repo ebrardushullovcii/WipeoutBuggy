@@ -1331,6 +1331,8 @@ namespace
 		Pace.Change(1);
 		Expect(FMath::IsNearlyEqual(Pace.Get(), 99., .001), "one step changes the pace by half a point");
 		Line(P, TEXT("RaceLandingSeconds")).Set(2.3);
+		Line(P, TEXT("RaceSprintMetres")).Set(0.);
+		Expect(FRaceData::Get().Rule("SprintMetres") == 0.f, "switch off the sprint from F1");
 		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
 		Expect(Has(), "what F1 says is what the rivals drive by");
@@ -1353,13 +1355,15 @@ namespace
 		P->Save();
 		const auto Reset = [&](UTunePanel* Of)
 		{
-			for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain"), TEXT("RaceCarDragster"), TEXT("RaceLandingSeconds") }) Of->Reset(Line(Of, Key));
+			for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain"), TEXT("RaceCarDragster"), TEXT("RaceLandingSeconds"), TEXT("RaceSprintMetres") }) Of->Reset(Line(Of, Key));
 		};
 		Reset(P);
+		Expect(Data.Rule("SprintMetres") == Data.PlainRule("SprintMetres"), "reset restores the sprint distance");
 		Expect(!P->Changed(Pace) && !P->Changed(Line(P, TEXT("RaceLandingSeconds"))), "reset returns the car settings to their defaults");
 		Expect(!Has() && FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), FRaceData::Get().PlainPace(Drain, true), .0001f), "a reset brings the table's number back");
 		UTunePanel* Next = NewTunePanel(Repo, File);
 		Expect(Has(), "the next start still knows them");
+		Expect(Data.Rule("SprintMetres") == 0.f, "a saved zero keeps the sprint switched off");
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("Dragster"), .99f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().Rule("LandingSeconds"), 2.3f, .001f), "car pace and landing time survive a restart");
 		Reset(Next);
 	}
@@ -2294,6 +2298,18 @@ namespace
 		PaintGarage();
 		M->Press(EKeys::LeftMouseButton);
 		Expect(P->Points() < Bank && P->Level(Car, "Engine") == Level + 1, "a visible upgrade still works");
+
+		M->OpenSettings(3, "Picture");
+		FSlateWindowElementList Elements;
+		FGeometry Geometry;
+		Sign::FPainter Paint(Elements, Geometry, 0, false);
+		M->Spots.Begin(); M->Settings(Paint); M->Spots.End();
+		const int32 Counter = FGameSettings::Get().Num("ctr");
+		M->MouseAt = M->Spots.MiddleOf("Row_ctr");
+		M->Press(EKeys::E);
+		M->Press(EKeys::LeftMouseButton);
+		Expect(M->Tabs == 4 && M->MouseAt.X > 0.f && FGameSettings::Get().Num("ctr") == Counter,
+			"a click on the previous tab cannot change the frame counter");
 	}
 
 	static void TestRaceGarageReturn(const std::string&)
@@ -3308,6 +3324,65 @@ namespace
 		const auto Saved = MakeShared<FJsonObject>();
 		Field.SaveField(*Saved);
 		if (Saved->HasField(TEXT("dice"))) Expect(Field.Dice.FRand() == Next.FRand(), "the next boss makes the same roll on a fresh process");
+	}
+
+	static void TestContinueRiderBreak(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(TempDir("rider_break"), P, "SirFloats");
+		if (!R || !P || !R->Car()) { Expect(false, "opened Coast"); return; }
+		FNonstop::bOn = true; FNonstop::bByHand = false;
+		R->SkipTo(14);
+		R->StartWave();
+		auto& C = *R->Crowd();
+		const auto Send = [&]()
+		{
+			C.CarDrawCm = 6000.f;
+			C.SurfSeconds = FNonstop::Num("SurfSeconds");
+			C.SurfSpeed = FNonstop::Num("SurfSpeed") * 100.f;
+			C.SendRiders();
+			return C.Surfers.ContainsByPredicate([](const FSurfer& S) { return S.bSurfsToCar; });
+		};
+		for (int32 i = 0; i < 8; ++i)
+		{
+			auto& S = C.Spawn("SurferNoodles", 0, 10.f, 0.f, 1.f, 1.f);
+			S.Pos = S.Was = R->Car()->GetActorLocation() + FVector(4600., i * 10., 0.);
+			S.Left = 120.f;
+		}
+		if (!Send()) { Expect(false, "first group rides"); return; }
+		C.Hurt(C.Surfers[0], 4.f, { INDEX_NONE, "SquirtGun" });
+		const float Credit = R->RiderCredit;
+		for (auto& S : C.Surfers) C.SetMood(S, ESurferMood::Walk);
+		C.PassTime(45.f);
+		const float Health = R->Health;
+		R->HurtCar(2.f, TEXT("SurferNoodles"));
+		R->Queue.Reset();
+		R->CheckEnd();
+		if (!FRoundSave::CanKeep(*R) || Credit <= 0.f || R->Health != Health || R->bShield)
+		{ Expect(false, "wave cleared with eight survivors, tower credit and a spent shield"); return; }
+		R->Loot()->Decide = nullptr;
+		R->Loot()->Open(true);
+		KeepNow(*R, *P);
+		R->Loot()->Close();
+		R->HurtCar(2.f, TEXT("SurferNoodles"));
+		const float After = R->Health;
+		// The uninterrupted control must not replace the checkpoint with its next auto-save.
+		{ TGuardValue<bool> NoSave(FRoundSave::bOn, false); R->StartWave(); }
+		C.PassTime(6.f);
+		Expect(After < Health && !Send(), "the next hit hurts and the same group cannot ride twice");
+		ResetRoundSaveSingleton();
+		if (!FRoundSave::Get().Load(*R, *P) || !R->IsPicking()) { Expect(false, "continued at the chest"); return; }
+		R->Loot()->Close();
+		Expect(R->RiderCredit == Credit, "unspent tower XP survives the break");
+		R->HurtCar(2.f, TEXT("SurferNoodles"));
+		Expect(R->Health == After, "no second shield while choosing a chest between waves");
+		R->StartWave();
+		C.PassTime(6.f);
+		Expect(!Send(), "Continue does not send the same eight riders twice");
+		Expect(R->bShield && !R->RiderCredit, "the next wave renews the shield and clears the credit");
+		R->RiderCredit = Credit;
+		R->Restart();
+		Expect(!R->RiderCredit, "a new round cannot inherit tower XP");
 	}
 
 	static void TestContinueKiteSwing(const std::string&)
@@ -5928,6 +6003,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_endless_swaps", true, TestContinueEndlessSwaps },
 		{ "continue_tower_savings", true, TestContinueTowerSavings },
 		{ "continue_empty_boss_field", true, TestContinueEmptyField },
+		{ "continue_rider_break", true, TestContinueRiderBreak },
 		{ "continue_kite_swing", true, TestContinueKiteSwing },
 		{ "continue_surviving_leaders", true, TestContinueSurvivors },
 		{ "continue_boss_move", true, TestContinueBossMove },

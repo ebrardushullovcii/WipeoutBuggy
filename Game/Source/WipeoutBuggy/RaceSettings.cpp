@@ -67,9 +67,7 @@ void FRaceSettings::Open(ARaceController* InOwner)
 	Owner = InOwner;
 	bOpen = true;
 	bAsking = bListening = bDragging = false;
-	Page = 0;
-	Spots.Focus(NAME_None);
-	Say(TEXT("ui_click"), 3);
+	Turn(0);
 }
 
 void FRaceSettings::Close()
@@ -177,6 +175,8 @@ void FRaceSettings::Turn(int32 To)
 {
 	Page = To % PageCount;
 	bDragging = false;
+	Sliders.Reset(); Arrows.Reset();
+	Spots.ForgetButtons();
 	Spots.Focus(NAME_None);
 	Say(TEXT("ui_click"), 3);
 }
@@ -190,6 +190,8 @@ void FRaceSettings::Ask(FAsk Q)
 	bDragging = false;
 	AskedAt = Now;
 	Before = Spots.Current;
+	// A second click before paint must not replace the display rollback with another question.
+	Spots.ForgetButtons();
 	Spots.Focus("No");
 	Say(TEXT("ui_click"), 3);
 }

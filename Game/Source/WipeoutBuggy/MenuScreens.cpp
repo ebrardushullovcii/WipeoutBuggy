@@ -238,7 +238,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 		}
 		break;
 	case EMenu::Settings:
-		if (bLeft || bRight) { Tabs = (Tabs + (bRight ? 1 : 4)) % 5; Spots.Focus(NAME_None); Sound(TEXT("ui_click"), 3); return true; }
+		if (bLeft || bRight) { TurnSettings((Tabs + (bRight ? 1 : 4)) % 5); return true; }
 		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveSettings(); return true; }
 		if (K == EKeys::R || K == EKeys::Gamepad_FaceButton_Left) { Spots.Focus("Reset"); Spots.Act(); return true; }
 		break;

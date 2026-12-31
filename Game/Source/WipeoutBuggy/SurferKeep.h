@@ -22,10 +22,10 @@ namespace SurferKeep
 
 	inline void Fighter(FMapKeep& K, FSurfer& S, double Now, int32 LastRoad, int32 LastTower)
 	{
-		auto Until = [&](const TCHAR* Key, double& End)
+		auto Until = [&](const TCHAR* Key, double& End, bool bKeepExpired = false)
 		{
-			if (K.Reads() ? !K.Has(Key) : End <= Now) return;
-			double Left = End - Now;
+			if (K.Reads() ? !K.Has(Key) : End <= (bKeepExpired ? 0. : Now)) return;
+			double Left = FMath::Max(0., End - Now);
 			K(Key, Left, 0., 10000.);
 			if (K.Reads()) End = Now + Left;
 		};
@@ -73,7 +73,9 @@ namespace SurferKeep
 			if (One.Reads()) Rest.Value = 0.;
 			One(TEXT("kind"), Rest.Key); One(TEXT("until"), Rest.Value);
 		}, 100);
-		Until(TEXT("carAgain"), S.CarAgain); Until(TEXT("rammed"), S.RammedUntil); Until(TEXT("escape"), S.EscapeUntil);
+		// SendRiders distinguishes an expired cooldown from a surfer who was never called.
+		Until(TEXT("carAgain"), S.CarAgain, true);
+		Until(TEXT("rammed"), S.RammedUntil); Until(TEXT("escape"), S.EscapeUntil);
 		Until(TEXT("squareUntil"), S.SquareSlowUntil); Until(TEXT("slowUntil"), S.SlowUntil);
 		Until(TEXT("angry"), S.AngryUntil); Until(TEXT("stopped"), S.StopUntil); Until(TEXT("stopRest"), S.StopRest);
 		Until(TEXT("wet"), S.WetUntil); Until(TEXT("pushRest"), S.PushRest); Until(TEXT("flushRest"), S.FlushRest);

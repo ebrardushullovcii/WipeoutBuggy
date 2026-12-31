@@ -74,7 +74,7 @@ private:
 
 	/** How far behind the chase is at its full strength and how far ahead a lead is lost were found with the garage's own speeds. In faster races both grow along, so they take as many seconds as before. */
 	float Farther() const { return FMath::Max(CarTop / FMath::Max(GarageTop, 1.f), 0.1f); }
-	/** From 1 down to 0 over the last seconds before the finish, where nobody catches up any more. */
+	/** Fades from 1 to 0 before the sprint line, or before the finish if the sprint is off. */
 	float HelpLeft(const FRacer* Me, const ARaceTrack& Road) const;
 
 	float CarTop = 21.f, GarageTop = 21.f, Upgrades = 0.f, Normal = 19.f, Pace = 19.f;
