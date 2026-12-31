@@ -1,6 +1,6 @@
 # The balancing of 24 December
 
-What changed in the numbers, how it was checked and what's still open. The numbers came with pull request 182, together with the weaker brand new cars from pull request 204. Every single one with its old value and the reason is in [balance_before.csv](../data/balance_before.csv), and F1, Balance, switches between old and new while you play. The goals behind it are in [balance-goals.md](balance-goals.md).
+What changed in the numbers, how it was checked and what's still open. The numbers came with pull request 182, together with the weaker brand new cars from pull request 204. Every single one with its old value and the reason is in [balance_before.csv](../data/balance_before.csv). The goals behind it are in [balance-goals.md](balance-goals.md).
 
 ## In plain words
 

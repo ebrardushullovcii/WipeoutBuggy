@@ -99,4 +99,4 @@ Early hits are strong and rare. Fire rate and the number of projectiles come wit
 
 1. **Ramming and driving stay as they are.** They're the fun part. The crowds change instead.
 2. **Change one thing, test it on rounds you haven't used yet.** With 50 rounds, luck alone moves a result by 7 points. For a difference of 10 points between two things, play about 200 rounds each.
-3. **Run `node sim/balance-before.mjs` after changing a number**, and write the reason into `data/balance_before.csv`. F1 can then switch between before and after.
+3. **Run `node sim/balance-before.mjs` after changing a number**, and write the reason into `data/balance_before.csv`.

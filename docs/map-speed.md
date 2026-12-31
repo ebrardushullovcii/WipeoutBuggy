@@ -113,7 +113,7 @@ Both were found while `after` and `perf-all` were joined. Both are switches on t
 
 | Switch | Starts | On the command line |
 |---|---|---|
-| `ShipThingsRest` | Off, until somebody has looked at it on a real screen | `-SpeedOff=ShipThingsRest=1` switches it on |
+| `ShipThingsRest` | Removed (sent 94% of frames anyway; measured unhelpful) | — |
 | `TableNumbersOnce` | On | `-SpeedOff=TableNumbersOnce` reads every number from the table again, as before |
 
 **Neither changes a frame rate you could measure.** They are here because they were asked for, they work, and they cost nothing. The numbers below say how little they are.
