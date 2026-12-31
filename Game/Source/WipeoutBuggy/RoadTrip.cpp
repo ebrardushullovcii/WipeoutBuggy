@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
+#include "DriverVoice.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -12,6 +13,7 @@
 #include "Items.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "NewCars.h"
@@ -149,6 +151,7 @@ void ARoadTrip::BeginPlay()
 	Film = FTripFilm::Begin(*this);
 	Say(Record > 0 ? FString::Printf(TEXT("Sunburn Beach   /   Your best: %d knocked out"), Record) : FString(TEXT("Sunburn Beach   /   Drive right through them")));
 	Noise2D("RoundStart");
+	News.Began = GetWorld()->GetRealTimeSeconds(); // the driver's first words wait for this
 }
 
 void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
@@ -208,8 +211,9 @@ void ARoadTrip::Tick(float Dt)
 	else if (Film) Film->Step(*this, Dt);
 	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
 	if (Walk) Walk->Step(*this, Dt);
-	if (GetWorld()->IsPaused() || IsOver()) return;
-	const int32 Steps = FMath::Max(1, FMath::CeilToInt(Safe * 60.f));
+	if (GetWorld()->IsPaused() || IsOver()) { Quiet(FMath::Min(float(FApp::GetDeltaTime()), .05f)); return; }
+	// Like a round: only a slow picture is cut up. At 60 pictures a second every one used to be one step or two by chance, and the crowd trembled.
+	const int32 Steps = Safe > .034f ? FMath::CeilToInt(Safe * 60.f) : 1;
 	for (int32 i = 0; i < Steps && !bLooting && !IsOver() && !bAtFinish; ++i) TravelStep(Safe / Steps);
 	Beat.Show(*Surfers);
 	Surfers->Draw(Safe);
@@ -224,7 +228,22 @@ void ARoadTrip::Tick(float Dt)
 	{
 		SaveTrip();
 		UGameplayStatics::SetGamePaused(this, true);
+		LastWords = bAtFinish ? 1.5f : 3.3f; // after the first bar of the winning tune, or the sad one
 	}
+}
+
+/** While the world stands still. Weapons stop humming and the music steps back, as in a round, and at the end the driver has the last word. */
+void ARoadTrip::Quiet(float RealDt)
+{
+	if (Sounds) Sounds->Follow(RealDt);
+	if (LastWords <= 0.f || (LastWords -= RealDt) > 0.f || !FGameSettings::Live.bTalk) return;
+	if (UDriverVoice* Voice = GetWorld()->GetSubsystem<UDriverVoice>()) Voice->Now(bAtFinish ? EDriverLine::Win : EDriverLine::Lose);
+}
+
+FName ARoadTrip::SoundPlace() const
+{
+	if (!Land || !TripSettings::bLandMusic) return NAME_None;
+	return Land->AllZones()[FMath::Clamp(SongZone, 0, Land->AllZones().Num() - 1)].Name;
 }
 
 void ARoadTrip::TravelStep(float Dt)

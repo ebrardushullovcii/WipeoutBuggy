@@ -54,4 +54,6 @@ namespace TripSettings
 	inline bool bOwnLight = true, bClouds = true, bWater = true, bClearView = true;
 	inline float SunPower = 1.f, Haze = 1.f, GroundDetail = 1.f;
 	inline bool bSolid = true, bSights = true;
+	/** Every land plays its own map's music and background. */
+	inline bool bLandMusic = true;
 }

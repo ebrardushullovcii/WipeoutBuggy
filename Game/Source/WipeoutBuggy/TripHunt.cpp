@@ -147,7 +147,7 @@ void FTripFoes::SetTheme(ARoadTrip& Trip, int32 Index)
 	Queue.Reset();
 	const float Begins = FMath::FloorToFloat(Trip.News.RoundSeconds / 60.f) * 60.f;
 	for (const auto& E : Minutes[Index].Events) if (Begins + E.Value >= Trip.News.RoundSeconds) Queue.Emplace(Begins + E.Value, E.Key);
-	if (Trip.News.RoundSeconds > 1.f) Trip.Say(Minutes[Index].Title);
+	if (Trip.News.RoundSeconds > 1.f) { Trip.Say(Minutes[Index].Title); if (!Trip.BossId) Trip.Noise2D("WaveStart"); }
 }
 
 TConstArrayView<FName> FTripFoes::Events()

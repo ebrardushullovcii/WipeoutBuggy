@@ -4,8 +4,10 @@
 #include "BuggyPawn.h"
 #include "GameSettings.h"
 #include "LootField.h"
+#include "MapMusic.h"
 #include "InputKeyEventArgs.h"
 #include "RoadTrip.h"
+#include "TripGround.h"
 #include "TripTips.h"
 #include "TripBook.h"
 #include "TripBot.h"
@@ -86,6 +88,8 @@ int TestTripKeys(const std::string& Repo)
 		Say(TripCards::All().Num() > 30 && FTripBook::Get().Goals().Num() > 30, "tables that weren't there yet are read again"); TripCards::Reload(); FTripBook::Get().Reload();
 		UWorld* V = FStage::Open(TEXT("-TripSeed=25"), 25); ARoadTrip* R = ARoadTrip::In(V); const auto Go = [&](float S) { for (; S > 0.f; S -= 1.f / 60.f) { R->HealCar(R->CarMax()); V->Step(1.f / 60.f); } };
 		Go(1.f); TripSettings::Prizes = -9; R->Loot()->Incoming = 1; Go(1.f); const float At = R->News.RoundSeconds; const bool bCards = R->Meta.Cards(*R).Num() > 0; if (bCards) R->Choose(0); Go(1.f); TripSettings::Prizes = 1;
+		const FName First = R->SoundPlace(); int32 Other = 0; while (R->Land->AllZones()[Other].Name == First) ++Other; R->Visit(Other); Go(2.f); Say(R->SoundPlace() == First, "a short look at another land doesn't change the music"); Go(4.f);
+		Say(R->SoundPlace() == R->Land->AllZones()[Other].Name && R->SongTurn() == 1 && FMapMusic::PieceFor(R->SoundPlace(), 1, false) != FMapMusic::PieceFor(First, 1, false), "but staying there does, and it is that land's own");
 		Say(bCards || At > 1.5f, "a chest with nothing in it offers a level's cards instead"); Say(R->News.RoundSeconds > At + .5f, "and the trip drives on");
 	}
 	std::printf("%d failed\n", Failed);

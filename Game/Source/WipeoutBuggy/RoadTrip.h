@@ -156,6 +156,15 @@ private:
 	void BossFalls(const FString& Name, const FString& Line);
 	void MomentStep(float Dt);
 	void MomentDraw() const;
+	/** The land whose music plays: it changes once the car has really arrived, and coming back brings that land's other song. */
+	virtual FName SoundPlace() const override;
+	virtual int32 SongTurn() const override { return SongVisits.IsValidIndex(SongZone) ? SongVisits[SongZone] : 1; }
+	int32 SongZone = 0;
+	float SongHere = 0.f;
+	TArray<int32> SongVisits;
+	/** Until the driver says something about the end, in seconds. The world stands still by then. */
+	float LastWords = 0.f;
+	void Quiet(float RealDt);
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;
