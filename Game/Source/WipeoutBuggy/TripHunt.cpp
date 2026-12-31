@@ -336,6 +336,7 @@ void ARoadTrip::Hunt(float Dt)
 		Noise2D("Win");
 		return;
 	}
+	if (Moment.HoldLeft > 0.f) { NextRow = FMath::Max(NextRow, Time + 4.f); return; } // the moment after a boss belongs to whoever beat him
 	if (!BossId && (bWonTrip ? Time - LastBoss >= 70.f : Time >= BossTime(BossCount))) SkipToBoss();
 	// After the finish they come in pairs, and nobody has to wait three minutes for them.
 	if (bWonTrip && BossId && Foes.BossesAlive() < 1 + Foes.Curses.FindRef("Bosses") && Time - LastBoss > 25.f) { Foes.SendBoss(*this); LastBoss = Time; }

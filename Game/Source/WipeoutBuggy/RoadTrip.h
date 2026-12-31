@@ -155,6 +155,7 @@ private:
 	void BossLands(FSurfer& S, const FString& Line);
 	void BossFalls(const FString& Name, const FString& Line);
 	void MomentStep(float Dt);
+	void MomentDraw() const;
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;

@@ -41,6 +41,7 @@ void ARoadTrip::BossFalls(const FString& Name, const FString& Line)
 	Moment.HoldLeft = TripSettings::BossHold;
 	Moment.Wave = 0.f;
 	NoticeLeft = 0.f;
+	Hurts.Reset();
 	// What the boss had still thrown doesn't come down any more.
 	const FName Its = Moment.Who;
 	if (!Surfers->Find(BossId)) Foes.Dangers.RemoveAll([Its](const FTripDanger& D) { return D.By == Its; });
@@ -96,6 +97,30 @@ void ARoadTrip::MomentStep(float Dt)
 		if (Moment.Wave >= Far) { Moment.Wave = -1.f; for (FXpDrop& D : Drops) if (D.Fly < 0.f) { D.Fly = 0.f; D.FlyFrom = D.At; D.Pace = 2.f; } }
 	}
 	Moment.SlowLeft = FMath::Max(Moment.SlowLeft - Dt, 0.f);
+}
+
+/** The front of the wave, as tall as a surfer, so it can be seen in the thickest crowd. A ring on the ground is lost among a thousand legs. */
+void ARoadTrip::MomentDraw() const
+{
+	const float Far = TripSettings::BossWave * 100.f;
+	if (Moment.Wave < 100.f || Moment.Wave > Far) return;
+	const FLinearColor Color = Moment.bMerge ? FLinearColor(.66f, .36f, .95f) : Gold;
+	const float Left = 1.f - .6f * Moment.Wave / Far;
+	const int32 Many = FMath::Clamp(int32(Moment.Wave / 60.f), 18, 64);
+	const auto Spot = [&](int32 i)
+	{
+		const float A = i * UE_TWO_PI / Many;
+		const FVector2f P(Moment.At.X + FMath::Cos(A) * Moment.Wave, Moment.At.Y + FMath::Sin(A) * Moment.Wave);
+		return FVector(P.X, P.Y, FloorAt(P));
+	};
+	FVector Was = Spot(0);
+	for (int32 i = 1; i <= Many; ++i)
+	{
+		const FVector Is = Spot(i);
+		Effects->Beam(Was + FVector(0., 0., 230.), Is + FVector(0., 0., 230.), 95.f * Left, Color, 1.6f);
+		Effects->Beam(Was + FVector(0., 0., 90.), Is + FVector(0., 0., 90.), 42.f * Left, FLinearColor(1.f, .95f, .75f), 1.f);
+		Was = Is;
+	}
 }
 
 float ARoadTrip::Pace() const { return Moment.SlowLeft > 0.f && !IsOver() && !bAtFinish ? SlowPace : 1.f; }
