@@ -5549,6 +5549,28 @@ namespace
 		Expect(S.IcedBy == T1->Index && Round->Crowd()->CanIce(S, T1->Index), "iced_by: S.IcedBy shifted with T1");
 	}
 
+	static void TestFireBrigadeDoesNotHealWreckedCar()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 612, "brigade_wrecked");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		Round->Arms()->Load.Give("FireBrigade", 1);
+		Round->Arms()->Refresh();
+		Round->Health = Round->MaxHealth * 0.5f;
+		++FMergeNumbers::Asked;
+		World->Step(1.f / 60.f);
+		// Wreck the car while the bucket is in flight.
+		Round->HurtCar(Round->Health + 1000.f);
+		Expect(Round->IsOver() && Round->Health <= 0.f, "brigade_wrecked: car is wrecked and round is over");
+		StepWorld(World, 2.0f);
+		Expect(Round->Health <= 0.f, "brigade_wrecked: FireBrigade healed wrecked car after round ended");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5705,6 +5727,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "whistler_throw_releases_surviving_twin", TestWhistlerThrowReleasesSurvivingTwin },
 		{ "fire_sharks_skips_target_killed_by_previous_bite", TestFireSharksSkipsTargetKilledByPreviousBite },
 		{ "forget_tower_fixes_iced_by", TestForgetTowerFixesIcedBy },
+		{ "fire_brigade_does_not_heal_wrecked_car", TestFireBrigadeDoesNotHealWreckedCar },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
