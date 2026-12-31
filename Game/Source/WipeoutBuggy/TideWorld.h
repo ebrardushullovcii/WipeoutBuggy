@@ -60,6 +60,9 @@ public:
 	// For F1
 	static inline float Pitch = 56.f, Fov = 24.f, Near = 1.f;
 	static inline bool bRings = true;
+	/** So many health bars at once. The toughest keep theirs. */
+	static inline int32 MostBars = 8;
+	static inline float Shakes = 1.f;
 
 private:
 	friend struct FTideSight;
@@ -80,5 +83,5 @@ private:
 	FVector4f Framed = FVector4f(0, 0, 0, 0);
 	float FramedTall = 0;
 	bool bPicked = false;
-	FVector Stand = FVector::ZeroVector;
+	FVector Stand = FVector::ZeroVector, Steady = FVector::ZeroVector;
 };

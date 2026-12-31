@@ -83,7 +83,7 @@ void AFxField::Clear() { Shots.Reset(); Rings.Reset(); }
 void AFxField::Throw(FFxShot Shot)
 {
 	Shot.Of = FWeaponShow::Of; Shot.Show = FWeaponShow::Share;
-	Shot.Size *= FWeaponShow::Part(0.7f); Shot.Trail = FMath::RoundToInt(Shot.Trail * FMath::Min(FWeaponShow::Part(0.35f), 1.f));
+	Shot.Size *= FWeaponShow::Part(0.7f) * UPuffField::Bigger; Shot.Trail = FMath::RoundToInt(Shot.Trail * FMath::Min(FWeaponShow::Part(0.35f), 1.f));
 	Shots.Add(MoveTemp(Shot));
 }
 
@@ -241,7 +241,7 @@ void AFxField::Beam(const FVector& From, const FVector& To, float Width, const F
 	const FVector D = To - From;
 	const float L = D.Size();
 	if (L < 1.f) return;
-	Width *= FWeaponShow::Part(0.55f);
+	Width *= FWeaponShow::Part(0.55f) * UPuffField::Bigger;
 	const FVector MidPt = From + D * 0.5;
 	if (FWeaponShow::bReach) FWeaponShow::Seen(MidPt, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(MidPt, L * 0.5f + Width)) return;
@@ -253,7 +253,7 @@ void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, co
 	const FVector D = To - From;
 	const float L = D.Size();
 	if (L < 1.f) return;
-	Width *= FWeaponShow::Part(0.55f);
+	Width *= FWeaponShow::Part(0.55f) * UPuffField::Bigger;
 	const FVector MidPt = From + D * 0.5;
 	if (FWeaponShow::bReach) FWeaponShow::Seen(MidPt, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(MidPt, L * 0.5f + Width)) return;

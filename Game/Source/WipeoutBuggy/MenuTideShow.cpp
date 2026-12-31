@@ -1,0 +1,130 @@
+// -MenuTest=tideshow in /Game/Maps/Tide: tower defense in motion, as somebody would play it. -TidePart=1 a small early wave, 2 a thick late one, 3 a boss.
+// With -MenuVideo, -FFmpeg and -TideNotes it is a film, and harness/tide/score.py mixes the sounds in. -TideWave=17 takes another wave, -TideShowSeconds=20 another length.
+#include "MenuTest.h"
+#include "MenuScreens.h"
+#include "RoundController.h"
+#include "SignKit.h"
+#include "TideBoard.h"
+#include "Engine/World.h"
+#include "InputCoreTypes.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#include "StaticMeshCompiler.h"
+#include "TextureCompiler.h"
+#endif
+
+void AMenuTest::FillTideShow()
+{
+	int32 Part = 1, Wave = 0, Island = 0; float Long = 0;
+	FParse::Value(FCommandLine::Get(), TEXT("TidePart="), Part);
+	FParse::Value(FCommandLine::Get(), TEXT("TideWave="), Wave);
+	FParse::Value(FCommandLine::Get(), TEXT("TideIsland="), Island);
+	FParse::Value(FCommandLine::Get(), TEXT("TideShowSeconds="), Long);
+	if (!Wave) Wave = Part == 1 ? 5 : Part == 2 ? 38 : 40;
+	if (Long <= 0 && Part == 1) Long = 9.f;
+	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
+	const auto Yes = [Board] { return Board() != nullptr; };
+	const auto Click = [this](float X, float Y)
+	{
+		return TFunction<void()>([this, X, Y]
+		{
+			Then([this, X, Y] { Menu->MouseMoved(Aimed(X, Y) * Player->ViewScale() * Menu->Fit); });
+			Press(EKeys::LeftMouseButton);
+		});
+	};
+	const TSharedRef<int32> Calm = MakeShared<int32>(0);
+	const auto Ready = [Calm]
+	{
+#if WITH_EDITOR
+		const bool bBusy = GShaderCompilingManager->IsCompiling() || FTextureCompilingManager::Get().GetNumRemainingTextures() || FStaticMeshCompilingManager::Get().GetNumRemainingMeshes();
+		*Calm = bBusy ? 0 : *Calm + 1;
+		return *Calm > 6;
+#else
+		return ++*Calm > 60;
+#endif
+	};
+	const auto Stage = [Board, Part, Wave]
+	{
+		FTideBoard* D = Board();
+		if (!D) return;
+		Tide::Match& G = D->Game;
+		struct FPlace { int Kind; float X, Y; int A, B; };
+		static const FPlace Early[] = { { Tide::Cannon, 590, 670, 3, 0 }, { Tide::Ice, 766, 370, 0, 2 }, { Tide::Zap, 460, 380, 2, 0 } };
+		static const FPlace Late[] = { { Tide::Cannon, 520, 670, 6, 2 }, { Tide::Zap, 520, 370, 2, 6 }, { Tide::Ice, 760, 370, 5, 2 }, { Tide::Fan, 400, 370, 4, 0 }, { Tide::Light, 760, 670, 2, 6 },
+			{ Tide::Crab, 1000, 400, 5, 0 }, { Tide::Whirlpool, 1030, 670, 5, 0 }, { Tide::Volume, 640, 670, 5, 0 }, { Tide::Shirt, 640, 370, 4, 1 }, { Tide::Ramp, 890, 670, 6, 0 } };
+		G.Coins = 100000;
+		for (const FPlace& P : Part == 1 ? TArrayView<const FPlace>(Early) : TArrayView<const FPlace>(Late))
+			if (const int I = G.Build(P.Kind, { P.X, P.Y }); I >= 0) { G.Towers[I].A = P.A; G.Towers[I].B = P.B; }
+			else UE_LOG(LogTemp, Display, TEXT("MENU: no room for tower %d"), P.Kind);
+		if (Part > 1) for (int J = 0; J < 4000; ++J)
+		{
+			const Tide::Point P{ 330.f + float(J * 397 % 900), 250.f + float(J * 211 % 600) };
+			if (G.From(P) > 100) continue;
+			if (const int I = G.Hire(Part == 2 ? 1 : 0, P); I >= 0) { G.Towers[I].Level = 9; break; }
+		}
+		G.Coins = Part == 1 ? 420 : 900;
+		G.Skip(Wave); G.Effects.clear();
+		D->Selected = -1; D->Page = 0; D->Met = ~0u; D->Card = -1;
+	};
+	const auto Roll = [this]
+	{
+		FString Video, FFmpeg;
+		if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
+	};
+	const auto Trick = [this, Board](int Which) { return TFunction<void()>([this, Board, Which]
+	{
+		int N = 0;
+		if (FTideBoard* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Ability(I) && D->Game.Towers[I].Ready <= 0 && N++ == Which) { D->Unleash(*Menu, I); return; }
+		if (FTideBoard* D = Board()) D->Unleash(*Menu);
+	}); };
+	const auto Rush = [Board](float Seconds) { return TFunction<void()>([Board, Seconds] { if (auto* D = Board()) { for (float S = 0; S < Seconds; S += .1f) D->Game.Advance(.1); D->Game.Effects.clear(); } }); };
+	Stops = {
+		{ TEXT("pick"), 1.f, [Board, Island, Part] { FTideBoard::bAll = true; if (auto* D = Board()) { D->bSetup = true; D->Island = Island; D->Shelf = Island / FTideBoard::PerPage; D->Level = Part == 1 ? 0 : 2; } }, Yes, false },
+		{ TEXT("start"), 1.f, [this] { Point("StartTide"); Press(EKeys::Enter); }, Yes, false },
+		{ TEXT("stage"), 1.5f, Stage, Yes, false },
+		// Once through, so that everything it needs is loaded and compiled. Then again from the start.
+		{ TEXT("warm"), .5f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
+		{ TEXT("warmer"), 1.f, Rush(8), Yes, false },
+		{ TEXT("ready"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true },
+		{ TEXT("again"), .6f, [Board, Stage] { if (auto* D = Board()) { D->Begin(D->Island, D->Level); } }, Yes, false },
+		{ TEXT("stage2"), 1.2f, Stage, Yes, false },
+		{ TEXT("ready2"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true },
+		{ TEXT("film"), .6f, Roll, Yes, false }
+	};
+	if (Part == 1) Stops.Append({
+		{ TEXT("send"), 2.5f, [this] { Press(EKeys::SpaceBar); }, Yes, false },
+		{ TEXT("pickone"), .7f, Click(1592, 782 - 392), Yes, false },
+		{ TEXT("placeone"), .9f, Click(688, 654), Yes, false },
+		{ TEXT("cannon"), .8f, Click(590, 670), Yes, false },
+		{ TEXT("up1"), .9f, [this] { Press(EKeys::One); }, Yes, false },
+		{ TEXT("up2"), 1.1f, [this] { Press(EKeys::One); }, Yes, false },
+		{ TEXT("look"), Long, [this] { Press(EKeys::Escape); }, Yes, false }
+	});
+	else if (Part == 2)
+	{
+		// The last wave but two, right when it's at its thickest.
+		Stops.Insert({ TEXT("fill"), .4f, [this, Rush] { Press(EKeys::SpaceBar); Then([Rush] { Rush(9.f)(); }); }, Yes, false }, Stops.Num() - 1);
+		Stops.Append({
+			{ TEXT("come"), 3.f, nullptr, Yes, false },
+			{ TEXT("trick1"), 2.6f, Trick(0), Yes, false },
+			{ TEXT("trick2"), 2.6f, Trick(1), Yes, false },
+			{ TEXT("trick3"), 2.6f, Trick(2), Yes, false },
+			{ TEXT("trick4"), 2.6f, Trick(0), Yes, false },
+			{ TEXT("look"), Long > 0 ? Long : 5.f, [this, Board] { if (auto* D = Board()) D->Game.Charge = 30; Press(EKeys::F); }, Yes, false } });
+	}
+	else
+	{
+		Stops.Insert({ TEXT("fill"), .4f, [this, Rush] { Press(EKeys::SpaceBar); Then([Rush] { Rush(4.5f)(); }); }, Yes, false }, Stops.Num() - 1);
+		const auto King = [Board] { if (const auto* D = Board()) for (const auto& U : D->Game.Pack) if (U.Boss()) return U.Health; return 0.f; };
+		Stops.Append({
+			{ TEXT("arrive"), 9.f, nullptr, Yes, false },
+			// A cut to the end of the fight.
+			{ TEXT("cut"), 2.5f, [Board, King] { if (auto* D = Board()) { for (int I = 0; I < 600 && King() > 24000; ++I) D->Game.Advance(.1); D->Game.Effects.clear(); } }, Yes, false },
+			{ TEXT("trick1"), 2.5f, Trick(0), Yes, false },
+			{ TEXT("trick2"), 2.5f, Trick(1), Yes, false },
+			{ TEXT("fall"), 25.f, Trick(0), [King] { return King() <= 0.f; }, false, true },
+			{ TEXT("after"), 4.f, nullptr, Yes, false } });
+	}
+}

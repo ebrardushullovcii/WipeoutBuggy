@@ -79,7 +79,7 @@ void AMenuTest::Begin(const FString& InName)
 	FParse::Value(FCommandLine::Get(), TEXT("MenuTag="), Tag);
 	FString Video, FFmpeg;
 	// The riders' film starts with its wave, not with the title.
-	if (Name != TEXT("riders") && FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
+	if (Name != TEXT("riders") && Name != TEXT("tideshow") && FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
 }
 
 void AMenuTest::Press(const FKey& K)
@@ -103,6 +103,7 @@ void AMenuTest::Fill()
 		});
 	};
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("tideshow")) { FillTideShow(); return; }
 	if (Name.StartsWith(TEXT("tide"))) { FillTide(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }

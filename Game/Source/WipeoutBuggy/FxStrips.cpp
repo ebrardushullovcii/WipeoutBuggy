@@ -25,7 +25,6 @@ float AFxStrips::MostCover = 1.5f;
 
 namespace
 {
-	constexpr float TooFar = 14000.f; // cm. A splash is a few pixels there
 	const FViewCull* Picture = nullptr; // this picture's view while the strips are drawn, when what's off to the side is left out
 	constexpr int32 Numbers = 12;     // main color, glow, solid, frame, bright color, shade
 
@@ -130,7 +129,7 @@ bool AFxStrips::On(const UObject* Where)
 bool AFxStrips::Shows(const UObject* Where, const FVector& At, float Spare)
 {
 	const AFxStrips* Me = Get(Where);
-	return Me && Me->bArt && Most > 0 && Me->Covered <= MostCover && FVector::DistSquared(At, Me->Seen.At) <= FMath::Square(TooFar + Spare);
+	return Me && Me->bArt && Most > 0 && Me->Covered <= MostCover && FVector::DistSquared(At, Me->Seen.At) <= FMath::Square(Reach + Spare);
 }
 
 // ---------------------------------------------------------------- starting one
@@ -146,9 +145,9 @@ bool AFxStrips::Make(const FStrip& Strip, FLive& L) const
 	const FStripPaint Plain, &C = P ? *P : Plain;
 	L.Sheet = *I;
 	L.Look = Strip.Look >= 0 ? FMath::Min(Strip.Look, S.Looks - 1) : FMath::RandHelper(S.Looks);
-	L.At = Strip.At; L.Vel = Strip.Vel; L.Way = Strip.Way;
+	L.At = Strip.At; L.Vel = Strip.Vel * Bigger; L.Way = Strip.Way;
 	L.Main = Strip.Color.Get(C.Main); L.Bright = C.Bright; L.Shade = C.Shade; L.Glow = C.Glow;
-	L.Solid = Strip.Solid; L.Size = Strip.Size; L.Grow = Strip.Grow; L.Gravity = Strip.Gravity; L.Drag = Strip.Drag; L.Speed = FMath::Max(Strip.Speed, 0.01f);
+	L.Solid = Strip.Solid; L.Size = Strip.Size * Bigger; L.Grow = Strip.Grow; L.Gravity = Strip.Gravity * Bigger; L.Drag = Strip.Drag; L.Speed = FMath::Max(Strip.Speed, 0.01f);
 	const bool bEven = FMath::Abs(S.Middle(L.Look) - 0.5f) < 0.01f;
 	L.bMirror = Strip.Mirror.IsSet() ? Strip.Mirror.GetValue() : bEven && FMath::RandBool();
 	L.bAnySize = Strip.bAnySize;
@@ -162,7 +161,7 @@ void AFxStrips::Play(const UObject* Where, const FStrip& Strip)
 	AFxStrips* Me = Get(Where);
 	if (!Me || !Me->bArt || Most < 1) return;
 	const FViewCull& View = FViewCull::Current(Me->GetWorld());
-	if (!Strip.bAnySize && (Me->Covered > MostCover || FVector::DistSquared(Strip.At, Me->Seen.At) > FMath::Square(TooFar) || !View.CanSpawnUnseenFx(Strip.At, 400.f))) return;
+	if (!Strip.bAnySize && (Me->Covered > MostCover || FVector::DistSquared(Strip.At, Me->Seen.At) > FMath::Square(Reach) || !View.CanSpawnUnseenFx(Strip.At, 400.f))) return;
 	// One that starts off screen waits there for the camera, but only while there is room: it never pushes out one in the picture.
 	if (!Strip.bAnySize && Me->Live.Num() * 2 >= Most && !View.CanSpawnFx(Strip.At, 400.f)) return;
 	FLive L;
@@ -207,7 +206,7 @@ void AFxStrips::Line(const UObject* Where, const FStrip& Strip, const FVector& T
 	const FVector D = To - Strip.At;
 	if (!I || D.SizeSquared() < 1.f) return;
 	const FStripSheet& S = Me->All[*I];
-	const float Piece = FMath::Max(S.IsTall() ? S.Cell.Y : S.Cell.X, 1.f) * Strip.Size;
+	const float Piece = FMath::Max(S.IsTall() ? S.Cell.Y : S.Cell.X, 1.f) * Strip.Size * Bigger;
 	const int32 N = FMath::Clamp(FMath::RoundToInt(D.Size() / Piece), 1, 24);
 	FStrip P = Strip;
 	// Nothing else stretches them, so they always reach the end.

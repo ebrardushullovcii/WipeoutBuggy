@@ -125,8 +125,37 @@ void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
 }
 
 /** Below the start button: somebody comes whom nothing here can hit, and what to build. A tap picks that tower. */
+/** Every boss has a sound of their own, and a big sign with their name while they come out of the sea. */
+static void Announce(const FTideBoard& B, TFunctionRef<void(const TCHAR*)> Say, const FPainter& P, float X)
+{
+	static const TCHAR* const Entrances[] = { nullptr, TEXT("kite_captain_entrance"), TEXT("shark_rider_entrance"), TEXT("tiny_entrance"), TEXT("thermidor_entrance"), TEXT("brenda_entrance"), TEXT("baggage_entrance"), TEXT("klaus_entrance"), TEXT("gouda_entrance"), TEXT("king_entrance") };
+	static uint32 Heard = 0, HeardIn = 0;
+	static double Since = 0;
+	constexpr float Shows = 3.4f;
+	for (const auto& U : B.Game.Pack)
+	{
+		if (!U.Boss() || !U.Ashore || U.Health <= 0) continue;
+		if (U.Id != Heard || FTideBoard::Games != HeardIn)
+		{
+			Heard = U.Id; HeardIn = FTideBoard::Games; Since = B.Game.Time;
+			if (const TCHAR* Name = Entrances[U.Type - Tide::Van]) Say(Name);
+		}
+		const float Age = float(B.Game.Time - Since);
+		if (Age < 0 || Age > Shows) continue;
+		const float In = FMath::Min(1.f,Age*5), Out = FMath::Min(1.f,(Shows-Age)*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
+		const FPainter F = P.Faded(Out);
+		const FVector2f Size(860*Pop,190*Pop), At(X+750-Size.X*.5f, 215-70*(1-In)-(Pop-1)*95);
+		F.Plate(EPlate::Red,At,Size);
+		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(Tide::Visitors[U.Type].Art),At+FVector2f(22,10),{170,170});
+		F.Text(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Name),At+FVector2f(214,26),EFont::Sign,60,Cream);
+		F.Wrapped(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Tip),At+FVector2f(216,104),610,EFont::ExtraBold,25,Cream);
+		return;
+	}
+}
+
 void FTideBoard::Warn(SMenuScreens& M, FPainter& P, float X)
 {
+	if (Game.State == Tide::Phase::Running && Ringed <= 0) Announce(*this,[&M](const TCHAR* Name) { Play(M,Name,1,.8f); },P,X);
 	if (Game.State != Tide::Phase::Ready || Tool >= 0 || Ringed > 0) return;
 	const int Who = Game.Blind();
 	if (Who < 0) return;
