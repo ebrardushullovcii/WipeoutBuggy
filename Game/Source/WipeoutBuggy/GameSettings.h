@@ -131,6 +131,8 @@ public:
 	static bool Reserved(const FKey& K);
 	/** What to paint on a key cap. Follows the player's own buttons. */
 	Sign::FKeyName Hint(EAct A) const;
+	/** Rows that make no sense without a window, a mouse or a gamepad. */
+	static bool HiddenOnPhone(FName Row);
 	static FString Label(const FKey& K);
 
 	static inline FLiveSettings Live;

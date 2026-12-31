@@ -137,6 +137,7 @@ private:
 	void PhoneTitle(Sign::FPainter& P);
 	void PhoneMap(Sign::FPainter& P);
 	void PhoneTowers(Sign::FPainter& P);
+	void PhoneSettings(Sign::FPainter& P);
 	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
 	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
 	TOptional<FGrid> Grid;
@@ -146,6 +147,8 @@ private:
 	bool bFinger = false, bFingerMoved = false;
 	/** How far the cards of the map page are pushed to the left. */
 	float MapScroll = 0.f;
+	/** The same for the settings, upwards. */
+	float RowScroll = 0.f;
 
 	// ---- pieces
 	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false, float Perch = .5f);

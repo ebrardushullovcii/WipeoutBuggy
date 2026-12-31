@@ -252,7 +252,7 @@ void SMenuScreens::Result(FPainter& P)
 void SMenuScreens::Found(FPainter& P, FVector2f At, bool bBelow)
 {
 	const AArsenal* Arms = Round->Arms();
-	if (!Arms) return;
+	if (!Arms || (Fingers::Used() && !bBelow)) return; // no room for it on a phone
 	FLootScreen::Slots(P, *Round, At.X + 544.f, At.Y + 206.f, Now);
 	float Sum = 0.f, Most = 0.f; FName Best;
 	for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most && Arms->Load.Weapon(D.Key)) { Most = D.Value; Best = D.Key; } } // ramming counts for the total, but isn't a weapon

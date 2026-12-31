@@ -31,6 +31,8 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	case EMenu::Title: PhoneSheet(800, 1300); break;
 	case EMenu::Map: case EMenu::Towers: PhoneSheet(820, 1500); break;
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
+	case EMenu::Settings: PhoneSheet(820, 1400); break;
+	case EMenu::Result: PhoneSheet(Last.bWon && !(Round && Round->IsEndless()) ? 1070 : 940, 1500); break;
 	case EMenu::Hard: PhoneSheet(1000, 1760); break;
 	case EMenu::Meet: PhoneSheet(900, 1500); break;
 	default: PhoneSheet(1080, 1920); break;
@@ -74,7 +76,11 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 		return;
 	}
 	if (!bFingerMoved && FVector2f::Distance(Pixels, FingerAt) > 26.f * Unit) bFingerMoved = true;
-	if (bFingerMoved && Page == EMenu::Map && !bAsking) { MapScroll -= (Pixels.X - FingerWas.X) / (Unit * Fit); }
+	if (bFingerMoved && !bAsking && ListOf.IsNone())
+	{
+		if (Page == EMenu::Map) MapScroll -= (Pixels.X - FingerWas.X) / (Unit * Fit);
+		if (Page == EMenu::Settings) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
+	}
 	FingerWas = Pixels;
 	if (Type != ETouchType::Ended) return;
 	bFinger = false;

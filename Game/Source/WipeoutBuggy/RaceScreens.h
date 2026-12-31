@@ -4,6 +4,7 @@
 #include "CalmScreen.h"
 #include "EdgeGuide.h"
 #include "RaceSettings.h"
+#include "PhoneSheet.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -91,6 +92,8 @@ private:
 	enum class EAsk : uint8 { Nothing, Leave, Again } Asking = EAsk::Nothing;
 	void PausePage(EAsk To) { Asking = To; Spots.ForgetButtons(); Spots.Focus("Resume"); }
 	FVector2f MouseAt = FVector2f(-1.f, -1.f);
+	/** Pause, settings and the result on a phone. */
+	mutable FPhoneSheet Sheet;
 	float W = 1920, H = 1080, Dt = 0, ShownBoost = 0, FrameTime = 1.f / 60.f;
 	double Now = 0;
 	mutable TArray<FVector2f> Road;
