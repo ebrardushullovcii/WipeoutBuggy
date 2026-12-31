@@ -1,0 +1,38 @@
+#!/bin/zsh
+# Builds the iPhone version on a Mac. Needs Xcode, Unreal's iOS part and Config/UserEngine.ini (team, bundle ID, upload key; Git ignores it).
+#   Tools/build-ios.sh compile           only the program
+#   Tools/build-ios.sh pack Coast        cook and package with one map (several: Coast+Dam). Without a name: the whole game
+#   Tools/build-ios.sh upload            sends the newest archive to TestFlight
+setopt err_exit pipe_fail
+game=${0:A:h:h}; found=(/Users/*/"Epic Games/UE_5.9"(N)); ue=${UE_ROOT:-$found[1]}; config=${IOS_CONFIG:-Development}
+out=${IOS_OUT:-$HOME/Library/Caches/wipeout-ios}; mkdir -p $out/logs
+case $1 in
+compile)
+  "$ue/Engine/Build/BatchFiles/Mac/Build.sh" WipeoutBuggy IOS $config -Project="$game/WipeoutBuggy.uproject" -WaitMutex ;;
+pack)
+  cp $game/../data/*.csv $game/../data/*.bin.gz $game/Content/Data/
+  maps=(); [[ -n $2 ]] && maps=(-map=$2)
+  "$ue/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$game/WipeoutBuggy.uproject" -noP4 -platform=IOS -clientconfig=$config \
+    -skipbuild -nocompileeditor -cook -iterativecooking -stage -pak -iostore -package -distribution -nodebuginfo -unattended -utf8output $maps ;;
+upload)
+  read_ini() { sed -n "s/^$1=//p" $game/Config/UserEngine.ini | head -1; }
+  archive=$(command ls -td $HOME/Library/Developer/Xcode/Archives/*/WipeoutBuggy*.xcarchive | head -1); print "Archive: $archive"
+  plist=$out/export.plist
+  cat > $plist <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>method</key><string>app-store-connect</string>
+<key>destination</key><string>upload</string>
+<key>signingStyle</key><string>automatic</string>
+<key>teamID</key><string>$(read_ini CodeSigningTeam)</string>
+<key>testFlightInternalTestingOnly</key><true/>
+<key>manageAppVersionAndBuildNumber</key><true/>
+<key>uploadSymbols</key><false/>
+</dict></plist>
+P
+  key=$(read_ini AppStoreConnectKeyID)
+  auth=(); [[ -z $IOS_XCODE_ACCOUNT ]] && auth=(-authenticationKeyID $key -authenticationKeyIssuerID $(read_ini AppStoreConnectIssuerID) -authenticationKeyPath $HOME/.appstoreconnect/private_keys/AuthKey_$key.p8)
+  xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist $plist -exportPath $out/export -allowProvisioningUpdates $auth ;;
+*) print "compile, pack [maps] or upload"; exit 2 ;;
+esac
