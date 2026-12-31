@@ -60,6 +60,12 @@ namespace
 
 AArsenal::AArsenal() { RootComponent = CreateDefaultSubobject<USceneComponent>("Root"); }
 
+void AArsenal::EndPlay(const EEndPlayReason::Type Reason)
+{
+	FWeaponTells::Clear();
+	Super::EndPlay(Reason);
+}
+
 void AArsenal::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
