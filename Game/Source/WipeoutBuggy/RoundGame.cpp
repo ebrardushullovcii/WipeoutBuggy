@@ -1286,7 +1286,7 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	News.CarLost += Damage;
 	News.CarBy.FindOrAdd(By) += Damage;
 	if (By != TEXT("Other") && !By.EndsWith(TEXT("rammed"))) Weapons->CarHurt();
-	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
+	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); News.CarHitBy = Kind; Noise2D("CarHit"); }
 	if (Health <= 0.f && !FWhistler::Rescue(*this)) Lose(true);
 }
 

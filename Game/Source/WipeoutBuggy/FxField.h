@@ -77,6 +77,8 @@ public:
 	void Star(const FVector& At, float Yaw, float Size, bool bLarge);
 	void Snowman(const FVector& At, float Yaw, float Size);
 	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
+	/** The boss has committed to a warning. Keep its size and timing even in a stack of hits. */
+	void WarningDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
 
 	static FLinearColor Tint(EFxLook Look);
 	int32 ActiveShots() const { return Shots.Num(); }
@@ -84,7 +86,10 @@ public:
 
 private:
 	friend class FRoundSave;
-	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; };
+	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; bool bWeapon = false; };
+	struct FWarningDisc { FVector At; float Radius; FLinearColor Color; float Alpha; bool bCovered = false; };
+	TArray<FWarningDisc, TInlineAllocator<4>> Warnings;
+	void DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon);
 	TArray<FFxShot> Shots, ScratchLanded;
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;

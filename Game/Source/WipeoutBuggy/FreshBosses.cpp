@@ -700,7 +700,7 @@ void FFreshBosses::DrawMark(const FSurfer& S, const FMind& M)
 	AttackMarks::Along(M.MarkFrom, M.MarkTo, M.MarkHalf, [&](float At)
 	{
 		const FVector2f P = S.Flat() + F * At;
-		Round->Fx()->Disc(FVector(P.X, P.Y, AttackMarks::Surface(Crowd->Ground(P, S.Pos.Z + 200.f))), M.MarkHalf, WarnColor, 0.18f + 0.42f * M.MarkShare);
+		Round->Fx()->WarningDisc(FVector(P.X, P.Y, AttackMarks::Surface(Crowd->Ground(P, S.Pos.Z + 200.f))), M.MarkHalf, WarnColor, 0.18f + 0.42f * M.MarkShare);
 	});
 }
 
