@@ -5102,6 +5102,64 @@ namespace
 		Expect(Car->Recoveries > RecBeforeFloat, "free floating car out of bounds must still recover");
 	}
 
+	static void TestWhistlerRescueAndGarageHold()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 7704, "whistler_garage");
+		if (!World || !Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+
+		// Build a LifeguardPost upgraded to Rescue Tier 6 so Whistler can rescue the car once.
+		ATowerActor* LG = nullptr;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "LifeguardPost"))
+			{
+				LG = Round->Build(s, "LifeguardPost");
+				if (LG) break;
+			}
+		}
+		Expect(LG != nullptr, "built LifeguardPost for rescue test");
+		if (!LG) return;
+		while (LG->Tier[1] < 6 && LG->CanUpgrade(1)) LG->Upgrade(1);
+		Expect(LG->Tier[1] == 6, "LifeguardPost upgraded to Rescue Tier 6");
+
+		// 1. Place damaged car inside the tank garage so Garage() starts holding it.
+		const FVector2f Tank = Round->Map().Tank;
+		const double Floor = Round->WaterTank ? Round->WaterTank->GetActorLocation().Z : Car->GetActorLocation().Z;
+		const FVector GaragePos(Tank.X, Tank.Y, Floor + 80.0);
+		Round->Health = Round->MaxHealth * 0.4f;
+		Round->RepairReady = -100.0;
+		Car->PlaceAt(GaragePos, FVector::ForwardVector, 0.f);
+		StepWorld(World, 0.1f);
+		Expect(Round->bInGarage && Car->bHeld, "car entered garage repair and is held");
+
+		// Deal fatal damage while in the garage -> Whistler rescues the car.
+		// Rescue must release the garage hold so the car is not dragged back to HoldSpot.
+		Round->HurtCar(50000.f, TEXT("BossHit"));
+		Expect(Round->GetPhase() != ERoundPhase::Lost && Round->Health > 0.f, "Whistler rescued the car");
+		Expect(!Round->bInGarage, "Whistler rescue must cancel active garage repair");
+		Expect(!Car->bHeld, "Whistler rescue must release held car");
+
+		// 2. Garage() must not grab a car that is already held by another system (e.g. bale/boss grab).
+		Round->Health = Round->MaxHealth * 0.4f;
+		Round->RepairReady = -100.0;
+		Car->PlaceAt(GaragePos, FVector::ForwardVector, 0.f);
+		Car->HoldAt(GaragePos);
+		StepWorld(World, 0.1f);
+		Expect(!Round->bInGarage, "garage must not grab a car that is already held");
+		Car->LetGo();
+
+		// 3. Garage() must not grab a flying car (GiantFan circus flight).
+		Car->PlaceAt(GaragePos, FVector::ForwardVector, 0.f);
+		Round->FlyUntil = Round->Crowd()->Clock() + 5.0;
+		Car->SetAir(1.f, true);
+		StepWorld(World, 0.1f);
+		Expect(!Round->bInGarage && !Car->bHeld, "garage must not grab a flying car");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5248,6 +5306,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "height_cache_empty_base_no_crash", TestHeightCacheEmptyBaseNoCrash },
 		{ "forget_tower_remaps_ice_and_specials", TestForgetTowerRemapsIceAndSpecials },
 		{ "held_or_wrecked_car_no_recover", TestHeldOrWreckedCarDoesNotRecover },
+		{ "whistler_rescue_and_garage_hold", TestWhistlerRescueAndGarageHold },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

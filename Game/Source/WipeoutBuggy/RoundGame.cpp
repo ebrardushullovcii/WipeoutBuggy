@@ -1287,7 +1287,11 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	News.CarBy.FindOrAdd(By) += Damage;
 	if (By != TEXT("Other") && !By.EndsWith(TEXT("rammed"))) Weapons->CarHurt();
 	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); News.CarHitBy = Kind; Noise2D("CarHit"); }
-	if (Health <= 0.f && !FWhistler::Rescue(*this)) Lose(true);
+	if (Health <= 0.f)
+	{
+		if (FWhistler::Rescue(*this)) FreeCar();
+		else Lose(true);
+	}
 }
 
 float ARoundGame::GapToCar(const FVector& From) const
@@ -1406,7 +1410,7 @@ void ARoundGame::Garage(float Dt)
 	const bool bInside = FMath::Abs(At.X - T.X) < 330.f && FMath::Abs(At.Y - T.Y) < 620.f && At.Z > Floor - 200.f && At.Z < Floor + 400.f;
 	const double Now = Surfers->Clock();
 	const bool bNeeds = Health < MaxHealth - 0.5f && Now >= RepairReady;
-	if (bInside && bNeeds && !bInGarage)
+	if (bInside && bNeeds && !bInGarage && Buggy->IsFree())
 	{
 		bInGarage = true; RepairTime = 0.f;
 		Buggy->HoldAt(FVector(T.X, T.Y, At.Z));
