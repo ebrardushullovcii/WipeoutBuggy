@@ -427,11 +427,6 @@ FVector AArsenal::CarAt() const { return Elsewhere ? Elsewhere->GetLocation() : 
 FVector2f AArsenal::CarFlat() const { const FVector C = CarAt(); return FVector2f(C.X, C.Y); }
 void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const
 {
-	if (FHeightCache::bEnabled && Round)
-	{
-		Round->GroundHeights().SampleQuad(GetWorld(), At, FromZ, OutH00, OutH10, OutH01, OutH11, OutFx, OutFy);
-		return;
-	}
 	// Traced once per metre and per floor of about a house's height, then remembered in 64x64 m blocks.
 	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
 	const float GridX = At.X / 100.f, GridY = At.Y / 100.f;
@@ -710,20 +705,6 @@ FShot AArsenal::MakeShot(FName Weapon) const
 		Heavy[i].Damage = Slow[i][0]; Heavy[i].Interval = Slow[i][1]; Heavy[i].Push = Slow[i][2];
 		W.L = &Heavy[i];
 	}
-	const bool bWasWhale = WhaleVersion > 0 && Weapon == "WhaleDrop";
-	if (bWasWhale)
-	{
-		// Damage, seconds, radius and size per level: the first smaller whale, and the one on 23 December. Count, reach and stop haven't changed.
-		static const float Was[2][5][4] = {
-			{ { 28, 10.f, 5.f, 0.6f }, { 50, 9.5f, 5.5f, 0.65f }, { 150, 9.f, 6.f, 0.7f }, { 190, 8.5f, 6.8f, 0.77f }, { 250, 8.f, 7.5f, 0.85f } },
-			{ { 29, 10.f, 8.f, 0.5f }, { 55, 9.5f, 8.5f, 0.62f }, { 125, 9.f, 9.5f, 0.75f }, { 140, 8.f, 10.5f, 0.88f }, { 140, 7.5f, 11.5f, 1.f } } };
-		static FWeaponLevelInfo Old[5];
-		const int32 i = FMath::Clamp(W.L->Level, 1, 5) - 1;
-		const float* Row = Was[FMath::Min(WhaleVersion, 2) - 1][i];
-		Old[i] = *W.L;
-		Old[i].Damage = Row[0]; Old[i].Interval = Row[1]; Old[i].Radius = Row[2]; Old[i].Size = Row[3];
-		W.L = &Old[i];
-	}
 	const FPower& P = Load.Power;
 	const float Bigger = 1.f + P.Area + FGlare::CarArea(Now()), *OwnArea = AreaOf.Find(Weapon), *OwnDamage = DamageOf.Find(Weapon), Area = Bigger * (OwnArea ? *OwnArea : 1.f);
 	const auto Longer = [&](const TCHAR* Stat) { return W.Info && W.Info->LongerStat == FName(Stat) ? 1.f + P.Duration * W.Info->LongerShare : 1.f; };
@@ -735,13 +716,9 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	W.Look = LookOf(Weapon);
 	W.bEvolved = Load.IsEvolved(Weapon);
-	if (bWasWhale) W.Look *= W.L->Size / FMath::Max(FGameData::Get().Weapon(Weapon, W.L->Level).Size, 0.01f);
-	if (!bWasWhale || WhaleVersion == 1)
-	{
-		// These are drawn as big as they hit. With Bigger area a whale or a tornado would fill the whole screen, so the picture grows less than the hit.
-		static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
-		if (Weapon == "WhaleDrop" || Weapon == "TornadoDrift" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
-	}
+	// These are drawn as big as they hit. With Bigger area a whale or a tornado would fill the whole screen, so the picture grows less than the hit.
+	static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
+	if (Weapon == "WhaleDrop" || Weapon == "TornadoDrift" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
 	if (W.bEvolved) W.Damage *= FLoadout::EvolvedDamage(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
 	if (W.Info && (W.Info->Pattern == "Ball" || W.Info->Pattern == "Chain")) W.Bounces += P.ExtraHits; // balls and flip-flops don't pass hits on, they jump more often instead

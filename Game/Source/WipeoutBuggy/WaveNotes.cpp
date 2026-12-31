@@ -26,7 +26,7 @@ namespace
 	const TCHAR* DustinSays() { return TEXT("Dustin is here"); }
 }
 
-bool SRoundScreens::IsArrival() const { return CornerNotes() && Round->News.TrickText == DustinSays(); }
+bool SRoundScreens::IsArrival() const { return Round->News.TrickText == DustinSays(); }
 
 float SRoundScreens::Chips(const FPainter& P, FVector2f At, const TArray<TPair<FName, int32>>& Coming, float Icon, float Px, float Space)
 {
@@ -233,7 +233,6 @@ FString SRoundScreens::StoryWords(const ARoundGame& Game)
 static FTunePageMaker WaveNoteLines(TEXT("Signs"), 39, [](FTunePage& P, UTunePanel& Panel)
 {
 	UTunePanel* Me = &Panel;
-	P.Choice(TEXT("What a wave says while you drive"), "WaveNotes", [] { return TArray<FString>{ TEXT("Big, in the middle, as until 28 December"), TEXT("Small, in the corner") }; }, [] { return SRoundScreens::bCorner ? 1 : 0; }, [](int32 I) { SRoundScreens::bCorner = I != 0; }).Starts(1).EveryCar();
 	P.Number(TEXT("Corner: how big it is"), TEXT("%"), "WaveNoteSize", 5, 50, 130, 0, [] { return SRoundScreens::NoteSize * 100.0; }, [](double V) { SRoundScreens::NoteSize = float(V / 100.0); }).Starts(80).EveryCar();
 	P.Number(TEXT("Calls after a trick or an arrival: how big"), TEXT("%"), "CallSize", 5, 30, 100, 0, [] { return SRoundScreens::CallSize * 100.0; }, [](double V) { SRoundScreens::CallSize = float(V / 100.0); }).Starts(70).EveryCar();
 	P.Action(TEXT("Corner: show the next kind of message now (Enter)"), [Me] { SRoundScreens::ShowNextNote(); Me->Say(TEXT("It's top left for five seconds, while you drive"), 3.f); });

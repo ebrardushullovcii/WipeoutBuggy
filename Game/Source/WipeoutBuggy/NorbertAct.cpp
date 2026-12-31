@@ -262,7 +262,6 @@ protected:
 		const bool bOut = T.IsKnockedOut();
 		if (B >= 6) for (const FName L : Lifted) if (const int32 I = Piece(L); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, Station));
 		// The big arrow says WATER TANK and never points there. He flicks it with his fin, and the wobble is part of the move. While he is knocked out it belongs to the move alone.
-		if (FNorbert::bWithCar && R.Car() && !bOut) { const FVector F = R.Car()->GetActorForwardVector(); Yaw = FlickFrom = Aim = float(YawOf(FVector2f(float(F.X), float(F.Y))) - T.GetActorRotation().Yaw); }
 		const float Flick = Playing("Point");
 		if (Flick < 0.f || Flick >= Points) Yaw = Aim; else if (Flick > Grabs) Yaw = FlickFrom + FMath::FindDeltaAngleDegrees(FlickFrom, Aim) * FMath::SmoothStep(Grabs, Points, Flick);
 		Ours = FMath::FInterpConstantTo(Ours, bOut ? 0.f : 1.f, Dt, 1.5f);

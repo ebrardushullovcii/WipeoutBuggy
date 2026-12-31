@@ -140,7 +140,6 @@ ViewTrickLights,1,share,How strong the lights around mini evolutions are: spots 
 ViewBigEnd,1,share,How much more ghost cars and meteors and the shots of the roof tower grow until level 5. 0 is the size from the weapon tables. Only looks
 ViewHitBeams,1,share,How strong the beams and tails are that show whom small and far things hit: UFOs and bubbles and ghosts and meteors and whales. 0 is none
 ViewTwisters,1,share,How strong the jets are that show a merged tornado when too many are out for each to have its model. 0 is the big cloud from before
-ViewTowerTwisters,0,share,How strong the jets are that show a tornado from a tower. 0 is the single spinning piece
 ViewSolid,1,share,1: weapons in the way get smaller and stay solid and rings on the ground fade without dots. 0: they keep their size and turn into dots
 ViewShrinkAway,1,share,1: beaten surfers and animals and the finale's pieces shrink away and stay solid. 0: they turn into dots
 ViewReachMark,0.2,share,How clear the line on the ground is that shows how far a boomerang or tornado or flamingo really hits while it looks smaller. 0 is none
@@ -153,12 +152,7 @@ ViewSplashes,12,splashes,So many splashes and puffs of foam in a second stay as 
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is
 MainRoadShare,0.5,share,The part of a wave that comes along its main road. It is another road every wave. 0 spreads everybody evenly
 MainRoadFromWave,11,wave,The first wave with a main road
-MainRoadNearCar,0,share,How often a wave's main road is the open road nearest to where the car has been lately. Otherwise it's any other road. Never the same road twice in a row. Switched off at 0: measured over 48 rounds it brought no more surfers near the car. 0.8 is the value that was tried
-HunterShare,0,share,The part of the normal surfers in a wave that car hunters replace
-HuntersFromWave,14,wave,The first wave with these extra car hunters. It takes five waves until all of them come
-HuntersPerSurfer,0.4,hunters,Car hunters that come for each replaced surfer
-CarDrawShare,0,share,The part of the basic surfers who turn to the car when it comes near and run at it. The rest walks on. Switched off at 0 for the same reason. 0.5 is the value that was tried
-CarDrawMeters,60,m,The car has to come this close for them to turn to it. They give up when it is a quarter farther away
+CarDrawMeters,60,m,How far from the car or tank a surfer has to be before riding out on a board and the chase leash distance
 CarDrawSeconds,8,seconds,How long they stay with the car before they walk on to the tank
 CarDrawRestSeconds,12,seconds,After that they leave the car alone for this long
 CarDrawPace,1.4,x,They run this much faster than usual while they come for the car
@@ -186,7 +180,6 @@ SurfLead,0.7,s,Time allowed for a small correction near the crossing
 SurfBrake,9,m,Maximum distance to give chase after crossing
 SurfLand,5,m,Where riders get off and give chase on foot
 SurfSeconds,40,s,Longest ride before giving chase on foot
-SurfGuard,0,damage,Minimum effective health on the board. Zero uses ordinary health
 SurfRamp,1,waves,Waves to reach full group size
 SurfEscort,3,x,Spread plain and noodle groups this much longer while an earlier boss fights
 SurfFinale,7,x,Spread plain and noodle groups this much longer while the last boss fights

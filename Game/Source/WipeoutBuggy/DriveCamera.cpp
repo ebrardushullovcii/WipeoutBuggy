@@ -335,7 +335,7 @@ void FDriveCamera::MakeWay(const ABuggyPawn& Car, const FVector& Aim, bool bCut,
 	const float Real = FMath::Min(float(FApp::GetDeltaTime()), 0.05f);
 	const ARoundController* Player = Cast<ARoundController>(Car.GetController());
 	ARoundGame* Game = Player ? Player->GetRound() : nullptr;
-	ACrowd* Crowd = Game && FSeeCar::bOn && FSeeCar::bOverBoss && !Game->IsOver() && Car.IsFree() && !bBehind ? Game->Crowd() : nullptr;
+	ACrowd* Crowd = Game && FSeeCar::bOn && !Game->IsOver() && Car.IsFree() && !bBehind ? Game->Crowd() : nullptr;
 	if (!Crowd || Crowd->BossIndices().IsEmpty()) { WantBossUp = WantBossSide = 0.f; BossPull = 1.f; BossAgain = BossCalm = 0.f; }
 	else if (bCut || (BossAgain -= Real) <= 0.f)
 	{

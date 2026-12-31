@@ -1347,9 +1347,9 @@ namespace
 	static void TestRiderSwitch(const std::string& Repo)
 	{
 		const std::string File = TempDir("tp_riders") + "/DrivingTune.json";
-		WriteRaw(File, R"({"other":{"SurfOn":{"value":0},"SurfStars":{"value":25},"MapSurroundingsVolume":{"value":150}}})");
+		WriteRaw(File, R"({"other":{"SurfOn":{"value":0},"ChestOldPlaces":{"value":1},"NewCarOldBoost":{"value":1},"TrailsShown":{"value":1},"NorbertWithCar":{"value":1},"SlideRoundFreeWheels":{"value":1},"CrowdToCar":{"value":50},"WaveNotes":{"value":0},"SharedHeights":{"value":1},"SurfStars":{"value":25},"MapSurroundingsVolume":{"value":150}}})");
 		UTunePanel* P = NewTunePanel(Repo, File);
-		Expect(FNonstop::Num("SurfOn") == 1.f && FNonstop::Num("SurfStars") == 25.f, "only the old rider opt-out is retired");
+		Expect(FNonstop::Num("SurfOn") == 1.f && FNonstop::Num("SurfStars") == 25.f, "only the old rider opt-out and removed lines are retired");
 		for (FTunePage& Page : P->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == "SurfAttackOn") L.Set(0.);
 		P->Save();
 		FNonstop::SetNum("SurfOn", 1.f);
@@ -2851,7 +2851,7 @@ namespace
 		int32 Changed = 0;
 		for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines)
 		{
-			if (L.Key == "RaceBumperWalls" || L.Key == "RaceBumperUpgradeHelp" || L.Key == "RaceCarBuggy") Expect(!Panel->Shows(L), "a Dragster race hides the other cars' settings");
+			if (L.Key == "RaceBumperUpgradeHelp" || L.Key == "RaceCarBuggy") Expect(!Panel->Shows(L), "a Dragster race hides the other cars' settings");
 			if (L.Key != "RaceLandingSeconds" || !Panel->Shows(L)) continue;
 			L.Set(2.3);
 			Expect(FMath::IsNearlyEqual(Me.Car->Tuning().LandingGripSeconds, 2.3f) && FMath::IsNearlyEqual(Me.Car->Tuning().SideGrip, Grip), "landing time changes live without stacking the extra grip");

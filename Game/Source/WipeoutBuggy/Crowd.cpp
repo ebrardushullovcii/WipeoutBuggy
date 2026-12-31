@@ -362,7 +362,6 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Dice.Initialize(Round->Seed());
 	LoadClips();
 	Grid.Load(Map->Name, Map->Tank);
-	if (Round && FHeightCache::bEnabled) Round->GroundHeights().Setup(Grid, *Map);
 	MeasureRoads();
 	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
@@ -552,8 +551,6 @@ void ACrowd::MeasureAgain()
 	// Not before Setup, which measures them itself.
 	if (!Map || Rooms.IsEmpty()) return;
 	Heights.Reset();
-	// Switched on for the first time in this round. By now the grid can hold things that aren't ground, like Flight 9, so nothing is taken from it.
-	if (Round && FHeightCache::bEnabled && !Round->GroundHeights().HasBase()) Round->GroundHeights().Setup(Grid, *Map, 7000.f, false);
 	MeasureRoads();
 }
 
@@ -657,8 +654,8 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 			SaidInWave[S.Road] = InWave;
 			const TArray<float>& RoadHigh = Levels[S.Road];
 			const float RoadZ = RoadHigh[FMath::Clamp(FMath::RoundToInt(Along), 0, RoadHigh.Num() - 1)];
-			UE_LOG(LogTemp, Display, TEXT("Crowd: wave %d, road %d: the first new one (%s) starts %.0f m along at %.1f m high, the road was measured at %.1f m there, %.1f m apart. StartZ %.0f m, shared height map %s"),
-				InWave, S.Road + 1, *Enemy.ToString(), Along, S.Pos.Z / 100.0, RoadZ / 100.f, (S.Pos.Z - RoadZ) / 100.0, R.StartZ, FHeightCache::bEnabled ? TEXT("on") : TEXT("off"));
+			UE_LOG(LogTemp, Display, TEXT("Crowd: wave %d, road %d: the first new one (%s) starts %.0f m along at %.1f m high, the road was measured at %.1f m there, %.1f m apart. StartZ %.0f m"),
+				InWave, S.Road + 1, *Enemy.ToString(), Along, S.Pos.Z / 100.0, RoadZ / 100.f, (S.Pos.Z - RoadZ) / 100.0, R.StartZ);
 		}
 	}
 	if (S.Info->bFlies) { S.Lift = FlyHeight(S); S.Pos.Z += S.Lift; }
@@ -691,10 +688,6 @@ float ACrowd::Nearest(const FSurfer& S, float Window) const
 
 float ACrowd::Ground(const FVector2f& At, float FromZ)
 {
-	if (FHeightCache::bEnabled && Round)
-	{
-		return Round->GroundHeights().Height(GetWorld(), At, FromZ, false, true);
-	}
 	// Heights are traced once per metre and remembered. The first surfer over a spot pays, the rest are free.
 	const auto Middle = [](const float (&F)[3]) { return FMath::Max(FMath::Min(F[0], F[1]), FMath::Min(FMath::Max(F[0], F[1]), F[2])); };
 	const auto Cell = [&](int32 X, int32 Y)
@@ -903,12 +896,11 @@ void ACrowd::Advance(float Dt)
 		Fresh.Advance(Dt);
 	}
 	Swinging = 0; Widest = 1.f; Bosses.Reset(); bHasDyingBoss = false;
-	CarDrawShare = Round->Wave() >= Round->Rule("CarDrawFromWave") ? TurningToCar() : 0.f;
-	CarDrawCm = CarReach() * 100.f; CarDrawSeconds = Round->Rule("CarDrawSeconds"); CarDrawRest = Round->Rule("CarDrawRestSeconds"); CarDrawPace = FMath::Max(Round->Rule("CarDrawPace"), 0.5f);
+	CarDrawCm = Round->Rule("CarDrawMeters") * 100.f; CarDrawSeconds = Round->Rule("CarDrawSeconds"); CarDrawRest = Round->Rule("CarDrawRestSeconds"); CarDrawPace = FMath::Max(Round->Rule("CarDrawPace"), 0.5f);
 	SurfSpeed = FNonstop::Num("SurfSpeed") * 100.f;
 	if (const ABuggyPawn* Driver = Round->Car()) SurfSpeed = FMath::Min(SurfSpeed, Driver->CouldDrive() * FNonstop::Num("SurfPace"));
 	SurfLead = FNonstop::Num("SurfLead"); SurfBrake = FMath::Max(1.f, FNonstop::Num("SurfBrake") * 100.f);
-	SurfLand = FNonstop::Num("SurfLand") * 100.f; SurfSeconds = FNonstop::Num("SurfSeconds"); SurfGuard = FNonstop::Num("SurfGuard");
+	SurfLand = FNonstop::Num("SurfLand") * 100.f; SurfSeconds = FNonstop::Num("SurfSeconds");
 	const bool bRides = FNonstop::Num("SurfOn") > 0.f;
 	if (bThink)
 	{
@@ -1801,12 +1793,10 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 		}
 	}
 
-	// ---- the car came near: part of the crowd turns to it
 	// After the last swing, let a parked car breathe. The ordinary point-blank rule below
 	// must not keep these same riders at its bumper once their chase is over.
 	const bool bSpent = S.bRodeToCar && !S.bSwinging && S.RiderSwings >= FNonstop::Num("SurfSwings");
 	if (bSpent) S.AngryUntil = 0.;
-	if (!bSpent && Car && CarDrawShare > 0.f && Now >= S.CarAgain) TurnToCar(S, Car->GetActorLocation());
 
 	// ---- after the car
 	if (Car && !S.Info->bBoss && S.Info->CarDamage > 0.f && (S.Mood == ESurferMood::Chase || Now < S.AngryUntil || S.Info->bHuntsCar))
@@ -2091,8 +2081,6 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, From.bEnvironment ? Damage : Newer.Takes(S, Damage, From), From);
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
-	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
-	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
 	const float Real = (From.bPlughole && !S.Info->bBoss) || (Now < S.SoftUntil && Damage > 0.f) ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
@@ -2106,7 +2094,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 
 float ACrowd::PlaceAtSea(FSurfer& S, int32 Together)
 {
-	const float Most = FGameData::bOldNumbers ? 0.f : ARoundGame::Try(ARoundGame::LandingTry, "LandingRoom");
+	const float Most = ARoundGame::Try(ARoundGame::LandingTry, "LandingRoom");
 	const FRoad& R = Map->Roads[S.Road];
 	if (Most <= 0.f) return Dice.FRand() * 14.f;
 	const float Was = FVector2f::Distance(S.Flat(), R.At(0.f)) / 100.f, Longest = FMath::Max(R.Length() * .5f, 14.f);
@@ -2232,7 +2220,7 @@ void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 
 bool ACrowd::TakeRoom(const FSurfer& S, const FVector2f& To)
 {
-	const int32 Most = FGameData::bOldNumbers ? 0 : FMath::RoundToInt(ARoundGame::Try(ARoundGame::LandingTry, "LandingRoom"));
+	const int32 Most = FMath::RoundToInt(ARoundGame::Try(ARoundGame::LandingTry, "LandingRoom"));
 	if (Most <= 0 || S.Info->bFlies || S.Info->bBoss) return true;
 	const auto Square = [](const FVector2f& P) { return FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)); };
 	if (Now < StandingAt || Now > StandingAt + .25)
@@ -2529,7 +2517,7 @@ float ACrowd::FaceOf(const FSurfer& S) const
 {
 	if (!bFaces || S.Kind != 0) return 0.f;
 	if (FaceAll > 0) return float(FaceAll - 1);
-	if (Now < S.FrozenUntil || (bIcePop && InIcePop(S))) return 1.f;
+	if (Now < S.FrozenUntil || InIcePop(S)) return 1.f;
 	switch (S.Clip)
 	{
 	case ESurferClip::Ride: case ESurferClip::Spun: case ESurferClip::Bubble: case ESurferClip::Dropped: case ESurferClip::Blasted: case ESurferClip::HotFeet:
@@ -2702,7 +2690,7 @@ void ACrowd::Draw(float Dt)
 		const float Left = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
 		float Fade = Left;
 		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);
-		if (const float Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt); Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, Keep, Tf, Was, Fade); InTheWay += S.ViewHold > 0.f && !S.bDead && !(S.Info->bBoss && FSeeCar::bOverBoss); }
+		if (const float Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt); Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, Keep, Tf, Was, Fade); InTheWay += S.ViewHold > 0.f && !S.bDead && !S.Info->bBoss; }
 		const float Ice = Icy(S);
 		if (bBlobShadows && !S.Info->bBoss && RawDist < 9000.f)
 		{
@@ -2734,7 +2722,7 @@ void ACrowd::Draw(float Dt)
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, L < 2 ? FaceOf(S) : 0.f, Fade });
 		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
-		if (!bNoGear && bIcePop && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, HitFlash, 0.f, 0.f, 0.f, Fade }); }
+		if (!bNoGear && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, HitFlash, 0.f, 0.f, 0.f, Fade }); }
 		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, 0.f, Fade });
 		if (!bNoGear && S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
 		{

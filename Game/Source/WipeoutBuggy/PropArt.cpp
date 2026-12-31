@@ -396,6 +396,6 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 		if (bLazyVelocity && !P->Pool.TracksPrevTransforms()) P->Pool.EnablePrevTransforms();
 	}
 	P->Pool.Add(Shown, WasTf, { F, bKnown ? Memo->Frame : F, Fade, Flash });
-	if (P->Foot.Mesh && FWaveFoot::bOn) P->Foot.Add(Shown, WasTf);
+	if (P->Foot.Mesh) P->Foot.Add(Shown, WasTf);
 	if (Memo) { Memo->At = Shown; Memo->Frame = F; Memo->Seen = GFrameCounter; }
 }

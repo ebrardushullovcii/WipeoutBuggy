@@ -135,8 +135,6 @@ public:
 	static inline float AreaLook = 0.5f;
 	/** No ball gets a bigger radius than this, in metres. Bigger area and an old ball together made one 23 m wide. */
 	static inline float BallLargest = 5.5f;
-	/** How the whale drop comes, to compare. 0: she jumps from one whirlpool into another, 1: she falls and takes a bow, 2: like 1, but as big and strong as on 23 December. */
-	static inline int32 WhaleVersion = 0;
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
 	float LookOf(FName Weapon) const;
 	/** The wave a weapon came onto the car in, which a merged one grows from. -1 if it isn't there. */
@@ -168,8 +166,6 @@ public:
 	void SyncWeaponShadows() { Props.SetShadows(WeaponShadowMode == 0); }
 	/** F1: an octopus arm gets thicker with its length up to this size. 1 is an arm of 9 m, and 2 is the longest there is, so 2 is how it was. */
 	static inline float ArmFat = 1.f;
-	/** F1: Giant octopus finishes pending arm slaps before starting the next volley. Off is the old behavior that overwrote unfinished slaps. */
-	static inline bool bOctopusFinishSwat = true;
 	/** In so many pictures, what the car carries asks for its pictures at full size. 0: it has. */
 	int32 FirstLookIn = 2;
 
@@ -385,8 +381,6 @@ private:
 	FFire FireHead;
 	FVector FireTip = FVector::ZeroVector;
 public:
-	/** The fire trail is one line. Off: the tiles of a weapon with a low level were drawn too short, and every bump left a gap. */
-	static inline bool bWholeTrail = true;
 	/** For tests: where the burning tiles lie, and how long each is drawn. */
 	void TrailTiles(TFunctionRef<void(const FVector& At, float Length)> Each) const;
 private:

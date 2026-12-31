@@ -416,9 +416,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 				const float Share = 0.25f * ((L.bGrounded ? 1 : 0) + (Rt.bGrounded ? 1 : 0));
 				if (Share <= 0.f) continue;
 				const FVector Axle = Pos + Rot.RotateVector((Mounts[A * 2] + Mounts[A * 2 + 1]) * 0.5f);
-				// Front wheels turned into a wall the car rubs along push the nose into it, and their grip then brakes the car to walking pace.
-				const bool bAlongWall = bWallFreesWheels && WallTime > 0.f && !Wall.IsZero() && (WallNormal | Normal) < 0.5f;
-				const FVector Side = A == 0 ? R.RotateAngleAxis(bAlongWall ? 0.f : State.SteerAngle, Normal) : R;
+				const FVector Side = A == 0 ? R.RotateAngleAxis(State.SteerAngle, Normal) : R;
 				const float Slip = (Vel + (Spin ^ (Axle - Com))) | Side;
 				const float Accel = FMath::Clamp(-Slip * T.GripStiffness, -Limit, Limit);
 				const FVector Tyre = Side * (Accel * Mass * Share);

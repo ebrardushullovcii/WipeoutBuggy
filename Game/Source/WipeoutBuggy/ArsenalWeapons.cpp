@@ -754,9 +754,7 @@ void AArsenal::MoveBubbles(float Dt)
 float AArsenal::TrailShows(const FFire& F, double T)
 {
 	// Whatever would be see-through is drawn smaller instead (FClearFight). A tile that shrinks leaves a gap at both ends, so it does that only when it burns out.
-	// Weapons of a low level are drawn fainter, and with that each tile lost a third of its length: that is what the gaps were. A new tile lies where the last piece up to the wheels burned already.
-	const float Bye = FMath::Clamp(float(F.Until - T) * 2.f + 1.f, 0.f, 1.f);
-	return bWholeTrail ? Bye : FMath::Min(Bye, FMath::Clamp(float(T - F.Born) * 5.f, 0.f, 1.f)) * FMath::Min(FWeaponShow::Part(0.5f), 1.f);
+	return FMath::Clamp(float(F.Until - T) * 2.f + 1.f, 0.f, 1.f);
 }
 
 void AArsenal::TrailTiles(TFunctionRef<void(const FVector& At, float Length)> Each) const
@@ -787,11 +785,11 @@ void AArsenal::LayFire(const FVector& To, int32 N)
 	for (int32 i = 0; i < N; ++i)
 	{
 		FFire F;
-		F.At = FMath::Lerp(LastFire, To, (i + 0.5f) / N) - Dir * (bWholeTrail ? 0.f : 260.f);
+		F.At = FMath::Lerp(LastFire, To, (i + 0.5f) / N);
 		F.At.Z = Floor(FVector2f(F.At.X, F.At.Y), F.At.Z);
 		F.Turn = OnSlope(F.At, YawAlong(Dir));
 		F.Born = T; F.Until = T + W.Seconds; F.Next = T + 0.1 + 0.05 * (Fires.Num() % 5); F.Radius = W.Radius; F.Length = Gone / N / 100.f; F.W = W; F.bBlue = W.L->Level >= 4; F.Seed = Dice.RandRange(0, 1000);
-		if (bWholeTrail) { bFireBackwards = !bFireBackwards; F.bBackwards = bFireBackwards; if (i == 0) CloseCorner(F, YawAlong(Dir)); }
+		bFireBackwards = !bFireBackwards; F.bBackwards = bFireBackwards; if (i == 0) CloseCorner(F, YawAlong(Dir));
 		if (FLateAct* X = Late("FireTrail")) X->LandedAt(F.At, W);
 		Fires.Add(MoveTemp(F));
 	}
@@ -805,9 +803,9 @@ void AArsenal::PutTrail(const FFire& F, float Fade)
 	const FTransform At(Turn, F.At + Skyward(F.bBackwards ? 6.f : 5.f), FVector(F.Radius / 200.f, F.Length / 2.f * 1.06f, 1.f));
 	// It lies flat on the ground and hides nobody. What stands close to the car is drawn smaller, and for the trail that meant gaps right behind the wheels.
 	TFunction<float(FName, const FBox&, const FTransform&, float)> Veil;
-	if (bWholeTrail) Swap(Veil, Props.Veil);
+	Swap(Veil, Props.Veil);
 	Props.Put(F.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), At, NAME_None, 0.f, nullptr, Fade);
-	if (bWholeTrail) Swap(Veil, Props.Veil);
+	Swap(Veil, Props.Veil);
 }
 
 void AArsenal::MoveFire(float Dt)
@@ -821,14 +819,14 @@ void AArsenal::MoveFire(float Dt)
 		// The line follows the rear wheels, so one tile ends where the next begins, also in a turn and behind a long or a giant car.
 		const ABuggyPawn* Mine = Round->Car();
 		const FVector2f Tail = CarFlat() - FVector2f(FVector2D(Mine->GetActorForwardVector().GetSafeNormal2D())) * ((120.f - float(Mine->Model().Wheels[2].X)) * Mine->GetSize());
-		const FVector At = bWholeTrail ? FVector(Tail.X, Tail.Y, Floor(Tail, C.Z)) : FVector(C.X, C.Y, Floor(CarFlat(), C.Z));
+		const FVector At(Tail.X, Tail.Y, Floor(Tail, C.Z));
 		// Short taps one after the other are one line too.
-		if (!bBoostWas && !(bWholeTrail && bFireGoesOn && FVector::Dist2D(At, LastFire) < 150.)) { bFireGoesOn = false; LastFire = At; }
+		if (!bBoostWas && !(bFireGoesOn && FVector::Dist2D(At, LastFire) < 150.)) { bFireGoesOn = false; LastFire = At; }
 		if (!bBoostWas) { if (FGun* G = Guns.Find("FireTrail")) G->Fired = T; Say("FireStart", C); }
 		const float Gone = FVector::Dist2D(At, LastFire);
 		// A jump leaves a gap. A hop over a crest, however fast, stays so low that the ground under it burns.
 		const float High = float(C.Z - At.Z) - Mine->Model().HullHeight;
-		const bool bFlies = State.GroundedWheels == 0 && (!bWholeTrail || (State.AirTime > 0.25f && High > 150.f));
+		const bool bFlies = State.GroundedWheels == 0 && State.AirTime > 0.25f && High > 150.f;
 		if (Gone > 1200.f || bFlies) { LastFire = At; bFireGoesOn = false; }
 		else if (Gone >= 300.f)
 		{
@@ -836,7 +834,7 @@ void AArsenal::MoveFire(float Dt)
 		}
 		// Up to the wheels it burns already, so no gap runs behind the car. This piece is only drawn.
 		FireHead.Length = 0.f;
-		if (const float Rest = FVector::Dist2D(At, LastFire); bWholeTrail && !bFlies && Rest > 20.f && Rest < 1200.f)
+		if (const float Rest = FVector::Dist2D(At, LastFire); !bFlies && Rest > 20.f && Rest < 1200.f)
 		{
 			const FShot W = MakeShot("FireTrail");
 			const FVector Dir = (At - LastFire).GetSafeNormal2D();
@@ -850,7 +848,7 @@ void AArsenal::MoveFire(float Dt)
 	else
 	{
 		// The last piece stays too, or a short boost would leave nothing.
-		if (bWholeTrail && FireHead.Length > 0.6f && Load.WeaponLevel("FireTrail") && !Round->IsOver()) LayFire(FireTip, 1);
+		if (FireHead.Length > 0.6f && Load.WeaponLevel("FireTrail") && !Round->IsOver()) LayFire(FireTip, 1);
 		FireHead.Length = 0.f;
 	}
 	float Close = 1e9f; FVector Loudest = C;
@@ -861,7 +859,7 @@ void AArsenal::MoveFire(float Dt)
 		FFire& F = Fires[k];
 		if (const float D = FVector::DistSquared(F.At, C); D < Close) { Close = D; Loudest = F.At; }
 		if (T < F.Next || T >= F.Until) continue;
-		const float Step = FWeaponAct::bFasterTrails ? FMath::Max(0.5f * (F.W.L->Interval / FireBase) / FireRate, 0.08f) : 0.5f;
+		const float Step = FMath::Max(0.5f * (F.W.L->Interval / FireBase) / FireRate, 0.08f);
 		F.Next = T + FMath::Min(0.25f, Step * 0.5f);
 		const FShot W = F.W; const FVector At = F.At;
 		for (FSurfer* S : Near(FVector2f(At.X, At.Y), F.Radius, W))
@@ -1145,7 +1143,7 @@ bool AArsenal::FireArms(const FShot& W)
 		if (!Arms.IsValidIndex(i)) { if (!S->bDead) for (FSurfer* O : Near(S->Flat(), W.Radius, W)) Strike(*O, W.Damage, W); continue; }
 		const int32 PickId = S->Id;
 		const FVector PickPos = S->Pos;
-		if (bOctopusFinishSwat && !Arms[i].bHit)
+		if (!Arms[i].bHit)
 		{
 			SwatNow(Arms[i], ArmOrigin);
 			if (!Arms.IsValidIndex(i)) return true;
@@ -1239,10 +1237,8 @@ void AArsenal::MoveBirds(float Dt)
 	while (Birds.Num() > Want) Birds.Pop();
 	while (Birds.Num() < Want) Birds.AddDefaulted();
 	// Once around in a bit over two seconds at base rate; FasterFiring speeds up the orbit and hit cadence without changing base speed across levels.
-	const float Pace = FWeaponAct::bFasterTrails
-		? FMath::Clamp(160.f * FMath::Max(RateNow(), 0.1f), 60.f, 600.f)
-		: 160.f;
-	const double RestFor = FWeaponAct::bFasterTrails ? FMath::Clamp(192.0 / Pace, 0.12, 1.8) : 1.2;
+	const float Pace = FMath::Clamp(160.f * FMath::Max(RateNow(), 0.1f), 60.f, 600.f);
+	const double RestFor = FMath::Clamp(192.0 / Pace, 0.12, 1.8);
 	BirdTurn = FMath::Fmod(BirdTurn + Pace * Dt, 360.f);
 	const float Wide = 175.f * (1.f + Load.Power.Area);
 	for (int32 i = 0; i < Birds.Num(); ++i)

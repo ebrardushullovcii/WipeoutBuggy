@@ -90,21 +90,6 @@ FString FFlyerFacts::TipText(const ARoundGame& Round, bool bShort)
 	return TEXT("Flyers are coming, and none of your towers reaches them. Your car's weapons do.");
 }
 
-float FFlyerFacts::PaintTip(const FPainter& P, const ARoundGame& Round, FVector2f LowerLeft, double Now)
-{
-	if (bShowNow) { bShowNow = false; ShowUntil = Now + 8.; }
-	if (Now >= ShowUntil && !WantsTip(Round)) return 0.f;
-	const FString S = TipText(Round);
-	const float Wide = 560.f, TextWide = Wide - 96.f - 22.f;
-	// Measured by painting it once without ink: the height depends on the names.
-	const float High = FMath::Max(P.Faded(0.f).Wrapped(S, { 0, 0 }, TextWide, EFont::Bold, 25) + 30.f, 84.f);
-	const FVector2f At = LowerLeft - FVector2f(0, High);
-	P.Plate(EPlate::Navy, At, { Wide, High });
-	Kite(P, At + FVector2f(50, High * .5f - 4.f), 40.f);
-	P.Wrapped(S, At + FVector2f(96, 15), TextWide, EFont::Bold, 25);
-	return High;
-}
-
 namespace FlyerPage
 {
 	static FTunePageMaker Page(TEXT("Flyers"), 46, [](FTunePage& P, UTunePanel& Panel)

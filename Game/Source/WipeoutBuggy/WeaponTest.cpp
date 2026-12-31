@@ -55,7 +55,6 @@ void AWeaponTest::Begin(const FString& What)
 	bQuick = FParse::Param(L, TEXT("Quick"));
 	FParse::Value(L, TEXT("FilmFrom="), FilmFrom);
 	FParse::Value(L, TEXT("TowerTornadoes="), TowerTornadoes);
-	FParse::Value(L, TEXT("TowerJets="), FWeaponStage::Funnels.Mine);
 	FParse::Value(L, TEXT("ViewLate="), FCalmView::Pretend);
 	if (int32 Clear = 1; FParse::Value(L, TEXT("ClearFight="), Clear)) FClearFight::bOn = Clear != 0;
 	FString Text, FFmpeg;

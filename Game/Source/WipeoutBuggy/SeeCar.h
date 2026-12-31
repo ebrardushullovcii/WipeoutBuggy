@@ -22,15 +22,11 @@ struct FSeeCar
 	/**
 	 * A boss is far too big for that, and one who suddenly is small would look beaten. So the camera makes way: it rises over him, and where that isn't enough
 	 * it slips in between him and the car, as with a wall. Only when he leaves no room at all he isn't drawn, and a round sign with his face shows where he stands.
-	 * Off is how it was on 28 December: he turned into dots all over the picture.
 	 */
-	static inline bool bOverBoss = true;
 	/** So many degrees it may rise for him, and so long he may stand in the picture before he isn't drawn. */
 	static inline float BossRise = 18.f, BossWait = 0.7f;
 	/** So many degrees it may step aside around the car instead, and how far below the middle of the picture the car may get, so the road ahead and the horizon stay in it. */
 	static inline float BossSide = 18.f, BossLow = 18.f;
-	/** The old dots: how much of him was left. */
-	static inline float Boss = 0.4f;
 	/** The body of a boss: where he stands, which way he looks, and half his length, half his width and his height in cm. */
 	struct FBody { FVector At = FVector::ZeroVector; FVector2f Way = FVector2f(1.f, 0.f); float Long = 300.f, Wide = 300.f, Tall = 800.f; };
 	/** How big a boss is drawn, from his model as it's loaded. Without it the sizes in BodyOf count. Box is in his own directions: ahead, right, up. */

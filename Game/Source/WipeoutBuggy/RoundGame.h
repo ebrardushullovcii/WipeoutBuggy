@@ -6,7 +6,6 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
-#include "HeightCache.h"
 #include "Nonstop.h"
 #include "RoadMap.h"
 #include "TowerArt.h"
@@ -213,9 +212,9 @@ public:
 	/** F1: how long a full car lasts at least in a crowd. Below 0 it is the difficulty's own, 0 is no limit. */
 	/** F1: what a star is worth. Below 0 the difficulty says it. */
 	static inline float StarXpFor = -1.f;
-	float StarXp() const { return StarXpFor >= 0.f ? StarXpFor : FGameData::bOldNumbers ? 1.f : DifficultyInfo().StarXp; }
+	float StarXp() const { return StarXpFor >= 0.f ? StarXpFor : DifficultyInfo().StarXp; }
 	static inline float CarLastsFor = -1.f;
-	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : FGameData::bOldNumbers ? 0.f : DifficultyInfo().CarLasts; }
+	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : DifficultyInfo().CarLasts; }
 	/** How many may stand in 10 metres of a road before the next group goes somewhere else or waits on the ship. 0 is no limit. */
 	static inline float LandingTry = -1.f, LandNearTry = -1.f, RideInTry = -1.f, RideEarlyTry = -1.f, RideOffTry = -1.f, TankHitsTry = -1.f, ToughTry = -1.f;
 	static float Try(float F1, FName Name) { return F1 >= 0.f ? F1 : FGameData::Get().Rule(Name); }
@@ -233,15 +232,10 @@ public:
 	/** The one of the wave that's on, or of the next one while nobody is there. */
 	int32 MainRoad() const { return MainRoad(Phase == ERoundPhase::Ready ? WaveNow + 1 : WaveNow); }
 	static float MainRoadShare() { return OnMainRoad >= 0.f ? OnMainRoad : FGameData::Get().Rule("MainRoadShare"); }
-	/** Where the car has been lately, as the middle of about the last half minute, in cm. The main road of the next wave is the open road nearest to it. */
+	/** Where the car has been lately, as the middle of about the last half minute, in cm. */
 	FVector2f CarHaunt() const { return Haunt; }
-	/** How often the main road is the one nearest to the car, from 0 to 1. Below 0 it's the number from rules.csv. */
-	static inline float MainNearCar = -1.f;
-	static float MainRoadNearCar() { return MainNearCar >= 0.f ? MainNearCar : FGameData::Get().Rule("MainRoadNearCar"); }
-	/** The share of the normal surfers in a wave whose place car hunters take. */
-	static float HunterShare(int32 OfWave);
 	/** From the F1 menu. Below 0 it's the number from rules.csv. */
-	static inline float OnMainRoad = -1.f, Hunters = -1.f;
+	static inline float OnMainRoad = -1.f;
 	/** Counts down to the next wave when they start by themselves. */
 	FNonstop Nonstop;
 	/** When surfers and towers think, and how they glide in between. */
@@ -351,8 +345,6 @@ public:
 	static inline float IceAgeApart = -1.f, IceHoldTry = -1.f;
 	/** From the F1 menu, for every freezer that can do it: how long an Ice Age lasts, and how many surfers snowmen stop. Below 0 it's the number from tower_stats.csv. */
 	static inline float IceAgeLastsTry = -1.f, SnowmenHoldTry = -1.f;
-	/** From the F1 menu. Off: the round's time is a float that adds up every frame, as it was, and runs seconds wrong in a long round. */
-	static inline bool bExactTime = true;
 	void BossSmashed(const FVector& At);
 	void PlaceSnowmen(int32 Road, float Along, float Seconds);
 	void FoamPuff(const FVector& At, float Power);
@@ -393,8 +385,6 @@ public:
 	ABuggyPawn* Car() const { return Buggy; }
 	ACrowd* Crowd() const { return Surfers; }
 	AFxField* Fx() const { return Effects; }
-	FHeightCache& GroundHeights() { return Heights; }
-	const FHeightCache& GroundHeights() const { return Heights; }
 	ATankActor* Tank() const { return WaterTank; }
 	const FRoadMap& Map() const { return Roads; }
 	ATowerActor* Tower(int32 Index) const { return Towers.IsValidIndex(Index) ? Towers[Index].Get() : nullptr; }
@@ -533,7 +523,6 @@ private:
 	UPROPERTY() TObjectPtr<ALootField> Chests;
 
 	FRoadMap Roads;
-	FHeightCache Heights;
 	TArray<FWaveInfo> Waves;
 	FCarInfo CarInfo;
 	FName Difficulty = "Medium";
