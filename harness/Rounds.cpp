@@ -51,6 +51,7 @@
 #include <filesystem>
 #include <fstream>
 #include "TowerSquares.h"
+#include "StepCost.h"
 #include <map>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -916,13 +917,19 @@ namespace
 			const char* EnvFrames = std::getenv("HARNESS_FRAMES");
 			const FString JobFrames = Text(Job, TEXT("frames"));
 			const std::string FrameSpec = !JobFrames.IsEmpty() ? ToUtf8(*JobFrames) : (EnvFrames ? std::string(EnvFrames) : std::string());
+			FStepCost Cost(Out);
 			FFrameClock FrameClock;
 			FrameClock.Setup(BaseDt, FrameSpec, uint64_t(Seed));
 			if (FrameClock.bUnclamped && W->GetWorldSettings()) W->GetWorldSettings()->MaxUndilatedFrameTime = 1e6f;
 			while (bBegan && !FStage::bQuit)
 			{
 				const float Dt = FrameClock.Next(W->TimeSeconds);
-				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch(W->DeltaTimeSeconds);
+				const double Was = W->TimeSeconds;
+				Cost.Begin();
+				W->Step(Dt);
+				if (FStage::bQuit) break;
+				Cost.End(StepNo + 1, *Game);
+				Watch(W->DeltaTimeSeconds);
 				++StepNo;
 				if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) SampleChecksum(StepNo);
 				if (bJourney) Menus(W->DeltaTimeSeconds);

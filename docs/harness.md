@@ -359,3 +359,18 @@ When you add a stand-in that isn't in the list, add its rows and let the real Un
 **After a big merge, check all files at once.** On 24 December `next` took in the speed and look work, and 258 of 308 files stopped compiling, most of them over a handful of missing names. `clang++ -fsyntax-only -ferror-limit=40` with the build's own options and its `game.pch` goes through every file in under two minutes on four cores, where a real build stops at the first few. Fix the names that show up most often first, because they hide the others.
 
 **Then play a round before trusting it.** A file that compiles can still stop the first round: the new shadow code asked every object for its package, and the stand-in gave it nothing. `gdb -batch -ex run -ex bt --args build/play job ...` with the line `harness.py` prints names the place.
+
+## One slow step in a late fight
+
+Build with `python3 harness/harness.py build`. With the exported Coast, Dam and Ship maps, run these from the repo root, rebuilding after the change.
+
+```
+python3 harness/step_cost.py notes/before --seeds 1 2
+python3 harness/step_cost.py notes/after --seeds 1 2 --against notes/before
+```
+
+Each run needs a fresh output folder. It plays one round at a time, with the full drawing code that the harness supports. The [stress scenario](../harness/scenarios/late-crowd.txt) starts at wave 30, places 35 towers and six weapons including Ghost Cars, puts 800 extra surfers on four roads and lets the landing queue fill the beach. It raises the alive limit to 1,000 and increases health to keep them there. Groups can take the crowd a little over the limit. This is a load test, so it stops after 49 seconds.
+
+The CSV beside each round measures just the world step. On Apple Silicon it counts process instructions. On Linux it measures process CPU nanoseconds, so run on a quiet machine. The counter includes the harness engine and synchronous substitutes for Unreal tasks. It excludes the harness observer, scripted actions, writing the row and checking the state. The first steps include setup such as finding paths on the Dam. Filter by wave and alive count to separate those from combat. The boss column means at least one boss is alive. Opened counts chests and merged counts weapons spent on merges. A rise marks a step to inspect, not the cost of the event alone.
+
+The comparison checks the harness state hash every step and all reported fields except elapsed time. It can't compare rendered pixels, GPU cost or Unreal's scheduling. For other defense scenarios use `--scenario`, and for a saved executable use `--play`.
