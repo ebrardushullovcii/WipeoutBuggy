@@ -170,6 +170,36 @@ public:
 	/** In so many pictures, what the car carries asks for its pictures at full size. 0: it has. */
 	int32 FirstLookIn = 2;
 
+	/** Re-entrant RAII guard over AArsenal's pooled scratch buffers so weapon Near queries allocate zero heap memory per frame. */
+	struct FNearList
+	{
+		TArray<FSurfer*> Fallback;
+		TArray<FSurfer*>* Ptr = nullptr;
+		uint8* MaskPtr = nullptr;
+		uint8 Bit = 0;
+		FNearList(TArray<FSurfer*>* InPool, uint8* InMask, uint8 InBit) : Ptr(InPool), MaskPtr(InMask), Bit(InBit) { if (MaskPtr) *MaskPtr |= Bit; }
+		FNearList() : Ptr(&Fallback) {}
+		FNearList(FNearList&& Other) noexcept : Fallback(MoveTemp(Other.Fallback)), Ptr(Other.MaskPtr ? Other.Ptr : &Fallback), MaskPtr(Other.MaskPtr), Bit(Other.Bit) { Other.MaskPtr = nullptr; Other.Bit = 0; Other.Ptr = &Other.Fallback; }
+		FNearList(const FNearList&) = delete;
+		FNearList& operator=(const FNearList&) = delete;
+		~FNearList() { if (MaskPtr) *MaskPtr &= uint8(~Bit); }
+		TArray<FSurfer*>& Arr() { return *Ptr; }
+		const TArray<FSurfer*>& Arr() const { return *Ptr; }
+		int32 Num() const { return Ptr->Num(); }
+		bool IsEmpty() const { return Ptr->IsEmpty(); }
+		FSurfer*& operator[](int32 i) { return (*Ptr)[i]; }
+		FSurfer* const& operator[](int32 i) const { return (*Ptr)[i]; }
+		auto begin() { return Ptr->begin(); }
+		auto end() { return Ptr->end(); }
+		auto begin() const { return Ptr->begin(); }
+		auto end() const { return Ptr->end(); }
+		template <class Pred> bool ContainsByPredicate(Pred&& P) const { return Ptr->ContainsByPredicate(Forward<Pred>(P)); }
+		template <class Pred> auto FindByPredicate(Pred&& P) const { return Ptr->FindByPredicate(Forward<Pred>(P)); }
+		template <class Pred> int32 IndexOfByPredicate(Pred&& P) const { return Ptr->IndexOfByPredicate(Forward<Pred>(P)); }
+		template <class Pred> TArray<FSurfer*> FilterByPredicate(Pred&& P) const { return Ptr->FilterByPredicate(Forward<Pred>(P)); }
+		operator TArray<FSurfer*>() const { return *Ptr; }
+	};
+
 private:
 	friend class AItemThrower; // Lead
 	void SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
@@ -246,35 +276,6 @@ private:
 	FQuat SlopeQuat(const FVector& At) const;
 	FQuat OnSlope(const FVector& At, float Yaw) const;
 	FSurfer* Who(int32 Id);
-	/** Re-entrant RAII guard over AArsenal's pooled scratch buffers so weapon Near queries allocate zero heap memory per frame. */
-	struct FNearList
-	{
-		TArray<FSurfer*> Fallback;
-		TArray<FSurfer*>* Ptr = nullptr;
-		uint8* MaskPtr = nullptr;
-		uint8 Bit = 0;
-		FNearList(TArray<FSurfer*>* InPool, uint8* InMask, uint8 InBit) : Ptr(InPool), MaskPtr(InMask), Bit(InBit) { if (MaskPtr) *MaskPtr |= Bit; }
-		FNearList() : Ptr(&Fallback) {}
-		FNearList(FNearList&& Other) noexcept : Fallback(MoveTemp(Other.Fallback)), Ptr(Other.MaskPtr ? Other.Ptr : &Fallback), MaskPtr(Other.MaskPtr), Bit(Other.Bit) { Other.MaskPtr = nullptr; Other.Bit = 0; Other.Ptr = &Other.Fallback; }
-		FNearList(const FNearList&) = delete;
-		FNearList& operator=(const FNearList&) = delete;
-		~FNearList() { if (MaskPtr) *MaskPtr &= uint8(~Bit); }
-		TArray<FSurfer*>& Arr() { return *Ptr; }
-		const TArray<FSurfer*>& Arr() const { return *Ptr; }
-		int32 Num() const { return Ptr->Num(); }
-		bool IsEmpty() const { return Ptr->IsEmpty(); }
-		FSurfer*& operator[](int32 i) { return (*Ptr)[i]; }
-		FSurfer* const& operator[](int32 i) const { return (*Ptr)[i]; }
-		auto begin() { return Ptr->begin(); }
-		auto end() { return Ptr->end(); }
-		auto begin() const { return Ptr->begin(); }
-		auto end() const { return Ptr->end(); }
-		template <class Pred> bool ContainsByPredicate(Pred&& P) const { return Ptr->ContainsByPredicate(Forward<Pred>(P)); }
-		template <class Pred> auto FindByPredicate(Pred&& P) const { return Ptr->FindByPredicate(Forward<Pred>(P)); }
-		template <class Pred> int32 IndexOfByPredicate(Pred&& P) const { return Ptr->IndexOfByPredicate(Forward<Pred>(P)); }
-		template <class Pred> TArray<FSurfer*> FilterByPredicate(Pred&& P) const { return Ptr->FilterByPredicate(Forward<Pred>(P)); }
-		operator TArray<FSurfer*>() const { return *Ptr; }
-	};
 	FNearList Near(const FVector2f& At, float Radius, const FShot& W);
 	bool AnyNear(const FVector2f& At, float Radius, const FShot& W) const;
 	/** The one with the highest score, out of that many looked at. Without tastes simply anyone. */
