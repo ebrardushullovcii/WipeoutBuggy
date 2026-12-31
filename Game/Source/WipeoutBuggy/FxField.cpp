@@ -1,4 +1,5 @@
 #include "FxField.h"
+#include "PhoneHeat.h"
 #include "LightShapes.h"
 #include "DrivingEffects.h"
 #include "SpeedSwitches.h"
@@ -316,7 +317,7 @@ void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin
 void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge)
 {
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, 160.f * Size)) return;
-	(bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(Yaw), At, FVector(Size)));
+	(bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(Yaw), At, FVector(Size * FPhoneLook::Loot)));
 }
 
 void AFxField::Snowman(const FVector& At, float Yaw, float Size)

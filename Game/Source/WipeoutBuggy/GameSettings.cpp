@@ -1,4 +1,5 @@
 #include "GameSettings.h"
+#include "PhoneHeat.h"
 #include "Fingers.h"
 #include "RoundGame.h"
 #include "AudioDevice.h"
@@ -103,6 +104,10 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "talk", TEXT("Your driver talks"), TEXT("A short shout at a boost, a big jump, a hard hit and the end. No words, but everybody has their own voice."), 0, 1, 1, 1, TEXT(""), OnOff },
 			{ "voice", TEXT("Your driver's voice"), TEXT("How loud your driver is."), 0, 100, 10, 80, TEXT("%") },
 			{ "bgs", TEXT("Sound in the background"), TEXT("Keep playing sound when you switch to another program."), 0, 1, 1, 0, TEXT(""), OnOff } } } };
+
+	// Only a phone has this one, and there it stands for the picture quality, the render size and the frame limit.
+	if (FPhoneHeat::On()) for (FSettingPage& P : All) if (!FCString::Strcmp(P.Name, TEXT("Picture")))
+		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("Balanced is smooth and saves power as soon as the phone gets warm. Cool always does. Best picture is always smooth."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Cool") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") } } }, 0);
 
 	if (Fingers::Has())
 	{
@@ -424,6 +429,7 @@ void FGameSettings::ApplyPicture(bool bScreen, bool bWindow)
 
 void FGameSettings::Apply(UWorld* World)
 {
+	if (FPhoneHeat::On()) FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2)));
 	Live.Shake = Num("shake") / 100.f;
 	Live.bLevel = Num("level") != 0;
 	Live.bCalm = Num("calm") != 0;
@@ -513,7 +519,7 @@ FString FGameSettings::Label(const FKey& K)
 void FGameSettings::Labels() { for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Shown[a][p] = Label(Keys[a][p]); }
 bool FGameSettings::HiddenOnPhone(FName Row)
 {
-	static const TSet<FName> No = { "signs", "hud", "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym" };
+	static const TSet<FName> No = { "signs", "hud", "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym", "qual", "rend", "fps" };
 	return No.Contains(Row) || Row.ToString().StartsWith(TEXT("tplace"));
 }
 

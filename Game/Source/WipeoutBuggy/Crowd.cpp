@@ -1,5 +1,6 @@
 #include "Crowd.h"
 #include "PhoneCpu.h"
+#include "PhoneHeat.h"
 #include "Misc/ConfigCacheIni.h"
 #include "GameSettings.h"
 #include "BreakingWaves.h"
@@ -96,7 +97,7 @@ int32 ACrowd::MostAtOnce()
 	const FGameData& D = FGameData::Get();
 	// Only a phone has this line, in IOSGame.ini. Without it nothing changes.
 	static const int32 Phone = [] { int32 N = 0; if (GConfig) GConfig->GetInt(TEXT("WipeoutBuggy.Picture"), TEXT("MostSurfers"), N, GGameIni); return N > 0 ? N : MAX_int32; }();
-	return FMath::Min(Phone, FMath::RoundToInt(FFastMode::IsEnabled() ? FMath::Min(D.Rule("MostEnemiesAlive"), D.Rule("MostEnemiesFast")) : D.Rule("MostEnemiesAlive")));
+	return FMath::Min3(Phone, FPhoneHeat::Surfers(), FMath::RoundToInt(FFastMode::IsEnabled() ? FMath::Min(D.Rule("MostEnemiesAlive"), D.Rule("MostEnemiesFast")) : D.Rule("MostEnemiesAlive")));
 }
 
 ACrowd::ACrowd()
@@ -2770,8 +2771,9 @@ void ACrowd::Draw(float Dt)
 		}
 		else if (S.Mood == ESurferMood::Fly) Turn = Turn * FQuat(FVector::UpVector, FMath::DegreesToRadians(S.Spin * 0.35f));
 		Special.Stand(S, Turn, At);
-		FTransform Tf(Turn * Art, At, FVector(S.Size));
-		FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), FVector(S.Size));
+		const FVector Drawn(S.Size * (S.Info->bBoss ? FPhoneLook::Bosses : FPhoneLook::Surfers));
+		FTransform Tf(Turn * Art, At, Drawn);
+		FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), Drawn);
 
 		const FVector SeenPos = Special.SeenAt(S);
 		const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);

@@ -1,4 +1,5 @@
 #include "LootField.h"
+#include "PhoneHeat.h"
 #include "CalmScreen.h"
 #include "Endless.h"
 #include "MapActors.h"
@@ -497,7 +498,7 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		if (!S.Info->bBoss && S.Info->Name != "SurferLeader")
 		{
 			const FVector Above = S.Pos + FVector(0, 0, 310. + 20. * FMath::Sin(T * 4.));
-			Art.Put("LootBox", FTransform(FPropArt::Facing(S.Yaw), Above, FVector(1.25)), "Loot_Idle", float(T));
+			Art.Put("LootBox", FTransform(FPropArt::Facing(S.Yaw), Above, FVector(1.25 * FPhoneLook::Loot)), "Loot_Idle", float(T));
 		}
 	}
 	for (FChest& B : Boxes)
@@ -519,7 +520,7 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 				Z = 45.f * H; High *= 0.9f + 0.18f * H; Time *= 2.5f;
 			}
 		}
-		const float Size = B.bGold ? 2.2f : 1.7f;
+		const float Size = (B.bGold ? 2.2f : 1.7f) * FPhoneLook::Loot;
 		FTransform Pose(FPropArt::Facing(B.Yaw), B.At, FVector(Wide, Wide, High) * Size);
 		if (B.bLanded && !B.bLeaving) Round->Arms()->RestOnSlope(Pose, B.At, 5.f);
 		Pose.AddToTranslation(FVector(0, 0, Z));

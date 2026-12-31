@@ -2,6 +2,7 @@
   python Tools/phone_look.py first coast_wave+towers_35            # scenes of -SpeedTest
   python Tools/phone_look.py brighter coast_wave r.Mobile.AntiAliasing=2   # with other settings on top
   python Tools/phone_look.py car coast_wave -SpeedOwnCamera                # from behind the car. -FullMeshes: with every triangle, to compare
+  python Tools/phone_look.py cost coast_wave -SpeedCompare=Shadows+PuffsGone # what each of these costs
 Prints how many triangles and draw calls each scene had. The PC's speed says little about the phone's.
 """
 import json, os, re, subprocess, sys
@@ -12,13 +13,13 @@ def ini(name): return open(os.path.join(GAME, 'Config', 'IOS', name), encoding='
 
 tag, scenes, more, plain = sys.argv[1], sys.argv[2], [a for a in sys.argv[3:] if a[0] != '-'], [a for a in sys.argv[3:] if a[0] == '-']
 out = os.path.join(GAME, 'Saved', 'PhoneLook', tag); os.makedirs(out, exist_ok=True)
-look = dict(re.findall(r'^\+CVars=([^=\s]+)=(\S+)', ini('IOSDeviceProfiles.ini'), re.M)); look.update(m.split('=', 1) for m in more)
+look = dict(re.findall(r'^\+CVars=([^=\s]+)=(\S+)', ini('IOSDeviceProfiles.ini'), re.M)); look.pop('r.ScreenPercentage', None); look.update(m.split('=', 1) for m in more)
 engine = ['[/Script/Engine.RendererSettings]:' + l for l in re.findall(r'^r\.\S+=\S+', ini('IOSEngine.ini'), re.M)]
 game = ['[WipeoutBuggy.Picture]:' + l for l in re.findall(r'^(?:LookOne|MostSurfers)=\S+', ini('IOSGame.ini'), re.M)]
 # Comparing look 1 with itself changes nothing here, and is how the speed test takes pictures.
-code = subprocess.run([EDITOR, os.path.join(GAME, 'WipeoutBuggy.uproject'), '-game', '-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=884',
-    '-es31', '-d3d12', '-Seed=1', '-SpeedTest=' + scenes, '-SpeedTag=phone-' + tag, '-SpeedWarmup=12', '-SpeedDumpDraws', '-SpeedSeconds=8', '-SpeedCompare=LookOne', '-SpeedShots=' + out, '-ini:Engine:' + ','.join(engine), '-ini:Game:' + ','.join(game),
-    '-DPCVars=' + ','.join(f'{k}={v}' for k, v in look.items()), '-ExecCmds=t.MaxFPS 0, r.VSync 0', '-abslog=' + os.path.join(out, 'log.txt')] + ([] if '-FullMeshes' in plain else ['-PhoneMeshes']) + plain).returncode
+code = subprocess.run([EDITOR, os.path.join(GAME, 'WipeoutBuggy.uproject'), '-game', '-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ResX=2390', '-ResY=1100', '-PhoneHeat',
+    '-es31', '-d3d12', '-Seed=1', '-SpeedTest=' + scenes, '-SpeedTag=phone-' + tag, '-SpeedWarmup=12', '-SpeedDumpDraws', '-SpeedSeconds=8', *([] if any(a.startswith('-SpeedCompare=') for a in plain) else ['-SpeedCompare=LookOne']), '-SpeedShots=' + out, '-ini:Engine:' + ','.join(engine), '-ini:Game:' + ','.join(game),
+    '-DPCVars=' + ','.join(f'{k}={v}' for k, v in look.items()), '-ExecCmds=t.MaxFPS 0, r.VSync 0, r.Mobile.EarlyZPass, r.Mobile.AllowDistanceFieldShadows, r.ScreenPercentage', '-abslog=' + os.path.join(out, 'log.txt')] + ([] if '-FullMeshes' in plain else ['-PhoneMeshes']) + plain).returncode
 found = os.path.join(GAME, 'Saved', 'SpeedTests', f'phone-{tag}.json')
 if os.path.exists(found):
     with open(found, encoding='utf-8-sig') as f: made = json.load(f)

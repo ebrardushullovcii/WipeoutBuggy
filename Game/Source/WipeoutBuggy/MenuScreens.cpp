@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "PhoneHeat.h"
 #include "ControlsPage.h"
 #include "Fingers.h"
 #include "Dom/JsonObject.h"
@@ -148,7 +149,7 @@ void SMenuScreens::Watch(float RealDt)
 	FNonstop::bOn = FGameSettings::Live.bNonstop;
 	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
 	Round->Mood = Mood;
-	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld();
+	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book)); // a phone draws nothing behind a full page
 
 	const bool bWorld = !CoversWorld();
 	if (bWorld && !bWorldShown) { bWorldShown = true; Settle.Begin(true); }
