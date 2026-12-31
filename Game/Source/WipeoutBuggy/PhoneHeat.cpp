@@ -138,11 +138,6 @@ namespace PhoneHeatLocal
 		const float Dt = FMath::Clamp(float(Now - Last), 0.f, 1.f);
 		Last = Now;
 		using P = FPhoneHeat;
-		// What the ticker hands over is the length of one picture, not the time since it last called.
-		static double Last = FPlatformTime::Seconds();
-		const double Clock = FPlatformTime::Seconds();
-		const float Dt = float(FMath::Clamp(Clock - Last, 0.001, 1.));
-		Last = Clock;
 		CalmDown();
 		Rest(Dt);
 		const int32 To = Wanted();
