@@ -394,7 +394,7 @@ bool FHeightCache::TryQuad(int32 InCellI, int32 InCellJ, float InFromZ,
 {
 	const int32 RelX = InCellI - BaseMinX;
 	const int32 RelY = InCellJ - BaseMinY;
-	if (uint32(RelX) < uint32(BaseW - 1) && uint32(RelY) < uint32(BaseH - 1))
+	if (BaseW > 1 && BaseH > 1 && uint32(RelX) < uint32(BaseW - 1) && uint32(RelY) < uint32(BaseH - 1))
 	{
 		const FCell* Row0 = Base.GetData() + RelY * BaseW + RelX;
 		const FCell* Row1 = Row0 + BaseW;
@@ -894,7 +894,7 @@ void FHeightCache::SampleQuad(const UWorld* InWorld, const FVector2f& InAt, floa
 
 	const int32 RelX = CellI - BaseMinX;
 	const int32 RelY = CellJ - BaseMinY;
-	if (uint32(RelX) < uint32(BaseW - 1) && uint32(RelY) < uint32(BaseH - 1))
+	if (BaseW > 1 && BaseH > 1 && uint32(RelX) < uint32(BaseW - 1) && uint32(RelY) < uint32(BaseH - 1))
 	{
 		const FCell* Row0 = Base.GetData() + RelY * BaseW + RelX;
 		const FCell* Row1 = Row0 + BaseW;

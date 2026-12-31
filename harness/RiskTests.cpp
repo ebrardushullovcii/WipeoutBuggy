@@ -4963,6 +4963,26 @@ namespace
 		}
 	}
 
+	static void TestHeightCacheEmptyBaseNoCrash()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 7701, "hc_empty");
+		if (!World) return;
+
+		// An unseeded FHeightCache (or one prepared with an unloaded WalkGrid) has BaseW == 0, BaseH == 0.
+		// TryQuad and SampleQuad must not underflow uint32(BaseW - 1) into 0xFFFFFFFF and dereference null Base.
+		FHeightCache Empty;
+		float H00 = 0.f, H10 = 0.f, H01 = 0.f, H11 = 0.f, Fx = 0.f, Fy = 0.f;
+		const bool bHit = Empty.TryQuad(0, 0, 500.f, H00, H10, H01, H11);
+		Expect(!bHit, "TryQuad on empty cache should miss cleanly");
+
+		Empty.SampleQuad(World, FVector2f(50.f, 50.f), 500.f, H00, H10, H01, H11, Fx, Fy);
+		Expect(std::isfinite(H00) && std::isfinite(H10) && std::isfinite(H01) && std::isfinite(H11), "SampleQuad on empty cache should return finite heights");
+
+		const float Z = Empty.Height(World, FVector2f(50.f, 50.f), 500.f);
+		Expect(std::isfinite(Z), "Height on empty cache should return a finite value");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5106,6 +5126,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "saved_towers_stay_on_old_squares", TestSavedTowersStayOnOldSquares },
 		{ "tow_truck_sets_down_anywhere", TestTowTruckSetsDownAnywhere },
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
+		{ "height_cache_empty_base_no_crash", TestHeightCacheEmptyBaseNoCrash },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
