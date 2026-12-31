@@ -19,7 +19,7 @@ static FTunePageMaker FingersPage(TEXT("Fingers"), 11, [](FTunePage& P, UTunePan
 	Share(TEXT("Middle of the stick that does nothing"), "TouchDead", T::Dead, 0, 30);
 	P.Number(TEXT("Even gentler at full speed"), TEXT(""), "TouchCalm", .05, 0, 1.5, 2, [] { return T::CalmFast; }, [](double V) { T::CalmFast = V; });
 	Share(TEXT("Helps to drive straight again"), "TouchStraight", T::Straightens, 0, 100);
-	P.Switch(TEXT("Double tap on the right for the car's trick"), "TouchDouble", [] { return T::bDoubleTap; }, [](bool b) { T::bDoubleTap = b; });
+	Share(TEXT("Helps against spinning"), "TouchSpin", T::SpinHelp, 0, 100);
 	P.Action(TEXT("Feel all four vibrations"), [] { static int32 N = 0; Fingers::Buzz(Fingers::EBuzz(N++ % 4)); });
 	Share(TEXT("Pull down this far to brake"), "TouchBrake", T::BrakeFrom, 20, 95);
 	P.Number(TEXT("How fast dragging turns the view"), TEXT(""), "TouchLook", .2, .4, 8, 1, [] { return T::LookTurns; }, [](double V) { T::LookTurns = V; });
