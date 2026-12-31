@@ -395,7 +395,7 @@ void SMenuScreens::Backdrop(FPainter& P, const TCHAR* Name, bool bBlurred, float
 {
 	// Covers the screen like a wallpaper, whatever its shape.
 	const FVector2f S = PictureSize(Name);
-	const FVector2f Room(W + Over.Left + Over.Right, H + Over.Top + Over.Bottom), Corner(-Over.Left, -Over.Top);
+	const FVector2f Room(W + SheetRim.Left + SheetRim.Right, H + SheetRim.Top + SheetRim.Bottom), Corner(-SheetRim.Left, -SheetRim.Top);
 	const float K = FMath::Max(Room.X / S.X, Room.Y / S.Y) * (bBlurred ? 1.05f : 1.f);
 	P.Fill({ 0, 0 }, { W, H }, Navy);
 	P.Image(Name, Corner + (Room - S * K) * .5f, S * K);
@@ -535,7 +535,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	My->PhoneSheetFor(false);
 	const FPainter All(Out, Geo, Layer, Owner->UsingGamepad());
 	FPainter P = Fingers::Has() ? PhonePainter(All) : All.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
-	ON_SCOPE_EXIT { Sign::Page = FVector2f::ZeroVector; Sign::Over = FMargin(0.f); };
+	ON_SCOPE_EXIT { Sign::SheetSize = FVector2f::ZeroVector; Sign::SheetRim = FMargin(0.f); };
 	if (bArriving) { My->bPainted = true; Wash(P, 1.f, ADriveMap::NameOf(Owner->GetWorld())); return P.Layer + 1; }
 	if (!Round || Round->bQuiet) return Layer;
 	// Time only starts once the new level is on the screen.
@@ -560,7 +560,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Book: My->Book(P); break;
 	default: break;
 	}
-	if (bUnder && Fingers::Has()) { My->PhoneSheetFor(true); const int32 On = P.Layer; P = PhonePainter(All); P.Layer = On + 1; }
+	if (bUnder && Fingers::Has()) { My->PhoneSheetFor(true); const int32 Above = P.Layer; P = PhonePainter(All); P.Layer = Above + 1; }
 	My->bUnder = false;
 	if (bAsking) My->Question(P);
 	else if (bCredits) My->Credits(P);
@@ -639,8 +639,8 @@ void SMenuScreens::OfferTutorial()
 void SMenuScreens::Title(FPainter& P)
 {
 	const FKeyName KeyHonk = FGameSettings::Get().Hint(EAct::Honk);
-	const float Z = FMath::Max((W + Over.Left + Over.Right) / 1920.f, (H + Over.Top + Over.Bottom) / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
-	const FVector2f Pic((W - 1920 * Z) * .5f, H + Over.Bottom - 1080 * Z);
+	const float Z = FMath::Max((W + SheetRim.Left + SheetRim.Right) / 1920.f, (H + SheetRim.Top + SheetRim.Bottom) / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
+	const FVector2f Pic((W - 1920 * Z) * .5f, H + SheetRim.Bottom - 1080 * Z);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
 	P.Image(TEXT("title"), Pic, FVector2f(1920, 1080) * Z);
 

@@ -44,8 +44,8 @@ FPainter SMenuScreens::PhonePainter(const FPainter& Screen) const
 	FPainter P = Screen;
 	// A real scale, not a picture made bigger: letters stay sharp.
 	P.Geo = Screen.Geo.MakeChild(FVector2f(W, H), FSlateLayoutTransform(Fit, FVector2f(Around.Left, Around.Top)));
-	Sign::Page = FVector2f(W, H);
-	Sign::Over = FMargin(Around.Left / Fit, Around.Top / Fit, Around.Right / Fit, Around.Bottom / Fit);
+	Sign::SheetSize = FVector2f(W, H);
+	Sign::SheetRim = FMargin(Around.Left / Fit, Around.Top / Fit, Around.Right / Fit, Around.Bottom / Fit);
 	return P;
 }
 

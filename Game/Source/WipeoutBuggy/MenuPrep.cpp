@@ -301,8 +301,8 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 {
 	if (T <= 0.f) return;
 	const float Y = FMath::Lerp(H * 1.05f, -60.f, T * T * (3.f - 2.f * T));
-	P.Fill({ -Over.Left, Y - 44 }, { W + Over.Left + Over.Right, 60 }, Cream);
-	P.Fill({ -Over.Left, Y }, { W + Over.Left + Over.Right, H - Y + 10 + Over.Bottom }, Water);
+	P.Fill({ -SheetRim.Left, Y - 44 }, { W + SheetRim.Left + SheetRim.Right, 60 }, Cream);
+	P.Fill({ -SheetRim.Left, Y }, { W + SheetRim.Left + SheetRim.Right, H - Y + 10 + SheetRim.Bottom }, Water);
 	if (To.IsNone()) return;
 	const FPainter Q = P.Faded(FMath::Clamp(T * 4.f - 3.f, 0.f, 1.f));
 	Q.Text(TEXT("Next stop"), { W * .5f, H * .5f - 130 }, EFont::Bold, 40, Cream, EAlign::Center, 4);
@@ -520,7 +520,7 @@ void SMenuScreens::PhoneMap(FPainter& P)
 	for (int32 n = 0; n < Races.Num(); ++n)
 	{
 		const float X = 14.f + n * Pitch - MapScroll;
-		if (X < -Over.Left - Card.X || X > Room + 20.f) continue;
+		if (X < -SheetRim.Left - Card.X || X > Room + 20.f) continue;
 		if (Tiles.IsValidIndex(n))
 		{
 			const int32 i = Tiles[n];
