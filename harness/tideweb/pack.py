@@ -32,7 +32,7 @@ if (pics / 'index.json').exists():
         if sheet and x + im.width > SIDE: x, y, row = 0, y + row + 2, 0
         if not sheet or y + im.height > SIDE: sheet = Image.new('RGBA', (SIDE, SIDE)); made.append(sheet); x = y = row = 0
         sheet.paste(im, (x, y)); note['at'][n] = [len(made) - 1, x, y, *im.size]; x += im.width + 2; row = max(row, im.height)
-    for i, s in enumerate(made): s.crop((0, 0, SIDE, s.getbbox()[3])).save(real / f'real{i}.webp', quality=80, alpha_quality=80, method=6)
+    for i, s in enumerate(made): s.crop((0, 0, SIDE, s.getbbox()[3])).save(real / f'real{i}.webp', quality=72, alpha_quality=70, method=6)
     for f in pics.glob('isle*.png'):
         im = Image.open(f); im = im if 'play' in f.stem else im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS); im.save(real / (f.stem + '.webp'), quality=76, method=6)
     (real / 'real.json').write_text(json.dumps(note, separators=(',', ':')))

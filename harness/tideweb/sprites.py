@@ -6,7 +6,7 @@ from PIL import Image
 here = pathlib.Path(__file__).parent; to = here / 'pics'; to.mkdir(exist_ok=True)
 index = json.loads((to / 'index.json').read_text()) if (to / 'index.json').exists() else {}
 load = lambda f: np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
-SHARP = 1.25  # pixels of a picture for one of the game's units
+SHARP = 1.25  # pixels of a picture for one of the game's units. The biggest ones get 1
 for folder in map(pathlib.Path, sys.argv[1:]):
     lines = (folder / 'sheets.txt').read_text(encoding='utf-8-sig').split('\n') if (folder / 'sheets.txt').exists() else []
     floors = next(([x / f'floor-{t}.png' for t in (0, 1)] for x in (folder, *map(pathlib.Path, sys.argv[1:])) if (x / 'floor-1.png').exists()), None) if lines else None
@@ -24,15 +24,15 @@ for folder in map(pathlib.Path, sys.argv[1:]):
             C = np.clip(((P[0] - T * B[0]) + (P[1] - T * B[1])) / 2, 0, 1); A = 1 - T; C = np.where(A > .004, C / np.maximum(A, .004), 0)
             # The game's bright picture squeezes the light colours, so a shadow takes more light than colour away. It's as dark as it looks, and a bit blue.
             dark = np.clip(1 - ((P[0] + P[1]).sum(2) / (B[0] + B[1]).sum(2))[..., None], 0, 1); W = np.clip((T - .5) / .25, 0, 1); dark = np.where(dark > .03, dark, 0)
-            C = C * (1 - W) + np.array([.02, .10, .16]) * W; A = A * (1 - W) + np.maximum(A, dark * 1.12) * W
+            C = C * (1 - W) + np.array([.02, .10, .16]) * W; A = A * (1 - W) + np.maximum(A, dark * 1.12) * W; A = np.where(A < .06, 0, A)  # what's left there is noise
             # The light floor makes the picture pale. On the island everything has this much more colour.
             grey = C.mean(2, keepdims=True); C = np.clip((grey + (C - grey) * 1.22 - .5) * 1.12 + .455, 0, 1)
             whole = Image.fromarray((np.clip(np.concatenate([C, A], 2), 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
             for one in who:
                 key, x, y = one.split(':'); x, y = float(x), float(y); x0, y0 = round(x - wide / 2), round(y - high * (1 - low))
-                cut = whole.crop((x0, y0, round(x0 + wide), round(y0 + high))); box = cut.getchannel('A').point(lambda a: 255 * (a > 5)).getbbox()
+                cut = whole.crop((x0, y0, round(x0 + wide), round(y0 + high))); box = cut.getchannel('A').point(lambda a: 255 * (a > 24)).getbbox()
                 if not box: print('nothing at', key, f); continue
-                cut = cut.crop(box); k = SHARP / zoom; size = (max(1, round(cut.width * k)), max(1, round(cut.height * k)))
+                cut = cut.crop(box); k = (SHARP if wide < 300 * zoom else 1) / zoom; size = (max(1, round(cut.width * k)), max(1, round(cut.height * k)))
                 # Premultiplied while it shrinks, or dark edges appear.
                 a = np.asarray(cut).astype(np.float32); a[..., :3] *= a[..., 3:] / 255; small = np.stack([np.asarray(Image.fromarray(a[..., i]).resize(size, Image.LANCZOS)) for i in range(4)], 2)
                 small[..., :3] /= np.maximum(small[..., 3:], 1) / 255; key = f'{key}-{f}' if frames > 1 else key

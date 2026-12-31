@@ -57,7 +57,7 @@ struct FTideScene : FTideEye
 		const TArray<FVector2f> Rim = Round(C, R);
 		P.Shape(Rim, Color.CopyWithNewOpacity(Alpha)); P.Line(Rim, Color.CopyWithNewOpacity(FMath::Min(Alpha * 3, .9f)), 3);
 	}
-	static std::string Of(const Tide::Structure& T) { return T.Star >= 0 ? "h" + std::to_string(T.Star) : T.Merge >= 0 ? "m" + std::to_string(T.Merge) : Of(T.Type, T.A, T.B); }
+	std::string Of(const Tide::Structure& T) const { return T.Star >= 0 ? "h" + std::to_string(T.Star) : T.Merge >= 0 && Pic("m" + std::to_string(T.Merge)).bHas ? "m" + std::to_string(T.Merge) : Of(T.Type, T.A, T.B); }
 	/** The upgrades there are pictures of are 0, 3 and 6. */
 	static std::string Of(int Type, int A, int B)
 	{
