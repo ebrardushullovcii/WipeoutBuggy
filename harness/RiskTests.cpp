@@ -76,6 +76,7 @@
 #include "BuildUndo.h"
 #include "TowerAct.h"
 #include "FxField.h"
+#include "GlareAct.h"
 #include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
@@ -5255,6 +5256,40 @@ namespace
 		Expect(S.Health >= HpAtKo - 0.01f, "kicker_ko: knocked-out Kicker still kicked/dealt damage");
 	}
 
+	static void TestGlareFoghornFiresWithoutVisualShape()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 608, "glare_horn");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "Lighthouse", "WaterCannon", SiteA, SiteB);
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "glare_horn: linked sites"); return; }
+		ATowerActor* Glare = Round->Build(SiteA, "Lighthouse");
+		ATowerActor* Cannon = Round->Build(SiteB, "WaterCannon");
+		if (!Glare || !Cannon) { Expect(false, "glare_horn: build failed"); return; }
+		while (Glare->Tier[1] < 5 && Glare->CanUpgrade(1)) Glare->Upgrade(1); // Lookout 5 -> HornEvery
+		Expect(Glare->Stat("HornEvery") > 0.f, "glare_horn: HornEvery > 0");
+
+		int32 BestRoad = 0; float BestAlong = 20.f; float BestD = 1e9f;
+		for (int32 r = 0; r < Glare->Site->Near.Num(); ++r)
+			if (Glare->Site->Near[r].X < BestD) { BestD = Glare->Site->Near[r].X; BestRoad = r; BestAlong = Glare->Site->Near[r].Y; }
+		FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", BestRoad, BestAlong, 0.f, 100.f, 0.1f);
+		Round->Crowd()->Stop(S, 15.f, false);
+		++Round->WaveSize;
+
+		const int32 HonksBefore = FGlare::Honks;
+		const bool bWasNoParts = FSpeedLab::bNoTowerParts;
+		FSpeedLab::bNoTowerParts = true;
+		StepWorld(World, 2.0f);
+		FSpeedLab::bNoTowerParts = bWasNoParts;
+		Expect(FGlare::Honks > HonksBefore, "glare_horn: foghorn never fired when visual Shape() was skipped");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5404,6 +5439,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "max_volume_tapes_survive_sell", TestMaxVolumeTapesSurviveSell },
 		{ "clam_dividend_and_affordable_skip_merged_halves", TestClamDividendAndAffordableSkipMergedHalves },
 		{ "kicker_does_not_fire_while_knocked_out", TestKickerDoesNotFireWhileKnockedOut },
+		{ "glare_foghorn_fires_without_visual_shape", TestGlareFoghornFiresWithoutVisualShape },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
