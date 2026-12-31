@@ -182,12 +182,14 @@ void ARoadTrip::SaveTrip()
 
 void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 {
-	if (Moment.HoldLeft > 0.f && Damage < 1e6f) return; // nobody loses a trip in the moment they beat a boss
+	if ((Moment.HoldLeft > 0.f || (Surfers && Surfers->Clock() < Feel.SafeUntil)) && Damage < 1e6f) return; // nobody loses a trip in the moment they beat a boss, or right after the cards
 	const float Was = Health;
 	const FVector From = Who ? Who->Pos : FVector(Foes.HitFrom.X, Foes.HitFrom.Y, 0.); // he may be gone after it
 	const bool bFrom = Who || !Foes.HitFrom.IsZero();
 	// Boost is the way out of a crowd, so it has to be worth it.
 	if (Buggy && Buggy->GetState().bBoosting) { if (By.EndsWith(TEXT(" rammed"))) Damage *= .25f; else if (Who && Who->bSwinging) Damage *= .2f; }
+	// A boss who simply stands on the car counts like his big moves.
+	if (Who && Who->Info->bBoss && !By.StartsWith(TEXT("Trip "))) Damage = Foes.Spare(*this, Damage);
 	Super::HurtCar(Damage, By, Who);
 	const float Share = (Was - Health) / FMath::Max(MaxHealth, 1.f);
 	if (Share <= 0.f || !Surfers) return;
@@ -279,7 +281,9 @@ void ARoadTrip::TravelStep(float Dt)
 		if (DriftTime >= .65f) { DriftTime = 0; ++Chain; ChainLeft = 4.f; }
 	}
 	else DriftTime = 0.f;
-	if (News.Rammed > WasRammed) { Chain += News.Rammed - WasRammed; WasRammed = News.Rammed; ChainLeft = 4.f; }
+	const int32 Rams = News.Rammed - WasRammed;
+	if (Rams > 0) { Chain += Rams; WasRammed = News.Rammed; ChainLeft = 4.f; }
+	FeelRams(Rams, Dt);
 	TravelXp += FMath::Min(float(State.Velocity.Size2D()), 2500.f) * Dt / 2400.f;
 	if (TravelXp >= 1.f) { TakeStars(1.f, 0); TravelXp -= 1.f; }
 	if (State.GroundedWheels == 0) return; // even a chest under a jump waits for the landing

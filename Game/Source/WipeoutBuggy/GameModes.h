@@ -39,4 +39,6 @@ struct FGameModes
 
 	/** F1: the menu also offers modes that aren't finished. */
 	static inline bool bShowUnfinished = false;
+	/** The menu has it, so F1 shows its pages too. */
+	static bool InMenu(FName Mode) { const FModeInfo* M = Find(Mode); return M && (M->bReady || bShowUnfinished); }
 };

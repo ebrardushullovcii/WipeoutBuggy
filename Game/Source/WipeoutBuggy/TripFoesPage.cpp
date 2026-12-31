@@ -9,7 +9,7 @@ namespace
 	using namespace TripSettings;
 	int32 Chosen[4] = {};
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
-	bool ShowTrip(UWorld* World) { return FGameModes::bShowUnfinished || OnTrip(World); }
+	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTrip(World); }
 
 	/** Every enemy, event and boss can be called here, and how hard they are. */
 	FTunePageMaker FoesPage(TEXT("Road Trip enemies"), 47, [](FTunePage& P, UTunePanel& Panel)
@@ -83,7 +83,7 @@ namespace
 		P.Number(TEXT("Extra tornadoes: how strong their jets are"), TEXT("%"), "TripStorms", 10, 0, 100, 0,
 			[] { return TripSettings::Storms * 100.f; }, [](double V) { TripSettings::Storms = float(V) * .01f; }).Starts(40);
 		P.Number(TEXT("The camera looks up at a tall boss, at most"), TEXT("°"), "TripBossLook", 1, 0, 20, 0,
-			[] { return TripSettings::BossLookUp; }, [](double V) { TripSettings::BossLookUp = float(V); }).Starts(9);
+			[] { return TripSettings::BossLookUp; }, [](double V) { TripSettings::BossLookUp = float(V); }).Starts(14);
 		P.Number(TEXT("No ball gets wider than this on a trip"), TEXT("m"), "TripBall", .5, 1, 40, 1,
 			[] { return TripSettings::Ball; }, [](double V) { TripSettings::Ball = float(V); }).Starts(6);
 		P.Number(TEXT("How many chests show their time at once"), TEXT(""), "TripChestTags", 1, 0, 9, 0,
@@ -92,7 +92,7 @@ namespace
 			[] { return TripSettings::HitShows; }, [](double V) { TripSettings::HitShows = float(V); }).Starts(1);
 		P.Number(TEXT("A boss rests between moves"), TEXT("x"), "TripBossRest", .1, .2, 4, 1,
 			[] { return BossRest; }, [](double V) { BossRest = float(V); }).Starts(1).EveryCar();
-		P.Number(TEXT("A boss lasts at least"), TEXT("s"), "TripBossLasts", 1, 0, 60, 0,
+		P.Number(TEXT("A boss lasts at least (the king three times that)"), TEXT("s"), "TripBossLasts", 1, 0, 60, 0,
 			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(12).EveryCar();
 		P.Number(TEXT("A boss keeps this far in front of the car (0: he follows)"), TEXT("m"), "TripBossAhead", 1, 0, 60, 0,
 			[] { return BossAhead; }, [](double V) { BossAhead = float(V); }).Starts(27).EveryCar();

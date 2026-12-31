@@ -7,7 +7,7 @@
 namespace
 {
 	using namespace TripSettings;
-	bool ShowTrip(UWorld* World) { return FGameModes::bShowUnfinished || ARoadTrip::In(World) != nullptr; }
+	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || ARoadTrip::In(World) != nullptr; }
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 
 	FTunePageMaker TripPage(TEXT("Road Trip"), 44, [](FTunePage& P, UTunePanel& Panel)

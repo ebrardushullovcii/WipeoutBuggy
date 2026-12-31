@@ -1668,7 +1668,7 @@ void ARoundGame::MoveDrops(float Dt)
 			{
 				TakeStars(D.Xp, 1);
 				// Hundreds can arrive together, and nobody hears more than so many.
-				if (const double T = Surfers->Clock(); T < PickupHeard || T > PickupHeard + .03) { PickupHeard = T; Noise2D("XpPickup"); }
+				if (const double T = Surfers->Clock(); T < PickupHeard || T > PickupHeard + .03) { PickupHeard = T; HearStar(); }
 				Drops.RemoveAtSwap(i);
 			}
 		}

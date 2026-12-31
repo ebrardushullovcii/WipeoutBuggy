@@ -79,6 +79,17 @@ bool FTripFoes::Touches(ARoadTrip& Trip, const FSurfer& S, float Metres) const
 	return IsDown(*Trip.Buggy) && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 330. && Trip.GapToCar(S.Pos) < Metres * 100.f;
 }
 
+float FTripFoes::Spare(const ARoadTrip& Trip, float Damage)
+{
+	const double Clock = Trip.Surfers->Clock();
+	const float Full = .35f * LateHits(Trip);
+	Leeway = FMath::Min(Full, Leeway + float(Clock - LeewayAt) * Full / 14.f);
+	LeewayAt = Clock;
+	Damage = FMath::Min(Damage, FMath::Max(Leeway, .02f) * Trip.MaxHealth);
+	Leeway -= Damage / Trip.MaxHealth;
+	return Damage;
+}
+
 bool FTripFoes::Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& From, float Kick, const FSurfer* Who)
 {
 	const double Clock = Trip.Surfers->Clock();
@@ -90,11 +101,7 @@ bool FTripFoes::Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& Fr
 	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(By); Its && Its->bBoss) Damage *= FMath::Min(.65f + .15f * Trip.BossCount, 1.3f);
 	// Later minutes hit harder, but never as fast as the crowd's health grows.
 	Damage *= TripSettings::Danger * (.72f + .078f * Trip.Heat()) * LateHits(Trip);
-	const float Full = .35f * LateHits(Trip);
-	Leeway = FMath::Min(Full, Leeway + float(Clock - LeewayAt) * Full / 14.f);
-	LeewayAt = Clock;
-	Damage = FMath::Min(Damage, FMath::Max(Leeway, .02f) * Trip.MaxHealth);
-	Leeway -= Damage / Trip.MaxHealth;
+	Damage = Spare(Trip, Damage);
 	HitFrom = From;
 	Trip.HurtCar(Damage, TEXT("Trip ") + By.ToString(), Who);
 	HitFrom = FVector2f::ZeroVector;
@@ -237,10 +244,10 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 	{
 		// However strong the car is, a boss gets to show his moves: only so much of his health goes in a second. What isn't used is kept, up to a good hit.
 		FSurfer* S = C.Find(B.Id);
-		const float Most = S->MaxHealth / FMath::Max(TripSettings::BossLasts, .1f);
+		const float Most = S->MaxHealth / FMath::Max(TripSettings::BossLasts * B.Lasts, .1f);
 		if (B.Health > 0.f)
 		{
-			B.Spare = FMath::Min(B.Spare + Most * Dt, S->MaxHealth * .12f);
+			B.Spare = FMath::Min(B.Spare + Most * Dt, S->MaxHealth * .12f / FMath::Max(B.Lasts, 1.f));
 			const float Lost = FMath::Clamp(B.Health - S->Health, 0.f, B.Spare);
 			S->Health = FMath::Max(S->Health, B.Health - Lost);
 			B.Spare -= Lost;

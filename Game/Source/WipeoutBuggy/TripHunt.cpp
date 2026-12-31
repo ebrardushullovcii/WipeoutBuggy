@@ -102,7 +102,7 @@ void FTripFoes::ReadTables()
 	TripTables::Read(TEXT("trip_bosses.csv"), [&](const FDataRow& R)
 	{
 		FTripBossInfo& B = Bosses.AddDefaulted_GetRef();
-		B.Name = R.Name("Name"); B.Land = R.Name("Land"); B.From = R.Int("From"); B.Health = R.Num("Health"); B.Pace = R.Num("Pace"); B.Size = FMath::Max(R.Num("Size"), .1f); B.Line = R.Text("Line");
+		B.Name = R.Name("Name"); B.Land = R.Name("Land"); B.From = R.Int("From"); B.Health = R.Num("Health"); B.Pace = R.Num("Pace"); B.Size = FMath::Max(R.Num("Size"), .1f); B.Lasts = FMath::Max(R.Num("Lasts"), .1f); B.Line = R.Text("Line");
 		TArray<FString> Parts;
 		R.Text("Moves").ParseIntoArray(Parts, TEXT("|"));
 		for (const FString& Part : Parts) B.Moves.Add(FName(*Part));

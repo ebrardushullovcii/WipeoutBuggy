@@ -61,7 +61,7 @@ struct FTripBoss
 	int32 Id = 0, Next = 0, Phase = 0, Left = 0, State = 0;
 	TArray<FName> Moves;
 	FName Act;
-	float Time = 0.f, Rest = 2.5f, Pace = 1.f, Began = 0.f, Health = 0.f, Spare = 0.f, Behind = 0.f;
+	float Time = 0.f, Rest = 2.5f, Pace = 1.f, Began = 0.f, Health = 0.f, Spare = 0.f, Behind = 0.f, Lasts = 1.f;
 	FVector2f Aim = FVector2f::ZeroVector, Way = FVector2f::ZeroVector;
 };
 
@@ -79,6 +79,8 @@ struct FTripBossInfo
 	FName Name, Land;
 	int32 From = 0;
 	float Health = 1.f, Pace = 1.f, Size = 1.f;
+	/** How many times as long as the others he lasts at least. */
+	float Lasts = 1.f;
 	TArray<FName> Moves;
 	FString Line;
 };
@@ -139,6 +141,8 @@ struct FTripFoes
 	static const TCHAR* TwistName(ETripTwist Twist);
 	static FLinearColor TwistColor(ETripTwist Twist);
 
+	/** What is left of a big hit. All of them together take about a third of the car within 14 seconds at most, so nobody loses a full car to one boss who stands on it. */
+	float Spare(const ARoadTrip& Trip, float Damage);
 private:
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
