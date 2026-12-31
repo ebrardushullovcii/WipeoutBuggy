@@ -704,6 +704,67 @@ void SMenuScreens::PhoneRide(FPainter& P)
 	Shell(P);
 }
 
+/** The car on the left, its four parts on the right. The whole sign of a part is its button. */
+void SMenuScreens::PhoneGarage(FPainter& P)
+{
+	Backdrop(P, TEXT("title"), true, .3f);
+	constexpr float Left = 540.f, Top = 118.f;
+	const FVector2f Feet(14 + Left * .5f, H - 60.f), Space(Left + 30.f, 440);
+	if (!TitleCar.DrawPair(P, Feet, Space, true, true))
+		for (const FCarFace& K : Cars) if (K.Name == Pick.Car) P.Image(K.Icon, Feet - FVector2f(220, 430), { 440, 440 });
+	for (const FCarFace& K : Cars)
+	{
+		if (K.Name != Pick.Car) continue;
+		const FCarWords Details = WordsOfCar(K.Name);
+		Fitted(P, K.Title, { 14 + Left * .5f, Top }, Left - 20, EFont::Sign, 54, Mustard, EAlign::Center, 6);
+		if (!Details.Trick.IsEmpty()) Fitted(P, TEXT("Trick: ") + Details.Trick, { 14 + Left * .5f, Top + 78 }, Left - 20, EFont::ExtraBold, 32, Cream, EAlign::Center, 4);
+		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { 14 + Left * .5f, Top + 120 }, Left - 20, EFont::ExtraBold, 29, Mustard, EAlign::Center, 4);
+	}
+	const float X0 = Left + 34.f, Wide = (W - X0 - 14.f - 14.f) * .5f, High = 238.f;
+	const FMenuRaceCar BeforeUpgrade = Racing.IsNone() ? FMenuRaceCar{} : RaceCarFor(Pick.Car);
+	for (int32 n = 0; n < 4; ++n)
+	{
+		const FPartCard& C = PartCards[n];
+		const int32 Level = Me().Level(Pick.Car, C.Name);
+		const FGarageOffer O = Me().Offer(Pick.Car, C.Name);
+		const bool bFull = !O.Level, bCan = !bFull && O.Cost <= Me().Points();
+		const FVector2f Home(X0 + n % 2 * (Wide + 14.f), Top + n / 2 * (High + 12.f)), At = Home + FVector2f(ShakeOf(C.Name), 0), Size(Wide, High);
+		if (On(C.Name)) P.FocusRing(At, Size);
+		P.Plate(EPlate::Navy, At, Size);
+		P.Image(C.Icon, At + FVector2f(16, 10), { 72, 72 });
+		P.Text(FSpelled::Of(C.Name), At + FVector2f(98, 22), EFont::Sign, 34);
+		P.Text(FString::Printf(TEXT("%d/%d"), Level, UProfile::MostLevels), At + FVector2f(Wide - 24, 20), EFont::Black, 36, Cream, EAlign::Right);
+		FString Says = bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What);
+		if (!Racing.IsNone() && !bFull)
+		{
+			Says = BeforeUpgrade.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
+			if (Says.IsEmpty()) Says = TEXT("In rounds: ") + Small(O.What);
+		}
+		float Px = 30.f;
+		while (Px > 19.f && LineCount(Says, Wide - 48, Font(EFont::Bold, Px)) * Px * 1.08f > 68.f) Px -= 1.f;
+		P.Wrapped(Says, At + FVector2f(24, 86), Wide - 48, EFont::Bold, Px, bFull ? Cream : Mustard, 1.08f);
+		const float Bar = (Wide - 48.f) / UProfile::MostLevels;
+		for (int32 i = 0; i < UProfile::MostLevels; ++i) P.Fill(At + FVector2f(24 + i * Bar, 154), { Bar - 5, 14 }, i < Level ? Cream : i == Level ? Mustard : Ink, 4);
+		P.Outlined(At + FVector2f(20, 176), { Wide - 40, 50 }, bFull ? Teal : bCan ? Mustard : Hex(0x46586A), 11);
+		const FLinearColor T = bFull || !bCan ? Cream : Ink;
+		if (bFull) P.Text(TEXT("As good as it gets"), At + FVector2f(Wide * .5f, 180), EFont::Sign, 30, T, EAlign::Center);
+		else
+		{
+			const float CW = P.Text(Number(O.Cost), At + FVector2f(Wide - 36, 178), EFont::Black, 38, T, EAlign::Right);
+			Bolt(P, At + FVector2f(Wide - 80 - CW, 182), 38);
+			Fitted(P, bCan ? FString(TEXT("Upgrade")) : FString::Printf(TEXT("Need %s more"), *Number(O.Cost - Me().Points())), At + FVector2f(38, 180), Wide - 134 - CW, EFont::Sign, 30, T);
+		}
+		Add(C.Name, Home, Size, [this, Part = C.Name, Middle = At + Size * .5f] { BuyPart(Part, Middle); }, true);
+	}
+	const float LowY = Top + 2 * (High + 12.f);
+	HatSign(P, { X0, LowY });
+	const float BX = X0 + 438.f, BWide = W - 14.f - BX;
+	Button(P, "Crew", EPlate::Teal, { BX, LowY }, { BWide, 88 }, TEXT("Change car & driver"), 36, [this] { GarageDoor(); }, nullptr, true);
+	const TCHAR* Done = !Racing.IsNone() ? TEXT("Back to race") : GarageFrom == EMenu::Map ? TEXT("Back to maps") : GarageFrom == EMenu::Towers ? TEXT("Back to towers") : TEXT("Done");
+	Button(P, "Go", EPlate::Mustard, { BX, LowY + 98 }, { BWide, 88 }, Done, 38, [this] { BackOne(); }, nullptr, true);
+	Shell(P);
+}
+
 void SMenuScreens::PhoneTowers(FPainter& P)
 {
 	Backdrop(P, TEXT("drive-jump"), true);

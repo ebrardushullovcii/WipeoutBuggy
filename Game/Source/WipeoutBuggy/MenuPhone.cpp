@@ -29,7 +29,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	switch (Page)
 	{
 	case EMenu::Title: PhoneSheet(800, 1300); break;
-	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: PhoneSheet(820, 1500); break;
+	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: PhoneSheet(820, 1500); break;
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
 	case EMenu::Settings: PhoneSheet(820, 1400); break;
 	case EMenu::Result: PhoneSheet(Last.bWon && !(Round && Round->IsEndless()) ? 1070 : 940, 1500); break;

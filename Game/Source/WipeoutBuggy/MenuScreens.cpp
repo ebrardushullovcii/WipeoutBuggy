@@ -552,7 +552,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Hard: My->HowHard(P); break;
 	case EMenu::Ride: if (Fingers::Used()) My->PhoneRide(P); else My->Ride(P); break;
 	case EMenu::Towers: if (Fingers::Used()) My->PhoneTowers(P); else My->Towers(P); break;
-	case EMenu::Garage: My->GaragePage(P); break;
+	case EMenu::Garage: if (Fingers::Used()) My->PhoneGarage(P); else My->GaragePage(P); break;
 	case EMenu::Settings: if (Fingers::Used()) My->PhoneSettings(P); else My->Settings(P); break;
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: My->Result(P); break;
