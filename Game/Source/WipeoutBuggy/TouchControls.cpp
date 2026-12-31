@@ -43,6 +43,7 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 		for (const FButton& B : Buttons()) Boxes.Add(FBox2f((B.At - FVector2f(B.R, B.R)) * Scale, (B.At + FVector2f(B.R, B.R)) * Scale));
 	}
 	Feel(Dt);
+	StepHints(FMath::Min(Dt, .1f));
 	if (Now == EMode::Drive)
 	{
 		// The words are for the first round and the first race. After that everybody knows the pictures.
@@ -83,14 +84,46 @@ void STouchControls::Feel(float Dt)
 
 // ---------------------------------------------------------------- what is where
 
+bool STouchControls::LeftHanded() const { return FGameSettings::Get().Num("tleft") != 0; }
+float STouchControls::SizeNow() const { return ButtonSize * FMath::Max(FGameSettings::Get().Num("tsize"), 50) / 100.f; }
+
+int32 STouchControls::PlaceOf(EAct A)
+{
+	switch (A)
+	{
+	case EAct::Boost: return 0; case EAct::Drift: return 1; case EAct::Item1: case EAct::RaceItem: return 2; case EAct::Item2: return 3;
+	case EAct::Trick: return 4; case EAct::Behind: return 5; case EAct::Menu: return 6; case EAct::Build: return 7;
+	default: return INDEX_NONE;
+	}
+}
+
 TArray<STouchControls::FButton> STouchControls::Buttons() const
 {
+	TArray<FButton> All = UsualButtons();
+	const FGameSettings& Set = FGameSettings::Get();
+	const FMargin Safe = Fingers::Safe();
+	const FVector2f Least(FMath::Max(Safe.Left / Scale, 8.f), 8.f), Most(W - FMath::Max(Safe.Right / Scale, 8.f), H - 12.f);
+	const bool bLeft = LeftHanded();
+	for (FButton& B : All)
+	{
+		if (bLeft) B.At.X = W - B.At.X;
+		const int32 Place = PlaceOf(B.Act);
+		if (Place == INDEX_NONE) continue;
+		B.At += FVector2f(Set.Num(Fingers::PlaceKey(Place, 0)), Set.Num(Fingers::PlaceKey(Place, 1)));
+		if (bArranges && DragAct == B.Act) B.At = DragAt;
+		B.At.X = FMath::Clamp(B.At.X, Least.X + B.R, Most.X - B.R); B.At.Y = FMath::Clamp(B.At.Y, Least.Y + B.R, Most.Y - B.R);
+	}
+	return All;
+}
+
+TArray<STouchControls::FButton> STouchControls::UsualButtons() const
+{
 	TArray<FButton> All;
-	if (!Owner.IsValid() || Now == EMode::Off) return All;
+	if (!Owner.IsValid() || (Now == EMode::Off && !bArranges)) return All;
 	const FMargin Safe = Fingers::Safe();
 	const FGameSettings& Set = FGameSettings::Get();
 	// All of it hangs in the lower right corner of the safe area. The places are for a sheet of 2346 x 1080, and agreed with the signs: see Covered().
-	const float K = ButtonSize, Rx = W - FMath::Max(Safe.Right / Scale, 24.f), Low = H - FMath::Max(Safe.Bottom / Scale, 24.f), Up = Safe.Top / Scale;
+	const float K = SizeNow(), Rx = W - FMath::Max(Safe.Right / Scale, 24.f), Low = H - FMath::Max(Safe.Bottom / Scale, 24.f), Up = Safe.Top / Scale;
 	const auto Add = [&](EAct A, float Left, float Above, float R, const TCHAR* Text, const FLinearColor& Color) -> FButton&
 	{
 		FButton& B = All.AddDefaulted_GetRef();
@@ -126,7 +159,7 @@ TArray<STouchControls::FButton> STouchControls::Buttons() const
 			if (T->Left(i) > 1) B.Count = T->Left(i);
 			if (!B.bReady && AItemThrower::AgainOf(i) > 0.f) B.Full = T->Charge(i);
 		}
-	if (Round->Trick.Exists())
+	if (Round->Trick.Exists() || bArranges)
 	{
 		bool bTow = true;
 		const FString Tow = FTow::Sign(*Round, bTow);
@@ -143,12 +176,12 @@ TArray<STouchControls::FButton> STouchControls::Buttons() const
 			if (!HasPicture(B.Picture)) B.Picture.Reset();
 		}
 	}
-	if (const UMapGate* Gate = UMapGate::Get(Owner->GetWorld()); Gate && Gate->Offers() && C->Menu() && C->Menu()->OfferRace().bOpen)
+	if (const UMapGate* Gate = UMapGate::Get(Owner->GetWorld()); Gate && !bArranges && Gate->Offers() && C->Menu() && C->Menu()->OfferRace().bOpen)
 		Add(EAct::Gate, 654.f, 328.f, 84.f, TEXT("RACE!"), Orange).Key = SMenuScreens::RaceKey(false);
 	Top(EAct::Build, 172.f, 66.f, 52.f, TEXT("BUILD"), Round->HasAffordable() ? Teal : Navy);
-	if (const AEndless* E = AEndless::Of(Round); E && E->Screen() && E->CanSwap()) Top(EAct::SwapKit, 48.f, 290.f, 48.f, TEXT("SWAP"), Purple);
+	if (const AEndless* E = AEndless::Of(Round); E && !bArranges && E->Screen() && E->CanSwap()) Top(EAct::SwapKit, 48.f, 290.f, 48.f, TEXT("SWAP"), Purple);
 	// Only when it is time, and then nobody can miss it.
-	if (Round->CanStartWave()) { FButton& B = Add(EAct::Wave, 394.f, 498.f, 100.f, TEXT("NEXT WAVE"), Orange); B.Picture = TEXT("mini-wave"); B.bWords = true; }
+	if (!bArranges && Round->CanStartWave()) { FButton& B = Add(EAct::Wave, 394.f, 498.f, 100.f, TEXT("NEXT WAVE"), Orange); B.Picture = TEXT("mini-wave"); B.bWords = true; }
 	return All;
 }
 
@@ -208,7 +241,7 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		{
 			bool bStick = false;
 			for (const TPair<int32, FFinger>& X : Down) bStick |= X.Value.What == FFinger::Stick;
-			F.What = At.X < W * .45f && !bStick ? FFinger::Stick : FFinger::Look;
+			F.What = (LeftHanded() ? At.X > W * .55f : At.X < W * .45f) && !bStick ? FFinger::Stick : FFinger::Look;
 			if (F.What == FFinger::Stick) bAwake = true;
 			else if (!bFound && bDoubleTap && InRound() && F.Began - TapAt < .32 && FVector2f::Distance(At, TapSpot) < 170.f)
 			{
@@ -261,7 +294,7 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 	F->At = At;
 	// The stick comes along when the thumb wanders off.
 	if (F->What == FFinger::Stick)
-		if (const FVector2f By = F->At - F->From; By.Size() > StickReach * 1.12f) F->From = F->At - By.GetSafeNormal() * StickReach * 1.12f;
+		if (const FVector2f By = F->At - F->From; By.Size() > Reach() * 1.12f) F->From = F->At - By.GetSafeNormal() * Reach() * 1.12f;
 	return true;
 }
 
@@ -279,7 +312,7 @@ FBuggyInput STouchControls::Drive() const
 	const ABuggyPawn* Car = Owner.IsValid() ? Cast<ABuggyPawn>(Owner->GetPawn()) : nullptr;
 	if (Now != EMode::Drive || !Car) return In;
 	FVector2f Pull = FVector2f::ZeroVector;
-	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) Pull = (F.Value.At - F.Value.From) / FMath::Max(StickReach, 1.f);
+	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) Pull = (F.Value.At - F.Value.From) / FMath::Max(Reach(), 1.f);
 	Pull.X = FMath::Clamp(Pull.X, -1.f, 1.f); Pull.Y = FMath::Clamp(-Pull.Y, -1.f, 1.f);
 	const FBuggyState& S = Car->GetState();
 	const float Fast = FMath::Clamp(FMath::Abs(S.ForwardSpeed) / FMath::Max(Car->Tuning().TopSpeed * 100.f, 1.f), 0.f, 1.f), Far = (FMath::Abs(Pull.X) - Dead) / (1.f - Dead);
@@ -343,55 +376,161 @@ void STouchControls::Symbol(const FPainter& P, EAct A, FVector2f At, float R, co
 	}
 }
 
+void STouchControls::PaintButton(const FPainter& P, const FButton& B, bool bOn, float Px) const
+{
+	const bool bSays = bWords || B.bWords || (B.Picture.IsEmpty() && !HasSymbol(B.Act));
+	const float R = B.R * (bOn ? .93f : 1.f);
+	const FPainter Q = P.Faded(See * FMath::Clamp(FGameSettings::Get().Num("tsee") / 100.f, .2f, 1.f) * (B.bReady ? (bOn ? 1.f : .88f) : .45f));
+	Q.Circle(B.At, R - 5.f, bOn ? Mustard : B.bReady ? B.Color : NavyLight, 5.f, Ink);
+	// With words under it, the picture moves up and gets a little smaller.
+	const bool bBoth = bSays && !B.Text.IsEmpty() && (!B.Picture.IsEmpty() || HasSymbol(B.Act));
+	const FVector2f Mid = B.At - FVector2f(0.f, bBoth ? R * .2f : 0.f);
+	const float Half = R * (bBoth ? .6f : .8f);
+	if (!B.Picture.IsEmpty()) Q.Image(B.Picture, Mid - FVector2f(Half, Half), FVector2f(Half, Half) * 2.f);
+	else if (HasSymbol(B.Act)) Symbol(Q, B.Act, Mid, Half * .74f, bOn ? Ink : Cream, Px);
+	if (B.Full >= 0.f)
+	{
+		const auto Ring = [&](float Share, const FLinearColor& Color, float Wide)
+		{
+			TArray<FVector2f> Rim;
+			const int32 Dots = FMath::Max(FMath::CeilToInt(48.f * Share), 1);
+			for (int32 k = 0; k <= Dots; ++k) { const float A = -PI * .5f + 2.f * PI * Share * k / Dots; Rim.Add(B.At + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (R - 12.f)); }
+			Q.Line(Rim, Color, Wide * Px);
+		};
+		Ring(1.f, Ink.CopyWithNewOpacity(.55f), 15.f);
+		if (B.Full > .01f) Ring(FMath::Min(B.Full, 1.f), B.Act == EAct::Boost ? Mustard : Cream, 11.f);
+	}
+	if (B.Count > 1) Q.Text(FString::FromInt(B.Count), B.At + FVector2f(R * .66f, -R), EFont::Black, 44, Cream, EAlign::Center, 5);
+	if (bSays && !B.Text.IsEmpty())
+	{
+		// One word under the other, as big as the circle allows.
+		TArray<FString> Words;
+		if (bBoth) Words.Add(B.Text); else B.Text.ParseIntoArray(Words, TEXT(" "));
+		float Wide = 1.f;
+		for (const FString& S : Words) Wide = FMath::Max(Wide, Measure(S, Font(EFont::Black, 40)).X);
+		const float Size = bBoth ? FMath::Min(R * .34f, 40.f * R * 1.5f / Wide) : FMath::Min3(R * .56f, 40.f * R * 1.5f / Wide, R * 1.35f / Words.Num());
+		const float Y = bBoth ? R * .56f : 0.f;
+		for (int32 i = 0; i < Words.Num(); ++i) Q.Text(Words[i], B.At + FVector2f(0, Y + (i - Words.Num() * .5f) * Size * .98f - Size * .1f), EFont::Black, Size, bOn && !bBoth ? Ink : Cream, EAlign::Center, bOn && !bBoth ? 0.f : 4.f);
+	}
+	P.Layer = FMath::Max(P.Layer, Q.Layer);
+}
+
 int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
-	if (Now == EMode::Off || !Owner.IsValid()) return Layer;
+	if (!Owner.IsValid() || (Now == EMode::Off && !bArranges)) return Layer;
 	const FPainter P(Out, Geo, Layer, false);
 	const float Px = Geo.Scale; // lines are as many real pixels wide as you say
-	for (const FButton& B : Buttons())
-	{
-		const bool bOn = IsDown(B.Act), bSays = bWords || B.bWords || (B.Picture.IsEmpty() && !HasSymbol(B.Act));
-		const float R = B.R * (bOn ? .93f : 1.f);
-		const FPainter Q = P.Faded(See * (B.bReady ? (bOn ? 1.f : .88f) : .45f));
-		Q.Circle(B.At, R - 5.f, bOn ? Mustard : B.bReady ? B.Color : NavyLight, 5.f, Ink);
-		// With words under it, the picture moves up and gets a little smaller.
-		const bool bBoth = bSays && !B.Text.IsEmpty() && (!B.Picture.IsEmpty() || HasSymbol(B.Act));
-		const FVector2f Mid = B.At - FVector2f(0.f, bBoth ? R * .2f : 0.f);
-		const float Half = R * (bBoth ? .6f : .8f);
-		if (!B.Picture.IsEmpty()) Q.Image(B.Picture, Mid - FVector2f(Half, Half), FVector2f(Half, Half) * 2.f);
-		else if (HasSymbol(B.Act)) Symbol(Q, B.Act, Mid, Half * .74f, bOn ? Ink : Cream, Px);
-		if (B.Full >= 0.f)
-		{
-			const auto Ring = [&](float Share, const FLinearColor& Color, float Wide)
-			{
-				TArray<FVector2f> Rim;
-				const int32 Dots = FMath::Max(FMath::CeilToInt(48.f * Share), 1);
-				for (int32 k = 0; k <= Dots; ++k) { const float A = -PI * .5f + 2.f * PI * Share * k / Dots; Rim.Add(B.At + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (R - 12.f)); }
-				Q.Line(Rim, Color, Wide * Px);
-			};
-			Ring(1.f, Ink.CopyWithNewOpacity(.55f), 15.f);
-			if (B.Full > .01f) Ring(FMath::Min(B.Full, 1.f), B.Act == EAct::Boost ? Mustard : Cream, 11.f);
-		}
-		if (B.Count > 1) Q.Text(FString::FromInt(B.Count), B.At + FVector2f(R * .66f, -R), EFont::Black, 44, Cream, EAlign::Center, 5);
-		if (bSays && !B.Text.IsEmpty())
-		{
-			// One word under the other, as big as the circle allows.
-			TArray<FString> Words;
-			if (bBoth) Words.Add(B.Text); else B.Text.ParseIntoArray(Words, TEXT(" "));
-			float Wide = 1.f;
-			for (const FString& S : Words) Wide = FMath::Max(Wide, Measure(S, Font(EFont::Black, 40)).X);
-			const float Size = bBoth ? FMath::Min(R * .34f, 40.f * R * 1.5f / Wide) : FMath::Min3(R * .56f, 40.f * R * 1.5f / Wide, R * 1.35f / Words.Num());
-			const float Y = bBoth ? R * .56f : 0.f;
-			for (int32 i = 0; i < Words.Num(); ++i) Q.Text(Words[i], B.At + FVector2f(0, Y + (i - Words.Num() * .5f) * Size * .98f - Size * .1f), EFont::Black, Size, bOn && !bBoth ? Ink : Cream, EAlign::Center, bOn && !bBoth ? 0.f : 4.f);
-		}
-		P.Layer = FMath::Max(P.Layer, Q.Layer);
-	}
+	if (bArranges) { PaintArrange(P, Px); return P.Layer + 1; }
+	for (const FButton& B : Buttons()) PaintButton(P, B, IsDown(B.Act), Px);
 	for (const TPair<int32, FFinger>& F : Down)
 	{
 		if (F.Value.What != FFinger::Stick) continue;
-		const FVector2f By = (F.Value.At - F.Value.From).GetClampedToMaxSize(StickReach);
-		P.Circle(F.Value.From, StickReach + 18.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.35f));
+		const FVector2f By = (F.Value.At - F.Value.From).GetClampedToMaxSize(Reach());
+		P.Circle(F.Value.From, Reach() + 18.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.35f));
 		P.Circle(F.Value.From + By, 62.f, Cream.CopyWithNewOpacity(.85f), 5.f, Ink);
 	}
+	PaintHint(P, Px);
 	return P.Layer + 1;
+}
+
+// ---------------------------------------------------------------- moving the buttons
+
+float STouchControls::Reach() const { return StickReach * 100.f / FMath::Clamp(FGameSettings::Get().Num("tsteer"), 40, 250); }
+
+void STouchControls::Arrange(bool bOn)
+{
+	LetGo();
+	bArranges = bOn; Drags = INDEX_NONE; DragAct = EAct::Count;
+}
+
+void STouchControls::ArrangeFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels)
+{
+	const FVector2f At = Pixels / Scale;
+	const auto On = [&At](const FSign& S) { return At.X >= S.At.X && At.Y >= S.At.Y && At.X <= S.At.X + S.Size.X && At.Y <= S.At.Y + S.Size.Y; };
+	FGameSettings& Set = FGameSettings::Get();
+	UWorld* World = Owner.IsValid() ? Owner->GetWorld() : nullptr;
+	if (Type == ETouchType::Began)
+	{
+		if (Drags != INDEX_NONE) return;
+		if (On(DoneSign())) { Fingers::Tick(); Arrange(false); return; }
+		if (On(ResetSign()))
+		{
+			for (int32 i = 0; i < Fingers::Movable; ++i) for (int32 Axis = 0; Axis < 2; ++Axis) Set.Set(Fingers::PlaceKey(i, Axis), 0, World, false);
+			Set.Keep(); Fingers::Tick();
+			return;
+		}
+		float Best = 24.f;
+		for (const FButton& B : Buttons())
+			if (const float Away = FVector2f::Distance(At, B.At) - B.R; Away < Best && PlaceOf(B.Act) != INDEX_NONE) { Best = Away; Drags = Index; DragAct = B.Act; DragBy = B.At - At; DragAt = B.At; }
+		if (Drags != INDEX_NONE) Fingers::Tick();
+		return;
+	}
+	if (Index != Drags) return;
+	DragAt = At + DragBy;
+	if (Type != ETouchType::Ended) return;
+	// Where it really is by now, inside the screen, against where it usually is.
+	FVector2f Is = DragAt;
+	for (const FButton& B : Buttons()) if (B.Act == DragAct) Is = B.At;
+	for (const FButton& B : UsualButtons()) if (B.Act == DragAct)
+	{
+		const FVector2f By = Is - FVector2f(LeftHanded() ? W - B.At.X : B.At.X, B.At.Y);
+		Set.Set(Fingers::PlaceKey(PlaceOf(DragAct), 0), FMath::RoundToInt(By.X), World, false);
+		Set.Set(Fingers::PlaceKey(PlaceOf(DragAct), 1), FMath::RoundToInt(By.Y), World, false);
+	}
+	Set.Keep();
+	Drags = INDEX_NONE; DragAct = EAct::Count;
+}
+
+void STouchControls::PaintArrange(const FPainter& P, float Px) const
+{
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .9f));
+	P.Text(TEXT("Drag each button where your thumb wants it"), { W * .5f, H * .5f - 150.f }, EFont::Sign, 46, Mustard, EAlign::Center);
+	const auto Sign1 = [&P](const FSign& S, EPlate Kind, const TCHAR* Text, const FLinearColor& Color) { P.Plate(Kind, S.At, S.Size); P.Text(Text, S.At + FVector2f(S.Size.X * .5f, 24.f), EFont::Sign, 38, Color, EAlign::Center); };
+	Sign1(ResetSign(), EPlate::Cream, TEXT("As it was"), Ink);
+	Sign1(DoneSign(), EPlate::Mustard, TEXT("Done"), Ink);
+	for (FButton B : Buttons()) { B.bReady = true; B.bWords = PlaceOf(B.Act) != INDEX_NONE && B.Act != EAct::Menu; PaintButton(P, B, B.Act == DragAct, Px); }
+}
+
+// ---------------------------------------------------------------- the first minute
+
+void STouchControls::StepHints(float Dt)
+{
+	static const TCHAR* const Names[] = { TEXT("TouchSteer"), TEXT("TouchBoost"), TEXT("TouchDrift") };
+	FGameSettings& Set = FGameSettings::Get();
+	if (Hint < 0) { Hint = 0; while (Hint < 3 && Set.WasTold(Names[Hint])) ++Hint; }
+	if (Hint > 2 || Now != EMode::Drive) return;
+	if (const ARaceController* C = InRace(); C && (!C->GetRace() || C->GetRace()->GetPhase() == ERacePhase::Count)) return;
+	HintFor += Dt;
+	// Done once the thumb has done it for a moment. Whoever doesn't care is not asked for long.
+	const FBuggyInput In = Drive();
+	if (Hint == 0 ? FMath::Abs(In.Steer) > .3f : Hint == 1 ? In.bBoost : In.bDrift) HintDone += Dt;
+	if (HintDone < (Hint == 0 ? 1.f : .5f) && HintFor < 14.f) return;
+	Set.Tell(Names[Hint]);
+	++Hint; HintFor = HintDone = 0.f;
+	while (Hint < 3 && Set.WasTold(Names[Hint])) ++Hint;
+}
+
+void STouchControls::PaintHint(const FPainter& P, float Px) const
+{
+	if (Hint < 0 || Hint > 2 || HintFor < .3f) return;
+	static const TCHAR* const Says[] = { TEXT("Slide your thumb to steer"), TEXT("Hold to boost"), TEXT("Slide over to drift") };
+	const float Beat = HintFor * 2.2f;
+	FVector2f Boost = FVector2f::ZeroVector, Drift = Boost;
+	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) Boost = B.At; if (B.Act == EAct::Drift) Drift = B.At; }
+	const FVector2f Home(LeftHanded() ? W - 470.f : 470.f, H - 330.f);
+	const FVector2f At = Hint == 0 ? Home + FVector2f(110.f * FMath::Sin(Beat), 0.f) : Hint == 1 ? Boost : FMath::Lerp(Boost, Drift, FMath::SmoothStep(-.5f, .5f, FMath::Sin(Beat)));
+	const FPainter Q = P.Faded(FMath::Clamp((HintFor - .3f) * 4.f, 0.f, 1.f));
+	if (Hint == 0) { Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f)); }
+	// A thumb from below: a round tip with its nail.
+	const float Lean = LeftHanded() == (Hint == 0) ? -24.f : 24.f, Press = Hint == 1 ? 1.f - .06f * FMath::Max(FMath::Sin(Beat * 1.6f), 0.f) : 1.f;
+	const FPainter T = Q.Group(At - FVector2f(52, 46), { 104, 240 }, Press, Lean, { .5f, .2f });
+	const FLinearColor Skin = Hex(0xF2B48C);
+	T.Outlined({ 0, 0 }, { 104, 240 }, Skin, 52, 6);
+	T.Outlined({ 24, 14 }, { 56, 62 }, Hex(0xFCE3D3), 26, 3, Hex(0xC98762));
+	Q.Layer = T.Layer;
+	const float Wide = Measure(Says[Hint], Font(EFont::Sign, 36)).X + 60.f;
+	const FVector2f A(FMath::Clamp(Hint == 0 ? Home.X - Wide * .5f : (Boost.X + Drift.X) * .5f - Wide * .5f, Fingers::Safe().Left / Scale + 8.f, W - Fingers::Safe().Right / Scale - Wide - 8.f), Hint == 0 ? Home.Y - 260.f : Boost.Y - 560.f);
+	Q.Plate(EPlate::Mustard, A, { Wide, 80 });
+	Q.Text(Says[Hint], A + FVector2f(Wide * .5f, 16), EFont::Sign, 36, Ink, EAlign::Center);
+	P.Layer = FMath::Max(P.Layer, Q.Layer);
 }

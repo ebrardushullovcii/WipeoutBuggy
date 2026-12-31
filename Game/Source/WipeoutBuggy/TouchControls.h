@@ -33,6 +33,10 @@ public:
 	/** False: this finger isn't on anything here. */
 	bool Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels);
 	void LetGo();
+	/** Settings, Touch: every button can be dragged to another place. Over everything else, until "Done". */
+	void Arrange(bool bOn);
+	bool IsArranging() const { return bArranges; }
+	void ArrangeFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels);
 	/** What the stick and the held buttons ask of the car. */
 	FBuggyInput Drive() const;
 	/** Points the view turned since the last time, like a mouse. */
@@ -72,6 +76,23 @@ private:
 		double Began = 0.;
 	};
 	TArray<FButton> Buttons() const;
+	/** The same before the player's own places, and all of them while they are being moved. */
+	TArray<FButton> UsualButtons() const;
+	static int32 PlaceOf(EAct A);
+	bool bArranges = false;
+	int32 Drags = INDEX_NONE; EAct DragAct = EAct::Count; FVector2f DragBy = FVector2f::ZeroVector, DragAt = FVector2f::ZeroVector;
+	void PaintButton(const Sign::FPainter& P, const FButton& B, bool bOn, float Px) const;
+	void PaintArrange(const Sign::FPainter& P, float Px) const;
+	struct FSign { FVector2f At, Size; };
+	FSign DoneSign() const { return { FVector2f(W * .5f + 20.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
+	FSign ResetSign() const { return { FVector2f(W * .5f - 320.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
+	/** The three first hints, one after the other: 0 steer, 1 boost, 2 drift, 3 none. */
+	int32 Hint = -1; float HintFor = 0.f, HintDone = 0.f;
+	void StepHints(float Dt);
+	void PaintHint(const Sign::FPainter& P, float Px) const;
+	bool LeftHanded() const;
+	float Reach() const;
+	float SizeNow() const;
 	static bool HasSymbol(EAct A);
 	static void Symbol(const Sign::FPainter& P, EAct A, FVector2f At, float R, const FLinearColor& Color, float Px);
 	bool bWords = false, bWordsKnown = false, bWordsTold = false;

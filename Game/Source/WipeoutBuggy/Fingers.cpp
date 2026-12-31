@@ -52,9 +52,11 @@ namespace Fingers
 		return true;
 	}
 
+	FName PlaceKey(int32 Which, int32 Axis) { return FName(*FString::Printf(TEXT("tplace%d%s"), Which, Axis ? TEXT("y") : TEXT("x"))); }
+
 	void Buzz(EBuzz How)
 	{
-		if (!Has() || FGameSettings::Live.Vibration < .05f) return;
+		if (!Has() || !FGameSettings::Get().Num("tbuzz") || FGameSettings::Live.Vibration < .05f) return;
 		// Many at once would only be a hum.
 		static double Last = -1.; static EBuzz Was = EBuzz::Tick;
 		const double Now = FPlatformTime::Seconds();
