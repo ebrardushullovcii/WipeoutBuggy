@@ -107,12 +107,13 @@ void SMenuScreens::UseDraft()
 void SMenuScreens::OpenList(const FSettingRow& R)
 {
 	ListOf = R.Key; Before = Spots.Current;
+	Spots.ForgetButtons();
 	const int32 V = Wanted(R.Key);
 	Spots.Focus(OptionId(FMath::Max(R.Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; }), 0)));
 	Sound(TEXT("ui_click"), 3);
 }
 
-void SMenuScreens::CloseList() { ListOf = NAME_None; Spots.Focus(Before); }
+void SMenuScreens::CloseList() { ListOf = NAME_None; Spots.ForgetButtons(); Spots.Focus(Before); }
 
 void SMenuScreens::Choices(FPainter& P)
 {

@@ -248,6 +248,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	News = FRoundNews(); Story = FWaveStory(); TankWas.Reset(); DoneWas.Reset();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
+	bUsedCredit = false;
 	TankMax = TankHealth = Rule("TankHealth");
 	TankSpare = 0.f; TankSpareAt = 0.; CarSpare = 0.f; CarSpareAt = 0.;
 	MaxHealth = Health = CarInfo.Health;
@@ -1904,6 +1905,7 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 	Towers.Add(T);
 	LinkTowers();
 	Xp -= T->Info->BuildXp;
+	if (Xp < 0) bUsedCredit = true;
 	Effects->Confetti(S.Where + FVector(0, 0, 500.f), 30);
 	Noise2D("Build");
 	return T;
@@ -1917,6 +1919,7 @@ bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path, bool bByItself)
 	// By itself a tower never borrows from Clamantha.
 	if (Pays > 0 && (bByItself ? Xp : FClam::Purse(*this)) < Pays) return false;
 	Xp -= Pays;
+	if (Xp < 0) bUsedCredit = true;
 	// Only what the player paid comes back when the tower is sold: not its savings, and not what Clamantha's coupon took off.
 	if (const int32 Off = T.Info->Upgrades[Path][T.Tier[Path]].XpCost - Pays; Off != 0) if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -Off);
 	T.Bar = FMath::Max(T.Bar - T.Price(Path), 0.f); // what is left over stays
@@ -1995,6 +1998,7 @@ bool ARoundGame::PayRepair(ATowerActor& T)
 {
 	if (!T.IsBroken() || FClam::Purse(*this) < RepairPrice(T)) return false;
 	Xp -= RepairPrice(T);
+	if (Xp < 0) bUsedCredit = true;
 	if (ATowerActor* Whole = MergedTowers::Whole(*this, T)) Whole->Repair(); else T.Repair();
 	LinkTowers();
 	Noise2D("TowerRepairPaid");

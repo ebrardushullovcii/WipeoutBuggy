@@ -4963,6 +4963,350 @@ namespace
 		}
 	}
 
+	/** Borrowing from Clamantha and then selling her leaves negative XP debt, which is normal and must not trigger an F3 rule report. */
+	static void TestSellingClamanthaInDebtKeepsRulesHappy()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 611, "clam_debt_sell");
+		if (!Round || !Car) return;
+		UProfile* Profile = UProfile::Get(World);
+		if (!Profile) { Expect(false, "clam debt: profile missing"); return; }
+
+		// A real negative XP bug without Clamantha must still fire FRoundRules.
+		{
+			FRoundRules Rules;
+			Round->Xp = -25;
+			const TArray<FString> RealBug = Rules.Check(*Round, *Car, 1.f);
+			Expect(RealBug.Num() == 1, "clam debt: negative XP without credit must still trip FRoundRules");
+			Round->Xp = 50000;
+		}
+
+		// Build Clamantha, upgrade LoanShark to tier 2 (150 XP credit), then borrow into debt.
+		FRoundSetup S;
+		S.Map = "Coast"; S.Difficulty = "Medium"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+		S.Towers = { "Bank", "WaterCannon", "Freezer", "GiantFan" };
+		Round->UseSetup(S);
+		Round->Restart();
+		Round->Xp = 50000;
+		const int32 BankSite = QuietSquare(*Round, "Bank");
+		ATowerActor* Bank = Round->Build(BankSite, "Bank");
+		const int32 OtherSite = QuietSquare(*Round, "WaterCannon");
+		ATowerActor* Other = Round->Build(OtherSite, "WaterCannon");
+		Expect(Bank && Other, "clam debt: built Bank and companion tower");
+		if (!Bank || !Other) return;
+		Expect(Round->PayUpgrade(*Bank, 1) && Round->PayUpgrade(*Bank, 1), "clam debt: upgraded Clamantha LoanShark to tier 2");
+		// Spend into Clamantha's credit so even after selling her (30% refund) XP remains negative.
+		Expect(Round->PayUpgrade(*Other, 0) && Round->PayUpgrade(*Other, 0), "clam debt: upgraded companion tower to tier 2");
+		const int32 Need = Other->Missing(0);
+		Round->Xp = FMath::Max(Need - 140, 0);
+		Expect(Round->PayUpgrade(*Other, 0), "clam debt: upgraded companion tower on Clamantha credit");
+		Expect(Round->Xp < -80, "clam debt: wallet is in credit debt (" + std::to_string(Round->Xp) + ")");
+
+		// Sell Clamantha in Build mode.
+		Round->SetBuilding(true);
+		const FTowerSale Sale = FTowerSale::Quote(*Round, *Bank);
+		Expect(Sale.First == Bank && AEndless::Of(Round)->SellInBuild(*Bank, Sale.Refund), "clam debt: sold Clamantha in build mode");
+		Round->SetBuilding(false);
+		Expect(Round->Xp < 0, "clam debt: XP stays negative after selling Clamantha (" + std::to_string(Round->Xp) + ")");
+
+		FRoundRules Rules;
+		const TArray<FString> AfterSell = Rules.Check(*Round, *Car, 1.f);
+		Expect(AfterSell.IsEmpty(), "clam debt: selling Clamantha while in debt must not trip FRoundRules");
+
+		// Save and continue the round while still in debt without a Bank tower.
+		Round->SkipTo(1);
+		Round->WaveNow = 1;
+		Round->Phase = ERoundPhase::Ready;
+		FRoundSave& Save = FRoundSave::Get();
+		Save.Keep(*Round, *Profile);
+		Save.Finish();
+		Expect(Save.Load(*Round, *Profile), "clam debt: continued saved round in debt");
+		Expect(Round->Xp < 0, "clam debt: negative XP survived continue");
+		FRoundRules RulesAfterContinue;
+		const TArray<FString> AfterContinue = RulesAfterContinue.Check(*Round, *Car, 1.f);
+		Expect(AfterContinue.IsEmpty(), "clam debt: continuing a round in Clamantha debt must not trip FRoundRules");
+	}
+
+	/** Opening or closing a popup in SMenuScreens (choice list, Credits, or a retry prompt) must clear stale buttons so a second click in the same step cannot hit the screen underneath or fire Retry twice. */
+	static void TestMenuModalsForgetStaleButtons()
+	{
+		const std::string Dir = FreshDir("menu_modals");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound(), "menu modals: the level has no controller with a round");
+		if (!PC || !PC->GetRound()) return;
+		ARoundGame* Round = PC->GetRound();
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		Menus->Round = Round;
+		FSlateApplication::bInitialized_ = true;
+		FSlateApplication::bActive_ = true;
+
+		const auto PaintMenu = [&]
+		{
+			Menus->W = 1920.f; Menus->H = 1080.f; Menus->Fit = 1.f;
+			Menus->Now = 10.0; Menus->PageAt = 0.0; Menus->bArriving = false;
+			FSlateWindowElementList Out;
+			FGeometry Geo;
+			Menus->OnPaint(FPaintArgs(), Geo, FSlateRect(), Out, 0, FWidgetStyle(), true);
+		};
+		const auto ClickAt = [&](FVector2f At)
+		{
+			Menus->MouseAt = At;
+			Menus->Press(EKeys::LeftMouseButton, false);
+		};
+
+		// 1. Settings choice list: opening a list must not leave underlying Leave button clickable; closing must not leave options clickable.
+		Menus->Open(EMenu::Title);
+		Menus->OpenSettings(3); // Picture tab (has "qual" choice list and "Leave" button)
+		PaintMenu();
+		const FVector2f LeavePos = Menus->Spots.MiddleOf("Leave");
+		const FVector2f QualPos = Menus->Spots.MiddleOf("Row_qual");
+		Expect(LeavePos.X >= 0.f && QualPos.X >= 0.f, "menu modals: Settings Picture tab painted Leave and Row_qual");
+		if (LeavePos.X >= 0.f && QualPos.X >= 0.f)
+		{
+			ClickAt(QualPos - FVector2f(200.f, 0.f)); // click the row label (not the left/right stepper arrows)
+			Expect(Menus->ListOf == "qual", "menu modals: clicking Row_qual opened its choice list");
+			// Second click in the same step at Leave must NOT leave Settings through the open choice list.
+			ClickAt(LeavePos);
+			Expect(Menus->Current() == EMenu::Settings, "menu modals: same-step click after OpenList hit Leave underneath");
+
+			// Paint the open list, close it via Esc, then click where an option was in the same step.
+			Menus->OpenSettings(3);
+			if (const FSettingRow* QualRow = FGameSettings::Get().Row("qual")) Menus->OpenList(*QualRow);
+			PaintMenu();
+			const FVector2f Opt0 = Menus->Spots.MiddleOf("Opt_0");
+			const FVector2f Opt1 = Menus->Spots.MiddleOf("Opt_1");
+			const int32 WantedBefore = Menus->Wanted("qual");
+			const FSettingRow* QualRow = FGameSettings::Get().Row("qual");
+			const FVector2f PickOther = (QualRow && QualRow->Options.Num() >= 2 && QualRow->Options[0].Key == WantedBefore) ? Opt1 : Opt0;
+			Expect(PickOther.X >= 0.f, "menu modals: choice list painted options");
+			Menus->Press(EKeys::Escape, false);
+			Expect(Menus->ListOf.IsNone(), "menu modals: Escape closed the choice list");
+			ClickAt(PickOther);
+			Expect(Menus->Wanted("qual") == WantedBefore, "menu modals: same-step click after CloseList fired stale option");
+		}
+
+		// 2. Title -> Credits modal: opening Credits must not leave Title planks (like Settings) clickable behind it.
+		Menus->Open(EMenu::Title);
+		PaintMenu();
+		const FVector2f CreditsPos = Menus->Spots.MiddleOf("Credits");
+		const FVector2f SettingsPos = Menus->Spots.MiddleOf("Settings");
+		Expect(CreditsPos.X >= 0.f && SettingsPos.X >= 0.f, "menu modals: Title painted Credits and Settings");
+		if (CreditsPos.X >= 0.f && SettingsPos.X >= 0.f)
+		{
+			ClickAt(CreditsPos);
+			Expect(Menus->bCredits, "menu modals: clicking Credits opened Credits");
+			ClickAt(SettingsPos);
+			Expect(Menus->Current() == EMenu::Title && Menus->bCredits, "menu modals: same-step click after opening Credits hit Settings underneath");
+
+			PaintMenu();
+			const FVector2f CloseCreditsPos = Menus->Spots.MiddleOf("CloseCredits");
+			Expect(CloseCreditsPos.X >= 0.f, "menu modals: Credits painted CloseCredits");
+			ClickAt(CloseCreditsPos);
+			Expect(!Menus->bCredits, "menu modals: clicking CloseCredits closed Credits");
+			Expect(!Menus->Spots.Hover(CloseCreditsPos), "menu modals: closing Credits left stale CloseCredits button active");
+		}
+
+		// 3. 3-button Retry dialog: clicking No (or Esc) then Retry in the same step must not fire OnRetry, and double-clicking Retry must fire it only once.
+		Menus->Open(EMenu::Pause);
+		int32 Nos = 0, Retries = 0, Yess = 0;
+		const auto OpenRetryAsk = [&]
+		{
+			SMenuScreens::FAsk Q;
+			Q.Title = TEXT("Couldn't save your progress");
+			Q.Text = TEXT("Test prompt");
+			Q.No = TEXT("Stay");
+			Q.Yes = TEXT("Leave anyway");
+			Q.OnNo = [&] { ++Nos; };
+			Q.OnRetry = [&] { ++Retries; };
+			Q.OnYes = [&] { ++Yess; };
+			Menus->Ask(MoveTemp(Q));
+			PaintMenu();
+		};
+		OpenRetryAsk();
+		const FVector2f NoPos = Menus->Spots.MiddleOf("No");
+		const FVector2f RetryPos = Menus->Spots.MiddleOf("Retry");
+		Expect(NoPos.X >= 0.f && RetryPos.X >= 0.f, "menu modals: Retry dialog painted No and Retry");
+		if (NoPos.X >= 0.f && RetryPos.X >= 0.f)
+		{
+			ClickAt(NoPos);
+			ClickAt(RetryPos);
+			Expect(Nos == 1 && Retries == 0 && Yess == 0, "menu modals: same-step click on Retry after No fired OnRetry (" + std::to_string(Retries) + ")");
+		}
+
+		Nos = Retries = Yess = 0;
+		OpenRetryAsk();
+		const FVector2f RetryPos2 = Menus->Spots.MiddleOf("Retry");
+		if (RetryPos2.X >= 0.f)
+		{
+			ClickAt(RetryPos2);
+			ClickAt(RetryPos2);
+			Expect(Retries == 1, "menu modals: double-clicking Retry in one step fired OnRetry " + std::to_string(Retries) + " times");
+		}
+
+		// bEscCloses dialog: pressing Esc then clicking Yes in the same step must not hit stale dialog buttons.
+		{
+			SMenuScreens::FAsk Q;
+			Q.Title = TEXT("Pick"); Q.Text = TEXT("Test"); Q.No = TEXT("A"); Q.Yes = TEXT("B"); Q.bEscCloses = true;
+			Q.OnYes = [&] { ++Yess; };
+			Menus->Ask(MoveTemp(Q));
+			PaintMenu();
+			const FVector2f YesPos = Menus->Spots.MiddleOf("Yes");
+			Expect(YesPos.X >= 0.f, "menu modals: bEscCloses dialog painted Yes");
+			Menus->Press(EKeys::Escape, false);
+			Expect(!Menus->bAsking, "menu modals: Escape closed bEscCloses dialog");
+			Expect(!Menus->Spots.Hover(YesPos), "menu modals: Escape on bEscCloses dialog left stale Yes button active");
+		}
+	}
+
+	/** Switching tabs, entering Move mode, or reopening the Endless swap screen must clear stale buttons so same-step clicks cannot swap weapons or sell towers from the previous view. */
+	static void TestEndlessScreenForgetsStaleButtons()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 613, "endless_stale");
+		ARoundController* PC = World ? Cast<ARoundController>(World->GetFirstPlayerController()) : nullptr;
+		if (!Round || !Car || !PC) return;
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Ready;
+		Round->Xp = 50000;
+
+		ATowerActor* Tower = Round->Build(QuietSquare(*Round, "WaterCannon"), "WaterCannon");
+		Expect(Tower != nullptr, "endless stale: built tower");
+		if (!Tower) return;
+		Round->Arms()->Load.Give("PersonalWave", 3);
+
+		SEndlessScreen UI;
+		UI.Owner = PC;
+		UI.Round = Round;
+		UI.W = 1920.f; UI.H = 1080.f;
+
+		const auto PaintSwap = [&]
+		{
+			UI.Now = 10.0; UI.OpenedAt = 9.0;
+			FSlateWindowElementList Out;
+			FGeometry Geo;
+			Sign::FPainter P(Out, Geo, 0, false);
+			UI.Spots.Begin();
+			UI.PaintSwap(P);
+			UI.Spots.End();
+		};
+		const auto ClickAt = [&](FVector2f At)
+		{
+			// Mirrors SEndlessScreen::Click (harness FGeometry::AbsoluteToLocal returns {0,0}).
+			if (UI.Listens() && UI.Spots.Hover(At)) UI.Spots.Act();
+		};
+
+		// 1. Car tab -> Towers tab: a same-step click at a Car Put* button must NOT replace a weapon.
+		UI.Open(true);
+		Expect(UI.IsOpen() && !UI.bTowers, "endless stale: opened on Car tab");
+		PaintSwap();
+		const TArray<FName> Choices = AEndless::Of(Round)->Choices(false);
+		Expect(!Choices.IsEmpty(), "endless stale: Car tab has replacement choices");
+		if (!Choices.IsEmpty())
+		{
+			const FName PickedBefore = UI.Picked;
+			const FName Choice = Choices[0];
+			const FName PutId(*FString::Printf(TEXT("Put%s"), *Choice.ToString()));
+			const FVector2f PutPos = UI.Spots.MiddleOf(PutId);
+			Expect(PutPos.X >= 0.f, "endless stale: Car tab painted first Put choice");
+			UI.Press(EKeys::E, false); // switches to Towers tab
+			Expect(UI.bTowers, "endless stale: E switched to Towers tab");
+			ClickAt(PutPos);
+			Expect(Round->Arms()->Load.WeaponLevel(PickedBefore) > 0 && Round->Arms()->Load.WeaponLevel(Choice) == 0,
+				"endless stale: same-step click after switching to Towers replaced a weapon from Car tab");
+		}
+
+		// 2. Towers tab -> Move mode: arming Sell, clicking Move, then clicking Sell in the same step must NOT sell the tower.
+		PaintSwap();
+		const FVector2f MovePos = UI.Spots.MiddleOf("Move");
+		const FVector2f SellPos = UI.Spots.MiddleOf("Sell");
+		Expect(MovePos.X >= 0.f && SellPos.X >= 0.f, "endless stale: Towers tab painted Move and Sell");
+		if (MovePos.X >= 0.f && SellPos.X >= 0.f)
+		{
+			ClickAt(SellPos); // arms bSure
+			ClickAt(MovePos); // enters Move mode
+			Expect(UI.bMoving, "endless stale: clicking Move entered Move mode");
+			ClickAt(SellPos); // same-step click where Sell used to be
+			Expect(Round->AllTowers().Num() == 1, "endless stale: same-step click after entering Move mode sold the tower");
+		}
+
+		// 3. Reopen from Towers tab: closing and reopening opens on Car tab and must not leave Towers buttons clickable.
+		if (Round->AllTowers().IsEmpty()) Tower = Round->Build(QuietSquare(*Round, "WaterCannon"), "WaterCannon");
+		UI.bTowers = true; UI.bMoving = false; UI.Chosen = Tower;
+		PaintSwap();
+		const FVector2f MovePosAgain = UI.Spots.MiddleOf("Move");
+		UI.Open(false);
+		UI.Open(true);
+		Expect(UI.IsOpen() && !UI.bTowers && !UI.bMoving, "endless stale: reopened on Car tab");
+		ClickAt(MovePosAgain);
+		Expect(!UI.bMoving, "endless stale: same-step click after reopening hit stale Towers Move button");
+	}
+
+	/** Sublet's camper van driving loop must survive Weapons->Advance so SoundBoard::Follow actually plays it, and stop when Sublet is knocked out. */
+	static void TestSubletVanLoopReachesSoundBoard()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 615, "sublet_van_loop");
+		if (!Round || !Car) return;
+
+		FRoundSetup S;
+		S.Map = "Coast"; S.Difficulty = "Medium"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+		S.Towers = { "HermitCrab", "WaterCannon", "Freezer", "GiantFan" };
+		Round->UseSetup(S);
+		Round->Restart();
+		Round->Xp = 50000;
+		Round->bEndlessHealth = true;
+
+		const int32 Site = QuietSquare(*Round, "HermitCrab");
+		ATowerActor* Sublet = Round->Build(Site, "HermitCrab");
+		Expect(Sublet != nullptr, "sublet van loop: built HermitCrab");
+		if (!Sublet) return;
+		for (int32 i = 0; i < 3; ++i) Expect(Round->PayUpgrade(*Sublet, 1), "sublet van loop: upgraded Path B to Van tier");
+		const FVector HomePos = Sublet->GetActorLocation();
+
+		// Park car nearby so distance attenuation in Hum() is loud.
+		Car->PlaceAt(HomePos + FVector(0, 600, 80), FVector(1, 0, 0), 0.f);
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		// Spawn a tough surfer within Sublet's leash along road 0 so Sublet leaves its square and drives in the camper van.
+		const FRoad& Road = Round->Map().Roads[0];
+		float BestAlong = 40.f;
+		double BestScore = 1e18;
+		for (float Along = 10.f; Along < Road.Length() - 10.f; Along += 5.f)
+		{
+			const FVector2f P = Road.At(Along);
+			const double Dist = FVector2f::Distance(P, FVector2f(HomePos.X, HomePos.Y));
+			if (Dist >= 1600. && Dist <= 3600. && Dist < BestScore) { BestScore = Dist; BestAlong = Along; }
+		}
+		Round->Crowd()->Spawn("SurferKitchen", 0, BestAlong, 0.f, 500.f, 0.01f);
+		++Round->WaveSize;
+
+		float PeakLoop = 0.f;
+		double MaxMoved = 0.0;
+		for (int32 Frame = 0; Frame < 300; ++Frame)
+		{
+			World->Step(1.f / 60.f);
+			MaxMoved = FMath::Max(MaxMoved, FVector::Dist2D(Sublet->GetActorLocation(), HomePos));
+			if (Round->Arms()) PeakLoop = FMath::Max(PeakLoop, Round->Arms()->Loops.FindRef("sublet_drive_loop"));
+		}
+		Expect(MaxMoved > 100.0, "sublet van loop: Sublet camper van drove away from its square (" + std::to_string(MaxMoved) + " cm)");
+		Expect(PeakLoop > 0.2f, "sublet van loop: sublet_drive_loop was wiped before SoundBoard could read it (peak=" + std::to_string(PeakLoop) + ")");
+
+		// Knocking Sublet out must silence the driving loop on the next frame.
+		Round->HurtTower(Sublet->Index, Sublet->MaxHealth * 10.f);
+		World->Step(1.f / 60.f);
+		Expect(Sublet->IsKnockedOut(), "sublet van loop: Sublet is knocked out");
+		Expect(Round->Arms()->Loops.FindRef("sublet_drive_loop") == 0.f, "sublet van loop: knocked-out Sublet must not keep sublet_drive_loop playing");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5106,6 +5450,10 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "saved_towers_stay_on_old_squares", TestSavedTowersStayOnOldSquares },
 		{ "tow_truck_sets_down_anywhere", TestTowTruckSetsDownAnywhere },
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
+		{ "selling_clamantha_in_debt_keeps_rules_happy", TestSellingClamanthaInDebtKeepsRulesHappy },
+		{ "menu_modals_forget_stale_buttons", TestMenuModalsForgetStaleButtons },
+		{ "endless_screen_forgets_stale_buttons", TestEndlessScreenForgetsStaleButtons },
+		{ "sublet_van_loop_reaches_sound_board", TestSubletVanLoopReachesSoundBoard },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

@@ -42,6 +42,8 @@ public:
 	void Leave() { bLeft = true; }
 	/** The round is over, or somebody started another one. */
 	void Forget(const UProfile* Me = nullptr);
+	/** Retires any waiting saved round, even while a guest moment or report is open. */
+	void ClearWaiting(const UProfile* Me = nullptr);
 	/** Starts the saved round where it was. False when this version of the game can't play it any more. */
 	bool Load(ARoundGame& Round, UProfile& Me);
 	/** Gives up a waiting round: the waves it cleared are paid now. */
@@ -91,7 +93,6 @@ private:
 	void Open();
 	bool Restore(ARoundGame& Round, const UProfile& Me);
 	void RestoreUnlockCount(UProfile& Me) const;
-	void ClearWaiting(const UProfile* Me);
 	/** With bWaits it comes back when the files are written. */
 	void Write(bool bWaits, const UProfile* Me = nullptr);
 	/** What the writer has to say, once it's done. */
