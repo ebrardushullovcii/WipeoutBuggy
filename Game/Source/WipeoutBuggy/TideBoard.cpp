@@ -75,6 +75,8 @@ FTideBoard::FTideBoard()
 	double Known = 0;
 	if (Data->TryGetNumberField(TEXT("Met"),Known)) Met = uint32(FMath::Clamp(Known,0.,4294967295.));
 	int32 Some = 0;
+	Data->TryGetBoolField(TEXT("Drove"),bDrove);
+	if (Data->TryGetNumberField(TEXT("Driver"),Some)) Driver = FMath::Clamp(Some,0,Tide::Heroes-1);
 	if (Data->TryGetNumberField(TEXT("DayLast"),Some)) LastDay = Some;
 	if (Data->TryGetNumberField(TEXT("DayRow"),Some)) Streak = FMath::Max(Some,0);
 	if (Data->TryGetNumberField(TEXT("DayLongest"),Some)) Longest = FMath::Max(Some,0);
@@ -116,6 +118,8 @@ void FTideBoard::Write()
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetNumberField(TEXT("Met"),double(Met));
 	Data->SetNumberField(TEXT("Crew"),Crew);
+	Data->SetNumberField(TEXT("Driver"),Driver);
+	Data->SetBoolField(TEXT("Drove"),bDrove);
 	if (DaysWon) { Data->SetNumberField(TEXT("DayLast"),LastDay); Data->SetNumberField(TEXT("DayRow"),Streak); Data->SetNumberField(TEXT("DayLongest"),Longest); Data->SetNumberField(TEXT("DayWins"),DaysWon); }
 	for (int I = 0; I < Tide::Maps; ++I) if (Medals[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("medals")),double(Medals[I]));
 	for (int I = 0; I < Tide::Maps; ++I)
@@ -130,7 +134,7 @@ void FTideBoard::Write()
 void FTideBoard::Keep()
 {
 	// Only between waves: whoever comes back starts the wave they left.
-	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Game.Towers.empty())) return;
+	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Bare())) return;
 	Kept = FString::Printf(TEXT("%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1]);
@@ -313,6 +317,7 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 	static const FClip Shots[Tide::Kinds+1] = { { TEXT("cannon_shot"), 8, .3f }, { TEXT("freezer_breath"), 6, .3f }, { TEXT("fan_gust"), 6, .3f }, { TEXT("bolt_zap"), 8, .3f }, { TEXT("decoy_punch"), 5, .35f },
 		{ TEXT("whirlpool_gulp"), 3, .35f }, { TEXT("ramp_kick"), 6, .35f }, { TEXT("lighthouse_burn"), 6, .3f }, { TEXT("lifeguard_whistle"), 6, .25f }, { TEXT("max_talks"), 1, 0 }, { TEXT("ouch_step"), 8, .25f },
 		{ TEXT("sublet_pinch"), 5, .4f }, { TEXT("topps_hits"), 7, .35f }, { TEXT("norbert_points"), 5, .35f }, { TEXT("clam_pays"), 3, 0 }, { TEXT("ramp_coconut"), 3, .2f } };
+	if ((BowledFor -= Seconds) <= 0 && Bowled) { if (Bowled >= 5) { Tell(FString::Printf(TEXT("%s%d in one go!"),Bowled >= 12 ? TEXT("Strike!   ") : TEXT(""),Bowled)); Play(M,TEXT("strike_sign"),4,.6f*Loud); } Bowled = 0; }
 	static const FClip Pops[Tide::Riders] = { { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("small_wipeout"), 7, .3f }, { TEXT("breaker_wipeout"), 5, .4f }, { TEXT("kite_fall"), 5, .35f }, { TEXT("rubber_pop"), 4, .4f }, { TEXT("leader_beaten"), 4, .4f }, { TEXT("worrier_down"), 2, .35f }, { TEXT("carrier_burst"), 4, .4f }, { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("tough_off"), 4, .4f }, { TEXT("sneak_caught"), 4, .35f }, { TEXT("twins_one_down"), 3, .35f }, { TEXT("balloon_pops"), 8, .4f }, { TEXT("tire_falls"), 3, .4f }, { TEXT("lullaby_bonk"), 3, .4f }, { TEXT("builder_cries"), 3, .35f }, { TEXT("melon_down"), 3, .4f }, { TEXT("comber_bursts"), 3, .4f }, { TEXT("chain_torn"), 5, .35f }, { TEXT("castle_lost"), 2, .3f }, { TEXT("egg_hatches"), 6, .3f }, { TEXT("van_breakdown"), 1, .8f }, { TEXT("kite_captain_beaten"), 1, .8f }, { TEXT("shark_rider_beaten"), 1, .8f }, { TEXT("tiny_wipeout"), 1, .8f }, { TEXT("thermidor_beaten"), 1, .8f }, { TEXT("brenda_beaten"), 1, .8f }, { TEXT("baggage_beaten"), 1, .8f }, { TEXT("klaus_beaten"), 1, .8f }, { TEXT("gouda_beaten"), 1, .8f }, { TEXT("king_wipeout"), 1, .8f } };
 	static const FClip Tricks[Tide::Merges] = { { TEXT("slushie_attack"), 2, .45f }, { TEXT("carwash_attack"), 2, .45f }, { TEXT("eel_spin"), 2, .45f }, { TEXT("dunk_attack"), 2, .45f }, { TEXT("globe_attack"), 2, .45f }, { TEXT("frankenfridge_attack"), 2, .45f }, { TEXT("samples_attack"), 2, .45f }, { TEXT("hairday_attack"), 2, .45f }, { TEXT("walter_slaps"), 3, .45f }, { TEXT("zapper_attack"), 2, .45f }, { TEXT("flume_ride"), 2, .45f }, { TEXT("speedtrap_attack"), 2, .45f }, { TEXT("flow_attack"), 2, .45f }, { TEXT("coach_attack"), 3, .45f } };
 	// Whatever began in this very picture still has nearly all of its life.
@@ -323,6 +328,8 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 		if (E.What == Tide::Cue::Shot) Say(Shots[E.Type]);
 		else if (E.What == Tide::Cue::Pop) Say(Pops[E.Type]);
 		else if (E.What == Tide::Cue::Merge && E.Type >= 0 && E.Type < Tide::Merges && E.Total < .6f) Say(Tricks[E.Type]);
+		else if (E.What == Tide::Cue::Ram && E.Type < 0) Say({ TEXT("car_hit"), 6, .55f });
+		else if (E.What == Tide::Cue::Ram) { ++Bowled; BowledFor = .9f; Say(E.Type >= 0 && E.Type < Tide::Riders && Tide::Visitors[E.Type].Is(Tide::Chief) ? FClip{ TEXT("car_hit"), 6, .7f } : Bowled % 3 == 0 ? FClip{ TEXT("strike_pin"), 8, .45f } : FClip{ TEXT("surfer_bonk"), 10, .5f }); }
 		else if (E.What == Tide::Cue::Doze) Say(E.Type == Tide::Lullaby ? FClip{ TEXT("lullaby_sleeps"), 3, .5f } : FClip{ TEXT("tower_knocked"), 4, .4f });
 		else if (E.What == Tide::Cue::Save) Say({ TEXT("lifeguard_rescue"), 1, .5f });
 		else if (E.What == Tide::Cue::Leak && E.Type >= 0 && E.Type < Tide::Riders && (Leaks[E.Type] += Tide::Visitors[E.Type].Leak) >= 0) Say({ TEXT("tank_hit"), 6, .7f });
@@ -341,6 +348,8 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	View = EView::Islands; Ringed = 0; Newest = -1;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken();
 	Game.Begin(Which,Difficulty,Rule,Seed);
+	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
+	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
 	Lost.Reset(); bHelped = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
 	FMemory::Memzero(Leaks);
 	Plants.Reset();
@@ -353,7 +362,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 		for (const FVector2f& O : Plants) bFree &= FVector2f::Distance(O,C) > 95;
 		if (bFree) Plants.Add(C);
 	}
-	bSetup = bMerge = bPaused = bRules = false;
+	bSetup = bMerge = bPaused = bRules = bWheel = false; Pressed.Reset();
 	Speed = 1; Tool = Selected = -1; Page = 0;
 	Toast = Delay = 0;
 	Cursor = { 544, 348 };
@@ -367,12 +376,13 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (M.Owner.IsValid())
 		if (const UTunePanel* F1 = M.Owner->GetGameInstance()->GetSubsystem<UTunePanel>(); F1 && F1->IsOpen()) return;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken();
-	Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
+	if (Greets >= 0) { Say(M,Greets,TEXT("start")); Greets = -1; Spoke = 5; }
+	Spoke -= Dt; Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
 	// In the real world the last one falls before the page comes, so it begins below zero.
 	Ended = Game.Finished() ? Ended + Dt : Eye && !bThrough ? -1.8f : 0.f;
 	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Lost.Len() ? "Retry" : "Again"); // the page is there now
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
-	if (Stick.Size() > .2f && !Game.Finished()) Shift(Stick * Stick.Size() * 900.f * Dt);
+	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (Game.Finished() || bPaused) return;
 	Introduce(Dt);
 	bool bSaves = false;
@@ -386,9 +396,13 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	const Tide::Phase Was = Game.State;
 	const int Number = Game.Wave;
 	const bool bSpent = Game.Spent;
-	Game.Advance(double(Dt)*Speed);
+	// At the wheel time runs as it is.
+	const int Pace = bWheel ? 1 : Speed;
+	if (bWheel) Drive(M,Dt);
+	Game.Advance(double(Dt)*Pace);
 	if (Game.Spent && !bSpent) { Ringed = 3.2f; Play(M,TEXT("lifeguard_rescue"),1,.9f); }
-	Listen(M,Dt*Speed);
+	Listen(M,Dt*Pace);
+	if (Game.Finished()) AtWheel(M,false);
 	if (Game.State == Tide::Phase::Won)
 	{
 		Save(); Forget(); M.Sound(TEXT("unlock_new")); M.Spots.Focus("Again");
@@ -424,7 +438,7 @@ void FTideBoard::PointAt(SMenuScreens& M)
 	for (int I = 0; I < int(Game.Towers.size()); ++I)
 	{
 		const Tide::Point At = Game.Towers[I].Pos;
-		const FVector2f A = Eye->Spot(At), B = Eye->Spot(At, Head), Way = B - A;
+		const FVector2f A = Eye->Spot(At), B = Eye->Spot(At, Game.Towers[I].Star >= 0 ? Head*.3f : Head), Way = B - A;
 		const float Along = FMath::Clamp(FVector2f::DotProduct(M.MouseAt - A, Way) / FMath::Max(Way.SizeSquared(), 1.f), 0.f, 1.f);
 		if (FVector2f::Distance(M.MouseAt, A + Way * Along) >= Reach) continue;
 		if (Hit < 0 || At.Y > Game.Towers[Hit].Pos.Y) Hit = I;
@@ -438,7 +452,7 @@ void FTideBoard::PointAt(SMenuScreens& M)
 void FTideBoard::Step(FVector2f D)
 {
 	// The menus turn the stick into single steps. Here it glides instead, in Update, and only arrow keys and the D-pad step.
-	if (Stick.Size() < .45f) Shift(D * 32);
+	if (Stick.Size() < .45f && !bWheel) Shift(D * 32);
 }
 
 void FTideBoard::Shift(FVector2f By)
@@ -453,7 +467,16 @@ void FTideBoard::Pick(int Type)
 	if (Type >= Tide::Kinds)
 	{
 		if (!Known(Type-Tide::Kinds)) { Tell(TEXT("Win on another island first")); return; }
-		if (Game.Hired() >= 0) { Tell(TEXT("One hero for each game")); return; }
+		if (Game.Wave > 0) { Tell(TEXT("You can change drivers before the first wave")); return; }
+		// They swap seats right where the car stands.
+		const int H = Game.Hired();
+		if (const int I = Game.Hire(Type-Tide::Kinds,H >= 0 ? Game.Towers[H].Pos : Game.Door()); I >= 0)
+		{
+			Driver = Type-Tide::Kinds; Write();
+			Tool = -1; bMerge = false; Selected = I;
+			Greets = Driver;
+		}
+		return;
 	}
 	else if (!Open(Type)) { Tell(TEXT("This one comes after a later wave")); return; }
 	else if (!Game.Allows(Type)) { Tell(TEXT("Not in this game")); return; }
@@ -474,17 +497,30 @@ void FTideBoard::Place(SMenuScreens& M)
 		Remember(Was); Selected = I; bMerge = false;
 		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); M.Sound(TEXT("unlock_new")); Keep();
 	}
-	else if (Here >= 0) { Selected = Here; Tool = -1; M.Sound(TEXT("ui_click"),3); }
+	else if (Here >= 0 && !(Tool >= 0 && Game.Towers[Here].Star >= 0)) { Selected = Here; Tool = -1; M.Sound(TEXT("ui_click"),3); }
 	else if (Tool >= 0)
 	{
 		const Tide::Match Was = Game;
-		const int Star = Tool - Tide::Kinds, I = Star >= 0 ? Game.Hire(Star,Cursor) : Game.Build(Tool,Cursor);
+		const int I = Game.Build(Tool,Cursor);
 		if (I < 0) { Tell(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : TEXT("Pick open ground beside the path")); return; }
 		Remember(Was);
-		if (Star >= 0) { Say(M,Star,TEXT("start")); Page = 0; }
 		Tool = -1; Play(M,TEXT("tower_build"),3,.7f); Keep();
 	}
+	// With the driver chosen, a place on the ground is where to drive.
+	else if (Game.Valid(Selected) && Game.Towers[Selected].Star >= 0) Send(M,Cursor);
 	else Selected = -1;
+}
+
+void FTideBoard::Send(SMenuScreens& M, Tide::Point To)
+{
+	const int H = Game.Hired();
+	if (H < 0 || Game.Finished()) return;
+	const Tide::Point From = Game.Towers[H].Pos;
+	bool bGoes = false;
+	for (int I = 0; I <= 24 && !bGoes; ++I) bGoes = Game.Go(To + (From-To)*(I/24.f));
+	if (!bGoes) return;
+	M.Sound(TEXT("ui_click"),3);
+	if (Spoke <= 0) { Spoke = 14; Say(M,Game.Towers[H].Star,TEXT("boost")); }
 }
 
 void FTideBoard::Buy(SMenuScreens& M, int Path)
@@ -517,7 +553,7 @@ void FTideBoard::Sell()
 void FTideBoard::Launch(SMenuScreens& M)
 {
 	if (Game.State == Tide::Phase::Running) bPaused = !bPaused;
-	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); /* in the real world each boss brings a sound of their own */ }
+	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); /* in the real world each boss brings a sound of their own */ if (Eye && !bDrove && !bWheel && Game.Wave < 4) Tell(TEXT("Press Drive, and run them over yourself!")); }
 }
 
 void FTideBoard::Back(SMenuScreens& M)
@@ -527,7 +563,7 @@ void FTideBoard::Back(SMenuScreens& M)
 	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
-	if (Game.Finished() || (!Game.Wave && Game.Towers.empty())) { bSetup = true; M.Spots.Focus("StartTide"); return; }
+	if (Game.Finished() || (!Game.Wave && Bare())) { bSetup = true; M.Spots.Focus("StartTide"); return; }
 	SMenuScreens::FAsk Ask;
 	Ask.Title = TEXT("Leave this island?");
 	Ask.Text = Game.State == Tide::Phase::Ready ? TEXT("You can continue this game later.") : TEXT("You can continue later, from the start of this wave.");
@@ -538,9 +574,13 @@ void FTideBoard::Back(SMenuScreens& M)
 
 bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 {
+	if (!bSetup && WheelKey(M,Key)) return true;
+	// The right button sends the driver, unless there is something to put away first.
+	if (Key == EKeys::RightMouseButton && Eye && !bSetup && !bRules && !Game.Finished() && Tool < 0 && !bMerge && Game.Hired() >= 0) { Send(M,Eye->Under(M.MouseAt)); return true; }
+	if (Key == EKeys::Gamepad_FaceButton_Left && !bSetup && !Game.Finished() && Tool < 0 && (Selected < 0 || (Game.Valid(Selected) && Game.Towers[Selected].Star >= 0))) { Send(M,Cursor); return true; }
 	if (Key == EKeys::Escape || Key == EKeys::RightMouseButton || Key == EKeys::Gamepad_FaceButton_Right) { Back(M); return true; }
 	if (bSetup || Game.Finished()) return false;
-	if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown) { Wheel += Key == EKeys::MouseScrollUp ? 1 : -1; return true; }
+	if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown) { Wheel += Key == EKeys::MouseScrollUp ? 1 : -1; WheelAt = M.MouseAt; return true; }
 	if (Key == EKeys::SpaceBar || Key == EKeys::Gamepad_Special_Right) Launch(M);
 	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom) { bStick = true; Place(M); }
 	// Like in today's rounds: with a tower chosen they buy its next step, else they go through the tray.
@@ -591,6 +631,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Number(TEXT("Swim rings slip off after this much of the road"),TEXT("%"),"TideSlips",5,0,100,0,[] { return Settings.Slips*100.; },[](double V) { Settings.Slips = float(V*.01); }).Starts(30);
 	Percent(TEXT("Tower damage"),"TideDamage",Settings.Damage);
 	Percent(TEXT("How much the special squares give"),"TideSquares",Settings.Squares);
+	Percent(TEXT("How hard the driver's car hits"),"TideRam",Settings.Ram);
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,60,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);
 	Percent(TEXT("Loudness of towers and surfers"),"TideLoud",Loud);

@@ -311,7 +311,39 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	}
 #endif
 	Eye->SetActorLocation(Steady + Off);
+	Follow(!bPicking && FTideBoard::Live && FTideBoard::Live->bWheel, Dt);
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
+}
+
+void ATideWorld::Follow(bool bWheel, float Dt)
+{
+#if TIDE_CREW
+	const float Was = Down;
+	Down = FMath::FInterpConstantTo(Down, bWheel ? 1.f : 0.f, Dt, 1.5f);
+	if (Down <= 0.f && Was <= 0.f) return;
+	ATideCrew* Hands = Cast<ATideCrew>(Crew);
+	if (Hands) Hands->Down = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
+	FVector Car; float Yaw = 0, Speed = 0;
+	if (!Hands || !Hands->Car(Car, Yaw, Speed)) { Down = 0.f; Framed = FVector4f(0, 0, 0, 0); return; }
+	if (Was <= 0.f) { Swing = Yaw; Wider = 0; Behind = Car; }
+	// It swings round a little later than the car, so that a turn is something to see.
+	Swing += FMath::FindDeltaAngleDegrees(Swing, Yaw) * (1.f - FMath::Exp(-4.2f * Dt));
+	Behind = FVector(Car.X, Car.Y, FMath::FInterpTo(Behind.Z, Car.Z, Dt, 7.f));
+	Wider = FMath::FInterpTo(Wider, FMath::Clamp((Speed - 3600.f) / 2600.f, 0.f, 1.f), Dt, 4.f);
+	const FVector Way = FRotator(0, Swing, 0).Vector();
+	FVector At = Behind - Way * (BehindBy + 3.f * Wider) * 100.f + FVector(0, 0, AboveBy * 100.f);
+	// Never in the hill behind it.
+	for (const double Back : { 0., .35, .7 }) { const FVector S = FMath::Lerp(At, Behind, Back); At.Z = FMath::Max(At.Z, Height(Tide::Board(S)) + 380.); }
+	const FQuat Look = (Behind + Way * 1300.f + FVector(0, 0, 330.f) - At).ToOrientationQuat();
+	const float Share = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
+	const FQuat From = FRotator(-Pitch, 0, 0).Quaternion();
+	const FVector Shake = Eye->GetActorLocation() - Steady;
+	Eye->SetActorLocationAndRotation(FMath::Lerp(Steady, At, double(Share)) + Shake * (1.f - .8f * Share), FQuat::Slerp(From, Look, Share));
+	const float Aspect = FMath::Max(Eye->GetCameraComponent()->AspectRatio, .5f), Tan = FMath::Tan(FMath::DegreesToRadians(Fov * .5f)) * FramedTall / 1080.f * Aspect;
+	const FVector From3 = Eye->GetActorLocation();
+	Hands->Veil(Down > .5f ? &From3 : nullptr, Dt);
+	Eye->GetCameraComponent()->SetFieldOfView(FMath::Lerp(FMath::RadiansToDegrees(2 * FMath::Atan(Tan)), WheelFov + 12.f * Wider, Share));
+#endif
 }
 
 void ATideWorld::Approach(FTideBoard& B)
@@ -319,13 +351,14 @@ void ATideWorld::Approach(FTideBoard& B)
 	const int32 Turns = B.Wheel;
 	B.Wheel = 0;
 	if (B.bSetup || B.Game.Finished()) { Closer = 1; Aside = FVector::ZeroVector; return; }
-	const APlayerController* C = GetWorld()->GetFirstPlayerController();
-	if (!Turns || !C) return;
+	const ARoundController* C = FTideSight::Hand(*this);
+	if (!Turns || !C || !C->Menu() || B.bWheel) return;
 	const float Was = Closer;
 	Closer = FMath::Clamp(Closer * FMath::Pow(1.18f, float(Turns)), 1.f, 3.f);
 	if (Closer <= Was) { Aside *= Was > 1.001f ? (Closer - 1) / (Was - 1) : 0.f; return; }
-	float X = 0, Y = 0; FVector From, Way;
-	if (!C->GetMousePosition(X, Y) || !C->DeprojectScreenPositionToWorld(X, Y, From, Way) || Way.Z > -.05) return;
+	FVector From, Way;
+	const FVector2f S = B.WheelAt * FTideSight(*this).Px();
+	if (!C->DeprojectScreenPositionToWorld(S.X, S.Y, From, Way) || Way.Z > -.05) return;
 	const FVector Now = Stand + Aside, On = Now + Way * ((600 - Now.Z) / Way.Z);
 	Aside = On - (On - Now) * (Was / Closer) - Stand;
 }
@@ -392,6 +425,9 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How bright the shade is"), TEXT("%"), "TideSkyPart", 5, 0, 200, 0, [] { return ATideWorld::SkyPart * 100.; }, [](double V) { ATideWorld::SkyPart = float(V * .01); }).Starts(70);
 	P.Switch(TEXT("Rings show how far a tower reaches"), "TideRings", [] { return ATideWorld::bRings; }, [](bool b) { ATideWorld::bRings = b; }).Starts(1);
 	P.Number(TEXT("Health bars at once, the toughest first"), TEXT(""), "TideBars", 1, 0, 100, 0, [] { return double(ATideWorld::MostBars); }, [](double V) { ATideWorld::MostBars = int32(V); }).Starts(8);
+	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(23);
+	P.Number(TEXT("At the wheel: metres above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(11);
+	P.Number(TEXT("At the wheel: how wide you see"), TEXT("°"), "TideWheelFov", 2, 50, 110, 0, [] { return double(ATideWorld::WheelFov); }, [](double V) { ATideWorld::WheelFov = float(V); }).Starts(74);
 	P.Number(TEXT("The ground shakes"), TEXT("%"), "TideShake", 10, 0, 300, 0, [] { return ATideWorld::Shakes * 100.; }, [](double V) { ATideWorld::Shakes = float(V * .01); }).Starts(100);
 #if TIDE_CREW
 	ATideCrew::Tuning(P);

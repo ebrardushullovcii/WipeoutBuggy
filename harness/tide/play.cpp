@@ -90,12 +90,11 @@ namespace
 			for (int I = 0; I < 90; ++I)
 			{
 				const int Count = int(Game.Towers.size());
-				// A hero early, because heroes learn with every wave. Everyone but the first bot saves up for one.
-				if (Skill > 0 && Skill < 3 && Count >= std::min(3,Cap ? Cap : 3) && !(Cap && Same >= 0) && Game.Hired() < 0 && !Game.Crowded())
+				// Everybody comes with a driver. The first bot leaves the car where it is.
+				if (Skill < 3 && !(Cap && Same >= 0) && Game.Hired() < 0)
 				{
 					const int Star = int(Hero % Heroes);
-					if (!Game.Afford(Cast[Star].Cost)) return;
-					if (Game.Hire(Star,Place(Cast[Star].Reach)) < 0) return;
+					if (Game.Hire(Star,Skill ? Place(Cast[Star].Reach) : Game.Door()) < 0) return;
 					continue;
 				}
 				if (Count < Most)
@@ -137,6 +136,13 @@ namespace
 		{
 			if (Skill == 0) return;
 			if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
+			// The best bot drives at whoever has come farthest, and turns round once it's through.
+			if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
+			{
+				const Unit* First = nullptr;
+				for (const Unit& U : Game.Pack) if (!U.Away() && !U.Aloft() && (!First || U.Along > First->Along)) First = &U;
+				if (First) { const Point To = First->Pos, From = Game.Towers[H].Pos; const float D = std::max(1.f,Distance(To,From)); if (!Game.Go(To + (To-From)*(80/D))) Game.Go(To); }
+			}
 			for (int I = 0; I < int(Game.Towers.size()); ++I) for (int Slot = 0; Slot < 2; ++Slot)
 			{
 				const Structure& T = Game.Towers[I];

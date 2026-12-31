@@ -28,19 +28,191 @@ namespace Tide
 
 	int Match::Hire(int Which, Point P)
 	{
-		P = Snap(P);
-		if (Finished() || Which < 0 || Which >= Heroes || Hired() >= 0 || Crowded() || !Afford(Cast[Which].Cost) || Ground(P) != Site::Clear) return -1;
-		Coins -= Cast[Which].Cost;
+		if (Finished() || Which < 0 || Which >= Heroes || Inland(Map,P) < 20) return -1;
+		if (const int Old = Hired(); Old >= 0) { if (Wave > 0 || State != Phase::Ready) return -1; Towers.erase(Towers.begin()+Old); }
 		Structure T;
-		T.Type = Kinds; T.Pos = P; T.Paid = Cast[Which].Cost; T.Id = ++Ids;
+		T.Type = Kinds; T.Pos = P; T.Id = ++Ids;
 		T.Star = Which; T.Level = Owns(Gift::Trophy) ? 2 : 1;
 		T.Role = Which == Heroes-1 ? int(Roll()*float(Heroes-1)) % (Heroes-1) : Which;
 		if (T.Role == 4) T.Prefer = Aim::Strong;
-		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		Towers.push_back(T);
 		EffectAt(Cue::Build,P,P,Kinds,.38f);
 		Support();
 		return int(Towers.size())-1;
+	}
+	Point Match::Door() const
+	{
+		const Point End = Road.Nodes.back();
+		for (float R = 150; R < 420; R += 25) for (int A = 0; A < 16; ++A)
+		{
+			// Towards the middle of the island first.
+			const float Mid = std::atan2(545-End.Y,740-End.X) + float(A%2 ? (A+1)/2 : -A/2)*.39f;
+			const Point P{ End.X + std::cos(Mid)*R, End.Y + std::sin(Mid)*R };
+			if (Ground(P) == Site::Clear && Snap(P).X == P.X) return P;
+		}
+		return End;
+	}
+	std::vector<Point> Match::Route(Point From, Point To) const
+	{
+		// A net of small squares over the board, the closest free one to either end, and a search from the start outwards.
+		constexpr int Cell = 20, W = 96, H = 54;
+		const auto Free = [this](Point P)
+		{
+			if (Inland(Map,P) < 14 || Distance(P,Road.Nodes.back()) < 104) return false;
+			for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < DriveWide+16) return false;
+			for (const Pool& X : Islands[Map].Pools) if (Distance(P,X.At) < X.Radius+18) return false;
+			return true;
+		};
+		const auto Mid = [](int I) { return Point{ (I%W+.5f)*Cell, (I/W+.5f)*Cell }; };
+		std::vector<char> Open(W*H);
+		int First = -1; float Close = 1e9f;
+		for (int I = 0; I < W*H; ++I) if ((Open[size_t(I)] = Free(Mid(I)))) if (const float D = Distance(Mid(I),From); D < Close) { Close = D; First = I; }
+		if (First < 0) return {};
+		std::vector<float> Cost(W*H,1e9f);
+		std::vector<int> Back(W*H,-1);
+		std::vector<std::pair<float,int>> Heap{ { 0.f,First } };
+		Cost[size_t(First)] = 0;
+		int Last = First; float Left = Distance(Mid(First),To);
+		while (!Heap.empty())
+		{
+			std::pop_heap(Heap.begin(),Heap.end(),std::greater<>());
+			const auto [C,I] = Heap.back(); Heap.pop_back();
+			if (C > Cost[size_t(I)]) continue;
+			if (const float D = Distance(Mid(I),To); D < Left) { Left = D; Last = I; }
+			for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
+			{
+				const int A = I%W+X, B = I/W+Y, J = B*W+A;
+				if ((!X && !Y) || A < 0 || B < 0 || A >= W || B >= H || !Open[size_t(J)]) continue;
+				if (X && Y && (!Open[size_t(I+X)] || !Open[size_t(I+Y*W)])) continue;
+				const float N = C + (X && Y ? 1.414f : 1.f);
+				if (N < Cost[size_t(J)]) { Cost[size_t(J)] = N; Back[size_t(J)] = I; Heap.push_back({ N,J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
+			}
+		}
+		std::vector<Point> Net;
+		for (int I = Last; I >= 0; I = Back[size_t(I)]) Net.push_back(Mid(I));
+		std::reverse(Net.begin(),Net.end());
+		Net.push_back(Left < Cell && Free(To) ? To : Mid(Last));
+		// Only the corners stay: from each place straight to the furthest one that can be seen.
+		const auto Sees = [&Free](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int I = 1; I <= N; ++I) if (!Free(A + (B-A)*(float(I)/N))) return false; return true; };
+		std::vector<Point> Way;
+		Point Now = From;
+		for (size_t I = 0; I < Net.size();)
+		{
+			size_t J = Net.size()-1;
+			while (J > I && !Sees(Now,Net[J])) --J;
+			Way.push_back(Net[J]); Now = Net[J]; I = J+1;
+		}
+		return Way;
+	}
+	bool Match::Go(Point P)
+	{
+		const int I = Hired();
+		if (Finished() || I < 0 || Inland(Map,P) < 20) return false;
+		Structure& T = Towers[size_t(I)];
+		T.Turns = Route(T.Pos,P);
+		if (T.Turns.empty()) return false;
+		T.bWheel = false;
+		P = T.Turns.back();
+		T.Goto = P; T.bDrives = true;
+		return true;
+	}
+	void Match::Steer(float Gas, float Way, bool bBoost)
+	{
+		const int I = Hired();
+		if (I < 0) return;
+		Structure& T = Towers[size_t(I)];
+		if (!T.bWheel) { T.bWheel = true; T.bDrives = false; T.Course = T.Heading; T.Turns.clear(); if (!Rolls(T.Pos)) if (const auto Near = Route(T.Pos,T.Pos); !Near.empty()) T.Pos = Near.back(); }
+		T.Gas = std::clamp(Gas,-1.f,1.f); T.Turn = std::clamp(Way,-1.f,1.f); T.bBoost = bBoost;
+	}
+	bool Match::Rolls(Point P) const
+	{
+		if (Inland(Map,P) < 8 || Distance(P,Road.Nodes.back()) < 92) return false;
+		for (const auto& F : Towers) if (F.Star < 0 && Distance(P,F.Pos) < DriveWide+2) return false;
+		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius+8) return false;
+		return true;
+	}
+	void Match::Park()
+	{
+		if (const int I = Hired(); I >= 0) { Structure& T = Towers[size_t(I)]; T.bWheel = T.bBoost = false; T.Pace = 0; }
+	}
+	void Match::Drive(Structure& T, float Dt)
+	{
+		if (T.Asleep > 0) { T.Pace = 0; return; }
+		T.Bump -= Dt;
+		if (!T.bBoost || !T.bWheel) T.Fuel = std::min(1.f,T.Fuel + Dt/9);
+		if (T.bWheel)
+		{
+			const bool bFast = T.bBoost && T.Fuel > 0;
+			if (bFast) T.Fuel = std::max(0.f,T.Fuel - Dt/2.4f);
+			const float Top = bFast ? WheelBoost : WheelFast, Gas = bFast ? 1.f : T.Gas;
+			if (Gas > .05f) T.Pace += std::clamp(Top*Gas-T.Pace,-240*Dt,(T.Pace < 0 ? 1100 : bFast ? 700 : 340)*Dt);
+			else if (Gas < -.05f) T.Pace = std::max(T.Pace + 850*Gas*Dt,-150.f);
+			else T.Pace -= std::clamp(T.Pace,-190*Dt,190*Dt);
+			// It turns as soon as it rolls, a little less when it flies along, and slides before it follows its nose.
+			T.Heading += T.Turn * 2.9f * std::clamp(T.Pace/110,-1.f,1.f) * (1-.3f*std::clamp(std::abs(T.Pace)/WheelBoost,0.f,1.f)) * Dt;
+			float Off = T.Heading-T.Course;
+			while (Off > 3.14159f) Off -= 6.28318f;
+			while (Off < -3.14159f) Off += 6.28318f;
+			T.Course += Off*std::min(1.f,5.5f*Dt);
+			const float Far = T.Pace*Dt;
+			bool bWent = false;
+			// Along whatever stands in the way, slower the more it was head on.
+			for (const float Side : { 0.f, .5f, -.5f, 1.f, -1.f, 1.45f, -1.45f })
+			{
+				const Point P = T.Pos + Point{ std::cos(T.Course+Side),std::sin(T.Course+Side) }*(Far*std::cos(Side));
+				if (!Rolls(P)) continue;
+				T.Pos = P; bWent = true;
+				if (Side == 0) break;
+				if (std::abs(Side) > .9f && std::abs(T.Pace) > 160 && T.Bump <= 0) { EffectAt(Cue::Ram,T.Pos,T.Pos,-1,.25f,std::abs(T.Pace)/DriveFast); T.Bump = .6f; }
+				T.Pace *= 1-std::min(1.f,(std::abs(Side) > .9f ? 4.f : 1.1f)*Dt);
+				T.Course += Side*std::min(1.f,8*Dt);
+				break;
+			}
+			if (!bWent)
+			{
+				if (std::abs(T.Pace) > 120 && T.Bump <= 0) { EffectAt(Cue::Ram,T.Pos,T.Pos,-1,.25f,std::abs(T.Pace)/DriveFast); T.Bump = .6f; }
+				T.Pace *= -.3f; T.Course = T.Heading;
+			}
+			T.Goto = T.Pos;
+		}
+		else if (T.bDrives)
+		{
+			// Round each corner a little before it, and only the last place is where it stops.
+			while (T.Turns.size() > 1 && Distance(T.Turns.front(),T.Pos) < 26) T.Turns.erase(T.Turns.begin());
+			const Point Next = T.Turns.empty() ? T.Goto : T.Turns.front(), Way = Next - T.Pos;
+			const bool Ends = T.Turns.size() < 2;
+			const float Left = Distance(Next,T.Pos);
+			float Off = std::atan2(Way.Y,Way.X) - T.Heading;
+			while (Off > 3.14159f) Off -= 6.28318f;
+			while (Off < -3.14159f) Off += 6.28318f;
+			// It turns like a car that slides: quickly, and slower while it still points somewhere else.
+			const float Most = 7.5f*Dt;
+			T.Heading += std::clamp(Off,-Most,Most);
+			const float Want = DriveFast * std::clamp(Left/(Ends ? 90.f : 60.f),Ends ? .18f : .5f,1.f) * std::max(.12f,std::cos(std::min(1.5f,std::abs(Off))));
+			T.Pace += std::clamp(Want-T.Pace,-1500*Dt,780*Dt);
+			if (Ends && Left <= std::max(5.f,T.Pace*Dt)) { T.Pos = T.Goto; T.bDrives = false; T.Pace = 0; }
+			else
+			{
+				T.Pos = T.Pos + Point{ std::cos(T.Heading),std::sin(T.Heading) }*(T.Pace*Dt);
+				// A slide may take it a little into a tower. It never goes through.
+				for (const auto& F : Towers) if (F.Star < 0) if (const float D = Distance(T.Pos,F.Pos); D < DriveWide+6 && D > .01f) T.Pos = F.Pos + (T.Pos-F.Pos)*((DriveWide+6)/D);
+			}
+		}
+		T.Under = 0;
+		if (std::abs(T.Pace) < 60) for (const auto& Q : Islands[Map].Squares) if (Distance(T.Pos,Q.At) < 45) T.Under = 1u << Q.Kind;
+		if (State != Phase::Running || std::abs(T.Pace) < 120) return;
+		const float Fast = std::abs(T.Pace)/DriveFast;
+		for (Unit& U : Pack)
+		{
+			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
+			U.Hit = .8f; U.Shown = 1.e6f;
+			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
+			U.Floats = false; // and the swim ring flies off
+			Push(U,34*Fast);
+			EffectAt(Cue::Ram,T.Pos,U.Pos,U.Type,.25f,Fast);
+			T.Fuel = std::min(1.f,T.Fuel+.03f); // every one of them gives some boost back
+			if (U.Boss() || U.Is(Large)) T.Pace *= U.Boss() ? .25f : .6f;
+		}
 	}
 	void Match::Teach(Structure& T, int Points)
 	{

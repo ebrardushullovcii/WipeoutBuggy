@@ -121,7 +121,30 @@ struct FTideBoard
 	/** Heroes are tools too, after the towers. Another one opens with every island that was won. */
 	static constexpr int Tools = Tide::Kinds + Tide::Heroes;
 	bool Known(int Hero) const { return bAll || Hero < 3 + Wins(); }
-	int Price(int What) const { return What < Tide::Kinds ? Tide::Kits[What].Cost : Tide::Cast[What - Tide::Kinds].Cost; }
+	int Price(int What) const { return What < Tide::Kinds ? Tide::Kits[What].Cost : 0; }
+	/** Nothing built yet: only the driver is here. */
+	bool Bare() const { return Game.Towers.size() == size_t(Game.Hired() >= 0 ? 1 : 0); }
+	/** Sends the driver to this place, or as close to it as there is land. */
+	void Send(SMenuScreens& M, Tide::Point To);
+	/** Who was at the wheel last. */
+	int Driver = 0;
+	/** How many the car has hit in one go, and how long ago the last one was. */
+	int Bowled = 0;
+	float BowledFor = 0, Spoke = 0;
+	/** Whoever has just taken the wheel says so. */
+	int Greets = -1;
+	/** At the wheel instead of above the island. The same key as in a round goes from one to the other. In TideWheel.cpp, and the browser has a file of its own. */
+	bool bWheel = false, bDrove = false;
+	TSet<FKey> Pressed;
+	FVector2f WheelAt = FVector2f::ZeroVector;
+	void AtWheel(SMenuScreens& M, bool bOn);
+	void Drive(SMenuScreens& M, float Dt);
+	/** Whether this key means something at the wheel, so that the board doesn't hear it. */
+	bool WheelKey(SMenuScreens& M, FKey Key);
+	void Hold(FKey Key, bool bDown) { if (bDown) Pressed.Add(Key); else Pressed.Remove(Key); }
+	void WheelHud(SMenuScreens& M, Sign::FPainter& P);
+	/** The way in and out, as a button. */
+	void WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }
 	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
 	// TideCard.cpp: what a tower does and what an upgrade changes.

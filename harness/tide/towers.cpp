@@ -8,6 +8,7 @@
 //   towers strength [seeds]  how strong each tower is alone, step by step, for the bars in the game: writes TideStrength.inl
 //   towers merges       the same for merged pairs against the same two towers side by side
 #include "TideDefense.h"
+#include <random>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -117,15 +118,78 @@ namespace
 		{
 			const std::string Who = Cast[H].Name;
 			Match G; G.Begin(0,1); G.Coins = 9000;
-			Want(G.Hire(H,{ 462,350 }) == 0 && G.Hire(H,{ 618,350 }) < 0 && G.Towers[0].Star == H, Who + " comes once");
-			Want(!G.Upgrade(0,0) && !G.Ability(0), Who + " can't be bought better");
-			G.Build(Cannon,{ 618,350 }); G.Build(Zap,{ 700,350 }); for (int I = 0; I < 5; ++I) { G.Upgrade(1,0); G.Upgrade(2,0); }
+			Want(G.Hire((H+1)%Heroes,{ 600,300 }) == 0 && G.Hire(H,{ 462,350 }) == 0 && G.Towers.size() == 1 && G.Towers[0].Star == H, Who + " takes the wheel from another");
+			Want(!G.Upgrade(0,0) && !G.Ability(0) && !G.Sell(0) && G.Coins == 9000, Who + " is free, and can't be bought better or sold");
+			G.Build(Cannon,{ 618,350 }); G.Build(Zap,{ 735,350 }); for (int I = 0; I < 5; ++I) { G.Upgrade(0,0); G.Upgrade(1,0); }
+			const int D = G.Hired();
+			Want(D == G.Built() && D > 0, Who + " is last in the list");
 			G.Life = G.Full = 100000;
-			for (int W = 0; W < 24; ++W) { G.Send(); for (int S = 0; S < 4000 && G.State == Phase::Running; ++S) { G.Advance(.1); if (S == 60) { G.Use(0); G.Use(0,1); } } }
-			Want(G.Towers[0].Level > SecondTrick && G.Ability(0) && G.Ability(0,1), Who + " learns both tricks");
-			Want(G.Towers[0].Dealt > 1000, Who + " hurts somebody");
-			G.Skip(9); G.Send(); G.Advance(8); G.Towers[0].Ready = G.Towers[0].Again = 0;
-			Want(G.Use(0) && !G.Use(0) && G.Use(0,1) && !G.Use(0,1), Who + " uses both tricks");
+			for (int W = 0; W < 24; ++W) { G.Send(); for (int S = 0; S < 4000 && G.State == Phase::Running; ++S) { G.Advance(.1); if (S == 60) { G.Use(D); G.Use(D,1); } } }
+			Want(G.Hire(0,{ 600,300 }) < 0, Who + " stays once the game runs");
+			Want(G.Towers[D].Level > SecondTrick && G.Ability(D) && G.Ability(D,1), Who + " learns both tricks");
+			Want(G.Towers[D].Dealt > 1000, Who + " hurts somebody");
+			G.Skip(9); G.Send(); G.Advance(8); G.Towers[D].Ready = G.Towers[D].Again = 0;
+			Want(G.Use(D) && !G.Use(D) && G.Use(D,1) && !G.Use(D,1), Who + " uses both tricks");
+		}
+		// The driver drives: on every island, there and round what stands in the way, and through the crowd.
+		for (int M = 0; M < Maps; ++M)
+		{
+			Match G; G.Begin(M,1); G.Coins = 9000;
+			Want(G.Ground(G.Door()) == Site::Clear, std::string(Islands[M].Name) + " has room for the car");
+			G.Hire(0,G.Door());
+			unsigned Dice = 7; for (int K = 0; K < 6; ++K) Put(G,Cannon,0,0,Dice);
+			int Came = 0, Asked = 0, Near = 0; bool Dry = true, Apart = true;
+			for (int N = 0; N < 40; ++N)
+			{
+				const Point To{ 150.f + float(N*397%1200), 200.f + float(N*211%700) };
+				if (!G.Go(To)) continue;
+				++Asked;
+				const Point Aim = G.Towers.back().Goto;
+				Near += Distance(Aim,To) < 130;
+				for (int S = 0; S < 200 && G.Towers.back().bDrives; ++S)
+				{
+					G.Advance(.05);
+					Dry &= Inland(M,G.Towers.back().Pos) > -40;
+					for (const auto& T : G.Towers) if (T.Star < 0) Apart &= Distance(T.Pos,G.Towers.back().Pos) > DriveWide;
+				}
+				Came += Distance(Aim,G.Towers.back().Pos) < 8;
+			}
+			Want(Asked > 8 && Came >= Asked-1, std::string(Islands[M].Name) + ": the car gets there, " + std::to_string(Came) + " of " + std::to_string(Asked));
+			Want(Near*10 >= Asked*7, std::string(Islands[M].Name) + ": the car can go nearly anywhere, " + std::to_string(Near) + " of " + std::to_string(Asked));
+			Want(Dry, std::string(Islands[M].Name) + ": the car stays out of the sea");
+			Want(Apart, std::string(Islands[M].Name) + ": the car drives round the towers");
+		}
+		// At the wheel: whatever the player does, the car stays on land and out of the towers, and it can always get away again.
+		for (int M = 0; M < Maps; ++M)
+		{
+			Match G; G.Begin(M,1); G.Coins = 9000; G.Hire(0,G.Door());
+			unsigned Dice = 7; for (int K = 0; K < 6; ++K) Put(G,Cannon,0,0,Dice);
+			bool Dry = true, Apart = true; float Longest = 0, Still = 0, Far = 0;
+			std::mt19937 Luck(unsigned(5+M));
+			float Gas = 1, Way = 0;
+			for (int S = 0; S < 6000; ++S)
+			{
+				if (S%25 == 0) { Gas = Luck()%5 ? 1.f : -1.f; Way = float(int(Luck()%3)-1); }
+				const Point Was = G.Towers.back().Pos;
+				G.Steer(Still > 1.5f ? -1.f : Gas,Way,Luck()%4 == 0); G.Advance(.05);
+				const Point Is = G.Towers.back().Pos;
+				Far += Distance(Was,Is);
+				Still = Distance(Was,Is) < .3f ? Still+.05f : 0; Longest = std::max(Longest,Still);
+				Dry &= Inland(M,Is) > 0;
+				for (const auto& T : G.Towers) if (T.Star < 0) Apart &= Distance(T.Pos,Is) > DriveWide;
+			}
+			Want(Dry && Apart, std::string(Islands[M].Name) + ": at the wheel nobody ends in the sea or in a tower");
+			Want(Longest < 6 && Far > 15000, std::string(Islands[M].Name) + ": at the wheel nobody gets stuck, " + std::to_string(int(Far)) + " far, longest " + std::to_string(Longest));
+			G.Park(); Want(!G.Towers.back().bWheel && G.Go({ 740,545 }), "and it drives by itself again");
+		}
+		{
+			Match G; G.Begin(0,1); G.Hire(0,G.Door()); G.Only(Surfer,20); G.Advance(9);
+			const Point First = G.Pack.empty() ? Point{} : G.Pack.front().Pos;
+			const int Popped = G.Popped; float Before = 0; for (const Unit& U : G.Pack) Before += U.Health;
+			G.Towers[0].Pos = First + Point{ -160,0 }; G.Towers[0].Heading = 0; G.Go(First + Point{ 160,0 }); G.Advance(1);
+			float After = 0; for (const Unit& U : G.Pack) After += U.Health;
+			Want(After < Before || G.Popped > Popped, "the car hurts whoever it runs into");
+			Want(!G.Go({ 5,5 }), "and nobody drives into the sea");
 		}
 		for (int R = 0; R < Twisted; ++R)
 		{
@@ -134,7 +198,7 @@ namespace
 			Want(Free >= 5, std::string(Twists[R].Name) + " leaves enough towers");
 			for (int K = 0; K < Kinds; ++K) if (!G.Allows(K)) { Want(G.Build(K,{ 700,545 }) < 0, std::string(Twists[R].Name) + " keeps the others out"); break; }
 			unsigned Dice = 3; for (int K = 0; K < Kinds; ++K) if (G.Allows(K)) Put(G,K,4,0,Dice);
-			if (Twists[R].Most) Want(int(G.Towers.size()) <= Twists[R].Most, "a small crew stays small");
+			if (Twists[R].Most) Want(G.Built() <= Twists[R].Most, "a small crew stays small");
 			Want(G.Sell(0) != Twists[R].Pure, std::string(Twists[R].Name) + " sells as it should");
 			G.Coins = 0;
 			for (int I = 0; I < 6 && !G.Finished(); ++I) { G.Send(); for (int S = 0; S < 4000 && G.State == Phase::Running; ++S) G.Advance(.1); }
@@ -397,11 +461,8 @@ namespace
 			Who[J] = Star;
 			while (!G.Finished())
 			{
-				if (Star < Heroes && G.Towers.size() >= 2 && G.Hired() < 0)
-				{
-					if (G.Afford(Cast[Star].Cost)) { const int I = G.Hire(Star,Best(G,Cast[Star].Reach,P.Dice)); if (I >= 0) P.Plan.resize(std::max(P.Plan.size(),size_t(G.Towers[I].Id)+1)); }
-				}
-				if (Star == Heroes || G.Hired() >= 0 || G.Towers.size() < 2) P.Shop(G);
+				if (Star < Heroes && G.Hired() < 0) { const int I = G.Hire(Star,Best(G,Cast[Star].Reach,P.Dice)); if (I >= 0) P.Plan.resize(std::max(P.Plan.size(),size_t(G.Towers[I].Id)+1)); }
+				P.Shop(G);
 				G.Send();
 				for (int F = 0; G.State == Phase::Running; ++F)
 				{

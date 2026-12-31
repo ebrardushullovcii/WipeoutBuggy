@@ -93,7 +93,7 @@ void FTideBoard::Explain(const FPainter& P, int Type, FVector2f Foot, bool bLeft
 	const FVector2f At = bLeft ? FVector2f(Foot.X-Wide,FMath::Clamp(Foot.Y-High*.5f,112.f,955-High)) : FVector2f(Foot.X-Wide*.5f,Foot.Y-High);
 	P.Plate(EPlate::Navy,At,{Wide,High});
 	Fitted(P,Called(Type),At+FVector2f(22,13),330,EFont::Sign,31,Mustard,EAlign::Left);
-	P.Text(FString::Printf(TEXT("%d XP"),Price(Type)),At+FVector2f(Wide-22,15),EFont::Black,28,Game.Afford(Price(Type)) ? Mustard : Red,EAlign::Right);
+	if (!bHero) P.Text(FString::Printf(TEXT("%d XP"),Price(Type)),At+FVector2f(Wide-22,15),EFont::Black,28,Game.Afford(Price(Type)) ? Mustard : Red,EAlign::Right);
 	if (bHero) { P.Wrapped(UTF8_TO_TCHAR(Tide::Cast[Type-Tide::Kinds].Line),At+FVector2f(22,60),Wide-44,EFont::Bold,25,Cream,1.12f); return; }
 	const Tide::Guide& G = Tide::Guides[Type];
 	P.Wrapped(UTF8_TO_TCHAR(G.Does),At+FVector2f(22,55),Wide-44,EFont::Bold,25,Cream,1.1f);
@@ -135,8 +135,8 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	{
 		const int Type = Kinds[I];
 		const FVector2f At = Cell(I);
-		const bool bHero = Type >= Tide::Kinds, bKnown = !bHero || Known(Type-Tide::Kinds), bAllowed = bKnown && (bHero ? Game.Hired() < 0 : Game.Allows(Type));
-		const bool Can = bAllowed && !Game.Crowded() && Game.Afford(Price(Type)), bHeld = Tool == Type;
+		const bool bHero = Type >= Tide::Kinds, bHere = bHero && Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == Type-Tide::Kinds, bKnown = !bHero || Known(Type-Tide::Kinds), bAllowed = bKnown && (bHero ? bHere || !Game.Wave : Game.Allows(Type));
+		const bool Can = bAllowed && (bHero || (!Game.Crowded() && Game.Afford(Price(Type)))), bHeld = bHero ? bHere : Tool == Type;
 		const FName Id(bHero ? *FString::Printf(TEXT("Hero%d"),Type-Tide::Kinds) : *FString::Printf(TEXT("TideKit%d"),Type));
 		if (M.On(Id)) { P.FocusRing(At,Size); Shown = I; }
 		else if (Type == Fresh && FreshFor > 0) { const float Beat = 4*float(FMath::Sin(M.Now*6)); P.FocusRing(At-FVector2f(Beat,Beat),Size+FVector2f(2*Beat,2*Beat)); if (Shown < 0 && Tool < 0) Shown = I; }
@@ -146,7 +146,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		P.Standing(bHero ? FString(UTF8_TO_TCHAR(Tide::Cast[Type-Tide::Kinds].Art)) : Art(Type),At+FVector2f(5,-8),{Pic,104},bAllowed ? FLinearColor::White : FLinearColor(.25f,.27f,.33f));
 		const float X = Pic+9, Room = Wide-X-14;
 		Fitted(P,Called(Type),At+FVector2f(X,10),Room*.94f,EFont::Sign,22,C,EAlign::Left);
-		const FString Cost = !bKnown ? FString::Printf(TEXT("Win %d more"),Type-Tide::Kinds-2-Wins()) : bHero && Game.Hired() >= 0 ? FString(TEXT("One a game")) : !bAllowed ? FString(TEXT("Day off")) :
+		const FString Cost = !bKnown ? FString::Printf(TEXT("Win %d more"),Type-Tide::Kinds-2-Wins()) : bHero ? FString(bHere ? TEXT("Drives today") : Game.Wave ? TEXT("Next game") : TEXT("Free")) : !bAllowed ? FString(TEXT("Day off")) :
 			Can || Game.Crowded() ? FString::Printf(TEXT("%d XP"),Price(Type)) : FString::Printf(TEXT("%d more"),Price(Type)-Game.Coins-Game.Credit());
 		P.Fill(At+FVector2f(X,38),{Room,29},Can ? Mustard : Ink,7);
 		Fitted(P,Cost,At+FVector2f(X+Room*.5f,39),Room-10,EFont::Black,21,Can ? Ink : Cream);
@@ -389,7 +389,8 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	const FKeyName AimKey{ TEXT("T"), TEXT("RS") };
 	const bool bAims = !bHero || T.Star >= 0;
 	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{280,54},Aims[int(T.Prefer)],22,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);
-	if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(312,Down+2),{241,54},FString::Printf(TEXT("%s  +%d XP"),bHero ? TEXT("Send home") : TEXT("Sell"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);
+	if (bHero) Fitted(P,TEXT("Right click: drive there"),At+FVector2f(433,Down+16),236,EFont::ExtraBold,20,Cream);
+	else if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(312,Down+2),{241,54},FString::Printf(TEXT("Sell  +%d XP"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);
 }
 
 /** Who comes next, how many, and which kind of tower beats them. The signs are the ones on the towers. */
@@ -435,6 +436,7 @@ void FTideBoard::Tags(const FPainter& P) const
 	for (const int N : Order)
 	{
 		const Tide::Structure& A = Game.Towers[N];
+		if (bWheel && A.Star >= 0) continue; // that's you
 		const FVector2f At = Eye->Spot(A.Pos);
 		if (bMerge && Game.RecipeFor(Selected,N) >= 0) P.Star(At-FVector2f(0,92+5*FMath::Sin(Game.Time*6)),21,Mustard,Game.Time*50);
 		else if (A.Asleep <= 0 && ((Game.Ability(N) && A.Ready <= 0) || (Game.Ability(N,1) && A.Again <= 0))) P.Star(At+FVector2f(34,-76),13+2*FMath::Sin(Game.Time*7),Mustard,Game.Time*60);

@@ -246,7 +246,7 @@ namespace Tide
 	}
 	bool Match::Sell(int Index)
 	{
-		if (Finished() || !Valid(Index) || Rule().Pure) return false;
+		if (Finished() || !Valid(Index) || Rule().Pure || Towers[Index].Star >= 0) return false;
 		Coins += Towers[Index].Paid * 3 / 4;
 		const unsigned Id = Towers[Index].Id;
 		Things.erase(std::remove_if(Things.begin(), Things.end(), [Id](const Thing& X) { return X.Owner == Id; }), Things.end());

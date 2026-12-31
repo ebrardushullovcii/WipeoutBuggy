@@ -41,17 +41,25 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.15f, MergedSize = 1.18f, CarSize = 3.f, TankSize = .55f;
+	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.15f, MergedSize = 1.18f, CarSize = 2.2f, EngineLoud = 1.f, TankSize = .55f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	/** Splashes, sparks and shots, compared to a round. Up there they'd be a few pixels. */
 	static inline float ShowSize = 2.6f;
+	/** From behind the wheel everybody is close, so they and all effects come down to this share of their size from above. ATideWorld says how far down the camera is. */
+	static inline float WheelSize = .52f;
+	float Down = 0.f;
+	float Share() const { return FMath::Lerp(1.f, WheelSize, Down); }
 	/** Surfers flash and jump a little when they're hit. */
 	static inline bool bHitsShow = true;
 	/** Stars and a pop when somebody is beaten, and what abilities, heroes and bosses do. */
 	static inline bool bPopsShow = true, bTricksShow = true;
 	/** 0 to 1, for the camera: how much the ground shakes right now. */
 	float Rumble = 0.f;
+	/** The driver's car, for the camera behind it: where, which way, how fast in cm/s. False without one. */
+	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. */
+	void Veil(const FVector* From, float Dt);
+	bool Car(FVector& At, float& Yaw, float& Speed) const;
 	static inline bool bWipeouts = true, bTowerShots = true;
 
 private:
@@ -65,12 +73,18 @@ private:
 		FName Name;
 		int32 A = 0, B = 0, Merge = -1;
 		float Kick = 0.f, Special = 0.f, Yaw = 180.f, Jump = 0.f, Leap = 0.f;
+		/** A driving hero: how it steers, leans and dips right now, and the dust still to come. */
+		float Steer = 0.f, Lean = 0.f, Dip = 0.f, Pace = 0.f, Dust = 0.f, Course = 0.f;
+		/** Over an edge it flies: how high it is and how fast it goes up or down. */
+		double High = 0, Rise = 0, Ground = 0;
+		float Aloft = 0.f;
+		FQuat Slope = FQuat::Identity;
 		bool bAsleep = false;
 	};
 	struct FRiderShown
 	{
 		int32 Id = 0;
-		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Fit = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f, Health = 0.f, Hit = 0.f, Rested = 0.f;
+		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Fit = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f, Health = 0.f, Hit = 0.f, Rested = 0.f, Rammed = 0.f;
 		uint32 Seen = 0;
 		bool bNew = true;
 	};

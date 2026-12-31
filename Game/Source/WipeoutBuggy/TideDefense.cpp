@@ -56,7 +56,7 @@ namespace Tide
 		if (Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) return Site::Beach;
 		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
-		for (const auto& T : Towers) if (Distance(P,T.Pos) < (T.Merge >= 0 ? 120 : 97)) return Site::Occupied; // a merged one is bigger
+		for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < (T.Merge >= 0 ? 120 : 97)) return Site::Occupied; // a merged one is bigger
 		return Site::Clear;
 	}
 	int Match::Square(Point P) const
@@ -100,10 +100,13 @@ namespace Tide
 		Structure T;
 		T.Type = Type; T.Pos = P; T.Paid = Kits[Type].Cost; T.Prefer = Kits[Type].First; T.Id = ++Ids;
 		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
-		Towers.push_back(T);
+		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
+		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;
+		Towers.insert(Towers.begin()+At,T);
+		if (H >= 0 && Distance(Towers.back().Pos,P) < DriveWide+22) Go(Towers.back().bDrives ? Towers.back().Goto : Towers.back().Pos);
 		Support();
 		EffectAt(Cue::Build,P,P,Type,.38f);
-		return int(Towers.size())-1;
+		return At;
 	}
 	bool Match::Ring()
 	{
@@ -216,6 +219,8 @@ namespace Tide
 		for (auto& FX : Effects) FX.Life -= Dt;
 		Effects.erase(std::remove_if(Effects.begin(), Effects.end(), [](const Effect& E){ return E.Life <= 0; }), Effects.end());
 		for (auto& T : Towers) T.Kick = std::max(0.f, T.Kick-Dt);
+		for (Unit& U : Pack) U.Hit -= Dt;
+		for (auto& T : Towers) if (T.Star >= 0) Drive(T,Dt);
 		if (State != Phase::Running) return;
 		WaveAge += Dt;
 		if (Sent < Total()) Release();

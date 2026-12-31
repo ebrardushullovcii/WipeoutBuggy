@@ -109,9 +109,9 @@ void AMenuTest::FillTide()
 			{ TEXT("start"), 2.f, [this] { Point("StartTide"); Press(EKeys::Gamepad_FaceButton_Bottom); }, [On] { return On() && !On()->bSetup; } },
 			{ TEXT("tool"), 1.f, Keys(EKeys::Gamepad_RightShoulder, 1), [On] { return On() && On()->Tool >= 0; } },
 			{ TEXT("move"), 1.f, Keys(EKeys::Gamepad_DPad_Down, 8), [On] { return On() && On()->bStick && On()->Cursor.Y > 500; } },
-			{ TEXT("built"), 2.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Game.Towers.size() == 1; } },
+			{ TEXT("built"), 2.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Game.Built() == 1; } },
 			{ TEXT("chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Selected == 0; } },
-			{ TEXT("upgrade"), 1.f, [this, On] { if (On()) On()->Game.Coins += 500; Press(EKeys::Gamepad_LeftShoulder); }, [On] { return On() && On()->Game.Towers.size() && On()->Game.Towers[0].A == 1; } },
+			{ TEXT("upgrade"), 1.f, [this, On] { if (On()) On()->Game.Coins += 500; Press(EKeys::Gamepad_LeftShoulder); }, [On] { return On() && On()->Game.Built() && On()->Game.Towers[0].A == 1; } },
 			{ TEXT("wave"), 2.f, Keys(EKeys::Gamepad_Special_Right, 1), [On] { return On() && On()->Game.State == Tide::Phase::Running; } },
 			{ TEXT("fast"), 1.f, Keys(EKeys::Gamepad_LeftThumbstick, 1), [On] { return On() && On()->Speed == 2; } },
 			{ TEXT("nothing_chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Right, 1), [On] { return On() && On()->Selected < 0; } },
@@ -141,7 +141,7 @@ void AMenuTest::FillTide()
 			Press(EKeys::LeftMouseButton);
 		});
 	};
-	const auto Count = [this,Open](int N) { return TFunction<bool()>([this,Open,N] { return Open() && int(Menu->Defense->Game.Towers.size()) == N; }); };
+	const auto Count = [this,Open](int N) { return TFunction<bool()>([this,Open,N] { return Open() && Menu->Defense->Game.Built() == N; }); };
 	Stops = {
 		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title && Menu->Spots.MiddleOf("Modes").X>0; } },
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
@@ -152,14 +152,14 @@ void AMenuTest::FillTide()
 		{ TEXT("cannon"), 1.3f, Click(385,365), Count(1) },
 		{ TEXT("wave"), 2.3f, Tap("Send"), [this,Open] { return Open() && Menu->Defense->Game.State == Tide::Phase::Running; } },
 		{ TEXT("panel"), .8f, Click(385,365), [this,Open] { return Open() && Menu->Defense->Selected == 0; } },
-		{ TEXT("shoot"), 2.3f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::Q); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() && Menu->Defense->Game.Towers[0].A == 3; } },
+		{ TEXT("shoot"), 2.3f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::Q); }, [this,Open] { return Open() && Menu->Defense->Game.Built() && Menu->Defense->Game.Towers[0].A == 3; } },
 		{ TEXT("tray"), .7f, Tap("Clear"), Count(1) },
 		{ TEXT("zap"), .7f, Tap("TideKit3"), Count(1) },
 		{ TEXT("lightning"), 2.5f, Click(591,350), Count(2) },
 		{ TEXT("second"), .7f, Click(591,350), [this,Open] { return Open() && Menu->Defense->Selected == 1; } },
-		{ TEXT("power"), 5.8f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::E); Press(EKeys::Tab); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() == 2 && Menu->Defense->Game.Towers[1].B == 3; } },
+		{ TEXT("power"), 5.8f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::E); Press(EKeys::Tab); }, [this,Open] { return Open() && Menu->Defense->Game.Built() == 2 && Menu->Defense->Game.Towers[1].B == 3; } },
 		{ TEXT("merge"), 1.f, [this] { Press(EKeys::M); }, Count(2) },
-		{ TEXT("eel"), 3.f, Click(385,365), [this,Open] { return Open() && Menu->Defense->Game.Towers.size()==1 && Menu->Defense->Game.Towers[0].Merge==2; } },
+		{ TEXT("eel"), 3.f, Click(385,365), [this,Open] { return Open() && Menu->Defense->Game.Built()==1 && Menu->Defense->Game.Towers[0].Merge==2; } },
 		{ TEXT("speed"), 3.f, [this] { Press(EKeys::Tab); }, Count(1) },
 		{ TEXT("shore"), 4.f, Tap("Clear"), Count(1) }
 	};
@@ -188,7 +188,7 @@ void AMenuTest::FillTideTrip()
 		{ TEXT("there"), 6.f, [] {}, [this, In] { return In() && Menu->Defense->bSetup; } },
 		{ TEXT("start"), 3.f, Go("StartTide"), [this, In] { return In() && !Menu->Defense->bSetup; } },
 		{ TEXT("pick"), 2.f, [this] { Point("TideKit0"); Press(EKeys::Enter); }, [this, In] { return In() && Menu->Defense->Tool >= 0; } },
-		{ TEXT("built"), 4.f, Click(385, 365), [this, In] { return In() && Menu->Defense->Game.Towers.size() == 1; } },
+		{ TEXT("built"), 4.f, Click(385, 365), [this, In] { return In() && Menu->Defense->Game.Built() == 1; } },
 		{ TEXT("ask"), 1.f, [this] { Press(EKeys::Escape); }, [this] { return Menu->bAsking; } },
 		{ TEXT("islands_again"), 3.f, [this] { if (Menu->bAsking) Menu->Answer(true); }, [this, In] { return In() && Menu->Defense->bSetup; } },
 		{ TEXT("never_home"), 600.f, [this] { Press(EKeys::Escape); }, [] { return false; } }
@@ -228,7 +228,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		if (!D || D->bSetup || D->Game.Finished() || Typing.Num()) return;
 		const Tide::Match& G = D->Game;
 		if (D->Speed < 3) { Press(EKeys::Tab); return; }
-		const int Now = int(G.Towers.size()), Want = !bWin ? 1 : G.Wave < 3 ? 3 : G.Wave < 6 ? 5 : G.Wave < 10 ? 7 : 10;
+		const int Now = G.Built(), Want = !bWin ? 1 : G.Wave < 3 ? 3 : G.Wave < 6 ? 5 : G.Wave < 10 ? 7 : 10;
 		if (Now < Want)
 		{
 			const FPlan& Next = Plan[Now];
@@ -262,7 +262,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		const FTideBoard* D = Board();
 		return D && D->Game.State == Tide::Phase::Running && D->Game.Wave == Wave && D->Game.WaveAge > Seconds;
 	}); };
-	const auto Fresh = [Board] { const FTideBoard* D = Board(); return D && !D->bSetup && D->Game.State == Tide::Phase::Ready && D->Game.Wave == 0 && D->Game.Towers.empty() && D->Game.Life == D->Game.Full; };
+	const auto Fresh = [Board] { const FTideBoard* D = Board(); return D && !D->bSetup && D->Game.State == Tide::Phase::Ready && D->Game.Wave == 0 && D->Game.Built() == 0 && D->Game.Life == D->Game.Full; };
 	Stops = {
 		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; }, false },
 		{ TEXT("modes"), 1.f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; }, false },
@@ -330,7 +330,7 @@ void AMenuTest::FillTideFilm()
 			Tide::Match& G = D->Game;
 			static const int Kinds[] = { Tide::Cannon, Tide::Zap, Tide::Ice, Tide::Light, Tide::Fan, Tide::Guard, Tide::Ramp, Tide::Shirt, Tide::Signpost, Tide::Decoy, Tide::Urchin, Tide::Crab, Tide::Whirlpool, Tide::Volume };
 			G.Coins = 100000;
-			int N = int(G.Towers.size());
+			int N = G.Built();
 			for (int J = 0; J < 4000 && N < Most; ++J)
 			{
 				const Tide::Point P{ 130.f + float(J * 397 % 1220), 190.f + float(J * 211 % 720) };
@@ -338,7 +338,7 @@ void AMenuTest::FillTideFilm()
 				bool bRoom = true;
 				for (const auto& T : G.Towers) bRoom &= Tide::Distance(T.Pos, P) > 118;
 				if (!bRoom) continue;
-				const int I = N == 6 ? G.Hire(Star, P) : G.Build(Kinds[N % UE_ARRAY_COUNT(Kinds)], P);
+				const int I = N == 6 ? (G.Wave ? G.Hired() : G.Hire(Star, P)) : G.Build(Kinds[N % UE_ARRAY_COUNT(Kinds)], P);
 				if (I < 0) continue;
 				if (G.Towers[I].Star >= 0) G.Towers[I].Level = 9;
 				else (N % 2 ? G.Towers[I].B : G.Towers[I].A) = 4 + N % 3;
@@ -420,6 +420,45 @@ void AMenuTest::FillTideFilm()
 			for (int32 I = 0; I < 3; ++I) Stops.Add({ TEXT("wash"), .5f, [] {}, Yes });
 			return;
 		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideWheel")))
+		{
+			// At the wheel: from above into the car, after the crowd with the player's own keys, a jump off a terrace, and up again. Also with -UseFixedTimeStep -FPS=15.
+			FTideBoard::bAll = true;
+			int32 Wave = 9, Pictures = 24;
+			FParse::Value(FCommandLine::Get(), TEXT("TideWave="), Wave);
+			FParse::Value(FCommandLine::Get(), TEXT("TidePictures="), Pictures);
+			const auto Hunt = [Board]
+			{
+				FTideBoard* D = Board();
+				const int H = D ? D->Game.Hired() : -1;
+				if (H < 0) return;
+				const Tide::Structure& T = D->Game.Towers[H];
+				const Tide::Unit* Next = nullptr;
+				float Best = 1.e9f;
+				for (const Tide::Unit& U : D->Game.Pack) if (!U.Away() && !U.Aloft() && U.Hit <= 0) if (const float Far = Tide::Distance(U.Pos, T.Pos); Far < Best) { Best = Far; Next = &U; }
+				const Tide::Point To = Next ? Next->Pos : Tide::Point{ 740, 545 };
+				const float Off = FMath::FindDeltaAngleRadians(T.Heading, FMath::Atan2(To.Y - T.Pos.Y, To.X - T.Pos.X));
+				D->Pressed.Reset();
+				D->Pressed.Add(EKeys::W);
+				if (FMath::Abs(Off) > .12f) D->Pressed.Add(Off > 0 ? EKeys::D : EKeys::A);
+				if (FMath::Abs(Off) < .3f && Best > 150) D->Pressed.Add(EKeys::LeftShift);
+			};
+			const auto Drives = [Board] { return Board() && Board()->bWheel; };
+			Stops = {
+				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("free"), .5f, [] {}, [Board] { return Board() && Board()->Game.Hired() >= 0 && Board()->Bare(); } },
+				{ TEXT("crew"), 1.f, Crew(8, 0, Wave, 1.f), Yes, false },
+				{ TEXT("send"), .5f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
+				{ TEXT("on"), .2f, On(9), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
+				{ TEXT("jump"), .3f, [this, Board] { if (auto* D = Board()) D->bPaused = false; Press(EKeys::B); }, Drives },
+				{ TEXT("down"), .3f, Hunt, Drives }
+			};
+			for (int32 I = 0; I < Pictures; ++I) Stops.Add({ TEXT("drive"), .27f, Hunt, Drives });
+			Stops.Add({ TEXT("up"), .3f, [this] { Press(EKeys::B); }, [Board] { return Board() && !Board()->bWheel; } });
+			Stops.Add({ TEXT("above"), .8f, [] {}, Yes });
+			return;
+		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideBusy")))
 		{
 			// What has to stay readable: wave 38 with merged towers close together, and every card of the tray and beside a tower.
@@ -456,7 +495,7 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("second"), 1.f, [Board] { if (auto* D = Board()) D->Meet(); }, [Board] { return Board() && Board()->Open(Tide::Ice) && !Board()->Open(Tide::Zap); } },
 				{ TEXT("square"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Pick(Tide::Cannon); D->Cursor = { 790, 635 }; } }, [Board] { return Board() && Board()->Aimed().X == 775; } },
 				{ TEXT("placing"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Pick(Tide::Cannon); D->Cursor = { 760, 372 }; } }, [Board] { return Board() && Board()->Tool == 0; } },
-				{ TEXT("undo"), 1.f, [this, Board] { if (auto* D = Board()) { D->Place(*Menu); if (D->Game.Towers.size() != 1) D->Tool = 99; else Press(EKeys::Z); } }, [Board] { return Board() && Board()->Game.Towers.empty() && Board()->Tool < 0 && Board()->Game.Coins >= 200; } }
+				{ TEXT("undo"), 1.f, [this, Board] { if (auto* D = Board()) { D->Place(*Menu); if (D->Game.Built() != 1) D->Tool = 99; else Press(EKeys::Z); } }, [Board] { return Board() && Board()->Game.Built() == 0 && Board()->Tool < 0 && Board()->Game.Coins >= 200; } }
 			};
 			return;
 		}

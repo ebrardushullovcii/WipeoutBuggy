@@ -63,6 +63,8 @@ public:
 	/** So many health bars at once. The toughest keep theirs. */
 	static inline int32 MostBars = 8;
 	static inline float Shakes = 1.f;
+	/** The camera behind the driver's car: how far behind and above in metres, and how wide it sees. */
+	static inline float BehindBy = 23.f, AboveBy = 11.f, WheelFov = 74.f;
 	/** A low sun makes long shadows, and those make everything look solid. Degrees above the sea, 0 keeps the map's own, and degrees to turn it. Then how bright it and the sky are. */
 	static inline float SunHigh = 30.f, SunTurn = 0.f, SunPart = 1.25f, SkyPart = .7f;
 
@@ -90,6 +92,10 @@ private:
 	int32 FramedFor = -1;
 	/** The mouse wheel brings the camera nearer to what is under the mouse, and back. */
 	void Approach(FTideBoard& Board);
+	/** Down behind the car while the player drives, and up again. 0 is above the island, 1 behind the car. */
+	void Follow(bool bWheel, float Dt);
+	float Down = 0, Swing = 0, Wider = 0;
+	FVector Behind = FVector::ZeroVector;
 	float Closer = 1;
 	FVector Aside = FVector::ZeroVector;
 	FVector4f Framed = FVector4f(0, 0, 0, 0);

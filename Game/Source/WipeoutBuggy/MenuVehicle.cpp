@@ -16,6 +16,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
+#include "EngineSound.h"
 #include "Misc/App.h"
 #include "NewCarLooks.h"
 #include "UObject/StrongObjectPtr.h"
@@ -69,6 +70,29 @@ struct FMenuVehicle
 		Model->Driver->TickAnimation(.1f, false);
 		Model->Driver->RefreshBoneTransforms();
 		return Model;
+	}
+
+	static void Roll(ABuggyPawn& C, float Speed, float Steer, float Lean, float Dip, float Loud, float Dt)
+	{
+		const float Droop = C.Tuning().TravelDown * 100.f;
+		C.State.SteerAngle = Steer;
+		for (int32 i = 0; i < 4; ++i)
+		{
+			// The body leans, so the wheels stay on the ground by going the other way.
+			C.State.Wheels[i].Lift = FMath::Max(Droop + (i % 2 ? -Lean : Lean) + (i < 2 ? Dip : -Dip), 0.f);
+			C.State.Wheels[i].SpinSpeed = Speed * 100.f / FMath::Max(C.Shape->Radius[i], 10.f);
+		}
+		C.MoveParts(Dt);
+		C.Driver->TickAnimation(Dt, false);
+		C.Driver->RefreshBoneTransforms();
+		UEngineSound& E = *C.Sound;
+		if (Loud > 0.f && !E.IsPlaying()) { E.bAllowSpatialization = false; E.UseVoice(FCarVoice::Of(C.Shape->Name)); E.Start(); }
+		const float Fast = FMath::Clamp(Speed / 40.f, 0.f, 1.f);
+		E.Volume = Loud * (.16f + .84f * Fast);
+		E.Pitch = C.Shape->EnginePitch;
+		E.Rpm = FMath::FInterpTo(E.Rpm.load(), .18f + .5f * FMath::Fmod(Fast * .999f * 3.f, 1.f) + .32f * Fast, Dt, 7.f);
+		E.Load = Fast > .04f ? 1.f : 0.f;
+		E.Skid = FMath::Clamp((FMath::Abs(Steer) - 12.f) / 18.f, 0.f, 1.f) * Fast;
 	}
 
 	void Sit(UWorld* World)
@@ -166,6 +190,7 @@ struct FMenuVehicle
 	}
 };
 
+void FShownCar::Roll(ABuggyPawn& Car, float Speed, float Steer, float Lean, float Dip, float Loud, float Dt) { FMenuVehicle::Roll(Car, Speed, Steer, Lean, Dip, Loud, Dt); }
 ABuggyPawn* FShownCar::Make(UWorld* World, FName Car, FName Driver, const FTransform& Stand)
 {
 	ABuggyPawn* Model = FMenuVehicle::Make(World, Car, Driver, Stand);
@@ -177,6 +202,7 @@ ABuggyPawn* FShownCar::Make(UWorld* World, FName Car, FName Driver, const FTrans
 	return Model;
 }
 #else
+void FShownCar::Roll(ABuggyPawn&, float, float, float, float, float, float) {}
 ABuggyPawn* FShownCar::Make(UWorld*, FName, FName, const FTransform&) { return nullptr; }
 #endif
 

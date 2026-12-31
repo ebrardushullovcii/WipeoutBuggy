@@ -173,6 +173,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		if (Menus->IsOpen())
 		{
 			bDrag = false;
+			if (Menus->AtWheel() && Args.Event != IE_Repeat && (bDown || Args.Event == IE_Released)) Menus->Hold(Args.Key, bDown);
 			if (bDown || Args.Event == IE_Repeat) Menus->Press(Args.Key, Args.Event == IE_Repeat);
 			// Sticks still have to reach the engine, or nobody could ask where they are.
 			return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;

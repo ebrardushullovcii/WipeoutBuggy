@@ -61,6 +61,9 @@ public:
 	/** While a menu is open it gets every key, and the round's own signs are hidden. */
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Tower Defense in its own level: the page lies over the real island, and the world goes on. */
+	/** The tower defense mode's car has the player at the wheel, so keys can be held. */
+	bool AtWheel() const;
+	void Hold(FKey Key, bool bDown);
 	bool ShowsIsland() const;
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Modes || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }

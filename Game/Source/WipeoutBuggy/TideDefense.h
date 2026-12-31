@@ -122,6 +122,15 @@ namespace Tide
 		int Kills = 0, Caught = 0;
 		// A hero: which of Cast, whose tricks (Kevin borrows them), level and how far to the next.
 		int Star = -1, Role = -1, Level = 0, Learned = 0;
+		/** The corners still to come on the way there. */
+		std::vector<Point> Turns;
+		// A hero drives: where to, which way the car points (radians on the board) and how fast it goes.
+		Point Goto;
+		float Heading = 3.14159f, Pace = 0;
+		bool bDrives = false;
+		/** The player is at the wheel: gas and brake, left and right from -1 to 1, and the boost with what is left of it. Course is where the car slides to while its nose already points elsewhere. */
+		bool bWheel = false, bBoost = false;
+		float Gas = 0, Turn = 0, Fuel = 1, Course = 3.14159f, Bump = 0;
 		float Again = 0; // Counts down to the second ability, like Ready to the first.
 		int Needs() const { return Level >= TopLevel ? 0 : 60 * Level; }
 		float Dealt = 0;
@@ -165,6 +174,8 @@ namespace Tide
 		// Down is a twin waiting for the other, Under a dive, Soft a moment in which everything hurts more, Side a borrowed shirt.
 		float Down = 0, Under = 0, Soft = 0, Side = 0, SideHit = 0, Beat = 0, Lost = 0;
 		int Stage = 0, Ring = 0, Purse = 0, Throws = 0;
+		/** Seconds until the hero's car can hit this one again. */
+		float Hit = 0;
 		int Iced = 0, Boxed = 0, Worn = 0, Team = 0; // Iced 1 takes double damage, 2 also bursts. Team is what the shirt can do: 1 pompoms, 2 hand-me-downs, 4 trophies.
 		unsigned Struck = 0;
 		float SideFull = 0;
@@ -187,10 +198,12 @@ namespace Tide
 		unsigned Owner = 0, Id = 0;
 	};
 	struct Late { int Type; float Along; int Way; };
-	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save };
+	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram };
+	/** A hero's car: pixels a second at full speed, and how far from its middle it hits people. */
+	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1; bool Invincible = false; unsigned Gifts = 0; };
+	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1; bool Invincible = false; unsigned Gifts = 0; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
 	{
@@ -221,7 +234,7 @@ namespace Tide
 		/** The life ring has been used. */
 		bool Spent = false;
 		bool Allows(int Type) const { return !(Banned >> Type & 1); }
-		bool Crowded() const { return Rule().Most && int(Towers.size()) >= Rule().Most; }
+		bool Crowded() const { return Rule().Most && int(Towers.size()) - (Hired() >= 0 ? 1 : 0) >= Rule().Most; }
 		/** What 1 XP is worth in this game. */
 		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay; }
 		bool Send();
@@ -246,8 +259,21 @@ namespace Tide
 		// The ability of a tower that has earned one, or nothing.
 		const Rung* Ability(int Index, int Slot = 0) const;
 		bool Use(int Index, int Slot = 0);
-		/** Puts a hero on the island. Only one at a time. */
+		/** Puts a hero on the island, for free: you come with a driver. Only one a game, but until the first wave another one may take over. */
 		int Hire(int Which, Point P);
+		/** Sends the hero there, over grass and road alike, straight through whoever is in the way. False without one or for a place in the sea. */
+		bool Go(Point P);
+		/** The player drives the hero's car, until Park. */
+		void Steer(float Gas, float Turn, bool bBoost);
+		void Park();
+		/** Whether the car may be there: on land, and in nothing. */
+		bool Rolls(Point P) const;
+		/** Open ground close to the tank, where the driver waits at first. */
+		Point Door() const;
+		/** The way a car takes from here to there, round water and towers. Ends as close as it can get. */
+		std::vector<Point> Route(Point From, Point To) const;
+		/** Towers that stand here, without the driver. The driver is always the last in the list. */
+		int Built() const { return int(Towers.size()) - (Hired() >= 0 ? 1 : 0); }
 		int Hired() const { for (size_t I = 0; I < Towers.size(); ++I) if (Towers[I].Star >= 0) return int(I); return -1; }
 		bool Afford(int Price) const { return Coins + Credit() >= Price; }
 		int Credit() const;
@@ -298,6 +324,7 @@ namespace Tide
 		bool Rescue(Unit& U);
 		// TideHeroes.cpp
 		bool Encore(Structure& T, int Slot);
+		void Drive(Structure& T, float Dt);
 		bool Shine(Structure& T);
 		void Teach(Structure& T, int Points);
 		float Feast = 0;

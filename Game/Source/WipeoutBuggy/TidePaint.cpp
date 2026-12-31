@@ -637,19 +637,19 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 	if (Page == 2)
 	{
 		P.Text(TEXT("Heroes"),{Left+210,30},EFont::Sign,45,Mustard,EAlign::Center);
-		P.Text(Game.Hired() >= 0 ? TEXT("Yours is already here") : TEXT("One for each game"),{Left+210,86},EFont::Bold,25,Cream,EAlign::Center);
+		P.Text(Game.Wave ? TEXT("Yours is out there already") : TEXT("Who drives for you today?"),{Left+210,86},EFont::Bold,25,Cream,EAlign::Center);
 		for (int I = 0; I < Tide::Heroes; ++I)
 		{
 			const Tide::Hero& H = Tide::Cast[I];
 			const FVector2f Pos(Left+21,126+I*88), Size(377,82);
 			const FName Id(*FString::Printf(TEXT("Hero%d"),I));
-			const bool bKnown = Known(I), Can = bKnown && Game.Hired() < 0 && !Game.Crowded() && Game.Afford(H.Cost);
+			const bool bKnown = Known(I), bHere = Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == I, Can = bKnown && (bHere || !Game.Wave);
 			if (M.On(Id)) P.FocusRing(Pos,Size);
-			P.Plate(Tool == Tide::Kinds+I ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
+			P.Plate(bHere ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
 			P.Standing(UTF8_TO_TCHAR(H.Art),Pos+FVector2f(12,6),{84,70},bKnown ? FLinearColor::White : FLinearColor(.12f,.14f,.19f));
 			const FLinearColor C = Can ? Ink : Cream;
 			Fitted(P,UTF8_TO_TCHAR(H.Name),Pos+FVector2f(108,11),250,EFont::Sign,25,C,EAlign::Left);
-			P.Text(bKnown ? FString::Printf(TEXT("%d XP"),H.Cost) : FString::Printf(TEXT("Win on %d more"),I-2-Wins()),Pos+FVector2f(108,42),EFont::Black,24,C);
+			P.Text(bKnown ? FString(bHere ? TEXT("Drives today") : TEXT("Free")) : FString::Printf(TEXT("Win on %d more"),I-2-Wins()),Pos+FVector2f(108,42),EFont::Black,24,C);
 			M.Add(Id,Pos,Size,[this,&M,I] { Pick(Tide::Kinds+I); Grabbed = M.MouseAt; },true);
 		}
 		More();
@@ -707,7 +707,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;
-	if (!Over) M.Add("Island",bLow ? FVector2f(0,113) : FVector2f(X+35,113),bLow ? FVector2f(M.W,Rim-119) : FVector2f(1410,848),[this,&M] { PointAt(M); Place(M); },true);
+	if (!Over) M.Add("Island",bLow ? FVector2f(0,113) : FVector2f(X+35,113),bLow ? FVector2f(M.W,Rim-119) : FVector2f(1410,848),[this,&M] { if (bWheel) return; PointAt(M); Place(M); },true);
 	// The real level has everything along the top, from edge to edge.
 	const float X0 = bLow ? 0.f : X;
 	const auto Bar = [this,&M,&P,X0,Over](FName Id, float Start, float Width, EPlate Kind, const FString& Words, TFunction<void()> Act)
@@ -723,8 +723,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	Fitted(P,FString::Printf(TEXT("%s XP"),*Number(Game.Coins)),Purse+FVector2f(PurseWide-20,12),PurseWide-190,EFont::Black,41,Mustard,EAlign::Right);
 	const float End = M.W-20;
 	if (bLow && !Over) Wave(M,P,{532,15},{FMath::Min(End-650-544,830.f),86});
-	Bar("Fast",bLow ? End-638 : 671,bLow ? 92 : 125,EPlate::Navy,FString::Printf(TEXT("%dx"),Speed),[this] { Speed=Speed%3+1; });
-	Bar("Auto",bLow ? End-536 : 814,bLow ? 172 : 197,bAuto?EPlate::Teal:EPlate::Navy,bAuto?TEXT("Auto on"):TEXT("Auto off"),[this] { bAuto=!bAuto; });
+	if (!bWheel) Bar("Fast",bLow ? End-638 : 671,bLow ? 92 : 125,EPlate::Navy,FString::Printf(TEXT("%dx"),Speed),[this] { Speed=Speed%3+1; });
+	if (!bWheel) Bar("Auto",bLow ? End-536 : 814,bLow ? 172 : 197,bAuto?EPlate::Teal:EPlate::Navy,bAuto?TEXT("Auto on"):TEXT("Auto off"),[this] { bAuto=!bAuto; });
 	if (!Over && Undone.Num() && Game.State == Tide::Phase::Ready)
 	{
 		const FKeyName Back_{ TEXT("Z"), TEXT("LT") };
@@ -733,15 +733,16 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	const bool Ready = Game.State == Tide::Phase::Ready;
 	const FString Go = Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
 	// The very first steps come before anything else there is to say, with a ring around what to press.
-	const int First = Game.Wave || Tool >= 0 || Toast > 0 || Over ? 0 : Game.Towers.empty() ? 1 : Ready && Selected < 0 ? 2 : 0;
+	const int First = Game.Wave || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
 	const float Beat = 5*float(FMath::Sin(M.Now*5));
 	if (First == 2) P.FocusRing({(bLow ? End-352 : X+1030)-Beat,19-Beat},{(bLow ? 352 : 419)+2*Beat,78+2*Beat});
 	Bar("Send",bLow ? End-352 : 1030,bLow ? 352 : 419,EPlate::Mustard,Go,[this,&M] { Launch(M); });
-	if (bLow && !Over) Tray(M,P);
+	if (bLow && !Over && !bWheel) Tray(M,P);
+	if (bWheel && !Over) WheelHud(M,P);
 	// In the real level this line only comes when there is something to say, just above the towers.
 	const float LX = bLow ? M.W*.5f-509 : X+25, LY = bLow ? Rim-98 : 973;
-	const bool bCardUp = Card >= 0 && !First && Toast <= 0 && Tool < 0 && !Over;
-	const bool bSays = !bLow || (!bCovered && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
+	const bool bCardUp = Card >= 0 && !bWheel && !First && Toast <= 0 && Tool < 0 && !Over;
+	const bool bSays = bWheel ? Toast > 0 : !bLow || (!bCovered && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
 	if (bSays) P.Plate(EPlate::Navy,{LX,LY},{1018,88});
 	const auto& Set = Game.Next();
 	const FString Words = First == 1 ? FString(bLow ? TEXT("Pick a tower below") : TEXT("Pick a tower on the right")) : First == 2 ? FString(TEXT("Now start the wave")) : Toast > 0 ? Message : Tool >= 0 ? FString(TEXT("Place ")) + Called(Tool) :
@@ -813,6 +814,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
 		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
 		else M.Button(P,"Horn",Game.Charge>=30?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=30?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/30"),Game.Charge),bLow ? 25 : 29,[this] { if (!Game.Ring()) Tell(TEXT("Pop 30 riders, then send the sea back!")); },nullptr,true);
+		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		Warn(M,P,X); ShowRing(P,X);
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
