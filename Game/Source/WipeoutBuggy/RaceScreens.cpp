@@ -119,7 +119,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 			P.Layer = Q.Layer;
 		}
 	}
-	else if (Race->GetDoneAge() > 1.2f) Result(P);
+	else if (Race->GetDoneAge() > 1.2f && !Fingers::Used()) Result(P);
 	if (FShaderPrep::HoldsRace())
 	{
 		// Behind this the graphics card gets ready for the race.
@@ -129,6 +129,22 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	}
 	if (FGameSettings::Live.bFrames && !IsModal())
 		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
+	const bool bResult = Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > 1.2f, bStopped = Owner.IsValid() && Owner->IsStopped();
+	Sheet = FPhoneSheet();
+	if (Fingers::Used() && (Settings.IsOpen() || bStopped || bResult))
+	{
+		int32 VX = 0, VY = 0; if (Owner.IsValid()) Owner->GetViewportSize(VX, VY);
+		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 1080.f : bStopped ? 820.f : 1000.f, Settings.IsOpen() ? 1920.f : 1400.f);
+		SRaceScreens* Self = const_cast<SRaceScreens*>(this);
+		const FVector2f Full(W, H);
+		FPainter Q = Sheet.Painter(P);
+		Self->W = Sheet.Size.X; Self->H = Sheet.Size.Y;
+		if (Settings.IsOpen()) Settings.Paint(Q, W, H, Dt); else if (bStopped) Pause(Q); else Result(Q);
+		Self->W = Full.X; Self->H = Full.Y;
+		FPhoneSheet::Done();
+		Spots.End();
+		return Q.Layer + 1;
+	}
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();
@@ -561,7 +577,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 	P.Rope(W * .5f - 150, 40); P.Rope(W * .5f + 140, 40);
 	P.Plate(EPlate::Navy, { W * .5f - 330, 40 }, { 660, 156 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
-	P.Text(Owner.IsValid() && Owner->LostPad() ? TEXT("Gamepad lost. Reconnect or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
+	P.Text(Owner.IsValid() && Owner->LostPad() ? Fingers::Has() ? TEXT("Gamepad lost. Your fingers can drive too.") : TEXT("Gamepad lost. Reconnect or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
 	SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };
@@ -576,17 +592,18 @@ void SRaceScreens::Pause(const FPainter& P) const
 		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", TEXT("Back to maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
 	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
-	float Y = bAsk ? 538.f : 280.f;
+	const bool bTouch = Fingers::Used();
+	float Y = bAsk ? 538.f : bTouch ? 230.f : 280.f;
 	for (const FButton& B : Buttons)
 	{
-		const FVector2f At(W * .5f - 260, Y), Size(520, 100);
+		const FVector2f At(W * .5f - 260, Y), Size(520, bTouch ? 112 : 100);
 		if (Spots.Is(B.Id)) P.FocusRing(At, Size);
 		P.Plate(B.Kind, At, Size);
 		P.Text(B.Text, At + FVector2f(260, 27), EFont::Sign, 38, B.Kind == EPlate::Mustard ? Ink : Cream, EAlign::Center);
 		Spots.Add({ B.Id, At, Size, B.Act });
 		Y += 128;
 	}
-	if (!bAsk) Controls(P, { W * .5f + 310, 240 }, .9f);
+	if (!bAsk && !bTouch) Controls(P, { W * .5f + 310, 240 }, .9f);
 }
 
 /** How to race, with the player's own keys. As big as art/screens/controls-sign.html, which used to be here as a picture and only knew the first ones. */
@@ -743,6 +760,7 @@ void SRaceScreens::Step(FVector2f D) { if (Settings.IsOpen()) { Settings.Step(D)
 
 void SRaceScreens::MouseMoved(FVector2f At)
 {
+	At = Sheet.Point(At);
 	MouseAt = At;
 	if (Settings.IsOpen()) { Settings.MouseMoved(At); return; }
 	const FName Was = Spots.Current;
