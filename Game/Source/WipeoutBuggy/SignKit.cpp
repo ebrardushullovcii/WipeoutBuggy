@@ -326,7 +326,7 @@ namespace Sign
 	{
 		if (Size.X <= 0.f || Size.Y <= 0.f) return;
 		++Layer;
-		if (At.IsZero() && Size == Page && Round <= 0.f) { FillSame({ -Over.Left, -Over.Top }, Size + FVector2f(Over.Left + Over.Right, Over.Top + Over.Bottom), Color); return; }
+		if (At.IsZero() && Size == SheetSize && Round <= 0.f) { FillSame({ -SheetRim.Left, -SheetRim.Top }, Size + FVector2f(SheetRim.Left + SheetRim.Right, SheetRim.Top + SheetRim.Bottom), Color); return; }
 		FillSame(At, Size, Color, Round);
 	}
 

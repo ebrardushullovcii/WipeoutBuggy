@@ -26,11 +26,11 @@ struct FPhoneSheet
 	{
 		Sign::FPainter P = Screen;
 		P.Geo = Screen.Geo.MakeChild(Size, FSlateLayoutTransform(Fit, At)); // a real scale, so letters stay sharp
-		Sign::Page = Size;
-		Sign::Over = FMargin(Around.Left / Fit, Around.Top / Fit, Around.Right / Fit, Around.Bottom / Fit);
+		Sign::SheetSize = Size;
+		Sign::SheetRim = FMargin(Around.Left / Fit, Around.Top / Fit, Around.Right / Fit, Around.Bottom / Fit);
 		return P;
 	}
-	static void Done() { Sign::Page = FVector2f::ZeroVector; Sign::Over = FMargin(0.f); }
+	static void Done() { Sign::SheetSize = FVector2f::ZeroVector; Sign::SheetRim = FMargin(0.f); }
 	/** From the widget's units to the page's. */
 	FVector2f Point(FVector2f Design) const { return (Design - At) / Fit; }
 
