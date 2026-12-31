@@ -2517,22 +2517,19 @@ void SRoundScreens::ConfirmPlace()
 	Fingers::Buzz(Fingers::EBuzz::Bump);
 }
 
-/** The cross and the tick beside the tower in the hand, or below it where there is no room. */
+/** The cross and the tick stay under the thumb that holds the phone, wherever the tower is. Beside the tower they were mostly in the middle, where neither thumb gets without letting go. */
 void SRoundScreens::PlaceSigns(FPainter& P)
 {
 	if (!Placing() || !bPlaced) return;
-	FVector2f Mid;
-	if (!Project(Aim.Where, Mid)) Mid = FVector2f(W * .5f, H * .45f);
-	constexpr float R = 50.f, Aside = 128.f;
-	Mid.X = FMath::Clamp(Mid.X, Aside + R + 10.f, W - Aside - R - 10.f);
-	Mid.Y = FMath::Clamp(Mid.Y - 14.f, 150.f + R, MapBottom() - R - 14.f);
+	constexpr float R = 62.f;
+	const bool bLeft = FGameSettings::Get().Num("tleft") != 0;
 	for (const int32 Way : { -1, 1 })
 	{
-		const FVector2f C = Mid + FVector2f(Way * Aside, 0.f);
+		const FVector2f C(bLeft ? R + 12.f : W - R - 12.f, MapBottom() - R - 8.f - (Way < 0 ? 2.f * R + 26.f : 0.f));
 		const FName Id = Way > 0 ? FName("PlaceYes") : FName("PlaceNo");
 		const FPainter Q = P.Faded(Way > 0 && !Aim.bOk ? .4f : 1.f);
-		Q.Circle(C, R, Way > 0 ? Green : Red, 6.f, Ink);
-		Q.Piece(Way > 0 ? TEXT("check") : TEXT("cross"), C - FVector2f(28, 28), { 56, 56 });
+		Q.Circle(C, R, Way > 0 ? Green : Red, 7.f, Ink);
+		Q.Piece(Way > 0 ? TEXT("check") : TEXT("cross"), C - FVector2f(34, 34), { 68, 68 });
 		P.Layer = Q.Layer;
 		Spots.Add({ Id, C - FVector2f(R, R), FVector2f(R, R) * 2.f, [this, Way] { if (Way > 0) ConfirmPlace(); else { Pick = NAME_None; bPlaced = false; } }, true });
 	}
