@@ -32,7 +32,7 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	if (Who) S.Size *= Who->Size; // seen from a car next to him, and not from across a map
 	FTripBoss& B = Alive.AddDefaulted_GetRef();
 	B.Id = S.Id; B.Began = Trip.News.RoundSeconds;
-	if (Who) { B.Moves = Who->Moves; B.Pace = Who->Pace; }
+	if (Who) { B.Moves = Who->Moves; B.Pace = Who->Pace; B.Lasts = Who->Lasts; }
 	if (B.Moves.IsEmpty()) B.Moves = { "Charge" };
 	S.Boss.Act = EBossAct::None;
 	Trip.Say(S.Info->DisplayName + TEXT("   /   ") + (Who ? Who->Line : FString(TEXT("Watch for the charge"))), true);

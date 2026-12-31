@@ -13,7 +13,7 @@ namespace
 	using namespace TripSettings;
 	int32 Picks[4] = {};
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
-	bool ShowTrip(UWorld* World) { return FGameModes::bShowUnfinished || OnTrip(World); }
+	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTrip(World); }
 
 	TArray<const FTripPart*> Of(ETripCard Kind)
 	{

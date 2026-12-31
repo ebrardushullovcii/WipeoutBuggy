@@ -1,31 +1,38 @@
 # Road Trip: where it stands
 
-Paused on 31 December. This is what works, what doesn't, and where to start again.
+Being worked on since the evening of 31 December, on `claude/project-thread-9mcjwf`. It isn't merged into `next`. Everything of 13.9 is in it.
 
-The mode is on the branch `claude/project-thread-9mcjwf`. The land, the Unreal test drives and the film are on `claude/project-thread-qo0ew1`, which has everything from here up to `d42b7e21`. Neither is merged into `next`.
+On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv`). F1 has five pages for it.
 
-## Broken: the browser build freezes at a chest
+## New since the pause
 
-Not fixed, and the cause isn't known yet.
+- **The freeze at the first chest is gone.** The web page asked for the unlocks before the game knew where its tables are. The list of cards then stayed empty for good: a chest without a card held the trip still, and stunts, souvenirs and rules were missing the whole time. Empty tables are read again now, and a chest with nothing in it gives a level's cards.
+- **Sound like a round.** Every land plays its own map's music, weapons go quiet while cards or the pause are up, and the driver has the first and the last word.
+- **Hits.** Driving into a crowd shakes the car, more for a whole row. A streak of hits is called out at 10, 25, 50, 100, 200, 400 and 800 and pays XP and some boost. Stars that come right after each other climb a scale. After the cards nothing hurts for 0.8 seconds, and whoever stood at the car stumbles back.
+- **The crowd no longer trembles** at 60 pictures a second.
+- **Bosses.** The surfer king is about half his old size and lasts at least 36 seconds, three times as long as the others (`Size` and `Lasts` in `data/trip_bosses.csv`). The camera looks up by up to 14 degrees at tall ones. A boss who simply stands on the car counts like his big moves now: together they take about a third of the car within 14 seconds at most. Extra tornadoes draw at most three thin jets, so Sharknado doesn't wash out the picture.
+- **Trees and houses** that hide the car turn see-through.
+- **Keys.** All trip pages follow the player's own keys and buttons. On a gamepad the cards use the buttons that chests in a round use.
 
-- A player reported it twice, early in a trip on the beach, on picking up a chest or something like it. The picture stops, the whole HUD is gone and no cards show.
-- Four trips by the robot, 7 to 10 minutes each, ran without an error or a freeze. The robot picks its cards at once, so that says nothing about a reward screen a player has to answer.
-- `harness/web/chest.js` drives without the robot and answers the cards by key. It is a first draft and hasn't shown the freeze.
+## How hard it is
 
-Two places to look at first, both only suspected:
+Test drives without anything from the shop:
 
-1. The loop at the end of `harness/web/page.js` asks for the next frame only after the current one is done. One error while painting stops the page for good, which fits a HUD that is gone. The next frame should be asked for first, and an error caught and shown.
-2. `FTripDeck::Watch` shows nothing when a chest is open but has no cards, while the trip waits for a choice. A trip should drive on by itself in that case.
+| Driver | Won | Lasted, half of them longer than | Out before 8:30 |
+|---|---|---|---|
+| average | 10 of 48 | 14 minutes | 16 of 48 |
+| good | 12 of 48 | 17 minutes | 4 of 48 |
 
-Then try the same chest in Unreal, because the second one would be in the game too.
+With so few trips a win rate can still be off by about 12 points. The king's longer fight came after these.
 
-## Also open
+The computer needs about 42 seconds for a whole trip of 20 minutes with up to a thousand people, drawing not included. So the crowd's own code isn't what makes a late trip slow.
 
-- Sharknado's pale streaks wash out the picture in a late fight.
-- The surfer king is so tall that his head is above the picture or behind his health bar.
-- The end of a trip on phones gets slow with a thousand surfers.
-- Balance from test drives without upgrades: a good driver won 2 of 6 trips, an average one 1 of 8 and lasted about 13 minutes. Nobody has checked it against a real player yet.
+## Open
+
+- What a late trip costs on a real graphics card.
+- Phones get slow in the browser with a thousand people.
+- Nobody has checked the balance against a real player.
 
 ## How to check it
 
-`harness/build/play tripkeys ..` tests the keys and screens, and `play trips .. <random|player|good> <seeds> <seconds>` plays whole trips. The commit `d42b7e21` passed the first one, and rounds and races came out the same as before the mode.
+`harness/build/play tripkeys ..` tests keys, cards, screens and hits. `play trips .. <random|player|good> <how many> <seconds>` plays whole trips, the last word is seconds of a trip. Rounds and races have to give exactly the same numbers as without the mode.
