@@ -62,7 +62,7 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 				const float L = To.Size();
 				if (L < 3000.f && L > 100.f) Worth += 5600.f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .93f) / (L + 500.f);
 			}
-			if (Home != INDEX_NONE) for (const float M : { 40.f, 90.f }) Worth += 2.5f * (Trip.Land->MixAt(FVector2D(P + F * (M * 100.f))).Main == Home);
+			if (Home != INDEX_NONE) for (const float M : { 30.f, 60.f, 100.f }) Worth += 6.f * (Trip.Land->MixAt(FVector2D(P + F * (M * 100.f))).Main == Home);
 			if (bHump && !Trip.BossId && Up.Size() > 500.f) Worth += 3.5f * FVector2f::DotProduct(Up.GetSafeNormal(), F);
 			// A boss is what everybody drives at, until he fills the bumper. Then around him.
 			if (const FSurfer* Boss = Trip.Crowd()->Find(Trip.BossId))
