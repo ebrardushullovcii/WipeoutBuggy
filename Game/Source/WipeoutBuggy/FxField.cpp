@@ -212,13 +212,23 @@ void AFxField::Advance(float Dt)
 	{
 		FFxShot& S = Shots[i];
 		S.Time += Dt;
-		if (S.Follow) S.To = S.Follow();
+		if (S.bHasTowerFlight && S.FiredBy) S.TowerFlight.Follow(*S.FiredBy, S.Look == EFxLook::Snow, S.To);
+		else if (S.Follow) S.To = S.Follow();
 		if (S.Time >= S.Flight) { ScratchLanded.Add(MoveTemp(S)); Shots.RemoveAtSwap(i, EAllowShrinking::No); }
 	}
 	for (int32 i = 0; i < ScratchLanded.Num(); ++i)
 	{
 		FFxShot& LandedShot = ScratchLanded[i];
-		if (LandedShot.Land) { const FWeaponShow::FScope Mine(LandedShot.Of, LandedShot.Show); LandedShot.Land(LandedShot.To); }
+		if (LandedShot.bHasTowerFlight && LandedShot.FiredBy)
+		{
+			const FWeaponShow::FScope Mine(LandedShot.Of, LandedShot.Show);
+			LandedShot.TowerFlight.Land(*LandedShot.FiredBy, LandedShot.Look == EFxLook::Snow, LandedShot.To);
+		}
+		else if (LandedShot.Land)
+		{
+			const FWeaponShow::FScope Mine(LandedShot.Of, LandedShot.Show);
+			LandedShot.Land(LandedShot.To);
+		}
 	}
 	ScratchLanded.Reset();
 	Puffs->Advance(Dt);

@@ -846,6 +846,8 @@ private:
 	TArray<FVector2f> AwayScratch;
 	TArray<uint8> SerialScratch;
 	TArray<FCrowdFast::FDrawPrep> DrawScratch;
+	TArray<int32> AllureOverScratch;
+	TArray<FSurfer*> AllureNearbyScratch, TrickCloseScratch;
 	double Now = 0;
 	int32 NextId = 1, AliveCount = 0, Swinging = 0;
 	FRandomStream Dice;

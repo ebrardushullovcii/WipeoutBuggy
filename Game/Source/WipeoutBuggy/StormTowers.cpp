@@ -200,19 +200,21 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		const int32 CloudCount = FMath::RoundToInt(CloudCountF);
 		const float CloudRad = Stat(N_CloudRadius, 5.f) * 100.f;
 		const float CloudDmg = Stat(N_CloudDamage);
-		TArray<FSurfer*> Near = C->Gather(Here, Stat(N_CloudReach, 54.f) * 100.f * Reach);
-		TArray<int32> Roads;
-		for (const FSurfer* S : Near) if (Roads.Num() < CloudCount) Roads.AddUnique(S->Road);
-		for (const int32 R : Roads)
+		C->Gather(Here, Stat(N_CloudReach, 54.f) * 100.f * Reach, ScratchSurfers);
+		ScratchRoads.Reset();
+		for (const FSurfer* S : ScratchSurfers) if (ScratchRoads.Num() < CloudCount) ScratchRoads.AddUnique(S->Road);
+		for (const int32 R : ScratchRoads)
 		{
-			TArray<FSurfer*> On = Near.FilterByPredicate([R](const FSurfer* S) { return !S->bDead && S->Road == R; });
-			if (On.IsEmpty()) continue;
-			const FVector At = On[Dice.RandHelper(On.Num())]->Pos;
+			ScratchRoadSurfers.Reset();
+			for (FSurfer* S : ScratchSurfers) if (!S->bDead && S->Road == R) ScratchRoadSurfers.Add(S);
+			if (ScratchRoadSurfers.IsEmpty()) continue;
+			const FVector At = ScratchRoadSurfers[Dice.RandHelper(ScratchRoadSurfers.Num())]->Pos;
 			Zap(Up(At, 2400.f), At, 75.f, Spark, 0.3f);
 			RainAt = At; RainUntil = Now + 1.1;
 			Round->Fx()->Cloud(Up(At, 2500.f));
 			Round->Fx()->Ring(At, CloudRad, Spark, 0.25f);
-			for (FSurfer* S : C->Gather(FVector2f(At.X, At.Y), CloudRad)) C->Hurt(*S, CloudDmg, Me);
+			C->Gather(FVector2f(At.X, At.Y), CloudRad, ScratchRoadSurfers);
+			for (FSurfer* S : ScratchRoadSurfers) C->Hurt(*S, CloudDmg, Me);
 			Round->Noise(N_LightningCloud, At);
 		}
 	}
@@ -222,13 +224,13 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		Charge += BatteryPerSec * Dt;
 		if (Round->QueueLeft() == 0 || C->Alive() > 200)
 		{
-			TArray<FSurfer*> Near = C->Gather(Here, Stat(N_BatteryRadius, 60.f) * 100.f);
-			Near.Sort([](const FSurfer& A, const FSurfer& B) { return A.Health > B.Health; });
-			if (Near.Num() > 5 || Near.ContainsByPredicate([](const FSurfer* S) { return S->Info->bBoss; }))
+			C->Gather(Here, Stat(N_BatteryRadius, 60.f) * 100.f, ScratchSurfers);
+			ScratchSurfers.Sort([](const FSurfer& A, const FSurfer& B) { return A.Health > B.Health; });
+			if (ScratchSurfers.Num() > 5 || ScratchSurfers.ContainsByPredicate([](const FSurfer* S) { return S->Info->bBoss; }))
 			{
 				bReleased = true;
 				int32 Shown = 0;
-				for (FSurfer* S : Near)
+				for (FSurfer* S : ScratchSurfers)
 				{
 					if (Charge <= 0.f) break;
 					if (Shown++ < 30) Zap(Muzzle(), Up(S->Pos, 80.f), 80.f, Gold, 0.6f);
@@ -245,7 +247,8 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	Kick = 1.f;
 	FVector From = Muzzle();
 	float D = Stat(N_Damage);
-	TSet<int32> Done;
+	ScratchIds.Reset();
+	TArray<int32>& Done = ScratchIds;
 	const bool bHuge = D > 600.f;
 	const float Width = (bHuge ? 110.f : 55.f) * (bWideFlash && Tier[1] >= 3 ? Stat("BoltWidth", 1.f) : 1.f);
 	const int32 Jumps = !FGameData::bSingleBolt && Tier[1] >= 3 ? 1 : FMath::RoundToInt(Stat(N_Jumps));
@@ -274,7 +277,8 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		{
 			Round->Detail("bolt_wet", At, .6f);
 			Round->Fx()->Ring(At, ShockRad * 100.f, Spark, 0.2f);
-			for (FSurfer* K : C->Gather(FVector2f(At.X, At.Y), ShockRad * 100.f)) if (K->Id != Id) C->Hurt(*K, X * ShockShare, Me);
+			C->Gather(FVector2f(At.X, At.Y), ShockRad * 100.f, ScratchSurfers);
+			for (FSurfer* K : ScratchSurfers) if (K->Id != Id) C->Hurt(*K, X * ShockShare, Me);
 		}
 		FSurfer* Next = nullptr;
 		if (j < Jumps && JumpRange > 0.f)

@@ -1006,11 +1006,10 @@ void ATowerActor::Line(const FSurfer& To, float Length, float Width, TArray<FSur
 
 int32 ATowerActor::BusiestRoad(float Within) const
 {
-	TArray<float> Sum;
-	Sum.SetNumZeroed(Round->Map().Roads.Num());
-	for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && (Exit ? Exit : this)->Site->Near[S.Road].X < Within) Sum[S.Road] += S.Health;
+	ScratchRoadSums.SetNumZeroed(Round->Map().Roads.Num(), EAllowShrinking::No);
+	for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && (Exit ? Exit : this)->Site->Near[S.Road].X < Within) ScratchRoadSums[S.Road] += S.Health;
 	int32 Best = 0;
-	for (int32 i = 1; i < Sum.Num(); ++i) if (Sum[i] > Sum[Best]) Best = i;
+	for (int32 i = 1; i < ScratchRoadSums.Num(); ++i) if (ScratchRoadSums[i] > ScratchRoadSums[Best]) Best = i;
 	return Best;
 }
 
@@ -1233,17 +1232,23 @@ void FTowerFlight::LandWater(ATowerActor& Tower, const FVector& At) const
 	Tower.Game()->Noise(N_CannonSplash, At);
 	const FVector2f Spot(At.X, At.Y);
 	// Whoever stands where it lands is hit right away, also at the tank, at a tower or in the air. The wave takes the rest.
-	TSet<int32> Hit;
 	const FSurfer* Main = K->Find(Target);
 	const bool bWave = WaveLength > 0.f && !(Main && K->InAir(*Main));
-	for (FSurfer* S : K->Gather(Spot, Radius)) { Hit.Add(S->Id); Strike(Tower, *S, S->Id == Target, FVector2f::ZeroVector); }
+	TArray<FSurfer*>& HitList = Tower.ScratchSurfers;
+	K->Gather(Spot, Radius, HitList);
 	if (bWave)
 	{
 		FRollingWave W;
 		W.Road = Road; W.From = W.At = FMath::Min(Along + 3.f, Tower.Game()->Map().Roads[Road].Length()); W.To = FMath::Max(Along - WaveLength, 0.f); W.Speed = 26.f; W.Size = WaveLength > 25.f ? 1.25f : 0.8f;
-		W.Damage = Damage; W.Push = Push; W.Wet = Wet; W.Slide = Slide; W.Tower = Tower.Index; W.Done = MoveTemp(Hit);
+		W.Damage = Damage; W.Push = Push; W.Wet = Wet; W.Slide = Slide; W.Tower = Tower.Index;
+		W.Done.Reserve(HitList.Num());
+		for (int32 i = 0; i < HitList.Num(); ++i) { FSurfer* S = HitList[i]; W.Done.Add(S->Id); Strike(Tower, *S, S->Id == Target, FVector2f::ZeroVector); }
 		Tower.Game()->Roll(W);
 		Tower.Game()->Noise(N_CannonWave, At);
+	}
+	else
+	{
+		for (int32 i = 0; i < HitList.Num(); ++i) { FSurfer* S = HitList[i]; Strike(Tower, *S, S->Id == Target, FVector2f::ZeroVector); }
 	}
 }
 
@@ -1253,8 +1258,11 @@ void FTowerFlight::LandSnow(ATowerActor& Tower, const FVector& At) const
 	Tower.Game()->Fx()->Splash(At, bGiant ? 1.6f : 0.6f, EFxLook::Snow);
 	Tower.Game()->Fx()->Ring(At, Radius, FLinearColor(0.6f, 0.9f, 1.f), 0.35f);
 	Tower.Game()->Noise(bGiant ? N_SnowballHit : N_FreezeHit, At);
-	for (FSurfer* S : K->Gather(FVector2f(At.X, At.Y), Radius))
+	TArray<FSurfer*>& HitList = Tower.ScratchSurfers;
+	K->Gather(FVector2f(At.X, At.Y), Radius, HitList);
+	for (int32 i = 0; i < HitList.Num(); ++i)
 	{
+		FSurfer* S = HitList[i];
 		if (S->Id == Target)
 		{
 			const double HitNow = K->Clock();
@@ -1268,21 +1276,21 @@ void FTowerFlight::LandSnow(ATowerActor& Tower, const FVector& At) const
 	}
 }
 
+void FTowerFlight::Follow(ATowerActor& Tower, bool bSnow, FVector& InOutTo) const
+{
+	if (const FSurfer* S = Tower.Game()->Crowd()->Find(Target)) InOutTo = S->Pos + FVector(0, 0, bSnow ? 50 : 60);
+}
+
+void FTowerFlight::Land(ATowerActor& Tower, bool bSnow, const FVector& At) const
+{
+	if (bSnow) LandSnow(Tower, At);
+	else LandWater(Tower, At);
+}
+
 void FTowerFlight::Bind(ATowerActor& Tower, FFxShot& Shot)
 {
-	const auto Hit = Shot.TowerFlight;
-	const bool bSnow = Shot.Look == EFxLook::Snow;
 	Shot.FiredBy = &Tower;
-	Shot.Follow = [&Tower, Id = Hit->Target, Last = Shot.To, bSnow]() mutable
-	{
-		if (const FSurfer* S = Tower.Game()->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, bSnow ? 50 : 60);
-		return Last;
-	};
-	Shot.Land = [&Tower, Hit, bSnow](const FVector& At)
-	{
-		if (bSnow) Hit->LandSnow(Tower, At);
-		else Hit->LandWater(Tower, At);
-	};
+	Shot.bHasTowerFlight = true;
 }
 
 void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
@@ -1340,7 +1348,8 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 	Hit.Slide = Stat(N_SlideSeconds); Hit.Burn = Stat(N_BurnShare);
 	Hit.BurnFor = Hit.Burn > 0.f ? Stat(N_BurnSeconds) : 0.f;
 	Hit.Strong = Stat(N_StrongestDamage, 1.f);
-	TArray<FVector2f> Used;
+	ScratchPts.Reset();
+	TArray<FVector2f>& Used = ScratchPts;
 	const int32 Shots = FMath::Max(FMath::RoundToInt(Stat(N_Shots, 1.f)), 1);
 	const bool bStrongest = Stat(N_TargetStrongest) > 0.f;
 	const float LineLen = Stat(N_LineLength);
@@ -1381,7 +1390,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		Shot.From = From; Shot.To = T->Pos; Shot.Flight = Flight; Shot.Arch = 160.f; Shot.Size = 95.f; Shot.Trail = 9;
 		Hit.Target = Id; Hit.Road = T->Road; Hit.Along = T->Along;
 		Hit.Radius = Stat(N_SplashRadius, 4.f) * 100.f; Hit.WaveLength = Stat(N_WaveLength);
-		Shot.TowerFlight = MakeShared<FTowerFlight>(Hit);
+		Shot.TowerFlight = Hit;
 		FTowerFlight::Bind(*this, Shot);
 		Round->Fx()->Throw(MoveTemp(Shot));
 	}
@@ -1442,7 +1451,8 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	{
 		int32 Left = FMath::RoundToInt(ARoundGame::SnowmenHoldTry >= 0.f ? ARoundGame::SnowmenHoldTry : Stat(N_SnowmanHolds));
 		const float SnowmanSec = Stat(N_SnowmanSeconds);
-		TArray<FSurfer*> Row = InRange;
+		ScratchSurfers = InRange;
+		TArray<FSurfer*>& Row = ScratchSurfers;
 		Row.Sort([](const FSurfer& A, const FSurfer& B) { return A.Along > B.Along; });
 		if (Row.Num()) Round->PlaceSnowmen(Row[0]->Road, Row[0]->Along + 1.5f, SnowmanSec);
 		for (FSurfer* S : Row) if (Left > 0 && !S->bDead && !S->Info->bFlies && C->CanIce(*S, Index)) { --Left; C->Stop(*S, SnowmanSec, false, Index, !S->Info->bBoss); C->Iced(*S, SnowmanSec, Index); }
@@ -1492,7 +1502,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	Hit.Target = Id; Hit.bGiant = bGiant;
 	Hit.Radius = Stat(N_SplashRadius, 4.5f) * 100.f; Hit.Damage = Stat(N_Damage);
 	Hit.Slow = Stat(N_Slow); Hit.SlowFor = Stat(N_SlowSeconds); Hit.Push = Stat(N_Push); Hit.FreezeFor = Stat(N_FreezeSeconds);
-	Shot.TowerFlight = MakeShared<FTowerFlight>(Hit);
+	Shot.TowerFlight = Hit;
 	FTowerFlight::Bind(*this, Shot);
 	Round->Fx()->Throw(MoveTemp(Shot));
 	Round->Noise("FreezerShot", Stand());
@@ -1561,15 +1571,14 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	if (bPrevCulled && !bWasCulled && !bOut && YawPiece != INDEX_NONE && Round && Info && Info->Name != Freezer)
 	{
 		const FVector2f WakeMe(GetActorLocation().X, GetActorLocation().Y);
-		TArray<FSurfer*> WakeTargets;
-		Round->Crowd()->Gather(WakeMe, Range(), WakeTargets);
+		Round->Crowd()->Gather(WakeMe, Range(), ScratchSurfers);
 		const FSpecialEnemies& WakeSpecial = Round->Crowd()->Special;
 		const FSurfer* WakeBest = nullptr;
 		float WakeBestLeft = TNumericLimits<float>::Max();
 		const FSurfer* WakeFlyer = nullptr;
 		float WakeFlyerLeft = TNumericLimits<float>::Max();
 		const bool bFanTower = (Info->Name == GiantFan);
-		for (const FSurfer* S : WakeTargets)
+		for (const FSurfer* S : ScratchSurfers)
 		{
 			if (!S || S->bDead || (WakeSpecial.HasJobs() && WakeSpecial.Hides(*S))) continue;
 			if (bFanTower && S->Info->bFlies)

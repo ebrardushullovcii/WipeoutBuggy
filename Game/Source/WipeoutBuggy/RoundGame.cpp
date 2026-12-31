@@ -1077,7 +1077,12 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 	else if (!bThrown)
 	{
 		const ATowerActor* By = Tower(From.Tower);
-		News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real;
+		static TMap<FName, FString> TowerNameCache;
+		static const FName N_Other("Other");
+		const FName KeyName = By ? By->Info->Name : N_Other;
+		FString& KeyStr = TowerNameCache.FindOrAdd(KeyName);
+		if (KeyStr.IsEmpty()) KeyStr = KeyName.ToString();
+		News.TowerBy.FindOrAdd(KeyStr) += Real;
 		if (From.Tower != INDEX_NONE) News.DamageByTowerIndex.FindOrAdd(From.Tower) += Real;
 	}
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
@@ -1282,7 +1287,10 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 	const bool bAir = Buggy->GetState().GroundedWheels == 0 && Buggy->GetState().AirTime > 0.15f;
 	if (bAir || GapToCar(S.Pos) > S.Info->AttackRange * 100.f + 60.f || FMath::Abs(D.Z) > 260.f) return;
 	const bool bShrugs = FGameData::Get().Table("cars").Get(Buggy->Model().Name).Flag("CrowdCrusher") && Buggy->GetState().Velocity.Size2D() >= ACrowd::FastFrom * 100.f;
-	HurtCar(S.Info->CarDamage * Surfers->Force(S) * ACrowd::CarHitPower * (bShrugs ? ACrowd::CrusherHits : 1.f), S.Info->Name.ToString(), &S);
+	static TMap<FName, FString> EnemyNameCache;
+	FString& EnemyStr = EnemyNameCache.FindOrAdd(S.Info->Name);
+	if (EnemyStr.IsEmpty()) EnemyStr = S.Info->Name.ToString();
+	HurtCar(S.Info->CarDamage * Surfers->Force(S) * ACrowd::CarHitPower * (bShrugs ? ACrowd::CrusherHits : 1.f), EnemyStr, &S);
 }
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
@@ -1320,7 +1328,8 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 		const int32 Idx = Surfers->BossIndices()[b];
 		if (Surfers->Surfers.IsValidIndex(Idx)) Surfers->BossMeetsCar(Surfers->Surfers[Idx]);
 	}
-	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize()) + Spray))
+	Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize()) + Spray, DriveScratch);
+	for (FSurfer* S : DriveScratch)
 	{
 		if (S->Info->bBoss || Surfers->Newer.InRing(*S)) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
@@ -1350,7 +1359,10 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 			else
 			{
 				Buggy->Bump(Slow, CarInfo.RamMinSpeed);
-				HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken * S->Part * (S->bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f), S->Info->Name.ToString() + TEXT(" rammed"));
+				static TMap<FName, FString> RamNameCache;
+				FString& RamStr = RamNameCache.FindOrAdd(S->Info->Name);
+				if (RamStr.IsEmpty()) RamStr = S->Info->Name.ToString() + TEXT(" rammed");
+				HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken * S->Part * (S->bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f), RamStr);
 			}
 			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }
 			{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Effects->Foam(S->Pos + FVector(0, 0, 80), 0.6f); }

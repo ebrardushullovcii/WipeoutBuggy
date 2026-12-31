@@ -2465,9 +2465,9 @@ bool ACrowd::Lure(FSurfer& S, int32 Id, float Stay)
 void ACrowd::Allure()
 {
 	if (Attractions.IsEmpty()) return;
-	TArray<int32> Over;
-	for (FAttraction& A : Attractions) { A.Coming = A.There = 0; if (A.Where) A.At = A.Where(); if (A.Seconds > 0.f && Now > A.Began + A.Seconds) Over.Add(A.Id); }
-	for (const int32 Id : Over) StopAttracting(Id);
+	AllureOverScratch.Reset();
+	for (FAttraction& A : Attractions) { A.Coming = A.There = 0; if (A.Where) A.At = A.Where(); if (A.Seconds > 0.f && Now > A.Began + A.Seconds) AllureOverScratch.Add(A.Id); }
+	for (const int32 Id : AllureOverScratch) StopAttracting(Id);
 	for (const FSurfer& S : Surfers) if (S.Lure && !S.bDead) if (FAttraction* A = Attraction(S.Lure)) ++(S.bLureThere ? A->There : A->Coming);
 	for (int32 i = 0; i < Attractions.Num(); ++i)
 	{
@@ -2477,9 +2477,9 @@ void ACrowd::Allure()
 		const int32 Id = A.Id, Free = A.Holds - A.Coming - A.There;
 		const FName MyKind = A.Kind;
 		const FVector2f MyAt(A.At.X, A.At.Y);
-		TArray<FSurfer*> Nearby = Gather(MyAt, A.Reach * 100.f);
+		Gather(MyAt, A.Reach * 100.f, AllureNearbyScratch);
 		int32 Sent = 0;
-		for (FSurfer* S : Nearby)
+		for (FSurfer* S : AllureNearbyScratch)
 		{
 			if (Sent >= Free) break;
 			// When both Big Phony and a bag (or two Big Phonies) are in reach, a surfer takes the nearer one.

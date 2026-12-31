@@ -227,8 +227,12 @@ private:
 	struct FBolt { FVector From, To; float Width, Seconds, Time; int32 Seed; FLinearColor Color; };
 	TArray<FGust> Gusts;
 	TArray<FBolt> Bolts;
-	/** Reused target lists so range and beam queries don't allocate a fresh array every step. */
-	TArray<FSurfer*> Targets, BeamHits;
+	friend struct FTowerFlight;
+	/** Reused target lists so range, beam, lightning, and shot-landing queries don't allocate fresh arrays every step. */
+	TArray<FSurfer*> Targets, BeamHits, ScratchSurfers, ScratchRoadSurfers;
+	TArray<int32> ScratchIds, ScratchRoads;
+	TArray<FVector2f> ScratchPts;
+	mutable TArray<float> ScratchRoadSums;
 	/** Phone sleep: cached in-range surfer IDs between staggered 10 Hz grid refreshes. */
 	TArray<int32> CachedTargetIds;
 	FSurfer* Locked() const;

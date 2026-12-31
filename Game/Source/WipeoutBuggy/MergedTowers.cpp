@@ -480,9 +480,9 @@ bool FMergedAct::Way(FVector& Start, FVector& Heading) const
 
 // ---------------------------------------------------------------- the attack
 
-TArray<FSurfer*> FMergedAct::Targets()
+const TArray<FSurfer*>& FMergedAct::FillTargets()
 {
-	TArray<FSurfer*> Out;
+	TargetScratch.Reset();
 	if (Merge.bWholeRoad)
 	{
 		if (AttackAt < 0.f)
@@ -491,22 +491,29 @@ TArray<FSurfer*> FMergedAct::Targets()
 			Road = T.BusiestRoad(RoadWithin);
 			RoadAt = R.Map().Roads[Road].Closest(Flat());
 		}
-		if (T.Site->Near[Road].X > RoadWithin) return Out;
+		if (T.Site->Near[Road].X > RoadWithin) return TargetScratch;
 		// Everybody on that road, and whoever walks past close by without one.
-		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) < CloseBy * 100.f : S.Road == Road)) Out.Add(&S);
+		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) < CloseBy * 100.f : S.Road == Road)) TargetScratch.Add(&S);
 	}
-	else if (Merge.bOnlyWet) { for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && C->Clock() < S.WetUntil) Out.Add(&S); }
-	else Out = C->Gather(Flat(), Merge.Radius * T.Reach);
+	else if (Merge.bOnlyWet) { for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && C->Clock() < S.WetUntil) TargetScratch.Add(&S); }
+	else C->Gather(Flat(), Merge.Radius * T.Reach, TargetScratch);
 	// Whoever is hidden or rides on the car
-	Out.RemoveAll([this](const FSurfer* S) { return C->Special.Hides(*S); });
-	return Out;
+	int32 Write = 0;
+	for (FSurfer* S : TargetScratch) if (!C->Special.Hides(*S)) TargetScratch[Write++] = S;
+	TargetScratch.SetNum(Write, EAllowShrinking::No);
+	return TargetScratch;
+}
+
+TArray<FSurfer*> FMergedAct::Targets()
+{
+	return FillTargets();
 }
 
 void FMergedAct::Attack()
 {
 	if (T.IsKnockedOut()) return;
 	DropRiders();
-	const TArray<FSurfer*> Them = Targets();
+	const TArray<FSurfer*>& Them = FillTargets();
 	++Attacks;
 	AttackAt = 0.f; bFlushed = false; bAimFree = true;
 	T.Cooldown = Merge.Every * FMerged::Pause / 100.f;
@@ -543,7 +550,7 @@ void FMergedAct::Think(float Dt, TArray<FSurfer*>& InRange)
 		{
 			bFlushed = true;
 			if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
-			Blow(Targets());
+			Blow(FillTargets());
 		}
 		Step(Before, AttackAt, Dt);
 		MoveRides(AttackAt, Dt);
@@ -552,7 +559,7 @@ void FMergedAct::Think(float Dt, TArray<FSurfer*>& InRange)
 	else if (T.Cooldown <= 0.f)
 	{
 		// A boss is worth it even when it comes alone.
-		const TArray<FSurfer*> Them = Targets();
+		const TArray<FSurfer*>& Them = FillTargets();
 		if (Them.Num() >= FMerged::Least || Them.ContainsByPredicate([](const FSurfer* S) { return S->Info->bBoss; })) Attack();
 		else T.Cooldown = 0.25f; // look again soon
 	}

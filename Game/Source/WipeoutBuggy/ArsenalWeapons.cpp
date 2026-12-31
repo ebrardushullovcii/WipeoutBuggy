@@ -199,7 +199,7 @@ void AArsenal::MoveSharks(float Dt)
 
 bool AArsenal::FireBalls(const FShot& W, bool bSuper)
 {
-	const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+	const FNearList List = Near(CarFlat(), W.Reach, W);
 	if (List.IsEmpty()) return false;
 	const FName Mine = W.Name();
 	const FVector From = bSuper ? PartPoint(Mine, "Ball_Spawn", FVector(0, 80, 60)) : PartPoint(Mine, NAME_None, FVector(0, 0, 70));
@@ -292,7 +292,7 @@ void AArsenal::MoveBalls(float Dt)
 
 bool AArsenal::FireCoconuts(const FShot& W)
 {
-	const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+	const FNearList List = Near(CarFlat(), W.Reach, W);
 	if (List.IsEmpty()) return false;
 	int32 Out = Seen("CoconutMortar");
 	const FVector From = PartPlace("CoconutMortar").TransformPosition(FVector(0, 0, 100));
@@ -371,7 +371,7 @@ void AArsenal::CarLanded(float AirTime)
 	if (C.Z - At.Z > 400.) return; // on a roof or a bridge: nobody down there feels it
 	const float High = AirTime / 1.1f;
 	G->Fired = Landed;
-	const TArray<FSurfer*> Under = Near(CarFlat(), W.Radius, W);
+	const FNearList Under = Near(CarFlat(), W.Radius, W);
 	if (Under.Num()) ++Shots.FindOrAdd("MeteorLanding"); // a landing far from everybody says nothing about the weapon
 	for (FSurfer* S : Under)
 	{
@@ -406,7 +406,7 @@ void AArsenal::CarLanded(float AirTime)
 
 bool AArsenal::FireDucks(const FShot& W)
 {
-	const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+	const FNearList List = Near(CarFlat(), W.Reach, W);
 	if (List.IsEmpty()) return false;
 	const double T = Now();
 	for (int32 i = 0; i < W.Count; ++i)
@@ -509,7 +509,7 @@ void AArsenal::MoveDucks(float Dt)
 
 bool AArsenal::FireBoards(const FShot& W)
 {
-	const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+	const FNearList List = Near(CarFlat(), W.Reach, W);
 	if (List.IsEmpty()) return false;
 	const FVector From = PartPlace("BoomerangSurfboard").TransformPosition(FVector(0, 0, 90));
 	int32 Out = Seen("BoomerangSurfboard");
@@ -569,7 +569,7 @@ void AArsenal::MoveBoards(float Dt)
 		const float HitR = W.Radius + 50.f;
 		const FVector2f Seg = Now2 - Prev;
 		const float LenSq = Seg.SizeSquared() < FMath::Square(1500.f) ? Seg.SizeSquared() : 0.f; // further than 15 m in one step is a jump with a rescued car, not a flight
-		TArray<FSurfer*> Hit = LenSq > 1.f ? Near((Prev + Now2) * 0.5f, 0.5f * FMath::Sqrt(LenSq) + HitR, W) : Near(Now2, HitR, W);
+		const FNearList Hit = LenSq > 1.f ? Near((Prev + Now2) * 0.5f, 0.5f * FMath::Sqrt(LenSq) + HitR, W) : Near(Now2, HitR, W);
 		for (FSurfer* S : Hit)
 		{
 			if (B.Done[bBack].Contains(S->Id) || S->Pos.Z > P.Z + 250.f) continue;
@@ -1268,7 +1268,7 @@ void AArsenal::MoveBirds(float Dt)
 		const FVector Go = Toward(B.Yaw);
 		const FVector2f Seg = P - Prev;
 		const float LenSq = bHad && Seg.SizeSquared() < FMath::Square(1500.f) ? Seg.SizeSquared() : 0.f; // further than 15 m in one step is a jump with a rescued car, not a flight
-		const TArray<FSurfer*> Hit = LenSq > 1.f ? Near((Prev + P) * 0.5f, 0.5f * FMath::Sqrt(LenSq) + Wide, W) : Near(P, Wide, W);
+		const FNearList Hit = LenSq > 1.f ? Near((Prev + P) * 0.5f, 0.5f * FMath::Sqrt(LenSq) + Wide, W) : Near(P, Wide, W);
 		for (FSurfer* S : Hit)
 		{
 			if (S->bDead || FMath::Abs(S->Pos.Z - Low) > 420.) continue; // up there he still reaches them

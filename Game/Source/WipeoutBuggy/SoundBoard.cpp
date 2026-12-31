@@ -447,12 +447,21 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 		if (bFast && Find(Event)) Start(Event, At, Volume, Pitch);
 		else
 		{
-			FString Name = Event.ToString(), Which;
-			if (Name.Split(TEXT("#"), &Name, &Which))
+			// Cache FName -> (Base, Index) split so missing/plain event names never allocate FStrings per Play() call.
+			static TMap<FName, TPair<FName, int32>> HashSplitCache;
+			TPair<FName, int32>* Cached = HashSplitCache.Find(Event);
+			if (!Cached)
 			{
-				const FName Base(*Name);
-				if (FSound* S = Find(Base)) S->Next = FMath::Max(FCString::Atoi(*Which) - 1, 0);
-				Start(Base, At, Volume, Pitch);
+				FString Name = Event.ToString(), Which;
+				if (Name.Split(TEXT("#"), &Name, &Which))
+					Cached = &HashSplitCache.Add(Event, { FName(*Name), FMath::Max(FCString::Atoi(*Which) - 1, 0) });
+				else
+					Cached = &HashSplitCache.Add(Event, { NAME_None, -1 });
+			}
+			if (Cached->Value >= 0)
+			{
+				if (FSound* S = Find(Cached->Key)) S->Next = Cached->Value;
+				Start(Cached->Key, At, Volume, Pitch);
 			}
 			else if (!bFast) Start(Event, At, Volume, Pitch);
 		}

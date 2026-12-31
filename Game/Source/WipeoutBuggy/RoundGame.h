@@ -557,5 +557,6 @@ private:
 	TArray<FJet> Jets;
 	struct FSnowRow { FVector At, Side; float Time, Seconds; float Yaw; };
 	TArray<FSnowRow> Snow;
+	TArray<struct FSurfer*> DriveScratch;
 	FRandomStream Dice;
 };
