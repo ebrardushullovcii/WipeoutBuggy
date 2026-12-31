@@ -75,6 +75,7 @@ private:
 	void FillIsland();
 	void FillScreenWalk();
 	void FillButtons();
+	void FillControlCheck();
 	void FillSquares();
 	void FillSale();
 	/** In MenuTricks.cpp. */
@@ -123,7 +124,7 @@ private:
 	UProfile& Me() const;
 
 	TArray<FStop> Stops;
-	FString Name, Tag = TEXT("menu");
+	FString Name, Tag = TEXT("menu"), FirstFailure;
 	TArray<TFunction<void()>> Typing;
 	/** Called in every picture while a test wants it, for steering. */
 	TFunction<void()> Always;

@@ -104,6 +104,7 @@ void AMenuTest::Fill()
 		});
 	};
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("controlcheck") || Name == TEXT("control137")) { FillControlCheck(); return; }
 	if (Name == TEXT("buttons") || Name == TEXT("buttonsload")) { FillButtons(); return; }
 	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
@@ -2653,6 +2654,7 @@ void AMenuTest::Tick(float)
 		{
 			const bool bGood = !S.Check || S.Check();
 			Failed += !bGood;
+			if (!bGood && FirstFailure.IsEmpty()) FirstFailure = S.Name;
 			UE_LOG(LogTemp, Display, TEXT("MENU: %-20s %s"), *S.Name, bGood ? TEXT("ok") : TEXT("FAILED"));
 			if (S.bShot && FApp::CanEverRender()) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("MenuTests/%s_%02d_%s.png"), *Tag, NowAt, *S.Name), true, false);
 			bShotTaken = true;
@@ -2667,7 +2669,10 @@ void AMenuTest::Tick(float)
 		FString ResultFile;
 		if (FParse::Value(FCommandLine::Get(), TEXT("MenuResult="), ResultFile) && !ResultFile.IsEmpty())
 		{
-			const FString Result = FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d}\n"), Stops.Num(), Failed);
+			const bool Controls = Name == TEXT("controlcheck") || Name == TEXT("control137");
+			const FString Result = Controls
+				? FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d,\"test\":\"%s\",\"firstFailure\":\"%s\"}\n"), Stops.Num(), Failed, *Name, *FirstFailure)
+				: FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d}\n"), Stops.Num(), Failed);
 			if (!FFileHelper::SaveStringToFile(Result, *ResultFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) ++Failed;
 		}
 		Tape.Stop();
