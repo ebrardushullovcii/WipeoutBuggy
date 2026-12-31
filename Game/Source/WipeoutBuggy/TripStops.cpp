@@ -10,6 +10,7 @@
 void ARoadTrip::StopStep(float Dt)
 {
 	StopName.Reset();
+	bNeedsFix = TripSettings::Fix > 0.f && (Health < MaxHealth * .5f || (bNeedsFix && Health < MaxHealth * .9f));
 	FIntPoint Patch;
 	FLandThing Thing;
 	const FVector At = Buggy->GetActorLocation();
@@ -30,8 +31,10 @@ void ARoadTrip::StopStep(float Dt)
 	}
 	else
 	{
-		if (StopHeld <= 0.f) Say(FString::Printf(TEXT("Hold your ground at %s"), *M.DisplayName));
+		if (StopHeld <= 0.f) Say((bNeedsFix ? TEXT("Fixing the car at ") : TEXT("Hold your ground at ")) + M.DisplayName);
 		StopHeld += Dt;
+		// It gets better while you stand your ground, so leaving early isn't for nothing.
+		if (bNeedsFix) HealCar(MaxHealth * TripSettings::Fix * Dt / FMath::Max(TripSettings::Hold, .1f));
 	}
 	if ((NextStopRing -= Dt) <= 0.f)
 	{

@@ -97,6 +97,10 @@ public:
 	/** Whose prize is taken. */
 	TSet<FIntPoint> DoneStops;
 	/** The sight you could head for: its name, how far, and how far to the right of the nose in degrees. */
+	/** How fast time runs. The second after a boss goes down is a slow one. */
+	float Pace() const;
+	/** For the test menu. */
+	void BeatBoss();
 	FString StopName;
 	float StopMetres = 0.f, StopTurn = 0.f;
 
@@ -131,10 +135,30 @@ private:
 	float ChainLeft = 0.f, DriftTime = 0.f, TraitTime = 0.f, RushLeft = 0.f;
 	float NoticeLeft = 0.f, FirstPick = -1.f;
 	FString Notice;
+	/** A boss that has just come or just gone: the big sign, the slow second, the wave through the crowd, and how long the cards wait for all that. */
+	struct FTripMoment
+	{
+		FString Title, Line, Name;
+		FName Who;
+		FVector At = FVector::ZeroVector;
+		float SignLeft = 0.f, SlowLeft = 0.f, HoldLeft = 0.f, Wave = -1.f;
+		bool bGood = false, bMerge = false;
+	} Moment;
+	/** Two weapons have just become this one. It shows off as soon as the cards are gone. */
+	FName Merged;
+	void MergeLands();
+	static constexpr float SlowPace = .3f;
+	void BossLands(FSurfer& S, const FString& Line);
+	void BossFalls(const FString& Name, const FString& Line);
+	void MomentStep(float Dt);
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;
 	float TravelXp = 0.f, NextForecast = 0.f;
+	/** The car is in bad shape: every sight on the road fixes it while you hold your ground there, and its arrow says so. */
+	bool bNeedsFix = false;
+	/** Another land begins right ahead. */
+	bool bBorder = false;
 	FString Forecast;
 	bool bWasBoosting = false;
 	FName Pocket;

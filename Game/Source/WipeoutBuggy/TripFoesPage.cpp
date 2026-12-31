@@ -41,6 +41,14 @@ namespace
 			if (ARoadTrip* T = Trip()) for (const FTripBossInfo& B : T->Enemies().Bosses) Out.Add(B.Name.ToString());
 			return Out;
 		}, [](ARoadTrip& T, int32 I) { if (T.Enemies().Bosses.IsValidIndex(I)) T.CallBoss(T.Enemies().Bosses[I].Name); });
+		P.Action(TEXT("Beat the boss now"), [Trip] { if (ARoadTrip* T = Trip()) T->BeatBoss(); }, [] { return FString(TEXT("Enter")); }).Live().When(OnTrip);
+		P.Switch(TEXT("A show for bosses and merged weapons"), "TripBossShow", [] { return bBossShow; }, [](bool b) { bBossShow = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Slow motion when a boss goes down"), TEXT("s"), "TripBossSlow", .1, 0, 4, 1,
+			[] { return BossSlow; }, [](double V) { BossSlow = float(V); }).Starts(1.2).EveryCar();
+		P.Number(TEXT("How long the cards wait after a boss"), TEXT("s"), "TripBossHold", .1, 0, 5, 1,
+			[] { return BossHold; }, [](double V) { BossHold = float(V); }).Starts(1.8).EveryCar();
+		P.Number(TEXT("How far a falling boss clears the crowd"), TEXT("m"), "TripBossWave", 5, 0, 150, 0,
+			[] { return BossWave; }, [](double V) { BossWave = float(V); }).Starts(45).EveryCar();
 		Send(TEXT("Change this minute's theme (Enter)"), 3, [Trip]
 		{
 			TArray<FString> Out;
@@ -58,18 +66,24 @@ namespace
 			[] { return Danger; }, [](double V) { Danger = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How long the ground warns you"), TEXT("x"), "TripWarning", .1, .3, 3, 1,
 			[] { return Warning; }, [](double V) { Warning = float(V); }).Starts(1).EveryCar();
-		P.Number(TEXT("How hard the crowd hits"), TEXT("x"), "TripContact", .1, 0, 5, 1,
-			[] { return Contact; }, [](double V) { Contact = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How hard the crowd hits"), TEXT("x"), "TripContact", .05, 0, 5, 2,
+			[] { return Contact; }, [](double V) { Contact = float(V); }).Starts(.85).EveryCar();
+		P.Number(TEXT("How much harder everything hits as the trip goes on"), TEXT("%"), "TripBite", 1, 0, 60, 0,
+			[] { return Bite * 100.f; }, [](double V) { Bite = float(V) * .01f; }).Starts(10).EveryCar();
 		P.Number(TEXT("How far people stay from the car (0: they stand against it)"), TEXT("m"), "TripKeep", .25, 0, 10, 2,
 			[] { return Keep; }, [](double V) { Keep = float(V); }).Starts(3).EveryCar();
 		P.Number(TEXT("How many jump at the car at once"), TEXT(""), "TripJumpers", 1, 0, 40, 0,
 			[] { return Jumpers; }, [](double V) { Jumpers = float(V); }).Starts(6).EveryCar();
-		P.Number(TEXT("How hard one jump hits"), TEXT("x"), "TripJumpHits", .1, 0, 10, 1,
-			[] { return JumpHits; }, [](double V) { JumpHits = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How hard one jump hits"), TEXT("x"), "TripJumpHits", .05, 0, 10, 2,
+			[] { return JumpHits; }, [](double V) { JumpHits = float(V); }).Starts(.55).EveryCar();
 		P.Number(TEXT("How long you see a jump coming"), TEXT("s"), "TripJumpWarning", .05, .05, 2, 2,
 			[] { return JumpWarning; }, [](double V) { JumpWarning = float(V); }).Starts(.5).EveryCar();
 		P.Number(TEXT("A full car lasts this long in a crowd at least (0: no limit)"), TEXT("s"), "TripSurrounded", .5, 0, 60, 1,
 			[] { return Surrounded; }, [](double V) { Surrounded = float(V); }).Starts(6).EveryCar();
+		P.Number(TEXT("No ball gets wider than this on a trip"), TEXT("m"), "TripBall", .5, 1, 40, 1,
+			[] { return TripSettings::Ball; }, [](double V) { TripSettings::Ball = float(V); }).Starts(6);
+		P.Number(TEXT("How many chests show their time at once"), TEXT(""), "TripChestTags", 1, 0, 9, 0,
+			[] { return TripSettings::ChestTags; }, [](double V) { TripSettings::ChestTags = FMath::RoundToInt32(V); }).Starts(1);
 		P.Number(TEXT("How clearly a hit on the car shows"), TEXT("x"), "TripHitShows", .1, 0, 2, 1,
 			[] { return TripSettings::HitShows; }, [](double V) { TripSettings::HitShows = float(V); }).Starts(1);
 		P.Number(TEXT("A boss rests between moves"), TEXT("x"), "TripBossRest", .1, .2, 4, 1,

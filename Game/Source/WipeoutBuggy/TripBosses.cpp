@@ -36,6 +36,7 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	S.Boss.Act = EBossAct::None;
 	Trip.Say(S.Info->DisplayName + TEXT("   /   ") + (Who ? Who->Line : FString(TEXT("Watch for the charge"))), true);
 	Trip.Noise2D("LastRush");
+	Trip.BossLands(S, Who ? Who->Line : FString(TEXT("Watch for the charge")));
 	return S;
 }
 

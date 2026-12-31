@@ -228,6 +228,7 @@ void ARoadTrip::TravelStep(float Dt)
 	NoticeLeft -= Dt;
 	Surfers->PassTime(Dt);
 	ChangeLand(Dt);
+	MomentStep(Dt);
 	Hunt(Dt);
 	Foes.Step(*this, Dt);
 	Meta.Step(*this, Dt);
@@ -258,6 +259,7 @@ void ARoadTrip::TravelStep(float Dt)
 	if (TravelXp >= 1.f) { TakeStars(1.f, 0); TravelXp -= 1.f; }
 	if (State.GroundedWheels == 0) return; // even a chest under a jump waits for the landing
 	if ((ChainLeft -= Dt) <= 0.f) Chain = 0;
+	if (Moment.HoldLeft > 0.f || (BossId && TripSettings::bBossShow && !Surfers->Find(BossId))) return; // the cards wait until the boss is really gone
 	Chests->Advance(Dt);
 	if (Chests->IsPicking()) Show(ETripPick::Chest);
 	if (!Chests->IsPicking() && Meta.OwesRule()) OfferRule();

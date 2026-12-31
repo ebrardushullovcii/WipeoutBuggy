@@ -29,7 +29,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 {
 	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
-	else if (Info.Name == "Surfer" || Info.Name == "SmallSurfer") Tough *= FMath::Max(1.f, ToughNow() * (Info.Name == "Surfer" ? 1.f : .4f) * FMath::Clamp(Heat() - 3.5f, 1.f, 4.f)); // late in a trip somebody should be left to see
+	else if (Info.Name == "Surfer" || Info.Name == "SmallSurfer") Tough *= FMath::Max(1.f, ToughNow() * (Info.Name == "Surfer" ? 1.f : .4f) * FMath::Clamp(1.f + 2.8f * (Heat() - 1.f), 1.f, 18.f) * TripSettings::Thick); // somebody should be left to see and to drive through, however strong the car is
 	const float Hot = Heat();
 	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.3f + .14f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.35f + .06f * BossCount, .55f) : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
@@ -324,10 +324,12 @@ void ARoadTrip::Hunt(float Dt)
 	{
 		BossId = 0; ++BossCount;
 		HealCar(MaxHealth * (bWonTrip ? .1f : .3f));
-		Say(bWonTrip ? TEXT("Boss down   /   Repairs +10%") : TEXT("Boss down   /   Repairs +30%"));
+		const TCHAR* Fixed = bWonTrip ? TEXT("Repairs +10%") : TEXT("Repairs +30%");
+		Say(FString(TEXT("Boss down   /   ")) + Fixed);
+		BossFalls(Moment.Name, bWonTrip || BossCount > TripSettings::BossGoal ? FString(Fixed) : FString::Printf(TEXT("%s. That was boss %d of %d"), Fixed, BossCount, TripSettings::BossGoal));
 	}
 	const int32 Cards = FMath::CountBits(uint64(SeenZones));
-	if (!bWonTrip && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
+	if (!bWonTrip && Moment.HoldLeft <= 0.f && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
 		Cards >= FMath::Min(TripSettings::CardsGoal, Land->AllZones().Num()))
 	{
 		bWonTrip = bAtFinish = true;
