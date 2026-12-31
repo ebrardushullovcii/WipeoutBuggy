@@ -397,11 +397,15 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	P.Text(bUnsaved ? TEXT("Can't save. Check space and permissions.") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
 	if (bTouch)
 	{
-		// Beside the wide rows there is only room for a small one.
-		constexpr float K = .68f;
-		FPainter Small = P.Group({ 1140.f - K * (W - 774.f), 132.f - K * 132.f }, { W, H }, K, 0.f, { 0, 0 });
-		Preview(Small, Here);
-		P.Layer = Small.Layer;
+		// Beside the wide rows there is room for the words, and none for the picture.
+		if (Here)
+		{
+			const FVector2f A(1140.f, 132.f);
+			const float Wide = W - A.X - 14.f, Tall = 118.f + P.Faded(0.f).Wrapped(Here->What, { 0, 0 }, Wide - 56.f, EFont::Bold, 32, Cream, 1.16f);
+			P.Plate(EPlate::Navy, A, { Wide, Tall });
+			P.Wrapped(Here->Label, A + FVector2f(28, 22), Wide - 56.f, EFont::Sign, FMath::Min(36.f, 36.f * (Wide - 56.f) / FMath::Max(Measure(Here->Label, Font(EFont::Sign, 36)).X, 1.f)), Mustard);
+			P.Wrapped(Here->What, A + FVector2f(28, 84), Wide - 56.f, EFont::Bold, 32, Cream, 1.16f);
+		}
 	}
 	else Preview(P, Here);
 	if (Page == ButtonPage) ControlsPage::StyleButton(P, Spots, W,

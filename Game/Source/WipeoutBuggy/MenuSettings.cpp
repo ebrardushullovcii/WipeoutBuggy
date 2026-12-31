@@ -1,5 +1,6 @@
 // The settings screen, for the title and the pause menu. See MenuScreens.h, and GameSettings.h for the rows.
 #include "MenuScreens.h"
+#include "TouchControls.h"
 #include "Fingers.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
@@ -23,7 +24,7 @@ namespace
 	}
 }
 
-const TCHAR* SMenuScreens::PageName() const { return Names[Tabs]; }
+const TCHAR* SMenuScreens::PageName() const { return Tabs == 2 && Fingers::Used() ? TEXT("Touch") : Names[Tabs]; }
 
 const FSettingRow* SMenuScreens::RowHere() const
 {
@@ -346,13 +347,14 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 void SMenuScreens::PhoneSettings(FPainter& P)
 {
 	FGameSettings& S = FGameSettings::Get();
-	if (Tabs == 2) Tabs = 0; // keys and buttons
+	const int32 PageAtTab = Tabs == 2 ? 4 : Tabs > 2 ? Tabs - 1 : Tabs; // where the PC has its keys and buttons, a phone has the page for fingers
 	if (From == EMenu::Title) Backdrop(P, TEXT("title"), true, .45f);
 	else P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .72f));
 	Sliders.Reset(); Arrows.Reset();
 	constexpr float Top = 124.f, Step = 118.f;
 	TArray<const FSettingRow*> Rows;
-	for (const FSettingRow& R : S.Pages()[Tabs > 2 ? Tabs - 1 : Tabs].Rows) if (!FGameSettings::HiddenOnPhone(R.Key)) Rows.Add(&R);
+	for (const FSettingRow& R : S.Pages()[PageAtTab].Rows) if (!FGameSettings::HiddenOnPhone(R.Key)) Rows.Add(&R);
+	const bool bMoves = Tabs == 2 && Owner.IsValid() && Owner->Thumbs();
 	RowScroll = FMath::Clamp(RowScroll, 0.f, FMath::Max((Rows.Num() + 1) * Step - (H - Top), 0.f));
 	for (int32 i = 0; i < Rows.Num(); ++i)
 	{
@@ -403,20 +405,20 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 		Q.OnYes = [this]
 		{
 			FGameSettings& Options = FGameSettings::Get();
-			for (const FSettingRow& R : Options.Pages()[Tabs > 2 ? Tabs - 1 : Tabs].Rows) if (!FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, R.Default, Round->GetWorld());
+			for (const FSettingRow& R : Options.Pages()[Tabs == 2 ? 4 : Tabs > 2 ? Tabs - 1 : Tabs].Rows) if (Tabs == 2 || !FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, R.Default, Round->GetWorld());
 		};
 		Ask(MoveTemp(Q));
 	}, nullptr, true);
 
+	if (bMoves && ResetY < H + 40.f) Button(P, "MoveButtons", EPlate::Mustard, { 454, ResetY }, { W - 468, Step - 16 }, TEXT("Move the buttons"), 36, [this] { Owner->Thumbs()->Arrange(true); }, nullptr, true);
 	// The strip with the pages lies over the rows, also for the finger.
 	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, Ink);
 	Add("Strip", { -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, [] {}, true);
 	Button(P, "Leave", EPlate::Cream, { 14, 10 }, { 220, 96 }, TEXT("Back"), 34, [this] { LeaveSettings(); }, nullptr, true);
-	const float Wide = (W - 262.f) / 4.f;
+	const float Wide = (W - 262.f) / 5.f;
 	for (int32 i = 0, n = 0; i < 5; ++i)
 	{
-		if (i == 2) continue;
-		Button(P, FName(*FString::Printf(TEXT("Page%d"), i)), i == Tabs ? EPlate::Mustard : EPlate::Navy, { 248 + n++ * Wide, 10 }, { Wide - 14, 96 }, Names[i], 36, [this, i] { TurnSettings(i); }, nullptr, true);
+		Button(P, FName(*FString::Printf(TEXT("Page%d"), i)), i == Tabs ? EPlate::Mustard : EPlate::Navy, { 248 + n++ * Wide, 10 }, { Wide - 14, 96 }, i == 2 ? TEXT("Touch") : Names[i], 34, [this, i] { TurnSettings(i); }, nullptr, true);
 	}
 }
 

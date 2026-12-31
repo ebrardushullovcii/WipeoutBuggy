@@ -1,5 +1,6 @@
 #include "GameSettings.h"
 #include "PhoneHeat.h"
+#include "Fingers.h"
 #include "RoundGame.h"
 #include "AudioDevice.h"
 #include "Dom/JsonObject.h"
@@ -108,6 +109,19 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	if (FPhoneHeat::On()) for (FSettingPage& P : All) if (!FCString::Strcmp(P.Name, TEXT("Picture")))
 		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("Balanced is smooth and saves power as soon as the phone gets warm. Cool always does. Best picture is always smooth."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Cool") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") } } }, 0);
 
+	if (Fingers::Has())
+	{
+		// For driving with fingers. It comes last, so the other pages keep their numbers, and on a phone it stands where the keys are on a PC.
+		FSettingPage Touch{ TEXT("Touch"), {
+			{ "tsize", TEXT("Size of the buttons"), TEXT("How big the round buttons are while driving."), 70, 130, 5, 100, TEXT("%") },
+			{ "tsee", TEXT("How solid they are"), TEXT("Less lets you see more of the road through them."), 30, 100, 5, 100, TEXT("%") },
+			{ "tsteer", TEXT("Steering strength"), TEXT("More: a short way with the thumb already steers all the way."), 60, 160, 10, 100, TEXT("%") },
+			{ "tleft", TEXT("Left-handed"), TEXT("Steer with the right thumb. The buttons are on the left then."), 0, 1, 1, 0, TEXT(""), OnOff },
+			{ "tbuzz", TEXT("Vibration"), TEXT("A short tap in the hand for buttons, landings, hits and chests."), 0, 1, 1, 1, TEXT(""), OnOff } } };
+		// Where each button was dragged to, away from its usual place. Kept like all others, but never shown as a line.
+		for (int32 i = 0; i < Fingers::Movable; ++i) for (int32 Axis = 0; Axis < 2; ++Axis) Touch.Rows.Add({ Fingers::PlaceKey(i, Axis), TEXT(""), TEXT(""), -2400, 2400, 1, 0, TEXT("") });
+		All.Add(MoveTemp(Touch));
+	}
 	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) Values.Add(R.Key, R.Default);
 	DefaultKeys();
 
@@ -505,8 +519,8 @@ FString FGameSettings::Label(const FKey& K)
 void FGameSettings::Labels() { for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Shown[a][p] = Label(Keys[a][p]); }
 bool FGameSettings::HiddenOnPhone(FName Row)
 {
-	static const TSet<FName> No = { "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym", "qual", "rend", "fps" };
-	return No.Contains(Row);
+	static const TSet<FName> No = { "signs", "hud", "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym", "qual", "rend", "fps" };
+	return No.Contains(Row) || Row.ToString().StartsWith(TEXT("tplace"));
 }
 
 FKeyName FGameSettings::Hint(EAct A) const { return { *Shown[(int32)A][0], *Shown[(int32)A][1] }; }

@@ -1,4 +1,5 @@
 #include "RaceScreens.h"
+#include "Misc/CoreDelegates.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -39,6 +40,8 @@ void SRaceScreens::Construct(const FArguments&, ARaceController* InOwner)
 	Owner = InOwner;
 	SetCanTick(true);
 	SetVisibility(EVisibility::HitTestInvisible);
+	// A call or another app: the race waits.
+	if (Fingers::Has()) FCoreDelegates::ApplicationWillDeactivateDelegate.AddSPLambda(this, [this] { if (Owner.IsValid() && !Owner->IsStopped()) Owner->PauseForWindow(TEXT("belongs to another app")); });
 }
 
 bool SRaceScreens::IsModal() const { return Owner.IsValid() && (Owner->IsStopped() || (Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > ResultTakesKeys)); }
@@ -110,7 +113,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 			SpeedLines(P);
 			// The player's own HUD size, as in RoundScreens.
 			SRaceScreens* Self = const_cast<SRaceScreens*>(this);
-			const float Full = W, FullH = H, K = FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
+			const float Full = W, FullH = H, K = Fingers::Used() ? 1.f : FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
 			Self->W = Full / K; Self->H = FullH / K;
 			FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
 			Q.Thin = K;
@@ -216,6 +219,25 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 		Paint(Q);
 		P.Layer = Q.Layer;
 	};
+	if (bTouch)
+	{
+		// The places are the same as in a round, see RoundPhone.cpp.
+		const auto Put = [&](FVector2f From, FVector2f To, float By, float Alpha, TFunctionRef<void(const FPainter&)> Paint)
+		{
+			FPainter Q = P.Group(To - From * By, { W, H }, By, 0.f, { 0.f, 0.f }).Faded(Alpha);
+			Q.Thin = P.Thin * By;
+			Paint(Q);
+			P.Layer = Q.Layer;
+		};
+		const float Left = FMath::Max(Safe.Left * Unit, 24.f), Top = FMath::Max(Safe.Top * Unit, 10.f), Right = W - FMath::Max(Safe.Right * Unit, 24.f);
+		Put({ 30.f, 28.f }, { Left, Top }, .62f, 1.f, [this](const FPainter& Q) { PlaceSign(Q); });
+		Put({ 26.f, H - 234.f }, { Left + 222.f, Top + 6.f }, .5f, 1.f, [this](const FPainter& Q) { LifeRing(Q); });
+		if (MapSpot != MapNowhere) { const FMapSign M = MapSign(); constexpr float By = .7f; Put(M.At, { Right - 296.f - M.Size.X * By, Top + 2.f }, By, .7f, [this](const FPainter& Q) { TrackSign(Q); }); }
+		Put({ W * .5f, 0.f }, { W * .5f, 40.f }, .8f, 1.f, [this](const FPainter& Q) { WrongWay(Q); });
+		Edges(P);
+		Count(P);
+		return;
+	}
 	const FVector2f TopLeft(0.f, 0.f), TopRight(1.f, 0.f), LowLeft(0.f, 1.f), LowRight(1.f, 1.f);
 	On(TopLeft, 0.f, Signs.Shown(ESign::Place), [this](const FPainter& Q) { PlaceSign(Q); }, K * .85f);
 	// Top right, one under the other: points, course, and the last two things that happened
@@ -794,5 +816,5 @@ void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 		bFingerMoved = true; // the page behind it must not hear the rest of this finger
 		return;
 	}
-	if (Type == ETouchType::Ended && !bFingerMoved) { if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
+	if (Type == ETouchType::Ended && !bFingerMoved) { if (Spots.Hover(MouseAt)) Fingers::Tick(); if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
 }

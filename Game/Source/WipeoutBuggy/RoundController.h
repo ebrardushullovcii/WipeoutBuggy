@@ -36,6 +36,8 @@ public:
 	bool WindowAway() const;
 	/** Screen pixels for one design pixel. The design is 1080 high. */
 	float ViewScale() const;
+	/** The round buttons for two thumbs, only with a touch screen. */
+	STouchControls* Thumbs() const { return Touch.Get(); }
 	SRoundScreens* Screens() const { return Panel.Get(); }
 	/** Title, garage, settings, pause and results. None in test rounds, which start right away. */
 	SMenuScreens* Menu() const { return Menus.Get(); }
@@ -63,7 +65,8 @@ private:
 	/** One finger moves the building view or carries a card, two zoom, and a tap is a click. */
 	void BuildFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels);
 	TMap<int32, FVector2f> BuildFingers;
-	bool bPinch = false;
+	bool bPinch = false, bPlacing = false;
+	double PlacingSince = 0.;
 	/** The last save of a round, once. Before the first actor ends, because a save reads all of them: after ACrowd::EndPlay, the crowd has let go of its bosses. */
 	void SaveLast();
 	bool bSavedLast = false;

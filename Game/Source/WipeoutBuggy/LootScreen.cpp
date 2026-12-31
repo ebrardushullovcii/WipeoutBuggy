@@ -241,7 +241,10 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	// What a new thing is, or what the next level adds
 	FString Text = W1 ? O.From ? FGameData::Get().Weapon(O.Name, O.To).New : W1->What : E1 ? E1->What : FString();
 	if (Text.Len() && !Text.EndsWith(TEXT("."))) Text += TEXT(".");
-	const float Th = P.Wrapped(Text, { 34, 208 }, CardW - 68.f, EFont::Bold, 29, Cream, 1.17f, EAlign::Center);
+	const bool bShort = IsShort();
+	float TextPx = bShort ? 33.f : 29.f;
+	if (bShort) while (TextPx > 22.f && LineCount(Text, CardW - 56.f, Font(EFont::Bold, TextPx)) > 2) TextPx -= 1.f;
+	const float Th = P.Wrapped(Text, { bShort ? 28.f : 34.f, bShort ? 200.f : 208.f }, CardW - (bShort ? 56.f : 68.f), EFont::Bold, TextPx, Cream, bShort ? 1.12f : 1.17f, EAlign::Center);
 
 	// The dark chip: levels, and the one number that matters
 	FString What, By;
@@ -276,14 +279,26 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	const FLinearColor Lilac = Hex(0xD3AEFF);
 	const auto TrickText = [&](FVector2f Mid, float Room) { const float Px = 25.f * FMath::Min(1.f, Room / FMath::Max(Measure(Trick, Font(EFont::ExtraBold, 25)).X, 1.f)); P.Text(Trick, Mid, EFont::ExtraBold, Px, Lilac, EAlign::Center); };
 	const FRecipe* R = O.LeadsTo.IsNone() ? nullptr : Load.Recipe(O.LeadsTo);
-	if (!R && Trick.Len())
+	if (bShort)
+	{
+		// One line, and only when this very card finishes something.
+		const FWeaponInfo* Makes = R && O.bCompletes ? Load.Weapon(R->Name) : nullptr;
+		const FString Gets = Makes ? TEXT("Makes ") + WithBang(Makes->DisplayName) : O.bEvolves ? Trick : FString();
+		if (Gets.Len())
+		{
+			const float GetsPx = 30.f * FMath::Min(1.f, (CardW - 60.f) / FMath::Max(Measure(Gets, Font(EFont::ExtraBold, 30)).X, 1.f));
+			P.Fill({ 18, High - 66 }, { CardW - 36, 48 }, Ink, 12);
+			P.Text(Gets, { CardW * .5f, High - 64 + (30.f - GetsPx) * .6f }, EFont::ExtraBold, GetsPx, Makes ? Mustard : Lilac, EAlign::Center);
+		}
+	}
+	else if (!R && Trick.Len())
 	{
 		const FVector2f At(18, High - 20 - 74), Box(CardW - 36, 60);
 		if (O.bEvolves) { const float G = 5.f + 2.f * FMath::Sin(Now * 7.8); P.Fill(At - FVector2f(G, G), Box + FVector2f(G, G) * 2.f, Purple, 12 + G); }
 		P.Fill(At, Box, Ink, 12);
 		TrickText(At + FVector2f(Box.X * .5f, 15), Box.X - 24.f);
 	}
-	if (R)
+	if (R && !bShort)
 	{
 		const FVector2f At(18, High - 20 - 158), Box(CardW - 36, 158);
 		if (O.bEvolves) { const float G = 5.f + 2.f * FMath::Sin(Now * 7.8); P.Fill(At - FVector2f(G, G), Box + FVector2f(G, G) * 2.f, Purple, 12 + G); }
@@ -342,7 +357,8 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 }
 
 bool FLootScreen::ShowsSigns() const { return FCardSigns::bShow && (!Fingers::Used() || IsLooking(Now)); }
-float FLootScreen::CardHigh() const { return CardH + (ShowsSigns() ? FCardSigns::High + 8.f : 0.f); }
+bool FLootScreen::IsShort() const { return Fingers::Used() && !IsLooking(Now) && (Step == EStep::Signs || Step == EStep::Chosen || Step == EStep::Closed); }
+float FLootScreen::CardHigh() const { return IsShort() ? 414.f : CardH + (ShowsSigns() ? FCardSigns::High + 8.f : 0.f); }
 
 /** What the car carries. Small on a phone, where the cards need the room. */
 void FLootScreen::Carries(const FPainter& P, const ARoundGame& Round, const FOffer* Hot) const

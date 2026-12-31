@@ -21,6 +21,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
+#include "Misc/CoreDelegates.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -44,10 +45,17 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	Now = Sign::Clock(FSlateApplication::Get().GetCurrentTime());
 	SetCanTick(true);
 	SetVisibility(EVisibility::HitTestInvisible);
+	if (Fingers::Has())
+	{
+		Deactivates = FCoreDelegates::ApplicationWillDeactivateDelegate.AddSPLambda(this, [this] { PhoneLeaves(false); });
+		Leaves = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddSPLambda(this, [this] { PhoneLeaves(true); });
+	}
 }
 
 SMenuScreens::~SMenuScreens()
 {
+	FCoreDelegates::ApplicationWillDeactivateDelegate.Remove(Deactivates);
+	FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Remove(Leaves);
 	if (bAsking && Asked.Seconds > 0.f && Asked.OnNo) Asked.OnNo();
 	if (Music) Music->Stop();
 }
@@ -556,7 +564,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Garage: if (Fingers::Used()) My->PhoneGarage(P); else My->GaragePage(P); break;
 	case EMenu::Settings: if (Fingers::Used()) My->PhoneSettings(P); else My->Settings(P); break;
 	case EMenu::Pause: My->Pause(P); break;
-	case EMenu::Result: My->Result(P); break;
+	case EMenu::Result: if (Fingers::Used()) My->PhoneResult(P); else My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
 	case EMenu::Book: My->Book(P); break;
 	default: break;
@@ -621,8 +629,9 @@ void SMenuScreens::Play()
 
 void SMenuScreens::DriveOff()
 {
-	bGoing = true; GoAt = Now;
 	Sound(TEXT("ui_click"), 3);
+	if (Fingers::Used()) { Open(EMenu::Map); return; } // on a phone nobody waits for a page
+	bGoing = true; GoAt = Now;
 }
 
 void SMenuScreens::OfferTutorial()

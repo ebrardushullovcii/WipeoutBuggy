@@ -14,11 +14,12 @@ compile)
   "$ue/Engine/Build/BatchFiles/Mac/Build.sh" WipeoutBuggy IOS $config -Project="$game/WipeoutBuggy.uproject" -WaitMutex ;;
 pack|repack)
   cp $game/../data/*.csv $game/../data/*.bin.gz $game/Content/Data/
+  python3 $game/Tools/ios_parts.py
   cook=(-cook -iterativecooking); [[ $1 == repack ]] && cook=(-skipcook)
   [[ -n $IOS_FULLCOOK ]] && cook=(-cook -AdditionalCookerOptions=-fullcook)
   maps=(); [[ -n $2 ]] && maps=(-map=$2)
   "$ue/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$game/WipeoutBuggy.uproject" -noP4 -platform=IOS -clientconfig=$config \
-    -skipbuild -nocompileeditor $cook -stage -pak -iostore -package -distribution -nodebuginfo -unattended -utf8output $maps ;;
+    -skipbuild -nocompileeditor $cook -stage -pak -iostore -package -distribution -nodebuginfo -unattended -utf8output -manifests $maps ;;
 upload)
   read_ini() { sed -n "s/^$1=//p" $game/Config/UserEngine.ini | head -1; }
   archive=$(command ls -td $HOME/Library/Developer/Xcode/Archives/*/WipeoutBuggy*.xcarchive | head -1); print "Archive: $archive"
