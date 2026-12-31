@@ -5523,6 +5523,32 @@ namespace
 		Expect(K.bBit || K.Target != Fragile.Id, "shark_bite: shark 0 was launched at a surfer just killed by its own BiteNow");
 	}
 
+	static void TestForgetTowerFixesIcedBy()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 604, "iced_by");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		ATowerActor* T0 = nullptr; ATowerActor* T1 = nullptr;
+		for (int32 s = 0; s < Round->Map().Sites.Num() && (!T0 || !T1); ++s)
+		{
+			if (Round->TowerAt(s)) continue;
+			if (!T0 && TowerFit::Fits(*Round, Round->Map().Sites[s], "WaterCannon")) T0 = Round->Build(s, "WaterCannon");
+			else if (T0 && !T1 && TowerFit::Fits(*Round, Round->Map().Sites[s], "Freezer")) T1 = Round->Build(s, "Freezer");
+		}
+		if (!T0 || !T1) { Expect(false, "iced_by: built two towers"); return; }
+		FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", 0, 30.f, 0.f, 5.f, 0.1f);
+		Round->Crowd()->Iced(S, 5.f, T1->Index);
+		Expect(Round->Crowd()->CanIce(S, T1->Index) && !Round->Crowd()->CanIce(S, T0->Index), "iced_by: CanIce allows T1 and blocks T0 before removal");
+		Round->RemoveTower(*T0);
+		Expect(T1->Index == 0, "iced_by: T1 shifted to index 0");
+		Expect(S.IcedBy == T1->Index && Round->Crowd()->CanIce(S, T1->Index), "iced_by: S.IcedBy shifted with T1");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5678,6 +5704,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "slip_and_slide_keeps_cooldown_in_dense_crowd", TestSlipAndSlideKeepsCooldownInDenseCrowd },
 		{ "whistler_throw_releases_surviving_twin", TestWhistlerThrowReleasesSurvivingTwin },
 		{ "fire_sharks_skips_target_killed_by_previous_bite", TestFireSharksSkipsTargetKilledByPreviousBite },
+		{ "forget_tower_fixes_iced_by", TestForgetTowerFixesIcedBy },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
