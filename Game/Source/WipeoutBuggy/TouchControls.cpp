@@ -1,5 +1,7 @@
 #include "TouchControls.h"
 #include "BuggyPawn.h"
+#include "Endless.h"
+#include "EndlessScreen.h"
 #include "Engine/World.h"
 #include "Fingers.h"
 #include "InputKeyEventArgs.h"
@@ -55,12 +57,6 @@ TArray<STouchControls::FButton> STouchControls::Buttons() const
 	};
 	int32 Row = 0;
 	const auto Top = [&](EAct A, const TCHAR* Text, const FLinearColor& Color) -> FButton& { return Add(A, { Rx - (58.f + 126.f * Row++) * K, Up + 56.f * K }, 54.f, Text, Color); };
-	if (Now == EMode::Build)
-	{
-		FButton& B = Add(EAct::Back, { Rx - 76.f * K, Up + 74.f * K }, 72.f, TEXT("CLOSE"), Red);
-		B.Key = EKeys::Escape;
-		return All;
-	}
 	const ABuggyPawn* Car = Cast<ABuggyPawn>(Owner->GetPawn());
 	if (!Car) return All;
 	// Everything lies in an arc around the boost, so the thumb never has to look for it.
@@ -104,6 +100,7 @@ TArray<STouchControls::FButton> STouchControls::Buttons() const
 		Add(EAct::Gate, Arc(68.f, 418.f), 84.f, TEXT("RACE!"), Orange).Key = SMenuScreens::RaceKey(false);
 	Top(EAct::Build, TEXT("BUILD"), Round->HasAffordable() ? Teal : Navy);
 	Top(EAct::Behind, TEXT("LOOK BACK"), Navy);
+	if (const AEndless* E = AEndless::Of(Round); E && E->Screen() && E->CanSwap()) Top(EAct::SwapKit, TEXT("SWAP"), Purple);
 	if (Round->CanStartWave()) Top(EAct::Wave, TEXT("NEXT WAVE"), Orange);
 	return All;
 }
@@ -155,7 +152,6 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		const TArray<FButton> All = Buttons();
 		for (const FButton& B : All) if (const float Away = FVector2f::Distance(At, B.At) - B.R; Away < Best) { Best = Away; Hit = &B; }
 		if (Hit) { F.What = FFinger::Press; F.Act = Hit->Act; F.Key = Hit->Key; }
-		else if (Now == EMode::Build) return false;
 		else
 		{
 			bool bStick = false;
@@ -171,6 +167,12 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		{
 			bAwake |= F.Act == EAct::Boost;
 			if (F.Act == EAct::Boost || F.Act == EAct::Drift || F.Act == EAct::Behind) Down[Index].Key = FKey();
+			else if (F.Act == EAct::SwapKit)
+			{
+				// That screen hears keys before the game does, so it gets its own directly.
+				Down[Index].Key = FKey();
+				if (const AEndless* E = AEndless::Of(InRound()->GetRound()); E && E->Screen()) E->Screen()->Press(SEndlessScreen::OpenKey(false), false);
+			}
 			else Send(F.Key, true);
 		}
 		return true;
@@ -252,7 +254,6 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		}
 		P.Layer = FMath::Max(P.Layer, Q.Layer);
 	}
-	if (Now != EMode::Drive) return P.Layer + 1;
 	bool bHeld = false;
 	for (const TPair<int32, FFinger>& F : Down)
 	{

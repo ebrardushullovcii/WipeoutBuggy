@@ -172,6 +172,12 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 	const int32 Index = TouchId.GetIndex();
 	const FVector2f Pixels(At);
 	bPadNow = false;
+	if (Fingers::Three(*this, Index, Type))
+	{
+		// What the first two had begun doesn't count.
+		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); bPinch = bDrag = bFromTray = false;
+		return true;
+	}
 	if (Type == ETouchType::Began)
 	{
 		const bool bMenu = Menus && Menus->IsOpen();
@@ -420,7 +426,7 @@ void ARoundController::PlayerTick(float Dt)
 		if (Touch)
 		{
 			using EMode = STouchControls::EMode;
-			Touch->Show(bMenu || bTune || bSwap || !Fingers::Used() ? EMode::Off : bBuild ? EMode::Build : bModal || Round->IsOver() || Round->bSettling || !Fingers::Drive() ? EMode::Off : EMode::Drive);
+			Touch->Show(bTune || bSwap || bModal || Round->IsOver() || Round->bSettling || !Fingers::Drive() ? EMode::Off : EMode::Drive);
 			if (Touch->Mode() == EMode::Drive) Still = Touch->Drive();
 		}
 		// Not before the player may really drive.
