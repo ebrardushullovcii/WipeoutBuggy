@@ -5,9 +5,16 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/CommandLine.h"
 #include "GameFramework/PlayerController.h"
+#include "GameSettings.h"
 #include "Misc/Parse.h"
 #include "TunePanel.h"
 #include "UnrealClient.h"
+#if __has_include("Phone.h") // comes with the iPhone build
+#include "Phone.h"
+#define FINGERS_PHONE 1
+#else
+#define FINGERS_PHONE 0
+#endif
 
 namespace Fingers
 {
@@ -43,6 +50,24 @@ namespace Fingers
 			if (F1) F1->Key(EKeys::F1);
 		}
 		return true;
+	}
+
+	void Buzz(EBuzz How)
+	{
+		if (!Has() || FGameSettings::Live.Vibration < .05f) return;
+		// Many at once would only be a hum.
+		static double Last = -1.; static EBuzz Was = EBuzz::Tick;
+		const double Now = FPlatformTime::Seconds();
+		if (Now - Last < (How > Was ? .03 : .09)) return;
+		Last = Now; Was = How;
+#if FINGERS_PHONE
+		// How strong each one is, next to each other. The setting for vibration makes all of them softer.
+		const float Much = FMath::Clamp(FGameSettings::Live.Vibration / .7f, .2f, 1.f);
+		if (How == EBuzz::Tick) Phone::Tap(Phone::ETap::Light, .7f * Much);
+		else if (How == EBuzz::Bump) Phone::Tap(Phone::ETap::Medium, .8f * Much);
+		else if (How == EBuzz::Thump) Phone::Tap(Phone::ETap::Heavy, Much);
+		else Phone::Tap(Phone::ETap::Good);
+#endif
 	}
 
 	FMargin Safe()

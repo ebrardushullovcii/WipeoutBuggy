@@ -185,7 +185,12 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 		if (Touched.FindRef(Index) == ETouched::Drive) return true;
 	}
 	const ETouched* Whose = Touched.Find(Index);
-	if (!Whose) return true;
+	if (!Whose)
+	{
+		// A finger that got lost while something else was going on takes the stick again.
+		if (Type != ETouchType::Ended && Touch->Finger(Index, Type, Pixels)) Touched.Add(Index, ETouched::Drive);
+		return true;
+	}
 	const ETouched To = *Whose;
 	if (Type == ETouchType::Ended) Touched.Remove(Index);
 	// Only one finger at a time chooses on a page.

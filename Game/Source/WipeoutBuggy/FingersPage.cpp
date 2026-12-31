@@ -16,9 +16,15 @@ static FTunePageMaker FingersPage(TEXT("Fingers"), 11, [](FTunePage& P, UTunePan
 	P.Switch(TEXT("The car gives gas by itself"), "TouchGas", [] { return T::bAutoGas; }, [](bool b) { T::bAutoGas = b; });
 	P.Number(TEXT("How far the stick goes"), TEXT(""), "TouchStick", 10, 50, 260, 0, [] { return T::StickReach; }, [](double V) { T::StickReach = V; });
 	P.Number(TEXT("Gentle steering near the middle"), TEXT(""), "TouchCurve", .05, 1, 2.5, 2, [] { return T::SteerCurve; }, [](double V) { T::SteerCurve = V; });
+	Share(TEXT("Middle of the stick that does nothing"), "TouchDead", T::Dead, 0, 30);
+	P.Number(TEXT("Even gentler at full speed"), TEXT(""), "TouchCalm", .05, 0, 1.5, 2, [] { return T::CalmFast; }, [](double V) { T::CalmFast = V; });
+	Share(TEXT("Helps to drive straight again"), "TouchStraight", T::Straightens, 0, 100);
+	P.Switch(TEXT("Double tap on the right for the car's trick"), "TouchDouble", [] { return T::bDoubleTap; }, [](bool b) { T::bDoubleTap = b; });
+	P.Action(TEXT("Feel all four vibrations"), [] { static int32 N = 0; Fingers::Buzz(Fingers::EBuzz(N++ % 4)); });
 	Share(TEXT("Pull down this far to brake"), "TouchBrake", T::BrakeFrom, 20, 95);
 	P.Number(TEXT("How fast dragging turns the view"), TEXT(""), "TouchLook", .2, .4, 8, 1, [] { return T::LookTurns; }, [](double V) { T::LookTurns = V; });
 	Share(TEXT("Size of the buttons"), "TouchButtons", T::ButtonSize, 60, 140);
+	Share(TEXT("How solid the buttons are"), "TouchSee", T::See, 20, 100);
 	Share(TEXT("Size of the signs while driving"), "TouchSigns", T::SignSize, 50, 120);
 	Share(TEXT("Size of the building view"), "TouchSheet", SRoundScreens::FingerSheet, 80, 125);
 }, [](UWorld*) { return Fingers::Has(); });
