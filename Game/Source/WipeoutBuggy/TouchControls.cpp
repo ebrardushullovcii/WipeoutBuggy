@@ -69,9 +69,9 @@ TArray<STouchControls::FButton> STouchControls::Buttons() const
 	{
 		static const TCHAR* const Pictures[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") };
 		const FRacer* Me = C->GetRace() ? C->GetRace()->GetPlayer() : nullptr;
-		FButton& B = Add(EAct::RaceItem, Arc(48.f, 232.f), 96.f, FString(), Mustard);
+		FButton& B = Add(EAct::RaceItem, Arc(48.f, 232.f), 96.f, TEXT("ITEM"), Mustard);
 		B.bReady = Me && Me->Item != ERaceItem::None;
-		if (B.bReady) B.Picture = Pictures[FMath::Clamp((int32)Me->Item, 0, 4)];
+		if (B.bReady) { B.Text.Reset(); B.Picture = Pictures[FMath::Clamp((int32)Me->Item, 0, 4)]; }
 		Top(EAct::Behind, TEXT("LOOK BACK"), Navy);
 		Top(EAct::Reset, TEXT("BACK ON TRACK"), Navy);
 		return All;
