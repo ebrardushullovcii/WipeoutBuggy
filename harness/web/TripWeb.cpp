@@ -281,6 +281,17 @@ OUT const float* trip_land(int X, int Y, int* N)
 	}
 	*N = int(Land.size()); return Land.data();
 }
+/** Dirt roads on the same 33 by 33 corners: metres to the middle of the nearest one, with a sign for its two sides, and how much of a road there is here. */
+OUT const float* trip_roads(int X, int Y, int* N)
+{
+	static std::vector<float> Out; Out.clear();
+	if (Trip) for (int32 j = 0; j < 33; ++j) for (int32 i = 0; i < 33; ++i)
+	{
+		const FVector2D At(X * 9600. + i * 300., Y * 9600. + j * 300.); const FLandZone& Z = Trip->Land->ZoneAt(At);
+		Out.push_back(float(Trip->Land->PisteAt(At.X / 100., At.Y / 100.))); Out.push_back(FEndlessLand::HasRoad(Z) && Z.Pattern != ELandPattern::Pistes ? 1.f : 0.f);
+	}
+	*N = int(Out.size()); return Out.data();
+}
 /** The patterns on a tile's launch humps and then its water: seven numbers for each corner, three corners for each triangle: place, colour, and 1 or how deep the water is as FTripGround::MakeWater says it. */
 OUT const float* trip_humps(int X, int Y, int* N)
 {

@@ -1,4 +1,4 @@
-"""Everything that stands on Road Trip's land, for the page: the models of data/trip_scenery.csv from the maps' own files, small and with their colours in the corners. python scenery.py <repo> <out folder>
+"""Everything that stands on Road Trip's land, for the page: the models of data/trip_scenery.csv and data/trip_places.csv from the maps' own files, small and with their colours in the corners. python scenery.py <repo> <out folder>
 
 A sight gets about 1,800 triangles, a house 700, a tree 260. The pieces of one model are joined, stand on the ground in their middle like in TripGround.cpp, and are one metre to the metre. A map that's missing is skipped.
 """
@@ -8,6 +8,19 @@ repo, out = map(os.path.abspath, sys.argv[1:3]); FILES = {'Map': 'map-coast/map-
 MOST = {'Sight': 1800, 'Big': 700, 'Small': 260, 'Field': 36, 'Tuft': 70}
 slug = lambda n: re.sub(r'[^A-Za-z0-9]+', '_', unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode()).strip('_')
 rows = [r for r in csv.DictReader(open(os.path.join(repo, 'data', 'trip_scenery.csv'), encoding='utf-8'))]
+# The parts of data/trip_places.csv come after them, in the order TripScenery.cpp numbers them: the same model in the same size counts once.
+def key(r, kind):
+    folder, pieces = '', []
+    for part in r['Models'].split('+'):
+        path, _, high = part.partition('^')
+        if '/' in path: folder = os.path.dirname(path) + '/'
+        else: path = folder + path
+        pieces.append(path)
+    return kind, r['Zone'], tuple(pieces), float(r['Scale'] or 0), float(r['Solid'] or 0)
+known = {key(r, r['Kind']) for r in rows if not float(r['PerTile'] or 0)}
+for r in csv.DictReader(open(os.path.join(repo, 'data', 'trip_places.csv'), encoding='utf-8')):
+    kind = 'Big' if float(r['Big'] or 0) else 'Small'
+    if key(r, kind) not in known: known.add(key(r, kind)); rows.append({**r, 'Kind': kind})
 todo = {}
 for k, r in enumerate(rows):
     folder = ''
