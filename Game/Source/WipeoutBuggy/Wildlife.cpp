@@ -1,5 +1,6 @@
 // The animals of a map. What they do and why is in docs/animals.md, the models and their moves are in art/wildlife.
 #include "Wildlife.h"
+#include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
@@ -753,7 +754,7 @@ void AWildlife::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWildlife_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
-	if (FSpeedLab::bNoAnimals || !bArt || ARoundGame::bFreezeVisuals) return;
+	if (FSpeedLab::bNoAnimals || !bArt || ARoundGame::bFreezeVisuals || FPhoneUnseen::IsWorldCovered(GetWorld())) return;
 	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0); PlayerPawn && TickPrereqPawn.Get() != PlayerPawn)
 	{
 		AddTickPrerequisiteActor(PlayerPawn);
@@ -814,7 +815,20 @@ void AWildlife::Tick(float Dt)
 			else Place(A, At, bWater, Water);
 		}
 		if (k == Animals.Num()) ++Next; // or the same one would always be first
-		for (FAnimal& A : Animals) if (A.Mood != EMood::Lost) Think(A, Dt);
+		const bool bPhoneOff = FPhoneUnseen::OffscreenSkip() && FViewCull::bNatureCull;
+		const FViewCull* OffView = bPhoneOff ? &FViewCull::Current(GetWorld()) : nullptr;
+		if (OffView && !OffView->bValid) OffView = nullptr;
+		for (FAnimal& A : Animals)
+		{
+			if (A.Mood == EMood::Lost) continue;
+			if (OffView && (A.Mood == EMood::Rest || A.Mood == EMood::Hide) && !OffView->InViewOrShadow(A.Pos, 280.f * A.Size, 280.f * A.Size))
+			{
+				bool bCarClose = false;
+				for (const FCar& CarRef : Cars) if (FVector::DistSquared2D(A.Pos, CarRef.Pos) < FMath::Square(3500.0)) { bCarClose = true; break; }
+				if (!bCarClose) continue;
+			}
+			Think(A, Dt);
+		}
 		Animals.RemoveAllSwap([](const FAnimal& A) { return A.bGuest && A.Mood == EMood::Lost; });
 	}
 	Draw(Dt);

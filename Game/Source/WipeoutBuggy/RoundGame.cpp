@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "PhoneUnseen.h"
 #include "BreakingWaves.h"
 #include "BossMoves.h"
 #include "TowerSquares.h"
@@ -597,6 +598,12 @@ void ARoundGame::Tick(float Dt)
 	if (bPrepare && Beat.IsGliding() && Beat.StepCount() == BeforeFight
 		&& Phase == ERoundPhase::Fighting && !bBuilding && !bLooting && !bMenu)
 		Surfers->PrepareStep();
+	if (FPhoneUnseen::IsWorldCovered(GetWorld()) && (bPaused || IsOver() || Mood >= 2))
+	{
+		if (bLooting && Chests) Chests->StepPreload();
+		if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt)); }
+		return;
+	}
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
 	if (!FSpeedLab::bNoTowerParts)
 	{

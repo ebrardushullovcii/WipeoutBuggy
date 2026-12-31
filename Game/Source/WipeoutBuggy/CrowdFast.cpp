@@ -1,5 +1,6 @@
 #include "CrowdFast.h"
 #include "PhoneHeat.h"
+#include "PhoneUnseen.h"
 #include "GameSettings.h"
 #include "Async/ParallelFor.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -541,6 +542,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 {
 	if (Crowd.Kinds.IsEmpty() || Crowd.Kinds[0].Looks.IsEmpty()) return;
+	if (FPhoneUnseen::IsWorldCovered(Crowd.GetWorld())) return;
 
 	const FViewCull& CamCull = FViewCull::Current(Crowd.GetWorld());
 	FVector Eye = FVector::ZeroVector;
@@ -565,6 +567,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double FarCutoffSq = double(FSpeedLab::FarCutoffCm) * double(FSpeedLab::FarCutoffCm);
 	const double NearScale = (double)FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
+	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
 
 	Crowd.BeginCrowdDrawPools();
 	const bool bNoBoss = FSpeedLab::bNoBosses;
@@ -623,8 +626,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (!bStill)
 		{
 			S.ClipTime += Dt * (bStiff && !ACrowd::InIcePop(S) ? 0.f : S.ClipRate);
-			S.LastClipTime += Dt;
-			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
 		const ACrowd::FClip& C = K.Clips[(int32)S.Clip];
 		FVector At = S.Pos;
@@ -643,16 +644,34 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		{
 			const FVector VisCenter(At.X, At.Y, At.Z + 90.f * S.Size);
 			const float SurferCullRad = FMath::Max(180.f, K.Wide * 150.f) * S.Size;
-			const float SurferFarEst = float(FVector::Dist(Eye, VisCenter) / (double(FMath::Clamp(K.Wide, 0.7f, 1.8f)) * NearScale));
-			const bool bSurferShadow = SurferFarEst < 6000.f || !Pools[3].Mesh;
+			const double ShadowLim = 6000.0 * double(FMath::Clamp(K.Wide, 0.7f, 1.8f)) * NearScale;
+			const bool bSurferShadow = !Pools[3].Mesh || FVector::DistSquared(Eye, VisCenter) < ShadowLim * ShadowLim;
 			const float SurferCullH = bSurferShadow ? FMath::Max(240.f, K.Wide * 190.f) * S.Size : 0.f;
 			if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
 			{
-				S.WasFrame = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
+				if (bPhoneOff)
+				{
+					S.ClipBlend = 1.f;
+					S.WasFrame = -1.f;
+				}
+				else
+				{
+					if (!bStill)
+					{
+						S.LastClipTime += Dt;
+						S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
+					}
+					S.WasFrame = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
+				}
 				P.bSkip = true;
 				P.bFront = false;
 				return;
 			}
+		}
+		if (!bStill)
+		{
+			S.LastClipTime += Dt;
+			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
 
 		const bool bHasTilt = S.Tilt != 0.f;
@@ -712,7 +731,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[0] = FrameA;
 		P.Data[1] = FrameB;
 		P.Data[2] = BlendVal;
-		P.Data[3] = S.WasFrame;
+		P.Data[3] = (bPhoneOff && S.WasFrame < 0.f) ? FrameB : S.WasFrame;
 		P.Data[4] = bNoHitFlash ? 0.f : S.Flash;
 		P.Data[5] = Ice;
 		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;

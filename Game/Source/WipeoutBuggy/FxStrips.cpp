@@ -1,4 +1,5 @@
 #include "FxStrips.h"
+#include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
@@ -343,6 +344,12 @@ void AFxStrips::Tick(float Dt)
 	const FFrameCost::FScope Scope(FFrameCost::Splashes);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoSplashes || !bArt) return;
+	if (FPhoneUnseen::IsWorldCovered(GetWorld())) return;
+	if (FPhoneUnseen::OffscreenSkip() && Live.IsEmpty() && Now.IsEmpty() && Drawn == 0)
+	{
+		Millis = 0.f;
+		return;
+	}
 	const double Began = FPlatformTime::Seconds();
 	Look(Seen);
 	const FViewCull& View = FViewCull::Current(GetWorld());
@@ -372,9 +379,26 @@ void AFxStrips::Tick(float Dt)
 
 	// Unreal doesn't sort the pieces of one mesh. The far ones go first.
 	Quads.Sort([](const FQuad& A, const FQuad& B) { return A.Far > B.Far; });
-	for (FStripSheet& S : All) S.Pool.Begin();
-	for (const FQuad& Q : Quads) All[Q.Sheet].Pool.Add(Q.Where, MakeArrayView(Q.Data, Numbers));
-	for (FStripSheet& S : All) S.Pool.End();
+	if (FPhoneUnseen::OffscreenSkip())
+	{
+		TBitArray<> Touched(false, All.Num());
+		for (const FQuad& Q : Quads) Touched[Q.Sheet] = true;
+		for (int32 s = 0; s < All.Num(); ++s)
+		{
+			if (Touched[s] || !All[s].Pool.IsDormant()) All[s].Pool.Begin();
+		}
+		for (const FQuad& Q : Quads) All[Q.Sheet].Pool.Add(Q.Where, MakeArrayView(Q.Data, Numbers));
+		for (int32 s = 0; s < All.Num(); ++s)
+		{
+			if (Touched[s] || !All[s].Pool.IsDormant()) All[s].Pool.End();
+		}
+	}
+	else
+	{
+		for (FStripSheet& S : All) S.Pool.Begin();
+		for (const FQuad& Q : Quads) All[Q.Sheet].Pool.Add(Q.Where, MakeArrayView(Q.Data, Numbers));
+		for (FStripSheet& S : All) S.Pool.End();
+	}
 	Drawn = Quads.Num();
 	Millis = float((FPlatformTime::Seconds() - Began) * 1000.0);
 }

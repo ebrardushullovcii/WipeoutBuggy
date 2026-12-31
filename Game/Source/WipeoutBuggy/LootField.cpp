@@ -1,5 +1,7 @@
 #include "LootField.h"
 #include "PhoneHeat.h"
+#include "PhoneUnseen.h"
+#include "ViewCull.h"
 #include "CalmScreen.h"
 #include "Endless.h"
 #include "MapActors.h"
@@ -477,7 +479,7 @@ void ALootField::Close()
 	ASurprises::PickDone(Round); // the chest that ran away gives more than one
 }
 
-void ALootField::Draw(FPropArt& Art, float Dt)
+void ALootField::StepPreload()
 {
 	if (PendingPreloads.Num() > 0 && Round && Round->Arms())
 	{
@@ -485,15 +487,25 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		PendingPreloads.RemoveAt(0);
 		Round->Arms()->Preload(NextPreload);
 	}
+}
+
+void ALootField::Draw(FPropArt& Art, float Dt)
+{
+	StepPreload();
+	if (FPhoneUnseen::IsWorldCovered(GetWorld())) return;
 	if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);
 	KeepTime();
 	const double T = Now();
 	AFxField* Fx = Round->Fx();
+	const bool bOffCull = FPhoneUnseen::OffscreenSkip();
+	const FViewCull* View = bOffCull ? &FViewCull::Current(GetWorld()) : nullptr;
+	if (View && !View->bValid) View = nullptr;
 	// Keep the prize above the crowd. Leaders already have the chest on their back.
 	if (bShowCarriers) for (const FSurfer& S : Round->Crowd()->Surfers)
 	{
 		if (!S.bChestCarrier || S.bDead || S.bOurs) continue;
 		const float Radius = S.Info->bBoss ? 670.f : 235.f;
+		if (View && !View->InFrustum(S.Pos + FVector(0.0, 0.0, 160.0), Radius + 160.f)) continue;
 		Fx->Disc(S.Pos + FVector(0, 0, 20), Radius, LootGold, .45f);
 		if (!S.Info->bBoss && S.Info->Name != "SurferLeader")
 		{
@@ -503,6 +515,8 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 	}
 	for (FChest& B : Boxes)
 	{
+		// Cull off-screen chests (including their tall light pillar) before RestOnSlope queries and FX submission.
+		if (View && !View->InFrustum(B.At + FVector(0.0, 0.0, 2600.0), 3800.f)) continue;
 		const float Age = float(T - B.Born), Left = float(B.Until - T), Gone = B.bLeaving ? float(T - B.Until) / LeaveSeconds : 0.f;
 		float Z = 0.f, Wide = 1.f, High = 1.f;
 		FName Clip = "Loot_Idle"; float Time = Age;

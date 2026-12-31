@@ -1,6 +1,7 @@
 #include "Crowd.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
+#include "PhoneUnseen.h"
 #include "Misc/ConfigCacheIni.h"
 #include "GameSettings.h"
 #include "BreakingWaves.h"
@@ -2685,6 +2686,7 @@ void ACrowd::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);
 	if (FSpeedLab::bNoSurferDraw) return;
+	if (FPhoneUnseen::IsWorldCovered(GetWorld())) return;
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { DrawMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	if (FCrowdFast::bEnabled)
@@ -2709,6 +2711,7 @@ void ACrowd::Draw(float Dt)
 		bHaveCam = true;
 	}
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
+	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
 	const bool bStill = GetWorld()->IsPaused() || FSpeedLab::bNoSurferAnim;
 	const float NearScale = FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const auto Frame = [](const FClip& C, float Time)
@@ -2734,8 +2737,6 @@ void ACrowd::Draw(float Dt)
 		if (!bStill)
 		{
 			S.ClipTime += Dt * (Stiff(S) && !InIcePop(S) ? 0.f : S.ClipRate);
-			S.LastClipTime += Dt;
-			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
 		FKind& K = Kinds[S.Kind];
 		const FClip& C = K.Clips[(int32)S.Clip];
@@ -2748,15 +2749,33 @@ void ACrowd::Draw(float Dt)
 			const FVector SurferSeenPos = S.Kind ? Special.SeenAt(S) : At;
 			const FVector VisCenter(SurferSeenPos.X, SurferSeenPos.Y, FMath::Max(SurferSeenPos.Z, At.Z) + 90.f * S.Size);
 			const float SurferCullRad = FMath::Max(180.f, K.Wide * 150.f) * S.Size;
-			const float SurferFarEst = FVector::Dist(Eye, VisCenter) / (FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale);
 			const FInstancePool* SurferPools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
-			const bool bSurferShadow = SurferFarEst < 6000.f || !SurferPools[3].Mesh;
+			const double ShadowLim = 6000.0 * double(FMath::Clamp(K.Wide, 0.7f, 1.8f)) * double(NearScale);
+			const bool bSurferShadow = !SurferPools[3].Mesh || FVector::DistSquared(Eye, VisCenter) < ShadowLim * ShadowLim;
 			const float SurferCullH = bSurferShadow ? FMath::Max(240.f, K.Wide * 190.f) * S.Size : 0.f;
 			if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
 			{
-				S.WasFrame = Frame(C, S.ClipTime);
+				if (bPhoneOff)
+				{
+					S.ClipBlend = 1.f;
+					S.WasFrame = -1.f;
+				}
+				else
+				{
+					if (!bStill)
+					{
+						S.LastClipTime += Dt;
+						S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
+					}
+					S.WasFrame = Frame(C, S.ClipTime);
+				}
 				continue;
 			}
+		}
+		if (!bStill)
+		{
+			S.LastClipTime += Dt;
+			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
 		FQuat Turn(FRotator(0, S.Yaw, 0));
 		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
@@ -2823,26 +2842,27 @@ void ACrowd::Draw(float Dt)
 			continue;
 		}
 		const float HitFlash = FGameSettings::Live.bCalm ? 0.f : S.Flash;
+		const float PrevFrame = (bPhoneOff && S.WasFrame < 0.f) ? B : S.WasFrame;
 		if (!bNoGear)
 		{
-			Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
-			Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+			Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+			Special.Carry(S, L, Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 		}
 		// Only the nearby body gets a face in number 8. A team shirt borrows the skin material but uses different UVs.
-		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, L < 2 ? FaceOf(S) : 0.f, Fade });
-		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
-		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
-		if (!bNoGear && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, HitFlash, 0.f, 0.f, 0.f, Fade }); }
-		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, 0.f, Fade });
+		Pools[L].Add(Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, L < 2 ? FaceOf(S) : 0.f, Fade });
+		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+		if (!bNoGear && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, PrevFrame, HitFlash, 0.f, 0.f, 0.f, Fade }); }
+		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, PrevFrame, 0.f, 0.f, 0.f, 0.f, Fade });
 		if (!bNoGear && S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
 		{
 			int32 V = FMath::Min(L, 2);
 			while (V > 0 && !PropBits[i][V].Mesh) --V;
-			PropBits[i][V].Add(Tf, Was, { A, B, Blend, S.WasFrame, HitFlash, Ice, 0.f, 0.f, Fade });
+			PropBits[i][V].Add(Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, 0.f, 0.f, Fade });
 		}
 		if (!bNoGear && (S.Kit || Now < S.ShrunkUntil))
 		{
-			const float Same[] = { A, B, Blend, S.WasFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade };
+			const float Same[] = { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade };
 			int32 V = FMath::Min(L, 2);
 			while (V > 0 && !K.Kit[V].Mesh) --V;
 			if (S.Kit & 1) K.Kit[V].Add(Tf, Was, Same);

@@ -1,4 +1,5 @@
 #include "PuffField.h"
+#include "PhoneUnseen.h"
 #include "BuggyTuning.h"
 #include "Engine/StaticMesh.h"
 #include "FrameCost.h"
@@ -107,7 +108,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 {
 	const FFrameCost::FScope Cost(FFrameCost::Splashes);
 	Super::TickComponent(Dt, Kind, Me);
-	if (FSpeedLab::bNoSparks) return;
+	if (FSpeedLab::bNoSparks || FPhoneUnseen::IsWorldCovered(GetWorld())) return;
 	FViewCull::ReportFieldPuffs(Puffs.Num());
 	if (!bMoved)
 	{

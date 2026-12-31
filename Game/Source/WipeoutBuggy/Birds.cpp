@@ -1,4 +1,5 @@
 #include "Birds.h"
+#include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -234,7 +235,7 @@ void ABirds::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABirds_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
-	if (FSpeedLab::bNoAnimals || Birds.IsEmpty() || ARoundGame::bFreezeVisuals) return;
+	if (FSpeedLab::bNoAnimals || Birds.IsEmpty() || ARoundGame::bFreezeVisuals || FPhoneUnseen::IsWorldCovered(GetWorld())) return;
 	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0); PlayerPawn && TickPrereqPawn.Get() != PlayerPawn)
 	{
 		AddTickPrerequisiteActor(PlayerPawn);
@@ -266,6 +267,7 @@ void ABirds::Tick(float Dt)
 
 	for (FFlock& F : Flocks) F.Clock += Dt;
 	const FViewCull& View = FViewCull::Current(GetWorld());
+	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip() && FViewCull::bNatureCull && View.bValid;
 	const int32 NumBirds = Birds.Num();
 	UpBuf.SetNumUninitialized(NumBirds, EAllowShrinking::No);
 	DownBuf.SetNumUninitialized(NumBirds, EAllowShrinking::No);
@@ -281,6 +283,26 @@ void ABirds::Tick(float Dt)
 		FBird& B = Birds[i];
 		const FFlock& F = Flocks[B.Flock];
 		B.Clock += Dt;
+		// Phone: off-screen sitting or circling birds advance analytically from the clock and skip steering, ground probes, and wing/head animation.
+		if (bPhoneOff && (B.Mood == EMood::Sit || B.Mood == EMood::Circle) && !View.InViewOrShadow(B.Pos, 240.f * B.Size, 240.f * B.Size))
+		{
+			if (B.Mood == EMood::Circle)
+			{
+				B.Angle += F.Turn * B.Pace * 760.f / (F.Radius * B.Ring) * Dt;
+				const FVector Mid = F.Middle + FVector(FMath::Sin(F.Clock * .05f + B.Flock), FMath::Cos(F.Clock * .043f), 0) * 900.f;
+				B.Pos = Mid + FVector(FMath::Cos(B.Angle) * F.Radius * B.Ring, FMath::Sin(B.Angle) * F.Radius * B.Ring * .8f, B.High);
+				B.Yaw = FMath::RadiansToDegrees(B.Angle + F.Turn * (PI * 0.5f));
+				B.Phase = FMath::Fmod(Time * 9.f * B.Pace + i * 1.3f, 2.f * PI);
+			}
+			else if (B.Clock > B.Wait || !Dry(Perches[B.Perch]))
+			{
+				Leave(B, B.Pos + Dice.GetUnitVector() * 300.f);
+				B.Vel *= .7f;
+			}
+			UpBuf[i] = Gone;
+			DownBuf[i] = Gone;
+			continue;
+		}
 		float Beat = 0.f;
 		switch (B.Mood)
 		{
