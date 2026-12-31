@@ -52,6 +52,8 @@ public:
 	void Click();
 	/** A finger while a chest is open: a tap takes, holding a card shows how it works. */
 	void PickFinger(ETouchType::Type Type, FVector2f Pixels);
+	/** A finger on this page, from the controller. A tap points and presses in one go. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 	/** A drag belongs to the card where the press began, otherwise it pans the ground. */
 	FName CardUnderMouse() const;
 	bool DragCard(FName Type, FVector2f Pixels);
@@ -402,6 +404,8 @@ private:
 	FLinearColor PathColor(FName Type, int32 Path) const;
 
 	TWeakObjectPtr<ARoundController> Owner;
+	FVector2f FingerFrom = FVector2f::ZeroVector;
+	bool bFingerMoved = false;
 	ARoundGame* Round = nullptr;
 	mutable Sign::FSpots Spots;
 	FLootScreen Loot;

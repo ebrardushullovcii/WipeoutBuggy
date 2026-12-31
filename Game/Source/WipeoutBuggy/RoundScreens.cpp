@@ -3529,3 +3529,14 @@ bool SRoundScreens::Press(const FKey& K)
 	if (K == EKeys::Two || K == EKeys::Gamepad_FaceButton_Left) return Go("Second");
 	return false;
 }
+
+void SRoundScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
+{
+	if (!Owner.IsValid()) return;
+	if (Round && Round->IsPicking()) { PickFinger(Type, Pixels); return; }
+	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
+	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
+	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
+	MouseMoved(Pixels);
+	if (Type == ETouchType::Ended && !bFingerMoved) Click();
+}
