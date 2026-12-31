@@ -51,9 +51,10 @@ private:
 	float Every = 30.f, NextShot = 3.f, NextLine = 10.f, Late = 0.f;
 	bool bHeals = false;
 	int32 Warmed = 0, BossSeen = 0, Frames = 0, Worst = 0, Healed = 0;
-	double Last = 0., Cost = 0., Slowest = 0.;
+	double Cost = 0., Slowest = 0., BossGap = 0.;
 	void Whole(ARoadTrip& Trip, float Dt);
 	// ---- -TripPlaces
 	int32 Sight = INDEX_NONE;
+	FString PlacesOf;
 	void Places(ARoadTrip& Trip);
 };

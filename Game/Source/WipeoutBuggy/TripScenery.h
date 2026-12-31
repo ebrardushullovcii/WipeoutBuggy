@@ -33,6 +33,8 @@ struct FLandModel
 	/** Two more pillars this far to both sides, along its own X or Y, for a gate the car drives through. */
 	float PostX = 0.f, PostY = 0.f;
 	float PerTile = 0.f;
+	/** From this share of its height on it is wide, and below it only a thin trunk. 0 for a fir, whose branches begin at the ground. */
+	float Crown = 0.f;
 };
 
 /** Several things that belong together, like a surf camp: lines of data/trip_places.csv with the same name. Places come in metres from its middle, X along the road where it stands at one. */

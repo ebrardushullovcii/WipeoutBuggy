@@ -42,7 +42,7 @@ FLandScenery::FLandScenery(TSharedPtr<const FEndlessLand> InLand) : Land(InLand)
 		for (int32 i = 0; i < 5; ++i) if (R.Name("Kind") == Kinds[i]) M.Kind = FLandModel::EKind(i);
 		for (int32 i = 0; i < 10; ++i) if (R.Name("Where") == Places[i]) M.Where = FLandModel::EWhere(i);
 		if (!Pieces(R, M)) return;
-		M.PerTile = R.Num("PerTile");
+		M.Crown = R.Num("Crown"); M.PerTile = R.Num("PerTile");
 		Of[int32(M.Kind)][Zone].Add(All.Num());
 		All.Add(MoveTemp(M));
 	});

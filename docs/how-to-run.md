@@ -441,7 +441,7 @@ A line in `photos.txt` is a car's place and pose, six numbers. The word `behind`
 
 `-TripWhole=<full folder>` plays a whole trip from the first second to the finish and leaves a picture every 30 seconds and of every boss there. `-WholeEvery=10` takes more, and `-WholeHeals` keeps the car alive to see the end. The lines with `WHOLE:` in the log say every ten seconds how many people are around and what a frame costs without drawing.
 
-`-TripPlaces=<full folder>` takes one picture of every kind of small place from [data/trip_places.csv](../data/trip_places.csv).
+`-TripPlaces=<full folder>` takes one picture of every kind of small place from [data/trip_places.csv](../data/trip_places.csv). `-PlacesOf=Ship` takes only that land's.
 
 ## Compare two looks in a video
 
