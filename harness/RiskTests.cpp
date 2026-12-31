@@ -5209,6 +5209,52 @@ namespace
 		Expect(!TA->bFree && !TB->bFree, "clam_merged: Clamantha Dividend put bFree on hidden merged half");
 	}
 
+	static void TestKickerDoesNotFireWhileKnockedOut()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 607, "kicker_ko");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 Site = INDEX_NONE, BestRoad = 0; float BestAlong = 20.f;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "RampTower"))
+			{
+				const FTowerSite& St = Round->Map().Sites[s];
+				for (int32 r = 0; r < St.Near.Num(); ++r)
+					if (St.Near[r].X < 25.f) { Site = s; BestRoad = r; BestAlong = St.Near[r].Y; break; }
+				if (Site != INDEX_NONE) break;
+			}
+		}
+		ATowerActor* Kicker = Site != INDEX_NONE ? Round->Build(Site, "RampTower") : nullptr;
+		if (!Kicker) { Expect(false, "kicker_ko: built Kicker"); return; }
+		while (Kicker->Tier[1] < 3 && Kicker->CanUpgrade(1)) Kicker->Upgrade(1); // Kickboxer 3 -> KickEvery
+		FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", BestRoad, BestAlong, 0.f, 20.f, 0.1f);
+		Round->Crowd()->Stop(S, 10.f, false);
+		++Round->WaveSize;
+
+		bool bKicking = false;
+		for (int32 i = 0; i < 120 && !bKicking; ++i)
+		{
+			World->Step(1.f / 60.f);
+			if (Kicker->Character() && Kicker->Character()->Playing("kick") >= 0.f) bKicking = true;
+		}
+		Expect(bKicking, "kicker_ko: Kicker started kick animation");
+		Kicker->HurtTower(Kicker->MaxHealth + 100.f);
+		Expect(Kicker->IsBroken(), "kicker_ko: Kicker is knocked out");
+		const float HpAtKo = S.Health;
+		for (int32 i = 0; i < 90; ++i)
+		{
+			Kicker->Animate(1.f / 60.f, false);
+			World->Step(1.f / 60.f);
+		}
+		Expect(S.Health >= HpAtKo - 0.01f, "kicker_ko: knocked-out Kicker still kicked/dealt damage");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5357,6 +5403,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "merged_tower_whistler_heal_and_repair", TestMergedTowerWhistlerHealAndRepair },
 		{ "max_volume_tapes_survive_sell", TestMaxVolumeTapesSurviveSell },
 		{ "clam_dividend_and_affordable_skip_merged_halves", TestClamDividendAndAffordableSkipMergedHalves },
+		{ "kicker_does_not_fire_while_knocked_out", TestKickerDoesNotFireWhileKnockedOut },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
