@@ -152,7 +152,7 @@ private:
 		S.Signs.Watch(ESign::Item, Stunts);
 		if (R.Forecast != ForecastWas) { ForecastWas = R.Forecast; ForecastLeft = ESign::Stay; }
 		const bool bDrives = !IsStopped(R) && !R.Pages.IsOpen() && !R.Loot()->IsPicking();
-		if (bDrives) { ForecastLeft -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f); }
+		if (bDrives) { ForecastLeft -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f && R.BossId == 0); } // nobody reads tips while a boss is after them
 		S.Signs.Step(S.Viewer.Get(), S.Dt, bDrives);
 
 		S.MoreArrows.Reset();
