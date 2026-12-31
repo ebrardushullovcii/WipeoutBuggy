@@ -62,7 +62,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 
 	OneLine(P, Show.Info->DisplayName, { X + 6.f, At.Y + 24.f }, Wide - 330.f, EFont::Sign, 42, Cream);
 	// What there is to spend. The card may lie over the sign that says it.
-	const FString Have = Number(FMath::FloorToInt(Round->Xp));
+	const FString Have = Number(Round->Xp);
 	const float HaveX = At.X + Size.X - 142.f, HaveWide = FMath::Min(Measure(Have, Font(EFont::Black, 38)).X, 130.f);
 	OneLine(P, Have, { HaveX, At.Y + 28.f }, 130.f, EFont::Black, 38, Cream, EAlign::Right);
 	P.Piece(TEXT("xp-star"), { HaveX - HaveWide - 52.f, At.Y + 30.f }, { 44.f, 44.f });
