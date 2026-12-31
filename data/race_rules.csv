@@ -61,7 +61,8 @@ BumperUpgradeHelp,0.5,share,How much of the course's upgrade advantage the bumpe
 DragsterUpgradeHelp,0.5,share,How much of the course's upgrade advantage the dragster gets. A new car is unchanged
 PaceLeast,0.6,share,The usual speed never counts as less than this share of the car's top speed
 LastSeconds,35,seconds,How long the chase fades before the sprint line or before the finish when the sprint is off
-SprintMetres,225,m,A rival ahead with this far left uses its own car's top speed and boost. Zero restores the earlier finish
+SprintMetres,225,m,After the first win on this course a rival ahead with this far left uses its own top speed and boost. Zero restores the earlier finish
+SprintAlways,0,switch,Allow the final sprint even on courses the player has not won yet
 LastPeace,12,seconds,Nobody attacks the player or throws anything this long before the finish
 Aggression,1,times,How often rivals go after the player. 0 is never
 HuntAtOnce,2,rivals,At most this many go after the player at the same time
