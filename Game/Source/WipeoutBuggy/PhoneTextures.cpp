@@ -106,11 +106,8 @@ namespace PhoneTextures
 
 		if (Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase))
 		{
-			// Animated multi-frame title sprite sheets need 2048 so each cell stays crisp; still cuts 4096 -> 2048.
-			if (Name.Equals(TEXT("title-alive-car"), ESearchCase::IgnoreCase) || Name.Equals(TEXT("title-alive-back"), ESearchCase::IgnoreCase))
-			{
-				return 2048;
-			}
+			// The title is the first thing anybody sees, and its sheets hold several pictures each. They stay as they are.
+			if (Name.StartsWith(TEXT("title-alive"), ESearchCase::IgnoreCase)) return 0;
 			// Multi-frame UI strips (NoMipmaps) stay at 1024 so individual cells don't shrink too small.
 			if (Tex->MipGenSettings == TMGS_NoMipmaps) return 1024;
 			return IsBigScreen(Name) ? 1024 : 512;
@@ -182,7 +179,14 @@ namespace PhoneTextures
 			else ++Count6x6;
 		}
 
-		const int32 Cap = WantedMaxSize(Tex, Pkg, Name, bCar, bSign, bSkyFar, bMask);
+		int32 Cap = WantedMaxSize(Tex, Pkg, Name, bCar, bSign, bSkyFar, bMask);
+		// Unreal only halves. A page of 1600 with a limit of 1024 would end at 800, so it may stay one step bigger rather than get blurry.
+		if (Cap > 0 && Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase))
+		{
+			int32 Side = int32(FMath::Max(Tex->Source.GetSizeX(), Tex->Source.GetSizeY()));
+			while (Side > Cap && Side / 2 >= Cap * 9 / 10) Side /= 2;
+			Cap = FMath::Max(Cap, Side);
+		}
 		if (Cap > 0 && (Tex->MaxTextureSize == 0 || Tex->MaxTextureSize > Cap))
 		{
 			Tex->MaxTextureSize = Cap;
