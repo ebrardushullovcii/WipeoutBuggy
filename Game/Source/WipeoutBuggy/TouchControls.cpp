@@ -320,7 +320,7 @@ FBuggyInput STouchControls::Drive() const
 	// Gentle around the middle, more so at speed, and always everything at the edge.
 	if (Far > 0.f) In.Steer = FMath::Sign(Pull.X) * FMath::Pow(Far, SteerCurve + CalmFast * Fast);
 	// Let go, the car stops turning by itself a little sooner.
-	else if (S.GroundedWheels > 2 && !S.bDrifting && Fast > .2f && FMath::Abs(S.AngularVelocity.Z) > .12f) In.Steer = FMath::Clamp(float(-S.AngularVelocity.Z) * Straightens, -.35f, .35f);
+	else if (S.GroundedWheels > 2 && !S.bDrifting && Fast > .2f && FMath::Abs(S.AngularVelocity.Z) > .12f) In.Steer = FMath::Clamp(float(-S.AngularVelocity.Z) * Straightens, -.35f, .35f) * (S.ForwardSpeed < 0.f ? -1.f : 1.f); // backwards the wheels turn it the other way
 	// In the air the gas turns the car over, so there only the stick decides.
 	if (S.GroundedWheels == 0 && S.AirTime > .12f) In.Throttle = FMath::Abs(Pull.Y) < .35f ? 0.f : Pull.Y;
 	else In.Throttle = Pull.Y < -BrakeFrom ? -1.f : bAutoGas ? (bAwake || InRace() ? 1.f : 0.f) : FMath::Max(Pull.Y, 0.f);

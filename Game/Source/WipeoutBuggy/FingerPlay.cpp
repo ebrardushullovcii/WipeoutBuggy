@@ -1,5 +1,5 @@
 // Fingers that play by themselves: -faketouches -FingerPlay=<file>. A mouse is only one finger, and two thumbs have to be tried together.
-// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "quit".
+// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "quit".
 // Pictures go to Saved/Fingers.
 #include "CoreMinimal.h"
 #if !UE_BUILD_SHIPPING
@@ -15,6 +15,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "TouchControls.h"
 #include "UnrealClient.h"
 
 namespace
@@ -57,16 +58,24 @@ namespace
 			else if (W[0] == TEXT("up")) Touch(int32(Num(1)), ETouchType::Ended, Down.FindRef(int32(Num(1))));
 			else if (W[0] == TEXT("tap")) { To = { Num(1), Num(2) }; Touch(0, ETouchType::Began, To); bTapped = true; Wait = .1f; }
 			else if (W[0] == TEXT("move")) { Finger = int32(Num(1)); From = Down.FindRef(Finger); To = { Num(2), Num(3) }; Long = Num(4); Took = 0.f; bMoves = true; }
-			else if (W[0] == TEXT("shot") && W.Num() > 1)
+			else if (W[0] == TEXT("set") && W.Num() > 2)
 			{
-				FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Fingers") / W[1] + TEXT(".png"), true, false);
+				// To compare how it feels to drive within one run.
+				using T = STouchControls;
+				float* const Is = W[1] == TEXT("straight") ? &T::Straightens : W[1] == TEXT("curve") ? &T::SteerCurve : W[1] == TEXT("calm") ? &T::CalmFast : W[1] == TEXT("dead") ? &T::Dead : nullptr;
+				if (Is) *Is = Num(2);
+			}
+			else if ((W[0] == TEXT("shot") || W[0] == TEXT("log")) && W.Num() > 1)
+			{
+				const bool bPicture = W[0] == TEXT("shot");
+				if (bPicture) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Fingers") / W[1] + TEXT(".png"), true, false);
 				const APlayerController* PC = GEngine->GameViewport->GetWorld()->GetFirstPlayerController();
 				if (const ABuggyPawn* Car = PC ? Cast<ABuggyPawn>(PC->GetPawn()) : nullptr)
 				{
 					const FBuggyInput In = Car->GetInput();
-					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned());
+					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels);
 				}
-				Wait = .4f;
+				Wait = bPicture ? .4f : 0.f;
 			}
 			else if (W[0] == TEXT("quit")) FPlatformMisc::RequestExit(false);
 			return true;
