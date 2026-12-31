@@ -27,8 +27,8 @@ TArray<FString> FRoundRules::Check(const ARoundGame& Round, const ABuggyPawn& Ca
 
 	// ---- the round
 	if (!FMath::IsFinite(Round.TankShare()) || Round.TankShare() < -0.001f || Round.TankShare() > 1.001f) Broken("TankHealth", FString::Printf(TEXT("The tank is at %.1f%%"), Round.TankShare() * 100.f));
-	// Clamantha gives credit.
-	const bool bCredit = Round.AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T && T->Info && T->Info->Name == "Bank"; });
+	// Clamantha gives credit, and the debt stays even if she is sold afterward.
+	const bool bCredit = Round.bUsedCredit || Round.AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T && T->Info && T->Info->Name == "Bank"; });
 	if (Round.Xp < 0 && !bCredit) Broken("Xp", FString::Printf(TEXT("There are %d XP"), Round.Xp));
 	float Sum = 0.f;
 	for (const TPair<FString, float>& X : Round.News.TankBy) Sum += X.Value;

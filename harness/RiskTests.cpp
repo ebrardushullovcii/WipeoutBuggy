@@ -4963,6 +4963,70 @@ namespace
 		}
 	}
 
+	/** Borrowing from Clamantha and then selling her leaves negative XP debt, which is normal and must not trigger an F3 rule report. */
+	static void TestSellingClamanthaInDebtKeepsRulesHappy()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 611, "clam_debt_sell");
+		if (!Round || !Car) return;
+		UProfile* Profile = UProfile::Get(World);
+		if (!Profile) { Expect(false, "clam debt: profile missing"); return; }
+
+		// A real negative XP bug without Clamantha must still fire FRoundRules.
+		{
+			FRoundRules Rules;
+			Round->Xp = -25;
+			const TArray<FString> RealBug = Rules.Check(*Round, *Car, 1.f);
+			Expect(RealBug.Num() == 1, "clam debt: negative XP without credit must still trip FRoundRules");
+			Round->Xp = 50000;
+		}
+
+		// Build Clamantha, upgrade LoanShark to tier 2 (150 XP credit), then borrow into debt.
+		FRoundSetup S;
+		S.Map = "Coast"; S.Difficulty = "Medium"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+		S.Towers = { "Bank", "WaterCannon", "Freezer", "GiantFan" };
+		Round->UseSetup(S);
+		Round->Restart();
+		Round->Xp = 50000;
+		const int32 BankSite = QuietSquare(*Round, "Bank");
+		ATowerActor* Bank = Round->Build(BankSite, "Bank");
+		const int32 OtherSite = QuietSquare(*Round, "WaterCannon");
+		ATowerActor* Other = Round->Build(OtherSite, "WaterCannon");
+		Expect(Bank && Other, "clam debt: built Bank and companion tower");
+		if (!Bank || !Other) return;
+		Expect(Round->PayUpgrade(*Bank, 1) && Round->PayUpgrade(*Bank, 1), "clam debt: upgraded Clamantha LoanShark to tier 2");
+		// Spend into Clamantha's credit so even after selling her (30% refund) XP remains negative.
+		Expect(Round->PayUpgrade(*Other, 0) && Round->PayUpgrade(*Other, 0), "clam debt: upgraded companion tower to tier 2");
+		const int32 Need = Other->Missing(0);
+		Round->Xp = FMath::Max(Need - 140, 0);
+		Expect(Round->PayUpgrade(*Other, 0), "clam debt: upgraded companion tower on Clamantha credit");
+		Expect(Round->Xp < -80, "clam debt: wallet is in credit debt (" + std::to_string(Round->Xp) + ")");
+
+		// Sell Clamantha in Build mode.
+		Round->SetBuilding(true);
+		const FTowerSale Sale = FTowerSale::Quote(*Round, *Bank);
+		Expect(Sale.First == Bank && AEndless::Of(Round)->SellInBuild(*Bank, Sale.Refund), "clam debt: sold Clamantha in build mode");
+		Round->SetBuilding(false);
+		Expect(Round->Xp < 0, "clam debt: XP stays negative after selling Clamantha (" + std::to_string(Round->Xp) + ")");
+
+		FRoundRules Rules;
+		const TArray<FString> AfterSell = Rules.Check(*Round, *Car, 1.f);
+		Expect(AfterSell.IsEmpty(), "clam debt: selling Clamantha while in debt must not trip FRoundRules");
+
+		// Save and continue the round while still in debt without a Bank tower.
+		Round->SkipTo(1);
+		Round->WaveNow = 1;
+		Round->Phase = ERoundPhase::Ready;
+		FRoundSave& Save = FRoundSave::Get();
+		Save.Keep(*Round, *Profile);
+		Save.Finish();
+		Expect(Save.Load(*Round, *Profile), "clam debt: continued saved round in debt");
+		Expect(Round->Xp < 0, "clam debt: negative XP survived continue");
+		FRoundRules RulesAfterContinue;
+		const TArray<FString> AfterContinue = RulesAfterContinue.Check(*Round, *Car, 1.f);
+		Expect(AfterContinue.IsEmpty(), "clam debt: continuing a round in Clamantha debt must not trip FRoundRules");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5106,6 +5170,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "saved_towers_stay_on_old_squares", TestSavedTowersStayOnOldSquares },
 		{ "tow_truck_sets_down_anywhere", TestTowTruckSetsDownAnywhere },
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
+		{ "selling_clamantha_in_debt_keeps_rules_happy", TestSellingClamanthaInDebtKeepsRulesHappy },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
