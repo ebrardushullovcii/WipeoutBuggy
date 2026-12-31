@@ -30,6 +30,8 @@ public:
 	bool CanWait(const ARoundGame& Round, const UProfile& Me);
 
 	void Keep(const ARoundGame& Round, const UProfile& Me);
+	/** Only while a level that is about to close still has all its actors. Later nothing is kept any more, so half a round never replaces a good one. */
+	static inline bool bStillWhole = false;
 	/** Waits until everything is in the files. For leaving a round and closing the game, never while somebody plays. */
 	void Finish();
 	/** Save and leave during a fight can retry the last checkpoint, never the live fight. */
