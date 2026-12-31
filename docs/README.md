@@ -31,6 +31,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [max-volume.md](max-volume.md) | The support tower |
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
+| [road-trip-state.md](road-trip-state.md) | Where Road Trip stands since it was paused: what is broken, what is open and where to start again |
 | [road-trip-enemies.md](road-trip-enemies.md) | What you fight in Road Trip: themes, events, elites, bosses and the endless part, and where to change them |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
 | [boss-moves.md](boss-moves.md) | What the five bosses do, and how to give a new boss the same moves |
