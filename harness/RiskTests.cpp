@@ -77,6 +77,8 @@
 #include "TowerAct.h"
 #include "FxField.h"
 #include "GlareAct.h"
+#include "WeaponStormGrid.h"
+#include "WeaponTells.h"
 #include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
@@ -5290,6 +5292,58 @@ namespace
 		Expect(FGlare::Honks > HonksBefore, "glare_horn: foghorn never fired when visual Shape() was skipped");
 	}
 
+	static void TestStormGridSkipsMergedHalves()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 609, "storm_grid");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Freezer", SiteA, SiteB);
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "storm_grid: linked sites"); return; }
+		ATowerActor* TA = Round->Build(SiteA, "WaterCannon");
+		ATowerActor* TB = Round->Build(SiteB, "Freezer");
+		if (!TA || !TB) { Expect(false, "storm_grid: build failed"); return; }
+		while (TA->Tier[0] < 6 && TA->CanUpgrade(0)) TA->Upgrade(0);
+		while (TB->Tier[0] < 6 && TB->CanUpgrade(0)) TB->Upgrade(0);
+		Round->LinkTowers();
+		ATowerActor* Merged = MergedTowers::Merge(*Round, *TA, *TB);
+		if (!Merged) { Expect(false, "storm_grid: merge failed"); return; }
+
+		// Build an idle tower far away, and spawn surfers near Merged so Far plugs into Merged (not TA or TB).
+		int32 FarSite = INDEX_NONE; float BestDist = 0.f;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (Round->TowerAt(s) || !TowerFit::Fits(*Round, Round->Map().Sites[s], "WaterCannon")) continue;
+			const float D = float(FVector::Dist2D(Round->Map().Sites[s].Where, Merged->GetActorLocation()));
+			if (D > BestDist) { BestDist = D; FarSite = s; }
+		}
+		ATowerActor* Far = FarSite != INDEX_NONE ? Round->Build(FarSite, "WaterCannon") : nullptr;
+		if (!Far) { Expect(false, "storm_grid: built far tower"); return; }
+
+		int32 MergeRoad = 0; float MergeAlong = 20.f; float MinR = 1e9f;
+		for (int32 r = 0; r < Merged->Site->Near.Num(); ++r)
+			if (Merged->Site->Near[r].X < MinR) { MinR = Merged->Site->Near[r].X; MergeRoad = r; MergeAlong = Merged->Site->Near[r].Y; }
+		FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", MergeRoad, MergeAlong, 0.f, 50.f, 0.1f);
+		Round->Crowd()->Stop(S, 15.f, false);
+		++Round->WaveSize;
+
+		Round->Arms()->Load.Give("StormGrid", 1);
+		Round->Arms()->Refresh();
+		Car->PlaceAt(Merged->GetActorLocation() + FVector(300, 0, 100), FVector(1, 0, 0));
+		StepWorld(World, 3.0f);
+
+		const int32* FarExit = FPluggedIn::Exits.Find(Far->Index);
+		Expect(FarExit && *FarExit == Merged->Index, "storm_grid: idle far tower must plug into Merged, not hidden half");
+		bool bHalfExit = false;
+		for (const auto& P : FPluggedIn::Exits) if (P.Value == TA->Index || P.Value == TB->Index) bHalfExit = true;
+		Expect(!bHalfExit, "storm_grid: FPluggedIn used hidden merged half as exit tower");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5440,6 +5494,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "clam_dividend_and_affordable_skip_merged_halves", TestClamDividendAndAffordableSkipMergedHalves },
 		{ "kicker_does_not_fire_while_knocked_out", TestKickerDoesNotFireWhileKnockedOut },
 		{ "glare_foghorn_fires_without_visual_shape", TestGlareFoghornFiresWithoutVisualShape },
+		{ "storm_grid_skips_merged_halves", TestStormGridSkipsMergedHalves },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
