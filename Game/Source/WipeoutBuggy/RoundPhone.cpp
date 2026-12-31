@@ -99,7 +99,7 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 	for (const FBox2f& B : Thumbs) if (B.Min.Y / Px < Top + 180.f && B.Min.X / Px > W * .5f) Beside = FMath::Min(Beside, B.Min.X / Px);
 	for (const float MapX : { Beside - 224.f, Right - 210.f, Left + 400.f })
 	{
-		if (FSpeedLab::bHideHudMinimap || !IsFree({ MapX, Top + 2.f }, { 210.f, 175.f })) continue;
+		if (FSpeedLab::bHideHudMinimap || FMath::Abs(MapX + 105.f - W * .5f) < 330.f || !IsFree({ MapX, Top + 2.f }, { 210.f, 175.f })) continue;
 		Put({ W - 380.f, 28.f }, { MapX, Top + 2.f }, .6f, .6f, [this](const FPainter& Q) { Minimap(Q); });
 		break;
 	}
