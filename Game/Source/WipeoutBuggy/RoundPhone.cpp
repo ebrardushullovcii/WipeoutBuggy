@@ -14,6 +14,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SpeedSwitches.h"
+#include "TouchControls.h"
 
 using namespace Sign;
 
@@ -37,9 +38,10 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 		P.Layer = Q.Layer;
 	};
 	// Chests' tags, faces and arrows keep off the thumbs too.
-	Covers({ 0.f, 600.f }, { W / 3.f, H - 600.f });
-	Covers({ W * 2.f / 3.f, 480.f }, { W / 3.f, H - 480.f });
-	Covers({ W - 372.f, 0.f }, { 372.f, 150.f });
+	const TArray<FBox2f>& Thumbs = STouchControls::Covered();
+	for (const FBox2f& B : Thumbs) Covers(B.Min / Px, (B.Max - B.Min) / Px);
+	// Players can move their buttons. A sign that would lie under one stands somewhere else.
+	const auto IsFree = [&](FVector2f At, FVector2f Size) { const FBox2f Box(At, At + Size); return !Thumbs.ContainsByPredicate([&](const FBox2f& B) { return FBox2f(B.Min / Px, B.Max / Px).Intersect(Box); }); };
 
 	// ---- top left
 	if (!FSpeedLab::bHideHudWave) Put({ 30.f, 28.f }, { Left, Top }, 1.05f, 1.f, [this](const FPainter& Q) { WaveLine(Q); });
@@ -93,7 +95,12 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 	SignsNow = FVector2f(224.f, Round->Crowd()->Boss() ? Under + 72.f : Under);
 
 	// ---- top right: left of the two buttons
-	if (!FSpeedLab::bHideHudMinimap) Put({ W - 380.f, 28.f }, { FMath::Min(W - 600.f, Right - 448.f), Top + 2.f }, .6f, .6f, [this](const FPainter& Q) { Minimap(Q); });
+	for (const float MapX : { FMath::Min(W - 600.f, Right - 448.f), Right - 210.f, Left + 400.f })
+	{
+		if (FSpeedLab::bHideHudMinimap || !IsFree({ MapX, Top + 2.f }, { 210.f, 175.f })) continue;
+		Put({ W - 380.f, 28.f }, { MapX, Top + 2.f }, .6f, .6f, [this](const FPainter& Q) { Minimap(Q); });
+		break;
+	}
 
 	// ---- bottom middle
 	const FVector2f Floor(W * .5f, H), Up(W * .5f, Low + 40.f);

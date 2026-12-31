@@ -94,6 +94,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	bFinger = false;
 	if (bFingerMoved || bGoing || !LeaveTo.IsNone() || bArriving) return;
 	MouseMoved(Pixels);
+	if (Spots.Hover(MouseAt)) Fingers::Tick();
 	Click();
 }
 

@@ -816,5 +816,5 @@ void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 		bFingerMoved = true; // the page behind it must not hear the rest of this finger
 		return;
 	}
-	if (Type == ETouchType::Ended && !bFingerMoved) { if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
+	if (Type == ETouchType::Ended && !bFingerMoved) { if (Spots.Hover(MouseAt)) Fingers::Tick(); if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
 }

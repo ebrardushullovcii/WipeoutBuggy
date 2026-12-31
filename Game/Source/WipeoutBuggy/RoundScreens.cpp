@@ -3467,7 +3467,7 @@ void SRoundScreens::PickFinger(ETouchType::Type Type, FVector2f Pixels)
 	if (Type != ETouchType::Ended) return;
 	const bool bLooked = Loot.IsLooking(Now); // only wanted to read
 	Loot.HeldSince = 0;
-	if (!bPickMoved && !bLooked) Click();
+	if (!bPickMoved && !bLooked) { if (Spots.Hover(PickPoint(Pixels))) Fingers::Tick(); Click(); }
 }
 
 void SRoundScreens::Click()
