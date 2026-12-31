@@ -1,0 +1,240 @@
+# CPU profiling, benchmarking, PC-identity check, and optional paired win-rate counts for ios/light-cpu.
+name: iOS Light CPU Bench
+
+on:
+  push:
+    branches: [ios/light-cpu]
+  workflow_dispatch:
+    inputs:
+      paired:
+        description: 'Run 48-pair win-rate check across maps'
+        required: false
+        default: 'false'
+        type: string
+      compare:
+        description: 'Compare PC baseline vs -LightCpu'
+        required: false
+        default: 'true'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-light-cpu-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CODE: |
+    /.github/workflows/**
+    /.githooks/**
+    /art/privacy.py
+    /art/sound/sounds.csv
+    /Game/Config/**
+    /Game/Source/**
+    /Game/Tools/**
+    /Game/Friends/**
+    /art/screens/fonts/OFL-*.txt
+    /data/**
+    /sim/**
+    /harness/**
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Key Coast geometry
+        id: map-key
+        shell: bash
+        run: |
+          inputs='art/map-coast/map-coast\.blend|art/plants/[^/]+\.blend'
+          inputs+='|sim/drive/export_world\.py|Game/Tools/export_art\.py|Game/Tools/map_(settings|shapes)\.json'
+          inputs+='|Game/Tools/round_scenery\.csv|Game/Tools/maps/Coast\.json|data/race_tracks\.csv'
+          hash=$(git ls-tree -r -z HEAD |
+            LC_ALL=C grep -zE '^[0-7]+ blob [0-9a-f]+'$'\t'"($inputs)$" | sha256sum | cut -d' ' -f1)
+          echo "key=coast-map-v2-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Coast map
+        id: map
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/maps
+          key: ${{ steps.map-key.outputs.key }}
+
+      - name: Export Coast on miss
+        if: steps.map.outputs.cache-hit != 'true'
+        run: |
+          printf '%s\n' /art/map-coast/map-coast.blend '/art/plants/*.blend' | git sparse-checkout add --stdin
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+          python3 -m pip install -q uv
+          uv venv --python 3.13 /tmp/bpy-venv
+          uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+          /tmp/bpy-venv/bin/python -I sim/drive/export_world.py Coast harness/maps
+          rm -rf harness/maps/exporter harness/maps/Coast-tank.npz /tmp/bpy-venv
+
+      - name: Save Coast map cache
+        if: steps.map.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/maps
+          key: ${{ steps.map-key.outputs.key }}
+
+      - name: Install build tools
+        run: |
+          packages=()
+          compiler=$(command -v clang++-21 || command -v clang++ || true)
+          [ -n "$compiler" ] || packages+=(clang)
+          command -v make || packages+=(make)
+          [ -f /usr/include/zlib.h ] || packages+=(zlib1g-dev)
+          command -v ccache || packages+=(ccache)
+          if (( ${#packages[@]} )); then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends "${packages[@]}"
+          fi
+          compiler=${compiler:-$(command -v clang++)}
+          echo "REAL_CXX=$compiler" >> "$GITHUB_ENV"
+
+      - name: Restore compiler cache
+        id: objects
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ios-cpu-ccache-v1-${{ github.sha }}
+          restore-keys: |
+            ios-cpu-ccache-v1-
+            harness-ccache-v2-Linux-
+
+      - name: Build harness
+        env:
+          MARCH: x86-64-v2
+          CCACHE_COMPILERCHECK: '%compiler% --version'
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: 'true'
+          CCACHE_COMPRESS: 'true'
+          CCACHE_MAXSIZE: 400M
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          mkdir -p "$CCACHE_DIR" /tmp/ccache-bin
+          cat > /tmp/ccache-bin/clang++ << 'SH'
+          #!/bin/sh
+          case " $* " in
+            *" -c "*|*" -x c++-header "*)
+              exec ccache "$REAL_CXX" -Xclang -fno-pch-timestamp -fno-omit-frame-pointer "$@"
+              ;;
+            *)
+              exec "$REAL_CXX" "$@"
+              ;;
+          esac
+          SH
+          chmod +x /tmp/ccache-bin/clang++
+          export PATH="/tmp/ccache-bin:$PATH"
+          ccache -z
+          python3 harness/harness.py build
+          ccache -s
+
+      - name: Save compiler cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ios-cpu-ccache-v1-${{ github.sha }}
+
+      - name: Upload harness build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-harness
+          path: |
+            harness/build/play
+            harness/maps/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+          overwrite: true
+
+  profile:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Download harness
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-harness
+          path: harness
+
+      - name: Prepare race track and perf
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod +x harness/build/play
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends linux-tools-common linux-tools-generic "linux-tools-$(uname -r)" 2>/dev/null || true
+          mkdir -p /tmp/race-src /tmp/race-maps
+          gh release download race-films -R "$GITHUB_REPOSITORY" -p long5_SaltRush.tar.gz -D /tmp/race-src || true
+          if [ -s /tmp/race-src/long5_SaltRush.tar.gz ]; then
+            tar xzf /tmp/race-src/long5_SaltRush.tar.gz -C /tmp/race-src
+            python3 -m pip install -q numpy scipy
+            folder=$(dirname "$(find /tmp/race-src -name layout.json | head -1)")
+            python3 harness/race_track.py "$folder" SaltRush /tmp/race-maps
+          fi
+
+      - name: Run waves 10/20/27 + SaltRush race profile
+        env:
+          DO_COMPARE: ${{ github.event.inputs.compare || 'true' }}
+        run: |
+          extra="--perf"
+          if [ "$DO_COMPARE" = "true" ]; then extra="$extra --compare"; fi
+          python3 harness/ios_bench.py --out /tmp/ios-bench --maps harness/maps --race-maps /tmp/race-maps --race-track SaltRush $extra | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload profile artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-profile-out
+          path: /tmp/ios-bench
+          retention-days: 7
+          overwrite: true
+
+  checks:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Download harness
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-harness
+          path: harness
+
+      - name: Run core harness checks
+        run: |
+          chmod +x harness/build/play
+          node sim/check-data.mjs
+          python3 harness/harness.py mechanics
+          python3 harness/harness.py saves

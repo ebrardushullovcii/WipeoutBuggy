@@ -1,0 +1,120 @@
+# Phone CPU profiling workload: 400 surfers, 60 Hz, waves 10, 20, and 27 with many towers.
+name: iOS light-cpu profile (Coast W10, W20, W27)
+map: Coast
+difficulty: Hard
+fps: 60
+garage: 2
+player: driver
+rounds: 1
+set: rules.MostEnemiesAlive.Value = 400
+
+[w10]
+waves: 10-10
+seconds: 60
+tower: WaterCannon 3/2
+tower: Freezer 3/2
+tower: GiantFan 3/2
+tower: LightningTower 3/2
+tower: Decoy 3/2
+tower: Whirlpool 3/2
+tower: Lighthouse 3/2
+tower: MaxVolume 3/2
+tower: UrchinNursery 3/2
+tower: HermitCrab 3/2
+tower: ShirtCannon 3/2
+tower: Signpost 3/2
+weapon: Tsunami 3
+weapon: Pinball 3
+weapon: StormGrid 3
+effect: MoreAtOnce 2
+effect: BiggerArea 2
+effect: FasterFiring 2
+
+[w20]
+waves: 20-20
+seconds: 60
+tower: WaterCannon 5/2
+tower: Freezer 5/2
+tower: GiantFan 5/2
+tower: LightningTower 5/2
+tower: Decoy 5/2
+tower: Whirlpool 5/2
+tower: Bank 5/2
+tower: Lighthouse 5/2
+tower: LifeguardPost 5/2
+tower: MaxVolume 5/2
+tower: UrchinNursery 5/2
+tower: HermitCrab 5/2
+tower: ShirtCannon 5/2
+tower: Signpost 5/2
+tower: WaterCannon 2/5
+tower: Freezer 2/5
+tower: GiantFan 2/5
+tower: LightningTower 2/5
+tower: Decoy 2/5
+tower: Whirlpool 2/5
+tower: Lighthouse 2/5
+tower: MaxVolume 2/5
+tower: UrchinNursery 2/5
+tower: HermitCrab 2/5
+weapon: Tsunami 4
+weapon: Pinball 4
+weapon: StormGrid 4
+weapon: SharkPack 4
+weapon: LaserHeadlights 4
+effect: MoreAtOnce 3
+effect: BiggerArea 3
+effect: FasterFiring 3
+effect: LongerLasting 2
+effect: Bounce 2
+
+[w27]
+waves: 27-27
+seconds: 65
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Decoy 6/2
+tower: Whirlpool 6/2
+tower: Bank 6/2
+tower: Lighthouse 6/2
+tower: LifeguardPost 6/2
+tower: MaxVolume 6/2
+tower: UrchinNursery 6/2
+tower: HermitCrab 6/2
+tower: ShirtCannon 6/2
+tower: Signpost 6/2
+tower: WaterCannon 2/6
+tower: Freezer 2/6
+tower: GiantFan 2/6
+tower: LightningTower 2/6
+tower: Decoy 2/6
+tower: Whirlpool 2/6
+tower: Bank 2/6
+tower: Lighthouse 2/6
+tower: LifeguardPost 2/6
+tower: MaxVolume 2/6
+tower: UrchinNursery 2/6
+tower: HermitCrab 2/6
+tower: ShirtCannon 2/6
+tower: Signpost 2/6
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Whirlpool 6/2
+tower: Lighthouse 6/2
+tower: MaxVolume 6/2
+weapon: Tsunami 5
+weapon: Pinball 5
+weapon: StormGrid 5
+weapon: SharkPack 5
+weapon: GhostCars 5
+weapon: LaserHeadlights 5
+effect: MoreAtOnce 3
+effect: BiggerArea 3
+effect: FasterFiring 3
+effect: LongerLasting 3
+effect: Bounce 3
+effect: ChainReaction 3
