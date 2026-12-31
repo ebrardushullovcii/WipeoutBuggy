@@ -475,6 +475,8 @@ void ATowerActor::LoadPieces()
 				UStaticMeshComponent* MeshComp = NewObject<UStaticMeshComponent>(this);
 				MeshComp->SetStaticMesh(MeshPtr);
 				MeshComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				MeshComp->SetGenerateOverlapEvents(false);
+				MeshComp->SetCanEverAffectNavigation(false);
 				Comp = MeshComp;
 			}
 			else Comp = NewObject<USceneComponent>(this);
@@ -628,6 +630,8 @@ void ATowerActor::SetGrouped(bool bGroup)
 				UStaticMeshComponent* MeshComp = NewObject<UStaticMeshComponent>(this);
 				MeshComp->SetStaticMesh(P.Mesh.Get());
 				MeshComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				MeshComp->SetGenerateOverlapEvents(false);
+				MeshComp->SetCanEverAffectNavigation(false);
 				Comp = MeshComp;
 			}
 			else Comp = NewObject<USceneComponent>(this);

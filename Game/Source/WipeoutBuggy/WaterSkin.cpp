@@ -27,6 +27,7 @@ AWaterSkin::AWaterSkin()
 	Floor->SetCollisionObjectType(ECC_WorldDynamic);
 	Floor->SetCollisionResponseToAllChannels(ECR_Ignore);
 	Floor->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	Floor->SetGenerateOverlapEvents(false);
 	Floor->SetCanEverAffectNavigation(false);
 	Floor->SetHiddenInGame(true);
 }

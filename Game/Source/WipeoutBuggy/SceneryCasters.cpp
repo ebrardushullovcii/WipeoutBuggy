@@ -1,4 +1,7 @@
 #include "SceneryCasters.h"
+#include "InstancePool.h"
+#include "PhoneCpu.h"
+#include "ViewCull.h"
 #include "Async/ParallelFor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -205,6 +208,7 @@ UInstancedStaticMeshComponent* USceneryCasters::MakeCaster(const UStaticMeshComp
 			if (const UMaterialInterface* Paint = Like.GetMaterial(i)) { bHoles |= Paint->GetBlendMode() != BLEND_Opaque; bBothSides |= Paint->IsTwoSided(); }
 	for (int32 i = 0; i < Mesh->GetStaticMaterials().Num(); ++i) C->SetMaterial(i, bHoles ? Like.GetMaterial(i) : UMaterial::GetDefaultMaterial(MD_Surface));
 	C->bCastShadowAsTwoSided = bBothSides || Like.bCastShadowAsTwoSided;
+	C->bDisableCollision = true;
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetGenerateOverlapEvents(false);
 	C->SetCanEverAffectNavigation(false);
@@ -313,7 +317,27 @@ void USceneryCasters::Follow(FGroup& Group)
 		Group.Shown[i] = bShown;
 	}
 	if (!bChanged && !Group.bMoves) return;
-	TArray<FTransform> Now;
+	if (!bChanged && Group.bMoves && FPhoneCpu::Physics())
+	{
+		// On phones the shadow cascade only covers a small ring near the camera (~25-40 m), so skip updating distant moving casters.
+		const FViewCull& View = FViewCull::Current(GetWorld());
+		if (View.bHasCamera)
+		{
+			bool bNearShadow = false;
+			for (int32 i = 0; i < Group.Parts.Num(); ++i)
+			{
+				if (!Group.Shown[i]) continue;
+				if (const UStaticMeshComponent* Part = Group.Parts[i].Get())
+				{
+					const double Reach = Part->Bounds.SphereRadius + 6000.0;
+					if (FVector::DistSquared(View.Eye, Part->Bounds.Origin) <= Reach * Reach) { bNearShadow = true; break; }
+				}
+			}
+			if (!bNearShadow) return;
+		}
+	}
+	NowScratch.Reset();
+	TArray<FTransform>& Now = NowScratch;
 	Now.Reserve(Group.At.Num());
 	for (int32 i = 0; i < Group.Parts.Num(); ++i)
 	{
@@ -337,9 +361,9 @@ void USceneryCasters::Follow(FGroup& Group)
 		bool bMoved = false;
 		for (int32 i = 0; i < Now.Num() && !bMoved; ++i) bMoved = !Now[i].Equals(Group.At[i], 0.01);
 		if (!bMoved) return;
-		Group.Caster->BatchUpdateInstancesTransforms(0, Now, true, true, true);
+		Group.Caster->BatchUpdateInstancesTransforms(0, Now, true, FInstancePool::bRebuild, true);
 	}
-	Group.At = MoveTemp(Now);
+	Group.At = Now;
 }
 
 void USceneryCasters::Tick(float Dt)

@@ -132,6 +132,8 @@ UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Foo
 	B->SetCollisionObjectType(ECC_WorldDynamic);
 	B->SetCollisionResponseToAllChannels(ECR_Ignore);
 	B->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	B->SetGenerateOverlapEvents(false);
+	B->SetCanEverAffectNavigation(false);
 	const bool bStaticBase = FPhoneCpu::Physics() && Tower.Index != INDEX_NONE && Tower.Info && Tower.Info->Name != "HermitCrab";
 	B->SetMobility(bStaticBase ? EComponentMobility::Static : EComponentMobility::Movable);
 	if (Tower.Index != INDEX_NONE) B->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;

@@ -401,6 +401,8 @@ private:
 		else C->SetupAttachment(Host->GetRootComponent());
 		C->SetWorldLocationAndRotation(Nest, Lean);
 		C->SetCollisionProfileName("BlockAll");
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		C->SetHiddenInGame(true);
 		C->RegisterComponent();
 		Solid = C;

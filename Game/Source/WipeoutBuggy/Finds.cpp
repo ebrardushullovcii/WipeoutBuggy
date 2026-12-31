@@ -255,6 +255,8 @@ UStaticMeshComponent* AFinds::Solid(const TCHAR* Mesh, const FVector& At, const 
 	else C->SetupAttachment(RootComponent);
 	C->SetWorldLocationAndRotation(At, Turned);
 	C->SetCollisionProfileName("BlockAll");
+	C->SetGenerateOverlapEvents(false);
+	C->SetCanEverAffectNavigation(false);
 	C->SetHiddenInGame(true);
 	C->RegisterComponent();
 	Solids.Add(C);

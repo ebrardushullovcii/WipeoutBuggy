@@ -56,6 +56,8 @@ ADamFinale::ADamFinale()
 	Wave->SetupAttachment(RootComponent);
 	Wave->SetMobility(EComponentMobility::Movable);
 	Wave->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Wave->SetGenerateOverlapEvents(false);
+	Wave->SetCanEverAffectNavigation(false);
 	Wave->SetCastShadow(false);
 	Seat = CreateDefaultSubobject<USceneComponent>("Seat");
 	Seat->SetupAttachment(RootComponent);

@@ -35,6 +35,7 @@ ABirds::ABirds()
 		C->SetupAttachment(RootComponent);
 		C->bDisableCollision = true;
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
 		C->SetCanEverAffectNavigation(false);
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;

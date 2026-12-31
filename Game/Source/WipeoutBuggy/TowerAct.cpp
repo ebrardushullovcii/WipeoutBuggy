@@ -211,6 +211,8 @@ UStaticMeshComponent* FTowerAct::Copy(FName Part)
 	UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(&T);
 	S->SetStaticMesh(MeshPtr);
 	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	S->SetGenerateOverlapEvents(false);
+	S->SetCanEverAffectNavigation(false);
 	S->SetMobility(EComponentMobility::Movable);
 	S->bCastContactShadow = false;
 	S->bReceivesDecals = false;

@@ -34,6 +34,10 @@ namespace
 	void AskFor(UStaticMesh* Model)
 	{
 		UInstancedStaticMeshComponent* Doll = NewObject<UInstancedStaticMeshComponent>(GetTransientPackage(), NAME_None, RF_Transient);
+		Doll->bDisableCollision = true;
+		Doll->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Doll->SetGenerateOverlapEvents(false);
+		Doll->SetCanEverAffectNavigation(false);
 		Doll->SetMobility(EComponentMobility::Movable);
 		Doll->SetStaticMesh(Model);
 		Doll->bReceivesDecals = false;

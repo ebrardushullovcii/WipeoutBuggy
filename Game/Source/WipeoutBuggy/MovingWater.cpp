@@ -1,5 +1,7 @@
 // Water that rises and falls during a round. The guide is docs/moving-water.md.
 #include "MovingWater.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "OnePaint.h"
 #include "PhoneCpu.h"
 #include "ViewCull.h"
 #include "SpeedSwitches.h"
@@ -322,6 +324,49 @@ void AMovingWater::FindFloaters()
 			const FString Mesh = C->GetStaticMesh()->GetName();
 			const FFloatKind* Kind = Plan().Floats.FindByPredicate([&](const FFloatKind& F) { return F.Map == Name && Mesh.StartsWith(F.Mesh); });
 			if (!Kind) continue;
+			// Moving floaters must not stay in an HISM (moving instances would rebuild the HISM cluster tree).
+			if (UHierarchicalInstancedStaticMeshComponent* Hism = Cast<UHierarchicalInstancedStaticMeshComponent>(C))
+			{
+				if (AActor* OwnerActor = Hism->GetOwner(); OwnerActor && Hism->GetStaticMesh())
+				{
+					UInstancedStaticMeshComponent* Plain = NewObject<UInstancedStaticMeshComponent>(OwnerActor, UInstancedStaticMeshComponent::StaticClass(), MakeUniqueObjectName(OwnerActor, UInstancedStaticMeshComponent::StaticClass(), Hism->GetStaticMesh()->GetFName()));
+					Plain->ShadowCacheInvalidationBehavior = Hism->ShadowCacheInvalidationBehavior;
+					Plain->SetWorldPositionOffsetDisableDistance(Hism->WorldPositionOffsetDisableDistance);
+					Plain->SetMobility(Hism->Mobility);
+					Plain->SetStaticMesh(Hism->GetStaticMesh());
+					for (int32 m = 0; m < Hism->OverrideMaterials.Num(); ++m) if (Hism->OverrideMaterials[m]) Plain->SetMaterial(m, Hism->OverrideMaterials[m]);
+					Plain->BodyInstance.CopyBodyInstancePropertiesFrom(&Hism->BodyInstance);
+					Plain->SetCollisionObjectType(Hism->GetCollisionObjectType());
+					for (int32 ch = 0; ch < 8; ++ch) Plain->SetCollisionResponseToChannel(ECollisionChannel(ch), Hism->GetCollisionResponseToChannel(ECollisionChannel(ch)));
+					Plain->SetCollisionEnabled(Hism->GetCollisionEnabled());
+					if (Hism->GetCollisionEnabled() == ECollisionEnabled::NoCollision) Plain->bDisableCollision = true;
+					Plain->SetCanEverAffectNavigation(false);
+					Plain->SetGenerateOverlapEvents(false);
+					Plain->SetCastShadow(Hism->CastShadow);
+					Plain->bReceivesDecals = Hism->bReceivesDecals;
+					Plain->bAffectDynamicIndirectLighting = Hism->bAffectDynamicIndirectLighting;
+					Plain->bAffectDistanceFieldLighting = Hism->bAffectDistanceFieldLighting;
+					Plain->SetCullDistances(Hism->InstanceStartCullDistance, Hism->InstanceEndCullDistance);
+					Plain->SetVisibleFlag(Hism->GetVisibleFlag());
+					Plain->ComponentTags = Hism->ComponentTags;
+					if (USceneComponent* ParentComp = Hism->GetAttachParent()) Plain->SetupAttachment(ParentComp);
+					Plain->SetRelativeTransform(Hism->GetRelativeTransform());
+					TArray<FTransform> Copies;
+					Copies.SetNum(Hism->GetInstanceCount());
+					for (int32 i = 0; i < Copies.Num(); ++i) Hism->GetInstanceTransform(i, Copies[i], false);
+					if (AArtInstances* Art = Cast<AArtInstances>(OwnerActor)) Art->Swapped(Hism, Plain);
+					FOnePaint::Swapped(Hism, Plain);
+					Hism->DestroyComponent();
+					OwnerActor->AddInstanceComponent(Plain);
+					Plain->AddInstances(Copies, false, false);
+					Plain->RegisterComponent();
+					C = Plain;
+				}
+			}
+			C->SetGenerateOverlapEvents(false);
+			C->SetCanEverAffectNavigation(false);
+			if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C); Many && Many->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+				Many->bDisableCollision = true;
 			if (!FPhoneCpu::Physics() && C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
 			FFloater F;
 			F.Mesh = C; F.Draft = Kind->Draft * 100.f; F.Bob = Kind->Bob;

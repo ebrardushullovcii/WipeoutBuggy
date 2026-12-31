@@ -139,6 +139,7 @@ ASea::ASea()
 	RootComponent = Sheet;
 	Sheet->SetMobility(EComponentMobility::Movable);
 	Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Sheet->SetGenerateOverlapEvents(false);
 	Sheet->SetCanEverAffectNavigation(false);
 	Sheet->SetCastShadow(false);
 	Drops = CreateDefaultSubobject<UPuffField>("Drops");

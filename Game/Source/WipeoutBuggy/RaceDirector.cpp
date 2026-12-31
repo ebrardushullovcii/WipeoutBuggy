@@ -71,6 +71,7 @@ ARaceDirector::ARaceDirector()
 		C->bDisableCollision = true;
 		C->SetupAttachment(RootComponent);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
 		C->SetCanEverAffectNavigation(false);
 		return C;
 	};
@@ -1165,6 +1166,8 @@ UStaticMeshComponent* ARaceDirector::TakeProp(UStaticMesh* Mesh)
 		C->SetupAttachment(RootComponent);
 		C->RegisterComponent();
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		Props.Add(C);
 	}
 	C->SetStaticMesh(Mesh);
@@ -1180,6 +1183,8 @@ USkeletalMeshComponent* ARaceDirector::TakeGull()
 	G->SetupAttachment(RootComponent);
 	G->RegisterComponent();
 	G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	G->SetGenerateOverlapEvents(false);
+	G->SetCanEverAffectNavigation(false);
 	G->SetSkeletalMeshAsset(Load<USkeletalMesh>(TEXT("/Game/Art/Race/Seagull/Gull.Gull")));
 	Gulls.Add(G);
 	return G;

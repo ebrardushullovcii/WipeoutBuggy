@@ -161,6 +161,9 @@ void ARoundGame::BeginPlay()
 	GetWorld()->SpawnActor<AEndless>()->Setup(this);
 	{ const FLoadBook::FStep Its(TEXT("surprises")); GetWorld()->SpawnActor<ASurprises>()->Setup(this); }
 	{ const FLoadBook::FStep Its(TEXT("everything ahead")); RoundPreload::Warmup(*this); }
+	// No gameplay code listens to Unreal overlap events or queries GetOverlappingActors; turn them off on baked map primitives too.
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		It->ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Prim) { if (Prim && Prim->GetGenerateOverlapEvents()) Prim->SetGenerateOverlapEvents(false); });
 	{ const FLoadBook::FStep Its(TEXT("start of the round")); Restart(); }
 	// Otherwise they ask for their models in the first picture.
 	if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons && FRoundArt::IsOpening(GetWorld())) Extra->Prepare(Weapons->Art());

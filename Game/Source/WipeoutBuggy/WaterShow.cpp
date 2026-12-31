@@ -203,10 +203,10 @@ void AWaterShow::Place(UStaticMeshComponent* Piece, const FTransform& At, bool b
 	if (bThere && FPhoneCpu::Physics())
 	{
 		// Only blocks ECC_Vehicle: keep off Chaos's broadphase while the car is far away.
-		if (const APawn* Car = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+		if (const APawn* PlayerCar = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
 		{
 			const double MaxD = bWas ? 5500.0 : 4500.0;
-			if (FVector::DistSquared(Car->GetActorLocation(), At.GetLocation()) > MaxD * MaxD) bThere = false;
+			if (FVector::DistSquared(PlayerCar->GetActorLocation(), At.GetLocation()) > MaxD * MaxD) bThere = false;
 		}
 	}
 	if (!bThere && !bWas) return;

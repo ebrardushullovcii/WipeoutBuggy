@@ -109,6 +109,7 @@ void ARaceBelts::BeginPlay()
 			if (Paint) Cloth->SetMaterial(0, Paint);
 			Cloth->SetNumCustomDataFloats(5);
 			Cloth->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Cloth->SetGenerateOverlapEvents(false);
 			Cloth->SetCanEverAffectNavigation(false);
 			Cloth->SetCastShadow(false);
 			Cloth->RegisterComponent();

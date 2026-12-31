@@ -47,6 +47,7 @@ void FRaceMarks::Lay(AActor& Owner, const ARaceTrack& Track)
 	Mesh->SetMaterial(0, Paint);
 	Mesh->SetNumCustomDataFloats(5);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetGenerateOverlapEvents(false);
 	Mesh->SetCanEverAffectNavigation(false);
 	Mesh->SetCastShadow(false);
 	Mesh->SetCullDistances(RaceMarkFacts::FadeFrom, RaceMarkFacts::FadeTo);

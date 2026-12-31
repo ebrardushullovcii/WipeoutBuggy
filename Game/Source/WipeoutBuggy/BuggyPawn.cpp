@@ -94,6 +94,7 @@ ABuggyPawn::ABuggyPawn()
 	Driver = CreateDefaultSubobject<USkeletalMeshComponent>("Driver");
 	Driver->SetupAttachment(Body);
 	Driver->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Driver->bUseAttachParentBound = true;
 	Driver->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
 	for (int32 i = 0; i < 4; ++i)
@@ -104,6 +105,7 @@ ABuggyPawn::ABuggyPawn()
 		Calipers[i] = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Caliper%d"), i));
 		Calipers[i]->SetupAttachment(Hull);
 		Calipers[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Calipers[i]->bUseAttachParentBound = true;
 	}
 	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
 	Camera->SetupAttachment(Hull);
