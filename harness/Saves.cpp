@@ -87,6 +87,7 @@
 #include <fstream>
 #include <tuple>
 #include <functional>
+#include <future>
 #include <set>
 #include <string>
 #include <signal.h>
@@ -5854,6 +5855,7 @@ namespace
 
 #include "RandomBuilding.inl"
 #include "ContinueMinute.inl"
+#include "CheckpointWork.inl"
 #include "ExchangeRound.inl"
 }
 
@@ -5863,12 +5865,17 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 	FStage::Wake(Repo);
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 
+	if (OnlyCase == "checkpoint_cost")
+		return RunForked({ "checkpoint_cost", true, [](const std::string&) { CheckpointWork::Measure(true); } }, Repo, false) ? 0 : 1;
 	if (OnlyCase == "exchange_round")
 		return RunForked({ "exchange_round", true, ExchangeRound }, Repo, false) ? 0 : 1;
 	if (OnlyCase == "continue_minute")
 		return RunForked({ "continue_minute", true, ContinueMinute::Test }, Repo, false) ? 0 : 1;
 
 	const std::vector<FCase> Cases = {
+		{ "checkpoint_work", true, [](const std::string&) { CheckpointWork::Measure(false); } },
+		{ "checkpoint_in_flight", true, CheckpointWork::InFlight },
+		{ "checkpoint_interrupted", true, CheckpointWork::Interrupted },
 		{ "safefile_roundtrip", false, TestSafeFileRoundtrip },
 		{ "safefile_empty_and_heal", false, TestSafeFileEmptyAndHeal },
 		{ "safefile_truncated_main", false, TestSafeFileTruncatedMain },

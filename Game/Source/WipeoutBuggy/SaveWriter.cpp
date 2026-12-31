@@ -18,11 +18,21 @@ FSaveWriter::FSaveWriter()
 
 void FSaveWriter::Give(FSafeFile& File, FString Text)
 {
+	Queue({ &File, MoveTemp(Text), {} });
+}
+
+void FSaveWriter::Prepare(FSafeFile& File, TFunction<FString()> MakeText)
+{
+	Queue({ &File, {}, MoveTemp(MakeText) });
+}
+
+void FSaveWriter::Queue(FJob Job)
+{
 	{
 		const FScopeLock Only(&Lock);
 		// Only the last one in the row may be replaced. Anywhere else, a file would overtake the other one.
-		if (Row.Num() && Row.Last().File == &File) Row.Last().Text = MoveTemp(Text);
-		else Row.Add({ &File, MoveTemp(Text) });
+		if (Row.Num() && Row.Last().File == Job.File) Row.Last() = MoveTemp(Job);
+		else Row.Add(MoveTemp(Job));
 		if (bWorks) return; // it looks once more before it stops
 		bWorks = true;
 	}
@@ -43,8 +53,15 @@ void FSaveWriter::Work()
 			Row.RemoveAt(0);
 		}
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_SaveWriter);
-		const double From = FPlatformTime::Seconds();
 		FDone Now;
+		if (Job.MakeText)
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_RoundSave_Text);
+			const double Began = FPlatformTime::Seconds();
+			Job.Text = Job.MakeText();
+			Now.PrepareMs = float((FPlatformTime::Seconds() - Began) * 1000.);
+		}
+		const double From = FPlatformTime::Seconds();
 		Now.bGood = Job.File->SaveText(Job.Text);
 		Now.Ms = float((FPlatformTime::Seconds() - From) * 1000.0);
 		Now.Characters = Job.Text.Len();

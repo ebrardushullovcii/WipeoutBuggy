@@ -22,7 +22,7 @@ public:
 	using FCheck = bool (*)(const TSharedPtr<FJsonObject>&);
 	TSharedRef<FJsonObject> Load(EFound& Found, FCheck Check = nullptr);
 	bool Save(const TSharedRef<FJsonObject>& Root) { return SaveText(MakeText(Root)); }
-	/** The two halves of that. The text is made on the game's own thread, and the files can be written on another one, see SaveWriter.h. */
+	/** The two halves of that. A detached snapshot can do both on the writer thread, see SaveWriter.h. */
 	static FString MakeText(const TSharedRef<FJsonObject>& Root);
 	bool SaveText(const FString& Text);
 	/** Keeps today's file under another name for good, before something like a fresh start. */
