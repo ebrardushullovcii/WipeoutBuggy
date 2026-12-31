@@ -41,6 +41,16 @@ void SMenuScreens::OpenSettings(int32 Tab, FName By)
 	Spots.Focus(NAME_None);
 }
 
+void SMenuScreens::TurnSettings(int32 Tab)
+{
+	Tabs = Tab;
+	bDragging = false;
+	Sliders.Reset(); Arrows.Reset();
+	Spots.ForgetButtons();
+	Spots.Focus(NAME_None);
+	Sound(TEXT("ui_click"), 3);
+}
+
 void SMenuScreens::LeaveSettings()
 {
 	Sound(TEXT("ui_back"), 2);
@@ -458,7 +468,7 @@ void SMenuScreens::Settings(FPainter& P)
 		if (On(Id)) P.FocusRing({ X, 26 }, { Wide, 74 });
 		P.Plate(i == Tabs ? EPlate::Mustard : EPlate::Navy, { X, 26 }, { Wide, 74 });
 		P.Text(Names[i], { X + 26, 43 }, EFont::Sign, 29, i == Tabs ? Ink : Cream);
-		Add(Id, { X, 26 }, { Wide, 74 }, [this, i] { Tabs = i; Spots.Focus(NAME_None); Sound(TEXT("ui_click"), 3); }, true);
+		Add(Id, { X, 26 }, { Wide, 74 }, [this, i] { TurnSettings(i); }, true);
 		X += Wide + 14;
 	}
 	P.Key(KeyRight, { X, 42 });

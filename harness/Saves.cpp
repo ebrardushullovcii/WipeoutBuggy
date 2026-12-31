@@ -2265,6 +2265,18 @@ namespace
 		PaintGarage();
 		M->Press(EKeys::LeftMouseButton);
 		Expect(P->Points() < Bank && P->Level(Car, "Engine") == Level + 1, "a visible upgrade still works");
+
+		M->OpenSettings(3, "Picture");
+		FSlateWindowElementList Elements;
+		FGeometry Geometry;
+		Sign::FPainter Paint(Elements, Geometry, 0, false);
+		M->Spots.Begin(); M->Settings(Paint); M->Spots.End();
+		const int32 Counter = FGameSettings::Get().Num("ctr");
+		M->MouseAt = M->Spots.MiddleOf("Row_ctr");
+		M->Press(EKeys::E);
+		M->Press(EKeys::LeftMouseButton);
+		Expect(M->Tabs == 4 && M->MouseAt.X > 0.f && FGameSettings::Get().Num("ctr") == Counter,
+			"a click on the previous tab cannot change the frame counter");
 	}
 
 	static void TestRaceGarageReturn(const std::string&)
