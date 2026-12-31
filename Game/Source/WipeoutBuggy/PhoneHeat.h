@@ -34,6 +34,8 @@ struct FPhoneHeat
 	/** Seconds the phone has to stay cooler before the picture gets richer again. */
 	static inline float Patience = 60.f;
 	static FString Summary();
+	/** The same for the player, in the settings. */
+	static FString Words();
 };
 
 /** Sizes for a screen that is held at arm's length. Only what is drawn: who gets hit, and from where, stays the same. 1 everywhere but on a phone. */

@@ -171,6 +171,13 @@ int32 FPhoneHeat::Warm()
 	return FMath::Min(int32(Phone::Heat()), 2);
 }
 
+FString FPhoneHeat::Words()
+{
+	using namespace PhoneHeatLocal;
+	static const TCHAR* const Names[] = { TEXT("cool"), TEXT("warm"), TEXT("hot") };
+	return FString::Printf(TEXT("Your phone is %s%s. Right now that means %d pictures a second while you drive."), Names[Warm()], Saves() ? TEXT(" and saves power") : TEXT(""), Want == FPhoneHeat::EWant::Best ? 60 : Steps[Step].Pictures);
+}
+
 FString FPhoneHeat::Summary()
 {
 	using namespace PhoneHeatLocal;
