@@ -1,5 +1,6 @@
 #include "RoundScreens.h"
 #include "Fingers.h"
+#include "TouchControls.h"
 #include "TowerSquares.h"
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
@@ -1098,7 +1099,14 @@ void SRoundScreens::TrickCall(const FPainter& P) const
 		float Angle; const float Sc = Slam(T / .32f, Angle) * CallSize;
 		// Above the signs for building and the trick, so nothing covers anything
 		const FPainter C = P.Group({ 34, H - 446 - 110 }, { 900, 110 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((Stay - T) * 5.f, 0.f, 1.f));
-		C.Text(CallText(), { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
+		float Px = 68.f;
+		if (Fingers::Drive() && FCalmScreen::IsOn())
+		{
+			// The signs are bigger there. A long call gets smaller instead of running under the map and off the screen.
+			const float K = STouchControls::SignSize, Room = (W - 2.f * Fingers::Safe().Left / FMath::Max(Owner->ViewScale() * HudScale, .01f) - 34.f * K - 350.f * K) / FMath::Max(CallSize * K, .01f);
+			Px = FMath::Clamp(Px * Room / FMath::Max(Measure(CallText(), Font(EFont::Sign, Px, 7)).X, 1.f), 30.f, Px);
+		}
+		C.Text(CallText(), { 0, -6.f + (68.f - Px) }, EFont::Sign, Px, Mustard, EAlign::Left, 7, 6);
 		if (T > .18f) C.Text(Round->News.TrickWorth, { 8, 76 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
 	}
