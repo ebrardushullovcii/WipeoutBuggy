@@ -211,6 +211,7 @@ private:
 	void Keyboard(const Sign::FPainter& P, FVector2f At, const FString& Lit) const;
 	/** Which page of the settings, and the button that opened them: the duck sits there again afterwards. */
 	void OpenSettings(int32 Tab = 0, FName By = "Settings");
+	void TurnSettings(int32 Tab);
 	void LeaveSettings();
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);

@@ -3469,6 +3469,26 @@ namespace
 			Expect(Menu.bDragging && S.Num("bright") == 100, "Race: slider click scaled twice");
 			Menu.Input(EKeys::LeftMouseButton, IE_Released);
 		}
+		// A single frame can contain a key press and a click at the old cursor location.
+		const int32 Mode = S.Num("mode");
+		const FVector2f Reset = Menu.Spots.MiddleOf("Reset");
+		Menu.MouseMoved(Menu.Spots.MiddleOf("Row_mode") * Menu.Fit);
+		Menu.Input(EKeys::Enter, IE_Pressed);
+		Expect(Reset.X > 0.f && Menu.bAsking && S.Num("mode") != Mode, "race display preview started");
+		Menu.MouseMoved(Reset * Menu.Fit);
+		Menu.Input(EKeys::LeftMouseButton, IE_Pressed);
+		Menu.Tick(11.);
+		Expect(!Menu.bAsking && S.Num("mode") == Mode, "a stale Reset cannot replace the timed display rollback");
+		Menu.Close();
+
+		Menu.Open(PC);
+		Menu.Turn(3);
+		Menu.Paint(Paint, 1920.f, 1080.f, .016f);
+		const int32 CounterBefore = S.Num("ctr");
+		Menu.MouseMoved(Menu.Spots.MiddleOf("Row_ctr"));
+		Menu.Input(EKeys::E, IE_Pressed);
+		Menu.Input(EKeys::LeftMouseButton, IE_Pressed);
+		Expect(Menu.Page == 4 && S.Num("ctr") == CounterBefore, "race tab change retires the previous settings");
 		Menu.Close();
 		PC->Possess(Car);
 		const int32 Original = S.Num("calm");
