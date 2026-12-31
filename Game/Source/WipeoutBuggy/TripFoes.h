@@ -78,7 +78,7 @@ struct FTripBossInfo
 {
 	FName Name, Land;
 	int32 From = 0;
-	float Health = 1.f, Pace = 1.f;
+	float Health = 1.f, Pace = 1.f, Size = 1.f;
 	TArray<FName> Moves;
 	FString Line;
 };

@@ -300,7 +300,9 @@ else {
 	const turntable = dt => { // the car turns slowly behind the title
 		turntable.a = (turntable.a || .6) + dt * .35; const p = car.position, wide = innerWidth > innerHeight * 1.2; camera.position.set(p.x + Math.sin(turntable.a) * 8.6, p.y + 2.8, p.z + Math.cos(turntable.a) * 8.6); camera.lookAt(p.x, p.y + .6, p.z); camera.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * .27 : 0, wide ? 0 : -innerHeight * .2, innerWidth, innerHeight); renderer.render(scene, camera); camera.clearViewOffset(); };
 	let last = 0, slow = 0, coarser = false; requestAnimationFrame(function loop(t) {
-		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; if (coarser) { coarser = false; renderer.setPixelRatio(fine); } const inp = input(); if (going) frame(dt, inp); else turntable(dt); requestAnimationFrame(loop);
+		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; requestAnimationFrame(loop); if (coarser) { coarser = false; renderer.setPixelRatio(fine); } const inp = input();
+		try { if (going) frame(dt, inp); else turntable(dt); loop.bad = 0; } // one bad picture mustn't stop the trip
+		catch (e) { console.error(e); if (++loop.bad === 30) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:1em;bottom:1em;z-index:99;background:#14253c;color:#fff;padding:.6em .9em;border-radius:.4em;font:16px sans-serif'; d.textContent = 'The game got stuck: ' + String(e.message || e).slice(0, 160) + '. Reload the page to drive on.'; document.body.append(d); } }
 		// Fewer pixels when the device can't keep up, step by step, and quickly when it is far off.
 		if (going && !document.hidden && !real?.was) { slow = Math.max(-60, slow + (real > .045 ? 3 : real > .021 ? 1 : -1)); if (slow > 45 && fine > .7) { fine *= .84; coarser = true; if (fine < .9) actors.rough = 2.4; slow = 0; } }
 	});

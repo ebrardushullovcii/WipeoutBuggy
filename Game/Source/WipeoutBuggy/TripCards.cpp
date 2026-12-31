@@ -8,7 +8,6 @@ namespace
 
 	void ReadParts()
 	{
-		bRead = true;
 		Parts.Reset();
 		TripTables::Read(TEXT("trip_cards.csv"), [](const FDataRow& R)
 		{
@@ -23,6 +22,7 @@ namespace
 			P.Rarity = R.Int("Rarity");
 			Parts.Add(P);
 		});
+		bRead = Parts.Num() > 0; // an empty answer isn't kept: whoever asks before the folder is known would leave every trip without stunts, souvenirs and rules
 	}
 }
 

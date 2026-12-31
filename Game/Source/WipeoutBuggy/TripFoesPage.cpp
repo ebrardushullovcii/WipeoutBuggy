@@ -80,6 +80,10 @@ namespace
 			[] { return JumpWarning; }, [](double V) { JumpWarning = float(V); }).Starts(.5).EveryCar();
 		P.Number(TEXT("A full car lasts this long in a crowd at least (0: no limit)"), TEXT("s"), "TripSurrounded", .5, 0, 60, 1,
 			[] { return Surrounded; }, [](double V) { Surrounded = float(V); }).Starts(6).EveryCar();
+		P.Number(TEXT("Extra tornadoes: how strong their jets are"), TEXT("%"), "TripStorms", 10, 0, 100, 0,
+			[] { return TripSettings::Storms * 100.f; }, [](double V) { TripSettings::Storms = float(V) * .01f; }).Starts(40);
+		P.Number(TEXT("The camera looks up at a tall boss, at most"), TEXT("°"), "TripBossLook", 1, 0, 20, 0,
+			[] { return TripSettings::BossLookUp; }, [](double V) { TripSettings::BossLookUp = float(V); }).Starts(9);
 		P.Number(TEXT("No ball gets wider than this on a trip"), TEXT("m"), "TripBall", .5, 1, 40, 1,
 			[] { return TripSettings::Ball; }, [](double V) { TripSettings::Ball = float(V); }).Starts(6);
 		P.Number(TEXT("How many chests show their time at once"), TEXT(""), "TripChestTags", 1, 0, 9, 0,

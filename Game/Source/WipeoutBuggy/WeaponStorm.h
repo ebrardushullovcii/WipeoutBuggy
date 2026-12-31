@@ -116,6 +116,7 @@ public:
 	{
 		const double T = Now();
 		const FLook& L = Style();
+		int32 Plains = 0;
 		for (FStorm& S : Storms)
 		{
 			const float Age = float(T - S.Born), Bye = float(T - S.Until);
@@ -123,7 +124,13 @@ public:
 			if (!S.bSeen || !Arms->Art().Has(L.Piece))
 			{
 				if (Bye >= 0.f) continue;
-				if (FWeaponStage::Twist() > 0.f) FWeaponStage::Twister(Fx(), S.At, S.W.Radius, S.W.Radius * 1.1f, Clock() * 7.f, L.Jets, L.Dust);
+				if (const float Plain = Arms->PlainStorms; Plain < 1.f)
+				{
+					// Only the first few keep their jets, and thin ones. The others are the spot they hit.
+					if (Plain > 0.f && Plains++ < 3 && FWeaponStage::Twist() > 0.f) FWeaponStage::Twister(Fx(), S.At, S.W.Radius, S.W.Radius * 1.1f, Clock() * 7.f, L.Jets, L.Dust, FWeaponStage::Twist() * Plain, .7f);
+					else Fx().Disc(S.At, S.W.Radius, L.Jets, .08f);
+				}
+				else if (FWeaponStage::Twist() > 0.f) FWeaponStage::Twister(Fx(), S.At, S.W.Radius, S.W.Radius * 1.1f, Clock() * 7.f, L.Jets, L.Dust);
 				else Fx().Tornado(S.At, S.W.Radius, S.W.Radius * 2.f, Clock() * 7.f);
 				continue;
 			}

@@ -92,7 +92,10 @@ void ARoadTrip::ChangeLand(float Dt)
 	const FLandZone& Zone = Land->AllZones()[Mix.Main];
 	const FBuggyState& State = Buggy->GetState();
 	if (ZoneIndex != Mix.Main) Say(Zone.DisplayName);
+	SongHere = ZoneIndex == Mix.Main ? SongHere + Dt : 0.f;
 	ZoneIndex = Mix.Main;
+	if (SongVisits.IsEmpty()) { SongVisits.Init(0, Land->AllZones().Num()); SongVisits[SongZone = ZoneIndex] = 1; }
+	else if (SongZone != ZoneIndex && SongHere > 4.f && !BossId) ++SongVisits[SongZone = ZoneIndex]; // never in the middle of a boss's song
 	const int32 Stamp = 1 << ZoneIndex;
 	if (!(SeenZones & Stamp))
 	{
@@ -166,5 +169,6 @@ void ARoadTrip::ChangeLand(float Dt)
 	Buggy->SetThrough(Through);
 	if (const int32 Trees = Ground->TakeKnocked()) Buggy->AddBoost(Trees * TripSettings::Knock);
 	Weapons->BallCap = TripSettings::Ball * .5f;
+	Weapons->PlainStorms = TripSettings::Storms;
 	StopStep(Dt);
 }

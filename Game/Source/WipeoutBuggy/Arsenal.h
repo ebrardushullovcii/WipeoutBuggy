@@ -138,6 +138,8 @@ public:
 	static inline float BallLargest = 5.5f;
 	/** A smaller limit for this drive alone, in metres from the middle. Zero is none. */
 	float BallCap = 0.f;
+	/** How strong a tornado beyond those with a model is drawn. A mode where they all circle the car turns it down, or they hide everything. */
+	float PlainStorms = 1.f;
 	float BallMost() const { return BallCap > 0.f ? FMath::Min(BallCap, BallLargest) : BallLargest; }
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
 	float LookOf(FName Weapon) const;

@@ -4,9 +4,15 @@
 #include "BuggyPawn.h"
 #include "GameSettings.h"
 #include "LootField.h"
+#include "MapMusic.h"
 #include "InputKeyEventArgs.h"
 #include "RoadTrip.h"
+#include "TripGround.h"
 #include "TripTips.h"
+#include "TripBook.h"
+#include "TripBot.h"
+#include "TripCards.h"
+#include "TripSettings.h"
 #include <cstdio>
 #include <unistd.h>
 
@@ -59,6 +65,33 @@ int TestTripKeys(const std::string& Repo)
 	Wait(10.f); Say(Tips.Now().IsEmpty(), "it goes by itself"); T->News.RoundSeconds = 31.f; T->Trick.MakeReady(); Wait(3.f); Say(Tips.Now().Key == EAct::Trick, "then comes the trick's key");
 	T->Trick.Used = 1; Wait(6.f); Say(Tips.Now().IsEmpty(), "and it goes once the trick was used"); T->Meta.Give(*T, "Doughnut"); Wait(1.f); Say(Tips.Now().Title.Contains(TEXT("Doughnut")), "a new stunt says how it is done");
 	Wait(12.f); FTripTips Again; for (int i = 0; i < 100; ++i) Again.Step(*T, .05f, true); Say(Again.Now().IsEmpty(), "nothing comes twice");
+	// Whole minutes with somebody who takes his time: the cards stay up for a while and are answered by key. The robot of the other tests answers at once and never saw a trip that stood still.
+	for (int Seed = 21; Seed < 25; ++Seed)
+	{
+		UWorld* V = FStage::Open(*FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* R = ARoadTrip::In(V); if (!R) { Say(false, "a second trip opens"); break; }
+		APlayerController* His = V->GetFirstPlayerController(); ATripHud* Board = V->SpawnActor<ATripHud>(); Board->SetOwner(His); const TSharedRef<SWidget> Paper = TripScreen(Board);
+		FTripBot Bot; float Still = 0.f, Read = 0.f, Clock = 0.f; int32 Answered = 0, Chests = 0; bool bStuck = false;
+		for (float S = 0.f; S < 400.f && R->News.RoundSeconds < 150.f && !R->IsOver() && !bStuck; S += 1.f / 60.f)
+		{
+			R->HealCar(R->CarMax());
+			if (!R->IsPicking()) { Bot.Drive(*R, 1.f / 60.f); Read = 0.f; }
+			else if ((Read += 1.f / 60.f) > 1.2f) { Read = 0.f; ++Answered; Chests += R->Meta.About() == ETripPick::Chest; for (const bool bDown : { true, false }) His->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Enter, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f)); }
+			V->Step(1.f / 60.f); FSlateWindowElementList List; Paper->Tick(Geo, FApp::Now_, 1.f / 60.f);
+			const bool bCards = R->IsPicking() && R->Meta.Cards(*R).Num() > 0;
+			Still = R->News.RoundSeconds == Clock && !bCards ? Still + 1.f / 60.f : 0.f; Clock = R->News.RoundSeconds;
+			if (Still > 2.f) { bStuck = true; std::printf("      seed %d stands still at %.1f s: picking %d, cards %d, loot freeze %d, paused %d, asks %d, about %d, chests %d\n", Seed, Clock, R->IsPicking(), R->Meta.Cards(*R).Num(), R->bLooting, V->IsPaused(), R->Loot()->Asks().Num(), int(R->Meta.About()), Chests); }
+		}
+		Say(!bStuck && Answered > 5, "a slow reader's trip goes on after every card");
+	}
+	{	// The web page asked for the unlocks before the game knew its folder. The cards then stayed an empty list, and the first chest held a trip still for good.
+		const FString Was = FCommandLine::Get(); FCommandLine::Set(TEXT("-DataDir=/nowhere")); TripCards::Reload(); FTripBook::Get().Reload(); (void)TripCards::All(); (void)FTripBook::Get().Goals(); FCommandLine::Set(Was);
+		Say(TripCards::All().Num() > 30 && FTripBook::Get().Goals().Num() > 30, "tables that weren't there yet are read again"); TripCards::Reload(); FTripBook::Get().Reload();
+		UWorld* V = FStage::Open(TEXT("-TripSeed=25"), 25); ARoadTrip* R = ARoadTrip::In(V); const auto Go = [&](float S) { for (; S > 0.f; S -= 1.f / 60.f) { R->HealCar(R->CarMax()); V->Step(1.f / 60.f); } };
+		Go(1.f); TripSettings::Prizes = -9; R->Loot()->Incoming = 1; Go(1.f); const float At = R->News.RoundSeconds; const bool bCards = R->Meta.Cards(*R).Num() > 0; if (bCards) R->Choose(0); Go(1.f); TripSettings::Prizes = 1;
+		const FName First = R->SoundPlace(); int32 Other = 0; while (R->Land->AllZones()[Other].Name == First) ++Other; R->Visit(Other); Go(2.f); Say(R->SoundPlace() == First, "a short look at another land doesn't change the music"); Go(4.f);
+		Say(R->SoundPlace() == R->Land->AllZones()[Other].Name && R->SongTurn() == 1 && FMapMusic::PieceFor(R->SoundPlace(), 1, false) != FMapMusic::PieceFor(First, 1, false), "but staying there does, and it is that land's own");
+		Say(bCards || At > 1.5f, "a chest with nothing in it offers a level's cards instead"); Say(R->News.RoundSeconds > At + .5f, "and the trip drives on");
+	}
 	std::printf("%d failed\n", Failed);
 	return Failed ? 1 : 0;
 }

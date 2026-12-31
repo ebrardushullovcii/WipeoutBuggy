@@ -406,6 +406,10 @@ public:
 	const FRandomStream& Luck() const { return Dice; }
 	ERoundPhase GetPhase() const { return Phase; }
 	bool IsBuilding() const { return bBuilding; }
+	/** Whose music and background play, for a mode without a map of its own. None is this map's. */
+	virtual FName SoundPlace() const { return NAME_None; }
+	/** Which of that place's two songs: even numbers get the second one. */
+	virtual int32 SongTurn() const { return WaveNow; }
 	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }
 	int32 Wave() const { return WaveNow; }
 	int32 WaveCount() const { return UsualWaves; }
