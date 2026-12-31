@@ -1,5 +1,6 @@
 #include "TunePanel.h"
 #include "FrameCost.h"
+#include "GameSettings.h"
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
 #include "CarModels.h"
@@ -40,12 +41,13 @@ public:
 	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& E) override
 	{
 		if (!Owner.IsValid()) return false;
-		const FKey K = E.GetKey();
-		if (K.IsGamepadKey())
+		const FKey Raw = E.GetKey();
+		if (Raw.IsGamepadKey())
 		{
 			// A press already held when F1 opened belongs to the game. Conversely, even B's
 			// release and repeats belong here when that B closed F1 above a card.
-			if (E.IsRepeat() && Captured.Contains(K))
+			const FKey K = FGameSettings::Get().PageKey(Raw);
+			if (E.IsRepeat() && Captured.Contains(Raw))
 			{
 				if (Owner->IsOpen()) Owner->Key(K, true);
 				return true;
@@ -55,7 +57,7 @@ public:
 				K != EKeys::Gamepad_DPad_Left && K != EKeys::Gamepad_DPad_Right &&
 				K != EKeys::Gamepad_LeftShoulder && K != EKeys::Gamepad_RightShoulder &&
 				K != EKeys::Gamepad_FaceButton_Bottom && K != EKeys::Gamepad_FaceButton_Right) return false;
-			if (!E.IsRepeat()) { Captured.AddUnique(K); Owner->Key(K, false); }
+			if (!E.IsRepeat()) { Captured.AddUnique(Raw); Owner->Key(K, false); }
 			return true;
 		}
 		const bool bPlain = !E.IsAltDown() && !E.IsControlDown();

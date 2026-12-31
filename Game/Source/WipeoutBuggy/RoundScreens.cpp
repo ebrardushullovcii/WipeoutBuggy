@@ -1918,10 +1918,11 @@ void SRoundScreens::Banner(const FPainter& P) const
 void SRoundScreens::Help(const FPainter& P) const
 {
 	const FGameSettings& Set = FGameSettings::Get();
+	const FString Steering = Set.KeyOf(EAct::Left,true) == Set.KeyOf(EAct::Right,true) ? Set.Caption(EAct::Left,true) : Set.Caption(EAct::Left,true) + TEXT(" / ") + Set.Caption(EAct::Right,true);
 	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, Throws = FString(Set.Hint(EAct::Item1).Key) + TEXT(" ") + Set.Hint(EAct::Item2).Key, ThrowsPad = Set.Caption(EAct::Item1,true) + TEXT(" ") + Set.Caption(EAct::Item2,true), GasPad = Set.Caption(EAct::Go,true) + TEXT(" ") + Set.Caption(EAct::Brake,true), Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
 	struct FRow { FKeyName K; const TCHAR* What; };
 	TArray<FRow, TInlineAllocator<8>> Rows = {
-		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, Set.Hint(EAct::Left).Pad }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
+		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, *Steering }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
 		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { *Throws, *ThrowsPad }, TEXT("Hold: aim. Let go: throw") }, { Set.Hint(EAct::Behind), TEXT("Hold: look behind") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	if (FCalmScreen::IsOn())
 	{
@@ -2192,14 +2193,19 @@ void SRoundScreens::BuildMap(FPainter& P)
 	}
 	const FKeyName ChooseKey = FGameSettings::Get().Hint(EAct::Accept);
 	FString Guide = P.bPad ? (FBuildRules::bAnywhere ? TEXT("Choose     Right stick: aim     Left stick: good places     Triggers: zoom") : TEXT("Choose     Right stick: move     Triggers: zoom"))
-		: TEXT("Choose     Drag a card to build     Hold a number to repeat     Wheel: zoom");
-	if (P.bPad && !Pick.IsNone() && bRepeat) Guide = bPinned ? TEXT("Build again     X: stop repeating     B: cancel") : TEXT("Build     X: keep placing     Right stick: aim");
+		: TEXT("Choose     Drag a card to build     Hold a tray key to repeat     Wheel: zoom");
+	if (P.bPad && !Pick.IsNone() && bRepeat)
+	{
+		const FGameSettings& Buttons = FGameSettings::Get();
+		Guide = bPinned ? TEXT("Build again     ") + Buttons.Caption(EAct::Goal,true) + TEXT(" to stop     ") + Buttons.Caption(EAct::Back,true) + TEXT(" to cancel")
+			: TEXT("Build     ") + Buttons.Caption(EAct::Goal,true) + TEXT(" to keep placing     Right stick to aim");
+	}
 	else if (P.bPad && Round->TowerKinds().Num() > 1) Guide += TEXT("     ") + FGameSettings::Get().Caption(EAct::Path1,true) + TEXT(" / ") + FGameSettings::Get().Caption(EAct::Path2,true) + TEXT(" for tower");
 	if (bShortCards && Spots.Current.ToString().StartsWith(TEXT("Card")) && (!bMouse || bOver))
 	{
 		const FName Card(*Spots.Current.ToString().Mid(4));
 		Guide = LookOf(Card).Role;
-		if (bQuick && bGroupGoals) Guide += P.bPad ? TEXT("     X: group goal") : TEXT("     Right-click: group goal");
+		if (bQuick && bGroupGoals) Guide += P.bPad ? TEXT("     ") + FGameSettings::Get().Caption(EAct::Goal,true) + TEXT(" for group goal") : FString(TEXT("     Right-click for group goal"));
 		if (const FTowerInfo* Info = FGameData::Get().Tower(Card); Info && Info->BuildXp > FClam::Purse(*Round))
 			Guide += FString::Printf(TEXT("     Need %d more XP"), Info->BuildXp - FClam::Purse(*Round));
 	}

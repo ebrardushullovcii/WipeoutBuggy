@@ -1004,6 +1004,35 @@ namespace
 		Expect(fs::exists(Dir + "/Settings.json") && fs::exists(Dir + "/Settings.copy.json"), "Settings.json + .copy exist");
 	}
 
+	static void TestButtonCompatibility(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("buttons_v1");
+		SetCmd(Repo,Dir);
+		WriteRaw(Dir + "/Settings.json", "{\"version\":1,\"values\":{\"shake\":40,\"sym\":1},\"buttons\":{\"Boost, keyboard\":\"V\",\"Watch the crowd, keyboard\":\"LeftShift\"}}");
+		FGameSettings S;
+		Expect(S.Uses(EAct::Boost,EKeys::V) && S.Uses(EAct::Watch,EKeys::LeftShift) && S.Num("sym")==1, "Existing swaps and position hints load");
+		S.Bind(EAct::RaceItem,false,EKeys::K);
+		S.Bind(EAct::Boost,false,EKeys::E);
+		S.Bind(EAct::Item1,FGameSettings::Mouse,EKeys::RightMouseButton);
+		S.Bind(EAct::Goal,false,EKeys::U);
+		S.Bind(EAct::Left,true,EKeys::Gamepad_RightX);
+		S.Bind(EAct::Accept,true,EKeys::Gamepad_FaceButton_Right);
+		FSaveWriter::Get().Wait();
+		const FGameSettings Next;
+		Expect(Next.Uses(EAct::Boost,EKeys::E) && Next.Uses(EAct::Item2,EKeys::V) && Next.Uses(EAct::RaceItem,EKeys::K), "New race keys survive restart");
+		Expect(Next.RightSteer() && Next.Uses(EAct::Goal,EKeys::U) && Next.Uses(EAct::Item1,EKeys::RightMouseButton) &&
+			Next.Uses(EAct::Accept,EKeys::Gamepad_FaceButton_Right), "Stick, mouse and page bindings survive restart");
+		const TSharedPtr<FJsonObject>* Old = nullptr;
+		Expect(Next.Raw->GetNumberField(TEXT("version")) == 1 && Next.Raw->TryGetObjectField(TEXT("buttons"),Old) &&
+			(*Old)->GetStringField(TEXT("Boost, keyboard")) == TEXT("LeftShift") &&
+			(*Old)->GetStringField(TEXT("Steer left, gamepad")) == TEXT("Gamepad_LeftX"), "Older versions keep safe race and steering controls");
+		S.Reset(TEXT("Buttons"),nullptr);
+		FSaveWriter::Get().Wait();
+		const FGameSettings Reset;
+		Expect(Reset.Num("shake")==40 && Reset.Num("sym")==1 && Reset.Uses(EAct::Goal,EKeys::G) &&
+			Reset.Uses(EAct::Item1,EKeys::LeftMouseButton) && Reset.Uses(EAct::RaceItem,EKeys::E) && !Reset.RightSteer(), "One reset restores controls and keeps other choices");
+	}
+
 	static void TestSettingsCorruptAndHuge(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("gs_huge");
@@ -5850,6 +5879,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_older_version_minimal", true, TestRoundSaveOlderVersionMinimal },
 		{ "roundsave_corrupt_moment", true, TestRoundSaveCorruptMoment },
 		{ "settings_roundtrip_and_backup", false, TestSettingsRoundtripAndBackup },
+		{ "settings_button_compatibility", false, TestButtonCompatibility },
 		{ "settings_corrupt_and_huge", false, TestSettingsCorruptAndHuge },
 		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
 		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },

@@ -94,7 +94,7 @@ KEYS_(KEY2_) const FKey EKeys::Invalid;
 void EKeys::GetAllKeys(TArray<FKey>& L) {
 #define KEY3_(k) L.Add(EKeys::k);
 	KEYS_(KEY3_) }
-bool FKey::IsAxis1D() const { const FString S = N.ToString(); return S.EndsWith(TEXT("X")) || S.EndsWith(TEXT("Y")) || S.EndsWith(TEXT("Axis")); }
+bool FKey::IsAxis1D() const { const FString S = N.ToString(); return (S.Len() > 1 && (S.EndsWith(TEXT("X")) || S.EndsWith(TEXT("Y")))) || S.EndsWith(TEXT("Axis")); }
 const FCollisionQueryParams FCollisionQueryParams::DefaultQueryParam; const FCollisionResponseParams FCollisionResponseParams::DefaultResponseParam;
 FAttachmentTransformRules FAttachmentTransformRules::KeepRelativeTransform{ 0 }, FAttachmentTransformRules::KeepWorldTransform{ 1 }, FAttachmentTransformRules::SnapToTargetNotIncludingScale{ 2 }, FAttachmentTransformRules::SnapToTargetIncludingScale{ 3 }; FDetachmentTransformRules FDetachmentTransformRules::KeepRelativeTransform{ 0 }, FDetachmentTransformRules::KeepWorldTransform{ 1 };
 TMulticastDelegate<void(UWorld*, bool, bool)> FWorldDelegates::OnWorldCleanup; TMulticastDelegate<void(UWorld*)> FWorldDelegates::OnPostWorldCreation, FWorldDelegates::OnWorldBeginTearDown; TMulticastDelegate<void(UWorld*, ELevelTick, float)> FWorldDelegates::OnWorldTickStart, FWorldDelegates::OnWorldPreActorTick, FWorldDelegates::OnWorldPostActorTick; TMulticastDelegate<void(UWorld*)> FCoreUObjectDelegates::PostLoadMapWithWorld; TMulticastDelegate<void(const FString&)> FCoreUObjectDelegates::PreLoadMap; FSimpleMulticastDelegate FCoreDelegates::OnEndFrame, FCoreDelegates::OnBeginFrame, FCoreDelegates::OnFEngineLoopInitComplete, FCoreDelegates::OnPreExit; TMulticastDelegate<void()> FCoreDelegates::ApplicationWillTerminateDelegate;

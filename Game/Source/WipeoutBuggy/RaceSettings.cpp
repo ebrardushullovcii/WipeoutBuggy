@@ -209,8 +209,7 @@ void FRaceSettings::AskReset()
 	if (Page == ButtonPage) { Reset(); return; }
 	FAsk Q;
 	Q.Title = FString::Printf(TEXT("Reset “%s”?"), Names[Page]);
-	Q.Text = Page == ButtonPage ? TEXT("Restore every keyboard and gamepad button, including the ones used only in rounds.")
-		: TEXT("Everything on this page goes back to how it came. The other pages stay.");
+	Q.Text = TEXT("Everything on this page goes back to how it came. The other pages stay.");
 	Q.Yes = TEXT("Reset"); Q.No = TEXT("Leave it");
 	Q.OnYes = [this] { Reset(); };
 	Ask(MoveTemp(Q));
@@ -390,6 +389,9 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	const bool bUnsaved = FGameSettings::Get().bUnsaved;
 	P.Text(bUnsaved ? TEXT("Can't save. Check space and permissions.") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
 	Preview(P, Here);
+	if (Page == ButtonPage) ControlsPage::StyleButton(P, Spots, W,
+		[this](FName Id, FVector2f At, FVector2f Box, TFunction<void()> Action) { Add(Id, At, Box, MoveTemp(Action), true); },
+		[this] { FGameSettings& Options = FGameSettings::Get(); Options.Set("sym", (Options.Num("sym") + 1) % Options.Row("sym")->Options.Num(), World()); });
 
 	float X = 30;
 	X += P.Key(KeyLeft, { X, 42 }) + 14;
@@ -472,17 +474,11 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 	const FString Id = Spots.Current.ToString();
 	const bool bButtons = Page == ButtonPage;
 	int32 Act = (int32)EAct::Boost, Device = 0;
-	if (bButtons && Id.StartsWith(TEXT("Key_")))
-	{
-		Act = FMath::Clamp(FCString::Atoi(*Id.Mid(4)), 0, (int32)EAct::Count - 1);
-		Device = Id.EndsWith(TEXT("_2")) ? 2 : Id.EndsWith(TEXT("_1")) ? 1 : 0;
-	}
+	if (bButtons) ControlsPage::PreviewSelection(Id,ButtonGroup,P.bPad,Act,Device);
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = bButtons ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
-	const FString What = bButtons ? FString(TEXT("Select a button, then press its replacement. A + adds a shortcut.")) : Key == "cam" ? FString(TEXT("In a race, choose behind the car or free look. Turn the view with the mouse or right stick.")) : Row ? FString(Row->What) : FString();
-	const FString Note = bButtons ? FString(Device == 2 ? TEXT("Delete clears a mouse shortcut. Clicking and dragging still work in menus.") :
-		Act == (int32)EAct::Left || Act == (int32)EAct::Right ? TEXT("Move a stick sideways to steer with it. The other stick turns the view.") :
-		TEXT("Esc and the menu button always work. Changes apply straight away.")) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
+	const FString What = bButtons ? FString(TEXT("Pick a button, then press the new one. Choose + to add a shortcut.")) : Key == "cam" ? FString(TEXT("Choose behind the car or free look. Turn the view with the mouse or camera stick.")) : Row ? FString(Row->What) : FString();
+	const FString Note = bButtons ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
 	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
 	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
 	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
@@ -533,7 +529,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 		{
 			const FVector2f C = Box + FVector2f(342, 193);
 			P.Circle(C, 158, Navy, 5); P.Circle(C, 158.f * S.Num("dead") / 100.f, FLinearColor(Red.R, Red.G, Red.B, .8f));
-			const FVector2f Stick(Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
+			const FVector2f Stick(Owner->GetInputAnalogKeyState(S.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX), -Owner->GetInputAnalogKeyState(S.RightSteer() ? EKeys::Gamepad_RightY : EKeys::Gamepad_LeftY));
 			P.Circle(C + Stick * 158.f, 7, Mustard, 3, Ink);
 		}
 		else if (Key == "sym")

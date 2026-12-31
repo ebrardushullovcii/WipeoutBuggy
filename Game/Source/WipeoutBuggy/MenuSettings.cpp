@@ -228,17 +228,11 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 	const FVector2f At(W - 774, 132), Box = At + FVector2f(30, 30), Size(684, 386);
 	const FString Id = Spots.Current.ToString();
 	int32 Act = (int32)EAct::Boost, Device = 0;
-	if (Tabs == 2 && Id.StartsWith(TEXT("Key_")))
-	{
-		Act = FMath::Clamp(FCString::Atoi(*Id.Mid(4)), 0, (int32)EAct::Count - 1);
-		Device = Id.EndsWith(TEXT("_2")) ? 2 : Id.EndsWith(TEXT("_1")) ? 1 : 0;
-	}
+	if (Tabs == 2) ControlsPage::PreviewSelection(Id,ButtonGroup,P.bPad,Act,Device);
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = Tabs == 2 ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
-	const FString What = Tabs == 2 ? FString(TEXT("Select a button, then press its replacement. A + adds a shortcut.")) : Row ? FString(Row->What) : FString();
-	const FString Note = Tabs == 2 ? FString(Device == 2 ? TEXT("Delete clears a mouse shortcut. Clicking and dragging still work in menus.") :
-		Act == (int32)EAct::Left || Act == (int32)EAct::Right ? TEXT("Move a stick sideways to steer with it. The other stick turns the view.") :
-		TEXT("Esc and the menu button always work. Changes apply straight away.")) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
+	const FString What = Tabs == 2 ? FString(TEXT("Pick a button, then press the new one. Choose + to add a shortcut.")) : Row ? FString(Row->What) : FString();
+	const FString Note = Tabs == 2 ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
 	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
 	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
 	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
@@ -296,7 +290,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		{
 			const FVector2f C = Box + FVector2f(342, 193);
 			P.Circle(C, 158, Navy, 5); P.Circle(C, 158.f * S.Num("dead") / 100.f, FLinearColor(Red.R, Red.G, Red.B, .8f));
-			const FVector2f Stick(Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
+			const FVector2f Stick(Owner->GetInputAnalogKeyState(S.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX), -Owner->GetInputAnalogKeyState(S.RightSteer() ? EKeys::Gamepad_RightY : EKeys::Gamepad_LeftY));
 			P.Circle(C + Stick * 158.f, 7, Mustard, 3, Ink);
 		}
 		else if (Key == "sym")
@@ -422,6 +416,9 @@ void SMenuScreens::Settings(FPainter& P)
 		Button(P, "Use", EPlate::Teal, { L.X + Size.X - 312, L.Y + Size.Y - 94 }, { 284, 72 }, TEXT("Use this"), 32, [this] { UseDraft(); }, nullptr, true);
 	}
 	Preview(P, Here);
+	if (Tabs == 2) ControlsPage::StyleButton(P, Spots, W,
+		[this](FName Id, FVector2f At, FVector2f Box, TFunction<void()> Action) { Add(Id, At, Box, MoveTemp(Action), true); },
+		[this] { FGameSettings& Options = FGameSettings::Get(); Options.Set("sym", (Options.Num("sym") + 1) % Options.Row("sym")->Options.Num(), Round->GetWorld()); });
 
 	float X = 30;
 	X += P.Key(KeyLeft, { X, 42 }) + 14;

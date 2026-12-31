@@ -214,6 +214,8 @@ void FGameSettings::LoadButtons()
 	using namespace ButtonBindings;
 	const TSharedPtr<FJsonObject>* Saved = nullptr;
 	if (!Raw->TryGetObjectField(TEXT("buttons"), Saved)) return;
+	const TSharedPtr<FJsonObject>* Extra = nullptr;
+	Raw->TryGetObjectField(TEXT("shortcuts"), Extra);
 	const FKey Spares[] = { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::Z, EKeys::LeftShift, EKeys::SpaceBar, EKeys::J, EKeys::K, EKeys::L,
 		EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left,
 		EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Bottom,
@@ -234,7 +236,7 @@ void FGameSettings::LoadButtons()
 			if (IsFixed(A,P)) continue;
 			FString S;
 			const FString Field = FString::Printf(TEXT("%s, %s"), IdOf(A), P == Mouse ? TEXT("mouse") : P == Pad ? TEXT("gamepad") : TEXT("keyboard"));
-			if ((*Saved)->TryGetStringField(Field, S) && S.Len() < NAME_SIZE)
+			if (((Extra && (*Extra)->TryGetStringField(Field, S)) || (*Saved)->TryGetStringField(Field, S)) && S.Len() < NAME_SIZE)
 			{
 				if (S.IsEmpty() && (P == Mouse || !Standard(A,P).IsValid())) continue;
 				const FKey K{ FName(*S) };

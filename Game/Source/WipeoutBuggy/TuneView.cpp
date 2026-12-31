@@ -1,6 +1,7 @@
 #include "TuneView.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "SignKit.h"
+#include "GameSettings.h"
 #include "TunePanel.h"
 
 using namespace Sign;
@@ -391,10 +392,11 @@ void STuneView::Paint(FPainter& P, float High) const
 
 	// ---- the bottom
 	const float F = From + Fits * Row + 10.f;
+	const auto PadKey = [](EAct A) { return FGameSettings::Get().Caption(A,true); };
 	if (bFinding)
 	{
-		Fit(P, bPadHints ? TEXT("D-pad up/down to pick, left/right to adjust.   A  Open     B  Close F1") :
-			TEXT("Arrows to pick or adjust.   Enter  Open     Delete  Reset     Esc  Back"), { Edge, F + 40 }, Wide - 2*Edge, 18, Cream);
+		Fit(P, bPadHints ? PadKey(EAct::Accept) + TEXT("  Open     ") + PadKey(EAct::Back) + TEXT("  Close F1") :
+			FString(TEXT("Arrows to pick or adjust.   Enter  Open     Delete  Reset     Esc  Back")), { Edge, F + 40 }, Wide - 2*Edge, 18, Cream);
 		Fit(P, TEXT("Type to search. Esc or a click outside gives the keyboard back to the car."), { Edge, F + 66 }, Wide - 2*Edge, 17, Quiet);
 		return;
 	}
@@ -403,8 +405,8 @@ void STuneView::Paint(FPainter& P, float High) const
 	Fit(P, TEXT("Changes save automatically and turn blue."), { Edge, F + 4 }, Wide - 248, 18, Quiet);
 	if (bPadHints)
 	{
-		Fit(P, TEXT("D-pad up/down to pick, left/right to adjust. Hold to change numbers faster."), { Edge, F + 40 }, Wide - 2*Edge, 17, Cream);
-		Fit(P, TEXT("LB / RB  Pages       A  Use or toggle       B  Close F1"), { Edge, F + 66 }, Wide - 2*Edge, 18, Cream);
+		Fit(P, PadKey(EAct::NavUp) + TEXT(" / ") + PadKey(EAct::NavDown) + TEXT("  Pick     ") + PadKey(EAct::NavLeft) + TEXT(" / ") + PadKey(EAct::NavRight) + TEXT("  Adjust or hold"), { Edge, F + 40 }, Wide - 2*Edge, 17, Cream);
+		Fit(P, PadKey(EAct::Previous) + TEXT(" / ") + PadKey(EAct::Next) + TEXT("  Pages       ") + PadKey(EAct::Accept) + TEXT("  Use or toggle       ") + PadKey(EAct::Back) + TEXT("  Close F1"), { Edge, F + 66 }, Wide - 2*Edge, 18, Cream);
 	}
 	else
 	{

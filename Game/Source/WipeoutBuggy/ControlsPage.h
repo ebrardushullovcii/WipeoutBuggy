@@ -11,6 +11,48 @@ namespace ControlsPage
 		return K.IsGamepadKey() ? FGameSettings::PadLabel(FGameSettings::Label(K)) : FGameSettings::Label(K);
 	}
 
+	inline void PreviewSelection(const FString& Id, EButtonGroup Group, bool bPad, int32& Act, int32& Device)
+	{
+		Device = bPad ? 1 : 0;
+		if (Id.StartsWith(TEXT("Key_")))
+		{
+			Act = FMath::Clamp(FCString::Atoi(*Id.Mid(4)), 0, (int32)EAct::Count - 1);
+			Device = Id.EndsWith(TEXT("_2")) ? 2 : Id.EndsWith(TEXT("_1")) ? 1 : 0;
+		}
+		else
+		{
+			for (int32 I = 0; I < (int32)EAct::Count; ++I)
+				if (FGameSettings::GroupOf((EAct)I) == Group) { Act = I; break; }
+		}
+	}
+
+	inline FString Note(EAct A, int32 Device)
+	{
+		if (Device == FGameSettings::Mouse) return TEXT("Delete clears a mouse shortcut. Clicking and dragging still work in menus.");
+		if (A == EAct::Left || A == EAct::Right) return TEXT("Move a stick sideways to steer with it. The other stick turns the view.");
+		if (A == EAct::Undo || A == EAct::Merge || A == EAct::Attention)
+			return TEXT("Gamepad shortcut   ") + FGameSettings::Get().Shortcut(A,true);
+		return TEXT("Esc and the menu button always work. Changes apply straight away.");
+	}
+
+	template<class Register>
+	void StyleButton(FPainter& P, const FSpots& Spots, float Width, Register Add, TFunction<void()> Change)
+	{
+		FGameSettings& S = FGameSettings::Get();
+		const FVector2f A(Width - 774, 907), Size(744, 96);
+		if (Spots.Is("PadStyle")) P.FocusRing(A, Size);
+		P.Plate(EPlate::Teal, A, Size);
+		P.Text(TEXT("Gamepad symbols"), A + FVector2f(34, 26), EFont::Black, 30);
+		const auto* Row = S.Row("sym");
+		P.Text(Row->Options[FMath::Clamp(S.Num("sym"),0,Row->Options.Num()-1)].Value, A + FVector2f(336, 27), EFont::ExtraBold, 29, Cream);
+		FPainter Q = P; Q.bPad = true;
+		int32 I = 0;
+		for (const TCHAR* Label : { TEXT("A"), TEXT("B"), TEXT("X"), TEXT("Y") })
+			Q.Key({ Label, Label }, A + FVector2f(508 + (I++) * 52, 27), .96f);
+		P.Layer = Q.Layer;
+		Add("PadStyle", A, Size, MoveTemp(Change));
+	}
+
 	inline FString Prompt(EAct A, int32 Device)
 	{
 		if (Device == FGameSettings::Mouse) return TEXT("Press a mouse button. Delete clears it.");

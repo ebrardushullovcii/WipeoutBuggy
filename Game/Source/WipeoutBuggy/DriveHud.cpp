@@ -83,8 +83,8 @@ public:
 		{
 			const bool Pad = Car->UsingGamepad();
 			const FGameSettings& Set = FGameSettings::Get();
-			const auto Of = [&](EAct A) { return FString(Pad ? Set.Hint(A).Pad : Set.Hint(A).Key); };
-			const FString GasKeys = Of(EAct::Go) + TEXT(" / ") + Of(EAct::Brake), SteerKeys = Pad ? Of(EAct::Left) : Of(EAct::Left) + TEXT(" / ") + Of(EAct::Right), BoostKey = Of(EAct::Boost), DriftKey = Of(EAct::Drift), ResetKey = Of(EAct::Reset);
+			const auto Of = [&](EAct A) { return Set.Caption(A,Pad); };
+			const FString GasKeys = Of(EAct::Go) + TEXT(" / ") + Of(EAct::Brake), SteerKeys = Pad && Set.KeyOf(EAct::Left,true) == Set.KeyOf(EAct::Right,true) ? Of(EAct::Left) : Of(EAct::Left) + TEXT(" / ") + Of(EAct::Right), BoostKey = Of(EAct::Boost), DriftKey = Of(EAct::Drift), ResetKey = Of(EAct::Reset);
 			const TCHAR* Keys[][2] = {
 				{ *GasKeys, TEXT("Gas / brake. Hold in the air to flip") },
 				{ *SteerKeys, TEXT("Steer") },

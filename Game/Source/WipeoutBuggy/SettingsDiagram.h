@@ -20,7 +20,7 @@ namespace SettingsDiagram
 		if (Row == "gas") return Button(EAct::Go);
 		if (Row == "boost") return Button(EAct::Boost);
 		if (Row == "cam") return Button(EAct::Camera);
-		if (Row == "camstick" || Row == "camflip" || Row == "camback") return TEXT("rs");
+		if (Row == "camstick" || Row == "camflip" || Row == "camback") return FGameSettings::Get().RightSteer() ? TEXT("ls") : TEXT("rs");
 		return FString();
 	}
 }
