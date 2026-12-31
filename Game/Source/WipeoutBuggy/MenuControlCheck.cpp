@@ -97,10 +97,24 @@ void AMenuTest::FillControlCheck()
 	});
 	Add(TEXT("pad_release"),.28f,[this,Event]
 	{
+		// Always already sent the held sample on this tick. Unreal adds axis samples
+		// within a frame, so send exactly one neutral sample on a separate frame.
 		Always = nullptr;
-		Event(EKeys::Gamepad_FaceButton_Bottom,IE_Released,0);
-		Event(EKeys::Gamepad_RightTriggerAxis,IE_Axis,0); Event(EKeys::Gamepad_LeftX,IE_Axis,0);
-	},Idle);
+		Then([Event]
+		{
+			Event(EKeys::Gamepad_FaceButton_Bottom,IE_Released,0);
+			Event(EKeys::Gamepad_RightTriggerAxis,IE_Axis,0); Event(EKeys::Gamepad_LeftX,IE_Axis,0);
+		});
+	},[this,Idle]
+	{
+		if (Idle()) return true;
+		if (const ABuggyPawn* Car = Round->Car())
+		{
+			const auto I = Car->GetInput();
+			UE_LOG(LogTemp, Warning, TEXT("MENU: after release throttle %.2f, steer %.2f, boost %d, drift %d"), I.Throttle, I.Steer, int32(I.bBoost), int32(I.bDrift));
+		}
+		return false;
+	});
 	Add(TEXT("one_build"),1.4f,[this,Tap] { Round->Xp = 10000; Tap(EKeys::B); },[this] { return Round->IsBuilding() && !Menu->IsOpen(); });
 	Add(TEXT("one_mouse_pick"),.4f,[Hit] { Hit("CardWaterCannon"); },[this] { return Player->Screens()->InHand() == "WaterCannon"; });
 	Add(TEXT("one_placement"),.7f,[Hit] { Hit("Pad27"); },[Tier] { return Tier(0,0); });
