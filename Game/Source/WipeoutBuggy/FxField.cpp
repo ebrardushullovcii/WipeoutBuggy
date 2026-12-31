@@ -1,4 +1,5 @@
 #include "FxField.h"
+#include "PhoneCpu.h"
 #include "PhoneHeat.h"
 #include "LightShapes.h"
 #include "DrivingEffects.h"
@@ -100,7 +101,8 @@ void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVecto
 		const FWeaponShow::FScope Done(FWeaponShow::Of, 1.f); // the strips are smaller already
 		if (StripFx::Splash(this, At, Power, Look, Drift, KnownGroundZ)) return;
 	}
-	const int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
+	int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
+	if (FPhoneCpu::Instances()) N = FMath::Max(N / 2, 2);
 	const FLinearColor C = Tint(Look);
 	for (int32 i = 0; i < N; ++i)
 	{
@@ -122,7 +124,8 @@ void AFxField::Foam(const FVector& At, float Power)
 {
 	Recent += 1.f;
 	Power *= FWeaponShow::Part(0.35f) * FClearFight::Splash(Recent);
-	const int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
+	int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
+	if (FPhoneCpu::Instances()) N = FMath::Max(N / 2, 2);
 	MeterBits(At, N, 29.f * (0.6f + 0.5f * Power), 0.5f);
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 300.f)) return;
 	for (int32 i = 0; i < N; ++i)
@@ -156,6 +159,7 @@ void AFxField::Confetti(const FVector& At, int32 Count)
 void AFxField::Burst(const FVector& At, int32 Count, float Power, const FLinearColor& A, const FLinearColor& B, float Glow, float Gravity)
 {
 	Count = Fewer(Count); Power *= FWeaponShow::Part(0.55f);
+	if (FPhoneCpu::Instances()) Count = FMath::Max(Count / 2, FMath::Min(Count, 2));
 	MeterBits(At, Count, 29.f * (0.6f + 0.5f * Power), 0.55f);
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 350.f)) return;
 	for (int32 i = 0; i < Count; ++i)
@@ -317,7 +321,9 @@ void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin
 void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge)
 {
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, 160.f * Size)) return;
-	(bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(Yaw), At, FVector(Size * FPhoneLook::Loot)));
+	// Quantizing idle spin yaw on phones lets grounded XP star pools sleep 2 of every 3 frames while magnetized stars glide smoothly.
+	const float DrawnYaw = FPhoneCpu::Instances() ? FMath::FloorToFloat(Yaw / 15.f) * 15.f : Yaw;
+	(bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(DrawnYaw), At, FVector(Size * FPhoneLook::Loot)));
 }
 
 void AFxField::Snowman(const FVector& At, float Yaw, float Size)

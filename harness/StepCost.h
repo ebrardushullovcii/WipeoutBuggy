@@ -1,5 +1,6 @@
 #pragma once
 #include "FrameCost.h"
+#include "HarnessCounters.h"
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -42,6 +43,7 @@ public:
 		if (!Enabled || *Enabled != '1') return;
 		File = std::fopen((Out + ".csv").c_str(), "w");
 		if (!File) { std::perror("HARNESS_STEP_COST"); return; }
+		FHarnessCounters::Reset();
 #ifdef __APPLE__
 		const char* Unit = "instructions";
 #else
@@ -55,7 +57,20 @@ public:
 		std::fclose(File);
 		if (FILE* P = std::fopen((OutPath + ".parts.json").c_str(), "w"))
 		{
-			std::fprintf(P, "{\"steps\":%d,\"total\":%llu,\"parts\":{", Steps, (unsigned long long)TotalCost);
+			std::fprintf(P, "{\"steps\":%d,\"total\":%llu,\"counters\":{\"phys_moves\":%llu,\"phys_col_toggles\":%llu,\"phys_movable_bodies\":%llu,\"inst_batches\":%llu,\"inst_transforms\":%llu,\"inst_prev_transforms\":%llu,\"inst_custom_calls\":%llu,\"inst_custom_floats\":%llu,\"inst_render_dirty\":%llu,\"allocs\":%llu,\"frees\":%llu,\"alloc_bytes\":%llu},\"parts\":{",
+				Steps, (unsigned long long)TotalCost,
+				(unsigned long long)FHarnessCounters::PhysMoves.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::PhysColToggles.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::PhysMovableBodies.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::InstBatches.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::InstTransforms.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::InstPrevTransforms.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::InstCustomCalls.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::InstCustomFloats.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::InstRenderDirty.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::Allocs.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::Frees.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::AllocBytes.load(std::memory_order_relaxed));
 			for (int32 i = 0; i < FFrameCost::Num; ++i)
 			{
 				std::string Name = ToUtf8(FFrameCost::Name(i));
@@ -69,6 +84,7 @@ public:
 	{
 		if (!File) return;
 		FFrameCost::NextFrame();
+		FHarnessCounters::bActive.store(true, std::memory_order_relaxed);
 		Before = Read();
 	}
 
@@ -76,6 +92,15 @@ public:
 	{
 		if (!File) return;
 		const uint64_t After = Read();
+		FHarnessCounters::bActive.store(false, std::memory_order_relaxed);
+		if (const UWorld* W = Game.GetWorld())
+		{
+			uint64_t Mov = 0;
+			for (const UPrimitiveComponent* P : W->Solids_)
+				if (P && !P->Rigid && !P->bDisableCollision && P->Mobility == EComponentMobility::Movable && P->GetCollisionEnabled() != ECollisionEnabled::NoCollision)
+					++Mov;
+			FHarnessCounters::PhysMovableBodies.store(Mov, std::memory_order_relaxed);
+		}
 		FFrameCost::NextFrame();
 		const uint64_t Delta = Before && After > Before ? After - Before : 0;
 		TotalCost += Delta;

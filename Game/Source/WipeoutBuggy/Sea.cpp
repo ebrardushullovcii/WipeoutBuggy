@@ -1,4 +1,5 @@
 #include "Sea.h"
+#include "PhoneCpu.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Async/ParallelFor.h"
@@ -139,6 +140,7 @@ ASea::ASea()
 	RootComponent = Sheet;
 	Sheet->SetMobility(EComponentMobility::Movable);
 	Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Sheet->SetGenerateOverlapEvents(false);
 	Sheet->SetCanEverAffectNavigation(false);
 	Sheet->SetCastShadow(false);
 	Drops = CreateDefaultSubobject<UPuffField>("Drops");
@@ -424,12 +426,19 @@ void ASea::Step()
 	}
 	Doing.Reset();
 	constexpr float C2 = 0.085f; // waves run at about 5.8 m/s
-	TArray<float> Next, Soft;
-	Next.SetNumZeroed(Side * Side); Soft.SetNumZeroed(Side * Side);
+	NextBuf.SetNumUninitialized(Side * Side, EAllowShrinking::No);
+	SoftBuf.SetNumUninitialized(Side * Side, EAllowShrinking::No);
+	// Clear border rows/columns once per step instead of zeroing the entire 144 KB buffer.
+	FMemory::Memzero(NextBuf.GetData(), Side * sizeof(float));
+	FMemory::Memzero(NextBuf.GetData() + (Side - 1) * Side, Side * sizeof(float));
+	FMemory::Memzero(SoftBuf.GetData(), Side * sizeof(float));
+	FMemory::Memzero(SoftBuf.GetData() + (Side - 1) * Side, Side * sizeof(float));
 	for (int32 y = 1; y < Side - 1; ++y)
 	{
 		const float* N = Now.GetData() + y * Side; const float* B = Before.GetData() + y * Side; const float* F = Foam.GetData() + y * Side;
-		float* O = Next.GetData() + y * Side; float* S = Soft.GetData() + y * Side;
+		float* O = NextBuf.GetData() + y * Side; float* S = SoftBuf.GetData() + y * Side;
+		O[0] = O[Side - 1] = 0.f;
+		S[0] = S[Side - 1] = 0.f;
 		for (int32 x = 1; x < Side - 1; ++x)
 		{
 			const float Lap = N[x - 1] + N[x + 1] + N[x - Side] + N[x + Side] - 4.f * N[x];
@@ -437,9 +446,9 @@ void ASea::Step()
 			S[x] = (F[x] + .035f * (F[x - 1] + F[x + 1] + F[x - Side] + F[x + Side] - 4.f * F[x])) * .983f;
 		}
 	}
-	Before = MoveTemp(Now);
-	Now = MoveTemp(Next);
-	Foam = MoveTemp(Soft);
+	Swap(Before, Now);
+	Swap(Now, NextBuf);
+	Swap(Foam, SoftBuf);
 }
 
 void ASea::Show()
@@ -520,14 +529,16 @@ void ASea::Tick(float Dt)
 	Mist->Advance(Dt);
 
 	if (Quiet > 6.f || !RippleMap) { Pokes.Reset(); return; }
+	if (FPhoneCpu::Instances() && (GFrameCounter & 1)) return; // 30 Hz ripple updates + texture uploads on phone
 	if (bStepped) Show(); // nothing new to send otherwise
 	bStepped = false;
 	MoveWindow(Front);
+	const bool bPhoneInst = FPhoneCpu::Instances();
 	Debt = FMath::Min(Debt + Dt * 60.f, 3.f);
-	const int32 Steps = (int32)Debt;
-	Debt -= Steps;
+	const int32 Steps = bPhoneInst ? 1 : (int32)Debt;
+	Debt = bPhoneInst ? 0.f : (Debt - Steps);
 	if (Steps < 1) return;
-	Doing = MoveTemp(Pokes);
+	Swap(Doing, Pokes);
 	Pokes.Reset();
 	bStepped = true;
 	Work = UE::Tasks::Launch(TEXT("Ripples"), [this, Steps] { for (int32 i = 0; i < Steps; ++i) Step(); });

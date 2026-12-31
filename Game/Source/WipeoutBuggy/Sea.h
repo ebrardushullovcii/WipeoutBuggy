@@ -109,7 +109,7 @@ private:
 	static constexpr int32 Side = 192;
 	static constexpr float Fine = 33.f; // cm per cell
 	struct FPoke { FVector2f At; float Radius, Push, Foam; };
-	TArray<float> Now, Before, Foam;
+	TArray<float> Now, Before, Foam, NextBuf, SoftBuf;
 	TArray<FPoke> Pokes, Doing;
 	FVector2f Middle = FVector2f::ZeroVector; // of the water that can have ripples, just ahead of the camera
 	bool bStepped = false;

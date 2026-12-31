@@ -173,22 +173,12 @@ void ACrowd::SyncActivePools()
 	bPoolsBound = true;
 }
 
-void ACrowd::BeginCrowdDrawPools()
+void ACrowd::BeginCrowdDrawPools(bool bHoldFar)
 {
 	EnsureStandInPools();
 	if (!bActivePools)
 	{
-		for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
-		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
-		for (FKind& K : Kinds) K.Shade.Begin();
-		Suit.Begin();
-		for (auto& Flavor : PopSuits) for (FInstancePool& P : Flavor) P.Begin();
-		for (FInstancePool& P : WornBits) P.Begin();
-		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
-		Newer.Dress.Begin();
-		Special.BeginDraw();
-		if (StandInBlobs.Mesh) StandInBlobs.Begin();
-		if (StandInCards.Mesh) StandInCards.Begin();
+		ForEachCrowdPool([bHoldFar](FInstancePool& PoolItem) { if (!PoolItem.IsFarHeld(bHoldFar)) PoolItem.Begin(); });
 		return;
 	}
 	if (!bPoolsBound) BindAllCrowdPools();
@@ -207,29 +197,21 @@ void ACrowd::BeginCrowdDrawPools()
 			}
 		});
 	}
-	for (FInstancePool* PoolPtr : ActivePools) PoolPtr->Begin();
+	for (FInstancePool* PoolPtr : ActivePools) if (!PoolPtr->IsFarHeld(bHoldFar)) PoolPtr->Begin();
 }
 
-void ACrowd::EndCrowdDrawPools()
+void ACrowd::EndCrowdDrawPools(bool bHoldFar)
 {
 	if (!bActivePools)
 	{
-		for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
-		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
-		for (FKind& K : Kinds) K.Shade.End();
-		Suit.End();
-		for (auto& Flavor : PopSuits) for (FInstancePool& P : Flavor) P.End();
-		for (FInstancePool& P : WornBits) P.End();
-		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
-		Newer.Dress.End();
-		Special.EndDraw();
-		if (StandInBlobs.Mesh) StandInBlobs.End();
-		if (StandInCards.Mesh) StandInCards.End();
+		ForEachCrowdPool([bHoldFar](FInstancePool& PoolItem) { if (!PoolItem.IsFarHeld(bHoldFar)) PoolItem.End(); });
+		Special.EndDrawPropsOnly();
 		return;
 	}
 	for (int32 PoolIdx = ActivePools.Num() - 1; PoolIdx >= 0; --PoolIdx)
 	{
 		FInstancePool* PoolPtr = ActivePools[PoolIdx];
+		if (PoolPtr->IsFarHeld(bHoldFar)) continue;
 		PoolPtr->End();
 		if (PoolPtr->IsDormant())
 		{
@@ -510,6 +492,20 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Newer.Setup(*this, *Round, Meshes);
 	Special.Setup(*this, *Round, Newer.Dress, Meshes);
 	Fresh.Setup(*this, *Round);
+	// Tag far crowd LOD pools (LOD2/3) with their kind phase so phones update far crowds at 20 Hz staggered across kinds.
+	for (int32 KindIdx = 0; KindIdx < Kinds.Num(); ++KindIdx)
+	{
+		FKind& K = Kinds[KindIdx];
+		if (FGameData::Get().Enemy(K.Name).bBoss) continue;
+		const uint8 Phase = uint8((KindIdx % 250) + 1);
+		for (FLook& O : K.Looks)
+		{
+			O.Pools[2].FarGroup = Phase;
+			O.Pools[3].FarGroup = Phase;
+		}
+		K.Kit[2].FarGroup = Phase;
+	}
+	for (auto& Three : PropBits) Three[2].FarGroup = 1; // Kind 0 surfers only
 	BindAllCrowdPools();
 }
 
@@ -713,9 +709,7 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 		FGroundHeights::FHoles Holes;
 		Holes.From = FromZ;
 		bool bAll = true;
-		const bool bLightRay = FPhoneCpu::Queries();
-		const int32 RayCount = bLightRay ? 1 : 3;
-		for (int32 i = 0; i < RayCount; ++i)
+		for (int32 i = 0; i < 3; ++i)
 		{
 			FHitResult Hit;
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(CrowdGround), true);
@@ -724,12 +718,6 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 			Found[i] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
 			Holes.Found[i] = Found[i]; Holes.bHit[i] = bHit;
 			bAll &= bHit;
-		}
-		if (bLightRay)
-		{
-			Found[1] = Found[2] = Found[0];
-			Holes.Found[1] = Holes.Found[2] = Holes.Found[0];
-			Holes.bHit[1] = Holes.bHit[2] = Holes.bHit[0];
 		}
 		const float Mid = Middle(Found);
 		// A miss can also mean that somebody looked from too low, so it only counts for others who are no higher.
@@ -741,14 +729,6 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 	float H00, H10, H01, H11;
 	if (Heights.FindQuad(i, j, H00, H10, H01, H11))
 		return FMath::Max(FMath::BiLerp(H00, H10, H01, H11, X - i, Y - j), AMovingWater::SwimZ);
-	if (FPhoneCpu::Queries() && Grid.HeightQuad(i, j, FromZ, 220.f, H00, H10, H01, H11))
-	{
-		if (!Heights.Find(i, j)) Heights.Add(i, j, H00);
-		if (!Heights.Find(i + 1, j)) Heights.Add(i + 1, j, H10);
-		if (!Heights.Find(i, j + 1)) Heights.Add(i, j + 1, H01);
-		if (!Heights.Find(i + 1, j + 1)) Heights.Add(i + 1, j + 1, H11);
-		return FMath::Max(FMath::BiLerp(H00, H10, H01, H11, X - i, Y - j), AMovingWater::SwimZ);
-	}
 	// Where the water is too deep to wade, they swim.
 	return FMath::Max(FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j), AMovingWater::SwimZ);
 }
@@ -1320,7 +1300,6 @@ bool ACrowd::BreakingWave(int32 Road, int32 Count)
 
 void ACrowd::RideBreaker(FSurfer& S, float Dt)
 {
-	const bool bLightQ = FPhoneCpu::Queries();
 	const ABuggyPawn* Car = Round->Car();
 	const FRoad& Road = Map->Roads[S.Road];
 	const FVector At = Car ? Car->GetActorLocation() : S.Pos;
@@ -1333,47 +1312,6 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 		return GetWorld()->LineTraceSingleByObjectType(Hit, S.Pos + FVector(0, 0, 65), FVector(To.X, To.Y, Height + 65.f),
 			FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(CrestRoute), true));
 	};
-	const auto BlockedPhone = [&](const FVector2f& To, float Height, float MaxAhead, bool bOnGrid)
-	{
-		if (!bLightQ) return Blocked(To, Height);
-		const FVector2f MoveDelta = To - Start;
-		const float MoveLen = MoveDelta.Size();
-		if (MoveLen < 1.f) return Blocked(To, Height);
-		const FVector2f MoveDir = MoveDelta / MoveLen;
-		if (S.CrestClearLeft >= MoveLen && (MoveDir | S.CrestClearDir) > 0.992f)
-		{
-			S.CrestClearLeft -= MoveLen;
-			return false;
-		}
-		const float LookLen = FMath::Min(MaxAhead, FMath::Max(MoveLen * 6.f, 320.f));
-		if (LookLen > MoveLen + 40.f)
-		{
-			const FVector2f LookPt = Start + MoveDir * LookLen;
-			const float LookZ = bOnGrid ? Grid.HeightAt(LookPt) + 60.f : RoadGround(S.Road, FMath::Min(S.Along + LookLen * 0.01f, Road.Length()), S.Off) + 60.f;
-			const FVector2f MidPt = Start + MoveDir * (LookLen * 0.5f);
-			const float MidZ = bOnGrid ? Grid.HeightAt(MidPt) + 60.f : (float(S.Pos.Z) + LookZ) * 0.5f;
-			if (FMath::Abs(LookZ - float(S.Pos.Z)) <= 180.f && FMath::Abs(MidZ - (float(S.Pos.Z) + LookZ) * 0.5f) <= 35.f)
-			{
-				FHitResult LookHit;
-				const bool bLookHit = GetWorld()->LineTraceSingleByObjectType(LookHit, S.Pos + FVector(0, 0, 65), FVector(LookPt.X, LookPt.Y, LookZ + 65.f),
-					FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(CrestRoute), true));
-				if (!bLookHit)
-				{
-					S.CrestClearDir = MoveDir;
-					S.CrestClearLeft = LookLen - MoveLen;
-					return false;
-				}
-				if (LookHit.Distance > MoveLen + 35.f)
-				{
-					S.CrestClearDir = MoveDir;
-					S.CrestClearLeft = LookHit.Distance - 35.f - MoveLen;
-					return false;
-				}
-			}
-		}
-		S.CrestClearLeft = 0.f;
-		return Blocked(To, Height);
-	};
 	const float Pace = FMath::Clamp(SpeedScale, 0.f, 1.f);
 	const float Step = 3000.f * Pace * Dt * (1.f - S.Slowed(Now));
 	const auto AtCar = [&]()
@@ -1383,7 +1321,6 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	const bool bClose = AtCar();
 	const auto Land = [&](bool bSplash)
 	{
-		S.CrestClearLeft = 0.f;
 		S.Vel = FVector::ZeroVector;
 		S.StuckAt = S.Flat();
 		S.StuckTime = 0.f;
@@ -1440,59 +1377,16 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 			Prev = Z;
 		}
 		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
-		const auto HitsTower = [&](const FTowerSnap& T) -> bool
+		for (const FTowerSnap& T : TowerSnaps)
 		{
-			if (!T.bBlocks) return false;
+			if (!T.bBlocks) continue;
 			const FVector2f Centre = T.Middle - From;
-			const FVector2f NearPt = D * FMath::Clamp((D | Centre) / FMath::Max(1.f, Len2), 0.f, 1.f);
-			const FVector2f Gap = NearPt - Centre;
+			const FVector2f Near = D * FMath::Clamp((D | Centre) / FMath::Max(1.f, Len2), 0.f, 1.f);
+			const FVector2f Gap = Near - Centre;
 			const FVector2f Side = Gap - T.Axis * (T.bLong ? FMath::Clamp(Gap | T.Axis, -900.f, 900.f) : 0.f);
-			return Side.SizeSquared() < FMath::Square(T.BaseRoom);
-		};
-		if (bLightQ && !TowerSnaps.IsEmpty())
-		{
-			constexpr float Pad = 1500.f;
-			const int32 TX0 = TowerCells.Of(FMath::Min(From.X, To.X) - Pad), TX1 = TowerCells.Of(FMath::Max(From.X, To.X) + Pad);
-			const int32 TY0 = TowerCells.Of(FMath::Min(From.Y, To.Y) - Pad), TY1 = TowerCells.Of(FMath::Max(From.Y, To.Y) + Pad);
-			bool bBlockedTower = false;
-			for (int32 tx = TX0; tx <= TX1 && !bBlockedTower; ++tx)
-				for (int32 ty = TY0; ty <= TY1 && !bBlockedTower; ++ty)
-					TowerCells.InUntil(tx, ty, [&](int32 SnapIdx) { if (HitsTower(TowerSnaps[SnapIdx])) bBlockedTower = true; return bBlockedTower; });
-			if (bBlockedTower) return false;
-		}
-		else
-		{
-			for (const FTowerSnap& T : TowerSnaps)
-				if (HitsTower(T)) return false;
+			if (Side.SizeSquared() < FMath::Square(T.BaseRoom)) return false;
 		}
 		return true;
-	};
-	const auto ClearStep = [&](const FVector2f& From, const FVector2f& To)
-	{
-		if (!bLightQ) return ClearLane(From, To);
-		if (!Grid.CanWalk(To) || Grid.Left(To) < 0.f) return false;
-		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
-		if (TowerSnaps.IsEmpty()) return true;
-		const FVector2f D = To - From;
-		const float Len2 = D.SizeSquared();
-		constexpr float Pad = 1500.f;
-		const int32 TX0 = TowerCells.Of(To.X - Pad), TX1 = TowerCells.Of(To.X + Pad);
-		const int32 TY0 = TowerCells.Of(To.Y - Pad), TY1 = TowerCells.Of(To.Y + Pad);
-		bool bBlockedTower = false;
-		for (int32 tx = TX0; tx <= TX1 && !bBlockedTower; ++tx)
-			for (int32 ty = TY0; ty <= TY1 && !bBlockedTower; ++ty)
-				TowerCells.InUntil(tx, ty, [&](int32 SnapIdx)
-				{
-					const FTowerSnap& T = TowerSnaps[SnapIdx];
-					if (!T.bBlocks) return false;
-					const FVector2f Centre = T.Middle - From;
-					const FVector2f NearPt = D * FMath::Clamp((D | Centre) / FMath::Max(1.f, Len2), 0.f, 1.f);
-					const FVector2f Gap = NearPt - Centre;
-					const FVector2f Side = Gap - T.Axis * (T.bLong ? FMath::Clamp(Gap | T.Axis, -900.f, 900.f) : 0.f);
-					if (Side.SizeSquared() < FMath::Square(T.BaseRoom)) bBlockedTower = true;
-					return bBlockedTower;
-				});
-		return !bBlockedTower;
 	};
 	const FVector Nose = Car->GetActorForwardVector();
 	const FVector2f Forward = FVector2f(Nose.X, Nose.Y).GetSafeNormal(), Right(-Forward.Y, Forward.X);
@@ -1540,8 +1434,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 			const float Off = FMath::Clamp(S.Off + FMath::Clamp(Lane - S.Off, -Step * .35f, Step * .35f), -Wide, Wide);
 			const FVector2f P = Road.At(Along, Off), Dir = Road.Forward(Along);
 			const float Z = RoadGround(S.Road, Along, Off) + 60.f;
-			const float RoadLeftCm = FMath::Max((Road.Length() - S.Along) * 100.f, 0.f);
-			if (FMath::Abs(Z - S.Pos.Z) > 98. || BlockedPhone(P, Z, FMath::Min(RoadLeftCm, 350.f), false)) { Land(false); return; }
+			if (FMath::Abs(Z - S.Pos.Z) > 98. || Blocked(P, Z)) { Land(false); return; }
 			S.Along = Along;
 			S.Off = S.WantOff = Off;
 			S.Pos = FVector(P.X, P.Y, Z);
@@ -1592,11 +1485,10 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	// The destination is fixed after the turn. Recheck actual steps too:
 	// a falling water level, a new tower or a dodge must not strand a rider.
 	const FVector2f Left = S.CrestCentre - Start;
-	const float LeftLen = Left.Size();
 	const FVector2f Move = Left.GetClampedToMaxSize(S.bCommitted ? Step * .35f : Step);
 	const FVector2f P = Start + Move;
 	const float Z = Grid.HeightAt(P) + 60.f;
-	if (FMath::Abs(Z - S.Pos.Z) > 98. || !ClearStep(Start, P) || BlockedPhone(P, Z, LeftLen, true)) { Land(false); return; }
+	if (FMath::Abs(Z - S.Pos.Z) > 98. || !ClearLane(Start, P) || Blocked(P, Z)) { Land(false); return; }
 	S.Pos = FVector(P.X, P.Y, Z);
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Left.Y, Left.X));
 	if (Left.SizeSquared() <= Move.SizeSquared() + 1.f)

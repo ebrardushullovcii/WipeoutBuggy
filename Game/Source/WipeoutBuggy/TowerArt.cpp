@@ -1,4 +1,5 @@
 #include "TowerArt.h"
+#include "PhoneCpu.h"
 #include "TowerFade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -124,16 +125,21 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 		return ETowerStep::StepSync;
 	}
 
+	const bool bPhoneInst = FPhoneCpu::Instances();
 	if (bForceUpdate)
 	{
 		InOutWasCulled = false;
-		return (!bOutside && OutDistCm <= 7500.0) ? ETowerStep::StepNear : ETowerStep::StepSync;
+		const double NearCut = bPhoneInst ? 3500.0 : 7500.0;
+		return (!bOutside && OutDistCm <= NearCut) ? ETowerStep::StepNear : ETowerStep::StepSync;
 	}
 
 	if (bOutside)
 	{
 		// Far behind or outside the generous frustum: pause visual updates completely until re-entry.
-		if (Fwd < -3000.0 || OutDistCm > 5000.0)
+		// On phones r.Shadow.DistanceScale=0.4 (~25 m), so off-screen towers > 25 m cast no shadow.
+		const double BehindCut = bPhoneInst ? -1200.0 : -3000.0;
+		const double OutCut = bPhoneInst ? 2500.0 : 5000.0;
+		if (Fwd < BehindCut || OutDistCm > OutCut)
 		{
 			InOutWasCulled = true;
 			return ETowerStep::Skip;
@@ -155,8 +161,10 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 		return ETowerStep::StepSync;
 	}
 
-	if (OutDistCm <= 7500.0) return ETowerStep::StepNear;
-	if (OutDistCm <= 15000.0) return bMidTick ? ETowerStep::StepSync : ETowerStep::Skip;
+	const double NearCut = bPhoneInst ? 3500.0 : 7500.0;
+	const double MidCut = bPhoneInst ? 7500.0 : 15000.0;
+	if (OutDistCm <= NearCut) return ETowerStep::StepNear;
+	if (OutDistCm <= MidCut) return bMidTick ? ETowerStep::StepSync : ETowerStep::Skip;
 	return bFarTick ? ETowerStep::StepSync : ETowerStep::Skip;
 }
 
@@ -554,9 +562,10 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 	FSlot& Slot = Slots[InHandle];
 	if (!Slot.bAlive || !Pools.IsValidIndex(Slot.Pool)) return;
 
-	if (Slot.LastTf.GetTranslation().Equals(InWorldTransform.GetTranslation(), 0.02)
-		&& Slot.LastTf.GetRotation().Equals(InWorldTransform.GetRotation(), 0.0005)
-		&& Slot.LastTf.GetScale3D().Equals(InWorldTransform.GetScale3D(), 0.0005))
+	const bool bPhoneInst = FPhoneCpu::Instances();
+	if (Slot.LastTf.GetTranslation().Equals(InWorldTransform.GetTranslation(), bPhoneInst ? 0.1 : 0.02)
+		&& Slot.LastTf.GetRotation().Equals(InWorldTransform.GetRotation(), bPhoneInst ? 0.0015 : 0.0005)
+		&& Slot.LastTf.GetScale3D().Equals(InWorldTransform.GetScale3D(), bPhoneInst ? 0.002 : 0.0005))
 	{
 		return;
 	}

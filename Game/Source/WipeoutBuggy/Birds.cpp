@@ -1,4 +1,5 @@
 #include "Birds.h"
+#include "PhoneCpu.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -33,7 +34,9 @@ ABirds::ABirds()
 	{
 		auto* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
 		C->SetupAttachment(RootComponent);
+		C->bDisableCollision = true;
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
 		C->SetCanEverAffectNavigation(false);
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;
@@ -241,6 +244,14 @@ void ABirds::Tick(float Dt)
 		TickPrereqPawn = PlayerPawn;
 	}
 	Dt = FMath::Min(Dt, .05f);
+	if (FPhoneCpu::Instances())
+	{
+		PhoneDt += Dt;
+		if ((GFrameCounter % 3) != 0) return;
+		Dt = FMath::Min(PhoneDt, .1f);
+		PhoneDt = 0.f;
+	}
+	else PhoneDt = 0.f;
 	Time += Dt;
 
 	const bool bFastWorld = FViewCull::bWorldFast;

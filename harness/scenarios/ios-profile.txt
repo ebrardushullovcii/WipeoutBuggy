@@ -118,3 +118,54 @@ effect: FasterFiring 3
 effect: LongerLasting 3
 effect: Bounce 3
 effect: ChainReaction 3
+
+[w30]
+waves: 30-30
+seconds: 60
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Decoy 6/2
+tower: Whirlpool 6/2
+tower: Bank 6/2
+tower: Lighthouse 6/2
+tower: LifeguardPost 6/2
+tower: MaxVolume 6/2
+tower: UrchinNursery 6/2
+tower: HermitCrab 6/2
+tower: ShirtCannon 6/2
+tower: Signpost 6/2
+tower: WaterCannon 2/6
+tower: Freezer 2/6
+tower: GiantFan 2/6
+tower: LightningTower 2/6
+tower: Decoy 2/6
+tower: Whirlpool 2/6
+tower: Bank 2/6
+tower: Lighthouse 2/6
+tower: LifeguardPost 2/6
+tower: MaxVolume 2/6
+tower: UrchinNursery 2/6
+tower: HermitCrab 2/6
+tower: ShirtCannon 2/6
+tower: Signpost 2/6
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Whirlpool 6/2
+tower: Lighthouse 6/2
+tower: MaxVolume 6/2
+weapon: Tsunami 5
+weapon: Pinball 5
+weapon: StormGrid 5
+weapon: SharkPack 5
+weapon: GhostCars 5
+weapon: LaserHeadlights 5
+effect: MoreAtOnce 3
+effect: BiggerArea 3
+effect: FasterFiring 3
+effect: LongerLasting 3
+effect: Bounce 3
+effect: ChainReaction 3

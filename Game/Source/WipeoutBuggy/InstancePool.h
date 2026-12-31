@@ -36,6 +36,9 @@ struct FInstancePool
 	void MarkInactive() { bInActiveList = false; }
 	bool IsInActiveList() const { return bInActiveList; }
 	bool HasShownInstances() const { return Shown > 0; }
+	/** Phone CPU: non-zero tags a far LOD crowd pool that updates at 20 Hz, staggered by phase (FarGroup % 3). */
+	uint8 FarGroup = 0;
+	bool IsFarHeld(bool bHoldFar) const;
 	/** Lazily upgrades a pool created without per-instance previous transforms to emit motion vectors on first move. */
 	void EnablePrevTransforms();
 	void DisablePrevTransforms();
@@ -93,6 +96,7 @@ private:
 	bool bEnded = true;
 	bool bTrackPrev = true;
 	bool bHasLast = false;
+	bool bHasLastData = false;
 	bool bHasProbe = false;
 	bool bInActiveList = false;
 };

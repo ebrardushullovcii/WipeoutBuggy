@@ -964,6 +964,7 @@ void USunShadowsSubsystem::EnsureProxyPools()
 	{
 		if (!MeshAsset) return nullptr;
 		UInstancedStaticMeshComponent* PoolComp = NewObject<UInstancedStaticMeshComponent>(ProxyHost, CompName);
+		PoolComp->bDisableCollision = true;
 		PoolComp->SetMobility(MobilityType);
 		PoolComp->SetStaticMesh(MeshAsset);
 		PoolComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);

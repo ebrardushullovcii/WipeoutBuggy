@@ -1,4 +1,5 @@
 #include "PuffField.h"
+#include "PhoneCpu.h"
 #include "BuggyTuning.h"
 #include "Engine/StaticMesh.h"
 #include "FrameCost.h"
@@ -70,10 +71,13 @@ void UPuffField::Add(const FPuff& Puff)
 	{
 		const FViewCull& View = FViewCull::Current(GetWorld());
 		const float Reach = FMath::Max(Puff.Size * 2.f, 200.f);
+		const bool bPhoneInst = FPhoneCpu::Instances();
+		const int32 GlobalCap = bPhoneInst && FViewCull::MaxGlobalPuffs > 200 ? 200 : FViewCull::MaxGlobalPuffs;
 		if (!View.CanSpawnUnseenFx(Puff.Pos, Reach)) return;
+		if (bPhoneInst && View.bValid && !View.CanSpawnFx(Puff.Pos, Reach) && FVector::DistSquared(Puff.Pos, View.Eye) > FMath::Square(2500.0)) return;
 		// One that starts off screen waits there for the camera, but only while there is room: it never takes the place of one in the picture.
-		if (!View.CanSpawnFx(Puff.Pos, Reach) && (Puffs.Num() * 2 >= Max || (FViewCull::MaxGlobalPuffs > 0 && FViewCull::GlobalPuffCount() * 2 >= FViewCull::MaxGlobalPuffs))) return;
-		if (FViewCull::MaxGlobalPuffs > 0 && FViewCull::GlobalPuffCount() >= FViewCull::MaxGlobalPuffs && Puffs.Num() >= 16)
+		if (!View.CanSpawnFx(Puff.Pos, Reach) && (Puffs.Num() * 2 >= Max || (GlobalCap > 0 && FViewCull::GlobalPuffCount() * 2 >= GlobalCap))) return;
+		if (GlobalCap > 0 && FViewCull::GlobalPuffCount() >= GlobalCap && Puffs.Num() >= 16)
 		{
 			Next = (Next + 1) % Puffs.Num();
 			Puffs[Next] = Puff;
@@ -117,7 +121,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		{
 			if (FViewCull::bHideEmptyPools)
 			{
-				if (FApp::GetCurrentTime() - LastUsed >= FInstancePool::IdleSeconds)
+				if (FApp::GetCurrentTime() - LastUsed >= (FPhoneCpu::Instances() ? 1.0 : FInstancePool::IdleSeconds))
 				{
 					if (IsVisible()) SetVisibility(false);
 					if (FInstancePool::bUnregEmpty && IsRegistered()) UnregisterComponent();
@@ -180,7 +184,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	}
 	else if (FViewCull::bHideEmptyPools)
 	{
-		if (FApp::GetCurrentTime() - LastUsed >= FInstancePool::IdleSeconds)
+		if (FApp::GetCurrentTime() - LastUsed >= (FPhoneCpu::Instances() ? 1.0 : FInstancePool::IdleSeconds))
 		{
 			if (IsVisible()) SetVisibility(false);
 			if (FInstancePool::bUnregEmpty && IsRegistered()) UnregisterComponent();

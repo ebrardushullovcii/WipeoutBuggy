@@ -67,5 +67,6 @@ private:
 	bool bFlyAllCulled = false, bSitAllCulled = false;
 	UPROPERTY() TObjectPtr<ASea> Sea;
 	float Time = 0.f;
+	float PhoneDt = 0.f;
 	FRandomStream Dice;
 };
