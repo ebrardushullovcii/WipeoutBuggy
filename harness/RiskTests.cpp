@@ -5820,12 +5820,22 @@ namespace
 		World->Step(1.f / 60.f);
 		Expect(Merged->Health < Before - 200.f, "merged_dmg: direct hit on DunkTank was erased by Decoy self-repair (before=" + std::to_string(Before) + " after=" + std::to_string(Merged->Health) + ")");
 
-		// Simultaneous partial hits on half and whole that together exceed remaining health must knock out the pair.
-		const float Left = Merged->Health;
-		Decoy->HurtTower(Left * 0.6f);
-		Merged->HurtTower(Left * 0.6f);
+		// A boss's blow around it reaches both halves and the whole. That is two towers' worth, not three.
+		Merged->Repair(); Cannon->Repair(); Decoy->Repair();
 		World->Step(1.f / 60.f);
-		Expect(Merged->IsBroken() && Cannon->IsBroken() && Decoy->IsBroken(), "merged_dmg: combined lethal damage on half and whole must knock out merged tower");
+		const float Full = Merged->Health;
+		for (ATowerActor* X : { Cannon, Decoy, Merged }) X->Health -= 60.f;
+		World->Step(1.f / 60.f);
+		Expect(FMath::IsNearlyEqual(Full - Merged->Health, 120.f, 15.f), "merged_dmg: a blow around it counts for two towers (" + std::to_string(Full - Merged->Health) + ")");
+		// A cure for everything around gives a share of the health once.
+		for (ATowerActor* X : { Cannon, Decoy, Merged }) X->Health = X->MaxHealth * .4f;
+		static_cast<FMergedAct*>(Merged->Character())->SyncedHealth = Merged->Health;
+		for (ATowerActor* X : { Cannon, Decoy, Merged }) X->Health += X->MaxHealth * .3f;
+		World->Step(1.f / 60.f);
+		Expect(FMath::IsNearlyEqual(Merged->Health / Merged->MaxHealth, .7f, .02f), "merged_dmg: a cure for everything heals it once (" + std::to_string(Merged->Health / Merged->MaxHealth) + ")");
+		Merged->HurtTower(Merged->MaxHealth * 2.f);
+		World->Step(1.f / 60.f);
+		Expect(Merged->IsBroken() && Cannon->IsBroken() && Decoy->IsBroken(), "merged_dmg: a deadly hit on the whole knocks out all three");
 	}
 
 	struct FCase { const char* Name; std::function<void()> Fn; };

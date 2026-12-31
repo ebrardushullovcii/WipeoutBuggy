@@ -408,16 +408,15 @@ void FMergedAct::ShareHealth()
 		return;
 	}
 	const float Sum = One->Health + Two->Health;
-	// Keep direct hits or healing on the merged tower even when a half also healed or took damage in the same step.
-	const float Total = SyncedHealth >= 0.f
-		? FMath::Clamp(Sum + (T.Health - SyncedHealth), 0.f, T.MaxHealth)
-		: FMath::Clamp(Sum, 0.f, T.MaxHealth);
-	if (Total <= 0.001f)
+	float Total = Sum;
+	if (SyncedHealth >= 0.f)
 	{
-		T.Health = 0.f;
-		T.HurtTower(1.f);
-		return;
+		// A hit on the whole counts even while a half is being healed, and the other way round.
+		// A boss's blow or a cure for everything around reaches the two halves and the whole, so the same thing must not count twice.
+		const float Parts = Sum - SyncedHealth, Whole = T.Health - SyncedHealth;
+		Total = SyncedHealth + (Parts * Whole < 0.f ? Parts + Whole : FMath::Abs(Parts) > FMath::Abs(Whole) ? Parts : Whole);
 	}
+	Total = FMath::Clamp(Total, 0.f, T.MaxHealth);
 	const float Share = Total / FMath::Max(T.MaxHealth, 1.f);
 	One->Health = One->MaxHealth * Share; Two->Health = Two->MaxHealth * Share; T.Health = T.MaxHealth * Share;
 	SyncedHealth = T.Health;
