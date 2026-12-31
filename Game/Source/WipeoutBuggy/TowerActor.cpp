@@ -11,6 +11,7 @@
 #include "WhistlerAct.h"
 #include "TowerAct.h"
 #include "TowerArt.h"
+#include "TowerFade.h"
 #include "TowerBase.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -559,6 +560,30 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
 	CurrentLod = NewLod;
 	FTowerArt& Art = Round->TowerVisuals();
 	for (FPiece& P : Pieces) if (P.ArtHandle != FTowerArt::InvalidHandle) Art.SetLod(P.ArtHandle, CurrentLod);
+}
+
+bool ATowerActor::CanFade() const { return bInstanced && Round && FTowerFade::IsHere(); }
+
+bool ATowerActor::ShowSeen(float Seen)
+{
+	if (!CanFade()) return true;
+	FTowerArt& Art = Round->TowerVisuals();
+	bool bAll = SkinRow == INDEX_NONE || Art.Skin.SetSeen(SkinRow, Seen);
+	for (const FPiece& P : Pieces) if (P.ArtHandle != FTowerArt::InvalidHandle) bAll &= Art.SetSeen(P.ArtHandle, Seen);
+	if (BaseArtHandle != FTowerArt::InvalidHandle) bAll &= Art.SetSeen(BaseArtHandle, Seen);
+	if (Act) Act->SetSeen(Seen);
+	ViewSeen = Seen;
+	return bAll;
+}
+
+bool ATowerActor::WarmSeen(int32& Next)
+{
+	if (!CanFade()) return true;
+	FTowerArt& Art = Round->TowerVisuals();
+	if (Next == 0) { if (SkinRow != INDEX_NONE) Art.Skin.WarmSeen(SkinRow); if (BaseArtHandle != FTowerArt::InvalidHandle) Art.WarmSeen(BaseArtHandle); }
+	for (int32 Some = 0; Next < Pieces.Num() && Some < 4; ++Next)
+		if (const int32 Handle = Pieces[Next].ArtHandle; Handle != FTowerArt::InvalidHandle && !FTowerSkin::IsSkin(Handle)) { Art.WarmSeen(Handle); ++Some; }
+	return Next >= Pieces.Num();
 }
 
 void ATowerActor::SetGrouped(bool bGroup)

@@ -882,10 +882,10 @@ bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 	const FName FarPiece = bLegs ? Mid : MidBare, TinyPiece = bLegs ? Tiny : TinyBare;
 	if (!bLands && FarSq > FMath::Square(15000.) && Art.HasModel(TinyPiece)) Art.Put(TinyPiece, At);
 	else if (!bLands && FarSq > FMath::Square(6000.) && Art.HasModel(FarPiece)) Art.Put(FarPiece, At);
-	else if (!bLegs && Art.HasModel(Bare)) Art.Put(Bare, At, Land, FMath::Min(C.T, CrownLands), &C.Memo);
-	else if (bLands) Art.Put(Full, At, Land, C.T, &C.Memo);
-	else if (bCrownKicks) Art.Put(Full, At, Kick, C.T - CrownLands, &C.Memo);
-	else Art.Put(Full, At, Land, CrownLands, &C.Memo);
+	else if (!bLegs && Art.HasModel(Bare)) Art.Put(Bare, At, Land, FMath::Min(C.T, CrownLands), &C.Memo, T.ViewSeen);
+	else if (bLands) Art.Put(Full, At, Land, C.T, &C.Memo, T.ViewSeen);
+	else if (bCrownKicks) Art.Put(Full, At, Kick, C.T - CrownLands, &C.Memo, T.ViewSeen);
+	else Art.Put(Full, At, Land, CrownLands, &C.Memo, T.ViewSeen);
 	return true;
 }
 

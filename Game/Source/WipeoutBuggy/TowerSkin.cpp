@@ -1,4 +1,5 @@
 #include "TowerSkin.h"
+#include "TowerFade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
@@ -105,13 +106,15 @@ UTexture2D* FTowerSkin::Picture()
 	return Tex;
 }
 
-UMaterialInterface* FTowerSkin::Wired(UMaterialInterface* Paint)
+UMaterialInterface* FTowerSkin::Wired(UMaterialInterface* Paint, bool bThin)
 {
 	if (!Paint) return nullptr;
-	if (const TStrongObjectPtr<UMaterialInstanceDynamic>* Found = Paints.Find(Paint)) return Found->Get();
-	UMaterialInstanceDynamic* Dyn = UMaterialInstanceDynamic::Create(Paint, GetTransientPackage());
+	auto& Known = bThin ? ThinPaints : Paints;
+	if (const TStrongObjectPtr<UMaterialInstanceDynamic>* Found = Known.Find(Paint)) return Found->Get();
+	UMaterialInstanceDynamic* Dyn = bThin ? FTowerFade::Thin(Paint) : UMaterialInstanceDynamic::Create(Paint, GetTransientPackage());
+	if (!Dyn) return nullptr;
 	Dyn->SetTextureParameterValue(TEXT("Poses"), Picture());
-	Paints.Add(Paint, TStrongObjectPtr<UMaterialInstanceDynamic>(Dyn));
+	Known.Add(Paint, TStrongObjectPtr<UMaterialInstanceDynamic>(Dyn));
 	return Dyn;
 }
 
@@ -123,16 +126,18 @@ int32 FTowerSkin::PickLod(double DistCm, int32 Now, double Scale)
 	return Lod;
 }
 
-int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod, bool bShade)
+int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod, bool bShade, bool bThin)
 {
-	for (int32 Idx = 0; Idx < Meshes.Num(); ++Idx) if (Meshes[Idx].Look == Look && Meshes[Idx].Lod == Lod && Meshes[Idx].bShade == bShade && Meshes[Idx].Mesh.IsValid()) return Idx;
+	for (int32 Idx = 0; Idx < Meshes.Num(); ++Idx) if (Meshes[Idx].Look == Look && Meshes[Idx].Lod == Lod && Meshes[Idx].bShade == bShade && Meshes[Idx].bThin == bThin && Meshes[Idx].Mesh.IsValid()) return Idx;
 	AActor* On = Owner.Get();
 	UStaticMesh* Model = Cast<UStaticMesh>(FSoftObjectPath(Look->MeshPath).TryLoad());
 	if (!On || !On->GetRootComponent() || !Model || !On->GetWorld() || On->GetWorld()->bIsTearingDown) return INDEX_NONE;
+	// Without its see-through paint the tower stays solid.
+	if (bThin) for (int32 Idx = 0; Idx < Model->GetStaticMaterials().Num(); ++Idx) if (!Wired(Model->GetMaterial(Idx), true)) return INDEX_NONE;
 	UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(On);
 	Comp->SetMobility(EComponentMobility::Movable);
 	Comp->SetStaticMesh(Model);
-	for (int32 Idx = 0; Idx < Comp->GetNumMaterials(); ++Idx) Comp->SetMaterial(Idx, Wired(Model->GetMaterial(Idx)));
+	for (int32 Idx = 0; Idx < Comp->GetNumMaterials(); ++Idx) Comp->SetMaterial(Idx, Wired(Model->GetMaterial(Idx), bThin));
 	Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Comp->SetGenerateOverlapEvents(false);
 	Comp->SetCanEverAffectNavigation(false);
@@ -144,7 +149,7 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod, bool bShade)
 	Comp->bAffectDistanceFieldLighting = false;
 	Comp->bAffectDynamicIndirectLighting = false;
 	Comp->ShadowCacheInvalidationBehavior = ShadowStep >= 0 ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Always;
-	Comp->NumCustomDataFloats = 1;
+	Comp->NumCustomDataFloats = bThin ? 2 : 1; // its row in the picture, and how much of it is seen
 	// Without the picture all parts would lie in one heap, so it may never switch itself off.
 	Comp->SetWorldPositionOffsetDisableDistance(0);
 	Comp->ForcedLodModel = FMath::Clamp(Lod, 0, Model->GetNumLODs() - 1) + 1;
@@ -156,7 +161,7 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod, bool bShade)
 	Comp->SetVisibility(false);
 	Comp->RegisterComponent();
 	Comp->PrecachePSOs();
-	return Meshes.Add({ Look, Lod, bShade, Comp });
+	return Meshes.Add({ Look, Lod, bShade, bThin, Comp });
 }
 
 bool FTowerSkin::Ready(const FLook* Look, int32 Lod)
@@ -182,7 +187,11 @@ void FTowerSkin::TakeFrom(int32 In, FPrimitiveInstanceId& Id)
 
 void FTowerSkin::Place(FRow& Row, int32 Index)
 {
-	PlaceIn(FindShown(Row.Look, Row.Lod), Row.Comp, Row.Id, Row.Anchor, Index);
+	int32 Want = Row.Seen < 1.f ? FindShown(Row.Look, Row.Lod, false, true) : INDEX_NONE;
+	const bool bThin = Want != INDEX_NONE;
+	if (!bThin) Want = FindShown(Row.Look, Row.Lod);
+	PlaceIn(Want, Row.Comp, Row.Id, Row.Anchor, Index);
+	if (bThin) Meshes[Want].Mesh->SetCustomDataValueById(Row.Id, 1, Row.Seen);
 	PlaceIn(Row.Lod < ShadeVersion ? FindShown(Row.Look, ShadeVersion, true) : INDEX_NONE, Row.ShadeComp, Row.ShadeId, Row.Anchor, Index);
 }
 
@@ -236,6 +245,27 @@ void FTowerSkin::SetLod(int32 Index, int32 Lod)
 	if (!Rows.IsValidIndex(Index) || !Rows[Index].Look || Rows[Index].Lod == Lod) return;
 	Rows[Index].Lod = Lod;
 	Place(Rows[Index], Index);
+}
+
+bool FTowerSkin::SetSeen(int32 Index, float Seen)
+{
+	if (!Rows.IsValidIndex(Index) || !Rows[Index].Look || Rows[Index].Seen == Seen) return true;
+	FRow& Row = Rows[Index];
+	const bool bThin = Seen < 1.f;
+	if (bThin == (Row.Seen < 1.f))
+	{
+		Row.Seen = Seen;
+		if (UInstancedStaticMeshComponent* Comp = Meshes.IsValidIndex(Row.Comp) && Meshes[Row.Comp].bThin ? Meshes[Row.Comp].Mesh.Get() : nullptr) if (Comp->IsValidId(Row.Id)) Comp->SetCustomDataValueById(Row.Id, 1, Seen);
+		return true;
+	}
+	if (bThin)
+	{
+		const int32 Twin = FindShown(Row.Look, Row.Lod, false, true);
+		if (Twin == INDEX_NONE || Meshes[Twin].Mesh->IsPSOPrecaching()) return false;
+	}
+	Row.Seen = Seen;
+	Place(Row, Index);
+	return true;
 }
 
 void FTowerSkin::Touch(FRow& Row)

@@ -25,6 +25,7 @@
 #include "SolidPaint.h"
 #include "SpeedSwitches.h"
 #include "TowerActor.h"
+#include "TowerFade.h"
 #include "UObject/SoftObjectPath.h"
 
 namespace
@@ -436,6 +437,7 @@ void FRoundArt::Start(ARoundGame& Round)
 
 	// First what can be on the screen within seconds: a tower to place, and what it stands on.
 	FList List;
+	for (const FString& Paint : FTowerFade::Paints()) List.Add(Paint + TEXT(".") + FPackageName::GetShortName(Paint));
 	for (const TCHAR* M : { TEXT("MI_GhostYes"), TEXT("MI_GhostNo"), TEXT("PM_Wood"), TEXT("M_Puff"), TEXT("M_Atlas"), TEXT("MI_Marine_enamel"), TEXT("M_Haze"), TEXT("M_Disc") }) List.Add(TEXT("Art/Materials"), M);
 	// Command-line switches are applied after the first round begins. Warm their optional
 	// paints with the round so the first distant surfer or shot doesn't wait for disk.

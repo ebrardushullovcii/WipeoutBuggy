@@ -814,6 +814,21 @@ void FMergedAct::OffscreenShape(float Dt)
 	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, Dt, 6.f);
 }
 
+bool FMergedAct::InWay(const FVector& From, const FVector& To, float Thick) const
+{
+	FBox Box;
+	if (!bArt || !FMergedArt::Box(Merge.Name, Box)) return false;
+	const FTransform At = T.GetActorTransform();
+	const FVector Start = At.InverseTransformPosition(From), Stop = At.InverseTransformPosition(To);
+	Box = Box.ExpandBy(Thick);
+	if (!Box.IsInsideOrOn(Start) && !FMath::LineBoxIntersection(Box, Start, Stop, Stop - Start)) return false;
+	// The box also holds the way through the middle and the air beside a sign. The shape that stops the car is close to what you see.
+	UStaticMeshComponent* Body = Solid.Get();
+	if (!Body || Body->GetCollisionEnabled() == ECollisionEnabled::NoCollision) return true;
+	FHitResult Hit;
+	return Body->SweepComponent(Hit, From, To, FQuat::Identity, FCollisionShape::MakeSphere(Thick));
+}
+
 void FMergedAct::Shape(float Dt)
 {
 	SyncMergedStatus();
@@ -833,7 +848,7 @@ void FMergedAct::Shape(float Dt)
 	}
 	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, PlayDt, 6.f);
 	Art.Begin(bHasViewEye ? &ViewEye : nullptr);
-	Art.Put(Merge.Name, T.GetActorTransform(), Play, &Memo, Aim);
+	Art.Put(Merge.Name, T.GetActorTransform(), Play, &Memo, Aim, 0.f, TowerSeen);
 	Show(Dt);
 	Art.End();
 }

@@ -83,6 +83,10 @@ public:
 	void Remove(int32& InHandle);
 	/** Switches an existing piece instance to another LOD pool (no-op if the mesh has 1 LOD or LOD matches). */
 	void SetLod(int32& InHandle, int32 InNewLod);
+	/** 1 is solid, less is see-through, see TowerFade.h. False while the graphics card isn't ready for that yet. A joined tower's parts are Skin.SetSeen's. */
+	bool SetSeen(int32 InHandle, float InSeen);
+	/** Gets the see-through twin of this part's group ready before anybody needs it. */
+	void WarmSeen(int32 InHandle);
 
 	/** Call once per frame after all towers animate: flushes coalesced transform batches and settles velocity vectors. */
 	void EndFrame();
@@ -124,16 +128,17 @@ private:
 		int32 Lod = 0;
 		int32 CellX = 0;
 		int32 CellY = 0;
+		bool bThin = false;
 
 		bool operator==(const FPoolKey& Other) const
 		{
-			return Mesh == Other.Mesh && Lod == Other.Lod && CellX == Other.CellX && CellY == Other.CellY;
+			return Mesh == Other.Mesh && Lod == Other.Lod && CellX == Other.CellX && CellY == Other.CellY && bThin == Other.bThin;
 		}
 		friend uint32 GetTypeHash(const FPoolKey& Key)
 		{
 			const uint32 H0 = HashCombineFast(GetTypeHash(Key.Mesh), GetTypeHash(Key.Lod));
 			const uint32 H1 = HashCombineFast(GetTypeHash(Key.CellX), GetTypeHash(Key.CellY));
-			return HashCombineFast(H0, H1);
+			return HashCombineFast(HashCombineFast(H0, H1), uint32(Key.bThin));
 		}
 	};
 
@@ -145,6 +150,8 @@ private:
 		int32 NumLods = 1;
 		int32 CellX = 0;
 		int32 CellY = 0;
+		/** Wears the see-through paints. One such group for the whole map, because hardly anything is ever in it. */
+		bool bThin = false;
 		bool bHasPrev = false;
 		bool bInDirtyList = false;
 		bool bShadowCachedStatic = false;
@@ -161,13 +168,16 @@ private:
 		FTransform LastTf = FTransform::Identity;
 		FTransform PrevTf = FTransform::Identity;
 		uint64 MovedFrame = 0;
+		float Seen = 1.f;
 		bool bAlive = false;
 		bool bDirty = false;
 		bool bSettling = false;
 		bool bEverDynamic = false;
 	};
 
-	int32 FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCellX, int32 InCellY);
+	int32 FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCellX, int32 InCellY, bool bInThin = false);
+	/** Moves a part into another group where it stands. */
+	bool MoveSlot(int32 InSlot, int32 InPoolIdx);
 	void EnsureComponent(FPool& InPool);
 	void ApplyCullDistances(FPool& InPool);
 	void EnablePrevTransforms(FPool& InPool);
@@ -185,4 +195,5 @@ private:
 	TArray<int32> PendingStaticPools;
 	TArray<TPair<int32, int32>> FlushItems;
 	TArray<FTransform> TmpNow, TmpPrev;
+	TMap<TWeakObjectPtr<UMaterialInterface>, TStrongObjectPtr<UMaterialInstanceDynamic>> ThinPaints;
 };

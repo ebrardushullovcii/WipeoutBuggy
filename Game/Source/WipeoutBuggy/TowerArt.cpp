@@ -1,10 +1,12 @@
 #include "TowerArt.h"
+#include "TowerFade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
 #include "InstancePool.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/App.h"
 #include "PooledMesh.h"
@@ -220,12 +222,12 @@ int32 FTowerArt::PickLod(double InDistCm, int32 InCurrentLod, double InLodDistSc
 	return 2;
 }
 
-int32 FTowerArt::FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCellX, int32 InCellY)
+int32 FTowerArt::FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCellX, int32 InCellY, bool bInThin)
 {
 	if (!InMesh) return INDEX_NONE;
 	const int32 NumLods = FMath::Max(InMesh->GetNumLODs(), 1);
 	const int32 ClampedLod = NumLods > 1 ? FMath::Clamp(InLod, 0, NumLods - 1) : 0;
-	const FPoolKey Key{ InMesh, ClampedLod, InCellX, InCellY };
+	const FPoolKey Key{ InMesh, ClampedLod, InCellX, InCellY, bInThin };
 	if (const int32* FoundIdx = PoolMap.Find(Key))
 	{
 		EnsureComponent(Pools[*FoundIdx]);
@@ -238,6 +240,7 @@ int32 FTowerArt::FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCell
 	NewPool.NumLods = NumLods;
 	NewPool.CellX = InCellX;
 	NewPool.CellY = InCellY;
+	NewPool.bThin = NewPool.bHasPrev = bInThin;
 	PoolMap.Add(Key, PoolIdx);
 	EnsureComponent(NewPool);
 	return PoolIdx;
@@ -288,12 +291,25 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 
 	if (InPool.bHasPrev) Comp->SetHasPerInstancePrevTransforms(true);
 	if (InPool.NumLods > 1) Comp->ForcedLodModel = InPool.Lod + 1;
+	if (InPool.bThin)
+	{
+		Comp->NumCustomDataFloats = 1;
+		for (int32 Idx = 0; Idx < Comp->GetNumMaterials(); ++Idx)
+		{
+			UMaterialInterface* Paint = Comp->GetMaterial(Idx);
+			if (!Paint) continue;
+			TStrongObjectPtr<UMaterialInstanceDynamic>& Thin = ThinPaints.FindOrAdd(Paint);
+			if (!Thin.IsValid()) Thin.Reset(FTowerFade::Thin(Paint));
+			if (Thin.IsValid()) Comp->SetMaterial(Idx, Thin.Get()); // what has no such paint stays as it is
+		}
+	}
 	Comp->SetUsingAbsoluteLocation(true);
 	Comp->SetUsingAbsoluteRotation(true);
 	Comp->SetUsingAbsoluteScale(true);
 	Comp->SetupAttachment(OwnerPtr->GetRootComponent());
 	Comp->SetWorldTransform(FTransform::Identity);
 	Comp->RegisterComponent();
+	if (InPool.bThin) Comp->PrecachePSOs();
 	InPool.Comp = Comp;
 	InPool.bShadowCachedStatic = false;
 	InPool.LastMutatedAt = FApp::GetCurrentTime();
@@ -446,7 +462,7 @@ void FTowerArt::RebuildPools()
 	for (int32 SlotIdx = 0; SlotIdx < Slots.Num(); ++SlotIdx)
 	{
 		FSlot& SlotItem = Slots[SlotIdx];
-		if (!SlotItem.bAlive || !Pools.IsValidIndex(SlotItem.Pool)) continue;
+		if (!SlotItem.bAlive || !Pools.IsValidIndex(SlotItem.Pool) || Pools[SlotItem.Pool].bThin) continue;
 		const int32 OldPoolIdx = SlotItem.Pool;
 		const FVector LocNow = SlotItem.LastTf.GetTranslation();
 		const int32 WantCellX = CellCoord(LocNow.X);
@@ -533,6 +549,7 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
 	Slot.bDirty = false;
 	Slot.bSettling = false;
 	Slot.bEverDynamic = bInDynamic;
+	Slot.Seen = 1.f;
 	return SlotIdx;
 }
 
@@ -554,7 +571,7 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 	{
 		const FVector NewPos = InWorldTransform.GetTranslation();
 		const int32 OldPoolIdx = Slot.Pool;
-		const bool bSkipFxCells = bCleanTowerFx && IsNonShadowTowerFx(Pools[OldPoolIdx].Mesh.Get());
+		const bool bSkipFxCells = Pools[OldPoolIdx].bThin || bCleanTowerFx && IsNonShadowTowerFx(Pools[OldPoolIdx].Mesh.Get());
 		const double MinX = double(Pools[OldPoolIdx].CellX) * CellSizeCm - CellHysteresisCm;
 		const double MaxX = double(Pools[OldPoolIdx].CellX + 1) * CellSizeCm + CellHysteresisCm;
 		const double MinY = double(Pools[OldPoolIdx].CellY) * CellSizeCm - CellHysteresisCm;
@@ -669,8 +686,67 @@ void FTowerArt::SetLod(int32& InHandle, int32 InNewLod)
 
 	UStaticMesh* MeshPtr = OldPool.Mesh.Get();
 	const FTransform SavedTf = Slot.LastTf;
+	const float SavedSeen = Slot.Seen;
 	Remove(InHandle);
 	if (MeshPtr) InHandle = Add(MeshPtr, TargetLod, SavedTf, false);
+	if (SavedSeen < 1.f) SetSeen(InHandle, SavedSeen);
+}
+
+bool FTowerArt::MoveSlot(int32 InSlot, int32 InPoolIdx)
+{
+	FSlot& Slot = Slots[InSlot];
+	if (InPoolIdx == Slot.Pool) return true;
+	FPool& To = Pools[InPoolIdx];
+	if (Slot.bEverDynamic && !To.bHasPrev) EnablePrevTransforms(To);
+	UInstancedStaticMeshComponent* NewComp = To.Comp.Get();
+	if (!NewComp) return false;
+	if (!NewComp->IsRegistered() && NewComp->GetOwner() && !NewComp->GetOwner()->IsActorBeingDestroyed()) NewComp->RegisterComponent();
+	const FPrimitiveInstanceId NewId = NewComp->AddInstanceById(Slot.LastTf, false);
+	if (!NewId.IsValid()) return false;
+	FPool& From = Pools[Slot.Pool];
+	MarkPoolMutated(From);
+	if (UInstancedStaticMeshComponent* OldComp = From.Comp.Get()) if (OldComp->IsValidId(Slot.InstanceId)) OldComp->RemoveInstancesById(MakeArrayView(&Slot.InstanceId, 1), false);
+	QueueStaticShadowCheck(Slot.Pool);
+	SyncPoolVisibility(From);
+	MarkPoolMutated(To);
+	QueueStaticShadowCheck(InPoolIdx);
+	SyncPoolVisibility(To);
+	Slot.Pool = InPoolIdx;
+	Slot.InstanceId = NewId;
+	Slot.PrevTf = Slot.LastTf;
+	Slot.bDirty = Slot.bSettling = false;
+	return true;
+}
+
+bool FTowerArt::SetSeen(int32 InHandle, float InSeen)
+{
+	if (FTowerSkin::IsSkin(InHandle) || !Slots.IsValidIndex(InHandle)) return true;
+	if (!Slots[InHandle].bAlive || !Pools.IsValidIndex(Slots[InHandle].Pool) || Slots[InHandle].Seen == InSeen) return true;
+	const int32 Was = Slots[InHandle].Pool;
+	const bool bThin = InSeen < 1.f;
+	if (Pools[Was].bThin != bThin)
+	{
+		UStaticMesh* MeshPtr = Pools[Was].Mesh.Get();
+		const FVector At = Slots[InHandle].LastTf.GetTranslation();
+		const bool bOneCell = bThin || (bCleanTowerFx && IsNonShadowTowerFx(MeshPtr));
+		const int32 Want = FindOrCreatePool(MeshPtr, Pools[Was].Lod, bOneCell ? 0 : CellCoord(At.X), bOneCell ? 0 : CellCoord(At.Y), bThin);
+		if (Want == INDEX_NONE) return false;
+		if (bThin && (!Pools[Want].Comp.IsValid() || Pools[Want].Comp->IsPSOPrecaching())) return false;
+		if (!MoveSlot(InHandle, Want)) return false;
+	}
+	FSlot& Slot = Slots[InHandle];
+	Slot.Seen = InSeen;
+	if (bThin) if (UInstancedStaticMeshComponent* Comp = Pools[Slot.Pool].Comp.Get()) Comp->SetCustomDataValueById(Slot.InstanceId, 0, InSeen);
+	return true;
+}
+
+void FTowerArt::WarmSeen(int32 InHandle)
+{
+	if (FTowerSkin::IsSkin(InHandle) || !Slots.IsValidIndex(InHandle) || !Slots[InHandle].bAlive || !Pools.IsValidIndex(Slots[InHandle].Pool)) return;
+	const FPool& Pool = Pools[Slots[InHandle].Pool];
+	UStaticMesh* MeshPtr = Pool.Mesh.Get();
+	const int32 Lod = Pool.Lod;
+	if (!Pool.bThin) if (const int32 Twin = FindOrCreatePool(MeshPtr, Lod, 0, 0, true); Twin != INDEX_NONE) SyncPoolVisibility(Pools[Twin]);
 }
 
 void FTowerArt::EndFrame()

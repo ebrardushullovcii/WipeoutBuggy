@@ -54,6 +54,10 @@ public:
 	/** After every landing. What it returns is added to the message about the trick. */
 	virtual FString CarLanded(const FBuggyLanding& L, int32 Flips) { return FString(); }
 	virtual void KnockedOut(bool bOut) {}
+	/** What it draws besides the tower's own parts: 1 is solid, less is see-through. */
+	virtual void SetSeen(float InSeen) {}
+	/** Does something as thick as this, in cm, touch what it draws besides the tower's own parts on the way from here to there? For the camera, see InTheWay.h. */
+	virtual bool InWay(const FVector& From, const FVector& To, float Thick) const { return false; }
 	/** Right when a wave ends and the round is ready again, before a save can run. */
 	virtual void WaveCleared() {}
 	/** The one number of its own that a saved round has to remember, like the XP in the bank. */
