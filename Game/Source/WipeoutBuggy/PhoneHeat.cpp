@@ -19,11 +19,12 @@
 #include "WeaponCalm.h"
 #include "WeaponStage.h"
 
+// Measured on a Mac with an M3, about as many dots as an iPhone, full wave, graphics only: 60 pictures a second 1.6 W and 30 only 0.8 W, but 70 to 55 % of the size just 0.15 W less.
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
-	{ TEXT("Best picture"), 80.f, 360, 400, 60 },
-	{ TEXT("Balanced"), 66.f, 240, 400, 60 },
-	{ TEXT("Warm"), 57.f, 150, 300, 40 },
-	{ TEXT("Hot"), 50.f, 90, 250, 40 } };
+	{ TEXT("Best picture"), 85.f, 360, 400, 60 },
+	{ TEXT("Balanced"), 75.f, 240, 400, 60 },
+	{ TEXT("Warm"), 70.f, 150, 300, 40 },
+	{ TEXT("Hot"), 62.5f, 90, 250, 30 } };
 
 namespace PhoneHeatLocal
 {
@@ -78,7 +79,7 @@ namespace PhoneHeatLocal
 		for (FCalmNumber& N : FCalmView::Most) N.Mine = N.Usual() * Was;
 		for (FCalmNumber& N : FCalmView::Shows) N.Mine = FMath::Min(N.Usual() * 0.5f, 0.75f);
 		FWeaponStage::Beams.Mine = FWeaponStage::Lights.Mine = 0.f; // on a small screen these lines and lights hid the fight
-		FCalmView::SkipBelow = 0.25f;
+		FCalmView::SkipBelow = 0.45f; // the simple smoothing leaves see-through pieces as dots, so the faint ones go
 		UPuffField::FadeCutMode = 2;
 	}
 

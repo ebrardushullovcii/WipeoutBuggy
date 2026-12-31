@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 /**
- * Keeps a phone cool. It asks the phone how warm it is and whether it saves power, and then draws fewer dots, fewer specks, fewer surfers and 40 pictures a second in place of 60.
+ * Keeps a phone cool. It asks the phone how warm it is and whether it saves power, and then draws fewer dots, fewer specks, fewer surfers and 40 pictures a second in place of 60, and 30 when it is hot.
  * It gets easier at once when the phone warms up, in small steps nobody sees, and richer again only after a cool minute.
  * In menus, in the pause and in the building view 30 pictures a second are enough.
  *
