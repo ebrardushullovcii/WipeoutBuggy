@@ -5128,6 +5128,48 @@ namespace
 		}
 	}
 
+	static void TestMaxVolumeTapesSurviveSell()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 605, "max_sell");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "MaxVolume", SiteA, SiteB);
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "max_sell: linked sites"); return; }
+		ATowerActor* Cannon = Round->Build(SiteA, "WaterCannon");
+		ATowerActor* Max = Round->Build(SiteB, "MaxVolume");
+		if (!Cannon || !Max) { Expect(false, "max_sell: build failed"); return; }
+		while (Max->Tier[1] < 5 && Max->CanUpgrade(1)) Max->Upgrade(1); // Podcast
+		Round->LinkTowers();
+
+		int32 BestRoad = 0; float BestAlong = 20.f; float BestD = 1e9f;
+		for (int32 r = 0; r < Cannon->Site->Near.Num(); ++r)
+			if (Cannon->Site->Near[r].X < BestD) { BestD = Cannon->Site->Near[r].X; BestRoad = r; BestAlong = Cannon->Site->Near[r].Y; }
+		for (int32 i = 0; i < 6; ++i)
+		{
+			FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", BestRoad, BestAlong + float(i) * 0.5f, 0.f, 50.f, 0.1f);
+			Round->Crowd()->Stop(S, 15.f, false);
+		}
+		Round->WaveSize += 6;
+		StepWorld(World, 2.0f);
+
+		const float RateBefore = Cannon->Rate;
+		const float BoostBefore = FMax::Boost(*Round, { Cannon->Index, NAME_None });
+		Expect(RateBefore > 1.05f && BoostBefore > 1.05f, "max_sell: Cannon received a tape before selling Max");
+		if (RateBefore <= 1.05f || BoostBefore <= 1.05f) return;
+
+		Round->RemoveTower(*Max);
+		Round->LinkTowers();
+		StepWorld(World, 0.1f);
+		const float BoostAfter = FMax::Boost(*Round, { Cannon->Index, NAME_None });
+		Expect(Cannon->Rate > 1.05f && BoostAfter > 1.05f, "max_sell: selling Max Volume wiped Cannon's active tape");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5274,6 +5316,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_hook_forgets_in_flight_shots", TestTowHookForgetsInFlightShots },
 		{ "merged_tower_keeps_direct_damage", TestMergedTowerKeepsDirectDamage },
 		{ "merged_tower_whistler_heal_and_repair", TestMergedTowerWhistlerHealAndRepair },
+		{ "max_volume_tapes_survive_sell", TestMaxVolumeTapesSurviveSell },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
