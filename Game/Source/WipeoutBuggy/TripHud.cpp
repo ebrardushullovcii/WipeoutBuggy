@@ -340,6 +340,7 @@ private:
 		const bool bNarrow = S().W * .5f < (Wide * .5f + 630.f) * (ESign::IsOn() ? ESign::Size : 1.f);
 		const FVector2f A((S().W - Wide) * .5f, S().H - (bNarrow ? 370.f : 64.f) - High);
 		S().RaceSignAt = A; S().RaceSignSize = { Wide, High }; S().RaceSignSeen = S().Now; S().bRaceHasIt = false;
+		S().Covers(A, { Wide, High }); // a stop's metres stand beside its arrow, and they stay out of here too
 		P.Plate(EPlate::Teal, A, { Wide, High });
 		if (Iw > 0.f) P.Image(Line.Icon, A + FVector2f(26.f, High * .5f - 46.f), { 92, 92 });
 		if (Kw > 0.f) P.Key(Key, A + FVector2f(30.f + Iw, 16.f));
