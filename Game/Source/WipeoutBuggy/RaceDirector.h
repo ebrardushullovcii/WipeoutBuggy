@@ -143,8 +143,8 @@ public:
 	/** The lane to dodge into if a banana lies ahead, or 0. */
 	float BananaAhead(const FRacer& Me, float Near, float Far) const;
 	bool WorthUsing(const FRacer& Me) const;
-	/** Rivals don't open a way through standing corn, unless the F1 menu lets them. Always true where a shortcut has no corn. */
-	bool IsOpen(int32 Cut) const { return RaceCorn.bOpen || Lanes.Open(Field.Lanes, Cut) >= RaceCorn.Share; }
+	/** Rivals don't open a way through standing corn: when they did, the player won 20 points fewer races (docs/balance.md). Always true where a shortcut has no corn. */
+	bool IsOpen(int32 Cut) const { return Lanes.Open(Field.Lanes, Cut) >= RaceCorn.Share; }
 
 	// ---- For the screen
 	ERacePhase GetPhase() const { return Phase; }

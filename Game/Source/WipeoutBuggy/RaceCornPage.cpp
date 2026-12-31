@@ -15,7 +15,6 @@ namespace RaceCornPage
 	static FTunePageMaker Page(TEXT("Race corn"), 39, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Switch(TEXT("Rivals open lanes, too"), "RaceCornOpen", [] { return RaceCorn.bOpen; }, [](bool b) { RaceCorn.bOpen = b; });
 		P.Number(TEXT("Rivals take a lane that is flat by"), TEXT("%"), "RaceCornShare", 5, 0, 100, 0, [] { return RaceCorn.Share * 100.0; }, [](double V) { RaceCorn.Share = V / 100.0; }).Starts(50).EveryCar();
 		P.Number(TEXT("Lane width"), TEXT("m"), "RaceCornLane", 1, 2, 14, 0, [] { return (double)RaceCorn.LaneWidth; }, [](double V) { RaceCorn.LaneWidth = V; }).Starts(6).EveryCar();
 		P.Number(TEXT("Speed that standing corn leaves"), TEXT("%"), "RaceCornLeaves", 5, 20, 100, 0, [] { return RaceCorn.Leaves * 100.0; }, [](double V) { RaceCorn.Leaves = V / 100.0; }).Starts(55).EveryCar();
