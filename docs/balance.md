@@ -174,7 +174,7 @@ On 31 December the average robot drove long Salt Rush and Pipe Dream in Unreal w
 
 The shorter sprint keeps a pass possible later. At the 225 m line itself, 146 of 180 leads held and just 2 of 33 drivers about a second behind won. The Dragster won less often with the shorter sprint. Each car and track sample is small, and Unreal can give different results even with the same starting seed. The gaps at the sprint line are estimates between 100 m timing points. Losing margins use the actual finishing times.
 
-In F1, set **Race rivals → Final sprint** to 0 to compare the earlier finish, or to 450 for the longer sprint. A leader has to spend its own boost and still slows for jumps, bends and hits.
+Only a win on this course enables the sprint for later races. In 80 simulated first visits to long Salt Rush with the careful driver, Nana Nitro and a new Buggy, 32 of 46 losses were within two seconds without the sprint, against 4 of 43 with it. In F1, switch on **Final sprint: always** to try it on an unwon course. Set **Race rivals → Final sprint** to 0 to compare the earlier finish, or to 450 for the longer sprint. A leader has to spend its own boost and still slows for jumps, bends and hits.
 
 ### How hard the races are
 

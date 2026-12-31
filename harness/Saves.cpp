@@ -1332,6 +1332,7 @@ namespace
 		Expect(FMath::IsNearlyEqual(Pace.Get(), 99., .001), "one step changes the pace by half a point");
 		Line(P, TEXT("RaceLandingSeconds")).Set(2.3);
 		Line(P, TEXT("RaceSprintMetres")).Set(0.);
+		Line(P, TEXT("RaceSprintAlways")).Set(1.);
 		Expect(FRaceData::Get().Rule("SprintMetres") == 0.f, "switch off the sprint from F1");
 		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
@@ -1355,6 +1356,7 @@ namespace
 		P->Save();
 		const auto Reset = [&](UTunePanel* Of)
 		{
+			Of->Reset(Line(Of, TEXT("RaceSprintAlways")));
 			for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain"), TEXT("RaceCarDragster"), TEXT("RaceLandingSeconds"), TEXT("RaceSprintMetres") }) Of->Reset(Line(Of, Key));
 		};
 		Reset(P);
@@ -1364,6 +1366,7 @@ namespace
 		UTunePanel* Next = NewTunePanel(Repo, File);
 		Expect(Has(), "the next start still knows them");
 		Expect(Data.Rule("SprintMetres") == 0.f, "a saved zero keeps the sprint switched off");
+		Expect(Data.Rule("SprintAlways") == 1.f && Hunt.SprintMetres() == 0.f, "always survives a restart but respects a zero distance");
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("Dragster"), .99f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().Rule("LandingSeconds"), 2.3f, .001f), "car pace and landing time survive a restart");
 		Reset(Next);
 	}
@@ -2628,6 +2631,45 @@ namespace
 				}
 			Expect(Tried == 3, "tried all three Pipe Dream shortcuts");
 		}
+	}
+
+	static void TestSprintAfterWin(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("sprint_after_win"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		UWorld* W = R->GetWorld();
+		ARaceDirector* D = StraightRace(W, "SaltRush", 300);
+		UTunePanel* F1 = W->GetGameInstance()->GetSubsystem<UTunePanel>();
+		if (!F1 || !D->GetPlayer()) { Expect(false, "race with a player and F1"); return; }
+		const float Sprint = FRaceData::Get().Rule("SprintMetres");
+		Expect(Sprint > 0.f && D->GetHunt().SprintMetres() == 0.f, "the first attempt keeps the original finish");
+		P->FinishRace("SaltRush", "Redwater", false, 0);
+		P->FinishRace("PipeDream", "Dam", true, 0);
+		D->Restart();
+		Expect(D->GetHunt().SprintMetres() == 0.f, "a loss or another course's win cannot start the sprint");
+		int32 Found = 0;
+		for (FTunePage& Page : F1->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == "RaceSprintAlways" && F1->Shows(L))
+		{
+			++Found;
+			L.Set(1.);
+			Expect(D->GetHunt().SprintMetres() == Sprint && !P->HasWonRace("SaltRush"), "F1 starts the sprint live without a win");
+			F1->Reset(L);
+			Expect(D->GetHunt().SprintMetres() == 0.f, "reset restores the first-win rule immediately");
+		}
+		Expect(Found == 1, "one sprint override in F1");
+		D->StartFrom(200.f);
+		const auto FirstTry = FRaceMoment::Take(*D, TEXT("First attempt"));
+		if (!FirstTry) { Expect(false, "captured the first attempt"); return; }
+		const auto Report = ParseJson(ToJsonStr(FirstTry.ToSharedRef()));
+		P->FinishRace("SaltRush", "Redwater", true, 0);
+		D->Restart();
+		Expect(D->GetHunt().SprintMetres() == Sprint, "the first win enables the sprint on the next start");
+		FString Why;
+		if (!Report || !FRaceMoment::Restore(*D, Report.ToSharedRef(), Why)) { Expect(false, "reopened the first attempt"); return; }
+		Expect(D->FromMoment() && D->GetHunt().SprintMetres() == 0.f, "a later win must not change the finish in an earlier report");
+		D->Restart();
+		Expect(P->HasWonRace("SaltRush") && D->GetHunt().SprintMetres() == Sprint, "a fresh race uses the player's own win again");
 	}
 
 	static void TestFloodWithoutWindow(const std::string&)
@@ -5882,6 +5924,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "pipe_dream_starts", true, TestPipeDreamStarts },
 		{ "race_report", true, TestRaceReport },
 		{ "flood_without_window", true, TestFloodWithoutWindow },
+		{ "sprint_after_win", true, TestSprintAfterWin },
 		{ "report_restart_clear", true, [](const std::string&) { CheckReportRestart(EReportExit::Clear); } },
 		{ "report_restart_loss", true, [](const std::string&) { CheckReportRestart(EReportExit::Lose); } },
 		{ "report_restart_leave", true, [](const std::string&) { CheckReportRestart(EReportExit::Leave); } },

@@ -377,6 +377,7 @@ void ARaceDirector::Restart()
 	}
 	DressPlayer();
 	Hunt.Reset(PlayerTuning().TopSpeed, GarageTop > 0.f ? GarageTop : PlayerTuning().TopSpeed, Upgraded());
+	if (const UProfile* Mine = UProfile::Get(this)) Hunt.bWonCourse = Mine->HasWonRace(Track->TrackName);
 	// Cones and tires that got knocked over stand up again.
 	if (Loose.IsEmpty()) for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("Drum")) Loose.Add({ *It, It->GetActorTransform() });
 	for (const TPair<TWeakObjectPtr<AStaticMeshActor>, FTransform>& L : Loose)
