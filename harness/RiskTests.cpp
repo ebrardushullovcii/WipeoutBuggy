@@ -5246,6 +5246,67 @@ namespace
 		Expect(!UI.bMoving, "endless stale: same-step click after reopening hit stale Towers Move button");
 	}
 
+	/** Sublet's camper van driving loop must survive Weapons->Advance so SoundBoard::Follow actually plays it, and stop when Sublet is knocked out. */
+	static void TestSubletVanLoopReachesSoundBoard()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 615, "sublet_van_loop");
+		if (!Round || !Car) return;
+
+		FRoundSetup S;
+		S.Map = "Coast"; S.Difficulty = "Medium"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+		S.Towers = { "HermitCrab", "WaterCannon", "Freezer", "GiantFan" };
+		Round->UseSetup(S);
+		Round->Restart();
+		Round->Xp = 50000;
+		Round->bEndlessHealth = true;
+
+		const int32 Site = QuietSquare(*Round, "HermitCrab");
+		ATowerActor* Sublet = Round->Build(Site, "HermitCrab");
+		Expect(Sublet != nullptr, "sublet van loop: built HermitCrab");
+		if (!Sublet) return;
+		for (int32 i = 0; i < 3; ++i) Expect(Round->PayUpgrade(*Sublet, 1), "sublet van loop: upgraded Path B to Van tier");
+		const FVector HomePos = Sublet->GetActorLocation();
+
+		// Park car nearby so distance attenuation in Hum() is loud.
+		Car->PlaceAt(HomePos + FVector(0, 600, 80), FVector(1, 0, 0), 0.f);
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		// Spawn a tough surfer within Sublet's leash along road 0 so Sublet leaves its square and drives in the camper van.
+		const FRoad& Road = Round->Map().Roads[0];
+		float BestAlong = 40.f;
+		double BestScore = 1e18;
+		for (float Along = 10.f; Along < Road.Length() - 10.f; Along += 5.f)
+		{
+			const FVector2f P = Road.At(Along);
+			const double Dist = FVector2f::Distance(P, FVector2f(HomePos.X, HomePos.Y));
+			if (Dist >= 1600. && Dist <= 3600. && Dist < BestScore) { BestScore = Dist; BestAlong = Along; }
+		}
+		Round->Crowd()->Spawn("SurferKitchen", 0, BestAlong, 0.f, 500.f, 0.01f);
+		++Round->WaveSize;
+
+		float PeakLoop = 0.f;
+		double MaxMoved = 0.0;
+		for (int32 Frame = 0; Frame < 300; ++Frame)
+		{
+			World->Step(1.f / 60.f);
+			MaxMoved = FMath::Max(MaxMoved, FVector::Dist2D(Sublet->GetActorLocation(), HomePos));
+			if (Round->Arms()) PeakLoop = FMath::Max(PeakLoop, Round->Arms()->Loops.FindRef("sublet_drive_loop"));
+		}
+		Expect(MaxMoved > 100.0, "sublet van loop: Sublet camper van drove away from its square (" + std::to_string(MaxMoved) + " cm)");
+		Expect(PeakLoop > 0.2f, "sublet van loop: sublet_drive_loop was wiped before SoundBoard could read it (peak=" + std::to_string(PeakLoop) + ")");
+
+		// Knocking Sublet out must silence the driving loop on the next frame.
+		Round->HurtTower(Sublet->Index, Sublet->MaxHealth * 10.f);
+		World->Step(1.f / 60.f);
+		Expect(Sublet->IsKnockedOut(), "sublet van loop: Sublet is knocked out");
+		Expect(Round->Arms()->Loops.FindRef("sublet_drive_loop") == 0.f, "sublet van loop: knocked-out Sublet must not keep sublet_drive_loop playing");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5392,6 +5453,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "selling_clamantha_in_debt_keeps_rules_happy", TestSellingClamanthaInDebtKeepsRulesHappy },
 		{ "menu_modals_forget_stale_buttons", TestMenuModalsForgetStaleButtons },
 		{ "endless_screen_forgets_stale_buttons", TestEndlessScreenForgetsStaleButtons },
+		{ "sublet_van_loop_reaches_sound_board", TestSubletVanLoopReachesSoundBoard },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
