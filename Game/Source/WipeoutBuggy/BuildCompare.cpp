@@ -1,4 +1,5 @@
 // Keep both next steps visible beside the tower and its range.
+#include "GameSettings.h"
 #include "RoundScreens.h"
 #include "BuildFraming.h"
 #include "Endless.h"
@@ -124,7 +125,7 @@ void SRoundScreens::Compare(FPainter& P)
 	}
 	const FLinearColor Mint = Hex(0x53FFCE);
 	const bool Explain = bBuildHelp && !bGroup && bPreviewTier && Spots.Is(TierButton(SubPath, SubTier));
-	const FString Record = Explain ? FString(P.bPad ? TEXT("X sets a goal") : TEXT("Right-click sets a goal")) : bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : Earned(T) > 0.f ?
+	const FString Record = Explain ? (P.bPad ? FGameSettings::Get().Caption(EAct::Goal,true) + TEXT(" sets a goal") : FString(TEXT("Right-click sets a goal"))) : bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : Earned(T) > 0.f ?
 		FString::Printf(TEXT("#%d of %d last wave"), Rank, Total) : FString::Printf(TEXT("Tiers %d + %d"), T.Tier[0], T.Tier[1]);
 	Caption(P, Record, At + FVector2f(bGroup ? 382 : 485, 23), bGroup ? 90.f : 193.f, EFont::Black, 21, Explain ? Mustard : Mint, EAlign::Right);
 
@@ -164,7 +165,7 @@ void SRoundScreens::Compare(FPainter& P)
 		P.Fill(A + FVector2f(0, 95 - Trim), { 259, 41 }, Hex(0xECD9AD));
 		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132 - Trim), { 143, 140 - Trim });
 		const bool ShortArt = Trim > 54.f;
-		if (!bGroup && !bRepair) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, ShortArt ? 3 : 12), ShortArt ? .7f : .97f);
+		if (!bGroup && !bRepair) P.Key(FGameSettings::Get().Hint(Path ? EAct::Path2 : EAct::Path1), A + FVector2f(9, ShortArt ? 3 : 12), ShortArt ? .7f : .97f);
 		const int32 Role = TowerSigns::Path(Info, Path);
 		if (bPurpose && Role != INDEX_NONE)
 		{
@@ -182,8 +183,7 @@ void SRoundScreens::Compare(FPainter& P)
 		if (Locks)
 		{
 			P.Fill(A + FVector2f(0, 133 - Trim), { 259, 29 }, Ink);
-			Caption(P, Path ? (P.bPad ? TEXT("Tier 3 closes if you buy LB") : TEXT("Tier 3 closes if you buy Q")) :
-				(P.bPad ? TEXT("Tier 3 closes if you buy RB") : TEXT("Tier 3 closes if you buy E")),
+			Caption(P, TEXT("Tier 3 closes if you buy ") + FGameSettings::Get().Caption(Path ? EAct::Path1 : EAct::Path2, P.bPad),
 				A + FVector2f(129, 134 - Trim), 240, EFont::Black, 19, Cream, EAlign::Center);
 		}
 		else Caption(P, FPathLines::DisplayName(Info.Paths[Path]), A + FVector2f(129, 136 - Trim), 229, EFont::Black, 19, Foam, EAlign::Center);
@@ -277,7 +277,7 @@ void SRoundScreens::Compare(FPainter& P)
 		const FString State = Poor ? Missing(Fee - Purse) : Ready && bBuildHelp && Fee > 0 && Fee > Round->Xp ? TEXT("Borrow ") + Number(Fee - Round->Xp) : Ready ? FString::Printf(TEXT("%s XP"), *Number(Fee)) : FString::Printf(TEXT("%d/6  +  %d/6"), A, B);
 		Caption(P, State, Last + FVector2f(504, 4), 141, EFont::Black, 24, Ready ? TextColor : Mustard, EAlign::Right);
 		const FString Help = Mate->bTowed ? FString(TEXT("Set your partner down first")) : Mate->IsBroken() ? FString(TEXT("Repair your partner first")) :
-			Ready ? FString::Printf(TEXT("%s   Merge with %s"), P.bPad ? TEXT("View + RB") : TEXT("M"), *Mate->Info->DisplayName) :
+			Ready ? FString::Printf(TEXT("%s   Merge with %s"), *FGameSettings::Get().Shortcut(EAct::Merge,P.bPad), *Mate->Info->DisplayName) :
 			FString::Printf(TEXT("With %s, both to tier 6"), *Mate->Info->DisplayName);
 		Caption(P, Help, Last + FVector2f(82, 35), 419, EFont::Bold, 22, TextColor);
 		if (Ready) Spots.Add({ "Merge", Last, Box, [this, &T, Recipe] { MergeNow(T, Recipe); }, true });

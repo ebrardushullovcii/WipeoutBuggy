@@ -469,15 +469,28 @@ namespace Sign
 
 	float FPainter::KeyWidth(FKeyName K, bool bPad, float Scale)
 	{
-		const FString S = bPad ? K.Pad : K.Key;
+		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad)) return 42.f * Scale;
+		const FString S = bPad ? FGameSettings::PadLabel(K.Pad ? K.Pad : TEXT("")) : FString(K.Key ? K.Key : TEXT(""));
 		return FMath::Max(Measure(S, Font(EFont::ExtraBold, 26.f)).X + (S.Len() > 1 ? 22.f : 0.f), 42.f) * Scale;
 	}
 
 	float FPainter::Key(FKeyName K, FVector2f At, float Scale) const
 	{
-		const FString S = bPad ? K.Pad : K.Key;
+		const FString S = bPad ? FGameSettings::PadLabel(K.Pad ? K.Pad : TEXT("")) : FString(K.Key ? K.Key : TEXT(""));
 		const float W = KeyWidth(K, bPad, Scale), H = 42.f * Scale;
-		if (bPad && FGameSettings::Live.bSymbols && S.Len() == 1 && FString(TEXT("ABXY")).Contains(S))
+		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad))
+		{
+			const FVector2f Mid = At + FVector2f(W,H)*.5f;
+			const auto Point = [&](float X, float Y) { return Mid + FVector2f(X,Y)*Scale; };
+			Circle(Mid, 23.f*Scale, Ink, 2.f*Scale, Cream);
+			const float Stroke = 4.f*Scale;
+			if (S == TEXT("Circle")) Circle(Mid, 12*Scale, Ink, Stroke, Hex(0xFF897F));
+			else if (S == TEXT("Triangle")) Line({ Point(0,-13), Point(13,10), Point(-13,10), Point(0,-13) }, Hex(0x60E4C3), Stroke);
+			else if (S == TEXT("Square")) Line({ Point(-10,-10), Point(10,-10), Point(10,10), Point(-10,10), Point(-10,-10) }, Hex(0xFFA2D6), Stroke);
+			else { Line({ Point(-10,-10), Point(10,10) }, Hex(0x78C6FF), Stroke); Line({ Point(10,-10), Point(-10,10) }, Hex(0x78C6FF), Stroke); }
+			return W;
+		}
+		if (bPad && FGameSettings::Style() == EPadStyle::Positions && S.Len() == 1 && FString(TEXT("ABXY")).Contains(S))
 		{
 			// Where the button sits, right on every gamepad. These pictures have no empty space around them, so they go in whole.
 			// On a dark disc like the letters, or the yellow dot would be gone on a yellow sign.

@@ -163,7 +163,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	Held.NoteInput(Args, bPadNow);
 	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const FGameSettings& Set = FGameSettings::Get();
-	if (Panel && Round && Round->IsBuilding() && Args.Event == IE_Released) Panel->Released(Args.Key);
+	if (Panel && Round && Round->IsBuilding() && Args.Event == IE_Released) Panel->Released(Set.PageKey(Args.Key, EButtonGroup::Towers));
 	if (Held.Eats(Args, (Menus && Menus->IsOpen()) || (Round && Panel && Panel->IsModal()), false)) return true;
 	if (Menus && Round)
 	{
@@ -183,10 +183,8 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	}
 	if (Round && Panel && Round->Items() && !Panel->IsModal() && !Round->IsOver() && (bDown || Args.Event == IE_Released))
 	{
-		// The mouse buttons always throw. The settings only know keys.
 		const FKey& K = Args.Key;
-		const auto Is = [&](EAct A) { return K == Set.KeyOf(A, false) || K == Set.KeyOf(A, true); };
-		const int32 Slot = K == EKeys::LeftMouseButton || Is(EAct::Item1) ? 0 : K == EKeys::RightMouseButton || Is(EAct::Item2) ? 1 : INDEX_NONE;
+		const int32 Slot = Set.Uses(EAct::Item1,K) ? 0 : Set.Uses(EAct::Item2,K) ? 1 : INDEX_NONE;
 		if (Slot != INDEX_NONE)
 		{
 			if (bDown) Round->Items()->Press(Slot, K); else Round->Items()->Release(Slot, K);
@@ -195,7 +193,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	}
 	if (bDown && Round && Panel)
 	{
-		const FKey& K = Args.Key;
+		const FKey K = Panel->IsModal() ? Set.PageKey(Args.Key, Round->IsBuilding() ? EButtonGroup::Towers : Round->IsPicking() ? EButtonGroup::Chests : EButtonGroup::Results) : Args.Key;
 		if (Panel->IsModal())
 		{
 			if (Panel->IsMapOpen() && !Panel->Selling())
@@ -214,18 +212,18 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 			const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 				: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 			if (!Way.IsZero()) { Panel->Step(Way); return true; }
-			if (Panel->Press(K) || FGameSettings::IsPageKey(K)) return true;
+			if (!K.IsValid() || Panel->Press(K) || FGameSettings::IsPageKey(K)) return true;
 		}
 		else if (!Round->IsOver())
 		{
-			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true))
+			if (Set.Uses(EAct::Build, K))
 			{
 				if (Round->Items()) Round->Items()->Cancel();
 				Round->SetBuilding(true);
 				return true;
 			}
-			if (K == Set.KeyOf(EAct::Trick, false) || K == Set.KeyOf(EAct::Trick, true)) { Round->Trick.Press(*Round); return true; }
-			if (K == Set.KeyOf(EAct::Wave, false) || K == Set.KeyOf(EAct::Wave, true)) { if (Round->CanStartWave()) Round->StartWave(); return true; }
+			if (Set.Uses(EAct::Trick, K)) { Round->Trick.Press(*Round); return true; }
+			if (Set.Uses(EAct::Wave, K)) { if (Round->CanStartWave()) Round->StartWave(); return true; }
 			if (Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 0 && !Round->HasSetup())
 			{
 				// Before the first wave: how hard, and which buggy. Both start the round over, which costs nothing yet.
@@ -233,12 +231,12 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 				if (K == EKeys::Two || K == EKeys::Gamepad_DPad_Right) { Round->SetStage(Round->Stage() + 1); Round->Restart(); Round->Noise2D("Click"); return true; }
 			}
 			// Only while the sign at the open gate says so
-			if (Menus && K.IsValid() && K == SMenuScreens::RaceKey(K.IsGamepadKey()))
+			if (Menus && K.IsValid() && (Set.Uses(EAct::Gate,K) || K == SMenuScreens::RaceKey(K.IsGamepadKey())))
 				if (const UMapGate* Gate = UMapGate::Get(GetWorld()); Gate && Gate->Offers() && Menus->OfferRace().bOpen) { Menus->TakeRace(); return true; }
 			if (K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) { Round->SetPaused(true); return true; }
 			// H shows the controls, unless the player gave that key to something else: then it belongs to that.
-			if (K == EKeys::H && Set.Holder(EKeys::H, false) == EAct::Count) { Panel->ToggleHelp(); return true; }
-			if (K == Set.KeyOf(EAct::Camera, false) || K == Set.KeyOf(EAct::Camera, true)) { if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car); return true; }
+			if (Set.Uses(EAct::Help,K)) { Panel->ToggleHelp(); return true; }
+			if (Set.Uses(EAct::Camera, K)) { if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car); return true; }
 		}
 	}
 	if (Args.Event == IE_Released && bDrag && (Args.Key == EKeys::LeftMouseButton || Args.Key == EKeys::MiddleMouseButton))
@@ -382,7 +380,7 @@ void ARoundController::AimItem(float Dt, bool bMayAim)
 	const bool bRing = !LooksWhileAiming();
 	if (T->IsAiming() && bRing)
 	{
-		const FVector2f Pad(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+		const FVector2f Pad(GetInputAnalogKeyState(FGameSettings::Get().LookX()), GetInputAnalogKeyState(FGameSettings::Get().LookY()));
 		if (Pad.Size() > .2f) Nudge += Pad * AItemThrower::StickSpeed * 100.f * Dt;
 	}
 	// Tests run beside somebody who works on this computer, so those leave the mouse alone.
@@ -412,13 +410,13 @@ void ARoundController::LookAround(bool bMayLook)
 	if (!Car) return;
 	const FGameSettings& Set = FGameSettings::Get();
 	Car->View.bAiming = Round->Items() && Round->Items()->IsAiming();
-	Car->View.bCrowdKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Watch, false)) || IsInputKeyDown(Set.KeyOf(EAct::Watch, true)));
-	// The mouse wheel always looks behind, like the other two mouse buttons always throw.
-	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || IsInputKeyDown(EKeys::MiddleMouseButton));
+	Car->View.bCrowdKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Watch, false)) || IsInputKeyDown(Set.KeyOf(EAct::Watch, true)) || (Set.KeyOf(EAct::Watch, FGameSettings::Mouse).IsValid() && IsInputKeyDown(Set.KeyOf(EAct::Watch, FGameSettings::Mouse))));
+	// The optional mouse shortcut follows the same binding as the driving HUD.
+	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || (Set.KeyOf(EAct::Behind, FGameSettings::Mouse).IsValid() && IsInputKeyDown(Set.KeyOf(EAct::Behind, FGameSettings::Mouse))));
 	const bool bLook = bMayLook && (!Car->View.bAiming || LooksWhileAiming());
 	// The car may take a frame longer to look, so points add up until it does.
 	Car->View.Mouse = bLook ? Car->View.Mouse + By : FVector2f::ZeroVector;
-	Car->View.Stick = bLook ? FVector2f(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY)) : FVector2f::ZeroVector;
+	Car->View.Stick = bLook ? FVector2f(GetInputAnalogKeyState(FGameSettings::Get().LookX()), GetInputAnalogKeyState(FGameSettings::Get().LookY())) : FVector2f::ZeroVector;
 	if (bLook && Car->View.bAiming && (!By.IsNearlyZero(.01f) || Car->View.Stick.Size() > .2f)) Round->Items()->LooksAround();
 }
 

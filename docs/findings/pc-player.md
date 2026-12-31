@@ -11,6 +11,22 @@ The Unreal 5.9 editor build succeeded. All runs were silent and offscreen, with 
 - **36 targeted harness checks passed**, including save retries during a preview, a spare pad, held keys, focus loss during loading, blocked saves and race blur. The tools suite passed 94 checks and skipped two requiring PowerShell.
 - Offscreen mode exercises the UI and its timer. It does not change a real monitor's mode. The harness supplies simulated inputs and clock readings. Windows DPI, device notifications, sound and native sleep still need hardware.
 
+## Check controls before playing
+
+From the repository root, with the candidate in the normal Windows package folder, run `python Game/Tools/pc_check.py controls`. This uses two new temporary profiles, no window, no sound and no input from the physical gamepad. The first run starts clean. The second uses the two changed keys and shake value from the 13.7 save-tour example. The command identifies the example in its output.
+
+For the release check, use `python Game/Tools/pc_check.py controls --legacy-exe "path to 13.7/WipeoutBuggy.exe"`. This generates an actual 13.7 test save in a third temporary folder and uses a copy of its settings. If the builder already has a disposable stock or save-tour file, use `--legacy-settings "path to test/Settings.json"` instead. Never use the player's personal save. Add `--exe "path to candidate/WipeoutBuggy.exe"` for a different package location.
+
+Each run checks the loaded layout, keyboard and Xbox-style acceleration, steering, boost and release, single-step page changes, one mouse setting change, building and upgrading, backing out, individual throws, pause and resume. Repeated key-down events accompany the taps. A wrong action count, a missing or incomplete result, or a failed exit fails the command. These inputs enter through Unreal's player controller. USB, Bluetooth and duplicate reports from an adapter need the physical check below.
+
+### Two minutes with one controller
+
+1. **20 s** — In Buttons, check that the symbols match your pad. Press right once and make sure the selection moves one place.
+2. **25 s** — In a round, accelerate, steer, boost and release. Check that the buggy stops steering and boosting.
+3. **25 s** — Open Build, place one tower and press one shoulder button once. Check that exactly one tier lights up and one price comes off.
+4. **30 s** — Pause, swap Boost with another face button and try the new button. Choose Reset all buttons and try the original.
+5. **20 s** — Disconnect the pad while driving. Check that the game pauses. Reconnect and resume once.
+
 ## Five checks on the package
 
 From the repository root, use the package in `Game/Packaged/Windows`. To run the actual friends’ copy, append `--exe "path to the extracted WipeoutBuggy.exe"` to each command. Close any other copy first. These are hands-on checks. The launcher opens a real window and uses sound. It never switches screens, network, headphones or power by itself.
@@ -19,7 +35,7 @@ From the repository root, use the package in `Game/Packaged/Windows`. To run the
 |---|---|
 | `python Game/Tools/pc_check.py start` | On a low-memory laptop, start offline. Check the quality under Picture, change one volume and quit. It opens a second time. Check the volume and quality again. Try Low and Fast in a busy round. Note stutter, missing textures or a driver error. |
 | `python Game/Tools/pc_check.py display` | On 60 and 240 Hz, try the matching cap with V-Sync off, then on, then No limit. Try 16:10, ultrawide and 4K at 150% with another monitor attached. Move a window across, check the corner buttons, free look and menu cursor, then try borderless and full screen. Leave a change unanswered for ten seconds. Accept another, preview a third and Alt+F4. It restarts once. Expect the accepted picture. |
-| `python Game/Tools/pc_check.py input` | Try a round and Salt Rush. Hold gas, switch away with Alt+Tab or the Windows key, release and return. Repeat with sleep. Expect a pause until you resume and no gas afterward with automatic gas off. Plug in two pads, disconnect the idle one and then the active one. Simulate a flat battery by powering it down. Try keyboard fallback, reconnect and try a non-Xbox pad in XInput mode. Swap a binding on a different keyboard layout and reset Buttons. Try Calm, shake at zero and level horizon while boosting. |
+| `python Game/Tools/pc_check.py input` | Try a round and Salt Rush. Hold gas, switch away with Alt+Tab or the Windows key, release and return. Repeat with sleep. Expect a pause until you resume and no gas afterward with automatic gas off. Plug in two pads, disconnect the idle one and then the active one. Simulate a flat battery by powering it down. Try keyboard fallback, reconnect and try a non-Xbox pad in XInput mode. Disconnect Xbox and virtual pads, then try a DualShock 4, DualSense, Switch Pro and older USB pad one at a time. Check the symbols, one action per press, diagonal directions, steering, camera, both triggers at rest and at full travel, focus changes and reconnects. Test a mouse side button and a keyboard swap on another layout, then reset Buttons. Try Calm, shake at zero and level horizon while boosting. |
 | `python Game/Tools/pc_check.py audio` | Mute music and effects one at a time, including over the last 300 m of Salt Rush. Check engine and voice separately. Move focus away, switch the default Windows output and disconnect headphones. Expect the chosen levels after returning. |
 | `python Game/Tools/pc_check.py blocked` | Change a setting. Expect a visible save warning and continued play. It uses a file where the save folder would go. This exercises a real write failure without changing permissions or filling the drive. |
 
@@ -40,6 +56,8 @@ Every command uses a fresh temporary engine folder, a profile named `Åsa Mülle
 
 ## Still open
 
-- No universal controller support or second player. Native DirectInput, device-specific glyphs, a monitor picker, rebinding fixed menu navigation, steering axes and the race-only item and restart controls need separate work. The keyboard picture is QWERTY.
+- The [Buttons page](../how-to-run.md#controls) now covers keyboard, mouse, both steering sticks, menu navigation, race items and restart. It keeps version 1 of Settings.json. Older versions can read their original keyboard and gamepad fields. Extra assignments live under `shortcuts`, which those versions preserve. If an older race would need a reassigned key, the older build gets the defaults for that device.
+- Run `-MenuTest=buttons` and then `-MenuTest=buttonsload` on Coast with the same disposable `-ProfileDir`. The second launch checks the saved controls, resets them, then tries a mouse build shortcut and a new tower key in a round. In the harness, `settings_button_compatibility` checks a legacy file and `RaceControls` covers controller decoding and conflicts.
+- Windows hardware verification is still needed for DirectInput. Standard layouts vary on older pads. The fallback handles one player and does not provide vibration. A monitor picker remains open. The keyboard picture is QWERTY.
 - No whole-menu text zoom or complete color-vision palette. Calm reduces flashes. It does **not** ensure photosensitivity safety across all weapons, scenery and transitions.
 - [F1 → PC comfort](../how-to-run.md#the-f1-menu) exercises interruption, visibility, volume and frame settings immediately. The save test `picture_confirmation`, mechanics test `RaceControls` and risk tests `any_button_after_the_gamepad_was_gone` and `window_away_before_the_level` exercise the decisions without Windows hardware.

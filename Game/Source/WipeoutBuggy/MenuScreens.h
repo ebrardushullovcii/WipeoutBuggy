@@ -224,7 +224,7 @@ private:
 	void OpenList(const FSettingRow& Row);
 	void CloseList();
 	void Choices(Sign::FPainter& P);
-	void Listen(EAct A, bool bPad);
+	void Listen(EAct A, int32 Device);
 	void Heard(const FKey& K);
 	const FSettingRow* RowHere() const;
 	const TCHAR* PageName() const;
@@ -346,7 +346,9 @@ private:
 	// settings
 	int32 Tabs = 0;
 	FName SettingsBy = "Settings";
-	bool bDragging = false, bListening = false, bListenPad = false;
+	bool bDragging = false, bListening = false;
+	int32 ListenDevice = 0;
+	EButtonGroup ButtonGroup = EButtonGroup::Drive;
 	EAct ListenFor = EAct::Boost;
 	double ListenAt = 0;
 	FString ListenNote;

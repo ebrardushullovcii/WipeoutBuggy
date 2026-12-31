@@ -2,6 +2,9 @@
 #include "FrameBlackBox.h"
 #include "FrameCost.h"
 #include "GameFirst.h"
+#if PLATFORM_WINDOWS && !defined(WB_HARNESS)
+#include "LegacyPad.h"
+#endif
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformStackWalk.h"
@@ -174,6 +177,9 @@ public:
 		{
 			FFrameCost::NextFrame();
 			FSpeedLab::NextFrame();
+#if PLATFORM_WINDOWS && !defined(WB_HARNESS)
+			LegacyPad::Tick();
+#endif
 		});
 		// -CrashAfter=20 stops the game the hard way after that many seconds, also in Shipping. The only way to see what a crash leaves behind for a friend's problem report.
 		// Never by accident: it needs a test's own -ProfileDir= as well, and the copy that make_zip.py packs for friends doesn't do it at all.
@@ -198,6 +204,9 @@ public:
 	virtual void ShutdownModule() override
 	{
 		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
+#if PLATFORM_WINDOWS && !defined(WB_HARNESS)
+		LegacyPad::Shutdown();
+#endif
 		if (PostEngineInit.IsValid()) FCoreDelegates::GetOnPostEngineInit().Remove(PostEngineInit);
 		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
 		if (CrashTest.IsValid()) FCoreDelegates::OnBeginFrame.Remove(CrashTest);

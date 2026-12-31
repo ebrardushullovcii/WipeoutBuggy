@@ -564,7 +564,7 @@ namespace ItemsPage
 		P.Switch(TEXT("Up moves the ring closer"), "ItemFlipped", [] { return AItemThrower::bFlipped; }, [](bool b) { AItemThrower::bFlipped = b; });
 		P.Number(TEXT("Speed of time while aiming"), TEXT("%"), "ItemTime", 10, 20, 100, 0, [] { return AItemThrower::AimTime * 100.0; }, [](double V) { AItemThrower::AimTime = V / 100.0; }).Starts(100);
 		// The same button as in the settings, so it's kept there.
-		P.Switch(TEXT("RB throws. Off: RB drifts, and the D-pad throws"), NAME_None, [] { return FGameSettings::Get().KeyOf(EAct::Item2, true) != EKeys::Gamepad_DPad_Right; }, [](bool b) { FGameSettings::Get().Bind(EAct::Item2, true, b ? EKeys::Gamepad_RightShoulder : EKeys::Gamepad_DPad_Right); }).Starts(1);
+		P.Switch(TEXT("Throw item 2 with the right shoulder. Off uses D-pad right"), NAME_None, [] { return FGameSettings::Get().KeyOf(EAct::Item2, true) == EKeys::Gamepad_RightShoulder; }, [](bool b) { FGameSettings::Get().Bind(EAct::Item2, true, b ? EKeys::Gamepad_RightShoulder : EKeys::Gamepad_DPad_Right); }).Starts(1);
 		for (int32 i = 0; i < AItemThrower::Slots; ++i)
 		{
 			P.Number(i ? TEXT("Goat: strength") : TEXT("Grandpa: strength of the shout"), TEXT("%"), i ? FName("ItemPower2") : FName("ItemPower1"), 10, 0, 500, 0, [i] { return AItemThrower::Power[i] * 100.0; }, [i](double V) { AItemThrower::Power[i] = V / 100.0; }).Starts(100);

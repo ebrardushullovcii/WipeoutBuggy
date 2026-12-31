@@ -96,6 +96,8 @@ void AMenuTest::Fill()
 	const auto Is = [this](EMenu P) { return TFunction<bool()>([this, P] { return Menu->Current() == P; }); };
 	const auto Keys = [this](TArray<FKey> K) { return TFunction<void()>([this, K] { for (const FKey& One : K) Press(One); }); };
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("controlcheck") || Name == TEXT("control137")) { FillControlCheck(); return; }
+	if (Name == TEXT("buttons") || Name == TEXT("buttonsload")) { FillButtons(); return; }
 	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
@@ -2561,8 +2563,8 @@ void AMenuTest::FillRest()
 		{ TEXT("settings_listen"), .6f, [this] { Press(EKeys::Escape); Point("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
 		{ TEXT("settings_taken"), .8f, Keys({ EKeys::SpaceBar }), [this] { return Menu->bAsking && !Menu->bListening; } },
 		{ TEXT("settings_swapped"), .5f, [this] { Menu->Answer(true); }, [] { const FGameSettings& S = FGameSettings::Get(); return S.KeyOf(EAct::Boost, false) == EKeys::SpaceBar && S.KeyOf(EAct::Drift, false) == EKeys::LeftShift; } },
-		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return Menu->bAsking; } },
-		{ TEXT("settings_picture"), .6f, [this] { Menu->Answer(true); Press(EKeys::E); }, [this] { return Menu->Tabs == 3 && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
+		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return !Menu->bAsking && FGameSettings::Get().KeyOf(EAct::Boost,false) == EKeys::LeftShift; } },
+		{ TEXT("settings_picture"), .6f, [this] { Press(EKeys::E); }, [this] { return Menu->Tabs == 3 && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
 		{ TEXT("settings_sound"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 4; } },
 		{ TEXT("drive"), 2.f, [this] { Press(EKeys::Escape); Then([this] { Menu->Open(EMenu::Towers); }); Press(EKeys::Enter); }, [this] { return !Menu->IsOpen() && !GetWorld()->IsPaused() && Round->HasSetup(); } },
 		{ TEXT("drive_fight"), 6.f, [this] { Round->bEndlessHealth = true; /* nobody fights them, and the tank has to be there until the wave ends */ Round->StartWave(); Round->DropSurfers(50); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
@@ -2682,6 +2684,7 @@ void AMenuTest::Tick(float)
 		{
 			const bool bGood = !S.Check || S.Check();
 			Failed += !bGood;
+			if (!bGood && FirstFailure.IsEmpty()) FirstFailure = S.Name;
 			UE_LOG(LogTemp, Display, TEXT("MENU: %-20s %s"), *S.Name, bGood ? TEXT("ok") : TEXT("FAILED"));
 			if (S.bShot && FApp::CanEverRender()) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("MenuTests/%s_%02d_%s.png"), *Tag, NowAt, *S.Name), true, false);
 			bShotTaken = true;
@@ -2696,7 +2699,10 @@ void AMenuTest::Tick(float)
 		FString ResultFile;
 		if (FParse::Value(FCommandLine::Get(), TEXT("MenuResult="), ResultFile) && !ResultFile.IsEmpty())
 		{
-			const FString Result = FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d}\n"), Stops.Num(), Failed);
+			const bool Controls = Name == TEXT("controlcheck") || Name == TEXT("control137");
+			const FString Result = Controls
+				? FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d,\"test\":\"%s\",\"firstFailure\":\"%s\"}\n"), Stops.Num(), Failed, *Name, *FirstFailure)
+				: FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d}\n"), Stops.Num(), Failed);
 			if (!FFileHelper::SaveStringToFile(Result, *ResultFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) ++Failed;
 		}
 		Tape.Stop();

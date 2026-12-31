@@ -47,7 +47,6 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") };
 	FKeyName HintFor(EAct A) { return FGameSettings::Get().Hint(A); }
 	/** For everything that pulses or shakes. Stands still when the player wants it calm. */
 	float Beat(double T) { return FGameSettings::Live.bCalm ? 0.f : FMath::Sin(T); }
@@ -1137,13 +1136,20 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 			P.Text(FString::FromInt(AItemThrower::CrewOf(i)), B - FVector2f(0, 23), EFont::Black, 38, Cream, EAlign::Center);
 		}
 		if (T->Left(i) > 1) P.Text(FString::Printf(TEXT("%d"), T->Left(i)), C + FVector2f(34, -52), EFont::Black, 34, Cream, EAlign::Center, 5);
-		if (P.bPad) { const FKeyName K = HintFor(i ? EAct::Item2 : EAct::Item1); P.Key(K, C + FVector2f(-FPainter::KeyWidth(K, true) * .5f, R - 24)); }
+		const EAct Item = i ? EAct::Item2 : EAct::Item1;
+		const FKey MouseKey = FGameSettings::Get().KeyOf(Item, FGameSettings::Mouse);
+		if (P.bPad || (MouseKey != EKeys::LeftMouseButton && MouseKey != EKeys::RightMouseButton))
+		{
+			const FKeyName K = HintFor(Item);
+			const float CapScale = FMath::Min(1.f, 100.f / FPainter::KeyWidth(K, P.bPad));
+			P.Key(K, C + FVector2f(-FPainter::KeyWidth(K, P.bPad, CapScale)*.5f, R - 24), CapScale);
+		}
 		else
 		{
 			// A little mouse, with the button to press filled in
 			const FVector2f M = C + FVector2f(-17, R - 26);
 			P.Outlined(M, { 34, 46 }, Cream, 15, 4, Ink);
-			P.Fill(M + FVector2f(i ? 18 : 5, 5), { 11, 16 }, Red, 4);
+			P.Fill(M + FVector2f(MouseKey == EKeys::RightMouseButton ? 18 : 5, 5), { 11, 16 }, Red, 4);
 			P.Fill(M + FVector2f(5, 22), { 24, 3 }, Ink);
 			P.Fill(M + FVector2f(15.5f, 4), { 3, 19 }, Ink);
 		}
@@ -1863,10 +1869,11 @@ void SRoundScreens::Banner(const FPainter& P) const
 void SRoundScreens::Help(const FPainter& P) const
 {
 	const FGameSettings& Set = FGameSettings::Get();
-	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, Throws = FString(Set.Hint(EAct::Item1).Key) + TEXT(" ") + Set.Hint(EAct::Item2).Key, ThrowsPad = FString(Set.Hint(EAct::Item1).Pad) + TEXT(" ") + Set.Hint(EAct::Item2).Pad, GasPad = FString(Set.Hint(EAct::Go).Pad) + TEXT(" ") + Set.Hint(EAct::Brake).Pad, Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
+	const FString Steering = Set.KeyOf(EAct::Left,true) == Set.KeyOf(EAct::Right,true) ? Set.Caption(EAct::Left,true) : Set.Caption(EAct::Left,true) + TEXT(" / ") + Set.Caption(EAct::Right,true);
+	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, Throws = FString(Set.Hint(EAct::Item1).Key) + TEXT(" ") + Set.Hint(EAct::Item2).Key, ThrowsPad = Set.Caption(EAct::Item1,true) + TEXT(" ") + Set.Caption(EAct::Item2,true), GasPad = Set.Caption(EAct::Go,true) + TEXT(" ") + Set.Caption(EAct::Brake,true), Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
 	struct FRow { FKeyName K; const TCHAR* What; };
 	TArray<FRow, TInlineAllocator<8>> Rows = {
-		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
+		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, *Steering }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
 		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { *Throws, *ThrowsPad }, TEXT("Hold: aim. Let go: throw") }, { Set.Hint(EAct::Behind), TEXT("Hold: look behind") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	if (FCalmScreen::IsOn())
 	{
@@ -1876,7 +1883,7 @@ void SRoundScreens::Help(const FPainter& P) const
 			Rows.SetNum(3);
 			// Where the others are: H, unless it has another job, and on a gamepad the pause page.
 			if (P.bPad) Rows.Add({ Set.Hint(EAct::Menu), TEXT("Pause and see all buttons") });
-			else if (Set.Holder(EKeys::H, false) == EAct::Count) Rows.Add({ { TEXT("H"), TEXT("H") }, TEXT("Show all keys") });
+			else Rows.Add({ Set.Hint(EAct::Help), TEXT("Show all keys") });
 		}
 		if (const FKeyName Every = FCalmScreen::Key(); *(P.bPad ? Every.Pad : Every.Key)) Rows.Add({ Every, TEXT("Hold: show every sign") });
 	}
@@ -1954,6 +1961,7 @@ FLinearColor SRoundScreens::PathColor(FName Type, int32 Path) const { return Hex
 
 void SRoundScreens::BuildMap(FPainter& P)
 {
+	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
 	const FRoadMap& M = Round->Map();
 	HoverRole = INDEX_NONE;
 	if (bCompare)
@@ -2133,16 +2141,21 @@ void SRoundScreens::BuildMap(FPainter& P)
 		P.Text(TowerDetail, Bar + FVector2f(30, 10), EFont::Bold, 27);
 		return;
 	}
-	const FKeyName ChooseKey{ TEXT("Enter"), TEXT("A") };
+	const FKeyName ChooseKey = FGameSettings::Get().Hint(EAct::Accept);
 	FString Guide = P.bPad ? (FBuildRules::bAnywhere ? TEXT("Choose     Right stick: aim     Left stick: good places     Triggers: zoom") : TEXT("Choose     Right stick: move     Triggers: zoom"))
-		: TEXT("Choose     Drag a card to build     Hold a number to repeat     Wheel: zoom");
-	if (P.bPad && !Pick.IsNone() && bRepeat) Guide = bPinned ? TEXT("Build again     X: stop repeating     B: cancel") : TEXT("Build     X: keep placing     Right stick: aim");
-	else if (P.bPad && Round->TowerKinds().Num() > 1) Guide += TEXT("     LB RB: tower");
+		: TEXT("Choose     Drag a card to build     Hold a tray key to repeat     Wheel: zoom");
+	if (P.bPad && !Pick.IsNone() && bRepeat)
+	{
+		const FGameSettings& Buttons = FGameSettings::Get();
+		Guide = bPinned ? TEXT("Build again     ") + Buttons.Caption(EAct::Goal,true) + TEXT(" to stop     ") + Buttons.Caption(EAct::Back,true) + TEXT(" to cancel")
+			: TEXT("Build     ") + Buttons.Caption(EAct::Goal,true) + TEXT(" to keep placing     Right stick to aim");
+	}
+	else if (P.bPad && Round->TowerKinds().Num() > 1) Guide += TEXT("     ") + FGameSettings::Get().Caption(EAct::Path1,true) + TEXT(" / ") + FGameSettings::Get().Caption(EAct::Path2,true) + TEXT(" for tower");
 	if (bShortCards && Spots.Current.ToString().StartsWith(TEXT("Card")) && (!bMouse || bOver))
 	{
 		const FName Card(*Spots.Current.ToString().Mid(4));
 		Guide = LookOf(Card).Role;
-		if (bQuick && bGroupGoals) Guide += P.bPad ? TEXT("     X: group goal") : TEXT("     Right-click: group goal");
+		if (bQuick && bGroupGoals) Guide += P.bPad ? TEXT("     ") + FGameSettings::Get().Caption(EAct::Goal,true) + TEXT(" for group goal") : FString(TEXT("     Right-click for group goal"));
 		if (const FTowerInfo* Info = FGameData::Get().Tower(Card); Info && Info->BuildXp > FClam::Purse(*Round))
 			Guide += FString::Printf(TEXT("     Need %d more XP"), Info->BuildXp - FClam::Purse(*Round));
 	}
@@ -2704,6 +2717,7 @@ void SRoundScreens::TierStats(const FPainter& P, const ATowerActor& T, FVector2f
 
 void SRoundScreens::Board(FPainter& P)
 {
+	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
 	ATowerActor& T = *Chosen;
 	const FTowerInfo& I = *T.Info;
 	const float Rise = EaseOut(FMath::Clamp((Now - OpenedAt) / .28f, 0.f, 1.f));
@@ -2963,7 +2977,7 @@ void SRoundScreens::GoalSign(FPainter& P, ATowerActor& T, FVector2f At)
 	if (Spots.Is("Goal")) P.FocusRing(B, { 502, 166 }, 18, Cream);
 	P.Plate(bIs ? EPlate::Navy : EPlate::Teal, B, { 502, 166 });
 	if (bIs) P.Outlined(B + FVector2f(6, 6), { 490, 154 }, Purple, 12, 0);
-	static const FKeyName KeyGoal{ TEXT("G"), TEXT("X") };
+	const FKeyName KeyGoal = FGameSettings::Get().Hint(EAct::Goal);
 	const float KW = FPainter::KeyWidth(KeyGoal, P.bPad);
 	const FString Title = bIs ? TEXT("Its goal. Remove?") : TEXT("Upgrade by itself");
 	P.Text(Title, B + FVector2f(26, 24), EFont::Sign, FitPx(Title, 440.f - KW, 1, EFont::Sign, 34.f));
@@ -3110,7 +3124,7 @@ void SRoundScreens::TierSix(const FPainter& P)
 	if (T > SixWait)
 	{
 		// From now on any button goes on. This one is named, so nobody has to guess.
-		const FKeyName K{ TEXT("Enter"), TEXT("A") };
+		const FKeyName K = FGameSettings::Get().Hint(EAct::Accept);
 		const FString Next = TEXT("Keep building");
 		const float KW = FPainter::KeyWidth(K, P.bPad), KX = W * .5f - (KW + 16.f + Measure(Next, Font(EFont::Sign, 30)).X) * .5f;
 		P.Key(K, { KX, H - 74 }); P.Text(Next, { KX + KW + 16.f, H - 74 }, EFont::Sign, 30, Cream, EAlign::Left, 5);
@@ -3192,8 +3206,8 @@ void SRoundScreens::Won(FPainter& P)
 	}
 	const bool bHard = Round->DifficultyInfo().DisplayName == TEXT("Hard");
 	const struct { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; } Cards[2] = {
-		{ EPlate::Red, TEXT("late"), bHard ? TEXT("Hard, once more") : TEXT("Now try Hard"), TEXT("More surfers who hit harder. Same island, same towers."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { Round->SetDifficulty("Hard"); Round->Restart(); } },
-		{ EPlate::Teal, TEXT("build-clean-5"), TEXT("Play again"), TEXT("Put your towers somewhere else and see what happens."), TEXT("One more round"), { TEXT("2"), TEXT("X") }, [this] { Round->Restart(); } } };
+		{ EPlate::Red, TEXT("late"), bHard ? TEXT("Hard, once more") : TEXT("Now try Hard"), TEXT("More surfers who hit harder. Same island, same towers."), TEXT("Bring it on"), FGameSettings::Get().FirstResult(), [this] { Round->SetDifficulty("Hard"); Round->Restart(); } },
+		{ EPlate::Teal, TEXT("build-clean-5"), TEXT("Play again"), TEXT("Put your towers somewhere else and see what happens."), TEXT("One more round"), HintFor(EAct::Result2), [this] { Round->Restart(); } } };
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)
 	{
@@ -3470,7 +3484,7 @@ bool SRoundScreens::Press(const FKey& K)
 			}
 		}
 		if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton) { Close(); return true; }
-		if (!FGameSettings::IsPageKey(K) && (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true))) { Round->SetBuilding(false); return true; }
+		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, K)) { Round->SetBuilding(false); return true; }
 		// With up to eight kinds, the cards have number keys in the order you picked them, and the shoulder buttons walk through them.
 		static const FKey Digits[10] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
 		static const FKey NumPad[10] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine, EKeys::NumPadZero };
