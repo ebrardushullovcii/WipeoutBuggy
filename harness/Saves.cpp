@@ -5694,6 +5694,106 @@ namespace
 		Expect(ReadRaw(Dir + "/Round.json").find("888") != std::string::npos, "with the newest round in it");
 	}
 
+	enum class EWayOut { Menu, Window, Level };
+	/** The level goes as Unreal takes it: first the news, then one actor after the other. The crowd first and the controller last is the order that crashed 13.8's first build. */
+	static void EndLevel(UWorld* W, EWayOut How, bool bControllerFirst)
+	{
+		W->bIsTearingDown = true;
+		FWorldDelegates::OnWorldBeginTearDown.Broadcast(W);
+		std::vector<AActor*> All = W->Actors_;
+		AActor* PC = W->GetFirstPlayerController();
+		std::erase(All, PC);
+		All.insert(bControllerFirst ? All.begin() : All.end(), PC);
+		for (AActor* A : All)
+		{
+			if (!A || A->bGoing_) continue;
+			A->bGoing_ = true;
+			if (A->bBegun_) A->EndPlay(How == EWayOut::Level ? EEndPlayReason::LevelTransition : EEndPlayReason::Quit);
+		}
+	}
+
+	/** Closes a round between two waves while the disk is slow and an older save is still on its way. The file must hold the field as it stood right before, with all of it. */
+	static void TestWayOut(EWayOut How, bool bControllerFirst)
+	{
+		const std::string Dir = TempDir("way_out");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		UWorld* W = R->GetWorld();
+		auto* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* M = PC->Menu();
+		M->Round = R;
+		M->Pick = P->Loadout();
+		FRoundSave& S = FRoundSave::Get();
+		SlowDisk(SlowStep);
+		FRoundSave::Example(*R);
+		for (int32 i = 0; i < 30; ++i) R->Surfers->Spawn(i % 3 ? "Surfer" : "BalloonSeller", 0, 30.f + i, 0.f, 1.f, 1.f);
+		R->Surfers->Spawn("SurfVan", 0, 20.f, 0.f, 1.f, 1.f);
+		Expect(FRoundSave::CanKeep(*R) && R->AllTowers().Num() > 0, "a round between two waves, with towers and surfers on the field");
+		R->Xp = 1001; S.Keep(*R, *P);
+		Expect(FSaveWriter::Get().IsBusy(), "an older save is still being written");
+		R->Xp = 4321;
+		const FString Field = FSafeFile::MakeText(FRoundSave::Picture(*R, *P));
+
+		if (How == EWayOut::Menu) M->SaveAndLeave();
+		else
+		{
+			GClosing_ = How == EWayOut::Window;
+			EndLevel(W, How, bControllerFirst);
+			// Whatever still asks now would see half a round.
+			R->Xp = 9; S.Keep(*R, *P);
+			if (How == EWayOut::Window) { P->Deinitialize(); FCoreDelegates::OnPreExit.Broadcast(); }
+		}
+		Expect(How == EWayOut::Level || !FSaveWriter::Get().IsBusy(), "the way out waits for the file");
+		FSaveWriter::Get().Wait();
+		GClosing_ = false;
+		FSafeFile F(TEXT("Round"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> O = F.Load(Found);
+		const TSharedPtr<FJsonObject>* Kept = nullptr;
+		if (Found != FSafeFile::EFound::Good || !O->TryGetObjectField(TEXT("round"), Kept)) { Expect(false, "a whole save on the disk"); return; }
+		TSharedPtr<FJsonObject> Was;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Field), Was) && Was, "the field can be read back");
+		if (!Was) return;
+		Expect((*Kept)->GetIntegerField(TEXT("xp")) == 4321, "the newest state, not the one from before");
+		for (const auto& V : Was->Values)
+		{
+			const TSharedPtr<FJsonValue> New = (*Kept)->TryGetField(FString(V.Key));
+			Expect(New && FJsonValue::CompareEqual(*V.Value, *New), "the file has the field's " + ToUtf8(FString(V.Key)));
+		}
+		Expect((*Kept)->Values.Num() == Was->Values.Num(), "and nothing else");
+		const TSharedPtr<FJsonObject>* Rest = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* Who = nullptr;
+		Expect((*Kept)->TryGetObjectField(TEXT("remaining"), Rest) && (*Rest)->TryGetArrayField(TEXT("surfers"), Who) && Who->Num() == 31, "all 31 surfers are in it");
+	}
+
+	/** A disk that doesn't answer may not keep the game open. */
+	static void TestCloseWithDeadDisk(const std::string&)
+	{
+		const std::string Dir = TempDir("dead_disk");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		FRoundSave::Example(*R);
+		KeepNow(*R, *P);
+		SlowDisk(.6f);
+		const TGuardValue<double> Limit(FSaveWriter::CloseSeconds, .3);
+		R->Xp = 4321; FRoundSave::Get().Keep(*R, *P);
+		GClosing_ = true;
+		const double From = Clock();
+		FRoundSave::Get().Finish();
+		FSaveWriter::Get().Wait();
+		Expect(FSaveWriter::Get().IsBusy() && Clock() - From < .5, "all waits together end at the limit");
+		FCoreDelegates::OnPreExit.Broadcast();
+		Expect(Clock() - From < .5, "closing doesn't wait for a dead disk again");
+		Expect(FStage::bQuit && FStage::QuitCode == 1, "it ends at once instead of taking the engine from under the writer");
+		GClosing_ = false;
+		FSaveWriter::Get().Wait();
+		Expect(!FSaveWriter::Get().IsBusy(), "without closing it waits as long as it takes");
+	}
+
 	static void TestLeavingWaitsForTheWriter(const std::string&)
 	{
 		const std::string Dir = TempDir("wr_leave");
@@ -6235,6 +6335,12 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "beside_set_aside_waits", false, TestSetAsideWaitsForTheWriter },
 		{ "beside_both_files_closed_in_the_middle", true, TestBothFilesClosedInTheMiddle },
 		{ "beside_closed_in_the_middle", true, TestClosedInTheMiddleOfWriting },
+		{ "way_out_menu", true, [](const std::string&) { TestWayOut(EWayOut::Menu, false); } },
+		{ "way_out_window_crowd_first", true, [](const std::string&) { TestWayOut(EWayOut::Window, false); } },
+		{ "way_out_window_controller_first", true, [](const std::string&) { TestWayOut(EWayOut::Window, true); } },
+		{ "way_out_level_crowd_first", true, [](const std::string&) { TestWayOut(EWayOut::Level, false); } },
+		{ "way_out_level_controller_first", true, [](const std::string&) { TestWayOut(EWayOut::Level, true); } },
+		{ "close_with_dead_disk", true, TestCloseWithDeadDisk },
 		{ "continue_rng_and_mainroad_preserved", true, TestContinueRngAndMainRoadPreserved },
 		{ "continue_drive", true, TestContinueDrive },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },

@@ -302,6 +302,7 @@ bool FRoundSave::CanWait(const ARoundGame& Round, const UProfile& Me) { return b
 void FRoundSave::Keep(const ARoundGame& Round, const UProfile& Me)
 {
 	if (!bOn || !CanKeep(Round) || Round.FromMoment()) return;
+	if (!bStillWhole && Round.GetWorld() && Round.GetWorld()->bIsTearingDown) return; // towers, crowd or car may be gone already
 	Open();
 	const double From = FPlatformTime::Seconds();
 	Deferred = MakeShared<FRoundCrowdCopy>();
@@ -1969,6 +1970,25 @@ namespace
 	}
 }
 
+/** Setting a car's rotation can change the last bit of it. Nothing else in the drive may differ. */
+static bool SameDrive(const TSharedPtr<FJsonObject>& Was, const TSharedPtr<FJsonObject>& New)
+{
+	const auto Near = [](const TSharedPtr<FJsonObject>& A, const TSharedPtr<FJsonObject>& B, const TCHAR* Field)
+	{
+		double One = 0., Two = 0.;
+		return A && B && A->TryGetNumberField(Field, One) && B->TryGetNumberField(Field, Two) && FMath::Abs(One - Two) < 1e-12;
+	};
+	const auto Same = MakeShared<FJsonObject>();
+	Same->Values = New->Values;
+	const TSharedPtr<FJsonObject> A = Part(Was, TEXT("axis")), B = Part(New, TEXT("axis"));
+	if (Near(A, B, TEXT("x")) && Near(A, B, TEXT("y")) && Near(A, B, TEXT("z")) && Near(Was, New, TEXT("w")))
+	{
+		Same->SetField(TEXT("axis"), Was->TryGetField(FString(TEXT("axis"))));
+		Same->SetField(TEXT("w"), Was->TryGetField(FString(TEXT("w"))));
+	}
+	return FJsonValue::CompareEqual(FJsonValueObject(Was), FJsonValueObject(Same));
+}
+
 FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
 {
 	if (!bOn || !CanKeep(Round)) return TEXT("Only between waves, after the first one");
@@ -1979,7 +1999,12 @@ FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
 	Keep(Round, Me);
 	FString Off = Moved(Stood, Standing(Round));
 	const TSharedPtr<FJsonObject> After = CompletePicture();
-	for (const auto& F : Was->Values) if (const TSharedPtr<FJsonValue> New = After->TryGetField(FString(F.Key)); !New || !FJsonValue::CompareEqual(*F.Value, *New)) Off += (Off.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(F.Key);
+	for (const auto& F : Was->Values) 
+	{
+		const TSharedPtr<FJsonValue> New = After->TryGetField(FString(F.Key));
+		if (New && (FJsonValue::CompareEqual(*F.Value, *New) || (FString(F.Key) == TEXT("drive") && SameDrive(Part(Was, TEXT("drive")), Part(After, TEXT("drive")))))) continue;
+		Off += (Off.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(F.Key);
+	}
 	return Off;
 }
 
