@@ -2,6 +2,7 @@
 #include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
+#include "PhonePoseCache.h"
 #include "PhoneUnseen.h"
 #include "Misc/ConfigCacheIni.h"
 #include "GameSettings.h"
@@ -2716,6 +2717,12 @@ void ACrowd::Draw(float Dt)
 	const bool bPhoneOcc = bHaveCam && FPhoneUnseen::HeightOcclude() && CamCull.bValid && !CamCull.bCameraCut;
 	if (bPhoneOcc) FHeightOccluder::BeginCrowdFrame(GetWorld(), *this, Eye, EyeFwd, CamCull.bCameraCut);
 	const bool bStill = GetWorld()->IsPaused() || FSpeedLab::bNoSurferAnim;
+	const bool bPhoneRate = bHaveCam && FPhoneUnseen::DistantRate() && CamCull.bValid && !CamCull.bCameraCut && !bStill && !FSpeedLab::bNoSurferAnim;
+	const uint32 PoseWorldHash = FPhonePoseCache::HashWorld(GetWorld());
+	const uint64 PoseFrameNow = GFrameCounter;
+	const double PoseTanV = CamCull.TanV;
+	const bool bHasMapTrickSerial = FMapTrick::Get() != nullptr;
+	int32 RateReusedCount = 0;
 	const float NearScale = FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const auto Frame = [](const FClip& C, float Time)
 	{
@@ -2787,49 +2794,84 @@ void ACrowd::Draw(float Dt)
 			S.LastClipTime += Dt;
 			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
-		FQuat Turn(FRotator(0, S.Yaw, 0));
-		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
-		// These clips turn around the middle of the body, the others stand on the ground.
-		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;
-		// Until a real clip exists for falling, tumble and lie down with the whole body.
-		if (!C.bReal && S.Clip != ESurferClip::Run && S.Clip != ESurferClip::Idle && S.Clip != ESurferClip::Attack && S.Clip != ESurferClip::Cheer)
-		{
-			if (S.Mood == ESurferMood::Fly) { Turn = Turn * FQuat(FVector::RightVector, FMath::DegreesToRadians(S.Spin)); At.Z += 40.f; }
-			else if (S.Mood == ESurferMood::Slide) { Turn = Turn * FQuat(FVector::RightVector, -1.35f); At.Z += 25.f; }
-			else if (S.Mood == ESurferMood::GetUp && !K.Clips[(int32)ESurferClip::Slide].bReal) Turn = Turn * FQuat(FVector::RightVector, -1.35f * FMath::Clamp(1.f - S.MoodTime / 0.4f, 0.f, 1.f));
-		}
-		else if (S.Mood == ESurferMood::Fly) Turn = Turn * FQuat(FVector::UpVector, FMath::DegreesToRadians(S.Spin * 0.35f));
-		Special.Stand(S, Turn, At);
-		const FVector Drawn(S.Size * (S.Info->bBoss ? FPhoneLook::Bosses : FPhoneLook::Surfers));
-		FTransform Tf(Turn * Art, At, Drawn);
-		FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), Drawn);
-
-		const FVector SeenPos = Special.SeenAt(S);
-		const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);
-		if (!S.bDead && bFront) ++FSpeedLab::CurSurfersSeen;
-		if (FSpeedLab::bCullBehindCam && !bFront) continue;
-		const float RawDist = FVector::Dist(Eye, SeenPos);
-		if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) continue;
-		const float Far = RawDist / (FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale);
-		int32 L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
+		const bool bHasSpecialJob = Special.HasJobs() && Special.HasJob(S.Id);
+		const double RawDistSq = FVector::DistSquared(Eye, S.Pos);
+		const int32 RateStride = (bPhoneRate && !S.bDead && !S.Info->bBoss && !bHasSpecialJob && !bHasMapTrickSerial)
+			? FPhonePoseCache::SurferStride(RawDistSq, S.Size, PoseTanV) : 1;
+		const FPhonePoseCache::FEntry* CachedPose = FPhonePoseCache::TryReuse(S.Id, PoseWorldHash, PoseFrameNow, RateStride);
+		FTransform Tf, Was;
+		int32 L = 0;
+		float A = 0.f, B = 0.f, Blend = 1.f, FaceVal = 0.f, Keep = 1.f;
+		float RawDist = 0.f;
 		FInstancePool* Pools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
-		while (L > 0 && !Pools[L].Mesh) --L;
-		float A = 0.f, B = 0.f, Blend = 1.f;
-		if (!FSpeedLab::bNoSurferAnim)
+		if (CachedPose)
 		{
-			A = Frame(K.Clips[(int32)S.LastClip], S.LastClipTime);
-			B = Frame(C, S.ClipTime);
-			Blend = S.ClipBlend;
-			Newer.Dress.Jiggle(S, Now, B);
-			Newer.Chains.Pose(S, A, B, Blend);
-			Special.Pose(S, A, B, Blend);
-			Fresh.Pose(S, A, B, Blend);
+			++RateReusedCount;
+			const FVector Drawn(S.Size * FPhoneLook::Surfers);
+			Tf = FTransform(CachedPose->FinalRot, At, Drawn);
+			Was = FTransform(CachedPose->FinalRot, bStill ? At : At - (S.Pos - S.Was), Drawn);
+			const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
+			if (!S.bDead && bFront) ++FSpeedLab::CurSurfersSeen;
+			if (FSpeedLab::bCullBehindCam && !bFront) continue;
+			RawDist = float(FMath::Sqrt(RawDistSq));
+			if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) continue;
+			L = CachedPose->Lod;
+			A = CachedPose->FrameA;
+			B = CachedPose->FrameB;
+			Blend = CachedPose->BlendVal;
+			FaceVal = CachedPose->Face;
+			Keep = CachedPose->Keep;
+		}
+		else
+		{
+			FQuat Turn(FRotator(0, S.Yaw, 0));
+			if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
+			// These clips turn around the middle of the body, the others stand on the ground.
+			if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;
+			// Until a real clip exists for falling, tumble and lie down with the whole body.
+			if (!C.bReal && S.Clip != ESurferClip::Run && S.Clip != ESurferClip::Idle && S.Clip != ESurferClip::Attack && S.Clip != ESurferClip::Cheer)
+			{
+				if (S.Mood == ESurferMood::Fly) { Turn = Turn * FQuat(FVector::RightVector, FMath::DegreesToRadians(S.Spin)); At.Z += 40.f; }
+				else if (S.Mood == ESurferMood::Slide) { Turn = Turn * FQuat(FVector::RightVector, -1.35f); At.Z += 25.f; }
+				else if (S.Mood == ESurferMood::GetUp && !K.Clips[(int32)ESurferClip::Slide].bReal) Turn = Turn * FQuat(FVector::RightVector, -1.35f * FMath::Clamp(1.f - S.MoodTime / 0.4f, 0.f, 1.f));
+			}
+			else if (S.Mood == ESurferMood::Fly) Turn = Turn * FQuat(FVector::UpVector, FMath::DegreesToRadians(S.Spin * 0.35f));
+			Special.Stand(S, Turn, At);
+			const FVector Drawn(S.Size * (S.Info->bBoss ? FPhoneLook::Bosses : FPhoneLook::Surfers));
+			Tf = FTransform(Turn * Art, At, Drawn);
+			Was = FTransform(Turn * Art, bStill ? At : At - (S.Pos - S.Was), Drawn);
+
+			const FVector SeenPos = Special.SeenAt(S);
+			const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);
+			if (!S.bDead && bFront) ++FSpeedLab::CurSurfersSeen;
+			if (FSpeedLab::bCullBehindCam && !bFront) continue;
+			RawDist = FVector::Dist(Eye, SeenPos);
+			if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) continue;
+			const float Far = RawDist / (FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale);
+			L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
+			while (L > 0 && !Pools[L].Mesh) --L;
+			if (!FSpeedLab::bNoSurferAnim)
+			{
+				A = Frame(K.Clips[(int32)S.LastClip], S.LastClipTime);
+				B = Frame(C, S.ClipTime);
+				Blend = S.ClipBlend;
+				Newer.Dress.Jiggle(S, Now, B);
+				Newer.Chains.Pose(S, A, B, Blend);
+				Special.Pose(S, A, B, Blend);
+				Fresh.Pose(S, A, B, Blend);
+			}
+			FaceVal = L < 2 ? FaceOf(S) : 0.f;
+			Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt);
+			if (RateStride > 1)
+			{
+				FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, Tf.GetRotation(), A, B, Blend, FaceVal, Keep, L);
+			}
 		}
 		if (S.bDead) RestWipeout(S, Tf, Was);
 		const float Left = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
 		float Fade = Left;
 		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);
-		if (const float Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt); Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, Keep, Tf, Was, Fade); InTheWay += S.ViewHold > 0.f && !S.bDead && !S.Info->bBoss; }
+		if (Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, Keep, Tf, Was, Fade); InTheWay += S.ViewHold > 0.f && !S.bDead && !S.Info->bBoss; }
 		const float Ice = Icy(S);
 		if (bBlobShadows && !S.Info->bBoss && RawDist < 9000.f)
 		{
@@ -2852,14 +2894,14 @@ void ACrowd::Draw(float Dt)
 			continue;
 		}
 		const float HitFlash = FGameSettings::Live.bCalm ? 0.f : S.Flash;
-		const float PrevFrame = (bPhoneOff && S.WasFrame < 0.f) ? B : S.WasFrame;
+		const float PrevFrame = CachedPose ? B : ((bPhoneOff && S.WasFrame < 0.f) ? B : S.WasFrame);
 		if (!bNoGear)
 		{
 			Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 			Special.Carry(S, L, Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 		}
 		// Only the nearby body gets a face in number 8. A team shirt borrows the skin material but uses different UVs.
-		Pools[L].Add(Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, L < 2 ? FaceOf(S) : 0.f, Fade });
+		Pools[L].Add(Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, FaceVal, Fade });
 		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 		if (!bNoGear && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, PrevFrame, HitFlash, 0.f, 0.f, 0.f, Fade }); }
@@ -2881,6 +2923,7 @@ void ACrowd::Draw(float Dt)
 		}
 		S.WasFrame = B;
 	}
+	if (bPhoneRate) FPhoneUnseen::StatRateReused = RateReusedCount;
 	FSeeCar::Now = InTheWay;
 	if (!bNoBoss) Fresh.Draw();
 	EndCrowdDrawPools();

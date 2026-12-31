@@ -1,6 +1,7 @@
 #include "CrowdFast.h"
 #include "HeightOccluder.h"
 #include "PhoneHeat.h"
+#include "PhonePoseCache.h"
 #include "PhoneUnseen.h"
 #include "GameSettings.h"
 #include "Async/ParallelFor.h"
@@ -571,6 +572,10 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
 	const bool bPhoneOcc = bHaveCam && FPhoneUnseen::HeightOcclude() && CamCull.bValid && !CamCull.bCameraCut;
 	if (bPhoneOcc) FHeightOccluder::BeginCrowdFrame(Crowd.GetWorld(), Crowd, Eye, EyeFwd, CamCull.bCameraCut);
+	const bool bPhoneRate = bHaveCam && FPhoneUnseen::DistantRate() && CamCull.bValid && !CamCull.bCameraCut && !bStill && !bNoAnim;
+	const uint32 PoseWorldHash = FPhonePoseCache::HashWorld(Crowd.GetWorld());
+	const uint64 PoseFrameNow = GFrameCounter;
+	const double PoseTanV = CamCull.TanV;
 
 	Crowd.BeginCrowdDrawPools();
 	const bool bNoBoss = FSpeedLab::bNoBosses;
@@ -686,6 +691,39 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
 
+		const double DistSq = FVector::DistSquared(Eye, S.Pos);
+		if (bPhoneRate && !S.bDead && !S.Info->bBoss && !bNeedsSpecialPos && !bHasMapTrick)
+		{
+			const int32 Stride = FPhonePoseCache::SurferStride(DistSq, S.Size, PoseTanV);
+			if (const FPhonePoseCache::FEntry* Cached = FPhonePoseCache::TryReuse(S.Id, PoseWorldHash, PoseFrameNow, Stride))
+			{
+				const FVector ScaleVec(S.Size * FPhoneLook::Surfers);
+				P.Tf = FTransform(Cached->FinalRot, At, ScaleVec);
+				P.Was = FTransform(Cached->FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
+				P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
+				if ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq))
+				{
+					P.bSkip = true;
+					return;
+				}
+				P.Model = ModelIdx;
+				P.Lod = Cached->Lod;
+				const float Ice = bStiff ? IceFrozen : CrowdNow < S.FrozenUntil || S.IsSlowed(CrowdNow) ? IceCold : 0.f;
+				P.Data[0] = Cached->FrameA;
+				P.Data[1] = Cached->FrameB;
+				P.Data[2] = Cached->BlendVal;
+				P.Data[3] = Cached->FrameB;
+				P.Data[4] = bNoHitFlash ? 0.f : S.Flash;
+				P.Data[5] = Ice;
+				P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
+				P.Data[7] = Cached->Face;
+				P.Data[8] = 1.f;
+				P.Keep = Cached->Keep;
+				P.bFixup = false;
+				return;
+			}
+		}
+
 		const bool bHasTilt = S.Tilt != 0.f;
 		const bool bTumbleClip = !C.bReal && S.Clip != ESurferClip::Run && S.Clip != ESurferClip::Idle && S.Clip != ESurferClip::Attack && S.Clip != ESurferClip::Cheer;
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;
@@ -721,7 +759,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Tf = FTransform(FinalRot, At, ScaleVec);
 		P.Was = FTransform(FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
 
-		const double DistSq = FVector::DistSquared(Eye, S.Pos);
 		P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 		if (!bNeedsSpecialPos && ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)))
 		{
@@ -754,6 +791,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	});
 
 	const bool bShrinks = FClearFight::Shrinks();
+	int32 RateReusedCount = 0;
 	for (int32 Idx = 0; Idx < Count; ++Idx)
 	{
 		FDrawPrep& P = PrepPtr[Idx];
@@ -835,6 +873,22 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			++FSpeedLab::CurSurfersSeen;
 		}
 
+		if (bPhoneRate && !S.bDead && !S.Info->bBoss && !P.bSpecialJob && !bHasMapTrick)
+		{
+			const int32 StoreStride = FPhonePoseCache::SurferStride(FVector::DistSquared(Eye, S.Pos), S.Size, PoseTanV);
+			if (StoreStride > 1)
+			{
+				if (FPhonePoseCache::TryReuse(S.Id, PoseWorldHash, PoseFrameNow, StoreStride) != nullptr)
+				{
+					++RateReusedCount;
+				}
+				else
+				{
+					FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, P.Tf.GetRotation(), P.Data[0], P.Data[1], P.Data[2], P.Data[7], P.Keep, P.Lod);
+				}
+			}
+		}
+
 		// Floor sampling can fill the height cache. Keep it on the game thread, after the workers.
 		if (S.bDead) Crowd.RestWipeout(S, P.Tf, P.Was);
 		const float Left = P.Data[8];
@@ -913,6 +967,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		S.WasFrame = P.Data[1];
 	}
 
+	if (bPhoneRate) FPhoneUnseen::StatRateReused = RateReusedCount;
 	FSeeCar::Now = InTheWay;
 	if (!bNoBoss) Crowd.Fresh.Draw();
 	Crowd.EndCrowdDrawPools();

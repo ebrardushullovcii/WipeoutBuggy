@@ -327,6 +327,7 @@ void AFxStrips::Show(const FLive& L, float Solid, const FStripEye& Eye)
 	if (Deep < -FMath::Max(W, H)) return; // behind the camera
 	// Off to the side it waits for the camera: not drawn, and it doesn't count as covering the picture.
 	if (Picture && !L.bAnySize && !Picture->InFrustum(L.At, FMath::Max(W, H))) return;
+	if (!L.bAnySize && Deep > 250.f && FPhoneUnseen::DistantRate() && FMath::Max(W, H) < 0.008f * Eye.Tall * Deep) return;
 	if (Deep > 250.f) Covered += FMath::Min(W * H / (4.f * Eye.Wide * Eye.Tall * Deep * Deep), 1.f) * (S.Facing == EStripFacing::Ground ? 0.3f : 1.f);
 
 	FQuad& Q = Quads.AddDefaulted_GetRef();

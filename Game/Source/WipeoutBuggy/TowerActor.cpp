@@ -1438,7 +1438,7 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	const bool bPrevCulled = bWasCulled;
 	if (View && View->bHasCam)
 	{
-		StepMode = View->Evaluate(GetActorLocation() + FVector(0.0, 0.0, 900.0), 2200.0, FTowerArt::bThrottleFar, bPopChanged || bVisualDirty, bWasCulled, DistCm);
+		StepMode = View->Evaluate(GetActorLocation() + FVector(0.0, 0.0, 900.0), 2200.0, FTowerArt::bThrottleFar, bPopChanged || bVisualDirty, bWasCulled, DistCm, uint32(FMath::Max(Index, 0)));
 		if (StepMode == ETowerStep::Skip) return;
 		if (bInstanced) UpdateLodFromDistance(DistCm, View->LodDistScale);
 	}
