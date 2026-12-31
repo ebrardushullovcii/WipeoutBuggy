@@ -36,6 +36,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **Start with breaking waves on** once the difficulty checks pass. Surfers ride in from the usual landings and cross the driver's path in rows. The driver can steer clear or boost through. Riders who miss get up again and continue towards the tank.
 - **Start with smaller flamingos and thinner Storm Grid lightning** so the driver can see the surfers. Both weapons keep their reach and damage. The two switches are independent on F1's Crowd page.
+- **Breaking waves grow in equal steps from wave 6 to 9** (31 December, switched on by default after paired counts on top of the 13.7 map slope). Packs grow towards full groups and shorter gaps so whole packs ride in by wave 9, before wave 10 adds extra riders and kitchen surfers. F1 → Crowd → **Breaking waves grow from wave 6 to 9** at `0%` restores the old step at wave 10.
 - **The agents chose** the wave sizes, timing, recovery and effect sizes. See [Breaking waves on the Crowd page](how-to-run.md#breaking-waves-on-the-crowd-page).
 
 ### Special tower squares · 29 December 2026
