@@ -638,7 +638,7 @@ Signpost_ScenicRoute_5_Damage,Signpost,ScenicRoute,5,Damage,Multiply,1.9
 Signpost_ScenicRoute_6_KnotEvery,Signpost,ScenicRoute,6,KnotEvery,Set,25
 Signpost_ScenicRoute_6_KnotRadius,Signpost,ScenicRoute,6,KnotRadius,Set,60
 Signpost_ScenicRoute_6_KnotSeconds,Signpost,ScenicRoute,6,KnotSeconds,Set,8
-Signpost_ScenicRoute_6_Damage,Signpost,ScenicRoute,6,Damage,Multiply,2
+Signpost_ScenicRoute_6_Damage,Signpost,ScenicRoute,6,Damage,Multiply,11.5
 Signpost_RushHour_1_Damage,Signpost,RushHour,1,Damage,Add,1.54
 Signpost_RushHour_2_SlipSeconds,Signpost,RushHour,2,SlipSeconds,Set,0.8
 Signpost_RushHour_2_Damage,Signpost,RushHour,2,Damage,Add,2
