@@ -586,7 +586,8 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	Lens = MakeLens();
 	ON_SCOPE_EXIT { Lens.Reset(); };
 	const FPainter Glass(Out, Geo, Layer, Owner->UsingGamepad());
-	FPainter P = HudScale == 1.f && SheetX == 0.f ? Glass : Glass.Group({ SheetX, 0.f }, { W, H }, HudScale, 0.f, { 0.f, 0.f });
+	FPainter P = Glass;
+	if (HudScale != 1.f || SheetX != 0.f) P.Geo = Geo.MakeChild(FVector2f(W, H), FSlateLayoutTransform(HudScale, FVector2f(SheetX, 0.f))); // a real scale, so letters stay sharp
 	if (Owner->Menu() && !Round->IsBuilding() && !Round->IsPicking())
 	{
 		// The player's own HUD size, as far as the wave sign stays clear of the tank.
