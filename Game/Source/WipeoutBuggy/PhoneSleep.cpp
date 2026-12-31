@@ -45,19 +45,27 @@ namespace PhoneSleepLocal
 			[] { return FPhoneSleep::On(); },
 			[](bool b) { FPhoneSleep::Mode = b ? 1 : 0; FPhoneSleep::Refresh(); if (b && FPhoneSleep::bFrugalCores) FPhoneCores::Apply(); else FPhoneCores::Restore(); })
 			.Starts(FPhoneSleep::PlatformDefault() ? 1.0 : 0.0).EveryCar();
-		P.Switch(TEXT("Frugal E-cores for background workers"), "PhoneSleepCores",
-			[] { return FPhoneSleep::bFrugalCores; },
-			[](bool b) { FPhoneSleep::bFrugalCores = b; if (FPhoneSleep::FrugalCores()) FPhoneCores::Apply(); else FPhoneCores::Restore(); })
+		P.Switch(TEXT("Frugal E-cores: workers & bg pool"), "PhoneSleepCoresWorkers",
+			[] { return FPhoneCores::bWorkers; },
+			[](bool b) { FPhoneCores::bWorkers = b; FPhoneCores::Apply(); })
+			.Starts(1.0).EveryCar();
+		P.Switch(TEXT("Frugal E-cores: audio decoding on bg pool"), "PhoneSleepCoresSound",
+			[] { return FPhoneCores::bSound; },
+			[](bool b) { FPhoneCores::bSound = b; FPhoneCores::Apply(); })
+			.Starts(1.0).EveryCar();
+		P.Switch(TEXT("Frugal E-cores: streaming & IO pool"), "PhoneSleepCoresStreaming",
+			[] { return FPhoneCores::bStreaming; },
+			[](bool b) { FPhoneCores::bStreaming = b; FPhoneCores::Apply(); })
 			.Starts(1.0).EveryCar();
 		P.Choice(TEXT("Background thread pool QoS (iPhone)"), "PhoneSleepBgQos",
 			[] { return TArray<FString>{ TEXT("Utility (E-cores, audio-safe)"), TEXT("Background (strict E-cores)") }; },
 			[] { return FPhoneCores::BgPoolQosMode; },
 			[](int32 V) { FPhoneCores::BgPoolQosMode = V; if (FPhoneSleep::FrugalCores()) FPhoneCores::Apply(); })
 			.Starts(0.0).EveryCar();
-		P.Switch(TEXT("Audio thread on E-core Utility QoS"), "PhoneSleepAudioQos",
+		P.Switch(TEXT("Audio thread on E-core Utility QoS (off = safer)"), "PhoneSleepAudioQos",
 			[] { return FPhoneCores::bAudioThreadUtility; },
 			[](bool b) { FPhoneCores::bAudioThreadUtility = b; if (FPhoneSleep::FrugalCores()) FPhoneCores::Apply(); })
-			.Starts(1.0).EveryCar();
+			.Starts(0.0).EveryCar();
 		P.Switch(TEXT("Idle systems sleep (towers, chests, nature, FX)"), "PhoneSleepIdle",
 			[] { return FPhoneSleep::bSleepIdle; },
 			[](bool b) { FPhoneSleep::bSleepIdle = b; })

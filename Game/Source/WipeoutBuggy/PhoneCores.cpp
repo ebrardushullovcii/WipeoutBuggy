@@ -6,11 +6,14 @@
 #include "AudioThread.h"
 #include "Containers/Ticker.h"
 #include "CoreGlobals.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/IQueuedWork.h"
+#include "Misc/Parse.h"
 #include "Misc/QueuedThreadPool.h"
 #include "RenderingThread.h"
 #include "Tasks/Task.h"
@@ -18,6 +21,7 @@
 #include <pthread.h>
 #include <pthread/qos.h>
 #include <sched.h>
+#import <Foundation/Foundation.h>
 
 namespace PhoneCoresLocal
 {
@@ -44,6 +48,14 @@ namespace PhoneCoresLocal
 		FMemory::Memzero(&ZeroParam, sizeof(ZeroParam));
 		pthread_setschedparam(pthread_self(), SCHED_OTHER, &ZeroParam);
 		return pthread_set_qos_class_self_np(QosClass, 0) == 0;
+	}
+
+	static void SetIntCVar(const TCHAR* Name, int32 Value)
+	{
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name))
+		{
+			Var->Set(Value, ECVF_SetByCode);
+		}
 	}
 
 	/** Ref-counted barrier probe so every thread in a pool gets visited concurrently without leaking or dangling. */
@@ -130,32 +142,86 @@ namespace PhoneCoresLocal
 		});
 	}
 
-	static void ApplyAll(bool bFrugal)
+	static void ReadCommandLineGroups()
 	{
-		bApplied = bFrugal;
-		const qos_class_t WorkerQos = bFrugal ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
-		const qos_class_t BgPoolQos = !bFrugal ? QOS_CLASS_USER_INITIATED : (FPhoneCores::BgPoolQosMode >= 1 ? QOS_CLASS_BACKGROUND : QOS_CLASS_UTILITY);
-		const qos_class_t IoPoolQos = (bFrugal && FPhoneCores::bIoPoolUtility) ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
-		const qos_class_t AudioQos = (bFrugal && FPhoneCores::bAudioThreadUtility) ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
+		const TCHAR* Cmd = FCommandLine::Get();
+		int32 Val = 0;
+		if (FParse::Param(Cmd, TEXT("NoPhoneCores")))
+		{
+			FPhoneCores::bWorkers = false;
+			FPhoneCores::bSound = false;
+			FPhoneCores::bStreaming = false;
+			FPhoneCores::bAudioThreadUtility = false;
+		}
+		if (FParse::Value(Cmd, TEXT("PhoneCoresWorkers="), Val)) FPhoneCores::bWorkers = (Val > 0);
+		if (FParse::Value(Cmd, TEXT("PhoneCoresSound="), Val)) FPhoneCores::bSound = (Val > 0);
+		if (FParse::Value(Cmd, TEXT("PhoneCoresStreaming="), Val)) FPhoneCores::bStreaming = (Val > 0);
+		if (FParse::Value(Cmd, TEXT("PhoneCoresAudioThread="), Val)) FPhoneCores::bAudioThreadUtility = (Val > 0);
+		if (FParse::Value(Cmd, TEXT("PhoneCoresBgQos="), Val)) FPhoneCores::BgPoolQosMode = FMath::Clamp(Val, 0, 1);
+		if (FParse::Value(Cmd, TEXT("PhoneFgWorkers="), Val))
+		{
+			const int32 WantFg = FMath::Clamp(Val, 1, 4);
+			FPhoneCores::ForegroundWorkers = WantFg;
+			const int32 Total = FMath::Max(2, FPlatformMisc::NumberOfWorkerThreadsToSpawn());
+			const int32 WantBg = FMath::Max(1, Total - WantFg);
+			SetIntCVar(TEXT("TaskGraph.NumForegroundWorkers"), WantFg);
+			LowLevelTasks::FScheduler::Get().RestartWorkers(uint32(WantFg), uint32(WantBg));
+		}
+	}
+
+	static void ApplyAll(bool bMasterOn)
+	{
+		const bool bWorkersOn = bMasterOn && FPhoneCores::bWorkers;
+		const bool bSoundOn = bMasterOn && FPhoneCores::bSound;
+		const bool bStreamingOn = bMasterOn && FPhoneCores::bStreaming;
+		bApplied = bWorkersOn || bSoundOn || bStreamingOn;
+
+		// Group B: Sound decoding only (AudioMixerSourceDecode.cpp:236); CoreAudio real-time mixing is never touched.
+		SetIntCVar(TEXT("AudioThread.UseBackgroundThreadPool"), bSoundOn ? 1 : 0);
+		SetIntCVar(TEXT("AudioThread.AboveNormalPriority"), bSoundOn ? 0 : 1);
+
+		// Group C: Texture streaming on bg pool + wider scan cadence.
+		SetIntCVar(TEXT("r.Streaming.UseBackgroundThreadPool"), bStreamingOn ? 1 : 0);
+		SetIntCVar(TEXT("r.Streaming.FramesForFullUpdate"), bStreamingOn ? 60 : 30);
+		SetIntCVar(TEXT("r.Streaming.WorkerCountForParallelRenderAssetStreamingManagerIncrementalUpdate"), bStreamingOn ? 1 : 0);
+
+		// Group A: TaskGraph work-stealing retry limit + E-core QoS for bg workers & bg pool.
+		SetIntCVar(TEXT("TaskGraph.WorkStealingQueue.RetryLimit"), bWorkersOn ? 1 : 3);
+		const qos_class_t WorkerQos = bWorkersOn ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
+		const qos_class_t BgPoolQos = !bWorkersOn ? QOS_CLASS_USER_INITIATED : (FPhoneCores::BgPoolQosMode >= 1 ? QOS_CLASS_BACKGROUND : QOS_CLASS_UTILITY);
+		const qos_class_t IoPoolQos = bStreamingOn ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
+		const qos_class_t AudioQos = (bSoundOn && FPhoneCores::bAudioThreadUtility) ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
 
 		DispatchTaskGraphBgQos(WorkerQos);
 		DispatchPoolQos(GBackgroundPriorityThreadPool, BgPoolQos, PinnedBgPool);
 		DispatchPoolQos(GIOThreadPool, IoPoolQos, PinnedIoPool);
-		DispatchAudioQos(AudioQos, bFrugal && FPhoneCores::bAudioThreadUtility);
+		DispatchAudioQos(AudioQos, bSoundOn && FPhoneCores::bAudioThreadUtility);
+	}
+
+	static void StopLegacyControllerDiscovery()
+	{
+		// Unreal calls [GCController startWirelessControllerDiscoveryWithCompletionHandler:] at boot for legacy MFi pads.
+		// Modern PS5/Xbox Bluetooth controllers connect automatically via GCControllerDidConnectNotification without scanning.
+		dispatch_async(dispatch_get_main_queue(), ^{
+			Class GcClass = NSClassFromString(@"GCController");
+			SEL StopSel = @selector(stopWirelessControllerDiscovery);
+			if (GcClass && [GcClass respondsToSelector:StopSel])
+			{
+				[GcClass performSelector:StopSel];
+			}
+		});
 	}
 
 	static void Start()
 	{
-		if (!FPhoneSleep::FrugalCores()) return;
-		ApplyAll(true);
-		// One follow-up pass 5 s after engine init to catch any lazily spawned workers (e.g. AudioThread or standby bg workers), then stop.
+		ReadCommandLineGroups();
+		if (FPhoneSleep::On()) StopLegacyControllerDiscovery();
+		ApplyAll(FPhoneSleep::FrugalCores());
+		// One follow-up pass 5 s after engine init to catch any lazily spawned workers, then stop.
 		FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneCoresLatePin"), 5.0f, [](float)
 		{
-			if (FPhoneSleep::FrugalCores())
-			{
-				ApplyAll(true);
-				UE_LOG(LogTemp, Display, TEXT("PhoneCores: %s"), *FPhoneCores::Summary());
-			}
+			ApplyAll(FPhoneSleep::FrugalCores());
+			UE_LOG(LogTemp, Display, TEXT("PhoneCores: %s"), *FPhoneCores::Summary());
 			return false; // one-shot: never ticks again
 		});
 	}
@@ -179,13 +245,14 @@ void FPhoneCores::Restore()
 FString FPhoneCores::Summary()
 {
 	using namespace PhoneCoresLocal;
-	if (!bApplied) return TEXT("Off (Unreal default SCHED_RR priorities)");
-	return FString::Printf(TEXT("E-core QoS: %d bg workers, %d bg pool (%s), %d IO pool, audio %s"),
+	if (!bApplied) return TEXT("Off (Unreal defaults)");
+	return FString::Printf(TEXT("Workers=%d (fg=%d, %d bg/%d pool %s) | Sound=%d (decode bg, audio %s) | Stream=%d (%d IO)"),
+		int32(bWorkers), ForegroundWorkers,
 		PinnedBgWorkers.load(std::memory_order_relaxed),
 		PinnedBgPool.load(std::memory_order_relaxed),
-		BgPoolQosMode >= 1 ? TEXT("Background") : TEXT("Utility"),
-		PinnedIoPool.load(std::memory_order_relaxed),
-		bPinnedAudio.load(std::memory_order_relaxed) ? TEXT("Utility") : TEXT("default"));
+		BgPoolQosMode >= 1 ? TEXT("Bg") : TEXT("Util"),
+		int32(bSound), bPinnedAudio.load(std::memory_order_relaxed) ? TEXT("Util") : TEXT("Normal"),
+		int32(bStreaming), PinnedIoPool.load(std::memory_order_relaxed));
 }
 #else
 void FPhoneCores::Apply() {}
