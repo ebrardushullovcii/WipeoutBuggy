@@ -402,6 +402,8 @@ Use `-MenuTest=departure` on a test profile for both a new start and a garage fu
 
 ## Test the driving
 
+`python Game/Tools/phone_look.py first coast_wave` shows on a PC what an iPhone draws, with everything from `Game/Config/IOS`, and counts the triangles. A cook for iOS makes the ground and other big models lighter by itself (`PhoneMeshes.cpp`), and driving keeps the exact ground.
+
 `.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it. `-Runs 'water_*' -Shots 1.5` saves pictures of the beach, the gorge and the open sea.
 
 ## Find places that trap the buggy
