@@ -402,6 +402,12 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	O->SetNumberField(TEXT("sinceRide"), R.Surfers->Clock() - R.Nonstop.LastRide);
 	O->SetNumberField(TEXT("sinceResume"), R.Surfers->Clock() - R.Nonstop.LastResume);
 	O->SetNumberField(TEXT("riders"), R.Nonstop.Riders);
+	// Surviving riders still fight during the countdown. Only StartWave renews the shield and clears their credit.
+	if (R.Phase == ERoundPhase::Ready)
+	{
+		O->SetBoolField(TEXT("shield"), R.bShield);
+		O->SetNumberField(TEXT("riderCredit"), R.RiderCredit);
+	}
 	O->SetNumberField(TEXT("carSpare"), R.CarSpare); O->SetNumberField(TEXT("tankSpare"), R.TankSpare);
 	O->SetNumberField(TEXT("carSpareAgo"), R.Surfers->Clock() - R.CarSpareAt);
 	O->SetNumberField(TEXT("tankSpareAgo"), R.Surfers->Clock() - R.TankSpareAt);
@@ -882,6 +888,8 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	EachSum(O, TEXT("dealt"), [&R](const FString& N, float V) { R.Weapons->Dealt.Add(FName(*N), V); });
 	Load.Clock = R.Surfers->Clock();
 	R.SeatDriver(); // adds everything up and bolts it onto the car
+	if (O->HasField(TEXT("shield"))) R.bShield &= Yes(O, TEXT("shield"));
+	R.RiderCredit = Num(O, TEXT("riderCredit"), 0., 1e7);
 	// They had their tricks already, so nobody has to hear about it again. The wait before a merge goes on where it was.
 	Load.News.Reset();
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("weapons")))

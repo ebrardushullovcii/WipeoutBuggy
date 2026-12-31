@@ -253,6 +253,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
+	RiderCredit = 0.f;
 	MainRoads.Reset(); bHaunted = false;
 	Nonstop.Wait(true);
 	RepairReady = 0; RepairTime = 0; WaveClock = 0; LastIceAge = -1000.;
