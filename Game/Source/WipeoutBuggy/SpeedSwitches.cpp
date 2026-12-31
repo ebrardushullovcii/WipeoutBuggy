@@ -28,6 +28,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "InTheWay.h"
 #include "InstancePool.h"
 #include "Leaves.h"
 #include "LightShapes.h"
@@ -1119,6 +1120,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			for (TObjectIterator<ARoundGame> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->Skin.SetShadowStep(V > 0.5f ? 0.5f : -1.f);
 		});
+
+	AddOpt("TowersFade", TEXT("Towers between the camera and the car turn see-through"),
+		{ { TEXT("See-through"), 1.f }, { TEXT("Small, as before"), 0.f } },
+		[](float V) { UInTheWay::bFade = V > 0.5f; });
 
 	AddOpt("TowerThrottle", TEXT("OPT: Far & off-screen tower updates throttled"),
 		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },

@@ -72,6 +72,10 @@ public:
 	const FLook* LookOf(int32 Row) const { return Rows.IsValidIndex(Row) ? Rows[Row].Look : nullptr; }
 	void SetLod(int32 Row, int32 Lod);
 	int32 Show(int32 Row, int32 Part, const FTransform& At);
+	/** 1 is solid, less is see-through, see TowerFade.h. False while the graphics card isn't ready for that yet: the tower stays as it is, so ask again. */
+	bool SetSeen(int32 Row, float Seen);
+	/** Gets the see-through twin of its mesh ready before anybody needs it. */
+	void WarmSeen(int32 Row) { if (Rows.IsValidIndex(Row) && Rows[Row].Look) FindShown(Rows[Row].Look, Rows[Row].Lod, false, true); }
 	void Update(int32 Handle, const FTransform& At, bool bEmitVelocity);
 	void Hide(int32 Handle);
 	/** Once per frame, after all towers have moved: sends the rows that changed to the graphics card. */
@@ -93,19 +97,20 @@ private:
 		FPrimitiveInstanceId Id, ShadeId;
 		FVector Anchor = FVector::ZeroVector;
 		uint64 Touched = 0;
+		float Seen = 1.f;
 		bool bSend = false, bSettle = false, bStale = false, bOther = true;  // stale: the shadow is behind. other: it has more or fewer parts than its shadow
 		TArray<FPlace> Now, Before, Shade;  // Shade: where the parts were when the shadow was last drawn
 	};
-	struct FShown { const FLook* Look = nullptr; int32 Lod = 0; bool bShade = false; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
+	struct FShown { const FLook* Look = nullptr; int32 Lod = 0; bool bShade = false, bThin = false; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
 
-	int32 FindShown(const FLook* Look, int32 Lod, bool bShade = false);
+	int32 FindShown(const FLook* Look, int32 Lod, bool bShade = false, bool bThin = false);
 	void Place(FRow& Row, int32 Index);
 	void PlaceIn(int32 Want, int32& Comp, FPrimitiveInstanceId& Id, const FVector& Anchor, int32 Index);
 	void TakeFrom(int32 Comp, FPrimitiveInstanceId& Id);
 	void TakeOut(FRow& Row);
 	void Touch(FRow& Row);
 	static bool MovedSince(const FRow& Row, bool bFar);
-	UMaterialInterface* Wired(UMaterialInterface* Paint);
+	UMaterialInterface* Wired(UMaterialInterface* Paint, bool bThin = false);
 	UTexture2D* Picture();
 	static FPlace From(const FTransform& T);
 
@@ -114,7 +119,7 @@ private:
 	/** What the picture holds, two lines per row. */
 	TArray<FVector4f> Lines;
 	TArray<FShown> Meshes;
-	TMap<TWeakObjectPtr<UMaterialInterface>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints;
+	TMap<TWeakObjectPtr<UMaterialInterface>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints, ThinPaints;
 	TStrongObjectPtr<UTexture2D> Poses;
 	/** FTowerShadows::Version as it was in the last frame. */
 	int32 ShadeVersion = 0;

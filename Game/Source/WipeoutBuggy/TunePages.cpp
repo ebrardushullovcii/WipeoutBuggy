@@ -160,9 +160,14 @@ namespace TunePages
 		P.Tuning(TEXT("Shake"), TEXT("%"), "CamShake", 10, 0, 400, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses in the way stay visible"), TEXT("%"), "CamWallSeen", 10, 0, 100, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses push the camera in to"), TEXT("%"), "CamNearest", 5, 20, 100, 0, Percent, Share).EveryCar();
-		P.Switch(TEXT("A tower right in front of the camera gets small until the camera is past"), "CamTowersSmall", [] { return UInTheWay::bTowers; }, [](bool b) { UInTheWay::bTowers = b; }).EveryCar();
+		P.Switch(TEXT("A tower between the camera and your car turns see-through until the camera is past, like trees and houses"), "CamTowersFade", [] { return UInTheWay::bFade; }, [](bool b) { UInTheWay::bFade = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("So much of it stays visible then"), TEXT("%"), "CamTowerSeen", 5, 5, 100, 0, [] { return UInTheWay::TowerSeen * 100.0; }, [](double V) { UInTheWay::TowerSeen = float(V / 100.0); }).Starts(20).EveryCar();
+		P.Number(TEXT("And at least so much while you aim"), TEXT("%"), "CamTowerSeenAiming", 5, 5, 100, 0, [] { return UInTheWay::SeenAiming * 100.0; }, [](double V) { UInTheWay::SeenAiming = float(V / 100.0); }).Starts(50).EveryCar();
+		P.Switch(TEXT("With that off: a tower right in front of the camera gets small until the camera is past"), "CamTowersSmall", [] { return UInTheWay::bTowers; }, [](bool b) { UInTheWay::bTowers = b; }).EveryCar();
 		P.Number(TEXT("So much of its size it keeps then"), TEXT("%"), "CamTowerSize", 5, 10, 100, 0, [] { return UInTheWay::TowerSize * 100.0; }, [](double V) { UInTheWay::TowerSize = float(V / 100.0); }).EveryCar();
 		P.Switch(TEXT("Big map pieces without a wall, like a plane's tail or a line of pennants, turn see-through in the way like houses"), "CamLooksPast", [] { return UInTheWay::bPieces; }, [](bool b) { UInTheWay::bPieces = b; UInTheWay::Apply(); }).EveryCar();
+		P.Number(TEXT("Towers that are see-through right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::FadedNow); }, [](double) {}).OnlyShown();
+		P.Number(TEXT("Looking for towers in the way costs, in thousandths of a millisecond"), TEXT(""), NAME_None, 1, 0, 10000, 0, [] { return double(UInTheWay::Cost); }, [](double) {}).OnlyShown();
 		P.Number(TEXT("Towers that are small right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::SmallNow); }, [](double) {}).OnlyShown();
 		P.Number(TEXT("Pieces of this map the camera looks through"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::PiecesHere); }, [](double) {}).OnlyShown();
 	});

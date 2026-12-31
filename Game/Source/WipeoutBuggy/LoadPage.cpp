@@ -37,6 +37,7 @@ namespace LoadPage
 		P.Number(TEXT("But never longer than"), TEXT(" s"), "SettleMost", .25, 0, 5, 2, [] { return double(FSettle::Most); }, [](double V) { FSettle::Most = float(V); }).EveryCar();
 		P.Switch(TEXT("Behind it, shadows are drawn afresh once the level has swapped its pieces"), "FreshShadowsAtStart", [] { return FFreshShadows::bAtStart; }, [](bool b) { FFreshShadows::bAtStart = b; }).EveryCar();
 		P.Switch(TEXT("The car, its weapons and the view get their sharp pictures behind the loading screen, not after it"), "FirstLookOn", [] { return FFirstLook::bOn; }, [](bool b) { FFirstLook::bOn = b; }).EveryCar();
+		P.Switch(TEXT("Merged towers have sharp signs from the first moment: their pictures come as soon as two towers can become one"), "FirstLookMerged", [] { return FFirstLook::bMerged; }, [](bool b) { FFirstLook::bMerged = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("The loading screen waits for them at most"), TEXT(" s"), "FirstLookMost", .25, 0, 5, 2, [] { return double(FFirstLook::MostSeconds); }, [](double V) { FFirstLook::MostSeconds = float(V); }).EveryCar();
 
 		P.Switch(TEXT("The loading screen stays until the graphics card has all shaders, and a race waits for them too"), "ShaderPrepOn", [] { return FShaderPrep::bOn; }, [](bool b) { FShaderPrep::bOn = b; }).EveryCar();
