@@ -7,6 +7,26 @@ here = pathlib.Path(__file__).parent; to = here / 'pics'; to.mkdir(exist_ok=True
 index = json.loads((to / 'index.json').read_text()) if (to / 'index.json').exists() else {}
 load = lambda f: np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
 SHARP = 1.25  # pixels of a picture for one of the game's units. The biggest ones get 1
+def alone(cut):
+    """Without the bits of the neighbours that reach over the edge."""
+    S = 3; m = np.asarray(cut.getchannel('A')) > 24; h, w = (n // S + 1 for n in m.shape); m = np.pad(m, ((0, h * S - m.shape[0]), (0, w * S - m.shape[1]))).reshape(h, S, w, S).any((1, 3))
+    left = {(int(y), int(x)) for y, x in np.argwhere(m)}; parts = []
+    while left:
+        todo = [left.pop()]; part = []
+        while todo:
+            y, x = todo.pop(); part.append((y, x))
+            for n in ((y + a, x + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                if n in left: left.remove(n); todo.append(n)
+        parts.append(part)
+    most = max(map(len, parts), default=0); edge = lambda y, x: x < 1 or y < 1 or x >= w - 2 or y >= h - 2; gone = np.zeros((h, w), bool)
+    for part in parts:
+        if len(part) < most * .15 and any(edge(*c) for c in part): gone[tuple(np.array(part).T)] = True
+    if not gone.any(): return cut
+    a = np.array(cut); a[np.repeat(np.repeat(gone, S, 0), S, 1)[:a.shape[0], :a.shape[1]]] = 0; return Image.fromarray(a, 'RGBA')
+def soft(cut, wide=40):
+    """A shadow that's longer than its place fades out and doesn't end in a straight line."""
+    a = np.array(cut); rim = np.minimum(np.arange(a.shape[1])[None], np.arange(a.shape[0])[:, None]) / wide
+    a[..., 3] = np.where(a[..., 3] < 190, a[..., 3] * np.clip(rim, 0, 1), a[..., 3]); return Image.fromarray(a, 'RGBA')
 for folder in map(pathlib.Path, sys.argv[1:]):
     lines = (folder / 'sheets.txt').read_text(encoding='utf-8-sig').split('\n') if (folder / 'sheets.txt').exists() else []
     floors = next(([x / f'floor-{t}.png' for t in (0, 1)] for x in (folder, *map(pathlib.Path, sys.argv[1:])) if (x / 'floor-1.png').exists()), None) if lines else None
@@ -30,7 +50,7 @@ for folder in map(pathlib.Path, sys.argv[1:]):
             whole = Image.fromarray((np.clip(np.concatenate([C, A], 2), 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
             for one in who:
                 key, x, y = one.split(':'); x, y = float(x), float(y); x0, y0 = round(x - wide / 2), round(y - high * (1 - low))
-                cut = whole.crop((x0, y0, round(x0 + wide), round(y0 + high))); box = cut.getchannel('A').point(lambda a: 255 * (a > 24)).getbbox()
+                cut = alone(whole.crop((x0, y0, round(x0 + wide), round(y0 + high)))); cut = soft(cut); box = cut.getchannel('A').point(lambda a: 255 * (a > 24)).getbbox()
                 if not box: print('nothing at', key, f); continue
                 cut = cut.crop(box); k = (SHARP if wide < 300 * zoom else 1) / zoom; size = (max(1, round(cut.width * k)), max(1, round(cut.height * k)))
                 # Premultiplied while it shrinks, or dark edges appear.
