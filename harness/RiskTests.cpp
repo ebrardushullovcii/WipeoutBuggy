@@ -5170,6 +5170,45 @@ namespace
 		Expect(Cannon->Rate > 1.05f && BoostAfter > 1.05f, "max_sell: selling Max Volume wiped Cannon's active tape");
 	}
 
+	static void TestClamDividendAndAffordableSkipMergedHalves()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 606, "clam_merged");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Freezer", SiteA, SiteB);
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "clam_merged: linked sites"); return; }
+		ATowerActor* TA = Round->Build(SiteA, "WaterCannon");
+		ATowerActor* TB = Round->Build(SiteB, "Freezer");
+		if (!TA || !TB) { Expect(false, "clam_merged: build pair"); return; }
+		while (TA->Tier[0] < 6 && TA->CanUpgrade(0)) TA->Upgrade(0);
+		while (TB->Tier[0] < 6 && TB->CanUpgrade(0)) TB->Upgrade(0);
+		Round->LinkTowers();
+		ATowerActor* Merged = MergedTowers::Merge(*Round, *TA, *TB);
+		if (!Merged) { Expect(false, "clam_merged: merge failed"); return; }
+
+		// 30 XP is below the cheapest new tower (45) but equals a hidden half's tier-1 upgrade (30).
+		Round->Xp = 30;
+		Expect(!Round->HasAffordable(), "clam_merged: HasAffordable returned true for an un-upgradeable hidden merged half");
+
+		Round->Xp = 50000;
+		int32 SiteC = INDEX_NONE;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "Bank")) { SiteC = s; break; }
+		ATowerActor* Clam = SiteC != INDEX_NONE ? Round->Build(SiteC, "Bank") : nullptr;
+		if (!Clam) { Expect(false, "clam_merged: built Clamantha"); return; }
+		while (Clam->Tier[0] < 6 && Clam->CanUpgrade(0)) Clam->Upgrade(0);
+		while (Clam->Tier[1] < 2 && Clam->CanUpgrade(1)) Clam->Upgrade(1);
+		Round->LinkTowers();
+		StepWorld(World, 0.5f);
+		Expect(!TA->bFree && !TB->bFree, "clam_merged: Clamantha Dividend put bFree on hidden merged half");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5317,6 +5356,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "merged_tower_keeps_direct_damage", TestMergedTowerKeepsDirectDamage },
 		{ "merged_tower_whistler_heal_and_repair", TestMergedTowerWhistlerHealAndRepair },
 		{ "max_volume_tapes_survive_sell", TestMaxVolumeTapesSurviveSell },
+		{ "clam_dividend_and_affordable_skip_merged_halves", TestClamDividendAndAffordableSkipMergedHalves },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
