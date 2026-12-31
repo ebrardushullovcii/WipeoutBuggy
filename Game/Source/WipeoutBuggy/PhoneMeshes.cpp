@@ -59,8 +59,8 @@ namespace PhoneMeshes
 
 	static bool IsProtectedVisualDetail(const FString& Pkg, const FString& Name)
 	{
-		// Keep LOD0 on player's own cars (seen close up) and on meshes with raised letters or paint-driven waves.
-		if (StartsWithAny(Pkg, { TEXT("/Game/Art/Car/"), TEXT("/Game/Art/Cars/"), TEXT("/Game/Art/One/car/") })) return true;
+		// Keep LOD0 on player's own cars and close-up pickups/items (chests, XP stars), plus raised-letter signs and paint-driven waves.
+		if (StartsWithAny(Pkg, { TEXT("/Game/Art/Car/"), TEXT("/Game/Art/Cars/"), TEXT("/Game/Art/One/car/"), TEXT("/Game/Art/Items/") })) return true;
 		if (Name.Equals(TEXT("Fin_GreatWave"), ESearchCase::IgnoreCase)) return true;
 		return HasAny(Name, {
 			TEXT("Sign"), TEXT("Board"), TEXT("Score"), TEXT("GhostPrice_"), TEXT("Critics"),
