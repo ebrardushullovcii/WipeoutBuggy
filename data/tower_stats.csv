@@ -160,7 +160,8 @@ LightningTower_Overcharge_5_CarChargeEvery,LightningTower,Overcharge,5,CarCharge
 LightningTower_Overcharge_5_Damage,LightningTower,Overcharge,5,Damage,Multiply,2.1
 LightningTower_Overcharge_6_BatteryPerSecond,LightningTower,Overcharge,6,BatteryPerSecond,Set,3500
 LightningTower_Overcharge_6_BatteryRadius,LightningTower,Overcharge,6,BatteryRadius,Set,60
-LightningTower_Overcharge_6_Damage,LightningTower,Overcharge,6,Damage,Multiply,2
+LightningTower_Overcharge_6_Damage,LightningTower,Overcharge,6,Damage,Multiply,8
+LightningTower_Overcharge_6_Interval,LightningTower,Overcharge,6,Interval,Multiply,0.25
 Decoy_Base_0_Damage,Decoy,Base,0,Damage,Set,1.58
 Decoy_Base_0_Interval,Decoy,Base,0,Interval,Set,1.4
 Decoy_Base_0_Range,Decoy,Base,0,Range,Set,34
