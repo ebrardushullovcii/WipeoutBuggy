@@ -494,7 +494,7 @@ void FTideBoard::Sell()
 void FTideBoard::Launch(SMenuScreens& M)
 {
 	if (Game.State == Tide::Phase::Running) bPaused = !bPaused;
-	else if (Game.Send()) { bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); }
+	else if (Game.Send()) { bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); /* in the real world each boss brings a sound of their own */ }
 }
 
 void FTideBoard::Back(SMenuScreens& M)
