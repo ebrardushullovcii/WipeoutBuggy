@@ -5444,6 +5444,52 @@ namespace
 		Expect(HitCounts.Num() > 300 && MaxHits <= 1, "slip_dense: surfer hit " + std::to_string(MaxHits) + " times within 0.35s");
 	}
 
+	static void TestWhistlerThrowReleasesSurvivingTwin()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 611, "whistler_twin");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 Site = INDEX_NONE, BestRoad = 0; float BestAlong = 20.f;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "LifeguardPost"))
+			{
+				const FTowerSite& St = Round->Map().Sites[s];
+				for (int32 r = 0; r < St.Near.Num(); ++r)
+					if (St.Near[r].X < 18.f) { Site = s; BestRoad = r; BestAlong = St.Near[r].Y; break; }
+				if (Site != INDEX_NONE) break;
+			}
+		}
+		ATowerActor* Whistler = Site != INDEX_NONE ? Round->Build(Site, "LifeguardPost") : nullptr;
+		if (!Whistler) { Expect(false, "whistler_twin: built Whistler"); return; }
+		Whistler->Upgrade(0); // BeachPatrol 1 -> CarryEvery = 5
+
+		Round->Crowd()->Spawn("Twins", BestRoad, BestAlong, 0.f, 1.f, 0.1f);
+		Round->WaveSize += 2;
+
+		bool bSawSaved = false, bSawStuck = false;
+		for (int32 step = 0; step < 720; ++step)
+		{
+			World->Step(1.f / 60.f);
+			for (const FSurfer& S : Round->Crowd()->Surfers)
+			{
+				if (!S.bDead && S.Health < S.MaxHealth * 0.05f)
+				{
+					bSawSaved = true;
+					if (S.Mood == ESurferMood::Held || S.bWhole) bSawStuck = true;
+				}
+			}
+			if (bSawSaved) break;
+		}
+		Expect(bSawSaved, "whistler_twin: Whistler threw a Twin and Special.Saves kept it alive");
+		Expect(!bSawStuck, "whistler_twin: surviving Twin stayed Held or kept stale bWhole after Whistler Throw");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5597,6 +5643,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "storm_grid_skips_merged_halves", TestStormGridSkipsMergedHalves },
 		{ "flamingo_keeps_cooldown_in_dense_crowd", TestFlamingoKeepsCooldownInDenseCrowd },
 		{ "slip_and_slide_keeps_cooldown_in_dense_crowd", TestSlipAndSlideKeepsCooldownInDenseCrowd },
+		{ "whistler_throw_releases_surviving_twin", TestWhistlerThrowReleasesSurvivingTwin },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

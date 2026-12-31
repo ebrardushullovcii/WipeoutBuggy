@@ -709,7 +709,9 @@ private:
 		Mine(S);
 		S.bWhole = true; S.EndClip = Ends; S.Kick = Kick;
 		C->Hurt(S, S.Health * 50.f + 1.f, Me());
+		S.bWhole = false; S.Kick = FVector::ZeroVector; S.EndClip = ESurferClip::Num;
 		if (S.bDead) ++FWhistler::Carried;
+		else if (S.Mood == ESurferMood::Held) C->LetGo(S, Kick, Ends);
 	}
 
 	/** He wants this boss. */
