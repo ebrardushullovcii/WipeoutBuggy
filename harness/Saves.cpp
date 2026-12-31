@@ -1374,12 +1374,15 @@ namespace
 	{
 		const std::string Dir = TempDir("tp_stale_new");
 		const std::string File = Dir + "/DrivingTune.json";
-		// 1. A failed Move (e.g. locked/read-only Main) must not leave a stale .new behind.
+		// 1. A failed Move (e.g. locked/read-only Main) keeps .new, which can be the only file with the newest values.
 		UTunePanel* P = NewTunePanel(Repo, File);
 		fs::create_directory(File);
 		P->Save();
-		Expect(!fs::exists(File + ".new"), "failed Move in UTunePanel::Save must delete leftover .new");
+		Expect(fs::exists(File + ".new"), "a failed Move may have taken the old file away already, so .new has to stay");
 		fs::remove(File);
+		WriteRaw(File + ".new", "{\"setup\": 2, \"other\": {\"MapSurroundingsVolume\": {\"value\": 60}}}");
+		WriteRaw(File + ".copy", "{\"setup\": 3, \"other\": {\"MapSurroundingsVolume\": {\"value\": 140}}}");
+		Expect(NewTunePanel(Repo, File)->PickedSetup() == 1 && FMath::IsNearlyEqual(FMapMusic::Volume, .6f, 0.01f), "without the main file the newest values come from .new, not from .copy");
 		// 2. A stale .new beside a healthy Main must be dropped on Load so a later damaged Main recovers from .copy, not the stale .new.
 		WriteRaw(File, "{\"setup\": 3, \"other\": {\"MapSurroundingsVolume\": {\"value\": 140}}}");
 		WriteRaw(File + ".copy", "{\"setup\": 3, \"other\": {\"MapSurroundingsVolume\": {\"value\": 140}}}");

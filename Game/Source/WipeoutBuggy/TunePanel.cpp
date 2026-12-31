@@ -951,7 +951,8 @@ void UTunePanel::Save()
 		UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *Main);
 		return;
 	}
-	if (!Files.Move(*Main, *New)) { Files.Delete(*New); UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *Main); return; }
+	// Unreal takes the old file away before it moves the new one there. If that fails halfway, .new is the only one with these values, so it stays for the next start.
+	if (!Files.Move(*Main, *New)) { UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *Main); return; }
 	Files.Copy(*(Main + TEXT(".copy")), *Main);
 }
 

@@ -462,7 +462,7 @@ public:
 	void RemoveTower(ATowerActor& T);
 	TArray<FTornado> Tornadoes;
 	int32 Xp = 0;
-	/** True once Clamantha's credit took Xp below zero in this round, so selling her afterward doesn't look like a bug. */
+	/** Clamantha was sold while Xp was below zero, so the debt that stays isn't a bug. */
 	bool bUsedCredit = false;
 	FRoundNews News;
 	/** -Round plays by itself; the screens read this to stay out of the way. */

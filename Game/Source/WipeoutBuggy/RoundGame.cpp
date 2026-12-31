@@ -1290,8 +1290,8 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); News.CarHitBy = Kind; Noise2D("CarHit"); }
 	if (Health <= 0.f)
 	{
-		if (FWhistler::Rescue(*this)) FreeCar();
-		else Lose(true);
+		if (!FWhistler::Rescue(*this)) Lose(true);
+		else if (bInGarage || (Buggy && !Buggy->IsFree())) FreeCar(); // only out of a hold: a towed tower or a trick goes on
 	}
 }
 
@@ -1494,6 +1494,7 @@ void ARoundGame::RemoveTower(ATowerActor& T)
 {
 	const int32 Gone = T.Index;
 	check(Tower(Gone) == &T);
+	if (Xp < 0 && T.Info && T.Info->Name == "Bank") bUsedCredit = true; // whatever it was spent on
 	Effects->ForgetTower(T);
 	Towers.RemoveAt(Gone);
 	T.Destroy();
@@ -1912,7 +1913,6 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 	Towers.Add(T);
 	LinkTowers();
 	Xp -= T->Info->BuildXp;
-	if (Xp < 0) bUsedCredit = true;
 	Effects->Confetti(S.Where + FVector(0, 0, 500.f), 30);
 	Noise2D("Build");
 	return T;
@@ -1926,7 +1926,6 @@ bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path, bool bByItself)
 	// By itself a tower never borrows from Clamantha.
 	if (Pays > 0 && (bByItself ? Xp : FClam::Purse(*this)) < Pays) return false;
 	Xp -= Pays;
-	if (Xp < 0) bUsedCredit = true;
 	// Only what the player paid comes back when the tower is sold: not its savings, and not what Clamantha's coupon took off.
 	if (const int32 Off = T.Info->Upgrades[Path][T.Tier[Path]].XpCost - Pays; Off != 0) if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -Off);
 	T.Bar = FMath::Max(T.Bar - T.Price(Path), 0.f); // what is left over stays
@@ -2005,7 +2004,6 @@ bool ARoundGame::PayRepair(ATowerActor& T)
 {
 	if (!T.IsBroken() || FClam::Purse(*this) < RepairPrice(T)) return false;
 	Xp -= RepairPrice(T);
-	if (Xp < 0) bUsedCredit = true;
 	if (ATowerActor* Whole = MergedTowers::Whole(*this, T)) Whole->Repair(); else T.Repair();
 	LinkTowers();
 	Noise2D("TowerRepairPaid");

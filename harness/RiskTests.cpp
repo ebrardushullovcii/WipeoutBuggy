@@ -4984,6 +4984,13 @@ namespace
 			Round->Xp = -25;
 			const TArray<FString> RealBug = Rules.Check(*Round, *Car, 1.f);
 			Expect(RealBug.Num() == 1, "clam debt: negative XP without credit must still trip FRoundRules");
+			// Paying more than there is, without her, stays a bug as well: only a sale of hers explains a debt.
+			Round->Xp = 50000;
+			ATowerActor* Plain = Round->Build(QuietSquare(*Round, "WaterCannon"), "WaterCannon");
+			Expect(Plain != nullptr, "clam debt: built a tower that gives no credit");
+			Round->Xp = -25;
+			if (Plain) Round->RemoveTower(*Plain);
+			Expect(!Round->bUsedCredit, "clam debt: another tower's sale must not hide a real bug");
 			Round->Xp = 50000;
 		}
 
@@ -5508,6 +5515,14 @@ namespace
 		Car->SetAir(1.f, true);
 		StepWorld(World, 0.1f);
 		Expect(!Round->bInGarage && !Car->bHeld, "garage must not grab a flying car");
+
+		// 4. A rescue on the open road lets go of nothing, because nothing holds the car.
+		Round->FlyUntil = 0; Car->SetAir(1.f, false);
+		FWhistler::RescueAgain(*Round);
+		Round->LaunchedBy = LG->Index;
+		Round->HurtCar(50000.f, TEXT("BossHit"));
+		Expect(Round->GetPhase() != ERoundPhase::Lost && Round->Health > 0.f, "Whistler rescued the free car");
+		Expect(Round->LaunchedBy == LG->Index, "a rescue on the open road must not end what the car was doing");
 	}
 
 	static void TestHeldCarBlocksTrickAndGeyserAndShortHopClearsLaunch()
