@@ -66,6 +66,7 @@ private:
 	void BuildFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels);
 	TMap<int32, FVector2f> BuildFingers;
 	bool bPinch = false, bPlacing = false;
+	double PlacingSince = 0.;
 	/** The last save of a round, once. Before the first actor ends, because a save reads all of them: after ACrowd::EndPlay, the crowd has let go of its bosses. */
 	void SaveLast();
 	bool bSavedLast = false;
