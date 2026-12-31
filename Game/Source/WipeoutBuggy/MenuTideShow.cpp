@@ -53,17 +53,12 @@ void AMenuTest::FillTideShow()
 		struct FPlace { int Kind; float X, Y; int A, B; };
 		static const FPlace Early[] = { { Tide::Cannon, 590, 670, 3, 0 }, { Tide::Ice, 766, 370, 0, 2 }, { Tide::Zap, 460, 380, 2, 0 } };
 		static const FPlace Late[] = { { Tide::Cannon, 520, 670, 6, 2 }, { Tide::Zap, 520, 425, 2, 6 }, { Tide::Ice, 760, 425, 5, 2 }, { Tide::Fan, 400, 425, 4, 0 }, { Tide::Light, 760, 670, 2, 6 },
-			{ Tide::Crab, 1010, 430, 5, 0 }, { Tide::Whirlpool, 1030, 670, 5, 0 }, { Tide::Volume, 640, 670, 5, 0 }, { Tide::Shirt, 640, 425, 4, 1 }, { Tide::Ramp, 890, 670, 6, 0 } };
+			{ Tide::Crab, 1010, 430, 5, 0 }, { Tide::Whirlpool, 1080, 720, 5, 0 }, { Tide::Volume, 640, 670, 5, 0 }, { Tide::Shirt, 640, 425, 4, 1 }, { Tide::Ramp, 890, 670, 6, 0 } };
 		G.Coins = 100000;
 		for (const FPlace& P : Part == 1 ? TArrayView<const FPlace>(Early) : TArrayView<const FPlace>(Late))
 			if (const int I = G.Build(P.Kind, { P.X, P.Y }); I >= 0) { G.Towers[I].A = P.A; G.Towers[I].B = P.B; }
 			else UE_LOG(LogTemp, Display, TEXT("MENU: no room for tower %d"), P.Kind);
-		if (Part > 1) for (int J = 0; J < 4000; ++J)
-		{
-			const Tide::Point P{ 330.f + float(J * 397 % 900), 250.f + float(J * 211 % 600) };
-			if (G.From(P) > 100) continue;
-			if (const int I = G.Hire(Part == 2 ? 1 : 0, P); I >= 0) { G.Towers[I].Level = 9; break; }
-		}
+		if (Part > 1) if (const int I = G.Hire(Part == 2 ? 1 : 0, { 980, 540 }); I >= 0) G.Towers[I].Level = 9;
 		G.Coins = Part == 1 ? 420 : 900;
 		G.Skip(Wave); G.Effects.clear();
 		D->Selected = -1; D->Page = 0; D->Met = ~0u; D->Card = -1;
@@ -78,6 +73,10 @@ void AMenuTest::FillTideShow()
 		int N = 0;
 		if (FTideBoard* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Ability(I) && D->Game.Towers[I].Ready <= 0 && N++ == Which) { D->Unleash(*Menu, I); return; }
 		if (FTideBoard* D = Board()) D->Unleash(*Menu);
+	}); };
+	const auto Star = [this, Board](int Slot) { return TFunction<void()>([this, Board, Slot]
+	{
+		if (FTideBoard* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Star >= 0) { D->Unleash(*Menu, I, Slot); return; }
 	}); };
 	const auto Rush = [Board](float Seconds) { return TFunction<void()>([Board, Seconds] { if (auto* D = Board()) { for (float S = 0; S < Seconds; S += .1f) D->Game.Advance(.1); D->Game.Effects.clear(); } }); };
 	Stops = {
@@ -109,7 +108,7 @@ void AMenuTest::FillTideShow()
 		Stops.Append({
 			{ TEXT("come"), 3.f, nullptr, Yes, false },
 			{ TEXT("trick1"), 2.6f, Trick(0), Yes, false },
-			{ TEXT("trick2"), 2.6f, Trick(1), Yes, false },
+			{ TEXT("trick2"), 2.6f, Star(0), Yes, false },
 			{ TEXT("trick3"), 2.6f, Trick(2), Yes, false },
 			{ TEXT("trick4"), 2.6f, Trick(0), Yes, false },
 			{ TEXT("look"), Long > 0 ? Long : 5.f, [this, Board] { if (auto* D = Board()) D->Game.Charge = 30; Press(EKeys::F); }, Yes, false } });
@@ -122,8 +121,8 @@ void AMenuTest::FillTideShow()
 			{ TEXT("arrive"), 9.f, nullptr, Yes, false },
 			// A cut to the end of the fight.
 			{ TEXT("cut"), 2.5f, [Board, King] { if (auto* D = Board()) { for (int I = 0; I < 600 && King() > 24000; ++I) D->Game.Advance(.1); D->Game.Effects.clear(); } }, Yes, false },
-			{ TEXT("trick1"), 2.5f, Trick(0), Yes, false },
-			{ TEXT("trick2"), 2.5f, Trick(1), Yes, false },
+			{ TEXT("trick1"), 2.5f, Star(1), Yes, false },
+			{ TEXT("trick2"), 2.5f, Trick(0), Yes, false },
 			{ TEXT("fall"), 25.f, Trick(0), [King] { return King() <= 0.f; }, false, true },
 			{ TEXT("after"), 4.f, nullptr, Yes, false } });
 	}
