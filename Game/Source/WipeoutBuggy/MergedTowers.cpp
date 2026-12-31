@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Endless.h"
+#include "FirstLook.h"
 #include "FxField.h"
 #include "GameData.h"
 #include "MapTrick.h"
@@ -308,6 +309,7 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 	}
 	// The world may stand still while the player builds, so it has to be there at once.
 	Art.Begin(bHasViewEye ? &ViewEye : nullptr); Art.Put(Merge.Name, Here, Play, &Memo); Art.End();
+	if (FFirstLook::bMerged) FFirstLook::Wear(T);
 }
 
 void FMergedAct::Hide(bool bOn)

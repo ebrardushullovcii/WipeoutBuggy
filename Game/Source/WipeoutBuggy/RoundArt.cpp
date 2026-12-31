@@ -7,7 +7,9 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FirstLook.h"
 #include "MapActors.h"
 #include "MergedArt.h"
 #include "MergedTowers.h"
@@ -63,6 +65,7 @@ namespace
 	bool bMerges = false;
 	/** In a normal round one pair can merge at most, so only that one is asked for, as soon as both are finished. */
 	bool bOneMerge = false;
+	double NextSharp = 0.0;
 	double NextMergeLook = 0.0;
 	/** The same for the big cards at the end of a round. */
 	bool bCards = false;
@@ -220,6 +223,27 @@ namespace
 		Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
 	}
 
+	/** Two towers can become one right now: that one's pictures come at full size, and stay that long. Their models are here already or on their way. */
+	void SharpenMerges(const ARoundGame& Round)
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (!FFirstLook::bMerged || Now < NextSharp) return;
+		NextSharp = Now + 1.0;
+		TArray<FName> Names;
+		for (const ATowerActor* T : Round.AllTowers())
+		{
+			ATowerActor* Other = nullptr;
+			FMergeInfo Becomes;
+			if (T && MergedTowers::Offered(Round, *T, Other, Becomes)) Names.AddUnique(Becomes.Name);
+		}
+		for (const FName Name : Names)
+		{
+			TArray<FString> Parts;
+			FMergedArt::ArtOf({ Name }, Parts);
+			for (const FString& P : Parts) if (const UStaticMesh* Model = Cast<UStaticMesh>(FSoftObjectPath(P).ResolveObject())) FFirstLook::Wear(*Model, 20.f);
+		}
+	}
+
 	bool Tick(float)
 	{
 		if (!For.IsValid())
@@ -234,6 +258,7 @@ namespace
 		Feed();
 		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
 		else if (!bMerges && !bOneMerge && MergedTowers::IsLucky(*For)) AskOneMerge(*For);
+		SharpenMerges(*For);
 		if (!bCards && For->IsOver())
 		{
 			bCards = true;
