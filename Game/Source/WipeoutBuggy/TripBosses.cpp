@@ -164,6 +164,8 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		Walk(Trip, S, (Soon(Trip, FMath::Min(Far / 25.f, 1.2f)) - S.Flat()).GetSafeNormal(), Pace * B.Pace * Slow * TripSettings::Speed, Dt);
 		return;
 	}
+	// Whatever carried him or the car off in the middle of a move: he gives it up, and turns up ahead again at once.
+	if (Far > 130.f) { Done(); return; }
 	const float Warn = TripSettings::Warning;
 	if (B.Act == "Charge")
 	{
