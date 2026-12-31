@@ -6230,6 +6230,133 @@ namespace
 		Expect(HitCounts.Num() > 300 && MaxHits <= 1, "slip_dense: surfer hit " + std::to_string(MaxHits) + " times within 0.35s");
 	}
 
+	static void TestWhistlerThrowReleasesSurvivingTwin()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 611, "whistler_twin");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 Site = INDEX_NONE, BestRoad = 0; float BestAlong = 20.f;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "LifeguardPost"))
+			{
+				const FTowerSite& St = Round->Map().Sites[s];
+				for (int32 r = 0; r < St.Near.Num(); ++r)
+					if (St.Near[r].X < 18.f) { Site = s; BestRoad = r; BestAlong = St.Near[r].Y; break; }
+				if (Site != INDEX_NONE) break;
+			}
+		}
+		ATowerActor* Whistler = Site != INDEX_NONE ? Round->Build(Site, "LifeguardPost") : nullptr;
+		if (!Whistler) { Expect(false, "whistler_twin: built Whistler"); return; }
+		Whistler->Upgrade(0); // BeachPatrol 1 -> CarryEvery = 5
+
+		Round->Crowd()->Spawn("Twins", BestRoad, BestAlong, 0.f, 1.f, 0.1f);
+		Round->WaveSize += 2;
+
+		bool bSawSaved = false, bSawStuck = false;
+		for (int32 step = 0; step < 720; ++step)
+		{
+			World->Step(1.f / 60.f);
+			for (const FSurfer& S : Round->Crowd()->Surfers)
+			{
+				if (!S.bDead && S.Health < S.MaxHealth * 0.05f)
+				{
+					bSawSaved = true;
+					if (S.Mood == ESurferMood::Held || S.bWhole) bSawStuck = true;
+				}
+			}
+			if (bSawSaved) break;
+		}
+		Expect(bSawSaved, "whistler_twin: Whistler threw a Twin and Special.Saves kept it alive");
+		Expect(!bSawStuck, "whistler_twin: surviving Twin stayed Held or kept stale bWhole after Whistler Throw");
+	}
+
+	static void TestFireSharksSkipsTargetKilledByPreviousBite()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 615, "shark_bite");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		Round->Arms()->Load.Give("SharkPack", 1);
+		Round->Arms()->Refresh();
+		StepWorld(World, 0.1f);
+		const FVector C = Car->GetActorLocation();
+		const float Along = Round->Map().Roads[0].Closest(FVector2f(C.X, C.Y));
+		FSurfer& Fragile = Round->Crowd()->Spawn("Surfer", 0, Along, 0.f, 0.05f, 0.f);
+		Fragile.Pos = C + FVector(300, 0, 0);
+		Fragile.Pos.Z = Round->Crowd()->Ground(Fragile.Flat(), C.Z + 200.f);
+		Fragile.Health = Fragile.MaxHealth = 1.f;
+		Round->Crowd()->Stop(Fragile, 10.f, false);
+		++Round->WaveSize;
+
+		const FShot W = Round->Arms()->MakeShot("SharkPack");
+		Expect(Round->Arms()->Sharks.Num() >= 1, "shark_bite: SharkPack spawned a shark");
+		if (Round->Arms()->Sharks.IsEmpty()) return;
+		AArsenal::FShark& K = Round->Arms()->Sharks[0];
+		K.W = W; K.bBit = false; K.Target = Fragile.Id; K.Aim = Fragile.Pos;
+
+		Round->Arms()->FireSharks(W);
+		Expect(Fragile.bDead, "shark_bite: BiteNow killed fragile surfer");
+		Expect(K.bBit || K.Target != Fragile.Id, "shark_bite: shark 0 was launched at a surfer just killed by its own BiteNow");
+	}
+
+	static void TestForgetTowerFixesIcedBy()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 604, "iced_by");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		ATowerActor* T0 = nullptr; ATowerActor* T1 = nullptr;
+		for (int32 s = 0; s < Round->Map().Sites.Num() && (!T0 || !T1); ++s)
+		{
+			if (Round->TowerAt(s)) continue;
+			if (!T0 && TowerFit::Fits(*Round, Round->Map().Sites[s], "WaterCannon")) T0 = Round->Build(s, "WaterCannon");
+			else if (T0 && !T1 && TowerFit::Fits(*Round, Round->Map().Sites[s], "Freezer")) T1 = Round->Build(s, "Freezer");
+		}
+		if (!T0 || !T1) { Expect(false, "iced_by: built two towers"); return; }
+		FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", 0, 30.f, 0.f, 5.f, 0.1f);
+		Round->Crowd()->Iced(S, 5.f, T1->Index);
+		Expect(Round->Crowd()->CanIce(S, T1->Index) && !Round->Crowd()->CanIce(S, T0->Index), "iced_by: CanIce allows T1 and blocks T0 before removal");
+		Round->RemoveTower(*T0);
+		Expect(T1->Index == 0, "iced_by: T1 shifted to index 0");
+		Expect(S.IcedBy == T1->Index && Round->Crowd()->CanIce(S, T1->Index), "iced_by: S.IcedBy shifted with T1");
+	}
+
+	static void TestFireBrigadeDoesNotHealWreckedCar()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 612, "brigade_wrecked");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		Round->Arms()->Load.Give("FireBrigade", 1);
+		Round->Arms()->Refresh();
+		Round->Health = Round->MaxHealth * 0.5f;
+		++FMergeNumbers::Asked;
+		World->Step(1.f / 60.f);
+		// Wreck the car while the bucket is in flight.
+		Round->HurtCar(Round->Health + 1000.f);
+		Expect(Round->IsOver() && Round->Health <= 0.f, "brigade_wrecked: car is wrecked and round is over");
+		StepWorld(World, 2.0f);
+		Expect(Round->Health <= 0.f, "brigade_wrecked: FireBrigade healed wrecked car after round ended");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -6394,6 +6521,10 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "storm_grid_skips_merged_halves", TestStormGridSkipsMergedHalves },
 		{ "flamingo_keeps_cooldown_in_dense_crowd", TestFlamingoKeepsCooldownInDenseCrowd },
 		{ "slip_and_slide_keeps_cooldown_in_dense_crowd", TestSlipAndSlideKeepsCooldownInDenseCrowd },
+		{ "whistler_throw_releases_surviving_twin", TestWhistlerThrowReleasesSurvivingTwin },
+		{ "fire_sharks_skips_target_killed_by_previous_bite", TestFireSharksSkipsTargetKilledByPreviousBite },
+		{ "forget_tower_fixes_iced_by", TestForgetTowerFixesIcedBy },
+		{ "fire_brigade_does_not_heal_wrecked_car", TestFireBrigadeDoesNotHealWreckedCar },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
