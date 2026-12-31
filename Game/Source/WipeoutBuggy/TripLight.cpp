@@ -182,7 +182,8 @@ void FTripLight::Follow(const FVector& Car, float Dt)
 	{
 		Show(S);
 		// The sky light takes a new picture of the sky now and then on the way over a border, and once more when that's done.
-		const bool bChanged = !S.Horizon.Equals(Seen, .06f) || Now != Settings;
+		// Never more often: a picture of the sky is dear, and a slow way along a border changes its colour a little in every frame.
+		const bool bChanged = !S.Horizon.Equals(Seen, .0005f) || Now != Settings;
 		if ((Rest -= Dt) <= 0.f)
 		{
 			if (ASkyLight* A = Cast<ASkyLight>(SkyLight.Get())) A->GetLightComponent()->RecaptureSky();

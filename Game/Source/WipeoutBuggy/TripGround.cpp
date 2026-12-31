@@ -425,7 +425,7 @@ namespace TripGround
 					// What stands in the first half of the way fills the picture, even beside the car.
 					if (High > 350. && Along < .7 && FVector2D(S).Size() < Way * .75 + Wide) Wide += Way * .3;
 					// A crown or a parasol hides the car, a thin trunk below it doesn't.
-					if (Up > High + 60. || Off > (Up > High * .55 ? Wide + 110. : FMath::Min(Wide, 60.) + 40.)) continue;
+					if (Up > High + 60. || Off > (Up > High * Things->Models()[T.Model].Crown - 40. ? Wide + 110. : FMath::Min(Wide, 60.) + 40.)) continue;
 					FShy* Known = Shy.FindByPredicate([&](const FShy& F) { return F.Tile == K && F.Slot == i; });
 					if (!Known) { Known = &Shy.AddDefaulted_GetRef(); Known->Tile = K; Known->Slot = i; }
 					Known->Hold = .4f;

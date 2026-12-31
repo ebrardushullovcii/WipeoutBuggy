@@ -23,9 +23,11 @@ float4 Has = float4(Share, More);
 float Rest = saturate(1 - dot(Has, 1));
 {
 	float Rag = (Broad.r - .5) * .9 + (Close4.r - .5) * .5;
-	Has = saturate((Has - .5) * 3.2 + .5 + Rag * float4(1, -1, 1, -1) * step(.004, Has) * step(Has, .996));
-	float Left = saturate((Rest - .5) * 3.2 + .5 + (Rest > .004 && Rest < .996 ? Rag * .3 : 0));
-	float Sum = max(dot(Has, 1) + Left, .001);
+	// The strongest one always stays, so no spot is ever without a land, whichever two meet.
+	float4 Pull = (Has + Rag * .7 * float4(1, -1, .55, -.35)) * step(.004, Has) - 9 * step(Has, .004);
+	float Mine = Rest > .004 ? Rest + Rag * .15 : -9, Top = max(Mine, max(max(Pull.x, Pull.y), max(Pull.z, Pull.w)));
+	Has = saturate(1 + (Pull - Top) * 6);
+	float Left = saturate(1 + (Mine - Top) * 6), Sum = dot(Has, 1) + Left;
 	Has /= Sum; Rest = Left / Sum;
 }
 // ---- Dirt roads, 9 m wide with a crumbly edge. Two ruts where wheels ran, and a strip between them where they didn't.
@@ -147,6 +149,43 @@ float Dull = 0;
 	Paint = lerp(Paint, lerp(float3(.82, .78, .68), float3(.60, .055, .03) * (.9 + .2 * Close4.r), Lanes), OnTrack);
 	Paint = lerp(Paint, float3(.86, .82, .72), Rim);
 	if (max(OnTrack, Rim) > .5) Kind = .333;
+	// Deck games, painted on the planks: a giant chess board, shuffleboard, a lifebuoy and a striped place to lie in the sun. One in most squares of 56 m.
+	{
+		float2 Cell = floor(Q / 56), Dice = frac(sin(float2(dot(Cell, float2(12.9898, 78.233)), dot(Cell, float2(39.346, 11.135)))) * 4375.85), Mid = (Cell + .5) * 56 + (Dice - .5) * 18, D = Q - Mid;
+		float Pick = frac(Dice.x * 7.13 + Dice.y * 3.7) * 5, Worn = (.84 + .16 * Close4.g) * Detail * step(26, Trip.Middle(Mid.x, 240));
+		if (Dice.y > .5) D = float2(-D.y, D.x);
+		float2 Far = abs(D); float W = Px1;
+		[branch] if (Worn > 0 && max(Far.x, Far.y) < 20)
+		{
+			if (Pick < 1.2)
+			{
+				float2 S = abs(frac(D / 6) - .5) * 6 - 1.5; float A = Trip.In(S.x, W), B = Trip.In(S.y, W);
+				float3 Board = lerp(float3(.88, .80, .62), float3(.025, .17, .22), A * B + (1 - A) * (1 - B));
+				Paint = lerp(Paint, lerp(float3(.62, .06, .035), Board, Trip.In(max(Far.x, Far.y) - 12, W)), Trip.In(max(Far.x, Far.y) - 13, W) * Worn);
+			}
+			else if (Pick < 2.4)
+			{
+				float2 L = float2(abs(Far.x - 3.4), Far.y); float End = 15 - L.y, Tri = L.x - (End - 1.2) * .32;
+				float Lines = max(Trip.In(1.35 - abs(L.x - 1.35) - 1.23, W) * Trip.In(1.2 - End, W), max(Trip.In(abs(Tri) - .12, W), Trip.In(abs(frac(End / 2.4) - .5) * 2.4 - .1, W) * Trip.In(Tri, W)) * Trip.In(End - 9, W) * Trip.In(1.2 - End, W));
+				float3 Court = lerp(float3(.03, .25, .20), float3(.90, .86, .74), saturate(Lines));
+				Paint = lerp(Paint, Court, Trip.In(L.x - 2.7, W) * Trip.In(L.y - 15, W) * Worn);
+			}
+			else if (Pick < 3.4)
+			{
+				float R1 = length(D), Seg = Trip.In((abs(frac(atan2(D.y, D.x) / 1.5708 + .5) - .5) - .16) * max(R1, 1) * 1.5708, W);
+				float3 Buoy = lerp(float3(.90, .86, .76), float3(.70, .055, .03), Seg);
+				Buoy = lerp(Buoy, float3(.02, .09, .24), max(Trip.In(R1 - 7, W), Trip.In(abs(R1 - 13.2) - .35, W)));
+				Buoy = lerp(Buoy, float3(.92, .62, .12), Trip.In(abs(R1 - 4.6) - .5, W));
+				Paint = lerp(Paint, Buoy, Trip.In(R1 - 13.5, W) * Worn);
+			}
+			else if (Pick < 4.2)
+			{
+				float Band = Trip.In(abs(frac(D.x / 4) - .5) * 4 - 1, W);
+				float3 Rug = lerp(float3(.90, .86, .76), Dice.x > .5 ? float3(.02, .34, .42) : float3(.80, .24, .06), Band);
+				Paint = lerp(Paint, Rug, Trip.In(Far.x - 14, W) * Trip.In(Far.y - 8, W) * Worn);
+			}
+		}
+	}
 	float Round = Trip.In(-Air.x - 6, Px1) * Detail, Basin = Trip.In(-Air.x, Px1) * Detail, Edge = Trip.In(abs(Air.x + .6) - .6, Px1) * Detail;
 	Paint = lerp(Paint, float3(.80, .86, .84), Round);
 	Paint = lerp(Paint, float3(.03, .42, .56), Basin);

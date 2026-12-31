@@ -12,6 +12,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "RenderTimer.h"
 #include "RoadTrip.h"
 #include "SignKit.h"
 #include "UnrealClient.h"
@@ -35,6 +36,7 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 	if (FParse::Value(Line, TEXT("TripPlaces="), Film->Folder))
 	{
 		Film->Sight = 0;
+		FParse::Value(Line, TEXT("PlacesOf="), Film->PlacesOf);
 		FTripTips::bOn = false;
 		return Film;
 	}
@@ -179,7 +181,12 @@ void FTripFilm::Places(ARoadTrip& Trip)
 	// The land comes in and the picture settles over several frames.
 	if (Warmed == 0)
 	{
-		while (All.IsValidIndex(Sight) && !Trip.VisitPlace(Sight)) { UE_LOG(LogTemp, Display, TEXT("PLACES: no %s near"), *All[Sight].Name.ToString()); ++Sight; }
+		for (; All.IsValidIndex(Sight); ++Sight)
+		{
+			if (!PlacesOf.IsEmpty() && Trip.Land->AllZones()[All[Sight].Zone].Name != FName(*PlacesOf)) continue;
+			if (Trip.VisitPlace(Sight)) break;
+			UE_LOG(LogTemp, Display, TEXT("PLACES: no %s near"), *All[Sight].Name.ToString());
+		}
 		if (!All.IsValidIndex(Sight)) { bDone = true; FPlatformMisc::RequestExit(false); return; }
 	}
 	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), true, false);
@@ -188,9 +195,8 @@ void FTripFilm::Places(ARoadTrip& Trip)
 
 void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 {
-	// What the game itself costs, without drawing. Frames in which a picture is made don't count.
-	const double Now = FPlatformTime::Seconds(), Took = (Now - Last) * 1000.;
-	Last = Now;
+	// What the game itself costs, without waiting for the graphics card. Frames in which a picture is made don't count.
+	const double Took = FPlatformTime::ToMilliseconds(GGameThreadTime);
 	const float Trips = Trip.News.ExactSeconds;
 	const bool bOver = Trip.bAtFinish || Trip.IsOver(), bCards = Trip.Loot()->IsPicking();
 	if (!Warmed && Frames++ && !bCards) { Cost += Took; if (Took > Slowest) { Slowest = Took; Worst = Trip.Crowd()->Alive(); } }
@@ -211,7 +217,11 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 		if (bOver) AtEnd = 1.f;
 		NextShot = Boss && NextShot + Every > Trips + 5.f && FMath::Fmod(NextShot, 1.f) != .25f ? FMath::FloorToFloat(Trips) + 5.25f : Trips + Every;
 	}
-	else if (Warmed > Settle + 2) { Warmed = 0; Last = FPlatformTime::Seconds(); }
+	else if (Warmed > Settle + 2) Warmed = 0;
+	// A boss belongs in the picture.
+	const double Gap = Boss ? FVector::Dist2D(Boss->Pos, Trip.Car()->GetActorLocation()) * .01 : 0.;
+	if (Gap > 130. && BossGap <= 130.) UE_LOG(LogTemp, Display, TEXT("WHOLE: %.1f s, the boss is %.0f m away, before it was %.0f"), Trips, Gap, BossGap);
+	BossGap = Gap;
 	if (Trips >= NextLine || (bOver && AtEnd > 0.f && !Warmed))
 	{
 		NextLine += 10.f;
