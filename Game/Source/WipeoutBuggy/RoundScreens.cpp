@@ -653,7 +653,7 @@ void SRoundScreens::Drive(FPainter& P)
 	const bool bFew = FCalmScreen::IsOn();
 	SignsWere = SignsNow; SignsNow = FVector2f(0.f, 0.f);
 	SignsCovered = MoveTemp(SignsCover); SignsCover.Reset();
-	bHelpCovers = bHelp && HelpFade > .05f && !FSpeedLab::bHideHudChests;
+	bHelpCovers = bHelp && !Fingers::Used() && HelpFade > .05f && !FSpeedLab::bHideHudChests;
 	LearnedWide = TallyWide = 0.f; ChestTagBoxes.Reset(); MarkedBosses.Reset(); NoteLow = 0.f;
 	if (bFew) DriveCalm(P);
 	else
