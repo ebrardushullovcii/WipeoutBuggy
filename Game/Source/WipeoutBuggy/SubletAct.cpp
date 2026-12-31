@@ -263,12 +263,6 @@ protected:
 		const bool bLevel = !FSublet::bFeet || T.IsKnockedOut() || Mails >= 0.f || Goes("revive") || Goes("sit") || Goes("check_in");
 		Firm = FMath::FInterpConstantTo(Firm, !bAway || bLevel ? 0.f : 1.f, Dt, 4.f);
 		if (Lives == Van) Roll(Dt); else for (int32 i = 0; i < 6; ++i) Plant(i, Dt);
-		if (Lives == Van && bWalks && !T.IsKnockedOut() && !C->Special.Sleeps(T)) Hum();
-	}
-
-	virtual void OffscreenShape(float Dt) override
-	{
-		if (Lives == Van && bWalks && !T.IsKnockedOut() && !C->Special.Sleeps(T)) Hum();
 	}
 
 private:
@@ -436,7 +430,8 @@ private:
 		const bool bFollows = Now() < FollowUntil, bRuns = !bFollows && Speed > RunsFrom * 100.f;
 		if (Lives == Van) { Loop(bFollows ? "follow_drive" : "drive"); LoopPace = Speed / 100.f / DriveFits; }
 		else { Loop(For(bFollows ? "follow" : bRuns ? "run" : "walk")); LoopPace = Speed / 100.f / (bRuns ? RunFits : WalkFits); }
-		if (Lives != Van && T.Every("step", FMath::Clamp(300.f / FMath::Max(Speed, 1.f), 0.12f, 0.6f))) R.Noise("SubletStep", At);
+		if (Lives == Van) Hum();
+		else if (T.Every("step", FMath::Clamp(300.f / FMath::Max(Speed, 1.f), 0.12f, 0.6f))) R.Noise("SubletStep", At);
 		Moved();
 	}
 
