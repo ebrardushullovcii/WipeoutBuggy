@@ -120,7 +120,8 @@ namespace TripGround
 		TArray<UStaticMeshComponent*> Parts;
 		UCapsuleComponent* Pillar = nullptr;
 		/** Below 1 while it makes room for the camera. */
-		float Size = 1.f, Hold = 0.f;
+		float Size = 1.f, Hold = 0.f, Seen = 1.f;
+		bool bThin = false;
 	};
 
 	struct FPillar
@@ -157,8 +158,12 @@ namespace TripGround
 		FIntPoint PatchNow = FIntPoint(MAX_int32, MAX_int32);
 		FVector WasAt = FVector::ZeroVector;
 		int32 Knocked = 0;
-		struct FShy { FIntPoint Tile = FIntPoint(0, 0); int32 Slot = 0; float Size = 1.f, Hold = 0.f; };
+		/** Something in the way. Copies of one model share a paint, so while it is see-through a twin with a paint of its own stands in for it. */
+		struct FShy { FIntPoint Tile = FIntPoint(0, 0); int32 Slot = 0; float Size = 1.f, Hold = 0.f, Seen = 1.f; TArray<UStaticMeshComponent*> Twins; };
 		TArray<FShy> Shy;
+		TArray<UStaticMeshComponent*> FreeTwins;
+		/** What a house the camera looks through wears on every map. */
+		TStrongObjectPtr<UMaterialInterface> ThinPaint;
 		bool bWasSolid = true;
 		TArray<TStrongObjectPtr<UPhysicalMaterial>> Surfaces;
 		TWeakObjectPtr<AActor> Sky;
@@ -375,7 +380,7 @@ namespace TripGround
 			return false;
 		}
 
-		/** What stands between the camera and the car, or around the camera, shrinks out of the way for a moment. */
+		/** What stands between the camera and the car, or around the camera, turns see-through for a moment. Without the paint for that it shrinks out of the way. */
 		void ClearView(const FVector& Car, float Dt)
 		{
 			FVector Eye = Car; FRotator Aim;
@@ -412,8 +417,10 @@ namespace TripGround
 						const FBox B = M->GetBoundingBox();
 						Wide = FMath::Max(Wide, B.GetExtent().Size2D() * .7 * T.Scale); High = FMath::Max(High, B.GetSize().Z * T.Scale);
 					}
+					// What stands in the first half of the way fills the picture, even beside the car.
+					if (Along < .55 && FVector2D(S).Size() < Way * .6 + Wide) Wide += Way * .16;
 					// A crown or a parasol hides the car, a thin trunk below it doesn't.
-					if (Up > High + 60. || Off > (Up > High * .55 ? Wide + 60. : FMath::Min(Wide, 60.) + 40.)) continue;
+					if (Up > High + 60. || Off > (Up > High * .55 ? Wide + 110. : FMath::Min(Wide, 60.) + 40.)) continue;
 					FShy* Known = Shy.FindByPredicate([&](const FShy& F) { return F.Tile == K && F.Slot == i; });
 					if (!Known) { Known = &Shy.AddDefaulted_GetRef(); Known->Tile = K; Known->Slot = i; }
 					Known->Hold = .4f;
@@ -424,8 +431,17 @@ namespace TripGround
 				FSightPiece& P = Pair.Value;
 				P.Hold -= Dt;
 				if (Way > 200. && Way < 4000. && FVector2D(P.Thing.At - Car).SizeSquared() < FMath::Square(Way + 5000.) && Hides(P.Thing, Eye, To)) P.Hold = .8f;
+				const bool bFade = CanFade();
+				P.Seen = Fade(P.Seen, P.Hold > 0.f && bFade, Dt);
+				if (P.Seen < 1.f)
+				{
+					if (!P.bThin) for (UStaticMeshComponent* C : P.Parts) WearThin(C);
+					P.bThin = true;
+					for (UStaticMeshComponent* C : P.Parts) Show(C, P.Seen);
+				}
+				else if (P.bThin) { P.bThin = false; for (UStaticMeshComponent* C : P.Parts) C->EmptyOverrideMaterials(); }
 				const float Was = P.Size;
-				P.Size = FMath::Clamp(P.Size + (P.Hold > 0.f ? -6.f : 2.5f) * Dt, .02f, 1.f);
+				P.Size = FMath::Clamp(P.Size + (P.Hold > 0.f && !bFade ? -6.f : 2.5f) * Dt, .02f, 1.f);
 				if (P.Size == Was) continue;
 				FLandThing T = P.Thing;
 				T.Scale *= P.Size;
@@ -435,16 +451,80 @@ namespace TripGround
 			{
 				FShy& F = Shy[i];
 				FPiece* P = Live.Find(F.Tile);
-				if (!P || !P->Things.IsValidIndex(F.Slot) || P->Down.Contains(F.Slot)) { Shy.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+				if (!P || !P->Things.IsValidIndex(F.Slot) || P->Down.Contains(F.Slot)) { DropTwins(F); Shy.RemoveAtSwap(i, EAllowShrinking::No); continue; } // one that falls is moved in Knock
 				F.Hold -= Dt;
-				F.Size = FMath::Clamp(F.Size + (F.Hold > 0.f ? -6.f : 3.f) * Dt, .02f, 1.f);
+				const bool bFade = CanFade();
 				FLandThing T = P->Things[F.Slot];
-				T.Scale *= F.Size;
+				F.Seen = Fade(F.Seen, F.Hold > 0.f && bFade, Dt);
+				const bool bTwin = F.Seen < 1.f, bSwap = bTwin == F.Twins.IsEmpty();
+				if (bSwap) { if (bTwin) MakeTwins(F, T, Origin(F.Tile)); else DropTwins(F); }
+				for (UStaticMeshComponent* C : F.Twins) Show(C, F.Seen);
+				const float Was = F.Size;
+				F.Size = FMath::Clamp(F.Size + (F.Hold > 0.f && !bFade ? -6.f : 3.f) * Dt, .02f, 1.f);
+				if (F.Size == Was && !bSwap && bTwin) continue;
+				T.Scale *= bTwin ? .001f : F.Size;
 				const FGroup& G = P->Groups[T.Model];
 				const int32 At = G.Slots.Find(F.Slot);
 				for (int32 Part = 0; Part < G.Parts.Num(); ++Part) G.Parts[Part]->UpdateInstanceTransform(At, Stand(T, Part), false, true, true);
-				if (F.Size >= 1.f) Shy.RemoveAtSwap(i, EAllowShrinking::No);
+				if (F.Size >= 1.f && !bTwin) Shy.RemoveAtSwap(i, EAllowShrinking::No);
 			}
+		}
+
+		bool CanFade() const { return TripSettings::bSeeThrough && ThinPaint.Get(); }
+
+		void WearThin(UStaticMeshComponent* C) const
+		{
+			for (int32 i = 0; i < C->GetNumMaterials(); ++i)
+			{
+				UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(ThinPaint.Get(), C);
+				M->CopyMaterialUniformParameters(C->GetMaterial(i));
+				M->SetScalarParameterValue("Seen", 1.f);
+				C->SetMaterial(i, M);
+			}
+		}
+
+		static void Show(UStaticMeshComponent* C, float Seen)
+		{
+			for (int32 i = 0; i < C->GetNumMaterials(); ++i) if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(i))) M->SetScalarParameterValue("Seen", Seen);
+		}
+
+		/** Quickly away, softly back. */
+		static float Fade(float Seen, bool bInTheWay, float Dt)
+		{
+			const float To = bInTheWay ? FMath::Clamp(TripSettings::SeenThrough, 0.f, 1.f) : 1.f;
+			Seen = FMath::FInterpTo(Seen, To, Dt, To < Seen ? 14.f : 5.f);
+			return To >= 1.f && Seen > .98f ? 1.f : Seen;
+		}
+
+		void MakeTwins(FShy& F, const FLandThing& T, const FVector& Base)
+		{
+			for (int32 Part = 0; Part < Models[T.Model].Num(); ++Part)
+			{
+				UStaticMesh* Shape = Models[T.Model][Part].Get();
+				if (!Shape) continue;
+				UStaticMeshComponent* C = FreeTwins.IsEmpty() ? nullptr : FreeTwins.Pop(EAllowShrinking::No);
+				if (!C)
+				{
+					C = NewObject<UStaticMeshComponent>(&Owner);
+					C->SetMobility(EComponentMobility::Movable);
+					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					C->SetGenerateOverlapEvents(false);
+					C->RegisterComponent();
+				}
+				C->SetStaticMesh(Shape);
+				WearThin(C);
+				FTransform X = Stand(T, Part);
+				X.AddToTranslation(Base);
+				C->SetWorldTransform(X);
+				C->SetVisibility(true);
+				F.Twins.Add(C);
+			}
+		}
+
+		void DropTwins(FShy& F)
+		{
+			for (UStaticMeshComponent* C : F.Twins) { C->SetVisibility(false); C->EmptyOverrideMaterials(); FreeTwins.Add(C); }
+			F.Twins.Reset();
 		}
 
 		void Place(FIntPoint K, FTile&& T, bool bAsync)
@@ -511,6 +591,7 @@ namespace TripGround
 			Paint.Reset(Own.Get());
 			Skins[0].Reset(Load(TEXT("MI_TripSkin"))); Skins[1].Reset(Load(TEXT("MI_TripIce"))); Water.Reset(UMaterialInstanceDynamic::Create(Load(TEXT("MI_TripWater")), &Owner));
 			Skins[2].Reset(Water.Get());
+			ThinPaint.Reset(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Thin.M_Thin")));
 			for (TActorIterator<AStaticMeshActor> It(Owner.GetWorld()); It; ++It) if (It->ActorHasTag("TripSky")) Sky = *It;
 			for (const FLandZone& Z : Land->AllZones())
 			{
@@ -629,6 +710,8 @@ namespace TripGround
 				Plant(Pair.Value, Pair.Key);
 			}
 			Falls.Reset();
+			for (FShy& F : Shy) DropTwins(F);
+			Shy.Reset();
 			Harden();
 		}
 

@@ -23,7 +23,6 @@ Then try the same chest in Unreal, because the second one would be in the game t
 
 - Sharknado's pale streaks wash out the picture in a late fight.
 - The surfer king is so tall that his head is above the picture or behind his health bar.
-- Trees don't make room for the camera like houses do.
 - The end of a trip on phones gets slow with a thousand surfers.
 - Balance from test drives without upgrades: a good driver won 2 of 6 trips, an average one 1 of 8 and lasted about 13 minutes. Nobody has checked it against a real player yet.
 
