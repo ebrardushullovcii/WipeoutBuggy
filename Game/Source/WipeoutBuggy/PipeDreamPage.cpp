@@ -29,7 +29,7 @@ namespace PipeDreamPage
 			float* V = &Value;
 			P.Number(Text, TEXT("times"), Key, 0.05, 0.3, 2, 2, [V] { return double(*V); }, [V](double New) { *V = float(New); }).Starts(1).EveryCar();
 		};
-		P.Switch(TEXT("They wait for you, not for the first car"), "PipeDreamWait", [] { return APipeDreamShows::bWaitForPlayer; }, [](bool b) { APipeDreamShows::bWaitForPlayer = b; }).Starts(0).EveryCar();
+		P.Switch(TEXT("They wait for you, not for the first car"), "PipeDreamWait", [] { return APipeDreamShows::bWaitForPlayer; }, [](bool b) { APipeDreamShows::bWaitForPlayer = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("How loud all three are"), TEXT("%"), "PipeDreamLoud", 10, 0, 300, 0, [] { return APipeDreamShows::Loud * 100.0; }, [](double V) { APipeDreamShows::Loud = float(V / 100.0); }).Starts(100).EveryCar();
 
 		P.Switch(TEXT("Bathtub: on"), "PipeDreamTub", [] { return APipeDreamShows::bTubOn; }, [](bool b) { APipeDreamShows::bTubOn = b; }).Starts(1).EveryCar();
@@ -55,6 +55,7 @@ namespace PipeDreamPage
 		P.Action(TEXT("Toll booth: tear the paper now"), Do([](APipeDreamShows& S) { S.TearNow(); }));
 		P.Action(TEXT("Toll booth: new paper"), Do([](APipeDreamShows& S) { S.NewPaper(); }));
 		Line(P, TEXT("Toll booth: he wakes up so long before the paper"), TEXT("s"), "TollWakeSeconds", 0.1, 0, 6, 1);
+		Line(P, TEXT("Toll booth: new paper after a rival, always when you're farther than"), TEXT("m"), "TollUnseenMetres", 10, 60, 1000, 0);
 		P.Switch(TEXT("Toll booth: the booth stops a car"), "PipeDreamBooth", [] { return APipeDreamShows::bBoothSolid; }, [](bool b) { APipeDreamShows::bBoothSolid = b; }).Starts(1).EveryCar();
 	}, [](UWorld* W)
 	{

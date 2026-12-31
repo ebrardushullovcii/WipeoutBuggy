@@ -43,6 +43,7 @@
 #include "MovingWater.h"
 #include "Nonstop.h"
 #include "Profile.h"
+#include "PipeDreamShows.h"
 #include "RaceCartWheel.h"
 #include "RaceDirector.h"
 #include "RaceController.h"
@@ -2602,6 +2603,101 @@ namespace
 				}
 			Expect(Tried == 3, "tried all three Pipe Dream shortcuts");
 		}
+	}
+
+	/** Pipe Dream's three surprises wait for the player: each starts once, for the player, whatever the rivals ahead do. Only the paper across the road tears for them too. */
+	static void TestPipeDreamWaits(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("pipe_waits"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		UWorld* W = R->GetWorld();
+		ARaceDirector* D = StraightRace(W, "PipeDream", 2100);
+		if (!D->GetPlayer() || D->Racers.Num() < 3) { Expect(false, "Pipe Dream has a player and rivals"); return; }
+		FRaceFeel::Road = D->Track;
+		// The pipe's shortcut: past the firs, and out again 44 m before the jump.
+		FRaceCut Pipe; Pipe.Start = 1430.f; Pipe.End = 1701.f; Pipe.Length = 240.f; D->Track->Cuts.Add(Pipe);
+		APipeDreamShows* Show = APipeDreamShows::Get(W);
+		if (!Show) Show = W->SpawnActor<APipeDreamShows>();
+		Show->Race = D; Show->Track = D->Track;
+		D->Phase = ERacePhase::Race;
+		FRacer& Me = D->Racers[D->PlayerId];
+		FRacer& First = D->Racers[D->PlayerId == 0 ? 1 : 0];
+		for (FRacer& X : D->Racers) X.Vel = FVector(2500, 0, 0);
+		const float Never = APipeDreamShows::Never;
+		const auto Fresh = [&] { Show->Reset(); Show->Clock = 10.f; for (FRacer& X : D->Racers) { X.Spot = FTrackSpot(); X.Spot.S = 100.f; X.Down = X.Fall = 0.f; } };
+		/** One moment of the race: where both are now. */
+		const auto At = [&](float Mine, float Theirs) { Show->Was = Show->Clock; Show->Clock += .1f; Me.Spot.S = Mine; First.Spot.S = Theirs; Show->Watch(); Show->WatchPaper(); };
+		/** A car drives from one place to another while the other one stands. */
+		const auto Drive = [&](bool bMe, float From, float To, float Other) { for (float S = From; S <= To; S += 2.5f) bMe ? At(S, Other) : At(Other, S); };
+
+		Expect(APipeDreamShows::bWaitForPlayer, "they wait for the player without anybody switching it on");
+		// ---- a rival drives past everything, far ahead
+		Fresh();
+		Drive(false, 1300.f, 1900.f, 900.f);
+		Expect(Show->TubAt <= Never && Show->SneakAt <= Never && Show->PanicAt <= Never && Show->WokeAt <= Never, "a rival ahead starts one of them");
+		Expect(Show->TornAt > Never, "a rival drives through the paper and it stays whole");
+		for (int32 i = 0; i < 40; ++i) At(900.f, 1900.f);
+		Expect(Show->TornAt <= Never, "no new paper for a player who is far away");
+		// ---- then the player comes, and every one of them starts, once
+		Drive(true, 1400.f, 1900.f, 2300.f);
+		const float Tub = Show->TubAt, Sneak = Show->SneakAt, Freeze = Show->FreezeAt, Panic = Show->PanicAt, Woke = Show->WokeAt, Torn = Show->TornAt;
+		Expect(Tub > Never && Sneak > Never && Freeze > Sneak && Panic > Freeze && Woke > Never && Torn > Woke, "the player misses one that waited");
+		// ---- put back before all of it, and once more through: nothing starts again
+		Drive(true, 1450.f, 1950.f, 2300.f); Drive(false, 1700.f, 1900.f, 1950.f);
+		for (int32 i = 0; i < 60; ++i) At(1950.f, 2300.f);
+		Expect(Show->TubAt == Tub && Show->SneakAt == Sneak && Show->FreezeAt == Freeze && Show->PanicAt == Panic && Show->WokeAt == Woke && Show->TornAt == Torn, "one of them starts a second time");
+
+		// ---- a rival right in front of the player: the paper stays torn where the player can see it
+		Fresh();
+		Drive(false, 1790.f, 1850.f, 1790.f);
+		for (int32 i = 0; i < 60; ++i) At(1790.f, 1900.f);
+		Expect(Show->TornAt > Never, "new paper appears before the player's eyes");
+		// ---- and never while a car is about to go through it
+		Fresh();
+		Drive(false, 1790.f, 1850.f, 900.f);
+		for (int32 i = 0; i < 60; ++i) At(900.f, 1836.f);
+		Expect(Show->TornAt > Never, "new paper appears on a car");
+
+		// ---- through the pipe: the firs stay asleep, the tub still comes, and so does the paper
+		Fresh();
+		for (float S = 0.f; S < 240.f; S += 2.5f) { Me.Spot.Cut = D->Track->Cuts.Num() - 1; Me.Spot.CutS = S; At(1430.f + S, 2300.f); }
+		Expect(Show->TubAt > Never && Show->SneakAt <= Never, "out of the pipe: the tub, and no firs");
+		Me.Spot.Cut = -1; Drive(true, 1702.f, 1900.f, 2300.f);
+		Expect(Show->SneakAt <= Never && Show->WokeAt > Never && Show->TornAt > Show->WokeAt, "after the pipe: the guard and his paper");
+
+		// ---- a wipeout and a fall right where they would start: they wait for the player to be back
+		Fresh();
+		Me.Down = 1.f; Drive(true, 1440.f, 1460.f, 2300.f);
+		Expect(Show->SneakAt <= Never, "the firs start for a player who lies on the ground");
+		Me.Down = 0.f; Drive(true, 1460.f, 1640.f, 2300.f);
+		Expect(Show->SneakAt > Never && Show->PanicAt > Never, "the firs don't come after a wipeout");
+		Me.Fall = .5f; Drive(true, 1645.f, 1700.f, 2300.f);
+		Expect(Show->TubAt <= Never, "the tub starts for a player who is falling");
+		Me.Fall = 0.f; Drive(true, 1725.f, 1760.f, 2300.f);
+		Expect(Show->TubAt > Never, "put back close to the jump, the player misses the tub");
+		// Put down behind the paper isn't driving through it. Sliding through it on the side is.
+		At(1800.f, 2300.f); At(1845.f, 2300.f);
+		Expect(Show->TornAt <= Never, "a car put down behind the paper tears it");
+		Me.Down = 1.f; Drive(true, 1815.f, 1845.f, 2300.f);
+		Expect(Show->TornAt > Never, "a car slides through the paper and it stays whole");
+		Me.Down = 0.f;
+
+		// ---- high over the paper: it stays, and so it does for the rest of the race
+		Fresh();
+		Me.Spot.Above = 6.f; Drive(true, 1700.f, 1850.f, 2300.f); Me.Spot.Above = 0.f;
+		Expect(Show->WokeAt > Never && Show->TornAt <= Never, "a jump over the paper tears it");
+
+		// ---- F1's other way, and a race without a player: the first car starts them
+		Fresh(); APipeDreamShows::bWaitForPlayer = false;
+		Drive(false, 1300.f, 1900.f, 900.f);
+		for (int32 i = 0; i < 60; ++i) At(900.f, 1900.f);
+		Expect(Show->TubAt > Never && Show->PanicAt > Never && Show->WokeAt > Never && Show->TornAt > Never, "F1 can't bring the first car back");
+		APipeDreamShows::bWaitForPlayer = true;
+		Fresh(); const int32 Mine = D->PlayerId; D->PlayerId = -1;
+		Drive(false, 1300.f, 1900.f, 900.f);
+		Expect(Show->TubAt > Never && Show->PanicAt > Never && Show->WokeAt > Never && Show->TornAt > Never, "without a player nobody starts them");
+		D->PlayerId = Mine;
 	}
 
 	static void TestSprintAfterWin(const std::string&)
@@ -5893,6 +5989,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
 		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
 		{ "pipe_dream_starts", true, TestPipeDreamStarts },
+		{ "pipe_dream_waits", true, TestPipeDreamWaits },
 		{ "race_report", true, TestRaceReport },
 		{ "flood_without_window", true, TestFloodWithoutWindow },
 		{ "sprint_after_win", true, TestSprintAfterWin },

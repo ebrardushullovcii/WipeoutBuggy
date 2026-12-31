@@ -75,13 +75,14 @@ HuntCarTop,21,m/s,Against a car with a lower top speed than this they attack les
 HuntPower,1.1,times,A ram on purpose hits the player this much harder
 LevelPace,0.68,times,Rival pace relative to your car as the chase fades and in races without a player
 GiveUpSeconds,40,seconds,The race ends this long after the first one finishes
-TubSeconds,3.7,seconds,Pipe Dream's bathtub launches this long before the first car reaches the jump over the leak
+TubSeconds,3.7,seconds,Pipe Dream's bathtub launches this long before you reach the jump over the leak
 TubMetresLeast,55,m,Pipe Dream's bathtub: but never later than this far before the jump
 TubMetresMost,95,m,Pipe Dream's bathtub: and never earlier than this
-FirsSneakMetres,132,m,Pipe Dream's firs start to tiptoe when the first car on the road is this close
+FirsSneakMetres,132,m,Pipe Dream's firs start to tiptoe when you are this close on the road
 FirsFreezeMetres,64,m,Pipe Dream's firs freeze from here on
 FirsPanicMetres,37,m,Pipe Dream's firs run away from here on
-TollWakeSeconds,2.1,seconds,The guard at Pipe Dream's toll booth wakes up this long before the first car reaches his paper barrier
+TollWakeSeconds,2.1,seconds,The guard at Pipe Dream's toll booth wakes up this long before you reach his paper barrier
+TollUnseenMetres,350,m,Pipe Dream's guard puts up new paper after a rival tore it but only while you can't see it: behind a hill or farther away than this
 FadeFrom,1465,m,Black Run: from here along the road gravity in the air gets weaker
 FadeTo,2046,m,Black Run: from here on it stays at its weakest
 FadeShare,0.4,share,Black Run: what's left of gravity up there. 1 switches it off

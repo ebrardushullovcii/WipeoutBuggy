@@ -1,5 +1,6 @@
 #include "PipeDreamShows.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "BuggyPawn.h"
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -102,6 +103,8 @@ void APipeDreamShows::BeginPlay()
 void APipeDreamShows::Reset()
 {
 	TubAt = SneakAt = FreezeAt = PanicAt = WokeAt = TornAt = Never;
+	bPlayerTore = false;
+	ToPaperWas.Reset();
 	for (FVector& F : Feet) F = FVector(1e9);
 }
 
@@ -117,6 +120,7 @@ void APipeDreamShows::Tick(float Dt)
 	// A new race, or one that starts somewhere else: the clock jumps.
 	if (FMath::Abs(Clock - Was - Dt) > 0.5f) { Was = Clock; Reset(); }
 	Watch();
+	WatchPaper();
 	Art.Begin();
 	if (bTub && bTubOn) ShowTub();
 	if (bFirs && bFirsOn) ShowFirs();
@@ -126,7 +130,7 @@ void APipeDreamShows::Tick(float Dt)
 	if (bSolid != (Booth->GetCollisionEnabled() != ECollisionEnabled::NoCollision)) Booth->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 }
 
-bool APipeDreamShows::Counts(const FRacer& X) const { return X.Down <= 0.f && X.Fall <= 0.f && (!bWaitForPlayer || X.bPlayer); }
+bool APipeDreamShows::Counts(const FRacer& X) const { return X.Down <= 0.f && X.Fall <= 0.f && (!bWaitForPlayer || X.bPlayer || !Race->GetPlayer()); }
 
 void APipeDreamShows::Watch()
 {
@@ -161,14 +165,54 @@ void APipeDreamShows::Watch()
 			if (PanicAt <= Never && ToForest <= Panic) PanicAt = Clock;
 		}
 
-		// The guard and his paper. After it, nobody sets it off any more.
+		// The guard. Behind his paper nobody wakes him any more.
 		const float ToPaper = Sheet - S - CarNose;
-		if (ToPaper > -20.f)
-		{
-			if (WokeAt <= Never && ToPaper <= Speed * Num("TollWakeSeconds")) WokeAt = Clock;
-			if (TornAt <= Never && ToPaper <= 0.f && X.Spot.Above < PaperHigh) TornAt = Clock;
-		}
+		if (ToPaper > -20.f && WokeAt <= Never && ToPaper <= Speed * Num("TollWakeSeconds")) WokeAt = Clock;
 	}
+}
+
+bool APipeDreamShows::PaperInSight(const FRacer& Me, float Ahead) const
+{
+	if (Ahead > Num("TollUnseenMetres")) return false;
+	if (Ahead < 60.f) return true;
+	// Hills and rocks hide it, and one end of it showing is enough to see it.
+	const FVector Eye = Me.Car->CameraPlace().GetLocation(), Middle = ToGame(PaperX, PaperY, PaperZ), Across = Turned(TollYaw).GetAxisX();
+	FCollisionQueryParams Q;
+	Q.AddIgnoredActor(this);
+	for (const double Side : { 0., -1200., 1200. })
+	{
+		FHitResult Hit;
+		if (!GetWorld()->LineTraceSingleByObjectType(Hit, Eye, Middle + Across * Side + FVector(0, 0, 350), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) return true;
+	}
+	return false;
+}
+
+void APipeDreamShows::WatchPaper()
+{
+	const TArray<FRacer>& All = Race->GetRacers();
+	const float Sheet = FRaceFeel::Station(PaperStation);
+	const FRacer* Me = Race->GetPlayer();
+	const bool bFirstLook = ToPaperWas.Num() != All.Num();
+	if (bFirstLook) ToPaperWas.Init(-1.f, All.Num());
+	bool bClear = true;
+	for (int32 i = 0; i < All.Num(); ++i)
+	{
+		const FRacer& X = All[i];
+		// In a shortcut or on the way back from a fall, nobody touches it.
+		const bool bThere = X.Spot.Cut < 0 && X.Fall <= 0.f;
+		const float To = bThere ? Sheet - X.Spot.S - CarNose : -1.f, From = ToPaperWas[i];
+		ToPaperWas[i] = To;
+		if (bThere && To < 25.f && To > -15.f) bClear = false;
+		// Through it, and not put down behind it. A car that lies on its side and slides tears it too.
+		if (bFirstLook || !bThere || From <= 0.f || To > 0.f || From - To > 15.f) continue;
+		const bool bUnder = X.Spot.Above < PaperHigh;
+		if (X.bPlayer) bPlayerTore = true; // over it or through it: from now on it stays as it is
+		if (bUnder && TornAt <= Never) TornAt = Clock;
+	}
+	// A rival tore it before the player got there. The guard has put up another one by then, but never while the player looks or a car is close.
+	if (!bWaitForPlayer || !Me || bPlayerTore || TornAt <= Never || Clock - TornAt < 3.f || !bClear) return;
+	const float Ahead = Sheet - Me->Spot.S - CarNose;
+	if (Ahead > 0.f && !PaperInSight(*Me, Ahead)) TornAt = Never;
 }
 
 void APipeDreamShows::Say(const ANSICHAR* Sound, const FVector& At, float Volume, float Pitch) const
