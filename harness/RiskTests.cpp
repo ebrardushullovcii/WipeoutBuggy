@@ -6083,6 +6083,220 @@ namespace
 		Expect(Round->Health <= 0.f, "brigade_wrecked: FireBrigade healed wrecked car after round ended");
 	}
 
+	static void TestMenuSpotStep()
+	{
+		struct FBox { const char* Id; float X, Y, W, H; };
+		const auto Make = [](std::initializer_list<FBox> Boxes)
+		{
+			Sign::FSpots Spots;
+			Spots.Begin();
+			for (const FBox& B : Boxes) Spots.Add({ FName(B.Id), { B.X, B.Y }, { B.W, B.H }, nullptr });
+			Spots.End();
+			return Spots;
+		};
+		const auto Go = [](Sign::FSpots& Spots, const char* From, FVector2f Dir)
+		{
+			Spots.Focus(FName(From));
+			Spots.Step(Dir);
+			return Spots.Current;
+		};
+		const auto CheckAllReachable = [](const Sign::FSpots& In, const char* Label)
+		{
+			Sign::FSpots Copy = In;
+			TArray<FName> Seen;
+			if (!Copy.Current.IsNone()) Seen.Add(Copy.Current);
+			for (int32 i = 0; i < Seen.Num(); ++i)
+				for (const FVector2f Dir : { FVector2f(1, 0), FVector2f(-1, 0), FVector2f(0, 1), FVector2f(0, -1) })
+				{
+					Copy.Focus(Seen[i]);
+					Copy.Step(Dir);
+					Seen.AddUnique(Copy.Current);
+				}
+			Expect(Seen.Num() == In.All.Num(), std::string(Label) + ": every spot must stay reachable");
+		};
+		const FVector2f R(1, 0), L(-1, 0), D(0, 1), U(0, -1);
+		constexpr float W = 1920.f, H = 1080.f, Wide = 520.f;
+
+		// Title menu (first-time layout): Down from "All upgrades" (Book) must hit Settings, then Credits.
+		{
+			Sign::FSpots Title = Make({
+				{ "Play", 58, 452, Wide, 130 },
+				{ "Tutorial", 58, 602, Wide, 82 },
+				{ "Garage", 58, 704, Wide, 82 },
+				{ "Book", 58, 806, Wide, 82 },
+				{ "Settings", 58, 908, Wide - 172, 82 },
+				{ "Quit", 58 + Wide - 152, 908, 152, 82 },
+				{ "Crew", W - 616, 58, 558, 158 },
+				{ "Credits", 206, H - 72, 150, 50 },
+			});
+			Expect(Go(Title, "Play", D) == "Tutorial", "title first: Play -> Down -> Tutorial");
+			Expect(Go(Title, "Tutorial", D) == "Garage", "title first: Tutorial -> Down -> Garage");
+			Expect(Go(Title, "Garage", D) == "Book", "title first: Garage -> Down -> Book");
+			Expect(Go(Title, "Book", D) == "Settings", "title first: Book -> Down -> Settings (not Credits)");
+			Expect(Go(Title, "Settings", D) == "Credits", "title first: Settings -> Down -> Credits");
+			Expect(Go(Title, "Credits", U) == "Settings", "title first: Credits -> Up -> Settings");
+			Expect(Go(Title, "Settings", U) == "Book", "title first: Settings -> Up -> Book");
+			Expect(Go(Title, "Settings", R) == "Quit", "title first: Settings -> Right -> Quit");
+			Expect(Go(Title, "Quit", L) == "Settings", "title first: Quit -> Left -> Settings");
+			CheckAllReachable(Title, "title first");
+		}
+		// Title menu with a wide Honk key cap that places Credits centered directly under Book.
+		{
+			Sign::FSpots Title = Make({
+				{ "Play", 58, 452, Wide, 130 },
+				{ "Tutorial", 58, 602, Wide, 82 },
+				{ "Garage", 58, 704, Wide, 82 },
+				{ "Book", 58, 806, Wide, 82 },
+				{ "Settings", 58, 908, Wide - 172, 82 },
+				{ "Quit", 58 + Wide - 152, 908, 152, 82 },
+				{ "Crew", W - 616, 58, 558, 158 },
+				{ "Credits", 243, H - 72, 150, 50 },
+			});
+			Expect(Go(Title, "Book", D) == "Settings", "title wide honk: Book -> Down -> Settings");
+			Expect(Go(Title, "Settings", D) == "Credits", "title wide honk: Settings -> Down -> Credits");
+			Expect(Go(Title, "Credits", U) == "Settings", "title wide honk: Credits -> Up -> Settings");
+			Expect(Go(Title, "Settings", R) == "Quit", "title wide honk: Settings -> Right -> Quit");
+			CheckAllReachable(Title, "title wide honk");
+		}
+		// Title menu (returning without saved round): Tutorial sits directly above Settings.
+		{
+			Sign::FSpots Title = Make({
+				{ "Play", 58, 452, Wide, 130 },
+				{ "Garage", 58, 602, Wide, 82 },
+				{ "Book", 58, 704, Wide, 82 },
+				{ "Tutorial", 58, 806, Wide, 82 },
+				{ "Settings", 58, 908, Wide - 172, 82 },
+				{ "Quit", 58 + Wide - 152, 908, 152, 82 },
+				{ "Crew", W - 616, 58, 558, 158 },
+				{ "Credits", 206, H - 72, 150, 50 },
+			});
+			Expect(Go(Title, "Book", D) == "Tutorial", "title normal: Book -> Down -> Tutorial");
+			Expect(Go(Title, "Tutorial", D) == "Settings", "title normal: Tutorial -> Down -> Settings");
+			Expect(Go(Title, "Settings", D) == "Credits", "title normal: Settings -> Down -> Credits");
+			CheckAllReachable(Title, "title normal");
+		}
+		// Title menu (saved round waiting): Book shares its row with Tutorial above Settings/Quit.
+		{
+			Sign::FSpots Title = Make({
+				{ "Continue", 58, 452, Wide, 130 },
+				{ "Play", 58, 602, Wide, 82 },
+				{ "Garage", 58, 704, Wide, 82 },
+				{ "Book", 58, 806, Wide - 230, 82 },
+				{ "Tutorial", 58 + Wide - 210, 806, 210, 82 },
+				{ "Settings", 58, 908, Wide - 172, 82 },
+				{ "Quit", 58 + Wide - 152, 908, 152, 82 },
+				{ "Crew", W - 616, 58, 558, 158 },
+				{ "Credits", 206, H - 72, 150, 50 },
+			});
+			Expect(Go(Title, "Garage", D) == "Book", "title waits: Garage -> Down -> Book");
+			Expect(Go(Title, "Book", D) == "Settings", "title waits: Book -> Down -> Settings");
+			Expect(Go(Title, "Book", R) == "Tutorial", "title waits: Book -> Right -> Tutorial");
+			Expect(Go(Title, "Tutorial", D) == "Quit", "title waits: Tutorial -> Down -> Quit");
+			Expect(Go(Title, "Quit", L) == "Settings", "title waits: Quit -> Left -> Settings");
+			CheckAllReachable(Title, "title waits");
+		}
+		// Garage screen: left/right across the car, up/down along each side, and bottom row.
+		{
+			Sign::FSpots Garage = Make({
+				{ "Home", 30, 30, 270, 66 },
+				{ "Armor", 28, 160, 424, 272 },
+				{ "Engine", 1468, 160, 424, 272 },
+				{ "Suspension", 28, 560, 424, 272 },
+				{ "Tires", 1468, 560, 424, 272 },
+				{ "TankHat", 28, 858, 424, 180 },
+				{ "Crew", W * .5f - 388, H - 132, 550, 102 },
+				{ "Go", W * .5f - 388 + 578, H - 132, 342, 102 },
+			});
+			Expect(Go(Garage, "Armor", R) == "Engine", "garage: Armor -> Right -> Engine");
+			Expect(Go(Garage, "Engine", L) == "Armor", "garage: Engine -> Left -> Armor");
+			Expect(Go(Garage, "Armor", D) == "Suspension", "garage: Armor -> Down -> Suspension");
+			Expect(Go(Garage, "Suspension", D) == "TankHat", "garage: Suspension -> Down -> TankHat");
+			Expect(Go(Garage, "Engine", D) == "Tires", "garage: Engine -> Down -> Tires");
+			Expect(Go(Garage, "Crew", R) == "Go", "garage: Crew -> Right -> Go");
+			Expect(Go(Garage, "Go", L) == "Crew", "garage: Go -> Left -> Crew");
+			CheckAllReachable(Garage, "garage");
+		}
+		// Map screen: map/race rows, difficulty stack, and full reachability.
+		{
+			Sign::FSpots Map;
+			Map.Begin();
+			Map.Add({ "Home", { 30, 30 }, { 270, 66 }, nullptr });
+			Map.Add({ "Garage", { W - 300, 30 }, { 270, 66 }, nullptr });
+			const float RaceY = H - 236, MapY = RaceY - 268;
+			for (int32 n = 0; n < 5; ++n)
+			{
+				Map.Add({ FName(*FString::Printf(TEXT("Map%d"), n)), { 30.f + n * 260, MapY }, { 240, 206 }, nullptr });
+				Map.Add({ FName(*FString::Printf(TEXT("Race%d"), n)), { 30.f + n * 260, RaceY }, { 240, 206 }, nullptr });
+			}
+			Map.Add({ "MapsLeft", { 1156, MapY - 80 }, { 64, 64 }, nullptr });
+			Map.Add({ "MapsRight", { 1236, MapY - 80 }, { 64, 64 }, nullptr });
+			const float AtX = W - 590, AtY = H - 496;
+			Map.Add({ "Compare", { AtX + 320, AtY + 16 }, { 218, 58 }, nullptr });
+			for (int32 i = 0; i < 3; ++i)
+				Map.Add({ FName(*FString::Printf(TEXT("Hard%d"), i)), { AtX + 24, AtY + 86 + i * 84.f }, { 512, 74 }, nullptr });
+			Map.Add({ "Go", { W - 590, H - 128 }, { 560, 98 }, nullptr });
+			Map.End();
+			Expect(Go(Map, "Map0", D) == "Race0", "map: Map0 -> Down -> Race0");
+			Expect(Go(Map, "Race0", U) == "Map0", "map: Race0 -> Up -> Map0");
+			Expect(Go(Map, "Map0", R) == "Map1", "map: Map0 -> Right -> Map1");
+			Expect(Go(Map, "Hard0", D) == "Hard1", "map: Hard0 -> Down -> Hard1");
+			Expect(Go(Map, "Hard1", D) == "Hard2", "map: Hard1 -> Down -> Hard2");
+			Expect(Go(Map, "Hard2", D) == "Go", "map: Hard2 -> Down -> Go");
+			Expect(Go(Map, "Go", U) == "Hard2", "map: Go -> Up -> Hard2");
+			CheckAllReachable(Map, "map");
+		}
+		// Ride screen: driver grid, car grid, Go button, and full reachability.
+		{
+			Sign::FSpots Ride;
+			Ride.Begin();
+			Ride.Add({ "Home", { 30, 30 }, { 270, 66 }, nullptr });
+			Ride.Add({ "Parts", { 322, 30 }, { 318, 66 }, nullptr });
+			for (int32 i = 0; i < 15; ++i)
+				Ride.Add({ FName(*FString::Printf(TEXT("Driver%d"), i)), { 54.f + (i % 8) * 140, H - 290.f + (i / 8) * 124 }, { 132, 116 }, nullptr });
+			for (int32 t = 0; t < 15; ++t)
+				Ride.Add({ FName(*FString::Printf(TEXT("Car%d"), t)), { 1236.f + (t % 5) * 128, H - 274.f - (2 - t / 5) * 120 }, { 116, 104 }, nullptr });
+			Ride.Add({ "Go", { 1216, H - 126 }, { 674, 96 }, nullptr });
+			Ride.Add({ "BuyCar", { 1242, 460 }, { 622, 56 }, nullptr });
+			Ride.End();
+			Expect(Go(Ride, "Driver0", R) == "Driver1", "ride: Driver0 -> Right -> Driver1");
+			Expect(Go(Ride, "Driver0", D) == "Driver8", "ride: Driver0 -> Down -> Driver8");
+			Expect(Go(Ride, "Car0", D) == "Car5", "ride: Car0 -> Down -> Car5");
+			Expect(Go(Ride, "Car12", D) == "Go", "ride: Car12 -> Down -> Go");
+			Expect(Go(Ride, "Go", U) == "Car12", "ride: Go -> Up -> Car12");
+			CheckAllReachable(Ride, "ride");
+		}
+		// Settings screen: tabs, rows, Reset/Use, and full reachability.
+		{
+			Sign::FSpots Set;
+			Set.Begin();
+			Set.Add({ "Leave", { W - 244, 28 }, { 214, 70 }, nullptr });
+			float X = 86.f;
+			for (int32 i = 0; i < 5; ++i) { Set.Add({ FName(*FString::Printf(TEXT("Page%d"), i)), { X, 26 }, { 160, 74 }, nullptr }); X += 174.f; }
+			for (int32 i = 0; i < 8; ++i) Set.Add({ FName(*FString::Printf(TEXT("Row%d"), i)), { 124, 164.f + i * 78 }, { 964, 72 }, nullptr });
+			Set.Add({ "Reset", { 124, 956 }, { 358, 64 }, nullptr });
+			Set.Add({ "Use", { 804, 952 }, { 284, 72 }, nullptr });
+			Set.End();
+			Expect(Go(Set, "Page0", R) == "Page1", "settings: Page0 -> Right -> Page1");
+			Expect(Go(Set, "Row0", D) == "Row1", "settings: Row0 -> Down -> Row1");
+			Expect(Go(Set, "Row7", D) == "Reset", "settings: Row7 -> Down -> Reset");
+			Expect(Go(Set, "Reset", R) == "Use", "settings: Reset -> Right -> Use");
+			Expect(Go(Set, "Use", L) == "Reset", "settings: Use -> Left -> Reset");
+			Expect(Go(Set, "Use", U) == "Row7", "settings: Use -> Up -> Row7");
+			CheckAllReachable(Set, "settings");
+		}
+		// Virtual point spots (tower pads in the build view) keep the original 2.6x sideways weight.
+		{
+			Sign::FSpots Pads;
+			Pads.Begin();
+			Sign::FSpot A{ "A", { 0, 0 }, { 1, 1 }, nullptr }; A.Virtual = FVector2f(500, 500);
+			Sign::FSpot NearSide{ "NearSide", { 0, 0 }, { 1, 1 }, nullptr }; NearSide.Virtual = FVector2f(580, 600);
+			Sign::FSpot Aligned{ "Aligned", { 0, 0 }, { 1, 1 }, nullptr }; Aligned.Virtual = FVector2f(500, 750);
+			Pads.Add(A); Pads.Add(NearSide); Pads.Add(Aligned);
+			Pads.End();
+			Expect(Go(Pads, "A", D) == "Aligned", "virtual spots: aligned spot still beats close sideways spot");
+		}
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -6248,6 +6462,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "fire_sharks_skips_target_killed_by_previous_bite", TestFireSharksSkipsTargetKilledByPreviousBite },
 		{ "forget_tower_fixes_iced_by", TestForgetTowerFixesIcedBy },
 		{ "fire_brigade_does_not_heal_wrecked_car", TestFireBrigadeDoesNotHealWreckedCar },
+		{ "menu_spot_step", TestMenuSpotStep },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

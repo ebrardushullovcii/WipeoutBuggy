@@ -671,15 +671,30 @@ namespace Sign
 		const FSpot* From = Get();
 		if (!From) { if (All.Num()) Current = All[0].Id; return; }
 		const FVector2f A = From->Middle();
+		const FVector2f A0 = From->Virtual.IsSet() ? A : From->At;
+		const FVector2f A1 = From->Virtual.IsSet() ? A : From->At + From->Size;
 		float Best = TNumericLimits<float>::Max();
 		FName To = Current;
 		for (const FSpot& S : All)
 		{
 			if (S.Id == Current) continue;
-			const FVector2f V = S.Middle() - A;
+			const FVector2f B = S.Middle(), V = B - A;
 			const float Along = V.X * D.X + V.Y * D.Y, Aside = FMath::Abs(V.X * D.Y) + FMath::Abs(V.Y * D.X);
 			if (Along <= 4.f) continue;
-			if (const float Score = Along + Aside * 2.6f; Score < Best) { Best = Score; To = S.Id; }
+			// Measure edge-to-edge when two boxes sit in front of each other, so a wide button stepping down
+			// to a narrower left-aligned one underneath it doesn't skip past it to a small centered button below.
+			const FVector2f B0 = S.Virtual.IsSet() ? B : S.At;
+			const FVector2f B1 = S.Virtual.IsSet() ? B : S.At + S.Size;
+			const float EdgeAlong = FMath::Abs(D.X) > FMath::Abs(D.Y)
+				? (D.X > 0.f ? B0.X - A1.X : A0.X - B1.X)
+				: (D.Y > 0.f ? B0.Y - A1.Y : A0.Y - B1.Y);
+			const float Gap = FMath::Abs(D.X) > FMath::Abs(D.Y)
+				? FMath::Max(0.f, FMath::Max(A0.Y, B0.Y) - FMath::Min(A1.Y, B1.Y))
+				: FMath::Max(0.f, FMath::Max(A0.X, B0.X) - FMath::Min(A1.X, B1.X));
+			const float Score = EdgeAlong >= -4.f
+				? FMath::Max(0.f, EdgeAlong) + Gap * 2.35f + Aside * .25f
+				: Along + Aside * 2.6f;
+			if (Score < Best) { Best = Score; To = S.Id; }
 		}
 		Current = To;
 	}
