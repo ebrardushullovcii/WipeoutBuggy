@@ -9,7 +9,16 @@
 class UWorld;
 
 /** Things a key or button can do. The order is the one on the settings page. */
-enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Camera, Watch, Behind, Reset, Menu, Count };
+enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Camera, Watch, Behind, Reset, Menu,
+	Signs, Help, RaceItem, RaceAgain, RaceAlt,
+	NavUp, NavDown, NavLeft, NavRight, Accept, Back, Previous, Next, ResetPage, Honk,
+	Path1, Path2, Goal, Wallet, Sell, Group, Undo, Attention, Merge,
+	Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10,
+	Reroll, Banish, Pick1, Pick2, Pick3, Pick4,
+	Gate, SwapKit, Details, Result1, Result2, Result3, Count };
+
+enum class EButtonGroup : uint8 { Drive, Round, Race, Menus, Towers, Tray, Chests, Results, Count };
+enum class EPadStyle : uint8 { Auto, Positions, Xbox, PlayStation, Switch };
 
 /** One line of the settings screen. */
 struct FSettingRow
@@ -54,11 +63,16 @@ public:
 	const TArray<FSettingPage>& Pages();
 	const FSettingRow* Row(FName Key);
 
-	int32 Num(FName Key) const { return Values.FindRef(Key); }
+	int32 Num(FName Key) const { const int32* Trial = Preview.Find(Key); return Trial ? *Trial : Values.FindRef(Key); }
 	/** Without bKeep it only counts until the game closes. Keep() writes it down later. */
 	void Set(FName Key, int32 To, UWorld* World, bool bKeep = true);
-	/** Several at once, so the picture only changes one time. */
-	void SetAll(const TMap<FName, int32>& To, UWorld* World, bool bKeep);
+	/** Until the player says yes, even a save retry must write the old picture. */
+	void TryPicture(const TMap<FName, int32>& To);
+	void FinishPicture(bool bKeep, UWorld* World);
+	/** Read Alt+Enter or a window resize before opening the menu. */
+	void ReadWindow();
+	/** The size shown in borderless is always the desktop size. */
+	int32 DisplaySize(int32 Mode, int32 Size) const;
 	void Keep() { Save(); }
 	/** Hints that come only once on this computer. They stay in the same file. */
 	bool WasTold(const TCHAR* Hint) const;
@@ -71,36 +85,56 @@ public:
 	void Start(UWorld* World);
 	/** Again after anything that builds the world or the car anew. */
 	void Apply(UWorld* World);
+	/** A robot recording needs the same mix without changing the picture or controls. */
+	void ApplySound(UWorld* World) const;
 
 	// ---- buttons
-	FKey KeyOf(EAct A, bool bPad) const { return Keys[(int32)A][bPad ? 1 : 0]; }
-	/** Which action has it already. Count when nobody does. */
-	EAct Holder(const FKey& K, bool bPad) const;
-	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || (bPad && (A == EAct::Left || A == EAct::Right)); }
-	/** Whether an action does anything in a race. Building, waves, tricks, throwing and the other cameras only exist in a round, so those may share a button with the race. */
-	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Camera && A != EAct::Watch && A != EAct::Count; }
-	/** Buttons the race has for itself. The one list for the main menu, the race's own settings and the race. */
-	struct FRaceButton { const TCHAR* Name; Sign::FKeyName Shown; TArray<FKey> Keys; };
-	static const TArray<FRaceButton>& RaceButtons();
-	static const FRaceButton* RaceButton(const FKey& K) { return RaceButtons().FindByPredicate([&K](const FRaceButton& B) { return B.Keys.Contains(K); }); }
+	// Keep the original two column numbers for saved settings and focus IDs.
+	static constexpr int32 Keyboard = 0, Pad = 1, Mouse = 2, Devices = 3;
+	FKey KeyOf(EAct A, int32 Device) const { return Keys[(int32)A][Device]; }
+	bool Uses(EAct A, const FKey& K) const { return K.IsValid() && K == KeyOf(A, DeviceOf(K)); }
+	static int32 DeviceOf(const FKey& K) { return K.IsGamepadKey() ? Pad : K.IsMouseButton() ? Mouse : Keyboard; }
+	EAct Holder(const FKey& K, bool bPad, bool bRace = false) const;
+	static bool IsFixed(EAct A, int32 Device);
+	static bool Optional(EAct A, int32 Device) { return Device == Mouse || !Standard(A,Device).IsValid(); }
+	static bool InRace(EAct A);
+	static EButtonGroup GroupOf(EAct A);
+	static FKey Standard(EAct A, int32 Device);
+	/** Validate both sides of a swap before asking the player. */
+	bool CanBind(EAct A, int32 Device, const FKey& K, EAct& Had, FString& Why) const;
+	void Bind(EAct A, int32 Device, const FKey& K);
+	/** Map a physical button back to the page command. Capture always sees the raw button. */
+	FKey PageKey(const FKey& K, EButtonGroup Context = EButtonGroup::Menus) const;
+	bool RightSteer() const { return KeyOf(EAct::Left, Pad) == EKeys::Gamepad_RightX || KeyOf(EAct::Right, Pad) == EKeys::Gamepad_RightX; }
+	FKey LookX() const { return RightSteer() ? EKeys::Gamepad_LeftX : EKeys::Gamepad_RightX; }
+	FKey LookY() const { return RightSteer() ? EKeys::Gamepad_LeftY : EKeys::Gamepad_RightY; }
+	static EPadStyle Style();
+	static inline EPadStyle ActiveStyle = EPadStyle::Xbox;
+	static FString PadLabel(const FString& Name);
+	FString Shortcut(EAct A, bool bPad) const;
+	Sign::FKeyName PickHint(int32 Index) const;
+	Sign::FKeyName FirstResult() const { return { Hint(EAct::Result1).Key, Hint(KeyOf(EAct::Result1, Pad).IsValid() ? EAct::Result1 : EAct::Accept).Pad }; }
+	FString Caption(EAct A, bool bPad) const { return bPad ? PadLabel(Shown[(int32)A][1]) : Shown[(int32)A][0]; }
 	/**
 	 * Keys and buttons that mean something of their own on every page, in every question and in the building view: they choose, step, go back or pick a card.
 	 * There they do only that. An action the player put on one of them works while driving, and a page never shows it for anything else.
 	 */
 	static bool IsPageKey(const FKey& K);
 	/** What to paint for an action that can also be pressed on a page. When its key belongs to the page, the page's own way is shown instead. */
-	Sign::FKeyName HintOnPage(EAct A, const Sign::FKeyName& Instead) const { const Sign::FKeyName H = Hint(A); return { IsPageKey(KeyOf(A, false)) ? Instead.Key : H.Key, IsPageKey(KeyOf(A, true)) ? Instead.Pad : H.Pad }; }
+	Sign::FKeyName HintOnPage(EAct A, const Sign::FKeyName& Instead) const { const Sign::FKeyName H = Hint(A); return { IsPageKey(KeyOf(A, false)) || PageKey(KeyOf(A,false), EButtonGroup::Towers) != KeyOf(A,false) ? Instead.Key : H.Key,
+			IsPageKey(KeyOf(A, true)) || PageKey(KeyOf(A,true), EButtonGroup::Towers) != KeyOf(A,true) ? Instead.Pad : H.Pad }; }
 	static const TCHAR* NameOf(EAct A);
 	static const TCHAR* IdOf(EAct A);
 	/** A nudge of a stick, which arrives like a button but can't be held on to. */
 	static bool IsStick(const FKey& K);
-	/** Gives the button to an action. If another one had it, that one gets the old button. */
-	void Bind(EAct A, bool bPad, const FKey& K);
+	/** System shortcuts and the mouse wheel cannot act like held driving keys. */
+	static bool Reserved(const FKey& K);
 	/** What to paint on a key cap. Follows the player's own buttons. */
 	Sign::FKeyName Hint(EAct A) const;
 	static FString Label(const FKey& K);
 
 	static inline FLiveSettings Live;
+	static inline EPadStyle PadChoice = EPadStyle::Auto;
 	/** Goes up when a button changes, so the car can listen for the new one. */
 	int32 KeyChanges = 0;
 
@@ -111,7 +145,7 @@ private:
 	void Save();
 	void DefaultKeys();
 	/** Without the screen, only the quality and the render size count, and Unreal keeps its own window, resolution, V-Sync and frame limit. */
-	void ApplyPicture(bool bScreen = true);
+	void ApplyPicture(bool bScreen = true, bool bWindow = true);
 	void FirstQuality();
 	/** Uses the quality that was picked for this computer, and "reset" leads back to it from now on. */
 	void TakePick(const FFirstStart::FPick& P);
@@ -119,8 +153,10 @@ private:
 	void Labels();
 
 	TArray<FSettingPage> All;
-	TMap<FName, int32> Values;
-	FKey Keys[(int32)EAct::Count][2];
+	TMap<FName, int32> Values, Preview;
+	bool bStarted = false;
+	FKey Keys[(int32)EAct::Count][Devices];
+	void LoadButtons();
 	FString Shown[(int32)EAct::Count][2];
 	FSafeFile File;
 	TSharedPtr<FJsonObject> Raw;

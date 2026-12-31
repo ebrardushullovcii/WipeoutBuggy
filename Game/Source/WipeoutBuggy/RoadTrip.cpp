@@ -93,7 +93,6 @@ void ARoadTrip::BeginPlay()
 	Dice.Initialize(RoundSeed);
 	Land = MakeShared<FEndlessLand>(RoundSeed, MoveTemp(Zones));
 	Ground = FTripGround::Make(*this, Land);
-	Heights.Bind(GetWorld());
 	Setup.Car = FTripMeta::Car();
 	Setup.Driver = FTripMeta::Driver();
 	// Take the player's car and driver. A fresh engine and no garage bonuses on every trip.

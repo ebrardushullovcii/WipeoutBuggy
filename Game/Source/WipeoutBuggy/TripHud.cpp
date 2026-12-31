@@ -212,8 +212,8 @@ private:
 		if (bAll) On({ 0.f, .5f }, 0.f, 1.f, [&](const FPainter& Q) { Rules(Q, R); });
 
 		// What stands in the world and where to find it, exactly like in a round
-		if (EdgeGuide::bFollowCamera && S.NoteLow > 0.f) S.ChestTagBoxes.Add(FBox2f(FVector2f(0, 0), FVector2f(S.NoteRight + 8.f, S.NoteLow + 8.f)));
-		if (EdgeGuide::bFollowCamera) S.ChestTagBoxes.Append(S.SignsCovered);
+		if (S.NoteLow > 0.f) S.ChestTagBoxes.Add(FBox2f(FVector2f(0, 0), FVector2f(S.NoteRight + 8.f, S.NoteLow + 8.f)));
+		S.ChestTagBoxes.Append(S.SignsCovered);
 		if (!FSpeedLab::bHideHudChests) S.CarrierTags(P);
 		S.MostChestTags = R.BossId ? 0 : TripSettings::ChestTags;
 		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) S.ChestTags(P);

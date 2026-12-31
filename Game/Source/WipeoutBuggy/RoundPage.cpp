@@ -1,5 +1,6 @@
 // The round's page of the F1 menu, and its lines on the sound page.
 #include "BuggyPawn.h"
+#include "BossMoves.h"
 #include "BuildFraming.h"
 #include "Crowd.h"
 #include "GameData.h"
@@ -114,6 +115,7 @@ namespace RoundPage
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) RoundClock::SendHome(*R->Crowd()); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
+		P.Switch(TEXT("Bosses arrive on time even in a full crowd"), "BossOnTime", [] { return FBossMoves::bOnTime; }, [](bool b) { FBossMoves::bOnTime = b; }).Starts(1);
 		P.Switch(TEXT("The final boss ends the round, where the maps table says so"), "BossEndsRound", [] { return ARoundGame::bBossEndsRound; }, [](bool b) { ARoundGame::bBossEndsRound = b; }).Starts(1);
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("30, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
 		// How many kinds of towers come along. The picking screen follows at once, a running round keeps what it has.
@@ -133,6 +135,8 @@ namespace RoundPage
 		P.Action(TEXT("500 XP"), [G] { if (ARoundGame* R = G()) R->Xp += 500; }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("You have %d"), R ? R->Xp : 0); });
 		P.Number(TEXT("Surfers' speed"), TEXT("%"), "SurferSpeed", 10, 0, 400, 0, [] { return ACrowd::SpeedScale * 100.0; }, [](double V) { ACrowd::SpeedScale = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Everybody hits the car when it's close"), "AllHitCar", [] { return ACrowd::bAllHitCar; }, [](bool b) { ACrowd::bAllHitCar = b; });
+		P.Switch(TEXT("Kite surfers dive at the car"), "KiteDives", [] { return ACrowd::bKiteDives; }, [](bool b) { ACrowd::bKiteDives = b; }).Starts(1);
+		P.Number(TEXT("Kite dive warning"), TEXT("s"), "KiteWarning", .05, .4, 1.1, 2, [] { return ACrowd::KiteWarning; }, [](double V) { ACrowd::KiteWarning = V; }).Starts(.7);
 		P.Number(TEXT("How hard surfers hit the car"), TEXT("%"), "CarHitPower", 10, 0, 400, 0, [] { return ACrowd::CarHitPower * 100.0; }, [](double V) { ACrowd::CarHitPower = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Fast driving flattens small surfers"), "FlattenSmall", [] { return ACrowd::bFlattenSmall; }, [](bool b) { ACrowd::bFlattenSmall = b; });
 		P.Number(TEXT("Hits on the monster truck while it's fast"), TEXT("%"), "CrusherHits", 10, 0, 200, 0, [] { return ACrowd::CrusherHits * 100.0; }, [](double V) { ACrowd::CrusherHits = V / 100.0; }).Starts(50);
@@ -140,12 +144,9 @@ namespace RoundPage
 		P.Number(TEXT("Geese run at most, compared with your car"), TEXT("%"), "GoosePace", 5, 20, 200, 0, [] { return ACrowd::GoosePace * 100.0; }, [](double V) { ACrowd::GoosePace = V / 100.0; }).Starts(85);
 		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100).Looks();
 		P.Switch(TEXT("Lit road for the tower you choose"), "ReachShown", [] { return SRoundScreens::bReachShown; }, [](bool b) { SRoundScreens::bReachShown = b; }).Looks();
-		P.Switch(TEXT("Lines where surfers will walk, while building"), "TrailsShown", [] { return SRoundScreens::bTrailsShown; }, [](bool b) { SRoundScreens::bTrailsShown = b; }).Starts(0).Looks();
-		P.Number(TEXT("Old arrows: boss from this far on"), TEXT("m"), "WarnFrom", 10, 0, 300, 0, [] { return SRoundScreens::WarnFrom; }, [](double V) { SRoundScreens::WarnFrom = V; }).Starts(60).Looks();
 		P.Switch(TEXT("Bosses in the preview"), "BossShown", [] { return SRoundScreens::bBossShown; }, [](bool b) { SRoundScreens::bBossShown = b; }).Looks();
 		P.Switch(TEXT("Two lines after every wave"), "StoryShown", [] { return SRoundScreens::bStoryShown; }, [](bool b) { SRoundScreens::bStoryShown = b; }).Looks();
 		P.Switch(TEXT("Roads under the pictures before a wave"), "RoadsShown", [] { return SRoundScreens::bRoadsShown; }, [](bool b) { SRoundScreens::bRoadsShown = b; }).Looks();
-		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; }).Looks();
 		P.Number(TEXT("Calls stay longer for each letter past 20"), TEXT("s"), "CallPerLetter", .01, 0, .2, 2, [] { return SRoundScreens::CallPerLetter; }, [](double V) { SRoundScreens::CallPerLetter = V; }).Starts(.05).Looks();
 		P.Number(TEXT("The waiting sign breaks a long wave line in two below this letter size"), TEXT("px"), "WaveLineTwo", 1, 0, 26, 0, [] { return SRoundScreens::WaveLineTwo; }, [](double V) { SRoundScreens::WaveLineTwo = V; }).Starts(20).Looks();
 		P.Switch(TEXT("Keep gamepad focus when a menu opens until the mouse moves"), "KeepPadFocus", [] { return FMenuPointer::bKeepPadFocus; }, [](bool b) { FMenuPointer::bKeepPadFocus = b; }).Starts(1).Looks();

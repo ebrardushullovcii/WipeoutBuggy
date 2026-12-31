@@ -21,7 +21,6 @@ class ARoundGame;
  * -Quick                              draws nothing but the pictures it keeps, and waits for a hit in every second one: all weapons in minutes on a computer without a graphics card
  * -FilmFrom=4                         only the driver's view, every frame from this second on, to make a film of it. Needs -benchmark -UseFixedTimeStep -FPS=15
  * -TowerTornadoes=3                   so many tornadoes from towers stand on the road ahead, and the car drives close past them. They do no damage
- * -TowerJets=1                         with it: how strong their clear jets are, as ViewTowerTwisters in rules.csv. 0 is the single spinning piece
  * -React=Popsicle                     sets off this reaction of endless near the car every four seconds. Names as in EndlessReactions.cpp
  * -MergedTower=SlushieMachine         builds the two towers of this merge ahead of the car and merges them
  * -FirstWave                          starts the first wave, for signs that only come in a fight

@@ -36,7 +36,6 @@ namespace PhonyPage
 		P.Number(TEXT("Health of the bag"), TEXT("%"), "PhonyBagHealth", 25, 25, 400, 0, [] { return FPhony::BagHealth; }, [](double V) { FPhony::BagHealth = float(V); }).Starts(100);
 		P.Number(TEXT("Longest time a bag lies there"), TEXT("s"), "PhonyBagSec", 1, 3, 30, 0, [] { return FPhony::BagSeconds; }, [](double V) { FPhony::BagSeconds = float(V); }).Starts(12);
 		P.Number(TEXT("Smallest crowd he throws at"), TEXT(""), "PhonyBagLeast", 1, 1, 20, 0, [] { return FPhony::BagLeast; }, [](double V) { FPhony::BagLeast = FMath::RoundToInt(V); }).Starts(4);
-		P.Switch(TEXT("Only one bag on the whole map"), "PhonyOneBag", [] { return FPhony::bOnlyOneBag; }, [](bool b) { FPhony::bOnlyOneBag = b; });
 		P.Choice(TEXT("Car hunters fall for it"), "PhonyHunters", [] { return TArray<FString>{ TEXT("Never"), TEXT("From Superstar 4"), TEXT("Always") }; }, [] { return FPhony::CarHunters; }, [](int32 I) { FPhony::CarHunters = I; }).Starts(1);
 		P.Number(TEXT("How far he fools surfers himself"), TEXT("m"), "PhonyLureRange", 5, 20, 150, 0, [] { return FPhony::LureRange; }, [](double V) { FPhony::LureRange = float(V); }).Starts(75);
 		P.Number(TEXT("Rest before somebody is fooled again"), TEXT("s"), "PhonyRest", 1, 0, 30, 0, [] { return FPhony::RestSeconds; }, [](double V) { FPhony::RestSeconds = float(V); }).Starts(12);

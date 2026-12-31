@@ -1,4 +1,5 @@
 #include "Dustin.h"
+#include "MapKeep.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -447,13 +448,38 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 
 // ---------------------------------------------------------------- the saved round
 
+void FDustin::KeepVisit(FMapKeep& K)
+{
+	int32 Phase = int32(State);
+	K(TEXT("phase"), Phase, int32(EState::Falls), int32(EState::Flies));
+	if (K.Reads()) State = EState(Phase);
+	K(TEXT("age"), Age, 0.f); K(TEXT("left"), Left); K(TEXT("yaw"), Yaw);
+	K(TEXT("pos"), Pos); K(TEXT("go"), Go); K(TEXT("turned"), Turned); K(TEXT("flewAt"), FlewAt);
+	K(TEXT("flowAge"), FlowAge, 0.f); K(TEXT("got"), Got, 0.f); K(TEXT("start"), FlowStart, 1, 65536);
+	K(TEXT("bump"), Bump, 0.f, 1.f); K(TEXT("soundRest"), SoundRest);
+	K.List(TEXT("flow"), Flow, [](FMapKeep& One, FFlow& F)
+	{
+		if (One.Reads()) F.From = F.At = FVector::ZeroVector;
+		One(TEXT("from"), F.From); One(TEXT("at"), F.At); One(TEXT("xp"), F.Xp, 0.f, 1e6f);
+		One(TEXT("wait"), F.Wait); One(TEXT("seconds"), F.Seconds, .001f, 60.f); One(TEXT("turn"), F.Turn);
+	}, 65536);
+}
+
 void FDustin::Save(FJsonObject& Into) const
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
 	O->SetNumberField(TEXT("lastWave"), LastWave); O->SetNumberField(TEXT("rolled"), Rolled);
 	O->SetNumberField(TEXT("dice"), Dice.GetCurrentSeed());
 	Put(*O, TEXT("comesIn"), ComesIn);
-	// What is on its way to him right now is as good as in.
+	if (State != EState::Away && State != EState::Shows)
+	{
+		const auto Visit = MakeShared<FJsonObject>();
+		FMapKeep Write(Visit, false);
+		FDustin Copy = *this;
+		Copy.KeepVisit(Write);
+		O->SetObjectField(TEXT("visit"), Visit);
+	}
+	// Earlier readers still pay the outstanding XP immediately.
 	float Owed = 0.f;
 	if (IsSucking()) for (const FFlow& F : Flow) Owed += F.Xp;
 	if (Owed > 0.f) Put(*O, TEXT("owed"), Owed);
@@ -480,7 +506,6 @@ void FDustin::Load(ARoundGame& Game, const FJsonObject& From)
 	ComesIn = O.HasField(TEXT("comesIn")) ? float(Read(O, TEXT("comesIn"), -1., 60.)) : -1.f;
 	if (double V = 0.0; O.TryGetNumberField(TEXT("dice"), V) && FMath::IsFinite(V))
 		Dice.Initialize((int32)FMath::RoundToInt64(FMath::Clamp(V, double(MIN_int32), double(MAX_int32))));
-	if (const float Owed = float(Read(O, TEXT("owed"), 0., 100000.)); Owed > 0.f) Game.TakeStars(Owed, 0);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (O.TryGetArrayField(TEXT("faded"), List)) for (const TSharedPtr<FJsonValue>& V : *List)
 	{
@@ -488,6 +513,14 @@ void FDustin::Load(ARoundGame& Game, const FJsonObject& From)
 		if (Gone.Num() >= MostPlaces || !V.IsValid() || !V->TryGetObject(One) || !One) continue;
 		Gone.Add({ FVector(Read(**One, TEXT("x"), -Far, Far), Read(**One, TEXT("y"), -Far, Far), Read(**One, TEXT("z"), -Far, Far)), float(Read(**One, TEXT("xp"), 0., 100000.)), FMath::RoundToInt32(Read(**One, TEXT("n"), 1., 10000.)) });
 	}
+	const TSharedPtr<FJsonObject>* Visit = nullptr;
+	if (O.TryGetObjectField(TEXT("visit"), Visit) && *Visit && (*Visit)->HasField(TEXT("phase")) && (*Visit)->HasField(TEXT("flow")))
+	{
+		FMapKeep LoadVisit(Visit->ToSharedRef(), true);
+		KeepVisit(LoadVisit);
+		return;
+	}
+	if (const float Owed = float(Read(O, TEXT("owed"), 0., 100000.)); Owed > 0.f) Game.TakeStars(Owed, 0);
 	if (!O.HasField(TEXT("left"))) return;
 	Pos = FVector(Read(O, TEXT("x"), -Far, Far), Read(O, TEXT("y"), -Far, Far), Read(O, TEXT("z"), -Far, Far));
 	Left = float(Read(O, TEXT("left"), 1., 1000.));

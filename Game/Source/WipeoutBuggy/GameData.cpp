@@ -89,47 +89,6 @@ bool FGameData::Reload()
 	return true;
 }
 
-void FGameData::UseOldNumbers(bool bOld)
-{
-	bOldNumbers = bOld;
-	if (!LoadedData) return; // the first Load() asks for itself
-	FGameData Fresh;
-	if (Fresh.Load(Folder())) { LoadedData->TakeOver(Fresh); FKeptNumbers::Changed(); }
-}
-
-void FGameData::PutBack(const FString& From)
-{
-	TArray<FString> Lines;
-	if (!FFileHelper::LoadFileToStringArray(Lines, *(From / TEXT("balance_before.csv"))) || Lines.Num() < 2) return;
-	const TArray<FString> Head = Split(Lines[0]);
-	const int32 InTable = Head.Find(TEXT("Table")), InRow = Head.Find(TEXT("Row")), InColumn = Head.Find(TEXT("Column")), Was = Head.Find(TEXT("Before"));
-	if (InTable == INDEX_NONE || InRow == INDEX_NONE || InColumn == INDEX_NONE || Was == INDEX_NONE) return;
-	for (int32 i = 1; i < Lines.Num(); ++i)
-	{
-		const TArray<FString> Cells = Split(Lines[i]);
-		if (Cells.Num() < Head.Num()) continue;
-		FDataTableFile* T = Files.Find(FName(*Cells[InTable]));
-		const int32* Row = T ? T->ByName.Find(FName(*Cells[InRow])) : nullptr;
-		const int32* Column = T ? T->Columns.Find(FName(*Cells[InColumn])) : nullptr;
-		if (Row && Column && T->Rows[*Row].Cells.IsValidIndex(*Column)) T->Rows[*Row].Cells[*Column] = Cells[Was];
-	}
-}
-
-void FGameData::TakeOver(const FGameData& Fresh)
-{
-	Rules = Fresh.Rules; // F1 also needs the cached rules to follow the selected balance table.
-	for (TPair<FName, FDataTableFile>& F : Files)
-		if (const FDataTableFile* N = Fresh.Files.Find(F.Key); N && N->Rows.Num() == F.Value.Rows.Num())
-			for (int32 i = 0; i < N->Rows.Num(); ++i) F.Value.Rows[i].Cells = N->Rows[i].Cells;
-	for (TPair<FName, FEnemyInfo>& E : Enemies) if (const FEnemyInfo* N = Fresh.Enemies.Find(E.Key)) E.Value = *N;
-	for (TPair<FName, FTowerInfo>& T : Towers) if (const FTowerInfo* N = Fresh.Towers.Find(T.Key)) T.Value = *N;
-	for (TPair<FName, FDifficultyInfo>& D : Difficulties) if (const FDifficultyInfo* N = Fresh.Difficulties.Find(D.Key)) D.Value = *N;
-	for (TPair<FName, TArray<FWeaponLevelInfo>>& W : WeaponLevels)
-		if (const TArray<FWeaponLevelInfo>* N = Fresh.WeaponLevels.Find(W.Key); N && N->Num() == W.Value.Num())
-			for (int32 i = 0; i < N->Num(); ++i) W.Value[i] = (*N)[i];
-	TowerStatRows = Fresh.TowerStatRows;
-}
-
 bool FGameData::Load(const FString& From)
 {
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("endless"), TEXT("reactions"), TEXT("leaves"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
@@ -158,7 +117,6 @@ bool FGameData::Load(const FString& From)
 	}
 	// Rows point at their file's columns, which have settled now.
 	for (TPair<FName, FDataTableFile>& F : Files) for (FDataRow& R : F.Value.Rows) R.Columns = &F.Value.Columns;
-	if (bOldNumbers) PutBack(From);
 
 	Rules.Reset(); // read once, because the crowd asks for them hundreds of times a frame
 	if (const FDataTableFile* T = Files.Find("rules")) for (const FDataRow& R : T->Rows) Rules.Add(FName(*R.Cells[0]), R.Num("Value"));
@@ -276,7 +234,7 @@ TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) 
 			const FString& Op = R.Text("Op");
 			if (Op == TEXT("Set"))
 			{
-				if (bUpgrades && bBetterUpgradeWins)
+				if (bUpgrades)
 				{
 					// An upgrade that sets a number gives way to an earlier one that took it further the same way.
 					// Earlier means the other path or a lower tier. Whatever goes the other way is a switch and counts as before:
@@ -349,7 +307,7 @@ FCarInfo FGameData::Car(FName Name, const TMap<FName, int32>& Levels) const
 	FCarInfo C;
 	const FDataRow* R = Table("cars").Find(Name);
 	if (!R) return C;
-	for (const TPair<FName, int32>& Column : *R->Columns) if (R->Cells.IsValidIndex(Column.Value) && R->Cells[Column.Value].IsNumeric()) C.Stats.Add(Column.Key, R->Num(Column.Key) * FCarStart::OldBoost(Column.Key, 0));
+	for (const TPair<FName, int32>& Column : *R->Columns) if (R->Cells.IsValidIndex(Column.Value) && R->Cells[Column.Value].IsNumeric()) C.Stats.Add(Column.Key, R->Num(Column.Key));
 	// Every owned level replaces the number before it. The table lists levels in order.
 	const bool bUsual = FCarStart::IsUsual();
 	const TMap<FName, float> New = bUsual ? TMap<FName, float>() : C.Stats;
@@ -357,7 +315,7 @@ FCarInfo FGameData::Car(FName Name, const TMap<FName, int32>& Levels) const
 	for (const FDataRow& L : Table("garage_stats").Rows)
 	{
 		if (L.Name("Car") != Name) continue;
-		if (L.Int("Level") <= Levels.FindRef(L.Name("Part"))) C.Stats.Add(L.Name("Stat"), L.Num("Value") * FCarStart::OldBoost(L.Name("Stat"), L.Int("Level")));
+		if (L.Int("Level") <= Levels.FindRef(L.Name("Part"))) C.Stats.Add(L.Name("Stat"), L.Num("Value"));
 		if (!bUsual && L.Int("Level") <= FCarStart::SameFrom(L.Name("Part"))) Later.Add(L.Name("Stat"), L.Num("Value"));
 	}
 	if (!bUsual) FCarStart::Change(C.Stats, New, Later);

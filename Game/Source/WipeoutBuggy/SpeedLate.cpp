@@ -13,7 +13,6 @@
 #include "RoadMap.h"
 #include "RoundController.h"
 #include "RoundGame.h"
-#include "ShipRest.h"
 #include "SpeedCam.h"
 #include "TowerActor.h"
 
@@ -45,8 +44,6 @@ namespace SpeedLateLocal
 	static FName Boss;
 	/** For the notes: how many stood around the car, looked at once a frame, and whether the map's big event ran. */
 	static double PackedSum = 0.0, AskedSum = 0.0;
-	/** What FShipRest had counted when the scene began. */
-	static int32 ShipPictures = 0, ShipSent = 0;
 	static int32 Looks = 0, EventStarts = 0;
 
 	static void ReadWave(const ARoundGame& Round)
@@ -155,7 +152,6 @@ void FSpeedLate::Build(const ASpeedTest::FSceneInfo& Scene, ARoundGame& Round)
 {
 	using namespace SpeedLateLocal;
 	PackedSum = AskedSum = 0.0; Looks = EventStarts = 0;
-	ShipPictures = FShipRest::AllPictures; ShipSent = FShipRest::AllSent;
 	Boss = Scene.Boss;
 	ReadWave(Round);
 	if (Round.Map().Roads.IsEmpty()) return;
@@ -246,7 +242,6 @@ void FSpeedLate::TopUp(const ASpeedTest::FSceneInfo& Scene, ARoundGame& Round, F
 FString FSpeedLate::Notes()
 {
 	using namespace SpeedLateLocal;
-	const int32 Drawn = FShipRest::AllPictures - ShipPictures;
-	return FString::Printf(TEXT("\"around_car\":%.0f,\"event_starts\":%d,\"boss\":\"%s\",\"kinds\":%d,\"numbers_asked\":%.1f,\"loose_things_sent\":%.3f"), Looks ? PackedSum / Looks : 0.0, EventStarts, *Boss.ToString(), Mix.Who.Num(),
-		Looks ? AskedSum / Looks : 0.0, Drawn > 0 ? double(FShipRest::AllSent - ShipSent) / Drawn : -1.0);
+	return FString::Printf(TEXT("\"around_car\":%.0f,\"event_starts\":%d,\"boss\":\"%s\",\"kinds\":%d,\"numbers_asked\":%.1f"), Looks ? PackedSum / Looks : 0.0, EventStarts, *Boss.ToString(), Mix.Who.Num(),
+		Looks ? AskedSum / Looks : 0.0);
 }

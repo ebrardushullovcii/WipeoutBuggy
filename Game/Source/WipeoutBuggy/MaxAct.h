@@ -21,8 +21,8 @@ struct FMax
 	static inline float BandHigh = 100.f, BandWide = 100.f;
 	/** Live F1 switch: draw all Max Volume sweatbands in 2 shared instanced pools instead of 2 shadow-casting components per tower. */
 	static inline bool bInstanceBands = true;
-	/** Boosts add up instead of only the best one counting. Lines to everybody he reaches. */
-	static inline bool bAdd = false, bLines = false;
+	/** Lines to everybody he reaches. */
+	static inline bool bLines = false;
 	/** Once, as soon as the fight goes on: throw me a tape, turn all the way up, everybody listens to a tape, the next sheet on his flip chart. */
 	static inline bool bThrow = false, bLoud = false, bEverybody = false, bTurn = false;
 

@@ -10,7 +10,7 @@
 class FTitleCar
 {
 public:
-	/** False if its pictures aren't there or F1 wants the old one. Then the title draws the still picture. */
+	/** False if its pictures aren't there. Then the title draws the still picture. */
 	static bool Ready();
 	/** Take one picture per chosen pair and angle, never render a second world view every frame. */
 	void Prepare(class UWorld* World, FName Car, FName Driver, bool bSide);
@@ -24,7 +24,7 @@ public:
 	void Paint(Sign::FPainter& P, FVector2f Pic, float Z, float Go, const TCHAR* Vehicle) const;
 
 	// F1, page "Title screen"
-	static inline bool bAlive = true, bTryHonk = false;
+	static inline bool bTryHonk = false;
 	static inline float Speed = 1.f, HonkHeight = .66f, HonkSplash = 1.5f;
 
 private:

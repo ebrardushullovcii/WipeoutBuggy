@@ -2,10 +2,12 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/MeshComponent.h"
 #include "ContentStreaming.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/Actor.h"
 #include "HAL/PlatformTime.h"
 #include "MaterialShared.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/App.h"
 
 namespace
@@ -57,6 +59,26 @@ void FFirstLook::Wear(const AActor& Who, float Seconds)
 		Streamer.UpdateIndividualRenderAsset(T);
 	}
 	if (LastSmall) UE_LOG(LogTemp, Display, TEXT("First look: %s wears %d pictures, and asked for %d of them at full size"), *Who.GetName(), All.Num(), LastSmall);
+}
+
+void FFirstLook::Wear(const UStaticMesh& Model, float Seconds)
+{
+	if (!bOn || !FApp::CanEverRender() || !IStreamingManager::Get().IsStreamingEnabled()) return;
+	IRenderAssetStreamingManager& Streamer = IStreamingManager::Get().GetRenderAssetStreamingManager();
+	TArray<UTexture*> Used;
+	for (const FStaticMaterial& Slot : Model.GetStaticMaterials())
+	{
+		if (!Slot.MaterialInterface) continue;
+		Used.Reset();
+		Slot.MaterialInterface->GetUsedTextures(Used, GetCurrentMaterialQualityLevelChecked());
+		for (UTexture* Any : Used)
+		{
+			UTexture2D* T = Cast<UTexture2D>(Any);
+			if (!T || T->NeverStream) continue;
+			T->SetForceMipLevelsToBeResident(Seconds);
+			if (!T->IsFullyStreamedIn()) Streamer.UpdateIndividualRenderAsset(T);
+		}
+	}
 }
 
 double FFirstLook::Behind(const FString& Where)

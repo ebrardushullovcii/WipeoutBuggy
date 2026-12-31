@@ -33,9 +33,9 @@ Since 28 December everything about waves is one small plate under the wave's cou
 - **Few words, big enough to read while driving:** a plate shows only the first sentence about a newcomer. A boss keeps his whole tip, because it says how to beat him. The rest is behind Tab.
 - **The whole preview is where there's time:** behind Tab, before the first drive, on the building view's own board, and on the pause page under "What's coming".
 - **Calls after a trick are smaller** (70%), and "8 riders ahead!" is at the lower edge instead of behind the car.
-- F1, page **Signs**, switches back to the old place and size, changes how big the plate is and shows every kind of message.
+- F1, page **Signs**, changes how big the plate is and shows every kind of message.
 
-The code is in `WaveNotes.cpp`. `-MenuTest=wavesigns` drives through the end of a wave and the start of the next and takes pictures, with `-WaveNotes=old` for the signs from before.
+The code is in `WaveNotes.cpp`. `-MenuTest=wavesigns` drives through the end of a wave and the start of the next and takes pictures.
 
 ## In a round
 

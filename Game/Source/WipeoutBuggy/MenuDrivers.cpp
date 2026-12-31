@@ -10,7 +10,6 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyTake{ TEXT("Enter"), TEXT("A") }, KeyLater{ TEXT("Esc"), TEXT("B") };
 	/** unlock_new opens its padlock here. */
 	constexpr float OpensAt = .75f, SpeaksAt = 2.6f;
 }
@@ -39,6 +38,8 @@ void SMenuScreens::Notes(FPainter& P)
 /** Somebody new wants to drive: a padlock, a silhouette, and then the whole person on the beach. */
 void SMenuScreens::Meet(FPainter& P)
 {
+	const FKeyName KeyTake = FGameSettings::Get().Hint(EAct::Accept);
+	const FKeyName KeyLater = FGameSettings::Get().Hint(EAct::Back);
 	const TArray<FName>& New = Me().NewDrivers();
 	if (New.IsEmpty()) { Open(AfterMeet); return; }
 	const FName Who = New[0];

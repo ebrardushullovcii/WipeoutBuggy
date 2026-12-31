@@ -626,7 +626,7 @@ private:
 	// ---- the whales
 
 	/** The whole whale instead of the old Flo, if her model and the ring's water are there. */
-	bool RealWhales() const { return bRealWhales && RingWater.Mesh && Arms->Art().HasModel("Whale"); }
+	bool RealWhales() const { return RingWater.Mesh && Arms->Art().HasModel("Whale"); }
 
 	/** Her middle on a leap that lasts from U = 0 to 1. She starts and ends Low under the water and gets High above it. Rise is how steep the way up is there, per U. */
 	static float LeapUp(float U, float Low, float High, float* Rise = nullptr)
@@ -957,10 +957,8 @@ private:
 		const float In = Big.Wide * (Overlap - 1.f);
 		const FVector2f Right = OnWay(Big.Front, EndSide(0) + In), Left = OnWay(Big.Front, EndSide(Spans) - In);
 		// The ends are nearly all foam, so near the camera they used to go as a whole, and left the wave's open cut behind. With the water at its foot they stay.
-		const float EndLong = 900.f * Size;
-		const auto EndFoams = [&](float FromSide, float ToSide) { return FWaveFoot::bOn ? 1.f : Foams(FromSide, ToSide); };
-		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)), NAME_None, 0.f, nullptr, EndFoams(EndSide(0) - EndLong, EndSide(0)));
-		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)), NAME_None, 0.f, nullptr, EndFoams(EndSide(Spans), EndSide(Spans) + EndLong));
+		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)), NAME_None, 0.f, nullptr, 1.f);
+		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)), NAME_None, 0.f, nullptr, 1.f);
 		if (RealWhales())
 		{
 			// While the siren howls the wave is still coming out of the ground, and nobody leaps.
@@ -993,7 +991,7 @@ private:
 	{
 		if (!FootRolls.Mesh) return;
 		const FWalkGrid& Ground = Crowd().Grid;
-		const bool bShow = Big.Stage != 0 && FWaveFoot::bOn && FWaveFoot::Foam > 0.f && Ground.IsLoaded() && Arms->Art().Has("BigWave");
+		const bool bShow = Big.Stage != 0 && FWaveFoot::Foam > 0.f && Ground.IsLoaded() && Arms->Art().Has("BigWave");
 		if (!bShow && !bRolls) return;
 		FootRolls.Begin();
 		if (bShow) PutRolls(Ground);
@@ -1105,8 +1103,6 @@ public:
 	static inline float FloSize = 2.f;
 	/** The middle of the whale's body above her belly at size 1, in cm, and how long a leap out of the ring lasts, in seconds. */
 	static constexpr float WhaleMiddle = 350.f, RingFlight = 1.1f;
-	/** F1: the whole whale leaps out of the waves. Off, the old Flo sits on them. */
-	static inline bool bRealWhales = true;
 	/** F1: size of the ring's whales when it is widest, how many there are in one ring, how high its water gets at most in metres, and the size of the Big One's whales. */
 	static inline float RingWhale = 0.65f, RingWhales = 5.f, RingHighest = 1.6f, BigWhale = 1.f;
 	/** F1: a ring sets off right now. */
@@ -1138,9 +1134,7 @@ static FTunePageMaker BigOneSizeLine(TEXT("Merge numbers"), 48, [](FTunePage& P,
 static FTunePageMaker BigOneRingLine(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&)
 {
 	P.Action(TEXT("Tsunami: a ring rolls out right now, with the Tsunami on the car"), [] { FTsunamiAct::bRingNow = true; });
-	P.Switch(TEXT("Tsunami: whole whales leap out of its waves (off: Flo sits on them, as before)"), "TsunamiRealWhales", [] { return FTsunamiAct::bRealWhales; }, [](bool b) { FTsunamiAct::bRealWhales = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the car's ring waits while the siren and the wave run"), "BigOneHoldRing", [] { return FTsunamiAct::bHoldRing; }, [](bool b) { FTsunamiAct::bHoldRing = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the foot of the wave picks everybody up and carries them to the crest"), "BigOnePickUp", [] { return FTsunamiAct::bPickUp; }, [](bool b) { FTsunamiAct::bPickUp = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the wave stays whole when it fills the picture"), "BigOneWhole", [] { return FTsunamiAct::bWhole; }, [](bool b) { FTsunamiAct::bWhole = b; }).Starts(1);
-	P.Switch(TEXT("Tsunami: water runs down the foot of its waves to the ground (off: the bare blue edge)"), "WaveFoot", [] { return FWaveFoot::bOn; }, [](bool b) { FWaveFoot::bOn = b; }).Starts(1);
 }, FTricks::Shown);

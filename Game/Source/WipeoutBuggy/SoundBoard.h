@@ -62,6 +62,9 @@ public:
 	static inline float ThinHits = .4f;
 	/** The water cannon's flood and the giant fan's storm arrive at full strength and then step back this far, in decibels, because they hide everything else for seconds. */
 	static inline float LongWaves = -3.f;
+	/** First pass of the three-second tank alarm and its quieter repeats. */
+	static inline float TankCall = 1.f, TankRepeat = .7f;
+	static inline bool bQuietResults = true;
 	/** For films made without speakers: every sound that would start, so it can be mixed in afterwards. */
 	static inline TFunction<void(const FString& File, const FVector* At, float Volume, float Pitch)> Heard;
 	// ---- for the dam's finale

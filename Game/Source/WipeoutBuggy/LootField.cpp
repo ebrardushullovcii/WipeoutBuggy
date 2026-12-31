@@ -34,11 +34,10 @@ void ALootField::Setup(ARoundGame* InRound)
 void ALootField::ReadPlaces()
 {
 	// The table says where they stand. harness/ChestTests.cpp drives a new buggy at every one of its spots.
-	// The level's own markers are where they stood before that, some of them hanging far up in the air. They still count for a map without heights in the table.
 	Places.Reset(); Hard.Reset();
 	const FDataTableFile& Table = FGameData::Get().Table("map_loot_spots");
 	const FName Here = ADriveMap::NameOf(GetWorld());
-	const bool bTable = !bOldPlaces && Table.Columns.Contains("Z") && Table.Rows.ContainsByPredicate([Here](const FDataRow& R) { return R.Name("Map") == Here; });
+	const bool bTable = Table.Columns.Contains("Z") && Table.Rows.ContainsByPredicate([Here](const FDataRow& R) { return R.Name("Map") == Here; });
 	ON_SCOPE_EXIT
 	{
 		for (FTransform& P : Places)
@@ -332,6 +331,7 @@ void ALootField::Open(bool bGold, float Luck)
 	}
 	if (Merges.IsEmpty() && !Deal()) return;
 	for (const FName N : Merges) if (!N.IsNone()) PendingPreloads.AddUnique(N);
+	++SignsChanged; // Two picks from a runaway chest need not have an unpaused frame between them.
 	bPicking = true;
 	Round->Freeze(true);
 	Round->Noise2D("LootOpen");

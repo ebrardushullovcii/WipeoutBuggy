@@ -51,6 +51,7 @@ void FBuggySim::ClearAir()
 {
 	State.AirTime = State.AirFlips = State.AirSpins = 0.f;
 	bAirborne = bTrickHeld = bBailed = false;
+	FlipBoost.bDive = false;
 	LandGrace = 0.f;
 	Landings.Reset();
 }
@@ -80,6 +81,7 @@ void FBuggySim::ResetMotion(const FVector& Vel, float SignedForward, bool bKeepS
 	EtaNormal = FVector::UpVector;
 	EtaCountdown = 0;
 	bAirborne = bTrickHeld = bHurry = bScraped = bBailed = false;
+	FlipBoost.bDive = false;
 	if (!bKeepSteering) { DriftSide = 1.f; DriftExit = 0.f; OtherWay = 0.f; DriftLean = 1.f; }
 	SpinTime = 0.f; SpinLength = 1.f; SpinTurn = 0.f;
 	WallNormal = FVector::ZeroVector; WallTime = 0.f; WallSide = 0.f;
@@ -94,6 +96,7 @@ void FBuggySim::ResetAll(bool bForRound)
 	State.Boost = 0.f;
 	State.GroundPace = 1.f;
 	State.bBoosting = false;
+	FlipBoost = FFlipBoost();
 	State.Steps = 0;
 	RumblePhase = 0.f;
 	AirGravity = 1.f;
@@ -266,6 +269,8 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	State.SteerAngle = Approach(State.SteerAngle, In.Steer * SteerMax, T.SteerResponse * (FMath::Abs(In.Steer) < 0.1f ? 1.6f : 1.f), Dt);
 
 	// ---- Boost
+	// A fresh press while pointing down commits to this half-turn only.
+	const bool bPushInAir = FlipBoost.Update(In.bBoost, !Grounded && bTrickHeld && Fwd.Z < 0.0, bHurry, BoostInFlips, bTapToDive);
 	const bool bWasBoosting = State.bBoosting;
 	State.bBoosting = In.bBoost && State.Boost > (bWasBoosting ? 0.f : 0.04f);
 	if (State.bBoosting) State.Boost = FMath::Max(State.Boost - Dt / (T.BoostSeconds + ExtraBoostSeconds), 0.f);
@@ -411,9 +416,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 				const float Share = 0.25f * ((L.bGrounded ? 1 : 0) + (Rt.bGrounded ? 1 : 0));
 				if (Share <= 0.f) continue;
 				const FVector Axle = Pos + Rot.RotateVector((Mounts[A * 2] + Mounts[A * 2 + 1]) * 0.5f);
-				// Front wheels turned into a wall the car rubs along push the nose into it, and their grip then brakes the car to walking pace.
-				const bool bAlongWall = bWallFreesWheels && WallTime > 0.f && !Wall.IsZero() && (WallNormal | Normal) < 0.5f;
-				const FVector Side = A == 0 ? R.RotateAngleAxis(bAlongWall ? 0.f : State.SteerAngle, Normal) : R;
+				const FVector Side = A == 0 ? R.RotateAngleAxis(State.SteerAngle, Normal) : R;
 				const float Slip = (Vel + (Spin ^ (Axle - Com))) | Side;
 				const float Accel = FMath::Clamp(-Slip * T.GripStiffness, -Limit, Limit);
 				const FVector Tyre = Side * (Accel * Mass * Share);
@@ -445,8 +448,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		State.bDrifting = false;
 		DriftExit = 0.f;
 		State.SlipAngle = 0.f;
-		// In a flip that is short on time it waits while the nose points down, or it would drive the car into the ground.
-		if (State.bBoosting && !(bTrickHeld && Fwd.Z < 0.0 && (BoostInFlips == 2 || (BoostInFlips == 1 && bHurry))))
+		if (State.bBoosting && bPushInAir)
 		{
 			// Like a rocket: wherever the nose points, up to the same top speed as on the ground. Even a heavy car has to beat gravity.
 			const float Push = FMath::Max(T.BoostAccel, T.Gravity * 1.7f) * T.BoostAir, Climb = FMath::Max((float)Fwd.Z, 0.f);

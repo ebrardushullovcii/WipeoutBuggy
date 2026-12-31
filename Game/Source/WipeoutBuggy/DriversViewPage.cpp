@@ -1,5 +1,6 @@
 #include "Arsenal.h"
 #include "FxField.h"
+#include "DrivingEffects.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TuneMenu.h"
@@ -62,6 +63,12 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	// The first two keep their places, because the menu saves the number.
 	P.Choice(TEXT("Weapons while driving"), "ViewCalm", [] { return TArray<FString>{ TEXT("Small at first, huge at the end"), TEXT("As they were on 23 December"), TEXT("The first calm version: only smaller") }; },
 		[] { return !FCalmView::bOn ? 1 : FCalmView::bGrows ? 0 : 2; }, [](int32 I) { FCalmView::bOn = I != 1; FCalmView::bGrows = I != 2; }).Starts(0);
+	P.Switch(TEXT("Keep the driving line clear"), "ViewDrivingLine", [] { return FDrivingEffects::bOn; }, [](bool b) { FDrivingEffects::bOn = b; }).Starts(1);
+	P.Switch(TEXT("Thin tower beams and bolts across the driving line"), "ViewTowerBeams", [] { return FDrivingEffects::bTowerBeams; }, [](bool b) { FDrivingEffects::bTowerBeams = b; }).Starts(1);
+	P.Switch(TEXT("Thin mirror beams and washing lines over the car"), "ViewWeaponBeams", [] { return FDrivingEffects::bWeaponBeams; }, [](bool b) { FDrivingEffects::bWeaponBeams = b; }).Starts(1);
+	P.Switch(TEXT("Fade tornado spray close to the camera"), "ViewNearJets", [] { return FDrivingEffects::bNearJets; }, [](bool b) { FDrivingEffects::bNearJets = b; }).Starts(1);
+	P.Switch(TEXT("Show boss warnings over weapon rings"), "ViewBossMarks", [] { return FDrivingEffects::bWarnings; }, [](bool b) { FDrivingEffects::bWarnings = b; }).Starts(1);
+	P.Switch(TEXT("Show who hit you on the life ring"), "ViewHitSource", [] { return FDrivingEffects::bHitSource; }, [](bool b) { FDrivingEffects::bHitSource = b; }).Starts(1);
 	P.Choice(TEXT("All weapons on the car"), NAME_None, [] { return TArray<FString>{ TEXT("level 1"), TEXT("level 2"), TEXT("level 3"), TEXT("level 4"), TEXT("level 5"), TEXT("mini evolutions"), TEXT("mixed") }; }, [Me] { return AllAt(Me); }, [Me](int32 I) { SetAll(Me, I); }).Rules().Live();
 	P.Choice(TEXT("The limits below, as if the round were"), "ViewPretend", [] { return TArray<FString>{ TEXT("as far as it is"), TEXT("at the start"), TEXT("in the middle"), TEXT("at the end") }; },
 		[] { return FCalmView::Pretend < 0.f ? 0 : 1 + FMath::RoundToInt(FCalmView::Pretend * 2.f); }, [](int32 I) { FCalmView::Pretend = I < 1 ? -1.f : (I - 1) * 0.5f; }).Starts(0);
@@ -85,7 +92,6 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	Share(P, TEXT("Ghost cars, meteors and the roof tower's shots grow so much more until level 5"), "ViewBigEnd", FWeaponStage::Ends, 10, 200);
 	Share(P, TEXT("Beams and tails that show whom small and far things hit"), "ViewHitBeams", FWeaponStage::Beams, 10, 300);
 	Share(P, TEXT("Merged tornadoes without a model: thin jets, 0 is the big cloud from before"), "ViewTwisters", FWeaponStage::Twisters, 10, 300);
-	Share(P, TEXT("Tornadoes from towers as clear jets, 0 is the single spinning piece"), "ViewTowerTwisters", FWeaponStage::Funnels, 10, 300);
 	Share(P, TEXT("Weapons in the way get smaller and stay solid, and rings fade without dots. 0 is the dots from before"), "ViewSolid", FClearFight::Solid, 100, 100);
 	Share(P, TEXT("Beaten surfers, animals and the finale shrink away, 0 turns them into dots as before"), "ViewShrinkAway", FClearFight::Leaving, 100, 100);
 	Share(P, TEXT("Line on the ground where something small hits further than it looks"), "ViewMark", FCalmView::Marks, 5, 100);

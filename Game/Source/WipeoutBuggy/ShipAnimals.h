@@ -39,6 +39,29 @@ protected:
 	inline static const FMapValue PenguinCount{ TEXT("Ship"), TEXT("Penguins") }, PelicanCount{ TEXT("Ship"), TEXT("Pelicans") }, ShowDolphins{ TEXT("Ship"), TEXT("Dolphins") }, AnimalsShy{ TEXT("Ship"), TEXT("AnimalsShy") };
 	static int32 HowMany(const FMapValue& N, int32 Most) { return FMath::Clamp(FMath::RoundToInt(N.Get()), 0, Most); }
 
+	void KeepAnimals(FMapKeep& K)
+	{
+		K(TEXT("dolphinClock"), DolphinClock, 0.f); K(TEXT("startle"), bStartle);
+		K(TEXT("wantPenguins"), WantPenguins, 0, 24); K(TEXT("wantPelicans"), WantPelicans, 0, 5);
+		K.List(TEXT("penguins"), Penguins, [](FMapKeep& One, FPenguin& P)
+		{
+			if (One.Reads()) P.Home = P.At = P.To = FVector2f::ZeroVector;
+			int32 Mood = int32(P.Mood);
+			One(TEXT("mood"), Mood, 0, int32(EMood::Rises));
+			if (One.Reads()) P.Mood = EMood(Mood);
+			One(TEXT("home"), P.Home); One(TEXT("reach"), P.Reach, 0.f, 1e5f);
+			One(TEXT("at"), P.At); One(TEXT("to"), P.To); One(TEXT("vel"), P.Vel);
+			One(TEXT("yaw"), P.Yaw); One(TEXT("clock"), P.Clock, 0.f); One(TEXT("left"), P.Left);
+		}, 24);
+		K.List(TEXT("pelicans"), Pelicans, [](FMapKeep& One, FPelican& P)
+		{
+			if (One.Reads()) P.At = FVector2f::ZeroVector;
+			One(TEXT("at"), P.At); One(TEXT("yaw"), P.Yaw); One(TEXT("clock"), P.Clock, 0.f);
+			One(TEXT("rest"), P.Rest); One(TEXT("air"), P.Air, -1.f, 1.f);
+			One(TEXT("turn"), P.Turn, -1.f, 1.f); One(TEXT("way"), P.Way);
+		}, 5);
+	}
+
 	void NewAnimals()
 	{
 		Penguins.Reset(); Pelicans.Reset(); bStartle = false; DolphinClock = 0.f;

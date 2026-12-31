@@ -57,7 +57,7 @@ static FTunePageMaker DriveCameras(TEXT("Look around"), 21, [](FTunePage& P, UTu
 	const auto View = [Me]() -> const C* { const ABuggyPawn* Car = Me->Buggy(); return Car ? &Car->View : nullptr; };
 	P.Choice(TEXT("Camera (C switches while driving)"), NAME_None, [] { TArray<FString> L; for (int32 i = 0; i < (int32)EDriveCamera::Count; ++i) L.Add(C::NameOf((EDriveCamera)i)); return L; },
 		[] { return Setting(TEXT("cam")); }, [Me](int32 I) { Setting(TEXT("cam"), I, *Me); }).Starts(ComesCamera);
-	P.Switch(TEXT("Look behind right now (while driving: hold X or the mouse wheel, X on the gamepad)"), NAME_None, [] { return C::bHoldBehind; }, [](bool b) { C::bHoldBehind = b; }).Starts(0);
+	P.Switch(TEXT("Look behind right now (hold your Look behind button while driving)"), NAME_None, [] { return C::bHoldBehind; }, [](bool b) { C::bHoldBehind = b; }).Starts(0);
 	Plain(P, TEXT("Look behind: the camera sits above the car"), TEXT("m"), "BehindHigh", C::BehindHigh, 0.1, 1, 8, 1, 2.9);
 	Plain(P, TEXT("Look behind: and behind its tail"), TEXT("m"), "BehindBack", C::BehindBack, 0.1, -3, 6, 1, 0.2);
 	Plain(P, TEXT("Look behind: looks down by"), TEXT("°"), "BehindDown", C::BehindDown, 1, -10, 45, 0, 9);

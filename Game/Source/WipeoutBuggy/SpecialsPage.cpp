@@ -30,15 +30,14 @@ namespace SpecialsPage
 		Line(P, TEXT("Worried mom: extra health for each piece"), TEXT("%"), TEXT("GearHealth"), 10, 0, 300, 0, 100);
 		Line(P, TEXT("Beachcomber: XP in his sack"), TEXT(""), TEXT("SackXp"), 5, 5, 300, 0);
 		Line(P, TEXT("Melon dad: stops this far away"), TEXT("m"), TEXT("ThrowFrom"), 5, 20, 200, 0);
+		Line(P, TEXT("Melon dad: time to dodge"), TEXT("s"), TEXT("MelonFlight"), 0.1, 0.2, 5, 1);
 		Line(P, TEXT("Melon dad: how often at the car"), TEXT("%"), TEXT("MelonCarChance"), 5, 0, 100, 0, 100);
-		P.Switch(TEXT("Cardboard sneak: towers see him"), "SpecialsSeen", [] { return FSpecialEnemies::bTowersSeeSneaks; }, [](bool b) { FSpecialEnemies::bTowersSeeSneaks = b; }).Starts(0);
 		P.Action(TEXT("Cardboard sneak: expose all of them"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); const int32 N = E ? E->ExposeAll() : 0; Me->Say(N ? FString::Printf(TEXT("%d exposed"), N) : FString(TEXT("Nobody here hides behind cardboard"))); });
 		Line(P, TEXT("Cardboard sneak: how close the car exposes him"), TEXT("m"), TEXT("FoundWithin"), 0.5, 0, 20, 1);
 		Line(P, TEXT("Cardboard sneak: plays a tree when you are this close"), TEXT("m"), TEXT("FreezeWithin"), 1, 0, 60, 0);
 		Line(P, TEXT("Cardboard sneak: how long the cardboard lies there"), TEXT("s"), TEXT("BoardStays"), 1, 1, 60, 0);
 		P.Action(TEXT("Hitchhiker: the closest one jumps on now"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); if (!E || !E->JumpOnNow()) Me->Say(TEXT("No hitchhiker within 30 m, or no free place on the car")); });
 		Line(P, TEXT("Hitchhiker: how many may ride"), TEXT(""), TEXT("RidersMost"), 1, 0, 4, 0);
-		P.Switch(TEXT("Hitchhiker: also sits where she hides the road"), "SpecialsSeats", [] { return FSpecialEnemies::bSitsInTheWay; }, [](bool b) { FSpecialEnemies::bSitsInTheWay = b; }).Starts(0);
 		Line(P, TEXT("Hitchhiker: how big on the car"), TEXT("x"), TEXT("RiderSize"), 0.05, 0.3, 3, 2);
 		Line(P, TEXT("Hitchhiker: a drift this long throws her off"), TEXT("s"), TEXT("ThrowDriftSeconds"), 0.1, 0.1, 5, 1);
 		Line(P, TEXT("Hitchhiker: jumps on below"), TEXT("m/s"), TEXT("JumpBelow"), 1, 0, 60, 0);

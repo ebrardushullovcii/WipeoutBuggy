@@ -77,13 +77,8 @@ namespace TowersPage
 		{
 			ARoundGame::SnowmenHoldTry = FMath::IsNearlyEqual(float(V), InTable("Freezer_Blizzard_4_SnowmanHolds"), 0.001f) ? -1.f : float(V);
 		}).Starts(InTable("Freezer_Blizzard_4_SnowmanHolds"));
+		P.Switch(TEXT("Jumping sparks gives One huge bolt a wider flash"), "WideStormFlash", [] { return ATowerActor::bWideFlash; }, [](bool b) { ATowerActor::bWideFlash = b; }).Starts(1);
 		P.Switch(TEXT("One huge bolt stops at the first surfer"), "OverchargeSingle", [] { return FGameData::bSingleBolt; }, [](bool b) { FGameData::bSingleBolt = b; }).Starts(1);
-		P.Switch(TEXT("Upgrades never undo a better one of the other path or a lower tier"), "BetterUpgradeWins", [] { return FGameData::bBetterUpgradeWins; }, [G](bool b)
-		{
-			FGameData::bBetterUpgradeWins = b;
-			if (ARoundGame* R = G()) { for (ATowerActor* T : R->AllTowers()) if (T) T->TakeNumbers(); R->LinkTowers(); }
-		}).Starts(1);
-		P.Switch(TEXT("The round's time stays exact, also after hours"), "RoundTimeExact", [] { return ARoundGame::bExactTime; }, [](bool b) { ARoundGame::bExactTime = b; }).Starts(1);
 		static const TCHAR* const Names[6] = { TEXT("Towers: what an upgrade to tier 1 costs"), TEXT("Towers: what an upgrade to tier 2 costs"), TEXT("Towers: what an upgrade to tier 3 costs"), TEXT("Towers: what an upgrade to tier 4 costs"), TEXT("Towers: what an upgrade to tier 5 costs"), TEXT("Towers: what an upgrade to tier 6 costs") };
 		static const TCHAR* const Ids[6] = { TEXT("TierPrice1"), TEXT("TierPrice2"), TEXT("TierPrice3"), TEXT("TierPrice4"), TEXT("TierPrice5"), TEXT("TierPrice6") };
 		// The table has the same prices for every tower, so the first one speaks for all.

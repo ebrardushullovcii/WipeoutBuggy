@@ -12,8 +12,6 @@ struct FNorbert
 	static inline float Length = 100.f, Count = 100.f, Trust = 100.f;
 	/** Lines and circles where people are on a detour. */
 	static inline bool bShow = false;
-	/** The big arrow always points where your car looks. */
-	static inline bool bWithCar = false;
 	/** How fast his merry-go-round, the ring of arrows and the clocks turn, in percent. */
 	static inline float Turning = 100.f;
 	/** The move that the F1 menu plays, in the order of NorbertAct.cpp. */

@@ -38,6 +38,8 @@ float AArsenal::FloorUnder(int32 X, int32 Y, float Deck) const
 	float Found[3];
 	for (int32 i = 0; i < 3; ++i)
 	{
+		// The median is fixed if both samples agree, including two misses.
+		if (i == 2 && Found[0] != 0.f && Found[0] == Found[1]) { Found[2] = Found[0]; break; }
 		const double PX = X * 100. + Points[i].X, PY = Y * 100. + Points[i].Y;
 		Found[i] = Deck;
 		// A hillside or a rock has nothing below that anybody could stand on. Only a floor with a ceiling over it, and room between the two, is one.

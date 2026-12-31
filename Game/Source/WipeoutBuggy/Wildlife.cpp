@@ -102,7 +102,8 @@ void AWildlife::BeginPlay()
 	Sea = ASea::Get(GetWorld());
 	const ADriveMap* Here = nullptr;
 	for (TActorIterator<ADriveMap> It(GetWorld()); It && !Here; ++It) Here = *It;
-	if (!Here) return; // a race or an empty level
+	// Races also have a drive map, but no defense roads or wildlife table.
+	if (!Here || !FGameData::Get().Table("maps").Find(Here->MapName)) return;
 	Map = Here->MapName;
 	PlayMin = Here->PlayMin; PlayMax = Here->PlayMax;
 	bArt = Art.Setup(this);

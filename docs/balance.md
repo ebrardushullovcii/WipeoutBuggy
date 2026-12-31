@@ -6,9 +6,21 @@ The numbers are in [data](../data/README.md) and the simulation is in `sim`. All
 
 ## Newest: the balancing of 23 December
 
-**[balance-proposal.md](balance-proposal.md) has all of it:** about 30 towers by the end of a map, half of the work for the car, up to 700 surfers at once and rounds you can lose. The goals are in [balance-goals.md](balance-goals.md), every changed number with its old value and reason in [balance_before.csv](../data/balance_before.csv), and F1 switches between both on its page Balance.
+**[balance-proposal.md](balance-proposal.md) has all of it:** about 30 towers by the end of a map, half of the work for the car, up to 700 surfers at once and rounds you can lose. The goals are in [balance-goals.md](balance-goals.md) and every changed number with its old value and reason is in [balance_before.csv](../data/balance_before.csv).
 
 **The tables further down are from before this.** They come from the older simulation in `sim`, which is still good for quick comparisons. For whether a round can be won, the harness (`harness` folder, pull request 189) counts, because it runs the game's own code. With numbers in between it won 33 of 100 rounds on medium where `sim` said 73.
+
+## Ski and how to count round difficulty · 31 December
+
+Counted in the harness on `next` (`20726d8df`, after PRs #843 and #873, with 15° sliding and real `DefaultBuggy.ini` surfaces).
+
+- **Ski is right on its Medium goal, so `data/waves.csv` stays untouched.** On 200 fresh seeds per robot (400 Medium rounds: expert + goal builder), current `next` won **52.2 ± 4.9%** (209/400: expert 128/200 = 64.0%, goal builder 81/200 = 40.5%), right beside the 53% target (and **49.1 ± 3.7%** across all 688 Ski Medium rounds pooled). Earlier smaller samples (40/96 = 41.7% and 89/192 = 46.4%) were dragged down by seed and tower-pick luck.
+- **Paired W21–30 RubberSurfer swap (not shipped):** replacing a third of Ski's wave 21–30 `RubberSurfer`s (-162) with XP-matched `Surfer` (+244) and `SurferNoodles` (+169, net +251 bodies) cut `RubberSurfer` tank damage by 20% (193 → 154/round) and gave **54.0 ± 4.9%** (216/400, paired diff **+1.8 ± 2.7 pp**). Not needed while `next` is already at 52.2%.
+- **Hard on Ski is very tight:** only **3 of 48 (6.2 ± 6.8%)** won on `next` (expert 3/24, goal builder 0/24; 1 of 48 with the swap, -4.2 ± 5.7 pp). Worth a closer look the next time Hard is tuned.
+- **PR #843 paired check across all eight maps (1,248 rounds on the 13.7 seeds):** difficulty held steady — Medium **59.0% vs 60.5%** (453 vs 465 of 768, paired diff **-1.6 ± 3.5 pp**; Coast 67.7% vs 69.8%, -2.1 ± 10.0 pp), Hard **16.1% vs 19.8%** (-3.6 ± 6.0 pp), and Easy plus all 16 weak starts won **100%** (288/288). (PR #876's 1,216-round wave 6–9 breaking-waves count is in [numbers-13.md](numbers-13.md#growing-breaking-waves-from-wave-6-to-9).)
+- **Lesson for future round counts:**
+  - **Measuring an absolute win rate needs at least 200 seeds per robot** (400 rounds across both robots). Blocks of 48 seeds can swing 10–18 points on the exact same binary purely from which three random towers are drawn (for example, on Ski `1.42`, seeds `930000..47` won 55.2% while `930048..95` won 37.5%, and an unlucky 48-seed draw made lower `Tougher` values look harder than `1.42`).
+  - **Comparing two versions or balance tweaks must be done in pairs on the exact same seeds**, so tower picks match 1:1 and paired margins stay tight.
 
 ## Dustin, the XP vacuum
 
@@ -157,6 +169,25 @@ On 30 December the average robot finished 560 of 560 races in Unreal with seven 
 
 The target of about 15 percentage points either side of the Buggy is not met on every track. A single result from 20 starts can vary by about 20 points through chance. The tests used different seeds for the comparisons and selected the final settings through race rule overrides. The **Race rivals** page in F1 lets you change them while driving.
 
+### The final sprint
+
+On 31 December the average robot drove long Salt Rush and Pipe Dream in Unreal with seven rivals. Each column below comes from 320 starts, 20 on each course in each of four cars, new and fully upgraded. The 450 m and 225 m versions both move the usual easing earlier. Simply letting leaders loose for 450 m without doing that had cut the Buggy from 41 wins in 80 to 8.
+
+| Result | Sprint off | 450 m | 225 m |
+|---|---:|---:|---:|
+| Buggy wins out of 80 | 41 | 41 | 40 |
+| Dragster wins out of 80 | 41 | 39 | 31 |
+| Bumper car wins out of 80 | 48 | 41 | 44 |
+| Lawnmower wins out of 80 | 41 | 39 | 39 |
+| Median gap when losing | 1.89 s | 7.19 s | 4.11 s |
+| Lost by at most two seconds | 84/149 | 10/160 | 27/166 |
+| Won from behind with 450 m left | 105/233 | 10/136 | 62/188 |
+| Won from 0.5–1.5 s behind with 450 m left | 37/63 | 4/33 | 25/51 |
+
+The shorter sprint keeps a pass possible later. At the 225 m line itself, 146 of 180 leads held and just 2 of 33 drivers about a second behind won. The Dragster won less often with the shorter sprint. Each car and track sample is small, and Unreal can give different results even with the same starting seed. The gaps at the sprint line are estimates between 100 m timing points. Losing margins use the actual finishing times.
+
+Only a win on this course enables the sprint for later races. In 80 simulated first visits to long Salt Rush with the careful driver, Nana Nitro and a new Buggy, 32 of 46 losses were within two seconds without the sprint, against 4 of 43 with it. In F1, switch on **Final sprint: always** to try it on an unwon course. Set **Race rivals → Final sprint** to 0 to compare the earlier finish, or to 450 for the longer sprint. A leader has to spend its own boost and still slows for jumps, bends and hits.
+
 ### How hard the races are
 
 *Counted again on 28 December, with the new rule for rivals, see [decisions.md](decisions.md).*
@@ -220,6 +251,24 @@ Seconds from where a short cut leaves the road to where it comes back, for the p
 - **What cost places was the robot, not the corn.** The robot that drives the test races often misses the way in. Asked to take Straight Through, it got into standing corn in 4 of 20 tries, and into a lane that lay flat in 11 of 20. A miss at Over the Barn cost about 5 seconds, because it had already left the road. A rival that follows down a lane somebody else opened gains 2 to 3 places, so the car that opens a lane can see others come past behind it. **The robot is repaired since** (24 December): it gave up for good after any spin near the fork, and in a pack hits that spin a car are frequent. Now it picks the short cut up again, gets in 76 times in 80 tries, and heads for standing corn by itself. Robot races on Short Cut from before that had the robot on the road all race, so they say nothing about the short cuts.
 - **How it was measured:** 60 races, 7 rivals, a good and a careful driver. In 20 the robot stayed on the road, in 20 it headed for every short cut, and in 20 all lanes lay flat from the start. Few of the tries through standing corn at Straight Through got in, so that number rests on 11 passes.
 - **Not checked:** other cars than the new buggy, and human players. A person steers into the corn where the robot gives up, so this needs a test drive before anybody changes the corn.
+
+### Should rivals open lanes, too?
+
+**No. The player would win about 20 points fewer races.** So rivals only take lanes that somebody opened, and the F1 switch for it is gone (31 December).
+
+| Races won by the player | Rivals wait for a lane | Rivals open lanes |
+|---|---:|---:|
+| Longer track, new Buggy | 53% | 37% |
+| Longer track, full Buggy | 68% | 49% |
+| Longer track, new Dragster | 52% | 33% |
+| Longer track, full Dragster | 67% | 42% |
+| Longer track, new Bumper car | 79% | 52% |
+| Longer track, full Bumper car | 76% | 49% |
+| Usual track, new Buggy | 24% | 14% |
+
+- **Why:** a rival then takes two to four times as many short cuts, while the player's own time hardly changes.
+- **Nobody got stuck more often**, and falls stayed about the same.
+- **How it was measured:** simulated races with an average driver, 320 per number, with the same seeds for both columns. The other cars on the usual track weren't counted to the end, because the answer was clear by then.
 
 ## The five cars
 

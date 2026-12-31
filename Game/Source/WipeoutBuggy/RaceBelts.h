@@ -18,6 +18,8 @@ struct FRaceBelt
 	float Side = 0.f, Half = 4.f;
 	/** In m/s along the road. Below zero it runs against the race. */
 	float Speed = 0.f;
+	/** One that looks like a carpet: a woven runner whose pattern moves along with the arrows. */
+	bool bCarpet = false;
 	/** Where its arrows are right now. */
 	float Phase = 0.f;
 };
@@ -44,6 +46,8 @@ public:
 
 	/** How fast the ground under this racer moves, in cm/s. */
 	FVector Under(const FRacer& X) const;
+	/** What this racer has taken on from the belts so far, in cm/s, so other track forces can combine with it. */
+	FVector CarryOf(int32 RacerId) const { return Ride.IsValidIndex(RacerId) ? Ride[RacerId] : FVector::ZeroVector; }
 	/** Where a rival who wants to be at Lane goes instead, once a belt is right ahead: off one that runs against it, onto one that helps. */
 	float LaneFor(const FRacer& X, float Lane, float Edge) const;
 	/**
@@ -57,6 +61,8 @@ public:
 	static inline bool bOn = true, bRivalsKnow = true;
 	/** A car that drives against a belt doesn't count as stuck or blocked. */
 	static inline bool bNotStuck = true;
+	/** The magic carpets are carpets. Off is only the arrows, as before. */
+	static inline bool bCarpets = true;
 	/** 1 is the speed from the table. */
 	static inline float Share = 1.f;
 	/** Belts that run against the race are slower while the player drives a slow car. */
@@ -64,12 +70,19 @@ public:
 
 private:
 	void Draw(float Dt);
+	/** The part of the carpets that lies still, once. */
+	void Weave();
+	/** The pattern that runs along one of them, around the player. */
+	void DrawPattern(const FRaceBelt& B, float Here);
 	/** How fast a belt really runs right now, in m/s along the road. The same for everybody, because the rivals copy the player's speed. */
 	float Runs(const FRaceBelt& B) const;
 
 	UPROPERTY() TObjectPtr<ARaceDirector> Race;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Look;
-	FInstancePool Arrows;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Cloth;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> PatternLook;
+	FInstancePool Arrows, Pattern;
+	bool bWoven = false;
 	TArray<FRaceBelt> Belts;
 	/** What each racer has taken on from the belts so far, by its Id. */
 	TArray<FVector> Ride;

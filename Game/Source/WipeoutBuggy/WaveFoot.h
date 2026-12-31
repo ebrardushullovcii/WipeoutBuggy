@@ -37,8 +37,6 @@ public:
 	/** How deep it reaches, in units. */
 	static float Deepest();
 
-	/** F1: all of it. Off, the waves look as they did before. */
-	static inline bool bOn = true;
 	/** F1: how thick the foam is where the Big One meets the ground. 0 leaves it out. */
 	static inline float Foam = 1.f;
 };

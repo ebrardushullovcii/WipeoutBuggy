@@ -336,7 +336,31 @@ void AMapTricks::KeepAll(FMapKeep& K)
 	K(TEXT("dice"), Seed, MIN_int32, MAX_int32);
 	if (K.Reads() && K.Has(TEXT("dice"))) Trick->Dice.Initialize(Seed);
 	K(TEXT("byHand"), bByHand);
+	// Physics runs before this actor. The first step must already feel the deck, belt, ice or Moon.
+	FMapForces& Forces = Trick->Car;
+	K(TEXT("pull"), Forces.Pull); K(TEXT("carry"), Forces.Carry);
+	K(TEXT("grip"), Forces.Grip, .01f, 10.f); K(TEXT("flipAfter"), Forces.FlipMinAir, 0.f, 60.f);
+	K(TEXT("airGravity"), Forces.AirGravity, 0.f, 10.f); K(TEXT("groundGravity"), Forces.GroundGravity, 0.f, 10.f);
+	K(TEXT("surferGravity"), Trick->SurferGravity, .01f, 10.f);
+	K(TEXT("float"), Forces.bFloat); K(TEXT("floatZ"), Forces.FloatZ, -1e6f, 1e6f);
+	if (K.Reads())
+	{
+		Forces.Pull = Forces.Pull.GetClampedToMaxSize(10000.);
+		Forces.Carry = Forces.Carry.GetClampedToMaxSize(10000.);
+	}
 	Trick->Keep(K);
+}
+
+void AMapTricks::KeepClock(FMapKeep& K)
+{
+	int32 Stage = int32(Clock.Stage);
+	K(TEXT("eventStage"), Stage, 0, int32(EMapEvent::Now));
+	if (K.Reads()) Clock.Stage = EMapEvent(Stage);
+	K(TEXT("eventTime"), Clock.Seconds, 0.f, 10000.f);
+	K(TEXT("eventWait"), Clock.Wait, -1.f, 10000.f);
+	K(TEXT("eventServed"), Clock.Served, INDEX_NONE, 100000);
+	K(TEXT("eventPast"), Clock.bHappened);
+	K(TEXT("eventAsked"), Clock.bAsked); K(TEXT("eventEnding"), Clock.bEnough);
 }
 
 TSharedRef<FJsonObject> AMapTricks::Kept(const TMap<int32, int32>* Who)
@@ -344,15 +368,20 @@ TSharedRef<FJsonObject> AMapTricks::Kept(const TMap<int32, int32>* Who)
 	const TSharedRef<FJsonObject> Own = MakeShared<FJsonObject>();
 	if (!Trick || !bBegun) return Own;
 	FMapKeep K(Own, false, Who);
+	// A warning and an event started from F1 can both be live between waves.
+	// Fighting moments carry their own clock and restore it after StartWave.
+	if (Plan && Round && Round->GetPhase() == ERoundPhase::Ready) KeepClock(K);
 	KeepAll(K);
 	return Own;
 }
 
-void AMapTricks::PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Own)
+void AMapTricks::PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Own, const TArray<int32>& Ids)
 {
 	AMapTricks* Me = Get(InRound.GetWorld());
 	if (!Me) return;
 	Me->LastKept = Own;
+	Me->KeptIds.Reset();
+	for (int32 i = 0; i < Ids.Num(); ++i) if (Ids[i]) Me->KeptIds.Add(i, Ids[i]);
 	// A level that has just opened may still be loading its ground. Then the map's first step with this round picks it up.
 	Me->KeptFor = InRound.Serial; Me->bKeptWaits = true;
 	if (Me->Trick && InRound.Crowd() && InRound.Crowd()->Grid.IsLoaded()) Me->PickUp(InRound);
@@ -360,12 +389,12 @@ void AMapTricks::PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Ow
 
 void AMapTricks::PickUp(ARoundGame& InRound)
 {
-	// Between two waves no event runs, so its clock starts anew. That it was here before is said now, and not by the first step,
-	// so what it left behind is there before the map reads what it kept.
+	// Pick up the clock before the map chooses its stage. Old checkpoints only know the wave.
 	Clock.Reset();
 	const int32 N = InRound.GetPhase() == ERoundPhase::Ready ? InRound.Wave() + 1 : InRound.Wave();
 	if (Plan && Plan->IsPast(N, InRound.WaveCount())) Clock.bHappened = true;
-	ApplyRestored(InRound, InRound.Crowd()->Clock(), LastKept);
+	ApplyRestored(InRound, InRound.Crowd()->Clock(), LastKept, &KeptIds);
+	KeptIds.Reset();
 }
 
 void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr<FJsonObject>& Own, const TMap<int32, int32>* Who)
@@ -374,6 +403,15 @@ void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr
 	if (Trick && !bBegun) { bBegun = true; Trick->Begin(); FMapTrick::Live = Trick.Get(); }
 	bKeptWaits = false;
 	Serial = InRound.Serial;
+	if (InRound.GetPhase() == ERoundPhase::Ready && Plan && Own && Own->HasField(TEXT("eventStage")))
+	{
+		FMapKeep Read(Own.ToSharedRef(), true);
+		KeepClock(Read);
+		bool bManual = false;
+		Read(TEXT("byHand"), bManual);
+		// A checkpoint can precede the map tick that ends a natural event.
+		if (!bManual) Clock.StopNow();
+	}
 	Seen = Now;
 	bFought = InRound.GetPhase() == ERoundPhase::Fighting;
 	bByHand = false;
@@ -390,6 +428,7 @@ void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr
 		else if (Clock.Stage == EMapEvent::Soon) Trick->EventSoon();
 		if (Own.IsValid()) { FMapKeep K(Own.ToSharedRef(), true, Who); KeepAll(K); }
 		Trick->Restored();
+		HandOver();
 	}
 }
 
@@ -421,6 +460,7 @@ void AMapTricks::WaveLines(FTunePage& P, const TCHAR* Map)
 	if (!Event) return;
 	const FString Key(Map);
 	P.Number(*(Event->Title + TEXT(" comes in wave (0 is never)")), TEXT(""), FName(*(Key + TEXT("EventWave"))), 1, 0, 30, 0, [Event] { return (double)Event->Wave; }, [Event](double V) { Event->Wave = FMath::RoundToInt(V); }).Starts(Event->Wave).EveryCar();
+	P.Number(TEXT("Seconds into the wave before it starts"), TEXT("s"), FName(*(Key + TEXT("EventDelay"))), 1, 0, 120, 0, [Event] { return (double)Event->Start; }, [Event](double V) { Event->Start = V; }).Starts(Event->Start).EveryCar();
 	P.Number(TEXT("How long it lasts at most"), TEXT("s"), FName(*(Key + TEXT("EventSeconds"))), 5, 5, 600, 0, [Event] { return (double)Event->Seconds; }, [Event](double V) { Event->Seconds = V; }).Starts(Event->Seconds).EveryCar();
 	P.Number(TEXT("Chests from it"), TEXT(""), FName(*(Key + TEXT("EventChests"))), 1, 0, 12, 0, [Event] { return (double)Event->Chests; }, [Event](double V) { Event->Chests = FMath::RoundToInt(V); }).Starts(Event->Chests).EveryCar();
 }

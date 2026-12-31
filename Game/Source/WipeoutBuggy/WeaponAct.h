@@ -52,6 +52,8 @@ public:
 	virtual void Draw() {}
 	/** A new round: forget everything. Things that hold surfers don't have to let go, they are gone too. */
 	virtual void Clear() {}
+	/** Optional state needed to continue the current attack after loading. */
+	virtual void KeepAttack(struct FMapKeep& K) {}
 	/** The remaining towers after this index have moved up one place. */
 	virtual void ForgetTower(int32 Index) {}
 	/** Loads any extra materials or pools once when the weapon is preloaded, never on the first combat frame. */
@@ -77,8 +79,6 @@ public:
 
 	FName Weapon;
 	AArsenal* Arms = nullptr;
-	/** F1: Flamingo uses Faster firing; Fire trail and Sunscreen follow Interval and Faster firing. Off is the old hardcoded cadence. */
-	static inline bool bFasterTrails = true;
 
 protected:
 	// ---- the weapon itself

@@ -8,6 +8,8 @@
 #include "BuggyPawn.h"
 #include "ClamAct.h"
 #include "Crowd.h"
+#include "Challenges.h"
+#include "TankHats.h"
 #include "Dom/JsonObject.h"
 #include "Endless.h"
 #include "FirstHour.h"
@@ -49,6 +51,7 @@
 #include <filesystem>
 #include <fstream>
 #include "TowerSquares.h"
+#include "StepCost.h"
 #include <map>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -483,6 +486,7 @@ namespace
 
 		// ---- one step of a whole playthrough: the round starts from the player's save the way the menus start it, and is paid the way they pay it
 		bool bJourney = false, bPaidOut = false, bClosed = false; FJson Trip;
+		FChallenges Goals;
 		/** What the save says, for the step's report. */
 		static FJson Facts(const UProfile& Me)
 		{
@@ -497,6 +501,10 @@ namespace
 			for (const FName T : FGameData::Get().TowerOrder) if (Me.CanUse("Tower", T)) Towers.Add(MakeShared<FJsonValueString>(T.ToString()));
 			for (const FName T : Me.Loadout().Towers) Picked.Add(MakeShared<FJsonValueString>(T.ToString()));
 			for (const auto& X : Me.Levels(Me.Loadout().Car)) Car->SetNumberField(X.Key.ToString(), X.Value);
+			FList Drivers, Hats;
+			for (const FName N : FChallenges::Everyone()) if (Me.CanUse("Driver", N)) Drivers.Add(MakeShared<FJsonValueString>(N.ToString()));
+			for (const auto& H : FTankHats::All()) if (FTankHats::Owns(H.Name)) Hats.Add(MakeShared<FJsonValueString>(H.Name.ToString()));
+			O->SetArrayField(TEXT("drivers"), Drivers); O->SetArrayField(TEXT("hats"), Hats);
 			FList Won; for (const FName R : Me.RacesWon) Won.Add(MakeShared<FJsonValueString>(R.ToString()));
 			O->SetObjectField(TEXT("stars_on"), On); O->SetArrayField(TEXT("maps"), Maps); O->SetArrayField(TEXT("maps_usable"), Usable); O->SetArrayField(TEXT("races_open"), Races); O->SetArrayField(TEXT("races_won"), Won);
 			O->SetArrayField(TEXT("towers"), Towers); O->SetArrayField(TEXT("picked"), Picked); O->SetObjectField(TEXT("garage"), Car); O->SetStringField(TEXT("difficulty"), Me.Loadout().Difficulty.ToString());
@@ -545,6 +553,7 @@ namespace
 		void Menus(float RealDt)
 		{
 			UProfile* Me = UProfile::Get(Game); if (!Me || bClosed) return;
+			Goals.Watch(*Game, *Me, Game->IsPaused() || Game->bSettling ? 0.f : RealDt);
 			if (Game->IsOver())
 			{
 				if (!bPaidOut)
@@ -908,13 +917,19 @@ namespace
 			const char* EnvFrames = std::getenv("HARNESS_FRAMES");
 			const FString JobFrames = Text(Job, TEXT("frames"));
 			const std::string FrameSpec = !JobFrames.IsEmpty() ? ToUtf8(*JobFrames) : (EnvFrames ? std::string(EnvFrames) : std::string());
+			FStepCost Cost(Out);
 			FFrameClock FrameClock;
 			FrameClock.Setup(BaseDt, FrameSpec, uint64_t(Seed));
 			if (FrameClock.bUnclamped && W->GetWorldSettings()) W->GetWorldSettings()->MaxUndilatedFrameTime = 1e6f;
 			while (bBegan && !FStage::bQuit)
 			{
 				const float Dt = FrameClock.Next(W->TimeSeconds);
-				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch(W->DeltaTimeSeconds);
+				const double Was = W->TimeSeconds;
+				Cost.Begin();
+				W->Step(Dt);
+				if (FStage::bQuit) break;
+				Cost.End(StepNo + 1, *Game);
+				Watch(W->DeltaTimeSeconds);
 				++StepNo;
 				if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) SampleChecksum(StepNo);
 				if (bJourney) Menus(W->DeltaTimeSeconds);

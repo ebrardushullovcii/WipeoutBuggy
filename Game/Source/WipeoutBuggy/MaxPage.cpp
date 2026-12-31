@@ -24,7 +24,6 @@ namespace MaxPage
 		Percent(TEXT("Wait between two tapes for you"), "MaxStopEvery", FMax::StopEvery, 400);
 		Percent(TEXT("How close you have to pass"), "MaxPass", FMax::Pass, 300);
 		Percent(TEXT("Wait until he turns all the way up again"), "MaxLoudEvery", FMax::LoudEvery, 400);
-		P.Switch(TEXT("Boosts add up"), "MaxAdd", [] { return FMax::bAdd; }, [](bool b) { FMax::bAdd = b; });
 		P.Choice(TEXT("Sweatbands"), "MaxBands", [] { return TArray<FString>{ TEXT("Nobody"), TEXT("Towers that hear him"), TEXT("Every tower") }; }, [] { return FMax::Bands; }, [](int32 V) { FMax::Bands = V; });
 		P.Number(TEXT("How high sweatbands sit"), TEXT("%"), "MaxBandHigh", 5, 50, 150, 0, [] { return FMax::BandHigh; }, [](double V) { FMax::BandHigh = V; }).Starts(100);
 		P.Number(TEXT("How wide sweatbands are"), TEXT("%"), "MaxBandWide", 2, 50, 200, 0, [] { return FMax::BandWide; }, [](double V) { FMax::BandWide = V; }).Starts(100);

@@ -219,6 +219,7 @@ public:
 				C->PlaceAt(Out, FVector(-Nose.X, -Nose.Y, 0), 0.f, false);
 				C->HoldAt(Out);
 				Round().HurtCar(CarHurts, TEXT("The combine"));
+				if (C->IsFree() || Round().IsOver()) bCarBale = false;
 				Round().Noise("CarHit", Out);
 			}
 		}
@@ -236,6 +237,12 @@ public:
 	virtual void Keep(FMapKeep& K) override
 	{
 		Critics.Keep(K);
+		Animals.Keep(K);
+		// Every eighth walker checks for a shortcut. Keep the phase and the unfinished strip under the car.
+		int32 Phase = Turn % 8;
+		K(TEXT("lanePhase"), Phase, 0, 7);
+		if (K.Reads()) Turn = Phase;
+		K(TEXT("lastAt"), LastAt); K(TEXT("offGround"), bLast);
 		K(TEXT("rig"), bRig); K(TEXT("rigTrip"), Trip, 0, 1); K(TEXT("rigGone"), Gone, 0.f, 1e7f); K(TEXT("rigRest"), Rest, 0.f, 600.f);
 		K(TEXT("rigRaised"), Raised, 0.f, 1200.f); K(TEXT("rigGolden"), Golden, 0, 100);
 		K(TEXT("carBale"), bCarBale); K(TEXT("carBaleLeft"), BaleLeft, 0.f, 60.f);
@@ -284,6 +291,23 @@ public:
 		}, 250);
 		if (K.Reads()) Trail.RemoveAll([](const FTrail& T) { return T.Points.Num() < 2; });
 		K.Who(TEXT("onLane"), OnLane);
+		// The crowd moves before the map's first tick. Without a route it leaves the
+		// lane immediately, even though the mown ground itself is already back.
+		bool bRouted = !Lanes.Way.empty();
+		bool bUpdateDue = Lanes.bDirty;
+		K(TEXT("routed"), bRouted);
+		K(TEXT("routeChanged"), bUpdateDue);
+		K(TEXT("routeWait"), Wait, -1e7f, 1.f);
+		if (K.Reads() && Field.IsThere() && (bRouted || OnLane.Num()))
+		{
+			Lanes.Waves = FMath::RoundToInt(CornTrick::LaneWaves.Get());
+			Lanes.Detour = CornTrick::Detour;
+			Lanes.bDirty = true;
+			Lanes.Update();
+		}
+		// Rebuilding the route above also clears the dirty flag. Keep the request
+		// for the next scheduled update if new ground had just been flattened.
+		if (K.Reads() && K.Has(TEXT("routeChanged"))) Lanes.bDirty = bUpdateDue;
 	}
 	virtual void Restored() override
 	{
@@ -611,6 +635,7 @@ private:
 			if (B.Time > 1.1f + CornTrick::BaleSeconds - .1f) { Untie(*S); Flying.RemoveAtSwap(i); }
 		}
 		if (!bCarBale) return;
+		if (const ABuggyPawn* C = Buggy(); !C || C->IsFree() || Round().IsOver()) { bCarBale = false; return; }
 		BaleLeft -= Dt;
 		if (BaleLeft <= 0.f) FreeCar();
 	}
@@ -621,7 +646,7 @@ private:
 		if (!bCarBale) return;
 		bCarBale = false;
 		ABuggyPawn* C = Buggy();
-		if (!C) return;
+		if (!C || C->IsFree() || Round().IsOver()) return;
 		C->LetGo();
 		C->AddBoost(1.f);
 		const FVector F = C->GetActorForwardVector().GetSafeNormal2D();

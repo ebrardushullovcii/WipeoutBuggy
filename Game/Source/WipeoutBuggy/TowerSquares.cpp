@@ -160,7 +160,7 @@ namespace TowerSquares
 
 	void Settle(FRoadMap& Map, const FWalkGrid& Grid)
 	{
-		if (Grid.IsLoaded() && !bOldStones) for (int32 i = 0; i < Map.OwnSites; ++i)
+		if (Grid.IsLoaded()) for (int32 i = 0; i < Map.OwnSites; ++i)
 		{
 			FTowerSite& S = Map.Sites[i];
 			float Low = MAX_flt;
@@ -174,15 +174,6 @@ namespace TowerSquares
 	{
 		for (const TCHAR* Start : { TEXT("Berth"), TEXT("Foundation"), TEXT("Link_"), TEXT("Tower_squares"), TEXT("Aircraft_stands") }) if (Mesh.StartsWith(Start)) return true;
 		return false;
-	}
-
-	void ShowStones(UWorld* World)
-	{
-		if (World) for (TActorIterator<AArtInstances> It(World); It; ++It)
-		{
-			TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
-			for (UInstancedStaticMeshComponent* C : All) if (C->GetStaticMesh() && IsStone(C->GetStaticMesh()->GetName())) C->SetVisibility(bOldStones);
-		}
 	}
 
 	static FTunePageMaker Page(TEXT("Special squares"), 42, [](FTunePage& P, UTunePanel& Panel)
@@ -201,6 +192,5 @@ namespace TowerSquares
 		Strength(TEXT("XP: how much faster a tower saves"), TEXT("SquareXp"), Xp, 40);
 		P.Switch(TEXT("Their signs show while driving past"), "SquareSigns", [] { return bWhileDriving; }, [](bool b) { bWhileDriving = b; }).Starts(1);
 		P.Number(TEXT("From how far"), TEXT("m"), "SquareSignsFrom", 10, 20, 300, 0, [] { return SignsFrom; }, [](double V) { SignsFrom = float(V); }).Starts(90);
-		P.Switch(TEXT("The old squares' stones lie on the ground"), "SquareStones", [] { return bOldStones; }, [Me](bool b) { bOldStones = b; ShowStones(Me->World()); }).Starts(0);
 	}, [](UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C && C->GetRound(); });
 }

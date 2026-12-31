@@ -80,6 +80,7 @@ namespace TunePages
 		P.Tuning(TEXT("Shortest jump that flips"), TEXT("s"), "FlipMinAir", 0.05, 0.7, 4, 2);
 		P.Switch(TEXT("Only start flips that can be finished"), "FlipsFit", [] { return FBuggySim::bOnlyWhatFits; }, [](bool b) { FBuggySim::bOnlyWhatFits = b; }).Starts(1);
 		P.Choice(TEXT("Boost while a flip points down"), "FlipBoost", [] { return TArray<FString>{ TEXT("Pushes"), TEXT("Waits if time is short"), TEXT("Always waits, flies far") }; }, [] { return FBuggySim::BoostInFlips; }, [](int32 I) { FBuggySim::BoostInFlips = I; }).Starts(1);
+		P.Switch(TEXT("Press boost again to dive in a tight flip"), "FlipTapToDive", [] { return FBuggySim::bTapToDive; }, [](bool b) { FBuggySim::bTapToDive = b; }).Starts(1);
 		P.Tuning(TEXT("Springs, soft to stiff"), TEXT("%"), "SpringHz", 5, 50, 220, 0, [](double V) { return V / 1.65 * 100.0; }, [](double V) { return V / 100.0 * 1.65; });
 		P.Tuning(TEXT("Bouncing after a landing"), TEXT("%"), "Bounciness", 10, 20, 500, 0, Percent, Share);
 		P.Tuning(TEXT("Tips over sideways, 0 never to 10 easily"), TEXT(""), "TipEase", 0.5, 0, 10, 1);
@@ -148,8 +149,6 @@ namespace TunePages
 		P.Number(TEXT("The kick you see when a boost starts (0 is without)"), TEXT("%"), "BoostKickShown", 25, 0, 200, 0, [] { return ABuggyPawn::KickShown * 100.0; }, [](double V) { ABuggyPawn::KickShown = float(V / 100.0); }).Starts(100).EveryCar();
 		P.Switch(TEXT("Show my boost jets even when parked"), "ShowParkedJets", [] { return ABuggyPawn::bShowMyJets; }, [](bool b) { ABuggyPawn::bShowMyJets = b; }).Starts(0);
 		P.Number(TEXT("Dragster: width of the eight jets"), TEXT("%"), "DragsterJetWidth", 5, 10, 100, 0, [] { return ABuggyPawn::BankWidth * 100.; }, [](double V) { ABuggyPawn::BankWidth = float(V * .01); }).Starts(50);
-		P.Switch(TEXT("Boost jets end where they meet the ground. Off: they are cut off there"), "JetsEndAtGround", [] { return ABuggyPawn::bJetsEndAtGround; }, [](bool b) { ABuggyPawn::bJetsEndAtGround = b; }).Starts(1);
-		P.Switch(TEXT("Dust starts right under the wheels, also in Giant mode"), "DustUnderWheels", [] { return ABuggyPawn::bDustUnderWheels; }, [](bool b) { ABuggyPawn::bDustUnderWheels = b; }).Starts(1);
 		P.Switch(TEXT("Motorcycle: laser headlights steer with the fork"), "BikeSteerLamps", [] { return ABuggyPawn::bSteerLamps; }, [](bool b) { ABuggyPawn::bSteerLamps = b; }).Starts(1);
 		P.Switch(TEXT("Motorcycle: saws ride the moving hubs"), "BikeSawHubs", [] { return ABuggyPawn::bRideHubs; }, [](bool b) { ABuggyPawn::bRideHubs = b; }).Starts(1);
 		P.Number(TEXT("Personal wave: preferred tap pair (0 is automatic)"), TEXT(""), "TryWaveTaps", 1, 0, 27, 0, [] { return double(AArsenal::TryTaps); }, [Me](double V)
@@ -161,9 +160,14 @@ namespace TunePages
 		P.Tuning(TEXT("Shake"), TEXT("%"), "CamShake", 10, 0, 400, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses in the way stay visible"), TEXT("%"), "CamWallSeen", 10, 0, 100, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses push the camera in to"), TEXT("%"), "CamNearest", 5, 20, 100, 0, Percent, Share).EveryCar();
-		P.Switch(TEXT("A tower right in front of the camera gets small until the camera is past"), "CamTowersSmall", [] { return UInTheWay::bTowers; }, [](bool b) { UInTheWay::bTowers = b; }).EveryCar();
+		P.Switch(TEXT("A tower between the camera and your car turns see-through until the camera is past, like trees and houses"), "CamTowersFade", [] { return UInTheWay::bFade; }, [](bool b) { UInTheWay::bFade = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("So much of it stays visible then"), TEXT("%"), "CamTowerSeen", 5, 5, 100, 0, [] { return UInTheWay::TowerSeen * 100.0; }, [](double V) { UInTheWay::TowerSeen = float(V / 100.0); }).Starts(20).EveryCar();
+		P.Number(TEXT("And at least so much while you aim"), TEXT("%"), "CamTowerSeenAiming", 5, 5, 100, 0, [] { return UInTheWay::SeenAiming * 100.0; }, [](double V) { UInTheWay::SeenAiming = float(V / 100.0); }).Starts(50).EveryCar();
+		P.Switch(TEXT("With that off: a tower right in front of the camera gets small until the camera is past"), "CamTowersSmall", [] { return UInTheWay::bTowers; }, [](bool b) { UInTheWay::bTowers = b; }).EveryCar();
 		P.Number(TEXT("So much of its size it keeps then"), TEXT("%"), "CamTowerSize", 5, 10, 100, 0, [] { return UInTheWay::TowerSize * 100.0; }, [](double V) { UInTheWay::TowerSize = float(V / 100.0); }).EveryCar();
 		P.Switch(TEXT("Big map pieces without a wall, like a plane's tail or a line of pennants, turn see-through in the way like houses"), "CamLooksPast", [] { return UInTheWay::bPieces; }, [](bool b) { UInTheWay::bPieces = b; UInTheWay::Apply(); }).EveryCar();
+		P.Number(TEXT("Towers that are see-through right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::FadedNow); }, [](double) {}).OnlyShown();
+		P.Number(TEXT("Looking for towers in the way costs, in thousandths of a millisecond"), TEXT(""), NAME_None, 1, 0, 10000, 0, [] { return double(UInTheWay::Cost); }, [](double) {}).OnlyShown();
 		P.Number(TEXT("Towers that are small right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::SmallNow); }, [](double) {}).OnlyShown();
 		P.Number(TEXT("Pieces of this map the camera looks through"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::PiecesHere); }, [](double) {}).OnlyShown();
 	});

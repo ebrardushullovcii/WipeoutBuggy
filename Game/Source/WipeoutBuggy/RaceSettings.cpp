@@ -1,4 +1,6 @@
 #include "RaceSettings.h"
+#include "SettingsDiagram.h"
+#include "ControlsPage.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -12,18 +14,26 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") }, KeyLeft{ TEXT("Q"), TEXT("LB") }, KeyRight{ TEXT("E"), TEXT("RB") }, KeyReset{ TEXT("R"), TEXT("X") };
 	constexpr int32 PageCount = 5, ButtonPage = 2;
 	const TCHAR* Names[PageCount] = { TEXT("Comfort"), TEXT("Driving"), TEXT("Buttons"), TEXT("Picture"), TEXT("Sound") };
 
 	/** Rows that change nothing in a race. When the race learns one of them, take it out here and it shows up. */
 	bool InRace(FName Key)
 	{
-		for (const FName Idle : { FName("calm"), FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop") }) if (Key == Idle) return false;
+		for (const FName Idle : { FName("danger"), FName("speed"), FName("vib"), FName("nonstop"), FName("goalwallet") }) if (Key == Idle) return false;
 		return true;
 	}
+	// Races treat "Watch the surfers" as "Behind the car". Show the actual view
+	// without changing a saved round preference just by opening the page.
+	int32 RaceValue(const FSettingRow& R)
+	{
+		const int32 V = FGameSettings::Get().Num(R.Key);
+		if (R.Key == "res") return FGameSettings::Get().DisplaySize(FGameSettings::Get().Num("mode"), V);
+		return R.Key == "cam" && V == 2 ? 0 : V;
+	}
+	int32 ChoiceCount(const FSettingRow& R) { return R.Key == "cam" ? 2 : R.Options.Num(); }
 	FName RowId(FName Key) { return FName(*(TEXT("Row_") + Key.ToString())); }
-	FName KeyId(int32 Act, int32 Pad) { return FName(*FString::Printf(TEXT("Key_%d_%d"), Act, Pad)); }
+
 	bool Inside(FVector2f P, FVector2f At, FVector2f Size) { return P.X >= At.X && P.Y >= At.Y && P.X <= At.X + Size.X && P.Y <= At.Y + Size.Y; }
 	/** Three lines that get shorter: a small triangle. */
 	void Arrow(const FPainter& P, FVector2f Middle, int32 Way, const FLinearColor& C)
@@ -57,13 +67,12 @@ bool FRaceSettings::Shows(EAct A) const { return bRace ? FGameSettings::InRace(A
 
 void FRaceSettings::Open(APlayerController* InOwner)
 {
+	FGameSettings::Get().ReadWindow();
 	Owner = InOwner;
 	bRace = Cast<ARaceController>(InOwner) != nullptr;
 	bOpen = true;
 	bAsking = bListening = bDragging = false;
-	Page = 0;
-	Spots.Focus(NAME_None);
-	Say(TEXT("ui_click"), 3);
+	Turn(0);
 }
 
 void FRaceSettings::Close()
@@ -104,9 +113,10 @@ bool FRaceSettings::Input(const FKey& K, EInputEvent Event)
 	return true;
 }
 
-void FRaceSettings::Press(const FKey& K, bool bRepeat)
+void FRaceSettings::Press(const FKey& Raw, bool bRepeat)
 {
-	if (bListening) { if (!bRepeat) Heard(K); return; }
+	if (bListening) { if (!bRepeat) Heard(Raw); return; }
+	const FKey K = FGameSettings::Get().PageKey(Raw);
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	if (!Way.IsZero()) { Step(Way); return; }
@@ -125,6 +135,8 @@ void FRaceSettings::Step(FVector2f D)
 {
 	if (!bOpen || bListening) return;
 	if (!bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
+	if (Page == ButtonPage && !bAsking && D.Y > 0.f && Spots.Current.ToString().StartsWith(TEXT("Controls_")))
+		if (const FName First = ControlsPage::FirstKey(ButtonGroup, true); !First.IsNone()) { Spots.Focus(First); Say(TEXT("ui_hop"), 6); return; }
 	const FName Was = Spots.Current;
 	Spots.Step(D);
 	if (Was != Spots.Current) Say(TEXT("ui_hop"), 6);
@@ -132,7 +144,7 @@ void FRaceSettings::Step(FVector2f D)
 
 void FRaceSettings::MouseMoved(FVector2f At)
 {
-	Mouse = At;
+	Mouse = At / Fit;
 	if (!bOpen || bListening) return;
 	if (bDragging && !bAsking)
 	{
@@ -152,7 +164,7 @@ void FRaceSettings::Click()
 	if (!bAsking)
 	{
 		for (const FArrow& A : Arrows) if (Inside(Mouse, A.At, A.Size)) { Change(*A.Row, A.Way); return; }
-		for (const FSlider& S : Sliders) if (Inside(Mouse, S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved(Mouse); return; }
+		for (const FSlider& S : Sliders) if (Inside(Mouse, S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved(Mouse * Fit); return; }
 	}
 	if (bHit) Spots.Act();
 }
@@ -170,6 +182,8 @@ void FRaceSettings::Turn(int32 To)
 {
 	Page = To % PageCount;
 	bDragging = false;
+	Sliders.Reset(); Arrows.Reset();
+	Spots.ForgetButtons();
 	Spots.Focus(NAME_None);
 	Say(TEXT("ui_click"), 3);
 }
@@ -183,6 +197,8 @@ void FRaceSettings::Ask(FAsk Q)
 	bDragging = false;
 	AskedAt = Now;
 	Before = Spots.Current;
+	// A second click before paint must not replace the display rollback with another question.
+	Spots.ForgetButtons();
 	Spots.Focus("No");
 	Say(TEXT("ui_click"), 3);
 }
@@ -199,6 +215,7 @@ void FRaceSettings::Answer(bool bYes)
 
 void FRaceSettings::AskReset()
 {
+	if (Page == ButtonPage) { Reset(); return; }
 	FAsk Q;
 	Q.Title = FString::Printf(TEXT("Reset “%s”?"), Names[Page]);
 	Q.Text = TEXT("Everything on this page goes back to how it came. The other pages stay.");
@@ -212,6 +229,12 @@ void FRaceSettings::Reset()
 	FGameSettings& S = FGameSettings::Get();
 	TArray<TPair<FName, int32>> Hidden;
 	if (Page != ButtonPage) for (const FSettingRow& R : S.Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (!Shows(R.Key)) Hidden.Add({ R.Key, S.Num(R.Key) });
+	if (Page == 3)
+	{
+		TMap<FName, int32> Defaults;
+		for (const FSettingRow* R : Shown()) if (S.Num(R->Key) != R->Default) Defaults.Add(R->Key, R->Default);
+		if (Defaults.Contains("mode") || Defaults.Contains("res")) { TryPicture(Defaults); return; }
+	}
 	S.Reset(Names[Page], World());
 	for (const TPair<FName, int32>& X : Hidden) S.Set(X.Key, X.Value, World());
 }
@@ -220,75 +243,81 @@ void FRaceSettings::Reset()
 
 void FRaceSettings::Change(const FSettingRow& R, int32 Way)
 {
-	const int32 V = FGameSettings::Get().Num(R.Key);
+	const int32 V = RaceValue(R);
 	if (R.IsSlider()) { Put(R, FMath::Clamp(V + Way * R.Step, R.Least, R.Most)); return; }
 	const int32 I = R.Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
-	Put(R, R.Options[FMath::Clamp(I + Way, 0, R.Options.Num() - 1)].Key);
+	const int32 To = FMath::Clamp(I + Way, 0, ChoiceCount(R) - 1);
+	if (To != I) Put(R, R.Options[To].Key);
 }
 
 void FRaceSettings::Put(const FSettingRow& Row, int32 To)
 {
 	FGameSettings& S = FGameSettings::Get();
-	if (To == S.Num(Row.Key)) return;
-	const bool bRisky = Row.Key == "res" || Row.Key == "mode";
-	TMap<FName, int32> New{ { Row.Key, To } }, Was;
-	// Borderless is always as big as the screen, so another size only works in full screen.
-	if (Row.Key == "res" && S.Num("mode") == 1) New.Add("mode", 0);
-	for (const auto& N : New) Was.Add(N.Key, S.Num(N.Key));
-	if (bRisky) S.SetAll(New, World(), false); // a picture nobody can see mustn't be there again after a restart
-	else S.Set(Row.Key, To, World());
+	if (To == RaceValue(Row)) return;
+	if (Row.Key == "res" || Row.Key == "mode")
+	{
+		TMap<FName, int32> New{ { Row.Key, To } };
+		if (Row.Key == "res" && S.Num("mode") == 1) New.Add("mode", 0);
+		TryPicture(New);
+		return;
+	}
+	S.Set(Row.Key, To, World());
 	// The race's loops only hear about a new volume when the race runs, and now it stands still.
 	if (ARaceDirector* Race = bRace && Owner.IsValid() ? Cast<ARaceController>(Owner.Get())->GetRace() : nullptr) if (Race->GetSound() && (Row.Key == "music" || Row.Key == "sfx")) Race->GetSound()->FollowRace(0.f);
 	Say(TEXT("ui_hop"), 6);
-	if (!bRisky) return;
-	// Nobody should be stuck with a picture they can't see.
+}
+
+void FRaceSettings::TryPicture(const TMap<FName, int32>& New)
+{
+	FGameSettings& S = FGameSettings::Get();
+	S.TryPicture(New);
+	const int32 Size = RaceValue(*S.Row("res"));
 	FAsk Q;
 	Q.Title = TEXT("Can you see this?");
-	Q.Text = Row.Options.FindByPredicate([To](const auto& O) { return O.Key == To; })->Value + TEXT(". If you do nothing, the old picture comes back.");
+	Q.Text = FString::Printf(TEXT("%s, %d × %d. If you do nothing, the old picture comes back."), *S.Row("mode")->Options[S.Num("mode")].Value, Size / 10000, Size % 10000);
 	Q.Yes = TEXT("Yes, keep it"); Q.No = TEXT("Go back"); Q.YesKind = EPlate::Teal; Q.Seconds = 10.f;
-	Q.OnYes = [] { FGameSettings::Get().Keep(); };
-	Q.OnNo = [this, Was] { FGameSettings::Get().SetAll(Was, World(), true); };
+	Q.OnYes = [this] { FGameSettings::Get().FinishPicture(true, World()); };
+	Q.OnNo = [] { FGameSettings::Get().FinishPicture(false, nullptr); };
 	Ask(MoveTemp(Q));
 }
 
-void FRaceSettings::Listen(EAct A, bool bPad)
+void FRaceSettings::Listen(EAct A, int32 Device)
 {
-	bListening = true; bListenPad = bPad; ListenFor = A; ListenAt = Now;
+	bListening = true; ListenDevice = Device; ListenFor = A; ListenAt = Now;
 	ListenNote.Reset();
 	Say(TEXT("ui_click"), 3);
 }
 
-void FRaceSettings::Heard(const FKey& K)
+void FRaceSettings::Heard(const FKey& Raw)
 {
 	FGameSettings& S = FGameSettings::Get();
-	if (K == EKeys::Escape) { bListening = false; Say(TEXT("ui_back"), 2); return; }
-	// The other device, the mouse and the sticks don't count.
-	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || K == EKeys::F1 || K == EKeys::F2 || K == EKeys::F3) return;
-	for (const FKey& Stick : { EKeys::Gamepad_LeftStick_Up, EKeys::Gamepad_LeftStick_Down, EKeys::Gamepad_LeftStick_Left, EKeys::Gamepad_LeftStick_Right, EKeys::Gamepad_RightStick_Up, EKeys::Gamepad_RightStick_Down, EKeys::Gamepad_RightStick_Left, EKeys::Gamepad_RightStick_Right }) if (K == Stick) return;
-	const EAct Had = S.Holder(K, bListenPad);
-	if (Had == ListenFor) { bListening = false; return; }
-	const FGameSettings::FRaceButton* Own = FGameSettings::RaceButton(K);
-	const FGameSettings::FRaceButton* Back = FGameSettings::InRace(Had) ? FGameSettings::RaceButton(S.KeyOf(ListenFor, bListenPad)) : nullptr;
-	if (Own || Back || (Had != EAct::Count && FGameSettings::IsFixed(Had, bListenPad)))
+	if (Raw == EKeys::Escape || Raw == EKeys::Gamepad_Special_Right || (Raw == EKeys::LeftMouseButton && ListenDevice != FGameSettings::Mouse))
 	{
-		ListenNote = Back ? FString::Printf(TEXT("In a race, %s is reserved for “%s”."), *FGameSettings::Label(S.KeyOf(ListenFor, bListenPad)), Back->Name)
-			: FString::Printf(TEXT("%s always does “%s”. Press something else."), *FGameSettings::Label(K), *FString(Own ? Own->Name : FGameSettings::NameOf(Had)).ToLower());
-		ListenAt = ShakeAt = Now;
-		Say(TEXT("ui_denied"), 2);
+		bListening = false;
+		Say(TEXT("ui_back"), 2);
+		return;
+	}
+	const bool bClear = S.Optional(ListenFor, ListenDevice) && Raw == EKeys::Delete;
+	const FKey K = bClear ? FKey() : ControlsPage::Capture(ListenFor, Raw);
+	if (!bClear && (S.DeviceOf(K) != ListenDevice || S.IsStick(K))) return;
+	EAct Had;
+	if (!S.CanBind(ListenFor, ListenDevice, K, Had, ListenNote))
+	{
+		ListenAt = Now;
+		ShakeAt = Now;
 		return;
 	}
 	bListening = false;
-	if (Had == EAct::Count) { S.Bind(ListenFor, bListenPad, K); Say(TEXT("ui_click"), 3); return; }
+	if (K == S.KeyOf(ListenFor, ListenDevice)) return;
+	if (Had == EAct::Count) { S.Bind(ListenFor, ListenDevice, K); Say(TEXT("ui_click"), 3); return; }
 	FAsk Q;
-	const FString Mine = FGameSettings::Label(S.KeyOf(ListenFor, bListenPad)), Name = FGameSettings::NameOf(Had);
-	Q.Title = FGameSettings::Label(K) + TEXT(" is taken");
-	Q.Text = FString::Printf(TEXT("It's used for “%s”. Swap them? Then “%s” gets %s."), *Name, *Name, *Mine);
-	Q.Yes = TEXT("Swap"); Q.No = TEXT("Leave it"); Q.YesKind = EPlate::Teal;
-	Q.OnYes = [A = ListenFor, bPad = bListenPad, K] { FGameSettings::Get().Bind(A, bPad, K); };
+	Q.Title = ControlsPage::Name(K) + TEXT(" is taken");
+	Q.Text = ControlsPage::Swap(ListenFor, ListenDevice, Had);
+	Q.Yes = S.KeyOf(ListenFor, ListenDevice).IsValid() ? TEXT("Swap") : TEXT("Move");
+	Q.No = TEXT("Leave it"); Q.YesKind = EPlate::Teal;
+	Q.OnYes = [A = ListenFor, D = ListenDevice, K] { FGameSettings::Get().Bind(A, D, K); };
 	Ask(MoveTemp(Q));
 }
-
-// ---------------------------------------------------------------- pieces
 
 void FRaceSettings::Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck)
 {
@@ -315,6 +344,7 @@ void FRaceSettings::Pad(const FPainter& P, FVector2f At, float Width, const TCHA
 	const FVector2f Size(Width, Width * 722.f / 1040.f);
 	P.Image(TEXT("gamepad"), At, Size);
 	if (Lit) P.Image(FString(TEXT("gamepad-lit-")) + Lit, At, Size, FLinearColor(1, 1, 1, FGameSettings::Live.bCalm ? 1.f : .7f + .3f * FMath::Cos(Now * 7.0)));
+	SettingsDiagram::Symbols(P,At,Width,Lit);
 }
 
 void FRaceSettings::Keyboard(const FPainter& P, FVector2f At, const FString& Lit) const
@@ -346,10 +376,17 @@ void FRaceSettings::Keyboard(const FPainter& P, FVector2f At, const FString& Lit
 
 // ---------------------------------------------------------------- the page
 
-void FRaceSettings::Paint(FPainter& P, float InW, float InH, float Dt)
+void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 {
+	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
+	const FKeyName KeyLeft = FGameSettings::Get().Hint(EAct::Previous);
+	const FKeyName KeyRight = FGameSettings::Get().Hint(EAct::Next);
+	const FKeyName KeyReset = FGameSettings::Get().Hint(EAct::ResetPage);
 	if (!bOpen) return;
-	W = InW; H = InH;
+	// Match the title menu on 16:10 laptops. Otherwise the preview covers the right-hand arrows.
+	Fit = FMath::Clamp(InW / 1920.f, .01f, 1.f);
+	W = InW / Fit; H = InH / Fit;
+	FPainter P = Whole.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
 	Spots.Begin();
 	bUnder = bAsking || bListening;
@@ -358,10 +395,13 @@ void FRaceSettings::Paint(FPainter& P, float InW, float InH, float Dt)
 	P.Plate(EPlate::Navy, L, Size);
 	const FSettingRow* Here = RowHere();
 	if (Page == ButtonPage) Buttons(P); else Rows(P, Here);
-	Button(P, "Reset", EPlate::Cream, { L.X + 28, L.Y + Size.Y - 90 }, { 358, 64 }, TEXT("Reset this page"), 26, [this] { AskReset(); }, KeyReset, true, true);
+	Button(P, "Reset", EPlate::Cream, { L.X + 28, L.Y + Size.Y - 90 }, { 358, 64 }, Page == ButtonPage ? TEXT("Reset all buttons") : TEXT("Reset this page"), 26, [this] { AskReset(); }, KeyReset, true, true);
 	const bool bUnsaved = FGameSettings::Get().bUnsaved;
-	P.Text(bUnsaved ? TEXT("Can't save. Is the disk full?") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
+	P.Text(bUnsaved ? TEXT("Can't save. Check space and permissions.") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
 	Preview(P, Here);
+	if (Page == ButtonPage) ControlsPage::StyleButton(P, Spots, W,
+		[this](FName Id, FVector2f At, FVector2f Box, TFunction<void()> Action) { Add(Id, At, Box, MoveTemp(Action), true); },
+		[this] { FGameSettings& Options = FGameSettings::Get(); Options.Set("sym", (Options.Num("sym") + 1) % Options.Row("sym")->Options.Num(), World()); });
 
 	float X = 30;
 	X += P.Key(KeyLeft, { X, 42 }) + 14;
@@ -382,12 +422,12 @@ void FRaceSettings::Paint(FPainter& P, float InW, float InH, float Dt)
 	bUnder = false;
 	if (bAsking) Question(P);
 	Spots.End();
-	if (bAsking) Spots.DrawDuck(P, Dt, Now); // on the page itself the duck sits beside the row
+	if (bAsking) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now); // on the page itself the duck sits beside the row
+	Whole.Layer = P.Layer;
 }
 
 void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 {
-	const FGameSettings& S = FGameSettings::Get();
 	const TArray<const FSettingRow*> List = Shown();
 	if (!Here || !List.Contains(Here)) Here = List[0];
 	for (int32 i = 0; i < List.Num(); ++i)
@@ -401,8 +441,8 @@ void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 		const FLinearColor C = bOn ? Ink : Cream;
 		P.Text(Row->Label, A + FVector2f(26, 17), EFont::Bold, 31, C);
 		const float X = A.X + 480;
-		const int32 V = S.Num(Row->Key), At = Row->IsSlider() ? 0 : Row->Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
-		const bool bLeast = Row->IsSlider() ? V <= Row->Least : At <= 0, bMost = Row->IsSlider() ? V >= Row->Most : At >= Row->Options.Num() - 1;
+		const int32 V = RaceValue(*Row), At = Row->IsSlider() ? 0 : Row->Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
+		const bool bLeast = Row->IsSlider() ? V <= Row->Least : At <= 0, bMost = Row->IsSlider() ? V >= Row->Most : At >= ChoiceCount(*Row) - 1;
 		for (const int32 Way : { -1, 1 })
 		{
 			if (Way < 0 ? bLeast : bMost) continue;
@@ -423,51 +463,17 @@ void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 		{
 			// A or Enter steps through the choices and starts again at the end.
 			if (Row->IsSlider()) return;
-			const int32 Is = FGameSettings::Get().Num(Row->Key), I = Row->Options.IndexOfByPredicate([Is](const auto& O) { return O.Key == Is; });
-			Put(*Row, Row->Options[(I + 1) % Row->Options.Num()].Key);
+			const int32 Is = RaceValue(*Row), I = Row->Options.IndexOfByPredicate([Is](const auto& O) { return O.Key == Is; });
+			Put(*Row, Row->Options[(I + 1) % ChoiceCount(*Row)].Key);
 		});
 	}
 }
 
 void FRaceSettings::Buttons(FPainter& P)
 {
-	const FGameSettings& S = FGameSettings::Get();
-	P.Text(TEXT("KEYBOARD"), { 734, 160 }, EFont::ExtraBold, 26, Cream, EAlign::Center);
-	P.Text(TEXT("GAMEPAD"), { 978, 160 }, EFont::ExtraBold, 26, Cream, EAlign::Center);
-	int32 Line = 0, Lines = bRace ? FGameSettings::RaceButtons().Num() : 0;
-	for (int32 a = 0; a < (int32)EAct::Count; ++a) Lines += Shows((EAct)a);
-	const float Row = FMath::Min(69.f, 748.f / Lines); // above "Reset this page"
-	/** Act is -1 for the race's own buttons. */
-	const auto Entry = [&](const TCHAR* Name, int32 Act, const FKeyName& Shown)
-	{
-		const FVector2f R(124, 200 + Line * Row);
-		if (Line++ % 2 == 0) P.Fill(R, { 964, Row }, Hex(0x0E1B28, .34f), 12);
-		P.Text(Name, R + FVector2f(26, 16), EFont::Bold, 31);
-		for (int32 p = 0; p < 2; ++p)
-		{
-			const FVector2f C = R + FVector2f(495 + p * 244, 5), Size(230, Row - 10);
-			const bool bFixed = Act < 0 || FGameSettings::IsFixed((EAct)Act, p == 1);
-			const FName Id = KeyId(Act, p);
-			if (!bFixed)
-			{
-				if (On(Id)) P.FocusRing(C, Size, 12);
-				P.Outlined(C, Size, On(Id) ? Mustard : NavyLight, 12);
-				Add(Id, C, Size, [this, Act, p] { Listen((EAct)Act, p == 1); });
-			}
-			FPainter Q = P; Q.bPad = p == 1;
-			const float KW = FPainter::KeyWidth(Shown, Q.bPad);
-			Q.Key(Shown, C + FVector2f(115 - KW * .5f - (bFixed ? 22 : 0), 8));
-			if (bFixed) Q.Image(TEXT("lock"), C + FVector2f(115 + KW * .5f + 6 - 27, 1), { 54, 54 });
-			P.Layer = Q.Layer;
-		}
-	};
-	for (int32 a = 0; a < (int32)EAct::Count; ++a)
-	{
-		if (!Shows((EAct)a)) continue;
-		const FString Key = FGameSettings::Label(S.KeyOf((EAct)a, false)), PadKey = FGameSettings::Label(S.KeyOf((EAct)a, true));
-		Entry(FGameSettings::NameOf((EAct)a), a, { *Key, *PadKey });
-	}
-	if (bRace) for (const FGameSettings::FRaceButton& B : FGameSettings::RaceButtons()) Entry(B.Name, -1, B.Shown);
+	ControlsPage::Draw(P, Spots, ButtonGroup, true,
+		[this](FName Id, FVector2f At, FVector2f Size, TFunction<void()> Action) { Add(Id, At, Size, MoveTemp(Action), true); },
+		[this](EAct A, int32 D) { Listen(A,D); });
 }
 
 /** A small live view of what the selected row does. */
@@ -477,13 +483,12 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 	const FVector2f At(W - 774, 132), Box = At + FVector2f(30, 30), Size(684, 386);
 	const FString Id = Spots.Current.ToString();
 	const bool bButtons = Page == ButtonPage;
-	int32 Act = (int32)EAct::Boost;
-	bool bOnPad = false;
-	if (bButtons && Id.StartsWith(TEXT("Key_"))) { Act = FMath::Clamp(FCString::Atoi(*Id.Mid(4)), 0, (int32)EAct::Count - 1); bOnPad = Id.EndsWith(TEXT("_1")); }
+	int32 Act = (int32)EAct::Boost, Device = 0;
+	if (bButtons) ControlsPage::PreviewSelection(Id,ButtonGroup,P.bPad,Act,Device);
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = bButtons ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
-	const FString What = bButtons ? FString(P.bPad ? TEXT("Press A, then ") : TEXT("Press Enter, then ")) + (bOnPad ? TEXT("the button you want on your gamepad.") : P.bPad ? TEXT("the key you want on your keyboard.") : TEXT("the key you want.")) : Row ? FString(Row->What) : FString();
-	const FString Note = bButtons ? TEXT("Tower defense uses these buttons too. LB also uses your item.") : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
+	const FString What = bButtons ? FString(TEXT("Pick a button, then press the new one. Choose + to add a shortcut.")) : Key == "cam" ? FString(TEXT("Choose behind the car or free look. Turn the view with the mouse or camera stick.")) : Row ? FString(Row->What) : FString();
+	const FString Note = bButtons ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
 	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
 	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
 	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
@@ -493,9 +498,9 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 	{
 		const float V = S.Num(Key);
 		float Zoom = 1.12f; FVector2f Move(0, 0);
-		if (Key == "shake" && V > 0) { const float A = FMath::Max(1.f - FMath::Frac(Now / .9) * 1.8f, 0.f) * V * .22f; Move = FVector2f(FMath::Sin(Now * 61.0), FMath::Cos(Now * 47.0)) * A; }
-		if (Key == "fov") Zoom = 1.5f - (V - 70.f) * .014f;
-		if (Key == "level" && V == 0) Move.Y = 14.f * FMath::Sin(Now * 1.8);
+		if (Key == "shake" && V > 0 && !FGameSettings::Live.bCalm) { const float A = FMath::Max(1.f - FMath::Frac(Now / .9) * 1.8f, 0.f) * V * .22f; Move = FVector2f(FMath::Sin(Now * 61.0), FMath::Cos(Now * 47.0)) * A; }
+		if (Key == "view") Zoom = 1.5f - (V - 70.f) * .0105f;
+		if (Key == "level" && V == 0 && !FGameSettings::Live.bCalm) Move.Y = 14.f * FMath::Sin(Now * 1.8);
 		// Only the part that fits the frame is drawn, so nothing sticks out.
 		static TSharedPtr<FSlateBrush> View;
 		if (!View) View = MakeShared<FSlateBrush>(PictureToKeep(TEXT("race-start")));
@@ -514,17 +519,18 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 			P.Piece(TEXT("life-ring-6"), Box + FVector2f(16, 386 - 16) - FVector2f(0, bAll ? 82 : 54) * K, FVector2f(bAll ? 82 : 54, bAll ? 82 : 54) * K);
 			if (bAll) { P.Plate(EPlate::Navy, Box + FVector2f(684 - 16 - 150 * K, 16), FVector2f(150, 100) * K); P.Plate(EPlate::Navy, Box + FVector2f(684 - 16 - 90 * K, 386 - 16 - 90 * K), FVector2f(90, 90) * K); }
 		}
+		if (Key == "ctr" && V) P.Text(TEXT("60"), Box + FVector2f(342, 326), EFont::Black, 40, Cream, EAlign::Center, 4);
 		if (Key == "count") P.Text(V ? TEXT("2") : TEXT("GO!"), Box + FVector2f(342, 90), EFont::Sign, V ? 130 : 90, Mustard, EAlign::Center, 8, 4);
 	}
 	else if (bButtons)
 	{
-		const FString Label = FGameSettings::Label(S.KeyOf((EAct)Act, bOnPad));
-		if (!bOnPad) Keyboard(P, Box + FVector2f(24, 66), Label);
+		const FKey K = S.KeyOf((EAct)Act, Device);
+		if (Device == FGameSettings::Mouse) ControlsPage::MousePicture(P, Box + FVector2f(342,193), K);
+		else if (Device == FGameSettings::Keyboard) Keyboard(P, Box + FVector2f(24, 66), FGameSettings::Label(K));
 		else
 		{
-			const FString L = Label.ToLower();
-			const FString Lit = L == TEXT("left stick") || L == TEXT("l3") ? TEXT("ls") : L.StartsWith(TEXT("d-pad")) ? TEXT("d") : L == TEXT("r3") ? TEXT("rs") : L;
-			Pad(P, Box + FVector2f(92, 20), 500, *Lit);
+			const FString Lit = SettingsDiagram::Button((EAct)Act);
+			Pad(P, Box + FVector2f(92, 20), 500, K.IsValid() ? *Lit : nullptr);
 		}
 	}
 	else if (Page == 1)
@@ -533,7 +539,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 		{
 			const FVector2f C = Box + FVector2f(342, 193);
 			P.Circle(C, 158, Navy, 5); P.Circle(C, 158.f * S.Num("dead") / 100.f, FLinearColor(Red.R, Red.G, Red.B, .8f));
-			const FVector2f Stick(Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
+			const FVector2f Stick(Owner->GetInputAnalogKeyState(S.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX), -Owner->GetInputAnalogKeyState(S.RightSteer() ? EKeys::Gamepad_RightY : EKeys::Gamepad_LeftY));
 			P.Circle(C + Stick * 158.f, 7, Mustard, 3, Ink);
 		}
 		else if (Key == "sym")
@@ -543,7 +549,11 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 			for (int32 i = 0; i < 4; ++i) Q.Key(K[i], Box + FVector2f(92 + i * 134, 148), 2.1f);
 			P.Layer = Q.Layer;
 		}
-		else Pad(P, Box + FVector2f(92, 20), 500, Key == "gas" ? TEXT("rt") : Key == "boost" ? TEXT("a") : Key == "cam" ? TEXT("d") : Key.ToString().StartsWith(TEXT("cam")) ? TEXT("rs") : nullptr);
+		else
+		{
+			const FString Lit = SettingsDiagram::Driving(Key);
+			Pad(P, Box + FVector2f(92, 20), 500, Lit.IsEmpty() ? nullptr : *Lit);
+		}
 	}
 	else
 	{
@@ -569,15 +579,15 @@ void FRaceSettings::Listening(FPainter& P) const
 	const FVector2f A((W - 920) * .5f + Shake, (H - 620) * .5f);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
 	P.Plate(EPlate::Rivets, A, { 920, 620 });
-	if (bListenPad) Pad(P, A + FVector2f(260, 30), 400, nullptr); else Keyboard(P, A + FVector2f(142, 60), FString());
-	P.Text(FGameSettings::NameOf(ListenFor), A + FVector2f(460, 326), EFont::Sign, 60, Mustard, EAlign::Center);
-	P.Wrapped(ListenNote.IsEmpty() ? FString(bListenPad ? TEXT("Press a button on your gamepad.") : TEXT("Press a key.")) : ListenNote, A + FVector2f(80, 410), 760, EFont::Bold, 32, Cream, 1.2f, EAlign::Center);
-	P.Bar(A + FVector2f(52, 500), { 816, 22 }, FMath::Clamp(1.f - (Now - ListenAt) / 5.0, 0.0, 1.0), Mustard, 8);
-	P.Text(TEXT("Esc keeps ") + FGameSettings::Label(FGameSettings::Get().KeyOf(ListenFor, bListenPad)), A + FVector2f(460, 542), EFont::ExtraBold, 28, Cream, EAlign::Center);
+	if (ListenDevice == FGameSettings::Mouse) ControlsPage::MousePicture(P, A + FVector2f(460,168), FKey());
+	else if (ListenDevice == FGameSettings::Pad) Pad(P, A + FVector2f(260, 30), 400, nullptr);
+	else Keyboard(P, A + FVector2f(142, 60), FString());
+	ControlsPage::Listening(P, A, ListenFor, ListenDevice, ListenNote, Now - ListenAt);
 }
 
 void FRaceSettings::Question(FPainter& P)
 {
+	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
 	const float BarH = Asked.Seconds > 0.f ? 48.f : 0.f;
 	const FVector2f Size(920, 372 + BarH), At((W - Size.X) * .5f, (H - Size.Y) * .5f);

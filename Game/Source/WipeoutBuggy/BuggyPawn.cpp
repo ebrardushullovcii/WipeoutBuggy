@@ -236,25 +236,29 @@ void ABuggyPawn::MapKeys()
 		}
 		if (bNegate) Row.Modifiers.Add(NewObject<UInputModifierNegate>(Keys));
 	};
+	const bool bRace = Cast<ARaceController>(GetController()) != nullptr;
 	const auto Main = [&](UInputAction* A, EAct What, bool bNegate = false)
 	{
 		Map1(A, S.KeyOf(What, false), bNegate);
 		FKey Pad = S.KeyOf(What, true);
 		// Triggers give more or less gas, not just on or off.
 		if (A == GasAction) Pad = Pad == EKeys::Gamepad_RightTrigger ? EKeys::Gamepad_RightTriggerAxis : Pad == EKeys::Gamepad_LeftTrigger ? EKeys::Gamepad_LeftTriggerAxis : Pad;
-		if (A != SteerAction) Map1(A, Pad, bNegate);
+		if (const FKey Mouse = S.KeyOf(What, FGameSettings::Mouse); Mouse.IsValid()) Map1(A, Mouse, bNegate);
+		if (Pad == EKeys::Gamepad_LeftX || Pad == EKeys::Gamepad_RightX)
+		{
+			if (What == EAct::Right || S.KeyOf(EAct::Right,true) != Pad) Map1(A, Pad);
+		}
+		else Map1(A, Pad, bNegate);
 	};
-	const auto Also = [&](UInputAction* A, FKey Key, bool bNegate = false) { if (S.Holder(Key, Key.IsGamepadKey()) == EAct::Count) Map1(A, Key, bNegate); };
+	const auto Also = [&](UInputAction* A, FKey Key, bool bNegate = false) { if (S.Holder(Key, Key.IsGamepadKey(), bRace) == EAct::Count) Map1(A, Key, bNegate); };
 	Main(GasAction, EAct::Go); Also(GasAction, EKeys::Up);
 	Main(GasAction, EAct::Brake, true); Also(GasAction, EKeys::Down, true);
 	Main(SteerAction, EAct::Right); Also(SteerAction, EKeys::Right);
 	Main(SteerAction, EAct::Left, true); Also(SteerAction, EKeys::Left, true);
-	Map1(SteerAction, EKeys::Gamepad_LeftX);
 	Main(BoostAction, EAct::Boost); Also(BoostAction, EKeys::RightShift);
 	Main(DriftAction, EAct::Drift); Also(DriftAction, EKeys::Gamepad_FaceButton_Left);
 	// RB throws in a round. Where nobody throws, like in a race, it still drifts.
-	const EAct OnRB = S.Holder(EKeys::Gamepad_RightShoulder, true);
-	if (OnRB == EAct::Count || (!FGameSettings::InRace(OnRB) && !Cast<ARoundController>(GetController()))) Map1(DriftAction, EKeys::Gamepad_RightShoulder);
+	Also(DriftAction, EKeys::Gamepad_RightShoulder);
 	Main(ResetAction, EAct::Reset);
 	if (!Cast<ARoundController>(GetController()) && !Cast<ARaceController>(GetController())) Also(ResetAction, EKeys::Gamepad_FaceButton_Top); // Y builds in a round and throws in a race
 	Map1(HelpAction, EKeys::H); Map1(HelpAction, EKeys::Gamepad_Special_Right);
@@ -475,7 +479,7 @@ FVector ABuggyPawn::WheelFoot(int32 Wheel) const
 FVector ABuggyPawn::WheelGround(int32 Wheel) const
 {
 	const FVector Here = State.Wheels[Wheel].Contact;
-	const bool bUnder = bDustUnderWheels && State.Wheels[Wheel].bGrounded;
+	const bool bUnder = State.Wheels[Wheel].bGrounded;
 	if (!Shape->bBike && Size == 1.f && !bUnder) return Here;
 	const FTransform Hull0(GetActorQuat(), GetActorLocation());
 	FVector In = Hull0.InverseTransformPosition(Here);
@@ -488,7 +492,7 @@ FVector ABuggyPawn::WheelGround(int32 Wheel) const
 float ABuggyPawn::RoomForJet(const FJetSeen& J, float Far) const
 {
 	// One that points up never gets there.
-	if (!bJetsEndAtGround || Far < 1.f || J.Way.Z > 0.35) return 1.f;
+	if (Far < 1.f || J.Way.Z > 0.35) return 1.f;
 	// In a wheelie the tail of a long car dips into the ground, and its pipes with it. From down there no ray finds the ground.
 	if (State.Wheels[2].bGrounded && ((J.At - WheelGround(2)) | GetActorUpVector()) < 15.) return 0.3f;
 	double Free = Far;
@@ -840,14 +844,16 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 		if (Safe.Num() > 12) Safe.RemoveAt(0);
 	}
 
+	// Held in the garage, a bale, a boss's grip or wrecked, it stays where it is put.
+	if (bHeld || bWrecked) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); Wedged.Reset(); return; }
+
 	if (Map)
 	{
 		const bool bOut = At.X < Map->PlayMin.X || At.Y < Map->PlayMin.Y || At.X > Map->PlayMax.X || At.Y > Map->PlayMax.Y || At.Z < Map->PlayMin.Z;
 		if (bOut || State.WaterDepth > Map->MaxWaterDepth) { Dips += !bOut; Recover(bOut ? TEXT("left the map") : TEXT("deep water")); return; }
 	}
 
-	// Held in the garage or wrecked, it stands still on purpose.
-	if (bHeld || bWrecked || Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); Wedged.Reset(); return; }
+	if (Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); Wedged.Reset(); return; }
 
 	// On its roof or side: hop, and the car rights itself in the air.
 	// Where things fall slowly, a car hangs in the air for a moment at the top of a jump. That isn't lying around, unless it's upside down and doesn't move.
@@ -1279,7 +1285,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 
 	// Specks in the air on both sides of the road. They stand still, and the car drives past them: the eye reads its speed from what is close.
 	// They stay low and there are no new ones during a jump, because in front of the sky they look like snow.
-	if (RaceNow.bOn && !bWrecked && State.GroundedWheels > 0)
+	if (RaceNow.bOn && !FGameSettings::Live.bCalm && !bWrecked && State.GroundedWheels > 0)
 	{
 		const float Pace = float(State.Velocity.Size2D()) * 0.01f;
 		RaceNow.DebtOfSpecks = FMath::Min(RaceNow.DebtOfSpecks + Dt * Pace * 2.2f * FRaceFeel::Specks * FRaceFeel::Strength, 12.f);
@@ -1645,6 +1651,29 @@ void ABuggyPawn::AdvanceKick(float Dt)
 	BoostKick = bCutCamera ? KickLeft : FMath::FInterpConstantTo(BoostKick, KickLeft, Dt, 6.f);
 }
 
+// Inspect a coordinate from check_places.py without moving the buggy or changing collision.
+namespace SceneryView
+{
+	static bool bInspect = false;
+	static double X = 192, Y = -314, Z = 17, Distance = 10, Bearing = 150, Down = 6;
+	static FTunePageMaker Page(TEXT("Inspect scenery"), 24, [](FTunePage& P, UTunePanel&)
+	{
+		P.Group = ETuneGroup::Maps;
+		P.Switch(TEXT("Look at this spot while F1 is open"), "InspectSpot", [] { return bInspect; }, [](bool b) { bInspect = b; }).Looks();
+		const auto Field = [&P](const TCHAR* Label, FName Key, double& Value, double Low, double High, bool bAngle = false)
+		{
+			P.Number(Label, bAngle ? TEXT("deg") : TEXT("m"), Key, bAngle ? 1. : .5, Low, High, 1,
+				[&Value] { return Value; }, [&Value](double V) { Value = V; }).Looks();
+		};
+		Field(TEXT("East (X)"), "InspectEast", X, -3000, 3000);
+		Field(TEXT("North (Y)"), "InspectNorth", Y, -3000, 3000);
+		Field(TEXT("Height (Z)"), "InspectUp", Z, -100, 400);
+		Field(TEXT("Distance"), "InspectDistance", Distance, 1, 150);
+		Field(TEXT("Around the spot"), "InspectBearing", Bearing, -180, 180, true);
+		Field(TEXT("Look down"), "InspectDown", Down, -45, 90, true);
+	});
+}
+
 void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, const FVector& Look)
 {
 	const UBuggyTuning& T = Tuning();
@@ -1656,6 +1685,17 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 	if (RaceNow.Rumble > 0.f) Eye.Z += FMath::PerlinNoise1D(CamClock * 23.f) * 5.f * RaceNow.Rumble;
 	FRotator Turned = (Look - Eye).Rotation();
 	Turned.Roll += FMapTrick::RollFor(ViewDir) + RaceNow.Lean;
+	if (SceneryView::bInspect)
+	{
+		const UGameInstance* Game = GetGameInstance();
+		const UTunePanel* Panel = Game ? Game->GetSubsystem<UTunePanel>() : nullptr;
+		if (Panel && Panel->IsOpen())
+		{
+			const FVector Target(SceneryView::X, -SceneryView::Y, SceneryView::Z);
+			Turned = FRotator(-SceneryView::Down, 180. - SceneryView::Bearing, 0.);
+			Eye = Target * 100. - Turned.Vector() * (100. * SceneryView::Distance);
+		}
+	}
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 	if (RaceNow.bOn) FLensClear::Look(GetWorld(), Eye, State.Velocity); else FLensClear::GiveBack();
 

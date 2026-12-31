@@ -104,8 +104,10 @@ bool ARaceFlight::Skipped() const
 {
 	const APlayerController* PC = Player();
 	if (Age < 0.3f) return false; // a key from the menu before
-	for (const FKey& K : { EKeys::SpaceBar, EKeys::Enter, EKeys::W, EKeys::Up, EKeys::LeftShift, EKeys::BackSpace, EKeys::LeftMouseButton, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_RightTrigger, EKeys::Gamepad_Special_Left })
-		if (PC->WasInputKeyJustPressed(K)) return true;
+	const FGameSettings& Set = FGameSettings::Get();
+	for (const FKey& K : { EKeys::SpaceBar, EKeys::Enter, EKeys::W, EKeys::Up, EKeys::LeftShift, EKeys::BackSpace, EKeys::LeftMouseButton, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_RightTrigger, EKeys::Gamepad_Special_Left,
+		Set.KeyOf(EAct::Accept, false), Set.KeyOf(EAct::Accept, true), Set.KeyOf(EAct::Go, false), Set.KeyOf(EAct::Go, true), Set.KeyOf(EAct::Boost, false), Set.KeyOf(EAct::Boost, true) })
+		if (K.IsValid() && PC->WasInputKeyJustPressed(K)) return true;
 	return false;
 }
 
@@ -272,7 +274,7 @@ bool ARaceFlight::Paint(const Sign::FPainter& P, const UWorld* World, float W, f
 		const float Big = FGameSettings::Live.bCalm ? 1.f : Slam(T / .32f, An);
 		const FPainter C = P.Group({ 64, H - 250 }, { 900, 120 }, Big, An, { 0, 1 }).Faded(FMath::Clamp(T * 6.f, 0.f, 1.f));
 		C.Text(F->Race->Course().Title, { 0, 0 }, EFont::Sign, 92, Mustard, EAlign::Left, 9, 6);
-		const FKeyName Skip{ TEXT("Space"), TEXT("A") };
+		const FKeyName Skip = FGameSettings::Get().Hint(EAct::Accept);
 		const float X = 70.f + P.Key(Skip, { 70, H - 106 }) + 16.f;
 		P.Text(TEXT("Straight to the start"), { X, H - 104 }, EFont::Bold, 32, Cream, EAlign::Left, 4);
 		P.Layer = FMath::Max(P.Layer, C.Layer) + 1;

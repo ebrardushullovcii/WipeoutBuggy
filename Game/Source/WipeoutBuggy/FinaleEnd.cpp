@@ -159,8 +159,9 @@ void ADamFinale::Keys(float Dt)
 	if (PC->Menu() && PC->Menu()->IsOpen()) return;
 	const auto Down = [PC](std::initializer_list<FKey> All) { for (const FKey& K : All) if (PC->IsInputKeyDown(K)) return true; return false; };
 	const auto Hit = [PC](std::initializer_list<FKey> All) { for (const FKey& K : All) if (PC->WasInputKeyJustPressed(K)) return true; return false; };
-	const bool bHit = Hit({ EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right });
-	const bool bHeld = Down({ EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right });
+	const FGameSettings& Set = FGameSettings::Get();
+	const bool bHit = Hit({ Set.KeyOf(EAct::Accept,false), EKeys::SpaceBar, EKeys::Escape, Set.KeyOf(EAct::Accept,true), Set.KeyOf(EAct::Back,true) });
+	const bool bHeld = Down({ Set.KeyOf(EAct::Accept,false), EKeys::SpaceBar, EKeys::Escape, Set.KeyOf(EAct::Accept,true), Set.KeyOf(EAct::Back,true) });
 	const FFinalePlan& Plan = FFinalePlan::Get();
 
 	// Boost and the handbrake also skip. A press carried over from the fight must end first.
@@ -181,9 +182,8 @@ void ADamFinale::Keys(float Dt)
 	SkipHeld = 0.f;
 	if (Now == EFinaleAct::Lose && ShowsCard() && CardSeconds() > .6f && bHit) { Finish(false); return; }
 	if (Now != EFinaleAct::Win || ResultSeconds() < .5f) return;
-	const FGameSettings& Set = FGameSettings::Get();
-	if (Hit({ EKeys::Left, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left, Set.KeyOf(EAct::Left, false) })) Chosen = FMath::Max(Chosen - 1, 0);
-	if (Hit({ EKeys::Right, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right, Set.KeyOf(EAct::Right, false) })) Chosen = FMath::Min(Chosen + 1, 2);
+	if (Hit({ Set.KeyOf(EAct::NavLeft,false), Set.KeyOf(EAct::NavLeft,true), EKeys::Gamepad_LeftStick_Left, Set.KeyOf(EAct::Left, false) })) Chosen = FMath::Max(Chosen - 1, 0);
+	if (Hit({ Set.KeyOf(EAct::NavRight,false), Set.KeyOf(EAct::NavRight,true), EKeys::Gamepad_LeftStick_Right, Set.KeyOf(EAct::Right, false) })) Chosen = FMath::Min(Chosen + 1, 2);
 	if (!PC->UsingGamepad())
 	{
 		// The round's controller hides the pointer after a round, because its own page has a duck for that.
@@ -196,7 +196,7 @@ void ADamFinale::Keys(float Dt)
 			if (Over != INDEX_NONE) { Chosen = Over; if (Hit({ EKeys::LeftMouseButton })) { Press(Over); return; } }
 		}
 	}
-	if (Hit({ EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom })) Press(Chosen);
+	if (Hit({ Set.KeyOf(EAct::Accept,false), EKeys::SpaceBar, Set.KeyOf(EAct::Accept,true) })) Press(Chosen);
 }
 
 // ---------------------------------------------------------------- the postcard
@@ -397,7 +397,7 @@ void ADamFinale::RideOn(float Dt)
 	// ---- your keys still work
 	const FGameSettings& Set = FGameSettings::Get();
 	const auto Down = [PC](const FKey& K) { return PC->IsInputKeyDown(K) ? 1.f : 0.f; };
-	const float Stick = PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), StickUp = PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
+	const float Stick = PC->GetInputAnalogKeyState(Set.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX), StickUp = PC->GetInputAnalogKeyState(Set.RightSteer() ? EKeys::Gamepad_RightY : EKeys::Gamepad_LeftY);
 	const float Side = FMath::Clamp(Down(Set.KeyOf(EAct::Right, false)) - Down(Set.KeyOf(EAct::Left, false)) + Down(EKeys::Right) - Down(EKeys::Left) + (FMath::Abs(Stick) > .15f ? Stick : 0.f), -1.f, 1.f);
 	const float Spin = FMath::Clamp(Down(Set.KeyOf(EAct::Go, false)) - Down(Set.KeyOf(EAct::Brake, false)) + Down(EKeys::Up) - Down(EKeys::Down) + (FMath::Abs(StickUp) > .3f ? StickUp : 0.f), -1.f, 1.f);
 	const float Reach = Plan.Rule("RideReach");

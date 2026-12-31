@@ -40,6 +40,7 @@ if ($Map -ne 'Coast') {
     if (Test-Path $out) { Remove-Item $out -Recurse -Force }
     Write-Host "Exporting $Map from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $own.art), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_art.py'), '--', 'map', $cache, $Map) "export-$Map")
+    if ($Map -eq 'Dam') { python (Join-Path $PSScriptRoot 'close_seam.py') $out; if ($LASTEXITCODE) { throw 'The edge of the ground is still open.' } }  # the woods around it reach the ground's edge
   }
   if (-not $NoBlender -and $Only -in 'all', 'map', 'plants') {
     $out = Join-Path $cache "plants-$Map"

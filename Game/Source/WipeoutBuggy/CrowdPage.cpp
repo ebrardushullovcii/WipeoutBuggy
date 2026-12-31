@@ -21,6 +21,7 @@ namespace CrowdPage
 		UTunePanel* Me = &Panel;
 		P.Switch(TEXT("Breaking waves across the car's path"), "BreakingWaves", [] { return ACrowd::bBreakingWaves; }, [](bool b) { ACrowd::bBreakingWaves = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("First wave with breaking waves"), TEXT(""), "FirstBreakingWave", 1, 6, 30, 0, [] { return BreakingWaves::FirstWave; }, [](double V) { BreakingWaves::FirstWave = FMath::RoundToInt(V); }).Starts(BreakingWaves::DefaultStart).EveryCar();
+		P.Number(TEXT("Breaking waves grow from wave 6 to 9 (0: small and far apart until 10)"), TEXT("%"), "BreakingWaveRise", 25, 0, 400, 0, [] { return BreakingWaves::RisePercent; }, [](double V) { BreakingWaves::RisePercent = FMath::RoundToInt(V); }).Starts(BreakingWaves::DefaultRise).EveryCar();
 		P.Number(TEXT("Extra riders on Easy"), TEXT("%"), "BreakingWaveEasyExtras", 5, 0, 100, 0, [] { return BreakingWaves::EasyExtraPercent; }, [](double V) { BreakingWaves::EasyExtraPercent = FMath::RoundToInt(V); }).Starts(BreakingWaves::DefaultEasyExtra).EveryCar();
 		P.Number(TEXT("Extra riders on Medium and Hard"), TEXT("%"), "BreakingWaveExtras", 5, 0, 100, 0, [] { return BreakingWaves::ExtraPercent; }, [](double V) { BreakingWaves::ExtraPercent = FMath::RoundToInt(V); }).Starts(BreakingWaves::DefaultExtra).EveryCar();
 		P.Switch(TEXT("Smaller flamingos and thinner Storm Grid"), "SmallWeapons", [] { return ACrowd::bSmallWeapons; }, [](bool b) { ACrowd::bSmallWeapons = b; }).Starts(1).EveryCar();
@@ -38,12 +39,8 @@ namespace CrowdPage
 		P.Number(TEXT("Health of plain surfers up to the middle of a round, next to an even share of the crowd's"), TEXT("%"), "CrowdTougher", 10, 10, 1000, 0, [] { return ARoundGame::Try(ARoundGame::ToughTry, "CrowdTougher") * 100.0; }, [](double V) { ARoundGame::ToughTry = float(V / 100.0); }).Starts(FGameData::Get().Rule("CrowdTougher") * 100.0);
 		// These count for everybody who lands from now on.
 		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::Leaving() * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; }).Starts(FGameData::Get().Rule("LeaveRoadShare") * 100.0);
-		// These two count from the next wave on.
+		// Counts from the next wave on.
 		P.Number(TEXT("Main road of a wave: how many come along it, another road every wave"), TEXT("%"), "CrowdMainRoad", 5, 0, 100, 0, [] { return ARoundGame::MainRoadShare() * 100.0; }, [](double V) { ARoundGame::OnMainRoad = V / 100.0; }).Starts(FGameData::Get().Rule("MainRoadShare") * 100.0);
-		P.Number(TEXT("Main road: how often it is the road nearest to the car"), TEXT("%"), "CrowdMainNearCar", 5, 0, 100, 0, [] { return ARoundGame::MainRoadNearCar() * 100.0; }, [](double V) { ARoundGame::MainNearCar = V / 100.0; }).Starts(FGameData::Get().Rule("MainRoadNearCar") * 100.0);
-		P.Number(TEXT("Surfers who send a car hunter instead, late in a round"), TEXT("%"), "CrowdHunters", 5, 0, 60, 0, [] { return ARoundGame::HunterShare(1000) * 100.0; }, [](double V) { ARoundGame::Hunters = V / 100.0; }).Starts(FGameData::Get().Rule("HunterShare") * 100.0);
-		P.Number(TEXT("Surfers who turn to the car when it comes near"), TEXT("%"), "CrowdToCar", 5, 0, 100, 0, [] { return ACrowd::TurningToCar() * 100.0; }, [](double V) { ACrowd::CarShare = V / 100.0; }).Starts(FGameData::Get().Rule("CarDrawShare") * 100.0);
-		P.Number(TEXT("They turn to it from this far"), TEXT("m"), "CrowdToCarFrom", 5, 10, 200, 0, [] { return ACrowd::CarReach(); }, [](double V) { ACrowd::CarWithin = V; }).Starts(FGameData::Get().Rule("CarDrawMeters"));
 		P.Number(TEXT("Whoever leaves the road comes in on the car's side: likelier by"), TEXT("x"), "CrowdCarSide", 0.5, 0, 10, 1, [] { return ACrowd::GateToCar(); }, [](double V) { ACrowd::CarSide = V; }).Starts(FGameData::Get().Rule("GateNearCar"));
 		const auto Surf = [&P](FName Key, const TCHAR* Label, const TCHAR* Unit, double Step, double Low, double High)
 		{
@@ -73,7 +70,6 @@ namespace CrowdPage
 		Surf("SurfBrake", TEXT("Chase after crossing only within"), TEXT("m"), 1, 5, 40);
 		Surf("SurfLand", TEXT("Get off the board this close"), TEXT("m"), 1, 3, 25);
 		Surf("SurfSeconds", TEXT("Longest ride"), TEXT("s"), 1, 1, 45);
-		Surf("SurfGuard", TEXT("Minimum board health (0 uses normal health)"), TEXT(""), 1000, 0, 80000);
 		Surf("SurfRamp", TEXT("Waves to reach full group size"), TEXT("waves"), 1, 1, 10);
 		Surf("SurfEscort", TEXT("Stretch groups in earlier boss waves"), TEXT("x"), 0.1, 1, 5);
 		Surf("SurfFinale", TEXT("Stretch groups in the last boss wave"), TEXT("x"), 0.1, 1, 12);

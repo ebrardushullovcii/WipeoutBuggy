@@ -4,7 +4,7 @@
  * Walkies, the mini evolution of the tornado drift. The tornado is called Fluffy, he bites, and so he's on a lead.
  * He trails behind the car and to one side. Steer, and he swings across to the other side, late and too far, through everybody in between.
  */
-class FWalkiesAct : public FTrickAct
+class FLeashedTornado : public FTrickAct
 {
 	enum class EStep : uint8 { Away, Appear, Loop, Shake };
 	static constexpr int32 Seats = 8;
@@ -23,6 +23,10 @@ class FWalkiesAct : public FTrickAct
 	static constexpr int32 MostLead = 24;
 
 public:
+	float Spread = 1.f;
+	bool bLeader = true;
+	void Finish() { Left = 0.f; }
+
 	static inline FTrickNumber LeadLong = FTrickNumber(TEXT("LeadLong"), 11.f);
 	/** Degrees to the side of the lead. */
 	static inline FTrickNumber Aside = FTrickNumber(TEXT("Aside"), 40.f);
@@ -46,12 +50,12 @@ public:
 		if (Step == EStep::Appear || Step == EStep::Loop) return true;
 		CarWas = YawAlong(Ahead());
 		Side = FVector::DotProduct(Car()->GetState().Velocity, FVector(-Ahead().Y, Ahead().X, 0)) >= 0. ? 1.f : -1.f; // where the drift goes
-		Way = FTricks::LeadAngle(CarWas, Side * Tuned(Aside)); Swing = 0.f; Turning = 0.f; Check = 0.f;
+		Way = FTricks::LeadAngle(CarWas, Side * Spread * Tuned(Aside)); Swing = 0.f; Turning = 0.f; Check = 0.f;
 		Follow(0.f);
 		Next(EStep::Appear);
-		Say("fluffy_appear", At);
+		if (bLeader) Say("fluffy_appear", At);
 		Fx().Ring(At, W.Radius, Sea, 0.4f);
-		Shake(At, 0.25f);
+		if (bLeader) Shake(At, 0.25f);
 		return true;
 	}
 
@@ -61,7 +65,7 @@ public:
 		T += Dt; Left -= Dt;
 		Follow(Dt);
 		if (Step == EStep::Appear && T >= ClipSeconds("Walkies", "Fluffy_Appear")) Next(EStep::Loop);
-		if (Step == EStep::Loop && (Left <= 0.f || Level() <= 0)) { Next(EStep::Shake); Say("fluffy_shake", At); }
+		if (Step == EStep::Loop && (Left <= 0.f || Level() <= 0)) { Next(EStep::Shake); if (bLeader) Say("fluffy_shake", At); }
 		if (Step == EStep::Shake)
 		{
 			// Like a wet dog, one after the other
@@ -70,7 +74,7 @@ public:
 		}
 		else
 		{
-			Hum("fluffy_loop", At);
+			if (bLeader) Hum("fluffy_loop", At);
 			Check -= Dt;
 			if (Step == EStep::Loop || T > 0.6f)
 			{
@@ -127,8 +131,8 @@ private:
 		{
 			Turning = FMath::FInterpTo(Turning, FMath::FindDeltaAngleDegrees(CarWas, Head) / Dt, Dt, 6.f);
 			// Turning right throws him to the left, and the other way round
-			if (FMath::Abs(Turning) > 35.f && Side * Turning > 0.f) { Side = -Side; Say("fluffy_lead", CarAt()); }
-			const float Off = FMath::FindDeltaAngleDegrees(Way, FTricks::LeadAngle(Head, Side * Tuned(Aside))), Step2 = FMath::Min(Dt, 0.05f);
+			if (FMath::Abs(Turning) > 35.f && Side * Turning > 0.f) { Side = -Side; if (bLeader) Say("fluffy_lead", CarAt()); }
+			const float Off = FMath::FindDeltaAngleDegrees(Way, FTricks::LeadAngle(Head, Side * Spread * Tuned(Aside))), Step2 = FMath::Min(Dt, 0.05f);
 			Swing += (Off * Tuned(Pull) - Swing * 3.6f) * Step2;
 			Way += Swing * Step2;
 		}
@@ -156,7 +160,7 @@ private:
 			const FVector From = V->Pos;
 			if (!Grab(*V, LongestHold, ESurferClip::Spun)) continue;
 			R.Id = V->Id; R.T = 0.f; R.From = From;
-			if (Now() - Barked > 1.8) { Barked = Now(); Say("fluffy_bark", At); }
+			if (bLeader && Now() - Barked > 1.8) { Barked = Now(); Say("fluffy_bark", At); }
 		}
 	}
 
@@ -194,6 +198,56 @@ private:
 			if (FSurfer* V = bFalls ? Who(Id) : nullptr; V && V->Mood != ESurferMood::Held) Crowd().KnockDown(*V, FVector(-D.Y * 520., D.X * 520., 620.));
 		}
 		return true;
+	}
+};
+
+/** A separate lead, swing, bite clock and set of passengers for each tornado.
+ * Keep their places while they shake off the last riders, including after an endless swap. */
+class FWalkiesAct : public FLeashedTornado
+{
+	TArray<FLeashedTornado> Pack;
+
+public:
+	virtual void Clear() override
+	{
+		FLeashedTornado::Clear();
+		for (FLeashedTornado& Other : Pack) Other.Clear();
+	}
+
+	virtual bool Fire(const FShot& W) override
+	{
+		const int32 Extra = FTricks::bPack ? FTricks::Extras(W) : 0;
+		// One on each side, then space the leads across the back of the car.
+		const float Edge = Extra < 2 ? 1.f : Extra == 2 ? 1.4f : 1.8f;
+		Spread = Edge;
+		if (!FLeashedTornado::Fire(W)) return false;
+		while (Pack.Num() < Extra) Pack.AddDefaulted();
+		for (int32 i = 0; i < Extra; ++i)
+		{
+			FLeashedTornado& Other = Pack[i];
+			Other.Arms = Arms; Other.Weapon = Weapon; Other.bLeader = false;
+			Other.Spread = Edge * (2.f * i / Extra - 1.f);
+			Other.Fire(W);
+		}
+		return true;
+	}
+
+	virtual void Move(float Dt) override
+	{
+		const int32 Extra = FTricks::bPack && IsOn() ? Arms->Power().ExtraCount : 0;
+		if (!IsOn()) Finish();
+		FLeashedTornado::Move(Dt);
+		for (int32 i = 0; i < Pack.Num(); ++i)
+		{
+			if (i >= Extra) Pack[i].Finish();
+			Pack[i].Move(Dt);
+		}
+	}
+
+	virtual void Draw() override
+	{
+		FLeashedTornado::Draw();
+		for (FLeashedTornado& Other : Pack) Other.Draw();
 	}
 };
 

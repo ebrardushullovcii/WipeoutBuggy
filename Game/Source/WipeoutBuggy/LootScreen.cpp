@@ -1,10 +1,12 @@
 #include "LootScreen.h"
+#include "GameSettings.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CardSigns.h"
 #include "Crowd.h"
 #include "LootField.h"
 #include "NameSpelling.h"
+#include "Newcomers.h"
 #include "RoundGame.h"
 #include "Surprises.h"
 #include "WeaponAct.h"
@@ -52,16 +54,25 @@ bool FLootScreen::Change(const FLoadout& Load, const FOffer& O, FString& What, F
 	{
 		const FEffectInfo* E = Load.Effect(O.Name);
 		if (!E) return false;
-		const float D = E->Level[FMath::Clamp(O.To - 1, 0, 2)] - (O.From ? E->Level[FMath::Clamp(O.From - 1, 0, 2)] : 0.f);
 		struct FWord { const TCHAR* Effect; const TCHAR* What; int32 Kind; }; // 0 percent, 1 a number, 2 metres, 3 seconds
-		static const FWord Words[] = { { TEXT("MoreAtOnce"), TEXT("Shots"), 1 }, { TEXT("BiggerArea"), TEXT("Size"), 0 }, { TEXT("FasterFiring"), TEXT("Speed"), 0 }, { TEXT("LongerLasting"), TEXT("Time"), 0 }, { TEXT("Bounce"), TEXT("Extra hits"), 1 }, { TEXT("CriticalHits"), TEXT("Chance"), 0 },
+		static const FWord Words[] = { { TEXT("MoreAtOnce"), TEXT("Extras"), 1 }, { TEXT("BiggerArea"), TEXT("Size"), 0 }, { TEXT("FasterFiring"), TEXT("Fire rate"), 0 }, { TEXT("LongerLasting"), TEXT("Time"), 0 }, { TEXT("Bounce"), TEXT("Extra hits"), 1 }, { TEXT("CriticalHits"), TEXT("Chance"), 0 },
 			{ TEXT("SpeedIsPower"), TEXT("Damage"), 0 }, { TEXT("AirTime"), TEXT("Damage"), 0 }, { TEXT("GiantMode"), TEXT("Crushing"), 1 }, { TEXT("Lucky"), TEXT("Luck"), 0 }, { TEXT("Magnet"), TEXT("Reach"), 2 }, { TEXT("BigTank"), TEXT("Boost"), 3 }, { TEXT("Armor"), TEXT("Damage taken"), 0 },
 			{ TEXT("ChainReaction"), TEXT("Chance"), 0 }, { TEXT("LastStand"), TEXT("Damage"), 0 },
-			{ TEXT("WetSocks"), TEXT("Slowdown"), 0 }, { TEXT("Grudge"), TEXT("Damage per hit"), 0 }, { TEXT("ShowOff"), TEXT("Weapons reloaded"), 1 }, { TEXT("Snacks"), TEXT("Chance"), 0 }, { TEXT("CactusHug"), TEXT("Hurts them"), 0 } };
+			{ TEXT("WetSocks"), TEXT("Slowdown"), 0 }, { TEXT("Grudge"), TEXT("Per step"), 0 }, { TEXT("ShowOff"), TEXT("Reloads"), 1 }, { TEXT("Snacks"), TEXT("Chance"), 0 }, { TEXT("CactusHug"), TEXT("Hurts them"), 0 } };
 		for (const FWord& W : Words) if (O.Name == W.Effect)
 		{
 			What = W.What;
-			By = W.Kind == 0 ? MorePercent(D) : W.Kind == 1 ? FString::Printf(TEXT("+%d"), FMath::RoundToInt(D)) : W.Kind == 2 ? FString::Printf(TEXT("+%d m"), FMath::RoundToInt(D)) : FString::Printf(TEXT("+%.1f s"), D);
+			// The effect replaces its previous bonus. A rise from +38% to +60% isn't 22% faster.
+			const auto Bonus = [&](int32 Level)
+			{
+				const float D = E->Level[FMath::Clamp(Level - 1, 0, 2)];
+				if (W.Kind == 0) return MorePercent(D);
+				if (W.Kind == 2) return FString::Printf(TEXT("+%d m"), FMath::RoundToInt(D));
+				if (W.Kind == 3) return FString::Printf(TEXT("+%.1f s"), D);
+				return FString::Printf(TEXT("+%d"), FMath::RoundToInt(D));
+			};
+			By = Bonus(O.To);
+			if (O.From && FCardSigns::bBefore) By = Bonus(O.From) + TEXT(" to ") + By;
 			return true;
 		}
 		return false;
@@ -70,10 +81,13 @@ bool FLootScreen::Change(const FLoadout& Load, const FOffer& O, FString& What, F
 	const FWeaponLevelInfo& A = FGameData::Get().Weapon(O.Name, O.From);
 	const FWeaponLevelInfo& B = FGameData::Get().Weapon(O.Name, O.To);
 	if (B.Count > A.Count) { What = Many(O.Name); By = FString::Printf(TEXT("+%d"), B.Count - A.Count); return true; }
+	// MoveBirds uses a fixed orbit speed at every level. A landing has no reload timer either.
+	const FWeaponInfo* Info = Load.Weapon(O.Name);
+	const bool bTimed = O.Name != "InflatableFlamingo" && Info && Info->Trigger != "Landing";
 	// Otherwise whatever grows the most
 	const auto Grown = [](float X, float Y) { return X > 0.01f ? Y / X - 1.f : 0.f; };
 	const TPair<const TCHAR*, float> All[] = { { TEXT("Damage"), Grown(A.Damage, B.Damage) }, { TEXT("Size"), FMath::Max(Grown(A.Radius, B.Radius), Grown(A.Arc, B.Arc)) }, { TEXT("Reach"), Grown(A.Reach, B.Reach) }, { TEXT("Time"), FMath::Max(Grown(A.Seconds, B.Seconds), Grown(A.StopSeconds, B.StopSeconds)) },
-		{ TEXT("Speed"), Grown(B.Interval, A.Interval) }, { TEXT("Bounces"), Grown((float)A.Bounces, (float)B.Bounces) } };
+		{ TEXT("Speed"), bTimed ? Grown(B.Interval, A.Interval) : 0.f }, { TEXT("Bounces"), Grown((float)A.Bounces, (float)B.Bounces) } };
 	int32 Best = 0;
 	for (int32 i = 1; i < UE_ARRAY_COUNT(All); ++i) if (All[i].Value > All[Best].Value) Best = i;
 	if (All[Best].Value < 0.02f) return false;
@@ -321,8 +335,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	}
 	if (!P.bPad || bFocus)
 	{
-		const FString N = FString::FromInt(Number);
-		const FKeyName K{ *N, TEXT("A") };
+		const FKeyName K = FGameSettings::Get().PickHint(Number - 1);
 		P.Key(K, { CardW * .5f - FPainter::KeyWidth(K, P.bPad, 1.24f) * .5f, High - 25 }, 1.24f);
 	}
 }
@@ -372,7 +385,7 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 		if (bFocus) P.FocusRing(At, Size, 18);
 		P.Plate(!B.bOn ? EPlate::Off : bThrowing ? EPlate::Navy : EPlate::Teal, At, Size);
 		const FPainter Q = B.bOn ? P : P.Faded(.6f);
-		const FKeyName K{ B.Key, B.Pad };
+		const FKeyName K = FGameSettings::Get().Hint(bThrowing ? EAct::Back : B.Id == "LootRoll" ? EAct::Reroll : EAct::Banish);
 		const float KW = FPainter::KeyWidth(K, P.bPad), X = At.X + 22.f + KW + 16.f, Room = At.X + Wide - 32.f - X;
 		Q.Layer = P.Layer;
 		Q.Key(K, { At.X + 22.f, At.Y + High * .5f - 21.f });
@@ -473,7 +486,10 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		int32 Best = 0; for (const FOffer& O : Offers) Best = FMath::Max(Best, O.Rarity);
 		if (Best == 2) Round.Noise2D("LootEpic"); else if (Best == 1) Round.Noise2D("LootRare");
 	}
-	const TCHAR* Head = bThrowing ? TEXT("THROW WHICH ONE OUT?") : Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!");
+	const bool bFirstPick = FNewcomers::FirstPick(Round);
+	const TCHAR* Head = bThrowing ? TEXT("THROW WHICH ONE OUT?") : Caught ? Caught
+		: Loot->IsGold() ? (bFirstPick ? TEXT("GOLD! PICK ONE FOR THIS ROUND!") : TEXT("WHAT A JUMP! PICK ONE!"))
+		: bFirstPick ? TEXT("PICK ONE FOR THIS ROUND!") : TEXT("PICK ONE!");
 
 	const int32 N = Offers.Num();
 	const float Small = Fit(N), High = CardHigh(), CW = CardW * Small, CG = CardGap * Small;
@@ -616,10 +632,8 @@ void FLootScreen::Ask(FPainter& P, ARoundGame& Round, FSpots& Spots)
 	const float T = Now - Since, In = FMath::Clamp(T / .18f, 0.f, 1.f);
 	const FPainter S = Behind(P, Round, In, FMath::Clamp((T - BurstAt) / .25f, 0.f, 1.f));
 	if (!bTold && T >= BurstAt) { bTold = true; Confetti({ W * .5f, H - 220.f }, 34); Round.Noise2D("LootEpic"); }
-	const FString Head = TEXT("THESE TWO WANT TO MERGE!");
-	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
-	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
-	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	struct FHung { int32 i; FPainter C; bool bFocus; };
+	TArray<FHung, TInlineAllocator<3>> Hung;
 	const int32 N = FMath::Min(Asks.Num(), 3);
 	const float X0 = W * .5f - (N * CardW + (N - 1) * CardGap) * .5f;
 	const bool bReady = T > ReadyAt - .25f;
@@ -636,9 +650,18 @@ void FLootScreen::Ask(FPainter& P, ARoundGame& Round, FSpots& Spots)
 		if (bReady) Spots.Add({ Id, To, { CardW, CardH }, [this, Super = Asks[i], &Round] { Answer(Super, Round); }, true });
 		FPainter C = P.Group(At, { CardW, CardH }, FMath::Lerp(.15f, 1.f, A) * (bFocus ? 1.035f : 1.f), 20.f * (1.f - A), { .5f, .2f }).Faded(FMath::Clamp(U * 4.f, 0.f, 1.f));
 		C.Layer = Last;
-		AskCard(C, Round, Asks[i], i + 1, bFocus);
+		Ropes(C);
 		Last = C.Layer;
+		Hung.Add({ i, C, bFocus });
 	}
+	// Hang the ropes behind the question just like the ordinary chest cards.
+	S.Layer = Last;
+	const FString Head = FNewcomers::FirstMerge(Round) ? TEXT("MERGE TWO WEAPONS INTO ONE?") : TEXT("THESE TWO WANT TO MERGE!");
+	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
+	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
+	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	Last = S.Layer;
+	for (const FHung& One : Hung) { One.C.Layer = Last; AskCard(One.C, Round, Asks[One.i], One.i + 1, One.bFocus); Last = One.C.Layer; }
 	P.Layer = Last;
 	if (bReady)
 	{
@@ -646,8 +669,7 @@ void FLootScreen::Ask(FPainter& P, ARoundGame& Round, FSpots& Spots)
 		// How long that no holds is a rule: the next chest, or the first one after so many seconds.
 		const int32 Rest = FMath::RoundToInt(FLoadout::AskAgainAfter());
 		const FString Text = TEXT("Keep both for now"), More = Rest <= 0 ? FString(TEXT("The next chest asks again")) : Rest % 60 ? FString::Printf(TEXT("A chest asks again in %d seconds"), Rest) : Rest == 60 ? FString(TEXT("A chest asks again in a minute")) : FString::Printf(TEXT("A chest asks again in %d minutes"), Rest / 60);
-		const FString Digit = FString::FromInt(N + 1);
-		const FKeyName K{ *Digit, TEXT("A") };
+		const FKeyName K = FGameSettings::Get().PickHint(N);
 		const bool bFocus = Spots.Is("MergeKeep"), bKey = !P.bPad || bFocus;
 		const float KW = bKey ? FPainter::KeyWidth(K, P.bPad) + 16.f : 0.f, Wide = KW + FMath::Max(Measure(Text, Font(EFont::Sign, 34)).X, Measure(More, Font(EFont::Bold, 26)).X) + 64.f;
 		const FVector2f At(W * .5f - Wide * .5f, CardTop + CardH + 46.f), Size(Wide, 100);
@@ -668,15 +690,15 @@ void FLootScreen::AskCard(const FPainter& P, const ARoundGame& Round, FName Supe
 	const FWeaponInfo* Info = Load.Weapon(Super);
 	if (!R || !Info) return;
 	const FVector2f Size(CardW, CardH);
-	P.Rope(70, 10); P.Rope(CardW - 88, 10);
 	if (bFocus) P.FocusRing({ 0, 0 }, Size, 18);
 	P.Plate(EPlate::Red, { 0, 0 }, Size);
-	const float Big = 250.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f);
-	P.Image(Icon(Super), { CardW * .5f - Big * .5f, 8.f - Big * .5f }, { Big, Big });
+	// At the top of its pulse the centre sticker must still clear the letters above it.
+	const float Big = 224.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f);
+	P.Image(Icon(Super), { CardW * .5f - Big * .5f, 20.f - Big * .5f }, { Big, Big });
 	const float Fits = FMath::Min(1.f, (CardW - 56.f) / FMath::Max(Measure(Info->DisplayName, Font(EFont::Sign, 46)).X, 1.f));
 	P.Text(Info->DisplayName, { CardW * .5f, 142 }, EFont::Sign, 46 * Fits, Mustard, EAlign::Center);
 	P.Wrapped(Info->What + TEXT("."), { 34, 208 }, CardW - 68.f, EFont::Bold, 29, Cream, 1.17f, EAlign::Center);
-	P.Text(TEXT("You get a weapon slot back"), { CardW * .5f, 322 }, EFont::ExtraBold, 27, Cream, EAlign::Center);
+	P.Text(FNewcomers::FirstMerge(Round) ? TEXT("Keep the effect. Free a slot.") : TEXT("You get a weapon slot back"), { CardW * .5f, 322 }, EFont::ExtraBold, 27, Cream, EAlign::Center);
 	const FVector2f At(18, CardH - 20 - 158), Box(CardW - 36, 158);
 	P.Fill(At, Box, Ink, 12);
 	P.Hazard(At + FVector2f(6, 0), { Box.X - 12, 13 });
@@ -692,8 +714,7 @@ void FLootScreen::AskCard(const FPainter& P, const ARoundGame& Round, FName Supe
 		Px += Cell + Gap;
 	}
 	if (P.bPad && !bFocus) return;
-	const FString N = FString::FromInt(Number);
-	const FKeyName K{ *N, TEXT("A") };
+	const FKeyName K = FGameSettings::Get().PickHint(Number - 1);
 	P.Key(K, { CardW * .5f - FPainter::KeyWidth(K, P.bPad, 1.24f) * .5f, CardH - 25 }, 1.24f);
 }
 
@@ -750,7 +771,7 @@ void FLootScreen::Full(FPainter& P, ARoundGame& Round, FSpots& Spots)
 	if (bReady)
 	{
 		const FString Text = TEXT("Always take this for the rest of the round"), More = bAlways ? TEXT("Such chests won't stop you any more. The pause menu can change it") : TEXT("Turn it on, then pick a card");
-		const FKeyName K{ TEXT("R"), TEXT("X") };
+		const FKeyName K = FGameSettings::Get().Hint(EAct::Reroll);
 		constexpr float Box = 48.f;
 		const float KW = FPainter::KeyWidth(K, P.bPad) + 18.f, Wide = KW + Box + 18.f + FMath::Max(Measure(Text, Font(EFont::Sign, 30)).X, Measure(More, Font(EFont::Bold, 24)).X) + 60.f;
 		// Between the keys under the cards and the slots in the corner.
@@ -800,8 +821,7 @@ void FLootScreen::FullCard(const FPainter& P, const FFullOffer& O, int32 Number,
 		P.Text(O.Lines[i], At + FVector2f((CardW - 36) * .5f, 14.f + i * 50.f + (Px - Fits) * .6f), EFont::ExtraBold, Fits, i ? Cream : Mustard, EAlign::Center);
 	}
 	if (P.bPad && !bFocus) return;
-	const FString N = FString::FromInt(Number);
-	const FKeyName K{ *N, TEXT("A") };
+	const FKeyName K = FGameSettings::Get().PickHint(Number - 1);
 	P.Key(K, { CardW * .5f - FPainter::KeyWidth(K, P.bPad, 1.24f) * .5f, CardH - 25 }, 1.24f);
 }
 
@@ -822,6 +842,7 @@ void FLootScreen::TurnAlways(ARoundGame& Round)
 void FLootScreen::Answer(FName Super, ARoundGame& Round)
 {
 	if (Step != EStep::Ask || Now - Since < ReadyAt) return;
+	FNewcomers::AnsweredMerge(Round);
 	const bool bMore = Round.Loot()->Answer(Super);
 	Made = Super;
 	if (!Made.IsNone()) { Step = EStep::Merge; Since = Now; bTold = false; Round.Noise2D("LootMerge"); return; }
@@ -928,7 +949,7 @@ void FLootScreen::Merge(FPainter& P, const ARoundGame& Round)
 	}
 	if (T > 1.8f)
 	{
-		const FKeyName K{ TEXT("Enter"), TEXT("A") };
+		const FKeyName K = FGameSettings::Get().Hint(EAct::Accept);
 		const FString Next = Round.Loot()->Offers().Num() || Round.Loot()->IsFullChest() ? TEXT("And now pick one of three") : TEXT("Try it out");
 		const float KW = FPainter::KeyWidth(K, P.bPad), TW = Measure(Next, Font(EFont::Sign, 30)).X;
 		P.Key(K, { W * .5f - (KW + 16 + TW) * .5f, 978 }); P.Text(Next, { W * .5f - (KW + 16 + TW) * .5f + KW + 16, 978 }, EFont::Sign, 30, Cream, EAlign::Left, 5);

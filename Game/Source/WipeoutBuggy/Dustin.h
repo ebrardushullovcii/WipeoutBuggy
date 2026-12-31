@@ -62,6 +62,7 @@ private:
 	/** A star on its way to him. */
 	struct FFlow { FVector From, At; float Xp = 0.f, Wait = 0.f, Seconds = 1.f, Turn = 0.f; };
 
+	void KeepVisit(struct FMapKeep& K);
 	void Set(EState Next) { State = Next; Age = 0.f; }
 	/** Once per wave: does he come, and when? */
 	void Plan(const ARoundGame& Game);

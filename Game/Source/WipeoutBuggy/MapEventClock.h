@@ -57,9 +57,13 @@ struct FMapEventClock
 		if (bAsked)
 		{
 			bAsked = bEnough = false; Wait = -1.f;
+			if (bFighting && P.IsIn(N, WaveCount, bEndless)) Served = N;
 			Stage = EMapEvent::Now; Seconds = 0.f; bHappened = true;
 			return EMapEventNews::Began;
 		}
+		// A short wave can end before the countdown does. Never launch its
+		// hazard during a break or in the next wave, including after a load.
+		if (Wait >= 0.f && (!bFighting || N != Served)) Wait = -1.f;
 		if (bFighting && Served != N && P.IsIn(N, WaveCount, bEndless)) { Served = N; Wait = 0.f; }
 		if (Stage == EMapEvent::Now)
 		{
@@ -88,6 +92,7 @@ struct FMapEventClock
 
 private:
 	friend class FRoundSave;
+	friend class AMapTricks;
 	/** Seconds until it begins, counted up, or below zero while nothing is planned. The last wave it was planned for. */
 	float Wait = -1.f;
 	int32 Served = -1;

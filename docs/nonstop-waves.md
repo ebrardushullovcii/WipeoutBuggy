@@ -32,7 +32,7 @@ The owner's wish from 23 December 2026: the waves start on their own, one after 
 | **The dam's finale** | Starts as before. The king still has to be the last one standing |
 | **Items** | A goat or grandpa goes home when the wave is done, and you get new ones when the next one starts |
 | **Endless** | Swapping, selling and moving work any time, because the world stands still. Undo works until the next wave starts |
-| **Saved rounds** | Saved when a wave is done and again right before the next one. The few surfers who are left aren't saved. Going on gives you the long 20 seconds, so you can find your way back in |
+| **Saved rounds** | Saved when a wave is done and again right before the next one. The few surfers left and the time to the next wave come back. Older saves give you the long 20 seconds |
 | **Music** | Goes down when a wave is done and comes back with the next one |
 | **Robot players** | Play by the same rule. `-OwnWaves` makes them start each wave themselves, to compare with older runs |
 

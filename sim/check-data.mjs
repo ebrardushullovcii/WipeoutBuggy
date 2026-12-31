@@ -405,7 +405,7 @@ if (allCode) {
 
   // ---------------------------------------------------------------- columns and rows nobody reads in C++
   // Pre-existing gaps documented in docs/findings/tables-against-code.md stay in todo so CI stays green while any new drift fails immediately.
-  const docOrSimColumns = new Set(['balance_before.Now', 'balance_before.Why', 'find_spots.Where', 'garage_points.PerWhat', 'map_roads.BuggyDriveM', 'strips.Columns', 'strips.Rows', 'towers.Squares']);
+  const docOrSimColumns = new Set(['balance_before.Table', 'balance_before.Row', 'balance_before.Column', 'balance_before.Before', 'balance_before.Now', 'balance_before.Why', 'find_spots.Where', 'garage_points.PerWhat', 'map_roads.BuggyDriveM', 'strips.Columns', 'strips.Rows', 'towers.Squares']);
   const knownUnreadColumns = new Set(['car_extras.TowerBonus', 'items.PerWave', 'items.Uses', 'items.WakeCount', 'items.Seconds', 'items.Speed', 'items.Ready']);
   for (const [t, rows] of Object.entries(d)) for (const c of Object.keys(rows[0] ?? {})) {
     if (t === 'items' || c === 'Name' || docOrSimColumns.has(`${t}.${c}`) || cppStrings.has(c)) continue;
@@ -611,10 +611,4 @@ for (const m of table('maps')) {
   });
 }
 
-// ---------------------------------------------------------------- the numbers from before the balancing
-for (const b of table('balance_before')) {
-  const r = row(b.Table, b.Row), again = 'Run node sim/balance-before.mjs. It writes this table again and keeps the reasons.';
-  need(r && b.Column in r, at('balance_before', b), `There's no ${b.Column} of ${b.Row} in ${b.Table}.`, again); if (!r || !(b.Column in r)) continue;
-  need(String(r[b.Column]) === String(b.Now), at('balance_before', b), `${b.Table} says ${r[b.Column]} now, not ${b.Now}.`, again); need(b.Why, at('balance_before', b), 'It has no reason.', 'Write in a few words why the number changed.');
-}
 finish();

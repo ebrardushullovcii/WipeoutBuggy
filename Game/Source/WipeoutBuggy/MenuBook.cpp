@@ -29,10 +29,9 @@ namespace UpgradeBook
 	const TCHAR* const PartNames[Parts] = { TEXT("Weapon merges"), TEXT("Tower merges"), TEXT("Weapons"), TEXT("Effects"), TEXT("Towers"), TEXT("Cars"), TEXT("Enemies") };
 
 	// What the F1 page changes
-	static bool bUnfinished = false, bMarks = true, bStartedFirst = true;
+	static bool bUnfinished = false, bMarks = true, bStartedFirst = true, bBothBonuses = true;
 	static int32 OpensOn = WeaponMerges;
 
-	const FKeyName BackKey{ TEXT("Esc"), TEXT("B") }, LeftKey{ TEXT("Q"), TEXT("LB") }, RightKey{ TEXT("E"), TEXT("RB") };
 	const FLinearColor Lilac = Hex(0xD3AEFF), Quiet = Hex(0xFBF0D0, .72f);
 	constexpr float Wide = 1860.f, SignWide = 624.f, Gap = 14.f, Top = 176.f;
 
@@ -483,7 +482,9 @@ struct FUpgradeBook
 			FOffer O; O.Name = N; O.bEffect = true; O.To = L;
 			FString What, By;
 			FLootScreen::Change(Tables, O, What, By);
-			Step(P, { In.X, Y }, Width, L, What, By, HasEffect(N));
+			const FString Other = bBothBonuses ? E->OtherBonus(L) : FString();
+			if (Other.IsEmpty()) Step(P, { In.X, Y }, Width, L, What, By, HasEffect(N));
+			else Step(P, { In.X, Y }, Width, L, What + TEXT(" ") + By, Other, HasEffect(N));
 		}
 		const float Was = Y + 16;
 		Y = MergesOf(P, { In.X, Was }, N);
@@ -594,7 +595,7 @@ struct FUpgradeBook
 		const float HeadW = P.Text(FString::Printf(TEXT("Garage: %s"), *Title(CarShown)), { X0 + 4, PartsY }, EFont::Sign, 32, Mustard, EAlign::Left, 5);
 		if (Picked[Tab] != CarShown && !Four.Contains(Picked[Tab]))
 		{
-			const FKeyName PickKey{ TEXT("Enter"), TEXT("A") };
+			const FKeyName PickKey = FGameSettings::Get().Hint(EAct::Accept);
 			const float KX = X0 + 4 + HeadW + 34.f, KW = P.Key(PickKey, { KX, PartsY });
 			const FString Other = FString::Printf(TEXT("Show the %s"), *Title(Picked[Tab]).ToLower());
 			P.Text(Other, { KX + KW + 14.f, PartsY + 3 }, EFont::ExtraBold, FMath::Min(28.f, 28.f * (X0 + Left - KX - KW - 14.f) / FMath::Max(Measure(Other, Font(EFont::ExtraBold, 28, 4)).X, 1.f)), Cream, EAlign::Left, 4);
@@ -719,6 +720,9 @@ struct FUpgradeBook
 
 	void Paint(FPainter& P)
 	{
+		const FKeyName BackKey = FGameSettings::Get().Hint(EAct::Back);
+		const FKeyName LeftKey = FGameSettings::Get().Hint(EAct::Previous);
+		const FKeyName RightKey = FGameSettings::Get().Hint(EAct::Next);
 		X0 = (Menu.W - Wide) * .5f; Bottom = Menu.H - 30.f;
 		if (Menu.CoversWorld()) Menu.Backdrop(P, TEXT("drive-jump"), true, .45f);
 		else P.Fill({ 0, 0 }, { Menu.W, Menu.H }, Hex(0x0E1B28, .72f));
@@ -800,6 +804,7 @@ namespace UpgradeBook
 		const auto Open = [Me](int32 Part) { SMenuScreens* M = MenuOf(Me->World()); const ARoundGame* R = RoundOf(Me->World()); if (M && R && !R->IsOver()) M->OpenBook(Part); else Me->Say(TEXT("Not now")); };
 		P.Action(TEXT("Open the page"), [Open] { Open(-1); });
 		P.Choice(TEXT("Opens on"), "BookOpensOn", [] { TArray<FString> Out; for (const TCHAR* N : PartNames) Out.Add(N); return Out; }, [] { return OpensOn; }, [](int32 i) { OpensOn = FMath::Clamp(i, 0, Parts - 1); });
+		P.Switch(TEXT("Show both bonuses at each effect level"), "BookBothBonuses", [] { return bBothBonuses; }, [](bool b) { bBothBonuses = b; }).Starts(1);
 		P.Switch(TEXT("Mark what you have in this round"), "BookMarks", [] { return bMarks; }, [](bool b) { bMarks = b; });
 		P.Switch(TEXT("Merges you've started come first"), "BookStarted", [] { return bStartedFirst; }, [](bool b) { bStartedFirst = b; });
 		P.Switch(TEXT("Also show what isn't in the game yet"), "BookUnfinished", [] { return bUnfinished; }, [](bool b) { bUnfinished = b; });

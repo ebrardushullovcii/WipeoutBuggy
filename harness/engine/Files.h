@@ -37,7 +37,9 @@ class FJsonValue
 	friend class FJsonObject; friend class FJsonValueString; friend class FJsonValueNumber; friend class FJsonValueBoolean; friend class FJsonValueArray; friend class FJsonValueObject; friend struct FJsonSerializer; friend struct FJsonIn_; friend bool ParseJson_(const FString&, TSharedPtr<FJsonValue>&); friend void WriteJson_(FString&, const FJsonValue&, bool, int32);
 public:
 	EJson Type = EJson::Null;
-	FJsonValue() = default; FJsonValue(const FJsonValue&) = delete; FJsonValue& operator=(const FJsonValue&) = delete; virtual ~FJsonValue() {}
+	// Work counters for the save tests. A worker must not be charged to the caller.
+	static inline thread_local uint64 Created = 0, Written = 0;
+	FJsonValue() { ++Created; } FJsonValue(const FJsonValue&) = delete; FJsonValue& operator=(const FJsonValue&) = delete; virtual ~FJsonValue() {}
 	double AsNumber() const { double X = 0; TryGetNumber(X); return X; } FString AsString() const { FString X; TryGetString(X); return X; } bool AsBool() const { bool X = false; TryGetBool(X); return X; } const FJsonArray_& AsArray() const { return A; } const TSharedPtr<FJsonObject>& AsObject() const { return O; }
 	bool TryGetNumber(double& X) const { if (Type == EJson::Number || Type == EJson::Boolean) X = N; else if (Type == EJson::String && S.IsNumeric()) X = FCString::Atod(*S); else return false; return true; }
 	bool TryGetNumber(float& X) const { double D; if (!TryGetNumber(D)) return false; X = float(D); return true; }

@@ -5,6 +5,15 @@
 class ARaceDirector;
 class ARacePlane;
 class FJsonObject;
+class ABuggyPawn;
+class FBuggySim;
+
+/** Shared rigid body and suspension fields for defense checkpoints and race reports. */
+struct FBuggyMoment
+{
+	static void Drive(ABuggyPawn& Car, FJsonObject& Data, bool bRead, bool bWrecked);
+	static void Suspension(FBuggySim& Sim, FJsonObject& Data, bool bRead);
+};
 
 /** F3 races share the moment file and the Problems picker, never the player's round slot. */
 struct FRaceMoment

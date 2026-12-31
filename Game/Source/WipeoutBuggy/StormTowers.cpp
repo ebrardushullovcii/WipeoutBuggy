@@ -3,6 +3,7 @@
 #include "TowerSquares.h"
 #include "Crowd.h"
 #include "FxField.h"
+#include "DrivingEffects.h"
 #include "MaxAct.h"
 #include "GameData.h"
 #include "RoundGame.h"
@@ -148,13 +149,28 @@ void ATowerActor::DrawGusts(float Dt)
 		if (B > A) Round->Fx()->Beam(FMath::Lerp(G.From, G.To, A), FMath::Lerp(G.From, G.To, B), 7.f + 16.f * B, Wind, 0.7f);
 	}
 	Gusts.RemoveAll([](const FGust& G) { return G.Time > 1.25f; });
-	for (FBolt& B : Bolts) { B.Time += Dt; Round->Fx()->Bolt(B.From, B.To, B.Width * (1.f - B.Time / B.Seconds), B.Color, B.Seed + FMath::FloorToInt(B.Time * 30.f)); }
+	const FViewCull* View = !Bolts.IsEmpty() && FDrivingEffects::bOn && FDrivingEffects::bTowerBeams && !Round->IsBuilding()
+		? &FViewCull::Current(GetWorld()) : nullptr;
+	for (FBolt& B : Bolts)
+	{
+		B.Time += Dt;
+		if (View && B.Time >= B.Seconds) continue;
+		const float Scale = View ? FDrivingEffects::Beam(*View, B.From, B.To, B.Width) : 1.f;
+		Round->Fx()->Bolt(B.From, B.To, B.Width * (1.f - B.Time / B.Seconds) * Scale, B.Color, B.Seed + FMath::FloorToInt(B.Time * 30.f));
+	}
 	Bolts.RemoveAll([](const FBolt& B) { return B.Time >= B.Seconds; });
 }
 
 void ATowerActor::Zap(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Seconds)
 {
 	if (Bolts.Num() < 40) Bolts.Add({ From, To, Width, Seconds, 0.f, Dice.RandRange(0, 100000), Color });
+}
+
+FString ATowerActor::UpgradeText(int32 Path, int32 Level) const
+{
+	if (Info->Name == "LightningTower" && Path == 0 && Level == 2 && Tier[1] >= 3)
+		return bWideFlash ? TEXT("A wider flash for One huge bolt. Same hit, no extra jumps") : TEXT("One huge bolt takes away the jumps. The wider flash is off in F1");
+	return Info->Upgrades[Path][Level - 1].What;
 }
 
 void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
@@ -231,6 +247,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	float D = Stat(N_Damage);
 	TSet<int32> Done;
 	const bool bHuge = D > 600.f;
+	const float Width = (bHuge ? 110.f : 55.f) * (bWideFlash && Tier[1] >= 3 ? Stat("BoltWidth", 1.f) : 1.f);
 	const int32 Jumps = !FGameData::bSingleBolt && Tier[1] >= 3 ? 1 : FMath::RoundToInt(Stat(N_Jumps));
 	const float JumpRange = Stat(N_JumpRange, 8.f) * 100.f;
 	const float StunSec = Stat(N_StunSeconds);
@@ -243,7 +260,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		const float X = D * (bWet ? WetTimes : 1.f);
 		const FVector At = S->Pos;
 		const int32 Id = S->Id;
-		Zap(From, Up(At, 90.f), (bHuge ? 110.f : 55.f) * (j ? 0.7f : 1.f), bHuge ? Gold : Spark, 0.22f);
+		Zap(From, Up(At, 90.f), Width * (j ? 0.7f : 1.f), bHuge ? Gold : Spark, 0.22f);
 		// Only the first hop and the first real stun of a volley need an accent.
 		if (j == 1) Round->Detail("bolt_jump", At, .4f, false, 1.06f);
 		if (StunSec > 0.f)

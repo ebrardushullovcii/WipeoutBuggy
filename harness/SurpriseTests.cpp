@@ -73,7 +73,9 @@ namespace
 			L.Props += (S.Props & (SmallCrowd::Sandwich | SmallCrowd::Bitten)) != 0;
 			L.Lured += S.Lure != 0;
 			L.Held += S.Mood == ESurferMood::Held;
-			L.Stopped += S.StopUntil > Now + 1.0;
+			// Riders who crossed on an earlier breaking wave may still be paying off their
+			// saved time at the tank (`WhichWay`); that stop is unrelated to the surprise.
+			L.Stopped += S.StopUntil > Now + 1.0 && S.StopClip != ESurferClip::WhichWay;
 			const auto Before = Was.find(S.Id);
 			// Only those who have nothing else to do: no flyer, no boss, nobody with a job of their own.
 			if (Before == Was.end() || !SmallTools::IsNormal(S) || S.Info->Name != "Surfer" || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::Gather || S.Left < Before->second - 1.f || S.Left < 3.f) continue;
@@ -175,9 +177,12 @@ namespace
 			C.PutAhead(*H.R);
 			H.Step(0.5f);
 			Expect(C.State == FRunawayChest::EState::Sits, std::string("put ahead, it sits there like a chest: ") + ChestIs(C));
+			FVector At;
+			Expect(!ASurprises::Arrow(H.R, At), "no runaway arrow while it still sits like a chest");
 			C.WakeNow(*H.R);
 			H.Step(2.f);
 			Expect(C.IsRunning(), std::string("woken, it runs: ") + ChestIs(C));
+			Expect(FRunawayChest::bArrow && ASurprises::Arrow(H.R, At) && FVector::Dist(At, C.Where()) < 1.f && FCString::Strcmp(ASurprises::ArrowText(H.R), TEXT("Runs away")) == 0, "an arrow points to the chest while it runs");
 			if (How == 0)
 			{
 				float Took = 2.f;
@@ -188,8 +193,7 @@ namespace
 			if (How == 1) { C.CatchNow(*H.R); H.Step(1.f); Expect(!C.IsRunning(), std::string("caught, it stops running: ") + ChestIs(C)); }
 			if (How == 2) { H.R->Lose(false); H.Step(5.f); Expect(!C.IsRunning(), std::string("the round is lost: it stops running: ") + ChestIs(C)); H.R->Restart(); H.R->SkipTo(12); H.R->StartWave(); H.Step(3.f); Expect(C.State == FRunawayChest::EState::Away, std::string("and the next round has none: ") + ChestIs(C)); }
 			if (How == 3) { H.R->Restart(); H.R->SkipTo(12); H.R->StartWave(); H.Step(3.f); Expect(C.State == FRunawayChest::EState::Away, std::string("started again in the middle: none is left: ") + ChestIs(C)); }
-			FVector At;
-			if (How) Expect(!C.IsRunning() || !ASurprises::Arrow(H.R, At), "no arrow to a chest that doesn't run");
+			Expect(!C.IsRunning() && !ASurprises::Arrow(H.R, At), "no arrow after it is caught, gone, or the round ends");
 		}
 	}
 

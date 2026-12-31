@@ -17,6 +17,19 @@ struct FBuggyInput
 	bool bDrift = false;
 };
 
+// Track the button, not fuel availability. Refilling an empty tank while holding boost isn't a new press.
+struct FFlipBoost
+{
+	bool bHeld = false, bDive = false;
+
+	bool Update(bool bPressed, bool bTurningDown, bool bTight, int32 Mode, bool bAllowDive)
+	{
+		bDive = bTurningDown && bPressed && (bDive || !bHeld);
+		bHeld = bPressed;
+		return !bTurningDown || Mode == 0 || (Mode == 1 && (!bTight || (bAllowDive && bDive)));
+	}
+};
+
 struct FBuggyWheelState
 {
 	/** Height of the wheel above its fully drooped position, in cm. */
@@ -103,13 +116,12 @@ public:
 	static constexpr float RoundHeadOn = 15.f;
 	static inline float HeadOn = RoundHeadOn;
 	float SlideAngle() const { return bInRound ? HeadOn : 90.f; }
-	/** For the F1 menu: while the body rubs along something upright, front wheels turned into it don't brake the car. Off is how the game has driven so far. */
-	static inline bool bWallFreesWheels = false;
 
 	/** For the F1 menu: a flip only starts if there is time to finish it. */
 	static inline bool bOnlyWhatFits = true;
 	/** Boost while the nose of a flipping car points down. 0 pushes, 1 waits only if the flip is short on time, 2 always waits, which flies a lot farther. */
 	static inline int32 BoostInFlips = 1;
+	static inline bool bTapToDive = true;
 
 	/** Along and Into are speeds along the road and into it at touchdown, in m/s.
 	 * Keep the bounce of a shallow jump, even when the car is slow. At high
@@ -151,6 +163,7 @@ public:
 
 private:
 	friend struct FRaceMoment;
+	friend struct FBuggyMoment;
 	bool bInRound = false;
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
 	const FBuggySurface& Surface(EBuggyGround G, const UBuggyTuning& T) const;
@@ -175,6 +188,7 @@ private:
 	int32 EtaCountdown = 0;
 	bool bAirborne = false;
 	bool bTrickHeld = false, bHurry = false;
+	FFlipBoost FlipBoost;
 	bool bScraped = false;
 	bool bBailed = false;
 	float DriftSide = 1.f;

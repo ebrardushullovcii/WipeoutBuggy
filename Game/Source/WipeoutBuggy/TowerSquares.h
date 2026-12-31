@@ -19,7 +19,7 @@ namespace TowerSquares
 	enum EKind : int32 { Xp = TowerSigns::Count, Kinds, None = INDEX_NONE };
 
 	// ---- from the F1 menu
-	inline bool bOn = true, bOldStones = false, bWhileDriving = true;
+	inline bool bOn = true, bWhileDriving = true;
 	/** How strong each kind is, in percent. Below 0 is the one from data/square_kinds.csv. */
 	inline float Percent[Kinds] = { -1.f, -1.f, -1.f, -1.f, -1.f, -1.f };
 	inline float SlowFor = -1.f;
@@ -65,6 +65,4 @@ namespace TowerSquares
 	void DrawGround(ARoundGame& Round);
 	/** A model that only marked an old square. */
 	bool IsStone(const FString& Mesh);
-	/** Shows or hides them. */
-	void ShowStones(UWorld* World);
 }

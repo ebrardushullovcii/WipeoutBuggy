@@ -8,6 +8,7 @@ The owner loves the F1 menu: "This is the way I like things. Keep adding things 
 
 So whenever you add or change something you can see, hear or feel in the game, also add a way to try it out in the F1 menu. Do this without being asked. It's part of being done.
 
+- **What is in the game starts on.** Do not put finished features, old behaviour or failed experiments into the game switched off behind an F1 line: either ship them on or take them out.
 - Changes work right away while playing, without a new build or a restart.
 - Every line shows its current value and can be reset.
 - Saved values survive new versions of the game.
@@ -18,6 +19,7 @@ So whenever you add or change something you can see, hear or feel in the game, a
 
 - Resolve routine questions yourself. Ask only for decisions the owner needs to make, and keep working on independent tasks while you wait.
 - Keep updates short. Lead with what happened and what it means for the owner.
+- **No time goes into older saves or backwards compatibility:** the current version is what counts.
 
 ## Leave the computers tidy
 

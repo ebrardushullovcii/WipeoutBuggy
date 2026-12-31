@@ -9,6 +9,7 @@
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "LootField.h"
+#include "LootScreen.h"
 #include "MapActors.h"
 #include "Misc/CommandLine.h"
 #include "Moments.h"
@@ -17,6 +18,7 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RoundTest.h"
+#include "WeaponMerge.h"
 #include <cstdio>
 #include <functional>
 #include <set>
@@ -211,6 +213,7 @@ namespace
 		Loot.Always = EFullPrize::None;
 		Open();
 		Expect(Loot.IsFullChest(), "it asks again");
+		const int32 Counted = Loot.FullOnes;
 		const TSharedPtr<FJsonObject> Asking = FRoundSave::Snap(*R, *Me);
 		Loot.Close();
 		// Something new to pick: the usual cards, whatever is taken without asking.
@@ -225,6 +228,7 @@ namespace
 		if (!Auto || !Asking) { Expect(false, "pictures of the round"); return; }
 		Expect(FMoments::Start(*R, Auto.ToSharedRef(), Why) && R->Loot()->Always == EFullPrize::Points && R->Loot()->Points == 2 * Each, "a saved round keeps it: " + Str(Why));
 		Expect(FMoments::Start(*R, Asking.ToSharedRef(), Why) && R->Loot()->IsFullChest() && R->Loot()->Always == EFullPrize::None, "an open one comes back open: " + Str(Why));
+		Expect(R->Loot()->FullOnes == Counted, "continuing a full choice counts that chest only once");
 		Expect(R->Loot()->PointsNow() == 0, "practice pays nothing");
 		R->Loot()->TakeFull(EFullPrize::Xp); R->Loot()->Close();
 		Auto->SetNumberField(TEXT("fullAlways"), 1e300); Auto->SetNumberField(TEXT("chestPoints"), -5); Auto->SetNumberField(TEXT("fullChests"), 1e300);
@@ -392,6 +396,77 @@ namespace
 		Expect(Picks[0].Num() == 12 && Picks[0] == Picks[1], "asking a robot that never wants to changes no dice");
 	}
 
+	void UpgradeNumbers()
+	{
+		FLoadout Load;
+		Load.Reset("PersonalWave");
+		const FGameData& Data = FGameData::Get();
+		const int32 Max = FMath::RoundToInt(Data.Rule("WeaponMaxLevel"));
+		for (FName N : Load.WeaponNames())
+		{
+			const FWeaponInfo* W = Load.Weapon(N);
+			if (!W || !W->bReady || W->bSuper) continue;
+			Expect(FLoadout::MostWeaponLevel(N) == Max && !Load.KeysOf(N).IsEmpty(), Str(N) + " can learn its trick");
+			for (int32 L = 2; L <= Max; ++L)
+			{
+				FOffer O; O.Name = N; O.From = L - 1; O.To = L;
+				FString What, By;
+				const auto& A = Data.Weapon(N, L - 1);
+				const auto& B = Data.Weapon(N, L);
+				const std::string Label = Str(N) + " level " + std::to_string(L);
+				Expect(B.Level == L && !B.New.IsEmpty() && FLootScreen::Change(Load, O, What, By), Label + " gives a visible upgrade");
+				if (B.Count > A.Count) Expect(By == FString::Printf(TEXT("+%d"), B.Count - A.Count), Label + " count");
+				if (N == "InflatableFlamingo" && L == 4) Expect(What == TEXT("Damage") && By == TEXT("+21%"), "sharper beaks, same orbit speed");
+			}
+		}
+		for (FName N : Load.EffectNames())
+		{
+			FString Last;
+			for (int32 L = 1; L <= 3; ++L)
+			{
+				FOffer O; O.Name = N; O.bEffect = true; O.To = L;
+				FString What, Book, Card;
+				Expect(FLootScreen::Change(Load, O, What, Book) && !Book.IsEmpty() && Book != Last, Str(N) + " has a distinct bonus at " + std::to_string(L));
+				O.From = L - 1;
+				Expect(FLootScreen::Change(Load, O, What, Card) && Card == (L == 1 ? Book : Last + TEXT(" to ") + Book), Str(N) + " chest agrees with the book");
+				Load.Give(N, L);
+				if (N == "FasterFiring") Expect(Book == FString::Printf(TEXT("+%d%%"), FMath::RoundToInt(Load.Power.FireRate * 100.f)), "fire rate agrees with the car");
+				if (N == "ShowOff") Expect(Book == FString::Printf(TEXT("+%d"), Load.Power.TrickReload), "reload count agrees with the car");
+				Last = Book;
+			}
+			Load.Give(N, 0);
+		}
+		// Each merged weapon has its own extra move, described on the merge card.
+		for (const FRecipe& R : Load.AllRecipes()) if (R.bReady)
+		{
+			const FWeaponInfo* Super = Load.Weapon(R.Name);
+			Expect(Super && Super->bSuper && Super->bReady && FWeaponActMaker::Find(R.Name) && FMergeNumbers::On(R.Name), Str(R.Name) + " is a live weapon with its move on");
+		}
+		const auto Quoted = [&](FName Super, FName Stat, int32 Amount, const TCHAR* Words)
+		{
+			const FWeaponInfo* Info = Load.Weapon(Super);
+			Expect(Info && Info->What.Contains(Words) && FMergeNumbers::Get(Super, Stat) == Amount, Str(Super) + " card disagrees with " + Str(Stat));
+		};
+		Quoted("Pinball", "Hits", 2500, TEXT("2,500 hits"));
+		Quoted("Pinball", "PerWave", 2, TEXT("Two per wave"));
+		Quoted("CrabBombers", "Parts", 5, TEXT("Five parts"));
+		Quoted("DriveIn", "Seats", 40, TEXT("40 sit"));
+		Quoted("FireBrigade", "PerBucket", 10, TEXT("10 brigade kills"));
+		// Each alternative printed in the book must work on its own.
+		for (const FRecipe& R : Load.AllRecipes()) if (R.bReady)
+			for (FName Key : { R.Effect, R.Effect2 }) if (R.IsKey(Key))
+			{
+				FLoadout Car;
+				Car.Reset(R.Weapon1);
+				Car.Give(R.Weapon1, Max); Car.Give(R.Weapon2, Max);
+				Expect(!Car.CanMerge(true).Contains(R.Name), Str(R.Name) + " needs its effect");
+				Car.Give(Key, R.EffectLevel);
+				const std::string Label = Str(R.Name) + " with " + Str(Key);
+				Expect(Car.IsEvolved(R.Weapon1) && Car.IsEvolved(R.Weapon2), Label + " teaches both tricks");
+				Expect(Car.CanMerge(true).Contains(R.Name) && Car.Merge(R.Name) && Car.Weapons.Num() == 1 && Car.WeaponLevel(R.Name) == 1 && Car.EffectLevel(Key) == R.EffectLevel, Label + " returns one slot and keeps the effect");
+			}
+	}
+
 	void Signs()
 	{
 		using S = FCardSigns::ESays;
@@ -413,6 +488,30 @@ namespace
 			Expect(D.Table("card_signs").Find(N) != nullptr, Str(N) + " has a row in card_signs.csv");
 		}
 		for (const FName N : Load.EffectNames()) { const auto Has = Of(N, true); Expect(Has.Num() >= 2 && (Has[1] == S::Strong || Has[1] == S::Grows), Str(N) + " has its two signs"); Expect(Of(N, true, 3)[1] == S::Grown, Str(N) + " is fully grown at level 3"); }
+		for (FName N : Load.EffectNames())
+		{
+			const FEffectInfo& E = *Load.Effect(N);
+			for (int L = 1; L <= 3; ++L)
+			{
+				Load.Give(N, L);
+				const FString Shown = E.OtherBonus(L);
+				Expect(Shown.IsEmpty() == E.Stat2.IsNone(), Str(N) + " shows every bonus in the book");
+				if (E.Stat2.IsNone()) continue;
+				const FPower& P = Load.Power;
+				FString Number;
+				if (N == "CriticalHits" || N == "GiantMode")
+					Number = FString::Printf(TEXT("%.2fx"), N == "CriticalHits" ? P.CritDamage : P.CarSize);
+				else
+				{
+					const float Share = N == "Bounce" ? P.ExtraHitShare : N == "BigTank" ? P.BoostRefill :
+						N == "ChainReaction" ? P.ExplodeHealthShare : N == "Grudge" ? P.GrudgeMost :
+						N == "ShowOff" ? P.TrickDamage : P.SnackHeal;
+					Number = FString::Printf(TEXT("%d%%"), FMath::RoundToInt(100.f * Share));
+				}
+				Expect(Shown.Contains(Number), Str(N) + " second bonus at level " + std::to_string(L) + " should be " + Str(Number));
+			}
+			Load.Give(N, 0);
+		}
 		for (const FDataRow& R : D.Table("card_signs").Rows) Expect(Load.Weapon(FName(*R.Cells[0])) || Load.Effect(FName(*R.Cells[0])), "card_signs.csv: " + Str(R.Cells[0]) + " is a weapon or an effect");
 		Expect(Of("LightningLink", false)[0] == S::Towers && Of("TornadoDrift", false)[0] == S::Drift && Of("SharkPack", false)[2] == S::NoFlyers && Of("CoconutMortar", false)[2] == S::FewFlyers && Of("BeachBall", false)[2] == S::Flyers, "a few that everybody can check in the tables");
 		Expect(Of("NoSuchThing", false).Num() < 3, "something without facts promises nothing about them");
@@ -427,7 +526,7 @@ int TestLoot(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; bool bMap; };
-	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "a_chest_is_never_empty", NeverEmpty, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false } };
+	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "a_chest_is_never_empty", NeverEmpty, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false }, { "upgrade_numbers_and_merge_keys", UpgradeNumbers, false } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

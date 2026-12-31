@@ -211,17 +211,22 @@ public:
 
 		// ---- the foghorn: every tower nearby shoots again at once
 		if (T.Stat("HornEvery") > 0.f && InRange.Num() && HonkTime < 0.f && (T.Every("horn", T.Stat("HornEvery")) || bNow)) { HonkTime = 0.f; bHonked = false; R.Noise("GlareHorn", Lamp()); }
-		if (HonkTime >= Honks && !bHonked)
+		if (HonkTime >= 0.f)
 		{
-			bHonked = true; ++FGlare::Honks;
-			const float Far = T.Stat("AllyRadius") * 100.f;
-			for (ATowerActor* O : R.AllTowers())
+			HonkTime += Dt;
+			if (HonkTime >= Honks && !bHonked)
 			{
-				if (O == &T || O->IsKnockedOut() || FVector::Dist2D(O->GetActorLocation(), T.GetActorLocation()) > Far) continue;
-				O->Hurry(T.Stat("HornSkip"));
-				R.Fx()->Ring(O->GetActorLocation() + FVector(0, 0, 80), 620.f, Brass, 0.45f);
+				bHonked = true; ++FGlare::Honks;
+				const float Far = T.Stat("AllyRadius") * 100.f;
+				for (ATowerActor* O : R.AllTowers())
+				{
+					if (O == &T || O->IsKnockedOut() || FVector::Dist2D(O->GetActorLocation(), T.GetActorLocation()) > Far) continue;
+					O->Hurry(T.Stat("HornSkip"));
+					R.Fx()->Ring(O->GetActorLocation() + FVector(0, 0, 80), 620.f, Brass, 0.45f);
+				}
+				R.Fx()->Ring(T.GetActorLocation() + FVector(0, 0, 80), FMath::Min(Far, 5000.f), Brass, 0.6f);
 			}
-			R.Fx()->Ring(T.GetActorLocation() + FVector(0, 0, 80), FMath::Min(Far, 5000.f), Brass, 0.6f);
+			if (HonkTime > 1.3f) HonkTime = -1.f;
 		}
 	}
 
@@ -235,7 +240,6 @@ protected:
 		const ABuggyPawn* Car = R.Car();
 		Clock += Dt;
 		if (SpotTime >= 0.f && (SpotTime += Dt) > 1.9f) SpotTime = -1.f;
-		if (HonkTime >= 0.f && (HonkTime += Dt) > 1.3f) HonkTime = -1.f;
 		// Down in a second, and up again at half the speed.
 		OutTime = bOut ? FMath::Min(OutTime + Dt, 0.9f) : FMath::Max(OutTime - Dt * 0.5f, 0.f);
 

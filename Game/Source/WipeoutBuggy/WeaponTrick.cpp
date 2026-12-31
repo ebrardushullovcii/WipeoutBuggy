@@ -51,6 +51,9 @@ static FTunePageMaker TrickPage(TEXT("Mini evolutions"), 46, [](FTunePage& P, UT
 {
 	P.Switch(TEXT("Conga Line hits bosses and flyers even without dancers"), "TrickCongaSolo", [] { return FTricks::bCongaSolo; }, [](bool b) { FTricks::bCongaSolo = b; }).Starts(1);
 	P.Switch(TEXT("Walkabout hits flyers above its pool"), "TrickWalkaboutAir", [] { return FTricks::bWalkaboutAir; }, [](bool b) { FTricks::bWalkaboutAir = b; }).Starts(1);
+	P.Switch(TEXT("Walkies: More at once adds tornadoes"), "WalkiesPack", [] { return FTricks::bPack; }, [](bool b) { FTricks::bPack = b; }).Starts(1);
+	P.Switch(TEXT("Gift Wrap: More at once sends extra dogs"), "GiftDogs", [] { return FTricks::bExtraDogs; }, [](bool b) { FTricks::bExtraDogs = b; }).Starts(1);
+	P.Switch(TEXT("Walkabout: Longer lasting gives the drain more time"), "WalkaboutDuration", [] { return FTricks::bLongWalk; }, [](bool b) { FTricks::bLongWalk = b; }).Starts(1);
 	P.Switch(TEXT("Walkies trails behind the car"), "TrickWalkBehind", [] { return FTricks::bWalkBehind; }, [](bool b) { FTricks::bWalkBehind = b; }).Starts(1);
 	P.Switch(TEXT("Hall of Mirrors gets a beam for each extra shot"), "TrickMirrorExtras", [] { return FTricks::bMirrorExtras; }, [](bool b) { FTricks::bMirrorExtras = b; }).Starts(1);
 	P.Switch(TEXT("Evolve all weapons on the car now, at any level and without an effect"), "TrickTry", [] { return FTricks::bTry; }, [](bool b) { FTricks::bTry = b; }).Starts(0);

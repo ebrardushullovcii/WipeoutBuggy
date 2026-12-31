@@ -213,6 +213,91 @@ namespace RaceReport
 	}
 }
 
+void FBuggyMoment::Suspension(FBuggySim& Sim, FJsonObject& Data, bool bRead)
+{
+	const RaceReport::FFields F{ Data, bRead };
+	for (int32 w = 0; w < 4; ++w) F.Num(*FString::Printf(TEXT("lift%d"), w), Sim.PrevLift[w]);
+	F.Num(TEXT("grace"), Sim.LandGrace); F.Num(TEXT("sinceLanding"), Sim.SinceLanding, 0, 100); F.Num(TEXT("climbSpeed"), Sim.ClimbSpeed);
+	// A held button is not a fresh tap when a flip resumes. Older driving models have no tap-to-dive state.
+	[&F](auto& Vehicle)
+	{
+		if constexpr (requires { Vehicle.FlipBoost.bHeld; Vehicle.FlipBoost.bDive; })
+		{
+			F.Flag(TEXT("flipBoostHeld"), Vehicle.FlipBoost.bHeld);
+			F.Flag(TEXT("flipBoostDive"), Vehicle.FlipBoost.bDive);
+		}
+	}(Sim);
+	F.Num(TEXT("groundEta"), Sim.GroundEta); F.Num(TEXT("height"), Sim.HighUp);
+	F.Vec(TEXT("etaNormal"), Sim.EtaNormal, 2); F.Int(TEXT("etaCountdown"), Sim.EtaCountdown, -1, 100);
+	F.Flag(TEXT("airborne"), Sim.bAirborne); F.Flag(TEXT("trickHeld"), Sim.bTrickHeld);
+	F.Flag(TEXT("hurry"), Sim.bHurry); F.Flag(TEXT("scraped"), Sim.bScraped); F.Flag(TEXT("bailed"), Sim.bBailed);
+	F.Num(TEXT("driftDirection"), Sim.DriftSide); F.Num(TEXT("driftExit"), Sim.DriftExit);
+	F.Num(TEXT("spinTime"), Sim.SpinTime); F.Num(TEXT("spinLength"), Sim.SpinLength, .001f);
+	F.Num(TEXT("spinTurn"), Sim.SpinTurn); F.Num(TEXT("otherWay"), Sim.OtherWay);
+	F.Num(TEXT("lean"), Sim.DriftLean); F.Vec(TEXT("wall"), Sim.WallNormal, 2);
+	F.Num(TEXT("wallTime"), Sim.WallTime); F.Num(TEXT("wallSide"), Sim.WallSide);
+	F.Num(TEXT("through"), Sim.Through, 0, 10);
+}
+
+void FBuggyMoment::Drive(ABuggyPawn& Car, FJsonObject& Data, bool bRead, bool bWrecked)
+{
+	const RaceReport::FFields F{ Data, bRead };
+	FVector At = Car.GetActorLocation();
+	FQuat Turn = Car.GetActorQuat();
+	F.Vec(TEXT("position"), At, 1e6);
+	// A flip can be vertical. Keep the quaternion directly so reading a pitch at 90 degrees never picks a new roll.
+	FVector Axis(Turn.X, Turn.Y, Turn.Z);
+	F.Vec(TEXT("axis"), Axis, 1.);
+	if (bRead)
+	{
+		double W;
+		if (Data.TryGetNumberField(TEXT("w"), W) && FMath::Abs(W) <= 1.)
+		{
+			const FQuat Saved(Axis.X, Axis.Y, Axis.Z, W);
+			if (FMath::Abs(Saved.SizeSquared() - 1.) < 1e-6) Turn = Saved;
+		}
+	}
+	else Data.SetNumberField(TEXT("w"), Turn.W);
+	FBuggyState S;
+	if (!bRead)
+	{
+		S = Car.GetState();
+		FScopeLock Lock(&Car.Guard);
+		S.Boost = Car.Sim.State.Boost;
+	}
+	RaceReport::Motion(F, S);
+	// The body can already have been tossed since the pawn last published its velocity.
+	// Gameplay still sees that last sample until the next physics tick.
+	FVector Velocity = bRead ? S.Velocity : Car.Hull->GetPhysicsLinearVelocity();
+	FVector Spin = bRead ? S.AngularVelocity : Car.Hull->GetPhysicsAngularVelocityInRadians();
+	F.Vec(TEXT("bodyVelocity"), Velocity, 100000.);
+	F.Vec(TEXT("bodySpin"), Spin, 100.);
+	F.Flag(TEXT("driven"), Car.bHasDriven);
+	if (bRead)
+	{
+		Car.SetActorLocationAndRotation(At, Turn, false, nullptr, ETeleportType::ResetPhysics);
+		Car.Hull->SetPhysicsLinearVelocity(Velocity);
+		Car.Hull->SetPhysicsAngularVelocityInRadians(Spin);
+		Car.bCutCamera = true;
+		Car.CamDir = Turn.GetForwardVector().GetSafeNormal2D();
+		Car.bWrecked = bWrecked; // SetWrecked also adds a second upward impulse.
+	}
+	FScopeLock Lock(&Car.Guard);
+	FBuggySim& Sim = Car.Sim;
+	if (bRead)
+	{
+		Sim.ResetMotion(S.Velocity, S.ForwardSpeed);
+		Car.State = Sim.State = S;
+	}
+	Suspension(Sim, Data, bRead);
+	F.Vec(TEXT("takeoff"), Sim.Takeoff);
+	F.Flag(TEXT("fanFlight"), Sim.bFly); F.Num(TEXT("fanHeight"), Sim.FlyZ);
+	F.Num(TEXT("guide"), Sim.Guide, -100.f, 100.f);
+	F.Num(TEXT("calmTime"), Sim.CalmTime, 0.f, 60.f); F.Num(TEXT("landingCalm"), Sim.LandingCalm, 0.f, 2.f);
+	F.Num(TEXT("rumble"), Sim.RumblePhase); F.Num(TEXT("gravity"), Sim.AirGravity, 0.f, 10.f);
+	F.Num(TEXT("scale"), Sim.SpeedScale, 0.f, 10.f); F.Num(TEXT("speedFloor"), Sim.SpeedFloor, 0.f, 100000.f);
+}
+
 void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 {
 	using namespace RaceReport;
@@ -232,6 +317,8 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 	Root.Text(TEXT("call"), D.Call); Root.Text(TEXT("sub"), D.CallSub);
 	Root.Text(TEXT("longCall"), D.LongCall); Root.Num(TEXT("callAge"), D.CallAge);
 	Root.Num(TEXT("huntTop"), D.Hunt.CarTop, .01f, 300); Root.Num(TEXT("normal"), D.Hunt.Normal);
+	// The player opening a report may have a different win history. A fresh restart consults their own profile again.
+	Root.Flag(TEXT("wonCourse"), D.Hunt.bWonCourse);
 	Root.Num(TEXT("pace"), D.Hunt.Pace); Root.Num(TEXT("garageTop"), D.Hunt.GarageTop, .01f, 300); Root.Num(TEXT("upgrades"), D.Hunt.Upgrades, 0, 1);
 	Root.Num(TEXT("owed"), D.Hunt.Owed); Root.Num(TEXT("forgiven"), D.Hunt.Forgiven); Root.Num(TEXT("clean"), D.Hunt.Clean);
 	Root.Num(TEXT("break"), D.Hunt.Break); Root.Num(TEXT("nextAttack"), D.Hunt.Next);
@@ -259,21 +346,7 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 			S.AngularVelocity = Body->GetPhysicsAngularVelocityInRadians();
 		}
 		Motion(F, S);
-		const auto Suspension = [&](FBuggySim& Sim)
-		{
-			for (int32 w = 0; w < 4; ++w) F.Num(*FString::Printf(TEXT("lift%d"), w), Sim.PrevLift[w]);
-			F.Num(TEXT("grace"), Sim.LandGrace); F.Num(TEXT("sinceLanding"), Sim.SinceLanding, 0, 100); F.Num(TEXT("climbSpeed"), Sim.ClimbSpeed);
-			F.Num(TEXT("groundEta"), Sim.GroundEta); F.Num(TEXT("height"), Sim.HighUp);
-			F.Vec(TEXT("etaNormal"), Sim.EtaNormal, 2); F.Int(TEXT("etaCountdown"), Sim.EtaCountdown, -1, 100);
-			F.Flag(TEXT("airborne"), Sim.bAirborne); F.Flag(TEXT("trickHeld"), Sim.bTrickHeld);
-			F.Flag(TEXT("hurry"), Sim.bHurry); F.Flag(TEXT("scraped"), Sim.bScraped); F.Flag(TEXT("bailed"), Sim.bBailed);
-			F.Num(TEXT("driftDirection"), Sim.DriftSide); F.Num(TEXT("driftExit"), Sim.DriftExit);
-			F.Num(TEXT("spinTime"), Sim.SpinTime); F.Num(TEXT("spinLength"), Sim.SpinLength, .001f);
-			F.Num(TEXT("spinTurn"), Sim.SpinTurn); F.Num(TEXT("otherWay"), Sim.OtherWay);
-			F.Num(TEXT("lean"), Sim.DriftLean); F.Vec(TEXT("wall"), Sim.WallNormal, 2);
-			F.Num(TEXT("wallTime"), Sim.WallTime); F.Num(TEXT("wallSide"), Sim.WallSide);
-			F.Num(TEXT("through"), Sim.Through, 0, 10);
-		};
+		const auto Suspension = [&](FBuggySim& Sim) { FBuggyMoment::Suspension(Sim, F.O, bRead); };
 		if (!bRead)
 		{
 			if (X.Car) { FScopeLock Lock(&X.Car->Guard); Suspension(X.Car->Sim); }
@@ -350,7 +423,7 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 	if (D.Track->TrackName == "DownTheDrain")
 	{
 		// On a fresh level the arch and the floating props have not met this track yet.
-		if (bRead) FDrainFlood::Tick(D.GetWorld(), 0.f);
+		if (bRead) FDrainFlood::Tick(D, 0.f);
 		float Finish = float(FDrainFlood::At), Turn = float(FDrainFlood::Turned);
 		Root.Num(TEXT("floatingFinish"), Finish, 0.f, D.Track->Length);
 		Root.Num(TEXT("drainTurn"), Turn);
@@ -358,7 +431,7 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 		if (bRead)
 		{
 			FDrainFlood::At = Finish; FDrainFlood::Turned = Turn;
-			FDrainFlood::Tick(D.GetWorld(), 0.f);
+			FDrainFlood::Tick(D, 0.f);
 		}
 	}
 	if (D.Field.IsThere())

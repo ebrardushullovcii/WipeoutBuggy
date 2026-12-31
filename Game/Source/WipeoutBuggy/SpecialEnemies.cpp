@@ -1,6 +1,7 @@
 // The ten enemies with a job of their own: their numbers, what all of them share, and how they are drawn. The jobs are in SpecialJobs.cpp and SpecialStunts.cpp.
 #include "SpecialEnemies.h"
 #include "Arsenal.h"
+#include "AttackMarks.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "EnemyDress.h"
@@ -450,7 +451,7 @@ bool FSpecialEnemies::Hides(const FSurfer& S) const
 {
 	if (S.bUnder) return true;
 	const FJob* J = Find(S);
-	return J && ((J->Is == ESpecialJob::Sneak && !J->bFound && !bTowersSeeSneaks) || (J->Is == ESpecialJob::Hitcher && J->Phase) || J->bHangs);
+	return J && ((J->Is == ESpecialJob::Sneak && !J->bFound) || (J->Is == ESpecialJob::Hitcher && J->Phase) || J->bHangs);
 }
 
 void FSpecialEnemies::Beaten(FSurfer& S, const FDamageFrom& From)
@@ -498,7 +499,12 @@ void FSpecialEnemies::Beaten(FSurfer& S, const FDamageFrom& From)
 		break;
 	case ESpecialJob::Twin:
 		// Both are done, and only one of them counts.
-		if (FSurfer* O = ById(J->Partner); O && !O->bDead) Crowd->Leave(*O, FMath::Max((float)(S.GoneAt - Crowd->Clock()), 0.5f));
+		if (FSurfer* O = ById(J->Partner); O && !O->bDead)
+		{
+			// Only the second defeat pays out, whichever half wore the badge.
+			S.bChestCarrier |= O->bChestCarrier;
+			Crowd->Leave(*O, FMath::Max((float)(S.GoneAt - Crowd->Clock()), 0.5f));
+		}
 		if (!Round->Detail("twins_hug", S.Pos, 1.5f)) Round->Noise("TwinDown", S.Pos);
 		break;
 	case ESpecialJob::Roller: Round->Noise("TireFalls", S.Pos); break;
@@ -809,7 +815,7 @@ void FSpecialEnemies::DrawProps()
 		if (const FName Melon = Local(TEXT("Melon")); Props.Has(Melon)) Props.Put(Melon, FTransform(Turn, At));
 		else { const FVector Along = Turn.Vector() * 32.; Fx->Beam(At - Along, At + Along, 70, Green, 0.2f); }
 		// Where it is going to be, so whoever drives there can leave.
-		if (M.bAtCar) Fx->Disc(M.To, Num("MelonRadius") * 100.f, Pink, 0.35f);
+		if (M.bAtCar) Fx->Disc(FVector(M.To.X, M.To.Y, AttackMarks::Surface(M.To.Z)), Num("MelonRadius") * 100.f, Pink, 0.35f);
 	}
 	for (const FCastle& C : Castles)
 	{

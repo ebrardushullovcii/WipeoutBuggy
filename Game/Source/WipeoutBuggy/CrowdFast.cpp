@@ -1,4 +1,5 @@
 #include "CrowdFast.h"
+#include "GameSettings.h"
 #include "Async/ParallelFor.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
@@ -238,8 +239,6 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	const TArray<float>* RoomsPtr = Crowd.Rooms.GetData();
 	const FWalkGrid& GridRef = Crowd.Grid;
 	const FGroundHeights& HeightsRef = Crowd.Heights;
-	const FHeightCache* SharedHeightsPtr = (FHeightCache::bEnabled && Crowd.Round) ? &Crowd.Round->GroundHeights() : nullptr;
-	const FHeightCache::FReadGuard HeightReadGuard(SharedHeightsPtr);
 	const FTowerSnap* TowerSnapPtr = Crowd.TowerSnaps.GetData();
 	const int32 TowerSnapCount = Crowd.TowerSnaps.Num();
 	const FCrowdCells<2400, 128>& TowerCellRef = Crowd.TowerCells;
@@ -250,7 +249,6 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	const bool bAroundVal = ACrowd::bAroundTowers;
 	const float AggroScaleVal = ACrowd::AggroScale;
 	const bool bAllHitCarVal = ACrowd::bAllHitCar;
-	const float CarDrawShareVal = Crowd.CarDrawShare, CarDrawCmVal = Crowd.CarDrawCm;
 	const float SwimZVal = AMovingWater::SwimZ;
 	const bool bGridHasGates = GridRef.HasGates();
 	float GateRest[FWalkGrid::Gates] = {};
@@ -295,8 +293,6 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		if (bHasCar && S.Info->CarDamage > 0.f)
 		{
 			if (CrowdNow < S.AngryUntil) return;
-			// Within reach of the car and due to look: whether they turn to it is decided the long way.
-			if (CarDrawShareVal > 0.f && CrowdNow >= S.CarAgain && FMath::Abs((float)(CarAt.X - S.Pos.X)) < CarDrawCmVal && FMath::Abs((float)(CarAt.Y - S.Pos.Y)) < CarDrawCmVal) return;
 			if (bAllHitCarVal && (S.bSwinging || (FMath::Abs((float)(CarAt.X - S.Pos.X)) < 1500.f && FMath::Abs((float)(CarAt.Y - S.Pos.Y)) < 1500.f))) return;
 		}
 
@@ -369,8 +365,12 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 				NewStuckAt = At;
 				NewStuckTime = 0.f;
 			}
+			const bool bOnGrid = GridRef.CanWalk(At);
+			const auto Safe = [&](const FVector2f& D) { return !D.IsNearlyZero() && (!bOnGrid || (GridRef.CanWalk(At + D * 50.f) && GridRef.CanWalk(At + D * 100.f))); };
 			FVector2f Way = CrowdNow < NewEscapeUntil ? GridRef.Escape(NewGate, At) : GridRef.Way(NewGate, At);
-			if (Way.IsNearlyZero() && NewGate >= 0) { NewGate = INDEX_NONE; Way = GridRef.Way(INDEX_NONE, At); }
+			if (!Safe(Way)) Way = GridRef.Escape(NewGate, At);
+			if (!Safe(Way) && NewGate >= 0) { NewGate = INDEX_NONE; Way = GridRef.Way(INDEX_NONE, At); }
+			if (!Safe(Way)) Way = GridRef.Escape(INDEX_NONE, At);
 			if (Way.IsNearlyZero())
 			{
 				Way = (TankPos - At).GetSafeNormal();
@@ -432,10 +432,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 			const float GX = (float)NewX / 100.f, GY = (float)NewY / 100.f;
 			const int32 GI = FMath::FloorToInt(GX), GJ = FMath::FloorToInt(GY);
 			float H00, H10, H01, H11;
-			const bool bGotQuad = SharedHeightsPtr
-				? SharedHeightsPtr->TryQuad(GI, GJ, float(S.Pos.Z), H00, H10, H01, H11)
-				: HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11);
-			if (!bGotQuad) { SerialPtr[Idx] = 2; return; }
+			if (!HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11)) { SerialPtr[Idx] = 2; return; }
 			const float FloorZ = FMath::Max(FMath::BiLerp(H00, H10, H01, H11, GX - GI, GY - GJ), SwimZVal);
 			if (S.Pos.Z - FloorZ > 130.f) return;
 
@@ -497,10 +494,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		const float GX = (float)NewX / 100.f, GY = (float)NewY / 100.f;
 		const int32 GI = FMath::FloorToInt(GX), GJ = FMath::FloorToInt(GY);
 		float H00, H10, H01, H11;
-		const bool bGotQuad = SharedHeightsPtr
-			? SharedHeightsPtr->TryQuad(GI, GJ, float(S.Pos.Z), H00, H10, H01, H11)
-			: HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11);
-		if (!bGotQuad) { SerialPtr[Idx] = 2; return; }
+		if (!HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11)) { SerialPtr[Idx] = 2; return; }
 		const float FloorZ = FMath::Max(FMath::BiLerp(H00, H10, H01, H11, GX - GI, GY - GJ), SwimZVal);
 
 		S.Was = S.Pos; S.WasYaw = S.Yaw;
@@ -591,6 +585,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double SwimZ = (double)AMovingWater::SwimZ;
 	const double CrowdNow = Crowd.Now;
 	// How icy the frozen and the cold ones look. Asked once, not for everybody.
+	const bool bNoHitFlash = FGameSettings::Live.bCalm;
 	const float IceFrozen = FClearFight::Frozen(), IceCold = FClearFight::Chilled();
 	static const FQuat ArtQ(FRotator(0, -90, 0));
 	static const FQuat ArtInv = ArtQ.Inverse();
@@ -717,7 +712,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[1] = FrameB;
 		P.Data[2] = BlendVal;
 		P.Data[3] = S.WasFrame;
-		P.Data[4] = S.Flash;
+		P.Data[4] = bNoHitFlash ? 0.f : S.Flash;
 		P.Data[5] = Ice;
 		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
 		P.Data[7] = Lod < 2 || bNeedsSpecialPos ? Crowd.FaceOf(S) : 0.f;
@@ -812,7 +807,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (S.bDead) Crowd.RestWipeout(S, P.Tf, P.Was);
 		const float Left = P.Data[8];
 		if (Left < 1.f && bShrinks) FClearFight::Shrink(P.Data[8], P.Tf, &P.Was);
-		if (P.Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, P.Keep, P.Tf, P.Was, P.Data[8]); InTheWay += S.ViewHold > 0.f && !S.bDead && !(S.Info->bBoss && FSeeCar::bOverBoss); }
+		if (P.Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, P.Keep, P.Tf, P.Was, P.Data[8]); InTheWay += S.ViewHold > 0.f && !S.bDead && !S.Info->bBoss; }
 		const TConstArrayView<float> Nums(P.Data, 9);
 		const FVector AtPos = P.Tf.GetLocation();
 		const float DistSqF = bBlobShadows || bFarCards ? float(FVector::DistSquared(Eye, AtPos)) : 0.f;
@@ -848,7 +843,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			const float SuitNums[9] = { P.Data[0], P.Data[1], S.ClipBlend, P.Data[3], P.Data[4], P.Data[5], P.Data[6], P.Data[7], P.Data[8] };
 			Crowd.Suit.Add(P.Tf, P.Was, SuitNums);
 		}
-		if (!bNoGear && ACrowd::bIcePop && ACrowd::InIcePop(S))
+		if (!bNoGear && ACrowd::InIcePop(S))
 		{
 			FInstancePool& Pop = Crowd.PopSuits[ACrowd::FlavorOf(S.Pop)][P.Lod > 0 && Crowd.PopSuits[ACrowd::FlavorOf(S.Pop)][1].Mesh ? 1 : 0];
 			const float PopNums[9] = { P.Data[0], P.Data[1], S.ClipBlend, P.Data[3], P.Data[4], 0.f, 0.f, P.Data[7], P.Data[8] };

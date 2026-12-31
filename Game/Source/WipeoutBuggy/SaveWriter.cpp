@@ -11,18 +11,35 @@ FSaveWriter& FSaveWriter::Get() { static FSaveWriter One; return One; }
 FSaveWriter::FSaveWriter()
 {
 	// Whoever closes the game loses nothing that was on its way to the disk. A crash waits only a moment, because the writer may be a part of it.
-	FCoreDelegates::OnPreExit.AddLambda([this] { Wait(); });
+	FCoreDelegates::OnPreExit.AddLambda([this]
+	{
+		Wait();
+		if (!IsBusy()) return;
+		// The disk doesn't answer. From here on the engine takes away what the writer still uses, so the game ends at once. The save from before is whole.
+		UE_LOG(LogTemp, Error, TEXT("The disk didn't answer for %.0f seconds. The last save may be missing."), CloseSeconds);
+		FPlatformMisc::RequestExitWithStatus(true, 1);
+	});
 	FCoreDelegates::GetApplicationWillTerminateDelegate().AddLambda([this] { WaitAtMost(5.0); });
 	FCoreDelegates::OnHandleSystemError.AddLambda([this] { WaitAtMost(3.0); });
 }
 
 void FSaveWriter::Give(FSafeFile& File, FString Text)
 {
+	Queue({ &File, MoveTemp(Text), {} });
+}
+
+void FSaveWriter::Prepare(FSafeFile& File, TFunction<FString()> MakeText)
+{
+	Queue({ &File, {}, MoveTemp(MakeText) });
+}
+
+void FSaveWriter::Queue(FJob Job)
+{
 	{
 		const FScopeLock Only(&Lock);
 		// Only the last one in the row may be replaced. Anywhere else, a file would overtake the other one.
-		if (Row.Num() && Row.Last().File == &File) Row.Last().Text = MoveTemp(Text);
-		else Row.Add({ &File, MoveTemp(Text) });
+		if (Row.Num() && Row.Last().File == Job.File) Row.Last() = MoveTemp(Job);
+		else Row.Add(MoveTemp(Job));
 		if (bWorks) return; // it looks once more before it stops
 		bWorks = true;
 	}
@@ -43,8 +60,15 @@ void FSaveWriter::Work()
 			Row.RemoveAt(0);
 		}
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_SaveWriter);
-		const double From = FPlatformTime::Seconds();
 		FDone Now;
+		if (Job.MakeText)
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_RoundSave_Text);
+			const double Began = FPlatformTime::Seconds();
+			Job.Text = Job.MakeText();
+			Now.PrepareMs = float((FPlatformTime::Seconds() - Began) * 1000.);
+		}
+		const double From = FPlatformTime::Seconds();
 		Now.bGood = Job.File->SaveText(Job.Text);
 		Now.Ms = float((FPlatformTime::Seconds() - From) * 1000.0);
 		Now.Characters = Job.Text.Len();
@@ -53,7 +77,12 @@ void FSaveWriter::Work()
 	}
 }
 
-void FSaveWriter::Wait() { if (Running.IsValid()) Running.Wait(); }
+void FSaveWriter::Wait()
+{
+	if (!Running.IsValid()) return;
+	if (!IsEngineExitRequested()) { Running.Wait(); return; }
+	if (!bGaveUp) bGaveUp = !Running.WaitFor(FTimespan::FromSeconds(CloseSeconds));
+}
 
 void FSaveWriter::WaitAtMost(double Seconds)
 {

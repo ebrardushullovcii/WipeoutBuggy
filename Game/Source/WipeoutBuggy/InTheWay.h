@@ -13,7 +13,9 @@ class UInstancedStaticMeshComponent;
  * Big things the camera ended up inside of get out of its way.
  *
  * Towers: the camera never bumps into them, on purpose, because walls around every tower would push it about all round long. So it could sit in the middle of a Giant Fan's pinwheels.
- * Now a tower that stands right in front of the camera gets small, stays solid, and grows back when the camera is past. Weapons in the way do the same.
+ * Now a tower between the camera and the car, or one that fills the picture from close by, turns see-through with the pattern of dots that trees and houses have, all of it, and comes back when the
+ * camera is past. It keeps its size and never disappears: while the player builds it is solid, and while they aim half of it stays. TowerFade.h has the paints. Without them, or with that switched
+ * off, it gets small and stays solid, like weapons in the way.
  *
  * Big map pieces without a wall, like a parked plane's tail or a line of pennants: they turn see-through the way houses do. They don't push the camera, because a jump through them only takes a moment.
  *
@@ -27,6 +29,8 @@ class UInTheWay : public UTickableWorldSubsystem
 public:
 	virtual void OnWorldBeginPlay(UWorld& World) override;
 	virtual void Tick(float Dt) override;
+	/** The world stands still while the player builds, and that is when towers have to be solid. */
+	virtual bool IsTickableWhenPaused() const override { return true; }
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UInTheWay, STATGROUP_Tickables); }
 
 	/** A map piece the camera looks through and that never pushes it. */
@@ -38,23 +42,34 @@ public:
 
 	// ---- for the F1 menu
 	static inline bool bTowers = true;
+	/** See-through instead of small. */
+	static inline bool bFade = true;
+	/** How much of a tower in the way is still seen, and at least how much while the player aims. */
+	static inline float TowerSeen = 0.2f, SeenAiming = 0.5f;
 	/** How much of its size a tower in front of the camera keeps. */
 	static inline float TowerSize = 0.35f;
 	static inline bool bPieces = true;
 	/** Shown there: towers that are small right now, and the pieces of this map the camera looks through. */
-	static inline int32 SmallNow = 0, PiecesHere = 0;
+	static inline int32 SmallNow = 0, FadedNow = 0, PiecesHere = 0;
+	/** What looking for towers in the way costs, in thousandths of a millisecond per picture, over the last pictures. */
+	static inline float Cost = 0.f;
 
 private:
 	static inline const FName Fades = "Fades", Light = "Light";
 	struct FSmall
 	{
 		TWeakObjectPtr<ATowerActor> Tower;
-		float Hold = 0.f;
+		float Hold = 0.f, Seen = 1.f;
 	};
 	TArray<FSmall> Small;
 	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Pieces;
 	TWeakObjectPtr<ARoundGame> Round;
 	float Wait = 0.f, Search = 0.f;
+	/** Towers near the camera get their see-through twins ready, a few parts at a time, before they are in the way. How far each one is. */
+	TMap<TWeakObjectPtr<ATowerActor>, int32> Warm;
+
+	void Follow(float Dt);
+	void Look(float Dt);
 
 	void Mark();
 };

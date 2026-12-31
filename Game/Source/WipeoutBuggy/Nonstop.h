@@ -48,6 +48,7 @@ public:
 	float Share() const { return float(Seconds / FMath::Max(Whole, 0.1)); }
 
 private:
+	friend class FRoundSave;
 	double LastResume = -1000., LastRide = -1000.;
 	int32 Riders = 0;
 	double Seconds = 0.0, Whole = 1.0;

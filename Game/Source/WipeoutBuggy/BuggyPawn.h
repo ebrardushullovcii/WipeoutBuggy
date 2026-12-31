@@ -141,10 +141,6 @@ public:
 	const FJetSeen& LastJet(int32 i) const { return Jets[i]; }
 	static inline bool bShowMyJets = false;
 	static inline float BankWidth = .5f;
-	/** A jet that would run into the ground or the sea is as short as the way there. Off: it was cut off in a straight line. */
-	static inline bool bJetsEndAtGround = true;
-	/** Dust and spray start under the wheels you see. Off: where the physics touched the ground a moment ago, up to 40 cm behind for a giant car. */
-	static inline bool bDustUnderWheels = true;
 	/** Makes the world behind a menu soft, from 0 to 1. */
 	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
@@ -320,6 +316,7 @@ private:
 	// Shared with the physics thread
 	mutable FCriticalSection Guard;
 	friend struct FRaceMoment;
+	friend struct FBuggyMoment;
 	FBuggySim Sim;
 	FBuggyInput SharedInput;
 	bool bReady = false;

@@ -183,6 +183,7 @@ namespace
 TArray<USoundBoard::FTrim>& USoundBoard::Trims()
 {
 	static TArray<FTrim> All = {
+		{ "car_hit", TEXT("Fine-tuning: a hit on your car"), "TrimCarHit", 3.f, 3.f },
 		{ "chest_appear", TEXT("Fine-tuning: a chest appears"), "TrimChest", -1.5f, -1.5f }, // it whistles through everything
 		{ "tower_alarm", TEXT("Fine-tuning: a tower calls for help"), "TrimAlarm", 2.f, 2.f },
 		{ "car_repair", TEXT("Fine-tuning: the car gets repaired"), "TrimRepair", -2.f, -2.f }, // good news that hid the alarm
@@ -218,6 +219,8 @@ FName USoundBoard::PlaceName() const
 void USoundBoard::Open(AActor* InPlace, bool bRace)
 {
 	Place = InPlace;
+	// Robot rounds and races skip the menus and their settings. Set the mix before the first cue.
+	if (FSoundFile::IsCapturing() && Place) FGameSettings::Get().ApplySound(Place->GetWorld());
 	FSoundLimit::Begin(Place);
 	Far = NewObject<USoundAttenuation>(this);
 	Far->Attenuation.AttenuationShapeExtents = FVector(1500.f);
@@ -255,7 +258,9 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 			S.Files.Emplace(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File));
 		}
 		S.Seconds = FCString::Atof(*Cell(CSeconds));
-		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool(); S.bMusic = Name.StartsWith(TEXT("music"));
+		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool();
+		// The extra drum layer at the finish is synchronized to the race music.
+		S.bMusic = Name.StartsWith(TEXT("music")) || Name == TEXT("race_final_loop");
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
 		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
@@ -387,7 +392,7 @@ bool USoundBoard::Bring(FName Name)
 	// Only its place is noted here. The file comes in the background when Loop asks for it, so a new piece in the middle of a round holds up no picture.
 	FSound S;
 	S.Files.Emplace(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File));
-	S.bLoop = true; S.Most = 1; S.bMusic = File.StartsWith(TEXT("music"));
+	S.bLoop = true; S.Most = 1; S.bMusic = File.StartsWith(TEXT("music")) || Name == "race_final_loop";
 	All.Add(Name, MoveTemp(S));
 	return true;
 }
@@ -436,6 +441,10 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 {
 	FSound* S = Find(Name);
 	if (!S || !IsValid(Place) || !GEngine || (!GEngine->UseSound() && !Heard)) return;
+	// Surfers can still be swinging at towers while the score is up. Let the last hit ring out,
+	// but don't call the player back to defend a tower after the round is over.
+	if (bQuietResults && Round && Round->IsOver() &&
+		(Name == "tower_alarm" || Name == "tower_hit" || Name == "breaker_smash" || Name == "carrier_attack" || Name.ToString().EndsWith(TEXT("_knocked")))) return;
 	if (Delay > 0.f)
 	{
 		// Later, from the beginning. A sound that is stopped to wait is gone for good, because it cleans up after itself.
@@ -568,7 +577,7 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 
 UAudioComponent* USoundBoard::LoopVoice(const FSound& S, USoundWave* Wave)
 {
-	const float Volume = FMath::Max(S.Level, 0.001f);
+	const float Volume = S.Level * (S.bMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects);
 	if (!S.bMusic) return UGameplayStatics::SpawnSound2D(Place, Wave, Volume, 1.f, 0.f, nullptr, false, false);
 	// The layers of a song only fit while they run side by side. Unreal plays 32 sounds at once and drops the quietest first, and that's always a layer that waits for its turn.
 	// It then came back from the beginning of the song, seconds beside the others. So music is never dropped.
@@ -586,6 +595,14 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVect
 	FSound* S = Find(Name);
 	if (!S) return;
 	S->Level = FMath::FInterpConstantTo(S->Level, Want, Dt, Rate);
+	// Music keeps time at zero. A muted effect can stop and restart at the current level.
+	const float Gain = S->bMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects;
+	if (!S->bMusic && Gain <= 0.f)
+	{
+		if (const TObjectPtr<UAudioComponent>* C = Loops.Find(Name); C && *C && (*C)->IsPlaying()) (*C)->Stop();
+		S->LastVol = -1.f;
+		return;
+	}
 	// Moving loops reuse the same component as their source changes.
 	if (At && S->Level > 0.f)
 	{
@@ -628,8 +645,8 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVect
 		if (!C->IsPlaying()) { C->Play(); S->LastVol = -1.f; }
 		static const FName WheelieLoop(TEXT("wheelie_loop"));
 		if (Name == WheelieLoop && Round->Trick.IsOn()) C->SetPitchMultiplier(1.f + .12f * (1.f - Round->Trick.Charge())); // climbs until he has to come down
-		const float TargetVol = FMath::Max(S->Level * (S->bMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f);
-		if (FMath::Abs(TargetVol - S->LastVol) > 0.0005f) { C->SetVolumeMultiplier(TargetVol); S->LastVol = TargetVol; }
+		const float TargetVol = S->Level * Gain;
+		if ((TargetVol == 0.f) != (S->LastVol == 0.f) || FMath::Abs(TargetVol - S->LastVol) > 0.0005f) { C->SetVolumeMultiplier(TargetVol); S->LastVol = TargetVol; }
 		return;
 	}
 	TObjectPtr<UAudioComponent>& C = Loops.FindOrAdd(Name);
@@ -647,7 +664,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVect
 	if (S->Level > 0.f && !C->IsPlaying()) C->Play();
 	if (Name == "wheelie_loop" && Round->Trick.IsOn()) C->SetPitchMultiplier(1.f + .12f * (1.f - Round->Trick.Charge()));
 	if (S->Level <= 0.f) { if (C->IsPlaying()) C->Stop(); }
-	else C->SetVolumeMultiplier(FMath::Max(S->Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f));
+	else C->SetVolumeMultiplier(S->Level * Gain);
 }
 
 void USoundBoard::Follow(float Dt)
@@ -699,7 +716,13 @@ void USoundBoard::Follow(float Dt)
 	if (bLow && !bCrit) Start(CarCritical, nullptr, 1.f);
 	bCrit = bLow;
 	Loop(CarCritLoop, bLow ? 1.f : 0.f, Dt);
-	Loop(TankAlarmLoop, bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2 ? .7f : 0.f, Dt);
+	float Alarm = 0.f;
+	if (bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2)
+	{
+		const FSound* Call = Find(TankAlarmLoop);
+		Alarm = Call && Round->Crowd()->Clock() - Round->News.TankLookChanged < Call->Seconds ? TankCall : TankRepeat;
+	}
+	Loop(TankAlarmLoop, Alarm, Dt);
 	// Weapons and the closest chest say what should hum. The world is quiet while it stands still.
 	const bool bStill = Round->GetWorld()->IsPaused();
 	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
