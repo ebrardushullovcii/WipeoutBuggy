@@ -116,13 +116,18 @@ namespace PhoneTextures
 			return IsBigScreen(Name) ? 1024 : 512;
 		}
 
+		if (Pkg.StartsWith(TEXT("/Game/Art/Effects/"), ESearchCase::IgnoreCase))
+		{
+			// Flipbook effect sheets (Flame, Boom, Foam_Front, Smoke_Puff) stay 1024 so individual cells stay crisp up close.
+			return 1024;
+		}
+
 		if (bSign || bCar) return 1024;
 		if (bSkyFar || bMask || Tex->CompressionSettings == TC_Normalmap) return 512;
 
 		if (StartsWithAny(Pkg, {
 			TEXT("/Game/Art/Props/"),
 			TEXT("/Game/Art/Items/"),
-			TEXT("/Game/Art/Effects/"),
 			TEXT("/Game/Art/Pieces/"),
 			TEXT("/Game/Art/Plants/"),
 			TEXT("/Game/Art/Water/"),
@@ -154,10 +159,11 @@ namespace PhoneTextures
 
 		if (!bNormal)
 		{
+			const bool bEffects = Pkg.StartsWith(TEXT("/Game/Art/Effects/"), ESearchCase::IgnoreCase);
 			ETextureCompressionQuality WantedQ = TCQ_High; // 6x6 default for colors & UI screens
-			if (bSign || (bCar && !bMask))
+			if (bSign || bEffects || (bCar && !bMask))
 			{
-				WantedQ = TCQ_Highest; // 4x4 for signs with text and player's car paint
+				WantedQ = TCQ_Highest; // 4x4 for signs with text, Art/Effects shape sheets, and player's car paint
 			}
 			else if (bSkyFar || (bMask && !bCar))
 			{
