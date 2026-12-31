@@ -67,6 +67,8 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	P.Switch(TEXT("Thin tower beams and bolts across the driving line"), "ViewTowerBeams", [] { return FDrivingEffects::bTowerBeams; }, [](bool b) { FDrivingEffects::bTowerBeams = b; }).Starts(1);
 	P.Switch(TEXT("Thin mirror beams and washing lines over the car"), "ViewWeaponBeams", [] { return FDrivingEffects::bWeaponBeams; }, [](bool b) { FDrivingEffects::bWeaponBeams = b; }).Starts(1);
 	P.Switch(TEXT("Fade tornado spray close to the camera"), "ViewNearJets", [] { return FDrivingEffects::bNearJets; }, [](bool b) { FDrivingEffects::bNearJets = b; }).Starts(1);
+	P.Switch(TEXT("Show boss warnings over weapon rings"), "ViewBossMarks", [] { return FDrivingEffects::bWarnings; }, [](bool b) { FDrivingEffects::bWarnings = b; }).Starts(1);
+	P.Switch(TEXT("Show who hit you on the life ring"), "ViewHitSource", [] { return FDrivingEffects::bHitSource; }, [](bool b) { FDrivingEffects::bHitSource = b; }).Starts(1);
 	P.Choice(TEXT("All weapons on the car"), NAME_None, [] { return TArray<FString>{ TEXT("level 1"), TEXT("level 2"), TEXT("level 3"), TEXT("level 4"), TEXT("level 5"), TEXT("mini evolutions"), TEXT("mixed") }; }, [Me] { return AllAt(Me); }, [Me](int32 I) { SetAll(Me, I); }).Rules().Live();
 	P.Choice(TEXT("The limits below, as if the round were"), "ViewPretend", [] { return TArray<FString>{ TEXT("as far as it is"), TEXT("at the start"), TEXT("in the middle"), TEXT("at the end") }; },
 		[] { return FCalmView::Pretend < 0.f ? 0 : 1 + FMath::RoundToInt(FCalmView::Pretend * 2.f); }, [](int32 I) { FCalmView::Pretend = I < 1 ? -1.f : (I - 1) * 0.5f; }).Starts(0);

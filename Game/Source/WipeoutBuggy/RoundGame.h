@@ -101,6 +101,8 @@ struct FRoundNews
 	double Evolved = -100;
 	FName EvolvedWhat;
 	FVector TankHitFrom = FVector::ZeroVector;
+	/** Enemy responsible for the last health jolt. No pointer survives a crowd update. */
+	FName CarHitBy;
 	int32 TowerHitIndex = INDEX_NONE;
 	float CarDamage = 0, TowerDamage = 0, ItemDamage = 0, TankLost = 0, CarLost = 0;
 	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
