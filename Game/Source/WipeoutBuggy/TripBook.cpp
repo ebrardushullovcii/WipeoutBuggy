@@ -26,7 +26,6 @@ namespace
 	const TArray<FTripGoalInfo>& All()
 	{
 		if (bInfos) return Infos;
-		bInfos = true;
 		Infos.Reset();
 		TripTables::Read(TEXT("trip_challenges.csv"), [](const FDataRow& R)
 		{
@@ -36,6 +35,7 @@ namespace
 			G.Need = FMath::Max(R.Num("Amount"), .01f); G.bTotal = R.Text("Scope") == TEXT("Total");
 			Infos.Add(G);
 		});
+		bInfos = Infos.Num() > 0;
 		return Infos;
 	}
 

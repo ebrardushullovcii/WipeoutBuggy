@@ -39,6 +39,7 @@ void ARoadTrip::Show(ETripPick About)
 	Wanted = About;
 	SelectedCard = 0;
 	Meta.Deal(*this, About);
+	if (Meta.Cards(*this).IsEmpty()) { Choose(0); return; } // without a card nobody could answer, and the trip would stand still for good
 	for (const FTripCard& C : Meta.Cards(*this)) if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Merge) Chests->PendingPreloads.AddUnique(C.Name);
 	if (Meta.Decide) while (Chests->IsPicking()) Choose(FMath::Clamp(Meta.Decide(Meta.Cards(*this)), 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)));
 }

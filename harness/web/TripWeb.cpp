@@ -86,12 +86,18 @@ namespace
 	}
 }
 
-/** Starts a trip. Number is its seed, and Pair keeps it to beach and moon. */
-OUT int trip_open(int Number, int Pair)
+/** The game has to know its folder before anything is asked of it, also before the first trip: the page hands over the unlocks first. */
+static void Awake()
 {
 	static bool bAwake = false;
 	if (!bAwake) { bAwake = true; GLogLevel = ELogVerbosity::Type(2); FHarnessFiles::Saved = "/saved/"; FStage::Wake("/game");
 		USoundBoard::Heard = [](const FString& File, const FVector* At, float Volume, float Pitch) { char B[200]; std::snprintf(B, sizeof B, "%s %.3g %.3g %d %.0f %.0f %.0f\n", ToUtf8(*File).c_str(), Volume, Pitch, At ? 1 : 0, At ? At->X : 0., At ? At->Y : 0., At ? At->Z : 0.); if (Heard.size() < 8000) Heard += B; }; }
+}
+
+/** Starts a trip. Number is its seed, and Pair keeps it to beach and moon. */
+OUT int trip_open(int Number, int Pair)
+{
+	Awake();
 	Trip = nullptr; Healthy.clear(); Hits.clear(); Drawn.clear(); NameOf.clear(); Names.clear(); Again = 0;
 	if (!FStage::LoadMap("/maps", TEXT("Blank"))) return 0;
 	FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Number, Pair ? TEXT(" -TripPair") : TEXT("")), 1);
@@ -138,7 +144,7 @@ OUT const char* trip_screen(float W, float H, float Dt)
 }
 /** Which tips are known, for the browser to keep: names with commas. Was puts them back. */
 OUT const char* trip_told(const char* Was)
-{
+{ Awake();
 	static std::string Out; if (Was && *Was) for (const FName Tip : FTripTips::Names()) if (("," + std::string(Was) + ",").find("," + ToUtf8(*Tip.ToString()) + ",") != std::string::npos && !FTripTips::WasTold(Tip)) FTripTips::Tell(Tip);
 	Out.clear(); for (const FName Tip : FTripTips::Names()) if (FTripTips::WasTold(Tip)) Out += (Out.empty() ? "" : ",") + ToUtf8(*Tip.ToString()); return Out.c_str();
 }
@@ -306,7 +312,7 @@ namespace
 
 /** The pages before a trip: cars, drivers, first weapons, challenges and records. They work before one is open. */
 OUT const char* trip_book()
-{
+{ Awake();
 	static std::string Out; const FTripBook& B = FTripBook::Get(); Out = "{"; const auto List = [](const char* Key, const TArray<FTripChoice>& All)
 	{
 		Out += std::string(Out.size() > 1 ? "," : "") + "\"" + Key + "\":["; bool bFirst = true;
@@ -320,11 +326,11 @@ OUT const char* trip_book()
 	for (const FTripWare& W : B.Shop()) { Out += std::string(bFirst ? "" : ",") + "{\"key\":" + Quote(W.Key.ToString()) + ",\"kind\":" + Quote(W.Kind.ToString()) + ",\"title\":" + Quote(W.Title) + ",\"what\":" + Quote(W.What) + ",\"level\":" + Number(W.Level) + ",\"most\":" + Number(W.Most) + ",\"price\":" + Number(W.Price) + ",\"can\":" + (W.bCanBuy ? "1" : "0") + "}"; bFirst = false; }
 	Out += "],\"money\":" + Number(B.Money()) + ",\"car\":" + Quote(B.Car().ToString()) + "}"; return Out.c_str();
 }
-OUT int trip_pick(const char* Kind, const char* Name) { return FTripBook::Get().Pick(FName(FString(Kind)), FName(FString(Name))); }
+OUT int trip_pick(const char* Kind, const char* Name) { Awake(); return FTripBook::Get().Pick(FName(FString(Kind)), FName(FString(Name))); }
 /** Buys one thing from the shop, or gives all upgrades back when Key is empty. */
-OUT int trip_buy(const char* Key) { FTripBook& B = FTripBook::Get(); return Key && *Key ? int(B.Buy(FName(FString(Key)))) : B.Refund(); }
+OUT int trip_buy(const char* Key) { Awake(); FTripBook& B = FTripBook::Get(); return Key && *Key ? int(B.Buy(FName(FString(Key)))) : B.Refund(); }
 /** What stays between trips, for the browser to keep. What: 1 forgets everything, 2 opens everything. */
-OUT const char* trip_keep(const char* Was, int What) { static std::string Out; FTripBook& B = FTripBook::Get(); if (What == 1) B.Forget(); else if (What == 2) B.OpenAll(); else if (Was && *Was) B.Read(FString(Was)); Out = ToUtf8(*B.Text()); return Out.c_str(); }
+OUT const char* trip_keep(const char* Was, int What) { Awake(); static std::string Out; FTripBook& B = FTripBook::Get(); if (What == 1) B.Forget(); else if (What == 2) B.OpenAll(); else if (Was && *Was) B.Read(FString(Was)); Out = ToUtf8(*B.Text()); return Out.c_str(); }
 
 /** Everything that is written on the screen. */
 OUT const char* trip_text()
@@ -334,7 +340,7 @@ OUT const char* trip_text()
 	Say("time", R.News.RoundSeconds); Say("level", R.Rank); Say("xp", R.Xp); Say("need", R.Need()); Say("kills", R.News.Kills); Say("alive", R.Surfers->Alive());
 	Say("health", R.Health / FMath::Max(R.MaxHealth, 1.f)); Say("boost", S.Boost); Say("boosting", S.bBoosting); Say("kmh", S.Velocity.Size2D() * .036); Say("chain", R.Chain); Say("air", S.GroundedWheels == 0);
 	Say("zone", R.ZoneIndex); Say("land", R.Land->AllZones()[R.ZoneIndex].DisplayName); Say("next", R.Forecast); if (!R.StopName.IsEmpty()) { Say("stop", R.StopName); Say("stopMetres", R.StopMetres); Say("stopTurn", R.StopTurn); Say("stopHeld", R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); } Say("bosses", R.BossCount); Say("goal", TripSettings::BossGoal);
-	Say("over", R.IsOver()); Say("finish", R.bAtFinish); Say("paused", R.bPauseTrip); Say("won", R.bWonTrip); if (R.NoticeLeft > 0) Say("say", R.Notice);
+	Say("over", R.IsOver()); Say("finish", R.bAtFinish); Say("paused", R.bPauseTrip); Say("won", R.bWonTrip); Say("stopped", (Chest.IsPicking() ? 1 : 0) + (R.bLooting ? 2 : 0) + (FStage::World->IsPaused() ? 4 : 0) + (R.bStopping ? 8 : 0) + 16 * R.Meta.Cards(R).Num() + 256 * int(R.Meta.About())); if (R.NoticeLeft > 0) Say("say", R.Notice);
 	if (const FSurfer* B = R.Surfers->Find(R.BossId)) { Say("boss", B->Info->DisplayName); Say("bossHealth", B->Health / B->MaxHealth); }
 	{	// hits of the last moment: how long ago, how much of the car it took, and from where, in degrees from the nose, or 999
 		std::string L; for (const ARoadTrip::FCarHurt& H : R.Hurts) { const double Ago = R.Surfers->Clock() - H.At; if (Ago < 0 || Ago > ARoadTrip::HurtLasts) continue; const FVector To = H.From - R.Buggy->GetActorLocation(); char B[64]; std::snprintf(B, sizeof B, "%s[%.2f,%.4f,%.0f]", L.empty() ? "" : ",", Ago, H.Share, H.bFrom ? FMath::UnwindDegrees(To.Rotation().Yaw - R.Buggy->GetActorRotation().Yaw) : 999.); L += B; }

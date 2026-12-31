@@ -402,7 +402,12 @@ void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
 		if (Deck.Num()) return;
 		Now = ETripPick::Level; // all of them are in force
 	}
-	if (What == ETripPick::Chest) { OpenChest(Trip); return; }
+	if (What == ETripPick::Chest)
+	{
+		OpenChest(Trip);
+		if (Deck.Num()) return;
+		Now = ETripPick::Level; // nothing was in it, so it is worth a level's pick
+	}
 	DealLevel(Trip, {});
 }
 
