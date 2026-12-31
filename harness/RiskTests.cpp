@@ -5027,6 +5027,142 @@ namespace
 		Expect(AfterContinue.IsEmpty(), "clam debt: continuing a round in Clamantha debt must not trip FRoundRules");
 	}
 
+	/** Opening or closing a popup in SMenuScreens (choice list, Credits, or a retry prompt) must clear stale buttons so a second click in the same step cannot hit the screen underneath or fire Retry twice. */
+	static void TestMenuModalsForgetStaleButtons()
+	{
+		const std::string Dir = FreshDir("menu_modals");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound(), "menu modals: the level has no controller with a round");
+		if (!PC || !PC->GetRound()) return;
+		ARoundGame* Round = PC->GetRound();
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		Menus->Round = Round;
+		FSlateApplication::bInitialized_ = true;
+		FSlateApplication::bActive_ = true;
+
+		const auto PaintMenu = [&]
+		{
+			Menus->W = 1920.f; Menus->H = 1080.f; Menus->Fit = 1.f;
+			Menus->Now = 10.0; Menus->PageAt = 0.0; Menus->bArriving = false;
+			FSlateWindowElementList Out;
+			FGeometry Geo;
+			Menus->OnPaint(FPaintArgs(), Geo, FSlateRect(), Out, 0, FWidgetStyle(), true);
+		};
+		const auto ClickAt = [&](FVector2f At)
+		{
+			Menus->MouseAt = At;
+			Menus->Press(EKeys::LeftMouseButton, false);
+		};
+
+		// 1. Settings choice list: opening a list must not leave underlying Leave button clickable; closing must not leave options clickable.
+		Menus->Open(EMenu::Title);
+		Menus->OpenSettings(3); // Picture tab (has "qual" choice list and "Leave" button)
+		PaintMenu();
+		const FVector2f LeavePos = Menus->Spots.MiddleOf("Leave");
+		const FVector2f QualPos = Menus->Spots.MiddleOf("Row_qual");
+		Expect(LeavePos.X >= 0.f && QualPos.X >= 0.f, "menu modals: Settings Picture tab painted Leave and Row_qual");
+		if (LeavePos.X >= 0.f && QualPos.X >= 0.f)
+		{
+			ClickAt(QualPos - FVector2f(200.f, 0.f)); // click the row label (not the left/right stepper arrows)
+			Expect(Menus->ListOf == "qual", "menu modals: clicking Row_qual opened its choice list");
+			// Second click in the same step at Leave must NOT leave Settings through the open choice list.
+			ClickAt(LeavePos);
+			Expect(Menus->Current() == EMenu::Settings, "menu modals: same-step click after OpenList hit Leave underneath");
+
+			// Paint the open list, close it via Esc, then click where an option was in the same step.
+			Menus->OpenSettings(3);
+			if (const FSettingRow* QualRow = FGameSettings::Get().Row("qual")) Menus->OpenList(*QualRow);
+			PaintMenu();
+			const FVector2f Opt0 = Menus->Spots.MiddleOf("Opt_0");
+			const FVector2f Opt1 = Menus->Spots.MiddleOf("Opt_1");
+			const int32 WantedBefore = Menus->Wanted("qual");
+			const FSettingRow* QualRow = FGameSettings::Get().Row("qual");
+			const FVector2f PickOther = (QualRow && QualRow->Options.Num() >= 2 && QualRow->Options[0].Key == WantedBefore) ? Opt1 : Opt0;
+			Expect(PickOther.X >= 0.f, "menu modals: choice list painted options");
+			Menus->Press(EKeys::Escape, false);
+			Expect(Menus->ListOf.IsNone(), "menu modals: Escape closed the choice list");
+			ClickAt(PickOther);
+			Expect(Menus->Wanted("qual") == WantedBefore, "menu modals: same-step click after CloseList fired stale option");
+		}
+
+		// 2. Title -> Credits modal: opening Credits must not leave Title planks (like Settings) clickable behind it.
+		Menus->Open(EMenu::Title);
+		PaintMenu();
+		const FVector2f CreditsPos = Menus->Spots.MiddleOf("Credits");
+		const FVector2f SettingsPos = Menus->Spots.MiddleOf("Settings");
+		Expect(CreditsPos.X >= 0.f && SettingsPos.X >= 0.f, "menu modals: Title painted Credits and Settings");
+		if (CreditsPos.X >= 0.f && SettingsPos.X >= 0.f)
+		{
+			ClickAt(CreditsPos);
+			Expect(Menus->bCredits, "menu modals: clicking Credits opened Credits");
+			ClickAt(SettingsPos);
+			Expect(Menus->Current() == EMenu::Title && Menus->bCredits, "menu modals: same-step click after opening Credits hit Settings underneath");
+
+			PaintMenu();
+			const FVector2f CloseCreditsPos = Menus->Spots.MiddleOf("CloseCredits");
+			Expect(CloseCreditsPos.X >= 0.f, "menu modals: Credits painted CloseCredits");
+			ClickAt(CloseCreditsPos);
+			Expect(!Menus->bCredits, "menu modals: clicking CloseCredits closed Credits");
+			Expect(!Menus->Spots.Hover(CloseCreditsPos), "menu modals: closing Credits left stale CloseCredits button active");
+		}
+
+		// 3. 3-button Retry dialog: clicking No (or Esc) then Retry in the same step must not fire OnRetry, and double-clicking Retry must fire it only once.
+		Menus->Open(EMenu::Pause);
+		int32 Nos = 0, Retries = 0, Yess = 0;
+		const auto OpenRetryAsk = [&]
+		{
+			SMenuScreens::FAsk Q;
+			Q.Title = TEXT("Couldn't save your progress");
+			Q.Text = TEXT("Test prompt");
+			Q.No = TEXT("Stay");
+			Q.Yes = TEXT("Leave anyway");
+			Q.OnNo = [&] { ++Nos; };
+			Q.OnRetry = [&] { ++Retries; };
+			Q.OnYes = [&] { ++Yess; };
+			Menus->Ask(MoveTemp(Q));
+			PaintMenu();
+		};
+		OpenRetryAsk();
+		const FVector2f NoPos = Menus->Spots.MiddleOf("No");
+		const FVector2f RetryPos = Menus->Spots.MiddleOf("Retry");
+		Expect(NoPos.X >= 0.f && RetryPos.X >= 0.f, "menu modals: Retry dialog painted No and Retry");
+		if (NoPos.X >= 0.f && RetryPos.X >= 0.f)
+		{
+			ClickAt(NoPos);
+			ClickAt(RetryPos);
+			Expect(Nos == 1 && Retries == 0 && Yess == 0, "menu modals: same-step click on Retry after No fired OnRetry (" + std::to_string(Retries) + ")");
+		}
+
+		Nos = Retries = Yess = 0;
+		OpenRetryAsk();
+		const FVector2f RetryPos2 = Menus->Spots.MiddleOf("Retry");
+		if (RetryPos2.X >= 0.f)
+		{
+			ClickAt(RetryPos2);
+			ClickAt(RetryPos2);
+			Expect(Retries == 1, "menu modals: double-clicking Retry in one step fired OnRetry " + std::to_string(Retries) + " times");
+		}
+
+		// bEscCloses dialog: pressing Esc then clicking Yes in the same step must not hit stale dialog buttons.
+		{
+			SMenuScreens::FAsk Q;
+			Q.Title = TEXT("Pick"); Q.Text = TEXT("Test"); Q.No = TEXT("A"); Q.Yes = TEXT("B"); Q.bEscCloses = true;
+			Q.OnYes = [&] { ++Yess; };
+			Menus->Ask(MoveTemp(Q));
+			PaintMenu();
+			const FVector2f YesPos = Menus->Spots.MiddleOf("Yes");
+			Expect(YesPos.X >= 0.f, "menu modals: bEscCloses dialog painted Yes");
+			Menus->Press(EKeys::Escape, false);
+			Expect(!Menus->bAsking, "menu modals: Escape closed bEscCloses dialog");
+			Expect(!Menus->Spots.Hover(YesPos), "menu modals: Escape on bEscCloses dialog left stale Yes button active");
+		}
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5171,6 +5307,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_truck_sets_down_anywhere", TestTowTruckSetsDownAnywhere },
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
 		{ "selling_clamantha_in_debt_keeps_rules_happy", TestSellingClamanthaInDebtKeepsRulesHappy },
+		{ "menu_modals_forget_stale_buttons", TestMenuModalsForgetStaleButtons },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
