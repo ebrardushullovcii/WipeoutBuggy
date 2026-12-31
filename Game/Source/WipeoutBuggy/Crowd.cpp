@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "Misc/ConfigCacheIni.h"
 #include "GameSettings.h"
 #include "BreakingWaves.h"
 #include "TowerSquares.h"
@@ -92,7 +93,9 @@ int32 ACrowd::MostAtOnce()
 {
 	if (MostHere > 0) return MostHere;
 	const FGameData& D = FGameData::Get();
-	return FMath::RoundToInt(FFastMode::IsEnabled() ? FMath::Min(D.Rule("MostEnemiesAlive"), D.Rule("MostEnemiesFast")) : D.Rule("MostEnemiesAlive"));
+	// Only a phone has this line, in IOSGame.ini. Without it nothing changes.
+	static const int32 Phone = [] { int32 N = 0; if (GConfig) GConfig->GetInt(TEXT("WipeoutBuggy.Picture"), TEXT("MostSurfers"), N, GGameIni); return N > 0 ? N : MAX_int32; }();
+	return FMath::Min(Phone, FMath::RoundToInt(FFastMode::IsEnabled() ? FMath::Min(D.Rule("MostEnemiesAlive"), D.Rule("MostEnemiesFast")) : D.Rule("MostEnemiesAlive")));
 }
 
 ACrowd::ACrowd()
