@@ -11,6 +11,22 @@ The Unreal 5.9 editor build succeeded. All runs were silent and offscreen, with 
 - **36 targeted harness checks passed**, including save retries during a preview, a spare pad, held keys, focus loss during loading, blocked saves and race blur. The tools suite passed 94 checks and skipped two requiring PowerShell.
 - Offscreen mode exercises the UI and its timer. It does not change a real monitor's mode. The harness supplies simulated inputs and clock readings. Windows DPI, device notifications, sound and native sleep still need hardware.
 
+## Check controls before playing
+
+From the repository root, with the candidate in the normal Windows package folder, run `python Game/Tools/pc_check.py controls`. This uses two new temporary profiles, no window, no sound and no input from the physical gamepad. The first run starts clean. The second uses the two changed keys and shake value from the 13.7 save-tour example. The command identifies the example in its output.
+
+For the release check, use `python Game/Tools/pc_check.py controls --legacy-exe "path to 13.7/WipeoutBuggy.exe"`. This generates an actual 13.7 test save in a third temporary folder and uses a copy of its settings. If the builder already has a disposable stock or save-tour file, use `--legacy-settings "path to test/Settings.json"` instead. Never use the player's personal save. Add `--exe "path to candidate/WipeoutBuggy.exe"` for a different package location.
+
+Each run checks the loaded layout, keyboard and Xbox-style acceleration, steering, boost and release, single-step page changes, one mouse setting change, building and upgrading, backing out, individual throws, pause and resume. Repeated key-down events accompany the taps. A wrong action count, a missing or incomplete result, or a failed exit fails the command. These inputs enter through Unreal's player controller. USB, Bluetooth and duplicate reports from an adapter need the physical check below.
+
+### Two minutes with one controller
+
+1. **20 s** — In Buttons, check that the symbols match your pad. Press right once and make sure the selection moves one place.
+2. **25 s** — In a round, accelerate, steer, boost and release. Check that the buggy stops steering and boosting.
+3. **25 s** — Open Build, place one tower and press one shoulder button once. Check that exactly one tier lights up and one price comes off.
+4. **30 s** — Pause, swap Boost with another face button and try the new button. Choose Reset all buttons and try the original.
+5. **20 s** — Disconnect the pad while driving. Check that the game pauses. Reconnect and resume once.
+
 ## Five checks on the package
 
 From the repository root, use the package in `Game/Packaged/Windows`. To run the actual friends’ copy, append `--exe "path to the extracted WipeoutBuggy.exe"` to each command. Close any other copy first. These are hands-on checks. The launcher opens a real window and uses sound. It never switches screens, network, headphones or power by itself.
