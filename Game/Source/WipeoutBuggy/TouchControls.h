@@ -46,8 +46,10 @@ public:
 	static const TArray<FBox2f>& Covered() { return Boxes; }
 
 	/** F1, page Fingers. */
-	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 120.f, Dead = .07f, SteerCurve = 1.25f, CalmFast = .3f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
-	static inline bool bAutoGas = true, bDoubleTap = true;
+	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 145.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
+	static inline bool bAutoGas = true;
+	/** One millimetre on a 16 Pro Max, in units of the sheet. */
+	static constexpr float Mm = 14.8f;
 
 private:
 	struct FButton
@@ -69,6 +71,10 @@ private:
 	{
 		enum EWhat : uint8 { Nothing, Stick, Look, Press } What = Nothing;
 		FVector2f From = FVector2f::ZeroVector, At = FVector2f::ZeroVector;
+		/** Where the stick feels the thumb: without its trembling, and without lag when it moves fast. */
+		FVector2f Soft = FVector2f::ZeroVector, SoftSpeed = FVector2f::ZeroVector, SoftWas = FVector2f::ZeroVector;
+		/** It has been dragged away from where it went down. */
+		bool bAway = false;
 		EAct Act = EAct::Count;
 		/** Slid from the boost to the drift, or back: that one counts too. */
 		EAct Also = EAct::Count;
@@ -102,7 +108,7 @@ private:
 	static inline TArray<FBox2f> Boxes;
 	float Flew = 0.f, FellAt = 0.f;
 	int32 SeenRammed = 0; double SeenHit = -100.; float SeenHurt = 99.f; bool bWasPicking = false;
-	double TapAt = -10.; FVector2f TapSpot = FVector2f::ZeroVector;
+	void Soften(float Dt);
 	void Send(const FKey& Key, bool bDown);
 	void Release(FFinger& F);
 	bool IsDown(EAct A) const;
