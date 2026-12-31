@@ -635,7 +635,8 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	if (S.Info->bBoss) { S.Off = 0.f; Bosses.Add(Slot); } // they need the whole road
 	S.WantOff = FMath::Clamp(S.Off, -LaneHalf, LaneHalf);
 	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
-	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
+	const float RawHealth = S.Info->Health * HealthScale;
+	S.Health = S.MaxHealth = FMath::IsFinite(RawHealth) ? FMath::Clamp(RawHealth, 1.f, 1e30f) : 1e30f;
 	S.Hits = HitScale;
 	S.Look = Dice.FRand();
 	S.Size = Dice.FRandRange(0.94f, 1.08f) * (S.Kind == 0 && S.Info->bBoss ? 3.2f : 1.f); // a boss without a model yet is at least a giant
@@ -1170,7 +1171,10 @@ void ACrowd::SendRiders()
 			// A rider is one of eight and not of a flood: worth a hit, and as tough as a surfer was before there were so many.
 			const float Whole = 1.f / FMath::Max(S.Part, .01f);
 			const float Sturdy = S.Info->bCrowd ? Whole / ARoundGame::FloodTough(Round->Wave()) : Whole;
-			S.Health *= Sturdy; S.MaxHealth *= Sturdy; S.Hits *= Whole; S.Part = 1.f;
+			const float NewMax = S.MaxHealth * Sturdy, NewHp = S.Health * Sturdy;
+			S.MaxHealth = FMath::IsFinite(NewMax) ? FMath::Clamp(NewMax, 1.f, 1e30f) : 1e30f;
+			S.Health = FMath::IsFinite(NewHp) ? FMath::Clamp(NewHp, 0.f, S.MaxHealth) : S.MaxHealth;
+			S.Hits *= Whole; S.Part = 1.f;
 			S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
 			Play(S, ESurferClip::Ride);
 		}
@@ -2093,8 +2097,11 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
 	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
 	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
+	if (FMath::IsNaN(Damage) || Damage <= 0.f) return 0.f;
+	if (!FMath::IsFinite(Damage)) Damage = S.Health;
 	const float Real = (From.bPlughole && !S.Info->bBoss) || (Now < S.SoftUntil && Damage > 0.f) ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
+	if (!FMath::IsFinite(S.Health)) S.Health = 0.f;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	if (!From.bEnvironment) Round->SurferHurt(S, Real, From);
 	AEndless::Touched(Round, S, From);

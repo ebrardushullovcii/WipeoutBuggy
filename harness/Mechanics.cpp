@@ -2852,6 +2852,67 @@ namespace
 		Expect(!FBigWaveShow::bOn && FBigWaveShow::Taken.IsEmpty() && FSoundStep::Now.IsEmpty(), "big wave and sound steps are gone after EndPlay");
 	}
 
+	/** First 50 endless waves stay untouched; past wave 80 endless keeps growing smoothly without freezing StartWave/PreviewArrivals or overflowing into NaN immortal surfers. */
+	static void TestEndlessScalingSoftAndFinite()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 1231) || !Round || !Car || !Round->Crowd()) return;
+
+		const FGameData& D = FGameData::Get();
+		const TArray<FWaveInfo> Base = D.Waves("Normal", "Coast");
+		Expect(!Base.IsEmpty(), "Coast has base waves");
+		if (Base.IsEmpty()) return;
+		const FWaveInfo& Last = Base.Last();
+
+		// Waves 1..50 endless (total waves 31..80) match the original exact exponential curve.
+		for (const int32 Extra : { 1, 20, 50 })
+		{
+			const FWaveInfo W = D.EndlessWave(Base, Extra, "Coast");
+			const float WantHp = Last.HealthMultiplier * FMath::Pow(D.Rule("EndlessHealthGrowth"), float(Extra));
+			const float WantDmg = Last.DamageMultiplier * FMath::Pow(D.Rule("EndlessDamageGrowth"), float(Extra));
+			Expect(std::fabs(W.HealthMultiplier - WantHp) <= WantHp * 1e-4f + 1e-4f, "endless health multiplier unchanged through extra 50");
+			Expect(std::fabs(W.DamageMultiplier - WantDmg) <= WantDmg * 1e-4f + 1e-4f, "endless damage multiplier unchanged through extra 50");
+		}
+
+		// Deep endless (extra 100..1000) stays strictly increasing, finite, and bounded.
+		float PrevHp = 0.f, PrevDmg = 0.f;
+		int32 PrevCount = 0;
+		for (const int32 Extra : { 50, 100, 200, 400, 600, 1000 })
+		{
+			const FWaveInfo W = D.EndlessWave(Base, Extra, "Coast");
+			Expect(std::isfinite(W.HealthMultiplier) && W.HealthMultiplier > PrevHp && W.HealthMultiplier <= 1e24f, "deep endless health grows smoothly and stays finite");
+			Expect(std::isfinite(W.DamageMultiplier) && W.DamageMultiplier > PrevDmg && W.DamageMultiplier <= 1e24f, "deep endless damage grows smoothly and stays finite");
+			int32 SumCount = 0;
+			for (const FWaveGroup& G : W.Groups)
+			{
+				Expect(G.Count > 0 && G.Count <= 1000000, "deep endless group count positive and bounded");
+				if (!D.Enemy(G.Enemy).bBoss) SumCount += G.Count;
+			}
+			Expect(SumCount > PrevCount, "deep endless crowd count keeps rising softly");
+			PrevHp = W.HealthMultiplier; PrevDmg = W.DamageMultiplier; PrevCount = SumCount;
+		}
+
+		// StartWave & PreviewArrivals at wave 630 (+600 endless) stay fast with bounded Queue and positive WaveSize.
+		const FWaveInfo W600 = D.EndlessWave(Base, 600, "Coast");
+		Round->Waves.Add(W600);
+		Round->WaveNow = Round->Waves.Num() - 1;
+		Round->Phase = ERoundPhase::Ready;
+		int32 PreviewCalls = 0;
+		Round->PreviewArrivals(W600, [&PreviewCalls](FName, int32, int32) { ++PreviewCalls; });
+		Expect(PreviewCalls > 0 && PreviewCalls < 5000, "deep endless PreviewArrivals stays bounded");
+		Round->StartWave();
+		Expect(Round->WaveSize > 0, "deep endless WaveSize never overflows negative");
+		Expect(Round->Queue.Num() > 0 && Round->Queue.Num() < 5000, "deep endless arrival Queue stays bounded");
+
+		// Extreme health / non-finite damage never produces NaN immortal surfers.
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, 1000.f, 0.f, 1e38f, 1.f);
+		Expect(std::isfinite(S.MaxHealth) && S.MaxHealth <= 1e30f, "spawn clamps extreme health to finite ceiling");
+		Round->Crowd()->Hurt(S, std::numeric_limits<float>::quiet_NaN(), FDamageFrom{});
+		Expect(std::isfinite(S.Health) && !S.bDead, "NaN damage is ignored safely");
+		Round->Crowd()->Hurt(S, std::numeric_limits<float>::infinity(), FDamageFrom{});
+		Expect(std::isfinite(S.Health) && S.bDead, "infinite damage kills cleanly without NaN");
+	}
+
 	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
 	static void TestGhostReplay()
 	{
@@ -4683,6 +4744,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
 		{ "fire_trail_restart", TestFireTrailRestart },
 		{ "weapon_tells_cleared", TestWeaponTellsCleared },
+		{ "endless_scaling_soft_and_finite", TestEndlessScalingSoftAndFinite },
 		{ "ghost_replay", TestGhostReplay },
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
