@@ -37,6 +37,8 @@ struct FMergedPlay
 class FMergedArt
 {
 public:
+	/** Read clip and attachment data once. No meshes or materials are loaded. */
+	static void ReadModels() { All(); }
 	/** Has the import run, and does this model exist? Without it a merged tower still works and shows its two towers. */
 	static bool Has(FName Model) { return Find(Model) != nullptr; }
 	/** Length of a clip, or 0 when there is none. */

@@ -117,6 +117,7 @@ const TMap<FName, FMergedArt::FModel>& FMergedArt::All()
 			{
 				const TArray<TSharedPtr<FJsonValue>>& N = C.Value->AsArray();
 				TArray<FTransform>& Track = M.Spots.FindOrAdd(FName(*S.Key)).Add(FName(*C.Key));
+				Track.Reserve(N.Num() / 7);
 				for (int32 i = 0; i + 6 < N.Num(); i += 7)
 				{
 					const auto V = [&](int32 k) { return N[i + k]->AsNumber(); };
@@ -126,6 +127,8 @@ const TMap<FName, FMergedArt::FModel>& FMergedArt::All()
 	}
 	for (auto& P : Out) P.Value.FirstOne = P.Value.Parts.Num();
 
+	// Don't hold both JSON trees while reading the alternate materials.
+	Root.Reset();
 	// The same towers with one paint. They share everything else.
 	TSharedPtr<FJsonObject> One;
 	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/merged_one.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), One) || !One)
