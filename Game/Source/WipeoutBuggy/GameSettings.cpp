@@ -499,7 +499,7 @@ FString FGameSettings::Label(const FKey& K)
 void FGameSettings::Labels() { for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Shown[a][p] = Label(Keys[a][p]); }
 bool FGameSettings::HiddenOnPhone(FName Row)
 {
-	static const TSet<FName> No = { "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym" };
+	static const TSet<FName> No = { "signs", "hud", "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym" };
 	return No.Contains(Row);
 }
 

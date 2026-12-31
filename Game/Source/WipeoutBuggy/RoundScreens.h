@@ -158,6 +158,8 @@ private:
 	/** Tells the signs what has changed. */
 	void Watch(float Pace);
 	void DriveCalm(const Sign::FPainter& P);
+	/** The phone's own few signs, in RoundPhone.cpp. */
+	void DrivePhone(const Sign::FPainter& P);
 	void WaveLine(const Sign::FPainter& P) const;
 	void WeaponRow(const Sign::FPainter& P) const;
 	/** A call is on the screen, like a trick or somebody's arrival. Arrows make room for it. */
