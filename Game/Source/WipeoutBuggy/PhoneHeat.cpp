@@ -8,6 +8,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
@@ -129,9 +130,14 @@ namespace PhoneHeatLocal
 		UPuffField::FadeCutMode = 2;
 	}
 
-	static bool Look(float Dt)
+	static bool Look(float)
 	{
 		using P = FPhoneHeat;
+		// What the ticker hands over is the length of one picture, not the time since it last called.
+		static double Last = FPlatformTime::Seconds();
+		const double Clock = FPlatformTime::Seconds();
+		const float Dt = float(FMath::Clamp(Clock - Last, 0.001, 1.));
+		Last = Clock;
 		CalmDown();
 		Rest(Dt);
 		const int32 To = Wanted();
