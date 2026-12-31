@@ -317,6 +317,8 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 	Root.Text(TEXT("call"), D.Call); Root.Text(TEXT("sub"), D.CallSub);
 	Root.Text(TEXT("longCall"), D.LongCall); Root.Num(TEXT("callAge"), D.CallAge);
 	Root.Num(TEXT("huntTop"), D.Hunt.CarTop, .01f, 300); Root.Num(TEXT("normal"), D.Hunt.Normal);
+	// The player opening a report may have a different win history. A fresh restart consults their own profile again.
+	Root.Flag(TEXT("wonCourse"), D.Hunt.bWonCourse);
 	Root.Num(TEXT("pace"), D.Hunt.Pace); Root.Num(TEXT("garageTop"), D.Hunt.GarageTop, .01f, 300); Root.Num(TEXT("upgrades"), D.Hunt.Upgrades, 0, 1);
 	Root.Num(TEXT("owed"), D.Hunt.Owed); Root.Num(TEXT("forgiven"), D.Hunt.Forgiven); Root.Num(TEXT("clean"), D.Hunt.Clean);
 	Root.Num(TEXT("break"), D.Hunt.Break); Root.Num(TEXT("nextAttack"), D.Hunt.Next);
