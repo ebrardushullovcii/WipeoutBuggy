@@ -241,7 +241,7 @@ void ABirds::Tick(float Dt)
 		TickPrereqPawn = PlayerPawn;
 	}
 	Dt = FMath::Min(Dt, .05f);
-	Time += Dt;
+	Time += double(Dt);
 
 	const bool bFastWorld = FViewCull::bWorldFast;
 	// ---- Cars scare them: the faster, the sooner. Rivals and the player alike.
@@ -287,13 +287,13 @@ void ABirds::Tick(float Dt)
 		case EMood::Circle:
 		{
 			// Rides the wind around the flock's patch of sky, which itself drifts.
-			B.Angle += F.Turn * B.Pace * 760.f / (F.Radius * B.Ring) * Dt;
-			const FVector Mid = F.Middle + FVector(FMath::Sin(F.Clock * .05f + B.Flock), FMath::Cos(F.Clock * .043f), 0) * 900.f;
+			B.Angle = FMath::Fmod(B.Angle + F.Turn * B.Pace * 760.f / (F.Radius * B.Ring) * Dt, UE_TWO_PI);
+			const FVector Mid = F.Middle + FVector(FMath::Sin(float(FMath::Fmod(F.Clock * .05, UE_DOUBLE_TWO_PI)) + B.Flock), FMath::Cos(float(FMath::Fmod(F.Clock * .043, UE_DOUBLE_TWO_PI))), 0) * 900.f;
 			const float Lead = B.Angle + F.Turn * .35f;
-			const FVector Want = Mid + FVector(FMath::Cos(Lead) * F.Radius * B.Ring, FMath::Sin(Lead) * F.Radius * B.Ring * .8f, B.High + 260.f * FMath::Sin(Time * .31f + i * 1.7f));
+			const FVector Want = Mid + FVector(FMath::Cos(Lead) * F.Radius * B.Ring, FMath::Sin(Lead) * F.Radius * B.Ring * .8f, B.High + 260.f * FMath::Sin(float(FMath::Fmod(Time * .31, UE_DOUBLE_TWO_PI)) + i * 1.7f));
 			Fly(B, Want, 820.f * B.Pace, 1.3f, Dt);
 			// Mostly gliding, with a few beats now and then and when climbing
-			Beat = FMath::SmoothStep(.35f, .8f, FMath::Sin(Time * .55f + i * 2.4f)) * .75f + FMath::Clamp((float)B.Vel.Z / 260.f, 0.f, .7f);
+			Beat = FMath::SmoothStep(.35f, .8f, FMath::Sin(float(FMath::Fmod(Time * .55, UE_DOUBLE_TWO_PI)) + i * 2.4f)) * .75f + FMath::Clamp((float)B.Vel.Z / 260.f, 0.f, .7f);
 			if (B.Clock > B.Wait && F.Perches.Num())
 			{
 				const int32 P = F.Perches[Dice.RandHelper(F.Perches.Num())];
@@ -365,7 +365,7 @@ void ABirds::Tick(float Dt)
 			DownBuf[i] = Gone;
 			continue;
 		}
-		const FVector Bob(0, 0, bSit && Perches[B.Perch].bWater ? 5.f * FMath::Sin(Time * 1.4f + i) : 0.f);
+		const FVector Bob(0, 0, bSit && Perches[B.Perch].bWater ? 5.f * FMath::Sin(float(FMath::Fmod(Time * 1.4, UE_DOUBLE_TWO_PI)) + i) : 0.f);
 		const FTransform T(FRotator(B.Pitch, B.Yaw, B.Bank), B.Pos + Bob, FVector(B.Size));
 		UpBuf[i] = bSit ? Gone : T;
 		DownBuf[i] = bSit ? T : Gone;

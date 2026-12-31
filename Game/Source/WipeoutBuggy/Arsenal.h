@@ -373,7 +373,8 @@ private:
 	double ArmsLook = 0;
 	bool bArmsRest = false;
 
-	float SharkTurn = 0, DriftTime = 0, ArtClock = 0, AirWas = 0;
+	float SharkTurn = 0, DriftTime = 0, AirWas = 0;
+	double ArtClock = 0.0;
 	double Landed = -100;
 	FVector LastFire = FVector::ZeroVector;
 	/** The way the last burning tile lies, and the piece between it and the wheels, which is only drawn. */
