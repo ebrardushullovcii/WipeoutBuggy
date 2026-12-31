@@ -21,7 +21,7 @@
  * - 6x6 (TCQ_High): ordinary color textures, UI screens, and shared noise/car rest textures.
  *
  * Size caps (MaxTextureSize applies even to TMGS_NoMipmaps textures like UI strips, where MaxLODSize is ignored):
- * - 2048: multi-frame animated title sprite sheets (title-alive-car, title-alive-back).
+ * - none: everything of the title page. Full-screen pictures are halved only while 1000 or more remain.
  * - 1024: large/atlas/hero textures (cars, crowd atlases, tower atlases, maps, signs, full-screen UI photos/sides/minimaps).
  * - 512: small props, weapons, effects, race props, small UI cards/icons, sky/far textures, and linear masks/ORM.
  */
@@ -106,8 +106,8 @@ namespace PhoneTextures
 
 		if (Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase))
 		{
-			// The title is the first thing anybody sees, and its sheets hold several pictures each. They stay as they are.
-			if (Name.StartsWith(TEXT("title-alive"), ESearchCase::IgnoreCase)) return 0;
+			// The title is the first thing anybody sees: the photo ("title"), its car and the sheets with several pictures each stay as they are.
+			if (Name.StartsWith(TEXT("title"), ESearchCase::IgnoreCase)) return 0;
 			// Multi-frame UI strips (NoMipmaps) stay at 1024 so individual cells don't shrink too small.
 			if (Tex->MipGenSettings == TMGS_NoMipmaps) return 1024;
 			return IsBigScreen(Name) ? 1024 : 512;
@@ -184,7 +184,9 @@ namespace PhoneTextures
 		if (Cap > 0 && Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase))
 		{
 			int32 Side = int32(FMath::Max(Tex->Source.GetSizeX(), Tex->Source.GetSizeY()));
-			while (Side > Cap && Side / 2 >= Cap * 9 / 10) Side /= 2;
+			// Whatever fills the screen or most of it (photos, the cards after a round, the logo) keeps at least 1000 of the phone's 2868 points.
+			const int32 Least = Side >= 1400 ? 1000 : Cap * 9 / 10;
+			while (Side > Cap && Side / 2 >= Least) Side /= 2;
 			Cap = FMath::Max(Cap, Side);
 		}
 		if (Cap > 0 && (Tex->MaxTextureSize == 0 || Tex->MaxTextureSize > Cap))
