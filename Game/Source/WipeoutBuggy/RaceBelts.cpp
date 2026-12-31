@@ -2,14 +2,12 @@
 #include "BuggyPawn.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
-#include "FadingAir.h"
 #include "GameData.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
-#include "RaceLean.h"
 #include "RaceRival.h"
 #include "RaceFeel.h"
 #include "RaceTrack.h"
@@ -153,8 +151,6 @@ void ARaceBelts::Tick(float Dt)
 	if (!Race || !Race->GetTrack()) return;
 	Dt = FMath::Min(Dt, .05f); // as the race itself
 #if defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
-	const ARaceLean* Lean = ARaceLean::Of(GetWorld());
-	const bool bFading = AFadingAir::IsHere(GetWorld());
 	for (const FRacer& X : Race->GetRacers())
 	{
 		while (Ride.Num() <= X.Id) Ride.Add(FVector::ZeroVector);
@@ -165,11 +161,9 @@ void ARaceBelts::Tick(float Dt)
 		// It takes on the belt's speed in about a third of a second. In the air it simply keeps what it has.
 		Mine += (Want - Mine) * (1.f - FMath::Exp(-9.7511f * Dt));
 		if (Want.IsZero() && Mine.Size() < 5.) Mine = FVector::ZeroVector;
-		FMapForces Place;
-		if (Lean) Lean->AddTo(X.Spot.S, Place);
-		Place.Carry += Mine;
-		if (bFading) Place.AirGravity = AFadingAir::ShareAt(X.Spot.S);
-		if (X.Rival) X.Rival->SetPlace(Place); else if (X.Car) X.Car->SetPlace(Place);
+		FMapForces Belt;
+		Belt.Carry = Mine;
+		if (X.Rival) X.Rival->SetPlace(Belt); else if (X.Car) X.Car->SetPlace(Belt);
 	}
 #endif
 	Draw(Dt);
