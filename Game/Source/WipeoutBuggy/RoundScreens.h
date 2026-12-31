@@ -14,6 +14,7 @@
 #include "TowerSize.h"
 #include "TowerSigns.h"
 #include "Tutorial.h"
+#include "Input/Events.h"
 #include "Widgets/SLeafWidget.h"
 
 class ARoundController;
@@ -49,6 +50,8 @@ public:
 	void StepTower(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
+	/** A finger while a chest is open: a tap takes, holding a card shows how it works. */
+	void PickFinger(ETouchType::Type Type, FVector2f Pixels);
 	/** A drag belongs to the card where the press began, otherwise it pans the ground. */
 	FName CardUnderMouse() const;
 	bool DragCard(FName Type, FVector2f Pixels);
@@ -402,6 +405,11 @@ private:
 	ARoundGame* Round = nullptr;
 	mutable Sign::FSpots Spots;
 	FLootScreen Loot;
+	/** Chests have a sheet of their own on a phone, inside the round corners and with everything bigger. */
+	FVector2f PickAt = FVector2f::ZeroVector, PickSize = FVector2f::ZeroVector, PickTouched = FVector2f::ZeroVector;
+	float PickFit = 1.f;
+	bool bPickMoved = false;
+	FVector2f PickPoint(FVector2f Pixels) const;
 	mutable int32 SeenRefused = 0;
 	float W = 1920, H = 1080, Scale = 1, Dt = 0, HudScale = 1;
 	double Now = 0;

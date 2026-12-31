@@ -9,6 +9,8 @@
 #include "SignKit.h"
 #include "TitleCar.h"
 #include "UObject/StrongObjectPtr.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
 #include "Widgets/SLeafWidget.h"
 
 class ARoundController;
@@ -67,6 +69,8 @@ public:
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
 	void MouseUp() { bDragging = false; }
+	/** A finger, in pixels of the viewport. A tap selects and presses in one go, and what is longer than the page moves along. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
 	void Open(EMenu To);
 	/** Esc or the Menu button while driving or building, a lost gamepad, or another window in front. */
@@ -124,6 +128,24 @@ private:
 		/** Neither button is a no: Esc and B put the question away and decide nothing. */
 		bool bEscCloses = false;
 	};
+
+	// ---- the phone, in MenuPhone.cpp. Each page is painted on a smaller sheet there, so everything on it is bigger.
+	void PhoneSheet(float High, float Least);
+	/** For a page, or for what lies over it. */
+	void PhoneSheetFor(bool bTop);
+	Sign::FPainter PhonePainter(const Sign::FPainter& Whole) const;
+	void PhoneTitle(Sign::FPainter& P);
+	void PhoneMap(Sign::FPainter& P);
+	void PhoneTowers(Sign::FPainter& P);
+	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
+	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
+	TOptional<FGrid> Grid;
+	FVector2f Whole = FVector2f(1920, 1080), FingerAt = FVector2f::ZeroVector, FingerWas = FVector2f::ZeroVector;
+	/** Around the page, in units of the whole screen. */
+	FMargin Around = FMargin(0.f);
+	bool bFinger = false, bFingerMoved = false;
+	/** How far the cards of the map page are pushed to the left. */
+	float MapScroll = 0.f;
 
 	// ---- pieces
 	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false, float Perch = .5f);

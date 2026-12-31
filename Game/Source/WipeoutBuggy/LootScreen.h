@@ -21,7 +21,12 @@ public:
 	/** Mouse, Enter and gamepad A. */
 	void Act(ARoundGame& Round, Sign::FSpots& Spots);
 	/** Nobody is picking. Also when a round was left in the middle of it, so the next chest starts from the beginning. */
-	void Reset() { Step = EStep::Closed; bThrowing = bAgain = bAlways = false; Newest = INDEX_NONE; NewestSince = 0; Gone.Reset(); }
+	/** A finger rests on the page since then. After a moment the cards show how they work. */
+	double HeldSince = 0;
+	bool IsLooking(double At) const { return HeldSince > 0 && At - HeldSince > .45; }
+	/** How high the page is on a phone. Less means bigger. */
+	float PhoneHigh() const { return Step == EStep::Merge ? 1040.f : 880.f; }
+	void Reset() { HeldSince = 0; Step = EStep::Closed; bThrowing = bAgain = bAlways = false; Newest = INDEX_NONE; NewestSince = 0; Gone.Reset(); }
 
 	/** Six weapons and six effects, bottom right. The slot a sign would fill glows. */
 	static void Slots(const Sign::FPainter& P, const ARoundGame& Round, float W, float H, double Now, const FOffer* Hot = nullptr);
@@ -57,10 +62,12 @@ private:
 	/** The two buttons beside the chest, and the line about full slots over them. */
 	void Buttons(const Sign::FPainter& P, ARoundGame& Round, Sign::FSpots& Spots, bool bReady);
 	/** How tall the cards are, and how much smaller they get so that all of them fit into a narrow window. */
-	static float CardHigh();
+	float CardHigh() const;
+	bool ShowsSigns() const;
 	float Fit(int32 Cards) const;
 	void Card(const Sign::FPainter& P, const ARoundGame& Round, const FOffer& O, int32 Number, bool bFocus, bool bIcon) const;
 	void Merge(Sign::FPainter& P, const ARoundGame& Round);
+	void Carries(const Sign::FPainter& P, const ARoundGame& Round, const FOffer* Hot) const;
 	void Confetti(FVector2f At, int32 Count);
 	void DrawConfetti(const Sign::FPainter& P, float Dt);
 	static FVector2f SlotMiddle(const FLoadout& Load, const FOffer& O, float W, float H, float& Size);

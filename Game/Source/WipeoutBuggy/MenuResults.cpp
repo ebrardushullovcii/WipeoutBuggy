@@ -1,5 +1,6 @@
 // The pause menu and the end of a round. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "Fingers.h"
 #include "CalmScreen.h"
 #include "Arsenal.h"
 #include "LootField.h"
@@ -115,12 +116,14 @@ void SMenuScreens::Pause(FPainter& P)
 	const bool bExtra = Round->IsEndless();
 	const int32 Worth = bExtra ? UProfile::PointsForExtra(Round->ExtraCleared(), Round->DifficultyName()) : Round->Wave() > 0 ? Me().WouldPay(UProfile::Read(*Round, Round->MapName())) : 0, Done = bExtra ? Round->ExtraCleared() : UProfile::Read(*Round, Round->MapName()).Cleared;
 	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth && !Done ? Number(Worth) + TEXT(" garage points.") : Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
+	const bool bTouch = Fingers::Used();
+	if (bTouch) Grid = FGrid{ { 14, 128 }, 640, 106, 0 };
 	float Y = 234;
 	Y = Plank(P, "Resume", 58, Y, 430, bWasBuilding ? TEXT("Keep building") : TEXT("Keep driving"), [this] { Resume(); }, true, EPlate::Mustard, FString(), nullptr, 360);
 	if (!Round->IsPicking()) Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : *(P.bPad ? Build.Pad : Build.Key) ? &Build : nullptr);
 	Y = Plank(P, "Book", 58, Y, 430, TEXT("All upgrades"), [this] { OpenBook(); });
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
-	Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
+	if (!bTouch) Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
 	// Only once there was such a chest. Enter goes through the three and back to asking.
 	if (ALootField* Chests = Round->Loot(); Chests && !bTutorial && (Chests->FullOnes > 0 || Chests->Always != EFullPrize::None))
 		Y = Plank(P, "FullChests", 58, Y, 430, FString(TEXT("Full chests: ")) + ALootField::NameOf(Chests->Always), [this, Chests] { Sound(TEXT("ui_click"), 3); Chests->Always = EFullPrize((int32(Chests->Always) + 1) % 4); }, false, Chests->Always == EFullPrize::None ? EPlate::Navy : EPlate::Teal);
@@ -165,10 +168,11 @@ void SMenuScreens::Pause(FPainter& P)
 		Ask(MoveTemp(Q));
 	});
 
+	Grid.Reset();
 	// Beside it: how to drive. The keys are the player's own.
-	const FVector2f At(548, 186), Size(W - 582, H - 230);
+	const FVector2f At(bTouch ? 690.f : 548.f, bTouch ? 128.f : 186.f), Size(W - At.X - (bTouch ? 14.f : 34.f), bTouch ? H - 142.f : H - 230);
 	P.Plate(EPlate::Rivets, At, Size);
-	P.Text(TEXT("How to drive this thing"), At + FVector2f(46, 34), EFont::Sign, 34, Mustard);
+	if (!bTouch) P.Text(TEXT("How to drive this thing"), At + FVector2f(46, 34), EFont::Sign, 34, Mustard);
 	const FGameSettings& S = FGameSettings::Get();
 	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
 	TArray<FLine, TInlineAllocator<13>> Lines = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
@@ -177,7 +181,7 @@ void SMenuScreens::Pause(FPainter& P)
 	if (FCalmScreen::IsOn() && *(P.bPad ? Every.Pad : Every.Key)) Lines.Add({ {}, TEXT("Hold: show every sign") }); // the only line whose key isn't in the settings
 	const float High = FMath::Min(56.f, 326.f / ((Lines.Num() + 1) / 2)); // above "Good to know"
 	const float Col = (Size.X - 132) * .5f;
-	for (int32 i = 0; i < Lines.Num(); ++i)
+	if (!bTouch) for (int32 i = 0; i < Lines.Num(); ++i)
 	{
 		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 98 + (i / 2) * High);
 		float X = Lines[i].Acts.Num() ? 0.f : P.Key(Every, R + FVector2f(0, 6)) + 10;
@@ -199,12 +203,24 @@ void SMenuScreens::Pause(FPainter& P)
 			Rows.Add({ SRoundScreens::EnemyIcon(Boss->Key), FString::Printf(TEXT("%s in wave %d. "), *FGameData::Get().Enemy(Boss->Key).DisplayName, Boss->Value) + FGameData::Get().Table("boss_tips").Get(Boss->Key).Text("Tip"), {} });
 		if (const FString Told = SRoundScreens::StoryWords(*Round); !Told.IsEmpty()) Rows.Add({ TEXT("tank-face-calm"), TEXT("Last wave: ") + Told, {} });
 	}
-	P.Text(Rows.Num() ? TEXT("What's coming") : TEXT("Good to know"), At + FVector2f(46, 440), EFont::Sign, 34, Mustard);
+	P.Text(Rows.Num() ? TEXT("What's coming") : TEXT("Good to know"), At + FVector2f(46, bTouch ? 30 : 440), EFont::Sign, bTouch ? 42 : 34, Mustard);
 	const FString RepairTip = FString::Printf(TEXT("The tank's garage fixes your car. Wait %d s between visits."), FMath::RoundToInt(Round->Rule("RepairCooldown")));
 	const TPair<const TCHAR*, const TCHAR*> Tips[] = { { TEXT("air-time"), TEXT("Land a trick to fill your boost. Bigger tricks fill more.") }, { TEXT("driver-tina-torque"), *RepairTip }, { TEXT("garage-bolt"), FTutorial::Is(Round) ? TEXT("Losing costs nothing here. The maps wait in the main menu.") : TEXT("Every cleared wave pays garage points, even when you lose.") } };
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector2f T = At + FVector2f(46, 500 + i * 104);
+		if (bTouch)
+		{
+			// Three tall fields, so the words can stay big.
+			const float Tall = (Size.Y - 116.f) / 3.f;
+			const FVector2f F = At + FVector2f(24, 100 + i * Tall), Box(Size.X - 48, Tall - 14);
+			P.Fill(F, Box, NavyLight, 12);
+			const bool bRow = Rows.IsValidIndex(i);
+			P.Image(bRow ? Rows[i].Icon : FString(Tips[i].Key), F + FVector2f(14, 14), { 84, 84 });
+			const float Down = P.Wrapped(bRow ? Rows[i].Text : FString(Tips[i].Value), F + FVector2f(114, 14), Box.X - 134, EFont::Bold, 31, Cream, 1.14f);
+			if (bRow && Rows[i].Coming.Num() && Down < Tall - 90.f) SRoundScreens::Chips(P, F + FVector2f(114, Tall - 14 - 66), Rows[i].Coming, 52.f, 32.f, 22.f);
+			continue;
+		}
 		P.Fill(T, { Size.X - 92, 90 }, NavyLight, 12);
 		if (!Rows.IsValidIndex(i))
 		{
