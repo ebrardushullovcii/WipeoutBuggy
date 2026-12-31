@@ -4,6 +4,7 @@
 #   Tools/build-ios.sh pack Coast        cook and package with one map (several: Coast+Dam). Without a name: the whole game
 #   Tools/build-ios.sh repack Coast      packages again with what was cooked before, after a change to the program only
 #   Tools/build-ios.sh upload            sends the newest archive to TestFlight
+# IOS_FULLCOOK=1 cooks everything anew, needed after a change to PhoneMeshes.cpp. Compile the Mac editor first, because that code runs in the cook.
 # IOS_CONFIG=Shipping makes the version for players. The other one can crash at the start: Unreal's profiler reads a list that iOS is still changing.
 setopt err_exit pipe_fail
 game=${0:A:h:h}; found=(/Users/*/"Epic Games/UE_5.9"(N)); ue=${UE_ROOT:-$found[1]}; config=${IOS_CONFIG:-Development}
@@ -14,6 +15,7 @@ compile)
 pack|repack)
   cp $game/../data/*.csv $game/../data/*.bin.gz $game/Content/Data/
   cook=(-cook -iterativecooking); [[ $1 == repack ]] && cook=(-skipcook)
+  [[ -n $IOS_FULLCOOK ]] && cook=(-cook -AdditionalCookerOptions=-fullcook)
   maps=(); [[ -n $2 ]] && maps=(-map=$2)
   "$ue/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$game/WipeoutBuggy.uproject" -noP4 -platform=IOS -clientconfig=$config \
     -skipbuild -nocompileeditor $cook -stage -pak -iostore -package -distribution -nodebuginfo -unattended -utf8output $maps ;;
