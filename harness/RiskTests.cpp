@@ -49,8 +49,14 @@
 #include "OneGame.h"
 #include "Profile.h"
 #include "Problems.h"
+#include "FadingAir.h"
+#include "RaceBelts.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
+#include "RaceGameMode.h"
+#include "RaceLean.h"
+#include "RaceRival.h"
+#include "RaceTrack.h"
 #include "PropArt.h"
 #include "MenuScreens.h"
 #include "RoundController.h"
@@ -5280,6 +5286,100 @@ namespace
 		Expect(Diff < 25.f, "CrowdFast Roam must match serial Safe(Way) fallback (diff=" + std::to_string(Diff) + " cm)");
 	}
 
+	static void TestRacePlaceForcesCombine()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 7707, "race_place_combine");
+		if (!World || !Car) return;
+
+		const bool bWasFast = FRaceFeel::bFast;
+		const float WasLonger = FRaceFeel::LongerNow;
+		FRaceFeel::bFast = true;
+		FRaceFeel::LongerNow = FRaceFeel::UsualLonger;
+
+		ARaceGameMode* GM = World->SpawnActor<ARaceGameMode>();
+		World->Mode_ = GM;
+		ARaceTrack* Track = World->SpawnActor<ARaceTrack>();
+		ARaceDirector* Director = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		GM->Director = Director;
+		Director->Track = Track;
+		Director->Phase = ERacePhase::Race;
+		Director->PlayerId = 0;
+
+		ARaceRival* Rival = World->SpawnActorDeferred<ARaceRival>(ARaceRival::StaticClass(), FTransform::Identity);
+		Director->Racers.SetNum(2);
+		FRacer& Me = Director->Racers[0];
+		Me.Id = 0; Me.Car = Car; Me.bPlayer = true; Me.Spot.Cut = -1; Me.Spot.Above = 0.f; Me.Spot.Dir = FVector::ForwardVector;
+		FRacer& Bot = Director->Racers[1];
+		Bot.Id = 1; Bot.Rival = Rival; Bot.bPlayer = false; Bot.Spot.Cut = -1; Bot.Spot.Above = 0.f; Bot.Spot.Dir = FVector::ForwardVector;
+
+		// 1. AbandonShip: ShipDishes belt (130..235 m) lies inside the leaning ship (66..1875 m).
+		// Both tick orders must preserve belt Carry.X AND ship lean Pull.Y + Carry.Y on player and rival.
+		Track->TrackName = "AbandonShip";
+		ARaceBelts* ShipBelts = World->SpawnActor<ARaceBelts>();
+		ShipBelts->Belts = ARaceBelts::Read("AbandonShip");
+		Expect(ShipBelts->Belts.Num() > 0, "AbandonShip loaded ShipDishes belt");
+		ARaceLean* Lean = World->SpawnActor<ARaceLean>();
+		Lean->Clock = 6.f; // quarter period of 24s = peak lean angle
+		Me.Spot.S = Bot.Spot.S = FRaceFeel::Station(180.f);
+		Me.Spot.U = Bot.Spot.U = -5.5f;
+
+		const auto CheckAbandonShip = [&](const char* OrderLabel, bool bBeltsFirst)
+		{
+			for (int32 i = 0; i < 20; ++i)
+			{
+				Lean->Clock = 6.f;
+				if (bBeltsFirst) { ShipBelts->Tick(1.f / 60.f); Lean->Tick(1.f / 60.f); }
+				else { Lean->Tick(1.f / 60.f); ShipBelts->Tick(1.f / 60.f); }
+			}
+			const FMapForces& CarF = Car->GetMapForces();
+			const FMapForces& BotF = Rival->Sim.Place;
+			Expect(CarF.Carry.X > 200.f, std::string("AbandonShip ") + OrderLabel + ": player lost belt Carry.X (" + std::to_string(CarF.Carry.X) + ")");
+			Expect(FMath::Abs(CarF.Pull.Y) > 40.f, std::string("AbandonShip ") + OrderLabel + ": player lost lean Pull.Y (" + std::to_string(CarF.Pull.Y) + ")");
+			Expect(FMath::Abs(CarF.Carry.Y) > 20.f, std::string("AbandonShip ") + OrderLabel + ": player lost lean Carry.Y (" + std::to_string(CarF.Carry.Y) + ")");
+			Expect(BotF.Carry.X > 200.f, std::string("AbandonShip ") + OrderLabel + ": rival lost belt Carry.X (" + std::to_string(BotF.Carry.X) + ")");
+			Expect(FMath::Abs(BotF.Pull.Y) > 40.f, std::string("AbandonShip ") + OrderLabel + ": rival lost lean Pull.Y (" + std::to_string(BotF.Pull.Y) + ")");
+			Expect(FMath::Abs(BotF.Carry.Y) > 20.f, std::string("AbandonShip ") + OrderLabel + ": rival lost lean Carry.Y (" + std::to_string(BotF.Carry.Y) + ")");
+		};
+		CheckAbandonShip("Belts->Lean", true);
+		CheckAbandonShip("Lean->Belts", false);
+		ShipBelts->Destroy();
+		Lean->Destroy();
+
+		// 2. BlackRun: RunCarpetA (740..868 m) shares the track with AFadingAir.
+		// AFadingAir must not wipe out belt Carry.X, and belts must not wipe out AirGravity.
+		Track->TrackName = "BlackRun";
+		ARaceBelts* RunBelts = World->SpawnActor<ARaceBelts>();
+		RunBelts->Belts = ARaceBelts::Read("BlackRun");
+		Expect(RunBelts->Belts.Num() > 0, "BlackRun loaded Magic Carpet belts");
+		AFadingAir* Air = World->SpawnActor<AFadingAir>();
+		const float SavedFadeFrom = AFadingAir::Num("FadeFrom");
+		AFadingAir::SetNum("FadeFrom", 700.f); // also test overlap where both fade and carpet are active
+		Me.Spot.S = Bot.Spot.S = FRaceFeel::Station(800.f);
+		Me.Spot.U = Bot.Spot.U = 6.f;
+
+		const auto CheckBlackRun = [&](const char* OrderLabel, bool bBeltsFirst)
+		{
+			for (int32 i = 0; i < 20; ++i)
+			{
+				if (bBeltsFirst) { RunBelts->Tick(1.f / 60.f); Air->Tick(1.f / 60.f); }
+				else { Air->Tick(1.f / 60.f); RunBelts->Tick(1.f / 60.f); }
+			}
+			const FMapForces& CarF = Car->GetMapForces();
+			const FMapForces& BotF = Rival->Sim.Place;
+			Expect(CarF.Carry.X > 200.f, std::string("BlackRun ") + OrderLabel + ": player lost carpet Carry.X (" + std::to_string(CarF.Carry.X) + ")");
+			Expect(CarF.AirGravity < 0.99f, std::string("BlackRun ") + OrderLabel + ": player lost AirGravity (" + std::to_string(CarF.AirGravity) + ")");
+			Expect(BotF.Carry.X > 200.f, std::string("BlackRun ") + OrderLabel + ": rival lost carpet Carry.X (" + std::to_string(BotF.Carry.X) + ")");
+			Expect(BotF.AirGravity < 0.99f, std::string("BlackRun ") + OrderLabel + ": rival lost AirGravity (" + std::to_string(BotF.AirGravity) + ")");
+		};
+		CheckBlackRun("Belts->Air", true);
+		CheckBlackRun("Air->Belts", false);
+
+		AFadingAir::SetNum("FadeFrom", SavedFadeFrom);
+		FRaceFeel::LongerNow = WasLonger;
+		FRaceFeel::bFast = bWasFast;
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5429,6 +5529,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "whistler_rescue_and_garage_hold", TestWhistlerRescueAndGarageHold },
 		{ "held_car_trick_geyser_and_short_hop", TestHeldCarBlocksTrickAndGeyserAndShortHopClearsLaunch },
 		{ "crowdfast_roam_safe_way", TestCrowdFastRoamMatchesSerialSafeWay },
+		{ "race_place_forces_combine", TestRacePlaceForcesCombine },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
