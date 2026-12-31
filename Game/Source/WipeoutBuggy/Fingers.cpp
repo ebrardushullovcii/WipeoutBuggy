@@ -1,9 +1,12 @@
 #include "Fingers.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/CommandLine.h"
+#include "GameFramework/PlayerController.h"
 #include "Misc/Parse.h"
+#include "TunePanel.h"
 #include "UnrealClient.h"
 
 namespace Fingers
@@ -23,6 +26,24 @@ namespace Fingers
 	bool Used() { return Has() && !bPadLast; }
 	bool Drive() { return Used() && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsGamepadAttached(); }
 	void Note(bool bPad) { bPadLast = bPad; }
+
+	bool Three(const APlayerController& Who, int32 Index, ETouchType::Type Type)
+	{
+		static TSet<int32> Down;
+		static double Since = -1.;
+		if (Type == ETouchType::Began) Down.Add(Index); else if (Type == ETouchType::Ended) Down.Remove(Index);
+		if (Down.Num() < 3) { Since = -1.; return false; }
+		if (Since < 0.) { Since = FPlatformTime::Seconds(); return true; }
+		// Once per hold. A finger never lies so still that no news comes from it.
+		if (Since < 1e9 && FPlatformTime::Seconds() - Since > 1.)
+		{
+			Since = 1e18;
+			UTunePanel* F1 = Who.GetGameInstance() ? Who.GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+			UTunePanel::KeysOn() = true;
+			if (F1) F1->Key(EKeys::F1);
+		}
+		return true;
+	}
 
 	FMargin Safe()
 	{

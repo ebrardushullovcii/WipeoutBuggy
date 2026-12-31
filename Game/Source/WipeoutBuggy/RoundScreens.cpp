@@ -21,6 +21,7 @@
 #include "MenuScreens.h"
 #include "MergedTowers.h"
 #include "Profile.h"
+#include "Fingers.h"
 #include "Items.h"
 #include "LootField.h"
 #include "LootScreen.h"
@@ -193,6 +194,15 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
+	HudScale = 1.f; SheetX = 0.f; BuildFraming::Wider = 1.f;
+	if (Fingers::Used() && Round && Round->IsBuilding() && !FullBoard())
+	{
+		const float Wide = W;
+		SheetX = Fingers::Safe().Left / FMath::Max(Scale, .01f) * .8f;
+		HudScale = FMath::Clamp(FingerSheet, .8f, 1.25f);
+		W = (W - 2.f * SheetX) / HudScale; H /= HudScale; Scale *= HudScale;
+		BuildFraming::Wider = Wide / HudScale / FMath::Max(W, 1.f);
+	}
 	if (!Round || !Round->Car()) return;
 	if (!Round->IsPicking()) Loot.Reset();
 	const FBuggyState& S = Round->Car()->GetState();
@@ -327,9 +337,10 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 float SRoundScreens::MapBottom() const
 {
 	// The space above the card rack, including the second row in Endless.
-	if (bCompare) return H - (Round->TowerKinds().Num() > 6 ? 271.f : 150.f);
-	const bool TwoRows = Round->TowerKinds().Num() > 10;
-	return H - (bShortCards ? (TwoRows ? 340.f : 210.f) : (TwoRows ? 524.f : 362.f));
+	if (CardAlone()) return H - 20.f;
+	if (bCompare) return H - (TwoRows() ? 271.f : 150.f) - (Fingers::Used() ? 22.f : 0.f);
+	const bool bTwo = Round->TowerKinds().Num() > 10;
+	return H - (bShortCards ? (bTwo ? 340.f : 210.f) : (bTwo ? 524.f : 362.f));
 }
 
 void SRoundScreens::MeasureMap()
@@ -382,7 +393,7 @@ void SRoundScreens::ZoomBy(float Times)
 		LookAt.Y = Anchor.Y - Y;
 	}
 	// On the open map zoom towards the place under the mouse.
-	else if (bMouse && Owner.IsValid() && Round && Times < 1.f && MousePx.Y < MapBottom() * Owner->ViewScale())
+	else if (bMouse && Owner.IsValid() && Round && Times < 1.f && ToSheet(MousePx).Y < MapBottom())
 	{
 		FVector2f GroundAt;
 		if (PointedAt(GroundAt))
@@ -550,6 +561,10 @@ SRoundScreens::FLens SRoundScreens::MakeLens() const
 	return L;
 }
 
+FVector2f SRoundScreens::ToSheet(FVector2f Pixels) const { return (Pixels / FMath::Max(Owner.IsValid() ? Owner->ViewScale() : 1.f, .01f) - FVector2f(SheetX, 0.f)) / HudScale; }
+bool SRoundScreens::TwoRows() const { return Round->TowerKinds().Num() > (Fingers::Used() ? 8 : 6); }
+bool SRoundScreens::CardAlone() const { return Fingers::Used() && bCompare && Chosen.IsValid() && !bExtendSelection && !FullBoard(); }
+
 bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 {
 	// The same as APlayerController::ProjectWorldLocationToScreen, which works out the whole camera again for every point.
@@ -557,7 +572,7 @@ bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 	const FLens& L = Lens.IsSet() ? Lens.GetValue() : Fresh;
 	FVector2D P;
 	if (!L.bOk || !FSceneView::ProjectWorldToScreen(World, L.View, L.Matrix, P)) return false;
-	Out = FVector2f(P) / FMath::Max(L.Scale * HudScale, .01f);
+	Out = (FVector2f(P) / FMath::Max(L.Scale, .01f) - FVector2f(SheetX, 0.f)) / HudScale;
 	return true;
 }
 
@@ -570,7 +585,8 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	if (!Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
 	Lens = MakeLens();
 	ON_SCOPE_EXIT { Lens.Reset(); };
-	FPainter P(Out, Geo, Layer, Owner->UsingGamepad());
+	const FPainter Glass(Out, Geo, Layer, Owner->UsingGamepad());
+	FPainter P = HudScale == 1.f && SheetX == 0.f ? Glass : Glass.Group({ SheetX, 0.f }, { W, H }, HudScale, 0.f, { 0.f, 0.f });
 	if (Owner->Menu() && !Round->IsBuilding() && !Round->IsPicking())
 	{
 		// The player's own HUD size, as far as the wave sign stays clear of the tank.
@@ -3336,7 +3352,7 @@ void SRoundScreens::MouseMoved(FVector2f Pixels)
 {
 	bMouse = true; MousePx = Pixels;
 	const FName Was = Spots.Current;
-	bOver = HoverMap(Pixels / FMath::Max(Owner->ViewScale(), .01f));
+	bOver = HoverMap(ToSheet(Pixels));
 	if (bOver && Was != Spots.Current && Round) Round->Noise2D("DuckHop", .5f);
 }
 
@@ -3377,19 +3393,19 @@ void SRoundScreens::Click()
 	if (Now - SixAt < 60.0) { if (SixTag == TEXT("MERGED!") || Now - SixAt > SixWait) SixAt = -100; return; }
 	if (Selling())
 	{
-		if (bMouse && !Spots.Hover(MousePx / FMath::Max(Owner->ViewScale(), .01f))) return;
+		if (bMouse && !Spots.Hover(ToSheet(MousePx))) return;
 		Spots.Act();
 		return;
 	}
 	// The map may have glided under a stationary pointer since the last mouse move.
-	if (bMouse && IsMapOpen()) bOver = HoverMap(MousePx / FMath::Max(Owner->ViewScale(), .01f));
+	if (bMouse && IsMapOpen()) bOver = HoverMap(ToSheet(MousePx));
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one
 	if (bMouse && !bOver && IsMapOpen() && Chosen.IsValid() && Owner.IsValid())
 	{
-		const FVector2f Point = MousePx / Owner->ViewScale();
+		const FVector2f Point = ToSheet(MousePx);
 		if (bCompare && CompareArea.bIsValid && Point.X >= CompareArea.Min.X && Point.X <= CompareArea.Max.X && Point.Y >= CompareArea.Min.Y && Point.Y <= CompareArea.Max.Y) return;
-		if (MousePx.X < RackWidth() * Owner->ViewScale()) Close();
+		if (Point.X < RackWidth()) Close();
 		return;
 	}
 	if (bMouse && !bOver && IsMapOpen() && FBuildRules::bAnywhere && FBuildRules::Knows(*Round)) { bHeld = false; Pad = INDEX_NONE; ChooseGround(); return; }
@@ -3462,7 +3478,7 @@ bool SRoundScreens::Press(const FKey& K)
 	{
 		const bool bGoalKey = K == EKeys::G || K == EKeys::Gamepad_FaceButton_Left;
 		if (K == EKeys::RightMouseButton && bMouse && Owner.IsValid())
-			bOver = HoverMap(MousePx / FMath::Max(Owner->ViewScale(), .01f));
+			bOver = HoverMap(ToSheet(MousePx));
 		const FString Focused = Spots.Current.ToString();
 		if (IsMapOpen() && bGroupGoals && bQuick && Focused.StartsWith(TEXT("Card")) &&
 			((K == EKeys::RightMouseButton && bOver) || (bGoalKey && Pick.IsNone())))

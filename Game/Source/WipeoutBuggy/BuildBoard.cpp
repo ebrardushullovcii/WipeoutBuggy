@@ -2,6 +2,7 @@
 #include "BuildFraming.h"
 #include "ClamAct.h"
 #include "Crowd.h"
+#include "Fingers.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "Profile.h"
@@ -68,8 +69,8 @@ void SRoundScreens::WaveBoard(const FPainter& P)
 			const auto Lesson = Place ? UProfile::EBuildLesson::Place : UProfile::EBuildLesson::Select;
 			if (!Me->KnowsBuild(Lesson))
 			{
-				const FString Hint = Place ? (P.bPad ? TEXT("Pick a tower, then press ") + FGameSettings::Get().Caption(EAct::Accept,true) + TEXT(" on the ground.") : FString(TEXT("Pick a tower, then click the ground."))) :
-					(P.bPad ? TEXT("Press ") + FGameSettings::Get().Caption(EAct::Accept,true) + TEXT(" on a tower to upgrade it.") : FString(TEXT("Click a tower to upgrade it.")));
+				const FString Hint = Place ? (P.bPad ? TEXT("Pick a tower, then press ") + FGameSettings::Get().Caption(EAct::Accept,true) + TEXT(" on the ground.") : FString(Fingers::Used() ? TEXT("Pick a tower, then tap the ground.") : TEXT("Pick a tower, then click the ground."))) :
+					(P.bPad ? TEXT("Press ") + FGameSettings::Get().Caption(EAct::Accept,true) + TEXT(" on a tower to upgrade it.") : FString(Fingers::Used() ? TEXT("Tap a tower to upgrade it.") : TEXT("Click a tower to upgrade it.")));
 				Fit(P, Hint, At + FVector2f(392, 54), Room - 159, EFont::ExtraBold, 24, Cream);
 			}
 		}
@@ -90,7 +91,7 @@ void SRoundScreens::WaveBoard(const FPainter& P)
 
 void SRoundScreens::Census(const FPainter& P)
 {
-	if (!bCensus || !bPurpose) return;
+	if (!bCensus || !bPurpose || Fingers::Used()) return;
 	const float Width = FMath::Min(655.f, W * .372f);
 	const FVector2f At(W - Width - 24, H - 143);
 	P.Plate(EPlate::Navy, At, { Width, 118 });
@@ -115,10 +116,11 @@ float SRoundScreens::Tray(FPainter& P)
 {
 	const auto& Types = Round->TowerKinds();
 	const int32 Purse = FClam::Purse(*Round);
-	const int32 N = Types.Num(), Rows = N > 6 ? 2 : 1, Across = FMath::Max(1, FMath::DivideAndRoundUp(N, Rows));
-	const float Right = W - (bCensus && bPurpose ? FMath::Min(655.f, W * .372f) + 65.f : 42.f);
+	const bool bTouch = Fingers::Used();
+	const int32 N = Types.Num(), Rows = TwoRows() ? 2 : 1, Across = FMath::Max(1, FMath::DivideAndRoundUp(N, Rows));
+	const float Right = W - (bCensus && bPurpose && !bTouch ? FMath::Min(655.f, W * .372f) + 65.f : 42.f);
 	const float Gap = 12.f, Width = FMath::Min(265.f, (Right - 22.f) / Across - Gap);
-	const float Top = H - 24.f - Rows * 121.f;
+	const float Top = H - (bTouch ? 46.f : 24.f) - Rows * 121.f; // the phone's own bar is at the bottom
 	for (int32 I = 0; I < N; ++I)
 	{
 		const FName Type = Types[I];
@@ -134,7 +136,7 @@ float SRoundScreens::Tray(FPainter& P)
 		PanelFigure(P, TowerPicture(Type, 0, 0), At + FVector2f(ImageW * .5f + 7, 98), { ImageW, 115 });
 		const float Left = ImageW + 13.f;
 		Fit(P, Info->DisplayName, At + FVector2f(Left, 10), Width - Left - 13.f, EFont::Sign, 22, C);
-		const float Wide = Width - Left - (I < 10 && !P.bPad ? 44.f : 12.f);
+		const float Wide = Width - Left - (I < 10 && !P.bPad && !bTouch ? 44.f : 12.f);
 		if (bPrices)
 		{
 			const FString Label = Poor ? Number(Info->BuildXp - Purse) + TEXT(" more") :
@@ -149,7 +151,7 @@ float SRoundScreens::Tray(FPainter& P)
 			P.Piece(TEXT("xp-star"), At + FVector2f(Left, 40), { 27, 27 });
 			Fit(P, Number(Info->BuildXp), At + FVector2f(Left + 30, 38), Width - Left - 61.f, EFont::Black, 24, C);
 		}
-		if (I < 10 && !P.bPad)
+		if (I < 10 && !P.bPad && !bTouch)
 		{
 			P.Fill(At + FVector2f(Width - 37, 43), { 26, 30 }, Ink, 6);
 			Fit(P, FGameSettings::Get().Caption((EAct)((int32)EAct::Slot1 + I), false), At + FVector2f(Width - 24, 44), 25, EFont::Black, 21, Cream, EAlign::Center);
@@ -174,7 +176,7 @@ void SRoundScreens::Overview(FPainter& P)
 	{
 		const FVector2f A(28, 76), Size(272, 43);
 		P.Outlined(A, Size, Navy, 12, 4, Spots.Is("Undo") ? Mustard : Ink);
-		Fit(P, FGameSettings::Get().Shortcut(EAct::Undo,P.bPad) + TEXT("   Undo"), A + FVector2f(136, 6), 226, EFont::Black, 24, Cream, EAlign::Center);
+		Fit(P, (Fingers::Used() ? FString() : FGameSettings::Get().Shortcut(EAct::Undo,P.bPad) + TEXT("   ")) + TEXT("Undo"), A + FVector2f(136, 6), 226, EFont::Black, 24, Cream, EAlign::Center);
 		Spots.Add({ "Undo", A, Size, [this] { UndoBuild(); }, true });
 	}
 	if (bSold)
@@ -182,15 +184,16 @@ void SRoundScreens::Overview(FPainter& P)
 		P.Plate(EPlate::Teal, { W * .5f - 320.f, 24.f }, { 640, 76 });
 		Fit(P, Goodbye, { W * .5f, 42.f }, 575, EFont::Black, 28, Cream, EAlign::Center);
 	}
-	else WaveBoard(P);
+	else if (!CardAlone()) WaveBoard(P);
 	const FKeyName Out = FGameSettings::Get().HintOnPage(EAct::Build, FGameSettings::Get().Hint(EAct::Back));
 	const FVector2f Exit(W - 310, 26);
 	if (Spots.Is("Leave")) P.FocusRing(Exit, { 285, 72 });
 	P.Plate(EPlate::Cream, Exit, { 285, 72 });
 	const float KW = P.Key(Out, Exit + FVector2f(16, 13));
-	Fit(P, TEXT("Drive again"), Exit + FVector2f(28 + KW, 16), 237 - KW, EFont::Sign, 28, Ink);
-	Spots.Add({ "Leave", Exit, { 285, 72 }, [this] { Round->SetBuilding(false); } });
-	const float Top = Tray(P);
+	const bool bStep = Fingers::Used() && HasSomethingOpen();
+	Fit(P, bStep ? TEXT("Close") : TEXT("Drive again"), Exit + FVector2f(28 + KW, 16), 237 - KW, EFont::Sign, 28, Ink);
+	Spots.Add({ "Leave", Exit, { 285, 72 }, [this, bStep] { if (bStep) Close(); else Round->SetBuilding(false); } });
+	const float Top = CardAlone() ? H : Tray(P);
 	Census(P);
 	if (!TowerDetail.IsEmpty() && !Chosen.IsValid() && bDetailsBelow)
 	{

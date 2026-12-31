@@ -132,6 +132,7 @@ public:
 	/** F1: the waiting sign breaks a wave's line in two when one line would need letters smaller than this. 0 = never. */
 	static inline float WaveLineTwo = 20.f;
 	/** HUD Slate invalidation-panel repaint rate while driving (0 = every frame, 30/60 = cached Hz). */
+	static inline float FingerSheet = 1.2f; // how much bigger the building view is with fingers
 	static inline float HudCacheHz = 0.f;
 	bool IsMapOpen() const;
 
@@ -416,6 +417,13 @@ private:
 	FVector2f PickPoint(FVector2f Pixels) const;
 	mutable int32 SeenRefused = 0;
 	float W = 1920, H = 1080, Scale = 1, Dt = 0, HudScale = 1;
+	/** While building with fingers the whole sheet is bigger (HudScale) and begins beside the camera island, this many pixels of the big sheet from the left. */
+	float SheetX = 0.f;
+	FVector2f ToSheet(FVector2f Pixels) const;
+	/** Two rows of towers. A phone is wide enough for eight in one. */
+	bool TwoRows() const;
+	/** With fingers a tower's card has the sheet for itself. */
+	bool CardAlone() const;
 	double Now = 0;
 
 	float ShownBoost = 0, ShownXp = 0, ShownTank = 1, LagTank = 1, HelpFade = 1, OpenedAt = 0;

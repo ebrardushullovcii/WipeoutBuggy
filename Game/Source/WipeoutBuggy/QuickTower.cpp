@@ -155,7 +155,7 @@ void SRoundScreens::QuickPreview()
 	bPreviewTier = false;
 	// Mouse focus can still name a previous tile after leaving the panel.
 	const FSpot* Hit = Spots.Get();
-	const FVector2f Pointer = MousePx / FMath::Max(Owner->ViewScale(), .01f);
+	const FVector2f Pointer = ToSheet(MousePx);
 	const bool Pointing = !bMouse || (bOver && Hit && Pointer.X >= Hit->At.X && Pointer.Y >= Hit->At.Y &&
 		Pointer.X <= Hit->At.X + Hit->Size.X && Pointer.Y <= Hit->At.Y + Hit->Size.Y);
 	if (Pointing) for (int32 Path : { 0, 1 })

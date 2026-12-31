@@ -175,6 +175,7 @@ bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type 
 	const int32 Index = TouchId.GetIndex();
 	const FVector2f Pixels(At);
 	bPadNow = false;
+	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); PageFinger = INDEX_NONE; return true; }
 	if (Touch->Finger(Index, Type, Pixels)) return true;
 	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
 	if (PageFinger != Index) return true;

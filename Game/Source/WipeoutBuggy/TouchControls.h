@@ -26,8 +26,8 @@ public:
 	virtual void Tick(const FGeometry& Geo, const double Time, const float Dt) override;
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
 
-	/** Driving, building, or nothing of this because a page is open. Fingers that are down let go when it changes. */
-	enum class EMode : uint8 { Off, Drive, Build };
+	/** Off while a page is open. Fingers that are down let go when it changes. */
+	enum class EMode : uint8 { Off, Drive };
 	void Show(EMode To);
 	EMode Mode() const { return Now; }
 	/** False: this finger isn't on anything here. */
