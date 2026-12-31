@@ -119,7 +119,7 @@ float SRoundScreens::Tray(FPainter& P)
 	const bool bTouch = Fingers::Used();
 	const int32 N = Types.Num(), Rows = TwoRows() ? 2 : 1, Across = FMath::Max(1, FMath::DivideAndRoundUp(N, Rows));
 	const float Right = W - (bCensus && bPurpose && !bTouch ? FMath::Min(655.f, W * .372f) + 65.f : 42.f);
-	const float Gap = 12.f, Width = FMath::Min(265.f, (Right - 22.f) / Across - Gap);
+	const float Gap = 12.f, Width = FMath::Min(bTouch ? 330.f : 265.f, (Right - 22.f) / Across - Gap);
 	const float Top = H - (bTouch ? 46.f : 24.f) - Rows * 121.f; // the phone's own bar is at the bottom
 	for (int32 I = 0; I < N; ++I)
 	{
