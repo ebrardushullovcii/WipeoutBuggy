@@ -67,7 +67,7 @@ namespace PhoneMapCollision
 		if (NumMats <= 0) return false;
 		for (int32 i = 0; i < NumMats; ++i)
 		{
-			const UMaterialInterface* Paint = Comp->GetMaterial(i);
+			UMaterialInterface* Paint = Comp->GetMaterial(i);
 			const UMaterial* Base = Paint ? Paint->GetBaseMaterial() : nullptr;
 			if (!Base || Base->GetFName() != FName(TEXT("M_Painted"))) return false;
 		}
