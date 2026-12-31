@@ -147,11 +147,11 @@ void FRaceData::Load()
 	}
 }
 
-FString FRaceTrackRow::Level() const
+FString FRaceTrackRow::Level() const { return LevelOf(FRaceFeel::bFast && FRaceFeel::HasLong(Name)); }
+FString FRaceTrackRow::LevelOf(bool bLong) const
 {
-	const bool bWantLong = FRaceFeel::bFast && FRaceFeel::HasLong(Name);
-	// Phone builds omit the legacy short race tracks; fall back to the long track if the short one isn't packaged.
-	if (!bWantLong && !FPackageName::DoesPackageExist(LevelOf(false)) && FRaceFeel::HasLong(Name)) return LevelOf(true);
-	return LevelOf(bWantLong);
+	const FString Base = TEXT("/Game/Maps/") + Name.ToString();
+	// Phone builds omit the 7 legacy short race maps; fall back to the long track so nothing can open a missing map.
+	if (!bLong && !FPackageName::DoesPackageExist(Base) && FRaceFeel::HasLong(Name)) return Base + TEXT("Long");
+	return bLong ? Base + TEXT("Long") : Base;
 }
-FString FRaceTrackRow::LevelOf(bool bLong) const { return TEXT("/Game/Maps/") + Name.ToString() + (bLong ? TEXT("Long") : TEXT("")); }
