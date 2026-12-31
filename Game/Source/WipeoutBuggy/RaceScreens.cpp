@@ -668,7 +668,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	const TArray<int32>& Order = Race->GetFinal();
 	const int32 Place = FMath::Clamp(Order.Find(Me->Id) + 1, 1, 8);
 	const bool bWon = Place == 1 && Me->bFinished;
-	for (int32 i = 0; i < 12; ++i) P.Fill({ W * (.4f + .05f * i), 0 }, { W * .05f + 1, H }, Hex(0x0E1B28, .03f * i * FMath::Min(T * 3.f, 1.f)));
+	for (int32 i = 0; i < 12; ++i) P.Fill({ W * (.4f + .05f * i), -SheetRim.Top }, { W * .05f + 1 + (i == 11 ? SheetRim.Right : 0.f), H + SheetRim.Top + SheetRim.Bottom }, Hex(0x0E1B28, .03f * i * FMath::Min(T * 3.f, 1.f)));
 	float Y, An; Drop(T / .75f, Y, An);
 	const FVector2f Base(W - 70 - 860, 64);
 	const FPainter S = P.Group(Base + FVector2f(0, Y), { 860, 850 }, 1, An, { .5f, -.25f });
