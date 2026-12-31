@@ -124,6 +124,64 @@ void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
 }
 
+void FTideBoard::Bosses(SMenuScreens& M, float Dt)
+{
+	// The van honks by itself.
+	static const TCHAR* const Entrances[] = { nullptr, TEXT("kite_captain_entrance"), TEXT("shark_rider_entrance"), TEXT("tiny_entrance"), TEXT("thermidor_entrance"), TEXT("brenda_entrance"), TEXT("baggage_entrance"), TEXT("klaus_entrance"), TEXT("gouda_entrance"), TEXT("king_entrance") };
+	Entering = FMath::Max(Entering-Dt,0.f); Falling = FMath::Max(Falling-Dt,0.f);
+	unsigned Latest = Newcomer;
+	for (const Tide::Unit& U : Game.Pack)
+	{
+		if (!U.Boss() || !U.Ashore || U.Health <= 0) continue;
+		if (Entering > 0 && U.Type == Guest) Spotlit = U.Pos;
+		if (U.Id <= Newcomer) continue;
+		Latest = FMath::Max(Latest,U.Id);
+		const int Which = U.Type-Tide::Van;
+		if (Entrances[Which]) Play(M,Entrances[Which],1,.8f*Loud);
+		// The camera only leans in for the first of a kind. Later ones are old friends.
+		bStares = !(Greeted >> Which & 1); Greeted |= 1u << Which;
+		Guest = U.Type; Spotlit = U.Pos; Entering = Enters; Falling = 0;
+	}
+	Newcomer = Latest;
+	for (const Tide::Effect& E : Game.Effects)
+		if (E.What == Tide::Cue::Pop && E.Type >= Tide::Van && E.Type < Tide::Riders && Falling <= 0) { Fallen = E.Type; Spotlit = E.To; Falling = 2.4f; Entering = 0; bStares = true; }
+}
+
+float FTideBoard::Stare(Tide::Point& To) const
+{
+	To = Spotlit;
+	if (bWheel || Tool >= 0 || Selected >= 0 || bMerge || bPaused || !bStares || Game.Finished()) return 0;
+	const float In = Entering > 0 ? FMath::Min((Enters-Entering)/.8f,Entering/.6f) : Falling > 0 ? FMath::Min((2.4f-Falling)/.3f,Falling/.8f)*.7f : 0.f;
+	return FMath::InterpEaseInOut(0.f,1.f,FMath::Clamp(In,0.f,1.f),2.f)*.75f*Leans;
+}
+
+double FTideBoard::Slowed() const
+{
+	if (!bSlows || !bStares || bWheel) return 1;
+	return Falling > 1.7f ? .25 : Entering > .8f && Entering < Enters-.4f && Tool < 0 && Selected < 0 ? .4/FMath::Max(Speed,1) : 1;
+}
+
+void FTideBoard::Billboard(const FPainter& P, float X) const
+{
+	// Low, because they come from the top. A big sign with their name while they come out of the sea, and big words when they fall.
+	if (Entering > 0)
+	{
+		const Tide::Visitor& V = Tide::Visitors[Guest];
+		const float In = FMath::Min(1.f,(Enters-Entering)*5), Out = FMath::Min(1.f,Entering*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
+		const FPainter F = P.Faded(Out);
+		const FVector2f Size(800*Pop,164*Pop), At(X+750-Size.X*.5f, 690+70*(1-In)-(Pop-1)*82);
+		F.Plate(EPlate::Red,At,Size);
+		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(V.Art),At+FVector2f(20,8),{148,148});
+		F.Text(UTF8_TO_TCHAR(V.Name),At+FVector2f(190,20),EFont::Sign,54,Cream);
+		F.Wrapped(UTF8_TO_TCHAR(V.Tip),At+FVector2f(192,86),585,EFont::ExtraBold,24,Cream);
+	}
+	else if (Falling > 0)
+	{
+		const float In = FMath::Clamp((2.4f-Falling)*4,0.f,1.f);
+		P.Faded(FMath::Min(1.f,Falling*3)).Text(FString::Printf(TEXT("%s is out!"),UTF8_TO_TCHAR(Tide::Visitors[Fallen].Name)),{X+750,710+50*(1-In)},EFont::Black,92*(In < 1 ? FMath::Max(In*1.15f,.1f) : 1.f),Mustard,EAlign::Center,10);
+	}
+}
+
 void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 {
 	if (!Game.Choosing() || Which < 0 || Which > 2 || Dealt < .35f) return; // no accident with a key still held from the fight
@@ -163,37 +221,9 @@ void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 }
 
 /** Below the start button: somebody comes whom nothing here can hit, and what to build. A tap picks that tower. */
-/** Every boss has a sound of their own, and a big sign with their name while they come out of the sea. */
-static void Announce(const FTideBoard& B, TFunctionRef<void(const TCHAR*)> Say, const FPainter& P, float X)
-{
-	static const TCHAR* const Entrances[] = { nullptr, TEXT("kite_captain_entrance"), TEXT("shark_rider_entrance"), TEXT("tiny_entrance"), TEXT("thermidor_entrance"), TEXT("brenda_entrance"), TEXT("baggage_entrance"), TEXT("klaus_entrance"), TEXT("gouda_entrance"), TEXT("king_entrance") };
-	static uint32 Heard = 0, HeardIn = 0;
-	static double Since = 0;
-	constexpr float Shows = 3.4f;
-	for (const auto& U : B.Game.Pack)
-	{
-		if (!U.Boss() || !U.Ashore || U.Health <= 0) continue;
-		if (U.Id != Heard || FTideBoard::Games != HeardIn)
-		{
-			Heard = U.Id; HeardIn = FTideBoard::Games; Since = B.Game.Time;
-			if (const TCHAR* Name = Entrances[U.Type - Tide::Van]) Say(Name);
-		}
-		const float Age = float(B.Game.Time - Since);
-		if (Age < 0 || Age > Shows) continue;
-		const float In = FMath::Min(1.f,Age*5), Out = FMath::Min(1.f,(Shows-Age)*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
-		const FPainter F = P.Faded(Out);
-		const FVector2f Size(800*Pop,164*Pop), At(X+750-Size.X*.5f, 690+70*(1-In)-(Pop-1)*82); // low, because they come from the top
-		F.Plate(EPlate::Red,At,Size);
-		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(Tide::Visitors[U.Type].Art),At+FVector2f(20,8),{148,148});
-		F.Text(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Name),At+FVector2f(190,20),EFont::Sign,54,Cream);
-		F.Wrapped(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Tip),At+FVector2f(192,86),585,EFont::ExtraBold,24,Cream);
-		return;
-	}
-}
-
 void FTideBoard::Warn(SMenuScreens& M, FPainter& P, float X)
 {
-	if (Game.State == Tide::Phase::Running && Ringed <= 0) Announce(*this,[&M](const TCHAR* Name) { Play(M,Name,1,.8f); },P,X);
+	if (Game.State == Tide::Phase::Running && Ringed <= 0) Billboard(P,X);
 	if (Game.State != Tide::Phase::Ready || Tool >= 0 || Ringed > 0) return;
 	const int Who = Game.Blind();
 	if (Who < 0) return;

@@ -490,8 +490,11 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("again"), 200.f, Late(12), Pass(45), false, true },
 				{ TEXT("prizes"), 200.f, [Board, Seen] { *Seen = 0; if (auto* D = Board()) { D->Tool = D->Selected = -1; D->Game.Deal(true); } }, Pass(20), true, true },
 				{ TEXT("prize"), 200.f, [this, Seen] { *Seen = 0; Press(EKeys::Two); }, [Board, Seen] { return ++*Seen > 3 && Board() && Board()->Game.Prized() == 1 && !Board()->Game.Choosing(); }, true, true },
+				{ TEXT("boss"), 300.f, [Board] { if (auto* D = Board()) { D->Tool = D->Selected = -1; D->Greeted = 0; D->Game.Only(Tide::Brenda, 1); } }, [Board] { return Board() && Board()->Guest == Tide::Brenda && Board()->Entering > 0 && Board()->Entering < 2.2f; }, true, true },
+				{ TEXT("beaten"), 300.f, [Board] { if (auto* D = Board()) for (auto& U : D->Game.Pack) if (U.Boss()) { U.Health = 1; D->Settings.Damage = 9; } }, [Board] { return Board() && Board()->Fallen == Tide::Brenda && Board()->Falling > 0 && Board()->Falling < 1.9f; }, true, true },
 				{ TEXT("lost"), 200.f, Over(false), At(-3.8f), true, true }, { TEXT("flood"), 200.f, [] {}, At(-3.f), true, true }, { TEXT("drained"), 200.f, [] {}, At(-1.4f), true, true }
 			};
+			if (FParse::Param(FCommandLine::Get(), TEXT("TideBoss"))) Stops.RemoveAll([](const FStop& S) { return S.Name != TEXT("start") && S.Name != TEXT("crew") && S.Name != TEXT("boss") && S.Name != TEXT("beaten"); });
 			return;
 		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideBusy")))

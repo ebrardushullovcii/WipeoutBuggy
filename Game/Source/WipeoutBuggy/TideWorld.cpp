@@ -313,6 +313,13 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		const FVector Tank = Tide::Place(End, Height(End) + 1500.f);
 		Seen = FMath::Lerp(Steady, Tank - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Tank) * .4, double(FMath::InterpEaseInOut(0.f, 1.f, Finale, 2.f)));
 	}
+	else if (Tide::Point To; B && !bPicking)
+		// A boss gets a look from nearer by.
+		if (const float Share = B->Stare(To); Share > 0.f)
+		{
+			const FVector Him = Tide::Place(To, Height(To) + 700.f);
+			Seen = FMath::Lerp(Steady, Him - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Him) * .3, double(Share));
+		}
 	FVector Off = FVector::ZeroVector;
 #if TIDE_CREW
 	// Big things shake the ground: a boss who comes or falls, and the strongest abilities.

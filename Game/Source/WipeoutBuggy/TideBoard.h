@@ -135,6 +135,21 @@ struct FTideBoard
 	void Prizes(SMenuScreens& M, Sign::FPainter& P);
 	void TakePrize(SMenuScreens& M, int Which);
 	float Dealt = 0;
+	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
+	void Bosses(SMenuScreens& M, float Dt);
+	void Billboard(const Sign::FPainter& P, float X) const;
+	/** How far the camera should lean towards a boss right now, and where. */
+	float Stare(Tide::Point& To) const;
+	/** Slower than usual for a moment, unless the player drives. */
+	double Slowed() const;
+	int Guest = -1, Fallen = -1;
+	unsigned Newcomer = 0, Greeted = 0;
+	static constexpr float Enters = 3.6f;
+	float Entering = 0, Falling = 0;
+	bool bStares = false;
+	Tide::Point Spotlit;
+	static inline float Leans = 1.f;
+	static inline bool bSlows = true;
 	/** Who was at the wheel last. */
 	int Driver = 0;
 	/** How many the car has hit in one go, and how long ago the last one was. */

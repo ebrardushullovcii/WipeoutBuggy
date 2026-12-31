@@ -358,6 +358,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	View = EView::Islands; Ringed = 0; Newest = -1;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken();
 	bUnpacked = false;
+	Guest = Fallen = -1; Newcomer = Greeted = 0; Entering = Falling = 0;
 	Game.Begin(Which,Difficulty,Rule,Seed);
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
@@ -432,9 +433,11 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	// At the wheel time runs as it is.
 	const int Pace = bWheel ? 1 : Speed;
 	if (bWheel) Drive(M,Dt);
-	Game.Advance(double(Dt)*Pace);
+	const double Pacing = Slowed();
+	Game.Advance(double(Dt)*Pace*Pacing);
+	Bosses(M,Dt);
 	if (Game.Spent && !bSpent) { Ringed = 3.2f; Play(M,TEXT("lifeguard_rescue"),1,.9f); }
-	Listen(M,Dt*Pace);
+	Listen(M,float(Dt*Pace*Pacing));
 	if (Game.Finished()) AtWheel(M,false);
 	if (Game.State == Tide::Phase::Won)
 	{
@@ -614,6 +617,7 @@ void FTideBoard::Back(SMenuScreens& M)
 
 bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 {
+	if (Entering > .6f && Entering < 3.f) Entering = .6f; // whoever is busy wants the island back
 	if (!bSetup && Game.Choosing() && Key != EKeys::Escape)
 	{
 		static const FKey Three[] = { EKeys::One, EKeys::Two, EKeys::Three };
@@ -695,6 +699,9 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
 	P.Action(TEXT("Drop a crate from the sky"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Drop(); });
 	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = B->Game.SeaAt(); });
+	Percent(TEXT("How near the camera goes when a boss comes or falls"),"TideLeans",Leans);
+	P.Switch(TEXT("Slow motion when a boss comes or falls"),"TideSlows",[] { return bSlows; },[](bool V) { bSlows = V; }).Starts(1);
+	P.Action(TEXT("Let the next boss in"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { static int Next = Tide::Van; B->Greeted = 0; B->Game.Only(Next,1); if (++Next >= Tide::Riders) Next = Tide::Van; } });
 	P.Action(TEXT("Pick a prize now"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Deal(true); });
 	P.Action(TEXT("Give all prizes back"),[] { if (auto* B = Live) { B->Game.Taken = 0; for (int& I : B->Game.Three) I = -1; } });
 	ShelfTuning(P);
