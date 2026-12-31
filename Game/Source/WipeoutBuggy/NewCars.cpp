@@ -393,7 +393,7 @@ bool ABuggyPawn::Bounce(const FVector& Away, const AActor* Off)
 	const float Now = GetWorld()->GetTimeSeconds();
 	// How fast it was before the wall. By the time anybody hears about a hit, physics has already taken that speed away.
 	// A rival isn't a wall: they drive too, so only the difference between the two counts. Off a wall the car would be thrown back from a rival right ahead at nearly its whole speed.
-	const ARaceRival* Rival = FNewCars::bRivalsAreWalls ? nullptr : Cast<ARaceRival>(Off);
+	const ARaceRival* Rival = Cast<ARaceRival>(Off);
 	const FVector Their = Rival ? Rival->GetState().Velocity : FVector::ZeroVector, V = State.Velocity - Their;
 	const float Into = -(float(V.X) * Wall.X + float(V.Y) * Wall.Y);
 	// The ground and gentle slopes aren't walls. And one bump is one bump, however long they touch.

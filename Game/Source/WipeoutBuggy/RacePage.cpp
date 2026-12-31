@@ -84,7 +84,6 @@ namespace RacePage
 		P.Switch(TEXT("Garage upgrades count for ramming and taking a ram"), "RaceGarageRam", [] { return FRaceBonuses::bGarageRam; }, [](bool b) { FRaceBonuses::bGarageRam = b; }).Starts(1);
 		Share(P, TEXT("How much cars differ in ramming"), "RaceRamDifference", 100, FRaceBonuses::RamDifference);
 		P.Switch(TEXT("Drivers use their race bonuses"), "RaceDrivers", [] { return FRaceBonuses::bDrivers; }, [](bool b) { FRaceBonuses::bDrivers = b; }).Starts(1);
-		P.Switch(TEXT("A missed plane still pays for finishing"), "RaceMissedPays", [] { return ARaceDirector::bMissedPays; }, [](bool b) { ARaceDirector::bMissedPays = b; }).Starts(0);
 		P.Switch(TEXT("Your life ring never runs out"), NAME_None, [] { return ARaceDirector::bEndlessHealth; }, [](bool b) { ARaceDirector::bEndlessHealth = b; });
 		P.Choice(TEXT("Small map"), "RaceMapSpot", [] { return TArray<FString>{ TEXT("On the right, under the points"), TEXT("At the top, in the middle"), TEXT("Nowhere") }; },
 			[] { return SRaceScreens::MapSpot; }, [](int32 I) { SRaceScreens::MapSpot = FMath::Clamp(I, 0, 2); }).Starts(0).EveryCar().Looks();
@@ -210,7 +209,6 @@ namespace RacePage
 			{
 				Rule(P, TEXT("Bumper car: share of this track's extra help for upgrades"), TEXT("%"), "BumperUpgradeHelp", 5, 0, 100, 0, 100).When(Driven);
 				P.Number(TEXT("Bumper car: how much of the speed difference it keeps after a bump"), TEXT("%"), "RaceBumperRival", 5, 0, 150, 0, [] { return FNewCars::RivalKeep * 100.0; }, [](double V) { FNewCars::RivalKeep = float(V / 100.0); }).Starts(30).EveryCar().When(Driven);
-				P.Switch(TEXT("Bumper car: rivals throw it back like walls, as before"), "RaceBumperWalls", [] { return FNewCars::bRivalsAreWalls; }, [](bool b) { FNewCars::bRivalsAreWalls = b; }).Starts(0).EveryCar().When(Driven);
 			}
 			const auto Own = [&](const TCHAR* Name, FName Key, double Step, double Least, double Most, double Plain, TFunction<double()> Get)
 			{

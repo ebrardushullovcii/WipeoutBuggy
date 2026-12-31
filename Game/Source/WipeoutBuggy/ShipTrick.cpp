@@ -12,7 +12,6 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "ShipAnimals.h"
-#include "ShipRest.h"
 #include "TowerSquares.h"
 #include "TunePanel.h"
 
@@ -271,22 +270,17 @@ public:
 	virtual void Draw() override
 	{
 		using namespace ShipTrick;
-		// They are drawn where they were until you could see that they moved, see ShipRest.h.
 		static const FName BallPiece("Loose_Ball"), Aqua("Lounger_Aqua"), Coral("Lounger_Coral");
 		const bool bBallModel = Shows(BallPiece), bAqua = Shows(Aqua), bCoral = Shows(Coral);
-		FShipRest Resting(Home->GetWorld());
-		for (const FThing& T : Bits) Resting.Look(T.Drawn, T.At, T.Turn, T.bBall);
-		Resting.Done();
 		for (FThing& T : Bits)
 		{
-			if (Resting.Follows(T.bBall)) T.Drawn = { T.At, T.Turn, float(High(T.At)), true };
-			const FShipRest::FShown& D = T.Drawn;
-			if (T.bBall && bBallModel) { Art().Put(BallPiece, FTransform(FRotator(D.Turn, 0, D.Turn * .6f), FVector(D.At.X, D.At.Y, D.High + 60.f)), NAME_None, 0.f, &T.Memo); continue; }
-			if (T.bBall) { Put(EToyShape::Sphere, FVector(D.At.X, D.At.Y, D.High + 60.f), FVector(120), T.Tint, FQuat(FRotator(D.Turn, 0, D.Turn * .6f))); continue; }
-			const FQuat Q(FRotator(0, D.Turn, 0));
+			const float Z = float(High(T.At));
+			if (T.bBall && bBallModel) { Art().Put(BallPiece, FTransform(FRotator(T.Turn, 0, T.Turn * .6f), FVector(T.At.X, T.At.Y, Z + 60.f)), NAME_None, 0.f, &T.Memo); continue; }
+			if (T.bBall) { Put(EToyShape::Sphere, FVector(T.At.X, T.At.Y, Z + 60.f), FVector(120), T.Tint, FQuat(FRotator(T.Turn, 0, T.Turn * .6f))); continue; }
+			const FQuat Q(FRotator(0, T.Turn, 0));
 			const bool bWhite = T.Tint == Stripe || T.Tint == White;
-			if (bWhite ? bAqua : bCoral) { Art().Put(bWhite ? Aqua : Coral, FTransform(Q, FVector(D.At.X, D.At.Y, D.High)), NAME_None, 0.f, &T.Memo); continue; }
-			const FVector P(D.At.X, D.At.Y, D.High + 40.f);
+			if (bWhite ? bAqua : bCoral) { Art().Put(bWhite ? Aqua : Coral, FTransform(Q, FVector(T.At.X, T.At.Y, Z)), NAME_None, 0.f, &T.Memo); continue; }
+			const FVector P(T.At.X, T.At.Y, Z + 40.f);
 			Put(EToyShape::Cube, P, FVector(190, 70, 12), T.Tint, Q);
 			Put(EToyShape::Cube, P + Q.RotateVector(FVector(-105, 0, 32)), FVector(80, 70, 10), T.Tint, Q * FQuat(FRotator(-50, 0, 0)));
 			for (const float X : { -80.f, 80.f }) Put(EToyShape::Cube, P + Q.RotateVector(FVector(X, 0, -22)), FVector(8, 60, 36), White, Q);
@@ -373,7 +367,7 @@ public:
 	}
 
 private:
-	struct FThing { FVector2f At, Vel; FLinearColor Tint; float Turn; bool bBall; FShipRest::FShown Drawn; FPropMemo Memo; };
+	struct FThing { FVector2f At, Vel; FLinearColor Tint; float Turn; bool bBall; FPropMemo Memo; };
 
 	// Landing, changing models in F1 or a fast sideways slide can put a wall around
 	// the car between physics steps. Lift a buried car clear, keeping its velocity.

@@ -29,10 +29,6 @@ public:
 	/** "Kite surfers" */
 	static FString Many(FName Enemy);
 	/** From the F1 menu. */
-	/** With the old arrows, the boss arrow only points at what is farther away than this, in metres. What's close is up to the driver. */
-	static inline float WarnFrom = 60.f;
-	/** Thin lines in the building view where surfers will walk. */
-	static inline bool bTrailsShown = false;
 	static inline bool bBossShown = true;
 	/** The bosses of a list of waves, with the wave they come in. */
 	static TArray<TPair<FName, int32>> BossesIn(const TArray<FWaveInfo>& Waves);
@@ -108,14 +104,9 @@ public:
 	static inline float StartZoom = 260.f;
 	/** "Mirrored steering, 1 more wave. A curse from the Wheel of Misfortune", or nothing. For the pause menus. */
 	static FString CurseLine(const ARoundGame* Game);
-	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
-	static inline bool bSlimSign = true;
 	// ---- what a wave says while you drive, in WaveNotes.cpp
-	/** One small plate under the wave's counter. Off is how it was until 28 December: a sign almost as wide as the road. */
-	static inline bool bCorner = true;
 	/** How big that plate is, and the calls after a trick, next to how they were drawn. */
 	static inline float NoteSize = .8f, CallSize = .7f;
-	static bool CornerNotes() { return bCorner; }
 	/** For the F1 menu and tests: the next kind of message for five seconds, whatever the round is doing. */
 	static void ShowNextNote() { bNextNote = true; }
 	/** The lower edge of the plate in this picture, or 0. */
@@ -167,7 +158,6 @@ private:
 	bool HasCall() const;
 	/** How long a call stays: 1.6 s, and longer the more there is to read, up to 5 s. */
 	float CallStay() const;
-	bool HasStory() const;
 	/** The order only matters for the F1 menu, which goes through them. */
 	enum class ENote : uint8 { Start, Boss, Newcomer, Rush, Dustin, Story, ToGo, Next, NextBoss, Flyers, Key, Count };
 	struct FNote
@@ -192,15 +182,10 @@ private:
 	double DemoUntil = 0;
 	void WaveSign(const Sign::FPainter& P) const;
 	void Record(const Sign::FPainter& P) const;
-	void ToGo(const Sign::FPainter& P) const;
 	/** The wheel's curse while it's on, in CurseNote.cpp. */
 	void CurseNote(const Sign::FPainter& P) const;
-	/** After a wave: what got through to the tank, and what helped most. */
-	void Story(const Sign::FPainter& P) const;
 	/** In the building view: the piece of road a tower on this square would reach. */
 	void Reach(const Sign::FPainter& P) const;
-	/** In the building view: where people away from the roads will walk. */
-	void Trails(const Sign::FPainter& P) const;
 	/** The words about the place in hand. They are painted after the towers' tags and keep clear of them. */
 	struct FSpotSays { FString Text; FVector2f Mid = FVector2f::ZeroVector; bool bGood = true; float Shake = 0.f; };
 	mutable FSpotSays SpotSays;

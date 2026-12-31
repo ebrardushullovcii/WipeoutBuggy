@@ -79,8 +79,6 @@ public:
 
 	FName Weapon;
 	AArsenal* Arms = nullptr;
-	/** F1: Flamingo uses Faster firing; Fire trail and Sunscreen follow Interval and Faster firing. Off is the old hardcoded cadence. */
-	static inline bool bFasterTrails = true;
 
 protected:
 	// ---- the weapon itself

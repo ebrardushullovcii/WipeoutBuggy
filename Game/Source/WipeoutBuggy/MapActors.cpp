@@ -185,7 +185,7 @@ void AArtInstances::PostInitializeComponents()
 		const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
 		if (Name.StartsWith(TEXT("Cache_")) || Name.StartsWith(TEXT("Salvage_"))) { C->DestroyComponent(); continue; }
 		// The old tower squares' stones. Only the special ones are left, and those are painted, see TowerSquares.h.
-		if (TowerSquares::IsStone(Name)) C->SetVisibility(TowerSquares::bOldStones);
+		if (TowerSquares::IsStone(Name)) C->SetVisibility(false);
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;

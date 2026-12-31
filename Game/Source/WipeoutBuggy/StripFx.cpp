@@ -4,7 +4,6 @@
 #include "Engine/World.h"
 #include "FxField.h"
 #include "FxStrips.h"
-#include "HeightCache.h"
 #include "MapActors.h"
 #include "Sea.h"
 #if __has_include("SnowLook.h")
@@ -40,36 +39,6 @@ namespace
 			{
 				Foot.Z = KnownZ;
 				bFound = true;
-			}
-		}
-		else if (FHeightCache::bEnabled)
-		{
-			if (const FHeightCache* Cache = FHeightCache::For(W))
-			{
-				float CachedZ = 0.f;
-				bool bUneven = false;
-				const bool bSurface = Cache->TrySurface(W, FVector2f(float(At.X), float(At.Y)), float(At.Z), CachedZ, &bUneven);
-				const bool bInReach = double(CachedZ) >= At.Z - 250.0 && double(CachedZ) <= At.Z + 100.0;
-				if (bSurface && !bUneven && bInReach)
-				{
-					Foot.Z = double(CachedZ);
-					bFound = true;
-				}
-				else if (bSurface || At.Z - 250.0 < double(FHeightCache::DeepestCm))
-				{
-					// A step, a kerb or an edge: the map only has the average of the square metre, which can be half a metre off.
-					// Or the map found something up to 3 m above, like a bridge's railing, where a splash only looks 1 m up.
-					// Or the ground is deeper than the map looks, like the Moon's low plains. Here a ray is worth it.
-					FHitResult Hit;
-					bFound = W->LineTraceSingleByObjectType(Hit, At + Up(100.f), At - Up(250.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(StripFoot), false));
-					if (bFound) Foot = Hit.ImpactPoint;
-				}
-			}
-			else
-			{
-				FHitResult Hit;
-				bFound = W->LineTraceSingleByObjectType(Hit, At + Up(100.f), At - Up(250.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(StripFoot), false));
-				if (bFound) Foot = Hit.ImpactPoint;
 			}
 		}
 		else

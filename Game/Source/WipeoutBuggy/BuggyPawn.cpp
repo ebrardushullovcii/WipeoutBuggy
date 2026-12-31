@@ -474,7 +474,7 @@ FVector ABuggyPawn::WheelFoot(int32 Wheel) const
 FVector ABuggyPawn::WheelGround(int32 Wheel) const
 {
 	const FVector Here = State.Wheels[Wheel].Contact;
-	const bool bUnder = bDustUnderWheels && State.Wheels[Wheel].bGrounded;
+	const bool bUnder = State.Wheels[Wheel].bGrounded;
 	if (!Shape->bBike && Size == 1.f && !bUnder) return Here;
 	const FTransform Hull0(GetActorQuat(), GetActorLocation());
 	FVector In = Hull0.InverseTransformPosition(Here);
@@ -487,7 +487,7 @@ FVector ABuggyPawn::WheelGround(int32 Wheel) const
 float ABuggyPawn::RoomForJet(const FJetSeen& J, float Far) const
 {
 	// One that points up never gets there.
-	if (!bJetsEndAtGround || Far < 1.f || J.Way.Z > 0.35) return 1.f;
+	if (Far < 1.f || J.Way.Z > 0.35) return 1.f;
 	// In a wheelie the tail of a long car dips into the ground, and its pipes with it. From down there no ray finds the ground.
 	if (State.Wheels[2].bGrounded && ((J.At - WheelGround(2)) | GetActorUpVector()) < 15.) return 0.3f;
 	double Free = Far;

@@ -5,8 +5,6 @@
 
 namespace EdgeGuide
 {
-	inline bool bFollowCamera = true;
-
 	inline FSeeCar::FBody Body(FVector Feet, float Half, float Height)
 	{
 		FSeeCar::FBody B;
@@ -122,20 +120,6 @@ namespace EdgeGuide
 			if (FMath::Abs(Degrees) >= 180.f - (History.WasBehind.Contains(Key) ? BehindUntil : BehindFrom)) { Degrees = 180.f; History.Behind.Add(Key); }
 			return true;
 		}
-
-		// The F1 comparison uses the original points, distances and HUD margins.
-		template<typename Projector>
-		bool OldArrow(const FVector& To, bool bChest, float Width, float Height, Projector Project, float& Degrees, float From = 0.f) const
-		{
-			if (FVector::Dist2D(To, Car) < From * 100.f) return false;
-			FVector2f S;
-			const float Side = bChest ? 90.f : 120.f;
-			if (Project(To + FVector(0, 0, bChest ? 330 : 150), S) && S.X > Side && S.X < Width - Side
-				&& S.Y > (bChest ? 180 : 60) && S.Y < Height - 60 && FMath::Abs(Bearing(Eye, To)) < 90.f
-				&& (bChest || FVector::Dist2D(To, Car) < 9000.)) return false;
-			Degrees = Bearing(Car, To);
-			return true;
-		}
 	};
 
 	// A landed chest can bob on water. Keep its place on the map, never a
@@ -146,18 +130,18 @@ namespace EdgeGuide
 		bool bHeld = false;
 
 		template<typename Box>
-		const Box* Pick(const TArray<Box>& All, const FVector& Car, bool bNew)
+		const Box* Pick(const TArray<Box>& All, const FVector& Car)
 		{
 			const Box* Best = nullptr;
 			double Near = 1e18;
 			for (const Box& C : All)
 			{
-				if (C.bLeaving || (bNew && !C.bLanded)) continue;
-				const bool bKeep = bNew && bHeld && FVector::Dist2D(C.At, At) < 1.;
+				if (C.bLeaving || !C.bLanded) continue;
+				const bool bKeep = bHeld && FVector::Dist2D(C.At, At) < 1.;
 				const double D = FVector::DistSquared(C.At, Car) * (bKeep ? .81 : 1.);
 				if (D < Near) { Near = D; Best = &C; }
 			}
-			bHeld = bNew && Best;
+			bHeld = Best != nullptr;
 			if (bHeld) At = Best->At;
 			return Best;
 		}

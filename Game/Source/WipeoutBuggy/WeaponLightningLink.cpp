@@ -68,7 +68,7 @@ public:
 
 	virtual TArray<FName> Pieces() const override
 	{
-		return { "Cat_Body", "Cat_Balloon_1", "Cat_Balloon_2", "Cat_Balloon_3", "Cat_Balloon_4", "Bolt_1", "Bolt_2", "Bolt_3", "Bolt_4", "Link_Paw", "Paw_Balloon_1", "Paw_Balloon_2", "Paw_Balloon_3", "Paw_Balloon_4", "Spark_Mouse",
+		return { "Cat_Body", "Cat_Balloon_1", "Cat_Balloon_2", "Cat_Balloon_3", "Cat_Balloon_4", "Link_Paw", "Paw_Balloon_1", "Paw_Balloon_2", "Paw_Balloon_3", "Paw_Balloon_4", "Spark_Mouse",
 			"Fluff_Body", "Fluff_Balloon_1", "Fluff_Balloon_2", "Fluff_Balloon_3", "Fluff_Balloon_4", "ClingLine_1", "ClingLine_2", "ClingLine_3", "ClingLine_4", "ClingPeg_1", "ClingPeg_2", "ClingPeg_3", "ClingPeg_4", "OddSock" };
 	}
 	virtual void ForgetTower(int32 Index) override
@@ -305,7 +305,7 @@ private:
 
 	void DrawLink(FLink& K, int32 c, float Thick, bool bCling)
 	{
-		static const FName Bolts[4] = { "Bolt_1", "Bolt_2", "Bolt_3", "Bolt_4" }, Ends[4] = { "Paw_Balloon_1", "Paw_Balloon_2", "Paw_Balloon_3", "Paw_Balloon_4" };
+		static const FName Ends[4] = { "Paw_Balloon_1", "Paw_Balloon_2", "Paw_Balloon_3", "Paw_Balloon_4" };
 		const double T = Now();
 		const float Age = float(T - K.Born);
 		FName Clip = "Paw_Knead"; float Time = FMath::Fmod(Clock(), FMath::Max(ClipSeconds("Link_Paw", Clip), 0.1f));
@@ -316,12 +316,12 @@ private:
 		Put(Ends[c], Hand, Clip, Time, &K.Balloon);
 		if (K.Gone >= 0.0) return;
 
-		if (FLinkLook::bElectric) Spit(K);
+		Spit(K);
 		if (bCling)
 		{
 			DrawLine(K, c, Age);
 			// The washing line is live, so a thin bolt winds around it.
-			if (FLinkLook::bElectric && Age > 0.2f) Jag(K.From, K.To - (K.To - K.From).GetSafeNormal() * Wrist, 13, 60.f, Flicker(c) * 31 + c * 977, true, FlashAt(LineLong(K)));
+			if (Age > 0.2f) Jag(K.From, K.To - (K.To - K.From).GetSafeNormal() * Wrist, 13, 60.f, Flicker(c) * 31 + c * 977, true, FlashAt(LineLong(K)));
 			return;
 		}
 		// Pieces of two metres, end to end, stretched a little so that a whole number fits. The first moment it shoots out from the cat.
@@ -331,15 +331,7 @@ private:
 		const int32 Count = FMath::Max(FMath::RoundToInt(Long / 200.f), 1), Shown = FMath::Clamp(FMath::CeilToInt(Count * Age / 0.15f), 1, Count);
 		const FQuat Way = Along(Dir);
 		const FVector Piece = (End - K.From) / Count;
-		const float Whole = FMath::Max(ClipSeconds(Bolts[c], "Bolt_Crackle"), 0.05f);
-		if (FLinkLook::bElectric) Crackle(K, K.From + Piece * Shown, Thick, c);
-		else K.Wire.SetNum(Count);
-		for (int32 i = 0; i < Shown && !FLinkLook::bElectric; ++i)
-		{
-			// A piece starts at its origin. Neighbours crackle at different times and lie differently, or one sees the pattern.
-			const FQuat Roll(FVector::RightVector, FMath::DegreesToRadians(float((i * 137 + c * 50) % 360)));
-			Put(Bolts[c], FTransform(Way * Roll, K.From + Piece * i, FVector(Thick, Long / Count / 200.f, Thick)), "Bolt_Crackle", FMath::Fmod(Clock() + 0.067f * ((i * 2 + c) % 3), Whole), &K.Wire[i]);
-		}
+		Crackle(K, K.From + Piece * Shown, Thick, c);
 		// To a cat every spark that runs along a wire is a mouse.
 		const float Run = FMath::Fmod(Clock() * MouseSpeed, MouseGap * 16.f), Trot = FMath::Fmod(Clock(), FMath::Max(ClipSeconds("Spark_Mouse", "Mouse_Run"), 0.05f));
 		for (int32 m = 0; m < 16; ++m)
@@ -600,7 +592,6 @@ static FTunePageMaker LightningLinkLines(TEXT("Mini evolutions"), 46, [](FTunePa
 
 static FTunePageMaker LightningLinkLook(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel&)
 {
-	P.Switch(TEXT("Lightning link: real lightning. Off, each tower has a wire of its own color"), "LinkElectric", [] { return FLinkLook::bElectric; }, [](bool b) { FLinkLook::bElectric = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("Lightning link: how thick that lightning is"), TEXT("%"), "LinkWide", 10, 30, 400, 0, [] { return FLinkLook::Wide * 100.f; }, [](double V) { FLinkLook::Wide = float(V) / 100.f; }).Starts(100).EveryCar();
 	P.Switch(TEXT("Lightning link: bolts to whoever it hits, and a flash from the car to the tower"), "LinkStrikes", [] { return FLinkLook::bStrikes; }, [](bool b) { FLinkLook::bStrikes = b; }).Starts(1).EveryCar();
 	P.Switch(TEXT("Lightning link: a merged tower takes one wire, at its nearer half"), "LinkMergedOnce", [] { return FLinkLook::bMergedOnce; }, [](bool b) { FLinkLook::bMergedOnce = b; }).Starts(1).EveryCar();

@@ -101,7 +101,7 @@ The result's two cards say what happens to the car and the towers. **Go on in En
 
 - For a new start, towers and tower spots don't follow the stars directly. After each round the game hands over what the stars have earned, in the order of their stars, **two at most** (`FirstHourMostPerRound`). What's left comes after the next rounds, won or lost.
 - **The first two rounds always bring one** (`FirstHourGiftRounds`), and the tutorial counts as one of them, played or skipped: if nothing was earned, the next tower in line comes early.
-- **A race that opens never waits,** because it's the way to the next map. It comes on top of the two. With `FirstHourRaceCounts` at 1 it's one of the two instead. That's off because somebody who wins every round on Easy opens a race every round, and would then get one tower a round while earning more: by the eighth map five towers would be waiting.
+- **A race that opens never waits,** because it's the way to the next map. It comes on top of the two towers/spots per round so winning on Easy doesn't pile up waiting towers.
 - Extra waves after a win share the round's two with that win, even after closing the game and continuing later.
 - The stars and the F1 actions "Stars" and "Win Sunbreak Cay" hand over everything at once, so trying things out doesn't wait.
 - **Drivers aren't touched.** They come from what a player does, and have their own screen.
@@ -164,7 +164,6 @@ A test holds the first and the third line (`first_car_in_time`).
 | Show the next of those tips now, in any round | One after the other, eight seconds each |
 | This round's waves | Which list this round has |
 | New towers and tower spots after one round, at most | 2 |
-| A race that opens is one of them | Off |
 | First rounds that always bring something, also lost ones | 2 |
 | The tip about Easy comes after rounds lost in a row | 2 rounds. 0 is never |
 | The tip about Easy comes in one save, at most | 2 times |

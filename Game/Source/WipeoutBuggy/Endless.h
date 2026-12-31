@@ -119,8 +119,8 @@ public:
 	static void SetNum(FName Name, float To);
 
 	// ---- from the F1 menu
-	/** F1: the real gold crown or the crown of light, a crown on every tower to look at them, its size, kicking legs, and the landing once more. */
-	static inline bool bRealCrown = true, bCrownAll = false, bCrownKicks = true, bCrownLandNow = false;
+	/** F1: a crown on every tower to look at them, its size, kicking legs, and the landing once more. */
+	static inline bool bCrownAll = false, bCrownKicks = true, bCrownLandNow = false;
 	static inline float CrownSize = 1.f;
 	/** F1: the ice pop of Popsicle stands this long before it bursts. */
 	static inline float PopStands = 1.f;

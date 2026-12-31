@@ -465,7 +465,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 	const float K = bFew ? FCalmScreen::Size : 1.f;
 	TArray<FRaceWarning> List = Race->GetWarnings();
 	EdgeHistory.Begin();
-	if (EdgeGuide::bFollowCamera && !List.IsEmpty())
+	if (!List.IsEmpty())
 	{
 		// Use this paint's view, including a cut to the rear camera. Filter before
 		// taking the first three so a visible rival doesn't spend a warning slot.
@@ -504,10 +504,10 @@ void SRaceScreens::Edges(const FPainter& P) const
 		if (X > W - 420 * K && Y < 430 * K) Y = 430 * K;
 		if (bMap && X > W - (W - M.At.X + 95) * K) Y = FMath::Max(Y, (M.At.Y + M.Size.Y + 95) * K); // never on the map
 		if (X < 430 * K && Y < 370 * K) Y = 370 * K;
-		if (EdgeGuide::bFollowCamera && (Angle == 180.f || Angle == 0.f)) { X = X0; Y = Angle == 180.f ? H - 80.f * K : Tp; }
+		if (Angle == 180.f || Angle == 0.f) { X = X0; Y = Angle == 180.f ? H - 80.f * K : Tp; }
 		// Straight behind it lies below the car, smaller, and to another place it glides.
-		float Size = EdgeGuide::bFollowCamera && Angle == 180.f ? .75f : 1.f, Turn = Angle;
-		if (EdgeGuide::bFollowCamera) { const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
+		float Size = Angle == 180.f ? .75f : 1.f, Turn = Angle;
+		{ const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
 		const float Pulse = FGameSettings::Live.bCalm ? 1.f : E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size);
 		const FVector2f C(0, 0);
@@ -652,7 +652,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	// As tall as what's on it: a first win has more to say than an eighth place.
 	// Out of time with no rival at the finish either: then nobody "got there first".
 	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
-	const FString Words = Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(ARaceDirector::bMissedPays ? TEXT("Plane missed. Boost to the door before it shuts.") : TEXT("No points for a missed flight. Boost to the door before it shuts."))
+	const FString Words = Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(TEXT("No points for a missed flight. Boost to the door before it shuts."))
 		: bWon ? Race->Course().Won : FString(bNobody ? TEXT("Time ran out. ") : TEXT("Finish first. ")) + SMenuScreens::RaceTip(Race->Course().OpensMap);
 	const float Rest = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 104 + FCalmScreen::DuckRoom + 92 + 40;
 	// A first win that also opens something has so many lines that they move closer together.

@@ -137,9 +137,9 @@ void AMenuTest::FillBossWay()
 		}
 	};
 	// The car on its spot, and the boss once: he needs seconds to arrive, and only afterwards he is as big as he is.
-	const auto Place = [this, Gap](FName Who, float Metres, bool bOver)
+	const auto Place = [this, Gap](FName Who, float Metres)
 	{
-		*Gap = Metres; FSeeCar::bOverBoss = bOver; FDriveCamera::bHoldBehind = false;
+		*Gap = Metres; FDriveCamera::bHoldBehind = false;
 		const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f;
 		const FVector2f P = R.At(From), F = R.Forward(From);
 		Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
@@ -175,7 +175,7 @@ void AMenuTest::FillBossWay()
 	for (const FString& Whose : Each)
 	{
 		const FName Who(*Whose);
-		Stops.Add({ Whose + TEXT("_arrives"), 8.f, [Place, Who] { Place(Who, 12.f, true); }, [this, Who]
+		Stops.Add({ Whose + TEXT("_arrives"), 8.f, [Place, Who] { Place(Who, 12.f); }, [this, Who]
 		{
 			for (const int32 i : Round->Crowd()->BossIndices()) if (const FSurfer& S = Round->Crowd()->Surfers[i]; S.Info->Name == Who) return S.Boss.Act != EBossAct::Arrive && !Round->IsOver();
 			return false;
@@ -183,8 +183,7 @@ void AMenuTest::FillBossWay()
 		for (const float Metres : { 5.f, 2.f, .3f })
 		{
 			const FString Named = Whose + FString::Printf(TEXT("_%.0fdm"), Metres * 10.f);
-			Stops.Add({ Named + TEXT("_before"), 1.8f, [Place, Who, Metres] { Place(Who, Metres, false); }, nullptr });
-			Stops.Add({ Named + TEXT("_now"), 2.2f, [Place, Who, Metres] { Place(Who, Metres, true); }, Clear });
+			Stops.Add({ Named + TEXT("_now"), 2.2f, [Place, Who, Metres] { Place(Who, Metres); }, Clear });
 		}
 		Stops.Add({ Whose + TEXT("_behind"), .8f, [Gap] { *Gap = 5.f; FDriveCamera::bHoldBehind = true; }, nullptr });
 		// He comes up from behind, stays on the bumper, falls back and comes again, while the car drives. The view must not swing.
@@ -195,7 +194,7 @@ void AMenuTest::FillBossWay()
 		const TSharedRef<double> Fastest = MakeShared<double>(0.), Clock = MakeShared<double>(-1.);
 		Stops.Add({ Whose + TEXT("_drive"), .1f, [this, Hold, Gap, Turns, Fastest, Clock, Place, Who]
 		{
-			Place(Who, 12.f, true); *Fastest = 0.; *Clock = -1.; *Turns = FTurns();
+			Place(Who, 12.f); *Fastest = 0.; *Clock = -1.; *Turns = FTurns();
 			Always = [this, Hold, Gap, Turns, Fastest, Clock]
 			{
 				const float Dt = GetWorld()->GetDeltaSeconds();
@@ -222,7 +221,7 @@ void AMenuTest::FillBossWay()
 		const TSharedRef<FHides> Hides = MakeShared<FHides>();
 		Stops.Add({ Whose + TEXT("_alone"), .1f, [this, Hides, Place, Who]
 		{
-			Place(Who, 12.f, true); *Hides = FHides();
+			Place(Who, 12.f); *Hides = FHides();
 			Always = [this, Hides, Who]
 			{
 				FHides& H = *Hides;

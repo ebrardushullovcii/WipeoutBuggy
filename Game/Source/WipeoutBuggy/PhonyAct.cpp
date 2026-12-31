@@ -1093,7 +1093,6 @@ private:
 		if (BagPhase == EBagPhase::Waiting)
 		{
 			if (!bFighting) return;
-			if (FPhony::bOnlyOneBag && FHandbags::AnyBag(R)) return;
 			ActiveBagName = FHandbags::BagForTier(FMath::Max(A, B));
 			if (CanHoldInHands())
 			{
@@ -1123,7 +1122,6 @@ private:
 		{
 			BagPhaseTime += Dt;
 			if (!bFighting || bToppling) return;
-			if (FPhony::bOnlyOneBag && FHandbags::AnyBag(R)) return;
 
 			// Look for the thickest crowd at most twice a second.
 			CrowdPoll -= Dt;
@@ -1428,7 +1426,7 @@ void FPhony::MergedTick(FMergedAct& Merged, float Dt)
 	{
 		if (!bFighting) return;
 		St.Cooldown -= Dt * Tower.Rate;
-		if (St.Cooldown <= 0.f && !(FPhony::bOnlyOneBag && FHandbags::AnyBag(Round)))
+		if (St.Cooldown <= 0.f)
 		{
 			St.Phase = EMergedBagPhase::Ready;
 			if (!Merged.IsAttacking() && !Prof.ReadyClip.IsNone() && FMergedArt::Seconds(Merged.Merge.Name, Prof.ReadyClip) > 0.f)
@@ -1443,7 +1441,6 @@ void FPhony::MergedTick(FMergedAct& Merged, float Dt)
 			Merged.StartClip(Prof.WaitClip);
 
 		if (!bFighting || Merged.IsAttacking()) return;
-		if (FPhony::bOnlyOneBag && FHandbags::AnyBag(Round)) return;
 
 		St.Poll -= Dt;
 		if (St.Poll > 0.f) return;

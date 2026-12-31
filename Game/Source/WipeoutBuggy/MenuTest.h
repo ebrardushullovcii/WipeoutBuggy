@@ -120,6 +120,7 @@ private:
 	void FillTune();
 	/** In MenuMapPage.cpp. */
 	void FillMapPage();
+	void FillRunaway();
 	void Drive();
 	UProfile& Me() const;
 

@@ -100,8 +100,6 @@ private:
 		bool bShadeOnly = false;
 		/** The finest of several versions, whose shadow a lighter one can throw. */
 		bool bFinest = false;
-		bool bTimed = false, bStale = false;
-		FTowerShadows::FClock Clock;
 		TArray<FTransform> Now, Before, LastNow;
 		TArray<float> Data, LastData;
 		int32 Shown = 0;

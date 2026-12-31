@@ -144,12 +144,9 @@ namespace RoundPage
 		P.Number(TEXT("Geese run at most, compared with your car"), TEXT("%"), "GoosePace", 5, 20, 200, 0, [] { return ACrowd::GoosePace * 100.0; }, [](double V) { ACrowd::GoosePace = V / 100.0; }).Starts(85);
 		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100).Looks();
 		P.Switch(TEXT("Lit road for the tower you choose"), "ReachShown", [] { return SRoundScreens::bReachShown; }, [](bool b) { SRoundScreens::bReachShown = b; }).Looks();
-		P.Switch(TEXT("Lines where surfers will walk, while building"), "TrailsShown", [] { return SRoundScreens::bTrailsShown; }, [](bool b) { SRoundScreens::bTrailsShown = b; }).Starts(0).Looks();
-		P.Number(TEXT("Old arrows: boss from this far on"), TEXT("m"), "WarnFrom", 10, 0, 300, 0, [] { return SRoundScreens::WarnFrom; }, [](double V) { SRoundScreens::WarnFrom = V; }).Starts(60).Looks();
 		P.Switch(TEXT("Bosses in the preview"), "BossShown", [] { return SRoundScreens::bBossShown; }, [](bool b) { SRoundScreens::bBossShown = b; }).Looks();
 		P.Switch(TEXT("Two lines after every wave"), "StoryShown", [] { return SRoundScreens::bStoryShown; }, [](bool b) { SRoundScreens::bStoryShown = b; }).Looks();
 		P.Switch(TEXT("Roads under the pictures before a wave"), "RoadsShown", [] { return SRoundScreens::bRoadsShown; }, [](bool b) { SRoundScreens::bRoadsShown = b; }).Looks();
-		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; }).Looks();
 		P.Number(TEXT("Calls stay longer for each letter past 20"), TEXT("s"), "CallPerLetter", .01, 0, .2, 2, [] { return SRoundScreens::CallPerLetter; }, [](double V) { SRoundScreens::CallPerLetter = V; }).Starts(.05).Looks();
 		P.Number(TEXT("The waiting sign breaks a long wave line in two below this letter size"), TEXT("px"), "WaveLineTwo", 1, 0, 26, 0, [] { return SRoundScreens::WaveLineTwo; }, [](double V) { SRoundScreens::WaveLineTwo = V; }).Starts(20).Looks();
 		P.Switch(TEXT("Keep gamepad focus when a menu opens until the mouse moves"), "KeepPadFocus", [] { return FMenuPointer::bKeepPadFocus; }, [](bool b) { FMenuPointer::bKeepPadFocus = b; }).Starts(1).Looks();

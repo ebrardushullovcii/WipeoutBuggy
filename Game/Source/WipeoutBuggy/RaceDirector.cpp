@@ -823,7 +823,7 @@ void ARaceDirector::EndRace()
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
-	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
+	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); return; } // like running out of time: no finish, no points
 	else
 	{
 		bNewBest = !bOtherNumbers && FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
@@ -1610,9 +1610,8 @@ void ARaceDirector::MakeWarnings()
 		const FRaceAttack& H = X.Brain.Hunt;
 		if (X.bPlayer || !H.IsOn() || X.Down > 0.f) continue;
 		const float Angle = AngleTo(X.Pos);
-		if (EdgeGuide::bFollowCamera || FMath::Abs(Angle) > 60.f) Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you"), X.Pos, X.Id });
+		Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you"), X.Pos, X.Id });
 	}
-	if (!EdgeGuide::bFollowCamera && Warnings.Num() > 3) Warnings.SetNum(3);
 }
 
 void ARaceDirector::Splash(const FVector& At, float Size, const FLinearColor& Color, int32 Count)

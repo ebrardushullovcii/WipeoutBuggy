@@ -15,7 +15,7 @@ struct FMapMusic
 	/** What you hear under everything. */
 	static FName Surroundings(FName Map);
 	static const TArray<FName>& AllSurroundings();
-	/** What plays in the menus and after a race: the new song, or the earlier one while F1 asks for it or the new one isn't imported. */
+	/** What plays in the menus and after a race: the new song, or the earlier one if the new one isn't imported yet. */
 	static FName Title();
 	static const TArray<FName>& Titles();
 	/** False for music and backgrounds of other maps, so nobody loads them for nothing. */
@@ -25,13 +25,6 @@ struct FMapMusic
 	/** 0 is the map's own, then the pieces in their order. */
 	static inline int32 OnlyPiece = 0;
 	static inline bool bSecondPiece = true;
-	/** The ship, the corn field, the airport, the ski valley and the moon play what they borrowed from the first three maps, as before: all of them, or one by one. */
-	static inline bool bBorrowAll = false;
-	static inline bool bBorrow[NewerMaps] = {};
-	/** True brings back the pieces that a map had before its new songs. The order is the one of the F1 menu: coast, Redwater, dam, ship, corn field, airport, ski valley, moon. */
-	static inline bool bEarlier[3 + NewerMaps] = {};
-	/** The same for the menus. */
-	static inline bool bEarlierTitle = false;
 	/** 0 is the map's own, then the ones of AllSurroundings. */
 	static inline int32 OnlySurroundings = 0;
 	static inline float Volume = 1.f;

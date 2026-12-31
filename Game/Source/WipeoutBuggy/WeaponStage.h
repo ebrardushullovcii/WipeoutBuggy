@@ -78,14 +78,10 @@ struct FWeaponStage
 		Fx.Disc(Ground, Radius, Deep, FMath::Min(0.1f * Strong, 1.f));
 	}
 
-	/** How strong the jets of a tower's tornado are. 0 is the single spinning piece, which the owner chose. Not part of the calmer view, because towers aren't either. */
-	static inline FCalmNumber Funnels = FCalmNumber(TEXT("ViewTowerTwisters"));
 	/** A tornado that a tower sends out, and Tornado Drift's as long as its model isn't there. All its jets turn as one piece. */
 	static void Funnel(AFxField& Fx, const FVector& Ground, float Radius, float High, float Spin)
 	{
-		const float Strong = Funnels.Now();
-		if (Strong > 0.f) Twister(Fx, Ground, Radius, High, Spin, FLinearColor(0.35f, 0.75f, 0.95f), FLinearColor(1.f, 1.f, 1.f), Strong * 1.3f, 2.f); // it's small next to a merged one
-		else Fx.Tornado(Ground, Radius, High, Spin);
+		Fx.Tornado(Ground, Radius, High, Spin);
 	}
 
 	/** Light from something in the air down to the ground, as wide as Wide. It shows where a small thing works, from far away. */

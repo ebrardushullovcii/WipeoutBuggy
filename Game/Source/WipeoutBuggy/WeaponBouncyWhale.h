@@ -49,27 +49,15 @@ public:
 	virtual bool Fire(const FShot& W) override
 	{
 		bool bAny = false;
-		if (Jumps())
-		{
-			int32 Naps = 0;
-			for (const FSleeper& B : Whales) Naps += B.bNaps;
-			for (const FLeap& L : Leaps) Naps += L.bStays && !L.bLanded;
-			for (int32 i = 0; i < W.Count; ++i)
-			{
-				const FShot One = OneOf(W, i);
-				// No room for a nap beside the road? Then she only jumps this time.
-				if ((!i && Naps < FMath::RoundToInt(Tuned(NapsAtOnce)) && Jump(One, false, 0.f, 16, true)) || Jump(One, i > 0, 0.45f * i, i ? 6 : 16)) bAny = true;
-				else if (!i) break;
-			}
-			return bAny;
-		}
+		int32 Naps = 0;
+		for (const FSleeper& B : Whales) Naps += B.bNaps;
+		for (const FLeap& L : Leaps) Naps += L.bStays && !L.bLanded;
 		for (int32 i = 0; i < W.Count; ++i)
 		{
 			const FShot One = OneOf(W, i);
-			const FSurfer* S = Heaviest(One, i ? 5 : 14);
-			if (!S) break;
-			bAny = true;
-			Drop(One, Lead(*S, 1.4f), S->Id, -0.4f - 0.7f * i, i == 0);
+			// No room for a nap beside the road? Then she only jumps this time.
+			if ((!i && Naps < FMath::RoundToInt(Tuned(NapsAtOnce)) && Jump(One, false, 0.f, 16, true)) || Jump(One, i > 0, 0.45f * i, i ? 6 : 16)) bAny = true;
+			else if (!i) break;
 		}
 		return bAny;
 	}

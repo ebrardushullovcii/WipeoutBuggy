@@ -6,7 +6,7 @@ The numbers are in [data](../data/README.md) and the simulation is in `sim`. All
 
 ## Newest: the balancing of 23 December
 
-**[balance-proposal.md](balance-proposal.md) has all of it:** about 30 towers by the end of a map, half of the work for the car, up to 700 surfers at once and rounds you can lose. The goals are in [balance-goals.md](balance-goals.md), every changed number with its old value and reason in [balance_before.csv](../data/balance_before.csv), and F1 switches between both on its page Balance.
+**[balance-proposal.md](balance-proposal.md) has all of it:** about 30 towers by the end of a map, half of the work for the car, up to 700 surfers at once and rounds you can lose. The goals are in [balance-goals.md](balance-goals.md) and every changed number with its old value and reason is in [balance_before.csv](../data/balance_before.csv).
 
 **The tables further down are from before this.** They come from the older simulation in `sim`, which is still good for quick comparisons. For whether a round can be won, the harness (`harness` folder, pull request 189) counts, because it runs the game's own code. With numbers in between it won 33 of 100 rounds on medium where `sim` said 73.
 

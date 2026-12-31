@@ -32,12 +32,12 @@
 #include "EngineUtils.h"
 #include "Finds.h"
 #include "FirstHour.h"
+#include "FlyerFacts.h"
 #include "FreshBosses.h"
 #include "GameData.h"
 #include "GarageDoors.h"
 #include "GarageLight.h"
 #include "GuestQueue.h"
-#include "HeightCache.h"
 #include "Loadout.h"
 #include "LootField.h"
 #include "MapActors.h"
@@ -380,6 +380,10 @@ namespace
 			Expect(Back == 0, Who + "a message comes back after another one");
 			FNonstop::bRobots = bRobots;
 		}
+		FFlyerFacts::ShowUntil = 0.;
+		FFlyerFacts::bShowNow = true;
+		Expect(Kind() == ENote::Flyers && !FFlyerFacts::bShowNow, "wave notes: F1 Flyers 'Show that tip now' shows the flyers tip");
+		FFlyerFacts::ShowUntil = 0.;
 	}
 
 	static void TestGateButtons()
@@ -2373,10 +2377,7 @@ namespace
 			const auto Boost = [](const TMap<FName, int32>& Levels, const char* Stat) { return FGameData::Get().Car("Buggy", Levels).Stats.FindRef(Stat); };
 			const float Fast = Boost(Half, "BoostSpeed"), Long = Boost(Half, "BoostSeconds");
 			Expect(FMath::IsNearlyEqual(Boost({}, "BoostSpeed"), 20.5f) && FMath::IsNearlyEqual(Boost({}, "BoostAcceleration"), 14.f), "a new buggy's boost can be felt");
-			FCarStart::bOldBoost = true;
-			Expect(FMath::IsNearlyEqual(Boost({}, "BoostSpeed"), 17.3f, .01f) && FMath::IsNearlyEqual(Boost({}, "BoostAcceleration"), 9.5f, .01f) && FMath::IsNearlyEqual(Boost({}, "BoostSeconds"), 1.8f, .01f), "F1 brings the old boost back");
-			Expect(Boost(Half, "BoostSpeed") == Fast && Boost(Half, "BoostSeconds") == Long, "the old boost leaves the upgraded car alone");
-			FCarStart::bOldBoost = false;
+			Expect(Fast > Boost({}, "BoostSpeed") && Long > Boost({}, "BoostSeconds"), "upgraded car boosts harder and longer");
 		}
 
 		int32 Stops = 0, Hunts = 0, Bosses = 0;
@@ -2900,19 +2901,12 @@ namespace
 			Row.LateHealth = 1.f;
 			Row.GrowHealth = Row.GrowDamage = 1.f; Row.GrowFromWave = Row.GrowFullWave = 0;
 			const FNumbers RowOff = Now();
-			FGameData::bOldNumbers = true;
-			const FNumbers OldOff = Now();
-			FGameData::bOldNumbers = false;
 			Row.GrowHealth = H; Row.GrowDamage = D; Row.GrowFromWave = 6; Row.GrowFullWave = 10;
 			const FNumbers RowOn = Now();
-			FGameData::bOldNumbers = true;
-			const FNumbers OldOn = Now();
-			FGameData::bOldNumbers = false;
 			Row = Was;
 			Round->NumbersChanged();
 			Expect(RowOff.Health == Plain.Health && RowOff.Damage == Plain.Damage, "Early rise: a row with 1, 1, 0, 0 changes a wave");
 			Expect(RowOn.Health == Grown.Health && RowOn.Damage == Grown.Damage, "Early rise: the numbers from the difficulty's row give other waves than the same numbers from the F1 menu");
-			Expect(OldOn.Health == OldOff.Health && OldOn.Damage == OldOff.Damage, "Early rise: the numbers from before the balancing have it too");
 		}
 
 		// No row of the table has half a rise.
@@ -3705,188 +3699,6 @@ namespace
 		Menus->Ask(MoveTemp(Q));
 		Menus->Press(EKeys::Gamepad_FaceButton_Left, false);
 		Expect(Menus->bAsking, "gamepad gone: X answered a question that has nothing to do with it");
-	}
-
-	// ================================================================ 22. Shared height cache accuracy, warming, ForgetArea, memory & CrowdFast serial rate
-
-	static void TestSharedHeightCacheAccuracy()
-	{
-		// The shared map ships switched off, and a round only builds it when it is on. This test is about it.
-		const TGuardValue<bool> Shared(FHeightCache::bEnabled, true);
-		UWorld* World = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
-		ARoundGame* Round = FindRound(World);
-		Expect(Round != nullptr && Round->Crowd() != nullptr && Round->Arms() != nullptr, "HeightCache: round actors missing");
-		if (!Round || !Round->Crowd() || !Round->Arms()) return;
-
-		// Verify world binding and initial WalkGrid pre-seeding.
-		Expect(FHeightCache::For(World) == &Round->GroundHeights(), "HeightCache: not bound to active UWorld");
-		const FHeightCache::FStats InitStats = Round->GroundHeights().Stats();
-		Expect(InitStats.BaseCells > 100000, "HeightCache: base grid not allocated (BaseCells=" + std::to_string(InitStats.BaseCells) + ")");
-		Expect(InitStats.SeededCells > 1000, "HeightCache: WalkGrid pre-seeding produced too few cells (" + std::to_string(InitStats.SeededCells) + ")");
-
-		// Run full accuracy check on Coast (4,000 random spots + roads/landings/bridges/ramps/edges/tank/sites + 500 splashes).
-		const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(World, Round, 4000, 1);
-		const double MemMb = double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0);
-		std::printf("  HEIGHT TEST [Coast]: spots=%d skipped_cliffs=%d seeded_hits=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (base=%d seeded=%d multi=%d sparse=%d)\n",
-			Rep.TotalSpots, Rep.SkippedSteepCliffs, Rep.SeededHits,
-			Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0,
-			Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
-			Rep.CrowdOver5Cm, Rep.CrowdMaxDiffCm,
-			Rep.SplashSpots, Rep.SplashOver5Cm, Rep.SplashMaxDiffCm,
-			MemMb, Rep.CacheStats.BaseCells, Rep.CacheStats.SeededCells,
-			Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount);
-		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
-		{
-			std::printf("    REAL DIFF>5cm %-20s at (%.0f, %.0f) fromZ=%.0f ref=%.1f new=%.1f diff=%.1fcm seeded=%d\n",
-				ToUtf8(*D.Category).c_str(), D.At.X, D.At.Y, D.FromZ, D.OldZ, D.NewZ, D.DiffCm, D.bSeeded ? 1 : 0);
-		}
-		std::fflush(stdout);
-
-		Expect(Rep.TotalSpots >= 4500, "HeightCache: too few tested spots (" + std::to_string(Rep.TotalSpots) + ")");
-		Expect(Rep.Over5Cm == 0, "HeightCache: " + std::to_string(Rep.Over5Cm) + " spots differed by > 5 cm (max " + std::to_string(Rep.MaxDiffCm) + " cm)");
-		Expect(MemMb < 6.0, "HeightCache: memory too high (" + std::to_string(MemMb) + " MB)");
-		Expect(Rep.SplashSpots >= 200, "HeightCache: too few splash spots tested (" + std::to_string(Rep.SplashSpots) + ")");
-		Expect(Rep.SplashMaxDiffCm <= 15.f, "HeightCache: splash ground max diff too high (" + std::to_string(Rep.SplashMaxDiffCm) + " cm)");
-
-		// Verify ForgetArea invalidates the target zone and re-computes identically.
-		const FVector2f TankPt = Round->Map().Tank;
-		const float BeforeForget = Round->GroundHeights().Height(World, TankPt, 2000.f, false);
-		Round->GroundHeights().ForgetArea(TankPt, 5000.f, &Round->Crowd()->Grid, TankPt);
-		const float AfterForget = Round->GroundHeights().Height(World, TankPt, 2000.f, false);
-		Expect(FMath::Abs(AfterForget - BeforeForget) < 0.1f, "HeightCache: ForgetArea changed ground height at tank");
-
-		// Verify F1 switch OFF falls back cleanly to separate caches and agrees with ON.
-		const FVector2f RoadPt = Round->Map().Roads.IsEmpty() ? TankPt : Round->Map().Roads[0].At(30.f);
-		const float OnGround = Round->Crowd()->Ground(RoadPt, 1500.f);
-		const float OnFloor = Round->Arms()->Floor(RoadPt, 1500.f);
-		FHeightCache::bEnabled = false;
-		const float OffGround = Round->Crowd()->Ground(RoadPt, 1500.f);
-		const float OffFloor = Round->Arms()->Floor(RoadPt, 1500.f);
-		FHeightCache::bEnabled = true;
-		Expect(FMath::Abs(OnGround - OffGround) <= 5.f, "HeightCache: Crowd::Ground ON vs OFF differed by > 5 cm");
-		Expect(FMath::Abs(OnFloor - OffFloor) <= 5.f, "HeightCache: Arsenal::Floor ON vs OFF differed by > 5 cm");
-
-		// Inspect representative spots from OldCrowdDiffs (and the former 17 cm spot) to see exact mesh/ground behavior for a walking surfer.
-		{
-			const auto InspectSpot = [&](const char* Tag, const FVector2f& Pt, float FromZ)
-			{
-				FHitResult HitOld, HitNew, HitSky;
-				const FCollisionObjectQueryParams Obj(ECC_WorldStatic);
-				const FCollisionQueryParams Q(SCENE_QUERY_STAT(InspectSpot), true);
-				const bool bOld = World->LineTraceSingleByObjectType(HitOld, FVector(Pt.X, Pt.Y, FromZ + 300.f), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
-				const int32 Lvl = FMath::FloorToInt(FromZ / 200.f);
-				const float TopNew = float(Lvl + 1) * 200.f + 120.f;
-				const bool bNew = World->LineTraceSingleByObjectType(HitNew, FVector(Pt.X, Pt.Y, TopNew), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
-				const bool bSky = World->LineTraceSingleByObjectType(HitSky, FVector(Pt.X, Pt.Y, 5000.f), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
-				const auto MeshName = [](const FHitResult& H, bool bHit) -> std::string
-				{
-					if (!bHit || !H.GetComponent()) return "MISS";
-					if (const UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(H.GetComponent()))
-						if (SMC->GetStaticMesh()) return ToUtf8(*SMC->GetStaticMesh()->GetName());
-					return "COMP";
-				};
-				FHeightCache::bEnabled = true;
-				const float SharedZ = Round->Crowd()->Ground(Pt, FromZ);
-				FHeightCache::bEnabled = false;
-				const float OldCrowdZ = Round->Crowd()->Ground(Pt, FromZ);
-				FHeightCache::bEnabled = true;
-				const bool bWalk = Round->Crowd()->Grid.CanWalk(Pt);
-				const float GridZ = Round->Crowd()->Grid.HeightAt(Pt);
-				std::printf("  SPOT [%s] (%.0f,%.0f) fromZ=%.0f walk=%d gridZ=%.0f | Shared=%.1f OldCrowd=%.1f | ray+300=%.1f(%s) rayNew(%.0f)=%.1f(%s) raySky=%.1f(%s)\n",
-					Tag, Pt.X, Pt.Y, FromZ, bWalk ? 1 : 0, GridZ, SharedZ, OldCrowdZ,
-					bOld ? float(HitOld.ImpactPoint.Z) : -9999.f, MeshName(HitOld, bOld).c_str(),
-					TopNew, bNew ? float(HitNew.ImpactPoint.Z) : -9999.f, MeshName(HitNew, bNew).c_str(),
-					bSky ? float(HitSky.ImpactPoint.Z) : -9999.f, MeshName(HitSky, bSky).c_str());
-			};
-			InspectSpot("former_17cm", FVector2f(26612.f, 8442.f), -362.f);
-			for (int32 idx = 0; idx < FMath::Min(Rep.OldCrowdDiffs.Num(), 5); ++idx)
-			{
-				const FHeightCache::FDiffRecord& D = Rep.OldCrowdDiffs[idx];
-				InspectSpot(("oldcrowd_" + std::to_string(idx)).c_str(), D.At, D.FromZ);
-			}
-			std::fflush(stdout);
-		}
-
-		// Measure serial-path fallback rate & exact miss-reason breakdown in FCrowdFast::StepCrowd:
-		//   (A) cold start (0.5 s Ready) AND (B) realistic quiet start (10.0 s Ready before wave 1 so calm warming runs).
-		struct FSerialResult
-		{
-			uint64 Steps = 0, Surfers = 0, Serial = 0, HeightMiss = 0;
-			double PerStep = 0.0, Pct = 0.0, MissPerStep = 0.0;
-			FHeightCache::FMissReasons Reasons;
-			int32 WarmPendingEnd = 0;
-		};
-		const auto MeasureSerial = [](bool bUseShared, float PreWaveSec, float PreDt) -> FSerialResult
-		{
-			FHeightCache::bEnabled = bUseShared;
-			FCrowdFast::bEnabled = true;
-			UWorld* W = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
-			ARoundGame* R = FindRound(W);
-			if (!R || !R->Crowd() || R->Map().Roads.IsEmpty()) return {};
-			StepWorld(W, PreWaveSec, PreDt);
-			R->StartWave();
-			const int32 NumRoads = R->Map().Roads.Num();
-			for (int32 i = 0; i < 300; ++i)
-			{
-				const int32 RoadIdx = i % NumRoads;
-				const float RoadLen = R->Map().Roads[RoadIdx].Length();
-				const float Along = FMath::Clamp(8.f + float((i * 17) % 100) * 0.007f * RoadLen, 5.f, FMath::Max(6.f, RoadLen - 15.f));
-				const float Off = float((i % 7) - 3) * 120.f;
-				FSurfer& S = R->Crowd()->Spawn("SurferKitchen", RoadIdx, Along, Off, 5000.f, 0.1f);
-				if ((i % 5) < 3)
-				{
-					S.bFree = true;
-					S.LeaveAt = 0.f;
-					S.Gate = i % FWalkGrid::Gates;
-					S.Mood = ESurferMood::GoHome;
-				}
-			}
-			FCrowdFast::ResetStats();
-			R->GroundHeights().ResetMissReasons();
-			StepWorld(W, 12.f);
-			FSerialResult Res;
-			Res.Steps = FCrowdFast::StatStepCount;
-			Res.Surfers = FCrowdFast::StatSurferSteps;
-			Res.Serial = FCrowdFast::StatSerialSteps;
-			Res.HeightMiss = FCrowdFast::StatHeightMisses;
-			Res.PerStep = Res.Steps > 0 ? double(Res.Serial) / double(Res.Steps) : 0.0;
-			Res.MissPerStep = Res.Steps > 0 ? double(Res.HeightMiss) / double(Res.Steps) : 0.0;
-			Res.Pct = Res.Surfers > 0 ? 100.0 * double(Res.Serial) / double(Res.Surfers) : 0.0;
-			Res.Reasons = R->GroundHeights().MissReasons();
-			Res.WarmPendingEnd = R->GroundHeights().Stats().WarmPending;
-			return Res;
-		};
-
-		const auto PrintSerial = [](const char* Label, const FSerialResult& S)
-		{
-			std::printf("  CROWD SERIAL [%s]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%) height_misses=%llu (%.2f/step) | reasons: unknown=%llu aboveClear=%llu belowBase=%llu multiNoLvl=%llu multiHole=%llu outBase=%llu warmLeft=%d\n",
-				Label,
-				(unsigned long long)S.Steps, (unsigned long long)S.Surfers, (unsigned long long)S.Serial,
-				S.PerStep, S.Pct, (unsigned long long)S.HeightMiss, S.MissPerStep,
-				(unsigned long long)S.Reasons.Unknown, (unsigned long long)S.Reasons.AboveClear,
-				(unsigned long long)S.Reasons.BelowBase, (unsigned long long)S.Reasons.MultiNoLevel,
-				(unsigned long long)S.Reasons.MultiHole, (unsigned long long)S.Reasons.OutsideBase,
-				S.WarmPendingEnd);
-		};
-
-		const FSerialResult OnCold  = MeasureSerial(true,  0.5f,  1.f / 60.f);
-		const FSerialResult OffCold = MeasureSerial(false, 0.5f,  1.f / 60.f);
-		const FSerialResult OnWarm  = MeasureSerial(true,  10.0f, 1.f / 144.f);
-		const FSerialResult OffWarm = MeasureSerial(false, 10.0f, 1.f / 144.f);
-		FHeightCache::bEnabled = true;
-		PrintSerial("ON  0.5s@60 ", OnCold);
-		PrintSerial("OFF 0.5s@60 ", OffCold);
-		PrintSerial("ON  10s@144 ", OnWarm);
-		PrintSerial("OFF 10s@144 ", OffWarm);
-		std::fflush(stdout);
-
-		Expect(OnCold.Steps >= 500 && OffCold.Steps >= 500, "HeightCache: too few CrowdFast steps in serial benchmark");
-		Expect(OnWarm.HeightMiss < OffWarm.HeightMiss,
-			"HeightCache: height-cache serial misses after quiet start were NOT lower with SharedHeights ON (" + std::to_string(OnWarm.HeightMiss) + " vs OFF " + std::to_string(OffWarm.HeightMiss) + ")");
-		Expect(OnWarm.PerStep < OffWarm.PerStep,
-			"HeightCache: total serial fallback per step after quiet start was NOT lower with SharedHeights ON (" + std::to_string(OnWarm.PerStep) + " vs OFF " + std::to_string(OffWarm.PerStep) + ")");
-		Expect(OnWarm.Pct < 30.0,
-			"HeightCache: too many surfers fell back to serial path (" + std::to_string(OnWarm.Pct) + "%)");
 	}
 
 	// ================================================================ what is still held from driving when a page opens
@@ -5263,26 +5075,6 @@ namespace
 		Expect(!UI.bMoving, "endless stale: same-step click after reopening hit stale Towers Move button");
 	}
 
-	static void TestHeightCacheEmptyBaseNoCrash()
-	{
-		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
-		UWorld* World = OpenCleanCoast(Round, Car, 7701, "hc_empty");
-		if (!World) return;
-
-		// An unseeded FHeightCache (or one prepared with an unloaded WalkGrid) has BaseW == 0, BaseH == 0.
-		// TryQuad and SampleQuad must not underflow uint32(BaseW - 1) into 0xFFFFFFFF and dereference null Base.
-		FHeightCache Empty;
-		float H00 = 0.f, H10 = 0.f, H01 = 0.f, H11 = 0.f, Fx = 0.f, Fy = 0.f;
-		const bool bHit = Empty.TryQuad(0, 0, 500.f, H00, H10, H01, H11);
-		Expect(!bHit, "TryQuad on empty cache should miss cleanly");
-
-		Empty.SampleQuad(World, FVector2f(50.f, 50.f), 500.f, H00, H10, H01, H11, Fx, Fy);
-		Expect(std::isfinite(H00) && std::isfinite(H10) && std::isfinite(H01) && std::isfinite(H11), "SampleQuad on empty cache should return finite heights");
-
-		const float Z = Empty.Height(World, FVector2f(50.f, 50.f), 500.f);
-		Expect(std::isfinite(Z), "Height on empty cache should return a finite value");
-	}
-
 	static void TestForgetTowerRemapsIceAndSpecials()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -6296,6 +6088,254 @@ namespace
 		Expect(Round->Health <= 0.f, "brigade_wrecked: FireBrigade healed wrecked car after round ended");
 	}
 
+	static void TestMenuSpotStep()
+	{
+		struct FBox { const char* Id; float X, Y, W, H; };
+		const auto Make = [](std::initializer_list<FBox> Boxes)
+		{
+			Sign::FSpots Spots;
+			Spots.Begin();
+			for (const FBox& B : Boxes) Spots.Add({ FName(B.Id), { B.X, B.Y }, { B.W, B.H }, nullptr });
+			Spots.End();
+			return Spots;
+		};
+		const auto Go = [](Sign::FSpots& Spots, const char* From, FVector2f Dir)
+		{
+			Spots.Focus(FName(From));
+			Spots.Step(Dir);
+			return Spots.Current;
+		};
+		const auto CheckAllReachable = [](const Sign::FSpots& In, const char* Label)
+		{
+			Sign::FSpots Copy = In;
+			TArray<FName> Seen;
+			if (!Copy.Current.IsNone()) Seen.Add(Copy.Current);
+			for (int32 i = 0; i < Seen.Num(); ++i)
+				for (const FVector2f Dir : { FVector2f(1, 0), FVector2f(-1, 0), FVector2f(0, 1), FVector2f(0, -1) })
+				{
+					Copy.Focus(Seen[i]);
+					Copy.Step(Dir);
+					Seen.AddUnique(Copy.Current);
+				}
+			Expect(Seen.Num() == In.All.Num(), std::string(Label) + ": every spot must stay reachable");
+		};
+		const FVector2f R(1, 0), L(-1, 0), D(0, 1), U(0, -1);
+		constexpr float W = 1920.f, H = 1080.f, Wide = 520.f;
+
+		// Title menu (first-time layout): Down from "All upgrades" (Book) must hit Settings, then Credits.
+		{
+			Sign::FSpots Title = Make({
+				{ "Play", 58, 452, Wide, 130 },
+				{ "Tutorial", 58, 602, Wide, 82 },
+				{ "Garage", 58, 704, Wide, 82 },
+				{ "Book", 58, 806, Wide, 82 },
+				{ "Settings", 58, 908, Wide - 172, 82 },
+				{ "Quit", 58 + Wide - 152, 908, 152, 82 },
+				{ "Crew", W - 616, 58, 558, 158 },
+				{ "Credits", 206, H - 72, 150, 50 },
+			});
+			Expect(Go(Title, "Play", D) == "Tutorial", "title first: Play -> Down -> Tutorial");
+			Expect(Go(Title, "Tutorial", D) == "Garage", "title first: Tutorial -> Down -> Garage");
+			Expect(Go(Title, "Garage", D) == "Book", "title first: Garage -> Down -> Book");
+			Expect(Go(Title, "Book", D) == "Settings", "title first: Book -> Down -> Settings (not Credits)");
+			Expect(Go(Title, "Settings", D) == "Credits", "title first: Settings -> Down -> Credits");
+			Expect(Go(Title, "Credits", U) == "Settings", "title first: Credits -> Up -> Settings");
+			Expect(Go(Title, "Settings", U) == "Book", "title first: Settings -> Up -> Book");
+			Expect(Go(Title, "Settings", R) == "Quit", "title first: Settings -> Right -> Quit");
+			Expect(Go(Title, "Quit", L) == "Settings", "title first: Quit -> Left -> Settings");
+			CheckAllReachable(Title, "title first");
+		}
+		// Title menu with a wide Honk key cap that places Credits centered directly under Book.
+		{
+			Sign::FSpots Title = Make({
+				{ "Play", 58, 452, Wide, 130 },
+				{ "Tutorial", 58, 602, Wide, 82 },
+				{ "Garage", 58, 704, Wide, 82 },
+				{ "Book", 58, 806, Wide, 82 },
+				{ "Settings", 58, 908, Wide - 172, 82 },
+				{ "Quit", 58 + Wide - 152, 908, 152, 82 },
+				{ "Crew", W - 616, 58, 558, 158 },
+				{ "Credits", 243, H - 72, 150, 50 },
+			});
+			Expect(Go(Title, "Book", D) == "Settings", "title wide honk: Book -> Down -> Settings");
+			Expect(Go(Title, "Settings", D) == "Credits", "title wide honk: Settings -> Down -> Credits");
+			Expect(Go(Title, "Credits", U) == "Settings", "title wide honk: Credits -> Up -> Settings");
+			Expect(Go(Title, "Settings", R) == "Quit", "title wide honk: Settings -> Right -> Quit");
+			CheckAllReachable(Title, "title wide honk");
+		}
+		// Title menu (returning without saved round): Tutorial sits directly above Settings.
+		{
+			Sign::FSpots Title = Make({
+				{ "Play", 58, 452, Wide, 130 },
+				{ "Garage", 58, 602, Wide, 82 },
+				{ "Book", 58, 704, Wide, 82 },
+				{ "Tutorial", 58, 806, Wide, 82 },
+				{ "Settings", 58, 908, Wide - 172, 82 },
+				{ "Quit", 58 + Wide - 152, 908, 152, 82 },
+				{ "Crew", W - 616, 58, 558, 158 },
+				{ "Credits", 206, H - 72, 150, 50 },
+			});
+			Expect(Go(Title, "Book", D) == "Tutorial", "title normal: Book -> Down -> Tutorial");
+			Expect(Go(Title, "Tutorial", D) == "Settings", "title normal: Tutorial -> Down -> Settings");
+			Expect(Go(Title, "Settings", D) == "Credits", "title normal: Settings -> Down -> Credits");
+			CheckAllReachable(Title, "title normal");
+		}
+		// Title menu (saved round waiting): Book shares its row with Tutorial above Settings/Quit.
+		{
+			Sign::FSpots Title = Make({
+				{ "Continue", 58, 452, Wide, 130 },
+				{ "Play", 58, 602, Wide, 82 },
+				{ "Garage", 58, 704, Wide, 82 },
+				{ "Book", 58, 806, Wide - 230, 82 },
+				{ "Tutorial", 58 + Wide - 210, 806, 210, 82 },
+				{ "Settings", 58, 908, Wide - 172, 82 },
+				{ "Quit", 58 + Wide - 152, 908, 152, 82 },
+				{ "Crew", W - 616, 58, 558, 158 },
+				{ "Credits", 206, H - 72, 150, 50 },
+			});
+			Expect(Go(Title, "Garage", D) == "Book", "title waits: Garage -> Down -> Book");
+			Expect(Go(Title, "Book", D) == "Settings", "title waits: Book -> Down -> Settings");
+			Expect(Go(Title, "Book", R) == "Tutorial", "title waits: Book -> Right -> Tutorial");
+			Expect(Go(Title, "Tutorial", D) == "Quit", "title waits: Tutorial -> Down -> Quit");
+			Expect(Go(Title, "Quit", L) == "Settings", "title waits: Quit -> Left -> Settings");
+			CheckAllReachable(Title, "title waits");
+		}
+		// Garage screen: left/right across the car, up/down along each side, and bottom row.
+		{
+			Sign::FSpots Garage = Make({
+				{ "Home", 30, 30, 270, 66 },
+				{ "Armor", 28, 160, 424, 272 },
+				{ "Engine", 1468, 160, 424, 272 },
+				{ "Suspension", 28, 560, 424, 272 },
+				{ "Tires", 1468, 560, 424, 272 },
+				{ "TankHat", 28, 858, 424, 180 },
+				{ "Crew", W * .5f - 388, H - 132, 550, 102 },
+				{ "Go", W * .5f - 388 + 578, H - 132, 342, 102 },
+			});
+			Expect(Go(Garage, "Armor", R) == "Engine", "garage: Armor -> Right -> Engine");
+			Expect(Go(Garage, "Engine", L) == "Armor", "garage: Engine -> Left -> Armor");
+			Expect(Go(Garage, "Armor", D) == "Suspension", "garage: Armor -> Down -> Suspension");
+			Expect(Go(Garage, "Suspension", D) == "TankHat", "garage: Suspension -> Down -> TankHat");
+			Expect(Go(Garage, "Engine", D) == "Tires", "garage: Engine -> Down -> Tires");
+			Expect(Go(Garage, "Tires", L) == "Go", "garage: Tires -> Left -> Go");
+			Expect(Go(Garage, "Crew", U) == "TankHat", "garage: Crew -> Up -> TankHat");
+			Expect(Go(Garage, "Crew", R) == "Go", "garage: Crew -> Right -> Go");
+			Expect(Go(Garage, "Go", L) == "Crew", "garage: Go -> Left -> Crew");
+			CheckAllReachable(Garage, "garage");
+		}
+		// Overlapping adjacent boxes must not be skipped for farther buttons (Loot, BuildCompare, ResultLost).
+		{
+			const float CW = 480.f, CH = 580.f, GapX = 34.f, SX = (W - (3.f * CW + 2.f * GapX)) * .5f, SY = (H - CH) * .5f - 20.f;
+			Sign::FSpots Loot = Make({
+				{ "Card0", SX, SY, CW, CH },
+				{ "Card1", SX + CW + GapX, SY, CW, CH },
+				{ "Card2", SX + 2.f * (CW + GapX), SY, CW, CH },
+				{ "LootRoll", 30, H - 122, 344, 92 },
+				{ "LootThrow", 388, H - 122, 344, 92 },
+			});
+			Expect(Go(Loot, "LootThrow", R) == "Card1", "loot: LootThrow -> Right -> Card1 (not skipping over Card1 to Card2)");
+			CheckAllReachable(Loot, "loot");
+		}
+		{
+			Sign::FSpots Compare = Make({
+				{ "Close", 525, 117, 46, 45 },
+				{ "QuickA", 43, 174, 259, 373 },
+				{ "QuickB", 310, 174, 259, 373 },
+			});
+			Expect(Go(Compare, "Close", L) == "QuickB", "build compare: Close -> Left -> QuickB (not skipping to QuickA)");
+			CheckAllReachable(Compare, "build compare");
+		}
+		{
+			Sign::FSpots Lost = Make({
+				{ "First", W - 870, 726, 246, 92 },
+				{ "Second", W - 590, 726, 270, 92 },
+				{ "Third", W - 302, 726, 192, 92 },
+				{ "Easy", W - 374, 558, 252, 88 },
+			});
+			Expect(Go(Lost, "Easy", L) == "Second", "result lost: Easy -> Left -> Second (not skipping to First)");
+			CheckAllReachable(Lost, "result lost");
+		}
+		// Map screen: map/race rows, difficulty stack, and full reachability.
+		{
+			Sign::FSpots Map;
+			Map.Begin();
+			Map.Add({ "Home", { 30, 30 }, { 270, 66 }, nullptr });
+			Map.Add({ "Garage", { W - 300, 30 }, { 270, 66 }, nullptr });
+			const float RaceY = H - 236, MapY = RaceY - 268;
+			for (int32 n = 0; n < 5; ++n)
+			{
+				Map.Add({ FName(*FString::Printf(TEXT("Map%d"), n)), { 30.f + n * 260, MapY }, { 240, 206 }, nullptr });
+				Map.Add({ FName(*FString::Printf(TEXT("Race%d"), n)), { 30.f + n * 260, RaceY }, { 240, 206 }, nullptr });
+			}
+			Map.Add({ "MapsLeft", { 1156, MapY - 80 }, { 64, 64 }, nullptr });
+			Map.Add({ "MapsRight", { 1236, MapY - 80 }, { 64, 64 }, nullptr });
+			const float AtX = W - 590, AtY = H - 496;
+			Map.Add({ "Compare", { AtX + 320, AtY + 16 }, { 218, 58 }, nullptr });
+			for (int32 i = 0; i < 3; ++i)
+				Map.Add({ FName(*FString::Printf(TEXT("Hard%d"), i)), { AtX + 24, AtY + 86 + i * 84.f }, { 512, 74 }, nullptr });
+			Map.Add({ "Go", { W - 590, H - 128 }, { 560, 98 }, nullptr });
+			Map.End();
+			Expect(Go(Map, "Map0", D) == "Race0", "map: Map0 -> Down -> Race0");
+			Expect(Go(Map, "Race0", U) == "Map0", "map: Race0 -> Up -> Map0");
+			Expect(Go(Map, "Map0", R) == "Map1", "map: Map0 -> Right -> Map1");
+			Expect(Go(Map, "Hard0", D) == "Hard1", "map: Hard0 -> Down -> Hard1");
+			Expect(Go(Map, "Hard1", D) == "Hard2", "map: Hard1 -> Down -> Hard2");
+			Expect(Go(Map, "Hard2", D) == "Go", "map: Hard2 -> Down -> Go");
+			Expect(Go(Map, "Go", U) == "Hard2", "map: Go -> Up -> Hard2");
+			CheckAllReachable(Map, "map");
+		}
+		// Ride screen: driver grid, car grid, Go button, and full reachability.
+		{
+			Sign::FSpots Ride;
+			Ride.Begin();
+			Ride.Add({ "Home", { 30, 30 }, { 270, 66 }, nullptr });
+			Ride.Add({ "Parts", { 322, 30 }, { 318, 66 }, nullptr });
+			for (int32 i = 0; i < 15; ++i)
+				Ride.Add({ FName(*FString::Printf(TEXT("Driver%d"), i)), { 54.f + (i % 8) * 140, H - 290.f + (i / 8) * 124 }, { 132, 116 }, nullptr });
+			for (int32 t = 0; t < 15; ++t)
+				Ride.Add({ FName(*FString::Printf(TEXT("Car%d"), t)), { 1236.f + (t % 5) * 128, H - 274.f - (2 - t / 5) * 120 }, { 116, 104 }, nullptr });
+			Ride.Add({ "Go", { 1216, H - 126 }, { 674, 96 }, nullptr });
+			Ride.Add({ "BuyCar", { 1242, 460 }, { 622, 56 }, nullptr });
+			Ride.End();
+			Expect(Go(Ride, "Driver0", R) == "Driver1", "ride: Driver0 -> Right -> Driver1");
+			Expect(Go(Ride, "Driver0", D) == "Driver8", "ride: Driver0 -> Down -> Driver8");
+			Expect(Go(Ride, "Car0", D) == "Car5", "ride: Car0 -> Down -> Car5");
+			Expect(Go(Ride, "Car12", D) == "Go", "ride: Car12 -> Down -> Go");
+			Expect(Go(Ride, "Go", U) == "Car12", "ride: Go -> Up -> Car12");
+			CheckAllReachable(Ride, "ride");
+		}
+		// Settings screen: tabs, rows, Reset/Use, and full reachability.
+		{
+			Sign::FSpots Set;
+			Set.Begin();
+			Set.Add({ "Leave", { W - 244, 28 }, { 214, 70 }, nullptr });
+			float X = 86.f;
+			for (int32 i = 0; i < 5; ++i) { Set.Add({ FName(*FString::Printf(TEXT("Page%d"), i)), { X, 26 }, { 160, 74 }, nullptr }); X += 174.f; }
+			for (int32 i = 0; i < 8; ++i) Set.Add({ FName(*FString::Printf(TEXT("Row%d"), i)), { 124, 164.f + i * 78 }, { 964, 72 }, nullptr });
+			Set.Add({ "Reset", { 124, 956 }, { 358, 64 }, nullptr });
+			Set.Add({ "Use", { 804, 952 }, { 284, 72 }, nullptr });
+			Set.End();
+			Expect(Go(Set, "Page0", R) == "Page1", "settings: Page0 -> Right -> Page1");
+			Expect(Go(Set, "Row0", D) == "Row1", "settings: Row0 -> Down -> Row1");
+			Expect(Go(Set, "Row7", D) == "Reset", "settings: Row7 -> Down -> Reset");
+			Expect(Go(Set, "Reset", R) == "Use", "settings: Reset -> Right -> Use");
+			Expect(Go(Set, "Use", L) == "Reset", "settings: Use -> Left -> Reset");
+			Expect(Go(Set, "Use", U) == "Row7", "settings: Use -> Up -> Row7");
+			CheckAllReachable(Set, "settings");
+		}
+		// Virtual point spots (tower pads in the build view) keep the original 2.6x sideways weight.
+		{
+			Sign::FSpots Pads;
+			Pads.Begin();
+			Sign::FSpot A{ "A", { 0, 0 }, { 1, 1 }, nullptr }; A.Virtual = FVector2f(500, 500);
+			Sign::FSpot NearSide{ "NearSide", { 0, 0 }, { 1, 1 }, nullptr }; NearSide.Virtual = FVector2f(580, 600);
+			Sign::FSpot Aligned{ "Aligned", { 0, 0 }, { 1, 1 }, nullptr }; Aligned.Virtual = FVector2f(500, 750);
+			Pads.Add(A); Pads.Add(NearSide); Pads.Add(Aligned);
+			Pads.End();
+			Expect(Go(Pads, "A", D) == "Aligned", "virtual spots: aligned spot still beats close sideways spot");
+		}
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -6419,7 +6459,6 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "boss_attack_marks", TestAttackMarks },
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
-		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },
 		{ "window_away_before_the_level", TestWindowAwayBeforeTheLevel },
 		{ "report_during_race_pause", TestReportDuringRacePause },
 		{ "key_moved_to_h_still_drives", TestKeyMovedToHStillDrives },
@@ -6442,7 +6481,6 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "selling_clamantha_in_debt_keeps_rules_happy", TestSellingClamanthaInDebtKeepsRulesHappy },
 		{ "menu_modals_forget_stale_buttons", TestMenuModalsForgetStaleButtons },
 		{ "endless_screen_forgets_stale_buttons", TestEndlessScreenForgetsStaleButtons },
-		{ "height_cache_empty_base_no_crash", TestHeightCacheEmptyBaseNoCrash },
 		{ "forget_tower_remaps_ice_and_specials", TestForgetTowerRemapsIceAndSpecials },
 		{ "held_or_wrecked_car_no_recover", TestHeldOrWreckedCarDoesNotRecover },
 		{ "whistler_rescue_and_garage_hold", TestWhistlerRescueAndGarageHold },
@@ -6463,6 +6501,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "fire_sharks_skips_target_killed_by_previous_bite", TestFireSharksSkipsTargetKilledByPreviousBite },
 		{ "forget_tower_fixes_iced_by", TestForgetTowerFixesIcedBy },
 		{ "fire_brigade_does_not_heal_wrecked_car", TestFireBrigadeDoesNotHealWreckedCar },
+		{ "menu_spot_step", TestMenuSpotStep },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
