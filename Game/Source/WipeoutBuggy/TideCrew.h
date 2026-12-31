@@ -30,6 +30,8 @@ public:
 	/** After every Match::Advance. Dt is how much the match has moved on, so nothing at all while it's paused. */
 	void Show(float Dt);
 	void Clear();
+	/** For pictures: puts everybody at this share of a step, 0 to 1, in the clothes with this number, also 0 to 1. The next Show(0) draws it. */
+	void Pose(float Share, float Clothes);
 	/** A see-through tower where somebody is about to build one, green or red. Tools count the towers first and then the heroes, and below 0 is none. */
 	void Ghost(int32 Tool, Tide::Point Where, bool bGood);
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;

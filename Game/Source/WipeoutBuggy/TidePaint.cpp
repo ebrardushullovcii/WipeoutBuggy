@@ -3,7 +3,8 @@
 using namespace Sign;
 namespace
 {
-	FVector2f V(Tide::Point P) { return { P.X, P.Y }; }
+	/** The board lies flat, or it is seen through the camera of the browser version. */
+	FVector2f V(Tide::Point P) { return FTideBoard::bThrough && FTideBoard::Eye ? FTideBoard::Eye->Spot(P) : FVector2f(P.X, P.Y); }
 	FString Art(int Type, int A = 0, int B = 0, int Merge = -1)
 	{
 		if (Merge >= 0) return FString(TEXT("tower-")) + UTF8_TO_TCHAR(Tide::Recipes[Merge].Art);
@@ -314,6 +315,13 @@ void FTideBoard::Board(const FPainter& P) const
 	if (OnBoard && bStick) Ring(P,V(Cursor),29,Cream,6);
 	Things(P);
 	Riders(P);
+	Flying(P);
+}
+
+/** Shots, blasts, prizes and the wave that sweeps the roads. */
+void FTideBoard::Flying(const FPainter& P) const
+{
+	const float T = Game.Time;
 	for (const auto& FX : Game.Effects)
 	{
 		const float U = 1-FX.Life/FX.Total;

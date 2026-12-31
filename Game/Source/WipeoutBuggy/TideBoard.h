@@ -51,6 +51,8 @@ struct FTideBoard
 	static inline FTideBoard* Live = nullptr;
 	/** Set while the real island is there. */
 	static inline FTideEye* Eye = nullptr;
+	/** The browser paints shots and things on the road through that camera as well. In Unreal they are real. */
+	static inline bool bThrough = false;
 	/** The way to the island's own level and back. False while there is none, and then the page opens where it is. */
 	static inline bool (*Away)(UWorld*) = nullptr;
 	static inline bool (*Home)(UWorld*) = nullptr;
@@ -70,6 +72,7 @@ struct FTideBoard
 	void Update(SMenuScreens& M, float Dt);
 	void Paint(SMenuScreens& M, Sign::FPainter& P);
 	void Board(const Sign::FPainter& P) const;
+	void Flying(const Sign::FPainter& P) const;
 	void Panel(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Choose(SMenuScreens& M, Sign::FPainter& P, float X);
 	void PointAt(SMenuScreens& M);

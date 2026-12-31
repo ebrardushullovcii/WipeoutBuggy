@@ -444,6 +444,21 @@ void ATideCrew::SetRiders(float Dt)
 	Crowd.FillCells();
 }
 
+void ATideCrew::Pose(float Share, float Clothes)
+{
+	if (Round && Round->Surfers) for (FSurfer& S : Round->Surfers->Surfers)
+	{
+		const ACrowd::FClip& C = Round->Surfers->Kind(S).Clips[int32(S.Clip)];
+		S.ClipTime = Share * FMath::Max(C.Count - 1.f, 1.f) / FMath::Max(C.Fps, 1.f);
+		S.ClipBlend = 1.f;
+		S.Look = Clothes;
+		// The nth of the clothes there are here.
+		const auto& Looks = Round->Surfers->Kind(S).Looks;
+		TArray<int32> Has; for (int32 I = 0; I < Looks.Num(); ++I) if (Looks[I].Pools[0].Mesh) Has.Add(I);
+		if (Has.Num()) S.Model = Has[FMath::Min(int32(Clothes * Has.Num()), Has.Num() - 1)];
+	}
+}
+
 void ATideCrew::Wipe(FRiderShown& R, unsigned Id)
 {
 	ACrowd& Crowd = *Round->Surfers;

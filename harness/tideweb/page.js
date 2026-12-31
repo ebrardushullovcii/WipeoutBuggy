@@ -5,7 +5,14 @@ await Promise.all(FACES.map(async (f, i) => { const face = new FontFace(f, await
 
 // ---- pictures: all in a few sheets
 const sheets = await Promise.all(META.sheets.map(async n => createImageBitmap(new Blob([await window.FILES(n)], { type: 'image/webp' }))));
-const soft = {}, tinted = new Map();
+const soft = {}, tinted = new Map(), isles = new Map(); let lastIsle = null;
+/** The islands are big, so only the last few stay unpacked. Until one is ready the one before stays. */
+function isle(name) {
+	const have = isles.get(name); if (have) { isles.delete(name); isles.set(name, have); if (have.pic) lastIsle = have.pic; return have.pic || lastIsle; }
+	if (!META.isles.includes(name)) return lastIsle; const it = { pic: null }; isles.set(name, it);
+	window.FILES(name + '.webp').then(b => createImageBitmap(new Blob([b], { type: 'image/webp' }))).then(p => { it.pic = p; });
+	for (const [n, o] of isles) if (isles.size > 4 && o.pic && o.pic !== lastIsle) { o.pic.close(); isles.delete(n); } return lastIsle;
+}
 /** A picture as [sheet, x, y, w, h], and what it measures in the game. */
 const art = n => META.art[n];
 function blurred(name) {
@@ -47,10 +54,10 @@ const M = await window.Tide({
 	wasmBinary: await window.FILES('tide.wasm'), print: t => console.log(t), printErr: t => console.log(t),
 	word: (i, t) => { words[i] = t; }, measure: (i, f, px, gap) => { g.font = fontOf(f, 100); return (g.measureText(words[i]).width + words[i].length * gap * .1) * px / 100; },
 	picture: n => { const a = art(n.replace('~soft', '')); if (!a) console.log('no picture', n); return a && [a[5], a[6]]; },
-	sound, band, keep: (n, t) => { kept[n] = t; try { localStorage.setItem('tide-' + n, t); } catch {} return true; }, kept: n => kept[n] || store(n) || '',
+	pic: n => META.pics[n], isle: n => META.isles.includes(n), sound, band, keep: (n, t) => { kept[n] = t; try { localStorage.setItem('tide-' + n, t); } catch {} return true; }, kept: n => kept[n] || store(n) || '',
 });
 const c = (n, r, a) => M.cwrap('tide_' + n, r, a), num = 'number', str = 'string';
-const T = { open: c('open', null, []), frame: c('frame', num, [num, num, num, num]), touch: c('touch', null, [num]), key: c('key', null, [str]), move: c('move', null, [num, num]), click: c('click', null, [num, num]), under: c('under', str, [num, num]), spot: c('spot', null, [str, num]), state: c('state', str, []), pack: c('pack', str, []), lines: c('lines', num, []), line: c('line', str, [num]), change: c('change', null, [num, num]), put: c('put', null, [num, num]), panel: c('panel', null, [num]) };
+const T = { open: c('open', null, []), frame: c('frame', num, [num, num, num, num]), touch: c('touch', null, [num]), key: c('key', null, [str]), move: c('move', null, [num, num]), click: c('click', null, [num, num]), under: c('under', str, [num, num]), spot: c('spot', null, [str, num]), state: c('state', str, []), pack: c('pack', str, []), lines: c('lines', num, []), line: c('line', str, [num]), change: c('change', null, [num, num]), put: c('put', null, [num, num]), panel: c('panel', null, [num]), place: c('place', null, [num, num, num]) };
 const pN = M._malloc(16);
 
 // ---- the window. Upright phones get the picture turned, so nobody has to unlock anything.
@@ -83,6 +90,7 @@ function draw(at, n) {
 		case 1: g.fillStyle = col(i + 6); roundRect(D[i + 1], D[i + 2], D[i + 3], D[i + 4], D[i + 5]); g.globalAlpha = 1; i += 10; break;
 		case 2: {
 			const id = D[i + 1], name = words[id], x = D[i + 2], y = D[i + 3], w = D[i + 4], h = D[i + 5], turn = D[i + 6], r = D[i + 7], q = D[i + 8], b = D[i + 9]; g.globalAlpha = D[i + 10]; i += 11;
+			if (name.startsWith('isle')) { const p = isle(name); if (p) g.drawImage(p, x, y, w, h); g.globalAlpha = 1; break; }
 			if (name.endsWith('~soft')) { g.drawImage(blurred(name.slice(0, -5)), x, y, w, h); g.globalAlpha = 1; break; }
 			const a = art(name); if (!a) { g.globalAlpha = 1; break; }
 			if (turn) { g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(turn); g.translate(-x - w / 2, -y - h / 2); }
@@ -144,5 +152,5 @@ $('gear').onclick = () => show($('try').hidden);
 T.open(); T.touch(matchMedia('(pointer: coarse)').matches ? 1 : 0); try { const o = JSON.parse(localStorage.getItem('tide-f1') || '{}'); for (let i = 0; i < T.lines(); ++i) { const k = T.line(i).split('\t')[4]; if (k in o) T.put(i, o[k]); } } catch {}
 const step = dt => { const at = T.frame(dt, W, 1080, pN); draw(at, M.HEAP32[pN >> 2]); };
 $('wait').hidden = true; $('gear').hidden = false;
-window.tide = { T, step, band: () => BAND.map(g => +g.value.toFixed(2)), hear: () => audio, spotOf: n => { T.spot(n, pN); return [M.HEAPF32[pN >> 2], M.HEAPF32[(pN >> 2) + 1]]; }, state: () => JSON.parse(T.state()), side: () => (W - 1920) / 2, glass: (x, y) => { y += (H - 1080) / 2; return turned ? [wide - y * K, x * K] : [x * K, y * K]; } };
+window.tide = { T, step, band: () => BAND.map(g => +g.value.toFixed(2)), hear: () => audio, spotOf: n => { T.spot(n, pN); return [M.HEAPF32[pN >> 2], M.HEAPF32[(pN >> 2) + 1]]; }, state: () => JSON.parse(T.state()), side: () => (W - 1920) / 2, at: (x, y) => { T.place(x, y, pN); return [M.HEAPF32[pN >> 2], M.HEAPF32[(pN >> 2) + 1]]; }, ready: () => [...isles.values()].every(o => o.pic), glass: (x, y) => { y += (H - 1080) / 2; return turned ? [wide - y * K, x * K] : [x * K, y * K]; } };
 if (!Q.has('hold')) { let last = performance.now(); const tick = t => { const dt = Math.min(.1, (t - last) / 1000); last = t; step(dt); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }

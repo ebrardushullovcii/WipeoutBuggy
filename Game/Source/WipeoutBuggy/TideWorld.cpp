@@ -285,6 +285,7 @@ void ATideWorld::Look(float Wide, bool bPicking, float Dt)
 		Stand = At;
 		if (bFirst) Eye->SetActorLocation(Stand);
 		Eye->SetActorRotation(Turn);
+		Eye->GetCameraComponent()->SetAspectRatio(Wide / 1080); // the height is kept, and without this it's worked out for 16:9
 		Eye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(H)));
 	}
 	Eye->SetActorLocation(FMath::VInterpTo(Eye->GetActorLocation(), Stand, Dt, 5.f));

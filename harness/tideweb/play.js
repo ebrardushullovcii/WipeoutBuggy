@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), fs = require('fs'), [, , page, out, 
 (async () => {
 	const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => { console.log('ERROR', e.message); }); p.on('console', m => console.log(m.text()));
 	await p.goto('file://' + require('path').resolve(page) + '?hold&quiet'); await p.waitForFunction(() => window.tide); fs.mkdirSync(out, { recursive: true });
-	const shot = n => p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 88 });
+	const shot = async n => { await p.waitForFunction(() => tide.ready()); await p.evaluate(() => tide.step(0)); return p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 88 }); };
 	await p.evaluate(([island, level, seed]) => {
 		const T = tide.T; let r = seed * 7919 >>> 0; const dice = n => (r = Math.imul(r ^ r >>> 15, 0x2c1b3c6d) + 0x9e3779b9 >>> 0) % n;
 		const has = n => tide.spotOf(n)[0] >= 0, press = n => { if (!has(n)) return false; T.click(...tide.spotOf(n)); tide.step(1 / 60); return true; };
@@ -13,10 +13,10 @@ const { chromium } = require('playwright'), fs = require('fs'), [, , page, out, 
 		/** One thing a player might do between waves or during one. */
 		window.shop = () => {
 			const s = tide.state(), many = s.towers; if (s.coins < 65) return;
-			if (!window.hired && s.wave > 3 && s.coins > 310) { leaf(2); press('Hero' + dice(3)); for (let i = 0; i < 40 && tide.state().towers === many; ++i) { T.click(150 + dice(1180), 190 + dice(650)); tide.step(1 / 60); if (tide.state().selected >= 0) { leaf(2); press('Hero' + dice(3)); } } window.hired = tide.state().towers > many; leaf(0); return; }
+			if (!window.hired && s.wave > 3 && s.coins > 310) { leaf(2); press('Hero' + dice(3)); for (let i = 0; i < 40 && tide.state().towers === many; ++i) { T.click(...tide.at(150 + dice(1180), 190 + dice(650))); tide.step(1 / 60); if (tide.state().selected >= 0) { leaf(2); press('Hero' + dice(3)); } } window.hired = tide.state().towers > many; leaf(0); return; }
 			if (dice(10) < (many < 5 ? 9 : 4)) { const kit = KITS[many < 4 ? many : dice(KITS.length)], page = kit > 7 ? 1 : 0; leaf(page);
-				press('TideKit' + kit); for (let i = 0; i < 25 && tide.state().towers === many; ++i) { const x = 150 + dice(1180), y = 190 + dice(700); T.click(x, y); tide.step(1 / 60); if (tide.state().towers > many) { spots.push([x, y]); ++placed; break; } if (tide.state().selected >= 0) { leaf(page); press('TideKit' + kit); } } }
-			else if (spots.length) { T.click(...spots[dice(spots.length)]); tide.step(1 / 60); if (!press(dice(2) ? 'BuyA' : 'BuyB')) return; press('Clear'); }
+				press('TideKit' + kit); for (let i = 0; i < 25 && tide.state().towers === many; ++i) { const x = 150 + dice(1180), y = 190 + dice(700); T.click(...tide.at(x, y)); tide.step(1 / 60); if (tide.state().towers > many) { spots.push([x, y]); ++placed; break; } if (tide.state().selected >= 0) { leaf(page); press('TideKit' + kit); } } }
+			else if (spots.length) { T.click(...tide.at(...spots[dice(spots.length)])); tide.step(1 / 60); if (!press(dice(2) ? 'BuyA' : 'BuyB')) return; press('Clear'); }
 		};
 		window.wave = () => { const s = tide.state(); for (let i = 0; i < 60 && tide.state().coins > 65; ++i) shop(); press('Send'); let t = 0; while (tide.state().state === 1 && t++ < 60 * 200) { T.frame(1 / 60, 1920, 1080, 1024); if (t % 240 === 0) { for (let i = 0; i < 9; ++i) if (has('Ability' + i)) press('Ability' + i); press('Horn'); tide.step(1 / 60); shop(); } } tide.step(1 / 60); return { ...tide.state(), was: s.life, seconds: Math.round(t / 60) }; };
 	}, [+island, +level, +seed]);
