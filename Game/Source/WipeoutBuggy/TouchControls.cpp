@@ -340,7 +340,8 @@ void STouchControls::Symbol(const FPainter& P, EAct A, FVector2f At, float R, co
 	{
 		TArray<FVector2f> L;
 		for (const FVector2f& X : Points) L.Add(At + X * R);
-		P.Line(L, Ink, (Wide * R + 10.f) * Px); P.Line(L, Color, Wide * R * Px);
+		if (Color != Ink) P.Line(L, Ink, (Wide * R + 10.f) * Px); // a pressed one is dark itself
+		P.Line(L, Color, Wide * R * Px);
 	};
 	const auto Tip = [&](FVector2f Where, FVector2f Way, float Big)
 	{
@@ -529,7 +530,7 @@ void STouchControls::PaintHint(const FPainter& P, float Px) const
 	T.Outlined({ 24, 14 }, { 56, 62 }, Hex(0xFCE3D3), 26, 3, Hex(0xC98762));
 	Q.Layer = T.Layer;
 	const float Wide = Measure(Says[Hint], Font(EFont::Sign, 36)).X + 60.f;
-	const FVector2f A(FMath::Clamp(Hint == 0 ? Home.X - Wide * .5f : (Boost.X + Drift.X) * .5f - Wide * .5f, Fingers::Safe().Left / Scale + 8.f, W - Fingers::Safe().Right / Scale - Wide - 8.f), Hint == 0 ? Home.Y - 260.f : Boost.Y - 560.f);
+	const FVector2f A(FMath::Clamp(Hint == 0 ? Home.X - Wide * .5f : (Boost.X + Drift.X) * .5f - Wide * .5f, Fingers::Safe().Left / Scale + 8.f, W - Fingers::Safe().Right / Scale - Wide - 8.f), Hint == 0 ? Home.Y - 260.f : FMath::Max(Boost.Y - 660.f, 160.f));
 	Q.Plate(EPlate::Mustard, A, { Wide, 80 });
 	Q.Text(Says[Hint], A + FVector2f(Wide * .5f, 16), EFont::Sign, 36, Ink, EAlign::Center);
 	P.Layer = FMath::Max(P.Layer, Q.Layer);
