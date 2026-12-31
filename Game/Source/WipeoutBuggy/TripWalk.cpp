@@ -1,4 +1,5 @@
 #include "TripWalk.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Engine/World.h"
@@ -66,6 +67,7 @@ TSharedPtr<FTripWalk> FTripWalk::Begin(ARoadTrip& Trip)
 		// The cards take no key in their first moment. After that the test takes whatever comes.
 		{ TEXT("card_taken"), 6.f, [W, Key] { Key(EKeys::Right)(); W->bHold = false; }, [T, Cards] { return !Cards() && T->Rank > 1; }, true } };
 	FParse::Value(Line, TEXT("TripLands="), Lands);
+	float Fight = 10.f; FParse::Value(Line, TEXT("TripFight="), Fight);
 	TArray<FString> Picked;
 	Lands.ParseIntoArray(Picked, TEXT("+"));
 	const auto Zones = FEndlessLand::ReadZones(false);
@@ -77,10 +79,19 @@ TSharedPtr<FTripWalk> FTripWalk::Begin(ARoadTrip& Trip)
 		W->Stops.Add({ Land + TEXT("_on"), Stay * .6f, [] {}, OnLand });
 	}
 	W->Stops.Append({
+		// The sixth minute at once: a few hundred people and a car full of weapons, first on the beach and then around a boss.
+		{ TEXT("fight_starts"), 1.f, [T]
+			{
+				T->Visit(0);
+				T->News.ExactSeconds = FMath::Max(T->News.ExactSeconds, 330.);
+				for (const TCHAR* Name : { TEXT("SquirtGun"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("SharkPack"), TEXT("LightningLink"), TEXT("SeagullSwarm") }) T->Arms()->Load.Give(Name, 5);
+				T->Arms()->Refresh();
+			}, [T] { return T->Arms()->Load.Weapons.Num() >= 6; }, false, false },
+		{ TEXT("fight"), Fight, [] {}, [T] { return T->Crowd()->Alive() > 100; } },
 		{ TEXT("pause"), .4f, Key(EKeys::Escape), [T] { return T->bPauseTrip; } },
 		{ TEXT("on_again"), .4f, Key(EKeys::Enter), Driving, false, false },
 		{ TEXT("boss_comes"), 2.f, [T] { T->SkipToBoss(); }, [T] { return T->BossId != 0; } },
-		{ TEXT("boss"), 6.f, [] {}, [T] { return T->BossId != 0 && T->Crowd()->Find(T->BossId); } },
+		{ TEXT("boss"), FMath::Max(6.f, Fight * .5f), [] {}, [T] { return T->BossId != 0 && T->Crowd()->Find(T->BossId); } },
 		{ TEXT("over"), 2.f, [T] { T->bEndlessHealth = false; T->HurtCar(1e7f); }, [T] { return T->IsOver(); } },
 		{ TEXT("home"), 1.f, [W, T] { Leg = 2; W->bLast = true; W->Press(*T, EKeys::Escape); }, [T] { return T->bStopping; }, false, false } });
 	return Walk;
