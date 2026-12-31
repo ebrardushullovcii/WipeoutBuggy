@@ -199,8 +199,8 @@ namespace TideGround
 	const FRelief* Relief(int32 Map)
 	{
 		// Low in front and high at the back, so nothing hides the road from the player.
-		static const FRelief Sunscreen{ { 0, 6, 10, 16, 10, 9, 4, 4, 10, 12 },
-			{ { 130, 170, 9 }, { 330, 85, 17 }, { 560, 70, 21 }, { 760, 60, 23 }, { 1000, 75, 21 }, { 1180, 110, 18 }, { 1330, 170, 15 }, { 1060, 330, 13 }, { 150, 600, 7 }, { 130, 800, 5 }, { 1330, 640, 7 }, { 1340, 860, 4 } } };
+		static const FRelief Sunscreen{ { 0, 9, 14, 26, 15, 14, 5, 5, 15, 18 },
+			{ { 130, 170, 17 }, { 330, 85, 25 }, { 560, 70, 32 }, { 760, 60, 35 }, { 1000, 75, 32 }, { 1180, 110, 27 }, { 1330, 170, 24 }, { 1060, 330, 21 }, { 150, 600, 10 }, { 130, 800, 6 }, { 1330, 640, 11 }, { 1340, 860, 5 } } };
 		return Map == 0 ? &Sunscreen : nullptr;
 	}
 	/** The road's own height every metre, and places with a height that the land between them follows. */
@@ -253,7 +253,8 @@ void ATideLand::Clear()
 	if (Ground) Ground->DestroyComponent();
 	Ground = nullptr;
 	for (UInstancedStaticMeshComponent* C : Things) if (C) C->DestroyComponent();
-	Things.Reset(); Taken.Reset(); Waiting.Reset(); Capes.Reset(); Dry.Reset(); Lows.Reset(); High.Reset();
+	for (const auto& S : Stones) if (S.Value) S.Value->DestroyComponent();
+	Stones.Reset(); Things.Reset(); Taken.Reset(); Waiting.Reset(); Capes.Reset(); Dry.Reset(); Lows.Reset(); High.Reset();
 	if (Sea) Sea->Destroy();
 	Sea = nullptr; Map = -1;
 }
@@ -328,12 +329,22 @@ float ATideLand::Lift(FVector2D Board, const FSpot& S) const
 	// Around each peg the land is nearly level, and halfway to the next one it falls steeply: terraces.
 	double Sum = 0., All = 0.;
 	const FVector2D B = Board + FVector2D(14.f * V.N, 14.f * V.M);
-	for (const FVector& P : Pegs) { const double D = FMath::Square(P.X - B.X) + FMath::Square(P.Y - B.Y) + 60., W2 = 1. / (D * D * D * D); Sum += W2 * P.Z; All += W2; }
+	for (const FVector& P : Pegs) { const double D = FMath::Square(P.X - B.X) + FMath::Square(P.Y - B.Y) + 60., W2 = 1. / (D * D * D * D * D * D); Sum += W2 * P.Z; All += W2; }
 	// A cliff all around, close to the edge of what can be built on, and the beach below it.
 	const float Coast = Smooth(-4.2f, -.4f, S.In + .7f * V.N + .5f * V.M);
 	const float Land_ = float(Sum / All) * Coast;
 	const float A = FMath::Clamp(S.Along, 0.f, float(Climb.Num() - 1)); const int32 I = FMath::Min(int32(A), Climb.Num() - 2);
 	return Hills * FMath::Lerp(FMath::Lerp(Climb[I], Climb[I + 1], A - I), Land_, Smooth(Half + 1.2f, Half + 5.f, S.Road));
+}
+
+float ATideLand::Stand(FVector2D Board) const
+{
+	float Top = Height(Board);
+	if (!Hilly()) return Top;
+	// Surfers and the tank are always on the road, and that's smooth.
+	for (const Tide::Trail& Road : Roads) if (Road.From({ float(Board.X), float(Board.Y) }) < 50.f) return Top;
+	for (int32 I = 0; I < 8; ++I) Top = FMath::Max(Top, Height(Board + FVector2D(24, 0).GetRotated(I * 45.f)));
+	return Top;
 }
 
 float ATideLand::Slope(FVector2D World) const
@@ -400,9 +411,9 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 	if (Hilly())
 	{
 		// Steep ground is bare rock in layers, dark in the cracks, with grass hanging over the edge.
-		const float Layer = .5f + .5f * FMath::Sin((Up * .01f + .5f * N + .25f * M) * 3.1f);
+		const float Layer = .5f + .5f * FMath::Sin((Up * .01f + .8f * N + .5f * M) * 1.35f);
 		FLinearColor Rock = Mix(Hex(0x9a6a48), Hex(0xe2b27c), Layer * .75f + .25f * Smooth(-.6f, .6f, Q));
-		Rock = Rock * (1.f + .35f * Grit); Rock.A = 1.f;
+		Rock = Rock * (1.f + .1f * Grit); Rock.A = 1.f; // on a wall every point is a metre high, and more would look like combed hair
 		C = Mix(C, Rock, Smooth(.55f, .85f, Steep + .12f * N + .1f * Q) * Smooth(Half + .2f, Half + 1.f, S.Road));
 	}
 	// The road: warm trail, darker tracks, a ragged earthy rim.
@@ -660,11 +671,12 @@ void ATideLand::Furnish()
 	}
 	// Rocks break out of the cliffs and the steep banks between the terraces.
 	if (Hilly())
-		for (int32 Try = 0, Done = 0; Try < 60000 && Done < 420; ++Try)
+		for (int32 Try = 0, Done = 0; Try < 60000 && Done < 640; ++Try)
 		{
 			P = Where(); S = Look(P);
-			if (S.In < -5.f || S.Road < 7.f || Slope(P) < .75f) continue;
-			const FKind& R = L.Rocks[Dice.RandHelper(L.Rocks.Num())]; const float Size = Any(.7f, S.In < 1.f ? 2.6f : 1.6f);
+			if (S.In < -5.f || S.Road < 7.f) continue;
+			const float Steep = Slope(P); if (Steep < .8f) continue;
+			const FKind& R = L.Rocks[Dice.RandHelper(L.Rocks.Num())]; const float Size = Any(.7f, FMath::Clamp(.6f + Steep * .8f, 1.3f, 3.2f)); // the higher the wall, the bigger the rocks
 			++Done; Put(Name(R), P, Any(0, 360), Size, 55.f * Size);
 		}
 	// What people left on the beach, in the water and at the edge of the meadow. Tall things stay where they hide nothing.
@@ -718,14 +730,14 @@ void ATideLand::Grow()
 	for (int32 Try = 0, Groups = 0; Try < 9000 && Groups < FMath::RoundToInt(L.Groves * Plants); ++Try)
 	{
 		P = Where(); const FSpot S = Look(P); const FVector2D B = ToBoard(P); const float Z = Height(B);
-		const bool bBank = S.In < -20.f && Z > Level + 35.f, bSouth = B.Y > 830.;
-		if (!bBank && (S.In < -6.5f || S.In > (bSouth ? -4.f : 2.5f) || S.Road < 11.f || S.Pool < 6.f || Z < Level + 40.f)) continue;
+		const bool bBank = S.In < -20.f && Z > Level + 35.f, bSouth = B.Y > 830., bBack = Hilly() && B.Y < 170.;
+		if (!bBank && (S.In < -6.5f || S.In > (bSouth ? -4.f : bBack ? 9.f : 2.5f) || S.Road < 11.f || S.Pool < 6.f || Z < Level + 40.f)) continue;
 		if (!Free(P, bBank ? 5.f : 7.f) || (Hilly() && Slope(P) > .6f)) continue;
 		++Groups; const int32 Many = 2 + Dice.RandHelper(3);
 		for (int32 k = 0; k < Many; ++k)
 		{
 			const FVector2D Q = k ? P + FVector2D(1, 0).GetRotated(k * 360.f / Many + Any(-40, 40)) * Any(260, 480) : P; const FSpot T = Look(Q);
-			if (T.Road < 9.f || (T.In > (bSouth ? -3.f : 3.5f)) || Height(ToBoard(Q)) < Level + 25.f || (Hilly() && Slope(Q) > .6f)) continue;
+			if (T.Road < 9.f || (T.In > (bSouth ? -3.f : bBack ? 10.f : 3.5f)) || Height(ToBoard(Q)) < Level + 25.f || (Hilly() && Slope(Q) > .6f)) continue;
 			Plant(L.Trees, Q); Taken.Emplace(Q, 1.6f);
 			for (int32 j = 0; j < 4; ++j)
 			{
@@ -795,6 +807,23 @@ void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom)
 {
 	const FVector2D P = ToWorld(Board);
 	if (bRoom) Rooms.Add(Board, Radius); else Rooms.Remove(Board);
+	if (TObjectPtr<UStaticMeshComponent> Old; Stones.RemoveAndCopyValue(Board, Old) && Old) Old->DestroyComponent();
+	if (bRoom && Hilly())
+	{
+		const float Top = Stand(Board); float Low = Top;
+		for (int32 I = 0; I < 12; ++I) Low = FMath::Min(Low, Height(Board + FVector2D(36, 0).GetRotated(I * 30.f)));
+		if (Top - Low > 70.f)
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+			C->SetupAttachment(RootComponent);
+			C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder")));
+			if (const UStaticMesh* Rock = Cast<UStaticMesh>(Asset(TEXT("Map/Tuff_00")))) C->SetMaterial(0, Rock->GetMaterial(0));
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetRelativeTransform(FTransform(FQuat::Identity, FVector(P, (Top + Low - 60.f) * .5f), FVector(8.6f, 8.6f, (Top - Low + 60.f) * .01f)));
+			C->RegisterComponent();
+			Stones.Add(Board, C);
+		}
+	}
 	for (const FLow& L : Lows)
 	{
 		if (FVector2D::DistSquared(FVector2D(L.At.GetLocation()), P) > FMath::Square(Radius) || !L.In.IsValid()) continue;

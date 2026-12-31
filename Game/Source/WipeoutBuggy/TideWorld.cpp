@@ -210,7 +210,7 @@ void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 double ATideWorld::Height(Tide::Point At) const
 {
 #if TIDE_LAND
-	if (const ATideLand* L = Cast<ATideLand>(Land)) return L->Height(FVector2D(At.X, At.Y));
+	if (const ATideLand* L = Cast<ATideLand>(Land)) return L->Stand(FVector2D(At.X, At.Y));
 #endif
 	return 0;
 }

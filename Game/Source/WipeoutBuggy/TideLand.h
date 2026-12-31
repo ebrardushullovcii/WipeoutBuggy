@@ -28,6 +28,8 @@ public:
 	void Clear();
 	/** Height of the ground in cm at a place on the board. */
 	float Height(FVector2D Board) const;
+	/** Height at which something stands there. On a steep bank that's its upper edge, and MakeRoom puts stone below it. */
+	float Stand(FVector2D Board) const;
 	/** Low plants within this many cm make room for a tower, or come back when it's gone. */
 	void MakeRoom(FVector2D Board, float Radius, bool bRoom);
 
@@ -81,6 +83,8 @@ private:
 	TArray<FLow> Lows;
 	/** Where towers stand, so that nothing grows through them when the island is built again. */
 	TMap<FVector2D, float> Rooms;
+	/** The stone under towers that stand on a bank. */
+	UPROPERTY() TMap<FVector2D, TObjectPtr<UStaticMeshComponent>> Stones;
 	FTimerHandle Wait;
 	FRandomStream Dice;
 
