@@ -2629,9 +2629,18 @@ namespace
 			Expect(D->GetHunt().SprintMetres() == 0.f, "reset restores the first-win rule immediately");
 		}
 		Expect(Found == 1, "one sprint override in F1");
+		D->StartFrom(200.f);
+		const auto FirstTry = FRaceMoment::Take(*D, TEXT("First attempt"));
+		if (!FirstTry) { Expect(false, "captured the first attempt"); return; }
+		const auto Report = ParseJson(ToJsonStr(FirstTry.ToSharedRef()));
 		P->FinishRace("SaltRush", "Redwater", true, 0);
 		D->Restart();
 		Expect(D->GetHunt().SprintMetres() == Sprint, "the first win enables the sprint on the next start");
+		FString Why;
+		if (!Report || !FRaceMoment::Restore(*D, Report.ToSharedRef(), Why)) { Expect(false, "reopened the first attempt"); return; }
+		Expect(D->FromMoment() && D->GetHunt().SprintMetres() == 0.f, "a later win must not change the finish in an earlier report");
+		D->Restart();
+		Expect(P->HasWonRace("SaltRush") && D->GetHunt().SprintMetres() == Sprint, "a fresh race uses the player's own win again");
 	}
 
 	static void TestFloodWithoutWindow(const std::string&)
