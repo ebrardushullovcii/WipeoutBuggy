@@ -147,6 +147,8 @@ private:
 	/** Around the page, in units of the whole screen. */
 	FMargin Around = FMargin(0.f);
 	bool bFinger = false, bFingerMoved = false;
+	/** What had the ring before the finger came down. Scrolling gives it back. */
+	FName FingerFocus;
 	/** How far the cards of the map page are pushed to the left. */
 	float MapScroll = 0.f;
 	/** The same for the settings, upwards. */
