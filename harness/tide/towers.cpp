@@ -252,6 +252,24 @@ namespace
 			Want(Many == 6 && G.Towers[size_t(T)].A == 4 && G.Towers[size_t(T)].B == 2, "goals are reached and then stop");
 			Want(!G.Plan(T,1,3), "only one side goes past two");
 		}
+		// Every prize can be taken and does something, and the same game always offers the same three.
+		for (int P = 0; P < Prizes; ++P)
+		{
+			Match G; G.Begin(0,1); G.Coins = 10000;
+			const int T = G.Build(Cannon,{ 500, 360 }); G.Hire(0,G.Door());
+			G.Skip(6); G.Send(); G.Advance(.5);
+			const auto Sum = [&] { const auto& S = G.Towers[size_t(T)]; return S.Fast*3.1f + S.Strong*5.3f + S.Far*7.7f + S.Cheap*11.9f + float(G.Full) + float(G.SeaAt()) + float(G.Glue()) + G.Pay(); };
+			const float Was = Sum();
+			G.Three[0] = P; G.Three[1] = (P+1)%Prizes; G.Three[2] = (P+2)%Prizes;
+			Want(G.Take(0) && G.Won(Prize(P)) && !G.Choosing(), std::string(Rewards[P].Name) + " can be taken");
+			const Prize Quiet = Prize(P);
+			if (Quiet != Prize::Bumper && Quiet != Prize::Frost && Quiet != Prize::Crates && Quiet != Prize::Bosses) Want(Sum() != Was, std::string(Rewards[P].Name) + " changes something");
+		}
+		{
+			Match A, B; A.Begin(3,1,0,99); B.Begin(3,1,0,99); A.Skip(6); B.Skip(6);
+			Want(A.Deal() && B.Deal() && std::equal(A.Three,A.Three+3,B.Three), "the same game offers the same prizes");
+			A.Take(1); Want(!A.Deal(), "one prize for five waves");
+		}
 		// Crates fall where the driver can get to, wait for the car and give what is in them.
 		for (int I = 0; I < Maps; ++I)
 		{

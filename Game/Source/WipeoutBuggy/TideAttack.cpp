@@ -119,6 +119,7 @@ namespace Tide
 		const Visitor& V = Visitors[U.Type];
 		if (V.Weak & What) Power *= 1.6f;
 		if (V.Tough & What) Power *= .35f;
+		if (T && Won(Prize::Bosses) && (U.Boss() || U.Is(Large))) Power *= 1.25f;
 		if (T && T->Under)
 		{
 			const bool bBig = U.Boss() || U.Is(Large), bHigh = U.Is(Flies);
@@ -187,6 +188,7 @@ namespace Tide
 	void Match::Chill(Unit& U, float Seconds, float By)
 	{
 		if (U.Boss()) By *= .4f;
+		if (Won(Prize::Frost)) Seconds *= 1.5f;
 		if (U.Slow <= 0 || By >= U.SlowBy) U.SlowBy = By;
 		U.Slow = std::max(U.Slow, Seconds);
 	}
@@ -204,7 +206,7 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
-		for (auto& T : Towers) { T.Fast = T.Cheap = 1; T.Strong = Owns(Gift::FlipFlop) ? 1.03f : 1; T.Far = Owns(Gift::Tire) ? 1.025f : 1; T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
+		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
 		std::vector<std::vector<float>> Fast(Kinds+1, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
 		std::vector<float> Reach;
 		for (size_t G = 0; G < Towers.size(); ++G)
@@ -241,7 +243,7 @@ namespace Tide
 					if (W->Type == Zap && B >= 4) Give(Fast,Zap,B >= 5 ? .25f : .2f);
 					if (W->Type == Light) { if (B >= 1) Give(Far,Light,B >= 6 ? .25f : .12f); if (B >= 2) T.Sight = true; }
 					if (W->Type == Guard && B >= 4) T.Steady = true;
-					if (W->Type == Bank && W->A >= 4) T.Cheap = .85f;
+					if (W->Type == Bank && W->A >= 4) T.Cheap = Won(Prize::Sale) ? .765f : .85f;
 				}
 				if (Best.empty()) continue;
 				std::sort(Best.begin(), Best.end());

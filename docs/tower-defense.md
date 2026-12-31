@@ -16,6 +16,8 @@
 
 **Crates fall from the sky,** one in every wave after the first, never close to the car. Click one or drive there. In it are XP, eight seconds in which every tower is twice as fast, or a third of the Backwash. It waits 45 seconds of a wave, and hops before it goes. The rule "No mercy" has none.
 
+**After every fifth wave you pick one of three prizes,** and it stays for the rest of the game: longer reach, faster or harder towers, a car that hits twice as hard, more XP, six more lives, slower surfers, a quicker Backwash, a second crate in every wave, more damage to bosses and big ones, cheaper merges or cheaper upgrades. The game waits while you choose. The same game always offers the same three, so the game of the day stays the same for everybody, and "No mercy" has none. What you have shows in a row at the top left. Surfers on Medium and Hard get tougher faster than before to make up for it. The list is `Rewards` in `TideRules.cpp`, and `TIDE_PRIZE=3 /tmp/tide 100 1 1 1 0` counts games in which everybody takes that one first (-1 is none).
+
 **A game is a day.** It starts around noon, the sun wanders on after each wave, and in the last one it nearly touches the sea. In a game that never ends the days come and go. The sun stands still during a wave, so shadows cost no more than before.
 
 **How it ends:** the camera goes to the tank. A win has fireworks, and driver and towers jump. After a defeat the tank bursts with all of its water, and the surfers cheer. Then the page comes. `-MenuTest=tideisles -TideEnds` shows the day and both ends, `-TideWheel` a drive and a crate, `-TideFight` real fights, all best with `-UseFixedTimeStep -FPS=15` on a computer without a graphics card.

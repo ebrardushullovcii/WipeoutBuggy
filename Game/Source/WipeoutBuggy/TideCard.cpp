@@ -380,7 +380,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 		if (M.On("Fuse")) P.FocusRing(Pos,Box);
 		const bool bGold = bMerge || bNow;
 		P.Plate(bGold ? EPlate::Mustard : EPlate::Off,Pos,Box);
-		Fitted(P,bMerge ? FString(TEXT("Cancel merge")) : FString::Printf(TEXT("Merge  %d XP"),Tide::MergeCost),Pos+FVector2f(16,13),178,EFont::Sign,22,bGold ? Ink : Cream,EAlign::Left);
+		Fitted(P,bMerge ? FString(TEXT("Cancel merge")) : FString::Printf(TEXT("Merge  %d XP"),Game.Glue()),Pos+FVector2f(16,13),178,EFont::Sign,22,bGold ? Ink : Cream,EAlign::Left);
 		Fitted(P,bMerge ? FString(TEXT("Now click a glowing partner")) : bNow ? FString(TEXT("Its partner is ready beside it")) : FString::Printf(TEXT("With %s. Both need %d steps"),*With,Tide::MergeNeeds),Pos+FVector2f(204,15),313,EFont::Bold,20,bGold ? Ink : Cream,EAlign::Left);
 		M.Add("Fuse",Pos,Box,[this] { Merge(); },true);
 		Down += 62;

@@ -163,6 +163,16 @@ namespace
 		while (!Game.Finished() && (!Until || Game.Wave < Until))
 		{
 			P.Shop();
+			if (Game.Choosing())
+			{
+				// The two simple ones take what comes, the one who plans what helps towers most. TIDE_PRIZE makes everybody take one kind first, or none with -1.
+				static const char* Only = std::getenv("TIDE_PRIZE");
+				constexpr Prize Best[] = { Prize::Overtime, Prize::Heavy, Prize::Tips, Prize::Arms, Prize::Sale, Prize::Bosses, Prize::Lives, Prize::Frost, Prize::Crates, Prize::Sea, Prize::Glue, Prize::Bumper };
+				int At = Game.Wave/PrizeEvery % 3;
+				if (Only) { Game.Three[0] = std::atoi(Only); At = 0; if (Game.Three[0] < 0 || Game.Won(Prize(Game.Three[0]))) At = -1; }
+				else if (Skill == 2) for (const Prize B : Best) { const int I = Game.Three[0] == int(B) ? 0 : Game.Three[1] == int(B) ? 1 : Game.Three[2] == int(B) ? 2 : -1; if (I >= 0) { At = I; break; } }
+				if (At >= 0) Game.Take(At); else for (int& I : Game.Three) I = -1;
+			}
 			const bool bSent = Game.Send();
 			assert(bSent); (void)bSent;
 			int Frames = 0;

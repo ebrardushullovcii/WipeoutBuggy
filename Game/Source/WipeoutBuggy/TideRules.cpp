@@ -40,6 +40,44 @@ namespace Tide
 		{ "Box of flip-flops", "flip-flop-launcher", "Every tower hits a little harder.", 74 },
 		{ "Life ring", "last-stand", "Once a game the sea comes back by itself to save the tank.", 90 }
 	};
+	const Reward Rewards[Prizes] = {
+		{ "Long arms", "bigger-area", "Every tower reaches 10% farther." },
+		{ "Overtime", "faster-firing", "Every tower works 10% faster." },
+		{ "Heavy water", "critical-hits", "Every tower hits 12% harder." },
+		{ "Snow plough", "part-armor", "Your driver's car hits twice as hard, and the boost fills up twice as fast." },
+		{ "Tip jar", "xp-star", "12% more XP for everything." },
+		{ "Spare tank", "big-tank", "Six more lives." },
+		{ "Cold feet", "frost-exhaust", "Whoever is slowed stays slow half as long again." },
+		{ "Spring tide", "tsunami", "The Backwash is ready after 20 surfers instead of 30." },
+		{ "Air mail", "chest", "Two crates in every wave instead of one." },
+		{ "Giant slayer", "crown", "Every tower hits bosses and big ones 25% harder." },
+		{ "Super glue", "rope", "Merging costs half as much." },
+		{ "Summer sale", "magnet", "Every upgrade costs 10% less." }
+	};
+	bool Match::Deal(bool bGift)
+	{
+		if (Choosing() || Rule().Pure || Finished() || Prized() >= Prizes-2 || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
+		unsigned D = Luck*2654435761u + unsigned(Prized()+1)*40503u;
+		for (int N = 0; N < 3;)
+		{
+			D = D*1664525u + 1013904223u;
+			const int I = int((D >> 10) % unsigned(Prizes));
+			bool bBad = (Taken >> I & 1) != 0 || (Prize(I) == Prize::Tips && Pay() <= 0) || (Prize(I) == Prize::Lives && Rule().Lives);
+			for (int J = 0; J < N; ++J) bBad |= Three[J] == I;
+			if (!bBad) Three[N++] = I;
+		}
+		return true;
+	}
+	bool Match::Take(int Which)
+	{
+		if (!Choosing() || Which < 0 || Which > 2) return false;
+		const Prize P = Prize(Three[Which]);
+		Taken |= 1u << int(P);
+		for (int& I : Three) I = -1;
+		if (P == Prize::Lives) { Full += 6; Life += 6; }
+		Support();
+		return true;
+	}
 	unsigned Earned(int Stars)
 	{
 		unsigned Bits = 0;
@@ -77,7 +115,7 @@ namespace Tide
 	void Match::Bend(unsigned Seed)
 	{
 		const Twist& R = Rule();
-		Dice = Seed ? Seed : 77;
+		Dice = Luck = Seed ? Seed : 77;
 		Banned = R.Banned;
 		if (R.Lives) Life = Full = R.Lives;
 		if (R.Purse[Level]) Coins = R.Purse[Level];

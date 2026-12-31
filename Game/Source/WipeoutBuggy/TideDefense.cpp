@@ -37,6 +37,7 @@ namespace Tide
 		State = Phase::Running;
 		++Wave; Sent = Turn = 0; WaveAge = 0;
 		Out.assign(Next().Groups.size(), 0);
+		Falls = Won(Prize::Crates) ? 2 : 1;
 		Due = Wave >= 2 && !Rule().Pure && Special.Count == 0 ? 5.f + float((Fortune >> 9) % 8) : -1;
 		if (Rule().Parade && Wave%5 == 0) Coming.push_back({ Van + std::min(King-Van, Wave/7), 1, -1 });
 		return true;
@@ -112,7 +113,7 @@ namespace Tide
 	}
 	bool Match::Ring()
 	{
-		if (State != Phase::Running || Rule().Pure || Charge < 30 || Surge >= 0) return false;
+		if (State != Phase::Running || Rule().Pure || Charge < SeaAt() || Surge >= 0) return false;
 		Charge = 0;
 		for (auto& U : Pack) U.Washed = false;
 		Surge = 0;
@@ -280,7 +281,7 @@ namespace Tide
 		if (Life <= 0 && Owns(Gift::Ring) && !Spent && !Rule().Pure)
 		{
 			// The life ring: once a game the sea comes back by itself.
-			Spent = true; Life = 1; Charge = 30; Surge = -1;
+			Spent = true; Life = 1; Charge = SeaAt(); Surge = -1;
 			Ring();
 		}
 		if (Life <= 0) { State = Phase::Lost; return; }
@@ -295,6 +296,7 @@ namespace Tide
 		Special.Count = 0;
 		if (Pack.empty()) Surge = -1;
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
+		Deal();
 		if (bOn) Send();
 	}
 }

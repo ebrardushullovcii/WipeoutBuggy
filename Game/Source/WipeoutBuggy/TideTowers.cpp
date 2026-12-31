@@ -270,10 +270,10 @@ namespace Tide
 	int Match::Fuse(int First, int Second)
 	{
 		const int M = RecipeFor(First, Second);
-		if (Finished() || M < 0 || !Afford(MergeCost)) return -1;
+		if (Finished() || M < 0 || !Afford(Glue())) return -1;
 		Structure& T = Towers[First];
 		const Structure R = Towers[Second];
-		Coins -= MergeCost; T.Paid += MergeCost + R.Paid;
+		Coins -= Glue(); T.Paid += Glue() + R.Paid;
 		T.Mate = R;
 		if (T.Type != Recipes[M].A) std::swap(static_cast<Arm&>(T), T.Mate);
 		T.Merge = M; T.Kills += R.Kills; T.Dealt += R.Dealt; T.Ready = std::max(T.Ready, R.Ready); T.Special = 2; T.Under |= R.Under; T.Goal[0] = T.Goal[1] = 0;

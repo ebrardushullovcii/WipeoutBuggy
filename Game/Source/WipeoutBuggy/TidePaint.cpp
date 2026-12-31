@@ -713,6 +713,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Board(Scene);
 		P.Layer = Scene.Layer;
 	}
+	if (Game.Choosing() && !Game.Finished()) { Prizes(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;
@@ -829,8 +830,21 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		}
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
 		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
-		else M.Button(P,"Horn",Game.Charge>=30?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=30?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/30"),Game.Charge),bLow ? 25 : 29,[this] { if (!Game.Ring()) Tell(TEXT("Pop 30 riders, then send the sea back!")); },nullptr,true);
+		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { if (!Game.Ring()) Tell(TEXT("Pop 30 riders, then send the sea back!")); },nullptr,true);
 		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
+		// What was won so far. Pointing at one says what it does.
+		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
+		{
+			const FVector2f At((bLow ? 22.f : X+28)+N++*58,bWheel ? Rim-46 : 180);
+			P.Circle(At+FVector2f(26,26),26,Navy,3,Cream);
+			P.Image(UTF8_TO_TCHAR(Tide::Rewards[I].Art),At+FVector2f(5,5),{42,42});
+			if (M.MouseAt.X >= At.X && M.MouseAt.X < At.X+52 && M.MouseAt.Y >= At.Y && M.MouseAt.Y < At.Y+52)
+			{
+				const FString Line = FString::Printf(TEXT("%s:  %s"),UTF8_TO_TCHAR(Tide::Rewards[I].Name),UTF8_TO_TCHAR(Tide::Rewards[I].Line));
+				P.Plate(EPlate::Navy,{(bLow ? 22.f : X+28),At.Y+60},{Measure(Line,Font(EFont::Bold,25)).X+44,58});
+				P.Text(Line,{(bLow ? 44.f : X+50),At.Y+74},EFont::Bold,25,Cream);
+			}
+		}
 		Warn(M,P,X); ShowRing(P,X);
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }

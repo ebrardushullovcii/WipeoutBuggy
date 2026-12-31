@@ -154,7 +154,7 @@ void ATideCrew::Clear()
 		Round->Waters.Reset(); Round->Tornadoes.Reset(); Round->Jets.Reset(); Round->Snow.Reset(); Round->Drops.Reset();
 		Round = nullptr;
 	}
-	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Rumble = 0.f;
+	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Rumble = 0.f; Flood = -1.f; bEnded = false;
 	Match = nullptr; Clock = 0; Heard = -1; Turn = 0;
 	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; }
 }
@@ -650,14 +650,16 @@ void ATideCrew::End(bool bWon)
 	{
 		// The glass goes first, then everything that was in there, and the sea takes it.
 		Rumble = 1.f;
-		StripFx::Explode(this, Tank + TideUp * 1100., 2.4f);
+		Flood = 0.f;
+		AFxStrips::Play(this, FStrip("Foam_Pop", Tank + TideUp * 700., 6.f));
+		Round->Effects->Burst(Tank + TideUp * 900., 60, 6.f, FLinearColor(.55f, .85f, 1.f), FLinearColor::White, .3f, 1500.f);
 		for (int32 i = 0; i < 16; ++i) Laters.Add({ .1f + i * .11f, [this, Tank, i]
 		{
 			const float A = i * 2.4f, Far = 300.f + i * 130.f;
 			const FVector Where = Tank + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Far;
 			Round->Effects->Splash(Where + TideUp * 90., 2.6f, EFxLook::Water, FVector(FMath::Cos(A), FMath::Sin(A), 0) * 900.);
 			AFxStrips::Play(this, FStrip("Foam_Pop", Where, 2.4f));
-			if (i % 4 == 0) { AFxStrips::Play(this, FStrip("Shock_Ring", Tank + TideUp * 60., 1.6f + i * .22f)); Rumble = FMath::Max(Rumble, .6f); }
+			if (i % 4 == 0) Rumble = FMath::Max(Rumble, .6f);
 		} });
 		return;
 	}
@@ -741,7 +743,7 @@ void ATideCrew::ShowCues(float Dt)
 			if (E.Total > .5f) Beacons.Add({ At(E.To), 0.f, .7f, 300.f, FLinearColor(1.f, .85f, .35f) }); // a hero learned something
 			break;
 		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
-		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { AFxStrips::Play(this, FStrip("Shock_Ring", Where + TideUp * 30., .8f)); Round->Effects->Burst(Where + TideUp * 60., 14, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
+		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
 		case Tide::Cue::Opened:
 			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(1.f, .8f, .3f) });
 			Fx.Confetti(At(E.To) + TideUp * 500., 34);
@@ -858,6 +860,22 @@ void ATideCrew::ShowTrick(const Tide::Effect& E, const Tide::Structure* By)
 void ATideCrew::DrawCues(float Dt)
 {
 	AFxField& Fx = *Round->Effects;
+	if (Flood >= 0.f && (Flood += Dt) < 2.4f)
+	{
+		// Everything that was in the tank runs down the island.
+		const FVector Tank = Round->WaterTank->GetActorLocation();
+		const float Far = 500.f + 3300.f * (1.f - FMath::Exp(-1.1f * Flood));
+		for (int32 i = 0; i < 9; ++i)
+		{
+			FFxWave W;
+			W.Yaw = i * 40.f + 12.f; W.At = Tank + FRotator(0, W.Yaw, 0).Vector() * Far;
+			const Tide::Point End = Match->Road.Nodes.back(), P{ End.X + float(W.At.Y - Tank.Y) / Unit, End.Y - float(W.At.X - Tank.X) / Unit };
+			W.At.Z = Tide::Inland(Match->Map, P) > 0 ? At(P).Z : 0.;
+			W.Size = 1.5f + .9f * Flood; W.Rise = FMath::Clamp(FMath::Min(Flood * 5.f, (2.4f - Flood) * 1.4f), 0.f, 1.f);
+			Fx.Wave(W);
+		}
+	}
+	else if (Flood >= 2.4f) Flood = -1.f;
 	for (int32 i = Tosses.Num() - 1; i >= 0; --i)
 	{
 		FToss& T = Tosses[i];

@@ -139,7 +139,7 @@ void FTideBoard::Keep()
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1]);
 	// Last the day it belongs to, the souvenirs and whether the life ring is gone.
-	Kept += FString::Printf(TEXT("|%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0);
+	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0,int(Game.Taken));
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("Game"),Kept);
 	Shelved.Save(Data);
@@ -170,11 +170,13 @@ bool FTideBoard::Resume()
 	const auto N = [&Bits](int I) { return FCString::Atoi(*Bits[I]); };
 	TArray<FString> Extra;
 	Bits.Last().ParseIntoArray(Extra,TEXT(","));
-	const bool bExtra = Extra.Num() == 3 || Extra.Num() == 4;
+	const bool bExtra = Extra.Num() == 5;
 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
 	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
-	bHelped = Extra.Num() == 4 && FCString::Atoi(*Extra[3]) != 0;
+	bHelped = bExtra && FCString::Atoi(*Extra[3]) != 0;
 	Game.Spent = bExtra && FCString::Atoi(*Extra[2]) != 0;
+	Game.Taken = bExtra ? unsigned(FCString::Atoi(*Extra[4])) & ((1u << Tide::Prizes)-1) : 0;
+	if (Game.Won(Tide::Prize::Lives)) Game.Full += 6;
 	for (int I = 10; I < Bits.Num(); ++I)
 	{
 		TArray<FString> Of;
@@ -205,6 +207,7 @@ bool FTideBoard::Resume()
 	}
 	Game.Wave = FMath::Max(N(2),0); Game.Life = FMath::Clamp(N(3),1,Game.Full); Game.Coins = N(4); Game.Popped = N(5); Game.Charge = N(6); Game.Endless = N(7) != 0;
 	Game.Effects.clear();
+	Game.Deal(); // left while choosing
 	return true;
 }
 
@@ -411,7 +414,9 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Lost.Len() ? "Retry" : "Again"); // the page is there now
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
 	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
-	if (Game.Finished() || bPaused) return;
+	if (!Game.Choosing()) Dealt = 0;
+	else if ((Dealt += Dt) <= Dt) { Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
+	if (Game.Finished() || bPaused || Game.Choosing()) return;
 	Introduce(Dt);
 	bool bSaves = false;
 	for (const auto& T : Game.Towers) bSaves |= T.Goal[0] || T.Goal[1];
@@ -521,7 +526,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	{
 		const Tide::Match Was = Game;
 		const int I = Game.Fuse(Selected,Here);
-		if (I < 0) { Tell(!Game.Afford(Tide::MergeCost) ? FString::Printf(TEXT("Merging costs %d XP"),Tide::MergeCost) : FString(TEXT("Pick a glowing partner"))); return; }
+		if (I < 0) { Tell(!Game.Afford(Game.Glue()) ? FString::Printf(TEXT("Merging costs %d XP"),Game.Glue()) : FString(TEXT("Pick a glowing partner"))); return; }
 		Remember(Was); Selected = I; bMerge = false;
 		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); M.Sound(TEXT("unlock_new")); Keep();
 	}
@@ -609,6 +614,12 @@ void FTideBoard::Back(SMenuScreens& M)
 
 bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 {
+	if (!bSetup && Game.Choosing() && Key != EKeys::Escape)
+	{
+		static const FKey Three[] = { EKeys::One, EKeys::Two, EKeys::Three };
+		for (int I = 0; I < 3; ++I) if (Key == Three[I]) { TakePrize(M,I); return true; }
+		return false; // the menu goes through the cards
+	}
 	if (!bSetup && WheelKey(M,Key)) return true;
 	// The right button sends the driver, unless there is something to put away first.
 	if (Key == EKeys::RightMouseButton && Eye && !bSetup && !bRules && !Game.Finished() && Tool < 0 && !bMerge && Game.Hired() >= 0) { Send(M,Eye->Under(M.MouseAt)); return true; }
@@ -683,7 +694,9 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Action(TEXT("Explain every rider again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
 	P.Action(TEXT("Drop a crate from the sky"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Drop(); });
-	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = 30; });
+	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = B->Game.SeaAt(); });
+	P.Action(TEXT("Pick a prize now"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Deal(true); });
+	P.Action(TEXT("Give all prizes back"),[] { if (auto* B = Live) { B->Game.Taken = 0; for (int& I : B->Game.Three) I = -1; } });
 	ShelfTuning(P);
 }
 static FTunePageMaker TidePage(TEXT("Tower Defense"), 72, FTideBoard::Tuning);

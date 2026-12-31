@@ -103,6 +103,8 @@ private:
 	/** Fireworks over the tank, or all of its water at once. */
 	void End(bool bWon);
 	bool bEnded = false;
+	/** Seconds since the tank burst, for the waves that run away from it. Below zero is not at all. */
+	float Flood = -1.f;
 	FPropArt Props;
 	bool bProps = false;
 	TArray<FPropMemo> Memos;

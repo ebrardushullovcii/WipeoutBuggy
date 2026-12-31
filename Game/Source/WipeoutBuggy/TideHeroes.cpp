@@ -153,7 +153,7 @@ namespace Tide
 	/** Crates fall, wait and go, and open for a car that comes past. */
 	void Match::Unpack(float Dt)
 	{
-		if (State == Phase::Running && Due >= 0 && (Due -= Dt) < 0) Drop();
+		if (State == Phase::Running && Due >= 0 && (Due -= Dt) < 0) { Drop(); Due = --Falls > 0 ? 9.f : -1.f; }
 		const int H = Hired();
 		for (Parcel& X : Parcels)
 		{
@@ -165,7 +165,7 @@ namespace Tide
 			float Much = 0;
 			if (X.What == Treat::Coins) { Much = std::round((35 + 4*Wave) * Pay() * Tune.Parcels); Coins += int(Much); }
 			else if (X.What == Treat::Hurry) { Much = 8*Tune.Parcels; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
-			else { Much = std::round(10*Tune.Parcels); Charge = std::min(30,Charge+int(Much)); }
+			else { Much = std::round(10*Tune.Parcels); Charge = std::min(SeaAt(),Charge+int(Much)); }
 			EffectAt(Cue::Opened,X.Pos,X.Pos,int(X.What),.8f,Much);
 		}
 		Parcels.erase(std::remove_if(Parcels.begin(),Parcels.end(),[](const Parcel& X){ return X.Left <= 0; }),Parcels.end());
@@ -178,7 +178,7 @@ namespace Tide
 	{
 		if (T.Asleep > 0) { T.Pace = 0; return; }
 		T.Bump -= Dt;
-		if (!T.bBoost || !T.bWheel) T.Fuel = std::min(1.f,T.Fuel + Dt/9);
+		if (!T.bBoost || !T.bWheel) T.Fuel = std::min(1.f,T.Fuel + Dt/(Won(Prize::Bumper) ? 4.5f : 9.f));
 		if (T.bWheel)
 		{
 			const bool bFast = T.bBoost && T.Fuel > 0;
@@ -245,7 +245,7 @@ namespace Tide
 		{
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
-			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
+			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
 			U.Floats = false; // and the swim ring flies off
 			Push(U,34*Fast);
 			EffectAt(Cue::Ram,T.Pos,U.Pos,U.Type,.25f,Fast);

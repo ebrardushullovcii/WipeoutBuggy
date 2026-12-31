@@ -131,6 +131,10 @@ struct FTideBoard
 	const Tide::Parcel* Crate(Tide::Point P) const;
 	/** Has opened a crate before in this game, and needs no more help with them. */
 	bool bUnpacked = false;
+	/** The three prizes after every fifth wave, and how long they have been on the table. */
+	void Prizes(SMenuScreens& M, Sign::FPainter& P);
+	void TakePrize(SMenuScreens& M, int Which);
+	float Dealt = 0;
 	/** Who was at the wheel last. */
 	int Driver = 0;
 	/** How many the car has hit in one go, and how long ago the last one was. */

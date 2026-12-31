@@ -232,6 +232,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		FTideBoard* D = Board();
 		if (!D || D->bSetup || D->Game.Finished() || Typing.Num()) return;
 		const Tide::Match& G = D->Game;
+		if (G.Choosing()) { if (D->Dealt > .6f) Press(G.Wave % 2 ? EKeys::Two : EKeys::Enter); return; } // with a digit, or the card that has the focus
 		if (D->Speed < 3) { Press(EKeys::Tab); return; }
 		const int Now = G.Built(), Want = !bWin ? 1 : G.Wave < 3 ? 3 : G.Wave < 6 ? 5 : G.Wave < 10 ? 7 : 10;
 		if (Now < Want)
@@ -260,7 +261,7 @@ void AMenuTest::FillTideGame(bool bWin)
 			}
 		}
 		if (G.State == Tide::Phase::Ready) Press(EKeys::SpaceBar);
-		else if (G.Charge >= 30 && G.Pack.size() > 6) Press(EKeys::F);
+		else if (G.Charge >= G.SeaAt() && G.Pack.size() > 6) Press(EKeys::F);
 	};
 	const auto During = [Board](int Wave, float Seconds) { return TFunction<bool()>([Board, Wave, Seconds]
 	{
@@ -482,11 +483,13 @@ void AMenuTest::FillTideFilm()
 			Stops = {
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.f, Crew(8, 0, 1, 1.f), Yes, false },
-				{ TEXT("noon"), 200.f, Late(1), Pass(40), true, true },
-				{ TEXT("later"), 200.f, Late(12), Pass(45), true, true },
-				{ TEXT("evening"), 200.f, Late(20), Pass(45), true, true },
+				{ TEXT("noon"), 400.f, Late(1), Pass(40), true, true },
+				{ TEXT("later"), 400.f, Late(12), Pass(45), true, true },
+				{ TEXT("evening"), 400.f, Late(20), Pass(45), true, true },
 				{ TEXT("won"), 200.f, Over(true), At(-2.8f), true, true }, { TEXT("rockets"), 200.f, [] {}, At(-1.9f), true, true }, { TEXT("more"), 200.f, [] {}, At(-1.f), true, true }, { TEXT("page"), 200.f, [] {}, At(1.6f), true, true },
 				{ TEXT("again"), 200.f, Late(12), Pass(45), false, true },
+				{ TEXT("prizes"), 200.f, [Board, Seen] { *Seen = 0; if (auto* D = Board()) { D->Tool = D->Selected = -1; D->Game.Deal(true); } }, Pass(20), true, true },
+				{ TEXT("prize"), 200.f, [this, Seen] { *Seen = 0; Press(EKeys::Two); }, [Board, Seen] { return ++*Seen > 3 && Board() && Board()->Game.Prized() == 1 && !Board()->Game.Choosing(); }, true, true },
 				{ TEXT("lost"), 200.f, Over(false), At(-3.8f), true, true }, { TEXT("flood"), 200.f, [] {}, At(-3.f), true, true }, { TEXT("drained"), 200.f, [] {}, At(-1.4f), true, true }
 			};
 			return;

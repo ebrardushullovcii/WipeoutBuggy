@@ -89,6 +89,11 @@ namespace Tide
 	struct Souvenir { const char *Name, *Art, *Line; int Stars; };
 	constexpr int Souvenirs = 12;
 	extern const Souvenir Shelf[Souvenirs];
+	// After every fifth wave the player picks one of three, for the rest of the game.
+	enum class Prize { Arms, Overtime, Heavy, Bumper, Tips, Lives, Frost, Sea, Crates, Bosses, Glue, Sale };
+	struct Reward { const char *Name, *Art, *Line; };
+	constexpr int Prizes = 12, PrizeEvery = 5;
+	extern const Reward Rewards[Prizes];
 	/** One bit for each souvenir that many stars have earned. */
 	unsigned Earned(int Stars);
 	/** The same game for everybody on one day. Day counts from any fixed date. */
@@ -232,6 +237,18 @@ namespace Tide
 		unsigned Banned = 0;
 		void Begin(int Which, int Difficulty, int Special = 0, unsigned Seed = 77);
 		const Twist& Rule() const { return Twists[Play]; }
+		/** The prizes taken so far, one bit each, and the three to pick from right now, or -1. */
+		unsigned Taken = 0;
+		int Three[3] = { -1, -1, -1 };
+		bool Won(Prize P) const { return (Taken >> int(P) & 1) != 0; }
+		bool Choosing() const { return Three[0] >= 0; }
+		int Prized() const { int N = 0; for (int I = 0; I < Prizes; ++I) N += Taken >> I & 1; return N; }
+		/** Puts three on the table when one is owed. The same three for everybody in the same game. */
+		bool Deal(bool bGift = false);
+		bool Take(int Which);
+		/** What the Backwash and merging need in this game. */
+		int SeaAt() const { return Won(Prize::Sea) ? 20 : 30; }
+		int Glue() const { return Won(Prize::Glue) ? MergeCost/2 : MergeCost; }
 		bool Owns(Gift G) const { return (Tune.Gifts >> int(G) & 1) != 0; }
 		/** Somebody in the next wave whom no tower here can hit yet, or -1. */
 		int Blind() const;
@@ -240,7 +257,7 @@ namespace Tide
 		bool Allows(int Type) const { return !(Banned >> Type & 1); }
 		bool Crowded() const { return Rule().Most && int(Towers.size()) - (Hired() >= 0 ? 1 : 0) >= Rule().Most; }
 		/** What 1 XP is worth in this game. */
-		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay; }
+		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay * (Won(Prize::Tips) ? 1.12f : 1.f); }
 		bool Send();
 		void Advance(double Seconds);
 		Site Ground(Point P) const;
@@ -335,6 +352,8 @@ namespace Tide
 		/** Its own luck, so that crates change nothing about who comes and what towers do. */
 		unsigned Fortune = 4021;
 		float Due = -1;
+		int Falls = 0;
+		unsigned Luck = 77;
 		bool Shine(Structure& T);
 		void Teach(Structure& T, int Points);
 		float Feast = 0;

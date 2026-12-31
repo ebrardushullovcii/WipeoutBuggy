@@ -124,6 +124,44 @@ void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
 }
 
+void FTideBoard::TakePrize(SMenuScreens& M, int Which)
+{
+	if (!Game.Choosing() || Which < 0 || Which > 2 || Dealt < .35f) return; // no accident with a key still held from the fight
+	const Tide::Reward& R = Tide::Rewards[Game.Three[Which]];
+	if (!Game.Take(Which)) return;
+	Undone.Reset();
+	Play(M,TEXT("loot_choose"),3,.8f);
+	Tell(FString::Printf(TEXT("%s is yours!"),UTF8_TO_TCHAR(R.Name)));
+	Delay = FMath::Max(Delay,2.f);
+	Keep();
+}
+
+/** Five waves held: one of three things that stay for the rest of the game. */
+void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
+{
+	const float Mid = M.W*.5f;
+	P.Fill({0,0},{M.W,M.H},Hex(0x0A1E33,.62f*FMath::Min(1.f,Dealt*4)));
+	P.Text(FString::Printf(TEXT("%d waves held!"),Game.Wave),{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
+	P.Text(TEXT("Pick a prize. It stays with you for the rest of this game."),{Mid,262},EFont::ExtraBold,34,Cream,EAlign::Center,5);
+	for (int I = 0; I < 3; ++I)
+	{
+		// They come up one after the other, a little too far first.
+		const float U = FMath::Clamp((Dealt-.1f*I)*3.6f,0.f,1.f), Up = 1-FMath::Pow(1-U,3.f)*(1+2.2f*U);
+		if (U <= 0) continue;
+		const Tide::Reward& R = Tide::Rewards[Game.Three[I]];
+		const FName Id(*FString::Printf(TEXT("Prize%d"),I));
+		const FVector2f Size(440,520), At(Mid-690+I*470,350+420*(1-Up));
+		static const FKeyName Keys[] = { { TEXT("1"), TEXT("") }, { TEXT("2"), TEXT("") }, { TEXT("3"), TEXT("") } };
+		M.Button(P,Id,EPlate::Navy,At,Size,FString(),30,[this,&M,I] { TakePrize(M,I); },nullptr,true);
+		const FVector2f C = At+FVector2f(Size.X*.5f,150);
+		P.Circle(C,104,Teal,6,Ink);
+		P.Image(UTF8_TO_TCHAR(R.Art),C-FVector2f(88,88+5*FMath::Sin(Dealt*2.4f+I)),{176,176});
+		Snug(P,UTF8_TO_TCHAR(R.Name),At+FVector2f(Size.X*.5f,276),Size.X-50,EFont::Sign,46,Mustard,EAlign::Center);
+		P.Wrapped(UTF8_TO_TCHAR(R.Line),At+FVector2f(36,350),Size.X-72,EFont::Bold,31,Cream,1.1f,EAlign::Center);
+		if (!bTouch && !P.bPad) P.Text(Keys[I].Key,At+FVector2f(34,22),EFont::Black,38,Cream);
+	}
+}
+
 /** Below the start button: somebody comes whom nothing here can hit, and what to build. A tap picks that tower. */
 /** Every boss has a sound of their own, and a big sign with their name while they come out of the sea. */
 static void Announce(const FTideBoard& B, TFunctionRef<void(const TCHAR*)> Say, const FPainter& P, float X)
