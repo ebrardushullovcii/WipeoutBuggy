@@ -168,7 +168,7 @@ struct FTideScene : FTideEye
 			if (A.Hurry > 0) P.Line(Round(A.Pos, 45 + 3 * FMath::Sin(G.Time * 14)), Mustard, 6);
 			if (A.Loud > 0) P.Line(Round(A.Pos, 54 + 3 * FMath::Sin(G.Time * 11)), Purple, 5);
 			const float Kick = FMath::Max(A.Kick, 0.f);
-			if (!Stand(P, Of(A), A.Pos, A.Asleep > 0 ? FLinearColor(.4f, .44f, .6f) : FLinearColor::White, A.Merge >= 0 ? 1.32f : 1.f, 1 + Kick * .3f + .008f * FMath::Sin(G.Time * 3 + X.Index))) P.Circle(Spot(A.Pos), 30, Mustard, 4, Ink);
+			if (!Stand(P, Of(A), A.Pos, A.Asleep > 0 ? FLinearColor(.4f, .44f, .6f) : FLinearColor::White, A.Merge >= 0 ? 1.18f : 1.f, 1 + Kick * .3f + .008f * FMath::Sin(G.Time * 3 + X.Index))) P.Circle(Spot(A.Pos), 30, Mustard, 4, Ink);
 			break;
 		}
 		case 2: Rider(P, G, G.Pack[X.Index]); break;
