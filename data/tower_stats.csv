@@ -122,7 +122,7 @@ GiantFan_Tailwind_5_Damage,GiantFan,Tailwind,5,Damage,Add,6.7
 GiantFan_Tailwind_6_FlySeconds,GiantFan,Tailwind,6,FlySeconds,Set,9
 GiantFan_Tailwind_6_FlyEvery,GiantFan,Tailwind,6,FlyEvery,Set,24
 GiantFan_Tailwind_6_FlyDamage,GiantFan,Tailwind,6,FlyDamage,Set,2
-GiantFan_Tailwind_6_Damage,GiantFan,Tailwind,6,Damage,Add,11.7
+GiantFan_Tailwind_6_Damage,GiantFan,Tailwind,6,Damage,Add,320
 LightningTower_Base_0_Damage,LightningTower,Base,0,Damage,Set,2.6
 LightningTower_Base_0_Interval,LightningTower,Base,0,Interval,Set,2
 LightningTower_Base_0_Range,LightningTower,Base,0,Range,Set,34
