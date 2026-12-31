@@ -33,6 +33,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
 	case EMenu::Settings: PhoneSheet(820, 1400); break;
 	case EMenu::Result: PhoneSheet(Last.bWon && !(Round && Round->IsEndless()) ? 1070 : 940, 1500); break;
+	case EMenu::Book: PhoneSheet(970, 1890); break;
 	case EMenu::Hard: PhoneSheet(1000, 1760); break;
 	case EMenu::Meet: PhoneSheet(900, 1500); break;
 	default: PhoneSheet(1080, 1920); break;
