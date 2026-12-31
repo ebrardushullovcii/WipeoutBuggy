@@ -44,6 +44,16 @@ public:
 	virtual void Tick(const FGeometry& Geo, const double Time, const float Dt) override;
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
 
+	/** A tower is in the hand and a finger may move it. */
+	bool Placing() const;
+	/** Moves it to just above this finger. It snaps to good places close by. */
+	void PlaceFinger(FVector2f Pixels);
+	/** Where it stood before a second finger came: that one only wants to zoom. */
+	void KeepPlace(bool bBack);
+	/** A finger went down on a card, the tick or another sign, and not on the island. */
+	bool OnSign(FVector2f Pixels) const;
+	/** A card was dragged onto the island: it stays in the hand, or goes back when it was let go over the cards. */
+	void LetCardStand(FVector2f Pixels);
 	/** Keys for menus. Returns true when the key was used. */
 	bool Press(const FKey& Key);
 	void Step(FVector2f Direction);
@@ -158,6 +168,8 @@ private:
 	/** Tells the signs what has changed. */
 	void Watch(float Pace);
 	void DriveCalm(const Sign::FPainter& P);
+	/** The phone's own few signs, in RoundPhone.cpp. */
+	void DrivePhone(const Sign::FPainter& P);
 	void WaveLine(const Sign::FPainter& P) const;
 	void WeaponRow(const Sign::FPainter& P) const;
 	/** A call is on the screen, like a trick or somebody's arrival. Arrows make room for it. */
@@ -288,6 +300,8 @@ private:
 	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
 	void QuickBoard(Sign::FPainter& P);
 	void Compare(Sign::FPainter& P);
+	/** The same on a phone, in BuildPhone.cpp. */
+	void PhoneCard(Sign::FPainter& P);
 	void Overview(Sign::FPainter& P);
 	void WaveBoard(const Sign::FPainter& P);
 	void Census(const Sign::FPainter& P);
@@ -419,7 +433,15 @@ private:
 	float W = 1920, H = 1080, Scale = 1, Dt = 0, HudScale = 1;
 	/** While building with fingers the whole sheet is bigger (HudScale) and begins beside the camera island, this many pixels of the big sheet from the left. */
 	float SheetX = 0.f;
+	FVector2f PlaceWas = FVector2f::ZeroVector;
 	FVector2f ToSheet(FVector2f Pixels) const;
+	/** With fingers a tower in the hand stands on a place of its own, above the thumb, until somebody taps the tick or the cross. */
+	bool bPlaced = false;
+	FVector2f PlaceAt = FVector2f::ZeroVector;
+	/** The good place it has snapped to, or INDEX_NONE. */
+	int32 PlaceOn = INDEX_NONE;
+	void ConfirmPlace();
+	void PlaceSigns(Sign::FPainter& P);
 	/** Two rows of towers. A phone is wide enough for eight in one. */
 	bool TwoRows() const;
 	/** With fingers a tower's card has the sheet for itself. */

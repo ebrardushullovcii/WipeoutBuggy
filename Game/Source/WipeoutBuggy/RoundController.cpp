@@ -178,6 +178,7 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); bPinch = bDrag = bFromTray = false;
 		return true;
 	}
+	if (Touch->IsArranging()) { Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Type == ETouchType::Began)
 	{
 		const bool bMenu = Menus && Menus->IsOpen();
@@ -185,7 +186,12 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 		if (Touched.FindRef(Index) == ETouched::Drive) return true;
 	}
 	const ETouched* Whose = Touched.Find(Index);
-	if (!Whose) return true;
+	if (!Whose)
+	{
+		// A finger that got lost while something else was going on takes the stick again.
+		if (Type != ETouchType::Ended && Touch->Finger(Index, Type, Pixels)) Touched.Add(Index, ETouched::Drive);
+		return true;
+	}
 	const ETouched To = *Whose;
 	if (Type == ETouchType::Ended) Touched.Remove(Index);
 	// Only one finger at a time chooses on a page.
@@ -204,12 +210,20 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 {
 	const float Slack = 16.f * ViewScale(); // a finger never lies quite still
 	const auto Forget = [this] { bDrag = bFromTray = false; DragType = NAME_None; };
-	if (!Round->IsBuilding()) { BuildFingers.Reset(); bPinch = false; Forget(); return; }
+	if (!Round->IsBuilding()) { BuildFingers.Reset(); bPinch = bPlacing = false; Forget(); return; }
 	if (Type == ETouchType::Began)
 	{
 		BuildFingers.Add(Index, Pixels);
-		if (BuildFingers.Num() > 1) { bPinch = true; Forget(); return; }
+		if (BuildFingers.Num() > 1) { if (bPlacing) Panel->KeepPlace(true); bPlacing = false; bPinch = true; Forget(); return; }
 		Pointer.Position = FVector2D(Pixels);
+		if (Panel->Placing() && !Panel->OnSign(Pixels))
+		{
+			// The tower in the hand comes to this finger. Only the tick builds it.
+			bPlacing = true;
+			Panel->KeepPlace(false);
+			Panel->PlaceFinger(Pixels);
+			return;
+		}
 		Panel->MouseMoved(Pixels);
 		bDrag = true; bFromTray = false; Dragged = 0.f;
 		DragType = Panel->IsMapOpen() && !Panel->Selling() ? Panel->CardUnderMouse() : NAME_None;
@@ -222,10 +236,12 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 	{
 		BuildFingers.Remove(Index);
 		if (bPinch) { bPinch = BuildFingers.Num() > 0; return; }
+		if (bPlacing) { bPlacing = false; return; }
 		if (!bDrag) return;
 		const bool bTap = Dragged < Slack, bCard = bFromTray;
 		Forget();
-		if (bCard) Panel->DropCard(Pixels);
+		if (bCard && Panel->Placing()) Panel->LetCardStand(Pixels);
+		else if (bCard) Panel->DropCard(Pixels);
 		else if (bTap) { Panel->MouseMoved(Pixels); Panel->Click(); }
 		return;
 	}
@@ -247,13 +263,17 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 		return;
 	}
 	*Was = Pixels;
+	if (bPlacing) { Panel->PlaceFinger(Pixels); return; }
 	if (bPinch || !bDrag) return;
 	const bool bStill = Dragged < Slack;
 	Dragged += By.Size();
 	if (Dragged < Slack || !Panel->IsMapOpen() || Panel->Selling()) return;
 	if (DragType.IsNone()) Panel->Drag(bStill ? Pixels - FVector2f(Pointer.Position) : By);
-	else if (!bFromTray) bFromTray = Panel->DragCard(DragType, Pixels);
-	else Panel->MouseMoved(Pixels);
+	else
+	{
+		if (!bFromTray) bFromTray = Panel->DragCard(DragType, Pixels);
+		if (bFromTray && Panel->Placing()) Panel->PlaceFinger(Pixels); else if (bFromTray) Panel->MouseMoved(Pixels);
+	}
 }
 
 bool ARoundController::InputKey(const FInputKeyEventArgs& Args)

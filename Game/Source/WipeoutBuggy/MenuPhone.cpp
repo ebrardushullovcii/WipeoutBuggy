@@ -4,6 +4,13 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "Arsenal.h"
+#include "FirstHour.h"
+#include "GameData.h"
+#include "MapActors.h"
+#include "RoundScreens.h"
+#include "TankHats.h"
+#include "Tutorial.h"
 
 using namespace Sign;
 
@@ -32,8 +39,8 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: PhoneSheet(820, 1500); break;
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
 	case EMenu::Settings: PhoneSheet(820, 1400); break;
-	case EMenu::Result: PhoneSheet(Last.bWon && !(Round && Round->IsEndless()) ? 1070 : 940, 1500); break;
-	case EMenu::Book: PhoneSheet(970, 1890); break;
+	case EMenu::Result: PhoneSheet(800, 1400); break;
+	case EMenu::Book: PhoneSheet(780, 1500); break;
 	case EMenu::Hard: PhoneSheet(1000, 1760); break;
 	case EMenu::Meet: PhoneSheet(900, 1500); break;
 	default: PhoneSheet(1080, 1920); break;
@@ -80,13 +87,14 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	if (bFingerMoved && !bAsking && ListOf.IsNone())
 	{
 		if (Page == EMenu::Map) MapScroll -= (Pixels.X - FingerWas.X) / (Unit * Fit);
-		if (Page == EMenu::Settings) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
+		if (Page == EMenu::Settings || Page == EMenu::Book) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
 	}
 	FingerWas = Pixels;
 	if (Type != ETouchType::Ended) return;
 	bFinger = false;
 	if (bFingerMoved || bGoing || !LeaveTo.IsNone() || bArriving) return;
 	MouseMoved(Pixels);
+	if (Spots.Hover(MouseAt)) Fingers::Tick();
 	Click();
 }
 
@@ -104,4 +112,116 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	Grid.Reset();
 	DriverBadge(P);
 	Button(P, "Credits", EPlate::Navy, { W - 214, H - 150 }, { 200, 84 }, TEXT("Credits"), 28, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
+}
+
+void SMenuScreens::PhoneLeaves(bool bGone)
+{
+	if (!Owner.IsValid() || !Round) return;
+	Owner->PauseForWindow(TEXT("belongs to another app"));
+	if (!bGone) return;
+	// iOS may end the game any time from here, without another word. Between waves the round is saved as it is, in a fight as it was before the wave.
+	Me().Keep();
+	if (!Round->IsOver() && !Round->FromMoment()) KeepForLater();
+	UE_LOG(LogTemp, Display, TEXT("The app went away. A round waits: %s"), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"));
+}
+
+void SMenuScreens::PhoneResult(FPainter& P)
+{
+	const float T = Now - PageAt;
+	const bool bEndless = Round->IsEndless(), bWon = Last.bWon || bEndless, bShort = Last.bShort;
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .5f * FMath::Min(T * 4.f, 1.f)));
+	const float Half = W * .5f;
+
+	// ---- what happened
+	const FVector2f At(14, 14), Size(Half - 30.f, H - 28.f), In = At + FVector2f(34, 0);
+	const float Wide = Size.X - 68.f;
+	P.Plate(bWon ? EPlate::Rivets : EPlate::Navy, At, Size);
+	const auto Line = [&](const FString& S, float Y, EFont Face, float Px, const FLinearColor& C)
+	{
+		const float K = FMath::Min(1.f, Wide / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f));
+		P.Text(S, { In.X, Y + Px * (1.f - K) * .6f }, Face, Px * K, C);
+	};
+	Line(bEndless ? TEXT("WHAT A TIDE!") : bWon ? bShort ? TEXT("TUTORIAL DONE!") : TEXT("THE TANK LIVES!") : TEXT("WIPEOUT!"), At.Y + 22, EFont::Sign, 74, bWon ? Mustard : Red);
+	const FString Hard = Round->DifficultyInfo().DisplayName;
+	Line(bEndless ? FString::Printf(TEXT("%d extra waves. Your win is safe"), Round->ExtraCleared()) : bWon ? FString::Printf(TEXT("All %d waves on %s"), Last.Waves, *Hard)
+		: FString::Printf(TEXT("%s on wave %d of %d, %s"), Round->LostByCar() ? TEXT("Your car broke") : TEXT("The tank burst"), Round->Wave(), Last.Waves, *Hard), At.Y + 124, EFont::ExtraBold, 36, Cream);
+	float Y = At.Y + 186;
+	Y += Dotted(P, { In.X, Y }, Wide, TEXT("Surfers wiped out"), Number(Last.Kills)) + 4;
+	const FWaveStory Story = Round->WholeRound();
+	if (!bWon && !Story.Worst.IsNone()) Y += Dotted(P, { In.X, Y }, Wide, TEXT("Hurt the tank most"), SRoundScreens::Many(Story.Worst)) + 4;
+	else if (!Story.Best.IsNone()) Y += Dotted(P, { In.X, Y }, Wide, TEXT("Helped you most"), Round->NameOf(Story)) + 4;
+	const float Count = FMath::Clamp((T - .3f) / .6f, 0.f, 1.f);
+	P.Text(TEXT("Garage points"), { In.X, Y + 20 }, EFont::Sign, 34);
+	P.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * Count)), { In.X + Wide - 64, Y + 6 }, EFont::Black, 60, Mustard, EAlign::Right);
+	Bolt(P, { In.X + Wide - 54, Y + 16 }, 54);
+	Y += 96;
+	if (!bShort && bWon) { StarRow(P, { In.X + Wide * .5f, Y + 4 }, 60, Pay.Stars, Pay.StarsBefore, T - .3f); Y += 112; }
+	TArray<FString> News = FTankHats::NewLines();
+	for (const FName U : Pay.Opened) News.Add(OpensText(U));
+	const int32 Fits = FMath::Max(int32((At.Y + Size.Y - 20 - Y) / 50.f), 0);
+	for (int32 i = 0; i < FMath::Min(News.Num(), Fits); ++i, Y += 50)
+	{
+		const bool bRest = i == Fits - 1 && News.Num() > Fits;
+		const FString S = bRest ? FString::Printf(TEXT("And %d more new things"), News.Num() - i) : News[i];
+		P.Star({ In.X + 18, Y + 22 }, 17, Mustard);
+		const float K = FMath::Min(1.f, (Wide - 50) / FMath::Max(Measure(S, Font(EFont::ExtraBold, 33)).X, 1.f));
+		P.Text(S, { In.X + 48, Y }, EFont::ExtraBold, 33 * K, Mustard);
+	}
+	if (!ResultReady()) return;
+
+	// ---- what comes next, the biggest first
+	struct FChoice { FName Id; EPlate Kind; FString Text, Under; TFunction<void()> Act; };
+	TArray<FChoice> All;
+	const FName Here = Round->MapName();
+	const auto Again = [this] { if (Last.bShort) StartTutorial(); else StartRound(); };
+	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
+	const FString Shop = Me().CanAfford(Pick.Car) > 0 && Offer.Level ? FString::Printf(TEXT("You can afford %s %d"), *FSpelled::Of(Offer.Part), Offer.Level) : FString();
+	if (bShort)
+	{
+		const FMenuPick& Own = Me().Loadout();
+		All.Add({ "First", EPlate::Mustard, TEXT("Play ") + MapInWords(Own.Map), FGameData::Get().LevelName(Own.Difficulty), [this] { StartOwnRound(); } });
+		All.Add({ "Second", EPlate::Teal, TEXT("All maps"), FString(), [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = NAME_None; Sound(TEXT("ui_click"), 3); Open(EMenu::Map); } });
+	}
+	else if (bWon)
+	{
+		// The map after this one: its race first, and once that is won the map itself.
+		FName Race, Map;
+		for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
+		{
+			const FName To = R.Name("Unlocks");
+			if (R.Name("Kind") != "Race" || R.Name("OpensWith") != Here) continue;
+			if (Me().CanUse("Map", To)) { if (Map.IsNone()) Map = To; }
+			else if (Race.IsNone() && FMenuHooks::Races(To) && Me().IsRaceOpen(To)) Race = To;
+		}
+		if (!Race.IsNone()) All.Add({ "First", EPlate::Mustard, TEXT("Next map"), TEXT("Race to ") + MapInWords(Race), [this, Race] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Race); } });
+		else if (!Map.IsNone()) All.Add({ "First", EPlate::Mustard, TEXT("Next map"), MapTitle(Map), [this, Map] { PickMap(Map); ShowMap(Map); StartRound(); } });
+		All.Add({ All.Num() ? FName("Second") : FName("First"), All.Num() ? EPlate::Teal : EPlate::Mustard, TEXT("Again"), TEXT("A new round on ") + Hard, Again });
+		if (!bEndless) All.Add({ "Endless", EPlate::Navy, TEXT("Go on in Endless"), TEXT("Keep everything, your win is safe"), [this] { Stay(); } });
+	}
+	else
+	{
+		All.Add({ "First", EPlate::Mustard, TEXT("Again"), TEXT("A new round on ") + Hard, Again });
+		if (Last.Difficulty != "Easy") All.Add({ "Easy", EPlate::Teal, TEXT("Try it on Easy"), FString(), [this] { Pick.Difficulty = "Easy"; StartRound(); } });
+		All.Add({ "Second", EPlate::Navy, TEXT("Change towers"), FString(), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); } });
+	}
+	const float X = Half + 4.f, ButtonWide = W - X - 14.f, LowRow = 112.f, Step = FMath::Min((H - 28.f - LowRow - 14.f) / FMath::Max(All.Num(), 1), 214.f);
+	for (int32 i = 0; i < All.Num(); ++i)
+	{
+		const FChoice& C = All[i];
+		const FVector2f B(X, 14 + i * Step), Box(ButtonWide, Step - 14);
+		const FLinearColor Color = C.Kind == EPlate::Mustard ? Ink : Cream;
+		const float Px = i ? 50.f : 66.f;
+		Button(P, C.Id, C.Kind, B, Box, FString(), 40, C.Act, nullptr, true);
+		const float K = FMath::Min(1.f, (ButtonWide - 60) / FMath::Max(Measure(C.Text, Font(EFont::Sign, Px)).X, 1.f)), Mid = Box.Y * .5f - (C.Under.IsEmpty() ? 0.f : 20.f);
+		P.Text(C.Text, B + FVector2f(ButtonWide * .5f, Mid - Px * K * .7f), EFont::Sign, Px * K, Color, EAlign::Center);
+		if (!C.Under.IsEmpty())
+		{
+			const float U = FMath::Min(34.f, 34.f * (ButtonWide - 60) / FMath::Max(Measure(C.Under, Font(EFont::ExtraBold, 34)).X, 1.f));
+			P.Text(C.Under, B + FVector2f(ButtonWide * .5f, Mid + Px * K * .5f), EFont::ExtraBold, U, Color, EAlign::Center);
+		}
+	}
+	const FVector2f Low(X, H - 14 - LowRow);
+	const float Piece = (ButtonWide - 14.f) * .5f;
+	Button(P, "Home", EPlate::Cream, Low, { Piece, LowRow }, TEXT("Main menu"), 36, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, nullptr, true);
+	Button(P, "Third", Shop.IsEmpty() ? EPlate::Navy : EPlate::Teal, Low + FVector2f(Piece + 14, 0), { Piece, LowRow }, TEXT("Garage"), 40, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, nullptr, true);
 }

@@ -140,6 +140,11 @@ private:
 	void PhoneSettings(Sign::FPainter& P);
 	void PhoneRide(Sign::FPainter& P);
 	void PhoneGarage(Sign::FPainter& P);
+	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
+	void PhoneResult(Sign::FPainter& P);
+	/** A call, another app, or the phone goes to sleep: the round stands still, and what can wait is in its file before the phone may close the game. */
+	void PhoneLeaves(bool bGone);
+	FDelegateHandle Deactivates, Leaves;
 	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
 	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
 	TOptional<FGrid> Grid;
