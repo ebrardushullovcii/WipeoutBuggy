@@ -1,8 +1,8 @@
 // The endless land of the Road Trip: every land has the ground of the map it comes from, and where two meet they mix in ragged patches.
 // build_trip.py puts the maps' own recipes where the lines with "recipe" are, so a change to a map's ground reaches the trip too.
 // Pos, Eye: world, cm. N: vertex normal. Dye: painted colour in linear light. Own: the paint's alpha, wet ground at a shore, or sand (1) and rock (0) in the desert.
-// Piste: metres to the middle of the nearest piste, and how far inside the corn a place is. Share: how much desert, moon. More: snow, deck. Air: metres inside a swimming pool, and how much airport.
-// Belts: m/s. Detail: 0 leaves only the soft paint. PixelZ: distance, cm.
+// Piste: metres to the middle of the nearest piste or dirt road, 90 where there is none, and how far inside the corn a place is. Share: how much desert, moon. More: snow, deck. Air: metres inside a swimming pool, and how much airport.
+// Belts: m/s. Detail: 0 leaves only the soft paint. Roads: 0 hides the dirt roads. PixelZ: distance, cm.
 struct FTrip
 {
 	// How much of a pixel of W metres lies inside, X less than 0
@@ -28,6 +28,12 @@ float Rest = saturate(1 - dot(Has, 1));
 	float Sum = max(dot(Has, 1) + Left, .001);
 	Has /= Sum; Rest = Left / Sum;
 }
+// ---- Dirt roads, 9 m wide with a crumbly edge. Two ruts where wheels ran, and a strip between them where they didn't.
+float Off = abs(Piste.x), Crumbs = (Close4.r - .5) * 1.5 + (Broad.r - .5) * 1.6;
+float OnRoad = (1 - smoothstep(-.35, .35 + Px1, Off - 4.4 + Crumbs)) * saturate(Roads) * step(Off, 20);
+float Ruts = (1 - smoothstep(.28, .75 + Px1, abs(Off - 1.55 + (Broad.g - .5) * .5))) * OnRoad;
+float Berm = (1 - smoothstep(.1, .8 + Px1, abs(Off - 4.75 + Crumbs))) * saturate(Roads) * step(Off, 20);
+float Gravel = smoothstep(.56, .68, Trip.At(Noise, NoiseSampler, Q, 5.1).g) * OnRoad * saturate(1.5 - Px1 * 8);
 float3 Color = 0, Tilted = 0, Shine = 0;
 float Dull = 0;
 
@@ -83,6 +89,17 @@ float Dull = 0;
 			Bend = lerp(Bend, 0, OnBelt * .8);
 		}
 	}
+	// The road. The sea washes it away, and it ends where the airport or the corn begins.
+	{
+		float On = (1 - smoothstep(.25, .6, Own)) * (1 - smoothstep(.2, .5, Air.y)) * (1 - Trip.In(-Corn, 1));
+		float3 Dirt = lerp(float3(.44, .20, .078), float3(.60, .335, .155), saturate(Close4.g * 1.6 - .3));
+		Dirt = lerp(Dirt, float3(.245, .092, .036), Ruts * .8);
+		Dirt = lerp(Dirt, float3(.70, .52, .33), Gravel * .6);
+		C = lerp(C, Dirt, OnRoad * On * .94);
+		C = lerp(C, C * .62, Berm * On * (1 - OnRoad) * .8);
+		R = lerp(R, .86, OnRoad * On);
+		Bend *= 1 + OnRoad * On;
+	}
 	C *= lerp(1, Shade.x * Shade.y, Mottle);
 	float Damp = saturate(Own) * (1 - smoothstep(.4, .6, Air.y));
 	C *= lerp(1, .55, Damp); R = lerp(R, .24, Damp * Damp);
@@ -92,6 +109,9 @@ float Dull = 0;
 {
 	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail, Cracks = Detail, Layers = Detail;
 	//recipe desert_ground.hlsl
+	Look = lerp(Look, lerp(float3(.66, .36, .165), float3(.36, .135, .052), saturate(Ruts * .85 + (Close4.g - .5) * .5)), OnRoad * .82);
+	Look = lerp(Look, float3(.78, .56, .36), Gravel * .5);
+	Look *= 1 - Berm * (1 - OnRoad) * .35;
 	Color += Look * Has.x; Dull += .86 * Has.x; Tilted += Normal * Has.x;
 }
 [branch] if (Has.y > .001)
@@ -100,6 +120,14 @@ float Dull = 0;
 	const float2 Lines = float2(1000, -999), Spots = float2(1000, -999), Ramp = 1e6;
 	const float4 EyeA = float4(1e6, 1e6, 1, 0), EyeB = EyeA, Grin = EyeA, ToothA = EyeA, ToothB = EyeA, ToothC = EyeA;
 	//recipe moon_ground.hlsl
+	// On the moon it's the track of a rover: two wide belts of tread, and dust thrown to the sides.
+	{
+		float Belt = (1 - smoothstep(.55, .7 + Px1, abs(Off - 1.9))) * saturate(Roads);
+		float Tread = lerp(.5, smoothstep(.3, .6, abs(frac(dot(Q, float2(.8, .6)) / .9 + Off * .35) - .5) * 2), saturate(1.4 - Px1 * 4));
+		Look = lerp(Look, Look * 1.22 + .02, OnRoad * .55);
+		Look = lerp(Look, Look * lerp(.38, .72, Tread), Belt * .9);
+		Look *= 1 - Berm * .25;
+	}
 	Color += Look * Has.y; Dull += .62 * Has.y; Tilted += Normal * Has.y;
 }
 [branch] if (Has.z > .001)

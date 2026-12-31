@@ -128,6 +128,13 @@ public:
 	/** Metres to the middle of the nearest groomed run. */
 	float RedGround(double X, double Y) const;
 	double PisteAt(double X, double Y) const;
+	/** The same runs are dirt roads in the other lands that have room for one. So a road goes on from land to land. */
+	static bool HasRoad(const FLandZone& Z) { return Z.Pattern == ELandPattern::Plain || Z.Pattern == ELandPattern::Strata || Z.Pattern == ELandPattern::Pistes; }
+	/** Metres to the middle of the nearest road, with a sign for its two sides. 90 where there is none. */
+	double RoadAt(const FVector2D& At) const { return HasRoad(ZoneAt(At)) ? PisteAt(At.X / 100., At.Y / 100.) : 90.; }
+	/** Moves a place so that it lies this many metres beside the middle of the nearest road, and says which way the road goes there. False if none is near. */
+	bool ToRoad(FVector2D& At, double Beside, float& Yaw) const;
+	static constexpr float RoadWide = 9.f;
 	/** How far inside a swimming pool of the ship's deck a place is. Below 0 it's outside. This one is in metres. */
 	double DeckPool(double X, double Y) const;
 	/** Where the middle of a patch is, in cm. The start's own patch has its sight beside the start instead. */

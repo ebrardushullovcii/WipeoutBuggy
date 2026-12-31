@@ -144,7 +144,7 @@ namespace TripGround
 		TStrongObjectPtr<UMaterialInstanceDynamic> Own, Water;
 		FVector SunWas = FVector::ZeroVector;
 		FTripLight Light;
-		float Belts = -1.f, Detail = -1.f;
+		float Belts = -1.f, Detail = -1.f, Roads = -1.f;
 		bool bWasWater = true;
 		TSharedPtr<const FLandScenery> Things;
 		/** The pieces of every model, and what has to be taken off a place so that the first one stands on it in its middle. */
@@ -260,9 +260,14 @@ namespace TripGround
 				if (Distance(Pair.Key, Center) > 1) continue;
 				for (const FLandThing& T : Pair.Value.Things)
 				{
-					if (Things->Models()[T.Model].Kind != FLandModel::EKind::Big || Things->Models()[T.Model].Solid <= 0.f) continue;
-					if (Used == Pillars.Num()) Pillars.Add(MakePillar());
-					Hard.Add(Raise(Pillars[Used++], T, Origin(Pair.Key) + T.At));
+					const FLandModel& M = Things->Models()[T.Model];
+					if (M.Kind != FLandModel::EKind::Big || M.Solid <= 0.f) continue;
+					const FVector Post = FRotator(0., T.Yaw, 0.).RotateVector(FVector(M.PostX, M.PostY, 0.) * 100.);
+					for (int32 Side = Post.IsZero() ? 1 : 0; Side < 2; ++Side)
+					{
+						if (Used == Pillars.Num()) Pillars.Add(MakePillar());
+						Hard.Add(Raise(Pillars[Used++], T, Origin(Pair.Key) + T.At + Post * (Side ? 1. : -1.)));
+					}
 				}
 			}
 			for (int32 i = Used; i < Pillars.Num(); ++i) Pillars[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -418,7 +423,7 @@ namespace TripGround
 						Wide = FMath::Max(Wide, B.GetExtent().Size2D() * .7 * T.Scale); High = FMath::Max(High, B.GetSize().Z * T.Scale);
 					}
 					// What stands in the first half of the way fills the picture, even beside the car.
-					if (Along < .55 && FVector2D(S).Size() < Way * .6 + Wide) Wide += Way * .16;
+					if (High > 350. && Along < .7 && FVector2D(S).Size() < Way * .75 + Wide) Wide += Way * .3;
 					// A crown or a parasol hides the car, a thin trunk below it doesn't.
 					if (Up > High + 60. || Off > (Up > High * .55 ? Wide + 110. : FMath::Min(Wide, 60.) + 40.)) continue;
 					FShy* Known = Shy.FindByPredicate([&](const FShy& F) { return F.Tile == K && F.Slot == i; });
@@ -622,10 +627,11 @@ namespace TripGround
 		{
 			if (Sky.IsValid()) Sky->SetActorLocation(Car);
 			Light.Follow(Car, Owner.GetWorld()->GetDeltaSeconds());
-			if (Own.Get() && (Belts != TripSettings::Belts || Detail != TripSettings::GroundDetail))
+			if (Own.Get() && (Belts != TripSettings::Belts || Detail != TripSettings::GroundDetail || Roads != TripSettings::Roads))
 			{
 				Own->SetScalarParameterValue("Belts", Belts = TripSettings::Belts);
 				Own->SetScalarParameterValue("Detail", Detail = TripSettings::GroundDetail);
+				Own->SetScalarParameterValue("Roads", Roads = TripSettings::Roads);
 			}
 			if (Water.Get() && !SunWas.Equals(Light.SunDir(), .002))
 			{

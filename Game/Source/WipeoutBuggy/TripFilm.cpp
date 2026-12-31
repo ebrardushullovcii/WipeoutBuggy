@@ -14,6 +14,9 @@
 #include "Misc/Paths.h"
 #include "RoadTrip.h"
 #include "SignKit.h"
+#include "UnrealClient.h"
+#include "TripGround.h"
+#include "TripScenery.h"
 #include "TripSettings.h"
 #include "TripTips.h"
 
@@ -21,8 +24,21 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 {
 	const TCHAR* Line = FCommandLine::Get();
 	FString Path, Encoder, Only;
-	if (!FParse::Value(Line, TEXT("TripFilm="), Path)) return {};
 	auto Film = MakeShared<FTripFilm>();
+	if (FParse::Value(Line, TEXT("TripWhole="), Film->Folder))
+	{
+		FParse::Value(Line, TEXT("WholeEvery="), Film->Every);
+		Film->bHeals = FParse::Param(Line, TEXT("WholeHeals"));
+		FTripTips::bOn = false;
+		return Film;
+	}
+	if (FParse::Value(Line, TEXT("TripPlaces="), Film->Folder))
+	{
+		Film->Sight = 0;
+		FTripTips::bOn = false;
+		return Film;
+	}
+	if (!FParse::Value(Line, TEXT("TripFilm="), Path)) return {};
 	FTripFilm* Me = &Film.Get();
 	ARoadTrip* T = &Trip;
 	Me->File = Path;
@@ -114,6 +130,7 @@ void FTripFilm::Cards(ARoadTrip& Trip, float Dt)
 void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 {
 	if (bDone) return;
+	if (!Folder.IsEmpty()) { if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
 	// The film runs on in slow motion and behind the cards, so it has a clock of its own.
 	const float Real = FApp::GetDeltaTime();
 	Sign::FilmTime = Clock += Real;
@@ -151,5 +168,67 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 	if (Trip.Loot()->IsPicking()) { bWantsCards = false; Cards(Trip, Real); return; }
 	Thinking = 0.f; Moved = 0;
 	if (!bWantsCards) Trip.Xp = FMath::Min(Trip.Xp, Trip.Need() * 7 / 10);
+	Driver.Drive(Trip, Dt);
+}
+
+void FTripFilm::Places(ARoadTrip& Trip)
+{
+	Trip.HealCar(Trip.CarMax());
+	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
+	const auto& All = Trip.Ground->Scenery().Places();
+	// The land comes in and the picture settles over several frames.
+	if (Warmed == 0)
+	{
+		while (All.IsValidIndex(Sight) && !Trip.VisitPlace(Sight)) { UE_LOG(LogTemp, Display, TEXT("PLACES: no %s near"), *All[Sight].Name.ToString()); ++Sight; }
+		if (!All.IsValidIndex(Sight)) { bDone = true; FPlatformMisc::RequestExit(false); return; }
+	}
+	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), true, false);
+	if (Warmed > 16) { Warmed = 0; ++Sight; }
+}
+
+void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
+{
+	// What the game itself costs, without drawing. Frames in which a picture is made don't count.
+	const double Now = FPlatformTime::Seconds(), Took = (Now - Last) * 1000.;
+	Last = Now;
+	const float Trips = Trip.News.ExactSeconds;
+	const bool bOver = Trip.bAtFinish || Trip.IsOver(), bCards = Trip.Loot()->IsPicking();
+	if (!Warmed && Frames++ && !bCards) { Cost += Took; if (Took > Slowest) { Slowest = Took; Worst = Trip.Crowd()->Alive(); } }
+	if (bOver) Late += FApp::GetDeltaTime();
+	const FSurfer* Boss = Trip.Crowd()->Find(Trip.BossId);
+	// Two pictures of every boss: when he has arrived, and in the middle of it.
+	if (Trip.BossId != BossSeen) { BossSeen = Trip.BossId; if (Boss) NextShot = Trips + 1.5f; }
+	const bool bDue = bOver ? Late > 2.5f && !AtEnd : Trips >= NextShot && !bCards;
+	// The picture is put together from several frames, so a few are drawn before it counts.
+	constexpr int32 Settle = 10;
+	if (bDue && !Warmed) Warmed = 1;
+	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !Warmed;
+	if (Warmed && ++Warmed == Settle)
+	{
+		const FString Name = FString::Printf(TEXT("%04d%s.png"), FMath::RoundToInt(Trips), bOver ? TEXT("-end") : Boss ? TEXT("-boss") : TEXT(""));
+		FScreenshotRequest::RequestScreenshot(Folder / Name, true, false);
+		UE_LOG(LogTemp, Display, TEXT("WHOLE: picture %s, land %d, %d here"), *Name, Trip.ZoneIndex, Trip.Crowd()->Alive());
+		if (bOver) AtEnd = 1.f;
+		NextShot = Boss && NextShot + Every > Trips + 5.f && FMath::Fmod(NextShot, 1.f) != .25f ? FMath::FloorToFloat(Trips) + 5.25f : Trips + Every;
+	}
+	else if (Warmed > Settle + 2) { Warmed = 0; Last = FPlatformTime::Seconds(); }
+	if (Trips >= NextLine || (bOver && AtEnd > 0.f && !Warmed))
+	{
+		NextLine += 10.f;
+		UE_LOG(LogTemp, Display, TEXT("WHOLE: %s %5.0f s, land %d, level %d, health %.0f%%, helped %d times, %d here, %d beaten, a frame costs %.1f ms, the slowest %.0f ms with %d here%s"), bOver ? Trip.bAtFinish ? TEXT("FINISHED") : TEXT("BROKEN") : TEXT(""), Trips, Trip.ZoneIndex, Trip.Rank,
+			Trip.CarHealth() / FMath::Max(Trip.CarMax(), 1.f) * 100.f, Healed, Trip.Crowd()->Alive(), Trip.News.Kills, Cost / FMath::Max(Frames, 1), Slowest, Worst, Boss ? *FString::Printf(TEXT(", %s has %.0f of %.0f"), *Boss->Info->Name.ToString(), Boss->Health, Boss->MaxHealth) : TEXT(""));
+		Frames = 0; Cost = Slowest = 0.;
+	}
+	if (bOver) { if (AtEnd > 0.f && !Warmed) { bDone = true; FPlatformMisc::RequestExit(false); } return; }
+	if (bHeals && Trip.CarHealth() < Trip.CarMax() * .25f) { Trip.HealCar(Trip.CarMax() * .5f); ++Healed; }
+	if (bCards)
+	{
+		if ((Thinking += FApp::GetDeltaTime()) < .5f) return;
+		Thinking = 0.f;
+		if (Trip.Upgrades().Cards(Trip).Num()) Trip.Press(EKeys::Enter); else Trip.Choose(0);
+		return;
+	}
+	Thinking = 0.f;
+	Driver.DriftEvery = 5.f;
 	Driver.Drive(Trip, Dt);
 }

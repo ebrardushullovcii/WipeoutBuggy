@@ -311,6 +311,22 @@ double FEndlessLand::PisteAt(double X, double Y) const
 	return FMath::Clamp(Here / FMath::Max(FMath::Sqrt(DX * DX + DY * DY), .004), -90., 90.);
 }
 
+bool FEndlessLand::ToRoad(FVector2D& At, double Beside, float& Yaw) const
+{
+	FVector2D P = At / 100.;
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const double Here = PisteAt(P.X, P.Y);
+		if (FMath::Abs(Here) > 45.) return false;
+		const FVector2D Up = FVector2D(PisteAt(P.X + 1., P.Y) - PisteAt(P.X - 1., P.Y), PisteAt(P.X, P.Y + 1.) - PisteAt(P.X, P.Y - 1.)).GetSafeNormal();
+		if (Up.IsNearlyZero()) return false;
+		P += Up * FMath::Clamp(Beside - Here, -30., 30.);
+		Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(Up.X, -Up.Y)));
+	}
+	At = P * 100.;
+	return FMath::Abs(PisteAt(P.X, P.Y) - Beside) < 1.5 && HasRoad(ZoneAt(At));
+}
+
 float FEndlessLand::RedGround(double X, double Y) const
 {
 	// Broad tongues of bare red rock between the sand. Both the paint and the sand's edge follow them.
@@ -326,6 +342,7 @@ FLandLook FEndlessLand::LookAt(const FLandMix& Mix, const FVector2D& At, float H
 		const FLandZone& Z = Zones[Mix.Zone[i]];
 		const float Share = Mix.Share[i], Over = HeightCm / 100.f - Z.Base;
 		if (Z.AirGravity < .9f) L.DesertMoon.Y += Share;
+		if (HasRoad(Z)) L.Piste.X = PisteAt(X, Y);
 		switch (Z.Pattern)
 		{
 		case ELandPattern::Strata:
@@ -333,7 +350,7 @@ FLandLook FEndlessLand::LookAt(const FLandMix& Mix, const FVector2D& At, float H
 			L.DesertMoon.X += Share;
 			L.Own += Share * Smooth(.5f - (Over - .22f * Z.Mesas - 1.2f * Noise(X / 37., Y / 37., SaltPaint + 1)) / FMath::Max(.3f * Z.Mesas, 1.f)) * Smooth(float(Up.Z - .86) / .08f) * (1.f - Z.SpotShare * RedGround(X, Y));
 			break;
-		case ELandPattern::Pistes: L.SnowDeck.X += Share; L.Piste.X = PisteAt(X, Y); break;
+		case ELandPattern::Pistes: L.SnowDeck.X += Share; break;
 		case ELandPattern::Planks: L.SnowDeck.Y += Share; L.PoolAirport.X = FMath::Clamp(DeckPool(X, Y), -20., 20.); break;
 		case ELandPattern::Airfield: L.PoolAirport.Y += Share; break;
 		case ELandPattern::Fields: if (Share > .55f) L.Piste.Y = FieldEdge(At, false); break;

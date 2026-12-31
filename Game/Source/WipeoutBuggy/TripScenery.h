@@ -18,7 +18,7 @@ struct FLandModel
 		/** Grass and flowers in little groups. They only bend. */
 		Tuft
 	};
-	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass };
+	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road };
 	FName Name, Prize;
 	FString DisplayName;
 	int32 Zone = 0;
@@ -30,7 +30,23 @@ struct FLandModel
 	float Scale = 1.f, Sink = 0.f;
 	/** An upright pillar in its middle that stops the car, or 0 for none. */
 	float Solid = 0.f, SolidHigh = 0.f;
+	/** Two more pillars this far to both sides, along its own X or Y, for a gate the car drives through. */
+	float PostX = 0.f, PostY = 0.f;
 	float PerTile = 0.f;
+};
+
+/** Several things that belong together, like a surf camp: lines of data/trip_places.csv with the same name. Places come in metres from its middle, X along the road where it stands at one. */
+struct FLandPlace
+{
+	struct FPart { int32 Model = 0; FVector2D At = FVector2D::ZeroVector; float Yaw = 0.f; };
+	FName Name;
+	int32 Zone = 0;
+	FLandModel::EWhere Where = FLandModel::EWhere::Level;
+	/** How likely it is among its land's places. */
+	float Share = 1.f;
+	/** How far its middle is from the middle of the road, if it stands at one. */
+	float Beside = 0.f;
+	TArray<FPart> Parts;
 };
 
 /** One of them in its place, in cm. Turned about the upright axis only. */
@@ -49,6 +65,11 @@ public:
 	static constexpr double Tile = 9600.;
 	explicit FLandScenery(TSharedPtr<const FEndlessLand> InLand);
 	const TArray<FLandModel>& Models() const { return All; }
+	const TArray<FLandPlace>& Places() const { return Sets; }
+	/** The place on a tile, if it has one: which, where its middle is and how it's turned. */
+	bool PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middle, float& Yaw) const;
+	/** So many tiles of a hundred have a place on them. */
+	static inline float PlaceShare = 55.f;
 	/** Everything on one tile but the sights. More is the player's wish for more or less of it. */
 	void OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) const;
 	/** The sight of a patch, or false where a zone has none. */
@@ -60,6 +81,7 @@ private:
 	bool Suits(FLandModel::EWhere Where, const FVector2D& At, const FLandMix& Mix, float Height) const;
 	TSharedPtr<const FEndlessLand> Land;
 	TArray<FLandModel> All;
+	TArray<FLandPlace> Sets;
 	/** The models of each zone, by kind. */
 	TArray<TArray<int32>> Of[5];
 };

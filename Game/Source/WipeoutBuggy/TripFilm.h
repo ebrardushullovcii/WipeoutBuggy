@@ -11,6 +11,10 @@ class ARoadTrip;
  * a big fight with a merge in it, the last boss and the finish. Start it on /Game/Maps/Blank with -UseFixedTimeStep -FPS=30.
  * The seconds between two scenes, in which the crowd gathers, are played without being drawn. <file>.cuts.csv says when each scene was, for the sound from -SoundFile=.
  * -FilmOnly=2+4 draws only those scenes, and -FilmLand=6 has the big fight in another land.
+ *
+ * -TripWhole=<folder>: a whole trip from the first second to the finish or the last bit of health, by the same driver and with nothing changed. A picture every -WholeEvery=30 seconds and of every boss,
+ * and a line in the log every ten seconds with who is there and what a frame costs. Only the pictures are drawn, so that it takes about as long as the trip. -WholeHeals keeps the car alive, to see the end.
+ * -TripPlaces=<folder>: one picture of every kind of small place.
  */
 class FTripFilm
 {
@@ -41,4 +45,15 @@ private:
 	FTripDriver Driver;
 	void Next(ARoadTrip& Trip);
 	void Cards(ARoadTrip& Trip, float Dt);
+
+	// ---- -TripWhole
+	FString Folder;
+	float Every = 30.f, NextShot = 3.f, NextLine = 10.f, Late = 0.f;
+	bool bHeals = false;
+	int32 Warmed = 0, BossSeen = 0, Frames = 0, Worst = 0, Healed = 0;
+	double Last = 0., Cost = 0., Slowest = 0.;
+	void Whole(ARoadTrip& Trip, float Dt);
+	// ---- -TripPlaces
+	int32 Sight = INDEX_NONE;
+	void Places(ARoadTrip& Trip);
 };

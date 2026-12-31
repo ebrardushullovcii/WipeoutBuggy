@@ -94,6 +94,12 @@ public:
 	void PayStop(FName Prize, const FString& Where);
 	/** F1: puts the car in front of the nearest sight that still has its prize, and the scenery down again with new numbers. */
 	void VisitSight();
+	/** Puts the car in front of the nearest small place of this kind, a line's Place in data/trip_places.csv. False if none is near. */
+	bool VisitPlace(int32 Kind);
+	void NextPlace();
+	/** The kind that F1 went to last. */
+	FString PlaceName() const;
+	int32 PlaceSeen = INDEX_NONE;
 	void Replant();
 	/** Whose prize is taken. */
 	TSet<FIntPoint> DoneStops;
