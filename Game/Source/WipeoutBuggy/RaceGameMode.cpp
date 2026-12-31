@@ -9,6 +9,7 @@
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
+#include "RaceSpectators.h"
 #include "RaceTest.h"
 #include "SpeedSwitches.h"
 #include "SpeedTest.h"
@@ -44,6 +45,7 @@ void ARaceGameMode::StartPlay()
 	}
 	Director->FinishSpawning(FTransform::Identity);
 	ARaceCartWheel::Begin(Director);
+	ARaceSpectators::Begin(Director);
 	if (bSpeedTest)
 	{
 		if (!SpeedPlan.IsEmpty()) ASpeedTest::Start(GetWorld(), SpeedPlan);
