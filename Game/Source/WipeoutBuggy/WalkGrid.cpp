@@ -332,6 +332,24 @@ TSharedPtr<FWalkGrid::FWays> FWalkGrid::FindWays(const FLayer& From, const FVect
 
 bool FWalkGrid::CanWalk(const FVector2f& At) const { const int32 i = Fine.Of(At); return i != INDEX_NONE && Fine.Dry.IsValidIndex(i) && Fine.Dry[i]; }
 
+bool FWalkGrid::HeightQuad(int32 CX, int32 CY, float FromZ, float MaxDiff, float& H00, float& H10, float& H01, float& H11) const
+{
+	if (!IsLoaded()) return false;
+	const auto Sample = [&](int32 X, int32 Y, float& Out) -> bool
+	{
+		const int32 i = Fine.Of(FVector2f(X * 100.f + 11.f, Y * 100.f + 7.f));
+		if (i == INDEX_NONE || !Fine.Dry.IsValidIndex(i) || !Fine.Dry[i]) return false;
+		const float Z = float(Fine.Z[i]);
+		if (FMath::Abs(Z - FromZ) > MaxDiff) return false;
+		Out = Z;
+		return true;
+	};
+	if (!Sample(CX, CY, H00) || !Sample(CX + 1, CY, H10) || !Sample(CX, CY + 1, H01) || !Sample(CX + 1, CY + 1, H11)) return false;
+	const float Lo = FMath::Min(FMath::Min(H00, H10), FMath::Min(H01, H11));
+	const float Hi = FMath::Max(FMath::Max(H00, H10), FMath::Max(H01, H11));
+	return (Hi - Lo) <= 180.f;
+}
+
 float FWalkGrid::Left(const FVector2f& At) const
 {
 	const int32 i = Fine.Of(At);

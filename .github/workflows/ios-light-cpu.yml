@@ -201,7 +201,7 @@ jobs:
 
       - name: Run waves 10/20/27 + SaltRush race profile
         env:
-          DO_COMPARE: ${{ github.event.inputs.compare || 'false' }}
+          DO_COMPARE: ${{ github.event.inputs.compare || 'true' }}
         run: |
           extra="--perf"
           if [ "$DO_COMPARE" = "true" ]; then extra="$extra --compare"; fi
