@@ -877,7 +877,13 @@ void ATowerActor::Tow()
 	SetActorEnableCollision(false);
 }
 
-void ATowerActor::Repair() { if (Act && bOut) Act->KnockedOut(false); bOut = false; Health = MaxHealth; ParkTime = 0.f; Squash = 0.3f; }
+void ATowerActor::Repair()
+{
+	if (Round) if (ATowerActor* Whole = MergedTowers::Whole(*Round, *this); Whole && Whole->IsBroken()) { Whole->Repair(); return; }
+	const bool bHadOut = bOut;
+	bOut = false; Health = MaxHealth; ParkTime = 0.f; Squash = 0.3f;
+	if (Act && bHadOut) Act->KnockedOut(false);
+}
 
 // ---------------------------------------------------------------- fighting
 

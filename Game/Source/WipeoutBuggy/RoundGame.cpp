@@ -2016,6 +2016,7 @@ bool ARoundGame::HasAffordable() const
 	ATowerActor* Mate = nullptr; FMergeInfo MergeOut;
 	for (const ATowerActor* T : Towers)
 	{
+		if (MergedTowers::Whole(*this, *T)) continue;
 		if (T->IsKnockedOut()) { if (T->IsBroken() && Have >= RepairPrice(*T)) return true; continue; }
 		if (MergedTowers::Offered(*this, *T, Mate, MergeOut) && Have >= MergedTowers::Price(*this)) return true;
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || (!T->HasGoal() && (T->Missing(p) == 0 || Have >= T->Missing(p))))) return true; // one with a goal buys by itself

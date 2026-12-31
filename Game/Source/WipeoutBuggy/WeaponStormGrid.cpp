@@ -1,6 +1,7 @@
 #include "WeaponStormGrid.h"
 #include "Crowd.h"
 #include "FxField.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "WeaponMerge.h"
@@ -183,7 +184,7 @@ private:
 			const FShot W = Shot();
 			const FVector C = CarAt();
 			TArray<ATowerActor*> Close;
-			for (const TObjectPtr<ATowerActor>& X : Round().AllTowers()) if (X && !X->IsKnockedOut() && FVector::Dist2D(X->GetActorLocation(), C) <= W.Reach) Close.Add(X.Get());
+			for (const TObjectPtr<ATowerActor>& X : Round().AllTowers()) if (X && !X->IsKnockedOut() && !MergedTowers::Whole(Round(), *X) && FVector::Dist2D(X->GetActorLocation(), C) <= W.Reach) Close.Add(X.Get());
 			Close.Sort([&C](const ATowerActor& X, const ATowerActor& Y) { return FVector::DistSquared2D(X.GetActorLocation(), C) < FVector::DistSquared2D(Y.GetActorLocation(), C); });
 			if (Close.Num() > W.Count) Close.SetNum(W.Count);
 			TArray<FWire> Want;
@@ -385,10 +386,11 @@ private:
 			if (Crowd().Alive() > 0 && !AnyHealthAround(*X, TowerRange))
 			{
 				if (bCacheReady && TowerRange > ZeroRange[i]) ZeroRange[i] = TowerRange;
+				const ATowerActor* OwnWhole = MergedTowers::Whole(Round(), *X);
 				for (int32 k = 0; k < All.Num(); ++k)
 				{
 					const ATowerActor* Y = All[k].Get();
-					if (k == i || !Y || Y->IsKnockedOut()) continue;
+					if (k == i || !Y || Y == OwnWhole || Y->IsKnockedOut() || MergedTowers::Whole(Round(), *Y)) continue;
 					if (const float H = CachedHealth(k, *Y, TowerRange); H > Most) { Most = H; Best = k; }
 				}
 			}

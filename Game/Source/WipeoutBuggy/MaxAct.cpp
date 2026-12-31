@@ -132,6 +132,7 @@ namespace
 	struct FStage
 	{
 		TWeakObjectPtr<const ARoundGame> Round;
+		int32 Serial = -1;
 		TArray<FTalker> Talkers;
 		TArray<FListener> Listeners;
 		/** On your roof. */
@@ -163,10 +164,12 @@ namespace
 		mutable FHeard HeardVal;
 	};
 	FStage StageNow;
+	void StartOver(FStage& S, const ARoundGame& R);
 	/** Only one round is played at a time. */
 	FStage& StageOf(const ARoundGame& R)
 	{
-		if (StageNow.Round.Get() != &R) { StageNow = FStage(); StageNow.Round = &R; }
+		if (StageNow.Round.Get() != &R) { StageNow = FStage(); StageNow.Round = &R; StageNow.Serial = R.Serial; }
+		else if (StageNow.Serial != R.Serial) { StageNow.Serial = R.Serial; StartOver(StageNow, R); }
 		return StageNow;
 	}
 
@@ -772,7 +775,7 @@ namespace
 		if (UInstancedStaticMeshComponent* Old = S.BandClothComp.Get()) Old->DestroyComponent();
 		if (UInstancedStaticMeshComponent* Old = S.BandStripeComp.Get()) Old->DestroyComponent();
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> Roof = MoveTemp(S.OnRoof);
-		S = FStage(); S.Round = &R; S.OnRoof = MoveTemp(Roof);
+		S = FStage(); S.Round = &R; S.Serial = R.Serial; S.OnRoof = MoveTemp(Roof);
 	}
 
 	void Lines(const ARoundGame& R, const ATowerActor& M)
@@ -832,9 +835,6 @@ void FMax::Link(ARoundGame& Round)
 	FStage& S = StageOf(Round);
 	++S.Rev;
 	const double Now = Round.Crowd()->Clock();
-	// The first tower of a round, and not the only one of this round getting an upgrade.
-	const TArray<TObjectPtr<ATowerActor>>& All = Round.AllTowers();
-	if (All.Num() == 1 && !S.Talkers.ContainsByPredicate([&All](const FTalker& K) { return K.Who.Get() == All[0]; })) StartOver(S, Round);
 	S.Talkers.RemoveAll([&Round](const FTalker& K) { return !K.Who.IsValid() || !Round.AllTowers().Contains(K.Who.Get()); });
 	for (ATowerActor* T : Round.AllTowers())
 	{
