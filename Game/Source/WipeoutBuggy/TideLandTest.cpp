@@ -37,6 +37,7 @@ namespace TideLandTestLocal
 	static const FView Views[] =
 	{
 		{ TEXT("play"), { 900, 545 }, -52, 0, 400, 30 },
+		{ TEXT("view"), { 740, 560 }, -38, 0, 262, 40 }, // the lower camera, with real perspective
 		{ TEXT("low"), { 330, 640 }, -34, 25, 75, 40 },
 		{ TEXT("close"), { 380, 380 }, -30, -35, 36, 45 },
 		{ TEXT("coast"), { 240, 960 }, -14, 60, 40, 55 },

@@ -41,13 +41,20 @@ public:
 	static inline float Plants = 1.f;
 	static inline float Finds = 1.f;
 	static inline float Strokes = 1.f;
+	/** How high the hills are on islands that have any, 1 is how they were made. 0 is the flat island. */
+	static inline float Hills = 1.f;
 	/** Builds the island that's standing once more, with these values. */
 	static void Again();
 
 private:
-	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f; };
+	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Lift = 0; };
 	/** Where a place is: how far inside the shore, how far from the road and so on, all in metres. */
 	FSpot Look(FVector2D World) const;
+	/** Whether this island has hills, and how many metres they lift a place. */
+	bool Hilly() const;
+	float Lift(FVector2D Board, const FSpot& S) const;
+	/** Metres up for each metre along, where the ground is steepest within a step of a place. */
+	float Slope(FVector2D World) const;
 	float Rise(FVector2D World, const FSpot& S) const;
 	FLinearColor Paint(FVector2D World, const FSpot& S, float High, float Steep) const;
 	void Settle();
