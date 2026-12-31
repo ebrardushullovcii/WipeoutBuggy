@@ -219,6 +219,7 @@ public:
 				C->PlaceAt(Out, FVector(-Nose.X, -Nose.Y, 0), 0.f, false);
 				C->HoldAt(Out);
 				Round().HurtCar(CarHurts, TEXT("The combine"));
+				if (C->IsFree() || Round().IsOver()) bCarBale = false;
 				Round().Noise("CarHit", Out);
 			}
 		}
@@ -634,6 +635,7 @@ private:
 			if (B.Time > 1.1f + CornTrick::BaleSeconds - .1f) { Untie(*S); Flying.RemoveAtSwap(i); }
 		}
 		if (!bCarBale) return;
+		if (const ABuggyPawn* C = Buggy(); !C || C->IsFree() || Round().IsOver()) { bCarBale = false; return; }
 		BaleLeft -= Dt;
 		if (BaleLeft <= 0.f) FreeCar();
 	}
@@ -644,7 +646,7 @@ private:
 		if (!bCarBale) return;
 		bCarBale = false;
 		ABuggyPawn* C = Buggy();
-		if (!C) return;
+		if (!C || C->IsFree() || Round().IsOver()) return;
 		C->LetGo();
 		C->AddBoost(1.f);
 		const FVector F = C->GetActorForwardVector().GetSafeNormal2D();

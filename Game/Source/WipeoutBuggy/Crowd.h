@@ -423,8 +423,9 @@ public:
 	void ForgetTower(int32 Index)
 	{
 		const auto Fix = [Index](int32& T) { if (T == Index) T = INDEX_NONE; else if (T > Index) --T; };
-		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); Fix(S.Boss.Tower); }
+		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); Fix(S.IcedBy); Fix(S.Boss.Tower); }
 		for (FAttraction& A : Attractions) Fix(A.Tower);
+		Special.ForgetTower(Index);
 		MarkTowersDirty();
 	}
 	/** Call whenever a tower is built, sold, merged, split, knocked out, repaired, or moves. */
