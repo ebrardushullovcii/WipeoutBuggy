@@ -10,6 +10,8 @@
 #include "Challenges.h"
 #include "GameData.h"
 #include "MapActors.h"
+#include "Fingers.h"
+#include "TouchControls.h"
 #include "MenuScreens.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
@@ -183,12 +185,17 @@ void SRaceScreens::Racing(const FPainter& P) const
 void SRaceScreens::RacingCalm(const FPainter& P) const
 {
 	using ESign = FCalmScreen;
-	const float K = FCalmScreen::Size;
+	const bool bTouch = Fingers::Drive();
+	const FMargin Safe = Fingers::Safe();
+	int32 Vx = 0, Vy = 0;
+	if (Owner.IsValid()) Owner->GetViewportSize(Vx, Vy);
+	const float K = bTouch ? STouchControls::SignSize : FCalmScreen::Size, Unit = H / FMath::Max(Vy, 1);
 	// As in SRoundScreens::DriveCalm: the whole sheet shrinks into the corner a sign belongs to.
 	const auto On = [&](FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const FPainter&)> Paint, float By)
 	{
 		if (Alpha < .01f) return;
-		FPainter Q = P.Group({ 0.f, Down * By }, { W, H }, By, 0.f, Corner).Faded(Alpha);
+		const FVector2f In((Corner.X == 0.f ? Safe.Left : Corner.X == 1.f ? -Safe.Right * .65f : 0.f) * Unit, (Corner.Y == 1.f ? -Safe.Bottom * .5f : Corner == FVector2f(1.f, 0.f) && bTouch ? 118.f * STouchControls::ButtonSize : 0.f) * (Corner.Y == 1.f ? Unit : 1.f));
+		FPainter Q = P.Group(FVector2f(0.f, Down * By) + In, { W, H }, By, 0.f, Corner).Faded(Alpha);
 		Q.Thin = P.Thin * By;
 		Paint(Q);
 		P.Layer = Q.Layer;
@@ -204,10 +211,10 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 	On(TopRight, 0.f, 1.f, [this, FeedTop](const FPainter& Q) { Feed(Q, W - 30.f, FeedTop, false, 2); }, K);
 
 	On(LowLeft, 0.f, Signs.Shown(ESign::Health), [this](const FPainter& Q) { LifeRing(Q); }, K);
-	On(LowLeft, 0.f, Signs.Shown(ESign::Boost), [this](const FPainter& Q) { BoostBoard(Q); }, K);
+	if (!bTouch) On(LowLeft, 0.f, Signs.Shown(ESign::Boost), [this](const FPainter& Q) { BoostBoard(Q); }, K);
 	On(LowLeft, 0.f, 1.f, [this](const FPainter& Q) { Call(Q); }, K);
 	On({ .5f, 0.f }, 60.f, 1.f, [this](const FPainter& Q) { WrongWay(Q); }, K);
-	On(LowRight, 0.f, Signs.Shown(ESign::Item), [this](const FPainter& Q) { Item(Q); }, K * .9f);
+	if (!bTouch) On(LowRight, 0.f, Signs.Shown(ESign::Item), [this](const FPainter& Q) { Item(Q); }, K * .9f);
 	Edges(P);
 	Behind(P);
 	Count(P);
@@ -215,7 +222,7 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 
 void SRaceScreens::Behind(const FPainter& P) const
 {
-	if (BehindFor < 0.f) return;
+	if (BehindFor < 0.f || Fingers::Used()) return;
 	const FKeyName K = FGameSettings::Get().Hint(EAct::Behind);
 	const TCHAR* const What = TEXT("Hold to look behind");
 	constexpr float Px = 34.f;
@@ -753,4 +760,14 @@ bool SRaceScreens::Press(const FKey& K)
 	// The result: back to the menus, like after a round
 	if (Owner.IsValid() && !Owner->IsStopped() && IsModal() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right)) { Owner->Leave(); return true; }
 	return false;
+}
+
+void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
+{
+	if (!Owner.IsValid()) return;
+	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
+	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
+	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
+	MouseMoved(Pixels * (1080.f / FMath::Max(Y, 1)));
+	if (Type == ETouchType::Ended && !bFingerMoved) { if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
 }

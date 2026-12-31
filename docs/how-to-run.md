@@ -136,6 +136,10 @@ Backspace starts the race over at any time.
 
 During a race, choose **F1 → Race → Start from** and press Enter to try a section again. Try **Flags beside Flume Nine** on Salt Rush, **Kerbs before the first jump** on Black Run or **Extra load on the longer track** on Down the Drain. For that last one, keep **Bridges can be dropped** on, stay on the main road and drive over the red sign. The load drops behind you. The finish line still floats ahead of you near the ship.
 
+## With fingers
+
+On an iPhone, or on the PC with `-faketouches` and the mouse as one finger: a stick appears under the left thumb. The car gives gas by itself, and pulling the stick down brakes and reverses. In the air the stick flips the car. The big buttons on the right boost, drift, do the car's trick and throw, and a drag anywhere else on the right turns the view. While building, one finger moves the map, two zoom, and a tap picks a place, a tower or an upgrade. A connected gamepad hides the buttons. Three fingers held for a second open F1, where the page **Fingers** has the sizes and the feel.
+
 ## The F1 menu
 
 F1 opens a menu for trying things out while you play. Changes work right away. Only the [copy for friends](for-friends.md#f1-and-f2-are-off) leaves F1 and F2 out, unless it starts with `-F1`.

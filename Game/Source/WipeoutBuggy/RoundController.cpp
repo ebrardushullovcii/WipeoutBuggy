@@ -10,6 +10,8 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Fingers.h"
+#include "TouchControls.h"
 #include "GameSettings.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "InputKeyEventArgs.h"
@@ -61,6 +63,12 @@ void ARoundController::BeginPlay()
 	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(HudCache);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Holder.ToSharedRef(), 10);
 	SetInputMode(FInputModeGameOnly());
+	if (Fingers::Has())
+	{
+		SAssignNew(Touch, STouchControls, this);
+		SAssignNew(TouchHolder, SWeakWidget).PossiblyNullContent(Touch);
+		if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(TouchHolder.ToSharedRef(), 12);
+	}
 	if (!bMenus) return;
 	FGameSettings::Get().Start(GetWorld());
 	SAssignNew(Menus, SMenuScreens, this);
@@ -92,7 +100,9 @@ void ARoundController::ReleaseControls()
 {
 	Held.Interrupt();
 	Looked = FVector2f::ZeroVector;
-	bDrag = bFromTray = bMouseHeld = false;
+	bDrag = bFromTray = bMouseHeld = bPinch = false;
+	Touched.Reset(); BuildFingers.Reset();
+	if (Touch) Touch->LetGo();
 	DragType = NAME_None;
 	if (Menus) Menus->MouseUp();
 	if (Round && Round->Items()) Round->Items()->Cancel();
@@ -134,8 +144,9 @@ void ARoundController::EndPlay(const EEndPlayReason::Type Reason)
 		V->bDisableWorldRendering = false;
 		if (Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 		if (MenuHolder) V->RemoveViewportWidgetContent(MenuHolder.ToSharedRef());
+		if (TouchHolder) V->RemoveViewportWidgetContent(TouchHolder.ToSharedRef());
 	}
-	Holder.Reset(); HudCache.Reset(); Panel.Reset(); MenuHolder.Reset(); Menus.Reset();
+	TouchHolder.Reset(); Touch.Reset(); Holder.Reset(); HudCache.Reset(); Panel.Reset(); MenuHolder.Reset(); Menus.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -153,6 +164,96 @@ float ARoundController::ViewScale() const
 	int32 X = 0, Y = 0;
 	GetViewportSize(X, Y);
 	return Y > 0 ? Y / 1080.f : 1.f;
+}
+
+bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type Type, const FVector2D& At, const float Force, const uint64 Timestamp)
+{
+	if (!Fingers::Has() || !Touch || !Round || !Panel) return Super::InputTouch(TouchId, Type, At, Force, Timestamp);
+	const int32 Index = TouchId.GetIndex();
+	const FVector2f Pixels(At);
+	bPadNow = false;
+	if (Fingers::Three(*this, Index, Type))
+	{
+		// What the first two had begun doesn't count.
+		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); bPinch = bDrag = bFromTray = false;
+		return true;
+	}
+	if (Type == ETouchType::Began)
+	{
+		const bool bMenu = Menus && Menus->IsOpen();
+		Touched.Add(Index, bMenu ? ETouched::Menu : Touch->Finger(Index, Type, Pixels) ? ETouched::Drive : Round->IsBuilding() ? ETouched::Build : ETouched::Page);
+		if (Touched.FindRef(Index) == ETouched::Drive) return true;
+	}
+	const ETouched* Whose = Touched.Find(Index);
+	if (!Whose) return true;
+	const ETouched To = *Whose;
+	if (Type == ETouchType::Ended) Touched.Remove(Index);
+	// Only one finger at a time chooses on a page.
+	const bool bFirst = Index == 0 || !Touched.Contains(0);
+	if (To == ETouched::Drive) Touch->Finger(Index, Type, Pixels);
+	else if (To == ETouched::Build) BuildFinger(Index, Type, Pixels);
+	else if (To == ETouched::Menu) { if (Menus && Menus->IsOpen() && bFirst) Menus->Finger(Type, Pixels); }
+	else if (Panel->IsModal() && bFirst) Panel->Finger(Type, Pixels);
+	else if (Round->IsOver() && bFirst && (Type == ETouchType::Began || Type == ETouchType::Ended))
+		// The big ending listens to the mouse on its buttons, and to a key that skips.
+		for (const FKey& K : { EKeys::LeftMouseButton, EKeys::Escape }) InputKey(FInputKeyEventArgs::CreateSimulated(K, Type == ETouchType::Began ? IE_Pressed : IE_Released, Type == ETouchType::Began ? 1.f : 0.f));
+	return true;
+}
+
+void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels)
+{
+	const float Slack = 16.f * ViewScale(); // a finger never lies quite still
+	const auto Forget = [this] { bDrag = bFromTray = false; DragType = NAME_None; };
+	if (!Round->IsBuilding()) { BuildFingers.Reset(); bPinch = false; Forget(); return; }
+	if (Type == ETouchType::Began)
+	{
+		BuildFingers.Add(Index, Pixels);
+		if (BuildFingers.Num() > 1) { bPinch = true; Forget(); return; }
+		Pointer.Position = FVector2D(Pixels);
+		Panel->MouseMoved(Pixels);
+		bDrag = true; bFromTray = false; Dragged = 0.f;
+		DragType = Panel->IsMapOpen() && !Panel->Selling() ? Panel->CardUnderMouse() : NAME_None;
+		return;
+	}
+	FVector2f* Was = BuildFingers.Find(Index);
+	if (!Was) return;
+	const FVector2f By = Pixels - *Was;
+	if (Type == ETouchType::Ended)
+	{
+		BuildFingers.Remove(Index);
+		if (bPinch) { bPinch = BuildFingers.Num() > 0; return; }
+		if (!bDrag) return;
+		const bool bTap = Dragged < Slack, bCard = bFromTray;
+		Forget();
+		if (bCard) Panel->DropCard(Pixels);
+		else if (bTap) { Panel->MouseMoved(Pixels); Panel->Click(); }
+		return;
+	}
+	if (BuildFingers.Num() > 1)
+	{
+		const auto Spread = [this](FVector2f& Middle)
+		{
+			TArray<FVector2f> P; BuildFingers.GenerateValueArray(P);
+			Middle = (P[0] + P[1]) * .5f;
+			return FMath::Max(FVector2f::Distance(P[0], P[1]), 20.f);
+		};
+		FVector2f A, B;
+		const float Before = Spread(A);
+		*Was = Pixels;
+		const float After = Spread(B);
+		if (!Panel->IsMapOpen() || Panel->Selling()) return;
+		Panel->ZoomBy(Before / After);
+		Panel->Drag(B - A);
+		return;
+	}
+	*Was = Pixels;
+	if (bPinch || !bDrag) return;
+	const bool bStill = Dragged < Slack;
+	Dragged += By.Size();
+	if (Dragged < Slack || !Panel->IsMapOpen() || Panel->Selling()) return;
+	if (DragType.IsNone()) Panel->Drag(bStill ? Pixels - FVector2f(Pointer.Position) : By);
+	else if (!bFromTray) bFromTray = Panel->DragCard(DragType, Pixels);
+	else Panel->MouseMoved(Pixels);
 }
 
 bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
@@ -312,24 +413,31 @@ void ARoundController::PlayerTick(float Dt)
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	const bool bTune = Tune && Tune->IsOpen(), bSwap = AEndless::WantsMouse(Round), bMouse = bTune || bModal || bSwap;
-	bShowMouseCursor = bTune || (bModal && !bPadNow) || bSwap;
+	bShowMouseCursor = bTune || (bModal && !bPadNow) || bSwap || Fingers::Has();
 	CurrentMouseCursor = EMouseCursor::Default;
 	if (bMouse != bMouseInMenus)
 	{
 		// While driving, the engine holds on to the mouse and hides it. In menus it has to let go completely.
 		bMouseInMenus = bMouse;
 		if (bMouse) Pointer.Open(bPadNow);
-		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
+		if (bMouse || Fingers::Has()) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
 	{
-		const FBuggyInput Still = Held.Step(*this, bModal, false);
+		FBuggyInput Still = Held.Step(*this, bModal, false);
+		Fingers::Note(bPadNow);
+		if (Touch)
+		{
+			using EMode = STouchControls::EMode;
+			Touch->Show(bTune || bSwap || bModal || Round->IsOver() || Round->bSettling || !Fingers::Drive() ? EMode::Off : EMode::Drive);
+			if (Touch->Mode() == EMode::Drive) Still = Touch->Drive();
+		}
 		// Not before the player may really drive.
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->KeepHolding(Round->CountDown() > 0.f || Round->bSettling ? FBuggyInput() : Still);
 	}
 	LookAround(!bMouse && !Round->IsPicking() && Round->CountDown() <= 0.f);
 	double X, Y;
-	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
+	if (bModal && !Fingers::Used() && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
 	{
 		const FVector2D By = FVector2D(X, Y) - Pointer.Position;
 		if (Pointer.Moved(FVector2D(X, Y)))
@@ -386,7 +494,7 @@ void ARoundController::AimItem(float Dt, bool bMayAim)
 	// Tests run beside somebody who works on this computer, so those leave the mouse alone.
 	FSlateApplication& App = FSlateApplication::Get();
 	const TSharedPtr<SViewport> View = GetWorld()->GetGameViewport() ? GetWorld()->GetGameViewport()->GetGameViewportWidget() : nullptr;
-	const bool bMouse = T->IsAiming() && bRing && !T->HeldByPad() && !FApp::IsUnattended() && View && App.IsActive();
+	const bool bMouse = !Fingers::Has() && T->IsAiming() && bRing && !T->HeldByPad() && !FApp::IsUnattended() && View && App.IsActive();
 	if (bMouse)
 	{
 		const FGeometry& G = View->GetCachedGeometry();
@@ -404,7 +512,7 @@ void ARoundController::AimItem(float Dt, bool bMayAim)
 
 void ARoundController::LookAround(bool bMayLook)
 {
-	const FVector2f By = Looked;
+	const FVector2f By = Fingers::Has() ? Touch ? Touch->TakeLook() : FVector2f::ZeroVector : Looked;
 	Looked = FVector2f::ZeroVector;
 	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
 	if (!Car) return;
@@ -413,6 +521,7 @@ void ARoundController::LookAround(bool bMayLook)
 	Car->View.bCrowdKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Watch, false)) || IsInputKeyDown(Set.KeyOf(EAct::Watch, true)) || (Set.KeyOf(EAct::Watch, FGameSettings::Mouse).IsValid() && IsInputKeyDown(Set.KeyOf(EAct::Watch, FGameSettings::Mouse))));
 	// The optional mouse shortcut follows the same binding as the driving HUD.
 	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || (Set.KeyOf(EAct::Behind, FGameSettings::Mouse).IsValid() && IsInputKeyDown(Set.KeyOf(EAct::Behind, FGameSettings::Mouse))));
+	if (Touch && bMayLook) Car->View.bBehindKey |= Touch->Behind();
 	const bool bLook = bMayLook && (!Car->View.bAiming || LooksWhileAiming());
 	// The car may take a frame longer to look, so points add up until it does.
 	Car->View.Mouse = bLook ? Car->View.Mouse + By : FVector2f::ZeroVector;

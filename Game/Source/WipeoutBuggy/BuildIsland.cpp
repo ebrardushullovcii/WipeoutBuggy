@@ -322,7 +322,7 @@ void SRoundScreens::DropCard(FVector2f Pixels)
 	MouseMoved(Pixels);
 	bDraggingCard = false;
 	if (bOver && Spots.Current.ToString().StartsWith(TEXT("Pad"))) Spots.Act();
-	else if (!bOver && OnGround() && Pixels.Y < MapBottom() * Owner->ViewScale()) ChooseGround();
+	else if (!bOver && OnGround() && ToSheet(Pixels).Y < MapBottom()) ChooseGround();
 	else Pick = NAME_None;
 }
 

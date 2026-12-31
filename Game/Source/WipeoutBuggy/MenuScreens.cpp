@@ -751,3 +751,13 @@ void SMenuScreens::Credits(FPainter& P)
 	for (const auto& R : Rows) { P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard); Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16; }
 	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
 }
+
+void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
+{
+	if (!Owner.IsValid()) return;
+	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
+	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
+	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
+	MouseMoved(Pixels);
+	if (Type == ETouchType::Ended && !bFingerMoved) { Press(EKeys::LeftMouseButton); MouseUp(); }
+}

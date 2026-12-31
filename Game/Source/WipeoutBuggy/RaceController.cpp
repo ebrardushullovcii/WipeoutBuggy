@@ -4,6 +4,8 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Fingers.h"
+#include "TouchControls.h"
 #include "GameSettings.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "InputKeyEventArgs.h"
@@ -35,6 +37,12 @@ void ARaceController::BeginPlay()
 	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(Panel);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Holder.ToSharedRef(), 10);
 	SetInputMode(FInputModeGameOnly());
+	if (Fingers::Has())
+	{
+		SAssignNew(Touch, STouchControls, this);
+		SAssignNew(TouchHolder, SWeakWidget).PossiblyNullContent(Touch);
+		if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(TouchHolder.ToSharedRef(), 12);
+	}
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
@@ -56,6 +64,8 @@ void ARaceController::PauseForPad()
 void ARaceController::ReleaseControls()
 {
 	Held.Interrupt();
+	PageFinger = INDEX_NONE;
+	if (Touch) Touch->LetGo();
 	Looked = FVector2f::ZeroVector;
 	if (Panel) Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
@@ -76,7 +86,8 @@ void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
-	Holder.Reset(); Panel.Reset();
+	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && TouchHolder) V->RemoveViewportWidgetContent(TouchHolder.ToSharedRef());
+	TouchHolder.Reset(); Touch.Reset(); Holder.Reset(); Panel.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -146,15 +157,31 @@ bool ARaceController::MayLook() const
 
 void ARaceController::LookAround(bool bMayLook)
 {
-	const FVector2f By = Looked;
+	const FVector2f By = Fingers::Has() ? Touch ? Touch->TakeLook() : FVector2f::ZeroVector : Looked;
 	Looked = FVector2f::ZeroVector;
 	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
 	if (!Car) return;
 	const FGameSettings& Set = FGameSettings::Get();
 	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || (Set.KeyOf(EAct::Behind, FGameSettings::Mouse).IsValid() && IsInputKeyDown(Set.KeyOf(EAct::Behind, FGameSettings::Mouse))));
+	if (Touch && bMayLook) Car->View.bBehindKey |= Touch->Behind();
 	// The car may take a frame longer to look, so points add up until it does.
 	Car->View.Mouse = bMayLook ? Car->View.Mouse + By : FVector2f::ZeroVector;
 	Car->View.Stick = bMayLook ? FVector2f(GetInputAnalogKeyState(FGameSettings::Get().LookX()), GetInputAnalogKeyState(FGameSettings::Get().LookY())) : FVector2f::ZeroVector;
+}
+
+bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type Type, const FVector2D& At, const float Force, const uint64 Timestamp)
+{
+	if (!Fingers::Has() || !Touch || !Panel) return Super::InputTouch(TouchId, Type, At, Force, Timestamp);
+	const int32 Index = TouchId.GetIndex();
+	const FVector2f Pixels(At);
+	bPadNow = false;
+	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); PageFinger = INDEX_NONE; return true; }
+	if (Touch->Finger(Index, Type, Pixels)) return true;
+	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
+	if (PageFinger != Index) return true;
+	if (Type == ETouchType::Ended) PageFinger = INDEX_NONE;
+	if (Panel->IsModal()) Panel->Finger(Type, Pixels);
+	return true;
 }
 
 bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
@@ -203,25 +230,31 @@ void ARaceController::PlayerTick(float Dt)
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	const bool bTune = Tune && Tune->IsOpen(), bMouse = bTune || bModal;
-	bShowMouseCursor = bTune || (bModal && !bPadNow);
+	bShowMouseCursor = bTune || (bModal && !bPadNow) || Fingers::Has();
 	CurrentMouseCursor = EMouseCursor::Default;
 	if (bMouse != bMouseInMenus)
 	{
 		// While driving, the engine holds on to the mouse and hides it. In menus it has to let go completely.
 		bMouseInMenus = bMouse;
 		if (bMouse) Pointer.Open(bPadNow);
-		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
+		if (bMouse || Fingers::Has()) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
 	{
-		const FBuggyInput Still = Held.Step(*this, bModal, true);
+		FBuggyInput Still = Held.Step(*this, bModal, true);
+		Fingers::Note(bPadNow);
+		if (Touch)
+		{
+			Touch->Show(bModal || bTune || !Fingers::Drive() || !MayLook() ? STouchControls::EMode::Off : STouchControls::EMode::Drive);
+			if (Touch->Mode() == STouchControls::EMode::Drive) Still = Touch->Drive();
+		}
 		// Not before the player may really drive.
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->KeepHolding(Resume > 0.f ? FBuggyInput() : Still);
 	}
 	LookAround(!bMouse && MayLook() && Resume <= 0.f);
 	if (!bModal) { StepWait = 0.f; bStickFree = false; return; }
 	double X, Y;
-	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && Pointer.Moved(FVector2D(X, Y)))
+	if (!Fingers::Used() && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && Pointer.Moved(FVector2D(X, Y)))
 	{
 		int32 Vx = 0, Vy = 0; GetViewportSize(Vx, Vy);
 		bPadNow = false;

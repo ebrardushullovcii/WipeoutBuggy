@@ -8,6 +8,7 @@
 
 class ARaceDirector;
 class SRaceScreens;
+class STouchControls;
 
 /** The race's screens, its pause, and the keys for both. Driving keys stay in BuggyPawn. */
 UCLASS()
@@ -21,6 +22,7 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void PlayerTick(float Dt) override;
 	virtual bool InputKey(const FInputKeyEventArgs& Args) override;
+	virtual bool InputTouch(const FTouchId TouchId, const ETouchType::Type Type, const FVector2D& At, const float Force, const uint64 Timestamp) override;
 
 	ARaceDirector* GetRace() const;
 	/** F1 can try either interruption without touching the operating system. */
@@ -48,6 +50,10 @@ private:
 	TSharedPtr<SRaceScreens> Panel;
 	TSharedPtr<SWidget> Holder;
 	FDelegateHandle WindowFocus, Pads;
+	/** Only with a touch screen, see TouchControls.h. The number is the finger that chooses on a page. */
+	TSharedPtr<STouchControls> Touch;
+	TSharedPtr<SWidget> TouchHolder;
+	int32 PageFinger = INDEX_NONE;
 	/** A person plays, so the race waits while the window is away. Never in tests, which run unattended. */
 	bool bWatchesWindow = false;
 	void ReleaseControls();

@@ -67,6 +67,8 @@ public:
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
 	void MouseUp() { bDragging = false; }
+	/** A finger on this page, from the controller. A tap points and presses in one go. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
 	void Open(EMenu To);
 	/** Esc or the Menu button while driving or building, a lost gamepad, or another window in front. */
@@ -268,6 +270,8 @@ private:
 	UProfile& Me() const { return *Profile; }
 
 	TWeakObjectPtr<ARoundController> Owner;
+	FVector2f FingerFrom = FVector2f::ZeroVector;
+	bool bFingerMoved = false;
 	ARoundGame* Round = nullptr;
 	UProfile* Profile = nullptr;
 	mutable Sign::FSpots Spots;
