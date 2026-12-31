@@ -125,6 +125,27 @@ void AMenuTest::Fill()
 	if (Name == TEXT("shipcompany")) { FillShipCompany(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("mappage")) { FillMapPage(); return; }
+	if (Name == TEXT("runaway"))
+	{
+		const auto Sup = [this] { return ASurprises::Of(Round); };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { ARoundGame::Mode = "Normal"; Menu->Pick.Map = "Coast"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("runaway_arrow"), 4.f, [this, Sup]
+			{
+				Round->SkipTo(12); Round->StartWave();
+				if (ASurprises* S = Sup()) { S->Chest.PutAhead(*Round); S->Chest.WakeNow(*Round); }
+				if (ABuggyPawn* Car = Round->Car()) Car->PlaceAt(Car->GetActorLocation(), -Car->GetActorForwardVector(), 0.f);
+			}, [this, Sup] { FVector At; const ASurprises* S = Sup(); return S && S->Chest.IsRunning() && ASurprises::Arrow(Round, At) && SRoundScreens::ArrowsDrawn > 0; }, true, true },
+			{ TEXT("runaway_caught"), 3.f, [this, Sup] { if (ASurprises* S = Sup()) S->Chest.CatchNow(*Round); },
+				[this, Sup] { FVector At; const ASurprises* S = Sup(); return S && !S->Chest.IsRunning() && !ASurprises::Arrow(Round, At); }, true, true },
+			{ TEXT("runaway_gone"), 8.f, [this, Sup]
+			{
+				Round->Restart(); Round->SkipTo(12); Round->StartWave();
+				if (ASurprises* S = Sup()) { S->Chest.PutAhead(*Round); S->Chest.WakeNow(*Round); S->Chest.DigNow(*Round); }
+			}, [this, Sup] { FVector At; const ASurprises* S = Sup(); return S && !S->Chest.IsRunning() && !S->Chest.IsSpilled() && !ASurprises::Arrow(Round, At) && SRoundScreens::ArrowsDrawn == 0; }, true, true },
+		};
+		return;
+	}
 	if (Name == TEXT("drivers"))
 	{
 		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };

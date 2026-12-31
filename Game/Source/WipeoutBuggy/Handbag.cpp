@@ -472,11 +472,6 @@ bool FHandbags::HasActiveBag(const ARoundGame& Round, const ATowerActor* Owner)
 	return Field.Bags.ContainsByPredicate([Owner](const FActiveBag& Bag) { return Bag.Owner.Get() == Owner; });
 }
 
-bool FHandbags::AnyBag(const ARoundGame& Round)
-{
-	return FieldOf(Round).Bags.Num() > 0;
-}
-
 bool FHandbags::TooCloseToBag(const ARoundGame& Round, const FVector2f& Spot, float MinDistanceCm)
 {
 	const float Min2 = MinDistanceCm * MinDistanceCm;

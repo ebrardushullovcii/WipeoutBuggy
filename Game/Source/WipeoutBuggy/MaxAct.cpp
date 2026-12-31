@@ -154,7 +154,6 @@ namespace
 		mutable uint32 HeardRev = 0;
 		mutable uint64 HeardSig = 0;
 		mutable float HeardFar = -1.f, HeardNear = -1.f, HeardTape = -1.f;
-		mutable bool bHeardAdd = false;
 		mutable TWeakObjectPtr<const ATowerActor> HeardTower;
 		mutable TWeakObjectPtr<ATowerActor> HeardFrom;
 		mutable bool bHeardHadFrom = false;
@@ -226,7 +225,7 @@ namespace
 		if (!To && S.HeardTower.Get() == &T && S.bHeardTalks == bTalksT
 			&& (!S.bHeardHadFrom || S.HeardFrom.IsValid())
 			&& S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig
-			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape && S.bHeardAdd == FMax::bAdd
+			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape
 			&& S.HeardLoc == TLoc)
 		{
 			FHeard Out = S.HeardVal;
@@ -240,8 +239,7 @@ namespace
 			{
 				if (To && Round && From) By *= TowerSquares::Grip(*Round, *To, From->Index);
 				if (By <= 0.f) return;
-				if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; }
-				H.By = FMax::bAdd ? H.By + By : Best;
+				if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; H.By = Best; }
 			};
 			for (const FTalker& K : S.Talkers)
 			{
@@ -258,7 +256,7 @@ namespace
 		if (To) return H;
 		S.HeardTower = &T; S.HeardFrom = H.From; S.bHeardHadFrom = H.From != nullptr; S.bHeardTalks = bTalksT;
 		S.HeardNow = Now; S.HeardRev = S.Rev; S.HeardSig = Sig;
-		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape; S.bHeardAdd = FMax::bAdd;
+		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape;
 		S.HeardLoc = TLoc; S.HeardVal = H; S.HeardVal.From = nullptr;
 		return H;
 	}

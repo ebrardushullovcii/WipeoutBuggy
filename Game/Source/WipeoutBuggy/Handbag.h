@@ -50,8 +50,6 @@ struct FHandbags
 	static int32 Launch(ARoundGame& Round, FBagSpec Spec);
 	/** True while Owner has a flying or ground bag still in play. */
 	static bool HasActiveBag(const ARoundGame& Round, const ATowerActor* Owner);
-	/** True while any bag is flying or lying on the map. */
-	static bool AnyBag(const ARoundGame& Round);
 	/** True when Spot is within MinDistanceCm of any active bag's landing spot. */
 	static bool TooCloseToBag(const ARoundGame& Round, const FVector2f& Spot, float MinDistanceCm = 4000.f);
 

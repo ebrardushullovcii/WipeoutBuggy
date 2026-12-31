@@ -32,6 +32,5 @@ namespace ToppsPage
 		ShoreTry::Percent(P, TEXT("How long a shirt lasts"), "ToppsLong", FTopps::Long, 500, 10);
 		ShoreTry::Percent(P, TEXT("How hard the team hits"), "ToppsPower", FTopps::Power, 500);
 		P.Number(TEXT("Most team members on the map"), TEXT(""), "ToppsMost", 5, 0, 100, 0, [] { return FTopps::Most; }, [](double V) { FTopps::Most = V; }).Starts(30);
-		P.Switch(TEXT("One team member never changes back"), "ToppsForever", [] { return FTopps::bForever; }, [](bool b) { FTopps::bForever = b; });
 	}, [](UWorld* W) { return TowerTry::Round(W) != nullptr; });
 }

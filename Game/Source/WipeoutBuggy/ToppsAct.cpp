@@ -389,7 +389,7 @@ private:
 		const float Wide = FMath::Max(Cm("TeamRadius"), 100.f), Follows = Cm("FollowReach"), Trophy = T.Stat("TrophySeconds");
 		for (int32 i = Team.Num() - 1; i >= 0; --i)
 		{
-			if (Now() >= Team[i].Until && !(FTopps::bForever && i == 0 && !Team[i].bAsked)) { Shrink(i, true); continue; }
+			if (Now() >= Team[i].Until) { Shrink(i, true); continue; }
 			FMate& M = Team[i];
 			FSurfer* S = Find(M.Id);
 			if (!S || S->Mood != ESurferMood::Held) { Leave(i); continue; }

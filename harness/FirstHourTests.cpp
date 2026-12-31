@@ -52,7 +52,7 @@ namespace
 		P->Initialize(Col);
 		return P;
 	}
-	void Switch(int32 To) { FFirstHour::AskedOn = To; FFirstHour::AskedMost = FFirstHour::AskedGifts = FFirstHour::AskedPoints = FFirstHour::AskedRace = FFirstHour::AskedTipAfter = FFirstHour::AskedTips = -1; FFirstHour::bTipNext = false; FFirstHour::bTutorialNext = FFirstHour::bOfferNext = false; }
+	void Switch(int32 To) { FFirstHour::AskedOn = To; FFirstHour::AskedMost = FFirstHour::AskedGifts = FFirstHour::AskedPoints = FFirstHour::AskedTipAfter = FFirstHour::AskedTips = -1; FFirstHour::bTipNext = false; FFirstHour::bTutorialNext = FFirstHour::bOfferNext = false; }
 
 	FRoundResult Full(FName Difficulty, bool bWon, int32 Cleared = 30)
 	{
@@ -293,15 +293,6 @@ namespace
 		Expect(UProfile::EndlessGoal(8, 8) == 9 && UProfile::EndlessGoal(8, 9) == 0, "one more wave than the record");
 		const FPay Extra = P->FinishEndless("Coast", "Hard", 5);
 		Expect(P->Stars() == 4 && Win.Opened.Num() + Extra.Opened.Num() <= 2, "a win and its endless waves bring two things together at most, got " + Names(Win.Opened) + " and " + Names(Extra.Opened));
-
-		// With the race as one of the two.
-		Switch(1);
-		FFirstHour::AskedRace = 1;
-		UProfile* Q = Open(Repo, TempDir("burst2"));
-		Q->FinishRound(Short(true));
-		const FPay Strict = Q->FinishRound(Full("Hard", true));
-		Expect(Strict.Opened.Num() == 2 && Strict.Opened.Contains("Race_Redwater"), "when the race counts, three stars bring the race and one more thing, got " + Names(Strict.Opened));
-		FFirstHour::AskedRace = -1;
 
 		// The F1 menu's stars don't wait.
 		P->SetStars(8);

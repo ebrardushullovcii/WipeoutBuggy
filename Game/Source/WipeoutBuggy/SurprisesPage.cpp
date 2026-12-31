@@ -48,7 +48,7 @@ namespace SurprisesPage
 		P.Choice(TEXT("Runaway chest: show this in front of the car (Enter)"), NAME_None, [] { return FRunawayChest::ClipNames(); }, [] { return Clip; }, [](int32 i) { Clip = i; })
 			.OnEnter(Do([](ASurprises& S, ARoundGame& R) { S.Chest.ShowClip(R, Clip); }));
 		P.Action(TEXT("Runaway chest: take it away"), Do([](ASurprises& S, ARoundGame& R) { S.Chest.TakeAway(R); }));
-		P.Switch(TEXT("Runaway chest: an arrow points to it while it runs"), "RunawayArrow", [] { return FRunawayChest::bArrow; }, [](bool b) { FRunawayChest::bArrow = b; }).Starts(0);
+		P.Switch(TEXT("Runaway chest: an arrow points to it while it runs"), "RunawayArrow", [] { return FRunawayChest::bArrow; }, [](bool b) { FRunawayChest::bArrow = b; }).Starts(1);
 		Line(P, TEXT("Runaway chest: first wave, from the next round on"), TEXT(""), "RunawayFirstWave", 1, 1, 15, 0);
 		Line(P, TEXT("Runaway chest: comes in one of so many waves, from the next round on"), TEXT(""), "RunawayWaves", 1, 1, 10, 0);
 		Line(P, TEXT("Runaway chest: notices you from"), TEXT("m"), "RunawayNoticeMetres", 1, 6, 60, 0);

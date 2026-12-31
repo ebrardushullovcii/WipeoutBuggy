@@ -642,6 +642,11 @@ void FSunShadows::AddSwitches(TArray<FSpeedSwitch>& OutSwitches)
 		{ { TEXT("As before"), 0.f }, { TEXT("Crisper edges, same version as in the picture"), 1.f }, { TEXT("The same, with 3072 dots"), 2.f } },
 		[](float Val) { SetFarDetail(FMath::RoundToInt(Val)); });
 
+	AddShadowSwitch("LightShadowContact", TEXT("Kept shadows: contact shadow under wheels"),
+		{ { TEXT("Off (0 cm)"), 0.f }, { TEXT("20 cm"), 20.f } },
+		[](float Val) { FSunShadows::ContactShadowCm = Val; FSunShadows::RefreshAllWorlds(false); });
+	FSpeedSwitches::All().Last().bPrice = true; // only to compare, never saved. For good it's a line on Light & shadows
+
 	// Step 5 independent switches (all OFF by default).
 	AddShadowSwitch("ShadowNearOnly", TEXT("Shadows only for what's near"),
 		{ { TEXT("Full map reach"), 0.f }, { TEXT("Near 180 m (3 cascades)"), 1.f }, { TEXT("Close 110 m (2 cascades)"), 2.f } },
