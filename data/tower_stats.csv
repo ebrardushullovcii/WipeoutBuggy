@@ -122,7 +122,7 @@ GiantFan_Tailwind_5_Damage,GiantFan,Tailwind,5,Damage,Add,6.7
 GiantFan_Tailwind_6_FlySeconds,GiantFan,Tailwind,6,FlySeconds,Set,9
 GiantFan_Tailwind_6_FlyEvery,GiantFan,Tailwind,6,FlyEvery,Set,24
 GiantFan_Tailwind_6_FlyDamage,GiantFan,Tailwind,6,FlyDamage,Set,2
-GiantFan_Tailwind_6_Damage,GiantFan,Tailwind,6,Damage,Add,11.7
+GiantFan_Tailwind_6_Damage,GiantFan,Tailwind,6,Damage,Add,320
 LightningTower_Base_0_Damage,LightningTower,Base,0,Damage,Set,2.6
 LightningTower_Base_0_Interval,LightningTower,Base,0,Interval,Set,2
 LightningTower_Base_0_Range,LightningTower,Base,0,Range,Set,34
@@ -160,7 +160,8 @@ LightningTower_Overcharge_5_CarChargeEvery,LightningTower,Overcharge,5,CarCharge
 LightningTower_Overcharge_5_Damage,LightningTower,Overcharge,5,Damage,Multiply,2.1
 LightningTower_Overcharge_6_BatteryPerSecond,LightningTower,Overcharge,6,BatteryPerSecond,Set,3500
 LightningTower_Overcharge_6_BatteryRadius,LightningTower,Overcharge,6,BatteryRadius,Set,60
-LightningTower_Overcharge_6_Damage,LightningTower,Overcharge,6,Damage,Multiply,2
+LightningTower_Overcharge_6_Damage,LightningTower,Overcharge,6,Damage,Multiply,8
+LightningTower_Overcharge_6_Interval,LightningTower,Overcharge,6,Interval,Multiply,0.25
 Decoy_Base_0_Damage,Decoy,Base,0,Damage,Set,1.58
 Decoy_Base_0_Interval,Decoy,Base,0,Interval,Set,1.4
 Decoy_Base_0_Range,Decoy,Base,0,Range,Set,34
@@ -435,7 +436,7 @@ LifeguardPost_Rescue_3_RingRadius,LifeguardPost,Rescue,3,RingRadius,Set,5
 LifeguardPost_Rescue_3_RingDamage,LifeguardPost,Rescue,3,RingDamage,Multiply,2.2
 LifeguardPost_Rescue_4_AllyDamageTaken,LifeguardPost,Rescue,4,AllyDamageTaken,Set,0.65
 LifeguardPost_Rescue_4_AllyRadius,LifeguardPost,Rescue,4,AllyRadius,Set,55
-LifeguardPost_Rescue_4_RingCount,LifeguardPost,Rescue,4,RingCount,Set,2
+LifeguardPost_Rescue_4_RingCount,LifeguardPost,Rescue,4,RingCount,Set,1
 LifeguardPost_Rescue_4_RingDamage,LifeguardPost,Rescue,4,RingDamage,Multiply,1.7
 LifeguardPost_Rescue_4_RideDamage,LifeguardPost,Rescue,4,RideDamage,Multiply,3.5
 LifeguardPost_Rescue_5_RingAnywhere,LifeguardPost,Rescue,5,RingAnywhere,Set,1
@@ -443,7 +444,7 @@ LifeguardPost_Rescue_5_RingDamage,LifeguardPost,Rescue,5,RingDamage,Multiply,1.9
 LifeguardPost_Rescue_5_RingRadius,LifeguardPost,Rescue,5,RingRadius,Set,5.5
 LifeguardPost_Rescue_6_RescueWaves,LifeguardPost,Rescue,6,RescueWaves,Set,8
 LifeguardPost_Rescue_6_RescueDamage,LifeguardPost,Rescue,6,RescueDamage,Set,87
-LifeguardPost_Rescue_6_RingCount,LifeguardPost,Rescue,6,RingCount,Set,2
+LifeguardPost_Rescue_6_RingCount,LifeguardPost,Rescue,6,RingCount,Set,1
 LifeguardPost_Rescue_6_RingDamage,LifeguardPost,Rescue,6,RingDamage,Multiply,1.3
 MaxVolume_Base_0_PepRadius,MaxVolume,Base,0,PepRadius,Set,55
 MaxVolume_Base_0_PepDamage,MaxVolume,Base,0,PepDamage,Set,0.35
@@ -516,10 +517,10 @@ UrchinNursery_SharpLessons_5_HopsBig,UrchinNursery,SharpLessons,5,HopsBig,Set,1
 UrchinNursery_SharpLessons_5_SisterDamage,UrchinNursery,SharpLessons,5,SisterDamage,Multiply,2
 UrchinNursery_SharpLessons_5_SisterHits,UrchinNursery,SharpLessons,5,SisterHits,Set,20
 UrchinNursery_SharpLessons_5_Damage,UrchinNursery,SharpLessons,5,Damage,Multiply,2
-UrchinNursery_SharpLessons_6_SitEvery,UrchinNursery,SharpLessons,6,SitEvery,Set,16
-UrchinNursery_SharpLessons_6_SitRadius,UrchinNursery,SharpLessons,6,SitRadius,Set,9
+UrchinNursery_SharpLessons_6_SitEvery,UrchinNursery,SharpLessons,6,SitEvery,Set,3.5
+UrchinNursery_SharpLessons_6_SitRadius,UrchinNursery,SharpLessons,6,SitRadius,Set,20
 UrchinNursery_SharpLessons_6_SitSeconds,UrchinNursery,SharpLessons,6,SitSeconds,Set,3
-UrchinNursery_SharpLessons_6_SitDamage,UrchinNursery,SharpLessons,6,SitDamage,Set,80
+UrchinNursery_SharpLessons_6_SitDamage,UrchinNursery,SharpLessons,6,SitDamage,Set,650
 UrchinNursery_SharpLessons_6_SisterDamage,UrchinNursery,SharpLessons,6,SisterDamage,Multiply,1.8
 UrchinNursery_SharpLessons_6_Damage,UrchinNursery,SharpLessons,6,Damage,Multiply,1.8
 HermitCrab_Base_0_Range,HermitCrab,Base,0,Range,Set,60
@@ -637,7 +638,7 @@ Signpost_ScenicRoute_5_Damage,Signpost,ScenicRoute,5,Damage,Multiply,1.9
 Signpost_ScenicRoute_6_KnotEvery,Signpost,ScenicRoute,6,KnotEvery,Set,25
 Signpost_ScenicRoute_6_KnotRadius,Signpost,ScenicRoute,6,KnotRadius,Set,60
 Signpost_ScenicRoute_6_KnotSeconds,Signpost,ScenicRoute,6,KnotSeconds,Set,8
-Signpost_ScenicRoute_6_Damage,Signpost,ScenicRoute,6,Damage,Multiply,2
+Signpost_ScenicRoute_6_Damage,Signpost,ScenicRoute,6,Damage,Multiply,11.5
 Signpost_RushHour_1_Damage,Signpost,RushHour,1,Damage,Add,1.54
 Signpost_RushHour_2_SlipSeconds,Signpost,RushHour,2,SlipSeconds,Set,0.8
 Signpost_RushHour_2_Damage,Signpost,RushHour,2,Damage,Add,2

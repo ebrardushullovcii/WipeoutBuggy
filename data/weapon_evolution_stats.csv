@@ -60,10 +60,10 @@ GhostCars_SheetSight,GhostCars,SheetSight,20
 RoofTower_Count,RoofTower,Count,3
 RoofTower_StaySeconds,RoofTower,StaySeconds,15
 RoofTower_NearShare,RoofTower,NearShare,0.8
-LoudSpeakers_Towers,LoudSpeakers,Towers,5
+LoudSpeakers_Towers,LoudSpeakers,Towers,7
 LoudSpeakers_StayFor,LoudSpeakers,StayFor,6
 LoudSpeakers_Tempo,LoudSpeakers,Tempo,1.333
-LoudSpeakers_HopWide,LoudSpeakers,HopWide,7.3
+LoudSpeakers_HopWide,LoudSpeakers,HopWide,10.5
 LoudSpeakers_HopHigh,LoudSpeakers,HopHigh,1.35
 LoudSpeakers_DuckWide,LoudSpeakers,DuckWide,4
 LoudSpeakers_Size,LoudSpeakers,Size,1
@@ -129,8 +129,8 @@ UFO_Riders,UFO,Riders,6
 UFO_Pace,UFO,Pace,20
 UFO_TipAfter,UFO,TipAfter,3
 UFO_Room,UFO,Room,6
-UFO_Worth,UFO,Worth,1.15
-UFO_Splash,UFO,Splash,2.2
+UFO_Worth,UFO,Worth,1.4
+UFO_Splash,UFO,Splash,3
 CrabCrew_Towers,CrabCrew,Towers,6
 CrabCrew_Every,CrabCrew,Every,0.8
 CrabCrew_Pace,CrabCrew,Pace,9
@@ -144,10 +144,10 @@ CrabCrew_BossFall,CrabCrew,BossFall,0.15
 CrabCrew_Queue,CrabCrew,Queue,6
 CrabCrew_Apart,CrabCrew,Apart,4
 DiscoBall_LineSeconds,DiscoBall,LineSeconds,10
-DiscoBall_Most,DiscoBall,Most,20
+DiscoBall_Most,DiscoBall,Most,36
 DiscoBall_JoinReach,DiscoBall,JoinReach,1
-DiscoBall_KickDamage,DiscoBall,KickDamage,0.25
-DiscoBall_KickReach,DiscoBall,KickReach,3.5
+DiscoBall_KickDamage,DiscoBall,KickDamage,0.6
+DiscoBall_KickReach,DiscoBall,KickReach,8
 DiscoBall_Aside,DiscoBall,Aside,2.4
 DiscoBall_GiantAhead,DiscoBall,GiantAhead,25
 SunscreenSlick_Roll,SunscreenSlick,Roll,6
