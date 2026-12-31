@@ -144,13 +144,18 @@ void FRaceHunt::FollowPlayer(const FRacer* Me, float Clock, float Dt)
 
 float FRaceHunt::PeaceMetres() const { return Normal * Num(TEXT("LastPeace")); }
 
+float FRaceHunt::SprintMetres() const
+{
+	return bWonCourse || Num(TEXT("SprintAlways")) > 0.f ? FMath::Max(Num(TEXT("SprintMetres")), 0.f) : 0.f;
+}
+
 float FRaceHunt::HelpLeft(const FRacer* Me, const ARaceTrack& Road) const
 {
 	if (!Me) return 0.f;
 	// In seconds and not as a share of the way: a race twice as long would hand over twice the time there. On a very short course it's still only the last part.
 	const float Metres = FMath::Clamp(Normal * Num(TEXT("LastSeconds")), 1.f, Road.Length * 0.4f);
 	// Give the player the same time to make a pass before the leaders are free to sprint.
-	const float Line = Road.Length - FMath::Max(Num(TEXT("SprintMetres")), 0.f);
+	const float Line = Road.Length - SprintMetres();
 	return 1.f - FMath::SmoothStep(Line - Metres, Line, Me->Spot.S);
 }
 
@@ -158,7 +163,7 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 {
 	const float Ahead = Num(TEXT("SpeedAhead")), Behind = FMath::Max(Num(TEXT("SpeedBehind")), Ahead);
 	const float Gap = X.Spot.S - Middle;
-	const float Sprint = Num(TEXT("SprintMetres"));
+	const float Sprint = SprintMetres();
 	const bool bRunUp = X.Spot.Cut < 0 && (Road.ToLip(X.Spot.S) < 45.f || Road.GapAt(X.Spot.S, 1.f) >= 0);
 	// A leader crossing the sprint line uses its own engine. The driver still steers, brakes
 	// and spends the boost in its tank. Getting hit still costs time, and jumps need the usual run-up.
