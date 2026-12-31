@@ -754,3 +754,13 @@ bool SRaceScreens::Press(const FKey& K)
 	if (Owner.IsValid() && !Owner->IsStopped() && IsModal() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right)) { Owner->Leave(); return true; }
 	return false;
 }
+
+void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
+{
+	if (!Owner.IsValid()) return;
+	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
+	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
+	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
+	MouseMoved(Pixels * (1080.f / FMath::Max(Y, 1)));
+	if (Type == ETouchType::Ended && !bFingerMoved) { if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
+}

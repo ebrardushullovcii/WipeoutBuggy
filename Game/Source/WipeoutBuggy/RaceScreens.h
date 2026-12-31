@@ -29,6 +29,8 @@ public:
 	bool SettingsInput(const FKey& Key, EInputEvent Event) { return Settings.Input(Key, Event); }
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f Design);
+	/** A finger on this page, from the controller. A tap points and presses in one go. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 	/** Only what is under the pointer. */
 	void Click() { if (Spots.Hover(MouseAt)) Spots.Act(); }
 	/** From the F1 menu: where the small map hangs, and how big it is. 1 is as big as it was in the first version, at the top in the middle. */
@@ -79,6 +81,8 @@ private:
 	FMapSign MapSign() const;
 
 	TWeakObjectPtr<ARaceController> Owner;
+	FVector2f FingerFrom = FVector2f::ZeroVector;
+	bool bFingerMoved = false;
 	ARaceDirector* Race = nullptr;
 	const FRacer* Me = nullptr;
 	mutable Sign::FSpots Spots;
