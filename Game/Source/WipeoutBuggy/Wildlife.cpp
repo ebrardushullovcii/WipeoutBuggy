@@ -824,7 +824,7 @@ void AWildlife::Tick(float Dt)
 			if (OffView && (A.Mood == EMood::Rest || A.Mood == EMood::Hide) && !OffView->InViewOrShadow(A.Pos, 280.f * A.Size, 280.f * A.Size))
 			{
 				bool bCarClose = false;
-				for (const FCar& CarRef : Cars) if (FVector::DistSquared2D(A.Pos, CarRef.Pos) < FMath::Square(3500.0)) { bCarClose = true; break; }
+				for (const FCar& CarRef : Cars) if (FVector::DistSquared2D(A.Pos, CarRef.At) < FMath::Square(3500.0)) { bCarClose = true; break; }
 				if (!bCarClose) continue;
 			}
 			Think(A, Dt);
