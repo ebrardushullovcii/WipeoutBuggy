@@ -60,10 +60,10 @@ GhostCars_SheetSight,GhostCars,SheetSight,20
 RoofTower_Count,RoofTower,Count,3
 RoofTower_StaySeconds,RoofTower,StaySeconds,15
 RoofTower_NearShare,RoofTower,NearShare,0.8
-LoudSpeakers_Towers,LoudSpeakers,Towers,5
+LoudSpeakers_Towers,LoudSpeakers,Towers,7
 LoudSpeakers_StayFor,LoudSpeakers,StayFor,6
 LoudSpeakers_Tempo,LoudSpeakers,Tempo,1.333
-LoudSpeakers_HopWide,LoudSpeakers,HopWide,7.3
+LoudSpeakers_HopWide,LoudSpeakers,HopWide,10.5
 LoudSpeakers_HopHigh,LoudSpeakers,HopHigh,1.35
 LoudSpeakers_DuckWide,LoudSpeakers,DuckWide,4
 LoudSpeakers_Size,LoudSpeakers,Size,1
