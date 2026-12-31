@@ -48,9 +48,9 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 	{
 		// The words are for the first round and the first race. After that everybody knows the pictures.
 		const ARoundController* C = InRound(); const ARaceController* D = InRace();
-		const TCHAR* const Hint = D ? TEXT("TouchWordsRace") : TEXT("TouchWords");
-		if (!bWordsKnown) { bWordsKnown = true; bWords = !FGameSettings::Get().WasTold(Hint); }
-		if (bWords && !bWordsTold && ((D && D->GetRace() && D->GetRace()->GetClock() > 20.f) || (C && C->GetRound() && C->GetRound()->Wave() > 1))) { bWordsTold = true; FGameSettings::Get().Tell(Hint); }
+		const TCHAR* const Told = D ? TEXT("TouchWordsRace") : TEXT("TouchWords");
+		if (!bWordsKnown) { bWordsKnown = true; bWords = !FGameSettings::Get().WasTold(Told); }
+		if (bWords && !bWordsTold && ((D && D->GetRace() && D->GetRace()->GetClock() > 20.f) || (C && C->GetRound() && C->GetRound()->Wave() > 1))) { bWordsTold = true; FGameSettings::Get().Tell(Told); }
 	}
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
