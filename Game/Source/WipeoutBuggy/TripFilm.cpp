@@ -44,19 +44,19 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 	const auto NoBoss = [T](int32 Beaten) { T->BossCount = Beaten; };
 
 	Me->Scenes = {
-		{ TEXT("beach"), 2.4f, 10.f, [] {}, [T, Told = false](float S) mutable { if (S > 4.6f && !Told) { Told = true; T->GiveLevel(); } }, true },
-		{ TEXT("moon"), 7.f, 5.f, [=] { T->Visit(1); Is(95.f, 5); Has({ TEXT("BeachBall"), TEXT("LightningLink") }, 2); } },
-		{ TEXT("canyon"), 8.f, 5.f, [=] { NoBoss(1); T->Visit(2); Is(205.f, 9); Has({ TEXT("LightningLink"), TEXT("SharkPack") }, 4); } },
-		{ TEXT("snow"), 9.f, 5.f, [=] { NoBoss(1); T->Visit(7); Is(310.f, 13); Has({ TEXT("LightningLink"), TEXT("SharkPack"), TEXT("CoconutMortar") }, 5); } },
-		{ TEXT("fight"), 12.f, 20.f, [=]
+		{ TEXT("beach"), 0, 2.4f, 10.f, [] {}, [T, Me, Told = false](float S) mutable { if (S > 4.6f && !Told) { Told = true; T->GiveLevel(); Me->bWantsCards = true; } } },
+		{ TEXT("moon"), 1, 7.f, 5.f, [=] { T->Visit(1); Is(95.f, 5); Has({ TEXT("BeachBall"), TEXT("LightningLink") }, 2); } },
+		{ TEXT("canyon"), 2, 8.f, 5.f, [=] { NoBoss(1); T->Visit(2); Is(205.f, 9); Has({ TEXT("LightningLink"), TEXT("SharkPack") }, 4); } },
+		{ TEXT("snow"), 7, 9.f, 5.f, [=] { NoBoss(1); T->Visit(7); Is(310.f, 13); Has({ TEXT("LightningLink"), TEXT("SharkPack"), TEXT("CoconutMortar") }, 5); } },
+		{ TEXT("fight"), FightLand, 12.f, 20.f, [=]
 			{
 				NoBoss(2); T->Visit(FightLand); Is(455.f, 20); Clean();
 				for (const TCHAR* Effect : { TEXT("MoreAtOnce"), TEXT("BiggerArea"), TEXT("FasterFiring") }) T->Arms()->Load.Give(Effect, 3);
 				Has({ TEXT("SharkPack"), TEXT("TornadoDrift") }, 6);
 				Has({ TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("SeagullSwarm"), TEXT("FireTrail") }, 5);
-				FLoadout::MergeWait = 0.f;
-			}, [T, Told = false](float S) mutable { if (S > 4.f && !Told) { Told = true; T->GiveLevel(); } }, true },
-		{ TEXT("boss"), 11.f, 15.f, [=]
+				FLoadout::MergeWait = 1000.f; // not before the film shows it
+			}, [T, Me, Told = false](float S) mutable { if (S > 4.f && !Told) { Told = true; FLoadout::MergeWait = 0.f; T->GiveLevel(); Me->bWantsCards = true; } } },
+		{ TEXT("boss"), 0, 11.f, 15.f, [=]
 			{
 				// The last of six, in minute 20. When he's down, the finish follows by itself.
 				NoBoss(TripSettings::BossGoal - 1); T->Visit(0);
@@ -79,10 +79,10 @@ void FTripFilm::Next(ARoadTrip& Trip)
 		UE_LOG(LogTemp, Display, TEXT("FILM: %-8s %.1f s, %d here, %d rammed or shot, level %d, lowest health %.0f%%, backed out %d times, %.1f s of drifting"), *Scenes[At].Name, Age, Trip.Crowd()->Alive(), Trip.News.Kills, Trip.Rank,
 			Lowest * 100.f, Driver.Backed, Driver.Slid);
 	++At;
-	Age = 0.f; Lowest = 1.f; bFilms = false;
+	Age = 0.f; Lowest = 1.f; bFilms = bWantsCards = false;
 	Driver = FTripDriver();
 	Driver.DriftEvery = 5.f;
-	if (Scenes.IsValidIndex(At)) { Scenes[At].Start(); return; }
+	if (Scenes.IsValidIndex(At)) { Scenes[At].Start(); Driver.Home = Scenes[At].Land; return; }
 	bDone = true;
 	Tape.Stop();
 	FFileHelper::SaveStringToFile(Cuts, *(File + TEXT(".cuts.csv")));
@@ -125,8 +125,8 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 	else if (const float Lacks = Trip.CarMax() * .22f - Trip.CarHealth(); Lacks > 0.f) Trip.HealCar(Lacks);
 	if (Trip.bAtFinish || Trip.IsOver()) return;
 	if (bFilms && Now.During) Now.During(Age);
-	if (Trip.Loot()->IsPicking()) { Cards(Trip, Dt); return; }
+	if (Trip.Loot()->IsPicking()) { bWantsCards = false; Cards(Trip, Dt); return; }
 	Thinking = 0.f; Moved = 0;
-	if (!Now.bCards || Trip.Xp < Trip.Need()) Trip.Xp = FMath::Min(Trip.Xp, Trip.Need() - 1);
+	if (!bWantsCards) Trip.Xp = FMath::Min(Trip.Xp, Trip.Need() * 7 / 10);
 	Driver.Drive(Trip, Dt);
 }

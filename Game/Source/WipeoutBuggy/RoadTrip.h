@@ -110,6 +110,7 @@ private:
 	friend class STripHud;
 	friend class ATripController;
 	friend class FTripFilm;
+	friend struct FTripDriver;
 	friend class FTripTest;
 	friend class FTripWalk;
 	friend struct FTripFoes;

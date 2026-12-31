@@ -13,6 +13,8 @@ struct FTripDriver
 	void Drive(ARoadTrip& Trip, float Dt);
 	/** Seconds until it swings the car round once, also when nothing asks for it. 0 never does. */
 	float DriftEvery = 0.f;
+	/** The kind of land it would like to stay in, or none. */
+	int32 Home = INDEX_NONE;
 	/** How often it had to back out, and how long it slid. */
 	int32 Backed = 0;
 	float Slid = 0.f;

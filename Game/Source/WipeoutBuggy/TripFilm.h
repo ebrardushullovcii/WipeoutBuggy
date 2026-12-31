@@ -23,18 +23,18 @@ private:
 	struct FScene
 	{
 		FString Name;
+		int32 Land = 0;
 		/** Seconds before it that nobody sees, and seconds of film. */
 		float Warm = 0.f, Seconds = 0.f;
 		TFunction<void()> Start;
 		/** Every frame of the film, with the seconds so far. */
 		TFunction<void(float)> During;
-		/** What may be on the screen. Otherwise no level comes in between. */
-		bool bCards = false;
 	};
 	TArray<FScene> Scenes;
 	int32 At = -1, Moved = 0, Drawn = 0;
 	float Age = 0.f, Thinking = 0.f, Lowest = 1.f;
-	bool bFilms = false, bDone = false;
+	/** A level comes when the scene asks for one, and none in between. */
+	bool bFilms = false, bDone = false, bWantsCards = false;
 	double Clock = 0.;
 	FString File, Cuts;
 	FFilmTape Tape;
