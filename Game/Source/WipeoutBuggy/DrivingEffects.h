@@ -7,6 +7,8 @@ struct FDrivingEffects
 {
 	static inline bool bOn = true;
 	static inline bool bTowerBeams = true;
+	static inline bool bWeaponBeams = true;
+	static inline bool bNearJets = true;
 
 	/** Width multiplier where a bright stroke crosses the middle of the picture.
 	 * Use the same scale for its core and its glow, and for the entire life of a fading bolt. */

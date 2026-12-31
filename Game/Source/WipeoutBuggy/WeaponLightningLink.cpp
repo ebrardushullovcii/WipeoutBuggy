@@ -1,5 +1,6 @@
 #include "WeaponLightningLink.h"
 #include "FxField.h"
+#include "DrivingEffects.h"
 #include "GameSettings.h"
 #include "MergedTowers.h"
 #include "RoundGame.h"
@@ -564,11 +565,15 @@ private:
 		// The two strands turn, so the line seems to run. All pieces at the same moment, or the twist jumps at the joints.
 		const float Twist = FMath::Fmod(Clock(), FMath::Max(ClipSeconds(Lines[c], "Line_Hum"), 0.05f)), Wide = 1.1f * Shot().Radius / 220.f;
 		K.Wire.SetNum(Count);
+		const FViewCull* View = FDrivingEffects::bOn && FDrivingEffects::bWeaponBeams && !Round().IsBuilding()
+			? &FViewCull::Current(Fx().GetWorld()) : nullptr;
 		FVector A = LineAt(K, 0.f);
 		for (int32 i = 0; i < Shown; ++i)
 		{
 			const FVector B = LineAt(K, float(i + 1) / Count);
-			Put(Lines[c], FTransform(Along(B - A), A, FVector(Wide, FVector::Dist(A, B) / 200., Wide)), "Line_Hum", Twist, &K.Wire[i]);
+			// The two twisted strands span 35 cm at unit scale. Keep every joint in place.
+			const float RadiusScale = View ? Wide * FDrivingEffects::Beam(*View, A, B, 35.f * Wide) : Wide;
+			Put(Lines[c], FTransform(Along(B - A), A, FVector(RadiusScale, FVector::Dist(A, B) / 200., RadiusScale)), "Line_Hum", Twist, &K.Wire[i]);
 			A = B;
 		}
 		if (Age < 0.2f) return;
