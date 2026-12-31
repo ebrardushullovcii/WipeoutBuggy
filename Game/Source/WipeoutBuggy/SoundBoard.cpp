@@ -1,4 +1,5 @@
 #include "SoundBoard.h"
+#include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -178,6 +179,13 @@ namespace
 		return Map;
 	}
 	constexpr int32 MostVoices = 24;
+	/** Approximate NaturalSound attenuation matching Far (15 m inner radius, 105 m falloff). */
+	float ApproxAtten(double AwayCm)
+	{
+		if (AwayCm <= 1500.0) return 1.f;
+		const double Over = (AwayCm - 1500.0) / 1800.0;
+		return float(1.0 / (1.0 + Over * Over));
+	}
 }
 
 TArray<USoundBoard::FTrim>& USoundBoard::Trims()
@@ -473,6 +481,18 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	const double Away = At ? FVector::Dist(*At, Ear) : 0.0;
 	if (Away > 12000.0) return;
 
+	const bool bPhoneAudio = FPhoneUnseen::SoundCull() && !S->bMusic && !Heard;
+	const float MixGain = S->Group == "Drivers" ? EffectVolume : EffectVolume * FGameSettings::Live.Effects;
+	const float EstGain = Volume * (At ? ApproxAtten(Away) : 1.f) * MixGain;
+	if (bPhoneAudio && At && !S->bAlways)
+	{
+		if (Away > double(FPhoneUnseen::SoundMaxDistM) * 100.0 || EstGain < FPhoneUnseen::SoundMinGain)
+		{
+			++FPhoneUnseen::StatSoundsDropped;
+			return;
+		}
+	}
+
 	S->Now.RemoveAll([](const TWeakObjectPtr<UAudioComponent>& C) { return !C.IsValid() || !C->IsPlaying(); });
 	if (S->Now.Num() >= S->Most)
 	{
@@ -480,11 +500,43 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		UAudioComponent* Out = nullptr; double Worst = S->bAlways ? -1.0 : Away + 800.0;
 		for (const auto& C : S->Now) if (const double D = C->bAllowSpatialization ? FVector::Dist(C->GetComponentLocation(), Ear) : 0.0; D > Worst) { Worst = D; Out = C.Get(); }
 		if (!Out) return;
-		Out->FadeOut(0.03f, 0.f);
+		if (bPhoneAudio) Out->Stop();
+		else Out->FadeOut(0.03f, 0.f);
 	}
 	// Sounds that are over don't count, whichever list they are in.
 	Voices.RemoveAll([](const FVoice& V) { return !V.Sound.IsValid() || !V.Sound->IsPlaying(); });
-	if (Voices.Num() >= MostVoices && !S->bAlways && Away > 2500.0) return;
+	if (bPhoneAudio)
+	{
+		const int32 HardCap = FMath::Clamp(FPhoneUnseen::MaxVoices, 4, MostVoices);
+		// Drop quiet distant sounds masked by an already busy mix.
+		if (Voices.Num() >= HardCap / 2 && At && !S->bAlways && EstGain < 0.08f)
+		{
+			++FPhoneUnseen::StatSoundsDropped;
+			return;
+		}
+		if (Voices.Num() >= HardCap)
+		{
+			const float NewScore = (!At || S->bAlways ? 100.f : 0.f) + EstGain;
+			int32 WorstIdx = INDEX_NONE;
+			float WorstScore = NewScore - 0.01f;
+			for (int32 vi = 0; vi < Voices.Num(); ++vi)
+			{
+				UAudioComponent* Comp = Voices[vi].Sound.Get();
+				if (!Comp) continue;
+				const float CompAtten = Comp->bAllowSpatialization ? ApproxAtten(FVector::Dist(Comp->GetComponentLocation(), Ear)) : 1.f;
+				const float Score = (Comp->bIsUISound ? 100.f : 0.f) + Comp->VolumeMultiplier * CompAtten;
+				if (Score < WorstScore) { WorstScore = Score; WorstIdx = vi; }
+			}
+			if (WorstIdx == INDEX_NONE)
+			{
+				++FPhoneUnseen::StatSoundsDropped;
+				return;
+			}
+			Voices[WorstIdx].Sound->Stop();
+			Voices.RemoveAtSwap(WorstIdx, EAllowShrinking::No);
+		}
+	}
+	else if (Voices.Num() >= MostVoices && !S->bAlways && Away > 2500.0) return;
 
 	int32 Pick = FMath::RandHelper(S->Files.Num());
 	if (Name == "xp_small")
@@ -564,6 +616,12 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 	}
 	if (!C)
 	{
+		// On phone, never bypass the hard voice cap by spawning unbounded extra spatial audio components.
+		if (FPhoneUnseen::SoundCull() && bFast && !bIsMusic && At && !S->bAlways)
+		{
+			++FPhoneUnseen::StatSoundsDropped;
+			return;
+		}
 		C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, Wave, *At, FRotator::ZeroRotator, TargetVol, Tone, From, Far)
 			: UGameplayStatics::SpawnSound2D(Place, Wave, TargetVol, Tone, From, nullptr, false, true);
 		if (!C) return;
