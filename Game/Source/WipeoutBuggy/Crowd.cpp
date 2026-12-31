@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
 #include "PhoneUnseen.h"
@@ -2712,6 +2713,8 @@ void ACrowd::Draw(float Dt)
 	}
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
+	const bool bPhoneOcc = bHaveCam && FPhoneUnseen::HeightOcclude() && CamCull.bValid && !CamCull.bCameraCut;
+	if (bPhoneOcc) FHeightOccluder::BeginCrowdFrame(GetWorld(), *this, Eye, EyeFwd, CamCull.bCameraCut);
 	const bool bStill = GetWorld()->IsPaused() || FSpeedLab::bNoSurferAnim;
 	const float NearScale = FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const auto Frame = [](const FClip& C, float Time)
@@ -2771,6 +2774,13 @@ void ACrowd::Draw(float Dt)
 				}
 				continue;
 			}
+		}
+		if (bPhoneOcc && !S.bDead && !S.Info->bBoss && !S.Info->bFlies && !(Special.HasJobs() && Special.HasJob(S.Id)) && !FMapTrick::Get()
+			&& FHeightOccluder::IsSurferHidden(GetWorld(), S.Id, Now))
+		{
+			S.ClipBlend = 1.f;
+			S.WasFrame = -1.f;
+			continue;
 		}
 		if (!bStill)
 		{

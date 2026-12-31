@@ -72,6 +72,13 @@ jobs:
           /tmp/bpy-venv/bin/python -I sim/drive/export_world.py Coast harness/maps
           rm -rf harness/maps/exporter harness/maps/Coast-tank.npz /tmp/bpy-venv
 
+      - name: Save Coast map cache
+        if: steps.map.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/maps
+          key: ${{ steps.map-key.outputs.key }}
+
       - name: Install build tools
         run: |
           packages=()

@@ -1,4 +1,5 @@
 #include "CrowdFast.h"
+#include "HeightOccluder.h"
 #include "PhoneHeat.h"
 #include "PhoneUnseen.h"
 #include "GameSettings.h"
@@ -568,6 +569,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double NearScale = (double)FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
+	const bool bPhoneOcc = bHaveCam && FPhoneUnseen::HeightOcclude() && CamCull.bValid && !CamCull.bCameraCut;
+	if (bPhoneOcc) FHeightOccluder::BeginCrowdFrame(Crowd.GetWorld(), Crowd, Eye, EyeFwd, CamCull.bCameraCut);
 
 	Crowd.BeginCrowdDrawPools();
 	const bool bNoBoss = FSpeedLab::bNoBosses;
@@ -667,6 +670,15 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				P.bFront = false;
 				return;
 			}
+		}
+		if (bPhoneOcc && !S.bDead && !S.Info->bBoss && !bNeedsSpecialPos && !S.Info->bFlies && !bHasMapTrick
+			&& FHeightOccluder::IsSurferHidden(Crowd.GetWorld(), S.Id, CrowdNow))
+		{
+			S.ClipBlend = 1.f;
+			S.WasFrame = -1.f;
+			P.bSkip = true;
+			P.bFront = false;
+			return;
 		}
 		if (!bStill)
 		{
