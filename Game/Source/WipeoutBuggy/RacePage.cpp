@@ -167,6 +167,9 @@ namespace RacePage
 		Rule(P, TEXT("They ease off when the flood carries them, up to"), TEXT("%"), "CarriedMost", 10, 100, 400, 0, 100);
 		Rule(P, TEXT("How long the chase fades before the sprint or finish"), TEXT(" s"), "LastSeconds", 5, 0, 120, 0, 1);
 		Rule(P, TEXT("Final sprint: rivals ahead stop waiting (0 turns it off)"), TEXT("m"), "SprintMetres", 25, 0, 1000, 0, 1);
+		P.Switch(TEXT("Final sprint: always, even before you win this race"), "RaceSprintAlways",
+			[] { return FRaceData::Get().Rule("SprintAlways") > 0.f; },
+			[](bool b) { FRaceData::Get().TryRule("SprintAlways", b ? 1.f : 0.f); }).Starts(0).EveryCar();
 		Rule(P, TEXT("Before the finish: nobody attacks or throws at you in the last"), TEXT(" s"), "LastPeace", 1, 0, 60, 0, 1);
 		Rule(P, TEXT("Rival pace as the chase fades, relative to your car"), TEXT("%"), "LevelPace", 1, 50, 130, 0, 100);
 		P.Action(TEXT("Your usual speed, which they go by"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f km/h"), R->GetHunt().GetPace() * 3.6f) : FString(); }).OnlyShown().When(Driving);

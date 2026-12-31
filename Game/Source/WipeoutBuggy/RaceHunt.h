@@ -50,6 +50,9 @@ public:
 	float Help = 1.f;
 	/** How fast they go against this car next to the buggy, see FRaceData::CarOf. */
 	float CarPace = 1.f;
+	/** A loss keeps the original finish on the next try. A win counts for this course in any car. */
+	bool bWonCourse = false;
+	float SprintMetres() const;
 	void SetCarTop(float Top, float InGarageTop, float InUpgrades = 0.f) { CarTop = Top; GarageTop = InGarageTop; Upgrades = InUpgrades; }
 	/** What the rivals drive next to a car with these upgrades, as a share: they copy the player's speed but not all of what was bought. So every upgrade helps a little. */
 	float Copied() const;

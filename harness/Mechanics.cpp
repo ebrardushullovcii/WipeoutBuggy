@@ -3617,6 +3617,7 @@ namespace
 		{
 			Data.TryRule("SprintMetres", Sprint);
 			Hunt.Reset(22.f, 18.f, 1.f);
+			Hunt.bWonCourse = true;
 			TArray<FRacer> All;
 			All.SetNum(2);
 			FRacer& Me = All[0]; FRacer& Them = All[1];
