@@ -20,8 +20,12 @@ public:
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
+	/** This race's lean actor, or null where there is none. */
+	static ARaceLean* Of(const UWorld* World);
 	/** The race that runs has it. */
 	static bool IsHere(const UWorld* World);
+	/** Adds the ship's gravity pull and sideways slide at Station to Out. */
+	void AddTo(float Station, struct FMapForces& Out) const;
 	/** Degrees after so many seconds of the race. Above zero the left side of the start is the low one. */
 	static float AngleAt(float Seconds);
 	/** How much of it somebody feels this far along the road: all of it inside the ship, nothing outside. */

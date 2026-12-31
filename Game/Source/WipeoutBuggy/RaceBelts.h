@@ -44,6 +44,8 @@ public:
 
 	/** How fast the ground under this racer moves, in cm/s. */
 	FVector Under(const FRacer& X) const;
+	/** What this racer has taken on from the belts so far, in cm/s, so other track forces can combine with it. */
+	FVector CarryOf(int32 RacerId) const { return Ride.IsValidIndex(RacerId) ? Ride[RacerId] : FVector::ZeroVector; }
 	/** Where a rival who wants to be at Lane goes instead, once a belt is right ahead: off one that runs against it, onto one that helps. */
 	float LaneFor(const FRacer& X, float Lane, float Edge) const;
 	/**
