@@ -70,6 +70,7 @@ for (const [n, r, a] of [
 	['dangers', N, [N]],
 	['land', N, [N, N, N]],
 	['humps', N, [N, N, N]],
+	['roads', N, [N, N, N]],
 	['sights', N, [N]],
 	['fell', N, [N]],
 	['text', 'string', []],

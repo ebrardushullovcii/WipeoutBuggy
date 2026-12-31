@@ -40,7 +40,17 @@ export function makeLand(scene, bin, index, game, trip) {
 	}
 #include <opaque_fragment>`);
 	};
-	ground.onBeforeCompile = skin.onBeforeCompile = warn; { const wet = water.onBeforeCompile; water.onBeforeCompile = s => { wet(s); warn(s); }; }
+	skin.onBeforeCompile = warn;
+	// The dirt roads of trip_ground.hlsl, made simple: a crumbly edge, two ruts and a strip between them.
+	ground.onBeforeCompile = s => {
+		warn(s); s.vertexShader = 'attribute vec2 road; varying vec2 vRoad;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad = road;');
+		s.fragmentShader = 'varying vec2 vRoad;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+	if (vRoad.y > .01) {
+		vec2 p = vSpot.xz; float crumb = sin(p.x * 1.3 + sin(p.y * .9) * 1.7) * sin(p.y * 1.1 + sin(p.x * .7) * 1.9), off = abs(vRoad.x) + crumb * .45, px = fwidth(vRoad.x);
+		float on = (1. - smoothstep(4.1, 4.7 + px, off)) * vRoad.y, rut = (1. - smoothstep(.35, .8 + px, abs(abs(vRoad.x) - 1.55 + crumb * .12))) * on;
+		diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .46, .33) * (1. + .07 * crumb), on); diffuseColor.rgb *= 1. - .3 * rut; diffuseColor.rgb *= 1. - .22 * (1. - smoothstep(.1, .8 + px, abs(off - 4.8))) * vRoad.y;
+	}`);
+	}; { const wet = water.onBeforeCompile; water.onBeforeCompile = s => { wet(s); warn(s); }; }
 	ground.customProgramCacheKey = () => 'ground'; skin.customProgramCacheKey = () => 'skin'; water.customProgramCacheKey = () => 'water';
 	/** D has eleven numbers for each: kind, place, way, radius, length, share, front, how solid, whether it hurts. x and y are where the car is. */
 	function mark(D, n, x, y) {
@@ -86,7 +96,7 @@ export function makeLand(scene, bin, index, game, trip) {
 	function tile(x, y) {
 		const a = list(trip.land, x, y), pos = new Float32Array(33 * 33 * 3), col = new Float32Array(33 * 33 * 3), g = new THREE.BufferGeometry();
 		for (let j = 0; j < 33; ++j) for (let i = 0; i < 33; ++i) { const k = j * 33 + i; pos.set([j * 3, a[k * 4] / 100, -i * 3], k * 3); col.set([linear(a[k * 4 + 1]), linear(a[k * 4 + 2]), linear(a[k * 4 + 3])], k * 3); }
-		g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(corners); g.computeVertexNormals();
+		g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('road', new THREE.BufferAttribute(trip.roads ? list(trip.roads, x, y) : new Float32Array(33 * 33 * 2), 2)); g.setIndex(corners); g.computeVertexNormals();
 		const m = new THREE.Mesh(g, ground); m.receiveShadow = true; m.position.set(y * 96, 0, -x * 96); group.add(m);
 		const h = trip.humps ? list(trip.humps, x, y) : []; let hump = null;
 		let pool = null; const part = (from, to, mat) => {
