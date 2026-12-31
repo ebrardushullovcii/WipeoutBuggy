@@ -7,6 +7,7 @@
 In `Game\Tools`, after the Shipping build has passed its check:
 
 ```
+$env:WB_DISPLAY_VERSION = '13.8'  # the number of this release
 .\Build.ps1 -Package -Shipping -NoSwap
 python make_zip.py --build ..\PackagedNew
 ```

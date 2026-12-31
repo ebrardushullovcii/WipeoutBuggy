@@ -13,6 +13,17 @@ function Get-Kept {
 function Write-Json($Data, [string]$File) { ConvertTo-Json $Data -Depth 8 | Set-Content $File -Encoding UTF8 }
 function Read-Json([string]$File) { if (Test-Path $File) { try { Get-Content $File -Raw | ConvertFrom-Json } catch { $null } } }
 
+# The title shows it, so a build for players isn't packed without one. 13.8's first package came out without a number because somebody had to remember it.
+function Get-ReleaseNumber([switch]$Needed) {
+  if ([string]::IsNullOrWhiteSpace($env:WB_DISPLAY_VERSION)) {
+    if ($Needed) { throw "Packaging Shipping needs the release number for the title. Run this first, with the right number: `$env:WB_DISPLAY_VERSION = '13.8'" }
+    return
+  }
+  $number = $env:WB_DISPLAY_VERSION.Trim()
+  if ($number -notmatch '^[0-9]+(\.[0-9]+){1,3}$' -or $number.Length -gt 20) { throw 'WB_DISPLAY_VERSION must be a release number such as 13.8.' }
+  $number
+}
+
 # Date, commit, configuration, and whether there were changes that aren't committed.
 function Set-Version([string]$Folder, [string]$Config = 'Development', [switch]$DesktopShipping) {
   $hash = ''; $changed = $false
@@ -25,11 +36,7 @@ function Set-Version([string]$Folder, [string]$Config = 'Development', [switch]$
   if ($changed) { $name += '-changed' }
   $stamp = [ordered]@{ version = $name; commit = $hash; config = $Config; separate_friends = $true; uncommitted_changes = $changed; desktop_shipping = [bool]$DesktopShipping }
   # The same value reaches both halves of a desktop build and a table-only refresh.
-  if (-not [string]::IsNullOrWhiteSpace($env:WB_DISPLAY_VERSION)) {
-    $number = $env:WB_DISPLAY_VERSION.Trim()
-    if ($number -notmatch '^[0-9]+(\.[0-9]+){1,3}$' -or $number.Length -gt 20) { throw 'WB_DISPLAY_VERSION must be a release number such as 13.8.' }
-    $stamp.displayVersion = $number
-  }
+  if ($number = Get-ReleaseNumber) { $stamp.displayVersion = $number }
   Write-Json $stamp (Join-Path $Folder 'version.json')
 }
 
