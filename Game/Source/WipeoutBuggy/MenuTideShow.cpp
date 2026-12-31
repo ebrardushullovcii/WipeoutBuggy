@@ -53,12 +53,12 @@ void AMenuTest::FillTideShow()
 		struct FPlace { int Kind; float X, Y; int A, B; };
 		static const FPlace Early[] = { { Tide::Cannon, 590, 670, 3, 0 }, { Tide::Ice, 766, 370, 0, 2 }, { Tide::Zap, 460, 380, 2, 0 } };
 		static const FPlace Late[] = { { Tide::Cannon, 520, 670, 6, 2 }, { Tide::Zap, 520, 425, 2, 6 }, { Tide::Ice, 760, 425, 5, 2 }, { Tide::Fan, 400, 425, 4, 0 }, { Tide::Light, 760, 670, 2, 6 },
-			{ Tide::Crab, 1010, 430, 5, 0 }, { Tide::Whirlpool, 1030, 670, 5, 0 }, { Tide::Volume, 640, 670, 5, 0 }, { Tide::Shirt, 640, 425, 4, 1 }, { Tide::Ramp, 890, 670, 6, 0 } };
+			{ Tide::Crab, 1010, 430, 5, 0 }, { Tide::Whirlpool, 1080, 720, 5, 0 }, { Tide::Volume, 640, 670, 5, 0 }, { Tide::Shirt, 640, 425, 4, 1 }, { Tide::Ramp, 890, 670, 6, 0 } };
 		G.Coins = 100000;
 		for (const FPlace& P : Part == 1 ? TArrayView<const FPlace>(Early) : TArrayView<const FPlace>(Late))
 			if (const int I = G.Build(P.Kind, { P.X, P.Y }); I >= 0) { G.Towers[I].A = P.A; G.Towers[I].B = P.B; }
 			else UE_LOG(LogTemp, Display, TEXT("MENU: no room for tower %d"), P.Kind);
-		if (Part > 1) if (const int I = G.Hire(Part == 2 ? 1 : 0, { 1010, 555 }); I >= 0) G.Towers[I].Level = 9;
+		if (Part > 1) if (const int I = G.Hire(Part == 2 ? 1 : 0, { 980, 540 }); I >= 0) G.Towers[I].Level = 9;
 		G.Coins = Part == 1 ? 420 : 900;
 		G.Skip(Wave); G.Effects.clear();
 		D->Selected = -1; D->Page = 0; D->Met = ~0u; D->Card = -1;
