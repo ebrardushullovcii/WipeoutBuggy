@@ -2136,7 +2136,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
 	SquareGain(P);
-	SaySpot(P);
+	if (!CardAlone()) SaySpot(P);
 	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); PlaceSigns(P); return; }
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
