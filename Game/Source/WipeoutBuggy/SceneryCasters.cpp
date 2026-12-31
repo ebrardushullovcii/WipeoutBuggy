@@ -1,5 +1,4 @@
 #include "SceneryCasters.h"
-#include "PhoneSleep.h"
 #include "Async/ParallelFor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -345,19 +344,11 @@ void USceneryCasters::Follow(FGroup& Group)
 
 void USceneryCasters::Tick(float Dt)
 {
-	if (FPhoneSleep::IsWorldCovered(GetWorld())) return;
 	// With the big stand-ins the tank casts through a cylinder already.
 	const bool bWantOwn = bOwnThings && FSunShadows::Keeps() && !FSunShadows::bBigProxies;
 	const bool bWantScenery = bOn || FSunShadows::bLookOne;
 	if (!bWantScenery && !bWantOwn) { bScenery = bOwn = false; if (Holder) Clear(); return; }
 	if (!GetWorld()->HasBegunPlay()) return;
-	if (const float LightStep = FPhoneSleep::WeatherLightStep(); LightStep > 0.f && bScenery == bWantScenery && bOwn == bWantOwn)
-	{
-		SleepAccum += Dt;
-		if (SleepAccum < LightStep) return;
-		Dt = SleepAccum;
-		SleepAccum = 0.f;
-	}
 	TRACE_CPUPROFILER_EVENT_SCOPE(SceneryCasters);
 	if (bScenery != bWantScenery) { if (bScenery) Drop(false); bScenery = bWantScenery; NextLook = 0.f; }
 	if (bOwn != bWantOwn) { if (bOwn) Drop(true); bOwn = bWantOwn; NextLook = 0.f; }
