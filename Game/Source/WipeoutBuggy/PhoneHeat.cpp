@@ -83,8 +83,13 @@ namespace PhoneHeatLocal
 		UPuffField::FadeCutMode = 2;
 	}
 
-	static bool Look(float Dt)
+	static bool Look(float)
 	{
+		// Unreal hands over how long the last picture took, not how long ago it called here. Time in the background doesn't count.
+		static double Last = FPlatformTime::Seconds();
+		const double Now = FPlatformTime::Seconds();
+		const float Dt = FMath::Clamp(float(Now - Last), 0.f, 1.f);
+		Last = Now;
 		using P = FPhoneHeat;
 		CalmDown();
 		const int32 To = Wanted();
