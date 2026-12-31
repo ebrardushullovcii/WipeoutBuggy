@@ -5,7 +5,7 @@
 #include "SafeFile.h"
 
 /**
- * Writes the profile and the round on one thread of its own, so the picture never waits for the disk. The text is made before, on the game's own thread.
+ * Writes the profile and the round on one thread of its own, so the picture never waits for the disk. A round can hand over its own snapshot for preparation on the same thread as the write.
  * One text is written at a time, in the order they came in. When the last one in the row gets a newer text for the same file, only the newer one is written.
  * While something is on its way, nobody else may touch those files: Wait() before loading one or setting it aside, and before its FSafeFile goes away.
  * Closing the game waits for everything, a crash only for a moment.
@@ -13,13 +13,15 @@
 class FSaveWriter
 {
 public:
-	struct FDone { bool bGood = false; float Ms = 0.f; int32 Characters = 0; };
+	struct FDone { bool bGood = false; float Ms = 0.f; int32 Characters = 0; float PrepareMs = 0.f; };
 
 	static FSaveWriter& Get();
 	/** From the F1 menu. Off writes every file right away, in the middle of the picture, as it was before. */
 	static inline bool bBeside = true;
 
 	void Give(FSafeFile& File, FString Text);
+	/** Queued in the same order as finished text. Capture only owned data, never the live world. */
+	void Prepare(FSafeFile& File, TFunction<FString()> MakeText);
 	/** Until all of it is written. */
 	void Wait();
 	/** The same, but not for longer than that. For a crash, where the writer itself may be what's broken. */
@@ -34,7 +36,8 @@ private:
 	FSaveWriter& operator=(const FSaveWriter&) = delete;
 	void Work();
 
-	struct FJob { FSafeFile* File = nullptr; FString Text; };
+	struct FJob { FSafeFile* File = nullptr; FString Text; TFunction<FString()> MakeText; };
+	void Queue(FJob Job);
 
 	FCriticalSection Lock;
 	/** These belong to the lock. */

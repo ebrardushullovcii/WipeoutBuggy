@@ -173,6 +173,7 @@ namespace
 bool ParseJson_(const FString& T, TSharedPtr<FJsonValue>& V) { const std::u16string& Raw = FStringRaw_(T); FJsonIn_ I{Raw.data(), Raw.data() + Raw.size()}; if (!I.Val(V)) return false; I.Skip(); return I.P == I.E; }
 void WriteJson_(FString& Out, const FJsonValue& V, bool bP, int32 D)
 {
+	++FJsonValue::Written;
 	const auto Line = [&](int32 d) { if (bP) { Out += u'\n'; Out += FString::ChrN(d, u'\t'); } };
 	switch (V.Type) { case EJson::String: Quote(Out, FStringView(V.S)); break; case EJson::Boolean: Out += V.N != 0 ? TEXT("true") : TEXT("false"); break; case EJson::Number: if (V.N == std::floor(V.N) && std::fabs(V.N) < 1e15) Out.Appendf(TEXT("%lld"), int64(V.N)); else if (std::isfinite(V.N)) Out.Appendf(TEXT("%.17g"), V.N); else Out += TEXT("0"); break;
 	case EJson::Array: { Out += u'['; bool b = false; for (const auto& X : V.A) { if (b) Out += u','; b = true; Line(D + 1); WriteJson_(Out, *X, bP, D + 1); } if (b) Line(D); Out += u']'; break; } case EJson::Object: { Out += u'{'; bool b = false; for (const auto& X : V.O->Values) { if (b) Out += u','; b = true; Line(D + 1); Quote(Out, X.Key.ToView()); Out += bP ? TEXT(": ") : TEXT(":"); WriteJson_(Out, *X.Value, bP, D + 1); } if (b) Line(D); Out += u'}'; break; } default: Out += TEXT("null"); }
