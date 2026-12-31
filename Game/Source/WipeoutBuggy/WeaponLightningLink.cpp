@@ -68,7 +68,7 @@ public:
 
 	virtual TArray<FName> Pieces() const override
 	{
-		return { "Cat_Body", "Cat_Balloon_1", "Cat_Balloon_2", "Cat_Balloon_3", "Cat_Balloon_4", "Bolt_1", "Bolt_2", "Bolt_3", "Bolt_4", "Link_Paw", "Paw_Balloon_1", "Paw_Balloon_2", "Paw_Balloon_3", "Paw_Balloon_4", "Spark_Mouse",
+		return { "Cat_Body", "Cat_Balloon_1", "Cat_Balloon_2", "Cat_Balloon_3", "Cat_Balloon_4", "Link_Paw", "Paw_Balloon_1", "Paw_Balloon_2", "Paw_Balloon_3", "Paw_Balloon_4", "Spark_Mouse",
 			"Fluff_Body", "Fluff_Balloon_1", "Fluff_Balloon_2", "Fluff_Balloon_3", "Fluff_Balloon_4", "ClingLine_1", "ClingLine_2", "ClingLine_3", "ClingLine_4", "ClingPeg_1", "ClingPeg_2", "ClingPeg_3", "ClingPeg_4", "OddSock" };
 	}
 	virtual void ForgetTower(int32 Index) override
