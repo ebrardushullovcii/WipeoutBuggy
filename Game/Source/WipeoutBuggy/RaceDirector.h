@@ -143,8 +143,8 @@ public:
 	/** The lane to dodge into if a banana lies ahead, or 0. */
 	float BananaAhead(const FRacer& Me, float Near, float Far) const;
 	bool WorthUsing(const FRacer& Me) const;
-	/** Rivals don't open a way through standing corn, unless the F1 menu lets them. Always true where a shortcut has no corn. */
-	bool IsOpen(int32 Cut) const { return RaceCorn.bOpen || Lanes.Open(Field.Lanes, Cut) >= RaceCorn.Share; }
+	/** Rivals don't open a way through standing corn: when they did, the player won 20 points fewer races (docs/balance.md). Always true where a shortcut has no corn. */
+	bool IsOpen(int32 Cut) const { return Lanes.Open(Field.Lanes, Cut) >= RaceCorn.Share; }
 
 	// ---- For the screen
 	ERacePhase GetPhase() const { return Phase; }
@@ -181,6 +181,8 @@ public:
 	/** From the F1 menu: every shortcut is flat, or all corn stands again. */
 	void OpenShortcuts();
 	void StandCornUp();
+	bool HasCornTracks() const { return CornTracks != nullptr; }
+	int32 ShowCornTracks();
 	bool BridgeUp(int32 i) const { return Bridges[i].Stage == FRaceBridge::EStage::Ready; }
 	/** Everyone in finishing order. Those still driving are ranked by where they are. */
 	TArray<int32> GetOrder() const;
@@ -297,8 +299,21 @@ private:
 	FCornField Field;
 	FRaceLanes Lanes;
 	/** Where each car was a frame ago, whether it was on the ground, and how much of its speed the corn leaves it. */
-	struct FMower { FVector2f From = FVector2f::ZeroVector; bool bOn = false; float Through = 1.f; };
+	struct FMower
+	{
+		FVector2f From = FVector2f::ZeroVector;
+		bool bOn = false;
+		float Through = 1.f;
+		FVector Wheels[2] = { FVector::ZeroVector, FVector::ZeroVector };
+		bool bRecording = false;
+	};
 	TArray<FMower> Mowers;
+	/** First-lap rear tire contacts. None of this changes the field or the shortcuts. */
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> CornTracks;
+	TArray<FTransform> CornPrints;
+	TSet<int32> PrintedCells;
+	float StrawTop = 0.f;
+	void RecordCornTracks(FMower& Mower, const FRacer& Driver);
 	/** Height of the sea. A race through dry land has it far below everything. */
 	float SeaZ = 0.f;
 	bool HasSea() const { return SeaZ > -1000.f; }

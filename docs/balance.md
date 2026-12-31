@@ -240,6 +240,24 @@ Seconds from where a short cut leaves the road to where it comes back, for the p
 - **How it was measured:** 60 races, 7 rivals, a good and a careful driver. In 20 the robot stayed on the road, in 20 it headed for every short cut, and in 20 all lanes lay flat from the start. Few of the tries through standing corn at Straight Through got in, so that number rests on 11 passes.
 - **Not checked:** other cars than the new buggy, and human players. A person steers into the corn where the robot gives up, so this needs a test drive before anybody changes the corn.
 
+### Should rivals open lanes, too?
+
+**No. The player would win about 20 points fewer races.** So rivals only take lanes that somebody opened, and the F1 switch for it is gone (31 December).
+
+| Races won by the player | Rivals wait for a lane | Rivals open lanes |
+|---|---:|---:|
+| Longer track, new Buggy | 53% | 37% |
+| Longer track, full Buggy | 68% | 49% |
+| Longer track, new Dragster | 52% | 33% |
+| Longer track, full Dragster | 67% | 42% |
+| Longer track, new Bumper car | 79% | 52% |
+| Longer track, full Bumper car | 76% | 49% |
+| Usual track, new Buggy | 24% | 14% |
+
+- **Why:** a rival then takes two to four times as many short cuts, while the player's own time hardly changes.
+- **Nobody got stuck more often**, and falls stayed about the same.
+- **How it was measured:** simulated races with an average driver, 320 per number, with the same seeds for both columns. The other cars on the usual track weren't counted to the end, because the answer was clear by then.
+
 ## The five cars
 
 All fully upgraded:

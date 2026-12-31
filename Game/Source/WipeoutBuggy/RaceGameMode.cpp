@@ -8,6 +8,7 @@
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
+#include "RaceSpectators.h"
 #include "RaceTest.h"
 #include "SpeedSwitches.h"
 #include "SpeedTest.h"
@@ -42,6 +43,7 @@ void ARaceGameMode::StartPlay()
 		Director->SetBot(&SpeedBot, 1.f);
 	}
 	Director->FinishSpawning(FTransform::Identity);
+	ARaceSpectators::Begin(Director);
 	if (bSpeedTest)
 	{
 		if (!SpeedPlan.IsEmpty()) ASpeedTest::Start(GetWorld(), SpeedPlan);

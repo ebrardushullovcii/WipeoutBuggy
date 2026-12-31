@@ -58,7 +58,13 @@ public:
 		bOpen = false;
 	}
 
-	virtual void KnockedOut(bool bOut) override { Play("knocked_out", bOut ? 1.f : -1.4f); if (bOut) R.Noise2D("KickerOut"); bFlying = false; Guide = 0.f; }
+	virtual void KnockedOut(bool bOut) override
+	{
+		if (bOut) { StopMove("shoot"); StopMove("kick"); StopMove("one_two"); }
+		Play("knocked_out", bOut ? 1.f : -1.4f);
+		if (bOut) R.Noise2D("KickerOut");
+		bFlying = false; Guide = 0.f;
+	}
 
 	// ---------------------------------------------------------------- the ramp
 
@@ -187,6 +193,7 @@ public:
 
 	virtual void OnEvent(FName Move, FName Event) override
 	{
+		if (T.IsKnockedOut()) return;
 		if (Event == "fire") Fire();
 		else if (Event == "hit" || Event == "hit_left") Kick(0);
 		else if (Event == "hit_right") Kick(1);

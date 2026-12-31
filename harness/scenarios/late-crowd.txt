@@ -1,0 +1,78 @@
+# Full simulation with drawing work, one late wave and a delayed boss.
+name: Late fight with 35 towers
+sweep: map = Coast | Dam | Ship
+difficulty: Hard
+waves: 30-30
+seconds: 49
+garage: 2
+player: driver
+rounds: 1
+set: rules.MostEnemiesAlive.Value = 1000
+set: enemies.Surfer.Health = *15
+set: enemies.SurferNoodles.Health = *15
+set: enemies.SurferKitchen.Health = *15
+set: enemies.CarHunter.Health = *15
+set: enemies.TowerBreaker.Health = *15
+set: enemies.KiteSurfer.Health = *15
+set: enemies.CrowdCarrier.Health = *15
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Decoy 6/2
+tower: Whirlpool 6/2
+tower: Bank 6/2
+tower: Lighthouse 6/2
+tower: LifeguardPost 6/2
+tower: MaxVolume 6/2
+tower: UrchinNursery 6/2
+tower: HermitCrab 6/2
+tower: ShirtCannon 6/2
+tower: Signpost 6/2
+tower: WaterCannon 2/6
+tower: Freezer 2/6
+tower: GiantFan 2/6
+tower: LightningTower 2/6
+tower: Decoy 2/6
+tower: Whirlpool 2/6
+tower: Bank 2/6
+tower: Lighthouse 2/6
+tower: LifeguardPost 2/6
+tower: MaxVolume 2/6
+tower: UrchinNursery 2/6
+tower: HermitCrab 2/6
+tower: ShirtCannon 2/6
+tower: Signpost 2/6
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Whirlpool 6/2
+tower: Lighthouse 6/2
+tower: MaxVolume 6/2
+weapon: Tsunami 1
+weapon: Pinball 1
+weapon: StormGrid 1
+weapon: SharkPack 5
+weapon: GhostCars 5
+weapon: LaserHeadlights 5
+effect: MoreAtOnce 3
+effect: BiggerArea 3
+effect: FasterFiring 3
+effect: LongerLasting 3
+effect: Bounce 3
+effect: ChainReaction 3
+# Start a crowd on the roads, then let the normal landing queue fill gaps.
+enemies: 200 Surfer on road 1 at 36
+enemies: 200 SurferNoodles on road 2 at 48
+enemies: 200 SurferKitchen on road 3 at 36
+enemies: 200 Surfer on road 4 at 48
+wave 30: 400 Surfer in groups of 40 on road 1 from 0 over 10
+wave 30: 400 Surfer in groups of 40 on road 2 from 0 over 10
+wave 30: 350 SurferNoodles in groups of 35 on road 3 from 0 over 10
+wave 30: 350 SurferKitchen in groups of 35 on road 4 from 0 over 10
+wave 30: 120 CarHunter in groups of 20 on road 1 from 3 over 25
+wave 30: 120 KiteSurfer in groups of 20 on road 2 from 3 over 25
+wave 30: 80 TowerBreaker in groups of 10 on road 3 from 5 over 25
+wave 30: 80 CrowdCarrier in groups of 10 on road 4 from 5 over 25
+wave 30: 1 BoardGiant in groups of 1 on road 1 from 5 over 1

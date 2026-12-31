@@ -3,7 +3,8 @@ name: Build and play check
 
 on:
   pull_request:
-    branches: [next, main]
+    # Check the second batch against its release base before either lands on next.
+    branches: [next, main, play/everything-after-137]
   push:
     branches: [next, main]
 

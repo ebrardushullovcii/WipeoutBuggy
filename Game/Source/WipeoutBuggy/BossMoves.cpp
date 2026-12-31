@@ -658,7 +658,7 @@ void ACrowd::DrawMoves(FPropArt& Art)
 				{
 					const FVector2f Spot = Origin + Way * Dist;
 					const double Floor = AttackMarks::Surface(Ground(Spot, S.Pos.Z + 200.f));
-					Round->Fx()->Disc(FVector(Spot.X, Spot.Y, Floor), Radius, FLinearColor(1.f, .22f, .05f), .18f + .42f * B.Time / Until);
+					Round->Fx()->WarningDisc(FVector(Spot.X, Spot.Y, Floor), Radius, FLinearColor(1.f, .22f, .05f), .18f + .42f * B.Time / Until);
 				});
 			};
 			if (B.Act == EBossAct::Smash || B.Act == EBossAct::Pop)

@@ -1,6 +1,32 @@
-# Processor-time hotspots on Coast (heavy fights, late waves, endless)
+# Processor-time hotspots
 
-Measured on Linux in the C++ game harness (`harness/build/play`) using `perf` sampling and `perf stat -e task-clock:u`. Everything below ran on `Coast`; other maps, races, and endless waves 30–60 are profiled separately.
+## 31 December 2026 · Wave 30 on Coast, Dam and Ship
+
+For a baseline, build #861 on top of #843. Use the commands under [One slow step](../harness.md#one-slow-step-in-a-late-fight). Two seeds per map, 35 upgraded towers, six weapons with Ghost Cars, 1,033 to 1,074 live surfers at peak. This is a deliberately crowded custom wave. There were 10,626 steps in combat. The other steps include the lead-in. Across the six rounds, 17,832 sampled state hashes and the other result fields matched after each retained change, excluding only elapsed time.
+
+**What stood out.** Sampling stacks first pointed to static collision queries. Whole-step and per-tower counts then separated several different problems. On Coast the Hermit Crab's route search alone used 131.5 million instructions on a single step. Most world steps in combat took about a tenth that much. On the Dam the largest spikes were the worker that rebuilds paths as water drops, which runs synchronously in the harness. The first merge had a separate one-time animation read, measured in [Loading](../loading.md#a-first-tower-merge-and-the-end-of-a-round).
+
+Apple Silicon process instructions in millions. Each row uses the highest **combat** step across both seeds. The last column also includes the loading, height and crowd-grid changes. Counts include the harness physics implementation and can vary slightly with system load.
+
+| Map | Before | Gate lookup | Then Hermit Crab | Final |
+|---|---:|---:|---:|---:|
+| Coast | 151.0 | 148.2 | 135.8 | 135.3 |
+| Dam | 152.4 | 152.2 | 103.7 | 103.7 |
+| Ship | 210.4 | 210.5 | 184.7 | 186.4 |
+
+The gate search now expands around the desired point with the same row-order tie break. It also drops an unused copy of up to 1 MiB of distances per rebuild. A separate comparison of every gate coordinate and distance on the 13 grid layouts (five Dam water levels, two Airport layouts and six other maps) matched. Loading and building them took 4.59 → 4.04 billion instructions, down 12%. Across both Dam starts the most expensive setup step fell from 557 to 505 million. Precomputing every edge had no advantage and used more memory, so it stayed out.
+
+For a crab looking for a route, an empty larger box can prove several smaller wall checks are clear. The heights and the search order are unchanged. A positive overlap still needs the original test. The gains were concentrated in occasional long searches. Testing an earlier exit for target selection and a different Max Volume cache didn't give a clear overall win, so neither shipped.
+
+For ground queries, walkers can reuse a cached four-corner result. Weapon floor samples stop at two equal nonzero heights when the third cannot change the median or cache contents. The paired run immediately before and after this change averaged 15.44 → 14.90 million instructions per combat step. The crowd grid now reuses its count array as a write cursor without changing the order in each cell. A focused 3,000-fill test at 1,000 entries, omitting every 17th and looking in one cell per fill, took 169.2 → 157.0 million instructions for the 3 m grid and 135.8 → 132.7 million for the 12 m grid. This saves 10 KiB of scratch space for that pair at 1,000 entries.
+
+**All changes together** brought the mean combat step from 15.23 to 14.91 million instructions (2.1% less) and p99 from 25.15 to 24.36 million (3.1% less). The worst single combat step went from 210.4 to 186.4 million (11.4% less). The six wave starts, six boss arrivals and nine chest openings peaked at 21.0 → 21.7, 28.0 → 27.1 and 19.0 → 17.8 million respectively. Those are whole steps with other work going on as well. There is no clear gain on wave starts. The Dam still has periodic work during the water change. Its combat p99 stayed near 61 million.
+
+These numbers cannot predict Windows FPS. On a four-core machine use the packaged Development game with `WipeoutBuggy.exe -SpeedTest=crowd_1000+late_coast+late_dam+late_ship -SpeedSeconds=30 -SpeedWarmup=10 -SpeedTag=weak-cpu -nosound -RenderOffscreen`. The first scene uses 1,000 surfers and 45 towers on Redwater. The late scenes use 600 surfers and 35 towers with each map’s event. Check the game thread, worker time and the long frames. Run the [memory checks](../other-computers.md#a-friend-with-8-gb-of-ram-and-4-gb-on-the-card) separately.
+
+## Earlier measurements on Coast (heavy fights, late waves, endless)
+
+Measured on Linux in the C++ game harness (`harness/build/play`) using `perf` sampling and `perf stat -e task-clock:u`. The earlier tests ran on `Coast`; other maps, races, and endless waves 30–60 are profiled separately.
 
 All delivered code optimizations preserve exact simulation results seed for seed: every seed's harness JSON output was compared recursively before and after (ignoring only wall-clock `took` and `rule broken` wall-clock timestamps).
 

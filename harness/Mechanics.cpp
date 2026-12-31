@@ -54,6 +54,9 @@
 #include "Trucks.h"
 #include "WhistlerAct.h"
 #include "WeaponWalkabout.h"
+#include "WeaponMapShow.h"
+#include "WeaponMerge.h"
+#include "WeaponTells.h"
 #include "RaceBonuses.h"
 #include "MenuRaceCar.h"
 #include "BuggyTuning.h"
@@ -1500,6 +1503,36 @@ namespace
 		return { Hash.H, R.News.Kills, R.Wave(), R.News.TowerDamage };
 	}
 
+	static void TestCrowdCellOrder()
+	{
+		// At X=0, Y=0 and Y=2048 share the first shelf. -1 shares the last
+		// with 2047. Filtering one key must not disturb the other's visit order.
+		FCrowdCells<300> Cells;
+		const int32 Rows[] = { 0, -1, 2048, 2047, 7 };
+		for (const int32 Count : { 1000, 0, 17, 1024, 1 })
+		{
+			Cells.Fill(Count, [&](int32 i, FVector2f& At)
+			{
+				At = FVector2f(0.f, Rows[i % 5] * 300.f);
+				return i % 7 != 0;
+			});
+			for (const int32 Row : Rows)
+			{
+				TArray<int32> Want, Got;
+				for (int32 i = 0; i < Count; ++i) if (i % 7 && Rows[i % 5] == Row) Want.Add(i);
+				Cells.In(0, Row, [&](int32 i) { Got.Add(i); });
+				Expect(Got == Want, "surfers must stay in crowd order through a shelf collision or refill");
+				int32 Seen = 0;
+				const bool bFound = Cells.InUntil(0, Row, [&](int32 i)
+				{
+					Expect(Want.IsValidIndex(Seen) && Want[Seen] == i, "first targets must match the full visit");
+					return ++Seen == 3;
+				});
+				Expect(bFound == (Want.Num() >= 3) && Seen == FMath::Min(Want.Num(), 3), "stop at the third target");
+			}
+		}
+	}
+
 	static void TestPreparedCrowd()
 	{
 		FSpeedSwitch* Switch = nullptr;
@@ -2771,6 +2804,52 @@ namespace
 		A.Refresh();
 		Drive(600, true);
 		Expect(A.Fires.Num() == 1 && A.FireHead.Length == 0.f, "a pickup during boost never burns the approach");
+	}
+
+	/** Tsunami's Big Wave and climbing merge sounds (Crab Bombers, Flamingo Blender) outlive a round unless FWeaponTells::Clear() and AArsenal::EndPlay() wipe them. */
+	static void TestWeaponTellsCleared()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 1231) || !Round || !Car || !Round->Arms()) return;
+		AArsenal& A = *Round->Arms();
+
+		// Set an active Big Wave and climbing sound steps, as if leaving mid-round.
+		FBigWaveShow::bOn = true;
+		FBigWaveShow::From = FVector2f(0.f, 0.f);
+		FBigWaveShow::Way = FVector2f(1.f, 0.f);
+		FBigWaveShow::Front = 0.f;
+		FBigWaveShow::Unit = 330.f;
+		FBigWaveShow::Clock = 1.f;
+		FBigWaveShow::Taken.Add(42, 0.9f);
+		FSoundStep::Now.Add("smoothie_glass", 3);
+		FSoundStep::Now.Add("pitstop_part", 2);
+
+		const FString Before = FWeaponTells::Left();
+		Expect(Before.Contains(TEXT("the big wave")), "FWeaponTells::Left reports an active big wave");
+		Expect(Before.Contains(TEXT("a climbing sound")), "FWeaponTells::Left reports a climbing sound step");
+
+		FSurfer S;
+		S.Id = 42;
+		S.Info = &FGameData::Get().Enemy("Surfer");
+		S.Mood = ESurferMood::Walk;
+		S.Pos = FVector(100.0, 0.0, 0.0);
+		Expect(FCrowdHop::Lift(S, 0.0) > 0.f, "active big wave lifts a surfer standing ahead of its front");
+
+		// Starting a new round without Tsunami clears both tells so surfers aren't lifted in the next round.
+		A.Start("PersonalWave");
+		Expect(FWeaponTells::Left().IsEmpty(), "AArsenal::Start clears big wave and sound steps");
+		Expect(!FBigWaveShow::bOn && FBigWaveShow::Taken.IsEmpty(), "big wave show and riders are cleared on new round");
+		Expect(FSoundStep::Now.IsEmpty(), "climbing sound steps are cleared on new round");
+		Expect(FCrowdHop::Lift(S, 0.0) == 0.f, "surfer is no longer lifted after new round starts");
+
+		// Leaving to a non-drive level (title screen) destroys AArsenal; EndPlay must also clear the tells.
+		FBigWaveShow::bOn = true;
+		FBigWaveShow::Taken.Add(7, 0.5f);
+		FSoundStep::Now.Add("pitstop_part", 4);
+		Expect(!FWeaponTells::Left().IsEmpty(), "tells are set before AArsenal::EndPlay");
+		A.Destroy();
+		Expect(FWeaponTells::Left().IsEmpty(), "AArsenal::EndPlay clears weapon tells when leaving a round");
+		Expect(!FBigWaveShow::bOn && FBigWaveShow::Taken.IsEmpty() && FSoundStep::Now.IsEmpty(), "big wave and sound steps are gone after EndPlay");
 	}
 
 	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
@@ -4603,6 +4682,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
 		{ "fire_trail_restart", TestFireTrailRestart },
+		{ "weapon_tells_cleared", TestWeaponTellsCleared },
 		{ "ghost_replay", TestGhostReplay },
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
@@ -4621,6 +4701,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
+		{ "crowd_cell_order", TestCrowdCellOrder },
 		{ "prepare_crowd", TestPreparedCrowd },
 	};
 

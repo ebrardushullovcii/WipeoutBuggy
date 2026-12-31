@@ -315,6 +315,7 @@ bool AEndless::Place(ATowerActor& T, int32 Site, bool bQuiet)
 	// When he can rescue again. Clamantha's vault is another matter, it's paid out when she goes.
 	if (Kind == "LifeguardPost" && T.Character() && New->Character()) New->Character()->PutBack(T.Character()->Savings());
 	if (AFinds* Finds = AFinds::Of(Round)) Finds->GiftMoved(T, *New); // the sandcastle crown's free upgrade is still one for all of them
+	if (AFxField* Fx = Round->Fx()) Fx->ForgetTower(T);
 	T.Destroy();
 	Round->LinkTowers();
 	Round->Crowd()->MarkTowersDirty();

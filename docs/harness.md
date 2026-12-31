@@ -15,6 +15,8 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **Older readers.** `python3 harness/exchange_round.py previous-play current-play harness/maps` passes generated checkpoints from each build to the other, saves again there and brings them back. Both binaries need the `exchange_round` test from this harness. They run normal and endless rounds on Coast with a tower, saved XP, a weapon, kills and a pending golden choice. No player files are used.
 
+**Checkpoint cost.** `harness/build/play saves . harness/maps --case=checkpoint_cost` runs the real save writer and times only the call to keep a round. At each of 0, 300, 950 and 1,000 live survivors, it drops the first run and prints the median of five. The clock stops before waiting for the writer. The regular `checkpoint_work` case counts the JSON values created and serialized on the caller’s thread. It requires no serialization there, fewer than 1,000 values in this scene, and at most 64 more than the empty round regardless of crowd size. The tests also compare all bytes with the immediate encoder, start the next wave while a save waits, and check normal shutdown, crash handling and a forced close before writing.
+
 **The minute after Continue.** With all eight defense maps exported, run `harness/build/play saves . harness/maps --case=continue_minute`. For a single map set `HARNESS_RESUME_MAP=Coast`. Two processes start with the same seed, build a water cannon on a special square and take the same inputs, including the same camera cut. One plays straight through, the other reloads a temporary round from disk. The test compares every field in the JSON snapshot plus live observations at the checkpoint, on the first frame and after 1, 5, 15, 30, 45 and 60 seconds. It reports the first different field for each map in normal and endless play. The defense maps job runs this check.
 
 **During a fight** the game makes practice reports. Set `HARNESS_RESUME_FIGHTS=1` to test these instead, after 1, 7 and 20 seconds. Use `HARNESS_RESUME_AT=20` for one time, `HARNESS_RESUME_MODE=endless` or `normal` for one mode and `HARNESS_RESUME_DUMP` for an existing folder in which to keep both pictures up to the first difference. The usual physics view interpolates two past poses. A report has no renderer history, so in motion even a small difference can send later play in another direction. For a separate comparison at the actual physics step set `HARNESS_SYNC_PHYSICS=1` on both drives. GitHub checks all eight Endless fights at 20 seconds this way, separately from the ordinary checkpoint tests. All of these tests use made-up saves in temporary folders.
@@ -359,3 +361,18 @@ When you add a stand-in that isn't in the list, add its rows and let the real Un
 **After a big merge, check all files at once.** On 24 December `next` took in the speed and look work, and 258 of 308 files stopped compiling, most of them over a handful of missing names. `clang++ -fsyntax-only -ferror-limit=40` with the build's own options and its `game.pch` goes through every file in under two minutes on four cores, where a real build stops at the first few. Fix the names that show up most often first, because they hide the others.
 
 **Then play a round before trusting it.** A file that compiles can still stop the first round: the new shadow code asked every object for its package, and the stand-in gave it nothing. `gdb -batch -ex run -ex bt --args build/play job ...` with the line `harness.py` prints names the place.
+
+## One slow step in a late fight
+
+Build with `python3 harness/harness.py build`. With the exported Coast, Dam and Ship maps, run these from the repo root, rebuilding after the change.
+
+```
+python3 harness/step_cost.py notes/before --seeds 1 2
+python3 harness/step_cost.py notes/after --seeds 1 2 --against notes/before
+```
+
+Each run needs a fresh output folder. It plays one round at a time, with the full drawing code that the harness supports. The [stress scenario](../harness/scenarios/late-crowd.txt) starts at wave 30, places 35 towers and six weapons including Ghost Cars, puts 800 extra surfers on four roads and lets the landing queue fill the beach. It raises the alive limit to 1,000 and increases health to keep them there. Groups can take the crowd a little over the limit. This is a load test, so it stops after 49 seconds.
+
+The CSV beside each round measures just the world step. On Apple Silicon it counts process instructions. On Linux it measures process CPU nanoseconds, so run on a quiet machine. The counter includes the harness engine and synchronous substitutes for Unreal tasks. It excludes the harness observer, scripted actions, writing the row and checking the state. The first steps include setup such as finding paths on the Dam. Filter by wave and alive count to separate those from combat. The boss column means at least one boss is alive. Opened counts chests and merged counts weapons spent on merges. A rise marks a step to inspect, not the cost of the event alone.
+
+The comparison checks the harness state hash every step and all reported fields except elapsed time. It can't compare rendered pixels, GPU cost or Unreal's scheduling. For other defense scenarios use `--scenario`, and for a saved executable use `--play`.

@@ -18,6 +18,9 @@ Redwater,plant,Marigold_01,152.245,-139.612,4.714,-4.0,2.0,0.725
 Redwater,prop,Regatta_boat_8,148.765,-143.692,4.713,0.0,0.0,-0.13
 Redwater,prop,Regatta_boat_6,153.048,-138.936,4.727,0.0,0.0,-0.14
 Redwater,prop,Regatta_boat_4,157.33,-134.18,4.898,0.0,0.0,-0.13
+Redwater,prop,Sign_boat_hire,10,-113.42,8.55,0,0.35,0.0
+Redwater,prop,Sign_surf_school,22,-113.42,8.55,0,0.35,0.0
+Redwater,prop,Sign_surf_school,-42,-113.42,8.55,0,0.35,0.0
 Dam,plant,Fern_01,-392.374,-322.861,26.985,0.0,0.0,-0.25
 Dam,plant,Fern_01,392.532,-235.209,25.453,0.0,0.0,-0.339
 Dam,plant,Fern_00,-329.753,-336.719,26.163,0.0,0.0,-0.308
