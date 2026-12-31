@@ -1,5 +1,6 @@
 // The settings screen, for the title and the pause menu. See MenuScreens.h, and GameSettings.h for the rows.
 #include "MenuScreens.h"
+#include "Fingers.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
 #include "Engine/Engine.h"
@@ -37,13 +38,13 @@ void SMenuScreens::OpenSettings(int32 Tab, FName By)
 	const EMenu Was = Page;
 	Open(EMenu::Settings);
 	From = Was;
-	Tabs = Tab; SettingsBy = By;
+	Tabs = Tab; SettingsBy = By; RowScroll = 0.f;
 	Spots.Focus(NAME_None);
 }
 
 void SMenuScreens::TurnSettings(int32 Tab)
 {
-	Tabs = Tab;
+	Tabs = Tab; RowScroll = 0.f;
 	bDragging = false;
 	Sliders.Reset(); Arrows.Reset();
 	Spots.ForgetButtons();
@@ -336,6 +337,85 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		P.Fill(At + FVector2f(30, 604 + More), { 684, 108 }, Ink, 12);
 		P.Image(TEXT("duck"), At + FVector2f(48, 628 + More), { 64, 60 });
 		P.Wrapped(Note, At + FVector2f(130, 616 + More), 566, EFont::Bold, 27, Cream, 1.15f);
+	}
+}
+
+// ---------------------------------------------------------------- the page on a phone
+
+/** One wide list with everything a finger needs: the words on the left, a long slider or one big button on the right. */
+void SMenuScreens::PhoneSettings(FPainter& P)
+{
+	FGameSettings& S = FGameSettings::Get();
+	if (Tabs == 2) Tabs = 0; // keys and buttons
+	if (From == EMenu::Title) Backdrop(P, TEXT("title"), true, .45f);
+	else P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .72f));
+	Sliders.Reset(); Arrows.Reset();
+	constexpr float Top = 124.f, Step = 118.f;
+	TArray<const FSettingRow*> Rows;
+	for (const FSettingRow& R : S.Pages()[Tabs > 2 ? Tabs - 1 : Tabs].Rows) if (!FGameSettings::HiddenOnPhone(R.Key)) Rows.Add(&R);
+	RowScroll = FMath::Clamp(RowScroll, 0.f, FMath::Max((Rows.Num() + 1) * Step - (H - Top), 0.f));
+	for (int32 i = 0; i < Rows.Num(); ++i)
+	{
+		const FSettingRow& R = *Rows[i];
+		const FVector2f A(14, Top + i * Step - RowScroll), Row(W - 28, Step - 10);
+		if (A.Y + Row.Y < Top || A.Y > H + 40.f) continue;
+		const FName Id = RowId(R.Key);
+		P.Fill(A, Row, Navy, 14);
+		if (On(Id)) P.FocusRing(A, Row, 14);
+		const TCHAR* What = R.Key == "signs" ? TEXT("Few: your health, and the rest only when it changes.") : R.Key == "cam" ? TEXT("Free look: a finger turns the view. Steering never changes.") : R.Key == "camflip" ? TEXT("Flipped: moving the finger up looks down.") : R.What;
+		const float Right = 640.f, X = A.X + Row.X - Right - 20.f;
+		P.Text(R.Label, A + FVector2f(26, 10), EFont::ExtraBold, 36, Cream);
+		{
+			const float Room = X - A.X - 56.f;
+			float Px = 26.f;
+			while (Px > 19.f && LineCount(What, Room, Font(EFont::Bold, Px)) > 2) Px -= 1.f;
+			P.Wrapped(What, A + FVector2f(26, LineCount(What, Room, Font(EFont::Bold, Px)) > 1 ? 52 : 58), Room, EFont::Bold, Px, Hex(0xC9D2D6), 1.02f);
+		}
+		const int32 V = Wanted(R.Key);
+		if (R.IsSlider())
+		{
+			const FVector2f B(X, A.Y + 32), BS(Right - 130, 44);
+			P.Bar(B, BS, float(V - R.Least) / (R.Most - R.Least), Water, 12, true);
+			P.Circle({ B.X + BS.X * float(V - R.Least) / (R.Most - R.Least), B.Y + 22 }, 32, Mustard, 5, Ink);
+			P.Text(FString::FromInt(V) + R.Unit, { X + Right, A.Y + 32 }, EFont::Black, 38, Cream, EAlign::Right);
+			if (!bUnder) Sliders.Add({ &R, B, BS });
+			Add(Id, A, Row, [] {}, true);
+			continue;
+		}
+		const int32 I = R.Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
+		P.Outlined({ X, A.Y + 12 }, { Right, Row.Y - 24 }, R.Options.Num() == 2 && I == 1 ? Teal : NavyLight, 14);
+		P.Text(R.Options.IsValidIndex(I) ? R.Options[I].Value : FString(), { X + Right * .5f, A.Y + 29 }, EFont::Black, 38, Cream, EAlign::Center);
+		Add(Id, A, Row, [this, &R]
+		{
+			if (R.Options.Num() > 2) { OpenList(R); return; }
+			const int32 Now2 = Wanted(R.Key), At = R.Options.IndexOfByPredicate([Now2](const auto& O) { return O.Key == Now2; });
+			Put(R, R.Options[(At + 1) % R.Options.Num()].Key);
+		}, true);
+	}
+	const float ResetY = Top + Rows.Num() * Step - RowScroll;
+	if (ResetY < H + 40.f) Button(P, "Reset", EPlate::Cream, { 14, ResetY }, { 420, Step - 16 }, TEXT("Reset this page"), 32, [this]
+	{
+		FAsk Q;
+		Q.Title = FString::Printf(TEXT("Reset “%s”?"), PageName());
+		Q.Text = TEXT("Everything on this page goes back to how it came. The other pages stay.");
+		Q.Yes = TEXT("Reset"); Q.No = TEXT("Leave it");
+		Q.OnYes = [this]
+		{
+			FGameSettings& Options = FGameSettings::Get();
+			for (const FSettingRow& R : Options.Pages()[Tabs > 2 ? Tabs - 1 : Tabs].Rows) if (!FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, R.Default, Round->GetWorld());
+		};
+		Ask(MoveTemp(Q));
+	}, nullptr, true);
+
+	// The strip with the pages lies over the rows, also for the finger.
+	P.Fill({ -Over.Left, -Over.Top }, { W + Over.Left + Over.Right, Top - 8 + Over.Top }, Ink);
+	Add("Strip", { -Over.Left, -Over.Top }, { W + Over.Left + Over.Right, Top - 8 + Over.Top }, [] {}, true);
+	Button(P, "Leave", EPlate::Cream, { 14, 10 }, { 220, 96 }, TEXT("Back"), 34, [this] { LeaveSettings(); }, nullptr, true);
+	const float Wide = (W - 262.f) / 4.f;
+	for (int32 i = 0, n = 0; i < 5; ++i)
+	{
+		if (i == 2) continue;
+		Button(P, FName(*FString::Printf(TEXT("Page%d"), i)), i == Tabs ? EPlate::Mustard : EPlate::Navy, { 248 + n++ * Wide, 10 }, { Wide - 14, 96 }, Names[i], 36, [this, i] { TurnSettings(i); }, nullptr, true);
 	}
 }
 

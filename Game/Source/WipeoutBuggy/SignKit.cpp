@@ -10,6 +10,7 @@
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Fingers.h"
 #include "GameSettings.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -325,6 +326,7 @@ namespace Sign
 	{
 		if (Size.X <= 0.f || Size.Y <= 0.f) return;
 		++Layer;
+		if (At.IsZero() && Size == Page && Round <= 0.f) { FillSame({ -Over.Left, -Over.Top }, Size + FVector2f(Over.Left + Over.Right, Over.Top + Over.Bottom), Color); return; }
 		FillSame(At, Size, Color, Round);
 	}
 
@@ -469,6 +471,7 @@ namespace Sign
 
 	float FPainter::KeyWidth(FKeyName K, bool bPad, float Scale)
 	{
+		if (Fingers::Used()) return 0.f; // fingers have no keys
 		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad)) return 42.f * Scale;
 		const FString S = bPad ? FGameSettings::PadLabel(K.Pad ? K.Pad : TEXT("")) : FString(K.Key ? K.Key : TEXT(""));
 		return FMath::Max(Measure(S, Font(EFont::ExtraBold, 26.f)).X + (S.Len() > 1 ? 22.f : 0.f), 42.f) * Scale;
@@ -476,6 +479,7 @@ namespace Sign
 
 	float FPainter::Key(FKeyName K, FVector2f At, float Scale) const
 	{
+		if (Fingers::Used()) return 0.f;
 		const FString S = bPad ? FGameSettings::PadLabel(K.Pad ? K.Pad : TEXT("")) : FString(K.Key ? K.Key : TEXT(""));
 		const float W = KeyWidth(K, bPad, Scale), H = 42.f * Scale;
 		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad))
@@ -722,7 +726,16 @@ namespace Sign
 			Current = S.Id;
 			return true;
 		}
-		return false;
+		if (!Fingers::Used()) return false;
+		// A finger that lands just beside something means it.
+		float Best = 26.f; const FSpot* Near = nullptr;
+		for (const FSpot& S : All)
+		{
+			const FVector2f In(FMath::Clamp(P.X, S.At.X, S.At.X + S.Size.X), FMath::Clamp(P.Y, S.At.Y, S.At.Y + S.Size.Y));
+			if (const float D = FVector2f::Distance(In, P); D < Best) { Best = D; Near = &S; }
+		}
+		if (Near) Current = Near->Id;
+		return Near != nullptr;
 	}
 
 	void FSpots::Act()

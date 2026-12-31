@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "Fingers.h"
 #include "TowerSquares.h"
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
@@ -597,6 +598,23 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 		return Q.Layer + 1;
 	}
 	Spots.Begin();
+	if (Round->IsPicking() && Fingers::Used())
+	{
+		const float K = FMath::Max(Owner->ViewScale(), .01f);
+		const FMargin S = Fingers::Safe();
+		const FVector2f Room(W - (S.Left + S.Right) / K, H - (S.Top + S.Bottom * .5f) / K);
+		Me->PickFit = FMath::Min(Room.Y / Loot.PhoneHigh(), Room.X / 1580.f);
+		Me->PickAt = FVector2f(S.Left, S.Top) / K; Me->PickSize = Room / PickFit;
+		Sign::Page = PickSize;
+		Sign::Over = FMargin(S.Left / K / PickFit, S.Top / K / PickFit, S.Right / K / PickFit, S.Bottom * .5f / K / PickFit);
+		FPainter Q = P;
+		Q.Geo = Geo.MakeChild(PickSize, FSlateLayoutTransform(PickFit, PickAt));
+		Me->Loot.Paint(Q, *Round, Spots, PickSize.X, PickSize.Y, Now, Dt);
+		Sign::Page = FVector2f::ZeroVector; Sign::Over = FMargin(0.f);
+		Spots.End();
+		return Q.Layer + 1;
+	}
+	Me->PickFit = 1.f; Me->PickAt = FVector2f::ZeroVector;
 	if (Round->IsPicking()) Me->Loot.Paint(P, *Round, Spots, W, H, Now, Dt);
 	else if (Round->IsPaused()) Me->Pause(P);
 	else if (Now - SixAt < 60.0 && Round->IsBuilding()) Me->TierSix(P);
@@ -3338,6 +3356,20 @@ void SRoundScreens::MouseMoved(FVector2f Pixels)
 	if (bOver && Was != Spots.Current && Round) Round->Noise2D("DuckHop", .5f);
 }
 
+FVector2f SRoundScreens::PickPoint(FVector2f Pixels) const { return (Pixels / FMath::Max(Owner->ViewScale(), .01f) - PickAt) / PickFit; }
+
+void SRoundScreens::PickFinger(ETouchType::Type Type, FVector2f Pixels)
+{
+	if (!Owner.IsValid()) return;
+	bMouse = true; MousePx = Pixels;
+	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Loot.HeldSince = Now; Spots.Hover(PickPoint(Pixels)); return; }
+	if (FVector2f::Distance(Pixels, PickTouched) > 30.f * Owner->ViewScale()) bPickMoved = true;
+	if (Type != ETouchType::Ended) return;
+	const bool bLooked = Loot.IsLooking(Now); // only wanted to read
+	Loot.HeldSince = 0;
+	if (!bPickMoved && !bLooked) Click();
+}
+
 void SRoundScreens::Click()
 {
 	if (Round && Round->IsPicking())
@@ -3353,7 +3385,7 @@ void SRoundScreens::Click()
 				if (!Owner->GetMousePosition(X, Y)) return;
 				Point = FVector2f(float(X), float(Y));
 			}
-			if (!Spots.Hover(ToSheet(Point))) return;
+			if (!Spots.Hover(PickPoint(Point))) return;
 		}
 		Loot.Act(*Round, Spots);
 		return;
@@ -3517,6 +3549,7 @@ bool SRoundScreens::Press(const FKey& K)
 void SRoundScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
+	if (Round && Round->IsPicking()) { PickFinger(Type, Pixels); return; }
 	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
 	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
 	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;

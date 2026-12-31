@@ -1,5 +1,6 @@
 #include "MenuScreens.h"
 #include "ControlsPage.h"
+#include "Fingers.h"
 #include "Dom/JsonObject.h"
 #include "PlayLog.h"
 #include "Engine/GameInstance.h"
@@ -73,6 +74,8 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	if (!bPainted || (Settle.IsUp() && Page == EMenu::Title && !bSeen)) PageAt = Now;
 	Fit = FMath::Min(Size.X / 1920.f, 1.f);
 	W = Size.X / FMath::Max(Fit, .01f); H = Size.Y / FMath::Max(Fit, .01f);
+	Whole = Size;
+	PhoneSheetFor(true);
 	ShownPoints = FMath::Abs(ShownPoints - Me().Points()) < 1.f ? Me().Points() : FMath::FInterpTo(ShownPoints, (float)Me().Points(), Dt, 8.f);
 	FrameTime = FMath::Lerp(FrameTime, (float)FApp::GetDeltaTime(), .05f);
 	for (FBit& B : Paper) { B.Age += Dt; B.Speed.Y += 1500.f * Dt; B.At += B.Speed * Dt; B.Turn += Dt * 400.f; }
@@ -290,7 +293,7 @@ void SMenuScreens::Step(FVector2f D)
 
 void SMenuScreens::MouseMoved(FVector2f Pixels)
 {
-	MouseAt = Pixels / FMath::Max(Owner->ViewScale() * Fit, .01f);
+	MouseAt = (Pixels / FMath::Max(Owner->ViewScale(), .01f) - FVector2f(Around.Left, Around.Top)) / FMath::Max(Fit, .01f);
 	if (bListening || bGoing) return;
 	if (bDragging)
 	{
@@ -313,7 +316,7 @@ void SMenuScreens::Click()
 	{
 		const auto Inside = [this](FVector2f At, FVector2f Size) { return MouseAt.X >= At.X && MouseAt.Y >= At.Y && MouseAt.X <= At.X + Size.X && MouseAt.Y <= At.Y + Size.Y; };
 		for (const FArrow& A : Arrows) if (Inside(A.At, A.Size)) { Change(*A.Row, A.Way); return; }
-		for (const FSlider& S : Sliders) if (Inside(S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved(MouseAt * Owner->ViewScale() * Fit); return; }
+		for (const FSlider& S : Sliders) if (Inside(S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved((MouseAt * Fit + FVector2f(Around.Left, Around.Top)) * Owner->ViewScale()); return; }
 	}
 	if (bHit) Spots.Act();
 	else if (!ListOf.IsNone() && !bAsking) { CloseList(); Sound(TEXT("ui_back"), 2); }
@@ -345,6 +348,23 @@ void SMenuScreens::Button(FPainter& P, FName Id, EPlate Kind, FVector2f At, FVec
 
 float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, const FString& Text, TFunction<void()> Act, bool bBig, EPlate Kind, const FString& Under, const FKeyName* Key, float RopeLength)
 {
+	if (Grid)
+	{
+		FGrid& G = *Grid;
+		if (bBig) G.Cell += G.Cell % 2;
+		const bool bLine = bBig && !Under.IsEmpty();
+		const FVector2f At = G.At + FVector2f(G.Cell % 2 * (G.Wide * .5f + 7.f), G.Cell / 2 * (G.High + 14.f) + (bBig ? 0.f : G.Big));
+		const FVector2f Box(bBig ? G.Wide : G.Wide * .5f - 7.f, bBig ? G.High + 30.f : G.High);
+		if (bBig) G.Big += G.High + 44.f; else ++G.Cell;
+		Button(P, Id, bBig ? EPlate::Mustard : Kind, At, Box, bLine ? FString() : Text, bBig ? 54.f : 36.f, MoveTemp(Act), nullptr, !bBig);
+		if (bLine)
+		{
+			const float Small = FMath::Min(30.f, 30.f * (Box.X - 60.f) / FMath::Max(Measure(Under, Font(EFont::ExtraBold, 30)).X, 1.f));
+			P.Text(Text, At + FVector2f(Box.X * .5f, 4), EFont::Sign, 54, Ink, EAlign::Center);
+			P.Text(Under, At + FVector2f(Box.X * .5f, Box.Y - 50), EFont::ExtraBold, Small, Ink, EAlign::Center);
+		}
+		return Y;
+	}
 	const float High = bBig ? (Under.IsEmpty() ? 112.f : 130.f) : 82.f, Px = bBig ? 54.f : 34.f;
 	const int32 Row = FMath::RoundToInt(Y / 40.f);
 	const FVector2f Size(Width, High);
@@ -375,12 +395,13 @@ void SMenuScreens::Backdrop(FPainter& P, const TCHAR* Name, bool bBlurred, float
 {
 	// Covers the screen like a wallpaper, whatever its shape.
 	const FVector2f S = PictureSize(Name);
-	const float K = FMath::Max(W / S.X, H / S.Y) * (bBlurred ? 1.05f : 1.f);
+	const FVector2f Room(W + Over.Left + Over.Right, H + Over.Top + Over.Bottom), Corner(-Over.Left, -Over.Top);
+	const float K = FMath::Max(Room.X / S.X, Room.Y / S.Y) * (bBlurred ? 1.05f : 1.f);
 	P.Fill({ 0, 0 }, { W, H }, Navy);
-	P.Image(Name, { (W - S.X * K) * .5f, (H - S.Y * K) * .5f }, S * K);
+	P.Image(Name, Corner + (Room - S * K) * .5f, S * K);
 	if (bBlurred)
 	{
-		const FPaintGeometry G = P.Geo.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform());
+		const FPaintGeometry G = P.Geo.ToPaintGeometry(Room, FSlateLayoutTransform(Corner));
 		const FVector2f Px(G.GetLocalSize() * G.DrawScale);
 		FSlateDrawElement::MakePostProcessBlur(P.Out, ++P.Layer, G, FVector4f(31, 9, Px.X, Px.Y), 4);
 		++P.Layer;
@@ -511,7 +532,10 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (FSpeedLab::bNoHud && !IsOpen()) return Layer;
 	SMenuScreens* My = const_cast<SMenuScreens*>(this);
 	if (!Owner.IsValid()) return Layer;
-	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
+	My->PhoneSheetFor(false);
+	const FPainter All(Out, Geo, Layer, Owner->UsingGamepad());
+	FPainter P = Fingers::Has() ? PhonePainter(All) : All.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
+	ON_SCOPE_EXIT { Sign::Page = FVector2f::ZeroVector; Sign::Over = FMargin(0.f); };
 	if (bArriving) { My->bPainted = true; Wash(P, 1.f, ADriveMap::NameOf(Owner->GetWorld())); return P.Layer + 1; }
 	if (!Round || Round->bQuiet) return Layer;
 	// Time only starts once the new level is on the screen.
@@ -524,18 +548,19 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	switch (Page)
 	{
 	case EMenu::Title: My->Title(P); break;
-	case EMenu::Map: My->Map(P); break;
+	case EMenu::Map: if (Fingers::Used()) My->PhoneMap(P); else My->Map(P); break;
 	case EMenu::Hard: My->HowHard(P); break;
 	case EMenu::Ride: My->Ride(P); break;
-	case EMenu::Towers: My->Towers(P); break;
+	case EMenu::Towers: if (Fingers::Used()) My->PhoneTowers(P); else My->Towers(P); break;
 	case EMenu::Garage: My->GaragePage(P); break;
-	case EMenu::Settings: My->Settings(P); break;
+	case EMenu::Settings: if (Fingers::Used()) My->PhoneSettings(P); else My->Settings(P); break;
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
 	case EMenu::Book: My->Book(P); break;
 	default: break;
 	}
+	if (bUnder && Fingers::Has()) { My->PhoneSheetFor(true); const int32 On = P.Layer; P = PhonePainter(All); P.Layer = On + 1; }
 	My->bUnder = false;
 	if (bAsking) My->Question(P);
 	else if (bCredits) My->Credits(P);
@@ -614,8 +639,8 @@ void SMenuScreens::OfferTutorial()
 void SMenuScreens::Title(FPainter& P)
 {
 	const FKeyName KeyHonk = FGameSettings::Get().Hint(EAct::Honk);
-	const float Z = FMath::Max(W / 1920.f, H / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
-	const FVector2f Pic((W - 1920 * Z) * .5f, H - 1080 * Z);
+	const float Z = FMath::Max((W + Over.Left + Over.Right) / 1920.f, (H + Over.Top + Over.Bottom) / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
+	const FVector2f Pic((W - 1920 * Z) * .5f, H + Over.Bottom - 1080 * Z);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
 	P.Image(TEXT("title"), Pic, FVector2f(1920, 1080) * Z);
 
@@ -654,7 +679,7 @@ void SMenuScreens::Title(FPainter& P)
 	// The logo falls in on its ropes, and its eyes watch the duck.
 	const float In = bSeen ? 1.f : FMath::Clamp((Now - PageAt) / .8f, 0.f, 1.f);
 	const float Fall = In < .6f ? FMath::Lerp(-480.f, 22.f, EaseOut(In / .6f)) : In < .8f ? FMath::Lerp(22.f, -8.f, (In - .6f) / .2f) : FMath::Lerp(-8.f, 0.f, (In - .8f) / .2f);
-	const FVector2f LogoSize(806, 397.4f);
+	const FVector2f LogoSize = FVector2f(806, 397.4f) * (Fingers::Used() ? .68f : 1.f);
 	const FPainter Logo = P.Group({ 40, 20 + Fall }, LogoSize, 1, In < .6f ? -3.f * (1.f - In / .6f) : 0.f, { .5f, 0 });
 	Logo.Image(TEXT("logo-noeyes"), { 0, 0 }, LogoSize);
 	if (Now > BlinkAt + .13) BlinkAt = Now + FMath::FRandRange(2.6f, 5.8f);
@@ -664,12 +689,13 @@ void SMenuScreens::Title(FPainter& P)
 		const FVector2f Eye(LogoSize.X * X, LogoSize.Y * .705f);
 		FVector2f Look(0, 0);
 		if (const FSpot* S = Spots.Get()) { Look = S->At + FVector2f(S->Size.X * .5f, -40) - Eye - FVector2f(40, 20); Look = Look.GetSafeNormal() * 17.f; }
-		Logo.Image(TEXT("logo-pupil"), Eye + Look - FVector2f(24, bBlink ? 3 : 24.5f), { 48, bBlink ? 6.f : 49.f });
+		Logo.Image(TEXT("logo-pupil"), Eye + Look * LogoSize.X / 806.f - FVector2f(24, bBlink ? 3 : 24.5f) * LogoSize.X / 806.f, FVector2f(48, bBlink ? 6.f : 49.f) * LogoSize.X / 806.f);
 	}
 	P.Layer = Logo.Layer;
 
 	const float Rise = bSeen ? 1.f : EaseOut((Now - PageAt - .45f) / .4f);
-	if (Rise > 0.f && !bGoing)
+	if (Rise > 0.f && !bGoing && Fingers::Used()) { FPainter Q = P.Faded(Rise); PhoneTitle(Q); P.Layer = Q.Layer; }
+	else if (Rise > 0.f && !bGoing)
 	{
 		FPainter Q = P.Faded(Rise);
 		const bool bWaits = FRoundSave::Get().Has(Me());
@@ -701,8 +727,8 @@ void SMenuScreens::Title(FPainter& P)
 		P.Layer = Q.Layer;
 	}
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
-	const float HonkW = P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
-	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
+	const float HonkW = Fingers::Used() ? 0.f : P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
+	if (Rise > 0.f && !bGoing && !Fingers::Used()) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 #if !defined(WB_HARNESS)
 	// The title uses the local build date, without the diagnostic time or commit.
 	static const FString Release = []
@@ -752,12 +778,3 @@ void SMenuScreens::Credits(FPainter& P)
 	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
 }
 
-void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
-{
-	if (!Owner.IsValid()) return;
-	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
-	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
-	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
-	MouseMoved(Pixels);
-	if (Type == ETouchType::Ended && !bFingerMoved) { Press(EKeys::LeftMouseButton); MouseUp(); }
-}

@@ -1,4 +1,5 @@
 #include "RaceSettings.h"
+#include "Fingers.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -93,7 +94,7 @@ const FSettingRow* FRaceSettings::RowHere() const
 TArray<const FSettingRow*> FRaceSettings::Shown() const
 {
 	TArray<const FSettingRow*> List;
-	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key)) List.Add(&R);
+	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key) && !(Fingers::Used() && FGameSettings::HiddenOnPhone(R.Key))) List.Add(&R);
 	return List;
 }
 
@@ -402,6 +403,7 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	X += P.Key(KeyLeft, { X, 42 }) + 14;
 	for (int32 i = 0; i < PageCount; ++i)
 	{
+		if (i == ButtonPage && Fingers::Used()) continue;
 		const float Wide = Measure(Names[i], Font(EFont::Sign, 29)).X + 52;
 		const FName Id(*FString::Printf(TEXT("Page%d"), i));
 		if (On(Id)) P.FocusRing({ X, 26 }, { Wide, 74 });
