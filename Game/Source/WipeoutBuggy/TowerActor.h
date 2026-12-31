@@ -77,7 +77,7 @@ public:
 	bool bTowed = false;
 	void Tow();
 	/** Loaded right away. After that shot it reloads as usual. */
-	void FireNow() { Cooldown = 0.f; }
+	void FireNow() { Cooldown = 0.f; bRangeSleeping = false; CachedTargetIds.Reset(); }
 	/** Where its shots come from: the tower itself, or another one while the Storm grid lets it shoot from there. */
 	FVector Stand() const { return (Exit ? Exit : this)->GetActorLocation(); }
 
@@ -229,6 +229,8 @@ private:
 	TArray<FBolt> Bolts;
 	/** Reused target lists so range and beam queries don't allocate a fresh array every step. */
 	TArray<FSurfer*> Targets, BeamHits;
+	/** Phone sleep: cached in-range surfer IDs between staggered 10 Hz grid refreshes. */
+	TArray<int32> CachedTargetIds;
 	FSurfer* Locked() const;
 	void Line(const FSurfer& To, float Length, float Width, TArray<FSurfer*>& Out) const;
 	void AimAt(const FVector& P);
@@ -263,7 +265,7 @@ private:
 	int32 CurrentLod = 0;
 	int32 BaseArtHandle = INDEX_NONE;
 	bool bGhostLook = false, bInstanced = false, bIsMerged = false, bVisualHidden = false, bVisualDirty = true, bWasOut = false, bWasCulled = false;
-	bool bHasContinuousRange = false, bHasBossFreeze = false, bHasFlood = false, bHasSnowman = false, bHasTornado = false;
+	bool bHasContinuousRange = false, bHasBossFreeze = false, bHasFlood = false, bHasSnowman = false, bHasTornado = false, bHasIceAge = false, bRangeSleeping = false;
 	mutable double CachedTopZ = -1e12;
 	mutable bool bTopZValid = false;
 	/** The parts, not the base: that one only changes in SetBase and SyncBaseVisual. */

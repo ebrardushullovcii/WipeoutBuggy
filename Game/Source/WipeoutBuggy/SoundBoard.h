@@ -175,6 +175,6 @@ protected:
 	double HitAt = -100.0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;
 	float DuckTime = 0.f;
-	float CrowdScanTimer = 0.f;
+	float CrowdScanTimer = 0.f, FollowSleepAccum = 0.f;
 	int32 CachedNearCar = 0, CachedWildNear = 0;
 };

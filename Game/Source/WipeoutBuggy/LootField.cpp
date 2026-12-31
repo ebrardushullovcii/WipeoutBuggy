@@ -1,5 +1,6 @@
 #include "LootField.h"
 #include "PhoneHeat.h"
+#include "PhoneSleep.h"
 #include "CalmScreen.h"
 #include "Endless.h"
 #include "MapActors.h"
@@ -233,6 +234,14 @@ void ALootField::KeepTime()
 
 void ALootField::Advance(float Dt)
 {
+	if (FPhoneSleep::SleepIdle() && Boxes.IsEmpty() && Plan.IsEmpty() && Incoming == 0)
+	{
+		if (Round && Round->Arms())
+		{
+			if (float* HurryLoop = Round->Arms()->Loops.Find("chest_hurry_loop"); HurryLoop && *HurryLoop != 0.f) *HurryLoop = 0.f;
+		}
+		return;
+	}
 	KeepTime();
 	const double T = Now();
 	if (Incoming > 0 && !bPicking)
@@ -286,7 +295,8 @@ void ALootField::Advance(float Dt)
 		if (!B.bLanded) continue;
 		// It keeps its eyes on you.
 		const FVector To = C - B.At;
-		B.Yaw += FMath::FindDeltaAngleDegrees(B.Yaw, float(To.Rotation().Yaw)) * FMath::Min(Dt * 4.f, 1.f);
+		if (!FPhoneSleep::SleepIdle() || To.SizeSquared2D() < 9000.0 * 9000.0)
+			B.Yaw += FMath::FindDeltaAngleDegrees(B.Yaw, float(To.Rotation().Yaw)) * FMath::Min(Dt * 4.f, 1.f);
 		if (&B == Closest)
 		{
 			if (Left < 10.f) Hurry = FMath::Clamp(1.4f - float(To.Size()) / 9000.f, 0.5f, 1.f);
@@ -490,7 +500,7 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 	const double T = Now();
 	AFxField* Fx = Round->Fx();
 	// Keep the prize above the crowd. Leaders already have the chest on their back.
-	if (bShowCarriers) for (const FSurfer& S : Round->Crowd()->Surfers)
+	if (bShowCarriers && (!FPhoneSleep::SleepIdle() || Round->Crowd()->Alive() > 0)) for (const FSurfer& S : Round->Crowd()->Surfers)
 	{
 		if (!S.bChestCarrier || S.bDead || S.bOurs) continue;
 		const float Radius = S.Info->bBoss ? 670.f : 235.f;

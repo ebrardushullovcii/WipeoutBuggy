@@ -1,4 +1,6 @@
 #include "InTheWay.h"
+#include "PhoneSleep.h"
+#include "ViewCull.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -136,6 +138,7 @@ void UInTheWay::LookPast(const UWorld* World, FCollisionQueryParams& Q)
 
 void UInTheWay::Tick(float Dt)
 {
+	if (FPhoneSleep::IsWorldCovered(GetWorld())) return;
 	const double Began = FPlatformTime::Seconds();
 	// A pause menu shows the picture as it was. While the player builds, every tower comes back.
 	if (GetWorld()->IsPaused() && !(Round.IsValid() && Round->IsBuilding())) return;
@@ -172,8 +175,13 @@ void UInTheWay::Follow(float Dt)
 
 void UInTheWay::Look(float Dt)
 {
-	if ((Wait -= Dt) > 0.f) return;
-	Wait = 0.05f;
+	const float ArrowStep = FPhoneSleep::ArrowStep();
+	const bool bCamCut = ArrowStep > 0.f && FViewCull::Current(GetWorld()).bCameraCut;
+	if (!bCamCut && (Wait -= Dt) > 0.f) return;
+	// Look immediately on camera cut, stay at 20 Hz while anything is already fading or driving fast (> 12 m/s), and drop to 10 Hz when cruising slowly with a clear view.
+	const ABuggyPawn* FastCar = Round.IsValid() ? Round->Car() : nullptr;
+	const bool bFastDrive = !Small.IsEmpty() || (FastCar && FastCar->GetState().Velocity.SizeSquared2D() > 1200.0 * 1200.0);
+	Wait = (ArrowStep > 0.f && !bFastDrive) ? FMath::Max(0.05f, ArrowStep) : 0.05f;
 	if (!bTowers && !bFade) return;
 	if (!Round.IsValid())
 	{

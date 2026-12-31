@@ -116,4 +116,6 @@ private:
 	FIntPoint Corner = FIntPoint(MAX_int32, 0);
 	UE::Tasks::TTask<void> Work;
 	float Debt = 0.f, Quiet = 100.f, MistDebt = 0.f, DropDebt = 0.f, SprayDebt = 0.f;
+	FVector2D LastSheetXY = FVector2D(1e12, 1e12);
+	float FallsSleepUntil = -10.f;
 };
