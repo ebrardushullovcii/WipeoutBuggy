@@ -726,18 +726,20 @@ void ATideLand::Grow()
 	const auto Plant = [&](const TArray<FKind>& From, FVector2D P, bool bLean = false) { const FKind& K = From[Dice.RandHelper(From.Num())]; Put(Name(K), P, Any(0, 360), Any(K.Low, K.High), K.Sink, bLean); };
 	const auto Where = [&] { return FVector2D(Any(South + 1200, North - 1200), Any(West + 1200, East - 1200)); };
 	FVector2D P;
+	// On a hill the tank stands high, and a palm below it would hide it.
+	const auto Hides = [&](FVector2D Q) { return Hilly() && !Roads.empty() && FVector2D::Distance(Q, ToWorld({ Roads[0].Nodes.back().X, Roads[0].Nodes.back().Y })) < 2300.; };
 	// Trees in groups on the sand and the rim. In the south they stand further out: the camera looks over them from there.
 	for (int32 Try = 0, Groups = 0; Try < 9000 && Groups < FMath::RoundToInt(L.Groves * Plants); ++Try)
 	{
 		P = Where(); const FSpot S = Look(P); const FVector2D B = ToBoard(P); const float Z = Height(B);
 		const bool bBank = S.In < -20.f && Z > Level + 35.f, bSouth = B.Y > 830., bBack = Hilly() && B.Y < 170.;
 		if (!bBank && (S.In < -6.5f || S.In > (bSouth ? -4.f : bBack ? 9.f : 2.5f) || S.Road < 11.f || S.Pool < 6.f || Z < Level + 40.f)) continue;
-		if (!Free(P, bBank ? 5.f : 7.f) || (Hilly() && Slope(P) > .6f)) continue;
+		if (!Free(P, bBank ? 5.f : 7.f) || (Hilly() && Slope(P) > .6f) || Hides(P)) continue;
 		++Groups; const int32 Many = 2 + Dice.RandHelper(3);
 		for (int32 k = 0; k < Many; ++k)
 		{
 			const FVector2D Q = k ? P + FVector2D(1, 0).GetRotated(k * 360.f / Many + Any(-40, 40)) * Any(260, 480) : P; const FSpot T = Look(Q);
-			if (T.Road < 9.f || (T.In > (bSouth ? -3.f : bBack ? 10.f : 3.5f)) || Height(ToBoard(Q)) < Level + 25.f || (Hilly() && Slope(Q) > .6f)) continue;
+			if (T.Road < 9.f || (T.In > (bSouth ? -3.f : bBack ? 10.f : 3.5f)) || Height(ToBoard(Q)) < Level + 25.f || (Hilly() && Slope(Q) > .6f) || Hides(Q)) continue;
 			Plant(L.Trees, Q); Taken.Emplace(Q, 1.6f);
 			for (int32 j = 0; j < 4; ++j)
 			{

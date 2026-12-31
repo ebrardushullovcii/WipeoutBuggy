@@ -20,7 +20,7 @@ def alone(cut):
         parts.append(part)
     most = max(map(len, parts), default=0); edge = lambda y, x: x < 1 or y < 1 or x >= w - 2 or y >= h - 2; gone = np.zeros((h, w), bool)
     for part in parts:
-        if len(part) < most * .15 and any(edge(*c) for c in part): gone[tuple(np.array(part).T)] = True
+        if len(part) < most * .7 and any(edge(*c) for c in part): gone[tuple(np.array(part).T)] = True
     if not gone.any(): return cut
     a = np.array(cut); a[np.repeat(np.repeat(gone, S, 0), S, 1)[:a.shape[0], :a.shape[1]]] = 0; return Image.fromarray(a, 'RGBA')
 def soft(cut, wide=40):
