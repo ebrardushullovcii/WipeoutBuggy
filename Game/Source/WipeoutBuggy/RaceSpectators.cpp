@@ -8,7 +8,7 @@
 
 namespace RaceSpectators
 {
-	enum { Snow, Airport, Sand };
+	enum { Snow, Airport, River, Sand };
 	struct FShow
 	{
 		FName Course, Key;
@@ -20,6 +20,7 @@ namespace RaceSpectators
 	static FShow Shows[] = {
 		{ "BlackRun", "RacePenguinSlide", TEXT("Penguins race to the ice bridge"), TEXT("pieces-Ship.json"), 1025.f, 1250.f },
 		{ "FinalBoardingCall", "RacePigeonFlight", TEXT("Pigeons fly with hand luggage"), TEXT("pieces-Airport.json"), 1360.f, 1730.f },
+		{ "DownTheDrain", "RaceDolphinLeap", TEXT("Dolphins leap in the stream"), TEXT("pieces-Ship.json"), 90.f, 480.f },
 		{ "SaltRush", "RaceCrabWave", TEXT("The crabs do the wave"), TEXT("props.json"), 918.f, 1170.f }
 	};
 
@@ -109,6 +110,9 @@ bool ARaceSpectators::Prepare()
 				if (!Foot(1056.f + 12.f * i + 2.f * k, 17.5f, false)) return false;
 		return true;
 	case Airport: return Load("Pigeon");
+	case River:
+		if (Spots.Art.HasModel("Splash")) Spots.Art.Prewarm("Splash");
+		return Load("Dolphin");
 	case Sand:
 		if (!Load("Crab") || !Load("CrabKing")) return false;
 		for (int32 i = 0; i < Claws; ++i) if (!Foot(CrabAt(i), i == Claws - 1 ? -23.f : -19.7f, true)) return false;
@@ -138,7 +142,7 @@ void ARaceSpectators::Tick(float Dt)
 	if (Run != Race->GetRuns())
 	{
 		Run = Race->GetRuns();
-		Started[0] = -1.f;
+		Started[0] = Started[1] = -1.f;
 	}
 	const FRacer* Driver = Race->GetPlayer();
 	const float Here = Driver ? Driver->Spot.S : -1.f;
@@ -156,6 +160,7 @@ void ARaceSpectators::Tick(float Dt)
 		{
 		case Snow: Penguins(Here, Clock); break;
 		case Airport: Pigeons(Here, Clock); break;
+		case River: Dolphins(Here, Clock); break;
 		case Sand: Crabs(Here, Clock); break;
 		}
 	}
@@ -213,6 +218,51 @@ void ARaceSpectators::Pigeons(float Here, float Clock)
 		const FQuat Turn = FRotationMatrix::MakeFromYZ(Way, FVector::UpVector).ToQuat();
 		const float Fade = FMath::SmoothStep(0.f, .55f, T) * (1.f - FMath::SmoothStep(8.f, 9.f, T));
 		Art.Put("Pigeon", FTransform(Turn, At, FVector(2.65)), "Pigeon_Fly", T + i * .074f, &Memo[i], Fade);
+	}
+}
+
+void ARaceSpectators::Dolphins(float Here, float Clock)
+{
+	// The stream is 2.7 m below the road. Two pods swim along it on successive bends, and each dolphin leaps twice, low over the water, with a splash on its way out and in.
+	constexpr float Flight = 1.8f, Under = .55f, Wet = -270.f, Deep = -360.f, Far = 21.f;
+	for (int32 Pod = 0; Pod < 2; ++Pod)
+	{
+		const float Bank = Pod ? 350.f : 205.f;
+		if (Here < Bank - 82.f) continue;
+		if (Started[Pod] < 0.f) Started[Pod] = Clock;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const float Side = -34.f - 7.f * i;
+			const auto OverStream = [this, Side](float Station)
+			{
+				FVector Way;
+				const FVector Mid = Course->At(Station, 0.f, -1, &Way);
+				return Mid + (FVector::UpVector ^ Way).GetSafeNormal() * (Side * 100.);
+			};
+			for (int32 Leap = 0; Leap < 2; ++Leap)
+			{
+				const float T = Clock - Started[Pod] - i * .38f - Leap * (Flight + Under), From = Bank + Leap * (Far + 6.f);
+				if (T < 0.f || T > Flight + 1.3f) continue;
+				const FVector A = OverStream(From), B = OverStream(From + Far);
+				const auto Place = [&](float U) { return A + (B - A) * U + FVector(0., 0., 490.5 * Flight * Flight * U * (1.f - U) + Deep); };
+				// Where the nose breaks the surface: a little after the start, and as long before the end.
+				constexpr float Out = .06f;
+				for (const float U : { Out, 1.f - Out })
+				{
+					const float Age = T - U * Flight;
+					if (Age < 0.f || Age > 1.2f) continue;
+					FVector Foam = Place(U);
+					Foam.Z = A.Z + Wet;
+					Spots.Art.Put("Splash", FTransform(FQuat(FVector::UpVector, i * 2.1f + U), Foam, FVector(.42)), "Splash_Burst", Age);
+				}
+				if (T > Flight) continue;
+				const float U = T / Flight;
+				const FVector Way = (B - A) / Flight + FVector(0., 0., 490.5 * (Flight - 2.f * T));
+				// The minus takes the paint away from white, so they stand out from the pale water and sky.
+				Art.Put("Dolphin", FTransform(FRotationMatrix::MakeFromYZ(Way, FVector::UpVector).ToQuat(), Place(U), FVector(2.6)),
+					"Dolphin_Leap", T + i * .26f, Leap ? nullptr : &Memo[Pod * 3 + i], 1.f, -.55f);
+			}
+		}
 	}
 }
 
