@@ -251,6 +251,13 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 			const float Lost = FMath::Clamp(B.Health - S->Health, 0.f, B.Spare);
 			S->Health = FMath::Max(S->Health, B.Health - Lost);
 			B.Spare -= Lost;
+			// With weak weapons a fight must not go on for five minutes and hold up the whole trip. After a while he runs out of breath, and the last bit is still yours.
+			const float Long = Trip.News.RoundSeconds - B.Began - TripSettings::BossTires * FMath::Max(B.Lasts * .5f, 1.f);
+			if (TripSettings::BossTires > 0.f && Long > 0.f)
+			{
+				if (!B.bTired) { B.bTired = true; Trip.Say(S->Info->DisplayName + TEXT(" is running out of breath"), true); }
+				S->Health = FMath::Max(S->Health - S->MaxHealth * Dt / 50.f, FMath::Min(S->Health, S->MaxHealth * .02f));
+			}
 		}
 		B.Health = S->Health;
 	}

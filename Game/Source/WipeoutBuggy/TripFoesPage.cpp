@@ -92,6 +92,8 @@ namespace
 			[] { return TripSettings::HitShows; }, [](double V) { TripSettings::HitShows = float(V); }).Starts(1);
 		P.Number(TEXT("A boss rests between moves"), TEXT("x"), "TripBossRest", .1, .2, 4, 1,
 			[] { return BossRest; }, [](double V) { BossRest = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("A boss runs out of breath after (0: never)"), TEXT("s"), "TripBossTires", 5, 0, 300, 0,
+			[] { return BossTires; }, [](double V) { BossTires = float(V); }).Starts(60).EveryCar();
 		P.Number(TEXT("A boss lasts at least (the king three times that)"), TEXT("s"), "TripBossLasts", 1, 0, 60, 0,
 			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(12).EveryCar();
 		P.Number(TEXT("A boss keeps this far in front of the car (0: he follows)"), TEXT("m"), "TripBossAhead", 1, 0, 60, 0,

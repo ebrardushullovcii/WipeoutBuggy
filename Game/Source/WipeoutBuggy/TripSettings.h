@@ -38,6 +38,8 @@ namespace TripSettings
 	inline bool bFirstSpare = true;
 	/** Seconds a boss lasts at least. */
 	inline float BossLasts = 12.f;
+	/** After so many seconds he gets tired and loses health by himself, all of it within 50 seconds. 0 is never. */
+	inline float BossTires = 60.f;
 	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */
 	inline float Overtime = 1.f;
 	inline bool bThemes = true, bJobs = true, bElites = true;
