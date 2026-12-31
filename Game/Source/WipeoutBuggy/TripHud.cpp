@@ -13,7 +13,7 @@
 #include "SpeedSwitches.h"
 #include "TripSettings.h"
 #include "TripTips.h"
-#include "Widgets/Layout/SDPIScaler.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/SLeafWidget.h"
 
 using namespace Sign;
@@ -403,13 +403,8 @@ void ATripHud::BeginPlay()
 	Super::BeginPlay();
 	UGameViewportClient* View = GetWorld()->GetGameViewport();
 	if (!View) return;
-	TWeakObjectPtr<UGameViewportClient> Weak(View);
-	Holder = SNew(SDPIScaler).Visibility(EVisibility::HitTestInvisible).DPIScale_Lambda([Weak]
-	{
-		FVector2D Size(1920, 1080);
-		if (Weak.IsValid()) Weak->GetViewportSize(Size);
-		return FMath::Max(.4f, float(FMath::Min(Size.X / 1920., Size.Y / 1080.)));
-	})[SNew(STripHud, this)];
+	// The game's screen already scales with the window, like in a round. Scaling here too would make everything a quarter as big at half the size.
+	Holder = SNew(SBox).Visibility(EVisibility::HitTestInvisible)[SNew(STripHud, this)];
 	View->AddViewportWidgetContent(Holder.ToSharedRef(), 5);
 }
 

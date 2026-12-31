@@ -155,6 +155,8 @@ namespace TripGround
 		FIntPoint PatchNow = FIntPoint(MAX_int32, MAX_int32);
 		FVector WasAt = FVector::ZeroVector;
 		int32 Knocked = 0;
+		struct FShy { FIntPoint Tile = FIntPoint(0, 0); int32 Slot = 0; float Size = 1.f, Hold = 0.f; };
+		TArray<FShy> Shy;
 		bool bWasSolid = true;
 		TArray<TStrongObjectPtr<UPhysicalMaterial>> Surfaces;
 		TWeakObjectPtr<AActor> Sky;
@@ -354,6 +356,56 @@ namespace TripGround
 			}
 		}
 
+		/** What stands between the camera and the car, or around the camera, shrinks out of the way for a moment. */
+		void ClearView(const FVector& Car, float Dt)
+		{
+			FVector Eye = Car; FRotator Aim;
+			const APlayerController* PC = Owner.GetWorld()->GetFirstPlayerController();
+			if (PC && TripSettings::bClearView) PC->GetPlayerViewPoint(Eye, Aim);
+			const FVector To = Car + FVector(0., 0., 60.) - Eye;
+			const double Way = To.Size();
+			if (Way > 200. && Way < 4000.) for (int32 Y = -1; Y <= 1; ++Y) for (int32 X = -1; X <= 1; ++X)
+			{
+				const FIntPoint K = Key(Car.X + X * 1500., Car.Y + Y * 1500.);
+				if ((X || Y) && K == Center) continue;
+				const FPiece* P = Live.Find(K);
+				if (!P) continue;
+				const FVector From = Eye - Origin(K);
+				for (int32 i = 0; i < P->Things.Num(); ++i)
+				{
+					const FLandThing& T = P->Things[i];
+					if (Things->Models()[T.Model].Kind != FLandModel::EKind::Small || FVector2D(T.At - From).SizeSquared() > FMath::Square(Way + 800.) || P->Down.Contains(i)) continue;
+					const FVector S = T.At - From;
+					const double Along = FMath::Clamp((S.X * To.X + S.Y * To.Y) / FMath::Max(To.X * To.X + To.Y * To.Y, 1.), 0., 1.), Off = FVector2D(S - To * Along).Size(), Up = To.Z * Along - S.Z;
+					double Wide = 0., High = 0.;
+					for (const TStrongObjectPtr<UStaticMesh>& M : Models[T.Model]) if (M)
+					{
+						const FBox B = M->GetBoundingBox();
+						Wide = FMath::Max(Wide, B.GetExtent().Size2D() * .7 * T.Scale); High = FMath::Max(High, B.GetSize().Z * T.Scale);
+					}
+					// A crown or a parasol hides the car, a thin trunk below it doesn't.
+					if (Up > High + 60. || Off > (Up > High * .55 ? Wide + 60. : FMath::Min(Wide, 60.) + 40.)) continue;
+					FShy* Known = Shy.FindByPredicate([&](const FShy& F) { return F.Tile == K && F.Slot == i; });
+					if (!Known) { Known = &Shy.AddDefaulted_GetRef(); Known->Tile = K; Known->Slot = i; }
+					Known->Hold = .4f;
+				}
+			}
+			for (int32 i = Shy.Num() - 1; i >= 0; --i)
+			{
+				FShy& F = Shy[i];
+				FPiece* P = Live.Find(F.Tile);
+				if (!P || !P->Things.IsValidIndex(F.Slot) || P->Down.Contains(F.Slot)) { Shy.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+				F.Hold -= Dt;
+				F.Size = FMath::Clamp(F.Size + (F.Hold > 0.f ? -6.f : 3.f) * Dt, .02f, 1.f);
+				FLandThing T = P->Things[F.Slot];
+				T.Scale *= F.Size;
+				const FGroup& G = P->Groups[T.Model];
+				const int32 At = G.Slots.Find(F.Slot);
+				for (int32 Part = 0; Part < G.Parts.Num(); ++Part) G.Parts[Part]->UpdateInstanceTransform(At, Stand(T, Part), false, true, true);
+				if (F.Size >= 1.f) Shy.RemoveAtSwap(i, EAllowShrinking::No);
+			}
+		}
+
 		void Place(FIntPoint K, FTile&& T, bool bAsync)
 		{
 			FPiece P;
@@ -507,6 +559,7 @@ namespace TripGround
 			if (bWasSolid != TripSettings::bSolid) { bWasSolid = TripSettings::bSolid; Harden(); }
 			ShowSights(Car, false);
 			Knock(Car, Owner.GetWorld()->GetDeltaSeconds());
+			ClearView(Car, Owner.GetWorld()->GetDeltaSeconds());
 		}
 
 		void PrepareLanding(const FVector& Car) override
