@@ -5555,6 +5555,75 @@ namespace
 			"unrelated later jump must not trigger stale GiantFan LaunchBlastDamage");
 	}
 
+	static void TestCrowdFastRoamMatchesSerialSafeWay()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 7706, "crowdfast_safeway");
+		if (!World || !Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		ACrowd* Crowd = Round->Crowd();
+		Crowd->Clear();
+		const FWalkGrid& Grid = Crowd->Grid;
+
+		// Find a real walkable cell on Coast where smoothed Grid.Way points across an unwalkable step/wall
+		// (where CrowdWalk::Heading falls back to Grid.Escape via Safe(Way)).
+		FVector2f EdgeSpot = FVector2f::ZeroVector;
+		bool bFound = false;
+		const FVector2f Tank = Round->Map().Tank;
+		const FVector CarPos = Car->GetActorLocation();
+		const FVector2f CarFlat((float)CarPos.X, (float)CarPos.Y);
+		for (int32 gx = 2; gx < Grid.Width() - 2 && !bFound; ++gx)
+		{
+			for (int32 gy = 2; gy < Grid.Height() - 2 && !bFound; ++gy)
+			{
+				const FVector2f P = Grid.Fine.Middle(gx + gy * Grid.Width());
+				if (!Grid.CanWalk(P)) continue;
+				if (FVector2f::Distance(P, Tank) < 4000.f || FVector2f::Distance(P, CarFlat) < 3500.f) continue;
+				const FVector2f Way = Grid.Way(INDEX_NONE, P);
+				if (Way.IsNearlyZero()) continue;
+				if (Grid.CanWalk(P + Way * 50.f) && Grid.CanWalk(P + Way * 100.f)) continue;
+				const FVector2f Esc = Grid.Escape(INDEX_NONE, P);
+				if (Esc.IsNearlyZero() || !Grid.CanWalk(P + Esc * 50.f) || !Grid.CanWalk(P + Esc * 100.f)) continue;
+				if ((Way | Esc) < 0.7f)
+				{
+					EdgeSpot = P;
+					bFound = true;
+				}
+			}
+		}
+		Expect(bFound, "Coast WalkGrid has a walkable boundary cell where smoothed Way cuts across an unwalkable cell");
+		if (!bFound) return;
+
+		const auto RunOne = [&](bool bFast) -> FVector2f
+		{
+			Crowd->Clear();
+			const bool bWasFast = FCrowdFast::bEnabled;
+			FCrowdFast::bEnabled = bFast;
+			FSurfer& S = Crowd->Spawn("Surfer", 0, 10.f, 0.f, 1.f, 1.f);
+			const int32 Id = S.Id;
+			S.bFree = true;
+			S.Gate = INDEX_NONE;
+			S.Mood = ESurferMood::Roam;
+			S.Pos = S.Was = FVector(EdgeSpot.X, EdgeSpot.Y, Crowd->Ground(EdgeSpot, Grid.HeightAt(EdgeSpot) + 100.f) + S.Lift);
+			S.StuckAt = EdgeSpot;
+			S.StuckTime = 0.f;
+			S.Look = 0.5f;
+			S.Left = 50.f;
+			StepWorld(World, 0.25f);
+			const FSurfer* After = Crowd->Find(Id, true);
+			const FVector2f End = After ? After->Flat() : EdgeSpot;
+			FCrowdFast::bEnabled = bWasFast;
+			return End;
+		};
+
+		const FVector2f SerialEnd = RunOne(false);
+		const FVector2f FastEnd = RunOne(true);
+		const float Diff = FVector2f::Distance(SerialEnd, FastEnd);
+		Expect(Grid.CanWalk(FastEnd), "CrowdFast Roam must stay on walkable ground like serial CrowdWalk");
+		Expect(Diff < 25.f, "CrowdFast Roam must match serial Safe(Way) fallback (diff=" + std::to_string(Diff) + " cm)");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5707,6 +5776,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "held_or_wrecked_car_no_recover", TestHeldOrWreckedCarDoesNotRecover },
 		{ "whistler_rescue_and_garage_hold", TestWhistlerRescueAndGarageHold },
 		{ "held_car_trick_geyser_and_short_hop", TestHeldCarBlocksTrickAndGeyserAndShortHopClearsLaunch },
+		{ "crowdfast_roam_safe_way", TestCrowdFastRoamMatchesSerialSafeWay },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
