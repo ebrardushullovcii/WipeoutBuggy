@@ -464,6 +464,14 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 		float MaxHit = -1e30f;
 		for (int32 RayIdx = 0; RayIdx < 3; ++RayIdx)
 		{
+			// Two equal heights settle the median. We still need the third hit
+			// when it could change which lower levels get warmed below.
+			if (RayIdx == 2 && Found[0] != 0.f && Found[0] == Found[1] &&
+				(!bFloorCache || !bAllHit || FMath::CeilToInt((MaxHit + 5.f - 120.f) / 400.f) - 1 >= Level))
+			{
+				Found[2] = Found[0];
+				break;
+			}
 			FHitResult Hit;
 			const FVector SamplePt(CX * 100. + Points[RayIdx].X, CY * 100. + Points[RayIdx].Y, 0.);
 			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(SamplePt.X, SamplePt.Y, Top), FVector(SamplePt.X, SamplePt.Y, -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WeaponFloor), true));
