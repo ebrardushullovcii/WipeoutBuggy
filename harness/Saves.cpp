@@ -818,6 +818,82 @@ namespace
 		Expect(R->Waves.Num() <= R->UsualWaves + 201, "Waves array bounded (no 100000-element OOM/hang)");
 	}
 
+	static void TestRoundSaveLargeEndlessDamage(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_endless_dmg");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+
+		FRoundSave::Example(*R);
+		ATowerActor* T = R->AllTowers().Num() ? R->AllTowers()[0] : nullptr;
+		Expect(T != nullptr, "example round has a tower");
+		if (!T) return;
+
+		// Numbers already hit around wave 50 (+20 endless) and wave 140 (+110 endless).
+		R->News.TowerDamage = 2.5e9f;
+		R->News.CarDamage = 1.4e9f;
+		R->News.ItemDamage = 1.1e9f;
+		R->News.TowerBy.Add(TEXT("WaterCannon"), 2.5e9f);
+		R->News.DoneBy.Add("WaterCannon", 2.5e9f);
+		R->News.DoneBy.Add("PersonalWave", 1.4e9f);
+		R->News.DoneBy.Add("Lighthouse", 1.5e14f);
+		R->Weapons->Dealt.Add("PersonalWave", 1.4e9f);
+		T->Earned = 2.5e9f;
+		T->EarnedAtWaveStart = 1.8e9f;
+		T->EarnedLastWave = 1.2e9f;
+		R->News.DamageByTowerIndex.Add(T->Index, 2.5e9f);
+
+		KeepNow(*R, *P);
+
+		// Raw Round.json stays valid JSON with finite numbers (13.6/13.7 parse and harmlessly clamp them).
+		FString Raw;
+		Expect(FFileHelper::LoadFileToString(Raw, *(FString(Dir.c_str()) / TEXT("Round.json"))), "read saved Round.json");
+		TSharedPtr<FJsonObject> Parsed;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Raw), Parsed) && Parsed.IsValid(), "saved Round.json is valid JSON");
+
+		// Force a real disk read rather than the in-memory Held shortcut.
+		FRoundSave::Get().bRead = false;
+		FRoundSave::Get().Held.Reset();
+		UProfile* P2 = nullptr;
+		ARoundGame* R2 = OpenCoast(Dir, P2);
+		if (!R2 || !P2) { Expect(false, "reopened Coast"); return; }
+		Expect(FRoundSave::Get().Load(*R2, *P2), "loaded large-damage Round.json");
+
+		const auto Close = [](float A, float B) { return std::isfinite(A) && std::fabs(A - B) <= std::fabs(B) * 1e-4f + 1.f; };
+		Expect(Close(R2->News.TowerDamage, 2.5e9f), "TowerDamage above 1e9 preserved on Continue");
+		Expect(Close(R2->News.CarDamage, 1.4e9f), "CarDamage above 1e9 preserved on Continue");
+		Expect(Close(R2->News.ItemDamage, 1.1e9f), "ItemDamage above 1e9 preserved on Continue");
+		Expect(Close(R2->News.TowerBy.FindRef(TEXT("WaterCannon")), 2.5e9f), "TowerBy above 1e9 preserved");
+		Expect(Close(R2->News.DoneBy.FindRef("WaterCannon"), 2.5e9f), "DoneBy above 1e9 preserved");
+		Expect(Close(R2->News.DoneBy.FindRef("Lighthouse"), 1.5e14f), "DoneBy above 1e13 preserved");
+		Expect(Close(R2->Weapons->Dealt.FindRef("PersonalWave"), 1.4e9f), "Weapons->Dealt above 1e9 preserved");
+		Expect(R2->AllTowers().Num() >= 1, "tower restored");
+		if (R2->AllTowers().Num() >= 1)
+		{
+			const ATowerActor* T2 = R2->AllTowers()[0];
+			Expect(Close(T2->Earned, 2.5e9f), "tower Earned above 1e9 preserved");
+			Expect(Close(T2->EarnedAtWaveStart, 1.8e9f), "tower EarnedAtWaveStart above 1e9 preserved");
+			Expect(Close(T2->EarnedLastWave, 1.2e9f), "tower EarnedLastWave above 1e9 preserved");
+			Expect(Close(R2->News.DamageByTowerIndex.FindRef(T2->Index), 2.5e9f), "DamageByTowerIndex above 1e9 preserved");
+		}
+		const FWaveStory Story = R2->WholeRound();
+		Expect(Story.Best == "Lighthouse" && Story.BestShare > 0.99f, "WholeRound BestShare reflects unclipped damage");
+
+		// Non-finite numbers in memory must never corrupt Round.json on save.
+		R2->News.ItemDamage = std::numeric_limits<float>::quiet_NaN();
+		R2->News.CarDamage = std::numeric_limits<float>::infinity();
+		KeepNow(*R2, *P2);
+
+		FRoundSave::Get().bRead = false;
+		FRoundSave::Get().Held.Reset();
+		UProfile* P3 = nullptr;
+		ARoundGame* R3 = OpenCoast(Dir, P3);
+		if (!R3 || !P3) { Expect(false, "reopened Coast after non-finite guard"); return; }
+		Expect(FRoundSave::Get().Load(*R3, *P3), "Round.json after non-finite guard loads cleanly");
+		Expect(R3->News.ItemDamage == 0.f && R3->News.CarDamage == 0.f, "non-finite damage sanitized to 0 on save");
+	}
+
 	static void TestRoundSaveWrongAndHugeValues(const std::string&)
 	{
 		const std::string Dir = TempDir("rs_huge");
@@ -6066,6 +6142,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_empty_and_truncated", true, TestRoundSaveEmptyAndTruncated },
 		{ "roundsave_interrupted_move_recovery", true, TestRoundSaveInterruptedMoveRecovery },
 		{ "roundsave_huge_endless_extra", true, TestRoundSaveHugeEndlessExtra },
+		{ "roundsave_large_endless_damage", true, TestRoundSaveLargeEndlessDamage },
 		{ "roundsave_wrong_and_huge_values", true, TestRoundSaveWrongAndHugeValues },
 		{ "roundsave_corrupt_cashin_protects_profile", false, TestRoundSaveCorruptCashInProtectsProfile },
 		{ "roundsave_corrupt_result_and_negative_merge", true, TestRoundSaveCorruptResultAndNegativeMerge },
