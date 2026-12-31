@@ -394,6 +394,32 @@ void AMenuTest::FillTideFilm()
 			});
 			return;
 		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideFight")))
+		{
+			// How a fight looks and feels, picture by picture: a usual team in a usual wave, from above and from close up, then a boss, an ability and the Backwash.
+			// Start it with -UseFixedTimeStep -FPS=15, or a slow computer skips everything that happens between two pictures.
+			FTideBoard::bAll = true;
+			int32 Wave = 9;
+			FParse::Value(FCommandLine::Get(), TEXT("TideWave="), Wave);
+			Stops = {
+				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("crew"), 1.f, Crew(8, 0, Wave, 1.f), Yes, false },
+				{ TEXT("send"), .5f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
+				{ TEXT("on"), .2f, On(10), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
+				{ TEXT("go"), 1.5f, [Board] { if (auto* D = Board()) D->bPaused = false; }, Yes }
+			};
+			for (int32 I = 0; I < 5; ++I) Stops.Add({ TEXT("wide"), .35f, [] {}, Yes });
+			Stops.Add({ TEXT("near"), .6f, [this] { Menu->MouseMoved(Aimed(560, 300) * Player->ViewScale() * Menu->Fit); for (int32 I = 0; I < 5; ++I) Press(EKeys::MouseScrollUp); }, Yes });
+			for (int32 I = 0; I < 5; ++I) Stops.Add({ TEXT("close"), .35f, [] {}, Yes });
+			Stops.Add({ TEXT("trick"), .5f, Trick(0), Yes });
+			for (int32 I = 0; I < 2; ++I) Stops.Add({ TEXT("trick"), .5f, [] {}, Yes });
+			Stops.Add({ TEXT("boss"), 4.f, [this, Board] { for (int32 I = 0; I < 8; ++I) Press(EKeys::MouseScrollDown); if (auto* D = Board()) { D->Game.Skip(10); D->Game.Send(); } }, Yes });
+			for (int32 I = 0; I < 3; ++I) Stops.Add({ TEXT("boss"), 3.f, [] {}, Yes });
+			Stops.Add({ TEXT("wash"), .5f, [this, Board] { if (auto* D = Board()) D->Game.Charge = 30; Press(EKeys::F); }, Yes });
+			for (int32 I = 0; I < 3; ++I) Stops.Add({ TEXT("wash"), .5f, [] {}, Yes });
+			return;
+		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideBusy")))
 		{
 			// What has to stay readable: wave 38 with merged towers close together, and every card of the tray and beside a tower.
