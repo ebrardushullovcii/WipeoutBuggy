@@ -233,7 +233,12 @@ namespace
 		Feed();
 		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
 		else if (!bMerges && !bOneMerge && MergedTowers::IsLucky(*For)) AskOneMerge(*For);
-		if (!bCards && For->IsOver()) { bCards = true; AskScreens(&IsCard); }
+		if (!bCards && For->IsOver())
+		{
+			bCards = true;
+			// Only the Dam creates SFinaleScreen. The regular results use menu photos.
+			if (For->MapName() == "Dam") AskScreens(&IsCard);
+		}
 		WantShaders();
 		if (!AreHere()) return true;
 		if (Last.Num()) Last.Reset();
@@ -423,6 +428,11 @@ void FRoundArt::Start(ARoundGame& Round)
 	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
 	if (RoundWorld.Get() != Round.GetWorld()) { Sign::LetGo(); RoundWorld = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
 	const FString Map = Round.MapName().ToString();
+
+	// Reading all the clip tracks on the first merge offer can stall the fight.
+	// Do that during loading for rounds that allow a merge, but leave the actual
+	// meshes to AskOneMerge so we still load only the pair the player builds.
+	if (WaitHow < 2 && (FMerged::bAnyRound || MergedTowers::IsLucky(Round))) FMergedArt::ReadModels();
 
 	// First what can be on the screen within seconds: a tower to place, and what it stands on.
 	FList List;
