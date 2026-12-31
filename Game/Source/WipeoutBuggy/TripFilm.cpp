@@ -56,7 +56,7 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 				Has({ TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("SeagullSwarm"), TEXT("FireTrail") }, 5);
 				FLoadout::MergeWait = 1000.f; // not before the film shows it
 			}, [T, Me, Told = false](float S) mutable { if (S > 4.f && !Told) { Told = true; FLoadout::MergeWait = 0.f; T->GiveLevel(); Me->bWantsCards = true; } } },
-		{ TEXT("boss"), 0, 11.f, 15.f, [=]
+		{ TEXT("boss"), 0, 11.f, 19.f, [=]
 			{
 				// The last of six, in minute 20. When he's down, the finish follows by itself.
 				NoBoss(TripSettings::BossGoal - 1); T->Visit(0);
@@ -97,21 +97,25 @@ void FTripFilm::Cards(ARoadTrip& Trip, float Dt)
 	if (!Count) { Trip.Choose(0); return; } // a merge
 	if (!bFilms) { Trip.Choose(0); return; }
 	Thinking += Dt;
-	if (Thinking > .9f && !Moved && Count > 1 && Trip.Upgrades().About() != ETripPick::Merge) { Moved = 1; Trip.Press(EKeys::Right); }
-	if (Thinking > 1.7f) { Trip.Press(EKeys::Enter); Thinking = .7f; }
+	// Everybody can read the first one and the merge. The others are only there to be seen.
+	const bool bLong = At == 0 || Trip.Upgrades().About() == ETripPick::Merge;
+	if (Thinking > (bLong ? .9f : .6f) && !Moved && Count > 1 && Trip.Upgrades().About() != ETripPick::Merge) { Moved = 1; Trip.Press(EKeys::Right); }
+	if (Thinking > (bLong ? 1.7f : 1.f)) { Trip.Press(EKeys::Enter); Thinking = 0.f; Moved = 0; }
 }
 
 void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 {
 	if (bDone) return;
-	Sign::FilmTime = Clock += Dt;
+	// The film runs on in slow motion and behind the cards, so it has a clock of its own.
+	const float Real = FApp::GetDeltaTime();
+	Sign::FilmTime = Clock += Real;
 	if (At < 0) Next(Trip);
 	if (bDone) return;
 	const FScene& Now = Scenes[At];
 	const bool bSoon = Age > Now.Warm - .6f && Now.Seconds > 0.f;
 	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bFilms && !bSoon;
 	if (bFilms) { Tape.Frame(Trip.GetWorld()); ++Drawn; }
-	Age += Dt;
+	Age += Real;
 	if (!bFilms && Age >= Now.Warm)
 	{
 		if (Now.Seconds <= 0.f) { Next(Trip); return; }
@@ -125,7 +129,7 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 	else if (const float Lacks = Trip.CarMax() * .22f - Trip.CarHealth(); Lacks > 0.f) Trip.HealCar(Lacks);
 	if (Trip.bAtFinish || Trip.IsOver()) return;
 	if (bFilms && Now.During) Now.During(Age);
-	if (Trip.Loot()->IsPicking()) { bWantsCards = false; Cards(Trip, Dt); return; }
+	if (Trip.Loot()->IsPicking()) { bWantsCards = false; Cards(Trip, Real); return; }
 	Thinking = 0.f; Moved = 0;
 	if (!bWantsCards) Trip.Xp = FMath::Min(Trip.Xp, Trip.Need() * 7 / 10);
 	Driver.Drive(Trip, Dt);
