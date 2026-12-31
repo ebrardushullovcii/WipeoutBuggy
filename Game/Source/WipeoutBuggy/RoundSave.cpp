@@ -1999,7 +1999,7 @@ FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
 	Keep(Round, Me);
 	FString Off = Moved(Stood, Standing(Round));
 	const TSharedPtr<FJsonObject> After = CompletePicture();
-	for (const auto& F : Was->Values) 
+	for (const auto& F : Was->Values)
 	{
 		const TSharedPtr<FJsonValue> New = After->TryGetField(FString(F.Key));
 		if (New && (FJsonValue::CompareEqual(*F.Value, *New) || (FString(F.Key) == TEXT("drive") && SameDrive(Part(Was, TEXT("drive")), Part(After, TEXT("drive")))))) continue;

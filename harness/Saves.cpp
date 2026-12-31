@@ -5761,7 +5761,7 @@ namespace
 		for (const auto& V : Was->Values)
 		{
 			const TSharedPtr<FJsonValue> New = (*Kept)->TryGetField(FString(V.Key));
-			Expect(New && FJsonValue::CompareEqual(*V.Value, *New), "the file has the field's " + ToUtf8(FString(V.Key)));
+			Expect(New && FJsonValue::CompareEqual(*V.Value, *New), "the file has the field's " + ToUtf8(*FString(V.Key)));
 		}
 		Expect((*Kept)->Values.Num() == Was->Values.Num(), "and nothing else");
 		const TSharedPtr<FJsonObject>* Rest = nullptr;
