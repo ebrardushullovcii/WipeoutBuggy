@@ -132,6 +132,11 @@ namespace PhoneHeatLocal
 
 	static bool Look(float)
 	{
+		// Unreal hands over how long the last picture took, not how long ago it called here. Time in the background doesn't count.
+		static double Last = FPlatformTime::Seconds();
+		const double Now = FPlatformTime::Seconds();
+		const float Dt = FMath::Clamp(float(Now - Last), 0.f, 1.f);
+		Last = Now;
 		using P = FPhoneHeat;
 		// What the ticker hands over is the length of one picture, not the time since it last called.
 		static double Last = FPlatformTime::Seconds();
