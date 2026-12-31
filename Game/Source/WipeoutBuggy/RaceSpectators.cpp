@@ -1,6 +1,9 @@
 #include "RaceSpectators.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceTrack.h"
@@ -112,7 +115,23 @@ bool ARaceSpectators::Prepare()
 	case Airport: return Load("Pigeon");
 	case River:
 		if (Spots.Art.HasModel("Splash")) Spots.Art.Prewarm("Splash");
-		return Load("Dolphin");
+		if (!Load("Dolphin")) return false;
+		// Their usual pale blue disappears in front of this water and sky. These here get a dark sea blue, and their bellies stay light.
+		{
+			TInlineComponentArray<UInstancedStaticMeshComponent*> Drawn(this);
+			for (UInstancedStaticMeshComponent* C : Drawn)
+			{
+				if (!C->GetStaticMesh() || !C->GetStaticMesh()->GetName().StartsWith(TEXT("Dolphin"))) continue;
+				for (int32 i = 0; i < C->GetNumMaterials(); ++i)
+					if (UMaterialInterface* Paint = C->GetMaterial(i))
+					{
+						UMaterialInstanceDynamic* Sea = UMaterialInstanceDynamic::Create(Paint, C);
+						Sea->SetVectorParameterValue(TEXT("Tint"), FLinearColor(.55f, .86f, .95f));
+						C->SetMaterial(i, Sea);
+					}
+			}
+		}
+		return true;
 	case Sand:
 		if (!Load("Crab") || !Load("CrabKing")) return false;
 		for (int32 i = 0; i < Claws; ++i) if (!Foot(CrabAt(i), i == Claws - 1 ? -23.f : -19.7f, true)) return false;
@@ -260,7 +279,7 @@ void ARaceSpectators::Dolphins(float Here, float Clock)
 				const FVector Way = (B - A) / Flight + FVector(0., 0., 490.5 * (Flight - 2.f * T));
 				// The minus takes the paint away from white, so they stand out from the pale water and sky.
 				Art.Put("Dolphin", FTransform(FRotationMatrix::MakeFromYZ(Way, FVector::UpVector).ToQuat(), Place(U), FVector(2.6)),
-					"Dolphin_Leap", T + i * .26f, Leap ? nullptr : &Memo[Pod * 3 + i], 1.f, -.55f);
+					"Dolphin_Leap", T + i * .26f, Leap ? nullptr : &Memo[Pod * 3 + i], 1.f, -.32f);
 			}
 		}
 	}
