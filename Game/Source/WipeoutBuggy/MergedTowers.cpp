@@ -408,10 +408,16 @@ void FMergedAct::ShareHealth()
 		return;
 	}
 	const float Sum = One->Health + Two->Health;
-	float Total = Sum;
-	// Direct hits or healing on the merged tower itself (for example from a boss or Whistler) would otherwise be erased.
-	if (SyncedHealth >= 0.f && FMath::IsNearlyEqual(Sum, SyncedHealth, 0.01f) && !FMath::IsNearlyEqual(T.Health, SyncedHealth, 0.01f))
-		Total = FMath::Clamp(T.Health, 0.f, T.MaxHealth);
+	// Keep direct hits or healing on the merged tower even when a half also healed or took damage in the same step.
+	const float Total = SyncedHealth >= 0.f
+		? FMath::Clamp(Sum + (T.Health - SyncedHealth), 0.f, T.MaxHealth)
+		: FMath::Clamp(Sum, 0.f, T.MaxHealth);
+	if (Total <= 0.001f)
+	{
+		T.Health = 0.f;
+		T.HurtTower(1.f);
+		return;
+	}
 	const float Share = Total / FMath::Max(T.MaxHealth, 1.f);
 	One->Health = One->MaxHealth * Share; Two->Health = Two->MaxHealth * Share; T.Health = T.MaxHealth * Share;
 	SyncedHealth = T.Health;

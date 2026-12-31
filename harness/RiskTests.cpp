@@ -5013,6 +5013,45 @@ namespace
 		StepWorld(World, 0.6f);
 	}
 
+	static void TestMergedTowerKeepsDirectDamage()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 602, "merged_dmg");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Decoy", SiteA, SiteB);
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "merged_dmg: linked sites"); return; }
+		ATowerActor* Cannon = Round->Build(SiteA, "WaterCannon");
+		ATowerActor* Decoy = Round->Build(SiteB, "Decoy");
+		if (!Cannon || !Decoy) { Expect(false, "merged_dmg: build failed"); return; }
+		while (Cannon->Tier[0] < 6 && Cannon->CanUpgrade(0)) Cannon->Upgrade(0);
+		while (Decoy->Tier[0] < 6 && Decoy->CanUpgrade(0)) Decoy->Upgrade(0);
+		Round->LinkTowers();
+		ATowerActor* Merged = MergedTowers::Merge(*Round, *Cannon, *Decoy);
+		if (!Merged) { Expect(false, "merged_dmg: merge DunkTank failed"); return; }
+
+		World->Step(1.f / 60.f);
+		Merged->HurtTower(100.f);
+		World->Step(1.f / 60.f);
+		const float Before = Merged->Health;
+		// Direct hit on the merged tower while Decoy self-repairs in the same frame.
+		Merged->HurtTower(250.f);
+		World->Step(1.f / 60.f);
+		Expect(Merged->Health < Before - 200.f, "merged_dmg: direct hit on DunkTank was erased by Decoy self-repair (before=" + std::to_string(Before) + " after=" + std::to_string(Merged->Health) + ")");
+
+		// Simultaneous partial hits on half and whole that together exceed remaining health must knock out the pair.
+		const float Left = Merged->Health;
+		Decoy->HurtTower(Left * 0.6f);
+		Merged->HurtTower(Left * 0.6f);
+		World->Step(1.f / 60.f);
+		Expect(Merged->IsBroken() && Cannon->IsBroken() && Decoy->IsBroken(), "merged_dmg: combined lethal damage on half and whole must knock out merged tower");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -5157,6 +5196,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_truck_sets_down_anywhere", TestTowTruckSetsDownAnywhere },
 		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
 		{ "tow_hook_forgets_in_flight_shots", TestTowHookForgetsInFlightShots },
+		{ "merged_tower_keeps_direct_damage", TestMergedTowerKeepsDirectDamage },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
