@@ -82,7 +82,7 @@ namespace
 			{
 				// To compare how it feels to drive within one run.
 				using T = STouchControls;
-				float* const Is = W[1] == TEXT("straight") ? &T::Straightens : W[1] == TEXT("curve") ? &T::SteerCurve : W[1] == TEXT("calm") ? &T::CalmFast : W[1] == TEXT("dead") ? &T::Dead : W[1] == TEXT("spin") ? &T::SpinHelp : W[1] == TEXT("ahead") ? &T::AheadSeconds : nullptr;
+				float* const Is = W[1] == TEXT("straight") ? &T::Straightens : W[1] == TEXT("curve") ? &T::SteerCurve : W[1] == TEXT("calm") ? &T::CalmFast : W[1] == TEXT("dead") ? &T::Dead : W[1] == TEXT("ahead") ? &T::AheadSeconds : nullptr;
 				if (Is) *Is = Num(2);
 				else if (W[1] == TEXT("hints")) T::TellAgain(Num(2) != 0.);
 			}
@@ -99,7 +99,7 @@ namespace
 					PC->ProjectWorldLocationToScreen(Car->GetActorLocation(), Is);
 					Is.X /= FMath::Max(X, 1);
 					Is.Y /= FMath::Max(Y, 1);
-					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels, helped %.2f s, car at %.2f %.2f, air %.2f, flips %.2f, time for one %.2f, up %.2f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels, STouchControls::SpinHelped, Is.X, Is.Y, Car->GetState().AirTime, Car->GetState().AirFlips, Car->FlipTimeLeft(), Car->GetActorUpVector().Z);
+					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels, car at %.2f %.2f, air %.2f, flips %.2f, time for one %.2f, up %.2f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels, Is.X, Is.Y, Car->GetState().AirTime, Car->GetState().AirFlips, Car->FlipTimeLeft(), Car->GetActorUpVector().Z);
 				}
 				Wait = bPicture ? .4f : 0.f;
 			}

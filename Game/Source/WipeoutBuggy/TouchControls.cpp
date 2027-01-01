@@ -413,12 +413,6 @@ FBuggyInput STouchControls::Drive() const
 	if (Far > 0.f) In.Steer = FMath::Sign(Pull.X) * FMath::Pow(Far, SteerCurve + CalmFast * Fast);
 	// Let go, the car stops turning by itself a little sooner.
 	else if (S.GroundedWheels > 2 && !S.bDrifting && !S.bSpinning && Fast > .2f && FMath::Abs(S.AngularVelocity.Z) > .12f) In.Steer = FMath::Clamp(float(-S.AngularVelocity.Z) * Straightens, -.35f, .35f) * (S.ForwardSpeed < 0.f ? -1.f : 1.f); // backwards the wheels turn it the other way
-	// Past 20 degrees of sliding the wheels turn a little to where the car really goes, so it doesn't spin. It never looks at the road.
-	if (S.GroundedWheels > 2 && !S.bDrifting && !S.bSpinning && !IsDown(EAct::Drift) && S.ForwardSpeed > 300.f && FMath::Abs(S.SlipAngle) > 20.f)
-	{
-		SpinHelped += FApp::GetDeltaTime();
-		In.Steer = FMath::Clamp(In.Steer + FMath::Sign(S.SlipAngle) * SpinHelp * FMath::Clamp((FMath::Abs(S.SlipAngle) - 20.f) / 25.f, 0.f, 1.f), -1.f, 1.f);
-	}
 	// In the air the gas turns the car over, so there only the stick decides.
 	if (S.GroundedWheels == 0 && S.AirTime > .12f) In.Throttle = FMath::Abs(Pull.Y) < .35f ? 0.f : Pull.Y;
 	else In.Throttle = Pull.Y < -BrakeFrom ? -1.f : bAutoGas ? (bAwake || InRace() ? 1.f : 0.f) : FMath::Max(Pull.Y, 0.f);

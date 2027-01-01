@@ -527,6 +527,8 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			bBailed = true;
 		}
 		State.AirTime += Dt;
+		// With fingers, a car that only brushed something at takeoff may flip again as soon as it really flies.
+		if (FlipLate > 0.f && State.AirTime > 0.25f) bBailed = false;
 		ClimbSpeed = Vel.Z;
 		Air(Dt, Body, In, T);
 	}
