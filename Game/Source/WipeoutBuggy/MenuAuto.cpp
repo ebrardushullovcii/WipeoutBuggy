@@ -149,7 +149,7 @@ void AMenuTest::FillPhoneDrive()
 	const auto Fights = [this] { return Round->GetPhase() == ERoundPhase::Fighting; };
 	const auto Pace = [this](int32 To, const TCHAR* Says)
 	{
-		return FStop{ FString::Printf(TEXT("pace_%s"), Says), .5f, [this, To] { FGameSettings::Get().Set("pace", To, GetWorld()); }, [Says = FString(Says)] { UE_LOG(LogTemp, Display, TEXT("MENU: while driving: %s"), *FPhoneHeat::Why()); return FPhoneHeat::Why().StartsWith(Says + TEXT(",")); }, false };
+		return FStop{ FString::Printf(TEXT("pace_%s"), Says), .5f, [this, To] { FGameSettings::Get().Set("pace", To, GetWorld()); }, [Want = FString(Says)] { UE_LOG(LogTemp, Display, TEXT("MENU: while driving: %s"), *FPhoneHeat::Why()); return FPhoneHeat::Why().StartsWith(Want + TEXT(",")); }, false };
 	};
 	Stops = {
 		{ TEXT("start"), 1.6f, [this] { Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
