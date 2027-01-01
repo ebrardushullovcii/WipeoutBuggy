@@ -355,7 +355,7 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 	const bool bPicture = Tabs == 3 && FPhoneHeat::On();
 	if (From == EMenu::Title) Backdrop(P, TEXT("title"), true, .45f);
 	else if (!bPicture) P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .72f));
-	Sliders.Reset(); Arrows.Reset();
+	Sliders.Reset(); Arrows.Reset(); SliderBottom = 1e9f;
 	constexpr float Top = 124.f, Step = 118.f;
 	if (bPicture) PhonePicturePage(P);
 	else
@@ -570,7 +570,7 @@ void SMenuScreens::Settings(FPainter& P)
 
 	const FVector2f L(96, 132), Size(1020, H - 166);
 	P.Plate(EPlate::Navy, L, Size);
-	Sliders.Reset(); Arrows.Reset();
+	Sliders.Reset(); Arrows.Reset(); SliderBottom = 1e9f;
 	const FSettingRow* Here = ListOf.IsNone() ? RowHere() : S.Row(ListOf);
 	if (Tabs == 2) Buttons(P);
 	else

@@ -343,7 +343,8 @@ void SMenuScreens::Click()
 	{
 		const auto Inside = [this](FVector2f At, FVector2f Size) { return MouseAt.X >= At.X && MouseAt.Y >= At.Y && MouseAt.X <= At.X + Size.X && MouseAt.Y <= At.Y + Size.Y; };
 		for (const FArrow& A : Arrows) if (Inside(A.At, A.Size)) { Change(*A.Row, A.Way); return; }
-		for (const FSlider& S : Sliders) if (Inside(S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved((MouseAt * Fit + FVector2f(Around.Left, Around.Top)) * Owner->ViewScale()); return; }
+		if (!Fingers::Used() || (MouseAt.Y >= 116.f && MouseAt.Y < SliderBottom))
+			for (const FSlider& S : Sliders) if (Inside(S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved((MouseAt * Fit + FVector2f(Around.Left, Around.Top)) * Owner->ViewScale()); return; }
 	}
 	if (bHit) Spots.Act();
 	else if (!ListOf.IsNone() && !bAsking) { CloseList(); Sound(TEXT("ui_back"), 2); }

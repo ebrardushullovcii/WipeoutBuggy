@@ -408,6 +408,7 @@ private:
 	FVector2f MouseAt = FVector2f::ZeroVector;
 	struct FSlider { const FSettingRow* Row; FVector2f At, Size; };
 	TArray<FSlider> Sliders;
+	float SliderBottom = 1e9f;
 	struct FArrow { const FSettingRow* Row; int32 Way; FVector2f At, Size; };
 	TArray<FArrow> Arrows;
 

@@ -70,7 +70,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 		if (Page == EMenu::Result && !bAsking && !ResultReady()) { bFinger = false; return; }
 		MouseMoved(Pixels); // the ring shows what is under the finger
 		bPointing = true;
-		if (Page == EMenu::Settings && !bAsking && ListOf.IsNone() && MouseAt.Y >= 116.f)
+		if (Page == EMenu::Settings && !bAsking && ListOf.IsNone() && MouseAt.Y >= 116.f && MouseAt.Y < SliderBottom)
 			for (const FSlider& S : Sliders)
 				if (MouseAt.X > S.At.X - 24 && MouseAt.X < S.At.X + S.Size.X + 24 && MouseAt.Y > S.At.Y - 20 && MouseAt.Y < S.At.Y + S.Size.Y + 20)
 				{
@@ -128,6 +128,7 @@ void SMenuScreens::PhoneMore(FPainter& P, FName Id, FVector2f At, FVector2f Size
 	if (Strip.Y > 0.f)
 	{
 		const float Begin = At.Y - 10.f;
+		SliderBottom = FMath::Min(SliderBottom, Begin);
 		P.Fill({ Strip.X, Begin }, { Strip.Y, H - Begin + SheetRim.Bottom }, Ink);
 		Add("MoreStrip", { Strip.X, Begin }, { Strip.Y, H - Begin }, [] {}, true);
 	}
@@ -247,8 +248,10 @@ void SMenuScreens::PhoneResult(FPainter& P)
 			P.Text(S, { In.X, Floor + 1.f }, EFont::ExtraBold, 28 * K, Mustard);
 		}
 	}
-	// Something to do differently next time, where there is room for it.
-	if (!bWon && !bShort && !Round->FromMoment() && Floor - Y > 110.f)
+	TArray<FString> News = FTankHats::NewLines();
+	for (const FName U : Pay.Opened) News.Add(OpensText(U));
+	// Something to do differently next time, where there is room for it without pushing unlocks onto the weapons row.
+	if (!bWon && !bShort && !Round->FromMoment() && Floor - Y > (News.Num() ? 150.f : 104.f))
 	{
 		const bool bFinish = Me().OffersFinishTip();
 		if (bFinish) Me().SawFinishTip();
@@ -261,9 +264,7 @@ void SMenuScreens::PhoneResult(FPainter& P)
 		PhoneText(P, Tip, { In.X + 88.f, Y + 12.f }, Wide - 100.f, 76.f, 29, Cream, 1.1f);
 		Y += 106.f;
 	}
-	TArray<FString> News = FTankHats::NewLines();
-	for (const FName U : Pay.Opened) News.Add(OpensText(U));
-	const int32 Fits = FMath::Max(int32((Floor - 2.f - Y) / 42.f), News.Num() ? 1 : 0);
+	const int32 Fits = FMath::Max(int32((Floor - 2.f - Y) / 42.f), News.Num() && Floor - Y >= 36.f ? 1 : 0);
 	for (int32 i = 0; i < FMath::Min(News.Num(), Fits); ++i, Y += 42)
 	{
 		const bool bRest = i == Fits - 1 && News.Num() > Fits;
