@@ -1,5 +1,5 @@
 // The match itself: money, waves, steps, winning and losing. Towers, riders and islands have files of their own.
-#include "TideDefense.h"
+#include "TideCareer.h"
 #include <algorithm>
 #include <cmath>
 
@@ -19,6 +19,8 @@ namespace Tide
 		Play = std::clamp(Extra, 0, Twisted-1);
 		Fortune += Seed*7919u;
 		Bend(Seed);
+		if (Has(Tune.Shop,TankBench,Gain::Lives) && !Rule().Lives) Life = Full += 3;
+		if (Has(Tune.Shop,TankBench,Gain::Purse)) Coins += 60;
 	}
 	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
 	int Match::Dry() const
@@ -98,14 +100,16 @@ namespace Tide
 	int Match::Build(int Type, Point P)
 	{
 		P = Snap(P);
-		if (Finished() || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Kits[Type].Cost) || Ground(P) != Site::Clear) return -1;
-		Coins -= Kits[Type].Cost;
+		if (Finished() || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Cost(Type)) || Ground(P) != Site::Clear) return -1;
+		Coins -= Cost(Type);
 		Structure T;
-		T.Type = Type; T.Pos = P; T.Paid = Kits[Type].Cost; T.Prefer = Kits[Type].First; T.Id = ++Ids;
+		T.Type = Type; T.Pos = P; T.Paid = Cost(Type); T.Prefer = Kits[Type].First; T.Id = ++Ids;
 		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
 		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;
+		if (Has(Tune.Shop,Type,Gain::Head)) T.A = T.B = 1;
 		Towers.insert(Towers.begin()+At,T);
+		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
 		if (H >= 0 && Distance(Towers.back().Pos,P) < DriveWide+22) Go(Towers.back().bDrives ? Towers.back().Goto : Towers.back().Pos);
 		Support();
 		EffectAt(Cue::Build,P,P,Type,.38f);
@@ -114,7 +118,7 @@ namespace Tide
 	bool Match::Ring()
 	{
 		if (State != Phase::Running || Rule().Pure || Charge < SeaAt() || Surge >= 0) return false;
-		Charge = 0;
+		Charge = 0; ++Book.Seas;
 		for (auto& U : Pack) U.Washed = false;
 		Surge = 0;
 		for (const Trail& T : Roads) Surge = std::max(Surge, T.Length);
@@ -220,6 +224,8 @@ namespace Tide
 	{
 		Time += Dt;
 		for (auto& FX : Effects) FX.Life -= Dt;
+		if (State == Phase::Running) Book.Clock += Dt;
+		Book.Richest = std::max(Book.Richest,Coins);
 		Effects.erase(std::remove_if(Effects.begin(), Effects.end(), [](const Effect& E){ return E.Life <= 0; }), Effects.end());
 		for (auto& T : Towers) T.Kick = std::max(0.f, T.Kick-Dt);
 		for (Unit& U : Pack) U.Hit -= Dt;
@@ -270,6 +276,7 @@ namespace Tide
 			else if (U.Along >= Roads[U.Way].Length && !Rescue(U))
 			{
 				if (!Tune.Invincible) Life = std::max(0,Life-Visitors[U.Type].Leak);
+				Book.Leaked += Visitors[U.Type].Leak;
 				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f);
 				U.Lost = 2;
 			}

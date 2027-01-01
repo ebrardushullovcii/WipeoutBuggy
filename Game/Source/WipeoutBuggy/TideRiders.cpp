@@ -194,6 +194,7 @@ namespace Tide
 			if (U.Throws < 1 || U.Throws >= 5) break;
 			++U.Throws; U.Trick = 4;
 			if (!Tune.Invincible) Life = std::max(0,Life-1);
+			++Book.Leaked;
 			EffectAt(Cue::Shot,U.Pos,Roads[U.Way].Nodes.back(),Ramp,.6f);
 			EffectAt(Cue::Leak,Roads[U.Way].Nodes.back(),Roads[U.Way].Nodes.back(),U.Type,.6f);
 			break;
@@ -236,7 +237,8 @@ namespace Tide
 			for (Unit& F : Pack) if (F.Type == Comber && !F.Away() && &F != &U && Distance(F.Pos,U.Pos) < 135) { F.Purse += Drop; bStolen = true; break; }
 		if (U.Type == Comber) Drop += U.Purse*5/4; else if (!bStolen) Drop += U.Purse;
 		if (!bStolen) Coins += int(std::lround(Pay() * float(Drop)));
-		++Popped; Charge = std::min(SeaAt(),Charge+1);
+		++Popped; if (U.Boss()) ++Book.Bosses;
+		Charge = std::min(SeaAt(),Charge+1);
 		return true;
 	}
 

@@ -122,7 +122,7 @@ struct FTideBoard
 	/** Heroes are tools too, after the towers. Another one opens with every island that was won. */
 	static constexpr int Tools = Tide::Kinds + Tide::Heroes;
 	bool Known(int Hero) const { return bAll || Hero < 3 + Wins(); }
-	int Price(int What) const { return What < Tide::Kinds ? Tide::Kits[What].Cost : 0; }
+	int Price(int What) const { return What < Tide::Kinds ? Game.Cost(What) : 0; }
 	/** Nothing built yet: only the driver is here. */
 	bool Bare() const { return Game.Towers.size() == size_t(Game.Hired() >= 0 ? 1 : 0); }
 	/** Sends the driver to this place, or as close to it as there is land. */
@@ -137,7 +137,7 @@ struct FTideBoard
 	float Dealt = 0;
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
 	void Bosses(SMenuScreens& M, float Dt);
-	void Billboard(const Sign::FPainter& P, float X) const;
+	void Billboard(const Sign::FPainter& P, float Mid, float Floor) const;
 	/** How far the camera should lean towards a boss right now, and where. */
 	float Stare(Tide::Point& To) const;
 	/** Slower than usual for a moment, unless the player drives. */
@@ -215,10 +215,37 @@ struct FTideBoard
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
-	enum class EView : uint8 { Islands, Souvenirs, Today };
+	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop };
 	EView View = EView::Islands;
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;
+	// TideClub.cpp: jobs, shells and the workshop.
+	uint32 JobsDone[Tide::Maps] = {};
+	uint32 NewJobs = 0;
+	unsigned long long Shop = 0;
+	int Gifted = 0, Bench = 0;
+	bool bJobs = false;
+	FString JobWords;
+	float JobFor = 0;
+	static inline int Benchful = 0;
+	int ShellsEarned() const;
+	int ShellsLeft() const;
+	unsigned long long Improved() const;
+	void CheckJobs(SMenuScreens& M);
+	void ShowJobs(SMenuScreens& M, const Sign::FPainter& P, FVector2f At, bool bLive) const;
+	void JobHud(SMenuScreens& M, Sign::FPainter& P);
+	void ShowShop(SMenuScreens& M, Sign::FPainter& P, float X);
+	void ShopDoor(SMenuScreens& M, Sign::FPainter& P, float X);
+	static void ClubTuning(class FTunePage& P);
+	/** Storm is for islands that were won on Hard. */
+	bool Dares(int Which, int Hardness) const { return Hardness < 3 || bAll || Best[Which][2] > 0; }
+	// TideSchool.cpp: the first game teaches by playing.
+	int Learned = 0, Lesson = -1, Pupil = -1, GoodFor = -1;
+	float Breath = 0, Lasts[16] = {};
+	Tide::Point Good;
+	void Learn(float Dt);
+	bool Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At);
+	static void SchoolTuning(class FTunePage& P);
 	int Newest = -1;
 	/** 0 takes what was earned, 1 all of them, 2 none. For F1. */
 	static inline int Pockets = 0;

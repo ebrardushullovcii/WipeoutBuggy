@@ -6,7 +6,7 @@ using namespace Sign;
 
 namespace
 {
-	const TCHAR* const Grade[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard") };
+	const TCHAR* const Grade[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Storm") };
 	/** Shorter words in a smaller hand, never out of the box. */
 	void Snug(const FPainter& P, const FString& Words, FVector2f At, float Width, EFont Face, float Px, FLinearColor Color, EAlign Align = EAlign::Center)
 	{
@@ -65,6 +65,7 @@ void FTideBoard::Doors(SMenuScreens& M, FPainter& P, float X)
 {
 	const bool bDone = Beaten(Today());
 	M.Button(P,"Today",bDone ? EPlate::Teal : EPlate::Mustard,{X+250,28},{350,71},bDone ? TEXT("Won today's game") : TEXT("Game of the day"),29,[this,&M] { View = EView::Today; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("StartDay"); },nullptr,true);
+	ShopDoor(M,P,X);
 	M.Button(P,"Souvenirs",EPlate::Navy,{X+1610,28},{280,71},TEXT("Souvenirs"),29,[this,&M] { View = EView::Souvenirs; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("Back"); },nullptr,true);
 }
 
@@ -161,24 +162,24 @@ double FTideBoard::Slowed() const
 	return Falling > 1.7f ? .25 : Entering > .8f && Entering < Enters-.4f && Tool < 0 && Selected < 0 ? .4/FMath::Max(Speed,1) : 1;
 }
 
-void FTideBoard::Billboard(const FPainter& P, float X) const
+void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 {
-	// Low, because they come from the top. A big sign with their name while they come out of the sea, and big words when they fall.
+	// Low, because they come from the top, and never over the towers' cards. A big sign with their name while they come out of the sea, and big words when they fall.
 	if (Entering > 0)
 	{
 		const Tide::Visitor& V = Tide::Visitors[Guest];
 		const float In = FMath::Min(1.f,(Enters-Entering)*5), Out = FMath::Min(1.f,Entering*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
 		const FPainter F = P.Faded(Out);
-		const FVector2f Size(800*Pop,164*Pop), At(X+750-Size.X*.5f, 690+70*(1-In)-(Pop-1)*82);
+		const FVector2f Size(800*Pop,150*Pop), At(Mid-Size.X*.5f, Floor-166+70*(1-In)-(Pop-1)*82);
 		F.Plate(EPlate::Red,At,Size);
-		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(V.Art),At+FVector2f(20,8),{148,148});
-		F.Text(UTF8_TO_TCHAR(V.Name),At+FVector2f(190,20),EFont::Sign,54,Cream);
-		F.Wrapped(UTF8_TO_TCHAR(V.Tip),At+FVector2f(192,86),585,EFont::ExtraBold,24,Cream);
+		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(V.Art),At+FVector2f(20,4),{144,138});
+		F.Text(UTF8_TO_TCHAR(V.Name),At+FVector2f(190,15),EFont::Sign,50,Cream);
+		F.Wrapped(UTF8_TO_TCHAR(V.Tip),At+FVector2f(192,78),585,EFont::ExtraBold,24,Cream);
 	}
 	else if (Falling > 0)
 	{
 		const float In = FMath::Clamp((2.4f-Falling)*4,0.f,1.f);
-		P.Faded(FMath::Min(1.f,Falling*3)).Text(FString::Printf(TEXT("%s is out!"),UTF8_TO_TCHAR(Tide::Visitors[Fallen].Name)),{X+750,710+50*(1-In)},EFont::Black,92*(In < 1 ? FMath::Max(In*1.15f,.1f) : 1.f),Mustard,EAlign::Center,10);
+		P.Faded(FMath::Min(1.f,Falling*3)).Text(FString::Printf(TEXT("%s is out!"),UTF8_TO_TCHAR(Tide::Visitors[Fallen].Name)),{Mid,Floor-160+50*(1-In)},EFont::Black,92*(In < 1 ? FMath::Max(In*1.15f,.1f) : 1.f),Mustard,EAlign::Center,10);
 	}
 }
 
@@ -223,7 +224,7 @@ void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 /** Below the start button: somebody comes whom nothing here can hit, and what to build. A tap picks that tower. */
 void FTideBoard::Warn(SMenuScreens& M, FPainter& P, float X)
 {
-	if (Game.State == Tide::Phase::Running && Ringed <= 0) Billboard(P,X);
+	if (Game.State == Tide::Phase::Running && Ringed <= 0) Billboard(P,Below() ? M.W*.5f : X+750,Below() ? Rim : 860.f);
 	if (Game.State != Tide::Phase::Ready || Tool >= 0 || Ringed > 0) return;
 	const int Who = Game.Blind();
 	if (Who < 0) return;

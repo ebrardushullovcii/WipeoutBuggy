@@ -189,7 +189,7 @@ namespace
 		}
 	}
 	const TCHAR* Tiers[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Expert") };
-	const TCHAR* Titles[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard") };
+	const TCHAR* Titles[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Storm") };
 }
 
 void FTideBoard::Board(const FPainter& P) const
@@ -507,6 +507,7 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	else { P.Fill({0,0},{M.W,112},Hex(0x0E1B28,.5f)); P.Fill({0,640},{M.W,M.H-640},Hex(0x0E1B28,.62f)); }
 	if (bRules) { Rules(M,P,X); return; }
 	if (View == EView::Souvenirs) { ShowShelf(M,P,X); return; }
+	if (View == EView::Workshop) { ShowShop(M,P,X); return; }
 	if (View == EView::Today) { ShowDay(M,P,X); return; }
 	if (Usual >= 0) { Island = Usual; Level = UsualLevel; Usual = -1; }
 	if (!Unlocked(Island)) Island = 0;
@@ -563,14 +564,16 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	P.Text(Line,{X+960,bLive?649.f:732.f},EFont::ExtraBold,bLive?28.f:31.f,Cream,EAlign::Center,4);
 	for (int D = 0; D < Tide::Levels; ++D)
 	{
-		const FVector2f At(X+404+D*377,bLive?819.f:790.f), Size(354,92);
+		const bool bDares = Dares(Island,D);
+		if (!bDares && Level == D) Level = 2;
+		const FVector2f At(X+217+D*377,bLive?819.f:790.f), Size(354,92);
 		const FName Id(*FString::Printf(TEXT("Level%d"),D));
 		if (M.On(Id)) P.FocusRing(At,Size);
-		P.Plate(D==Level?EPlate::Teal:EPlate::Cream,At,Size);
-		const FLinearColor C = D==Level ? Cream : Ink;
+		P.Plate(!bDares ? EPlate::Off : D==Level?EPlate::Teal:EPlate::Cream,At,Size);
+		const FLinearColor C = D==Level || !bDares ? Cream : Ink;
 		P.Text(Titles[D],At+FVector2f(177,8),EFont::Sign,33,C,EAlign::Center);
-		P.Text(FString::Printf(TEXT("%d waves, %d lives"),Tide::Grades[D].Waves,Tide::Grades[D].Lives),At+FVector2f(177,54),EFont::ExtraBold,24,C,EAlign::Center);
-		M.Add(Id,At,Size,[this,D,&M] { Level = D; M.Sound(TEXT("ui_click"),3); },true);
+		P.Text(!bDares ? FString(TEXT("Win here on Hard")) : FString::Printf(TEXT("%d waves, %d lives"),Tide::Grades[D].Waves,Tide::Grades[D].Lives),At+FVector2f(177,54),EFont::ExtraBold,24,C,EAlign::Center);
+		M.Add(Id,At,Size,[this,D,&M,bDares,Id] { if (!bDares) { M.Shake(Id); return; } Level = D; M.Sound(TEXT("ui_click"),3); },true);
 	}
 	M.Button(P,"StartTide",EPlate::Mustard,{X+674,921},{572,111},TEXT("Defend the tank"),42,[this,&M] { Day = -1; Begin(Island,Level,Twist); M.Sound(TEXT("ui_click"),3); },nullptr,true);
 	if (const FString Old = Waiting(); !Old.IsEmpty())
@@ -595,6 +598,7 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 		Fitted(P,bOpen ? FString::Printf(TEXT("%d of %d medals here"),Has,Tide::Twisted-1) : FString(TEXT("Win here once to open them")),At+FVector2f(260,58),470,EFont::ExtraBold,26,C);
 		M.Add("Rules",At,Size,[this,&M,bOpen] { if (!bOpen) { M.Shake("Rules"); return; } bRules = true; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(FName(*FString::Printf(TEXT("Rule%d"),Twist))); },true);
 	}
+	if (bLive) ShowJobs(M,P,{X+1330,128},false);
 	Doors(M,P,X);
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
 }
@@ -665,7 +669,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		const auto& K = Tide::Kits[Type];
 		const FVector2f Pos(Left+21+J%2*195,125+J/2*196), Size(181,182);
 		const FName Id(*FString::Printf(TEXT("TideKit%d"),Type));
-		const bool Allowed = Game.Allows(Type) && Open(Type), Can = Allowed && !Game.Crowded() && Game.Afford(K.Cost);
+		const bool Allowed = Game.Allows(Type) && Open(Type), Can = Allowed && !Game.Crowded() && Game.Afford(Game.Cost(Type));
 		if (M.On(Id)) P.FocusRing(Pos,Size);
 		P.Plate(Tool==Type ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
 		P.Standing(Art(Type),Pos+FVector2f(23,8),{135,101},Allowed ? FLinearColor::White : FLinearColor(.2f,.22f,.27f));
@@ -674,7 +678,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		if (Allowed) for (int Side = 0; Side < 2; ++Side) TowerSigns::Draw(P,Tide::Guides[Type].Sign[Side],Pos+FVector2f(Side ? 161 : 21,24),14);
 		if (M.On(Id)) Hovered = Type;
 		else if (Type == Fresh && FreshFor > 0) P.FocusRing(Pos,Size);
-		P.Text(Allowed ? FString::Printf(TEXT("%d XP"),K.Cost) : FString(Open(Type) ? TEXT("Day off") : TEXT("Later")),Pos+FVector2f(90,138),EFont::Black,25,C,EAlign::Center);
+		P.Text(Allowed ? FString::Printf(TEXT("%d XP"),Game.Cost(Type)) : FString(Open(Type) ? TEXT("Day off") : TEXT("Later")),Pos+FVector2f(90,138),EFont::Black,25,C,EAlign::Center);
 		M.Add(Id,Pos,Size,[this,&M,Type] { Pick(Type); Grabbed = M.MouseAt; },true);
 	}
 	More();
@@ -759,7 +763,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		P.Plate(EPlate::Navy,{M.W*.5f-Wide*.5f,134},{Wide,74});
 		Fitted(P,Message,{M.W*.5f,152},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
 	}
-	const bool bSays = bWheel ? false : !bLow || (!bCovered && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
+	const bool bTaught = bLow && !bWheel && !bCovered && !Over && !First && Teach(M,P,{LX,LY});
+	const bool bSays = bWheel || bTaught ? false : !bLow || (!bCovered && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
 	if (bSays) P.Plate(EPlate::Navy,{LX,LY},{1018,88});
 	const auto& Set = Game.Next();
 	const FString Words = First == 1 ? FString(bLow ? TEXT("Pick a tower below") : TEXT("Pick a tower on the right")) : First == 2 ? FString(TEXT("Now start the wave")) : Toast > 0 ? Message : Tool >= 0 ? FString(TEXT("Place ")) + Called(Tool) :
@@ -835,7 +840,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		// What was won so far. Pointing at one says what it does.
 		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
 		{
-			const FVector2f At((bLow ? 22.f : X+28)+N++*58,bWheel ? Rim-46 : 180);
+			const FVector2f At((bLow ? 22.f : X+28)+N++*58,bWheel ? Rim-46 : 182);
 			P.Circle(At+FVector2f(26,26),26,Navy,3,Cream);
 			P.Image(UTF8_TO_TCHAR(Tide::Rewards[I].Art),At+FVector2f(5,5),{42,42});
 			if (M.MouseAt.X >= At.X && M.MouseAt.X < At.X+52 && M.MouseAt.Y >= At.Y && M.MouseAt.Y < At.Y+52)
@@ -846,6 +851,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			}
 		}
 		Warn(M,P,X); ShowRing(P,X);
+		if (bLow) JobHud(M,P);
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
 		return;
