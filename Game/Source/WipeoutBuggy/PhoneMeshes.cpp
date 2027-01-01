@@ -293,7 +293,7 @@ namespace PhoneMeshes
 			TEXT("Sweeper"), TEXT("Ice_Cube_"), TEXT("Ski_Pupil_"), TEXT("Combine"), TEXT("Kelvin_Job"),
 			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label"),
 			TEXT("Ochre_road"), TEXT("Keepers_trail"), TEXT("Ski_tracks"), TEXT("Cobbles"), TEXT("Puddles"),
-			TEXT("Line_"), TEXT("Arrow_")
+			TEXT("Line_"), TEXT("Arrow_"), TEXT("_deck"), TEXT("Kick_"), TEXT("_span"), TEXT("Quay")
 		});
 	}
 
@@ -475,11 +475,18 @@ namespace PhoneMeshes
 			else bRenderChanged |= LightenNaniteFallback(Mesh, Pkg, Name, Metrics, bHasDetail);
 		}
 
-		// 3. Strip LOD0 on multi-LOD non-solid meshes where LOD1 is safe up close (keeps cars, items, raised-letter/face geometry,
-		//    and single-tower parts under /Game/Art/Towers/ whose LOD1 was built for 25 m away; TowerSkins stays at LOD1).
+		// 3. Strip LOD0 on multi-LOD non-solid meshes where LOD1 is safe up close:
+		//    - Keeps LOD0 on cars, items, IsProtectedVisualDetail (all lighten_models.py LETTERS/FULL_ONLY props),
+		//      single-tower parts (/Game/Art/Towers/ whose LOD1 is 25 m away), and non-prebuilt multi-LOD meshes with small-island detail.
+		//    - TowerSkins (~40k-tri LOD1 verified sharp), Crowd, and Props (0.5 cm LOD1 built by lighten_models.py) have many sub-part islands
+		//      that are not raised letters, so they keep MinLOD=1 unless protected by IsProtectedVisualDetail or >8% LOD1 area loss.
 		const bool bTowerPart = bKeepTowerPartLod0 && Pkg.StartsWith(TEXT("/Game/Art/Towers/"), ESearchCase::IgnoreCase);
 		const bool bTowerSkin = Pkg.StartsWith(TEXT("/Game/Art/TowerSkins/"), ESearchCase::IgnoreCase);
-		if (!bComplexSolid && Mesh->GetNumSourceModels() >= 2 && Mesh->GetMinLOD().Default < 1 && !bHasDetail && !bTowerPart)
+		const bool bPrebuiltMultiLod = bTowerSkin
+			|| Pkg.StartsWith(TEXT("/Game/Art/Crowd/"), ESearchCase::IgnoreCase)
+			|| Pkg.StartsWith(TEXT("/Game/Art/Props/"), ESearchCase::IgnoreCase);
+		const bool bProtectMultiLod = IsProtectedVisualDetail(Pkg, Name) || (!bPrebuiltMultiLod && Metrics.bHasLettersOrFaces);
+		if (!bComplexSolid && Mesh->GetNumSourceModels() >= 2 && Mesh->GetMinLOD().Default < 1 && !bProtectMultiLod && !bTowerPart)
 		{
 			const bool bLod1TooCoarse = bProtectMeasuredDetail && !bTowerSkin && Metrics.bValid && DoesLod1LoseSurfaceArea(Mesh, Metrics.TotalArea);
 			if (bLod1TooCoarse)
