@@ -43,7 +43,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 4.4f, BossSize = 1.5f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.38f, MergedSize = .95f, CarSize = 2.2f, EngineLoud = 1.f, TankSize = .55f;
+	static inline float SurferSize = 4.4f, BossSize = 1.5f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.38f, MergedSize = .95f, CarSize = 2.2f, EngineLoud = 1.f, TankSize = .55f, GnomeSize = 8.f, GnomeHides = 5.f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	/** Splashes, sparks and shots, compared to a round. Up there they'd be a few pixels. */
@@ -128,6 +128,13 @@ private:
 	void DrawNests();
 	/** What bosses are about to do, and what has been done to everybody. */
 	void DrawStates(float Dt);
+	/** Gnorman, and his line once a boss is on it. */
+	void DrawGnome();
+	FTransform GnomePlace() const;
+	/** Where he is in his move. From up here his rod would be longer than the island, so it only comes out a quarter of the way. */
+	static float GnomeMove(float Time);
+	/** Puts a boss on the hook where the line has them. */
+	void Hang(const Tide::Unit& U, FSurfer& S) const;
 	void DrawStages(float Dt);
 	FTideMarks Marks;
 	void SetRiders(float Dt);

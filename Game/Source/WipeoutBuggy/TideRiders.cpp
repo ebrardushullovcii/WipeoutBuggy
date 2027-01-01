@@ -101,6 +101,7 @@ namespace Tide
 	}
 	float Match::Stride(const Unit& U) const
 	{
+		if (U.bHooked) return 0;
 		const float Pace = Walk(U);
 		if (Pace <= 0 || !U.Ashore) return Pace;
 		if (U.Side > 0) return Pace * (1 - 1.7f*U.Mood());
@@ -214,6 +215,56 @@ namespace Tide
 		}
 	}
 
+	bool Match::Seat(Point P)
+	{
+		if (Gnome.Is == Angler::Sitting || Finished() || Ground(P) != Site::Clear) return false;
+		Gnome = Angler();
+		Gnome.Is = Angler::Sitting; Gnome.Pos = P;
+		return true;
+	}
+
+	Point Match::Nook() const
+	{
+		Point Best = Door(); float Far = 0;
+		for (float X = 130; X < 1400; X += 15) for (float Y = 200; Y < 880; Y += 15)
+		{
+			const Point P{ X,Y };
+			if (Ground(P) != Site::Clear) continue;
+			bool bFree = true;
+			for (const auto& S : Islands[Map].Squares) bFree &= Distance(P,S.At) > 110;
+			if (const float D = From(P); bFree && D > Far) { Far = D; Best = P; }
+		}
+		return Best;
+	}
+
+	void Match::Fish(float Dt)
+	{
+		if (Gnome.Is != Angler::Sitting) return;
+		if (Gnome.Time < 0)
+		{
+			if (State != Phase::Running || Wave < Gnome.Again) return;
+			const Unit* Best = nullptr;
+			for (const Unit& U : Pack) if (U.Boss() && U.Ashore && U.Under <= 0 && U.Health > 0 && Distance(U.Pos,Gnome.Pos) < Angler::Reach && (!Best || Distance(U.Pos,Gnome.Pos) < Distance(Best->Pos,Gnome.Pos))) Best = &U;
+			if (!Best) return;
+			Gnome.Fish = Best->Id; Gnome.Time = 0; Gnome.Again = Wave + Angler::Rest;
+			EffectAt(Cue::Hook,Gnome.Pos,Best->Pos,Best->Type,1);
+			return;
+		}
+		const float Was = Gnome.Time;
+		if ((Gnome.Time += Dt) > Angler::Over) { Gnome.Time = -1; Gnome.Fish = 0; }
+		for (Unit& U : Pack) if (U.Id == Gnome.Fish && U.Health > 0)
+		{
+			if (Gnome.Time >= Angler::Hooks && Gnome.Time < Angler::Lands && !U.bHooked) { U.bHooked = true; U.Under = 0; if (U.Plan) Break(U,false); }
+			if (Was >= Angler::Lands || Gnome.Time < Angler::Lands) continue;
+			// Too small. The whole way once more, soaking wet and with a third less health.
+			U.bHooked = false;
+			U.Health *= 1 - Angler::Share;
+			U.Along = U.Far = 1; U.Stray = {}; U.Stuck = U.Held = U.Slow = 0; U.Wet = 12; U.Ashore = false; U.Trick = 5;
+			U.Pos = Roads[size_t(U.Way)].At(U.Along);
+			EffectAt(Cue::Splash,Gnome.Pos,U.Pos,U.Type,1.6f);
+		}
+	}
+
 	/** Car hunters and hitchhikers only have eyes for the driver. */
 	void Match::Hunt(Unit& U, float Dt)
 	{
@@ -306,7 +357,7 @@ namespace Tide
 				}
 			return;
 		}
-		if (U.Health > 0 && (U.Under <= 0 || U.Plan == Dive)) Trick(U,Dt);
+		if (U.Health > 0 && !U.bHooked && (U.Under <= 0 || U.Plan == Dive)) Trick(U,Dt);
 	}
 
 	void Match::Trick(Unit& U, float Dt)

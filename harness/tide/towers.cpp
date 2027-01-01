@@ -116,9 +116,37 @@ namespace
 		}
 		Want(WaveAt(WavesOn(Throne,0),Throne).Boss == King, "the king comes last on his own island");
 	}
+	/** Gnorman sits down once, throws every kind of boss back into the sea, and then needs a rest. On every island there is a corner for him to hide in. */
+	void Angling()
+	{
+		for (int I = 0; I < Maps; ++I) { Match G; G.Begin(I,1); const Point P = G.Nook(); Want(G.Ground(P) == Site::Clear && G.From(P) > 100, std::string(Islands[I].Name) + " has a corner for Gnorman"); }
+		for (int K = Van; K <= King; ++K)
+		{
+			const std::string Who = std::string("Gnorman and ") + Visitors[K].Name;
+			Match G; G.Begin(0,0); G.Tune.Invincible = true;
+			// Beside the road, as far along as there is room.
+			Point Seat; bool bSits = false;
+			for (float S = G.Road.Length*.5f; S > 300 && !bSits; S -= 20) for (float Off : { 90.f, -90.f }) if (!bSits && G.Ground(Seat = G.Road.At(S) + G.Road.Side(S)*Off) == Site::Clear) bSits = G.Seat(Seat);
+			Want(bSits && !G.Seat(G.Nook()) && G.Ground(Seat) == Site::Occupied, Who + ": he sits down once");
+			G.Skip(19); G.Only(K,1); G.Send();
+			float Top = 0; bool bCaught = false, bBack = false;
+			for (int S = 0; S < 4000 && G.State == Phase::Running && !bBack; ++S)
+			{
+				G.Advance(.05);
+				for (const Unit& U : G.Pack) if (U.Type == K)
+				{
+					if (G.Gnome.Time >= 0 && !bCaught) { bCaught = true; Top = U.Health; }
+					if (bCaught && !U.bHooked && G.Gnome.Time > Angler::Lands) { bBack = true; Want(U.Along < 120 && U.Health < Top*.7f && U.Health > 0, Who + ": back at the start with a third less"); }
+				}
+			}
+			Want(bCaught && bBack, Who + ": hooked and thrown back");
+			for (int S = 0; S < 400; ++S) G.Advance(.05);
+			Want(G.Gnome.Time < 0 && G.Gnome.Again > G.Wave, Who + ": then he rests");
+		}
+	}
 	void Check()
 	{
-		Career(); Waves();
+		Career(); Waves(); Angling();
 		// Every path, step by step, with the ability at the end.
 		for (int K = 0; K < Kinds; ++K) for (int P = 0; P < 2; ++P)
 		{
