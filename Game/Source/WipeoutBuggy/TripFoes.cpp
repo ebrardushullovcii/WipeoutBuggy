@@ -228,8 +228,8 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 		for (int32 i = 0; i < Parts; ++i) Lift = FMath::Max(Lift, Tops[i] - Mean - (Tilt | Edge[i]));
 		const FQuat Lies = FQuat::FindBetweenNormals(FVector::UpVector, FVector(-Tilt.X, -Tilt.Y, 1.f).GetSafeNormal());
 		const FVector At(P.X, P.Y, Mean + FMath::Min(Lift, 120.f));
-		Trip.Effects->Disc(At, Radius, bToy ? FLinearColor(.1f, .7f, 1.f) : FLinearColor(1.f, .1f, .07f), .32f, Lies);
-		Trip.Effects->Disc(At + FVector(0, 0, 4), Radius * Share, bToy ? FLinearColor(.3f, .9f, 1.f) : FLinearColor(1.f, .3f, .05f), .55f, Lies);
+		Trip.Effects->Disc(At, Radius, bToy ? FLinearColor(.1f, .7f, 1.f) : FLinearColor(1.f, .1f, .07f), .48f, Lies);
+		Trip.Effects->Disc(At + FVector(0, 0, 4), Radius * Share, bToy ? FLinearColor(.3f, .9f, 1.f) : FLinearColor(1.f, .3f, .05f), .7f, Lies);
 	};
 	// Strips that follow the ground, in pieces short enough for its bumps.
 	const FLinearColor Faint(1.f, .1f, .07f), Full(1.f, .3f, .05f), Rim(1.f, .85f, .6f);
@@ -262,9 +262,9 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 		if (D.Kind == FTripDanger::EKind::Front)
 		{
 			// Where he runs out, and then the wave itself: as wide as it hits.
-			Arc(D, UE_PI, D.Radius, 40.f, Full, .5f);
+			Arc(D, UE_PI, D.Radius, 50.f, Full, .8f);
 			if (Clock < D.Lands) Spot(D.At, FMath::Min(D.Radius, 600.f), Share);
-			else { Arc(D, UE_PI, D.Front(Clock), 300.f, Full, .75f); Arc(D, UE_PI, D.Front(Clock) + 150.f, 50.f, Rim, 1.f); }
+			else { Arc(D, UE_PI, D.Front(Clock), 300.f, Full, .9f); Arc(D, UE_PI, D.Front(Clock) + 150.f, 50.f, Rim, 1.f); }
 			continue;
 		}
 		if (D.bDone && D.Kind != FTripDanger::EKind::Lane) continue;
@@ -273,20 +273,20 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 			const FVector2f Side = FVector2f(-D.Way.Y, D.Way.X) * D.Radius, End = D.At + D.Way * D.Length, Now = FMath::Lerp(D.At, End, Share);
 			// A lane that only shows where somebody will run is pale. Red is for ground that hits.
 			const bool bHits = D.Damage > 0.f;
-			Line(D.At, Now, D.Radius * 2.f, bHits ? Full : Rim, bHits ? .55f : .4f);
-			Line(Now, End, D.Radius * 2.f, bHits ? Faint : Rim, bHits ? .32f : .2f);
-			for (const float Hand : { -1.f, 1.f }) Line(D.At + Side * Hand, End + Side * Hand, 40.f, Rim, 1.f);
-			Line(End - Side, End + Side, 40.f, Rim, 1.f);
+			Line(D.At, Now, D.Radius * 2.f, bHits ? Full : Rim, bHits ? .85f : .5f);
+			Line(Now, End, D.Radius * 2.f, bHits ? Faint : Rim, bHits ? .55f : .25f);
+			for (const float Hand : { -1.f, 1.f }) Line(D.At + Side * Hand, End + Side * Hand, 55.f, Rim, 1.f);
+			Line(End - Side, End + Side, 55.f, Rim, 1.f);
 		}
 		else if (D.Kind == FTripDanger::EKind::Donut || D.Kind == FTripDanger::EKind::Cone)
 		{
 			const bool bCone = D.Kind == FTripDanger::EKind::Cone;
 			const float From = bCone ? 0.f : D.Length, Turn = bCone ? D.Length : UE_PI, Now = FMath::Lerp(From, D.Radius, Share);
-			Fill(D, Turn, From, Now, Full, .55f);
-			Fill(D, Turn, Now, D.Radius, Faint, .32f);
-			Arc(D, Turn, D.Radius, 40.f, Rim, 1.f);
-			if (!bCone) Arc(D, Turn, From, 40.f, Rim, 1.f);
-			else for (const float Hand : { -1.f, 1.f }) Line(D.At, D.At + D.Way.GetRotated(FMath::RadiansToDegrees(Turn * Hand)) * D.Radius, 40.f, Rim, 1.f);
+			Fill(D, Turn, From, Now, Full, .85f);
+			Fill(D, Turn, Now, D.Radius, Faint, .55f);
+			Arc(D, Turn, D.Radius, 55.f, Rim, 1.f);
+			if (!bCone) Arc(D, Turn, From, 55.f, Rim, 1.f);
+			else for (const float Hand : { -1.f, 1.f }) Line(D.At, D.At + D.Way.GetRotated(FMath::RadiansToDegrees(Turn * Hand)) * D.Radius, 55.f, Rim, 1.f);
 		}
 		else Spot(D.At, D.Radius, Share, D.bToy);
 	}
