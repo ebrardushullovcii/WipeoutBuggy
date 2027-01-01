@@ -211,7 +211,7 @@ void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
 		const FVector V = Trip.Buggy->GetState().Velocity;
 		const bool bPast = V.Size2D() > 400. && FVector::DotProduct(S.Pos - Trip.Buggy->GetActorLocation(), V) < 0. && Gap > 1400.f;
 		B.Behind = bPast ? B.Behind + Dt : 0.f;
-		if (!B.bKneels && B.bAgain && B.Behind > .5f && TripSettings::BossAhead > 0.f)
+		if (!B.bKneels && B.bAgain && B.Behind > .35f && TripSettings::BossAhead > 0.f)
 		{
 			B.bAgain = false; B.Open = 0.f;
 			S.StopUntil = 0.; S.Worn = 1.f; S.WornUntil = 0.;

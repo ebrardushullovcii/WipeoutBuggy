@@ -126,13 +126,18 @@ void ARoadTrip::MomentDraw() const
 
 void ARoadTrip::FaceBoss(float Dt)
 {
-	float Want = 0.f;
+	float Want = 0.f, Aside = 0.f;
 	const FTransform Cam = Buggy->CameraPlace();
 	const float Wide = Buggy->CameraFov() * .5f, High = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Wide)) * 9.f / 16.f));
 	for (const FSurfer& S : Surfers->Surfers)
 	{
 		FTransform Head;
-		if (S.bDead || !S.Info->bBoss || !Surfers->Hat(S, Head)) continue;
+		if (S.bDead || !S.Info->bBoss) continue;
+		// At the edge, or just past it: a few degrees bring him in. Not for somebody behind the car, and not while the player looks around.
+		const FVector Body = S.Pos - Cam.GetLocation();
+		const float Turn = float(FMath::FindDeltaAngleDegrees(Cam.Rotator().Yaw - Buggy->LookAside, Body.Rotation().Yaw)), Over = FMath::Abs(Turn) - Wide * .72f;
+		if (S.Id == BossId && Body.Size2D() < 7000. && Over > 0.f && FMath::Abs(Turn) < Wide + 25.f && FMath::Abs(Buggy->View.Turned()) < 1.f) Aside = FMath::Sign(Turn) * FMath::Min(Over, TripSettings::BossLean);
+		if (!Surfers->Hat(S, Head)) continue;
 		const FVector To = Head.GetLocation() + FVector(0., 0., 150.) - Cam.GetLocation();
 		const double Far = To.Size2D();
 		if (Far > 7000. || Far < 300. || FMath::Abs(FMath::FindDeltaAngleDegrees(Cam.Rotator().Yaw, To.Rotation().Yaw)) > Wide + 4.) continue;
@@ -140,6 +145,7 @@ void ARoadTrip::FaceBoss(float Dt)
 		Want = FMath::Max(Want, Up - High * .7f - Usual); // the top seventh of the picture is his health bar's
 	}
 	Buggy->LookUp = FMath::FInterpTo(Buggy->LookUp, FMath::Clamp(Want, 0.f, TripSettings::BossLookUp), Dt, Want > Buggy->LookUp ? 2.5f : 1.2f);
+	Buggy->LookAside = FMath::FInterpTo(Buggy->LookAside, FMath::Clamp(Aside, -TripSettings::BossLean, TripSettings::BossLean), Dt, 1.8f);
 }
 
 float ARoadTrip::Pace() const { return Moment.SlowLeft > 0.f && !IsOver() && !bAtFinish ? SlowPace : 1.f; }

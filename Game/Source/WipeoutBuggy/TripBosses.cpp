@@ -44,6 +44,9 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	return S;
 }
 
+/** Seconds a boss is in the air when he jumps ahead of the car. */
+static constexpr float LeapTime = 1.15f;
+
 bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 {
 	const FVector2f Here = Soon(Trip, 0.f), To = Here - S.Flat();
@@ -72,12 +75,12 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 	if (Act == "Leap")
 	{
 		// The car outran him, so he lands in front of it, where the player can see him.
-		const float Flight = 1.5f * TripSettings::Warning;
+		const float Flight = LeapTime * TripSettings::Warning;
 		B.Aim = Soon(Trip, Flight) + (Soon(Trip, 1.f) - Here).GetSafeNormal() * 3600.f;
 		if (B.Court > 0.f) B.Aim = B.Middle + (B.Aim - B.Middle).GetClampedToMaxSize(B.Court - 500.f);
 		B.Way = S.Flat();
 		B.Behind = 0.f;
-		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 420.f, 1.5f, 9.f, By, S.Id).Kick = 700.f;
+		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 420.f, LeapTime, 9.f, By, S.Id).Kick = 700.f;
 		const bool bUnder = B.bDives;
 		Trip.Noise(bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
 		return true;
@@ -160,7 +163,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	if (B.Act.IsNone())
 	{
 		// Too far behind: he turns up ahead again, like everybody else.
-		if (TripSettings::BossAhead > 0.f && B.Behind > (Drive > 700.f ? .7f : 1.4f) && Far <= 110.f) { StartMove(Trip, S, B, "Leap"); return; }
+		if (TripSettings::BossAhead > 0.f && B.Behind > (Drive > 700.f ? .4f : 1.f) && Far <= 110.f) { StartMove(Trip, S, B, "Leap"); return; }
 		if (Far > 110.f)
 		{
 			const FVector2f P = Trip.Ahead(55.f, Trip.Dice.FRandRange(-15.f, 15.f));
@@ -184,6 +187,12 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	// Whatever carried him or the car off in the middle of a move: he gives it up, and turns up ahead again at once.
 	if (Far > 130.f) { Done(); return; }
 	const float Warn = TripSettings::Warning;
+	// Waves, slams and calls are for somebody in front of him. Once the car is past, he comes along instead of finishing them.
+	if ((B.Act == "Wave" || B.Act == "Slam" || B.Act == "Summon") && B.Behind > .8f && Far > 14.f && TripSettings::BossAhead > 0.f)
+	{
+		Dangers.RemoveAll([Id](const FTripDanger& D) { return D.Owner == Id && D.Kind == FTripDanger::EKind::Front; });
+		Done(); StartMove(Trip, S, B, "Leap"); return;
+	}
 	if (IsPattern(B.Act))
 	{
 		if (Stands(B.Act)) Walk(Trip, S, Way, 0.f, Dt);
@@ -239,7 +248,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	{
 		// Under the ground or high above it, and down exactly in the circle.
 		const bool bLeaps = B.Act == "Leap";
-		const float Whole = (bLeaps ? 1.5f : 1.9f) * Warn, Part = FMath::Clamp(B.Time / Whole, 0.f, 1.f);
+		const float Whole = (bLeaps ? LeapTime : 1.9f) * Warn, Part = FMath::Clamp(B.Time / Whole, 0.f, 1.f);
 		const bool bDives = B.Act == "Dive" || (bLeaps && B.bDives);
 		const FVector2f P = FMath::Lerp(B.Way, B.Aim, FMath::SmoothStep(0.f, 1.f, Part));
 		S.bUnder = bDives && Part > .12f && Part < .97f;

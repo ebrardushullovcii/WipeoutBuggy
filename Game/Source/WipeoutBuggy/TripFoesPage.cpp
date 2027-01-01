@@ -100,6 +100,8 @@ namespace
 			[] { return TripSettings::Storms * 100.f; }, [](double V) { TripSettings::Storms = float(V) * .01f; }).Starts(40);
 		P.Number(TEXT("The camera looks up at a tall boss, at most"), TEXT("°"), "TripBossLook", 1, 0, 20, 0,
 			[] { return TripSettings::BossLookUp; }, [](double V) { TripSettings::BossLookUp = float(V); }).Starts(14);
+		P.Number(TEXT("The camera leans toward a boss at the edge, at most"), TEXT("°"), "TripBossLean", 1, 0, 20, 0,
+			[] { return TripSettings::BossLean; }, [](double V) { TripSettings::BossLean = float(V); }).Starts(6);
 		P.Number(TEXT("No ball gets wider than this on a trip"), TEXT("m"), "TripBall", .5, 1, 40, 1,
 			[] { return TripSettings::Ball; }, [](double V) { TripSettings::Ball = float(V); }).Starts(6);
 		P.Number(TEXT("How many chests show their time at once"), TEXT(""), "TripChestTags", 1, 0, 9, 0,
@@ -119,7 +121,7 @@ namespace
 		P.Number(TEXT("A boss runs out of breath after (0: never)"), TEXT("s"), "TripBossTires", 5, 0, 300, 0,
 			[] { return BossTires; }, [](double V) { BossTires = float(V); }).Starts(0).EveryCar();
 		P.Number(TEXT("A boss lasts at least, without rams (the king three times that)"), TEXT("s"), "TripBossLasts", 1, 0, 120, 0,
-			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(60).EveryCar();
+			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(75).EveryCar();
 		P.Number(TEXT("A boss keeps this far in front of the car (0: he follows)"), TEXT("m"), "TripBossAhead", 1, 0, 60, 0,
 			[] { return BossAhead; }, [](double V) { BossAhead = float(V); }).Starts(27).EveryCar();
 		P.Number(TEXT("New people per second at most"), TEXT(""), "TripMostNew", 5, 5, 400, 0,

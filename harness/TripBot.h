@@ -5,6 +5,16 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 
+/** Whether the game's own camera has this place in a wide picture, no further than that many metres from the car. */
+inline bool InPicture(ARoadTrip& Trip, const FVector& Place, double Metres = 65.)
+{
+	if (FVector::Dist2D(Place, Trip.Car()->GetActorLocation()) > Metres * 100.) return false;
+	const APlayerCameraManager* Eye = Trip.GetWorld()->GetFirstPlayerController()->PlayerCameraManager;
+	const FVector To = Eye->GetCameraRotation().UnrotateVector(Place + FVector(0, 0, 150) - Eye->GetCameraLocation());
+	const double Wide = FMath::Tan(FMath::DegreesToRadians(Trip.Car()->CameraFov() * .5));
+	return To.X > 50. && FMath::Abs(To.Y) < To.X * Wide && FMath::Abs(To.Z) < To.X * Wide * 9. / 16.;
+}
+
 struct FTripBot
 {
 	/** still: hands off. straight: full gas and nothing else. shy: keeps away from everybody. ram: only crowds count. player: stars, chests and crowds, and away from what's big. He sees half of what's marked on the ground. good: the same, but sees all of it, boosts through what boosting breaks, and picks upgrades that go together. new: a first evening, sees nothing coming. */
