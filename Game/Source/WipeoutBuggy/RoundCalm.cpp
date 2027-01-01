@@ -1,5 +1,6 @@
 // Driving with few signs: what brings each of them, and where they go. The rules are in CalmScreen.h, and how it's meant is in docs/calm-screen.md.
 #include "RoundScreens.h"
+#include "PhoneSleep.h"
 #include "SpeedSwitches.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -26,7 +27,26 @@ bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->Ne
 void SRoundScreens::Watch(float Pace)
 {
 	using ESign = FCalmScreen;
-	if (SeenSerial != Round->Serial) { SeenSerial = Round->Serial; Signs.Reset(); ToCrowd.Reset(); BoostWas = Round->Car()->GetState().Boost; }
+	const int32 CurPhase = int32(Round->GetPhase());
+	const bool bResetWatch = (SeenSerial != Round->Serial) || (WatchPhase != CurPhase);
+	if (SeenSerial != Round->Serial) { SeenSerial = Round->Serial; Signs.Reset(); ToCrowd.Reset(); BoostWas = Round->Car()->GetState().Boost; WatchSleepAccum = 0.f; }
+	WatchPhase = CurPhase;
+	float CrowdDt = Dt;
+	if (const float ArrowStep = FPhoneSleep::ArrowStep(); ArrowStep > 0.f && !bResetWatch)
+	{
+		WatchSleepAccum += Dt;
+		if (WatchSleepAccum < ArrowStep)
+		{
+			Signs.Step(Owner.Get(), Dt, !IsModal() && !(Owner->Menu() && Owner->Menu()->IsOpen()));
+			return;
+		}
+		CrowdDt = WatchSleepAccum;
+		WatchSleepAccum = 0.f;
+	}
+	else
+	{
+		WatchSleepAccum = 0.f;
+	}
 	const FRoundNews& News = Round->News;
 	const double Clock = Round->Crowd()->Clock();
 	const int32 InWave = Round->Wave();
@@ -79,7 +99,7 @@ void SRoundScreens::Watch(float Pace)
 		const ASurprises* Guests = ASurprises::Of(Round);
 		Signs.Watch(ESign::Map, Round->RoadsOpen() * 2 + (Guests && Guests->Dustin.IsWaiting()));
 	}
-	ToCrowd.Step(*Round, Round->Car()->GetActorLocation(), Dt);
+	ToCrowd.Step(*Round, Round->Car()->GetActorLocation(), CrowdDt);
 	Signs.Step(Owner.Get(), Dt, !IsModal() && !(Owner->Menu() && Owner->Menu()->IsOpen()));
 }
 

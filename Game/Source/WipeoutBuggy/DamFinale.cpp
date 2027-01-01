@@ -1,5 +1,6 @@
 // The lake that falls, the wave that grows, and the king's last wave. The endings are in FinaleEnd.cpp.
 #include "DamFinale.h"
+#include "PhoneSleep.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
@@ -56,6 +57,8 @@ ADamFinale::ADamFinale()
 	Wave->SetupAttachment(RootComponent);
 	Wave->SetMobility(EComponentMobility::Movable);
 	Wave->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Wave->SetGenerateOverlapEvents(false);
+	Wave->SetCanEverAffectNavigation(false);
 	Wave->SetCastShadow(false);
 	Seat = CreateDefaultSubobject<USceneComponent>("Seat");
 	Seat->SetupAttachment(RootComponent);
@@ -215,6 +218,7 @@ void ADamFinale::Tick(float Dt)
 	// The normal pause menu no longer opens once the fight is over. Hold both the
 	// real-time clock and the input here while a report or another window is in front.
 	if (Now != EFinaleAct::None && (GetWorld()->IsPaused() || Player()->WindowAway() || (Menu() && Menu()->Current() == EMenu::Pause))) return;
+	if (FPhoneSleep::IsWorldCovered(GetWorld()) && Now == EFinaleAct::None && !bLoneCard && BurstT < 0.f && WhirlT < 0.f) return;
 	const float Step = GetWorld()->IsPaused() ? 0.f : FMath::Min(Dt, 0.05f), Real = FMath::Min(FApp::GetDeltaTime(), .1);
 	if (!Wish.bOn && Now != EFinaleAct::None) Finish(false);
 

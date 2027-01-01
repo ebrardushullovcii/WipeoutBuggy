@@ -17,13 +17,17 @@ import harness
 import scenario
 
 
-def run_job(play: Path, maps: Path, job: dict, out_dir: Path, switches: str, seed: int = 1, checksum: int = 0):
+def run_job(play: Path, maps: Path, job: dict, out_dir: Path, switches: str, seed: int = 1, checksum: int = 0, trace_allocs: bool = False):
     out_dir.mkdir(parents=True, exist_ok=True)
     j = dict(job)
     j.update(workers=1, seeds=[seed], checksum=checksum)
     job_file = out_dir / "job.json"
     job_file.write_text(json.dumps(j))
     env = dict(os.environ, HARNESS_STEP_COST="1", HARNESS_NO_FORK="1")
+    if trace_allocs:
+        env["HARNESS_ALLOC_TOP"] = "1"
+    else:
+        env.pop("HARNESS_ALLOC_TOP", None)
     if switches:
         env["HARNESS_SWITCHES"] = switches
     else:
@@ -64,6 +68,7 @@ def run_job(play: Path, maps: Path, job: dict, out_dir: Path, switches: str, see
         "step_ms_mean": step_ms_mean,
         "step_ms_p99": p99_ms,
         "parts_ms": parts["parts"],
+        "counters": parts.get("counters", {}),
         "result": res.get("result"),
         "kills": res.get("kills", 0),
         "tank": res.get("tank", 0),
@@ -156,13 +161,38 @@ def main():
         base = run_job(args.play, args.maps, job, args.out / f"base-{job['name']}", switches="")
         summary["base"].append(base)
         if args.compare:
-            phone = run_job(args.play, args.maps, job, args.out / f"phone-{job['name']}", switches=args.switches)
+            phone = run_job(args.play, args.maps, job, args.out / f"phone-{job['name']}", switches=args.switches, trace_allocs=(job["name"] == "w27"))
             summary["phone"].append(phone)
             saved = (1.0 - phone["cpu_ms_per_sim_sec"] / base["cpu_ms_per_sim_sec"]) * 100.0 if base["cpu_ms_per_sim_sec"] > 0 else 0.0
             full_saved = (1.0 - phone["full_cpu_ms_per_sim_sec"] / base["full_cpu_ms_per_sim_sec"]) * 100.0 if base["full_cpu_ms_per_sim_sec"] > 0 else 0.0
             print(f"| {job['name']} | {base['peak_alive']} | {base['avg_alive']:.0f} | {base['cpu_ms_per_sim_sec']:.1f} | {phone['cpu_ms_per_sim_sec']:.1f} | **{saved:+.1f}%** | {base['full_cpu_ms_per_sim_sec']:.1f} -> {phone['full_cpu_ms_per_sim_sec']:.1f} ({full_saved:+.1f}%) | {base['kills']}/{base['tank']:.0f} | {phone['kills']}/{phone['tank']:.0f} |")
         else:
             print(f"| {job['name']} | {base['peak_alive']} | {base['avg_alive']:.0f} | {base['cpu_ms_per_sim_sec']:.1f} | {base['step_ms_mean']:.3f} | {base['step_ms_p99']:.3f} | {base['full_cpu_ms_per_sim_sec']:.1f} | {fmt_parts(base['parts_ms'], base['sim_sec'])} |")
+
+    print("\n### Harness Counts (Physics Tree / Instance Updates / Allocations per step)\n")
+    print("| Wave | Arm | PhysMoves/s | MovBodies | TowerGrps | InstBatches/st | InstTfs/st | PrevTfs/st | CustFloats/st | Allocs/st | Frees/st | KB/st |")
+    print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    def fmt_cnt(label, arm, row):
+        c = row.get("counters", {})
+        st = max(row["steps"], 1)
+        sec = max(row["sim_sec"], 1e-6)
+        return (
+            f"| {label} | {arm} "
+            f"| {c.get('phys_moves', 0) / sec:.1f} "
+            f"| {c.get('phys_movable_bodies', 0)} "
+            f"| {c.get('tower_groups', 0)} "
+            f"| {c.get('inst_batches', 0) / st:.2f} "
+            f"| {c.get('inst_transforms', 0) / st:.1f} "
+            f"| {c.get('inst_prev_transforms', 0) / st:.1f} "
+            f"| {c.get('inst_custom_floats', 0) / st:.0f} "
+            f"| {c.get('allocs', 0) / st:.1f} "
+            f"| {c.get('frees', 0) / st:.1f} "
+            f"| {c.get('alloc_bytes', 0) / st / 1024.0:.1f} |"
+        )
+    for idx, base in enumerate(summary["base"]):
+        print(fmt_cnt(base["name"], "base", base))
+        if args.compare:
+            print(fmt_cnt(summary["phone"][idx]["name"], "phone", summary["phone"][idx]))
 
     print("\n### FFrameCost Subsystem Breakdown (ms per simulated second)\n")
     for idx, base in enumerate(summary["base"]):
@@ -213,6 +243,33 @@ def main():
             print(f"\n## Function Profile ({args.race_track} race base)\n```")
             print(try_perf_profile(args.play, args.race_maps, rcmd, rdir, switches="", extra_env={"HARNESS_SAVED": str(rdir / "saved"), "HARNESS_FPS": "60", "HARNESS_SECONDS": "90"}))
             print("```")
+
+    allocs_file = args.out / "phone-w27" / "1.json.allocs.txt"
+    if allocs_file.exists():
+        print("\n### Top Allocation Call Sites (phone w27)\n```")
+        a2l = shutil.which("addr2line") or shutil.which("llvm-symbolizer")
+        lines = [ln.strip().split() for ln in allocs_file.read_text().splitlines() if ln.strip()]
+        w27_row = next((r for r in summary["phone"] if r["name"] == "w27"), None)
+        w27_steps = max(w27_row["steps"], 1) if w27_row else 1
+        if a2l and "addr2line" in a2l:
+            addrs = []
+            for parts in lines[:25]:
+                addrs.extend(parts[2:5])
+            sym = subprocess.run([a2l, "-e", str(args.play), "-C", "-f", "-s"] + addrs, capture_output=True, text=True).stdout.splitlines()
+            for i, parts in enumerate(lines[:25]):
+                cnt, nbytes = int(parts[0]), int(parts[1])
+                frames = []
+                for k in range(3):
+                    idx = (i * 3 + k) * 2
+                    if idx + 1 < len(sym):
+                        fn, loc = sym[idx].strip(), sym[idx + 1].strip()
+                        if fn != "??":
+                            frames.append(f"{fn} ({loc})")
+                print(f"{cnt / w27_steps:6.1f}/st  {cnt:8d}x  {nbytes / 1024.0:8.1f} KB  | " + " <- ".join(frames[:3]))
+        else:
+            for parts in lines[:25]:
+                print(" ".join(parts))
+        print("```")
 
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2))
 

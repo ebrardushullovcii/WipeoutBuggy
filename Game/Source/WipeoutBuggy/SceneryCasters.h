@@ -61,7 +61,7 @@ private:
 	static bool StillFits(const FGroup& Group);
 	UInstancedStaticMeshComponent* MakeCaster(const UStaticMeshComponent& Like, UStaticMesh* Mesh, bool bMoves);
 	/** Follows what the group's things do: hidden, gone or moved. */
-	static void Follow(FGroup& Group);
+	void Follow(FGroup& Group);
 	/** Takes the copies away, and everything casts its own shadow again. */
 	void Clear();
 
@@ -69,6 +69,7 @@ private:
 	/** The light grids, so that turning this on again doesn't measure the ground again. */
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMesh>> Grounds;
 	TArray<FGroup> Groups;
+	TArray<FTransform> NowScratch;
 	TSet<TWeakObjectPtr<const UStaticMeshComponent>> Replaced;
 	float NextLook = 0.f;
 	bool bScenery = false, bOwn = false;

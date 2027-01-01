@@ -188,6 +188,8 @@ private:
 		C->SetWorldLocationAndRotation(Lake + FVector(0, 0, High / 2.f), FQuat::Identity);
 		C->SetWorldScale3D(FVector(Wide / 100., Wide / 100., High / 100.));
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		C->SetCastShadow(false);
 		UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(Paint, C);
 		Mat->SetScalarParameterValue("Floor", (float)Lake.Z);

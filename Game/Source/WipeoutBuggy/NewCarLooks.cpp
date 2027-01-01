@@ -117,6 +117,8 @@ namespace NewCarLooks
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetStaticMesh(Mesh);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		C->SetupAttachment(On);
 		C->RegisterComponent();
 		return C;

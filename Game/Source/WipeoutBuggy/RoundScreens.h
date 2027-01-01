@@ -166,8 +166,8 @@ private:
 	// ---- few signs, in RoundCalm.cpp
 	FCalmScreen Signs;
 	FCrowdArrow ToCrowd;
-	int32 SeenSerial = -1;
-	float BoostWas = 1.f;
+	int32 SeenSerial = -1, WatchPhase = -1;
+	float BoostWas = 1.f, WatchSleepAccum = 0.f;
 	/** Tells the signs what has changed. */
 	void Watch(float Pace);
 	void DriveCalm(const Sign::FPainter& P);

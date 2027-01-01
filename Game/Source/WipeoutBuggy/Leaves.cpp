@@ -1,4 +1,5 @@
 #include "Leaves.h"
+#include "PhoneSleep.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -78,7 +79,15 @@ void ALeaves::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoAnimals) return;
+	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
 	const float Now = GetWorld()->GetTimeSeconds();
+	bool bCheckPlants = true;
+	if (FPhoneSleep::SleepIdle())
+	{
+		SleepAccum += Dt;
+		if (SleepAccum < (1.f / 15.f)) bCheckPlants = false;
+		else SleepAccum = 0.f;
+	}
 	const auto CheckPawn = [this, Now](APawn* PawnRef)
 	{
 		if (!PawnRef) return;
@@ -105,7 +114,8 @@ void ALeaves::Tick(float Dt)
 			}
 		}
 	};
-	if (FViewCull::bWorldFast)
+	if (!bCheckPlants) {}
+	else if (FViewCull::bWorldFast)
 	{
 		if (!Spots.IsEmpty())
 		{

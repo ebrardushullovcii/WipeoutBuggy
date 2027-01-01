@@ -17,6 +17,8 @@ namespace FlyAways
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Holder);
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		C->SetCastShadow(false); // shadows of moving things cost the most on the graphics card
 		C->SetVisibility(false);
 		Holder->AddInstanceComponent(C);
