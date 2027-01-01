@@ -99,10 +99,11 @@ int TestTripKeys(const std::string& Repo)
 		R->Feel.StarAt = -10.; for (int i = 0; i < 7; ++i) R->HearStar(); Say(R->Feel.Note == 6, "stars in a row climb"); R->Feel.StarAt -= 1.; R->HearStar(); Say(R->Feel.Note == 0, "and start over after a pause");
 		const float Whole = R->Health; R->Breathe(); R->HurtCar(5.f, TEXT("Surfer"), nullptr); Say(R->Health == Whole, "nothing hurts right after the cards"); R->Feel.SafeUntil = -1.; R->HurtCar(5.f, TEXT("Surfer"), nullptr); Say(R->Health < Whole, "and then it does again");
 
+		R->Meta.Decide = [](const TArray<FTripCard>&) { return 0; }; const auto Ready = [&] { for (int i = 0; i < 600 && R->IsPicking(); ++i) { R->Choose(0); V->Step(1.f / 60.f); } };
 		// What the car grows into: a weapon's trick does nothing to a boss, so some of them drop it while one is near.
-		R->BeatBoss(); Go(1.f); FLoadout& Load = R->Arms()->Load; for (const FCarried& C : TArray<FCarried>(Load.Weapons)) Load.Give(C.Name, 0);
+		R->BeatBoss(); Go(1.f); Ready(); FLoadout& Load = R->Arms()->Load; for (const FCarried& C : TArray<FCarried>(Load.Weapons)) Load.Give(C.Name, 0);
 		Load.Give("SharkPack", 99); Load.Give("SquirtGun", 5); Go(.1f); Say(Load.IsEvolved("SharkPack"), "sharks that learned their trick do it");
-		R->CallBoss("BigBrenda"); Go(.1f); if (FSurfer* B = R->Crowd()->Find(R->BossId)) B->Pos = R->Car()->GetActorLocation() + R->Car()->GetActorForwardVector() * 2000.; Go(.1f);
+		R->CallBoss("BigBrenda"); Ready(); if (FSurfer* B = R->Crowd()->Find(R->BossId)) B->Pos = R->Car()->GetActorLocation() + R->Car()->GetActorForwardVector() * 2000.; Go(.1f);
 		Say(!Load.IsEvolved("SharkPack") && Load.HasTrick("SharkPack"), "with a boss near they go for him the old way"); R->BeatBoss(); Go(3.f); Say(R->BossId != 0 || Load.IsEvolved("SharkPack"), "and then do their trick again");
 		const float Before = R->Arms()->RateOf("SquirtGun"); R->Meta.GiveGold(*R, "SquirtGun"); const FOwnPower* Own = Load.Own.Find("SquirtGun"); Say(R->Meta.Gold("SquirtGun") == 1 && Own && (Own->Damage > 0.f || Own->Count > 0 || R->Arms()->RateOf("SquirtGun") > Before), "gold makes one weapon stronger");
 		for (int i = 0; i < 9; ++i) R->Meta.GiveGold(*R, "SquirtGun"); Say(R->Meta.Gold("SquirtGun") == FTripMeta::GoldLevels && !R->Meta.CanGold(*R).Contains("SquirtGun"), "and ends after five");
@@ -110,7 +111,7 @@ int TestTripKeys(const std::string& Repo)
 		for (const char* Who : { "NanaNitro", "BigTuna", "DJCoconut", "CaptainCrumbs", "Pinchy", "ProfessorPuddle", "TinaTorque", "LuckyLou", "SirFloats", "Kevin", "Brrnard", "ScaredyCrow", "BellaForte", "CaptainJetlag", "AuntieGravity" })
 		{ Mine.Start(Who); Mine.Charge = 1.f; const bool bDid = Mine.Press(*R, R->Meta); Go(1.5f); if (!bDid || Mine.Title.IsEmpty()) { Say(false, Who); } }
 		Mine.Start("NanaNitro");
-		for (const FTripSet& S : FTripSets::All()) { FTripSets::Extra.Reset(); FTripSets::Extra.Add(S.Name, 6); Go(6.f); if (R->Meta.Sets.Tier(S.Name) != 3) Say(false, "six of a set"); } FTripSets::Extra.Reset(); Go(1.f);
+		for (const FTripSet& S : FTripSets::All()) { FTripSets::Extra.Reset(); FTripSets::Extra.Add(S.Name, 6); Ready(); Go(6.f); if (R->Meta.Sets.Tier(S.Name) != 3) Say(false, "six of a set"); } FTripSets::Extra.Reset(); Go(1.f);
 		// Between trips.
 		const bool bWas = TripSettings::bChallenges; TripSettings::bChallenges = true; FTripBook& Book = FTripBook::Get(); Book.Forget(); Book.Begin(); FTripGoal Goal; TMap<FName, float> Did;
 		Say(!Book.Pick("Badge", "Water") && Book.Badge().IsNone(), "a badge has to be won"); Did.Add("Set@Water", 6.f); Say(Book.Look(Did, Goal) && Goal.Opens.Contains(TEXT("Badge")), "six of a set win its badge"); Say(Book.Pick("Badge", "Water") && Book.Badge() == "Water", "and it can be worn");

@@ -131,7 +131,7 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 	{
 		const FVector2f At(Mid + (i - Count * .5f) * 218.f + 8.f, 118.f);
 		P.Plate(i == Page ? EPlate::Mustard : EPlate::Navy, At, { 206, 66 });
-		P.Text(PageNames[i], At + FVector2f(103, 17), EFont::Sign, Fit(PageNames[i], EFont::Sign, 24, 184.f), i == Page ? Ink : Cream, EAlign::Center);
+		P.Text(PageNames[i], At + FVector2f(103, 17), EFont::Sign, Fit(PageNames[i], EFont::Sign, 24, 166.f), i == Page ? Ink : Cream, EAlign::Center);
 		Spots.Add({ FName(*FString::Printf(TEXT("Tab%d"), i)), At, { 206, 66 }, [this, i] { Turn(i - int32(Page)); }, true });
 	}
 	P.Text(FGameSettings::Get().Caption(EAct::Previous, P.bPad), { Mid - Count * 109.f - 30.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
@@ -238,7 +238,7 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 	for (int32 i = 0; i < Next.Num(); ++i)
 	{
 		const FTripGoal& G = Next[i];
-		const FVector2f At(Left + i * 607.f, H - 128.f), Size(586, 58);
+		const FVector2f At(Left + i * 607.f, H - 124.f), Size(586, 56);
 		P.Plate(EPlate::Navy, At, Size);
 		P.Text(G.What, At + FVector2f(18, 7), EFont::Bold, Fit(G.What, EFont::Bold, 20, 330.f), Cream);
 		P.Bar(At + FVector2f(18, 36), { 330, 12 }, G.Now / FMath::Max(G.Need, .001f), Mustard, 6, true);

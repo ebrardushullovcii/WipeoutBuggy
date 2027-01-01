@@ -381,7 +381,7 @@ TArray<FTripChoice> FTripBook::Badges() const
 	for (const FTripSet& S : FTripSets::All())
 	{
 		FTripChoice C;
-		C.Name = S.Name; C.Title = S.Title; C.What = FString::Printf(TEXT("Every trip starts with one of this set. 2: %s. 4: %s. 6: %s"), *S.What[0], *S.What[1], *S.What[2]);
+		C.Name = S.Name; C.Title = S.Title; C.What = FString::Printf(TEXT("Every trip starts with one of this set. With two: %s. With four: %s. With six: %s"), *S.What[0], *S.What[1], *S.What[2]);
 		C.bPicked = S.Name == Picked; C.bOpen = IsOpen("Badge", S.Name);
 		if (const FTripGoalInfo* G = C.bOpen ? nullptr : GoalFor("Badge", S.Name)) { C.How = G->What; C.Now = FMath::Min(NowOf(*G), G->Need); C.Need = G->Need; }
 		Out.Add(C);

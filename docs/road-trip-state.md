@@ -14,6 +14,18 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 - **Trees and houses** that hide the car turn see-through.
 - **Keys.** All trip pages follow the player's own keys and buttons. On a gamepad the cards use the buttons that chests in a round use.
 
+## How the car grows
+
+- **Sets** (`data/trip_sets.csv`). Two, four and six cards that belong together wake up something more. Tabs under the cards say what a card would make of them. Every car counts as one of its own set.
+- **The driver's special** (`data/trip_specials.csv`) has its own key, the one for the first thing from the trunk in a round. Time and ramming charge it.
+- **Gold.** A weapon at its last level goes on for five more, each with a choice: harder, quicker, wider or one more at a time. All twelve test drives still had something to choose at the end. Without it everything was full after 11 to 16 minutes.
+- **Weapons against bosses** (`data/trip_weapons.csv`). Weapons that roll up, wrap or lead people around did almost nothing to a boss once they had learned that trick: sharks fell from 12,242 to 36 damage a second. With a boss near, those fight the way they did before it. Whatever picks a target gives him half its shots and finds him up to 48 metres ahead.
+- **The Dance floor** did 43 to 63% of all damage in 8 of 12 cars. It hits the crowd for 45% of that now, and the strongest weapon is a different one in most cars.
+- **Between trips.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals.
+- **Effects near the car** are calmer within 6 metres of it. Nobody has seen that in Unreal yet.
+
+`play builds .. weigh 2` weighs every weapon alone, against a boss and in the crowd. `play builds .. all 2 1320` drives whole trips with different plans.
+
 ## How hard it is
 
 Test drives without anything from the shop:
@@ -26,6 +38,8 @@ Test drives without anything from the shop:
 With so few trips a win rate can still be off by about 12 points. The king's longer fight came after these.
 
 The computer needs about 42 seconds for a whole trip of 20 minutes with up to a thousand people, drawing not included. So the crowd's own code isn't what makes a late trip slow.
+
+With all of that the average driver won 10 of 12 on the coast road on medium, against 5 of 12 before. That was before bosses got the health that fits the car.
 
 ## Open
 

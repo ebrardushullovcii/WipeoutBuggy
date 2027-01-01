@@ -120,6 +120,10 @@ void FTripDeck::Paint(const FPainter& P, ARoadTrip& Trip, FSpots& Spots, float W
 	P.Layer = FMath::Max(Last, S.Layer);
 	Buttons(P, Trip, Spots, W, H);
 	FLootScreen::Slots(P, Trip, W, H, Now, bChest ? nullptr : Meta.OfferAt(Trip.SelectedCard));
+	// The tabs of the last card reach down to the row of weapons, so they lie on top of it.
+	Last = P.Layer;
+	for (const FHung& One : Hung) { One.C.Layer = Last; SetTabs(One.C, Trip, Shown[One.i], Shown[One.i].Kind == ETripCard::Merge ? CardH : Tall); Last = One.C.Layer; }
+	P.Layer = Last;
 	Look.DrawConfetti(P, Dt);
 }
 
@@ -209,7 +213,6 @@ void FTripDeck::Card(const FPainter& P, const ARoadTrip& Trip, const FTripCard& 
 			P.Key(Key, { Mid - FPainter::KeyWidth(Key, P.bPad, 1.24f) * .5f, Tall - 25 }, 1.24f);
 		}
 	}
-	SetTabs(P, Trip, C, C.Kind == ETripCard::Merge ? CardH : Tall);
 	if (bAll) P.Piece(TEXT("check"), { Mid - 32.f, (C.Kind == ETripCard::Merge ? CardH : Tall) - 34.f }, { 64, 64 });
 	if (!Trip.Pocket.IsNone() && Trip.Pocket == C.Name)
 	{
