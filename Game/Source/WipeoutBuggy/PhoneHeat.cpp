@@ -2,10 +2,13 @@
 #include "BuggyPawn.h"
 #include "Camera/CameraComponent.h"
 #include "Containers/Ticker.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FirstLook.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
@@ -27,10 +30,10 @@
 
 // Measured on a Mac with an M3, about as many dots as an iPhone, full wave, graphics only: 60 pictures a second 1.6 W and 30 only 0.8 W, but 70 to 55 % of the size just 0.15 W less.
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
-	{ TEXT("Best picture"), 85.f, 360, 400, 60 },
-	{ TEXT("Balanced"), 75.f, 240, 400, 60 },
-	{ TEXT("Warm"), 70.f, 150, 300, 40 },
-	{ TEXT("Hot"), 62.5f, 90, 250, 30 } };
+	{ TEXT("Best picture"), 85.f, 360, 400, 60, 110.f },
+	{ TEXT("Balanced"), 75.f, 240, 400, 60, 90.f },
+	{ TEXT("Warm"), 70.f, 150, 300, 40, 60.f },
+	{ TEXT("Hot"), 62.5f, 90, 250, 30, 30.f } };
 
 namespace PhoneHeatLocal
 {
@@ -106,6 +109,31 @@ namespace PhoneHeatLocal
 		return Who ? Cast<ABuggyPawn>(Who->GetPawn()) : nullptr;
 	}
 
+	/** The maps' suns are made for the PC's virtual shadow maps and have no reach of their own for a phone's kind of shadow, so without this nothing throws one. */
+	static void SunShadows(float Metres)
+	{
+		USoftSpots::bReal = Metres > 0.f;
+		// The surfers near the car throw real ones too. Those behind them, whose model is too simple for that, stand on a spot.
+		FSpeedLab::bStandInCrowdBlobs = true;
+		const bool bShort = Metres < 50.f; // only the car and what is right around it
+		USoftSpots::CrowdFrom = Metres <= 0.f ? 0 : bShort ? 2 : 3;
+		if (bShort) FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("wb.CrowdShadowLod"), TEXT("2"));
+		else FSharedSettings::Drop(FSharedSettings::EOwner::Phone, TEXT("wb.CrowdShadowLod"));
+		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
+		UWorld* World = View ? View->GetWorld() : nullptr;
+		if (!World) return;
+		for (TActorIterator<ADirectionalLight> It(World); It; ++It)
+			if (UDirectionalLightComponent* Sun = Cast<UDirectionalLightComponent>(It->GetLightComponent()); Sun && Sun->CastShadows)
+			{
+				if (Sun->DynamicShadowDistanceMovableLight != Metres * 100.f) Sun->SetDynamicShadowDistanceMovableLight(Metres * 100.f);
+				// A fine one around the car and a wider one behind it. Warm phones get by with one.
+				Sun->SetDynamicShadowCascades(Metres > 70.f ? 2 : 1);
+				Sun->SetCascadeDistributionExponent(2.f);
+				Sun->SetCascadeTransitionFraction(0.2f);
+				Sun->SetShadowDistanceFadeoutFraction(0.2f); // no hard line where they end
+			}
+	}
+
 	/** White and blue cost the most on this kind of screen, so the brightest parts of the world are a little calmer. Signs stay as they are. */
 	static void Softer()
 	{
@@ -150,6 +178,7 @@ namespace PhoneHeatLocal
 		const bool bEarly = Drove >= P::EarlyAfter && Step < 2;
 		const float Size = bEarly ? FMath::Max(S.Dots - P::EarlyDots, P::Steps[2].Dots) : S.Dots;
 		FViewCull::MaxGlobalPuffs = bEarly ? S.Specks * 2 / 3 : S.Specks;
+		SunShadows(S.Shadows);
 		bIdle = Idles();
 		// Decided for everybody: Best picture always makes 60 and Cool always 40. Balanced makes 60 until the phone is warm.
 		// With Low Power Mode the screen itself only makes 60, and 40 would stutter there.
@@ -192,8 +221,9 @@ namespace PhoneHeatLocal
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneEarly="), FPhoneHeat::EarlyAfter);
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
+		FFirstLook::MostSeconds = 4.f; // a phone reads them more slowly, and the ground and the signs were still blurred when the round began
+		USoftSpots::CrowdDark = 0.85f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
-		FSpeedLab::bStandInCrowdBlobs = true; // surfers throw no real shadow here, so a soft spot keeps them on the ground, all of them in one order to draw
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
 		Step = Wanted();
 		FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneHeat"), 0.25f, &Look);
@@ -219,12 +249,14 @@ namespace PhoneHeatLocal
 			H::FStep* S = &H::Steps[i];
 			P.Number(*FString::Printf(TEXT("%s: size of the picture"), S->Name), TEXT("%"), FName(*FString::Printf(TEXT("Heat%sDots"), Short[i])), 2.5, 30, 100, 1, [S] { return S->Dots; }, [S](double V) { S->Dots = float(V); });
 			P.Number(*FString::Printf(TEXT("%s: most specks of foam and dust"), S->Name), TEXT(""), FName(*FString::Printf(TEXT("Heat%sSpecks"), Short[i])), 30, 30, 600, 0, [S] { return S->Specks; }, [S](double V) { S->Specks = FMath::RoundToInt(V); });
+			P.Number(*FString::Printf(TEXT("%s: how far real shadows reach"), S->Name), TEXT("m"), FName(*FString::Printf(TEXT("Heat%sShadows"), Short[i])), 10, 0, 200, 0, [S] { return S->Shadows; }, [S](double V) { S->Shadows = float(V); });
 			P.Number(*FString::Printf(TEXT("%s: most surfers"), S->Name), TEXT(""), FName(*FString::Printf(TEXT("Heat%sSurfers"), Short[i])), 50, 100, 600, 0, [S] { return S->Surfers; }, [S](double V) { S->Surfers = FMath::RoundToInt(V); });
 		}
 		const auto Share = [&P](const TCHAR* Text, FName Key, float& Value, double Low, double High) { P.Number(Text, TEXT("%"), Key, 5, Low, High, 0, [&Value] { return Value * 100.0; }, [&Value](double V) { Value = float(V / 100.0); }); };
 		Share(TEXT("Weapons may cover this much, compared with the PC"), "PhoneCalm", H::Calm, 30, 100);
-		P.Switch(TEXT("Soft spots under the car and the rivals"), "PhoneCarSpots", [] { return USoftSpots::bCars; }, [](bool b) { USoftSpots::bCars = b; });
+		P.Switch(TEXT("One soft spot under the car and each rival when there are no real shadows"), "PhoneCarSpots", [] { return USoftSpots::bCars; }, [](bool b) { USoftSpots::bCars = b; });
 		Share(TEXT("How dark the spot right under them is"), "PhoneCarUnder", USoftSpots::Under, 0, 90);
+		Share(TEXT("How dark the spots under surfers far away are"), "PhoneCrowdSpots", USoftSpots::CrowdDark, 0, 100);
 		Share(TEXT("Surfers look this big"), "PhoneSurfers", FPhoneLook::Surfers, 80, 160);
 		Share(TEXT("Bosses look this big"), "PhoneBosses", FPhoneLook::Bosses, 80, 150);
 		Share(TEXT("Chests and XP stars look this big"), "PhoneLoot", FPhoneLook::Loot, 80, 200);
