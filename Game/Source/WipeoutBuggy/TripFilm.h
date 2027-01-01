@@ -15,6 +15,7 @@ class ARoadTrip;
  * -TripWhole=<folder>: a whole trip from the first second to the finish or the last bit of health, by the same driver and with nothing changed. A picture every -WholeEvery=30 seconds and of every boss,
  * and a line in the log every ten seconds with who is there and what a frame costs. Only the pictures are drawn, so that it takes about as long as the trip. -WholeHeals keeps the car alive, to see the end.
  * -TripPlaces=<folder>: one picture of every kind of small place.
+ * -TripShows=<folder>: every land with a crowd, its own events as they arrive, and the gates to two other lands. -ShowsOf=Ski takes only one land.
  */
 class FTripFilm
 {
@@ -58,5 +59,9 @@ private:
 	// ---- -TripPlaces
 	int32 Sight = INDEX_NONE;
 	FString PlacesOf;
+	// ---- -TripShows
+	int32 Act = INDEX_NONE, ActShots = 0;
+	float ActTime = 0.f;
+	void Acts(ARoadTrip& Trip, float Dt);
 	void Places(ARoadTrip& Trip);
 };

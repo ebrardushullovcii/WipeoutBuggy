@@ -149,6 +149,7 @@ void ARoadTrip::BeginPlay()
 	SavedTrip->TryGetNumberField(TEXT("Postcards"), Collected);
 	SavedTrip->TryGetNumberField(TEXT("Best"), Record);
 	Foes.Start(*this);
+	Shows.Start(*this);
 	Meta.Start(*this);
 	Test = FTripTest::Begin(*this);
 	Walk = FTripWalk::Begin(*this);
@@ -226,6 +227,7 @@ void ARoadTrip::Tick(float Dt)
 	Weapons->Draw(Safe);
 	Thrower->Draw(Safe);
 	Meta.Money.Draw(*this);
+	Shows.Draw(*this, Dt);
 	MomentDraw();
 	Effects->Draw();
 	Sounds->Follow(Safe);
@@ -263,6 +265,8 @@ void ARoadTrip::TravelStep(float Dt)
 	MomentStep(Dt);
 	Hunt(Dt);
 	Foes.Step(*this, Dt);
+	Shows.Step(*this, Dt);
+	Exits.Step(*this, Dt);
 	Meta.Step(*this, Dt);
 	const float Think = Beat.Take(Dt);
 	if (Think > 0.f)

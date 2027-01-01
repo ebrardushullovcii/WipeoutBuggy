@@ -32,6 +32,29 @@ int TestFoes(const std::string& Repo)
 	const auto Name = [](FName N) { return ToUtf8(*N.ToString()); };
 	Drive(5.f);
 	for (const FName Each : FTripFoes::Events()) { const bool bKnown = Foes.Event(*T, Each); Say(bKnown && Drive(6.f), "event " + Name(Each)); }
+	// Every land's own events: each comes, hits somebody of a crowd in its way, and is gone again. Then the gates: both can be driven through, and only one counts.
+	TripSettings::ShowEvery = 0.f;
+	for (const FTripShow& Show : T->Shows.All())
+	{
+		const int32 Was = T->Shows.Hits;
+		const bool bCame = T->Shows.Begin(*T, Show.Name) && Drive(Show.Warning + Show.Long / FMath::Max(Show.Speed, 30.f) + 1.f);
+		bool bGone = bCame;
+		for (int32 i = 0; i < 20 && T->Shows.IsOn(); ++i) bGone = Drive(1.f);
+		Say(bCame && bGone && !T->Shows.IsOn() && T->Shows.Hits > Was, "land event " + Name(Show.Name) + ", hit " + std::to_string(T->Shows.Hits - Was));
+	}
+	TripSettings::ShowEvery = 55.f;
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		T->Exits.Open(*T, 3 + Side, 5 + Side);
+		Drive(1.5f);
+		const FVector Gate = T->Exits.Where(Side), Way = (Gate - T->Car()->GetActorLocation()).GetSafeNormal2D();
+		const bool bEarly = T->Exits.Taken() >= 0;
+		T->Car()->PlaceAt(FVector(Gate.X - Way.X * 2500., Gate.Y - Way.Y * 2500., T->FloorAt(FVector2f(float(Gate.X - Way.X * 2500.), float(Gate.Y - Way.Y * 2500.))) + 145.), Way);
+		for (int32 i = 0; i < 300 && T->Exits.Taken() < 0; ++i) { T->Car()->AutoInput = FBuggyInput(); T->Car()->AutoInput.Throttle = 1.f; T->HealCar(T->CarMax()); W->Step(1.f / 60.f); }
+		Say(!bEarly && T->Exits.Taken() == Side, Side ? "right gate" : "left gate");
+		T->Exits.Close();
+		Say(!T->Exits.IsOpen() && T->Exits.Taken() == -1, "gates gone");
+	}
 	for (int32 i = 1; i < int32(ETripTwist::Num); ++i) { Foes.SendElite(*T, ETripTwist(i)); Say(Drive(6.f), "elite " + ToUtf8(FTripFoes::TwistName(ETripTwist(i)))); }
 	for (int32 i = 0; i < Foes.Minutes.Num(); ++i)
 	{

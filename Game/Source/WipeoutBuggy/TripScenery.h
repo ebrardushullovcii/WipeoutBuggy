@@ -16,7 +16,9 @@ struct FLandModel
 		/** Small ones in close rows. */
 		Field,
 		/** Grass and flowers in little groups. They only bend. */
-		Tuft
+		Tuft,
+		/** As tall as a skyscraper, one or two in every view: you always know where you are and how far you have come. */
+		Giant
 	};
 	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road };
 	FName Name, Prize;
@@ -76,6 +78,9 @@ public:
 	void OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) const;
 	/** The sight of a patch, or false where a zone has none. */
 	bool Sight(FIntPoint Patch, FLandThing& Out) const;
+	/** The giant of a square of GiantStep metres. They stand where four patches meet, beside the roads. */
+	bool Giant(FIntPoint Cell, FLandThing& Out) const;
+	static constexpr double GiantStep = FEndlessLand::ZoneSize * 2.;
 	/** How far away its reward starts, in cm. */
 	float YardOf(const FLandModel& M) const { return (FMath::Max(M.Solid, 10.f) + 17.f) * 100.f; }
 
@@ -85,5 +90,5 @@ private:
 	TArray<FLandModel> All;
 	TArray<FLandPlace> Sets;
 	/** The models of each zone, by kind. */
-	TArray<TArray<int32>> Of[5];
+	TArray<TArray<int32>> Of[6];
 };

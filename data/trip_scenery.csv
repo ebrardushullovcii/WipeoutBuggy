@@ -23,6 +23,22 @@ Radar,Airport,the Radar,Sight,Maps/Airport/Meshes/Radar_float,1.4,1,6,50,0,Any,B
 Snowman,Ski,the Snowman,Sight,Maps/Ski/Meshes/Snowman_body+Snowman_things+Snowman_head_float^34,1.2,8,14,45,0,Any,Chest,0
 GrandHotel,Ski,the Grand Hotel,Sight,Maps/Ski/Meshes/Hotel_front+Hotel_front_lamps,1,5,19,40,0,Any,Repair,0
 Church,Ski,the Church,Sight,Maps/Ski/Meshes/Church+Church_windows,1.6,1,12,40,0,Any,Stars,0
+GiantDuck,Coast,,Giant,Maps/Redwater/Meshes/Rubber_duck,11,6,42,90,0,Any,,0
+GiantPalm,Coast,,Giant,Plants/Palm_02_LOD0,13,3,9,120,0,Any,,0
+GiantCheese,Moon,,Giant,Maps/Moon/Meshes/Cheese_peak_3,2.6,12,58,200,0,Any,,0
+GiantFishbowl,Moon,,Giant,Maps/Moon/Meshes/Goldfish_throne,3.6,4,48,180,0,Any,,0
+GiantButte,Redwater,,Giant,Maps/Redwater/Meshes/Red_butte_2,2.3,12,60,220,0,Any,,0
+GiantRock,Redwater,,Giant,Maps/Redwater/Meshes/Red_rock_balanced_2,13,6,40,160,0,Any,,0
+GiantRuler,Dam,,Giant,Maps/Dam/Meshes/Lake_Gauge+Lake_Gauge_Duck^17,8,8,17,180,0,Any,,0
+GiantDamDuck,Dam,,Giant,Maps/Redwater/Meshes/Rubber_duck,11,8,42,90,0,Any,,0
+GiantWreck,Ship,,Giant,Maps/Ship/Meshes/Wreck_1,1.3,6,48,180,0,Any,,0
+GiantFunnel,Ship,,Giant,Maps/Ship/Meshes/Funnel_and_cap,2.8,4,46,190,0,Any,,0
+GiantScarecrow,Corn,,Giant,Maps/Corn/Meshes/Scarecrow,5.5,8,9,190,0,Any,,0
+GiantUfo,Corn,,Giant,Maps/Corn/Meshes/UFO+UFO_light,5,-4,0,0,0,Any,,0
+GiantTower,Airport,,Giant,Maps/Airport/Meshes/Tower_foot_float+Tower_top_float+Control_tower,5,4,26,180,0,Any,,0
+GiantRadar,Airport,,Giant,Maps/Airport/Meshes/Radar_float,4.5,3,20,190,0,Any,,0
+GiantSnowman,Ski,,Giant,Maps/Ski/Meshes/Snowman_body+Snowman_things+Snowman_head_float^34,4.5,20,52,180,0,Any,,0
+GiantHotel,Ski,,Giant,Maps/Ski/Meshes/Hotel_front+Hotel_front_lamps,3.4,14,64,140,0,Any,,0
 BeachHouse,Coast,,Big,Map/Town_house_0,1,.5,7.5,9,.08,Any,,0
 Palm0,Coast,,Small,Plants/Palm_00_LOD0,1.15,.2,0,0,3,Dry,,0.7
 Palm1,Coast,,Small,Plants/Palm_02_LOD0,1.15,.2,0,0,2,Dry,,0.7
@@ -54,7 +70,7 @@ Buffet,Ship,,Small,Maps/Ship/Meshes/Drum_Buffet,1.2,.1,0,0,2,Any,,0
 Lounger,Ship,,Small,Maps/Ship/Meshes/Drum_Lounger_a,1.5,.1,0,0,6,Any,,0
 Farm,Corn,,Big,Maps/Corn/Meshes/Farm_0+Farm_0_windows,1.1,1.5,8,14,.2,Lane,,0
 WindPump,Corn,,Big,Maps/Corn/Meshes/Wind_pump,1.4,1,2.5,20,.25,Lane,,0
-Corn,Corn,,Field,Maps/Corn/Plants/Corn_LOD0,1.45,.1,0,0,0,Field,,0
+Corn,Corn,,Field,Maps/Corn/Plants/Corn_LOD0,.72,.1,0,0,0,Field,,0
 Sunflower,Corn,,Small,Maps/Corn/Plants/Sunflower_00_LOD0,1.4,.1,0,0,10,Lane,,0
 Bale,Corn,,Small,Maps/Corn/Meshes/Drum_grumpy_bale,1.5,.1,0,0,2,Lane,,0
 Pumpkin,Corn,,Small,Maps/Corn/Plants/Pumpkin_01_LOD0,1.6,.1,0,0,4,Lane,,0

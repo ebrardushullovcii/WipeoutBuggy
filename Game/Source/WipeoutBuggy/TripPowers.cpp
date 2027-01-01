@@ -12,12 +12,23 @@ void ARoadTrip::Visit(int32 Zone)
 	// Every move is new land, also the second time in the same kind, and the same trip always finds the same.
 	Land = MakeShared<FEndlessLand>(RoundSeed * 31 + ++Moves, Land->AllZones(), Zone);
 	Ground->Change(Land);
+	Exits.Close();
+	Shows.NewLand();
 	const FTransform To = Land->Start();
 	Buggy->PlaceAt(To.GetLocation(), To.GetRotation().GetForwardVector());
 	// Patches have the same numbers in every land.
 	DoneStops.Reset();
 	StopPatch = FIntPoint(MAX_int32, MAX_int32);
 	StopHeld = 0.f;
+}
+
+void ARoadTrip::OpenExits()
+{
+	const int32 Many = Land->AllZones().Num();
+	int32 To[2] = { (ZoneIndex + 1) % Many, (ZoneIndex + 2) % Many }, Found = 0;
+	for (int32 i = 1; i < Many && Found < 2; ++i) if (const int32 Z = (Land->MainLand() + i * 3) % Many; Z != Land->MainLand() && !(SeenZones & (1 << Z))) To[Found++] = Z;
+	if (To[0] == To[1]) To[1] = (To[0] + 1) % Many;
+	Exits.Open(*this, To[0], To[1]);
 }
 
 FString ARoadTrip::StopLabel(int32 Zone) const

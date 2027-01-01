@@ -40,6 +40,15 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		FTripTips::bOn = false;
 		return Film;
 	}
+	if (FParse::Value(Line, TEXT("TripShows="), Film->Folder))
+	{
+		Film->Act = 0;
+		FParse::Value(Line, TEXT("ShowsOf="), Film->PlacesOf);
+		FTripTips::bOn = false;
+		TripSettings::ShowEvery = 0.f;
+		TripSettings::BossPeriod = 1e6f;
+		return Film;
+	}
 	if (!FParse::Value(Line, TEXT("TripFilm="), Path)) return {};
 	FTripFilm* Me = &Film.Get();
 	ARoadTrip* T = &Trip;
@@ -132,7 +141,7 @@ void FTripFilm::Cards(ARoadTrip& Trip, float Dt)
 void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 {
 	if (bDone) return;
-	if (!Folder.IsEmpty()) { if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
+	if (!Folder.IsEmpty()) { if (Act >= 0) Acts(Trip, Dt); else if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
 	// The film runs on in slow motion and behind the cards, so it has a clock of its own.
 	const float Real = FApp::GetDeltaTime();
 	Sign::FilmTime = Clock += Real;
@@ -191,6 +200,52 @@ void FTripFilm::Places(ARoadTrip& Trip)
 	}
 	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), true, false);
 	if (Warmed > 16) { Warmed = 0; ++Sight; }
+}
+
+/** Ten seconds of every land until the crowd is there, then its events one after another with the driver going on, and the gates at the end. */
+void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
+{
+	Trip.HealCar(Trip.CarMax());
+	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
+	const auto& Lands = Trip.Land->AllZones();
+	while (Lands.IsValidIndex(Act) && !PlacesOf.IsEmpty() && Lands[Act].Name != FName(*PlacesOf)) ++Act;
+	if (!Lands.IsValidIndex(Act)) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
+	TArray<const FTripShow*> Own;
+	for (const FTripShow& S : Trip.Shows.All()) if (S.Land == Lands[Act].Name) Own.Add(&S);
+	const auto Shoot = [&](const FString& What) { FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%d-%s-%s.png"), Act, *Lands[Act].Name.ToString(), *What), true, false); };
+	if (ActShots == 0) { Trip.Visit(Act); ActTime = 0.f; ActShots = 1; Driver = FTripDriver(); return; }
+	const float Was = ActTime;
+	ActTime += Dt;
+	Driver.Drive(Trip, Dt);
+	bool bSoon = false;
+	const auto Due = [&](float Seconds) { bSoon |= ActTime > Seconds - .6f && ActTime < Seconds + .15f; return Was < Seconds && ActTime >= Seconds; };
+	if (Due(1.f)) Shoot(TEXT("a-start"));
+	if (Due(9.f)) Shoot(TEXT("b-crowd"));
+	for (int32 i = 0; i < Own.Num(); ++i)
+	{
+		// While the ground warns, as it gets close, and right after.
+		const float Begin = 10.f + i * 13.f, Meets = Own[i]->Kind == FTripShow::EKind::Roll || Own[i]->Kind == FTripShow::EKind::Solid ? Own[i]->Long * .42f / Own[i]->Speed : 0.f;
+		if (Due(Begin)) Trip.Shows.Begin(Trip, Own[i]->Name);
+		if (Due(Begin + Own[i]->Warning * .8f)) Shoot(FString::Printf(TEXT("c%d-%s-1"), i, *Own[i]->Name.ToString()));
+		if (Due(Begin + Own[i]->Warning + FMath::Max(Meets - 2.2f, .25f))) Shoot(FString::Printf(TEXT("c%d-%s-2"), i, *Own[i]->Name.ToString()));
+		if (Due(Begin + Own[i]->Warning + FMath::Max(Meets - .9f, .6f))) Shoot(FString::Printf(TEXT("c%d-%s-3"), i, *Own[i]->Name.ToString()));
+	}
+	const float Gates = 10.f + Own.Num() * 13.f;
+	if (Due(Gates)) Trip.Exits.Open(Trip, (Act + 1) % Lands.Num(), (Act + 4) % Lands.Num(), TEXT("SHARK RIDER"), TEXT("LORD THERMIDOR"));
+	if (ActTime > Gates)
+	{
+		// Straight at the left one, which the camera shows with the other beside it.
+		const FVector To = Trip.Car()->GetActorTransform().InverseTransformVectorNoScale(Trip.Exits.Where(0) - Trip.Car()->GetActorLocation());
+		Trip.Car()->AutoInput = FBuggyInput();
+		Trip.Car()->AutoInput.Throttle = 1.f;
+		Trip.Car()->AutoInput.Steer = FMath::Clamp(float(FMath::Atan2(To.Y, To.X)) * 2.f, -1.f, 1.f);
+		Trip.Car()->LatchAutoInput();
+	}
+	if (Due(Gates + 1.6f)) Shoot(TEXT("d-gates-1"));
+	if (Due(Gates + 3.2f)) Shoot(TEXT("d-gates-2"));
+	if (Due(Gates + 5.f)) Shoot(TEXT("d-gates-3"));
+	if (ActTime > Gates + 5.5f) { ++Act; ActShots = 0; }
+	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
 }
 
 void FTripFilm::Whole(ARoadTrip& Trip, float Dt)

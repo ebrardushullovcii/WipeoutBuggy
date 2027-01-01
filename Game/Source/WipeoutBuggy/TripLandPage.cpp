@@ -43,6 +43,26 @@ namespace
 			[] { return GroundDetail; }, [](double V) { GroundDetail = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Airport belts run at"), TEXT("m/s"), "TripBelts", 1, -30, 30, 0,
 			[] { return Belts; }, [](double V) { Belts = float(V); }).Starts(9).EveryCar();
+		P.Number(TEXT("The land's own events, like an avalanche, every"), TEXT("s"), "TripShows", 5, 0, 300, 0,
+			[] { return ShowEvery; }, [](double V) { ShowEvery = float(V); }).Starts(55).EveryCar();
+		P.Number(TEXT("They hit the crowd"), TEXT("x"), "TripShowCrowd", .1, 0, 5, 1,
+			[] { return ShowCrowd; }, [](double V) { ShowCrowd = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("They hit the car"), TEXT("x"), "TripShowCar", .1, 0, 5, 1,
+			[] { return ShowCar; }, [](double V) { ShowCar = float(V); }).Starts(1).EveryCar();
+		static const TPair<const TCHAR*, const TCHAR*> Shows[] = { { TEXT("TidalWave"), TEXT("Now: tidal wave") }, { TEXT("CheeseRain"), TEXT("Now: popcorn from space") }, { TEXT("WhyLever"), TEXT("Now: everybody floats") },
+			{ TEXT("FlashFlood"), TEXT("Now: flash flood") }, { TEXT("Geysers"), TEXT("Now: geysers") }, { TEXT("DuckFlood"), TEXT("Now: the sluice and its ducks") }, { TEXT("IceCube"), TEXT("Now: the ice cube") },
+			{ TEXT("Combine"), TEXT("Now: the combine") }, { TEXT("Flight9"), TEXT("Now: Flight 9 lands") }, { TEXT("Avalanche"), TEXT("Now: avalanche") }, { TEXT("SnowHead"), TEXT("Now: the snowman's head") } };
+		for (const auto& Show : Shows)
+		{
+			const FName Which(Show.Key);
+			P.Action(Show.Value, [Me, Which] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->Shows.Begin(*R, Which); });
+		}
+		P.Action(TEXT("Open the two gates to other lands"), [Me]
+		{
+			ARoadTrip* R = ARoadTrip::In(Me->World());
+			if (!R) return;
+			if (R->Exits.IsOpen()) R->Exits.Close(); else R->OpenExits();
+		}, [Me] { const ARoadTrip* R = ARoadTrip::In(Me->World()); return FString(R && R->Exits.IsOpen() ? TEXT("Open") : TEXT("Closed")); }).Live();
 		P.Switch(TEXT("Big sights give a prize"), "TripSights",
 			[] { return bSights; }, [](bool b) { bSights = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Stay at a sight for its prize"), TEXT("s"), "TripHold", .5, 0, 20, 1,

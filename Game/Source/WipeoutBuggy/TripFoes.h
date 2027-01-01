@@ -29,6 +29,8 @@ struct FTripDanger
 	FName By;
 	int32 Owner = 0;
 	bool bDone = false;
+	/** Only throws the car up. It shows in another color, and nobody has to run from it. */
+	bool bToy = false;
 	/** 0 when it shows up, 1 when it hits. */
 	float Share(double Clock) const { return FMath::Clamp(float((Clock - Born) / FMath::Max(Lands - Born, .01)), 0.f, 1.f); }
 	/** Where a front is by now, in cm from At. */
@@ -145,6 +147,7 @@ struct FTripFoes
 	/** What is left of a big hit. All of them together take about a third of the car within 14 seconds at most, so nobody loses a full car to one boss who stands on it. */
 	float Spare(const ARoadTrip& Trip, float Damage);
 private:
+	friend class FTripShows;
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
 	TArray<FTripBoss> Alive;
