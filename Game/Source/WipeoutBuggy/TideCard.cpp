@@ -148,7 +148,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		const float Pic = bSlim ? Wide-34 : Wide*.36f;
 		P.Standing(bHero ? FString(UTF8_TO_TCHAR(Tide::Cast[Type-Tide::Kinds].Art)) : Art(Type),At+FVector2f(bSlim ? 17 : 5,bSlim ? -12 : 2),{Pic,bSlim ? 84.f : 110.f},bAllowed ? FLinearColor::White : FLinearColor(.25f,.27f,.33f));
 		const float X = bSlim ? 9 : Pic+9, Room = bSlim ? Wide-18 : Wide-X-14;
-		Fitted(P,Called(Type),At+FVector2f(bSlim ? Wide*.5f : X,bSlim ? 65 : 15),Room*.96f,bSlim ? EFont::ExtraBold : EFont::Sign,bSlim ? 23 : 22,C,bSlim ? EAlign::Center : EAlign::Left);
+		Fitted(P,Called(Type),At+FVector2f(bSlim ? Wide*.5f : X,bSlim ? 67 : 15),Room*.96f,bSlim ? EFont::ExtraBold : EFont::Sign,bSlim ? 20 : 22,C,bSlim ? EAlign::Center : EAlign::Left);
 		const FString Cost = !bKnown ? FString::Printf(TEXT("Win %d more"),Type-Tide::Kinds-2-Wins()) : bHero ? FString(bHere ? TEXT("Drives today") : Game.Wave ? TEXT("Next game") : TEXT("Free")) : !bAllowed ? FString(TEXT("Day off")) :
 			Can || Game.Crowded() ? FString::Printf(TEXT("%d XP"),Price(Type)) : FString::Printf(TEXT("%d more"),Price(Type)-Game.Coins-Game.Credit());
 		P.Fill(At+FVector2f(X,bSlim ? 91 : 45),{Room,bSlim ? 23.f : 29.f},Can ? Mustard : Ink,7);

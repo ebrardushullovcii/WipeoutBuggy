@@ -559,7 +559,9 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("arrivals"), 240.f, [this, Board] { if (auto* D = Board()) { D->Cursor = D->Good; D->Game.Build(Tide::Cannon, D->Good); D->Tool = -1; D->Launch(*Menu); } }, Says(1), true, true },
 				{ TEXT("choose"), 240.f, [Board] { if (auto* D = Board()) { D->Game.Pack.clear(); D->Game.State = Tide::Phase::Ready; D->Game.Coins = 200; D->Learned |= 2; D->Lesson = -1; D->Breath = 0; D->Toast = 0; } }, Says(2), true, true },
 				{ TEXT("better"), 240.f, [Board] { if (auto* D = Board()) D->Selected = 0; }, Says(3), true, true },
-				{ TEXT("driver"), 240.f, [Board] { if (auto* D = Board()) { D->Selected = -1; D->Learned |= 12; D->Lesson = -1; D->Game.Hire(0, D->Game.Door()); D->Game.Skip(3); D->Game.Send(); D->Game.Advance(8); D->Breath = 0; D->Toast = 0; } }, Says(4), true, true }
+				{ TEXT("driver"), 240.f, [Board] { if (auto* D = Board()) { D->Selected = -1; D->Learned |= 12; D->Lesson = -1; D->Game.Hire(0, D->Game.Door()); D->Game.Skip(3); D->Game.Send(); D->Game.Advance(8); D->Breath = 0; D->Toast = 0; } },
+					// A car that has already run over a few of them shows that the lesson is known.
+					[Board] { return Board() && (Board()->Lesson == 4 || Board()->Learned >> 4 & 1); }, true, true }
 			};
 			return;
 		}
