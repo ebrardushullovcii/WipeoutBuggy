@@ -204,14 +204,14 @@ namespace TideGround
 	FTheme KingsStage()
 	{
 		FTheme T = Coast(); T.Starts = .8f; T.Mood = Gala; // his party starts when the sun goes down
-		T.LawnA = 0x3f4a86; T.LawnB = 0x6a78b8; T.Shade = 0x33306e; T.TrailA = 0xb8323a; T.TrailB = 0xdc5a4c; T.MudA = 0xe0a83a; T.MudB = 0xf6d070; T.SandA = 0xe8b898; T.SandB = 0xf8d4b4; T.RockA = 0x3e3468; T.RockB = 0x8a70b8;
+		T.LawnA = 0x8a80c0; T.LawnB = 0xc8acdc; T.Shade = 0x6a66a8; T.TrailA = 0x94404e; T.TrailB = 0xb8606a; T.MudA = 0xc89a5a; T.MudB = 0xe8c68a; T.SandA = 0xe8b898; T.SandB = 0xf8d4b4; T.RockA = 0x3e3468; T.RockB = 0x8a70b8;
 		T.Trees = { { TEXT("Plants/Palm_##_LOD0"), 5, .9f, 1.25f, 12 }, { TEXT("Maps/Airport/Plants/Blossom_##_LOD0"), 3, .8f, 1.1f, 10 } };
 		T.Bushes = { { TEXT("Maps/Airport/Plants/Azalea_##_LOD0"), 3, .9f, 1.5f, 8 }, { TEXT("Plants/Heliconia_##_LOD0"), 6, 1.1f, 1.9f, 10 } };
 		T.Flowers = { { TEXT("Maps/Airport/Plants/Tulip_##_LOD0"), 6, 1.3f, 2.f, 3 } };
 		T.Homes = {};
 		// The throne looks down on the stage, and the road goes right past the front row.
-		T.Marks = { { { MOON("Goldfish_throne") }, { 740, 120 }, 0, .46f, 60, 9 }, { { TEXT("Props/CongaStage") }, { 745, 268 }, 180, 3.2f, 20, 13 },
-			{ { TEXT("Props/SpeakerTower_A") }, { 600, 225 }, 165, 1.9f, 20, 6 }, { { TEXT("Props/SpeakerTower_B") }, { 893, 205 }, 195, 1.9f, 20, 6 }, { { TEXT("Props/SpeakerTower_A") }, { 640, 160 }, 170, 2.3f, 20, 6 }, { { TEXT("Props/SpeakerTower_B") }, { 845, 140 }, 190, 2.3f, 20, 6 },
+		T.Marks = { { { TEXT("Props/CongaStage") }, { 745, 232 }, 180, 3.6f, 20, 15 }, { { MOON("Goldfish_throne") }, { 745, 222 }, 0, .3f, -335, 6 },
+			{ { TEXT("Props/SpeakerTower_A") }, { 612, 215 }, 165, 1.8f, 20, 6 }, { { TEXT("Props/SpeakerTower_B") }, { 872, 196 }, 195, 1.8f, 20, 6 }, { { TEXT("Props/SpeakerTower_A") }, { 655, 165 }, 170, 2.1f, 20, 6 }, { { TEXT("Props/SpeakerTower_B") }, { 832, 155 }, 190, 2.1f, 20, 6 },
 			{ { TEXT("Props/GoldCrown") }, { 1000, 690 }, 180, 2.4f, 10, 6 }, { { TEXT("Props/GoldCrown") }, { 470, 660 }, 180, 2.4f, 10, 6 },
 			{ { TEXT("Props/Fin_KingsBoard") }, { 1290, 330 }, 200, 1.5f, -150, 6 }, { { TEXT("Props/Fin_KingsBoard") }, { 200, 330 }, 160, 1.5f, -150, 6 },
 			{ { TEXT("Props/Fin_King3") }, { 1555, 470 }, 210, 1.25f, 120, 14, EWhere::Water }, { { TEXT("Props/Fin_King3") }, { -70, 470 }, 150, 1.25f, 120, 14, EWhere::Water } };
