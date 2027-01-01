@@ -110,7 +110,7 @@ bool FTripShows::Begin(ARoadTrip& Trip, FName Which)
 		D.Kind = FTripDanger::EKind::Lane; D.At = L.At; D.Way = L.Way; D.Length = Far; D.Radius = S.Half * 100.f; D.By = S.Name;
 		D.Born = Clock; D.Lands = L.Lands; D.Ends = L.Lands + .8;
 		if (S.Name == "DuckFlood") for (int32 i = 0; i < 3; ++i) L.Models.Add(Model(Trip, TEXT("Redwater/Meshes/Rubber_duck")));
-		else if (S.Name == "Flight9") L.Models.Add(Model(Trip, TEXT("Airport/Meshes/Flight_9_float")));
+		else if (S.Name == "Flight9") L.Models.Add(Model(Trip, TEXT("Airport/Meshes/Whole_plane_1_float")));
 		else if (S.Name == "SnowHead") L.Models.Add(Model(Trip, TEXT("Ski/Meshes/Snowman_head_float")));
 	}
 	else for (int32 i = 0; i < S.Count; ++i)
@@ -376,7 +376,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 			const float Early = FMath::Min(float(Clock - L.Lands), 0.f) * S.Speed * 100.f, Gone = L.Gone + Early, High = FMath::Max(0.f, 1.f - Gone / (Far * .3f));
 			const FVector2f P = L.At + L.Way * Gone;
 			const float Out = Ease((Far - L.Gone) / 2500.f);
-			C->SetWorldTransform(FTransform(FRotator(7.f * FMath::Min(High, 1.f), Yaw, 2.f * FMath::Sin(T * 1.7f) * FMath::Min(High, 1.f)), OnGround(P, 3600.f * High * High), FVector(FMath::Max(Out * Ease(L.Room), .02f))));
+			C->SetWorldTransform(FTransform(FRotator(7.f * FMath::Min(High, 1.f), Yaw, 2.f * FMath::Sin(T * 1.7f) * FMath::Min(High, 1.f)), OnGround(P, 3600.f * High * High), FVector(1.25f * FMath::Max(Out * Ease(L.Room), .02f))));
 			C->SetVisibility(true);
 			if (bPuff && High <= .05f) for (int32 i = 0; i < 6; ++i) Fx.Puff(OnGround(P - L.Way * 700.f + Side * Dice.FRandRange(-500.f, 500.f), 60.f), 360.f, Dust, .7f, .5f, 0.f, FVector(0, 0, 260));
 		}
