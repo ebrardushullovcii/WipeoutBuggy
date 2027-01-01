@@ -134,9 +134,16 @@ namespace PhoneHeatLocal
 		return Who ? Cast<ABuggyPawn>(Who->GetPawn()) : nullptr;
 	}
 
+	/** In a race: how far they reach, how much of that gets the fine map, and how far they may be moved (Unreal's own is 10). */
+	static float RaceReach = 80.f, RaceFine = 16.f, RaceBias = 5.f;
+
 	/** The maps' suns are made for the PC's virtual shadow maps and have no reach of their own for a phone's kind of shadow, so without this nothing throws one. */
 	static void SunShadows(float Metres)
 	{
+		// The coarser a shadow map, the further Unreal moves the shadow away from what throws it. In the wide view of a boost that was half a metre, more than there is under the car, so its shadow went away.
+		const bool bRace = FPhoneDetail::bRaces && Metres > 0.f;
+		if (bRace) { Metres = FMath::Min(Metres, RaceReach); FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.Shadow.CSMDepthBias"), FString::SanitizeFloat(RaceBias)); }
+		else FSharedSettings::Drop(FSharedSettings::EOwner::Phone, TEXT("r.Shadow.CSMDepthBias"));
 		USoftSpots::bReal = Metres > 0.f;
 		// The surfers near the car throw real ones too. Those behind them, whose model is too simple for that, stand on a spot.
 		FSpeedLab::bStandInCrowdBlobs = true;
@@ -151,9 +158,9 @@ namespace PhoneHeatLocal
 			if (UDirectionalLightComponent* Sun = Cast<UDirectionalLightComponent>(It->GetLightComponent()); Sun && Sun->CastShadows)
 			{
 				if (Sun->DynamicShadowDistanceMovableLight != Metres * 100.f) Sun->SetDynamicShadowDistanceMovableLight(Metres * 100.f);
-				// A fine one around the car and a wider one behind it. Warm phones get by with one.
-				Sun->SetDynamicShadowCascades(Metres > 70.f ? 2 : 1);
-				Sun->SetCascadeDistributionExponent(2.f);
+				// A fine one around the car and a wider one behind it. Warm phones get by with one, but not in a race: a boost opens the view so wide that one map for all of it has no room left for the car.
+				Sun->SetDynamicShadowCascades(bRace || Metres > 70.f ? 2 : 1);
+				Sun->SetCascadeDistributionExponent(bRace ? FMath::Max(Metres / RaceFine - 1.f, 1.f) : 2.f);
 				Sun->SetCascadeTransitionFraction(0.2f);
 				Sun->SetShadowDistanceFadeoutFraction(0.2f); // no hard line where they end
 			}
@@ -205,8 +212,8 @@ namespace PhoneHeatLocal
 		const float Size = bEarly ? FMath::Max(Mine - P::EarlyDots, FMath::Min(Mine, P::Steps[2].Dots)) : Mine;
 		const int32 Specks = FMath::Min(S.Specks, FPhonePicture::Specks());
 		FViewCull::MaxGlobalPuffs = bEarly ? Specks * 2 / 3 : Specks;
-		SunShadows(FMath::Min(S.Shadows, FPhonePicture::Shadows()));
 		FPhoneDetail::Update(Car());
+		SunShadows(FMath::Min(S.Shadows, FPhonePicture::Shadows()));
 		bIdle = Idles();
 		if (Counts() >= Heated) { Heated = Counts(); HeatedCooler = 0.f; }
 		else if ((HeatedCooler += Dt) >= P::Patience) { --Heated; HeatedCooler = 0.f; }
@@ -295,6 +302,9 @@ namespace PhoneHeatLocal
 		for (const FPick& One : Picks) P.Choice(One.Text, FName(*(TEXT("Phone_") + One.Key.ToString())), [&One] { return One.Steps; }, [&One] { return FPhonePicture::Get(One.Key); }, [&One](int32 I) { FPhonePicture::Set(One.Key, I); });
 		P.Switch(TEXT("Models and textures keep their details while boosting"), "PhoneKeepDetail", [] { return FPhoneDetail::bKeep; }, [](bool b) { FPhoneDetail::bKeep = b; });
 		Share(TEXT("Streaks at the edges while boosting, compared with the PC"), "PhoneLines", FPhoneDetail::Lines, 0, 150);
+		P.Number(TEXT("In a race: how far real shadows reach"), TEXT("m"), "PhoneRaceReach", 10, 20, 150, 0, [] { return RaceReach; }, [](double V) { RaceReach = float(V); });
+		P.Number(TEXT("In a race: how much of that gets the fine shadows"), TEXT("m"), "PhoneRaceFine", 2, 8, 60, 0, [] { return RaceFine; }, [](double V) { RaceFine = float(V); });
+		P.Number(TEXT("In a race: how far shadows may be moved off their things"), TEXT(""), "PhoneRaceBias", 1, 0, 20, 0, [] { return RaceBias; }, [](double V) { RaceBias = float(V); });
 		P.Switch(TEXT("One soft spot under the car and each rival when there are no real shadows"), "PhoneCarSpots", [] { return USoftSpots::bCars; }, [](bool b) { USoftSpots::bCars = b; });
 		Share(TEXT("How dark the spot right under them is"), "PhoneCarUnder", USoftSpots::Under, 0, 90);
 		Share(TEXT("How dark the spots under surfers far away are"), "PhoneCrowdSpots", USoftSpots::CrowdDark, 0, 100);
