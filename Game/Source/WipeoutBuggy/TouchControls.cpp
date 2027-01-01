@@ -82,13 +82,15 @@ bool STouchControls::SteersAt(FVector2f At) const
 void STouchControls::ForgetGone()
 {
 #if PLATFORM_IOS
+	// Slate knows which touches are still there, but only tells classes of its own kind.
+	struct FAsk : FSlateUser { static bool IsThere(const FSlateUser& Who, int32 Touch) { return (Who.*&FAsk::IsTouchPointerActive)(Touch); } };
 	// The phone ends a touch by itself for a screenshot, a swipe from the edge or another app in front, and that end may never get here.
 	const TSharedPtr<const FSlateUser> User = FSlateApplication::Get().GetUser(0);
 	if (!User) return;
 	TArray<int32> Gone;
 	for (TPair<int32, FFinger>& F : Down)
 	{
-		if (User->IsTouchPointerActive(F.Key)) F.Value.bKnown = true;
+		if (FAsk::IsThere(*User, F.Key)) F.Value.bKnown = true;
 		else if (F.Value.bKnown) Gone.Add(F.Key); // only one that was there can be gone
 	}
 	for (const int32 i : Gone) { FFinger F = Down[i]; Down.Remove(i); Release(F); }
