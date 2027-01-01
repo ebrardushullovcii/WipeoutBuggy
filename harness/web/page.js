@@ -297,7 +297,7 @@ if (keep('mute')) sound.level = 0; if (real ? keep('numbers') !== 'on' : keep('n
 trip.told(keep('tips') || ''); trip.keep(keep('book') || '', 0); home.text = trip.keep('', 0);
 start(); if (!Q.has('film')) trip.keep(home.text, 0); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = true; await actors.ready();
 function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) { if (real) { saveBook(); const to = trip.state(); document.body.style.cursor = ''; real.was = false; renderer.setPixelRatio(fine); if (to & 4) again(); else { behind(); home(); } } return false; } T = JSON.parse(trip.text()); hud(dt); show(dt); return true; }
-if (Q.has('film')) { going = true; window.film = { scene, car, THREE, step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
+if (Q.has('film')) { going = true; window.film = { scene, car, THREE, show_car, step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
 else {
 	// Nothing moves until the first key or tap: a page inside another one gets no keys before that, and no sound either.
 	going = robot; if (!going) { behind(); home(); }

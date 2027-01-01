@@ -256,7 +256,10 @@ private:
 			const float Wide = FMath::Max(Measure(Land, Font(EFont::Sign, 38)).X, Measure(Perk, Font(EFont::ExtraBold, 27)).X + 44.f) + 56.f, High = 112.f;
 			FVector2f Mid(FMath::Clamp(At.X, Wide * Size * .5f + 12.f, S0.W - Wide * Size * .5f - 12.f), FMath::Clamp(At.Y, 250.f, S0.H * .55f));
 			const float In = Pop(R.Journey.OpenFor / .35f);
-			const FPainter Q = P.Group(Mid - FVector2f(Wide, High) * .5f, { Wide, High }, Size * In, i ? 1.f : -1.f, { .5f, .5f });
+			// Up close the gate's own sign says the same.
+			const float There = FMath::GetMappedRangeValueClamped(FVector2f(38.f, 60.f), FVector2f(0.f, 1.f), Metres);
+			if (There <= 0.f) continue;
+			const FPainter Q = P.Faded(There).Group(Mid - FVector2f(Wide, High) * .5f, { Wide, High }, Size * In, i ? 1.f : -1.f, { .5f, .5f });
 			Q.Plate(i ? EPlate::Mustard : EPlate::Teal, { 0, 0 }, { Wide, High });
 			Q.Text(Land, { Wide * .5f, 12 }, EFont::Sign, 38, i ? Ink : Cream, EAlign::Center);
 			const float Pw = Measure(Perk, Font(EFont::ExtraBold, 27)).X + 44.f;
