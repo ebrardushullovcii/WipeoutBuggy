@@ -117,6 +117,7 @@ void ARoadTrip::BeginPlay()
 	Sounds = NewObject<USoundBoard>(this);
 	Sounds->Setup(this);
 	Surfers->Setup(this, &Roads);
+	Dress();
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	Weapons->Setup(this);
 	Thrower = GetWorld()->SpawnActor<AItemThrower>();
@@ -152,6 +153,7 @@ void ARoadTrip::BeginPlay()
 	SavedTrip->TryGetNumberField(TEXT("Postcards"), Collected);
 	SavedTrip->TryGetNumberField(TEXT("Best"), Record);
 	Foes.Start(*this);
+	Shows.Start(*this);
 	Meta.Start(*this);
 	Journey.Begin(*this);
 	Test = FTripTest::Begin(*this);
@@ -198,6 +200,8 @@ void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	const bool bFrom = Who || !Foes.HitFrom.IsZero();
 	// Boost is the way out of a crowd, so it has to be worth it.
 	if (Buggy && Buggy->GetState().bBoosting) { if (By.EndsWith(TEXT(" rammed"))) Damage *= .25f; else if (Who && Who->bSwinging) Damage *= .2f; }
+	// A goose never comes alone.
+	if (TripSettings::bGroups && By == TEXT("CarHunter")) Damage *= .45f;
 	// A boss who simply stands on the car counts like his big moves.
 	if (Who && Who->Info->bBoss && !By.StartsWith(TEXT("Trip "))) Damage = Foes.Spare(*this, Damage);
 	Super::HurtCar(Damage, By, Who);
@@ -234,6 +238,7 @@ void ARoadTrip::Tick(float Dt)
 	Meta.Money.Draw(*this);
 	Meta.Sets.Draw(*this);
 	Meta.Special.Draw(*this);
+	Shows.Draw(*this, Dt);
 	Jobs.Draw(*this);
 	MomentDraw();
 	Effects->Draw();
@@ -275,6 +280,8 @@ void ARoadTrip::TravelStep(float Dt)
 	if (Journey.IsBetween()) return;
 	Jobs.Step(*this, Dt);
 	Foes.Step(*this, Dt);
+	Shows.Step(*this, Dt);
+	Exits.Step(*this, Dt);
 	PlainForBoss();
 	{ const FWeaponShow::FScope Mine("Stunt", 1.f); Meta.Step(*this, Dt); }
 	const float Think = Beat.Take(Dt);

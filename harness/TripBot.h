@@ -41,7 +41,7 @@ struct FTripBot
 				for (const float M : { 7.f, 14.f, 23.f })
 				{
 					const FVector2f Q = P + F * (M * 100.f); const float Near = 10.f / (M + 3.f); int32 Small = 0, Big = 0;
-					Trip.Crowd()->Near(Q, 420.f, [&](const FSurfer& X) { (X.Info->bBoss || X.MaxHealth > 150.f ? Big : Small)++; });
+					Trip.Crowd()->Near(Q, 420.f, [&](const FSurfer& X) { if (!(X.Info->bBoss && Trip.Enemies().OpenBoss())) (X.Info->bBoss || X.MaxHealth > 150.f ? Big : Small)++; });
 					// A few are prey. A wall of them stops the car.
 					if (Who == "shy") Worth -= Near * (Small + 6 * Big); else Worth += Near * ((Who == "ram" ? .6f : .3f) * FMath::Min(Small, 5) - .35f * FMath::Max(Small - 7, 0) - 3.f * Big);
 				}
@@ -61,6 +61,9 @@ struct FTripBot
 					const FVector2f To = FVector2f(Jobs.Places[0].X, Jobs.Places[0].Y) - P;
 					Worth += (Jobs.IsRunning() ? 3.f : 2.f) * FVector2f::DotProduct(To.GetSafeNormal(), F);
 				}
+				// An open boss is an invitation. A beginner sees it half of the time.
+				if (const FTripBoss* B = Who == "good" || Who == "player" || Who == "ram" || (Who == "new" && Trip.BossId % 2) ? Trip.Enemies().OpenBoss() : nullptr) { if (const FSurfer* X = Trip.Crowd()->Find(B->Id)) { const FVector2f To = X->Flat() - P; if (To.Size() < 6000.f) Worth += 24.f * FVector2f::DotProduct(To.GetSafeNormal(), F); } }
+				else if (const FSurfer* X = Who != "shy" && Who != "straight" ? Trip.Crowd()->Find(Trip.BossId) : nullptr) { const FVector2f To = X->Flat() - P; const float L = To.Size() * .01f, Toward = FVector2f::DotProduct(To.GetSafeNormal(), F); Worth += L > 16.f ? 4.f * Toward : -5.f * FMath::Abs(Toward - .45f); }
 				// The way on. In bad shape he takes the side with the repair.
 				if (const TArray<FTripExit>& Out = Trip.Journey.Exits; Out.Num() && Who != "ram" && Who != "shy")
 				{

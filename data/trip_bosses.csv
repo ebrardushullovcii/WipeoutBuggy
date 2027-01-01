@@ -1,11 +1,11 @@
 Name,Land,From,Health,Pace,Size,Lasts,Moves,Line
-SurfVan,Coast,0,1,1.1,1,1,Charge|Drop|Charge|Charge,Turn away when the lane lights up
-SharkRider,Dam,0,.9,1.15,1,1,Dive|Charge|Dive|Wave,Leave the circle before she comes up
-BoardGiant,Redwater,0,1.15,.9,1,1,Slam|Summon|Slam|Charge,Boost through his shock wave
-KiteCaptain,None,0,.85,1.15,1,1,Rain|Swoop|Rain|Summon,Keep turning while it rains
-LordThermidor,Ship,1,1,1,1,1,Slam|Rain|Charge|Slam,Boost through his shock wave
-BigBrenda,Corn,1,1.05,1,1,1,Rain|Summon|Charge|Rain,Keep turning while it rains
-ExcessBaggage,Airport,1,1.1,.95,1,1,Rain|Charge|Drop|Charge,Keep turning while it rains
-CuckooKlaus,Ski,1,1.05,.95,1,1,Wave|Slam|Rain|Wave,Drive around the end of the wave
-PlanetGouda,Moon,1,1.1,.95,1,1,Slam|Dive|Rain|Slam,Leave the circle before he lands
-SurferKing,Last,5,1.3,1,0.52,3,Arena|Wave|Slam|Summon|Rain|Charge,Beat him and the trip is yours
+SurfVan,Coast,0,1,1.1,1,1,Charge|Donuts|Charge|Drop/Donuts|Charge|Drop/Donuts|Charge|Donuts|Drop,He runs out of steam after a charge. Then ram him
+SharkRider,Dam,0,.9,1.15,1,1,Dive|Fins|Charge/Fins|Dive|Wave/Fins|Dive|Charge|Wave,Stay between the fins
+BoardGiant,Redwater,0,1.15,.9,1,1,Swing|Slam|Summon/Swing|Charge|Slam/Swing|Slam|Swing|Summon,Get behind his board
+KiteCaptain,None,0,.85,1.15,1,1,Bombs|Swoop|Rain/Bombs|Swoop|Summon/Bombs|Rain|Swoop,Aim for the gap in the row
+LordThermidor,Ship,1,1,1,1,1,Pincers|Slam|Charge/Pincers|Rain|Charge/Pincers|Charge|Slam|Pincers,Out of the cross and then at him
+BigBrenda,Corn,1,1.05,1,1,1,Rows|Charge|Summon/Rows|Rain|Charge/Rows|Charge|Rain,Drive where the last rows were
+ExcessBaggage,Airport,1,1.1,.95,1,1,Carousel|Charge|Drop/Carousel|Rain|Charge/Carousel|Charge|Drop,Drive round with his arms
+CuckooKlaus,Ski,1,1.05,.95,1,1,Clock|Wave|Slam/Clock|Slam|Wave/Clock|Wave|Clock|Slam,Stay ahead of the hand of the clock
+PlanetGouda,Moon,1,1.1,.95,1,1,Ripples|Slam|Dive/Ripples|Dive|Rain/Ripples|Dive|Ripples|Slam,Cross each ring right after it goes off
+SurferKing,Last,5,1.3,1,0.52,3,Arena|Bombs|Slam|Charge/Wave|Swing|Pincers|Summon|Charge/Ripples|Wave|Carousel|Donuts|Charge,Beat him and the trip is yours

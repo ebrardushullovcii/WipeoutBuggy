@@ -56,7 +56,7 @@ float Dull = 0;
 	[branch] if (Corn > -1)
 	{
 		float On = Trip.In(-Corn, max(Px1, .25)) * Detail, Row = Q.y * 6.2832 / 1.25 + (Broad.r - .5) * 1.5, Fade = saturate(1.6 - Px1 * 3);
-		float3 Soil = lerp(float3(.115, .042, .014), float3(.40, .165, .052), saturate(.5 + .5 * sin(Row) * Fade + (Close4.r - .5) * .5));
+		float3 Soil = lerp(float3(.19, .075, .025), float3(.33, .14, .046), saturate(.5 + .5 * sin(Row) * Fade + (Close4.r - .5) * .5));
 		C = lerp(C, Soil, On);
 		Bend.y += cos(Row) * -.28 * Fade * On;
 	}
@@ -109,7 +109,7 @@ float Dull = 0;
 }
 [branch] if (Has.x > .001)
 {
-	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail, Cracks = Detail, Layers = Detail;
+	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail * .5, Cracks = Detail * .6, Layers = Detail * .7; // calmer than the map it comes from: here a crowd of hundreds has to stand out
 	//recipe desert_ground.hlsl
 	Look = lerp(Look, lerp(float3(.66, .36, .165), float3(.36, .135, .052), saturate(Ruts * .85 + (Close4.g - .5) * .5)), OnRoad * .82);
 	Look = lerp(Look, float3(.78, .56, .36), Gravel * .5);
