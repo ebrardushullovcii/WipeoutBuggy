@@ -1,6 +1,7 @@
 #include "RoundGame.h"
 #include "Fingers.h"
 #include "FirstLook.h"
+#include "PhoneHeat.h"
 #include "PhonePace.h"
 #include "PhoneQuickStart.h"
 #include "PhoneSleep.h"
@@ -604,7 +605,7 @@ void ARoundGame::Tick(float Dt)
 	if (Waiting > 0.f && !bSettling)
 	{
 		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
-		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); }
+		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); if (FPhoneHeat::bBetween120) FPhoneHeat::SyncBetween(); }
 	}
 	const bool bMenuSleep = FPhoneSleep::MenuSleep();
 	const bool bWorldCovered = (bMenuSleep && (Mood >= 2 || FPhoneSleep::IsWorldCovered(GetWorld())))
@@ -1873,6 +1874,7 @@ void ARoundGame::Hold(bool bWas)
 	// Coming back into a fight, the world waits for 3, 2, 1, so you can see the crowd before it moves.
 	Waiting = !bStop && bWas && bCountDown && Phase == ERoundPhase::Fighting && Surfers && Surfers->Alive() ? 1.8f : 0.f;
 	UGameplayStatics::SetGamePaused(this, bStop || Waiting > 0.f);
+	if (FPhoneHeat::bBetween120) FPhoneHeat::SyncBetween();
 }
 
 void ARoundGame::Freeze(bool bOn)
@@ -1883,6 +1885,7 @@ void ARoundGame::Freeze(bool bOn)
 	// Just a breath after a chest, not the whole 3, 2, 1: there are many of them.
 	Waiting = !bStop && bCountDown && Phase == ERoundPhase::Fighting && Surfers->Alive() ? 0.55f : 0.f;
 	UGameplayStatics::SetGamePaused(this, bStop || Waiting > 0.f);
+	if (FPhoneHeat::bBetween120) FPhoneHeat::SyncBetween();
 }
 
 ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const

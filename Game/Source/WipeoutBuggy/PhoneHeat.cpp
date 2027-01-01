@@ -130,6 +130,16 @@ namespace PhoneHeatLocal
 		return World->IsPaused() || (Round && Round->IsPaused());
 	}
 
+	/** Building, chest picking, and the unpause countdown keep the world paused while UI or the build camera still move. */
+	static bool CalmPause()
+	{
+		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
+		UWorld* World = View ? View->GetWorld() : nullptr;
+		if (!World || View->bDisableWorldRendering) return false;
+		const TActorIterator<ARoundGame> Round(World);
+		return Round && !Round->IsPaused() && (Round->IsBuilding() || Round->IsPicking() || Round->CountDown() > 0.f);
+	}
+
 	static void SetPictures(int32 To)
 	{
 		if (To == Pictures) return;
@@ -164,6 +174,7 @@ namespace PhoneHeatLocal
 		else if (Heated == 1) { To = 40; Because = TEXT("the phone is warm"); }
 		else Because = bTries ? TEXT("the phone had a rest") : TEXT("the phone is cool");
 		if (bIdle && FPlatformTime::Seconds() > BusyUntil && P::IdlePictures < To) { To = P::IdlePictures; Because = TEXT("a menu is open and nothing moves"); }
+		else if (!bIdle && To > 60 && P::bBetween120 && CalmPause()) { To = 60; Because = TEXT("the world is paused"); }
 		SetPictures(To);
 		ApplyBetween();
 	}
@@ -392,7 +403,10 @@ void FPhoneHeat::Choose(EWant To, bool bApplyPreset)
 
 void FPhoneHeat::SyncBetween()
 {
-	if (On()) PhoneHeatLocal::ApplyBetween(true);
+	if (!On()) return;
+	PhoneHeatLocal::bIdle = PhoneHeatLocal::Idles();
+	PhoneHeatLocal::Repace();
+	PhoneHeatLocal::ApplyBetween(true);
 }
 
 void FPhoneHeat::Choose(EPace To)
