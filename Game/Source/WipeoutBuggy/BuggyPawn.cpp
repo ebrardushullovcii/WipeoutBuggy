@@ -938,8 +938,8 @@ void ABuggyPawn::Dress()
 	const FCarModel& C = *Shape;
 	const auto Mesh = [&C](const TCHAR* Name) -> UStaticMesh* { return Name ? Load<UStaticMesh>(FString::Printf(TEXT("%s%s.%s"), C.Folder, Name, Name)) : nullptr; };
 	Body->SetStaticMesh(Mesh(TEXT("Body")));
-	// Only the buggy has a board that comes off its roof.
-	Board->SetStaticMesh(C.Name == "Buggy" ? LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%sSurfboard.Surfboard"), C.Folder), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr);
+	// Only the buggy has a board that comes off its roof (lives in /Game/Art/Car/ even when OneCar loads the body from /Game/Art/One/car/).
+	Board->SetStaticMesh(C.Name == "Buggy" ? LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Car/Surfboard.Surfboard"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr);
 	for (int32 i = 0; i < 4; ++i)
 	{
 		Wheels[i]->SetStaticMesh(Mesh(C.WheelMesh[i]));

@@ -50,7 +50,7 @@ namespace PhoneMeshes
 	constexpr uint32 SolidFrom = 5000;  // triangles. Below that a solid thing stays as it is
 	constexpr uint32 GroundFrom = 100000; // so big that it's the ground, and that throws no shadow on phones
 	constexpr uint32 NaniteThinFrom = 1200; // below this, thinning a close Nanite mesh saves almost nothing and creates visible facets
-	constexpr uint32 DetailFullUpTo = 80000; // keep 100% full model on letter/number/face/flat-paint meshes (including Ship Deck_paint) up to this many triangles
+	constexpr uint32 DetailFullUpTo = 250000; // keep 100% full model on letter/number/face/flat-paint meshes (including Ship Deck_paint at 175k tris)
 	static int32 CountNanite = 0, CountDetailKept = 0, CountLod0 = 0, CountVerts = 0, CountNoCol = 0, CountSimpleOnly = 0;
 
 	static bool HasAny(const FString& Haystack, std::initializer_list<const TCHAR*> Needles)
@@ -291,7 +291,9 @@ namespace PhoneMeshes
 			TEXT("StandToday"), TEXT("SoapSurfer"), TEXT("RideRing"), TEXT("LiftFridge"),
 			TEXT("DamLeak"), TEXT("DamBurst"), TEXT("PlugholeToys"), TEXT("PipeTub"),
 			TEXT("Sweeper"), TEXT("Ice_Cube_"), TEXT("Ski_Pupil_"), TEXT("Combine"), TEXT("Kelvin_Job"),
-			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label")
+			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label"),
+			TEXT("Ochre_road"), TEXT("Keepers_trail"), TEXT("Ski_tracks"), TEXT("Cobbles"), TEXT("Puddles"),
+			TEXT("Line_"), TEXT("Arrow_")
 		});
 	}
 
@@ -356,7 +358,16 @@ namespace PhoneMeshes
 		if (Known < SolidFrom || Mesh->GetNumSourceModels() != 1) return false;
 		// Never thin non-ground solid meshes that carry measured raised letters/numbers/faces.
 		if (Known < GroundFrom && bHasDetail) return false;
-		const float Part = Known >= GroundFrom ? GroundShare : SolidShare;
+		// Grounds that carry ground-hugging roads, trails, tracks, or paint overlays only 1.2-6 cm above their triangles
+		// (Coast Switchback_ochre_road 1.2 cm / Keepers_trail 1.9 cm, Ship Deck_paint 3.5 cm, Dam road paint 5 cm,
+		// Airport Runway/Taxiway paint 6 cm, Ski_tracks) keep 50% instead of 20% so thinned triangles never poke through.
+		const FString MeshName = Mesh->GetName();
+		const bool bPaintedGround = MeshName.Equals(TEXT("Sunbreak_ground"), ESearchCase::IgnoreCase)
+			|| MeshName.Equals(TEXT("Ship_ground"), ESearchCase::IgnoreCase)
+			|| MeshName.Equals(TEXT("Airport_ground"), ESearchCase::IgnoreCase)
+			|| MeshName.Equals(TEXT("Dam_ground"), ESearchCase::IgnoreCase)
+			|| MeshName.Equals(TEXT("Ski_valley_ground"), ESearchCase::IgnoreCase);
+		const float Part = (Known >= GroundFrom && !bPaintedGround) ? GroundShare : SolidShare;
 		Mesh->SetNumSourceModels(2);
 		FStaticMeshSourceModel& Light = Mesh->GetSourceModel(1);
 		Light.BuildSettings = Mesh->GetSourceModel(0).BuildSettings;
@@ -415,9 +426,11 @@ namespace PhoneMeshes
 		if (bUsePixelErrorFallback && M.bValid)
 		{
 			// Exact inverse of NaniteBuilder.cpp: FallbackTargetError = FallbackRelativeError * 0.01f * ScaleS.
+			// Use a tiny lower clamp (0.001f) so large roads (e.g. 600 m Salt_road chunks with ScaleS ~17,000 cm) really stay at 0.50 cm
+			// instead of clamping up to 7-8 cm and poking through 3.1 cm painted track stripes!
 			const bool bFar = IsFarOnly(Pkg, Name);
 			const float TargetCm = bFar ? FarErrorCm : CloseErrorCm;
-			const float TargetRelErr = FMath::Clamp(TargetCm / FMath::Max(0.01f * M.ScaleS, 1.f), 0.05f, bFar ? 2.5f : 1.0f);
+			const float TargetRelErr = FMath::Clamp(TargetCm / FMath::Max(0.01f * M.ScaleS, 1.f), 0.0005f, bFar ? 2.5f : 1.0f);
 
 			// Never loosen an asset that already uses a tighter RelativeError.
 			if (Now.FallbackTarget == ENaniteFallbackTarget::RelativeError && Now.FallbackRelativeError <= TargetRelErr)
