@@ -1,4 +1,5 @@
 #include "WaterSkin.h"
+#include "PhonePace.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
@@ -61,6 +62,8 @@ void AWaterSkin::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoWater) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (!Car) { Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0)); if (Car) AddTickPrerequisiteActor(Car); }
 	if (!Map) if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	if (!Sea) Sea = ASea::Get(GetWorld());

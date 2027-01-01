@@ -2,6 +2,7 @@
 #include "MapTrick.h"
 #include "Kismet/GameplayStatics.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "FrameCost.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -263,6 +264,7 @@ void AMapTricks::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::MapExtras);
 	Super::Tick(Dt);
 	if (!Trick) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }
 	if (!Round || !Round->Crowd() || !Round->Crowd()->Grid.IsLoaded()) return;
 	if (!bBegun) { bBegun = true; Trick->Begin(); FMapTrick::Live = Trick.Get(); }

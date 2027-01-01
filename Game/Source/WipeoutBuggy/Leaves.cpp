@@ -1,4 +1,5 @@
 #include "Leaves.h"
+#include "PhonePace.h"
 #include "PhoneSleep.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -80,6 +81,8 @@ void ALeaves::Tick(float Dt)
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoAnimals) return;
 	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	const float Now = GetWorld()->GetTimeSeconds();
 	bool bCheckPlants = true;
 	if (FPhoneSleep::SleepIdle())

@@ -1,4 +1,5 @@
 #include "FxStrips.h"
+#include "PhonePace.h"
 #include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -346,6 +347,8 @@ void AFxStrips::Tick(float Dt)
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoSplashes || !bArt) return;
 	if (FPhoneUnseen::IsWorldCovered(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (FPhoneUnseen::OffscreenSkip() && Live.IsEmpty() && Now.IsEmpty() && Drawn == 0)
 	{
 		Millis = 0.f;

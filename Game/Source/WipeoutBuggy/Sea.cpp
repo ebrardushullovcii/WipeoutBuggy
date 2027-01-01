@@ -1,5 +1,6 @@
 #include "Sea.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "PhoneSleep.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -490,6 +491,8 @@ void ASea::Tick(float Dt)
 		Sheet->SetWorldLocation(FVector(Eye.X, Eye.Y, GetActorLocation().Z));
 		Sheet->ResetSceneVelocity(); // the sheet follows the camera, the water on it doesn't
 	}
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FMath::Min(FPhonePace::StepDt(), 0.05f);
 
 	const float Level = GetActorLocation().Z;
 	const FVector Front = Eye + Fwd.GetSafeNormal2D() * 1500.f;

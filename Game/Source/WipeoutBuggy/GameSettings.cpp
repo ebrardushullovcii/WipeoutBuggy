@@ -1,4 +1,5 @@
 #include "GameSettings.h"
+#include "Phone.h"
 #include "PhoneHeat.h"
 #include "LootScreen.h"
 #include "Fingers.h"
@@ -110,7 +111,9 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	if (FPhoneHeat::On()) for (FSettingPage& P : All) if (!FCString::Strcmp(P.Name, TEXT("Picture")))
 	{
 		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("How rich the picture is. It gets simpler by itself when the phone is warm."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Cool") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") } } }, 0);
-		P.Rows.Add({ "pace", TEXT("Frames per second"), TEXT("60 is always smooth, even on a warm phone. Automatic goes down to 40 when it's warm and to 30 when it's hot or saves power."), 0, 2, 1, 1, TEXT(""), { { 1, TEXT("60") }, { 0, TEXT("Automatic") }, { 2, TEXT("30") } } });
+		TArray<TPair<int32, FString>> PaceOpts = { { 1, TEXT("60") }, { 0, TEXT("Automatic") }, { 2, TEXT("30") } };
+		if (Phone::MostFrames() >= 120) PaceOpts.Add({ 3, TEXT("120") });
+		P.Rows.Add({ "pace", TEXT("Frames per second"), TEXT("60 is always smooth, even on a warm phone. Automatic goes down to 40 when it's warm and to 30 when it's hot or saves power."), 0, 3, 1, 1, TEXT(""), MoveTemp(PaceOpts) });
 	}
 
 	if (Fingers::Has()) All[0].Rows.Insert({ "cards", TEXT("Cards in chests"), TEXT("Full cards say everything. Small ones have bigger letters and fewer signs."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full cards") }, { 1, TEXT("Small cards") } } }, 0);
@@ -435,7 +438,7 @@ void FGameSettings::ApplyPicture(bool bScreen, bool bWindow)
 
 void FGameSettings::Apply(UWorld* World)
 {
-	if (FPhoneHeat::On()) { FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2))); FPhoneHeat::Choose(FPhoneHeat::EPace(FMath::Clamp(Num("pace"), 0, 2))); }
+	if (FPhoneHeat::On()) { FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2))); FPhoneHeat::Choose(FPhoneHeat::EPace(FMath::Clamp(Num("pace"), 0, 3))); }
 	if (Fingers::Has()) FLootScreen::bSmallCards = Num("cards") != 0;
 	Live.Shake = Num("shake") / 100.f;
 	Live.bLevel = Num("level") != 0;

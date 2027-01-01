@@ -72,7 +72,7 @@ namespace PhoneHeatLocal
 		const float Rate = float(GFrameCounter - LastFrame) / FMath::Max(Dt, 0.01f);
 		LastFrame = GFrameCounter;
 		// Falling well short of its 60 for some seconds is the first sign, long before iOS says anything.
-		SlowFor = !bIdle && Pictures == 60 && Rate < 50.f ? SlowFor + Dt : 0.f;
+		SlowFor = !bIdle && Pictures >= 60 && Rate < 50.f ? SlowFor + Dt : 0.f;
 		if (!bTries && P::Warm() == 1 && Rested >= P::RestFor) { bTries = true; Step = FMath::Max(Step - 1, 0); }
 		else if (bTries && (P::Warm() != 1 || SlowFor > 5.f)) { bTries = false; Rested = 0.f; }
 	}
@@ -82,7 +82,7 @@ namespace PhoneHeatLocal
 	{
 		const int32 From = Want == FPhoneHeat::EWant::Best ? 0 : Want == FPhoneHeat::EWant::Balanced ? 1 : 2;
 		const int32 Warm = Counts();
-		return FMath::Max3(From, Warm == 2 ? (Pace == FPhoneHeat::EPace::Always60 ? 4 : 3) : Warm == 1 ? (From == 0 ? 1 : 2) : 0, Saves() ? 2 : 0);
+		return FMath::Max3(From, Warm == 2 ? ((Pace == FPhoneHeat::EPace::Always60 || Pace == FPhoneHeat::EPace::Always120) ? 4 : 3) : Warm == 1 ? (From == 0 ? 1 : 2) : 0, Saves() ? 2 : 0);
 	}
 
 	/** A page is open and the world waits behind it. Building isn't that: there the camera moves. Neither are an open chest and the countdown. */
@@ -117,7 +117,8 @@ namespace PhoneHeatLocal
 	{
 		using P = FPhoneHeat;
 		int32 To = 60;
-		if (Pace == P::EPace::Always60) Because = TEXT("because you chose it");
+		if (Pace == P::EPace::Always120) { const int32 Top = Phone::MostFrames(); To = Top > 0 ? FMath::Min(120, Top) : 120; Because = TEXT("because you chose it"); }
+		else if (Pace == P::EPace::Always60) Because = TEXT("because you chose it");
 		else if (Pace == P::EPace::Always30) { To = 30; Because = TEXT("because you chose it"); }
 		// With Low Power Mode the screen itself only makes 60, and 40 would stutter there.
 		else if (Saves()) { To = 30; Because = TEXT("the phone saves power"); }
@@ -246,7 +247,7 @@ namespace PhoneHeatLocal
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneRest="), FPhoneHeat::RestFor);
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneEarly="), FPhoneHeat::EarlyAfter);
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
-		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 2));
+		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 3));
 		Heated = Counts();
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
 		FFirstLook::MostSeconds = 4.f; // a phone reads them more slowly, and the ground and the signs were still blurred when the round began

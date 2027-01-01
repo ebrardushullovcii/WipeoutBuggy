@@ -1,5 +1,6 @@
 // The animals of a map. What they do and why is in docs/animals.md, the models and their moves are in art/wildlife.
 #include "Wildlife.h"
+#include "PhonePace.h"
 #include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -755,6 +756,8 @@ void AWildlife::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoAnimals || !bArt || ARoundGame::bFreezeVisuals || FPhoneUnseen::IsWorldCovered(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0); PlayerPawn && TickPrereqPawn.Get() != PlayerPawn)
 	{
 		AddTickPrerequisiteActor(PlayerPawn);

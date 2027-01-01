@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  COOL_SWITCHES: "-LightCpu -PhoneSleep -PhoneUnseen -PhoneQuickStart"
+  COOL_SWITCHES: "-LightCpu -PhoneSleep -PhoneUnseen -PhoneQuickStart -Pace"
   CODE: |
     /.github/workflows/**
     /.githooks/**
@@ -230,6 +230,12 @@ jobs:
           set -o pipefail
           chmod +x harness/build/play
           python3 harness/ios_unseen_check.py --switches="-PhoneUnseen -PhoneQuickStart" --out /tmp/ios-exact-unseen | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Strict 120 fps == 60 fps exactness & between-frame cost check (-Pace)
+        run: |
+          set -o pipefail
+          chmod +x harness/build/play
+          python3 harness/ios_pace_check.py --cool --out /tmp/ios-pace | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Full-package CPU & counters benchmark (Base PC vs ios/cool)
         if: always()

@@ -22,6 +22,7 @@
 // New in BuggyPawn.h: SetStunt(float NoseUp, float Turn), in degrees. Only looks. The driving never hears of it.
 #include "CarTrick.h"
 #include "FlopCrater.h"
+#include "PhonePace.h"
 
 #if defined(WB_MORE_TRICKS)
 #include "Arsenal.h"
@@ -525,7 +526,7 @@ void FCarTrick::Draw(ARoundGame& Round, FPropArt& Art)
 		}
 		FInstancePool& P = M.Pools[M.Stage - 1];
 		const FTransform Is(FPropArt::Facing(M.Yaw) * FQuat(FRotator(0, 0, Tilt)), At, Size);
-		if (P.Mesh) P.Add(Is, M.Seen + 1 >= GFrameCounter ? M.Was : Is);
+		if (P.Mesh) P.Add(Is, M.Seen + FPhonePace::FrameGap() >= GFrameCounter ? M.Was : Is);
 		else
 		{
 			// Until the art is in: three fat slices of strawberry.
