@@ -27,6 +27,7 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 - **Gold.** A weapon at its last level goes on for five more, each with a choice: harder, quicker, wider or one more at a time. All twelve test drives still had something to choose at the end. Without it everything was full after 11 to 16 minutes.
 - **Weapons against bosses** (`data/trip_weapons.csv`). Weapons that roll up, wrap or lead people around did almost nothing to a boss once they had learned that trick: sharks fell from 12,242 to 36 damage a second. With a boss near, those fight the way they did before it. Whatever picks a target gives him half its shots and finds him up to 48 metres ahead.
 - **The Dance floor** did 43 to 63% of all damage in 8 of 12 cars. It hits the crowd for 45% of that now, and the strongest weapon is a different one in most cars.
+- **First weapons.** In six-minute drives with each one on the same Buggy, those that hit one at a time or rarely fell behind: Seagull swarm beat 309 surfers in the first minute, the Squirt gun 510. Slow first weapons fire faster until level 5 now, a gull's bite also hits those beside it (482), and Ghost cars hit the crowd 2.5 times as hard. Over 8 trips each on medium without the shop, the Popcorn harvester won 6, the Dragster 6, the Flying saucer 7 and the Lost luggage 3. `TRIP_WEAPON=Name TRIP_RANK=1` in front of `play builds` picks the first weapon and its level.
 - **Between trips.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals. `play builds .. career 4 10` drives four players who start from nothing and take every new route. They won 21 of 32 trips, and after eight trips 64 to 85 goals and much of the shop were left.
 - **Effects near the car** are calmer within 6 metres of it. In Unreal pictures from minute 13 the car stays easy to see.
 
@@ -47,6 +48,22 @@ Test drives without anything from the shop. The coast road on all three levels i
 | Last call | 4, eased a little after this |
 
 With so few trips a win rate can still be off by about 12 points.
+
+All 15 cars on the coast road on medium, an average driver, 12 trips each:
+
+| Won | Cars |
+|---|---|
+| 10 | Motorcycle |
+| 9 | Bumper car, Ice cream truck, Runaway piano |
+| 8 | Snow cat, Lost luggage, Monster truck |
+| 7 | Tow truck, Swan pedal boat |
+| 6 | Popcorn harvester, Dragster, Stretch limo |
+| 5 | Flying saucer |
+| 3 | Buggy, Lawnmower |
+
+After that the Buggy and the Lawnmower got a little more health, the Motorcycle and the Bumper car a little less (`Health` in `data/trip_cars.csv`).
+
+**Wipeout** is for cars with the whole shop in them: a good driver then won 4 of 12, and none of 4 without the shop.
 
 The computer needs about 42 seconds for a whole trip of 20 minutes with up to a thousand people, drawing not included. So the crowd's own code isn't what makes a late trip slow.
 

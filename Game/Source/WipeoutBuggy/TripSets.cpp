@@ -253,7 +253,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	}
 	for (const FCarried& X : Trip.Weapons->Load.Weapons)
 	{
-		const float Rush = (Wild > 0.f && IsOf(X.Name, "Animals") ? 1.2f : 0.f) + (FlipRush > 0.f ? .6f : 0.f);
+		const float Rush = (Wild > 0.f && IsOf(X.Name, "Animals") ? 1.2f : 0.f) + (FlipRush > 0.f ? .6f : 0.f) + (&X == &Trip.Weapons->Load.Weapons[0] ? ARoadTrip::FirstHelp(X.Name, X.Level) : 0.f);
 		FOwnPower* Own = Trip.Weapons->Load.Own.Find(X.Name);
 		if (!Own && Rush > 0.f) Own = &Trip.Weapons->Load.Own.Add(X.Name);
 		if (Own) Own->Rush = Rush;
