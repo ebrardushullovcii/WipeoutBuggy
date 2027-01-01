@@ -6,6 +6,7 @@
   python Tools/phone_look.py landing drive:lap_round_new@Redwater           # a film at 60 of a drive from Tests/drives-Redwater.json, to look for flickering
   python Tools/phone_look.py boost race:SaltRushLong@500-900                # a film of one car on a track between these metres, always the same drive. The boost starts 60 m in
   python Tools/phone_look.py round film:map_dam                            # a film of 12 seconds of a full round, from behind the car
+-FullMeshes says nothing about the roads of races: those are Nanite, and without the phone's own thinning their rough stand-in is drawn.
 Prints how many triangles and draw calls each scene had. The PC's speed says little about the phone's.
 """
 import json, os, re, subprocess, sys
