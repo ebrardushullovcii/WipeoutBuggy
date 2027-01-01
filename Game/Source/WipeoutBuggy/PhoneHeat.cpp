@@ -34,7 +34,7 @@
 // Measured on a Mac with an M3, about as many dots as an iPhone, full wave, graphics only: 60 pictures a second 1.6 W and 30 only 0.8 W, but 70 to 55 % of the size just 0.15 W less.
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
 	{ TEXT("Best picture"), 100.f, 420, 600, 110.f }, // what the player picked counts here, see PhonePicture.h. The others are the most it may be on a warmer phone
-	{ TEXT("Balanced"), 75.f, 240, 400, 90.f },
+	{ TEXT("Balanced"), 75.f, 420, 400, 90.f },
 	{ TEXT("Warm"), 70.f, 150, 300, 60.f },
 	{ TEXT("Hot"), 62.5f, 90, 250, 30.f },
 	{ TEXT("Hot, and still 60"), 55.f, 60, 200, 30.f } }; // whoever wants 60 on a hot phone gets it from a simpler picture
@@ -218,6 +218,7 @@ namespace PhoneHeatLocal
 		if (To >= Step) { Step = To; CoolerFor = 0.f; }
 		else if ((CoolerFor += Dt) >= P::Patience) { --Step; CoolerFor = 0.f; }
 		const P::FStep& S = P::Steps[Step];
+		FPhonePicture::Warm(Counts() > 0);
 		// A little less after some minutes without a rest, while the phone still says it's cool: a hot chip needs more power for the same work.
 		const bool bEarly = Drove >= P::EarlyAfter && Step < 2;
 		const float Mine = FMath::Min(S.Dots, FPhonePicture::Dots());
@@ -268,7 +269,7 @@ namespace PhoneHeatLocal
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 3));
 		Heated = Counts();
-		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = FPhoneLook::bDotRings = true;
+		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = FPhoneLook::bDotRings = FPhoneLook::bLaySand = true; FPhoneLook::SlimStorms = 0.3f;
 		USoftSpots::CrowdDark = 0.85f;
 		FSeeCar::BossLens = 220.f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
@@ -326,6 +327,8 @@ namespace PhoneHeatLocal
 		Share(TEXT("Chests and XP stars look this big"), "PhoneLoot", FPhoneLook::Loot, 80, 200);
 		P.Switch(TEXT("Dust from the wheels is small crumbs, not soft balls"), "PhoneSolidDust", [] { return FPhoneLook::bSolidDust; }, [](bool b) { FPhoneLook::bSolidDust = b; });
 		P.Number(TEXT("A boss this near the lens isn't drawn"), TEXT("cm"), "PhoneBossLens", 20, 0, 600, 0, [] { return FSeeCar::BossLens; }, [](double V) { FSeeCar::BossLens = float(V); });
+		Share(TEXT("A whirlwind takes at most this much of the picture. 0 is no limit"), "PhoneSlimStorms", FPhoneLook::SlimStorms, 0, 100);
+		P.Switch(TEXT("The sand the shark bursts out of lies along the slope"), "PhoneLaySand", [] { return FPhoneLook::bLaySand; }, [](bool b) { FPhoneLook::bLaySand = b; });
 		P.Switch(TEXT("How far towers and hits reach is a ring of dots on the ground, not a flat plate"), "PhoneDotRings", [] { return FPhoneLook::bDotRings; }, [](bool b) { FPhoneLook::bDotRings = b; });
 		P.Switch(TEXT("The wave around the car has no gaps on slopes"), "PhoneCloseRing", [] { return FPhoneLook::bCloseRing; }, [](bool b) { FPhoneLook::bCloseRing = b; });
 		Share(TEXT("How far away the camera is"), "PhoneCamera", FPhoneLook::Camera, 60, 120);

@@ -34,6 +34,8 @@ struct FPhonePicture
 
 	/** -PhonePic=pic_far:0,pic_sharp:3 for tests. With that or -PhoneWant the saved settings don't count, or every test would show whatever this computer had picked last. */
 	static void FromCommandLine();
+	/** A warm phone keeps less detail in the distance and fewer plants than the player picked, until it has cooled down. */
+	static void Warm(bool bIs);
 	/** Writes everything once more, for a level that has just opened. */
 	static void Apply();
 };

@@ -1,6 +1,8 @@
 #include "PhonePicture.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "EngineUtils.h"
+#include "MapActors.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "PhoneDetail.h"
@@ -14,12 +16,14 @@ namespace PhonePictureLocal
 	static TArray<FRow>& Rows()
 	{
 		static TArray<FRow> All = {
-			{ "pic_sharp", 4, 0, 1, 2, 1 }, { "pic_far", 4, 0, 2, 3, 2 }, { "pic_plants", 3, 0, 1, 2, 1 }, { "pic_shadows", 3, 1, 2, 2, 2 },
-			{ "pic_effects", 3, 0, 1, 2, 1 }, { "pic_crowd", 3, 0, 1, 1, 1 }, { "pic_blur", 3, 1, 1, 1, 1 }, { "pic_boost", 2, 1, 1, 1, 1 } };
+			{ "pic_sharp", 4, 0, 1, 2, 1 }, { "pic_far", 4, 0, 3, 3, 3 }, { "pic_plants", 3, 0, 2, 2, 2 }, { "pic_shadows", 3, 1, 2, 2, 2 },
+			{ "pic_effects", 3, 0, 2, 2, 2 }, { "pic_crowd", 3, 0, 1, 1, 1 }, { "pic_blur", 3, 1, 1, 1, 1 }, { "pic_boost", 2, 1, 1, 1, 1 } };
 		return All;
 	}
 	/** The command line decides, and nobody else. */
 	static bool bFixed = false;
+	static bool bWarm = false;
+	static int32 Most(FName Key) { return !bWarm ? MAX_int32 : Key == "pic_far" ? 2 : Key == "pic_plants" ? 1 : MAX_int32; }
 	static FRow* Find(FName Key) { return Rows().FindByPredicate([Key](const FRow& R) { return R.Key == Key; }); }
 	static int32 At(FName Key) { const FRow* R = Find(Key); return R ? R->Now : 0; }
 
@@ -27,6 +31,7 @@ namespace PhonePictureLocal
 
 	static void Use(FName Key, int32 S)
 	{
+		S = FMath::Min(S, Most(Key));
 		if (Key == "pic_sharp")
 		{
 			static constexpr float Ground[] = { 1, 2, 4, 8 };
@@ -47,9 +52,10 @@ namespace PhonePictureLocal
 		else if (Key == "pic_plants")
 		{
 			static constexpr float Detail[] = { .7f, 1.f, 1.6f };
-			FPlantDraw::Detail = Detail[S];
+			static constexpr float Reach[] = { .25f, .7f, 1.5f };
+			FPlantDraw::Detail = Detail[S]; FPlantDraw::Reach = Reach[S];
 			const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
-			if (View && View->GetWorld()) FPlantDraw::Apply(View->GetWorld());
+			if (View && View->GetWorld()) { FPlantDraw::Apply(View->GetWorld()); for (TActorIterator<AArtInstances> It(View->GetWorld()); It; ++It) It->ApplyCull(); }
 		}
 		else if (Key == "pic_effects")
 		{
@@ -99,6 +105,14 @@ void FPhonePicture::FromCommandLine()
 	Text.ParseIntoArray(Parts, TEXT(","));
 	for (const FString& One : Parts) { FString Key, Step; if (One.Split(TEXT(":"), &Key, &Step)) Set(*Key, FCString::Atoi(*Step)); }
 	PhonePictureLocal::bFixed = true;
+}
+
+void FPhonePicture::Warm(bool bIs)
+{
+	using namespace PhonePictureLocal;
+	if (bWarm == bIs) return;
+	bWarm = bIs;
+	for (const FName Key : { FName("pic_far"), FName("pic_plants") }) Use(Key, At(Key));
 }
 
 void FPhonePicture::Apply()

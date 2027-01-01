@@ -7,8 +7,10 @@
 #include "FxField.h"
 #include "MapTrick.h"
 #include "MovingWater.h"
+#include "PhoneHeat.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
+#include "SoftSpots.h"
 #include "TowerActor.h"
 
 // ---------------------------------------------------------------- numbers
@@ -598,7 +600,8 @@ void ACrowd::DrawMoves(FPropArt& Art)
 	const auto DrawOneBoss = [this, &Art, &Loop](const FSurfer& S)
 	{
 		const FBossState& B = S.Boss;
-		if (bBossShadows && !(S.bUnder && B.Act == EBossAct::Under))
+		// On a phone the sun throws a real one. Both together were a black hole in the ground.
+		if (bBossShadows && !USoftSpots::bReal && !(S.bUnder && B.Act == EBossAct::Under))
 		{
 			// Soft round ground shadow under every boss, tilted onto the slope. One instanced quad per boss instead of real WPO shadows across 700 surfers.
 			const FName Who = S.Info->Name;
@@ -691,8 +694,16 @@ void ACrowd::DrawMoves(FPropArt& Art)
 		FMovePieces& P = Pieces.FindOrAdd(S.Id);
 		const FTransform Here(FPropArt::Facing(S.Yaw), S.Pos);
 		const bool bSwims = BossArt::Swims(S.Pos);
+		// The heap of sand is a flat square of 14 m around its edge. On a slope its corners stood in the air, so it lies along the ground there, and a bit deeper.
+		FTransform Lies = Here;
+		if (FPhoneLook::bLaySand && !bSwims)
+		{
+			const auto High = [&](float X, float Y) { const FVector2f At = S.Flat() + FVector2f(X, Y); return FVector(At.X, At.Y, Ground(At, S.Pos.Z + 300.f)); };
+			const FVector Up = ((High(500.f, 0.f) - High(-500.f, 0.f)) ^ (High(0.f, 500.f) - High(0.f, -500.f))).GetSafeNormal();
+			if (Up.Z > 0.6) { const FQuat Lean = FQuat::FindBetweenNormals(FVector::UpVector, Up); Lies = FTransform(Lean * Here.GetRotation(), S.Pos - Up * 22.); }
+		}
 		// In the ski valley it's snow, not sand.
-		const auto Show = [&](FName Piece, FName Clip, float Time, FPropMemo& Memo) { if (!FMapTrick::ShowsInstead(Piece, Here, Clip, Time, S.Id)) Art.Put(Piece, Here, Clip, Time, &Memo); };
+		const auto Show = [&](FName Piece, FName Clip, float Time, FPropMemo& Memo) { const FTransform& At = Piece == "SandBulge" ? Lies : Here; if (!FMapTrick::ShowsInstead(Piece, At, Clip, Time, S.Id)) Art.Put(Piece, At, Clip, Time, &Memo); };
 		if (B.Act == EBossAct::Arrive && !bSwims) Show("SandBulge", "Bulge_Burst", B.Time + 0.5f, P.Sand);
 		if (B.Act == EBossAct::Dive && B.Time >= BossArt::FinRises) Show("SharkFin", "Fin_Rise", B.Time - BossArt::FinRises, P.Fin);
 		if (B.Act == EBossAct::Under) Show("SharkFin", "Fin_Run", Loop("SharkFin", "Fin_Run", B.Time), P.Fin);

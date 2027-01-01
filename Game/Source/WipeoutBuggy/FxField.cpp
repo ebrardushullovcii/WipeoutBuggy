@@ -313,6 +313,14 @@ void AFxField::Cloud(const FVector& At)
 void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin)
 {
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(At + FVector(0, 0, Height * 0.5f), FMath::Max(Radius * 1.5f, Height * 0.6f), Height)) return;
+	if (FPhoneLook::SlimStorms > 0.f)
+		if (const FViewCull& View = FViewCull::Current(GetWorld()); View.bValid)
+		{
+			// The picture is about twice as wide as things are far away.
+			const float Far = float(FVector::Dist2D(At, View.Eye)), Fits = FPhoneLook::SlimStorms * Far / FMath::Max(Radius, 1.f);
+			if (Fits < 0.12f) return;
+			if (Fits < 1.f) { Radius *= Fits; Height *= FMath::Lerp(Fits, 1.f, 0.4f); }
+		}
 	if (bLightTornado)
 	{
 		// One closed shape, so there's never more than one layer of it to draw. Its ridges seem to climb as it turns.
