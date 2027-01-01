@@ -210,7 +210,7 @@ namespace TideGround
 		T.Flowers = { { TEXT("Maps/Airport/Plants/Tulip_##_LOD0"), 6, 1.3f, 2.f, 3 } };
 		T.Homes = {}; T.Stage = { 466, 640 };
 		// His throne stands on the stage, and the road goes right past the front row.
-		T.Marks = { { { MOON("Goldfish_throne") }, { 466, 636 }, 0, .36f, -275, 15 },
+		T.Marks = { { { MOON("Goldfish_throne") }, { 466, 636 }, 90, .36f, -275, 15 },
 			{ { TEXT("Props/SpeakerTower_A") }, { 340, 628 }, -15, 1.9f, 20, 6 }, { { TEXT("Props/SpeakerTower_B") }, { 592, 628 }, 15, 1.9f, 20, 6 },
 			{ { TEXT("Props/GoldCrown") }, { 1000, 690 }, 180, 2.4f, 10, 6 }, { { TEXT("Props/GoldCrown") }, { 745, 200 }, 180, 2.4f, 10, 6 },
 			{ { TEXT("Props/Fin_KingsBoard") }, { 1290, 330 }, 200, 1.5f, -150, 6 }, { { TEXT("Props/Fin_KingsBoard") }, { 200, 330 }, 160, 1.5f, -150, 6 },

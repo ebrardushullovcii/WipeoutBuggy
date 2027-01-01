@@ -366,15 +366,16 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	{
 		if (bNew) { Noise("WhaleFall"); Noise("WhaleFlop", .8f); }
 		const float L = Long(E.Path);
-		for (int32 I = 0; I < 26; ++I)
+		for (int32 I = 0; I < 54; ++I)
 		{
 			const float Back = FMath::Frac(I * .618f) * E.Tail, On = A.Gone - Back; if (On < 0.f || On > L) continue;
 			FVector2D Way; Tide::Point P = Along(E.Path, On, &Way); const float Off = (FMath::Frac(I * .381f) - .5f) * 1.7f * E.Wide;
 			P.X += float(Way.X) * Off; P.Y += float(Way.Y) * Off;
-			const float Size = (1.f + 1.9f * FMath::Frac(I * .271f)) * Big;
+			// Big ones in front, crumbs behind
+			const float Size = (.7f + 1.5f * FMath::Frac(I * .271f) + 1.1f * FMath::Square(1.f - Back / E.Tail)) * Big;
 			Piece(FName("Snow", I), TEXT("Maps/Ski/Meshes/Snow_heap_1"), Place(P, .5f + 1.3f * FMath::Abs(FMath::Sin(On * .05f + I))), FRotator(-On * 3.f, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), I * 40.f), FVector(Size, Size * 1.3f, Size * 2.4f));
 		}
-		if (A.Gone < L) for (float N = Dt * 90.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(240, 620) * Big, Snow, 1.5f, .6f, .2f, FVector(-500, 0, 300)); }
+		if (A.Gone < L) for (float N = Dt * 90.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(70, 190) * Big, Snow, .9f, .5f, .2f, FVector(-500, 0, 420)); }
 		break;
 	}
 	case Happens::Castle:
