@@ -29,7 +29,7 @@ The distance, how many jump at once, how hard and how long they warn you are lin
 
 ## Groups
 
-The crowd comes in groups of the same people in the same clothes: surfers in a bunch, children two by two, noodle surfers in two rows, geese in a wedge. Groups keep room between them, wait about 25 metres away and take turns coming at the car, so there is always a way through and a front you can read. Whoever you leave behind forms a new group ahead. How many press the car at once grows with the trip. Dangerous people are bigger and stand on a bright spot. The code is in `TripPacks.cpp`.
+The crowd comes in groups of the same people in the same clothes: surfers in a bunch, children two by two, noodle surfers in two rows, geese in a wedge. Groups keep room between them, wait about 25 metres away and take turns coming at the car, so there is always a way through and a front you can read. When too many are at the car, the ones further back step out into a group again. Whoever you leave behind forms a new group ahead. How many press the car at once grows with the trip. Dangerous people are bigger and stand on a bright spot. The code is in `TripPacks.cpp`.
 
 ## What only one land does
 
@@ -99,16 +99,15 @@ Weapons can't remove most of these, and every hit hurts 15% more than a minute b
 
 ## How hard it is
 
-Measured on 30 December with test drivers, who can't enjoy it but are fair judges of numbers. Nobody had bought anything in the first three lines. The last is six ways to build a car, two trips each.
+Measured on 1 January with test drivers, who can't enjoy it but are fair judges of numbers. They used the coast road and had bought nothing.
 
-| Driver | Trips | Won | Half of the trips got past | The longest trip |
-|---|---|---|---|---|
-| `new`, sees no warnings | 10 | 0 | 8 min | 17 min |
-| `player`, sees half of the warnings and takes random cards | 13 | 4 | 7 min | 25 min |
-| `good`, sees all warnings and picks good cards | 20 | 5 | 14 min | 24 min |
-| The whole shop, `TRIP_SHOP=1 TRIP_ENDLESS=1` with `trip_builds.py` | 12 | 8 | 23 min | 26 min |
+| Level | Drivers | Trips | Won |
+|---|---|---|---|
+| Easy | `new` and `player` | 16 | 13 |
+| Medium | `player` and `good` | 24 | 12 |
+| Hard | `player` and `good` | 16 | 5 |
 
-Every trip ended by itself, the longest about 6 minutes after the win.
+`new` sees no warnings, `player` sees half of them and takes random cards, `good` sees all of them and picks good cards. Most boss fights took 30 to 85 seconds, and the king one to two minutes. Every trip ended by itself, the longest about 10 minutes after the win. `TRIP_LEVEL=Hard` in front of `play trips` or `play builds` chooses the level.
 
 ## Trying it out
 

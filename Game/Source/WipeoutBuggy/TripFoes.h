@@ -93,7 +93,7 @@ struct FTripBoss
 	float Open = 0.f, ByRam = 0.f;
 	int32 Rams = 0;
 	/** What the weapons have done to him, in how many seconds, and when his health is fitted to it again. Born is what he came with. */
-	float Dealt = 0.f, Fought = 0.f, NextFit = 4.f, Born = 1.f;
+	float Dealt = 0.f, Fought = 0.f, NextFit = 3.f, FitAt = 0.f, DealtAt = 0.f, Rate = 0.f, Born = 1.f;
 	/** His fitted health never passes this. Hits for a share of his health would chase it up without an end. */
 	float FitMost = 0.f;
 	/** The king's last moment, and his arena. */
@@ -188,6 +188,10 @@ struct FTripFoes
 	FVector2f Opening(ARoadTrip& Trip, float Least, float Most) const;
 	/** Somebody the car has left behind goes ahead of it with others of his kind. */
 	void Rejoin(ARoadTrip& Trip, FSurfer& S);
+	/** With too many at the car at once, whoever isn't right next to it walks back out into a group and waits for his turn. */
+	bool StepBack(ARoadTrip& Trip, FSurfer& S, float Metres);
+	/** How many may press the car at once. */
+	int32 FrontNow(const ARoadTrip& Trip) const;
 	/** Walks him to his place in his group. False when he's on his own. */
 	bool March(ARoadTrip& Trip, FSurfer& S, float Dt);
 	/** Who is sent next. It stays the same until there is room for all of them. */
