@@ -1,0 +1,337 @@
+# Unified build, checks, strict exactness proof, CPU/counter bench, and 192-pair win-rate count for ios/cool.
+name: iOS Cool Combined Checks
+
+on:
+  push:
+    branches: [ios/cool]
+  workflow_dispatch:
+    inputs:
+      paired:
+        description: 'Run 192-pair Medium win-rate check across 4 maps'
+        required: false
+        default: 'true'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-cool-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COOL_SWITCHES: "-LightCpu -PhoneSleep -PhoneUnseen"
+  CODE: |
+    /.github/workflows/**
+    /.githooks/**
+    /art/privacy.py
+    /art/sound/sounds.csv
+    /Game/Config/**
+    /Game/Source/**
+    /Game/Tools/**
+    /Game/Friends/**
+    /art/screens/fonts/OFL-*.txt
+    /data/**
+    /sim/**
+    /harness/**
+  ART: |
+    /art/map-coast/map-coast.blend
+    /art/plants/*.blend
+    /art/map-redwater/redwater-look.blend
+    /art/map-redwater/look/plants/*.blend
+    /art/map-dam/map-dam.blend
+    /art/plants-dam/*.blend
+    /art/map-ship/map-ship.blend
+    /art/map-corn/corn-look.blend
+    /art/map-corn/look/plants/*.blend
+    /art/map-airport/map-airport.blend
+    /art/map-airport/plants/*.blend
+    /art/map-ski/ski-look.blend
+    /art/map-ski/look/plants/*.blend
+    /art/map-moon/moon-look.blend
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Key Coast geometry
+        id: map-key
+        shell: bash
+        run: |
+          inputs='art/map-coast/map-coast\.blend|art/plants/[^/]+\.blend'
+          inputs+='|sim/drive/export_world\.py|Game/Tools/export_art\.py|Game/Tools/map_(settings|shapes)\.json'
+          inputs+='|Game/Tools/round_scenery\.csv|Game/Tools/maps/Coast\.json|data/race_tracks\.csv'
+          hash=$(git ls-tree -r -z HEAD |
+            LC_ALL=C grep -zE '^[0-7]+ blob [0-9a-f]+'$'\t'"($inputs)$" | sha256sum | cut -d' ' -f1)
+          echo "key=coast-map-v2-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Coast map
+        id: map
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/maps
+          key: ${{ steps.map-key.outputs.key }}
+
+      - name: Export Coast on miss
+        if: steps.map.outputs.cache-hit != 'true'
+        run: |
+          printf '%s\n' /art/map-coast/map-coast.blend '/art/plants/*.blend' | git sparse-checkout add --stdin
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+          python3 -m pip install -q uv
+          uv venv --python 3.13 /tmp/bpy-venv
+          uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+          /tmp/bpy-venv/bin/python -I sim/drive/export_world.py Coast harness/maps
+          rm -rf harness/maps/exporter harness/maps/Coast-tank.npz /tmp/bpy-venv
+
+      - name: Save Coast map cache
+        if: steps.map.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/maps
+          key: ${{ steps.map-key.outputs.key }}
+
+      - name: Install build tools
+        run: |
+          packages=()
+          compiler=$(command -v clang++-21 || command -v clang++ || true)
+          [ -n "$compiler" ] || packages+=(clang)
+          command -v make || packages+=(make)
+          [ -f /usr/include/zlib.h ] || packages+=(zlib1g-dev)
+          command -v ccache || packages+=(ccache)
+          if (( ${#packages[@]} )); then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends "${packages[@]}"
+          fi
+          compiler=${compiler:-$(command -v clang++)}
+          echo "REAL_CXX=$compiler" >> "$GITHUB_ENV"
+
+      - name: Restore compiler cache
+        id: objects
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ios-cool-ccache-v1-${{ github.sha }}
+          restore-keys: |
+            ios-cool-ccache-v1-
+            ios-unseen-ccache-v1-
+            ios-sleep-ccache-v1-
+            ios-cpu-ccache-v1-
+            harness-ccache-v2-Linux-
+
+      - name: Build harness and arrows test
+        env:
+          MARCH: x86-64-v2
+          CCACHE_COMPILERCHECK: '%compiler% --version'
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: 'true'
+          CCACHE_COMPRESS: 'true'
+          CCACHE_MAXSIZE: 400M
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          mkdir -p "$CCACHE_DIR" /tmp/ccache-bin
+          cat > /tmp/ccache-bin/clang++ << 'SH'
+          #!/bin/sh
+          case " $* " in
+            *" -c "*|*" -x c++-header "*)
+              exec ccache "$REAL_CXX" -Xclang -fno-pch-timestamp -fno-omit-frame-pointer "$@"
+              ;;
+            *)
+              exec "$REAL_CXX" "$@"
+              ;;
+          esac
+          SH
+          chmod +x /tmp/ccache-bin/clang++
+          export PATH="/tmp/ccache-bin:$PATH"
+          ccache -z
+          python3 harness/harness.py build
+          make -C harness -j1 arrows
+          ccache -s
+
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ios-cool-ccache-v1-${{ github.sha }}
+
+      - name: Upload harness build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-cool-harness
+          path: |
+            harness/build/play
+            harness/maps/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+          overwrite: true
+
+  checks:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Download harness
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-cool-harness
+          path: harness
+
+      - name: Run core harness checks (PC baseline and full ios/cool package)
+        run: |
+          chmod +x harness/build/play
+          node sim/check-data.mjs
+          python3 harness/harness.py mechanics
+          python3 harness/harness.py saves
+          python3 harness/harness.py risk
+          HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py mechanics
+          HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py saves
+          HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py risk
+
+  exactness-and-bench:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Download harness
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-cool-harness
+          path: harness
+
+      - name: Strict bit-for-bit exactness check (-PhoneUnseen ON vs PC)
+        run: |
+          set -o pipefail
+          chmod +x harness/build/play
+          python3 harness/ios_unseen_check.py --switches "-PhoneUnseen" --out /tmp/ios-exact-unseen | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Full-package CPU & counters benchmark (Base PC vs ios/cool)
+        run: |
+          set -o pipefail
+          chmod +x harness/build/play
+          python3 harness/ios_bench.py --compare --switches "${{ env.COOL_SWITCHES }}" --out /tmp/ios-bench-cool | tee -a "$GITHUB_STEP_SUMMARY"
+
+  paired:
+    needs: build
+    if: ${{ github.event_name == 'push' || github.event.inputs.paired != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        map: [Coast, Dam, Ship, Airport]
+        robot: ["expert", "goal builder"]
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Download harness
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-cool-harness
+          path: harness
+
+      - name: Key defense maps
+        id: maps
+        run: |
+          paths=(sim/drive/export_world.py Game/Tools/export_art.py Game/Tools/map_settings.json
+                 Game/Tools/map_shapes.json Game/Tools/maps Game/Tools/round_scenery.csv data/race_tracks.csv)
+          while read -r p; do
+            if [ -n "$p" ]; then paths+=(":(glob)${p#/}"); fi
+          done <<< "$ART"
+          hash=$(git ls-files -s -z -- "${paths[@]}" | sha256sum | cut -d' ' -f1)
+          echo "key=defense-maps-v1-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore defense maps
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/defense-maps
+          key: ${{ steps.maps.outputs.key }}
+          restore-keys: |
+            defense-maps-v1-
+
+      - name: Export missing map on cache miss
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          if [ ! -f "harness/defense-maps/${{ matrix.map }}.bin" ]; then
+            printf '%s' "$ART" | git sparse-checkout add --stdin
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+              libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+            python3 -m pip install -q uv
+            uv venv --python 3.13 /tmp/bpy-venv
+            uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+            if [ "${{ matrix.map }}" != "Coast" ] && [ ! -f "harness/defense-maps/Coast-tank.npz" ]; then
+              /tmp/bpy-venv/bin/python -I sim/drive/export_world.py Coast harness/defense-maps
+            fi
+            /tmp/bpy-venv/bin/python -I sim/drive/export_world.py "${{ matrix.map }}" harness/defense-maps
+          fi
+
+      - name: Run 24 paired Medium rounds on ${{ matrix.map }} (${{ matrix.robot }})
+        run: |
+          set -o pipefail
+          chmod +x harness/build/play
+          python3 harness/ios_paired.py --map "${{ matrix.map }}" --robot "${{ matrix.robot }}" --pairs 48 --switches="${{ env.COOL_SWITCHES }}" --maps harness/defense-maps --out /tmp/ios-cool-paired | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload paired result for ${{ matrix.map }} (${{ matrix.robot }})
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-cool-paired-${{ matrix.map }}-${{ matrix.robot == 'expert' && 'expert' || 'goal-builder' }}
+          path: /tmp/ios-cool-paired/*.json
+          retention-days: 7
+          overwrite: true
+
+  paired-summary:
+    needs: paired
+    if: always() && needs.paired.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Download all paired results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ios-cool-paired-*
+          path: /tmp/ios-cool-paired-all
+
+      - name: Summarize 192 paired Medium rounds (Base PC vs ios/cool)
+        run: |
+          set -o pipefail
+          python3 harness/ios_paired.py --summarize /tmp/ios-cool-paired-all | tee -a "$GITHUB_STEP_SUMMARY"

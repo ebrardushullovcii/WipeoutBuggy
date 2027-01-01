@@ -1,4 +1,5 @@
 #include "MapGate.h"
+#include "PhoneSleep.h"
 #include "GameSettings.h"
 #include "MenuScreens.h"
 #include "BuggyPawn.h"
@@ -88,6 +89,13 @@ void UMapGate::Tick(float Dt)
 	const ARoundGame* R = Round.Get();
 	AStaticMeshActor* Gate = Bar.Get();
 	if (!Gate) return;
+	if (FPhoneSleep::SleepIdle() && R && !bEarned && !bOpen && !bByHand.IsSet() && Share == 0.f && Left <= 0.f && SignIn <= 0.f)
+	{
+		SleepAccum += Dt;
+		if (SleepAccum < 0.5f) return; // 2 Hz until the map is won or opened by hand
+		Dt = SleepAccum;
+		SleepAccum = 0.f;
+	}
 	if (!R)
 	{
 		// The round comes a moment after the map. The free drive has none, so look only now and then.

@@ -35,8 +35,6 @@ public:
 	float Water() const { return Stages.IsValidIndex(Now) ? Stages[Now].Water : -1e6f; }
 	/** How high the ground is, in cm. Zero outside of the map. */
 	float HeightAt(const FVector2f& At) const { const int32 i = Fine.Of(At); return i == INDEX_NONE ? 0.f : Fine.Z[i]; }
-	/** Four 1 m corners around (CX, CY) when all four are dry, walkable, near FromZ, and not a cliff edge. */
-	bool HeightQuad(int32 CX, int32 CY, float FromZ, float MaxDiff, float& H00, float& H10, float& H01, float& H11) const;
 	/** Metres to walk from here to the tank. Negative where there's no way. */
 	float Left(const FVector2f& At) const;
 	/** Metres to walk to a gate. Negative where there's no way. */

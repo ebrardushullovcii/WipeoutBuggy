@@ -50,6 +50,8 @@ public:
 	ALootField();
 	void Setup(ARoundGame* InRound);
 	void Clear();
+	/** Advances one queued chest weapon preload while the world is covered by the loot screen. */
+	void StepPreload();
 	/** This many chests over the coming wave, one after the other. */
 	void PlanWave(int32 Count);
 	/** Count across waves. Most waves only budget one, so rounding each wave would give none. */

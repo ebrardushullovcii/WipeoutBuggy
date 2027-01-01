@@ -1,4 +1,5 @@
 #include "LookOne.h"
+#include "PhoneSleep.h"
 #include "Containers/Ticker.h"
 #include "FastMode.h"
 #include "HAL/IConsoleManager.h"
@@ -68,7 +69,17 @@ namespace LookOneLocal
 		// It's how the game looks and the owner's choice, so -SpeedOff=all and -SpeedCompare=switches leave it alone.
 		Sw.bOptimization = false; Sw.bPrice = false; Sw.bInCostMap = false;
 		FLookOne::Refresh();
-		FTSTicker::GetCoreTicker().AddTicker(TEXT("LookOne"), 0.f, [](float) { FLookOne::Refresh(); return true; });
+		FTSTicker::GetCoreTicker().AddTicker(TEXT("LookOne"), 0.f, [](float Dt)
+		{
+			if (FPhoneSleep::SleepIdle())
+			{
+				static float Wait = 0.f;
+				if ((Wait += Dt) < 1.f) return true;
+				Wait = 0.f;
+			}
+			FLookOne::Refresh();
+			return true;
+		});
 	}
 	static FDelayedAutoRegisterHelper Register(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreDelegates::GetOnPostEngineInit().AddStatic(&Start); });
 }

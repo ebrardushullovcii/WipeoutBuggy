@@ -143,17 +143,20 @@ def summarize(files: list[Path]):
     all_pairs = []
     by_map = {}
     by_robot = {r: [] for r in ROBOTS}
+    sw_label = "-LightCpu"
     for f in sorted(files):
         data = json.loads(f.read_text(encoding="utf-8"))
+        if data.get("switches"):
+            sw_label = data["switches"]
         m = data["map"]
         pairs = data["pairs"]
-        by_map[m] = pairs
+        by_map.setdefault(m, []).extend(pairs)
         all_pairs.extend(pairs)
         for p in pairs:
             by_robot.setdefault(p["robot"], []).append(p)
 
-    print("## Paired Win-Rate Check (Medium, 400 surfers cap, 60 Hz, Base PC vs -LightCpu)\n")
-    print("| Slice | Base PC | Phone (`-LightCpu`) | Paired diff (±95% CI) | Phone-only / Base-only | Med wave | Won tank |")
+    print(f"## Paired Win-Rate Check (Medium, 400 surfers cap, 60 Hz, Base PC vs {sw_label})\n")
+    print(f"| Slice | Base PC | Phone (`{sw_label}`) | Paired diff (±95% CI) | Phone-only / Base-only | Med wave | Won tank |")
     print("|---|---:|---:|---:|---:|---:|---:|")
     for m in ("Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon"):
         if m not in by_map:
@@ -175,11 +178,12 @@ def summarize(files: list[Path]):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--map", help="Map name to run (e.g. Coast, Dam, Ship, Airport)")
+    ap.add_argument("--robot", choices=ROBOTS, help="Run only one robot (for matrix parallelization)")
     ap.add_argument("--pairs", type=int, default=48, help="Total pairs per map (split evenly across both robots)")
     ap.add_argument("--seed", type=int, default=745000, help="First seed")
     ap.add_argument("--workers", type=int, default=max(1, os.cpu_count() or 4))
     ap.add_argument("--play", type=Path, default=harness.BUILD / "play")
-    ap.add_argument("--maps", type=Path, default=harness.maps())
+    ap.add_argument("--maps", type=Path, default=None)
     ap.add_argument("--switches", type=str, default="-LightCpu")
     ap.add_argument("--out", type=Path, default=Path("/tmp/ios-paired"))
     ap.add_argument("--summarize", nargs="+", type=Path, help="Summarize one or more per-map JSON files")
@@ -197,13 +201,16 @@ def main():
 
     if not args.map or args.map not in MAP_SETUP:
         sys.exit(f"Specify --map from: {', '.join(MAP_SETUP)}")
+    if args.maps is None:
+        args.maps = harness.maps()
 
     per_robot = args.pairs // len(ROBOTS)
     seeds = list(range(args.seed, args.seed + per_robot))
+    robots = (args.robot,) if args.robot else ROBOTS
     args.out.mkdir(parents=True, exist_ok=True)
     pairs = []
-    print(f"Running {args.pairs} Medium pairs ({per_robot} per robot) on {args.map} with {args.workers} workers...", flush=True)
-    for robot in ROBOTS:
+    print(f"Running {per_robot * len(robots)} Medium pairs ({', '.join(robots)}) on {args.map} with {args.workers} workers...", flush=True)
+    for robot in robots:
         job = make_job(args.map, robot, seeds, args.workers)
         tag = robot.replace(" ", "-")
         base = run_arm(args.play, args.maps, job, args.out / f"{args.map}-{tag}-base", switches="")
@@ -216,10 +223,11 @@ def main():
         "setup": MAP_SETUP[args.map],
         "switches": args.switches,
         "stats": paired_stats(pairs),
-        "by_robot": {r: paired_stats([p for p in pairs if p["robot"] == r]) for r in ROBOTS},
+        "by_robot": {r: paired_stats([p for p in pairs if p["robot"] == r]) for r in robots},
         "pairs": pairs,
     }
-    out_file = args.out / f"{args.map}.json"
+    stem = f"{args.map}-{args.robot.replace(' ', '-')}" if args.robot else args.map
+    out_file = args.out / f"{stem}.json"
     out_file.write_text(json.dumps(summary, indent=1), encoding="utf-8")
     summarize([out_file])
 
