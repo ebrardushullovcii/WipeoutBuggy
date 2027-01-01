@@ -575,7 +575,7 @@ void AMenuTest::FillTideFilm()
 		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideEvents")))
 		{
-			// What every island does by itself: the warning before the wave, then four moments of it. -TideFrom=3 -TideTo=6 takes only some.
+			// What every island does by itself: the warning before the wave, then three moments of it. -TideFrom=3 -TideTo=6 takes only some.
 			int32 From = 0, To = Tide::Maps - 1;
 			FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
 			FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
@@ -594,7 +594,7 @@ void AMenuTest::FillTideFilm()
 				});
 				// A slow computer draws a picture every few seconds, so this goes by the event's own time.
 				const float Long = FMath::Min(Tide::Events[I].Lasts, 14.f);
-				for (int32 K = 1; K <= 4; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), 300.f, [] {}, [Board, Long, K] { return !Board() || !Board()->Game.Act.On() || Board()->Game.Act.Age >= Long * (K - .5f) / 4.f; }, true, true });
+				for (int32 K = 1; K <= 3; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), 300.f, [] {}, [Board, Long, K] { return !Board() || !Board()->Game.Act.On() || Board()->Game.Act.Age >= Long * (K - .4f) / 3.2f; }, true, true });
 			}
 			return;
 		}

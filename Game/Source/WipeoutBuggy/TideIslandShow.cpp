@@ -118,6 +118,7 @@ void ATideIslandShow::Tick(float Dt)
 				if (bWarns) { B->Tell(Notice(*B)); B->Toast = 6.f; Noise("TowerAlarm", .5f); }
 			}
 			Warn(*B, Dt * Pace);
+			if (bWarns && G.Act.On() && G.Act.Number != Number) { B->Tell(Notice(*B)); B->Toast = 4.f; }
 			Play(*B, Dt * Pace);
 		}
 		const bool bDark = !B->bSetup && G.Act.On() && (Tide::Events[G.Map].What == Happens::Sandstorm || Tide::Events[G.Map].What == Happens::Encore);
@@ -248,7 +249,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		if (bNew) Noise("TornadoStart");
 		const float Strong = FMath::Min3(A.Age * .5f, (E.Lasts - A.Age) * .5f, 1.f);
 		for (float N = Dt * 70.f * Strong; N > Dice.FRand(); N -= 1.f)
-			Fx->Puff(Place({ Any(-60, 1300), Any(130, 960) }, Any(1, 5)), Any(140, 380) * Big, Dust * Any(.8f, 1.1f), 1.3f, .5f, .05f, FVector(Any(-200, 200), Any(2600, 4200), Any(0, 160)));
+			Fx->Puff(Place({ Any(-60, 1300), Any(130, 960) }, Any(1, 5)), Any(60, 150) * Big, Dust * Any(.8f, 1.1f), 1.1f, .4f, .05f, FVector(Any(-200, 200), Any(2600, 4200), Any(0, 160)));
 		// Sand flies over the island in long thin ribbons that rise and fall like the wind.
 		for (int32 I = 0; I < 34; ++I)
 		{
@@ -310,6 +311,15 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		break;
 	}
 	case Happens::Castle:
+		if (bNew) { Noise("CastleBoing"); Fx->Ring(Place(A.Pos, .4f), 1600.f, Cream, .8f); }
+		{
+			// It shoots up out of the sand with a wobble, in the light of a lamp.
+			const float Up = FMath::Min(1.f, A.Age * 1.6f), Wobble = 1.f + .28f * FMath::Exp(-A.Age * 1.6f) * FMath::Sin(A.Age * 13.f), Left = FMath::Clamp((E.Lasts - A.Age) * 1.5f, 0.f, 1.f), Tall = FMath::Max(.02f, Up * Wobble * Left);
+			const Tide::Point P = A.Pos;
+			Fx->Disc(Place(P, .3f), E.Wide * 12.f, Cream, .35f * Left);
+			Fx->LightBeam(Place(P, 60.f), Place(P, .5f), 1500.f * Big, Cream, .5f, .22f * Left);
+			Piece("Castle", TEXT("Maps/Redwater/Meshes/Sandcastle"), Place(P, -.3f), FRotator(0, 180.f + 4.f * FMath::Sin(Clock * 1.3f), 0), FVector(1.25f, 1.25f, 1.25f * Tall) * Big);
+		}
 		if (bBeat) { Beat = .8f; Fx->Confetti(Place(A.Pos, 8.f), 10); Noise("KickerOoh", .5f); }
 		break;
 	case Happens::DamOpens:
