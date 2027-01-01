@@ -379,7 +379,7 @@ class FName
 	int32 I = 0;
 	friend uint32 GetTypeHash(const FName&);
 public:
-	FName() {} FName(EName) {} FName(const ANSICHAR*, EFindName = FNAME_Add); FName(const TCHAR*, EFindName = FNAME_Add); FName(const TCHAR*, int32 Number); FName(int32 Len, const TCHAR*, EFindName = FNAME_Add); explicit FName(FStringView, EFindName = FNAME_Add);
+	FName() {} FName(EName) {} FName(const ANSICHAR*, EFindName = FNAME_Add); FName(const TCHAR*, EFindName = FNAME_Add); FName(const TCHAR*, int32 Number); FName(const ANSICHAR*, int32 Number); FName(int32 Len, const TCHAR*, EFindName = FNAME_Add); explicit FName(FStringView, EFindName = FNAME_Add);
 	bool operator==(const FName& O) const { return I == O.I; } bool operator==(EName) const { return I == 0; } bool IsNone() const { return I == 0; } bool IsValid() const { return true; }
 	FString ToString() const; void ToString(FString&) const; void AppendString(FString&) const; int32 GetNumber() const; int32 Compare(const FName&) const; bool LexicalLess(const FName& O) const { return Compare(O) < 0; } bool FastLess(const FName& O) const { return I < O.I; } static FString NameToDisplayString(const FString&, const bool); uint32 GetStringLength() const;
 };
