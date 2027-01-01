@@ -448,7 +448,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
 	if (Greets >= 0) { Say(M,Greets,TEXT("start")); Greets = -1; Spoke = 5; }
 	CheckJobs(M); JobFor -= Dt; Learn(Dt);
-	Spoke -= Dt; Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
+	Spoke -= Dt; if (Entering <= 0 || !Below()) Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
 	// In the real world the last one falls before the page comes, so it begins below zero.
 	const float Before = Ended;
 	Ended = Game.Finished() ? Ended + Dt : Eye && !bThrough ? -4.2f : 0.f;
