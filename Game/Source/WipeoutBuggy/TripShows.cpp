@@ -64,17 +64,23 @@ UStaticMeshComponent* FTripShows::Model(ARoadTrip& Trip, const TCHAR* Path)
 	return C;
 }
 
+void FTripShows::Ready(ARoadTrip& Trip, FName Land)
+{
+	if (Pieces.Contains(Land)) return;
+	TUniquePtr<FPropArt>& Art = Pieces.Add(Land, MakeUnique<FPropArt>());
+	if (const FString File = FString::Printf(TEXT("pieces-%s.json"), *Land.ToString()); FPropArt::Exists(File)) Art->Setup(&Trip, *File, true);
+	// Loaded in the background while the land is still quiet.
+	static const FName Wave[] = { "BigWave", "BigWaveEnd_L", "BigWaveEnd_R" }, Own[] = { "Moon_popcorn", "Ice_Inside", "Ice_Cube_1", "Combine", "Combine_Wheel", "Hay_Bale", "Avalanche_Front_A", "Avalanche_Front_B", "Avalanche_Lump", "Avalanche_Catch" };
+	for (const FName Name : Wave) Sea.Need(Name);
+	for (const FName Name : Own) Art->Need(Name);
+}
+
 bool FTripShows::Begin(ARoadTrip& Trip, FName Which)
 {
 	const int32 Index = Lines.IndexOfByPredicate([Which](const FTripShow& S) { return S.Name == Which; });
 	if (Index == INDEX_NONE || Trip.IsOver() || !Trip.Land) return false;
 	const FTripShow& S = Lines[Index];
-	// The map's own pieces. Another land brings another list.
-	if (PiecesOf != S.Land)
-	{
-		const FString File = FString::Printf(TEXT("pieces-%s.json"), *S.Land.ToString());
-		if (FPropArt::Exists(File)) { Pieces.Setup(&Trip, *File, true); PiecesOf = S.Land; }
-	}
+	Ready(Trip, S.Land);
 	FLive& L = Live.AddDefaulted_GetRef();
 	L.Line = Index;
 	const double Clock = Trip.Crowd()->Clock();
@@ -220,6 +226,7 @@ void FTripShows::Spots(ARoadTrip& Trip, FLive& L, const FTripShow& S)
 
 void FTripShows::Step(ARoadTrip& Trip, float Dt)
 {
+	Ready(Trip, Trip.Land->AllZones()[Trip.Land->MainLand()].Name);
 	if ((Next -= Dt) <= 0.f)
 	{
 		Next = FMath::Max(TripSettings::ShowEvery, 8.f) * Dice.FRandRange(.85f, 1.15f);
@@ -244,14 +251,14 @@ void FTripShows::Step(ARoadTrip& Trip, float Dt)
 
 void FTripShows::Put(FName Piece, const FTransform& At, FName Clip, float Time, FPropMemo* Memo)
 {
-	if (Pieces.Has(Piece)) Pieces.Put(Piece, At, Clip, Time, Memo);
-	else if (Sea.Has(Piece)) Sea.Put(Piece, At, Clip, Time, Memo);
+	if (Sea.Has(Piece)) { Sea.Put(Piece, At, Clip, Time, Memo); return; }
+	for (auto& Pair : Pieces) if (Pair.Value->Has(Piece)) { Pair.Value->Put(Piece, At, Clip, Time, Memo); return; }
 }
 
 void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 {
 	Sea.Begin();
-	if (!PiecesOf.IsNone()) Pieces.Begin();
+	for (auto& Pair : Pieces) Pair.Value->Begin();
 	const double Clock = Trip.Crowd()->Clock();
 	const float T = float(FMath::Fmod(Clock, 400.));
 	const bool bPuff = Clock >= Puffs || Clock < Puffs - 1.;
@@ -366,9 +373,9 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 			const float Left = float(P.Lands - Clock);
 			if (S.Name == "CheeseRain")
 			{
-				if (Left > 1.3f || Left < -.9f) continue;
+				if (Left > 1.6f || Left < -.9f) continue;
 				// Down it comes, hops once and shrinks away.
-				const float Hop = FMath::Clamp(-Left / .8f, 0.f, 1.f), High = Left > 0.f ? 5200.f * Left : 700.f * Hop * (1.f - Hop), Big = 4.2f * P.Size * (1.f - Hop * Hop);
+				const float Hop = FMath::Clamp(-Left / .85f, 0.f, 1.f), High = Left > 0.f ? 5200.f * Left : 700.f * Hop * (1.f - Hop), Big = 7.5f * P.Size * (1.f - Hop * Hop);
 				if (Big > .05f) Put("Moon_popcorn", FTransform(FRotator(Left * 260.f, i * 71.f, Left * 190.f), OnGround(P.At, High + 55.f * Big), FVector(Big)), NAME_None, 0.f, i < 24 ? &L.Memo[i] : nullptr);
 			}
 			else if (S.Name == "Geysers" && Left < .5f && Left > -1.7f)
@@ -400,5 +407,5 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 	}
 	for (const FBit& B : Bits) Put(B.Piece, FTransform(FRotator(0., B.Yaw, 0.), OnGround(B.At, 45.f * B.Size), FVector(B.Size * FMath::Min(B.Left * 2.f, 1.f))));
 	Sea.End();
-	if (!PiecesOf.IsNone()) Pieces.End();
+	for (auto& Pair : Pieces) Pair.Value->End();
 }

@@ -109,7 +109,7 @@ float Dull = 0;
 }
 [branch] if (Has.x > .001)
 {
-	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail * .5, Cracks = Detail * .6, Layers = Detail * .7; // calmer than the map it comes from: here a crowd of hundreds has to stand out
+	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail * .3, Cracks = Detail * .5, Layers = Detail * .4; // calmer than the map it comes from: here a crowd of hundreds has to stand out
 	//recipe desert_ground.hlsl
 	Look = lerp(Look, lerp(float3(.66, .36, .165), float3(.36, .135, .052), saturate(Ruts * .85 + (Close4.g - .5) * .5)), OnRoad * .82);
 	Look = lerp(Look, float3(.78, .56, .36), Gravel * .5);

@@ -60,7 +60,7 @@ private:
 	int32 Sight = INDEX_NONE;
 	FString PlacesOf;
 	// ---- -TripShows
-	int32 Act = INDEX_NONE, ActShots = 0;
+	int32 Act = INDEX_NONE, ActShots = 0, ShotAt = 0;
 	float ActTime = 0.f;
 	void Acts(ARoadTrip& Trip, float Dt);
 	/** -ShowsLate: minute 13 with six weapons in a crowd instead, with calm effects around the car, without, and after the driver's special. */

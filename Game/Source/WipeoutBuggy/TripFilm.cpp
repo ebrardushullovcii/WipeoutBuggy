@@ -245,12 +245,12 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 	Trip.HealCar(Trip.CarMax());
 	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
 	const auto& Lands = Trip.Land->AllZones();
-	while (Lands.IsValidIndex(Act) && !PlacesOf.IsEmpty() && Lands[Act].Name != FName(*PlacesOf)) ++Act;
+	while (Lands.IsValidIndex(Act) && !PlacesOf.IsEmpty() && !PlacesOf.Contains(Lands[Act].Name.ToString())) ++Act;
 	if (!Lands.IsValidIndex(Act)) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
 	TArray<const FTripShow*> Own;
 	for (const FTripShow& S : Trip.Shows.All()) if (S.Land == Lands[Act].Name) Own.Add(&S);
 	const auto Shoot = [&](const FString& What) { FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%d-%s-%s.png"), Act, *Lands[Act].Name.ToString(), *What), true, false); };
-	if (ActShots == 0) { int32 Left = 0, Gold = 0; Trip.LeaveLand(Left, Gold); Trip.Visit(Act); ActTime = 0.f; ActShots = 1; Driver = FTripDriver(); return; }
+	if (ActShots == 0) { int32 Left = 0, Gold = 0; NextShot = 3.f; Trip.LeaveLand(Left, Gold); Trip.Visit(Act); ActTime = 0.f; ActShots = 1; Driver = FTripDriver(); return; }
 	const float Was = ActTime;
 	ActTime += Dt;
 	Driver.Drive(Trip, Dt);
@@ -264,11 +264,27 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 		const float Begin = 10.f + i * 13.f, Meets = Own[i]->Kind == FTripShow::EKind::Roll || Own[i]->Kind == FTripShow::EKind::Solid ? Own[i]->Long * .42f / Own[i]->Speed : 0.f;
 		if (Due(Begin)) Trip.Shows.Begin(Trip, Own[i]->Name);
 		if (Due(Begin + Own[i]->Warning * .8f)) Shoot(FString::Printf(TEXT("c%d-%s-1"), i, *Own[i]->Name.ToString()));
+		if (Meets > 0.f) continue;
 		if (Due(Begin + Own[i]->Warning + FMath::Max(Meets - 2.2f, .25f))) Shoot(FString::Printf(TEXT("c%d-%s-2"), i, *Own[i]->Name.ToString()));
 		if (Due(Begin + Own[i]->Warning + FMath::Max(Meets - .9f, .6f))) Shoot(FString::Printf(TEXT("c%d-%s-3"), i, *Own[i]->Name.ToString()));
 	}
 	const float Gates = 10.f + Own.Num() * 13.f;
 	if (Due(Gates)) Trip.Exits.Open(Trip, (Act + 1) % Lands.Num(), (Act + 4) % Lands.Num(), TEXT("SHARK RIDER"), TEXT("LORD THERMIDOR"));
+	// What rolls toward the car is best seen from the front.
+	if (const FVector2f Front = Trip.Shows.Front(); !Front.IsZero())
+	{
+		const FVector To = Trip.Car()->GetActorTransform().InverseTransformVectorNoScale(FVector(Front.X, Front.Y, 0.) - Trip.Car()->GetActorLocation());
+		const double Metres = FVector2D(To).Size() * .01;
+		if (Metres > 18.)
+		{
+			Trip.Car()->AutoInput = FBuggyInput();
+			Trip.Car()->AutoInput.Throttle = Metres > 60. ? .7f : .2f;
+			Trip.Car()->AutoInput.Steer = FMath::Clamp(float(FMath::Atan2(To.Y, To.X)) * 2.f, -1.f, 1.f);
+			Trip.Car()->LatchAutoInput();
+		}
+		if (Metres < 75. && ShotAt != Act * 100 + int32(ActTime + 3.f) / 13) { ShotAt = Act * 100 + int32(ActTime + 3.f) / 13; NextShot = ActTime + .6f; }
+	}
+	for (int32 i = 1; i < 4; ++i) if (NextShot > 3.1f && Due(NextShot + (i - 1) * 1.1f)) Shoot(FString::Printf(TEXT("c-front-%d"), i) + Trip.Shows.Last.ToString());
 	if (ActTime > Gates)
 	{
 		// Straight at the left one, which the camera shows with the other beside it.

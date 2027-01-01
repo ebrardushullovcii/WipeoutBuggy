@@ -443,7 +443,7 @@ A line in `photos.txt` is a car's place and pose, six numbers. The word `behind`
 
 `-TripPlaces=<full folder>` takes one picture of every kind of small place from [data/trip_places.csv](../data/trip_places.csv). `-PlacesOf=Ship` takes only that land's.
 
-`-TripShows=<full folder>` goes through all eight lands: the start, the crowd, every event of the land as it comes, and the two gates to other lands. `-ShowsOf=Ski` takes only that land's, and `-ShowsLate` shows a fight in minute 13 with six weapons instead, with calm effects around the car and without.
+`-TripShows=<full folder>` goes through all eight lands: the start, the crowd, every event of the land as it comes, and the two gates to other lands. `-ShowsOf=Ski+Corn` takes only those lands, and `-ShowsLate` shows a fight in minute 13 with six weapons instead, with calm effects around the car and without.
 
 ## Compare two looks in a video
 

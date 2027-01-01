@@ -38,6 +38,8 @@ public:
 	bool Begin(ARoadTrip& Trip, FName Which);
 	const TArray<FTripShow>& All() const { return Lines; }
 	bool IsOn() const { return Live.Num() > 0; }
+	/** Where the one that rolls is now, for films. Zero while none does. */
+	FVector2f Front() const { return Live.Num() && Live[0].Spots.IsEmpty() ? Live[0].At + Live[0].Way * Live[0].Gone : FVector2f::ZeroVector; }
 	/** The last one that came, for tests and F1. */
 	FName Last;
 	/** How many people all of them have hit so far. */
@@ -65,8 +67,10 @@ private:
 	float Next = 25.f;
 	int32 Turn = 0;
 	double Puffs = 0.;
-	FPropArt Sea, Pieces;
-	FName PiecesOf;
+	FPropArt Sea;
+	/** Each land's own models, from the first time the trip is there. */
+	TMap<FName, TUniquePtr<FPropArt>> Pieces;
+	void Ready(ARoadTrip& Trip, FName Land);
 	FRandomStream Dice;
 
 	void Roll(ARoadTrip& Trip, FLive& L, const FTripShow& S, float Dt);

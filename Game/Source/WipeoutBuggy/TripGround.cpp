@@ -385,15 +385,19 @@ namespace TripGround
 			{
 				FLandFall& F = Falls[i];
 				FPiece* P = Live.Find(F.Tile);
-				if (F.Time >= 1.f || !P || !P->Things.IsValidIndex(F.Slot)) { Falls.RemoveAtSwap(i, EAllowShrinking::No); continue; }
-				F.Time = FMath::Min(1.f, F.Time + Dt * 2.6f);
-				F.Turn = FQuat(FVector(-F.Away.Y, F.Away.X, 0.), FMath::DegreesToRadians(84. * F.Time * F.Time));
+				if (F.Time >= 7.f || F.Size <= .01f || !P || !P->Things.IsValidIndex(F.Slot)) { Falls.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+				// It is down at 1. After that it only watches for a while whether the camera comes by.
+				const float Was = F.Time, Full = F.Size;
+				F.Time += Dt * (F.Time < 1.f ? 2.6f : 1.f);
+				const double Down = FMath::Min(F.Time, 1.f);
+				F.Turn = FQuat(FVector(-F.Away.Y, F.Away.X, 0.), FMath::DegreesToRadians(84. * Down * Down));
 				const FGroup& G = P->Groups[P->Things[F.Slot].Model];
 				const int32 At = G.Slots.Find(F.Slot);
 				FLandThing T = P->Things[F.Slot];
 				const FVector S = T.At + Origin(F.Tile) - LastEye, To = Car - LastEye;
 				const double Along = (S.X * To.X + S.Y * To.Y) / FMath::Max(To.X * To.X + To.Y * To.Y, 1.);
 				if (TripSettings::bClearView && (F.Size < 1.f || (Along > -.2 && Along < .95 && FVector2D(S - To * Along).Size() < 450.))) F.Size = FMath::Max(F.Size - Dt * 7.f, .01f);
+				if (Was >= 1.f && F.Size == Full) continue;
 				T.Scale *= F.Size;
 				for (int32 Part = 0; Part < G.Parts.Num(); ++Part) G.Parts[Part]->UpdateInstanceTransform(At, Stand(T, Part, F.Turn), false, true, true);
 			}
