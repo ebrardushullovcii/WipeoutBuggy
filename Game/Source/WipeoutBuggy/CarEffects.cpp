@@ -436,18 +436,22 @@ void FCarEffects::DrawAerial()
 	const FName Clip = bLands ? "Aerial_Land" : Car()->GetState().Velocity.Size2D() > 500. ? "Aerial_Drive" : "Aerial_Idle";
 	const float Time = bLands ? Since : Clock();
 	Put("Aerial", Stand, Clip, Time, &AerialMemo);
+	static const FName HookNames[Hooks] = { "Hook_1", "Hook_2", "Hook_3", "Hook_4", "Hook_5", "Hook_6" };
+	static TMap<FName, FName> CharmNameCache;
 	for (int32 i = 0; i < Hooks; ++i)
 	{
 		int32 CharmLevel = 1;
 		const FName Effect = CharmOn(i, CharmLevel);
 		if (Effect.IsNone()) continue;
-		const FName Charm(*(TEXT("Charm_") + Effect.ToString()));
+		FName* Cached = CharmNameCache.Find(Effect);
+		if (!Cached) Cached = &CharmNameCache.Add(Effect, FName(*(TEXT("Charm_") + Effect.ToString())));
+		const FName Charm = *Cached;
 		if (!Arms->Art().Has(Charm)) continue; // only the five new ones have a charm so far
 		float CharmTime = 0.f;
 		const FName Moves = ClipOf(Effect, CharmTime);
 		// The charm swings a bit more than what it hangs on.
 		const FTransform Hang(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Lean.X * 1.5f)), FVector::ZeroVector, FVector(CharmSize[FMath::Clamp(CharmLevel, 1, 3) - 1] * CharmScale));
-		Put(Charm, Hang * Spot("Aerial", FName(*FString::Printf(TEXT("Hook_%d"), i + 1)), Clip, Time) * Stand, Moves, CharmTime, &CharmMemo[i]);
+		Put(Charm, Hang * Spot("Aerial", HookNames[i], Clip, Time) * Stand, Moves, CharmTime, &CharmMemo[i]);
 	}
 }
 

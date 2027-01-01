@@ -1397,23 +1397,27 @@ TArray<UPrimitiveComponent*> ABuggyPawn::SeenThrough() const
 void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, const FVector& Way)
 {
 	// Everything that hides the middle or a side of the car, and whatever the camera itself is touching.
-	TSet<UStaticMeshComponent*> InTheWay;
+	FadeInTheWay.Reset();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);
 	const FVector Side = (Way ^ FVector::UpVector) * 90.f * Size;
 	for (const float S : { 0.f, -1.f, 1.f })
 	{
-		FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);
+		Q.ClearIgnoredComponents();
 		FHitResult Hit;
 		for (int32 i = 0; i < 6 && GetWorld()->LineTraceSingleByChannel(Hit, Eye, Aim + Side * S, ECC_Camera, Q); ++i)
 		{
-			if (MayFade(Hit.GetComponent())) InTheWay.Add(Cast<UStaticMeshComponent>(Hit.GetComponent()));
+			if (MayFade(Hit.GetComponent())) FadeInTheWay.Add(Cast<UStaticMeshComponent>(Hit.GetComponent()));
 			Q.AddIgnoredComponent(Hit.GetComponent());
 		}
 	}
-	TArray<FOverlapResult> Touching;
-	GetWorld()->OverlapMultiByChannel(Touching, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(45.f), FCollisionQueryParams(SCENE_QUERY_STAT(BuggyCameraWalls), true, this));
-	for (const FOverlapResult& O : Touching) if (MayFade(O.GetComponent())) InTheWay.Add(Cast<UStaticMeshComponent>(O.GetComponent()));
+	Q.ClearIgnoredComponents();
+	static TArray<FOverlapResult> Touching;
+	Touching.Reset();
+	GetWorld()->OverlapMultiByChannel(Touching, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(45.f), Q);
+	for (const FOverlapResult& O : Touching) if (MayFade(O.GetComponent())) FadeInTheWay.Add(Cast<UStaticMeshComponent>(O.GetComponent()));
+	Touching.Reset();
 
-	for (UStaticMeshComponent* C : InTheWay)
+	for (UStaticMeshComponent* C : FadeInTheWay)
 	{
 		FThinWall* W = Thin.FindByPredicate([C](const FThinWall& T) { return T.Is == C; });
 		if (!W)
