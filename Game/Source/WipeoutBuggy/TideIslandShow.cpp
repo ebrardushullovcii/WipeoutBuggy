@@ -99,7 +99,7 @@ void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFuncti
 	FStream& S = Streams.FindOrAdd(Key);
 	TArray<FVector> At, Up; TArray<FVector2D> Uv; TArray<FLinearColor> Dye; TArray<FProcMeshTangent> None;
 	At.SetNumUninitialized(N * Lanes); Up.SetNumUninitialized(N * Lanes); Uv.SetNumUninitialized(N * Lanes); Dye.SetNumUninitialized(N * Lanes);
-	const FLinearColor Deep(.012f, .2f, .36f), Light(.05f, .46f, .55f), White(.86f, .95f, 1.f);
+	const FLinearColor Deep(.0f, .15f, .36f), Light(.02f, .5f, .62f), White(1.f, 1.f, 1.f);
 	for (int32 I = 0; I < N; ++I)
 	{
 		const Tide::Point A = Line[FMath::Max(I - 1, 0)], B = Line[FMath::Min(I + 1, N - 1)], D = B - A; const float L = FMath::Max(FMath::Sqrt(D.X*D.X + D.Y*D.Y), .01f), Gone = I * 1.7f - Clock * Flow;
@@ -118,7 +118,7 @@ void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFuncti
 			const FVector2D Way = ATideLand::ToWorld({ B.X, B.Y }) - ATideLand::ToWorld({ A.X, A.Y });
 			Up[V] = (FVector::UpVector - FVector(Way.GetSafeNormal() * Slope, 0)).GetSafeNormal();
 			Uv[V] = FVector2D(X, I * .2f);
-			const float Edge = FMath::SmoothStep(.6f, .9f, Away + .13f * FMath::Sin(Gone * .9f + X * 3.f)), Crest = FMath::SmoothStep(.5f, .85f, Wave) * .75f;
+			const float Edge = FMath::SmoothStep(.5f, .8f, Away + .13f * FMath::Sin(Gone * .9f + X * 3.f)), Crest = FMath::SmoothStep(.42f, .75f, Wave) * .85f;
 			Dye[V] = FMath::Lerp(FMath::Lerp(Deep, Light, FMath::Clamp(.45f + .5f * Wave + .3f * Away, 0.f, 1.f)), White, FMath::Clamp(FMath::Max(Edge, Crest) * Foams, 0.f, 1.f));
 		}
 	}
@@ -151,7 +151,9 @@ void ATideIslandShow::Stream(FName Key, const Tide::Trail& Way, float From, floa
 /** A part of a road, covered: where something will happen. */
 void ATideIslandShow::Road(const Tide::Trail& Way, float From, float To, const FLinearColor& Color, float Alpha)
 {
-	if (Fx) for (float A = From; A < To; A += 34.f) Fx->Disc(Place(Way.At(A), .22f), 440.f, Color, Alpha);
+	// Single lights that run the way the riders go. Overlapping ones look like a string of beads.
+	constexpr float Gap = 84.f;
+	if (Fx) for (float A = From + FMath::Fmod(Clock * 120.f, Gap); A < To; A += Gap) Fx->Disc(Place(Way.At(A), .22f), 400.f, Color, Alpha * FMath::Clamp(FMath::Min(A - From, To - A) / 60.f, 0.f, 1.f));
 }
 
 void ATideIslandShow::Tick(float Dt)
@@ -244,7 +246,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 	case Happens::Winds: { const int32 Road_ = FMath::Max(bNext ? G.Chosen(G.Wave + 1) : G.Act.Road, 0); Road(G.Roads[Road_], 60, G.Roads[Road_].Length - 120, Red, Glow); break; }
 	case Happens::Ring: Road(G.Road, 60, G.Road.Length - 130, Red, Glow * .6f); break;
 	case Happens::Plane: case Happens::Avalanche: case Happens::DamOpens:
-		for (float A = 0, L = Long(E.Path); A < L; A += 44.f)
+		for (float A = FMath::Fmod(Clock * 160.f, E.Wide * 2.f), L = Long(E.Path); A < L; A += E.Wide * 2.f)
 			if (const Tide::Point P = Along(E.Path, A); Tide::Inland(G.Map, P) > 0) Fx->Disc(Place(P, .3f), E.Wide * 10.f, Red, Glow);
 		break;
 	default: break;
