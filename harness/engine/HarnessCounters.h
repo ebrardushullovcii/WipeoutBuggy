@@ -2,6 +2,12 @@
 #include <atomic>
 #include <cstdint>
 
+struct FHarnessAllocSite
+{
+	uintptr_t Pc0 = 0, Pc1 = 0, Pc2 = 0;
+	uint64_t Count = 0, Bytes = 0;
+};
+
 /** Per-step counters for iOS CPU work that the headless harness can count directly (physics tree mutations, instance updates, heap allocations). */
 struct FHarnessCounters
 {
@@ -21,9 +27,9 @@ struct FHarnessCounters
 	static inline std::atomic<uint64_t> AllocBytes{ 0 };
 	static inline std::atomic<bool> bTraceAllocs{ false };
 
-	struct FAllocSite { uintptr_t Pc0 = 0, Pc1 = 0, Pc2 = 0; uint64_t Count = 0, Bytes = 0; };
+	using FAllocSite = FHarnessAllocSite;
 	static constexpr size_t AllocSiteCap = 8192;
-	static inline FAllocSite AllocSites[AllocSiteCap];
+	static inline FAllocSite AllocSites[AllocSiteCap] = {};
 
 	static void RecordAlloc(uintptr_t Pc0, uintptr_t Pc1, uintptr_t Pc2, uint64_t Size)
 	{
