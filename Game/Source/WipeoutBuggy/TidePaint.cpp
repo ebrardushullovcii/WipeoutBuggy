@@ -919,6 +919,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (Ended < (Won ? 1.2f : .8f)) return;
 	if (Won) M.Button(P,"Endless",EPlate::Cream,{X+505,612},{910,76},TEXT("Keep going, for as long as it holds"),30,[this,&M] { GoOn(M); },nullptr,true);
 	else if (Lost.Len()) M.Button(P,"Retry",EPlate::Cream,{X+505,612},{910,76},TEXT("Try that wave again, for one star at most"),30,[this,&M] { TryAgain(M); },nullptr,true);
+	EndShells(M,P,X);
 	M.Button(P,"Again",EPlate::Mustard,{X+505,714},{438,90},TEXT("Play again"),36,[this,&M] { if (Day >= 0) StartDay(M); else Begin(Island,Level,Game.Play); },nullptr,true);
 	M.Button(P,"Islands",EPlate::Teal,{X+977,714},{438,90},TEXT("Pick an island"),34,[this,&M] { bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
 }

@@ -382,7 +382,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Gifts = Carry >= 0 ? unsigned(Carry) : Day >= 0 ? 0u : Tide::Earned(AllStars());
 	View = EView::Islands; Ringed = 0; Newest = -1;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
-	bUnpacked = false; bJobs = false; NewJobs = 0; JobFor = 0;
+	bUnpacked = false; bJobs = false; NewJobs = 0; JobFor = 0; ShellsBefore = ShellsEarned();
 	Guest = Fallen = -1; Newcomer = Greeted = 0; Entering = Falling = 0;
 	Game.Begin(Which,Difficulty,Rule,Seed);
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
