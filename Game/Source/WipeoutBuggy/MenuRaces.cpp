@@ -148,7 +148,8 @@ void SMenuScreens::RaceInfo(FPainter& P)
 		L.Y += Dotted(P, L, 492, TEXT("Rivals"), FString::FromInt(ARaceDirector::RivalCount));
 		if (*Best > 0.f) L.Y += Dotted(P, L, 492, TEXT("Your best time"), TimeText(*Best));
 		if (Me().HasWonRace(ShownRace)) Dotted(P, L, 492, TEXT("Finished first"), TEXT("Yes"));
-		Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Race garage"), 38, [this] { Next(); }, &KeyOn);
+		if (Fingers::Used()) Button(P, "Go", EPlate::Mustard, { W - 600, H - 134 }, { 586, 110 }, TEXT("Pick a car and race"), 44, [this] { Next(); }, nullptr, true); // where it leads, in words
+		else Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Race garage"), 38, [this] { Next(); }, &KeyOn);
 		return;
 	}
 	Lock(P, L + FVector2f(27, 24), 54);

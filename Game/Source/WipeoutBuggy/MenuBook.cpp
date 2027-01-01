@@ -149,7 +149,7 @@ struct FUpgradeBook
 	{
 		const float Left = -SheetRim.Left, Full = Menu.W + SheetRim.Left + SheetRim.Right;
 		P.Fill({ Left, -SheetRim.Top }, { Full, 112.f + SheetRim.Top }, Ink);
-		if (const float Most = FMath::Max(1066.f - Menu.H, 0.f); Menu.RowScroll < Most - 20.f) Menu.PhoneMore(P, "MoreDown", { Menu.W * .5f - 110, Menu.H - 82 }, { 220, 74 }, 1, Menu.RowScroll, Most);
+		if (const float Most = FMath::Max(1066.f - Menu.H, 0.f); Menu.RowScroll < Most - 20.f) Menu.PhoneMore(P, "MoreDown", { Menu.W * .5f - 110, Menu.H - 82 }, { 220, 74 }, 1, Menu.RowScroll, Most, { Left, Full });
 		Menu.Add("Strip", { Left, -SheetRim.Top }, { Full, 112.f + SheetRim.Top }, [] {}, true);
 		Menu.Button(P, "Home", EPlate::Cream, { 8, 10 }, { 150, 92 }, TEXT("Back"), 30, [this] { if (bOnlySign) { bOnlySign = false; Menu.RowScroll = 0.f; Menu.Sound(TEXT("ui_back"), 2); } else Menu.LeaveBook(); }, nullptr, true);
 		int32 Many = 0; float Words = 0.f;

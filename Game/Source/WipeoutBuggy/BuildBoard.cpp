@@ -209,7 +209,7 @@ void SRoundScreens::Overview(FPainter& P)
 			// Once, when the first tower stands.
 			const FString Says = TEXT("Tap your tower: it can upgrade itself while you drive.");
 			const float Wide = Measure(Says, Font(EFont::ExtraBold, 30)).X + 110.f;
-			const FVector2f B((W - Wide) * .5f, Top - 84.f);
+			const FVector2f B((W - Wide) * .5f, Top - (!TowerDetail.IsEmpty() && bDetailsBelow ? 150.f : 84.f)); // above what the picked tower says
 			P.Plate(EPlate::Mustard, B, { Wide, 66 });
 			P.Star(B + FVector2f(42, 33), 18, Purple);
 			P.Text(Says, B + FVector2f(76, 14), EFont::ExtraBold, 30, Ink);

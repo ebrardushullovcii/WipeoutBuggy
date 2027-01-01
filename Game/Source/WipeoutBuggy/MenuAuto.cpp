@@ -1,5 +1,8 @@
 // -MenuTest=auto with -faketouches: auto-upgrades on a phone, all of it with taps. One tower gets a goal on a path, then on both, then one that pushes the other back. Who pays is switched,
 // many towers get one at once, a new one starts with it, and then they really buy while the car drives.
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Fingers.h"
@@ -8,6 +11,7 @@
 #include "MergedTowers.h"
 #include "PhoneHeat.h"
 #include "PhonePicture.h"
+#include "PhoneSheet.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "MenuScreens.h"
 #include "MenuTest.h"
@@ -163,7 +167,15 @@ void AMenuTest::FillPhoneDrive()
 		{ TEXT("who_comes"), 4.2f, Rolls, [this] { return Round->GetPhase() == ERoundPhase::Ready; } },
 		{ TEXT("next_boss"), 7.f, [this, Rolls] { Round->SkipTo(9); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Rolls(); }, nullptr },
 		{ TEXT("boss"), 4.5f, [this, Rolls] { Round->SkipTo(10); Round->StartWave(); Rolls(); }, Fights },
-		{ TEXT("won"), 25.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; }, false, true },
+		{ TEXT("note_1"), 1.1f, [] { SRoundScreens::ShowNextNote(); }, nullptr },
+		{ TEXT("note_2"), 1.1f, [] { SRoundScreens::ShowNextNote(); }, nullptr },
+		{ TEXT("note_3"), 1.1f, [] { SRoundScreens::ShowNextNote(); }, nullptr },
+		{ TEXT("note_4"), 1.1f, [] { SRoundScreens::ShowNextNote(); }, nullptr },
+		{ TEXT("note_5"), 1.1f, [] { SRoundScreens::ShowNextNote(); }, nullptr },
+		{ TEXT("note_6"), 1.1f, [] { SRoundScreens::ShowNextNote(); }, nullptr },
+		{ TEXT("note_7"), 1.1f, [] { SRoundScreens::ShowNextNote(); }, nullptr },
+		{ TEXT("note_8"), 1.1f, [] { SRoundScreens::ShowNextNote(); }, nullptr },
+		{ TEXT("won"), 25.f, [this] { Round->Arms()->Dealt.FindOrAdd("SharkPack") = 900.f; Round->Arms()->Dealt.FindOrAdd("SquirtGun") = 500.f; Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; }, false, true },
 		{ TEXT("result_won"), 3.5f, [this] { while (Me().NewDrivers().Num()) Me().Met(Me().NewDrivers()[0]); if (Menu->Current() == EMenu::Meet) Menu->Open(EMenu::Result); }, [this] { return Menu->Current() == EMenu::Result; } },
 		{ TEXT("endless"), 2.5f, [this] { Menu->Stay(); }, [this] { return !Menu->IsOpen() && Round->IsEndless(); }, false },
 		{ TEXT("record"), 11.f, [this, Rolls] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Rolls(); }, nullptr },
@@ -171,5 +183,24 @@ void AMenuTest::FillPhoneDrive()
 		{ TEXT("map"), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Menu->Current() == EMenu::Map; } },
 		{ TEXT("compare"), 1.2f, [this, At] { At((Menu->Spots.MiddleOf("Compare") * Menu->Fit + FVector2f(Menu->Around.Left, Menu->Around.Top)) * Player->ViewScale()); }, [this] { return Menu->Current() == EMenu::Hard; } },
 		{ TEXT("lost_start"), 2.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-		{ TEXT("result_lost"), 12.f, [this] { FLoadout& L = Round->Arms()->Load; L.Give("SharkPack", 3); L.Give("MoreAtOnce", 1); Round->SkipTo(3); Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Menu->Current() == EMenu::Result && Menu->ResultReady(); }, true, true } };
+		{ TEXT("result_lost"), 12.f, [this] { FLoadout& L = Round->Arms()->Load; L.Give("SharkPack", 3); L.Give("MoreAtOnce", 1); Round->Arms()->Dealt.FindOrAdd("SharkPack") = 900.f; Round->Arms()->Dealt.FindOrAdd("SquirtGun") = 500.f; Round->SkipTo(3); Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Menu->Current() == EMenu::Result && Menu->ResultReady(); }, true, true } };
+}
+
+/** -MenuTest=phonetexts with -faketouches: every driver, car and map with its words on the phone's pages, first as somebody new and then with everything open. Nothing may be cut off. */
+void AMenuTest::FillPhoneTexts()
+{
+	const auto Driver = [this](int32 i) { Menu->Spots.Focus(NAME_None); Menu->bCarInfo = false; Menu->ShownDriver = i; };
+	const auto Car = [this](int32 i) { Menu->Spots.Focus(NAME_None); Menu->bCarInfo = true; Menu->ShownCar = i; };
+	const auto Map = [this](int32 i) { Menu->Spots.Focus(NAME_None); Menu->ShownRace = NAME_None; Menu->ShownMap = i; };
+	for (const bool bAll : { false, true })
+	{
+		const TCHAR* Who = bAll ? TEXT("open") : TEXT("new");
+		Stops.Add({ FString::Printf(TEXT("%s_ride"), Who), 1.2f, [this, bAll] { PhoneTooLong().Reset(); if (bAll) Me().UnlockEverything(); Menu->Open(EMenu::Ride); }, [this] { return Menu->Current() == EMenu::Ride; }, false });
+		for (int32 i = 0; i < SMenuScreens::DriverCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_driver_%d"), Who, i), .12f, [Driver, i] { Driver(i); }, nullptr, i == 0 });
+		for (int32 i = 0; i < SMenuScreens::CarCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_car_%d"), Who, i), .12f, [Car, i] { Car(i); }, nullptr, i == 3 });
+		Stops.Add({ FString::Printf(TEXT("%s_map"), Who), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Menu->Current() == EMenu::Map; }, false });
+		for (int32 i = 0; i < SMenuScreens::MapCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_map_%d"), Who, i), .15f, [Map, i] { Map(i); }, nullptr });
+		Stops.Add({ FString::Printf(TEXT("%s_garage"), Who), 1.f, [this] { Menu->Open(EMenu::Garage); }, nullptr });
+		Stops.Add({ FString::Printf(TEXT("%s_all_fit"), Who), .1f, nullptr, [] { for (const FString& S : PhoneTooLong()) UE_LOG(LogTemp, Display, TEXT("MENU: cut off: %s"), *S); return PhoneTooLong().IsEmpty(); }, false });
+	}
 }

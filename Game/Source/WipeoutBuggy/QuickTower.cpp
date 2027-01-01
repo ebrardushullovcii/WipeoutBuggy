@@ -106,6 +106,7 @@ SRoundScreens::FPhoneOrder SRoundScreens::PhoneOrder(FName Kind, bool bSteps) co
 void SRoundScreens::PickGroupStep(int32 Path, int32 Tier)
 {
 	GroupGoals[Path] = GroupGoals[Path] == Tier ? 0 : Tier;
+	GoalNoticeAt = -100.; // what the last order did is old news
 	const int32 Side = AEndless::SideTiers(Round, FMath::RoundToInt(Round->Rule("OffPathTiers")));
 	if (GroupGoals[Path] > Side && GroupGoals[1 - Path] > Side)
 	{

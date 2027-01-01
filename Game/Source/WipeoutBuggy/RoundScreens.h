@@ -177,7 +177,6 @@ private:
 	void DriveCalm(const Sign::FPainter& P);
 	/** The phone's own few signs, in RoundPhone.cpp. */
 	void DrivePhone(const Sign::FPainter& P);
-	bool PhoneNote(FNote& N) const;
 	void WaveLine(const Sign::FPainter& P) const;
 	void WeaponRow(const Sign::FPainter& P) const;
 	/** A call is on the screen, like a trick or somebody's arrival. Arrows make room for it. */
@@ -197,6 +196,7 @@ private:
 	};
 	bool FillNote(ENote Kind, FNote& N) const;
 	bool PickNote(FNote& N) const;
+	bool PhoneNote(FNote& N) const;
 	float Notes(const Sign::FPainter& P, float Top) const;
 	/** Somebody has arrived, and the corner says so instead of a call. */
 	bool IsArrival() const;

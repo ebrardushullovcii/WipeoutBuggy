@@ -424,7 +424,7 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 		static double AgainAt = -100.;
 		Button(P, "HintsAgain", EPlate::Navy, { 14, ResetY + Step }, { W - 28, Step - 16 }, Now - AgainAt < 4. ? TEXT("They're coming back!") : TEXT("Show the hints again"), 34, [this] { STouchControls::TellAgain(); AgainAt = Now; Sound(TEXT("ui_click"), 3); }, nullptr, true);
 	}
-	if (const float Most = FMath::Max((Rows.Num() + (Tabs == 2 ? 2 : 1)) * Step - (H - Top), 0.f); RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { W * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
+	if (const float Most = FMath::Max((Rows.Num() + (Tabs == 2 ? 2 : 1)) * Step - (H - Top), 0.f); RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { W * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f, { -SheetRim.Left, W + SheetRim.Left + SheetRim.Right });
 	}
 	// The strip with the pages lies over the rows, also for the finger.
 	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, Ink);
@@ -445,7 +445,8 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 	const float PW = bBeside ? FMath::Min(W * .62f, 1000.f) : W - 28.f, X0 = bBeside ? 8.f : 14.f;
 	TArray<const FSettingRow*> Rows;
 	for (const FSettingRow& R : S.Pages()[2].Rows) if (R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Rows.Add(&R);
-	const float All = Presets + Rows.Num() * Step + 112.f, Most = FMath::Max(All - (H - Top), 0.f);
+	constexpr float PaceMore = 40.f; // the line about frames per second has the most to say
+	const float All = Presets + Rows.Num() * Step + PaceMore + 112.f, Most = FMath::Max(All - (H - Top), 0.f);
 	RowScroll = FMath::Clamp(RowScroll, 0.f, Most);
 	if (bBeside)
 	{
@@ -481,7 +482,7 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 	float Y = Top - RowScroll;
 	if (const FSettingRow* Heat = S.Row("heat"); Heat && Y + Presets > Top)
 	{
-		static const TCHAR* const Means[] = { TEXT("The simplest picture. The phone stays cool and the battery lasts longest."), TEXT("A good picture that a phone can keep up for a long time."), TEXT("Everything as rich as your phone can show it. It uses more battery."), TEXT("Your own mix from the lines below.") };
+		static const TCHAR* const Means[] = { TEXT("The simplest picture. The phone stays cool and the battery lasts longest."), TEXT("A good picture that a phone can keep up for a long time."), TEXT("As rich as your phone can show it. How smooth it moves is the line below."), TEXT("Your own mix from the lines below.") };
 		Choices(*Heat, { X0, Y + 4.f }, { PW + 8.f, 92.f }, 34);
 		Small(Means[FMath::Clamp(Wanted("heat"), 0, 3)], { X0 + 10.f, Y + 106.f }, PW - 20.f, 27, 1, Cream);
 		Small(FPhoneHeat::Words(), { X0 + 10.f, Y + 142.f }, PW - 20.f, 25, 2, Mustard);
@@ -491,8 +492,9 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 	for (const FSettingRow* One : Rows)
 	{
 		const FSettingRow& R = *One;
-		const FVector2f A(X0, Y), Row(PW, Step - 10.f);
-		Y += Step;
+		const float Extra = R.Key == "pace" ? PaceMore : 0.f;
+		const FVector2f A(X0, Y), Row(PW, Step - 10.f + Extra);
+		Y += Step + Extra;
 		if (A.Y + Row.Y < Top || A.Y > H + 40.f) continue;
 		P.Fill(A, Row, Navy, 14);
 		const float Words = Row.X * .40f - 30.f, X = A.X + Row.X * .40f, Right = Row.X * .60f - 12.f;
@@ -502,9 +504,9 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 		if (R.Key == "pace")
 		{
 			const int32 Is = Wanted("pace");
-			What = (Is == 3 ? TEXT("Smoother, but uses a lot more battery. ") : Is == 1 ? TEXT("Always smooth, even when warm. ") : Is == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
+			What = (Is == 3 ? TEXT("Smoothest in races. In big waves it can drop, and your phone gets warm faster. ") : Is == 1 ? TEXT("Always smooth, even when warm. ") : Is == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
 		}
-		Small(What, A + FVector2f(20, 51), Words, 24, 2, Hex(0xC9D2D6));
+		Small(What, A + FVector2f(20, 51), Words, 24, Extra > 0.f ? 4 : 2, Hex(0xC9D2D6));
 		const int32 V = Wanted(R.Key);
 		if (!R.IsSlider()) { Choices(R, { X, A.Y + 14.f }, { Right + 8.f, Row.Y - 28.f }, 31); continue; }
 		const FVector2f B(X + 20.f, A.Y + 36), BS(Right - 150, 44);
@@ -538,7 +540,7 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 			Sound(TEXT("ui_back"), 2);
 		}, nullptr, true);
 	}
-	if (RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { X0 + PW * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
+	if (RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { X0 + PW * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f, bBeside ? FVector2f(-SheetRim.Left, SheetRim.Left + X0 + PW + 12.f) : FVector2f(-SheetRim.Left, W + SheetRim.Left + SheetRim.Right));
 }
 
 // ---------------------------------------------------------------- the page

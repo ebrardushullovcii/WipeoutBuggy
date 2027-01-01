@@ -2,6 +2,7 @@
 #include "MenuScreens.h"
 #include "Fingers.h"
 #include "Phone.h"
+#include "PhoneSheet.h"
 #include "PhoneApp.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -100,8 +101,14 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	Click();
 }
 
-void SMenuScreens::PhoneMore(FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By)
+void SMenuScreens::PhoneMore(FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By, FVector2f Strip)
 {
+	if (Strip.Y > 0.f)
+	{
+		const float Begin = At.Y - 10.f;
+		P.Fill({ Strip.X, Begin }, { Strip.Y, H - Begin + SheetRim.Bottom }, Ink);
+		Add("MoreStrip", { Strip.X, Begin }, { Strip.Y, H - Begin }, [] {}, true);
+	}
 	Button(P, Id, EPlate::Mustard, At, Size, FString(), 30, [this, To = &Scroll, By] { *To += By; Sound(TEXT("ui_hop"), 2); }, nullptr, true);
 	const FVector2f Mid = At + Size * .5f, Ahead = Way == 0 ? FVector2f(1, 0) : Way == 1 ? FVector2f(0, 1) : Way == 2 ? FVector2f(-1, 0) : FVector2f(0, -1), Side(-Ahead.Y, Ahead.X);
 	const float S = FMath::Min(Size.X, Size.Y) * .24f;
@@ -203,24 +210,38 @@ void SMenuScreens::PhoneResult(FPainter& P)
 	Y += 78;
 	if (!bShort && bWon) { StarRow(P, { In.X + Wide * .5f, Y + 34 }, 54, Pay.Stars, Pay.StarsBefore, T - .3f); Y += 112; }
 	// What you carried, and which of it did the most.
-	float Low = At.Y + Size.Y - 16.f;
+	float Floor = At.Y + Size.Y - 16.f;
 	if (const AArsenal* Arms = Round->Arms(); Arms && Arms->Load.Weapons.Num())
 	{
 		float Sum = 0.f, Most = 0.f; FName Best;
 		for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most && Arms->Load.Weapon(D.Key)) { Most = D.Value; Best = D.Key; } }
-		Low -= 96.f;
-		PhoneCarries(P, { In.X - 10.f, Low }, Wide + 20.f, Most > 0.f ? Best : NAME_None);
+		Floor -= 96.f;
+		PhoneCarries(P, { In.X - 10.f, Floor }, Wide + 20.f, Most > 0.f ? Best : NAME_None);
 		if (Most > 0.f)
 		{
-			Low -= 38.f;
+			Floor -= 38.f;
 			const FString S = FString::Printf(TEXT("%s did %d%% of your car's damage"), *Arms->Load.Weapon(Best)->DisplayName, FMath::RoundToInt(Most / Sum * 100.f));
 			const float K = FMath::Min(1.f, Wide / FMath::Max(Measure(S, Font(EFont::ExtraBold, 28)).X, 1.f));
-			P.Text(S, { In.X, Low + 1.f }, EFont::ExtraBold, 28 * K, Mustard);
+			P.Text(S, { In.X, Floor + 1.f }, EFont::ExtraBold, 28 * K, Mustard);
 		}
+	}
+	// Something to do differently next time, where there is room for it.
+	if (!bWon && !bShort && !Round->FromMoment() && Floor - Y > 110.f)
+	{
+		const bool bFinish = Me().OffersFinishTip();
+		if (bFinish) Me().SawFinishTip();
+		const FGarageOffer Next = Me().Cheapest(Pick.Car);
+		const int32 Lacks = Next.Level ? Next.Cost - Me().Points() : 0;
+		const FString Tip = bFinish ? FFirstHour::FinishText() : Round->LostByCar() ? FString::Printf(TEXT("Drive through the tank's garage for repairs. It resets in %d s."), FMath::RoundToInt(Round->Rule("RepairCooldown")))
+			: Lacks > 0 ? FString::Printf(TEXT("%s more points buy %s %d in the garage."), *Number(Lacks), *FSpelled::Of(Next.Part), Next.Level) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
+		P.Fill({ In.X - 8.f, Y }, { Wide + 16.f, 96.f }, Ink, 12);
+		P.Image(TEXT("duck"), { In.X + 8.f, Y + 18.f }, { 64.f, 60.f });
+		PhoneText(P, Tip, { In.X + 88.f, Y + 12.f }, Wide - 100.f, 76.f, 29, Cream, 1.1f);
+		Y += 106.f;
 	}
 	TArray<FString> News = FTankHats::NewLines();
 	for (const FName U : Pay.Opened) News.Add(OpensText(U));
-	const int32 Fits = FMath::Max(int32((Low - 2.f - Y) / 42.f), News.Num() ? 1 : 0);
+	const int32 Fits = FMath::Max(int32((Floor - 2.f - Y) / 42.f), News.Num() ? 1 : 0);
 	for (int32 i = 0; i < FMath::Min(News.Num(), Fits); ++i, Y += 42)
 	{
 		const bool bRest = i == Fits - 1 && News.Num() > Fits;

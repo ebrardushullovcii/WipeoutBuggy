@@ -5,6 +5,19 @@
 #include "SignKit.h"
 
 /** A page on a phone: inside the round corners, and fewer units high, so everything on it is bigger. */
+/** Texts that didn't fit their place on a phone however small they got. For tests. */
+inline TSet<FString>& PhoneTooLong() { static TSet<FString> All; return All; }
+/** Words that stay inside their place, whoever's they are: smaller before they'd be cut off at the bottom. Gives back how high they are. */
+inline float PhoneText(const Sign::FPainter& P, const FString& S, FVector2f At, float Room, float High, float Px, const FLinearColor& Color, float Lead = 1.1f)
+{
+	using namespace Sign;
+	const auto Tall = [&](float Size) { return (LineCount(S, Room, Font(EFont::Bold, Size)) - 1) * Size * Lead + Size * 1.28f; }; // with what hangs below the last line
+	while (Px > 16.f && Tall(Px) > High) Px -= 1.f;
+	if (Tall(Px) > High + 1.f) PhoneTooLong().Add(S);
+	P.Wrapped(S, At, Room, EFont::Bold, Px, Color, Lead);
+	return Tall(Px);
+}
+
 /** One line on a phone for what just happened: a trick, a combo, who was sent flying. High up in the sky, it drops in and goes again. Calm: it's only there. */
 inline void PhoneCall(const Sign::FPainter& P, FVector2f Mid, float Room, const FString& Title, const FString& Worth, float Age, float Stay, bool bCalm, const FLinearColor& Color = Sign::Mustard)
 {

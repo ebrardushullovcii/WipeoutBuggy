@@ -64,9 +64,10 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
 		const bool bLow = Box.Y < 96.f && !Under.IsEmpty(); // two lines in a low button: both a bit smaller, and neither on its edge
 		if (bLow) Px = FMath::Min(Px, 30.f);
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 26.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 15.f);
+		if (!bLow && !Under.IsEmpty()) Px = FMath::Min(Px, 42.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 36.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : 9.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 31.f, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : -2.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 30.f, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 
@@ -276,9 +277,10 @@ void SRoundScreens::PhoneAll(FPainter& P)
 		A.X += ShakeOf(Id);
 		P.Plate(Kind, A, Box);
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : Box.Y < 90.f ? 17.f : 19.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : 14.f);
+		if (!Under.IsEmpty()) Px = FMath::Min(Px, Box.Y < 90.f ? 30.f : 38.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 28.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (Box.Y < 90.f ? 1.f : 6.f) }, Box.X - 28.f, EFont::ExtraBold, 27, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (Box.Y < 90.f ? 1.f : -1.f) }, Box.X - 28.f, EFont::ExtraBold, 27, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 	OneLine(P, TEXT("Auto-upgrade many"), { X + 6.f, At.Y + 26.f }, Wide - 140.f, EFont::Sign, 42, Mustard);
@@ -299,7 +301,7 @@ void SRoundScreens::PhoneAll(FPainter& P)
 		P.Outlined(A, Box, bIs ? Mustard : NavyLight, 13, 3);
 		OneLine(P, Info ? Info->DisplayName : FString(TEXT("All kinds")), A + FVector2f(Box.X * .5f, 3.f), Box.X - 14.f, EFont::ExtraBold, 29, bIs ? Ink : Cream, EAlign::Center);
 		OneLine(P, FString::FromInt(PhoneOrder(Kinds[i], false).Towers), A + FVector2f(Box.X * .5f, ChipHigh - 42.f), Box.X - 14.f, EFont::Black, 31, bIs ? Ink : Cream, EAlign::Center);
-		Spots.Add({ FName(*FString::Printf(TEXT("Kind%d"), i)), A, Box, [this, Kind = Kinds[i]] { PhoneKind = Kind; Round->Noise2D("Click"); }, true });
+		Spots.Add({ FName(*FString::Printf(TEXT("Kind%d"), i)), A, Box, [this, Kind = Kinds[i]] { PhoneKind = Kind; GoalNoticeAt = -100.; Round->Noise2D("Click"); }, true });
 	}
 	Y += FMath::DivideAndRoundUp(Kinds.Num(), FMath::Max(Across, 1)) * (ChipHigh + 8.f) + 4.f;
 
