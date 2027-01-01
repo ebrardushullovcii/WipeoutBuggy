@@ -247,7 +247,7 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 	const auto Arc = [&](const FTripDanger& D, float Turn, float R, float Width, const FLinearColor& Color, float Alpha)
 	{
 		if (R < 1.f) return;
-		const int32 Many = FMath::Max(FMath::CeilToInt(2.f * Turn * R / FMath::Clamp(R * .16f, 90.f, 400.f)), 1);
+		const int32 Many = FMath::Max(FMath::CeilToInt(2.f * Turn * R / FMath::Clamp(R * .2f, 90.f, 450.f)), 1);
 		const auto At = [&](int32 i) { return D.At + D.Way.GetRotated(FMath::RadiansToDegrees((2.f * i / Many - 1.f) * Turn)) * R; };
 		for (int32 i = 0; i < Many; ++i) Strip(At(i), At(i + 1), Width, Color, Alpha);
 	};

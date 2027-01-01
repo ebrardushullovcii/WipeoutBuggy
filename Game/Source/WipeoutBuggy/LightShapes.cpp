@@ -189,6 +189,7 @@ UStaticMesh* FLightShapes::Band()
 		for (const FVector2f& P : { FVector2f(-50, -50), FVector2f(50, -50), FVector2f(50, 50), FVector2f(-50, 50) }) S.Corner(FVector3f(P.X, P.Y, 0), FVector3f(0, 0, 1));
 		S.Face(0, 1, 2); S.Face(0, 2, 3);
 		Mesh.Reset(Make(TEXT("GroundBand"), { S }, {}));
+		if (!Mesh) Mesh.Reset(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"))); // the harness makes no meshes
 	}
 	return Mesh.Get();
 }
