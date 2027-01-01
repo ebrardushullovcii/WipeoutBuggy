@@ -51,7 +51,7 @@ public:
 	static void Again();
 
 private:
-	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Lift = 0; };
+	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Lift = 0; int32 Way = 0; bool bOver = false; };
 	/** Where a place is: how far inside the shore, how far from the road and so on, all in metres. */
 	FSpot Look(FVector2D World) const;
 	/** Whether this island has hills, and how many metres they lift a place. */
@@ -65,6 +65,11 @@ private:
 	void Light(bool bSky = true);
 	float Hour = 0.f;
 	void BuildGround();
+	void BuildBridges();
+	void Landmarks();
+	/** Height of a bridge in cm, or far below everything where there is none. */
+	float Deck(FVector2D Board) const;
+	int32 GridAt(FVector2D World) const;
 	FString Name(const TideGround::FKind& Kind);
 	void Grow();
 	void Furnish();
@@ -79,7 +84,7 @@ private:
 	FRotator Sun;
 	bool bKnown = false;
 	/** Heights in cm on a grid. */
-	TArray<float> High;
+	TArray<float> High, Decks;
 	TArray<TPair<FVector2D, float>> Taken;
 	TMap<FString, TArray<FTransform>> Waiting;
 	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; };

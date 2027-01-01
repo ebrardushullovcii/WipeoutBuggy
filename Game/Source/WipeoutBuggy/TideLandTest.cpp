@@ -2,6 +2,8 @@
 //
 //   <any map> -game -TideLand=<island, or several as 0+3+7> [-TideShots=play+low+close] [-TideWait=90] [-TideTag=name]
 //
+//   <any map> -game -TideModels=<Maps/Corn/Meshes/Cow+Map/Tuff_00+...> [-TideWait=40] [-TideTag=name]   the models side by side, 24 to a picture, and how big they are in the log
+//
 // Only the map's light and sky stay. -TideLand=-1 keeps the map itself, to compare with. Pictures go to Saved/TideLand. play is the view of the game, low and close go nearer, coast looks along the beach, top straight down.
 #include "CoreMinimal.h"
 
@@ -64,8 +66,40 @@ namespace TideLandTestLocal
 		}
 	}
 
+	/** Models side by side, each made as big as the others. */
+	static TArray<FString> Models;
+	static void Show(UWorld* World)
+	{
+		static int32 Page = -1, Rest = 0;
+		static TArray<TWeakObjectPtr<AActor>> Stand;
+		APlayerController* Player = World->GetFirstPlayerController();
+		if (!Player || ++Waited < 10) return;
+		if (UGameViewportClient* View = World->GetGameViewport()) View->bDisableWorldRendering = false;
+		if (!Cam.IsValid()) { Empty(World); Cam = World->SpawnActor<ACameraActor>(); Cam->GetCameraComponent()->bConstrainAspectRatio = false; }
+		if (Player->GetViewTarget() != Cam.Get()) Player->SetViewTarget(Cam.Get());
+		if (++Rest == Wait && Page >= 0) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("TideLand") / FString::Printf(TEXT("%smodels-%d.png"), *Tag, Page), false, false);
+		if (Page >= 0 && Rest < Wait + 3) return;
+		if (++Page * 24 >= Models.Num()) { if (Page > 0 && Rest > 0) FPlatformMisc::RequestExit(false); return; }
+		for (auto& A : Stand) if (A.IsValid()) A->Destroy();
+		Stand.Reset(); Rest = 0;
+		for (int32 I = Page * 24; I < FMath::Min(Models.Num(), Page * 24 + 24); ++I)
+		{
+			UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/%s.%s"), *Models[I], *FPaths::GetCleanFilename(Models[I]))).TryLoad());
+			if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Models[I]); continue; }
+			const FBox B = Mesh->GetBoundingBox(); const FVector Size = B.GetSize(); const double Scale = 420. / FMath::Max(Size.GetMax(), 1.);
+			UE_LOG(LogTemp, Display, TEXT("Tide: %d.%d %s is %.1f x %.1f x %.1f m, from %.1f %.1f %.1f, %d triangles"), Page, I % 24, *Models[I], Size.X * .01, Size.Y * .01, Size.Z * .01, B.Min.X * .01, B.Min.Y * .01, B.Min.Z * .01, Mesh->GetNumTriangles(0));
+			AStaticMeshActor* A = World->SpawnActor<AStaticMeshActor>(); A->SetMobility(EComponentMobility::Movable);
+			const FVector C = B.GetCenter(); const int32 K = I % 24;
+			A->GetStaticMeshComponent()->SetStaticMesh(Mesh); A->SetActorScale3D(FVector(Scale));
+			A->SetActorLocation(FVector((3 - K / 6) * 560., (K % 6 - 2.5) * 500., 0) - FVector(C.X, C.Y, B.Min.Z) * Scale);
+			Stand.Add(A);
+		}
+		const FRotator Turn(-32, 0, 0); Cam->SetActorLocationAndRotation(FVector(900, 0, 100) - Turn.Vector() * 4700., Turn); Cam->GetCameraComponent()->SetFieldOfView(40);
+	}
+
 	static void Tick(UWorld* World, ELevelTick, float)
 	{
+		if (World && World->IsGameWorld() && Models.Num()) return Show(World);
 		if (!World || !World->IsGameWorld()) return;
 		APlayerController* Player = World->GetFirstPlayerController();
 		if (!Player) return;
@@ -100,7 +134,9 @@ namespace TideLandTestLocal
 	static FDelayedAutoRegisterHelper Start(EDelayedRegisterRunPhase::EndOfEngineInit, []
 	{
 		FString Which, Names = TEXT("play");
-		if (!FParse::Value(FCommandLine::Get(), TEXT("TideLand="), Which)) return;
+		const bool bModels = FParse::Value(FCommandLine::Get(), TEXT("TideModels="), Which);
+		if (bModels) { Which.ParseIntoArray(Models, TEXT("+")); Which = TEXT("0"); }
+		if (!bModels && !FParse::Value(FCommandLine::Get(), TEXT("TideLand="), Which)) return;
 		FParse::Value(FCommandLine::Get(), TEXT("TideShots="), Names); FParse::Value(FCommandLine::Get(), TEXT("TideWait="), Wait); FParse::Value(FCommandLine::Get(), TEXT("TideTag="), Tag);
 		TArray<FString> Parts; Which.ParseIntoArray(Parts, TEXT("+"));
 		for (const FString& P : Parts) Isles.Add(FCString::Atoi(*P));
