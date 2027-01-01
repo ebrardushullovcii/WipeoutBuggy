@@ -165,6 +165,8 @@ void FTripLight::ShowClouds(const FVector& Car, int32 Wanted, float Dt)
 		Kind = Wanted;
 		for (int32 i = 0; i < Clouds.Num(); ++i) if (UInstancedStaticMeshComponent* C = Clouds[i].Get()) C->SetVisibility(i / PerKind == Kind);
 	}
+	if (bFresh && Kind == Wanted) Full = 1.f;
+	bFresh = false;
 	Full = FMath::Clamp(Full + (Kind == Wanted ? Dt : -Dt) / 2.f, 0.f, 1.f);
 	Drift += Dt * .12f;
 	if (Kind < 0) return;

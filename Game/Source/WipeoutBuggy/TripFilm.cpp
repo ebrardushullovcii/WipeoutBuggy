@@ -204,6 +204,16 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 	const FSurfer* Boss = Trip.Crowd()->Find(Trip.BossId);
 	// Two pictures of every boss: when he has arrived, and in the middle of it.
 	if (Trip.BossId != BossSeen) { BossSeen = Trip.BossId; if (Boss) NextShot = Trips + 1.5f; }
+	// Up to five times a trip: six pictures in three seconds when he comes between the camera and the car.
+	if (Boss && !bOver && !bCards && Row <= 0 && Rows < 5 && Trips > NextRow)
+	{
+		FVector Eye;
+		FRotator Aim;
+		if (const APlayerController* PC = Trip.GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(Eye, Aim);
+		const FVector To = Trip.Car()->GetActorLocation() - Eye, Him = Boss->Pos - Eye;
+		const double Along = (Him | To) / FMath::Max(To.SizeSquared(), 1.), Beside = FVector2D(Him - To * Along).Size();
+		if (Along > .05 && Along < .85 && Beside < 350.) { Row = 6; ++Rows; NextRow = Trips + 25.f; NextShot = Trips; }
+	}
 	const bool bDue = bOver ? Late > 2.5f && !AtEnd : Trips >= NextShot && !bCards;
 	// The picture is put together from several frames, so a few are drawn before it counts.
 	constexpr int32 Settle = 10;
@@ -211,13 +221,14 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !Warmed;
 	if (Warmed && ++Warmed == Settle)
 	{
-		const FString Name = FString::Printf(TEXT("%04d%s.png"), FMath::RoundToInt(Trips), bOver ? TEXT("-end") : Boss ? TEXT("-boss") : TEXT(""));
+		const FString Name = FString::Printf(TEXT("%06.1f%s%s.png"), Trips, Row > 0 ? TEXT("-near") : TEXT(""), bOver ? TEXT("-end") : Boss ? TEXT("-boss") : TEXT(""));
 		FScreenshotRequest::RequestScreenshot(Folder / Name, true, false);
 		UE_LOG(LogTemp, Display, TEXT("WHOLE: picture %s, land %d, %d here"), *Name, Trip.ZoneIndex, Trip.Crowd()->Alive());
 		if (bOver) AtEnd = 1.f;
-		NextShot = Boss && NextShot + Every > Trips + 5.f && FMath::Fmod(NextShot, 1.f) != .25f ? FMath::FloorToFloat(Trips) + 5.25f : Trips + Every;
+		if (Row > 0 && --Row > 0) NextShot = Trips + .5f;
+		else NextShot = Boss && NextShot + Every > Trips + 5.f && FMath::Fmod(NextShot, 1.f) != .25f ? FMath::FloorToFloat(Trips) + 5.25f : Trips + Every;
 	}
-	else if (Warmed > Settle + 2) Warmed = 0;
+	else if (Warmed > Settle + 2) Warmed = Row > 0 ? 1 : 0;
 	// A boss belongs in the picture.
 	const double Gap = Boss ? FVector::Dist2D(Boss->Pos, Trip.Car()->GetActorLocation()) * .01 : 0.;
 	if (Gap > 130. && BossGap <= 130.) UE_LOG(LogTemp, Display, TEXT("WHOLE: %.1f s, the boss is %.0f m away, before it was %.0f"), Trips, Gap, BossGap);

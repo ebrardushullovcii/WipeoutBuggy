@@ -50,6 +50,8 @@ struct FLandZone
 	int32 Surface = 1;
 	/** See FMapForces. 1 changes nothing. */
 	float AirGravity = 1.f, Grip = 1.f, PoolGrip = 1.f;
+	/** The lands that may lie here and there in this one, when it is the one a leg of the trip leads through. */
+	TArray<FName> Fits;
 };
 
 /** Which zones meet at a place, and how much of each. The shares add up to 1. */
@@ -85,13 +87,19 @@ struct FLandLook
 
 /**
  * The land of the endless trip. It isn't stored anywhere: every place follows from the seed, so the same seed is the same land and it has no edge.
+ * Most of it is one main land, and what fits that lies in between. Another main land is another FEndlessLand, see FTripGround::Change.
  * It never changes after it was made, so any thread may ask at any time. Places come in the game's axes and in cm, like everywhere else.
  */
 class FEndlessLand
 {
 public:
-	/** The first zone is where every trip starts. At least one is needed. */
-	FEndlessLand(int32 InSeed, TArray<FLandZone> InZones);
+	/** At least one zone is needed. */
+	FEndlessLand(int32 InSeed, TArray<FLandZone> InZones, int32 InMain = 0);
+	int32 MainLand() const { return Main; }
+	/** Where a car starts: on level ground, in the middle of the road if this land has any, looking along it. */
+	FTransform Start() const;
+	/** How many of 100 patches are another land than the main one. */
+	static constexpr float Others = 30.f;
 	static TArray<FLandZone> ReadZones(bool bPair);
 
 	/** How high the ground is, in cm. */
@@ -166,8 +174,8 @@ private:
 	/** One zone's own height in metres. */
 	float ZoneHeight(const FLandZone& Z, int32 Index, double X, double Y) const;
 
-	int32 Seed = 1;
+	int32 Seed = 1, Main = 0;
 	TArray<FLandZone> Zones;
-	/** Zones sorted into four groups. Neighbours always take from different ones, so no zone ever borders on itself. */
-	TArray<int32> Groups[4];
+	/** What lies between the main land's patches. */
+	TArray<int32> Guests;
 };
