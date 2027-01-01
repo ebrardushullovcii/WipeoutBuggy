@@ -6,6 +6,8 @@
 
 **Hills, bridges and shores:** `TideShape.cpp` says how high each road lies at each of its corners and how high other places are. The land follows the nearest of them, so terraces with rocky banks form by themselves, with a cliff and a beach below all around. Where roads meet, their heights are averaged, and where a road crosses water it gets a bridge that the driver can use. The shore is made of strips (`Land` in `TideIslands.cpp`), so islands can have bays and waists. Keep the front low, so nothing hides the road. `harness/tide/shape.cpp` draws all islands in a second without Unreal and says how much of each road the camera can't see, how steep it gets, and whether a special square stands somewhere it can't:
 
+**What is solid:** everything bigger than the car that stands on the land has circles in its island's `Stands`, where nobody builds or drives. Starting the game with `-TideSizes` and `-TideLand=0+1+2…` writes the place and size of every big thing into the log. Add the circles when you add or move a landmark, and `harness/tide/towers.cpp` checks that they leave the roads, the special squares and the best place for the first tower free, and that the driver gets everywhere. Plants, animals, hay bales and rocks in the cliffs stay soft.
+
 ```
 c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves}.cpp -o /tmp/shape && /tmp/shape /tmp
 ```
