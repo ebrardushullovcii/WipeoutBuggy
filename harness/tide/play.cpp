@@ -405,6 +405,9 @@ int main(int argc, char** argv)
 		if (Has("pairs")) for (int K = 0; K < Merges; ++K) for (int P = 0; P < 2; ++P) { D = {}; D.Pair = K; D.bFuse = P == 0; All.emplace_back(std::string(P ? "apart " : "merged ") + Recipes[K].Name, D); }
 		if (Has("heroes")) for (int K = 0; K < Heroes; ++K) { D = {}; D.Star = K; All.emplace_back(std::string("hero ") + Cast[K].Name, D); }
 		if (Has("gnome")) { D = {}; D.bGnome = true; All.emplace_back("Gnorman", D); }
+		// Any words after that take only what has one of them in its name, next to the plain game.
+		std::vector<Try*> Use;
+		for (Try& T : All) { bool bAsked = argc <= 6 || Use.empty(); for (int I = 6; I < argc; ++I) bAsked = bAsked || T.Name.find(argv[I]) != std::string::npos; if (bAsked) Use.push_back(&T); }
 		Rules Tune; Tune.Health = Health;
 		WaveAt(1,0);
 		const int Each = Runs*3;
@@ -412,15 +415,15 @@ int main(int argc, char** argv)
 		std::vector<std::thread> Crew;
 		for (unsigned N = 0; N < std::max(1u,std::thread::hardware_concurrency()); ++N) Crew.emplace_back([&]
 		{
-			for (int J; (J = Job++) < int(All.size())*Each;)
+			for (int J; (J = Job++) < int(Use.size())*Each;)
 			{
-				Try& T = All[size_t(J/Each)]; const int I = J%Each;
+				Try& T = *Use[size_t(J/Each)]; const int I = J%Each;
 				const Match G = Play(On[I%3],2,Level,unsigned(4001+I/3),Tune,nullptr,0,0,-1,-1,T.Do);
 				T.Won += G.State == Phase::Won; T.Waves += (G.State == Phase::Won ? 1000 : (G.Wave-1)*1000/G.Last());
 			}
 		});
 		for (auto& T : Crew) T.join();
-		for (const Try& T : All) std::printf("%-44s won %5.1f%%  way %5.1f%%   %+5.1f %+5.1f\n",T.Name.c_str(),T.Won*100./Each,T.Waves/10./Each,(T.Won-All[0].Won)*100./Each,(T.Waves-All[0].Waves)/10./Each);
+		for (const Try* One : Use) { const Try& T = *One; std::printf("%-44s won %5.1f%%  way %5.1f%%   %+5.1f %+5.1f\n",T.Name.c_str(),T.Won*100./Each,T.Waves/10./Each,(T.Won-All[0].Won)*100./Each,(T.Waves-All[0].Waves)/10./Each); }
 		return 0;
 	}
 	if (Mode == "reach")

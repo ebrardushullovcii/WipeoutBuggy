@@ -8,26 +8,26 @@ namespace Tide
 	const Kit Kits[Kinds+1] = {
 		{ "Water cannon", "cannon", "Flood", "Pressure", "Soaks groups. Wet surfers take double zap damage.", 70, 200, .85f, 9, Water, true },
 		{ "Freezer", "freezer", "Blizzard", "Ice beam", "Slows everyone it hits and freezes the one in front.", 65, 190, 1.05f, 7, Cold, true },
-		{ "Giant fan", "gusto", "Hurricane", "Tailwind", "Blows a group back and flyers to the ground.", 75, 205, 1.25f, 9, Wind, true },
+		{ "Giant fan", "gusto", "Hurricane", "Tailwind", "Blows a group back and flyers to the ground.", 80, 205, 1.35f, 9, Wind, true },
 		{ "Lightning", "livewire", "Storm", "Overcharge", "Jumps between surfers. Loves a good soaking.", 95, 215, 1.1f, 12, Shock, true },
-		{ "Decoy", "decoy", "Superstar", "Stuntman", "Surfers stop to fight over a handbag. Troublemakers pick on it first.", 60, 175, 1.9f, 6, Blow, false },
+		{ "Decoy", "decoy", "Superstar", "Stuntman", "Surfers stop to fight over a handbag. Troublemakers pick on it first.", 60, 180, 1.8f, 8, Blow, false },
 		{ "Whirlpool", "whirlpool", "Spin cycle", "Plughole", "Pulls a group together into one wet heap.", 105, 205, 2.5f, 13, Water, false },
-		{ "Ramp tower", "ramp", "Stunt show", "Kickboxer", "Heavy coconuts knock one surfer back.", 85, 200, 1.2f, 24, Blow, false },
+		{ "Ramp tower", "ramp", "Stunt show", "Kickboxer", "Heavy coconuts knock one surfer back.", 80, 205, 1.15f, 27, Blow, false },
 		{ "Lighthouse", "lighthouse", "Searchlight", "Lookout", "Burns from far away and sees what others can't.", 110, 290, 1.5f, 14, Heat, true },
 		{ "Lifeguard", "lifeguard", "Patrol", "Rescue", "Tackles runners one by one and patches up the tank.", 95, 190, 1.4f, 13, Blow, false },
 		{ "Max Volume", "max", "Big talk", "Audiobook", "Never shoots. Towers around him hit harder and stay awake.", 120, 200, 1, 0, 0, false },
-		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the path. Armour doesn't help.", 80, 165, 1.7f, 15, Spine, false },
+		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the path. Armour doesn't help.", 75, 170, 1.6f, 18, Spine, false },
 		{ "Sublet", "sublet", "Property", "Always moving", "Pinches whoever has the most health.", 115, 210, 1.4f, 36, Blow, false, Aim::Strong },
-		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 110, 205, 2.8f, 9, Blow, false },
+		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 100, 210, 2.5f, 11, Blow, false },
 		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back up the path.", 100, 185, 2.5f, 14, Blow, false },
-		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 150, 170, 2.4f, 0, Blow, true, Aim::Strong },
+		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 165, 170, 2.4f, 0, Blow, true, Aim::Strong },
 		{ "Hero", "hero", "", "", "Gets better by itself after every wave.", 0, 200, 1, 10, 0, true }
 	};
 	const int StepCost[Steps] = { 45, 75, 150, 330, 700, 1500 };
 	// Per hundred of the usual price, so that no path is a bargain or a waste.
 	static const int Worth[Kinds][2] = {
-		{ 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 },
-		{ 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }
+		{ 130, 78 }, { 70, 110 }, { 138, 124 }, { 82, 86 }, { 86, 97 }, { 96, 96 }, { 84, 94 }, { 73, 106 },
+		{ 92, 102 }, { 107, 122 }, { 92, 88 }, { 94, 96 }, { 76, 94 }, { 94, 98 }, { 138, 136 }
 	};
 	const Rung Rungs[Kinds][2][Steps] = {
 		{ // Water cannon
@@ -101,7 +101,7 @@ namespace Tide
 			{ { "Heavy signs", "Falling signs hurt" }, { "Wet paint", "They slip on the line and slow down" }, { "The Number 9", "A bus drives up the path and takes nobody along" },
 			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every path", 35 } } },
 		{ // Clamantha
-			{ { "Long gloves", "Pays 29 XP after every wave" }, { "Bigger vault", "Pays 34 XP, plus up to 60 the later it gets" }, { "Gold card", "Pays 58 XP plus the extra" },
+			{ { "Long gloves", "Pays 26 XP after every wave" }, { "Bigger vault", "Pays 30 XP, plus up to 45 the later it gets" }, { "Gold card", "Pays 44 XP plus the extra" },
 			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is in trouble" }, { "Dividend Day", "Every wave one tower gets its next upgrade for free" } },
 			{ { "Small print", "Her shell snaps at surfers" }, { "Credit", "You may go 150 XP below zero" }, { "The loan shark", "He bites the strongest surfer" },
 			  { "Better credit", "You may go 500 XP below zero" }, { "Repo men", "Takes the armour off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest surfer, a tenth of a boss", 20 } } }
@@ -128,23 +128,23 @@ namespace Tide
 	static const short Adds[Kinds][2][Steps+1][3] = {
 #include "TideStrength.inl"
 	};
-	int Rent(int Step) { constexpr int Each[Steps+1] = { 20, 29, 34, 58, 76, 100, 130 }; return Each[Step]; }
+	int Rent(int Step) { constexpr int Each[Steps+1] = { 20, 26, 30, 44, 56, 72, 92 }; return Each[Step]; }
 
 	const Recipe Recipes[Merges] = {
 		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 8, 0, 100, 1.2f, 0, .5f },
-		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 7, 0, 130, 0, 130, 0 },
+		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 5.5f, 0, 170, 0, 170, 0 },
 		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune", "Spins its wheel and shocks every wet surfer on the island.", 7, Anywhere, 75, .3f, 0, 0 },
-		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 6, 120, 80, 1.6f, 0, 0 },
+		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 5.5f, 120, 105, 1.6f, 0, 0 },
 		{ Ice, Fan, "Snow Globe", "snow-globe", "Traps a group in a giant snow globe and shakes it.", 6, 110, 110, 2.4f, 0, 0 },
 		{ Ice, Zap, "Frankenfridge", "frankenfridge", "Its snowmen come alive and march up the path hugging surfers.", 6.5f, 0, 20, .7f, 0, 0 },
 		{ Ice, Decoy, "Free Samples", "free-samples", "Stuck to a giant ice cream by their tongues. They take more damage.", 7, 125, 40, 3, 0, 0 },
 		{ Fan, Zap, "Bad Hair Day", "bad-hair-day", "Charges everyone up until they stick together. Flyers fall down.", 5.5f, 150, 85, .6f, 0, 0 },
-		{ Fan, Decoy, "Wacky Walter", "wacky-walter", "Nobody can look away until he slaps them back up the path.", 6, 130, 100, .5f, 240, 0 },
+		{ Fan, Decoy, "Wacky Walter", "wacky-walter", "Nobody can look away until he slaps them back up the path.", 5, 130, 150, .6f, 280, 0 },
 		{ Zap, Decoy, "Bug Zapper", "bug-zapper", "Can't resist the pretty light. Bzzt! One XP extra for each.", 6, 140, 105, .4f, 0, 0 },
-		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom", "In at the bottom of the slide, out at the top. Even the big ones.", 6, 120, 150, .5f, 280, 0 },
-		{ Light, Guard, "Speed Trap", "speed-trap", "NO RUNNING! Everyone stops and pays a fine.", 7, 0, 55, 1.8f, 0, 0 },
+		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom", "In at the bottom of the slide, out at the top. Even the big ones.", 4.6f, 120, 215, .5f, 300, 0 },
+		{ Light, Guard, "Speed Trap", "speed-trap", "NO RUNNING! Everyone stops and pays a fine.", 5.5f, 0, 100, 1.8f, 0, 0 },
 		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 7, 170, 60, 2.2f, 0, .4f },
-		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 7, 160, 90, 0, 200, 0 }
+		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 5.5f, 160, 130, 0, 240, 0 }
 	};
 
 	static float Extra(const Arm& W)

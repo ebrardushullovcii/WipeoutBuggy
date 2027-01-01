@@ -6,23 +6,23 @@
 namespace Tide
 {
 	const Hero Cast[Heroes] = {
-		{ "Nana Nitro", "driver-nana-nitro", "Swings her handbag at everyone close by. Towers near her hit harder.", 280, 185, 1.1f, 17, Blow, true,
+		{ "Nana Nitro", "driver-nana-nitro", "Swings her handbag at everyone close by. Towers near her hit harder.", 280, 185, 1.1f, 19, Blow, true,
 			{ "Full throttle", "Every tower works at double speed for 6 seconds", 45 }, { "What's in that bag?", "Knocks down everyone on the island, hardest the strongest", 60 } },
-		{ "DJ Coconut", "driver-dj-coconut", "Throws coconuts to the beat. Towers near him work faster.", 250, 215, .55f, 12, Blow, true,
+		{ "DJ Coconut", "driver-dj-coconut", "Throws coconuts to the beat. Towers near him work faster.", 250, 215, .55f, 20, Blow, true,
 			{ "Drop the beat", "Everyone in reach has to dance", 35 }, { "Encore", "Every other tower's ability is ready again", 90 } },
-		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 230, .9f, 8, Wind, true,
+		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 230, 1, 5, Wind, true,
 			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 50 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 50 } },
-		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 215, 1.1f, 11, Water, true,
+		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 215, 1.1f, 13, Water, true,
 			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every path and wash off all armour", 55 } },
-		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 190, .6f, 14, Spine, true,
+		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 29, Spine, true,
 			{ "Big pinch", "One terrible pinch for the strongest", 25 }, { "Snip snap", "Twenty pinches all over the island", 50 } },
-		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 200, 1, 11, Cold, true,
+		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 26, Cold, true,
 			{ "Cold snap", "Freezes everyone in reach", 35 }, { "Snowed in", "Snowmen on every path", 55 } },
-		{ "Scaredy Crow", "driver-scaredy-crow", "Startles them so much that they jump back.", 240, 195, 1.2f, 21, Blow, true,
+		{ "Scaredy Crow", "driver-scaredy-crow", "Startles them so much that they jump back.", 240, 200, 1.1f, 28, Blow, true,
 			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 70 } },
-		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 220, 1.2f, 14, Shock, true,
-			{ "Heavy feet", "Everyone is slower and takes more damage for 7 seconds", 40 }, { "Zero gravity", "Lifts everyone up and lets go", 55 } },
-		{ "Kevin the intern", "driver-kevin-the-intern", "Pretends to be one of the others, a different one each time.", 240, 200, 1, 10, Blow, true,
+		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 200, 1.7f, 11, Shock, true,
+			{ "Heavy feet", "Everyone is slower and takes more damage for 7 seconds", 65 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
+		{ "Kevin the intern", "driver-kevin-the-intern", "Pretends to be one of the others, a different one each time.", 240, 200, 1, 9, Blow, true,
 			{ "Uh, this one?", "Whatever the hero he copies would do", 45 }, { "And this?", "The other thing", 60 } }
 	};
 
@@ -366,8 +366,8 @@ namespace Tide
 		case 11: Everywhere(Item::Snowman,12,44,18*M,0,5,6); break;
 		case 12: for (Unit* U : In) { Push(*U,420,true); Hurt(&T,*U,Blow,16*M); } break;
 		case 13: Curtain = 6; break;
-		case 14: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 7; Chill(*U,7,.4f); Weaken(*U,7,.35f); } break;
-		case 15: for (Unit* U : All) { if (!U->Boss() && !U->Is(Stays)) Pin(*U,1.5f); Hurt(&T,*U,Blow,(U->Is(Large) ? 60.f : 34.f)*M); } break;
+		case 14: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 7; Chill(*U,7,.3f); Weaken(*U,7,.2f); } break;
+		case 15: for (Unit* U : All) { if (!U->Boss() && !U->Is(Stays)) Pin(*U,1.5f); Hurt(&T,*U,Blow,(U->Is(Large) ? 40.f : 22.f)*M); } break;
 		default: break;
 		}
 		(Slot ? T.Again : T.Ready) = Slot ? Cast[T.Role].Second.Cool : Cast[T.Role].First.Cool;
