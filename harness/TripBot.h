@@ -58,6 +58,12 @@ struct FTripBot
 				// An open boss is an invitation. A beginner sees it half of the time.
 				if (const FTripBoss* B = Who == "good" || Who == "player" || Who == "ram" || (Who == "new" && Trip.BossId % 2) ? Trip.Enemies().OpenBoss() : nullptr) { if (const FSurfer* X = Trip.Crowd()->Find(B->Id)) { const FVector2f To = X->Flat() - P; if (To.Size() < 6000.f) Worth += 24.f * FVector2f::DotProduct(To.GetSafeNormal(), F); } }
 				else if (const FSurfer* X = Who != "shy" && Who != "straight" ? Trip.Crowd()->Find(Trip.BossId) : nullptr) { const FVector2f To = X->Flat() - P; const float L = To.Size() * .01f, Toward = FVector2f::DotProduct(To.GetSafeNormal(), F); Worth += L > 16.f ? 4.f * Toward : -5.f * FMath::Abs(Toward - .45f); }
+				// Work on the road.
+				if (const FTripJobs& Jobs = Trip.Jobs; Jobs.Places.Num() && (Who == "good" || Who == "player"))
+				{
+					const FVector2f To = FVector2f(Jobs.Places[0].X, Jobs.Places[0].Y) - P;
+					Worth += (Jobs.IsRunning() ? 3.f : 2.f) * FVector2f::DotProduct(To.GetSafeNormal(), F);
+				}
 				// The way on. In bad shape he takes the side with the repair.
 				if (const TArray<FTripExit>& Out = Trip.Journey.Exits; Out.Num() && Who != "ram" && Who != "shy")
 				{

@@ -237,6 +237,7 @@ void ARoadTrip::Tick(float Dt)
 	Meta.Money.Draw(*this);
 	Meta.Sets.Draw(*this);
 	Meta.Special.Draw(*this);
+	Jobs.Draw(*this);
 	MomentDraw();
 	Effects->Draw();
 	Sounds->Follow(Safe);
@@ -275,6 +276,7 @@ void ARoadTrip::TravelStep(float Dt)
 	Hunt(Dt);
 	Journey.Step(*this, Dt);
 	if (Journey.IsBetween()) return;
+	Jobs.Step(*this, Dt);
 	Foes.Step(*this, Dt);
 	PlainForBoss();
 	{ const FWeaponShow::FScope Mine("Stunt", 1.f); Meta.Step(*this, Dt); }

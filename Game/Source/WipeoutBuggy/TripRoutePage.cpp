@@ -122,32 +122,43 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	const FVector2f Side(Left + Grid + 24.f, Top);
 	const float Room = 1800.f - Grid - 24.f, Tall = Low - Top, Wide = Room - 60.f;
 	P.Plate(EPlate::Cream, Side, { Room, Tall });
-	Cover(P, I.Picture, Side + FVector2f(22, 22), { Room - 44.f, 190 }, C.bOpen ? FLinearColor::White : FLinearColor(.35f, .37f, .42f));
-	P.Text(C.Title, Side + FVector2f(Room * .5f, 224), EFont::Sign, Fit(C.Title, EFont::Sign, 42, Wide), Navy, EAlign::Center);
-	Block(P, C.What, Side + FVector2f(30, 284), { Wide, 66 }, EFont::Bold, 25, Ink, EAlign::Center);
-	float Down = 364.f;
+	Cover(P, I.Picture, Side + FVector2f(22, 22), { Room - 44.f, 170 }, C.bOpen ? FLinearColor::White : FLinearColor(.35f, .37f, .42f));
+	P.Text(C.Title, Side + FVector2f(Room * .5f, 204), EFont::Sign, Fit(C.Title, EFont::Sign, 42, Wide), Navy, EAlign::Center);
+	Block(P, C.What, Side + FVector2f(30, 260), { Wide, 66 }, EFont::Bold, 25, Ink, EAlign::Center);
+	float Down = 334.f;
 	if (!C.bOpen)
 	{
 		P.Text(TEXT("Locked"), Side + FVector2f(Room * .5f, Down), EFont::Sign, 30, DarkRed, EAlign::Center);
 		Block(P, C.How, Side + FVector2f(30, Down + 44), { Wide, 62.f }, EFont::ExtraBold, 24, Ink, EAlign::Center);
 		if (C.Need > 1.f) P.Bar(Side + FVector2f(50, Down + 114), { Room - 100, 26 }, C.Now / C.Need, Mustard, 8, true);
-		Down += 152.f;
+		Down += C.Need > 1.f ? 152.f : 112.f;
 	}
-	const auto Fact = [&](const TCHAR* Word, const FString& Says)
+	// Two short ones share a line.
+	int32 Half = 0;
+	const auto Fact = [&](const TCHAR* Word, const FString& Says, bool bShort = true)
 	{
-		P.Text(Word, Side + FVector2f(30, Down), EFont::Sign, 22, Teal);
-		const float Px = 23.f, Tall1 = FMath::Min(LineCount(Says, Wide, Font(EFont::Bold, Px)), 3) * Px * 1.2f;
-		Block(P, Says, Side + FVector2f(30, Down + 28), { Wide, Tall1 + 2.f }, EFont::Bold, Px, Ink, EAlign::Left);
+		if (!bShort && Half) { Down += 72.f; Half = 0; }
+		const float Px = 23.f, X = Half ? 30.f + Wide * .5f : 30.f, Of = bShort ? Wide * .5f - 10.f : Wide;
+		P.Text(Word, Side + FVector2f(X, Down), EFont::Sign, Fit(Word, EFont::Sign, 21, Of), Teal);
+		if (bShort)
+		{
+			P.Text(Says, Side + FVector2f(X, Down + 28), EFont::Bold, Fit(Says, EFont::Bold, Px, Of), Ink);
+			if (Half) Down += 72.f;
+			Half = !Half;
+			return;
+		}
+		const float Tall1 = FMath::Min(LineCount(Says, Wide, Font(EFont::Bold, Px)), 3) * Px * 1.2f;
+		Block(P, Says, Side + FVector2f(X, Down + 28), { Wide, Tall1 + 2.f }, EFont::Bold, Px, Ink, EAlign::Left);
 		Down += Tall1 + 44.f;
 	};
 	FString On;
 	for (const FName L : I.Lands) On += (On.IsEmpty() ? TEXT("") : TEXT(", ")) + LandTitle(Trip, Zones, L);
 	Fact(TEXT("Starts in"), LandTitle(Trip, Zones, I.Start));
-	Fact(TEXT("Exits to"), On);
 	Fact(TEXT("The king waits in"), LandTitle(Trip, Zones, I.End));
+	Fact(TEXT("Exits to"), I.Lands.Num() > 7 ? FString(TEXT("Every land there is")) : On, false);
 	if (const FTripPart* Part = TripCards::Find(I.Rule)) Fact(TEXT("House rule"), Part->Title);
-	if (I.Money * TripRoutes::Level(Book.Hardness()).Money != 1.f) Fact(TEXT("Gas money"), FString::Printf(TEXT("%d%% of the usual"), FMath::RoundToInt(I.Money * TripRoutes::Level(Book.Hardness()).Money * 100.f)));
-	if (const int32 Best = Book.BossesOn(C.Name, Book.Hardness()); Best > 0 && Down < Tall - 70.f)
+	if (const float Pays = I.Money * TripRoutes::Level(Book.Hardness()).Money; FMath::Abs(Pays - 1.f) > .01f) Fact(TEXT("Gas money"), FString::Printf(TEXT("%d%% of the usual"), FMath::RoundToInt(Pays * 100.f)));
+	if (const int32 Best = Book.BossesOn(C.Name, Book.Hardness()); Best > 0)
 		Fact(TEXT("Your best"), Book.Finished(C.Name, Book.Hardness()) ? FString(TEXT("Finished")) : FString::Printf(TEXT("%d of %d bosses"), FMath::Min(Best, TripSettings::BossGoal), TripSettings::BossGoal));
 	P.Text(P.bPad ? TEXT("A  Pick, and again to drive      Y  Drive      B  Back") : TEXT("Enter  Pick, and again to drive      Space  Drive      Esc  Back"), { W * .5f, H - 72.f }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4);
 }
