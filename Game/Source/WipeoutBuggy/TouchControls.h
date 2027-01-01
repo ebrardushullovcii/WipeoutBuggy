@@ -111,7 +111,7 @@ private:
 	int32 Hint = Hints; float HintFor = 0.f, HintDone = 0.f, HintRest = .5f;
 	/** What has happened so far: thrown something, dragged the view. */
 	bool bThrew = false; float Looked = 0.f;
-	static inline int32 Told = 0; int32 SeenTold = 0;
+	static inline int32 TellNo = 0; int32 SeenTellNo = 0;
 	bool MayHint(int32 Which) const;
 	double BehindUntil = -1.;
 	void StepHints(float Dt);

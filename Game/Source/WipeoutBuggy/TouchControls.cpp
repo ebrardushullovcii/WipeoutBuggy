@@ -614,7 +614,7 @@ void STouchControls::TellAgain()
 {
 	for (const TCHAR* Name : HintNames) FGameSettings::Get().Tell(Name, false);
 	for (const TCHAR* Name : { TEXT("TouchWords"), TEXT("TouchWordsRace") }) FGameSettings::Get().Tell(Name, false);
-	++Told;
+	++TellNo;
 }
 
 /** Whether this is the moment for it. */
@@ -637,7 +637,7 @@ bool STouchControls::MayHint(int32 Which) const
 void STouchControls::StepHints(float Dt)
 {
 	FGameSettings& Set = FGameSettings::Get();
-	if (SeenTold != Told) { SeenTold = Told; bWordsKnown = false; Hint = Hints; HintRest = .5f; }
+	if (SeenTellNo != TellNo) { SeenTellNo = TellNo; bWordsKnown = false; Hint = Hints; HintRest = .5f; }
 	if (Now != EMode::Drive) return;
 	if (const ARaceController* C = InRace(); C && (!C->GetRace() || C->GetRace()->GetPhase() == ERacePhase::Count)) return;
 	// A jump is short, so that one pushes in front of whatever is said right now.
