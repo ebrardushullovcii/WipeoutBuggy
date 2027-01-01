@@ -29,7 +29,7 @@ struct FPhonePicture
 	static float Shadows();
 	static int32 Specks();
 	static int32 Surfers();
-	/** High and Full smooth over several pictures. That keeps clouds free of dots. */
+	/** High and Full may smooth over several pictures, if FPhoneHeat::bSmoothClouds is on. */
 	static bool Smooth();
 
 	/** -PhonePic=pic_far:0,pic_sharp:3 for tests. */

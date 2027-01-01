@@ -41,7 +41,8 @@ struct FPhoneHeat
 	static int32 Warm();
 	/** On a page where nothing moves. */
 	static inline int32 IdlePictures = 30;
-	static inline bool bSmoothClouds = true;
+	/** Smooth over several pictures on Best picture. Off since what fades has clean edges (PhoneMaterials.cpp): it made everything 11 to 18 % softer while driving and took about half a watt late in a round. */
+	static inline bool bSmoothClouds = false;
 	/** How much of the road and of the picture all weapons together may cover, compared with the PC. */
 	static inline float Calm = 0.75f;
 	/** Seconds the phone has to stay cooler before the picture gets richer again. */
@@ -61,4 +62,8 @@ struct FPhoneHeat
 struct FPhoneLook
 {
 	static inline float Surfers = 1.f, Bosses = 1.f, Loot = 1.f, Camera = 1.f;
+	/** Dust from the wheels is a spray of small crumbs. A phone draws soft dust with a hard edge, and then it is a row of balls. */
+	static inline bool bSolidDust = false;
+	/** The pieces of the wave around the car are a bit longer where they lean apart on a slope, so no gap opens between them. */
+	static inline bool bCloseRing = false;
 };
