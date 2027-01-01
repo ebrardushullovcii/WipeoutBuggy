@@ -33,7 +33,7 @@ namespace FarPhotoParts
 
 bool FFarPhotos::PlatformDefault()
 {
-	static const bool bDefault = []
+	const bool bDefault = []
 	{
 		int32 Want = -1;
 		if (FParse::Value(FCommandLine::Get(), TEXT("FarPhotos="), Want)) return Want > 0;
@@ -296,7 +296,7 @@ void FFarPhotos::End(ACrowd& Crowd)
 		const auto Sum = [](const FInstancePool& P, int32 L, int32* Num, int32* Draws, int64* All)
 		{
 			if (!P.Mesh || !P.Num() || !P.Mesh->GetStaticMesh()) return;
-			Num[L] += P.Num(); ++Draws[L]; All[L] += int64(P.Num()) * P.Mesh->GetStaticMesh()->GetNumTriangles(0);
+			Num[L] += P.Num(); ++Draws[L]; All[L] += int64(P.Num()) * P.Mesh->GetStaticMesh()->GetNumTriangles(FMath::Clamp(P.Mesh->ForcedLodModel - 1, 0, P.Mesh->GetStaticMesh()->GetNumLODs() - 1));
 		};
 		for (const ACrowd::FKind& K : Crowd.Kinds) for (const ACrowd::FLook& O : K.Looks) for (int32 L = 0; L < 4; ++L) Sum(O.Pools[L], L, Bodies, Orders, Tris);
 		const auto Thing = [&](FInstancePool& P)

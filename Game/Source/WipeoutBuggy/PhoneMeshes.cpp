@@ -7,6 +7,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
+#include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "MeshDescription.h"
 #include "PhoneCrowd.h"
@@ -155,23 +156,51 @@ namespace PhoneMeshes
 		return true;
 	}
 
-	/** The surfers farthest away, see PhoneCrowd.h. */
-	static bool LightenCrowd(UStaticMesh* Mesh)
+	/** The crowd, see PhoneCrowd.h. What only comes in one version gets a second one here, and Crowd.cpp picks it. */
+	static bool LightenCrowd(UStaticMesh* Mesh, const FString& Pkg)
 	{
-		if (Mesh->GetNumSourceModels() != 1 || !Mesh->GetPathName().StartsWith(TEXT("/Game/Art/Crowd/"))) return false;
-		const int32 Want = FPhoneCrowd::Wanted(Mesh->GetName(), int32(Triangles(Mesh)));
-		if (!Want) return false;
+		if (Mesh->GetNumSourceModels() != 1 || !Pkg.StartsWith(TEXT("/Game/Art/Crowd/"))) return false;
+		const FString Name = Mesh->GetName(), Bare = Pkg.LeftChop(1);
+		const int32 Stored = int32(Triangles(Mesh)), Known = Stored ? Stored : MAX_int32 / 8;
+		int32 Want = FPhoneCrowd::Wanted(Name, Known), Far = 0;
+		if (!Want && FPhoneCrowd::On())
+		{
+			if (Name.EndsWith(TEXT("_2")) && Known < 1500 && !FPackageName::DoesPackageExist(Bare + TEXT("3")) && FPackageName::DoesPackageExist(Bare + TEXT("0"))) Far = FPhoneCrowd::Far;
+			// The giant, the van and the king come with 60,000 to 90,000 triangles and nothing lighter. The other bosses have 16,000 and 5,000 from a little farther away.
+			else if (Name.EndsWith(TEXT("_0")) && Known > 30000 && !FPackageName::DoesPackageExist(Bare + TEXT("1"))) { Want = FPhoneCrowd::Boss; Far = FPhoneCrowd::FarBoss; }
+		}
+		if (!Want && !Far) return false;
 		FMeshDescription* Shape = Mesh->GetMeshDescription(0);
 		if (!Shape) return false;
-		const int32 Was = Shape->Triangles().Num(), Is = FPhoneCrowd::Lighten(*Shape, Want);
+		const int32 Was = Shape->Triangles().Num();
+		int32 Is = Was, IsFar = 0;
 		UStaticMesh::FCommitMeshDescriptionParams Quiet;
 		Quiet.bMarkPackageDirty = false;
-		Mesh->CommitMeshDescription(0, Quiet);
-		// The bones' numbers must arrive exactly, and the shading is ours.
-		FMeshBuildSettings& How = Mesh->GetSourceModel(0).BuildSettings;
-		How.bRecomputeNormals = false;
+		Mesh->GetSourceModel(0).BuildSettings.bRecomputeNormals = false; // the reduced ones bring their own
+		if (Want)
+		{
+			Is = FPhoneCrowd::Lighten(*Shape, Want);
+			Mesh->CommitMeshDescription(0, Quiet);
+		}
+		if (Far)
+		{
+			FMeshDescription Light = *Mesh->GetMeshDescription(0);
+			IsFar = FPhoneCrowd::Lighten(Light, Far);
+			Mesh->SetNumSourceModels(2);
+			Mesh->GetSourceModel(1).BuildSettings = Mesh->GetSourceModel(0).BuildSettings;
+			Mesh->CreateMeshDescription(1, MoveTemp(Light));
+			Mesh->CommitMeshDescription(1, Quiet);
+			for (int32 i = 0; i < Mesh->GetSectionInfoMap().GetSectionNumber(0); ++i)
+			{
+				Mesh->GetSectionInfoMap().Set(1, i, Mesh->GetSectionInfoMap().Get(0, i));
+				Mesh->GetOriginalSectionInfoMap().Set(1, i, Mesh->GetOriginalSectionInfoMap().Get(0, i));
+			}
+			Mesh->bAutoComputeLODScreenSize = false;
+			Mesh->GetSourceModel(0).ScreenSize = FPerPlatformFloat(1.f);
+			Mesh->GetSourceModel(1).ScreenSize = FPerPlatformFloat(.35f);
+		}
 		++CountNanite;
-		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: crowd %s, %d triangles, now %d (%d so far)"), *Mesh->GetName(), Was, Is, CountNanite);
+		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: crowd %s, %d triangles, now %d, far %d"), *Name, Was, Is, IsFar);
 		return true;
 	}
 
@@ -199,7 +228,8 @@ namespace PhoneMeshes
 		const FString Name = Mesh->GetName();
 		UBodySetup* Body = Mesh->GetBodySetup();
 		const bool bComplexSolid = Body && Body->GetCollisionTraceFlag() == CTF_UseComplexAsSimple;
-		bool bRenderChanged = LightenCrowd(Mesh);
+		const bool bCrowd = LightenCrowd(Mesh, Pkg);
+		bool bRenderChanged = bCrowd;
 
 		// 1 & 2. Nanite meshes: lighten solid meshes via LOD1, and tighten non-solid fallback meshes (including Auto fallback).
 		if (Mesh->IsNaniteEnabled())
@@ -209,7 +239,7 @@ namespace PhoneMeshes
 		}
 
 		// 3. Strip LOD0 on multi-LOD non-solid meshes where the phone never shows LOD0 (keeps player car & raised-letter signs at LOD0).
-		if (!bComplexSolid && Mesh->GetNumSourceModels() >= 2 && Mesh->GetMinLOD().Default < 1 && !IsProtectedVisualDetail(Pkg, Name))
+		if (!bCrowd && !bComplexSolid && Mesh->GetNumSourceModels() >= 2 && Mesh->GetMinLOD().Default < 1 && !IsProtectedVisualDetail(Pkg, Name))
 		{
 			Mesh->SetMinLOD(FPerPlatformInt(1));
 			bRenderChanged = true;

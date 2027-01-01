@@ -10,6 +10,9 @@ struct FMeshDescription;
  */
 struct FPhoneCrowd
 {
+	/** For kinds that have no farthest model, and for bosses that only have their full one: near, and from about 25 m. */
+	static constexpr int32 Far = 110, Boss = 15000, FarBoss = 5000;
+	static bool On();
 	/** How many triangles this model should have, by its name. 0: leave it. -PhoneCrowd=80 tries another number for the surfers. */
 	static int32 Wanted(const FString& Name, int32 Has);
 	/** Returns how many triangles are left. */

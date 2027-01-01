@@ -418,6 +418,12 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 				ExtraShadowPools.Add(C);
 				FCrowdClothes::Keep(C, Name, 3);
 				K.Looks.Last().Pools[3].Mesh = C;
+				// On phones this model has a lighter version inside for this, see PhoneMeshes.cpp. Elsewhere it has one and nothing changes.
+				if (FarMesh->GetNumLODs() == 2)
+				{
+					C->SetForcedLodModel(2);
+					for (int32 Prev = 0; Prev < 3; ++Prev) if (UInstancedStaticMeshComponent* Near = K.Looks.Last().Pools[Prev].Mesh; Near && Near->GetStaticMesh() == FarMesh) Near->SetForcedLodModel(1);
+				}
 			}
 		}
 	}

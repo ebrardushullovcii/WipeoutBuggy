@@ -5,16 +5,24 @@
 #include "Misc/Parse.h"
 #include "StaticMeshAttributes.h"
 
+static int32 Most()
+{
+	int32 Given = 80;
+	FParse::Value(FCommandLine::Get(), TEXT("PhoneCrowd="), Given);
+	return Given;
+}
+
+bool FPhoneCrowd::On() { return Most() > 0; }
+
 int32 FPhoneCrowd::Wanted(const FString& Name, int32 Has)
 {
 	if (!Name.EndsWith(TEXT("_3"))) return 0;
-	int32 Most = 80;
-	FParse::Value(FCommandLine::Get(), TEXT("PhoneCrowd="), Most);
-	if (Most <= 0) return 0;
+	const int32 Body = Most();
+	if (Body <= 0) return 0;
 	// What they wear or carry has fewer from the start.
 	const bool bThing = Name.StartsWith(TEXT("Gear")) || Name.Contains(TEXT("_Goods")) || Name.Contains(TEXT("_Stuff")) || Name.Contains(TEXT("_Wears")) || Name.Contains(TEXT("_Holds")) || Name.Contains(TEXT("_Sack"));
-	const int32 Want = bThing ? Most / 2 : Most;
-	return Has > Want * 5 / 4 ? Want : 0;
+	const int32 Want = bThing ? Body / 2 : Body;
+	return Has > Want + Want / 4 ? Want : 0;
 }
 
 int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
@@ -101,38 +109,56 @@ int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 		}
 	}
 
-	int32 Left = Faces.Num();
-	while (Left > Goal)
+	// Every way to drop a point onto its neighbour, the one that changes the least first
+	TArray<TArray<int32>> FacesOf;
+	FacesOf.SetNum(Points.Num());
+	for (int32 i = 0; i < Faces.Num(); ++i) for (const int32 P : Faces[i].P) FacesOf[P].Add(i);
+	struct FStep { double Cost; int32 From, To, FromAge, ToAge; bool operator<(const FStep& O) const { return Cost < O.Cost; } };
+	TArray<FStep> Steps;
+	TArray<int32> Age;
+	Age.SetNumZeroed(Points.Num());
+	const auto Offer = [&](int32 From, int32 To)
 	{
-		// Few enough points to simply look at all of them every time.
-		int32 BestFrom = INDEX_NONE, BestTo = INDEX_NONE;
-		double Best = MAX_dbl;
-		for (int32 Try = 0; Try < 2 && BestFrom == INDEX_NONE; ++Try)
-			for (const FFace& F : Faces) if (!F.bGone) for (int32 k = 0; k < 3; ++k) for (int32 Way = 0; Way < 2; ++Way)
-			{
-				const int32 From = F.P[Way ? k : (k + 1) % 3], To = F.P[Way ? (k + 1) % 3 : k];
-				const FPoint& A = Points[From]; const FPoint& B = Points[To];
-				const double Cost = (Error(A, B, B.At) + 1e-3 * (A.At - B.At).SizeSquared()) * (A.Bone == B.Bone ? 1. : 1.5) + 1e-9;
-				if (Cost >= Best) continue;
-				bool bFlips = false;
-				if (!Try) for (const FFace& O : Faces)
-				{
-					if (O.bGone || (O.P[0] != From && O.P[1] != From && O.P[2] != From) || O.P[0] == To || O.P[1] == To || O.P[2] == To) continue;
-					FFace New = O;
-					for (int32& P : New.P) if (P == From) P = To;
-					const FVector3d Was = Across(O), Is = Across(New);
-					if ((Was | Is) < .15 * Was.Length() * Is.Length()) { bFlips = true; break; }
-				}
-				if (!bFlips) { Best = Cost; BestFrom = From; BestTo = To; }
-			}
-		if (BestFrom == INDEX_NONE) break;
-		for (int32 i = 0; i < 10; ++i) Points[BestTo].Q[i] += Points[BestFrom].Q[i];
-		Points[BestFrom].bGone = true;
-		for (FFace& F : Faces)
+		const FPoint& A = Points[From]; const FPoint& B = Points[To];
+		Steps.HeapPush({ (Error(A, B, B.At) + 1e-3 * (A.At - B.At).SizeSquared()) * (A.Bone == B.Bone ? 1. : 1.5), From, To, Age[From], Age[To] });
+	};
+	int32 Left = Faces.Num();
+	// The second time around a triangle may turn over, if nothing else is left to do.
+	for (int32 Try = 0; Try < 2 && Left > Goal; ++Try)
+	{
+		Steps.Reset();
+		for (const FFace& F : Faces) if (!F.bGone) for (int32 k = 0; k < 3; ++k) { Offer(F.P[k], F.P[(k + 1) % 3]); Offer(F.P[(k + 1) % 3], F.P[k]); }
+		while (Left > Goal && !Steps.IsEmpty())
 		{
-			if (F.bGone) continue;
-			for (int32& P : F.P) if (P == BestFrom) P = BestTo;
-			if (F.P[0] == F.P[1] || F.P[1] == F.P[2] || F.P[2] == F.P[0]) { F.bGone = true; --Left; }
+			FStep S;
+			Steps.HeapPop(S, EAllowShrinking::No);
+			if (Points[S.From].bGone || Points[S.To].bGone || Age[S.From] != S.FromAge || Age[S.To] != S.ToAge) continue;
+			bool bFlips = false;
+			if (!Try) for (const int32 i : FacesOf[S.From])
+			{
+				const FFace& O = Faces[i];
+				if (O.bGone || O.P[0] == S.To || O.P[1] == S.To || O.P[2] == S.To) continue;
+				FFace New = O;
+				for (int32& P : New.P) if (P == S.From) P = S.To;
+				const FVector3d Was = Across(O), Is = Across(New);
+				if ((Was | Is) < .15 * Was.Length() * Is.Length()) { bFlips = true; break; }
+			}
+			if (bFlips) continue;
+			for (int32 i = 0; i < 10; ++i) Points[S.To].Q[i] += Points[S.From].Q[i];
+			Points[S.From].bGone = true;
+			++Age[S.To];
+			for (const int32 i : FacesOf[S.From])
+			{
+				FFace& F = Faces[i];
+				if (F.bGone) continue;
+				for (int32& P : F.P) if (P == S.From) P = S.To;
+				if (F.P[0] == F.P[1] || F.P[1] == F.P[2] || F.P[2] == F.P[0]) { F.bGone = true; --Left; }
+				else FacesOf[S.To].Add(i);
+			}
+			FacesOf[S.To].RemoveAll([&Faces](int32 i) { return Faces[i].bGone; });
+			TSet<int32> Near;
+			for (const int32 i : FacesOf[S.To]) for (const int32 P : Faces[i].P) if (P != S.To) Near.Add(P);
+			for (const int32 P : Near) { Offer(S.To, P); Offer(P, S.To); }
 		}
 	}
 
