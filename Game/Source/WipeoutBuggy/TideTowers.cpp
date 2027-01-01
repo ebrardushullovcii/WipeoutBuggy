@@ -239,6 +239,7 @@ namespace Tide
 		const int Way = T.Merge >= 0 ? W.Lead() : Path;
 		Coins -= Price; T.Paid += Price;
 		++(Way ? W.B : W.A);
+		Book.Tallest = std::max({ Book.Tallest,W.A,W.B });
 		if (T.Merge < 0 && Way == 1 && T.B == 5 && (T.Type == Cannon || T.Type == Zap)) T.Prefer = Aim::Strong;
 		Support();
 		EffectAt(Cue::Build,T.Pos,T.Pos,T.Type,.4f);
@@ -276,6 +277,7 @@ namespace Tide
 		Coins -= Glue(); T.Paid += Glue() + R.Paid;
 		T.Mate = R;
 		if (T.Type != Recipes[M].A) std::swap(static_cast<Arm&>(T), T.Mate);
+		++Book.Merged;
 		T.Merge = M; T.Kills += R.Kills; T.Dealt += R.Dealt; T.Ready = std::max(T.Ready, R.Ready); T.Special = 2; T.Under |= R.Under; T.Goal[0] = T.Goal[1] = 0;
 		for (Thing& X : Things) if (X.Owner == R.Id) X.Owner = T.Id;
 		EffectAt(Cue::Merge,R.Pos,T.Pos,M,.62f);

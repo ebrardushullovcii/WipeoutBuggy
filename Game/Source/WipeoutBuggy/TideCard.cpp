@@ -126,10 +126,12 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	if (Page == 2) for (int I = 0; I < Tide::Heroes; ++I) Kinds.Add(Tide::Kinds+I);
 	else for (const int K : Tide::Arrives) if (Open(K)) Kinds.Add(K);
 	const bool bMore = Page != 2 && Kinds.Num() < Tide::Kinds, bHeroes = Page == 2 || Kinds.Num() > 4;
-	const int Cells = Kinds.Num()+(bMore ? 1 : 0)+(bHeroes ? 1 : 0), Lines = Cells > 8 ? 2 : 1, Across = FMath::DivideAndRoundUp(Cells,Lines);
-	const float Gap = 9, Wide = FMath::Min(250.f,(M.W-40+Gap)/Across-Gap), Left = (M.W-Across*(Wide+Gap)+Gap)*.5f;
-	const auto Cell = [&](int I) { return FVector2f(Left+I%Across*(Wide+Gap),1068-(Lines-I/Across)*113); };
-	const FVector2f Size(Wide,104);
+	const int Cells = Kinds.Num()+(bMore ? 1 : 0)+(bHeroes ? 1 : 0), Lines = (M.W-40)/Cells < 92 ? 2 : 1, Across = FMath::DivideAndRoundUp(Cells,Lines);
+	// Most islands know all towers, and then they stand side by side in one row: picture, name and price below each other.
+	const float Gap = 7, High = 120, Wide = FMath::Min(250.f,(M.W-40+Gap)/Across-Gap), Left = (M.W-Across*(Wide+Gap)+Gap)*.5f;
+	const auto Cell = [&](int I) { return FVector2f(Left+I%Across*(Wide+Gap),1070-(Lines-I/Across)*(High+7)); };
+	const FVector2f Size(Wide,High);
+	const bool bSlim = Wide < 170;
 	int Shown = -1;
 	for (int I = 0; I < Kinds.Num(); ++I)
 	{
@@ -142,18 +144,18 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		else if (Type == Fresh && FreshFor > 0) { const float Beat = 4*float(FMath::Sin(M.Now*6)); P.FocusRing(At-FVector2f(Beat,Beat),Size+FVector2f(2*Beat,2*Beat)); if (Shown < 0 && Tool < 0) Shown = I; }
 		P.Plate(bHeld ? EPlate::Mustard : Can ? EPlate::Navy : EPlate::Off,At,Size);
 		const FLinearColor C = bHeld ? Ink : Cream;
-		const float Pic = Wide*.36f;
-		P.Standing(bHero ? FString(UTF8_TO_TCHAR(Tide::Cast[Type-Tide::Kinds].Art)) : Art(Type),At+FVector2f(5,-8),{Pic,104},bAllowed ? FLinearColor::White : FLinearColor(.25f,.27f,.33f));
-		const float X = Pic+9, Room = Wide-X-14;
-		Fitted(P,Called(Type),At+FVector2f(X,10),Room*.94f,EFont::Sign,22,C,EAlign::Left);
+		const float Pic = bSlim ? Wide-34 : Wide*.36f;
+		P.Standing(bHero ? FString(UTF8_TO_TCHAR(Tide::Cast[Type-Tide::Kinds].Art)) : Art(Type),At+FVector2f(bSlim ? 17 : 5,bSlim ? -12 : 2),{Pic,bSlim ? 84.f : 110.f},bAllowed ? FLinearColor::White : FLinearColor(.25f,.27f,.33f));
+		const float X = bSlim ? 9 : Pic+9, Room = bSlim ? Wide-18 : Wide-X-14;
+		Fitted(P,Called(Type),At+FVector2f(bSlim ? Wide*.5f : X,bSlim ? 69 : 15),Room*.96f,EFont::Sign,bSlim ? 18 : 22,C,bSlim ? EAlign::Center : EAlign::Left);
 		const FString Cost = !bKnown ? FString::Printf(TEXT("Win %d more"),Type-Tide::Kinds-2-Wins()) : bHero ? FString(bHere ? TEXT("Drives today") : Game.Wave ? TEXT("Next game") : TEXT("Free")) : !bAllowed ? FString(TEXT("Day off")) :
 			Can || Game.Crowded() ? FString::Printf(TEXT("%d XP"),Price(Type)) : FString::Printf(TEXT("%d more"),Price(Type)-Game.Coins-Game.Credit());
-		P.Fill(At+FVector2f(X,38),{Room,29},Can ? Mustard : Ink,7);
-		Fitted(P,Cost,At+FVector2f(X+Room*.5f,39),Room-10,EFont::Black,21,Can ? Ink : Cream);
+		P.Fill(At+FVector2f(X,bSlim ? 91 : 45),{Room,bSlim ? 23.f : 29.f},Can ? Mustard : Ink,7);
+		Fitted(P,Cost,At+FVector2f(X+Room*.5f,bSlim ? 90 : 46),Room-10,EFont::Black,bSlim ? 19 : 21,Can ? Ink : Cream);
 		if (!bHero)
 		{
-			for (int Side = 0; Side < 2; ++Side) if (!Side || Tide::Guides[Type].Sign[1] != Tide::Guides[Type].Sign[0]) Mark(P,Tide::Guides[Type].Sign[Side],At+FVector2f(X+13+Side*30,83),12.5f);
-			if (I < 10 && !P.bPad && !bTouch) { P.Fill(At+FVector2f(Wide-36,71),{24,25},Ink,6); P.Text(FString::FromInt((I+1)%10),At+FVector2f(Wide-24,71),EFont::Black,19,Cream,EAlign::Center); }
+			for (int Side = 0; Side < 2; ++Side) if (!Side || Tide::Guides[Type].Sign[1] != Tide::Guides[Type].Sign[0]) Mark(P,Tide::Guides[Type].Sign[Side],At+(bSlim ? FVector2f(Wide-17,18+Side*27) : FVector2f(X+13+Side*30,95)),12.f);
+			if (I < 10 && !P.bPad && !bTouch) { const FVector2f K = bSlim ? FVector2f(8,8) : FVector2f(Wide-36,84); P.Fill(At+K,{22,24},Ink,6); P.Text(FString::FromInt((I+1)%10),At+K+FVector2f(11,0),EFont::Black,19,Cream,EAlign::Center); }
 		}
 		M.Add(Id,At,Size,[this,&M,Type] { Pick(Type); if (Type == Fresh) FreshFor = 0; Grabbed = M.MouseAt; },true);
 	}
@@ -162,7 +164,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	{
 		const FVector2f At = Cell(Next++);
 		P.Plate(EPlate::Off,At,Size);
-		P.Standing(Art(Tide::Arrives[Crew]),At+FVector2f(5,-4),{Wide*.36f,100},FLinearColor(.05f,.09f,.15f));
+		P.Standing(Art(Tide::Arrives[Crew]),At+FVector2f(5,4),{Wide*.36f,106},FLinearColor(.05f,.09f,.15f));
 		P.Wrapped(TEXT("A new tower after this wave"),At+FVector2f(Wide*.36f+9,16),Wide*.64f-22,EFont::ExtraBold,21,Cream,1.05f);
 	}
 	if (bHeroes)
@@ -170,12 +172,12 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		const FVector2f At = Cell(Next);
 		if (M.On("More")) P.FocusRing(At,Size);
 		P.Plate(EPlate::Teal,At,Size);
-		if (Page != 2) P.Standing(UTF8_TO_TCHAR(Tide::Cast[Game.Hired() >= 0 ? Game.Towers[Game.Hired()].Star : 0].Art),At+FVector2f(8,2),{Wide*.36f,92});
-		Fitted(P,Page == 2 ? TEXT("Towers") : TEXT("Heroes"),At+FVector2f(Page == 2 ? Wide*.5f : Wide*.68f,22),Wide*.56f,EFont::Sign,28,Cream);
-		Fitted(P,Page == 2 ? TEXT("back to them") : Game.Hired() >= 0 ? TEXT("yours is here") : TEXT("one for each game"),At+FVector2f(Page == 2 ? Wide*.5f : Wide*.68f,59),Wide*.56f,EFont::Bold,20,Cream);
+		if (Page != 2) P.Standing(UTF8_TO_TCHAR(Tide::Cast[Game.Hired() >= 0 ? Game.Towers[Game.Hired()].Star : 0].Art),At+FVector2f(bSlim ? 12 : 8,bSlim ? 2 : 10),{bSlim ? Wide-24 : Wide*.36f,bSlim ? 76.f : 98.f});
+		Fitted(P,Page == 2 ? TEXT("Towers") : TEXT("Heroes"),At+FVector2f(Page == 2 || bSlim ? Wide*.5f : Wide*.68f,bSlim && Page != 2 ? 82 : 30),bSlim ? Wide-22 : Wide*.56f,EFont::Sign,bSlim ? 22 : 28,Cream);
+		if (!bSlim || Page == 2) Fitted(P,Page == 2 ? TEXT("back to them") : Game.Hired() >= 0 ? TEXT("yours is here") : TEXT("one for each game"),At+FVector2f(Page == 2 ? Wide*.5f : Wide*.68f,67),Wide*.56f,EFont::Bold,20,Cream);
 		M.Add("More",At,Size,[this] { Page = Page == 2 ? 0 : 2; Tool = -1; },true);
 	}
-	Rim = 1068-Lines*113;
+	Rim = 1070-Lines*(High+7);
 	// In the hand it keeps its card until it is over the island, where the ground is what counts.
 	const bool bAim = Tool >= 0 && Cursor.X > 60 && Cursor.Y < 975 && Shown < 0;
 	if (Shown >= 0) { const FVector2f At = Cell(Shown); Explain(P,Kinds[Shown],{FMath::Clamp(At.X+Wide*.5f,280.f,M.W-280.f),Rim-12},false); bCovered = true; }

@@ -13,7 +13,7 @@ namespace Tide
 	const Twist Twists[Twisted] = {
 		{ .Name = "Just play", .Line = "The usual rules." },
 		{ .Name = "Pay cut", .Line = "Everything earns a fifth less XP.", .Pay = .8f },
-		{ .Name = "Piggy bank", .Line = "You get all your XP at the start. There won't be more.", .Purse = { 3600, 7000, 13000 }, .Banned = 1u << Bank },
+		{ .Name = "Piggy bank", .Line = "You get all your XP at the start. There won't be more.", .Purse = { 3600, 7000, 13000, 20000 }, .Banned = 1u << Bank },
 		{ .Name = "No breaks", .Line = "The next wave comes before you've beaten the last one.", .Nonstop = true },
 		{ .Name = "Big trouble", .Line = "The big ones and the bosses take 45% more.", .Large = 1.45f },
 		{ .Name = "Hot sand", .Line = "Everybody runs 30% faster.", .Pace = 1.3f },

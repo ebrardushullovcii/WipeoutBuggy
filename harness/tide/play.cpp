@@ -1,5 +1,5 @@
 // Standalone harness for the overhead mode. Build with the game's TideDefense, TideTowers, TideRiders and TideIslands.cpp, no Unreal headers needed.
-#include "TideDefense.h"
+#include "TideCareer.h"
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
@@ -361,6 +361,7 @@ int main(int argc, char** argv)
 	if (argc > 2) Tune.Health = float(std::atof(argv[2]));
 	if (argc > 3) Tune.Damage = float(std::atof(argv[3]));
 	if (argc > 4) Tune.Income = float(std::atof(argv[4]));
+	if (std::getenv("TIDE_SHOP")) { Tune.Shop = Everything; Tune.Gifts = (1u << Souvenirs)-1; } // everything there is to earn
 	const int Only = argc > 5 ? std::atoi(argv[5]) : -1;
 	const int Bot = argc > 6 ? std::atoi(argv[6]) : -1;
 	struct Cell { int Map, Level, Skill; std::vector<Match> Games; };
@@ -377,11 +378,17 @@ int main(int argc, char** argv)
 	for (auto& T : Crew) T.join();
 	for (const Cell& C : Cells)
 	{
-		int Won = 0, Life = 0; std::vector<int> Lost(Written+2);
-		double Minutes = 0;
-		for (const Match& G : C.Games) { if (G.State == Phase::Won) ++Won; else ++Lost[G.Wave]; Life += G.Life; Minutes += G.Time/60; }
+		int Won = 0, Life = 0; std::vector<int> Lost(Written+42);
+		double Minutes = 0, Clock = 0, Ram = 0, Box = 0, Most = 0, Rich = 0; int Done[JobsEach] = {};
+		for (const Match& G : C.Games) { if (G.State == Phase::Won) ++Won; else ++Lost[G.Wave]; Life += G.Life; Minutes += G.Time/60; Clock += G.Book.Clock/60; Ram += G.Book.Rammed; Box += G.Book.Crates; Most += G.Book.Most; Rich += G.Book.Richest; for (int I = 0; I < JobsEach; ++I) Done[I] += Judge(Jobs[C.Map][I],G).Done; }
 		std::printf("%-16s level %d  bot %d  wins %3d%%  lives %4.1f  minutes %4.1f  lost in",Islands[C.Map].Name,C.Level,C.Skill,Won*100/Runs,Life/double(Runs),Minutes/Runs);
-		for (int W = 1; W <= Written; ++W) if (Lost[W]) std::printf(" %d:%d",W,Lost[W]);
+		if (std::getenv("TIDE_JOBS"))
+		{
+			// What a game looks like that nobody plays for a job, to see which jobs take care and which come by themselves.
+			std::printf("\n    clock %.1f  rammed %.0f  crates %.0f  towers %.1f  richest %.0f  jobs",Clock/Runs,Ram/Runs,Box/Runs,Most/Runs,Rich/Runs);
+			for (int I = 0; I < JobsEach; ++I) std::printf("  %s %d%%",Jobs[C.Map][I].Name,Done[I]*100/Runs);
+		}
+		for (int W = 1; W < int(Lost.size()); ++W) if (Lost[W]) std::printf(" %d:%d",W,Lost[W]);
 		std::puts("");
 	}
 }
