@@ -70,6 +70,7 @@ void FWildMoving::Reset()
 	using namespace WildMovingLocal;
 	bOn = false;
 	Frame = 0;
+	PutAt = PutBefore = 0.;
 	Props.Empty();
 }
 

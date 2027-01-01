@@ -7,7 +7,7 @@ public class WildPicture : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.NoPCHs;
 		bUseUnity = false;
-		PrivateDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "RenderCore", "RHI", "Renderer", "Projects", "ImageCore" });
+		PrivateDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "ApplicationCore", "Slate", "SlateCore", "RenderCore", "RHI", "Renderer", "Projects", "ImageCore" });
 		// Only for the list of pictures the phone's renderer hands to a view extension (FMobilePostProcessingInputs).
 		PrivateIncludePaths.Add(ModuleDirectory);
 		PrivateIncludePaths.Add(Path.Combine(EngineDirectory, "Source/Runtime/Renderer/Internal"));

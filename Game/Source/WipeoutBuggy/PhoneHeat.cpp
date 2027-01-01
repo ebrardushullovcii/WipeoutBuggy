@@ -66,8 +66,11 @@ namespace PhoneHeatLocal
 		if (!Double) Double = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Double"));
 		if (!Rests) Rests = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.DoubleRest"));
 		if (!Check) Check = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Check"));
+		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
+		const UWorld* World = View ? View->GetWorld() : nullptr;
+		const bool bWorldPaused = World && World->IsPaused();
 		const bool bTesting = Check && Check->GetInt() > 0;
-		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bTesting) ? 1 : 0;
+		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bWorldPaused && !bTesting) ? 1 : 0;
 		if (Double && (bForce || WantDouble != LastWildDouble))
 		{
 			LastWildDouble = WantDouble;
@@ -75,7 +78,7 @@ namespace PhoneHeatLocal
 		}
 		if (Rests)
 		{
-			const int32 WantRest = (bIdle || Pictures <= 60) ? 1 : 0;
+			const int32 WantRest = (bIdle || bWorldPaused || Pictures <= 60) ? 1 : 0;
 			if (Rests->GetInt() != WantRest) Rests->Set(WantRest, ECVF_SetByCode);
 		}
 		if (!WantDouble && !bTesting && FWildMoving::bOn) FWildMoving::Reset();
