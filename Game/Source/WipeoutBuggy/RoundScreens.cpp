@@ -3476,12 +3476,10 @@ void SRoundScreens::PickFinger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
 	bMouse = true; MousePx = Pixels;
-	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Loot.HeldSince = Now; Spots.Hover(PickPoint(Pixels)); return; }
+	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Spots.Hover(PickPoint(Pixels)); return; }
 	if (FVector2f::Distance(Pixels, PickTouched) > 30.f * Owner->ViewScale()) bPickMoved = true;
 	if (Type != ETouchType::Ended) return;
-	const bool bLooked = Loot.IsLooking(Now); // only wanted to read
-	Loot.HeldSince = 0;
-	if (!bPickMoved && !bLooked) { if (Spots.Hover(PickPoint(Pixels))) Fingers::Tick(); Click(); }
+	if (!bPickMoved) { if (Spots.Hover(PickPoint(Pixels))) Fingers::Tick(); Click(); }
 }
 
 void SRoundScreens::Click()
