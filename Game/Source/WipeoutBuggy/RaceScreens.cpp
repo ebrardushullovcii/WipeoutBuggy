@@ -40,8 +40,6 @@ void SRaceScreens::Construct(const FArguments&, ARaceController* InOwner)
 	Owner = InOwner;
 	SetCanTick(true);
 	SetVisibility(EVisibility::HitTestInvisible);
-	// A call or another app: the race waits.
-	if (Fingers::Has()) FCoreDelegates::ApplicationWillDeactivateDelegate.AddSPLambda(this, [this] { if (Owner.IsValid() && !Owner->IsStopped()) Owner->PauseForWindow(TEXT("belongs to another app")); });
 }
 
 bool SRaceScreens::IsModal() const { return Owner.IsValid() && (Owner->IsStopped() || (Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > ResultTakesKeys)); }

@@ -1,4 +1,5 @@
 #include "RoundController.h"
+#include "PhoneApp.h"
 #include "BuildFraming.h"
 #include "Endless.h"
 #include "MapActors.h"
@@ -84,10 +85,26 @@ void ARoundController::BeginPlay()
 	// Nobody should lose a round to a doorbell: the game waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
 	Held.Woke(); // establish the sleep clock before play
+	if (Fingers::Has()) { FPhoneApp::Init(); FPhoneApp::SyncPadStyle(); if (FPhoneApp::HasPad()) { bPadNow = true; Fingers::Note(true); } }
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
 	{
-		if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Held.UsingPad(Device)) PauseForPad();
+		if (Fingers::Has()) FPhoneApp::SyncPadStyle();
+		if (Now == EInputDeviceConnectionState::Connected)
+		{
+			if (Fingers::Has())
+			{
+				bPadNow = true;
+				Fingers::Note(true);
+				if (Touch) Touch->LetGo();
+			}
+			return;
+		}
+		if (Now == EInputDeviceConnectionState::Disconnected)
+		{
+			const bool bPhoneLostPad = Fingers::Has() && !FPhoneApp::HasPad() && Menus && !Menus->IsOpen() && Round && !Round->IsOver();
+			if (bPhoneLostPad || (bPadNow && Held.UsingPad(Device))) PauseForPad();
+		}
 	});
 }
 
@@ -99,6 +116,7 @@ bool ARoundController::WindowAway() const
 void ARoundController::ReleaseControls()
 {
 	Held.Interrupt();
+	Fingers::Reset();
 	Looked = FVector2f::ZeroVector;
 	bDrag = bFromTray = bMouseHeld = bPinch = false;
 	Touched.Reset(); BuildFingers.Reset();
@@ -113,6 +131,7 @@ void ARoundController::ReleaseControls()
 void ARoundController::PauseForPad()
 {
 	ReleaseControls();
+	if (Fingers::Has() && !FPhoneApp::HasPad()) { bPadNow = false; Fingers::Note(false); }
 	if (Menus) Menus->PauseGame(true);
 }
 
@@ -135,6 +154,7 @@ void ARoundController::SaveLast()
 
 void ARoundController::EndPlay(const EEndPlayReason::Type Reason)
 {
+	FPhoneApp::SetPlaying(false);
 	FWorldDelegates::OnWorldBeginTearDown.Remove(Closing);
 	SaveLast(); // only when this controller goes alone, otherwise it is done
 	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
@@ -423,6 +443,7 @@ void ARoundController::PlayerTick(float Dt)
 		if (!Menus->IsOpen() && !Round->bSettling && WindowAway()) PauseForWindow(TEXT("was away while loading"));
 	}
 	const bool bMenu = Menus && Menus->IsOpen();
+	FPhoneApp::SetPlaying(!bMenu && !Round->IsOver() && !Round->IsPaused());
 	if (Menus)
 	{
 		// Being hit shakes the gamepad, and the player's own game speed counts for the whole round.

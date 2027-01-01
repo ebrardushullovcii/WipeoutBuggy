@@ -1,6 +1,8 @@
 // The menus under a finger: how big a page is on a phone, what a finger does, and the title. The map page and the towers are in MenuPrep.cpp. See MenuScreens.h and Fingers.h.
 #include "MenuScreens.h"
 #include "Fingers.h"
+#include "Phone.h"
+#include "PhoneApp.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -100,7 +102,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 
 void SMenuScreens::PhoneTitle(FPainter& P)
 {
-	const bool bWaits = FRoundSave::Get().Has(Me());
+	const bool bWaits = HasContinue();
 	const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
 	Grid = FGrid{ { 14, 292 }, 600, 104, 0 };
 	if (bWaits) ContinuePlanks(P, 0);
@@ -117,12 +119,23 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 void SMenuScreens::PhoneLeaves(bool bGone)
 {
 	if (!Owner.IsValid() || !Round) return;
+	Fingers::Reset();
+	Phone::Shake(0.f, 0.f, 0.f);
 	Owner->PauseForWindow(TEXT("belongs to another app"));
-	if (!bGone) return;
-	// iOS may end the game any time from here, without another word. Between waves the round is saved as it is, in a fight as it was before the wave.
+	// Save on deactivate as well as background: iOS runs ApplicationWillDeactivateDelegate synchronously on the game thread
+	// before suspending it, and may Jetsam-kill the process in the background without another word.
+	if (Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut)
+	{
+		Goals.Watch(*Round, Me(), 0.f);
+		PayResult();
+	}
 	Me().Keep();
 	if (!Round->IsOver() && !Round->FromMoment()) KeepForLater();
-	UE_LOG(LogTemp, Display, TEXT("The app went away. A round waits: %s"), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"));
+	FTankHats::RetrySave();
+	if (bGone)
+	{
+		UE_LOG(LogTemp, Display, TEXT("The app went away. A round waits: %s"), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"));
+	}
 }
 
 void SMenuScreens::PhoneResult(FPainter& P)
