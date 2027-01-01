@@ -1,4 +1,5 @@
 #include "SignKit.h"
+#include "PhoneQuickStart.h"
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
@@ -115,9 +116,12 @@ namespace Sign
 		return L;
 	}
 
+	static void EnsureLetGoReleaser();
+
 	/** bNow: load it on the spot if it isn't here. Otherwise it comes in the background, and until then nothing is drawn, for a few pictures at most. */
 	static FLoaded& Find(const FString& Name, bool bQuiet = false, bool bNow = false)
 	{
+		EnsureLetGoReleaser();
 		FLoaded& L = Entry(Name, bQuiet);
 		if (!L.bExists || L.Texture.IsValid()) return L;
 		UTexture2D* T = Cast<UTexture2D>(L.Path.ResolveObject());
@@ -141,7 +145,7 @@ namespace Sign
 		return L;
 	}
 
-	void LetGo()
+	static void LetGoNow()
 	{
 		for (TPair<FString, FLoaded>& P : Pictures)
 		{
@@ -155,6 +159,23 @@ namespace Sign
 			L.Texture.Reset();
 		}
 		bPreloadedAll = false;
+	}
+
+	static void EnsureLetGoReleaser()
+	{
+		static bool bReleaser = false;
+		if (!bReleaser)
+		{
+			bReleaser = true;
+			FPhoneQuickStart::RegisterMemoryReleaser(&LetGoNow);
+		}
+	}
+
+	void LetGo()
+	{
+		EnsureLetGoReleaser();
+		if (FPhoneQuickStart::KeepMemory()) return;
+		LetGoNow();
 	}
 
 	void PreloadBasics()

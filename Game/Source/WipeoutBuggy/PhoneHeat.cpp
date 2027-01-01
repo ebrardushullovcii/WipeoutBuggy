@@ -1,4 +1,5 @@
 #include "PhoneHeat.h"
+#include "PhoneQuickStart.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraComponent.h"
 #include "Containers/Ticker.h"
@@ -73,7 +74,7 @@ namespace PhoneHeatLocal
 		const float Rate = float(GFrameCounter - LastFrame) / FMath::Max(Dt, 0.01f);
 		LastFrame = GFrameCounter;
 		// Falling well short of its 60 for some seconds is the first sign, long before iOS says anything.
-		SlowFor = !bIdle && Pictures == 60 && Rate < 50.f ? SlowFor + Dt : 0.f;
+		SlowFor = !bIdle && Pictures >= 60 && Rate < 50.f ? SlowFor + Dt : 0.f;
 		if (!bTries && P::Warm() == 1 && Rested >= P::RestFor) { bTries = true; Step = FMath::Max(Step - 1, 0); }
 		else if (bTries && (P::Warm() != 1 || SlowFor > 5.f)) { bTries = false; Rested = 0.f; }
 	}
@@ -83,7 +84,7 @@ namespace PhoneHeatLocal
 	{
 		const int32 From = Want == FPhoneHeat::EWant::Best ? 0 : Want == FPhoneHeat::EWant::Balanced ? 1 : 2;
 		const int32 Warm = Counts();
-		return FMath::Max3(From, Warm == 2 ? (Pace == FPhoneHeat::EPace::Always60 ? 4 : 3) : Warm == 1 ? (From == 0 ? 1 : 2) : 0, Saves() ? 2 : 0);
+		return FMath::Max3(From, Warm == 2 ? (Pace == FPhoneHeat::EPace::Always60 || Pace == FPhoneHeat::EPace::Always120 ? 4 : 3) : Warm == 1 ? (From == 0 ? 1 : 2) : 0, Saves() ? 2 : 0);
 	}
 
 	/** A page is open and the world waits behind it. Building isn't that: there the camera moves. Neither are an open chest and the countdown. */
@@ -92,8 +93,10 @@ namespace PhoneHeatLocal
 		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
 		UWorld* World = View ? View->GetWorld() : nullptr;
 		if (!World) return false;
-		if (View->bDisableWorldRendering) return true;
 		const TActorIterator<ARoundGame> Round(World);
+		// Keep full frame pace during the short world-settle reveal so Settle finishes quickly at 60 fps instead of 30 fps.
+		if (FPhoneQuickStart::FastSettle() && Round && Round->bSettling && !View->bDisableWorldRendering) return false;
+		if (View->bDisableWorldRendering) return true;
 		if (Round && !Round->IsPaused() && (Round->IsBuilding() || Round->IsPicking() || Round->CountDown() > 0.f)) return false;
 		return World->IsPaused() || (Round && Round->IsPaused());
 	}
@@ -117,6 +120,14 @@ namespace PhoneHeatLocal
 		using P = FPhoneHeat;
 		int32 To = 60;
 		if (Pace == P::EPace::Always60) Because = TEXT("because you chose it");
+		else if (Pace == P::EPace::Always120)
+		{
+			// The screen itself stops at 60 when the phone saves power, and a hot one would only get hotter and then stutter.
+			if (P::MostFrames() < 120) Because = TEXT("this screen can't show more");
+			else if (Saves()) Because = TEXT("the phone saves power, so no 120");
+			else if (Heated == 2) Because = TEXT("the phone is hot, so no 120");
+			else { To = 120; Because = TEXT("because you chose it"); }
+		}
 		else if (Pace == P::EPace::Always30) { To = 30; Because = TEXT("because you chose it"); }
 		// With Low Power Mode the screen itself only makes 60, and 40 would stutter there.
 		else if (Saves()) { To = 30; Because = TEXT("the phone saves power"); }
@@ -255,7 +266,7 @@ namespace PhoneHeatLocal
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneRest="), FPhoneHeat::RestFor);
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneEarly="), FPhoneHeat::EarlyAfter);
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
-		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 2));
+		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 3));
 		Heated = Counts();
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = true;
 		USoftSpots::CrowdDark = 0.85f;
@@ -362,6 +373,16 @@ void FPhoneHeat::Busy(double Seconds)
 }
 
 FString FPhoneHeat::Why() { return FString::Printf(TEXT("%d, %s"), PhoneHeatLocal::Pictures, PhoneHeatLocal::Because); }
+
+int32 FPhoneHeat::MostFrames()
+{
+#if PLATFORM_IOS
+	return Phone::MostFrames();
+#else
+	static const int32 Most = [] { int32 N = 120; FParse::Value(FCommandLine::Get(), TEXT("PhoneMost="), N); return N; }();
+	return Most;
+#endif
+}
 
 int32 FPhoneHeat::Now() { return PhoneHeatLocal::Step; }
 int32 FPhoneHeat::Surfers() { return On() ? FMath::Min(Steps[PhoneHeatLocal::Step].Surfers, FPhonePicture::Surfers()) : MAX_int32; }

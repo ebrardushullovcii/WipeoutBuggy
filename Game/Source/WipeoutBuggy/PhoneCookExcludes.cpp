@@ -21,7 +21,7 @@
  * - ~1,902 orphaned import-time LOD source meshes under /Game/Art/Towers/ * /Far/ (already baked into parent tower LODs).
  * - 9 replaced multi-material Buggy meshes in /Game/Art/Car/ (replaced by /Game/Art/One/car/, keeping Surfboard).
  * - 71 replaced multi-material Tank meshes in /Game/Art/Tank/ (replaced by /Game/Art/One/Tank/, keeping the 2 glass meshes).
- * - 6 switched-off Art/One/* experimental folders (People, Plants, Rivals, Maps, Race, Paint; keeps One/car and One/Tank).
+ * - 6 switched-off Art/One experimental folders (People, Plants, Rivals, Maps, Race, Paint; keeps One/car and One/Tank).
  */
 namespace PhoneCookExcludes
 {

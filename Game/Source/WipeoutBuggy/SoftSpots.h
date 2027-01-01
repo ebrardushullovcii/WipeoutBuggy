@@ -55,6 +55,6 @@ private:
 	FInstancePool Moving, Still;
 	/** Where a shadow falls on flat ground, and how long it is for each cm of height. */
 	FVector Away = FVector::ForwardVector;
-	float Long = 1.f, NextStill = 0.f, StillDark = -1.f;
+	float Long = 1.f, NextStill = 0.f, StillDark = -1.f, SleepAccum = 0.f;
 	int32 StillFor = -1;
 };

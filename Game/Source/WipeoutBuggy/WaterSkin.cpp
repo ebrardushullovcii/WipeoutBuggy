@@ -1,4 +1,5 @@
 #include "WaterSkin.h"
+#include "PhonePace.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
@@ -8,6 +9,7 @@
 #include "MapActors.h"
 #include "NewCarLooks.h"
 #include "NewCars.h"
+#include "PhoneCpu.h"
 #include "Sea.h"
 #include "TunePanel.h"
 
@@ -26,6 +28,7 @@ AWaterSkin::AWaterSkin()
 	Floor->SetCollisionObjectType(ECC_WorldDynamic);
 	Floor->SetCollisionResponseToAllChannels(ECR_Ignore);
 	Floor->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	Floor->SetGenerateOverlapEvents(false);
 	Floor->SetCanEverAffectNavigation(false);
 	Floor->SetHiddenInGame(true);
 }
@@ -59,6 +62,8 @@ void AWaterSkin::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoWater) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (!Car) { Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0)); if (Car) AddTickPrerequisiteActor(Car); }
 	if (!Map) if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	if (!Sea) Sea = ASea::Get(GetWorld());
@@ -85,7 +90,21 @@ void AWaterSkin::Tick(float Dt)
 	else Top = Hidden;
 	Raised = bUp ? Deck + Deep - Level : 0.f;
 	if (bUp != bWas) Floor->SetCollisionEnabled(bUp ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
-	if (bUp || bWas) SetActorLocation(FVector(At.X, At.Y, Top - Thick));
+	if (bUp || bWas)
+	{
+		const FVector Want(At.X, At.Y, Top - Thick);
+		if (!FPhoneCpu::Physics() || bUp != bWas)
+		{
+			SetActorLocation(Want);
+		}
+		else
+		{
+			// Floor is 120 m wide (60 m half-extent): only re-center in Chaos when the car moves > 25 m from its center or height changes.
+			const FVector Cur = GetActorLocation();
+			if (FVector::DistSquared2D(Cur, Want) > FMath::Square(2500.0) || FMath::Abs(Cur.Z - Want.Z) > 1.0)
+				SetActorLocation(Want);
+		}
+	}
 	Draw(Dt, Level, Deck);
 }
 

@@ -7,6 +7,7 @@
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
 
+class ABuggyPawn;
 class APlayerController;
 class ARoundController;
 class ARaceController;
@@ -41,13 +42,23 @@ public:
 	FBuggyInput Drive() const;
 	/** Points the view turned since the last time, like a mouse. */
 	FVector2f TakeLook();
-	bool Behind() const { return IsDown(EAct::Behind); }
+	/** A tap looks back for a moment, holding as long as it lasts. */
+	bool Behind() const { return IsDown(EAct::Behind) || FPlatformTime::Seconds() < BehindUntil; }
+	/** Settings: every hint and the words on the buttons come once more. */
+	static void TellAgain(bool bAgain = true);
+	static inline float BackSeconds = 1.3f;
 	/** What the buttons cover right now, in pixels of the viewport. Empty while there are none. For signs that keep off them. */
 	static const TArray<FBox2f>& Covered() { return Boxes; }
 
 	/** F1, page Fingers. */
-	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 145.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
+	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 135.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, StickCatch = 1.7f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
 	static inline bool bAutoGas = true;
+	/** The camera on a phone looks at where the car will be in so many seconds, and this much of the way into a turn. Never farther than so many metres, or the car would sink under the signs. */
+	static inline float AheadSeconds = .42f, AheadTurn = 1.f, AheadMost = 6.5f;
+	/** How far to move the point it looks at, in cm. For ABuggyPawn::MoveCamera, once a frame. Nothing without fingers. */
+	static FVector LooksAhead(const ABuggyPawn& Car, bool bCut, float Dt);
+	/** For the trials: how many seconds the help against spinning has steered so far. */
+	static inline float SpinHelped = 0.f;
 	/** One millimetre on a 16 Pro Max, in units of the sheet. */
 	static constexpr float Mm = 14.8f;
 
@@ -94,13 +105,24 @@ private:
 	struct FSign { FVector2f At, Size; };
 	FSign DoneSign() const { return { FVector2f(W * .5f + 20.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
 	FSign ResetSign() const { return { FVector2f(W * .5f - 320.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
-	/** The three first hints, one after the other: 0 steer, 1 boost, 2 drift, 3 none. */
-	int32 Hint = -1; float HintFor = 0.f, HintDone = 0.f;
+	/** Whatever nobody could guess is said once, with a thumb that shows it: one at a time, and only when it fits. */
+	enum EHint : int32 { Steer, Brake, Boost, Drift, Look, Aim, Hints };
+	static const TCHAR* const HintNames[Hints];
+	int32 Hint = Hints; float HintFor = 0.f, HintDone = 0.f, HintRest = .5f;
+	/** What has happened so far: thrown something, dragged the view. */
+	bool bThrew = false; float Looked = 0.f;
+	static inline int32 TellNo = 0; int32 SeenTellNo = 0;
+	bool MayHint(int32 Which) const;
+	double BehindUntil = -1.;
 	void StepHints(float Dt);
 	void PaintHint(const Sign::FPainter& P, float Px) const;
 	bool LeftHanded() const;
 	bool Mirrors(EAct A) const;
 	float Reach() const;
+	/** It stays in one place and its middle never moves. Otherwise it appears wherever the thumb lands, and comes along. */
+	static bool Stays();
+	/** Its middle, for one that stays. */
+	FVector2f StickHome() const;
 	/** Where a thumb that steers can land: the lower part of its side. Whoever holds the phone also touches the glass at its edges and in the upper corners, most of all while pressing its buttons, and that is no steering. */
 	bool SteersAt(FVector2f At) const;
 	/** Drops fingers the phone no longer knows, so none can go on steering after a lost end. */
@@ -131,4 +153,5 @@ private:
 	FKey ThrowKey;
 	float ThrowWait = 0.f;
 	float W = 1920.f, H = 1080.f, Scale = 1.f;
+	int32 SeenOrient = 0;
 };

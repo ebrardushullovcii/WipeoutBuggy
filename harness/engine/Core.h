@@ -31,6 +31,9 @@ typedef char ANSICHAR; typedef char16_t TCHAR; typedef char8_t UTF8CHAR; typedef
 #endif
 #define PLATFORM_WINDOWS UE_TEST_WINDOWS
 #define PLATFORM_MAC (!UE_TEST_WINDOWS)
+#ifndef PLATFORM_IOS
+#define PLATFORM_IOS 0
+#endif
 #ifndef WITH_EDITOR
 #define WITH_EDITOR 0
 #endif
@@ -606,7 +609,7 @@ template <class R, class... A> struct TDelegate<R(A...)>
 template <class R, class... A> struct TMulticastDelegate<R(A...)>
 {
 	struct FOne { FDelegateHandle H; TDelegate<R(A...)> D; }; mutable std::vector<std::shared_ptr<FOne>> L; using FD = TDelegate<R(A...)>;
-	FDelegateHandle Add(const FD& D) { auto P = std::make_shared<FOne>(); P->H = FDelegateHandle::New(); P->D = D; L.push_back(P); return P->H; } template <class F> FDelegateHandle AddLambda(F&& f) { return Add(FD::CreateLambda([g = std::decay_t<F>(std::forward<F>(f))](A... a) mutable { g(std::forward<A>(a)...); })); } template <class O, class F> FDelegateHandle AddWeakLambda(O* o, F&& f) { return Add(FD::CreateWeakLambda(o, [g = std::decay_t<F>(std::forward<F>(f))](A... a) mutable { g(std::forward<A>(a)...); })); }
+	FDelegateHandle Add(const FD& D) { auto P = std::make_shared<FOne>(); P->H = FDelegateHandle::New(); P->D = D; L.push_back(P); return P->H; } template <class F> FDelegateHandle AddLambda(F&& f) { return Add(FD::CreateLambda([g = std::decay_t<F>(std::forward<F>(f))](A... a) mutable { g(std::forward<A>(a)...); })); } template <class O, class F> FDelegateHandle AddWeakLambda(O* o, F&& f) { return Add(FD::CreateWeakLambda(o, [g = std::decay_t<F>(std::forward<F>(f))](A... a) mutable { g(std::forward<A>(a)...); })); } template <class O, class F> FDelegateHandle AddSPLambda(const O*, F&& f) { return AddLambda(std::forward<F>(f)); }
 	template <class O, class C> FDelegateHandle AddUObject(O* o, R (C::*M)(A...)) { return Add(FD::CreateUObject(o, M)); } template <class O, class C> FDelegateHandle AddRaw(O* o, R (C::*M)(A...)) { return Add(FD::CreateRaw(o, M)); } template <class O, class C> FDelegateHandle AddSP(O* o, R (C::*M)(A...)) { return Add(FD::CreateSP(o, M)); } template <class F> FDelegateHandle AddStatic(F f) { return Add(FD::CreateStatic(f)); }
 	void Remove(FDelegateHandle H) { for (size_t i = 0; i < L.size(); ++i) if (L[i]->H == H) { L[i]->D.Unbind(); L.erase(L.begin() + long(i)); return; } } int32 RemoveAll(const void* Id) { int32 N = 0; for (size_t i = 0; i < L.size();) if (L[i]->D.Who.Id == Id) { L[i]->D.Unbind(); L.erase(L.begin() + long(i)); ++N; } else ++i; return N; }
 	void Broadcast(A... a) const { if (L.empty()) return; const auto Now = L; for (size_t i = Now.size(); i-- > 0;) if (Now[i]->D.IsBound()) Now[i]->D.F(a...); } bool IsBound() const { return !L.empty(); } bool IsBoundToObject(const void* Id) const { for (const auto& P : L) if (P->D.Who.Id == Id) return true; return false; } void Clear() { L.clear(); }

@@ -1,4 +1,6 @@
 #include "TunePanel.h"
+#include "Fingers.h"
+#include "PhoneSleep.h"
 #include "FrameCost.h"
 #include "GameSettings.h"
 #include "BuggyPawn.h"
@@ -67,13 +69,14 @@ public:
 		return bPlain && Owner->Key(E.GetKey(), E.IsRepeat());
 	}
 	virtual bool HandleKeyUpEvent(FSlateApplication&, const FKeyEvent& E) override { return Captured.Remove(E.GetKey()) != 0; }
-	virtual bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
-	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
-	virtual bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseUp(E.GetEffectingButton()); }
-	virtual bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseMove(E.GetScreenSpacePosition()); }
+	virtual bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& E) override { if (IsFinger(E)) return Owner->Finger(ETouchType::Began, E.GetPointerIndex(), E.GetScreenSpacePosition()); return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
+	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication&, const FPointerEvent& E) override { if (IsFinger(E)) return Owner->Finger(ETouchType::Began, E.GetPointerIndex(), E.GetScreenSpacePosition()); return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
+	virtual bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& E) override { if (IsFinger(E)) return Owner->Finger(ETouchType::Ended, E.GetPointerIndex(), E.GetScreenSpacePosition()); return Owner.IsValid() && Owner->MouseUp(E.GetEffectingButton()); }
+	virtual bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& E) override { if (IsFinger(E)) return Owner->Finger(ETouchType::Moved, E.GetPointerIndex(), E.GetScreenSpacePosition()); return Owner.IsValid() && Owner->MouseMove(E.GetScreenSpacePosition()); }
 	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication&, const FPointerEvent& E, const FPointerEvent*) override { return Owner.IsValid() && Owner->Wheel(E.GetScreenSpacePosition(), E.GetWheelDelta()); }
 
 private:
+	bool IsFinger(const FPointerEvent& E) const { return E.IsTouchEvent() && Fingers::Has() && UTunePanel::bGroups && Owner.IsValid(); }
 	TWeakObjectPtr<UTunePanel> Owner;
 	TArray<FKey> Captured;
 };
@@ -382,11 +385,19 @@ void UTunePanel::Deinitialize()
 
 bool UTunePanel::Tick(float)
 {
-	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double Now = FPlatformTime::Seconds();
+	if (FPhoneSleep::SleepIdle() && !bOpen && !Note && Frames.IsEmpty())
+	{
+		if (Now < NextIdleTick) return true;
+		NextIdleTick = Now + 0.25;
+		Last = Now;
+		return true;
+	}
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const float Dt = FMath::Min(float(Now - Last), 0.1f);
 	Last = Now;
 	for (const TFunction<void(float)>& F : Frames) F(Dt);
+	if (bOpen) RollOn(Dt);
 	if (Note && Now > NoteUntil)
 	{
 		if (UGameViewportClient* View = GetGameInstance()->GetGameViewportClient()) View->RemoveViewportWidgetContent(Note.ToSharedRef());

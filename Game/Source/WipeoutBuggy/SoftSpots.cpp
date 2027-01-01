@@ -1,4 +1,5 @@
 #include "SoftSpots.h"
+#include "PhoneSleep.h"
 #include "BuggyPawn.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -192,21 +193,38 @@ void USoftSpots::PutMoving()
 void USoftSpots::Tick(float Dt)
 {
 	if (!bOn && (!bCars || bReal)) { if (Holder) Clear(); return; }
+	if (FPhoneSleep::IsWorldCovered(GetWorld())) return;
 	if (!GetWorld()->HasBegunPlay() || !Prepare()) return;
 	TRACE_CPUPROFILER_EVENT_SCOPE(SoftSpots);
-	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+	// Only the static sun direction and tower/still-shadow checks run at 5 Hz; moving surfer/car spots update every picture so shadows never lag.
+	const float LightStep = FPhoneSleep::WeatherLightStep();
+	bool bCheckStatic = true;
+	float StaticDt = Dt;
+	if (LightStep > 0.f && StillFor >= 0)
 	{
-		const FVector Down = It->GetActorForwardVector();
-		if (Down.Z > -0.05) continue;
-		Away = Down.GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
-		Long = FMath::Min(float(Down.Size2D() / -Down.Z), 2.5f);
-		break;
+		SleepAccum += Dt;
+		if (SleepAccum < LightStep) bCheckStatic = false;
+		else { StaticDt = SleepAccum; SleepAccum = 0.f; }
 	}
-	if (!bOn) { PutMoving(); return; }
-	int32 Towers = 0;
-	for (TActorIterator<ARoundGame> It(GetWorld()); It; ++It) Towers += It->AllTowers().Num();
-	NextStill -= Dt;
-	// Once more after a while, because maps finish loading after they begin
-	if (StillFor != Towers || StillDark != Dark || (NextStill <= 0.f && NextStill + Dt > 0.f)) { if (StillFor < 0) NextStill = 3.f; StillFor = Towers; StillDark = Dark; PutStill(); }
+	if (bCheckStatic)
+	{
+		for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+		{
+			const FVector Down = It->GetActorForwardVector();
+			if (Down.Z > -0.05) continue;
+			Away = Down.GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
+			Long = FMath::Min(float(Down.Size2D() / -Down.Z), 2.5f);
+			break;
+		}
+		// Without the surfers' spots only the cars have some, and those are placed below.
+		if (bOn)
+		{
+			int32 Towers = 0;
+			for (TActorIterator<ARoundGame> It(GetWorld()); It; ++It) Towers += It->AllTowers().Num();
+			NextStill -= StaticDt;
+			// Once more after a while, because maps finish loading after they begin
+			if (StillFor != Towers || StillDark != Dark || (NextStill <= 0.f && NextStill + StaticDt > 0.f)) { if (StillFor < 0) NextStill = 3.f; StillFor = Towers; StillDark = Dark; PutStill(); }
+		}
+	}
 	PutMoving();
 }

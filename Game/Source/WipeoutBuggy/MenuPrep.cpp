@@ -1,5 +1,7 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "PhoneApp.h"
+#include "PhoneQuickStart.h"
 #include "Algo/Find.h"
 #include "DriverVoice.h"
 #include "Fingers.h"
@@ -250,6 +252,7 @@ void SMenuScreens::PickMap(FName Map)
 {
 	Pick.Map = Map;
 	Pick.Towers = Me().TowersFor(Map);
+	FPhoneQuickStart::PrewarmMap(Map, Pick.Car, Pick.Towers);
 }
 
 void SMenuScreens::Next()
@@ -296,8 +299,11 @@ void SMenuScreens::Arrive()
 float SMenuScreens::Washed() const
 {
 	if (bArriving || (Settle.IsUp() && !CoversWorld())) return 1.f;
-	if (!LeaveTo.IsNone()) return FMath::Clamp(float(Now - LeftAt) / .45f, 0.f, 1.f);
-	return ArrivedAt > 0 ? 1.f - FMath::Clamp((float(Now - ArrivedAt) - .35f) / .55f, 0.f, 1.f) : 0.f;
+	const bool bFast = FPhoneQuickStart::FastSettle();
+	if (!LeaveTo.IsNone()) return FMath::Clamp(float(Now - LeftAt) / (bFast ? FMath::Max(FPhoneQuickStart::LeaveWashSec, 0.08f) : .45f), 0.f, 1.f);
+	const float Hold = bFast ? FPhoneQuickStart::RevealHoldSec : .35f;
+	const float Fade = bFast ? FMath::Max(FPhoneQuickStart::RevealFadeSec, 0.05f) : .55f;
+	return ArrivedAt > 0 ? 1.f - FMath::Clamp((float(Now - ArrivedAt) - Hold) / Fade, 0.f, 1.f) : 0.f;
 }
 
 void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
@@ -315,6 +321,7 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 
 void SMenuScreens::BeginDefense()
 {
+	FRaceResume::Get().Clear();
 	const bool bTutorial = FFirstHour::bTutorialNext;
 	// The tutorial never changes what the player has picked for the maps.
 	if (!bTutorial)
@@ -324,7 +331,9 @@ void SMenuScreens::BeginDefense()
 		Pick.Towers = Me().Loadout().Towers;
 	}
 	const FMenuPick Go = bTutorial ? FTutorial::Pick() : Pick;
-	if (Go.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Go.Map))
+	const bool bSameMap = !(Go.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Go.Map));
+	FPhoneQuickStart::NotePlayPressed(Go.Map, bSameMap);
+	if (!bSameMap)
 	{
 		// Another map is another level. The choice is saved, so it's still known over there. See Watch.
 		if (LeaveTo.IsNone()) { LeaveTo = Go.Map; LeftAt = Now; Sound(TEXT("ui_click"), 3); }
@@ -376,6 +385,8 @@ void SMenuScreens::Map(FPainter& P)
 	const bool bRace = !ShownRace.IsNone();
 	const FMapCard& M = Maps[ShownMap];
 	const bool bOpen = Me().CanUse("Map", M.Name), bSoon = !bOpen && Me().Owns("Map", M.Name);
+	static FName LastPrewarmedMap = NAME_None;
+	if (!bRace && bOpen && LastPrewarmedMap != M.Name) { LastPrewarmedMap = M.Name; FPhoneQuickStart::PrewarmMap(M.Name, Pick.Car, Me().TowersFor(M.Name)); }
 	const bool bBig = M.Big && HasPicture(M);
 	if (bRace) RaceBackdrop(P); else Backdrop(P, bBig ? M.Big : TEXT("race-map"), !bBig, bBig ? 0.f : .3f);
 
@@ -512,6 +523,8 @@ void SMenuScreens::PhoneMap(FPainter& P)
 	const bool bRace = !ShownRace.IsNone();
 	const FMapCard& M = Maps[ShownMap];
 	const bool bOpen = Me().CanUse("Map", M.Name), bBig = M.Big && HasPicture(M);
+	static FName LastPhonePrewarmedMap = NAME_None;
+	if (!bRace && bOpen && LastPhonePrewarmedMap != M.Name) { LastPhonePrewarmedMap = M.Name; FPhoneQuickStart::PrewarmMap(M.Name, Pick.Car, Me().TowersFor(M.Name)); }
 	if (bRace) RaceBackdrop(P); else Backdrop(P, bBig ? M.Big : TEXT("race-map"), !bBig, bBig ? 0.f : .3f);
 
 	constexpr float Big = 1.22f, Pitch = 312.f;

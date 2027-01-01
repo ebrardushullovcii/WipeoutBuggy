@@ -1,5 +1,6 @@
 // The small build sign and group orders. No simulated purchases while the map is paused.
 #include "GameSettings.h"
+#include "Fingers.h"
 #include "RoundScreens.h"
 #include "ClamAct.h"
 #include "Endless.h"
@@ -82,7 +83,56 @@ namespace
 
 bool SRoundScreens::InGroup(const ATowerActor& T) const
 {
+	if (bPhoneAll) return (PhoneKind.IsNone() || T.Info->Name == PhoneKind) && HasGroupGoal() && Eligible(T, GroupGoals);
 	return bGroup && Chosen.IsValid() && (Selected.IsEmpty() ? T.Info == Chosen->Info : Selected.ContainsByPredicate([&T](const auto& Member) { return Member.Get() == &T; })) && Eligible(T, GroupGoals);
+}
+
+SRoundScreens::FPhoneOrder SRoundScreens::PhoneOrder(FName Kind, bool bSteps) const
+{
+	TArray<TWeakObjectPtr<ATowerActor>> Every;
+	FPhoneOrder Out;
+	for (ATowerActor* T : Round->AllTowers())
+	{
+		if (!T || (!Kind.IsNone() && T->Info->Name != Kind) || MergedTowers::IsMerged(*T)) continue;
+		Every.Add(T);
+		Out.Planned += T->HasGoal();
+	}
+	if (Every.IsEmpty()) return Out;
+	const FGroupOrder Order = OrderFor(*Round, Kind, bSteps && HasGroupGoal() ? GroupGoals : nullptr, &Every);
+	Out.Towers = Order.Recipients.Num(); Out.Needs = Order.StillNeeded;
+	return Out;
+}
+
+void SRoundScreens::PickGroupStep(int32 Path, int32 Tier)
+{
+	GroupGoals[Path] = GroupGoals[Path] == Tier ? 0 : Tier;
+	const int32 Side = AEndless::SideTiers(Round, FMath::RoundToInt(Round->Rule("OffPathTiers")));
+	if (GroupGoals[Path] > Side && GroupGoals[1 - Path] > Side)
+	{
+		GroupGoals[1 - Path] = Side;
+		GoalNotice = FString::Printf(TEXT("Only one path goes past step %d, so the other stops there."), Side); GoalNoticeAt = Now;
+	}
+}
+
+void SRoundScreens::ApplyPhoneAll()
+{
+	int32 Many = 0;
+	for (ATowerActor* T : Round->AllTowers())
+	{
+		if (!T || !InGroup(*T) || MergedTowers::Whole(*Round, *T) || MergedTowers::IsMerged(*T)) continue;
+		++Many;
+		for (int32 P : { 0, 1 }) if (GroupGoals[P] > T->Tier[P] && T->Goals[P] != GroupGoals[P]) Round->ToggleGoal(*T, P, GroupGoals[P]);
+	}
+	if (!Many) { Shake("AllGo"); return; }
+	GoalNotice = Many == 1 ? FString(TEXT("Done! It upgrades itself now.")) : FString::Printf(TEXT("Done! %d towers upgrade themselves now."), Many); GoalNoticeAt = Now;
+	Round->Noise2D("Click");
+}
+
+void SRoundScreens::StopPhoneAll()
+{
+	for (ATowerActor* T : Round->AllTowers()) if (T && (PhoneKind.IsNone() || T->Info->Name == PhoneKind)) T->DropGoal();
+	GoalNotice = TEXT("Stopped. They wait for you again."); GoalNoticeAt = Now;
+	Round->Noise2D("Click");
 }
 
 int32 SRoundScreens::GroupSize() const

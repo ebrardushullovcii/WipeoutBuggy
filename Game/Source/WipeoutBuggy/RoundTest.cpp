@@ -1,4 +1,5 @@
 #include "RoundTest.h"
+#include "PhonePace.h"
 #include "SoundFile.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -163,6 +164,30 @@ void ARoundTest::StartRound()
 void ARoundTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	const bool bPaceBetween = FPhonePace::IsBetween();
+	if (FPhonePace::IsPacing())
+	{
+		// Run in TG_PrePhysics on the first 120 Hz frame of each 60 Hz pair (before substep 1) so
+		// robot sensing and input timing match 60 fps step-for-step, and hold AutoInput until the full frame latches it.
+		if (bPaceBetween)
+		{
+			if (Car && Now != TEXT("idle")) Car->bPaceAutoHold = true;
+			// If Finish() is due on this step, let the full frame trigger it so both physics substeps and the final fight tick match 60 fps before quit.
+			if (!bPlaying && Rest <= 1.f / 60.f && Index + 1 >= Plan.Num()) return;
+			if (bPaceStepped) return;
+			bPaceStepped = true;
+			Dt = 1.f / 60.f;
+		}
+		else
+		{
+			if (bPaceStepped) { bPaceStepped = false; return; }
+			Dt = FPhonePace::StepDt();
+		}
+	}
+	else
+	{
+		bPaceStepped = false;
+	}
 	if (!Round) if (const ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController())) Round = C->GetRound();
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Round || !Car || !Round->Crowd()) return;

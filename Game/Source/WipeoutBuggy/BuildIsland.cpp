@@ -1,6 +1,7 @@
 // The build camera draws the same three-quarter, tier-specific figures as the cards.
 // Their centres are screen targets only. Building, merging and range always use the actual feet.
 #include "RoundScreens.h"
+#include "Fingers.h"
 #include "ClamAct.h"
 #include "GameData.h"
 #include "GameSettings.h"
@@ -225,7 +226,7 @@ void SRoundScreens::Figures(FPainter& P)
 			else if (bMerge) P.Star(Mark, 17, Mustard);
 			else if (T->bFree || T->IsReady()) P.Star(Mark, 15, Hex(0xCFABFF));
 			else if (Sleeping(*T)) P.Text(TEXT("Zzz"), Mark - FVector2f(0, 19), EFont::Black, 26, Cream, EAlign::Center, 4);
-			else if (bGoalFlags && T->HasGoal()) P.Star(Mark, 11, Purple);
+			else if (bGoalFlags && T->HasGoal()) { if (Fingers::Used()) P.Star(Mark, 17, Cream); P.Star(Mark, Fingers::Used() ? 13 : 11, Purple); }
 		}
 		else if (!bCompare && ((T->bFree && !Whole) || bMerge)) P.Star(BaseAt - FVector2f(Rad, 32), 13, bMerge ? Mustard : Hex(0xBA91FF));
 		if (bOn && !bHeld)
@@ -342,6 +343,9 @@ void SRoundScreens::Released(const FKey& Key)
 
 void SRoundScreens::AfterBuild(ATowerActor* T)
 {
+	// On a phone every new tower can start with an auto-upgrade, picked on the page for many at once.
+	if (const int32 Steps = T && Fingers::Has() ? FGameSettings::Get().Num("autonew") : 0)
+		for (int32 Path : { 0, 1 }) if (const int32 To = Path ? Steps % 10 : Steps / 10; To && T->Goals[Path] != To) Round->ToggleGoal(*T, Path, To);
 	if (UProfile* Me = UProfile::Get(Round)) Me->LearnedBuild(UProfile::EBuildLesson::Place);
 	Purchases.Placed(*Round, *T);
 	Celebrate(*T);

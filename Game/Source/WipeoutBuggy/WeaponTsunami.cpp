@@ -2,6 +2,7 @@
 #include "Engine/World.h"
 #include "FxField.h"
 #include "PhoneHeat.h"
+#include "PhonePace.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "WaveFoot.h"
@@ -715,7 +716,7 @@ private:
 			const FVector2f P = Below(Tide.At + Toward(Spin + (i + 0.5f) * Step) * Tide.Front);
 			Edges[i] = FVector(P.X, P.Y, Floor(P, Tide.At.Z));
 		}
-		const bool bKnown = Tide.WasAt + 1 >= GFrameCounter;
+		const bool bKnown = Tide.WasAt + FPhonePace::FrameGap() >= GFrameCounter;
 		float Tips[Parts];
 		for (int32 i = 0; i < Parts; ++i) { const FVector &Last = Edges[(i + Parts - 1) % Parts], &Next = Edges[i]; Tips[i] = FMath::Atan2(float(Next.Z - Last.Z), float(FVector::Dist2D(Next, Last))); }
 		for (int32 i = 0; i < Parts; ++i)
