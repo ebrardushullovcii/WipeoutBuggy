@@ -1363,7 +1363,7 @@ void ATideCrew::DrawCrates()
 		Props.Put("LootBox", FTransform(FPropArt::Facing(-90.f + 20.f * FMath::Sin(X.Pos.X)), Low + TideUp * Z, FVector(Wide, Wide, High) * Big), "Loot_Idle", Time, &Memos[Nth++], 1.f, Left < 4.f && FMath::Frac(X.Age * 4.f) > .5f ? .35f : 0.f);
 		const float Pulse = 1.f + .18f * FMath::Sin(X.Age * 3.f), Fade = FMath::Clamp(FMath::Min(X.Age * 2.f, Left), 0.f, 1.f);
 		const FLinearColor Light(1.f, .58f, .06f);
-		Fx.Beam(Low + TideUp * 620. * Share(), Low + TideUp * (1100. + 60. * Left), FMath::Lerp(120.f, 60.f, Down) * Pulse * Fade, Light, .7f);
+		Fx.LightBeam(Low + TideUp * 620. * Share(), Low + TideUp * (1500. + 60. * Left), FMath::Lerp(260.f, 130.f, Down) * Pulse * Fade, Light, 2.2f * Fade, .45f * Fade);
 		for (int32 k = 0; k < 2; ++k)
 		{
 			const float H = FMath::Frac(X.Age * .35f + k / 2.f);
