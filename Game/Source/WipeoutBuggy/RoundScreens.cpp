@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "PhonePace.h"
 #include "Fingers.h"
 #include "TowerSquares.h"
 #include "FlyerFacts.h"
@@ -190,9 +191,11 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	}
 	const bool bHudRestored = bWasNoHud;
 	bWasNoHud = false;
-	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
-	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
+	if (FPhonePace::SkipBetweenWorld() && !bHudRestored && !IsModal() && Round && Round->CountDown() <= 0.f && !(Round->Items() && Round->Items()->IsAiming())) return;
+	const float StepInDt = FPhonePace::IsPacing() ? FPhonePace::StepDt() : InDt;
+	Now = Sign::Clock(Time); Dt = Sign::FrameStep(StepInDt);
+	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
 	HudScale = 1.f; SheetX = 0.f; BuildFraming::Wider = 1.f;
 	if (Fingers::Used() && Round && Round->IsBuilding() && !FullBoard())
@@ -325,7 +328,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	}
 	else
 	{
-		PaintAccum += InDt;
+		PaintAccum += StepInDt;
 		if (PaintAccum >= 1.f / HudCacheHz)
 		{
 			PaintAccum = 0.f;

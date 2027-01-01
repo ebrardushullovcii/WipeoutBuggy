@@ -1,6 +1,7 @@
 #include "SceneryCasters.h"
 #include "InstancePool.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "ViewCull.h"
 #include "Async/ParallelFor.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -373,6 +374,8 @@ void USceneryCasters::Tick(float Dt)
 	const bool bWantScenery = bOn || FSunShadows::bLookOne;
 	if (!bWantScenery && !bWantOwn) { bScenery = bOwn = false; if (Holder) Clear(); return; }
 	if (!GetWorld()->HasBegunPlay()) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	TRACE_CPUPROFILER_EVENT_SCOPE(SceneryCasters);
 	if (bScenery != bWantScenery) { if (bScenery) Drop(false); bScenery = bWantScenery; NextLook = 0.f; }
 	if (bOwn != bWantOwn) { if (bOwn) Drop(true); bOwn = bWantOwn; NextLook = 0.f; }

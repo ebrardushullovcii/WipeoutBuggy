@@ -1,5 +1,6 @@
 #include "BuggyPawn.h"
 #include "PhoneHeat.h"
+#include "PhonePace.h"
 #include "PhoneUnseen.h"
 #include "SeeCar.h"
 #include "PutBack.h"
@@ -365,28 +366,33 @@ void ABuggyPawn::Tick(float Dt)
 	// As far as the physics came (MaxPhysicsDeltaTime). After a long picture the clocks for a car on its roof or stuck would run ahead of it, and the jaw would swing wildly.
 	Dt = FMath::Min(Dt, 0.05f);
 	if (FSpeedLab::bNoCarPhysics) return;
-	ReadInput(Dt);
+	const bool bPaceBetween = FPhonePace::IsBetween();
+	const float SimDt = FPhonePace::IsPacing() ? FPhonePace::StepDt() : Dt;
+	if (!bPaceBetween || !bAutoDrive) ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
 	{
 		FScopeLock Lock(&Guard);
 		State = Sim.State;
 		if (Map) Sim.WaterLevel = AWaterSkin::LevelFor(*Map); // the lake falls, and a surfing car needs water under its wheels
-		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
+		if (!bPaceBetween) for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
 	}
 	for (const FBuggyLanding& L : Landed) HandleLanding(L);
-	if (bHeld)
+	if (bHeld && !bPaceBetween)
 	{
 		const FVector To = (HoldSpot - GetActorLocation()) * FVector(1, 1, 0);
 		FVector V = To.GetClampedToMaxSize(420.f) * 2.2f;
 		V.Z = Hull->GetPhysicsLinearVelocity().Z;
 		Hull->SetPhysicsLinearVelocity(V);
 	}
-	WatchForTrouble(Dt);
+	if (!bPaceBetween) WatchForTrouble(SimDt);
 	const bool bCovered = FPhoneUnseen::IsWorldCovered(GetWorld());
 	if (!bCovered) MoveParts(Dt);
 	MoveCamera(Dt);
-	if (!bCovered) MakeEffects(Dt);
-	MakeNoise(Dt);
+	if (!bPaceBetween)
+	{
+		if (!bCovered) MakeEffects(SimDt);
+		MakeNoise(SimDt);
+	}
 }
 
 FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); }
@@ -1396,6 +1402,8 @@ TArray<UPrimitiveComponent*> ABuggyPawn::SeenThrough() const
 
 void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, const FVector& Way)
 {
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	// Everything that hides the middle or a side of the car, and whatever the camera itself is touching.
 	FadeInTheWay.Reset();
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);

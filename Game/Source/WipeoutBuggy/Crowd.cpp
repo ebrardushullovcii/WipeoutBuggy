@@ -225,6 +225,16 @@ void ACrowd::EndCrowdDrawPools(bool bHoldFar)
 	Special.EndDrawPropsOnly();
 }
 
+void ACrowd::GlideBetween(float Share)
+{
+	if (!bActivePools)
+	{
+		ForEachCrowdPool([Share](FInstancePool& PoolItem) { PoolItem.GlideBetween(Share); });
+		return;
+	}
+	for (FInstancePool* PoolPtr : ActivePools) PoolPtr->GlideBetween(Share);
+}
+
 int32 ACrowd::KindOf(FName Enemy) const
 {
 	const int32 K = Kinds.IndexOfByPredicate([&](const FKind& X) { return X.Name == Enemy; });

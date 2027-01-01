@@ -3,6 +3,7 @@
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "OnePaint.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "ViewCull.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -224,6 +225,8 @@ void AMovingWater::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoWater || !Map) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }
 
 	if (Rise)

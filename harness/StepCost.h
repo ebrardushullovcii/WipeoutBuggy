@@ -24,8 +24,14 @@ class FStepCost
 	std::string OutPath;
 	uint64_t Before = 0;
 	double PartMs[FFrameCost::Num] = {};
+	double FullPartMs[FFrameCost::Num] = {};
+	double BetweenPartMs[FFrameCost::Num] = {};
 	uint64_t TotalCost = 0;
+	uint64_t FullCost = 0;
+	uint64_t BetweenCost = 0;
 	int32 Steps = 0;
+	int32 FullSteps = 0;
+	int32 BetweenSteps = 0;
 
 	static uint64_t Read()
 	{
@@ -56,7 +62,7 @@ public:
 #else
 		const char* Unit = "cpu_ns";
 #endif
-		std::fprintf(File, "step,%s,wave,alive,towers,weapons,boss,opened,merged\n", Unit);
+		std::fprintf(File, "step,%s,wave,alive,towers,weapons,boss,opened,merged,between\n", Unit);
 	}
 	~FStepCost()
 	{
@@ -64,8 +70,10 @@ public:
 		std::fclose(File);
 		if (FILE* P = std::fopen((OutPath + ".parts.json").c_str(), "w"))
 		{
-			std::fprintf(P, "{\"steps\":%d,\"total\":%llu,\"counters\":{\"phys_moves\":%llu,\"phys_col_toggles\":%llu,\"phys_movable_bodies\":%llu,\"inst_batches\":%llu,\"inst_transforms\":%llu,\"inst_prev_transforms\":%llu,\"inst_custom_calls\":%llu,\"inst_custom_floats\":%llu,\"inst_render_dirty\":%llu,\"tower_groups\":%llu,\"allocs\":%llu,\"frees\":%llu,\"alloc_bytes\":%llu},\"parts\":{",
+			std::fprintf(P, "{\"steps\":%d,\"total\":%llu,\"full_steps\":%d,\"full_total\":%llu,\"between_steps\":%d,\"between_total\":%llu,\"counters\":{\"phys_moves\":%llu,\"phys_col_toggles\":%llu,\"phys_movable_bodies\":%llu,\"inst_batches\":%llu,\"inst_transforms\":%llu,\"inst_prev_transforms\":%llu,\"inst_custom_calls\":%llu,\"inst_custom_floats\":%llu,\"inst_render_dirty\":%llu,\"tower_groups\":%llu,\"allocs\":%llu,\"frees\":%llu,\"alloc_bytes\":%llu},\"parts\":{",
 				Steps, (unsigned long long)TotalCost,
+				FullSteps, (unsigned long long)FullCost,
+				BetweenSteps, (unsigned long long)BetweenCost,
 				(unsigned long long)FHarnessCounters::PhysMoves.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::PhysColToggles.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::PhysMovableBodies.load(std::memory_order_relaxed),
@@ -83,6 +91,18 @@ public:
 			{
 				std::string Name = ToUtf8(FFrameCost::Name(i));
 				std::fprintf(P, "%s\"%s\":%.4f", i ? "," : "", Name.c_str(), PartMs[i]);
+			}
+			std::fprintf(P, "},\"full_parts\":{");
+			for (int32 i = 0; i < FFrameCost::Num; ++i)
+			{
+				std::string Name = ToUtf8(FFrameCost::Name(i));
+				std::fprintf(P, "%s\"%s\":%.4f", i ? "," : "", Name.c_str(), FullPartMs[i]);
+			}
+			std::fprintf(P, "},\"between_parts\":{");
+			for (int32 i = 0; i < FFrameCost::Num; ++i)
+			{
+				std::string Name = ToUtf8(FFrameCost::Name(i));
+				std::fprintf(P, "%s\"%s\":%.4f", i ? "," : "", Name.c_str(), BetweenPartMs[i]);
 			}
 			std::fprintf(P, "}}\n");
 			std::fclose(P);
@@ -121,7 +141,7 @@ public:
 		Before = Read();
 	}
 
-	void End(int Step, const ARoundGame& Game)
+	void End(int Step, const ARoundGame& Game, bool bBetween = false)
 	{
 		if (!File) return;
 		const uint64_t After = Read();
@@ -144,12 +164,20 @@ public:
 		const uint64_t Delta = Before && After > Before ? After - Before : 0;
 		TotalCost += Delta;
 		++Steps;
-		for (int32 i = 0; i < FFrameCost::Num; ++i) PartMs[i] += FFrameCost::Last[i];
+		if (bBetween) { BetweenCost += Delta; ++BetweenSteps; }
+		else { FullCost += Delta; ++FullSteps; }
+		for (int32 i = 0; i < FFrameCost::Num; ++i)
+		{
+			PartMs[i] += FFrameCost::Last[i];
+			if (bBetween) BetweenPartMs[i] += FFrameCost::Last[i];
+			else FullPartMs[i] += FFrameCost::Last[i];
+		}
 		const ACrowd* Crowd = Game.Crowd();
 		const AArsenal* Arms = Game.Arms();
-		std::fprintf(File, "%d,%llu,%d,%d,%d,%d,%d,%d,%d\n", Step,
+		std::fprintf(File, "%d,%llu,%d,%d,%d,%d,%d,%d,%d,%d\n", Step,
 			(unsigned long long)Delta, Game.Wave(),
 			Crowd ? Crowd->Alive() : 0, Game.AllTowers().Num(), Arms ? Arms->Load.Weapons.Num() : 0,
-			Crowd && Crowd->Boss() ? 1 : 0, Game.Loot() ? Game.Loot()->Opened : 0, Arms ? Arms->Load.Merged.Num() : 0);
+			Crowd && Crowd->Boss() ? 1 : 0, Game.Loot() ? Game.Loot()->Opened : 0, Arms ? Arms->Load.Merged.Num() : 0,
+			bBetween ? 1 : 0);
 	}
 };

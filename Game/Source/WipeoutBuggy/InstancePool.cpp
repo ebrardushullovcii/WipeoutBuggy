@@ -1,5 +1,6 @@
 #include "InstancePool.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "LightShapes.h"
@@ -87,6 +88,8 @@ void FInstancePool::Begin()
 {
 	Now.Reset();
 	Data.Reset();
+	StepDelta.Reset();
+	bHasStepDelta = false;
 	MinP = FVector(BIG_NUMBER);
 	MaxP = FVector(-BIG_NUMBER);
 	MaxScale = 0.0;
@@ -177,6 +180,21 @@ void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArray
 	{
 		if (Before.Num() <= Idx) Before.SetNum(Idx + 1, EAllowShrinking::No);
 		Before[Idx] = Was;
+	}
+	if (FPhonePace::IsPacing() && FarGroup == 0)
+	{
+		if (StepDelta.Num() <= Idx) StepDelta.SetNumZeroed(Idx + 1, EAllowShrinking::No);
+		const FVector Delta = At.GetLocation() - Was.GetLocation();
+		const double Sq = Delta.SizeSquared();
+		if (Sq > 0.25 && Sq < 400.0 * 400.0)
+		{
+			StepDelta[Idx] = Delta;
+			bHasStepDelta = true;
+		}
+		else
+		{
+			StepDelta[Idx] = FVector::ZeroVector;
+		}
 	}
 	const int32 N = Mesh->NumCustomDataFloats;
 	if (N > 0)
@@ -417,4 +435,21 @@ void FInstancePool::End()
 		bHasProbe = false;
 	}
 	Shown = Used;
+}
+
+void FInstancePool::GlideBetween(float Share)
+{
+	if (Shown <= 0 || !bHasStepDelta || FarGroup != 0 || !Mesh || !Mesh->IsVisible()) return;
+	const int32 Count = FMath::Min3(Shown, Now.Num(), StepDelta.Num());
+	if (Count <= 0) return;
+	GlideNow.SetNumUninitialized(Count, EAllowShrinking::No);
+	for (int32 i = 0; i < Count; ++i)
+	{
+		FTransform T = Now[i];
+		if (!StepDelta[i].IsZero()) T.AddToTranslation(StepDelta[i] * double(Share));
+		GlideNow[i] = T;
+	}
+	Mesh->BatchUpdateInstancesTransforms(0, GlideNow, false, false, true);
+	bHasLast = false;
+	bHasProbe = false;
 }

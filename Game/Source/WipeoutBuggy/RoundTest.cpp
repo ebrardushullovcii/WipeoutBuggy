@@ -1,4 +1,5 @@
 #include "RoundTest.h"
+#include "PhonePace.h"
 #include "SoundFile.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -163,6 +164,8 @@ void ARoundTest::StartRound()
 void ARoundTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	if (FPhonePace::IsBetween()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (!Round) if (const ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController())) Round = C->GetRound();
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Round || !Car || !Round->Crowd()) return;

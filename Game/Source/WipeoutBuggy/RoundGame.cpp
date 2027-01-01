@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "PhonePace.h"
 #include "PhoneSleep.h"
 #include "PhoneUnseen.h"
 #include "BreakingWaves.h"
@@ -564,10 +565,15 @@ void ARoundGame::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (Buggy && TickPrereqBuggy.Get() != Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
-	if (Buggy)
+	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
+	const bool bPaceBetween = !bPaused && !bSettling && FPhonePace::IsBetween();
+	const bool bReprojected = FPhonePace::IsReprojected();
+	const float RawSafeDt = FMath::Min(Dt, 0.05f);
+	const float SafeDt = (!bPaused && !bSettling && FPhonePace::IsPacing()) ? FPhonePace::StepDt() : RawSafeDt;
+	if (Buggy && !bPaceBetween)
 	{
 		const FVector2f Here(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
-		Haunt = bHaunted ? FMath::Lerp(Haunt, Here, 1.f - FMath::Exp(-Dt / 30.f)) : Here;
+		Haunt = bHaunted ? FMath::Lerp(Haunt, Here, 1.f - FMath::Exp(-SafeDt / 30.f)) : Here;
 		bHaunted = true;
 	}
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
@@ -582,8 +588,21 @@ void ARoundGame::Tick(float Dt)
 		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
 		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); }
 	}
-	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
-	const float SafeDt = FMath::Min(Dt, 0.05f);
+	const bool bMenuSleep = FPhoneSleep::MenuSleep();
+	const bool bWorldCovered = (bMenuSleep && (Mood >= 2 || FPhoneSleep::IsWorldCovered(GetWorld())))
+		|| (FPhoneUnseen::IsWorldCovered(GetWorld()) && (bPaused || IsOver() || Mood >= 2));
+	if (bPaceBetween)
+	{
+		// 120 Hz in-between frame: rules, crowd, towers, weapons, loot, effects and sound decisions stay on the exact 60 Hz beat.
+		// On native drawn frames (not reprojected by WildPicture), smoothly advance active moving instance pools between 60 Hz steps.
+		if (!bWorldCovered && FPhonePace::SmoothBetween())
+		{
+			const float Share = FPhonePace::Alpha();
+			if (!FSpeedLab::bNoSurferDraw && Surfers) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->GlideBetween(Share); }
+			if (!FSpeedLab::bNoWeaponsDraw && Weapons) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); Weapons->GlideBetween(Share); }
+		}
+		return;
+	}
 	// A slow frame can take multiple steps. Never carry work into it or across a menu.
 	const bool bInFight = !bPaused && !bSettling && !bBuilding && !bLooting && !bMenu && Phase == ERoundPhase::Fighting;
 	Surfers->Workers.BeginFrame(bInFight, SafeDt, FApp::GetDeltaTime());
@@ -602,13 +621,13 @@ void ARoundGame::Tick(float Dt)
 	if (bPrepare && Beat.IsGliding() && Beat.StepCount() == BeforeFight
 		&& Phase == ERoundPhase::Fighting && !bBuilding && !bLooting && !bMenu)
 		Surfers->PrepareStep();
-	const bool bMenuSleep = FPhoneSleep::MenuSleep();
-	const bool bWorldCovered = (bMenuSleep && (Mood >= 2 || FPhoneSleep::IsWorldCovered(GetWorld())))
-		|| (FPhoneUnseen::IsWorldCovered(GetWorld()) && (bPaused || IsOver() || Mood >= 2));
-	if (bWorldCovered)
+	if (bWorldCovered || bReprojected)
 	{
-		PausedDrawFrames = 0;
-		if (bLooting && Chests) Chests->StepPreload();
+		if (bWorldCovered)
+		{
+			PausedDrawFrames = 0;
+			if (bLooting && Chests) Chests->StepPreload();
+		}
 		if (Sounds && !FSpeedLab::bNoSounds)
 		{
 			const FFrameCost::FScope Its(FFrameCost::Sounds);

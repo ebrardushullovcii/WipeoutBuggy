@@ -1,5 +1,6 @@
 #include "MergedArt.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "InstancePool.h"
 #include "MergedTowers.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -409,7 +410,7 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	if (!M || Fade <= 0.f) return;
 	Need(Model);
 	const float F = Frame(*M, Play.Clip, Play.Time), From = Play.Blend < 1.f ? Frame(*M, Play.Was, Play.WasTime) : F;
-	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
+	const bool bKnown = Memo && Memo->Seen + FPhonePace::FrameGap() >= GFrameCounter;
 	const FTransform Was = bKnown ? Memo->At : At;
 	const float CustomData[6] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
 	const double Dist = FVector::Dist(Eye, At.GetLocation());

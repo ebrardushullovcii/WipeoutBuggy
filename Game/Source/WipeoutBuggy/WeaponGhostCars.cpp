@@ -1,5 +1,6 @@
 #include "FxField.h"
 #include "InstancePool.h"
+#include "PhonePace.h"
 #include "TunePanel.h"
 #include "WeaponCalm.h"
 #include "WeaponCarPart.h"
@@ -396,7 +397,7 @@ private:
 		if (G.Left >= 0.0 || G.Seen < 0.6f) return;
 
 		const FCarModel& C = Car()->Model();
-		const bool bKnown = G.RimSeen + 1 >= GFrameCounter;
+		const bool bKnown = G.RimSeen + FPhonePace::FrameGap() >= GFrameCounter;
 		for (int32 k = 0; k < 4; ++k)
 		{
 			FInstancePool* P = RimPool[k];

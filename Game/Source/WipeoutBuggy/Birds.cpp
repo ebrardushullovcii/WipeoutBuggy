@@ -1,5 +1,6 @@
 #include "Birds.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -239,6 +240,8 @@ void ABirds::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoAnimals || Birds.IsEmpty() || ARoundGame::bFreezeVisuals || FPhoneUnseen::IsWorldCovered(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0); PlayerPawn && TickPrereqPawn.Get() != PlayerPawn)
 	{
 		AddTickPrerequisiteActor(PlayerPawn);

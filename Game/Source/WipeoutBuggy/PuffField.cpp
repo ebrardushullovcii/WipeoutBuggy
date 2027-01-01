@@ -1,5 +1,6 @@
 #include "PuffField.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "PhoneUnseen.h"
 #include "BuggyTuning.h"
 #include "Engine/StaticMesh.h"
@@ -113,6 +114,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	const FFrameCost::FScope Cost(FFrameCost::Splashes);
 	Super::TickComponent(Dt, Kind, Me);
 	if (FSpeedLab::bNoSparks || FPhoneUnseen::IsWorldCovered(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
 	FViewCull::ReportFieldPuffs(Puffs.Num());
 	if (!bMoved)
 	{
