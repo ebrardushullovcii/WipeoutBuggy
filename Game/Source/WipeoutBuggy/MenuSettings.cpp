@@ -529,7 +529,7 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 			// The preset comes last: every single line before it makes the picture the player's own.
 			for (const FSettingRow& R : Options.Pages()[2].Rows) if (const int32* Was = SettingsWere.Find(R.Key); Was && R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, *Was, Round->GetWorld(), false);
 			if (const int32* Was = SettingsWere.Find("heat")) Options.Set("heat", *Was, Round->GetWorld(), false);
-			Options.Save();
+			Options.Keep();
 			Sound(TEXT("ui_back"), 2);
 		}, nullptr, true);
 		Button(P, "Reset", EPlate::Cream, { X0 + Half + 12.f, Y }, { Half, 96 }, TEXT("As the game came"), 31, [this]
@@ -537,7 +537,7 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 			FGameSettings& Options = FGameSettings::Get();
 			for (const FSettingRow& R : Options.Pages()[2].Rows) if (R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, R.Default, Round->GetWorld(), false);
 			if (const FSettingRow* Heat = Options.Row("heat")) Options.Set("heat", Heat->Default, Round->GetWorld(), false);
-			Options.Save();
+			Options.Keep();
 			Sound(TEXT("ui_back"), 2);
 		}, nullptr, true);
 	}
