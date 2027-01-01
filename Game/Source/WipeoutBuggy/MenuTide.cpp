@@ -592,7 +592,9 @@ void AMenuTest::FillTideFilm()
 					{ TEXT("on"), .5f, On(7), Yes, false },
 					{ TEXT("stir"), .1f, [Board] { if (auto* D = Board()) D->Game.Stir(); }, Yes, false }
 				});
-				for (int32 K = 1; K <= 4; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), K == 1 ? 1.2f : 2.2f, [] {}, Yes });
+				// A slow computer draws a picture every few seconds, so this goes by the event's own time.
+				const float Long = FMath::Min(Tide::Events[I].Lasts, 14.f);
+				for (int32 K = 1; K <= 4; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), 300.f, [] {}, [Board, Long, K] { return !Board() || !Board()->Game.Act.On() || Board()->Game.Act.Age >= Long * (K - .5f) / 4.f; }, true, true });
 			}
 			return;
 		}

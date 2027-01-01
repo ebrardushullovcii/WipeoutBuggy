@@ -125,6 +125,7 @@ void ATideLand::Show(int32 Which)
 	Light();
 	BuildGround();
 	BuildBridges();
+	BuildStage();
 	Furnish();
 	Grow();
 	Finish();
@@ -290,19 +291,44 @@ void ATideLand::BuildBridges()
 		}
 	}
 	const FPlanks& Kind = Theme(Map).Bridge;
-	for (const auto& Set : { TPair<uint32, TArray<FTransform>*>(Kind.Wood, &Wood), TPair<uint32, TArray<FTransform>*>(Kind.Pale, &Pale), TPair<uint32, TArray<FTransform>*>(Kind.Posts, &Dark) })
-	{
-		if (Set.Value->IsEmpty()) continue;
-		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
-		C->SetupAttachment(RootComponent);
-		C->SetStaticMesh(Block(this, Set.Key));
-		C->SetMaterial(0, Cast<UMaterialInterface>(Asset(TEXT("Materials/MI_Salted_cedar"))));
-		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->SetCanEverAffectNavigation(false); C->SetGenerateOverlapEvents(false);
-		C->RegisterComponent();
-		C->AddInstances(*Set.Value, false, true);
-		Things.Add(C);
-	}
+	Blocks(Kind.Wood, Wood); Blocks(Kind.Pale, Pale); Blocks(Kind.Posts, Dark);
+}
+
+/** Painted boards, all of one colour. */
+void ATideLand::Blocks(uint32 Dye, const TArray<FTransform>& Where)
+{
+	if (Where.IsEmpty()) return;
+	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
+	C->SetupAttachment(RootComponent);
+	C->SetStaticMesh(Block(this, Dye));
+	C->SetMaterial(0, Cast<UMaterialInterface>(Asset(TEXT("Materials/MI_Salted_cedar"))));
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetCanEverAffectNavigation(false); C->SetGenerateOverlapEvents(false);
+	C->RegisterComponent();
+	C->AddInstances(Where, false, true);
+	Things.Add(C);
+}
+
+/** A big stage that faces the player: boards, steps, a curtain in folds and a golden frame with lamps. */
+void ATideLand::BuildStage()
+{
+	const FVector2D Where = Theme(Map).Stage; if (Where.IsZero()) return;
+	const FVector Foot(ToWorld(Where), Height(Where) - 40.f);
+	constexpr uint32 Gold = 0xf0b030, Red = 0xb01f34, Deep_ = 0x7c1230, Plank = 0xc88a4c, Pale = 0xe2b070, Lamp = 0xfff0b0;
+	TMap<uint32, TArray<FTransform>> All;
+	// Away from the player, to the right and up, in metres; then how big
+	const auto Put_ = [&](uint32 Dye, float Back, float Right, float Up, float Depth, float Width, float Tall, float Lean = 0.f) { All.FindOrAdd(Dye).Add(FTransform(FRotator(0, 0, Lean), Foot + FVector(Back, Right, Up) * 100.f, FVector(Depth, Width, Tall))); };
+	for (int32 I = 0; I < 14; ++I) Put_(I % 2 ? Plank : Pale, -5.5f + I * .9f, 0, 3.f, .86f, 27, .25f);
+	for (int32 I = 0; I < 18; ++I) Put_(I % 2 ? Red : Deep_, -6.f, -12.75f + I * 1.5f, 1.4f, .3f + .12f * (I % 2), 1.5f, 3.f);
+	Put_(Gold, -6.15f, 0, 3.05f, .4f, 27.4f, .5f);
+	for (const float S : { -1.f, 1.f }) { Put_(Deep_, 0, S * 13.3f, 1.4f, 12.4f, .4f, 3.f); Put_(Gold, 6.f, S * 13.4f, 7.5f, 1.2f, 1.2f, 15); Put_(Gold, 6.f, S * 13.4f, 15.4f, 1.9f, 1.9f, 1.1f); }
+	for (int32 I = 0; I < 4; ++I) Put_(I % 2 ? Plank : Pale, -8.6f + I * .75f, 0, .35f + I * .7f, .8f, 9, .7f);
+	// The curtain hangs in folds, and its top swings from hook to hook.
+	for (int32 I = 0; I < 26; ++I) Put_(I % 2 ? Red : Deep_, 6.5f + .25f * (I % 2), -12.5f + I, 8.4f, .5f, 1.05f, 11.4f);
+	for (int32 I = 0; I < 12; ++I) Put_(Red, 5.8f, -11.9f + I * 2.17f, 13.2f - .7f * FMath::Abs(FMath::Sin(I * 1.57f)), .5f, 2.3f, 1.8f, I % 2 ? 14.f : -14.f);
+	Put_(Gold, 6.f, 0, 14.6f, 1.f, 27, .9f);
+	for (int32 I = 0; I < 13; ++I) { Put_(Lamp, 5.3f, -12.f + I * 2.f, 14.6f, .5f, .7f, .7f, 45.f); Put_(Lamp, -6.5f, -12.f + I * 2.f, 3.05f, .4f, .5f, .5f, 45.f); }
+	for (const auto& Set : All) Blocks(Set.Key, Set.Value);
 }
 
 float ATideLand::Stand(FVector2D Board) const

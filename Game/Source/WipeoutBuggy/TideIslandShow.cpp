@@ -27,6 +27,7 @@ namespace
 		if (Turn) *Turn = FVector2D(-D.Y / L, D.X / L);
 		return Way[I-1] + D * (Gone / L);
 	}
+	float Spread(int32 I, float Most, float Least) { return FMath::Lerp(Least, Most, FMath::Frac(I * .437f)); }
 	float Long(const std::vector<Tide::Point>& Way) { float L = 0; for (size_t I = 1; I < Way.size(); ++I) L += Tide::Distance(Way[I-1], Way[I]); return L; }
 }
 
@@ -229,7 +230,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		// Its axle is its X.
 		const FQuat Turn = FQuat(FRotator(0, Yaw - 90.f, 0)) * FQuat(FVector::ForwardVector, -Roll);
 		Piece("Ring", TEXT("Props/TireLoose"), Place(P, 1.2f * 3.6f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator(), 3.6f * Big);
-		if (bBeat) { Beat = .07f; Fx->Puff(Place(P, .6f), 360.f, Dust, .7f, .5f); if (Dice.FRand() < .08f) Noise("BumperBoing", .6f); }
+		if (bBeat) { Beat = .07f; Fx->Puff(Place(P, .6f), 200.f, Dust, .7f, .5f); if (Dice.FRand() < .08f) Noise("BumperBoing", .6f); }
 		break;
 	}
 	case Happens::Flood:
@@ -246,9 +247,16 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	{
 		if (bNew) Noise("TornadoStart");
 		const float Strong = FMath::Min3(A.Age * .5f, (E.Lasts - A.Age) * .5f, 1.f);
-		for (float N = Dt * 46.f * Strong; N > Dice.FRand(); N -= 1.f)
-			Fx->Puff(Place({ Any(-60, 1300), Any(130, 960) }, Any(1, 9)), Any(900, 1900) * Big, Dust * Any(.8f, 1.1f), 2.2f, .24f, .05f, FVector(Any(-200, 200), Any(2200, 3600), Any(0, 120)));
-		for (int32 I = 0; I < 2; ++I) { const float T = FMath::Frac(A.Age * .07f + I * .5f); const Tide::Point P{ -40.f + 1500.f * T, 420.f + 230.f * FMath::Sin(T * 9.f + I * 2.f) + I * 90.f }; Fx->Tornado(Place(P), 420.f * Big, 2100.f * Strong * Big, Clock * 5.f); }
+		for (float N = Dt * 70.f * Strong; N > Dice.FRand(); N -= 1.f)
+			Fx->Puff(Place({ Any(-60, 1300), Any(130, 960) }, Any(1, 5)), Any(140, 380) * Big, Dust * Any(.8f, 1.1f), 1.3f, .5f, .05f, FVector(Any(-200, 200), Any(2600, 4200), Any(0, 160)));
+		// Sand flies over the island in long thin ribbons that rise and fall like the wind.
+		for (int32 I = 0; I < 34; ++I)
+		{
+			const float T = FMath::Frac(Clock * Spread(I, .5f, .24f) + I * .618f), X = -120.f + 1650.f * T, Y = 130.f + FMath::Frac(I * .381f) * 840.f + 26.f * FMath::Sin(T * 11.f + I), Long_ = 60.f + 130.f * FMath::Frac(I * .271f);
+			const float Up = 1.5f + 7.f * FMath::Frac(I * .713f); const FVector From = Place({ X, Y }, Up), To = Place({ X + Long_, Y + 12.f * FMath::Sin(T * 9.f) }, Up + 1.f);
+			Fx->LightBeam(From, To, (26.f + 50.f * FMath::Frac(I * .53f)) * Big, FMath::Lerp(Dust, Cream, FMath::Frac(I * .47f)), .15f, .5f * Strong * FMath::Sin(T * PI));
+		}
+		for (int32 I = 0; I < 2; ++I) { const float T = FMath::Frac(A.Age * .07f + I * .5f); const Tide::Point P{ -40.f + 1500.f * T, 420.f + 230.f * FMath::Sin(T * 9.f + I * 2.f) + I * 90.f }; Fx->Tornado(Place(P), 520.f * Big, 2600.f * Strong * Big, Clock * 5.f); }
 		for (int32 I = 0; I < 9; ++I)
 		{
 			const float T = FMath::Frac(Clock * .11f + I * .37f); const Tide::Point P{ -60.f + 1520.f * T, 200.f + FMath::Frac(I * .618f) * 720.f + 30.f * FMath::Sin(T * 20.f + I) };
@@ -269,7 +277,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		if (High < 1.5f)
 		{
 			if (!bHeard) { bHeard = true; Noise("WheelieDown"); Fx->Ring(Place(P, .4f), 1800.f, Cream, .8f); }
-			if (bBeat) { Beat = .03f; Fx->Puff(Place({ P.X + Any(-30, 30), P.Y + Any(-30, 30) }, .5f), 620.f * Big, Cream, .9f, .55f); }
+			if (bBeat) { Beat = .03f; Fx->Puff(Place({ P.X + Any(-30, 30), P.Y + Any(-30, 30) }, .5f), 300.f * Big, Cream, .9f, .6f); }
 		}
 		break;
 	}
@@ -298,7 +306,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 			const float Size = (1.f + 1.9f * FMath::Frac(I * .271f)) * Big;
 			Piece(FName("Snow", I), TEXT("Maps/Ski/Meshes/Snow_heap_1"), Place(P, .5f + 1.3f * FMath::Abs(FMath::Sin(On * .05f + I))), FRotator(-On * 3.f, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), I * 40.f), FVector(Size, Size * 1.3f, Size * 2.4f));
 		}
-		if (A.Gone < L) for (float N = Dt * 60.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(600, 1500) * Big, Snow, 1.5f, .6f, .2f, FVector(-500, 0, 300)); }
+		if (A.Gone < L) for (float N = Dt * 90.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(240, 620) * Big, Snow, 1.5f, .6f, .2f, FVector(-500, 0, 300)); }
 		break;
 	}
 	case Happens::Castle:
@@ -332,10 +340,16 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	{
 		if (bNew) Noise("FanGust");
 		const Tide::Trail& R = G.Roads[FMath::Clamp(A.Road, 0, int32(G.Roads.size()) - 1)];
+		// Ribbons of wind that follow the bends
+		for (int32 I = 0; I < 16; ++I)
+		{
+			const float T = FMath::Frac(Clock * .5f + I * .618f), On = 30.f + (R.Length - 240.f) * T, Off = (FMath::Frac(I * .381f) - .5f) * 90.f, Up = 1.2f + 3.5f * FMath::Frac(I * .271f);
+			for (int32 K = 0; K < 3; ++K) { const Tide::Point A1 = R.At(On + K * 26.f), B1 = R.At(On + (K + 1) * 26.f), S1 = R.Side(On + K * 26.f), S2 = R.Side(On + (K + 1) * 26.f); Fx->LightBeam(Place({ A1.X + S1.X * Off, A1.Y + S1.Y * Off }, Up), Place({ B1.X + S2.X * Off, B1.Y + S2.Y * Off }, Up), 34.f * Big, Cream, .5f, .55f * FMath::Sin(T * PI)); }
+		}
 		for (float N = Dt * 16.f; N > Dice.FRand(); N -= 1.f)
 		{
 			const float On = Any(20, R.Length - 140); const Tide::Point P = R.At(On), Q = R.At(On + 12.f), S = R.Side(On); const float Off = Any(-60, 60); const FVector Way = (Place(Q) - Place(P)).GetSafeNormal();
-			Fx->Puff(Place({ P.X + S.X * Off, P.Y + S.Y * Off }, Any(1, 4)), Any(260, 520) * Big, Cream, .9f, .3f, .1f, Way * 3600.f);
+			Fx->Puff(Place({ P.X + S.X * Off, P.Y + S.Y * Off }, Any(1, 4)), Any(90, 200) * Big, Cream, .9f, .3f, .1f, Way * 3600.f);
 		}
 		break;
 	}

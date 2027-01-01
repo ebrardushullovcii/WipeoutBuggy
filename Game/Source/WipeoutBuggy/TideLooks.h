@@ -39,6 +39,8 @@ namespace TideGround
 		const TCHAR* Stakes = TEXT("Map/Course_stake");
 		float StakeSize = 1.9f;
 		FPlanks Bridge;
+		/** Where a big stage stands, in board units, or nowhere. */
+		FVector2D Stage = FVector2D::ZeroVector;
 		/** What the whole picture is multiplied with, for a mood of its own. */
 		FLinearColor Gain = FLinearColor::White;
 		/** How late it already is when the first wave comes, from 0 for the morning to 1 for the last light. */
