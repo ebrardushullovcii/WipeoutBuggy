@@ -138,6 +138,10 @@ private:
 	void PhoneMap(Sign::FPainter& P);
 	void PhoneTowers(Sign::FPainter& P);
 	void PhoneSettings(Sign::FPainter& P);
+	/** The same for the picture: presets, the frames per second, and every single thing with all its steps side by side. From the pause it leaves room for the game beside it. */
+	void PhonePicturePage(Sign::FPainter& P);
+	/** Every setting as it was when the page was opened. */
+	TMap<FName, int32> SettingsWere;
 	void PhoneRide(Sign::FPainter& P);
 	FString StarsSay();
 	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide);

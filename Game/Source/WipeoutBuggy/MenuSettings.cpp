@@ -41,6 +41,8 @@ void SMenuScreens::OpenSettings(int32 Tab, FName By)
 	Open(EMenu::Settings);
 	From = Was;
 	Tabs = Tab; SettingsBy = By; RowScroll = 0.f;
+	SettingsWere.Reset();
+	for (const FSettingPage& One : FGameSettings::Get().Pages()) for (const FSettingRow& R : One.Rows) SettingsWere.Add(R.Key, FGameSettings::Get().Num(R.Key));
 	Spots.Focus(NAME_None);
 }
 
@@ -349,10 +351,14 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 {
 	FGameSettings& S = FGameSettings::Get();
 	const int32 PageAtTab = Tabs == 2 ? 4 : Tabs > 2 ? Tabs - 1 : Tabs; // where the PC has its keys and buttons, a phone has the page for fingers
+	const bool bPicture = Tabs == 3 && FPhoneHeat::On();
 	if (From == EMenu::Title) Backdrop(P, TEXT("title"), true, .45f);
-	else P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .72f));
+	else if (!bPicture) P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .72f));
 	Sliders.Reset(); Arrows.Reset();
 	constexpr float Top = 124.f, Step = 118.f;
+	if (bPicture) PhonePicturePage(P);
+	else
+	{
 	TArray<const FSettingRow*> Rows;
 	for (const FSettingRow& R : S.Pages()[PageAtTab].Rows) if (!FGameSettings::HiddenOnPhone(R.Key)) Rows.Add(&R);
 	const bool bMoves = Tabs == 2 && Owner.IsValid() && Owner->Thumbs();
@@ -414,6 +420,7 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 
 	if (bMoves && ResetY < H + 40.f) Button(P, "MoveButtons", EPlate::Mustard, { 454, ResetY }, { W - 468, Step - 16 }, TEXT("Move the buttons"), 36, [this] { Owner->Thumbs()->Arrange(true); }, nullptr, true);
 	if (const float Most = FMath::Max((Rows.Num() + 1) * Step - (H - Top), 0.f); RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { W * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
+	}
 	// The strip with the pages lies over the rows, also for the finger.
 	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, Ink);
 	Add("Strip", { -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, [] {}, true);
@@ -423,6 +430,110 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 	{
 		Button(P, FName(*FString::Printf(TEXT("Page%d"), i)), i == Tabs ? EPlate::Mustard : EPlate::Navy, { 248 + n++ * Wide, 10 }, { Wide - 14, 96 }, i == 2 ? TEXT("Touch") : Names[i], 34, [this, i] { TurnSettings(i); }, nullptr, true);
 	}
+}
+
+void SMenuScreens::PhonePicturePage(FPainter& P)
+{
+	FGameSettings& S = FGameSettings::Get();
+	constexpr float Top = 124.f, Step = 126.f, Presets = 206.f;
+	const bool bBeside = From != EMenu::Title; // the game stands still behind it, and every change shows there at once
+	const float PW = bBeside ? FMath::Min(W * .62f, 1000.f) : W - 28.f, X0 = bBeside ? 8.f : 14.f;
+	TArray<const FSettingRow*> Rows;
+	for (const FSettingRow& R : S.Pages()[2].Rows) if (R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Rows.Add(&R);
+	const float All = Presets + Rows.Num() * Step + 112.f, Most = FMath::Max(All - (H - Top), 0.f);
+	RowScroll = FMath::Clamp(RowScroll, 0.f, Most);
+	if (bBeside)
+	{
+		P.Fill({ -SheetRim.Left, Top - 8.f }, { SheetRim.Left + X0 + PW + 12.f, H - Top + 8.f + SheetRim.Bottom }, Hex(0x0E1B28, .9f));
+		P.Text(TEXT("This is your picture now"), { (X0 + PW + 12.f + W) * .5f, H - 54.f }, EFont::ExtraBold, 29, Cream, EAlign::Center, 5);
+	}
+	const auto Small = [&P](const FString& Words, FVector2f At, float Room, float Px, int32 Lines, const FLinearColor& C)
+	{
+		while (Px > 18.f && LineCount(Words, Room, Font(EFont::Bold, Px)) > Lines) Px -= 1.f;
+		P.Wrapped(Words, At, Room, EFont::Bold, Px, C, 1.06f);
+	};
+	// All choices of one line, side by side. One tap picks.
+	const auto Choices = [&](const FSettingRow& R, FVector2f At, FVector2f Size, float Px)
+	{
+		TArray<const TPair<int32, FString>*> Can;
+		for (const auto& O : R.Options) if (R.Key != "pace" || O.Key != 3 || FPhoneHeat::MostFrames() >= 120) Can.Add(&O);
+		const int32 Is = Wanted(R.Key);
+		const float Cell = Size.X / FMath::Max(Can.Num(), 1);
+		for (int32 i = 0; i < Can.Num(); ++i)
+		{
+			const FVector2f A = At + FVector2f(i * Cell, 0), Box(Cell - 8.f, Size.Y);
+			const bool bIs = Can[i]->Key == Is;
+			const FName Id(*FString::Printf(TEXT("Seg_%s_%d"), *R.Key.ToString(), Can[i]->Key));
+			if (On(Id)) P.FocusRing(A, Box, 12);
+			P.Outlined(A, Box, bIs ? Mustard : NavyLight, 12, 3);
+			const float K = FMath::Min(1.f, (Box.X - 14.f) / FMath::Max(Measure(Can[i]->Value, Font(EFont::Black, Px)).X, 1.f));
+			P.Text(Can[i]->Value, A + FVector2f(Box.X * .5f, Box.Y * .5f - Px * K * .68f), EFont::Black, Px * K, bIs ? Ink : Cream, EAlign::Center);
+			Add(Id, A, Box, [this, &R, To = Can[i]->Key] { Put(R, To); }, true);
+		}
+	};
+
+	// ---- the presets
+	float Y = Top - RowScroll;
+	if (const FSettingRow* Heat = S.Row("heat"); Heat && Y + Presets > Top)
+	{
+		static const TCHAR* const Means[] = { TEXT("The simplest picture. The phone stays cool and the battery lasts longest."), TEXT("A good picture that a phone can keep up for a long time."), TEXT("Everything as rich as your phone can show it. It uses more battery."), TEXT("Your own mix from the lines below.") };
+		Choices(*Heat, { X0, Y + 4.f }, { PW + 8.f, 92.f }, 34);
+		Small(Means[FMath::Clamp(Wanted("heat"), 0, 3)], { X0 + 10.f, Y + 106.f }, PW - 20.f, 27, 1, Cream);
+		Small(FPhoneHeat::Words(), { X0 + 10.f, Y + 142.f }, PW - 20.f, 25, 2, Mustard);
+	}
+	Y += Presets;
+
+	for (const FSettingRow* One : Rows)
+	{
+		const FSettingRow& R = *One;
+		const FVector2f A(X0, Y), Row(PW, Step - 10.f);
+		Y += Step;
+		if (A.Y + Row.Y < Top || A.Y > H + 40.f) continue;
+		P.Fill(A, Row, Navy, 14);
+		const float Words = Row.X * .40f - 30.f, X = A.X + Row.X * .40f, Right = Row.X * .60f - 12.f;
+		const float K = FMath::Min(1.f, Words / FMath::Max(Measure(R.Label, Font(EFont::ExtraBold, 33)).X, 1.f));
+		P.Text(R.Label, A + FVector2f(20, 8), EFont::ExtraBold, 33 * K, Cream);
+		FString What = R.What;
+		if (R.Key == "pace")
+		{
+			const int32 Is = Wanted("pace");
+			What = (Is == 3 ? TEXT("Smoother, but uses a lot more battery. ") : Is == 1 ? TEXT("Always smooth, even when warm. ") : Is == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
+		}
+		Small(What, A + FVector2f(20, 51), Words, 24, 2, Hex(0xC9D2D6));
+		const int32 V = Wanted(R.Key);
+		if (!R.IsSlider()) { Choices(R, { X, A.Y + 14.f }, { Right + 8.f, Row.Y - 28.f }, 31); continue; }
+		const FVector2f B(X + 20.f, A.Y + 36), BS(Right - 150, 44);
+		const float Share = float(V - R.Least) / (R.Most - R.Least);
+		P.Bar(B, BS, Share, Water, 12, true);
+		P.Circle({ B.X + BS.X * Share, B.Y + 22 }, 32, Mustard, 5, Ink);
+		P.Text(FString::FromInt(V) + R.Unit, { X + Right, A.Y + 36 }, EFont::Black, 34, Cream, EAlign::Right);
+		if (!bUnder) Sliders.Add({ &R, B, BS });
+		Add(RowId(R.Key), A, Row, [] {}, true);
+	}
+
+	// ---- back
+	if (Y < H + 40.f)
+	{
+		bool bNew = false;
+		for (const FSettingRow& R : S.Pages()[2].Rows) if (const int32* Was = SettingsWere.Find(R.Key)) bNew |= *Was != S.Num(R.Key);
+		const float Half = (PW - 12.f) * .5f;
+		Button(P, "Undo", bNew ? EPlate::Mustard : EPlate::Off, { X0, Y }, { Half, 96 }, TEXT("Back to how it was"), 31, [this]
+		{
+			FGameSettings& Options = FGameSettings::Get();
+			// The preset comes last: every single line before it makes the picture the player's own.
+			for (const FSettingRow& R : Options.Pages()[2].Rows) if (const int32* Was = SettingsWere.Find(R.Key); Was && R.Key != "heat") Options.Set(R.Key, *Was, Round->GetWorld());
+			if (const int32* Was = SettingsWere.Find("heat")) Options.Set("heat", *Was, Round->GetWorld());
+			Sound(TEXT("ui_back"), 2);
+		}, nullptr, true);
+		Button(P, "Reset", EPlate::Cream, { X0 + Half + 12.f, Y }, { Half, 96 }, TEXT("As the game came"), 31, [this]
+		{
+			FGameSettings& Options = FGameSettings::Get();
+			for (const FSettingRow& R : Options.Pages()[2].Rows) if (R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, R.Default, Round->GetWorld());
+			if (const FSettingRow* Heat = Options.Row("heat")) Options.Set("heat", Heat->Default, Round->GetWorld());
+			Sound(TEXT("ui_back"), 2);
+		}, nullptr, true);
+	}
+	if (RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { X0 + PW * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
 }
 
 // ---------------------------------------------------------------- the page
@@ -446,9 +557,11 @@ void SMenuScreens::Settings(FPainter& P)
 	{
 		const FSettingPage& Rows = S.Pages()[Tabs > 2 ? Tabs - 1 : Tabs];
 		if (!Here || !Rows.Rows.ContainsByPredicate([&](const FSettingRow& R) { return &R == Here; })) Here = &Rows.Rows[0];
-		for (int32 i = 0; i < Rows.Rows.Num(); ++i)
+		for (int32 k = 0, i = -1; k < Rows.Rows.Num(); ++k)
 		{
-			const FSettingRow& R = Rows.Rows[i];
+			const FSettingRow& R = Rows.Rows[k];
+			if (FGameSettings::IsPhonePicture(R.Key)) continue; // with a gamepad on a phone: the presets are here, the single things on the page for fingers
+			++i;
 			const FName Id = RowId(R.Key);
 			const FVector2f A = L + FVector2f(28, 32 + i * 78), Row(964, 72);
 			const bool bOn = On(Id);

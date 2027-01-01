@@ -17,6 +17,8 @@
 #include "Misc/Paths.h"
 #include "RoundController.h"
 #include "TouchControls.h"
+#include "Engine/GameInstance.h"
+#include "TunePanel.h"
 #include "UnrealClient.h"
 
 namespace
@@ -34,7 +36,10 @@ namespace
 		{
 			UGameViewportClient* V = GEngine->GameViewport;
 			const FVector2D Size(V->Viewport->GetSizeXY());
-			V->InputTouch(V->Viewport, FTouchId(IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), (ETouchIndex::Type)Index), Type, Share * Size, 1.f, FPlatformTime::Cycles64());
+			// A real finger meets the F1 menu before the game does.
+			bool bTaken = false;
+			if (UTunePanel* F1 = V->GetWorld() && V->GetWorld()->GetGameInstance() ? V->GetWorld()->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr) F1->PretendFinger(Type, Index, Share, bTaken);
+			if (!bTaken) V->InputTouch(V->Viewport, FTouchId(IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), (ETouchIndex::Type)Index), Type, Share * Size, 1.f, FPlatformTime::Cycles64());
 			if (Type == ETouchType::Ended) Down.Remove(Index); else Down.Add(Index, Share);
 		}
 		bool Tick(float Dt)
