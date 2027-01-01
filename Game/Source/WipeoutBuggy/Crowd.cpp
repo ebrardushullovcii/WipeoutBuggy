@@ -111,7 +111,6 @@ void ACrowd::EndPlay(const EEndPlayReason::Type Reason)
 	Special.Detach();
 	Fresh.Detach();
 	ActivePools.Reset();
-	FarPhotos.Clear();
 	bPoolsBound = false;
 	Super::EndPlay(Reason);
 }
@@ -129,7 +128,6 @@ void ACrowd::ForEachCrowdPool(TFunctionRef<void(FInstancePool&)> Fn)
 	Special.ForEachPool(Fn);
 	Fn(StandInBlobs);
 	Fn(StandInCards);
-	Fn(FarPhotos.Cards);
 }
 
 void ACrowd::BindAllCrowdPools()
@@ -191,7 +189,6 @@ void ACrowd::BeginCrowdDrawPools()
 		Special.BeginDraw();
 		if (StandInBlobs.Mesh) StandInBlobs.Begin();
 		if (StandInCards.Mesh) StandInCards.Begin();
-		FarPhotos.Cards.Begin();
 		return;
 	}
 	if (!bPoolsBound) BindAllCrowdPools();
@@ -228,7 +225,6 @@ void ACrowd::EndCrowdDrawPools()
 		Special.EndDraw();
 		if (StandInBlobs.Mesh) StandInBlobs.End();
 		if (StandInCards.Mesh) StandInCards.End();
-		FarPhotos.Cards.End();
 		return;
 	}
 	for (int32 PoolIdx = ActivePools.Num() - 1; PoolIdx >= 0; --PoolIdx)

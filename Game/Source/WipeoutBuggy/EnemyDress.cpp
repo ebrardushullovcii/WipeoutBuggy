@@ -123,23 +123,11 @@ void FEnemyDress::Begin()
 	for (FGear& G : Kitchen) for (FInstancePool& P : G.Pools) P.Begin();
 }
 
-int32 FEnemyDress::Worn(const FSurfer& S) const
-{
-	return S.Info->Name == NoodlesName ? 1 : S.Info->Name == KitchenName ? (S.bWashed && bWashOff ? 0 : 2) : Outfits.IsEmpty() ? 0 : Outfits.FindRef(S.Id);
-}
-
-UStaticMesh* FEnemyDress::GearMesh(int32 Which, int32 Model) const
-{
-	const FGear* G = Which == 1 ? &Noodles : Which > 1 && Kitchen.IsValidIndex(Model) ? &Kitchen[Model] : nullptr;
-	if (G) for (const int32 L : { 2, 1, 0 }) if (G->Pools[L].Mesh) return G->Pools[L].Mesh->GetStaticMesh();
-	return nullptr;
-}
-
 void FEnemyDress::Add(const FSurfer& S, int32 Lod, const FTransform& At, const FTransform& Was, TConstArrayView<float> Numbers)
 {
 	// Only on the crowd's own bodies: on any other skeleton the gear would fly apart.
 	if (!bGear || S.Kind) return;
-	const int32 Step = Worn(S);
+	const int32 Step = S.Info->Name == NoodlesName ? 1 : S.Info->Name == KitchenName ? (S.bWashed && bWashOff ? 0 : 2) : Outfits.IsEmpty() ? 0 : Outfits.FindRef(S.Id);
 	FGear* G = Step == 1 ? &Noodles : Step > 1 && Kitchen.IsValidIndex(S.Model) ? &Kitchen[S.Model] : nullptr;
 	if (!G) return;
 	int32 L = FMath::Clamp(Lod, 0, 3);
