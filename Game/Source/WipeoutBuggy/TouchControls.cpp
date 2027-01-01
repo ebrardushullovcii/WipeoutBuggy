@@ -737,6 +737,12 @@ void STouchControls::StepHints(float Dt)
 		Hint = Hints; HintFor = HintDone = 0.f; HintRest = 1.f;
 		return;
 	}
+	if (Hint == Flip && !bAir)
+	{
+		if (HintDone > .15f || ++FlipHints >= 3) Set.Tell(HintNames[Hint]);
+		Hint = Hints; HintFor = HintDone = 0.f; HintRest = 1.f;
+		return;
+	}
 	const bool bDoes = Hint == Steer ? FMath::Abs(In.Steer) > .3f : Hint == Brake ? In.Throttle < 0.f && !bAir : Hint == Boost ? In.bBoost : Hint == Drift ? In.bDrift : Hint == Look ? Looked > 150.f : Hint == Aim ? bAims : bAir && FMath::Abs(Car->GetState().AirFlips) > .25f;
 	if (bDoes) HintDone += Dt;
 	const float Enough = Hint == Steer ? 1.f : Hint == Look ? 0.f : .4f, Most = Hint == Steer ? 14.f : Hint == Flip ? 3.f : 9.f;
