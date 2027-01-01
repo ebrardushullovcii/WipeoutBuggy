@@ -20,6 +20,9 @@ float4x4 LastToWorld;     // clip space of the last picture to places around the
 float4x4 WorldToNow;      // and those to clip space now
 StructuredBuffer<float4> Movers;
 StructuredBuffer<uint> MoverGrid;
+StructuredBuffer<uint> MoverGridNow;
+float4 CarNow;            // where the car is on the screen now
+float2 CarShift;          // and how far it moved there
 float4 GridSize;          // xy: squares, z: 1 if anything moves
 float2 Reach;             // how far around it looks for something in front
 float Sharp;
@@ -37,6 +40,12 @@ bool IsCar(float4 Clip)
 	return CarSize.w > 0 && all(abs(Own.xyz) < CarSize.xyz * Own.w);
 }
 
+uint SquareAt(float2 At)
+{
+	uint2 Square = uint2(clamp(At * GridSize.xy, 0, GridSize.xy - 1));
+	return Square.y * uint(GridSize.x) + Square.x;
+}
+
 // Where a dot of the last picture is now.
 float2 Lands(float2 At, float Depth, out bool bCar)
 {
@@ -47,18 +56,17 @@ float2 Lands(float2 At, float Depth, out bool bCar)
 	if (GridSize.z > 0 && !bCar)
 	{
 		// Is it one of those that move by themselves? The nearest one in this part of the picture owns the square.
-		uint2 Square = uint2(clamp(At * GridSize.xy, 0, GridSize.xy - 1));
-		uint Place = Square.y * uint(GridSize.x) + Square.x;
+		uint Place = SquareAt(At);
 		uint Id = (MoverGrid[Place >> 2] >> ((Place & 3) * 8)) & 255;
 		BRANCH
 		if (Id > 0)
 		{
-			float4 Who = Movers[Id * 4 - 4], X = Movers[Id * 4 - 3], Y = Movers[Id * 4 - 2];
+			float4 Who = Movers[Id * 5 - 5], X = Movers[Id * 5 - 4], Y = Movers[Id * 5 - 3];
 			float4 World = mul(Clip, LastToWorld);
 			World.xyz /= max(World.w, 1e-9);
 			float3 Off = World.xyz - Who.xyz;
 			float3 In = abs(float3(dot(Off, X.xyz), dot(Off, Y.xyz), dot(Off, cross(X.xyz, Y.xyz))));
-			if (all(In < float3(Who.w, X.w, Y.w))) Now = mul(float4(World.xyz + Movers[Id * 4 - 1].xyz, 1), WorldToNow);
+			if (all(In < float3(Who.w, X.w, Y.w))) Now = mul(float4(World.xyz + Movers[Id * 5 - 2].xyz, 1), WorldToNow);
 		}
 	}
 	Now.xy /= max(abs(Now.w), 1e-6) * (Now.w < 0 ? -1 : 1);
@@ -97,6 +105,14 @@ float Find(inout float2 From, float2 Here, out float Depth)
 void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 {
 	float2 Here = (SvPosition.xy - Target.xy) * Target.zw;
+	BRANCH
+	if (ShowHoles < 0)
+	{
+		// For r.Wild.FarGauge: white is further away than that.
+		float4 World = mul(float4(Here.x * 2 - 1, 1 - Here.y * 2, max(DepthAt(Here), 1e-7), 1), LastToWorld);
+		Out = length(World.xyz / World.w) > -ShowHoles ? half4(1, 1, 1, 1) : half4(0, 0, 0, 1);
+		return;
+	}
 	// The nearest and the farthest thing around here. One of the two is what will be seen, so both get a try, or thin things in front would show twice.
 	float2 NearAt = Here, FarAt = Here;
 	float Near = DepthAt(Here), Far = Near;
@@ -119,14 +135,38 @@ void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 	float NearDepth, FarDepth;
 	float NearMiss = Find(NearFrom, Here, NearDepth), FarMiss = Find(FarFrom, Here, FarDepth);
 	const float Fine = 1.5;
-	bool bNear = NearMiss < Fine && (FarMiss >= Fine || NearDepth >= FarDepth);
+	float2 From = FarFrom;
+	float Miss = FarMiss, Front = FarDepth;
+	if (NearMiss < Fine && (Miss >= Fine || NearDepth >= Front)) { From = NearFrom; Miss = NearMiss; Front = NearDepth; }
+	// Fast things come from too far away to be found around here. So it also asks who is here now, and goes back the way that one came.
+	BRANCH
+	if (GridSize.z > 0)
+	{
+		uint Place = SquareAt(Here);
+		uint Id = (MoverGridNow[Place >> 2] >> ((Place & 3) * 8)) & 255;
+		BRANCH
+		if (Id > 0)
+		{
+			float2 Old = Here - Movers[Id * 5 - 1].xy;
+			float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+			if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
+		}
+	}
+	BRANCH
+	if (all(Here > CarNow.xy) && all(Here < CarNow.zw))
+	{
+		float2 Old = Here - CarShift;
+		float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+		if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
+	}
 	half3 Color;
-	if (bNear || FarMiss < Fine) Color = ColorAt(bNear ? NearFrom : FarFrom);
+	if (Miss < Fine) Color = ColorAt(From);
 	else
 	{
 		// Something moved away from here, and what is behind it was never drawn. Take what lies next to it, further away. Never the thing itself.
 		float There = DepthAt(Behind);
-		Color = ColorAt(There > Far * 1.5 + 1e-6 ? FarAt : Behind);
+		bool bNot = There > Far * 1.5 + 1e-6 || IsCar(float4(Behind.x * 2 - 1, 1 - Behind.y * 2, There, 1));
+		Color = ColorAt(bNot ? FarAt : Behind);
 		if (ShowHoles > 0) Color = half3(1, 0, 1);
 	}
 	Out = half4(Color, 1);

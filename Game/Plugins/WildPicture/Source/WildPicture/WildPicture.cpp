@@ -5,6 +5,8 @@
 //   r.Wild.DoubleSharp   puts back what moving a picture blurs
 //   r.Wild.DoubleHoles 1 paints what had to be made up in pink
 //   r.Wild.Squeeze 1     draws the world narrower than it is high and stretches it (Gran Turismo 5). SqueezeWide and SqueezeHigh are the shares of the screen, in percent.
+//   -WildFilm=<folder>   for tests, with -benchmark -UseFixedTimeStep -FPS=60: saves every real picture, and for every second one also the made up one. So one run gives both films of the same moments.
+//   r.Wild.FarGauge 150  for tests: turns everything that lies completely beyond so many metres off and on, 30 pictures each, and says what it costs. With r.Wild.Check also how much of the picture is that far.
 //   r.Wild.Check N       for tests: draws everything, and every N pictures writes the real picture and the made up one side by side to Saved/WildCheck, with how far they are apart
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -25,7 +27,9 @@
 #include "ImageUtils.h"
 #include "Interfaces/IPluginManager.h"
 #include "LegacyScreenPercentageDriver.h"
+#include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "PixelShaderUtils.h"
@@ -41,6 +45,8 @@
 #include "ShaderCore.h"
 #include "UnrealClient.h"
 #include "UObject/Package.h"
+#include "UObject/UObjectIterator.h"
+#include "RHIStats.h"
 #include "Features/IModularFeatures.h"
 #include "Public/WildMovers.h"
 
@@ -50,6 +56,8 @@ namespace Wild
 {
 	static int32 Double = 0, Check = 0;
 	static float Sharp = 0.12f, Holes = 0.f, CarRoom = 1.f, Reach = 9.f;
+	static float Trouble = 0.1f;
+	static FAutoConsoleVariableRef CTrouble(TEXT("r.Wild.DoubleTrouble"), Trouble, TEXT("When fast things cover more of the picture than this, it is really drawn"));
 	static int32 Move = 1, Rest = 0, BetweenFrame = 0;
 	static FAutoConsoleVariableRef CBetween(TEXT("r.Wild.BetweenFrame"), BetweenFrame, TEXT("Only to read: 1 from the start of a frame whose world won't be drawn, so the game can leave out what nobody would see"));
 	static FAutoConsoleVariableRef CRest(TEXT("r.Wild.DoubleRest"), Rest, TEXT("The game sets this while 30 pictures a second are enough, so none are made up"));
@@ -60,6 +68,9 @@ namespace Wild
 	static FAutoConsoleVariableRef CHoles(TEXT("r.Wild.DoubleHoles"), Holes, TEXT("Paint what was made up in pink"), ECVF_RenderThreadSafe);
 	static FAutoConsoleVariableRef CCarRoom(TEXT("r.Wild.DoubleCarRoom"), CarRoom, TEXT("The car's box, compared with its hull"));
 	static FAutoConsoleVariableRef CCheck(TEXT("r.Wild.Check"), Check, TEXT("Every how many pictures a made up one is compared with the real one"), ECVF_RenderThreadSafe);
+	static FString FilmTo; // set once at the start
+	static float FarGauge = 0.f;
+	static FAutoConsoleVariableRef CFarGauge(TEXT("r.Wild.FarGauge"), FarGauge, TEXT("For tests: what everything beyond so many metres costs"), ECVF_RenderThreadSafe);
 	static int32 Squeeze = 0;
 	static float SqueezeWide = 56.f, SqueezeHigh = 85.f, SqueezeSharp = 0.1f;
 	static FAutoConsoleVariableRef CSqueeze(TEXT("r.Wild.Squeeze"), Squeeze, TEXT("Draw a narrow picture and stretch it"), ECVF_RenderThreadSafe);
@@ -70,13 +81,18 @@ namespace Wild
 	static FAutoConsoleVariableRef CMade(TEXT("r.Wild.DoubleMade"), Made, TEXT("Only to read: pictures made up so far"), ECVF_Default);
 	static FAutoConsoleVariableRef CDrawn(TEXT("r.Wild.DoubleDrawn"), Drawn, TEXT("Only to read: pictures drawn so far"), ECVF_Default);
 
+	/** A camera that moves further than this in one picture has jumped. 90 m/s at 60 pictures a second still fits. */
+	static constexpr double Jump = 150.0;
+
 	struct FCar { FTransform At = FTransform::Identity; FVector Half = FVector::ZeroVector; bool bIs = false; };
 	/** What moves by itself, sorted into a rough grid over the last picture. */
 	struct FMoving
 	{
 		static constexpr int32 Wide = 96, High = 44, Most = 255;
-		TArray<FVector4f> Each;		// four for each: its middle around the last camera, two of its directions, how far it came. Half its size in the fourth numbers.
+		TArray<FVector4f> Each;		// five for each: how far it moved on the screen comes last. Before that its middle around the last camera, two of its directions, how far it came. Half its size in the fourth numbers.
 		TArray<uint32> Grid;		// four squares in each number, 0 is nothing
+		TArray<uint32> GridNow;		// the same, for where they are now
+		float Trouble = 0.f;		// how much of the picture is covered by things that moved too far to find again
 	};
 	struct FEye
 	{
@@ -115,6 +131,9 @@ namespace Wild
 			SHADER_PARAMETER(FVector4f, Target)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Movers)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, MoverGrid)
+			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, MoverGridNow)
+			SHADER_PARAMETER(FVector4f, CarNow)
+			SHADER_PARAMETER(FVector2f, CarShift)
 			SHADER_PARAMETER(FMatrix44f, LastToWorld)
 			SHADER_PARAMETER(FMatrix44f, WorldToNow)
 			SHADER_PARAMETER(FVector4f, GridSize)
@@ -173,6 +192,19 @@ namespace Wild
 		Edge = FVector4f((Rect.Min.X + 0.5f) * One.X, (Rect.Min.Y + 0.5f) * One.Y, (Rect.Max.X - 0.5f) * One.X, (Rect.Max.Y - 0.5f) * One.Y);
 	}
 
+	/** The part of the screen a turned box covers, 0 to 1. False when a corner is beside or behind the eye. */
+	static bool OnScreen(const FEye& Eye, const FVector& Middle, const FVector& Half, const FQuat& Turn, FBox2D& Out)
+	{
+		Out.Init();
+		for (int32 i = 0; i < 8; ++i)
+		{
+			const FVector4 C = Eye.ToClip.TransformFVector4(FVector4(Middle - Eye.At + Turn.RotateVector(Half * FVector(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1)), 1.0));
+			if (C.W < 20.0) return false;
+			Out += FVector2D(C.X / C.W * 0.5 + 0.5, 0.5 - C.Y / C.W * 0.5);
+		}
+		return true;
+	}
+
 	static void AddBetween(FRDGBuilder& GraphBuilder, const FLast& Last, const FEye& Now, const FMoving& Moving, FRDGTextureRef Target, const FIntRect& Rect)
 	{
 		FRDGTextureRef Color = GraphBuilder.RegisterExternalTexture(Last.Color), Depth = GraphBuilder.RegisterExternalTexture(Last.Depth);
@@ -204,10 +236,21 @@ namespace Wild
 		const bool bMoves = Moving.Each.Num() > 0;
 		P->Movers = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMovers"), bMoves ? Moving.Each : NoneEach));
 		P->MoverGrid = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMoverGrid"), bMoves ? Moving.Grid : NoneGrid));
+		P->MoverGridNow = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMoverGridNow"), bMoves ? Moving.GridNow : NoneGrid));
+		P->CarNow = FVector4f(2, 2, 2, 2); P->CarShift = FVector2f::ZeroVector;
+		if (bCar)
+		{
+			FBox2D Before, On;
+			if (OnScreen(Was, Was.Car.At.GetLocation(), Was.Car.Half, Was.Car.At.GetRotation(), Before) && OnScreen(Now, Now.Car.At.GetLocation(), Was.Car.Half, Now.Car.At.GetRotation(), On))
+			{
+				P->CarNow = FVector4f(On.Min.X, On.Min.Y, On.Max.X, On.Max.Y);
+				P->CarShift = FVector2f(On.GetCenter() - Before.GetCenter());
+			}
+		}
 		P->GridSize = FVector4f(FMoving::Wide, FMoving::High, bMoves ? 1.f : 0.f, 0.f);
 		P->Reach = FVector2f(Reach / Last.ColorRect.Width(), Reach / Last.ColorRect.Height());
 		P->Sharp = Sharp;
-		P->ShowHoles = Holes;
+		P->ShowHoles = FarGauge > 0.f ? -FarGauge * 100.f : Holes;
 		P->RenderTargets[0] = FRenderTargetBinding(Target, ERenderTargetLoadAction::ELoad);
 		const FGlobalShaderMap* Map = GetGlobalShaderMap(GMaxRHIFeatureLevel);
 		FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildBetween"), TShaderMapRef<FBetweenPS>(Map), P, Rect);
@@ -265,42 +308,65 @@ namespace Wild
 	}
 
 	/** Far ones first, so the nearest one owns the square. */
-	static void SortIn(TArray<FWildMover>& All, const FEye& Was, FMoving& Out)
+	static void SortIn(TArray<FWildMover>& All, const FEye& Was, const FEye& Now, FMoving& Out)
 	{
 		All.Sort([&Was](const FWildMover& A, const FWildMover& B) { return FVector::DistSquared(A.Was, Was.At) > FVector::DistSquared(B.Was, Was.At); });
-		if (All.Num() > FMoving::Most) All.RemoveAt(0, All.Num() - FMoving::Most);
-		TArray<uint8> Squares; Squares.SetNumZeroed(FMoving::Wide * FMoving::High);
+		TArray<uint8> Squares[2]; for (TArray<uint8>& S : Squares) S.SetNumZeroed(FMoving::Wide * FMoving::High);
+		const FBox2D Screen(FVector2D(0, 0), FVector2D(1, 1));
+		struct FSeen { const FWildMover* M; FBox2D Before, On; };
+		TArray<FSeen> Seen; Seen.Reserve(All.Num());
 		for (const FWildMover& M : All)
 		{
-			FBox2D On(ForceInit); bool bBehind = false;
-			const FVector Rel = M.Was - Was.At;
-			for (int32 i = 0; i < 8; ++i)
+			FSeen S; S.M = &M;
+			if (!OnScreen(Was, M.Was, M.Half, M.Turn, S.Before) || !OnScreen(Now, M.Was + M.Moved, M.Half, M.Turn, S.On))
 			{
-				const FVector4 C = Was.ToClip.TransformFVector4(FVector4(Rel + M.Turn.RotateVector(M.Half * FVector(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1)), 1.0));
-				if (C.W < 20.0) { bBehind = true; break; }
-				On += FVector2D(C.X / C.W * 0.5 + 0.5, 0.5 - C.Y / C.W * 0.5);
+				// Right at the camera: nobody can say where its dots go. Only counts when it's in front at all.
+				const FVector To = M.Was + M.Moved - Now.At;
+				const FVector4 C = Now.ToClip.TransformFVector4(FVector4(To, 1.0));
+				if (C.W > 0.0 && FMath::Abs(C.X) < C.W * 1.3 && FMath::Abs(C.Y) < C.W * 1.3 && M.Half.GetMax() > 60.0) Out.Trouble += 0.05f;
+				continue;
 			}
-			if (bBehind || On.Max.X < 0 || On.Max.Y < 0 || On.Min.X > 1 || On.Min.Y > 1) continue;
-			Out.Each.Add(FVector4f(FVector3f(Rel), M.Half.X));
+			if (!S.On.Intersect(Screen) && !S.Before.Intersect(Screen)) continue;
+			Seen.Add(S);
+		}
+		if (Seen.Num() > FMoving::Most) Seen.RemoveAt(0, Seen.Num() - FMoving::Most);
+		TArray<uint8> Fast; Fast.SetNumZeroed(FMoving::Wide * FMoving::High);
+		for (const FSeen& S : Seen)
+		{
+			const FWildMover& M = *S.M;
+			const FVector2D Shift = S.On.GetCenter() - S.Before.GetCenter();
+			Out.Each.Add(FVector4f(FVector3f(M.Was - Was.At), M.Half.X));
 			Out.Each.Add(FVector4f(FVector3f(M.Turn.GetAxisX()), M.Half.Y));
 			Out.Each.Add(FVector4f(FVector3f(M.Turn.GetAxisY()), M.Half.Z));
 			Out.Each.Add(FVector4f(FVector3f(M.Moved), 0.f));
-			const uint8 Id = uint8(Out.Each.Num() / 4);
-			const int32 X0 = FMath::Clamp(int32(On.Min.X * FMoving::Wide), 0, FMoving::Wide - 1), X1 = FMath::Clamp(int32(On.Max.X * FMoving::Wide), 0, FMoving::Wide - 1);
-			const int32 Y0 = FMath::Clamp(int32(On.Min.Y * FMoving::High), 0, FMoving::High - 1), Y1 = FMath::Clamp(int32(On.Max.Y * FMoving::High), 0, FMoving::High - 1);
-			for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) Squares[Y * FMoving::Wide + X] = Id;
+			Out.Each.Add(FVector4f(Shift.X, Shift.Y, 0.f, 0.f));
+			const uint8 Id = uint8(Out.Each.Num() / 5);
+			const auto Fill = [](TArray<uint8>& To, const FBox2D& Box, uint8 With)
+			{
+				if (Box.Max.X < 0 || Box.Max.Y < 0 || Box.Min.X > 1 || Box.Min.Y > 1) return;
+				const int32 X0 = FMath::Clamp(int32(Box.Min.X * FMoving::Wide), 0, FMoving::Wide - 1), X1 = FMath::Clamp(int32(Box.Max.X * FMoving::Wide), 0, FMoving::Wide - 1);
+				const int32 Y0 = FMath::Clamp(int32(Box.Min.Y * FMoving::High), 0, FMoving::High - 1), Y1 = FMath::Clamp(int32(Box.Max.Y * FMoving::High), 0, FMoving::High - 1);
+				for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) To[Y * FMoving::Wide + X] = With;
+			};
+			Fill(Squares[0], S.Before, Id);
+			Fill(Squares[1], S.On, Id);
+			// It leaves a hole as big as its way, and grows or shrinks visibly.
+			const double Grew = S.On.GetSize().X / FMath::Max(S.Before.GetSize().X, 1e-4);
+			if (Shift.Size() > 0.05 || Grew > 1.3 || Grew < 0.75) { Fill(Fast, S.On, 1); Fill(Fast, S.Before, 1); }
 		}
-		Out.Grid.SetNumUninitialized(Squares.Num() / 4);
-		FMemory::Memcpy(Out.Grid.GetData(), Squares.GetData(), Squares.Num());
+		int32 Covered = 0; for (uint8 F : Fast) Covered += F;
+		Out.Trouble += float(Covered) / Fast.Num();
+		const auto Pack = [](const TArray<uint8>& From, TArray<uint32>& To) { To.SetNumUninitialized(From.Num() / 4); FMemory::Memcpy(To.GetData(), From.GetData(), From.Num()); };
+		Pack(Squares[0], Out.Grid); Pack(Squares[1], Out.GridNow);
 	}
 
-	static void Gather(const UWorld& World, const FEye& Was, FMoving& Out)
+	static void Gather(const UWorld& World, const FEye& Was, const FEye& Now, FMoving& Out)
 	{
 		Out = FMoving();
 		if (!Move || !IModularFeatures::Get().IsModularFeatureAvailable(IWildMovers::FeatureName())) return;
 		TArray<FWildMover> All;
 		IModularFeatures::Get().GetModularFeature<IWildMovers>(IWildMovers::FeatureName()).Gather(World, Was.At, All);
-		SortIn(All, Was, Out);
+		SortIn(All, Was, Now, Out);
 	}
 
 	class FPicture : public FSceneViewExtensionBase
@@ -314,7 +380,7 @@ namespace Wild
 		{
 			const UGameViewportClient* Client = GEngine ? GEngine->GameViewport : nullptr;
 			const UWorld* World = Client ? Client->GetWorld() : nullptr;
-			BetweenFrame = Double && !Rest && !BetweenFrame && bLastDrawn && bCaught && World && World == ThenWorld && !World->IsPaused() && !Client->bDisableWorldRendering ? 1 : 0;
+			BetweenFrame = Double && !Rest && !bTroubled && !BetweenFrame && bLastDrawn && bCaught && World && World == ThenWorld && !World->IsPaused() && !Client->bDisableWorldRendering ? 1 : 0;
 		}
 
 		void Begin() { bDrawing = true; bMade = bPlaced = bNarrow = false; }
@@ -326,7 +392,7 @@ namespace Wild
 			UGameViewportClient* Client = GEngine ? GEngine->GameViewport : nullptr;
 			if (!bDrawing || !Client || Family.RenderTarget != Client->Viewport || View.bIsSceneCapture) return;
 			bDrawing = false; // once per picture
-			if (!Double && !Check && !Squeeze) { bLastDrawn = false; if (bHeld) { bHeld = false; Forget(); } return; }
+			if (!Double && !Check && !Squeeze && FarGauge <= 0.f) { bLastDrawn = false; if (bHeld) { bHeld = false; Forget(); } return; }
 			UWorld* World = Client->GetWorld();
 			if (!World || Client->bDisableWorldRendering) { bLastDrawn = false; return; }
 			bHeld = true;
@@ -335,21 +401,29 @@ namespace Wild
 				if (const APawn* Pawn = PC->GetPawn())
 					Now.Car = CarOf(*Pawn);
 			// A cut, a jump or a stop is always drawn.
-			const bool bSmall = FVector::Dist(Now.At, Then.At) < 400.0
+			const bool bSmall = FVector::Dist(Now.At, Then.At) < Jump
 				&& FVector::DotProduct(View.GetViewDirection(), ThenAhead) > 0.985 && FMath::Abs(View.FOV - ThenFov) < 2.f;
-			const bool bMake = BetweenFrame && bLastDrawn && bCaught && bSmall && !World->IsPaused() && !View.bCameraCut && World == ThenWorld && View.UnscaledViewRect == ThenRect;
+			bool bMake = BetweenFrame && bLastDrawn && bCaught && bSmall && !World->IsPaused() && !View.bCameraCut && World == ThenWorld && View.UnscaledViewRect == ThenRect;
+			// Too much fast stuff can't be made up, so that is really drawn. The next frames look again, and go back to making them up when it has calmed down.
+			if (bMake || (Double && bTroubled && World == ThenWorld))
+			{
+				Gather(*World, Then, Now, Moving);
+				bTroubled = Moving.Trouble > Trouble * (bTroubled ? 0.7f : 1.f);
+				if (bTroubled && ++Troubled % 300 == 0) UE_LOG(LogTemp, Display, TEXT("WildPicture: %d times too much was moving"), Troubled);
+				bMake &= !bTroubled;
+			}
 			if (bMake)
 			{
 				Client->bDisableWorldRendering = true;
 				bMade = true;
 				Eye = Now;
-				Gather(*World, Then, Moving);
 				Rect = View.UnscaledViewRect;
 				bLastDrawn = false;
 				if (++Made % 600 == 0) UE_LOG(LogTemp, Display, TEXT("WildPicture: %d pictures drawn, %d made up"), Drawn, Made);
 				return;
 			}
 			++Drawn;
+			if (FarGauge > 0.f) Gauge(*World, View);
 			if (Squeeze && !Family.GetScreenPercentageInterface())
 			{
 				// The narrow picture is the whole picture for the renderer, so nothing in there enlarges it a first time.
@@ -360,10 +434,30 @@ namespace Wild
 				Rect = View.UnscaledViewRect;
 			}
 			FMoving Since;
-			if (Check) Gather(*World, Then, Since);
+			if (Check) Gather(*World, Then, Now, Since);
 			bLastDrawn = true;
 			Then = Now; ThenAhead = View.GetViewDirection(); ThenFov = View.FOV; ThenWorld = World; ThenRect = View.UnscaledViewRect;
 			ENQUEUE_RENDER_COMMAND(WildCar)([Self = StaticCastSharedRef<FPicture>(AsShared()), Car = Now.Car, Since = MoveTemp(Since)](FRHICommandListImmediate&) { Self->NextCar = Car; Self->NextMoving = Since; });
+		}
+
+		void Gauge(const UWorld& World, FSceneView& View)
+		{
+			// The counters are some pictures late, so the first ten after a switch don't count.
+			const int32 Turn = Drawn / 30 % 2, In = Drawn % 30;
+			if (In >= 10) { GaugeCalls[Turn] += GNumDrawCallsRHI[0]; GaugeTris[Turn] += GNumPrimitivesDrawnRHI[0]; ++GaugeTimes[Turn]; }
+			if (In == 0 || In == 15)
+			{
+				Far.Reset(); FarCount = 0;
+				for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
+					if (It->GetWorld() == &World && It->IsRegistered() && It->IsVisible() && It->Bounds.SphereRadius < 50000.f && It->Bounds.ComputeSquaredDistanceFromBoxToPoint(View.ViewMatrices.GetViewOrigin()) > FMath::Square(FarGauge * 100.0))
+					{
+						Far.Add(It->GetPrimitiveSceneId()); ++FarCount;
+					}
+			}
+			if (Turn) View.HiddenPrimitives.Append(Far);
+			if (Drawn % 300 == 0 && GaugeTimes[0] && GaugeTimes[1])
+				UE_LOG(LogTemp, Display, TEXT("WildFar: with everything %.0f draw calls and %.0f triangles, without what is beyond %.0f m %.0f and %.0f. %d things are that far"),
+					double(GaugeCalls[0]) / GaugeTimes[0], double(GaugeTris[0]) / GaugeTimes[0], FarGauge, double(GaugeCalls[1]) / GaugeTimes[1], double(GaugeTris[1]) / GaugeTimes[1], FarCount);
 		}
 
 		/** Everybody else, like the signs over the surfers, needs the view at its real size. So it is narrow only while the renderer copies it. */
@@ -446,7 +540,16 @@ namespace Wild
 			if (!NewDepth) return Inputs.ReturnUntouchedSceneColorForPostProcessing(GraphBuilder);
 			FEye Now = EyeOf(View);
 			Now.Car = NextCar;
-			if (Check > 0 && Last.Is() && ++Count % Check == 0) Compare(GraphBuilder, Color, Slice.ViewRect, Now);
+			if (!FilmTo.IsEmpty())
+			{
+				if (++Count % 2 == 0 && Last.Is() && !View.bCameraCut && FVector::Dist(Now.At, Last.Eye.At) < Jump) Compare(GraphBuilder, Color, Slice.ViewRect, Now);
+				else AddReadbackTexturePass(GraphBuilder, RDG_EVENT_NAME("WildFilm"), Color, [this, Color, Where = Slice.ViewRect, Number = Count](FRHICommandListImmediate& RHICmdList)
+				{
+					RHICmdList.ReadSurfaceData(Color->GetRHI(), Where, RealDots, FReadSurfaceDataFlags(RCM_UNorm));
+					SaveFilm(RealDots, Where.Size(), Number, TEXT("real"));
+				});
+			}
+			else if (Check > 0 && Last.Is() && ++Count % Check == 0) Compare(GraphBuilder, Color, Slice.ViewRect, Now);
 			Last.Eye = Now;
 			Last.ColorRect = Last.DepthRect = Slice.ViewRect; // both have the size the world was drawn at
 			GraphBuilder.QueueTextureExtraction(Color, &Last.Color);
@@ -456,6 +559,12 @@ namespace Wild
 			return Inputs.ReturnUntouchedSceneColorForPostProcessing(GraphBuilder);
 		}
 
+		static void SaveFilm(TArray<FColor>& Dots, FIntPoint Size, int32 Number, const TCHAR* Kind)
+		{
+			for (FColor& C : Dots) C.A = 255;
+			FImageUtils::SaveImageByExtension(*(FilmTo / FString::Printf(TEXT("%05d-%s.jpg"), Number, Kind)), FImageView(Dots.GetData(), Size.X, Size.Y), 92);
+		}
+
 		void Compare(FRDGBuilder& GraphBuilder, FRDGTextureRef Real, const FIntRect& Where, const FEye& Now)
 		{
 			const FIntRect Whole(FIntPoint::ZeroValue, Where.Size());
@@ -463,15 +572,29 @@ namespace Wild
 			AddClearRenderTargetPass(GraphBuilder, Made2, FLinearColor::Black);
 			AddBetween(GraphBuilder, Last, Now, NextMoving, Made2, Whole);
 			const int32 Number = Count;
+			const float Trouble2 = NextMoving.Trouble;
 			AddReadbackTexturePass(GraphBuilder, RDG_EVENT_NAME("WildReal"), Real, [this, Real, Where](FRHICommandListImmediate& RHICmdList)
 			{
 				RHICmdList.ReadSurfaceData(Real->GetRHI(), Where, RealDots, FReadSurfaceDataFlags(RCM_UNorm));
 			});
-			AddReadbackTexturePass(GraphBuilder, RDG_EVENT_NAME("WildMade"), Made2, [this, Made2, Whole, Number](FRHICommandListImmediate& RHICmdList)
+			AddReadbackTexturePass(GraphBuilder, RDG_EVENT_NAME("WildMade"), Made2, [this, Made2, Whole, Number, Trouble2](FRHICommandListImmediate& RHICmdList)
 			{
 				TArray<FColor> Dots;
 				RHICmdList.ReadSurfaceData(Made2->GetRHI(), Whole, Dots, FReadSurfaceDataFlags(RCM_UNorm));
 				if (Dots.Num() != RealDots.Num() || Dots.IsEmpty()) return;
+				if (FarGauge > 0.f)
+				{
+					int32 Away = 0; for (const FColor& C : Dots) Away += C.R > 128;
+					UE_LOG(LogTemp, Display, TEXT("WildFar: %.1f %% of the picture is beyond %.0f m"), 100.0 * Away / Dots.Num(), FarGauge);
+					return;
+				}
+				if (!FilmTo.IsEmpty())
+				{
+					SaveFilm(Dots, Whole.Size(), Number, TEXT("made"));
+					UE_LOG(LogTemp, Display, TEXT("WildTrouble %05d %.3f"), Number, Trouble2);
+					SaveFilm(RealDots, Whole.Size(), Number, TEXT("real"));
+					return;
+				}
 				double Sum = 0; int32 Bad = 0;
 				for (int32 i = 0; i < Dots.Num(); ++i)
 				{
@@ -511,7 +634,8 @@ namespace Wild
 			bool bStretch;
 		};
 
-		bool bDrawing = false, bMade = false, bPlaced = false, bNarrow = false, bLastDrawn = false, bHeld = false;
+		int32 Troubled = 0;
+		bool bTroubled = false, bDrawing = false, bMade = false, bPlaced = false, bNarrow = false, bLastDrawn = false, bHeld = false;
 		FEye Eye, Then;
 		FMoving Moving;
 		FVector ThenAhead = FVector::ZeroVector;
@@ -519,6 +643,10 @@ namespace Wild
 		TWeakObjectPtr<UWorld> ThenWorld;
 		FIntRect Rect, ThenRect;
 		std::atomic<bool> bCaught { false };
+
+		TSet<FPrimitiveComponentId> Far;
+		int32 FarCount = 0, GaugeTimes[2] = { 0, 0 };
+		int64 GaugeCalls[2] = { 0, 0 }, GaugeTris[2] = { 0, 0 };
 
 		const FRenderTarget* Swapped = nullptr;
 		FSmallTarget Small;
@@ -543,6 +671,7 @@ class FWildPictureModule : public IModuleInterface
 		{
 			if (!GEngine || !GEngine->GameViewport) return; // the game only, not the editor or the cooker
 			using namespace Wild;
+			if (FParse::Value(FCommandLine::Get(), TEXT("WildFilm="), FilmTo)) Check = 1;
 			Picture = FSceneViewExtensions::NewExtension<FPicture>();
 			FCoreDelegates::OnBeginFrame.AddLambda([] { if (Picture) Picture->Plan(); });
 			GEngine->GameViewport->OnBeginDraw().AddLambda([] { if (Picture) Picture->Begin(); });
