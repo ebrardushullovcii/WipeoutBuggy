@@ -49,7 +49,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Between trips you can buy better cars and small upgrades,** like in Vampire Survivors. Cards, weapons and levels from a trip don't carry over.
 - **The agents chose** six bosses with the king last, one more lasting danger for every minute after the win, all prices, and the challenges that open cars, drivers and first weapons for free.
 - **Full modes, not small versions** (1 January): with their own mechanics, maps and content, like the main game.
-- **The agents chose** (1 January) the nine routes with their rules, two exits after every boss, the jobs, easy, medium and hard, and that a trip you leave waits for you. On medium an average driver without anything from the shop should win about half of the trips.
+- **The agents chose** (1 January) the nine routes with their rules, two exits after every boss, the jobs, easy, medium, hard and wipeout, and that a trip you leave waits for you. On medium an average driver without anything from the shop should win about half of the trips.
 
 ### Faster and longer races · 30 December 2026
 

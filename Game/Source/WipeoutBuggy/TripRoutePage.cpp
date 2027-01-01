@@ -98,7 +98,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 		P.Text(C.Title, At + FVector2f(TileW * .5f, High - 46), EFont::ExtraBold, Fit(C.Title, EFont::ExtraBold, 25, TileW - 24), C.bOpen ? Cream : Foam.CopyWithNewOpacity(.6f), EAlign::Center);
 		if (C.bPicked) P.Piece(TEXT("check"), At + FVector2f(TileW - 50, 16), { 38, 38 });
 		// A star for every level it was finished on.
-		for (int32 L = 0, X = 0; L < Levels.Num(); ++L) if (Book.Finished(C.Name, Levels[L].Name)) P.Star(At + FVector2f(34.f + 36.f * X++, 34.f), 16.f, L == 0 ? Foam : L == 1 ? Mustard : Orange);
+		for (int32 L = 0, X = 0; L < Levels.Num(); ++L) if (Book.Finished(C.Name, Levels[L].Name)) P.Star(At + FVector2f(34.f + 36.f * X++, 34.f), 16.f, L == 0 ? Foam : L == 1 ? Mustard : L == 2 ? Orange : Red);
 	}
 	// How hard, below the routes.
 	const float Y = Top + 2 * (High + Space) + 48.f, Lw = (Grid - Space * (Levels.Num() - 1)) / FMath::Max(Levels.Num(), 1);
