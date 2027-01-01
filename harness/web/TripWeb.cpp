@@ -97,6 +97,7 @@ static void Awake()
 /** Starts a trip. Number is its seed, and Pair keeps it to beach and moon. */
 OUT int trip_open(int Number, int Pair)
 {
+	TripSettings::bLandClothes = false; // the page only has the coast's clothes
 	Awake();
 	Trip = nullptr; Healthy.clear(); Hits.clear(); Drawn.clear(); NameOf.clear(); Names.clear(); Again = 0;
 	if (!FStage::LoadMap("/maps", TEXT("Blank"))) return 0;

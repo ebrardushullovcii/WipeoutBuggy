@@ -184,6 +184,10 @@ struct FTripFoes
 	FVector2f Opening(ARoadTrip& Trip, float Least, float Most) const;
 	/** Somebody the car has left behind goes ahead of it with others of his kind. */
 	void Rejoin(ARoadTrip& Trip, FSurfer& S);
+	/** With too many at the car at once, whoever isn't right next to it walks back out into a group and waits for his turn. */
+	bool StepBack(ARoadTrip& Trip, FSurfer& S, float Metres);
+	/** How many may press the car at once. */
+	int32 FrontNow(const ARoadTrip& Trip) const;
 	/** Walks him to his place in his group. False when he's on his own. */
 	bool March(ARoadTrip& Trip, FSurfer& S, float Dt);
 	/** Who is sent next. It stays the same until there is room for all of them. */
