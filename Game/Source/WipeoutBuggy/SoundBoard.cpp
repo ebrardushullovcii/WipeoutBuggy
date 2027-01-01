@@ -1,4 +1,5 @@
 #include "SoundBoard.h"
+#include "PhoneApp.h"
 #include "PhoneSleep.h"
 #include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
@@ -629,7 +630,7 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 	if (!S) return;
 	const bool bIsMusic = bFast ? S->bMusic : Name.ToString().StartsWith(TEXT("music"));
 	// A driver's lines come with the volume of their own slider.
-	const float TargetVol = Volume * (bIsMusic && !At ? MusicVolume * FGameSettings::Live.Music : S->Group == "Drivers" ? EffectVolume : EffectVolume * FGameSettings::Live.Effects);
+	const float TargetVol = Volume * (bIsMusic && !At ? MusicVolume * FGameSettings::Live.Music * FPhoneApp::MusicScale() : S->Group == "Drivers" ? EffectVolume : EffectVolume * FGameSettings::Live.Effects);
 	UAudioComponent* C = nullptr;
 	if (bFast)
 	{
@@ -672,7 +673,7 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 
 UAudioComponent* USoundBoard::LoopVoice(const FSound& S, USoundWave* Wave)
 {
-	const float Volume = S.Level * (S.bMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects);
+	const float Volume = S.Level * (S.bMusic ? MusicVolume * FGameSettings::Live.Music * FPhoneApp::MusicScale() : EffectVolume * FGameSettings::Live.Effects);
 	if (!S.bMusic) return UGameplayStatics::SpawnSound2D(Place, Wave, Volume, 1.f, 0.f, nullptr, false, false);
 	// The layers of a song only fit while they run side by side. Unreal plays 32 sounds at once and drops the quietest first, and that's always a layer that waits for its turn.
 	// It then came back from the beginning of the song, seconds beside the others. So music is never dropped.
@@ -691,7 +692,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVect
 	if (!S) return;
 	S->Level = FMath::FInterpConstantTo(S->Level, Want, Dt, Rate);
 	// Music keeps time at zero. A muted effect can stop and restart at the current level.
-	const float Gain = S->bMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects;
+	const float Gain = S->bMusic ? MusicVolume * FGameSettings::Live.Music * FPhoneApp::MusicScale() : EffectVolume * FGameSettings::Live.Effects;
 	if (!S->bMusic && Gain <= 0.f)
 	{
 		if (const TObjectPtr<UAudioComponent>* C = Loops.Find(Name); C && *C && (*C)->IsPlaying()) (*C)->Stop();

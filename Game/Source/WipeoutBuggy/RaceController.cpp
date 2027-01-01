@@ -1,4 +1,6 @@
 #include "RaceController.h"
+#include "Phone.h"
+#include "PhoneApp.h"
 #include "BuggyPawn.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -15,6 +17,7 @@
 #include "MenuScreens.h"
 #include "Profile.h"
 #include "Misc/App.h"
+#include "Misc/CoreDelegates.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "ShaderPrep.h"
@@ -48,16 +51,57 @@ void ARaceController::BeginPlay()
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
 	Held.Woke(); // establish the sleep clock before play
+	if (Fingers::Has())
+	{
+		FPhoneApp::Init();
+		FPhoneApp::SyncPadStyle();
+		if (FPhoneApp::HasPad()) { bPadNow = true; Fingers::Note(true); }
+		Deactivates = FCoreDelegates::ApplicationWillDeactivateDelegate.AddWeakLambda(this, [this] { PhoneLeaves(false); });
+		Leaves = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddWeakLambda(this, [this] { PhoneLeaves(true); });
+		TWeakObjectPtr<ARaceController> WeakThis = this;
+		FPhoneApp::SetSaveHook([WeakThis] { if (ARaceController* C = WeakThis.Get()) C->PhoneLeaves(true); });
+	}
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
 	{
-		if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Held.UsingPad(Device)) PauseForPad();
+		if (Fingers::Has()) FPhoneApp::SyncPadStyle();
+		if (Now == EInputDeviceConnectionState::Connected)
+		{
+			if (Fingers::Has())
+			{
+				bPadNow = true;
+				Fingers::Note(true);
+				if (Touch) Touch->LetGo();
+			}
+			return;
+		}
+		if (Now == EInputDeviceConnectionState::Disconnected)
+		{
+			const ARaceDirector* Race = GetRace();
+			const bool bPhoneLostPad = Fingers::Has() && !FPhoneApp::HasPad() && !bStopped && (!Race || Race->GetPhase() != ERacePhase::Done);
+			if (bPhoneLostPad || (bPadNow && Held.UsingPad(Device))) PauseForPad();
+		}
 	});
+}
+
+void ARaceController::PhoneLeaves(bool bGone)
+{
+	Fingers::Reset();
+	Phone::Shake(0.f, 0.f, 0.f);
+	if (!bStopped) PauseForWindow(TEXT("belongs to another app"));
+	if (UProfile* Mine = UProfile::Get(this)) Mine->Keep();
+	if (const ARaceDirector* Race = GetRace(); Race && !Race->Course().Name.IsNone())
+	{
+		if (Race->GetPhase() != ERacePhase::Done) FRaceResume::Get().Keep(Race->Course().Name);
+		else FRaceResume::Get().Clear();
+	}
+	if (bGone) UE_LOG(LogTemp, Display, TEXT("The app went away during a race. Resume race: %s"), *FRaceResume::Get().Pending().ToString());
 }
 
 void ARaceController::PauseForPad()
 {
 	ReleaseControls();
+	if (Fingers::Has() && !FPhoneApp::HasPad()) { bPadNow = false; Fingers::Note(false); }
 	Stop(true);
 	bPadGone = bStopped;
 }
@@ -65,6 +109,7 @@ void ARaceController::PauseForPad()
 void ARaceController::ReleaseControls()
 {
 	Held.Interrupt();
+	Fingers::Reset();
 	PageFinger = INDEX_NONE;
 	if (Touch) Touch->LetGo();
 	Looked = FVector2f::ZeroVector;
@@ -84,6 +129,10 @@ void ARaceController::PauseForWindow(const TCHAR* Why)
 
 void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 {
+	FPhoneApp::SetPlaying(false);
+	if (Deactivates.IsValid()) FCoreDelegates::ApplicationWillDeactivateDelegate.Remove(Deactivates);
+	if (Leaves.IsValid()) FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Remove(Leaves);
+	if (Fingers::Has()) FPhoneApp::SetSaveHook(nullptr);
 	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
@@ -126,6 +175,7 @@ void ARaceController::Again()
 
 void ARaceController::GoOn()
 {
+	FRaceResume::Get().Clear();
 	const FName To = GetRace() ? GetRace()->Course().OpensMap : NAME_None;
 	SetPause(false);
 	if (UProfile* Mine = UProfile::Get(this); Mine && Mine->CanUse("Map", To))
@@ -138,12 +188,14 @@ void ARaceController::GoOn()
 
 void ARaceController::GoRace(FName Race)
 {
+	if (!FApp::IsUnattended()) FRaceResume::Get().Keep(Race);
 	SetPause(false);
 	UGameplayStatics::OpenLevel(this, FName(*FRaceData::Get().Track(Race).Level()));
 }
 
 void ARaceController::Leave(bool bGarage)
 {
+	FRaceResume::Get().Clear();
 	if (GetRace()) SMenuScreens::LastRace = GetRace()->Course().Name;
 	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Map;
 	SetPause(false);
@@ -223,6 +275,27 @@ void ARaceController::PlayerTick(float Dt)
 	// A player can spend the rest of the session racing without visiting a defense menu.
 	if (UProfile* Mine = UProfile::Get(this)) Mine->TryAgain(FMath::Min(FApp::GetDeltaTime(), .05));
 	if (GetRace()) FShaderPrep::StepRace(GetWorld()); // before anybody else in this picture asks
+	if (const ARaceDirector* Race = GetRace())
+	{
+		if (bWatchesWindow && !Race->Course().Name.IsNone())
+		{
+			if (Race->GetPhase() != ERacePhase::Done && !bRecordedRaceResume)
+			{
+				bRecordedRaceResume = true;
+				FRaceResume::Get().Keep(Race->Course().Name);
+			}
+			else if (Race->GetPhase() == ERacePhase::Done && bRecordedRaceResume)
+			{
+				bRecordedRaceResume = false;
+				FRaceResume::Get().Clear();
+			}
+		}
+		FPhoneApp::SetPlaying(Race->GetPhase() != ERacePhase::Done && !bStopped);
+	}
+	else
+	{
+		FPhoneApp::SetPlaying(false);
+	}
 	if (!Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
 	// The window only tells when it goes away. Somebody who looked at something else while the race loaded was gone before that, so the race waits for them too.

@@ -1,4 +1,5 @@
 #include "TouchControls.h"
+#include "PhoneApp.h"
 #include "BuggyPawn.h"
 #include "Endless.h"
 #include "EndlessScreen.h"
@@ -22,6 +23,7 @@ using namespace Sign;
 void STouchControls::Construct(const FArguments&, APlayerController* InOwner)
 {
 	Owner = InOwner;
+	SeenOrient = FPhoneApp::OrientationEpoch();
 	SetCanTick(true);
 	SetVisibility(EVisibility::HitTestInvisible);
 }
@@ -32,6 +34,17 @@ ARaceController* STouchControls::InRace() const { return Cast<ARaceController>(O
 void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 {
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = FMath::Max(Geo.Scale, .01f);
+	if (const int32 Orient = FPhoneApp::OrientationEpoch(); Orient != SeenOrient)
+	{
+		// Phone flipped 180 degrees between landscape-left and landscape-right: absorb the coordinate flip without a camera/steering jump.
+		SeenOrient = Orient;
+		Turned = FVector2f::ZeroVector;
+		for (TPair<int32, FFinger>& P : Down)
+		{
+			FFinger& F = P.Value;
+			if (F.What == FFinger::Stick) { F.From = F.Soft = F.SoftWas = F.At; F.SoftSpeed = FVector2f::ZeroVector; }
+		}
+	}
 	if (ThrowKey.IsValid())
 	{
 		ThrowWait += Dt;
@@ -278,6 +291,7 @@ void STouchControls::LetGo()
 {
 	TMap<int32, FFinger> Were = MoveTemp(Down);
 	Down.Reset();
+	Drags = INDEX_NONE; DragAct = EAct::Count;
 	Turned = FVector2f::ZeroVector;
 	for (TPair<int32, FFinger>& F : Were) Release(F.Value);
 	if (ThrowKey.IsValid()) { const FKey K = ThrowKey; ThrowKey = FKey(); Send(K, false); }
@@ -350,6 +364,15 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		F->Also = EAct::Count;
 		for (const FButton& B : Buttons()) if (B.Act == Other && FVector2f::Distance(At, B.At) < B.R + 14.f) F->Also = Other;
 		if (F->Also != Was && F->Also != EAct::Count) Fingers::Tick();
+	}
+	// Single-frame coordinate teleport (e.g., mid-180-degree phone flip before OrientationChanged settles): rebase instead of snapping look/steering.
+	const float JumpLimit = FMath::Max(W * 0.25f, 300.f);
+	if (FVector2f::Distance(At, F->At) > JumpLimit)
+	{
+		F->At = F->Soft = F->SoftWas = At;
+		F->SoftSpeed = FVector2f::ZeroVector;
+		if (F->What == FFinger::Stick) F->From = At;
+		return true;
 	}
 	// Holding a throw and dragging aims it, because the ring goes where the player looks.
 	const bool bAims = F->What == FFinger::Press && (F->Act == EAct::Item1 || F->Act == EAct::Item2) && FVector2f::Distance(At, F->From) > 18.f;

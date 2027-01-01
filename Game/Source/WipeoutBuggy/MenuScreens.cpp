@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "PhoneApp.h"
 #include "PhoneHeat.h"
 #include "ControlsPage.h"
 #include "Fingers.h"
@@ -47,8 +48,14 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	SetVisibility(EVisibility::HitTestInvisible);
 	if (Fingers::Has())
 	{
+		FPhoneApp::Init();
 		Deactivates = FCoreDelegates::ApplicationWillDeactivateDelegate.AddSPLambda(this, [this] { PhoneLeaves(false); });
 		Leaves = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddSPLambda(this, [this] { PhoneLeaves(true); });
+		TWeakObjectPtr<ARoundController> WeakOwner = InOwner;
+		FPhoneApp::SetSaveHook([WeakOwner]
+		{
+			if (ARoundController* C = WeakOwner.Get(); C && C->Menu()) C->Menu()->PhoneLeaves(true);
+		});
 	}
 }
 
@@ -56,6 +63,7 @@ SMenuScreens::~SMenuScreens()
 {
 	FCoreDelegates::ApplicationWillDeactivateDelegate.Remove(Deactivates);
 	FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Remove(Leaves);
+	if (Fingers::Has()) FPhoneApp::SetSaveHook(nullptr);
 	if (bAsking && Asked.Seconds > 0.f && Asked.OnNo) Asked.OnNo();
 	if (Music) Music->Stop();
 }
@@ -167,7 +175,7 @@ void SMenuScreens::Watch(float RealDt)
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
 	const FName TitleTune = FMapMusic::Title();
 	if (Music && Tune != TitleTune) { Music->Stop(); Music.Reset(); } // F1 has picked the other one
-	const float TitleVolume = MusicLevel * FGameSettings::Live.Music;
+	const float TitleVolume = MusicLevel * FGameSettings::Live.Music * FPhoneApp::MusicScale();
 	if (TitleVolume > 0.f && !Music)
 		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *TitleTune.ToString(), *TitleTune.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet))
 			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, TitleVolume, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); if (Tune != TitleTune) UE_LOG(LogTemp, Display, TEXT("Menu music: %s"), *TitleTune.ToString()); Tune = TitleTune; }
@@ -204,7 +212,7 @@ void SMenuScreens::Open(EMenu To)
 	else if (To == EMenu::Ride) { bCarInfo = false; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Pick.Driver), 0); Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
-	else if (To == EMenu::Title) { ShownRace = Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(FRoundSave::Get().Has(Me()) ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+	else if (To == EMenu::Title) { ShownRace = Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(HasContinue() ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
 	else if (To == EMenu::Pause) Spots.Focus("Resume");
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
@@ -626,7 +634,7 @@ void SMenuScreens::Play()
 {
 	if (bGoing) return;
 	// Never in front of a round that waits: whoever has one knows the game, and there is room for one.
-	if (Me().OffersTutorial() && !FRoundSave::Get().Has(Me())) { OfferTutorial(); return; }
+	if (Me().OffersTutorial() && !HasContinue()) { OfferTutorial(); return; }
 	DriveOff();
 }
 
@@ -711,7 +719,7 @@ void SMenuScreens::Title(FPainter& P)
 	else if (Rise > 0.f && !bGoing)
 	{
 		FPainter Q = P.Faded(Rise);
-		const bool bWaits = FRoundSave::Get().Has(Me());
+		const bool bWaits = HasContinue();
 		const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
 		float Y = 452.f + (1.f - Rise) * 60.f;
 		const float Wide = WaitingWide;

@@ -3,7 +3,7 @@ name: iOS Cool Combined Checks
 
 on:
   push:
-    branches: [ios/cool]
+    branches: [ios/cool, ios/good-app]
   workflow_dispatch:
     inputs:
       paired:

@@ -135,4 +135,5 @@ private:
 	FKey ThrowKey;
 	float ThrowWait = 0.f;
 	float W = 1920.f, H = 1080.f, Scale = 1.f;
+	int32 SeenOrient = 0;
 };
