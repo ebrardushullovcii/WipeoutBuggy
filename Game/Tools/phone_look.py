@@ -3,6 +3,7 @@
   python Tools/phone_look.py brighter coast_wave r.Mobile.AntiAliasing=2   # with other settings on top
   python Tools/phone_look.py car coast_wave -SpeedOwnCamera                # from behind the car. -FullMeshes: with every triangle, to compare
   python Tools/phone_look.py cost coast_wave -SpeedCompare=Shadows+PuffsGone # what each of these costs
+  python Tools/phone_look.py landing drive:lap_round_new@Redwater           # a film at 60 of a drive from Tests/drives-Redwater.json, to look for flickering
 Prints how many triangles and draw calls each scene had. The PC's speed says little about the phone's.
 """
 import json, os, re, subprocess, sys
@@ -16,9 +17,19 @@ out = os.path.join(GAME, 'Saved', 'PhoneLook', tag); os.makedirs(out, exist_ok=T
 look = dict(re.findall(r'^\+CVars=([^=\s]+)=(\S+)', ini('IOSDeviceProfiles.ini'), re.M)); look.pop('r.ScreenPercentage', None); look.update(m.split('=', 1) for m in more)
 engine = ['[/Script/Engine.RendererSettings]:' + l for l in re.findall(r'^r\.\S+=\S+', ini('IOSEngine.ini'), re.M)]
 game = ['[WipeoutBuggy.Picture]:' + l for l in re.findall(r'^(?:LookOne|MostSurfers)=\S+', ini('IOSGame.ini'), re.M)]
-# Comparing look 1 with itself changes nothing here, and is how the speed test takes pictures.
-code = subprocess.run([EDITOR, os.path.join(GAME, 'WipeoutBuggy.uproject'), '-game', '-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ResX=2390', '-ResY=1100', '-PhoneHeat',
-    '-es31', '-d3d12', '-Seed=1', '-SpeedTest=' + scenes, '-SpeedTag=phone-' + tag, '-SpeedWarmup=12', '-SpeedDumpDraws', '-SpeedSeconds=8', *([] if any(a.startswith('-SpeedCompare=') for a in plain) else ['-SpeedCompare=LookOne']), '-SpeedShots=' + out, '-ini:Engine:' + ','.join(engine), '-ini:Game:' + ','.join(game),
+# The speed test takes its pictures while it compares something. Nanite's triangle size does nothing on a phone, so every picture shows what the phone draws.
+# Never look 1: that switched on the PC's sun shadows for half of the pictures, and hid for hours that the car had none.
+place = []
+if scenes.startswith('drive:'):
+    runs, _, where = scenes[6:].partition('@')
+    film = os.path.join(out, 'film.mp4')
+    what = ['-benchmark', '-UseFixedTimeStep', '-FPS=60', '-DriveTest=' + runs, '-DriveTag=phone-' + tag, '-DriveVideo=' + film, '-FFmpeg=' + os.environ.get('FFMPEG', 'ffmpeg')]
+    if where: place = ['/Game/Maps/' + where]
+    if where and not any(a.startswith('-DriveFile=') for a in plain): what.append('-DriveFile=' + os.path.join(GAME, 'Tests', f'drives-{where}.json'))
+else:
+    what = ['-SpeedTest=' + scenes, '-SpeedTag=phone-' + tag, '-SpeedWarmup=12', '-SpeedDumpDraws', '-SpeedSeconds=8', *([] if any(a.startswith('-SpeedCompare=') for a in plain) else ['-SpeedCompare=NaniteEdge']), '-SpeedShots=' + out]
+code = subprocess.run([EDITOR, os.path.join(GAME, 'WipeoutBuggy.uproject'), *place, '-game', '-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ResX=2390', '-ResY=1100', '-PhoneHeat',
+    '-es31', '-d3d12', '-Seed=1', *what, '-ini:Engine:' + ','.join(engine), '-ini:Game:' + ','.join(game),
     '-DPCVars=' + ','.join(f'{k}={v}' for k, v in look.items()), '-ExecCmds=t.MaxFPS 0, r.VSync 0, r.Mobile.EarlyZPass, r.Mobile.AllowDistanceFieldShadows, r.ScreenPercentage', '-abslog=' + os.path.join(out, 'log.txt')] + ([] if '-FullMeshes' in plain else ['-PhoneMeshes']) + plain).returncode
 found = os.path.join(GAME, 'Saved', 'SpeedTests', f'phone-{tag}.json')
 if os.path.exists(found):

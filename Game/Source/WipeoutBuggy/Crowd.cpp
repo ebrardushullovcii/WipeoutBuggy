@@ -35,6 +35,7 @@
 #include "RoundGame.h"
 #include "RoundPreload.h"
 #include "SeeCar.h"
+#include "SoftSpots.h"
 #include "SpeedSwitches.h"
 #include "SmallSurprises.h"
 #include "SpeedSwitches.h"
@@ -2802,11 +2803,11 @@ void ACrowd::Draw(float Dt)
 		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);
 		if (const float Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt); Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, Keep, Tf, Was, Fade); InTheWay += S.ViewHold > 0.f && !S.bDead && !S.Info->bBoss; }
 		const float Ice = Icy(S);
-		if (bBlobShadows && !S.Info->bBoss && RawDist < 9000.f)
+		if (bBlobShadows && L >= USoftSpots::CrowdFrom && S.Mood != ESurferMood::Fly && !S.Info->bBoss && RawDist < 9000.f)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
 			const FTransform BlobTf(FQuat::Identity, FVector(At.X, At.Y, At.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * 0.55f, 0.f });
+			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * USoftSpots::CrowdDark, 0.f });
 		}
 		if (bFarCards && !S.Info->bBoss && RawDist > 2800.f)
 		{

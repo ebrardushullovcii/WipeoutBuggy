@@ -14,6 +14,7 @@
 #include "RoundGame.h"
 #include "SmallSurprises.h"
 #include "SeeCar.h"
+#include "SoftSpots.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 #include "WeaponClear.h"
@@ -812,11 +813,11 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		const TConstArrayView<float> Nums(P.Data, 9);
 		const FVector AtPos = P.Tf.GetLocation();
 		const float DistSqF = bBlobShadows || bFarCards ? float(FVector::DistSquared(Eye, AtPos)) : 0.f;
-		if (bBlobShadows && !S.Info->bBoss && DistSqF < 9000.f * 9000.f)
+		if (bBlobShadows && P.Lod >= USoftSpots::CrowdFrom && S.Mood != ESurferMood::Fly && !S.Info->bBoss && DistSqF < 9000.f * 9000.f)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
 			const FTransform BlobTf(FQuat::Identity, FVector(AtPos.X, AtPos.Y, AtPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * 0.55f, 0.f });
+			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * USoftSpots::CrowdDark, 0.f });
 		}
 		if (bFarCards && !S.Info->bBoss && DistSqF > 2800.f * 2800.f)
 		{
