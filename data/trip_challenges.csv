@@ -7,15 +7,15 @@ FirstWin,The whole way,Wins,Total,1,Card,Passengers,Finish a trip
 ThreeWins,Frequent traveler,Wins,Total,5,Card,WideLoad,Finish 5 trips
 Overtime,Are we there yet?,Minutes,Trip,25,Card,Trophy,Last 25 minutes
 FiveTrips,Back on the road,Trips,Total,8,Driver,Kevin,Start 8 trips
-HundredKos,Excuse me,Kills,Trip,3000,Card,CoconutMortar,Beat 3000 surfers in one trip
-FiveHundred,Coming through,Kills,Trip,40000,Driver,Pinchy,Beat 40000 surfers in one trip
-TwoThousand,Rush hour,Kills,Trip,120000,Card,ChainReaction,Beat 120000 surfers in one trip
+HundredKos,Excuse me,Kills,Trip,3000,Card,CoconutMortar,"Beat 3,000 surfers in one trip"
+FiveHundred,Coming through,Kills,Trip,40000,Driver,Pinchy,"Beat 40,000 surfers in one trip"
+TwoThousand,Rush hour,Kills,Trip,120000,Card,ChainReaction,"Beat 120,000 surfers in one trip"
 TenThousand,Everybody off the beach,Kills,Total,1000000,Card,WhaleDrop,Beat a million surfers in total
 HighLevel,Overqualified,Level,Trip,52,Car,StretchLimo,Reach level 52
-Bulldozer,Bull in a beach shop,Rammed,Trip,1500,Car,MonsterTruck,Ram 1500 surfers in one trip
-HardHead,Bumper to bumper,Rammed,Total,10000,Car,BumperCar,Ram 10000 surfers in total
-ThroughTheMiddle,Through the middle,BoostRammed,Trip,1500,Car,Lawnmower,Ram 1500 surfers while boosting in one trip
-CloseCall,Mind the paint,Shaves,Trip,2000,Car,Motorcycle,Race closely past 2000 surfers in one trip
+Bulldozer,Bull in a beach shop,Rammed,Trip,1500,Car,MonsterTruck,"Ram 1,500 surfers in one trip"
+HardHead,Bumper to bumper,Rammed,Total,10000,Car,BumperCar,"Ram 10,000 surfers in total"
+ThroughTheMiddle,Through the middle,BoostRammed,Trip,1500,Car,Lawnmower,"Ram 1,500 surfers while boosting in one trip"
+CloseCall,Mind the paint,Shaves,Trip,2000,Car,Motorcycle,"Race closely past 2,000 surfers in one trip"
 RoundAndRound,Dizzy yet?,Doughnuts,Trip,12,Car,TowTruck,Drive 12 full circles in one trip
 LongDrift,Sideways is a way,BestDrift,Trip,4,Car,RunawayPiano,Drift for 4 seconds without a break
 DriftKing,Tire salesman's dream,DriftSeconds,Total,900,Card,SlipperyRoad,Drift for 15 minutes in total
@@ -30,7 +30,7 @@ WorldTour,World tour,Zones,Trip,8,Card,ScenicRoute,See all 8 kinds of land in on
 FiveChests,Finders keepers,Chests,Trip,70,Car,IceCreamTruck,Open 70 chests in one trip
 FiftyChests,Souvenir shop,Chests,Total,500,Card,TollRoad,Open 500 chests in total
 ThiefCatcher,Stop thief!,Thieves,Total,12,Driver,LuckyLou,Catch 12 chest thieves in total
-StarGazer,Star collector,Stars,Trip,40000,Driver,CaptainCrumbs,Pick up 40000 stars in one trip
+StarGazer,Star collector,Stars,Trip,40000,Driver,CaptainCrumbs,"Pick up 40,000 stars in one trip"
 FirstBoss,Van for sale,Bosses,Total,1,Driver,BigTuna,Beat a boss
 TwoBosses,Double trouble,Bosses,Trip,5,Driver,SirFloats,Beat 5 bosses in one trip
 TenBosses,Boss of bosses,Bosses,Total,60,Card,CrackedWindshield,Beat 60 bosses in total
@@ -41,9 +41,9 @@ CloseToWreck,Held together by tape,LowSeconds,Trip,60,Card,DeadEnd,Drive for a m
 SteadyDriver,Not a scratch,BestUnhurt,Trip,240,Card,SecondSpare,Go 4 minutes without a scratch after the first minute
 MoonWalk,Moon walk,AirSeconds@Moon,Trip,40,Car,FlyingSaucer,Fly for 40 seconds on the moon in one trip
 BigAirMoon,Hang time,BestAir@Moon,Trip,3,Driver,AuntieGravity,Stay in the air for 3 seconds on the moon
-SnowDay,Snow day,Kills@Ski,Trip,20000,Car,SnowCat,Beat 20000 surfers in the snow in one trip
+SnowDay,Snow day,Kills@Ski,Trip,20000,Car,SnowCat,"Beat 20,000 surfers in the snow in one trip"
 SkiHop,Off the slope,Flips@Ski,Trip,2,Driver,Brrnard,Land 2 flips in the snow in one trip
-CornFed,Corn fed,Kills@Corn,Trip,30000,Car,PopcornHarvester,Beat 30000 surfers in the corn in one trip
+CornFed,Corn fed,Kills@Corn,Trip,30000,Car,PopcornHarvester,"Beat 30,000 surfers in the corn in one trip"
 CornRow,Scarecrow,Rammed@Corn,Trip,400,Driver,ScaredyCrow,Ram 400 surfers in the corn in one trip
 ShipShape,Ship shape,DriftSeconds@Ship,Trip,25,Driver,BellaForte,Drift for 25 seconds on the ship in one trip
 FrequentFlyer,Frequent flyer,BestAir@Airport,Trip,2.5,Driver,CaptainJetlag,Stay in the air for 2.5 seconds at the airport

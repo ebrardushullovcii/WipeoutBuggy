@@ -210,15 +210,15 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 			const FVector2f At(Left + (i % 2) * 910.f, Top + (i / 2) * 84.f);
 			P.Plate(EPlate::Navy, At, { 890, 74 });
 			P.Text(All[i].Title, At + FVector2f(28, 19), EFont::Bold, Fit(All[i].Title, EFont::Bold, 28, 500.f), Cream);
-			P.Text(All[i].Value, At + FVector2f(862, 17), EFont::Sign, Fit(All[i].Value, EFont::Sign, 32, 320.f), All[i].bNew ? Green : Mustard, EAlign::Right);
+			P.Text(All[i].Value, At + FVector2f(862, 17), EFont::Sign, Fit(All[i].Value, EFont::Sign, 32, 320.f), All[i].bNew ? Green : All[i].bNone ? Foam.CopyWithNewOpacity(.5f) : Mustard, EAlign::Right);
 		}
 		Hints(P, P.bPad ? TEXT("A  Drive      B  Back") : TEXT("Enter  Drive      Esc  Back"), W, H - 64.f);
 		return;
 	}
 
 	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Badges ? Book.Badges() : Book.Weapons();
-	const float Grid = 1260.f, Space = 14.f, TileW = (Grid - Space * (Wide - 1)) / Wide, High = Page == Weapons ? 162.f : 226.f;
-	const int32 Rows = FMath::FloorToInt((H - Top - 130.f) / (High + Space)), First = FMath::Clamp(Selected / Wide - Rows / 2, 0, FMath::Max(0, (All.Num() + Wide - 1) / Wide - Rows));
+	const float Grid = 1260.f, Space = 14.f, TileW = (Grid - Space * (Wide - 1)) / Wide, High = Page == Weapons ? 154.f : 216.f;
+	const int32 Rows = FMath::FloorToInt((H - Top - 160.f) / (High + Space)), First = FMath::Clamp(Selected / Wide - Rows / 2, 0, FMath::Max(0, (All.Num() + Wide - 1) / Wide - Rows));
 	const auto Face = [this](const FPainter& Q, const FTripChoice& C, FVector2f At, FVector2f Box)
 	{
 		const FLinearColor Tint = C.bOpen ? FLinearColor::White : FLinearColor(.16f, .18f, .2f, .8f);
@@ -251,32 +251,46 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 	for (int32 i = 0; i < Next.Num(); ++i)
 	{
 		const FTripGoal& G = Next[i];
-		const FVector2f At(Left + i * 607.f, H - 124.f), Size(586, 56);
+		const FVector2f At(Left + i * 607.f, H - 152.f), Size(586, 76);
 		P.Plate(EPlate::Navy, At, Size);
-		P.Text(G.What, At + FVector2f(18, 7), EFont::Bold, Fit(G.What, EFont::Bold, 20, 330.f), Cream);
-		P.Bar(At + FVector2f(18, 36), { 330, 12 }, G.Now / FMath::Max(G.Need, .001f), Mustard, 6, true);
-		P.Text(G.Opens, At + FVector2f(570, 17), EFont::Sign, Fit(G.Opens, EFont::Sign, 22, 200.f), Mustard, EAlign::Right);
+		P.Text(G.What, At + FVector2f(22, 11), EFont::Bold, Fit(G.What, EFont::Bold, 22, 330.f), Cream);
+		P.Bar(At + FVector2f(22, 45), { 330, 14 }, G.Now / FMath::Max(G.Need, .001f), Mustard, 6, true);
+		P.Text(G.Opens, At + FVector2f(564, 25), EFont::Sign, Fit(G.Opens, EFont::Sign, 24, 190.f), Mustard, EAlign::Right);
 	}
 	if (!All.IsValidIndex(Selected)) return;
 	const FTripChoice& C = All[Selected];
 	const FVector2f Side(Left + Grid + 24.f, Top);
-	const float Room = 1800.f - Grid - 24.f, Tall = H - Top - 130.f;
+	const float Room = 1800.f - Grid - 24.f, Tall = H - Top - 160.f;
+	const bool bCar = Page == Cars;
+	const float Name = bCar ? 222.f : 282.f, Says = Name + 62.f; // a car needs the room for its bars
 	P.Plate(EPlate::Cream, Side, { Room, Tall });
-	Face(P, C, Side + FVector2f(30, 28), { Room - 60, 250 });
-	P.Text(C.Title, Side + FVector2f(Room * .5f, 292), EFont::Sign, Fit(C.Title, EFont::Sign, 44, Room - 60), Navy, EAlign::Center);
-	Block(P, C.What, Side + FVector2f(34, 362), { Room - 68, C.bOpen ? Tall - 400.f : 150.f }, EFont::Bold, 26, Ink, EAlign::Center);
+	Face(P, C, Side + FVector2f(30, 28), { Room - 60, bCar ? 186.f : 242.f });
+	P.Text(C.Title, Side + FVector2f(Room * .5f, Name), EFont::Sign, Fit(C.Title, EFont::Sign, 44, Room - 60), Navy, EAlign::Center);
+	Block(P, C.What, Side + FVector2f(34, Says), { Room - 68, bCar ? 128.f : C.bOpen ? Tall - Says - 38.f : 140.f }, EFont::Bold, bCar ? 24 : 26, Ink, EAlign::Center);
+	if (const FDataRow* Row = bCar ? FGameData::Get().Table(TEXT("cars")).Find(C.Name) : nullptr)
+	{
+		struct FMeasure { const TCHAR* Title; FName Of; float Least, Most; };
+		static const FMeasure Bars[] = { { TEXT("Speed"), "TopSpeed", 8.f, 17.5f }, { TEXT("Pull"), "Acceleration", 3.f, 10.f }, { TEXT("Health"), "Health", 30.f, 120.f }, { TEXT("Ramming"), "RamDamage", 0.f, 60.f } };
+		float Y = Says + 138.f;
+		for (const FMeasure& B : Bars)
+		{
+			P.Text(B.Title, Side + FVector2f(40, Y - 5), EFont::ExtraBold, 22, Navy);
+			P.Bar(Side + FVector2f(170, Y), { Room - 210, 18 }, FMath::Clamp(FMath::Pow((Row->Num(B.Of) - B.Least) / (B.Most - B.Least), B.Least > 0.f ? 1.f : .5f), .05f, 1.f), Teal, 7, true);
+			Y += 30.f;
+		}
+	}
 	if (!C.bOpen)
 	{
-		P.Text(TEXT("Locked"), Side + FVector2f(Room * .5f, 524), EFont::Sign, 30, DarkRed, EAlign::Center);
-		Block(P, C.How, Side + FVector2f(34, 566), { Room - 68, 62.f }, EFont::ExtraBold, 24, Ink, EAlign::Center);
+		P.Text(TEXT("Locked"), Side + FVector2f(Room * .5f, bCar ? 542.f : 506.f), EFont::Sign, 28, DarkRed, EAlign::Center);
+		Block(P, C.How, Side + FVector2f(34, bCar ? 578.f : 546.f), { Room - 68, bCar ? 34.f : 62.f }, EFont::ExtraBold, bCar ? 22 : 24, Ink, EAlign::Center);
 		if (Page == Cars)
 		{
 			const TArray<FTripWare> Wares = Book.Shop();
 			const FName Key(*(TEXT("Car.") + C.Name.ToString()));
 			if (const FTripWare* Ware = Wares.FindByPredicate([Key](const FTripWare& X) { return X.Key == Key; }))
-				P.Text(FString::Printf(TEXT("or buy it for %s"), *Number(Ware->Price)), Side + FVector2f(Room * .5f, 628), EFont::ExtraBold, 24, Ware->bCanBuy ? Teal : DarkRed, EAlign::Center);
+				P.Text(FString::Printf(TEXT("or buy it for %s"), *Number(Ware->Price)), Side + FVector2f(Room * .5f, 610), EFont::ExtraBold, 22, Ware->bCanBuy ? Teal : DarkRed, EAlign::Center);
 		}
-		P.Bar(Side + FVector2f(50, Tall - 60), { Room - 100, 26 }, C.Now / FMath::Max(C.Need, .001f), Mustard, 8, true);
+		P.Bar(Side + FVector2f(50, Tall - 52), { Room - 100, 24 }, C.Now / FMath::Max(C.Need, .001f), Mustard, 8, true);
 	}
 	Hints(P, C.bPicked ? (P.bPad ? TEXT("A  Drive      D-pad  Browse      B  Back") : TEXT("Enter  Drive      Arrows  Browse      Esc  Back")) : C.bOpen ? (P.bPad ? TEXT("A  Pick      Y  Drive      B  Back") : TEXT("Enter  Pick      Space  Drive      Esc  Back")) : (P.bPad ? TEXT("Y  Drive      B  Back") : TEXT("Space  Drive      Esc  Back")), W, H - 72.f);
 }

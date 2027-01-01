@@ -34,14 +34,19 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 
 ## How hard it is
 
-Test drives without anything from the shop:
+Test drives without anything from the shop. The coast road on all three levels is in [road-trip-enemies.md](road-trip-enemies.md): an average driver wins about half of the trips on medium, all on easy and two of 16 on hard. The other routes on medium, 16 trips each:
 
-| Driver | Won | Lasted, half of them longer than | Out before 8:30 |
-|---|---|---|---|
-| average | 10 of 48 | 14 minutes | 16 of 48 |
-| good | 12 of 48 | 17 minutes | 4 of 48 |
+| Route | Won |
+|---|---|
+| Red dust | 10 |
+| Snow chains | 10 |
+| Around the world | 9 |
+| Over the moon | 7 |
+| Down the drain | 7 |
+| All at sea | 6, eased a little after this |
+| Last call | 4, eased a little after this |
 
-With so few trips a win rate can still be off by about 12 points. The king's longer fight came after these.
+With so few trips a win rate can still be off by about 12 points.
 
 The computer needs about 42 seconds for a whole trip of 20 minutes with up to a thousand people, drawing not included. So the crowd's own code isn't what makes a late trip slow.
 
