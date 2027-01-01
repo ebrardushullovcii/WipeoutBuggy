@@ -10,7 +10,7 @@ SwanBoat,None,2,BunnyHop,Animals,Duration,0.025,0.75,750,1,Trails last longer an
 Dragster,None,4,Slipstream,Speed,DamageAtTopSpeed,0.04,1.2,650,2.1,Hits harder at top speed with every level
 StretchLimo,None,2,Backfire,Party,XpGain,0.012,0.36,850,1,More XP with every level
 SnowCat,None,1,SidewaysSplash,Water,HitSlow,0.008,0.24,700,1,Slows surfers more with every level
-PopcornHarvester,None,3,BatteringRam,Fire,ExplodeChance,0.004,0.12,950,1.2,More surfers pop with every level
+PopcornHarvester,None,1,BatteringRam,Fire,ExplodeChance,0.004,0.12,950,1.2,More surfers pop with every level
 RunawayPiano,None,1,CloseShave,Party,FireRate,0.012,0.36,1050,1,Weapons fire faster with every level
 LostLuggage,None,1,Backfire,Weird,Luck,0.025,0.75,1200,1.5,Luckier with every level
 FlyingSaucer,None,2,FlipBombs,Air,AirDamage,0.05,1.5,1600,1.6,Hits harder in the air with every level
