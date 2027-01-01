@@ -9,6 +9,8 @@
 #include "TripGround.h"
 #include "TripSettings.h"
 #include "TripTables.h"
+#include "TunePanel.h"
+#include "Engine/GameInstance.h"
 
 namespace
 {
@@ -123,8 +125,9 @@ void FTripMeta::TuneCar(ARoadTrip& Trip)
 	if (SumSpeed != 0.f)
 	{
 		for (const TCHAR* K : { TEXT("TopSpeed"), TEXT("BoostSpeed"), TEXT("Acceleration") }) if (float* V = Trip.CarInfo.Stats.Find(K)) *V *= 1.f + SumSpeed;
-		Trip.Buggy->SetTuning([&Trip](UBuggyTuning& T) { Trip.CarInfo.Drive(T); });
 	}
+	const UTunePanel* Panel = Trip.GetGameInstance() ? Trip.GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	Trip.Buggy->SetTuning([&Trip, Panel](UBuggyTuning& T) { Trip.CarInfo.Drive(T); T.SoftGround *= TripSettings::SoftGround; if (Panel) Panel->AddChanges(T); });
 	const float More = FMath::Max(1.f + Sum("MaxHealth") + (Rule("WideLoad") ? .35f : 0.f), .3f); // there is more car to hit
 	Trip.MaxHealth *= More; Trip.Health *= More;
 	MostHealth = Trip.MaxHealth;
