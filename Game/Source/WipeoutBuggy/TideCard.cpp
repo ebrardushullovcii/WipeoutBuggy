@@ -415,7 +415,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			// Who it merges with, as faces. A list of names would be too small to read.
 			const float Each = FMath::Min(46.f,190.f/With.Num());
 			for (int I = 0; I < With.Num(); ++I) P.Standing(Art(With[I]),Pos+FVector2f(200+I*Each,5),{Each-4,43});
-			Fitted(P,FString::Printf(TEXT("%d steps each"),Tide::MergeNeeds),Pos+FVector2f(517,15),517-206-With.Num()*Each,EFont::ExtraBold,21,Cream,EAlign::Right);
+			Fitted(P,FString::Printf(TEXT("%d steps each"),Tide::MergeNeeds),Pos+FVector2f(509,15),509-206-With.Num()*Each,EFont::ExtraBold,21,Cream,EAlign::Right);
 		}
 		M.Add("Fuse",Pos,Box,[this] { Merge(); },true);
 		Down += 62;
