@@ -17,6 +17,7 @@
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
 #include "SafeFile.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -372,10 +373,16 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 	if (!bGuest) Load();
 	Keys = MakeShared<FTuneKeys>(this);
 	FSlateApplication::Get().RegisterInputPreProcessor(Keys);
+	Deactivates = FCoreDelegates::ApplicationWillDeactivateDelegate.AddWeakLambda(this, [this]
+	{
+		Hand = {};
+		if (Panel) { Panel->Held = Panel->Under = {}; Panel->Flow = Panel->FlowNext = 0.f; }
+	});
 }
 
 void UTunePanel::Deinitialize()
 {
+	if (Deactivates.IsValid()) { FCoreDelegates::ApplicationWillDeactivateDelegate.Remove(Deactivates); Deactivates.Reset(); }
 	if (Keys && FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(Keys);
 	if (Ticker.IsValid()) FTSTicker::GetCoreTicker().RemoveTicker(Ticker);
 	Keys.Reset(); Panel.Reset(); Note.Reset(); Frames.Reset(); Pages.Reset();
@@ -988,6 +995,8 @@ void UTunePanel::Say(const FString& What, float Seconds)
 void UTunePanel::Open(bool bOn)
 {
 	if (!bOn && bUnsaved) { bUnsaved = false; Save(); }
+	Hand = {};
+	if (Panel) { Panel->Held = Panel->Under = {}; Panel->Flow = Panel->FlowNext = 0.f; }
 	bOpen = bOn;
 	StopSearch();
 	if (bOn && !ShownPages().Contains(Page)) { Page = ShownPages().Num() ? ShownPages()[0] : 0; Picked = 0; }

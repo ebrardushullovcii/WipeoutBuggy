@@ -50,6 +50,7 @@ void SMenuScreens::TurnSettings(int32 Tab)
 {
 	Tabs = Tab; RowScroll = 0.f;
 	bDragging = false;
+	FingerSlider = NAME_None;
 	Sliders.Reset(); Arrows.Reset();
 	Spots.ForgetButtons();
 	Spots.Focus(NAME_None);
@@ -531,21 +532,24 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 	if (Y < H + 40.f)
 	{
 		bool bNew = false;
-		for (const FSettingRow& R : S.Pages()[2].Rows) if (const int32* Was = SettingsWere.Find(R.Key)) bNew |= *Was != S.Num(R.Key);
+		for (const FSettingRow& R : S.Pages()[2].Rows) if (!FGameSettings::HiddenOnPhone(R.Key)) if (const int32* Was = SettingsWere.Find(R.Key)) bNew |= *Was != S.Num(R.Key);
 		const float Half = (PW - 12.f) * .5f;
-		Button(P, "Undo", bNew ? EPlate::Mustard : EPlate::Off, { X0, Y }, { Half, 96 }, TEXT("Back to how it was"), 31, [this]
+		Button(P, "Undo", bNew ? EPlate::Mustard : EPlate::Off, { X0, Y }, { Half, 96 }, TEXT("Back to how it was"), 31, [this, bNew]
 		{
+			if (!bNew) return;
 			FGameSettings& Options = FGameSettings::Get();
 			// The preset comes last: every single line before it makes the picture the player's own.
-			for (const FSettingRow& R : Options.Pages()[2].Rows) if (const int32* Was = SettingsWere.Find(R.Key); Was && R.Key != "heat") Options.Set(R.Key, *Was, Round->GetWorld());
-			if (const int32* Was = SettingsWere.Find("heat")) Options.Set("heat", *Was, Round->GetWorld());
+			for (const FSettingRow& R : Options.Pages()[2].Rows) if (const int32* Was = SettingsWere.Find(R.Key); Was && R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, *Was, Round->GetWorld(), false);
+			if (const int32* Was = SettingsWere.Find("heat")) Options.Set("heat", *Was, Round->GetWorld(), false);
+			Options.Keep();
 			Sound(TEXT("ui_back"), 2);
 		}, nullptr, true);
 		Button(P, "Reset", EPlate::Cream, { X0 + Half + 12.f, Y }, { Half, 96 }, TEXT("As the game came"), 31, [this]
 		{
 			FGameSettings& Options = FGameSettings::Get();
-			for (const FSettingRow& R : Options.Pages()[2].Rows) if (R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, R.Default, Round->GetWorld());
-			if (const FSettingRow* Heat = Options.Row("heat")) Options.Set("heat", Heat->Default, Round->GetWorld());
+			for (const FSettingRow& R : Options.Pages()[2].Rows) if (R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Options.Set(R.Key, R.Default, Round->GetWorld(), false);
+			if (const FSettingRow* Heat = Options.Row("heat")) Options.Set("heat", Heat->Default, Round->GetWorld(), false);
+			Options.Keep();
 			Sound(TEXT("ui_back"), 2);
 		}, nullptr, true);
 	}

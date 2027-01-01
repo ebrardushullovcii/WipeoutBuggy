@@ -78,6 +78,8 @@ public:
 	float GetThrough() const { return CornSays; }
 	/** Share of the usual gravity that counts in the air on this map. 1 everywhere but on the moon. */
 	float MapGravity() const { return Sim.Place.AirGravity; }
+	/** Seconds that are left to start a flip in this jump. Below 0 it is too late. */
+	float FlipTimeLeft() const { return Sim.LandsIn() - Sim.FlipNeeds(Tuning()); }
 	/** Moves the car, its speed and the camera along with it, without a cut. For coming back in on the other side of the moon. */
 	void Shift(const FVector& By);
 	/** Helps the player steer: this many degrees a second to the right, until it is set again. */

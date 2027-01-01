@@ -2527,7 +2527,7 @@ void SRoundScreens::ConfirmPlace()
 
 void SRoundScreens::ZoomSigns(FPainter& P)
 {
-	if (!Fingers::Used() || CardAlone() || Selling()) return;
+	if (!Fingers::Used() || CardAlone() || bPhoneAll || Selling()) return;
 	constexpr float R = 50.f;
 	const bool bRight = FGameSettings::Get().Num("tleft") != 0; // on the other side of the tick
 	for (const int32 Way : { -1, 1 })

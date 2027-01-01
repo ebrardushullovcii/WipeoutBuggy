@@ -62,20 +62,20 @@ FPainter SMenuScreens::PhonePainter(const FPainter& Screen) const
 
 void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 {
-	if (!Owner.IsValid() || !IsOpen()) { bFinger = false; return; }
+	if (!Owner.IsValid() || !IsOpen()) { bFinger = false; FingerSlider = NAME_None; return; }
 	const float Unit = FMath::Max(Owner->ViewScale(), .01f);
 	if (Type == ETouchType::Began)
 	{
-		bFinger = true; bFingerMoved = false; FingerAt = FingerWas = Pixels; FingerFocus = Spots.Current;
+		bFinger = true; bFingerMoved = false; FingerAt = FingerWas = Pixels; FingerFocus = Spots.Current; FingerSlider = NAME_None;
 		if (Page == EMenu::Result && !bAsking && !ResultReady()) { bFinger = false; return; }
 		MouseMoved(Pixels); // the ring shows what is under the finger
 		bPointing = true;
-		if (Page == EMenu::Settings && !bAsking && ListOf.IsNone())
+		if (Page == EMenu::Settings && !bAsking && ListOf.IsNone() && MouseAt.Y >= 116.f)
 			for (const FSlider& S : Sliders)
 				if (MouseAt.X > S.At.X - 24 && MouseAt.X < S.At.X + S.Size.X + 24 && MouseAt.Y > S.At.Y - 20 && MouseAt.Y < S.At.Y + S.Size.Y + 20)
 				{
-					Spots.Focus(FName(*(TEXT("Row_") + S.Row->Key.ToString())));
-					bDragging = true; MouseMoved(Pixels); return;
+					FingerSlider = S.Row->Key;
+					return;
 				}
 		return;
 	}
@@ -83,10 +83,24 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	if (bDragging)
 	{
 		MouseMoved(Pixels);
-		if (Type == ETouchType::Ended) { bDragging = false; bFinger = false; }
+		if (Type == ETouchType::Ended) { bDragging = false; bFinger = false; FingerSlider = NAME_None; }
 		return;
 	}
-	if (!bFingerMoved && FVector2f::Distance(Pixels, FingerAt) > 26.f * Unit) { bFingerMoved = true; Spots.Focus(FingerFocus); }
+	const FVector2f Way = Pixels - FingerAt;
+	const float Threshold = FingerSlider.IsNone() ? 26.f * Unit : 16.f * Unit;
+	if (!bFingerMoved && Way.Size() > Threshold)
+	{
+		bFingerMoved = true;
+		if (!FingerSlider.IsNone() && FMath::Abs(Way.X) > FMath::Abs(Way.Y) * 1.3f)
+		{
+			Spots.Focus(FName(*(TEXT("Row_") + FingerSlider.ToString())));
+			bDragging = true;
+			MouseMoved(Pixels);
+			return;
+		}
+		FingerSlider = NAME_None;
+		Spots.Focus(FingerFocus);
+	}
 	if (bFingerMoved && !bAsking && ListOf.IsNone())
 	{
 		if (Page == EMenu::Map) MapScroll -= (Pixels.X - FingerWas.X) / (Unit * Fit);
@@ -94,8 +108,16 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	}
 	FingerWas = Pixels;
 	if (Type != ETouchType::Ended) return;
-	bFinger = false;
+	const FName TapSlider = FingerSlider;
+	bFinger = false; FingerSlider = NAME_None;
 	if (bFingerMoved || bGoing || !LeaveTo.IsNone() || bArriving) return;
+	if (!TapSlider.IsNone())
+	{
+		Spots.Focus(FName(*(TEXT("Row_") + TapSlider.ToString())));
+		bDragging = true; MouseMoved(Pixels); bDragging = false;
+		Fingers::Tick();
+		return;
+	}
 	MouseMoved(Pixels);
 	if (Spots.Hover(MouseAt)) Fingers::Tick();
 	Click();

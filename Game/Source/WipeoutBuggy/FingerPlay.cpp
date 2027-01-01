@@ -1,5 +1,5 @@
 // Fingers that play by themselves: -faketouches -FingerPlay=<file>. A mouse is only one finger, and two thumbs have to be tried together.
-// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "set hints 0", "shove 8 0" (m/s to the right and up), "film name 6" (seconds), "lose 0" (the end of a touch gets lost), "away" (another app comes in front), "quit".
+// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "set hints 0", "shove 8 0" (m/s to the right and up), "film name 6" (seconds), "lose 0" (the end of a touch gets lost), "chest" (opens one), "away" (another app comes in front), "quit".
 // Pictures go to Saved/Fingers.
 #include "CoreMinimal.h"
 #if !UE_BUILD_SHIPPING
@@ -15,7 +15,9 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "LootField.h"
 #include "RoundController.h"
+#include "RoundGame.h"
 #include "TouchControls.h"
 #include "Engine/GameInstance.h"
 #include "TunePanel.h"
@@ -82,7 +84,7 @@ namespace
 			{
 				// To compare how it feels to drive within one run.
 				using T = STouchControls;
-				float* const Is = W[1] == TEXT("straight") ? &T::Straightens : W[1] == TEXT("curve") ? &T::SteerCurve : W[1] == TEXT("calm") ? &T::CalmFast : W[1] == TEXT("dead") ? &T::Dead : W[1] == TEXT("spin") ? &T::SpinHelp : W[1] == TEXT("ahead") ? &T::AheadSeconds : nullptr;
+				float* const Is = W[1] == TEXT("straight") ? &T::Straightens : W[1] == TEXT("curve") ? &T::SteerCurve : W[1] == TEXT("calm") ? &T::CalmFast : W[1] == TEXT("dead") ? &T::Dead : W[1] == TEXT("ahead") ? &T::AheadSeconds : nullptr;
 				if (Is) *Is = Num(2);
 				else if (W[1] == TEXT("hints")) T::TellAgain(Num(2) != 0.);
 			}
@@ -99,9 +101,13 @@ namespace
 					PC->ProjectWorldLocationToScreen(Car->GetActorLocation(), Is);
 					Is.X /= FMath::Max(X, 1);
 					Is.Y /= FMath::Max(Y, 1);
-					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels, helped %.2f s, car at %.2f %.2f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels, STouchControls::SpinHelped, Is.X, Is.Y);
+					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels, car at %.2f %.2f, air %.2f, flips %.2f, time for one %.2f, up %.2f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels, Is.X, Is.Y, Car->GetState().AirTime, Car->GetState().AirFlips, Car->FlipTimeLeft(), Car->GetActorUpVector().Z);
 				}
 				Wait = bPicture ? .4f : 0.f;
+			}
+			else if (W[0] == TEXT("chest"))
+			{
+				if (ARoundController* C = Cast<ARoundController>(GEngine->GameViewport->GetWorld()->GetFirstPlayerController())) if (C->GetRound()) C->GetRound()->Loot()->Open();
 			}
 			else if (W[0] == TEXT("lose")) Down.Remove(int32(Num(1))); // its end never arrives
 			else if (W[0] == TEXT("away"))

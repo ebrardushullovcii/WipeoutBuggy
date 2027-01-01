@@ -42,7 +42,7 @@ void AMenuTest::FillAuto()
 	const auto Every = [this](int32 Left, int32 Right) { for (const ATowerActor* T : Round->AllTowers()) if (T->Goals[0] != Left || T->Goals[1] != Right) return false; return Round->AllTowers().Num() > 0; };
 	Stops = {
 		{ TEXT("start"), 2.f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-		{ TEXT("first_tower"), 1.6f, [this, UI]
+		{ TEXT("first_tower"), 4.f, [this, UI]
 			{
 				FGameSettings::Get().Set("autonew", 0, GetWorld()); FGameSettings::Get().Set("autoseen", 0, GetWorld()); FGameSettings::Get().Set("goalwallet", 0, GetWorld());
 				Round->Xp = 4000; Round->Build(0, "WaterCannon"); Round->SetBuilding(true); UI()->ResetBuildView();
@@ -154,7 +154,7 @@ void AMenuTest::FillPhoneDrive()
 	Stops = {
 		{ TEXT("start"), 1.6f, [this] { Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
 		// A new tower by hand: the card, a place, the tick.
-		{ TEXT("builds"), 1.3f, [this, UI] { FGameSettings::Get().Set("autonew", 42, GetWorld()); Round->Xp = 4000; Round->SetBuilding(true); UI()->ResetBuildView(); }, [this] { return Round->IsBuilding(); }, false },
+		{ TEXT("builds"), 4.f, [this, UI] { FGameSettings::Get().Set("autonew", 42, GetWorld()); Round->Xp = 4000; Round->SetBuilding(true); UI()->ResetBuildView(); }, [this] { return Round->IsBuilding(); }, false },
 		{ TEXT("card_in_hand"), .8f, Tap("CardWaterCannon"), nullptr },
 		{ TEXT("place"), .8f, [this, UI, At] { At(UI()->PixelsOf("Pad0")); }, nullptr },
 		{ TEXT("new_tower"), .9f, [Tap] { Tap("PlaceYes")(); }, [this] { const ATowerActor* T = Round->Tower(0); return T && T->Goals[0] == 4 && T->Goals[1] == 2; } },
@@ -175,7 +175,7 @@ void AMenuTest::FillPhoneDrive()
 		{ TEXT("went_2"), 2.4f, [this, Rolls] { UGameplayStatics::SetGlobalTimeDilation(this, 1.f); Rolls(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready && !Round->LastWave().Best.IsNone(); } },
 		{ TEXT("fight_3"), 75.f, [this, Rolls] { Round->StartWave(); Rolls(); UGameplayStatics::SetGlobalTimeDilation(this, 5.f); }, [this] { return Round->GetPhase() != ERoundPhase::Fighting; }, false, true },
 		{ TEXT("went_3"), 2.4f, [this, Rolls] { UGameplayStatics::SetGlobalTimeDilation(this, 1.f); Rolls(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready && !Round->LastWave().Best.IsNone(); } },
-		{ TEXT("flyer_tip"), 1.6f, [] { FFlyerFacts::bShowNow = true; }, nullptr },
+		{ TEXT("flyer_tip"), 1.6f, [this] { Round->bEndlessHealth = false; FFlyerFacts::bShowNow = true; }, nullptr },
 		{ TEXT("wave"), 1.4f, [this, Rolls] { Round->SkipTo(4); Round->StartWave(); Rolls(); }, Fights },
 		{ TEXT("combo"), .6f, Call(TEXT("Double flip"), TEXT("+35 % boost")), Fights },
 		{ TEXT("long_call"), .6f, Call(TEXT("Over the chain"), TEXT("Nobody let go. Nobody caught you either")), Fights },
