@@ -294,7 +294,7 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 {
 	FVector Where = At(S.Pos);
 	const int32 Who = FMath::Clamp(S.Star, 0, Tide::Heroes - 1);
-	const float Big = CarSize * TideCarFit(Who);
+	const float Big = CarSize * FMath::Lerp(1.f, .73f, Down) * TideCarFit(Who); // smaller for whoever sits in it, as the surfers are
 	if (!Shown.Car.IsValid())
 	{
 		Shown.Car = FShownCar::Make(GetWorld(), TideHeroCars[Who], TideHeroNames[Who], FTransform(FRotator(0, Shown.Yaw, 0), Where, FVector(Big)));
@@ -368,6 +368,8 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	// The boost burns behind both rear wheels.
 	if (S.bWheel && S.bBoost && S.Fuel > 0.f && Dt > 0.f) for (const float Left : { -1.f, 1.f })
 		Fx.Puff(Where - Forward * 210.f * Big + Shown.Slope.GetRightVector() * (Left * 45.f * Big) + TideUp * 80. * Big, FMath::FRandRange(20.f, 34.f) * Big, FMath::RandBool() ? FLinearColor(1.f, .42f, .04f) : FLinearColor(.12f, .5f, 1.f), .2f, .8f, .5f, -Forward * 900.f);
+	// Their own colour on the ground under them, so that nobody has to look for a small car among big towers.
+	if (HeroGround > 0.f && Down < .5f) Fx.Disc(FVector(Where.X, Where.Y, Shown.Ground) + TideUp * 60., 270.f * Big, TideHeroColors[Who], HeroGround);
 	if (S.bDrives) Fx.Disc(At(S.Goto) + TideUp * 25., 210.f + 40.f * FMath::Sin(float(Clock) * 9.f), TideHeroColors[Who], .55f);
 }
 
@@ -552,7 +554,7 @@ void ATideCrew::SetRiders(float Dt)
 		{
 			// On the roof, one behind the other.
 			FVector Roof; float RoofYaw = 0.f, RoofPace = 0.f;
-			if (Car(Roof, RoofYaw, RoofPace)) { S.Pos = Roof + TideUp * 250. * CarSize / 2.2 + FRotator(0, RoofYaw, 0).Vector() * (60. * (U.Id % 3) - 60.); S.Yaw = RoofYaw; }
+			if (Car(Roof, RoofYaw, RoofPace)) { S.Pos = Roof + TideUp * 250. * CarSize * FMath::Lerp(1.f, .73f, Down) / 2.2 + FRotator(0, RoofYaw, 0).Vector() * (60. * (U.Id % 3) - 60.); S.Yaw = RoofYaw; }
 		}
 		if (R.bNew) S.Was = S.Pos;
 		S.Road = U.Way; S.Along = Metres; S.Left = (Road.Length - U.Along) * Unit / 100.f;
@@ -1450,7 +1452,8 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);
 	P.Number(TEXT("At the wheel: surfers and effects, compared to from above"), TEXT("%"), "TideWheelSize", 5, 20, 150, 0, [] { return double(WheelSize) * 100.; }, [](double V) { WheelSize = float(V * .01); }).Starts(42);
 	P.Number(TEXT("Loudness of the driver's engine"), TEXT("%"), "TideEngine", 10, 0, 300, 0, [] { return double(EngineLoud * 100.f); }, [](double V) { EngineLoud = float(V * .01); }).Starts(100);
-	P.Number(TEXT("Heroes' cars, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(2.2);
+	P.Number(TEXT("Heroes' cars, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
+	P.Number(TEXT("A hero's own color on the ground"), TEXT("%"), "TideHeroGround", 10, 0, 100, 0, [] { return double(HeroGround) * 100.; }, [](double V) { HeroGround = float(V * .01); }).Starts(50);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
 	P.Number(TEXT("Splashes, sparks and shots, compared to a round"), TEXT("x"), "TideShowSize", .1, .5, 6, 1, [] { return double(ShowSize); }, [](double V) { ShowSize = float(V); }).Starts(2.6);
 	P.Switch(TEXT("Shots in the color of their tower"), "TideTracers", [] { return bTracers; }, [](bool b) { bTracers = b; }).Starts(1);
