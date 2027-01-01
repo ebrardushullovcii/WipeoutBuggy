@@ -1,4 +1,5 @@
 #include "SignKit.h"
+#include "PhoneQuickStart.h"
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
@@ -141,7 +142,7 @@ namespace Sign
 		return L;
 	}
 
-	void LetGo()
+	static void LetGoNow()
 	{
 		for (TPair<FString, FLoaded>& P : Pictures)
 		{
@@ -155,6 +156,18 @@ namespace Sign
 			L.Texture.Reset();
 		}
 		bPreloadedAll = false;
+	}
+
+	void LetGo()
+	{
+		static bool bReleaser = false;
+		if (!bReleaser)
+		{
+			bReleaser = true;
+			FPhoneQuickStart::RegisterMemoryReleaser(&LetGoNow);
+		}
+		if (FPhoneQuickStart::KeepMemory()) return;
+		LetGoNow();
 	}
 
 	void PreloadBasics()

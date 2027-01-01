@@ -3,6 +3,7 @@
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
 #include "PhonePoseCache.h"
+#include "PhoneQuickStart.h"
 #include "PhoneUnseen.h"
 #include "Misc/ConfigCacheIni.h"
 #include "GameSettings.h"
@@ -346,6 +347,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 {
 	ActivePools.Reset();
 	bPoolsBound = false;
+	bArtReady = false;
 	Round = InRound;
 	Map = InMap;
 	ExtraShadowPools.Reset();
@@ -353,15 +355,29 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	LoadClips();
 	Grid.Load(Map->Name, Map->Tank);
 	MeasureRoads();
+	TArray<FString> AllLooks, BossLooks;
+	for (const FKind& K : Kinds) { AllLooks.Append(K.LookNames); if (FGameData::Get().Enemy(K.Name).bBoss) BossLooks.Append(K.LookNames); }
+	FCrowdClothes::Begin(Map->Name, AllLooks, BossLooks);
+	// On phone quick-start, opening onto the Title screen defers blocking crowd loads & ISM pool creation until a round starts,
+	// while kicking off a non-blocking background prewarm so the Title screen appears right away.
+	if (FPhoneQuickStart::DeferTitle() && Round && Round->Mood >= 2)
+	{
+		FRoundArt::PrewarmCrowd(Map->Name);
+		return;
+	}
+	EnsureArtReady();
+}
+
+void ACrowd::EnsureArtReady()
+{
+	if (bArtReady || !Round || !Map) return;
+	bArtReady = true;
 	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
 		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
 		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
-	TArray<FString> AllLooks, BossLooks;
-	for (const FKind& K : Kinds) { AllLooks.Append(K.LookNames); if (FGameData::Get().Enemy(K.Name).bBoss) BossLooks.Append(K.LookNames); }
-	FCrowdClothes::Begin(Map->Name, AllLooks, BossLooks);
 	FRoundArt::FetchCrowd(Map->Name);
 	const bool bOnlyHere = RoundPreload::How == RoundPreload::EHow::Round;
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)
@@ -623,6 +639,7 @@ int32 ACrowd::PickLook(const FSurfer& Me)
 
 FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale)
 {
+	if (!bArtReady) EnsureArtReady();
 	const int32 Slot = Surfers.Num();
 	FSurfer& S = Surfers.AddDefaulted_GetRef();
 	S.Id = NextId++;
@@ -2581,6 +2598,7 @@ void ACrowd::Draw(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);
 	if (FSpeedLab::bNoSurferDraw) return;
 	if (FPhoneUnseen::IsWorldCovered(GetWorld())) return;
+	if (!bArtReady) EnsureArtReady();
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { DrawMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	if (FCrowdFast::bEnabled)

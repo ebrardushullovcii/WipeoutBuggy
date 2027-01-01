@@ -1,4 +1,6 @@
 #include "RoundGame.h"
+#include "FirstLook.h"
+#include "PhoneQuickStart.h"
 #include "PhoneSleep.h"
 #include "PhoneUnseen.h"
 #include "BreakingWaves.h"
@@ -106,6 +108,7 @@ FTowerArt& ARoundGame::TowerVisuals()
 
 void ARoundGame::BeginPlay()
 {
+	const double PrepBegan = FPlatformTime::Seconds();
 	Super::BeginPlay();
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
@@ -168,7 +171,12 @@ void ARoundGame::BeginPlay()
 		It->ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Prim) { if (Prim && Prim->GetGenerateOverlapEvents()) Prim->SetGenerateOverlapEvents(false); });
 	{ const FLoadBook::FStep Its(TEXT("start of the round")); Restart(); }
 	// Otherwise they ask for their models in the first picture.
-	if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons && FRoundArt::IsOpening(GetWorld())) Extra->Prepare(Weapons->Art());
+	const bool bDeferPrep = FPhoneQuickStart::DeferTitle() && Mood >= 2;
+	if (!bDeferPrep)
+	{
+		if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons && FRoundArt::IsOpening(GetWorld())) { Extra->Prepare(Weapons->Art()); bSurprisesPrepared = true; }
+	}
+	FPhoneQuickStart::NoteRoundPrepDone((FPlatformTime::Seconds() - PrepBegan) * 1000.0);
 }
 
 void ARoundGame::TakeCar()
@@ -201,6 +209,13 @@ void ARoundGame::TakeCar()
 
 void ARoundGame::Restart(bool bKeepSeed)
 {
+	const bool bMeasureRestart = Mood < 2 && Serial > 0;
+	if (bMeasureRestart) FPhoneQuickStart::NoteRestartBegin();
+	if (Mood < 2 && Surfers) Surfers->EnsureArtReady();
+	if (Mood < 2 && !bSurprisesPrepared)
+	{
+		if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons) { Extra->Prepare(Weapons->Art()); bSurprisesPrepared = true; }
+	}
 	if (Sounds) Sounds->EndRunAudio();
 	// First, because merged towers still look at their tables when they go.
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
@@ -266,6 +281,8 @@ void ARoundGame::Restart(bool bKeepSeed)
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->ResetState(true); Buggy->BackToStart(); }
 	if (Mood < 2) { Noise2D("RoundStart"); News.Began = GetWorld()->GetRealTimeSeconds(); }
 	FRoundArt::Start(*this);
+	if (Mood < 2 && Buggy && FPhoneQuickStart::FastFirstLook()) FFirstLook::Wear(*Buggy, 12.f);
+	if (bMeasureRestart) FPhoneQuickStart::NoteRestartEnd();
 }
 
 void ARoundGame::ResetTrick()

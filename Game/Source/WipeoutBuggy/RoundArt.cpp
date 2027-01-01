@@ -1,4 +1,5 @@
 #include "RoundArt.h"
+#include "PhoneQuickStart.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
@@ -37,6 +38,57 @@ namespace
 	TArray<FHandle> Mine, Last;
 	/** The surfers of this map. They stay until the next map has its own, which are mostly the same. */
 	FHandle Crowd;
+	/** Per-map resident crowds kept warm across maps on phone until iOS asks to free memory. */
+	TMap<FName, FHandle> ResidentCrowds;
+	FName ActiveCrowdMap = NAME_None;
+	/** Shared round asset handles kept warm across maps on phone until iOS asks to free memory. */
+	TArray<FHandle> Sticky;
+	/** Last fully-loaded round signature so same-map restarts with identical car & towers skip redundant re-asking. */
+	TWeakObjectPtr<UWorld> FastWorld;
+	FName FastMap = NAME_None, FastCar = NAME_None;
+	TArray<FName> FastKinds;
+	bool bQuickReleaserBound = false;
+
+	void EnsureQuickReleaser()
+	{
+		if (bQuickReleaserBound) return;
+		bQuickReleaserBound = true;
+		FPhoneQuickStart::RegisterMemoryReleaser([]
+		{
+			for (auto It = ResidentCrowds.CreateIterator(); It; ++It)
+			{
+				if (It.Key() != ActiveCrowdMap) It.RemoveCurrent();
+			}
+			Sticky.Reset();
+			Last.Reset();
+			FastWorld.Reset();
+		});
+	}
+
+	FHandle RequestCrowdAsync(FName Map)
+	{
+		if (const FHandle* Existing = ResidentCrowds.Find(Map); Existing && Existing->IsValid()) return *Existing;
+		FList List;
+		const TArray<FString>& Names = RoundPreload::NamesIn(TEXT("Crowd"));
+		const TSet<FString> Known(Names);
+		for (const FString& Name : Names)
+		{
+			// Models end with how far away they are for, _0 to _3. The pictures come with them.
+			if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
+			const FString Level = Name.Right(2), Who = Name.LeftChop(2);
+			// Who wears the coast's clothes doesn't need the map's own, and the other way round.
+			if (FCrowdClothes::IsLeftOut(Who) || FCrowdClothes::For(Who) != Who) continue;
+			if (!FRoundArt::IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
+		}
+		if (List.Paths.IsEmpty()) return nullptr;
+		const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority);
+		if (H && FPhoneQuickStart::KeepMemory())
+		{
+			EnsureQuickReleaser();
+			ResidentCrowds.Add(Map, H);
+		}
+		return H;
+	}
 	/** Sounds that are here or coming, those still to ask for, and the exact list for this map. */
 	TArray<FHandle> Heard;
 	TArray<FSoftObjectPath> Unasked, HeardOf;
@@ -267,7 +319,11 @@ namespace
 		}
 		WantShaders();
 		if (!AreHere()) return true;
-		if (Last.Num()) Last.Reset();
+		if (Last.Num())
+		{
+			if (FPhoneQuickStart::KeepMemory()) { EnsureQuickReleaser(); Sticky.Append(MoveTemp(Last)); Last.Reset(); }
+			else Last.Reset();
+		}
 		// While the loading screen is up nobody sees a long picture, and the pools ask for their shaders.
 		const double Until = FPlatformTime::Seconds() + (FShaderPrep::Waits() ? 0.02 : FRoundArt::PoolMs / 1000.0);
 		while (Pools.Num() && FPlatformTime::Seconds() < Until)
@@ -401,28 +457,23 @@ void FRoundArt::Sounds(TArray<FSoftObjectPath>&& Files, int32 First)
 	Unasked.RemoveAt(0, First);
 }
 
+void FRoundArt::PrewarmCrowd(FName Map)
+{
+	if (RoundPreload::How != RoundPreload::EHow::Round || Map.IsNone()) return;
+	if (const FHandle H = RequestCrowdAsync(Map); H && !FPhoneQuickStart::KeepMemory()) Crowd = H;
+}
+
 void FRoundArt::FetchCrowd(FName Map)
 {
 	if (RoundPreload::How != RoundPreload::EHow::Round) return;
-	FList List;
-	const TArray<FString>& Names = RoundPreload::NamesIn(TEXT("Crowd"));
-	const TSet<FString> Known(Names);
-	for (const FString& Name : Names)
+	ActiveCrowdMap = Map;
+	const FHandle H = RequestCrowdAsync(Map);
+	if (H)
 	{
-		// Models end with how far away they are for, _0 to _3. The pictures come with them.
-		if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
-		const FString Level = Name.Right(2), Who = Name.LeftChop(2);
-		// Who wears the coast's clothes doesn't need the map's own, and the other way round.
-		if (FCrowdClothes::IsLeftOut(Who) || FCrowdClothes::For(Who) != Who) continue;
-		if (!IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
-	}
-	if (List.Paths.IsEmpty()) return;
-	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority))
-	{
-		H->WaitUntilComplete();
+		if (!H->HasLoadCompleted()) H->WaitUntilComplete();
 		Crowd = H;
 		// Crowd has a separate handle, so WantShaders never sees these meshes through Mine.
-		if (FShaderPrep::bOn && FShaderPrep::bCrowd)
+		if (FShaderPrep::bOn && (FShaderPrep::bCrowd || FPhoneQuickStart::FastShaders()))
 		{
 			TArray<UObject*> Loaded;
 			H->GetLoadedAssets(Loaded);
@@ -446,8 +497,18 @@ void FRoundArt::Merging(const ARoundGame& Round, FName Merged)
 
 void FRoundArt::Start(ARoundGame& Round)
 {
-	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Told = 0; Last.Reset(); Crowd.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset(); ForgetSounds(); return; }
+	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Told = 0; Last.Reset(); Crowd.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset(); ForgetSounds(); FastWorld.Reset(); return; }
 	if (!Ticking.IsValid()) Ticking = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
+	const bool bDeferBlocking = FPhoneQuickStart::DeferTitle() && Round.Mood >= 2;
+	const FName CarNow = Round.Car() ? Round.Car()->Model().Name : FName("Buggy");
+	if (FPhoneQuickStart::KeepMemory() && !bDeferBlocking
+		&& FastWorld.Get() == Round.GetWorld() && FastMap == Round.MapName() && FastCar == CarNow && FastKinds == Round.TowerKinds()
+		&& Mine.Num() > 0 && AreHere() && Pools.IsEmpty())
+	{
+		bMerges = bOneMerge = bCards = false; NextMergeLook = 0.0;
+		For = &Round; Began = 0.0;
+		return;
+	}
 	// Again on the same level: keep what is here until the new list is complete, because most of it is the same.
 	Last.Append(MoveTemp(Mine)); Mine.Reset(); Told = 0; Pools.Reset(); Sooner.Reset(); Later.Reset();
 	bMerges = bOneMerge = bCards = false; NextMergeLook = 0.0;
@@ -458,7 +519,7 @@ void FRoundArt::Start(ARoundGame& Round)
 	// Reading all the clip tracks on the first merge offer can stall the fight.
 	// Do that during loading for rounds that allow a merge, but leave the actual
 	// meshes to AskOneMerge so we still load only the pair the player builds.
-	if (WaitHow < 2 && (FMerged::bAnyRound || MergedTowers::IsLucky(Round))) FMergedArt::ReadModels();
+	if (!bDeferBlocking && WaitHow < 2 && (FMerged::bAnyRound || MergedTowers::IsLucky(Round))) FMergedArt::ReadModels();
 
 	// First what can be on the screen within seconds: a tower to place, and what it stands on.
 	FList List;
@@ -493,14 +554,25 @@ void FRoundArt::Start(ARoundGame& Round)
 			const FString Name = Piece.ToString();
 			for (const TCHAR* Start : { TEXT("Find_"), TEXT("Gull"), TEXT("Nest"), TEXT("LunchHorn"), TEXT("Springboard") }) if (Name.StartsWith(Start) && Comes(Round, *Art, Piece)) { List.Add(Mesh); break; }
 		});
-	if (List.Paths.Num()) { Ask(List, FStreamableManager::AsyncLoadHighPriority); if (Mine.Num()) Mine.Last()->WaitUntilComplete(); }
+	if (List.Paths.Num()) { Ask(List, FStreamableManager::AsyncLoadHighPriority); if (!bDeferBlocking && Mine.Num()) Mine.Last()->WaitUntilComplete(); }
 	for (FPropArt* Art : Live) AddPieces(Round, *Art, List);
 	for (const TCHAR* Folder : { TEXT("Items"), TEXT("Tricks"), TEXT("Effects"), TEXT("Finds") }) for (const FString& Name : RoundPreload::NamesIn(Folder)) List.Add(FString(TEXT("Art/")) + Folder, Name);
 	Ask(List, FStreamableManager::DefaultAsyncLoadPriority + 1);
 
 	// Last the pictures of the screens.
 	AskScreens([&](const FString& Name) { return !IsNotForRounds(Name, Map) && !IsOtherTowersPicture(Name, Round.TowerKinds()); });
-	if (WaitHow < 2) WaitForAll();
+	if (!bDeferBlocking && WaitHow < 2)
+	{
+		WaitForAll();
+		FastWorld = Round.GetWorld();
+		FastMap = Round.MapName();
+		FastCar = CarNow;
+		FastKinds = Round.TowerKinds();
+	}
+	else
+	{
+		FastWorld.Reset();
+	}
 }
 
 namespace

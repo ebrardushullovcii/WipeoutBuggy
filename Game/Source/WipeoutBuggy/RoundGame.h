@@ -530,6 +530,7 @@ private:
 	FName Difficulty = "Medium";
 	ERoundPhase Phase = ERoundPhase::Ready;
 	bool bBuilding = false, bWrecked = false, bMenu = false, bLooting = false;
+	bool bSurprisesPrepared = false;
 	uint32 BuildVisit = 0;
 	int32 PausedDrawFrames = 0, LastPausedSerial = -1;
 	bool bLastPausedBuilding = false;

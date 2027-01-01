@@ -3,7 +3,7 @@ name: iOS Cool Combined Checks
 
 on:
   push:
-    branches: [ios/cool]
+    branches: [ios/cool, ios/quick-start]
   workflow_dispatch:
     inputs:
       paired:
@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  COOL_SWITCHES: "-LightCpu -PhoneSleep -PhoneUnseen"
+  COOL_SWITCHES: "-LightCpu -PhoneSleep -PhoneUnseen -PhoneQuickStart"
   CODE: |
     /.github/workflows/**
     /.githooks/**
@@ -225,11 +225,11 @@ jobs:
           name: ios-cool-harness
           path: harness
 
-      - name: Strict bit-for-bit exactness check (-PhoneUnseen ON vs PC)
+      - name: Strict bit-for-bit exactness check (-PhoneUnseen -PhoneQuickStart vs PC)
         run: |
           set -o pipefail
           chmod +x harness/build/play
-          python3 harness/ios_unseen_check.py --switches=-PhoneUnseen --out /tmp/ios-exact-unseen | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 harness/ios_unseen_check.py --switches="-PhoneUnseen -PhoneQuickStart" --out /tmp/ios-exact-unseen | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Full-package CPU & counters benchmark (Base PC vs ios/cool)
         if: always()
