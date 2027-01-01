@@ -57,21 +57,37 @@ namespace Tide
 	{
 		// A net of small squares over the board, the closest free one to either end, and a search from the start outwards.
 		constexpr int Cell = 20, W = 96, H = 54;
-		const auto Free = [this](Point P)
+		const auto Dry = [this](Point P)
 		{
 			if (Distance(P,Road.Nodes.back()) < 104) return false;
 			bool bWet = Inland(Map,P) < 14;
 			for (const Pool& X : Islands[Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+18;
 			for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+18) return false;
-			if (bWet && (this->From(P) > 24 || Inland(Map,P) < -110)) return false; // over the bridges and out on the piers is fine
-			const float Room = this->From(P) < 20 ? 6.f : 16.f; // no tower can close a road
-			for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < DriveWide+Room) return false;
-			return true;
+			return !bWet || (Inland(Map,P) >= -110 && this->From(P) <= 24); // over the bridges and out on the piers is fine
 		};
+		const auto Past = [this](Point P)
+		{
+			// No tower can close a road: there the car may pass closer. How far the road is takes long to find out, so only where a tower is that near.
+			float Near = 1e9f;
+			for (const auto& T : Towers) if (T.Star < 0) Near = std::min(Near,Distance(P,T.Pos));
+			return Near >= DriveWide+16 || (Near >= DriveWide+6 && this->From(P) < 20);
+		};
+		const auto Free = [&](Point P) { return Dry(P) && Past(P); };
 		const auto Mid = [](int I) { return Point{ (I%W+.5f)*Cell, (I/W+.5f)*Cell }; };
+		// Where land is only changes with the roads, so the squares are kept until then.
+		thread_local std::vector<float> Known;
+		thread_local std::vector<char> Solid;
+		std::vector<float> Here{ float(Map) };
+		for (const Trail& R : Roads) for (const Point& N : R.Nodes) { Here.push_back(N.X); Here.push_back(N.Y); }
+		if (Here != Known)
+		{
+			Solid.assign(W*H,0);
+			for (int I = 0; I < W*H; ++I) Solid[size_t(I)] = Dry(Mid(I));
+			Known = std::move(Here);
+		}
 		std::vector<char> Open(W*H);
 		int First = -1; float Close = 1e9f;
-		for (int I = 0; I < W*H; ++I) if ((Open[size_t(I)] = Free(Mid(I)))) if (const float D = Distance(Mid(I),From); D < Close) { Close = D; First = I; }
+		for (int I = 0; I < W*H; ++I) if ((Open[size_t(I)] = Solid[size_t(I)] && Past(Mid(I)))) if (const float D = Distance(Mid(I),From); D < Close) { Close = D; First = I; }
 		if (First < 0) return {};
 		std::vector<float> Cost(W*H,1e9f);
 		std::vector<int> Back(W*H,-1);

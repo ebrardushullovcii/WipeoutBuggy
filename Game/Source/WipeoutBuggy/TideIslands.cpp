@@ -157,7 +157,12 @@ namespace Tide
 	float Trail::From(Point Place) const
 	{
 		float D = 1.e6f;
-		for (int I = 1; I < int(Nodes.size()); ++I) D = std::min(D, Segment(Place, Nodes[I-1], Nodes[I]));
+		for (size_t I = 1; I < Nodes.size(); ++I)
+		{
+			D = std::min(D, Segment(Place, Nodes[I-1], Nodes[I]));
+			// Whoever is far from here can't be near the next bit of road either.
+			for (const float Free = Lengths[I] + Distance(Place, Nodes[I]) - D - .1f; I+1 < Nodes.size() && Lengths[I+1] < Free;) ++I;
+		}
 		return D;
 	}
 
