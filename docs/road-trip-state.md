@@ -21,8 +21,8 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 - **Gold.** A weapon at its last level goes on for five more, each with a choice: harder, quicker, wider or one more at a time. All twelve test drives still had something to choose at the end. Without it everything was full after 11 to 16 minutes.
 - **Weapons against bosses** (`data/trip_weapons.csv`). Weapons that roll up, wrap or lead people around did almost nothing to a boss once they had learned that trick: sharks fell from 12,242 to 36 damage a second. With a boss near, those fight the way they did before it. Whatever picks a target gives him half its shots and finds him up to 48 metres ahead.
 - **The Dance floor** did 43 to 63% of all damage in 8 of 12 cars. It hits the crowd for 45% of that now, and the strongest weapon is a different one in most cars.
-- **Between trips.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals. `play builds .. career 4 10` drives four players who start from nothing and take every new route. With today's levels they won 48 of 56 trips, even the very first ones, and had bought out the shop after 10 to 12. With the numbers below they won 22 of 40, and after ten trips 57 to 87 goals and a good part of the shop were left.
-- **Effects near the car** are calmer within 6 metres of it. Nobody has seen that in Unreal yet.
+- **Between trips.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals. `play builds .. career 4 10` drives four players who start from nothing and take every new route. They won 21 of 32 trips, and after eight trips 64 to 85 goals and much of the shop were left.
+- **Effects near the car** are calmer within 6 metres of it. In Unreal pictures from minute 13 the car stays easy to see.
 
 `play builds .. weigh 2` weighs every weapon alone, against a boss and in the crowd. `play builds .. all 2 1320` drives whole trips with different plans.
 
@@ -39,12 +39,7 @@ With so few trips a win rate can still be off by about 12 points. The king's lon
 
 The computer needs about 42 seconds for a whole trip of 20 minutes with up to a thousand people, drawing not included. So the crowd's own code isn't what makes a late trip slow.
 
-With all of that the average driver won 10 of 12 on the coast road on medium, against 5 of 12 before. That was before bosses got the health that fits the car. With the fitted health and the newest lands, he won all 8 of 8 trips in the last measurement: bosses take about 20 to 50 seconds and the king 54 to 98. Medium is too easy for him. Suggested numbers for `data/trip_levels.csv`, each measured over 8 trips on the coast road:
-
-| Level | Crowd | Tough | Hits | Boss | Won |
-| --- | --- | --- | --- | --- | --- |
-| Medium | 1.15 | 1.7 | 1.5 | 1.5 | 4 of 8 without the shop, 7 of 8 with all of it |
-| Hard | 1.25 | 2.4 | 2.1 | 2 | 6 of 8 with all of the shop |
+With all of that the average driver won 10 of 12 on the coast road on medium, against 5 of 12 before. That was before bosses got the health that fits the car. With today's crowd, levels and bosses the average driver, always in the Buggy on the coast road, won 5 of 12 on medium without the shop and 8 of 8 with all of it, and 7 of 8 on hard with all of it. The king lasts about 40 to 100 seconds.
 
 A boss's health follows what the car does to him. Hits for a share of his health chased it up, in one trip from 200 million to 4 trillion. So his health now stays within three times the first fit, and a stunt takes at most 2.5% of it in one hit.
 
