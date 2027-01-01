@@ -57,7 +57,7 @@ namespace Tide
 		std::vector<Strip> Land = {};
 		std::vector<Square> Squares = {};
 	};
-	constexpr int Maps = 12;
+	constexpr int Maps = 13;
 	extern const Island Islands[Maps];
 	/** How far a place is inside the island's shore, negative in the sea. */
 	float Inland(int Map, Point P);

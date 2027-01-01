@@ -3,6 +3,7 @@
 // Everything a match knows lives here. It uses no world time, level, pawn, profile or driving tables.
 // The overhead board and the balance player call the same operations in 1920 by 1080 design pixels.
 #include "TideIslands.h"
+#include "TideEvents.h"
 #include <vector>
 
 namespace Tide
@@ -230,7 +231,7 @@ namespace Tide
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; };
+	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; };
 	/** What happened in this game so far, for the jobs and the last page. */
 	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
@@ -258,6 +259,14 @@ namespace Tide
 		int Play = 0;
 		unsigned Banned = 0;
 		void Begin(int Which, int Difficulty, int Special = 0, unsigned Seed = 77);
+		// TideEvents.cpp: what the island does by itself.
+		Happening Act;
+		/** Whether that wave brings it, the seconds until it starts or -1, and the road that wave gets for it. */
+		bool Stirs(int Number) const;
+		float Until() const;
+		int Chosen(int Number) const;
+		/** Starts it right now. */
+		void Stir();
 		const Twist& Rule() const { return Twists[Play]; }
 		/** The prizes taken so far, one bit each, and the three to pick from right now, or -1. */
 		unsigned Taken = 0;
@@ -350,6 +359,9 @@ namespace Tide
 		int Turn = 0;
 		void Step(float Dt);
 		void Release();
+		bool bActed = false;
+		void Happen(float Dt);
+		float Gust(float Along, int Which) const;
 		void Elbow(float Dt);
 		void Settle(Unit& U, float From, float Dt);
 		void Spawn(int Type, float Along = 0, int Which = -1);

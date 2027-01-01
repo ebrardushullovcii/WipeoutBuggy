@@ -1,0 +1,56 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "TideEvents.h"
+#include "TideIslandShow.generated.h"
+
+class AFxField;
+class ARoundGame;
+class ATideLand;
+class UInstancedStaticMeshComponent;
+struct FTideBoard;
+
+/** What the islands of Tower Defense do by themselves, to be seen and heard: the wave, the ring, the plane, the avalanche. The rules are in TideEvents. */
+UCLASS()
+class ATideIslandShow : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ATideIslandShow();
+	virtual void Tick(float Dt) override;
+	/** What a sign about the next wave should say, or nothing. */
+	static FString Notice(const FTideBoard& B);
+	/** Somebody jumps over the hole there: how high, in cm above the ground on both sides, or 0. */
+	static double Leap(const ATideLand& Land, Tide::Point At);
+
+	// For F1
+	static inline float Big = 1.f;
+	static inline bool bWarns = true;
+
+private:
+	/** One model for this frame. The same key keeps its component, and whatever isn't asked for again disappears. */
+	void Piece(FName Key, const TCHAR* Mesh, const FVector& At, const FRotator& Turn, const FVector& Size);
+	void Piece(FName Key, const TCHAR* Mesh, const FVector& At, const FRotator& Turn, float Size) { Piece(Key, Mesh, At, Turn, FVector(Size)); }
+	FVector Place(Tide::Point P, float Up = 0.f) const;
+	/** Marks where it will happen, before it does. */
+	void Warn(const FTideBoard& B, float Dt);
+	void Play(const FTideBoard& B, float Dt);
+	void Road(const Tide::Trail& Way, float From, float To, const FLinearColor& Color, float Alpha);
+	void Noise(FName Sound, float Volume = 1.f, float Pitch = 1.f);
+	float Any(float A, float B) { return Dice.FRandRange(A, B); }
+
+	struct FPiece { TObjectPtr<UInstancedStaticMeshComponent> Mesh; uint64 Seen = 0; };
+	TMap<FName, FPiece> Pieces;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Kept;
+	TWeakObjectPtr<ARoundGame> Round;
+	AFxField* Fx = nullptr;
+	ATideLand* Land() const;
+	FRandomStream Dice{ 5 };
+	uint64 Frame = 0;
+	float Clock = 0.f, Beat = 0.f, Ferry = 0.f, Castle = 0.f, Dark = 0.f;
+	int32 Number = 0, Told = -1, Alarmed = -1;
+	bool bWas = false, bHeard = false;
+	uint32 Game = 0;
+};

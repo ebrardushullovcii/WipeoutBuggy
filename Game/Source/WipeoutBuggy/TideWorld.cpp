@@ -399,7 +399,10 @@ void ATideWorld::Pass(const FTideBoard& B, float Dt, bool bNew)
 {
 	// In a game that never ends the days come and go.
 	const float Waves = float(FMath::Max(B.Game.Last(), 2));
-	const float Want = B.bSetup ? 0.f : (.5f - .5f * FMath::Cos(PI * FMath::Max(B.Game.Wave - 1, 0) / (Waves - 1.f))) * DayPart;
+	float Want = B.bSetup ? 0.f : (.5f - .5f * FMath::Cos(PI * FMath::Max(B.Game.Wave - 1, 0) / (Waves - 1.f))) * DayPart;
+#if TIDE_LAND
+	Want = FMath::Lerp(ATideLand::Begins(B.bSetup ? B.Island : B.Game.Map), 1.f, Want); // some islands begin in the evening
+#endif
 	if (!bNew && FMath::Abs(Want - Hour) < 1.e-4f) return;
 	Hour = bNew ? Want : FMath::FInterpConstantTo(Hour, Want, Dt, FMath::Max(.04f, FMath::Abs(Want - Hour) * 1.2f));
 #if TIDE_LAND
@@ -417,7 +420,7 @@ void ATideWorld::Shine(bool bNew)
 	const FVector4f Want(SunHigh, SunTurn, SunPart, SkyPart);
 	if (!bNew && Want == Lit) return;
 	Lit = Want;
-	Sun->SetActorRotation(FRotator(FMath::Min((SunHigh > 0 ? -SunHigh : OwnSun.Pitch) - DayPart * 12.f + Hour * 22.f, -8.f), OwnSun.Yaw + SunTurn + Hour * 38.f, 0));
+	Sun->SetActorRotation(FRotator(FMath::Min((SunHigh > 0 ? -SunHigh : OwnSun.Pitch) - DayPart * 12.f + Hour * 31.f, -8.f), OwnSun.Yaw + SunTurn + Hour * 38.f, 0));
 	Sun->GetLightComponent()->SetIntensity(OwnLight.X * SunPart);
 	if (Sky) Sky->GetLightComponent()->SetIntensity(OwnLight.Y * SkyPart);
 }

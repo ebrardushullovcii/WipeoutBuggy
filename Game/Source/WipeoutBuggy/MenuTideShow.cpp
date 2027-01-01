@@ -27,8 +27,8 @@ void AMenuTest::FillTideShow()
 	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
 	const auto Yes = [Board] { return Board() != nullptr; };
 	// -TidePick=merged6+new only takes those pictures.
-	FString Pick; FParse::Value(FCommandLine::Get(), TEXT("TidePick="), Pick);
-	const auto Picked = [Pick](const FString& Name) { TArray<FString> Of; Pick.ParseIntoArray(Of, TEXT("+")); return Of.IsEmpty() || Of.Contains(Name); };
+	FString Only; FParse::Value(FCommandLine::Get(), TEXT("TidePick="), Only);
+	const auto Picked = [Only](const FString& Called) { TArray<FString> Of; Only.ParseIntoArray(Of, TEXT("+")); return Of.IsEmpty() || Of.Contains(Called); };
 	const auto Click = [this](float X, float Y)
 	{
 		return TFunction<void()>([this, X, Y]

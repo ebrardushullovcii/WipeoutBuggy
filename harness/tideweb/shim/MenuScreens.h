@@ -30,6 +30,8 @@ public:
 	struct FBit { FVector2f At, Speed; float Turn, Size, Age; FLinearColor Color; };
 	TArray<FBit> Paper;
 
+	bool AtWheel() const;
+	void Hold(FKey Key, bool bDown);
 	EMenu Current() const { return Page; }
 	void Open(EMenu) {}
 	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false, float Perch = .5f);
