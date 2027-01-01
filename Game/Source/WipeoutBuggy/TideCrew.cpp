@@ -491,7 +491,7 @@ void ATideCrew::SetRiders(float Dt)
 		if (bHitsShow && !R.bNew && U.Health < R.Health - U.Max * .004f && R.Rested <= 0.f)
 		{
 			const float Much = FMath::Clamp((R.Health - U.Health) / FMath::Max(U.Max, 1.f) * 3.f, .35f, 1.f);
-			S.Flash = FMath::Max(S.Flash, Much); R.Hit = FMath::Max(R.Hit, U.Boss() ? Much * .3f : Much);
+			S.Flash = FMath::Max(S.Flash, Much * (U.Boss() ? .35f : .6f)); // somebody is always hitting a boss, and white all over they have no face R.Hit = FMath::Max(R.Hit, U.Boss() ? Much * .3f : Much);
 			R.Rested = U.Boss() ? .3f : .16f; // or whoever stands in a jet of water is white all the time
 			if (Much > .6f && !U.Boss()) AFxStrips::Play(this, FStrip("Spark_Burst", S.Pos + FVector(0, 0, 90.f * S.Size), 1.1f, "Gold"));
 			R.Health = U.Health;

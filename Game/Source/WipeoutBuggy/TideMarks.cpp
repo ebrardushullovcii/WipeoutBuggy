@@ -140,15 +140,15 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	}
 	if (Most < 6) return;
 	// The last step: a gold crown over its head, turning.
-	const float Turn = Clock * 50.f, R = 290.f * (1.f + .6f * Pop);
+	const float Turn = Clock * 50.f, R = 215.f * (1.f + .6f * Pop);
 	const FVector Head(Foot.X, Foot.Y, Top + 230.f + 35.f * FMath::Sin(Clock * 2.2f + S.Id));
-	Pool(TEXT("Cylinder"), TideGold, .25f).Add(FTransform(FRotator(0, Turn, 0), Head, FVector(R * .02f, R * .02f, 1.1f)));
+	Pool(TEXT("Cylinder"), TideGold, .25f).Add(FTransform(FRotator(0, Turn, 0), Head, FVector(R * .02f, R * .02f, .8f)));
 	for (int32 i = 0; i < 6; ++i)
 	{
 		const float A = FMath::DegreesToRadians(Turn + i * 60.f);
-		const FVector Tooth = Head + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (R * .86f) + FVector(0, 0, 150.f);
-		Pool(TEXT("Cone"), TideGold, .25f).Add(FTransform(FQuat::Identity, Tooth, FVector(1.5f, 1.5f, 2.5f)));
-		Pool(TEXT("Sphere"), Color, .2f).Add(FTransform(FQuat::Identity, Tooth + FVector(0, 0, 150.f), FVector(.95f)));
+		const FVector Tooth = Head + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (R * .86f) + FVector(0, 0, 110.f);
+		Pool(TEXT("Cone"), TideGold, .25f).Add(FTransform(FQuat::Identity, Tooth, FVector(1.1f, 1.1f, 1.85f)));
+		Pool(TEXT("Sphere"), Color, .2f).Add(FTransform(FQuat::Identity, Tooth + FVector(0, 0, 110.f), FVector(.7f)));
 	}
 }
 

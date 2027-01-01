@@ -133,6 +133,16 @@ struct FTideSight : FTideEye
 			const float Wide = U.Is(Tide::Large) ? 40 : 28;
 			P.Bar(At - FVector2f(Wide * .5f, 3), { Wide, 6 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
 		}
+		// Where a boss is about to hit, over everything: the circle inside grows until it does.
+		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Plan && U.MarkWide > 0 && U.Health > 0)
+		{
+			const float Share = 1 - FMath::Clamp(U.Wind / FMath::Max(U.WindFull, .1f), 0.f, 1.f);
+			const auto Round = [&](float R) { TArray<FVector2f> Line; for (int I = 0; I <= 48; ++I) { const float A = I * PI / 24; Line.Add(Spot({ U.Mark.X + FMath::Cos(A) * R, U.Mark.Y + FMath::Sin(A) * R }, 40)); } return Line; };
+			const TArray<FVector2f> Edge = Round(U.MarkWide);
+			P.Shape(Edge, Red.CopyWithNewOpacity(.16f));
+			P.Shape(Round(U.MarkWide * Share), Red.CopyWithNewOpacity(.3f));
+			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 10); P.Line(Edge, Red, 6);
+		}
 		// A boss may walk behind tall towers. Their face stays on top of everything, and jumps while a move is coming.
 		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Under <= 0 && U.Health > 0)
 		{

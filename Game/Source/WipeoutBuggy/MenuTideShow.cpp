@@ -131,7 +131,7 @@ void AMenuTest::FillTideShow()
 			G.Skip(29); G.Only(Kind, 1); G.Send();
 			const auto Came = [&G] { for (const Tide::Unit& U : G.Pack) if (U.Boss()) return true; return false; };
 			for (int I = 0; I < 200 && !Came(); ++I) G.Advance(.1);
-			for (Tide::Unit& U : G.Pack) if (U.Boss()) { U.Along = U.Far = G.Road.Length * .4f; U.Ashore = true; U.Did = Did; U.Trick = .35f; U.Ring = Did % 2 ? 4 : U.Ring; U.Health = U.Max = 1.e7f; }
+			for (Tide::Unit& U : G.Pack) if (U.Boss()) { U.Along = U.Far = G.Road.Length * .58f; U.Ashore = true; U.Did = Did; U.Trick = .35f; U.Ring = Did % 2 ? 4 : U.Ring; U.Health = U.Max = 1.e7f; }
 			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; // no entrance
 			G.Advance(1.1); // some seconds of waiting are only a few pictures here
 		}); };
