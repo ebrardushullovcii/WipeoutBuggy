@@ -7,6 +7,8 @@
 #include "Serialization/JsonSerializer.h"
 #include "TripCards.h"
 #include "TripRoute.h"
+#include "TripSets.h"
+#include "TripSpecial.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 
@@ -36,12 +38,33 @@ namespace
 			G.Need = FMath::Max(R.Num("Amount"), .01f); G.bTotal = R.Text("Scope") == TEXT("Total");
 			Infos.Add(G);
 		});
+		// The same again for every route, car, set and super weapon, so there is always something left to do for somebody who has seen most of it.
+		struct FEach { FName Name; FString Title; };
+		TMap<FName, TArray<FEach>> Of;
+		const auto Titles = [&Of](FName Key, const TCHAR* File) { TripTables::Read(File, [&, Key](const FDataRow& R) { Of.FindOrAdd(Key).Add({ FName(*R.Cells[0]), R.Text("DisplayName") }); }); };
+		Titles("Routes", TEXT("trip_routes.csv"));
+		Titles("Sets", TEXT("trip_sets.csv"));
+		TripTables::Read(TEXT("trip_cars.csv"), [&Of](const FDataRow& R) { const FName N(*R.Cells[0]); if (const FDataRow* Car = FGameData::Get().Table(TEXT("cars")).Find(N)) Of.FindOrAdd("Cars").Add({ N, Car->Text("DisplayName") }); });
+		for (const FDataRow& R : FGameData::Get().Table(TEXT("weapons")).Rows) if (R.Text("Kind") == TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(FName(*R.Cells[0]))) Of.FindOrAdd("Supers").Add({ FName(*R.Cells[0]), R.Text("DisplayName") });
+		TripTables::Read(TEXT("trip_awards.csv"), [&Of](const FDataRow& R)
+		{
+			if (const TArray<FEach>* Each = Of.Find(R.Name("For"))) for (const FEach& E : *Each)
+			{
+				const auto Fill = [&E](const FString& S) { return S.Replace(TEXT("{N}"), *E.Name.ToString()).Replace(TEXT("{T}"), *E.Title); };
+				FTripGoalInfo G;
+				G.Count = FName(*Fill(R.Text("Count"))); G.Name = G.Count; G.Kind = R.Name("OpensKind"); G.Opens = FName(*Fill(R.Text("Opens")));
+				G.Title = Fill(R.Text("DisplayName")); G.What = Fill(R.Text("What"));
+				G.Need = FMath::Max(R.Num("Amount"), .01f); G.bTotal = R.Text("Scope") == TEXT("Total");
+				Infos.Add(G);
+			}
+		});
 		bInfos = Infos.Num() > 0;
 		return Infos;
 	}
 
 	FString TitleOf(FName Kind, FName Name)
 	{
+		if (Kind == "Badge") { const FTripSet* Set = FTripSets::Find(Name); return Set ? Set->Title : Name.ToString(); }
 		if (Kind == "Car" || Kind == "Driver")
 		{
 			const FDataRow* R = FGameData::Get().Table(Kind == "Car" ? TEXT("cars") : TEXT("drivers")).Find(Name);
@@ -56,6 +79,7 @@ namespace
 	{
 		if (Kind == "Car") return TEXT("Car");
 		if (Kind == "Driver") return TEXT("Driver");
+		if (Kind == "Badge") return TEXT("Badge");
 		if (const FTripPart* P = TripCards::Find(Name)) return TripCards::KindName(P->Kind);
 		return FGameData::Get().Table(TEXT("weapons")).Find(Name) ? TEXT("Weapon") : TEXT("Effect");
 	}
@@ -89,6 +113,9 @@ namespace
 		return FString::Printf(TEXT("%d:%02d"), S / 60, S % 60);
 	}
 
+	/** What an award pays, as it is written and as a number. */
+	FString Pays(const FTripGoalInfo& G) { return G.Kind == "Money" ? G.Opens.ToString() : FString(); }
+
 	TSharedRef<FJsonObject> Loaded()
 	{
 		FSafeFile File(BookName, FSafeFile::IsTest());
@@ -113,7 +140,7 @@ FString FTripBook::Text() const
 	Put(Root, TEXT("Totals"), Totals); Put(Root, TEXT("Bests"), Bests); Put(Root, TEXT("Done"), Done); Put(Root, TEXT("Tricks"), Tricks);
 	Put(Root, TEXT("CarBest"), CarBest); Put(Root, TEXT("CarWins"), CarWins); Put(Root, TEXT("Bought"), Bought); Put(Root, TEXT("Paid"), Paid);
 	Root->SetNumberField(TEXT("Money"), Purse);
-	Root->SetStringField(TEXT("Car"), PickedCar.ToString()); Root->SetStringField(TEXT("Driver"), PickedDriver.ToString()); Root->SetStringField(TEXT("Weapon"), PickedWeapon.ToString());
+	Root->SetStringField(TEXT("Car"), PickedCar.ToString()); Root->SetStringField(TEXT("Driver"), PickedDriver.ToString()); Root->SetStringField(TEXT("Weapon"), PickedWeapon.ToString()); Root->SetStringField(TEXT("Badge"), PickedBadge.ToString());
 	Root->SetStringField(TEXT("Route"), PickedRoute.ToString()); Root->SetStringField(TEXT("Level"), PickedLevel.ToString());
 	return FSafeFile::MakeText(Root);
 }
@@ -127,7 +154,7 @@ bool FTripBook::Read(const FString& From)
 	Take(Root, TEXT("CarBest"), CarBest); Take(Root, TEXT("CarWins"), CarWins); Take(Root, TEXT("Bought"), Bought); Take(Root, TEXT("Paid"), Paid);
 	double Has = 0.; Root->TryGetNumberField(TEXT("Money"), Has); Purse = FMath::Max(float(Has), 0.f);
 	const auto Name = [&Root](const TCHAR* Field) { FString S; return Root->TryGetStringField(Field, S) ? FName(*S) : FName(); };
-	PickedCar = Name(TEXT("Car")); PickedDriver = Name(TEXT("Driver")); PickedWeapon = Name(TEXT("Weapon")); PickedRoute = Name(TEXT("Route")); PickedLevel = Name(TEXT("Level"));
+	PickedCar = Name(TEXT("Car")); PickedDriver = Name(TEXT("Driver")); PickedWeapon = Name(TEXT("Weapon")); PickedBadge = Name(TEXT("Badge")); PickedRoute = Name(TEXT("Route")); PickedLevel = Name(TEXT("Level"));
 	Added.Reset(); Running.Reset(); New.Reset(); NewRecords.Reset();
 	return true;
 }
@@ -144,7 +171,7 @@ void FTripBook::Save() const
 void FTripBook::Forget()
 {
 	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); Bought.Reset(); Paid.Reset(); Purse = 0.f; New.Reset(); NewRecords.Reset(); Added.Reset();
-	PickedCar = PickedDriver = PickedWeapon = PickedRoute = PickedLevel = NAME_None;
+	PickedCar = PickedDriver = PickedWeapon = PickedBadge = PickedRoute = PickedLevel = NAME_None;
 	Save();
 }
 
@@ -164,7 +191,7 @@ FTripGoal FTripBook::Show(const FTripGoalInfo& G) const
 	Out.Name = G.Name; Out.Title = G.Title; Out.What = G.What; Out.Need = G.Need;
 	Out.bDone = Done.Contains(G.Name); Out.bNew = New.Contains(G.Name);
 	Out.Now = Out.bDone ? G.Need : FMath::Min(NowOf(G), G.Need);
-	Out.Opens = FString::Printf(TEXT("%s: %s"), WordFor(G.Kind, G.Opens), *TitleOf(G.Kind, G.Opens));
+	Out.Opens = G.Kind == "Money" ? Pays(G) + TEXT(" gas money") : FString::Printf(TEXT("%s: %s"), WordFor(G.Kind, G.Opens), *TitleOf(G.Kind, G.Opens));
 	return Out;
 }
 
@@ -177,6 +204,21 @@ TArray<FTripGoal> FTripBook::Goals() const
 		if (A.bDone != B.bDone) return B.bDone;
 		return !A.bDone && A.Now / A.Need > B.Now / B.Need;
 	});
+	return Out;
+}
+
+TArray<FTripGoal> FTripBook::Next(int32 Many) const
+{
+	TArray<FTripGoal> Out;
+	bool bMoney = false;
+	for (const FTripGoal& G : Goals())
+	{
+		if (G.bDone || Out.Num() >= Many) break;
+		// Something new comes before money, so only one of them pays.
+		const FTripGoalInfo* Info = All().FindByPredicate([&G](const FTripGoalInfo& X) { return X.Name == G.Name; });
+		if (Info && Info->Kind == "Money") { if (bMoney) continue; bMoney = true; }
+		Out.Add(G);
+	}
 	return Out;
 }
 
@@ -206,6 +248,7 @@ bool FTripBook::Look(const TMap<FName, float>& Trip, FTripGoal& Out)
 	{
 		if (Done.Contains(G.Name) || NowOf(G) < G.Need) continue;
 		Done.Add(G.Name); New.Add(G.Name);
+		if (G.Kind == "Money") { Purse += FCString::Atof(*Pays(G)); Won += FCString::Atof(*Pays(G)); }
 		Out = Show(G);
 		return true;
 	}
@@ -230,7 +273,7 @@ bool FTripBook::IsOpen(FName Kind, FName Name) const
 
 void FTripBook::Begin()
 {
-	Added.Reset(); Running.Reset(); New.Reset(); NewRecords.Reset();
+	Added.Reset(); Running.Reset(); New.Reset(); NewRecords.Reset(); Won = 0.f;
 }
 
 void FTripBook::Finish(const TMap<FName, float>& Trip, FName Car, FName Driver, bool bWon)
@@ -266,7 +309,8 @@ namespace
 		const FDataRow* R = FGameData::Get().Table(TEXT("drivers")).Find(Driver);
 		const FTripPart* P = TripCards::Find(Souvenir);
 		const FString Bonus = Driver == "Kevin" ? FString(TEXT("Has the bonus of somebody else in every trip")) : Driver == "SirFloats" ? FString(TEXT("Doesn't feel the first hit of a trip")) : R ? R->Text("What") : FString();
-		return Bonus + (P ? TEXT(". Brings along: ") + P->Title : FString());
+		const FString Does = FTripSpecial::Say(Driver);
+		return (Does.IsEmpty() ? FString() : Does + TEXT(". ")) + Bonus + (P ? TEXT(". Brings along: ") + P->Title : FString());
 	}
 }
 
@@ -283,6 +327,7 @@ TArray<FTripChoice> FTripBook::Cars() const
 		C.Name = Name; C.Title = Base->Text("DisplayName");
 		const FName Own = R.Name("Weapon"), Gun = Own == "None" ? Base->Name("StartingWeapon") : Own;
 		C.What = FString::Printf(TEXT("%s. Starts with %s%s and %s"), *R.Text("What"), *TitleOf("Card", Gun).ToLower(), R.Num("Rank") > 1.f ? *FString::Printf(TEXT(" at level %d"), int32(R.Num("Rank"))) : TEXT(""), *TitleOf("Card", R.Name("Stunt")).ToLower());
+		if (const FTripSet* Set = FTripSets::Find(R.Name("Set"))) C.What += TEXT(". Counts as one of ") + Set->Title;
 		C.bPicked = Name == Picked; C.bOpen = IsOpen("Car", Name);
 		if (const FTripGoalInfo* G = C.bOpen ? nullptr : GoalFor("Car", Name)) { C.How = G->What; C.Now = FMath::Min(NowOf(*G), G->Need); C.Need = G->Need; }
 		Out.Add(C);
@@ -326,8 +371,35 @@ TArray<FTripChoice> FTripBook::Weapons() const
 	return Out;
 }
 
+TArray<FTripChoice> FTripBook::Badges() const
+{
+	TArray<FTripChoice> Out;
+	const FName Picked = Badge();
+	FTripChoice None;
+	None.Title = TEXT("No badge"); None.What = TEXT("Carry six cards of one set at once to win its badge"); None.bPicked = Picked.IsNone();
+	Out.Add(None);
+	for (const FTripSet& S : FTripSets::All())
+	{
+		FTripChoice C;
+		C.Name = S.Name; C.Title = S.Title; C.What = FString::Printf(TEXT("Every trip starts with one of this set. With two: %s. With four: %s. With six: %s"), *S.What[0], *S.What[1], *S.What[2]);
+		C.bPicked = S.Name == Picked; C.bOpen = IsOpen("Badge", S.Name);
+		if (const FTripGoalInfo* G = C.bOpen ? nullptr : GoalFor("Badge", S.Name)) { C.How = G->What; C.Now = FMath::Min(NowOf(*G), G->Need); C.Need = G->Need; }
+		Out.Add(C);
+	}
+	return Out;
+}
+
+FName FTripBook::Badge() const { return PickedBadge.IsNone() || PickedBadge == "None" || !IsOpen("Badge", PickedBadge) ? FName() : PickedBadge; }
+
 bool FTripBook::Pick(FName Kind, FName Name)
 {
+	if (Kind == "Badge")
+	{
+		if (!Name.IsNone() && (!FTripSets::Find(Name) || !IsOpen(Kind, Name))) return false;
+		PickedBadge = Name;
+		Save();
+		return true;
+	}
 	if (Kind == "Car" || Kind == "Driver")
 	{
 		if (!FGameData::Get().Table(Kind == "Car" ? TEXT("cars") : TEXT("drivers")).Find(Name) || !IsOpen(Kind, Name)) return false;

@@ -44,6 +44,7 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 	{
 		Film->Act = 0;
 		FParse::Value(Line, TEXT("ShowsOf="), Film->PlacesOf);
+		Film->bLate = FParse::Param(Line, TEXT("ShowsLate"));
 		FTripTips::bOn = false;
 		TripSettings::ShowEvery = 0.f;
 		TripSettings::BossPeriod = 1e6f;
@@ -141,7 +142,7 @@ void FTripFilm::Cards(ARoadTrip& Trip, float Dt)
 void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 {
 	if (bDone) return;
-	if (!Folder.IsEmpty()) { if (Act >= 0) Acts(Trip, Dt); else if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
+	if (!Folder.IsEmpty()) { if (bLate) LateFight(Trip, Dt); else if (Act >= 0) Acts(Trip, Dt); else if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
 	// The film runs on in slow motion and behind the cards, so it has a clock of its own.
 	const float Real = FApp::GetDeltaTime();
 	Sign::FilmTime = Clock += Real;
@@ -200,6 +201,42 @@ void FTripFilm::Places(ARoadTrip& Trip)
 	}
 	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), true, false);
 	if (Warmed > 16) { Warmed = 0; ++Sight; }
+}
+
+void FTripFilm::LateFight(ARoadTrip& Trip, float Dt)
+{
+	Trip.HealCar(Trip.CarMax());
+	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
+	if (ActShots == 0)
+	{
+		ActShots = 1;
+		for (const TCHAR* Weapon : { TEXT("SquirtGun"), TEXT("LightningLink"), TEXT("SharkPack"), TEXT("CoconutMortar"), TEXT("SeagullSwarm"), TEXT("FireTrail") }) Trip.Arms()->Load.Give(Weapon, 5);
+		Trip.Arms()->Refresh();
+		Trip.News.ExactSeconds = Trip.News.RoundSeconds = 780.f;
+		Trip.Rank = 34; Trip.BossCount = 4;
+	}
+	const float Was = ActTime;
+	ActTime += Dt;
+	Driver.Drive(Trip, Dt);
+	bool bSoon = false;
+	const auto Due = [&](float Seconds) { bSoon |= ActTime > Seconds - .6f && ActTime < Seconds + .15f; return Was < Seconds && ActTime >= Seconds; };
+	const auto Shoot = [&](const TCHAR* What) { FScreenshotRequest::RequestScreenshot(Folder / FString(What) + TEXT(".png"), true, false); };
+	const float Calm = ActShots == 2 ? 0.f : 6.f;
+	for (int32 i = 0; i < 3; ++i)
+	{
+		static const TCHAR* const AsIs[] = { TEXT("1-calm"), TEXT("2-calm"), TEXT("3-calm") };
+		static const TCHAR* const Before[] = { TEXT("1-before"), TEXT("2-before"), TEXT("3-before") };
+		if (Due(18.f + i * 5.f)) Shoot(AsIs[i]);
+		if (Due(18.1f + i * 5.f)) ActShots = 2;
+		if (Due(19.1f + i * 5.f)) Shoot(Before[i]);
+		if (Due(19.3f + i * 5.f)) ActShots = 1;
+	}
+	TripSettings::CalmNear = Calm;
+	if (Due(34.f)) { Trip.Meta.Special.Charge = 1.f; Trip.Meta.Special.Press(Trip, Trip.Meta); }
+	if (Due(34.5f)) Shoot(TEXT("4-special-1"));
+	if (Due(35.5f)) Shoot(TEXT("4-special-2"));
+	if (ActTime > 37.f) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; }
+	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
 }
 
 /** Ten seconds of every land until the crowd is there, then its events one after another with the driver going on, and the gates at the end. */

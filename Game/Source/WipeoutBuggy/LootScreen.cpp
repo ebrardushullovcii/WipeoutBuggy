@@ -149,7 +149,7 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 					continue;
 				}
 				const float Shot = Row ? 9.f : float(Clock - Round.Arms()->FiredAt(In[i].Name)), Kick = Shot >= 0.f ? 1.f + .2f * FMath::Exp(-Shot * 9.f) : 1.f, S = Size * Kick;
-				if (!Row && i != Glow && Load.IsEvolved(In[i].Name)) TrickRing(P, Mid, S * .5f);
+				if (!Row && i != Glow && Load.HasTrick(In[i].Name)) TrickRing(P, Mid, S * .5f);
 				P.Image(Icon(In[i].Name), Mid - FVector2f(S, S) * .5f, { S, S });
 				const FWeaponInfo* Info = Row ? nullptr : Load.Weapon(In[i].Name);
 				const bool bMax = (Info && Info->bSuper) || In[i].Level >= (Row ? MostEffect : MostWeapon);
@@ -192,7 +192,7 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 			}
 			// A slot jumps when its weapon fires.
 			const float Shot = Row ? 9.f : float(Clock - Round.Arms()->FiredAt(In[i].Name)), Kick = Shot >= 0.f ? 1.f + .2f * FMath::Exp(-Shot * 9.f) : 1.f, S = Size * Kick;
-			if (!Row && i != Glow && Load.IsEvolved(In[i].Name)) TrickRing(P, Mid, S * .5f);
+			if (!Row && i != Glow && Load.HasTrick(In[i].Name)) TrickRing(P, Mid, S * .5f);
 			P.Image(Icon(In[i].Name), Mid - FVector2f(S, S) * .5f, { S, S });
 			const FWeaponInfo* Info = Row ? nullptr : Load.Weapon(In[i].Name);
 			const bool bMax = (Info && Info->bSuper) || In[i].Level >= (Row ? MostEffect : MostWeapon);
@@ -708,7 +708,7 @@ void FLootScreen::AskCard(const FPainter& P, const ARoundGame& Round, FName Supe
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector2f Mid(Px + Cell * .5f, At.Y + 84.f);
-		if (Load.IsEvolved(Parts[i])) TrickRing(P, Mid, Cell * .5f);
+		if (Load.HasTrick(Parts[i])) TrickRing(P, Mid, Cell * .5f);
 		P.Image(Icon(Parts[i]), Mid - FVector2f(Cell, Cell) * .5f, { Cell, Cell });
 		if (i < 2) P.Text(TEXT("+"), { Px + Cell + Gap * .5f, At.Y + 58 }, EFont::Black, 36, Cream, EAlign::Center);
 		Px += Cell + Gap;

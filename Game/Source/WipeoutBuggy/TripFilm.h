@@ -63,5 +63,8 @@ private:
 	int32 Act = INDEX_NONE, ActShots = 0;
 	float ActTime = 0.f;
 	void Acts(ARoadTrip& Trip, float Dt);
+	/** -ShowsLate: minute 13 with six weapons in a crowd instead, with calm effects around the car, without, and after the driver's special. */
+	bool bLate = false;
+	void LateFight(ARoadTrip& Trip, float Dt);
 	void Places(ARoadTrip& Trip);
 };

@@ -57,7 +57,7 @@ void ARoadTrip::Choose(int32 Index)
 			TGuardValue<bool> NoSticker(bSetup, false);
 			Chests->Answer(Super);
 		}
-		if (!Super.IsNone()) { Meta.Count("Merges", 1.f); Merged = Super; }
+		if (!Super.IsNone()) { Meta.Count("Merges", 1.f); Meta.Best(FName(*(TEXT("Super@") + Super.ToString())), 1.f); Meta.Merged(*this, Super); Merged = Super; }
 		Noise2D(Super.IsNone() ? "LootChoose" : "LootMerge");
 		const TFunction<int32(const TArray<FTripCard>&)> Decide = MoveTemp(Meta.Decide);
 		Meta.Decide = nullptr;
@@ -80,6 +80,8 @@ void ARoadTrip::Choose(int32 Index)
 bool ARoadTrip::Press(const FKey& Key)
 {
 	if (!Chests || bStopping) return false;
+	// The driver's special is on the key that throws things in a round.
+	if (!Pages.WantsMouse(*this) && TripSettings::bSpecials && FGameSettings::Get().Uses(EAct::Item1, Key)) { if (!Meta.Special.Press(*this, Meta) && Meta.Special.Left <= 0.f) Noise2D("TrickNo"); return true; }
 	if (Key == EKeys::LeftMouseButton) { if (!Pages.WantsMouse(*this)) return false; Pages.Click(*this); return true; }
 	if (Pages.IsOpen()) return Pages.Press(*this, Key);
 	const bool bBack = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right;
@@ -94,7 +96,7 @@ bool ARoadTrip::Press(const FKey& Key)
 		else if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { SelectedCard = (SelectedCard + 1) % Count; Noise2D("Click"); }
 		else if (Key == EKeys::P || Key == EKeys::Gamepad_LeftShoulder)
 		{
-			if (Meta.About() == ETripPick::Level && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::TuneUp && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::Souvenir)
+			if (Meta.About() == ETripPick::Level && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::TuneUp && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::Souvenir && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::Gold)
 			{
 				const FName Name = Meta.Cards(*this)[SelectedCard].Name;
 				Pocket = Name == Pocket ? NAME_None : Name;

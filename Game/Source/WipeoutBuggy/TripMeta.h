@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "TripCards.h"
 #include "TripMoney.h"
+#include "TripSets.h"
+#include "TripSpecial.h"
 #include "TripStunts.h"
 
 class ARoadTrip;
@@ -73,6 +75,24 @@ struct FTripMeta
 	bool UseUp(FName Of);
 	static constexpr int32 StuntPlaces = 3, StuntLevels = 3;
 	FTripStunts Stunts;
+	FTripSets Sets;
+	FTripSpecial Special;
+	/** The set this car counts for from the start. */
+	FName CarSet() const { return SetOfCar; }
+	/** The badge this trip began with. */
+	FName Badge;
+	/** How many gold levels a weapon has. */
+	int32 Gold(FName Weapon) const { return Golds.FindRef(Weapon); }
+	static constexpr int32 GoldLevels = 5;
+	/** Two weapons have become this one. */
+	void Merged(ARoadTrip& Trip, FName Super);
+	/** F1: one more gold level, of this way or any. */
+	void GiveGold(ARoadTrip& Trip, FName Weapon, FName Way = NAME_None);
+	/** Adds everything up again, after a set has changed. */
+	void Refresh(ARoadTrip& Trip) { AddUp(Trip); }
+	float WeaponMore(const ARoadTrip& Trip, const FSurfer& S, FName Weapon) const { return Sets.More(Trip, S, Weapon) * Special.More(Trip, S); }
+	/** How much harder a car built for ramming hits a boss it drives into: 1 without anything, up to about 2.5. */
+	float BossRam() const;
 	FTripMoney Money;
 	int32 MoneyNow() const { return FMath::FloorToInt(Counted.FindRef("Money")); }
 
@@ -93,6 +113,11 @@ private:
 	void OpenChest(ARoadTrip& Trip);
 	FTripCard Card(const ARoadTrip& Trip, const FOffer& O) const;
 	FTripCard Card(const FTripPart& P) const;
+	/** Every weapon that can go on in gold, and one such card. */
+	TArray<FName> CanGold(const ARoadTrip& Trip) const;
+	FTripCard GoldCard(ARoadTrip& Trip, FName Weapon);
+	bool FindGold(ARoadTrip& Trip, FTripCard& To, TConstArrayView<FName> NotThese);
+	void ForTheSet(ARoadTrip& Trip, TConstArrayView<FName> NotThese);
 	bool FindStunt(ARoadTrip& Trip, FTripCard& Out, TConstArrayView<FName> NotThese, bool bOwnedOnly = false);
 	const FTripPart* RandomSouvenir(float Luck, bool bRare);
 	bool Allowed(FName Name) const;
@@ -107,7 +132,8 @@ private:
 	/** Numbers of the running land that some challenge wants, by the plain name: AirSeconds is AirSeconds@Moon. */
 	TMap<FName, FName> Here;
 	int32 HereZone = -1;
-	FName CarStat, PickedGun;
+	FName CarStat, PickedGun, SetOfCar;
+	TMap<FName, int32> Golds;
 	float PerLevel = 0.f, MostOfIt = 0.f, Harder = 0.f, XpWas = 0.f, XpRest = 0.f, NextLook = 0.f, Unhurt = 0.f, HealthWas = 0.f, SizeNow = 1.f;
 	float TopSpeed = -1.f, MostHealth = -1.f, RamDamage = 0.f, RamSlowdown = 1.f, RamTaken = 1.f, SumSpeed = 0.f;
 	int32 RankWas = 0, KillsWas = 0, BossesWas = 0, ChestsWas = 0, StarsWas = 0, ThiefWas = 0;

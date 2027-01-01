@@ -15,7 +15,7 @@ namespace
 	constexpr float Longest = 9.f, Enough = 5.f;
 
 	/** The most urgent one first. Behind these come the stunts, one for each. */
-	const TArray<FName>& Basics() { static const TArray<FName> All = { "Fix", "Chest", "Drive", "Star", "Trick", "Boss" }; return All; }
+	const TArray<FName>& Basics() { static const TArray<FName> All = { "Fix", "Chest", "Drive", "Star", "Trick", "Special", "Boss" }; return All; }
 
 	TArray<FName> All()
 	{
@@ -45,6 +45,7 @@ FTripTips::FLine FTripTips::Make(const ARoadTrip& Trip, FName Tip) const
 		for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows) if (R.Name("Car") == Trip.Trick.CarName()) What = R.Text("TrickWhat");
 		return { FString(TEXT("Your car's trick: ")) + Trip.Trick.Title(), What.IsEmpty() ? What : What + TEXT("."), FString(), EAct::Trick };
 	}
+	if (Tip == "Special") return { FString(TEXT("Your special: ")) + Trip.Meta.Special.Title, Trip.Meta.Special.What + TEXT("."), FString(), EAct::Item1 };
 	return { FString(TEXT("Your stunt: ")) + TripCards::Title(Trip.Arms()->Load, Tip), TripCards::What(Trip.Arms()->Load, Tip) + TEXT("."), FLootScreen::Icon(Tip), KeyOf(Tip) };
 }
 
@@ -55,6 +56,7 @@ bool FTripTips::Helps(const ARoadTrip& Trip, FName Tip)
 	if (Tip == "Fix") return Trip.bNeedsFix && !Trip.StopName.IsEmpty();
 	if (Tip == "Star") return Trip.News.Kills > 0;
 	if (Tip == "Trick") return Time > 30.f && Trip.Trick.Exists() && Trip.Trick.Charge() >= 1.f;
+	if (Tip == "Special") return TripSettings::bSpecials && Trip.Meta.Special.IsReady();
 	if (Tip == "Boss") return Time > 70.f && !Trip.bWonTrip;
 	if (Tip == "Chest") return Trip.Loot()->Chests().ContainsByPredicate([&](const FChest& C) { return C.bLanded && !C.bLeaving && FVector::Dist2D(C.At, Trip.Car()->GetActorLocation()) < 9000.; });
 	return Trip.Meta.Stunt(Tip) > 0;
@@ -65,6 +67,7 @@ bool FTripTips::IsDone(const ARoadTrip& Trip, FName Tip)
 	if (Tip == "Drive") return Trip.News.Kills >= 10;
 	if (Tip == "Star") return Trip.Rank > 2;
 	if (Tip == "Trick") return Trip.Trick.Used > 0;
+	if (Tip == "Special") return Trip.Meta.Special.Used > 0;
 	if (Tip == "Chest") return Trip.Loot()->Opened > 0;
 	if (Tip == "Boss") return false;
 	if (Tip == "Fix") return Trip.bNeedsFix && Trip.StopHeld > 1.f;

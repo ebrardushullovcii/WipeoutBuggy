@@ -50,6 +50,21 @@ int32 FTripStunts::Bang(ARoadTrip& Trip, const FTripMeta& Meta, const FVector& A
 	return N;
 }
 
+int32 FTripStunts::Lane(ARoadTrip& Trip, const FTripMeta& Meta, const FVector2f& From, const FVector2f& Way, float Long, float Wide, float Flat, float Share, FName Of, float Throw) const
+{
+	int32 N = 0;
+	for (FSurfer* S : Trip.Crowd()->Gather(From + Way * Long * .5f, Long * .5f + Wide))
+	{
+		const FVector2f To = S->Flat() - From;
+		const float Ahead = FVector2f::DotProduct(To, Way), Side = To.X * -Way.Y + To.Y * Way.X;
+		if (S->bDead || Ahead < -100.f || Ahead > Long + 100.f || FMath::Abs(Side) > Wide) continue;
+		const FVector2f Out = Way * (Throw * .5f) + FVector2f(-Way.Y, Way.X) * (Side < 0.f ? -Throw : Throw);
+		Hit(Trip, Meta, *S, Flat, Share, Of, FVector(Out.X, Out.Y, Throw * .7f));
+		++N;
+	}
+	return N;
+}
+
 void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 {
 	ABuggyPawn& Car = *Trip.Car();

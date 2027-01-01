@@ -857,7 +857,7 @@ void AArsenal::MoveFire(float Dt)
 	}
 	float Close = 1e9f; FVector Loudest = C;
 	const float FireBase = FMath::Max(FGameData::Get().Weapon("FireTrail", 1).Interval, 0.1f);
-	const float FireRate = FMath::Max(RateNow(), 0.1f);
+	const float FireRate = FMath::Max(RateOf("FireTrail"), 0.1f);
 	for (int32 k = 0; k < Fires.Num(); ++k)
 	{
 		FFire& F = Fires[k];
@@ -1241,7 +1241,7 @@ void AArsenal::MoveBirds(float Dt)
 	while (Birds.Num() > Want) Birds.Pop();
 	while (Birds.Num() < Want) Birds.AddDefaulted();
 	// Once around in a bit over two seconds at base rate; FasterFiring speeds up the orbit and hit cadence without changing base speed across levels.
-	const float Pace = FMath::Clamp(160.f * FMath::Max(RateNow(), 0.1f), 60.f, 600.f);
+	const float Pace = FMath::Clamp(160.f * FMath::Max(RateOf("InflatableFlamingo"), 0.1f), 60.f, 600.f);
 	const double RestFor = FMath::Clamp(192.0 / Pace, 0.12, 1.8);
 	BirdTurn = FMath::Fmod(BirdTurn + Pace * Dt, 360.f);
 	const float Wide = 175.f * (1.f + Load.Power.Area);

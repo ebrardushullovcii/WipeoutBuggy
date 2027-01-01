@@ -64,17 +64,23 @@ public:
 	TArray<FTripChoice> Drivers() const;
 	/** What a trip can start with: the car's own weapon first, then every weapon that has learned its trick in a trip before. */
 	TArray<FTripChoice> Weapons() const;
+	/** One card of a set to start every trip with, won by carrying six of it at once. No badge comes first. */
+	TArray<FTripChoice> Badges() const;
 	/** All challenges, those that are almost done first and those that are done last. */
 	TArray<FTripGoal> Goals() const;
 	TArray<FTripRecord> Records() const;
+	/** The next few that are the closest, for the garage. */
+	TArray<FTripGoal> Next(int32 Many) const;
 	/** What the last trip met, for its end. */
 	TArray<FTripGoal> Fresh() const;
 	/** The one that was closest in the last trip and isn't met yet, for "one more try". False when there is none. */
 	bool Closest(FTripGoal& Out) const;
-	/** Before a trip. Kind is Car, Driver or Weapon. False when it's locked. The weapon None is the car's own. */
+	/** Before a trip. Kind is Car, Driver, Weapon or Badge. False when it's locked. The weapon None is the car's own. */
 	bool Pick(FName Kind, FName Name);
 	FName Car() const;
 	FName Driver() const;
+	/** The set the next trip starts with one card of. */
+	FName Badge() const;
 	/** The journey and how hard it is. */
 	TArray<FTripChoice> Routes() const;
 	FName Route() const;
@@ -90,7 +96,7 @@ public:
 	/** Gas money, picked up on the road. */
 	int32 Money() const { return FMath::FloorToInt(Purse); }
 	/** What the last trip has earned, or the running one so far. */
-	int32 Earned() const { return FMath::FloorToInt(Running.FindRef("Money")); }
+	int32 Earned() const { return FMath::FloorToInt(Running.FindRef("Money") + Won); }
 	/** Small upgrades, the tuning of the picked car, then the cars that aren't there yet. */
 	TArray<FTripWare> Shop() const;
 	bool Buy(FName Key);
@@ -137,6 +143,8 @@ private:
 	/** Levels of what was bought, and what was paid for it. */
 	TMap<FName, float> Bought, Paid;
 	float Purse = 0.f;
+	/** What the awards of this trip have paid. */
+	float Won = 0.f;
 	TSet<FName> NewRecords;
-	FName PickedCar, PickedDriver, PickedWeapon, PickedRoute, PickedLevel;
+	FName PickedCar, PickedDriver, PickedWeapon, PickedBadge, PickedRoute, PickedLevel;
 };

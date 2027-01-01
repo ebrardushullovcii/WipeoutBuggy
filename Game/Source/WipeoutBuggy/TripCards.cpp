@@ -1,4 +1,5 @@
 #include "TripCards.h"
+#include "TripSets.h"
 #include "TripTables.h"
 
 namespace
@@ -54,6 +55,7 @@ const TCHAR* TripCards::KindName(ETripCard Kind)
 	case ETripCard::TuneUp: return TEXT("Tune-up");
 	case ETripCard::Merge: return TEXT("Merge");
 	case ETripCard::Keep: return TEXT("Keep both");
+	case ETripCard::Gold: return TEXT("Gold");
 	}
 	return TEXT("");
 }
@@ -71,8 +73,10 @@ FString TripCards::Title(const FLoadout& Load, FName Name)
 {
 	if (const FWeaponInfo* W = Load.Weapon(Name)) return W->DisplayName;
 	if (const FEffectInfo* E = Load.Effect(Name)) return E->DisplayName;
-	const FTripPart* P = Find(Name);
-	return P ? P->Title : Name.ToString();
+	if (const FTripPart* P = Find(Name)) return P->Title;
+	// What a set did is counted under its name, and the driver's special under that one.
+	if (const FTripSet* S = FTripSets::Find(Name)) return S->Title;
+	return Name == "Special" ? FString(TEXT("Your special")) : Name.ToString();
 }
 
 bool TripCards::NeedsTowers(FName Weapon) { return Weapon == "LightningLink" || Weapon == "StormGrid"; }

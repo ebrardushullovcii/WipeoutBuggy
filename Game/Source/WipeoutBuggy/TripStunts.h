@@ -29,12 +29,16 @@ struct FTripStunts
 	/** How far round the car is on its circle, 0 to 1. */
 	float Circle = 0.f;
 
-private:
-	struct FBomb { FVector At = FVector::ZeroVector; float Left = 0.f; int32 Level = 1; };
-	struct FSpot { FVector2f At = FVector2f::ZeroVector; float Turned = 0.f; };
+	// ---- also for the sets and the driver's special
 	void Hit(ARoadTrip& Trip, const FTripMeta& Meta, FSurfer& S, float Flat, float Share, FName Of, const FVector& Kick = FVector::ZeroVector) const;
 	/** Everybody around a place, thrown outwards. Returns how many. */
 	int32 Bang(ARoadTrip& Trip, const FTripMeta& Meta, const FVector& At, float Metres, float Flat, float Share, FName Of, const FLinearColor& Color, float Throw = 700.f) const;
+	/** Everybody in a lane, thrown to its sides. Long and Wide in cm, Wide to each side. */
+	int32 Lane(ARoadTrip& Trip, const FTripMeta& Meta, const FVector2f& From, const FVector2f& Way, float Long, float Wide, float Flat, float Share, FName Of, float Throw) const;
+
+private:
+	struct FBomb { FVector At = FVector::ZeroVector; float Left = 0.f; int32 Level = 1; };
+	struct FSpot { FVector2f At = FVector2f::ZeroVector; float Turned = 0.f; };
 	void WatchCircle(ARoadTrip& Trip, FTripMeta& Meta, float Dt);
 	void WatchShaves(ARoadTrip& Trip, FTripMeta& Meta, float Dt);
 
