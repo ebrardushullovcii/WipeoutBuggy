@@ -533,7 +533,13 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		for (const FButton& B : Buttons())
 		{
 			if (B.Act != EAct::Boost) continue;
-			if (Opens > 0.f) P.Circle(B.At, B.R + 6.f + 190.f * Opens, Mustard.CopyWithNewOpacity(0.f), 12.f, Mustard.CopyWithNewOpacity(1.f - .6f * Opens));
+			if (Opens > 0.f)
+			{
+				TArray<FVector2f> Rim;
+				for (int32 k = 0; k <= 64; ++k) Rim.Add(B.At + FVector2f(FMath::Cos(k * PI / 32.f), FMath::Sin(k * PI / 32.f)) * (B.R + 6.f + 190.f * Opens));
+				P.Line(Rim, Ink.CopyWithNewOpacity(.8f - .5f * Opens), 20.f * Px);
+				P.Line(Rim, Mustard.CopyWithNewOpacity(1.f - .5f * Opens), 12.f * Px);
+			}
 			else P.Text(TEXT("NOW!"), B.At - FVector2f(0.f, B.R + 104.f), EFont::Sign, 58, Mustard, EAlign::Center, 7.f);
 		}
 	// Down is the brake.
