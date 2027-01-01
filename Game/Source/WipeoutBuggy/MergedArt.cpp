@@ -253,9 +253,17 @@ void FMergedArt::FPool::End(int32 Index)
 			if (FMath::Abs(Data[Idx] - LastData[Idx]) > 0.0005f) { bDataChanged = true; break; }
 		}
 	}
-	if (!bTransformChanged && !bDataChanged && !bHadMotion) return;
+	const bool bSkipPrev = FPhoneCpu::SkipPrevTransforms();
+	if (bSkipPrev && bHasPrev)
+	{
+		bHasPrev = false;
+		Comp->SetHasPerInstancePrevTransforms(false);
+		Comp->PerInstancePrevTransform.Reset();
+		Comp->MarkRenderStateDirty();
+	}
+	if (!bTransformChanged && !bDataChanged && (!bHadMotion || bSkipPrev)) return;
 
-	if (bMoving && !bHasPrev)
+	if (!bSkipPrev && bMoving && !bHasPrev)
 	{
 		bHasPrev = true;
 		Comp->SetHasPerInstancePrevTransforms(true);
@@ -291,7 +299,7 @@ void FMergedArt::FPool::End(int32 Index)
 		Comp->BatchUpdateInstancesTransforms(0, Now, Now, false, false, true);
 		++FSpeedLab::CurPoolsChanged;
 	}
-	bHadMotion = bMoving;
+	bHadMotion = bMoving && !bSkipPrev;
 	Shown = Used;
 	if (bDataChanged) LastData = Data;
 }
@@ -318,7 +326,7 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FName Model, FShown& InSho
 	Comp->bCastContactShadow = false;
 	Comp->bAffectDistanceFieldLighting = false;
 	Comp->bAffectDynamicIndirectLighting = false;
-	if (InPool.bHasPrev) Comp->SetHasPerInstancePrevTransforms(true);
+	if (InPool.bHasPrev && !FPhoneCpu::SkipPrevTransforms()) Comp->SetHasPerInstancePrevTransforms(true);
 	Comp->NumCustomDataFloats = 6;
 	// The graphics card moves the points far away from where the mesh thinks they are.
 	Comp->SetWorldPositionOffsetDisableDistance(0);

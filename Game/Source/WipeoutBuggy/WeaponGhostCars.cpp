@@ -49,6 +49,7 @@ class FGhostAct : public FCarPartAct
 	TArray<FMoment> Trail; // oldest first
 	TArray<FGhost> Ghosts;
 	TMap<FString, FInstancePool> Rims;
+	FInstancePool* RimPool[4] = {};
 	FName Shape, Sheets[3], Exhaust;
 	double Turned[4] = {};
 	FPropMemo Folds[2], Pile[8];
@@ -218,6 +219,10 @@ private:
 			FInstancePool& P = Rims.Add(Path);
 			if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) P.Mesh = FInstancePool::Make(Arms, M, 0, true, true, 8);
 		}
+		for (int32 k = 0; k < 4; ++k)
+		{
+			RimPool[k] = C.WheelMesh[k] ? Rims.Find(FString::Printf(TEXT("%s%s.%s"), C.Folder, C.WheelMesh[k], C.WheelMesh[k])) : nullptr;
+		}
 	}
 
 	void Remember(float Dt, float Keep)
@@ -257,12 +262,12 @@ private:
 	}
 
 	/** Everybody near enough to hear it. Whoever walks below the bridge doesn't. */
-	TArray<FSurfer*> Close(const FVector& P, const FShot& W) const
+	AArsenal::FNearList Close(const FVector& P, const FShot& W) const
 	{
 		const FVector2f At(P.X, P.Y);
 		const float Ground = Floor(At, P.Z);
-		TArray<FSurfer*> Out = Near(At, W.Radius, W);
-		Out.RemoveAll([&](const FSurfer* S) { return (!Crowd().InAir(*S) && FMath::Abs(S->Pos.Z - Ground) > 450.f) || Under(S->Id); }); // ghosts aren't afraid of ghosts
+		AArsenal::FNearList Out = Near(At, W.Radius, W);
+		Out.Arr().RemoveAll([&](const FSurfer* S) { return (!Crowd().InAir(*S) && FMath::Abs(S->Pos.Z - Ground) > 450.f) || Under(S->Id); }); // ghosts aren't afraid of ghosts
 		return Out;
 	}
 
@@ -305,20 +310,20 @@ private:
 			if (W.Damage <= 0.f) return;
 			W.bEvolved = false; // spare sheets are a close-range reward
 		}
-		TArray<FSurfer*> Heard = Near(P, FMath::Min(W.Radius, FMath::Max(Hit.Radius, 145.f)), W);
-		Heard.RemoveAll([&](const FSurfer* S) { return Under(S->Id); });
+		AArsenal::FNearList Heard = Near(P, FMath::Min(W.Radius, FMath::Max(Hit.Radius, 145.f)), W);
+		Heard.Arr().RemoveAll([&](const FSurfer* S) { return Under(S->Id); });
 		if (Heard.IsEmpty()) return;
 		const int32 Limit = bDistant ? 1 : G.Budget;
 		if (Heard.Num() > Limit)
 		{
-			Heard.Sort([&P](const FSurfer& A, const FSurfer& B) { return FVector::DistSquared(A.Pos, P) < FVector::DistSquared(B.Pos, P); });
-			Heard.SetNum(Limit);
+			Heard.Arr().Sort([&P](const FSurfer& A, const FSurfer& B) { return FVector::DistSquared(A.Pos, P) < FVector::DistSquared(B.Pos, P); });
+			Heard.Arr().SetNum(Limit, EAllowShrinking::No);
 		}
 		G.Budget = 0;
 		G.Boo = Now();
 		Fx().Puff(P + Skyward(90), 55.f, FLinearColor(.25f, .85f, 1.f), .22f);
 		Say("ghost_boo", P, .45f);
-		HitGroup(i, W, P, Heard, bDistant);
+		HitGroup(i, W, P, Heard.Arr(), bDistant);
 	}
 
 	void Scare(int32 i)
@@ -339,8 +344,8 @@ private:
 			Show("Boo_Word", "Boo_Pop", FTransform(FPropArt::Facing(YawAlong(Car()->CameraPlace().GetLocation() - Word)), Word, FVector(Size)), 0.7f, 0.15f);
 		}
 		Say("ghost_boo", P);
-		TArray<FSurfer*> Heard = Close(P, W);
-		HitGroup(i, W, P, Heard);
+		AArsenal::FNearList Heard = Close(P, W);
+		HitGroup(i, W, P, Heard.Arr());
 	}
 
 	void HitGroup(int32 i, const FShot& W, const FVector& P, TArray<FSurfer*>& Heard, bool bDistant = false)
@@ -394,8 +399,7 @@ private:
 		const bool bKnown = G.RimSeen + 1 >= GFrameCounter;
 		for (int32 k = 0; k < 4; ++k)
 		{
-			if (!C.WheelMesh[k]) continue;
-			FInstancePool* P = Rims.Find(FString::Printf(TEXT("%s%s.%s"), C.Folder, C.WheelMesh[k], C.WheelMesh[k]));
+			FInstancePool* P = RimPool[k];
 			if (!P) continue;
 			// Ahead is +Y here, so a wheel rolls about -X.
 			const FQuat Steer(FVector::UpVector, k < 2 ? FMath::DegreesToRadians(G.Here.Steer) : 0.f), Roll(FVector::BackwardVector, FMath::Fmod(G.Here.Roll[k], 2.0 * PI));
@@ -501,8 +505,8 @@ private:
 		Show("Boo_Ring", "Boo_Pop", FTransform(OnSlope(B.At, B.Yaw), B.At + Skyward(14), FVector(Radius / 400.f)), 0.7f, 0.2f);
 		const FVector Word = B.At + Skyward(270);
 		Show("Boo_Word", "Boo_Pop", FTransform(FPropArt::Facing(YawAlong(Car()->CameraPlace().GetLocation() - Word)), Word, FVector(0.4)), 0.7f, 0.15f);
-		TArray<FSurfer*> List = Close(B.At, B.W);
-		List.RemoveAll([&](const FSurfer* S) { return FVector::Dist2D(S->Pos, B.At) > Radius || B.Scared.Contains(S->Id); });
+		AArsenal::FNearList List = Close(B.At, B.W);
+		List.Arr().RemoveAll([&](const FSurfer* S) { return FVector::Dist2D(S->Pos, B.At) > Radius || B.Scared.Contains(S->Id); });
 		for (const FSurfer* S : List) Spares[k].Scared.Add(S->Id); // before the first hit, which can clear the list
 		const float Damage = B.W.Damage * Tuned(SheetDamage);
 		for (FSurfer* S : List)

@@ -49,8 +49,10 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	C->bReceivesDecals = false;
 	C->bAffectDynamicIndirectLighting = false;
 	C->bAffectDistanceFieldLighting = false;
-	C->SetHasPerInstancePrevTransforms(bPrevTransforms);
-	C->SetTracksPrevTransforms(bPrevTransforms);
+	C->SetWantsPrevTransforms(bPrevTransforms);
+	const bool bUsePrev = bPrevTransforms && !FPhoneCpu::SkipPrevTransforms();
+	C->SetHasPerInstancePrevTransforms(bUsePrev);
+	C->SetTracksPrevTransforms(bUsePrev);
 	C->SetUsingAbsoluteLocation(true);
 	C->SetUsingAbsoluteRotation(true);
 	C->SetUsingAbsoluteScale(true);
@@ -111,6 +113,8 @@ void FInstancePool::EnablePrevTransforms()
 {
 	if (!Mesh) return;
 	if (CachedMesh != Mesh) SyncMesh();
+	if (CachedPooled) CachedPooled->SetWantsPrevTransforms(true);
+	if (FPhoneCpu::SkipPrevTransforms()) return;
 	if (bTrackPrev) return;
 	bTrackPrev = true;
 	if (CachedPooled) CachedPooled->SetTracksPrevTransforms(true);
@@ -124,6 +128,7 @@ void FInstancePool::DisablePrevTransforms()
 {
 	if (!Mesh) return;
 	if (CachedMesh != Mesh) SyncMesh();
+	if (CachedPooled) CachedPooled->SetWantsPrevTransforms(false);
 	if (!bTrackPrev && Mesh->PerInstancePrevTransform.IsEmpty()) return;
 	bTrackPrev = false;
 	if (CachedPooled) CachedPooled->SetTracksPrevTransforms(false);
@@ -210,6 +215,20 @@ void FInstancePool::End()
 {
 	if (!Mesh) return;
 	if (CachedMesh != Mesh) SyncMesh();
+	if (CachedPooled)
+	{
+		const bool bWantPrevNow = CachedPooled->WantsPrevTransforms() && !FPhoneCpu::SkipPrevTransforms();
+		if (bWantPrevNow != bTrackPrev)
+		{
+			bTrackPrev = bWantPrevNow;
+			CachedPooled->SetTracksPrevTransforms(bWantPrevNow);
+			Mesh->SetHasPerInstancePrevTransforms(bWantPrevNow);
+			if (!bWantPrevNow) Mesh->PerInstancePrevTransform.Reset();
+			Mesh->MarkRenderStateDirty();
+			bHasLast = false;
+			bHasProbe = false;
+		}
+	}
 	bEnded = true;
 	const bool bReplayedKept = Thinks.bShown && KeptIn == Thinks.Count && Kept.Num() > 0;
 	bool bAnyGlided = false;

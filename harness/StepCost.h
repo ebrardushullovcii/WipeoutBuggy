@@ -1,9 +1,14 @@
 #pragma once
 #include "FrameCost.h"
 #include "HarnessCounters.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#if !defined(_WIN32)
+#include <dlfcn.h>
+#endif
 #include <string>
+#include <vector>
 #ifdef __APPLE__
 #include <libproc.h>
 #include <unistd.h>
@@ -44,6 +49,8 @@ public:
 		File = std::fopen((Out + ".csv").c_str(), "w");
 		if (!File) { std::perror("HARNESS_STEP_COST"); return; }
 		FHarnessCounters::Reset();
+		const char* TraceA = std::getenv("HARNESS_ALLOC_TOP");
+		FHarnessCounters::bTraceAllocs.store(TraceA && *TraceA == '1', std::memory_order_relaxed);
 #ifdef __APPLE__
 		const char* Unit = "instructions";
 #else
@@ -57,7 +64,7 @@ public:
 		std::fclose(File);
 		if (FILE* P = std::fopen((OutPath + ".parts.json").c_str(), "w"))
 		{
-			std::fprintf(P, "{\"steps\":%d,\"total\":%llu,\"counters\":{\"phys_moves\":%llu,\"phys_col_toggles\":%llu,\"phys_movable_bodies\":%llu,\"inst_batches\":%llu,\"inst_transforms\":%llu,\"inst_prev_transforms\":%llu,\"inst_custom_calls\":%llu,\"inst_custom_floats\":%llu,\"inst_render_dirty\":%llu,\"allocs\":%llu,\"frees\":%llu,\"alloc_bytes\":%llu},\"parts\":{",
+			std::fprintf(P, "{\"steps\":%d,\"total\":%llu,\"counters\":{\"phys_moves\":%llu,\"phys_col_toggles\":%llu,\"phys_movable_bodies\":%llu,\"inst_batches\":%llu,\"inst_transforms\":%llu,\"inst_prev_transforms\":%llu,\"inst_custom_calls\":%llu,\"inst_custom_floats\":%llu,\"inst_render_dirty\":%llu,\"tower_groups\":%llu,\"allocs\":%llu,\"frees\":%llu,\"alloc_bytes\":%llu},\"parts\":{",
 				Steps, (unsigned long long)TotalCost,
 				(unsigned long long)FHarnessCounters::PhysMoves.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::PhysColToggles.load(std::memory_order_relaxed),
@@ -68,6 +75,7 @@ public:
 				(unsigned long long)FHarnessCounters::InstCustomCalls.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::InstCustomFloats.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::InstRenderDirty.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::TowerGroups.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::Allocs.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::Frees.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::AllocBytes.load(std::memory_order_relaxed));
@@ -78,6 +86,31 @@ public:
 			}
 			std::fprintf(P, "}}\n");
 			std::fclose(P);
+		}
+		if (FHarnessCounters::bTraceAllocs.load(std::memory_order_relaxed))
+		{
+			FHarnessCounters::bTraceAllocs.store(false, std::memory_order_relaxed);
+			uintptr_t Base = 0;
+#if !defined(_WIN32)
+			Dl_info Info{};
+			if (dladdr((const void*)&FHarnessCounters::Reset, &Info)) Base = uintptr_t(Info.dli_fbase);
+#endif
+			std::vector<FHarnessCounters::FAllocSite> Top;
+			for (size_t i = 0; i < FHarnessCounters::AllocSiteCap; ++i)
+				if (FHarnessCounters::AllocSites[i].Count > 0) Top.push_back(FHarnessCounters::AllocSites[i]);
+			std::sort(Top.begin(), Top.end(), [](const auto& A, const auto& B) { return A.Count > B.Count; });
+			if (FILE* AF = std::fopen((OutPath + ".allocs.txt").c_str(), "w"))
+			{
+				const size_t Lim = std::min<size_t>(Top.size(), 40);
+				for (size_t i = 0; i < Lim; ++i)
+				{
+					const auto& S = Top[i];
+					auto Rel = [Base](uintptr_t P) -> unsigned long long { return (P > Base && P - Base < (1ULL << 32)) ? (unsigned long long)(P - Base) : 0ULL; };
+					std::fprintf(AF, "%llu %llu 0x%llx 0x%llx 0x%llx\n",
+						(unsigned long long)S.Count, (unsigned long long)S.Bytes, Rel(S.Pc0), Rel(S.Pc1), Rel(S.Pc2));
+				}
+				std::fclose(AF);
+			}
 		}
 	}
 	void Begin()
@@ -100,6 +133,12 @@ public:
 				if (P && !P->Rigid && !P->bDisableCollision && P->Mobility == EComponentMobility::Movable && P->GetCollisionEnabled() != ECollisionEnabled::NoCollision)
 					++Mov;
 			FHarnessCounters::PhysMovableBodies.store(Mov, std::memory_order_relaxed);
+		}
+		if (const FTowerArt* Art = Game.TowerVisualsOrNull())
+		{
+			int32 Parts = 0, Groups = 0;
+			Art->Count(Parts, Groups);
+			FHarnessCounters::TowerGroups.store(uint64_t(Groups), std::memory_order_relaxed);
 		}
 		FFrameCost::NextFrame();
 		const uint64_t Delta = Before && After > Before ? After - Before : 0;

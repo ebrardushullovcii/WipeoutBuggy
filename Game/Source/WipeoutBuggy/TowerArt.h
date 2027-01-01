@@ -120,7 +120,8 @@ private:
 	static constexpr double CellSizeCm = 10000.0;
 	static constexpr double CellHysteresisCm = 1000.0;
 
-	static int32 CellCoord(double InCoordCm) { return bUseCells ? FMath::FloorToInt(InCoordCm / CellSizeCm) : 0; }
+	static bool EffectiveUseCells();
+	static int32 CellCoord(double InCoordCm) { return EffectiveUseCells() ? FMath::FloorToInt(InCoordCm / CellSizeCm) : 0; }
 
 	struct FPoolKey
 	{

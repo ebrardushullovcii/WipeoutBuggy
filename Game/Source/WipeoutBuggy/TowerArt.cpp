@@ -90,6 +90,11 @@ namespace
 		ECVF_Default);
 }
 
+bool FTowerArt::EffectiveUseCells()
+{
+	return bUseCells && !FPhoneCpu::ShareTowerCells();
+}
+
 bool FTowerArt::IsNonShadowTowerFx(const UStaticMesh* InMesh)
 {
 	if (!InMesh) return false;
@@ -255,7 +260,8 @@ int32 FTowerArt::FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCell
 	NewPool.NumLods = NumLods;
 	NewPool.CellX = InCellX;
 	NewPool.CellY = InCellY;
-	NewPool.bThin = NewPool.bHasPrev = bInThin;
+	NewPool.bThin = bInThin;
+	NewPool.bHasPrev = bInThin && !FPhoneCpu::SkipPrevTransforms();
 	PoolMap.Add(Key, PoolIdx);
 	EnsureComponent(NewPool);
 	return PoolIdx;
@@ -516,7 +522,7 @@ void FTowerArt::RebuildPools()
 
 void FTowerArt::EnablePrevTransforms(FPool& InPool)
 {
-	if (InPool.bHasPrev) return;
+	if (InPool.bHasPrev || FPhoneCpu::SkipPrevTransforms()) return;
 	InPool.bHasPrev = true;
 	if (InPool.bShadowCachedStatic)
 	{
@@ -583,7 +589,7 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 		return;
 	}
 
-	if (bUseCells)
+	if (EffectiveUseCells())
 	{
 		const FVector NewPos = InWorldTransform.GetTranslation();
 		const int32 OldPoolIdx = Slot.Pool;
@@ -629,14 +635,12 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 	}
 
 	FPool& Pool = Pools[Slot.Pool];
-	if (bEmitVelocity)
-	{
-		Slot.bEverDynamic = true;
-		if (!Pool.bHasPrev) EnablePrevTransforms(Pool);
-	}
+	const bool bDoVel = bEmitVelocity && !FPhoneCpu::SkipPrevTransforms();
+	if (bEmitVelocity) Slot.bEverDynamic = true;
+	if (bDoVel && !Pool.bHasPrev) EnablePrevTransforms(Pool);
 	if (!Slot.bDirty)
 	{
-		Slot.PrevTf = bEmitVelocity ? Slot.LastTf : InWorldTransform;
+		Slot.PrevTf = bDoVel ? Slot.LastTf : InWorldTransform;
 		Slot.bDirty = true;
 		Pool.DirtySlots.Add(InHandle);
 		if (!Pool.bInDirtyList)
@@ -645,13 +649,13 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 			DirtyPools.Add(Slot.Pool);
 		}
 	}
-	else if (!bEmitVelocity)
+	else if (!bDoVel)
 	{
 		Slot.PrevTf = InWorldTransform;
 	}
 	Slot.LastTf = InWorldTransform;
 	Slot.MovedFrame = GFrameCounter;
-	if (Pool.bHasPrev && bEmitVelocity && !Slot.bSettling)
+	if (Pool.bHasPrev && bDoVel && !Slot.bSettling)
 	{
 		Slot.bSettling = true;
 		Settling.Add(InHandle);
@@ -788,6 +792,13 @@ void FTowerArt::EndFrame()
 		}
 		Pool.DirtySlots.Reset();
 		if (!Comp || FlushItems.IsEmpty()) continue;
+		if (Pool.bHasPrev && FPhoneCpu::SkipPrevTransforms())
+		{
+			Pool.bHasPrev = false;
+			Comp->SetHasPerInstancePrevTransforms(false);
+			Comp->PerInstancePrevTransform.Reset();
+			Comp->MarkRenderStateDirty();
+		}
 		MarkPoolMutated(Pool);
 		if (FlushItems.Num() > 1)
 		{
@@ -857,7 +868,7 @@ void FTowerArt::EndFrame()
 		Settling.RemoveAtSwap(Idx, EAllowShrinking::No);
 	}
 
-	if (bStaticShadow && PendingStaticPools.Num() > 0 && (NowFrame % 15) == 0)
+	if (bStaticShadow && !FPhoneCpu::SkipVsmWork() && PendingStaticPools.Num() > 0 && (NowFrame % 15) == 0)
 	{
 		const double TimeNow = FApp::GetCurrentTime();
 		for (int32 PendingIdx = PendingStaticPools.Num() - 1; PendingIdx >= 0; --PendingIdx)

@@ -1,4 +1,5 @@
 #include "TowerSkin.h"
+#include "PhoneCpu.h"
 #include "TowerFade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -294,7 +295,7 @@ void FTowerSkin::Update(int32 Handle, const FTransform& At, bool bEmitVelocity)
 	FRow& Row = Rows[Index];
 	Touch(Row);
 	Row.Now[Part] = From(At);
-	if (bEmitVelocity) Row.bSettle = true;
+	if (bEmitVelocity && !FPhoneCpu::SkipPrevTransforms()) Row.bSettle = true;
 	else Row.Before[Part] = Row.Now[Part];
 }
 
@@ -362,12 +363,14 @@ void FTowerSkin::EndFrame()
 		for (FShown& S : Meshes) if (UInstancedStaticMeshComponent* Comp = S.bShade ? nullptr : S.Mesh.Get()) Comp->SetCastShadow(S.Lod >= Want);
 		for (int32 Index = 0; Index < Rows.Num(); ++Index) if (Rows[Index].Look) Place(Rows[Index], Index);
 	}
+	const bool bSkipVsm = FPhoneCpu::SkipVsmWork();
+	const bool bSkipPrev = FPhoneCpu::SkipPrevTransforms();
 	int32 Num = 0;
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
 		FRow& Row = Rows[Index];
 		if (!Row.Look) continue;
-		if (ShadowStep >= 0 && (Row.bSend || Row.bStale))
+		if (!bSkipVsm && ShadowStep >= 0 && (Row.bSend || Row.bStale))
 		{
 			Row.bStale = Row.bOther || MovedSince(Row, Row.Lod >= StillFrom);
 			if (Row.bStale)
@@ -382,7 +385,7 @@ void FTowerSkin::EndFrame()
 			}
 		}
 		// It moved in the last frame and stands still in this one.
-		if (Row.bSettle && Row.Touched != GFrameCounter) { Row.Before = Row.Now; Row.bSettle = false; Row.bSend = true; }
+		if (Row.bSettle && Row.Touched != GFrameCounter) { Row.Before = Row.Now; Row.bSettle = false; if (!bSkipPrev) Row.bSend = true; }
 		Num += Row.bSend;
 	}
 	UTexture2D* Tex = Num > 0 ? Picture() : nullptr;
