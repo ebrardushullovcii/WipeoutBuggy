@@ -8,7 +8,6 @@
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
 #include "Misc/Parse.h"
-#include "Templates/Greater.h"
 #include "TunePanel.h"
 #include "UnrealClient.h"
 #if __has_include("Phone.h") // comes with the iPhone build
@@ -60,7 +59,7 @@ namespace Fingers
 		if (ThreeSince < 0.)
 		{
 			// Only three that land together. Two thumbs that play and the hand that holds the phone are three as well, and those must go on driving.
-			TArray<double> When; ThreeDown.GenerateValueArray(When); When.Sort(TGreater<>());
+			TArray<double> When; ThreeDown.GenerateValueArray(When); When.Sort([](double A, double B) { return A > B; });
 			if (Type != ETouchType::Began || When[0] - When[2] > .35) return false;
 		}
 		if (ThreeSince < 0.) { ThreeSince = FPlatformTime::Seconds(); return true; }
