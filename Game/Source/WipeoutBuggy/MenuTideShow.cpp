@@ -99,25 +99,51 @@ void AMenuTest::FillTideShow()
 	if (Part == 4)
 	{
 		// The line-up: every tower new, then in the middle of each path, at both ends, and every merged one, all from the usual camera. One picture each.
-		const auto Row = [Board](int A, int B, bool bMerged) { return TFunction<void()>([Board, A, B, bMerged]
+		// The merged ones are big, so they come seven at a time.
+		const auto Row = [Board](int A, int B, bool bMerged, int First = 0) { return TFunction<void()>([Board, A, B, bMerged, First]
 		{
 			FTideBoard* D = Board();
 			if (!D) return;
 			Tide::Match& G = D->Game;
 			G.Towers.clear(); G.Effects.clear(); G.Pack.clear(); D->Entering = 0; // the camera stays where it is
-			for (int K = 0; K < (bMerged ? Tide::Merges : Tide::Kinds); ++K)
+			for (int K = First; K < (bMerged ? FMath::Min(First + 7, int(Tide::Merges)) : Tide::Kinds); ++K)
 			{
 				Tide::Structure S;
 				S.Id = 9000 + A * 1000 + B * 100 + K + (bMerged ? 50 : 0); S.Type = bMerged ? Tide::Recipes[K].A : K; S.A = A; S.B = B;
 				S.Pos = { 250.f + K % 5 * 240.f, 345.f + K / 5 * 205.f }; S.Wait = 99;
-				if (bMerged) { S.Merge = K; S.Mate.Type = Tide::Recipes[K].B; S.Mate.A = A; S.Mate.B = B; S.Mate.Wait = 99; S.Special = 99; }
+				if (bMerged) { const int N = K - First; S.Pos = N < 4 ? Tide::Point{ 290.f + N * 310.f, 400.f } : Tide::Point{ 400.f + (N - 4) * 330.f, 690.f }; S.Merge = K; S.Mate.Type = Tide::Recipes[K].B; S.Mate.A = A; S.Mate.B = B; S.Mate.Wait = 99; S.Special = 99; }
 				G.Towers.push_back(S);
 			}
 			D->Selected = D->Tool = -1; D->Card = -1;
 		}); };
 		Stops.SetNum(6);
-		const struct { const TCHAR* Name; int A, B; bool bMerged; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged6"), 6, 2, true } };
-		for (const auto& X : Shows) if (Picked(X.Name)) { Stops.Add({ TEXT("put"), 1.f, Row(X.A, X.B, X.bMerged), Yes, false }); Stops.Add({ TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true }); Stops.Add({ X.Name, 1.5f, nullptr, Yes }); }
+		const struct { const TCHAR* Name; int A, B; bool bMerged; int First = 0; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged3b"), 3, 0, true, 7 }, { TEXT("merged6"), 6, 2, true }, { TEXT("merged6b"), 6, 2, true, 7 } };
+		for (const auto& X : Shows) if (Picked(X.Name)) { Stops.Add({ TEXT("put"), 1.f, Row(X.A, X.B, X.bMerged, X.First), Yes, false }); Stops.Add({ TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true }); Stops.Add({ X.Name, 1.5f, nullptr, Yes }); }
+		if (Picked(TEXT("heroes")))
+		{
+			Stops.Add({ TEXT("put"), 1.f, [Board, Row]
+			{
+				Row(0, 0, false)();
+				FTideBoard* D = Board();
+				if (!D) return;
+				auto& All = D->Game.Towers;
+				All.resize(Tide::Heroes);
+				for (int K = 0; K < Tide::Heroes; ++K) { All[K].Type = Tide::Kinds; All[K].Star = All[K].Role = K; All[K].Level = 9; All[K].Id = 9900 + K; }
+			}, Yes, false });
+			Stops.Add({ TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true });
+			Stops.Add({ TEXT("heroes"), 1.5f, nullptr, Yes });
+		}
+		// The card of every tower, and the pages of the book about everybody who flies and who hits them. Only when asked for.
+		if (Only.Contains(TEXT("cards"))) for (int K = 0; K < Tide::Kinds; ++K)
+		{
+			Stops.Add({ TEXT("open"), 1.5f, [Board, Row, K] { Row(K % 2 ? 3 : 0, 0, false)(); if (FTideBoard* D = Board()) D->Selected = K; }, Yes, false }); // its pictures load
+			Stops.Add({ FString::Printf(TEXT("card%d"), K), .5f, nullptr, Yes });
+		}
+		if (Only.Contains(TEXT("pages"))) for (const FIntPoint Leaf : { FIntPoint(0, 3), FIntPoint(1, Tide::Zap), FIntPoint(1, Tide::Light), FIntPoint(1, Tide::Bank) })
+		{
+			Stops.Add({ TEXT("open"), 1.5f, [Board, Leaf] { if (FTideBoard* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = Leaf.X; D->Entry = Leaf.Y; } }, Yes, false });
+			Stops.Add({ FString::Printf(TEXT("page%d_%d"), Leaf.X, Leaf.Y), .5f, nullptr, Yes });
+		}
 	}
 	else if (Part == 5)
 	{
