@@ -102,6 +102,25 @@ FVector2f FTripFoes::Opening(ARoadTrip& Trip, float Least, float Most) const
 	return Best;
 }
 
+int32 FTripFoes::FrontNow(const ARoadTrip& Trip) const { return FMath::RoundToInt((TripSettings::Front + TripSettings::FrontGrows * Trip.Heat()) * (Trip.BossId ? .3f : 1.f)); }
+
+bool FTripFoes::StepBack(ARoadTrip& Trip, FSurfer& S, float Metres)
+{
+	if (Metres < 8.5f || Metres > 24.f || S.bSwinging || Pressing <= FrontNow(Trip) * 1.35f || !InGroups(S.Info->Name)) return false;
+	const FVector2f Here = Soon(Trip, 0.f), Out = (S.Flat() - Here).GetSafeNormal();
+	FTripGroup* G = Groups.FindByPredicate([&S](const FTripGroup& X) { return X.bGathers && X.Kind == S.Info->Name && X.Free.Num() && FVector2f::Distance(X.At, S.Flat()) < 3000.f; });
+	if (!G)
+	{
+		G = &Found(Trip, S.Info->Name, Here + Out * (TripSettings::GroupHold * 100.f + Trip.Dice.FRandRange(200.f, 900.f)), GroupSize(Trip, S.Info->Name));
+		G->bGathers = true; G->State = ETripGroup::Wait;
+	}
+	const int32 Model = S.Model;
+	Join(Trip, *G, S);
+	S.Model = Model; // nobody changes clothes in plain sight
+	--Pressing;
+	return true;
+}
+
 void FTripFoes::Rejoin(ARoadTrip& Trip, FSurfer& S)
 {
 	// Whoever the car has left behind meets others of his kind, and they turn up ahead together.
@@ -199,7 +218,7 @@ void FTripFoes::MoveGroups(ARoadTrip& Trip, float Dt)
 		if (A.State != ETripGroup::Rush) A.At += Push;
 		if (B.State != ETripGroup::Rush) B.At -= Push;
 	}
-	const int32 Room = FMath::RoundToInt((TripSettings::Front + TripSettings::FrontGrows * Trip.Heat()) * (Trip.BossId ? .3f : 1.f));
+	const int32 Room = FrontNow(Trip);
 	if (Next && !King && Pressing + Rushing < Room && Trip.News.RoundSeconds >= NextRush)
 	{
 		NextRush = Trip.News.RoundSeconds + .35f;

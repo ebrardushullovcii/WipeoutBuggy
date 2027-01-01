@@ -27,7 +27,7 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	const FName Name = Who ? Who->Name : FName("SurfVan");
 	Met.Add(Name);
 	// How long a fight should last is what counts, so all of them start from the same health, whatever they have on the maps.
-	const float Minute = Trip.Heat(), Wants = 1700.f * FMath::Pow(1.82f, FMath::Max(0.f, Minute - 2.4f)) * (Who ? Who->Health : 1.f) * TripSettings::BossTough * Trip.Journey.Level.Boss;
+	const float Minute = Trip.Heat(), Wants = 400000.f * FMath::Pow(1.43f, FMath::Max(0.f, Minute - 2.4f)) * (Who ? Who->Health : 1.f) * TripSettings::BossTough * Trip.Journey.Level.Boss;
 	FSurfer& S = Trip.Send(Name, Trip.Ahead(Metres), Wants / FGameData::Get().Enemy(Name).Health);
 	if (Who) S.Size *= Who->Size; // seen from a car next to him, and not from across a map
 	FTripBoss& B = Alive.AddDefaulted_GetRef();
@@ -74,6 +74,7 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		// The car outran him, so he lands in front of it, where the player can see him.
 		const float Flight = 1.5f * TripSettings::Warning;
 		B.Aim = Soon(Trip, Flight) + (Soon(Trip, 1.f) - Here).GetSafeNormal() * 3600.f;
+		if (B.Court > 0.f) B.Aim = B.Middle + (B.Aim - B.Middle).GetClampedToMaxSize(B.Court - 500.f);
 		B.Way = S.Flat();
 		B.Behind = 0.f;
 		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 420.f, 1.5f, 9.f, By, S.Id).Kick = 700.f;
@@ -154,6 +155,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	{
 		if ((FVector2f::DotProduct(To, Ahead) > 0.f || Far > 45.f) && Far > 6.f) { StartMove(Trip, S, B, "Leap"); B.bOpensNext = true; }
 		else Opens(Trip, S, B);
+		B.bAgain = true;
 	};
 	if (B.Act.IsNone())
 	{
@@ -187,7 +189,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		if (Stands(B.Act)) Walk(Trip, S, Way, 0.f, Dt);
 		else if (B.Act != "Donuts") Escort();
 		// A show without anybody in front of it ends early: he comes after the car instead.
-		const bool bAlone = Stands(B.Act) && B.Behind > 1.2f && Far > 30.f;
+		const bool bAlone = Stands(B.Act) && B.Behind > 1.f && Far > 18.f;
 		if (bAlone) Dangers.RemoveAll([Id](const FTripDanger& D) { return D.Owner == Id; });
 		if (Pattern(Trip, S, B, Dt) || bAlone) { Done(); OpenUp(); }
 	}

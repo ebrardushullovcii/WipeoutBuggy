@@ -107,6 +107,7 @@ struct FTripMeta
 	TArray<FString> Taken;
 
 private:
+	friend struct FTripSave;
 	void AddUp(ARoadTrip& Trip);
 	void TuneCar(ARoadTrip& Trip);
 	void DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese);

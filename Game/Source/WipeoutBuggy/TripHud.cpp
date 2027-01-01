@@ -19,7 +19,18 @@
 
 using namespace Sign;
 
-namespace { float FitSign(const FString& Text, EFont Face, float Px, float Width) { return FMath::Min(Px, Px * Width / FMath::Max(1.f, Measure(Text, Font(Face, Px)).X)); } }
+namespace
+{
+	/** The special is on the mouse like a round's throws, and its keyboard key is only for whoever has changed that. */
+	FKeyName KeyFor(EAct Act)
+	{
+		const FKeyName Key = FGameSettings::Get().Hint(Act);
+		const FKey Mouse = FGameSettings::Get().KeyOf(Act, FGameSettings::Mouse);
+		return Mouse == EKeys::LeftMouseButton ? FKeyName{ TEXT("Click"), Key.Pad } : Mouse == EKeys::RightMouseButton ? FKeyName{ TEXT("Right click"), Key.Pad } : Key;
+	}
+
+	float FitSign(const FString& Text, EFont Face, float Px, float Width) { return FMath::Min(Px, Px * Width / FMath::Max(1.f, Measure(Text, Font(Face, Px)).X)); }
+}
 
 namespace
 {
@@ -161,11 +172,13 @@ private:
 
 		S.MoreArrows.Reset();
 		if (const FSurfer* Thief = R.Crowd()->Find(R.HuntId)) S.MoreArrows.Add({ { 100, Thief->Id }, Thief->Pos, 100.f, 220.f, TEXT("edge-warn"), TEXT("chest"), TEXT("Thief"), 1 });
-		for (int32 i = 0; i < R.Journey.Exits.Num(); ++i)
+		// A plate that is on the screen needs no arrow on top of it.
+		const auto HasPlate = [&S](const FVector& At) { FVector2f On; return S.Project(At, On) && On.X >= 0.f && On.X <= S.W && On.Y <= S.H; };
+		for (int32 i = 0; i < R.Journey.Exits.Num(); ++i) if (!HasPlate(R.Journey.Exits[i].At + FVector(0, 0, 1100)))
 			S.MoreArrows.Add({ { 110 + i, R.Journey.Exits[i].Zone }, R.Journey.Exits[i].At, 500.f, 900.f, TEXT("edge-loot"), R.Journey.Exits[i].Perk == ETripPerk::Repair ? TEXT("repair") : TEXT("chest"), TEXT("Exit"), 3 });
 		if (const FTripJobInfo* J = R.Jobs.Info(); J && (R.Jobs.IsOffered() || R.Jobs.IsRunning()))
 			for (int32 i = 0; i < R.Jobs.Places.Num() && (i == 0 || J->Kind == ETripTask::Collect); ++i)
-				S.MoreArrows.Add({ { 120, i }, R.Jobs.Places[i], 400.f, 700.f, TEXT("edge-loot"), *J->Icon, R.Jobs.IsOffered() ? TEXT("Job") : TEXT("Go"), 2 });
+				if (!R.Jobs.IsOffered() || !HasPlate(R.Jobs.Places[i] + FVector(0, 0, 900))) S.MoreArrows.Add({ { 120, i }, R.Jobs.Places[i], 400.f, 700.f, TEXT("edge-loot"), *J->Icon, R.Jobs.IsOffered() ? TEXT("Job") : TEXT("Go"), 2 });
 		if (!R.Journey.IsOpen() && !R.Jobs.IsRunning() && !R.StopName.IsEmpty() && R.StopHeld <= 0.f && (R.BossId == 0 || R.bNeedsFix))
 		{
 			const float Way = FMath::DegreesToRadians(float(R.Car()->GetActorRotation().Yaw) + R.StopTurn);
@@ -465,7 +478,7 @@ private:
 		Q.Image(FChallenges::Icon(One.Who), C - FVector2f(42, 42) * Hop, FVector2f(84, 84) * Hop);
 		if (bReady)
 		{
-			const FKeyName Key = FGameSettings::Get().Hint(EAct::Item1);
+			const FKeyName Key = KeyFor(EAct::Item1);
 			Q.Key(Key, C + FVector2f(-FPainter::KeyWidth(Key, P.bPad) * .5f, 30.f));
 		}
 		S().Covers(C - FVector2f(60, 60), { 120.f, 130.f });
@@ -502,7 +515,7 @@ private:
 	void Tip(const FPainter& P, const FTripTips::FLine& Line) const
 	{
 		constexpr float Px = 38.f, Most = 720.f;
-		const FKeyName Key = Line.Key == EAct::Count ? FKeyName{ TEXT(""), TEXT("") } : FGameSettings::Get().Hint(Line.Key);
+		const FKeyName Key = Line.Key == EAct::Count ? FKeyName{ TEXT(""), TEXT("") } : KeyFor(Line.Key);
 		const float Kw = *(P.bPad ? Key.Pad : Key.Key) ? FPainter::KeyWidth(Key, P.bPad) + 18.f : 0.f, Iw = Line.Icon.IsEmpty() || !HasPicture(Line.Icon) ? 0.f : 104.f;
 		const float Room = FMath::Min(FMath::Max(Measure(Line.Text, Font(EFont::Bold, Px)).X, Kw + Measure(Line.Title, Font(EFont::Sign, 32)).X) + 4.f, Most);
 		const float High = FMath::Max(84.f + P.Faded(0.f).Wrapped(Line.Text, { 0, 0 }, Room, EFont::Bold, Px), Iw > 0.f ? 136.f : 0.f), Wide = Iw + Room + 60.f;

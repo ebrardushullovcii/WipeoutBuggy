@@ -130,7 +130,7 @@ void FTripFoes::Opens(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	S.StopUntil = Trip.Surfers->Clock() + B.Open; S.StopClip = ESurferClip::Dazed;
 	Trip.Surfers->Wear(S, 2.f, B.Open);
 	if (++Openings <= 3) Trip.Say(S.Info->DisplayName + TEXT(" is worn out   /   Ram him now!"), true);
-	Trip.Noise("VanBreakdown", S.Pos);
+	Trip.Noise("VanWeak", S.Pos);
 }
 
 void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
@@ -138,7 +138,7 @@ void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	ACrowd& C = *Trip.Surfers;
 	ABuggyPawn& Car = *Trip.Buggy;
 	const bool bBoost = Car.GetState().bBoosting;
-	const float Piece = S.MaxHealth * TripSettings::BossRam * (bBoost ? 1.35f : 1.f) / FMath::Max(B.Lasts * .6f, 1.f);
+	const float Piece = S.MaxHealth * TripSettings::BossRam * Trip.Meta.BossRam() * (bBoost ? 1.35f : 1.f) / FMath::Max(B.Lasts * .6f, 1.f);
 	const FVector2f Out = (S.Flat() - Soon(Trip, 0.f)).GetSafeNormal();
 	B.Open = 0.f; ++B.Rams;
 	S.Worn = 1.f; S.WornUntil = 0.; S.StopUntil = C.Clock() + .5; S.StopClip = ESurferClip::Hit;
@@ -174,10 +174,14 @@ void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
 	if (TripSettings::BossLength > 0.f && B.Fought >= B.NextFit)
 	{
 		B.NextFit = B.Fought + 2.5f;
-		const float Rate = FMath::Max(B.Dealt / B.Fought, 1e-4f * B.Born), Wants = TripSettings::BossLength * FMath::Max(B.Lasts * .68f, 1.f);
-		const float Alone = B.Born / Rate, Long = FMath::Clamp(Wants * FMath::Pow(Alone / Wants, .3f), Wants * (B.Lasts > 2.f ? .9f : .7f), Wants * 1.15f);
-		if (B.FitMost <= 0.f) B.FitMost = 3.f * FMath::Max(Rate * Long, S.MaxHealth);
-		const float Full = FMath::Min(FMath::Lerp(S.MaxHealth, Rate * Long, .6f), B.FitMost), Share = S.Health / S.MaxHealth;
+		// What they did in the last moments counts as much as everything before. He gets what it takes for the rest of the fight.
+		const float Now = (B.Dealt - B.DealtAt) / FMath::Max(B.Fought - B.FitAt, .1f);
+		B.Rate = FMath::Max(B.FitAt > 0.f ? FMath::Lerp(B.Rate, Now, .5f) : Now, 1e-4f * B.Born);
+		B.DealtAt = B.Dealt; B.FitAt = B.Fought;
+		const float Wants = TripSettings::BossLength * FMath::Max(B.Lasts * .68f, 1.f), Share = FMath::Max(S.Health / S.MaxHealth, .01f);
+		const float Long = FMath::Clamp(Wants * FMath::Pow(B.Born / B.Rate / Wants, .3f), Wants * (B.Lasts > 2.f ? .9f : .65f), Wants * 1.15f);
+		if (B.FitMost <= 0.f) B.FitMost = 3.f * FMath::Max(B.Rate * Long, S.MaxHealth);
+		const float Full = FMath::Min(FMath::Lerp(S.MaxHealth, B.Rate * FMath::Max(Long - B.Fought, Long * Share * .6f) / Share, .7f), B.FitMost);
 		S.MaxHealth = Full; S.Health = B.Health = Full * Share;
 	}
 	// The king doesn't fall to a stray shot. He goes down on his knees and waits for the car.
@@ -202,7 +206,18 @@ void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
 		S.RammedUntil = FMath::Max(S.RammedUntil, Clock + .1); // the usual bump would cost the car something
 		const bool bVan = S.Info->Name == "SurfVan";
 		const float Gap = Trip.GapToCar(S.Pos);
-		if (Gap < (bVan ? 460.f : 380.f) && Trip.Buggy->GetState().Velocity.Size2D() > 600. && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 700.) { Rammed(Trip, S, B); return; }
+		if (Gap < (bVan ? 540.f : 480.f) && Trip.Buggy->GetState().Velocity.Size2D() > 600. && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 700.) { Rammed(Trip, S, B); return; }
+		// Driven past while he was open: he stumbles ahead once more, so that a miss isn't the end of the chance.
+		const FVector V = Trip.Buggy->GetState().Velocity;
+		const bool bPast = V.Size2D() > 400. && FVector::DotProduct(S.Pos - Trip.Buggy->GetActorLocation(), V) < 0. && Gap > 1400.f;
+		B.Behind = bPast ? B.Behind + Dt : 0.f;
+		if (!B.bKneels && B.bAgain && B.Behind > .5f && TripSettings::BossAhead > 0.f)
+		{
+			B.bAgain = false; B.Open = 0.f;
+			S.StopUntil = 0.; S.Worn = 1.f; S.WornUntil = 0.;
+			B.bOpensNext = StartMove(Trip, S, B, "Leap");
+			return;
+		}
 		// A golden spot that pulses: this is where to go.
 		const float Pulse = float(FMath::Fmod(Clock * 1.6, 1.));
 		const FVector At(S.Pos.X, S.Pos.Y, Trip.FloorAt(S.Flat()));

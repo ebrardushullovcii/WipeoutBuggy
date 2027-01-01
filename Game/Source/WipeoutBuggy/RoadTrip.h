@@ -163,6 +163,7 @@ private:
 	friend class FTripTips;
 	friend class FTripExits;
 	friend class FTripShows;
+	friend struct FTripSave;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
@@ -197,6 +198,9 @@ private:
 	void BossFalls(const FString& Name, const FString& Line);
 	void MomentStep(float Dt);
 	void MomentDraw() const;
+	/** A pool of light under the car, brighter the more people are around it, so one look finds it. In TripFeel.cpp. */
+	void CarLightDraw(float Dt);
+	float CarCrowd = 0.f;
 	/** Tilts the camera up when a boss ahead is so tall that the picture or his own health bar would cut off his head. */
 	void FaceBoss(float Dt);
 	/** The land whose music plays: it changes once the car has really arrived, and coming back brings that land's other song. */
@@ -220,6 +224,11 @@ private:
 	virtual void HearStar() override;
 	void Breathe();
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
+	/** Somebody really drives this one, and whoever starts over or takes another car gives it up instead of leaving it for later. */
+	bool bBegan = false, bGivesUp = false;
+	FDelegateHandle Closing;
+	/** The level is about to go: what isn't over waits for the player. */
+	void Close();
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;
 	float TravelXp = 0.f, NextForecast = 0.f;

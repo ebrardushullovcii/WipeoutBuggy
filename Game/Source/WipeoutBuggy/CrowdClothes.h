@@ -26,6 +26,7 @@ public:
 	static void Begin(FName Map, const TArray<FString>& Looks, const TArray<FString>& Bosses);
 	/** Road Trip goes from land to land: everybody puts on what people wear there, and nobody is loaded again. None is the coast's. */
 	static void Travel(FName Map);
+	static bool Travels() { return bTravels; }
 	/** The model somebody shows on this map, for the coast's name without the _0 to _3 for how far away it is. */
 	static FString For(const FString& Name);
 	/** These are clothes from here, and not a look with a place of its own in the crowd's list. */

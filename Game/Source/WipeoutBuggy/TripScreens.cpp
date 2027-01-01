@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootScreen.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "TripBook.h"
 #include "TripSets.h"
 #include "TripSettings.h"
@@ -28,6 +29,8 @@ namespace
 void FTripPages::Open(ARoadTrip& Trip, EPage At)
 {
 	bOpen = true; Page = At; Selected = 0;
+	bWaiting = At == Routes && Trip.News.RoundSeconds <= 0.f && FTripSave::Has();
+	if (bWaiting) Spots.Focus("GoOn");
 	Turn(0);
 	UGameplayStatics::SetGamePaused(&Trip, true);
 }
@@ -68,12 +71,21 @@ void FTripPages::Drive(ARoadTrip& Trip)
 	const FName Gun = Book.Weapon();
 	// The trip behind the garage hasn't begun and is the right one already.
 	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Trip.Journey.Route.Name == Book.Route() && Trip.Journey.Level.Name == Book.Hardness() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
+	Trip.bGivesUp = true;
 	Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld());
 }
 
 bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 {
 	if (!bOpen) return false;
+	if (bWaiting)
+	{
+		const bool bLeft = Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left, bRight = Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right;
+		if (bLeft || bRight) { Spots.Step(FVector2f(bLeft ? -1.f : 1.f, 0.f)); TripSigns::Say(&Trip, TEXT("ui_hop"), 6); }
+		else if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom) Spots.Act();
+		else if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right) { TripSigns::Say(&Trip, TEXT("ui_back"), 2); Leave(Trip); }
+		return true;
+	}
 	const int32 N = Many(), Wide = Columns(), WasPage = Page, WasSelected = Selected;
 	if (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder) Turn(-1);
 	else if (Key == EKeys::E || Key == EKeys::Tab || Key == EKeys::Gamepad_RightShoulder) Turn(1);
@@ -123,6 +135,7 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 	const FTripBook& Book = FTripBook::Get();
 	const float Mid = W * .5f, Left = Mid - 900.f, Top = 218.f;
 	ARoadTrip* T = &Trip;
+	if (bWaiting) { PaintWaiting(P, Trip, W, H); return; }
 	// A click picks what it's on, and once more takes it, like Enter.
 	const auto Tile = [this, T](int32 i, FVector2f At, FVector2f Size) { Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; Press(*T, EKeys::Enter); }, true }); };
 	P.Fill({ 0, 0 }, { W, H }, Ink.CopyWithNewOpacity(.9f));

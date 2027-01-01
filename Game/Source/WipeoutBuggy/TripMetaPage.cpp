@@ -79,6 +79,7 @@ namespace
 		P.Number(TEXT("Shots that go for the boss first"), TEXT("x"), "TripBossFirst", .1, 0, 1, 1, [] { return BossFirst; }, [](double V) { BossFirst = float(V); }).Starts(.5).EveryCar();
 		P.Number(TEXT("Weapons find a boss in front within"), TEXT("m"), "TripBossSight", 4, 0, 120, 0, [] { return BossSight; }, [](double V) { BossSight = float(V); }).Starts(48).EveryCar();
 		P.Switch(TEXT("Weapons are balanced for a trip"), "TripWeaponTable", [] { return bWeaponTable; }, [](bool b) { bWeaponTable = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Light under the car"), TEXT("x"), "TripCarLight", .1, 0, 3, 1, [] { return CarLight; }, [](double V) { CarLight = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Effects stay calm around the car for"), TEXT("m"), "TripCalmNear", 1, 0, 30, 0, [] { return CalmNear; }, [](double V) { CalmNear = float(V); }).Starts(6).EveryCar();
 		P.Number(TEXT("What is left of them right beside it"), TEXT("x"), "TripCalmLeft", .1, 0, 1, 1, [] { return CalmLeft; }, [](double V) { CalmLeft = float(V); }).Starts(.4).EveryCar();
 		P.Number(TEXT("How hard the car rams"), TEXT("x"), "TripRamPower", .25, 0, 20, 2,

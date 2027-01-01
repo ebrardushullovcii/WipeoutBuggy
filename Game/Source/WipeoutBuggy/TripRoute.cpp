@@ -5,6 +5,7 @@
 #include "FxField.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
+#include "TripSave.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripGround.h"
@@ -185,6 +186,7 @@ void FTripJourney::Between(ARoadTrip& Trip, float RealDt)
 	Trip.Buggy->PlaceAt(To.GetLocation(), To.GetRotation().GetForwardVector(), 17.f);
 	Trip.Buggy->AddBoost(1.f);
 	Reward(Trip);
+	FTripSave::Keep(Trip);
 }
 
 /** Nobody from here comes along, and they don't count as beaten. */

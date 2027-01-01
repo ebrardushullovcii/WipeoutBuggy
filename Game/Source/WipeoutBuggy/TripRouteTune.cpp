@@ -1,6 +1,7 @@
 // F1: the routes, the levels and the exits between two lands.
 #include "GameModes.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "TripBook.h"
 #include "TunePanel.h"
 
@@ -36,6 +37,8 @@ namespace
 			if (Me->IsOpen()) Me->Key(EKeys::F1);
 			R->Journey.Take(*R, 0);
 		}).When(OnTrip);
+		P.Switch(TEXT("A trip you leave waits for you"), "TripGoesOn", [] { return FTripSave::bOn; }, [](bool b) { FTripSave::bOn = b; }).Starts(1).EveryCar();
+		P.Action(TEXT("Save this trip and go on from there"), [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World()); R && FTripSave::Keep(*R)) { FTripSave::GoOnNext(); if (Me->IsOpen()) Me->Key(EKeys::F1); ARoadTrip::StartTrip(Me->World()); } }).When(OnTrip);
 	}, ShowTrip);
 
 	using FWork = FTripJobs;
