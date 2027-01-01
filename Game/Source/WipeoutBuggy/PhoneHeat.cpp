@@ -16,6 +16,7 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "LensClear.h"
 #include "LensRoom.h"
 #include "Phone.h"
 #include "PhoneDetail.h"
@@ -273,6 +274,7 @@ namespace PhoneHeatLocal
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = FPhoneLook::bDotRings = FPhoneLook::bLaySand = true; FLensRoom::Most = 0.2f;
 		USoftSpots::CrowdDark = 0.85f;
 		FSeeCar::BossLens = 220.f;
+		FLensClear::Near = 170.f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
 		for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(Want))) FPhonePicture::Set(One.Key, One.Value);
@@ -330,6 +332,7 @@ namespace PhoneHeatLocal
 		Share(TEXT("Bosses look this big"), "PhoneBosses", FPhoneLook::Bosses, 80, 150);
 		Share(TEXT("Chests and XP stars look this big"), "PhoneLoot", FPhoneLook::Loot, 80, 200);
 		P.Switch(TEXT("Dust from the wheels is small crumbs, not soft balls"), "PhoneSolidDust", [] { return FPhoneLook::bSolidDust; }, [](bool b) { FPhoneLook::bSolidDust = b; });
+		P.Number(TEXT("In races, flags and plants this near the lens aren't drawn"), TEXT("cm"), "PhoneLensClear", 10, 0, 300, 0, [] { return FLensClear::Near; }, [](double V) { FLensClear::Near = float(V); });
 		P.Number(TEXT("A boss this near the lens isn't drawn"), TEXT("cm"), "PhoneBossLens", 20, 0, 600, 0, [] { return FSeeCar::BossLens; }, [](double V) { FSeeCar::BossLens = float(V); });
 		Share(TEXT("One thing close to the camera takes at most this much of the picture. 0 is no limit"), "PhoneLensRoom", FLensRoom::Most, 0, 100);
 		P.Switch(TEXT("The sand the shark bursts out of lies along the slope"), "PhoneLaySand", [] { return FPhoneLook::bLaySand; }, [](bool b) { FPhoneLook::bLaySand = b; });
