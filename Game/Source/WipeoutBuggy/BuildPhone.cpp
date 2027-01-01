@@ -253,12 +253,12 @@ void SRoundScreens::PayerSwitch(const FPainter& P, FVector2f At, FVector2f Size)
 {
 	const bool bMine = ARoundGame::bGoalsTakeXp;
 	P.Fill(At, Size, Ink, 13);
-	OneLine(P, TEXT("All auto-upgrades are paid with"), At + FVector2f(Size.X * .5f, 3.f), Size.X - 20.f, EFont::ExtraBold, 24, Hex(0xC9D2D6), EAlign::Center);
+	OneLine(P, TEXT("All auto-upgrades are paid with"), At + FVector2f(Size.X * .5f, 0.f), Size.X - 20.f, EFont::ExtraBold, 23, Hex(0xC9D2D6), EAlign::Center);
 	const float Half = (Size.X - 18.f) * .5f;
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const bool bIs = bMine == (i == 1);
-		const FVector2f A = At + FVector2f(6.f + i * (Half + 6.f), 34.f), Box(Half, Size.Y - 40.f);
+		const FVector2f A = At + FVector2f(6.f + i * (Half + 6.f), 27.f), Box(Half, Size.Y - 30.f);
 		P.Outlined(A, Box, bIs ? Mustard : NavyLight, 11, 3);
 		OneLine(P, i ? TEXT("May use my XP too") : TEXT("Tower's own XP only"), A + FVector2f(Box.X * .5f, Box.Y * .5f - 19.f), Box.X - 16.f, EFont::Black, 28, bIs ? Ink : Cream, EAlign::Center);
 		Spots.Add({ i ? FName("PayMine") : FName("PayTower"), { A.X, At.Y }, { Half, Size.Y }, [this, bIs] { if (!bIs) SwitchGoalWallet(); }, true });

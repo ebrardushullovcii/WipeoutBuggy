@@ -6,6 +6,8 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Fingers.h"
+#include "FlyerFacts.h"
+#include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
 #include "MergedTowers.h"
@@ -158,6 +160,22 @@ void AMenuTest::FillPhoneDrive()
 		{ TEXT("new_tower"), .9f, [Tap] { Tap("PlaceYes")(); }, [this] { const ATowerActor* T = Round->Tower(0); return T && T->Goals[0] == 4 && T->Goals[1] == 2; } },
 		{ TEXT("drives"), 1.f, [this, Rolls] { Round->SetBuilding(false); Rolls(); }, [this] { return !Round->IsBuilding(); }, false },
 		Pace(3, TEXT("120")), Pace(2, TEXT("30")), Pace(1, TEXT("60")),
+		// A real fight of three waves: many good towers, and five times as fast.
+		{ TEXT("fort"), 1.f, [this]
+			{
+				Round->Xp = 99999; Round->bEndlessHealth = true;
+				const FName Kinds[] = { "WaterCannon", "GiantFan", "Freezer", "LightningTower" };
+				for (int32 i = 1; i < Round->Map().OwnSites && Round->AllTowers().Num() < 24; ++i) Round->Build(i, Kinds[i % 4]);
+				for (ATowerActor* T : Round->AllTowers()) { T->DropGoal(); for (int32 k = 0; k < 5; ++k) Round->PayUpgrade(*T, 0); }
+				Round->SkipTo(2);
+			}, nullptr, false },
+		{ TEXT("fight_1"), 75.f, [this, Rolls] { Round->StartWave(); Rolls(); UGameplayStatics::SetGlobalTimeDilation(this, 5.f); }, [this] { return Round->GetPhase() != ERoundPhase::Fighting; }, false, true },
+		{ TEXT("went_1"), 2.4f, [this, Rolls] { UGameplayStatics::SetGlobalTimeDilation(this, 1.f); Rolls(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready && !Round->LastWave().Best.IsNone(); } },
+		{ TEXT("fight_2"), 75.f, [this, Rolls] { Round->StartWave(); Rolls(); UGameplayStatics::SetGlobalTimeDilation(this, 5.f); }, [this] { return Round->GetPhase() != ERoundPhase::Fighting; }, false, true },
+		{ TEXT("went_2"), 2.4f, [this, Rolls] { UGameplayStatics::SetGlobalTimeDilation(this, 1.f); Rolls(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready && !Round->LastWave().Best.IsNone(); } },
+		{ TEXT("fight_3"), 75.f, [this, Rolls] { Round->StartWave(); Rolls(); UGameplayStatics::SetGlobalTimeDilation(this, 5.f); }, [this] { return Round->GetPhase() != ERoundPhase::Fighting; }, false, true },
+		{ TEXT("went_3"), 2.4f, [this, Rolls] { UGameplayStatics::SetGlobalTimeDilation(this, 1.f); Rolls(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready && !Round->LastWave().Best.IsNone(); } },
+		{ TEXT("flyer_tip"), 1.6f, [] { FFlyerFacts::bShowNow = true; }, nullptr },
 		{ TEXT("wave"), 1.4f, [this, Rolls] { Round->SkipTo(4); Round->StartWave(); Rolls(); }, Fights },
 		{ TEXT("combo"), .6f, Call(TEXT("Double flip"), TEXT("+35 % boost")), Fights },
 		{ TEXT("long_call"), .6f, Call(TEXT("Over the chain"), TEXT("Nobody let go. Nobody caught you either")), Fights },
@@ -180,6 +198,7 @@ void AMenuTest::FillPhoneDrive()
 		{ TEXT("endless"), 2.5f, [this] { Menu->Stay(); }, [this] { return !Menu->IsOpen() && Round->IsEndless(); }, false },
 		{ TEXT("record"), 11.f, [this, Rolls] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Rolls(); }, nullptr },
 		{ TEXT("result_endless"), 9.f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Menu->Current() == EMenu::Result; }, true, true },
+		{ TEXT("result_endless_later"), 3.f, nullptr, [this] { return Menu->Current() == EMenu::Result && Menu->Spots.MiddleOf("First").X > 0.f; } },
 		{ TEXT("map"), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Menu->Current() == EMenu::Map; } },
 		{ TEXT("compare"), 1.2f, [this, At] { At((Menu->Spots.MiddleOf("Compare") * Menu->Fit + FVector2f(Menu->Around.Left, Menu->Around.Top)) * Player->ViewScale()); }, [this] { return Menu->Current() == EMenu::Hard; } },
 		{ TEXT("lost_start"), 2.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },

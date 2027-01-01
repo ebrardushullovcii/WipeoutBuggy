@@ -340,7 +340,7 @@ SRaceScreens::FMapSign SRaceScreens::MapSign() const
 {
 	const float K = FMath::Clamp(MapSize, .5f, 1.f), Side = 36 * K + 10 * (1 - K);
 	FMapSign M;
-	M.Px = FMath::Max(32 * K, 26.f);
+	M.Px = Fingers::Drive() ? 40.f : FMath::Max(32 * K, 26.f); // a phone shows the whole sign smaller, and this has to stay readable
 	M.Face = FMath::Max(24 * K, 19.f);
 	M.Rival = FMath::Max(14 * K, 12.f);
 	M.Part = FMath::Max(K, .75f);
@@ -416,8 +416,8 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	P.Layer += 2;
 	Head(P, *Me, C, M.Face, Ink, 4 * K);
 	const float Left = FMath::Max(FMath::Min(Race->LineFor(*Me), T.Length) - Me->Spot.S, 0.f);
-	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
-	if (T.Laps() > 1) P.Text(FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
+	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km"), Left / 1000.f) + (Fingers::Drive() && T.Laps() > 1 ? TEXT("") : TEXT(" to go")), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
+	if (T.Laps() > 1) P.Text(Fingers::Drive() ? FString::Printf(TEXT("Lap %d/%d"), Lap, T.Laps()) : FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
 	P0.Layer = P.Layer;
 }
 

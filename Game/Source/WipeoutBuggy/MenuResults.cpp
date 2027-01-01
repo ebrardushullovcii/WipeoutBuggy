@@ -128,7 +128,7 @@ void SMenuScreens::Pause(FPainter& P)
 	if (!bTouch) Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
 	// Only once there was such a chest. Enter goes through the three and back to asking.
 	if (ALootField* Chests = Round->Loot(); Chests && !bTutorial && (Chests->FullOnes > 0 || Chests->Always != EFullPrize::None))
-		Y = Plank(P, "FullChests", 58, Y, 430, FString(TEXT("Full chests: ")) + ALootField::NameOf(Chests->Always), [this, Chests] { Sound(TEXT("ui_click"), 3); Chests->Always = EFullPrize((int32(Chests->Always) + 1) % 4); }, false, Chests->Always == EFullPrize::None ? EPlate::Navy : EPlate::Teal);
+		Y = Plank(P, "FullChests", 58, Y, 430, bTouch ? FString(TEXT("Full chests")) : FString(TEXT("Full chests: ")) + ALootField::NameOf(Chests->Always), [this, Chests] { Sound(TEXT("ui_click"), 3); Chests->Always = EFullPrize((int32(Chests->Always) + 1) % 4); }, false, Chests->Always == EFullPrize::None ? EPlate::Navy : EPlate::Teal, bTouch ? FString(ALootField::NameOf(Chests->Always)) : FString());
 	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays, bTutorial]
 	{
 		FAsk Q;
@@ -475,6 +475,7 @@ FString SMenuScreens::OpensText(FName Unlock, bool bInSentence) const
 void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Has, int32 Had, float T) const
 {
 	static const TCHAR* Names[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Endless") };
+	const float NamePx = Fingers::Used() ? FMath::Max(Size * .36f, 25.f) : Size * .36f;
 	int32 New = 0;
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -485,12 +486,12 @@ void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Ha
 		if (bNew)
 		{
 			const float N = T - .45f * New++;
-			if (N <= 0.f) { P.Text(Names[i], C + FVector2f(0, Size * .62f), EFont::ExtraBold, Size * .36f, Hex(0xFBF0D0, .6f), EAlign::Center); continue; }
+			if (N <= 0.f) { P.Text(Names[i], C + FVector2f(0, Size * .62f), EFont::ExtraBold, NamePx, Hex(0xFBF0D0, .6f), EAlign::Center); continue; }
 			K = FGameSettings::Live.bCalm ? 1.f : 1.f + 1.4f * FMath::Square(1.f - FMath::Min(N / .22f, 1.f)); Turn = (1.f - FMath::Min(N / .3f, 1.f)) * 90.f;
 			if (LastStar < New) { LastStar = New; SMenuScreens* My = const_cast<SMenuScreens*>(this); My->Sound(TEXT("pick_difficulty"), 3, FMath::Min(New, 3)); My->Confetti({ W * .5f, H * .3f }, 18); }
 		}
 		if (bHas) P.Star(C, Size * .5f * K, Mustard, Turn);
-		P.Text(Names[i], C + FVector2f(0, Size * .62f), EFont::ExtraBold, Size * .36f, bHas ? Cream : Hex(0xFBF0D0, .6f), EAlign::Center);
+		P.Text(Names[i], C + FVector2f(0, Size * .62f), EFont::ExtraBold, NamePx, bHas ? Cream : Hex(0xFBF0D0, .6f), EAlign::Center);
 	}
 }
 

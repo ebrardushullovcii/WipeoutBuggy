@@ -121,7 +121,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		// The single things. A preset sets all of them, and whoever changes one has a picture of their own. What the steps do is in PhonePicture.cpp.
 		const TArray<TPair<int32, FString>> Much = { { 0, TEXT("Few") }, { 1, TEXT("Normal") }, { 2, TEXT("Many") } };
 		const FSettingRow Single[] = {
-			{ "pic_sharp", TEXT("Sharpness"), TEXT("How many dots the world is drawn with. Signs stay sharp."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Full") } } },
+			{ "pic_sharp", TEXT("Sharpness"), TEXT("How many dots the world is drawn with."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Full") } } },
 			{ "pic_far", TEXT("Far away"), TEXT("How far off things keep their details."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Near") }, { 1, TEXT("Medium") }, { 2, TEXT("Far") }, { 3, TEXT("Very far") } } },
 			{ "pic_plants", TEXT("Plants"), TEXT("Grass, flowers and bushes."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Few") }, { 1, TEXT("Some") }, { 2, TEXT("Many") } } },
 			{ "pic_shadows", TEXT("Shadows"), TEXT("How far from you the sun throws them."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Off") }, { 1, TEXT("Near") }, { 2, TEXT("Far") } } },

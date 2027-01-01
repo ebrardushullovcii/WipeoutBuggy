@@ -382,7 +382,13 @@ float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, 
 		const FVector2f At = G.At + FVector2f(G.Cell % 2 * (G.Wide * .5f + 7.f), G.Cell / 2 * (G.High + 14.f) + (bBig ? 0.f : G.Big));
 		const FVector2f Box(bBig ? G.Wide : G.Wide * .5f - 7.f, bBig ? G.High + 30.f : G.High);
 		if (bBig) G.Big += G.High + 44.f; else ++G.Cell;
-		Button(P, Id, bBig ? EPlate::Mustard : Kind, At, Box, bLine ? FString() : Text, bBig ? 54.f : 36.f, MoveTemp(Act), nullptr, !bBig);
+		const bool bTwo = !bBig && !Under.IsEmpty(); // a small one with its choice below its name
+		Button(P, Id, bBig ? EPlate::Mustard : Kind, At, Box, bLine || bTwo ? FString() : Text, bBig ? 54.f : 36.f, MoveTemp(Act), nullptr, !bBig);
+		if (bTwo)
+		{
+			P.Text(Text, At + FVector2f(Box.X * .5f, 12), EFont::Sign, FMath::Min(32.f, 32.f * (Box.X - 40.f) / FMath::Max(Measure(Text, Font(EFont::Sign, 32)).X, 1.f)), Cream, EAlign::Center);
+			P.Text(Under, At + FVector2f(Box.X * .5f, Box.Y - 48), EFont::ExtraBold, FMath::Min(29.f, 29.f * (Box.X - 40.f) / FMath::Max(Measure(Under, Font(EFont::ExtraBold, 29)).X, 1.f)), Cream, EAlign::Center);
+		}
 		if (bLine)
 		{
 			const float Small = FMath::Min(30.f, 30.f * (Box.X - 60.f) / FMath::Max(Measure(Under, Font(EFont::ExtraBold, 30)).X, 1.f));

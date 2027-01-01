@@ -1646,18 +1646,20 @@ void SRoundScreens::Edges(const FPainter& P) const
 		++ArrowsDrawn; ArrowsOnSign += bSign && Room.OnGate(X, Y);
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size).Faded(E.Alpha);
+		// On a phone the arrow may be small, but what stands on it has to be read at arm's length: 11 points.
+		const auto Readable = [By = K * Size](float Px) { return Fingers::Used() ? FMath::Max(Px, 28.f / FMath::Max(By, .2f)) : Px; };
 		const FVector2f C(0, 0);
 		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		Q.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
 		if (E.Count > 0)
 		{
 			const FString S = FString::FromInt(E.Count);
-			const float Wd = Measure(S, Font(EFont::Black, 34)).X + 22;
-			const FVector2f N = C + FVector2f(-Wd * .5f, bUp ? -77 : 23);
-			Q.Outlined(N, { Wd, 42 }, Ink, 9, 3, Cream);
-			Q.Text(S, N + FVector2f(Wd * .5f, 0), EFont::Black, 34, Cream, EAlign::Center);
+			const float Px = Readable(34.f), Wd = Measure(S, Font(EFont::Black, Px)).X + 22, Tall = Px * 1.24f;
+			const FVector2f N = C + FVector2f(-Wd * .5f, bUp ? -35 - Tall : 23);
+			Q.Outlined(N, { Wd, Tall }, Ink, 9, 3, Cream);
+			Q.Text(S, N + FVector2f(Wd * .5f, 0), EFont::Black, Px, Cream, EAlign::Center);
 		}
-		if (!E.Word.IsEmpty()) Q.Text(E.Word, C + FVector2f(0, bUp ? -110 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		if (const float Px = Readable(26.f); !E.Word.IsEmpty()) Q.Text(E.Word, C + FVector2f(0, bUp ? -110 - (Px - 26.f) * 1.2f : 66), EFont::Black, Px, Cream, EAlign::Center, 4);
 		P.Layer = Q.Layer;
 	}
 }

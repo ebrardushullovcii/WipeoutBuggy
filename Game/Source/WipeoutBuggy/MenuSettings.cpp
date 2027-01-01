@@ -506,6 +506,15 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 			const int32 Is = Wanted("pace");
 			What = (Is == 3 ? TEXT("Smoothest in races. In big waves it can drop, and your phone gets warm faster. ") : Is == 1 ? TEXT("Always smooth, even when warm. ") : Is == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
 		}
+		// What the chosen step costs, measured on the Mac on 1 January 2027: of about 3.8 W for the whole phone, Full sharpness takes up to 1 W, the steps before it 0.3 W, and the farthest two things 0.1 W.
+		if (FGameSettings::IsPhonePicture(R.Key) && R.Key != "pic_crowd")
+		{
+			const int32 Step2 = Wanted(R.Key);
+			const TCHAR* Costs = R.Key == "pic_sharp" ? (Step2 >= 3 ? TEXT(" Costs a lot of battery.") : Step2 >= 1 ? TEXT(" Costs some battery.") : TEXT(" Saves battery."))
+				: (R.Key == "pic_far" && Step2 >= 3) || (R.Key == "pic_shadows" && Step2 >= 2) ? TEXT(" Costs a little battery.")
+				: R.Key == "pic_far" || R.Key == "pic_shadows" ? TEXT("") : TEXT(" Costs no battery.");
+			What += Costs;
+		}
 		Small(What, A + FVector2f(20, 51), Words, 24, Extra > 0.f ? 4 : 2, Hex(0xC9D2D6));
 		const int32 V = Wanted(R.Key);
 		if (!R.IsSlider()) { Choices(R, { X, A.Y + 14.f }, { Right + 8.f, Row.Y - 28.f }, 31); continue; }
