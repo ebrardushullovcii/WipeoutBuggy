@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "TowerSquares.h"
 #include "Crowd.h"
+#include "MovingWater.h"
 #include "FxField.h"
 #include "DrivingEffects.h"
 #include "MaxAct.h"
@@ -128,14 +129,15 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		}
 		C->Hurt(*S, D, Me);
 	}
-	// Gusts of air along the cone
+	// Gusts of air along the cone (purely visual: read static WalkGrid without mutating ACrowd::Heights from animated Muzzle().Z).
 	const float Far = Range();
 	const FVector From = Muzzle();
 	for (int32 i = -5; i <= 5; ++i)
 	{
 		const FVector2f U = To.GetRotated((i + FMath::FRandRange(-0.4f, 0.4f)) * ConeDeg * 0.09f);
 		const FVector2f E = Here + U * Far * FMath::FRandRange(0.7f, 0.95f);
-		Gusts.Add({ From, FVector(E.X, E.Y, C->Ground(E, From.Z) + FMath::FRandRange(80.f, 420.f)), 0.f });
+		const float GustZ = C->Grid.IsLoaded() ? FMath::Max(C->Grid.HeightAt(E), AMovingWater::SwimZ) : C->Ground(E, Stand().Z + 1200.f);
+		Gusts.Add({ From, FVector(E.X, E.Y, GustZ + FMath::FRandRange(80.f, 420.f)), 0.f });
 	}
 	Round->Noise(N_FanGust, Stand());
 }

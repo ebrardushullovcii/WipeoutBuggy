@@ -1200,7 +1200,7 @@ private:
 
 	void ReleaseBagNow()
 	{
-		FVector FromPos = Spot(A >= 6 ? FName("A5_Shop") : B >= 1 ? FName("S1_Glove_R") : FName("BP_Hand_R"));
+		FVector FromPos = RestSpot(A >= 6 ? FName("A5_Shop") : B >= 1 ? FName("S1_Glove_R") : FName("BP_Hand_R"));
 		int32 StartFlyFrame = 9;
 		float ReleaseScale = A >= 6 ? 0.55f : 1.f;
 		if (const FTowerMoves* AllM = AllMoves())
