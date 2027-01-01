@@ -3,6 +3,9 @@
 #include "Fingers.h"
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
+#include "MergedTowers.h"
+#include "PhoneHeat.h"
+#include "PhonePicture.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "MenuScreens.h"
 #include "MenuTest.h"
@@ -49,6 +52,21 @@ void AMenuTest::FillAuto()
 		{ TEXT("bought"), .8f, Tap("Buy"), [this] { const ATowerActor* T = Round->Tower(0); return T && T->Tier[0] == 1; } },
 		{ TEXT("closed"), .8f, Tap("Close"), [this, UI] { return Round->IsBuilding() && !UI()->HasSomethingOpen(); }, false },
 		{ TEXT("more_towers"), .8f, [this, UI] { const FName Kinds[] = { "WaterCannon", "GiantFan", "Freezer", "LightningTower" }; for (int32 i = 1; i < Round->Map().OwnSites && Round->AllTowers().Num() < 9; ++i) Round->Build(i, Kinds[i % 4]); UI()->ResetBuildView(); }, [this] { return Round->AllTowers().Num() >= 6; } },
+		// The fullest card: a merge that grows, and whatever square is under it.
+		{ TEXT("merge_card"), 1.3f, [this, Tap, IdOf]
+			{
+				FMerged::RoundChance = 100.f;
+				int32 Best = INDEX_NONE;
+				for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
+				{
+					FMergeInfo Into;
+					const ATowerActor* T = Round->Tower(i);
+					if (T && MergedTowers::PreviewPair(*Round, *T, Into) && (Best == INDEX_NONE || T->Squares)) Best = i;
+				}
+				UE_LOG(LogTemp, Display, TEXT("MENU: tower %d grows towards a merge"), Best);
+				if (Best != INDEX_NONE) Tap(IdOf(Best))();
+			}, [UI] { return UI()->HasSomethingOpen(); } },
+		{ TEXT("merge_closed"), .8f, Tap("Close"), [UI] { return !UI()->HasSomethingOpen(); }, false },
 		{ TEXT("many"), .8f, Tap("ManyAtOnce"), [UI] { return UI()->HasSomethingOpen(); } },
 		{ TEXT("many_left"), .5f, Tap("All4"), nullptr, false },
 		{ TEXT("many_steps"), .5f, Tap("All12"), [Every] { return !Every(4, 2); } },
@@ -60,4 +78,49 @@ void AMenuTest::FillAuto()
 		{ TEXT("back"), 1.2f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
 		{ TEXT("many_again"), .6f, Tap("ManyAtOnce"), [UI] { return UI()->HasSomethingOpen(); }, false },
 		{ TEXT("all_stop"), .6f, Tap("AllStop"), [Every] { return Every(0, 0); } } };
+}
+
+/** -MenuTest=picture with -faketouches -PhoneHeat: the picture page from the pause. Every step of every line is tapped while the round stands still behind it, and has to arrive. */
+void AMenuTest::FillPicture()
+{
+	const auto Tap = [this](FName Id)
+	{
+		const FVector2f At = (Menu->Spots.MiddleOf(Id) * Menu->Fit + FVector2f(Menu->Around.Left, Menu->Around.Top)) * Player->ViewScale();
+		const auto Finger = [this, At](ETouchType::Type Type) { Player->InputTouch(FTouchId(IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), ETouchIndex::Touch1), Type, FVector2D(At), 1.f, FPlatformTime::Cycles64()); };
+		Finger(ETouchType::Began);
+		Then([Finger] { Finger(ETouchType::Ended); });
+	};
+	const auto Seg = [](FName Key, int32 Step) { return FName(*FString::Printf(TEXT("Seg_%s_%d"), *Key.ToString(), Step)); };
+	Stops = {
+		{ TEXT("start"), 3.f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("pause"), 1.2f, [this] { Menu->PauseGame(); }, [this] { return Menu->Current() == EMenu::Pause; } },
+		{ TEXT("page"), 1.2f, [Tap] { Tap("Picture"); }, [this] { return Menu->Current() == EMenu::Settings; } } };
+	// Everything as poor as it gets and as rich as it gets, next to each other.
+	const auto All = [this](bool bRich) { for (const FName Key : { FName("pic_sharp"), FName("pic_far"), FName("pic_plants"), FName("pic_shadows"), FName("pic_effects"), FName("pic_crowd"), FName("pic_blur"), FName("pic_boost") }) FGameSettings::Get().Set(Key, bRich ? FPhonePicture::Steps(Key) - 1 : 0, GetWorld()); };
+	Stops.Add({ TEXT("poorest"), 2.f, [All] { All(false); }, [] { return FGameSettings::Get().Num("heat") == 3; } });
+	Stops.Add({ TEXT("richest"), 2.f, [All] { All(true); }, [] { return FGameSettings::Get().Num("heat") == 3; } });
+	int32 Line = 0;
+	for (const FName Key : { FName("pace"), FName("pic_sharp"), FName("pic_far"), FName("pic_plants"), FName("pic_shadows"), FName("pic_effects"), FName("pic_crowd"), FName("pic_blur"), FName("pic_boost") })
+	{
+		const int32 Count = Key == "pace" ? 4 : FPhonePicture::Steps(Key), Row = Line++;
+		for (int32 Step = 0; Step < Count; ++Step)
+		{
+			Stops.Add({ FString::Printf(TEXT("%s_%d_there"), *Key.ToString(), Step), .15f, [this, Row] { Menu->RowScroll = FMath::Max(206.f + Row * 126.f - 200.f, 0.f); }, nullptr, false });
+			Stops.Add({ FString::Printf(TEXT("%s_%d"), *Key.ToString(), Step), .35f, [Tap, Seg, Key, Step] { Tap(Seg(Key, Step)); },
+				[Key, Step] { UE_LOG(LogTemp, Display, TEXT("MENU: %s is %d, the picture has %d, %s"), *Key.ToString(), FGameSettings::Get().Num(Key), FPhonePicture::Get(Key), *FPhoneHeat::Why()); return FGameSettings::Get().Num(Key) == Step && (Key == "pace" || FPhonePicture::Get(Key) == Step); }, Key == "pace" && Step == 3 });
+		}
+	}
+	for (int32 Which = 0; Which < 3; ++Which)
+	{
+		Stops.Add({ FString::Printf(TEXT("preset_%d_there"), Which), .15f, [this] { Menu->RowScroll = 0.f; }, nullptr, false });
+		Stops.Add({ FString::Printf(TEXT("preset_%d"), Which), 1.f, [Tap, Seg, Which] { Tap(Seg("heat", Which)); }, [Which]
+		{
+			bool bAll = FGameSettings::Get().Num("heat") == Which;
+			for (const TPair<FName, int32>& One : FPhonePicture::Preset(Which)) bAll &= FGameSettings::Get().Num(One.Key) == One.Value && FPhonePicture::Get(One.Key) == One.Value;
+			return bAll;
+		} });
+	}
+	Stops.Add({ TEXT("down"), .4f, [this] { Menu->RowScroll = 9999.f; }, nullptr });
+	Stops.Add({ TEXT("undo"), .6f, [Tap] { Tap("Undo"); }, [this] { for (const TPair<FName, int32>& One : Menu->SettingsWere) if (FGameSettings::Get().Num(One.Key) != One.Value) return false; return true; } });
+	Stops.Add({ TEXT("leave"), .8f, [Tap] { Tap("Leave"); }, [this] { return Menu->Current() == EMenu::Pause; }, false });
 }

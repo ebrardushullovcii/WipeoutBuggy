@@ -62,9 +62,11 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		if (Spots.Is(Id)) P.FocusRing(A, Box, 16);
 		P.Plate(Kind, A, Box);
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : 22.f);
+		const bool bLow = Box.Y < 96.f && !Under.IsEmpty(); // two lines in a low button: both a bit smaller, and neither on its edge
+		if (bLow) Px = FMath::Min(Px, 30.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 22.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 36.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + 9.f }, Box.X - 36.f, EFont::ExtraBold, 31, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : 9.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 31.f, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 
@@ -96,7 +98,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 	};
 	int32 SquareLines = 0;
 	if (TowerSquares::bOn && Show.Squares) for (int32 Kind = 0; Kind < TowerSquares::Kinds; ++Kind) SquareLines += TowerSquares::Has(Show, Kind) ? 1 : 0;
-	const float Top = At.Y + 106.f, Low = At.Y + Size.Y - 20.f, SmallHigh = 92.f, BuyHigh = 116.f, BuyY = Low - SmallHigh - 14.f - BuyHigh;
+	const float Top = At.Y + 106.f, Low = At.Y + Size.Y - 20.f, SmallHigh = 92.f, BuyHigh = 104.f, BuyY = Low - SmallHigh - 14.f - BuyHigh;
 
 	// Below: sell it.
 	const FTowerSale Sale = FTowerSale::Quote(*Round, T);
@@ -134,8 +136,9 @@ void SRoundScreens::PhoneCard(FPainter& P)
 	const int32 GoalNext = T.GoalPath();
 
 	// ---- the steps of both paths, all of them to tap
-	constexpr float TitleHigh = 40.f, TileHigh = 102.f;
-	float Y = Top;
+	const bool bFull = Pair || bMerge || SquareLines; // more to say, so the steps are a little lower
+	const float TitleHigh = bFull ? 36.f : 39.f, TileHigh = bFull ? 86.f : 98.f;
+	float Y = Top - 4.f;
 	for (int32 Path : { 0, 1 })
 	{
 		const int32 Goal = T.Goals[Path];
@@ -144,7 +147,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		{
 			TowerSigns::Draw(P, Role, { TitleX + 17.f, Y + 18.f }, 17);
 			TitleX += 44.f;
-			if (Forecast.Traffic[Role]) { const FString Come = Number(Forecast.Traffic[Role]) + (Forecast.Traffic[Role] == 1 ? TEXT(" comes") : TEXT(" come")); P.Text(Come, { X + Wide - 6.f, Y + 1.f }, EFont::ExtraBold, 27, Hex(0xC9D2D6), EAlign::Right); }
+			if (Forecast.Traffic[Role]) { const FString Come = Number(Forecast.Traffic[Role]) + TEXT(" of these coming"); P.Text(Come, { X + Wide - 6.f, Y + 1.f }, EFont::ExtraBold, 27, Hex(0xC9D2D6), EAlign::Right); }
 		}
 		OneLine(P, FPathLines::DisplayName(Info.Paths[Path]), { TitleX, Y - 2.f }, Wide - 260.f, EFont::ExtraBold, 31, Foam);
 		Y += TitleHigh;
@@ -154,32 +157,31 @@ void SRoundScreens::PhoneCard(FPainter& P)
 			const bool bOwn = N <= T.Tier[Path], bCan = T.CanReach(Path, N), bHere = SubPath == Path && SubTier == N, bPlan = Goal && N > T.Tier[Path] && N <= Goal;
 			const FVector2f A(X + (N - 1) * Tile, Y), Box(Tile - 8.f, TileHigh);
 			const FPainter Q = bOwn || bCan ? P : P.Faded(.42f);
-			Q.Outlined(A, Box, bOwn ? PathColor(Info.Name, Path) : bPlan ? Purple : NavyLight, 13, bHere ? 7.f : 3.f, bHere ? Mustard : Ink);
-			Q.Text(FString::FromInt(N), A + FVector2f(Box.X * .5f, 6.f), EFont::Black, 46, Cream, EAlign::Center);
-			if (bOwn) Q.Piece(TEXT("check"), A + FVector2f(Box.X * .5f - 17.f, 60.f), { 34.f, 34.f });
-			else OneLine(Q, Number(StepPrice(T, Path, N)), A + FVector2f(Box.X * .5f, 62.f), Box.X - 14.f, EFont::ExtraBold, 28, Cream, EAlign::Center);
+			Q.Outlined(A, Box, bOwn ? Teal : bPlan ? Purple : NavyLight, 13, bHere ? 7.f : 3.f, bHere ? Mustard : Ink);
+			Q.Text(FString::FromInt(N), A + FVector2f(Box.X * .5f, bFull ? 0.f : 5.f), EFont::Black, 44, Cream, EAlign::Center);
+			if (bOwn) Q.Piece(TEXT("check"), A + FVector2f(Box.X * .5f - 16.f, TileHigh - 39.f), { 32.f, 32.f });
+			else OneLine(Q, Number(StepPrice(T, Path, N)), A + FVector2f(Box.X * .5f, TileHigh - 40.f), Box.X - 14.f, EFont::ExtraBold, 28, Cream, EAlign::Center);
 			P.Layer = FMath::Max(P.Layer, Q.Layer);
 			if (bPlan) P.Star(A + FVector2f(Box.X - 20.f, 20.f), N == Goal ? 19.f : 12.f, Mustard);
 			Spots.Add({ FName(*FString::Printf(TEXT("Tier%d"), Path * 10 + N)), A, Box, [this, Path, N] { Round->Noise2D("Click"); ChooseTier(Path, N); }, true });
 		}
-		Y += TileHigh + 10.f;
+		Y += TileHigh + (bFull ? 6.f : 10.f);
 	}
 
 	// ---- from the bottom up: sell and who pays, the two buttons, what it's going to do, a merge, the square
 	const float SellWide = 220.f, PayX = X + (Sale.First ? SellWide + 14.f : 0.f), PayWide = X + Wide - PayX;
 	PayerSwitch(P, { PayX, Last.Y }, { PayWide, SmallHigh });
 	const bool bPairLine = bMerge ? T.CanUpgrade(0) || T.CanUpgrade(1) : Pair && bMergeHints;
-	const float BuyAtY = Last.Y - 12.f - BuyHigh, SaysY = BuyAtY - 42.f, PairHigh = bPairLine ? 84.f : 0.f, PairY = SaysY - PairHigh - (bPairLine ? 8.f : 0.f), SquareY = PairY - 40.f * SquareLines;
+	const float BuyAtY = Last.Y - 12.f - BuyHigh, SaysY = BuyAtY - 52.f, PairHigh = bPairLine ? 64.f : 0.f, PairY = SaysY - PairHigh - (bPairLine ? 4.f : 0.f), SquareY = PairY - 40.f * SquareLines;
 	Squares(SquareY);
 	if (bPairLine && !bMerge)
 	{
 		// Not yet: with whom, and what both still need.
 		const FVector2f A(X, PairY), Box(Wide, PairHigh);
 		P.Outlined(A, Box, Ink, 14, 2, Mustard);
-		PanelFigure(P, MergedPicture(Recipe.Name), A + FVector2f(50, 78), { 84, 74 });
-		OneLine(P, TEXT("Leads to: ") + Recipe.DisplayName, A + FVector2f(100, 5), Box.X - 262.f, EFont::ExtraBold, 30, Mustard);
-		OneLine(P, FString::Printf(TEXT("%d/6 + %d/6"), FMath::Max(T.Tier[0], T.Tier[1]), FMath::Max(Pair->Tier[0], Pair->Tier[1])), A + FVector2f(Box.X - 16.f, 5), 140.f, EFont::Black, 30, Cream, EAlign::Right);
-		OneLine(P, Pair->bTowed ? FString(TEXT("Set its partner down first")) : Pair->IsBroken() ? FString(TEXT("Repair its partner first")) : FString::Printf(TEXT("With %s, both to step 6"), *Pair->Info->DisplayName), A + FVector2f(100, 43), Box.X - 116.f, EFont::Bold, 28, Cream);
+		PanelFigure(P, MergedPicture(Recipe.Name), A + FVector2f(38, 60), { 62, 56 });
+		OneLine(P, FString::Printf(TEXT("%d/6 + %d/6"), FMath::Max(T.Tier[0], T.Tier[1]), FMath::Max(Pair->Tier[0], Pair->Tier[1])), A + FVector2f(Box.X - 14.f, 12), 130.f, EFont::Black, 29, Cream, EAlign::Right);
+		OneLine(P, TEXT("Leads to ") + Recipe.DisplayName + (Pair->bTowed ? FString(TEXT(": set its partner down")) : Pair->IsBroken() ? FString(TEXT(": repair its partner")) : TEXT(", with ") + Pair->Info->DisplayName), A + FVector2f(78, 12), Box.X - 222.f, EFont::ExtraBold, 29, Mustard);
 	}
 
 	// ---- the step that was tapped
@@ -189,12 +191,13 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		P.Fill({ X, Y }, { Wide, Tall }, Hex(0x16293A), 14);
 		PanelFigure(P, TowerPicture(Info.Name, SubPath, SubTier), { X + PictureWide * .5f + 6.f, Y + Tall - 8.f }, { PictureWide, Tall - 16.f });
 		const float WordsX = X + PictureWide + 20.f, WordsWide = Wide - PictureWide - MeterWide - 46.f;
-		OneLine(P, U.DisplayName, { WordsX, Y + 10.f }, WordsWide + MeterWide, EFont::Sign, 34, Mustard);
+		const bool bTight = Tall < 150.f;
+		OneLine(P, U.DisplayName, { WordsX, Y + (bTight ? 3.f : 10.f) }, bTight ? WordsWide : WordsWide + MeterWide, EFont::Sign, bTight ? 30.f : 34.f, Mustard);
 		const FString What = T.UpgradeText(SubPath, SubTier);
 		float Px = 29.f;
-		while (Px > 21.f && LineCount(What, WordsWide, Font(EFont::Bold, Px)) * Px * 1.08f > Tall - 64.f) Px -= 1.f;
-		P.Wrapped(What, { WordsX, Y + 56.f }, WordsWide, EFont::Bold, Px, Cream, 1.08f);
-		CompareMeters(P, T, { X + Wide - MeterWide - 12.f, Y + FMath::Max(56.f, (Tall - 96.f) * .5f + 14.f) }, SubPath, SubTier, MeterWide);
+		while (Px > 21.f && LineCount(What, WordsWide, Font(EFont::Bold, Px)) * Px * 1.08f > Tall - (bTight ? 44.f : 64.f)) Px -= 1.f;
+		P.Wrapped(What, { WordsX, Y + (bTight ? 41.f : 56.f) }, WordsWide, EFont::Bold, Px, Cream, 1.08f);
+		CompareMeters(P, T, { X + Wide - MeterWide - 12.f, Y + (bTight ? (Tall - 92.f) * .5f : FMath::Max(52.f, (Tall - 96.f) * .5f + 14.f)) }, SubPath, SubTier, MeterWide);
 	}
 
 	// ---- what it's going to do by itself
@@ -203,9 +206,9 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		if (Now - GoalNoticeAt < 4.) Says = GoalNotice;
 		else if (GoalNext != INDEX_NONE)
 		{
-			const FString Steps = T.Goals[0] && T.Goals[1] ? FString::Printf(TEXT("%s to step %d, %s to step %d"), *FPathLines::DisplayName(Info.Paths[0]), T.Goals[0], *FPathLines::DisplayName(Info.Paths[1]), T.Goals[1]) : FString::Printf(TEXT("to step %d"), T.Goals[GoalNext]);
+			const FString Steps = T.Goals[0] && T.Goals[1] ? FString::Printf(TEXT("%s to step %d, %s to step %d"), *FPathLines::DisplayName(Info.Paths[0]), T.Goals[0], *FPathLines::DisplayName(Info.Paths[1]), T.Goals[1]) : FString::Printf(TEXT("Upgrades itself to step %d"), T.Goals[GoalNext]);
 			const int32 Has = FMath::FloorToInt(T.Bar);
-			Says = TEXT("Upgrades itself ") + Steps + FString::Printf(TEXT(", next one at %s XP"), *Number(T.Price(GoalNext))) + (Has > 0 ? FString::Printf(TEXT(" (has %s)"), *Number(Has)) : FString());
+			Says = Steps + FString::Printf(TEXT(". Next upgrade at %s XP"), *Number(T.Price(GoalNext))) + (Has > 0 ? FString::Printf(TEXT(" (has %s)"), *Number(Has)) : FString());
 		}
 		if (GoalNext != INDEX_NONE) P.Star({ X + 20.f, SaysY + 20.f }, 17, Mustard);
 		OneLine(P, Says, { X + (GoalNext != INDEX_NONE ? 46.f : 6.f), SaysY + 2.f }, Wide - (GoalNext != INDEX_NONE ? 52.f : 12.f), EFont::ExtraBold, 30, GoalNext != INDEX_NONE ? Mustard : Hex(0xC9D2D6));
@@ -215,7 +218,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 	const int32 Fee = MergedTowers::Price(*Round);
 	const bool bCanMerge = Purse >= Fee;
 	if (bMerge) Button("Merge", bPairLine ? FVector2f(X, PairY) : FVector2f(X, BuyAtY), { Wide, bPairLine ? PairHigh : BuyHigh }, bCanMerge ? EPlate::Mustard : EPlate::Off, TEXT("Merge: ") + Recipe.DisplayName,
-		bCanMerge ? FString::Printf(TEXT("%s XP, with %s"), *Number(Fee), *Mate->Info->DisplayName) : Number(Fee - Purse) + TEXT(" XP more"), bPairLine ? 34 : 46, [this, &T, Recipe] { MergeNow(T, Recipe); });
+		bCanMerge ? FString::Printf(TEXT("%s XP, with %s"), *Number(Fee), *Mate->Info->DisplayName) : Number(Fee - Purse) + TEXT(" XP more"), bPairLine ? 30 : 46, [this, &T, Recipe] { MergeNow(T, Recipe); });
 	if (bMerge && !bPairLine) return;
 	const bool bOwned = SubTier <= T.Tier[SubPath], bReach = T.CanReach(SubPath, SubTier), bStep = SubTier == T.Tier[SubPath] + 1 && T.CanUpgrade(SubPath), bIsGoal = !bOwned && T.Goals[SubPath] == SubTier;
 	const float BuyWide = Wide * .42f, AutoWide = Wide - BuyWide - 12.f;
@@ -235,7 +238,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		Button("Buy", BuyAt, BuySize, bPoor ? EPlate::Off : EPlate::Mustard, TEXT("Buy"), Pays, 52, [this, Path = SubPath] { BuyNext(Path); });
 	}
 	if (bOwned || !bReach) Button("Goal", AutoAt, AutoSize, EPlate::Off, TEXT("Auto-upgrade"), TEXT("Tap a step that's still open"), 40, nullptr);
-	else if (bIsGoal) Button("Goal", AutoAt, AutoSize, EPlate::Navy, TEXT("Stop auto-upgrade"), TEXT("It goes to here by itself"), 40, [this] { ToggleGoal(); });
+	else if (bIsGoal) Button("Goal", AutoAt, AutoSize, EPlate::Navy, TEXT("Stop auto-upgrade"), TEXT("Upgrades itself up to here"), 40, [this] { ToggleGoal(); });
 	else
 	{
 		int32 All = 0;
@@ -273,69 +276,69 @@ void SRoundScreens::PhoneAll(FPainter& P)
 		A.X += ShakeOf(Id);
 		P.Plate(Kind, A, Box);
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : 20.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : Box.Y < 90.f ? 12.f : 18.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 28.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + 6.f }, Box.X - 28.f, EFont::ExtraBold, 28, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (Box.Y < 90.f ? 1.f : 6.f) }, Box.X - 28.f, EFont::ExtraBold, 27, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 	OneLine(P, TEXT("Auto-upgrade many"), { X + 6.f, At.Y + 26.f }, Wide - 140.f, EFont::Sign, 42, Mustard);
 	Button("Close", { At.X + Size.X - 124.f, At.Y + 14.f }, { 108.f, 78.f }, EPlate::Cream, TEXT("X"), FString(), 38, [this] { Close(); });
-	float Y = At.Y + 104.f;
+	float Y = At.Y + 98.f;
 
 	// Which ones
 	TArray<FName> Kinds = { NAME_None };
 	for (const FName Kind : Round->TowerKinds()) if (PhoneOrder(Kind, false).Towers) Kinds.Add(Kind);
 	if (!Kinds.Contains(PhoneKind)) PhoneKind = NAME_None;
 	const int32 Across = Kinds.Num() > 5 ? FMath::DivideAndRoundUp(Kinds.Num(), 2) : Kinds.Num();
-	const float ChipWide = (Wide + 8.f) / FMath::Max(Across, 1), ChipHigh = Kinds.Num() > 5 ? 84.f : 100.f;
+	const float ChipWide = (Wide + 8.f) / FMath::Max(Across, 1), ChipHigh = Kinds.Num() > 5 ? 74.f : 84.f;
 	for (int32 i = 0; i < Kinds.Num(); ++i)
 	{
 		const FTowerInfo* Info = FGameData::Get().Tower(Kinds[i]);
 		const bool bIs = PhoneKind == Kinds[i];
 		const FVector2f A(X + i % Across * ChipWide, Y + i / Across * (ChipHigh + 8.f)), Box(ChipWide - 8.f, ChipHigh);
 		P.Outlined(A, Box, bIs ? Mustard : NavyLight, 13, 3);
-		OneLine(P, Info ? Info->DisplayName : FString(TEXT("All kinds")), A + FVector2f(Box.X * .5f, 8.f), Box.X - 14.f, EFont::ExtraBold, 29, bIs ? Ink : Cream, EAlign::Center);
-		OneLine(P, FString::FromInt(PhoneOrder(Kinds[i], false).Towers), A + FVector2f(Box.X * .5f, ChipHigh - 46.f), Box.X - 14.f, EFont::Black, 34, bIs ? Ink : Cream, EAlign::Center);
+		OneLine(P, Info ? Info->DisplayName : FString(TEXT("All kinds")), A + FVector2f(Box.X * .5f, 3.f), Box.X - 14.f, EFont::ExtraBold, 29, bIs ? Ink : Cream, EAlign::Center);
+		OneLine(P, FString::FromInt(PhoneOrder(Kinds[i], false).Towers), A + FVector2f(Box.X * .5f, ChipHigh - 42.f), Box.X - 14.f, EFont::Black, 31, bIs ? Ink : Cream, EAlign::Center);
 		Spots.Add({ FName(*FString::Printf(TEXT("Kind%d"), i)), A, Box, [this, Kind = Kinds[i]] { PhoneKind = Kind; Round->Noise2D("Click"); }, true });
 	}
-	Y += FMath::DivideAndRoundUp(Kinds.Num(), FMath::Max(Across, 1)) * (ChipHigh + 8.f) + 10.f;
+	Y += FMath::DivideAndRoundUp(Kinds.Num(), FMath::Max(Across, 1)) * (ChipHigh + 8.f) + 4.f;
 
 	// How far
 	const FTowerInfo* One = FGameData::Get().Tower(PhoneKind);
-	constexpr float TileHigh = 96.f;
+	const float TileHigh = Kinds.Num() > 5 ? 68.f : 82.f;
 	for (int32 Path : { 0, 1 })
 	{
-		OneLine(P, One ? FPathLines::DisplayName(One->Paths[Path]) : FString(Path ? TEXT("Right path") : TEXT("Left path")), { X + 6.f, Y }, Wide * .5f, EFont::ExtraBold, 31, Foam);
+		OneLine(P, One ? FPathLines::DisplayName(One->Paths[Path]) : FString(Path ? TEXT("Bottom path") : TEXT("Top path")), { X + 6.f, Y }, Wide * .5f, EFont::ExtraBold, 31, Foam);
 		P.Text(GroupGoals[Path] ? FString::Printf(TEXT("to step %d"), GroupGoals[Path]) : FString(TEXT("stays as it is")), { X + Wide - 6.f, Y + 2.f }, EFont::ExtraBold, 28, GroupGoals[Path] ? Mustard : Hex(0xC9D2D6), EAlign::Right);
-		Y += 42.f;
+		Y += 38.f;
 		const float Tile = (Wide + 8.f) / 6.f;
 		for (int32 N = 1; N <= 6; ++N)
 		{
 			const FVector2f A(X + (N - 1) * Tile, Y), Box(Tile - 8.f, TileHigh);
 			const bool bPlan = N <= GroupGoals[Path];
 			P.Outlined(A, Box, bPlan ? Purple : NavyLight, 13, N == GroupGoals[Path] ? 7.f : 3.f, N == GroupGoals[Path] ? Mustard : Ink);
-			P.Text(FString::FromInt(N), A + FVector2f(Box.X * .5f, 18.f), EFont::Black, 46, Cream, EAlign::Center);
+			P.Text(FString::FromInt(N), A + FVector2f(Box.X * .5f, TileHigh * .5f - 30.f), EFont::Black, 44, Cream, EAlign::Center);
 			if (bPlan) P.Star(A + FVector2f(Box.X - 19.f, 19.f), N == GroupGoals[Path] ? 17.f : 11.f, Mustard);
 			Spots.Add({ FName(*FString::Printf(TEXT("All%d"), Path * 10 + N)), A, Box, [this, Path, N] { Round->Noise2D("Click"); PickGroupStep(Path, N); }, true });
 		}
-		Y += TileHigh + 14.f;
+		Y += TileHigh + 8.f;
 	}
 
 	const FPhoneOrder Order = PhoneOrder(PhoneKind, true);
-	const float Low = At.Y + Size.Y - 20.f, PayY = Low - 92.f, NewY = PayY - 100.f, DoY = NewY - 126.f;
+	const float Low = At.Y + Size.Y - 20.f, PayY = Low - 88.f, NewY = PayY - 86.f, DoY = NewY - 108.f;
 	const FString Says = Now - GoalNoticeAt < 4. ? GoalNotice : !HasGroupGoal() ? FString(TEXT("Tap how far they should go, on one path or both.")) :
 		FString::Printf(TEXT("They still need %s XP together, and buy it step by step while you drive."), *Number(Order.Needs));
-	Lines(P, Says, { X + 10.f, Y + 2.f }, Wide - 20.f, 29, DoY - Y > 76.f ? 2 : 1, Cream);
+	Lines(P, Says, { X + 10.f, Y + 2.f }, Wide - 20.f, 28, DoY - Y > 72.f ? 2 : 1, Now - GoalNoticeAt < 4. ? Mustard : Cream);
 	const bool bCan = HasGroupGoal() && Order.Towers > 0;
 	const float DoWide = Order.Planned ? Wide * .62f : Wide;
-	Button("AllGo", { X, DoY }, { DoWide, 114.f }, bCan ? EPlate::Mustard : EPlate::Off, !HasGroupGoal() ? FString(TEXT("Auto-upgrade all of these")) : Order.Towers == 1 ? FString(TEXT("Auto-upgrade this one")) : FString::Printf(TEXT("Auto-upgrade these %d"), Order.Towers), FString(), 42,
+	Button("AllGo", { X, DoY }, { DoWide, 98.f }, bCan ? EPlate::Mustard : EPlate::Off, !HasGroupGoal() ? FString(TEXT("Auto-upgrade all of these")) : Order.Towers == 1 ? FString(TEXT("Auto-upgrade this one")) : FString::Printf(TEXT("Auto-upgrade these %d"), Order.Towers), FString(), 42,
 		bCan ? TFunction<void()>([this] { ApplyPhoneAll(); }) : nullptr);
-	if (Order.Planned) Button("AllStop", { X + DoWide + 12.f, DoY }, { Wide - DoWide - 12.f, 114.f }, EPlate::Navy, TEXT("Stop"), FString::Printf(TEXT("%d upgrade now"), Order.Planned), 38, [this] { StopPhoneAll(); });
+	if (Order.Planned) Button("AllStop", { X + DoWide + 12.f, DoY }, { Wide - DoWide - 12.f, 98.f }, EPlate::Navy, TEXT("Stop"), FString::Printf(TEXT("%d upgrade now"), Order.Planned), 38, [this] { StopPhoneAll(); });
 	// Every new tower can start with it.
 	const int32 Code = GroupGoals[0] * 10 + GroupGoals[1], Is = FGameSettings::Get().Num("autonew");
-	const auto InWords = [](int32 Steps) { return Steps / 10 && Steps % 10 ? FString::Printf(TEXT("left path to %d, right path to %d"), Steps / 10, Steps % 10) : Steps / 10 ? FString::Printf(TEXT("left path to %d"), Steps / 10) : FString::Printf(TEXT("right path to %d"), Steps % 10); };
-	Button("AllNew", { X, NewY }, { Wide, 88.f }, Is ? EPlate::Teal : EPlate::Navy, Is ? TEXT("New towers do it too") : TEXT("New towers too?"),
+	const auto InWords = [](int32 Steps) { return Steps / 10 && Steps % 10 ? FString::Printf(TEXT("top path to %d, bottom path to %d"), Steps / 10, Steps % 10) : Steps / 10 ? FString::Printf(TEXT("top path to %d"), Steps / 10) : FString::Printf(TEXT("bottom path to %d"), Steps % 10); };
+	Button("AllNew", { X, NewY }, { Wide, 78.f }, Is ? EPlate::Teal : EPlate::Navy, Is ? TEXT("New towers do it too") : TEXT("New towers too?"),
 		Is ? InWords(Is) + (Code && Code != Is ? TEXT(". Tap to change") : TEXT(". Tap to turn off")) : Code ? TEXT("Tap: every tower you build starts with these steps") : TEXT("Pick the steps first"), 32,
 		[this, Code, Is] { if (!Code && !Is) { Shake("AllNew"); return; } FGameSettings::Get().Set("autonew", Code == Is ? 0 : Code, Round->GetWorld()); Round->Noise2D("Click"); });
-	PayerSwitch(P, { X, PayY }, { Wide, 92.f });
+	PayerSwitch(P, { X, PayY }, { Wide, 88.f });
 }

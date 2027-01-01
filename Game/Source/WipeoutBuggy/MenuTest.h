@@ -93,6 +93,7 @@ private:
 	void FillGate();
 	/** In MenuAuto.cpp. */
 	void FillAuto();
+	void FillPicture();
 	/** In MenuViews.cpp. */
 	void FillViews();
 	/** In MenuThrows.cpp. */
