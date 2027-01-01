@@ -263,7 +263,8 @@ void FTideBoard::Traffic(const FPainter& P) const
 	for (const Tide::Trail& R : Game.Roads) for (float S = 0; S < R.Length; S += 20) In += Tide::Distance(To,R.At(S)) <= Reach ? 20 : 0;
 	Bend = Reach*3.2f; // about what a bend gives
 	const float Share = FMath::Clamp(In/Bend,0.f,1.f);
-	const FVector2f C = Eye->Spot(To), At = C+FVector2f(-118,46);
+	// While the first tower is being taught, the arrow and its ring stand below the tower, so this goes beside it.
+	const FVector2f C = Eye->Spot(To), At = C+(Lesson == 0 ? FVector2f(66,-60) : FVector2f(-118,46));
 	const FLinearColor Color = Share > .62f ? Hex(0x215D36) : Share > .3f ? Hex(0x956012) : Hex(0x913A29);
 	P.Outlined(At,{236,46},Color,13,4,Cream);
 	Fitted(P,Share > .62f ? TEXT("Great spot, lots of road") : Share > .3f ? TEXT("Good spot") : In > 0 ? TEXT("Reaches little road") : TEXT("Reaches no road"),At+FVector2f(118,9),214,EFont::ExtraBold,23,Cream);
@@ -275,12 +276,12 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	const Tide::Structure& T = Game.Towers[Selected];
 	const bool bBoth = T.Merge >= 0, bHero = T.Star >= 0;
 	const Tide::Rung* Power = bHero ? nullptr : Game.Ability(Selected);
-	FString With;
+	TArray<int> With;
 	bool bNow = false;
 	if (!bBoth && !bHero)
 	{
 		for (int I = 0; I < int(Game.Towers.size()); ++I) bNow |= Game.RecipeFor(Selected,I) >= 0;
-		for (const Tide::Recipe& R : Tide::Recipes) if (R.A == T.Type || R.B == T.Type) if (const int Mate = R.A == T.Type ? R.B : R.A; Open(Mate)) With += (With.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(UTF8_TO_TCHAR(Tide::Kits[Mate].Name)).ToLower();
+		for (const Tide::Recipe& R : Tide::Recipes) if (R.A == T.Type || R.B == T.Type) if (const int Mate = R.A == T.Type ? R.B : R.A; Open(Mate)) With.AddUnique(Mate);
 	}
 	const FVector2f Size(575,(bHero ? 452.f : 553.f)+(Power ? 62.f : 0.f)+(With.IsEmpty() ? 0.f : 62.f));
 	const float X = Eye && !bThrough ? 0.f : (M.W-1920)*.5f;
@@ -406,7 +407,14 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 		const bool bGold = bMerge || bNow;
 		P.Plate(bGold ? EPlate::Mustard : EPlate::Off,Pos,Box);
 		Fitted(P,bMerge ? FString(TEXT("Cancel merge")) : FString::Printf(TEXT("Merge  %d XP"),Game.Glue()),Pos+FVector2f(16,13),178,EFont::Sign,22,bGold ? Ink : Cream,EAlign::Left);
-		Fitted(P,bMerge ? FString(TEXT("Now click a glowing partner")) : bNow ? FString(TEXT("Its partner is ready beside it")) : FString::Printf(TEXT("With %s. Both need %d steps"),*With,Tide::MergeNeeds),Pos+FVector2f(204,15),313,EFont::Bold,20,bGold ? Ink : Cream,EAlign::Left);
+		if (bMerge || bNow) Fitted(P,bMerge ? TEXT("Now click a glowing partner") : TEXT("Its partner is ready beside it"),Pos+FVector2f(204,15),313,EFont::Bold,21,bGold ? Ink : Cream,EAlign::Left);
+		else
+		{
+			// Who it merges with, as faces. A list of names would be too small to read.
+			const float Each = FMath::Min(46.f,190.f/With.Num());
+			for (int I = 0; I < With.Num(); ++I) P.Standing(Art(With[I]),Pos+FVector2f(200+I*Each,5),{Each-4,43});
+			Fitted(P,FString::Printf(TEXT("%d steps each"),Tide::MergeNeeds),Pos+FVector2f(517,15),517-206-With.Num()*Each,EFont::ExtraBold,21,Cream,EAlign::Right);
+		}
 		M.Add("Fuse",Pos,Box,[this] { Merge(); },true);
 		Down += 62;
 	}
