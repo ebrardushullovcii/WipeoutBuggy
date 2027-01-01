@@ -691,6 +691,8 @@ void ACrowd::DrawMoves(FPropArt& Art)
 			return;
 		}
 		if (S.Info->Name != "SharkRider") return;
+		// Too close to the lens she isn't drawn, see SeeCar.h. Then her slabs of earth go with her, or they hang in front of it in pieces.
+		if (FPhoneHeat::On() && S.ViewSize < 0.5f) return;
 		FMovePieces& P = Pieces.FindOrAdd(S.Id);
 		const FTransform Here(FPropArt::Facing(S.Yaw), S.Pos);
 		const bool bSwims = BossArt::Swims(S.Pos);
