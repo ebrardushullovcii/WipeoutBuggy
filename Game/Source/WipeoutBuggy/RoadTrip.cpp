@@ -257,6 +257,7 @@ void ARoadTrip::Tick(float Dt)
 	Shows.Draw(*this, Dt);
 	Jobs.Draw(*this);
 	MomentDraw();
+	CarLightDraw(Safe);
 	Effects->Draw();
 	Sounds->Follow(Safe);
 	FaceBoss(Safe);
