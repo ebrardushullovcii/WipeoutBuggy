@@ -144,13 +144,16 @@ jobs:
           key: ios-pace-ccache-v1-${{ github.sha }}
 
       - name: Upload built play binary and Coast map
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d196a056 # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: play-and-coast
           path: |
             harness/build/play
-            harness/maps/Coast*
+            harness/maps/
+          if-no-files-found: error
           retention-days: 1
+          compression-level: 1
+          overwrite: true
 
   checks:
     needs: build
@@ -166,18 +169,21 @@ jobs:
           sparse-checkout: ${{ env.CODE }}
 
       - name: Download built play binary and Coast map
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: play-and-coast
+          path: harness
 
       - name: Make play executable
         run: chmod +x harness/build/play
 
       - name: Data, mechanics and saves checks
         run: |
-          python3 harness/harness.py check-data
+          node sim/check-data.mjs
           python3 harness/harness.py mechanics
           python3 harness/harness.py saves
+          HARNESS_SWITCHES="-Pace" python3 harness/harness.py mechanics
+          HARNESS_SWITCHES="-Pace" python3 harness/harness.py saves
 
   pace:
     needs: build
@@ -193,21 +199,23 @@ jobs:
           sparse-checkout: ${{ env.CODE }}
 
       - name: Download built play binary and Coast map
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: play-and-coast
+          path: harness
 
       - name: Make play executable
         run: chmod +x harness/build/play
 
       - name: Run 120 fps exactness and full-vs-between cost check
         run: |
+          set -o pipefail
           python3 harness/ios_pace_check.py --cool --out /tmp/ios-pace | tee /tmp/ios-pace-summary.md
           cat /tmp/ios-pace-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload pace results
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d196a056 # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-pace-results
           path: |
