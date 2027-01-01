@@ -381,8 +381,10 @@ void ATideCrew::Veil(const FVector* From, float Dt)
 		float Want = 1.f;
 		if (bLooks)
 		{
+			// A merged one is wider, and whoever the camera goes right through is gone for that moment.
+			const double Wide = T == Pair.Value.Actor.Get() && Pair.Value.Halves[0].IsValid() ? 950. : Pair.Value.Halves[0].IsValid() ? 800. : 620.;
 			const FVector Foot(FVector2D(T->GetActorLocation()), 0), A(FVector2D(*From), 0), B(FVector2D(To), 0);
-			if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < 620.) Want = .25f;
+			if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < Wide) Want = FVector::Dist(Foot, A) < Wide + 150. ? .04f : .25f;
 		}
 		if (FMath::IsNearlyEqual(T->ViewSeen, Want, .004f)) continue;
 		T->ShowSeen(FMath::FInterpConstantTo(T->ViewSeen, Want, Dt, 3.5f));
@@ -1083,6 +1085,7 @@ void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
 /** The stage under every tower, with what its upgrades have earned it. */
 void ATideCrew::DrawStages(float Dt)
 {
+	Marks.bFromTheCar = Down > .5f;
 	Marks.Begin();
 	for (const Tide::Structure& S : Match->Towers)
 	{
