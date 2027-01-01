@@ -61,6 +61,11 @@ struct FPhoneHeat
 	static FString Words();
 };
 
+class UPuffField;
+struct FPuff;
+/** A handful of crumbs in the colour of the level's ground, in place of one soft cloud of dust. For the player's wheels and the rivals'. See FPhoneLook::bSolidDust. */
+struct FPhoneDust { static void Crumbs(UPuffField& To, const FPuff& Cloud); };
+
 /** Sizes for a screen that is held at arm's length. Only what is drawn: who gets hit, and from where, stays the same. 1 everywhere but on a phone. */
 struct FPhoneLook
 {
@@ -73,6 +78,4 @@ struct FPhoneLook
 	static inline bool bDotRings = false;
 	/** The sand the shark bursts out of lies along the slope. */
 	static inline bool bLaySand = false;
-	/** The most of the picture's width a whirlwind takes, 0 to 1. Up close it gets slimmer. A phone draws it solid, and then it hid the car and the road for more than a second. 0 is no limit. */
-	static inline float SlimStorms = 0.f;
 };

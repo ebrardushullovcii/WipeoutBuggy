@@ -1,4 +1,5 @@
 #include "PropArt.h"
+#include "LensRoom.h"
 #include "PhonePace.h"
 #include "GhostReplay.h"
 #include "WeaponShow.h"
@@ -393,6 +394,8 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	}
 	// Everybody else only fades what comes and goes. Glass can stay see-through.
 	else if (!Veil && Fade < 1.f && FClearFight::Shrinks() && !IsGlass(*P)) FClearFight::Shrink(Fade, Shown);
+	if (Veil && ModelMesh)
+		if (const float Fits = FLensRoom::Fit(Name, bFastPath ? P->CachedBox : ModelMesh->GetBoundingBox(), Shown); Fits < 1.f) Shown.SetScale3D(Shown.GetScale3D() * Fits);
 	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float F = Frame(*P, Clip, Time);
 	const bool bKnown = Memo && Memo->Seen + FPhonePace::FrameGap() >= GFrameCounter;

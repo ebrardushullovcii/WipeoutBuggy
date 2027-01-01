@@ -4,6 +4,7 @@
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
 #include "PhoneUnseen.h"
+#include "LensRoom.h"
 #include "LightShapes.h"
 #include "DrivingEffects.h"
 #include "SpeedSwitches.h"
@@ -261,7 +262,7 @@ void AFxField::Beam(const FVector& From, const FVector& To, float Width, const F
 	const FVector D = To - From;
 	const float L = D.Size();
 	if (L < 1.f) return;
-	Width *= FWeaponShow::Part(0.55f);
+	Width = FLensRoom::Beam(From, To, Width * FWeaponShow::Part(0.55f));
 	const FVector MidPt = From + D * 0.5;
 	if (FWeaponShow::bReach) FWeaponShow::Seen(MidPt, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(MidPt, L * 0.5f + Width)) return;
@@ -273,7 +274,7 @@ void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, co
 	const FVector D = To - From;
 	const float L = D.Size();
 	if (L < 1.f) return;
-	Width *= FWeaponShow::Part(0.55f);
+	Width = FLensRoom::Beam(From, To, Width * FWeaponShow::Part(0.55f));
 	const FVector MidPt = From + D * 0.5;
 	if (FWeaponShow::bReach) FWeaponShow::Seen(MidPt, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(MidPt, L * 0.5f + Width)) return;
@@ -313,14 +314,8 @@ void AFxField::Cloud(const FVector& At)
 void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin)
 {
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(At + FVector(0, 0, Height * 0.5f), FMath::Max(Radius * 1.5f, Height * 0.6f), Height)) return;
-	if (FPhoneLook::SlimStorms > 0.f)
-		if (const FViewCull& View = FViewCull::Current(GetWorld()); View.bValid)
-		{
-			// The picture is about twice as wide as things are far away.
-			const float Far = float(FVector::Dist2D(At, View.Eye)), Fits = FPhoneLook::SlimStorms * Far / FMath::Max(Radius, 1.f);
-			if (Fits < 0.12f) return;
-			if (Fits < 1.f) { Radius *= Fits; Height *= FMath::Lerp(Fits, 1.f, 0.4f); }
-		}
+	// Its top is 1.7 times as wide as it hits.
+	if (const float Fits = FLensRoom::Fit(At + FVector(0, 0, Height * 0.5f), FVector(Radius * 1.5f, Radius * 1.5f, Height * 0.5f)); Fits < 1.f) { Radius *= Fits; Height *= Fits; }
 	if (bLightTornado)
 	{
 		// One closed shape, so there's never more than one layer of it to draw. Its ridges seem to climb as it turns.
