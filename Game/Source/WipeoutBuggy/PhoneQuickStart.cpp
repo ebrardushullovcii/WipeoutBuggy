@@ -397,7 +397,7 @@ void FPhoneQuickStart::End()
 	CurrentWorldMap = NAME_None;
 	ResidentMaps.Reset();
 #endif
-	for (const TFunction<void()>& Fn : MemoryReleasers) if (Fn) Fn();
+	// This only runs when the program ends. Unreal has already taken the models and pictures apart by then, so giving them back would crash.
 	MemoryReleasers.Reset();
 }
 

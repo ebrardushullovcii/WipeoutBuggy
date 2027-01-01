@@ -486,6 +486,13 @@ void FGameSettings::Apply(UWorld* World)
 	{
 		if (Num("heat") < 3) for (const TPair<FName, int32>& One : FPhonePicture::Preset(Num("heat"))) Values.Add(One.Key, One.Value);
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) if (IsPhonePicture(R.Key)) FPhonePicture::Set(R.Key, Num(R.Key));
+#if !UE_BUILD_SHIPPING
+		// For tests and measurements: what -PhoneWant= and -PhonePic= ask for counts more than the saved settings, which stay as they are.
+		static const int32 Asked = [] { int32 N = -1; FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), N); return FMath::Min(N, 2); }();
+		if (Asked >= 0) for (const TPair<FName, int32>& One : FPhonePicture::Preset(Asked)) FPhonePicture::Set(One.Key, One.Value);
+		static const bool bTest = FCString::Stristr(FCommandLine::Get(), TEXT("MenuTest=picture")) != nullptr;
+		if (!bTest) FPhonePicture::FromCommandLine();
+#endif
 	}
 #endif
 	if (Fingers::Has()) FLootScreen::bSmallCards = Num("cards") != 0;
