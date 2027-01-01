@@ -1,5 +1,5 @@
 // Fingers that play by themselves: -faketouches -FingerPlay=<file>. A mouse is only one finger, and two thumbs have to be tried together.
-// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "quit".
+// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "lose 0" (the end of a touch gets lost), "away" (another app comes in front), "quit".
 // Pictures go to Saved/Fingers.
 #include "CoreMinimal.h"
 #if !UE_BUILD_SHIPPING
@@ -15,6 +15,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "RoundController.h"
 #include "TouchControls.h"
 #include "UnrealClient.h"
 
@@ -76,6 +77,11 @@ namespace
 					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels);
 				}
 				Wait = bPicture ? .4f : 0.f;
+			}
+			else if (W[0] == TEXT("lose")) Down.Remove(int32(Num(1))); // its end never arrives
+			else if (W[0] == TEXT("away"))
+			{
+				if (ARoundController* C = Cast<ARoundController>(GEngine->GameViewport->GetWorld()->GetFirstPlayerController())) C->PauseForWindow(TEXT("went away in a trial"));
 			}
 			else if (W[0] == TEXT("quit")) FPlatformMisc::RequestExit(false);
 			return true;
