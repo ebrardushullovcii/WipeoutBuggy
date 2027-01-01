@@ -153,6 +153,7 @@ void ARoadTrip::BeginPlay()
 	SavedTrip->TryGetNumberField(TEXT("Postcards"), Collected);
 	SavedTrip->TryGetNumberField(TEXT("Best"), Record);
 	Foes.Start(*this);
+	Shows.Start(*this);
 	Meta.Start(*this);
 	Journey.Begin(*this);
 	Test = FTripTest::Begin(*this);
@@ -237,6 +238,7 @@ void ARoadTrip::Tick(float Dt)
 	Meta.Money.Draw(*this);
 	Meta.Sets.Draw(*this);
 	Meta.Special.Draw(*this);
+	Shows.Draw(*this, Dt);
 	Jobs.Draw(*this);
 	MomentDraw();
 	Effects->Draw();
@@ -278,6 +280,8 @@ void ARoadTrip::TravelStep(float Dt)
 	if (Journey.IsBetween()) return;
 	Jobs.Step(*this, Dt);
 	Foes.Step(*this, Dt);
+	Shows.Step(*this, Dt);
+	Exits.Step(*this, Dt);
 	PlainForBoss();
 	{ const FWeaponShow::FScope Mine("Stunt", 1.f); Meta.Step(*this, Dt); }
 	const float Think = Beat.Take(Dt);

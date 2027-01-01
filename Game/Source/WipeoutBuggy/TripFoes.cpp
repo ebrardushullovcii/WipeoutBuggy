@@ -31,7 +31,7 @@ bool FTripDanger::Covers(const FVector2f& Where, float Margin) const
 
 bool FTripDanger::Reaches(const FVector2f& Where, double Clock, float Within, float Margin) const
 {
-	if (bDone || Clock > Ends) return false;
+	if (bDone || bToy || Clock > Ends) return false;
 	const FVector2f To = Where - At;
 	if (Kind == EKind::Front)
 	{
@@ -211,11 +211,11 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 	}
 	Dangers.RemoveAll([Clock](const FTripDanger& D) { return Clock > D.Ends; });
 	// The ground shows them. The fill grows towards the edge, and when it gets there, it hits.
-	const auto Spot = [&](const FVector2f& P, float Radius, float Share)
+	const auto Spot = [&](const FVector2f& P, float Radius, float Share, bool bToy = false)
 	{
 		const FVector At(P.X, P.Y, Trip.FloorAt(P));
-		Trip.Effects->Disc(At, Radius, FLinearColor(1.f, .2f, .05f), .22f);
-		Trip.Effects->Disc(At + FVector(0, 0, 4), Radius * Share, FLinearColor(1.f, .45f, .05f), .5f);
+		Trip.Effects->Disc(At, Radius, bToy ? FLinearColor(.1f, .7f, 1.f) : FLinearColor(1.f, .1f, .07f), .32f);
+		Trip.Effects->Disc(At + FVector(0, 0, 4), Radius * Share, bToy ? FLinearColor(.3f, .9f, 1.f) : FLinearColor(1.f, .3f, .05f), .55f);
 	};
 	for (const FTripDanger& D : Dangers)
 	{
@@ -233,7 +233,7 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 				for (int32 i = 0; i < Many; ++i) Spot(D.At + D.Way.GetRotated(FMath::RadiansToDegrees(((i + .5f) / Many * 2.f - 1.f) * Turn)) * R, Half * .96f, Share);
 			}
 		}
-		else Spot(D.At, D.Kind == FTripDanger::EKind::Front ? FMath::Min(D.Radius, 600.f) : D.Radius, Share);
+		else Spot(D.At, D.Kind == FTripDanger::EKind::Front ? FMath::Min(D.Radius, 600.f) : D.Radius, Share, D.bToy);
 	}
 }
 

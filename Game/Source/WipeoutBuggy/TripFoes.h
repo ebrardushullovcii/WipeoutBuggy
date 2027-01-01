@@ -32,6 +32,8 @@ struct FTripDanger
 	FName By;
 	int32 Owner = 0;
 	bool bDone = false;
+	/** Only throws the car up. It shows in another color, and nobody has to run from it. */
+	bool bToy = false;
 	/** 0 when it shows up, 1 when it hits. */
 	float Share(double Clock) const { return FMath::Clamp(float((Clock - Born) / FMath::Max(Lands - Born, .01)), 0.f, 1.f); }
 	/** Where a front is by now, in cm from At. */
@@ -104,7 +106,7 @@ struct FTripBoss
 
 /** One row of data/trip_minutes.csv and of data/trip_bosses.csv. */
 /** The big thing that only happens in one land, while it runs. See TripLands.cpp. */
-struct FTripShow
+struct FTripLandMove
 {
 	FName What;
 	int32 Left = 0;
@@ -194,7 +196,7 @@ struct FTripFoes
 	int32 BossesAlive() const { return Alive.Num(); }
 	const TArray<FTripBoss>& BossesHere() const { return Alive; }
 	/** The trip goes on in another land: whoever was here is gone, with everything they were up to. */
-	void LeaveLand() { Groups.Reset(); Mates.Reset(); Sends = NAME_None; PlannedMinute = -1; Show = FTripShow(); Blasts.Reset(); Minds.Reset(); Lines.Reset(); Alive.Reset(); Dangers.Reset(); Later.Reset(); Working.Reset(); Queue.Reset(); Jumping = JumpingNow = Around = AroundNow = Aboard = 0; DrumUntil = 0; HitFrom = FVector2f::ZeroVector; }
+	void LeaveLand() { Groups.Reset(); Mates.Reset(); Sends = NAME_None; PlannedMinute = -1; Show = FTripLandMove(); Blasts.Reset(); Minds.Reset(); Lines.Reset(); Alive.Reset(); Dangers.Reset(); Later.Reset(); Working.Reset(); Queue.Reset(); Jumping = JumpingNow = Around = AroundNow = Aboard = 0; DrumUntil = 0; HitFrom = FVector2f::ZeroVector; }
 
 	TArray<FTripMinute> Minutes;
 	TArray<FTripBossInfo> Bosses;
@@ -213,12 +215,15 @@ struct FTripFoes
 
 	/** What is left of a big hit. All of them together take about a third of the car within 14 seconds at most, so nobody loses a full car to one boss who stands on it. */
 	float Spare(const ARoadTrip& Trip, float Damage);
+	/** One of the land's patterns on the ground is running. */
+	bool HasShow() const { return Show.Left > 0; }
 private:
-	FTripShow Show;
+	FTripLandMove Show;
 	/** Where a ticking elite goes off, and when. */
 	TArray<TPair<double, FVector2f>> Blasts;
 	float ToldAnchor = -100.f;
 	void MoveShow(ARoadTrip& Trip, float Dt);
+	friend class FTripShows;
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
 	TArray<FTripBoss> Alive;
