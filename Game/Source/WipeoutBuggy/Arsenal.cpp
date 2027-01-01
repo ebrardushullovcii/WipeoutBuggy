@@ -489,7 +489,9 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 			}
 		}
 		const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
-		LevelHeights.Add(CX, CY, Mid);
+		// Only cache cells where all 3 rays hit solid ground (matching ACrowd::Ground): miss cells fall back to
+		// FromZ, so caching a miss would let visual DrawWeapons()/RestOnSlope() queries leak FromZ into gameplay.
+		if (bAllHit) LevelHeights.Add(CX, CY, Mid);
 		// Every lower level whose Top lies strictly above MaxHit (by >=5 cm) traversed proven empty air on all 3 rays and must yield the exact same Mid.
 		if (bFloorCache && bAllHit && MaxHit <= Top)
 		{

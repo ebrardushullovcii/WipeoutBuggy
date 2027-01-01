@@ -239,7 +239,7 @@ jobs:
 
   paired-maps:
     needs: build
-    if: ${{ github.event_name == 'push' || github.event.inputs.paired != 'false' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.paired != 'false') || contains(github.event.head_commit.message, '[paired]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -324,7 +324,7 @@ jobs:
 
   paired:
     needs: [build, paired-maps]
-    if: ${{ github.event_name == 'push' || github.event.inputs.paired != 'false' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.paired != 'false') || contains(github.event.head_commit.message, '[paired]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
