@@ -282,9 +282,9 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 			Trip.Car()->AutoInput.Steer = FMath::Clamp(float(FMath::Atan2(To.Y, To.X)) * 2.f, -1.f, 1.f);
 			Trip.Car()->LatchAutoInput();
 		}
-		if (Metres < 75. && ShotAt != Act * 100 + int32(ActTime + 3.f) / 13) { ShotAt = Act * 100 + int32(ActTime + 3.f) / 13; NextShot = ActTime + .6f; }
+		if (Metres < 60. && ShotAt != Act * 100 + int32(ActTime + 3.f) / 13) { ShotAt = Act * 100 + int32(ActTime + 3.f) / 13; NextShot = ActTime + .7f; }
 	}
-	for (int32 i = 1; i < 4; ++i) if (NextShot > 3.1f && Due(NextShot + (i - 1) * 1.1f)) Shoot(FString::Printf(TEXT("c-front-%d"), i) + Trip.Shows.Last.ToString());
+	for (int32 i = 1; i < 4; ++i) if (NextShot > 3.1f && Due(NextShot + (i - 1) * .8f)) Shoot(FString::Printf(TEXT("c-front-%d"), i) + Trip.Shows.Last.ToString());
 	if (ActTime > Gates)
 	{
 		// Straight at the left one, which the camera shows with the other beside it.

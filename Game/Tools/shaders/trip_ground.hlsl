@@ -111,6 +111,8 @@ float Dull = 0;
 {
 	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail * .3, Cracks = Detail * .5, Layers = Detail * .4; // calmer than the map it comes from: here a crowd of hundreds has to stand out
 	//recipe desert_ground.hlsl
+	// The stripes of blown sand stay, but as a hint: red and cream side by side hid the crowd.
+	Look = lerp(Look, lerp(float3(.74, .27, .11), float3(.93, .57, .26), smoothstep(.3, .7, Sandy)), (1 - smoothstep(.05, .115, 1 - N.z)) * .62);
 	Look = lerp(Look, lerp(float3(.66, .36, .165), float3(.36, .135, .052), saturate(Ruts * .85 + (Close4.g - .5) * .5)), OnRoad * .82);
 	Look = lerp(Look, float3(.78, .56, .36), Gravel * .5);
 	Look *= 1 - Berm * (1 - OnRoad) * .35;

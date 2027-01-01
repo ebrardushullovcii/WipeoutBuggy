@@ -39,7 +39,7 @@ public:
 	const TArray<FTripShow>& All() const { return Lines; }
 	bool IsOn() const { return Live.Num() > 0; }
 	/** Where the one that rolls is now, for films. Zero while none does. */
-	FVector2f Front() const { return Live.Num() && Live[0].Spots.IsEmpty() ? Live[0].At + Live[0].Way * Live[0].Gone : FVector2f::ZeroVector; }
+	FVector2f Front() const { return Live.Num() && Live[0].Spots.IsEmpty() && Live[0].Gone > 0.f ? Live[0].At + Live[0].Way * Live[0].Gone : FVector2f::ZeroVector; }
 	/** The last one that came, for tests and F1. */
 	FName Last;
 	/** How many people all of them have hit so far. */
