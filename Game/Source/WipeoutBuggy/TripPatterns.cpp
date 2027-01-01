@@ -174,9 +174,13 @@ void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
 	if (TripSettings::BossLength > 0.f && B.Fought >= B.NextFit)
 	{
 		B.NextFit = B.Fought + 2.5f;
-		const float Rate = FMath::Max(B.Dealt / B.Fought, 1e-4f * B.Born), Wants = TripSettings::BossLength * FMath::Max(B.Lasts * .68f, 1.f);
-		const float Alone = B.Born / Rate, Long = FMath::Clamp(Wants * FMath::Pow(Alone / Wants, .3f), Wants * (B.Lasts > 2.f ? .9f : .7f), Wants * 1.15f);
-		const float Full = FMath::Lerp(S.MaxHealth, Rate * Long, .6f), Share = S.Health / S.MaxHealth;
+		// What they did in the last moments counts as much as everything before. He gets what it takes for the rest of the fight.
+		const float Now = (B.Dealt - B.DealtAt) / FMath::Max(B.Fought - B.FitAt, .1f);
+		B.Rate = FMath::Max(B.FitAt > 0.f ? FMath::Lerp(B.Rate, Now, .5f) : Now, 1e-4f * B.Born);
+		B.DealtAt = B.Dealt; B.FitAt = B.Fought;
+		const float Wants = TripSettings::BossLength * FMath::Max(B.Lasts * .68f, 1.f), Share = FMath::Max(S.Health / S.MaxHealth, .01f);
+		const float Long = FMath::Clamp(Wants * FMath::Pow(B.Born / B.Rate / Wants, .3f), Wants * (B.Lasts > 2.f ? .9f : .65f), Wants * 1.15f);
+		const float Full = FMath::Lerp(S.MaxHealth, B.Rate * FMath::Max(Long - B.Fought, Long * Share * .6f) / Share, .7f);
 		S.MaxHealth = Full; S.Health = B.Health = Full * Share;
 	}
 	// The king doesn't fall to a stray shot. He goes down on his knees and waits for the car.

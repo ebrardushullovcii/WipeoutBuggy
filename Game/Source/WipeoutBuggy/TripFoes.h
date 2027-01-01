@@ -91,7 +91,7 @@ struct FTripBoss
 	float Open = 0.f, ByRam = 0.f;
 	int32 Rams = 0;
 	/** What the weapons have done to him, in how many seconds, and when his health is fitted to it again. Born is what he came with. */
-	float Dealt = 0.f, Fought = 0.f, NextFit = 4.f, Born = 1.f;
+	float Dealt = 0.f, Fought = 0.f, NextFit = 3.f, FitAt = 0.f, DealtAt = 0.f, Rate = 0.f, Born = 1.f;
 	/** The king's last moment, and his arena. */
 	bool bKneels = false;
 	float Kneeling = 0.f, Court = 0.f, Spin = 1.f;
