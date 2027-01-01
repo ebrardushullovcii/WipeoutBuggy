@@ -80,6 +80,7 @@ namespace PhoneTextures
 	static bool IsSignWithText(const FString& Pkg, const FString& Name)
 	{
 		if (Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase)) return false;
+		if (Pkg.Equals(TEXT("/Game/Art/Parts/weapons/Arsenal_Paint"), ESearchCase::IgnoreCase)) return true; // shared close-up weapons atlas (BeachBall face, "CHUM CHUM", "QUACK SNACKS", "05", gauges)
 		return HasAny(Name, {
 			TEXT("Sign"), TEXT("Board"), TEXT("Score"), TEXT("Forecast"), TEXT("Queue"),
 			TEXT("Banner"), TEXT("Poster"), TEXT("Label"), TEXT("Notice"), TEXT("Menu"), TEXT("Text")
@@ -152,6 +153,7 @@ namespace PhoneTextures
 			return 512;
 		}
 
+		if (Name.Equals(TEXT("wheel_of_misfortune_color"), ESearchCase::IgnoreCase)) return 1024; // 4096 hero wheel atlas with 12 close-up icons & text
 		if (StartsWithAny(Pkg, {
 			TEXT("/Game/Art/Props/"),
 			TEXT("/Game/Art/Items/"),

@@ -293,7 +293,7 @@ namespace PhoneMeshes
 			TEXT("Sweeper"), TEXT("Ice_Cube_"), TEXT("Ski_Pupil_"), TEXT("Combine"), TEXT("Kelvin_Job"),
 			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label"),
 			TEXT("Ochre_road"), TEXT("Keepers_trail"), TEXT("Ski_tracks"), TEXT("Cobbles"), TEXT("Puddles"),
-			TEXT("Line_"), TEXT("Arrow_"), TEXT("_deck"), TEXT("Kick_"), TEXT("_span"), TEXT("Quay"), TEXT("StartNumber")
+			TEXT("Line_"), TEXT("Arrow_"), TEXT("_deck"), TEXT("Kick_"), TEXT("_span"), TEXT("Quay"), TEXT("StartNumber"), TEXT("BeachBall")
 		});
 	}
 
