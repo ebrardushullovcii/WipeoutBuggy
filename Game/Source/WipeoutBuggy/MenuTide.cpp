@@ -242,7 +242,7 @@ void AMenuTest::FillTideGame(bool bWin)
 {
 	struct FPlan { int Kind; float X, Y; };
 	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 500, 360 }, { Tide::Light, 688, 654 },
-		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 395, 290 }, { Tide::Light, 652, 746 } };
+		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 395, 290 }, { Tide::Light, 646, 749 } };
 	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
 	// One win opens nothing yet but gives the first special rules, so that is what the tests look at.
@@ -331,8 +331,10 @@ void AMenuTest::FillTideGame(bool bWin)
 		Stops.Add({ TEXT("lost"), 900.f, [this, Turn] { Always = Turn; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost && Board()->Ended > 1.5f; }, false, true });
 		Stops.Add({ TEXT("result"), 12.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
+	// A win leads on to the next island, with its page open.
+	if (bWin) Stops.Add({ TEXT("onward"), 1.2f, Go("Onward"), [Board] { return Board() && Board()->bSetup && Board()->Island == 1; } });
 	Stops.Append({
-		{ TEXT("again"), 1.5f, [this] { Point("Again"); Press(EKeys::Enter); }, Fresh },
+		{ bWin ? TEXT("next_island") : TEXT("again"), 1.5f, bWin ? Go("StartTide") : Go("Again"), Fresh },
 		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
@@ -457,7 +459,8 @@ void AMenuTest::FillTideFilm()
 		{
 			// At the wheel: from above into the car, after the crowd with the player's own keys, a jump off a terrace, and up again. Also with -UseFixedTimeStep -FPS=15.
 			FTideBoard::bAll = true;
-			int32 Wave = 9, Pictures = 24;
+			int32 Wave = 9, Pictures = 24, Isle = 0;
+			FParse::Value(FCommandLine::Get(), TEXT("TideIsland="), Isle);
 			FParse::Value(FCommandLine::Get(), TEXT("TideWave="), Wave);
 			FParse::Value(FCommandLine::Get(), TEXT("TidePictures="), Pictures);
 			const auto Hunt = [Board]
@@ -478,6 +481,7 @@ void AMenuTest::FillTideFilm()
 			};
 			const auto Drives = [Board] { return Board() && Board()->bWheel; };
 			Stops = {
+				{ TEXT("pick"), .5f, [Board, Isle] { if (auto* D = Board()) { D->Island = Isle; D->Shelf = Isle / FTideBoard::PerPage; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("free"), .5f, [] {}, [Board] { return Board() && Board()->Game.Hired() >= 0 && Board()->Bare(); } },
 				{ TEXT("crew"), 1.f, Crew(8, 0, Wave, 1.f), Yes, false },
@@ -601,7 +605,7 @@ void AMenuTest::FillTideFilm()
 		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideEvents")))
 		{
-			// What every island does by itself: the warning before the wave, then four moments of it. -TideFrom=3 -TideTo=6 takes only some.
+			// What every island does by itself: the warning before the wave, then three moments of it. -TideFrom=3 -TideTo=6 takes only some.
 			int32 From = 0, To = Tide::Maps - 1;
 			FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
 			FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
@@ -618,7 +622,9 @@ void AMenuTest::FillTideFilm()
 					{ TEXT("on"), .5f, On(7), Yes, false },
 					{ TEXT("stir"), .1f, [Board] { if (auto* D = Board()) D->Game.Stir(); }, Yes, false }
 				});
-				for (int32 K = 1; K <= 4; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), K == 1 ? 1.2f : 2.2f, [] {}, Yes });
+				// A slow computer draws a picture every few seconds, so this goes by the event's own time.
+				const float Long = FMath::Min(Tide::Events[I].Lasts, 14.f);
+				for (int32 K = 1; K <= 3; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), 300.f, [] {}, [Board, Long, K] { return !Board() || !Board()->Game.Act.On() || Board()->Game.Act.Age >= Long * (K - .4f) / 3.2f; }, true, true });
 			}
 			return;
 		}

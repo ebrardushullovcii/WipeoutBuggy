@@ -56,6 +56,8 @@ namespace Tide
 		/** Empty is the usual island, a rounded rectangle from 79,118 to 1402,970. Roads that leave the land are bridges. */
 		std::vector<Strip> Land = {};
 		std::vector<Square> Squares = {};
+		/** Something big stands there, and nobody builds or drives on it. */
+		std::vector<Pool> Stands = {};
 	};
 	constexpr int Maps = 13;
 	extern const Island Islands[Maps];
@@ -80,7 +82,7 @@ namespace Tide
 	/** Easy, Medium, Hard and Storm, which opens on an island won on Hard. After the last wave a player may go on for as long as they last. */
 	struct Grade { int Waves, Lives, Coins; float Health, Pace, Late = 0; };
 	constexpr int Levels = 4;
-	constexpr Grade Grades[Levels] = { { 20, 30, 280, .35f, .9f, .05f }, { 30, 20, 240, .58f, 1.f, .046f }, { 40, 20, 200, .63f, 1.1f, .023f }, { 50, 15, 200, .8f, 1.15f, .032f } };
+	constexpr Grade Grades[Levels] = { { 20, 30, 280, .35f, .9f, .05f }, { 30, 20, 240, .58f, 1.f, .046f }, { 40, 20, 200, .7f, 1.1f, .031f }, { 50, 15, 200, .9f, 1.15f, .037f } };
 	constexpr int Written = 50;
 	/** The Surfer king's own island comes after the twelve others and has its own thirty waves, on every level. */
 	constexpr int Throne = 12;

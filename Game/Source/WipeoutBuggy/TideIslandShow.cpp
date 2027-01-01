@@ -27,6 +27,7 @@ namespace
 		if (Turn) *Turn = FVector2D(-D.Y / L, D.X / L);
 		return Way[I-1] + D * (Gone / L);
 	}
+	float Spread(int32 I, float Most, float Least) { return FMath::Lerp(Least, Most, FMath::Frac(I * .437f)); }
 	float Long(const std::vector<Tide::Point>& Way) { float L = 0; for (size_t I = 1; I < Way.size(); ++I) L += Tide::Distance(Way[I-1], Way[I]); return L; }
 }
 
@@ -117,11 +118,12 @@ void ATideIslandShow::Tick(float Dt)
 				if (bWarns) { B->Tell(Notice(*B)); B->Toast = 6.f; Noise("TowerAlarm", .5f); }
 			}
 			Warn(*B, Dt * Pace);
+			if (bWarns && G.Act.On() && G.Act.Number != Number) { B->Tell(Notice(*B)); B->Toast = 4.f; }
 			Play(*B, Dt * Pace);
 		}
 		const bool bDark = !B->bSetup && G.Act.On() && (Tide::Events[G.Map].What == Happens::Sandstorm || Tide::Events[G.Map].What == Happens::Encore);
 		const float Was = Dark; Dark = FMath::FInterpConstantTo(Dark, bDark ? 1.f : 0.f, Dt, .8f);
-		if (Dark != Was) Land()->Tinge(FMath::Lerp(FLinearColor::White, Tide::Events[G.Map].What == Happens::Encore ? FLinearColor(.5f, .42f, .8f) : FLinearColor(1.02f, .74f, .48f), Dark));
+		if (Dark != Was) Land()->Tinge(FMath::Lerp(FLinearColor::White, Tide::Events[G.Map].What == Happens::Encore ? FLinearColor(.72f, .62f, .98f) : FLinearColor(1.02f, .74f, .48f), Dark));
 	}
 	for (auto& P : Pieces) if (P.Value.Mesh && P.Value.Seen != Frame) P.Value.Mesh->SetVisibility(false);
 }
@@ -229,7 +231,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		// Its axle is its X.
 		const FQuat Turn = FQuat(FRotator(0, Yaw - 90.f, 0)) * FQuat(FVector::ForwardVector, -Roll);
 		Piece("Ring", TEXT("Props/TireLoose"), Place(P, 1.2f * 3.6f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator(), 3.6f * Big);
-		if (bBeat) { Beat = .07f; Fx->Puff(Place(P, .6f), 360.f, Dust, .7f, .5f); if (Dice.FRand() < .08f) Noise("BumperBoing", .6f); }
+		if (bBeat) { Beat = .07f; Fx->Puff(Place(P, .6f), 200.f, Dust, .7f, .5f); if (Dice.FRand() < .08f) Noise("BumperBoing", .6f); }
 		break;
 	}
 	case Happens::Flood:
@@ -246,9 +248,22 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	{
 		if (bNew) Noise("TornadoStart");
 		const float Strong = FMath::Min3(A.Age * .5f, (E.Lasts - A.Age) * .5f, 1.f);
-		for (float N = Dt * 46.f * Strong; N > Dice.FRand(); N -= 1.f)
-			Fx->Puff(Place({ Any(-60, 1300), Any(130, 960) }, Any(1, 9)), Any(900, 1900) * Big, Dust * Any(.8f, 1.1f), 2.2f, .24f, .05f, FVector(Any(-200, 200), Any(2200, 3600), Any(0, 120)));
-		for (int32 I = 0; I < 2; ++I) { const float T = FMath::Frac(A.Age * .07f + I * .5f); const Tide::Point P{ -40.f + 1500.f * T, 420.f + 230.f * FMath::Sin(T * 9.f + I * 2.f) + I * 90.f }; Fx->Tornado(Place(P), 420.f * Big, 2100.f * Strong * Big, Clock * 5.f); }
+		for (float N = Dt * 70.f * Strong; N > Dice.FRand(); N -= 1.f)
+			Fx->Puff(Place({ Any(-60, 1300), Any(130, 960) }, Any(1, 5)), Any(60, 150) * Big, Dust * Any(.8f, 1.1f), 1.1f, .4f, .05f, FVector(Any(-200, 200), Any(2600, 4200), Any(0, 160)));
+		// Sand flies over the island in long thin ribbons that rise and fall like the wind.
+		for (int32 I = 0; I < 34; ++I)
+		{
+			const float T = FMath::Frac(Clock * Spread(I, .5f, .24f) + I * .618f), X = -120.f + 1650.f * T, Y = 130.f + FMath::Frac(I * .381f) * 840.f + 26.f * FMath::Sin(T * 11.f + I), Long_ = 60.f + 130.f * FMath::Frac(I * .271f);
+			const float Up = 1.5f + 7.f * FMath::Frac(I * .713f), Fat = (22.f + 44.f * FMath::Frac(I * .53f)) * Big;
+			FVector Last = Place({ X, Y }, Up);
+			for (int32 K = 1; K <= 5; ++K)
+			{
+				const float S = K / 5.f; const FVector To = Place({ X + Long_ * S, Y + 15.f * FMath::Sin(T * 9.f + I + S * 3.6f) - 15.f * FMath::Sin(T * 9.f + I) }, Up + .8f * FMath::Sin(Clock * 3.f + I + S * 4.f));
+				Fx->LightBeam(Last, To, Fat * (.35f + .65f * FMath::Sin(S * PI * .85f)), FMath::Lerp(Dust, Cream, FMath::Frac(I * .47f)), .15f, .5f * Strong * FMath::Sin(T * PI));
+				Last = To;
+			}
+		}
+		for (int32 I = 0; I < 2; ++I) { const float T = FMath::Frac(A.Age * .07f + I * .5f); const Tide::Point P{ -40.f + 1500.f * T, 420.f + 230.f * FMath::Sin(T * 9.f + I * 2.f) + I * 90.f }; Fx->Tornado(Place(P), 520.f * Big, 2600.f * Strong * Big, Clock * 5.f); }
 		for (int32 I = 0; I < 9; ++I)
 		{
 			const float T = FMath::Frac(Clock * .11f + I * .37f); const Tide::Point P{ -60.f + 1520.f * T, 200.f + FMath::Frac(I * .618f) * 720.f + 30.f * FMath::Sin(T * 20.f + I) };
@@ -269,7 +284,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		if (High < 1.5f)
 		{
 			if (!bHeard) { bHeard = true; Noise("WheelieDown"); Fx->Ring(Place(P, .4f), 1800.f, Cream, .8f); }
-			if (bBeat) { Beat = .03f; Fx->Puff(Place({ P.X + Any(-30, 30), P.Y + Any(-30, 30) }, .5f), 620.f * Big, Cream, .9f, .55f); }
+			if (bBeat) { Beat = .03f; Fx->Puff(Place({ P.X + Any(-30, 30), P.Y + Any(-30, 30) }, .5f), 300.f * Big, Cream, .9f, .6f); }
 		}
 		break;
 	}
@@ -298,10 +313,19 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 			const float Size = (1.f + 1.9f * FMath::Frac(I * .271f)) * Big;
 			Piece(FName("Snow", I), TEXT("Maps/Ski/Meshes/Snow_heap_1"), Place(P, .5f + 1.3f * FMath::Abs(FMath::Sin(On * .05f + I))), FRotator(-On * 3.f, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), I * 40.f), FVector(Size, Size * 1.3f, Size * 2.4f));
 		}
-		if (A.Gone < L) for (float N = Dt * 60.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(600, 1500) * Big, Snow, 1.5f, .6f, .2f, FVector(-500, 0, 300)); }
+		if (A.Gone < L) for (float N = Dt * 90.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(240, 620) * Big, Snow, 1.5f, .6f, .2f, FVector(-500, 0, 300)); }
 		break;
 	}
 	case Happens::Castle:
+		if (bNew) { Noise("CastleBoing"); Fx->Ring(Place(A.Pos, .4f), 1600.f, Cream, .8f); }
+		{
+			// It shoots up out of the sand with a wobble, in the light of a lamp.
+			const float Up = FMath::Min(1.f, A.Age * 1.6f), Wobble = 1.f + .28f * FMath::Exp(-A.Age * 1.6f) * FMath::Sin(A.Age * 13.f), Left = FMath::Clamp((E.Lasts - A.Age) * 1.5f, 0.f, 1.f), Tall = FMath::Max(.02f, Up * Wobble * Left);
+			const Tide::Point P = A.Pos;
+			Fx->Disc(Place(P, .3f), E.Wide * 12.f, Cream, .35f * Left);
+			Fx->LightBeam(Place(P, 60.f), Place(P, .5f), 1100.f * Big, Cream, .5f, .16f * Left);
+			Piece("Castle", TEXT("Maps/Redwater/Meshes/Sandcastle"), Place(P, -.3f), FRotator(0, 180.f + 4.f * FMath::Sin(Clock * 1.3f), 0), FVector(1.6f, 1.6f, 1.6f * Tall) * Big);
+		}
 		if (bBeat) { Beat = .8f; Fx->Confetti(Place(A.Pos, 8.f), 10); Noise("KickerOoh", .5f); }
 		break;
 	case Happens::DamOpens:
@@ -332,17 +356,23 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	{
 		if (bNew) Noise("FanGust");
 		const Tide::Trail& R = G.Roads[FMath::Clamp(A.Road, 0, int32(G.Roads.size()) - 1)];
+		// Ribbons of wind that follow the bends
+		for (int32 I = 0; I < 16; ++I)
+		{
+			const float T = FMath::Frac(Clock * .5f + I * .618f), On = 30.f + (R.Length - 240.f) * T, Off = (FMath::Frac(I * .381f) - .5f) * 90.f, Up = 1.2f + 3.5f * FMath::Frac(I * .271f);
+			for (int32 K = 0; K < 3; ++K) { const Tide::Point A1 = R.At(On + K * 26.f), B1 = R.At(On + (K + 1) * 26.f), S1 = R.Side(On + K * 26.f), S2 = R.Side(On + (K + 1) * 26.f); Fx->LightBeam(Place({ A1.X + S1.X * Off, A1.Y + S1.Y * Off }, Up), Place({ B1.X + S2.X * Off, B1.Y + S2.Y * Off }, Up), 34.f * Big, Cream, .5f, .55f * FMath::Sin(T * PI)); }
+		}
 		for (float N = Dt * 16.f; N > Dice.FRand(); N -= 1.f)
 		{
 			const float On = Any(20, R.Length - 140); const Tide::Point P = R.At(On), Q = R.At(On + 12.f), S = R.Side(On); const float Off = Any(-60, 60); const FVector Way = (Place(Q) - Place(P)).GetSafeNormal();
-			Fx->Puff(Place({ P.X + S.X * Off, P.Y + S.Y * Off }, Any(1, 4)), Any(260, 520) * Big, Cream, .9f, .3f, .1f, Way * 3600.f);
+			Fx->Puff(Place({ P.X + S.X * Off, P.Y + S.Y * Off }, Any(1, 4)), Any(90, 200) * Big, Cream, .9f, .3f, .1f, Way * 3600.f);
 		}
 		break;
 	}
 	case Happens::Encore:
 	{
 		if (bNew) Noise("DiscoStart");
-		const FVector Ball = Place({ 740, 250 }, 15.f); const bool bStop = FMath::Fmod(A.Age, 4.f) >= 2.6f;
+		const FVector Ball = Place({ 740, 480 }, 21.f); const bool bStop = FMath::Fmod(A.Age, 4.f) >= 2.6f;
 		Piece("Ball", TEXT("Props/DiscoBall"), Ball, FRotator(0, Clock * 60.f, 0), 2.6f * Big);
 		const FLinearColor Lamps[] = { { 1, .1f, .4f }, { .1f, .6f, 1 }, { 1, .75f, .1f }, { .3f, 1, .4f }, { .7f, .2f, 1 } };
 		for (int32 I = 0; I < 10; ++I) { const float T = Clock * (I % 2 ? .5f : -.4f) + I * .63f; const Tide::Point P{ 740.f + 560.f * FMath::Cos(T), 540.f + 330.f * FMath::Sin(T * 1.3f + I) }; Fx->LightBeam(Ball, Place(P), 260.f * Big, Lamps[I % 5], bStop ? 3.f : 1.2f, .3f); Fx->Disc(Place(P, .3f), 620.f * Big, Lamps[I % 5], .4f); }

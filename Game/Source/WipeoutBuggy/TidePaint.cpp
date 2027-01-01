@@ -935,6 +935,17 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	}
 	else { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
 	if (Ended < (Won ? 1.2f : .8f)) return;
+	const int After = Won ? Following() : -1;
+	if (After >= 0)
+	{
+		// A win leads on: to the next island of this difficulty, with its jobs in view before it starts.
+		M.Button(P,"Onward",EPlate::Mustard,{X+505,606},{910,90},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[After].Name)),38,[this,&M,After] { Island = After; Shelf = After < Tide::Throne ? After/PerPage : Shelf; bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
+		EndShells(M,P,X);
+		M.Button(P,"Endless",EPlate::Cream,{X+505,714},{294,90},TEXT("Keep going"),28,[this,&M] { GoOn(M); },nullptr,true);
+		M.Button(P,"Again",EPlate::Cream,{X+813,714},{294,90},TEXT("Play again"),28,[this,&M] { Begin(Island,Level,Game.Play); },nullptr,true);
+		M.Button(P,"Islands",EPlate::Teal,{X+1121,714},{294,90},TEXT("Pick an island"),28,[this,&M] { bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
+		return;
+	}
 	if (Won) M.Button(P,"Endless",EPlate::Cream,{X+505,612},{910,76},TEXT("Keep going, for as long as it holds"),30,[this,&M] { GoOn(M); },nullptr,true);
 	else if (Lost.Len()) M.Button(P,"Retry",EPlate::Cream,{X+505,612},{910,76},TEXT("Try that wave again, for one star at most"),30,[this,&M] { TryAgain(M); },nullptr,true);
 	EndShells(M,P,X);

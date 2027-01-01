@@ -178,9 +178,9 @@ namespace TideGround
 		T.Cover = { { TEXT("Maps/Dam/Plants/Tuft_##_LOD0"), 3, .8f, 1.4f, 4 }, { TEXT("Maps/Dam/Plants/Fern_##_LOD0"), 3, .7f, 1.1f, 4 } };
 		T.Flowers = {}; T.Groves = 34;
 		T.Homes = { { { DAM("Lake_house_0") }, .7f, 10, 7, 180 }, { { DAM("Guard_house") }, .8f, 10, 5, 180 }, { { DAM("Lake_house_1") }, .7f, 10, 7, 180 }, { { DAM("Gift_Shop") }, .6f, 10, 7, 180 }, { { DAM("Lake_house_2") }, .7f, 10, 7, 180 } };
-		T.Marks = { { { TEXT("Props/Bus_Double") }, { 1010, 440 }, 100, 1.3f, 10, 7 }, { { TEXT("Props/Bus") }, { 330, 690 }, 70, 1.3f, 10, 7 }, { { DAM("Town_fountain"), DAM("Town_fountain_fish"), DAM("Town_fountain_steps") }, { 760, 680 }, 180, .7f, 10, 6 }, { { DAM("Giant_plug_painted") }, { 1330, 640 }, 200, .7f, 10, 6 }, { { DAM("Ferry_wreck_2_painted") }, { 860, 1045 }, 80, .5f, 150, 14, EWhere::Water }, { { DAM("Drowned_house_03_walls") }, { 1500, 860 }, 200, .9f, 250, 10, EWhere::Water }, { { DAM("Drowned_house_06_walls") }, { -30, 560 }, 160, .9f, 250, 10, EWhere::Water }, { { DAM("Drum_sign_shortcut") }, { 560, 330 }, 180, 2.f, 10, 3 }, { { DAM("Sluice_gate_1_steel"), DAM("Sluice_gate_1_ribs"), DAM("Sluice_gate_1_beacons") }, { 700, 75 }, 0, .55f, 150, 15 } };
+		T.Marks = { { { TEXT("Props/Bus_Double") }, { 1010, 440 }, 100, 1.3f, 10, 7 }, { { TEXT("Props/Bus") }, { 330, 690 }, 70, 1.3f, 10, 7 }, { { DAM("Town_fountain"), DAM("Town_fountain_fish"), DAM("Town_fountain_steps") }, { 725, 705 }, 180, .55f, 0, 6 }, { { DAM("Giant_plug_painted") }, { 1330, 640 }, 200, .7f, 10, 6 }, { { DAM("Ferry_wreck_2_painted") }, { 860, 1045 }, 80, .5f, 150, 14, EWhere::Water }, { { DAM("Drowned_house_03_walls") }, { 1500, 860 }, 200, .9f, 250, 10, EWhere::Water }, { { DAM("Drowned_house_06_walls") }, { -30, 560 }, 160, .9f, 250, 10, EWhere::Water }, { { DAM("Drum_sign_shortcut") }, { 560, 330 }, 90, .8f, 10, 3 }, { { DAM("Sluice_gate_1_steel"), DAM("Sluice_gate_1_ribs"), DAM("Sluice_gate_1_beacons") }, { 720, 120 }, 45, .5f, 350, 15 } };
 		T.Gates = { { { CORN("Gate_County_Fair") }, 1, .1f, .55f, 60 }, { { CORN("Gate_County_Fair") }, 0, .12f, .55f, 60 } };
-		T.Finds = { { { DAM("Drum_lost_fridge") }, 1.4f, 2, 3, EWhere::Sand, true }, { { DAM("Drum_lost_duck") }, 1.6f, 3, 3, EWhere::Water }, { { DAM("Drum_sign_slow_down") }, 1.3f, 3, 3, EWhere::Rim, true }, { { DAM("Drum_sign_dam_ahead") }, 1.3f, 2, 3, EWhere::Rim, true }, { { DAM("Drum_lost_cone") }, 1.6f, 10, 1.6f, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { DAM("Drum_lost_umbrella") }, 1.4f, 3, 3, EWhere::Sand } };
+		T.Finds = { { { DAM("Drum_lost_fridge") }, 1.4f, 2, 3, EWhere::Sand, true }, { { DAM("Drum_lost_duck") }, 1.6f, 3, 3, EWhere::Water }, { { DAM("Drum_sign_slow_down") }, .75f, 3, 4, EWhere::Rim, true, 0, 90 }, { { DAM("Drum_sign_dam_ahead") }, .75f, 2, 4, EWhere::Rim, true, 0, 90 }, { { DAM("Drum_lost_cone") }, 1.6f, 10, 1.6f, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { DAM("Drum_lost_umbrella") }, 1.4f, 3, 3, EWhere::Sand } };
 		return T;
 	}
 	FTheme ShortCut()
@@ -208,11 +208,11 @@ namespace TideGround
 		T.Trees = { { TEXT("Plants/Palm_##_LOD0"), 5, .9f, 1.25f, 12 }, { TEXT("Maps/Airport/Plants/Blossom_##_LOD0"), 3, .8f, 1.1f, 10 } };
 		T.Bushes = { { TEXT("Maps/Airport/Plants/Azalea_##_LOD0"), 3, .9f, 1.5f, 8 }, { TEXT("Plants/Heliconia_##_LOD0"), 6, 1.1f, 1.9f, 10 } };
 		T.Flowers = { { TEXT("Maps/Airport/Plants/Tulip_##_LOD0"), 6, 1.3f, 2.f, 3 } };
-		T.Homes = {};
-		// The throne looks down on the stage, and the road goes right past the front row.
-		T.Marks = { { { TEXT("Props/CongaStage") }, { 745, 232 }, 180, 3.6f, 20, 15 }, { { MOON("Goldfish_throne") }, { 745, 222 }, 0, .3f, -335, 6 },
-			{ { TEXT("Props/SpeakerTower_A") }, { 612, 215 }, 165, 1.8f, 20, 6 }, { { TEXT("Props/SpeakerTower_B") }, { 872, 196 }, 195, 1.8f, 20, 6 }, { { TEXT("Props/SpeakerTower_A") }, { 655, 165 }, 170, 2.1f, 20, 6 }, { { TEXT("Props/SpeakerTower_B") }, { 832, 155 }, 190, 2.1f, 20, 6 },
-			{ { TEXT("Props/GoldCrown") }, { 1000, 690 }, 180, 2.4f, 10, 6 }, { { TEXT("Props/GoldCrown") }, { 470, 660 }, 180, 2.4f, 10, 6 },
+		T.Homes = {}; T.Stage = { 466, 640 };
+		// His throne stands on the stage, and the road goes right past the front row.
+		T.Marks = { { { MOON("Goldfish_throne") }, { 466, 636 }, 0, .36f, -275, 15 },
+			{ { TEXT("Props/SpeakerTower_A") }, { 340, 628 }, -15, 1.9f, 20, 6 }, { { TEXT("Props/SpeakerTower_B") }, { 592, 628 }, 15, 1.9f, 20, 6 },
+			{ { TEXT("Props/GoldCrown") }, { 1000, 690 }, 180, 2.4f, 10, 6 }, { { TEXT("Props/GoldCrown") }, { 745, 200 }, 180, 2.4f, 10, 6 },
 			{ { TEXT("Props/Fin_KingsBoard") }, { 1290, 330 }, 200, 1.5f, -150, 6 }, { { TEXT("Props/Fin_KingsBoard") }, { 200, 330 }, 160, 1.5f, -150, 6 },
 			{ { TEXT("Props/Fin_King3") }, { 1555, 470 }, 210, 1.25f, 120, 14, EWhere::Water }, { { TEXT("Props/Fin_King3") }, { -70, 470 }, 150, 1.25f, 120, 14, EWhere::Water } };
 		T.Gates = { { { CORN("Gate_County_Fair") }, 0, .2f, .55f, 60 }, { { CORN("Gate_County_Fair") }, 1, .2f, .55f, 60 }, { { CORN("Gate_County_Fair") }, 2, .07f, .55f, 60 } };
