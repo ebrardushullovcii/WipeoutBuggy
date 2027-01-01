@@ -180,8 +180,9 @@ void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
 		B.DealtAt = B.Dealt; B.FitAt = B.Fought;
 		const float Wants = TripSettings::BossLength * FMath::Max(B.Lasts * .68f, 1.f), Share = FMath::Max(S.Health / S.MaxHealth, .01f);
 		const float Long = FMath::Clamp(Wants * FMath::Pow(B.Born / B.Rate / Wants, .3f), Wants * (B.Lasts > 2.f ? .9f : .65f), Wants * 1.15f);
-		if (B.FitMost <= 0.f) B.FitMost = 3.f * FMath::Max(B.Rate * Long, S.MaxHealth);
-		const float Full = FMath::Min(FMath::Lerp(S.MaxHealth, B.Rate * FMath::Max(Long - B.Fought, Long * Share * .6f) / Share, .7f), B.FitMost);
+		const float Fits = B.Rate * FMath::Max(Long - B.Fought, Long * Share * .6f) / Share;
+		if (B.FitMost <= 0.f) B.FitMost = 3.f * FMath::Max(Fits, S.MaxHealth);
+		const float Full = FMath::Min(FMath::Lerp(S.MaxHealth, Fits, .7f), B.FitMost);
 		S.MaxHealth = Full; S.Health = B.Health = Full * Share;
 	}
 	// The king doesn't fall to a stray shot. He goes down on his knees and waits for the car.

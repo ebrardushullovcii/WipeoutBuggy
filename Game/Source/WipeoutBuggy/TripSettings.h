@@ -9,6 +9,8 @@ namespace TripSettings
 	inline float Tricks = 1.f, RowTime = 26.f, PrizeTime = 48.f;
 	/** Enemies and bosses: how hard their own moves hit, how long you're warned, and how long a boss rests between two moves. */
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
+	/** How much of the car a new level repairs. */
+	inline float LevelHeal = .1f;
 	/** How hard the crowd hits. */
 	inline float Contact = .85f;
 	/** The crowd around the car: metres they keep from it, how many jump at it at once, how hard one such jump hits, how long you see it coming, and how long a full car lasts among them at least. */
