@@ -27,10 +27,11 @@
  */
 namespace PhoneTextures
 {
-	// Independent kill switches for Pass 3 texture caps.
+	// Independent kill switches for Pass 3+ texture caps.
 	constexpr bool bCapCarNormals = true;
 	constexpr bool bCapDrivers512 = true;
 	constexpr bool bCapSmallCrowd512 = true;
+	constexpr bool bKeepArsenal2048 = true; // Keep /Game/Art/Parts/weapons/Arsenal_Paint at 2048 @ 6x6 (fallback: false -> 1024 @ 4x4)
 
 	static int32 Touched = 0, Count4x4 = 0, Count6x6 = 0, Count8x8 = 0, CountCapped = 0;
 
@@ -77,9 +78,15 @@ namespace PhoneTextures
 		});
 	}
 
+	static bool IsArsenalPaint(const FString& Pkg)
+	{
+		return Pkg.Equals(TEXT("/Game/Art/Parts/weapons/Arsenal_Paint"), ESearchCase::IgnoreCase);
+	}
+
 	static bool IsSignWithText(const FString& Pkg, const FString& Name)
 	{
 		if (Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase)) return false;
+		if (!bKeepArsenal2048 && IsArsenalPaint(Pkg)) return true; // fallback: 1024 @ 4x4 if 2048 @ 6x6 is switched off
 		return HasAny(Name, {
 			TEXT("Sign"), TEXT("Board"), TEXT("Score"), TEXT("Forecast"), TEXT("Queue"),
 			TEXT("Banner"), TEXT("Poster"), TEXT("Label"), TEXT("Notice"), TEXT("Menu"), TEXT("Text")
@@ -152,6 +159,8 @@ namespace PhoneTextures
 			return 512;
 		}
 
+		if (bKeepArsenal2048 && IsArsenalPaint(Pkg)) return 2048; // shared close-up weapons atlas (BeachBall face, "CHUM CHUM", "QUACK SNACKS", "05", gauges)
+		if (Name.Equals(TEXT("wheel_of_misfortune_color"), ESearchCase::IgnoreCase)) return 1024; // 4096 hero wheel atlas with 12 close-up icons & text
 		if (StartsWithAny(Pkg, {
 			TEXT("/Game/Art/Props/"),
 			TEXT("/Game/Art/Items/"),
@@ -208,6 +217,12 @@ namespace PhoneTextures
 		}
 
 		int32 Cap = WantedMaxSize(Tex, Pkg, Name, bCar, bSign, bSkyFar, bMask);
+		// TEXTUREGROUP_World is clamped to 1024 in [IOS DeviceProfile]; move 2048 hero atlases to TEXTUREGROUP_Project01 (MaxLODSize=2048).
+		if (Cap > 1024 && Tex->LODGroup != TEXTUREGROUP_Project01 && !Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase))
+		{
+			Tex->LODGroup = TEXTUREGROUP_Project01;
+			bChanged = true;
+		}
 		// Unreal only halves. A page of 1600 with a limit of 1024 would end at 800, so it may stay one step bigger rather than get blurry.
 		if (Cap > 0 && Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase))
 		{

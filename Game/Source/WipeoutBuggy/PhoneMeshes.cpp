@@ -296,7 +296,7 @@ namespace PhoneMeshes
 			TEXT("Sweeper"), TEXT("Ice_Cube_"), TEXT("Ski_Pupil_"), TEXT("Combine"), TEXT("Kelvin_Job"),
 			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label"),
 			TEXT("Ochre_road"), TEXT("Keepers_trail"), TEXT("Ski_tracks"), TEXT("Cobbles"), TEXT("Puddles"),
-			TEXT("Line_"), TEXT("Arrow_"), TEXT("_deck"), TEXT("Kick_"), TEXT("_span"), TEXT("Quay")
+			TEXT("Line_"), TEXT("Arrow_"), TEXT("_deck"), TEXT("Kick_"), TEXT("_span"), TEXT("Quay"), TEXT("StartNumber"), TEXT("BeachBall")
 		});
 	}
 
@@ -537,7 +537,8 @@ namespace PhoneMeshes
 		const bool bPrebuiltMultiLod = bTowerSkin
 			|| Pkg.StartsWith(TEXT("/Game/Art/Crowd/"), ESearchCase::IgnoreCase)
 			|| Pkg.StartsWith(TEXT("/Game/Art/Props/"), ESearchCase::IgnoreCase);
-		const bool bProtectMultiLod = IsProtectedVisualDetail(Pkg, Name) || (!bPrebuiltMultiLod && Metrics.bHasLettersOrFaces);
+		const bool bTinyProp = Pkg.StartsWith(TEXT("/Game/Art/Props/"), ESearchCase::IgnoreCase) && Triangles(Mesh) < NaniteThinFrom;
+		const bool bProtectMultiLod = IsProtectedVisualDetail(Pkg, Name) || bTinyProp || (!bPrebuiltMultiLod && Metrics.bHasLettersOrFaces);
 		if (!bCrowd && !bComplexSolid && Mesh->GetNumSourceModels() >= 2 && Mesh->GetMinLOD().Default < 1 && !bProtectMultiLod && !bTowerPart)
 		{
 			const bool bLod1TooCoarse = bProtectMeasuredDetail && !bTowerSkin && Metrics.bValid && DoesLod1LoseSurfaceArea(Mesh, Metrics.TotalArea);

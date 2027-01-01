@@ -42,6 +42,16 @@ namespace
 		UInstancedStaticMeshComponent* Doll = nullptr;
 		if (FPhoneQuickStart::FastShaders())
 		{
+			static bool bReleaser = false;
+			if (!bReleaser)
+			{
+				bReleaser = true;
+				FPhoneQuickStart::RegisterMemoryReleaser([]
+				{
+					if (ReusableDoll.IsValid()) ReusableDoll->SetStaticMesh(nullptr);
+					ReusableDoll.Reset();
+				});
+			}
 			if (!ReusableDoll.IsValid())
 			{
 				UInstancedStaticMeshComponent* Created = NewObject<UInstancedStaticMeshComponent>(GetTransientPackage(), NAME_None, RF_Transient);
@@ -67,6 +77,7 @@ namespace
 		}
 		Doll->SetStaticMesh(Model);
 		Doll->PrecachePSOs();
+		Doll->SetStaticMesh(nullptr);
 	}
 
 	bool AskSome(float)

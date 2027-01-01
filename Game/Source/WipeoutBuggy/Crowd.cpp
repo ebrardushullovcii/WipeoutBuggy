@@ -2,6 +2,7 @@
 #include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
+#include "PhonePace.h"
 #include "PhonePoseCache.h"
 #include "PhoneQuickStart.h"
 #include "PhoneUnseen.h"
@@ -2646,7 +2647,7 @@ void ACrowd::Draw(float Dt)
 	const bool bStill = GetWorld()->IsPaused() || FSpeedLab::bNoSurferAnim;
 	const bool bPhoneRate = bHaveCam && FPhoneUnseen::DistantRate() && CamCull.bValid && !CamCull.bCameraCut && !bStill && !FSpeedLab::bNoSurferAnim;
 	const uint32 PoseWorldHash = FPhonePoseCache::HashWorld(GetWorld());
-	const uint64 PoseFrameNow = GFrameCounter;
+	const uint64 PoseFrameNow = FPhonePace::IsPacing() ? FPhonePace::FullFrameCount() : GFrameCounter;
 	const double PoseTanV = CamCull.TanV;
 	const bool bHasMapTrickSerial = FMapTrick::Get() != nullptr;
 	int32 RateReusedCount = 0;

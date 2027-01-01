@@ -65,6 +65,8 @@ public:
 	void Click();
 	/** A finger while a chest is open: a tap takes. */
 	void PickFinger(ETouchType::Type Type, FVector2f Pixels);
+	/** Where a button of the building view is, in pixels. For tests. */
+	FVector2f PixelsOf(FName Id) const;
 	/** A finger on this page, from the controller. A tap points and presses in one go. */
 	void Finger(ETouchType::Type Type, FVector2f Pixels);
 	/** A drag belongs to the card where the press began, otherwise it pans the ground. */
@@ -91,7 +93,7 @@ public:
 	bool IsThrowingLoot() const { return Loot.IsThrowing(); }
 	bool IsBoardOpen() const { return Chosen.IsValid(); }
 	/** Esc has something to close here before it opens the menu. */
-	bool HasSomethingOpen() const { return Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || bHeld || Now - SixAt < 60.0; }
+	bool HasSomethingOpen() const { return bPhoneAll || Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || bHeld || Now - SixAt < 60.0; }
 	void Opened();
 	/** The closest empty square that a road passes where surfers already walk. */
 	int32 CloseToRoad(const FVector& From) const;
@@ -305,6 +307,19 @@ private:
 	void Compare(Sign::FPainter& P);
 	/** The same on a phone, in BuildPhone.cpp. */
 	void PhoneCard(Sign::FPainter& P);
+	void PayerSwitch(const Sign::FPainter& P, FVector2f At, FVector2f Size);
+	/** Auto-upgrades for many towers at once, on a phone. Kind none: all kinds. */
+	void PhoneAll(Sign::FPainter& P);
+	struct FPhoneOrder { int32 Towers = 0, Needs = 0, Planned = 0; };
+	FPhoneOrder PhoneOrder(FName Kind, bool bSteps) const;
+	void PickGroupStep(int32 Path, int32 Tier);
+	void ApplyPhoneAll();
+	void StopPhoneAll();
+	bool bPhoneAll = false;
+	FName PhoneKind;
+	/** The tower on the phone's card and its steps, to notice another one. */
+	TWeakObjectPtr<ATowerActor> PhoneFor;
+	int32 PhoneSteps = -1;
 	void Overview(Sign::FPainter& P);
 	void WaveBoard(const Sign::FPainter& P);
 	void Census(const Sign::FPainter& P);
@@ -445,6 +460,8 @@ private:
 	int32 PlaceOn = INDEX_NONE;
 	void ConfirmPlace();
 	void PlaceSigns(Sign::FPainter& P);
+	/** Plus and minus for the map, for whoever doesn't think of two fingers. */
+	void ZoomSigns(Sign::FPainter& P);
 	/** Two rows of towers. A phone is wide enough for eight in one. */
 	bool TwoRows() const;
 	/** With fingers a tower's card has the sheet for itself. */

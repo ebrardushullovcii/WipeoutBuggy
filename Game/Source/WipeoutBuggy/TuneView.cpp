@@ -105,6 +105,7 @@ int32 STuneView::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRe
 	if (!Panel.IsValid()) return Layer;
 	const FVector2f Size(Geo.GetLocalSize());
 	Scale = FMath::Max(Size.Y / 1080.f, .1f);
+	if (Fingers::Used() && UTunePanel::bGroups) return PaintFinger(Geo, Out, Layer);
 	const FPainter Whole(Out, Geo, Layer, false);
 	const float Rim = Fingers::Safe().Right / FMath::Max(Geo.Scale, .01f); // a phone's round corner and camera
 	const FPainter Side = Whole.Group({ Size.X - Rim - (Wide + 30.f) * Scale, 30.f * Scale }, { Wide * Scale, 1020.f * Scale }, 1.f);

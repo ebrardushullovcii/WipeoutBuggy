@@ -156,15 +156,17 @@ bool FPhoneUnseen::IsWorldCovered(const UWorld* World)
 	{
 		if (const ARoundController* Ctrl = Cast<ARoundController>(UGameplayStatics::GetPlayerController(World, 0)))
 		{
-			if (const SMenuScreens* Menu = Ctrl->Menu(); Menu && Menu->IsOpen())
+			const SMenuScreens* Menu = Ctrl->Menu();
+			const bool bShows = Menu && Menu->ShowsPicture(); // the picture page: plants, details and shadows change right beside it
+			if (Menu && Menu->IsOpen() && !bShows)
 			{
 				const EMenu OpenPage = Menu->Current();
-				if (Menu->CoversWorld() || OpenPage == EMenu::Pause || OpenPage == EMenu::Book || OpenPage == EMenu::Settings || OpenPage == EMenu::Result)
+				if (Menu->CoversWorld() || OpenPage == EMenu::Pause || OpenPage == EMenu::Book || OpenPage == EMenu::Settings)
 				{
 					bCovered = true;
 				}
 			}
-			if (!bCovered)
+			if (!bCovered && !bShows)
 			{
 				if (const ARoundGame* Round = Ctrl->GetRound())
 				{

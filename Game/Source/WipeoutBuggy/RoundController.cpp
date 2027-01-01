@@ -103,8 +103,10 @@ void ARoundController::BeginPlay()
 		}
 		if (Now == EInputDeviceConnectionState::Disconnected)
 		{
-			const bool bPhoneLostPad = Fingers::Has() && !FPhoneApp::HasPad() && Menus && !Menus->IsOpen() && Round && !Round->IsOver();
+			const bool bLostAllPhonePads = Fingers::Has() && !FPhoneApp::HasPad();
+			const bool bPhoneLostPad = bLostAllPhonePads && Menus && !Menus->IsOpen() && Round && !Round->IsOver();
 			if (bPhoneLostPad || (bPadNow && Held.UsingPad(Device))) PauseForPad();
+			else if (bLostAllPhonePads) { bPadNow = false; Fingers::Note(false); }
 		}
 	});
 }
@@ -200,6 +202,7 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); bPinch = bDrag = bFromTray = false;
 		return true;
 	}
+	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen()) return true;
 	if (Touch->IsArranging()) { Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Type == ETouchType::Began)
 	{

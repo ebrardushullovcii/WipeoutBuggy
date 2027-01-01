@@ -1,5 +1,6 @@
 // The tutorial's words, and which of them is on the screen when. See Tutorial.h.
 #include "Tutorial.h"
+#include "Fingers.h"
 #include "BuggyPawn.h"
 #include "ClamAct.h"
 #include "FirstHour.h"
@@ -24,7 +25,7 @@ const TCHAR* FTutorial::Text(ETip Tip)
 	case ETip::Upgrade: return TEXT("Select your tower. Upgrade either path.");                // how an upgrade is paid isn't said
 	case ETip::Boost: return TEXT("Boost! Drift or land a trick to earn more.");        // how the boost fills
 	case ETip::Flip: return TEXT("Jump and hold this in the air to flip.");
-	case ETip::Goal: return TEXT("Set goals on both paths. Towers use their own XP first.");     // the panel says which button
+	case ETip::Goal: if (Fingers::Has()) return TEXT("Tap your tower. It can upgrade itself."); return TEXT("Set goals on both paths. Towers use their own XP first.");     // the panel says which button
 	case ETip::Last: return TEXT("Last wave! Keep them away from the tank.");
 	case ETip::Start: return TEXT("Start wave 1. Guard the tank above the garage!");
 	default: return TEXT("");

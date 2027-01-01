@@ -2,6 +2,7 @@
 #include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
+#include "PhonePace.h"
 #include "PhonePoseCache.h"
 #include "PhoneUnseen.h"
 #include "GameSettings.h"
@@ -576,7 +577,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	if (bPhoneOcc) FHeightOccluder::BeginCrowdFrame(Crowd.GetWorld(), Crowd, Eye, EyeFwd, CamCull.bCameraCut);
 	const bool bPhoneRate = bHaveCam && FPhoneUnseen::DistantRate() && CamCull.bValid && !CamCull.bCameraCut && !bStill && !bNoAnim;
 	const uint32 PoseWorldHash = FPhonePoseCache::HashWorld(Crowd.GetWorld());
-	const uint64 PoseFrameNow = GFrameCounter;
+	const uint64 PoseFrameNow = FPhonePace::IsPacing() ? FPhonePace::FullFrameCount() : GFrameCounter;
 	const double PoseTanV = CamCull.TanV;
 
 	FMapTrick* MapTrick = FMapTrick::Get();

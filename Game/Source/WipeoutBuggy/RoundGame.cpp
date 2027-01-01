@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "Fingers.h"
 #include "FirstLook.h"
 #include "PhonePace.h"
 #include "PhoneQuickStart.h"
@@ -679,7 +680,7 @@ void ARoundGame::Tick(float Dt)
 		const int64 MidTick = FMath::FloorToInt64(TowerClock / 0.05 + 1e-6);
 		const int64 FarTick = FMath::FloorToInt64(TowerClock / 0.10 + 1e-6);
 		FTowerView View;
-		View.Frame = GFrameCounter;
+		View.Frame = FPhonePace::IsPacing() ? FPhonePace::FullFrameCount() : GFrameCounter;
 		View.bMidTick = (MidTick != LastTowerMidTick);
 		View.bFarTick = (FarTick != LastTowerFarTick);
 		LastTowerMidTick = MidTick;
@@ -2007,7 +2008,7 @@ void ARoundGame::TowersBuy(float Dt)
 	const int32 Path = Best->GoalPath();
 	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->Goals[Path]) return;
 	News.Trick = Surfers->Clock(); News.TrickText = Best->Info->Upgrades[Path][Best->Tier[Path] - 1].DisplayName;
-	News.TrickWorth = FString::Printf(TEXT("%s reached its goal"), *Best->Info->DisplayName);
+	News.TrickWorth = Best->Info->DisplayName + (Fingers::Has() ? TEXT(" finished its auto-upgrade") : TEXT(" reached its goal"));
 }
 
 bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)

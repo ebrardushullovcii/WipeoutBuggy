@@ -116,9 +116,12 @@ namespace Sign
 		return L;
 	}
 
+	static void EnsureLetGoReleaser();
+
 	/** bNow: load it on the spot if it isn't here. Otherwise it comes in the background, and until then nothing is drawn, for a few pictures at most. */
 	static FLoaded& Find(const FString& Name, bool bQuiet = false, bool bNow = false)
 	{
+		EnsureLetGoReleaser();
 		FLoaded& L = Entry(Name, bQuiet);
 		if (!L.bExists || L.Texture.IsValid()) return L;
 		UTexture2D* T = Cast<UTexture2D>(L.Path.ResolveObject());
@@ -158,7 +161,7 @@ namespace Sign
 		bPreloadedAll = false;
 	}
 
-	void LetGo()
+	static void EnsureLetGoReleaser()
 	{
 		static bool bReleaser = false;
 		if (!bReleaser)
@@ -166,6 +169,11 @@ namespace Sign
 			bReleaser = true;
 			FPhoneQuickStart::RegisterMemoryReleaser(&LetGoNow);
 		}
+	}
+
+	void LetGo()
+	{
+		EnsureLetGoReleaser();
 		if (FPhoneQuickStart::KeepMemory()) return;
 		LetGoNow();
 	}

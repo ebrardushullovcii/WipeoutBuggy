@@ -38,10 +38,15 @@ namespace
 	TArray<FHandle> Mine, Last;
 	/** The surfers of this map. They stay until the next map has its own, which are mostly the same. */
 	FHandle Crowd;
-	/** Per-map resident crowds kept warm across maps on phone until iOS asks to free memory. */
-	TMap<FName, FHandle> ResidentCrowds;
+	/** Per-map resident crowds kept warm across maps on phone (LRU-capped to MaxResidentMaps) until iOS asks to free memory. */
+	struct FResidentCrowd
+	{
+		FHandle Handle;
+		double LastUsed = 0.0;
+	};
+	TMap<FName, FResidentCrowd> ResidentCrowds;
 	FName ActiveCrowdMap = NAME_None;
-	/** Shared round asset handles kept warm across maps on phone until iOS asks to free memory. */
+	/** Previous round's shared asset handles kept warm across one switch on phone until iOS asks to free memory. */
 	TArray<FHandle> Sticky;
 	/** Last fully-loaded round signature so same-map restarts with identical car & towers skip redundant re-asking. */
 	TWeakObjectPtr<UWorld> FastWorld;
@@ -114,7 +119,12 @@ namespace
 
 	FHandle RequestCrowdAsync(FName Map)
 	{
-		if (const FHandle* Existing = ResidentCrowds.Find(Map); Existing && Existing->IsValid()) return *Existing;
+		const double Now = FPlatformTime::Seconds();
+		if (FResidentCrowd* Existing = ResidentCrowds.Find(Map); Existing && Existing->Handle.IsValid())
+		{
+			Existing->LastUsed = Now;
+			return Existing->Handle;
+		}
 		FList List;
 		const TArray<FString>& Names = RoundPreload::NamesIn(TEXT("Crowd"));
 		const TSet<FString> Known(Names);
@@ -132,7 +142,20 @@ namespace
 		if (H && FPhoneQuickStart::KeepMemory())
 		{
 			EnsureQuickReleaser();
-			ResidentCrowds.Add(Map, H);
+			ResidentCrowds.Add(Map, { H, Now });
+			const int32 Cap = FMath::Max(FPhoneQuickStart::MaxResidentMaps, 1);
+			while (ResidentCrowds.Num() > Cap)
+			{
+				FName Victim = NAME_None;
+				double Oldest = TNumericLimits<double>::Max();
+				for (const TPair<FName, FResidentCrowd>& Pair : ResidentCrowds)
+				{
+					if (Pair.Key == Map || Pair.Key == ActiveCrowdMap) continue;
+					if (Pair.Value.LastUsed < Oldest) { Oldest = Pair.Value.LastUsed; Victim = Pair.Key; }
+				}
+				if (Victim.IsNone()) break;
+				ResidentCrowds.Remove(Victim);
+			}
 		}
 		return H;
 	}
@@ -304,7 +327,7 @@ namespace
 			// The level is gone, and its pools with it. What it held stays until the next round has its own. A race lets go of all of it.
 			Pools.Reset(); Sooner.Reset(); Later.Reset();
 			const UWorld* World = GWorld;
-			if ((Mine.Num() || Last.Num()) && World && World->IsGameWorld() && World->HasBegunPlay() && World->GetAuthGameMode<ARaceGameMode>()) { Mine.Reset(); Told = 0; Last.Reset(); Crowd.Reset(); ForgetSounds(); Sign::LetGo(); }
+			if ((Mine.Num() || Last.Num() || Sticky.Num() || ResidentCrowds.Num()) && World && World->IsGameWorld() && World->HasBegunPlay() && World->GetAuthGameMode<ARaceGameMode>()) { Mine.Reset(); Told = 0; Last.Reset(); Sticky.Reset(); Crowd.Reset(); ResidentCrowds.Reset(); ActiveCrowdMap = NAME_None; FastWorld.Reset(); ForgetSounds(); Sign::LetGo(); }
 			return true;
 		}
 		AskSounds(FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0);
@@ -322,7 +345,7 @@ namespace
 		if (!AreHere()) return true;
 		if (Last.Num())
 		{
-			if (FPhoneQuickStart::KeepMemory()) { EnsureQuickReleaser(); Sticky.Append(MoveTemp(Last)); Last.Reset(); }
+			if (FPhoneQuickStart::KeepMemory()) { EnsureQuickReleaser(); Sticky = MoveTemp(Last); Last.Reset(); }
 			else Last.Reset();
 		}
 		// While the loading screen is up nobody sees a long picture, and the pools ask for their shaders.
