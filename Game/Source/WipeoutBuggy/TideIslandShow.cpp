@@ -254,8 +254,14 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		for (int32 I = 0; I < 34; ++I)
 		{
 			const float T = FMath::Frac(Clock * Spread(I, .5f, .24f) + I * .618f), X = -120.f + 1650.f * T, Y = 130.f + FMath::Frac(I * .381f) * 840.f + 26.f * FMath::Sin(T * 11.f + I), Long_ = 60.f + 130.f * FMath::Frac(I * .271f);
-			const float Up = 1.5f + 7.f * FMath::Frac(I * .713f); const FVector From = Place({ X, Y }, Up), To = Place({ X + Long_, Y + 12.f * FMath::Sin(T * 9.f) }, Up + 1.f);
-			Fx->LightBeam(From, To, (26.f + 50.f * FMath::Frac(I * .53f)) * Big, FMath::Lerp(Dust, Cream, FMath::Frac(I * .47f)), .15f, .5f * Strong * FMath::Sin(T * PI));
+			const float Up = 1.5f + 7.f * FMath::Frac(I * .713f), Fat = (22.f + 44.f * FMath::Frac(I * .53f)) * Big;
+			FVector Last = Place({ X, Y }, Up);
+			for (int32 K = 1; K <= 5; ++K)
+			{
+				const float S = K / 5.f; const FVector To = Place({ X + Long_ * S, Y + 15.f * FMath::Sin(T * 9.f + I + S * 3.6f) - 15.f * FMath::Sin(T * 9.f + I) }, Up + .8f * FMath::Sin(Clock * 3.f + I + S * 4.f));
+				Fx->LightBeam(Last, To, Fat * (.35f + .65f * FMath::Sin(S * PI * .85f)), FMath::Lerp(Dust, Cream, FMath::Frac(I * .47f)), .15f, .5f * Strong * FMath::Sin(T * PI));
+				Last = To;
+			}
 		}
 		for (int32 I = 0; I < 2; ++I) { const float T = FMath::Frac(A.Age * .07f + I * .5f); const Tide::Point P{ -40.f + 1500.f * T, 420.f + 230.f * FMath::Sin(T * 9.f + I * 2.f) + I * 90.f }; Fx->Tornado(Place(P), 520.f * Big, 2600.f * Strong * Big, Clock * 5.f); }
 		for (int32 I = 0; I < 9; ++I)
@@ -317,8 +323,8 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 			const float Up = FMath::Min(1.f, A.Age * 1.6f), Wobble = 1.f + .28f * FMath::Exp(-A.Age * 1.6f) * FMath::Sin(A.Age * 13.f), Left = FMath::Clamp((E.Lasts - A.Age) * 1.5f, 0.f, 1.f), Tall = FMath::Max(.02f, Up * Wobble * Left);
 			const Tide::Point P = A.Pos;
 			Fx->Disc(Place(P, .3f), E.Wide * 12.f, Cream, .35f * Left);
-			Fx->LightBeam(Place(P, 60.f), Place(P, .5f), 1500.f * Big, Cream, .5f, .22f * Left);
-			Piece("Castle", TEXT("Maps/Redwater/Meshes/Sandcastle"), Place(P, -.3f), FRotator(0, 180.f + 4.f * FMath::Sin(Clock * 1.3f), 0), FVector(1.25f, 1.25f, 1.25f * Tall) * Big);
+			Fx->LightBeam(Place(P, 60.f), Place(P, .5f), 1100.f * Big, Cream, .5f, .16f * Left);
+			Piece("Castle", TEXT("Maps/Redwater/Meshes/Sandcastle"), Place(P, -.3f), FRotator(0, 180.f + 4.f * FMath::Sin(Clock * 1.3f), 0), FVector(1.6f, 1.6f, 1.6f * Tall) * Big);
 		}
 		if (bBeat) { Beat = .8f; Fx->Confetti(Place(A.Pos, 8.f), 10); Noise("KickerOoh", .5f); }
 		break;
