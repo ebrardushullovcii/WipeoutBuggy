@@ -35,6 +35,7 @@
 #include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
+#include "TouchControls.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "MapActors.h"
@@ -1658,7 +1659,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
 	}
 
-	FVector Look = Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
+	FVector Look = Aim + View.Ahead() * CamPull + STouchControls::LooksAhead(*this, bCutCamera, Dt) + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
 	if (const float Risen = View.BossRisen(); Risen > 0.01f)
 	{
 		// It rose over a boss: it doesn't look down as much more, so the road ahead and the horizon stay. The car only sinks a little in the picture.
