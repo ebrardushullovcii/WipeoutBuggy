@@ -857,6 +857,8 @@ void ATideLand::Finish()
 		C->SetCastShadow(!bCover);
 		C->RegisterComponent();
 		C->AddInstances(Kind.Value, false, true);
+		// The weapons' models bend on the graphics card and want to know which frame they show and that they aren't see-through.
+		if (Kind.Key.StartsWith(TEXT("Props/"))) { C->SetNumCustomDataFloats(4); for (int32 i = 0; i < Kind.Value.Num(); ++i) C->SetCustomDataValue(i, 2, 1.f, i == Kind.Value.Num() - 1); }
 		Things.Add(C);
 		if (bLow) for (int32 i = 0; i < Kind.Value.Num(); ++i) Lows.Add({ C, i, Kind.Value[i] });
 	}

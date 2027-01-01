@@ -8,7 +8,7 @@
 class AFxField;
 class ARoundGame;
 class ATideLand;
-class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 struct FTideBoard;
 
 /** What the islands of Tower Defense do by themselves, to be seen and heard: the wave, the ring, the plane, the avalanche. The rules are in TideEvents. */
@@ -41,9 +41,9 @@ private:
 	void Noise(FName Sound, float Volume = 1.f, float Pitch = 1.f);
 	float Any(float A, float B) { return Dice.FRandRange(A, B); }
 
-	struct FPiece { TObjectPtr<UStaticMeshComponent> Mesh; uint64 Seen = 0; };
+	struct FPiece { TObjectPtr<UInstancedStaticMeshComponent> Mesh; uint64 Seen = 0; };
 	TMap<FName, FPiece> Pieces;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Kept;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Kept;
 	TWeakObjectPtr<ARoundGame> Round;
 	AFxField* Fx = nullptr;
 	ATideLand* Land() const;

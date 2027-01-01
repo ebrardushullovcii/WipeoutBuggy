@@ -13,7 +13,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/LightComponent.h"
 #include "Components/SkyLightComponent.h"
-#include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/Light.h"
 #include "Engine/PostProcessVolume.h"
@@ -104,9 +104,10 @@ namespace TideLandTestLocal
 			if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Models[I]); continue; }
 			const FBox B = Mesh->GetBoundingBox(); const FVector Size = B.GetSize(); const double Scale = 420. / FMath::Max(Size.GetMax(), 1.);
 			UE_LOG(LogTemp, Display, TEXT("Tide: %d.%d %s is %.1f x %.1f x %.1f m, from %.1f %.1f %.1f, %d triangles"), Page, I % 24, *Models[I], Size.X * .01, Size.Y * .01, Size.Z * .01, B.Min.X * .01, B.Min.Y * .01, B.Min.Z * .01, Mesh->GetNumTriangles(0));
-			AStaticMeshActor* A = World->SpawnActor<AStaticMeshActor>(); A->SetMobility(EComponentMobility::Movable);
-			const FVector C = B.GetCenter(); const int32 K = I % 24;
-			A->GetStaticMeshComponent()->SetStaticMesh(Mesh); A->SetActorScale3D(FVector(Scale));
+			AActor* A = World->SpawnActor<AActor>(); const FVector C = B.GetCenter(); const int32 K = I % 24;
+			auto* Many = NewObject<UInstancedStaticMeshComponent>(A); A->SetRootComponent(Many); Many->SetMobility(EComponentMobility::Movable); Many->SetStaticMesh(Mesh); Many->SetNumCustomDataFloats(4); Many->RegisterComponent();
+			Many->AddInstance(FTransform::Identity); Many->SetCustomDataValue(0, 2, 1.f, true); // without it the weapons' models are see-through
+			A->SetActorScale3D(FVector(Scale));
 			A->SetActorLocation(FVector((3 - K / 6) * 560., (K % 6 - 2.5) * 500., 0) - FVector(C.X, C.Y, B.Min.Z) * Scale);
 			Stand.Add(A);
 		}

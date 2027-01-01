@@ -1,6 +1,6 @@
 // What the islands do by themselves, in the world: see TideEvents.cpp for the rules.
 #include "TideIslandShow.h"
-#include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -48,12 +48,16 @@ void ATideIslandShow::Piece(FName Key, const TCHAR* Name, const FVector& At, con
 	{
 		UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/%s.%s"), Name, *FPaths::GetCleanFilename(Name))).TryLoad());
 		if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), Name); return; }
-		P.Mesh = NewObject<UStaticMeshComponent>(this);
+		P.Mesh = NewObject<UInstancedStaticMeshComponent>(this);
 		P.Mesh->SetupAttachment(RootComponent);
 		P.Mesh->SetStaticMesh(Mesh);
 		P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		P.Mesh->SetCanEverAffectNavigation(false);
+		P.Mesh->SetNumCustomDataFloats(4);
 		P.Mesh->RegisterComponent();
+		// The weapons' models bend on the graphics card and want to know which frame they show and that they aren't see-through.
+		P.Mesh->AddInstance(FTransform::Identity);
+		P.Mesh->SetCustomDataValue(0, 2, 1.f, true);
 		Kept.Add(P.Mesh);
 	}
 	P.Seen = Frame;
