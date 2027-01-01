@@ -249,10 +249,10 @@ void FTripShows::Step(ARoadTrip& Trip, float Dt)
 	for (int32 i = Bits.Num() - 1; i >= 0; --i) if ((Bits[i].Left -= Dt) <= 0.f) Bits.RemoveAtSwap(i);
 }
 
-void FTripShows::Put(FName Piece, const FTransform& At, FName Clip, float Time, FPropMemo* Memo)
+void FTripShows::Put(FName Piece, const FTransform& At, FName Clip, float Time, FPropMemo* Memo, float Flash)
 {
-	if (Sea.Has(Piece)) { Sea.Put(Piece, At, Clip, Time, Memo); return; }
-	for (auto& Pair : Pieces) if (Pair.Value->Has(Piece)) { Pair.Value->Put(Piece, At, Clip, Time, Memo); return; }
+	if (Sea.Has(Piece)) { Sea.Put(Piece, At, Clip, Time, Memo, 1.f, Flash); return; }
+	for (auto& Pair : Pieces) if (Pair.Value->Has(Piece)) { Pair.Value->Put(Piece, At, Clip, Time, Memo, 1.f, Flash); return; }
 }
 
 void FTripShows::Draw(ARoadTrip& Trip, float Dt)
@@ -379,7 +379,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 				if (Big > .05f)
 				{
 					const FTransform At(FRotator(Left * 260.f, i * 71.f, Left * 190.f), OnGround(P.At, High + 55.f * Big), FVector(Big));
-					Put("Moon_popcorn", At, NAME_None, 0.f, i < 24 ? &L.Memo[i] : nullptr);
+					Put("Moon_popcorn", At, NAME_None, 0.f, i < 24 ? &L.Memo[i] : nullptr, .4f); // lit up, because you mostly see its dark side
 					// Yellow kernels that stick out all around, so from far away it doesn't look like a rock.
 					static const FVector Out[] = { { 1., .2, .3 }, { -.6, .8, .2 }, { -.4, -.9, .3 }, { .2, .1, -1. }, { -.1, .2, 1. } };
 					for (const FVector& To : Out)

@@ -78,5 +78,5 @@ private:
 	void Strike(ARoadTrip& Trip, struct FSurfer& Who, const FTripShow& S, const FVector2f& Out);
 	void Remove(FLive& L);
 	UStaticMeshComponent* Model(ARoadTrip& Trip, const TCHAR* Path);
-	void Put(FName Piece, const FTransform& At, FName Clip = NAME_None, float Time = 0.f, FPropMemo* Memo = nullptr);
+	void Put(FName Piece, const FTransform& At, FName Clip = NAME_None, float Time = 0.f, FPropMemo* Memo = nullptr, float Flash = 0.f);
 };

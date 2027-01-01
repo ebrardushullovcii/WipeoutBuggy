@@ -76,7 +76,7 @@ public:
 	void LightBeam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow, float Solid = 0.45f);
 	void Star(const FVector& At, float Yaw, float Size, bool bLarge);
 	void Snowman(const FVector& At, float Yaw, float Size);
-	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
+	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, const FQuat& Lies = FQuat::Identity);
 	/** The boss has committed to a warning. Keep its size and timing even in a stack of hits. */
 	void WarningDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
 
@@ -89,7 +89,7 @@ private:
 	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; bool bWeapon = false; };
 	struct FWarningDisc { FVector At; float Radius; FLinearColor Color; float Alpha; bool bCovered = false; };
 	TArray<FWarningDisc, TInlineAllocator<4>> Warnings;
-	void DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon);
+	void DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon, const FQuat& Lies = FQuat::Identity);
 	TArray<FFxShot> Shots, ScratchLanded;
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;

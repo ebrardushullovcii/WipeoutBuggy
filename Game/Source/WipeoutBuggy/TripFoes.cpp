@@ -213,9 +213,23 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 	// The ground shows them. The fill grows towards the edge, and when it gets there, it hits.
 	const auto Spot = [&](const FVector2f& P, float Radius, float Share, bool bToy = false)
 	{
-		const FVector At(P.X, P.Y, Trip.FloorAt(P));
-		Trip.Effects->Disc(At, Radius, bToy ? FLinearColor(.1f, .7f, 1.f) : FLinearColor(1.f, .1f, .07f), .32f);
-		Trip.Effects->Disc(At + FVector(0, 0, 4), Radius * Share, bToy ? FLinearColor(.3f, .9f, 1.f) : FLinearColor(1.f, .3f, .05f), .55f);
+		// It lies on the slope, just above the highest bump, so no hill cuts a piece off.
+		constexpr int32 Parts = 8;
+		float Tops[Parts], Mean = 0.f, Lift = 0.f;
+		FVector2f Edge[Parts], Tilt = FVector2f::ZeroVector;
+		for (int32 i = 0; i < Parts; ++i)
+		{
+			Edge[i] = FVector2f(FMath::Cos(i * UE_TWO_PI / Parts), FMath::Sin(i * UE_TWO_PI / Parts)) * Radius * .9f;
+			Tops[i] = Trip.FloorAt(P + Edge[i]);
+			Mean += Tops[i] / Parts;
+			Tilt += Edge[i] * Tops[i] * (2.f / (Parts * FMath::Square(Radius * .9f)));
+		}
+		Lift = FMath::Max(Trip.FloorAt(P) - Mean, 0.f);
+		for (int32 i = 0; i < Parts; ++i) Lift = FMath::Max(Lift, Tops[i] - Mean - (Tilt | Edge[i]));
+		const FQuat Lies = FQuat::FindBetweenNormals(FVector::UpVector, FVector(-Tilt.X, -Tilt.Y, 1.f).GetSafeNormal());
+		const FVector At(P.X, P.Y, Mean + FMath::Min(Lift, 120.f));
+		Trip.Effects->Disc(At, Radius, bToy ? FLinearColor(.1f, .7f, 1.f) : FLinearColor(1.f, .1f, .07f), .32f, Lies);
+		Trip.Effects->Disc(At + FVector(0, 0, 4), Radius * Share, bToy ? FLinearColor(.3f, .9f, 1.f) : FLinearColor(1.f, .3f, .05f), .55f, Lies);
 	};
 	for (const FTripDanger& D : Dangers)
 	{
