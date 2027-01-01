@@ -25,6 +25,8 @@ const FLinearColor FTideMarks::Towers[Tide::Kinds] = {
 	{ .9f, .5f, .16f },    // Norbert: caramel
 	{ 1.f, .55f, .3f }     // Clamantha: pearl
 };
+/** More light for those whose own paint is mostly grey, brown or black. Without it the evening turns them to mud. */
+static float Lift(int Kind, const FString& Mesh) { return Mesh.Contains(TEXT("S6_Roads")) ? 3.5f : Kind == Tide::Signpost || Kind == Tide::Shirt ? 1.6f : Kind == Tide::Urchin ? 1.35f : 1.f; }
 // The same ones their names stand on, see FTideBoard::Shade.
 const FLinearColor FTideMarks::Merged[Tide::Merges] = {
 	{ .05f, .4f, .91f }, { .87f, .1f, .27f }, { .03f, .55f, .14f }, { .81f, .04f, .02f }, { .33f, .77f, .93f }, { .27f, .15f, .81f }, { 1.f, .4f, .52f },
@@ -96,8 +98,8 @@ void FTideMarks::End()
 		bWasOne = bOneThing;
 		for (const auto& C : Cuts) if (UMaterialInstanceDynamic* M = C.Value.Get()) { const FBig& B = BigOf(C.Key.Value); M->SetVectorParameterValue("Only", FLinearColor(B.From, B.To, B.Over, 0.f)); }
 	}
-	if (WasStrong == Strong && WasBright == Bright) return;
-	WasStrong = Strong; WasBright = Bright;
+	if (WasStrong == Strong && WasBright == Bright && WasLifted == Lifted) return;
+	WasStrong = Strong; WasBright = Bright; WasLifted = Lifted;
 	for (const FDyed& D : All) if (UMaterialInstanceDynamic* M = D.Paint.Get()) M->SetVectorParameterValue(D.Name, Mix(D));
 }
 
@@ -198,7 +200,7 @@ void FTideMarks::Plate(const FVector& Chest, float Yaw, float Size)
 FLinearColor FTideMarks::Mix(const FDyed& D) const
 {
 	// The model's own paint stays readable under it, and comes down far enough that the sun can't bleach it.
-	const FLinearColor C = FMath::Lerp(FLinearColor::White, D.Color, Strong) * Bright;
+	const FLinearColor C = FMath::Lerp(FLinearColor::White, D.Color, Strong) * (Bright * FMath::Lerp(1.f, D.Color.A, Lifted)); // the alpha is how much more light it needs
 	return FLinearColor(D.Was.R * C.R, D.Was.G * C.G, D.Was.B * C.B, D.Was.A);
 }
 
@@ -244,7 +246,7 @@ void FTideMarks::Dye(const FTowerArt& Art)
 	{
 		if (Seen.Contains(C) || !C->GetStaticMesh()) return;
 		const FString Path = C->GetStaticMesh()->GetPathName();
-		for (int32 K = 0; K < Tide::Kinds; ++K) if (Path.Contains(FString(TEXT("/")) + Folders[K] + TEXT("/"))) { Dye(*C, Towers[K]); return; }
+		for (int32 K = 0; K < Tide::Kinds; ++K) if (Path.Contains(FString(TEXT("/")) + Folders[K] + TEXT("/"))) { Dye(*C, Towers[K].CopyWithNewOpacity(Lift(K, Path))); return; }
 		Seen.Add(C);
 	});
 }
@@ -274,13 +276,14 @@ void FTideMarks::Dye(ATowerActor& MergedTower, int32 Which)
 		if (Seen.Contains(C)) return;
 		for (int32 i = 0; i < C->GetNumMaterials(); ++i) if (UMaterialInterface* Was = C->GetMaterial(i)) if (UMaterialInterface* Now = Cut(Was, Which); Now != Was) C->SetMaterial(i, Now);
 	});
-	MergedTower.ForEachComponent<UMeshComponent>(false, [this, Which](UMeshComponent* C) { Dye(*C, Merged[FMath::Clamp(Which, 0, Tide::Merges - 1)]); });
+	MergedTower.ForEachComponent<UMeshComponent>(false, [this, Which](UMeshComponent* C) { Dye(*C, Merged[FMath::Clamp(Which, 0, Tide::Merges - 1)] .CopyWithNewOpacity(Which == 11 || Which == 13 ? 1.5f : 1.f)); });
 }
 
 void FTideMarks::Tuning(FTunePage& P)
 {
 	P.Number(TEXT("Towers in their own color"), TEXT("%"), "TideDye", 5, 0, 100, 0, [] { return double(Strong) * 100.; }, [](double V) { Strong = float(V / 100.); }).Starts(74);
 	P.Number(TEXT("Brightness of the towers' paint"), TEXT("%"), "TideDyeBright", 5, 20, 150, 0, [] { return double(Bright) * 100.; }, [](double V) { Bright = float(V / 100.); }).Starts(85);
+	P.Number(TEXT("More light for towers with dark paint"), TEXT("%"), "TideDyeLift", 10, 0, 200, 0, [] { return double(Lifted) * 100.; }, [](double V) { Lifted = float(V / 100.); }).Starts(100);
 	P.Switch(TEXT("Colored stages under the towers"), "TideStages", [] { return bStages; }, [](bool b) { bStages = b; }).Starts(1);
 	P.Switch(TEXT("Merged towers show only their one big thing"), "TideOneThing", [] { return bOneThing; }, [](bool b) { bOneThing = b; }).Starts(1);
 	P.Switch(TEXT("Flags and crowns for upgrades"), "TideCrowns", [] { return bCrowns; }, [](bool b) { bCrowns = b; }).Starts(1);

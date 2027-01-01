@@ -53,7 +53,7 @@ public:
 	/** How high a tower stands on its stage, in cm. */
 	static float Height() { return bStages ? 130.f : 0.f; }
 	static void Tuning(FTunePage& P);
-	static inline float Strong = .74f, Bright = .85f;
+	static inline float Strong = .74f, Bright = .85f, Lifted = 1.f;
 	static inline bool bStages = true, bCrowns = true;
 
 private:
@@ -72,5 +72,5 @@ private:
 	TMap<TPair<TWeakObjectPtr<UMaterialInterface>, FString>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints;
 	TArray<FDyed> All;
 	TWeakObjectPtr<AActor> Owner;
-	float WasStrong = -1.f, WasBright = -1.f;
+	float WasStrong = -1.f, WasBright = -1.f, WasLifted = -1.f;
 };
