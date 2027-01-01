@@ -19,6 +19,10 @@ class USoftSpots : public UTickableWorldSubsystem
 public:
 	/** F1 > Light & shadows, or -SpeedOn=SoftSpots=1. */
 	static inline bool bOn = false;
+	/** For phones: only the car and the rivals get their spots, next to the sun's real shadows of everything else. */
+	static inline bool bCars = false;
+	/** How dark the tight one right under them is, 0 to 1. */
+	static inline float Under = 0.9f;
 	/** 0 to 1. */
 	static inline float Dark = 0.8f;
 	/** How far away the surfers' spots still show, in metres. */

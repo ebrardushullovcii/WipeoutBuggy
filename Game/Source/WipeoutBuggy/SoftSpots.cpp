@@ -165,11 +165,21 @@ void USoftSpots::PutMoving()
 	{
 		FVector At, Up;
 		const FVector Mid = Car.GetActorLocation();
-		if (FindGround(Mid + FVector(0, 0, 60), 3000.f, &Car, At, Up)) Put(Moving, At, Up, 205.f, 190.f, FMath::Max(float(Mid.Z - At.Z) - 90.f, 0.f), 1.25f);
+		if (!FindGround(Mid + FVector(0, 0, 60), 3000.f, &Car, At, Up)) return;
+		const float Above = FMath::Max(float(Mid.Z - At.Z) - 90.f, 0.f);
+		Put(Moving, At, Up, bOn ? 205.f : 250.f, 190.f, Above, 1.25f);
+		if (!bCars) return;
+		// Right under it and turned with it, so it stands on the ground and doesn't float. The disc is dark only in its middle, so it's wider than the car. It fades as soon as the wheels leave the ground.
+		const float Out = Under * FMath::Clamp(1.f - Above / 350.f, 0.f, 1.f);
+		if (Out < 0.03f) return;
+		const FQuat Lies = FRotationMatrix::MakeFromZX(Up, Car.GetActorForwardVector()).ToQuat();
+		const FTransform Tight(Lies, At + Up * 16.f, FVector(360.f, 280.f, SoftSpotsLocal::DiscRadius) / SoftSpotsLocal::DiscRadius);
+		Moving.Add(Tight, Tight, { 0.f, 0.f, Out, 0.f });
 	};
 	const ABuggyPawn* Me = nullptr;
 	for (TActorIterator<ABuggyPawn> It(GetWorld()); It; ++It) { Me = *It; PutCar(*Me); }
 	for (TActorIterator<ARaceRival> It(GetWorld()); It; ++It) PutCar(**It);
+	if (!bOn) { Moving.End(); return; }
 	const FVector Eye = Me ? Me->GetActorLocation() : FVector::ZeroVector;
 	const double Far = FMath::Square(double(SurfersUpTo) * 100.);
 	for (TActorIterator<ACrowd> It(GetWorld()); It; ++It)
@@ -183,7 +193,7 @@ void USoftSpots::PutMoving()
 
 void USoftSpots::Tick(float Dt)
 {
-	if (!bOn) { if (Holder) Clear(); return; }
+	if (!bOn && !bCars) { if (Holder) Clear(); return; }
 	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
 	if (!GetWorld()->HasBegunPlay() || !Prepare()) return;
 	TRACE_CPUPROFILER_EVENT_SCOPE(SoftSpots);
@@ -207,11 +217,15 @@ void USoftSpots::Tick(float Dt)
 			Long = FMath::Min(float(Down.Size2D() / -Down.Z), 2.5f);
 			break;
 		}
-		int32 Towers = 0;
-		for (TActorIterator<ARoundGame> It(GetWorld()); It; ++It) Towers += It->AllTowers().Num();
-		NextStill -= StaticDt;
-		// Once more after a while, because maps finish loading after they begin
-		if (StillFor != Towers || StillDark != Dark || (NextStill <= 0.f && NextStill + StaticDt > 0.f)) { if (StillFor < 0) NextStill = 3.f; StillFor = Towers; StillDark = Dark; PutStill(); }
+		// Without the surfers' spots only the cars have some, and those are placed below.
+		if (bOn)
+		{
+			int32 Towers = 0;
+			for (TActorIterator<ARoundGame> It(GetWorld()); It; ++It) Towers += It->AllTowers().Num();
+			NextStill -= StaticDt;
+			// Once more after a while, because maps finish loading after they begin
+			if (StillFor != Towers || StillDark != Dark || (NextStill <= 0.f && NextStill + StaticDt > 0.f)) { if (StillFor < 0) NextStill = 3.f; StillFor = Towers; StillDark = Dark; PutStill(); }
+		}
 	}
 	PutMoving();
 }

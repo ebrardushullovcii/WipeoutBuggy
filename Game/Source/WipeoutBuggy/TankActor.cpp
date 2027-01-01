@@ -43,7 +43,12 @@ void ATankActor::BeginPlay()
 		FString Up;
 		if (O->TryGetStringField(TEXT("parent"), Up)) P.Parent = Pieces.IndexOfByPredicate([&Up](const FPiece& Piece) { return Piece.Name == Up; });
 		USceneComponent* C;
-		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Tank/%s.%s"), *P.Name, *P.Name)).TryLoad()))
+		UStaticMesh* M = nullptr;
+#if PLATFORM_IOS
+		M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/One/Tank/%s.%s"), *P.Name, *P.Name)).TryLoad());
+#endif
+		if (!M) M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Tank/%s.%s"), *P.Name, *P.Name)).TryLoad());
+		if (M)
 		{
 			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
 			S->SetStaticMesh(M);

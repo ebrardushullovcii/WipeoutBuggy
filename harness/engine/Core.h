@@ -31,6 +31,9 @@ typedef char ANSICHAR; typedef char16_t TCHAR; typedef char8_t UTF8CHAR; typedef
 #endif
 #define PLATFORM_WINDOWS UE_TEST_WINDOWS
 #define PLATFORM_MAC (!UE_TEST_WINDOWS)
+#ifndef PLATFORM_IOS
+#define PLATFORM_IOS 0
+#endif
 #ifndef WITH_EDITOR
 #define WITH_EDITOR 0
 #endif

@@ -38,7 +38,11 @@ struct FCarModel
 {
 	FName Name;
 	/** Folder with the meshes. Body, and every wheel, caliper and part by its name in the art. */
+#if PLATFORM_IOS
+	const TCHAR* Folder = TEXT("/Game/Art/One/car/");
+#else
 	const TCHAR* Folder = TEXT("/Game/Art/Car/");
+#endif
 
 	// ---- the body that bumps into things, in cm. The box floats HullHeight above the ground at rest.
 	float HullHeight = 82.f, Mass = 900.f, CentreOfMass = -16.f;

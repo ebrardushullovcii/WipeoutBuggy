@@ -12,6 +12,7 @@
  *   F1, "Battery and heat"                   what it does right now, and every number
  *   -PhoneWarm=2                             tries it from the command line: 0 cool, 1 warm, 2 hot
  *   -PhoneWant=2                             picks the setting: 0 Cool, 1 Balanced, 2 Best picture
+ *   -PhoneHold                               for measuring: leaves the size and the smoothing as they are set by hand
  */
 struct FPhoneHeat
 {
@@ -35,6 +36,12 @@ struct FPhoneHeat
 	static inline float Calm = 0.75f;
 	/** Seconds the phone has to stay cooler before the picture gets richer again. */
 	static inline float Patience = 60.f;
+	/** Seconds of menus, pause and building after which it tries 60 again, although iOS still says warm. It keeps saying so for long after the chip has recovered. */
+	static inline float RestFor = 360.f;
+	/** Seconds of driving after which the picture gets this much smaller, with fewer specks, although the phone is still cool. */
+	static inline float EarlyAfter = 300.f, EarlyDots = 7.5f;
+	/** The brightest white and the brightest blue of the world, 1 as on the PC. */
+	static inline float White = 0.94f, Blue = 0.95f;
 	static FString Summary();
 	/** The same for the player, in the settings. */
 	static FString Words();

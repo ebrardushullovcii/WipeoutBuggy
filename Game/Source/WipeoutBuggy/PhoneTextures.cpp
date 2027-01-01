@@ -21,12 +21,17 @@
  * - 6x6 (TCQ_High): ordinary color textures, UI screens, and shared noise/car rest textures.
  *
  * Size caps (MaxTextureSize applies even to TMGS_NoMipmaps textures like UI strips, where MaxLODSize is ignored):
- * - 2048: multi-frame animated title sprite sheets (title-alive-car, title-alive-back).
+ * - none: everything of the title page. Full-screen pictures are halved only while 1000 or more remain.
  * - 1024: large/atlas/hero textures (cars, crowd atlases, tower atlases, maps, signs, full-screen UI photos/sides/minimaps).
  * - 512: small props, weapons, effects, race props, small UI cards/icons, sky/far textures, and linear masks/ORM.
  */
 namespace PhoneTextures
 {
+	// Independent kill switches for Pass 3 texture caps.
+	constexpr bool bCapCarNormals = true;
+	constexpr bool bCapDrivers512 = true;
+	constexpr bool bCapSmallCrowd512 = true;
+
 	static int32 Touched = 0, Count4x4 = 0, Count6x6 = 0, Count8x8 = 0, CountCapped = 0;
 
 	static bool HasAny(const FString& Haystack, std::initializer_list<const TCHAR*> Needles)
@@ -100,17 +105,22 @@ namespace PhoneTextures
 		return StartsWithAny(Name, { TEXT("title-"), TEXT("photo-"), TEXT("side-"), TEXT("minimap-"), TEXT("map-"), TEXT("race-") });
 	}
 
+	static bool IsBigCrowdAtlas(const FString& Name)
+	{
+		return HasAny(Name, {
+			TEXT("King"), TEXT("Van"), TEXT("Giant"), TEXT("Captain"), TEXT("Shark"),
+			TEXT("Leader"), TEXT("Boss"), TEXT("Shirts"), TEXT("Suit"), TEXT("faces")
+		});
+	}
+
 	static int32 WantedMaxSize(const UTexture* Tex, const FString& Pkg, const FString& Name, bool bCar, bool bSign, bool bSkyFar, bool bMask)
 	{
 		if (Name.Equals(TEXT("T_Noise"), ESearchCase::IgnoreCase)) return 0;
 
 		if (Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase))
 		{
-			// Animated multi-frame title sprite sheets need 2048 so each cell stays crisp; still cuts 4096 -> 2048.
-			if (Name.Equals(TEXT("title-alive-car"), ESearchCase::IgnoreCase) || Name.Equals(TEXT("title-alive-back"), ESearchCase::IgnoreCase))
-			{
-				return 2048;
-			}
+			// The title is the first thing anybody sees: the photo ("title"), its car and the sheets with several pictures each stay as they are.
+			if (Name.StartsWith(TEXT("title"), ESearchCase::IgnoreCase)) return 0;
 			// Multi-frame UI strips (NoMipmaps) stay at 1024 so individual cells don't shrink too small.
 			if (Tex->MipGenSettings == TMGS_NoMipmaps) return 1024;
 			return IsBigScreen(Name) ? 1024 : 512;
@@ -122,8 +132,25 @@ namespace PhoneTextures
 			return 1024;
 		}
 
-		if (bSign || bCar) return 1024;
+		if (bSign) return 1024;
+		// Player car color stays 1024 @ 4x4; car linear masks/ORM/roughness and normal maps cap at 512.
+		if (bCar) return (bMask || (bCapCarNormals && Tex->CompressionSettings == TC_Normalmap)) ? 512 : 1024;
 		if (bSkyFar || bMask || Tex->CompressionSettings == TC_Normalmap) return 512;
+
+		if (bCapDrivers512 && StartsWithAny(Pkg, {
+			TEXT("/Game/Art/Drivers/"),
+			TEXT("/Game/Art/Driver/"),
+			TEXT("/Game/Art/Rider/"),
+			TEXT("/Game/Art/Race/Riders/")
+		}))
+		{
+			return 512;
+		}
+
+		if (bCapSmallCrowd512 && Pkg.StartsWith(TEXT("/Game/Art/Crowd/"), ESearchCase::IgnoreCase) && !IsBigCrowdAtlas(Name))
+		{
+			return 512;
+		}
 
 		if (StartsWithAny(Pkg, {
 			TEXT("/Game/Art/Props/"),
@@ -140,7 +167,7 @@ namespace PhoneTextures
 			return 512;
 		}
 
-		// Large atlases (Crowd, Parts/round, Parts/merged, Maps, Map, Race/Tracks, Drivers, One/People) cap at 1024.
+		// Large atlases (Crowd bosses/sheets, Parts/round, Parts/merged, Maps, Map, Race/Tracks) cap at 1024.
 		return 1024;
 	}
 
@@ -180,7 +207,16 @@ namespace PhoneTextures
 			else ++Count6x6;
 		}
 
-		const int32 Cap = WantedMaxSize(Tex, Pkg, Name, bCar, bSign, bSkyFar, bMask);
+		int32 Cap = WantedMaxSize(Tex, Pkg, Name, bCar, bSign, bSkyFar, bMask);
+		// Unreal only halves. A page of 1600 with a limit of 1024 would end at 800, so it may stay one step bigger rather than get blurry.
+		if (Cap > 0 && Pkg.StartsWith(TEXT("/Game/Art/Screens/"), ESearchCase::IgnoreCase))
+		{
+			int32 Side = int32(FMath::Max(Tex->Source.GetSizeX(), Tex->Source.GetSizeY()));
+			// Whatever fills the screen or most of it (photos, the cards after a round, the logo) keeps at least 1000 of the phone's 2868 points.
+			const int32 Least = Side >= 1400 ? 1000 : Cap * 9 / 10;
+			while (Side > Cap && Side / 2 >= Least) Side /= 2;
+			Cap = FMath::Max(Cap, Side);
+		}
 		if (Cap > 0 && (Tex->MaxTextureSize == 0 || Tex->MaxTextureSize > Cap))
 		{
 			Tex->MaxTextureSize = Cap;

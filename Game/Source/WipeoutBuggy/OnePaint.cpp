@@ -257,6 +257,7 @@ namespace
 
 void FOnePaint::Set(EWhat What, bool bOn)
 {
+	if (PLATFORM_IOS) return; // iOS ships only the active one-paint sets (OneCar, OneTank) and omits the switched-off experiments.
 	if (bIsOn[What] == bOn) return;
 	bIsOn[What] = bOn;
 	if (!bOn) { TakeOff(What); UE_LOG(LogTemp, Display, TEXT("One paint %d: off"), int32(What)); return; }

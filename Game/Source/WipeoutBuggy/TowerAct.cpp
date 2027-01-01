@@ -190,6 +190,16 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 
 FVector FTowerAct::Spot(FName Name) const { const int32 I = Piece(Name); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1000) : T.PieceWorldTransform(I).GetLocation(); }
 
+FVector FTowerAct::RestSpot(FName Name, const FVector& LocalOffset) const
+{
+	const int32 I = Piece(Name);
+	if (I == INDEX_NONE) return T.GetActorLocation() + FVector(0, 0, 1000);
+	FTransform WorldTf = Base.IsValidIndex(I) ? Base[I] : FTransform::Identity;
+	for (int32 Cur = T.Pieces[I].Parent; Cur != INDEX_NONE && Base.IsValidIndex(Cur); Cur = T.Pieces[Cur].Parent)
+		WorldTf = WorldTf * Base[Cur];
+	return (WorldTf * T.GetActorTransform()).TransformPosition(LocalOffset);
+}
+
 void FTowerAct::Look(FName Name, const FVector& At, float& Yaw, float& Pitch) const
 {
 	Yaw = Pitch = 0.f;

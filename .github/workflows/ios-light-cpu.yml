@@ -346,7 +346,7 @@ jobs:
     needs: [build, paired-maps]
     if: ${{ github.event.inputs.paired == 'true' || contains(github.event.head_commit.message, '[paired]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
