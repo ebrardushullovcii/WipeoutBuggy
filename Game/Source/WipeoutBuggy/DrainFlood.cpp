@@ -67,7 +67,15 @@ void FDrainFlood::LookAt(UWorld* World)
 	static double Was[3];
 	static TWeakObjectPtr<UWorld> Tried;
 	// Once per level. Without its files this would go to the disk in every picture.
-	if (!Look.IsValid() && Tried != World) { Tried = World; Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(FRaceFeel::Road.IsValid() && FRaceFeel::Road->BuiltLength > 0.f ? TEXT("/Game/Art/Race/Materials/DownTheDrainLong/MPC_Flood.MPC_Flood") : TEXT("/Game/Art/Race/Materials/DownTheDrain/MPC_Flood.MPC_Flood")).TryLoad()); }
+	if (!Look.IsValid() && Tried != World)
+	{
+		Tried = World;
+		const bool bLong = FRaceFeel::Road.IsValid() && FRaceFeel::Road->BuiltLength > 0.f;
+		const TCHAR* LongPath = TEXT("/Game/Art/Race/Materials/DownTheDrainLong/MPC_Flood.MPC_Flood");
+		const TCHAR* ShortPath = TEXT("/Game/Art/Race/Materials/DownTheDrain/MPC_Flood.MPC_Flood");
+		Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(bLong ? LongPath : ShortPath).TryLoad());
+		if (!Look.IsValid() && !bLong) Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(LongPath).TryLoad());
+	}
 	if (!Look.IsValid() || (Asked == World && Was[0] == Speed && Was[1] == Whites && Was[2] == Ripple)) return;
 	Asked = World;
 	Was[0] = Speed; Was[1] = Whites; Was[2] = Ripple;

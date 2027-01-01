@@ -2453,9 +2453,16 @@ bool SRoundScreens::Placing() const { return Fingers::Used() && !Pick.IsNone() &
 
 void SRoundScreens::PlaceFinger(FVector2f Pixels)
 {
-	// As far above the finger as a thumb is long, so nothing hides it.
+	// 18 mm above the finger, so nothing hides it.
 	const float Unit = Owner->ViewScale();
-	const FVector2f Spot(Pixels.X, FMath::Max(Pixels.Y - 150.f * Unit, 8.f * Unit));
+	PlacePoint({ Pixels.X, FMath::Max(Pixels.Y - 266.f * Unit, 8.f * Unit) });
+}
+
+void SRoundScreens::NudgePlace(FVector2f By) { PlacePoint(PlacePx + By); }
+
+void SRoundScreens::PlacePoint(FVector2f Spot)
+{
+	PlacePx = Spot;
 	bMouse = true; bOver = false; MousePx = Spot; bPlaced = false;
 	FVector2f At;
 	const bool bGround = PointedAt(At);
@@ -2476,7 +2483,14 @@ void SRoundScreens::PlaceFinger(FVector2f Pixels)
 	if (PlaceOn != INDEX_NONE && PlaceOn != Was) Fingers::Tick();
 }
 
-void SRoundScreens::KeepPlace(bool bBack) { if (bBack) { PlaceAt = PlaceWas; PlaceOn = INDEX_NONE; } else PlaceWas = PlaceAt; }
+void SRoundScreens::KeepPlace(bool bBack)
+{
+	if (bBack) { PlaceAt = PlaceWas; PlaceOn = INDEX_NONE; return; }
+	PlaceWas = PlaceAt;
+	// A drag starts from where it stands on the screen right now.
+	FVector2f Is;
+	if (Project(FVector(PlaceAt.X, PlaceAt.Y, Round->Crowd()->Grid.HeightAt(PlaceAt)), Is)) PlacePx = (Is * HudScale + FVector2f(SheetX, 0.f)) * Owner->ViewScale();
+}
 
 bool SRoundScreens::OnSign(FVector2f Pixels) const
 {

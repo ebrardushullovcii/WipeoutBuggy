@@ -219,10 +219,10 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 		Pointer.Position = FVector2D(Pixels);
 		if (Panel->Placing() && !Panel->OnSign(Pixels))
 		{
-			// The tower in the hand comes to this finger. Only the tick builds it.
+			// A tap brings the tower in the hand here, a drag moves it from where it stands. Only the tick builds it.
 			bPlacing = true; PlacingSince = FPlatformTime::Seconds();
+			Dragged = 0.f;
 			Panel->KeepPlace(false);
-			Panel->PlaceFinger(Pixels);
 			return;
 		}
 		Panel->MouseMoved(Pixels);
@@ -237,7 +237,7 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 	{
 		BuildFingers.Remove(Index);
 		if (bPinch) { bPinch = BuildFingers.Num() > 0; return; }
-		if (bPlacing) { bPlacing = false; return; }
+		if (bPlacing) { bPlacing = false; if (Dragged < Slack && Panel->Placing()) Panel->PlacePoint(Pixels); return; }
 		if (!bDrag) return;
 		const bool bTap = Dragged < Slack, bCard = bFromTray;
 		Forget();
@@ -264,7 +264,7 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 		return;
 	}
 	*Was = Pixels;
-	if (bPlacing) { Panel->PlaceFinger(Pixels); return; }
+	if (bPlacing) { Dragged += By.Size(); if (Dragged >= Slack && Panel->Placing()) Panel->NudgePlace(By); return; }
 	if (bPinch || !bDrag) return;
 	const bool bStill = Dragged < Slack;
 	Dragged += By.Size();

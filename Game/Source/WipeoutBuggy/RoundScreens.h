@@ -48,6 +48,9 @@ public:
 	bool Placing() const;
 	/** Moves it to just above this finger. It snaps to good places close by. */
 	void PlaceFinger(FVector2f Pixels);
+	/** The same place right here, for a tap, or moved by this much, for a drag beside it. */
+	void PlacePoint(FVector2f Pixels);
+	void NudgePlace(FVector2f Pixels);
 	/** Where it stood before a second finger came: that one only wants to zoom. */
 	void KeepPlace(bool bBack);
 	/** A finger went down on a card, the tick or another sign, and not on the island. */
@@ -433,7 +436,7 @@ private:
 	float W = 1920, H = 1080, Scale = 1, Dt = 0, HudScale = 1;
 	/** While building with fingers the whole sheet is bigger (HudScale) and begins beside the camera island, this many pixels of the big sheet from the left. */
 	float SheetX = 0.f;
-	FVector2f PlaceWas = FVector2f::ZeroVector;
+	FVector2f PlaceWas = FVector2f::ZeroVector, PlacePx = FVector2f::ZeroVector;
 	FVector2f ToSheet(FVector2f Pixels) const;
 	/** With fingers a tower in the hand stands on a place of its own, above the thumb, until somebody taps the tick or the cross. */
 	bool bPlaced = false;

@@ -19,6 +19,8 @@ PARTS = [
     (11, ['Art/Towers/', 'Art/TowerSkins/', 'Art/TowerFade/']),
     (12, ['Art/Maps/', 'Art/Map/', 'Maps/']),
     (13, ['Art/Cars/', 'Art/Car/', 'Art/One/', 'Art/Drivers/', 'Art/Driver/', 'Art/Rider/']),
+    # Remaining shared art stays out of chunk 0, so chunk 0 holds only code, tables, fonts, and global shaders.
+    (14, ['Art/Materials/', 'Art/Effects/', 'Art/Water/', 'Art/Items/', 'Art/Pieces/', 'Art/Finds/', 'Art/Tank/', 'Art/Plants/', 'Art/Tricks/']),
 ]
 
 if __name__ == '__main__':
