@@ -1631,22 +1631,36 @@ void SRoundScreens::Edges(const FPainter& P) const
 	const float K = Room.K;
 	Room.Placed = ChestTagBoxes;
 	const bool bSign = RaceSignSeen == Now;
-	ArrowsDrawn = ArrowsOnSign = 0;
+	ArrowsDrawn = ArrowsOnSign = WordsDrawn = WordsOnSigns = 0;
 	for (const FEdge& E : Shown)
 	{
 		// How far it reaches with its words. They stand above an arrow that points down, and below every other one.
-		const bool bUp = E.Angle > 120 && E.Angle < 240, bSays = !E.Word.IsEmpty();
-		const float Half = bSays ? FMath::Max(92.f, Measure(E.Word, Font(EFont::Black, 26)).X * .5f + 6.f) : 92.f;
+		const bool bUp = E.Angle > 120 && E.Angle < 240, bTouch = Fingers::Used();
+		bool bSays = !E.Word.IsEmpty();
+		// On a phone the arrow may be small, but what stands on it has to be read at arm's length: 11 points. So the words need more room there than the arrow's own size says.
+		const float Small = K * (E.Angle == 180.f ? .75f : 1.f), WordPx = bTouch ? FMath::Max(26.f, 28.f / FMath::Max(Small, .2f)) : 26.f, Grown = bTouch ? (WordPx - 26.f) * 1.3f : 0.f;
+		const float Half = bSays ? FMath::Max(92.f, Measure(E.Word, Font(EFont::Black, WordPx)).X * .5f + 6.f) : 92.f;
 		FVector2f Place;
-		if (!Room.Put(E.Angle, Half * K, (bUp && bSays ? 114.f : 92.f) * K, (!bUp && bSays ? 104.f : 92.f) * K, Place, true)) continue;
+		if (!Room.Put(E.Angle, Half * K, (bUp && bSays ? 114.f + Grown : 92.f) * K, (!bUp && bSays ? 104.f + Grown : 92.f) * K, Place, true))
+		{
+			// No room for the words beside buttons, stick, signs and map: then the arrow alone still shows where.
+			if (!bTouch || !bSays || !Room.Put(E.Angle, 92.f * K, 92.f * K, 92.f * K, Place, true)) continue;
+			bSays = false;
+		}
 		// Below the car it is smaller, and to another place it glides.
 		float Size = E.Angle == 180.f ? .75f : 1.f, Turn = E.Angle;
 		Place = EdgeGlide.Move(E.Key, Place, Size, Turn, Now);
 		const float X = Place.X, Y = Place.Y;
 		++ArrowsDrawn; ArrowsOnSign += bSign && Room.OnGate(X, Y);
+		if (bTouch && bSays)
+		{
+			// For the test: does a word lie on a button, the stick, a sign or the map?
+			const float By = K * Size, Wd = Measure(E.Word, Font(EFont::Black, WordPx)).X * By * .5f, Y0 = Y + (bUp ? -110.f - (WordPx - 26.f) * 1.2f : 66.f) * By;
+			const FBox2f Words(FVector2f(X - Wd, Y0), FVector2f(X + Wd, Y0 + WordPx * 1.2f * By));
+			++WordsDrawn; WordsOnSigns += SignsCovered.ContainsByPredicate([&Words](const FBox2f& Other) { return Other.Intersect(Words); });
+		}
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size).Faded(E.Alpha);
-		// On a phone the arrow may be small, but what stands on it has to be read at arm's length: 11 points.
 		const auto Readable = [By = K * Size](float Px) { return Fingers::Used() ? FMath::Max(Px, 28.f / FMath::Max(By, .2f)) : Px; };
 		const FVector2f C(0, 0);
 		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
@@ -1659,7 +1673,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 			Q.Outlined(N, { Wd, Tall }, Ink, 9, 3, Cream);
 			Q.Text(S, N + FVector2f(Wd * .5f, 0), EFont::Black, Px, Cream, EAlign::Center);
 		}
-		if (const float Px = Readable(26.f); !E.Word.IsEmpty()) Q.Text(E.Word, C + FVector2f(0, bUp ? -110 - (Px - 26.f) * 1.2f : 66), EFont::Black, Px, Cream, EAlign::Center, 4);
+		if (const float Px = Readable(26.f); bSays) Q.Text(E.Word, C + FVector2f(0, bUp ? -110 - (Px - 26.f) * 1.2f : 66), EFont::Black, Px, Cream, EAlign::Center, 4);
 		P.Layer = Q.Layer;
 	}
 }

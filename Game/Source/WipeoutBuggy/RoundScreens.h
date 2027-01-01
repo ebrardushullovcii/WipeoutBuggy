@@ -281,6 +281,8 @@ private:
 public:
 	/** For the test: the arrows at the edge in the last frame, and how many of them lay on the sign at the race's gate. */
 	static inline int32 ArrowsDrawn = 0, ArrowsOnSign = 0;
+	/** On a phone: words at the edge, and how many of them lie on a button, the stick, a sign or the map. For tests. */
+	static inline int32 WordsDrawn = 0, WordsOnSigns = 0;
 private:
 	void Banner(const Sign::FPainter& P) const;
 	/** One line about an enemy who comes for the first time, with its top in the middle at this height. Returns how high it is, or 0 when nobody is new. */
