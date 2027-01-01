@@ -210,7 +210,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 			for (float S = 0; S < Far; S += 13.f) Line.Add(A + D * (S / Far));
 		}
 		const float High = Land()->Height({ 265, 490 });
-		Stream("River", Line, [&](int32) { return 46.f + 12.f * Rising; }, [](int32) { return 1.f; }, 2.f + 5.f * Rising, FMath::Lerp(FMath::Lerp(ATideLand::Level, High, .3f), High + 8.f, FMath::SmoothStep(0.f, 1.f, Rising)));
+		Stream("River", Line, [&](int32) { return 46.f + 12.f * Rising; }, [](int32) { return 1.f; }, 2.f + 5.f * Rising, FMath::Lerp(FMath::Lerp(ATideLand::Level, High, .4f), High + 8.f, FMath::SmoothStep(0.f, 1.f, Rising)));
 	}
 	// Things that stand there beforehand
 	const Tide::Point End = G.Road.Nodes.back();
