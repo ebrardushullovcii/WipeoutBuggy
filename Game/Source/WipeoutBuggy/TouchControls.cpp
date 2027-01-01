@@ -683,7 +683,7 @@ void STouchControls::PaintArrange(const FPainter& P, float Px) const
 
 // ---------------------------------------------------------------- the first minute
 
-const TCHAR* const STouchControls::HintNames[Hints] = { TEXT("TouchSteer"), TEXT("TouchBrake"), TEXT("TouchBoost"), TEXT("TouchDrift"), TEXT("TouchLook"), TEXT("TouchAim"), TEXT("TouchFlip") };
+const TCHAR* const STouchControls::HintNames[Hints] = { TEXT("TouchSteer"), TEXT("TouchBrake"), TEXT("TouchBoost"), TEXT("TouchDrift"), TEXT("TouchLook"), TEXT("TouchAim") };
 
 void STouchControls::TellAgain(bool bAgain)
 {
@@ -704,7 +704,6 @@ bool STouchControls::MayHint(int32 Which) const
 	case Drift: return S.ForwardSpeed > 600.f;
 	case Look: return S.GroundedWheels > 2;
 	case Aim: { const ARoundController* C = InRound(); const AItemThrower* T = C && C->GetRound() ? C->GetRound()->Items() : nullptr; return bThrew && T && (T->Left(0) > 0 || T->Left(1) > 0); }
-	case Flip: return S.GroundedWheels == 0 && S.AirTime > .3f && S.HighUp > 2.5f;
 	default: return true;
 	}
 }
@@ -715,12 +714,10 @@ void STouchControls::StepHints(float Dt)
 	if (SeenTellNo != TellNo) { SeenTellNo = TellNo; bWordsKnown = false; Hint = Hints; HintRest = .5f; }
 	if (Now != EMode::Drive) return;
 	if (const ARaceController* C = InRace(); C && (!C->GetRace() || C->GetRace()->GetPhase() == ERacePhase::Count)) return;
-	// A jump is short, so that one pushes in front of whatever is said right now.
-	if (Hint != Flip && !Set.WasTold(HintNames[Flip]) && MayHint(Flip) && (Set.WasTold(HintNames[Steer]))) { Hint = Flip; HintFor = .3f; HintDone = 0.f; }
 	if (Hint == Hints)
 	{
 		if ((HintRest -= Dt) > 0.f) return;
-		for (int32 i = 0; i < Flip; ++i)
+		for (int32 i = 0; i < Hints; ++i)
 		{
 			if (Set.WasTold(HintNames[i])) continue;
 			if (MayHint(i)) { Hint = i; HintFor = HintDone = 0.f; Looked = 0.f; break; }
@@ -735,12 +732,11 @@ void STouchControls::StepHints(float Dt)
 	const bool bAir = Car && Car->GetState().GroundedWheels == 0;
 	bool bAims = false;
 	for (const TPair<int32, FFinger>& F : Down) bAims |= F.Value.What == FFinger::Press && F.Value.bAway && (F.Value.Act == EAct::Item1 || F.Value.Act == EAct::Item2);
-	const bool bDoes = Hint == Steer ? FMath::Abs(In.Steer) > .3f : Hint == Brake ? In.Throttle < 0.f && !bAir : Hint == Boost ? In.bBoost : Hint == Drift ? In.bDrift : Hint == Look ? Looked > 150.f : Hint == Aim ? bAims : bAir && In.Throttle != 0.f;
+	const bool bDoes = Hint == Steer ? FMath::Abs(In.Steer) > .3f : Hint == Brake ? In.Throttle < 0.f && !bAir : Hint == Boost ? In.bBoost : Hint == Drift ? In.bDrift : Hint == Look ? Looked > 150.f : bAims;
 	if (bDoes) HintDone += Dt;
-	const float Enough = Hint == Steer ? 1.f : Hint == Look ? 0.f : .4f, Most = Hint == Steer ? 14.f : Hint == Flip ? 3.f : 9.f;
+	const float Enough = Hint == Steer ? 1.f : Hint == Look ? 0.f : .4f, Most = Hint == Steer ? 14.f : 9.f;
 	if ((HintDone <= Enough || !bDoes) && HintFor < Most) return;
-	// A jump that was over before anybody could read it doesn't count.
-	if (Hint != Flip || HintFor > 1.6f || HintDone > Enough) Set.Tell(HintNames[Hint]);
+	Set.Tell(HintNames[Hint]);
 	HintRest = Hint >= Drift ? 5.f : 1.f;
 	Hint = Hints; HintFor = HintDone = 0.f;
 }
@@ -748,19 +744,19 @@ void STouchControls::StepHints(float Dt)
 void STouchControls::PaintHint(const FPainter& P, float Px) const
 {
 	if (Hint < 0 || Hint >= Hints || HintFor < .3f) return;
-	static const TCHAR* const Says[Hints] = { TEXT("Slide your thumb to steer"), TEXT("Pull down to brake"), TEXT("Hold to boost"), TEXT("Slide over to drift"), TEXT("Drag here to look around"), TEXT("Hold and drag to aim"), TEXT("Push up or down to flip") };
+	static const TCHAR* const Says[Hints] = { TEXT("Slide your thumb to steer"), TEXT("Pull down to brake"), TEXT("Hold to boost"), TEXT("Slide over to drift"), TEXT("Drag here to look around"), TEXT("Hold and drag to aim") };
 	const float Beat = HintFor * 2.2f, Swing = FMath::Sin(Beat), Half = FMath::SmoothStep(-.5f, .5f, Swing);
 	const bool bLeft = LeftHanded();
 	FVector2f BoostAt = FVector2f::ZeroVector, DriftAt = BoostAt, ItemAt = BoostAt;
 	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) BoostAt = B.At; if (B.Act == EAct::Drift) DriftAt = B.At; if (B.bReady && (B.Act == EAct::Item1 || (B.Act == EAct::Item2 && ItemAt.IsZero()))) ItemAt = B.At; }
 	if (Hint == Aim && ItemAt.IsZero()) return; // none of them is ready
 	// On the side of the stick, or on the other one.
-	const bool bStick = Hint == Steer || Hint == Brake || Hint == Flip;
+	const bool bStick = Hint == Steer || Hint == Brake;
 	FVector2f Home = Stays() ? StickHome() : FVector2f(bLeft ? W - 470.f : 470.f, H - 330.f);
 	bool bHeld = false; // with a thumb on the stick it is shown right there, in its own ring
 	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) { Home = F.Value.From; bHeld = true; }
 	const FVector2f Free(bLeft ? W * .36f : W * .64f, H * .55f);
-	const FVector2f At = Hint == Steer ? Home + FVector2f(110.f * Swing, 0.f) : Hint == Brake ? Home + FVector2f(0.f, 120.f * Half) : Hint == Flip ? Home + FVector2f(0.f, 110.f * Swing)
+	const FVector2f At = Hint == Steer ? Home + FVector2f(110.f * Swing, 0.f) : Hint == Brake ? Home + FVector2f(0.f, 120.f * Half)
 		: Hint == Boost ? BoostAt : Hint == Drift ? FMath::Lerp(BoostAt, DriftAt, Half) : Hint == Look ? Free + FVector2f(110.f * Swing, 0.f) : ItemAt + FVector2f(bLeft ? 150.f : -150.f, -110.f) * Half;
 	const FPainter Q = P.Faded(FMath::Clamp((HintFor - .3f) * 4.f, 0.f, 1.f));
 	if (bStick && !bHeld && !Stays()) Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f));

@@ -97,7 +97,8 @@ namespace
 					FVector2D Is(0, 0); int32 X = 1, Y = 1;
 					PC->GetViewportSize(X, Y);
 					PC->ProjectWorldLocationToScreen(Car->GetActorLocation(), Is);
-					Is /= FVector2D(FMath::Max(X, 1), FMath::Max(Y, 1));
+					Is.X /= FMath::Max(X, 1);
+					Is.Y /= FMath::Max(Y, 1);
 					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels, helped %.2f s, car at %.2f %.2f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels, STouchControls::SpinHelped, Is.X, Is.Y);
 				}
 				Wait = bPicture ? .4f : 0.f;

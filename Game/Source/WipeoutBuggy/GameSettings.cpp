@@ -275,7 +275,7 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 	if (IsPhonePicture(Key)) Values.Add("heat", 3); // one thing by hand, and the picture is the player's own
 	if (Key == "dead") ++KeyChanges; // part of how the stick is mapped
 	const FSettingPage* Picture = All.FindByPredicate([](const FSettingPage& P) { return FCString::Strcmp(P.Name, TEXT("Picture")) == 0; });
-	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr" && Key != "pace" && Key != "heat" && !IsPhonePicture(Key);
+	const bool bScreen = !FPhoneHeat::On() && Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr" && Key != "pace" && Key != "heat" && !IsPhonePicture(Key);
 	if (bScreen) { bPicture = true; ApplyPicture(true, Key == "mode" || Key == "res"); }
 	Apply(World);
 	if (bKeep) Save();

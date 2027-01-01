@@ -106,7 +106,7 @@ private:
 	FSign DoneSign() const { return { FVector2f(W * .5f + 20.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
 	FSign ResetSign() const { return { FVector2f(W * .5f - 320.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
 	/** Whatever nobody could guess is said once, with a thumb that shows it: one at a time, and only when it fits. */
-	enum EHint : int32 { Steer, Brake, Boost, Drift, Look, Aim, Flip, Hints };
+	enum EHint : int32 { Steer, Brake, Boost, Drift, Look, Aim, Hints };
 	static const TCHAR* const HintNames[Hints];
 	int32 Hint = Hints; float HintFor = 0.f, HintDone = 0.f, HintRest = .5f;
 	/** What has happened so far: thrown something, dragged the view. */
