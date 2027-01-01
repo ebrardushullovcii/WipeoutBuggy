@@ -1,4 +1,6 @@
 #include "FxField.h"
+#include "Crowd.h"
+#include "EngineUtils.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
 #include "PhoneUnseen.h"
@@ -311,6 +313,14 @@ void AFxField::Cloud(const FVector& At)
 void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin)
 {
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(At + FVector(0, 0, Height * 0.5f), FMath::Max(Radius * 1.5f, Height * 0.6f), Height)) return;
+	if (FPhoneLook::SlimStorms > 0.f)
+		if (const FViewCull& View = FViewCull::Current(GetWorld()); View.bValid)
+		{
+			// The picture is about twice as wide as things are far away.
+			const float Far = float(FVector::Dist2D(At, View.Eye)), Fits = FPhoneLook::SlimStorms * Far / FMath::Max(Radius, 1.f);
+			if (Fits < 0.12f) return;
+			if (Fits < 1.f) { Radius *= Fits; Height *= FMath::Lerp(Fits, 1.f, 0.4f); }
+		}
 	if (bLightTornado)
 	{
 		// One closed shape, so there's never more than one layer of it to draw. Its ridges seem to climb as it turns.
@@ -357,7 +367,7 @@ void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, 
 	DrawDisc(At, Radius, Color, Alpha, !FWeaponShow::Of.IsNone());
 }
 
-void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon)
+void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon, bool bWarns)
 {
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, Radius + 100.f)) return;
@@ -369,6 +379,25 @@ void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Col
 			Mark.bCovered = true;
 			Alpha = FMath::Min(Alpha, .12f);
 		}
+	if (FPhoneLook::bDotRings && !bWarns && Radius > 220.f) // small ones too: a dozen hits in a row piled up into one brown plate
+	{
+		if (!Ground.IsValid()) if (const TActorIterator<ACrowd> It(GetWorld()); It) Ground = *It;
+		if (ACrowd* Floor = Ground.Get())
+		{
+			// As bright as the line around a disc, which is four times as strong as what's inside.
+			const float Out = FMath::Min(Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) * 3.5f, 0.9f), Dot = FMath::Clamp(Radius * 0.022f, 12.f, 40.f) / 50.f;
+			if (Out < 0.03f) return;
+			const int32 Count = FMath::Clamp(FMath::RoundToInt(UE_TWO_PI * Radius / 190.f), 10, 64);
+			for (int32 i = 0; i < Count; ++i)
+			{
+				float Sin, Cos;
+				FMath::SinCos(&Sin, &Cos, UE_TWO_PI * i / Count);
+				const FVector2f P(float(At.X) + Cos * Radius, float(At.Y) + Sin * Radius);
+				Discs.Add(FTransform(FQuat::Identity, FVector(P.X, P.Y, Floor->Ground(P, float(At.Z) + 600.f) + 16.f), FVector(Dot, Dot, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Out });
+			}
+			return;
+		}
+	}
 	Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) });
 }
 
@@ -383,7 +412,7 @@ void AFxField::Draw()
 	// Submit warnings last to the same instance pool, without adding another pass.
 	for (const FWarningDisc& Mark : Warnings)
 		DrawDisc(Mark.At, Mark.Radius, Mark.bCovered ? FLinearColor(1.f, .055f, .018f) : Mark.Color,
-			Mark.bCovered ? .18f + .8f * Mark.Alpha : Mark.Alpha, false);
+			Mark.bCovered ? .18f + .8f * Mark.Alpha : Mark.Alpha, false, true);
 	Warnings.Reset();
 	const bool bPhoneFarFx = FPhoneUnseen::DistantRate() && View.bValid;
 	for (const FFxShot& S : Shots)

@@ -113,7 +113,9 @@ private:
 	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; bool bWeapon = false; };
 	struct FWarningDisc { FVector At; float Radius; FLinearColor Color; float Alpha; bool bCovered = false; };
 	TArray<FWarningDisc, TInlineAllocator<4>> Warnings;
-	void DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon);
+	void DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon, bool bWarns = false);
+	/** For the height of the ground. Found once. */
+	TWeakObjectPtr<class ACrowd> Ground;
 	TArray<FFxShot> Shots, ScratchLanded;
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
