@@ -129,8 +129,8 @@ void FEnemyDress::Add(const FSurfer& S, int32 Lod, const FTransform& At, const F
 	if (!bGear || S.Kind) return;
 	const int32 Step = S.Info->Name == NoodlesName ? 1 : S.Info->Name == KitchenName ? (S.bWashed && bWashOff ? 0 : 2) : Outfits.IsEmpty() ? 0 : Outfits.FindRef(S.Id);
 	FGear* G = Step == 1 ? &Noodles : Step > 1 && Kitchen.IsValidIndex(S.Model) ? &Kitchen[S.Model] : nullptr;
-	// On a trip they come by the dozen, and a flag for everybody hides the road. One in five carries it for his group.
-	if (!G || (Step == 1 && S.Id % 5 && FCrowdClothes::Travels())) return;
+	// On a trip they come by the dozen, and a flag or a pole for everybody hides the road. One in five carries the flag for his group, and one in three the kitchen.
+	if (!G || (S.Id % (Step == 1 ? 5 : 3) && FCrowdClothes::Travels())) return;
 	int32 L = FMath::Clamp(Lod, 0, 3);
 	while (L > 0 && !G->Pools[L].Mesh) --L;
 	G->Pools[L].Add(At, Was, Numbers);

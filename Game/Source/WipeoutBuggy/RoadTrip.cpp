@@ -238,7 +238,8 @@ void ARoadTrip::Tick(float Dt)
 	if (!Ground || bStopping) return;
 
 	const float Safe = FMath::Clamp(Dt, 0.f, .05f);
-	Ground->Follow(Buggy->GetActorLocation());
+	const FTripTest::FTimed Whole(FTripTest::All);
+	{ const FTripTest::FTimed Timed(FTripTest::Ground); Ground->Follow(Buggy->GetActorLocation()); }
 	if (Test) Test->Drive(*this);
 	else if (Film) Film->Step(*this, Dt);
 	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
@@ -250,17 +251,15 @@ void ARoadTrip::Tick(float Dt)
 	for (int32 i = 0; i < Steps && !bLooting && !IsOver() && !bAtFinish && !Journey.IsBetween(); ++i) TravelStep(Safe / Steps);
 	Beat.Show(*Surfers);
 	Surfers->Draw(Safe);
-	Weapons->Draw(Safe);
-	Thrower->Draw(Safe);
+	{ const FTripTest::FTimed Timed(FTripTest::Arms); Weapons->Draw(Safe); Thrower->Draw(Safe); }
 	Meta.Money.Draw(*this);
 	Meta.Sets.Draw(*this);
 	Meta.Special.Draw(*this);
-	Shows.Draw(*this, Dt);
+	{ const FTripTest::FTimed Timed(FTripTest::Shows); Shows.Draw(*this, Dt); }
 	Jobs.Draw(*this);
 	MomentDraw();
 	CarLightDraw(Safe);
-	Effects->Draw();
-	Sounds->Follow(Safe);
+	{ const FTripTest::FTimed Timed(FTripTest::Rest); Effects->Draw(); Sounds->Follow(Safe); }
 	FaceBoss(Safe);
 	Beat.Hide(*Surfers);
 	if (IsOver() || bAtFinish)
@@ -298,20 +297,21 @@ void ARoadTrip::TravelStep(float Dt)
 	Journey.Step(*this, Dt);
 	if (Journey.IsBetween()) return;
 	Jobs.Step(*this, Dt);
-	Foes.Step(*this, Dt);
-	Shows.Step(*this, Dt);
+	{ const FTripTest::FTimed Timed(FTripTest::People); Foes.Step(*this, Dt); }
+	{ const FTripTest::FTimed Timed(FTripTest::Shows); Shows.Step(*this, Dt); }
 	Exits.Step(*this, Dt);
 	PlainForBoss();
 	{ const FWeaponShow::FScope Mine("Stunt", 1.f); Meta.Step(*this, Dt); }
 	const float Think = Beat.Take(Dt);
 	if (Think > 0.f)
 	{
+		const FTripTest::FTimed Timed(FTripTest::People);
 		CrowdStep(Think);
 		Beat.End(*Surfers);
 	}
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	DriveIntoSurfers(Dt);
-	Weapons->Advance(Dt);
+	{ const FTripTest::FTimed Timed(FTripTest::Arms); Weapons->Advance(Dt); }
 	Trick.Advance(*this, Dt);
 	FNewCars::Advance(*this, Dt);
 	Thrower->Advance(Dt);

@@ -52,7 +52,7 @@ void FTripTest::Drive(ARoadTrip& Trip)
 	if (T > 5.f && Last > 0. && (Levels <= 1 || Ready > 5.f))
 	{
 		FParts& P = Parts[Trip.BossId ? 1 : 0];
-		P.Ms.Add(float((Now - Last) * 1000.)); P.Alive += C.Alive(); P.Move += C.MoveMs; P.Draw += C.DrawMs;
+		P.Ms.Add(float((Now - Last) * 1000.)); P.Alive += C.Alive(); for (int32 i = 0; i < Count; ++i) P.Took[i] += Took[i]; P.Draw += C.DrawMs;
 		P.Game += FPlatformTime::ToMilliseconds(GGameThreadTime); P.Render += FPlatformTime::ToMilliseconds(GRenderThreadTime); P.Gpu += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
 		const float Ms = float((Now - Last) * 1000.);
 		Times.Add(Ms);
@@ -60,6 +60,7 @@ void FTripTest::Drive(ARoadTrip& Trip)
 		if (Ms > 33.333f) ++Stalls;
 	}
 	C.MoveMs = C.DrawMs = 0;
+	for (double& Ms : Took) Ms = 0.;
 	bUploaded = LastBuilt != Built;
 	LastBuilt = Built; Last = Now;
 	++Frames;
@@ -121,7 +122,7 @@ void FTripTest::Finish(ARoadTrip& Trip)
 	for (int32 i = 0; i < 2; ++i) if (const double N = Parts[i].Ms.Num(); N > 0.)
 	{
 		const FString Who = i ? TEXT("boss") : TEXT("crowd"); const FParts& P = Parts[i];
-		for (const auto& [Name, Sum] : { TPair<const TCHAR*, double>{ TEXT("Alive"), P.Alive }, { TEXT("GameMs"), P.Game }, { TEXT("RenderMs"), P.Render }, { TEXT("GpuMs"), P.Gpu }, { TEXT("PeopleMoveMs"), P.Move }, { TEXT("PeopleDrawMs"), P.Draw } }) Out->SetNumberField(Who + Name, Sum / N);
+		for (const auto& [Name, Sum] : { TPair<const TCHAR*, double>{ TEXT("Alive"), P.Alive }, { TEXT("GameMs"), P.Game }, { TEXT("RenderMs"), P.Render }, { TEXT("GpuMs"), P.Gpu }, { TEXT("PeopleMoveMs"), P.Took[People] }, { TEXT("PeopleDrawMs"), P.Draw }, { TEXT("WeaponsMs"), P.Took[Arms] }, { TEXT("GroundMs"), P.Took[Ground] }, { TEXT("LandEventsMs"), P.Took[Shows] }, { TEXT("RestMs"), P.Took[Rest] }, { TEXT("TripMs"), P.Took[All] } }) Out->SetNumberField(Who + Name, Sum / N);
 		Measure(Who, Parts[i].Ms);
 	}
 	Measure(TEXT("all"), Times); Measure(TEXT("streaming"), WithTile);
