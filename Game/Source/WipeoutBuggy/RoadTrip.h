@@ -85,9 +85,11 @@ public:
 	virtual float WeaponMore(const FSurfer& S, FName Weapon) const override;
 	/** data/trip_weapons.csv: what a weapon's hits are worth in a trip, and a boss. */
 	static FVector2f Worth(FName Weapon);
+	/** How much faster a car's first weapon fires while it's still small. Gone at level 5. */
+	static float FirstHelp(FName Weapon, int32 Level);
 	/** With a boss in reach, weapons whose trick does nothing to him go for him the way they did before it. */
 	void PlainForBoss();
-	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) override { Meta.Sets.Hit(*this, S, Weapon, Damage); }
+	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) override;
 	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) override { Meta.Sets.Beaten(*this, S); }
 	static bool StartTrip(UWorld* World);
 	static ARoadTrip* In(UWorld* World);
