@@ -39,7 +39,9 @@ With so few trips a win rate can still be off by about 12 points. The king's lon
 
 The computer needs about 42 seconds for a whole trip of 20 minutes with up to a thousand people, drawing not included. So the crowd's own code isn't what makes a late trip slow.
 
-With all of that the average driver won 10 of 12 on the coast road on medium, against 5 of 12 before. That was before bosses got the health that fits the car.
+With all of that the average driver won 10 of 12 on the coast road on medium, against 5 of 12 before. That was before bosses got the health that fits the car. With the fitted health and the newest lands, he won all 8 of 8 trips in the last measurement: bosses take about 20 to 50 seconds and the king 54 to 98. Medium is too easy for him, so the levels still need tuning.
+
+A boss's health follows what the car does to him. Hits for a share of his health chased it up, in one trip from 200 million to 4 trillion. So his health now stays within three times the first fit, and a stunt takes at most 2.5% of it in one hit.
 
 ## Open
 
