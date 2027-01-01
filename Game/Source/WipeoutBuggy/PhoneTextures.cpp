@@ -27,6 +27,11 @@
  */
 namespace PhoneTextures
 {
+	// Independent kill switches for Pass 3 texture caps.
+	constexpr bool bCapCarNormals = true;
+	constexpr bool bCapDrivers512 = true;
+	constexpr bool bCapSmallCrowd512 = true;
+
 	static int32 Touched = 0, Count4x4 = 0, Count6x6 = 0, Count8x8 = 0, CountCapped = 0;
 
 	static bool HasAny(const FString& Haystack, std::initializer_list<const TCHAR*> Needles)
@@ -100,6 +105,14 @@ namespace PhoneTextures
 		return StartsWithAny(Name, { TEXT("title-"), TEXT("photo-"), TEXT("side-"), TEXT("minimap-"), TEXT("map-"), TEXT("race-") });
 	}
 
+	static bool IsBigCrowdAtlas(const FString& Name)
+	{
+		return HasAny(Name, {
+			TEXT("King"), TEXT("Van"), TEXT("Giant"), TEXT("Captain"), TEXT("Shark"),
+			TEXT("Leader"), TEXT("Boss"), TEXT("Shirts"), TEXT("Suit"), TEXT("faces")
+		});
+	}
+
 	static int32 WantedMaxSize(const UTexture* Tex, const FString& Pkg, const FString& Name, bool bCar, bool bSign, bool bSkyFar, bool bMask)
 	{
 		if (Name.Equals(TEXT("T_Noise"), ESearchCase::IgnoreCase)) return 0;
@@ -120,9 +133,24 @@ namespace PhoneTextures
 		}
 
 		if (bSign) return 1024;
-		// Player car color stays 1024 @ 4x4; car linear masks/ORM/roughness cap at 512 (matching VehicleSpecular).
-		if (bCar) return bMask ? 512 : 1024;
+		// Player car color stays 1024 @ 4x4; car linear masks/ORM/roughness and normal maps cap at 512.
+		if (bCar) return (bMask || (bCapCarNormals && Tex->CompressionSettings == TC_Normalmap)) ? 512 : 1024;
 		if (bSkyFar || bMask || Tex->CompressionSettings == TC_Normalmap) return 512;
+
+		if (bCapDrivers512 && StartsWithAny(Pkg, {
+			TEXT("/Game/Art/Drivers/"),
+			TEXT("/Game/Art/Driver/"),
+			TEXT("/Game/Art/Rider/"),
+			TEXT("/Game/Art/Race/Riders/")
+		}))
+		{
+			return 512;
+		}
+
+		if (bCapSmallCrowd512 && Pkg.StartsWith(TEXT("/Game/Art/Crowd/"), ESearchCase::IgnoreCase) && !IsBigCrowdAtlas(Name))
+		{
+			return 512;
+		}
 
 		if (StartsWithAny(Pkg, {
 			TEXT("/Game/Art/Props/"),
@@ -139,7 +167,7 @@ namespace PhoneTextures
 			return 512;
 		}
 
-		// Large atlases (Crowd, Parts/round, Parts/merged, Maps, Map, Race/Tracks, Drivers, One/People) cap at 1024.
+		// Large atlases (Crowd bosses/sheets, Parts/round, Parts/merged, Maps, Map, Race/Tracks) cap at 1024.
 		return 1024;
 	}
 

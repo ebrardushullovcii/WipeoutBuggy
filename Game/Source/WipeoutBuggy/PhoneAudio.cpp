@@ -11,16 +11,21 @@
 #include "UObject/Package.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectHash.h"
+#include "UObject/UnrealType.h"
 
 /**
  * Configures audio for iOS cooks in memory without changing any shared asset files (Windows stays untouched):
- * - Forces Bink Audio (BINKA) for all sounds, music included (paired with IOSEngine.ini CompressionQualityModifier=0.45 -> Bink level 3).
+ * - Forces Bink Audio (BINKA) for all sounds, music included (paired with IOSEngine.ini CompressionQualityModifier=0.60 -> Bink level 2 for music/engines/loops).
+ * - Lowers short one-shot SFX CompressionQuality to 55 (55 * 0.60 = 33 -> Bink level 3) while keeping active music, engines and loops at Bink level 2.
  * - Resamples effects/voices/UI to 32 kHz (HighSampleRate), active music to 44.1 kHz (Max), and legacy/F1-fallback music to 24 kHz (Medium).
  * - Downmixes stereo effects (anything other than music and ambient surroundings loops) to mono in memory during iOS cook.
  */
 namespace PhoneAudio
 {
-	static int32 Touched = 0, CountMono = 0, CountEffects = 0, CountMusic = 0;
+	// Kill switch: set false to keep short one-shot SFX at Bink L2 (same as music/engines).
+	constexpr bool bLowerSfxQuality = true;
+
+	static int32 Touched = 0, CountMono = 0, CountEffects = 0, CountMusic = 0, CountSfxL3 = 0;
 
 	static bool IsMusic(const FString& Name)
 	{
@@ -29,10 +34,31 @@ namespace PhoneAudio
 
 	static bool IsActiveMusic(const FString& Name)
 	{
-		// Flow Music replacements (*_new_*, music_title_new) plus Moon's first piece (music_moon_1..5), which won its blind test.
+		// Flow Music replacements (*_new_*, music_title_new), Moon's first piece (music_moon_1..5), and the 5 non-battle tracks.
 		if (Name.Contains(TEXT("_new"), ESearchCase::IgnoreCase)) return true;
 		if (Name.StartsWith(TEXT("music_moon_"), ESearchCase::IgnoreCase) && !Name.StartsWith(TEXT("music_moon_b_"), ESearchCase::IgnoreCase)) return true;
-		return false;
+		return Name.Equals(TEXT("music_build"), ESearchCase::IgnoreCase)
+			|| Name.Equals(TEXT("music_lose"), ESearchCase::IgnoreCase)
+			|| Name.Equals(TEXT("music_race"), ESearchCase::IgnoreCase)
+			|| Name.Equals(TEXT("music_ride"), ESearchCase::IgnoreCase)
+			|| Name.Equals(TEXT("music_win"), ESearchCase::IgnoreCase);
+	}
+
+	static bool IsEngineOrLoop(const FString& Name)
+	{
+		return Name.EndsWith(TEXT("_loop"), ESearchCase::IgnoreCase)
+			|| Name.Contains(TEXT("engine"), ESearchCase::IgnoreCase)
+			|| Name.Contains(TEXT("motor"), ESearchCase::IgnoreCase);
+	}
+
+	static bool SetWaveCompressionQuality(USoundWave* Wave, int32 WantedQuality)
+	{
+		static FIntProperty* QualityProp = FindFProperty<FIntProperty>(USoundWave::StaticClass(), TEXT("CompressionQuality"));
+		if (!QualityProp) return false;
+		const int32 Current = QualityProp->GetPropertyValue_InContainer(Wave);
+		if (Current == WantedQuality) return false;
+		QualityProp->SetPropertyValue_InContainer(Wave, WantedQuality);
+		return true;
 	}
 
 	static bool IsAmbientStereo(const FString& Name)
@@ -136,6 +162,12 @@ namespace PhoneAudio
 				Wave->SampleRateQuality = ESoundwaveSampleRateSettings::High; // 32 kHz
 				bChanged = true;
 			}
+			// Keep engines and looping/ambient tails at Bink L2 (80 * 0.60 = 48); pack short one-shot SFX at Bink L3 (55 * 0.60 = 33).
+			if (bLowerSfxQuality && !IsEngineOrLoop(Name) && SetWaveCompressionQuality(Wave, 55))
+			{
+				bChanged = true;
+				++CountSfxL3;
+			}
 			if (!IsAmbientStereo(Name) && DownmixStereoToMono(Wave))
 			{
 				bChanged = true;
@@ -150,7 +182,7 @@ namespace PhoneAudio
 			++Touched;
 			if (Touched == 1 || Touched % 500 == 0)
 			{
-				UE_LOG(LogTemp, Display, TEXT("PhoneAudio: %d adjusted (music=%d, effects=%d, stereo->mono=%d)"), Touched, CountMusic, CountEffects, CountMono);
+				UE_LOG(LogTemp, Display, TEXT("PhoneAudio: %d adjusted (music=%d, effects=%d, sfx_l3=%d, stereo->mono=%d)"), Touched, CountMusic, CountEffects, CountSfxL3, CountMono);
 			}
 		}
 	}

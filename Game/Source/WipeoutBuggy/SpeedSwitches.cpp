@@ -1767,6 +1767,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddSolid("SolidWeapons", TEXT("Solid paint on weapons clear of the camera"), FSolidPaint::bWeapons);
 	AddSolid("SolidPuffs", TEXT("Solid paint on puffs clear of the camera"), FSolidPaint::bPuffs);
 
+#if !PLATFORM_IOS
 	// ================================================================ 9c. ONE PAINT INSTEAD OF MANY
 	const auto AddPaint = [&AddOwn, &AddOpt](FName Key, const TCHAR* Title, FOnePaint::EWhat What)
 	{
@@ -1781,6 +1782,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddPaint("OneGround", TEXT("Coast ground, rocks, houses: lighter paint"), FOnePaint::Ground);
 	AddPaint("OnePeople", TEXT("Race spectators: one paint, lighter far away"), FOnePaint::People);
 	AddPaint("OneRivals", TEXT("Rivals' cars: Nanite, no drawing orders"), FOnePaint::Rivals);
+#endif
 
 	// ================================================================ 10. BIG GROUPS TOGETHER
 	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)
