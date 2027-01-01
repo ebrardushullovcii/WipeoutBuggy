@@ -20,7 +20,7 @@ namespace
 	TArray<TWeakObjectPtr<UStaticMesh>> ToAsk;
 	TSet<TObjectKey<UStaticMesh>> Asked;
 	/** Session-wide precached meshes on phone (Metal keeps PSOs for process lifetime). */
-	TSet<FSoftObjectPath> AskedSession;
+	TSet<FString> AskedSession;
 	TStrongObjectPtr<UInstancedStaticMeshComponent> ReusableDoll;
 	TWeakObjectPtr<UWorld> AskedIn;
 	FTSTicker::FDelegateHandle Asking;
@@ -92,7 +92,7 @@ void FShaderPrep::Want(const TArray<UObject*>& Loaded)
 		if (bSessionCache)
 		{
 			bool bKnownSession = false;
-			AskedSession.Add(FSoftObjectPath(Model), &bKnownSession);
+			AskedSession.Add(Model->GetPathName(), &bKnownSession);
 			if (bKnownSession) continue;
 		}
 		bool bKnown = false;
