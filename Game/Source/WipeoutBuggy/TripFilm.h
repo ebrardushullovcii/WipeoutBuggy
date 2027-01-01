@@ -55,12 +55,19 @@ private:
 	double Cost = 0., Slowest = 0., BossGap = 0.;
 	int32 Row = 0, Rows = 0;
 	float NextRow = 0.f;
+	/** Pictures of a gate from afar and from close by, of the one between two lands, and of the first seconds after it. Extra is the next one's name. */
+	int32 GateStep = 0;
+	float SinceGate = 0.f, NextLook = 0.f;
+	FString Extra;
+	void Gates(ARoadTrip& Trip);
 	void Whole(ARoadTrip& Trip, float Dt);
 	// ---- -TripPlaces
 	int32 Sight = INDEX_NONE;
 	FString PlacesOf;
+	/** -Postcards: without anything over the picture. */
+	bool bPostcards = false;
 	// ---- -TripShows
-	int32 Act = INDEX_NONE, ActShots = 0;
+	int32 Act = INDEX_NONE, ActShots = 0, ShotAt = 0;
 	float ActTime = 0.f;
 	void Acts(ARoadTrip& Trip, float Dt);
 	/** -ShowsLate: minute 13 with six weapons in a crowd instead, with calm effects around the car, without, and after the driver's special. */

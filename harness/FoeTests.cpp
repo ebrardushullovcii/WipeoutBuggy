@@ -45,6 +45,20 @@ int TestFoes(const std::string& Repo)
 		for (int32 Again = 0; Again < 3 && T->Shows.Hits == Was; ++Again) { bGone = T->Shows.Begin(*T, Show.Name); for (int32 i = 0; i < 30 && T->Shows.IsOn(); ++i) bGone &= Drive(1.f); }
 		Say(bCame && bGone && !T->Shows.IsOn() && T->Shows.Hits > Was, "land event " + Name(Show.Name) + ", hit " + std::to_string(T->Shows.Hits - Was) + " of " + std::to_string(T->Crowd()->Alive()));
 	}
+	// Head on up the ice cube's ramp: over the top, without a scratch.
+	{
+		T->Shows.Begin(*T, "IceCube");
+		for (int32 i = 0; i < 600 && T->Shows.Front().IsZero(); ++i) Drive(1.f / 60.f);
+		for (const float End = T->News.RoundSeconds + .2f; T->News.RoundSeconds < End;) Drive(1.f / 60.f);
+		const FVector2f One = T->Shows.Front(); Drive(.1f);
+		const FVector2f Ice = T->Shows.Front(), Way = (Ice - One).GetSafeNormal(), From = Ice + Way * 6000.f;
+		const float Before = T->News.CarBy.FindRef(TEXT("IceCube"));
+		T->Car()->PlaceAt(FVector(From.X, From.Y, T->FloorAt(From) + 145.), FVector(-Way.X, -Way.Y, 0.));
+		double High = 0.;
+		for (int32 i = 0; i < 240; ++i) { T->Car()->AutoInput = FBuggyInput(); T->Car()->AutoInput.Throttle = 1.f; T->HealCar(T->CarMax()); if (T->Loot()->IsPicking()) T->Choose(0); W->Step(1.f / 60.f); const FVector P = T->Car()->GetActorLocation(); High = FMath::Max(High, P.Z - T->FloorAt(FVector2f(P.X, P.Y))); }
+		Say(High > 800. && T->News.CarBy.FindRef(TEXT("IceCube")) == Before, "up the ice ramp, " + std::to_string(int(High * .01)) + " m high");
+		for (int32 i = 0; i < 20 && T->Shows.IsOn(); ++i) Drive(1.f);
+	}
 	TripSettings::ShowEvery = 55.f;
 	for (int32 Side = 0; Side < 2; ++Side)
 	{

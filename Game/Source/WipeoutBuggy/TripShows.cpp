@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "RoadTrip.h"
+#include "GameFramework/PlayerController.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 
@@ -64,17 +65,23 @@ UStaticMeshComponent* FTripShows::Model(ARoadTrip& Trip, const TCHAR* Path)
 	return C;
 }
 
+void FTripShows::Ready(ARoadTrip& Trip, FName Land)
+{
+	if (Pieces.Contains(Land)) return;
+	TUniquePtr<FPropArt>& Art = Pieces.Add(Land, MakeUnique<FPropArt>());
+	if (const FString File = FString::Printf(TEXT("pieces-%s.json"), *Land.ToString()); FPropArt::Exists(File)) Art->Setup(&Trip, *File, true);
+	// Loaded in the background while the land is still quiet.
+	static const FName Wave[] = { "BigWave", "BigWaveEnd_L", "BigWaveEnd_R", "Kernel", "Pop_Burst" }, Own[] = { "Moon_popcorn", "Ice_Inside", "Ice_Cube_1", "Combine", "Combine_Wheel", "Hay_Bale", "Avalanche_Front_A", "Avalanche_Front_B", "Avalanche_Lump", "Avalanche_Catch" };
+	for (const FName Name : Wave) Sea.Need(Name);
+	for (const FName Name : Own) Art->Need(Name);
+}
+
 bool FTripShows::Begin(ARoadTrip& Trip, FName Which)
 {
 	const int32 Index = Lines.IndexOfByPredicate([Which](const FTripShow& S) { return S.Name == Which; });
 	if (Index == INDEX_NONE || Trip.IsOver() || !Trip.Land) return false;
 	const FTripShow& S = Lines[Index];
-	// The map's own pieces. Another land brings another list.
-	if (PiecesOf != S.Land)
-	{
-		const FString File = FString::Printf(TEXT("pieces-%s.json"), *S.Land.ToString());
-		if (FPropArt::Exists(File)) { Pieces.Setup(&Trip, *File, true); PiecesOf = S.Land; }
-	}
+	Ready(Trip, S.Land);
 	FLive& L = Live.AddDefaulted_GetRef();
 	L.Line = Index;
 	const double Clock = Trip.Crowd()->Clock();
@@ -103,7 +110,7 @@ bool FTripShows::Begin(ARoadTrip& Trip, FName Which)
 		D.Kind = FTripDanger::EKind::Lane; D.At = L.At; D.Way = L.Way; D.Length = Far; D.Radius = S.Half * 100.f; D.By = S.Name;
 		D.Born = Clock; D.Lands = L.Lands; D.Ends = L.Lands + .8;
 		if (S.Name == "DuckFlood") for (int32 i = 0; i < 3; ++i) L.Models.Add(Model(Trip, TEXT("Redwater/Meshes/Rubber_duck")));
-		else if (S.Name == "Flight9") L.Models.Add(Model(Trip, TEXT("Airport/Meshes/Flight_9_float")));
+		else if (S.Name == "Flight9") L.Models.Add(Model(Trip, TEXT("Airport/Meshes/Whole_plane_1_float")));
 		else if (S.Name == "SnowHead") L.Models.Add(Model(Trip, TEXT("Ski/Meshes/Snowman_head_float")));
 	}
 	else for (int32 i = 0; i < S.Count; ++i)
@@ -177,6 +184,16 @@ void FTripShows::Roll(ARoadTrip& Trip, FLive& L, const FTripShow& S, float Dt)
 	const FVector P = Car.GetActorLocation();
 	const FVector2f To = Flat(P) - Front;
 	const float Along = FVector2f::DotProduct(To, L.Way), Across = FVector2f::DotProduct(To, Side), Up = float(P.Z) - Trip.FloorAt(Flat(P));
+	// The ice cube carries a ramp in front. Whoever meets it in the middle and head on goes up it and through the groove on top.
+	if (const FVector V = Car.GetState().Velocity; S.Name == "IceCube" && !L.bCar && Along > Deep && Along < 2050.f && FMath::Abs(Across) < 430.f && FVector2f::DotProduct(Flat(V), L.Way) < -500.f)
+	{
+		L.bCar = true;
+		Car.Toss(FVector(V.X, V.Y, 2050.f));
+		Car.AddBoost(.5f);
+		Trip.TakeStars(10, 0);
+		Trip.Say(TEXT("Up the ice ramp!"), true);
+		return;
+	}
 	if (L.bCar || FMath::Abs(Along) > Deep + 150.f || FMath::Abs(Across) > Half + 100.f) return;
 	const bool bOver = S.Kind == FTripShow::EKind::Solid ? Up > S.Tall * 100.f : Car.GetState().GroundedWheels == 0 && Up > 170.f;
 	L.bCar = true;
@@ -220,6 +237,7 @@ void FTripShows::Spots(ARoadTrip& Trip, FLive& L, const FTripShow& S)
 
 void FTripShows::Step(ARoadTrip& Trip, float Dt)
 {
+	Ready(Trip, Trip.Land->AllZones()[Trip.Land->MainLand()].Name);
 	if ((Next -= Dt) <= 0.f)
 	{
 		Next = FMath::Max(TripSettings::ShowEvery, 8.f) * Dice.FRandRange(.85f, 1.15f);
@@ -242,29 +260,41 @@ void FTripShows::Step(ARoadTrip& Trip, float Dt)
 	for (int32 i = Bits.Num() - 1; i >= 0; --i) if ((Bits[i].Left -= Dt) <= 0.f) Bits.RemoveAtSwap(i);
 }
 
-void FTripShows::Put(FName Piece, const FTransform& At, FName Clip, float Time, FPropMemo* Memo)
+void FTripShows::Put(FName Piece, const FTransform& At, FName Clip, float Time, FPropMemo* Memo, float Flash)
 {
-	if (Pieces.Has(Piece)) Pieces.Put(Piece, At, Clip, Time, Memo);
-	else if (Sea.Has(Piece)) Sea.Put(Piece, At, Clip, Time, Memo);
+	if (Sea.Has(Piece)) { Sea.Put(Piece, At, Clip, Time, Memo, 1.f, Flash); return; }
+	for (auto& Pair : Pieces) if (Pair.Value->Has(Piece)) { Pair.Value->Put(Piece, At, Clip, Time, Memo, 1.f, Flash); return; }
 }
 
 void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 {
 	Sea.Begin();
-	if (!PiecesOf.IsNone()) Pieces.Begin();
+	for (auto& Pair : Pieces) Pair.Value->Begin();
 	const double Clock = Trip.Crowd()->Clock();
 	const float T = float(FMath::Fmod(Clock, 400.));
 	const bool bPuff = Clock >= Puffs || Clock < Puffs - 1.;
 	if (bPuff) Puffs = Clock + .09;
 	AFxField& Fx = *Trip.Fx();
 	const auto OnGround = [&](const FVector2f& P, float Up = 0.f) { return FVector(P.X, P.Y, Trip.FloorAt(P) + Up); };
+	FVector Look = Trip.Car()->GetActorLocation();
+	const FVector2f Mine = Flat(Look);
+	FRotator Aim;
+	if (const APlayerController* PC = Trip.GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(Look, Aim);
+	const FVector2f Eye = Flat(Look);
 	for (FLive& L : Live)
 	{
 		const FTripShow& S = Lines[L.Line];
 		const FVector2f Side(-L.Way.Y, L.Way.X), Front = L.At + L.Way * L.Gone;
 		const float Half = S.Half * 100.f, Far = S.Long * 100.f, Yaw = YawOf(L.Way);
 		// It grows out of the ground where it starts, and goes back into it at the end.
-		const float Up = Ease(float(Clock - L.Lands + .9) / 1.1f) * Ease((Far - L.Gone) / (S.Speed * 90.f + 1.f));
+		if (S.Kind == FTripShow::EKind::Solid)
+		{
+			const FVector2f To = Mine - Eye, Him = Front - Eye;
+			const float Share = FVector2f::DotProduct(Him, To) / FMath::Max(To.SizeSquared(), 1.f);
+			const bool bHides = TripSettings::bClearView && L.Gone > 0.f && Clock > L.Lands + 1.5 && FMath::Abs((Him - To * FMath::Clamp(Share, 0.f, .9f)).Size()) < FMath::Min(Half, 900.f) + 300.f && Share < .9f;
+			L.Room = FMath::Clamp(L.Room + (bHides ? -2.5f : 1.5f) * Dt, 0.f, 1.f);
+		}
+		const float Up = Ease(L.Room) * Ease(float(Clock - L.Lands + .9) / 1.1f) * Ease((Far - L.Gone) / (S.Speed * 90.f + 1.f));
 		if (S.Name == "TidalWave" || S.Name == "FlashFlood" || S.Name == "DuckFlood")
 		{
 			if (Up <= 0.f) continue;
@@ -346,7 +376,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 			const float Early = FMath::Min(float(Clock - L.Lands), 0.f) * S.Speed * 100.f, Gone = L.Gone + Early, High = FMath::Max(0.f, 1.f - Gone / (Far * .3f));
 			const FVector2f P = L.At + L.Way * Gone;
 			const float Out = Ease((Far - L.Gone) / 2500.f);
-			C->SetWorldTransform(FTransform(FRotator(7.f * FMath::Min(High, 1.f), Yaw, 2.f * FMath::Sin(T * 1.7f) * FMath::Min(High, 1.f)), OnGround(P, 3600.f * High * High), FVector(FMath::Max(Out, .02f))));
+			C->SetWorldTransform(FTransform(FRotator(7.f * FMath::Min(High, 1.f), Yaw, 2.f * FMath::Sin(T * 1.7f) * FMath::Min(High, 1.f)), OnGround(P, 3600.f * High * High), FVector(1.25f * FMath::Max(Out * Ease(L.Room), .02f))));
 			C->SetVisibility(true);
 			if (bPuff && High <= .05f) for (int32 i = 0; i < 6; ++i) Fx.Puff(OnGround(P - L.Way * 700.f + Side * Dice.FRandRange(-500.f, 500.f), 60.f), 360.f, Dust, .7f, .5f, 0.f, FVector(0, 0, 260));
 		}
@@ -356,7 +386,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 			if (!C) continue;
 			// A hat makes it wider than the ball it is, about 12 m. It rolls about its own middle.
 			const float R = Half * FMath::Lerp(.5f, 1.25f, L.Gone / Far), Drop = Clock < L.Lands ? FMath::Square(float(L.Lands - Clock)) * 900.f : 0.f;
-			C->SetWorldTransform(FTransform(FQuat(FRotator(0., Yaw, 0.)) * FQuat(FVector::RightVector, L.Gone / R), OnGround(Front, R * .92f + Drop), FVector(R / 600.f * FMath::Max(Ease((Far - L.Gone) / 1200.f), .02f))));
+			C->SetWorldTransform(FTransform(FQuat(FRotator(0., Yaw, 0.)) * FQuat(FVector::RightVector, L.Gone / R), OnGround(Front, R * .92f + Drop), FVector(R / 600.f * FMath::Max(Ease((Far - L.Gone) / 1200.f) * Ease(L.Room), .02f))));
 			C->SetVisibility(Drop < 9000.f);
 			if (bPuff && Drop <= 0.f) for (int32 i = 0; i < 5; ++i) Fx.Puff(OnGround(Front + Side * Dice.FRandRange(-R, R), 80.f), 300.f, SnowWhite, .6f, .6f, .1f, FVector(0, 0, 300));
 		}
@@ -366,10 +396,22 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 			const float Left = float(P.Lands - Clock);
 			if (S.Name == "CheeseRain")
 			{
-				if (Left > 1.3f || Left < -.9f) continue;
+				if (Left > 1.6f || Left < -.9f) continue;
 				// Down it comes, hops once and shrinks away.
-				const float Hop = FMath::Clamp(-Left / .8f, 0.f, 1.f), High = Left > 0.f ? 5200.f * Left : 700.f * Hop * (1.f - Hop), Big = 4.2f * P.Size * (1.f - Hop * Hop);
-				if (Big > .05f) Put("Moon_popcorn", FTransform(FRotator(Left * 260.f, i * 71.f, Left * 190.f), OnGround(P.At, High + 55.f * Big), FVector(Big)), NAME_None, 0.f, i < 24 ? &L.Memo[i] : nullptr);
+				const float Hop = FMath::Clamp(-Left / .85f, 0.f, 1.f), High = Left > 0.f ? 5200.f * Left : 700.f * Hop * (1.f - Hop), Big = 7.5f * P.Size * (1.f - Hop * Hop);
+				if (Big > .05f)
+				{
+					const FTransform At(FRotator(Left * 260.f, i * 71.f, Left * 190.f), OnGround(P.At, High + 55.f * Big), FVector(Big));
+					Put("Moon_popcorn", At, NAME_None, 0.f, i < 24 ? &L.Memo[i] : nullptr, .4f); // lit up, because you mostly see its dark side
+					// Yellow kernels that stick out all around, so from far away it doesn't look like a rock.
+					static const FVector Out[] = { { 1., .2, .3 }, { -.6, .8, .2 }, { -.4, -.9, .3 }, { .2, .1, -1. }, { -.1, .2, 1. } };
+					for (const FVector& To : Out)
+					{
+						const FVector Dir = At.TransformVectorNoScale(To.GetSafeNormal());
+						Put("Kernel", FTransform(FQuat::FindBetweenNormals(FVector::YAxisVector, Dir), At.GetLocation() + Dir * 42.f * Big, FVector(Big * 1.3f)), "Kernel_Fly", 0.f, nullptr);
+					}
+				}
+				if (Left <= 0.f && Left > -.6f) Put("Pop_Burst", FTransform(FRotator(0.f, i * 71.f, 0.f), OnGround(P.At, 30.f), FVector(11.f * P.Size)), "Pop_Burst", -Left, nullptr);
 			}
 			else if (S.Name == "Geysers" && Left < .5f && Left > -1.7f)
 			{
@@ -400,5 +442,5 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 	}
 	for (const FBit& B : Bits) Put(B.Piece, FTransform(FRotator(0., B.Yaw, 0.), OnGround(B.At, 45.f * B.Size), FVector(B.Size * FMath::Min(B.Left * 2.f, 1.f))));
 	Sea.End();
-	if (!PiecesOf.IsNone()) Pieces.End();
+	for (auto& Pair : Pieces) Pair.Value->End();
 }
