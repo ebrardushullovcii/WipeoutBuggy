@@ -242,7 +242,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 			static int32 Last = 0; if (To >= 0) Last = To;
 			// On the inner side of its pier, where the camera always sees it
 			const Tide::Point Pier = G.Roads[Last].Nodes.front(); const float In = FMath::InterpEaseOut(0.f, 1.f, Ferry, 2.f);
-			const FVector At = FVector(ATideLand::ToWorld({ Pier.X - 560 + 470 * In, Pier.Y + (Last ? -122.f : 122.f) }), ATideLand::Level - 60.f + 14.f * FMath::Sin(Clock * 1.3f));
+			const FVector At = FVector(ATideLand::ToWorld({ Pier.X - 560 + 575 * In, Pier.Y + (Last ? -122.f : 122.f) }), ATideLand::Level - 60.f + 14.f * FMath::Sin(Clock * 1.3f));
 			Piece("Ferry", TEXT("Maps/Redwater/Meshes/Express_ferry"), At, FRotator(1.5f * FMath::Sin(Clock), 90, 0), 1.7f * Big);
 			if (Fx && Was != Ferry && Dice.FRand() < Dt * 14.f) Fx->Splash(At + FVector(Any(-500, 500), -1300, 80), 1.6f);
 		}
