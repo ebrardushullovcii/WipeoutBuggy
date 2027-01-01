@@ -80,7 +80,7 @@ void ARoadTrip::CarLightDraw(float Dt)
 	CarCrowd = FMath::FInterpTo(CarCrowd, FMath::Clamp(Many / 30.f, 0.f, 1.f), Dt, 2.f);
 	USoundBoard::CrowdEase = FMath::Clamp(CarCrowd * TripSettings::CrowdEase, 0.f, 1.f);
 	if (TripSettings::CarLight <= 0.f) return;
-	const float Bright = (.14f + .56f * CarCrowd) * TripSettings::CarLight;
+	const float Bright = (.03f + .67f * CarCrowd) * TripSettings::CarLight;
 	const FVector On(At.X, At.Y, FloorAt(FVector2f(At.X, At.Y)) + 5.);
 	Effects->Disc(On, 400.f, FLinearColor(.02f, .5f, .55f), FMath::Min(Bright * .8f, 1.f));
 	Effects->Disc(On + FVector(0, 0, 3), 350.f, FLinearColor(1.f, .96f, .8f), FMath::Min(Bright, 1.f));
