@@ -19,10 +19,16 @@ class USoftSpots : public UTickableWorldSubsystem
 public:
 	/** F1 > Light & shadows, or -SpeedOn=SoftSpots=1. */
 	static inline bool bOn = false;
-	/** For phones: only the car and the rivals get their spots, next to the sun's real shadows of everything else. */
+	/** For phones: when the sun throws no real shadows, the car and the rivals get one small spot each. */
 	static inline bool bCars = false;
+	/** The sun throws real shadows. Then nobody gets a spot. */
+	static inline bool bReal = false;
+	/** The surfers' simple spots (FSpeedLab::bStandInCrowdBlobs) begin with this model, 0 for everybody to 3 for the farthest ones. The nearer ones throw real shadows, and nobody gets both. */
+	static inline int32 CrowdFrom = 0;
+	/** How dark those are, 0 to 1. */
+	static inline float CrowdDark = 0.55f;
 	/** How dark the tight one right under them is, 0 to 1. */
-	static inline float Under = 0.9f;
+	static inline float Under = 0.7f;
 	/** 0 to 1. */
 	static inline float Dark = 0.8f;
 	/** How far away the surfers' spots still show, in metres. */

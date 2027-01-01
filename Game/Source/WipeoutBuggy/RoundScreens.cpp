@@ -3520,6 +3520,8 @@ void SRoundScreens::Click()
 	}
 	// The map may have glided under a stationary pointer since the last mouse move.
 	if (bMouse && IsMapOpen()) bOver = HoverMap(ToSheet(MousePx));
+	// With a tower in the hand only the tick builds. The cross, another card and "Close" are buttons like all others.
+	if (bPlaced && Placing()) { if (bOver) Spots.Act(); return; }
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one
 	if (bMouse && !bOver && IsMapOpen() && Chosen.IsValid() && Owner.IsValid())

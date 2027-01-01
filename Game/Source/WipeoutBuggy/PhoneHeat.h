@@ -21,7 +21,7 @@ struct FPhoneHeat
 {
 	enum class EWant : int32 { Cool, Balanced, Best };
 	/** What a phone draws. The first one is the richest. */
-	struct FStep { const TCHAR* Name; float Dots; int32 Specks, Surfers; };
+	struct FStep { const TCHAR* Name; float Dots; int32 Specks, Surfers; /** How far from the camera the sun throws real shadows, in metres. 0 is none. */ float Shadows; };
 	static constexpr int32 Num = 5;
 	static FStep Steps[Num];
 
