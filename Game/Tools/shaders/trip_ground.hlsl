@@ -81,11 +81,11 @@ float Dull = 0;
 			float Wr = max(Px2.x + Px2.y, .01), Slat = abs(frac(Run / .6) - .5) * .6, Thin = saturate(1.5 - Wr * 5);
 			float Arrow = frac((Run - Side * .9) / 7.5) * 7.5;
 			float3 Rubber = float3(.030, .033, .043) * (1.15 - .3 * B.r);
-			Rubber = lerp(Rubber, float3(.95, .56, .035), min(Trip.In(abs(Arrow - 3.75) - 1.1, Wr), Trip.In(Side - 5.6, Px2.y)));
+			Rubber = lerp(Rubber, float3(.95, .56, .035), min(Trip.In(abs(Arrow - 3.75) - 1.1, Wr), Trip.In(Side - 5.6, Px2.y)) * .5);   // quieter than the map's, so warnings and surfers stand out on it
 			Rubber *= 1 - .6 * Trip.In(Slat - .035, .03) * Thin;
 			float Rail = Trip.In(7 - Side, Px2.y), Lip = Trip.In(abs(Side - 7.05) - .14, Px2.y) + Trip.In(abs(Side - 8.86) - .14, Px2.y);
 			float Stripe = Trip.In(abs(frac((Q.x + Side) / 3) - .5) * 3 - .75, Px1);
-			float3 Metal = lerp(float3(.85, .40, .03), float3(.045, .05, .065), Stripe);
+			float3 Metal = lerp(float3(.46, .25, .05), float3(.06, .065, .08), Stripe);
 			Metal = lerp(Metal, float3(.62, .66, .70), saturate(Lip));
 			C = lerp(C, lerp(Rubber, Metal, Rail), OnBelt); R = lerp(R, lerp(.55, .34, Rail), OnBelt); Mottle *= 1 - OnBelt;
 			Bend = lerp(Bend, 0, OnBelt * .8);
