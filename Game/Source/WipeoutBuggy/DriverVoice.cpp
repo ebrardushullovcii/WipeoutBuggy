@@ -1,4 +1,5 @@
 #include "DriverVoice.h"
+#include "PhonePace.h"
 #include "PhoneSleep.h"
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
@@ -97,6 +98,8 @@ void UDriverVoice::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (FPhoneSleep::SleepIdle())
 	{
 		SleepAccum += Dt;

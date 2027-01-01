@@ -1,5 +1,6 @@
 #include "BuggyPawn.h"
 #include "PhoneHeat.h"
+#include "PhonePace.h"
 #include "PhoneUnseen.h"
 #include "SeeCar.h"
 #include "PutBack.h"
@@ -339,6 +340,8 @@ void ABuggyPawn::ReadInput(float Dt)
 	AFinds::Steer(this, Now);
 	Used = Now;
 	if (bAutoDrive && bRaceAutoLatch) return;
+	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween()) return;
+	bPaceAutoHold = false;
 	FScopeLock Lock(&Guard);
 	SharedInput = Now;
 	if (bHold) { SharedInput = FBuggyInput(); SharedInput.Steer = Now.Steer; }
@@ -365,28 +368,40 @@ void ABuggyPawn::Tick(float Dt)
 	// As far as the physics came (MaxPhysicsDeltaTime). After a long picture the clocks for a car on its roof or stuck would run ahead of it, and the jaw would swing wildly.
 	Dt = FMath::Min(Dt, 0.05f);
 	if (FSpeedLab::bNoCarPhysics) return;
+	const bool bPaceBetween = FPhonePace::IsBetween();
+	const bool bPacedRobot = bAutoDrive && bPaceAutoHold;
+	const bool bPaceHold = bPaceBetween && bPacedRobot;
+	const float SimDt = FPhonePace::IsPacing() ? FPhonePace::StepDt() : Dt;
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
 	{
 		FScopeLock Lock(&Guard);
+		if (!bPaceBetween && bPendingPaceScrape)
+		{
+			bPendingPaceScrape = false;
+			Sim.Scrape(PendingPaceScrapeAway);
+		}
 		State = Sim.State;
 		if (Map) Sim.WaterLevel = AWaterSkin::LevelFor(*Map); // the lake falls, and a surfing car needs water under its wheels
-		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
+		if (!bPaceHold) for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
 	}
 	for (const FBuggyLanding& L : Landed) HandleLanding(L);
-	if (bHeld)
+	if (bHeld && !bPaceBetween)
 	{
 		const FVector To = (HoldSpot - GetActorLocation()) * FVector(1, 1, 0);
 		FVector V = To.GetClampedToMaxSize(420.f) * 2.2f;
 		V.Z = Hull->GetPhysicsLinearVelocity().Z;
 		Hull->SetPhysicsLinearVelocity(V);
 	}
-	WatchForTrouble(Dt);
+	if (!bPaceHold) WatchForTrouble(bPacedRobot ? SimDt : Dt);
 	const bool bCovered = FPhoneUnseen::IsWorldCovered(GetWorld());
 	if (!bCovered) MoveParts(Dt);
 	MoveCamera(Dt);
-	if (!bCovered) MakeEffects(Dt);
-	MakeNoise(Dt);
+	if (!bPaceBetween)
+	{
+		if (!bCovered) MakeEffects(SimDt);
+		MakeNoise(SimDt);
+	}
 }
 
 FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); }
@@ -582,6 +597,7 @@ void ABuggyPawn::ResetState(bool bForRound)
 	bWasWet = false;
 	CornSays = 1.f; MapSays = FMapForces();
 	Wanted = StillHeld = Used = FBuggyInput();
+	bPaceAutoHold = bPendingPaceScrape = false;
 	FScopeLock Lock(&Guard);
 	Sim.ResetAll(bForRound);
 	SharedInput = FBuggyInput();
@@ -738,6 +754,13 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor* Other, UPrimitiveComponen
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
 	Touched = NameOf(Hit);
 	if (Bounce(Away, Other)) return;
+	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween())
+	{
+		bPendingPaceScrape = true;
+		PendingPaceScrapeAway = Away;
+		return;
+	}
+	bPendingPaceScrape = false;
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }
@@ -1396,6 +1419,8 @@ TArray<UPrimitiveComponent*> ABuggyPawn::SeenThrough() const
 
 void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, const FVector& Way)
 {
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	// Everything that hides the middle or a side of the car, and whatever the camera itself is touching.
 	FadeInTheWay.Reset();
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);

@@ -1,4 +1,5 @@
 #include "MapActors.h"
+#include "PhonePace.h"
 #include "PhoneSleep.h"
 #include "TowerSquares.h"
 #include "OnePaint.h"
@@ -127,6 +128,8 @@ void AGeyser::Tick(float Dt)
 	Dt = FMath::Min(Dt, 0.05f); // as far as the cars came, and no burst of splashes after a long picture
 	if (FSpeedLab::bNoAnimals) return;
 	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FMath::Min(FPhonePace::StepDt(), 0.05f);
 	if (FPhoneSleep::SleepIdle() && Cooldown <= 0.f && Burst <= 0.f)
 	{
 		if (SleepAccum > 0.f)

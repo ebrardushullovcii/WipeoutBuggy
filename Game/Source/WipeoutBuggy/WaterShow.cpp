@@ -2,6 +2,7 @@
 #include "WaterShow.h"
 #include "Kismet/GameplayStatics.h"
 #include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -102,6 +103,7 @@ void AWaterShow::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWaterShow_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::MapExtras);
 	Super::Tick(Dt);
+	if (FPhonePace::SkipBetweenWorld()) return;
 	if (!Find()) return;
 	Now = Crowd().Clock();
 	if (!bPrepared) { bPrepared = true; Prepare(); }

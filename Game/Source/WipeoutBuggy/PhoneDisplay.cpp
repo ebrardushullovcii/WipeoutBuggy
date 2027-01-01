@@ -1,13 +1,14 @@
 #include "CoreMinimal.h"
 
 /**
- * Locks ProMotion CADisplayLink to an exact CAFrameRateRange (60/60/60, 40/40/40, or 30/30/30)
+ * Locks ProMotion CADisplayLink to an exact CAFrameRateRange (120/120/120, 60/60/60, 40/40/40, or 30/30/30)
  * whenever Unreal's FIOSFramePacer sets deprecated preferredFramesPerSecond.
  *
  * Without preferredFrameRateRange, ProMotion on iPhone 16 Pro Max can run the display at 120 Hz
- * while the game renders 60 fps (burning 0.1-0.3 W for nothing). Swizzling setPreferredFramesPerSecond:
- * keeps Phone::Pace(60/40/30) and menu/heat throttling locked to exact hardware refresh rates without
- * modifying the installed engine. Disable with -NoPhoneDisplayRange (or WB_NO_DISPLAY_RANGE=1) for A/B tests.
+ * while the game renders 60 fps (burning 0.1-0.3 W for nothing), or drop to 80 Hz when 120 fps is wanted.
+ * Swizzling setPreferredFramesPerSecond: keeps Phone::Pace(120/60/40/30) and menu/heat throttling locked to
+ * exact hardware refresh rates without modifying the installed engine. Disable with -NoPhoneDisplayRange
+ * (or WB_NO_DISPLAY_RANGE=1) for A/B tests.
  */
 #if PLATFORM_IOS && !defined(WB_HARNESS)
 #include "IOS/IOSSystemIncludes.h"

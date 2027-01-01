@@ -68,6 +68,8 @@ public:
 	void Advance(float Dt);
 	/** Shows everything, also while paused. */
 	void Draw(float Dt);
+	/** Lightweight 120 Hz in-between smoothing for active weapon/prop pools. */
+	void GlideBetween(float Share) { Props.GlideBetween(Share); }
 
 	// ---- called by the round
 	void CarLanded(float AirTime);

@@ -1,7 +1,7 @@
 #include "CoreMinimal.h"
 
 /**
- * Allows the Mac measurement harness to revert the four iOS scalability/sync CVar overrides
+ * Allows the Mac measurement harness to revert the iOS RHI sync CVar override
  * added in Game/Config/IOS/IOSDeviceProfiles.ini from a single build by passing -NoPhoneSettings.
  *
  * Complete no-op on PC, Mac editor, and the headless harness.
@@ -17,17 +17,9 @@ namespace PhoneSettingsLocal
 	static void ApplyOverrideIfRequested()
 	{
 		if (!FParse::Param(FCommandLine::Get(), TEXT("NoPhoneSettings"))) return;
-		auto SetInt = [](const TCHAR* Name, int32 Value)
-		{
-			if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name))
-				Var->Set(Value, ECVF_SetByCommandline);
-		};
-		// Restore pre-phone-settings ios/app defaults (from DefaultScalability.ini / DefaultEngine.ini).
-		SetInt(TEXT("r.LUT.Size"), 32);
-		SetInt(TEXT("r.EyeAdaptationQuality"), 2);
-		SetInt(TEXT("r.Water.SingleLayer.Reflection"), 2);
-		SetInt(TEXT("r.GTSyncType"), 1);
-		UE_LOG(LogTemp, Display, TEXT("PhoneSettings: disabled by -NoPhoneSettings (restored ios/app CVars)"));
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.GTSyncType")))
+			Var->Set(1, ECVF_SetByCommandline);
+		UE_LOG(LogTemp, Display, TEXT("PhoneSettings: disabled by -NoPhoneSettings (restored r.GTSyncType=1)"));
 	}
 
 	static struct FStart

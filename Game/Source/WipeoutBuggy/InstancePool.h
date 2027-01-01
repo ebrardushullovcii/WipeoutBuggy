@@ -26,6 +26,8 @@ struct FInstancePool
 	void Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom = {});
 	void Add(const FTransform& At, TConstArrayView<float> Custom = {});
 	void End();
+	/** Lightweight transform-only smoothing for 120 Hz in-between frames (zero custom-data upload, zero allocs). */
+	void GlideBetween(float Share);
 	int32 Num() const { return Now.Num() + (KeptIn == Thinks.Count ? Kept.Num() : 0); }
 	/** True when empty and already settled into its desired visibility state so sparse lists can skip polling it. */
 	bool IsDormant() const;
@@ -80,7 +82,8 @@ private:
 		if (BigScale > MaxScale) MaxScale = BigScale;
 	}
 
-	TArray<FTransform> Now, Before, LastNow, LastBefore, Kept, KeptWas;
+	TArray<FTransform> Now, Before, LastNow, LastBefore, Kept, KeptWas, GlideNow;
+	TArray<FVector> StepDelta;
 	TArray<float> Data, LastData, KeptData;
 	FTransform ProbeTransform = FTransform::Identity;
 	FVector MinP = FVector(BIG_NUMBER), MaxP = FVector(-BIG_NUMBER);
@@ -99,4 +102,5 @@ private:
 	bool bHasLastData = false;
 	bool bHasProbe = false;
 	bool bInActiveList = false;
+	bool bHasStepDelta = false;
 };
