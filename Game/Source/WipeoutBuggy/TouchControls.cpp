@@ -680,11 +680,14 @@ void STouchControls::PaintHint(const FPainter& P, float Px) const
 	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) BoostAt = B.At; if (B.Act == EAct::Drift) DriftAt = B.At; if (B.Act == EAct::Item1 || (B.Act == EAct::Item2 && ItemAt.IsZero())) ItemAt = B.At; }
 	// On the side of the stick, or on the other one.
 	const bool bStick = Hint == Steer || Hint == Brake || Hint == Flip;
-	const FVector2f Home(bLeft ? W - 470.f : 470.f, H - 330.f), Free(bLeft ? W * .42f : W * .58f, H * .55f);
+	FVector2f Home(bLeft ? W - 470.f : 470.f, H - 330.f);
+	bool bHeld = false; // with a thumb on the stick it is shown right there, in its own ring
+	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) { Home = F.Value.From; bHeld = true; }
+	const FVector2f Free(bLeft ? W * .42f : W * .58f, H * .55f);
 	const FVector2f At = Hint == Steer ? Home + FVector2f(110.f * Swing, 0.f) : Hint == Brake ? Home + FVector2f(0.f, 120.f * Half) : Hint == Flip ? Home + FVector2f(0.f, 110.f * Swing)
 		: Hint == Boost ? BoostAt : Hint == Drift ? FMath::Lerp(BoostAt, DriftAt, Half) : Hint == Look ? Free + FVector2f(150.f * Swing, 0.f) : ItemAt + FVector2f(bLeft ? 150.f : -150.f, -110.f) * Half;
 	const FPainter Q = P.Faded(FMath::Clamp((HintFor - .3f) * 4.f, 0.f, 1.f));
-	if (bStick) Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f));
+	if (bStick && !bHeld) Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f));
 	// A thumb from below: a round tip with its nail.
 	const float Lean = bLeft == bStick ? -24.f : 24.f, Press = Hint == Boost ? 1.f - .06f * FMath::Max(FMath::Sin(Beat * 1.6f), 0.f) : 1.f;
 	const FPainter T = Q.Group(At - FVector2f(52, 46), { 104, 240 }, Press, Lean, { .5f, .2f });
