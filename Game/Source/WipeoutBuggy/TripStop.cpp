@@ -249,7 +249,7 @@ void FTripPages::Found(const FPainter& P, const ARoadTrip& R, FVector2f At, bool
 	if (!Arms) return;
 	FLootScreen::Slots(P, R, At.X + 544.f, At.Y + 206.f, Now);
 	float Sum = 0.f, Most = 0.f; FName Best;
-	for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most && Arms->Load.Weapon(D.Key)) { Most = D.Value; Best = D.Key; } }
+	for (const TPair<FName, float>& D : Arms->Dealt) if (Arms->Load.Weapon(D.Key)) { Sum += D.Value; if (D.Value > Most) { Most = D.Value; Best = D.Key; } } // rams and sets hit bosses for a share of their health, so they would drown everything else
 	const FWeaponInfo* Info = Arms->Load.Weapon(Best);
 	if (!Info || Most <= 0.f) return;
 	const FVector2f T = bBelow ? At + FVector2f(0, 190) : At - FVector2f(344, 0), Size = bBelow ? FVector2f(516, 116) : FVector2f(332, 178);
@@ -257,7 +257,7 @@ void FTripPages::Found(const FPainter& P, const ARoadTrip& R, FVector2f At, bool
 	P.Image(FLootScreen::Icon(Best), T + (bBelow ? FVector2f(20, 16) : FVector2f(20, 14)), { 84, 84 });
 	P.Text(TEXT("Did the most"), T + FVector2f(120, 18), EFont::Bold, 26);
 	P.Text(Info->DisplayName, T + FVector2f(120, 52), EFont::Sign, Fit(Info->DisplayName, EFont::Sign, 28, Size.X - 140.f), Mustard);
-	const FString Share = FString::Printf(TEXT("%d%% of all damage"), FMath::RoundToInt(Most / Sum * 100.f));
+	const FString Share = FString::Printf(TEXT("%d%% of your weapons' damage"), FMath::RoundToInt(Most / Sum * 100.f));
 	if (!bBelow) P.Text(Share, T + FVector2f(24, 118), EFont::Bold, Fit(Share, EFont::Bold, 26, Size.X - 48.f));
 }
 
@@ -370,7 +370,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	const FString Why = R.bWonTrip ? FString::Printf(TEXT("Your win is safe. You lasted %s."), *Watch(R.News.RoundSeconds)) : FString::Printf(TEXT("Your car got wrecked after %s in %s."), *Watch(R.News.RoundSeconds), *R.Land->AllZones()[R.ZoneIndex].DisplayName);
 	float L = 168 + S.Wrapped(Why, { 50, 168 }, 764, EFont::Sign, Fit(Why, EFont::Sign, 36, 750.f)) + 14;
 	L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(R.News.Kills) + (R.News.Kills >= R.Record ? TEXT(", your best") : TEXT("")));
-	L += Dotted(S, { 50, L }, 760, TEXT("Bosses sent home"), FString::FromInt(R.Crowd()->Find(R.BossId) ? FMath::Max(R.BossCount - 1, 0) : R.BossCount));
+	L += Dotted(S, { 50, L }, 760, TEXT("Bosses sent home"), FString::FromInt(R.BossCount));
 	L += Dotted(S, { 50, L }, 760, TEXT("Level"), FString::FromInt(R.Rank));
 	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(R.Meta.MoneyNow() * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); S.Piece(TEXT("garage-bolt"), { 760, L + 12 }, { 50, 50 });
