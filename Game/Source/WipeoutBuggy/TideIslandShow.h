@@ -41,8 +41,8 @@ private:
 	void Warn(const FTideBoard& B, float Dt);
 	void Play(const FTideBoard& B, float Dt);
 	void Road(const Tide::Trail& Way, float From, float To, const FLinearColor& Color, float Alpha);
-	/** Real water along a line for this frame: how wide and how full it is at every point, 0 to 1. It swells, flows and has foam at its edges. */
-	void Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow);
+	/** Real water along a line for this frame: how wide and how full it is at every point, 0 to 1. It lies on the ground, or level at a height in cm. It swells, flows and has foam at its edges. */
+	void Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow, TOptional<float> Level = {});
 	/** The same along a part of a road. */
 	void Stream(FName Key, const Tide::Trail& Way, float From, float To, TFunctionRef<float(float)> Full, float Flow);
 	void Noise(FName Sound, float Volume = 1.f, float Pitch = 1.f);
@@ -59,7 +59,7 @@ private:
 	ATideLand* Land() const;
 	FRandomStream Dice{ 5 };
 	uint64 Frame = 0;
-	float Clock = 0.f, Beat = 0.f, Ferry = 0.f, Castle = 0.f, Dark = 0.f;
+	float Clock = 0.f, Beat = 0.f, Ferry = 0.f, Castle = 0.f, Dark = 0.f, Rising = 0.f;
 	int32 Number = 0, Told = -1, Alarmed = -1;
 	bool bWas = false, bHeard = false;
 	uint32 Game = 0;

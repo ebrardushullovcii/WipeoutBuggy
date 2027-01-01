@@ -92,7 +92,7 @@ double ATideIslandShow::Leap(const ATideLand& Land, Tide::Point At)
 	return FMath::Lerp(Land.Height({ A.X, A.Y }), Land.Height({ To.X, To.Y }), T) + 4.f * T * (1 - T) * 1900.f;
 }
 
-void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow)
+void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow, TOptional<float> Level)
 {
 	// Across: the edge under the ground, foam, clear water and the middle, and back.
 	constexpr int32 Lanes = 13; const int32 N = Line.Num(); if (N < 3) return;
@@ -113,7 +113,7 @@ void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFuncti
 			const float Wave = .5f * FMath::Sin(Gone * .55f + X * 1.6f) + .3f * FMath::Sin(Gone * 1.13f - X * 2.7f + 1.f) + .2f * FMath::Sin(Clock * 3.1f + I * .9f + X * 5.f);
 			const float High = Away > .99f ? -45.f : Depth * (FMath::Sqrt(FMath::Max(0.f, 1.f - FMath::Pow(Away, 5.f))) + .42f * Wave * (1.f - Away * .6f));
 			const int32 V = I * Lanes + K;
-			At[V] = Place(P, FMath::Lerp(-.5f, High * .01f, FMath::Min(Fill * 1.6f, 1.f)));
+			At[V] = Level ? FVector(ATideLand::ToWorld({ P.X, P.Y }), *Level + High * FMath::Min(Fill * 1.6f, 1.f)) : Place(P, FMath::Lerp(-.5f, High * .01f, FMath::Min(Fill * 1.6f, 1.f)));
 			const float Slope = .55f * FMath::Cos(Gone * .55f + X * 1.6f) * .28f + 1.13f * FMath::Cos(Gone * 1.13f - X * 2.7f + 1.f) * .2f;
 			const FVector2D Way = ATideLand::ToWorld({ B.X, B.Y }) - ATideLand::ToWorld({ A.X, A.Y });
 			Up[V] = (FVector::UpVector - FVector(Way.GetSafeNormal() * Slope, 0)).GetSafeNormal();
@@ -198,6 +198,19 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 	{
 		Stream(FName("Wet", I), G.Roads[I], 50, G.Roads[I].Length * .8f, [](float) { return 1.f; }, 2.2f);
 		if (Fx && Dice.FRand() < Dt * 5.f) Fx->Foam(Place(G.Roads[I].At(Any(60, G.Roads[I].Length * .8f)), .3f), 1.5f);
+	}
+	// The river runs down in its gorge, and in the flood it comes up to the bridges.
+	if (E.What == Happens::Flood)
+	{
+		Rising = FMath::FInterpConstantTo(Rising, G.Act.On() && G.Act.Age < E.Lasts - 1.5f ? 1.f : bComing ? .35f : 0.f, Dt, .7f);
+		TArray<Tide::Point> Line; const auto& Pools = Tide::Islands[G.Map].Pools;
+		for (size_t I = 1; I < Pools.size(); ++I)
+		{
+			const Tide::Point A = Pools[I-1].At, D = Pools[I].At - A; const float Far = Tide::Distance(Pools[I-1].At, Pools[I].At); if (Far > 90.f) break;
+			for (float S = 0; S < Far; S += 13.f) Line.Add(A + D * (S / Far));
+		}
+		const float High = Land()->Height({ 265, 490 });
+		Stream("River", Line, [&](int32) { return 46.f + 12.f * Rising; }, [](int32) { return 1.f; }, 2.f + 5.f * Rising, FMath::Lerp(FMath::Lerp(ATideLand::Level, High, .3f), High + 8.f, FMath::SmoothStep(0.f, 1.f, Rising)));
 	}
 	// Things that stand there beforehand
 	const Tide::Point End = G.Road.Nodes.back();
