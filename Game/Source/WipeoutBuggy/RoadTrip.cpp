@@ -91,8 +91,13 @@ void ARoadTrip::BeginPlay()
 	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
 	Dice.Initialize(RoundSeed);
-	Land = MakeShared<FEndlessLand>(RoundSeed, MoveTemp(Zones));
+	int32 First = 0;
+	FParse::Value(FCommandLine::Get(), TEXT("TripLand="), First);
+	Land = MakeShared<FEndlessLand>(RoundSeed, MoveTemp(Zones), First);
+	ZoneIndex = Land->MainLand();
 	Ground = FTripGround::Make(*this, Land);
+	const FTransform Begin = Land->Start();
+	Buggy->PlaceAt(Begin.GetLocation(), Begin.GetRotation().GetForwardVector());
 	Setup.Car = FTripMeta::Car();
 	Setup.Driver = FTripMeta::Driver();
 	// Take the player's car and driver. A fresh engine and no garage bonuses on every trip.
@@ -148,7 +153,7 @@ void ARoadTrip::BeginPlay()
 	Test = FTripTest::Begin(*this);
 	Walk = FTripWalk::Begin(*this);
 	Film = FTripFilm::Begin(*this);
-	Say(Record > 0 ? FString::Printf(TEXT("Sunburn Beach   /   Your best: %d knocked out"), Record) : FString(TEXT("Sunburn Beach   /   Drive right through them")));
+	Say(Record > 0 ? FString::Printf(TEXT("%s   /   Your best: %d knocked out"), *Land->AllZones()[ZoneIndex].DisplayName, Record) : Land->AllZones()[ZoneIndex].DisplayName + TEXT("   /   Drive right through them"));
 	Noise2D("RoundStart");
 	News.Began = GetWorld()->GetRealTimeSeconds(); // the driver's first words wait for this
 }

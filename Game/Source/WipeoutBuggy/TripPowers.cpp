@@ -8,24 +8,16 @@
 
 void ARoadTrip::Visit(int32 Zone)
 {
-	if (!Land || !Land->AllZones().IsValidIndex(Zone)) return;
-	// Search on the actual route. Returning to this place later finds the very same ground.
-	const FVector2D Here(Buggy->GetActorLocation());
-	const double Step = FEndlessLand::ZoneSize * 50.;
-	for (int32 R = 1; R <= 32; ++R)
-	{
-		for (int32 Y = -R; Y <= R; ++Y) for (int32 X = -R; X <= R; ++X)
-		{
-			if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != R) continue;
-			const FVector2D P = Here + FVector2D(X * Step, Y * Step);
-			const FLandMix Mix = Land->MixAt(P);
-			if (Mix.Main != Zone || Mix.Num != 1) continue;
-			FVector Where(P.X, P.Y, Land->Height(P) + 145.f);
-			Ground->PrepareLanding(Where);
-			Buggy->PlaceAt(Where, FVector::ForwardVector);
-			return;
-		}
-	}
+	if (!Land || !Ground || !Land->AllZones().IsValidIndex(Zone)) return;
+	// Every move is new land, also the second time in the same kind, and the same trip always finds the same.
+	Land = MakeShared<FEndlessLand>(RoundSeed * 31 + ++Moves, Land->AllZones(), Zone);
+	Ground->Change(Land);
+	const FTransform To = Land->Start();
+	Buggy->PlaceAt(To.GetLocation(), To.GetRotation().GetForwardVector());
+	// Patches have the same numbers in every land.
+	DoneStops.Reset();
+	StopPatch = FIntPoint(MAX_int32, MAX_int32);
+	StopHeld = 0.f;
 }
 
 FString ARoadTrip::StopLabel(int32 Zone) const
