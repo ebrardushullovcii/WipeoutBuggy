@@ -36,10 +36,16 @@ namespace Fingers
 
 	bool Three(const APlayerController& Who, int32 Index, ETouchType::Type Type)
 	{
-		static TSet<int32> Down;
+		static TMap<int32, double> Down;
 		static double Since = -1.;
-		if (Type == ETouchType::Began) Down.Add(Index); else if (Type == ETouchType::Ended) Down.Remove(Index);
+		if (Type == ETouchType::Began) Down.Add(Index, FPlatformTime::Seconds()); else if (Type == ETouchType::Ended) Down.Remove(Index);
 		if (Down.Num() < 3) { Since = -1.; return false; }
+		if (Since < 0.)
+		{
+			// Only three that land together. Two thumbs that play and the hand that holds the phone are three as well, and those must go on driving.
+			TArray<double> When; Down.GenerateValueArray(When); When.Sort(TGreater<>());
+			if (Type != ETouchType::Began || When[0] - When[2] > .35) return false;
+		}
 		if (Since < 0.) { Since = FPlatformTime::Seconds(); return true; }
 		// Once per hold. A finger never lies so still that no news comes from it.
 		if (Since < 1e9 && FPlatformTime::Seconds() - Since > 1.)
