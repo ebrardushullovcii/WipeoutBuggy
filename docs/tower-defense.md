@@ -44,6 +44,8 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Sourc
 
 **The Lighthouse's spot is a soft pool of light here**, because the bright plate from the rounds hides the road when one looks from above (`GlareAct`, only on a stage).
 
+**Small faces show who to beat first.** In a crowd nobody sees who puts towers to sleep or heals the others, so the five troublemakers closest to the tank have their face above them (F1: "Small faces over troublemakers").
+
 **Two surfers go for your driver.** Hitchhikers climb on his car and slow it down, and car hunters leave the path and chase it. They come alone first, in waves 19 and 27.
 
 **You come with a driver, and he really drives.** One driver per game, free and there from the start; another one may take over until the first wave. Choose him and click the ground, or right-click anywhere, and he goes there round water and towers and straight through whoever is in the way. **Drive** (your own key for build mode, B at first) puts you behind the wheel in the middle of a wave, with the keys you drive with everywhere: gas, brake, steering, boost, both items for his tricks, trick for the Backwash. Time then runs at normal speed. The same key or Esc goes back up. `TideHeroes` holds how the car moves (`Route`, `Drive`, `Steer`), `TideWheel` the keys and what is on the screen, `ATideWorld::Follow` the camera behind it. Towers between camera and car turn see-through. Medium and Hard surfers got about a tenth more health for it.

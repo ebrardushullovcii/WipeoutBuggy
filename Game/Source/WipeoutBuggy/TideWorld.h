@@ -63,6 +63,8 @@ public:
 	/** So many health bars at once. The toughest keep theirs. */
 	static inline int32 MostBars = 8;
 	static inline bool bFaces = true;
+	/** Small faces over the surfers who do more than walk: who makes the others faster, heals them, or goes for a tower, the tank or the car. */
+	static inline bool bTrouble = true;
 	static inline float Shakes = 1.f;
 	/** The camera behind the driver's car: how far behind and above in metres, and how wide it sees. */
 	static inline float BehindBy = 29.f, AboveBy = 18.f, WheelFov = 74.f;
