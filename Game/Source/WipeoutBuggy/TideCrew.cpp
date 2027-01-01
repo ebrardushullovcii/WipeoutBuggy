@@ -691,7 +691,7 @@ void ATideCrew::ShowCues(float Dt)
 	AFxField& Fx = *Round->Effects;
 	if (Match->Time == Heard) return; // the game is over, and only the picture goes on
 	Heard = Match->Time;
-	const auto Owner = [this](const Tide::Point& P) -> const Tide::Structure* { for (const Tide::Structure& S : Match->Towers) if (Tide::Distance(S.Pos, P) < (S.Star >= 0 ? 45.f : 1.f)) return &S; return nullptr; };
+	const auto WhoseAt = [this](const Tide::Point& P) -> const Tide::Structure* { for (const Tide::Structure& S : Match->Towers) if (Tide::Distance(S.Pos, P) < (S.Star >= 0 ? 45.f : 1.f)) return &S; return nullptr; };
 	for (const Tide::Effect& E : Match->Effects)
 	{
 		// Whatever began in this very picture still has nearly all of its life.
@@ -727,11 +727,11 @@ void ATideCrew::ShowCues(float Dt)
 			break;
 		}
 		case Tide::Cue::Shot:
-			if (const Tide::Structure* By = bTowerShots && E.Type == Tide::Kinds ? Owner(E.From) : nullptr; By && By->Star >= 0) ShowHeroShot(E, *By);
+			if (const Tide::Structure* By = bTowerShots && E.Type == Tide::Kinds ? WhoseAt(E.From) : nullptr; By && By->Star >= 0) ShowHeroShot(E, *By);
 			// Lightning from the sky, out of nobody's coil.
-			else if (bTricksShow && E.Type == Tide::Zap && !Owner(E.From) && FMath::Abs(E.From.X - E.To.X) < 1.f) StripFx::Strike(this, At(E.To), .75f);
+			else if (bTricksShow && E.Type == Tide::Zap && !WhoseAt(E.From) && FMath::Abs(E.From.X - E.To.X) < 1.f) StripFx::Strike(this, At(E.To), .75f);
 			break;
-		case Tide::Cue::Blast: case Tide::Cue::Horn: if (bTricksShow) ShowTrick(E, Owner(E.From)); break;
+		case Tide::Cue::Blast: case Tide::Cue::Horn: if (bTricksShow) ShowTrick(E, WhoseAt(E.From)); break;
 		case Tide::Cue::Merge:
 			if (!bTricksShow || E.Total < .6f) break;
 			Beacons.Add({ At(E.To), 0.f, 1.2f, 700.f, FLinearColor(1.f, .8f, .3f) });
