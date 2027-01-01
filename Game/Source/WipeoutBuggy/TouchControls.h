@@ -42,7 +42,11 @@ public:
 	FBuggyInput Drive() const;
 	/** Points the view turned since the last time, like a mouse. */
 	FVector2f TakeLook();
-	bool Behind() const { return IsDown(EAct::Behind); }
+	/** A tap looks back for a moment, holding as long as it lasts. */
+	bool Behind() const { return IsDown(EAct::Behind) || FPlatformTime::Seconds() < BehindUntil; }
+	/** Settings: every hint and the words on the buttons come once more. */
+	static void TellAgain();
+	static inline float BackSeconds = 1.3f;
 	/** What the buttons cover right now, in pixels of the viewport. Empty while there are none. For signs that keep off them. */
 	static const TArray<FBox2f>& Covered() { return Boxes; }
 
@@ -82,6 +86,8 @@ private:
 		FVector2f Soft = FVector2f::ZeroVector, SoftSpeed = FVector2f::ZeroVector, SoftWas = FVector2f::ZeroVector;
 		/** It has been dragged away from where it went down. */
 		bool bAway = false;
+		/** The system had it at least once. */
+		bool bKnown = false;
 		EAct Act = EAct::Count;
 		/** Slid from the boost to the drift, or back: that one counts too. */
 		EAct Also = EAct::Count;
@@ -99,13 +105,24 @@ private:
 	struct FSign { FVector2f At, Size; };
 	FSign DoneSign() const { return { FVector2f(W * .5f + 20.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
 	FSign ResetSign() const { return { FVector2f(W * .5f - 320.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
-	/** The three first hints, one after the other: 0 steer, 1 boost, 2 drift, 3 none. */
-	int32 Hint = -1; float HintFor = 0.f, HintDone = 0.f;
+	/** Whatever nobody could guess is said once, with a thumb that shows it: one at a time, and only when it fits. */
+	enum EHint : int32 { Steer, Brake, Boost, Drift, Look, Aim, Flip, Hints };
+	static const TCHAR* const HintNames[Hints];
+	int32 Hint = Hints; float HintFor = 0.f, HintDone = 0.f, HintRest = .5f;
+	/** What has happened so far: thrown something, dragged the view. */
+	bool bThrew = false; float Looked = 0.f;
+	static inline int32 Told = 0; int32 SeenTold = 0;
+	bool MayHint(int32 Which) const;
+	double BehindUntil = -1.;
 	void StepHints(float Dt);
 	void PaintHint(const Sign::FPainter& P, float Px) const;
 	bool LeftHanded() const;
 	bool Mirrors(EAct A) const;
 	float Reach() const;
+	/** Where a thumb that steers can land: the lower part of its side. Whoever holds the phone also touches the glass at its edges and in the upper corners, most of all while pressing its buttons, and that is no steering. */
+	bool SteersAt(FVector2f At) const;
+	/** Drops fingers the phone no longer knows, so none can go on steering after a lost end. */
+	void ForgetGone();
 	float SizeNow() const;
 	static bool HasSymbol(EAct A);
 	static void Symbol(const Sign::FPainter& P, EAct A, FVector2f At, float R, const FLinearColor& Color, float Px);

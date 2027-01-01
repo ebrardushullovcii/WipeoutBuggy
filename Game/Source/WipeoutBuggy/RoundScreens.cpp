@@ -2137,7 +2137,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
 	SquareGain(P);
 	if (!CardAlone()) SaySpot(P);
-	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); PlaceSigns(P); return; }
+	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); ZoomSigns(P); PlaceSigns(P); return; }
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
 	if (!bPlacing && !Chosen.IsValid() && Now - SoldAt < 2.2)
@@ -2515,6 +2515,30 @@ void SRoundScreens::ConfirmPlace()
 	if (!BuildHere(Pick)) { Shake(FName(*(TEXT("Card") + Pick.ToString()))); return; }
 	bPlaced = false;
 	Fingers::Buzz(Fingers::EBuzz::Bump);
+}
+
+void SRoundScreens::ZoomSigns(FPainter& P)
+{
+	if (!Fingers::Used() || CardAlone() || Selling()) return;
+	constexpr float R = 50.f;
+	const bool bRight = FGameSettings::Get().Num("tleft") != 0; // on the other side of the tick
+	for (const int32 Way : { -1, 1 })
+	{
+		const FVector2f C(bRight ? W - R - 12.f : R + 12.f, MapBottom() - R - 8.f - (Way > 0 ? 2.f * R + 24.f : 0.f));
+		const bool bMay = Way > 0 ? Zoom > 7001.f : !bOverview;
+		const FPainter Q = P.Faded(bMay ? 1.f : .4f);
+		Q.Circle(C, R, Navy, 6.f, Ink);
+		Q.Fill(C - FVector2f(25, 6), { 50, 12 }, Cream, 4);
+		if (Way > 0) Q.Fill(C - FVector2f(6, 25), { 12, 50 }, Cream, 4);
+		P.Layer = Q.Layer;
+		Spots.Add({ Way > 0 ? FName("ZoomIn") : FName("ZoomOut"), C - FVector2f(R, R), FVector2f(R, R) * 2.f, [this, Way]
+		{
+			// Towards the middle of the picture, and not towards the button.
+			MousePx = FVector2f((W * .5f * HudScale + SheetX) * Owner->ViewScale(), MapBottom() * .55f * HudScale * Owner->ViewScale());
+			ZoomBy(Way > 0 ? .72f : 1.39f);
+			Fingers::Tick();
+		}, true });
+	}
 }
 
 /** The cross and the tick stay under the thumb that holds the phone, wherever the tower is. Beside the tower they were mostly in the middle, where neither thumb gets without letting go. */
@@ -3510,6 +3534,8 @@ void SRoundScreens::Click()
 	}
 	// The map may have glided under a stationary pointer since the last mouse move.
 	if (bMouse && IsMapOpen()) bOver = HoverMap(ToSheet(MousePx));
+	// With a tower in the hand only the tick builds. The cross, another card and "Close" are buttons like all others.
+	if (bPlaced && Placing()) { if (bOver) Spots.Act(); return; }
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one
 	if (bMouse && !bOver && IsMapOpen() && Chosen.IsValid() && Owner.IsValid())

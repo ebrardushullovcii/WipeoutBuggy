@@ -20,6 +20,8 @@ static FTunePageMaker FingersPage(TEXT("Fingers"), 11, [](FTunePage& P, UTunePan
 	P.Number(TEXT("Even gentler at full speed"), TEXT(""), "TouchCalm", .05, 0, 1.5, 2, [] { return T::CalmFast; }, [](double V) { T::CalmFast = V; });
 	Share(TEXT("Helps to drive straight again"), "TouchStraight", T::Straightens, 0, 100);
 	Share(TEXT("Helps against spinning"), "TouchSpin", T::SpinHelp, 0, 100);
+	P.Action(TEXT("Show all hints again, one after the other"), [] { T::TellAgain(); });
+	P.Number(TEXT("A tap on Back looks back for"), TEXT("s"), "TouchBack", .1, 0, 4, 1, [] { return T::BackSeconds; }, [](double V) { T::BackSeconds = V; });
 	P.Action(TEXT("Feel all four vibrations"), [] { static int32 N = 0; Fingers::Buzz(Fingers::EBuzz(N++ % 4)); });
 	Share(TEXT("Pull down this far to brake"), "TouchBrake", T::BrakeFrom, 20, 95);
 	P.Number(TEXT("How fast dragging turns the view"), TEXT(""), "TouchLook", .2, .4, 8, 1, [] { return T::LookTurns; }, [](double V) { T::LookTurns = V; });

@@ -445,6 +445,8 @@ private:
 	int32 PlaceOn = INDEX_NONE;
 	void ConfirmPlace();
 	void PlaceSigns(Sign::FPainter& P);
+	/** Plus and minus for the map, for whoever doesn't think of two fingers. */
+	void ZoomSigns(Sign::FPainter& P);
 	/** Two rows of towers. A phone is wide enough for eight in one. */
 	bool TwoRows() const;
 	/** With fingers a tower's card has the sheet for itself. */
