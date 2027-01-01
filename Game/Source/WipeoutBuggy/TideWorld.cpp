@@ -150,7 +150,7 @@ struct FTideSight : FTideEye
 			TArray<TPair<int, FVector2f>> Shown;
 			TArray<const Tide::Unit*> First;
 			for (const auto& U : G.Pack) First.Add(&U);
-			First.Sort([](const Tide::Unit& A, const Tide::Unit& B) { return A.Along > B.Along; }); // whoever is closest to the tank matters most
+			First.Sort([](const Tide::Unit& One, const Tide::Unit& Two) { return One.Along > Two.Along; }); // whoever is closest to the tank matters most
 			for (const Tide::Unit* One : First)
 			{
 				const Tide::Unit& U = *One;

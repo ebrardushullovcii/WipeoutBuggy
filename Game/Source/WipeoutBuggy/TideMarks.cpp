@@ -61,6 +61,8 @@ void FTideMarks::Setup(AActor* InOwner) { Clear(); Owner = InOwner; }
 void FTideMarks::Clear()
 {
 	for (auto& S : Shapes) if (S.Value->Pool.Mesh && IsValid(S.Value->Pool.Mesh)) S.Value->Pool.Mesh->DestroyComponent();
+	// The towers' models outlive this, and whoever dyes them next has to find them as they came. Else they get darker with every game.
+	for (const FDyed& D : All) if (UMaterialInstanceDynamic* M = D.Paint.Get()) M->SetVectorParameterValue(D.Name, D.Was);
 	Shapes.Reset(); Seen.Reset(); Paints.Reset(); Cuts.Reset(); All.Reset();
 	WasStrong = WasBright = -1.f;
 }

@@ -203,6 +203,8 @@ struct FTideBoard
 	TMap<unsigned, int> Began;
 	float Tally = 0;
 	void Aim();
+	/** On a gamepad: what the chosen tower saves up for goes one step further on the side it leads with, and after the sixth it stops. */
+	void SaveUp(SMenuScreens& M);
 	/** How loud each part of the music should be: the calm tune, then groove, drive, tune, wild and boss. All of them run side by side. */
 	static constexpr int Parts = 6;
 	void Score(float (&Want)[Parts]) const;

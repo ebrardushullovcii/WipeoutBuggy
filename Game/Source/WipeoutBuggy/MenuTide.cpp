@@ -144,6 +144,8 @@ void AMenuTest::FillTide()
 			{ TEXT("built"), 2.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Game.Built() == 1; } },
 			{ TEXT("chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Selected == 0; } },
 			{ TEXT("upgrade"), 1.f, [this, On] { if (On()) On()->Game.Coins += 500; Press(EKeys::Gamepad_LeftShoulder); }, [On] { return On() && On()->Game.Built() && On()->Game.Towers[0].A == 1; } },
+			{ TEXT("goal"), 1.f, [On, Press_ = Keys(EKeys::Gamepad_FaceButton_Left, 2)] { if (On()) On()->Game.Coins = 0; Press_(); }, [On] { return On() && On()->Game.Built() && On()->Game.Towers[0].Goal[0] == 3; } },
+			{ TEXT("no_goal"), .5f, Keys(EKeys::Gamepad_FaceButton_Left, 4), [On] { return On() && On()->Game.Built() && On()->Game.Towers[0].Goal[0] == 0; } },
 			{ TEXT("wave"), 2.f, Keys(EKeys::Gamepad_Special_Right, 1), [On] { return On() && On()->Game.State == Tide::Phase::Running; } },
 			{ TEXT("fast"), 1.f, Keys(EKeys::Gamepad_LeftThumbstick, 1), [On] { return On() && On()->Speed == 2; } },
 			{ TEXT("nothing_chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Right, 1), [On] { return On() && On()->Selected < 0; } },
