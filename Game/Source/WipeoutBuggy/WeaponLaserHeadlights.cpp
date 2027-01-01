@@ -34,6 +34,8 @@ class FLaserAct : public FTwinPartAct
 	struct FVain { int32 Id = 0; double Turns = 0; FPropMemo Memo; };
 	TArray<FZigzag> Zigzags;
 	TArray<FVain> Vains;
+	TArray<TPair<int32, FVector>> BurntScratch;
+	TArray<FSurfer*> TargetAllScratch;
 	/** When the ants last turned their mirrors to the front, when each one last sent off a beam, and which way it looks. */
 	double Flipped = -100, Flashed[2] = { -100, -100 };
 	float Looks[2] = {}, Turning[2] = {};
@@ -120,15 +122,16 @@ public:
 		else Point(0.f);
 
 		// Who stands in which beam. All of that first, because a hit can end the round.
-		TArray<TPair<int32, FVector>> Burnt;
+		BurntScratch.Reset();
 		for (const FRay& R : Rays)
 			for (const FSurfer* S : Near((Flat(R.From) + Flat(R.To)) * 0.5f, FVector2f::Distance(Flat(R.From), Flat(R.To)) * 0.5f + W.Radius, W))
-				if (InBeam(*S, R, W)) Burnt.Add({ S->Id, (R.To - R.From).GetSafeNormal2D() });
-		if (Burnt.IsEmpty() && !Always()) return false;
+				if (InBeam(*S, R, W)) BurntScratch.Add({ S->Id, (R.To - R.From).GetSafeNormal2D() });
+		if (BurntScratch.IsEmpty() && !Always()) return false;
 		Lit = Now();
 		int32 Shown = 0;
-		for (const TPair<int32, FVector>& B : Burnt)
+		for (int32 Bi = 0; Bi < BurntScratch.Num(); ++Bi)
 		{
+			const TPair<int32, FVector> B = BurntScratch[Bi];
 			FSurfer* S = Who(B.Key);
 			if (!S) continue;
 			const FVector At = S->Pos;
@@ -243,15 +246,16 @@ private:
 		// It stays on its target as long as it can.
 		if (const FSurfer* S = Who(Rays[i].Target); S && FMath::Abs(Aside(*S)) < MostAside && FVector2f::Distance(S->Flat(), C) < W.Reach) return;
 		Rays[i].Target = 0;
-		TArray<FSurfer*> List = Near(CarAt(), W.Reach, W);
-		List.RemoveAll([&](const FSurfer* S) { return FMath::Abs(Aside(*S)) > MostAside; });
-		const TArray<FSurfer*> All = List;
-		List.RemoveAll([&](const FSurfer* S) { return Rays.ContainsByPredicate([S](const FRay& R) { return R.Target == S->Id; }); });
+		AArsenal::FNearList List = Near(CarAt(), W.Reach, W);
+		List.Arr().RemoveAll([&](const FSurfer* S) { return FMath::Abs(Aside(*S)) > MostAside; });
+		TargetAllScratch.Reset();
+		TargetAllScratch.Append(List.Arr());
+		List.Arr().RemoveAll([&](const FSurfer* S) { return Rays.ContainsByPredicate([S](const FRay& R) { return R.Target == S->Id; }); });
 		const FSurfer* Best = Choose(List, 10, [&](const FSurfer& O)
 		{
 			const FVector2f Way = (O.Flat() - C).GetSafeNormal();
 			int32 N = 0;
-			for (const FSurfer* V : All) { const FVector2f D = V->Flat() - C; N += (D | Way) > 0.f && FMath::Abs(D.X * Way.Y - D.Y * Way.X) < W.Radius; }
+			for (const FSurfer* V : TargetAllScratch) { const FVector2f D = V->Flat() - C; N += (D | Way) > 0.f && FMath::Abs(D.X * Way.Y - D.Y * Way.X) < W.Radius; }
 			return (float)N;
 		});
 		if (Best) Rays[i].Target = Best->Id;

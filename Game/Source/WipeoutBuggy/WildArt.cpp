@@ -1,4 +1,5 @@
 #include "WildArt.h"
+#include "PhonePace.h"
 #include "WeaponClear.h"
 #include "Dom/JsonObject.h"
 #include "Engine/AssetManager.h"
@@ -171,7 +172,7 @@ void FWildArt::Put(FName Name, const FTransform& At, int32 Level, const FWildPos
 	if (!P->Pools[L].Mesh) return;
 	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float Now = Frame(*P, Pose.Clip, Pose.Time), From = Pose.Blend < 1.f ? Frame(*P, Pose.LastClip, Pose.LastTime) : Now;
-	const bool bKnown = Pose.Seen + 1 >= GFrameCounter && Pose.Seen > 0;
+	const bool bKnown = Pose.Seen + FPhonePace::FrameGap() >= GFrameCounter && Pose.Seen > 0;
 	FTransform Shown = At, Was = bKnown ? Pose.Was : At;
 	if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Shown, &Was);
 	P->Pools[L].Add(Shown, Was, { From, Now, Pose.Blend, bKnown ? Pose.WasFrame : Now, Fade });

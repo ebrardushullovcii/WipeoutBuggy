@@ -230,7 +230,7 @@ private:
 	/** How many of the next pictures look at every part at once, because the map has only just begun. */
 	int32 FullLooks = 3;
 	/** Seconds until a level without a sun is looked through for one again. */
-	float SunLookWait = 0.f;
+	float SunLookWait = 0.f, SleepAccum = 0.f;
 	bool bAppliedKeepState = false;
 	bool bAppliedProxyState = false;
 };

@@ -5,9 +5,32 @@
 #include "InstancePool.h"
 #include "FxField.generated.h"
 
+class ATowerActor;
 class UPuffField;
+struct FSurfer;
 
 enum class EFxLook : uint8 { Water, Snow, Ice, Heat };
+
+/** What a cannonball or snowball carried when fired. Stored inline in FFxShot so firing/landing allocates zero heap memory. */
+struct FTowerFlight
+{
+	int32 Target = 0, Road = 0;
+	float Along = 0.f, Damage = 0.f, Radius = 0.f, Push = 0.f;
+	float Wet = 0.f, Slide = 0.f, Burn = 0.f, BurnFor = 0.f, Strong = 1.f, WaveLength = 0.f;
+	float Slow = 0.f, SlowFor = 0.f, FreezeFor = 0.f, FrozenTaken = 1.f, ShatterShare = 0.f, ShatterRad = 0.f;
+	bool bGiant = false;
+
+	void Strike(ATowerActor& Tower, FSurfer& S, bool bMain, const FVector2f& Dir) const;
+	void ApplyFreezeStats(FSurfer& S, bool bWasFrozen, double FreezeNow) const;
+	void Follow(ATowerActor& Tower, bool bSnow, FVector& InOutTo) const;
+	void Land(ATowerActor& Tower, bool bSnow, const FVector& At) const;
+	/** Binds inline flight state on a new or restored shot without allocating TSharedPtr or TFunction lambdas. */
+	static void Bind(ATowerActor& Tower, struct FFxShot& Shot);
+
+private:
+	void LandWater(ATowerActor& Tower, const FVector& At) const;
+	void LandSnow(ATowerActor& Tower, const FVector& At) const;
+};
 
 /** Something thrown in an arc. It lands on a moving target when one is followed. */
 struct FFxShot
@@ -21,9 +44,10 @@ struct FFxShot
 	/** Whose it is and how much show it may make when it lands, see WeaponShow.h. Throw() fills them in. */
 	FName Of;
 	float Show = 1.f;
-	/** Callbacks of a cannon or freezer capture that tower. Leave other shots in flight. */
-	const class ATowerActor* FiredBy = nullptr;
-	TSharedPtr<struct FTowerFlight> TowerFlight;
+	/** Non-null for cannon/freezer shots; inline TowerFlight avoids heap allocs on every shot. */
+	ATowerActor* FiredBy = nullptr;
+	bool bHasTowerFlight = false;
+	FTowerFlight TowerFlight;
 };
 
 struct FFxWave

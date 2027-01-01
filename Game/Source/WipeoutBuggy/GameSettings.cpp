@@ -1,4 +1,5 @@
 #include "GameSettings.h"
+#include "Phone.h"
 #include "PhoneHeat.h"
 #if __has_include("PhonePicture.h")
 #include "PhonePicture.h"
@@ -464,7 +465,7 @@ void FGameSettings::Apply(UWorld* World)
 	if (FPhoneHeat::On())
 	{
 		FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2))); // the player's own picture starts from the best one, and its lines follow below
-		 FPhoneHeat::Choose(FPhoneHeat::EPace(FMath::Clamp(Num("pace"), 0, 3)));
+		FPhoneHeat::Choose(FPhoneHeat::EPace(FMath::Clamp(Num("pace"), 0, 3)));
 	}
 #if PHONE_PICTURE
 	if (FPhoneHeat::On())

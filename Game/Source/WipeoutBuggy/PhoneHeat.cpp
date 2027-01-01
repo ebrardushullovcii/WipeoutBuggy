@@ -1,4 +1,5 @@
 #include "PhoneHeat.h"
+#include "PhoneQuickStart.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraComponent.h"
 #include "Containers/Ticker.h"
@@ -91,8 +92,10 @@ namespace PhoneHeatLocal
 		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
 		UWorld* World = View ? View->GetWorld() : nullptr;
 		if (!World) return false;
-		if (View->bDisableWorldRendering) return true;
 		const TActorIterator<ARoundGame> Round(World);
+		// Keep full frame pace during the short world-settle reveal so Settle finishes quickly at 60 fps instead of 30 fps.
+		if (FPhoneQuickStart::FastSettle() && Round && Round->bSettling && !View->bDisableWorldRendering) return false;
+		if (View->bDisableWorldRendering) return true;
 		if (Round && !Round->IsPaused() && (Round->IsBuilding() || Round->IsPicking() || Round->CountDown() > 0.f)) return false;
 		return World->IsPaused() || (Round && Round->IsPaused());
 	}

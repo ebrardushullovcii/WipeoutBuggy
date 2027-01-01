@@ -212,6 +212,9 @@ public:
 	FBuggyInput AutoInput;
 	/** When true, race AI inputs are latched on the race director's fixed 60 Hz step instead of every render frame. Human input is unaffected. */
 	bool bRaceAutoLatch = false;
+	bool bPaceAutoHold = false;
+	bool bPendingPaceScrape = false;
+	FVector PendingPaceScrapeAway = FVector::ZeroVector;
 	void LatchAutoInput();
 	/** Disable unused overlap checks on buggy components and throttle Driver skeletal anim to 30 Hz (OPT: BuggyClean). */
 	static inline bool bCleanBuggy = true;
@@ -372,4 +375,5 @@ private:
 	TArray<const AActor*> RacersNearby;
 	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
 	TArray<FThinWall> Thin;
+	TSet<UStaticMeshComponent*> FadeInTheWay;
 };

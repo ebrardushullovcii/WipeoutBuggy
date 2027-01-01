@@ -176,6 +176,6 @@ private:
 	TSharedPtr<class FTuneKeys> Keys;
 	TArray<TFunction<void(float)>> Frames;
 	FTSTicker::FDelegateHandle Ticker;
-	double Last = 0, NoteUntil = 0;
+	double Last = 0, NoteUntil = 0, NextIdleTick = 0;
 	FString NoteText;
 };

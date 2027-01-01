@@ -4,10 +4,13 @@
 #include "Misc/Parse.h"
 #include "PhonePicture.h"
 #include "RaceController.h"
+#include "SharedSettings.h"
+#if !defined(WB_HARNESS)
 #include "SceneView.h"
 #include "SceneViewExtension.h"
-#include "SharedSettings.h"
+#endif
 
+#if !defined(WB_HARNESS)
 namespace PhoneDetailLocal
 {
 	/** The last word on how soon models get simpler, for each picture. A setting would do the same, but another value for one of those every picture makes Unreal look at everything again. */
@@ -25,12 +28,15 @@ namespace PhoneDetailLocal
 	};
 	static TSharedPtr<FKeepDetail, ESPMode::ThreadSafe> Keeper;
 }
+#endif
 
 void FPhoneDetail::Start()
 {
 	int32 Given = 1;
 	if (FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Given)) { if (!Given) { FPhonePicture::Set("pic_boost", 0); FPhonePicture::Set("pic_blur", 2); } }
+#if !defined(WB_HARNESS)
 	PhoneDetailLocal::Keeper = FSceneViewExtensions::NewExtension<PhoneDetailLocal::FKeepDetail>();
+#endif
 }
 
 void FPhoneDetail::Update(const ABuggyPawn* Car)

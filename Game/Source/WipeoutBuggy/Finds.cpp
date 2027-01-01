@@ -1,4 +1,5 @@
 #include "Finds.h"
+#include "PhoneCpu.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
@@ -229,7 +230,10 @@ void AFinds::FitGround()
 	for (const FFoot& F : Feet)
 	{
 		const FTransform& At = bFitGround ? F.Fitted : F.Original;
+		const bool bWasStatic = F.Mesh->Mobility == EComponentMobility::Static;
+		if (bWasStatic) F.Mesh->SetMobility(EComponentMobility::Movable);
 		F.Mesh->SetWorldTransform(At);
+		if (bWasStatic) F.Mesh->SetMobility(EComponentMobility::Static);
 		if (S && F.Original.GetLocation().Equals(S->At)) Hill = At;
 	}
 }
@@ -243,9 +247,16 @@ UStaticMeshComponent* AFinds::Solid(const TCHAR* Mesh, const FVector& At, const 
 	if (!Shape) return nullptr;
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
 	C->SetStaticMesh(Shape);
-	C->SetupAttachment(RootComponent);
+	if (FPhoneCpu::Physics())
+	{
+		C->SetMobility(EComponentMobility::Static);
+		C->SetUsingAbsoluteLocation(true); C->SetUsingAbsoluteRotation(true); C->SetUsingAbsoluteScale(true);
+	}
+	else C->SetupAttachment(RootComponent);
 	C->SetWorldLocationAndRotation(At, Turned);
 	C->SetCollisionProfileName("BlockAll");
+	C->SetGenerateOverlapEvents(false);
+	C->SetCanEverAffectNavigation(false);
 	C->SetHiddenInGame(true);
 	C->RegisterComponent();
 	Solids.Add(C);

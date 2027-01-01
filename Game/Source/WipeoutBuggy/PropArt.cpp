@@ -1,4 +1,5 @@
 #include "PropArt.h"
+#include "PhonePace.h"
 #include "GhostReplay.h"
 #include "WeaponShow.h"
 #include "Dom/JsonObject.h"
@@ -267,6 +268,15 @@ void FPropArt::End()
 	}
 }
 
+void FPropArt::GlideBetween(float Share)
+{
+	for (FPiece* P : ActivePieces)
+	{
+		P->Pool.GlideBetween(Share);
+		P->Foot.GlideBetween(Share);
+	}
+}
+
 float FPropArt::Frame(const FPiece& P, FName Clip, float Time) const
 {
 	const FClip* C = nullptr;
@@ -385,7 +395,7 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	else if (!Veil && Fade < 1.f && FClearFight::Shrinks() && !IsGlass(*P)) FClearFight::Shrink(Fade, Shown);
 	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float F = Frame(*P, Clip, Time);
-	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
+	const bool bKnown = Memo && Memo->Seen + FPhonePace::FrameGap() >= GFrameCounter;
 	const FTransform& WasTf = bKnown ? Memo->At : Shown;
 	if (bKnown
 		&& (!Shown.GetTranslation().Equals(WasTf.GetTranslation(), 0.1)
