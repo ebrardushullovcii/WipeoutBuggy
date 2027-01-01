@@ -5,7 +5,7 @@ A sight gets about 1,800 triangles, a house 700, a tree 260. The pieces of one m
 import bpy, csv, json, os, re, sys, unicodedata
 import numpy as np
 repo, out = map(os.path.abspath, sys.argv[1:3]); FILES = {'Map': 'map-coast/map-coast', 'Plants': 'map-coast/map-coast', 'Moon': 'map-moon/moon-look', 'Redwater': 'map-redwater/redwater-look', 'Dam': 'map-dam/map-dam', 'Ship': 'map-ship/map-ship', 'Corn': 'map-corn/corn-look', 'Airport': 'map-airport/map-airport', 'Ski': 'map-ski/ski-look'}
-MOST = {'Sight': 1800, 'Big': 700, 'Small': 260, 'Field': 36, 'Tuft': 70}
+MOST = {'Giant': 2600, 'Sight': 1800, 'Big': 700, 'Small': 260, 'Field': 36, 'Tuft': 70}
 slug = lambda n: re.sub(r'[^A-Za-z0-9]+', '_', unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode()).strip('_')
 rows = [r for r in csv.DictReader(open(os.path.join(repo, 'data', 'trip_scenery.csv'), encoding='utf-8'))]
 # The parts of data/trip_places.csv come after them, in the order TripScenery.cpp numbers them: the same model in the same size counts once.
