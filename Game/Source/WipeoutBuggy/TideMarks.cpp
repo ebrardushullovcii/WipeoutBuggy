@@ -114,7 +114,8 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	if (bStages)
 	{
 		// A dark foot, a rim that turns gold in the middle of a path, and the color on top.
-		Drum(TideInk, Wide, -120.f, 40.f);
+		Drum(TideInk, Wide, -60.f, 40.f);
+		Drum(FLinearColor(.2f, .085f, .04f), Wide * .94f, -900.f, -60.f); // what shows where the ground falls away
 		Drum(Most >= 3 ? TideGold : TideCream, Wide * .97f, 40.f, 95.f, Most >= 6 ? .25f : 0.f);
 		Drum(Color, Wide * .88f, 95.f, 130.f);
 		if (bMerged) Drum(Second, Wide * .97f, -20.f, 42.f);

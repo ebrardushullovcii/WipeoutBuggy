@@ -128,9 +128,12 @@ void AMenuTest::FillTideShow()
 			Tide::Match& G = D->Game;
 			G.Pack.clear(); G.Things.clear(); G.Effects.clear();
 			for (Tide::Structure& T : G.Towers) { T.Asleep = 0; T.bPacked = false; }
-			G.Skip(29); G.Only(Kind, 1); G.Send(); G.Advance(.5);
+			G.Skip(29); G.Only(Kind, 1); G.Send();
+			const auto Came = [&G] { for (const Tide::Unit& U : G.Pack) if (U.Boss()) return true; return false; };
+			for (int I = 0; I < 200 && !Came(); ++I) G.Advance(.1);
 			for (Tide::Unit& U : G.Pack) if (U.Boss()) { U.Along = U.Far = G.Road.Length * .4f; U.Ashore = true; U.Did = Did; U.Trick = .35f; U.Ring = Did % 2 ? 4 : U.Ring; U.Health = U.Max = 1.e7f; }
-			D->Met = ~0u; D->Card = -1;
+			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; // no entrance
+			G.Advance(1.1); // some seconds of waiting are only a few pictures here
 		}); };
 		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
 			if (const FString Which = FString::Printf(TEXT("boss%d_%d"), K - Tide::Van, Did); Picked(Which)) Stops.Add({ Which, 1.5f, Boss(K, Did == 0 && K == Tide::Klaus ? 2 : Did), Yes });
