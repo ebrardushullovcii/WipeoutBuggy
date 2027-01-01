@@ -30,7 +30,7 @@ namespace TripSettings
 	/** How wide a beach ball gets at most, in metres. A trip lasts so long that they used to grow until they covered the picture. */
 	inline float Ball = 6.f;
 	/** How strong the jets of extra tornadoes are, and how many degrees the camera looks up at a tall boss at most. */
-	inline float Storms = .4f, BossLookUp = 14.f;
+	inline float Storms = .4f, BossLookUp = 14.f, BossLean = 6.f;
 	/** How many chests in the picture show their time at once. */
 	inline int32 ChestTags = 1;
 	/** The clock and the level stay on the screen. Otherwise they only come when something happens, like the wave in a round. */

@@ -55,6 +55,8 @@ public:
 	float CameraFov() const;
 	/** How many degrees higher the camera looks than it would, for somebody very tall ahead. */
 	float LookUp = 0.f;
+	/** Degrees the camera turns aside from where it stands, for a boss at the edge of the picture on a trip. */
+	float LookAside = 0.f;
 	/** Free look and the crowd camera. The controller tells it what the mouse and the stick do. */
 	FDriveCamera View;
 	/** Broken cars don't drive. Smokes until it is whole again. */
