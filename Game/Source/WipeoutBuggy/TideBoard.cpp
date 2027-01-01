@@ -229,7 +229,7 @@ bool FTideBoard::Resume()
 	if (Count.Num() == 12)
 	{
 		const auto L = [&Count](int I) { return FCString::Atoi(*Count[I]); };
-		Game.Book = { L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),unsigned(FCString::Strtoui64(*Count[10],nullptr,10)),float(L(11)) };
+		Game.Book = { L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),unsigned(FCString::Atoi64(*Count[10])),float(L(11)) };
 	}
 	Game.Deal(); // left while choosing
 	return true;

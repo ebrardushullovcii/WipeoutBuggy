@@ -943,7 +943,7 @@ void ATideCrew::DrawCues(float Dt)
 			const Tide::Point End = Match->Road.Nodes.back(), P{ End.X + float(Where.Y - Tank.Y) / Unit, End.Y - float(Where.X - Tank.X) / Unit };
 			return Tide::Inland(Match->Map, P) > 0 ? At(P).Z : 0.;
 		};
-		if (const int32 Many = FMath::Clamp(FMath::CeilToInt(TWO_PI * Far / (430.f * Big)), 6, 24); Rise > 0.f)
+		if (const int32 Many = FMath::Clamp(FMath::CeilToInt(UE_TWO_PI * Far / (430.f * Big)), 6, 24); Rise > 0.f)
 			for (int32 i = 0; i < Many; ++i)
 			{
 				FFxWave W;

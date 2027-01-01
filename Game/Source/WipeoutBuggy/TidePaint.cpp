@@ -405,6 +405,8 @@ void FTideBoard::Things(const FPainter& P) const
 			F.Shape({ At+FVector2f(0,-S*.68f), At+FVector2f(0,-S*.52f), At+FVector2f(S*.46f,-S*.58f) },Orange);
 			F.Circle(At+FVector2f(-S*.14f,-S*.74f),4,Ink); F.Circle(At+FVector2f(S*.14f,-S*.74f),4,Ink);
 			F.Fill(At+FVector2f(-S*.34f,-S*.34f),{S*.68f,10},Red,4); break;
+		case Tide::Item::Butter: F.Circle(At,S*.5f,Hex(0xFFD95A,.85f)); break; // on the island itself TideCrew draws these two
+		case Tide::Item::Swell: F.Circle(At,S*.5f,Hex(0x3FA9E0,.7f),5,Cream); break;
 		case Tide::Item::Fridge: F.Standing(TEXT("tower-frankenfridge"),At+FVector2f(-S,-S*1.5f+Wob*4),{S*2,S*2}); break;
 		case Tide::Item::Tornado:
 			for (int J = 0; J < 6; ++J)
