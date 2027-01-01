@@ -37,6 +37,7 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 	{
 		Film->Sight = 0;
 		FParse::Value(Line, TEXT("PlacesOf="), Film->PlacesOf);
+		Film->bPostcards = FParse::Param(Line, TEXT("Postcards"));
 		FTripTips::bOn = false;
 		return Film;
 	}
@@ -191,15 +192,17 @@ void FTripFilm::Places(ARoadTrip& Trip)
 	// The land comes in and the picture settles over several frames.
 	if (Warmed == 0)
 	{
+		TArray<FString> Asked;
+		PlacesOf.ParseIntoArray(Asked, TEXT("+"));
 		for (; All.IsValidIndex(Sight); ++Sight)
 		{
-			if (!PlacesOf.IsEmpty() && Trip.Land->AllZones()[All[Sight].Zone].Name != FName(*PlacesOf)) continue;
+			if (!PlacesOf.IsEmpty() && !Asked.Contains(Trip.Land->AllZones()[All[Sight].Zone].Name.ToString()) && !Asked.Contains(All[Sight].Name.ToString())) continue;
 			if (Trip.VisitPlace(Sight)) break;
 			UE_LOG(LogTemp, Display, TEXT("PLACES: no %s near"), *All[Sight].Name.ToString());
 		}
 		if (!All.IsValidIndex(Sight)) { bDone = true; FPlatformMisc::RequestExit(false); return; }
 	}
-	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), true, false);
+	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), !bPostcards, false);
 	if (Warmed > 16) { Warmed = 0; ++Sight; }
 }
 

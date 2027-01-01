@@ -64,6 +64,8 @@ private:
 	// ---- -TripPlaces
 	int32 Sight = INDEX_NONE;
 	FString PlacesOf;
+	/** -Postcards: without anything over the picture. */
+	bool bPostcards = false;
 	// ---- -TripShows
 	int32 Act = INDEX_NONE, ActShots = 0, ShotAt = 0;
 	float ActTime = 0.f;

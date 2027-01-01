@@ -14,7 +14,12 @@ using namespace TripSigns;
 namespace
 {
 	constexpr int32 RouteColumns = 5;
-	FString PictureOf(FName Land) { return Land == "Coast" ? FString(TEXT("overview")) : TEXT("map-") + Land.ToString().ToLower(); }
+	FString PictureOf(FName Land)
+	{
+		// Its own picture, as it looks on a trip, or else the one of the map.
+		if (const FString Own = TEXT("trip-") + Land.ToString().ToLower(); HasPicture(Own)) return Own;
+		return Land == "Coast" ? FString(TEXT("overview")) : TEXT("map-") + Land.ToString().ToLower();
+	}
 
 	/** The middle of a picture, as much of it as the box shows, without stretching it. */
 	void Cover(const FPainter& P, const FString& Name, FVector2f At, FVector2f Box, const FLinearColor& Tint = FLinearColor::White)

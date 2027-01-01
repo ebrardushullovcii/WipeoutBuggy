@@ -443,7 +443,7 @@ A line in `photos.txt` is a car's place and pose, six numbers. The word `behind`
 
 `-TripWhole=<full folder>` plays a whole trip from the first second to the finish and leaves a picture every 30 seconds and of every boss there, and six in a row when a boss comes between the camera and the car. `-WholeEvery=10` takes more, and `-WholeHeals` keeps the car alive to see the end. It drives through the exits, with pictures before, between and after the two lands, and says and shows where the camera ended up inside something. `-TripRoute=WorldTour` takes another route than the one you picked. The lines with `WHOLE:` in the log say every ten seconds how many people are around and what a frame costs without drawing.
 
-`-TripPlaces=<full folder>` takes one picture of every kind of small place from [data/trip_places.csv](../data/trip_places.csv). `-PlacesOf=Ship` takes only that land's.
+`-TripPlaces=<full folder>` takes one picture of every kind of small place from [data/trip_places.csv](../data/trip_places.csv). `-PlacesOf=Ship+FarmGate` takes only that land's and that place, and `-Postcards` leaves out everything over the picture. The pictures between two lands in `art/road-trip/lands` were made that way.
 
 `-TripShows=<full folder>` goes through all eight lands: the start, the crowd, every event of the land as it comes, and the two gates to other lands. `-ShowsOf=Ski+Corn` takes only those lands, and `-ShowsLate` shows a fight in minute 13 with six weapons instead, with calm effects around the car and without.
 
