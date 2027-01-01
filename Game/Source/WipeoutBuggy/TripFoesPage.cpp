@@ -66,6 +66,7 @@ namespace
 			[] { return Danger; }, [](double V) { Danger = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How long the ground warns you"), TEXT("x"), "TripWarning", .1, .3, 3, 1,
 			[] { return Warning; }, [](double V) { Warning = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("A new level repairs"), TEXT("%"), "TripLevelHeal", 1, 0, 50, 0, [] { return TripSettings::LevelHeal * 100.f; }, [](double V) { TripSettings::LevelHeal = float(V) * .01f; }).Starts(10).EveryCar();
 		P.Number(TEXT("How hard the crowd hits"), TEXT("x"), "TripContact", .05, 0, 5, 2,
 			[] { return Contact; }, [](double V) { Contact = float(V); }).Starts(.85).EveryCar();
 		P.Number(TEXT("How much harder everything hits as the trip goes on"), TEXT("%"), "TripBite", 1, 0, 60, 0,

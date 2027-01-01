@@ -22,7 +22,7 @@ void ARoadTrip::OfferLevel()
 	Xp -= Need(); ++Rank;
 	if (FirstPick < 0.f) FirstPick = News.RoundSeconds;
 	bLevelPick = true;
-	HealCar(MaxHealth * .1f); // a level is also a breather
+	HealCar(MaxHealth * TripSettings::LevelHeal); // a level is also a breather
 	Chests->Open();
 	Show(ETripPick::Level);
 }
