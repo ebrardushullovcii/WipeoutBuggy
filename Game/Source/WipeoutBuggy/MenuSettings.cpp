@@ -413,6 +413,7 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 	}, nullptr, true);
 
 	if (bMoves && ResetY < H + 40.f) Button(P, "MoveButtons", EPlate::Mustard, { 454, ResetY }, { W - 468, Step - 16 }, TEXT("Move the buttons"), 36, [this] { Owner->Thumbs()->Arrange(true); }, nullptr, true);
+	if (const float Most = FMath::Max((Rows.Num() + 1) * Step - (H - Top), 0.f); RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { W * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
 	// The strip with the pages lies over the rows, also for the finger.
 	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, Ink);
 	Add("Strip", { -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, [] {}, true);

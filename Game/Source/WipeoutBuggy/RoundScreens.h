@@ -319,7 +319,7 @@ private:
 	bool bViewHeld = false;
 	TArray<TWeakObjectPtr<ATowerActor>> Selected;
 	bool MultiSelect(ATowerActor& T);
-	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const;
+	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier, float PhoneWide = 0.f) const;
 	void QuickPreview();
 	void HoverRange(const Sign::FPainter& P, const ATowerActor& T) const;
 	void TierStats(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, bool bSmall, bool bPreview, int32 Path, int32 Tier) const;

@@ -626,6 +626,14 @@ void SRaceScreens::Pause(const FPainter& P) const
 		Y += 128;
 	}
 	if (!bAsk && !bTouch) Controls(P, { W * .5f + 310, 240 }, .9f);
+	if (!bAsk && bTouch)
+	{
+		const FVector2f At(W - 214, 14), Size(200, 92);
+		if (Spots.Is("F1")) P.FocusRing(At, Size);
+		P.Plate(EPlate::Teal, At, Size);
+		P.Text(TEXT("F1 menu"), At + FVector2f(100, 24), EFont::Sign, 32, Cream, EAlign::Center);
+		Spots.Add({ "F1", At, Size, [C] { Fingers::OpenF1(C); } });
+	}
 }
 
 /** How to race, with the player's own keys. As big as art/screens/controls-sign.html, which used to be here as a picture and only knew the first ones. */

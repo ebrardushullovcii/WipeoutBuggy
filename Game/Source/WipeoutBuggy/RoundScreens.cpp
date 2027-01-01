@@ -2809,7 +2809,7 @@ void SRoundScreens::SquareGain(const FPainter& P)
 }
 
 /** Both panels use the same ten-point ratings. Never advertise an increase on a closed path. */
-void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const
+void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier, float PhoneWide) const
 {
 	const FTowerLook* M = FindLook(T.Info->Name);
 	if (!M) return;
@@ -2817,6 +2817,15 @@ void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVect
 	{
 		const int32 Was = TowerMeter(*M, T, I, T.Tier[0], T.Tier[1]);
 		const int32 Then = T.CanReach(Path, Tier) ? FMath::Max(Was, TowerMeter(*M, T, I, Path == 0 ? Tier : T.Tier[0], Path == 1 ? Tier : T.Tier[1])) : Was;
+		if (PhoneWide > 0.f)
+		{
+			// The same on a phone, big enough to read there.
+			const FVector2f Line = At + FVector2f(0, I * 32.f);
+			const float Bar = (PhoneWide - 118.f) / 10.f;
+			P.Text(M->Meters[I], Line, EFont::ExtraBold, FitPx(M->Meters[I], 110.f, 1, EFont::ExtraBold, 27));
+			for (int32 K = 0; K < 10; ++K) P.Fill(Line + FVector2f(118.f + Bar * K, 7), { Bar - 3.f, 20 }, K < Was ? Cream : K < Then ? Mustard : Ink, 3);
+			continue;
+		}
 		const FVector2f L = At + FVector2f(1, I * 23.f);
 		P.Text(M->Meters[I], L, EFont::ExtraBold, FitPx(M->Meters[I], 72.f, 1, EFont::ExtraBold, 19));
 		for (int32 K = 0; K < 10; ++K) P.Fill(L + FVector2f(81.f + 15.f * K, 5), { 12, 14 }, K < Was ? Cream : K < Then ? Mustard : Ink, 3);
