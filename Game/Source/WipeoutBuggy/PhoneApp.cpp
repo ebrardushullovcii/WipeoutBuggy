@@ -1,4 +1,5 @@
 #include "PhoneApp.h"
+#include "PhoneQuickStart.h"
 #include "Dom/JsonObject.h"
 #include "Fingers.h"
 #include "GameSettings.h"
@@ -390,7 +391,8 @@ namespace FPhoneApp
 		// 1. Proactively save progress first in case iOS Jetsam still terminates us right after the warning.
 		if (SaveHook) SaveHook();
 
-		// 2. Release all non-pinned UI screen textures (map/garage/book/result photos; lazily reload on demand).
+		// 2. Release all reloadable quick-start caches (extra maps, crowds, portraits, UI sound & screen textures).
+		FPhoneQuickStart::ReleaseMemoryCache(TEXT("PhoneApp memory warning"));
 		Sign::LetGo();
 
 #if !defined(WB_HARNESS)
@@ -444,7 +446,7 @@ namespace FPhoneApp
 		} BootInitInstance;
 
 		/** F1 > Phone app: test every iOS lifecycle case right in the running game. */
-		static FTunePageMaker Page(TEXT("Phone app"), 55, [](FTunePage& P, UTunePanel& Panel)
+		static FTunePageMaker Page(TEXT("Phone app"), 57, [](FTunePage& P, UTunePanel& Panel)
 		{
 			UTunePanel* Me = &Panel;
 			P.Group = ETuneGroup::Picture;
