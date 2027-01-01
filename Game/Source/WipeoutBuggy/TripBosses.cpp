@@ -32,8 +32,11 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	if (Who) S.Size *= Who->Size; // seen from a car next to him, and not from across a map
 	FTripBoss& B = Alive.AddDefaulted_GetRef();
 	B.Id = S.Id; B.Began = Trip.News.RoundSeconds;
-	if (Who) { B.Moves = Who->Moves; B.Pace = Who->Pace; B.Lasts = Who->Lasts; }
+	if (Who) { B.Acts = Who->Acts; B.Pace = Who->Pace; B.Lasts = Who->Lasts; }
+	if (B.Acts.Num()) B.Moves = B.Acts[0];
+	for (const TArray<FName>& Act : B.Acts) B.bDives |= Act.Contains("Dive");
 	if (B.Moves.IsEmpty()) B.Moves = { "Charge" };
+	B.Born = S.MaxHealth;
 	S.Boss.Act = EBossAct::None;
 	Trip.Say(S.Info->DisplayName + TEXT("   /   ") + (Who ? Who->Line : FString(TEXT("Watch for the charge"))), true);
 	Trip.Noise2D("LastRush");
@@ -47,6 +50,7 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 	const FName By = S.Info->Name;
 	const float Far = To.Size() * .01f;
 	B.Act = Act; B.Time = 0.f; B.State = 0; B.Left = 0;
+	if (IsPattern(Act)) return Far < (Stands(Act) ? 31.f : 60.f);
 	if (Act == "Charge")
 	{
 		// Two in a row when he's angry, three at the end.
@@ -73,7 +77,7 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		B.Way = S.Flat();
 		B.Behind = 0.f;
 		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 420.f, 1.5f, 9.f, By, S.Id).Kick = 700.f;
-		const bool bUnder = B.Moves.Contains("Dive");
+		const bool bUnder = B.bDives;
 		Trip.Noise(bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
 		return true;
 	}
@@ -112,6 +116,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	if (const int32 Phase = S.Health < S.MaxHealth * .33f ? 2 : S.Health < S.MaxHealth * .66f ? 1 : 0; Phase > B.Phase)
 	{
 		B.Phase = Phase;
+		if (B.Acts.Num()) { B.Moves = B.Acts[FMath::Min(Phase, B.Acts.Num() - 1)]; B.Next = 0; }
 		Trip.Say(S.Info->DisplayName + (Phase == 1 ? TEXT(" is getting angry") : TEXT(" is furious")), true);
 		Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .1f, .1f), .6f);
 	}
@@ -135,10 +140,18 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	const auto Escort = [&]
 	{
 		const FVector2f Side(-Ahead.Y, Ahead.X);
-		const FVector2f Goal = Here + Ahead * (TripSettings::BossAhead * 100.f) + Side * (FVector2f::DotProduct(To, Side) > 0.f ? -850.f : 850.f), Go = Goal - S.Flat();
+		FVector2f Goal = Here + Ahead * (TripSettings::BossAhead * 100.f) + Side * (FVector2f::DotProduct(To, Side) > 0.f ? -850.f : 850.f);
+		if (B.Court > 0.f) Goal = B.Middle + (Goal - B.Middle).GetClampedToMaxSize(B.Court - 700.f);
+		const FVector2f Go = Goal - S.Flat();
 		Walk(Trip, S, Go.GetSafeNormal(), FMath::Clamp(Drive * .9f + Go.Size() * .8f, 500.f, 3100.f) * Slow * TripSettings::Speed, Dt);
 		// He looks at you while he does. Vans and carts can't.
 		if (By != "SurfVan" && By != "ExcessBaggage") S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+	};
+	// He's open where the player can see him. If the car has passed him, he jumps ahead first and lands badly.
+	const auto OpenUp = [&]
+	{
+		if ((FVector2f::DotProduct(To, Ahead) > 0.f || Far > 45.f) && Far > 6.f) { StartMove(Trip, S, B, "Leap"); B.bOpensNext = true; }
+		else Opens(Trip, S, B);
 	};
 	if (B.Act.IsNone())
 	{
@@ -167,7 +180,16 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 	// Whatever carried him or the car off in the middle of a move: he gives it up, and turns up ahead again at once.
 	if (Far > 130.f) { Done(); return; }
 	const float Warn = TripSettings::Warning;
-	if (B.Act == "Charge")
+	if (IsPattern(B.Act))
+	{
+		if (Stands(B.Act)) Walk(Trip, S, Way, 0.f, Dt);
+		else if (B.Act != "Donuts") Escort();
+		// A show without anybody in front of it ends early: he comes after the car instead.
+		const bool bAlone = Stands(B.Act) && B.Behind > 1.2f && Far > 30.f;
+		if (bAlone) Dangers.RemoveAll([Id](const FTripDanger& D) { return D.Owner == Id; });
+		if (Pattern(Trip, S, B, Dt) || bAlone) { Done(); OpenUp(); }
+	}
+	else if (B.Act == "Charge")
 	{
 		if (B.Time < .85f * Warn) { Walk(Trip, S, B.Way, 0.f, Dt); C.Play(S, ESurferClip::SpecialIn); return; }
 		S.Boss.Act = EBossAct::Charge; // whoever stands in front of him gets thrown, see ACrowd::BossMeetsCar
@@ -182,9 +204,8 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			return;
 		}
 		// Out of breath, and open for everything you have.
-		C.Wear(S, 1.5f, 2.2f);
-		S.StopUntil = C.Clock() + 1.6; S.StopClip = ESurferClip::Dazed;
 		Done();
+		OpenUp();
 	}
 	else if (B.Act == "Slam")
 	{
@@ -215,7 +236,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		// Under the ground or high above it, and down exactly in the circle.
 		const bool bLeaps = B.Act == "Leap";
 		const float Whole = (bLeaps ? 1.5f : 1.9f) * Warn, Part = FMath::Clamp(B.Time / Whole, 0.f, 1.f);
-		const bool bDives = B.Act == "Dive" || (bLeaps && B.Moves.Contains("Dive"));
+		const bool bDives = B.Act == "Dive" || (bLeaps && B.bDives);
 		const FVector2f P = FMath::Lerp(B.Way, B.Aim, FMath::SmoothStep(0.f, 1.f, Part));
 		S.bUnder = bDives && Part > .12f && Part < .97f;
 		S.Lift = bDives ? 0.f : 900.f * FMath::Sin(Part * UE_PI);
@@ -233,6 +254,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			// Straight into his next move, while the car is still coming towards him.
 			Done();
 			B.Rest = .15f;
+			if (B.bOpensNext) { B.bOpensNext = false; Opens(Trip, S, B); }
 			return;
 		}
 		if (B.Left > 0)
@@ -241,8 +263,8 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 520.f, 1.9f, 15.f, By, Id).Kick = 900.f;
 			return;
 		}
-		S.StopUntil = C.Clock() + 1.4; S.StopClip = ESurferClip::Dazed;
 		Done();
+		OpenUp();
 	}
 	else if (B.Act == "Wave")
 	{
@@ -282,17 +304,21 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		Walk(Trip, S, Way, 0.f, Dt);
 		C.Play(S, ESurferClip::Cheer);
 		if (B.Time < .8f) return;
-		const FVector2f Middle = (Here + S.Flat()) * .5f;
-		Later.Add([T, Middle]
+		// His court ropes off a place for the two of you, and nobody leaves it.
+		if (TripSettings::KingCourt > 0.f && B.Court <= 0.f)
 		{
-			// His court makes a circle around the two of you. It has no gap, but it's only people.
-			for (int32 i = 0; i < 64; ++i)
+			B.Middle = (Here + S.Flat()) * .5f; B.Court = TripSettings::KingCourt * 100.f;
+			Later.Add([T, Middle = B.Middle, Wide = B.Court]
 			{
-				const float A = i * UE_TWO_PI / 64.f;
-				FSurfer& Fan = T->Send(i % 4 ? "Surfer" : "SurferNoodles", Middle + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 3600.f);
-				Fan.StopUntil = T->Surfers->Clock() + 7.; Fan.StopClip = ESurferClip::Cheer;
-			}
-		});
+				// Whoever is inside makes room, and becomes one of the fans around it.
+				for (FSurfer* O : T->Surfers->Gather(Middle, Wide)) if (!O->Info->bBoss)
+				{
+					if (FTripFoes::InGroups(O->Info->Name) && !T->Foes.Keeps(*O)) { T->Foes.Mates.Remove(O->Id); T->Foes.Rejoin(*T, *O); continue; }
+					const FVector2f Out = (O->Flat() - Middle).GetSafeNormal() * 1500.f;
+					T->Surfers->KnockDown(*O, FVector(Out.X, Out.Y, 800.));
+				}
+			});
+		}
 		Trip.Say(TEXT("The king wants an audience"), true);
 		Done();
 	}

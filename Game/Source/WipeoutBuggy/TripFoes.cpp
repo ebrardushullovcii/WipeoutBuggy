@@ -18,6 +18,17 @@ namespace TripWork
 }
 using namespace TripWork;
 
+bool FTripDanger::Covers(const FVector2f& Where, float Margin) const
+{
+	const FVector2f To = Where - At;
+	const float Far = To.Size();
+	if (Kind == EKind::Circle) return Far < Radius + Margin;
+	if (Kind == EKind::Donut) return Far < Radius + Margin && Far > Length - Margin;
+	const float Along = FVector2f::DotProduct(To, Way), Aside = FMath::Abs(To.X * Way.Y - To.Y * Way.X);
+	if (Kind == EKind::Cone) return Far < Radius + Margin && (Far < Margin || FMath::Atan2(Aside, Along) < Length + Margin / FMath::Max(Far, 200.f));
+	return Kind == EKind::Lane && Along > -Margin && Along < Length + Margin && Aside < Radius + Margin;
+}
+
 bool FTripDanger::Reaches(const FVector2f& Where, double Clock, float Within, float Margin) const
 {
 	if (bDone || Clock > Ends) return false;
@@ -29,9 +40,14 @@ bool FTripDanger::Reaches(const FVector2f& Where, double Clock, float Within, fl
 		return Far < Radius + Margin && Far > Front(Clock) - Margin && Far < Front(Clock + Within) + Margin;
 	}
 	if (Clock + Within < Lands) return false;
-	if (Kind == EKind::Circle) return To.SizeSquared() < FMath::Square(Radius + Margin);
-	const float Along = FVector2f::DotProduct(To, Way), Aside = FMath::Abs(To.X * Way.Y - To.Y * Way.X);
-	return Along > -Margin && Along < Length + Margin && Aside < Radius + Margin;
+	if (Turns != 0.f)
+	{
+		// Where the arm will be by then.
+		FTripDanger Then = *this;
+		Then.Way = Way.GetRotated(FMath::RadiansToDegrees(Turns * Within * .5f));
+		return Then.Covers(Where, Margin);
+	}
+	return Covers(Where, Margin);
 }
 
 const TCHAR* FTripFoes::TwistName(ETripTwist Twist)
@@ -144,7 +160,7 @@ void FTripFoes::Throw(ARoadTrip& Trip, const FVector& From, const FVector2f& To,
 	Trip.Effects->Throw(MoveTemp(Shot));
 }
 
-void FTripFoes::MoveDangers(ARoadTrip& Trip)
+void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 {
 	const double Clock = Trip.Surfers->Clock();
 	const FBuggyState& Car = Trip.Buggy->GetState();
@@ -171,13 +187,24 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip)
 			}
 			continue;
 		}
+		if (D.Turns != 0.f)
+		{
+			if (Clock < D.Lands) continue;
+			D.Way = D.Way.GetRotated(FMath::RadiansToDegrees(D.Turns * Dt));
+			if (D.Covers(Here, 60.f) && IsDown(*Trip.Buggy)) Hit(Trip, D.Damage, D.By, D.At, 400.f);
+			continue;
+		}
 		if (!D.bDone && Clock >= D.Lands)
 		{
 			D.bDone = true;
 			if (D.Damage > 0.f)
 			{
-				if (IsDown(*Trip.Buggy) && FVector2f::DistSquared(Here, D.At) < FMath::Square(D.Radius + 60.f)) Hit(Trip, D.Damage, D.By, D.At, D.Kick);
-				Trip.Effects->Splash(FVector(D.At.X, D.At.Y, Trip.FloorAt(D.At)), .8f + D.Radius * .001f, EFxLook::Heat);
+				if (IsDown(*Trip.Buggy) && D.Covers(Here, 60.f)) Hit(Trip, D.Damage, D.By, D.At, D.Kick);
+				const auto Bang = [&](const FVector2f& P, float Big) { Trip.Effects->Splash(FVector(P.X, P.Y, Trip.FloorAt(P)), Big, EFxLook::Heat); };
+				if (D.Kind == FTripDanger::EKind::Circle) Bang(D.At, .8f + D.Radius * .001f);
+				else if (D.Kind == FTripDanger::EKind::Lane) for (float Far = 400.f; Far < D.Length; Far += 900.f) Bang(D.At + D.Way * Far, .8f);
+				else if (D.Kind == FTripDanger::EKind::Donut) for (int32 i = 0; i < 8; ++i) Bang(D.At + D.Way.GetRotated(i * 45.f) * ((D.Radius + D.Length) * .5f), .9f);
+				else for (const float Part : { -.6f, 0.f, .6f }) Bang(D.At + D.Way.GetRotated(FMath::RadiansToDegrees(D.Length * Part)) * (D.Radius * .6f), .9f);
 			}
 		}
 	}
@@ -194,6 +221,17 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip)
 		if (D.bDone && D.Kind != FTripDanger::EKind::Lane) continue;
 		const float Share = D.Share(Clock);
 		if (D.Kind == FTripDanger::EKind::Lane) for (float Far = D.Radius; Far < D.Length; Far += D.Radius * 2.2f) Spot(D.At + D.Way * Far, D.Radius, Share);
+		else if (D.Kind == FTripDanger::EKind::Donut || D.Kind == FTripDanger::EKind::Cone)
+		{
+			// Filled with spots, as even as they come.
+			const bool bCone = D.Kind == FTripDanger::EKind::Cone;
+			const float From = bCone ? 0.f : D.Length, Rows = FMath::Max(FMath::RoundToFloat((D.Radius - From) / 620.f), 1.f), Half = (D.Radius - From) / Rows * .5f, Turn = bCone ? D.Length : UE_PI;
+			for (float R = From + Half; R < D.Radius; R += Half * 2.f)
+			{
+				const int32 Many = FMath::Max(FMath::RoundToInt(Turn * R / Half), 1);
+				for (int32 i = 0; i < Many; ++i) Spot(D.At + D.Way.GetRotated(FMath::RadiansToDegrees(((i + .5f) / Many * 2.f - 1.f) * Turn)) * R, Half * .96f, Share);
+			}
+		}
 		else Spot(D.At, D.Kind == FTripDanger::EKind::Front ? FMath::Min(D.Radius, 600.f) : D.Radius, Share);
 	}
 }
@@ -249,6 +287,7 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 		{
 			B.Spare = FMath::Min(B.Spare + Most * Dt, S->MaxHealth * .12f / FMath::Max(B.Lasts, 1.f));
 			const float Lost = FMath::Clamp(B.Health - S->Health, 0.f, B.Spare);
+			B.Dealt += FMath::Max(B.Health - S->Health, 0.f);
 			S->Health = FMath::Max(S->Health, B.Health - Lost);
 			B.Spare -= Lost;
 			// With weak weapons a fight must not go on for five minutes and hold up the whole trip. After a while he runs out of breath, and the last bit is still yours.
@@ -260,6 +299,7 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 			}
 		}
 		B.Health = S->Health;
+		Fight(Trip, B, Dt);
 	}
 	Aboard = 0;
 	const FTransform Seat = Trip.Buggy->GetActorTransform();
@@ -295,7 +335,9 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 		Trip.Say(TEXT("Surrounded!   /   Boost to break out"));
 	}
 	MoveLines(Trip, Dt);
-	MoveDangers(Trip);
+	MoveGroups(Trip, Dt);
+	MoveDangers(Trip, Dt);
+	ShowDanger(Trip);
 }
 
 // ---------------------------------------------------------------- around the car
@@ -341,7 +383,7 @@ bool FTripFoes::Mob(ARoadTrip& Trip, FSurfer& S, float Dt)
 	}
 	if (Gap > Mine + .5f) return false;
 	// A car that keeps moving is hard to jump at. One that stands is everybody's.
-	if (Clock >= S.NextAttack && Gap < Mine + .5f && FMath::Max(Jumping, JumpingNow) < FMath::RoundToInt((TripSettings::Jumpers + .35f * Trip.Heat()) * FMath::GetMappedRangeValueClamped(FVector2f(5.f, 11.f), FVector2f(1.f, .4f), Drive)))
+	if (Clock >= S.NextAttack && Gap < Mine + .5f && FMath::Max(Jumping, JumpingNow) < FMath::RoundToInt((TripSettings::Jumpers + .35f * Trip.Heat()) * (Trip.BossId ? .6f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(5.f, 11.f), FVector2f(1.f, .4f), Drive)))
 	{
 		S.bSwinging = true; S.bSwingAtCar = true; S.SwingTime = 0.f;
 		// His blow lands exactly when he does.

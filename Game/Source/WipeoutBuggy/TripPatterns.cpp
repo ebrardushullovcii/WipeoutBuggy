@@ -1,0 +1,248 @@
+// The big moves of Road Trip's bosses, and the moment after them. Each boss has one or two that nobody else has, and each has its own answer with the car: out of the ring, between the rows, round behind his back.
+// After a big move he is open for a few seconds. Weapons hurt him more then, and a car that rams him takes a good piece of his health. That's how a fight is won.
+#include "TripFoes.h"
+#include "BuggyPawn.h"
+#include "FxField.h"
+#include "RoadTrip.h"
+#include "TripGround.h"
+#include "TripSettings.h"
+
+namespace
+{
+	/** Beats and seconds between them, how many more beats an angry boss has, and whether he stands still for it. */
+	struct FPattern { int32 Beats; float Every; int32 More; bool bStands; };
+	const FPattern* PatternOf(FName Act)
+	{
+		static const TMap<FName, FPattern> All = {
+			{ "Donuts", { 2, 1.35f, 1, false } }, { "Fins", { 2, 1.3f, 1, false } }, { "Rows", { 3, 1.25f, 1, false } }, { "Swing", { 2, 1.2f, 1, true } }, { "Bombs", { 3, 1.05f, 1, false } },
+			{ "Pincers", { 2, 1.15f, 1, false } }, { "Carousel", { 1, 6.2f, 0, true } }, { "Clock", { 14, .27f, 3, true } }, { "Ripples", { 4, .6f, 2, true } } };
+		return All.Find(Act);
+	}
+	float Angle(const FVector2f& V) { return FMath::Atan2(V.Y, V.X); }
+	FVector2f Along(float A) { return FVector2f(FMath::Cos(A), FMath::Sin(A)); }
+}
+
+bool FTripFoes::IsPattern(FName Act) { return PatternOf(Act) != nullptr; }
+bool FTripFoes::Stands(FName Act) { const FPattern* P = PatternOf(Act); return P && P->bStands; }
+
+void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
+{
+	using EKind = FTripDanger::EKind;
+	const FVector2f Here = Soon(Trip, 0.f), Drive = Soon(Trip, 1.f) - Here, To = Here - S.Flat();
+	const FVector2f F = Drive.SizeSquared() > 250.f * 250.f ? Drive.GetSafeNormal() : -To.GetSafeNormal(), Side(-F.Y, F.X);
+	const FName By = S.Info->Name;
+	const float Warn = TripSettings::Warning;
+	if (B.Act == "Donuts")
+	{
+		// Out of the ring or into its middle. Then the middle goes.
+		if (i % 2 == 0)
+		{
+			if (i == 0) B.Aim = Soon(Trip, .8f);
+			Mark(Trip, EKind::Donut, B.Aim, 2100.f, 1.6f, 12.f, By, S.Id).Length = 850.f;
+		}
+		else Mark(Trip, EKind::Circle, B.Aim, 1050.f, 1.35f, 12.f, By, S.Id).Kick = 600.f;
+	}
+	else if (B.Act == "Fins" || B.Act == "Rows")
+	{
+		// Lanes side by side with room between them. The next ones come where the gaps were.
+		const bool bAcross = B.Act == "Fins";
+		const FVector2f Way = bAcross ? Side : F, Next = bAcross ? F : Side, Middle = Soon(Trip, 1.2f * Warn);
+		for (int32 k = -2; k <= 2; ++k)
+			Lane(Trip, Middle + Next * (k * 1080.f + (i % 2 ? 540.f : 0.f)) - Way * 2700.f, Way, 5400.f, 240.f, 1.25f, By, S.Id).Damage = 10.f;
+	}
+	else if (B.Act == "Swing")
+	{
+		// One half in front of him, then the other one.
+		const FVector2f Way = i % 2 ? -B.Way : To.GetSafeNormal();
+		B.Way = Way;
+		FTripDanger& D = Mark(Trip, EKind::Cone, S.Flat(), 2700.f, 1.15f, 14.f, By, S.Id);
+		D.Way = Way; D.Length = 1.35f; D.Kick = 800.f;
+	}
+	else if (B.Act == "Bombs")
+	{
+		// A row across the road with one gap in it.
+		const float Flight = 1.6f;
+		const FVector2f Middle = Soon(Trip, Flight * Warn);
+		const int32 Gap = Trip.Dice.RandRange(-2, 2), Half = B.Phase ? 0 : 1;
+		for (int32 k = -5; k <= 5; ++k) if (k < Gap - Half || k > Gap + 1)
+			Throw(Trip, S.Pos + FVector(0, 0, 250), Middle + Side * ((k - .5f) * 520.f), Flight, 290.f, 10.f, By, S.Id);
+	}
+	else if (B.Act == "Pincers")
+	{
+		// An X over the place where the car is going, then a plus.
+		const FVector2f Middle = Soon(Trip, 1.15f * Warn);
+		for (int32 k = 0; k < 2; ++k)
+		{
+			const FVector2f Way = Along(Angle(F) + (i % 2 ? .1f : UE_PI / 4.f) + k * UE_PI / 2.f);
+			Lane(Trip, Middle - Way * 3000.f, Way, 6000.f, 250.f, 1.2f, By, S.Id).Damage = 11.f;
+		}
+	}
+	else if (B.Act == "Carousel")
+	{
+		// Three arms go round him. Drive round with them, or stay far away.
+		const float Turn = Trip.Dice.FRand() < .5f ? -1.f : 1.f;
+		for (int32 k = 0; k < 3; ++k)
+		{
+			FTripDanger& D = Lane(Trip, S.Flat(), Along(Angle(To) + UE_PI / 3.f + k * UE_TWO_PI / 3.f), 3000.f, 170.f, 1.3f, By, S.Id);
+			D.Damage = 10.f; D.Turns = Turn * (.5f + .12f * B.Phase); D.Ends = D.Lands + 4.6;
+		}
+	}
+	else if (B.Act == "Clock")
+	{
+		// The hand starts behind him and comes round. Stay ahead of it, or get out of its reach.
+		if (i == 0) { B.Spin = Trip.Dice.FRand() < .5f ? -1.f : 1.f; B.Way = -To.GetSafeNormal(); }
+		FTripDanger& D = Mark(Trip, EKind::Cone, S.Flat(), 2900.f, .95f, 11.f, By, S.Id);
+		D.Way = Along(Angle(B.Way) + B.Spin * i * .5f); D.Length = .25f;
+	}
+	else if (B.Act == "Ripples")
+	{
+		// Ring after ring, from him outward, and from the third act on back in again.
+		const int32 Ring = i < 4 ? i : 7 - i;
+		if (Ring == 0) Mark(Trip, EKind::Circle, S.Flat(), 720.f, 1.2f, 11.f, By, S.Id);
+		else Mark(Trip, EKind::Donut, S.Flat(), (Ring + 1) * 720.f, 1.2f, 11.f, By, S.Id).Length = Ring * 720.f;
+	}
+}
+
+/** Runs the boss's big move. True once it's over. */
+bool FTripFoes::Pattern(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, float Dt)
+{
+	const FPattern& P = *PatternOf(B.Act);
+	const float Warn = TripSettings::Warning, Every = P.Every * (B.Act == "Clock" ? 1.f : Warn);
+	const int32 Beats = P.Beats + P.More * B.Phase;
+	while (B.State < Beats && B.Time >= .25f + B.State * Every) { Beat(Trip, S, B, B.State); ++B.State; }
+	if (B.Act == "Donuts" && B.State > 0)
+	{
+		// He drives the ring himself.
+		const FVector2f Out = S.Flat() - B.Aim;
+		const float A = Angle(Out) + 1.9f * Dt;
+		const FVector2f Goal = B.Aim + Along(A) * FMath::FInterpTo(Out.Size(), 1500.f, Dt, 3.f), Go = Goal - S.Flat();
+		Walk(Trip, S, Go.GetSafeNormal(), Go.Size() / FMath::Max(Dt, .001f), Dt);
+	}
+	Trip.Surfers->Play(S, B.State < Beats ? ESurferClip::SpecialLoop : ESurferClip::Attack);
+	return B.State >= Beats && B.Time > .25f + (Beats - 1) * Every + (B.Act == "Carousel" ? 6.1f : 1.35f) * Warn;
+}
+
+void FTripFoes::Opens(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
+{
+	if (TripSettings::BossOpen <= 0.f) return;
+	B.Open = TripSettings::BossOpen - .3f * B.Phase;
+	S.Lift = 0.f; S.bUnder = false; S.Boss.Act = EBossAct::None;
+	S.StopUntil = Trip.Surfers->Clock() + B.Open; S.StopClip = ESurferClip::Dazed;
+	Trip.Surfers->Wear(S, 2.f, B.Open);
+	if (++Openings <= 3) Trip.Say(S.Info->DisplayName + TEXT(" is worn out   /   Ram him now!"), true);
+	Trip.Noise("VanBreakdown", S.Pos);
+}
+
+void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
+{
+	ACrowd& C = *Trip.Surfers;
+	ABuggyPawn& Car = *Trip.Buggy;
+	const bool bBoost = Car.GetState().bBoosting;
+	const float Piece = S.MaxHealth * TripSettings::BossRam * (bBoost ? 1.35f : 1.f) / FMath::Max(B.Lasts * .6f, 1.f);
+	const FVector2f Out = (S.Flat() - Soon(Trip, 0.f)).GetSafeNormal();
+	B.Open = 0.f; ++B.Rams;
+	S.Worn = 1.f; S.WornUntil = 0.; S.StopUntil = C.Clock() + .5; S.StopClip = ESurferClip::Hit;
+	S.RammedUntil = C.Clock() + 1.5;
+	S.Flash = 1.f;
+	S.Pos += FVector(Out.X * 350., Out.Y * 350., 0.);
+	S.Pos.Z = Trip.FloorAt(S.Flat());
+	const bool bLast = B.bKneels || S.Health - Piece <= 1.f;
+	B.Act = NAME_None; B.Time = 0.f; B.Rest = 1.2f;
+	S.Health = FMath::Max(S.Health - Piece, 1.f); B.Health = S.Health;
+	B.ByRam += Piece;
+	// The car bounces back a little and keeps its health: this was the plan.
+	const FVector V = Car.GetState().Velocity;
+	Car.Toss(FVector(V.X * .35 - Out.X * 350., V.Y * .35 - Out.Y * 350., 330.));
+	Car.Shake(.9f);
+	Trip.Effects->Burst(S.Pos + FVector(0, 0, 150), 50, 1300.f, FLinearColor(1.f, .75f, .1f), FLinearColor(1.f, .95f, .7f), 1.f);
+	Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .75f, .1f), .5f);
+	Trip.Splash(S.Pos, 2.f);
+	Trip.Noise("VanRamHit", S.Pos);
+	Trip.TakeStars(4, 0);
+	if (!bLast) Trip.Say(bBoost ? TEXT("BOOST HIT!") : TEXT("DIRECT HIT!"), true);
+	if (bLast) C.Hurt(S, S.MaxHealth * 10.f, { INDEX_NONE, "Ram" });
+}
+
+/** What a boss does besides his moves: how tough he is against this car, whether he can be rammed right now, and the king's arena. */
+void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
+{
+	ACrowd& C = *Trip.Surfers;
+	FSurfer& S = *C.Find(B.Id);
+	const double Clock = C.Clock();
+	// His health fits what this car's weapons do to him, so a weak build gets there and a strong one still sees the fight. Only part of the difference goes: a better build always wins faster.
+	B.Fought += Dt;
+	if (TripSettings::BossLength > 0.f && B.Fought >= B.NextFit)
+	{
+		B.NextFit = B.Fought + 5.f;
+		const float Rate = FMath::Max(B.Dealt / B.Fought, 1e-4f * B.Born), Wants = TripSettings::BossLength * FMath::Max(B.Lasts * .68f, 1.f);
+		const float Alone = B.Born / Rate, Long = FMath::Clamp(Wants * FMath::Pow(Alone / Wants, .3f), Wants * .6f, Wants * 1.35f);
+		const float Full = FMath::Lerp(S.MaxHealth, Rate * Long, .6f), Share = S.Health / S.MaxHealth;
+		S.MaxHealth = Full; S.Health = B.Health = Full * Share;
+	}
+	// The king doesn't fall to a stray shot. He goes down on his knees and waits for the car.
+	if (B.Lasts > 2.f && TripSettings::BossOpen > 0.f && !B.bKneels && S.Health < S.MaxHealth * .05f)
+	{
+		B.bKneels = true; B.Kneeling = 0.f;
+		Dangers.RemoveAll([&S](const FTripDanger& D) { return D.Owner == S.Id; });
+		Trip.Say(S.Info->DisplayName + TEXT(" is on his knees   /   Finish it with the car!"), true);
+		Trip.Noise2D("LastRush");
+	}
+	if (B.bKneels)
+	{
+		B.Kneeling += Dt;
+		B.Open = 1.f; S.Lift = 0.f; S.bUnder = false;
+		S.StopUntil = Clock + .5; S.StopClip = ESurferClip::Dazed;
+		S.Health = B.Health = FMath::Max(S.Health, S.MaxHealth * .05f);
+		if (B.Kneeling > 25.f) { Rammed(Trip, S, B); return; }
+	}
+	if (B.Open > 0.f)
+	{
+		B.Open -= Dt;
+		S.RammedUntil = FMath::Max(S.RammedUntil, Clock + .1); // the usual bump would cost the car something
+		const bool bVan = S.Info->Name == "SurfVan";
+		const float Gap = Trip.GapToCar(S.Pos);
+		if (Gap < (bVan ? 460.f : 380.f) && Trip.Buggy->GetState().Velocity.Size2D() > 600. && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 700.) { Rammed(Trip, S, B); return; }
+		// A golden spot that pulses: this is where to go.
+		const float Pulse = float(FMath::Fmod(Clock * 1.6, 1.));
+		const FVector At(S.Pos.X, S.Pos.Y, Trip.FloorAt(S.Flat()));
+		Trip.Effects->Disc(At, 620.f, FLinearColor(1.f, .7f, .05f), .35f);
+		Trip.Effects->Disc(At + FVector(0, 0, 5), 620.f * (1.f - Pulse), FLinearColor(1.f, .95f, .5f), .5f);
+	}
+	if (B.Court > 0.f) Court(Trip, B, Dt);
+}
+
+/** The king's arena. Neither of them leaves it before one of them has won. */
+void FTripFoes::Court(ARoadTrip& Trip, FTripBoss& B, float Dt)
+{
+	ABuggyPawn& Car = *Trip.Buggy;
+	const FVector2f Here = Soon(Trip, 0.f), Out = Here - B.Middle;
+	const float Far = Out.Size();
+	if (Far > B.Court + 2500.f) { B.Middle = Here; return; } // carried off by something bigger: the court follows
+	if (Far > B.Court - 150.f)
+	{
+		const FVector2f In = -Out / FMath::Max(Far, 1.f);
+		const FVector V = Car.GetState().Velocity;
+		const float Against = FMath::Min(float(V.X) * In.X + float(V.Y) * In.Y, 0.f);
+		if (Against < 0.f && Trip.Surfers->Clock() > B.Roped)
+		{
+			B.Roped = Trip.Surfers->Clock() + .5;
+			Car.Toss(FVector(V.X - In.X * Against * 1.6 + In.X * 500., V.Y - In.Y * Against * 1.6 + In.Y * 500., 260.));
+			Trip.Noise("PersonalWave", Car.GetActorLocation(), .6f);
+			Trip.Say(TEXT("Nobody leaves the king's court"), true);
+		}
+	}
+	const int32 Many = 40;
+	FVector Was;
+	for (int32 i = 0; i <= Many; ++i)
+	{
+		const FVector2f P = B.Middle + Along(i * UE_TWO_PI / Many) * B.Court;
+		const FVector Is(P.X, P.Y, Trip.FloorAt(P));
+		if (i)
+		{
+			Trip.Effects->Beam(Was + FVector(0, 0, 150), Is + FVector(0, 0, 150), 34.f, FLinearColor(1.f, .7f, .08f), .9f);
+			Trip.Effects->Beam(Was + FVector(0, 0, 70), Is + FVector(0, 0, 70), 20.f, FLinearColor(.95f, .1f, .25f), .5f);
+		}
+		if (i % 2 == 0) Trip.Effects->Beam(Is, Is + FVector(0, 0, 230), 30.f, FLinearColor(1.f, .9f, .6f), .6f);
+		Was = Is;
+	}
+}
