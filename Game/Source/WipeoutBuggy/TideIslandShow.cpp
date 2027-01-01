@@ -111,7 +111,7 @@ void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFuncti
 			const float Lap = 1.f + .1f * FMath::Sin(Gone * .31f + (X > 0 ? 0.f : 2.3f)) + .06f * FMath::Sin(I * .83f + Clock * 1.9f + X);
 			const Tide::Point P{ Line[I].X + Side.X * X * W * Lap, Line[I].Y + Side.Y * X * W * Lap };
 			const float Wave = .5f * FMath::Sin(Gone * .55f + X * 1.6f) + .3f * FMath::Sin(Gone * 1.13f - X * 2.7f + 1.f) + .2f * FMath::Sin(Clock * 3.1f + I * .9f + X * 5.f);
-			const float High = Away > .99f ? -45.f : (bSnow ? 190.f : Depth) * (FMath::Sqrt(FMath::Max(0.f, 1.f - FMath::Pow(Away, 5.f))) + .42f * Wave * (1.f - Away * .6f));
+			const float High = Away > .99f ? -45.f : (bSnow ? 300.f : Depth) * (FMath::Sqrt(FMath::Max(0.f, 1.f - FMath::Pow(Away, 5.f))) + .42f * Wave * (1.f - Away * .6f));
 			const int32 V = I * Lanes + K;
 			At[V] = Level ? FVector(ATideLand::ToWorld({ P.X, P.Y }), *Level + High * FMath::Min(Fill * 1.6f, 1.f)) : Place(P, FMath::Lerp(-.5f, High * .01f, FMath::Min(Fill * 1.6f, 1.f)));
 			const float Slope = .55f * FMath::Cos(Gone * .55f + X * 1.6f) * .28f + 1.13f * FMath::Cos(Gone * 1.13f - X * 2.7f + 1.f) * .2f;
@@ -126,7 +126,7 @@ void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFuncti
 	if (!S.Mesh)
 	{
 		S.Mesh = NewObject<UProceduralMeshComponent>(this);
-		S.Mesh->SetupAttachment(RootComponent); S.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); S.Mesh->SetCanEverAffectNavigation(false); S.Mesh->SetCastShadow(false);
+		S.Mesh->SetupAttachment(RootComponent); S.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); S.Mesh->SetCanEverAffectNavigation(false); S.Mesh->SetCastShadow(bSnow);
 		S.Mesh->RegisterComponent(); Wet.Add(S.Mesh);
 	}
 	if (S.Points != N)
@@ -242,7 +242,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 			static int32 Last = 0; if (To >= 0) Last = To;
 			// On the inner side of its pier, where the camera always sees it
 			const Tide::Point Pier = G.Roads[Last].Nodes.front(); const float In = FMath::InterpEaseOut(0.f, 1.f, Ferry, 2.f);
-			const FVector At = FVector(ATideLand::ToWorld({ Pier.X - 560 + 470 * In, Pier.Y + (Last ? -122.f : 122.f) }), ATideLand::Level - 60.f + 14.f * FMath::Sin(Clock * 1.3f));
+			const FVector At = FVector(ATideLand::ToWorld({ Pier.X - 560 + 575 * In, Pier.Y + (Last ? -122.f : 122.f) }), ATideLand::Level - 60.f + 14.f * FMath::Sin(Clock * 1.3f));
 			Piece("Ferry", TEXT("Maps/Redwater/Meshes/Express_ferry"), At, FRotator(1.5f * FMath::Sin(Clock), 90, 0), 1.7f * Big);
 			if (Fx && Was != Ferry && Dice.FRand() < Dt * 14.f) Fx->Splash(At + FVector(Any(-500, 500), -1300, 80), 1.6f);
 		}
