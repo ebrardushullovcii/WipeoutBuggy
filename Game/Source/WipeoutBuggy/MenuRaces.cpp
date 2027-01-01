@@ -106,7 +106,7 @@ const TCHAR* SMenuScreens::RaceTip(FName Destination)
 	if (Destination == "Airport") return TEXT("Flatten the corn to open shortcuts.");
 	if (Destination == "Ski") return TEXT("Boost to the plane before the door shuts.");
 	if (Destination == "Moon") return TEXT("Gravity fades. Line up before each jump.");
-	return TEXT("Hit the gas just before GO for boost.");
+	return Fingers::Used() ? TEXT("Press boost just before GO for a fast start.") : TEXT("Hit the gas just before GO for boost."); // with fingers the car gives gas by itself
 }
 
 FString SMenuScreens::WhyClosed(FName Race) const

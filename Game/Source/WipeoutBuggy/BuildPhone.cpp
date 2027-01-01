@@ -253,14 +253,14 @@ void SRoundScreens::PayerSwitch(const FPainter& P, FVector2f At, FVector2f Size)
 {
 	const bool bMine = ARoundGame::bGoalsTakeXp;
 	P.Fill(At, Size, Ink, 13);
-	OneLine(P, TEXT("All auto-upgrades are paid with"), At + FVector2f(Size.X * .5f, 0.f), Size.X - 20.f, EFont::ExtraBold, 23, Hex(0xC9D2D6), EAlign::Center);
-	const float Half = (Size.X - 18.f) * .5f;
+	const float Half = (Size.X - 14.f) * .5f;
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const bool bIs = bMine == (i == 1);
-		const FVector2f A = At + FVector2f(6.f + i * (Half + 6.f), 27.f), Box(Half, Size.Y - 30.f);
+		const FVector2f A = At + FVector2f(4.f + i * (Half + 6.f), 3.f), Box(Half, Size.Y - 6.f);
+		OneLine(P, TEXT("All auto-upgrades:"), A + FVector2f(Box.X * .5f, 7.f), Box.X - 16.f, EFont::Bold, 25, bIs ? Ink : Hex(0xC9D2D6), EAlign::Center);
 		P.Outlined(A, Box, bIs ? Mustard : NavyLight, 11, 3);
-		OneLine(P, i ? TEXT("May use my XP too") : TEXT("Tower's own XP only"), A + FVector2f(Box.X * .5f, Box.Y * .5f - 19.f), Box.X - 16.f, EFont::Black, 28, bIs ? Ink : Cream, EAlign::Center);
+		OneLine(P, i ? TEXT("May use my XP too") : TEXT("Tower's own XP only"), A + FVector2f(Box.X * .5f, Box.Y - 46.f), Box.X - 16.f, EFont::Black, 30, bIs ? Ink : Cream, EAlign::Center);
 		Spots.Add({ i ? FName("PayMine") : FName("PayTower"), { A.X, At.Y }, { Half, Size.Y }, [this, bIs] { if (!bIs) SwitchGoalWallet(); }, true });
 	}
 }
@@ -327,7 +327,7 @@ void SRoundScreens::PhoneAll(FPainter& P)
 	}
 
 	const FPhoneOrder Order = PhoneOrder(PhoneKind, true);
-	const float Low = At.Y + Size.Y - 20.f, PayY = Low - 88.f, NewY = PayY - 86.f, DoY = NewY - 108.f;
+	const float Low = At.Y + Size.Y - 20.f, PayY = Low - 88.f, NewY = PayY - 96.f, DoY = NewY - 108.f;
 	const FString Says = Now - GoalNoticeAt < 4. ? GoalNotice : !HasGroupGoal() ? FString(TEXT("Tap how far they should go, on one path or both.")) :
 		FString::Printf(TEXT("They still need %s XP together, and buy it step by step while you drive."), *Number(Order.Needs));
 	Lines(P, Says, { X + 10.f, Y + 2.f }, Wide - 20.f, 28, DoY - Y > 72.f ? 2 : 1, Now - GoalNoticeAt < 4. ? Mustard : Cream);
@@ -339,7 +339,7 @@ void SRoundScreens::PhoneAll(FPainter& P)
 	// Every new tower can start with it.
 	const int32 Code = GroupGoals[0] * 10 + GroupGoals[1], Is = FGameSettings::Get().Num("autonew");
 	const auto InWords = [](int32 Steps) { return Steps / 10 && Steps % 10 ? FString::Printf(TEXT("top path to %d, bottom path to %d"), Steps / 10, Steps % 10) : Steps / 10 ? FString::Printf(TEXT("top path to %d"), Steps / 10) : FString::Printf(TEXT("bottom path to %d"), Steps % 10); };
-	Button("AllNew", { X, NewY }, { Wide, 78.f }, Is ? EPlate::Teal : EPlate::Navy, Is ? TEXT("New towers do it too") : TEXT("New towers too?"),
+	Button("AllNew", { X, NewY }, { Wide, 88.f }, Is ? EPlate::Teal : EPlate::Navy, Is ? TEXT("New towers do it too") : TEXT("New towers too?"),
 		Is ? InWords(Is) + (Code && Code != Is ? TEXT(". Tap to change") : TEXT(". Tap to turn off")) : Code ? TEXT("Tap: every tower you build starts with these steps") : TEXT("Pick the steps first"), 32,
 		[this, Code, Is] { if (!Code && !Is) { Shake("AllNew"); return; } FGameSettings::Get().Set("autonew", Code == Is ? 0 : Code, Round->GetWorld()); Round->Noise2D("Click"); });
 	PayerSwitch(P, { X, PayY }, { Wide, 88.f });
