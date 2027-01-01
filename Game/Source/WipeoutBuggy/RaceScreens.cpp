@@ -231,6 +231,31 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 		Put({ 30.f, 28.f }, { Left, Top }, .62f, 1.f, [this](const FPainter& Q) { PlaceSign(Q); });
 		Put({ 26.f, H - 234.f }, { Left + 222.f, Top + 6.f }, .5f, 1.f, [this](const FPainter& Q) { LifeRing(Q); });
 		if (MapSpot != MapNowhere) { const FMapSign M = MapSign(); constexpr float By = .7f; Put(M.At, { Right - 296.f - M.Size.X * By, Top + 2.f }, By, .7f, [this](const FPainter& Q) { TrackSign(Q); }); }
+		if (bPhoneMore)
+		{
+			// Style points beside the life, the last two things that happened under both, and what you just did in the sky.
+			const FString N = FString::FromInt(Race->GetScore());
+			const FVector2f A(Left + 352.f, Top + 14.f);
+			const float Nw = Measure(N, Font(EFont::Black, 42)).X;
+			P.Piece(TEXT("garage-bolt"), A, { 50.f, 46.f });
+			P.Text(N, A + FVector2f(58.f, -4.f), EFont::Black, 42, Cream, EAlign::Left, 5);
+			P.Text(FString::Printf(TEXT("/%d"), Race->StyleMost()), A + FVector2f(62.f + Nw, 11.f), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
+			P.Text(TEXT("Style"), A + FVector2f(2.f, 46.f), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
+			float Y = Top + 130.f; int32 Shown = 0;
+			for (const FRaceFeed& F : Race->GetFeed())
+			{
+				if (++Shown > 2) break;
+				const float Tw = Measure(F.Text, Font(EFont::ExtraBold, 27)).X, Vw = F.Worth.IsEmpty() ? 0.f : Measure(F.Worth, Font(EFont::Black, 29)).X + 12.f;
+				const FPainter Q = P.Faded(FMath::Clamp(FMath::Min(F.Age * 8.f, (3.5f - F.Age) * 4.f), 0.f, 1.f));
+				Q.Fill({ Left, Y }, { Tw + Vw + 32.f, 46.f }, Navy.CopyWithNewOpacity(.85f), 12);
+				Q.Text(F.Text, { Left + 16.f, Y + 6.f }, EFont::ExtraBold, 27);
+				if (Vw) Q.Text(F.Worth, { Left + 28.f + Tw, Y + 4.f }, EFont::Black, 29, Mustard);
+				P.Layer = Q.Layer;
+				Y += 52.f;
+			}
+			FString Call = Race->GetCall().ToUpper();
+			if (!Race->IsWrongWay()) PhoneCall(P, { W * .5f, Top + 92.f }, FMath::Min(900.f, W * .42f), Call, Race->GetCallSub(), Race->GetCallAge(), Race->GetCallStay(), FGameSettings::Live.bCalm);
+		}
 		Put({ W * .5f, 0.f }, { W * .5f, 40.f }, .8f, 1.f, [this](const FPainter& Q) { WrongWay(Q); });
 		Edges(P);
 		Count(P);

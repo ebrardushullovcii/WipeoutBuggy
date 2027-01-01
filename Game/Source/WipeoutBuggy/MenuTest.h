@@ -94,6 +94,7 @@ private:
 	/** In MenuAuto.cpp. */
 	void FillAuto();
 	void FillPicture();
+	void FillPhoneDrive();
 	/** In MenuViews.cpp. */
 	void FillViews();
 	/** In MenuThrows.cpp. */

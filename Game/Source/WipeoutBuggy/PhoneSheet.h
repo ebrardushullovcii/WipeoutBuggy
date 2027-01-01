@@ -5,6 +5,20 @@
 #include "SignKit.h"
 
 /** A page on a phone: inside the round corners, and fewer units high, so everything on it is bigger. */
+/** One line on a phone for what just happened: a trick, a combo, who was sent flying. High up in the sky, it drops in and goes again. Calm: it's only there. */
+inline void PhoneCall(const Sign::FPainter& P, FVector2f Mid, float Room, const FString& Title, const FString& Worth, float Age, float Stay, bool bCalm, const FLinearColor& Color = Sign::Mustard)
+{
+	using namespace Sign;
+	if (Title.IsEmpty() || Age < 0.f || Age >= Stay) return;
+	constexpr float Px = 38.f, Small = 31.f;
+	const float A = Measure(Title, Font(EFont::Sign, Px)).X, B = Worth.IsEmpty() ? 0.f : Measure(Worth, Font(EFont::Black, Small)).X + 18.f;
+	const float K = FMath::Min(1.f, Room / FMath::Max(A + B, 1.f)) * (bCalm ? 1.f : 1.f + .35f * FMath::Square(FMath::Max(1.f - Age / .18f, 0.f)));
+	const FPainter Q = P.Group(Mid - FVector2f((A + B) * .5f, 0.f), { A + B, 52.f }, K, 0.f, { .5f, 0.f }).Faded(FMath::Clamp(FMath::Min(Age * 12.f, (Stay - Age) * 5.f), 0.f, 1.f));
+	Q.Text(Title, { 0, 0 }, EFont::Sign, Px, Color, EAlign::Left, 5);
+	if (B > 0.f) Q.Text(Worth, { A + 18.f, 5 }, EFont::Black, Small, Cream, EAlign::Left, 5);
+	P.Layer = Q.Layer;
+}
+
 struct FPhoneSheet
 {
 	FVector2f At = FVector2f::ZeroVector, Size = FVector2f(1920, 1080);

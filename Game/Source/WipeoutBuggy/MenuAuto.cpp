@@ -126,3 +126,50 @@ void AMenuTest::FillPicture()
 	Stops.Add({ TEXT("undo"), .6f, [Tap] { Tap("Undo"); }, [this] { for (const TPair<FName, int32>& One : Menu->SettingsWere) if (FGameSettings::Get().Num(One.Key) != One.Value) return false; return true; } });
 	Stops.Add({ TEXT("leave"), .8f, [Tap] { Tap("Leave"); }, [this] { return Menu->Current() == EMenu::Pause; }, false });
 }
+
+/** -MenuTest=phonedrive with -faketouches -PhoneHeat: what a phone says while driving, between the waves and at the end. And a tower that is placed by hand with the auto-upgrade for new ones on. */
+void AMenuTest::FillPhoneDrive()
+{
+	const auto UI = [this] { return Player->Screens(); };
+	const auto At = [this](FVector2f Pixels)
+	{
+		const auto Finger = [this, Pixels](ETouchType::Type Type) { Player->InputTouch(FTouchId(IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), ETouchIndex::Touch1), Type, FVector2D(Pixels), 1.f, FPlatformTime::Cycles64()); };
+		Finger(ETouchType::Began);
+		Then([Finger] { Finger(ETouchType::Ended); });
+	};
+	const auto Tap = [UI, At](FName Id) { return TFunction<void()>([UI, At, Id] { At(UI()->PixelsOf(Id)); }); };
+	const auto Rolls = [this] { if (Round->Car()) Round->Car()->PlaceAt(Round->Car()->GetActorLocation(), Round->Car()->GetActorForwardVector(), 12.f); };
+	const auto Call = [this](const TCHAR* Text, const TCHAR* Worth) { return TFunction<void()>([this, Text, Worth] { Round->News.Trick = Round->Crowd()->Clock(); Round->News.TrickText = Text; Round->News.TrickWorth = Worth; }); };
+	const auto Fights = [this] { return Round->GetPhase() == ERoundPhase::Fighting; };
+	const auto Pace = [this](int32 To, const TCHAR* Says)
+	{
+		return FStop{ FString::Printf(TEXT("pace_%s"), Says), .5f, [this, To] { FGameSettings::Get().Set("pace", To, GetWorld()); }, [Says = FString(Says)] { UE_LOG(LogTemp, Display, TEXT("MENU: while driving: %s"), *FPhoneHeat::Why()); return FPhoneHeat::Why().StartsWith(Says + TEXT(",")); }, false };
+	};
+	Stops = {
+		{ TEXT("start"), 1.6f, [this] { Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
+		// A new tower by hand: the card, a place, the tick.
+		{ TEXT("builds"), 1.3f, [this, UI] { FGameSettings::Get().Set("autonew", 42, GetWorld()); Round->Xp = 4000; Round->SetBuilding(true); UI()->ResetBuildView(); }, [this] { return Round->IsBuilding(); }, false },
+		{ TEXT("card_in_hand"), .8f, Tap("CardWaterCannon"), nullptr },
+		{ TEXT("place"), .8f, [this, UI, At] { At(UI()->PixelsOf("Pad0")); }, nullptr },
+		{ TEXT("new_tower"), .9f, [Tap] { Tap("PlaceYes")(); }, [this] { const ATowerActor* T = Round->Tower(0); return T && T->Goals[0] == 4 && T->Goals[1] == 2; } },
+		{ TEXT("drives"), 1.f, [this, Rolls] { Round->SetBuilding(false); Rolls(); }, [this] { return !Round->IsBuilding(); }, false },
+		Pace(3, TEXT("120")), Pace(2, TEXT("30")), Pace(1, TEXT("60")),
+		{ TEXT("wave"), 1.4f, [this, Rolls] { Round->SkipTo(4); Round->StartWave(); Rolls(); }, Fights },
+		{ TEXT("combo"), .6f, Call(TEXT("Double flip"), TEXT("+35 % boost")), Fights },
+		{ TEXT("long_call"), .6f, Call(TEXT("Over the chain"), TEXT("Nobody let go. Nobody caught you either")), Fights },
+		{ TEXT("learned"), .8f, [this] { FLoadout& L = Round->Arms()->Load; L.Give("SharkPack", 5); L.Give("TornadoDrift", 3); L.Give("MoreAtOnce", 2); Round->News.Trick = -100.; Round->News.Evolved = Round->Crowd()->Clock(); Round->News.EvolvedWhat = "SharkPack"; }, Fights },
+		{ TEXT("newcomer"), 3.5f, [this, Rolls] { Round->News.Evolved = -100.; Rolls(); }, Fights },
+		{ TEXT("story"), 2.6f, [this, Rolls] { Round->SkipQueue(); Round->Crowd()->Clear(); Rolls(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready; } },
+		{ TEXT("who_comes"), 4.2f, Rolls, [this] { return Round->GetPhase() == ERoundPhase::Ready; } },
+		{ TEXT("next_boss"), 7.f, [this, Rolls] { Round->SkipTo(9); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Rolls(); }, nullptr },
+		{ TEXT("boss"), 4.5f, [this, Rolls] { Round->SkipTo(10); Round->StartWave(); Rolls(); }, Fights },
+		{ TEXT("won"), 25.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; }, false, true },
+		{ TEXT("result_won"), 3.5f, [this] { while (Me().NewDrivers().Num()) Me().Met(Me().NewDrivers()[0]); if (Menu->Current() == EMenu::Meet) Menu->Open(EMenu::Result); }, [this] { return Menu->Current() == EMenu::Result; } },
+		{ TEXT("endless"), 2.5f, [this] { Menu->Stay(); }, [this] { return !Menu->IsOpen() && Round->IsEndless(); }, false },
+		{ TEXT("record"), 11.f, [this, Rolls] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Rolls(); }, nullptr },
+		{ TEXT("result_endless"), 9.f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Menu->Current() == EMenu::Result; }, true, true },
+		{ TEXT("map"), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Menu->Current() == EMenu::Map; } },
+		{ TEXT("compare"), 1.2f, [this, At] { At((Menu->Spots.MiddleOf("Compare") * Menu->Fit + FVector2f(Menu->Around.Left, Menu->Around.Top)) * Player->ViewScale()); }, [this] { return Menu->Current() == EMenu::Hard; } },
+		{ TEXT("lost_start"), 2.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("result_lost"), 12.f, [this] { FLoadout& L = Round->Arms()->Load; L.Give("SharkPack", 3); L.Give("MoreAtOnce", 1); Round->SkipTo(3); Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Menu->Current() == EMenu::Result && Menu->ResultReady(); }, true, true } };
+}

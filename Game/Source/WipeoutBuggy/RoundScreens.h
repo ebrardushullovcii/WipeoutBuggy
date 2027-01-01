@@ -79,6 +79,8 @@ public:
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
 	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true, bPairLines = true, bAttention = true, bBuyPulse = true;
+	/** F1, on a phone: the corner with words, and the calls under the tank. */
+	static inline bool bPhoneWords = true, bPhoneCalls = true;
 	static inline bool bIdleGrace = true, bBuildHelp = true, bPrices = true, bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline bool bRiderForecast = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
@@ -175,6 +177,7 @@ private:
 	void DriveCalm(const Sign::FPainter& P);
 	/** The phone's own few signs, in RoundPhone.cpp. */
 	void DrivePhone(const Sign::FPainter& P);
+	bool PhoneNote(FNote& N) const;
 	void WaveLine(const Sign::FPainter& P) const;
 	void WeaponRow(const Sign::FPainter& P) const;
 	/** A call is on the screen, like a trick or somebody's arrival. Arrows make room for it. */

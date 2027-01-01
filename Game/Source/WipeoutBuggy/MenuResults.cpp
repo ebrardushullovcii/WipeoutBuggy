@@ -254,7 +254,7 @@ void SMenuScreens::Result(FPainter& P)
 }
 
 /** What the car carries, in one row: the weapons, the effects, and how far each is. */
-void SMenuScreens::PhoneCarries(FPainter& P, FVector2f At, float Wide)
+void SMenuScreens::PhoneCarries(FPainter& P, FVector2f At, float Wide, FName Star)
 {
 	const FLoadout& Load = Round->Arms()->Load;
 	const float Cell = Wide / 12.f, Box = Cell - 8.f;
@@ -262,7 +262,8 @@ void SMenuScreens::PhoneCarries(FPainter& P, FVector2f At, float Wide)
 	{
 		const TArray<FCarried>& Of = i < 6 ? Load.Weapons : Load.Effects;
 		const FVector2f A = At + FVector2f(i * Cell + (i < 6 ? 0.f : 8.f), 0);
-		P.Fill(A, { Box, 92 }, Ink, 10);
+		const bool bStar = !Star.IsNone() && Of.IsValidIndex(i % 6) && Of[i % 6].Name == Star;
+		P.Outlined(A, { Box, 92 }, Ink, 10, bStar ? 4.f : 0.f, bStar ? Mustard : Ink);
 		if (!Of.IsValidIndex(i % 6)) continue;
 		const FCarried& C = Of[i % 6];
 		const float S = FMath::Min(Box - 6.f, 62.f);

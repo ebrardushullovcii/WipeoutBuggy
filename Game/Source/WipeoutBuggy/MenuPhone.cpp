@@ -168,27 +168,66 @@ void SMenuScreens::PhoneResult(FPainter& P)
 	const FString Hard = Round->DifficultyInfo().DisplayName;
 	Line(bEndless ? FString::Printf(TEXT("%d extra waves. Your win is safe"), Round->ExtraCleared()) : bWon ? FString::Printf(TEXT("All %d waves on %s"), Last.Waves, *Hard)
 		: FString::Printf(TEXT("%s on wave %d of %d, %s"), Round->LostByCar() ? TEXT("Your car broke") : TEXT("The tank burst"), Round->Wave(), Last.Waves, *Hard), At.Y + 124, EFont::ExtraBold, 36, Cream);
-	float Y = At.Y + 186;
-	Y += Dotted(P, { In.X, Y }, Wide, TEXT("Surfers wiped out"), Number(Last.Kills)) + 4;
+	float Y = At.Y + 180;
+	// The numbers, two beside each other: small, but all of them.
+	TArray<TPair<FString, FString>> Facts = { { TEXT("Surfers wiped out"), Number(Last.Kills) } };
+	if (bEndless) Facts.Add({ TEXT("Extra waves"), Number(Round->ExtraCleared()) + (Pay.bBestWave && Round->ExtraCleared() ? TEXT(", record") : TEXT("")) });
+	else if (bWon) Facts.Add({ TEXT("Water saved"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Round->TankShare() * 100)) });
+	else Facts.Add({ TEXT("Waves cleared"), FString::FromInt(Last.Cleared) + (Pay.bBestWave && Last.Cleared > 0 ? TEXT(", your best") : TEXT("")) });
+	{ const int32 Took = FMath::RoundToInt(Last.Seconds); Facts.Add({ TEXT("Your time"), FString::Printf(TEXT("%d:%02d"), Took / 60, Took % 60) + (Pay.bBestTime ? TEXT(", your best") : TEXT("")) }); }
+	Facts.Add({ TEXT("Points for ") + Hard, FString::Printf(TEXT("×%s"), *FString::SanitizeFloat(Round->DifficultyInfo().GaragePoints, 0)) });
+	if (const int32 Hits = Round->News.ItemHits; Hits > 0) Facts.Add({ TEXT("Grandpa and the goat"), FString::Printf(TEXT("%s %s"), *Number(Hits), Hits == 1 ? TEXT("hit") : TEXT("hits")) });
 	const FWaveStory Story = Round->WholeRound();
-	if (!bWon && !Story.Worst.IsNone()) Y += Dotted(P, { In.X, Y }, Wide, TEXT("Hurt the tank most"), SRoundScreens::Many(Story.Worst)) + 4;
-	else if (!Story.Best.IsNone()) Y += Dotted(P, { In.X, Y }, Wide, TEXT("Helped you most"), Round->NameOf(Story)) + 4;
+	const float Column = (Wide - 30.f) * .5f;
+	for (int32 i = 0; i < Facts.Num(); ++i)
+	{
+		const FVector2f F(In.X + i % 2 * (Column + 30.f), Y + i / 2 * 48.f);
+		const float Need = Measure(Facts[i].Key, Font(EFont::Bold, 27)).X + Measure(Facts[i].Value, Font(EFont::Black, 32)).X + 14.f, K = FMath::Min(1.f, Column / FMath::Max(Need, 1.f));
+		P.Text(Facts[i].Key, F + FVector2f(0, 4 + 14 * (1 - K)), EFont::Bold, 27 * K, Hex(0xC9D2D6));
+		P.Text(Facts[i].Value, F + FVector2f(Column, 16 * (1 - K)), EFont::Black, 32 * K, Cream, EAlign::Right);
+	}
+	Y += FMath::DivideAndRoundUp(Facts.Num(), 2) * 48.f + 2.f;
+	const auto Told = [&](const TCHAR* What, const FString& Who, float Share)
+	{
+		const FString S = FString::Printf(TEXT("%s: %s, %d%%"), What, *Who, FMath::RoundToInt(Share * 100.f));
+		const float K = FMath::Min(1.f, Wide / FMath::Max(Measure(S, Font(EFont::ExtraBold, 29)).X, 1.f));
+		P.Text(S, { In.X, Y + 15 * (1 - K) }, EFont::ExtraBold, 29 * K, Cream);
+		Y += 40.f;
+	};
+	if (!bWon && !Story.Worst.IsNone()) Told(TEXT("Hurt the tank most"), SRoundScreens::Many(Story.Worst), Story.WorstShare);
+	if (!Story.Best.IsNone()) Told(TEXT("Helped you most"), Round->NameOf(Story), Story.BestShare);
 	const float Count = FMath::Clamp((T - .3f) / .6f, 0.f, 1.f);
-	P.Text(TEXT("Garage points"), { In.X, Y + 20 }, EFont::Sign, 34);
-	P.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * Count)), { In.X + Wide - 64, Y + 6 }, EFont::Black, 60, Mustard, EAlign::Right);
-	Bolt(P, { In.X + Wide - 54, Y + 16 }, 54);
-	Y += 96;
-	if (!bShort && bWon) { StarRow(P, { In.X + Wide * .5f, Y + 38 }, 60, Pay.Stars, Pay.StarsBefore, T - .3f); Y += 128; }
+	P.Text(TEXT("Garage points"), { In.X, Y + 14 }, EFont::Sign, 34);
+	P.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * Count)), { In.X + Wide - 64, Y }, EFont::Black, 56, Mustard, EAlign::Right);
+	Bolt(P, { In.X + Wide - 54, Y + 8 }, 52);
+	Y += 78;
+	if (!bShort && bWon) { StarRow(P, { In.X + Wide * .5f, Y + 34 }, 54, Pay.Stars, Pay.StarsBefore, T - .3f); Y += 112; }
+	// What you carried, and which of it did the most.
+	float Low = At.Y + Size.Y - 16.f;
+	if (const AArsenal* Arms = Round->Arms(); Arms && Arms->Load.Weapons.Num())
+	{
+		float Sum = 0.f, Most = 0.f; FName Best;
+		for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most && Arms->Load.Weapon(D.Key)) { Most = D.Value; Best = D.Key; } }
+		Low -= 96.f;
+		PhoneCarries(P, { In.X - 10.f, Low }, Wide + 20.f, Most > 0.f ? Best : NAME_None);
+		if (Most > 0.f)
+		{
+			Low -= 38.f;
+			const FString S = FString::Printf(TEXT("%s did %d%% of your car's damage"), *Arms->Load.Weapon(Best)->DisplayName, FMath::RoundToInt(Most / Sum * 100.f));
+			const float K = FMath::Min(1.f, Wide / FMath::Max(Measure(S, Font(EFont::ExtraBold, 28)).X, 1.f));
+			P.Text(S, { In.X, Low + 1.f }, EFont::ExtraBold, 28 * K, Mustard);
+		}
+	}
 	TArray<FString> News = FTankHats::NewLines();
 	for (const FName U : Pay.Opened) News.Add(OpensText(U));
-	const int32 Fits = FMath::Max(int32((At.Y + Size.Y - 20 - Y) / 50.f), 0);
-	for (int32 i = 0; i < FMath::Min(News.Num(), Fits); ++i, Y += 50)
+	const int32 Fits = FMath::Max(int32((Low - 2.f - Y) / 42.f), News.Num() ? 1 : 0);
+	for (int32 i = 0; i < FMath::Min(News.Num(), Fits); ++i, Y += 42)
 	{
 		const bool bRest = i == Fits - 1 && News.Num() > Fits;
-		const FString S = bRest ? FString::Printf(TEXT("And %d more new things"), News.Num() - i) : News[i];
-		P.Star({ In.X + 18, Y + 22 }, 17, Mustard);
-		const float K = FMath::Min(1.f, (Wide - 50) / FMath::Max(Measure(S, Font(EFont::ExtraBold, 33)).X, 1.f));
-		P.Text(S, { In.X + 48, Y }, EFont::ExtraBold, 33 * K, Mustard);
+		const FString S = bRest ? (Fits == 1 && News.Num() ? FString::Printf(TEXT("%d new things are waiting"), News.Num()) : FString::Printf(TEXT("And %d more new things"), News.Num() - i)) : News[i];
+		P.Star({ In.X + 16, Y + 19 }, 15, Mustard);
+		const float K = FMath::Min(1.f, (Wide - 46) / FMath::Max(Measure(S, Font(EFont::ExtraBold, 30)).X, 1.f));
+		P.Text(S, { In.X + 42, Y }, EFont::ExtraBold, 30 * K, Mustard);
 	}
 	if (!ResultReady()) return;
 

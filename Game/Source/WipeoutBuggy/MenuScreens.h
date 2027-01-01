@@ -151,7 +151,7 @@ private:
 	TMap<FName, int32> SettingsWere;
 	void PhoneRide(Sign::FPainter& P);
 	FString StarsSay();
-	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide);
+	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide, FName Star = NAME_None);
 	void PhoneGarage(Sign::FPainter& P);
 	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
 	void PhoneResult(Sign::FPainter& P);

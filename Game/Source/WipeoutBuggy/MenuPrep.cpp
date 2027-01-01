@@ -607,11 +607,19 @@ void SMenuScreens::PhoneMap(FPainter& P)
 	}
 	const FName List = ARoundGame::WaveList(M.Name);
 	FString Facts = FString::Printf(TEXT("%d waves"), FGameData::Get().Waves(List, M.Name).Num());
+	{
+		int32 Roads = 0;
+		for (const FDataRow& R : FGameData::Get().Table("map_roads").Rows) Roads += R.Name("Map") == M.Name;
+		Facts += FString::Printf(TEXT("  ·  %d %s"), Roads, Roads == 1 ? TEXT("road") : TEXT("roads"));
+	}
 	if (SRoundScreens::bBossShown) for (const TPair<FName, int32>& B : SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name))) Facts += FString::Printf(TEXT("  ·  %s in %d"), *FGameData::Get().Enemy(B.Key).DisplayName, B.Value);
-	Fitted(P, Facts, { In.X, Y }, Wide, EFont::ExtraBold, 29, Mustard);
+	// How the three difficulties differ, number by number.
+	constexpr float CompareWide = 176.f;
+	Button(P, "Compare", EPlate::Teal, { In.X + Wide - CompareWide + 8, Y - 2 }, { CompareWide, 84 }, TEXT("Compare"), 29, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Hard); }, nullptr, true);
+	Fitted(P, Facts, { In.X, Y }, Wide - CompareWide - 8, EFont::ExtraBold, 29, Mustard);
 	const bool bEndless = (Me().StarsOn(M.Name) & 8) != 0;
 	P.Star({ In.X + 18, Y + 62 }, 18, bEndless ? Mustard : Ink);
-	Fitted(P, bEndless ? FString::Printf(TEXT("Endless best: %d extra waves"), Me().BestExtra(M.Name)) : FString(TEXT("Endless: clear 5 extra waves")), { In.X + 48, Y + 44 }, Wide - 48, EFont::ExtraBold, 28, Cream);
+	Fitted(P, bEndless ? FString::Printf(TEXT("Endless best: %d extra waves"), Me().BestExtra(M.Name)) : FString(TEXT("Endless: clear 5 extra waves")), { In.X + 48, Y + 44 }, Wide - 48 - CompareWide - 8, EFont::ExtraBold, 28, Cream);
 	constexpr float RowHigh = 106.f, RowStep = 118.f;
 	for (int32 i = 0; i < 3; ++i)
 	{
