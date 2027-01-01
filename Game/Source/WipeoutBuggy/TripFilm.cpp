@@ -4,12 +4,15 @@
 #include "Crowd.h"
 #include "CrowdClothes.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "FxField.h"
+#include "GameSettings.h"
 #include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -24,6 +27,7 @@
 #include "TripScenery.h"
 #include "TripSettings.h"
 #include "TripTips.h"
+#include "WeaponClear.h"
 
 TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 {
@@ -50,6 +54,7 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		Film->Act = 0;
 		FParse::Value(Line, TEXT("ShowsOf="), Film->PlacesOf);
 		Film->bLate = FParse::Param(Line, TEXT("ShowsLate"));
+		Film->bStill = FParse::Param(Line, TEXT("ShowsStill"));
 		FTripTips::bOn = false;
 		TripSettings::ShowEvery = 0.f;
 		TripSettings::BossPeriod = 1e6f;
@@ -147,7 +152,7 @@ void FTripFilm::Cards(ARoadTrip& Trip, float Dt)
 void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 {
 	if (bDone) return;
-	if (!Folder.IsEmpty()) { if (bLate) LateFight(Trip, Dt); else if (Act >= 0) Acts(Trip, Dt); else if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
+	if (!Folder.IsEmpty()) { if (bStill) Still(Trip, Dt); else if (bLate) LateFight(Trip, Dt); else if (Act >= 0) Acts(Trip, Dt); else if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
 	// The film runs on in slow motion and behind the cards, so it has a clock of its own.
 	const float Real = FApp::GetDeltaTime();
 	Sign::FilmTime = Clock += Real;
@@ -208,6 +213,43 @@ void FTripFilm::Places(ARoadTrip& Trip)
 	}
 	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), !bPostcards, false);
 	if (Warmed > 16) { Warmed = 0; ++Sight; }
+}
+
+void FTripFilm::Still(ARoadTrip& Trip, float Dt)
+{
+	Trip.HealCar(Trip.CarMax());
+	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
+	UGameViewportClient* View = Trip.GetWorld()->GetGameViewport();
+	if (ActShots == 0)
+	{
+		ActShots = 1;
+		Trip.Visit(5);
+		for (const TCHAR* Weapon : { TEXT("SquirtGun"), TEXT("LightningLink"), TEXT("SharkPack"), TEXT("CoconutMortar"), TEXT("SeagullSwarm"), TEXT("FireTrail") }) Trip.Arms()->Load.Give(Weapon, 3);
+		Trip.Arms()->Refresh();
+		Trip.News.ExactSeconds = Trip.News.RoundSeconds = 750.f;
+		Trip.Rank = 25; Trip.BossCount = 4;
+	}
+	ActTime += Dt;
+	constexpr float Stop = 30.f;
+	if (ActTime < Stop) { Driver.Drive(Trip, Dt); if (View) View->bDisableWorldRendering = true; return; }
+	// From here on nothing moves. Every picture gets its own frames to settle in.
+	if (View) View->bDisableWorldRendering = false;
+	UGameplayStatics::SetGlobalTimeDilation(&Trip, .0001f);
+	static const TCHAR* const Names[] = { TEXT("1-as-it-is"), TEXT("2-no-flash"), TEXT("3-no-ice"), TEXT("4-no-wet"), TEXT("5-none-of-them"), TEXT("6-no-smoothing"), TEXT("7-no-haze"), TEXT("8-light-of-the-coast") };
+	constexpr int32 Settle = 24;
+	if (Act >= int32(UE_ARRAY_COUNT(Names))) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
+	if (++Warmed == 1)
+	{
+		const auto Is = [this](std::initializer_list<int32> Of) { for (const int32 i : Of) if (i == Act + 1) return true; return false; };
+		FGameSettings::Live.bCalm = Is({ 2, 5 });
+		FClearFight::Ice.Mine = Is({ 3, 5 }) ? 0.f : -1.f;
+		FClearFight::Cold.Mine = Is({ 3, 5 }) ? 0.f : -1.f;
+		FCrowdClothes::WetOnTrips = Is({ 4, 5 }) ? 0.f : .2f;
+		TripSettings::bOwnLight = !Is({ 8 });
+		if (GEngine) for (const FString& Say : { FString::Printf(TEXT("r.AntiAliasingMethod %d"), Is({ 6 }) ? 0 : 4), FString::Printf(TEXT("ShowFlag.Fog %d"), Is({ 7 }) ? 0 : 2) }) GEngine->Exec(Trip.GetWorld(), *Say);
+	}
+	if (Warmed == Settle) FScreenshotRequest::RequestScreenshot(Folder / FString(Names[Act]) + TEXT(".png"), false, false);
+	if (Warmed > Settle + 2) { Warmed = 0; ++Act; }
 }
 
 void FTripFilm::LateFight(ARoadTrip& Trip, float Dt)

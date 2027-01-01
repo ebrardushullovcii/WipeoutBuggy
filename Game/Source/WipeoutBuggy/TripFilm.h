@@ -75,6 +75,9 @@ private:
 	void Acts(ARoadTrip& Trip, float Dt);
 	/** -ShowsLate: minute 13 with six weapons in a crowd instead, with calm effects around the car, without, and after the driver's special. */
 	bool bLate = false;
+	/** -ShowsStill: one frozen moment of minute 13 in the corn, eight times: what makes the crowd pale? */
+	bool bStill = false;
+	void Still(ARoadTrip& Trip, float Dt);
 	void LateFight(ARoadTrip& Trip, float Dt);
 	void Places(ARoadTrip& Trip);
 };
