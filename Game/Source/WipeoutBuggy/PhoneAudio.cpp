@@ -32,7 +32,12 @@ namespace PhoneAudio
 		// Flow Music replacements (*_new_*, music_title_new) plus Moon's first piece (music_moon_1..5), which won its blind test.
 		if (Name.Contains(TEXT("_new"), ESearchCase::IgnoreCase)) return true;
 		if (Name.StartsWith(TEXT("music_moon_"), ESearchCase::IgnoreCase) && !Name.StartsWith(TEXT("music_moon_b_"), ESearchCase::IgnoreCase)) return true;
-		return false;
+		// Building, losing, racing, riding and winning have only one piece each, so these are playing too.
+		return Name.Equals(TEXT("music_build"), ESearchCase::IgnoreCase)
+			|| Name.Equals(TEXT("music_lose"), ESearchCase::IgnoreCase)
+			|| Name.Equals(TEXT("music_race"), ESearchCase::IgnoreCase)
+			|| Name.Equals(TEXT("music_ride"), ESearchCase::IgnoreCase)
+			|| Name.Equals(TEXT("music_win"), ESearchCase::IgnoreCase);
 	}
 
 	static bool IsAmbientStereo(const FString& Name)
