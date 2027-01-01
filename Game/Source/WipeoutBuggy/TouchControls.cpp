@@ -704,7 +704,7 @@ bool STouchControls::MayHint(int32 Which) const
 	case Drift: return S.ForwardSpeed > 600.f;
 	case Look: return S.GroundedWheels > 2;
 	case Aim: { const ARoundController* C = InRound(); const AItemThrower* T = C && C->GetRound() ? C->GetRound()->Items() : nullptr; return bThrew && T && (T->Left(0) > 0 || T->Left(1) > 0); }
-	case Flip: return S.GroundedWheels == 0 && S.AirTime > .3f && S.HighUp > 2.5f;
+	case Flip: return S.GroundedWheels == 0 && S.AirTime > .08f && S.AirTime < .4f && Car->FlipTimeLeft() > .6f; // enough to read it, push, and still get round
 	default: return true;
 	}
 }
@@ -712,7 +712,7 @@ bool STouchControls::MayHint(int32 Which) const
 void STouchControls::StepHints(float Dt)
 {
 	FGameSettings& Set = FGameSettings::Get();
-	if (SeenTellNo != TellNo) { SeenTellNo = TellNo; bWordsKnown = false; Hint = Hints; HintRest = .5f; }
+	if (SeenTellNo != TellNo) { SeenTellNo = TellNo; bWordsKnown = false; Hint = Hints; HintRest = .5f; FlipHints = 0; }
 	if (Now != EMode::Drive) return;
 	if (const ARaceController* C = InRace(); C && (!C->GetRace() || C->GetRace()->GetPhase() == ERacePhase::Count)) return;
 	// A jump is short, so that one pushes in front of whatever is said right now.
@@ -735,12 +735,12 @@ void STouchControls::StepHints(float Dt)
 	const bool bAir = Car && Car->GetState().GroundedWheels == 0;
 	bool bAims = false;
 	for (const TPair<int32, FFinger>& F : Down) bAims |= F.Value.What == FFinger::Press && F.Value.bAway && (F.Value.Act == EAct::Item1 || F.Value.Act == EAct::Item2);
-	const bool bDoes = Hint == Steer ? FMath::Abs(In.Steer) > .3f : Hint == Brake ? In.Throttle < 0.f && !bAir : Hint == Boost ? In.bBoost : Hint == Drift ? In.bDrift : Hint == Look ? Looked > 150.f : Hint == Aim ? bAims : bAir && In.Throttle != 0.f;
+	const bool bDoes = Hint == Steer ? FMath::Abs(In.Steer) > .3f : Hint == Brake ? In.Throttle < 0.f && !bAir : Hint == Boost ? In.bBoost : Hint == Drift ? In.bDrift : Hint == Look ? Looked > 150.f : Hint == Aim ? bAims : bAir && FMath::Abs(Car->GetState().AirFlips) > .25f;
 	if (bDoes) HintDone += Dt;
 	const float Enough = Hint == Steer ? 1.f : Hint == Look ? 0.f : .4f, Most = Hint == Steer ? 14.f : Hint == Flip ? 3.f : 9.f;
 	if ((HintDone <= Enough || !bDoes) && HintFor < Most) return;
-	// A jump that was over before anybody could read it doesn't count.
-	if (Hint != Flip || HintFor > 1.6f || HintDone > Enough) Set.Tell(HintNames[Hint]);
+	// Flipping takes a big jump, and the first one is often over before anybody has read it. So that one may come three times.
+	if (Hint != Flip || HintDone > Enough || ++FlipHints >= 3) Set.Tell(HintNames[Hint]);
 	HintRest = Hint >= Drift ? 5.f : 1.f;
 	Hint = Hints; HintFor = HintDone = 0.f;
 }

@@ -114,6 +114,7 @@ private:
 	static inline int32 TellNo = 0; int32 SeenTellNo = 0;
 	bool MayHint(int32 Which) const;
 	double BehindUntil = -1.;
+	int32 FlipHints = 0;
 	void StepHints(float Dt);
 	void PaintHint(const Sign::FPainter& P, float Px) const;
 	bool LeftHanded() const;

@@ -160,6 +160,14 @@ public:
 	FMapForces Place;
 	/** Metres above whatever is below. Measured a few times a second while the car is in the air. */
 	float MetresUp() const { return HighUp; }
+	/** Seconds until the car comes down, as far as its flight path tells. 10 when nothing is in sight. */
+	float LandsIn() const { return GroundEta; }
+	/** So many seconds must be left for a flip to start. The same numbers as in Air(). */
+	float FlipNeeds(const UBuggyTuning& T) const
+	{
+		const float MinAir = FMath::Max(T.FlipMinAir, Place.FlipMinAir), First = FMath::Max(T.FlipRate, 2.f * PI / FMath::Max(MinAir - 0.2f, 0.3f) * 1.04f);
+		return 2.f * PI / First + 0.2f;
+	}
 
 private:
 	friend struct FRaceMoment;
