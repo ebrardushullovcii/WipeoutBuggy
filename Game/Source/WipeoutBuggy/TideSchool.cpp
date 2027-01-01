@@ -107,7 +107,7 @@ bool FTideBoard::Teach(SMenuScreens& M, FPainter& P, FVector2f At)
 		if (!Eye) return;
 		// A ring that lies on the ground, drawn from a few points of it.
 		TArray<FVector2f> Dots;
-		for (int I = 0; I <= 28; ++I) { const float A = I / 28.f * TWO_PI; Dots.Add(Eye->Spot({ Where.X + FMath::Cos(A) * (R + Beat), Where.Y + FMath::Sin(A) * (R + Beat) })); }
+		for (int I = 0; I <= 28; ++I) { const float A = I / 28.f * UE_TWO_PI; Dots.Add(Eye->Spot({ Where.X + FMath::Cos(A) * (R + Beat), Where.Y + FMath::Sin(A) * (R + Beat) })); }
 		P.Line(Dots, Ink, 13); P.Line(Dots, Mustard, 7);
 		const FVector2f Tip = Eye->Spot(Where, 420) + FVector2f(0, Beat * 2);
 		P.Line({ Tip + FVector2f(0, -70), Tip, Tip + FVector2f(-26, -26), Tip, Tip + FVector2f(26, -26) }, Ink, 22);

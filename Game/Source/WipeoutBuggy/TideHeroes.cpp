@@ -43,12 +43,13 @@ namespace Tide
 	Point Match::Door() const
 	{
 		const Point End = Road.Nodes.back();
-		for (float R = 150; R < 420; R += 25) for (int A = 0; A < 16; ++A)
+		// Right beside a road first: no tower fits in between, so the car always gets out.
+		for (const float Near : { 105.f, 1.e6f }) for (float R = 150; R < 420; R += 25) for (int A = 0; A < 16; ++A)
 		{
 			// Towards the middle of the island first.
 			const float Mid = std::atan2(545-End.Y,740-End.X) + float(A%2 ? (A+1)/2 : -A/2)*.39f;
 			const Point P{ End.X + std::cos(Mid)*R, End.Y + std::sin(Mid)*R };
-			if (Ground(P) == Site::Clear && Snap(P).X == P.X) return P;
+			if (From(P) < Near && Ground(P) == Site::Clear && Snap(P).X == P.X) return P;
 		}
 		return End;
 	}
@@ -63,7 +64,8 @@ namespace Tide
 			for (const Pool& X : Islands[Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+18;
 			for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+18) return false;
 			if (bWet && (this->From(P) > 24 || Inland(Map,P) < -110)) return false; // over the bridges and out on the piers is fine
-			for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < DriveWide+16) return false;
+			const float Room = this->From(P) < 20 ? 6.f : 16.f; // no tower can close a road
+			for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < DriveWide+Room) return false;
 			return true;
 		};
 		const auto Mid = [](int I) { return Point{ (I%W+.5f)*Cell, (I/W+.5f)*Cell }; };
@@ -191,7 +193,7 @@ namespace Tide
 		{
 			const bool bFast = T.bBoost && T.Fuel > 0;
 			if (bFast) T.Fuel = std::max(0.f,T.Fuel - Dt/2.4f);
-			const float Top = bFast ? WheelBoost : WheelFast, Gas = bFast ? 1.f : T.Gas;
+			const float Top = (bFast ? WheelBoost : WheelFast)*(1-.16f*float(T.Riding)), Gas = bFast ? 1.f : T.Gas;
 			if (Gas > .05f) T.Pace += std::clamp(Top*Gas-T.Pace,-240*Dt,(T.Pace < 0 ? 1100 : bFast ? 700 : 340)*Dt);
 			else if (Gas < -.05f) T.Pace = std::max(T.Pace + 850*Gas*Dt,-150.f);
 			else T.Pace -= std::clamp(T.Pace,-190*Dt,190*Dt);
@@ -219,6 +221,17 @@ namespace Tide
 			{
 				if (std::abs(T.Pace) > 120 && T.Bump <= 0) { EffectAt(Cue::Ram,T.Pos,T.Pos,-1,.25f,std::abs(T.Pace)/DriveFast); T.Bump = .6f; }
 				T.Pace *= -.3f; T.Course = T.Heading;
+				// Wedged between two towers it slips out to wherever there's most room.
+				Point Slip = T.Pos; float Most = -1;
+				for (int A = 0; A < 16; ++A)
+				{
+					const Point D{ std::cos(A*.3927f),std::sin(A*.3927f) }, P = T.Pos + D*(110*Dt);
+					if (!Rolls(P)) continue;
+					float Clear = 1.e6f;
+					for (const auto& F : Towers) if (F.Star < 0) Clear = std::min(Clear,Distance(T.Pos+D*40,F.Pos));
+					if (Clear > Most) { Most = Clear; Slip = P; }
+				}
+				T.Pos = Slip;
 			}
 			T.Goto = T.Pos;
 		}
@@ -247,13 +260,18 @@ namespace Tide
 		}
 		T.Under = 0;
 		if (std::abs(T.Pace) < 60) for (const auto& Q : Islands[Map].Squares) if (Distance(T.Pos,Q.At) < 45) T.Under = 1u << Q.Kind;
-		if (State != Phase::Running || std::abs(T.Pace) < 120) return;
+		if (State != Phase::Running) return;
+		// A suitcase with a tower in it opens as soon as the driver gets there.
+		for (auto& F : Towers) if (F.bPacked && Distance(F.Pos,T.Pos) < DriveWide+52) { F.bPacked = false; F.Asleep = 0; EffectAt(Cue::Freed,F.Pos,F.Pos,F.Type,.8f); }
+		if (std::abs(T.Pace) < 120) return;
 		const float Fast = std::abs(T.Pace)/DriveFast;
 		for (Unit& U : Pack)
 		{
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
+			Grip = 5;
 			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
+			Grip = 1;
 			if (U.Health <= 0) { ++Book.Rammed; if (U.Boss()) ++Book.Toppled; }
 			U.Floats = false; // and the swim ring flies off
 			Push(U,34*Fast);

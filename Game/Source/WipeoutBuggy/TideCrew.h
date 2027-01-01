@@ -4,6 +4,7 @@
 #include "PropArt.h"
 #include "RoadMap.h"
 #include "TideDefense.h"
+#include "TideMarks.h"
 #include "TideCrew.generated.h"
 
 class ARoundGame;
@@ -42,7 +43,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.15f, MergedSize = 1.18f, CarSize = 2.2f, EngineLoud = 1.f, TankSize = .55f;
+	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.38f, MergedSize = .95f, CarSize = 2.2f, EngineLoud = 1.f, TankSize = .55f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	/** Splashes, sparks and shots, compared to a round. Up there they'd be a few pixels. */
@@ -51,6 +52,11 @@ public:
 	static inline float WheelSize = .42f;
 	float Down = 0.f;
 	float Share() const { return FMath::Lerp(1.f, WheelSize, Down); }
+	/** Ice, flames, stars, swim rings and armour on whoever has them. */
+	static inline bool bStatesShow = true;
+	/** What towers throw, in their own color, and how big. */
+	static inline bool bTracers = true;
+	static inline float TracerSize = 1.f;
 	/** Surfers flash and jump a little when they're hit. */
 	static inline bool bHitsShow = true;
 	/** Stars and a pop when somebody is beaten, and what abilities, heroes and bosses do. */
@@ -66,6 +72,8 @@ public:
 private:
 	struct FTowerShown
 	{
+		/** Where a merged one stands so that its one big thing is in the middle of its stage. */
+		FVector Stand = FVector::ZeroVector;
 		TWeakObjectPtr<ATowerActor> Actor;
 		/** The two inside a merged one. */
 		TWeakObjectPtr<ATowerActor> Halves[2];
@@ -81,6 +89,10 @@ private:
 		float Aloft = 0.f;
 		FQuat Slope = FQuat::Identity;
 		bool bAsleep = false;
+		/** Above 0 right after an upgrade. */
+		float Pop = 0.f;
+		/** 1 the moment it fires: it rears up and settles. */
+		float Recoil = 0.f, Traced = 0.f;
 	};
 	struct FRiderShown
 	{
@@ -94,7 +106,12 @@ private:
 	void SetTowers();
 	ATowerActor* Raise(FName Name, const FVector& Where, int32 A, int32 B);
 	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
-	static void Enlarge(ATowerActor& T);
+	static void Enlarge(ATowerActor& T, float Recoil = 0.f, float Big = 1.f);
+	/** From the tower to whoever it hits, in the tower's color. */
+	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; bool bBig = false; };
+	TArray<FTracer> Tracers;
+	void Trace(const Tide::Effect& E);
+	void DrawTracers(float Dt);
 	void Fell(ATowerActor* T);
 	void SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt);
 	void DrawThings();
@@ -105,10 +122,14 @@ private:
 	bool bEnded = false;
 	/** Seconds since the tank burst, for the waves that run away from it. Below zero is not at all. */
 	float Flood = -1.f;
-	FPropArt Props;
-	bool bProps = false;
-	TArray<FPropMemo> Memos;
+	FPropArt Props, Signs;
+	bool bProps = false, bSigns = false;
+	TArray<FPropMemo> Memos, States;
 	void DrawNests();
+	/** What bosses are about to do, and what has been done to everybody. */
+	void DrawStates(float Dt);
+	void DrawStages(float Dt);
+	FTideMarks Marks;
 	void SetRiders(float Dt);
 	void Fight(float Dt);
 	void Wipe(FRiderShown& R, unsigned Id);
@@ -155,6 +176,7 @@ private:
 	int32 WasPuffs = 0;
 	/** What the other game modes use, put back when this one closes. */
 	float WasNear = 1.f, WasMerged = 1.f, WasFar = 120.f;
+	bool bWasSkins = true;
 	bool bWasThrottled = true, bWasCulled = true;
 	bool bTook = false;
 };

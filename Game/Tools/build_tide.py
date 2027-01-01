@@ -32,4 +32,25 @@ def make_tide():
     say('the level of tower defense')
 
 
-ROUND_STAGES += (('tide', make_tide),)
+def make_tide_merged():
+    """Merged towers stand close together here, so each shows only the big thing in its middle and leaves out the two towers beside it. The rounds keep their own paints: these are copies.
+    Only is what stays, in the model's own cm: from and to across, then the height from which everything stays. Without the copies the game draws the whole model."""
+    for kind in ('M_Merged', 'M_MergedFar', 'M_MergedGlass', 'M_MergedOne', 'M_MergedOneFar'):
+        if not EAL.does_asset_exist(f'{MATS}/{kind}'): say('tide merged: no', kind); continue
+        mine = f'{MATS}/M_Tide{kind[2:]}'
+        if EAL.does_asset_exist(mine): EAL.delete_asset(mine)
+        m = EAL.duplicate_asset(f'{MATS}/{kind}', mine); g = Graph(m); g.y = 4000
+        pos = g.node('TransformPosition', transform_source_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+        g.link(g.node('WorldPosition', world_position_shader_offset=ue.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS), pos)
+        flat = g.node('VertexInterpolator'); g.link(pos, flat)
+        only = g.vector('Only', (-1e6, 1e6, 1e6, 0))
+        keep = custom(g, 'return (P.x > O.x && P.x < O.y) || P.z > O.z ? 1 : 0;', [('P', flat), ('O', (only, 'RGBA'))], 1, 'Only')
+        prop = 'OPACITY' if 'Glass' in kind else 'OPACITY_MASK'; slot = getattr(ue.MaterialProperty, 'MP_' + prop)
+        was, pin = MEL.get_material_property_input_node(m, slot), MEL.get_material_property_input_node_output_name(m, slot)
+        if 'Glass' not in kind: m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
+        g.out(g.mul((was, pin), keep) if was else keep, prop)
+        MEL.recompile_material(m); EAL.save_loaded_asset(m)
+    say('the paints of merged towers in tower defense')
+
+
+ROUND_STAGES += (('tide', make_tide), ('tidemerged', make_tide_merged))

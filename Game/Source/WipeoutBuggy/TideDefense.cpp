@@ -256,7 +256,8 @@ namespace Tide
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
 			}
 			const Trail& R = Roads[U.Way];
-			U.Pos = R.At(U.Along) + R.Side(U.Along) * (U.Lane * std::clamp((R.Length-U.Along) / 90.f, 0.f, 1.f));
+			U.Pos = R.At(U.Along) + R.Side(U.Along) * (U.Lane * std::clamp((R.Length-U.Along) / 90.f, 0.f, 1.f)) + U.Stray;
+			if (U.Rides > 0) if (const int H = Hired(); H >= 0) U.Pos = Towers[size_t(H)].Pos;
 		}
 		Happen(Dt);
 

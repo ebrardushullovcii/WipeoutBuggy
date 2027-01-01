@@ -1,0 +1,286 @@
+#include "TideMarks.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "TowerActor.h"
+#include "TowerArt.h"
+#include "TunePanel.h"
+
+// As far apart as fifteen colors can be on green grass and brown roads.
+const FLinearColor FTideMarks::Towers[Tide::Kinds] = {
+	{ .02f, .16f, 1.f },   // water cannon: deep blue
+	{ .3f, .85f, 1.f },    // freezer: ice
+	{ .02f, .7f, .5f },    // giant fan: turquoise
+	{ 1.f, .68f, .01f },   // lightning: yellow
+	{ 1.f, .08f, .36f },   // decoy: pink
+	{ .22f, .04f, .85f },  // whirlpool: purple
+	{ .3f, .9f, .02f },    // ramp: lime
+	{ .85f, .02f, .02f },  // lighthouse: red
+	{ 1.f, .3f, .01f },    // lifeguard: orange
+	{ .75f, .02f, .8f },   // Max Volume: magenta
+	{ .06f, .015f, .12f }, // Auntie Ouch: almost black
+	{ 1.f, .2f, .12f },    // Sublet: coral
+	{ .01f, .34f, .06f },  // Tank Topps: bottle green
+	{ .3f, .12f, .03f },   // Norbert: wood
+	{ 1.f, .55f, .3f }     // Clamantha: pearl
+};
+// The same ones their names stand on, see FTideBoard::Shade.
+const FLinearColor FTideMarks::Merged[Tide::Merges] = {
+	{ .05f, .4f, .91f }, { .87f, .1f, .27f }, { .03f, .55f, .14f }, { .81f, .04f, .02f }, { .33f, .77f, .93f }, { .27f, .15f, .81f }, { 1.f, .4f, .52f },
+	{ .58f, .08f, .67f }, { .91f, .25f, .01f }, { .91f, .63f, .01f }, { .01f, .39f, .48f }, { .06f, .13f, .72f }, { .2f, .1f, 1.f }, { .03f, .34f, .1f }
+};
+
+constexpr float TideAll = 1.e6f;
+const FTideMarks::FBig FTideMarks::BigThings[Tide::Merges] = {
+	{ -500, 500, 1700, 1.f, 450 },         // the slushie cup
+	{ -560, 560, TideAll, 1.1f },     // the brushes
+	{ -540, 540, 1520, .95f },        // the wheel of fortune
+	{ 430, 1650, TideAll, 1.f },      // whoever sits over the water
+	{ -680, 680, TideAll, 1.f },      // the globe
+	{ -TideAll, TideAll, TideAll, .8f }, // the monster
+	{ -1600, -480, TideAll, 1.f },    // the ice cream
+	{ 480, 1900, TideAll, .9f },      // the hair
+	{ -480, 480, 1650, .9f, 1300 },   // Walter, who stands on a beam between the two
+	{ -540, 540, TideAll, 1.1f },     // the lamp
+	{ -TideAll, TideAll, TideAll, .68f }, // the slide
+	{ -440, 1350, TideAll, .9f, 250 },     // the booth with its sign
+	{ -TideAll, TideAll, TideAll, .66f }, // the pool
+	{ -TideAll, TideAll, TideAll, .9f }  // the two coaches
+};
+
+namespace
+{
+	const FLinearColor TideGold(1.f, .5f, .03f), TideCream(.85f, .74f, .55f), TideInk(.012f, .02f, .05f);
+}
+
+void FTideMarks::Setup(AActor* InOwner) { Clear(); Owner = InOwner; }
+
+void FTideMarks::Clear()
+{
+	for (auto& S : Shapes) if (S.Value->Pool.Mesh && IsValid(S.Value->Pool.Mesh)) S.Value->Pool.Mesh->DestroyComponent();
+	Shapes.Reset(); Seen.Reset(); Paints.Reset(); Cuts.Reset(); All.Reset();
+	WasStrong = WasBright = -1.f;
+}
+
+UMaterialInterface* FTideMarks::Plain(const FLinearColor& Color, float Glow)
+{
+	UMaterialInterface* Atlas = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Atlas.M_Atlas"));
+	if (!Atlas) return nullptr;
+	UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Atlas, Owner.Get());
+	M->SetVectorParameterValue("Tint", Color * .75f);
+	M->SetScalarParameterValue("Rough", .55f);
+	if (Glow > 0.f) { M->SetVectorParameterValue("GlowColor", Color); M->SetScalarParameterValue("Glow", Glow); }
+	return M;
+}
+
+FInstancePool& FTideMarks::Pool(const TCHAR* Shape, const FLinearColor& Color, float Glow)
+{
+	TUniquePtr<FShape>& S = Shapes.FindOrAdd(FString(Shape) + Color.ToString() + FString::SanitizeFloat(Glow));
+	if (!S)
+	{
+		S = MakeUnique<FShape>();
+		if (UStaticMesh* Model = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape)).TryLoad()))
+			S->Pool.Mesh = FInstancePool::Make(Owner.Get(), Model, 0, true, true, 8, Plain(Color, Glow));
+		S->Pool.Begin();
+	}
+	return S->Pool;
+}
+
+void FTideMarks::Begin() { for (auto& S : Shapes) S.Value->Pool.Begin(); }
+void FTideMarks::End()
+{
+	for (auto& S : Shapes) S.Value->Pool.End();
+	if (bWasOne != bOneThing)
+	{
+		bWasOne = bOneThing;
+		for (const auto& C : Cuts) if (UMaterialInstanceDynamic* M = C.Value.Get()) { const FBig& B = BigOf(C.Key.Value); M->SetVectorParameterValue("Only", FLinearColor(B.From, B.To, B.Over, 0.f)); }
+	}
+	if (WasStrong == Strong && WasBright == Bright) return;
+	WasStrong = Strong; WasBright = Bright;
+	for (const FDyed& D : All) if (UMaterialInstanceDynamic* M = D.Paint.Get()) M->SetVectorParameterValue(D.Name, Mix(D));
+}
+
+void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop)
+{
+	const bool bMerged = S.Merge >= 0;
+	const FLinearColor Color = Of(S), Second = bMerged ? Towers[FMath::Clamp(S.Mate.Type, 0, Tide::Kinds - 1)] : Color;
+	const int32 Most = bMerged ? FMath::Max(FMath::Max(S.A, S.B), FMath::Max(S.Mate.A, S.Mate.B)) : FMath::Max(S.A, S.B);
+	const float Wide = (bMerged ? 1340.f : 1130.f) * (1.f + .12f * Pop);
+	const auto Drum = [&](const FLinearColor& C, float Across, float From, float To, float Glow = 0.f)
+	{
+		Pool(TEXT("Cylinder"), C, Glow).Add(FTransform(FQuat::Identity, Foot + FVector(0, 0, (From + To) * .5f), FVector(Across / 100.f, Across / 100.f, (To - From) / 100.f)));
+	};
+	if (bStages)
+	{
+		// A dark foot, a rim that turns gold in the middle of a path, and the color on top.
+		Drum(TideInk, Wide, -120.f, 40.f);
+		Drum(Most >= 3 ? TideGold : TideCream, Wide * .97f, 40.f, 95.f, Most >= 6 ? .25f : 0.f);
+		Drum(Color, Wide * .88f, 95.f, 130.f);
+		if (bMerged) Drum(Second, Wide * .97f, -20.f, 42.f);
+	}
+	if (!bCrowns) return;
+	// One flag for each side that got to its third step: left is the first path, right the second.
+	const int32 Steps[] = { bMerged ? FMath::Max(S.A, S.B) : S.A, bMerged ? FMath::Max(S.Mate.A, S.Mate.B) : S.B };
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		if (Steps[Side] < 3) continue;
+		const float Left = Side ? 1.f : -1.f, High = 900.f + 130.f * FMath::Min(Steps[Side], 6);
+		const FVector At = Foot + FVector(-Wide * .1f, 0, 0) + FVector(0, Left * Wide * .46f, 0);
+		Pool(TEXT("Cylinder"), TideCream).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High * .5f), FVector(.34f, .34f, High / 100.f)));
+		Pool(TEXT("Sphere"), TideGold, .25f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High + 30.f), FVector(.85f)));
+		// Three boards that swing one after the other look like cloth from up there.
+		const FLinearColor Cloth = Side ? Second : Color;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const float Sway = 26.f * FMath::Sin(Clock * 5.f - i * 1.1f + S.Id) * (i + 1) / 3.f;
+			Pool(TEXT("Cube"), Cloth).Add(FTransform(FRotator(0, Sway * .6f, 0), At + FVector(Sway, Left * (110.f + i * 190.f), High - 200.f), FVector(.14f, 2.05f, 3.7f - i * .55f)));
+		}
+	}
+	if (Most < 6) return;
+	// The last step: a gold crown over its head, turning.
+	const float Turn = Clock * 50.f, R = 290.f * (1.f + .6f * Pop);
+	const FVector Head(Foot.X, Foot.Y, Top + 230.f + 35.f * FMath::Sin(Clock * 2.2f + S.Id));
+	Pool(TEXT("Cylinder"), TideGold, .25f).Add(FTransform(FRotator(0, Turn, 0), Head, FVector(R * .02f, R * .02f, 1.1f)));
+	for (int32 i = 0; i < 6; ++i)
+	{
+		const float A = FMath::DegreesToRadians(Turn + i * 60.f);
+		const FVector Tooth = Head + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (R * .86f) + FVector(0, 0, 150.f);
+		Pool(TEXT("Cone"), TideGold, .25f).Add(FTransform(FQuat::Identity, Tooth, FVector(1.5f, 1.5f, 2.5f)));
+		Pool(TEXT("Sphere"), Color, .2f).Add(FTransform(FQuat::Identity, Tooth + FVector(0, 0, 150.f), FVector(.95f)));
+	}
+}
+
+void FTideMarks::Bang(const FVector& Over, float Size, float Left, float Clock)
+{
+	const float Jump = FMath::Abs(FMath::Sin(Clock * FMath::Lerp(16.f, 7.f, Left))), Big = Size * (1.f + .15f * Jump);
+	const FLinearColor Red(1.f, .03f, .01f);
+	const FVector At = Over + FVector(0, 0, 60.f * Jump * Size);
+	Pool(TEXT("Sphere"), Red, 1.f).Add(FTransform(FQuat::Identity, At, FVector(1.5f * Big)));
+	Pool(TEXT("Cone"), Red, 1.f).Add(FTransform(FRotator(180, 0, 0), At + FVector(0, 0, 330.f * Big), FVector(2.1f, 2.1f, 4.2f) * Big));
+	Pool(TEXT("Sphere"), Red, 1.f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, 530.f * Big), FVector(2.05f, 2.05f, 1.2f) * Big));
+}
+
+void FTideMarks::Ball(const FVector& At, const FVector& Back, float Size, const FLinearColor& Color)
+{
+	for (int32 i = 0; i < 4; ++i) Pool(TEXT("Sphere"), Color, .7f).Add(FTransform(FQuat::Identity, At + Back * (i * 75.f * Size), FVector(Size * (1.f - i * .22f))));
+}
+
+void FTideMarks::Suitcase(const FVector& Foot, float Shake)
+{
+	const FQuat Turn(FRotator(3.f * FMath::Sin(Shake * 21.f), 14.f, 4.f * FMath::Sin(Shake * 17.f)));
+	const auto Box = [&](const FLinearColor& C, const FVector& At, const FVector& Size) { Pool(TEXT("Cube"), C).Add(FTransform(Turn, Foot + Turn.RotateVector(At), Size / 100.f)); };
+	const FLinearColor Leather(.34f, .11f, .035f), Strap(.9f, .5f, .08f);
+	Box(Leather, FVector(0, 0, 330), FVector(520, 1060, 660));
+	Box(TideInk, FVector(0, 0, 350), FVector(540, 1075, 40));
+	for (const float Y : { -300.f, 300.f }) Box(Strap, FVector(0, Y, 335), FVector(545, 110, 690));
+	Box(TideInk, FVector(0, 0, 790), FVector(70, 330, 55));
+	for (const float Y : { -140.f, 140.f }) Box(TideInk, FVector(0, Y, 720), FVector(70, 55, 130));
+}
+
+void FTideMarks::Ring(const FVector& Middle, float Radius, float Yaw)
+{
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const float A = FMath::DegreesToRadians(Yaw + i * 45.f);
+		Pool(TEXT("Sphere"), i % 2 ? TideCream : FLinearColor(1.f, .03f, .02f)).Add(FTransform(FRotator(0, Yaw + i * 45.f, 0), Middle + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Radius, FVector(.62f, .9f, .62f) * (Radius / 100.f)));
+	}
+}
+
+void FTideMarks::Plate(const FVector& Chest, float Yaw, float Size)
+{
+	const FVector Front = FRotator(0, Yaw, 0).Vector();
+	Pool(TEXT("Cylinder"), FLinearColor(.28f, .33f, .4f)).Add(FTransform(FRotator(90, Yaw, 0), Chest + Front * 55.f * Size, FVector(1.05f, 1.05f, .12f) * Size));
+	Pool(TEXT("Sphere"), TideGold).Add(FTransform(FQuat::Identity, Chest + Front * 62.f * Size, FVector(.3f) * Size));
+}
+
+FLinearColor FTideMarks::Mix(const FDyed& D) const
+{
+	// The model's own paint stays readable under it, and comes down far enough that the sun can't bleach it.
+	const FLinearColor C = FMath::Lerp(FLinearColor::White, D.Color, Strong) * Bright;
+	return FLinearColor(D.Was.R * C.R, D.Was.G * C.G, D.Was.B * C.B, D.Was.A);
+}
+
+void FTideMarks::Dye(UMeshComponent& C, const FLinearColor& Color)
+{
+	bool bKnown = false;
+	Seen.Add(&C, &bKnown);
+	if (bKnown) return;
+	static const FName Names[] = { "Tint", "Tint0", "Tint1", "Tint2", "Tint3", "Tint4", "Tint5", "Tint6", "Tint7" };
+	for (int32 i = 0; i < C.GetNumMaterials(); ++i)
+	{
+		UMaterialInterface* Paint = C.GetMaterial(i);
+		// Lamps and glass stay what they are.
+		if (!Paint || Paint->GetName().Contains(TEXT("Glow")) || Paint->GetName().Contains(TEXT("Glass")) || Paint->GetName().Contains(TEXT("Beam"))) continue;
+		TStrongObjectPtr<UMaterialInstanceDynamic>* Found = Paints.Find({ Paint, Color.ToString() });
+		UMaterialInstanceDynamic* M = Found ? Found->Get() : nullptr;
+		if (!M)
+		{
+			UMaterialInstanceDynamic* Own = Cast<UMaterialInstanceDynamic>(Paint);
+			// Parts of one model share their paint, and dyed twice it would go black.
+			if (Own && All.ContainsByPredicate([Own](const FDyed& D) { return D.Paint == Own; })) continue;
+			for (const FName Name : Names)
+			{
+				FLinearColor Was;
+				if (!Paint->GetVectorParameterValue(FHashedMaterialParameterInfo(Name), Was)) continue;
+				if (!M) M = Own ? Own : UMaterialInstanceDynamic::Create(Paint, Owner.Get());
+				const FDyed D{ M, Was, Color, Name };
+				M->SetVectorParameterValue(Name, Mix(D));
+				All.Add(D);
+			}
+			if (!M) continue;
+			if (!Own) Paints.Add({ Paint, Color.ToString() }, TStrongObjectPtr<UMaterialInstanceDynamic>(M));
+		}
+		if (M != Paint) C.SetMaterial(i, M);
+	}
+}
+
+void FTideMarks::Dye(const FTowerArt& Art)
+{
+	static const TCHAR* const Folders[Tide::Kinds] = { TEXT("WaterCannon"), TEXT("Freezer"), TEXT("GiantFan"), TEXT("LightningTower"), TEXT("Decoy"), TEXT("Whirlpool"), TEXT("RampTower"), TEXT("Lighthouse"),
+		TEXT("LifeguardPost"), TEXT("MaxVolume"), TEXT("UrchinNursery"), TEXT("HermitCrab"), TEXT("ShirtCannon"), TEXT("Signpost"), TEXT("Bank") };
+	Art.VisitMeshes([this](UInstancedStaticMeshComponent* C)
+	{
+		if (Seen.Contains(C) || !C->GetStaticMesh()) return;
+		const FString Path = C->GetStaticMesh()->GetPathName();
+		for (int32 K = 0; K < Tide::Kinds; ++K) if (Path.Contains(FString(TEXT("/")) + Folders[K] + TEXT("/"))) { Dye(*C, Towers[K]); return; }
+		Seen.Add(C);
+	});
+}
+
+UMaterialInterface* FTideMarks::Cut(UMaterialInterface* Paint, int32 Which)
+{
+	const UMaterialInterface* Base = Paint ? Paint->GetBaseMaterial() : nullptr;
+	if (!Base || !Base->GetName().StartsWith(TEXT("M_Merged"))) return Paint;
+	TStrongObjectPtr<UMaterialInstanceDynamic>& Copy = Cuts.FindOrAdd({ Paint, Which });
+	if (Copy.IsValid()) return Copy.Get();
+	const FString Name = TEXT("M_Tide") + Base->GetName().Mid(2);
+	UMaterialInterface* Mine = Cast<UMaterialInterface>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Materials/%s.%s"), *Name, *Name)).TryLoad());
+	if (!Mine) return Paint;
+	// It keeps its name, because lamps are found by it.
+	UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Mine, Owner.Get(), MakeUniqueObjectName(Owner.Get(), UMaterialInstanceDynamic::StaticClass(), *Paint->GetName()));
+	M->CopyParameterOverrides(Cast<UMaterialInstance>(Paint));
+	const FBig& B = BigOf(Which);
+	M->SetVectorParameterValue("Only", FLinearColor(B.From, B.To, B.Over, 0.f));
+	Copy.Reset(M);
+	return M;
+}
+
+void FTideMarks::Dye(ATowerActor& MergedTower, int32 Which)
+{
+	MergedTower.ForEachComponent<UMeshComponent>(false, [this, Which](UMeshComponent* C)
+	{
+		if (Seen.Contains(C)) return;
+		for (int32 i = 0; i < C->GetNumMaterials(); ++i) if (UMaterialInterface* Was = C->GetMaterial(i)) if (UMaterialInterface* Now = Cut(Was, Which); Now != Was) C->SetMaterial(i, Now);
+	});
+	MergedTower.ForEachComponent<UMeshComponent>(false, [this, Which](UMeshComponent* C) { Dye(*C, Merged[FMath::Clamp(Which, 0, Tide::Merges - 1)]); });
+}
+
+void FTideMarks::Tuning(FTunePage& P)
+{
+	P.Number(TEXT("Towers in their own color"), TEXT("%"), "TideDye", 5, 0, 100, 0, [] { return double(Strong) * 100.; }, [](double V) { Strong = float(V / 100.); }).Starts(74);
+	P.Number(TEXT("Brightness of the towers' paint"), TEXT("%"), "TideDyeBright", 5, 20, 150, 0, [] { return double(Bright) * 100.; }, [](double V) { Bright = float(V / 100.); }).Starts(85);
+	P.Switch(TEXT("Colored stages under the towers"), "TideStages", [] { return bStages; }, [](bool b) { bStages = b; }).Starts(1);
+	P.Switch(TEXT("Merged towers show only their one big thing"), "TideOneThing", [] { return bOneThing; }, [](bool b) { bOneThing = b; }).Starts(1);
+	P.Switch(TEXT("Flags and crowns for upgrades"), "TideCrowns", [] { return bCrowns; }, [](bool b) { bCrowns = b; }).Starts(1);
+}

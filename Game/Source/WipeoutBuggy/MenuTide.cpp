@@ -495,6 +495,7 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("beaten"), 300.f, [Board] { if (auto* D = Board()) for (auto& U : D->Game.Pack) if (U.Boss()) { U.Health = 1; D->Settings.Damage = 9; } }, [Board] { return Board() && Board()->Fallen == Tide::Brenda && Board()->Falling > 0 && Board()->Falling < 1.9f; }, true, true },
 				{ TEXT("lost"), 200.f, Over(false), At(-3.8f), true, true }, { TEXT("flood"), 200.f, [] {}, At(-3.f), true, true }, { TEXT("drained"), 200.f, [] {}, At(-1.4f), true, true }
 			};
+			if (FParse::Param(FCommandLine::Get(), TEXT("TideLost"))) Stops.RemoveAll([](const FStop& S) { return S.Name != TEXT("start") && S.Name != TEXT("lost") && S.Name != TEXT("flood") && S.Name != TEXT("drained"); });
 			if (FParse::Param(FCommandLine::Get(), TEXT("TideBoss"))) Stops.RemoveAll([](const FStop& S) { return S.Name != TEXT("start") && S.Name != TEXT("crew") && S.Name != TEXT("boss") && S.Name != TEXT("beaten"); });
 			return;
 		}

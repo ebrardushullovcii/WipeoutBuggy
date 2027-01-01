@@ -229,7 +229,7 @@ bool FTideBoard::Resume()
 	if (Count.Num() == 12)
 	{
 		const auto L = [&Count](int I) { return FCString::Atoi(*Count[I]); };
-		Game.Book = { L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),unsigned(FCString::Strtoui64(*Count[10],nullptr,10)),float(L(11)) };
+		Game.Book = { L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),unsigned(FCString::Atoi64(*Count[10])),float(L(11)) };
 	}
 	Game.Deal(); // left while choosing
 	return true;
@@ -345,7 +345,7 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 		{ TEXT("whirlpool_gulp"), 3, .35f }, { TEXT("ramp_kick"), 6, .35f }, { TEXT("lighthouse_burn"), 6, .3f }, { TEXT("lifeguard_whistle"), 6, .25f }, { TEXT("max_talks"), 1, 0 }, { TEXT("ouch_step"), 8, .25f },
 		{ TEXT("sublet_pinch"), 5, .4f }, { TEXT("topps_hits"), 7, .35f }, { TEXT("norbert_points"), 5, .35f }, { TEXT("clam_pays"), 3, 0 }, { TEXT("ramp_coconut"), 3, .2f } };
 	if ((BowledFor -= Seconds) <= 0 && Bowled) { if (Bowled >= 5) { Tell(FString::Printf(TEXT("%s%d in one go!"),Bowled >= 12 ? TEXT("Strike!   ") : TEXT(""),Bowled)); Play(M,TEXT("strike_sign"),4,.6f*Loud); } Bowled = 0; }
-	static const FClip Pops[Tide::Riders] = { { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("small_wipeout"), 7, .3f }, { TEXT("breaker_wipeout"), 5, .4f }, { TEXT("kite_fall"), 5, .35f }, { TEXT("rubber_pop"), 4, .4f }, { TEXT("leader_beaten"), 4, .4f }, { TEXT("worrier_down"), 2, .35f }, { TEXT("carrier_burst"), 4, .4f }, { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("tough_off"), 4, .4f }, { TEXT("sneak_caught"), 4, .35f }, { TEXT("twins_one_down"), 3, .35f }, { TEXT("balloon_pops"), 8, .4f }, { TEXT("tire_falls"), 3, .4f }, { TEXT("lullaby_bonk"), 3, .4f }, { TEXT("builder_cries"), 3, .35f }, { TEXT("melon_down"), 3, .4f }, { TEXT("comber_bursts"), 3, .4f }, { TEXT("chain_torn"), 5, .35f }, { TEXT("castle_lost"), 2, .3f }, { TEXT("egg_hatches"), 6, .3f }, { TEXT("van_breakdown"), 1, .8f }, { TEXT("kite_captain_beaten"), 1, .8f }, { TEXT("shark_rider_beaten"), 1, .8f }, { TEXT("tiny_wipeout"), 1, .8f }, { TEXT("thermidor_beaten"), 1, .8f }, { TEXT("brenda_beaten"), 1, .8f }, { TEXT("baggage_beaten"), 1, .8f }, { TEXT("klaus_beaten"), 1, .8f }, { TEXT("gouda_beaten"), 1, .8f }, { TEXT("king_wipeout"), 1, .8f } };
+	static const FClip Pops[Tide::Riders] = { { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("small_wipeout"), 7, .3f }, { TEXT("breaker_wipeout"), 5, .4f }, { TEXT("kite_fall"), 5, .35f }, { TEXT("rubber_pop"), 4, .4f }, { TEXT("leader_beaten"), 4, .4f }, { TEXT("worrier_down"), 2, .35f }, { TEXT("carrier_burst"), 4, .4f }, { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("tough_off"), 4, .4f }, { TEXT("sneak_caught"), 4, .35f }, { TEXT("twins_one_down"), 3, .35f }, { TEXT("balloon_pops"), 8, .4f }, { TEXT("tire_falls"), 3, .4f }, { TEXT("lullaby_bonk"), 3, .4f }, { TEXT("builder_cries"), 3, .35f }, { TEXT("melon_down"), 3, .4f }, { TEXT("comber_bursts"), 3, .4f }, { TEXT("chain_torn"), 5, .35f }, { TEXT("breaker_wipeout"), 5, .4f }, { TEXT("surfer_wipeout"), 10, .3f }, { TEXT("castle_lost"), 2, .3f }, { TEXT("egg_hatches"), 6, .3f }, { TEXT("van_breakdown"), 1, .8f }, { TEXT("kite_captain_beaten"), 1, .8f }, { TEXT("shark_rider_beaten"), 1, .8f }, { TEXT("tiny_wipeout"), 1, .8f }, { TEXT("thermidor_beaten"), 1, .8f }, { TEXT("brenda_beaten"), 1, .8f }, { TEXT("baggage_beaten"), 1, .8f }, { TEXT("klaus_beaten"), 1, .8f }, { TEXT("gouda_beaten"), 1, .8f }, { TEXT("king_wipeout"), 1, .8f } };
 	static const FClip Tricks[Tide::Merges] = { { TEXT("slushie_attack"), 2, .45f }, { TEXT("carwash_attack"), 2, .45f }, { TEXT("eel_spin"), 2, .45f }, { TEXT("dunk_attack"), 2, .45f }, { TEXT("globe_attack"), 2, .45f }, { TEXT("frankenfridge_attack"), 2, .45f }, { TEXT("samples_attack"), 2, .45f }, { TEXT("hairday_attack"), 2, .45f }, { TEXT("walter_slaps"), 3, .45f }, { TEXT("zapper_attack"), 2, .45f }, { TEXT("flume_ride"), 2, .45f }, { TEXT("speedtrap_attack"), 2, .45f }, { TEXT("flow_attack"), 2, .45f }, { TEXT("coach_attack"), 3, .45f } };
 	// Whatever began in this very picture still has nearly all of its life.
 	for (const Tide::Effect& E : Game.Effects)
@@ -708,6 +708,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	Percent(TEXT("Tower damage"),"TideDamage",Settings.Damage);
 	Percent(TEXT("How much the special squares give"),"TideSquares",Settings.Squares);
 	Percent(TEXT("How hard the driver's car hits"),"TideRam",Settings.Ram);
+	Percent(TEXT("How often bosses do their moves"),"TideBoldness",Settings.Boldness);
 	Percent(TEXT("How much the crates from the sky hold"),"TideParcels",Settings.Parcels);
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,60,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);
