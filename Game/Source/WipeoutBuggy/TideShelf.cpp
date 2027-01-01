@@ -196,6 +196,11 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 			F.Text(UTF8_TO_TCHAR(S.Answer),{Mid,At.Y+52*Size},EFont::ExtraBold,24*Size,Cream,EAlign::Center);
 			return;
 		}
+		if (Game.Gnome.Time > Tide::Angler::LetsGo)
+		{
+			P.Faded(FMath::Min(1.f,(Tide::Angler::Over-Game.Gnome.Time)*3)).Text(TEXT("Too small."),{Mid,Floor-190*Size},EFont::Black,80*Size,Mustard,EAlign::Center,9);
+			return;
+		}
 		for (const auto& E : Game.Effects) if (E.What == Tide::Cue::Broke)
 		{
 			const float In = FMath::Min(1.f,(E.Total-E.Life)*6);

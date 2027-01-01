@@ -126,7 +126,8 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	if (Page == 2) for (int I = 0; I < Tide::Heroes; ++I) Kinds.Add(Tide::Kinds+I);
 	else for (const int K : Tide::Arrives) if (Open(K)) Kinds.Add(K);
 	const bool bMore = Page != 2 && Kinds.Num() < Tide::Kinds, bHeroes = Page == 2 || Kinds.Num() > 4;
-	const int Cells = Kinds.Num()+(bMore ? 1 : 0)+(bHeroes ? 1 : 0), Lines = (M.W-40)/Cells < 92 ? 2 : 1, Across = FMath::DivideAndRoundUp(Cells,Lines);
+	const bool bGnome = bGnorman && Page != 2;
+	const int Cells = Kinds.Num()+(bGnome ? 1 : 0)+(bMore ? 1 : 0)+(bHeroes ? 1 : 0), Lines = (M.W-40)/Cells < 92 ? 2 : 1, Across = FMath::DivideAndRoundUp(Cells,Lines);
 	// Most islands know all towers, and then they stand side by side in one row: picture, name and price below each other.
 	const float Gap = 7, High = 120, Wide = FMath::Min(250.f,(M.W-40+Gap)/Across-Gap), Left = (M.W-Across*(Wide+Gap)+Gap)*.5f;
 	const auto Cell = [&](int I) { return FVector2f(Left+I%Across*(Wide+Gap),1070-(Lines-I/Across)*(High+7)); };
@@ -147,7 +148,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		const float Pic = bSlim ? Wide-34 : Wide*.36f;
 		P.Standing(bHero ? FString(UTF8_TO_TCHAR(Tide::Cast[Type-Tide::Kinds].Art)) : Art(Type),At+FVector2f(bSlim ? 17 : 5,bSlim ? -12 : 2),{Pic,bSlim ? 84.f : 110.f},bAllowed ? FLinearColor::White : FLinearColor(.25f,.27f,.33f));
 		const float X = bSlim ? 9 : Pic+9, Room = bSlim ? Wide-18 : Wide-X-14;
-		Fitted(P,Called(Type),At+FVector2f(bSlim ? Wide*.5f : X,bSlim ? 69 : 15),Room*.96f,EFont::Sign,bSlim ? 18 : 22,C,bSlim ? EAlign::Center : EAlign::Left);
+		Fitted(P,Called(Type),At+FVector2f(bSlim ? Wide*.5f : X,bSlim ? 67 : 15),Room*.96f,bSlim ? EFont::ExtraBold : EFont::Sign,bSlim ? 20 : 22,C,bSlim ? EAlign::Center : EAlign::Left);
 		const FString Cost = !bKnown ? FString::Printf(TEXT("Win %d more"),Type-Tide::Kinds-2-Wins()) : bHero ? FString(bHere ? TEXT("Drives today") : Game.Wave ? TEXT("Next game") : TEXT("Free")) : !bAllowed ? FString(TEXT("Day off")) :
 			Can || Game.Crowded() ? FString::Printf(TEXT("%d XP"),Price(Type)) : FString::Printf(TEXT("%d more"),Price(Type)-Game.Coins-Game.Credit());
 		P.Fill(At+FVector2f(X,bSlim ? 91 : 45),{Room,bSlim ? 23.f : 29.f},Can ? Mustard : Ink,7);
@@ -160,6 +161,28 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		M.Add(Id,At,Size,[this,&M,Type] { Pick(Type); if (Type == Fresh) FreshFor = 0; Grabbed = M.MouseAt; },true);
 	}
 	int Next = Kinds.Num();
+	if (bGnome)
+	{
+		const FVector2f At = Cell(Next++);
+		const bool bSits = Game.Gnome.Is == Tide::Angler::Sitting, bHand = Game.Gnome.Is == Tide::Angler::InHand;
+		if (M.On("TideGnorman")) P.FocusRing(At,Size);
+		P.Plate(bHand ? EPlate::Mustard : bSits ? EPlate::Off : EPlate::Navy,At,Size);
+		const float Pic = bSlim ? Wide-34 : Wide*.36f, X = bSlim ? 9 : Pic+9, Room = bSlim ? Wide-18 : Wide-X-14;
+		P.Standing(TEXT("tower-gnorman"),At+FVector2f(bSlim ? 17 : 5,bSlim ? -12 : 2),{Pic,bSlim ? 84.f : 110.f});
+		Fitted(P,TEXT("Gnorman"),At+FVector2f(bSlim ? Wide*.5f : X,bSlim ? 69 : 15),Room*.96f,EFont::Sign,bSlim ? 18 : 22,bHand ? Ink : Cream,bSlim ? EAlign::Center : EAlign::Left);
+		P.Fill(At+FVector2f(X,bSlim ? 91 : 45),{Room,bSlim ? 23.f : 29.f},bSits ? Ink : Mustard,7);
+		Fitted(P,Game.Gnome.Time >= 0 ? TEXT("Busy") : bSits ? Game.Wave+1 < Game.Gnome.Again ? TEXT("Resting") : TEXT("Sits there") : TEXT("Free"),At+FVector2f(X+Room*.5f,bSlim ? 90 : 46),Room-10,EFont::Black,bSlim ? 19 : 21,bSits ? Cream : Ink);
+		M.Add("TideGnorman",At,Size,[this,&M]
+		{
+			Tool = Selected = -1; bMerge = false; M.Sound(TEXT("ui_click"),3);
+			if (Game.Gnome.Is == Tide::Angler::Sitting) { Tell(TEXT("He only sits down once in a game")); return; }
+			const bool bPut = Game.Gnome.Is == Tide::Angler::InHand;
+			Game.Gnome = Tide::Angler();
+			if (bPut) return;
+			Game.Gnome.Is = Tide::Angler::InHand; Game.Gnome.Pos = Cursor;
+			Tell(TEXT("Put him beside the path. He does nothing at all"));
+		},true);
+	}
 	if (bMore)
 	{
 		const FVector2f At = Cell(Next++);

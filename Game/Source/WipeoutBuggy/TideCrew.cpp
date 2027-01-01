@@ -490,8 +490,9 @@ void ATideCrew::SetRiders(float Dt)
 		R.Rested = FMath::Max(R.Rested - Dt, 0.f);
 		if (bHitsShow && !R.bNew && U.Health < R.Health - U.Max * .004f && R.Rested <= 0.f)
 		{
+			// Somebody is always hitting a boss, and white all over they have no face.
 			const float Much = FMath::Clamp((R.Health - U.Health) / FMath::Max(U.Max, 1.f) * 3.f, .35f, 1.f);
-			S.Flash = FMath::Max(S.Flash, Much * (U.Boss() ? .35f : .6f)); // somebody is always hitting a boss, and white all over they have no face R.Hit = FMath::Max(R.Hit, U.Boss() ? Much * .3f : Much);
+			S.Flash = FMath::Max(S.Flash, Much * (U.Boss() ? .35f : .6f)); R.Hit = FMath::Max(R.Hit, U.Boss() ? Much * .3f : Much);
 			R.Rested = U.Boss() ? .3f : .16f; // or whoever stands in a jet of water is white all the time
 			if (Much > .6f && !U.Boss()) AFxStrips::Play(this, FStrip("Spark_Burst", S.Pos + FVector(0, 0, 90.f * S.Size), 1.1f, "Gold"));
 			R.Health = U.Health;
@@ -538,6 +539,8 @@ void ATideCrew::SetRiders(float Dt)
 		// The road is wider than the match uses. Only the picture spreads them out, always the same way for the same surfer.
 		const FVector Aside = FVector(-Way.Y, Way.X, 0).GetSafeNormal2D() * (U.Boss() ? 0.f : (float(U.Id * 7 % 11) / 5.f - 1.f) * Spread * Unit * FMath::Clamp((Road.Length - U.Along) / 90.f, 0.f, 1.f));
 		S.Pos = At(U.Pos) + Aside + FVector(0, 0, S.Lift + R.Hop);
+		S.Tilt = 0.f;
+		if (U.bHooked) Hang(U, S);
 		if (U.Rides > 0.f)
 		{
 			// On the roof, one behind the other.
@@ -806,6 +809,11 @@ void ATideCrew::ShowCues(float Dt)
 		case Tide::Cue::Freed:
 			Fx.Burst(At(E.To) + TideUp * 400., 34, 2.6f, FLinearColor(.34f, .11f, .035f), FLinearColor(.9f, .5f, .08f));
 			Fx.Confetti(At(E.To) + TideUp * 900., 26);
+			break;
+		case Tide::Cue::Hook: Round->Noise("GnormanTooSmall", At(E.From) + TideUp * 100.); break;
+		case Tide::Cue::Splash:
+			Fx.Splash(At(E.To) + TideUp * 60., 6.f); Fx.Foam(At(E.To) + TideUp * 60., 4.f);
+			Rumble = FMath::Max(Rumble, .6f);
 			break;
 		case Tide::Cue::Board:
 			AFxStrips::Play(this, FStrip("Spark_Burst", At(E.To) + TideUp * 300., 1.6f, "Red"));
@@ -1150,8 +1158,9 @@ void ATideCrew::DrawStates(float Dt)
 {
 	AFxField& Fx = *Round->Effects;
 	States.SetNum(int32(Match->Pack.size()) * 2);
-	if (!bSigns) { bSigns = true; Signs.Setup(this, TEXT("props.json"), true); Signs.Need("IceBlock"); Signs.Need("DizzyRing"); }
+	if (!bSigns) { bSigns = true; Signs.Setup(this, TEXT("props.json"), true); Signs.Need("IceBlock"); Signs.Need("DizzyRing"); Signs.Need("Find_Gnorman"); }
 	Signs.Begin();
+	DrawGnome();
 	int32 Nth = 0;
 	const float Now = float(Clock);
 	for (const Tide::Unit& U : Match->Pack)
@@ -1188,6 +1197,67 @@ void ATideCrew::DrawStates(float Dt)
 	Signs.End();
 	for (const Tide::Structure& S : Match->Towers) if (S.Star >= 0 && S.Asleep > 0.f)
 		for (int32 i = 0; i < 5; ++i) { const float A = Now * 4.f + i * 1.2566f; Fx.Star(At(S.Pos) + FVector(FMath::Cos(A) * 300.f, FMath::Sin(A) * 300.f, 620.f), Now * 300.f, 2.6f, false); }
+}
+
+FTransform ATideCrew::GnomePlace() const
+{
+	const Tide::Angler& G = Match->Gnome;
+	float Yaw = 90.f;
+	if (G.Time >= 0.f) for (const Tide::Unit& U : Match->Pack) if (U.Id == G.Fish)
+	{
+		const FVector To = At(U.Pos) - At(G.Pos);
+		const float Want = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
+		Yaw += FMath::FindDeltaAngleDegrees(Yaw, Want) * FMath::SmoothStep(1.25f, 1.8f, G.Time) * (1.f - FMath::SmoothStep(Tide::Angler::Lands, Tide::Angler::Over, G.Time));
+	}
+	return FTransform(FPropArt::Facing(Yaw), At(G.Pos), FVector(G.Is == Tide::Angler::Hiding ? GnomeHides : GnomeSize));
+}
+
+float ATideCrew::GnomeMove(float Time)
+{
+	using A = Tide::Angler;
+	constexpr float Out = 2.37f, Up = 11.47f;
+	if (Time < Out) return Time;
+	if (Time < A::Pulls) return Out;
+	// While they hang there he looks at them, and the rod sways a little.
+	if (Time < A::LetsGo) return Up + .03f * FMath::Sin(Time * 3.f);
+	return FMath::GetMappedRangeValueClamped(FVector2f(A::LetsGo, A::Over), FVector2f(Up, A::Over), Time);
+}
+
+void ATideCrew::Hang(const Tide::Unit& U, FSurfer& S) const
+{
+	const float Time = Match->Gnome.Time;
+	const bool bVan = U.Type == Tide::Van;
+	const FTransform Me = GnomePlace();
+	const auto Hook = [&](float T) { return (Signs.Spot("Find_Gnorman", "Line", "TooSmall", GnomeMove(T)) * Me).GetLocation() - FVector(0, 0, bVan ? 640.f * BossSize + 200.f : 200.f); };
+	const float Upside = bVan ? 90.f : 180.f;
+	if (Time < Tide::Angler::LetsGo)
+	{
+		const float A = FMath::SmoothStep(Tide::Angler::Pulls, Tide::Angler::Hangs, Time);
+		S.Pos = FMath::Lerp(S.Pos, Hook(FMath::Max(Time, Tide::Angler::Hangs)), A); S.Tilt = Upside * A;
+		return;
+	}
+	const float A = FMath::Clamp((Time - Tide::Angler::LetsGo) / (Tide::Angler::Lands - Tide::Angler::LetsGo), 0.f, 1.f);
+	S.Pos = FMath::Lerp(Hook(Tide::Angler::LetsGo), At(Match->Roads[size_t(U.Way)].At(1.f)), A) + FVector(0, 0, 4500.f * FMath::Sin(A * PI));
+	S.Tilt = Upside + 720.f * A;
+}
+
+void ATideCrew::DrawGnome()
+{
+	using A = Tide::Angler;
+	const A& G = Match->Gnome;
+	if (G.Is == A::Nowhere || (G.Is == A::InHand && (G.Pos.X < 64.f || G.Pos.X >= 1430.f || G.Pos.Y <= 116.f || G.Pos.Y >= 969.f))) return;
+	const FTransform Me = GnomePlace();
+	if (G.Time < 0.f) { Signs.Put("Find_Gnorman", Me, "Idle", float(Clock)); return; }
+	Signs.Put("Find_Gnorman", Me, "TooSmall", GnomeMove(G.Time));
+	constexpr float Throws = 2.4f;
+	if (G.Time < Throws || G.Time > A::LetsGo) return;
+	FRiderShown* R = Riders.Find(G.Fish);
+	const FSurfer* S = R ? SurferOf(*R) : nullptr;
+	if (!S) return;
+	// The line of the move ends somewhere ahead. This one goes to the boss, wherever they are.
+	const FVector Rod = (Signs.Spot("Find_Gnorman", "Line", "TooSmall", GnomeMove(G.Time)) * Me).GetLocation();
+	const FVector End = S->Pos + (G.Time < A::Pulls ? TideUp * (90. * S->Size) : FVector::ZeroVector);
+	Round->Effects->Beam(Rod, FMath::Lerp(Rod, End, FMath::Clamp((G.Time - Throws) / (A::Hooks - Throws), 0.f, 1.f)), 16.f, FLinearColor(.9f, .95f, 1.f), .5f);
 }
 
 /** Sandcastles full of nippers, and the eggs Brenda leaves behind. For the match they're surfers who never move. */
@@ -1364,6 +1434,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Surfers in a crowd, compared to one alone"), TEXT("%"), "TideCrowdSize", 5, 20, 100, 0, [] { return double(CrowdSize) * 100.; }, [](double V) { CrowdSize = float(V / 100.); }).Starts(60);
 	P.Number(TEXT("Kite flyers, compared to the others"), TEXT("%"), "TideKiteSize", 5, 10, 100, 0, [] { return double(KiteSize) * 100.; }, [](double V) { KiteSize = float(V / 100.); }).Starts(45);
 	P.Number(TEXT("Surfers spread to each side of the road"), TEXT("m"), "TideSpread", .1, 0, 4, 1, [] { return double(Spread) * .12; }, [](double V) { Spread = float(V / .12); }).Starts(1.2);
+	P.Number(TEXT("Gnorman, times his real size"), TEXT("x"), "TideGnomeSize", .1, .5, 15, 1, [] { return double(GnomeSize); }, [](double V) { GnomeSize = float(V); }).Starts(8);
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 5, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.5);
 	P.Number(TEXT("Merged towers, times the size of the others"), TEXT("x"), "TideMergedSize", .05, .5, 2.5, 2, [] { return double(MergedSize); }, [](double V) { MergedSize = float(V); }).Starts(.95);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);

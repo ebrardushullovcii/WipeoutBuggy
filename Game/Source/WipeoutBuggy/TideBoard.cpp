@@ -83,6 +83,7 @@ FTideBoard::FTideBoard()
 	if (Data->TryGetNumberField(TEXT("Met"),Known)) Met = uint32(FMath::Clamp(Known,0.,4294967295.));
 	int32 Some = 0;
 	Data->TryGetBoolField(TEXT("Drove"),bDrove);
+	Data->TryGetBoolField(TEXT("Gnorman"),bGnorman);
 	if (Data->TryGetNumberField(TEXT("Driver"),Some)) Driver = FMath::Clamp(Some,0,Tide::Heroes-1);
 	if (Data->TryGetNumberField(TEXT("DayLast"),Some)) LastDay = Some;
 	if (Data->TryGetNumberField(TEXT("DayRow"),Some)) Streak = FMath::Max(Some,0);
@@ -133,6 +134,7 @@ void FTideBoard::Write()
 	for (int I = 0; I < Tide::Maps; ++I) if (JobsDone[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("jobs")),double(JobsDone[I]));
 	Data->SetNumberField(TEXT("Driver"),Driver);
 	Data->SetBoolField(TEXT("Drove"),bDrove);
+	if (bGnorman) Data->SetBoolField(TEXT("Gnorman"),true);
 	if (DaysWon) { Data->SetNumberField(TEXT("DayLast"),LastDay); Data->SetNumberField(TEXT("DayRow"),Streak); Data->SetNumberField(TEXT("DayLongest"),Longest); Data->SetNumberField(TEXT("DayWins"),DaysWon); }
 	for (int I = 0; I < Tide::Maps; ++I) if (Medals[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("medals")),double(Medals[I]));
 	for (int I = 0; I < Tide::Maps; ++I)
@@ -152,7 +154,8 @@ void FTideBoard::Keep()
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1]);
 	// Last the day it belongs to, the souvenirs and whether the life ring is gone.
-	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0,int(Game.Taken));
+	const bool bSits = Game.Gnome.Is == Tide::Angler::Sitting;
+	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0,int(Game.Taken),bSits ? int(Game.Gnome.Pos.X) : -1,int(Game.Gnome.Pos.Y),Game.Gnome.Again);
 	// And what the jobs count.
 	const Tide::Ledger& L = Game.Book;
 	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%u,%d"),L.Leaked,L.Most,L.Seas,L.Tallest,L.Rammed,L.Toppled,L.Crates,L.Merged,L.Richest,L.Bosses,L.Used,int(L.Clock));
@@ -189,7 +192,7 @@ bool FTideBoard::Resume()
 	Bits.Last().ParseIntoArray(Count,TEXT(","));
 	if (Count.Num() == 12) Bits.Pop();
 	Bits.Last().ParseIntoArray(Extra,TEXT(","));
-	const bool bExtra = Extra.Num() == 5;
+	const bool bExtra = Extra.Num() == 8;
 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
 	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
 	bHelped = bExtra && FCString::Atoi(*Extra[3]) != 0;
@@ -224,6 +227,7 @@ bool FTideBoard::Resume()
 		if (Of.Num() > 19) { T.Goal[0] = Step(K(18)); T.Goal[1] = Step(K(19)); }
 		T.Prefer = Tide::Aim(FMath::Clamp(K(10),0,3)); T.Kills = K(11); T.Dealt = float(K(12));
 	}
+	if (bExtra && FCString::Atoi(*Extra[5]) >= 0 && Game.Seat({ float(FCString::Atoi(*Extra[5])), float(FCString::Atoi(*Extra[6])) })) Game.Gnome.Again = FCString::Atoi(*Extra[7]);
 	Game.Wave = FMath::Max(N(2),0); Game.Life = FMath::Clamp(N(3),1,Game.Full); Game.Coins = N(4); Game.Popped = N(5); Game.Charge = N(6); Game.Endless = N(7) != 0;
 	Game.Effects.clear();
 	if (Count.Num() == 12)
@@ -395,6 +399,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	bUnpacked = false; bJobs = false; NewJobs = 0; JobFor = 0; ShellsBefore = ShellsEarned();
 	Guest = Fallen = -1; Newcomer = Greeted = 0; Entering = Falling = 0;
 	Game.Begin(Which,Difficulty,Rule,Seed);
+	Hide();
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
 	Lost.Reset(); bHelped = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
@@ -501,7 +506,8 @@ void FTideBoard::PointAt(SMenuScreens& M)
 {
 	bStick = false;
 	Cursor = Eye ? Eye->Under(M.MouseAt) : Tide::Point{ M.MouseAt.X - (M.W-1920)*.5f, M.MouseAt.Y };
-	if (!Eye || Tool >= 0) return;
+	if (Game.Gnome.Is == Tide::Angler::InHand) Game.Gnome.Pos = Cursor;
+	if (!Eye || Tool >= 0 || Game.Gnome.Is == Tide::Angler::InHand) return;
 	// Real towers are tall, and a mouse on one's head points at the ground far behind it. So the whole tower counts, and the one in front wins.
 	// Where several overlap, another click takes the next one behind it, and after the last the one in front again.
 	constexpr float Head = 1500.f, Reach = 34.f;
@@ -536,6 +542,7 @@ void FTideBoard::Shift(FVector2f By)
 
 void FTideBoard::Pick(int Type)
 {
+	if (Game.Gnome.Is == Tide::Angler::InHand) Game.Gnome = Tide::Angler();
 	if (Type >= Tide::Kinds)
 	{
 		if (!Known(Type-Tide::Kinds)) { Tell(TEXT("Win on another island first")); return; }
@@ -558,9 +565,33 @@ void FTideBoard::Pick(int Type)
 	bMerge = false; Selected = -1;
 }
 
+void FTideBoard::Hide()
+{
+	if (bGnorman || Game.Map != Tide::Angler::Nest) return;
+	const Tide::Point Corner = Game.Nook();
+	Game.Gnome = Tide::Angler(); Game.Gnome.Is = Tide::Angler::Hiding; Game.Gnome.Pos = Corner;
+}
+
+void FTideBoard::Meet(SMenuScreens& M)
+{
+	bGnorman = true; Write();
+	Game.Gnome = Tide::Angler();
+	Tell(TEXT("You found Gnorman! He sits with your towers now"));
+	M.Sound(TEXT("unlock_new"));
+}
+
 void FTideBoard::Place(SMenuScreens& M)
 {
 	const int Here = Game.Find(Cursor);
+	if (Game.Gnome.Is == Tide::Angler::Hiding && Tool < 0 && !bMerge && Tide::Distance(Cursor,{ Game.Gnome.Pos.X, Game.Gnome.Pos.Y - 14 }) < 48) { Meet(M); return; }
+	if (Game.Gnome.Is == Tide::Angler::InHand)
+	{
+		const Tide::Match Was = Game;
+		if (!Game.Seat(Cursor)) { Tell(TEXT("Pick open ground beside the path")); return; }
+		Remember(Was); Undone.Last().Gnome = Tide::Angler();
+		Play(M,TEXT("tower_build"),3,.7f); Tell(TEXT("He sits. He does nothing. Nothing whatsoever")); Keep();
+		return;
+	}
 	if (bMerge)
 	{
 		const Tide::Match Was = Game;
@@ -641,6 +672,7 @@ void FTideBoard::Back(SMenuScreens& M)
 	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; return; }
 	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
+	if (Game.Gnome.Is == Tide::Angler::InHand) { Game.Gnome = Tide::Angler(); return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
 	if (Game.Finished() || (!Game.Wave && Bare())) { bSetup = true; M.Spots.Focus("StartTide"); return; }
 	SMenuScreens::FAsk Ask;
@@ -706,6 +738,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 {
 	P.Group = ETuneGroup::Rounds;
 	P.Switch(TEXT("Open every island"), "TideAll", [] { return bAll; }, [](bool V) { bAll = V; }).Starts(0);
+	P.Switch(TEXT("Gnorman is yours"), "TideGnorman", [] { return Live && Live->bGnorman; }, [](bool V) { if (auto* B = Live; B && B->bGnorman != V) { B->bGnorman = V; B->Game.Gnome = Tide::Angler(); if (!B->bSetup) B->Hide(); B->Write(); } });
 	P.Switch(TEXT("Tank never loses life"), "TideSafe", [] { return Settings.Invincible; }, [](bool V) { Settings.Invincible = V; }).Starts(0);
 	const auto Percent = [&P](const TCHAR* Title, FName Id, float& Number)
 	{
@@ -726,13 +759,13 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	Percent(TEXT("Loudness of the music here"),"TideTunes",Tunes);
 	Percent(TEXT("Loudness of the sea around the island"),"TideSurf",Surf);
 	P.Action(TEXT("Go to that wave on the board"),[] { if (auto* B = Live; B && !B->bSetup) { B->Game.Skip(Jump); B->bPaused = false; } });
-	P.Choice(TEXT("Rider to try"),NAME_None,[] { TArray<FString> Names; for (const Tide::Visitor& V : Tide::Visitors) Names.Add(UTF8_TO_TCHAR(V.Name)); return Names; },[] { return Whom; },[](int32 V) { Whom = V; });
+	P.Choice(TEXT("Surfer to try"),NAME_None,[] { TArray<FString> Names; for (const Tide::Visitor& V : Tide::Visitors) Names.Add(UTF8_TO_TCHAR(V.Name)); return Names; },[] { return Whom; },[](int32 V) { Whom = V; });
 	P.Number(TEXT("How many of them"),TEXT(""),NAME_None,1,1,120,0,[] { return double(Crowd); },[](double V) { Crowd = int(V); }).Starts(20);
-	P.Action(TEXT("Send only that rider"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { B->Game.Only(Whom,Crowd); B->bPaused = false; } });
+	P.Action(TEXT("Send only that surfer"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { B->Game.Only(Whom,Crowd); B->bPaused = false; } });
 	P.Action(TEXT("Every ability is ready"),[] { if (auto* B = Live) for (auto& T : B->Game.Towers) T.Ready = T.Again = 0; });
 	P.Action(TEXT("Hero up three levels"),[] { if (auto* B = Live) if (const int H = B->Game.Hired(); H >= 0) B->Game.Towers[H].Level = FMath::Min(B->Game.Towers[H].Level+3,Tide::TopLevel); });
 	P.Action(TEXT("Meet the towers one at a time again"),[] { bAll = false; if (auto* B = Live) { B->Crew = 1; B->Fresh = -1; B->Page = 0; B->Write(); } });
-	P.Action(TEXT("Explain every rider again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
+	P.Action(TEXT("Explain every surfer again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
 	P.Action(TEXT("Drop a crate from the sky"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Drop(); });
 	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = B->Game.SeaAt(); });

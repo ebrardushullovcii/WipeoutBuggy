@@ -63,6 +63,7 @@ namespace Tide
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
 		for (const Pool& W : Islands[Map].Stands) if (Distance(P,W.At) < W.Radius + 30) return Site::Occupied;
 		for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < (T.Merge >= 0 ? 120 : 97)) return Site::Occupied; // a merged one is bigger
+		if (Gnome.Is == Angler::Sitting && Distance(P,Gnome.Pos) < 70) return Site::Occupied;
 		return Site::Clear;
 	}
 	int Match::Square(Point P) const
@@ -80,6 +81,12 @@ namespace Tide
 		// Nobody can stand so close that the square is lost, because two towers need more room than this.
 		const auto& All = Islands[Map].Squares;
 		for (size_t I = 0; I < All.size(); ++I) if (Distance(P,All[I].At) < 60 && Free(int(I))) return All[I].At;
+		// A hair too close to the road or to a neighbour: it slides to the nearest place that works.
+		if (Ground(P) != Site::Clear) for (float R = 5; R < 26; R += 5) for (int A = 0; A < 16; ++A)
+		{
+			const Point Q{ P.X + std::cos(A*.3927f)*R, P.Y + std::sin(A*.3927f)*R };
+			if (Ground(Q) == Site::Clear) return Q;
+		}
 		return P;
 	}
 	int Match::Find(Point P) const
@@ -232,6 +239,7 @@ namespace Tide
 		for (Unit& U : Pack) U.Hit -= Dt;
 		for (auto& T : Towers) if (T.Star >= 0) Drive(T,Dt);
 		Unpack(Dt);
+		Fish(Dt);
 		if (State != Phase::Running) return;
 		WaveAge += Dt;
 		if (!bActed && Stirs(Wave) && Events[Map].At <= 0) Stir(); // before the first one is there

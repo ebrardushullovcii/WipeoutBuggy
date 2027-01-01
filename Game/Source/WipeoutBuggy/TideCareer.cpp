@@ -19,7 +19,7 @@ namespace Tide
 		/* Four Winds */      { { "Specialists", Task::Kinds, 3, 2 }, { "Hands off the wheel", Task::Hands, 0, 2 }, { "No tide today", Task::NoSea, 0, 2 }, { "The perfect storm", Task::Dry, 0, 3 } },
 		/* Surfer king's */   { { "Crown jewels", Task::Merge, 4 }, { "Tip the crown", Task::Topple, 4, 1 }, { "Court of six", Task::Few, 6, 2 }, { "Royal flush", Task::Dry, 0, 2 } }
 	};
-	static const char* const Hard[] = { "", " on Medium or harder", " on Hard or harder", " in a Storm" };
+	static const char* const Hard[] = { "", " on Medium or up", " on Hard or in a Storm", " in a Storm" };
 	static std::string Many(int N, const char* One, const char* More) { return N == 1 ? std::string(One) : std::to_string(N) + " " + More; }
 	std::string Asks(const Job& J)
 	{

@@ -137,6 +137,40 @@ void AMenuTest::FillTideShow()
 		}); };
 		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
 			if (const FString Which = FString::Printf(TEXT("boss%d_%d"), K - Tide::Van, Did); Picked(Which)) Stops.Add({ Which, 1.5f, Boss(K, Did == 0 && K == Tide::Klaus ? 2 : Did), Yes });
+		// Gnorman: hidden in his corner, on his bucket, and with each kind of catch on the line.
+		const auto Gnome = [Board](int Kind, float When) { return TFunction<void()>([Board, Kind, When]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			Tide::Match& G = D->Game;
+			G.Pack.clear(); G.Things.clear(); G.Effects.clear(); G.Gnome = Tide::Angler(); G.Tune.Invincible = true;
+			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; D->bGnorman = Kind >= 0;
+			if (Kind < 0) { G.Gnome.Is = Tide::Angler::Hiding; G.Gnome.Pos = G.Nook(); return; }
+			bool bSits = false;
+			for (float X = G.Road.Length * .6f; X > 300 && !bSits; X -= 20) for (const float Off : { 90.f, -90.f }) if (!bSits) bSits = G.Seat(G.Road.At(X) + G.Road.Side(X) * Off);
+			if (When < 0) return;
+			G.Skip(29); G.Only(Kind, 1); G.Send();
+			const auto Runs = [&G] { return G.Gnome.Time >= 0; };
+			for (int I = 0; I < 4000 && !Runs(); ++I) { for (Tide::Unit& U : G.Pack) U.Health = U.Max = 1.e7f; G.Advance(.1); }
+			while (Runs() && G.Gnome.Time < When) G.Advance(.05);
+		}); };
+		const struct { const TCHAR* Name; int Kind; float When; } Gnomes[] = { { TEXT("gnomehides"), -1, 0 }, { TEXT("gnomesits"), 0, -1 }, { TEXT("gnomecasts"), Tide::Thermidor, 2.8f }, { TEXT("gnomelifts"), Tide::Thermidor, 4.1f }, { TEXT("gnomevan"), Tide::Van, 6.5f }, { TEXT("gnomethrows"), Tide::Thermidor, 10.7f } };
+		for (const auto& X : Gnomes) if (Picked(X.Name)) Stops.Add({ X.Name, 1.f, Gnome(X.Kind, X.When), Yes });
+		// As near as the mouse wheel goes: him, and the lighthouse's pool of light.
+		if (Picked(TEXT("near"))) Stops.Add({ TEXT("near"), 2.5f, [Board, Gnome] { Gnome(Tide::Thermidor, 6.f)(); if (FTideBoard* D = Board()) { D->Wheel = 7; D->WheelAt = { 540, 860 }; } }, Yes });
+		if (Picked(TEXT("light"))) Stops.Add({ TEXT("light"), 2.5f, [Board] { if (FTideBoard* D = Board()) { D->Game.Gnome = Tide::Angler(); D->Wheel = 7; D->WheelAt = { 1150, 860 }; D->Game.Pack.clear(); D->Game.Skip(29); D->Game.Only(Tide::Heavy, 30); D->Game.Send(); for (int I = 0; I < 220; ++I) { for (Tide::Unit& U : D->Game.Pack) U.Health = U.Max = 1.e6f; D->Game.Advance(.1); } } }, Yes });
+		// The way a player gets him: click him, take him from the towers, put him down.
+		if (Picked(TEXT("gnomefind")))
+		{
+			Stops.Add({ TEXT("gnomehid"), 1.f, [Gnome, Board] { Gnome(-1, 0)(); if (FTideBoard* D = Board()) D->Wheel = -40; }, Yes });
+			Stops.Add({ TEXT("gnomefind"), 1.f, [Board, Click] { if (FTideBoard* D = Board()) Click(D->Game.Gnome.Pos.X, D->Game.Gnome.Pos.Y)(); }, [Board] { return Board() && Board()->bGnorman; } });
+			Stops.Add({ TEXT("gnometake"), 1.f, Click(1736, 1010), [Board] { return Board() && Board()->Game.Gnome.Is == Tide::Angler::InHand; } });
+			Stops.Add({ TEXT("gnomeput"), 1.f, [Board, Click] { if (FTideBoard* D = Board()) { const Tide::Match& G = D->Game;
+				// A place with some room around it, since a click is never exact.
+				const auto Clear = [&G](Tide::Point P) { for (const float X : { -12.f, 12.f }) for (const float Y : { -12.f, 12.f }) if (G.Ground({ P.X + X, P.Y + Y }) != Tide::Site::Clear) return false; return true; };
+				for (float X = G.Road.Length * .6f; X > 300; X -= 20) for (const float Off : { 100.f, -100.f }) if (const Tide::Point To = G.Road.At(X) + G.Road.Side(X) * Off; Clear(To)) { Click(To.X, To.Y)(); return; } } }, [Board] { return Board() && Board()->Game.Gnome.Is == Tide::Angler::Sitting; } });
+		}
+		if (Picked(TEXT("gnomebook"))) Stops.Insert({ TEXT("gnomebook"), 1.f, [Board] { if (FTideBoard* D = Board()) { D->bGnorman = true; D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 1; D->Entry = Tide::Kinds; } }, Yes }, Stops.Num());
 		Stops.Add({ TEXT("states"), .7f, [Board]
 		{
 			FTideBoard* D = Board();

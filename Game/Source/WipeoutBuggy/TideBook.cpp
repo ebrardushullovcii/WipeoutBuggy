@@ -30,10 +30,10 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 	for (int I = 0; I < 3; ++I)
 		M.Button(P, FName(*FString::Printf(TEXT("Chapter%d"), I)), I == Chapter ? EPlate::Teal : EPlate::Navy, { X + 60 + I * 300, 126 }, { 288, 66 }, Names[I], 27, [this, I, &M] { Chapter = I; Entry = 0; M.Sound(TEXT("ui_click"), 3); }, nullptr, true);
 	const TArray<int>& All = Folk();
-	const int Many = Chapter == 0 ? All.Num() : Chapter == 1 ? int(Tide::Kinds) : int(Tide::Merges), Row = Chapter == 0 ? 6 : Chapter == 1 ? 4 : 4;
+	const int Many = Chapter == 0 ? All.Num() : Chapter == 1 ? int(Tide::Kinds) + 1 : int(Tide::Merges), Row = Chapter == 0 ? 6 : Chapter == 1 ? 4 : 4;
 	const float Cell = 888.f / Row, Tall = FMath::Min(Cell, 830.f / ((Many + Row - 1) / Row));
-	const auto Knows = [&](int I) { return bAll || (Chapter == 0 ? Toll[All[I]] > 0 || (Met >> All[I] & 1) : Chapter == 1 ? Open(I) : (Glued >> I & 1) != 0); };
-	const auto Picture = [&](int I) { return Chapter == 0 ? RiderArt(All[I]) : Chapter == 1 ? Art(I, 3) : Art(0, 0, 0, I); };
+	const auto Knows = [&](int I) { return bAll || (Chapter == 0 ? Toll[All[I]] > 0 || (Met >> All[I] & 1) : Chapter == 1 ? (I == Tide::Kinds ? bGnorman : Open(I)) : (Glued >> I & 1) != 0); };
+	const auto Picture = [&](int I) { return Chapter == 0 ? RiderArt(All[I]) : Chapter == 1 ? (I == Tide::Kinds ? FString(TEXT("tower-gnorman")) : Art(I, 3)) : Art(0, 0, 0, I); };
 	int Found = 0;
 	for (int I = 0; I < Many; ++I)
 	{
@@ -56,7 +56,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 	if (!Knows(Entry))
 	{
 		P.Standing(Picture(Entry), { Mid - 150, At.Y + 120 }, { 300, 300 }, FLinearColor(.04f, .07f, .12f));
-		P.Text(Chapter == 0 ? TEXT("Hasn't come to your islands yet") : Chapter == 1 ? TEXT("You'll meet this one soon") : TEXT("You haven't built this one yet"), { Mid, At.Y + 470 }, EFont::Sign, 38, Mustard, EAlign::Center);
+		P.Text(Chapter == 0 ? TEXT("Hasn't come to your islands yet") : Chapter == 1 ? Entry == Tide::Kinds ? TEXT("Somebody hides on one of the islands") : TEXT("You'll meet this one soon") : TEXT("You haven't built this one yet"), { Mid, At.Y + 470 }, EFont::Sign, 38, Mustard, EAlign::Center);
 		if (Chapter == 2) P.Text(FString::Printf(TEXT("Put a %s beside a %s"), *FString(UTF8_TO_TCHAR(Tide::Kits[Tide::Recipes[Entry].A].Name)), *FString(UTF8_TO_TCHAR(Tide::Kits[Tide::Recipes[Entry].B].Name))), { Mid, At.Y + 530 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
 		return;
 	}
@@ -79,6 +79,14 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 		P.Text(Listed(V.Weak), { Left + 230, At.Y + 620 }, EFont::Bold, 31, Cream);
 		P.Text(TEXT("Shrugs off"), { Left, At.Y + 672 }, EFont::ExtraBold, 29, Hex(0xFF8A70));
 		P.Text(Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armour stops small hits") : TEXT("")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
+		return;
+	}
+	if (Chapter == 1 && Entry == Tide::Kinds)
+	{
+		P.Standing(TEXT("tower-gnorman"), { Mid - 190, At.Y + 24 }, { 380, 380 });
+		Fitted(P, TEXT("Gnorman"), { Mid, At.Y + 416 }, 800, EFont::Sign, 54, Mustard);
+		P.Wrapped(TEXT("Fishes in a bucket and does nothing at all. Nothing whatsoever."), { Left, At.Y + 494 }, Size.X - 68, EFont::Bold, 35, Cream, 1.15f, EAlign::Center);
+		P.Wrapped(TEXT("Unless a boss walks past. Those are too small, so he throws them back into the sea: the whole way once more, with a third less health. Then he needs three waves of rest. He's free, and sits down once in a game."), { Left, At.Y + 594 }, Size.X - 68, EFont::Bold, 29, Foam, 1.15f, EAlign::Center);
 		return;
 	}
 	if (Chapter == 1)

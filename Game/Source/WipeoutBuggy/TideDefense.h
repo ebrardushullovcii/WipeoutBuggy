@@ -185,6 +185,8 @@ namespace Tide
 		unsigned Id = 0, Pair = 0, Burner = 0;
 		float Armour = 0, SlowBy = 0, Burn = 0, Weak = 0, WeakBy = 0, Shown = 0, Low = 0, Tired = 0, Spur = 1, Tilt = 0;
 		// Down is a twin waiting for the other, Under a dive, Soft a moment in which everything hurts more, Side a borrowed shirt.
+		/** On Gnorman's hook: goes nowhere and does nothing. */
+		bool bHooked = false;
 		float Down = 0, Under = 0, Soft = 0, Side = 0, SideHit = 0, Beat = 0, Lost = 0;
 		int Stage = 0, Ring = 0, Purse = 0, Throws = 0;
 		/** Seconds until the hero's car can hit this one again. */
@@ -228,7 +230,7 @@ namespace Tide
 	/** A crate that falls from the sky. The driver opens it by driving there. */
 	enum class Treat { Coins, Hurry, Sea, Count };
 	struct Parcel { Point Pos; Treat What; float Age = 0, Left = 45; bool Landed() const { return Age >= .95f; } };
-	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board };
+	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board, Hook, Splash };
 	/** A hero's car: pixels a second at full speed, and how far from its middle it hits people. */
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
@@ -236,6 +238,20 @@ namespace Tide
 	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; };
 	/** What happened in this game so far, for the jobs and the last page. */
 	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; };
+	/** Gnorman the garden gnome sits there and does nothing at all, until a boss walks past. Then he throws them back into the sea. He hides on one island, and belongs to whoever finds him. */
+	struct Angler
+	{
+		enum { Nowhere, Hiding, InHand, Sitting };
+		/** His one big moment, in seconds. They are the times of his move. */
+		static constexpr float Hooks = 3.2f, Pulls = 3.9f, Hangs = 4.25f, LetsGo = 10.42f, Lands = 11.15f, Over = 12.4f, Reach = 190, Share = .33f;
+		/** The island he hides on, and how many waves he needs until he is in the mood again. */
+		static constexpr int Nest = 2, Rest = 3;
+		int Is = Nowhere;
+		Point Pos;
+		unsigned Fish = 0;
+		float Time = -1;
+		int Again = 0;
+	};
 	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
 	{
@@ -331,6 +347,11 @@ namespace Tide
 		bool Drop();
 		/** Whether the car may be there: on land, and in nothing. */
 		bool Rolls(Point P) const;
+		Angler Gnome;
+		/** Gnorman sits down here, once in a game. */
+		bool Seat(Point P);
+		/** The place on this island that is furthest from every road. */
+		Point Nook() const;
 		/** Open ground close to the tank, where the driver waits at first. */
 		Point Door() const;
 		/** The way a car takes from here to there, round water and towers. Ends as close as it can get. */
@@ -393,6 +414,7 @@ namespace Tide
 		void Land(Unit& U);
 		void Break(Unit& U, bool bLoud = true);
 		void Hunt(Unit& U, float Dt);
+		void Fish(float Dt);
 		float Closest(int Way, Point P) const;
 		/** Times the damage this hit counts for breaking off a move. */
 		float Grip = 1;

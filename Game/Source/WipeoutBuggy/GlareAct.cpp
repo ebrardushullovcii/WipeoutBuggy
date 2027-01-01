@@ -427,6 +427,11 @@ private:
 			const bool bSpot0 = bShines && bSweeps && !bFocusTwo;
 			const bool bSpot1 = bCar || (bShines && bFocus);
 			const bool bSpot2 = bShines && bFocusTwo;
+			if (R.bStage)
+			{
+				Pools(Ground, bSpot0, bSpot1, bSpot2);
+				return;
+			}
 			PutPooled(DiscHandles[0], "GL_FX_Spot", bSpot0, bSpot0 ? SpotTf(Ground, T.Stat("BeamWidth", 5.f) * 62.f, 1.f) : FTransform::Identity);
 			PutPooled(DiscHandles[1], "GL_FX_Spot", bSpot1, bSpot1 ? SpotTf(bFocus ? FocusAt : AimAt, bFocus ? T.Stat("FocusRadius", 6.f) * 100.f : T.Stat("FollowRadius", 8.f) * 100.f, bFocus ? 3.f : 0.8f) : FTransform::Identity);
 			PutPooled(DiscHandles[2], "GL_FX_Spot", bSpot2, bSpot2 ? SpotTf(FocusTwoAt, T.Stat("FocusRadius", 6.f) * 100.f, -3.f) : FTransform::Identity);
@@ -450,11 +455,25 @@ private:
 			}
 		};
 		const bool bCar = bShines && bAimed && !bFocus;
+		if (R.bStage) { for (UStaticMeshComponent* D : Discs) if (D && D->GetVisibleFlag()) D->SetVisibility(false); Pools(Ground, bShines && bSweeps && !bFocusTwo, bCar || (bShines && bFocus), bShines && bFocusTwo); return; }
 		Put(Loose(Discs[0], "GL_FX_Spot", bShines && bSweeps && !bFocusTwo), Ground, T.Stat("BeamWidth", 5.f) * 62.f, 1.f);
 		Put(Loose(Discs[1], "GL_FX_Spot", bCar || (bShines && bFocus)), bFocus ? FocusAt : AimAt, bFocus ? T.Stat("FocusRadius", 6.f) * 100.f : T.Stat("FollowRadius", 8.f) * 100.f, bFocus ? 3.f : 0.8f);
 		Put(Loose(Discs[2], "GL_FX_Spot", bShines && bFocusTwo), FocusTwoAt, T.Stat("FocusRadius", 6.f) * 100.f, -3.f);
 	}
 
+	/** On a stage the spots are soft pools of light. From above the bright plate hides the road and whoever stands in it. */
+	void Pools(const FVector& Swept, bool b0, bool b1, bool b2)
+	{
+		const auto Pool = [this](const FVector& At, float Radius)
+		{
+			const FVector Foot(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 30.f);
+			const float Across = Radius * OnStage();
+			for (int32 i = 0; i < 8; ++i) R.Fx()->Disc(Foot + FVector(0, 0, i * 2.f), Across * (1.35f - i * .13f), FLinearColor(1.f, .78f, .3f), .045f);
+		};
+		if (b0) Pool(Swept, T.Stat("BeamWidth", 5.f) * 62.f);
+		if (b1) Pool(bFocus ? FocusAt : AimAt, bFocus ? T.Stat("FocusRadius", 6.f) * 100.f : T.Stat("FollowRadius", 8.f) * 100.f);
+		if (b2) Pool(FocusTwoAt, T.Stat("FocusRadius", 6.f) * 100.f);
+	}
 	float OnStage() const { return R.bStage ? FGlare::StageSpot : 1.f; }
 	/** A loose copy, made the first time it is needed. None while it is hidden. */
 	UStaticMeshComponent* Loose(UStaticMeshComponent*& M, FName Part, bool bOn)
