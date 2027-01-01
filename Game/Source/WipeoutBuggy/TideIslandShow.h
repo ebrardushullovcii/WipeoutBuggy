@@ -42,6 +42,8 @@ private:
 	void Play(const FTideBoard& B, float Dt);
 	void River(int32 Map, float To, float Dt);
 	void Road(const Tide::Trail& Way, float From, float To, const FLinearColor& Color, float Alpha);
+	/** The giant rubber ring, red and white, 8.6 m tall at size 1, with its axle along X. */
+	void Hoop(const FVector& At, const FRotator& Turn);
 	/** Real water along a line for this frame: how wide and how full it is at every point, 0 to 1. It lies on the ground, or level at a height in cm. Snow is white and piles up higher. It swells, flows and has foam at its edges. */
 	void Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow, TOptional<float> Level = {}, bool bSnow = false);
 	/** The same along a part of a road. */
@@ -53,6 +55,8 @@ private:
 	TMap<FName, FPiece> Pieces;
 	struct FStream { TObjectPtr<UProceduralMeshComponent> Mesh; uint64 Seen = 0; int32 Points = 0; };
 	TMap<FName, FStream> Streams;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Giant;
+	uint64 GiantSeen = 0;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Wet;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Kept;
 	TWeakObjectPtr<ARoundGame> Round;

@@ -381,6 +381,35 @@ namespace
 				Want(!G.Free(Q), Who + " is taken");
 			}
 		}
+		// What stands on the islands leaves the roads, the squares and the good places free, and the driver gets to every place a tower can have.
+		for (int I = 0; I < Maps; ++I)
+		{
+			Match G; G.Begin(I,1);
+			const std::string Who = Islands[I].Name;
+			for (const Pool& S : Islands[I].Stands)
+			{
+				const std::string It = Who + ", what stands at " + std::to_string(int(S.At.X)) + " " + std::to_string(int(S.At.Y));
+				Want(G.From(S.At) > S.Radius+32, It + " is beside the road");
+				for (const Square& Q : Islands[I].Squares) Want(Distance(S.At,Q.At) >= S.Radius+30, It + " leaves the squares free");
+			}
+			float Open = 0, All = 0; // how much road the best place for the first tower sees, with and without them
+			int Places = 0, Far = 0;
+			for (float Y = 80; Y < 1000; Y += 30) for (float X = 80; X < 1840; X += 30)
+			{
+				const Point P{ X, Y }; const Site Is = G.Ground(P);
+				if (Is != Site::Clear && Is != Site::Occupied) continue;
+				float Worth = 0;
+				for (const Trail& R : G.Roads) for (float Share = .12f; Share < .85f; Share += .01f) if (Distance(R.At(R.Length*Share),P) < Kits[Cannon].Reach) Worth += Share > .3f && Share < .7f ? 1.3f : 1.f;
+				All = std::max(All,Worth);
+				if (Is != Site::Clear) continue;
+				Open = std::max(Open,Worth); ++Places;
+				const auto Way = G.Route(G.Door(),P);
+				Far += Way.empty() || Distance(Way.back(),P) > 45;
+			}
+			Want(Open >= All*.95f, Who + " keeps its best place for the first tower");
+			Want(Places > 150, Who + " has room for towers");
+			Want(!Far, Who + ": the driver gets to all places but " + std::to_string(Far));
+		}
 		std::puts(Failed ? "some checks failed" : "all checks passed");
 	}
 

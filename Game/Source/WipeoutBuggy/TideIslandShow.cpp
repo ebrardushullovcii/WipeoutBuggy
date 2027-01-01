@@ -92,6 +92,33 @@ double ATideIslandShow::Leap(const ATideLand& Land, Tide::Point At)
 	return FMath::Lerp(Land.Height({ A.X, A.Y }), Land.Height({ To.X, To.Y }), T) + 4.f * T * (1 - T) * 1900.f;
 }
 
+void ATideIslandShow::Hoop(const FVector& At, const FRotator& Turn)
+{
+	if (!Giant)
+	{
+		constexpr int32 Round_ = 64, Tube = 18; constexpr float Wide = 305.f, Thick = 125.f;
+		TArray<FVector> Places, Up; TArray<FVector2D> Uv; TArray<FLinearColor> Dye; TArray<FProcMeshTangent> None; TArray<int32> Faces;
+		for (int32 I = 0; I <= Round_; ++I) for (int32 K = 0; K <= Tube; ++K)
+		{
+			const float A = 2.f * PI * I / Round_, B = 2.f * PI * K / Tube; const FVector Out(0, FMath::Cos(A), FMath::Sin(A)), N = Out * FMath::Cos(B) + FVector::ForwardVector * FMath::Sin(B);
+			// Every fourth part is white, with a seam on either side
+			const int32 Part = (I * 8 / Round_) % 8; const bool bSeam = I % 8 == 0;
+			Places.Add(Out * Wide + N * Thick); Up.Add(N); Uv.Add(FVector2D(I, K) * .2f);
+			Dye.Add(bSeam ? FLinearColor(.55f, .05f, .03f) : Part % 2 ? FLinearColor(1.f, .93f, .8f) : FLinearColor(.95f, .1f, .05f));
+		}
+		for (int32 I = 0; I < Round_; ++I) for (int32 K = 0; K < Tube; ++K)
+		{
+			const int32 A = I * (Tube + 1) + K, B = A + 1, C = A + Tube + 1, D = C + 1;
+			Faces.Append({ A, B, C, B, D, C, A, C, B, B, C, D });
+		}
+		Giant = NewObject<UProceduralMeshComponent>(this);
+		Giant->SetupAttachment(RootComponent); Giant->SetCollisionEnabled(ECollisionEnabled::NoCollision); Giant->SetCanEverAffectNavigation(false); Giant->RegisterComponent();
+		Giant->CreateMeshSection_LinearColor(0, Places, Faces, Up, Uv, Dye, None, false);
+		Giant->SetMaterial(0, Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Salted_cedar.MI_Salted_cedar")).TryLoad()));
+	}
+	GiantSeen = Frame; Giant->SetWorldTransform(FTransform(Turn, At, FVector(Big))); Giant->SetVisibility(true);
+}
+
 void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow, TOptional<float> Level, bool bSnow)
 {
 	// Across: the edge under the ground, foam, clear water and the middle, and back.
@@ -189,6 +216,7 @@ void ATideIslandShow::Tick(float Dt)
 	// Without a game, for pictures of the islands
 	else if (Land() && Land()->Which() >= 0 && Tide::Events[Land()->Which()].What == Happens::Flood) River(Land()->Which(), 0.f, Dt);
 	for (auto& P : Pieces) if (P.Value.Mesh && P.Value.Seen != Frame) P.Value.Mesh->SetVisibility(false);
+	if (Giant && GiantSeen != Frame) Giant->SetVisibility(false);
 	for (auto& W : Streams) if (W.Value.Mesh && W.Value.Seen != Frame) W.Value.Mesh->SetVisibility(false);
 }
 
@@ -222,7 +250,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 	if (E.What == Happens::Ring && !G.Act.On())
 	{
 		const Tide::Point P = G.Road.At(G.Road.Length - 130);
-		Piece("Ring", TEXT("Props/TireLoose"), Place({ P.X + 62, P.Y - 74 }, 1.2f * 3.6f * Big), FRotator(0, 60, 12), 3.6f * Big);
+		Hoop(Place({ P.X + 62, P.Y - 74 }, 4.2f * Big), FRotator(0, 60, 12));
 	}
 	if (E.What == Happens::Castle)
 	{
@@ -309,7 +337,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), Roll = A.Gone * 12.f / (120.f * 3.6f * Big);
 		// Its axle is its X.
 		const FQuat Turn = FQuat(FRotator(0, Yaw - 90.f, 0)) * FQuat(FVector::ForwardVector, -Roll);
-		Piece("Ring", TEXT("Props/TireLoose"), Place(P, 1.2f * 3.6f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator(), 3.6f * Big);
+		Hoop(Place(P, 4.2f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator());
 		if (bBeat) { Beat = .07f; Fx->Puff(Place(P, .6f), 200.f, Dust, .7f, .5f); if (Dice.FRand() < .08f) Noise("BumperBoing", .6f); }
 		break;
 	}

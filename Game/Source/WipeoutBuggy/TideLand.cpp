@@ -536,6 +536,14 @@ bool ATideLand::Free(FVector2D World, float Gap)
 
 void ATideLand::Put(const FString& Mesh, FVector2D World, float Yaw, float Size, float Sink, bool bLean, float Up)
 {
+	// -TideSizes lists everything bigger than the car on the land, for the islands' Stands.
+	static const bool bSizes = FParse::Param(FCommandLine::Get(), TEXT("TideSizes"));
+	if (const UStaticMesh* M = bSizes ? Cast<UStaticMesh>(Asset(*Mesh)) : nullptr)
+	{
+		const FBox Box = M->GetBoundingBox(); const FVector Is = Box.GetExtent() * Size / Unit;
+		const FVector2D At = ToBoard(World + FVector2D(Box.GetCenter()).GetRotated(Yaw) * Size); const float In = Tide::Inland(Which(), { float(At.X), float(At.Y) });
+		if (FMath::Max(Is.X, Is.Y) > 15. && Is.Z > 6. && In > -20.f) UE_LOG(LogTemp, Display, TEXT("Tide size: %d %s %.0f %.0f %.1f %.1f %.1f %.0f %.0f"), Which(), *Mesh, At.X, At.Y, Is.X, Is.Y, Is.Z * 2., Yaw, In);
+	}
 	const float Z = Up < MAX_flt ? Up : Height(ToBoard(World)) - Sink;
 	FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(Yaw));
 	if (bLean)
