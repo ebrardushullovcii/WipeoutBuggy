@@ -242,3 +242,25 @@ void AMenuTest::FillPhoneTexts()
 		}, false });
 	}
 }
+
+/** -MenuTest=phoneedges with -faketouches: a tower is hit, once in every direction around the car. The words at the edge may never lie on a button, the stick, a sign or the small map. */
+void AMenuTest::FillPhoneEdges()
+{
+	const TSharedRef<FIntPoint> Seen = MakeShared<FIntPoint>(0, 0); // words, and arrows without them
+	Stops = {
+		{ TEXT("start"), 2.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("towers"), 1.5f, [this] { for (int32 i = 0; i < Round->Map().OwnSites && Round->AllTowers().Num() < 6; ++i) Round->Build(i, "WaterCannon"); Round->SkipTo(2); Round->StartWave(); }, [this] { return Round->AllTowers().Num() >= 3; }, false } };
+	for (int32 i = 0; i < 48; ++i)
+		Stops.Add({ FString::Printf(TEXT("hit_%02d"), i), .8f, [this, i]
+			{
+				const float Turn = i * 15.f; // all around, twice, for another tower each time
+				if (ABuggyPawn* Car = Round->Car()) Car->PlaceAt(Car->GetActorLocation(), FVector::ForwardVector.RotateAngleAxis(Turn, FVector::UpVector), 0.f);
+				Round->News.TowerHit = Round->Crowd()->Clock(); Round->News.TowerHitIndex = i / 24;
+			}, [Seen, i]
+			{
+				if (SRoundScreens::WordsDrawn) ++Seen->X; else if (SRoundScreens::ArrowsDrawn) ++Seen->Y;
+				if (SRoundScreens::WordsOnSigns) UE_LOG(LogTemp, Display, TEXT("MENU: %d words lie on something at %d degrees"), SRoundScreens::WordsOnSigns, i * 15);
+				return SRoundScreens::WordsOnSigns == 0;
+			}, i % 3 == 0 });
+	Stops.Add({ TEXT("saw_some"), .1f, nullptr, [Seen] { UE_LOG(LogTemp, Display, TEXT("MENU: saw %d times words, and %d times only an arrow"), Seen->X, Seen->Y); return Seen->X >= 10; }, false });
+}
