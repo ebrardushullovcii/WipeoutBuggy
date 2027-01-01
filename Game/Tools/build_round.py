@@ -541,6 +541,8 @@ def make_screens():
         if not os.path.exists(f'{ART}/{f}'): say('no picture yet for the card of', name); continue
         os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True); to = os.path.join(CACHE, 'photos', name + os.path.splitext(f)[1])
         shutil.copy(f'{ART}/{f}', to); texture(to, dest, 'photo'); n += 1
+    # A Road Trip's lands, for the moment between two of them. Taken in the game with -TripPlaces and -Postcards
+    for f in sorted(glob.glob(os.path.join(ART, 'road-trip', 'lands', 'trip-*.jpg'))): texture(f, dest, 'photo'); n += 1
     # Every race in race_tracks.csv, for its card: the picture of its start
     for row in csv.DictReader(open(os.path.join(ROOT, '..', 'data', 'race_tracks.csv'), encoding='utf-8-sig')):
         shots = [f for f in (os.path.join(ART, os.path.dirname(row['Art']), 'renders', shot) for shot in ('1-start.jpg', 'start.png')) if os.path.exists(f)] if row.get('Art') else []

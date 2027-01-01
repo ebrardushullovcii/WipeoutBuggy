@@ -336,9 +336,9 @@ void AFxField::WarningDisc(const FVector& At, float Radius, const FLinearColor& 
 		Warnings.Add({ At, Radius, Color, Alpha });
 }
 
-void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha)
+void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, const FQuat& Lies)
 {
-	DrawDisc(At, Radius, Color, Alpha, !FWeaponShow::Of.IsNone());
+	DrawDisc(At, Radius, Color, Alpha, !FWeaponShow::Of.IsNone(), Lies);
 }
 
 void AFxField::Band(const FVector& From, const FVector& To, const FVector& Side, float Width, const FLinearColor& Color, float Alpha)
@@ -350,7 +350,7 @@ void AFxField::Band(const FVector& From, const FVector& To, const FVector& Side,
 	Bands.Add(FTransform(FRotationMatrix::MakeFromXY(D, Side).ToQuat(), Mid + FVector(0, 0, 14), FVector(L / 100., Width / 100., 1.)), { Color.R, Color.G, Color.B, .6f, Alpha });
 }
 
-void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon)
+void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon, const FQuat& Lies)
 {
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, Radius + 100.f)) return;
@@ -362,7 +362,7 @@ void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Col
 			Mark.bCovered = true;
 			Alpha = FMath::Min(Alpha, .12f);
 		}
-	Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) });
+	Discs.Add(FTransform(Lies, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) });
 }
 
 void AFxField::Draw()

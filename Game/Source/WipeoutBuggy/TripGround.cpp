@@ -197,6 +197,8 @@ namespace TripGround
 			const float Share = M.Scale > 0.f ? T.Scale / M.Scale : 1.f, R = M.Solid * 100.f * Share, H = M.SolidHigh * 100.f * Share;
 			C->SetCapsuleSize(R, H * .5f + R);
 			C->SetWorldLocation(At + FVector(0., 0., H * .5));
+			// Only a giant stops the camera. The rest makes room for it, and a hut behind the car used to push it right up to the wheels.
+			C->SetCollisionResponseToChannel(ECC_Camera, M.Kind == FLandModel::EKind::Giant ? ECR_Block : ECR_Ignore);
 			C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			return { FVector2D(At), R, At.Z, At.Z + H };
 		}
@@ -244,6 +246,8 @@ namespace TripGround
 				C->SetStaticMesh(Shape.Get());
 				C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				C->SetGenerateOverlapEvents(false);
+				// A field's lightest shape is a plain box, made for rows without a gap. With gaps it looks like bricks.
+				if (M.Kind == FLandModel::EKind::Field) C->SetForcedLodModel(1);
 				if (M.Kind == FLandModel::EKind::Field || M.Kind == FLandModel::EKind::Tuft) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
 				else if (M.Kind == FLandModel::EKind::Small) C->SetCullDistances(15000, 26000);
 				C->RegisterComponent();
@@ -385,15 +389,19 @@ namespace TripGround
 			{
 				FLandFall& F = Falls[i];
 				FPiece* P = Live.Find(F.Tile);
-				if (F.Time >= 1.f || !P || !P->Things.IsValidIndex(F.Slot)) { Falls.RemoveAtSwap(i, EAllowShrinking::No); continue; }
-				F.Time = FMath::Min(1.f, F.Time + Dt * 2.6f);
-				F.Turn = FQuat(FVector(-F.Away.Y, F.Away.X, 0.), FMath::DegreesToRadians(84. * F.Time * F.Time));
+				if (F.Time >= 7.f || F.Size <= .01f || !P || !P->Things.IsValidIndex(F.Slot)) { Falls.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+				// It is down at 1. After that it only watches for a while whether the camera comes by.
+				const float Was = F.Time, Full = F.Size;
+				F.Time += Dt * (F.Time < 1.f ? 2.6f : 1.f);
+				const double Down = FMath::Min(F.Time, 1.f);
+				F.Turn = FQuat(FVector(-F.Away.Y, F.Away.X, 0.), FMath::DegreesToRadians(84. * Down * Down));
 				const FGroup& G = P->Groups[P->Things[F.Slot].Model];
 				const int32 At = G.Slots.Find(F.Slot);
 				FLandThing T = P->Things[F.Slot];
 				const FVector S = T.At + Origin(F.Tile) - LastEye, To = Car - LastEye;
 				const double Along = (S.X * To.X + S.Y * To.Y) / FMath::Max(To.X * To.X + To.Y * To.Y, 1.);
 				if (TripSettings::bClearView && (F.Size < 1.f || (Along > -.2 && Along < .95 && FVector2D(S - To * Along).Size() < 450.))) F.Size = FMath::Max(F.Size - Dt * 7.f, .01f);
+				if (Was >= 1.f && F.Size == Full) continue;
 				T.Scale *= F.Size;
 				for (int32 Part = 0; Part < G.Parts.Num(); ++Part) G.Parts[Part]->UpdateInstanceTransform(At, Stand(T, Part, F.Turn), false, true, true);
 			}

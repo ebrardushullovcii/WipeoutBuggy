@@ -38,6 +38,8 @@ public:
 	bool Begin(ARoadTrip& Trip, FName Which);
 	const TArray<FTripShow>& All() const { return Lines; }
 	bool IsOn() const { return Live.Num() > 0; }
+	/** Where the one that rolls is now, for films. Zero while none does. */
+	FVector2f Front() const { return Live.Num() && Live[0].Spots.IsEmpty() && Live[0].Gone > 0.f ? Live[0].At + Live[0].Way * Live[0].Gone : FVector2f::ZeroVector; }
 	/** The last one that came, for tests and F1. */
 	FName Last;
 	/** How many people all of them have hit so far. */
@@ -51,6 +53,8 @@ private:
 		FVector2f At = FVector2f::ZeroVector, Way = FVector2f(1.f, 0.f);
 		double Lands = 0;
 		float Gone = 0.f;
+		/** Below 1 it goes down into the ground or gets smaller, because it stands between the camera and the car. */
+		float Room = 1.f;
 		bool bCar = false, bHere = false;
 		TSet<int32> Who;
 		TArray<FSpot> Spots;
@@ -65,8 +69,10 @@ private:
 	float Next = 25.f;
 	int32 Turn = 0;
 	double Puffs = 0.;
-	FPropArt Sea, Pieces;
-	FName PiecesOf;
+	FPropArt Sea;
+	/** Each land's own models, from the first time the trip is there. */
+	TMap<FName, TUniquePtr<FPropArt>> Pieces;
+	void Ready(ARoadTrip& Trip, FName Land);
 	FRandomStream Dice;
 
 	void Roll(ARoadTrip& Trip, FLive& L, const FTripShow& S, float Dt);
@@ -74,5 +80,5 @@ private:
 	void Strike(ARoadTrip& Trip, struct FSurfer& Who, const FTripShow& S, const FVector2f& Out);
 	void Remove(FLive& L);
 	UStaticMeshComponent* Model(ARoadTrip& Trip, const TCHAR* Path);
-	void Put(FName Piece, const FTransform& At, FName Clip = NAME_None, float Time = 0.f, FPropMemo* Memo = nullptr);
+	void Put(FName Piece, const FTransform& At, FName Clip = NAME_None, float Time = 0.f, FPropMemo* Memo = nullptr, float Flash = 0.f);
 };

@@ -37,6 +37,7 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 	{
 		Film->Sight = 0;
 		FParse::Value(Line, TEXT("PlacesOf="), Film->PlacesOf);
+		Film->bPostcards = FParse::Param(Line, TEXT("Postcards"));
 		FTripTips::bOn = false;
 		return Film;
 	}
@@ -191,15 +192,17 @@ void FTripFilm::Places(ARoadTrip& Trip)
 	// The land comes in and the picture settles over several frames.
 	if (Warmed == 0)
 	{
+		TArray<FString> Asked;
+		PlacesOf.ParseIntoArray(Asked, TEXT("+"));
 		for (; All.IsValidIndex(Sight); ++Sight)
 		{
-			if (!PlacesOf.IsEmpty() && Trip.Land->AllZones()[All[Sight].Zone].Name != FName(*PlacesOf)) continue;
+			if (!PlacesOf.IsEmpty() && !Asked.Contains(Trip.Land->AllZones()[All[Sight].Zone].Name.ToString()) && !Asked.Contains(All[Sight].Name.ToString())) continue;
 			if (Trip.VisitPlace(Sight)) break;
 			UE_LOG(LogTemp, Display, TEXT("PLACES: no %s near"), *All[Sight].Name.ToString());
 		}
 		if (!All.IsValidIndex(Sight)) { bDone = true; FPlatformMisc::RequestExit(false); return; }
 	}
-	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), true, false);
+	if (++Warmed == 14) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%02d-%s.png"), Sight, *All[Sight].Name.ToString()), !bPostcards, false);
 	if (Warmed > 16) { Warmed = 0; ++Sight; }
 }
 
@@ -245,12 +248,12 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 	Trip.HealCar(Trip.CarMax());
 	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
 	const auto& Lands = Trip.Land->AllZones();
-	while (Lands.IsValidIndex(Act) && !PlacesOf.IsEmpty() && Lands[Act].Name != FName(*PlacesOf)) ++Act;
+	while (Lands.IsValidIndex(Act) && !PlacesOf.IsEmpty() && !PlacesOf.Contains(Lands[Act].Name.ToString())) ++Act;
 	if (!Lands.IsValidIndex(Act)) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
 	TArray<const FTripShow*> Own;
 	for (const FTripShow& S : Trip.Shows.All()) if (S.Land == Lands[Act].Name) Own.Add(&S);
 	const auto Shoot = [&](const FString& What) { FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%d-%s-%s.png"), Act, *Lands[Act].Name.ToString(), *What), true, false); };
-	if (ActShots == 0) { int32 Left = 0, Gold = 0; Trip.LeaveLand(Left, Gold); Trip.Visit(Act); ActTime = 0.f; ActShots = 1; Driver = FTripDriver(); return; }
+	if (ActShots == 0) { int32 Left = 0, Gold = 0; NextShot = 3.f; Trip.LeaveLand(Left, Gold); Trip.Visit(Act); ActTime = 0.f; ActShots = 1; Driver = FTripDriver(); return; }
 	const float Was = ActTime;
 	ActTime += Dt;
 	Driver.Drive(Trip, Dt);
@@ -264,11 +267,27 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 		const float Begin = 10.f + i * 13.f, Meets = Own[i]->Kind == FTripShow::EKind::Roll || Own[i]->Kind == FTripShow::EKind::Solid ? Own[i]->Long * .42f / Own[i]->Speed : 0.f;
 		if (Due(Begin)) Trip.Shows.Begin(Trip, Own[i]->Name);
 		if (Due(Begin + Own[i]->Warning * .8f)) Shoot(FString::Printf(TEXT("c%d-%s-1"), i, *Own[i]->Name.ToString()));
+		if (Meets > 0.f) continue;
 		if (Due(Begin + Own[i]->Warning + FMath::Max(Meets - 2.2f, .25f))) Shoot(FString::Printf(TEXT("c%d-%s-2"), i, *Own[i]->Name.ToString()));
 		if (Due(Begin + Own[i]->Warning + FMath::Max(Meets - .9f, .6f))) Shoot(FString::Printf(TEXT("c%d-%s-3"), i, *Own[i]->Name.ToString()));
 	}
 	const float Gates = 10.f + Own.Num() * 13.f;
 	if (Due(Gates)) Trip.Exits.Open(Trip, (Act + 1) % Lands.Num(), (Act + 4) % Lands.Num(), TEXT("SHARK RIDER"), TEXT("LORD THERMIDOR"));
+	// What rolls toward the car is best seen from the front.
+	if (const FVector2f Front = Trip.Shows.Front(); !Front.IsZero())
+	{
+		const FVector To = Trip.Car()->GetActorTransform().InverseTransformVectorNoScale(FVector(Front.X, Front.Y, 0.) - Trip.Car()->GetActorLocation());
+		const double Metres = FVector2D(To).Size() * .01;
+		if (Metres > 18.)
+		{
+			Trip.Car()->AutoInput = FBuggyInput();
+			Trip.Car()->AutoInput.Throttle = Metres > 60. ? .7f : .2f;
+			Trip.Car()->AutoInput.Steer = FMath::Clamp(float(FMath::Atan2(To.Y, To.X)) * 2.f, -1.f, 1.f);
+			Trip.Car()->LatchAutoInput();
+		}
+		if (Metres < 60. && ShotAt != Act * 100 + int32(ActTime + 3.f) / 13) { ShotAt = Act * 100 + int32(ActTime + 3.f) / 13; NextShot = ActTime + .7f; }
+	}
+	for (int32 i = 1; i < 4; ++i) if (NextShot > 3.1f && Due(NextShot + (i - 1) * .8f)) Shoot(FString::Printf(TEXT("c-front-%d"), i) + Trip.Shows.Last.ToString());
 	if (ActTime > Gates)
 	{
 		// Straight at the left one, which the camera shows with the other beside it.
@@ -283,6 +302,38 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 	if (Due(Gates + 5.f)) Shoot(TEXT("d-gates-3"));
 	if (ActTime > Gates + 5.5f) { ++Act; ActShots = 0; }
 	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
+}
+
+void FTripFilm::Gates(ARoadTrip& Trip)
+{
+	const float Real = FApp::GetDeltaTime(), Now = Trip.News.ExactSeconds;
+	const bool bBetween = Trip.Journey.IsBetween();
+	double Near = 1e9;
+	if (Trip.Journey.IsOpen()) for (int32 i = 0; i < 2; ++i) Near = FMath::Min(Near, FVector::Dist2D(Trip.Exits.Where(i), Trip.Car()->GetActorLocation()) * .01);
+	const auto Ask = [&](int32 To, const TCHAR* What) { GateStep = To; Extra = What; };
+	if (bBetween) { SinceGate = 0.f; if (GateStep < 3 && Trip.Journey.Age() > .8f) Ask(3, TEXT("-between")); }
+	else if (GateStep == 0 && Near < 60.) Ask(1, TEXT("-gate-1"));
+	else if (GateStep == 1 && Near < 24.) Ask(2, TEXT("-gate-2"));
+	else if (GateStep >= 3)
+	{
+		SinceGate += Real;
+		if (GateStep == 3) Ask(4, TEXT("-arrived-1"));
+		else if (GateStep == 4 && SinceGate > 1.5f) Ask(5, TEXT("-arrived-2"));
+		else if (GateStep == 5 && SinceGate > 4.f) GateStep = 0;
+	}
+	else if (!Trip.Journey.IsOpen()) GateStep = 0;
+	// Is the camera where nobody should look from?
+	if (bBetween || Now < NextLook) return;
+	NextLook = Now + .15f;
+	FVector Eye = FVector::ZeroVector;
+	FRotator Aim;
+	if (const APlayerController* PC = Trip.GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(Eye, Aim);
+	const double Over = Eye.Z - Trip.FloorAt(FVector2f(Eye.X, Eye.Y));
+	const bool bSolid = Trip.GetWorld()->OverlapAnyTestByChannel(Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(15.f));
+	if (Over > 15. && !bSolid) return;
+	UE_LOG(LogTemp, Display, TEXT("WHOLE: %.1f s, land %d, the camera is %.0f cm over the ground%s"), Now, Trip.ZoneIndex, Over, bSolid ? TEXT(" and inside something") : TEXT(""));
+	if (Extra.IsEmpty()) Extra = bSolid ? TEXT("-inside") : TEXT("-ground");
+	NextLook = Now + 8.f;
 }
 
 void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
@@ -306,18 +357,22 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 		const double Along = (Him | To) / FMath::Max(To.SizeSquared(), 1.), Beside = FVector2D(Him - To * Along).Size();
 		if (Along > .05 && Along < .85 && Beside < 350.) { Row = 6; ++Rows; NextRow = Trips + 25.f; NextShot = Trips; }
 	}
-	const bool bDue = bOver ? Late > 2.5f && !AtEnd : Trips >= NextShot && !bCards;
+	if (!bOver && !bCards) Gates(Trip);
+	const bool bDue = bOver ? Late > 2.5f && !AtEnd : (Trips >= NextShot || !Extra.IsEmpty()) && !bCards;
 	// The picture is put together from several frames, so a few are drawn before it counts.
 	constexpr int32 Settle = 10;
 	if (bDue && !Warmed) Warmed = 1;
 	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !Warmed;
 	if (Warmed && ++Warmed == Settle)
 	{
-		const FString Name = FString::Printf(TEXT("%06.1f%s%s.png"), Trips, Row > 0 ? TEXT("-near") : TEXT(""), bOver ? TEXT("-end") : Boss ? TEXT("-boss") : TEXT(""));
+		const FString Name = FString::Printf(TEXT("%06.1f%s%s%s.png"), Trips, *Extra, Row > 0 ? TEXT("-near") : TEXT(""), bOver ? TEXT("-end") : Boss ? TEXT("-boss") : TEXT(""));
 		FScreenshotRequest::RequestScreenshot(Folder / Name, true, false);
 		UE_LOG(LogTemp, Display, TEXT("WHOLE: picture %s, land %d, %d here"), *Name, Trip.ZoneIndex, Trip.Crowd()->Alive());
 		if (bOver) AtEnd = 1.f;
-		if (Row > 0 && --Row > 0) NextShot = Trips + .5f;
+		const bool bAsked = !Extra.IsEmpty() && Trips < NextShot;
+		Extra.Empty();
+		if (bAsked) {}
+		else if (Row > 0 && --Row > 0) NextShot = Trips + .5f;
 		else NextShot = Boss && NextShot + Every > Trips + 5.f && FMath::Fmod(NextShot, 1.f) != .25f ? FMath::FloorToFloat(Trips) + 5.25f : Trips + Every;
 	}
 	else if (Warmed > Settle + 2) Warmed = Row > 0 ? 1 : 0;
@@ -344,4 +399,13 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 	Thinking = 0.f;
 	Driver.DriftEvery = 5.f;
 	Driver.Drive(Trip, Dt);
+	if (!Trip.Journey.IsOpen() || Trip.Journey.OpenFor < 1.f) return;
+	// Through the nearer gate.
+	const FVector Mine = Trip.Car()->GetActorLocation();
+	const int32 Side = FVector::Dist2D(Trip.Exits.Where(0), Mine) < FVector::Dist2D(Trip.Exits.Where(1), Mine) ? 0 : 1;
+	const FVector To = Trip.Car()->GetActorTransform().InverseTransformVectorNoScale(Trip.Exits.Where(Side) - Mine);
+	Trip.Car()->AutoInput = FBuggyInput();
+	Trip.Car()->AutoInput.Throttle = 1.f;
+	Trip.Car()->AutoInput.Steer = FMath::Clamp(float(FMath::Atan2(To.Y, To.X)) * 2.f, -1.f, 1.f);
+	Trip.Car()->LatchAutoInput();
 }

@@ -1,3 +1,4 @@
+#include "CrowdClothes.h"
 #include "GameModes.h"
 #include "RoadTrip.h"
 #include "TripFoes.h"
@@ -88,6 +89,8 @@ namespace
 			[] { return DangerSize; }, [](double V) { DangerSize = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("The bright spot under dangerous enemies"), TEXT("x"), "TripSpots", 0.1, 0, 3, 1,
 			[] { return Spots; }, [](double V) { Spots = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How much wet surfers shine on a trip"), TEXT("x"), "TripWetLook", .1, 0, 1, 1,
+			[] { return FCrowdClothes::WetOnTrips; }, [](double V) { FCrowdClothes::WetOnTrips = float(V); }).Starts(.2).EveryCar();
 		P.Number(TEXT("How many jump at the car at once"), TEXT(""), "TripJumpers", 1, 0, 40, 0,
 			[] { return Jumpers; }, [](double V) { Jumpers = float(V); }).Starts(6).EveryCar();
 		P.Number(TEXT("How hard one jump hits"), TEXT("x"), "TripJumpHits", .05, 0, 10, 2,

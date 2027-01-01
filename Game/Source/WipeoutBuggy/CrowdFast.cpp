@@ -4,6 +4,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "CrowdWorkers.h"
 #include "DamFinale.h"
 #include "Engine/World.h"
@@ -714,7 +715,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[3] = S.WasFrame;
 		P.Data[4] = bNoHitFlash ? 0.f : S.Flash;
 		P.Data[5] = Ice;
-		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
+		P.Data[6] = CrowdNow < S.WetUntil ? FCrowdClothes::WetLook() : 0.f;
 		P.Data[7] = Lod < 2 || bNeedsSpecialPos ? Crowd.FaceOf(S) : 0.f;
 		P.Data[8] = Fade;
 		P.Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt);
