@@ -4,6 +4,7 @@
   python Tools/phone_look.py car coast_wave -SpeedOwnCamera                # from behind the car. -FullMeshes: with every triangle, to compare
   python Tools/phone_look.py cost coast_wave -SpeedCompare=Shadows+PuffsGone # what each of these costs
   python Tools/phone_look.py landing drive:lap_round_new@Redwater           # a film at 60 of a drive from Tests/drives-Redwater.json, to look for flickering
+  python Tools/phone_look.py boost race:SaltRushLong@500-900                # a film of a race between these metres. The boost starts 60 m in
 Prints how many triangles and draw calls each scene had. The PC's speed says little about the phone's.
 """
 import json, os, re, subprocess, sys
@@ -26,6 +27,10 @@ if scenes.startswith('drive:'):
     what = ['-benchmark', '-UseFixedTimeStep', '-FPS=60', '-DriveTest=' + runs, '-DriveTag=phone-' + tag, '-DriveVideo=' + film, '-FFmpeg=' + os.environ.get('FFMPEG', 'ffmpeg')]
     if where: place = ['/Game/Maps/' + where]
     if where and not any(a.startswith('-DriveFile=') for a in plain): what.append('-DriveFile=' + os.path.join(GAME, 'Tests', f'drives-{where}.json'))
+elif scenes.startswith('race:'):
+    track, _, part = scenes[5:].partition('@')
+    place = ['/Game/Maps/' + track]
+    what = ['-benchmark', '-UseFixedTimeStep', '-FPS=60', '-RaceTest=1', '-RacePlayer=good', '-RaceSeed=1', '-RaceTag=phone-' + tag, '-RaceVideo=' + os.path.join(out, 'film.mp4'), '-FFmpeg=' + os.environ.get('FFMPEG', 'ffmpeg')] + (['-RaceFilmAt=' + part, '-RaceFillAt=' + str(int(part.split('-')[0]) + 60)] if part else ['-RaceFullBoost'])
 else:
     what = ['-SpeedTest=' + scenes, '-SpeedTag=phone-' + tag, '-SpeedWarmup=12', '-SpeedDumpDraws', '-SpeedSeconds=8', *([] if any(a.startswith('-SpeedCompare=') for a in plain) else ['-SpeedCompare=NaniteEdge']), '-SpeedShots=' + out]
 code = subprocess.run([EDITOR, os.path.join(GAME, 'WipeoutBuggy.uproject'), *place, '-game', '-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ResX=2390', '-ResY=1100', '-PhoneHeat',

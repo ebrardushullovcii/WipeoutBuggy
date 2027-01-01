@@ -8,7 +8,6 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "FirstLook.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
@@ -17,6 +16,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
 #include "Phone.h"
+#include "PhoneDetail.h"
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "RoundGame.h"
@@ -179,6 +179,7 @@ namespace PhoneHeatLocal
 		const float Size = bEarly ? FMath::Max(S.Dots - P::EarlyDots, P::Steps[2].Dots) : S.Dots;
 		FViewCull::MaxGlobalPuffs = bEarly ? S.Specks * 2 / 3 : S.Specks;
 		SunShadows(S.Shadows);
+		FPhoneDetail::Update(Car());
 		bIdle = Idles();
 		// Decided for everybody: Best picture always makes 60 and Cool always 40. Balanced makes 60 until the phone is warm.
 		// With Low Power Mode the screen itself only makes 60, and 40 would stutter there.
@@ -221,10 +222,10 @@ namespace PhoneHeatLocal
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneEarly="), FPhoneHeat::EarlyAfter);
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
-		FFirstLook::MostSeconds = 4.f; // a phone reads them more slowly, and the ground and the signs were still blurred when the round began
 		USoftSpots::CrowdDark = 0.85f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
+		FPhoneDetail::Start();
 		Step = Wanted();
 		FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneHeat"), 0.25f, &Look);
 	}
@@ -254,6 +255,8 @@ namespace PhoneHeatLocal
 		}
 		const auto Share = [&P](const TCHAR* Text, FName Key, float& Value, double Low, double High) { P.Number(Text, TEXT("%"), Key, 5, Low, High, 0, [&Value] { return Value * 100.0; }, [&Value](double V) { Value = float(V / 100.0); }); };
 		Share(TEXT("Weapons may cover this much, compared with the PC"), "PhoneCalm", H::Calm, 30, 100);
+		P.Switch(TEXT("Models and textures keep their details while boosting"), "PhoneKeepDetail", [] { return FPhoneDetail::bKeep; }, [](bool b) { FPhoneDetail::bKeep = b; });
+		Share(TEXT("Streaks at the edges while boosting, compared with the PC"), "PhoneLines", FPhoneDetail::Lines, 0, 150);
 		P.Switch(TEXT("One soft spot under the car and each rival when there are no real shadows"), "PhoneCarSpots", [] { return USoftSpots::bCars; }, [](bool b) { USoftSpots::bCars = b; });
 		Share(TEXT("How dark the spot right under them is"), "PhoneCarUnder", USoftSpots::Under, 0, 90);
 		Share(TEXT("How dark the spots under surfers far away are"), "PhoneCrowdSpots", USoftSpots::CrowdDark, 0, 100);

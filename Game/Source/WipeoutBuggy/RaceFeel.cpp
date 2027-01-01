@@ -6,6 +6,8 @@
 #include "CarModels.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "PhoneDetail.h"
+#include "PhoneHeat.h"
 #include "RaceController.h"
 #include "RaceGameMode.h"
 #include "RaceMarks.h"
@@ -139,7 +141,7 @@ void FRaceFeel::MakeFaster(UBuggyTuning& T, bool bFaster)
 float FRaceFeel::LinesNow(const ABuggyPawn& Car)
 {
 	const FNow& Now = Car.RaceNow;
-	return Now.bOn && !FGameSettings::Live.bCalm ? FMath::Clamp(Strength * Lines * (0.3f * FMath::SmoothStep(0.75f, 1.f, Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
+	return Now.bOn && !FGameSettings::Live.bCalm ? FMath::Clamp(Strength * Lines * (FPhoneHeat::On() ? FPhoneDetail::Lines : 1.f) * (0.3f * FMath::SmoothStep(0.75f, 1.f, Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
 }
 
 void FRaceFeel::NeedBend(float Much)

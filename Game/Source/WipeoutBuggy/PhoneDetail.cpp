@@ -1,0 +1,52 @@
+#include "PhoneDetail.h"
+#include "BuggyPawn.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "RaceController.h"
+#include "SceneView.h"
+#include "SceneViewExtension.h"
+#include "SharedSettings.h"
+
+namespace PhoneDetailLocal
+{
+	/** The last word on how soon models get simpler, for each picture. A setting would do the same, but another value for one of those every picture makes Unreal look at everything again. */
+	class FKeepDetail : public FSceneViewExtensionBase
+	{
+	public:
+		FKeepDetail(const FAutoRegister& Register) : FSceneViewExtensionBase(Register) {}
+		virtual void SetupViewFamily(FSceneViewFamily&) override {}
+		virtual void BeginRenderViewFamily(FSceneViewFamily&) override {}
+		virtual void SetupView(FSceneViewFamily&, FSceneView& View) override
+		{
+			if (!FPhoneDetail::bKeep || View.FOV <= 90.f || View.FOV >= 170.f) return;
+			View.LODDistanceFactor = 1.f / FMath::Tan(FMath::DegreesToRadians(View.FOV * 0.5f));
+		}
+	};
+	static TSharedPtr<FKeepDetail, ESPMode::ThreadSafe> Keeper;
+}
+
+void FPhoneDetail::Start()
+{
+	int32 Given = 1;
+	if (FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Given)) { bKeep = Given != 0; if (!bKeep) Lines = 1.f; }
+	PhoneDetailLocal::Keeper = FSceneViewExtensions::NewExtension<PhoneDetailLocal::FKeepDetail>();
+}
+
+void FPhoneDetail::Update(const ABuggyPawn* Car)
+{
+	using FShared = FSharedSettings;
+	static bool bAsks = false;
+	const bool bWant = bKeep && Car && Cast<ARaceController>(Car->GetController());
+	if (bWant == bAsks) return;
+	bAsks = bWant;
+	if (bWant)
+	{
+		FShared::Want(FShared::EOwner::Phone, TEXT("r.Streaming.Boost"), TEXT("2"));
+		FShared::Want(FShared::EOwner::Phone, TEXT("r.Streaming.FramesForFullUpdate"), TEXT("10"));
+	}
+	else
+	{
+		FShared::Drop(FShared::EOwner::Phone, TEXT("r.Streaming.Boost"));
+		FShared::Drop(FShared::EOwner::Phone, TEXT("r.Streaming.FramesForFullUpdate"));
+	}
+}
