@@ -186,8 +186,24 @@ void ATideIslandShow::Tick(float Dt)
 		const float Was = Dark; Dark = FMath::FInterpConstantTo(Dark, bDark ? 1.f : 0.f, Dt, .8f);
 		if (Dark != Was) Land()->Tinge(FMath::Lerp(FLinearColor::White, Tide::Events[G.Map].What == Happens::Encore ? FLinearColor(.72f, .62f, .98f) : FLinearColor(1.02f, .74f, .48f), Dark));
 	}
+	// Without a game, for pictures of the islands
+	else if (Land() && Land()->Which() >= 0 && Tide::Events[Land()->Which()].What == Happens::Flood) River(Land()->Which(), 0.f, Dt);
 	for (auto& P : Pieces) if (P.Value.Mesh && P.Value.Seen != Frame) P.Value.Mesh->SetVisibility(false);
 	for (auto& W : Streams) if (W.Value.Mesh && W.Value.Seen != Frame) W.Value.Mesh->SetVisibility(false);
+}
+
+/** The river runs down in its gorge, and in the flood it comes up to the bridges. */
+void ATideIslandShow::River(int32 Map, float To, float Dt)
+{
+	Rising = FMath::FInterpConstantTo(Rising, To, Dt, .7f);
+	TArray<Tide::Point> Line; const auto& Pools = Tide::Islands[Map].Pools;
+	for (size_t I = 1; I < Pools.size(); ++I)
+	{
+		const Tide::Point A = Pools[I-1].At, D = Pools[I].At - A; const float Far = Tide::Distance(Pools[I-1].At, Pools[I].At); if (Far > 90.f) break;
+		for (float S = 0; S < Far; S += 13.f) Line.Add(A + D * (S / Far));
+	}
+	const float High = Land()->Height({ 265, 490 });
+	Stream("River", Line, [&](int32) { return 46.f + 12.f * Rising; }, [](int32) { return 1.f; }, 2.f + 5.f * Rising, FMath::Lerp(FMath::Lerp(ATideLand::Level, High, .4f), High + 8.f, FMath::SmoothStep(0.f, 1.f, Rising)));
 }
 
 void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
@@ -200,19 +216,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 		Stream(FName("Wet", I), G.Roads[I], 50, G.Roads[I].Length * .8f, [](float) { return 1.f; }, 2.2f);
 		if (Fx && Dice.FRand() < Dt * 5.f) Fx->Foam(Place(G.Roads[I].At(Any(60, G.Roads[I].Length * .8f)), .3f), 1.5f);
 	}
-	// The river runs down in its gorge, and in the flood it comes up to the bridges.
-	if (E.What == Happens::Flood)
-	{
-		Rising = FMath::FInterpConstantTo(Rising, G.Act.On() && G.Act.Age < E.Lasts - 1.5f ? 1.f : bComing ? .35f : 0.f, Dt, .7f);
-		TArray<Tide::Point> Line; const auto& Pools = Tide::Islands[G.Map].Pools;
-		for (size_t I = 1; I < Pools.size(); ++I)
-		{
-			const Tide::Point A = Pools[I-1].At, D = Pools[I].At - A; const float Far = Tide::Distance(Pools[I-1].At, Pools[I].At); if (Far > 90.f) break;
-			for (float S = 0; S < Far; S += 13.f) Line.Add(A + D * (S / Far));
-		}
-		const float High = Land()->Height({ 265, 490 });
-		Stream("River", Line, [&](int32) { return 46.f + 12.f * Rising; }, [](int32) { return 1.f; }, 2.f + 5.f * Rising, FMath::Lerp(FMath::Lerp(ATideLand::Level, High, .4f), High + 8.f, FMath::SmoothStep(0.f, 1.f, Rising)));
-	}
+	if (E.What == Happens::Flood) River(G.Map, G.Act.On() && G.Act.Age < E.Lasts - 1.5f ? 1.f : bComing ? .35f : 0.f, Dt);
 	// Things that stand there beforehand
 	const Tide::Point End = G.Road.Nodes.back();
 	if (E.What == Happens::Ring && !G.Act.On())
