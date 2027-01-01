@@ -67,6 +67,7 @@ void AFxField::BeginPlay()
 	Make(Beams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Puff, 5, false, 128);
 	Make(LightBeams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist")), 5, false, 32);
 	Make(Discs, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false, 64);
+	Make(Bands, FLightShapes::Band(), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false, 128);
 	Make(WaveL, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_L.Wave_L")), nullptr, 1, bCastShadows, 32);
 	Make(WaveR, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_R.Wave_R")), nullptr, 1, bCastShadows, 32);
 	Make(StarsSmall, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Small.XP_Small")), nullptr, 0, false, 256);
@@ -340,6 +341,15 @@ void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, 
 	DrawDisc(At, Radius, Color, Alpha, !FWeaponShow::Of.IsNone());
 }
 
+void AFxField::Band(const FVector& From, const FVector& To, const FVector& Side, float Width, const FLinearColor& Color, float Alpha)
+{
+	const FVector D = To - From, Mid = From + D * .5;
+	const double L = D.Size();
+	if (L < 1. || Width < 1.f) return;
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(Mid, float(L) * .5f + Width)) return;
+	Bands.Add(FTransform(FRotationMatrix::MakeFromXY(D, Side).ToQuat(), Mid + FVector(0, 0, 14), FVector(L / 100., Width / 100., 1.)), { Color.R, Color.G, Color.B, .6f, Alpha });
+}
+
 void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon)
 {
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
@@ -383,5 +393,5 @@ void AFxField::Draw()
 			Balls.Add(FTransform(FRotator(Clock * 300.f, k * 50.f, 0), P, FVector(Size)), { K.R, K.G, K.B, 0.25f, 1.f });
 		}
 	}
-	for (FInstancePool* P : { &Balls, &Twisters, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
+	for (FInstancePool* P : { &Balls, &Twisters, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Bands, &Snowmen }) { P->End(); P->Begin(); }
 }

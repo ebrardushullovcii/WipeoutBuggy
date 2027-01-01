@@ -78,6 +78,8 @@ public:
 	void Snowman(const FVector& At, float Yaw, float Size);
 	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
 	/** The boss has committed to a warning. Keep its size and timing even in a stack of hits. */
+	/** An evenly colored strip that lies on the ground. Side is how the ground runs across it, from one edge to the other. */
+	void Band(const FVector& From, const FVector& To, const FVector& Side, float Width, const FLinearColor& Color, float Alpha);
 	void WarningDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
 
 	static FLinearColor Tint(EFxLook Look);
@@ -94,7 +96,7 @@ private:
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
-	FInstancePool Balls, Twisters, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
+	FInstancePool Balls, Twisters, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Bands, Snowmen;
 	float Clock = 0.f;
 	/** How many splashes there were in about the last second, for FClearFight. */
 	float Recent = 0.f;

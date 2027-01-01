@@ -77,7 +77,7 @@ namespace
 		if (Floats == 9) { Look[0] = D[0]; Look[1] = D[1]; Look[2] = D[2]; Look[3] = D[4]; Look[4] = D[5]; Look[5] = D[6]; Look[6] = D[8]; } // ACrowd::Draw
 		else if (Floats == 5) // a disc on the ground, a beam or a puff: its colour, how solid it is and how it glows. The page paints the warnings itself, right on the land.
 		{
-			if (M->GetName() == TEXT("Plane") && D[0] == 1.f && D[2] == .05f && (D[1] == .2f || D[1] == .45f)) { To.resize(To.size() - 11); return; }
+			if (M->GetName() == TEXT("GroundBand") || (M->GetName() == TEXT("Plane") && D[0] == 1.f && ((D[1] == .1f && D[2] == .07f) || (D[1] == .3f && D[2] == .05f)))) { To.resize(To.size() - 11); return; }
 			Look[0] = D[0]; Look[1] = D[1]; Look[2] = D[2]; Look[3] = D[4]; Look[4] = D[3];
 		}
 		else if (Floats == 4) { Look[0] = Look[1] = D[0]; Look[3] = D[3]; Look[6] = D[2]; } // FPropArt
