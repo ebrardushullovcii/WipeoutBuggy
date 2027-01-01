@@ -503,8 +503,16 @@ private:
 
 	/** The revolving door is on the ground while he sits. */
 	FVector Lobby() const { return T.GetActorLocation() + T.GetActorRightVector() * 200. + FVector(0, 0, 30); }
-	/** The end of the laundry chute, high up on his right. */
-	FVector Chute() const { const int32 I = Piece("P6_Chute"); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1300) : T.PieceWorldTransform(I).TransformPosition(FVector(-880, 210, 1080)); }
+	/** The end of the laundry chute, high up on his right. Uses static rest pose so checkout never depends on visual animation throttling. */
+	FVector Chute() const
+	{
+		const int32 I = Piece("P6_Chute");
+		if (I == INDEX_NONE) return T.GetActorLocation() + FVector(0, 0, 1300);
+		FTransform WorldTf = Base.IsValidIndex(I) ? Base[I] : FTransform::Identity;
+		for (int32 Cur = T.Pieces[I].Parent; Cur != INDEX_NONE && Base.IsValidIndex(Cur); Cur = T.Pieces[Cur].Parent)
+			WorldTf = WorldTf * Base[Cur];
+		return (WorldTf * T.GetActorTransform()).TransformPosition(FVector(-880, 210, 1080));
+	}
 
 	void Welcome()
 	{
