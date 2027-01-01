@@ -13,22 +13,17 @@
 #include "SignKit.h"
 #include "SpeedSwitches.h"
 #include "TripSettings.h"
+#include "TripSigns.h"
 #include "TripTips.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SLeafWidget.h"
 
 using namespace Sign;
 
+using TripSigns::KeyFor;
+
 namespace
 {
-	/** The special is on the mouse like a round's throws, and its keyboard key is only for whoever has changed that. */
-	FKeyName KeyFor(EAct Act)
-	{
-		const FKeyName Key = FGameSettings::Get().Hint(Act);
-		const FKey Mouse = FGameSettings::Get().KeyOf(Act, FGameSettings::Mouse);
-		return Mouse == EKeys::LeftMouseButton ? FKeyName{ TEXT("Click"), Key.Pad } : Mouse == EKeys::RightMouseButton ? FKeyName{ TEXT("Right click"), Key.Pad } : Key;
-	}
-
 	float FitSign(const FString& Text, EFont Face, float Px, float Width) { return FMath::Min(Px, Px * Width / FMath::Max(1.f, Measure(Text, Font(Face, Px)).X)); }
 }
 

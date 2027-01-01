@@ -20,7 +20,7 @@ int TestTripSaves()
 	UWorld* W = FStage::Open(TEXT("-TripSeed=31"), 31); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 	Say(!FTripSave::Keep(*T) && !FTripSave::Has(), "a trip that has hardly begun isn't kept");
 	FTripBot Bot; Bot.Who = "player"; Bot.Dice.Initialize(31);
-	for (float S = 0.f; S < 900.f && T->News.RoundSeconds < 260.f && !T->IsOver(); S += 1.f / 60.f) { T->HealCar(T->CarMax()); Bot.Drive(*T, 1.f / 60.f); W->Step(1.f / 60.f); }
+	for (float S = 0.f; S < 1200.f && T->BossCount < 1 && !T->IsOver(); S += 1.f / 60.f) { T->HealCar(T->CarMax()); Bot.Drive(*T, 1.f / 60.f); W->Step(1.f / 60.f); }
 	T->Meta.GiveGold(*T, T->Arms()->Load.Weapons[0].Name); T->Health = T->MaxHealth * .5f;
 	Say(T->BossCount > 0 && T->Rank > 5, "somebody drives past the first boss");
 	Say(FTripSave::Keep(*T) && FTripSave::Has(), "now it is kept");

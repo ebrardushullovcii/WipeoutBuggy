@@ -18,6 +18,14 @@ namespace TripSigns
 {
 	using namespace Sign;
 
+	/** The special is on the mouse like a round's throws, and its keyboard key is only for whoever has changed that. */
+	inline FKeyName KeyFor(EAct Act)
+	{
+		const FKeyName Key = FGameSettings::Get().Hint(Act);
+		const FKey Mouse = FGameSettings::Get().KeyOf(Act, FGameSettings::Mouse);
+		return Mouse == EKeys::LeftMouseButton ? FKeyName{ TEXT("Click"), Key.Pad } : Mouse == EKeys::RightMouseButton ? FKeyName{ TEXT("Right click"), Key.Pad } : Key;
+	}
+
 	/** As large as it fits, and never larger than Px. */
 	inline float Fit(const FString& S, EFont Face, float Px, float Width) { return FMath::Min(Px, Px * Width / FMath::Max(1.f, Measure(S, Font(Face, Px)).X)); }
 
