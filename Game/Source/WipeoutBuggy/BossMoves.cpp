@@ -465,7 +465,7 @@ bool ACrowd::MoveShark(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 		if (Was <= 0.f) { Round->Noise("SharkDives", S.Pos); B.Wait[0] = FBossMoves::Of(S, TEXT("DiveEvery"), 12.f); }
 		Play(S, ESurferClip::Dive); Settle();
 		if (Was < BossArt::DiveUnder && B.Time >= BossArt::DiveUnder) { S.bUnder = true; Spray(2.f); }
-		if (B.Time >= DiveLength) { B.From = S.Pos; S.bUnder = true; Act(S, EBossAct::Under); }
+		if (B.Time >= DiveLength) { B.From = S.Pos; S.bUnder = true; S.ViewSize = 1.f; S.ViewHold = 0.f; Act(S, EBossAct::Under); }
 		return true;
 	case EBossAct::Under:
 	{
