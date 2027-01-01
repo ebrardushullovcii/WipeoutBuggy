@@ -587,7 +587,8 @@ void SMenuScreens::PhoneMap(FPainter& P)
 		P.Star({ X, MapY - 28 }, 20, Mustard);
 		Fitted(P, StarsSay(), { X + 30, MapY - 46 }, Room - X - 40.f, EFont::ExtraBold, 30, Cream, EAlign::Left, 5);
 	}
-	P.Text(TEXT("Races"), { 20, RaceY - 50 }, EFont::Sign, 34, Cream, EAlign::Left, 5);
+	P.Text(TEXT("Races"), { MapScroll > 20.f ? 112.f : 20.f, RaceY - 50 }, // beside the arrow to the left, when there is one
+		 EFont::Sign, 34, Cream, EAlign::Left, 5);
 	if (bRace) { RaceInfo(P); Shell(P); return; }
 
 	const FVector2f At(InfoX + ShakeOf("Info"), 122), Size(590, H - 146), In = At + FVector2f(30, 18);
@@ -596,7 +597,7 @@ void SMenuScreens::PhoneMap(FPainter& P)
 	Fitted(P, M.Title, In, Wide, EFont::Sign, 54, Mustard);
 	float Y = In.Y + 72;
 	// Below it stand the facts and the three difficulties, or why it's still locked.
-	Y += PhoneText(P, M.Text, { In.X, Y }, Wide, At.Y + Size.Y - 18.f - 3 * 118.f - 92.f - Y, 29, Cream, 1.13f) + 6;
+	Y += PhoneText(P, M.Text, { In.X, Y }, Wide, At.Y + Size.Y - 18.f - 3 * 118.f - 130.f - Y, 29, Cream, 1.13f) + 6; // with room for the bosses
 	if (!bOpen)
 	{
 		const bool bSoon = Me().Owns("Map", M.Name);
@@ -618,7 +619,10 @@ void SMenuScreens::PhoneMap(FPainter& P)
 		for (const FDataRow& R : FGameData::Get().Table("map_roads").Rows) Roads += R.Name("Map") == M.Name;
 		Facts += FString::Printf(TEXT("  ·  %d %s"), Roads, Roads == 1 ? TEXT("road") : TEXT("roads"));
 	}
-	if (SRoundScreens::bBossShown) for (const TPair<FName, int32>& B : SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name))) Facts += FString::Printf(TEXT("  ·  %s in %d"), *FGameData::Get().Enemy(B.Key).DisplayName, B.Value);
+	// The bosses have a line of their own, as wide as the sign: beside the button it would get too small to read.
+	FString Bosses;
+	if (SRoundScreens::bBossShown) for (const TPair<FName, int32>& B : SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name))) Bosses += (Bosses.IsEmpty() ? TEXT("") : TEXT("  ·  ")) + FString::Printf(TEXT("%s in %d"), *FGameData::Get().Enemy(B.Key).DisplayName, B.Value);
+	if (!Bosses.IsEmpty()) Fitted(P, Bosses, { In.X, Y + 85 }, Wide, EFont::ExtraBold, 29, Mustard);
 	// How the three difficulties differ, number by number.
 	constexpr float CompareWide = 176.f;
 	Button(P, "Compare", EPlate::Teal, { In.X + Wide - CompareWide + 8, Y - 2 }, { CompareWide, 84 }, TEXT("Compare"), 29, [this] { PickMap(Maps[ShownMap].Name); Sound(TEXT("ui_click"), 3); Open(EMenu::Hard); }, nullptr, true);
