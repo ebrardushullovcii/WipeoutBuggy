@@ -172,13 +172,13 @@ def main():
         for f in failures:
             print(f"- {f}")
         # Zoom into the first failing plain wave with checksum=1 around the divergence step to pinpoint exact first step & subsystems.
-        first_job = jobs[0]
-        r60_z = run_paced(args.play, args.maps, first_job, args.out / "zoom-60", fps=60, switches="-NoPace", checksum=1)
-        r120_z = run_paced(args.play, args.maps, first_job, args.out / "zoom-120", fps=120, switches="-Pace", checksum=2)
+        fail_wave = next((j for j in jobs if any(f" {j['name']}]" in fl for fl in failures)), jobs[0])
+        r60_z = run_paced(args.play, args.maps, fail_wave, args.out / "zoom-60", fps=60, switches="-NoPace", checksum=1)
+        r120_z = run_paced(args.play, args.maps, fail_wave, args.out / "zoom-120", fps=120, switches="-Pace", checksum=2)
         rc = r60_z["checksums"]
         cc = r120_z["checksums"]
         names = ["Core", "Car", "Surfers", "Towers", "Loadout", "Rng"]
-        print(f"\n### 1-Step Zoom ({first_job['name']} 60Hz vs 120Hz -Pace)")
+        print(f"\n### 1-Step Zoom ({fail_wave['name']} 60Hz vs 120Hz -Pace)")
         shown = 0
         for i in range(min(len(rc), len(cc))):
             if rc[i][2:7] != cc[i][2:7]:

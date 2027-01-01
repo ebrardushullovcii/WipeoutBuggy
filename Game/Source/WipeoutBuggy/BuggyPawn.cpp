@@ -376,6 +376,11 @@ void ABuggyPawn::Tick(float Dt)
 	TArray<FBuggyLanding> Landed;
 	{
 		FScopeLock Lock(&Guard);
+		if (!bPaceBetween && bPendingPaceScrape)
+		{
+			bPendingPaceScrape = false;
+			Sim.Scrape(PendingPaceScrapeAway);
+		}
 		State = Sim.State;
 		if (Map) Sim.WaterLevel = AWaterSkin::LevelFor(*Map); // the lake falls, and a surfing car needs water under its wheels
 		if (!bPaceHold) for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
@@ -592,6 +597,7 @@ void ABuggyPawn::ResetState(bool bForRound)
 	bWasWet = false;
 	CornSays = 1.f; MapSays = FMapForces();
 	Wanted = StillHeld = Used = FBuggyInput();
+	bPaceAutoHold = bPendingPaceScrape = false;
 	FScopeLock Lock(&Guard);
 	Sim.ResetAll(bForRound);
 	SharedInput = FBuggyInput();
@@ -748,6 +754,13 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor* Other, UPrimitiveComponen
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
 	Touched = NameOf(Hit);
 	if (Bounce(Away, Other)) return;
+	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween())
+	{
+		bPendingPaceScrape = true;
+		PendingPaceScrapeAway = Away;
+		return;
+	}
+	bPendingPaceScrape = false;
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }

@@ -171,7 +171,7 @@ void ARoundTest::Tick(float Dt)
 		// robot sensing and input timing match 60 fps step-for-step, and hold AutoInput until the full frame latches it.
 		if (bPaceBetween)
 		{
-			if (bPaceStepped) return;
+			if (!bPlaying || bPaceStepped) return;
 			bPaceStepped = true;
 			Dt = 1.f / 60.f;
 		}
