@@ -59,10 +59,18 @@ void FTripMoney::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		const float A = FMath::Min(C.Fly, 1.f);
 		C.At = FMath::Lerp(C.From, Car, A * A) + FVector(0, 0, 130.f * FMath::Sin(A * UE_PI));
 		if (A < 1.f) continue;
-		Meta.Count("Money", C.Worth * (1.f + Meta.Sum("Money")) * TripSettings::MoneyRate);
+		Pay(Trip, Meta, C);
 		Trip.Noise2D("XpPickup");
 		Coins.RemoveAtSwap(i);
 	}
+}
+
+void FTripMoney::Pay(ARoadTrip& Trip, FTripMeta& Meta, const FTripCoin& C) { Meta.Count("Money", C.Worth * (1.f + Meta.Sum("Money")) * TripSettings::MoneyRate * Trip.Journey.MoneyNow()); }
+
+void FTripMoney::Collect(ARoadTrip& Trip, FTripMeta& Meta)
+{
+	for (const FTripCoin& C : Coins) Pay(Trip, Meta, C);
+	Coins.Reset();
 }
 
 void FTripMoney::Draw(ARoadTrip& Trip) const

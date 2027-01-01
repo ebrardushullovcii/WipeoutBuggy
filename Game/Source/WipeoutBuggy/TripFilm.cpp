@@ -213,7 +213,7 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 	TArray<const FTripShow*> Own;
 	for (const FTripShow& S : Trip.Shows.All()) if (S.Land == Lands[Act].Name) Own.Add(&S);
 	const auto Shoot = [&](const FString& What) { FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%d-%s-%s.png"), Act, *Lands[Act].Name.ToString(), *What), true, false); };
-	if (ActShots == 0) { Trip.Visit(Act); ActTime = 0.f; ActShots = 1; Driver = FTripDriver(); return; }
+	if (ActShots == 0) { int32 Left = 0, Gold = 0; Trip.LeaveLand(Left, Gold); Trip.Visit(Act); ActTime = 0.f; ActShots = 1; Driver = FTripDriver(); return; }
 	const float Was = ActTime;
 	ActTime += Dt;
 	Driver.Drive(Trip, Dt);

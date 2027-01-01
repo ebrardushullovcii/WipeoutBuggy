@@ -474,6 +474,8 @@ private:
 	friend class ARoadTrip;
 	friend struct FTripFoes;
 	friend struct FTripMeta;
+	friend struct FTripJourney;
+	friend struct FTripJobs;
 	friend struct FTripStunts;
 	friend struct FTripMoney;
 	friend struct FTripPages;

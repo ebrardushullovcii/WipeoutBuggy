@@ -22,15 +22,6 @@ void ARoadTrip::Visit(int32 Zone)
 	StopHeld = 0.f;
 }
 
-void ARoadTrip::OpenExits()
-{
-	const int32 Many = Land->AllZones().Num();
-	int32 To[2] = { (ZoneIndex + 1) % Many, (ZoneIndex + 2) % Many }, Found = 0;
-	for (int32 i = 1; i < Many && Found < 2; ++i) if (const int32 Z = (Land->MainLand() + i * 3) % Many; Z != Land->MainLand() && !(SeenZones & (1 << Z))) To[Found++] = Z;
-	if (To[0] == To[1]) To[1] = (To[0] + 1) % Many;
-	Exits.Open(*this, To[0], To[1]);
-}
-
 FString ARoadTrip::StopLabel(int32 Zone) const
 {
 	if (Zone == ZoneIndex) return TEXT("Here");

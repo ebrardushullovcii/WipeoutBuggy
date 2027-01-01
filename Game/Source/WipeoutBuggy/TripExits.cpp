@@ -13,8 +13,8 @@
 
 namespace
 {
-	/** Metres ahead and to the side, and how far around a gate nothing else stands. */
-	constexpr float Away = 120.f, Beside = 27.f, Room = 21.f;
+	/** How many metres around a gate nothing else stands. */
+	constexpr float Room = 21.f;
 	/** Half the height of the sign, in cm. */
 	constexpr float SignHigh = 350.f;
 
@@ -125,13 +125,13 @@ void FTripExits::Place(ARoadTrip& Trip)
 	float Lowest = MAX_flt;
 	for (int32 i = 0; i < 27; ++i)
 	{
-		const float Turn = ((i % 9 + 1) / 2) * (i % 2 ? 11.f : -11.f), Far = (Away + (i / 9) * 14.f) * 100.f;
+		const float Turn = ((i % 9 + 1) / 2) * (i % 2 ? 11.f : -11.f), Far = (FTripJourney::Ahead + (i / 9) * 14.f) * 100.f;
 		const FVector2f Way = Ahead.GetRotated(Turn), Side(-Way.Y, Way.X);
 		FVector2f At[2];
 		float Bad = FMath::Abs(Turn) * .5f + (i / 9) * 3.f;
 		for (int32 s = 0; s < 2; ++s)
 		{
-			At[s] = FVector2f(float(Car.X), float(Car.Y)) + Way * Far + Side * (Beside * (s ? 100.f : -100.f));
+			At[s] = FVector2f(float(Car.X), float(Car.Y)) + Way * Far + Side * (FTripJourney::Aside * (s ? 100.f : -100.f));
 			float Low = MAX_flt, High = -MAX_flt;
 			for (int32 k = 0; k < 9; ++k)
 			{

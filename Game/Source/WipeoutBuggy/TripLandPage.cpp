@@ -57,12 +57,6 @@ namespace
 			const FName Which(Show.Key);
 			P.Action(Show.Value, [Me, Which] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->Shows.Begin(*R, Which); });
 		}
-		P.Action(TEXT("Open the two gates to other lands"), [Me]
-		{
-			ARoadTrip* R = ARoadTrip::In(Me->World());
-			if (!R) return;
-			if (R->Exits.IsOpen()) R->Exits.Close(); else R->OpenExits();
-		}, [Me] { const ARoadTrip* R = ARoadTrip::In(Me->World()); return FString(R && R->Exits.IsOpen() ? TEXT("Open") : TEXT("Closed")); }).Live();
 		P.Switch(TEXT("Big sights give a prize"), "TripSights",
 			[] { return bSights; }, [](bool b) { bSights = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Stay at a sight for its prize"), TEXT("s"), "TripHold", .5, 0, 20, 1,
@@ -77,8 +71,8 @@ namespace
 			const ARoadTrip* R = ARoadTrip::In(Me->World());
 			return FString::Printf(TEXT("%d taken"), R ? R->DoneStops.Num() : 0);
 		}).Live();
-		static const TPair<const TCHAR*, const TCHAR*> Prizes[] = { { TEXT("Chest"), TEXT("Try a sight's prize: golden chest") }, { TEXT("Repair"), TEXT("Try a sight's prize: repairs") }, { TEXT("Boost"), TEXT("Try a sight's prize: full boost and everything fires") }, { TEXT("Stars"), TEXT("Try a sight's prize: ring of stars") } };
-		for (const auto& Prize : Prizes)
+		static const TPair<const TCHAR*, const TCHAR*> Kinds[] = { { TEXT("Chest"), TEXT("Try a sight's prize: golden chest") }, { TEXT("Repair"), TEXT("Try a sight's prize: repairs") }, { TEXT("Boost"), TEXT("Try a sight's prize: full boost and everything fires") }, { TEXT("Stars"), TEXT("Try a sight's prize: ring of stars") } };
+		for (const auto& Prize : Kinds)
 		{
 			const FName Kind(Prize.Key);
 			P.Action(Prize.Value, [Me, Kind] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->PayStop(Kind, TEXT("From the F1 menu")); });

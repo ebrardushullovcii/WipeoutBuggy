@@ -8,6 +8,8 @@
 #include "TripFoes.h"
 #include "TripMeta.h"
 #include "HeldKeys.h"
+#include "TripJobs.h"
+#include "TripRoute.h"
 #include "TripScreens.h"
 #include "TripExits.h"
 #include "TripShows.h"
@@ -83,6 +85,10 @@ public:
 	void OfferRule();
 	FTripMeta& Upgrades() { return Meta; }
 	FTripPages& Screens() { return Pages; }
+	/** The route, its stretches and the exits. */
+	FTripJourney Journey;
+	/** What there is to do on the way. */
+	FTripJobs Jobs;
 	void GiveLevel();
 	void SendPrize();
 	void CrossRoad();
@@ -91,8 +97,6 @@ public:
 	FTripFoes& Enemies() { return Foes; }
 	/** The two gates to the next lands. */
 	FTripExits Exits;
-	/** Two lands this trip hasn't seen, or the ones after this. */
-	void OpenExits();
 	/** What the lands do to everybody. */
 	FTripShows Shows;
 	/** On to another land, with the car at its start. Whoever is around stays where he is, so do it while nobody matters. */
@@ -134,6 +138,8 @@ private:
 	friend class FTripWalk;
 	friend struct FTripFoes;
 	friend struct FTripMeta;
+	friend struct FTripJourney;
+	friend struct FTripJobs;
 	friend struct FTripStunts;
 	friend struct FTripMoney;
 	friend struct FTripPages;
@@ -169,6 +175,7 @@ private:
 	/** Two weapons have just become this one. It shows off as soon as the cards are gone. */
 	FName Merged;
 	void MergeLands();
+	void LeaveLand(int32& Left, int32& LeftGold);
 	static constexpr float SlowPace = .3f;
 	void BossLands(FSurfer& S, const FString& Line);
 	void BossFalls(const FString& Name, const FString& Line);
