@@ -12,6 +12,8 @@
 #include "TripJobs.h"
 #include "TripRoute.h"
 #include "TripScreens.h"
+#include "TripExits.h"
+#include "TripShows.h"
 #include "RoadTrip.generated.h"
 
 class FEndlessLand;
@@ -105,6 +107,10 @@ public:
 	/** 0 a row that rides across, 1 a wall, 2 two packs. */
 	void CrossKind(int32 Kind);
 	FTripFoes& Enemies() { return Foes; }
+	/** The two gates to the next lands. */
+	FTripExits Exits;
+	/** What the lands do to everybody. */
+	FTripShows Shows;
 	/** On to another land, with the car at its start. Whoever is around stays where he is, so do it while nobody matters. */
 	void Visit(int32 Zone);
 	/** The crowd puts on what people wear in this land. */
@@ -155,6 +161,9 @@ private:
 	friend struct FTripPages;
 	friend struct FTripDeck;
 	friend class FTripTips;
+	friend class FTripExits;
+	friend class FTripShows;
+	friend struct FTripSave;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
@@ -212,6 +221,11 @@ private:
 	virtual void HearStar() override;
 	void Breathe();
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
+	/** Somebody really drives this one, and whoever starts over or takes another car gives it up instead of leaving it for later. */
+	bool bBegan = false, bGivesUp = false;
+	FDelegateHandle Closing;
+	/** The level is about to go: what isn't over waits for the player. */
+	void Close();
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;
 	float TravelXp = 0.f, NextForecast = 0.f;

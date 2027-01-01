@@ -55,8 +55,8 @@ struct FTripJourney
 {
 	// ---- F1, page "Road Trip route"
 	static inline bool bExits = true;
-	/** Seconds from a beaten boss to the exits, metres from the car to them and to each side, and how wide each is. */
-	static inline float OpensAfter = 4.f, Ahead = 105.f, Aside = 26.f, Wide = 11.f;
+	/** Seconds from a beaten boss to the exits, and metres from the car to them and to each side. */
+	static inline float OpensAfter = 4.f, Ahead = 120.f, Aside = 27.f;
 	/** The shortest time the picture between two lands stays, in seconds. */
 	static inline float CoverLasts = 2.4f;
 
@@ -96,10 +96,11 @@ struct FTripJourney
 	bool bCrowded = false;
 
 private:
+	friend struct FTripSave;
 	int32 ZoneNamed(const ARoadTrip& Trip, FName Name) const;
 	void Arrive(ARoadTrip& Trip);
 	void Reward(ARoadTrip& Trip);
-	float OpenIn = -1.f, Cover = -1.f, Leave = -1.f, NextRing = 0.f;
+	float OpenIn = -1.f, Cover = -1.f, Leave = -1.f;
 	int32 StretchNow = 0, BossesWas = 0, Chests = 0, GoldChests = 0;
 	bool bMoved = false;
 	FTripExit Next;

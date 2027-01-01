@@ -31,7 +31,37 @@ int TestFoes(const std::string& Repo)
 	};
 	const auto Name = [](FName N) { return ToUtf8(*N.ToString()); };
 	Drive(5.f);
-	for (const FName Each : FTripFoes::Events()) { for (int32 i = 0; i < 20 && T->BossId; ++i) { T->BeatBoss(); Drive(1.f); } const bool bKnown = Foes.Event(*T, Each); const TMap<FString, float> Old = T->News.CarBy; const bool bFine = Drive(10.f); const FString Key = TEXT("Trip ") + Each.ToString(); const float Cost = T->News.CarBy.FindRef(Key) - Old.FindRef(Key); Say(bKnown && bFine, "event " + Name(Each) + (Cost > 0.f ? ", cost " + std::to_string(int(100.f * Cost / T->CarMax())) + "% of a car" : std::string())); }
+	TripSettings::ShowEvery = 0.f; T->Shows.NewLand(); // both kinds of land events wait for each other
+	// The land sends its own events too, and only one runs at a time.
+	for (const FName Each : FTripFoes::Events()) { for (int32 i = 0; i < 40 && (T->BossId || Foes.Show.Left > 0); ++i) { if (T->BossId) T->BeatBoss(); Drive(1.f); } const bool bKnown = Foes.Event(*T, Each); const TMap<FString, float> Old = T->News.CarBy; const bool bFine = Drive(10.f); const FString Key = TEXT("Trip ") + Each.ToString(); const float Cost = T->News.CarBy.FindRef(Key) - Old.FindRef(Key); Say(bKnown && bFine, "event " + Name(Each) + (Cost > 0.f ? ", cost " + std::to_string(int(100.f * Cost / T->CarMax())) + "% of a car" : std::string())); }
+	// Every land's own events: each comes, hits somebody of a crowd in its way, and is gone again. Then the gates: both can be driven through, and only one counts.
+	for (const FTripShow& Show : T->Shows.All())
+	{
+		const int32 Was = T->Shows.Hits;
+		const bool bCame = T->Shows.Begin(*T, Show.Name) && Drive(Show.Warning + Show.Long / FMath::Max(Show.Speed, 30.f) + 1.f);
+		bool bGone = bCame;
+		for (int32 i = 0; i < 20 && T->Shows.IsOn(); ++i) bGone = Drive(1.f);
+		// A good driver gets away with the whole crowd behind him now and then, so it may try again.
+		for (int32 Again = 0; Again < 3 && T->Shows.Hits == Was; ++Again) { bGone = T->Shows.Begin(*T, Show.Name); for (int32 i = 0; i < 30 && T->Shows.IsOn(); ++i) bGone &= Drive(1.f); }
+		Say(bCame && bGone && !T->Shows.IsOn() && T->Shows.Hits > Was, "land event " + Name(Show.Name) + ", hit " + std::to_string(T->Shows.Hits - Was) + " of " + std::to_string(T->Crowd()->Alive()));
+	}
+	TripSettings::ShowEvery = 55.f;
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		T->Exits.Open(*T, 3 + Side, 5 + Side);
+		Drive(1.5f);
+		const bool bEarly = T->Exits.Taken() >= 0;
+		// A wall of people can turn him around, and then the gate moves on.
+		for (int32 Try = 0; Try < 4 && T->Exits.Taken() < 0; ++Try)
+		{
+		const FVector Gate = T->Exits.Where(Side), Way = (Gate - T->Car()->GetActorLocation()).GetSafeNormal2D();
+		T->Car()->PlaceAt(FVector(Gate.X - Way.X * 2500., Gate.Y - Way.Y * 2500., T->FloorAt(FVector2f(float(Gate.X - Way.X * 2500.), float(Gate.Y - Way.Y * 2500.))) + 145.), Way);
+		for (int32 i = 0; i < 600 && T->Exits.Taken() < 0; ++i) { T->Car()->AutoInput = FBuggyInput(); T->Car()->AutoInput.Throttle = 1.f; T->HealCar(T->CarMax()); if (T->Loot()->IsPicking()) T->Choose(0); W->Step(1.f / 60.f); }
+		}
+		Say(!bEarly && T->Exits.Taken() == Side, std::string(Side ? "right gate" : "left gate") + (bEarly ? ", early" : "") + ", took " + std::to_string(T->Exits.Taken()) + ", " + std::to_string(int((T->Car()->GetActorLocation() - T->Exits.Where(Side)).Size() * .01)) + " m off");
+		T->Exits.Close();
+		Say(!T->Exits.IsOpen() && T->Exits.Taken() == -1, "gates gone");
+	}
 	for (int32 i = 1; i < int32(ETripTwist::Num); ++i) { Foes.SendElite(*T, ETripTwist(i)); Say(Drive(6.f), "elite " + ToUtf8(FTripFoes::TwistName(ETripTwist(i)))); }
 	for (int32 i = 0; i < Foes.Minutes.Num(); ++i)
 	{

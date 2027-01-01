@@ -37,6 +37,7 @@ struct FTripSpecial
 	int32 Used = 0;
 
 private:
+	friend struct FTripSave;
 	struct FDrop { FVector2f At = FVector2f::ZeroVector; float Wait = 0.f; };
 	/** Kevin does what somebody else does. */
 	FName Does;

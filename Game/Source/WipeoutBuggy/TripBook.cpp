@@ -276,6 +276,8 @@ void FTripBook::Begin()
 	Added.Reset(); Running.Reset(); New.Reset(); NewRecords.Reset(); Won = 0.f;
 }
 
+void FTripBook::Resume(const TMap<FName, float>& Before) { Begin(); Added = Before; }
+
 void FTripBook::Finish(const TMap<FName, float>& Trip, FName Car, FName Driver, bool bWon)
 {
 	Running = Trip;

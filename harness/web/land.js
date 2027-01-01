@@ -142,5 +142,12 @@ export function makeLand(scene, bin, index, game, trip) {
 		for (let i = 0; i < F.length; i += 7) { const t = tiles.get(`${F[i]},${F[i + 1]}`), s = F[i + 2], k = s * 6; if (!t || t.a[k] === undefined) continue; const q = new THREE.Quaternion(-F[i + 4], -F[i + 5], F[i + 3], F[i + 6]); t.down.set(s, q); const m = models[t.a[k]]; if (t.at[s] !== undefined && m.mesh) { m.mesh.setMatrixAt(t.at[s], stand(t, k, q)); m.mesh.instanceMatrix.needsUpdate = true; } }
 	}
 	function clear() { for (const t of tiles.values()) drop(t); tiles.clear(); for (const s of sights.values()) group.remove(s); sights.clear(); stale = true; centre = [1e9, 1e9]; }
-	return { follow, clear, mark, tiles, sights };
+	// What the game moves over the land or puts on it for a while, by the model's name: gates, an avalanche, the ice cube. They cast shadows and get no holes.
+	const props = new Map(index.flatMap(([name, kind, , n], i) => kind === 'Prop' && n ? [[name, { i, mesh: null, used: 0 }]] : []));
+	const prop = {
+		has: name => props.has(name), begin() { for (const p of props.values()) p.used = 0; },
+		add(name, o) { const p = props.get(name); if (!p.mesh) { p.mesh = new THREE.InstancedMesh(shape(p.i), solid, 64); p.mesh.frustumCulled = false; p.mesh.castShadow = true; scene.add(p.mesh); } if (p.used >= 64) return; o.updateMatrix(); p.mesh.setMatrixAt(p.used++, o.matrix); },
+		end() { for (const p of props.values()) if (p.mesh) { p.mesh.count = p.used; p.mesh.instanceMatrix.needsUpdate = true; } },
+	};
+	return { follow, clear, mark, tiles, sights, prop };
 }

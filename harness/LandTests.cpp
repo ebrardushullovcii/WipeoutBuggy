@@ -41,9 +41,21 @@ namespace
 		// Sights: in the middle of their patch, all kinds of them, and with room to drive around.
 		double Off = 0, Tilt = 0; int Twice = 0; TMap<int32, int> Kinds; int Sights = 0; for (int Y = -12; Y <= 12; ++Y) for (int X = -12; X <= 12; ++X) { FLandThing T; if (!Scene.Sight({ X, Y }, T)) continue; ++Sights; ++Kinds.FindOrAdd(T.Model); if (!X && !Y) continue; FLandThing Beside; if (Scene.Sight({ X + 1, Y }, Beside) && Beside.Model == T.Model) ++Twice; Off = FMath::Max(Off, double(Land->MixAt(FVector2D(T.At)).ToMiddle)); for (int k = 0; k < 16; ++k) { const double A = k * .3927; Tilt = FMath::Max(Tilt, FMath::Abs(double(Land->Height(FVector2D(T.At) + FVector2D(std::cos(A), std::sin(A)) * 2600.)) - T.At.Z)); } }
 		int Lines = 0, Shown = 0; for (int i = 0; i < Scene.Models().Num(); ++i) if (Scene.Models()[i].Kind == FLandModel::EKind::Sight && Scene.Models()[i].Zone == Main) { ++Lines; Shown += Kinds.Contains(i); } Say(!Twice && Shown == Lines && Sights == 625 && Off < 6. && Tilt < 400., "a sight in the middle of every patch", Text("%d, at most %.1f m off, the yard differs by %.0f cm, %d of %d kinds", Sights, Off, Tilt, Shown, Lines));
+		// Giants: every square has one, both of the main land's are among them, never on a road or at the start, and the next one is less than 1.3 km away.
+		{
+			TMap<int32, int> Giants; int All = 0, OnRoad = 0; double Start = 1e9, Gap = 0;
+			for (int Y = -5; Y <= 5; ++Y) for (int X = -5; X <= 5; ++X)
+			{
+				FLandThing G; if (!Scene.Giant({ X, Y }, G)) continue; ++All; ++Giants.FindOrAdd(G.Model); const FLandModel& M = Scene.Models()[G.Model]; const FVector2D P(G.At);
+				OnRoad += FEndlessLand::HasRoad(Land->ZoneAt(P)) && FMath::Abs(Land->RoadAt(P)) < M.Solid - 15.; Start = FMath::Min(Start, P.Size() / 100. - M.Solid);
+				double Next = 1e9; for (int k = 0; k < 9; ++k) { FLandThing B; if (k != 4 && Scene.Giant({ X + k % 3 - 1, Y + k / 3 - 1 }, B)) Next = FMath::Min(Next, (FVector2D(B.At) - P).Size() / 100.); } Gap = FMath::Max(Gap, Next);
+			}
+			int Own = 0; for (int i = 0; i < Scene.Models().Num(); ++i) Own += Scene.Models()[i].Kind == FLandModel::EKind::Giant && Scene.Models()[i].Zone == Main && Giants.Contains(i);
+			Say(All == 121 && Own == 2 && Start > 120. && Gap < 1500. && OnRoad < 12, "giants to find the way by", Text("%d, %d of the main land's kinds, %.0f m from the start, %.0f m to the next at most, %d over a road", All, Own, Start, Gap, OnRoad));
+		}
 		// Things: never on top of each other's zone, none where a trip starts, and big ones leave room for the car.
 		TMap<int32, int> Count; int Near = 0, Tight = 0, Most = 0; TArray<FVector2D> Big; TArray<double> R; for (int Y = -14; Y <= 14; ++Y) for (int X = -14; X <= 14; ++X) { TArray<FLandThing> T; Scene.OnTile({ X, Y }, 1.f, T); Most = FMath::Max(Most, T.Num()); for (const FLandThing& Q : T) { ++Count.FindOrAdd(Q.Model); Near += Q.At.Size2D() < 2500.; const FLandModel& M = Scene.Models()[Q.Model]; if (M.Kind == FLandModel::EKind::Big) { Big.Add(FVector2D(Q.At)); R.Add(M.Solid * 100.); } } }
-		for (int i = 0; i < Big.Num(); ++i) for (int k = 0; k < i; ++k) Tight += (Big[i] - Big[k]).Size() < R[i] + R[k] + 500.; std::string Never; for (int i = 0; i < Scene.Models().Num(); ++i) if (Scene.Models()[i].Kind != FLandModel::EKind::Sight && Scene.Models()[i].Zone == Main && !Count.Contains(i)) Never += ToUtf8(*Scene.Models()[i].Name.ToString()) + " ";
+		for (int i = 0; i < Big.Num(); ++i) for (int k = 0; k < i; ++k) Tight += (Big[i] - Big[k]).Size() < R[i] + R[k] + 500.; std::string Never; for (int i = 0; i < Scene.Models().Num(); ++i) if (Scene.Models()[i].Kind != FLandModel::EKind::Sight && Scene.Models()[i].Kind != FLandModel::EKind::Giant && Scene.Models()[i].Zone == Main && !Count.Contains(i)) Never += ToUtf8(*Scene.Models()[i].Name.ToString()) + " ";
 		Say(!Near && !Tight && Never.empty(), "things stand where they should", Text("%d big ones, %d too close together, %d at the start, at most %d on a tile, never seen: %s", Big.Num(), Tight, Near, Most, Never.empty() ? "none" : Never.c_str()));
 	}
 

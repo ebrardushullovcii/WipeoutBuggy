@@ -27,9 +27,9 @@ bool FTripFoes::StartShow(ARoadTrip& Trip, FName What)
 {
 	const FShow* Info = Find(What);
 	// One at a time, and never on top of a boss: his own moves are enough to read.
-	if (!Info || Show.Left > 0 || Trip.BossId) return false;
+	if (!Info || Show.Left > 0 || Trip.BossId || Trip.Shows.IsOn()) return false;
 	const FVector2f F = (Trip.Ahead(10.f) - Trip.Ahead(0.f)).GetSafeNormal();
-	Show = FTripShow();
+	Show = FTripLandMove();
 	Show.Turn = Trip.Dice.FRand() < .5f ? -1.f : 1.f;
 	Show.What = What; Show.Left = Info->Beats; Show.Way = F; Show.At = Soon(Trip, 0.f); Show.Time = .4f;
 	Trip.Say(Info->Line);

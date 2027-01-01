@@ -13,6 +13,8 @@ void ARoadTrip::Visit(int32 Zone)
 	Land = MakeShared<FEndlessLand>(RoundSeed * 31 + ++Moves, Land->AllZones(), Zone);
 	Ground->Change(Land);
 	Dress();
+	Exits.Close();
+	Shows.NewLand();
 	const FTransform To = Land->Start();
 	Buggy->PlaceAt(To.GetLocation(), To.GetRotation().GetForwardVector());
 	// Patches have the same numbers in every land.

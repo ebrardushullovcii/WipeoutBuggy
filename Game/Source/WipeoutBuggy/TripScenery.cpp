@@ -38,8 +38,8 @@ FLandScenery::FLandScenery(TSharedPtr<const FEndlessLand> InLand) : Land(InLand)
 		if (Zone == INDEX_NONE) return;
 		FLandModel M;
 		M.Name = R.Name("Name"); M.DisplayName = R.Text("DisplayName"); M.Zone = Zone; M.Prize = R.Name("Prize");
-		static const FName Kinds[] = { "Sight", "Big", "Small", "Field", "Tuft" };
-		for (int32 i = 0; i < 5; ++i) if (R.Name("Kind") == Kinds[i]) M.Kind = FLandModel::EKind(i);
+		static const FName Kinds[] = { "Sight", "Big", "Small", "Field", "Tuft", "Giant" };
+		for (int32 i = 0; i < 6; ++i) if (R.Name("Kind") == Kinds[i]) M.Kind = FLandModel::EKind(i);
 		for (int32 i = 0; i < 10; ++i) if (R.Name("Where") == Places[i]) M.Where = FLandModel::EWhere(i);
 		if (!Pieces(R, M)) return;
 		M.Crown = R.Num("Crown"); M.PerTile = R.Num("PerTile");
@@ -154,14 +154,50 @@ bool FLandScenery::Sight(FIntPoint Patch, FLandThing& Out) const
 	return true;
 }
 
+bool FLandScenery::Giant(FIntPoint Cell, FLandThing& Out) const
+{
+	// Of the places around the four corners in the square the one farthest from a road.
+	FVector2D P(0., 0.);
+	double Best = -1.;
+	for (int32 i = 0; i < 20; ++i)
+	{
+		const int32 Step = i / 4;
+		const FVector2D At((Cell.X * 2 + (i & 1) + .5) * FEndlessLand::ZoneSize + (Step == 1 ? 70. : Step == 2 ? -70. : 0.), (Cell.Y * 2 + (i >> 1 & 1) + .5) * FEndlessLand::ZoneSize + (Step == 3 ? 70. : Step == 4 ? -70. : 0.));
+		const double Far = FMath::Min(FMath::Abs(Land->PisteAt(At.X, At.Y)), 85.) + Land->Chance(Cell.X * 20 + i, Cell.Y, 31) * 8.;
+		if (Far > Best) { Best = Far; P = At * 100.; }
+	}
+	const TArray<int32>& Choice = Of[int32(FLandModel::EKind::Giant)][Land->MixAt(P).Main];
+	if (Choice.IsEmpty()) return false;
+	const int32 Turn = Cell.X + Cell.Y + int32(Land->Chance(0, 0, 32) * 60.f);
+	Out.Model = Choice[((Turn % Choice.Num()) + Choice.Num()) % Choice.Num()];
+	const FLandModel& M = All[Out.Model];
+	float Low = Land->Height(P);
+	for (int32 i = 0; i < 12; ++i) Low = FMath::Min(Low, Land->Height(P + FVector2D(FMath::Cos(i * UE_PI / 6.), FMath::Sin(i * UE_PI / 6.)) * FMath::Max(M.Solid, 6.f) * 100.));
+	Out.At = FVector(P.X, P.Y, Low);
+	Out.Yaw = Land->Chance(Cell.X, Cell.Y, 33) * 360.f;
+	Out.Scale = M.Scale;
+	return true;
+}
+
 void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) const
 {
 	const FVector2D Base(K.X * Tile, K.Y * Tile);
+	// Nothing grows through a giant.
+	constexpr double Wide = GiantStep * 100.;
+	TArray<FVector> Huge;
+	const FIntPoint First(FMath::FloorToInt32((Base.X - 8000.) / Wide), FMath::FloorToInt32((Base.Y - 8000.) / Wide)), Last(FMath::FloorToInt32((Base.X + Tile + 8000.) / Wide), FMath::FloorToInt32((Base.Y + Tile + 8000.) / Wide));
+	for (int32 Y = First.Y; Y <= Last.Y; ++Y) for (int32 X = First.X; X <= Last.X; ++X)
+		if (FLandThing G; Giant({ X, Y }, G)) Huge.Add(FVector(G.At.X, G.At.Y, All[G.Model].Solid * 100. + 400.));
+	const auto Under = [&](const FVector2D& P, double Clear)
+	{
+		for (const FVector& G : Huge) if (FVector2D::DistSquared(P, FVector2D(G.X, G.Y)) < FMath::Square(G.Z + Clear)) return true;
+		return false;
+	};
 	const auto Try = [&](int32 Index, const FVector2D& P, float Yaw, float Size, bool bAlone)
 	{
 		const FLandMix Mix = Land->MixAt(P);
 		const FLandModel& M = All[Index];
-		if (Mix.Main != M.Zone) return false;
+		if (Mix.Main != M.Zone || Under(P, bAlone ? 1500. : 0.)) return false;
 		// Clear of the start, and room for laps around every sight.
 		if (P.SizeSquared() < StartFree * StartFree) return false;
 		if (bAlone && (P.SizeSquared() < 6500. * 6500. || Mix.ToMiddle < 62.f || (P - Land->Middle(FIntPoint(0, 0))).Size() < 5500.)) return false;
@@ -183,7 +219,7 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 	int32 Set = 0;
 	FVector2D Middle(0., 0.);
 	float Turned = 0.f;
-	const bool bPlace = PlaceOn(K, More, Set, Middle, Turned);
+	const bool bPlace = PlaceOn(K, More, Set, Middle, Turned) && !Under(Middle, 2200.);
 	if (bPlace) for (const FLandPlace::FPart& Part : Sets[Set].Parts)
 	{
 		const FVector2D P = Middle + Part.At.GetRotated(Turned) * 100.;

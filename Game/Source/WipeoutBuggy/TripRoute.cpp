@@ -5,6 +5,7 @@
 #include "FxField.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
+#include "TripSave.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripGround.h"
@@ -120,22 +121,15 @@ void FTripJourney::Step(ARoadTrip& Trip, float Dt)
 	if (Exits.IsEmpty()) return;
 	OpenFor += Dt;
 	if (Trip.BossId) { Close(Trip); return; }
-	const FVector Car = Trip.Buggy->GetActorLocation();
-	for (int32 i = 0; i < Exits.Num(); ++i) if (FVector::Dist2D(Car, Exits[i].At) < Wide * 100.f) { Take(Trip, i); return; }
-	if ((NextRing -= Dt) <= 0.f)
-	{
-		NextRing = .7f;
-		for (int32 i = 0; i < Exits.Num(); ++i) Trip.Effects->Ring(Exits[i].At + FVector(0, 0, 60), Wide * 100.f, i ? FLinearColor(1.f, .62f, .08f) : FLinearColor(.1f, .8f, 1.f), .75f);
-	}
-	// Somebody who has driven far past them gets them in front of the car again.
-	if (FVector::Dist2D(Car, (Exits[0].At + Exits.Last().At) * .5) > Ahead * 260.f) { const float Was = OpenFor; Open(Trip); OpenFor = Was; }
+	// The gates themselves say when the car is through, and stand ahead again when it has driven somewhere else.
+	if (const int32 Through = Trip.Exits.Taken(); Through >= 0) { Take(Trip, Through); return; }
+	for (int32 i = 0; i < Exits.Num(); ++i) Exits[i].At = Trip.Exits.Where(i);
 }
 
 void FTripJourney::Open(ARoadTrip& Trip)
 {
 	const int32 Here = Lands.Num() ? Lands.Last() : Trip.Land->MainLand();
-	const bool bAgain = Exits.Num() > 0;
-	if (!bAgain)
+	if (Exits.IsEmpty())
 	{
 		TArray<int32> Can, Old;
 		const bool bLast = !Trip.bWonTrip && Trip.BossCount == TripSettings::BossGoal - 1;
@@ -160,15 +154,12 @@ void FTripJourney::Open(ARoadTrip& Trip)
 		Trip.Say(bLast ? FString(TEXT("The last exit   /   The king waits behind it")) : FString(TEXT("Two exits   /   Drive through one to go on")), true);
 		Trip.Noise2D("Trick");
 	}
-	OpenFor = NextRing = 0.f;
-	for (int32 i = 0; i < 2; ++i)
-	{
-		const FVector2f P = Trip.Ahead(Ahead, i ? Aside : -Aside);
-		Exits[i].At = FVector(P.X, P.Y, Trip.FloorAt(P));
-	}
+	OpenFor = 0.f;
+	Trip.Exits.Open(Trip, Exits[0].Zone, Exits[1].Zone, PerkTitle(Exits[0].Perk).ToUpper(), PerkTitle(Exits[1].Perk).ToUpper());
+	for (int32 i = 0; i < 2; ++i) Exits[i].At = Trip.Exits.Where(i);
 }
 
-void FTripJourney::Close(ARoadTrip& Trip) { Exits.Reset(); OpenIn = -1.f; }
+void FTripJourney::Close(ARoadTrip& Trip) { Exits.Reset(); Trip.Exits.Close(); OpenIn = -1.f; }
 
 void FTripJourney::Take(ARoadTrip& Trip, int32 Exit)
 {
@@ -195,6 +186,7 @@ void FTripJourney::Between(ARoadTrip& Trip, float RealDt)
 	Trip.Buggy->PlaceAt(To.GetLocation(), To.GetRotation().GetForwardVector(), 17.f);
 	Trip.Buggy->AddBoost(1.f);
 	Reward(Trip);
+	FTripSave::Keep(Trip);
 }
 
 /** Nobody from here comes along, and they don't count as beaten. */
