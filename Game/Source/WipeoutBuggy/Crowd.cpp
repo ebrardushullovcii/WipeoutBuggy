@@ -991,7 +991,7 @@ void ACrowd::Advance(float Dt)
 	{
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
-		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
+		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls * FWeaponShow::Near(S.Pos)); Round->FoamPuff(S.Pos, 1.f); }
 		const int32 LastIdx = Surfers.Num() - 1;
 		IdIndex.Remove(S.Id);
 		if (S.Info->bBoss) Bosses.RemoveSwap(i, EAllowShrinking::No);
@@ -1016,7 +1016,7 @@ void ACrowd::MoveFlying(FSurfer& S, float Dt)
 	const float Floor = Ground(S.Flat(), S.Pos.Z);
 	if (S.Pos.Z > Floor || S.Vel.Z > 0) return;
 	S.Pos.Z = Floor;
-	const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls);
+	const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls * FWeaponShow::Near(S.Pos));
 	if (S.bDead)
 	{
 		// Bounce once or twice, then skid.

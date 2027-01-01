@@ -138,7 +138,7 @@ void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	ACrowd& C = *Trip.Surfers;
 	ABuggyPawn& Car = *Trip.Buggy;
 	const bool bBoost = Car.GetState().bBoosting;
-	const float Piece = S.MaxHealth * TripSettings::BossRam * (bBoost ? 1.35f : 1.f) / FMath::Max(B.Lasts * .6f, 1.f);
+	const float Piece = S.MaxHealth * TripSettings::BossRam * Trip.Meta.BossRam() * (bBoost ? 1.35f : 1.f) / FMath::Max(B.Lasts * .6f, 1.f);
 	const FVector2f Out = (S.Flat() - Soon(Trip, 0.f)).GetSafeNormal();
 	B.Open = 0.f; ++B.Rams;
 	S.Worn = 1.f; S.WornUntil = 0.; S.StopUntil = C.Clock() + .5; S.StopClip = ESurferClip::Hit;

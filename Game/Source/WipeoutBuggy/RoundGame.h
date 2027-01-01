@@ -296,6 +296,17 @@ public:
 	/** XP that came in from so many stars. Less than a whole XP waits in the bank. */
 	void TakeStars(float Worth, int32 Count);
 	/** A star has reached the car. */
+	/** A mode can make a weapon hit somebody harder, and answer to every hit. An ordinary round does neither. */
+	/** So many cm around the car the effects of weapons stay calm. 0: they look the same everywhere. */
+	virtual float CalmAround() const { return 0.f; }
+	virtual float CalmLeast() const { return 1.f; }
+	/** Road Trip: the boss gets this share of the shots that could go at anybody, when he's in reach. */
+	virtual float BossFirst() const { return 0.f; }
+	/** Road Trip: how far a weapon that picks its target sees, in cm. Farther when a boss is in front of the car. */
+	virtual float ReachOf(FName Pattern, float Reach) const { return Reach; }
+	virtual float WeaponMore(const FSurfer& S, FName Weapon) const { return 1.f; }
+	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) {}
+	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) {}
 	virtual void HearStar() { Noise2D("XpPickup"); }
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	/** This many surfers land at one of the open places, like in a wave. */
@@ -476,6 +487,8 @@ private:
 	friend struct FTripMeta;
 	friend struct FTripJourney;
 	friend struct FTripStunts;
+	friend struct FTripSets;
+	friend struct FTripSpecial;
 	friend struct FTripMoney;
 	friend struct FTripPages;
 	friend struct FBuildUndo;

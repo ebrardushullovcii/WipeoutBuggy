@@ -34,6 +34,14 @@ struct FWeaponShow
 
 	/** What stays of something that is AtNothing times as big without any show. Above 1 it grows half as fast. */
 	static float Part(float AtNothing) { return Share <= 1.f ? FMath::Lerp(AtNothing, 1.f, FMath::Max(Share, 0.f)) : 1.f + (Share - 1.f) * 0.5f; }
+	/** Road Trip: so many cm around the car everything of the player's stays calm, so the car never disappears in its own effects. 0 in rounds and races. ARoundGame::CalmAround says how far. */
+	static inline float CalmWithin = 0.f, CalmLeast = 0.4f;
+	static inline FVector Car = FVector::ZeroVector;
+	/** What stays of an effect at this place. 1 beyond that distance. */
+	static float Near(const FVector& At) { return CalmWithin <= 0.f ? 1.f : FMath::Lerp(CalmLeast, 1.f, FMath::SmoothStep(CalmWithin * 0.5f, CalmWithin, float(FVector::Dist2D(At, Car)))); }
+	/** The same, but only for what a weapon, a stunt or a set does. The car's own dust and spray stay as they are. */
+	static float NearMine(const FVector& At) { return CalmWithin <= 0.f || Of.IsNone() ? 1.f : Near(At); }
+
 	/** Little extras come with level 3. */
 	static bool Extras() { return Share >= 0.4f; }
 
