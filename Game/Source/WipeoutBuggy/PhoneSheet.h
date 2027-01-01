@@ -2,18 +2,23 @@
 
 #include "CoreMinimal.h"
 #include "Fingers.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "SignKit.h"
 
 /** A page on a phone: inside the round corners, and fewer units high, so everything on it is bigger. */
 /** Texts that didn't fit their place on a phone however small they got. For tests. */
 inline TSet<FString>& PhoneTooLong() { static TSet<FString> All; return All; }
+/** Every text that was written with PhoneText while a test ran, so the test can count them. */
+inline TSet<FString>& PhoneSaid() { static TSet<FString> All; return All; }
+inline bool PhoneListens() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("faketouches")); return b; }
 /** Words that stay inside their place, whoever's they are: smaller before they'd be cut off at the bottom. Gives back how high they are. */
 inline float PhoneText(const Sign::FPainter& P, const FString& S, FVector2f At, float Room, float High, float Px, const FLinearColor& Color, float Lead = 1.1f)
 {
 	using namespace Sign;
 	const auto Tall = [&](float Size) { return (LineCount(S, Room, Font(EFont::Bold, Size)) - 1) * Size * Lead + Size * 1.28f; }; // with what hangs below the last line
 	while (Px > 16.f && Tall(Px) > High) Px -= 1.f;
-	if (Tall(Px) > High + 1.f) PhoneTooLong().Add(S);
+	if (PhoneListens()) { PhoneSaid().Add(S); if (Tall(Px) > High + 1.f) PhoneTooLong().Add(S); }
 	P.Wrapped(S, At, Room, EFont::Bold, Px, Color, Lead);
 	return Tall(Px);
 }

@@ -65,10 +65,10 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
 		const bool bLow = Box.Y < 96.f && !Under.IsEmpty(); // two lines in a low button: both a bit smaller, and neither on its edge
 		if (bLow) Px = FMath::Min(Px, 30.f);
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 15.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 19.f);
 		if (!bLow && !Under.IsEmpty()) Px = FMath::Min(Px, 42.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 36.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : -2.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 30.f, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : 4.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 30.f, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 
