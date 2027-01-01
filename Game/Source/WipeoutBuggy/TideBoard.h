@@ -256,6 +256,11 @@ struct FTideBoard
 	// TideBook.cpp: who came and how often they were beaten, and which towers were merged.
 	int Toll[Tide::Riders] = {}, Chapter = 0, Entry = 0;
 	uint32 Glued = 0;
+	/** Gnorman was found on his island, and may be placed once in every game. */
+	bool bGnorman = false;
+	void Meet(SMenuScreens& M);
+	/** Lets him hide, if this is his island and nobody found him yet. */
+	void Hide();
 	void ShowBook(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Note(const Tide::Effect& E);
 	FString Tolls() const;
