@@ -114,6 +114,7 @@ void ARoadTrip::BeginPlay()
 	Sounds = NewObject<USoundBoard>(this);
 	Sounds->Setup(this);
 	Surfers->Setup(this, &Roads);
+	Dress();
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	Weapons->Setup(this);
 	Thrower = GetWorld()->SpawnActor<AItemThrower>();

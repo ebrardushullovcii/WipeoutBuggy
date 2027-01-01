@@ -119,6 +119,8 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		if (B.Acts.Num()) { B.Moves = B.Acts[FMath::Min(Phase, B.Acts.Num() - 1)]; B.Next = 0; }
 		Trip.Say(S.Info->DisplayName + (Phase == 1 ? TEXT(" is getting angry") : TEXT(" is furious")), true);
 		Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .1f, .1f), .6f);
+		// A breath for the car too: every act of a fight can be survived on its own.
+		Trip.HealCar(Trip.MaxHealth * (B.Lasts > 2.f ? .35f : .15f));
 	}
 	const auto Done = [&] { B.Act = NAME_None; B.Time = 0.f; B.Rest = (2.6f - .7f * B.Phase) * TripSettings::BossRest; S.Boss.Act = EBossAct::None; S.Lift = 0.f; };
 	const auto Kids = [&](FName Who, int32 Count, float Ring)

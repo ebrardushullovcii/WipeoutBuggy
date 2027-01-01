@@ -17,6 +17,10 @@ namespace TripSettings
 	inline bool bGroups = true;
 	inline float GroupSize = 1.f, GroupHold = 25.f, GroupGap = 9.f, Front = 14.f, FrontGrows = 4.f;
 	/** How big dangerous people are, and how big the bright spot under them is. 0 is no spot. */
+	/** How many of the minutes belong to the land of this leg, as long as it has one left. */
+	inline float LandMinutes = .7f;
+	/** The crowd wears what people wear in that land. */
+	inline bool bLandClothes = true;
 	inline float DangerSize = 1.f, Spots = 1.f;
 	/** Metres a boss keeps in front of a car that drives, so you can see him. 0 lets him follow. And how many people a second there can be at most. */
 	/** How clearly a hit on the car shows: the red side of the screen, the shake and the number. 0 is off. */
@@ -42,11 +46,11 @@ namespace TripSettings
 	/** Somebody's first trips come with a second spare tire. */
 	inline bool bFirstSpare = true;
 	/** Seconds a boss lasts at least. */
-	inline float BossLasts = 12.f;
+	inline float BossLasts = 22.f;
 	/** Off by default: after so many seconds he gets tired and loses health by himself, all of it within 50 seconds. 0 is never. */
 	inline float BossTires = 0.f;
 	/** How long a boss is open after a big move, the share of his health a hit with the car takes then, how long his fight should last (0 leaves his health alone), and how wide the king's arena is in metres (0 is none). */
-	inline float BossOpen = 4.f, BossRam = .08f, BossLength = 62.f, KingCourt = 46.f;
+	inline float BossOpen = 4.f, BossRam = .08f, BossLength = 75.f, KingCourt = 46.f;
 	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */
 	inline float Overtime = 1.f;
 	inline bool bThemes = true, bJobs = true, bElites = true;

@@ -52,13 +52,13 @@ bool FTripDanger::Reaches(const FVector2f& Where, double Clock, float Within, fl
 
 const TCHAR* FTripFoes::TwistName(ETripTwist Twist)
 {
-	static const TCHAR* Names[] = { TEXT(""), TEXT("Speedy"), TEXT("Giant"), TEXT("Bursting"), TEXT("Drumming"), TEXT("Fruit-throwing"), TEXT("Stomping") };
+	static const TCHAR* Names[] = { TEXT(""), TEXT("Speedy"), TEXT("Giant"), TEXT("Bursting"), TEXT("Drumming"), TEXT("Fruit-throwing"), TEXT("Stomping"), TEXT("Ticking"), TEXT("Clinging") };
 	return Names[int32(Twist)];
 }
 
 FLinearColor FTripFoes::TwistColor(ETripTwist Twist)
 {
-	static const FLinearColor Colors[] = { FLinearColor::White, FLinearColor(.1f, .8f, 1.f), FLinearColor(1.f, .75f, .1f), FLinearColor(.4f, 1.f, .2f), FLinearColor(1.f, .2f, .8f), FLinearColor(1.f, .35f, .1f), FLinearColor(.6f, .3f, 1.f) };
+	static const FLinearColor Colors[] = { FLinearColor::White, FLinearColor(.1f, .8f, 1.f), FLinearColor(1.f, .75f, .1f), FLinearColor(.4f, 1.f, .2f), FLinearColor(1.f, .2f, .8f), FLinearColor(1.f, .35f, .1f), FLinearColor(.6f, .3f, 1.f), FLinearColor(1.f, .05f, .05f), FLinearColor(.95f, .95f, 1.f) };
 	return Colors[int32(Twist)];
 }
 
@@ -98,7 +98,7 @@ bool FTripFoes::Touches(ARoadTrip& Trip, const FSurfer& S, float Metres) const
 float FTripFoes::Spare(const ARoadTrip& Trip, float Damage)
 {
 	const double Clock = Trip.Surfers->Clock();
-	const float Full = .35f * LateHits(Trip);
+	const float Full = .32f * FMath::Pow(1.15f, Late(Trip));
 	Leeway = FMath::Min(Full, Leeway + float(Clock - LeewayAt) * Full / 14.f);
 	LeewayAt = Clock;
 	Damage = FMath::Min(Damage, FMath::Max(Leeway, .02f) * Trip.MaxHealth);
@@ -334,6 +334,13 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 		ToldAround = Trip.News.RoundSeconds;
 		Trip.Say(TEXT("Surrounded!   /   Boost to break out"));
 	}
+	MoveShow(Trip, Dt);
+	for (int32 i = Blasts.Num() - 1; i >= 0; --i) if (C.Clock() >= Blasts[i].Key)
+	{
+		const FVector2f At = Blasts[i].Value;
+		Blasts.RemoveAtSwap(i);
+		for (FSurfer* O : C.Gather(At, 950.f)) if (!O->Info->bBoss) { const FVector2f Out = (O->Flat() - At).GetSafeNormal() * 900.f; O->Kick = FVector(Out.X, Out.Y, 800.); C.Hurt(*O, 60.f * Trip.ToughNow(), { INDEX_NONE, "Ram" }); }
+	}
 	MoveLines(Trip, Dt);
 	MoveGroups(Trip, Dt);
 	MoveDangers(Trip, Dt);
@@ -372,7 +379,8 @@ bool FTripFoes::Mob(ARoadTrip& Trip, FSurfer& S, float Dt)
 		{
 			if (Was < Warn + Jump && Gap < 1.1f && IsDown(*Trip.Buggy) && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 260.)
 			{
-				Trip.HurtCar(S.Info->CarDamage * TripSettings::Contact * TripSettings::JumpHits * (.42f + .24f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
+				// A goose never comes alone.
+				Trip.HurtCar(S.Info->CarDamage * (S.Info->bHuntsCar && TripSettings::bGroups ? .5f : 1.f) * TripSettings::Contact * TripSettings::JumpHits * (.42f + .24f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
 				Trip.Buggy->Shake(.12f);
 				Trip.Effects->Foam(S.Pos + FVector(Way.X * 40., Way.Y * 40., 90.), .45f);
 			}
@@ -492,6 +500,12 @@ void FTripFoes::Gone(ARoadTrip& Trip, const FTripMind& M, const FSurfer* S)
 	}
 	if (M.Twist == ETripTwist::None) return;
 	Trip.HealCar(Trip.MaxHealth * .1f);
+	if (M.Twist == ETripTwist::Bomber)
+	{
+		// He goes off a moment later, and takes the crowd around him along.
+		Mark(Trip, FTripDanger::EKind::Circle, S->Flat(), 950.f, 1.6f, 14.f, "Bomber", 0).Kick = 900.f;
+		Blasts.Add({ Trip.Surfers->Clock() + 1.6 * TripSettings::Warning, S->Flat() });
+	}
 	if (M.Twist == ETripTwist::Splitter)
 	{
 		for (int32 i = 0; i < 14 && Trip.Surfers->Alive() < TripSettings::Limit + 100; ++i)
@@ -665,7 +679,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			NextMelon = Clock + 1.1; // they take turns
 			const float Flight = 1.25f + Far * .008f;
 			M.Next = 3.4f; M.Time = 0.f;
-			Throw(Trip, S.Pos, Soon(Trip, Flight * TripSettings::Warning * .95f) + FVector2f(Trip.Dice.FRandRange(-150.f, 150.f), Trip.Dice.FRandRange(-150.f, 150.f)), Flight, 280.f, 6.f, "MelonDad", S.Id);
+			Throw(Trip, S.Pos, Soon(Trip, Flight * TripSettings::Warning * .95f) + FVector2f(Trip.Dice.FRandRange(-150.f, 150.f), Trip.Dice.FRandRange(-150.f, 150.f)), Flight, 280.f, 4.5f, "MelonDad", S.Id);
 			Trip.Noise("MelonThrow", S.Pos);
 			C.Play(S, ESurferClip::Attack, 1.f, true);
 		}
@@ -778,7 +792,7 @@ FSurfer& FTripFoes::SendElite(ARoadTrip& Trip, ETripTwist Twist)
 	FTripMind& M = Minds.FindOrAdd(S.Id);
 	M.Twist = Twist;
 	M.Next = 2.5f;
-	static const TCHAR* Lines_[] = { TEXT(""), TEXT("he's faster than he looks"), TEXT("he takes a lot, and carries a chest"), TEXT("he's full of kids"), TEXT("everybody near him runs faster"), TEXT("keep changing direction"), TEXT("boost through his shock wave") };
+	static const TCHAR* Lines_[] = { TEXT(""), TEXT("he's faster than he looks"), TEXT("he takes a lot, and carries a chest"), TEXT("he's full of kids"), TEXT("everybody near him runs faster"), TEXT("keep changing direction"), TEXT("boost through his shock wave"), TEXT("beat him in the crowd, and then get away"), TEXT("he throws a rope, and a boost tears it") };
 	Trip.Say(FString(TwistName(Twist)) + TEXT(" ") + S.Info->DisplayName.ToLower() + TEXT("   /   ") + Lines_[int32(Twist)]);
 	return S;
 }
@@ -789,12 +803,57 @@ void FTripFoes::Elite(ARoadTrip& Trip, FSurfer& S, FTripMind& M, float Dt)
 	M.Carried += Dt;
 	if (FMath::FloorToInt(Was * 2.f) != FMath::FloorToInt(M.Carried * 2.f)) Trip.Effects->Ring(S.Pos, 330.f * S.Size, TwistColor(M.Twist), .5f);
 	const float Far = FVector::Dist2D(S.Pos, Trip.Buggy->GetActorLocation()) * .01f;
-	if (M.Twist == ETripTwist::Drummer) { Drum = S.Flat(); DrumUntil = Trip.Surfers->Clock() + .2; }
+	// A light over him in his colour, so he can be found in any crowd.
+	const FLinearColor Color = TwistColor(M.Twist);
+	const float Tall = 260.f * S.Size, Beat = .5f + .5f * FMath::Sin(M.Carried * 6.f);
+	const FVector Top = S.Pos + FVector(0, 0, Tall);
+	Trip.Effects->LightBeam(Top, Top + FVector(0, 0, 900), 40.f, Color, .8f, .4f);
+	const auto Bead = [&Trip](const FVector& At, float R, const FLinearColor& C, float Glow) { Trip.Effects->Beam(At - FVector(0, 0, R * .7), At + FVector(0, 0, R * .7), R * 1.6f, C, Glow); };
+	const FVector2f Car = Soon(Trip, 0.f), Run(float(S.Vel.X), float(S.Vel.Y));
+	if (M.Twist == ETripTwist::Swift)
+	{
+		// Streaks behind him.
+		const FVector Back(-Run.X * .35f, -Run.Y * .35f, 0.);
+		for (int32 i = -1; i <= 1; ++i) { const FVector At = S.Pos + FVector(-Run.Y, Run.X, 0.).GetSafeNormal() * (i * 45.) + FVector(0, 0, 90 + 50 * (i + 1)); Trip.Effects->Beam(At, At + Back, 12.f, Color, .6f); }
+	}
+	else if (M.Twist == ETripTwist::Drummer)
+	{
+		// This far reaches his drum.
+		Drum = S.Flat(); DrumUntil = Trip.Surfers->Clock() + .2;
+		Trip.Effects->Disc(FVector(S.Pos.X, S.Pos.Y, Trip.FloorAt(S.Flat())), 1500.f * FMath::Frac(M.Carried * 1.2f), Color, .16f);
+	}
+	else if (M.Twist == ETripTwist::Splitter)
+	{
+		// Something in there wants out.
+		for (int32 i = 0; i < 4; ++i) { const float A = M.Carried * 3.f + i * UE_PI / 2.f; const FVector At = S.Pos + FVector(FMath::Cos(A) * 75., FMath::Sin(A) * 75., 110. + 30. * FMath::Sin(M.Carried * 9.f + i)) * S.Size; Bead(At, 24.f * S.Size, Color, .8f); }
+	}
+	else if (M.Twist == ETripTwist::Thrower) Bead(Top, 50.f + 14.f * Beat, Color, .9f);
+	else if (M.Twist == ETripTwist::Bomber)
+	{
+		const float Close = FMath::Clamp(1.f - FVector2f::Distance(Car, S.Flat()) / 2500.f, 0.f, 1.f), Blink = FMath::Fmod(M.Carried * (1.5f + 5.f * Close), 1.f);
+		Bead(Top, 60.f, Blink < .5f ? Color : FLinearColor(.1f, .02f, .02f), .95f);
+	}
+	else if (M.Twist == ETripTwist::Anchor && M.State == 1)
+	{
+		// The rope holds the car back until somebody gives up: 32 m, a boost, or him.
+		const float Gap = FVector2f::Distance(Car, S.Flat());
+		M.Aim.X += Dt;
+		Trip.Effects->Beam(Top - FVector(0, 0, Tall * .4), Trip.Buggy->GetActorLocation() + FVector(0, 0, 60), 16.f, Color, .95f);
+		Trip.Buggy->Bump(FMath::Pow(.55f, Dt), 9.f);
+		if (Trip.Buggy->GetState().bBoosting || Gap > 3200.f || M.Aim.X > 6.f) { M.State = 0; M.Next = 5.f; Trip.Noise("HitchOff", S.Pos); S.StopUntil = Trip.Surfers->Clock() + 1.2; S.StopClip = ESurferClip::Hit; }
+		return;
+	}
 	if ((M.Next -= Dt) > 0.f || Far > 34.f) return;
 	if (M.Twist == ETripTwist::Thrower)
 	{
 		M.Next = 2.6f;
 		for (int32 i = 0; i < 2; ++i) Throw(Trip, S.Pos, Soon(Trip, 1.3f * TripSettings::Warning) + FVector2f(Trip.Dice.FRandRange(-500.f, 500.f), Trip.Dice.FRandRange(-500.f, 500.f)) * float(i), 1.3f, 320.f, 8.f, "Thrower", S.Id);
+	}
+	else if (M.Twist == ETripTwist::Anchor && Far < 15.f)
+	{
+		M.State = 1; M.Aim.X = 0.f;
+		Trip.Noise("HitchOn", S.Pos);
+		if (Trip.News.RoundSeconds - ToldAnchor > 40.f) { ToldAnchor = Trip.News.RoundSeconds; Trip.Say(TEXT("He's got you on a rope!   /   Boost to tear it")); }
 	}
 	else if (M.Twist == ETripTwist::Slammer && Far < 20.f)
 	{

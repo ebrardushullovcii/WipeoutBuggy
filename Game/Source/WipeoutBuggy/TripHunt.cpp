@@ -98,7 +98,7 @@ void FTripFoes::ReadTables()
 	TripTables::Read(TEXT("trip_minutes.csv"), [&](const FDataRow& R)
 	{
 		FTripMinute& M = Minutes.AddDefaulted_GetRef();
-		M.Name = R.Name("Name"); M.Title = R.Text("Title"); M.From = R.Int("From"); M.To = R.Int("To");
+		M.Name = R.Name("Name"); M.Title = R.Text("Title"); M.Land = R.Name("Land"); M.From = R.Int("From"); M.To = R.Int("To");
 		M.Crowd = R.Num("Crowd"); M.Rate = R.Num("Rate");
 		Pairs(R.Text("Mix"), M.Mix); Pairs(R.Text("Events"), M.Events);
 	});
@@ -134,6 +134,15 @@ int32 FTripFoes::Most(FName Who, int32 Minute)
 
 FName FTripFoes::Pick(ARoadTrip& Trip) const
 {
+	const FName Who = PickAny(Trip);
+	if (Who != "Surfer" || !Minute() || Minute()->Land.IsNone()) return Who;
+	// A land can come early or late. Late in the trip its plain surfers wear something over their shirts.
+	const float Now = Trip.Heat(), Roll = Trip.Dice.FRand();
+	return Roll < FMath::Clamp((Now - 9.f) * .03f, 0.f, .1f) ? FName("SurferKitchen") : Roll < FMath::Clamp((Now - 2.5f) * .06f, 0.f, .45f) ? FName("SurferNoodles") : Who;
+}
+
+FName FTripFoes::PickAny(ARoadTrip& Trip) const
+{
 	const FTripMinute* M = TripSettings::bThemes ? Minute() : nullptr;
 	if (!M || M->Mix.IsEmpty()) return Trip.Dice.FRand() < .3f ? "SmallSurfer" : "Surfer";
 	// The weights count people. A big group is picked less often than somebody alone, so the mix stays what the table says.
@@ -163,7 +172,7 @@ void FTripFoes::SetTheme(ARoadTrip& Trip, int32 Index)
 
 TConstArrayView<FName> FTripFoes::Events()
 {
-	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Comber", "Flood", "Elite", "Thief" };
+	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors" };
 	return All;
 }
 
@@ -241,7 +250,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 		}
 		Trip.Say(TEXT("Surrounded!   /   Find the gap"));
 	}
-	else return false;
+	else return StartShow(Trip, What);
 	return true;
 }
 
@@ -411,10 +420,13 @@ void FTripFoes::Plan(ARoadTrip& Trip, bool bBreath)
 		PlannedMinute = Now;
 		// A theme that fits this minute and hasn't been there. After the last minute of the table everything from the later ones may come again.
 		TArray<int32> Can;
+		// Most minutes belong to the land of this leg, as long as it has one that hasn't been there.
+		const FName Here = Trip.Land->AllZones()[Trip.Land->MainLand()].Name;
 		const int32 Like = FMath::Min(int32(Now * 1200.f / FMath::Max(TripSettings::GoalSeconds, 60.f)), 19);
+		if (Trip.Dice.FRand() < TripSettings::LandMinutes) for (int32 i = 0; i < Minutes.Num(); ++i) if (Minutes[i].Land == Here && Minutes[i].From <= Like && !Played.Contains(i)) Can.Add(i);
 		for (int32 Again = 0; Again < 2 && Can.IsEmpty(); ++Again)
 		{
-			for (int32 i = 0; i < Minutes.Num(); ++i) if (Minutes[i].From <= Like && Like <= Minutes[i].To && (Again || !Played.Contains(i))) Can.Add(i);
+			for (int32 i = 0; i < Minutes.Num(); ++i) if ((Minutes[i].Land.IsNone() || Minutes[i].Land == Here) && Minutes[i].From <= Like && Like <= Minutes[i].To && (Again || !Played.Contains(i))) Can.Add(i);
 			if (Can.IsEmpty()) Played.Reset();
 		}
 		if (Can.Num()) SetTheme(Trip, Can[Trip.Dice.RandRange(0, Can.Num() - 1)]);

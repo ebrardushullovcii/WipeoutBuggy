@@ -112,18 +112,21 @@ namespace
 		P.Number(TEXT("Ramming an open boss takes this much of his health"), TEXT("%"), "TripBossRam", 1, 0, 100, 0,
 			[] { return BossRam * 100.f; }, [](double V) { BossRam = float(V) * .01f; }).Starts(8).EveryCar();
 		P.Number(TEXT("How long a boss fight should last (0: his health is fixed)"), TEXT("s"), "TripBossLength", 5, 0, 300, 0,
-			[] { return BossLength; }, [](double V) { BossLength = float(V); }).Starts(62).EveryCar();
+			[] { return BossLength; }, [](double V) { BossLength = float(V); }).Starts(75).EveryCar();
 		P.Number(TEXT("How far it is from the middle of the king's arena to the ropes (0: no arena)"), TEXT("m"), "TripKingCourt", 2, 0, 120, 0,
 			[] { return KingCourt; }, [](double V) { KingCourt = float(V); }).Starts(46).EveryCar();
 		P.Number(TEXT("A boss runs out of breath after (0: never)"), TEXT("s"), "TripBossTires", 5, 0, 300, 0,
 			[] { return BossTires; }, [](double V) { BossTires = float(V); }).Starts(0).EveryCar();
 		P.Number(TEXT("A boss lasts at least (the king three times that)"), TEXT("s"), "TripBossLasts", 1, 0, 60, 0,
-			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(12).EveryCar();
+			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(22).EveryCar();
 		P.Number(TEXT("A boss keeps this far in front of the car (0: he follows)"), TEXT("m"), "TripBossAhead", 1, 0, 60, 0,
 			[] { return BossAhead; }, [](double V) { BossAhead = float(V); }).Starts(27).EveryCar();
 		P.Number(TEXT("New people per second at most"), TEXT(""), "TripMostNew", 5, 5, 400, 0,
 			[] { return MostNew; }, [](double V) { MostNew = float(V); }).Starts(90).EveryCar();
 		P.Switch(TEXT("Every minute has a theme"), "TripThemes", [] { return bThemes; }, [](bool b) { bThemes = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Minutes that belong to the land you're in"), TEXT("%"), "TripLandMinutes", 5, 0, 100, 0,
+			[] { return LandMinutes * 100.f; }, [](double V) { LandMinutes = float(V) * .01f; }).Starts(70).EveryCar();
+		P.Switch(TEXT("The crowd dresses for the land"), "TripLandClothes", [] { return bLandClothes; }, [Trip](bool b) { bLandClothes = b; if (ARoadTrip* T = Trip()) T->Dress(); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Enemies do their own tricks"), "TripJobs", [] { return bJobs; }, [](bool b) { bJobs = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Elites come"), "TripElites", [] { return bElites; }, [](bool b) { bElites = b; }).Starts(1).EveryCar();
 	}, ShowTrip);

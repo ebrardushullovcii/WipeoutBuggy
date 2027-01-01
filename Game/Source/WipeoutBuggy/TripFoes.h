@@ -9,7 +9,7 @@ struct FSurfer;
 /** What somebody in Road Trip does besides running at the car. */
 enum class ETripJob : uint8 { None, Link, Ring, Run, Roll, Bull, Throw, Kite, Hitch, Steal, Dress, Hide };
 /** What makes an elite special. Each has a colour of its own on the ground. */
-enum class ETripTwist : uint8 { None, Swift, Giant, Splitter, Drummer, Thrower, Slammer, Num };
+enum class ETripTwist : uint8 { None, Swift, Giant, Splitter, Drummer, Thrower, Slammer, Bomber, Anchor, Num };
 
 /**
  * A place where something is about to hit. It's on the ground before it hurts, so there is always time to steer away. The page in the browser and the game draw the same list.
@@ -91,7 +91,7 @@ struct FTripBoss
 	float Open = 0.f, ByRam = 0.f;
 	int32 Rams = 0;
 	/** What the weapons have done to him, in how many seconds, and when his health is fitted to it again. Born is what he came with. */
-	float Dealt = 0.f, Fought = 0.f, NextFit = 7.f, Born = 1.f;
+	float Dealt = 0.f, Fought = 0.f, NextFit = 4.f, Born = 1.f;
 	/** The king's last moment, and his arena. */
 	bool bKneels = false;
 	float Kneeling = 0.f, Court = 0.f, Spin = 1.f;
@@ -103,10 +103,21 @@ struct FTripBoss
 };
 
 /** One row of data/trip_minutes.csv and of data/trip_bosses.csv. */
+/** The big thing that only happens in one land, while it runs. See TripLands.cpp. */
+struct FTripShow
+{
+	FName What;
+	int32 Left = 0;
+	float Time = 0.f, Turn = 1.f;
+	FVector2f At = FVector2f::ZeroVector, Way = FVector2f::ZeroVector;
+};
+
 struct FTripMinute
 {
 	FName Name;
 	FString Title;
+	/** Only there. Empty means anywhere. */
+	FName Land;
 	int32 From = 0, To = 0;
 	TArray<TPair<FName, float>> Mix, Events;
 	float Crowd = 1.f, Rate = 1.f;
@@ -149,6 +160,7 @@ struct FTripFoes
 	/** Which minute it is by its theme, and whoever it sends next. */
 	const FTripMinute* Minute() const { return Theme >= 0 ? &Minutes[Theme] : nullptr; }
 	FName Pick(ARoadTrip& Trip) const;
+	FName PickAny(ARoadTrip& Trip) const;
 	/** How many of a kind may be around in that minute. */
 	static int32 Most(FName Who, int32 Minute);
 	void SetTheme(ARoadTrip& Trip, int32 Index);
@@ -192,12 +204,19 @@ struct FTripFoes
 	TMap<FName, float> Hurts;
 	/** Every event there is, in the order of the F1 page. */
 	static TConstArrayView<FName> Events();
+	/** An event that belongs to one land. It is false while another one runs or a boss is there. */
+	bool StartShow(ARoadTrip& Trip, FName What);
 	static const TCHAR* TwistName(ETripTwist Twist);
 	static FLinearColor TwistColor(ETripTwist Twist);
 
 	/** What is left of a big hit. All of them together take about a third of the car within 14 seconds at most, so nobody loses a full car to one boss who stands on it. */
 	float Spare(const ARoadTrip& Trip, float Damage);
 private:
+	FTripShow Show;
+	/** Where a ticking elite goes off, and when. */
+	TArray<TPair<double, FVector2f>> Blasts;
+	float ToldAnchor = -100.f;
+	void MoveShow(ARoadTrip& Trip, float Dt);
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
 	TArray<FTripBoss> Alive;
