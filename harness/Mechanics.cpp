@@ -1651,6 +1651,38 @@ namespace
 		Expect(SurferKind >= 0 && C.Kinds.IsValidIndex(SurferKind) && !C.Kinds[SurferKind].Looks.IsEmpty(),
 			"surfer_in_one_pool_only: Surfer kind/looks missing");
 		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+
+		// In sparse-checkout harness builds, .uasset files are absent so LOD 1-3 and stand-in pools need synthetic meshes
+		// matching ACrowd::Setup / EnsureStandInPools so every LOD bucket and far-pool hold path is truly exercised.
+		UStaticMesh* DummyMesh = NewObject<UStaticMesh>(&C);
+		{
+			ACrowd::FKind& K = C.Kinds[SurferKind];
+			const uint8 Phase = uint8((SurferKind % 250) + 1);
+			for (ACrowd::FLook& Look : K.Looks)
+			{
+				for (int32 L = 0; L < 4; ++L)
+				{
+					if (!Look.Pools[L].Mesh)
+					{
+						Look.Pools[L].Mesh = FInstancePool::Make(&C, DummyMesh, 9, L < 3, L < 2, 8);
+						C.Meshes.Add(Look.Pools[L].Mesh);
+					}
+				}
+				Look.Pools[2].FarGroup = Phase;
+				Look.Pools[3].FarGroup = Phase;
+			}
+			if (!C.StandInBlobs.Mesh)
+			{
+				C.StandInBlobs.Mesh = FInstancePool::Make(&C, DummyMesh, 4, false, false, 64);
+				C.Meshes.Add(C.StandInBlobs.Mesh);
+			}
+			if (!C.StandInCards.Mesh)
+			{
+				C.StandInCards.Mesh = FInstancePool::Make(&C, DummyMesh, 3, false, false, 64);
+				C.Meshes.Add(C.StandInCards.Mesh);
+			}
+			C.BindAllCrowdPools();
+		}
 		Expect(C.Kinds[SurferKind].Looks[0].Pools[2].Mesh != nullptr && C.Kinds[SurferKind].Looks[0].Pools[1].Mesh != nullptr,
 			"surfer_in_one_pool_only: expected LOD 1 and LOD 2 pools to have meshes");
 
