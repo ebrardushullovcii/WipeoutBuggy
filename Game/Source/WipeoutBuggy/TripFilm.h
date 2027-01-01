@@ -52,6 +52,8 @@ private:
 	bool bHeals = false;
 	int32 Warmed = 0, BossSeen = 0, Frames = 0, Worst = 0, Healed = 0;
 	double Cost = 0., Slowest = 0., BossGap = 0.;
+	int32 Row = 0, Rows = 0;
+	float NextRow = 0.f;
 	void Whole(ARoadTrip& Trip, float Dt);
 	// ---- -TripPlaces
 	int32 Sight = INDEX_NONE;

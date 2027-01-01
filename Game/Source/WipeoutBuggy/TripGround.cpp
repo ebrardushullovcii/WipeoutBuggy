@@ -250,6 +250,15 @@ namespace TripGround
 			P.Groups.Reset(); P.Things.Reset(); P.Down.Reset();
 		}
 
+		void Store(FPiece& P)
+		{
+			P.Mesh->SetVisibility(false);
+			for (UProceduralMeshComponent* C : P.Sheets) C->SetVisibility(false);
+			P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Clear(P);
+			Pool.Add(MoveTemp(P));
+		}
+
 		/** Pillars for the houses and rocks around the car, and a list of them for the crowd. */
 		void Harden()
 		{
@@ -651,12 +660,7 @@ namespace TripGround
 				Center = Here;
 				for (auto It = Live.CreateIterator(); It; ++It) if (Distance(It.Key(), Here) > Radius)
 				{
-					FPiece& P = It.Value();
-					P.Mesh->SetVisibility(false);
-					for (UProceduralMeshComponent* C : P.Sheets) C->SetVisibility(false);
-					P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-					Clear(P);
-					Pool.Add(MoveTemp(P));
+					Store(It.Value());
 					It.RemoveCurrent();
 				}
 				Wanted.Reset();
@@ -705,6 +709,33 @@ namespace TripGround
 			ShowSights(Car, true);
 			Harden();
 		}
+
+		void Change(TSharedPtr<const FEndlessLand> To) override
+		{
+			Jobs.Reset(); // what the workers still make of the old land is thrown away
+			Wanted.Reset();
+			Falls.Reset();
+			for (FShy& F : Shy) DropTwins(F);
+			Shy.Reset();
+			for (auto& Pair : Live) Store(Pair.Value);
+			Live.Reset();
+			for (auto& Pair : Sights)
+			{
+				for (UStaticMeshComponent* C : Pair.Value.Parts) C->DestroyComponent();
+				if (Pair.Value.Pillar) Pair.Value.Pillar->DestroyComponent();
+			}
+			Sights.Reset();
+			Hard.Reset();
+			Knocked = 0;
+			Land = To;
+			Things = MakeShared<FLandScenery>(To); // the same tables, so its models have the same numbers
+			Light.Change(To);
+			Center = PatchNow = FIntPoint(MAX_int32, MAX_int32);
+			WasAt = To->Start().GetLocation();
+			PrepareLanding(WasAt);
+		}
+
+		bool IsWhole() const override { return Jobs.IsEmpty() && Wanted.IsEmpty(); }
 
 		void Replant() override
 		{

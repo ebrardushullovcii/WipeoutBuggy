@@ -17,15 +17,20 @@ namespace
 	double FromMiddle(double At, double Strip) { return FMath::Abs(At - (FMath::FloorToDouble(At / Strip) + .5) * Strip); }
 }
 
-FEndlessLand::FEndlessLand(int32 InSeed, TArray<FLandZone> InZones) : Seed(InSeed), Zones(MoveTemp(InZones))
+FEndlessLand::FEndlessLand(int32 InSeed, TArray<FLandZone> InZones, int32 InMain) : Seed(InSeed), Zones(MoveTemp(InZones))
 {
 	check(Zones.Num() > 0);
-	// The start's zone is always in the first group, which is the start's own. The others are dealt out anew for every seed.
-	TArray<int32> Order;
-	for (int32 i = 1; i < Zones.Num(); ++i) Order.Add(i);
-	for (int32 i = Order.Num() - 1; i > 0; --i) Order.Swap(i, int32(Hash(i, 0, SaltKind) % uint32(i + 1)));
-	Groups[0].Add(0);
-	for (int32 i = 0; i < Order.Num(); ++i) Groups[(i + 1) % 4].Add(Order[i]);
+	Main = Zones.IsValidIndex(InMain) ? InMain : 0;
+	for (int32 i = 0; i < Zones.Num(); ++i) if (i != Main && (Zones[Main].Fits.Contains(Zones[i].Name) || Zones.Num() == 2)) Guests.Add(i);
+}
+
+FTransform FEndlessLand::Start() const
+{
+	// The line of the roads always runs through the very middle.
+	FVector2D At(0., 0.);
+	float Yaw = 0.f;
+	if (ToRoad(At, 0., Yaw) && FMath::Cos(FMath::DegreesToRadians(Yaw)) < 0.) Yaw += 180.f; // the start's sight stands on this side
+	return FTransform(FRotator(0., Yaw, 0.), FVector(At.X, At.Y, Height(At) + 145.f));
 }
 
 uint32 FEndlessLand::Hash(int32 X, int32 Y, uint32 Salt) const
@@ -55,12 +60,9 @@ float FEndlessLand::Noise(double X, double Y, uint32 Salt) const
 
 int32 FEndlessLand::KindOf(int32 CellX, int32 CellY) const
 {
-	if (CellX == 0 && CellY == 0) return 0;
-	const int32 N = Zones.Num();
-	// Too few for four groups: a chessboard, where only corners can meet their own kind.
-	if (N < 4) return int32(uint32(CellX + CellY) % uint32(N));
-	const TArray<int32>& Group = Groups[(CellX & 1) + 2 * (CellY & 1)];
-	return Group[int32(Hash(CellX, CellY, SaltKind) % uint32(Group.Num()))];
+	if (Guests.IsEmpty() || (CellX == 0 && CellY == 0) || Roll(CellX, CellY, SaltKind) * 100.f >= Others) return Main;
+	// Guests close to each other are mostly the same land, so the trip passes a region and not a patchwork.
+	return Guests[int32(Hash(CellX >> 2, CellY >> 2, SaltKind + 1) % uint32(Guests.Num()))];
 }
 
 FVector2D FEndlessLand::Warp(double MX, double MY) const
@@ -210,7 +212,7 @@ float FEndlessLand::Height(const FVector2D& At) const
 		H = FMath::Lerp(H, FMath::Max(Z.Base + .4f * Z.Hills + .5f * Z.Mesas, Z.Base + Z.Pool + .8f), 1.f - Smooth((Mix.ToMiddle - YardFlat) / (YardFull - YardFlat)));
 	}
 	const double FromStart = FMath::Sqrt(X * X + Y * Y);
-	if (FromStart < StartFull) H = FMath::Lerp(Zones[0].Base, H, Smooth(float((FromStart - StartFlat) / (StartFull - StartFlat))));
+	if (FromStart < StartFull) H = FMath::Lerp(Zones[Main].Base, H, Smooth(float((FromStart - StartFlat) / (StartFull - StartFlat))));
 	return H * 100.f;
 }
 

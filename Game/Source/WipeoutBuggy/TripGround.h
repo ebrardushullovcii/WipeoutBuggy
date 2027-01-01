@@ -29,6 +29,11 @@ public:
 	virtual ~FTripGround() = default;
 	virtual void Follow(const FVector& Car) = 0;
 	virtual void PrepareLanding(const FVector& Car) = 0;
+	/** Swaps the whole land for another one: ground, water, scenery, sights and light. The tiles around its start are there right away, the rest comes within a second or two, see IsWhole.
+	 * It takes a moment, so do it behind a picture. The car isn't moved: that is FEndlessLand::Start. */
+	virtual void Change(TSharedPtr<const FEndlessLand> To) = 0;
+	/** Everything that can be seen from the car is there. */
+	virtual bool IsWhole() const = 0;
 	virtual float Floor(const FVector2f& At) const = 0;
 	virtual int32 Built() const = 0;
 	virtual const FLandScenery& Scenery() const = 0;

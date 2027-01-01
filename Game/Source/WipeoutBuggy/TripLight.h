@@ -24,6 +24,8 @@ class FTripLight
 public:
 	FTripLight(AActor& InOwner, TSharedPtr<const FEndlessLand> InLand);
 	void Follow(const FVector& Car, float Dt);
+	/** Another land from one picture to the next, sky and clouds and all. */
+	void Change(TSharedPtr<const FEndlessLand> To) { Land = To; Was = FVector2D(1e12, 1e12); Seen = FLinearColor(-1.f, -1.f, -1.f); Rest = Full = 0.f; bFresh = true; }
 	/** Which way the sunlight goes, and its colour, for the sparkle on the water. */
 	const FVector& SunDir() const { return Shown.Dir; }
 	const FLinearColor& SunColor() const { return Shown.SunColor; }
@@ -46,4 +48,5 @@ private:
 	FVector2D Was = FVector2D(1e12, 1e12);
 	float Rest = 0.f, Full = 0.f, Drift = 0.f;
 	int32 Kind = -1, Settings = -1;
+	bool bFresh = true;
 };

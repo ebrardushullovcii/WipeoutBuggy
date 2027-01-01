@@ -140,7 +140,9 @@ bool FLandScenery::Sight(FIntPoint Patch, FLandThing& Out) const
 {
 	const TArray<int32>& Choice = Of[0][Land->ZoneOf(Patch)];
 	if (Choice.IsEmpty()) return false;
-	Out.Model = Choice[FMath::Min(int32(Land->Chance(Patch.X, Patch.Y, 1) * Choice.Num()), Choice.Num() - 1)];
+	// In turn, so that neighbours don't show the same one.
+	const int32 Turn = Patch.X + (Choice.Num() == 2 ? Patch.Y : 2 * Patch.Y) + int32(Land->Chance(0, 0, 1) * 60.f);
+	Out.Model = Choice[((Turn % Choice.Num()) + Choice.Num()) % Choice.Num()];
 	const FLandModel& M = All[Out.Model];
 	const FVector2D P = Land->Middle(Patch);
 	// It must not float over any side of its foot.

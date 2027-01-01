@@ -90,6 +90,7 @@ public:
 	/** 0 a row that rides across, 1 a wall, 2 two packs. */
 	void CrossKind(int32 Kind);
 	FTripFoes& Enemies() { return Foes; }
+	/** On to another land, with the car at its start. Whoever is around stays where he is, so do it while nobody matters. */
 	void Visit(int32 Zone);
 	/** F1: whether this trip has been to that kind of land. */
 	FString StopLabel(int32 Zone) const;
@@ -144,6 +145,7 @@ private:
 	TSharedPtr<FTripTest> Test;
 	TSharedPtr<FTripWalk> Walk;
 	TSharedPtr<FTripFilm> Film;
+	int32 Moves = 0;
 	int32 ZoneIndex = 0, SeenZones = 0, Rank = 1, BossCount = 0, BossId = 0;
 	int32 Chain = 0, WasRammed = 0, Collected = 0, Record = 0, HuntId = 0;
 	float AddTime = 0.f, NextRow = 24.f, NextPrize = 12.f, LastBoss = 0.f;
