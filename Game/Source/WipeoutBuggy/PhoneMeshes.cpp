@@ -50,7 +50,7 @@ namespace PhoneMeshes
 	constexpr uint32 SolidFrom = 5000;  // triangles. Below that a solid thing stays as it is
 	constexpr uint32 GroundFrom = 100000; // so big that it's the ground, and that throws no shadow on phones
 	constexpr uint32 NaniteThinFrom = 1200; // below this, thinning a close Nanite mesh saves almost nothing and creates visible facets
-	constexpr uint32 DetailFullUpTo = 80000; // keep 100% full model on letter/number/face/flat-paint meshes (including Ship Deck_paint) up to this many triangles
+	constexpr uint32 DetailFullUpTo = 250000; // keep 100% full model on letter/number/face/flat-paint meshes (including Ship Deck_paint at 175k tris)
 	static int32 CountNanite = 0, CountDetailKept = 0, CountLod0 = 0, CountVerts = 0, CountNoCol = 0, CountSimpleOnly = 0;
 
 	static bool HasAny(const FString& Haystack, std::initializer_list<const TCHAR*> Needles)
@@ -356,7 +356,9 @@ namespace PhoneMeshes
 		if (Known < SolidFrom || Mesh->GetNumSourceModels() != 1) return false;
 		// Never thin non-ground solid meshes that carry measured raised letters/numbers/faces.
 		if (Known < GroundFrom && bHasDetail) return false;
-		const float Part = Known >= GroundFrom ? GroundShare : SolidShare;
+		// Ship_ground carries Deck_paint only 3.5-5.6 cm above its triangles; 20% thinning bows the apron up through the compass rose, so keep 50%.
+		const bool bShipGround = Mesh->GetName().Equals(TEXT("Ship_ground"), ESearchCase::IgnoreCase);
+		const float Part = (Known >= GroundFrom && !bShipGround) ? GroundShare : SolidShare;
 		Mesh->SetNumSourceModels(2);
 		FStaticMeshSourceModel& Light = Mesh->GetSourceModel(1);
 		Light.BuildSettings = Mesh->GetSourceModel(0).BuildSettings;
