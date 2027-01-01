@@ -259,7 +259,9 @@ private:
 	FSurfer* Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score);
 	/** How many surfers stand around a point. */
 	int32 Around(const FVector2f& At, float Radius) const;
-	FSurfer* Any(const TArray<FSurfer*>& List) { return List.Num() ? List[Dice.RandRange(0, List.Num() - 1)] : nullptr; }
+	/** Road Trip: the boss, when he's in the list and it's his turn. */
+	FSurfer* BossIn(const TArray<FSurfer*>& List);
+	FSurfer* Any(const TArray<FSurfer*>& List) { if (FSurfer* Boss = BossIn(List)) return Boss; return List.Num() ? List[Dice.RandRange(0, List.Num() - 1)] : nullptr; }
 	/** The surfer with the most others around, as far as a few tries can tell. */
 	FSurfer* Thickest(const FVector2f& At, float Reach, float Blast, const FShot& W, int32 Tries = 8);
 	/** Where a surfer will be after so many seconds. */

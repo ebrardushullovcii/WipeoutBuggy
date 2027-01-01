@@ -43,7 +43,7 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	FTripBook& Book = FTripBook::Get();
 	Shop = Book.Extras(Trip.Setup.Car);
 	Rolls = TripSettings::Rolls + FMath::RoundToInt(Shop.FindRef("Rolls")); Throws = TripSettings::Throws + FMath::RoundToInt(Shop.FindRef("Throws"));
-	Book.Begin();
+	Book.Begin(); Badge = Book.Badge();
 	Counted.Add("Trips", 1.f);
 	int32 GunRank = 1;
 	FName FirstStunt, Gun = PickedGun = Book.Weapon();
@@ -81,7 +81,16 @@ void FTripMeta::Leave()
 
 void FTripMeta::End(ARoadTrip& Trip)
 {
-	if (Trip.bWonTrip) Counted.FindOrAdd("Wins") = 1.f;
+	if (Trip.bWonTrip)
+	{
+		Counted.FindOrAdd("Wins") = 1.f;
+		const FString Mine = TEXT("Car@") + Trip.Setup.Car.ToString();
+		// How hard it was is at the end of the route: Route@Name@Hard.
+		TArray<FString> Hows;
+		for (const TPair<FName, float>& P : Counted) { TArray<FString> Parts; P.Key.ToString().ParseIntoArray(Parts, TEXT("@")); if (Parts.Num() == 3 && Parts[0] == TEXT("Route")) Hows.AddUnique(Parts[2]); }
+		Counted.FindOrAdd(FName(*Mine)) = 1.f;
+		for (const FString& How : Hows) Counted.FindOrAdd(FName(*(Mine + TEXT("@") + How))) = 1.f;
+	}
 	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
 }
 
@@ -207,6 +216,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	if ((NextLook -= Dt) <= 0.f)
 	{
 		NextLook = .5f;
+		for (int32 i = 0; i < Sets.Real.Num(); ++i) Best(FName(*(TEXT("Set@") + FTripSets::All()[i].Name.ToString())), float(Sets.Real[i]));
 		if (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal))
 		{
 			Trip.Say(Goal.Title + (TripSettings::bChallenges ? TEXT("!   /   ") + Goal.Opens : FString(TEXT("!   /   Challenge done"))), true);

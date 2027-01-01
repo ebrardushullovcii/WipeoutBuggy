@@ -68,7 +68,7 @@ bool FTripSets::IsNew(const ARoadTrip& Trip, const FTripMeta& Meta, FName Card) 
 void FTripSets::Recount(ARoadTrip& Trip, const FTripMeta& Meta)
 {
 	TArray<int32> Was = MoveTemp(Counts);
-	Counts.Init(0, All().Num());
+	Counts.Init(0, All().Num()); Real = Counts;
 	const auto Add = [this](FName Card, int32 Many = 1) { for (const int32 i : Of(Card)) Counts[i] += Many; };
 	const FLoadout& Load = Trip.Weapons->Load;
 	for (const FCarried& C : Load.Weapons) { const FWeaponInfo* W = Load.Weapon(C.Name); Add(C.Name, W && W->bSuper ? 2 : 1); }
@@ -77,6 +77,8 @@ void FTripSets::Recount(ARoadTrip& Trip, const FTripMeta& Meta)
 	for (int32 i = 0; i < Counts.Num(); ++i)
 	{
 		if (Sets[i].Name == Meta.CarSet()) ++Counts[i];
+		Real[i] = Counts[i];
+		if (Sets[i].Name == Meta.Badge) ++Counts[i];
 		if (const int32* More = Extra.Find(Sets[i].Name)) Counts[i] += *More;
 		const int32 Now = TierOf(Counts[i]);
 		if (!TripSettings::bSets) Counts[i] = 0;

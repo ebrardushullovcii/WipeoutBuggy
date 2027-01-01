@@ -112,7 +112,12 @@ public:
 
 	// ---- mini evolutions, see docs/weapon-evolutions.md
 	/** Does it do its new trick? */
-	bool IsEvolved(FName Name) const;
+	/** It has learned its trick. */
+	bool HasTrick(FName Name) const;
+	/** It fights with its trick right now. */
+	bool IsEvolved(FName Name) const { return !Plain.Contains(Name) && HasTrick(Name); }
+	/** Road Trip: these fight as before their trick, because a boss can't be rolled up, wrapped or led around. Empty in rounds. */
+	TSet<FName> Plain;
 	/** Null for super weapons, and for a weapon without a line in the table. */
 	static const FEvolution* Evolution(FName Of) { return Evolutions.Find(Of); }
 	static float EvolvedDamage(FName Of) { const FEvolution* E = Evolution(Of); return DamageShare > 0.f ? DamageShare : E ? E->DamageShare : 1.f; }

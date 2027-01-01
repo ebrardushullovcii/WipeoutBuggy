@@ -53,6 +53,13 @@ namespace TripSettings
 	inline float GoldShare = .4f, GoldWorth = 1.f;
 	/** How often a card comes from the set the car has the most of. */
 	inline float SetShare = .35f;
+	/** So many metres around the car the player's own effects stay calm, and how much of them is left right beside it. 0 m: as in a round. */
+	inline float CalmNear = 6.f, CalmLeft = .4f;
+	/** The share of the shots a boss gets that could go at anybody. */
+	inline float BossFirst = .5f;
+	/** Metres at which a weapon that picks its target still finds a boss in front of the car, and whether the trip's own table of weapons counts. */
+	inline float BossSight = 48.f;
+	inline bool bWeaponTable = true;
 	/** The shop: whether what was bought counts, what things cost, and how much a coin is worth. */
 	inline bool bShop = true;
 	inline float Prices = 1.f, MoneyRate = 1.f;

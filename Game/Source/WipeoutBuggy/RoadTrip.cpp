@@ -22,8 +22,10 @@
 #include "SafeFile.h"
 #include "SoundBoard.h"
 #include "TripGround.h"
+#include "WeaponShow.h"
 #include "TripSettings.h"
 #include "TripFilm.h"
+#include "TripTables.h"
 #include "TripTest.h"
 #include "TripWalk.h"
 #include "TunePanel.h"
@@ -265,7 +267,8 @@ void ARoadTrip::TravelStep(float Dt)
 	MomentStep(Dt);
 	Hunt(Dt);
 	Foes.Step(*this, Dt);
-	Meta.Step(*this, Dt);
+	PlainForBoss();
+	{ const FWeaponShow::FScope Mine("Stunt", 1.f); Meta.Step(*this, Dt); }
 	const float Think = Beat.Take(Dt);
 	if (Think > 0.f)
 	{
@@ -304,3 +307,51 @@ void ARoadTrip::TravelStep(float Dt)
 
 float ARoadTrip::FloorAt(const FVector2f& At) const { return Ground->Floor(At); }
 void ARoadTrip::Say(const FString& Line, bool bCantWait) { if (!bCantWait && BossId && Surfers->Find(BossId)) return; Notice = Line; NoticeLeft = 3.5f; }
+
+float ARoadTrip::CalmAround() const { return TripSettings::CalmNear * 100.f; }
+float ARoadTrip::CalmLeast() const { return TripSettings::CalmLeft; }
+
+// ---------------------------------------------------------------- weapons in a trip
+
+namespace
+{
+	struct FWorth { FVector2f Times = FVector2f(1.f, 1.f); bool bPlain = false; };
+	const TMap<FName, FWorth>& Worths()
+	{
+		static TMap<FName, FWorth> All;
+		if (All.IsEmpty()) TripTables::Read(TEXT("trip_weapons.csv"), [](const FDataRow& R) { All.Add(FName(*R.Cells[0]), { FVector2f(R.Num("Damage"), R.Num("Boss")), R.Flag("Plain") }); });
+		return All;
+	}
+}
+
+FVector2f ARoadTrip::Worth(FName Weapon)
+{
+	const FWorth* Found = TripSettings::bWeaponTable ? Worths().Find(Weapon) : nullptr;
+	return Found ? Found->Times : FVector2f(1.f, 1.f);
+}
+
+void ARoadTrip::PlainForBoss()
+{
+	FLoadout& Load = Weapons->Load;
+	const FSurfer* Boss = BossId && TripSettings::bWeaponTable ? Surfers->Find(BossId) : nullptr;
+	const bool bNear = Boss && !Boss->bDead && FVector::Dist2D(Boss->Pos, Buggy->GetActorLocation()) < TripSettings::BossSight * (Load.Plain.Num() ? 130. : 100.);
+	if (!bNear) { Load.Plain.Reset(); return; }
+	if (Load.Plain.IsEmpty()) for (const TPair<FName, FWorth>& W : Worths()) if (W.Value.bPlain) Load.Plain.Add(W.Key);
+}
+
+float ARoadTrip::WeaponMore(const FSurfer& S, FName Weapon) const
+{
+	const FVector2f W = Worth(Weapon);
+	return (S.Info->bBoss ? W.Y : W.X) * Meta.WeaponMore(*this, S, Weapon);
+}
+
+float ARoadTrip::ReachOf(FName Pattern, float Reach) const
+{
+	// Rings, trails and storms hit where they are. Everything else goes for somebody, and that can be him.
+	static const TSet<FName> Picks = { "Pick", "Bomb", "Ball", "Line", "Link", "Spray", "Jet", "Chain" };
+	const FSurfer* Boss = BossId && Picks.Contains(Pattern) && Buggy ? Surfers->Find(BossId) : nullptr;
+	if (!Boss || Boss->bDead) return Reach;
+	const FVector To = Boss->Pos - Buggy->GetActorLocation();
+	const float Far = float(To.Size2D());
+	return Far > TripSettings::BossSight * 100.f || (To | Buggy->GetActorForwardVector()) < .3f * Far ? Reach : FMath::Max(Reach, Far + 300.f);
+}

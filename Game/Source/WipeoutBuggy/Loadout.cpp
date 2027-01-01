@@ -154,12 +154,12 @@ void FLoadout::Evolve()
 		C.bEvolved = W && !W->bSuper && (C.bForced || (C.Level >= Max && (bAnyEffect || !KeyFor(C.Name).IsNone())));
 		if (!C.bEvolved || bWas) continue;
 		C.Since = Clock;
-		if (IsEvolved(C.Name)) News.AddUnique(C.Name);
+		if (HasTrick(C.Name)) News.AddUnique(C.Name);
 	}
-	News.RemoveAll([this](FName N) { return !IsEvolved(N); });
+	News.RemoveAll([this](FName N) { return !HasTrick(N); });
 }
 
-bool FLoadout::IsEvolved(FName Name) const
+bool FLoadout::HasTrick(FName Name) const
 {
 	const FEvolution* E = Evolution(Name);
 	if (!bEvolutions || !E) return false;
@@ -172,7 +172,7 @@ TArray<FName> FLoadout::NeedsFor(FName Of) const
 	TArray<FName> Out;
 	for (const FCarried& C : Weapons)
 	{
-		if (!IsEvolved(C.Name) || C.bForced || bAnyEffect) continue;
+		if (!HasTrick(C.Name) || C.bForced || bAnyEffect) continue;
 		const TArray<FName> Keys = KeysOf(C.Name);
 		if (Keys.Contains(Of) && !Keys.ContainsByPredicate([this, Of](FName E) { return E != Of && EffectLevel(E) > 0; })) Out.Add(C.Name);
 	}
@@ -338,7 +338,7 @@ void FLoadout::LeadsToTrick(FOffer& O) const
 {
 	if (!bEvolutions) return;
 	const int32 Max = FMath::RoundToInt(FGameData::Get().Rule("WeaponMaxLevel")), Need = FMath::Max(FMath::RoundToInt(FGameData::Get().Rule("EvolutionEffectLevel")), 1);
-	const auto CanLearn = [this, Max](FName N) { const FEvolution* E = Evolution(N); return E && E->bReady && !IsEvolved(N) && !IsOut(N, Max); };
+	const auto CanLearn = [this, Max](FName N) { const FEvolution* E = Evolution(N); return E && E->bReady && !HasTrick(N) && !IsOut(N, Max); };
 	if (!O.bEffect)
 	{
 		TArray<FName> Keys = KeysOf(O.Name);

@@ -56,6 +56,8 @@ struct FTripSets
 	void Beaten(ARoadTrip& Trip, const FSurfer& S);
 	/** F1: as if the car had so many more of this set. */
 	static inline TMap<FName, int32> Extra;
+	/** Without the badge and F1, for the challenges. */
+	TArray<int32> Real;
 
 private:
 	struct FBreaker { FVector2f At = FVector2f::ZeroVector, Way = FVector2f::ZeroVector; float Left = 0.f; TSet<int32> Had; };

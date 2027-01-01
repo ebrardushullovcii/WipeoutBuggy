@@ -79,6 +79,8 @@ struct FTripMeta
 	FTripSpecial Special;
 	/** The set this car counts for from the start. */
 	FName CarSet() const { return SetOfCar; }
+	/** The badge this trip began with. */
+	FName Badge;
 	/** How many gold levels a weapon has. */
 	int32 Gold(FName Weapon) const { return Golds.FindRef(Weapon); }
 	static constexpr int32 GoldLevels = 5;

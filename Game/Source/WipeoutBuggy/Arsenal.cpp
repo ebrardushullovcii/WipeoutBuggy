@@ -612,8 +612,17 @@ bool AArsenal::AnyNear(const FVector2f& At, float Radius, const FShot& W) const
 	return Crowd->AnyNear(At, Radius, [this, bSkipAir](const FSurfer& S) { return !bSkipAir || !Crowd->InAir(S); });
 }
 
+FSurfer* AArsenal::BossIn(const TArray<FSurfer*>& List)
+{
+	const float Share = Round->BossFirst();
+	if (Share <= 0.f) return nullptr;
+	FSurfer* const* Boss = List.FindByPredicate([](const FSurfer* S) { return S->Info->bBoss && !S->bDead; });
+	return Boss && Dice.FRand() < Share ? *Boss : nullptr;
+}
+
 FSurfer* AArsenal::Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score)
 {
+	if (FSurfer* Boss = BossIn(List)) return Boss;
 	if (!bTastes || List.Num() < 2) return Any(List);
 	FSurfer* Best = nullptr; float Top = -MAX_flt;
 	const bool bAll = Tries >= List.Num();
@@ -635,6 +644,7 @@ int32 AArsenal::Around(const FVector2f& At, float Radius) const
 FSurfer* AArsenal::Thickest(const FVector2f& At, float Reach, float Blast, const FShot& W, int32 Tries)
 {
 	const TArray<FSurfer*> List = Near(At, Reach, W);
+	if (FSurfer* Boss = BossIn(List)) return Boss;
 	FSurfer* Best = nullptr; int32 Most = 0;
 	for (int32 i = 0; i < Tries && List.Num(); ++i)
 	{
@@ -717,6 +727,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Count = W.L->Count + P.ExtraCount;
 	W.Reach = W.L->Reach * Area * Longer(TEXT("Reach")) * 100.f;
 	W.Radius = W.L->Radius * Area * 100.f;
+	if (W.Info) W.Reach = Round->ReachOf(W.Info->Pattern, W.Reach);
 	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale * (OwnDamage ? *OwnDamage : 1.f);
 	W.Seconds = W.L->Seconds * Longer(TEXT("Seconds"));
 	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
@@ -965,6 +976,7 @@ void AArsenal::Advance(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AArsenal_Advance);
 	const ABuggyPawn* Car = Round->Car();
 	if (!Car) return;
+	FWeaponShow::CalmWithin = Round->CalmAround(); FWeaponShow::CalmLeast = Round->CalmLeast(); FWeaponShow::Car = Car->GetActorLocation();
 	for (TPair<FName, float>& L : Loops) L.Value = 0.f;
 	RememberWay();
 
@@ -1093,8 +1105,15 @@ void AArsenal::Draw(float Dt)
 	const bool bFast = bDrawFast;
 	Props.Veil = [this, bSoftShadows, bFast, CarPos, &Shadows](FName Piece, const FBox& Box, const FTransform& At, float Fade)
 	{
-		const float Out = FWeaponShow::bSolid ? Fade * Calm.Stays() : FClearFight::Close(Box, At, Calm.Let(Piece, Box, At, Fade));
+		float Out = FWeaponShow::bSolid ? Fade * Calm.Stays() : FClearFight::Close(Box, At, Calm.Let(Piece, Box, At, Fade));
 		if (FCalmView::SkipBelow > 0.f && Out <= FCalmView::SkipBelow) return 0.f;
+		if (FWeaponShow::CalmWithin > 0.f && !FWeaponShow::bSolid)
+		{
+			// What's mounted on the car stays, and so does what lies flat under it.
+			const FVector Mid = At.TransformPosition(Box.GetCenter()), Half = Box.GetExtent() * At.GetScale3D().GetAbs();
+			const bool bMounted = FVector::DistSquared(Mid, CarPos) < FMath::Square(240.) && Half.SizeSquared() < FMath::Square(190.);
+			if (!bMounted && Half.Z > 15. && Half.Size2D() < FWeaponShow::CalmWithin) Out *= 0.5f + 0.5f * FWeaponShow::Near(Mid);
+		}
 		if (bSoftShadows && Out > 0.05f && Shadows.Num() < 64 && Props.CastsShadow(Piece))
 		{
 			const FVector Half = Box.GetExtent() * At.GetScale3D().GetAbs();

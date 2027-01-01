@@ -7,6 +7,7 @@
 #include "RoundGame.h"
 #include "TripFoes.h"
 #include "TripMeta.h"
+#include "TripSettings.h"
 #include "HeldKeys.h"
 #include "TripScreens.h"
 #include "RoadTrip.generated.h"
@@ -73,7 +74,15 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	/** Also remembers from where, so that the screen can show the side a hit came from. */
 	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
-	virtual float WeaponMore(const FSurfer& S, FName Weapon) const override { return Meta.WeaponMore(*this, S, Weapon); }
+	virtual float CalmAround() const override;
+	virtual float CalmLeast() const override;
+	virtual float BossFirst() const override { return BossId ? TripSettings::BossFirst : 0.f; }
+	virtual float ReachOf(FName Pattern, float Reach) const override;
+	virtual float WeaponMore(const FSurfer& S, FName Weapon) const override;
+	/** data/trip_weapons.csv: what a weapon's hits are worth in a trip, and a boss. */
+	static FVector2f Worth(FName Weapon);
+	/** With a boss in reach, weapons whose trick does nothing to him go for him the way they did before it. */
+	void PlainForBoss();
 	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) override { Meta.Sets.Hit(*this, S, Weapon, Damage); }
 	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) override { Meta.Sets.Beaten(*this, S); }
 	static bool StartTrip(UWorld* World);

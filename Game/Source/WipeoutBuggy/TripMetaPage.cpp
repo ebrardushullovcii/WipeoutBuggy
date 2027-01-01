@@ -76,6 +76,11 @@ namespace
 		P.Number(TEXT("How often a card is gold"), TEXT("x"), "TripGoldShare", .05, 0, 1, 2, [] { return GoldShare; }, [](double V) { GoldShare = float(V); }).Starts(.4).EveryCar();
 		P.Number(TEXT("What a gold card is worth"), TEXT("x"), "TripGoldWorth", .1, 0, 10, 1, [] { return GoldWorth; }, [](double V) { GoldWorth = float(V); }).Starts(1).EveryCar();
 		P.Action(TEXT("One gold level for every weapon"), [Trip] { if (ARoadTrip* T = Trip()) for (const FCarried& C : TArray<FCarried>(T->Arms()->Load.Weapons)) T->Upgrades().GiveGold(*T, C.Name); }).When(OnTrip);
+		P.Number(TEXT("Shots that go for the boss first"), TEXT("x"), "TripBossFirst", .1, 0, 1, 1, [] { return BossFirst; }, [](double V) { BossFirst = float(V); }).Starts(.5).EveryCar();
+		P.Number(TEXT("Weapons find a boss in front within"), TEXT("m"), "TripBossSight", 4, 0, 120, 0, [] { return BossSight; }, [](double V) { BossSight = float(V); }).Starts(48).EveryCar();
+		P.Switch(TEXT("Weapons are balanced for a trip"), "TripWeaponTable", [] { return bWeaponTable; }, [](bool b) { bWeaponTable = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Effects stay calm around the car for"), TEXT("m"), "TripCalmNear", 1, 0, 30, 0, [] { return CalmNear; }, [](double V) { CalmNear = float(V); }).Starts(6).EveryCar();
+		P.Number(TEXT("What is left of them right beside it"), TEXT("x"), "TripCalmLeft", .1, 0, 1, 1, [] { return CalmLeft; }, [](double V) { CalmLeft = float(V); }).Starts(.4).EveryCar();
 		P.Number(TEXT("How hard the car rams"), TEXT("x"), "TripRamPower", .25, 0, 20, 2,
 			[] { return RamPower; }, [](double V) { RamPower = float(V); }).Starts(2.5).EveryCar();
 		P.Number(TEXT("Dents from ramming"), TEXT("x"), "TripRamDents", .05, 0, 3, 2,
