@@ -14,6 +14,7 @@
 #endif
 #include "HAL/PlatformTime.h"
 #include "LoadBook.h"
+#include "PhoneQuickStart.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DateTime.h"
@@ -178,6 +179,7 @@ public:
 		FOldCard::Check();
 		FFirstStart::Look();
 		FFrameBlackBox::RegisterDelegates();
+		FPhoneQuickStart::Begin();
 		FLoadBook::Begin();
 		FGameFirst::Begin();
 		BeginFrame = FCoreDelegates::OnBeginFrame.AddLambda([]
@@ -219,6 +221,7 @@ public:
 		if (CrashTest.IsValid()) FCoreDelegates::OnBeginFrame.Remove(CrashTest);
 		FGameFirst::End();
 		FLoadBook::End();
+		FPhoneQuickStart::End();
 		FFrameBlackBox::UnregisterDelegates();
 	}
 };

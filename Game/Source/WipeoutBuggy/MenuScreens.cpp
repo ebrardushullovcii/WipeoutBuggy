@@ -1,6 +1,7 @@
 #include "MenuScreens.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
+#include "PhoneQuickStart.h"
 #include "ControlsPage.h"
 #include "Fingers.h"
 #include "Dom/JsonObject.h"
@@ -86,7 +87,7 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	// This comes before the level's first picture, which takes the longest. Watch only runs from the second one on.
 	if (!bLevelOpened) { bLevelOpened = true; bWorldShown = !CoversWorld(); Settle.Begin(bWorldShown); }
 	// The wait is over, so the water runs off right away. By this picture's time: Watch still has the last one's, and that one may have been long.
-	if (bRunsOff) { bRunsOff = false; ArrivedAt = Now - .35; }
+	if (bRunsOff) { bRunsOff = false; ArrivedAt = Now - (FPhoneQuickStart::FastSettle() ? FPhoneQuickStart::RevealHoldSec : .35); }
 	// The first pictures take a moment to load. The logo waits for them.
 	if (!bPainted || (Settle.IsUp() && Page == EMenu::Title && !bSeen)) PageAt = Now;
 	Fit = FMath::Min(Size.X / 1920.f, 1.f);
@@ -136,11 +137,12 @@ void SMenuScreens::Watch(float RealDt)
 		bArriving = false; ArrivedAt = 0.;
 		StartOrAsk(); // what was started on the map before, so also the tutorial
 	}
-	if (!LeaveTo.IsNone() && Now - LeftAt > .75)
+	const float LeaveDelay = FPhoneQuickStart::FastSettle() ? FPhoneQuickStart::LeaveWashSec : .75f;
+	if (!LeaveTo.IsNone() && Now - LeftAt > LeaveDelay)
 	{
 		const FName To = LeaveTo;
 		LeaveTo = NAME_None;
-		if (ADriveMap::Travel(World, To, true)) { LeaveTo = To; LeftAt = Now - .6; } // stays covered until the level is gone
+		if (ADriveMap::Travel(World, To, true)) { LeaveTo = To; LeftAt = Now - LeaveDelay * .8f; } // stays covered until the level is gone
 		return;
 	}
 	Me().TryAgain(RealDt);
@@ -166,6 +168,7 @@ void SMenuScreens::Watch(float RealDt)
 	if (bWorld && !bWorldShown) { bWorldShown = true; Settle.Begin(true); }
 	else if (Settle.Step(Round->MapName().ToString()) && bWorld) bRunsOff = true;
 	Round->bSettling = bWorld && Settle.IsUp();
+	if (bWorld && !Round->bSettling && !bArriving && Page == EMenu::None) FPhoneQuickStart::NoteDrivingVisible();
 
 	// Behind a lost round the world goes soft. The pick of 1 of 3 looks after its own blur.
 	Soft = FMath::FInterpConstantTo(Soft, Page == EMenu::Result && !Last.bWon ? .8f : 0.f, RealDt, Page == EMenu::Result ? 1.6f : 100.f);
@@ -207,7 +210,9 @@ void SMenuScreens::Open(EMenu To)
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	ListOf = NAME_None; Draft.Reset();
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
-	if (To == EMenu::Map) { bPointing = false; Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); }
+	if (To == EMenu::Garage && Was != EMenu::Garage) FPhoneQuickStart::NoteGarageOpenBegin();
+	else if (Was == EMenu::Garage && To != EMenu::Garage && To != EMenu::Ride) FPhoneQuickStart::NoteGarageBackBegin();
+	if (To == EMenu::Map) { bPointing = false; Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); FPhoneQuickStart::PrewarmMap(Pick.Map, Pick.Car, Pick.Towers); }
 	else if (To == EMenu::Hard) Spots.Focus(LastLevel());
 	else if (To == EMenu::Ride) { bCarInfo = false; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Pick.Driver), 0); Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
@@ -468,8 +473,24 @@ void SMenuScreens::Bits(const FPainter& P)
 void SMenuScreens::Sound(const TCHAR* Name, int32 Versions, int32 Which)
 {
 	const FString File = Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, Which ? Which : FMath::RandRange(1, Versions)) : FString(Name);
-	if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet))
-		if (Owner.IsValid()) UGameplayStatics::PlaySound2D(Owner.Get(), S, FGameSettings::Live.Effects);
+	static TMap<FString, TStrongObjectPtr<USoundWave>> SoundCache;
+	static bool bCacheReleaser = false;
+	if (!bCacheReleaser)
+	{
+		bCacheReleaser = true;
+		FPhoneQuickStart::RegisterMemoryReleaser([] { SoundCache.Reset(); });
+	}
+	USoundWave* S = nullptr;
+	if (FPhoneQuickStart::FastGarage() || FPhoneQuickStart::KeepMemory())
+	{
+		if (const TStrongObjectPtr<USoundWave>* Hit = SoundCache.Find(File); Hit && Hit->IsValid()) S = Hit->Get();
+	}
+	if (!S)
+	{
+		S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (S && (FPhoneQuickStart::FastGarage() || FPhoneQuickStart::KeepMemory())) SoundCache.Emplace(File, S);
+	}
+	if (S && Owner.IsValid()) UGameplayStatics::PlaySound2D(Owner.Get(), S, FGameSettings::Live.Effects);
 }
 
 // ---------------------------------------------------------------- questions
@@ -567,12 +588,12 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	My->bUnder = bAsking || bCredits || bListening || !ListOf.IsNone();
 	switch (Page)
 	{
-	case EMenu::Title: My->Title(P); break;
-	case EMenu::Map: if (Fingers::Used()) My->PhoneMap(P); else My->Map(P); break;
+	case EMenu::Title: My->Title(P); FPhoneQuickStart::NoteTitlePainted(); FPhoneQuickStart::NoteGarageBackPainted(); break;
+	case EMenu::Map: if (Fingers::Used()) My->PhoneMap(P); else My->Map(P); FPhoneQuickStart::NoteGarageBackPainted(); break;
 	case EMenu::Hard: My->HowHard(P); break;
 	case EMenu::Ride: if (Fingers::Used()) My->PhoneRide(P); else My->Ride(P); break;
-	case EMenu::Towers: if (Fingers::Used()) My->PhoneTowers(P); else My->Towers(P); break;
-	case EMenu::Garage: if (Fingers::Used()) My->PhoneGarage(P); else My->GaragePage(P); break;
+	case EMenu::Towers: if (Fingers::Used()) My->PhoneTowers(P); else My->Towers(P); FPhoneQuickStart::NoteGarageBackPainted(); break;
+	case EMenu::Garage: if (Fingers::Used()) My->PhoneGarage(P); else My->GaragePage(P); FPhoneQuickStart::NoteGaragePainted(); break;
 	case EMenu::Settings: if (Fingers::Used()) My->PhoneSettings(P); else My->Settings(P); break;
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: if (Fingers::Used()) My->PhoneResult(P); else My->Result(P); break;

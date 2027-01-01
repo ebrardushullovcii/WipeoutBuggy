@@ -302,6 +302,9 @@ public:
 	ACrowd();
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound, const FRoadMap* InMap);
+	/** Builds crowd ISM pools and enemy visual subsystems once (deferred on phone Title startup until play begins). */
+	void EnsureArtReady();
+	bool bArtReady = false;
 	void Clear();
 	/** Restores a set of surfers after Clear()/SendHome() and rebuilds AliveCount, IdIndex, Bosses and spatial cells. */
 	void RestoreSurfers(TArray<FSurfer>&& Kept);
