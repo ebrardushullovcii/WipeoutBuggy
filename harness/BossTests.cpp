@@ -31,20 +31,20 @@ namespace
 		T->News.RoundSeconds = float(T->News.ExactSeconds = Begin); T->BossCount = Turn; T->NextRow = T->NextPrize = Begin + 5.f;
 		for (int32 i = 0; i < 20 * 60; ++i) Step(1.f / 60.f); // the crowd of that minute
 		T->CallBoss(Info.Name); const int32 Id = T->BossId; const float From = T->News.RoundSeconds;
-		double Seen = 0, Time = 0, Near = 0; float Lost = 0.f, ByRam = 0.f, Full = 0.f; int32 Rams = 0; bool bKneels = false; TMap<FName, int32> Acts; TMap<FName, double> Out; FName Last; const TMap<FString, float> Old = T->News.CarBy;
+		double Seen = 0, Time = 0, Near = 0, Gone = 0, LongGone = 0; float Lost = 0.f, ByRam = 0.f, Full = 0.f; int32 Rams = 0; bool bKneels = false; TMap<FName, int32> Acts; TMap<FName, double> Out; FName Last; const TMap<FString, float> Old = T->News.CarBy;
 		while (T->News.RoundSeconds - From < 240.f && !T->IsOver())
 		{
 			const FSurfer* S = T->Crowd()->Find(Id); if (!S) break;
 			for (const FTripBoss& B : T->Enemies().BossesHere()) if (B.Id == Id) { Rams = B.Rams; ByRam = B.ByRam; bKneels = B.bKneels; if (B.Act != Last) { Last = B.Act; if (!Last.IsNone()) ++Acts.FindOrAdd(Last); } }
 			Full = S->MaxHealth; const float Before = T->News.RoundSeconds;
-			const FVector To = S->Pos - T->Car()->GetActorLocation(), F = T->Car()->GetActorForwardVector();
+			const FVector To = S->Pos - T->Car()->GetActorLocation();
 			Bot.Drive(*T, 1.f / 60.f); const float Had = T->Health; W->Step(1.f / 60.f); Lost += FMath::Max(Had - T->Health, 0.f); T->HealCar(T->MaxHealth);
-			const float D = T->News.RoundSeconds - Before; Time += D; Near += D * To.Size2D() * .01; if (To.Size2D() < 6500. && FVector::DotProduct(To.GetSafeNormal2D(), F.GetSafeNormal2D()) > .72) Seen += D; else { FName K = "between"; for (const FTripBoss& B : T->Enemies().BossesHere()) if (B.Id == Id) { if (B.Open > 0.f) K = "open"; else if (!B.Act.IsNone()) K = B.Act; } Out.FindOrAdd(K) += D; }
+			const float D = T->News.RoundSeconds - Before; Time += D; Near += D * To.Size2D() * .01; if (!S->bUnder && InPicture(*T, S->Pos)) { Seen += D; Gone = 0.; } else { Gone += D; LongGone = FMath::Max(LongGone, Gone); FName K = "between"; for (const FTripBoss& B : T->Enemies().BossesHere()) if (B.Id == Id) { if (B.Open > 0.f) K = "open"; else if (!B.Act.IsNone()) K = B.Act; } Out.FindOrAdd(K) += D; }
 		}
 		const bool bDown = !T->Crowd()->Find(Id); FString What; for (const auto& A : Acts) What += FString::Printf(TEXT(" %s %d"), *A.Key.ToString(), A.Value);
 		What += TEXT(" | out of it:"); for (const auto& A : Out) if (A.Value > 1.) What += FString::Printf(TEXT(" %s %.0f s"), *A.Key.ToString(), A.Value);
 		FString By; for (const auto& P : T->News.CarBy) { const float* O = Old.Find(P.Key); if (const float D = (P.Value - (O ? *O : 0.f)) / T->MaxHealth * 100.f; D > 15.f) By += FString::Printf(TEXT(" %s %.0f%%"), *P.Key, D); }
-		std::printf("%-14s boss %d  %s %3.0f s  in the picture %3.0f%%  %4.0f m away  rammed %d times for %2.0f%%  cost %3.0f%% of a car %s|%s  |%s\n", ToUtf8(*Info.Name.ToString()).c_str(), Turn + 1, bDown ? "down after" : "STILL HERE", T->News.RoundSeconds - From, 100. * Seen / FMath::Max(Time, .01), Near / FMath::Max(Time, .01), Rams, 100.f * ByRam / FMath::Max(Full, 1.f), 100.f * Lost / T->MaxHealth, bKneels ? "knelt " : "", ToUtf8(*What).c_str(), ToUtf8(*By).c_str());
+		std::printf("%-14s boss %d  %s %3.0f s  in the picture %3.0f%%, never gone longer than %.1f s  %4.0f m away  rammed %d times for %2.0f%%  cost %3.0f%% of a car %s|%s  |%s\n", ToUtf8(*Info.Name.ToString()).c_str(), Turn + 1, bDown ? "down after" : "STILL HERE", T->News.RoundSeconds - From, 100. * Seen / FMath::Max(Time, .01), LongGone, Near / FMath::Max(Time, .01), Rams, 100.f * ByRam / FMath::Max(Full, 1.f), 100.f * Lost / T->MaxHealth, bKneels ? "knelt " : "", ToUtf8(*What).c_str(), ToUtf8(*By).c_str());
 		std::fflush(stdout);
 	}
 }

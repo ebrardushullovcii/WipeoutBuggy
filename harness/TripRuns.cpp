@@ -43,7 +43,7 @@ namespace
 		{
 			const float Dt = 1.f / 60.f; const float Before = T->News.RoundSeconds; Bot.Drive(*T, Dt); W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0.f) continue; ++Frames;
 			const FVector At = T->Car()->GetActorLocation(); Metres += FVector::Dist2D(At, Last) * .01; Last = At; Fast += T->Car()->GetState().Velocity.Size2D() * .01 * D; Air += T->Car()->GetState().GroundedWheels ? 0 : D; Worst = FMath::Max(Worst, double(T->FloorAt(FVector2f(At.X, At.Y))) - At.Z);
-			if (const FSurfer* Boss = T->BossId ? T->Crowd()->Find(T->BossId) : nullptr) { const FVector To = Boss->Pos - At, V = T->Car()->GetState().Velocity; BossTime += D; if (To.Size2D() < 6000. && FVector::DotProduct(To.GetSafeNormal2D(), V.GetSafeNormal2D()) > .7) BossSeen += D; }
+			if (const FSurfer* Boss = T->BossId ? T->Crowd()->Find(T->BossId) : nullptr) { const FVector To = Boss->Pos - At, V = T->Car()->GetState().Velocity; BossTime += D; if (!Boss->bUnder && InPicture(*T, Boss->Pos)) BossSeen += D; }
 			if (T->Jobs.Done + T->Jobs.Failed > Worked) { Worked = T->Jobs.Done + T->Jobs.Failed; if (const FTripJobInfo* J = T->Jobs.Info()) Work += (Work.empty() ? "\"" : ",\"") + ToUtf8(*J->Name.ToString()) + (T->Jobs.Done > DoneWas ? " +\"" : " -" + std::to_string(int(T->Jobs.Did)) + "\""); DoneWas = T->Jobs.Done; }
 			int32 N = 0; T->Crowd()->Near(FVector2f(At.X, At.Y), 1200.f, [&N](const FSurfer&) { ++N; }); Close += N * D; if (!N) Quiet += D;
 			if (int(T->News.RoundSeconds) > int(Before)) Past.push_back(T->News.CarBy);
