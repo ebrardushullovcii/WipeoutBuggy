@@ -17,6 +17,16 @@ namespace
 		const FString Last = All.Pop();
 		return All.IsEmpty() ? Last : FString::Join(All, TEXT(", ")) + TEXT(" and ") + Last;
 	}
+	/** What a path is good for, as on the cards: helpers and XP have no sign in the rounds, so theirs are drawn here. */
+	void PathSign(const FPainter& P, int Kind, FVector2f C, float R)
+	{
+		if (Kind < 0) return;
+		if (Kind < TowerSigns::Count) { TowerSigns::Draw(P, Kind, C, R); return; }
+		P.Circle(C, R, Kind == Tide::ForXp ? Hex(0x9A6410) : Hex(0xF05F8D), R * .15f, Hex(0x0E1B28));
+		if (Kind == Tide::ForXp) { P.Star(C, R * .68f, Mustard); return; }
+		P.Fill(C - FVector2f(R * .58f, R * .19f), { R * 1.16f, R * .38f }, Cream, 2);
+		P.Fill(C - FVector2f(R * .19f, R * .58f), { R * .38f, R * 1.16f }, Cream, 2);
+	}
 	/** Everyone who walks by themselves. What others leave on the road is no page of its own. */
 	const TArray<int>& Folk()
 	{
@@ -104,7 +114,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 			const float Sx = Left - 12 + Side * 424;
 			P.Fill({ Sx, At.Y + 186 }, { 410, 616 }, Hex(0x0E1B28, .5f), 16);
 			P.Standing(Side ? Art(Entry, 0, 6) : Art(Entry, 6), { Sx + 286, At.Y + 192 }, { 116, 126 });
-			TowerSigns::Draw(P, G.Sign[Side], { Sx + 34, At.Y + 222 }, 17);
+			PathSign(P, G.Sign[Side], { Sx + 34, At.Y + 222 }, 17);
 			Fitted(P, UTF8_TO_TCHAR((Side ? K.Right : K.Left)), { Sx + 62, At.Y + 204 }, 216, EFont::Sign, 30, Mustard, EAlign::Left);
 			P.Wrapped(UTF8_TO_TCHAR(G.Side[Side]), { Sx + 20, At.Y + 248 }, 262, EFont::Bold, 23, Cream, 1.05f);
 			for (int I = 0; I < Tide::Steps; ++I)
