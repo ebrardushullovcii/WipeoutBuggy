@@ -899,19 +899,19 @@ void ATideCrew::DrawCues(float Dt)
 				W.Size = Big; W.Rise = Rise;
 				Fx.Wave(W);
 			}
-		Fx.Disc(FVector(Tank.X, Tank.Y, Ground(Tank) + 12.), Far, FLinearColor(.12f, .5f, .85f), .6f * Fades);
 		// Then the road is a river: wave behind wave down to the beach, and the water behind them covers the ground.
 		for (const Tide::Trail& Road : Match->Roads)
 		{
 			const float Front = 460.f * Flood;
-			for (float Back = 0.f; Back < Front && Back < Road.Length; Back += 34.f)
+			for (float Back = FMath::CeilToFloat((Front - 460.f * Dt) / 26.f) * 26.f; Back < Front && Back < Road.Length; Back += 26.f)
 			{
 				const Tide::Point P = Road.At(Road.Length - Back);
-				Fx.Disc(At(P) + TideUp * 14., 400.f, FLinearColor(.12f, .5f, .85f), .5f * Fades);
+				AFxStrips::Play(this, FStrip("Puddle", At(P) + TideUp * 14., 4.2f).Tinted(FLinearColor(.06f, .4f, .8f)).Faster(.3f).AnySize());
+				if (int32(Back / 26.f) % 4 == 0) AFxStrips::Play(this, FStrip("Foam_Pop", At(P) + TideUp * 40., 1.8f));
 			}
-			for (int32 Row = 0; Row < 7; ++Row)
+			for (int32 Row = 0; Row < 16; ++Row)
 			{
-				const float Back = Front - Row * 120.f;
+				const float Back = Front - Row * 62.f;
 				if (Back < 30.f || Back > Road.Length - 12.f) continue;
 				const Tide::Point P = Road.At(Road.Length - Back), Q = Road.At(Road.Length - Back - 10.f);
 				const FVector A = At(P), B = At(Q);
