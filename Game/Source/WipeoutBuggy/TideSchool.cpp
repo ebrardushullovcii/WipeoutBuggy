@@ -128,8 +128,8 @@ bool FTideBoard::Teach(SMenuScreens& M, FPainter& P, FVector2f At)
 	const int Who = Game.Hired();
 	const int Face = Who >= 0 ? Game.Towers[Who].Star : Driver;
 	P.Standing(UTF8_TO_TCHAR(Tide::Cast[Face].Art), At + FVector2f(14, 6), { 84, 76 });
-	Fitted(P, L.Title, At + FVector2f(114, 10), 830, EFont::Sign, 31, Mustard, EAlign::Left);
-	Fitted(P, L.Line, At + FVector2f(114, 48), 830, EFont::ExtraBold, 27, Cream, EAlign::Left);
+	Fitted(P, L.Title, At + FVector2f(114, 6), 830, EFont::Sign, 31, Mustard, EAlign::Left);
+	Fitted(P, L.Line, At + FVector2f(114, 43), 830, EFont::ExtraBold, 27, Cream, EAlign::Left);
 	M.Button(P, "GotIt", EPlate::Cream, At + FVector2f(950, 18), { 52, 52 }, TEXT("X"), 26, [this] { if (Lesson >= 0) { Learned |= 1 << Lesson; Lesson = -1; Breath = 1.5f; Write(); } }, nullptr, true);
 	return true;
 }

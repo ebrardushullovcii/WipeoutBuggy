@@ -21,8 +21,8 @@ const FLinearColor FTideMarks::Towers[Tide::Kinds] = {
 	{ .75f, .02f, .8f },   // Max Volume: magenta
 	{ .4f, .32f, .75f },   // Auntie Ouch: lavender
 	{ 1.f, .2f, .12f },    // Sublet: coral
-	{ .01f, .34f, .06f },  // Tank Topps: bottle green
-	{ .68f, .36f, .1f },   // Norbert: caramel
+	{ .1f, .62f, .16f },   // Tank Topps: grass green
+	{ .9f, .5f, .16f },    // Norbert: caramel
 	{ 1.f, .55f, .3f }     // Clamantha: pearl
 };
 // The same ones their names stand on, see FTideBoard::Shade.
@@ -125,7 +125,7 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	const int32 Steps[] = { bMerged ? FMath::Max(S.A, S.B) : S.A, bMerged ? FMath::Max(S.Mate.A, S.Mate.B) : S.B };
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		if (Steps[Side] < 3) continue;
+		if (Steps[Side] < 3 || bFromTheCar) continue; // from the road they would only be in the way
 		const float Left = Side ? 1.f : -1.f, High = 900.f + 130.f * FMath::Min(Steps[Side], 6);
 		const FVector At = Foot + FVector(-Wide * .1f, 0, 0) + FVector(0, Left * Wide * .46f, 0);
 		Pool(TEXT("Cylinder"), TideCream).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High * .5f), FVector(.34f, .34f, High / 100.f)));

@@ -4,7 +4,7 @@
 #include "CoreMinimal.h"
 #include "SignKit.h"
 
-enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Menu };
+enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Menu, Accept, Path1, Path2, Undo, Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10 };
 struct FLiveSettings { float Dead = .2f; bool bAutoGas = false; };
 class FGameSettings
 {
@@ -31,5 +31,19 @@ public:
 	}
 	bool Uses(EAct A, FKey K) const { return K.IsValid() && (KeyOf(A, 0) == K || KeyOf(A, 1) == K); }
 	bool RightSteer() const { return false; }
-	Sign::FKeyName Hint(EAct A) const { return A == EAct::Build ? Sign::FKeyName{ TEXT("B"), TEXT("Y") } : Sign::FKeyName{ TEXT(""), TEXT("") }; }
+	Sign::FKeyName Hint(EAct A) const
+	{
+		static const TCHAR* const Digits[] = { TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4"), TEXT("5"), TEXT("6"), TEXT("7"), TEXT("8"), TEXT("9"), TEXT("0") };
+		if (A >= EAct::Slot1) return { Digits[int(A) - int(EAct::Slot1)], TEXT("") };
+		switch (A)
+		{
+		case EAct::Build: return { TEXT("B"), TEXT("Y") };
+		case EAct::Accept: return { TEXT("Enter"), TEXT("A") };
+		case EAct::Path1: return { TEXT("Q"), TEXT("LB") };
+		case EAct::Path2: return { TEXT("E"), TEXT("RB") };
+		case EAct::Undo: return { TEXT("Z"), TEXT("") };
+		default: return { TEXT(""), TEXT("") };
+		}
+	}
+	FString Caption(EAct A, bool bPad) const { return bPad ? Hint(A).Pad : Hint(A).Key; }
 };

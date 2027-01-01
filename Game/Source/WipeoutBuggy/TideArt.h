@@ -14,7 +14,8 @@ namespace TideArt
 	inline FString RiderArt(int Type) { return FString(TEXT("enemy-")) + UTF8_TO_TCHAR(Tide::Visitors[Type].Art); }
 	inline void Fitted(const Sign::FPainter& P, const FString& Words, FVector2f At, float Width, Sign::EFont Face, float Px, FLinearColor Color, Sign::EAlign Align = Sign::EAlign::Center)
 	{
-		const float Fits = FMath::Min(1.f, Width / FMath::Max(Sign::Measure(Words, Sign::Font(Face, Px)).X, 1.f));
+		// A little less than it takes: small letters come out a hair wider than big ones.
+		const float Long = Sign::Measure(Words, Sign::Font(Face, Px)).X, Fits = Long <= Width ? 1.f : .96f * Width / Long;
 		P.Text(Words, At + FVector2f(0, Px * (1 - Fits) * .6f), Face, Px * Fits, Color, Align);
 	}
 }

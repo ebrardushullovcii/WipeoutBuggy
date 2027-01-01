@@ -44,7 +44,7 @@ unsigned long long FTideBoard::Improved() const
 
 void FTideBoard::CheckJobs(SMenuScreens& M)
 {
-	if (bSetup || Day >= 0 || bHelped || Game.Play) return;
+	if (bSetup || Day >= 0 || bHelped || bPretend || Game.Play) return;
 	for (int I = 0; I < Tide::JobsEach; ++I)
 	{
 		if (JobsDone[Island] >> I & 1) continue;
@@ -178,9 +178,9 @@ void FTideBoard::EndShells(SMenuScreens& M, FPainter& P, float X)
 	const int New = ShellsEarned() - ShellsBefore, Left = ShellsLeft();
 	if (New > 0)
 	{
-		P.Plate(EPlate::Teal, { X + 1290, 84 }, { 220, 88 });
-		P.Text(FString::Printf(TEXT("+%d"), New), { X + 1392, 98 }, EFont::Black, 48, Cream, EAlign::Right);
-		Shell(P, { X + 1436, 128 }, 25);
+		P.Plate(EPlate::Teal, { X + 1350, 76 }, { 190, 84 });
+		P.Text(FString::Printf(TEXT("+%d"), New), { X + 1434, 89 }, EFont::Black, 46, Cream, EAlign::Right);
+		Shell(P, { X + 1478, 118 }, 24);
 	}
 	FString Done;
 	for (int I = 0; I < Tide::JobsEach; ++I) if (NewJobs >> I & 1) Done += (Done.IsEmpty() ? TEXT("Jobs done:  ") : TEXT(",  ")) + FString(UTF8_TO_TCHAR(Tide::Jobs[Island][I].Name));

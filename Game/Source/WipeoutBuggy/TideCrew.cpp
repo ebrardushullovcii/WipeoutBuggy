@@ -381,11 +381,18 @@ void ATideCrew::Veil(const FVector* From, float Dt)
 		float Want = 1.f;
 		if (bLooks)
 		{
+			// The big ones are as wide as the road and more. Whoever the camera goes right through is gone for that moment.
+			const Tide::Structure* Who = Match ? Match->Towers.data() : nullptr;
+			const Tide::Structure* const Last = Who ? Who + Match->Towers.size() : nullptr;
+			while (Who != Last && Who->Id != Pair.Key) ++Who;
+			const bool bBig = Who != Last && (Who->Merge >= 0 || FMath::Max(Who->A, Who->B) > 4);
+			const double Wide = bBig ? 1000. : 700.;
 			const FVector Foot(FVector2D(T->GetActorLocation()), 0), A(FVector2D(*From), 0), B(FVector2D(To), 0);
-			if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < 620.) Want = .25f;
+			if (FVector::Dist(Foot, A) < Wide * 1.35) Want = .03f;
+			else if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < Wide) Want = .25f;
 		}
 		if (FMath::IsNearlyEqual(T->ViewSeen, Want, .004f)) continue;
-		T->ShowSeen(FMath::FInterpConstantTo(T->ViewSeen, Want, Dt, 3.5f));
+		T->ShowSeen(FMath::FInterpConstantTo(T->ViewSeen, Want, Dt, Want < .1f ? 9.f : 3.5f));
 	}
 }
 
@@ -1083,6 +1090,7 @@ void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
 /** The stage under every tower, with what its upgrades have earned it. */
 void ATideCrew::DrawStages(float Dt)
 {
+	Marks.bFromTheCar = Down > .5f;
 	Marks.Begin();
 	for (const Tide::Structure& S : Match->Towers)
 	{
@@ -1363,7 +1371,7 @@ void ATideCrew::DrawCrates()
 		Props.Put("LootBox", FTransform(FPropArt::Facing(-90.f + 20.f * FMath::Sin(X.Pos.X)), Low + TideUp * Z, FVector(Wide, Wide, High) * Big), "Loot_Idle", Time, &Memos[Nth++], 1.f, Left < 4.f && FMath::Frac(X.Age * 4.f) > .5f ? .35f : 0.f);
 		const float Pulse = 1.f + .18f * FMath::Sin(X.Age * 3.f), Fade = FMath::Clamp(FMath::Min(X.Age * 2.f, Left), 0.f, 1.f);
 		const FLinearColor Light(1.f, .58f, .06f);
-		Fx.Beam(Low + TideUp * 620. * Share(), Low + TideUp * (1100. + 60. * Left), FMath::Lerp(120.f, 60.f, Down) * Pulse * Fade, Light, .7f);
+		Fx.LightBeam(Low + TideUp * 620. * Share(), Low + TideUp * (1500. + 60. * Left), FMath::Lerp(260.f, 130.f, Down) * Pulse * Fade, Light, 2.2f * Fade, .45f * Fade);
 		for (int32 k = 0; k < 2; ++k)
 		{
 			const float H = FMath::Frac(X.Age * .35f + k / 2.f);

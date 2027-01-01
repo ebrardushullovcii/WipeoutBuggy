@@ -242,7 +242,7 @@ void AMenuTest::FillTideGame(bool bWin)
 {
 	struct FPlan { int Kind; float X, Y; };
 	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 500, 360 }, { Tide::Light, 688, 654 },
-		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 395, 290 }, { Tide::Light, 646, 749 } };
+		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 395, 290 }, { Tide::Light, 655, 749 } };
 	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
 	// One win opens nothing yet but gives the first special rules, so that is what the tests look at.
@@ -492,6 +492,7 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("down"), .3f, Hunt, Drives }
 			};
 			for (int32 I = 0; I < Pictures; ++I) Stops.Add({ TEXT("drive"), .27f, Hunt, Drives });
+			Stops.Add({ TEXT("sign"), .1f, [Board] { if (auto* D = Board()) { D->Guest = Tide::Van; D->Entering = 2.4f; } }, Drives }); // what a boss is called, small and away from the car
 			Stops.Add({ TEXT("up"), .3f, [this] { Press(EKeys::B); }, [Board] { return Board() && !Board()->bWheel; } });
 			Stops.Add({ TEXT("above"), .8f, [] {}, Yes });
 			// A crate falls, lies there, and the driver fetches it.
@@ -559,7 +560,9 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("arrivals"), 240.f, [this, Board] { if (auto* D = Board()) { D->Cursor = D->Good; D->Game.Build(Tide::Cannon, D->Good); D->Tool = -1; D->Launch(*Menu); } }, Says(1), true, true },
 				{ TEXT("choose"), 240.f, [Board] { if (auto* D = Board()) { D->Game.Pack.clear(); D->Game.State = Tide::Phase::Ready; D->Game.Coins = 200; D->Learned |= 2; D->Lesson = -1; D->Breath = 0; D->Toast = 0; } }, Says(2), true, true },
 				{ TEXT("better"), 240.f, [Board] { if (auto* D = Board()) D->Selected = 0; }, Says(3), true, true },
-				{ TEXT("driver"), 240.f, [Board] { if (auto* D = Board()) { D->Selected = -1; D->Learned |= 12; D->Lesson = -1; D->Game.Hire(0, D->Game.Door()); D->Game.Skip(3); D->Game.Send(); D->Game.Advance(8); D->Breath = 0; D->Toast = 0; } }, Says(4), true, true }
+				{ TEXT("driver"), 240.f, [Board] { if (auto* D = Board()) { D->Selected = -1; D->Learned |= 12 | 1 << 10; /* a crate would be explained first */ D->Lesson = -1; D->Game.Hire(0, D->Game.Door()); D->Game.Skip(3); D->Game.Send(); D->Game.Advance(8); D->Breath = 0; D->Toast = 0; } },
+					// A car that has already run over a few of them shows that the lesson is known.
+					[Board] { return Board() && (Board()->Lesson == 4 || Board()->Learned >> 4 & 1); }, true, true }
 			};
 			return;
 		}

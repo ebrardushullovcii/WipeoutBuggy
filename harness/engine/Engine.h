@@ -153,6 +153,8 @@ class UProceduralMeshComponent : public UMeshComponent
 	}
 	void CreateMeshSection(int32 Section, const TArray<FVector>& Points, const TArray<int32>& Corners, const TArray<FVector>& Up, const TArray<FVector2D>& UV, const TArray<FVector2D>&, const TArray<FVector2D>&, const TArray<FVector2D>&, const TArray<FColor>& Paint, const TArray<FProcMeshTangent>& Along, bool bCollision) { CreateMeshSection(Section, Points, Corners, Up, UV, Paint, Along, bCollision); }
 	void ClearAllMeshSections() { Shape_.reset(); Stale_(); } void MakeSolid_(FSolid& S) const override { if (Shape_) S.Mesh = Shape_; }
+	/** Water and ribbons that nobody can touch. Nothing is drawn here. */
+	template <typename... T> void CreateMeshSection_LinearColor(T&&...) {} template <typename... T> void UpdateMeshSection_LinearColor(T&&...) {}
 };
 /** Many copies of one model. Only drawn, so the copies are counted and otherwise forgotten, unless somebody asks where they are. */
 // What Unreal hands to the graphics card for a pool. Nothing is drawn here, so nobody asks for it.

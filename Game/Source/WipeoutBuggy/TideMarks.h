@@ -32,6 +32,8 @@ public:
 	/** Everything that stands: call Begin, Stage for each tower, End. */
 	void Begin();
 	/** Foot is the ground under it, Top the height of its head, Size how many times its real size it is. Pop is above 0 right after an upgrade. */
+	/** The player is at the wheel: no flags then. */
+	bool bFromTheCar = false;
 	void Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop);
 	/** Something is about to land: a red exclamation mark as high as a tower, and a ring that closes until it does. Left is 1 at first and 0 when it lands. */
 	void Bang(const FVector& Over, float Size, float Left, float Clock);

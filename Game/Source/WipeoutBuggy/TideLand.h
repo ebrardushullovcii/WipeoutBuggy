@@ -25,6 +25,8 @@ public:
 
 	/** Builds this island and takes away the one before. */
 	void Show(int32 Map);
+	/** The island that stands here, or -1. */
+	int32 Which() const { return Map; }
 	/** How late it is, from 0 at noon to 1 when the sun nearly touches the sea. The sky's own light follows with bLast, because that takes a moment. */
 	void Evening(float Late, bool bLast);
 	void Clear();

@@ -1,5 +1,6 @@
 // Around the islands: souvenirs earned with stars, the game of the day, and what the board says about the next wave.
 #include "TideBoard.h"
+#include "GameSettings.h"
 #include "TunePanel.h"
 
 using namespace Sign;
@@ -169,8 +170,9 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 	{
 		const Tide::Visitor& V = Tide::Visitors[Guest];
 		const float In = FMath::Min(1.f,(Enters-Entering)*5), Out = FMath::Min(1.f,Entering*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
-		const FPainter F = P.Faded(Out);
-		const FVector2f Size(800*Pop,150*Pop), At(Mid-Size.X*.5f, Floor-166+70*(1-In)-(Pop-1)*82);
+		// At the wheel it hangs small under the top, because the car is where it stands otherwise.
+		const FPainter F = (bWheel ? P.Group({Mid-400,212},{800,150},.6f,0,{.5f,0}) : P).Faded(Out);
+		const FVector2f Size(800*Pop,150*Pop), At = bWheel ? FVector2f(400-Size.X*.5f,-50*(1-In)) : FVector2f(Mid-Size.X*.5f, Floor-166+70*(1-In)-(Pop-1)*82);
 		F.Plate(EPlate::Red,At,Size);
 		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(V.Art),At+FVector2f(20,4),{144,138});
 		F.Text(UTF8_TO_TCHAR(V.Name),At+FVector2f(190,15),EFont::Sign,50,Cream);
@@ -237,7 +239,7 @@ void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 		const Tide::Reward& R = Tide::Rewards[Game.Three[I]];
 		const FName Id(*FString::Printf(TEXT("Prize%d"),I));
 		const FVector2f Size(440,520), At(Mid-690+I*470,350+420*(1-Up));
-		static const FKeyName Keys[] = { { TEXT("1"), TEXT("") }, { TEXT("2"), TEXT("") }, { TEXT("3"), TEXT("") } };
+		const FKeyName Keys[] = { { FGameSettings::Get().Hint(EAct::Slot1).Key, TEXT("") }, { FGameSettings::Get().Hint(EAct::Slot2).Key, TEXT("") }, { FGameSettings::Get().Hint(EAct::Slot3).Key, TEXT("") } };
 		M.Button(P,Id,EPlate::Navy,At,Size,FString(),30,[this,&M,I] { TakePrize(M,I); },nullptr,true);
 		const FVector2f C = At+FVector2f(Size.X*.5f,150);
 		P.Circle(C,104,Teal,6,Ink);
@@ -257,7 +259,7 @@ void FTideBoard::Warn(SMenuScreens& M, FPainter& P, float X)
 	if (Who < 0) return;
 	const bool bFlies = Tide::Visitors[Who].Is(Tide::Flies);
 	int Help = -1;
-	for (const int K : { bFlies ? int(Tide::Fan) : int(Tide::Light), bFlies ? int(Tide::Zap) : int(Tide::Urchin), bFlies ? int(Tide::Cannon) : -1 })
+	for (const int K : { bFlies ? int(Tide::Fan) : int(Tide::Light), bFlies ? int(Tide::Zap) : int(Tide::Urchin), bFlies ? int(Tide::Light) : -1 })
 		if (Help < 0 && K >= 0 && Game.Allows(K) && Open(K)) Help = K;
 	const FVector2f At(Below() ? M.W-449.f : X+1030,Below() ? 122.f : 106.f), Size(419,92);
 	if (M.On("Warning")) P.FocusRing(At,Size);

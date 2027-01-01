@@ -1,4 +1,5 @@
 #include "TideArt.h"
+#include "GameSettings.h"
 #include "TowerSigns.h"
 
 using namespace Sign;
@@ -266,7 +267,7 @@ void FTideBoard::Board(const FPainter& P) const
 	{
 		const FVector2f At = Preview ? V(Cursor) : V(Game.Towers[Selected].Pos);
 		const float R = Preview ? (Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach) : Game.Towers[Selected].Reach();
-		const bool Valid = !Preview || Game.Ground(Cursor) == Tide::Site::Clear;
+		const bool Valid = !Preview || Game.Ground(Game.Snap(Cursor)) == Tide::Site::Clear;
 		P.Circle(At,R,Valid ? Hex(0x0C939B,.18f) : Hex(0xE03910,.18f));
 		Ring(P,At,R,Valid ? Cream : Red,4);
 	}
@@ -771,7 +772,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (!bWheel) Bar("Auto",bLow ? End-536 : 814,bLow ? 172 : 197,bAuto?EPlate::Teal:EPlate::Navy,bAuto?TEXT("Auto on"):TEXT("Auto off"),[this] { bAuto=!bAuto; });
 	if (!Over && Undone.Num() && Game.State == Tide::Phase::Ready)
 	{
-		const FKeyName Back_{ TEXT("Z"), TEXT("LT") };
+		const FKeyName Back_{ FGameSettings::Get().Hint(EAct::Undo).Key, TEXT("LT") };
 		M.Button(P,"Undo",EPlate::Navy,{(bLow ? 20.f : X+26),112},{196,58},TEXT("Undo"),25,[this,&M] { Undo(M); },bTouch ? nullptr : &Back_,true);
 	}
 	const bool Ready = Game.State == Tide::Phase::Ready;
@@ -787,14 +788,17 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	const float LX = bLow ? M.W*.5f-509 : X+25, LY = bLow ? Rim-98 : 973;
 	const bool bCardUp = Card >= 0 && !bWheel && !First && Toast <= 0 && Tool < 0 && !Over;
 	// At the wheel only the news, up where it hides neither the car nor the crowd.
-	if (bWheel && Toast > 0 && !Over)
+	if (bWheel && Toast > 0 && Entering <= 0 && !Over)
 	{
 		const float Wide = FMath::Min(Measure(Message,Font(EFont::Sign,36)).X+70,980.f);
-		P.Plate(EPlate::Navy,{M.W*.5f-Wide*.5f,134},{Wide,74});
-		Fitted(P,Message,{M.W*.5f,152},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
+		bool bBoss = false;
+		for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;
+		const float News = bBoss ? 204.f : 134.f; // under the bar of a boss
+		P.Plate(EPlate::Navy,{M.W*.5f-Wide*.5f,News},{Wide,74});
+		Fitted(P,Message,{M.W*.5f,News+18},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
 	}
 	const bool bTaught = bLow && !bWheel && !bCovered && !Over && !First && Teach(M,P,{LX,LY});
-	const bool bSays = bWheel || bTaught ? false : !bLow || (!bCovered && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
+	const bool bSays = bWheel || bTaught ? false : !bLow || (!bCovered && Entering <= 0 && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
 	if (bSays) P.Plate(EPlate::Navy,{LX,LY},{1018,88});
 	const auto& Set = Game.Next();
 	const FString Words = First == 1 ? FString(bLow ? TEXT("Pick a tower below") : TEXT("Pick a tower on the right")) : First == 2 ? FString(TEXT("Now start the wave")) : Toast > 0 ? Message : Tool >= 0 ? FString(TEXT("Place ")) + Called(Tool) :
@@ -814,10 +818,11 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	else
 	{
 		const float Coming = bLow ? 0.f : FMath::Min(int(Set.Coming.size()),5)*118.f;
-		Fitted(P,Words,{LX+23,LY+10},936-Coming,EFont::Sign,30,Mustard,EAlign::Left);
+		Fitted(P,Words,{LX+23,LY+6},936-Coming,EFont::Sign,30,Mustard,EAlign::Left);
+		const auto Said = [&P](EAct A) { return FGameSettings::Get().Caption(A,P.bPad); }; // what the player made of the keys
 		const FString Help = First == 1 ? TEXT("Then put it beside the path, where many surfers pass") : First == 2 ? TEXT("Or build one more first, while there is XP left") : Tool >= Tide::Kinds ? FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Line)) : Tool >= 0 ? (bTouch ? TEXT("Beside the path. Tap the card again to put it back") : TEXT("Beside the path. Right click puts it back")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
-			bTouch ? TEXT("Tap a tower to upgrade it") : P.bPad ? TEXT("LB RB Tower or upgrade   A Place   Menu Wave") : TEXT("1 to 0 Tower   Q E Upgrade   Z Undo   Space Wave");
-		Fitted(P,Help,{LX+23,LY+48},936-Coming,EFont::ExtraBold,27,Cream,EAlign::Left);
+			bTouch ? TEXT("Tap a tower to upgrade it") : P.bPad ? *FString::Printf(TEXT("%s %s Tower or upgrade   %s Place"),*Said(EAct::Path1),*Said(EAct::Path2),*Said(EAct::Accept)) : *FString::Printf(TEXT("%s to %s Tower   %s %s Upgrade   %s Undo   Space Wave"),*Said(EAct::Slot1),*Said(EAct::Slot10),*Said(EAct::Path1),*Said(EAct::Path2),*Said(EAct::Undo));
+		Fitted(P,Help,{LX+23,LY+43},936-Coming,EFont::ExtraBold,27,Cream,EAlign::Left);
 		for (int I = 0; !bLow && I < int(Set.Coming.size()) && I < 5; ++I)
 		{
 			const FVector2f At(LX+1005-Coming+I*118,LY+9);
@@ -925,17 +930,17 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	{
 		if (Game.Play)
 		{
-			P.Circle({X+960,516},38,Mustard,5,Ink); P.Star({X+960,516},24,Cream);
-			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1012,498},EFont::Sign,31,Mustard);
+			P.Circle({X+960,508},38,Mustard,5,Ink); P.Star({X+960,508},24,Cream);
+			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1012,490},EFont::Sign,31,Mustard);
 		}
 		else for (int I=0; I<3; ++I)
 		{
 			// One after another, each a little too big first.
 			const float U = FMath::Clamp((Ended-.35f-I*.3f)/.35f,0.f,1.f);
-			P.Star({X+864+I*96,518},35,Ink);
-			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,518},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
+			P.Star({X+864+I*96,510},35,Ink);
+			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,510},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
 		}
-		P.Text(WonLine(),{X+960,566},EFont::Bold,29,Cream,EAlign::Center);
+		P.Text(WonLine(),{X+960,550},EFont::Bold,29,Cream,EAlign::Center);
 	}
 	else { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
 	if (Ended < (Won ? 1.2f : .8f)) return;
@@ -943,7 +948,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (After >= 0)
 	{
 		// A win leads on: to the next island of this difficulty, with its jobs in view before it starts.
-		M.Button(P,"Onward",EPlate::Mustard,{X+505,606},{910,90},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[After].Name)),38,[this,&M,After] { Island = After; Shelf = After < Tide::Throne ? After/PerPage : Shelf; bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
+		M.Button(P,"Onward",EPlate::Mustard,{X+505,614},{910,82},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[After].Name)),38,[this,&M,After] { Island = After; Shelf = After < Tide::Throne ? After/PerPage : Shelf; bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
 		EndShells(M,P,X);
 		M.Button(P,"Endless",EPlate::Cream,{X+505,714},{294,90},TEXT("Keep going"),28,[this,&M] { GoOn(M); },nullptr,true);
 		M.Button(P,"Again",EPlate::Cream,{X+813,714},{294,90},TEXT("Play again"),28,[this,&M] { Begin(Island,Level,Game.Play); },nullptr,true);
