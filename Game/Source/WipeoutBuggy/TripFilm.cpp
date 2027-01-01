@@ -337,7 +337,11 @@ void FTripFilm::Gates(ARoadTrip& Trip)
 	if (Over > 15. && !bSolid) return;
 	FString In;
 	if (TArray<FOverlapResult> Hits; bSolid && Trip.GetWorld()->OverlapMultiByChannel(Hits, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(15.f)))
-		for (const FOverlapResult& Hit : Hits) if (const auto* Mesh = Cast<UStaticMeshComponent>(Hit.GetComponent())) In += TEXT(" ") + GetNameSafe(Mesh->GetStaticMesh()); else In += TEXT(" ") + GetNameSafe(Hit.GetComponent());
+		for (const FOverlapResult& Hit : Hits)
+		{
+			const auto* Mesh = Cast<UStaticMeshComponent>(Hit.GetComponent());
+			In += TEXT(" ") + (Mesh ? GetNameSafe(Mesh->GetStaticMesh()) : GetNameSafe(Hit.GetComponent()));
+		}
 	UE_LOG(LogTemp, Display, TEXT("WHOLE: %.1f s, land %d, the camera is %.0f cm over the ground%s%s"), Now, Trip.ZoneIndex, Over, bSolid ? TEXT(" and inside") : TEXT(""), *In);
 	if (Extra.IsEmpty()) Extra = bSolid ? TEXT("-inside") : TEXT("-ground");
 	NextLook = Now + 8.f;

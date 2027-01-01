@@ -7,4 +7,4 @@ Cruise,All at sea,Two more of everything you throw and every hit hurts more,Ship
 LastCall,Last call,Your weapons fire almost half again as fast but reach less far,Airport,Moon|Corn|Ship|Redwater,Airport,ExpressLane,1.1,1.1,1.35,Airport,map-airport
 SnowChains,Snow chains,Hills and snow and everything you throw covers more ground,Ski,Moon|Dam|Corn|Redwater,Ski,RoadWorks,1.2,1.6,1.4,Ski,map-ski
 MoonShot,Over the moon,Long jumps and weapons that hit three times as hard in the air,Moon,Ski|Redwater|Airport|Ship,Moon,LowGravity,1.15,1.3,1.5,Moon,map-moon
-WorldTour,Around the world,Six different lands and a bonus for every one of them,Coast,Redwater|Dam|Corn|Ship|Airport|Ski|Moon,Moon,ScenicRoute,1.2,1.35,1.75,All,title
+WorldTour,Around the world,Six different lands and a bonus for every one of them,Coast,Redwater|Dam|Corn|Ship|Airport|Ski,Moon,ScenicRoute,1.2,1.35,1.75,All,title
