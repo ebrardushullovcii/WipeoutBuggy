@@ -1,6 +1,6 @@
 """Everything that stands on Road Trip's land, for the page: the models of data/trip_scenery.csv and data/trip_places.csv from the maps' own files, small and with their colours in the corners. python scenery.py <repo> <out folder>
 
-A sight gets about 1,800 triangles, a house 700, a tree 260. The pieces of one model are joined, stand on the ground in their middle like in TripGround.cpp, and are one metre to the metre. A map that's missing is skipped.
+A sight gets about 1,800 triangles, a house 700, a tree 260, and a sign as much as its letters need. The pieces of one model are joined, stand on the ground in their middle like in TripGround.cpp, and are one metre to the metre. A map that's missing is skipped.
 """
 import bpy, csv, json, os, re, sys, unicodedata
 import numpy as np
@@ -47,7 +47,7 @@ for file, wanted in todo.items():
     for k, i, name, high in wanted:
         kind = rows[k]['Kind']; me = by.get('Corn_LOD1' if name == 'Corn_LOD0' else name)
         if not me: print('no model', name, 'in', file); continue
-        share = MOST[kind] * (1 if i == 0 else .6); me = me.copy(); o = bpy.data.objects.new('x', me); scene.collection.objects.link(o)
+        share = max(MOST[kind] * (1 if i == 0 else .6), 6000 if re.search('sign|poster', name, re.I) else 0); me = me.copy(); o = bpy.data.objects.new('x', me); scene.collection.objects.link(o)
         low = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', low); low = low.reshape(-1, 3)
         me.calc_loop_triangles(); n = len(me.loop_triangles)
         if n > share: d = o.modifiers.new('Less', 'DECIMATE'); d.ratio = share / n
