@@ -92,6 +92,9 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	if (bAsking && Asked.Seconds > 0.f && Now - AskedAt > Asked.Seconds) Answer(false);
 	if (bListening && Now - ListenAt > 5.0) { bListening = false; Spots.Focus(Before); }
 	if (Page == EMenu::Title && bGoing && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
+	// What moves by itself on a page: the title's car, a page that just opened, points that count up, confetti.
+	if (FPhoneHeat::On() && IsOpen() && (Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
+		|| Paper.Num() || (bAsking && (Asked.Seconds > 0.f || Now - AskedAt < .5)) || Now - ShakeAt < .5 || FMath::Abs(ShownPoints - Me().Points()) > .5f)) FPhoneHeat::Busy(.5);
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
 

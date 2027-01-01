@@ -27,10 +27,11 @@
 
 // Measured on a Mac with an M3, about as many dots as an iPhone, full wave, graphics only: 60 pictures a second 1.6 W and 30 only 0.8 W, but 70 to 55 % of the size just 0.15 W less.
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
-	{ TEXT("Best picture"), 85.f, 360, 400, 60 },
-	{ TEXT("Balanced"), 75.f, 240, 400, 60 },
-	{ TEXT("Warm"), 70.f, 150, 300, 40 },
-	{ TEXT("Hot"), 62.5f, 90, 250, 30 } };
+	{ TEXT("Best picture"), 85.f, 360, 400 },
+	{ TEXT("Balanced"), 75.f, 240, 400 },
+	{ TEXT("Warm"), 70.f, 150, 300 },
+	{ TEXT("Hot"), 62.5f, 90, 250 },
+	{ TEXT("Hot, and still 60"), 55.f, 60, 200 } }; // whoever wants 60 on a hot phone gets it from a simpler picture
 
 namespace PhoneHeatLocal
 {
@@ -39,7 +40,13 @@ namespace PhoneHeatLocal
 	static float Dots = 0.f, SinceDots = 0.f, CoolerFor = 0.f;
 	static bool bIdle = false, bSmooth = false;
 	/** From the command line. Below 0 the phone itself says it. */
-	static int32 Given = -1, GivenWant = -1;
+	static int32 Given = -1, GivenWant = -1, GivenPace = -1;
+	static FPhoneHeat::EPace Pace = FPhoneHeat::EPace::Always60;
+	/** How warm the phone counts for the pace. Up at once, and down one step after a cooler while. */
+	static int32 Heated = 0;
+	static float HeatedCooler = 0.f;
+	static double BusyUntil = 0.;
+	static const TCHAR* Because = TEXT("");
 	static bool bHeld = false;
 
 	/** Seconds of rest and of driving. Each runs down again while the other one runs. */
@@ -71,18 +78,19 @@ namespace PhoneHeatLocal
 	{
 		const int32 From = Want == FPhoneHeat::EWant::Best ? 0 : Want == FPhoneHeat::EWant::Balanced ? 1 : 2;
 		const int32 Warm = Counts();
-		return FMath::Max3(From, Warm == 2 ? 3 : Warm == 1 ? (From == 0 ? 1 : 2) : 0, Saves() ? 2 : 0);
+		return FMath::Max3(From, Warm == 2 ? (Pace == FPhoneHeat::EPace::Always60 ? 4 : 3) : Warm == 1 ? (From == 0 ? 1 : 2) : 0, Saves() ? 2 : 0);
 	}
 
-	/** A page is open, the round stands still, or somebody builds. */
+	/** A page is open and the world waits behind it. Building isn't that: there the camera moves. Neither are an open chest and the countdown. */
 	static bool Idles()
 	{
 		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
 		UWorld* World = View ? View->GetWorld() : nullptr;
 		if (!World) return false;
-		if (View->bDisableWorldRendering || World->IsPaused()) return true;
+		if (View->bDisableWorldRendering) return true;
 		const TActorIterator<ARoundGame> Round(World);
-		return Round && (Round->IsPaused() || Round->IsBuilding());
+		if (Round && !Round->IsPaused() && (Round->IsBuilding() || Round->IsPicking() || Round->CountDown() > 0.f)) return false;
+		return World->IsPaused() || (Round && Round->IsPaused());
 	}
 
 	static void SetPictures(int32 To)
@@ -96,6 +104,22 @@ namespace PhoneHeatLocal
 		static const bool bMeasures = FString(FCommandLine::Get()).Contains(TEXT("-SpeedTest"));
 		if (!bMeasures) FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("t.MaxFPS"), FString::FromInt(To));
 #endif
+	}
+
+	/** How many pictures a second, and why. */
+	static void Repace()
+	{
+		using P = FPhoneHeat;
+		int32 To = 60;
+		if (Pace == P::EPace::Always60) Because = TEXT("because you chose it");
+		else if (Pace == P::EPace::Always30) { To = 30; Because = TEXT("because you chose it"); }
+		// With Low Power Mode the screen itself only makes 60, and 40 would stutter there.
+		else if (Saves()) { To = 30; Because = TEXT("the phone saves power"); }
+		else if (Heated == 2) { To = 30; Because = TEXT("the phone is hot"); }
+		else if (Heated == 1) { To = 40; Because = TEXT("the phone is warm"); }
+		else Because = bTries ? TEXT("the phone had a rest") : TEXT("the phone is cool");
+		if (bIdle && FPlatformTime::Seconds() > BusyUntil && P::IdlePictures < To) { To = P::IdlePictures; Because = TEXT("a menu is open and nothing moves"); }
+		SetPictures(To);
 	}
 
 	static ABuggyPawn* Car()
@@ -151,10 +175,9 @@ namespace PhoneHeatLocal
 		const float Size = bEarly ? FMath::Max(S.Dots - P::EarlyDots, P::Steps[2].Dots) : S.Dots;
 		FViewCull::MaxGlobalPuffs = bEarly ? S.Specks * 2 / 3 : S.Specks;
 		bIdle = Idles();
-		// Decided for everybody: Best picture always makes 60 and Cool always 40. Balanced makes 60 until the phone is warm.
-		// With Low Power Mode the screen itself only makes 60, and 40 would stutter there.
-		const int32 Moving = Want == P::EWant::Best ? 60 : Saves() ? 30 : S.Pictures;
-		SetPictures(bIdle ? FMath::Min(P::IdlePictures, Moving) : Moving);
+		if (Counts() >= Heated) { Heated = Counts(); HeatedCooler = 0.f; }
+		else if ((HeatedCooler += Dt) >= P::Patience) { --Heated; HeatedCooler = 0.f; }
+		Repace();
 		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without.
 		const bool bSmoothNow = !bHeld && P::bSmoothClouds && Want == P::EWant::Best && Counts() < 2;
 		if (bSmoothNow != bSmooth)
@@ -178,7 +201,7 @@ namespace PhoneHeatLocal
 		if (Told != Tell)
 		{
 			Told = Tell;
-			UE_LOG(LogTemp, Display, TEXT("PhoneHeat: %s, at most %d surfers, smoothing %s"), *P::Summary(), S.Surfers, *IConsoleManager::Get().FindConsoleVariable(TEXT("r.Mobile.AntiAliasing"))->GetString());
+			UE_LOG(LogTemp, Display, TEXT("PhoneHeat: %s. %s. At most %d surfers, smoothing %s"), *P::Summary(), *P::Why(), S.Surfers, *IConsoleManager::Get().FindConsoleVariable(TEXT("r.Mobile.AntiAliasing"))->GetString());
 		}
 		return true;
 	}
@@ -191,6 +214,8 @@ namespace PhoneHeatLocal
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneRest="), FPhoneHeat::RestFor);
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneEarly="), FPhoneHeat::EarlyAfter);
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
+		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 2));
+		Heated = Counts();
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FSpeedLab::bStandInCrowdBlobs = true; // surfers throw no real shadow here, so a soft spot keeps them on the ground, all of them in one order to draw
@@ -205,15 +230,16 @@ namespace PhoneHeatLocal
 		using H = FPhoneHeat;
 		P.Group = ETuneGroup::Picture;
 		P.Action(TEXT("Right now"), [] {}, [] { return H::Summary(); }).OnlyShown();
+		P.Action(TEXT("Frames per second right now, and why"), [] {}, [] { return H::Why(); }).OnlyShown();
 		P.Number(TEXT("Cooler for this long before the picture gets richer"), TEXT("s"), "HeatPatience", 10, 0, 300, 0, [] { return H::Patience; }, [](double V) { H::Patience = float(V); });
 		P.Number(TEXT("Rest after which it tries 60 again, though iOS still says warm"), TEXT("s"), "HeatRest", 30, 0, 1200, 0, [] { return H::RestFor; }, [](double V) { H::RestFor = float(V); });
 		P.Number(TEXT("Driving after which it gets a little lighter, though the phone is cool"), TEXT("s"), "HeatEarly", 30, 0, 1800, 0, [] { return H::EarlyAfter; }, [](double V) { H::EarlyAfter = float(V); });
 		P.Number(TEXT("How much smaller the picture gets then"), TEXT("%"), "HeatEarlyDots", 2.5, 0, 20, 1, [] { return H::EarlyDots; }, [](double V) { H::EarlyDots = float(V); });
 		P.Number(TEXT("How bright white gets"), TEXT("%"), "PhoneWhite", 1, 70, 100, 0, [] { return H::White * 100.0; }, [](double V) { H::White = float(V / 100.0); });
 		P.Number(TEXT("How strong bright blue gets"), TEXT("%"), "PhoneBlue", 1, 70, 100, 0, [] { return H::Blue * 100.0; }, [](double V) { H::Blue = float(V / 100.0); });
-		P.Number(TEXT("Pictures a second in menus and while building"), TEXT(""), "HeatIdle", 10, 20, 60, 0, [] { return H::IdlePictures; }, [](double V) { H::IdlePictures = FMath::RoundToInt(V); });
+		P.Number(TEXT("Frames per second in menus while nothing moves"), TEXT(""), "HeatIdle", 10, 20, 60, 0, [] { return H::IdlePictures; }, [](double V) { H::IdlePictures = FMath::RoundToInt(V); });
 		P.Switch(TEXT("Best picture has smooth clouds in place of dotted ones"), "HeatSmooth", [] { return H::bSmoothClouds; }, [](bool b) { H::bSmoothClouds = b; });
-		static const TCHAR* const Short[H::Num] = { TEXT("Best"), TEXT("Balanced"), TEXT("Warm"), TEXT("Hot") };
+		static const TCHAR* const Short[H::Num] = { TEXT("Best"), TEXT("Balanced"), TEXT("Warm"), TEXT("Hot"), TEXT("Hot60") };
 		for (int32 i = 0; i < H::Num; ++i)
 		{
 			H::FStep* S = &H::Steps[i];
@@ -251,6 +277,28 @@ void FPhoneHeat::Choose(EWant To)
 	CoolerFor = 0.f;
 }
 
+void FPhoneHeat::Choose(EPace To)
+{
+	using namespace PhoneHeatLocal;
+	if (To == Pace || GivenPace >= 0) return;
+	Pace = To;
+	Step = Wanted();
+	CoolerFor = HeatedCooler = 0.f;
+	Heated = Counts();
+	if (On()) { bIdle = Idles(); Repace(); }
+}
+
+void FPhoneHeat::Busy(double Seconds)
+{
+	using namespace PhoneHeatLocal;
+	const double Now = FPlatformTime::Seconds();
+	const bool bSlept = Now > BusyUntil;
+	BusyUntil = FMath::Max(BusyUntil, Now + Seconds);
+	if (bSlept && On()) { bIdle = Idles(); Repace(); } // now, and not with the next look a quarter of a second later
+}
+
+FString FPhoneHeat::Why() { return FString::Printf(TEXT("%d, %s"), PhoneHeatLocal::Pictures, PhoneHeatLocal::Because); }
+
 int32 FPhoneHeat::Now() { return PhoneHeatLocal::Step; }
 int32 FPhoneHeat::Surfers() { return On() ? Steps[PhoneHeatLocal::Step].Surfers : MAX_int32; }
 
@@ -264,12 +312,13 @@ FString FPhoneHeat::Words()
 {
 	using namespace PhoneHeatLocal;
 	static const TCHAR* const Names[] = { TEXT("cool"), TEXT("warm"), TEXT("hot") };
-	return FString::Printf(TEXT("Your phone is %s%s. Right now that means %d pictures a second while you drive."), Names[Warm()], Saves() ? TEXT(" and saves power") : TEXT(""), Want == FPhoneHeat::EWant::Best ? 60 : Saves() ? 30 : Steps[Step].Pictures);
+	static const TCHAR* const Rich[Num] = { TEXT("as rich as it gets"), TEXT("nearly as rich as it gets"), TEXT("a little simpler"), TEXT("simpler"), TEXT("as simple as it gets") };
+	return FString::Printf(TEXT("How rich the picture is. Your phone is %s%s, so right now it's %s."), Names[Warm()], Saves() ? TEXT(" and saves power") : TEXT(""), Rich[Step]);
 }
 
 FString FPhoneHeat::Summary()
 {
 	using namespace PhoneHeatLocal;
 	static const TCHAR* const Names[] = { TEXT("cool"), TEXT("warm"), TEXT("hot") };
-	return FString::Printf(TEXT("%s: phone %s%s, picture %.1f %%, %d a second%s"), Steps[Step].Name, Names[Warm()], Saves() ? TEXT(", saves power") : TEXT(""), Dots, Pictures, bIdle ? TEXT(" (nothing moves)") : bTries ? TEXT(" (tries it after a rest)") : Drove >= EarlyAfter ? TEXT(" (a little less after long driving)") : TEXT(""));
+	return FString::Printf(TEXT("%s: phone %s%s, picture %.1f %%, %d a second%s"), Steps[Step].Name, Names[Warm()], Saves() ? TEXT(", saves power") : TEXT(""), Dots, Pictures, bTries ? TEXT(" (tries it after a rest)") : Drove >= EarlyAfter ? TEXT(" (a little less after long driving)") : TEXT(""));
 }
