@@ -374,6 +374,11 @@ FString FPhoneHeat::Why() { return FString::Printf(TEXT("%d, %s"), PhoneHeatLoca
 int32 FPhoneHeat::MostFrames()
 {
 #if PLATFORM_IOS
+#if !UE_BUILD_SHIPPING
+	// For the page's test on a Mac, whose screen only makes 60.
+	static const int32 Given = [] { int32 N = 0; FParse::Value(FCommandLine::Get(), TEXT("PhoneMost="), N); return N; }();
+	if (Given > 0) return Given;
+#endif
 	return Phone::MostFrames();
 #else
 	static const int32 Most = [] { int32 N = 120; FParse::Value(FCommandLine::Get(), TEXT("PhoneMost="), N); return N; }();
