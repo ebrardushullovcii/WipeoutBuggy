@@ -16,6 +16,7 @@
 #include "TowerActor.h"
 #include "TuneMenu.h"
 #include "TunePanel.h"
+#include "UObject/Package.h"
 #include "UObject/UObjectGlobals.h"
 
 #if !defined(WB_HARNESS)
@@ -374,7 +375,7 @@ void FPhoneQuickStart::Begin()
 #if !defined(WB_HARNESS)
 	FgHandle = FCoreDelegates::ApplicationHasEnteredForegroundDelegate.AddStatic(&OnEnterForeground);
 	ReactivateHandle = FCoreDelegates::ApplicationHasReactivatedDelegate.AddStatic(&OnEnterForeground);
-	LowMemHandle = FCoreDelegates::ApplicationShouldUnloadResources.AddStatic(&OnMemoryWarning);
+	LowMemHandle = FCoreDelegates::ApplicationShouldUnloadResourcesDelegate.AddStatic(&OnMemoryWarning);
 #endif
 }
 
@@ -390,7 +391,7 @@ void FPhoneQuickStart::End()
 #if !defined(WB_HARNESS)
 	FCoreDelegates::ApplicationHasEnteredForegroundDelegate.Remove(FgHandle);
 	FCoreDelegates::ApplicationHasReactivatedDelegate.Remove(ReactivateHandle);
-	FCoreDelegates::ApplicationShouldUnloadResources.Remove(LowMemHandle);
+	FCoreDelegates::ApplicationShouldUnloadResourcesDelegate.Remove(LowMemHandle);
 	ResidentMaps.Reset();
 #endif
 	MemoryReleasers.Reset();
