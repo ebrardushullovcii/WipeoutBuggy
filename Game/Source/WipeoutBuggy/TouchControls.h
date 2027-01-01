@@ -46,7 +46,7 @@ public:
 	static const TArray<FBox2f>& Covered() { return Boxes; }
 
 	/** F1, page Fingers. */
-	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 145.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
+	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 135.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, StickCatch = 1.7f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
 	static inline bool bAutoGas = true;
 	/** One millimetre on a 16 Pro Max, in units of the sheet. */
 	static constexpr float Mm = 14.8f;
@@ -75,6 +75,8 @@ private:
 		FVector2f Soft = FVector2f::ZeroVector, SoftSpeed = FVector2f::ZeroVector, SoftWas = FVector2f::ZeroVector;
 		/** It has been dragged away from where it went down. */
 		bool bAway = false;
+		/** The system had it at least once. */
+		bool bKnown = false;
 		EAct Act = EAct::Count;
 		/** Slid from the boost to the drift, or back: that one counts too. */
 		EAct Also = EAct::Count;
@@ -99,6 +101,14 @@ private:
 	bool LeftHanded() const;
 	bool Mirrors(EAct A) const;
 	float Reach() const;
+	/** It stays in one place and its middle never moves. Otherwise it appears wherever the thumb lands, and comes along. */
+	static bool Stays();
+	/** Its middle, for one that stays. */
+	FVector2f StickHome() const;
+	/** Where a thumb that steers can land: the lower part of its side. Whoever holds the phone also touches the glass at its edges and in the upper corners, most of all while pressing its buttons, and that is no steering. */
+	bool SteersAt(FVector2f At) const;
+	/** Drops fingers the phone no longer knows, so none can go on steering after a lost end. */
+	void ForgetGone();
 	float SizeNow() const;
 	static bool HasSymbol(EAct A);
 	static void Symbol(const Sign::FPainter& P, EAct A, FVector2f At, float R, const FLinearColor& Color, float Px);
@@ -125,4 +135,5 @@ private:
 	FKey ThrowKey;
 	float ThrowWait = 0.f;
 	float W = 1920.f, H = 1080.f, Scale = 1.f;
+	int32 SeenOrient = 0;
 };

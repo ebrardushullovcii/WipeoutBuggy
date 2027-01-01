@@ -11,6 +11,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "FirstLook.h"
+#include "PhoneQuickStart.h"
 #include "Materials/MaterialInterface.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -79,7 +80,8 @@ struct FMenuVehicle
 	// Keep the pose off camera until the render proxies, shaders and paint are ready.
 	bool Ready(const ABuggyPawn& Model)
 	{
-		if (++Frames < 3) return false;
+		const bool bFast = FPhoneQuickStart::FastGarage();
+		if (++Frames < (bFast ? 2 : 3)) return false;
 		for (UActorComponent* C : Model.GetComponents())
 		{
 			UMeshComponent* Part = Cast<UMeshComponent>(C);
@@ -92,7 +94,7 @@ struct FMenuVehicle
 		// Some materials only report their textures once the mesh is built. Request them again then.
 		const double Now = FPlatformTime::Seconds();
 		if (!AskedAt) { AskedAt = Now; FFirstLook::Wear(Model, 2.f); }
-		return Now - AskedAt > .75 || !FFirstLook::Small(Model);
+		return Now - AskedAt > (bFast ? .35 : .75) || !FFirstLook::Small(Model);
 	}
 
 	void Photograph(UWorld* World, bool bSide, FShot& Shot)
@@ -100,9 +102,11 @@ struct FMenuVehicle
 		if (!Sitting.IsValid()) { Sit(World); return; }
 		ABuggyPawn* Model = Sitting.Get();
 		if (!Ready(*Model)) return;
+		const double CapStart = FPlatformTime::Seconds();
 		const FCarModel& Shape = Model->Model();
 		const FTransform Stand = Model->GetActorTransform();
-		constexpr int32 W = 1280, H = 960;
+		const bool bFast = FPhoneQuickStart::FastGarage();
+		const int32 W = bFast ? 768 : 1280, H = bFast ? 576 : 960;
 		USceneCaptureComponent2D* Lens = NewObject<USceneCaptureComponent2D>(Model);
 		Lens->bCaptureEveryFrame = Lens->bCaptureOnMovement = false;
 		Lens->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
@@ -157,8 +161,48 @@ struct FMenuVehicle
 		Shot.Size = FVector2f(Width, Height);
 		Shot.Brush.SetResourceObject(Shot.Picture.Get());
 		Shot.Brush.DrawAs = ESlateBrushDrawType::Image;
+		FPhoneQuickStart::NoteGaragePortraitDone((FPlatformTime::Seconds() - CapStart) * 1000.0);
 	}
 };
+
+namespace MenuVehicleCache
+{
+	static TArray<TSharedPtr<FMenuVehicle>> Kept;
+	static bool bReleaser = false;
+	static constexpr int32 MaxKept = 12;
+
+	static TSharedPtr<FMenuVehicle> FindOrMake(FName Car, FName Driver)
+	{
+		if (!bReleaser)
+		{
+			bReleaser = true;
+			FPhoneQuickStart::RegisterMemoryReleaser([]
+			{
+				for (const TSharedPtr<FMenuVehicle>& V : Kept) if (V) V->Clear();
+				Kept.Reset();
+			});
+		}
+		for (int32 i = 0; i < Kept.Num(); ++i)
+		{
+			if (Kept[i] && Kept[i]->Car == Car && Kept[i]->Driver == Driver)
+			{
+				TSharedPtr<FMenuVehicle> Hit = Kept[i];
+				if (i > 0) { Kept.RemoveAt(i); Kept.Insert(Hit, 0); }
+				return Hit;
+			}
+		}
+		TSharedPtr<FMenuVehicle> Fresh = MakeShared<FMenuVehicle>();
+		Fresh->Car = Car;
+		Fresh->Driver = Driver;
+		Kept.Insert(Fresh, 0);
+		while (Kept.Num() > MaxKept)
+		{
+			if (Kept.Last()) Kept.Last()->Clear();
+			Kept.Pop();
+		}
+		return Fresh;
+	}
+}
 #endif
 
 void FTitleCar::Prepare(UWorld* World, FName Car, FName Driver, bool bSide)
@@ -171,11 +215,20 @@ void FTitleCar::Prepare(UWorld* World, FName Car, FName Driver, bool bSide)
 	}
 	if (!Pair || Pair->Car != Car || Pair->Driver != Driver)
 	{
-		Pair = MakeShared<FMenuVehicle>();
-		Pair->Car = Car; Pair->Driver = Driver;
+		if (Pair) Pair->Clear();
+		if (FPhoneQuickStart::FastGarage())
+		{
+			Pair = MenuVehicleCache::FindOrMake(Car, Driver);
+		}
+		else
+		{
+			Pair = MakeShared<FMenuVehicle>();
+			Pair->Car = Car; Pair->Driver = Driver;
+		}
 	}
 	FMenuVehicle::FShot& Shot = bSide ? Pair->Side : Pair->Front;
-	if (!Shot.bTried) Pair->Photograph(World, bSide, Shot); else Pair->Clear();
+	if (!Shot.bTried) Pair->Photograph(World, bSide, Shot);
+	else { Pair->Clear(); FPhoneQuickStart::NoteGaragePortraitDone(0.0); }
 #endif
 }
 

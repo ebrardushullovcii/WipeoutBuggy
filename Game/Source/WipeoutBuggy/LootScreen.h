@@ -20,16 +20,14 @@ public:
 	bool IsChoosing() const { return Step == EStep::Signs || Step == EStep::Ask || Step == EStep::Full; }
 	/** Mouse, Enter and gamepad A. */
 	void Act(ARoundGame& Round, Sign::FSpots& Spots);
-	/** Nobody is picking. Also when a round was left in the middle of it, so the next chest starts from the beginning. */
-	/** A finger rests on the page since then. After a moment the cards show how they work. */
-	double HeldSince = 0;
-	bool IsLooking(double At) const { return HeldSince > 0 && At - HeldSince > .45; }
 	/** How high the page is on a phone. Less means bigger. */
-	float PhoneHigh() const { return Step == EStep::Merge ? 1040.f : IsShort() ? 745.f : 880.f; }
-	float PhoneLeast() const { return IsShort() ? 1450.f : 1580.f; }
-	/** On a phone the three cards only say what counts, twice as easy to read. Holding a finger on the page brings the rest. */
+	float PhoneHigh() const { return Step == EStep::Merge ? 1040.f : Step == EStep::Ask || Step == EStep::Full || Step == EStep::FullChosen ? 880.f : IsShort() ? 856.f : 934.f; }
+	float PhoneLeast() const { return 1580.f; }
+	/** The player's choice on a phone, with the button in the corner of the page or in the settings. Full cards are the same as on the PC. Small ones have bigger letters and leave out the small signs about how a thing works. */
+	static inline bool bSmallCards = false;
 	bool IsShort() const;
-	void Reset() { HeldSince = 0; Step = EStep::Closed; bThrowing = bAgain = bAlways = false; Newest = INDEX_NONE; NewestSince = 0; Gone.Reset(); }
+	/** Nobody is picking. Also when a round was left in the middle of it, so the next chest starts from the beginning. */
+	void Reset() { Step = EStep::Closed; bThrowing = bAgain = bAlways = false; Newest = INDEX_NONE; NewestSince = 0; Gone.Reset(); }
 
 	/** Six weapons and six effects, bottom right. The slot a sign would fill glows. */
 	static void Slots(const Sign::FPainter& P, const ARoundGame& Round, float W, float H, double Now, const FOffer* Hot = nullptr);
@@ -68,6 +66,7 @@ private:
 	float CardHigh() const;
 	bool ShowsSigns() const;
 	float Fit(int32 Cards) const;
+	static float GapOf(int32 Cards);
 	void Card(const Sign::FPainter& P, const ARoundGame& Round, const FOffer& O, int32 Number, bool bFocus, bool bIcon) const;
 	void Merge(Sign::FPainter& P, const ARoundGame& Round);
 	void Carries(const Sign::FPainter& P, const ARoundGame& Round, const FOffer* Hot) const;

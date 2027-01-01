@@ -1,4 +1,6 @@
 #include "TowerArt.h"
+#include "PhoneCpu.h"
+#include "PhoneUnseen.h"
 #include "TowerFade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -88,6 +90,11 @@ namespace
 		ECVF_Default);
 }
 
+bool FTowerArt::EffectiveUseCells()
+{
+	return bUseCells && !FPhoneCpu::ShareTowerCells();
+}
+
 bool FTowerArt::IsNonShadowTowerFx(const UStaticMesh* InMesh)
 {
 	if (!InMesh) return false;
@@ -96,7 +103,7 @@ bool FTowerArt::IsNonShadowTowerFx(const UStaticMesh* InMesh)
 		|| MeshName.Contains(TEXT("_Mark")) || MeshName.Contains(TEXT("_Splat"));
 }
 
-ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const
+ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm, uint32 InStaggerId) const
 {
 	if (!bHasCam)
 	{
@@ -117,6 +124,7 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 	const double Up = FMath::Abs(FVector::DotProduct(Delta, CamUp));
 	const bool bBehind = Fwd < -InRadiusCm;
 	const bool bOutside = bBehind || (Right > Fwd * TanHalfH + InRadiusCm) || (Up > Fwd * TanHalfV + InRadiusCm);
+	const bool bStagger = FPhoneUnseen::DistantRate();
 
 	if (bCameraCut)
 	{
@@ -124,22 +132,28 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 		return ETowerStep::StepSync;
 	}
 
+	const bool bPhoneInst = FPhoneCpu::Instances();
 	if (bForceUpdate)
 	{
 		InOutWasCulled = false;
-		return (!bOutside && OutDistCm <= 7500.0) ? ETowerStep::StepNear : ETowerStep::StepSync;
+		const double NearCut = bPhoneInst ? 3500.0 : 7500.0;
+		return (!bOutside && OutDistCm <= NearCut) ? ETowerStep::StepNear : ETowerStep::StepSync;
 	}
 
 	if (bOutside)
 	{
 		// Far behind or outside the generous frustum: pause visual updates completely until re-entry.
-		if (Fwd < -3000.0 || OutDistCm > 5000.0)
+		// On phones r.Shadow.DistanceScale=0.4 (~25 m), so off-screen towers > 25 m cast no shadow.
+		const double BehindCut = bPhoneInst ? -1200.0 : -3000.0;
+		const double OutCut = bPhoneInst ? 2500.0 : 5000.0;
+		if (Fwd < BehindCut || OutDistCm > OutCut)
 		{
 			InOutWasCulled = true;
 			return ETowerStep::Skip;
 		}
-		// Close off-screen towers can still cast shadows into view, so step them on the shared low-rate time tick (10 Hz).
-		if (!bFarTick)
+		// Close off-screen towers can still cast shadows into view, so step them at 10 Hz (staggered on phone).
+		const bool bDoShadowStep = bStagger ? FPhoneUnseen::IsTurn(InStaggerId, Frame, 6) : bFarTick;
+		if (!bDoShadowStep)
 		{
 			InOutWasCulled = true;
 			return ETowerStep::Skip;
@@ -155,8 +169,20 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 		return ETowerStep::StepSync;
 	}
 
-	if (OutDistCm <= 7500.0) return ETowerStep::StepNear;
-	if (OutDistCm <= 15000.0) return bMidTick ? ETowerStep::StepSync : ETowerStep::Skip;
+	if (bStagger)
+	{
+		// Phone: staggered 60 / 30 / 15 / 10 Hz updates based on projected tower screen height so load stays even.
+		const double TowerFrac = 800.0 / FMath::Max(OutDistCm * FMath::Max(TanHalfV, 0.2), 1.0);
+		const double NearFrac = bPhoneInst ? 0.25 : 0.18;
+		if (TowerFrac >= NearFrac) return ETowerStep::StepNear;
+		const int32 Stride = TowerFrac >= 0.10 ? 2 : TowerFrac >= 0.06 ? 4 : 6;
+		return FPhoneUnseen::IsTurn(InStaggerId, Frame, Stride) ? ETowerStep::StepSync : ETowerStep::Skip;
+	}
+
+	const double NearCut = bPhoneInst ? 3500.0 : 7500.0;
+	const double MidCut = bPhoneInst ? 7500.0 : 15000.0;
+	if (OutDistCm <= NearCut) return ETowerStep::StepNear;
+	if (OutDistCm <= MidCut) return bMidTick ? ETowerStep::StepSync : ETowerStep::Skip;
 	return bFarTick ? ETowerStep::StepSync : ETowerStep::Skip;
 }
 
@@ -234,7 +260,8 @@ int32 FTowerArt::FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCell
 	NewPool.NumLods = NumLods;
 	NewPool.CellX = InCellX;
 	NewPool.CellY = InCellY;
-	NewPool.bThin = NewPool.bHasPrev = bInThin;
+	NewPool.bThin = bInThin;
+	NewPool.bHasPrev = bInThin && !FPhoneCpu::SkipPrevTransforms();
 	PoolMap.Add(Key, PoolIdx);
 	EnsureComponent(NewPool);
 	return PoolIdx;
@@ -495,7 +522,7 @@ void FTowerArt::RebuildPools()
 
 void FTowerArt::EnablePrevTransforms(FPool& InPool)
 {
-	if (InPool.bHasPrev) return;
+	if (InPool.bHasPrev || FPhoneCpu::SkipPrevTransforms()) return;
 	InPool.bHasPrev = true;
 	if (InPool.bShadowCachedStatic)
 	{
@@ -554,14 +581,15 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 	FSlot& Slot = Slots[InHandle];
 	if (!Slot.bAlive || !Pools.IsValidIndex(Slot.Pool)) return;
 
-	if (Slot.LastTf.GetTranslation().Equals(InWorldTransform.GetTranslation(), 0.02)
-		&& Slot.LastTf.GetRotation().Equals(InWorldTransform.GetRotation(), 0.0005)
-		&& Slot.LastTf.GetScale3D().Equals(InWorldTransform.GetScale3D(), 0.0005))
+	const bool bPhoneInst = FPhoneCpu::Instances();
+	if (Slot.LastTf.GetTranslation().Equals(InWorldTransform.GetTranslation(), bPhoneInst ? 0.1 : 0.02)
+		&& Slot.LastTf.GetRotation().Equals(InWorldTransform.GetRotation(), bPhoneInst ? 0.0015 : 0.0005)
+		&& Slot.LastTf.GetScale3D().Equals(InWorldTransform.GetScale3D(), bPhoneInst ? 0.002 : 0.0005))
 	{
 		return;
 	}
 
-	if (bUseCells)
+	if (EffectiveUseCells())
 	{
 		const FVector NewPos = InWorldTransform.GetTranslation();
 		const int32 OldPoolIdx = Slot.Pool;
@@ -607,14 +635,12 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 	}
 
 	FPool& Pool = Pools[Slot.Pool];
-	if (bEmitVelocity)
-	{
-		Slot.bEverDynamic = true;
-		if (!Pool.bHasPrev) EnablePrevTransforms(Pool);
-	}
+	const bool bDoVel = bEmitVelocity && !FPhoneCpu::SkipPrevTransforms();
+	if (bEmitVelocity) Slot.bEverDynamic = true;
+	if (bDoVel && !Pool.bHasPrev) EnablePrevTransforms(Pool);
 	if (!Slot.bDirty)
 	{
-		Slot.PrevTf = bEmitVelocity ? Slot.LastTf : InWorldTransform;
+		Slot.PrevTf = bDoVel ? Slot.LastTf : InWorldTransform;
 		Slot.bDirty = true;
 		Pool.DirtySlots.Add(InHandle);
 		if (!Pool.bInDirtyList)
@@ -623,13 +649,13 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 			DirtyPools.Add(Slot.Pool);
 		}
 	}
-	else if (!bEmitVelocity)
+	else if (!bDoVel)
 	{
 		Slot.PrevTf = InWorldTransform;
 	}
 	Slot.LastTf = InWorldTransform;
 	Slot.MovedFrame = GFrameCounter;
-	if (Pool.bHasPrev && bEmitVelocity && !Slot.bSettling)
+	if (Pool.bHasPrev && bDoVel && !Slot.bSettling)
 	{
 		Slot.bSettling = true;
 		Settling.Add(InHandle);
@@ -766,6 +792,13 @@ void FTowerArt::EndFrame()
 		}
 		Pool.DirtySlots.Reset();
 		if (!Comp || FlushItems.IsEmpty()) continue;
+		if (Pool.bHasPrev && FPhoneCpu::SkipPrevTransforms())
+		{
+			Pool.bHasPrev = false;
+			Comp->SetHasPerInstancePrevTransforms(false);
+			Comp->PerInstancePrevTransform.Reset();
+			Comp->MarkRenderStateDirty();
+		}
 		MarkPoolMutated(Pool);
 		if (FlushItems.Num() > 1)
 		{
@@ -835,7 +868,7 @@ void FTowerArt::EndFrame()
 		Settling.RemoveAtSwap(Idx, EAllowShrinking::No);
 	}
 
-	if (bStaticShadow && PendingStaticPools.Num() > 0 && (NowFrame % 15) == 0)
+	if (bStaticShadow && !FPhoneCpu::SkipVsmWork() && PendingStaticPools.Num() > 0 && (NowFrame % 15) == 0)
 	{
 		const double TimeNow = FApp::GetCurrentTime();
 		for (int32 PendingIdx = PendingStaticPools.Num() - 1; PendingIdx >= 0; --PendingIdx)

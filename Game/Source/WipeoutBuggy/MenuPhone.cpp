@@ -1,6 +1,8 @@
 // The menus under a finger: how big a page is on a phone, what a finger does, and the title. The map page and the towers are in MenuPrep.cpp. See MenuScreens.h and Fingers.h.
 #include "MenuScreens.h"
 #include "Fingers.h"
+#include "Phone.h"
+#include "PhoneApp.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -98,9 +100,18 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	Click();
 }
 
+void SMenuScreens::PhoneMore(FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By)
+{
+	Button(P, Id, EPlate::Mustard, At, Size, FString(), 30, [this, To = &Scroll, By] { *To += By; Sound(TEXT("ui_hop"), 2); }, nullptr, true);
+	const FVector2f Mid = At + Size * .5f, Ahead = Way == 0 ? FVector2f(1, 0) : Way == 1 ? FVector2f(0, 1) : Way == 2 ? FVector2f(-1, 0) : FVector2f(0, -1), Side(-Ahead.Y, Ahead.X);
+	const float S = FMath::Min(Size.X, Size.Y) * .24f;
+	const TArray<FVector2f> Arrow = { Mid - Ahead * S * .5f + Side * S, Mid + Ahead * S * .6f, Mid - Ahead * S * .5f - Side * S };
+	P.Line(Arrow, Ink, 11);
+}
+
 void SMenuScreens::PhoneTitle(FPainter& P)
 {
-	const bool bWaits = FRoundSave::Get().Has(Me());
+	const bool bWaits = HasContinue();
 	const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
 	Grid = FGrid{ { 14, 292 }, 600, 104, 0 };
 	if (bWaits) ContinuePlanks(P, 0);
@@ -111,18 +122,30 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	Plank(P, "Settings", 0, 0, 0, TEXT("Settings"), [this] { OpenSettings(); });
 	Grid.Reset();
 	DriverBadge(P);
+	Button(P, "F1", EPlate::Teal, { W - 214, H - 250 }, { 200, 84 }, TEXT("F1 menu"), 30, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
 	Button(P, "Credits", EPlate::Navy, { W - 214, H - 150 }, { 200, 84 }, TEXT("Credits"), 28, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 }
 
 void SMenuScreens::PhoneLeaves(bool bGone)
 {
 	if (!Owner.IsValid() || !Round) return;
+	Fingers::Reset();
+	Phone::Shake(0.f, 0.f, 0.f);
 	Owner->PauseForWindow(TEXT("belongs to another app"));
-	if (!bGone) return;
-	// iOS may end the game any time from here, without another word. Between waves the round is saved as it is, in a fight as it was before the wave.
+	// Save on deactivate as well as background: iOS runs ApplicationWillDeactivateDelegate synchronously on the game thread
+	// before suspending it, and may Jetsam-kill the process in the background without another word.
+	if (Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut)
+	{
+		Goals.Watch(*Round, Me(), 0.f);
+		PayResult();
+	}
 	Me().Keep();
 	if (!Round->IsOver() && !Round->FromMoment()) KeepForLater();
-	UE_LOG(LogTemp, Display, TEXT("The app went away. A round waits: %s"), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"));
+	FTankHats::RetrySave();
+	if (bGone)
+	{
+		UE_LOG(LogTemp, Display, TEXT("The app went away. A round waits: %s"), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"));
+	}
 }
 
 void SMenuScreens::PhoneResult(FPainter& P)
@@ -223,5 +246,13 @@ void SMenuScreens::PhoneResult(FPainter& P)
 	const FVector2f Low(X, H - 14 - LowRow);
 	const float Piece = (ButtonWide - 14.f) * .5f;
 	Button(P, "Home", EPlate::Cream, Low, { Piece, LowRow }, TEXT("Main menu"), 36, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, nullptr, true);
-	Button(P, "Third", Shop.IsEmpty() ? EPlate::Navy : EPlate::Teal, Low + FVector2f(Piece + 14, 0), { Piece, LowRow }, TEXT("Garage"), 40, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, nullptr, true);
+	Button(P, "Third", Shop.IsEmpty() ? EPlate::Navy : EPlate::Teal, Low + FVector2f(Piece + 14, 0), { Piece, LowRow }, Shop.IsEmpty() ? FString(TEXT("Garage")) : FString(), 40, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, nullptr, true);
+	if (!Shop.IsEmpty())
+	{
+		// What the points buy, as on the PC.
+		const FVector2f Mid = Low + FVector2f(Piece * 1.5f + 14, 0);
+		P.Text(TEXT("Garage"), Mid + FVector2f(0, 12), EFont::Sign, 38, Cream, EAlign::Center);
+		const float K = FMath::Min(1.f, (Piece - 40) / FMath::Max(Measure(Shop, Font(EFont::ExtraBold, 29)).X, 1.f));
+		P.Text(Shop, Mid + FVector2f(0, 62), EFont::ExtraBold, 29 * K, Cream, EAlign::Center);
+	}
 }

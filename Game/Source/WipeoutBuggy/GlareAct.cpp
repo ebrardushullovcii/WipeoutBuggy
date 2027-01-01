@@ -1,6 +1,7 @@
 // Glare, the lighthouse. One enormous eye that is also the lamp, and whoever she looks at catches fire. Follows Lighthouse in sim/more-towers.mjs.
 #include "GlareAct.h"
 #include "InstancePool.h"
+#include "MovingWater.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
@@ -387,7 +388,13 @@ private:
 		const FVector From = A >= 6 ? Spot("S6_SmallEye") : A >= 5 ? Spot("S5_Eye") : Lamp();
 		const float Far = T.Range() * 0.75f, Way = FMath::DegreesToRadians(Sweep);
 		const FVector2f End = Flat(T.GetActorLocation()) + FVector2f(FMath::Cos(Way), FMath::Sin(Way)) * Far;
-		const FVector Ground(End.X, End.Y, C->Ground(End, T.GetActorLocation().Z + 600.f));
+		// Visual beam/spot height: read the static WalkGrid without mutating ACrowd::Heights (so visual throttling never affects surfer ground heights).
+		const auto VisualGround = [this](const FVector2f& Pt, float FromZ) -> float
+		{
+			if (C->Grid.IsLoaded()) return FMath::Max(C->Grid.HeightAt(Pt), AMovingWater::SwimZ);
+			return C->Ground(Pt, FromZ);
+		};
+		const FVector Ground(End.X, End.Y, VisualGround(End, T.GetActorLocation().Z + 600.f));
 
 		if (FTowerArt::bCleanTowerFx && T.IsInstanced())
 		{
@@ -419,9 +426,9 @@ private:
 			}
 			else PutPooled(BeamHandle, "GL_FX_Beam", false, FTransform::Identity);
 
-			const auto SpotTf = [this](const FVector& At, float Radius, float Speed) -> FTransform
+			const auto SpotTf = [this, &VisualGround](const FVector& At, float Radius, float Speed) -> FTransform
 			{
-				return FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f));
+				return FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, VisualGround(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f));
 			};
 			const bool bCar = bShines && bAimed && !bFocus;
 			const bool bSpot0 = bShines && bSweeps && !bFocusTwo;
@@ -441,12 +448,12 @@ private:
 			const float Wide = FMath::Sqrt(T.Stat("BeamWidth", 5.f) / 5.f) * 0.8f;
 			M->SetWorldTransform(Along(From, To, FVector(Wide, FVector::Dist(From, To) / BeamLong, Wide)));
 		}
-		const auto Put = [this](UStaticMeshComponent* M, const FVector& At, float Radius, float Speed)
+		const auto Put = [this, &VisualGround](UStaticMeshComponent* M, const FVector& At, float Radius, float Speed)
 		{
 			if (M)
 			{
 				if (!M->CastShadow) M->SetCastShadow(true);
-				M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f)));
+				M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, VisualGround(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f)));
 			}
 		};
 		const bool bCar = bShines && bAimed && !bFocus;

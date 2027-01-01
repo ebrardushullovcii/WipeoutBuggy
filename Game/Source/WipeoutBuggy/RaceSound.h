@@ -45,6 +45,6 @@ private:
 	TMap<FName, float> LoopPitch;
 	float Final = -1.f, FinalPitch = 1.f, DoneFor = -1.f;
 	int32 LastPlace = 8;
-	float PlaceAt = -10.f;
+	float PlaceAt = -10.f, RaceFollowAccum = 0.f;
 	bool bCounted = false, bMusic = false;
 };

@@ -53,6 +53,8 @@ void ATankActor::BeginPlay()
 			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
 			S->SetStaticMesh(M);
 			S->SetCollisionEnabled(ECollisionEnabled::NoCollision); // the map's own tank is still there to drive against, only unseen
+			S->SetGenerateOverlapEvents(false);
+			S->SetCanEverAffectNavigation(false);
 			S->bReceivesDecals = false;
 			S->bAffectDynamicIndirectLighting = false;
 			S->bAffectDistanceFieldLighting = false;

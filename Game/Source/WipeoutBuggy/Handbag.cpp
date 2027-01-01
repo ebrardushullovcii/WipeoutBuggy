@@ -1,5 +1,7 @@
 // Nana's Handbag and false teeth: flight, landing, attraction, nested bursts, merged tower twists, plain fallback, and RoundSave.
 #include "Handbag.h"
+#include "PhoneUnseen.h"
+#include "ViewCull.h"
 #include "TowerSquares.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -779,9 +781,13 @@ void FHandbags::Draw(ARoundGame& Round, FPropArt& Art, float Dt)
 
 	// ---- flying and ground bags
 	ACrowd* Crowd = Round.Crowd();
+	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
+	const FViewCull* View = bPhoneOff ? &FViewCull::Current(Round.GetWorld()) : nullptr;
+	if (View && !View->bValid) View = nullptr;
 	for (FActiveBag& Bag : Field.Bags)
 	{
 		if (Bag.Phase == EBagStagePhase::PopWait) continue;
+		if (View && !View->InViewOrShadow(Bag.At, FMath::Max(Bag.PullRadius * 100.f, 350.f), 350.f)) continue;
 		const FName Piece = Bag.CurrentStage();
 		FName Clip = ClipNamed(Piece, TEXT("_Idle"));
 		float ClipTime = Bag.PhaseTime;

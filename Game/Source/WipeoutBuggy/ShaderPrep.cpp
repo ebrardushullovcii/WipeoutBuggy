@@ -1,5 +1,8 @@
 #include "ShaderPrep.h"
+#include "PhoneQuickStart.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "UObject/SoftObjectPath.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Containers/Ticker.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -16,6 +19,9 @@ namespace
 	/** Models whose shaders still have to be asked for, and those of this level that were. */
 	TArray<TWeakObjectPtr<UStaticMesh>> ToAsk;
 	TSet<TObjectKey<UStaticMesh>> Asked;
+	/** Session-wide precached meshes on phone (Metal keeps PSOs for process lifetime). */
+	TSet<FString> AskedSession;
+	TStrongObjectPtr<UInstancedStaticMeshComponent> ReusableDoll;
 	TWeakObjectPtr<UWorld> AskedIn;
 	FTSTicker::FDelegateHandle Asking;
 	/** The wait that is on now, for the screen, and what had held up pictures when the last one ended. */
@@ -33,10 +39,33 @@ namespace
 	/** Unreal knows best which shaders a model needs, but it only asks for them for a component. So one that is in no level wears each model for a moment, the way the pools do. */
 	void AskFor(UStaticMesh* Model)
 	{
-		UInstancedStaticMeshComponent* Doll = NewObject<UInstancedStaticMeshComponent>(GetTransientPackage(), NAME_None, RF_Transient);
-		Doll->SetMobility(EComponentMobility::Movable);
+		UInstancedStaticMeshComponent* Doll = nullptr;
+		if (FPhoneQuickStart::FastShaders())
+		{
+			if (!ReusableDoll.IsValid())
+			{
+				UInstancedStaticMeshComponent* Created = NewObject<UInstancedStaticMeshComponent>(GetTransientPackage(), NAME_None, RF_Transient);
+				Created->bDisableCollision = true;
+				Created->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Created->SetGenerateOverlapEvents(false);
+				Created->SetCanEverAffectNavigation(false);
+				Created->SetMobility(EComponentMobility::Movable);
+				Created->bReceivesDecals = false;
+				ReusableDoll.Reset(Created);
+			}
+			Doll = ReusableDoll.Get();
+		}
+		else
+		{
+			Doll = NewObject<UInstancedStaticMeshComponent>(GetTransientPackage(), NAME_None, RF_Transient);
+			Doll->bDisableCollision = true;
+			Doll->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Doll->SetGenerateOverlapEvents(false);
+			Doll->SetCanEverAffectNavigation(false);
+			Doll->SetMobility(EComponentMobility::Movable);
+			Doll->bReceivesDecals = false;
+		}
 		Doll->SetStaticMesh(Model);
-		Doll->bReceivesDecals = false;
 		Doll->PrecachePSOs();
 	}
 
@@ -54,11 +83,18 @@ namespace
 void FShaderPrep::Want(const TArray<UObject*>& Loaded)
 {
 	if (!bOn || !FApp::CanEverRender()) return;
+	const bool bSessionCache = FPhoneQuickStart::FastShaders();
 	if (AskedIn.Get() != GWorld) { AskedIn = GWorld; Asked.Reset(); ToAsk.Reset(); }
 	for (UObject* Thing : Loaded)
 	{
 		UStaticMesh* Model = Cast<UStaticMesh>(Thing);
 		if (!Model) continue;
+		if (bSessionCache)
+		{
+			bool bKnownSession = false;
+			AskedSession.Add(Model->GetPathName(), &bKnownSession);
+			if (bKnownSession) continue;
+		}
 		bool bKnown = false;
 		Asked.Add(Model, &bKnown);
 		if (!bKnown) ToAsk.Add(Model);
@@ -106,7 +142,8 @@ bool FShaderPrep::Step(const FString& Where)
 	// Unreal looks up what a thing needs in the background before it asks, so a single picture without requests doesn't say that all is done.
 	Quiet = Now > 0 ? 0 : Quiet + 1;
 	const double Took = FPlatformTime::Seconds() - Began;
-	if (Quiet < 6 && Took < MostSeconds) return true;
+	const int32 NeedQuiet = (FPhoneQuickStart::FastShaders() && MostNow == 0) ? 2 : 6;
+	if (Quiet < NeedQuiet && Took < MostSeconds) return true;
 	bUp = bWaiting = false;
 	PipelineStateCache::PrecachePSOsBoostToHighestPriority(false);
 	LastSeconds = float(Took); LastMost = MostNow; LastLeft = Now; LateBefore = AllLate();

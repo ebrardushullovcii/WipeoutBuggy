@@ -1,8 +1,11 @@
 #include "TouchControls.h"
+#include "PhoneApp.h"
 #include "BuggyPawn.h"
 #include "Endless.h"
 #include "EndlessScreen.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 #include "Fingers.h"
 #include "InputKeyEventArgs.h"
 #include "Items.h"
@@ -20,6 +23,7 @@ using namespace Sign;
 void STouchControls::Construct(const FArguments&, APlayerController* InOwner)
 {
 	Owner = InOwner;
+	SeenOrient = FPhoneApp::OrientationEpoch();
 	SetCanTick(true);
 	SetVisibility(EVisibility::HitTestInvisible);
 }
@@ -30,6 +34,17 @@ ARaceController* STouchControls::InRace() const { return Cast<ARaceController>(O
 void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 {
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = FMath::Max(Geo.Scale, .01f);
+	if (const int32 Orient = FPhoneApp::OrientationEpoch(); Orient != SeenOrient)
+	{
+		// Phone flipped 180 degrees between landscape-left and landscape-right: absorb the coordinate flip without a camera/steering jump.
+		SeenOrient = Orient;
+		Turned = FVector2f::ZeroVector;
+		for (TPair<int32, FFinger>& P : Down)
+		{
+			FFinger& F = P.Value;
+			if (F.What == FFinger::Stick) { F.From = F.Soft = F.SoftWas = F.At; F.SoftSpeed = FVector2f::ZeroVector; }
+		}
+	}
 	if (ThrowKey.IsValid())
 	{
 		ThrowWait += Dt;
@@ -41,7 +56,9 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 	if (Now == EMode::Drive)
 	{
 		for (const FButton& B : Buttons()) Boxes.Add(FBox2f((B.At - FVector2f(B.R, B.R)) * Scale, (B.At + FVector2f(B.R, B.R)) * Scale));
+		if (Stays()) { const FVector2f C = StickHome(), R(Reach() + 12.f, Reach() + 12.f); Boxes.Add(FBox2f((C - R) * Scale, (C + R) * Scale)); }
 	}
+	ForgetGone();
 	Soften(Dt);
 	Feel(Dt);
 	StepHints(FMath::Min(Dt, .1f));
@@ -69,6 +86,31 @@ void STouchControls::Soften(float Dt)
 		F.SoftWas = F.At;
 		F.Soft += (F.At - F.Soft) * Share(1.f + .05f * F.SoftSpeed.Size());
 	}
+}
+
+bool STouchControls::SteersAt(FVector2f At) const
+{
+	// Around one that stays, a good bit larger than its ring, so nobody has to look down.
+	if (Stays()) return FVector2f::Distance(At, StickHome()) < Reach() * StickCatch && At.X > 2.5f * Mm && At.X < W - 2.5f * Mm;
+	return (LeftHanded() ? At.X > W * .55f && At.X < W - 2.5f * Mm : At.X < W * .45f && At.X > 2.5f * Mm) && At.Y > H * .32f;
+}
+
+void STouchControls::ForgetGone()
+{
+#if PLATFORM_IOS
+	// Slate knows which touches are still there, but only tells classes of its own kind.
+	struct FAsk : FSlateUser { static bool IsThere(const FSlateUser& Who, int32 Touch) { return (Who.*&FAsk::IsTouchPointerActive)(Touch); } };
+	// The phone ends a touch by itself for a screenshot, a swipe from the edge or another app in front, and that end may never get here.
+	const TSharedPtr<const FSlateUser> User = FSlateApplication::Get().GetUser(0);
+	if (!User) return;
+	TArray<int32> Gone;
+	for (TPair<int32, FFinger>& F : Down)
+	{
+		if (FAsk::IsThere(*User, F.Key)) F.Value.bKnown = true;
+		else if (F.Value.bKnown) Gone.Add(F.Key); // only one that was there can be gone
+	}
+	for (const int32 i : Gone) { FFinger F = Down[i]; Down.Remove(i); Release(F); }
+#endif
 }
 
 void STouchControls::Feel(float Dt)
@@ -111,6 +153,7 @@ int32 STouchControls::PlaceOf(EAct A)
 	{
 	case EAct::Boost: return 0; case EAct::Drift: return 1; case EAct::Item1: case EAct::RaceItem: return 2; case EAct::Item2: return 3;
 	case EAct::Trick: return 4; case EAct::Behind: return 5; case EAct::Menu: return 6; case EAct::Build: return 7;
+	case EAct::Left: return 8; // the stick
 	default: return INDEX_NONE;
 	}
 }
@@ -140,6 +183,12 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 	const FMargin Safe = Fingers::Safe();
 	const FGameSettings& Set = FGameSettings::Get();
 	// All of it hangs in the lower right corner of the safe area. The places are for a sheet of 2346 x 1080, and agreed with the signs: see Covered().
+	// Only while the buttons are being moved: the stick is one of them then.
+	if (bArranges && Stays())
+	{
+		FButton& B = All.AddDefaulted_GetRef();
+		B.Act = EAct::Left; B.R = Reach() + 12.f; B.Text = TEXT("STEER"); B.At = FVector2f(FMath::Max(Safe.Left / Scale, 24.f) + 200.f, H - FMath::Max(Safe.Bottom / Scale, 24.f) - 185.f);
+	}
 	const float K = SizeNow(), Rx = W - FMath::Max(Safe.Right / Scale, 24.f), Low = H - FMath::Max(Safe.Bottom / Scale, 24.f), Up = Safe.Top / Scale;
 	const auto Add = [&](EAct A, float Left, float Above, float R, const TCHAR* Text, const FLinearColor& Color) -> FButton&
 	{
@@ -147,7 +196,7 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 		B.Act = A; B.At = FVector2f(Rx - Left * K, Low - Above * K); B.R = R * K; B.Text = Text; B.Color = Color; B.Key = Set.KeyOf(A, FGameSettings::Keyboard);
 		return B;
 	};
-	const auto Top = [&](EAct A, float Left, float Down, float R, const TCHAR* Text, const FLinearColor& Color) -> FButton& { FButton& B = Add(A, Left, 0.f, R, Text, Color); B.At.Y = Up + Down * K; return B; };
+	const auto Top = [&](EAct A, float Left, float Below, float R, const TCHAR* Text, const FLinearColor& Color) -> FButton& { FButton& B = Add(A, Left, 0.f, R, Text, Color); B.At.Y = Up + Below * K; return B; };
 	const ABuggyPawn* Car = Cast<ABuggyPawn>(Owner->GetPawn());
 	if (!Car) return All;
 	// Boost and drift are 16 and 13 mm wide on the phone, the others 8 to 11, with 2 mm between them.
@@ -242,6 +291,7 @@ void STouchControls::LetGo()
 {
 	TMap<int32, FFinger> Were = MoveTemp(Down);
 	Down.Reset();
+	Drags = INDEX_NONE; DragAct = EAct::Count;
 	Turned = FVector2f::ZeroVector;
 	for (TPair<int32, FFinger>& F : Were) Release(F.Value);
 	if (ThrowKey.IsValid()) { const FKey K = ThrowKey; ThrowKey = FKey(); Send(K, false); }
@@ -251,13 +301,14 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 {
 	const FVector2f At = Pixels / Scale;
 	// Somebody still has a finger down that got lost in between, after a pause for example. It steers again, but it never presses anything.
-	const bool bFound = Type != ETouchType::Began && Type != ETouchType::Ended && !Down.Contains(Index);
+	const bool bFound = Type == ETouchType::Moved && !Down.Contains(Index);
 	if (Type == ETouchType::Began || bFound)
 	{
-		if (Now == EMode::Off) return false;
+		if (Now == EMode::Off || (bFound && !SteersAt(At))) return false;
 		if (FFinger* Old = Down.Find(Index)) { FFinger F = *Old; Down.Remove(Index); Release(F); }
 		FFinger F;
 		F.From = F.At = F.Soft = F.SoftWas = At; F.Began = FPlatformTime::Seconds();
+		const bool bEdge = At.X < 2.5f * Mm || At.X > W - 2.5f * Mm || At.Y < 2.5f * Mm;
 		const FButton* Hit = nullptr;
 		float Best = 1.9f * Mm; // a little beside a button still means it
 		const FVector2f Meant = At - FVector2f(0.f, 1.5f * Mm); // people touch a little below what they aim at
@@ -266,10 +317,16 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		if (Hit) { F.What = FFinger::Press; F.Act = Hit->Act; F.Key = Hit->Key; }
 		else
 		{
-			bool bStick = false;
-			for (const TPair<int32, FFinger>& X : Down) bStick |= X.Value.What == FFinger::Stick;
-			F.What = (LeftHanded() ? At.X > W * .55f : At.X < W * .45f) && !bStick ? FFinger::Stick : FFinger::Look;
-			if (F.What == FFinger::Stick) bAwake = true;
+			const bool bSide = LeftHanded() ? At.X > W * .55f : At.X < W * .45f;
+			// The hand that holds the phone: at the edge, or above the place for the thumb. It does nothing at all.
+			F.What = SteersAt(At) ? FFinger::Stick : bEdge || bSide ? FFinger::Nothing : FFinger::Look;
+			if (F.What == FFinger::Stick)
+			{
+				bAwake = true;
+				if (Stays()) F.From = StickHome(); // steers from its middle right away
+				// The newest thumb steers. Whatever lay there before was no thumb, or was forgotten.
+				for (TPair<int32, FFinger>& X : Down) if (X.Value.What == FFinger::Stick) X.Value.What = FFinger::Nothing;
+			}
 			// A tap skips the flight over the course.
 			if (const ARaceController* C = InRace(); C && C->GetRace() && C->GetRace()->GetPhase() == ERacePhase::Count && !bFound) { Send(EKeys::LeftMouseButton, true); Send(EKeys::LeftMouseButton, false); }
 		}
@@ -308,13 +365,22 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		for (const FButton& B : Buttons()) if (B.Act == Other && FVector2f::Distance(At, B.At) < B.R + 14.f) F->Also = Other;
 		if (F->Also != Was && F->Also != EAct::Count) Fingers::Tick();
 	}
+	// Single-frame coordinate teleport (e.g., mid-180-degree phone flip before OrientationChanged settles): rebase instead of snapping look/steering.
+	const float JumpLimit = FMath::Max(W * 0.25f, 300.f);
+	if (FVector2f::Distance(At, F->At) > JumpLimit)
+	{
+		F->At = F->Soft = F->SoftWas = At;
+		F->SoftSpeed = FVector2f::ZeroVector;
+		if (F->What == FFinger::Stick) F->From = At;
+		return true;
+	}
 	// Holding a throw and dragging aims it, because the ring goes where the player looks.
 	const bool bAims = F->What == FFinger::Press && (F->Act == EAct::Item1 || F->Act == EAct::Item2) && FVector2f::Distance(At, F->From) > 18.f;
 	if (F->What == FFinger::Look || bAims) { const FVector2f By = At - F->At; Turned += FVector2f(By.X, -By.Y) * LookTurns; }
 	F->bAway |= FVector2f::Distance(At, F->From) > 4.f * Mm;
 	F->At = At;
-	// The stick comes along when the thumb wanders off.
-	if (F->What == FFinger::Stick)
+	// One that appears under the thumb comes along when it wanders off.
+	if (F->What == FFinger::Stick && !Stays())
 		if (const FVector2f By = F->At - F->From; By.Size() > Reach() * 1.12f) F->From = F->At - By.GetSafeNormal() * Reach() * 1.12f;
 	return true;
 }
@@ -334,6 +400,8 @@ FBuggyInput STouchControls::Drive() const
 	if (Now != EMode::Drive || !Car) return In;
 	FVector2f Pull = FVector2f::ZeroVector;
 	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) Pull = (F.Value.Soft - F.Value.From) / FMath::Max(Reach(), 1.f);
+	// However far out the thumb is: a wide slide to the side is no brake.
+	Pull = Pull.GetClampedToMaxSize(1.12f);
 	Pull.X = FMath::Clamp(Pull.X, -1.f, 1.f); Pull.Y = FMath::Clamp(-Pull.Y, -1.f, 1.f);
 	const FBuggyState& S = Car->GetState();
 	const float Fast = FMath::Clamp(FMath::Abs(S.ForwardSpeed) / FMath::Max(Car->Tuning().TopSpeed * 100.f, 1.f), 0.f, 1.f), Far = (FMath::Abs(Pull.X) - Dead) / (1.f - Dead);
@@ -447,12 +515,26 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	const float Px = Geo.Scale; // lines are as many real pixels wide as you say
 	if (bArranges) { PaintArrange(P, Px); return P.Layer + 1; }
 	for (const FButton& B : Buttons()) PaintButton(P, B, IsDown(B.Act), Px);
+	if (Stays() && Now == EMode::Drive)
+	{
+		// Always there. Calm while nobody touches it.
+		const FFinger* Thumb = nullptr;
+		for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) Thumb = &F.Value;
+		const FVector2f Mid = StickHome();
+		const FPainter Q = P.Faded(See * FMath::Clamp(FGameSettings::Get().Num("tsee") / 100.f, .3f, 1.f));
+		Q.Circle(Mid, Reach() + 12.f, Ink.CopyWithNewOpacity(Thumb ? .38f : .24f), 5.f, Cream.CopyWithNewOpacity(Thumb ? .7f : .45f));
+		Q.Circle(Mid + (Thumb ? (Thumb->At - Mid).GetClampedToMaxSize(Reach()) : FVector2f::ZeroVector), 58.f * FMath::Min(SizeNow(), 1.15f), Cream.CopyWithNewOpacity(Thumb ? .9f : .5f), 5.f, Ink.CopyWithNewOpacity(Thumb ? 1.f : .6f));
+		P.Layer = FMath::Max(P.Layer, Q.Layer);
+	}
 	for (const TPair<int32, FFinger>& F : Down)
 	{
-		if (F.Value.What != FFinger::Stick) continue;
+		if (F.Value.What != FFinger::Stick || Stays()) continue;
 		const FVector2f By = (F.Value.At - F.Value.From).GetClampedToMaxSize(Reach());
-		P.Circle(F.Value.From, Reach() + 18.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.35f));
-		P.Circle(F.Value.From + By, 62.f, Cream.CopyWithNewOpacity(.85f), 5.f, Ink);
+		// Painted whole even when the thumb landed close to the edge. Steering still counts from where it landed.
+		const float Ring = Reach() + 24.f;
+		const FVector2f Mid(FMath::Clamp(F.Value.From.X, Ring, W - Ring), FMath::Clamp(F.Value.From.Y, 215.f + Ring, H - Ring));
+		P.Circle(Mid, Reach() + 18.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.35f));
+		P.Circle(Mid + By, 62.f, Cream.CopyWithNewOpacity(.85f), 5.f, Ink);
 	}
 	PaintHint(P, Px);
 	return P.Layer + 1;
@@ -460,7 +542,21 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 
 // ---------------------------------------------------------------- moving the buttons
 
-float STouchControls::Reach() const { return StickReach * 100.f / FMath::Clamp(FGameSettings::Get().Num("tsteer"), 40, 250); }
+bool STouchControls::Stays() { return FGameSettings::Get().Num("tstick") == 0; }
+
+FVector2f STouchControls::StickHome() const
+{
+	// A resting thumb: 24 mm in from the edge of the glass and 16 up, so the whole ring is clear of the bar at the bottom.
+	const FMargin Safe = Fingers::Safe();
+	const FGameSettings& Set = FGameSettings::Get();
+	const float R = Reach() + 12.f;
+	FVector2f At(FMath::Max(Safe.Left / Scale, 24.f) + 200.f, H - FMath::Max(Safe.Bottom / Scale, 24.f) - 185.f);
+	if (LeftHanded()) At.X = W - At.X;
+	At += FVector2f(Set.Num(Fingers::PlaceKey(8, 0)), Set.Num(Fingers::PlaceKey(8, 1)));
+	return FVector2f(FMath::Clamp(At.X, FMath::Max(Safe.Left / Scale, 8.f) + R, W - FMath::Max(Safe.Right / Scale, 8.f) - R), FMath::Clamp(At.Y, 8.f + R, H - 12.f - R));
+}
+
+float STouchControls::Reach() const { return (Stays() ? SizeNow() : 1.f) * StickReach * 100.f / FMath::Clamp(FGameSettings::Get().Num("tsteer"), 40, 250); }
 
 void STouchControls::Arrange(bool bOn)
 {
@@ -509,7 +605,7 @@ void STouchControls::ArrangeFinger(int32 Index, ETouchType::Type Type, FVector2f
 void STouchControls::PaintArrange(const FPainter& P, float Px) const
 {
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .9f));
-	P.Text(TEXT("Drag each button where your thumb wants it"), { W * .5f, H * .5f - 150.f }, EFont::Sign, 46, Mustard, EAlign::Center);
+	P.Text(TEXT("Drag everything where your thumb wants it"), { W * .5f, H * .5f - 150.f }, EFont::Sign, 46, Mustard, EAlign::Center);
 	const auto Sign1 = [&P](const FSign& S, EPlate Kind, const TCHAR* Text, const FLinearColor& Color) { P.Plate(Kind, S.At, S.Size); P.Text(Text, S.At + FVector2f(S.Size.X * .5f, 24.f), EFont::Sign, 38, Color, EAlign::Center); };
 	Sign1(ResetSign(), EPlate::Cream, TEXT("As it was"), Ink);
 	Sign1(DoneSign(), EPlate::Mustard, TEXT("Done"), Ink);
@@ -542,10 +638,10 @@ void STouchControls::PaintHint(const FPainter& P, float Px) const
 	const float Beat = HintFor * 2.2f;
 	FVector2f Boost = FVector2f::ZeroVector, Drift = Boost;
 	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) Boost = B.At; if (B.Act == EAct::Drift) Drift = B.At; }
-	const FVector2f Home(LeftHanded() ? W - 470.f : 470.f, H - 330.f);
+	const FVector2f Home = Stays() ? StickHome() : FVector2f(LeftHanded() ? W - 470.f : 470.f, H - 330.f);
 	const FVector2f At = Hint == 0 ? Home + FVector2f(110.f * FMath::Sin(Beat), 0.f) : Hint == 1 ? Boost : FMath::Lerp(Boost, Drift, FMath::SmoothStep(-.5f, .5f, FMath::Sin(Beat)));
 	const FPainter Q = P.Faded(FMath::Clamp((HintFor - .3f) * 4.f, 0.f, 1.f));
-	if (Hint == 0) { Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f)); }
+	if (Hint == 0 && !Stays()) { Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f)); }
 	// A thumb from below: a round tip with its nail.
 	const float Lean = LeftHanded() == (Hint == 0) ? -24.f : 24.f, Press = Hint == 1 ? 1.f - .06f * FMath::Max(FMath::Sin(Beat * 1.6f), 0.f) : 1.f;
 	const FPainter T = Q.Group(At - FVector2f(52, 46), { 104, 240 }, Press, Lean, { .5f, .2f });

@@ -63,7 +63,7 @@ public:
 	void StepTower(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
-	/** A finger while a chest is open: a tap takes, holding a card shows how it works. */
+	/** A finger while a chest is open: a tap takes. */
 	void PickFinger(ETouchType::Type Type, FVector2f Pixels);
 	/** A finger on this page, from the controller. A tap points and presses in one go. */
 	void Finger(ETouchType::Type Type, FVector2f Pixels);
@@ -166,8 +166,8 @@ private:
 	// ---- few signs, in RoundCalm.cpp
 	FCalmScreen Signs;
 	FCrowdArrow ToCrowd;
-	int32 SeenSerial = -1;
-	float BoostWas = 1.f;
+	int32 SeenSerial = -1, WatchPhase = -1;
+	float BoostWas = 1.f, WatchSleepAccum = 0.f;
 	/** Tells the signs what has changed. */
 	void Watch(float Pace);
 	void DriveCalm(const Sign::FPainter& P);
@@ -319,7 +319,7 @@ private:
 	bool bViewHeld = false;
 	TArray<TWeakObjectPtr<ATowerActor>> Selected;
 	bool MultiSelect(ATowerActor& T);
-	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const;
+	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier, float PhoneWide = 0.f) const;
 	void QuickPreview();
 	void HoverRange(const Sign::FPainter& P, const ATowerActor& T) const;
 	void TierStats(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, bool bSmall, bool bPreview, int32 Path, int32 Tier) const;
