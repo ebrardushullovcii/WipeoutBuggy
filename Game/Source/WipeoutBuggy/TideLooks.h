@@ -10,7 +10,7 @@ namespace TideGround
 	/** Meadow is open grass, where towers may stand: what lies there makes room for them. */
 	enum class EWhere : uint8 { Sand, Water, Rim, Meadow };
 	/** Things people left lying around: how many, how much room each needs in metres, whether it turns its face to the player. */
-	struct FFind { TArray<const TCHAR*> Parts; float Size; int32 Many; float Room; EWhere Where; bool bFace = false; float Sink = 0.f; };
+	struct FFind { TArray<const TCHAR*> Parts; float Size; int32 Many; float Room; EWhere Where; bool bFace = false; float Sink = 0.f, Turn = 0.f; };
 	struct FHome { TArray<const TCHAR*> Parts; float Size, Sink, Room, Yaw; };
 	/** What the sun, sky, haze and colours of a map are, from Tools/map_settings.json and Tools/maps. */
 	struct FMood { float Sun; FLinearColor SunColour; float Sky; FLinearColor SkyColour, Bounce, Horizon, Middle, Top; float MiddleAt, Power, Haze; FLinearColor HazeColour; float Exposure, Warmth, Tint, Saturation, Pitch, Yaw; };

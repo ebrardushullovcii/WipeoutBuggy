@@ -342,7 +342,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	case Happens::Encore:
 	{
 		if (bNew) Noise("DiscoStart");
-		const FVector Ball = Place({ 740, 250 }, 15.f); const bool bStop = FMath::Fmod(A.Age, 4.f) >= 2.6f;
+		const FVector Ball = Place({ 740, 480 }, 21.f); const bool bStop = FMath::Fmod(A.Age, 4.f) >= 2.6f;
 		Piece("Ball", TEXT("Props/DiscoBall"), Ball, FRotator(0, Clock * 60.f, 0), 2.6f * Big);
 		const FLinearColor Lamps[] = { { 1, .1f, .4f }, { .1f, .6f, 1 }, { 1, .75f, .1f }, { .3f, 1, .4f }, { .7f, .2f, 1 } };
 		for (int32 I = 0; I < 10; ++I) { const float T = Clock * (I % 2 ? .5f : -.4f) + I * .63f; const Tide::Point P{ 740.f + 560.f * FMath::Cos(T), 540.f + 330.f * FMath::Sin(T * 1.3f + I) }; Fx->LightBeam(Ball, Place(P), 260.f * Big, Lamps[I % 5], bStop ? 3.f : 1.2f, .3f); Fx->Disc(Place(P, .3f), 620.f * Big, Lamps[I % 5], .4f); }

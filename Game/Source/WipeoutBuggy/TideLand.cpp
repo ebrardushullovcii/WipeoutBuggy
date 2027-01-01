@@ -706,7 +706,7 @@ void ATideLand::Furnish()
 			P = Where(); S = Look(P); const float Z = Height(ToBoard(P));
 			const bool bFits = F.Where == EWhere::Sand ? S.In > (Hilly() ? -8.5f : -6.f) && S.In < -1.8f && Z > Level + 30.f : F.Where == EWhere::Meadow ? S.In > 2.5f && Z > Level + 80.f : F.Where == EWhere::Water ? S.In > -30.f && S.In < -13.f && Z < Level - 45.f : S.In > -2.5f && S.In < 2.5f && Z > Level + 80.f;
 			if (!bFits || (Hilly() && Slope(P) > .45f) || S.Road < 8.f + F.Room * .5f || S.Pool < 4.f || !Free(P, F.Room)) continue;
-			const float Yaw = F.bFace ? Any(-20, 20) : Any(0, 360);
+			const float Yaw = F.Turn + (F.bFace ? Any(-20, 20) : Any(0, 360));
 			for (const TCHAR* Part : F.Parts) { const FString Thing = Name({ Part, 2, 1, 1, 0 }); if (F.Where == EWhere::Meadow) Soft.Add(Thing); Put(Thing, P, Yaw, F.Size, F.Sink, false, F.Where == EWhere::Water ? Level - 12.f : MAX_flt); }
 			++Done; Take(P, F.Room);
 		}

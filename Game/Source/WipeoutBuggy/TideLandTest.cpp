@@ -61,7 +61,7 @@ namespace TideLandTestLocal
 	static void Sun(UWorld* World)
 	{
 		const float Hour = FMath::Lerp(ATideLand::Begins(Island), 1.f, Day);
-		if (Hour > 0.f) Land->Evening(Hour, true);
+		Land->Evening(Hour, true);
 		for (TActorIterator<ALight> It(World); It; ++It) if (It->GetClass()->GetName().Contains(TEXT("Directional")))
 		{
 			It->SetActorRotation(FRotator(-42.f + Hour * 31.f, It->GetActorRotation().Yaw + Hour * 38.f, 0));
