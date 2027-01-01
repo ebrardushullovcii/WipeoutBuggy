@@ -566,12 +566,21 @@ void ATideLand::Light(bool bSky)
 	FMood L = Theme(Map).Mood; UWorld* World = GetWorld();
 	if (Hour > 0.f)
 	{
-		// Every island gets the same warm end of its day. The sun is low then, so flat ground gets most of its light from the sky.
-		const FMood Gold{ 15.f, { 1, .47f, .17f }, 1.9f, { 1, .66f, .5f }, { .5f, .27f, .16f }, { 1, .58f, .34f }, { .62f, .5f, .66f }, { .1f, .19f, .5f }, .42f, .5f, .0036f, { .92f, .56f, .42f }, .4f, 8600, .05f, 1.04f, 0, 0 };
-		const auto Warm = [this](FLinearColor& A, const FLinearColor& B) { A = FMath::Lerp(A, B, Hour); };
-		const auto Move = [this](float& A, float B) { A = FMath::Lerp(A, B, Hour); };
-		Warm(L.SunColour, Gold.SunColour); Warm(L.SkyColour, Gold.SkyColour); Warm(L.Bounce, Gold.Bounce); Warm(L.Horizon, Gold.Horizon); Warm(L.Middle, Gold.Middle); Warm(L.Top, Gold.Top); Warm(L.HazeColour, Gold.HazeColour);
-		Move(L.Sun, Gold.Sun); Move(L.Sky, Gold.Sky); Move(L.MiddleAt, Gold.MiddleAt); Move(L.Power, Gold.Power); Move(L.Haze, Gold.Haze); Move(L.Exposure, Gold.Exposure); Move(L.Warmth, Gold.Warmth); Move(L.Tint, Gold.Tint);
+		// Every island gets the same end of its day: two thirds of the way to gold, and then on to a violet dusk. The sun is low then, so flat ground gets most of its light from the sky.
+		const FMood Gold{ 15.f, { 1, .45f, .14f }, 1.7f, { 1, .62f, .42f }, { .5f, .25f, .13f }, { 1, .55f, .26f }, { .72f, .48f, .55f }, { .14f, .19f, .5f }, .42f, .5f, .0036f, { .96f, .54f, .34f }, .25f, 8300, .06f, 1.08f, 0, 0 };
+		const FMood Dusk{ 11.f, { 1, .28f, .12f }, 1.35f, { .72f, .5f, .95f }, { .3f, .14f, .25f }, { 1, .36f, .24f }, { .5f, .24f, .5f }, { .05f, .06f, .3f }, .4f, .5f, .0042f, { .75f, .32f, .42f }, .1f, 7300, .1f, 1.1f, 0, 0 };
+		constexpr float Turns = .66f;
+		const float Golden = FMath::Min(Hour / Turns, 1.f), Dark = FMath::Max((Hour - Turns) / (1.f - Turns), 0.f);
+		float Part = 0.f;
+		const auto Warm = [&Part](FLinearColor& A, const FLinearColor& B) { A = FMath::Lerp(A, B, Part); };
+		const auto Move = [&Part](float& A, float B) { A = FMath::Lerp(A, B, Part); };
+		const auto To = [&](const FMood& Mood, float How)
+		{
+			Part = How;
+			Warm(L.SunColour, Mood.SunColour); Warm(L.SkyColour, Mood.SkyColour); Warm(L.Bounce, Mood.Bounce); Warm(L.Horizon, Mood.Horizon); Warm(L.Middle, Mood.Middle); Warm(L.Top, Mood.Top); Warm(L.HazeColour, Mood.HazeColour);
+			Move(L.Sun, Mood.Sun); Move(L.Sky, Mood.Sky); Move(L.MiddleAt, Mood.MiddleAt); Move(L.Power, Mood.Power); Move(L.Haze, Mood.Haze); Move(L.Exposure, Mood.Exposure); Move(L.Warmth, Mood.Warmth); Move(L.Tint, Mood.Tint); Move(L.Saturation, Mood.Saturation);
+		};
+		To(Gold, Golden); if (Dark > 0.f) To(Dusk, Dark);
 	}
 	if (TActorIterator<ADirectionalLight> It(World); It)
 	{
@@ -600,10 +609,14 @@ void ATideLand::Light(bool bSky)
 	{
 		FPostProcessSettings& P = It->Settings;
 		P.AutoExposureBias = L.Exposure; P.WhiteTemp = L.Warmth; P.WhiteTint = L.Tint; P.ColorSaturation = FVector4(1, 1, 1, L.Saturation);
-		// Late in the day all colours lean towards gold and the shade towards violet, the sea too: that's what makes it an evening.
-		const FLinearColor Own = Theme(Map).Gain, Gain = FMath::Lerp(Own, FLinearColor(1.1f, .88f, .7f), Hour), Shade = FMath::Lerp(FLinearColor::White, FLinearColor(.84f, .8f, 1.16f), Hour);
-		P.bOverride_ColorGain = P.bOverride_ColorGainShadows = true;
-		Gained = Gain; P.ColorGain = FVector4(Gain.R * Tint.R, Gain.G * Tint.G, Gain.B * Tint.B, 1); P.ColorGainShadows = FVector4(Shade.R, Shade.G, Shade.B, 1);
+		// The island's own colour, and what a sandstorm or a show does to it.
+		Gained = Theme(Map).Gain; P.bOverride_ColorGain = true; P.ColorGain = FVector4(Gained.R * Tint.R, Gained.G * Tint.G, Gained.B * Tint.B, 1);
+		// The evening also tints what the lights can't: bright places turn to gold, and the shade to violet.
+		const double Late = FMath::Clamp(Hour / .66f, 0.f, 1.f), Dark = FMath::Max((Hour - .66f) / .34f, 0.f);
+		P.bOverride_ColorGainHighlights = P.bOverride_ColorGainShadows = P.bOverride_ColorGainMidtones = true;
+		P.ColorGainHighlights = FVector4(1 + .06 * Late, 1 - .05 * Late - .04 * Dark, 1 - .22 * Late - .02 * Dark, 1);
+		P.ColorGainMidtones = FVector4(1 + .07 * Late, 1 - .03 * Late - .09 * Dark, 1 - .1 * Late + .1 * Dark, 1 - .1 * Dark);
+		P.ColorGainShadows = FVector4(1, 1 - .1 * Late - .1 * Dark, 1 + .12 * Late + .18 * Dark, 1 - .12 * Dark);
 	}
 }
 

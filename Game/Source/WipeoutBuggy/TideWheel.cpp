@@ -61,6 +61,13 @@ void FTideBoard::WheelHud(SMenuScreens& M, FPainter& P)
 	if (H < 0) return;
 	const Tide::Structure& T = Game.Towers[H];
 	const FGameSettings& Set = FGameSettings::Get();
+	// How far the wave is, small, because the road matters more here.
+	if (Game.State == Tide::Phase::Running)
+	{
+		const FString Words = Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Wave %d"),Game.Wave) : FString::Printf(TEXT("Wave %d of %d"),Game.Wave,Game.Last());
+		P.Plate(EPlate::Navy,{M.W-330,19},{310,78});
+		P.Text(Words,{M.W-175,37},EFont::Sign,32,Mustard,EAlign::Center);
+	}
 	// How much boost there is.
 	const float Mid = M.W*.5f, Low = 1080-46;
 	P.Plate(EPlate::Navy,{Mid-300,Low-50},{600,76});
@@ -69,7 +76,7 @@ void FTideBoard::WheelHud(SMenuScreens& M, FPainter& P)
 	// Everybody he has just run over in one go.
 	if (Bowled > 1) P.Text(FString::Printf(TEXT("x%d"),Bowled),{Mid,250},EFont::Black,FMath::Min(70.f+Bowled*5,130.f),Mustard,EAlign::Center,8);
 	// The island from above: the way, the towers, who comes and where he is.
-	const FVector2f At(24,Rim+18), Size(372,226);
+	const FVector2f At(24,1080-250), Size(372,226);
 	P.Plate(EPlate::Navy,At,Size);
 	const auto Spot = [&At](Tide::Point C) { return At+FVector2f(14+(C.X-40)*.243f,10+(C.Y-105)*.233f); };
 	for (const Tide::Trail& R : Game.Roads)

@@ -320,7 +320,7 @@ namespace Tide
 		const Set& Next() const;
 		int Total() const { return Next().Count; }
 		/** The wave that wins the game. */
-		int Last() const { return Grades[Level].Waves; }
+		int Last() const { return WavesOn(Map,Level); }
 		/** On an island with a tide: the road this wave takes, or the next one between waves. Else -1. */
 		int Dry() const;
 		/** Distance to the nearest road. */

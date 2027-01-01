@@ -4,7 +4,31 @@
 
 **It's shown in the real world,** in a level of its own (`/Game/Maps/Tide`, made by `Import-Art.ps1 -Only tide`). The rules (`Tide::Match`) run on a board of 1920 by 1080, one unit of it is 12 cm. `TideWorld` holds the camera, the rings and placing, `TideLand` builds the island with the coast's paint, plants and sea, and `TideCrew` moves the game's own towers, tank and surfers. Without that level, and in the browser, the board is painted flat.
 
-**Hills:** `Relief` in `TideLand.cpp` says how high the road lies at each of its corners and how high other places are. The land follows the nearest of them, so terraces with rocky banks form by themselves, with a cliff and a beach below all around. Keep the front low, so nothing hides the road. Islands without an entry stay flat, and the rules know nothing of it. `-TideLand=0 -TideShots=view` takes a picture from the low camera.
+**Hills, bridges and shores:** `TideShape.cpp` says how high each road lies at each of its corners and how high other places are. The land follows the nearest of them, so terraces with rocky banks form by themselves, with a cliff and a beach below all around. Where roads meet, their heights are averaged, and where a road crosses water it gets a bridge that the driver can use. The shore is made of strips (`Land` in `TideIslands.cpp`), so islands can have bays and waists. Keep the front low, so nothing hides the road. `harness/tide/shape.cpp` draws all islands in a second without Unreal and says how much of each road the camera can't see, how steep it gets, and whether a special square stands somewhere it can't:
+
+```
+c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves}.cpp -o /tmp/shape && /tmp/shape /tmp
+```
+
+**Looks:** every island has its own table in `TideLooks.cpp`: light and sky, colours of meadow, sand, road and cliffs, plants, houses, landmarks, gates across the road, fields, what lies around, and the wood of its bridges. Changing one changes nothing in the rules. `-TideLand=0 -TideShots=view` takes a picture from the game's camera, `-TideHour=1` shows the last wave's light, and `-TideModels=Props/TireLoose+Props/DiscoBall` puts any models side by side with their sizes.
+
+**Every island does something by itself.** The rules are in `TideEvents.cpp`, the picture and sound in `TideIslandShow.cpp`. A sign and a siren tell about it a wave ahead, orange light shows where, and most can be used:
+
+| Island | What happens | What to do with it |
+|---|---|---|
+| Sunscreen Bay | A big wave washes over the lower road | Hold them there until it comes |
+| Rubber Ring | The ring at the tank rolls down the whole road | The closer they walk, the more it knocks over |
+| Lazy River | The river rises over all four bridges | Everybody is slow there |
+| Cactus Crossing | A sandstorm: towers see less far, and nobody runs | Towers right beside the road don't mind |
+| Flip-Flop | A plane lands on the road and takes off again | It sweeps the crossing |
+| Twin Piers | The ferry brings a whole wave to one pier | The sign says which |
+| Low Tide | Both roads under water, and surfers fast | Wet surfers get more from lightning |
+| Slippery Slope | An avalanche down the front | It sweeps three parts of the road, and towers in its way fall asleep |
+| Sandcastle | A castle contest: everybody stops to look | They crowd around it |
+| Rush Hour | The dam opens | It washes everybody in the middle far back |
+| Short Cut | They jump over the hole | They all land in the same place |
+| Four Winds | The wind turns with every wave | Whoever has it behind them runs |
+| The King's Stage | An encore: they walk in time with the music | Hit them when they stand |
 
 **How `TideCrew` shows a match:** it reads `Tide::Match` and never changes it. It fills a round that isn't played (`ARoundGame::bStage`) with the real classes: `ATowerActor` for towers, `ACrowd` for surfers and bosses, `AFxField` for effects. Each tower attacks with its own real act, and damage there counts for nothing, because the match decides who is hit. A merged tower is two real halves joined by the game's own merging. Heroes are the drivers (`FShownCar`), each in a car of their own, because from above nobody sees who's at the wheel. Everything is shown larger than it is, or it would be too small from up there. Some effects are smaller on a stage, because a cloud or tornado seen from above hides who is under it.
 
@@ -30,7 +54,7 @@
 
 **New players meet the towers one at a time:** the water cannon first and another after every wave of a usual game. Whoever has played before has them all, and F1 can start that over.
 
-**Special squares work like in the rounds** and have the same signs: more damage to crowds, the strong or flyers, slower surfers, more range, or more XP. A tower let go close to one stands right on it, and a merged tower keeps what both halves had. Seven on Sunscreen Bay so far, in `TideIslands.cpp`. The other islands have none yet.
+**Special squares work like in the rounds** and have the same signs: more damage to crowds, the strong or flyers, slower surfers, more range, or more XP. A tower let go close to one stands right on it, and a merged tower keeps what both halves had. Every island has seven or eight, in `TideIslands.cpp`, and on most of them two stand so close that the towers on them can merge.
 
 **A goal buys itself.** Click a later step on a tower's card, and the tower buys its way there as soon as there is XP, the cheapest step of all goals first and never on credit. Click it again to clear it. The number under the tower then says "3 > 5".
 
@@ -55,7 +79,7 @@
 | Back | Esc | B |
 
 - **A game** is 20 waves on Easy, 30 on Medium, 40 on Hard and 50 on Storm, with a boss every tenth, and the rules can go on for ever after that. A new kind of surfer comes on its own first, and after a hard wave comes an easy one. All lives left give three stars, 10 or more two.
-- **Twelve islands,** and each asks for another plan: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). The first seven are open from the start, the next three after two wins, the last two after five.
+- **Twelve islands and the king's own,** and each asks for another plan: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). The first seven are open from the start, the next three after two wins, the last two after five.
 - **How hard it is,** counted over 24 games for each island and level: a bot that plans, hires a hero and finishes its upgrades wins 100, 86 and 74 of 100 on Easy, Medium and Hard, one that only looks for good places 99, 68 and 37, and one that builds anywhere 67, 12 and 4. A boss has less health on a short road, because there is less time to beat it. Count again after every change to towers or riders.
 - **Where on the road waves are stopped:** about 70% of them between a third and three quarters of the way (`play reach`). Before that, half of them never got past the first third, and four towers at the entrance won nearly every game on all three levels. Three things changed that. New surfers wear a swim ring that lets only a quarter of every hit through, until it slips off after 30% of the road (bosses have none). Whoever loses too many seconds in one place gets stubborn and walks on, and can be held again further along. And everybody walks at a slightly different pace, so a wave stretches out. Four towers at the entrance now win about 55, 10 and 10 of 100.
 - **How many surfers one can still tell apart:** about 35 to 45 at 1080p. It isn't the number that hides them, it's the pile: where towers hold a crowd, only a third of 45 kites could be seen well. So surfers push apart, whoever is held in one place for long gets stubborn, and waves are spread out so that few have more on the road at once.
@@ -65,6 +89,9 @@
 - **Heroes** are the drivers, one per game and free. They get better after every wave, learn a trick at level 4 and one at 8, and can't be bought better. Kevin copies another one, a different one each time.
 - **Twelve special rules** for a whole game: less pay, all XP at the start, no breaks, bigger big ones, faster surfers, boxes, more bosses, eight towers at most, only some towers (three kinds), and one life.
 - **Jobs:** every island has four, such as "let nobody through for a win" or "knock over 250 surfers with the car". They show on the island page, in a game under the button Jobs with how far each one is, and count only in a usual game without a second try. The list is `Jobs` in `TideCareer.cpp`.
+- **Waves:** `TideWaves.cpp`. Everybody meets the same forty, ten more come on Storm, and each island has six of its own in between ("The big duck race" on Rubber Ring, "Smugglers" on Short Cut). How many come in those is worked out from the wave they replace, so an island doesn't get harder by them. The Surfer king's island has thirty waves of its own on every level: one boss comes back every third wave, and he comes last.
+- **The first game teaches by playing:** `TideSchool.cpp` has twelve short tips. Each comes when it's useful, with a ring around what it's about, and never again once you've done it. F1 has lines to hear all of them again or none.
+- **The book** (on the island page) shows every surfer with what they're weak against and how many you've beaten, every tower with all twelve steps, and every merged tower once you've built it.
 - **The workshop:** stars, jobs (two each), medals and won games of the day bring shells. They buy three steps for each tower, for the driver's car and for the tank, which then help in every game. All steps can be given back at any time for all their shells. The game of the day goes without the workshop.
 - **Storm** is the fourth level, for islands won on Hard. It's meant for people with a good workshop: over 40 games each on Sunscreen Bay the three bots win 25, 57 and 77 of 100 with everything bought.
 - **The game of the day** is the same for everybody: an island, a difficulty and a special rule that follow from the date. Random line-ups won between 4 and 48 of 48 games on each of the first 24 days, so none was impossible.
@@ -76,10 +103,10 @@
 - **Is any tower useless or a must?** Counted over 3,000 games in which the bot gets five random towers: every one of the 30 paths is in winning teams, from about half to 70% of the games on Medium and a fifth to two fifths on Hard. Teams without anything against flyers lose more, so the towers that only reach the ground look a bit weaker in that count than they are.
 - **Measuring towers:** `harness/tide/towers.cpp` checks every upgrade, merge, ability, hero, rule and surfer. `towers lab 1` says how each path does against crowds, fast ones, armour, flyers and a boss, `towers merges 2` what a merge is worth, `towers games 1500 2` which towers and heroes the winners had, `towers rules 200 1` how hard each rule is, `towers days 24` the same for the game of the day, and `towers souvenirs 500 2` what the souvenirs do. Each takes less than half a minute.
 - **Where it is in the code:** `TideTowers` has the tables and buying, `TideAttack` what towers do, `TideRiders` the surfers, `TideHeroes` and `TideRules` what their names say. `TideShelf` draws the souvenirs, the game of the day and the warning before a wave. `TideDefense` holds the game itself and knows nothing of Unreal. `TideBoard` is input, saving and F1, `TidePaint` draws it. `GameModes` and [modes.csv](../data/modes.csv) are the one list of modes, for this one and every other.
-- **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `spots` says how much room each island has, `reach` how far each wave comes along the road (its last number 3 is a bot with only four towers at the entrance), `few` how often so many towers win, `same` how often one kind of tower wins alone, `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
+- **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `tune` finds how much health an island needs, so that the middle bot wins 60 of 100 on Medium. `spots` says how much room each island has, `reach` how far each wave comes along the road (its last number 3 is a bot with only four towers at the entrance), `few` how often so many towers win, `same` how often one kind of tower wins alone, `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
 
 ```sh
-c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Towers,Riders,Attack,Rules,Heroes,Career}.cpp -o /tmp/tide
+c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves}.cpp -o /tmp/tide
 /tmp/tide 40
 /tmp/tide scene 4 1 20 12 8119 | python3 harness/tide/draw.py island.png
 ```
@@ -92,6 +119,7 @@ node play.js out/tide.html /tmp/game 3 1 7            # island 3, Medium, the se
 ```
 
 - **New pictures for the browser:** when a tower, a surfer or an island looks different, start `/Game/Maps/Tide` with `-TideSprites=<empty folder> -TideOnly=towers -ResX=1920 -ResY=1080` (or `merged`, `heroes`, `tank`, `riders`, `bosses`, or `kind4` for one tower) and `-dpcvars=r.TextureStreaming=0`. The islands want `-TideOnly=isles -ResX=2340 -ResY=1080`. It takes everybody on a green and a purple floor and closes itself. `sprites.py <folders>` makes see-through pictures of that, and `pack.py` puts them into `harness/tideweb/real`, which is in Git.
+- **Pictures of an island's event:** the same with `-MenuTest=tideisles -TideEvents -TideFrom=3 -TideTo=3`.
 - **Pictures of an island:** start `/Game/Maps/Tide` with `-MenuTest=tideworld -MenuTag=name`, and `-TideIsland=5` for another one. It puts up twelve towers and starts wave 14.
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.
 

@@ -103,9 +103,22 @@ namespace
 			if (J.Level) { Match E; E.Begin(I,J.Level-1); Want(Judge(J,E).Fails, Who + " can't be done on an easier level"); }
 		}
 	}
+	/** Every island's waves, up to the last one of Storm, and the king's own. */
+	void Waves()
+	{
+		for (int I = 0; I <= Throne; ++I) for (int N = 1; N <= WavesOn(I,Levels-1)+25; ++N)
+		{
+			const Set& S = WaveAt(N,I);
+			const std::string Who = "island " + std::to_string(I) + ", wave " + std::to_string(N);
+			Want(*S.Name && S.Count > 0 && S.Count <= 260 && !S.Groups.empty(), Who + " brings somebody");
+			for (const Group& G : S.Groups) Want(G.Type >= 0 && G.Type < Riders && G.Count > 0 && G.Gap > .2f, Who + " knows who comes");
+			if (I < Throne && N%10 == 0 && N <= Written) Want(S.Boss >= Van, Who + " has a boss");
+		}
+		Want(WaveAt(WavesOn(Throne,0),Throne).Boss == King, "the king comes last on his own island");
+	}
 	void Check()
 	{
-		Career();
+		Career(); Waves();
 		// Every path, step by step, with the ability at the end.
 		for (int K = 0; K < Kinds; ++K) for (int P = 0; P < 2; ++P)
 		{

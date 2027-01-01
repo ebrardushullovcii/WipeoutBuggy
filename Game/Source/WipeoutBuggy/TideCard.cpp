@@ -426,6 +426,20 @@ FLinearColor FTideBoard::Shade(int Merge)
 }
 
 /** Over every tower: what it is for and how far it is. A merged one says its name. After a wave, what each of them did. */
+int FTideBoard::Towering(FVector2f Mouse) const
+{
+	// A tower is tall, so all of it counts, and the one in front wins.
+	int Hit = -1;
+	for (int I = 0; I < int(Game.Towers.size()); ++I)
+	{
+		const Tide::Point Foot = Game.Towers[I].Pos;
+		const FVector2f A = Eye->Spot(Foot), Way = Eye->Spot(Foot,Game.Towers[I].Star >= 0 ? 450.f : 1500.f)-A;
+		const float Along = FMath::Clamp(FVector2f::DotProduct(Mouse-A,Way)/FMath::Max(Way.SizeSquared(),1.f),0.f,1.f);
+		if (FVector2f::Distance(Mouse,A+Way*Along) < 34 && (Hit < 0 || Foot.Y > Game.Towers[Hit].Pos.Y)) Hit = I;
+	}
+	return Hit;
+}
+
 void FTideBoard::Tags(const FPainter& P) const
 {
 	if (!Eye || bWheel) return; // down there they'd only be in the way
@@ -477,4 +491,16 @@ void FTideBoard::Tags(const FPainter& P) const
 			if (Did > 0) P.Text(FString::Printf(TEXT("%d out"),Did),At-FVector2f(0,118+10*(4-Tally)),EFont::Black,27,Mustard.CopyWithNewOpacity(FMath::Min(1.f,Tally)),EAlign::Center,4);
 		}
 	}
+	if (!Game.Valid(Over3D) || Over3D == Selected) return;
+	const Tide::Structure& T = Game.Towers[Over3D];
+	const FString Name = T.Star >= 0 ? FString(UTF8_TO_TCHAR(Tide::Cast[T.Star].Name)) : FString(UTF8_TO_TCHAR((T.Merge >= 0 ? Tide::Recipes[T.Merge].Name : Tide::Kits[T.Type].Name)));
+	const FString Does = UTF8_TO_TCHAR((T.Star >= 0 ? Tide::Cast[T.Star].Line : T.Merge >= 0 ? Tide::Recipes[T.Merge].Line : Tide::Guides[T.Type].Does));
+	const FString Out = T.Kills ? FString::Printf(TEXT("%d out"),T.Kills) : FString();
+	const float Wide = FMath::Clamp(FMath::Max(Measure(Does,Font(EFont::Bold,23)).X,Measure(Name,Font(EFont::Sign,29)).X+(Out.Len() ? 130.f : 0.f))+44,260.f,720.f);
+	const FVector2f Foot = Eye->Spot(T.Pos);
+	const FVector2f At(FMath::Clamp(Foot.X-Wide*.5f,14.f,FMath::Max(14.f,SheetWide-Wide-14)),Foot.Y+62 > Rim-112 ? Foot.Y-250 : Foot.Y+62);
+	P.Plate(EPlate::Navy,At,{Wide,92});
+	Fitted(P,Name,At+FVector2f(22,12),Wide-(Out.Len() ? 160 : 44),EFont::Sign,29,Mustard,EAlign::Left);
+	if (Out.Len()) P.Text(Out,At+FVector2f(Wide-22,15),EFont::Black,25,Foam,EAlign::Right);
+	Fitted(P,Does,At+FVector2f(22,50),Wide-44,EFont::Bold,23,Cream,EAlign::Left);
 }

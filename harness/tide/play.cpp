@@ -232,6 +232,7 @@ namespace
 // play reach [games] [island, -1 for all] [bot]         how far each wave comes along the road
 // play few [games]                                      how often so many towers win, by island and level: at the entrance, then anywhere
 // play same [games] [level]                             how often only one kind of tower wins, by its paths
+// play tune [games] [island, -1 for all] [wins]         how much health the riders of an island should have, so that the middle bot wins so often on Medium (60)
 // play scene <island> <level> <wave> <seconds> <seed> [lanes]   where everybody stands then, for harness/tide/draw.py
 int main(int argc, char** argv)
 {
@@ -254,6 +255,22 @@ int main(int argc, char** argv)
 			int Fit = 0;
 			for (float Y = 180; Y < 914; Y += 6) for (float X = 130; X < 1354; X += 6) if (G.Ground({X,Y}) == Site::Clear) { G.Towers.emplace_back(); G.Towers.back().Pos = { X, Y }; ++Fit; }
 			std::printf("%-16s roads %d  length %4.0f-%4.0f  seconds %4.1f  open %4.1f%%  fit %2d  best cannon sees %4.0f\n",Islands[M].Name,int(G.Roads.size()),Short,Long,Short/93/Islands[M].Pace,Open*144/9000.f,Fit,Best);
+		}
+		return 0;
+	}
+	if (Mode == "tune")
+	{
+		const int Runs = argc > 2 ? std::atoi(argv[2]) : 48, Only = argc > 3 ? std::atoi(argv[3]) : -1, Want = argc > 4 ? std::atoi(argv[4]) : 60;
+		for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
+		{
+			float Low = .4f, High = 2.4f;
+			for (int Step = 0; Step < 6; ++Step)
+			{
+				Rules Tune; Tune.Health = std::sqrt(Low*High);
+				int Won = 0; for (int I = 0; I < Runs; ++I) Won += Play(M,1,1,90210+I,Tune).State == Phase::Won;
+				(Won*100 > Want*Runs ? Low : High) = Tune.Health;
+			}
+			std::printf("%-16s health %.2f\n",Islands[M].Name,Islands[M].Health*std::sqrt(Low*High)); std::fflush(stdout);
 		}
 		return 0;
 	}

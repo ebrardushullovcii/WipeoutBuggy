@@ -77,6 +77,8 @@ FTideBoard::FTideBoard()
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Shop"),Had)) Shop = (unsigned long long)(FMath::Max(Had,0.)) & Tide::Everything;
 	Data->TryGetNumberField(TEXT("Gifted"),Gifted);
 	Data->TryGetNumberField(TEXT("Learned"),Learned);
+	if (FString Line; Data->TryGetStringField(TEXT("Beaten"),Line)) Recall(Line);
+	if (double Had = 0; Data->TryGetNumberField(TEXT("Glued"),Had)) Glued = uint32(FMath::Clamp(Had,0.,double((1 << Tide::Merges)-1)));
 	double Known = 0;
 	if (Data->TryGetNumberField(TEXT("Met"),Known)) Met = uint32(FMath::Clamp(Known,0.,4294967295.));
 	int32 Some = 0;
@@ -125,6 +127,8 @@ void FTideBoard::Write()
 	Data->SetNumberField(TEXT("Crew"),Crew);
 	Data->SetNumberField(TEXT("Shop"),double(Shop));
 	Data->SetNumberField(TEXT("Learned"),Learned);
+	Data->SetStringField(TEXT("Beaten"),Tolls());
+	Data->SetNumberField(TEXT("Glued"),double(Glued));
 	if (Gifted) Data->SetNumberField(TEXT("Gifted"),Gifted);
 	for (int I = 0; I < Tide::Maps; ++I) if (JobsDone[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("jobs")),double(JobsDone[I]));
 	Data->SetNumberField(TEXT("Driver"),Driver);
@@ -347,6 +351,7 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 	for (const Tide::Effect& E : Game.Effects)
 	{
 		if (E.Total - E.Life >= Seconds - .001f) continue;
+		Note(E);
 		const auto Say = [&M](const FClip& C) { if (C.Volume > 0) Play(M, C.Name, C.Versions, C.Volume * Loud); };
 		if (E.What == Tide::Cue::Shot) Say(Shots[E.Type]);
 		else if (E.What == Tide::Cue::Pop) Say(Pops[E.Type]);
@@ -551,7 +556,7 @@ void FTideBoard::Place(SMenuScreens& M)
 		const Tide::Match Was = Game;
 		const int I = Game.Fuse(Selected,Here);
 		if (I < 0) { Tell(!Game.Afford(Game.Glue()) ? FString::Printf(TEXT("Merging costs %d XP"),Game.Glue()) : FString(TEXT("Pick a glowing partner"))); return; }
-		Remember(Was); Selected = I; bMerge = false;
+		Remember(Was); Selected = I; bMerge = false; Glued |= 1u << Game.Towers[I].Merge;
 		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); M.Sound(TEXT("unlock_new")); Keep();
 	}
 	else if (const Tide::Parcel* Box = Crate(Cursor); Box && Tool < 0) Send(M,Box->Pos);
@@ -623,7 +628,7 @@ void FTideBoard::Launch(SMenuScreens& M)
 void FTideBoard::Back(SMenuScreens& M)
 {
 	if (bRules) { bRules = false; M.Spots.Focus("Rules"); return; }
-	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : "Souvenirs"); View = EView::Islands; return; }
+	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; return; }
 	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }

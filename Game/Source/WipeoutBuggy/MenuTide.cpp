@@ -507,7 +507,11 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("workshop"), 2.f, Go("Workshop"), [Board] { return Board() && Board()->View == FTideBoard::EView::Workshop; } },
 				{ TEXT("bought"), 1.f, [this] { for (const TCHAR* B : { TEXT("Bench0"), TEXT("Bench0"), TEXT("Bench3"), TEXT("Bench16") }) { Point(B); Press(EKeys::Enter); } }, [Board] { return Board() && Tide::Bought(Board()->Shop, 0) == 2 && Tide::Bought(Board()->Shop, 16) == 1; } },
 				{ TEXT("back"), 1.f, Go("Back"), [Board] { return Board() && Board()->View == FTideBoard::EView::Islands; } },
-				{ TEXT("play"), 2.f, Go("StartTide"), [Board] { return Board() && !Board()->bSetup && Board()->Game.Full == 33; } },
+				{ TEXT("book"), 3.f, Go("Book"), [Board] { return Board() && Board()->View == FTideBoard::EView::Book; } },
+				{ TEXT("steps"), 3.f, Go("Chapter1"), [Board] { return Board() && Board()->Chapter == 1; } },
+				{ TEXT("glue"), 3.f, [this, Board, Go] { if (auto* D = Board()) { D->Glued = 0x2F; D->Entry = 2; } Go("Chapter2")(); }, [Board] { return Board() && Board()->Chapter == 2; } },
+				{ TEXT("home"), 1.f, Go("Back"), [Board] { return Board() && Board()->View == FTideBoard::EView::Islands; } },
+				{ TEXT("play"), 2.f, Go("StartTide"), [Board] { return Board() && !Board()->bSetup && Board()->Game.Full >= 33; } },
 				{ TEXT("job"), 1.5f, [Board] { if (auto* D = Board()) { D->Game.Book.Rammed = 120; D->JobsDone[0] = 0; D->Game.State = Tide::Phase::Ready; D->Game.Endless = true; D->Game.Wave = 20; } }, [Board] { return Board() && Board()->JobsDone[0] & 2; } }
 			};
 			return;
@@ -521,9 +525,9 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("new"), 2.f, [Board] { if (auto* D = Board()) { D->Learned = 0; D->Crew = 1; D->Level = 0; } }, Yes },
 				{ TEXT("start"), 2.f, Go("StartTide"), [Board] { return Board() && !Board()->bSetup; } },
 				{ TEXT("place"), 1.5f, [Board] { if (auto* D = Board()) D->Pick(Tide::Cannon); }, Says(0) },
-				{ TEXT("arrivals"), 5.f, [this, Board] { if (auto* D = Board()) { D->Cursor = D->Good; D->Game.Build(Tide::Cannon, D->Good); D->Tool = -1; D->Launch(*Menu); } }, Says(1) },
+				{ TEXT("arrivals"), 14.f, [this, Board] { if (auto* D = Board()) { D->Cursor = D->Good; D->Game.Build(Tide::Cannon, D->Good); D->Tool = -1; D->Launch(*Menu); } }, Says(1) },
 				{ TEXT("choose"), 1.5f, [Board] { if (auto* D = Board()) { D->Game.Pack.clear(); D->Game.State = Tide::Phase::Ready; D->Game.Coins = 200; D->Learned |= 2; D->Lesson = -1; D->Breath = 0; D->Toast = 0; } }, Says(2) },
-				{ TEXT("better"), 3.5f, [Board] { if (auto* D = Board()) D->Selected = 0; }, Says(3) },
+				{ TEXT("better"), 10.f, [Board] { if (auto* D = Board()) D->Selected = 0; }, Says(3) },
 				{ TEXT("driver"), 1.5f, [Board] { if (auto* D = Board()) { D->Selected = -1; D->Learned |= 12; D->Lesson = -1; D->Game.Hire(0, D->Game.Door()); D->Game.Skip(3); D->Game.Send(); D->Game.Advance(8); D->Breath = 0; D->Toast = 0; } }, Says(4) }
 			};
 			return;
@@ -566,6 +570,29 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("placing"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Tool = -1; D->Pick(Tide::Cannon); D->Cursor = { 760, 372 }; } }, [Board] { return Board() && Board()->Tool == 0; } },
 				{ TEXT("undo"), 1.f, [this, Board] { if (auto* D = Board()) { D->Place(*Menu); if (D->Game.Built() != 1) D->Game.Coins = 0; else Press(EKeys::Z); } }, [Board] { return Board() && Board()->Game.Built() == 0 && Board()->Tool < 0 && Board()->Game.Coins >= 200; } }
 			};
+			return;
+		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideEvents")))
+		{
+			// What every island does by itself: the warning before the wave, then four moments of it. -TideFrom=3 -TideTo=6 takes only some.
+			int32 From = 0, To = Tide::Maps - 1;
+			FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
+			FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
+			FTideBoard::bAll = true;
+			for (int32 I = From; I <= To; ++I)
+			{
+				Stops.Append({
+					{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Shelf = I / FTideBoard::PerPage; D->Settings.Invincible = true; D->Settings.Events = 2; } }, Yes, false },
+					{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+					{ TEXT("crew"), 1.5f, Crew(6, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
+					{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
+					{ FString::Printf(TEXT("event_%d_warn"), I), 2.f, [] {}, Yes },
+					{ TEXT("send"), 1.f, [this] { Press(EKeys::SpaceBar); }, Yes, false },
+					{ TEXT("on"), .5f, On(7), Yes, false },
+					{ TEXT("stir"), .1f, [Board] { if (auto* D = Board()) D->Game.Stir(); }, Yes, false }
+				});
+				for (int32 K = 1; K <= 4; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), K == 1 ? 1.2f : 2.2f, [] {}, Yes });
+			}
 			return;
 		}
 		if (Name == TEXT("tideisles"))

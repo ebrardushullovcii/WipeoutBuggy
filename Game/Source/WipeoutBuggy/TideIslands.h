@@ -81,7 +81,10 @@ namespace Tide
 	struct Grade { int Waves, Lives, Coins; float Health, Pace, Late = 0; };
 	constexpr int Levels = 4;
 	constexpr Grade Grades[Levels] = { { 20, 30, 280, .35f, .9f, .05f }, { 30, 20, 240, .53f, 1.f, .046f }, { 40, 20, 200, .63f, 1.1f, .023f }, { 50, 15, 200, .8f, 1.15f, .032f } };
-	constexpr int Written = 40;
+	constexpr int Written = 50;
+	/** The Surfer king's own island comes after the twelve others and has its own thirty waves, on every level. */
+	constexpr int Throne = 12;
+	constexpr int WavesOn(int Map, int Level) { return Map == Throne ? 30 : Grades[Level].Waves; }
 	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. Bosses are the island's own. */
 	const Set& WaveAt(int Number, int Map);
 	/** How much more health riders have in this wave than in the first. */

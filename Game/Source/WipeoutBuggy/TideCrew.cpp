@@ -665,13 +665,29 @@ void ATideCrew::End(bool bWon)
 	}
 	Beacons.Add({ Tank, 0.f, 3.4f, 1100.f, FLinearColor(1.f, .78f, .25f) });
 	static const FLinearColor Colors[] = { { 1.f, .25f, .12f }, { .1f, .8f, .9f }, { 1.f, .75f, .15f }, { 1.f, .35f, .65f }, { .45f, 1.f, .35f } };
-	for (int32 i = 0; i < 16; ++i) Laters.Add({ .8f + i * .2f, [this, Tank, i]
+	for (int32 i = 0; i < 20; ++i) Laters.Add({ .5f + i * .2f, [this, Tank, i]
 	{
 		const FLinearColor C = Colors[i % 5];
 		const FVector Where = Tank + FVector(FMath::FRandRange(-1500.f, 1500.f), FMath::FRandRange(-4200.f, 3400.f), FMath::FRandRange(1500.f, 3600.f));
-		Round->Effects->Burst(Where, 46, 5.f, C, FMath::Lerp(C, FLinearColor::White, .35f), 1.1f, 500.f);
-		AFxStrips::Play(this, FStrip("Spark_Burst", Where, 3.4f, i % 2 ? "Gold" : "Storm"));
-		Round->Effects->Confetti(Where, 16);
+		// A rocket goes up, bursts in its colour, and the sparks fall slowly.
+		const FVector Foot = Tank + (Where - Tank) * FVector(.35, .35, 0) + TideUp * 300.;
+		const FVector Up = (Where - Foot) / .55;
+		AFxStrips::Play(this, FStrip("Spark_Spray", Foot, 1.3f, "Gold").Moving(Up).Toward(-Up).Lasting(.55f).AnySize());
+		Laters.Add({ .55f, [this, Where, C, i]
+		{
+			FStrip Big = FStrip("Spark_Burst", Where, 7.5f).Tinted(C).AnySize(); Big.Speed = .65f;
+			AFxStrips::Play(this, Big);
+			AFxStrips::Play(this, FStrip("Spark_Burst", Where, 4.2f).Tinted(Colors[(i + 2) % 5]).Later(.16f).AnySize());
+			for (int32 K = 0; K < 22; ++K)
+			{
+				// Evenly over a ball
+				const float Z = 1.f - (K + .5f) / 11.f, A = K * 2.39996f, R = FMath::Sqrt(FMath::Max(1.f - Z * Z, 0.f));
+				FStrip Spark = FStrip("Twinkle", Where, 1.7f).Tinted(K % 3 ? C : Colors[(i + 2) % 5]).Moving(FVector(R * FMath::Cos(A), R * FMath::Sin(A), Z) * 1150., 520.f, 1.1f).AnySize();
+				Spark.Speed = .22f + .08f * (K % 4) / 3.f;
+				AFxStrips::Play(this, Spark);
+			}
+			if (i % 4 == 0) Round->Effects->Confetti(Where, 16);
+		} });
 	} });
 	// Whoever drives and every tower jumps for joy.
 	for (const Tide::Structure& S : Match->Towers) for (int32 i = 0; i < 6; ++i) Laters.Add({ .5f + i * .55f + float(S.Id % 5) * .08f, [this, Id = S.Id, i, bHero = S.Star >= 0]
@@ -706,7 +722,8 @@ void ATideCrew::ShowCues(float Dt)
 			const FVector Where = At(E.To) + TideUp * (bFlew ? TideKite : 260.);
 			AFxStrips::Play(this, FStrip("Foam_Pop", Where - TideUp * 200., bLarge ? 1.5f : 1.f));
 			AFxStrips::Play(this, FStrip("Spark_Burst", Where, bLarge ? 1.7f : 1.2f, "Gold"));
-			const int32 Stars = bBoss ? 12 : bLarge ? 3 : 1;
+			// At the wheel they would fly right into the picture.
+			const int32 Stars = bBoss ? 12 : Down > .5f ? 0 : bLarge ? 3 : 1;
 			for (int32 i = 0; i < Stars; ++i)
 			{
 				FToss T;
@@ -860,22 +877,52 @@ void ATideCrew::ShowTrick(const Tide::Effect& E, const Tide::Structure* By)
 void ATideCrew::DrawCues(float Dt)
 {
 	AFxField& Fx = *Round->Effects;
-	if (Flood >= 0.f && (Flood += Dt) < 2.4f)
+	constexpr float Drains = 3.8f;
+	if (Flood >= 0.f && (Flood += Dt) < Drains)
 	{
 		// Everything that was in the tank runs down the island.
 		const FVector Tank = Round->WaterTank->GetActorLocation();
-		const float Far = 500.f + 3300.f * (1.f - FMath::Exp(-1.1f * Flood));
-		for (int32 i = 0; i < 9; ++i)
+		const float Fades = FMath::Clamp((Drains - Flood) * 1.2f, 0.f, 1.f);
+		// First a closed ring of waves around it
+		const float Far = 450.f + 1500.f * (1.f - FMath::Exp(-1.6f * Flood)), Big = 1.3f + .4f * Flood;
+		const float Rise = FMath::Clamp(FMath::Min(Flood * 5.f, (1.9f - Flood) * 1.6f), 0.f, 1.f);
+		const auto Ground = [&](const FVector& Where)
 		{
-			FFxWave W;
-			W.Yaw = i * 40.f + 12.f; W.At = Tank + FRotator(0, W.Yaw, 0).Vector() * Far;
-			const Tide::Point End = Match->Road.Nodes.back(), P{ End.X + float(W.At.Y - Tank.Y) / Unit, End.Y - float(W.At.X - Tank.X) / Unit };
-			W.At.Z = Tide::Inland(Match->Map, P) > 0 ? At(P).Z : 0.;
-			W.Size = 1.5f + .9f * Flood; W.Rise = FMath::Clamp(FMath::Min(Flood * 5.f, (2.4f - Flood) * 1.4f), 0.f, 1.f);
-			Fx.Wave(W);
+			const Tide::Point End = Match->Road.Nodes.back(), P{ End.X + float(Where.Y - Tank.Y) / Unit, End.Y - float(Where.X - Tank.X) / Unit };
+			return Tide::Inland(Match->Map, P) > 0 ? At(P).Z : 0.;
+		};
+		if (const int32 Many = FMath::Clamp(FMath::CeilToInt(TWO_PI * Far / (430.f * Big)), 6, 24); Rise > 0.f)
+			for (int32 i = 0; i < Many; ++i)
+			{
+				FFxWave W;
+				W.Yaw = i * 360.f / Many; W.At = Tank + FRotator(0, W.Yaw, 0).Vector() * Far; W.At.Z = Ground(W.At);
+				W.Size = Big; W.Rise = Rise;
+				Fx.Wave(W);
+			}
+		Fx.Disc(FVector(Tank.X, Tank.Y, Ground(Tank) + 12.), Far, FLinearColor(.12f, .5f, .85f), .6f * Fades);
+		// Then the road is a river: wave behind wave down to the beach, and the water behind them covers the ground.
+		for (const Tide::Trail& Road : Match->Roads)
+		{
+			const float Front = 460.f * Flood;
+			for (float Back = 0.f; Back < Front && Back < Road.Length; Back += 34.f)
+			{
+				const Tide::Point P = Road.At(Road.Length - Back);
+				Fx.Disc(At(P) + TideUp * 14., 400.f, FLinearColor(.12f, .5f, .85f), .5f * Fades);
+			}
+			for (int32 Row = 0; Row < 7; ++Row)
+			{
+				const float Back = Front - Row * 120.f;
+				if (Back < 30.f || Back > Road.Length - 12.f) continue;
+				const Tide::Point P = Road.At(Road.Length - Back), Q = Road.At(Road.Length - Back - 10.f);
+				const FVector A = At(P), B = At(Q);
+				FFxWave W;
+				W.At = A; W.Yaw = float((B - A).Rotation().Yaw); W.Size = Row ? 1.15f : 1.7f; W.Rise = Fades * (Row ? .75f : 1.f);
+				Fx.Wave(W);
+				if (!Row && FMath::FRand() < Dt * 14.f) Fx.Splash(A + TideUp * 120., 1.8f, EFxLook::Water, (B - A).GetSafeNormal() * 700.);
+			}
 		}
 	}
-	else if (Flood >= 2.4f) Flood = -1.f;
+	else if (Flood >= Drains) Flood = -1.f;
 	for (int32 i = Tosses.Num() - 1; i >= 0; --i)
 	{
 		FToss& T = Tosses[i];
@@ -1119,7 +1166,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Merged towers, times the size of the others"), TEXT("x"), "TideMergedSize", .05, .5, 2.5, 2, [] { return double(MergedSize); }, [](double V) { MergedSize = float(V); }).Starts(1.18);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.15);
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);
-	P.Number(TEXT("At the wheel: surfers and effects, compared to from above"), TEXT("%"), "TideWheelSize", 5, 20, 150, 0, [] { return double(WheelSize) * 100.; }, [](double V) { WheelSize = float(V * .01); }).Starts(52);
+	P.Number(TEXT("At the wheel: surfers and effects, compared to from above"), TEXT("%"), "TideWheelSize", 5, 20, 150, 0, [] { return double(WheelSize) * 100.; }, [](double V) { WheelSize = float(V * .01); }).Starts(42);
 	P.Number(TEXT("Loudness of the driver's engine"), TEXT("%"), "TideEngine", 10, 0, 300, 0, [] { return double(EngineLoud * 100.f); }, [](double V) { EngineLoud = float(V * .01); }).Starts(100);
 	P.Number(TEXT("Heroes' cars, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(2.2);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
