@@ -515,12 +515,12 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	if (Usual >= 0) { Island = Usual; Level = UsualLevel; Usual = -1; }
 	if (!Unlocked(Island)) Island = 0;
 	P.Text(TEXT("Tower Defense"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	const int Won = Wins(), Pages = (Tide::Maps + PerPage - 1) / PerPage;
+	const int Won = Wins(), Pages = (Tide::Throne + PerPage - 1) / PerPage; // the king's own island has its own sign
 	static const uint32 Badge[] = { 0x6CC24A, 0x2B86DC, 0xF24A22, 0x9B6BEB };
 	for (int K = 0; K < PerPage; ++K)
 	{
 		const int I = Shelf*PerPage + K;
-		if (I >= Tide::Maps) break;
+		if (I >= Tide::Throne) break;
 		const Tide::Island& Isle = Tide::Islands[I];
 		const FVector2f At = bLive ? FVector2f(X+104+286*K,696) : FVector2f(X+114+572*(K%3),150+290*(K/3)), Size = bLive ? FVector2f(274,112) : FVector2f(544,262);
 		const FName Id(*FString::Printf(TEXT("Island%d"),I));
@@ -606,13 +606,25 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	{
 		// Where all of this leads: the king waits behind the twelve islands.
 		const FVector2f At(X+33,128);
-		const int Need = FMath::Min(Tide::Throne,Tide::Maps);
-		const bool bKing = Won >= Need;
-		P.Plate(EPlate::Navy,At,{390,132});
+		const int Need = Tide::Throne;
+		const bool bKing = Unlocked(Tide::Throne), bHere = Island == Tide::Throne, bBowed = Best[Tide::Throne][0]+Best[Tide::Throne][1]+Best[Tide::Throne][2]+Best[Tide::Throne][3] > 0;
+		const FVector2f Size(390,132);
+		const FLinearColor C = bHere ? Ink : Cream;
+		if (M.On("King")) P.FocusRing(At,Size);
+		P.Plate(bHere ? EPlate::Mustard : EPlate::Navy,At,Size);
 		P.Standing(TEXT("enemy-boss-surfer-king"),At+FVector2f(12,8),{112,114},bKing ? FLinearColor::White : FLinearColor(.06f,.1f,.16f));
-		Fitted(P,Tide::Maps > Tide::Throne && Best[Tide::Maps-1][0]+Best[Tide::Maps-1][1]+Best[Tide::Maps-1][2] > 0 ? TEXT("The king bowed out") : bKing ? TEXT("The king is waiting") : TEXT("The king's island"),At+FVector2f(134,16),236,EFont::Sign,24,Mustard,EAlign::Left);
-		P.Text(FString::Printf(TEXT("%d of %d islands won"),FMath::Min(Won,Need),Need),At+FVector2f(134,52),EFont::ExtraBold,23,Cream);
-		P.Bar(At+FVector2f(134,90),{234,20},float(FMath::Min(Won,Need))/Need,bKing ? Mustard : Teal);
+		Fitted(P,bBowed || bHere ? FString(UTF8_TO_TCHAR(Tide::Islands[Tide::Throne].Name)) : FString(bKing ? TEXT("The king is waiting") : TEXT("The king's island")),At+FVector2f(134,16),236,EFont::Sign,24,bHere ? Ink : Mustard,EAlign::Left);
+		if (bKing)
+		{
+			P.Text(bBowed ? TEXT("He bowed out here") : TEXT("All his bosses, one by one"),At+FVector2f(134,52),EFont::ExtraBold,bBowed ? 23 : 19,C);
+			for (int S = 0; S < 3; ++S) P.Star(At+FVector2f(152+S*40,102),16,S < Best[Tide::Throne][Level] ? (bHere ? Cream : Mustard) : Hex(0x0E1B28,bHere ? .28f : .75f));
+		}
+		else
+		{
+			P.Text(FString::Printf(TEXT("%d of %d islands won"),FMath::Min(Won,Need),Need),At+FVector2f(134,52),EFont::ExtraBold,23,C);
+			P.Bar(At+FVector2f(134,90),{234,20},float(FMath::Min(Won,Need))/Need,Teal);
+		}
+		M.Add("King",At,Size,[this,&M,bKing] { if (!bKing) { M.Shake("King"); return; } Island = Tide::Throne; M.Sound(TEXT("ui_click"),3); },true);
 		M.Button(P,"Book",EPlate::Navy,At+FVector2f(0,144),{390,71},TEXT("The book"),29,[this,&M] { View = EView::Book; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("Page0"); },nullptr,true);
 	}
 	Doors(M,P,X);

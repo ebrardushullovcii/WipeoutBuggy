@@ -216,7 +216,7 @@ namespace
 				const Point Is = G.Towers.back().Pos;
 				Far += Distance(Was,Is);
 				Still = Distance(Was,Is) < .3f ? Still+.05f : 0; Longest = std::max(Longest,Still);
-				Dry &= Inland(M,Is) > 0;
+				Dry &= Inland(M,Is) > 0 || G.From(Is) < 32; // or on a pier
 				for (const auto& T : G.Towers) if (T.Star < 0) Apart &= Distance(T.Pos,Is) > DriveWide;
 			}
 			Want(Dry && Apart, std::string(Islands[M].Name) + ": at the wheel nobody ends in the sea or in a tower");

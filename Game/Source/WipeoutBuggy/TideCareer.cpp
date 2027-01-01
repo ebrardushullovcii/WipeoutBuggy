@@ -16,7 +16,8 @@ namespace Tide
 		/* Sandcastle */      { { "Simple tastes", Task::Kinds, 2, 1 }, { "Airlift", Task::Crates, 24, 1 }, { "Four towers", Task::Few, 4, 2 }, { "Treasure chest", Task::Rich, 3000, 1 } },
 		/* Rush Hour */       { { "Traffic warden", Task::Ram, 200, 1 }, { "No tide today", Task::NoSea, 0, 2 }, { "Green wave", Task::Quick, 12, 1 }, { "All day long", Task::Wave, 50, 1 } },
 		/* Short Cut */       { { "Small is beautiful", Task::Small, 0, 2 }, { "Boss bumper", Task::Topple, 3, 2 }, { "Not a drop", Task::Dry, 0, 2 }, { "Glue factory", Task::Merge, 4, 1 } },
-		/* Four Winds */      { { "Specialists", Task::Kinds, 3, 2 }, { "Hands off the wheel", Task::Hands, 0, 2 }, { "No tide today", Task::NoSea, 0, 2 }, { "The perfect storm", Task::Dry, 0, 3 } }
+		/* Four Winds */      { { "Specialists", Task::Kinds, 3, 2 }, { "Hands off the wheel", Task::Hands, 0, 2 }, { "No tide today", Task::NoSea, 0, 2 }, { "The perfect storm", Task::Dry, 0, 3 } },
+		/* Surfer king's */   { { "Crown jewels", Task::Merge, 4 }, { "Tip the crown", Task::Topple, 4, 1 }, { "Court of six", Task::Few, 6, 2 }, { "Royal flush", Task::Dry, 0, 2 } }
 	};
 	static const char* const Hard[] = { "", " on Medium or harder", " on Hard or harder", " in a Storm" };
 	static std::string Many(int N, const char* One, const char* More) { return N == 1 ? std::string(One) : std::to_string(N) + " " + More; }
