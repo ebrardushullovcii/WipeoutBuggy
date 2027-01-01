@@ -197,6 +197,8 @@ namespace TripGround
 			const float Share = M.Scale > 0.f ? T.Scale / M.Scale : 1.f, R = M.Solid * 100.f * Share, H = M.SolidHigh * 100.f * Share;
 			C->SetCapsuleSize(R, H * .5f + R);
 			C->SetWorldLocation(At + FVector(0., 0., H * .5));
+			// Only a giant stops the camera. The rest makes room for it, and a hut behind the car used to push it right up to the wheels.
+			C->SetCollisionResponseToChannel(ECC_Camera, M.Kind == FLandModel::EKind::Giant ? ECR_Block : ECR_Ignore);
 			C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			return { FVector2D(At), R, At.Z, At.Z + H };
 		}

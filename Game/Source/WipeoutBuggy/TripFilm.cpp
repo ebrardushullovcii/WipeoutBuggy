@@ -329,7 +329,7 @@ void FTripFilm::Gates(ARoadTrip& Trip)
 	FRotator Aim;
 	if (const APlayerController* PC = Trip.GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(Eye, Aim);
 	const double Over = Eye.Z - Trip.FloorAt(FVector2f(Eye.X, Eye.Y));
-	const bool bSolid = Trip.GetWorld()->OverlapAnyTestByChannel(Eye, FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(15.f));
+	const bool bSolid = Trip.GetWorld()->OverlapAnyTestByChannel(Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(15.f));
 	if (Over > 15. && !bSolid) return;
 	UE_LOG(LogTemp, Display, TEXT("WHOLE: %.1f s, land %d, the camera is %.0f cm over the ground%s"), Now, Trip.ZoneIndex, Over, bSolid ? TEXT(" and inside something") : TEXT(""));
 	if (Extra.IsEmpty()) Extra = bSolid ? TEXT("-inside") : TEXT("-ground");
