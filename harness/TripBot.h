@@ -55,6 +55,12 @@ struct FTripBot
 				if (Who == "player") for (const FChest& B : Trip.Loot()->Chests()) { const FVector2f To = FVector2f(B.At.X, B.At.Y) - P; const float L = To.Size(); if (L < 9000.f && L > 100.f) Worth += 3.f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .8f) * 5.f; }
 				// In bad shape he goes where the car gets fixed, and stays there.
 				if ((Who == "good" || Who == "player") && Trip.bNeedsFix && !Trip.StopName.IsEmpty() && Trip.StopMetres < 350.f) Worth += 2.5f * FMath::Cos(k * .22f - FMath::DegreesToRadians(Trip.StopTurn));
+				// Work on the road.
+				if (const FTripJobs& Jobs = Trip.Jobs; Jobs.Places.Num() && (Who == "good" || Who == "player"))
+				{
+					const FVector2f To = FVector2f(Jobs.Places[0].X, Jobs.Places[0].Y) - P;
+					Worth += (Jobs.IsRunning() ? 3.f : 2.f) * FVector2f::DotProduct(To.GetSafeNormal(), F);
+				}
 				// The way on. In bad shape he takes the side with the repair.
 				if (const TArray<FTripExit>& Out = Trip.Journey.Exits; Out.Num() && Who != "ram" && Who != "shy")
 				{
