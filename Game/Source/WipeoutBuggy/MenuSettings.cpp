@@ -362,7 +362,7 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 	TArray<const FSettingRow*> Rows;
 	for (const FSettingRow& R : S.Pages()[PageAtTab].Rows) if (!FGameSettings::HiddenOnPhone(R.Key)) Rows.Add(&R);
 	const bool bMoves = Tabs == 2 && Owner.IsValid() && Owner->Thumbs();
-	RowScroll = FMath::Clamp(RowScroll, 0.f, FMath::Max((Rows.Num() + 1) * Step - (H - Top), 0.f));
+	RowScroll = FMath::Clamp(RowScroll, 0.f, FMath::Max((Rows.Num() + (Tabs == 2 ? 2 : 1)) * Step - (H - Top), 0.f));
 	for (int32 i = 0; i < Rows.Num(); ++i)
 	{
 		const FSettingRow& R = *Rows[i];
@@ -419,7 +419,12 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 	}, nullptr, true);
 
 	if (bMoves && ResetY < H + 40.f) Button(P, "MoveButtons", EPlate::Mustard, { 454, ResetY }, { W - 468, Step - 16 }, TEXT("Move the buttons"), 36, [this] { Owner->Thumbs()->Arrange(true); }, nullptr, true);
-	if (const float Most = FMath::Max((Rows.Num() + 1) * Step - (H - Top), 0.f); RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { W * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
+	if (Tabs == 2 && ResetY + Step < H + 40.f)
+	{
+		static double AgainAt = -100.;
+		Button(P, "HintsAgain", EPlate::Navy, { 14, ResetY + Step }, { W - 28, Step - 16 }, Now - AgainAt < 4. ? TEXT("They're coming back!") : TEXT("Show the hints again"), 34, [this] { STouchControls::TellAgain(); AgainAt = Now; Sound(TEXT("ui_click"), 3); }, nullptr, true);
+	}
+	if (const float Most = FMath::Max((Rows.Num() + (Tabs == 2 ? 2 : 1)) * Step - (H - Top), 0.f); RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { W * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
 	}
 	// The strip with the pages lies over the rows, also for the finger.
 	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, Ink);

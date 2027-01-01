@@ -35,6 +35,7 @@
 #include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
+#include "TouchControls.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "MapActors.h"
@@ -66,6 +67,28 @@ namespace
 		return C && C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : GetNameSafe(Hit.GetComponent());
 	}
 	template <class T> T* Load(const FString& Path) { return Cast<T>(FSoftObjectPath(Path).TryLoad()); }
+}
+
+namespace PuffLocal
+{
+	/** A handful of crumbs in place of one soft cloud of dust, see FPhoneLook::bSolidDust. */
+	static void Crumbs(UPuffField& To, const FPuff& Cloud)
+	{
+		for (int32 i = 0; i < 4; ++i)
+		{
+			FPuff P = Cloud;
+			P.Solid = 1.f;
+			P.Size = Cloud.Size * FMath::FRandRange(0.12f, 0.30f);
+			P.Grow = 1.5f;
+			P.Pos += FMath::VRand() * Cloud.Size * 0.5f;
+			P.Vel += FMath::VRand() * 110.f + FVector(0, 0, FMath::FRandRange(40.f, 200.f));
+			P.Gravity = 420.f;
+			P.Life *= FMath::FRandRange(0.6f, 1.f);
+			P.Color = Cloud.Color * FMath::FRandRange(0.85f, 1.1f);
+			P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+			To.Add(P);
+		}
+	}
 }
 
 ABuggyPawn::ABuggyPawn()
@@ -1223,6 +1246,7 @@ void ABuggyPawn::Burst(const FVector& At, EBuggyGround Ground, int32 Count, floa
 		P.Color = (bWet ? GroundColor(Ground) : SnowLook::Dust(GetWorld(), GroundColor(Ground))) * FMath::FRandRange(0.85f, 1.15f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		if (P.Solid < 1.f && FPhoneLook::bSolidDust) { PuffLocal::Crumbs(*Puffs, P); continue; }
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 }
@@ -1264,6 +1288,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		P.Color = (bWet ? GroundColor(Under) : SnowLook::Dust(GetWorld(), GroundColor(Under))) * FMath::FRandRange(0.85f, 1.2f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		if (P.Solid < 1.f && FPhoneLook::bSolidDust) { PuffLocal::Crumbs(*Puffs, P); continue; }
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
@@ -1634,7 +1659,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
 	}
 
-	FVector Look = Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
+	FVector Look = Aim + View.Ahead() * CamPull + STouchControls::LooksAhead(*this, bCutCamera, Dt) + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
 	if (const float Risen = View.BossRisen(); Risen > 0.01f)
 	{
 		// It rose over a boss: it doesn't look down as much more, so the road ahead and the horizon stay. The car only sinks a little in the picture.
