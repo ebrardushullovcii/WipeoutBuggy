@@ -3,6 +3,8 @@
 #include "Endless.h"
 #include "EndlessScreen.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 #include "Fingers.h"
 #include "InputKeyEventArgs.h"
 #include "Items.h"
@@ -42,6 +44,7 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 	{
 		for (const FButton& B : Buttons()) Boxes.Add(FBox2f((B.At - FVector2f(B.R, B.R)) * Scale, (B.At + FVector2f(B.R, B.R)) * Scale));
 	}
+	ForgetGone();
 	Soften(Dt);
 	Feel(Dt);
 	StepHints(FMath::Min(Dt, .1f));
@@ -69,6 +72,29 @@ void STouchControls::Soften(float Dt)
 		F.SoftWas = F.At;
 		F.Soft += (F.At - F.Soft) * Share(1.f + .05f * F.SoftSpeed.Size());
 	}
+}
+
+bool STouchControls::SteersAt(FVector2f At) const
+{
+	return (LeftHanded() ? At.X > W * .55f && At.X < W - 2.5f * Mm : At.X < W * .45f && At.X > 2.5f * Mm) && At.Y > H * .32f;
+}
+
+void STouchControls::ForgetGone()
+{
+#if PLATFORM_IOS
+	// Slate knows which touches are still there, but only tells classes of its own kind.
+	struct FAsk : FSlateUser { static bool IsThere(const FSlateUser& Who, int32 Touch) { return (Who.*&FAsk::IsTouchPointerActive)(Touch); } };
+	// The phone ends a touch by itself for a screenshot, a swipe from the edge or another app in front, and that end may never get here.
+	const TSharedPtr<const FSlateUser> User = FSlateApplication::Get().GetUser(0);
+	if (!User) return;
+	TArray<int32> Gone;
+	for (TPair<int32, FFinger>& F : Down)
+	{
+		if (FAsk::IsThere(*User, F.Key)) F.Value.bKnown = true;
+		else if (F.Value.bKnown) Gone.Add(F.Key); // only one that was there can be gone
+	}
+	for (const int32 i : Gone) { FFinger F = Down[i]; Down.Remove(i); Release(F); }
+#endif
 }
 
 void STouchControls::Feel(float Dt)
@@ -251,13 +277,14 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 {
 	const FVector2f At = Pixels / Scale;
 	// Somebody still has a finger down that got lost in between, after a pause for example. It steers again, but it never presses anything.
-	const bool bFound = Type != ETouchType::Began && Type != ETouchType::Ended && !Down.Contains(Index);
+	const bool bFound = Type == ETouchType::Moved && !Down.Contains(Index);
 	if (Type == ETouchType::Began || bFound)
 	{
-		if (Now == EMode::Off) return false;
+		if (Now == EMode::Off || (bFound && !SteersAt(At))) return false;
 		if (FFinger* Old = Down.Find(Index)) { FFinger F = *Old; Down.Remove(Index); Release(F); }
 		FFinger F;
 		F.From = F.At = F.Soft = F.SoftWas = At; F.Began = FPlatformTime::Seconds();
+		const bool bEdge = At.X < 2.5f * Mm || At.X > W - 2.5f * Mm || At.Y < 2.5f * Mm;
 		const FButton* Hit = nullptr;
 		float Best = 1.9f * Mm; // a little beside a button still means it
 		const FVector2f Meant = At - FVector2f(0.f, 1.5f * Mm); // people touch a little below what they aim at
@@ -266,10 +293,15 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		if (Hit) { F.What = FFinger::Press; F.Act = Hit->Act; F.Key = Hit->Key; }
 		else
 		{
-			bool bStick = false;
-			for (const TPair<int32, FFinger>& X : Down) bStick |= X.Value.What == FFinger::Stick;
-			F.What = (LeftHanded() ? At.X > W * .55f : At.X < W * .45f) && !bStick ? FFinger::Stick : FFinger::Look;
-			if (F.What == FFinger::Stick) bAwake = true;
+			const bool bSide = LeftHanded() ? At.X > W * .55f : At.X < W * .45f;
+			// The hand that holds the phone: at the edge, or above the place for the thumb. It does nothing at all.
+			F.What = SteersAt(At) ? FFinger::Stick : bEdge || bSide ? FFinger::Nothing : FFinger::Look;
+			if (F.What == FFinger::Stick)
+			{
+				bAwake = true;
+				// The newest thumb steers. Whatever lay there before was no thumb, or was forgotten.
+				for (TPair<int32, FFinger>& X : Down) if (X.Value.What == FFinger::Stick) X.Value.What = FFinger::Nothing;
+			}
 			// A tap skips the flight over the course.
 			if (const ARaceController* C = InRace(); C && C->GetRace() && C->GetRace()->GetPhase() == ERacePhase::Count && !bFound) { Send(EKeys::LeftMouseButton, true); Send(EKeys::LeftMouseButton, false); }
 		}
@@ -451,8 +483,11 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	{
 		if (F.Value.What != FFinger::Stick) continue;
 		const FVector2f By = (F.Value.At - F.Value.From).GetClampedToMaxSize(Reach());
-		P.Circle(F.Value.From, Reach() + 18.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.35f));
-		P.Circle(F.Value.From + By, 62.f, Cream.CopyWithNewOpacity(.85f), 5.f, Ink);
+		// Painted whole even when the thumb landed close to the edge. Steering still counts from where it landed.
+		const float Ring = Reach() + 24.f;
+		const FVector2f Mid(FMath::Clamp(F.Value.From.X, Ring, W - Ring), FMath::Clamp(F.Value.From.Y, 215.f + Ring, H - Ring));
+		P.Circle(Mid, Reach() + 18.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.35f));
+		P.Circle(Mid + By, 62.f, Cream.CopyWithNewOpacity(.85f), 5.f, Ink);
 	}
 	PaintHint(P, Px);
 	return P.Layer + 1;

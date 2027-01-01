@@ -176,6 +176,8 @@ public:
 	TArray<FString> Picks;
 
 	// ---- from the F1 menu
+	/** F1: how many cards a chest offers. 0 is the rule LootChoices. */
+	static inline int32 Cards = 0;
 	static inline float StaySeconds = 0.f, ChestScale = 1.f, GoldLuck = 1.2f;
 	/** Below 0 is what the rules say. */
 	static inline int32 RollsPerWave = -1, ThrowsPerRound = -1;

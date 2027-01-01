@@ -1,6 +1,8 @@
 #include "PhonePicture.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "PhoneDetail.h"
 #include "PhoneHeat.h"
 #include "PlantDraw.h"
@@ -12,7 +14,7 @@ namespace PhonePictureLocal
 	static TArray<FRow>& Rows()
 	{
 		static TArray<FRow> All = {
-			{ "pic_sharp", 4, 0, 1, 3, 1 }, { "pic_far", 4, 0, 2, 3, 2 }, { "pic_plants", 3, 0, 1, 2, 1 }, { "pic_shadows", 3, 1, 2, 2, 2 },
+			{ "pic_sharp", 4, 0, 1, 2, 1 }, { "pic_far", 4, 0, 2, 3, 2 }, { "pic_plants", 3, 0, 1, 2, 1 }, { "pic_shadows", 3, 1, 2, 2, 2 },
 			{ "pic_effects", 3, 0, 1, 2, 1 }, { "pic_crowd", 3, 0, 1, 1, 1 }, { "pic_blur", 3, 1, 1, 1, 1 }, { "pic_boost", 2, 1, 1, 1, 1 } };
 		return All;
 	}
@@ -30,8 +32,9 @@ namespace PhonePictureLocal
 		}
 		else if (Key == "pic_far")
 		{
+			// Measured on a Mac: all of this together costs next to nothing, except for surfers in more detail (up to 0.45 W), so those only get a little.
 			// How far small things show at all, when models get simpler (more is sooner), and the same for people, surfers and both kinds of towers
-			static constexpr float See[] = { .45f, .6f, .85f, 1.1f }, Sooner[] = { 2.f, 1.6f, 1.1f, .8f }, People[] = { .35f, .45f, .7f, 1.f }, Crowd[] = { .45f, .6f, .85f, 1.f }, Merged[] = { .55f, .7f, .9f, 1.f }, Towers[] = { .65f, .8f, 1.f, 1.2f };
+			static constexpr float See[] = { .45f, .6f, 1.f, 1.2f }, Sooner[] = { 2.f, 1.6f, 1.f, .8f }, People[] = { .35f, .45f, .8f, 1.f }, Crowd[] = { .5f, .6f, .65f, .75f }, Merged[] = { .55f, .7f, .9f, 1.f }, Towers[] = { .65f, .8f, 1.f, 1.2f };
 			Want(TEXT("r.ViewDistanceScale"), See[S]);
 			Want(TEXT("r.StaticMeshLODDistanceScale"), Sooner[S]);
 			Want(TEXT("r.SkeletalMeshLODRadiusScale"), People[S]);
@@ -77,11 +80,20 @@ TMap<FName, int32> FPhonePicture::Preset(int32 Which)
 	return Out;
 }
 
-float FPhonePicture::Dots() { static constexpr float Size[] = { 65.f, 75.f, 85.f, 100.f }; return Size[PhonePictureLocal::At("pic_sharp")]; }
+float FPhonePicture::Dots() { static constexpr float Size[] = { 65.f, 75.f, 87.5f, 100.f }; return Size[PhonePictureLocal::At("pic_sharp")]; }
 float FPhonePicture::Shadows() { static constexpr float Reach[] = { 0.f, 45.f, 110.f }; return Reach[PhonePictureLocal::At("pic_shadows")]; }
 int32 FPhonePicture::Specks() { static constexpr int32 Most[] = { 150, 280, 420 }; return Most[PhonePictureLocal::At("pic_effects")]; }
 int32 FPhonePicture::Surfers() { static constexpr int32 Most[] = { 250, 400, 600 }; return Most[PhonePictureLocal::At("pic_crowd")]; }
 bool FPhonePicture::Smooth() { return PhonePictureLocal::At("pic_sharp") >= 2; }
+
+void FPhonePicture::FromCommandLine()
+{
+	FString Text;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("PhonePic="), Text, false)) return;
+	TArray<FString> Parts;
+	Text.ParseIntoArray(Parts, TEXT(","));
+	for (const FString& One : Parts) { FString Key, Step; if (One.Split(TEXT(":"), &Key, &Step)) Set(*Key, FCString::Atoi(*Step)); }
+}
 
 void FPhonePicture::Apply()
 {

@@ -1,5 +1,6 @@
 #include "GameSettings.h"
 #include "PhoneHeat.h"
+#include "LootScreen.h"
 #include "Fingers.h"
 #include "RoundGame.h"
 #include "AudioDevice.h"
@@ -105,10 +106,14 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "voice", TEXT("Your driver's voice"), TEXT("How loud your driver is."), 0, 100, 10, 80, TEXT("%") },
 			{ "bgs", TEXT("Sound in the background"), TEXT("Keep playing sound when you switch to another program."), 0, 1, 1, 0, TEXT(""), OnOff } } } };
 
-	// Only a phone has this one, and there it stands for the picture quality, the render size and the frame limit.
+	// Only a phone has these two, and there they stand for the picture quality, the render size and the frame limit.
 	if (FPhoneHeat::On()) for (FSettingPage& P : All) if (!FCString::Strcmp(P.Name, TEXT("Picture")))
-		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("Balanced is smooth and saves power as soon as the phone gets warm. Cool always does. Best picture is always smooth."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Cool") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") } } }, 0);
+	{
+		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("How rich the picture is. It gets simpler by itself when the phone is warm."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Cool") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") } } }, 0);
+		P.Rows.Add({ "pace", TEXT("Frames per second"), TEXT("60 is always smooth, even on a warm phone. Automatic goes down to 40 when it's warm and to 30 when it's hot or saves power."), 0, 2, 1, 1, TEXT(""), { { 1, TEXT("60") }, { 0, TEXT("Automatic") }, { 2, TEXT("30") } } });
+	}
 
+	if (Fingers::Has()) All[0].Rows.Insert({ "cards", TEXT("Cards in chests"), TEXT("Full cards say everything. Small ones have bigger letters and fewer signs."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full cards") }, { 1, TEXT("Small cards") } } }, 0);
 	if (Fingers::Has())
 	{
 		// For driving with fingers. It comes last, so the other pages keep their numbers, and on a phone it stands where the keys are on a PC.
@@ -242,7 +247,7 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 	Values.Add(Key, To);
 	if (Key == "dead") ++KeyChanges; // part of how the stick is mapped
 	const FSettingPage* Picture = All.FindByPredicate([](const FSettingPage& P) { return FCString::Strcmp(P.Name, TEXT("Picture")) == 0; });
-	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr";
+	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr" && Key != "pace";
 	if (bScreen) { bPicture = true; ApplyPicture(true, Key == "mode" || Key == "res"); }
 	Apply(World);
 	if (bKeep) Save();
@@ -429,7 +434,8 @@ void FGameSettings::ApplyPicture(bool bScreen, bool bWindow)
 
 void FGameSettings::Apply(UWorld* World)
 {
-	if (FPhoneHeat::On()) FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2)));
+	if (FPhoneHeat::On()) { FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2))); FPhoneHeat::Choose(FPhoneHeat::EPace(FMath::Clamp(Num("pace"), 0, 2))); }
+	if (Fingers::Has()) FLootScreen::bSmallCards = Num("cards") != 0;
 	Live.Shake = Num("shake") / 100.f;
 	Live.bLevel = Num("level") != 0;
 	Live.bCalm = Num("calm") != 0;

@@ -78,6 +78,15 @@ namespace Phone
 #endif
 	}
 
+	int32 MostFrames()
+	{
+#if PLATFORM_IOS
+		return int32(FPlatformRHIFramePacer::GetMaxRefreshRate());
+#else
+		return 0;
+#endif
+	}
+
 #if PLATFORM_IOS
 	// Everything below here only runs on the main thread, where Apple wants it.
 	static UIImpactFeedbackGenerator* Impacts[5] = {};

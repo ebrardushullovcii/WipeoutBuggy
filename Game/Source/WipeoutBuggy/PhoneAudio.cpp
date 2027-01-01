@@ -37,6 +37,7 @@ namespace PhoneAudio
 		// Flow Music replacements (*_new_*, music_title_new), Moon's first piece (music_moon_1..5), and the 5 non-battle tracks.
 		if (Name.Contains(TEXT("_new"), ESearchCase::IgnoreCase)) return true;
 		if (Name.StartsWith(TEXT("music_moon_"), ESearchCase::IgnoreCase) && !Name.StartsWith(TEXT("music_moon_b_"), ESearchCase::IgnoreCase)) return true;
+		// Building, losing, racing, riding and winning have only one piece each, so these are playing too.
 		return Name.Equals(TEXT("music_build"), ESearchCase::IgnoreCase)
 			|| Name.Equals(TEXT("music_lose"), ESearchCase::IgnoreCase)
 			|| Name.Equals(TEXT("music_race"), ESearchCase::IgnoreCase)

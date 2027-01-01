@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "PhonePicture.h"
 #include "RaceController.h"
 #include "SceneView.h"
 #include "SceneViewExtension.h"
@@ -28,7 +29,7 @@ namespace PhoneDetailLocal
 void FPhoneDetail::Start()
 {
 	int32 Given = 1;
-	if (FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Given)) { bKeep = Given != 0; if (!bKeep) Lines = 1.f; }
+	if (FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Given)) { if (!Given) { FPhonePicture::Set("pic_boost", 0); FPhonePicture::Set("pic_blur", 2); } }
 	PhoneDetailLocal::Keeper = FSceneViewExtensions::NewExtension<PhoneDetailLocal::FKeepDetail>();
 }
 

@@ -139,9 +139,13 @@ private:
 	void PhoneTowers(Sign::FPainter& P);
 	void PhoneSettings(Sign::FPainter& P);
 	void PhoneRide(Sign::FPainter& P);
+	FString StarsSay();
+	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide);
 	void PhoneGarage(Sign::FPainter& P);
 	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
 	void PhoneResult(Sign::FPainter& P);
+	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. */
+	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By);
 	/** A call, another app, or the phone goes to sleep: the round stands still, and what can wait is in its file before the phone may close the game. */
 	void PhoneLeaves(bool bGone);
 	FDelegateHandle Deactivates, Leaves;

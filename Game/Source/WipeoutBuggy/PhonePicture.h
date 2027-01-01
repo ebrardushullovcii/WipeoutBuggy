@@ -32,6 +32,8 @@ struct FPhonePicture
 	/** High and Full smooth over several pictures. That keeps clouds free of dots. */
 	static bool Smooth();
 
+	/** -PhonePic=pic_far:0,pic_sharp:3 for tests. */
+	static void FromCommandLine();
 	/** Writes everything once more, for a level that has just opened. */
 	static void Apply();
 };

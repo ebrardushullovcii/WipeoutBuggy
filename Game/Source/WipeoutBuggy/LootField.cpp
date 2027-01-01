@@ -349,9 +349,11 @@ int32 ALootField::MostWeapons() const
 	return Most;
 }
 
+static FAutoConsoleVariableRef CardsInAChest(TEXT("wb.ChestCards"), ALootField::Cards, TEXT("How many cards a chest offers. 0 is the rule LootChoices."));
+
 TArray<FOffer> ALootField::DrawSigns(bool bRareForSure, TConstArrayView<FName> NotThese, int32 Count)
 {
-	return Round->Arms()->Load.Roll(Dice, bOpenGold ? (OpenLuck >= 0.f ? OpenLuck : GoldLuck) : 0.f, bRareForSure, MostWeapons(), NotThese, Count);
+	return Round->Arms()->Load.Roll(Dice, bOpenGold ? (OpenLuck >= 0.f ? OpenLuck : GoldLuck) : 0.f, bRareForSure, MostWeapons(), NotThese, Count > 0 ? Count : Cards);
 }
 
 void ALootField::PreloadSigns()
