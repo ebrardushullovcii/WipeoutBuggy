@@ -77,9 +77,10 @@ public:
 	void Star(const FVector& At, float Yaw, float Size, bool bLarge);
 	void Snowman(const FVector& At, float Yaw, float Size);
 	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, const FQuat& Lies = FQuat::Identity);
-	/** The boss has committed to a warning. Keep its size and timing even in a stack of hits. */
 	/** An evenly colored strip that lies on the ground. Side is how the ground runs across it, from one edge to the other. */
 	void Band(const FVector& From, const FVector& To, const FVector& Side, float Width, const FLinearColor& Color, float Alpha);
+	bool ShowsBands() const { return Bands.HasShownInstances(); }
+	/** The boss has committed to a warning. Keep its size and timing even in a stack of hits. */
 	void WarningDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
 
 	static FLinearColor Tint(EFxLook Look);

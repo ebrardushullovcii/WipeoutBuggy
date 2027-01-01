@@ -2,8 +2,10 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "FxField.h"
 #include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
 #include "LootField.h"
@@ -188,7 +190,7 @@ void FTripFilm::Places(ARoadTrip& Trip)
 {
 	Trip.HealCar(Trip.CarMax());
 	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
-	const auto& All = Trip.Ground->Scenery().Places();
+	const auto All = Trip.Ground->Scenery().Places(); // a copy: going to another land makes new ones
 	// The land comes in and the picture settles over several frames.
 	if (Warmed == 0)
 	{
@@ -358,6 +360,13 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 		if (Along > .05 && Along < .85 && Beside < 350.) { Row = 6; ++Rows; NextRow = Trips + 25.f; NextShot = Trips; }
 	}
 	if (!bOver && !bCards) Gates(Trip);
+	if (!Boss) BandShots = 0;
+	if (!bOver && !bCards && Extra.IsEmpty() && !Warmed)
+	{
+		if (Boss && BandShots < 3 && Trips > NextBand && Trip.Fx()->ShowsBands()) { ++BandShots; NextBand = Trips + 4.f; Extra = TEXT("-bands"); }
+		else if (ShineStep == 0 && Trips > 780.f && Trip.Crowd()->Alive() > 350) { ShineStep = 1; SetShine = FCrowdClothes::WetOnTrips; FCrowdClothes::WetOnTrips = 1.f; Extra = TEXT("-shine-full"); }
+		else if (ShineStep == 1) { ShineStep = 2; FCrowdClothes::WetOnTrips = SetShine; Extra = TEXT("-shine-as-set"); }
+	}
 	const bool bDue = bOver ? Late > 2.5f && !AtEnd : (Trips >= NextShot || !Extra.IsEmpty()) && !bCards;
 	// The picture is put together from several frames, so a few are drawn before it counts.
 	constexpr int32 Settle = 10;

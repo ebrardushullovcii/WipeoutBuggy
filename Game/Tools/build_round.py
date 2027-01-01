@@ -528,6 +528,13 @@ def make_title_car():
     os.makedirs(DATA, exist_ok=True); shutil.copyfile(os.path.join(folder, 'title-alive.json'), os.path.join(DATA, 'title-alive.json')); say('title car', len(names))
 
 
+def make_trip_pictures():
+    """A Road Trip's lands, for the moment between two of them. Taken in the game with -TripPlaces and -Postcards."""
+    files = sorted(glob.glob(os.path.join(ART, 'road-trip', 'lands', 'trip-*.jpg')))
+    for f in files: texture(f, '/Game/Art/Screens', 'photo')
+    say('pictures of the lands', len(files))
+
+
 def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
@@ -541,8 +548,6 @@ def make_screens():
         if not os.path.exists(f'{ART}/{f}'): say('no picture yet for the card of', name); continue
         os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True); to = os.path.join(CACHE, 'photos', name + os.path.splitext(f)[1])
         shutil.copy(f'{ART}/{f}', to); texture(to, dest, 'photo'); n += 1
-    # A Road Trip's lands, for the moment between two of them. Taken in the game with -TripPlaces and -Postcards
-    for f in sorted(glob.glob(os.path.join(ART, 'road-trip', 'lands', 'trip-*.jpg'))): texture(f, dest, 'photo'); n += 1
     # Every race in race_tracks.csv, for its card: the picture of its start
     for row in csv.DictReader(open(os.path.join(ROOT, '..', 'data', 'race_tracks.csv'), encoding='utf-8-sig')):
         shots = [f for f in (os.path.join(ART, os.path.dirname(row['Art']), 'renders', shot) for shot in ('1-start.jpg', 'start.png')) if os.path.exists(f)] if row.get('Art') else []
@@ -595,7 +600,7 @@ def make_sounds():
     say('sounds', len(files), 'files,', len(todo), 'new')
 
 
-ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('sounds', make_sounds))
+ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('trip_pictures', make_trip_pictures), ('sounds', make_sounds))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf8').read(), 'build_weapons.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
