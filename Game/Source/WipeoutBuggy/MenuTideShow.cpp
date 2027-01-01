@@ -1,4 +1,4 @@
-// -MenuTest=tideshow in /Game/Maps/Tide: tower defense in motion, as somebody would play it. -TidePart=1 a small early wave, 2 a thick late one, 3 a boss. Pictures only: 4 every tower, step and merge side by side, 5 what every boss is up to.
+// -MenuTest=tideshow in /Game/Maps/Tide: tower defense in motion, as somebody would play it. -TidePart=1 a small early wave, 2 a thick late one, 3 a boss. Pictures only: 4 every tower, step and merge side by side, 5 what every boss is up to, 6 a whole game wave by wave.
 // With -MenuVideo, -FFmpeg and -TideNotes it is a film, and harness/tide/score.py mixes the sounds in. -TideWave=17 takes another wave, -TideShowSeconds=20 another length.
 #include "MenuTest.h"
 #include "MenuScreens.h"
@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
@@ -186,6 +187,51 @@ void AMenuTest::FillTideShow()
 				switch (I % 7) { case 0: U.Held = 9; U.Iced = 1; break; case 1: U.Held = 9; break; case 2: U.Hot = 9; U.Burn = 1; break; case 3: U.Armour = 20; break; case 6: U.Floats = true; break; default: break; }
 			}
 		}, Yes });
+	}
+	else if (Part == 6)
+	{
+		// A whole game in pictures, as the best bot of the harness played it: -TideGame= is what "play album" wrote. Each wave early, and again where it's at its thickest.
+		FString File; TArray<FString> Lines;
+		FParse::Value(FCommandLine::Get(), TEXT("TideGame="), File);
+		FFileHelper::LoadFileToStringArray(Lines, *File);
+		TArray<TArray<FString>> Blocks;
+		for (const FString& Line : Lines) { if (Line.StartsWith(TEXT("wave"))) Blocks.AddDefaulted(); if (Blocks.Num() && !Line.IsEmpty()) Blocks.Last().Add(Line); }
+		const auto Put = [Board](const TArray<FString>& Block, float Share) { return TFunction<void()>([Board, Block, Share]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			D->Begin(D->Island, D->Level);
+			Tide::Match& G = D->Game;
+			TArray<FString> W; Block[0].ParseIntoArrayWS(W);
+			G.Coins = 1000000;
+			for (int K = 1; K < Block.Num(); ++K)
+			{
+				TArray<FString> P; Block[K].ParseIntoArrayWS(P);
+				const auto N = [&P](int I) { return P.IsValidIndex(I) ? FCString::Atoi(*P[I]) : 0; };
+				const Tide::Point To{ float(N(1)), float(N(2)) };
+				const int I = N(10) >= 0 ? G.Hire(N(10), To) : G.Build(N(3), To);
+				if (I < 0) { UE_LOG(LogTemp, Display, TEXT("MENU: no room for %s"), *Block[K]); continue; }
+				Tide::Structure& T = G.Towers[I];
+				T.Level = N(11);
+				if (N(10) < 0) { T.A = N(4); T.B = N(5); T.Merge = N(6); if (T.Merge >= 0) { T.Mate.Type = N(7); T.Mate.A = N(8); T.Mate.B = N(9); } }
+			}
+			const auto Num = [&W](int I) { return W.IsValidIndex(I) ? FCString::Atoi(*W[I]) : 1; };
+			G.Skip(Num(1)); G.Life = Num(2); G.Coins = Num(3);
+			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; D->Selected = -1;
+			for (int& One : G.Three) One = -1;
+			// Where the wave is at its thickest, found out on a copy.
+			G.Send();
+			Tide::Match Copy = G; float Most = 0, When = 0;
+			for (float S = 0; S < 120 && Copy.State == Tide::Phase::Running; S += .5f) { Copy.Advance(.5); if (const float Here = float(Copy.Pack.size()); Here > Most) { Most = Here; When = S; } }
+			for (float S = 0; S < When * Share; S += .1f) G.Advance(.1);
+		}); };
+		for (const TArray<FString>& Block : Blocks)
+		{
+			TArray<FString> W; Block[0].ParseIntoArrayWS(W);
+			if (!Picked(W[1])) continue;
+			Stops.Add({ FString::Printf(TEXT("wave%s_early"), *W[1]), 1.5f, Put(Block, .35f), Yes });
+			Stops.Add({ FString::Printf(TEXT("wave%s_thick"), *W[1]), 1.5f, Put(Block, 1.f), Yes });
+		}
 	}
 	else if (Part == 1) Stops.Append({
 		{ TEXT("send"), 2.5f, [this] { Press(EKeys::SpaceBar); }, Yes, false },

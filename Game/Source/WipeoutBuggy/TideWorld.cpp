@@ -144,6 +144,29 @@ struct FTideSight : FTideEye
 			P.Shape(Round(U.MarkWide * Share), Red.CopyWithNewOpacity(.3f));
 			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 10); P.Line(Edge, Red, 6);
 		}
+		// Who to beat first is hard to see in a crowd. One face for several of a kind who walk together.
+		if (ATideWorld::bTrouble)
+		{
+			TArray<TPair<int, FVector2f>> Shown;
+			TArray<const Tide::Unit*> First;
+			for (const auto& U : G.Pack) First.Add(&U);
+			First.Sort([](const Tide::Unit& A, const Tide::Unit& B) { return A.Along > B.Along; }); // whoever is closest to the tank matters most
+			for (const Tide::Unit* One : First)
+			{
+				const Tide::Unit& U = *One;
+				if (!U.Ashore || U.Under > 0 || U.Health <= 0 || Shown.Num() >= 5) continue;
+				if (U.Type != Tide::Heavy && U.Type != Tide::Leader && U.Type != Tide::Mum && U.Type != Tide::Lullaby && U.Type != Tide::Builder && U.Type != Tide::Melon && U.Type != Tide::Hunter && U.Type != Tide::Hitcher) continue;
+				const FVector2f Mid = Spot(U.Pos, 900) - FVector2f(0, 20);
+				bool bAlone = Mid.Y > 120;
+				for (const auto& O : Shown) bAlone &= FVector2f::Distance(O.Value, Mid) > (O.Key == U.Type ? 220.f : 52.f);
+				if (!bAlone) continue;
+				Shown.Add({ U.Type, Mid });
+				constexpr float R = 23;
+				P.Shape({ Mid + FVector2f(-10, R - 3), Mid + FVector2f(10, R - 3), Mid + FVector2f(0, R + 12) }, Red);
+				P.Circle(Mid, R + 1, Navy, 3, Red);
+				P.Image(TideArt::RiderArt(U.Type), Mid - FVector2f(R, R) * .88f, FVector2f(R, R) * 1.76f);
+			}
+		}
 		// A boss may walk behind tall towers. Their face stays on top of everything, and jumps while a move is coming.
 		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Under <= 0 && U.Health > 0 && !U.bHooked)
 		{
@@ -496,6 +519,7 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How bright the shade is"), TEXT("%"), "TideSkyPart", 5, 0, 200, 0, [] { return ATideWorld::SkyPart * 100.; }, [](double V) { ATideWorld::SkyPart = float(V * .01); }).Starts(70);
 	P.Switch(TEXT("Rings show how far a tower reaches"), "TideRings", [] { return ATideWorld::bRings; }, [](bool b) { ATideWorld::bRings = b; }).Starts(1);
 	P.Number(TEXT("Health bars at once, the toughest first"), TEXT(""), "TideBars", 1, 0, 100, 0, [] { return double(ATideWorld::MostBars); }, [](double V) { ATideWorld::MostBars = int32(V); }).Starts(8);
+	P.Switch(TEXT("Small faces over troublemakers"), "TideTrouble", [] { return ATideWorld::bTrouble; }, [](bool b) { ATideWorld::bTrouble = b; }).Starts(1);
 	P.Switch(TEXT("Faces over the bosses"), "TideFaces", [] { return ATideWorld::bFaces; }, [](bool b) { ATideWorld::bFaces = b; }).Starts(1);
 	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(29);
 	P.Number(TEXT("At the wheel: metres above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(18);

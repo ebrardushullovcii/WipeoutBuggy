@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <deque>
 #include <map>
 #include <random>
 #include <string>
@@ -38,6 +39,12 @@ namespace
 	}
 	/** How far the riders of one wave came, as a share of their road: the one who came furthest, and all of them on average. */
 	struct Went { int Wave = 0, Towers = 0, Life = 0; float Front = 0, Middle = 0; };
+	/** What a player has to do or may not do, to see what one thing is worth. */
+	struct Duty
+	{
+		int Must = -1, Side = -1, Never = -1, Star = -1; // One more of this tower, always along this path. None of that one. This hero.
+		int Pair = -1; bool bFuse = true, bGnome = false; // Both towers of this recipe side by side, merged or left as they are.
+	};
 	/** Four players. 0 builds anywhere and upgrades anything. 1 looks for good places and sticks to a path. 2 also mixes its towers, finishes paths, merges and sets off abilities when it pays. 3 plays like 2, but only ever has four towers beside the first quarter of the road. */
 	struct Player
 	{
@@ -47,8 +54,23 @@ namespace
 		unsigned Hero;
 		std::vector<int> Path = {}; // The one each tower is to finish, by Id.
 		int Cap = 0, Same = -1, Row = -1; // For counting: so many towers at most, only this one, and only this path of it.
+		Duty Do = {};
 		Point Place(float Reach)
 		{
+			if (const int At = int(Game.Towers.size()) - 1; Do.Pair >= 0 && At == 5)
+			{
+				// Close enough to its partner to merge.
+				Point Best = Spot(Game,Dice,70,Reach); float Top = -1;
+				for (int N = 0; N < 300; ++N)
+				{
+					const Point P{ 128.f + Dice()%1225, 178.f + Dice()%735 };
+					if (Distance(P,Game.Towers.back().Pos) > 265 || Game.Ground(P) != Site::Clear) continue;
+					float Score = 0;
+					for (const Trail& R : Game.Roads) for (float S = 0; S < R.Length; S += 30) Score += Distance(P,R.At(S)) < Reach*.95f;
+					if (Score > Top) { Top = Score; Best = P; }
+				}
+				return Best;
+			}
 			if (Skill != 3) return Spot(Game,Dice,Skill == 0 ? 6 : Skill == 1 ? 24 : 70,Reach);
 			const Trail& R = Game.Roads[Game.Towers.size() % Game.Roads.size()];
 			Point Best; float Top = -1;
@@ -65,6 +87,7 @@ namespace
 		int Main(const Structure& T)
 		{
 			while (Path.size() <= T.Id) Path.push_back(Row >= 0 ? Row : int(Dice()%2));
+			if (Do.Side >= 0 && T.Type == Do.Must) return Do.Side;
 			return Path[T.Id];
 		}
 		int Choose()
@@ -73,16 +96,29 @@ namespace
 			const int Count = int(Game.Towers.size());
 			// Water and lightning first: they hit everything. A lighthouse soon, for whoever hides.
 			const int First[] = { Cannon, Zap, Ice, Light };
-			if (Skill >= 2 ? Count < 4 : Count < 2) return First[Count];
+			// The driver is one of the towers, so the first four are the second to the fifth.
+			if (const int Own = Count - 1; Do.Must >= 0 && Own == 4) return Do.Must;
+			else if (Do.Pair >= 0 && (Own == 4 || Own == 5)) return Own == 4 ? Recipes[Do.Pair].A : Recipes[Do.Pair].B;
+			if ((Skill >= 2 ? Count < 4 : Count < 2) && First[Count] != Do.Never) return First[Count];
 			for (int I = 0; I < 9; ++I)
 			{
 				const int Type = int(Dice()%Kinds);
+				if (Type == Do.Never) continue;
 				int Alike = 0;
 				for (const auto& T : Game.Towers) Alike += T.Has(Type);
 				if (Alike >= (Skill >= 2 && (Type == Bank || Type == Volume) ? 1 : 2) || (Type == Bank && (Skill < 2 || Game.Wave > Game.Last()/2)) || (Type == Volume && Count < 5)) continue;
 				return Type;
 			}
-			return Cannon;
+			return Do.Never == Cannon ? Zap : Cannon;
+		}
+		bool Fuses(int A, int B) const
+		{
+			const int M = Game.RecipeFor(A,B);
+			if (M < 0) return false;
+			if (Do.Must >= 0 && (Recipes[M].A == Do.Must || Recipes[M].B == Do.Must)) return false;
+			if (Do.Pair < 0) return true;
+			const auto Ours = [this](int Type) { return Type == Recipes[Do.Pair].A || Type == Recipes[Do.Pair].B; };
+			return M == Do.Pair ? Do.bFuse : !Ours(Recipes[M].A) && !Ours(Recipes[M].B);
 		}
 		void Shop()
 		{
@@ -93,7 +129,7 @@ namespace
 				// Everybody comes with a driver. The first bot leaves the car where it is.
 				if (Skill < 3 && !(Cap && Same >= 0) && Game.Hired() < 0)
 				{
-					const int Star = int(Hero % Heroes);
+					const int Star = Do.Star >= 0 ? Do.Star : int(Hero % Heroes);
 					if (Game.Hire(Star,Skill ? Place(Cast[Star].Reach) : Game.Door()) < 0) return;
 					continue;
 				}
@@ -107,7 +143,7 @@ namespace
 				if (Skill == 2 && Game.Afford(MergeCost + 400))
 				{
 					bool bMade = false;
-					for (int A = 0; A < Count && !bMade; ++A) for (int B = 0; B < Count && !bMade; ++B) bMade = Game.RecipeFor(A,B) >= 0 && Game.Fuse(A,B) >= 0;
+					for (int A = 0; A < Count && !bMade; ++A) for (int B = 0; B < Count && !bMade; ++B) bMade = Fuses(A,B) && Game.Fuse(A,B) >= 0;
 					if (bMade) continue;
 				}
 				int Best = -1, Way = 0, Low = 1<<30;
@@ -153,13 +189,14 @@ namespace
 			}
 		}
 	};
-	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, const Rules& Tune, std::vector<Went>* Ways = nullptr, int Until = 0, int Cap = 0, int Same = -1, int Row = -1)
+	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, const Rules& Tune, std::vector<Went>* Ways = nullptr, int Until = 0, int Cap = 0, int Same = -1, int Row = -1, const Duty& Do = {})
 	{
 		Match Game;
 		Game.Tune = Tune;
 		Game.Begin(Map, Difficulty);
 		Player P{ Game, Skill, std::mt19937(Seed), Seed };
-		P.Cap = Cap; P.Same = Same; P.Row = Row;
+		P.Cap = Cap; P.Same = Same; P.Row = Row; P.Do = Do;
+		if (Do.bGnome) for (const float Off : { 90.f, -90.f, 120.f, -120.f }) for (float S = Game.Road.Length*.6f; S > 200 && Game.Gnome.Is != Angler::Sitting; S -= 20) Game.Seat(Game.Road.At(S) + Game.Road.Side(S)*Off);
 		while (!Game.Finished() && (!Until || Game.Wave < Until))
 		{
 			P.Shop();
@@ -294,6 +331,18 @@ int main(int argc, char** argv)
 		}
 		return 0;
 	}
+	if (Mode == "album")
+	{
+		// album ISLAND LEVEL SEED WAVE...: one game of the best bot, and everything that stands on the island before each of these waves. The real game puts it there with -MenuTest=tideshow -TidePart=6 -TideGame=FILE.
+		for (int I = 5; I < argc; ++I)
+		{
+			const int W = std::atoi(argv[I]);
+			const Match G = Play(std::atoi(argv[2]),2,std::atoi(argv[3]),unsigned(std::atoi(argv[4])),Rules(),nullptr,W-1);
+			std::printf("wave %d %d %d %d\n",G.Wave+1,G.Life,G.Coins,int(G.State));
+			for (const Structure& T : G.Towers) std::printf("tower %.0f %.0f %d %d %d %d %d %d %d %d %d\n",T.Pos.X,T.Pos.Y,T.Type,T.A,T.B,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,T.Star >= 0 ? T.Role : -1,T.Level);
+		}
+		return 0;
+	}
 	if (Mode == "scene")
 	{
 		const int M = std::atoi(argv[2]), L = std::atoi(argv[3]), W = std::atoi(argv[4]);
@@ -336,6 +385,42 @@ int main(int argc, char** argv)
 			std::puts("");
 			if (bFew && All[J].Map == Maps-1) { std::printf("%d %-16s",All[J].Level,"All"); for (int I = 0; I < Row; ++I) { std::printf(" %4.0f%s",Sum[I],I == 1 ? "  |" : ""); Sum[I] = 0; } std::puts("\n"); }
 		}
+		return 0;
+	}
+	if (Mode == "worth")
+	{
+		// worth SEEDS LEVEL HEALTH [PART]: what each tower, path, merge and hero is worth. The same games again and again, each time with one thing that must or may not be built.
+		// Health should bring the plain game close to half won: that's where a difference shows best.
+		const int Runs = argc > 2 ? std::atoi(argv[2]) : 68, Level = argc > 3 ? std::atoi(argv[3]) : 1;
+		const float Health = argc > 4 ? float(std::atof(argv[4])) : 1.f;
+		const std::string Part = argc > 5 ? argv[5] : "sides never pairs heroes gnome";
+		constexpr int On[] = { 1, 4, 5 }; // A spiral, one that crosses itself, and two roads.
+		struct Try { std::string Name; Duty Do; std::atomic<int> Won{0}, Waves{0}; Try(std::string N, Duty D) : Name(std::move(N)), Do(D) {} };
+		std::deque<Try> All;
+		const auto Has = [&Part](const char* What) { return Part.find(What) != std::string::npos; };
+		All.emplace_back("plain", Duty());
+		Duty D;
+		if (Has("sides")) for (int K = 0; K < Kinds; ++K) for (int P = 0; P < 2; ++P) { D = {}; D.Must = K; D.Side = P; All.emplace_back(std::string("must ") + Kits[K].Name + " / " + (P ? Kits[K].Right : Kits[K].Left), D); }
+		if (Has("never")) for (int K = 0; K < Kinds; ++K) { D = {}; D.Never = K; All.emplace_back(std::string("never ") + Kits[K].Name, D); }
+		if (Has("pairs")) for (int K = 0; K < Merges; ++K) for (int P = 0; P < 2; ++P) { D = {}; D.Pair = K; D.bFuse = P == 0; All.emplace_back(std::string(P ? "apart " : "merged ") + Recipes[K].Name, D); }
+		if (Has("heroes")) for (int K = 0; K < Heroes; ++K) { D = {}; D.Star = K; All.emplace_back(std::string("hero ") + Cast[K].Name, D); }
+		if (Has("gnome")) { D = {}; D.bGnome = true; All.emplace_back("Gnorman", D); }
+		Rules Tune; Tune.Health = Health;
+		WaveAt(1,0);
+		const int Each = Runs*3;
+		std::atomic<int> Job{0};
+		std::vector<std::thread> Crew;
+		for (unsigned N = 0; N < std::max(1u,std::thread::hardware_concurrency()); ++N) Crew.emplace_back([&]
+		{
+			for (int J; (J = Job++) < int(All.size())*Each;)
+			{
+				Try& T = All[size_t(J/Each)]; const int I = J%Each;
+				const Match G = Play(On[I%3],2,Level,unsigned(4001+I/3),Tune,nullptr,0,0,-1,-1,T.Do);
+				T.Won += G.State == Phase::Won; T.Waves += (G.State == Phase::Won ? 1000 : (G.Wave-1)*1000/G.Last());
+			}
+		});
+		for (auto& T : Crew) T.join();
+		for (const Try& T : All) std::printf("%-44s won %5.1f%%  way %5.1f%%   %+5.1f %+5.1f\n",T.Name.c_str(),T.Won*100./Each,T.Waves/10./Each,(T.Won-All[0].Won)*100./Each,(T.Waves-All[0].Waves)/10./Each);
 		return 0;
 	}
 	if (Mode == "reach")
