@@ -925,17 +925,17 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	{
 		if (Game.Play)
 		{
-			P.Circle({X+960,516},38,Mustard,5,Ink); P.Star({X+960,516},24,Cream);
-			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1012,498},EFont::Sign,31,Mustard);
+			P.Circle({X+960,508},38,Mustard,5,Ink); P.Star({X+960,508},24,Cream);
+			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1012,490},EFont::Sign,31,Mustard);
 		}
 		else for (int I=0; I<3; ++I)
 		{
 			// One after another, each a little too big first.
 			const float U = FMath::Clamp((Ended-.35f-I*.3f)/.35f,0.f,1.f);
-			P.Star({X+864+I*96,518},35,Ink);
-			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,518},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
+			P.Star({X+864+I*96,510},35,Ink);
+			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,510},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
 		}
-		P.Text(WonLine(),{X+960,566},EFont::Bold,29,Cream,EAlign::Center);
+		P.Text(WonLine(),{X+960,550},EFont::Bold,29,Cream,EAlign::Center);
 	}
 	else { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
 	if (Ended < (Won ? 1.2f : .8f)) return;
@@ -943,7 +943,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (After >= 0)
 	{
 		// A win leads on: to the next island of this difficulty, with its jobs in view before it starts.
-		M.Button(P,"Onward",EPlate::Mustard,{X+505,606},{910,90},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[After].Name)),38,[this,&M,After] { Island = After; Shelf = After < Tide::Throne ? After/PerPage : Shelf; bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
+		M.Button(P,"Onward",EPlate::Mustard,{X+505,614},{910,82},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[After].Name)),38,[this,&M,After] { Island = After; Shelf = After < Tide::Throne ? After/PerPage : Shelf; bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
 		EndShells(M,P,X);
 		M.Button(P,"Endless",EPlate::Cream,{X+505,714},{294,90},TEXT("Keep going"),28,[this,&M] { GoOn(M); },nullptr,true);
 		M.Button(P,"Again",EPlate::Cream,{X+813,714},{294,90},TEXT("Play again"),28,[this,&M] { Begin(Island,Level,Game.Play); },nullptr,true);
