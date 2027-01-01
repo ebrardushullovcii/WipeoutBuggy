@@ -349,11 +349,11 @@ float ARoadTrip::CalmLeast() const { return TripSettings::CalmLeft; }
 
 namespace
 {
-	struct FWorth { FVector2f Times = FVector2f(1.f, 1.f); bool bPlain = false; };
+	struct FWorth { FVector2f Times = FVector2f(1.f, 1.f); bool bPlain = false; float Start = 0.f, Beside = 0.f; };
 	const TMap<FName, FWorth>& Worths()
 	{
 		static TMap<FName, FWorth> All;
-		if (All.IsEmpty()) TripTables::Read(TEXT("trip_weapons.csv"), [](const FDataRow& R) { All.Add(FName(*R.Cells[0]), { FVector2f(R.Num("Damage"), R.Num("Boss")), R.Flag("Plain") }); });
+		if (All.IsEmpty()) TripTables::Read(TEXT("trip_weapons.csv"), [](const FDataRow& R) { All.Add(FName(*R.Cells[0]), { FVector2f(R.Num("Damage"), R.Num("Boss")), R.Flag("Plain"), R.Num("Start"), R.Num("Beside") }); });
 		return All;
 	}
 }
@@ -362,6 +362,32 @@ FVector2f ARoadTrip::Worth(FName Weapon)
 {
 	const FWorth* Found = TripSettings::bWeaponTable ? Worths().Find(Weapon) : nullptr;
 	return Found ? Found->Times : FVector2f(1.f, 1.f);
+}
+
+/** What bites one at a time is lost in a crowd of hundreds, so those who stand right beside him feel it, too. */
+void ARoadTrip::WeaponHit(FSurfer& S, FName Weapon, float Damage)
+{
+	const FWorth* Found = TripSettings::bWeaponTable ? Worths().Find(Weapon) : nullptr;
+	if (Found && Found->Beside > 0.f)
+	{
+		const FVector At = S.Pos;
+		for (FSurfer* O : Surfers->Gather(S.Flat(), Found->Beside * 100.f))
+		{
+			if (O->bDead || O->Id == S.Id || O->Info->bBoss || Surfers->InAir(*O)) continue;
+			const FVector Out = (O->Pos - At).GetSafeNormal2D();
+			O->Kick = Out * 260. + FVector(0, 0, 380);
+			Surfers->Hurt(*O, Damage * .6f, { INDEX_NONE, Weapon });
+			O->Kick = FVector::ZeroVector;
+		}
+		Effects->Ring(At + FVector(0, 0, 20), Found->Beside * 100.f, FLinearColor(1.f, .95f, .75f), .25f);
+	}
+	Meta.Sets.Hit(*this, S, Weapon, Damage);
+}
+
+float ARoadTrip::FirstHelp(FName Weapon, int32 Level)
+{
+	const FWorth* Found = TripSettings::bWeaponTable ? Worths().Find(Weapon) : nullptr;
+	return Found ? Found->Start * TripSettings::FirstHelp * FMath::Clamp((5 - Level) / 4.f, 0.f, 1.f) : 0.f;
 }
 
 void ARoadTrip::PlainForBoss()
