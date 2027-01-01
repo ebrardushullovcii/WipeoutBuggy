@@ -40,6 +40,7 @@ namespace PhoneMeshes
 	constexpr bool bProtectMeasuredDetail = true; // Keep full detail on meshes with small disconnected islands (letters, numbers, faces)
 	constexpr bool bUsePixelErrorFallback = true; // Pixel-bounded RelativeError (0.5 cm close / 4.0 cm far) instead of blind 25% PercentTriangles
 	constexpr bool bKeepTowerPartLod0 = true;     // Keep LOD0 on /Game/Art/Towers/ parts (whose LOD1 was built for 25 m away; TowerSkins still uses LOD1)
+	constexpr bool bLiftSaltRushPier = true;      // Lift visual planks of SaltRushLong/Needle_Pier_boardwalk >= 3 cm above Salt_road_037 (collision untouched)
 
 	constexpr float Share = 0.25f;      // fallback share when bUsePixelErrorFallback is off
 	constexpr float Least = 300.f;      // minimum tris when bUsePixelErrorFallback is off
@@ -293,7 +294,7 @@ namespace PhoneMeshes
 			TEXT("Sweeper"), TEXT("Ice_Cube_"), TEXT("Ski_Pupil_"), TEXT("Combine"), TEXT("Kelvin_Job"),
 			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label"),
 			TEXT("Ochre_road"), TEXT("Keepers_trail"), TEXT("Ski_tracks"), TEXT("Cobbles"), TEXT("Puddles"),
-			TEXT("Line_"), TEXT("Arrow_"), TEXT("_deck"), TEXT("Kick_"), TEXT("_span"), TEXT("Quay"), TEXT("StartNumber"), TEXT("BeachBall")
+			TEXT("Line_"), TEXT("Arrow_"), TEXT("_deck"), TEXT("Kick_"), TEXT("_span"), TEXT("Quay"), TEXT("StartNumber"), TEXT("BeachBall"), TEXT("SandWake"), TEXT("Snow_Wake")
 		});
 	}
 
@@ -457,6 +458,60 @@ namespace PhoneMeshes
 		return true;
 	}
 
+	/** Lifts the visual planks of SaltRushLong/Needle_Pier_boardwalk softly to >= +3.3 cm above Salt_road_037
+	 *  where the stretched road crown (X=205..245 m) and banked bend (X=245..270 m & X=520..545 m) rose up to 41 cm
+	 *  through the flat plank quads. Visual SourceModel 0 only; collision (Track_solid) is untouched. */
+	static bool LiftSaltRushNeedlePier(UStaticMesh* Mesh, const FString& Pkg)
+	{
+		if (!bLiftSaltRushPier || !Pkg.Equals(TEXT("/Game/Art/Race/Tracks/SaltRushLong/Needle_Pier_boardwalk"), ESearchCase::IgnoreCase)) return false;
+		if (Mesh->GetNumSourceModels() < 1) return false;
+		FMeshDescription* Desc = Mesh->GetMeshDescription(0);
+		if (!Desc) return false;
+
+		auto Smooth = [](float A, float B, float X) -> float
+		{
+			const float U = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
+			return U * U * (3.f - 2.f * U);
+		};
+		auto Bump = [&Smooth](float A, float B, float C, float D, float Peak, float X) -> float
+		{
+			return Peak * Smooth(A, B, X) * (1.f - Smooth(C, D, X));
+		};
+
+		FStaticMeshAttributes Attr(*Desc);
+		auto Where = Attr.GetVertexPositions();
+		int32 Lifted = 0;
+		float MinXm = TNumericLimits<float>::Max(), MaxXm = -TNumericLimits<float>::Max(), MaxLiftCm = 0.f;
+		for (const FVertexID V : Desc->Vertices().GetElementIDs())
+		{
+			FVector3f& P = Where[V];
+			const float Xm = P.X * 0.01f;
+			MinXm = FMath::Min(MinXm, Xm);
+			MaxXm = FMath::Max(MaxXm, Xm);
+			const float LiftCm =
+				Bump(190.f, 223.f, 272.f, 320.f, 36.f, Xm)
+				+ Bump(240.f, 268.f, 272.f, 315.f, 9.f, Xm)
+				+ Bump(472.f, 518.f, 524.f, 568.f, 45.f, Xm)
+				+ 1.5f * (1.f - Smooth(190.f, 210.f, Xm))
+				+ 1.5f * Smooth(565.f, 585.f, Xm);
+			if (LiftCm > 0.001f)
+			{
+				P.Z += LiftCm;
+				MaxLiftCm = FMath::Max(MaxLiftCm, LiftCm);
+				++Lifted;
+			}
+		}
+		if (Lifted == 0) return false;
+
+		UStaticMesh::FCommitMeshDescriptionParams How;
+		How.bMarkPackageDirty = false;
+		How.bUseHashAsGuid = true;
+		Mesh->CommitMeshDescription(0, How);
+		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: lifted SaltRushLong Needle_Pier_boardwalk (%d verts, X=%.1f..%.1f m, max_lift=%.1f cm)"),
+			Lifted, MinXm, MaxXm, MaxLiftCm);
+		return true;
+	}
+
 	static void Tune(UStaticMesh* Mesh, const FString& Pkg, bool bBuild)
 	{
 		const FString Name = Mesh->GetName();
@@ -474,6 +529,7 @@ namespace PhoneMeshes
 			if (bComplexSolid) bRenderChanged |= LightenSolid(Mesh, bHasDetail);
 			else bRenderChanged |= LightenNaniteFallback(Mesh, Pkg, Name, Metrics, bHasDetail);
 		}
+		bRenderChanged |= LiftSaltRushNeedlePier(Mesh, Pkg);
 
 		// 3. Strip LOD0 on multi-LOD non-solid meshes where LOD1 is safe up close:
 		//    - Keeps LOD0 on cars, items, IsProtectedVisualDetail (all lighten_models.py LETTERS/FULL_ONLY props),

@@ -263,6 +263,7 @@ void STouchControls::Show(EMode To)
 	for (TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Press && F.Value.Key.IsValid()) { Release(F.Value); F.Value.What = FFinger::Nothing; }
 	if (ThrowKey.IsValid()) { const FKey K = ThrowKey; ThrowKey = FKey(); Send(K, false); }
 	Turned = FVector2f::ZeroVector;
+	BehindUntil = -1.;
 	Now = To;
 }
 
@@ -295,6 +296,7 @@ void STouchControls::LetGo()
 	Down.Reset();
 	Drags = INDEX_NONE; DragAct = EAct::Count;
 	Turned = FVector2f::ZeroVector;
+	BehindUntil = -1.;
 	for (TPair<int32, FFinger>& F : Were) Release(F.Value);
 	if (ThrowKey.IsValid()) { const FKey K = ThrowKey; ThrowKey = FKey(); Send(K, false); }
 }
@@ -697,7 +699,7 @@ bool STouchControls::MayHint(int32 Which) const
 	case Brake: return S.ForwardSpeed > 600.f && S.GroundedWheels > 2;
 	case Drift: return S.ForwardSpeed > 600.f;
 	case Look: return S.GroundedWheels > 2;
-	case Aim: { const ARoundController* C = InRound(); const AItemThrower* T = C && C->GetRound() ? C->GetRound()->Items() : nullptr; return bThrew && T && (T->Left(0) > 0 || T->Left(1) > 0); }
+	case Aim: { if (!bThrew) return false; for (const FButton& B : Buttons()) if (B.bReady && (B.Act == EAct::Item1 || B.Act == EAct::Item2)) return true; return false; }
 	case Flip: return S.GroundedWheels == 0 && S.AirTime > .08f && S.AirTime < .4f && Car->FlipTimeLeft() > .6f; // enough to read it, push, and still get round
 	default: return true;
 	}
@@ -729,6 +731,12 @@ void STouchControls::StepHints(float Dt)
 	const bool bAir = Car && Car->GetState().GroundedWheels == 0;
 	bool bAims = false;
 	for (const TPair<int32, FFinger>& F : Down) bAims |= F.Value.What == FFinger::Press && F.Value.bAway && (F.Value.Act == EAct::Item1 || F.Value.Act == EAct::Item2);
+	if (Hint == Aim && !bAims && !MayHint(Aim))
+	{
+		if (HintFor >= 1.5f) Set.Tell(HintNames[Hint]);
+		Hint = Hints; HintFor = HintDone = 0.f; HintRest = 1.f;
+		return;
+	}
 	const bool bDoes = Hint == Steer ? FMath::Abs(In.Steer) > .3f : Hint == Brake ? In.Throttle < 0.f && !bAir : Hint == Boost ? In.bBoost : Hint == Drift ? In.bDrift : Hint == Look ? Looked > 150.f : Hint == Aim ? bAims : bAir && FMath::Abs(Car->GetState().AirFlips) > .25f;
 	if (bDoes) HintDone += Dt;
 	const float Enough = Hint == Steer ? 1.f : Hint == Look ? 0.f : .4f, Most = Hint == Steer ? 14.f : Hint == Flip ? 3.f : 9.f;
