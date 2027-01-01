@@ -69,4 +69,10 @@ struct FPhoneLook
 	static inline bool bSolidDust = false;
 	/** The pieces of the wave around the car are a bit longer where they lean apart on a slope, so no gap opens between them. */
 	static inline bool bCloseRing = false;
+	/** How far a tower or a hit reaches is a ring of dots on the ground. As one flat plate it hung in the air over every slope. */
+	static inline bool bDotRings = false;
+	/** The sand the shark bursts out of lies along the slope. */
+	static inline bool bLaySand = false;
+	/** The most of the picture's width a whirlwind takes, 0 to 1. Up close it gets slimmer. A phone draws it solid, and then it hid the car and the road for more than a second. 0 is no limit. */
+	static inline float SlimStorms = 0.f;
 };

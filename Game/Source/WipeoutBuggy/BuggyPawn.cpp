@@ -72,20 +72,41 @@ namespace
 
 namespace PuffLocal
 {
+	/** Solid crumbs show their colour far more than see-through dust did. Where a level's ground is nothing like earth or sand, they get the colour of that ground, and with an alpha of 0 none. Grass keeps its own. */
+	static const FLinearColor* GroundOf(const UWorld* World)
+	{
+		static const TPair<const TCHAR*, FLinearColor> Known[] = {
+			{ TEXT("BlackRun"), FLinearColor(.80f, .90f, 1.f) }, { TEXT("Ski"), FLinearColor(.86f, .92f, 1.f) }, { TEXT("ShortCut"), FLinearColor(.34f, .09f, .05f) },
+			// Carpet, tiles and decks: nothing comes off those, so there are no crumbs at all
+			{ TEXT("AbandonShip"), FLinearColor(0, 0, 0, 0) }, { TEXT("Ship"), FLinearColor(0, 0, 0, 0) }, { TEXT("FinalBoardingCall"), FLinearColor(0, 0, 0, 0) } };
+		static TWeakObjectPtr<const UWorld> Asked;
+		static const FLinearColor* Is = nullptr;
+		if (Asked != World)
+		{
+			Asked = World; Is = nullptr;
+			const FString Name = World ? UWorld::RemovePIEPrefix(World->GetMapName()) : FString();
+			for (const TPair<const TCHAR*, FLinearColor>& One : Known) if (Name.StartsWith(One.Key)) { Is = &One.Value; break; }
+		}
+		return Is;
+	}
+
 	/** A handful of crumbs in place of one soft cloud of dust, see FPhoneLook::bSolidDust. */
 	static void Crumbs(UPuffField& To, const FPuff& Cloud)
 	{
+		const FLinearColor* Ground = GroundOf(To.GetWorld());
+		const bool bGrass = Cloud.Color.G > Cloud.Color.R * 1.2f && Cloud.Color.B < Cloud.Color.G * 0.5f;
+		if (Ground && !bGrass && Ground->A <= 0.f) return;
 		for (int32 i = 0; i < 4; ++i)
 		{
 			FPuff P = Cloud;
 			P.Solid = 1.f;
-			P.Size = Cloud.Size * FMath::FRandRange(0.12f, 0.30f);
+			P.Size = Cloud.Size * FMath::FRandRange(0.08f, 0.21f);
 			P.Grow = 1.5f;
 			P.Pos += FMath::VRand() * Cloud.Size * 0.5f;
 			P.Vel += FMath::VRand() * 110.f + FVector(0, 0, FMath::FRandRange(40.f, 200.f));
 			P.Gravity = 420.f;
 			P.Life *= FMath::FRandRange(0.6f, 1.f);
-			P.Color = Cloud.Color * FMath::FRandRange(0.85f, 1.1f);
+			P.Color = (Ground && !bGrass ? *Ground : Cloud.Color) * FMath::FRandRange(0.85f, 1.1f);
 			P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
 			To.Add(P);
 		}
@@ -1468,6 +1489,7 @@ void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, con
 	GetWorld()->OverlapMultiByChannel(Touching, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(45.f), Q);
 	for (const FOverlapResult& O : Touching) if (MayFade(O.GetComponent())) FadeInTheWay.Add(Cast<UStaticMeshComponent>(O.GetComponent()));
 	Touching.Reset();
+	if (ThinPaint && Tuning().CamWallSeen < 0.99f) UInTheWay::Signs(GetWorld(), Eye, Aim, 90.f * Size, FadeInTheWay);
 
 	for (UStaticMeshComponent* C : FadeInTheWay)
 	{

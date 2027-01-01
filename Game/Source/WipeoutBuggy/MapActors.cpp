@@ -264,7 +264,14 @@ void AArtInstances::ApplyCull()
 		const FString MeshName = C->GetStaticMesh()->GetName();
 		const bool bGroundCover = IsSmallGroundCover(MeshName);
 		if (bGroundCover && C->CastShadow) C->SetCastShadow(false);
-		if (Entry.End > 0) continue; // keep the map's own baked cull distance
+		const float Reach = bGroundCover || FPlantDraw::IsPlant(C) ? FPlantDraw::Reach : 1.f;
+		if (Entry.End > 0)
+		{
+			// the map's own baked cull distance
+			const int32 Start = FMath::RoundToInt(Entry.Start * Reach), End = FMath::RoundToInt(Entry.End * Reach);
+			if (C->InstanceStartCullDistance != Start || C->InstanceEndCullDistance != End) C->SetCullDistances(Start, End);
+			continue;
+		}
 		if (MeshName == TEXT("Chair_float")) continue; // moving ski lift chairs
 		int32 NewStart = 0, NewEnd = 0;
 		if (bGroundCover) { NewStart = 9500; NewEnd = 12500; }
@@ -275,6 +282,7 @@ void AArtInstances::ApplyCull()
 			else if (Rad < 180.f) { NewStart = 18000; NewEnd = 23000; }
 			else if (Rad < 350.f) { NewStart = 28000; NewEnd = 35000; }
 		}
+		NewStart = FMath::RoundToInt(NewStart * Reach); NewEnd = FMath::RoundToInt(NewEnd * Reach);
 		if (NewEnd > 0 && (C->InstanceStartCullDistance != NewStart || C->InstanceEndCullDistance != NewEnd))
 			C->SetCullDistances(NewStart, NewEnd);
 	}
