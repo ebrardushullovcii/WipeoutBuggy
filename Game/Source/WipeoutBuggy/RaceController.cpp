@@ -4,6 +4,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "PhoneHeat.h"
 #include "Fingers.h"
 #include "TouchControls.h"
 #include "GameSettings.h"
@@ -171,6 +172,7 @@ void ARaceController::LookAround(bool bMayLook)
 
 bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type Type, const FVector2D& At, const float Force, const uint64 Timestamp)
 {
+	FPhoneHeat::Busy();
 	if (!Fingers::Has() || !Touch || !Panel) return Super::InputTouch(TouchId, Type, At, Force, Timestamp);
 	const int32 Index = TouchId.GetIndex();
 	const FVector2f Pixels(At);

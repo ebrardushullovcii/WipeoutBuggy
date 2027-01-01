@@ -25,8 +25,8 @@ namespace NewCars
 	const FLinearColor Rubber(.02f, .02f, .022f), Gold(1.f, .6f, .08f), Rope(.62f, .02f, .05f), Straw(.86f, .6f, .16f), Clippings(.16f, .5f, .08f);
 
 	/** Numbers somebody changed in the F1 menu, by car and column. */
-	static TMap<FString, float>& Changed() { static TMap<FString, float> Is; return Is; }
-	static FString Key(FName Car, FName Column) { return Car.ToString() + TEXT(".") + Column.ToString(); }
+	static TMap<TPair<FName, FName>, float>& Changed() { static TMap<TPair<FName, FName>, float> Is; return Is; }
+	static TPair<FName, FName> Key(FName Car, FName Column) { return { Car, Column }; }
 
 	struct FMark { FVector At = FVector::ZeroVector; float Yaw = 0.f; double Until = 0; };
 	/** What a round remembers about its car. */
@@ -126,7 +126,12 @@ float FNewCars::Usual(FName Car, FName Column)
 	const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
 	return R ? R->Num(Column) : 0.f;
 }
-float FNewCars::Num(FName Car, FName Column) { const float* V = NewCars::Changed().Find(NewCars::Key(Car, Column)); return V ? *V : Usual(Car, Column); }
+float FNewCars::Num(FName Car, FName Column)
+{
+	const auto& Map = NewCars::Changed();
+	if (!Map.IsEmpty()) if (const float* V = Map.Find(NewCars::Key(Car, Column))) return *V;
+	return Usual(Car, Column);
+}
 void FNewCars::Set(FName Car, FName Column, float To)
 {
 	// The usual value stays out of the list, so a changed table still counts.

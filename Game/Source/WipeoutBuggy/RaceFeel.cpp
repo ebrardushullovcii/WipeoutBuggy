@@ -170,7 +170,9 @@ namespace RaceFeelPage
 	{
 		UTunePanel* Me = &Panel;
 		Share(P, TEXT("ALL OF IT: how fast a race feels (0 is as it was before)"), "RaceFeel", 10, 200, FRaceFeel::Strength);
+#if !PLATFORM_IOS
 		P.Switch(TEXT("FASTER RACES: faster cars on a longer track, from the next time a race loads"), "RaceFast", [] { return FRaceFeel::bFast; }, [](bool b) { FRaceFeel::bFast = b; }).EveryCar();
+#endif
 		Share(P, TEXT("Motion blur"), "RaceFeelBlur", 5, 100, FRaceFeel::Blur);
 		Share(P, TEXT("Camera height, of your own"), "RaceFeelLow", 4, 130, FRaceFeel::Low);
 		Share(P, TEXT("Camera distance, of your own"), "RaceFeelNear", 4, 130, FRaceFeel::Near);

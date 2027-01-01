@@ -1,0 +1,28 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/** What only an iPhone can tell or do. On every other computer the questions answer "all is well" and the rest does nothing, so nobody has to ask for the platform first. */
+namespace Phone
+{
+	/** Apple's own four steps. From Hot on, iOS slows the chip down by itself, so get lighter at Warm already. */
+	enum class EHeat : uint8 { Cool, Warm, Hot, Critical };
+	/** Any thread, as often as you like: it looks once a second. F1 > Phone can pretend another one, also on the PC. */
+	EHeat Heat();
+	/** The player switched on Low Power Mode, the yellow battery. */
+	bool LowPower();
+
+	/** Pictures a second, from the game thread: 60, 40 or 30 on a screen with 120 Hz. A phone with 60 Hz makes 30 out of 40. Gives back what it became, 0 where it can't be set. */
+	int32 Pace(int32 Wanted);
+	int32 Pace();
+	/** The most pictures a second this screen can show: 120 on an iPhone with ProMotion, 60 on the others. 0 where it isn't a phone. */
+	int32 MostFrames();
+
+	enum class ETap : uint8 { Light, Medium, Heavy, Soft, Hard, Tick, Good, Careful, Bad };
+	/** One short tap in the hand, from any thread. Strength from 0 to 1 counts for the first five. More than 30 a second are left out. */
+	void Tap(ETap Which, float Strength = 1.f);
+	/** Shakes for a while, from any thread. Sharp 0 is a dull rumble, 1 a hard buzz. A new one replaces the one before, Seconds 0 stops it. */
+	void Shake(float Strength, float Sharp, float Seconds);
+	/** The player's wish. Off means both do nothing. */
+	extern bool bMayShake;
+}

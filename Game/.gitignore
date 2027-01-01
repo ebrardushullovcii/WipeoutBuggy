@@ -2,7 +2,11 @@
 /Content/
 /ArtCache/
 /Binaries/
-/Build/
+/Build/*
+!/Build/IOS/
+/Build/IOS/*
+!/Build/IOS/Resources/
+/Config/UserEngine.ini
 /DerivedDataCache/
 /Intermediate/
 /Saved/

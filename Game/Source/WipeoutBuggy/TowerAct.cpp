@@ -135,7 +135,7 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 		bHasViewEye = true;
 		double DistCm = 0.0;
 		const bool bForce = T.IsSquashing() || T.IsVisualDirty() || KeepShapeWhenOffscreen();
-		StepMode = View->Evaluate(T.GetActorLocation() + FVector(0.0, 0.0, 900.0), CullRadiusCm(), FTowerArt::bThrottleFar, bForce, bWasCulled, DistCm);
+		StepMode = View->Evaluate(T.GetActorLocation() + FVector(0.0, 0.0, 900.0), CullRadiusCm(), FTowerArt::bThrottleFar, bForce, bWasCulled, DistCm, uint32(FMath::Max(T.Index, 0)));
 		if (StepMode == ETowerStep::Skip)
 		{
 			OffscreenShape(Dt);
@@ -190,6 +190,16 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 
 FVector FTowerAct::Spot(FName Name) const { const int32 I = Piece(Name); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1000) : T.PieceWorldTransform(I).GetLocation(); }
 
+FVector FTowerAct::RestSpot(FName Name, const FVector& LocalOffset) const
+{
+	const int32 I = Piece(Name);
+	if (I == INDEX_NONE) return T.GetActorLocation() + FVector(0, 0, 1000);
+	FTransform WorldTf = Base.IsValidIndex(I) ? Base[I] : FTransform::Identity;
+	for (int32 Cur = T.Pieces[I].Parent; Cur != INDEX_NONE && Base.IsValidIndex(Cur); Cur = T.Pieces[Cur].Parent)
+		WorldTf = WorldTf * Base[Cur];
+	return (WorldTf * T.GetActorTransform()).TransformPosition(LocalOffset);
+}
+
 void FTowerAct::Look(FName Name, const FVector& At, float& Yaw, float& Pitch) const
 {
 	Yaw = Pitch = 0.f;
@@ -211,6 +221,8 @@ UStaticMeshComponent* FTowerAct::Copy(FName Part)
 	UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(&T);
 	S->SetStaticMesh(MeshPtr);
 	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	S->SetGenerateOverlapEvents(false);
+	S->SetCanEverAffectNavigation(false);
 	S->SetMobility(EComponentMobility::Movable);
 	S->bCastContactShadow = false;
 	S->bReceivesDecals = false;

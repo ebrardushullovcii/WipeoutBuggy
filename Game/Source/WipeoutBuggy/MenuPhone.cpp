@@ -98,6 +98,15 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	Click();
 }
 
+void SMenuScreens::PhoneMore(FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By)
+{
+	Button(P, Id, EPlate::Mustard, At, Size, FString(), 30, [this, To = &Scroll, By] { *To += By; Sound(TEXT("ui_hop"), 2); }, nullptr, true);
+	const FVector2f Mid = At + Size * .5f, Ahead = Way == 0 ? FVector2f(1, 0) : Way == 1 ? FVector2f(0, 1) : Way == 2 ? FVector2f(-1, 0) : FVector2f(0, -1), Side(-Ahead.Y, Ahead.X);
+	const float S = FMath::Min(Size.X, Size.Y) * .24f;
+	const TArray<FVector2f> Arrow = { Mid - Ahead * S * .5f + Side * S, Mid + Ahead * S * .6f, Mid - Ahead * S * .5f - Side * S };
+	P.Line(Arrow, Ink, 11);
+}
+
 void SMenuScreens::PhoneTitle(FPainter& P)
 {
 	const bool bWaits = FRoundSave::Get().Has(Me());
@@ -111,6 +120,7 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	Plank(P, "Settings", 0, 0, 0, TEXT("Settings"), [this] { OpenSettings(); });
 	Grid.Reset();
 	DriverBadge(P);
+	Button(P, "F1", EPlate::Teal, { W - 214, H - 250 }, { 200, 84 }, TEXT("F1 menu"), 30, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
 	Button(P, "Credits", EPlate::Navy, { W - 214, H - 150 }, { 200, 84 }, TEXT("Credits"), 28, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 }
 
@@ -223,5 +233,13 @@ void SMenuScreens::PhoneResult(FPainter& P)
 	const FVector2f Low(X, H - 14 - LowRow);
 	const float Piece = (ButtonWide - 14.f) * .5f;
 	Button(P, "Home", EPlate::Cream, Low, { Piece, LowRow }, TEXT("Main menu"), 36, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, nullptr, true);
-	Button(P, "Third", Shop.IsEmpty() ? EPlate::Navy : EPlate::Teal, Low + FVector2f(Piece + 14, 0), { Piece, LowRow }, TEXT("Garage"), 40, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, nullptr, true);
+	Button(P, "Third", Shop.IsEmpty() ? EPlate::Navy : EPlate::Teal, Low + FVector2f(Piece + 14, 0), { Piece, LowRow }, Shop.IsEmpty() ? FString(TEXT("Garage")) : FString(), 40, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, nullptr, true);
+	if (!Shop.IsEmpty())
+	{
+		// What the points buy, as on the PC.
+		const FVector2f Mid = Low + FVector2f(Piece * 1.5f + 14, 0);
+		P.Text(TEXT("Garage"), Mid + FVector2f(0, 12), EFont::Sign, 38, Cream, EAlign::Center);
+		const float K = FMath::Min(1.f, (Piece - 40) / FMath::Max(Measure(Shop, Font(EFont::ExtraBold, 29)).X, 1.f));
+		P.Text(Shop, Mid + FVector2f(0, 62), EFont::ExtraBold, 29 * K, Cream, EAlign::Center);
+	}
 }

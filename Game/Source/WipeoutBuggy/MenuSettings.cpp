@@ -1,5 +1,6 @@
 // The settings screen, for the title and the pause menu. See MenuScreens.h, and GameSettings.h for the rows.
 #include "MenuScreens.h"
+#include "PhoneHeat.h"
 #include "TouchControls.h"
 #include "Fingers.h"
 #include "SettingsDiagram.h"
@@ -364,7 +365,8 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 		const FName Id = RowId(R.Key);
 		P.Fill(A, Row, Navy, 14);
 		if (On(Id)) P.FocusRing(A, Row, 14);
-		const TCHAR* What = R.Key == "signs" ? TEXT("Few: your health, and the rest only when it changes.") : R.Key == "cam" ? TEXT("Free look: a finger turns the view. Steering never changes.") : R.Key == "camflip" ? TEXT("Flipped: moving the finger up looks down.") : R.What;
+		const FString Heat = R.Key == "heat" ? FPhoneHeat::Words() : FString();
+		const TCHAR* What = R.Key == "heat" ? *Heat : R.Key == "signs" ? TEXT("Few: your health, and the rest only when it changes.") : R.Key == "cam" ? TEXT("Free look: a finger turns the view. Steering never changes.") : R.Key == "camflip" ? TEXT("Flipped: moving the finger up looks down.") : R.What;
 		const float Right = 640.f, X = A.X + Row.X - Right - 20.f;
 		P.Text(R.Label, A + FVector2f(26, 10), EFont::ExtraBold, 36, Cream);
 		{
@@ -416,6 +418,7 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 		static double AgainAt = -100.;
 		Button(P, "HintsAgain", EPlate::Navy, { 14, ResetY + Step }, { W - 28, Step - 16 }, Now - AgainAt < 4. ? TEXT("They come back in the next round") : TEXT("Show the hints again"), 34, [this] { STouchControls::TellAgain(); AgainAt = Now; Sound(TEXT("ui_click"), 3); }, nullptr, true);
 	}
+	if (const float Most = FMath::Max((Rows.Num() + (Tabs == 2 ? 2 : 1)) * Step - (H - Top), 0.f); RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { W * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
 	// The strip with the pages lies over the rows, also for the finger.
 	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, Ink);
 	Add("Strip", { -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, Top - 8 + SheetRim.Top }, [] {}, true);

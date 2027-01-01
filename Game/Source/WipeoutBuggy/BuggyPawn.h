@@ -372,4 +372,5 @@ private:
 	TArray<const AActor*> RacersNearby;
 	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
 	TArray<FThinWall> Thin;
+	TSet<UStaticMeshComponent*> FadeInTheWay;
 };

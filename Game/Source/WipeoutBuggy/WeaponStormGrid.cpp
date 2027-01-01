@@ -28,6 +28,11 @@ class FStormGridAct : public FMergeAct
 	TMap<uint64, float> HealthCache;
 	TArray<float> ZeroRange;
 	TArray<FSurfer*> WireHits;
+	struct FFireHit { FSurfer* S; FVector From; };
+	TArray<FFireHit> FireHits;
+	TSet<int32> FireSeen;
+	TArray<ATowerActor*> TieClose;
+	TArray<FWire> TieWant;
 	FCat Cat;
 	FVector Dot = FVector::ZeroVector;
 	FPropMemo DotMemo, BeamMemo;
@@ -67,9 +72,8 @@ public:
 	virtual bool Fire(const FShot& W) override
 	{
 		// Everybody once, even where two strands cross.
-		struct FHit { FSurfer* S; FVector From; };
-		TArray<FHit> Hit;
-		TSet<int32> Seen;
+		FireHits.Reset();
+		FireSeen.Reset();
 		const bool bNoFly = W.Info && W.Info->FlyerDamage <= 0.f;
 		for (const FWire& K : Wires)
 		{
@@ -90,15 +94,16 @@ public:
 				if (FVector2f::Distance(S->Flat(), A + Way * U) > W.Radius) continue;
 				const FVector P = FMath::Lerp(K.From, K.To, double(U));
 				if (!Crowd().InAir(*S) && FMath::Abs(S->Pos.Z - (P.Z - Hangs(K, U))) > Floors) continue; // the wool passes over the gorge, not through it
-				if (!Seen.Contains(S->Id)) { Seen.Add(S->Id); Hit.Add({ S, P }); }
+				if (!FireSeen.Contains(S->Id)) { FireSeen.Add(S->Id); FireHits.Add({ S, P }); }
 			}
 		}
 		WireHits.Reset();
-		if (Hit.IsEmpty()) return Always() && Wires.Num() > 0;
+		if (FireHits.IsEmpty()) return Always() && Wires.Num() > 0;
 		const int32 Serial = Round().Serial;
-		Say("storm_zap", Hit[0].S->Pos);
-		for (const FHit& H : Hit)
+		Say("storm_zap", FireHits[0].S->Pos);
+		for (int32 Hi = 0; Hi < FireHits.Num(); ++Hi)
 		{
+			const FFireHit H = FireHits[Hi];
 			const FVector At = H.S->Pos;
 			// The wool is thinner than the area it guards, so lightning jumps over to everybody it gets.
 			if (Sparks.Num() < MostSparks) Sparks.Add({ H.From, At + Skyward(110), Now() + 0.16, Dice().RandRange(0, 9999) });
@@ -183,26 +188,27 @@ private:
 			NextTie = T + 0.3;
 			const FShot W = Shot();
 			const FVector C = CarAt();
-			TArray<ATowerActor*> Close;
-			for (const TObjectPtr<ATowerActor>& X : Round().AllTowers()) if (X && !X->IsKnockedOut() && !MergedTowers::Whole(Round(), *X) && FVector::Dist2D(X->GetActorLocation(), C) <= W.Reach) Close.Add(X.Get());
-			Close.Sort([&C](const ATowerActor& X, const ATowerActor& Y) { return FVector::DistSquared2D(X.GetActorLocation(), C) < FVector::DistSquared2D(Y.GetActorLocation(), C); });
-			if (Close.Num() > W.Count) Close.SetNum(W.Count);
-			TArray<FWire> Want;
-			for (int32 i = 0; i < Close.Num(); ++i)
+			TieClose.Reset();
+			for (const TObjectPtr<ATowerActor>& X : Round().AllTowers()) if (X && !X->IsKnockedOut() && !MergedTowers::Whole(Round(), *X) && FVector::Dist2D(X->GetActorLocation(), C) <= W.Reach) TieClose.Add(X.Get());
+			TieClose.Sort([&C](const ATowerActor& X, const ATowerActor& Y) { return FVector::DistSquared2D(X.GetActorLocation(), C) < FVector::DistSquared2D(Y.GetActorLocation(), C); });
+			if (TieClose.Num() > W.Count) TieClose.SetNum(W.Count, EAllowShrinking::No);
+			TieWant.Reset();
+			for (int32 i = 0; i < TieClose.Num(); ++i)
 			{
 				FWire K;
-				K.B = Close[i]->Index;
+				K.B = TieClose[i]->Index;
 				if (i >= 2)
 				{
 					float Least = MAX_flt;
-					for (int32 k = 0; k < i; ++k) if (const float D = FVector::DistSquared2D(Close[k]->GetActorLocation(), Close[i]->GetActorLocation()); D < Least) { Least = D; K.A = Close[k]->Index; }
+					for (int32 k = 0; k < i; ++k) if (const float D = FVector::DistSquared2D(TieClose[k]->GetActorLocation(), TieClose[i]->GetActorLocation()); D < Least) { Least = D; K.A = TieClose[k]->Index; }
 				}
 				K.Born = T;
-				Want.Add(MoveTemp(K));
+				TieWant.Add(MoveTemp(K));
 			}
 			// Whoever was tied up before stays so, without shooting out again.
-			for (FWire& K : Want) if (FWire* Old = Wires.FindByPredicate([&K](const FWire& O) { return O.A == K.A && O.B == K.B; })) { K.Born = Old->Born; K.Wool = MoveTemp(Old->Wool); }
-			Wires = MoveTemp(Want);
+			for (FWire& K : TieWant) if (FWire* Old = Wires.FindByPredicate([&K](const FWire& O) { return O.A == K.A && O.B == K.B; })) { K.Born = Old->Born; K.Wool = MoveTemp(Old->Wool); }
+			Swap(Wires, TieWant);
+			TieWant.Reset();
 		}
 		for (FWire& K : Wires) { K.From = End(K.A, Middle(K.B)); K.To = End(K.B, Middle(K.A)); }
 	}

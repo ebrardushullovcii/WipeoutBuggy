@@ -21,7 +21,10 @@
 		},
 		{
 			"Name": "XInputDevice",
-			"Enabled": true
+			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64"
+			]
 		},
 		{
 			"Name": "PythonScriptPlugin",
@@ -117,6 +120,11 @@
 		{
 			"Name": "DerivedDataBuildController",
 			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64",
+				"Mac",
+				"Linux"
+			],
 			"TargetDenyList": [
 				"Game"
 			]
@@ -180,6 +188,12 @@
 		{
 			"Name": "Interchange",
 			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64",
+				"Linux",
+				"Mac",
+				"Android"
+			],
 			"TargetDenyList": [
 				"Game"
 			]
@@ -194,6 +208,11 @@
 		{
 			"Name": "InterchangeEditor",
 			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64",
+				"Linux",
+				"Mac"
+			],
 			"TargetDenyList": [
 				"Game"
 			]

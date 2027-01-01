@@ -531,6 +531,8 @@ private:
 	ERoundPhase Phase = ERoundPhase::Ready;
 	bool bBuilding = false, bWrecked = false, bMenu = false, bLooting = false;
 	uint32 BuildVisit = 0;
+	int32 PausedDrawFrames = 0, LastPausedSerial = -1;
+	bool bLastPausedBuilding = false;
 	float Waiting = 0;
 	void Hold(bool bWas);
 	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, CarStage = 1;
@@ -555,5 +557,6 @@ private:
 	TArray<FJet> Jets;
 	struct FSnowRow { FVector At, Side; float Time, Seconds; float Yaw; };
 	TArray<FSnowRow> Snow;
+	TArray<struct FSurfer*> DriveScratch;
 	FRandomStream Dice;
 };

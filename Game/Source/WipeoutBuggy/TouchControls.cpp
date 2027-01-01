@@ -185,7 +185,7 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 		B.Act = A; B.At = FVector2f(Rx - Left * K, Low - Above * K); B.R = R * K; B.Text = Text; B.Color = Color; B.Key = Set.KeyOf(A, FGameSettings::Keyboard);
 		return B;
 	};
-	const auto Top = [&](EAct A, float Left, float Down, float R, const TCHAR* Text, const FLinearColor& Color) -> FButton& { FButton& B = Add(A, Left, 0.f, R, Text, Color); B.At.Y = Up + Down * K; return B; };
+	const auto Top = [&](EAct A, float Left, float Below, float R, const TCHAR* Text, const FLinearColor& Color) -> FButton& { FButton& B = Add(A, Left, 0.f, R, Text, Color); B.At.Y = Up + Below * K; return B; };
 	const ABuggyPawn* Car = Cast<ABuggyPawn>(Owner->GetPawn());
 	if (!Car || (!bArranges && ARaceFlight::OverGrid(Owner->GetWorld()))) return All;
 	// Boost and drift are 16 and 13 mm wide on the phone, the others 8 to 11, with 2 mm between them.

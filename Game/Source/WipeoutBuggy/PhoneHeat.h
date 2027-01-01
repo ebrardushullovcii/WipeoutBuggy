@@ -1,0 +1,64 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/**
+ * Keeps a phone cool. It asks the phone how warm it is and whether it saves power, and then draws fewer dots, fewer specks and fewer surfers.
+ * How many pictures a second there are is the player's own choice: always 60, always 30, or by itself (40 when the phone is warm, 30 when it is hot).
+ * It gets easier at once when the phone warms up, in small steps nobody sees, and richer again only after a cool minute.
+ * Only a page on which nothing moves and no finger is down makes fewer than that.
+ *
+ * Only on an iPhone, or on a PC with -PhoneHeat. Everywhere else nothing here does anything.
+ *   Settings > Picture, "Battery and heat"   Cool, Balanced or Best picture: how rich the picture is
+ *   Settings > Picture, "Frames per second"  60, Automatic or 30
+ *   F1, "Battery and heat"                   what it does right now, and every number
+ *   -PhoneWarm=2                             tries it from the command line: 0 cool, 1 warm, 2 hot
+ *   -PhoneWant=2                             picks the setting: 0 Cool, 1 Balanced, 2 Best picture
+ *   -PhonePace=1                             picks the other one: 0 Automatic, 1 always 60, 2 always 30
+ *   -PhoneHold                               for measuring: leaves the size and the smoothing as they are set by hand
+ */
+struct FPhoneHeat
+{
+	enum class EWant : int32 { Cool, Balanced, Best };
+	/** What a phone draws. The first one is the richest. */
+	struct FStep { const TCHAR* Name; float Dots; int32 Specks, Surfers; /** How far from the camera the sun throws real shadows, in metres. 0 is none. */ float Shadows; };
+	static constexpr int32 Num = 5;
+	static FStep Steps[Num];
+
+	static bool On();
+	static void Choose(EWant To);
+	enum class EPace : int32 { Automatic, Always60, Always30 };
+	static void Choose(EPace To);
+	/** A finger is on the screen, or something on a page moves, for so many seconds more. A page is drawn as often as the driving then, and it starts right now. */
+	static void Busy(double Seconds = 1.2);
+	/** "60, because you chose it" */
+	static FString Why();
+	/** The step it is on right now. */
+	static int32 Now();
+	/** Later groups wait on the ship while this many are alive. */
+	static int32 Surfers();
+	/** 0 cool, 1 warm, 2 hot, as Phone::Heat() says. F1 > Phone can pretend. */
+	static int32 Warm();
+	/** On a page where nothing moves. */
+	static inline int32 IdlePictures = 30;
+	static inline bool bSmoothClouds = true;
+	/** How much of the road and of the picture all weapons together may cover, compared with the PC. */
+	static inline float Calm = 0.75f;
+	/** Seconds the phone has to stay cooler before the picture gets richer again. */
+	static inline float Patience = 60.f;
+	/** Seconds of menus, pause and building after which it tries 60 again, although iOS still says warm. It keeps saying so for long after the chip has recovered. */
+	static inline float RestFor = 360.f;
+	/** Seconds of driving after which the picture gets this much smaller, with fewer specks, although the phone is still cool. */
+	static inline float EarlyAfter = 300.f, EarlyDots = 7.5f;
+	/** The brightest white and the brightest blue of the world, 1 as on the PC. */
+	static inline float White = 0.94f, Blue = 0.95f;
+	static FString Summary();
+	/** The same for the player, in the settings. */
+	static FString Words();
+};
+
+/** Sizes for a screen that is held at arm's length. Only what is drawn: who gets hit, and from where, stays the same. 1 everywhere but on a phone. */
+struct FPhoneLook
+{
+	static inline float Surfers = 1.f, Bosses = 1.f, Loot = 1.f, Camera = 1.f;
+};

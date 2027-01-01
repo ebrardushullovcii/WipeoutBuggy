@@ -1,4 +1,6 @@
 #include "BuggyPawn.h"
+#include "PhoneHeat.h"
+#include "PhoneUnseen.h"
 #include "SeeCar.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
@@ -95,6 +97,7 @@ ABuggyPawn::ABuggyPawn()
 	Driver = CreateDefaultSubobject<USkeletalMeshComponent>("Driver");
 	Driver->SetupAttachment(Body);
 	Driver->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Driver->bUseAttachParentBound = true;
 	Driver->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
 	for (int32 i = 0; i < 4; ++i)
@@ -105,6 +108,7 @@ ABuggyPawn::ABuggyPawn()
 		Calipers[i] = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Caliper%d"), i));
 		Calipers[i]->SetupAttachment(Hull);
 		Calipers[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Calipers[i]->bUseAttachParentBound = true;
 	}
 	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
 	Camera->SetupAttachment(Hull);
@@ -379,9 +383,10 @@ void ABuggyPawn::Tick(float Dt)
 		Hull->SetPhysicsLinearVelocity(V);
 	}
 	WatchForTrouble(Dt);
-	MoveParts(Dt);
+	const bool bCovered = FPhoneUnseen::IsWorldCovered(GetWorld());
+	if (!bCovered) MoveParts(Dt);
 	MoveCamera(Dt);
-	MakeEffects(Dt);
+	if (!bCovered) MakeEffects(Dt);
 	MakeNoise(Dt);
 }
 
@@ -938,8 +943,8 @@ void ABuggyPawn::Dress()
 	const FCarModel& C = *Shape;
 	const auto Mesh = [&C](const TCHAR* Name) -> UStaticMesh* { return Name ? Load<UStaticMesh>(FString::Printf(TEXT("%s%s.%s"), C.Folder, Name, Name)) : nullptr; };
 	Body->SetStaticMesh(Mesh(TEXT("Body")));
-	// Only the buggy has a board that comes off its roof.
-	Board->SetStaticMesh(C.Name == "Buggy" ? LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%sSurfboard.Surfboard"), C.Folder), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr);
+	// Only the buggy has a board that comes off its roof (lives in /Game/Art/Car/ even when OneCar loads the body from /Game/Art/One/car/).
+	Board->SetStaticMesh(C.Name == "Buggy" ? LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Car/Surfboard.Surfboard"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr);
 	for (int32 i = 0; i < 4; ++i)
 	{
 		Wheels[i]->SetStaticMesh(Mesh(C.WheelMesh[i]));
@@ -1393,23 +1398,27 @@ TArray<UPrimitiveComponent*> ABuggyPawn::SeenThrough() const
 void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, const FVector& Way)
 {
 	// Everything that hides the middle or a side of the car, and whatever the camera itself is touching.
-	TSet<UStaticMeshComponent*> InTheWay;
+	FadeInTheWay.Reset();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);
 	const FVector Side = (Way ^ FVector::UpVector) * 90.f * Size;
 	for (const float S : { 0.f, -1.f, 1.f })
 	{
-		FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);
+		Q.ClearIgnoredComponents();
 		FHitResult Hit;
 		for (int32 i = 0; i < 6 && GetWorld()->LineTraceSingleByChannel(Hit, Eye, Aim + Side * S, ECC_Camera, Q); ++i)
 		{
-			if (MayFade(Hit.GetComponent())) InTheWay.Add(Cast<UStaticMeshComponent>(Hit.GetComponent()));
+			if (MayFade(Hit.GetComponent())) FadeInTheWay.Add(Cast<UStaticMeshComponent>(Hit.GetComponent()));
 			Q.AddIgnoredComponent(Hit.GetComponent());
 		}
 	}
-	TArray<FOverlapResult> Touching;
-	GetWorld()->OverlapMultiByChannel(Touching, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(45.f), FCollisionQueryParams(SCENE_QUERY_STAT(BuggyCameraWalls), true, this));
-	for (const FOverlapResult& O : Touching) if (MayFade(O.GetComponent())) InTheWay.Add(Cast<UStaticMeshComponent>(O.GetComponent()));
+	Q.ClearIgnoredComponents();
+	static TArray<FOverlapResult> Touching;
+	Touching.Reset();
+	GetWorld()->OverlapMultiByChannel(Touching, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(45.f), Q);
+	for (const FOverlapResult& O : Touching) if (MayFade(O.GetComponent())) FadeInTheWay.Add(Cast<UStaticMeshComponent>(O.GetComponent()));
+	Touching.Reset();
 
-	for (UStaticMeshComponent* C : InTheWay)
+	for (UStaticMeshComponent* C : FadeInTheWay)
 	{
 		FThinWall* W = Thin.FindByPredicate([C](const FThinWall& T) { return T.Is == C; });
 		if (!W)
@@ -1478,8 +1487,8 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
 	// The bike is small on the picture from where a car is watched, so for it alone everything comes closer by the same share. The player's own distance and height are multiplied, not replaced.
 	const float BikeNear = Model().bBike ? BikeCamera : 1.f;
-	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Near;
-	const float High = T.CamHeight * FDriveCamera::TestHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Low;
+	const float Dist = (T.CamDistance * FDriveCamera::TestFar * FPhoneLook::Camera + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Near;
+	const float High = T.CamHeight * FDriveCamera::TestHigh * FPhoneLook::Camera * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Low;
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
 	const auto WayFor = [&](float Turn) { return Turn == 0.f ? CamDir : CamDir.RotateAngleAxis(Turn, FVector::UpVector); };

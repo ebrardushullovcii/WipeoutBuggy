@@ -49,8 +49,9 @@ namespace PlantDraw
 		C->SetStaticMesh(Old.GetStaticMesh());
 		for (int32 i = 0; i < Old.OverrideMaterials.Num(); ++i) if (Old.OverrideMaterials[i]) C->SetMaterial(i, Old.OverrideMaterials[i]);
 		C->BodyInstance.CopyBodyInstancePropertiesFrom(&Old.BodyInstance);
-		C->SetCanEverAffectNavigation(Old.CanEverAffectNavigation());
-		C->SetGenerateOverlapEvents(Old.GetGenerateOverlapEvents());
+		if (Old.GetCollisionEnabled() == ECollisionEnabled::NoCollision) C->bDisableCollision = true;
+		C->SetCanEverAffectNavigation(false);
+		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(Old.CastShadow);
 		C->bReceivesDecals = Old.bReceivesDecals;
 		C->bAffectDynamicIndirectLighting = Old.bAffectDynamicIndirectLighting;

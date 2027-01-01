@@ -1,4 +1,5 @@
 #include "TunePanel.h"
+#include "PhoneSleep.h"
 #include "FrameCost.h"
 #include "GameSettings.h"
 #include "BuggyPawn.h"
@@ -382,8 +383,15 @@ void UTunePanel::Deinitialize()
 
 bool UTunePanel::Tick(float)
 {
-	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double Now = FPlatformTime::Seconds();
+	if (FPhoneSleep::SleepIdle() && !bOpen && !Note && Frames.IsEmpty())
+	{
+		if (Now < NextIdleTick) return true;
+		NextIdleTick = Now + 0.25;
+		Last = Now;
+		return true;
+	}
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const float Dt = FMath::Min(float(Now - Last), 0.1f);
 	Last = Now;
 	for (const TFunction<void(float)>& F : Frames) F(Dt);

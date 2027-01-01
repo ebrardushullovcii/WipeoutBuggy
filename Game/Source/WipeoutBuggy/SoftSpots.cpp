@@ -1,4 +1,5 @@
 #include "SoftSpots.h"
+#include "PhoneSleep.h"
 #include "BuggyPawn.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -164,11 +165,20 @@ void USoftSpots::PutMoving()
 	{
 		FVector At, Up;
 		const FVector Mid = Car.GetActorLocation();
-		if (FindGround(Mid + FVector(0, 0, 60), 3000.f, &Car, At, Up)) Put(Moving, At, Up, 205.f, 190.f, FMath::Max(float(Mid.Z - At.Z) - 90.f, 0.f), 1.25f);
+		if (!FindGround(Mid + FVector(0, 0, 60), 3000.f, &Car, At, Up)) return;
+		const float Above = FMath::Max(float(Mid.Z - At.Z) - 90.f, 0.f);
+		if (bOn) { Put(Moving, At, Up, 205.f, 190.f, Above, 1.25f); return; }
+		// Only one, right between the wheels and turned with it. Two on top of each other swapped their order from picture to picture, and that flickered. It fades as soon as the wheels leave the ground.
+		const float Out = Under * FMath::Clamp(1.f - Above / 350.f, 0.f, 1.f);
+		if (Out < 0.03f) return;
+		const FQuat Lies = FRotationMatrix::MakeFromZX(Up, Car.GetActorForwardVector()).ToQuat();
+		const FTransform Tight(Lies, At + Up * 16.f, FVector(320.f, 230.f, SoftSpotsLocal::DiscRadius) / SoftSpotsLocal::DiscRadius);
+		Moving.Add(Tight, Tight, { 0.f, 0.f, Out, 0.f });
 	};
 	const ABuggyPawn* Me = nullptr;
 	for (TActorIterator<ABuggyPawn> It(GetWorld()); It; ++It) { Me = *It; PutCar(*Me); }
 	for (TActorIterator<ARaceRival> It(GetWorld()); It; ++It) PutCar(**It);
+	if (!bOn) { Moving.End(); return; }
 	const FVector Eye = Me ? Me->GetActorLocation() : FVector::ZeroVector;
 	const double Far = FMath::Square(double(SurfersUpTo) * 100.);
 	for (TActorIterator<ACrowd> It(GetWorld()); It; ++It)
@@ -182,21 +192,39 @@ void USoftSpots::PutMoving()
 
 void USoftSpots::Tick(float Dt)
 {
-	if (!bOn) { if (Holder) Clear(); return; }
+	if (!bOn && (!bCars || bReal)) { if (Holder) Clear(); return; }
+	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
 	if (!GetWorld()->HasBegunPlay() || !Prepare()) return;
 	TRACE_CPUPROFILER_EVENT_SCOPE(SoftSpots);
-	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+	// Only the static sun direction and tower/still-shadow checks run at 5 Hz; moving surfer/car spots update every picture so shadows never lag.
+	const float LightStep = FPhoneSleep::WeatherLightStep();
+	bool bCheckStatic = true;
+	float StaticDt = Dt;
+	if (LightStep > 0.f && StillFor >= 0)
 	{
-		const FVector Down = It->GetActorForwardVector();
-		if (Down.Z > -0.05) continue;
-		Away = Down.GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
-		Long = FMath::Min(float(Down.Size2D() / -Down.Z), 2.5f);
-		break;
+		SleepAccum += Dt;
+		if (SleepAccum < LightStep) bCheckStatic = false;
+		else { StaticDt = SleepAccum; SleepAccum = 0.f; }
 	}
-	int32 Towers = 0;
-	for (TActorIterator<ARoundGame> It(GetWorld()); It; ++It) Towers += It->AllTowers().Num();
-	NextStill -= Dt;
-	// Once more after a while, because maps finish loading after they begin
-	if (StillFor != Towers || StillDark != Dark || (NextStill <= 0.f && NextStill + Dt > 0.f)) { if (StillFor < 0) NextStill = 3.f; StillFor = Towers; StillDark = Dark; PutStill(); }
+	if (bCheckStatic)
+	{
+		for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+		{
+			const FVector Down = It->GetActorForwardVector();
+			if (Down.Z > -0.05) continue;
+			Away = Down.GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
+			Long = FMath::Min(float(Down.Size2D() / -Down.Z), 2.5f);
+			break;
+		}
+		// Without the surfers' spots only the cars have some, and those are placed below.
+		if (bOn)
+		{
+			int32 Towers = 0;
+			for (TActorIterator<ARoundGame> It(GetWorld()); It; ++It) Towers += It->AllTowers().Num();
+			NextStill -= StaticDt;
+			// Once more after a while, because maps finish loading after they begin
+			if (StillFor != Towers || StillDark != Dark || (NextStill <= 0.f && NextStill + StaticDt > 0.f)) { if (StillFor < 0) NextStill = 3.f; StillFor = Towers; StillDark = Dark; PutStill(); }
+		}
+	}
 	PutMoving();
 }

@@ -17,6 +17,8 @@ namespace Fingers
 	bool Drive();
 	/** What the camera island, the round corners and the home bar cover, in pixels of the viewport. Nothing without a touch screen. */
 	FMargin Safe();
+	/** The F1 menu, from a button or three fingers. */
+	void OpenF1(const APlayerController* Who);
 	/** Three fingers held for a second open and close F1. Every touch of a controller comes by here first. True while three are down: then they mean nothing else. */
 	bool Three(const APlayerController& Who, int32 Index, ETouchType::Type Type);
 	/** A short vibration of the phone: Tick for a button, Bump for a landing or somebody rammed, Thump for a hard one, Cheer for a chest. The setting for vibration counts. */
