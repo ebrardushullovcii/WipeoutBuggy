@@ -2,6 +2,7 @@
 #include "TideLand.h"
 #include "TideShape.h"
 #include "TideLooks.h"
+#include "TideIslandShow.h"
 #include "Sea.h"
 #include "Algo/BinarySearch.h"
 #include "Async/ParallelFor.h"
@@ -96,6 +97,7 @@ ATideLand::ATideLand()
 void ATideLand::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Clear();
+	if (Events) Events->Destroy();
 	Super::EndPlay(Reason);
 }
 
@@ -105,7 +107,7 @@ void ATideLand::Clear()
 	Ground = nullptr;
 	for (UInstancedStaticMeshComponent* C : Things) if (C) C->DestroyComponent();
 	for (const auto& S : Stones) if (S.Value) S.Value->DestroyComponent();
-	Stones.Reset(); Things.Reset(); Taken.Reset(); Waiting.Reset(); Capes.Reset(); Dry.Reset(); Lows.Reset(); High.Reset(); Decks.Reset();
+	Stones.Reset(); Things.Reset(); Taken.Reset(); Waiting.Reset(); Soft.Reset(); Capes.Reset(); Dry.Reset(); Lows.Reset(); High.Reset(); Decks.Reset();
 	if (Sea) Sea->Destroy();
 	Sea = nullptr; Map = -1;
 }
@@ -117,6 +119,7 @@ void ATideLand::Show(int32 Which)
 	const double Start = FPlatformTime::Seconds();
 	Map = FMath::Clamp(Which, 0, Tide::Maps - 1);
 	Dice.Initialize(8100 + Map);
+	if (!Events) { FActorSpawnParameters How; How.Owner = this; Events = GetWorld()->SpawnActor<ATideIslandShow>(How); }
 	Form.Lay(Map);
 	Settle();
 	Light();
@@ -206,12 +209,44 @@ float ATideLand::Deck(FVector2D Board) const
 	return All > 1 ? Sum / All : -1.e6f;
 }
 
+/** A block of one metre in one colour, for the wood of the bridges: the paint takes its colour from the corners. */
+static UStaticMesh* Block(UObject* Owner_, uint32 Dye)
+{
+	FMeshDescription Mesh; FStaticMeshAttributes Looks(Mesh); Looks.Register(); Looks.GetVertexInstanceUVs().SetNumChannels(1);
+	const FPolygonGroupID Group = Mesh.CreatePolygonGroup(); Looks.GetPolygonGroupMaterialSlotNames()[Group] = "Wood";
+	const FVector4f Colour{ FLinearColor(Hex(Dye).ToFColor(false)) };
+	for (int32 F = 0; F < 6; ++F)
+	{
+		FVector3f N(0), U(0); N[F / 2] = F % 2 ? 1.f : -1.f; U[(F / 2 + 1) % 3] = 1.f; const FVector3f V = FVector3f::CrossProduct(N, U);
+		FVertexInstanceID C[4];
+		for (int32 K = 0; K < 4; ++K)
+		{
+			const float A = K == 1 || K == 2 ? 50.f : -50.f, B = K > 1 ? 50.f : -50.f;
+			const FVertexID P = Mesh.CreateVertex(); Looks.GetVertexPositions()[P] = N * 50.f + U * A + V * B;
+			C[K] = Mesh.CreateVertexInstance(P);
+			Looks.GetVertexInstanceNormals()[C[K]] = N; Looks.GetVertexInstanceTangents()[C[K]] = U; Looks.GetVertexInstanceBinormalSigns()[C[K]] = 1.f; Looks.GetVertexInstanceColors()[C[K]] = Colour;
+			Looks.GetVertexInstanceUVs().Set(C[K], 0, FVector2f(A * .01f + .5f, B * .01f + .5f));
+		}
+		Mesh.CreateTriangle(Group, { C[0], C[2], C[1] }); Mesh.CreateTriangle(Group, { C[0], C[3], C[2] });
+	}
+	UStaticMesh* Made = NewObject<UStaticMesh>(Owner_, NAME_None, RF_Transient);
+#if WITH_EDITORONLY_DATA
+	Made->GetStaticMaterials().Add(FStaticMaterial(nullptr, "Wood", "Wood"));
+#else
+	Made->GetStaticMaterials().Add(FStaticMaterial(nullptr, "Wood"));
+#endif
+	UStaticMesh::FBuildMeshDescriptionsParams How; How.bFastBuild = true; How.bCommitMeshDescription = false; How.bMarkPackageDirty = false;
+	if (!Made->BuildFromMeshDescriptions({ &Mesh }, How) || !Made->GetRenderData()) return nullptr;
+	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
+	return Made;
+}
+
 /** Bridges: planks across the road, beams below, posts down to the ground and a rope along each side. */
 void ATideLand::BuildBridges()
 {
 	if (!Hilly()) return;
 	const float Cut = Deep + .55f * FMath::Min(Hills, 1.f);
-	TArray<FTransform> Wood, Dark;
+	TArray<FTransform> Wood, Pale, Dark;
 	const auto Beam = [](TArray<FTransform>& To, FVector A, FVector B, float Wide, float Thick)
 	{
 		const FVector D = B - A; const double L = D.Size(); if (L < 1.) return;
@@ -233,7 +268,7 @@ void ATideLand::BuildBridges()
 			// A little further than the gap, so that no light falls between bridge and land.
 			if (!Over(M) && !Over(M - 1.6f) && !Over(M + 1.6f)) { bWas = false; Next = M; continue; }
 			const float Skew = .07f * FMath::Sin(M * 7.3f), Lie = .012f * FMath::Sin(M * 12.9f);
-			Beam(Wood, At(M, -Wide + Skew, Lie - .05f), At(M, Wide + Skew, -Lie - .05f), 45.f, 10.f);
+			Beam(FMath::Frac(FMath::Sin(M * 91.7f) * 437.5f) < .4f ? Pale : Wood, At(M, -Wide + Skew, Lie - .05f), At(M, Wide + Skew, -Lie - .05f), 45.f, 10.f);
 			if (M < Next) continue;
 			Next = M + 4.f; ++N;
 			for (int32 K = 0; K < 2; ++K)
@@ -245,7 +280,7 @@ void ATideLand::BuildBridges()
 				{
 					Beam(Dark, Was[K] - FVector(0, 0, 130.f), Rail - FVector(0, 0, 130.f), 26.f, 34.f); // the long beam under the planks
 					const FVector Mid = (Was[K] + Rail) * .5 - FVector(0, 0, 22.f); // the rope hangs through
-					Beam(Wood, Was[K], Mid, 9.f, 9.f); Beam(Wood, Mid, Rail, 9.f, 9.f);
+					Beam(Pale, Was[K], Mid, 9.f, 9.f); Beam(Pale, Mid, Rail, 9.f, 9.f);
 					if (Foot.Z - Floor > 450.f) Beam(Dark, FVector(Was[K].X, Was[K].Y, FMath::Max(Floor, Foot.Z - 900.f)), Foot - FVector(0, 0, 40.f), 20.f, 20.f); // braces where it's high
 				}
 				Was[K] = Rail;
@@ -254,15 +289,15 @@ void ATideLand::BuildBridges()
 			Beam(Dark, At(M, -Wide - .1f, -.35f), At(M, Wide + .1f, -.35f), 30.f, 30.f);
 		}
 	}
-	const auto& Kind = Theme(Map).Bridge;
-	for (const auto& Set : { TPair<const TCHAR*, TArray<FTransform>*>(Kind.Planks, &Wood), TPair<const TCHAR*, TArray<FTransform>*>(Kind.Posts, &Dark) })
+	const FPlanks& Kind = Theme(Map).Bridge;
+	for (const auto& Set : { TPair<uint32, TArray<FTransform>*>(Kind.Wood, &Wood), TPair<uint32, TArray<FTransform>*>(Kind.Pale, &Pale), TPair<uint32, TArray<FTransform>*>(Kind.Posts, &Dark) })
 	{
 		if (Set.Value->IsEmpty()) continue;
 		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
 		C->SetupAttachment(RootComponent);
-		C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube")));
-		C->SetMaterial(0, Cast<UMaterialInterface>(Asset(Set.Key)));
-		C->SetCollisionProfileName("BlockAll"); C->SetCollisionObjectType(ECC_WorldDynamic);
+		C->SetStaticMesh(Block(this, Set.Key));
+		C->SetMaterial(0, Cast<UMaterialInterface>(Asset(TEXT("Materials/MI_Salted_cedar"))));
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCanEverAffectNavigation(false); C->SetGenerateOverlapEvents(false);
 		C->RegisterComponent();
 		C->AddInstances(*Set.Value, false, true);
@@ -272,6 +307,7 @@ void ATideLand::BuildBridges()
 
 float ATideLand::Stand(FVector2D Board) const
 {
+	if (const double Jump = ATideIslandShow::Leap(*this, { float(Board.X), float(Board.Y) }); Jump != 0.) return Jump;
 	float Top = Height(Board);
 	if (!Hilly()) return Top;
 	// Surfers and the tank are always on the road, and that's smooth.
@@ -309,7 +345,7 @@ float ATideLand::Rise(FVector2D World, const FSpot& S) const
 		Z = FMath::Max(Z, Up);
 	}
 	// Water nobody can build on: the sea comes up in it.
-	if (S.Pool < 4.f) Z = FMath::Lerp(Water - 1.1f, Z, Smooth(-2.2f, .9f, S.Pool + .3f * V.N));
+	if (S.Pool < 4.f) Z = FMath::Lerp(Water - 1.3f, Z, Hilly() ? Smooth(-1.1f, 1.1f, S.Pool + .25f * V.N) : Smooth(-2.2f, .9f, S.Pool + .3f * V.N));
 	// Where a road leaves the land, it goes on over a bar of sand.
 	if (S.Along > 16.f && !Hilly()) Z = FMath::Max(Z, -.16f - .24f * FMath::Max(S.Road - Half - 1.2f, 0.f) + .04f * V.N - 2.2f * Smooth(34.f, 16.f, S.Along) * Smooth(1.f, -3.f, S.In));
 	// Turf bulges a little where the road was cut into it.
@@ -362,7 +398,7 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 	const float Edge = Close + .16f * N + .14f * Q + .16f * Grit, Dry_ = Smooth(.15f, .75f, H0);
 	C = Mix(C, Rim, .85f * Dry_ * Smooth(Half + .8f, Half + .35f, Edge));
 	C = Mix(C, Trail, Dry_ * Smooth(Half + .12f, Half - .28f, Edge) * FMath::Lerp(1.f, .72f, Smooth(-Water - .2f, .3f, H0)));
-	if (S.Pool < 5.f) C = Mix(C, Sand, Smooth(2.4f, .9f, S.Pool + .5f * N));
+	if (S.Pool < 5.f) C = Mix(C, Sand, (Hilly() ? .7f : 1.f) * Smooth(Hilly() ? 1.3f : 2.4f, Hilly() ? .2f : .9f, S.Pool + .5f * N));
 	const float Alpha = FMath::Clamp(C.A, 0.f, 1.f);
 	// The big maps' ground keeps its colours as plain light, and the paint material makes them deeper once more. Without the same step the island looks pale next to them.
 	FLinearColor Out(C.GetClamped().ToFColor(false));
@@ -564,7 +600,17 @@ void ATideLand::Light(bool bSky)
 	{
 		FPostProcessSettings& P = It->Settings;
 		P.AutoExposureBias = L.Exposure; P.WhiteTemp = L.Warmth; P.WhiteTint = L.Tint; P.ColorSaturation = FVector4(1, 1, 1, L.Saturation);
+		// Late in the day all colours lean towards gold and the shade towards violet, the sea too: that's what makes it an evening.
+		const FLinearColor Own = Theme(Map).Gain, Gain = FMath::Lerp(Own, FLinearColor(1.1f, .88f, .7f), Hour), Shade = FMath::Lerp(FLinearColor::White, FLinearColor(.84f, .8f, 1.16f), Hour);
+		P.bOverride_ColorGain = P.bOverride_ColorGainShadows = true;
+		Gained = Gain; P.ColorGain = FVector4(Gain.R * Tint.R, Gain.G * Tint.G, Gain.B * Tint.B, 1); P.ColorGainShadows = FVector4(Shade.R, Shade.G, Shade.B, 1);
 	}
+}
+
+void ATideLand::Tinge(FLinearColor By)
+{
+	Tint = By;
+	if (TActorIterator<APostProcessVolume> It(GetWorld()); It) It->Settings.ColorGain = FVector4(Gained.R * By.R, Gained.G * By.G, Gained.B * By.B, 1);
 }
 
 /** The things people brought and what the sea left: they come first, plants go around them. */
@@ -603,7 +649,7 @@ void ATideLand::Furnish()
 				if (Was.X * Is.X + Was.Y * Is.Y > .93f || (Was.X * Is.Y - Was.Y * Is.X) * Side > 0.f) continue;
 				const FVector2D P = Beside(Along, 47.f);
 				if (Look(P).Road < 5.f || !Free(P, .6f)) continue;
-				Put(TEXT("Map/Course_stake"), P, Any(0, 360), 1.9f); Take(P, .5f);
+				Put(L.Stakes, P, Any(0, 360), L.StakeSize); Take(P, .5f);
 			}
 		}
 	}
@@ -635,18 +681,18 @@ void ATideLand::Furnish()
 			P = Where(); S = Look(P);
 			if (S.In < -5.f || S.Road < 7.f) continue;
 			const float Steep = Slope(P); if (Steep < .8f) continue;
-			const FKind& R = L.Rocks[Dice.RandHelper(L.Rocks.Num())]; const float Size = Any(.7f, FMath::Clamp(.6f + Steep * .8f, 1.3f, 3.2f)); // the higher the wall, the bigger the rocks
-			++Done; Put(Name(R), P, Any(0, 360), Size, 55.f * Size);
+			const FKind& R = L.Rocks[Dice.RandHelper(L.Rocks.Num())]; const float Size = Any(.7f, FMath::Clamp(.6f + Steep * .8f, 1.3f, 3.2f)) * R.High / 3.4f; // the higher the wall, the bigger the rocks
+			++Done; Put(Name(R), P, Any(0, 360), Size, 55.f * Size * 3.4f / R.High);
 		}
 	// What people left on the beach, in the water and at the edge of the meadow. Tall things stay where they hide nothing.
 	for (const FFind& F : L.Finds)
 		for (int32 Try = 0, Done = 0, Many = FMath::RoundToInt(F.Many * Finds); Try < 7000 && Done < Many; ++Try)
 		{
 			P = Where(); S = Look(P); const float Z = Height(ToBoard(P));
-			const bool bFits = F.Where == EWhere::Sand ? S.In > (Hilly() ? -8.5f : -6.f) && S.In < -1.8f && Z > Level + 30.f : F.Where == EWhere::Water ? S.In > -30.f && S.In < -13.f && Z < Level - 45.f : S.In > -2.5f && S.In < 2.5f && Z > Level + 80.f;
+			const bool bFits = F.Where == EWhere::Sand ? S.In > (Hilly() ? -8.5f : -6.f) && S.In < -1.8f && Z > Level + 30.f : F.Where == EWhere::Meadow ? S.In > 2.5f && Z > Level + 80.f : F.Where == EWhere::Water ? S.In > -30.f && S.In < -13.f && Z < Level - 45.f : S.In > -2.5f && S.In < 2.5f && Z > Level + 80.f;
 			if (!bFits || (Hilly() && Slope(P) > .45f) || S.Road < 8.f + F.Room * .5f || S.Pool < 4.f || !Free(P, F.Room)) continue;
 			const float Yaw = F.bFace ? Any(-20, 20) : Any(0, 360);
-			for (const TCHAR* Part : F.Parts) Put(Name({ Part, 2, 1, 1, 0 }), P, Yaw, F.Size, F.Sink, false, F.Where == EWhere::Water ? Level - 12.f : MAX_flt);
+			for (const TCHAR* Part : F.Parts) { const FString Thing = Name({ Part, 2, 1, 1, 0 }); if (F.Where == EWhere::Meadow) Soft.Add(Thing); Put(Thing, P, Yaw, F.Size, F.Sink, false, F.Where == EWhere::Water ? Level - 12.f : MAX_flt); }
 			++Done; Take(P, F.Room);
 		}
 	// Shingles gather in drifts along the water, with a starfish here and there.
@@ -675,11 +721,26 @@ void ATideLand::Furnish()
 void ATideLand::Landmarks()
 {
 	const FTheme& L = Theme(Map);
+	// Many of these were made where they stand on their own map. Here the middle of the first part goes to the place, and its lowest point onto the ground.
+	const auto Lay = [&](const TArray<const TCHAR*>& Parts, FVector2D P, float Yaw, float Size, float Z)
+	{
+		const UStaticMesh* First = Cast<UStaticMesh>(Asset(Parts[0])); if (!First) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), Parts[0]); return; }
+		const FBox B = First->GetBoundingBox(); const FVector2D Off = FVector2D(B.GetCenter()).GetRotated(Yaw) * Size;
+		for (const TCHAR* Part : Parts) Put(Part, P - Off, Yaw, Size, 0.f, false, Z - B.Min.Z * Size);
+	};
 	for (const FMark& K : L.Marks)
 	{
-		const FVector2D P = ToWorld(K.At); const float Z = K.On == EWhere::Water ? Level - K.Sink : K.On == EWhere::Rim ? K.Sink * 100.f : Height(K.At) - K.Sink;
-		for (const TCHAR* Part : K.Parts) Put(Part, P, K.Yaw, K.Size, 0.f, false, Z);
+		const FVector2D P = ToWorld(K.At);
+		Lay(K.Parts, P, K.Yaw, K.Size, (K.On == EWhere::Water ? Level : Height(K.At)) - K.Sink);
 		Taken.Emplace(P, K.Room);
+		if (K.On != EWhere::Water) for (const TCHAR* Part : K.Parts) Soft.Add(Part);
+	}
+	for (const FGate& G : L.Gates)
+	{
+		if (G.Road >= int32(Form.Roads.size())) continue;
+		const Tide::Trail& Road = Form.Roads[G.Road]; const float A = Road.Length * G.Share;
+		const Tide::Point P = Road.At(A), S = Road.Side(A); const FVector2D Side = ToWorld({ P.X + S.X, P.Y + S.Y }) - ToWorld({ P.X, P.Y });
+		Lay(G.Parts, ToWorld({ P.X, P.Y }), FMath::RadiansToDegrees(FMath::Atan2(Side.Y, Side.X)) - 90.f + G.Turn, G.Size, Height({ P.X, P.Y }) - G.Sink);
 	}
 	for (const FPatch& F : L.Fields)
 	{
@@ -688,7 +749,8 @@ void ATideLand::Landmarks()
 		{
 			const FVector2D Q = F.At + Long * A + Wide * B, P = ToWorld(Q); const FSpot S = Look(P);
 			if (S.Road < 7.f || S.In < 1.f || S.Pool < 2.5f || !Free(P, .3f) || (Hilly() && Slope(P) > .5f)) continue;
-			Put(Name(F.What), P + FVector2D(Dice.FRandRange(-15, 15), Dice.FRandRange(-15, 15)), F.bFace ? Dice.FRandRange(-12, 12) : Dice.FRandRange(0, 360), Dice.FRandRange(F.What.Low, F.What.High), F.What.Sink, true);
+			const FString Row = Name(F.What); Soft.Add(Row);
+			Put(Row, P + FVector2D(Dice.FRandRange(-15, 15), Dice.FRandRange(-15, 15)), F.bFace ? Dice.FRandRange(-12, 12) : Dice.FRandRange(0, 360), Dice.FRandRange(F.What.Low, F.What.High), F.What.Sink, true);
 		}
 	}
 }
@@ -768,13 +830,13 @@ void ATideLand::Finish()
 		const FString Name = FPaths::GetCleanFilename(Kind.Key);
 		UStaticMesh* Mesh = Cast<UStaticMesh>(Asset(Kind.Key));
 		if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Kind.Key); continue; }
-		const bool bPlant = Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
+		const bool bPlant = Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Soft.Contains(Kind.Key) || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
 		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
 		if (bPlant) C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid; // they sway, their shadows stay
 		C->SetupAttachment(RootComponent);
 		C->SetStaticMesh(Mesh);
 		C->SetCollisionProfileName(bPlant ? "NoCollision" : "BlockAll");
-		if (Name.StartsWith(TEXT("Tuff")) || Name.StartsWith(TEXT("Shingle")) || Name.StartsWith(TEXT("Red_")) || Name.StartsWith(TEXT("Snow_heap")) || Name.StartsWith(TEXT("Rubber")) || Name.StartsWith(TEXT("Regatta")) || Name.StartsWith(TEXT("Drum_buoy")) || Name.StartsWith(TEXT("Fishing"))) C->SetCollisionObjectType(ECC_WorldDynamic); // the sea would paint a white plate around every rock
+		if (Name.StartsWith(TEXT("Tuff")) || Name.StartsWith(TEXT("Shingle")) || Name.StartsWith(TEXT("Red_")) || Name.StartsWith(TEXT("Snow_heap")) || Name.StartsWith(TEXT("Rubber")) || Name.StartsWith(TEXT("Regatta")) || Name.StartsWith(TEXT("Drum_buoy")) || Name.StartsWith(TEXT("Fishing")) || Kind.Key.Contains(TEXT("Maps/"))) C->SetCollisionObjectType(ECC_WorldDynamic); // the sea would paint a white plate around every rock
 		C->SetCanEverAffectNavigation(false);
 		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(!bCover);

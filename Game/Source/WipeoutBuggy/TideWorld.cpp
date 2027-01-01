@@ -405,7 +405,7 @@ void ATideWorld::Shine(bool bNew)
 	const FVector4f Want(SunHigh, SunTurn, SunPart, SkyPart);
 	if (!bNew && Want == Lit) return;
 	Lit = Want;
-	Sun->SetActorRotation(FRotator(FMath::Min((SunHigh > 0 ? -SunHigh : OwnSun.Pitch) - DayPart * 12.f + Hour * 22.f, -8.f), OwnSun.Yaw + SunTurn + Hour * 38.f, 0));
+	Sun->SetActorRotation(FRotator(FMath::Min((SunHigh > 0 ? -SunHigh : OwnSun.Pitch) - DayPart * 12.f + Hour * 31.f, -8.f), OwnSun.Yaw + SunTurn + Hour * 38.f, 0));
 	Sun->GetLightComponent()->SetIntensity(OwnLight.X * SunPart);
 	if (Sky) Sky->GetLightComponent()->SetIntensity(OwnLight.Y * SkyPart);
 }

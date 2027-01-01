@@ -98,12 +98,16 @@ namespace TideGround
 	const FMood Fall{ 6.f, { 1, .8f, .54f }, 1.75f, { .86f, .93f, 1 }, { .34f, .27f, .12f }, { .78f, .84f, .88f }, { .36f, .6f, .84f }, { .07f, .32f, .78f }, .45f, .5f, .0034f, { .68f, .74f, .82f }, .2f, 6700, .02f, 1, 0, 20 };
 	const FMood MoonNight{ 5.4f, { .96f, .94f, 1 }, 1.35f, { .62f, .64f, 1 }, { .4f, .3f, .16f }, { .1f, .09f, .32f }, { .03f, .03f, .14f }, { .005f, .006f, .04f }, .4f, .5f, .0012f, { .12f, .11f, .34f }, .2f, 6600, 0, 1, 0, -10 };
 	const FMood Storm{ 5.6f, { 1, .62f, .4f }, 1.7f, { .74f, .74f, .98f }, { .4f, .2f, .12f }, { 1, .5f, .3f }, { .56f, .36f, .5f }, { .1f, .1f, .34f }, .42f, .5f, .0044f, { .88f, .5f, .42f }, .24f, 6500, 0, 1.02f, 0, 30 };
+	const FMood Gala{ 5.2f, { 1, .6f, .44f }, 1.8f, { .78f, .66f, 1 }, { .34f, .2f, .34f }, { 1, .46f, .46f }, { .5f, .28f, .62f }, { .07f, .06f, .34f }, .42f, .5f, .003f, { .74f, .4f, .62f }, .3f, 6500, .02f, 1.04f, 0, 36 };
 	const FMood Milk{ 6.3f, { 1, .9f, .76f }, 1.8f, { 1, .92f, .9f }, { .36f, .3f, .24f }, { .62f, .9f, .94f }, { .26f, .68f, .88f }, { .04f, .3f, .74f }, .45f, .5f, .003f, { .6f, .86f, .92f }, .2f, 6800, .03f, 1, 0, 8 };
 
 	FTheme RubberRing()
 	{
 		FTheme T = Lagoon();
 		T.RockA = 0x8a7a68; T.RockB = 0xe6d3b0;
+		T.Marks = { { { RED("Rubber_duck") }, { 1530, 250 }, 200, 4.2f, 60, 14, EWhere::Water }, { { SHIP("Water_slide") }, { 1190, 40 }, 60, .62f, 120, 9, EWhere::Water }, { { SHIP("Duck_boat") }, { 1480, 560 }, 120, 1.3f, 20, 6, EWhere::Water }, { { SHIP("Duck_boat") }, { -60, 300 }, 40, 1.3f, 20, 6, EWhere::Water }, { { SHIP("Duck_boat") }, { 1390, 1010 }, 250, 1.3f, 20, 6, EWhere::Water },
+			{ { SHIP("Drum_Strawberry") }, { 850, 560 }, 0, 1.6f, 20, 3 }, { { MOON("Popcorn_bucket") }, { 560, 60 }, 0, .55f, 60, 7 } };
+		T.Finds.Add({ { SHIP("Drum_Parasol_a") }, 1.f, 6, 3.4f, EWhere::Sand }); T.Finds.Add({ { SHIP("Drum_Lounger_a") }, 1.2f, 9, 2.4f, EWhere::Sand }); T.Finds.Add({ { SHIP("Flower_box") }, .8f, 6, 2.4f, EWhere::Rim, true }); T.Finds.Add({ { SHIP("Drum_Parasol_b") }, 1.f, 5, 4, EWhere::Meadow });
 		return T;
 	}
 	FTheme LazyRiver()
@@ -116,9 +120,17 @@ namespace TideGround
 		T.Cover = { { TEXT("Maps/Corn/Plants/Tuft_##_LOD0"), 3, .8f, 1.5f, 4 }, { TEXT("Plants/Oats_##_LOD0"), 4, 1.f, 1.6f, 6 } };
 		T.Flowers = { { TEXT("Plants/Poppy_##_LOD0"), 7, 1.f, 1.7f, 6 } };
 		T.Homes = { { { CORN("Farm_0"), CORN("Farm_0_windows") }, .7f, 10, 7, 0 }, { { CORN("Popcorn_silo") }, .6f, 10, 5, 0 }, { { CORN("Farm_1"), CORN("Farm_1_windows") }, .7f, 10, 7, 0 }, { { CORN("Wind_pump") }, .8f, 10, 4, 20 }, { { CORN("Farm_2"), CORN("Farm_2_windows") }, .7f, 10, 7, 0 } };
+		T.Marks = { { { CORN("Scarecrow") }, { 765, 250 }, 180, .36f, 40, 4 }, { { CORN("Popcorn_silo") }, { 1330, 200 }, 0, .55f, 60, 8 }, { { CORN("Wind_pump") }, { 430, 150 }, 20, 1.f, 30, 4 }, { { CORN("UFO") }, { 1420, 1010 }, 0, .55f, -900, 9, EWhere::Water }, { { CORN("Tractor") }, { 470, 760 }, 60, 1.5f, 10, 5 } };
+		T.Gates = { { { CORN("Gate_County_Fair") }, 0, .93f, .5f, 60 } };
+		T.Fields = { { { TEXT("Maps/Corn/Plants/Corn_LOD0"), 1, .8f, 1.05f, 5 }, { 450, 470 }, { 56, 66 }, 13, 18, 90 }, { { TEXT("Maps/Corn/Plants/Sunflower_##_LOD0"), 3, 1.1f, 1.5f, 5 }, { 760, 700 }, { 62, 46 }, 14, 20, 0, true }, { { TEXT("Maps/Corn/Plants/Corn_LOD0"), 1, .8f, 1.05f, 5 }, { 160, 420 }, { 46, 84 }, 13, 18, 90 }, { { TEXT("Maps/Corn/Plants/Pumpkin_##_LOD0"), 3, 1.2f, 1.9f, 4 }, { 1060, 760 }, { 70, 60 }, 22, 26, 20 }, { { TEXT("Maps/Corn/Plants/Apple_##_LOD0"), 2, .8f, 1.f, 10 }, { 770, 390 }, { 54, 60 }, 44, 46, 0 }, { { TEXT("Maps/Corn/Plants/Sunflower_##_LOD0"), 3, 1.1f, 1.5f, 5 }, { 1340, 500 }, { 34, 90 }, 14, 20, 90, true } };
+		T.Finds = { { { CORN("Cow") }, 1.15f, 9, 4, EWhere::Meadow }, { { CORN("Drum_hay_bale") }, 1.9f, 12, 3, EWhere::Meadow }, { { CORN("Drum_milk_can") }, 1.5f, 6, 2, EWhere::Rim }, { { CORN("Drum_weathervane") }, 1.2f, 2, 3, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { RED("Rubber_duck") }, .75f, 2, 6, EWhere::Water } };
 		return T;
 	}
-	FTheme CactusCrossing() { FTheme T = Desert(); T.RockA = 0xa04a30; T.RockB = 0xf0a468; return T; }
+	FTheme CactusCrossing() { FTheme T = Desert(); T.RockA = 0xa04a30; T.RockB = 0xf0a468; T.Marks = { { { RED("Red_butte_1") }, { -80, 60 }, 20, .42f, 300, 20, EWhere::Water }, { { RED("Red_butte_0") }, { 700, -60 }, 70, .34f, 250, 20, EWhere::Water }, { { RED("Red_butte_1") }, { 1560, 150 }, 130, .5f, 300, 22, EWhere::Water }, { { RED("Red_butte_2") }, { 1600, 760 }, 0, .2f, 200, 12, EWhere::Water },
+			{ { RED("The_Drip") }, { 1345, 330 }, 200, .5f, 30, 5 }, { { RED("Red_rock_balanced_1") }, { 500, 405 }, 0, .9f, 40, 4 }, { { RED("Red_rock_balanced_0") }, { 830, 395 }, 40, .8f, 40, 4 }, { { RED("Bathtub") }, { 1010, 690 }, 30, 1.7f, 5, 4 } };
+		T.Gates = { { { RED("Water_mine_portal") }, 0, .235f, .62f, 150 } };
+		T.Finds.Add({ { RED("Mining_house_1_tall") }, .5f, 1, 8, EWhere::Meadow });
+		return T; }
 	FTheme FlipFlop()
 	{
 		FTheme T = Coast(); T.Mood = PinkMorning;
@@ -128,16 +140,32 @@ namespace TideGround
 		T.Dune = { { TEXT("Maps/Airport/Plants/Meadow_##_LOD0"), 3, 1.f, 1.6f, 4 } };
 		T.Cover = { { TEXT("Maps/Airport/Plants/Meadow_##_LOD0"), 3, .7f, 1.3f, 4 } };
 		T.Flowers = { { TEXT("Maps/Airport/Plants/Tulip_##_LOD0"), 6, 1.2f, 1.9f, 3 } };
+		T.Homes = { { { AIR("Hangar_0_float") }, .42f, 10, 9, 180 }, { { AIR("Fuel_tanks_float") }, .42f, 10, 9, 0 }, { { AIR("Hangar_1_float") }, .42f, 10, 9, 180 }, { { AIR("Radar_float") }, .5f, 10, 5, 150 }, { { AIR("Water_kiosk_float") }, 1.1f, 10, 5, 180 } };
+		T.Marks = { { { AIR("Control_tower"), AIR("Tower_foot_float"), AIR("Tower_top_float") }, { 740, 265 }, 0, .55f, 220, 6 }, { { AIR("Whole_plane_0_float") }, { 740, 60 }, 75, .62f, 60, 12, EWhere::Water }, { { AIR("Whole_plane_1_float") }, { 1560, 420 }, 20, .62f, 120, 14, EWhere::Water }, { { AIR("Whole_plane_2_float") }, { -90, 470 }, 200, .62f, 120, 14, EWhere::Water }, { { AIR("Test_engine") }, { 1100, 480 }, 0, .6f, 20, 5 }, { { AIR("Baggage_train_float") }, { 420, 420 }, 110, 1.1f, 5, 6 } };
+		T.Finds = { { { AIR("Windsock_float") }, .7f, 5, 4, EWhere::Rim }, { { AIR("Trolley_float") }, 1.6f, 9, 2.4f, EWhere::Meadow }, { { AIR("Bags_#_float") }, 1.f, 8, 2.4f, EWhere::Sand }, { { AIR("Cone_float") }, 1.5f, 14, 1.6f, EWhere::Rim }, { { AIR("Baggage_train_float") }, .9f, 2, 7, EWhere::Meadow }, { { SHIP("Drum_Lounger_b") }, 1.2f, 7, 2.4f, EWhere::Sand }, { { AIR("Seat_row_float") }, 1.1f, 4, 3, EWhere::Sand, true }, { { RED("Drum_buoy_#") }, 1.2f, 4, 4, EWhere::Water } };
+		T.Stakes = AIR("Runway_lamp_float"); T.StakeSize = 2.2f;
 		return T;
 	}
-	FTheme TwinPiers() { FTheme T = Coast(); T.Mood = SeaMorning; T.LawnA = 0x5aa34a; T.LawnB = 0xb2d066; T.Shade = 0x2f8060; T.RockA = 0x7c7468; T.RockB = 0xd0c0a0; return T; }
-	FTheme LowTide() { FTheme T = Dusk(); T.RockA = 0x6a4a58; T.RockB = 0xd09a88; return T; }
-	FTheme SlipperySlope() { FTheme T = Snow(); T.RockA = 0x5f6f8a; T.RockB = 0xb4c6de; return T; }
+	FTheme TwinPiers() { FTheme T = Coast(); T.Mood = SeaMorning; T.LawnA = 0x5aa34a; T.LawnB = 0xb2d066; T.Shade = 0x2f8060; T.RockA = 0x7c7468; T.RockB = 0xd0c0a0; T.Homes = { { { TEXT("Map/Sunbreak_Light") }, .8f, 10, 5, 0 }, { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { TEXT("Map/Town_house_1") }, .8f, -604, 7, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 }, { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 } };
+		T.Marks = { { { RED("Sand_ferry") }, { 250, 545 }, 90, 1.f, 130, 16, EWhere::Water }, { { RED("Submarine_Optimist") }, { 40, 545 }, 70, .7f, 250, 12, EWhere::Water }, { { RED("Fishing_boat_Hope") }, { 430, 560 }, 100, 1.1f, 70, 7, EWhere::Water }, { { RED("Fishing_boat_Hope") }, { 330, 1010 }, 60, 1.f, 70, 7, EWhere::Water }, { { RED("Express_ferry") }, { 1500, 900 }, 160, .9f, 150, 12, EWhere::Water }, { { RED("Regatta_stand") }, { 720, 545 }, 180, .8f, 200, 6 }, { { SHIP("Lifeboat_on_cranes") }, { 1345, 640 }, 90, .8f, 10, 5 } };
+		T.Gates = { { { RED("Harbour_gate") }, 0, .13f, 1.15f, 140 }, { { RED("Harbour_gate") }, 1, .13f, 1.15f, 140 }, { { RED("Harbour_lock") }, 0, .97f, .5f, 200 } };
+		T.Finds.Add({ { RED("Harbour_flag") }, 1.f, 8, 2, EWhere::Rim }); T.Finds.Add({ { RED("Regatta_boat_5") }, 1.3f, 7, 5, EWhere::Water }); T.Finds.Add({ { RED("Drum_beach_hut_#") }, 1.4f, 6, 3.4f, EWhere::Sand, true }); T.Finds.Add({ { RED("Rain_barrels") }, 1.1f, 5, 3, EWhere::Meadow });
+		return T; }
+	FTheme LowTide() { FTheme T = Dusk(); T.RockA = 0x6a4a58; T.RockB = 0xd09a88; T.Marks = { { { SHIP("Wreck_2") }, { 90, 545 }, 250, .2f, 700, 12, EWhere::Water }, { { RED("Whale_skeleton") }, { 760, 1075 }, 80, .6f, 0, 14, EWhere::Water }, { { DAM("Stranded_barge") }, { 1520, 560 }, 30, .6f, 120, 14, EWhere::Water }, { { RED("Lifeguard_chair") }, { 905, 545 }, 180, 1.3f, 10, 3 } };
+		T.Finds.Add({ { DAM("Drum_lost_piano") }, 1.5f, 1, 4, EWhere::Sand, true }); T.Finds.Add({ { DAM("Drum_lost_chest") }, 1.5f, 3, 3, EWhere::Sand, true }); T.Finds.Add({ { DAM("Drum_lost_boot") }, 1.6f, 3, 2.4f, EWhere::Sand }); T.Finds.Add({ { DAM("Drum_lost_bicycle") }, 1.4f, 2, 3, EWhere::Sand }); T.Finds.Add({ { DAM("Drum_lost_clock") }, 1.5f, 1, 3, EWhere::Sand, true }); T.Finds.Add({ { DAM("Drum_lost_tv") }, 1.4f, 2, 3, EWhere::Sand, true });
+		return T; }
+	FTheme SlipperySlope() { FTheme T = Snow(); T.RockA = 0x5f6f8a; T.RockB = 0xb4c6de; T.Marks = { { { SKI("Snowman_body"), SKI("Snowman_head_float"), SKI("Snowman_things") }, { 565, 325 }, 180, .3f, 40, 6 }, { { SKI("Hotel_front"), SKI("Hotel_front_lamps") }, { 930, 75 }, 180, .5f, 100, 14 }, { { SKI("Gondola_pylon") }, { 1160, 470 }, 30, .5f, 60, 4 }, { { SKI("Gondola_pylon") }, { 1090, 640 }, 30, .5f, 60, 4 }, { { SKI("Judges_tower"), SKI("Judges_tower_lamps") }, { 1345, 720 }, 200, .5f, 200, 5 }, { { SKI("Snow_gun") }, { 450, 610 }, 200, .32f, 10, 5 }, { { MOON("Ski_jumper") }, { 180, 480 }, 0, .8f, 10, 4 } };
+		T.Gates = { { { SKI("Race_start_gate"), SKI("Race_start_lamps") }, 0, .70f, .7f, 60 } };
+		T.Finds.Add({ { SKI("Slope_flag_001") }, 1.4f, 14, 1.4f, EWhere::Rim }); T.Finds.Add({ { SKI("Door_mat") }, 1.f, 2, 2, EWhere::Rim }); T.Finds.Add({ { SKI("Sledge") }, 1.6f, 6, 3, EWhere::Meadow }); T.Finds.Add({ { SKI("Skis_in_the_snow") }, 1.3f, 8, 2.5f, EWhere::Meadow });
+		return T; }
 	FTheme Sandcastle()
 	{
 		FTheme T = Lagoon(); T.Mood = Milk;
 		T.LawnA = 0xf2c48c; T.LawnB = 0xffe6b8; T.Shade = 0xe8a878; T.TrailA = 0xd98a62; T.TrailB = 0xf2b486; T.MudA = 0xa8583c; T.MudB = 0xd08a60; T.RockA = 0xd98f5c; T.RockB = 0xffd9a0;
 		T.Cover = { { TEXT("Plants/Dune_##_LOD0"), 14, 1.f, 1.6f, 6 }, { TEXT("Plants/Oats_##_LOD0"), 4, 1.f, 1.6f, 6 } }; T.Blades = 700; T.LawnAlpha = 1;
+		T.Homes = { { { RED("Drum_beach_hut_0") }, 1.9f, 10, 4, 0 }, { { RED("Sandcastle") }, 1.5f, 40, 9, 180 }, { { RED("Drum_beach_hut_1") }, 1.9f, 10, 4, 0 }, { { RED("Sandcastle") }, 1.2f, 40, 8, 200 }, { { RED("Drum_beach_hut_2") }, 1.9f, 10, 4, 0 } };
+		T.Marks = { { { RED("Sandcastle") }, { 965, 560 }, 180, .95f, 60, 6 }, { { RED("Sandcastle") }, { 700, 478 }, 180, .6f, 30, 4 }, { { RED("Sandcastle") }, { 1520, 700 }, 150, 2.1f, 90, 18, EWhere::Water }, { { RED("Drum_bucket_0") }, { 160, 190 }, 0, 5.f, 30, 4 }, { { RED("Drum_bucket_2") }, { 560, 310 }, 0, 3.5f, 30, 3 }, { { RED("Drum_bucket_1") }, { 1370, 830 }, 0, 4.f, 30, 4 }, { { RED("Rubber_duck") }, { 590, 645 }, 40, 1.1f, 20, 3, EWhere::Water }, { { RED("Rubber_duck") }, { 1030, 462 }, 200, 1.1f, 20, 3, EWhere::Water } };
+		T.Finds.Add({ { RED("Sandcastle") }, .4f, 7, 4, EWhere::Sand, true }); T.Finds.Add({ { RED("Drum_bucket_#") }, 2.f, 10, 2.4f, EWhere::Meadow }); T.Finds.Add({ { RED("Sandcastle") }, .3f, 6, 3.4f, EWhere::Meadow, true });
 		return T;
 	}
 	FTheme RushHour()
@@ -149,6 +177,8 @@ namespace TideGround
 		T.Dune = { { TEXT("Maps/Dam/Plants/Reed_##_LOD0"), 3, .9f, 1.5f, 6 } };
 		T.Cover = { { TEXT("Maps/Dam/Plants/Tuft_##_LOD0"), 3, .8f, 1.4f, 4 }, { TEXT("Maps/Dam/Plants/Fern_##_LOD0"), 3, .7f, 1.1f, 4 } };
 		T.Flowers = {}; T.Groves = 34;
+		T.Homes = { { { DAM("Lake_house_0") }, .7f, 10, 7, 180 }, { { DAM("Guard_house") }, .8f, 10, 5, 180 }, { { DAM("Lake_house_1") }, .7f, 10, 7, 180 }, { { DAM("Gift_Shop") }, .6f, 10, 7, 180 }, { { DAM("Lake_house_2") }, .7f, 10, 7, 180 } };
+		T.Finds = { { { DAM("Drum_lost_fridge") }, 1.4f, 2, 3, EWhere::Sand, true }, { { DAM("Drum_lost_duck") }, 1.6f, 3, 3, EWhere::Water }, { { DAM("Drum_sign_slow_down") }, 1.3f, 3, 3, EWhere::Rim, true }, { { DAM("Drum_sign_dam_ahead") }, 1.3f, 2, 3, EWhere::Rim, true }, { { DAM("Drum_lost_cone") }, 1.6f, 10, 1.6f, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { DAM("Drum_lost_umbrella") }, 1.4f, 3, 3, EWhere::Sand } };
 		return T;
 	}
 	FTheme ShortCut()
@@ -159,13 +189,32 @@ namespace TideGround
 		T.Rocks = { { MOON("Popcorn_1_shingle"), 1, 4.f, 9.f, 10 }, { MOON("Cheese_crumbs_1_shingle"), 1, 3.f, 7.f, 10 } };
 		T.Stacks = { { MOON("Cheese_peak_1"), 1, .3f, .5f, 0 }, { MOON("Cheese_peak_2"), 1, .3f, .5f, 0 } };
 		T.Homes = {}; T.Finds = {};
+		T.Marks = { { { MOON("Swan_rocket") }, { 1255, 560 }, 0, .7f, 20, 8 }, { { MOON("Cheese_peak_1") }, { 620, 60 }, 0, .36f, 200, 12 }, { { MOON("Cheese_peak_3") }, { 1120, 130 }, 40, .3f, 200, 10, EWhere::Water }, { { MOON("Cheese_grater") }, { 850, 140 }, 180, .34f, 300, 7 }, { { MOON("Cheese_knife") }, { 420, 250 }, 30, .3f, 500, 4 }, { { MOON("Milk_carton") }, { 1480, 420 }, 200, .36f, 300, 10, EWhere::Water }, { { MOON("Popcorn_bucket") }, { 960, 840 }, 180, .42f, 20, 6 }, { { MOON("Ski_jumper") }, { 215, 400 }, 200, .8f, 10, 4 }, { { MOON("Deck_chair_parasol") }, { 780, 500 }, 180, 1.4f, 5, 4 }, { { MOON("Cheese_peak_2") }, { 120, 960 }, 0, .3f, 250, 10, EWhere::Water }, { { MOON("Parking_meter_stake") }, { 1230, 800 }, 180, 1.8f, 10, 2 } };
+		T.Finds = { { { MOON("Moon_car") }, 1.1f, 2, 5, EWhere::Meadow }, { { MOON("Cheese_crumbs_2_shingle") }, 4.f, 24, 2, EWhere::Meadow }, { { MOON("Popcorn_2_shingle") }, 5.f, 30, 2, EWhere::Sand }, { { MOON("Popcorn_1_shingle") }, 5.f, 22, 2, EWhere::Meadow }, { { MOON("Mouse_with_a_shovel_star") }, 2.f, 5, 2.4f, EWhere::Meadow }, { { MOON("Beach_towel_and_parasol") }, 1.2f, 6, 4, EWhere::Sand }, { { MOON("Stiff_flag") }, 1.2f, 4, 3, EWhere::Rim, true } };
 		return T;
 	}
-	FTheme FourWinds() { FTheme T = Canyon(); T.Mood = Storm; T.RockA = 0x8a3a2c; T.RockB = 0xe88a58; return T; }
+	FTheme FourWinds() { FTheme T = Canyon(); T.Mood = Storm; T.RockA = 0x8a3a2c; T.RockB = 0xe88a58; T.Homes = { { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, 20 }, { { RED("Mining_house_0") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, 60 }, { { RED("Mining_house_2") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, -20 } };
+		T.Marks = { { { TEXT("Map/Wind_pump") }, { 180, 180 }, 30, 1.2f, 10, 5 }, { { TEXT("Map/Wind_pump") }, { 1300, 660 }, -30, 1.1f, 10, 5 }, { { TEXT("Map/Wind_pump") }, { 600, 860 }, 10, 1.f, 10, 5 }, { { RED("Red_butte_1") }, { 1560, 60 }, 0, .5f, 300, 22, EWhere::Water }, { { RED("Red_butte_0") }, { -120, 560 }, 90, .36f, 250, 20, EWhere::Water }, { { RED("Red_butte_2") }, { 760, -70 }, 40, .24f, 250, 20, EWhere::Water }, { { RED("Red_rock_balanced_2") }, { 905, 365 }, 0, 1.f, 30, 4 } };
+		T.Gates = { { { RED("Rock_arch_42") }, 0, .62f, .36f, -720 }, { { RED("Water_mine_portal") }, 1, .4f, .6f, 150 } };
+		T.Finds.Add({ { AIR("Windsock_float") }, .8f, 8, 4, EWhere::Rim });
+		return T; }
+
+	FTheme KingsStage()
+	{
+		FTheme T = Coast(); T.Mood = Gala;
+		T.LawnA = 0x6a4fb0; T.LawnB = 0xb07ad8; T.Shade = 0x443a92; T.TrailA = 0xc2402f; T.TrailB = 0xe06a44; T.MudA = 0xe0a83a; T.MudB = 0xf6d070; T.SandA = 0xf2c49a; T.SandB = 0xffdfba; T.RockA = 0x4a3a7c; T.RockB = 0xa884d0;
+		T.Trees = { { TEXT("Plants/Palm_##_LOD0"), 5, .9f, 1.25f, 12 }, { TEXT("Maps/Airport/Plants/Blossom_##_LOD0"), 3, .8f, 1.1f, 10 } };
+		T.Bushes = { { TEXT("Maps/Airport/Plants/Azalea_##_LOD0"), 3, .9f, 1.5f, 8 }, { TEXT("Plants/Heliconia_##_LOD0"), 6, 1.1f, 1.9f, 10 } };
+		T.Flowers = { { TEXT("Maps/Airport/Plants/Tulip_##_LOD0"), 6, 1.3f, 2.f, 3 } };
+		T.Homes = {};
+		T.Marks = { { { MOON("Goldfish_throne") }, { 740, 205 }, 180, 1.f, 30, 7 } };
+		T.Gates = { { { CORN("Gate_County_Fair") }, 0, .2f, .55f, 60 }, { { CORN("Gate_County_Fair") }, 1, .2f, .55f, 60 }, { { CORN("Gate_County_Fair") }, 2, .07f, .55f, 60 } };
+		return T;
+	}
 
 	const FTheme& Theme(int32 Map)
 	{
-		static const FTheme All[] = { Coast(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds() };
+		static const FTheme All[] = { Coast(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds(), KingsStage() };
 		static_assert(UE_ARRAY_COUNT(All) == Tide::Maps);
 		return All[FMath::Clamp(Map, 0, Tide::Maps - 1)];
 	}

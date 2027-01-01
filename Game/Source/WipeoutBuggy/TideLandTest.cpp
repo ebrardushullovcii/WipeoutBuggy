@@ -1,6 +1,6 @@
 // -TideLand=0: shows one island of Tower Defense by itself and takes pictures of it.
 //
-//   <any map> -game -TideLand=<island, or several as 0+3+7> [-TideShots=play+low+close] [-TideWait=90] [-TideTag=name]
+//   <any map> -game -TideLand=<island, or several as 0+3+7> [-TideShots=play+low+close] [-TideWait=90] [-TideTag=name] [-TideHour=0..1]
 //
 //   <any map> -game -TideModels=<Maps/Corn/Meshes/Cow+Map/Tuff_00+...> [-TideWait=40] [-TideTag=name]   the models side by side, 24 to a picture, and how big they are in the log
 //
@@ -11,6 +11,8 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/LightComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/Light.h"
@@ -53,6 +55,19 @@ namespace TideLandTestLocal
 	static TWeakObjectPtr<ATideLand> Land;
 	static int32 Waited = 0, Wait = 90, Island = 0;
 	static FString Tag;
+
+	/** The sun as in the game, from noon to the last wave. */
+	static float Hour = 0.f;
+	static void Sun(UWorld* World)
+	{
+		if (Hour > 0.f) Land->Evening(Hour, true);
+		for (TActorIterator<ALight> It(World); It; ++It) if (It->GetClass()->GetName().Contains(TEXT("Directional")))
+		{
+			It->SetActorRotation(FRotator(-42.f + Hour * 31.f, It->GetActorRotation().Yaw + Hour * 38.f, 0));
+			It->GetLightComponent()->SetIntensity(It->GetLightComponent()->Intensity * 1.25f);
+		}
+		for (TActorIterator<ASkyLight> It(World); It; ++It) It->GetLightComponent()->SetIntensity(It->GetLightComponent()->Intensity * .7f);
+	}
 
 	/** Takes away the map that was loaded, but not its light. */
 	static void Empty(UWorld* World)
@@ -107,7 +122,7 @@ namespace TideLandTestLocal
 		{
 			if (++Waited < 10) return;
 			Island = Isles[0]; Isles.RemoveAt(0); Todo = All;
-			if (Island >= 0) { Empty(World); Land = World->SpawnActor<ATideLand>(); Land->Show(Island); }
+			if (Island >= 0) { Empty(World); Land = World->SpawnActor<ATideLand>(); Land->Show(Island); Sun(World); }
 			Cam = World->SpawnActor<ACameraActor>();
 			Cam->GetCameraComponent()->bConstrainAspectRatio = false;
 			Waited = 0;
@@ -119,7 +134,7 @@ namespace TideLandTestLocal
 			if (++Waited < 3) return; // the last picture is still being written
 			if (Isles.IsEmpty() || !Land.IsValid()) { if (Waited > 8) FPlatformMisc::RequestExit(false); return; }
 			Island = Isles[0]; Isles.RemoveAt(0); Todo = All; Waited = 0;
-			Land->Show(Island);
+			Land->Show(Island); Sun(World);
 		}
 		const FView& V = Views[Todo[0]];
 		const FRotator Turn(V.Pitch, V.Yaw, 0);
@@ -137,7 +152,7 @@ namespace TideLandTestLocal
 		const bool bModels = FParse::Value(FCommandLine::Get(), TEXT("TideModels="), Which);
 		if (bModels) { Which.ParseIntoArray(Models, TEXT("+")); Which = TEXT("0"); }
 		if (!bModels && !FParse::Value(FCommandLine::Get(), TEXT("TideLand="), Which)) return;
-		FParse::Value(FCommandLine::Get(), TEXT("TideShots="), Names); FParse::Value(FCommandLine::Get(), TEXT("TideWait="), Wait); FParse::Value(FCommandLine::Get(), TEXT("TideTag="), Tag);
+		FParse::Value(FCommandLine::Get(), TEXT("TideShots="), Names); FParse::Value(FCommandLine::Get(), TEXT("TideWait="), Wait); FParse::Value(FCommandLine::Get(), TEXT("TideTag="), Tag); FParse::Value(FCommandLine::Get(), TEXT("TideHour="), Hour);
 		TArray<FString> Parts; Which.ParseIntoArray(Parts, TEXT("+"));
 		for (const FString& P : Parts) Isles.Add(FCString::Atoi(*P));
 		if (Isles.IsEmpty()) return;

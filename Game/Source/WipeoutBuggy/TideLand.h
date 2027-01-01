@@ -28,6 +28,8 @@ public:
 	/** How late it is, from 0 at noon to 1 when the sun nearly touches the sea. The sky's own light follows with bLast, because that takes a moment. */
 	void Evening(float Late, bool bLast);
 	void Clear();
+	/** Colours the whole picture on top of the time of day, for a sandstorm or a show. White takes it back. */
+	void Tinge(FLinearColor By);
 	/** Height of the ground in cm at a place on the board. */
 	float Height(FVector2D Board) const;
 	/** Height at which something stands there. On a steep bank that's its upper edge, and MakeRoom puts stone below it. */
@@ -64,6 +66,8 @@ private:
 	void Settle();
 	void Light(bool bSky = true);
 	float Hour = 0.f;
+	FLinearColor Tint = FLinearColor::White, Gained = FLinearColor::White;
+	UPROPERTY() TObjectPtr<class ATideIslandShow> Events;
 	void BuildGround();
 	void BuildBridges();
 	void Landmarks();
@@ -87,6 +91,8 @@ private:
 	TArray<float> High, Decks;
 	TArray<TPair<FVector2D, float>> Taken;
 	TMap<FString, TArray<FTransform>> Waiting;
+	/** Meshes that make room for towers. */
+	TSet<FString> Soft;
 	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; };
 	TArray<FLow> Lows;
 	/** Where towers stand, so that nothing grows through them when the island is built again. */

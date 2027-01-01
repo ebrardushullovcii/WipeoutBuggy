@@ -7,7 +7,8 @@ namespace TideGround
 {
 	/** Something that can stand on an island. In a name, # is the number of the variant and ## the same with two digits. Sink is in cm at size 1. */
 	struct FKind { const TCHAR* Name; int32 Count; float Low, High, Sink; };
-	enum class EWhere : uint8 { Sand, Water, Rim };
+	/** Meadow is open grass, where towers may stand: what lies there makes room for them. */
+	enum class EWhere : uint8 { Sand, Water, Rim, Meadow };
 	/** Things people left lying around: how many, how much room each needs in metres, whether it turns its face to the player. */
 	struct FFind { TArray<const TCHAR*> Parts; float Size; int32 Many; float Room; EWhere Where; bool bFace = false; float Sink = 0.f; };
 	struct FHome { TArray<const TCHAR*> Parts; float Size, Sink, Room, Yaw; };
@@ -17,7 +18,9 @@ namespace TideGround
 	struct FMark { TArray<const TCHAR*> Parts; FVector2D At; float Yaw = 0.f, Size = 1.f, Sink = 0.f, Room = 5.f; EWhere On = EWhere::Sand; };
 	/** Plants in rows: the middle, half of its length and width in board units, how far apart in a row and from row to row, and how it's turned. */
 	struct FPatch { FKind What; FVector2D At, Half; float Step, Row, Turn = 0.f; bool bFace = false; };
-	struct FPlanks { const TCHAR* Planks = TEXT("Materials/MI_Salted_cedar"); const TCHAR* Posts = TEXT("Materials/MI_Salted_cedar"); };
+	/** Something that spans a road: which road, how far along from 0 to 1. Its thin side faces the way people walk. Sink is in cm. */
+	struct FGate { TArray<const TCHAR*> Parts; int32 Road; float Share, Size = 1.f, Sink = 0.f, Turn = 0.f; };
+	struct FPlanks { uint32 Wood = 0xa86a3c, Pale = 0xd09a5c, Posts = 0x6e4028; };
 	struct FTheme
 	{
 		const TCHAR* Ground;
@@ -30,8 +33,14 @@ namespace TideGround
 		TArray<FFind> Finds;
 		/** What the island is known by. */
 		TArray<FMark> Marks;
+		TArray<FGate> Gates;
 		TArray<FPatch> Fields;
+		/** What stands on the outside of bends. */
+		const TCHAR* Stakes = TEXT("Map/Course_stake");
+		float StakeSize = 1.9f;
 		FPlanks Bridge;
+		/** What the whole picture is multiplied with, for a mood of its own. */
+		FLinearColor Gain = FLinearColor::White;
 		/** The cliffs, in layers of these two. */
 		uint32 RockA = 0x9a6a48, RockB = 0xe2b27c;
 		int32 Groves = 20, Blades = 2300, Drifts = 26;
