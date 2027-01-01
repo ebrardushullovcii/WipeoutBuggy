@@ -133,12 +133,12 @@ void FTripJourney::Step(ARoadTrip& Trip, float Dt)
 
 void FTripJourney::Open(ARoadTrip& Trip)
 {
-	const int32 Here = Lands.Num() ? Lands.Last() : Trip.Land->MainLand(), Turn = Lands.Num();
+	const int32 Here = Lands.Num() ? Lands.Last() : Trip.Land->MainLand();
 	const bool bAgain = Exits.Num() > 0;
 	if (!bAgain)
 	{
 		TArray<int32> Can, Old;
-		const bool bLast = !Trip.bWonTrip && Turn == TripSettings::BossGoal - 1;
+		const bool bLast = !Trip.bWonTrip && Trip.BossCount == TripSettings::BossGoal - 1;
 		if (bLast) Can = { ZoneNamed(Trip, Route.End), ZoneNamed(Trip, Route.End) };
 		else
 		{
@@ -175,7 +175,7 @@ void FTripJourney::Take(ARoadTrip& Trip, int32 Exit)
 	if (!Exits.IsValidIndex(Exit) || IsBetween()) return;
 	Next = Exits[Exit];
 	Close(Trip);
-	Cover = 0.f; Leave = -1.f; bMoved = false;
+	Cover = 0.f; Leave = -1.f; bMoved = false; StretchNow = FMath::Max(Trip.BossCount, Lands.Num());
 	Trip.Noise2D("RoundStart");
 	UGameplayStatics::SetGamePaused(&Trip, true);
 }
@@ -223,6 +223,8 @@ void FTripJourney::Arrive(ARoadTrip& Trip)
 	Trip.Meta.Money.Collect(Trip, Trip.Meta);
 	Trip.LeaveLand(Chests, GoldChests);
 	Trip.Visit(Next.Zone);
+	// Whoever passed by an exit had another stretch in the same land.
+	while (Lands.Num() < Trip.BossCount) Lands.Add(Lands.Last());
 	Lands.Add(Next.Zone);
 	bCrowded = Next.Perk == ETripPerk::Crowded;
 }

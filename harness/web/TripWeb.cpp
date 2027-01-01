@@ -152,6 +152,8 @@ OUT const char* trip_told(const char* Was)
 OUT void trip_press(const char* Name, int Down, float Much) { if (Down) Holds[Name] = Much; else Holds.erase(Name); if (Down && Trip && !Trip->Pages.WantsMouse(*Trip) && FGameSettings::Get().KeyOf(EAct::Reset, false) == FKey(FName(FString(Name)))) Trip->Car()->Recover(); if (APlayerController* C = Hands()) C->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(FName(FString(Name))), Down ? IE_Pressed : IE_Released, Much)); }
 OUT void trip_mouse(float X, float Y) { if (Trip) Trip->Pages.MouseMoved(*Trip, FVector2f(X, Y)); }
 OUT void trip_own_keys(int On) { bOwnKeys = On; }
+/** The next trip begins at the game's own start page. */
+OUT void trip_front() { FTripPages::bFirst = true; }
 /** Bits: 1 something can be clicked, 2 the garage is open. Then what the game wants after the end: 4 another trip, 8 the title. */
 OUT int trip_state() { return (Trip && Trip->Pages.WantsMouse(*Trip) ? 1 : 0) + (Trip && Trip->Pages.IsOpen() ? 2 : 0) + (Trip || FStage::Wanted.IsNone() ? 0 : FStage::Wanted.ToString().Contains(TEXT("Blank")) ? 4 : 8); }
 
@@ -160,7 +162,7 @@ OUT int trip_key(const char* Name) { return Trip && Trip->Press(FKey(FName(FStri
 OUT void trip_do(int What, int Which)
 {
 	if (!Trip) return;
-	if (What == 0) Trip->GiveLevel(); else if (What == 1) Trip->CrossRoad(); else if (What == 2) Trip->SendPrize(); else if (What == 3) Trip->SkipToBoss(); else if (What == 4) Trip->Visit(Which); else if (What == 5) Trip->Foes.GoEndless(*Trip); else if (What == 6) Trip->Foes.SendElite(*Trip); else if (What == 7) { const auto All = FTripFoes::Events(); if (All.Num()) Trip->Foes.Event(*Trip, All[FMath::RandRange(0, All.Num() - 1)]); } else if (What == 8) FTripBook::Get().Pay(Which); else if (What == 9) Trip->bWonTrip = Trip->bAtFinish = true;
+	if (What == 0) Trip->GiveLevel(); else if (What == 1) Trip->CrossRoad(); else if (What == 2) Trip->SendPrize(); else if (What == 3) Trip->SkipToBoss(); else if (What == 4) Trip->Visit(Which); else if (What == 5) Trip->Foes.GoEndless(*Trip); else if (What == 6) Trip->Foes.SendElite(*Trip); else if (What == 7) { const auto All = FTripFoes::Events(); if (All.Num()) Trip->Foes.Event(*Trip, All[FMath::RandRange(0, All.Num() - 1)]); } else if (What == 8) FTripBook::Get().Pay(Which); else if (What == 9) Trip->bWonTrip = Trip->bAtFinish = true; else if (What == 10) Trip->Journey.Open(*Trip); else if (What == 11) Trip->Journey.Take(*Trip, Which);
 }
 /** One boss of data/trip_bosses.csv, or one of the events, by name. */
 OUT void trip_send(const char* Name) { if (!Trip) return; const FName What{ FString(Name) }; for (const FTripBossInfo& B : Trip->Foes.Bosses) if (B.Name == What) { Trip->CallBoss(What); return; } Trip->Foes.Event(*Trip, What); }

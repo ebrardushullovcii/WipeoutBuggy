@@ -49,11 +49,11 @@ struct FTripExit
 
 /**
  * The way through a trip: which stretch it is, the two exits after every boss, and the moment in which one land becomes the next.
- * ARoadTrip holds one as Way. The next land is always the player's choice: whoever drives through neither exit stays, and the exits close when the next boss comes.
+ * ARoadTrip holds one as Journey. The next land is always the player's choice: whoever drives through neither exit stays, and the exits close when the next boss comes.
  */
 struct FTripJourney
 {
-	// ---- F1, page "Road Trip"
+	// ---- F1, page "Road Trip route"
 	static inline bool bExits = true;
 	/** Seconds from a beaten boss to the exits, metres from the car to them and to each side, and how wide each is. */
 	static inline float OpensAfter = 4.f, Ahead = 105.f, Aside = 26.f, Wide = 11.f;
@@ -77,7 +77,7 @@ struct FTripJourney
 	float Age() const { return FMath::Max(Cover, 0.f); }
 	const FTripExit& Going() const { return Next; }
 	/** The stretch that is running or about to begin, from 0. */
-	int32 Stretch() const { return bMoved || Cover < 0.f ? Lands.Num() - 1 : Lands.Num(); }
+	int32 Stretch() const { return StretchNow; }
 	static FString PerkTitle(ETripPerk Perk);
 	static const TCHAR* PerkIcon(ETripPerk Perk);
 	/** For this stretch and this level. */
@@ -100,7 +100,7 @@ private:
 	void Arrive(ARoadTrip& Trip);
 	void Reward(ARoadTrip& Trip);
 	float OpenIn = -1.f, Cover = -1.f, Leave = -1.f, NextRing = 0.f;
-	int32 BossesWas = 0, Chests = 0, GoldChests = 0;
+	int32 StretchNow = 0, BossesWas = 0, Chests = 0, GoldChests = 0;
 	bool bMoved = false;
 	FTripExit Next;
 };
