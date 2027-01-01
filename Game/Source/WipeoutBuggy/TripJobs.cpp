@@ -1,10 +1,12 @@
 #include "TripJobs.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "EndlessLand.h"
 #include "FxField.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include "TripSettings.h"
 #include "TripTables.h"
 
 namespace
@@ -81,7 +83,7 @@ void FTripJobs::Start(ARoadTrip& Trip)
 	if (!J) return;
 	bOffered = false; bRunning = true; bInside = false;
 	Did = Since = NextRing = 0.f; Need = J->Need; Full = J->Seconds;
-	HealthWas = Trip.Health; RammedWas = Trip.News.Rammed;
+	HealthWas = Trip.Health; RammedWas = Trip.Weapons->Hits.FindRef("Ram");
 	const FVector Car = Trip.Buggy->GetActorLocation();
 	const FVector2f At(Car.X, Car.Y);
 	const float Yaw = FMath::DegreesToRadians(float(Trip.Buggy->GetActorRotation().Yaw));
@@ -184,7 +186,15 @@ void FTripJobs::Step(ARoadTrip& Trip, float Dt)
 	case ETripTask::Rings:
 		if (There(Places[0], Touch + 1.f)) { Trip.Effects->Ring(Places[0], 1100.f, TaskLight, .4f); Places.RemoveAt(0); Did += 1.f; Left = FMath::Min(Left + 5.5f * Time, Full * 1.4f); Trip.Buggy->AddBoost(.12f); Trip.Noise2D("Trick"); }
 		break;
-	case ETripTask::Ram: Did = float(Trip.News.Rammed - RammedWas); break;
+	case ETripTask::Ram:
+		// Somebody has to stand there: ten of them like pins, right where the car is going.
+		if ((NextRing -= Dt) <= 0.f)
+		{
+			NextRing = 6.f;
+			if (Trip.Surfers->Alive() + 10 <= TripSettings::Limit)
+				for (int32 Row = 0; Row < 4; ++Row) for (int32 i = 0; i <= Row; ++i) Trip.Send("Surfer", Trip.Ahead(42.f + Row * 1.9f, (i - Row * .5f) * 2.2f));
+		}
+		Did = float(Trip.Weapons->Hits.FindRef("Ram") - RammedWas); break; // later in a trip few go down from one hit, so a hit counts
 	case ETripTask::Clean:
 		if (Trip.Health < HealthWas - .5f) { Finish(Trip, false); return; }
 		HealthWas = Trip.Health;
