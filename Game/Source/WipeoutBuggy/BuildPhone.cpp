@@ -259,7 +259,6 @@ void SRoundScreens::PayerSwitch(const FPainter& P, FVector2f At, FVector2f Size)
 	{
 		const bool bIs = bMine == (i == 1);
 		const FVector2f A = At + FVector2f(4.f + i * (Half + 6.f), 3.f), Box(Half, Size.Y - 6.f);
-
 		P.Outlined(A, Box, bIs ? Mustard : NavyLight, 11, 3);
 		OneLine(P, TEXT("All auto-upgrades:"), A + FVector2f(Box.X * .5f, 7.f), Box.X - 16.f, EFont::Bold, 25, bIs ? Ink : Hex(0xC9D2D6), EAlign::Center);
 		OneLine(P, i ? TEXT("May use my XP too") : TEXT("Tower's own XP only"), A + FVector2f(Box.X * .5f, Box.Y - 46.f), Box.X - 16.f, EFont::Black, 30, bIs ? Ink : Cream, EAlign::Center);
