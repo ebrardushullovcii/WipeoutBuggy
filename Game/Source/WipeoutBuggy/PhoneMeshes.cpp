@@ -8,10 +8,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
-#include "Misc/PackageName.h"
 #include "Misc/Parse.h"
-#include "MeshDescription.h"
-#include "PhoneCrowd.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
@@ -43,6 +40,7 @@ namespace PhoneMeshes
 	constexpr bool bProtectMeasuredDetail = true; // Keep full detail on meshes with small disconnected islands (letters, numbers, faces)
 	constexpr bool bUsePixelErrorFallback = true; // Pixel-bounded RelativeError (0.5 cm close / 4.0 cm far) instead of blind 25% PercentTriangles
 	constexpr bool bKeepTowerPartLod0 = true;     // Keep LOD0 on /Game/Art/Towers/ parts (whose LOD1 was built for 25 m away; TowerSkins still uses LOD1)
+	constexpr bool bLiftSaltRushPier = true;      // Lift visual planks of SaltRushLong/Needle_Pier_boardwalk >= 3 cm above Salt_road_037 (collision untouched)
 
 	constexpr float Share = 0.25f;      // fallback share when bUsePixelErrorFallback is off
 	constexpr float Least = 300.f;      // minimum tris when bUsePixelErrorFallback is off
@@ -392,48 +390,6 @@ namespace PhoneMeshes
 		return true;
 	}
 
-	/**
-	 * The board giant, the surf van and the surfer king only have models of 33,000 to 66,000 triangles, however far away they are. The other bosses have one of 5,000.
-	 * Up close they stay as they are, because everybody looks at them there. From about 30 m they get 15,000 and from about 70 m 5,000.
-	 */
-	static bool AddFarBoss(UStaticMesh* Mesh, const FString& Pkg, const FString& Name)
-	{
-		if (Mesh->GetNumSourceModels() != 2 || !Pkg.StartsWith(TEXT("/Game/Art/Crowd/")) || !Name.EndsWith(TEXT("_0")) || Triangles(Mesh) < 30000) return false;
-		if (FPackageName::DoesPackageExist(Pkg.LeftChop(1) + TEXT("1"))) return false;
-		const FMeshDescription* Near = Mesh->GetMeshDescription(1);
-		if (!Near) { UE_LOG(LogTemp, Warning, TEXT("PhoneMeshes: no second version in %s"), *Name); return false; }
-		FMeshDescription Light = *Near;
-		const int32 Was = Light.Triangles().Num(), Sections = Mesh->GetSectionInfoMap().GetSectionNumber(1);
-		const double Reach = Mesh->GetBounds().SphereRadius;
-		UStaticMesh::FCommitMeshDescriptionParams Quiet;
-		Quiet.bMarkPackageDirty = false;
-		Mesh->bAutoComputeLODScreenSize = false;
-		Mesh->GetSourceModel(0).ScreenSize = FPerPlatformFloat(2.f);
-		Mesh->GetSourceModel(1).ScreenSize = FPerPlatformFloat(1.9f);
-		int32 Is[2] = {};
-		for (int32 k = 0; k < 2; ++k)
-		{
-			const int32 Lod = 2 + k;
-			Is[k] = FPhoneCrowd::Lighten(Light, k ? 5000 : 15000);
-			Mesh->SetNumSourceModels(Lod + 1);
-			FStaticMeshSourceModel& To = Mesh->GetSourceModel(Lod);
-			To.BuildSettings = Mesh->GetSourceModel(1).BuildSettings;
-			To.BuildSettings.bRecomputeNormals = false; // it brings its own
-			To.ReductionSettings.PercentTriangles = 1.f;
-			To.ScreenSize = FPerPlatformFloat(float(2.19 * Reach / (k ? 11000. : 4500.))); // phones change 1.6 times sooner
-			FMeshDescription Copy = Light;
-			Mesh->CreateMeshDescription(Lod, MoveTemp(Copy));
-			Mesh->CommitMeshDescription(Lod, Quiet);
-			for (int32 i = 0; i < Sections; ++i)
-			{
-				Mesh->GetSectionInfoMap().Set(Lod, i, Mesh->GetSectionInfoMap().Get(1, i));
-				Mesh->GetOriginalSectionInfoMap().Set(Lod, i, Mesh->GetOriginalSectionInfoMap().Get(1, i));
-			}
-		}
-		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: boss %s, %d triangles near, %d and %d far away"), *Name, Was, Is[0], Is[1]);
-		return true;
-	}
-
 	static bool LightenNaniteFallback(UStaticMesh* Mesh, const FString& Pkg, const FString& Name, const FMeshMetrics& M, bool bHasDetail)
 	{
 		if (Mesh->GetNumSourceModels() < 1) return false;
@@ -502,12 +458,66 @@ namespace PhoneMeshes
 		return true;
 	}
 
+	/** Lifts the visual planks of SaltRushLong/Needle_Pier_boardwalk softly to >= +3.3 cm above Salt_road_037
+	 *  where the stretched road crown (X=205..245 m) and banked bend (X=245..270 m & X=520..545 m) rose up to 41 cm
+	 *  through the flat plank quads. Visual SourceModel 0 only; collision (Track_solid) is untouched. */
+	static bool LiftSaltRushNeedlePier(UStaticMesh* Mesh, const FString& Pkg)
+	{
+		if (!bLiftSaltRushPier || !Pkg.Equals(TEXT("/Game/Art/Race/Tracks/SaltRushLong/Needle_Pier_boardwalk"), ESearchCase::IgnoreCase)) return false;
+		if (Mesh->GetNumSourceModels() < 1) return false;
+		FMeshDescription* Desc = Mesh->GetMeshDescription(0);
+		if (!Desc) return false;
+
+		auto Smooth = [](float A, float B, float X) -> float
+		{
+			const float U = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
+			return U * U * (3.f - 2.f * U);
+		};
+		auto Bump = [&Smooth](float A, float B, float C, float D, float Peak, float X) -> float
+		{
+			return Peak * Smooth(A, B, X) * (1.f - Smooth(C, D, X));
+		};
+
+		FStaticMeshAttributes Attr(*Desc);
+		auto Where = Attr.GetVertexPositions();
+		int32 Lifted = 0;
+		float MinXm = TNumericLimits<float>::Max(), MaxXm = -TNumericLimits<float>::Max(), MaxLiftCm = 0.f;
+		for (const FVertexID V : Desc->Vertices().GetElementIDs())
+		{
+			FVector3f& P = Where[V];
+			const float Xm = P.X * 0.01f;
+			MinXm = FMath::Min(MinXm, Xm);
+			MaxXm = FMath::Max(MaxXm, Xm);
+			const float LiftCm =
+				Bump(190.f, 223.f, 272.f, 320.f, 36.f, Xm)
+				+ Bump(240.f, 268.f, 272.f, 315.f, 9.f, Xm)
+				+ Bump(472.f, 518.f, 524.f, 568.f, 45.f, Xm)
+				+ 1.5f * (1.f - Smooth(190.f, 210.f, Xm))
+				+ 1.5f * Smooth(565.f, 585.f, Xm);
+			if (LiftCm > 0.001f)
+			{
+				P.Z += LiftCm;
+				MaxLiftCm = FMath::Max(MaxLiftCm, LiftCm);
+				++Lifted;
+			}
+		}
+		if (Lifted == 0) return false;
+
+		UStaticMesh::FCommitMeshDescriptionParams How;
+		How.bMarkPackageDirty = false;
+		How.bUseHashAsGuid = true;
+		Mesh->CommitMeshDescription(0, How);
+		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: lifted SaltRushLong Needle_Pier_boardwalk (%d verts, X=%.1f..%.1f m, max_lift=%.1f cm)"),
+			Lifted, MinXm, MaxXm, MaxLiftCm);
+		return true;
+	}
+
 	static void Tune(UStaticMesh* Mesh, const FString& Pkg, bool bBuild)
 	{
 		const FString Name = Mesh->GetName();
 		UBodySetup* Body = Mesh->GetBodySetup();
 		const bool bComplexSolid = Body && Body->GetCollisionTraceFlag() == CTF_UseComplexAsSimple;
-		bool bRenderChanged = AddFarBoss(Mesh, Pkg, Name);
+		bool bRenderChanged = false;
 
 		const bool bNeedsMeasure = Mesh->IsNaniteEnabled() || (!bComplexSolid && Mesh->GetNumSourceModels() >= 2);
 		const FMeshMetrics Metrics = bNeedsMeasure ? MeasureGeometry(Mesh, Pkg, Name) : FMeshMetrics();
@@ -519,6 +529,7 @@ namespace PhoneMeshes
 			if (bComplexSolid) bRenderChanged |= LightenSolid(Mesh, bHasDetail);
 			else bRenderChanged |= LightenNaniteFallback(Mesh, Pkg, Name, Metrics, bHasDetail);
 		}
+		bRenderChanged |= LiftSaltRushNeedlePier(Mesh, Pkg);
 
 		// 3. Strip LOD0 on multi-LOD non-solid meshes where LOD1 is safe up close:
 		//    - Keeps LOD0 on cars, items, IsProtectedVisualDetail (all lighten_models.py LETTERS/FULL_ONLY props),
