@@ -10,6 +10,7 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "UnrealClient.h"
 
 namespace PhoneLab
 {
@@ -22,8 +23,17 @@ namespace PhoneLab
 		UWorld* World = nullptr;
 		for (const FWorldContext& C : GEngine->GetWorldContexts()) if (C.WorldType == EWorldType::Game && C.World()) World = C.World();
 		for (const FString& Line : Lines)
-			if (const FString Command = Line.TrimStartAndEnd(); !Command.IsEmpty())
+		{
+			FString Name;
+			// "Picture Name": the whole picture with buttons, full size, as Saved/MenuTests/Name.png
+			if (Line.TrimStartAndEnd().Split(TEXT("Picture "), nullptr, &Name) && !Name.IsEmpty())
+			{
+				FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("MenuTests") / Name + TEXT(".png"), true, false);
+				UE_LOG(LogTemp, Display, TEXT("PhoneLab: Picture %s: done"), *Name);
+			}
+			else if (const FString Command = Line.TrimStartAndEnd(); !Command.IsEmpty())
 				UE_LOG(LogTemp, Display, TEXT("PhoneLab: %s: %s"), *Command, GEngine->Exec(World, *Command) ? TEXT("done") : TEXT("UNKNOWN"));
+		}
 		return true;
 	}
 
