@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "RoadTrip.h"
+#include "GameFramework/PlayerController.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 
@@ -275,13 +276,25 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 	if (bPuff) Puffs = Clock + .09;
 	AFxField& Fx = *Trip.Fx();
 	const auto OnGround = [&](const FVector2f& P, float Up = 0.f) { return FVector(P.X, P.Y, Trip.FloorAt(P) + Up); };
+	FVector Look = Trip.Car()->GetActorLocation();
+	const FVector2f Mine = Flat(Look);
+	FRotator Aim;
+	if (const APlayerController* PC = Trip.GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(Look, Aim);
+	const FVector2f Eye = Flat(Look);
 	for (FLive& L : Live)
 	{
 		const FTripShow& S = Lines[L.Line];
 		const FVector2f Side(-L.Way.Y, L.Way.X), Front = L.At + L.Way * L.Gone;
 		const float Half = S.Half * 100.f, Far = S.Long * 100.f, Yaw = YawOf(L.Way);
 		// It grows out of the ground where it starts, and goes back into it at the end.
-		const float Up = Ease(float(Clock - L.Lands + .9) / 1.1f) * Ease((Far - L.Gone) / (S.Speed * 90.f + 1.f));
+		if (S.Kind == FTripShow::EKind::Solid)
+		{
+			const FVector2f To = Mine - Eye, Him = Front - Eye;
+			const float Share = FVector2f::DotProduct(Him, To) / FMath::Max(To.SizeSquared(), 1.f);
+			const bool bHides = TripSettings::bClearView && L.Gone > 0.f && Clock > L.Lands + 1.5 && FMath::Abs((Him - To * FMath::Clamp(Share, 0.f, .9f)).Size()) < FMath::Min(Half, 900.f) + 300.f && Share < .9f;
+			L.Room = FMath::Clamp(L.Room + (bHides ? -2.5f : 1.5f) * Dt, 0.f, 1.f);
+		}
+		const float Up = Ease(L.Room) * Ease(float(Clock - L.Lands + .9) / 1.1f) * Ease((Far - L.Gone) / (S.Speed * 90.f + 1.f));
 		if (S.Name == "TidalWave" || S.Name == "FlashFlood" || S.Name == "DuckFlood")
 		{
 			if (Up <= 0.f) continue;
@@ -363,7 +376,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 			const float Early = FMath::Min(float(Clock - L.Lands), 0.f) * S.Speed * 100.f, Gone = L.Gone + Early, High = FMath::Max(0.f, 1.f - Gone / (Far * .3f));
 			const FVector2f P = L.At + L.Way * Gone;
 			const float Out = Ease((Far - L.Gone) / 2500.f);
-			C->SetWorldTransform(FTransform(FRotator(7.f * FMath::Min(High, 1.f), Yaw, 2.f * FMath::Sin(T * 1.7f) * FMath::Min(High, 1.f)), OnGround(P, 3600.f * High * High), FVector(FMath::Max(Out, .02f))));
+			C->SetWorldTransform(FTransform(FRotator(7.f * FMath::Min(High, 1.f), Yaw, 2.f * FMath::Sin(T * 1.7f) * FMath::Min(High, 1.f)), OnGround(P, 3600.f * High * High), FVector(FMath::Max(Out * Ease(L.Room), .02f))));
 			C->SetVisibility(true);
 			if (bPuff && High <= .05f) for (int32 i = 0; i < 6; ++i) Fx.Puff(OnGround(P - L.Way * 700.f + Side * Dice.FRandRange(-500.f, 500.f), 60.f), 360.f, Dust, .7f, .5f, 0.f, FVector(0, 0, 260));
 		}
@@ -373,7 +386,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 			if (!C) continue;
 			// A hat makes it wider than the ball it is, about 12 m. It rolls about its own middle.
 			const float R = Half * FMath::Lerp(.5f, 1.25f, L.Gone / Far), Drop = Clock < L.Lands ? FMath::Square(float(L.Lands - Clock)) * 900.f : 0.f;
-			C->SetWorldTransform(FTransform(FQuat(FRotator(0., Yaw, 0.)) * FQuat(FVector::RightVector, L.Gone / R), OnGround(Front, R * .92f + Drop), FVector(R / 600.f * FMath::Max(Ease((Far - L.Gone) / 1200.f), .02f))));
+			C->SetWorldTransform(FTransform(FQuat(FRotator(0., Yaw, 0.)) * FQuat(FVector::RightVector, L.Gone / R), OnGround(Front, R * .92f + Drop), FVector(R / 600.f * FMath::Max(Ease((Far - L.Gone) / 1200.f) * Ease(L.Room), .02f))));
 			C->SetVisibility(Drop < 9000.f);
 			if (bPuff && Drop <= 0.f) for (int32 i = 0; i < 5; ++i) Fx.Puff(OnGround(Front + Side * Dice.FRandRange(-R, R), 80.f), 300.f, SnowWhite, .6f, .6f, .1f, FVector(0, 0, 300));
 		}

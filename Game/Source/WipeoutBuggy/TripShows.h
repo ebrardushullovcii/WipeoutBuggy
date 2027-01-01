@@ -53,6 +53,8 @@ private:
 		FVector2f At = FVector2f::ZeroVector, Way = FVector2f(1.f, 0.f);
 		double Lands = 0;
 		float Gone = 0.f;
+		/** Below 1 it goes down into the ground or gets smaller, because it stands between the camera and the car. */
+		float Room = 1.f;
 		bool bCar = false, bHere = false;
 		TSet<int32> Who;
 		TArray<FSpot> Spots;
