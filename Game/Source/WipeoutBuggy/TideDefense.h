@@ -91,9 +91,11 @@ namespace Tide
 	constexpr int Souvenirs = 12;
 	extern const Souvenir Shelf[Souvenirs];
 	// After every fifth wave the player picks one of three, for the rest of the game.
-	enum class Prize { Arms, Overtime, Heavy, Bumper, Tips, Lives, Frost, Sea, Crates, Bosses, Glue, Sale };
+	enum class Prize { Arms, Overtime, Heavy, Bumper, Tips, Lives, Frost, Sea, Crates, Bosses, Glue, Sale, Domino, Lonely, Neighbours, Starter, Piggy, Breath, Straw, Ice, Pit, Applause, Echo, Wanted };
 	struct Reward { const char *Name, *Art, *Line; };
-	constexpr int Prizes = 12, PrizeEvery = 5;
+	constexpr int Prizes = 24, PrizeEvery = 5;
+	/** How close towers stand to count as neighbours, and how near the driver's car helps. */
+	constexpr float NextDoor = 175, PitReach = 210;
 	extern const Reward Rewards[Prizes];
 	/** One bit for each souvenir that many stars have earned. */
 	unsigned Earned(int Stars);
@@ -289,6 +291,11 @@ namespace Tide
 		int Three[3] = { -1, -1, -1 };
 		bool Won(Prize P) const { return (Taken >> int(P) & 1) != 0; }
 		bool Choosing() const { return Three[0] >= 0; }
+		/** For the prizes: the Backwash came back already, somebody knocks over others right now, and the lives lost when this wave began. */
+		bool bEchoed = false, bTumbling = false;
+		int LostBefore = 0;
+		/** Other towers next door. */
+		int Beside(const Structure& T) const { int N = 0; for (const auto& F : Towers) N += &F != &T && F.Star < 0 && Distance(F.Pos,T.Pos) <= NextDoor; return N; }
 		int Prized() const { int N = 0; for (int I = 0; I < Prizes; ++I) N += Taken >> I & 1; return N; }
 		/** Puts three on the table when one is owed. The same three for everybody in the same game. */
 		bool Deal(bool bGift = false);
@@ -327,6 +334,8 @@ namespace Tide
 		// The ability of a tower that has earned one, or nothing.
 		const Rung* Ability(int Index, int Slot = 0) const;
 		bool Use(int Index, int Slot = 0);
+		/** Every tower hurries after an ability, with that prize. */
+		void Clap();
 		/** Puts a hero on the island, for free: you come with a driver. Only one a game, but until the first wave another one may take over. */
 		int Hire(int Which, Point P);
 		/** Sends the hero there, over grass and road alike, straight through whoever is in the way. False without one or for a place in the sea. */

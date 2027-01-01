@@ -37,7 +37,7 @@ namespace Tide
 	{
 		if (State != Phase::Ready || Roads.empty()) return false;
 		State = Phase::Running;
-		++Wave; Sent = Turn = 0; WaveAge = 0; bActed = false; Act.Age = -1; Act.Road = -1;
+		++Wave; LostBefore = Book.Leaked; Sent = Turn = 0; WaveAge = 0; bActed = false; Act.Age = -1; Act.Road = -1;
 		Out.assign(Next().Groups.size(), 0);
 		Falls = Won(Prize::Crates) ? 2 : 1;
 		Due = Wave >= 2 && !Rule().Pure && Special.Count == 0 ? 5.f + float((Fortune >> 9) % 8) : -1;
@@ -108,7 +108,7 @@ namespace Tide
 		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
 		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;
-		if (Has(Tune.Shop,Type,Gain::Head)) T.A = T.B = 1;
+		if (Has(Tune.Shop,Type,Gain::Head) || Won(Prize::Starter)) T.A = T.B = 1;
 		Towers.insert(Towers.begin()+At,T);
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
 		if (H >= 0 && Distance(Towers.back().Pos,P) < DriveWide+22) Go(Towers.back().bDrives ? Towers.back().Goto : Towers.back().Pos);
@@ -119,7 +119,7 @@ namespace Tide
 	bool Match::Ring()
 	{
 		if (State != Phase::Running || Rule().Pure || Charge < SeaAt() || Surge >= 0) return false;
-		Charge = 0; ++Book.Seas;
+		Charge = 0; ++Book.Seas; bEchoed = false;
 		for (auto& U : Pack) U.Washed = false;
 		Surge = 0;
 		for (const Trail& T : Roads) Surge = std::max(Surge, T.Length);
@@ -239,6 +239,13 @@ namespace Tide
 		if (Sent < Total()) Release();
 		const float Was = Surge;
 		if (Surge >= 0) Surge -= 1550*Dt;
+		if (Was >= 0 && Surge < 0 && Won(Prize::Echo) && !bEchoed)
+		{
+			bEchoed = true;
+			for (auto& U : Pack) U.Washed = false;
+			for (const Trail& T : Roads) Surge = std::max(Surge, T.Length);
+			EffectAt(Cue::Horn,Road.Nodes.back(),Road.Nodes.back(),0,.7f);
+		}
 		Rushed -= Dt; Curtain -= Dt; Feast -= Dt;
 		if ((Regroup -= Dt) <= 0) { Regroup = .2f; Mingle(); Support(); }
 		Start.clear();
@@ -303,6 +310,8 @@ namespace Tide
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
+		if (Won(Prize::Piggy) && Pay() > 0) Saved += std::min(80, Coins*6/100);
+		if (Won(Prize::Breath) && Book.Leaked == LostBefore) Life = std::min(Full, Life+1);
 		Saved += Evening();
 		Coins += Saved;
 		Special.Count = 0;

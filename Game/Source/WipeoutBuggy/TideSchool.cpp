@@ -33,7 +33,7 @@ void FTideBoard::Learn(float Dt)
 	const auto Knows = [this](int L) { return (Learned >> L & 1) != 0; };
 	const auto Done = [this](int L) { if (!(Learned >> L & 1)) { Learned |= 1 << L; if (Lesson == L) { Lesson = -1; Breath = 2.5f; } Write(); } };
 	Breath -= Dt;
-	if (bSetup || Game.Finished() || Game.Choosing() || Learned == All) { Lesson = -1; return; }
+	if (bSetup || Game.Finished() || Game.Choosing() || Learned == All || bAll) { Lesson = -1; return; }
 	const bool bReady = Game.State == Tide::Phase::Ready, bRuns = Game.State == Tide::Phase::Running;
 	// Whoever does something without being told knows it already.
 	if (Game.Built() > 0) Done(Put);
@@ -98,7 +98,8 @@ void FTideBoard::Learn(float Dt)
 
 bool FTideBoard::Teach(SMenuScreens& M, FPainter& P, FVector2f At)
 {
-	if (Lesson < 0 || Toast > 0) return false;
+	if (Lesson < 0 || Toast > 0 || Entering > 0 || Falling > 0) return false;
+	for (const auto& U : Game.Pack) if (U.Boss() && U.Plan > 0 && U.Wind > 0) return false; // what a boss is up to matters more
 	const FLesson& L = School[Lesson];
 	const float Beat = 5 * float(FMath::Sin(M.Now * 5));
 	const auto Around = [&](FVector2f Pos, FVector2f Size) { P.FocusRing(Pos - FVector2f(Beat, Beat), Size + FVector2f(2 * Beat, 2 * Beat)); };

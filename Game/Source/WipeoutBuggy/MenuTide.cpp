@@ -5,6 +5,7 @@
 #include "TextureCompiler.h"
 #endif
 #include "GameModes.h"
+#include "MapMusic.h"
 #include "RoundController.h"
 #include "TideBoard.h"
 #include "TideCareer.h"
@@ -54,6 +55,13 @@ namespace
 {
 	/** Held here and not on the board, so that the browser version needs none of it. */
 	TStrongObjectPtr<UAudioComponent> Band_[FTideBoard::Parts], Sea_;
+	FName Around_;
+	int32 Piece_ = -1;
+	/** Each island sounds like the map it looks like. Turned ones start with that map's second song, so no two sound the same. */
+	struct FTune { FName Place; bool bTurned; };
+	const FTune Tunes_[Tide::Maps] = { { "Coast", false }, { "Ship", false }, { "Corn", false }, { "Redwater", false }, { "Airport", false }, { "Coast", true }, { "Dam", true },
+		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Corn", true } };
+	USoundWave* Tone(FName Name) { return LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name.ToString(), *Name.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet); }
 	void Silence() { for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } if (Sea_) { Sea_->Stop(); Sea_.Reset(); } }
 }
 
@@ -66,21 +74,39 @@ FTideBoard::~FTideBoard()
 
 void FTideBoard::Band()
 {
-	static const TCHAR* Names[Parts] = { TEXT("music_build"), TEXT("music_battle_1_groove"), TEXT("music_battle_2_drive"), TEXT("music_battle_3_tune"), TEXT("music_battle_4_wild"), TEXT("music_battle_5_boss") };
 	if (Notes()) { FString Line; for (float V : Mixed) Line += FString::Printf(TEXT(" %.2f"), V); UE_LOG(LogTemp, Display, TEXT("BAND %.3f%s"), Sign::FilmTime, *Line); }
 	if (bSetup) { float Most = 0; for (float V : Mixed) Most = FMath::Max(Most,V); if (Most <= 0) { Silence(); return; } }
 	UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
 	if (!World || !GEngine->UseSound()) return;
 	// The sea never stops. Down in the car it is all around.
-	if (!Sea_)
-		if (USoundWave* S = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Sound/beach_loop.beach_loop"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	const FTune& Tune = Tunes_[FMath::Clamp(Island, 0, Tide::Maps - 1)];
+	if (const FName Around = FMapMusic::Surroundings(Tune.Place); Around != Around_ || !Sea_)
+	{
+		if (Sea_) { Sea_->Stop(); Sea_.Reset(); }
+		Around_ = Around;
+		USoundWave* S = Tone(Around); if (!S) S = Tone("beach_loop");
+		if (S)
 			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Sea_.Reset(C); }
+	}
 	if (Sea_) Sea_->SetVolumeMultiplier(FMath::Max((bSetup ? .2f : bWheel ? .55f : .35f) * Surf * FGameSettings::Live.Effects, .0001f));
+	// Every wave may bring the other song of the place. It changes while nobody hears the band, between two waves.
+	float Aloud = 0; for (int I = 1; I < Parts; ++I) Aloud = FMath::Max(Aloud, Mixed[I]);
+	if (Aloud <= 0.f || Piece_ < 0)
+	{
+		int32 Piece = FMapMusic::PieceFor(Tune.Place, Game.Wave + 1 + int32(Tune.bTurned), false);
+		for (int32 Try = 0; !Tone(FMapMusic::Layer(Piece, 0)) && Try < 3; ++Try) Piece = FMapMusic::Instead(Tune.Place, Piece);
+		if (Piece != Piece_)
+		{
+			for (int I = 1; I < Parts; ++I) if (Band_[I]) { Band_[I]->Stop(); Band_[I].Reset(); }
+			Piece_ = Piece;
+			UE_LOG(LogTemp, Display, TEXT("Battle music: %s, wave %d: %s"), UTF8_TO_TCHAR(Tide::Islands[Island].Name), Game.Wave + 1, *FMapMusic::Layer(Piece, 0).ToString());
+		}
+	}
 	for (int I = 0; I < Parts; ++I)
 	{
 		// All start in the same moment and stay in step. One that isn't wanted is only too quiet to hear.
 		if (!Band_[I])
-			if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), Names[I], Names[I]), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			if (USoundWave* S = Tone(I ? FMapMusic::Layer(Piece_, I - 1) : FName("music_build")))
 				if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Band_[I].Reset(C); }
 		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FGameSettings::Live.Music, .0001f));
 	}
