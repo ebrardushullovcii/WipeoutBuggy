@@ -65,6 +65,9 @@
 - **Heroes** are the drivers, one per game and free. They get better after every wave, learn a trick at level 4 and one at 8, and can't be bought better. Kevin copies another one, a different one each time.
 - **Twelve special rules** for a whole game: less pay, all XP at the start, no breaks, bigger big ones, faster surfers, boxes, more bosses, eight towers at most, only some towers (three kinds), and one life.
 - **Jobs:** every island has four, such as "let nobody through for a win" or "knock over 250 surfers with the car". They show on the island page, in a game under the button Jobs with how far each one is, and count only in a usual game without a second try. The list is `Jobs` in `TideCareer.cpp`.
+- **Waves:** `TideWaves.cpp`. Everybody meets the same forty, ten more come on Storm, and each island has six of its own in between ("The big duck race" on Rubber Ring, "Smugglers" on Short Cut). How many come in those is worked out from the wave they replace, so an island doesn't get harder by them. The Surfer king's island has thirty waves of its own on every level: one boss comes back every third wave, and he comes last.
+- **The first game teaches by playing:** `TideSchool.cpp` has twelve short tips. Each comes when it's useful, with a ring around what it's about, and never again once you've done it. F1 has lines to hear all of them again or none.
+- **The book** (on the island page) shows every surfer with what they're weak against and how many you've beaten, every tower with all twelve steps, and every merged tower once you've built it.
 - **The workshop:** stars, jobs (two each), medals and won games of the day bring shells. They buy three steps for each tower, for the driver's car and for the tank, which then help in every game. All steps can be given back at any time for all their shells. The game of the day goes without the workshop.
 - **Storm** is the fourth level, for islands won on Hard. It's meant for people with a good workshop: over 40 games each on Sunscreen Bay the three bots win 25, 57 and 77 of 100 with everything bought.
 - **The game of the day** is the same for everybody: an island, a difficulty and a special rule that follow from the date. Random line-ups won between 4 and 48 of 48 games on each of the first 24 days, so none was impossible.
@@ -79,7 +82,7 @@
 - **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `spots` says how much room each island has, `reach` how far each wave comes along the road (its last number 3 is a bot with only four towers at the entrance), `few` how often so many towers win, `same` how often one kind of tower wins alone, `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
 
 ```sh
-c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Towers,Riders,Attack,Rules,Heroes,Career}.cpp -o /tmp/tide
+c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Towers,Riders,Attack,Rules,Heroes,Career,Waves}.cpp -o /tmp/tide
 /tmp/tide 40
 /tmp/tide scene 4 1 20 12 8119 | python3 harness/tide/draw.py island.png
 ```

@@ -215,7 +215,7 @@ struct FTideBoard
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
-	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop };
+	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book };
 	EView View = EView::Islands;
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;
@@ -246,6 +246,17 @@ struct FTideBoard
 	void Learn(float Dt);
 	bool Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At);
 	static void SchoolTuning(class FTunePage& P);
+	/** The tower the mouse is over: it says its name and what it does. */
+	int Over3D = -1;
+	float SheetWide = 1920;
+	int Towering(FVector2f Mouse) const;
+	// TideBook.cpp: who came and how often they were beaten, and which towers were merged.
+	int Toll[Tide::Riders] = {}, Chapter = 0, Entry = 0;
+	uint32 Glued = 0;
+	void ShowBook(SMenuScreens& M, Sign::FPainter& P, float X);
+	void Note(const Tide::Effect& E);
+	FString Tolls() const;
+	void Recall(const FString& Line);
 	int Newest = -1;
 	/** 0 takes what was earned, 1 all of them, 2 none. For F1. */
 	static inline int Pockets = 0;

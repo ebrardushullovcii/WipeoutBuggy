@@ -64,7 +64,7 @@ public:
 	static inline int32 MostBars = 8;
 	static inline float Shakes = 1.f;
 	/** The camera behind the driver's car: how far behind and above in metres, and how wide it sees. */
-	static inline float BehindBy = 23.f, AboveBy = 11.f, WheelFov = 74.f;
+	static inline float BehindBy = 29.f, AboveBy = 18.f, WheelFov = 74.f;
 	/** A low sun makes long shadows, and those make everything look solid. Degrees above the sea, 0 keeps the map's own, and degrees to turn it. Then how bright it and the sky are. */
 	/** How much of that: 0 keeps the sun where it is. */
 	static inline float DayPart = 1.f;
