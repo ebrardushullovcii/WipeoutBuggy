@@ -94,7 +94,8 @@ struct FMenuVehicle
 		// Some materials only report their textures once the mesh is built. Request them again then.
 		const double Now = FPlatformTime::Seconds();
 		if (!AskedAt) { AskedAt = Now; FFirstLook::Wear(Model, 2.f); }
-		return Now - AskedAt > (bFast ? .35 : .75) || !FFirstLook::Small(Model);
+		// The picture is kept for the whole session, so it waits for sharp paint. With less time the lettering on the tyres was gone and the car looked pale.
+		return Now - AskedAt > .75 || !FFirstLook::Small(Model);
 	}
 
 	void Photograph(UWorld* World, bool bSide, FShot& Shot)
@@ -105,8 +106,7 @@ struct FMenuVehicle
 		const double CapStart = FPlatformTime::Seconds();
 		const FCarModel& Shape = Model->Model();
 		const FTransform Stand = Model->GetActorTransform();
-		const bool bFast = FPhoneQuickStart::FastGarage();
-		const int32 W = bFast ? 768 : 1280, H = bFast ? 576 : 960;
+		constexpr int32 W = 1280, H = 960;
 		USceneCaptureComponent2D* Lens = NewObject<USceneCaptureComponent2D>(Model);
 		Lens->bCaptureEveryFrame = Lens->bCaptureOnMovement = false;
 		Lens->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
