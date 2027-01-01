@@ -8,6 +8,7 @@
 #include "TripFoes.h"
 #include "TripMeta.h"
 #include "HeldKeys.h"
+#include "TripJobs.h"
 #include "TripRoute.h"
 #include "TripScreens.h"
 #include "RoadTrip.generated.h"
@@ -84,6 +85,8 @@ public:
 	FTripPages& Screens() { return Pages; }
 	/** The route, its stretches and the exits. */
 	FTripJourney Journey;
+	/** What there is to do on the way. */
+	FTripJobs Jobs;
 	void GiveLevel();
 	void SendPrize();
 	void CrossRoad();
@@ -130,6 +133,7 @@ private:
 	friend struct FTripFoes;
 	friend struct FTripMeta;
 	friend struct FTripJourney;
+	friend struct FTripJobs;
 	friend struct FTripStunts;
 	friend struct FTripMoney;
 	friend struct FTripPages;

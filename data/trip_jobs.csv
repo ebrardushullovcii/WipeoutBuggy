@@ -1,0 +1,21 @@
+Name,Kind,DisplayName,Line,Lands,Need,Seconds,Prize,Icon
+HotPizza,Deliver,Hot pizza,Bring it to the marker before it goes cold,Coast|Corn|Airport,1,0,Chest,roof-rack
+IceForTheBar,Deliver,Ice for the bar,Bring it to the marker before it melts,Redwater|Ship|Coast,1,0,Money,brain-freeze
+LostSuitcase,Deliver,Somebody's suitcase,Their flight leaves any minute. Bring it to the marker,Airport|Ship,1,0,Chest,roof-rack
+SnowTires,Deliver,Winter tires,Bring them to the marker before the pass closes,Ski|Dam,1,0,Chest,spare-tire
+CheeseSample,Deliver,A very important cheese,Science waits for it at the marker,Moon|Ski,1,0,Stars,roof-rack
+LostTourists,Collect,Lost tourists,Pick all of them up before the surfers do,Coast|Redwater|Ship|Airport,4,56,Repair,passengers
+EscapedDucks,Collect,Ducks on the loose,Round all of them up,Dam|Coast|Ship,5,62,Chest,duck
+RunawayPumpkins,Collect,Runaway pumpkins,Get them all back before it gets dark,Corn|Redwater,5,62,Money,popcorn
+MoonRocks,Collect,Moon rocks,Collect all of them. Gloves are optional,Moon,4,58,Stars,meteor-landing
+SkiSchool,Collect,The lost ski class,Pick all of them up before they freeze,Ski,4,58,Repair,passengers
+Slalom,Rings,Slalom,Through every ring. Each one gives you time,Ski|Coast|Redwater,8,11,Chest,trophy
+QualifyingLap,Rings,Qualifying lap,Through every ring. Each one gives you time,Airport|Redwater|Dam|Corn,8,11,Stars,trophy
+OrbitRun,Rings,Orbit run,Through every ring. Each one gives you time,Moon|Ship,7,12,Chest,trophy
+BowlingNight,Ram,Bowling night,Knock them over with the car,All,30,30,Chest,pinball
+ClearTheRunway,Ram,Clear the runway,Knock them over with the car,Airport|Ship,36,32,Money,pinball
+DrivingTest,Clean,Driving test,Don't get a scratch,All,1,16,Stars,armor
+FreshPaint,Clean,Wet paint,Don't get a scratch until it's dry,All,1,20,Chest,armor
+SkidMarks,Drift,Skid marks,Drift for as long as it says,All,6,34,Chest,doughnut
+Spotlight,Follow,In the spotlight,Stay in the moving light,All,12,34,Money,disco-ball
+LowOrbit,Air,Low orbit,Spend this long in the air,Moon|Ski,6,50,Stars,air-time

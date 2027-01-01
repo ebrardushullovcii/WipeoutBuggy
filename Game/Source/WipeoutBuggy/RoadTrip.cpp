@@ -230,6 +230,7 @@ void ARoadTrip::Tick(float Dt)
 	Weapons->Draw(Safe);
 	Thrower->Draw(Safe);
 	Meta.Money.Draw(*this);
+	Jobs.Draw(*this);
 	MomentDraw();
 	Effects->Draw();
 	Sounds->Follow(Safe);
@@ -268,6 +269,7 @@ void ARoadTrip::TravelStep(float Dt)
 	Hunt(Dt);
 	Journey.Step(*this, Dt);
 	if (Journey.IsBetween()) return;
+	Jobs.Step(*this, Dt);
 	Foes.Step(*this, Dt);
 	Meta.Step(*this, Dt);
 	const float Think = Beat.Take(Dt);

@@ -222,6 +222,7 @@ void FTripJourney::Arrive(ARoadTrip& Trip)
 	Trip.Drops.Reset();
 	Trip.Meta.Money.Collect(Trip, Trip.Meta);
 	Trip.LeaveLand(Chests, GoldChests);
+	Trip.Jobs.LeaveLand();
 	Trip.Visit(Next.Zone);
 	// Whoever passed by an exit had another stretch in the same land.
 	while (Lands.Num() < Trip.BossCount) Lands.Add(Lands.Last());

@@ -38,4 +38,23 @@ namespace
 			R->Journey.Take(*R, 0);
 		}).When(OnTrip);
 	}, ShowTrip);
+
+	using FWork = FTripJobs;
+	FTunePageMaker JobsPage(TEXT("Road Trip jobs"), 46, [](FTunePage& P, UTunePanel& Panel)
+	{
+		P.Group = ETuneGroup::Rounds;
+		UTunePanel* Me = &Panel;
+		P.Switch(TEXT("Jobs on the road"), "TripJobs", [] { return FWork::bOn; }, [](bool b) { FWork::bOn = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("First offer in a land after"), TEXT("s"), "TripJobFirst", 5, 0, 180, 0, [] { return FWork::First; }, [](double V) { FWork::First = float(V); }).Starts(35).EveryCar();
+		P.Number(TEXT("From a job to the next offer"), TEXT("s"), "TripJobGap", 5, 0, 180, 0, [] { return FWork::Gap; }, [](double V) { FWork::Gap = float(V); }).Starts(50).EveryCar();
+		P.Number(TEXT("An offer stands this far ahead"), TEXT("m"), "TripJobAhead", 5, 30, 200, 0, [] { return FWork::Ahead; }, [](double V) { FWork::Ahead = float(V); }).Starts(85).EveryCar();
+		P.Number(TEXT("Light of an offer, half its width"), TEXT("m"), "TripJobWide", 1, 4, 25, 0, [] { return FWork::Wide; }, [](double V) { FWork::Wide = float(V); }).Starts(9).EveryCar();
+		P.Number(TEXT("Time for a job"), TEXT("x"), "TripJobTime", .1, .3, 4, 1, [] { return FWork::Time; }, [](double V) { FWork::Time = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Stars and gas money for a job"), TEXT("x"), "TripJobPay", .25, .25, 5, 2, [] { return FWork::Pay; }, [](double V) { FWork::Pay = float(V); }).Starts(1).EveryCar();
+		P.Choice(TEXT("Start this job"), NAME_None,
+			[] { TArray<FString> All; for (const FTripJobInfo& J : FWork::All()) All.Add(J.Title); return All; },
+			[Me] { const ARoadTrip* R = ARoadTrip::In(Me->World()); const FTripJobInfo* J = R ? R->Jobs.Info() : nullptr; return J ? int32(J - FWork::All().GetData()) : 0; },
+			[Me](int32 I) { if (ARoadTrip* R = ARoadTrip::In(Me->World()); R && FWork::All().IsValidIndex(I)) { R->Jobs.Offer(*R, FWork::All()[I].Name); R->Jobs.Start(*R); } }).When(OnTrip);
+		P.Action(TEXT("Finish the running job"), [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) if (R->Jobs.IsRunning()) R->Jobs.Finish(*R, true); }).When(OnTrip);
+	}, ShowTrip);
 }
