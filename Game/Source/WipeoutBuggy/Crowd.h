@@ -280,6 +280,9 @@ struct FSurfer
 	int32 Kind = 0, Model = 0;
 	/** Phone CPU: last LOD bucket drawn into (-1 = culled/unseen, 0..1 = 60 Hz near, 2..3 = 20 Hz far). */
 	int8 DrawLod = -1;
+	/** Phone CPU: cached blob shadow position and opacity for held 20 Hz far surfers so StandInBlobs never flickers. */
+	FVector3f HeldBlobPos = FVector3f::ZeroVector;
+	float HeldBlobAlpha = 0.f;
 	/** How high a flyer hangs right now, in cm. Anything that knocks it down keeps it low until DownUntil. */
 	float Lift = 0.f;
 	double DownUntil = 0, GoneAt = 0;

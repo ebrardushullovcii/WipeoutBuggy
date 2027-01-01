@@ -579,8 +579,10 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const uint64 PoseFrameNow = GFrameCounter;
 	const double PoseTanV = CamCull.TanV;
 
+	FMapTrick* MapTrick = FMapTrick::Get();
+	const bool bHasMapTrick = MapTrick != nullptr;
 	const bool bPhoneInst = FPhoneCpu::Instances();
-	const bool bHoldFar = bPhoneInst && !CamCull.bCameraCut && !bStill;
+	const bool bHoldFar = bPhoneInst && !CamCull.bCameraCut && !bStill && !bHasMapTrick && !FSpeedLab::bStandInCrowdCards;
 	Crowd.BeginCrowdDrawPools(bHoldFar);
 	const bool bNoBoss = FSpeedLab::bNoBosses;
 	const bool bNoGear = FSpeedLab::bNoCrowdGear;
@@ -594,8 +596,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const bool bHasChains = Crowd.Newer.Chains.HasMembers();
 	const bool bHasBoings = Crowd.Newer.Dress.HasBoings();
 	const bool bHasFresh = Crowd.Fresh.HasMinds();
-	FMapTrick* MapTrick = FMapTrick::Get();
-	const bool bHasMapTrick = MapTrick != nullptr;
 	const double FloodZ = ADamFinale::FloodZ;
 	const double GooseZ = (double)AMovingWater::GooseZ;
 	const double SwimZ = (double)AMovingWater::SwimZ;
@@ -629,12 +629,14 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (CrowdNow < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under) || (bNoBoss && S.Info->bBoss))
 		{
 			const bool bFarHeld = bHoldFar && !S.Info->bBoss && ((GFrameCounter + uint64((S.Kind % 250) + 1)) % 3 != 0);
-			if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+			if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; }
 			P.bSkip = true;
 			P.bFront = false;
+			P.bHeldBlob = false;
 			return;
 		}
 		P.bSkip = false;
+		P.bHeldBlob = false;
 		const ACrowd::FKind& K = KindPtr[S.Kind];
 		const bool bStiff = CrowdNow < S.FrozenUntil && !(S.StopClip >= ESurferClip::Lick && S.StopClip <= ESurferClip::LickFree && K.Clips[(int32)S.StopClip].bReal);
 		if (!bStill)
@@ -643,13 +645,14 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		}
 		const bool bNeedsSpecialPos = bHasSpecial && Crowd.Special.HasJob(S.Id);
 		const bool bFarHeld = bHoldFar && !S.Info->bBoss && ((GFrameCounter + uint64((S.Kind % 250) + 1)) % 3 != 0);
-		const bool bCanHold = bFarHeld && !bNeedsSpecialPos && !bHasMapTrick && !bFarCards && !bBlobShadows
+		const bool bCanHold = bFarHeld && !bNeedsSpecialPos && !bHasMapTrick && !bFarCards
 			&& !ACrowd::InIcePop(S) && !S.Wears && !(S.Kit & 2) && CrowdNow >= S.ShrunkUntil && S.Clip != ESurferClip::Stuffed;
 		if (bCanHold && S.DrawLod >= 2)
 		{
 			// Instance already sits untouched in its held 20 Hz far pool: skip transform & custom-data work on held frames.
 			P.bSkip = true;
 			P.bFront = true;
+			P.bHeldBlob = bBlobShadows && S.HeldBlobAlpha > 0.f && S.DrawLod >= USoftSpots::CrowdFrom;
 			return;
 		}
 		const ACrowd::FClip& C = K.Clips[(int32)S.Clip];
@@ -687,7 +690,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 					}
 					if (!bPhoneInst) S.WasFrame = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
 				}
-				if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+				if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; }
 				P.bSkip = true;
 				P.bFront = false;
 				return;
@@ -698,7 +701,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		{
 			S.ClipBlend = 1.f;
 			S.WasFrame = -1.f;
-			if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+			if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; }
 			P.bSkip = true;
 			P.bFront = false;
 			return;
@@ -721,7 +724,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 				if ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq))
 				{
-					if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+					if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; }
 					P.bSkip = true;
 					return;
 				}
@@ -729,9 +732,11 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				while (CachedLod > 0 && !Pools[CachedLod].Mesh) --CachedLod;
 				if (bFarHeld && CachedLod >= 2)
 				{
-					if (S.DrawLod < 0 && bCanHold)
+					// Never promote unseen or already-held far surfers to shadow-casting LOD 1; wait 1-2 frames for the refresh.
+					if (S.DrawLod < 0 || S.DrawLod >= 2)
 					{
 						P.bSkip = true;
+						P.bHeldBlob = bBlobShadows && S.DrawLod >= 2 && S.DrawLod >= USoftSpots::CrowdFrom && S.HeldBlobAlpha > 0.f;
 						return;
 					}
 					CachedLod = Pools[1].Mesh ? 1 : 0;
@@ -792,7 +797,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 		if (!bNeedsSpecialPos && ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)))
 		{
-			if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+			if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; }
 			P.bSkip = true;
 			return;
 		}
@@ -800,11 +805,13 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		const double T0 = 1200.0 * WideScaled, T1 = 3000.0 * WideScaled, T2 = 6000.0 * WideScaled;
 		int32 Lod = DistSq < T0 * T0 ? 0 : DistSq < T1 * T1 ? 1 : DistSq < T2 * T2 ? 2 : 3;
 		while (Lod > 0 && !Pools[Lod].Mesh) --Lod;
-		if (bFarHeld && Lod >= 2)
+		if (!bNeedsSpecialPos && bFarHeld && Lod >= 2)
 		{
-			if (S.DrawLod < 0 && bCanHold)
+			// Never promote unseen or already-held far surfers to shadow-casting LOD 1; wait 1-2 frames for the refresh.
+			if (S.DrawLod < 0 || S.DrawLod >= 2)
 			{
 				P.bSkip = true;
+				P.bHeldBlob = bBlobShadows && S.DrawLod >= 2 && S.DrawLod >= USoftSpots::CrowdFrom && S.HeldBlobAlpha > 0.f;
 				return;
 			}
 			Lod = Pools[1].Mesh ? 1 : 0;
@@ -839,6 +846,13 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (P.bSkip)
 		{
 			if (!S.bDead && P.bFront && CrowdNow >= S.FlatUntil && !(S.bUnder && S.Boss.Act == EBossAct::Under)) ++FSpeedLab::CurSurfersSeen;
+			if (P.bHeldBlob)
+			{
+				const ACrowd::FKind& HeldK = Crowd.Kinds[S.Kind];
+				const float BlobScale = HeldK.Wide * S.Size * 0.36f;
+				const FTransform BlobTf(FQuat::Identity, FVector(S.HeldBlobPos.X, S.HeldBlobPos.Y, S.HeldBlobPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
+				Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, S.HeldBlobAlpha, 0.f });
+			}
 			continue;
 		}
 		ACrowd::FKind& K = Crowd.Kinds[S.Kind];
@@ -869,6 +883,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				{
 					S.WasFrame = P.Data[1];
 					S.DrawLod = -1;
+					S.HeldBlobAlpha = 0.f;
 					continue;
 				}
 			}
@@ -886,7 +901,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);
 				const double DistSq = FVector::DistSquared(Eye, SeenPos);
 				if (!S.bDead && P.bFront) ++FSpeedLab::CurSurfersSeen;
-				if ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)) { S.DrawLod = -1; continue; }
+				if ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; continue; }
 
 				const double WideScaled = (double)FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale;
 				const double T0 = 1200.0 * WideScaled, T1 = 3000.0 * WideScaled, T2 = 6000.0 * WideScaled;
@@ -894,7 +909,19 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				const FInstancePool* Pools = K.Looks[P.Model].Pools;
 				while (Lod > 0 && !Pools[Lod].Mesh) --Lod;
 				if (bHoldFar && !S.Info->bBoss && Lod >= 2 && Pools[Lod].IsFarHeld(true))
+				{
+					if (S.DrawLod < 0 || S.DrawLod >= 2)
+					{
+						if (bBlobShadows && S.DrawLod >= 2 && S.DrawLod >= USoftSpots::CrowdFrom && S.HeldBlobAlpha > 0.f)
+						{
+							const float BlobScale = K.Wide * S.Size * 0.36f;
+							const FTransform BlobTf(FQuat::Identity, FVector(S.HeldBlobPos.X, S.HeldBlobPos.Y, S.HeldBlobPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
+							Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, S.HeldBlobAlpha, 0.f });
+						}
+						continue;
+					}
 					Lod = Pools[1].Mesh ? 1 : 0;
+				}
 				P.Lod = Lod;
 				if (Lod >= (bPhoneInst ? 1 : 2)) P.Data[7] = 0.f;
 
@@ -943,8 +970,15 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (bBlobShadows && P.Lod >= USoftSpots::CrowdFrom && S.Mood != ESurferMood::Fly && !S.Info->bBoss && DistSqF < 9000.f * 9000.f)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
+			const float BlobAlpha = Left * USoftSpots::CrowdDark;
 			const FTransform BlobTf(FQuat::Identity, FVector(AtPos.X, AtPos.Y, AtPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * USoftSpots::CrowdDark, 0.f });
+			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, BlobAlpha, 0.f });
+			S.HeldBlobPos = FVector3f(AtPos);
+			S.HeldBlobAlpha = BlobAlpha;
+		}
+		else
+		{
+			S.HeldBlobAlpha = 0.f;
 		}
 		if (bFarCards && !S.Info->bBoss && DistSqF > 2800.f * 2800.f)
 		{

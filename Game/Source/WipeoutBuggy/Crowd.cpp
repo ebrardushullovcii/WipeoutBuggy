@@ -2643,7 +2643,7 @@ void ACrowd::Draw(float Dt)
 	};
 	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
 	const bool bPhoneInst = FPhoneCpu::Instances();
-	const bool bHoldFar = bPhoneInst && !CamCull.bCameraCut && !bStill;
+	const bool bHoldFar = bPhoneInst && !CamCull.bCameraCut && !bStill && !bHasMapTrickSerial && !FSpeedLab::bStandInCrowdCards;
 	BeginCrowdDrawPools(bHoldFar);
 	const bool bNoBoss = FSpeedLab::bNoBosses;
 	const bool bNoGear = FSpeedLab::bNoCrowdGear;
@@ -2658,7 +2658,7 @@ void ACrowd::Draw(float Dt)
 		if (Now < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under) || (bNoBoss && S.Info->bBoss))
 		{
 			const bool bFarHeld = bHoldFar && !S.Info->bBoss && ((GFrameCounter + uint64((S.Kind % 250) + 1)) % 3 != 0);
-			if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+			if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; }
 			continue;
 		}
 		if (!bStill)
@@ -2667,11 +2667,18 @@ void ACrowd::Draw(float Dt)
 		}
 		const bool bHasSpecialJob = Special.HasJobs() && Special.HasJob(S.Id);
 		const bool bFarHeld = bHoldFar && !S.Info->bBoss && ((GFrameCounter + uint64((S.Kind % 250) + 1)) % 3 != 0);
-		const bool bCanHold = bFarHeld && !bHasSpecialJob && !bHasMapTrickSerial && !bFarCards && !bBlobShadows
+		const bool bCanHold = bFarHeld && !bHasSpecialJob && !bHasMapTrickSerial && !bFarCards
 			&& !InIcePop(S) && !S.Wears && !(S.Kit & 2) && Now >= S.ShrunkUntil && S.Clip != ESurferClip::Stuffed;
 		if (bCanHold && S.DrawLod >= 2)
 		{
 			if (!S.bDead) ++FSpeedLab::CurSurfersSeen;
+			if (bBlobShadows && S.HeldBlobAlpha > 0.f && S.DrawLod >= USoftSpots::CrowdFrom)
+			{
+				const FKind& HeldK = Kinds[S.Kind];
+				const float BlobScale = HeldK.Wide * S.Size * 0.36f;
+				const FTransform BlobTf(FQuat::Identity, FVector(S.HeldBlobPos.X, S.HeldBlobPos.Y, S.HeldBlobPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
+				StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, S.HeldBlobAlpha, 0.f });
+			}
 			continue;
 		}
 		FKind& K = Kinds[S.Kind];
@@ -2705,7 +2712,7 @@ void ACrowd::Draw(float Dt)
 					}
 					if (!bPhoneInst) S.WasFrame = Frame(C, S.ClipTime);
 				}
-				if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+				if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; }
 				continue;
 			}
 		}
@@ -2714,7 +2721,7 @@ void ACrowd::Draw(float Dt)
 		{
 			S.ClipBlend = 1.f;
 			S.WasFrame = -1.f;
-			if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1;
+			if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; }
 			continue;
 		}
 		if (!bStill)
@@ -2739,14 +2746,24 @@ void ACrowd::Draw(float Dt)
 			Was = FTransform(CachedPose->FinalRot, bStill ? At : At - (S.Pos - S.Was), Drawn);
 			const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 			if (!S.bDead && bFront) ++FSpeedLab::CurSurfersSeen;
-			if (FSpeedLab::bCullBehindCam && !bFront) { if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1; continue; }
+			if (FSpeedLab::bCullBehindCam && !bFront) { if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; } continue; }
 			RawDist = float(FMath::Sqrt(RawDistSq));
-			if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) { if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1; continue; }
+			if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) { if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; } continue; }
 			L = CachedPose->Lod;
 			while (L > 0 && !Pools[L].Mesh) --L;
 			if (bFarHeld && L >= 2)
 			{
-				if (S.DrawLod < 0 && bCanHold) continue;
+				// Never promote unseen or already-held far surfers to shadow-casting LOD 1; wait 1-2 frames for the refresh.
+				if (S.DrawLod < 0 || S.DrawLod >= 2)
+				{
+					if (bBlobShadows && S.DrawLod >= 2 && S.DrawLod >= USoftSpots::CrowdFrom && S.HeldBlobAlpha > 0.f)
+					{
+						const float BlobScale = K.Wide * S.Size * 0.36f;
+						const FTransform BlobTf(FQuat::Identity, FVector(S.HeldBlobPos.X, S.HeldBlobPos.Y, S.HeldBlobPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
+						StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, S.HeldBlobAlpha, 0.f });
+					}
+					continue;
+				}
 				L = Pools[1].Mesh ? 1 : 0;
 			}
 			A = CachedPose->FrameA;
@@ -2777,15 +2794,25 @@ void ACrowd::Draw(float Dt)
 			const FVector SeenPos = Special.SeenAt(S);
 			const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);
 			if (!S.bDead && bFront) ++FSpeedLab::CurSurfersSeen;
-			if (FSpeedLab::bCullBehindCam && !bFront) { if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1; continue; }
+			if (FSpeedLab::bCullBehindCam && !bFront) { if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; } continue; }
 			RawDist = FVector::Dist(Eye, SeenPos);
-			if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) { if (!bFarHeld || S.DrawLod < 2) S.DrawLod = -1; continue; }
+			if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) { if (!bFarHeld || S.DrawLod < 2) { S.DrawLod = -1; S.HeldBlobAlpha = 0.f; } continue; }
 			const float Far = RawDist / (FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale);
 			L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
 			while (L > 0 && !Pools[L].Mesh) --L;
 			if (bFarHeld && L >= 2)
 			{
-				if (S.DrawLod < 0 && bCanHold) continue;
+				// Never promote unseen or already-held far surfers to shadow-casting LOD 1; wait 1-2 frames for the refresh.
+				if (S.DrawLod < 0 || S.DrawLod >= 2)
+				{
+					if (bBlobShadows && S.DrawLod >= 2 && S.DrawLod >= USoftSpots::CrowdFrom && S.HeldBlobAlpha > 0.f)
+					{
+						const float BlobScale = K.Wide * S.Size * 0.36f;
+						const FTransform BlobTf(FQuat::Identity, FVector(S.HeldBlobPos.X, S.HeldBlobPos.Y, S.HeldBlobPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
+						StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, S.HeldBlobAlpha, 0.f });
+					}
+					continue;
+				}
 				L = Pools[1].Mesh ? 1 : 0;
 			}
 			if (!FSpeedLab::bNoSurferAnim)
@@ -2814,8 +2841,15 @@ void ACrowd::Draw(float Dt)
 		if (bBlobShadows && L >= USoftSpots::CrowdFrom && S.Mood != ESurferMood::Fly && !S.Info->bBoss && RawDist < 9000.f)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
+			const float BlobAlpha = Left * USoftSpots::CrowdDark;
 			const FTransform BlobTf(FQuat::Identity, FVector(At.X, At.Y, At.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * USoftSpots::CrowdDark, 0.f });
+			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, BlobAlpha, 0.f });
+			S.HeldBlobPos = FVector3f(At);
+			S.HeldBlobAlpha = BlobAlpha;
+		}
+		else
+		{
+			S.HeldBlobAlpha = 0.f;
 		}
 		if (bFarCards && !S.Info->bBoss && RawDist > 2800.f)
 		{
