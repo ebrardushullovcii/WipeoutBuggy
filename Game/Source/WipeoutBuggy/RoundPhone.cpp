@@ -126,7 +126,8 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 			else
 			{
 				float Small = 27.f;
-				while (Small > 22.f && LineCount(N.Text, Room, Font(EFont::Bold, Small)) > 2) Small -= 1.f;
+				const auto TextTall = [&](float Sz) { return (LineCount(N.Text, Room, Font(EFont::Bold, Sz)) - 1) * Sz * 1.08f + Sz * 1.28f; };
+				while (Small > 16.f && TextTall(Small) > Tall - 54.f) Small -= 1.f;
 				Q.Wrapped(N.Text, { Left + TextX, LineY + 46.f }, Room, EFont::Bold, Small, Cream, 1.08f);
 			}
 			P.Layer = Q.Layer;
@@ -135,12 +136,15 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 		else if (T < 4.f && (N.Kind == ENote::Boss || N.Kind == ENote::NextBoss || N.Kind == ENote::Rush || N.Kind == ENote::Dustin || N.Kind == ENote::Start))
 		{
 			const float Wide = Measure(N.Title, Font(EFont::Sign, 30)).X + (N.Icon.IsEmpty() ? 44.f : 92.f);
-			const FPainter Q = P.Faded(FMath::Clamp(FMath::Min(T * 5.f, (4.f - T) * 4.f), 0.f, 1.f));
-			Q.Plate(N.Plate, { Left, LineY }, { Wide, 60.f });
-			if (!N.Icon.IsEmpty()) Q.Image(N.Icon, { Left + 14.f, LineY + 6.f }, { 48.f, 48.f });
-			Q.Text(N.Title, { Left + (N.Icon.IsEmpty() ? 22.f : 70.f), LineY + 8.f }, EFont::Sign, 30);
-			P.Layer = Q.Layer;
-			Covers({ Left, LineY }, { Wide, 60.f });
+			if (IsFree({ Left, LineY }, { Wide, 60.f }))
+			{
+				const FPainter Q = P.Faded(FMath::Clamp(FMath::Min(T * 5.f, (4.f - T) * 4.f), 0.f, 1.f));
+				Q.Plate(N.Plate, { Left, LineY }, { Wide, 60.f });
+				if (!N.Icon.IsEmpty()) Q.Image(N.Icon, { Left + 14.f, LineY + 6.f }, { 48.f, 48.f });
+				Q.Text(N.Title, { Left + (N.Icon.IsEmpty() ? 22.f : 70.f), LineY + 8.f }, EFont::Sign, 30);
+				P.Layer = Q.Layer;
+				Covers({ Left, LineY }, { Wide, 60.f });
+			}
 		}
 	}
 	else NoteSeen.Reset();
@@ -160,7 +164,7 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 		const float Room = FMath::Min(900.f, W * .44f), Learned = float(Clock - News.Evolved);
 		const bool bCalm = FGameSettings::Live.bCalm;
 		const FEvolution* Trick = Learned >= 0.f && Learned < 4.f ? FLoadout::Evolution(News.EvolvedWhat) : nullptr;
-		const FWeaponInfo* Whose = Trick ? Round->Arms()->Load.Weapon(News.EvolvedWhat) : nullptr;
+		const FWeaponInfo* Whose = Trick && Round->Arms() ? Round->Arms()->Load.Weapon(News.EvolvedWhat) : nullptr;
 		const AItemThrower* T = Round->Items();
 		const int32 Tells = T && T->IsTelling(0) ? 0 : T && T->IsTelling(1) ? 1 : INDEX_NONE;
 		if (Whose) PhoneCall(P, Spot, Room, Trick->DisplayName + (Trick->DisplayName.EndsWith(TEXT("!")) ? TEXT("") : TEXT("!")), Whose->DisplayName + TEXT(" learned it"), Learned, 4.f, bCalm, Hex(0xD3AEFF));
