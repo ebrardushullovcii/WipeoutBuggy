@@ -1,4 +1,5 @@
 #include "Fingers.h"
+#include "PhoneApp.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -31,23 +32,42 @@ namespace Fingers
 	}
 
 	bool Used() { return Has() && !bPadLast; }
-	bool Drive() { return Used() && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsGamepadAttached(); }
+	bool Drive() { return Used() && !FPhoneApp::HasPad(); }
 	void Note(bool bPad) { bPadLast = bPad; }
+
+	void OpenF1(const APlayerController* Who)
+	{
+		UTunePanel* F1 = Who && Who->GetGameInstance() ? Who->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+		UTunePanel::KeysOn() = true;
+		if (F1) F1->Key(EKeys::F1);
+	}
+
+	/** When each finger landed. */
+	static TMap<int32, double> ThreeDown;
+	static double ThreeSince = -1.;
+
+	void Reset()
+	{
+		ThreeDown.Reset();
+		ThreeSince = -1.;
+	}
 
 	bool Three(const APlayerController& Who, int32 Index, ETouchType::Type Type)
 	{
-		static TSet<int32> Down;
-		static double Since = -1.;
-		if (Type == ETouchType::Began) Down.Add(Index); else if (Type == ETouchType::Ended) Down.Remove(Index);
-		if (Down.Num() < 3) { Since = -1.; return false; }
-		if (Since < 0.) { Since = FPlatformTime::Seconds(); return true; }
-		// Once per hold. A finger never lies so still that no news comes from it.
-		if (Since < 1e9 && FPlatformTime::Seconds() - Since > 1.)
+		if (Type == ETouchType::Began) ThreeDown.Add(Index, FPlatformTime::Seconds()); else if (Type == ETouchType::Ended) ThreeDown.Remove(Index);
+		if (ThreeDown.Num() < 3) { ThreeSince = -1.; return false; }
+		if (ThreeSince < 0.)
 		{
-			Since = 1e18;
-			UTunePanel* F1 = Who.GetGameInstance() ? Who.GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-			UTunePanel::KeysOn() = true;
-			if (F1) F1->Key(EKeys::F1);
+			// Only three that land together. Two thumbs that play and the hand that holds the phone are three as well, and those must go on driving.
+			TArray<double> When; ThreeDown.GenerateValueArray(When); When.Sort([](double A, double B) { return A > B; });
+			if (Type != ETouchType::Began || When[0] - When[2] > .35) return false;
+		}
+		if (ThreeSince < 0.) { ThreeSince = FPlatformTime::Seconds(); return true; }
+		// Once per hold. A finger never lies so still that no news comes from it.
+		if (ThreeSince < 1e9 && FPlatformTime::Seconds() - ThreeSince > 1.)
+		{
+			ThreeSince = 1e18;
+			OpenF1(&Who);
 		}
 		return true;
 	}

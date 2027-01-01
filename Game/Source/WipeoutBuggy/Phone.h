@@ -15,6 +15,8 @@ namespace Phone
 	/** Pictures a second, from the game thread: 60, 40 or 30 on a screen with 120 Hz. A phone with 60 Hz makes 30 out of 40. Gives back what it became, 0 where it can't be set. */
 	int32 Pace(int32 Wanted);
 	int32 Pace();
+	/** The most pictures a second this screen can show: 120 on an iPhone with ProMotion, 60 on the others. 0 where it isn't a phone. */
+	int32 MostFrames();
 
 	enum class ETap : uint8 { Light, Medium, Heavy, Soft, Hard, Tick, Good, Careful, Bad };
 	/** One short tap in the hand, from any thread. Strength from 0 to 1 counts for the first five. More than 30 a second are left out. */

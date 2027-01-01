@@ -45,11 +45,13 @@ void ARaceDirector::LoadCorn()
 	if (!Plane || !Paint || !Straw) return;
 	StrawTop = float(Straw->GetBoundingBox().Max.Z) + 1.5f;
 	CornTracks = NewObject<UInstancedStaticMeshComponent>(this);
+	CornTracks->bDisableCollision = true;
 	CornTracks->SetupAttachment(GetRootComponent());
 	CornTracks->SetStaticMesh(Plane);
 	CornTracks->SetMaterial(0, Paint);
 	CornTracks->SetNumCustomDataFloats(5);
 	CornTracks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	CornTracks->SetGenerateOverlapEvents(false);
 	CornTracks->SetCanEverAffectNavigation(false);
 	CornTracks->SetCastShadow(false);
 	CornTracks->SetCullDistances(8500, 11000);

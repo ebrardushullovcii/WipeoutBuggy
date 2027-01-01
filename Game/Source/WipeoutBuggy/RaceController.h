@@ -28,6 +28,7 @@ public:
 	/** F1 can try either interruption without touching the operating system. */
 	void PauseForPad();
 	void PauseForWindow(const TCHAR* Why = TEXT("was put away in F1"));
+	void PhoneLeaves(bool bGone);
 	bool UsingGamepad() const { return bPadNow; }
 	/** The pause menu is open. */
 	bool IsStopped() const { return bStopped; }
@@ -49,7 +50,7 @@ public:
 private:
 	TSharedPtr<SRaceScreens> Panel;
 	TSharedPtr<SWidget> Holder;
-	FDelegateHandle WindowFocus, Pads;
+	FDelegateHandle WindowFocus, Pads, Deactivates, Leaves;
 	/** Only with a touch screen, see TouchControls.h. The number is the finger that chooses on a page. */
 	TSharedPtr<STouchControls> Touch;
 	TSharedPtr<SWidget> TouchHolder;
@@ -62,7 +63,7 @@ private:
 	/** How far the mouse has moved since the last look around, see DriveCamera.h. */
 	FVector2f Looked = FVector2f::ZeroVector;
 	void LookAround(bool bMayLook);
-	bool bPadNow = false, bStopped = false, bStickFree = false;
+	bool bPadNow = false, bStopped = false, bStickFree = false, bRecordedRaceResume = false;
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;
 	float Resume = 0.f, StepWait = 0.f;

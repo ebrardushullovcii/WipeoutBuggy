@@ -94,6 +94,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [numbers-13.md](numbers-13.md) | How hard version 13 is: more and weaker surfers, waves without steps, what players own on each map, chests, and every count before and after. 27 December |
 | [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
+| [phone-sleep.md](phone-sleep.md) | iPhone CPU sleep, frugal E-cores, hidden-power fixes, tick audit, and installed-engine iOS PGO workflow (`ios/sleep`) |
 | [real-game-scenes.md](real-game-scenes.md) | Scenes the real game and the harness play the same way, with the harness's numbers: ten weapons, all towers, a boss wave and a wave of special enemies. For the PC to play and compare |
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
 | [bouncing.md](bouncing.md) | Why a new car bounced after every landing on the spot, what stops it, and what stays as lively as it was |

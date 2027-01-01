@@ -78,6 +78,15 @@ namespace Phone
 #endif
 	}
 
+	int32 MostFrames()
+	{
+#if PLATFORM_IOS
+		return int32(FPlatformRHIFramePacer::GetMaxRefreshRate());
+#else
+		return 0;
+#endif
+	}
+
 #if PLATFORM_IOS
 	// Everything below here only runs on the main thread, where Apple wants it.
 	static UIImpactFeedbackGenerator* Impacts[5] = {};
@@ -155,7 +164,7 @@ namespace Phone
 		P.Action(TEXT("How warm the phone is"), [] {}, [] { return FString(Heats[int32(Heat())]); }).OnlyShown();
 		P.Action(TEXT("Low Power Mode"), [] {}, [] { return FString(LowPower() ? TEXT("On") : TEXT("Off")); }).OnlyShown();
 		P.Number(TEXT("Pretend it's this warm (-1 asks the phone, 0 cool to 3 critical)"), TEXT(""), "PhoneHeat", 1, -1, 3, 0, [] { return double(int32(Pretend)); }, [](double V) { Pretend = int32(V); }).Starts(-1).EveryCar();
-		P.Action(TEXT("Try 60, 40 and 30 pictures a second"), [] { const int32 Now = Pace(); Pace(Now > 40 ? 40 : Now > 30 ? 30 : 60); }, [] { const int32 Now = Pace(); return Now ? FString::Printf(TEXT("%d now"), Now) : FString(TEXT("Only on the phone")); });
+		P.Action(TEXT("Try 120, 60, 40 and 30 pictures a second"), [] { const int32 Now = Pace(); const int32 Top = MostFrames() >= 120 ? 120 : 60; Pace(Now > 60 ? 60 : Now > 40 ? 40 : Now > 30 ? 30 : Top); }, [] { const int32 Now = Pace(); return Now ? FString::Printf(TEXT("%d now"), Now) : FString(TEXT("Only on the phone")); });
 		static const TCHAR* const Taps[] = { TEXT("light"), TEXT("medium"), TEXT("heavy"), TEXT("soft"), TEXT("hard"), TEXT("tick"), TEXT("good news"), TEXT("careful"), TEXT("bad news") };
 		for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Taps)); ++i)
 			P.Action(*FString::Printf(TEXT("Feel a tap: %s"), Taps[i]), [i] { Tap(ETap(i)); }, [] { return FString(); });

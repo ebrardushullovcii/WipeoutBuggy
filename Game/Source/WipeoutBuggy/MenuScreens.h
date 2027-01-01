@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Challenges.h"
+#include "Fingers.h"
+#include "PhoneHeat.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
@@ -62,13 +64,15 @@ public:
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
+	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
-	void MouseUp() { bDragging = false; }
+	void MouseUp() { bDragging = bFinger = bFingerMoved = false; }
 	/** A finger, in pixels of the viewport. A tap selects and presses in one go, and what is longer than the page moves along. */
 	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
@@ -103,8 +107,11 @@ public:
 	void TakeRace();
 	/** The key for it. It is one that does nothing else while driving. */
 	static FKey RaceKey(bool bPad);
-	/** The saved round, see MenuContinue.cpp. */
+	/** The saved round or interrupted race, see MenuContinue.cpp. */
+	bool HasContinue() const;
 	void Continue();
+	/** A call, another app, or the phone goes to sleep: pauses immediately and saves before iOS can suspend/kill. */
+	void PhoneLeaves(bool bGone);
 	void SaveAndLeave(FName ToRace = NAME_None);
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
@@ -138,12 +145,18 @@ private:
 	void PhoneMap(Sign::FPainter& P);
 	void PhoneTowers(Sign::FPainter& P);
 	void PhoneSettings(Sign::FPainter& P);
+	/** The same for the picture: presets, the frames per second, and every single thing with all its steps side by side. From the pause it leaves room for the game beside it. */
+	void PhonePicturePage(Sign::FPainter& P);
+	/** Every setting as it was when the page was opened. */
+	TMap<FName, int32> SettingsWere;
 	void PhoneRide(Sign::FPainter& P);
+	FString StarsSay();
+	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide);
 	void PhoneGarage(Sign::FPainter& P);
 	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
 	void PhoneResult(Sign::FPainter& P);
-	/** A call, another app, or the phone goes to sleep: the round stands still, and what can wait is in its file before the phone may close the game. */
-	void PhoneLeaves(bool bGone);
+	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. */
+	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By);
 	FDelegateHandle Deactivates, Leaves;
 	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
 	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };

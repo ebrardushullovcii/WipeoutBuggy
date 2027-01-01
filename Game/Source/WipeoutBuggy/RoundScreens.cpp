@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "PhonePace.h"
 #include "Fingers.h"
 #include "TowerSquares.h"
 #include "FlyerFacts.h"
@@ -154,7 +155,7 @@ int32 SRoundScreens::CloseToRoad(const FVector& From) const
 void SRoundScreens::Opened()
 {
 	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = bViewHeld = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
-	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
+	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = bPhoneAll = false;
 	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
 	PanBy = FVector2f::ZeroVector;
@@ -190,9 +191,11 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	}
 	const bool bHudRestored = bWasNoHud;
 	bWasNoHud = false;
-	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
-	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
+	if (FPhonePace::SkipBetweenWorld() && !bHudRestored && !IsModal() && Round && Round->CountDown() <= 0.f && !(Round->Items() && Round->Items()->IsAiming())) return;
+	const float StepInDt = FPhonePace::IsPacing() ? FPhonePace::StepDt() : InDt;
+	Now = Sign::Clock(Time); Dt = Sign::FrameStep(StepInDt);
+	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
 	HudScale = 1.f; SheetX = 0.f; BuildFraming::Wider = 1.f;
 	if (Fingers::Used() && Round && Round->IsBuilding() && !FullBoard())
@@ -325,7 +328,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	}
 	else
 	{
-		PaintAccum += InDt;
+		PaintAccum += StepInDt;
 		if (PaintAccum >= 1.f / HudCacheHz)
 		{
 			PaintAccum = 0.f;
@@ -562,6 +565,7 @@ SRoundScreens::FLens SRoundScreens::MakeLens() const
 }
 
 FVector2f SRoundScreens::ToSheet(FVector2f Pixels) const { return (Pixels / FMath::Max(Owner.IsValid() ? Owner->ViewScale() : 1.f, .01f) - FVector2f(SheetX, 0.f)) / HudScale; }
+FVector2f SRoundScreens::PixelsOf(FName Id) const { return (TestSpot(Id) * HudScale + FVector2f(SheetX, 0.f)) * (Owner.IsValid() ? Owner->ViewScale() : 1.f); }
 bool SRoundScreens::TwoRows() const { return Round->TowerKinds().Num() > (Fingers::Used() ? 8 : 6); }
 bool SRoundScreens::CardAlone() const { return Fingers::Used() && bCompare && Chosen.IsValid() && !bExtendSelection && !FullBoard(); }
 
@@ -2137,7 +2141,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
 	SquareGain(P);
 	if (!CardAlone()) SaySpot(P);
-	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); PlaceSigns(P); return; }
+	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); ZoomSigns(P); PlaceSigns(P); return; }
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
 	if (!bPlacing && !Chosen.IsValid() && Now - SoldAt < 2.2)
@@ -2207,7 +2211,9 @@ void SRoundScreens::PickTower(ATowerActor& T)
 	if (UProfile* Me = UProfile::Get(Round)) Me->LearnedBuild(UProfile::EBuildLesson::Select);
 	Selected.Reset(); CompareArea = FBox2f(ForceInit);
 	Chosen = &T; GoalNoticeAt = -100.; SaleTarget.Reset();
-	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = false;
+	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = bPhoneAll = false;
+	PhoneFor.Reset();
+	if (Fingers::Has()) FGameSettings::Get().Set("autoseen", 1, Round->GetWorld()); // the card itself says the rest
 	FrameTower(T);
 	ATowerActor* Mate = nullptr; FMergeInfo Becomes;
 	const bool bMerge = !T.IsKnockedOut() && MergedTowers::Offered(*Round, T, Mate, Becomes);
@@ -2517,22 +2523,43 @@ void SRoundScreens::ConfirmPlace()
 	Fingers::Buzz(Fingers::EBuzz::Bump);
 }
 
-/** The cross and the tick beside the tower in the hand, or below it where there is no room. */
+void SRoundScreens::ZoomSigns(FPainter& P)
+{
+	if (!Fingers::Used() || CardAlone() || Selling()) return;
+	constexpr float R = 50.f;
+	const bool bRight = FGameSettings::Get().Num("tleft") != 0; // on the other side of the tick
+	for (const int32 Way : { -1, 1 })
+	{
+		const FVector2f C(bRight ? W - R - 12.f : R + 12.f, MapBottom() - R - 8.f - (Way > 0 ? 2.f * R + 24.f : 0.f));
+		const bool bMay = Way > 0 ? Zoom > 7001.f : !bOverview;
+		const FPainter Q = P.Faded(bMay ? 1.f : .4f);
+		Q.Circle(C, R, Navy, 6.f, Ink);
+		Q.Fill(C - FVector2f(25, 6), { 50, 12 }, Cream, 4);
+		if (Way > 0) Q.Fill(C - FVector2f(6, 25), { 12, 50 }, Cream, 4);
+		P.Layer = Q.Layer;
+		Spots.Add({ Way > 0 ? FName("ZoomIn") : FName("ZoomOut"), C - FVector2f(R, R), FVector2f(R, R) * 2.f, [this, Way]
+		{
+			// Towards the middle of the picture, and not towards the button.
+			MousePx = FVector2f((W * .5f * HudScale + SheetX) * Owner->ViewScale(), MapBottom() * .55f * HudScale * Owner->ViewScale());
+			ZoomBy(Way > 0 ? .72f : 1.39f);
+			Fingers::Tick();
+		}, true });
+	}
+}
+
+/** The cross and the tick stay under the thumb that holds the phone, wherever the tower is. Beside the tower they were mostly in the middle, where neither thumb gets without letting go. */
 void SRoundScreens::PlaceSigns(FPainter& P)
 {
 	if (!Placing() || !bPlaced) return;
-	FVector2f Mid;
-	if (!Project(Aim.Where, Mid)) Mid = FVector2f(W * .5f, H * .45f);
-	constexpr float R = 50.f, Aside = 128.f;
-	Mid.X = FMath::Clamp(Mid.X, Aside + R + 10.f, W - Aside - R - 10.f);
-	Mid.Y = FMath::Clamp(Mid.Y - 14.f, 150.f + R, MapBottom() - R - 14.f);
+	constexpr float R = 62.f;
+	const bool bLeft = FGameSettings::Get().Num("tleft") != 0;
 	for (const int32 Way : { -1, 1 })
 	{
-		const FVector2f C = Mid + FVector2f(Way * Aside, 0.f);
+		const FVector2f C(bLeft ? R + 12.f : W - R - 12.f, MapBottom() - R - 8.f - (Way < 0 ? 2.f * R + 26.f : 0.f));
 		const FName Id = Way > 0 ? FName("PlaceYes") : FName("PlaceNo");
 		const FPainter Q = P.Faded(Way > 0 && !Aim.bOk ? .4f : 1.f);
-		Q.Circle(C, R, Way > 0 ? Green : Red, 6.f, Ink);
-		Q.Piece(Way > 0 ? TEXT("check") : TEXT("cross"), C - FVector2f(28, 28), { 56, 56 });
+		Q.Circle(C, R, Way > 0 ? Green : Red, 7.f, Ink);
+		Q.Piece(Way > 0 ? TEXT("check") : TEXT("cross"), C - FVector2f(34, 34), { 68, 68 });
 		P.Layer = Q.Layer;
 		Spots.Add({ Id, C - FVector2f(R, R), FVector2f(R, R) * 2.f, [this, Way] { if (Way > 0) ConfirmPlace(); else { Pick = NAME_None; bPlaced = false; } }, true });
 	}
@@ -2809,7 +2836,7 @@ void SRoundScreens::SquareGain(const FPainter& P)
 }
 
 /** Both panels use the same ten-point ratings. Never advertise an increase on a closed path. */
-void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const
+void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier, float PhoneWide) const
 {
 	const FTowerLook* M = FindLook(T.Info->Name);
 	if (!M) return;
@@ -2817,6 +2844,15 @@ void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVect
 	{
 		const int32 Was = TowerMeter(*M, T, I, T.Tier[0], T.Tier[1]);
 		const int32 Then = T.CanReach(Path, Tier) ? FMath::Max(Was, TowerMeter(*M, T, I, Path == 0 ? Tier : T.Tier[0], Path == 1 ? Tier : T.Tier[1])) : Was;
+		if (PhoneWide > 0.f)
+		{
+			// The same on a phone, big enough to read there.
+			const FVector2f Line = At + FVector2f(0, I * 32.f);
+			const float Bar = (PhoneWide - 118.f) / 10.f;
+			P.Text(M->Meters[I], Line, EFont::ExtraBold, FitPx(M->Meters[I], 110.f, 1, EFont::ExtraBold, 27));
+			for (int32 K = 0; K < 10; ++K) P.Fill(Line + FVector2f(118.f + Bar * K, 7), { Bar - 3.f, 20 }, K < Was ? Cream : K < Then ? Mustard : Ink, 3);
+			continue;
+		}
 		const FVector2f L = At + FVector2f(1, I * 23.f);
 		P.Text(M->Meters[I], L, EFont::ExtraBold, FitPx(M->Meters[I], 72.f, 1, EFont::ExtraBold, 19));
 		for (int32 K = 0; K < 10; ++K) P.Fill(L + FVector2f(81.f + 15.f * K, 5), { 12, 14 }, K < Was ? Cream : K < Then ? Mustard : Ink, 3);
@@ -3127,7 +3163,7 @@ void SRoundScreens::GoalSign(FPainter& P, ATowerActor& T, FVector2f At)
 	if (bIs) P.Outlined(B + FVector2f(6, 6), { 490, 154 }, Purple, 12, 0);
 	const FKeyName KeyGoal = FGameSettings::Get().Hint(EAct::Goal);
 	const float KW = FPainter::KeyWidth(KeyGoal, P.bPad);
-	const FString Title = bIs ? TEXT("Its goal. Remove?") : TEXT("Upgrade by itself");
+	const FString Title = Fingers::Used() ? (bIs ? TEXT("Stop auto-upgrade") : TEXT("Auto-upgrade to here")) : bIs ? TEXT("Its goal. Remove?") : TEXT("Upgrade by itself");
 	P.Text(Title, B + FVector2f(26, 24), EFont::Sign, FitPx(Title, 440.f - KW, 1, EFont::Sign, 34.f));
 	P.Key(KeyGoal, B + FVector2f(478 - KW, 20));
 	// Savings for the next step on this path, and what all steps up to here cost together
@@ -3149,7 +3185,8 @@ void SRoundScreens::ToggleGoal()
 	if (!Round->ToggleGoal(*Chosen, SubPath, SubTier)) { Shake("Goal"); return; }
 	if (Before != Chosen->Goals[Other])
 	{
-		GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ?
+		if (Fingers::Used()) GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ? FString::Printf(TEXT(" now stops at step %d. Only one path goes further."), Chosen->Goals[Other]) : FString(TEXT(" no longer upgrades itself. Only one path goes further.")));
+		else GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ?
 			FString::Printf(TEXT(" goal limited to tier %d"), Chosen->Goals[Other]) : FString(TEXT(" goal cleared")));
 		GoalNoticeAt = Now;
 	}
@@ -3219,6 +3256,7 @@ void SRoundScreens::Close()
 {
 	if (Now - SixAt < 60.0) { SixAt = -100; return; }
 	if (Selling()) { CancelSale(); return; }
+	if (bPhoneAll) { bPhoneAll = false; GoalNoticeAt = -100.; return; }
 	if (bGroup) { bGroup = false; Selected.Reset(); Spots.Focus("Group"); return; }
 	if (bReturnQuick && FullBoard() && bQuick) { bReturnQuick = bAllTiers = false; Spots.Focus("Details"); return; }
 	bPinned = bDraggingCard = false;
@@ -3476,12 +3514,10 @@ void SRoundScreens::PickFinger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
 	bMouse = true; MousePx = Pixels;
-	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Loot.HeldSince = Now; Spots.Hover(PickPoint(Pixels)); return; }
+	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Spots.Hover(PickPoint(Pixels)); return; }
 	if (FVector2f::Distance(Pixels, PickTouched) > 30.f * Owner->ViewScale()) bPickMoved = true;
 	if (Type != ETouchType::Ended) return;
-	const bool bLooked = Loot.IsLooking(Now); // only wanted to read
-	Loot.HeldSince = 0;
-	if (!bPickMoved && !bLooked) { if (Spots.Hover(PickPoint(Pixels))) Fingers::Tick(); Click(); }
+	if (!bPickMoved) { if (Spots.Hover(PickPoint(Pixels))) Fingers::Tick(); Click(); }
 }
 
 void SRoundScreens::Click()
@@ -3513,6 +3549,9 @@ void SRoundScreens::Click()
 	}
 	// The map may have glided under a stationary pointer since the last mouse move.
 	if (bMouse && IsMapOpen()) bOver = HoverMap(ToSheet(MousePx));
+	if (bPhoneAll && bMouse && !bOver) { Close(); return; }
+	// With a tower in the hand only the tick builds. The cross, another card and "Close" are buttons like all others.
+	if (bPlaced && Placing()) { if (bOver) Spots.Act(); return; }
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one
 	if (bMouse && !bOver && IsMapOpen() && Chosen.IsValid() && Owner.IsValid())

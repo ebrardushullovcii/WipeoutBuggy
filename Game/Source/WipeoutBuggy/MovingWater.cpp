@@ -1,5 +1,10 @@
 // Water that rises and falls during a round. The guide is docs/moving-water.md.
 #include "MovingWater.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "OnePaint.h"
+#include "PhoneCpu.h"
+#include "PhonePace.h"
+#include "ViewCull.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Birds.h"
@@ -220,6 +225,8 @@ void AMovingWater::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoWater || !Map) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }
 
 	if (Rise)
@@ -320,11 +327,56 @@ void AMovingWater::FindFloaters()
 			const FString Mesh = C->GetStaticMesh()->GetName();
 			const FFloatKind* Kind = Plan().Floats.FindByPredicate([&](const FFloatKind& F) { return F.Map == Name && Mesh.StartsWith(F.Mesh); });
 			if (!Kind) continue;
-			if (C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
+			// Moving floaters must not stay in an HISM (moving instances would rebuild the HISM cluster tree).
+			if (UHierarchicalInstancedStaticMeshComponent* Hism = Cast<UHierarchicalInstancedStaticMeshComponent>(C))
+			{
+				if (AActor* OwnerActor = Hism->GetOwner(); OwnerActor && Hism->GetStaticMesh())
+				{
+					UInstancedStaticMeshComponent* Plain = NewObject<UInstancedStaticMeshComponent>(OwnerActor, UInstancedStaticMeshComponent::StaticClass(), MakeUniqueObjectName(OwnerActor, UInstancedStaticMeshComponent::StaticClass(), Hism->GetStaticMesh()->GetFName()));
+					Plain->ShadowCacheInvalidationBehavior = Hism->ShadowCacheInvalidationBehavior;
+					Plain->SetWorldPositionOffsetDisableDistance(Hism->WorldPositionOffsetDisableDistance);
+					Plain->SetMobility(Hism->Mobility);
+					Plain->SetStaticMesh(Hism->GetStaticMesh());
+					for (int32 m = 0; m < Hism->OverrideMaterials.Num(); ++m) if (Hism->OverrideMaterials[m]) Plain->SetMaterial(m, Hism->OverrideMaterials[m]);
+					Plain->BodyInstance.CopyBodyInstancePropertiesFrom(&Hism->BodyInstance);
+					Plain->SetCollisionObjectType(Hism->GetCollisionObjectType());
+					for (int32 ch = 0; ch < 8; ++ch) Plain->SetCollisionResponseToChannel(ECollisionChannel(ch), Hism->GetCollisionResponseToChannel(ECollisionChannel(ch)));
+					Plain->SetCollisionEnabled(Hism->GetCollisionEnabled());
+					if (Hism->GetCollisionEnabled() == ECollisionEnabled::NoCollision) Plain->bDisableCollision = true;
+					Plain->SetCanEverAffectNavigation(false);
+					Plain->SetGenerateOverlapEvents(false);
+					Plain->SetCastShadow(Hism->CastShadow);
+					Plain->bReceivesDecals = Hism->bReceivesDecals;
+					Plain->bAffectDynamicIndirectLighting = Hism->bAffectDynamicIndirectLighting;
+					Plain->bAffectDistanceFieldLighting = Hism->bAffectDistanceFieldLighting;
+					Plain->SetCullDistances(Hism->InstanceStartCullDistance, Hism->InstanceEndCullDistance);
+					Plain->SetVisibleFlag(Hism->GetVisibleFlag());
+					Plain->ComponentTags = Hism->ComponentTags;
+					if (USceneComponent* ParentComp = Hism->GetAttachParent()) Plain->SetupAttachment(ParentComp);
+					Plain->SetRelativeTransform(Hism->GetRelativeTransform());
+					TArray<FTransform> Copies;
+					Copies.SetNum(Hism->GetInstanceCount());
+					for (int32 i = 0; i < Copies.Num(); ++i) Hism->GetInstanceTransform(i, Copies[i], false);
+					if (AArtInstances* Art = Cast<AArtInstances>(OwnerActor)) Art->Swapped(Hism, Plain);
+					FOnePaint::Swapped(Hism, Plain);
+					Hism->DestroyComponent();
+					OwnerActor->AddInstanceComponent(Plain);
+					Plain->AddInstances(Copies, false, false);
+					Plain->RegisterComponent();
+					C = Plain;
+				}
+			}
+			C->SetGenerateOverlapEvents(false);
+			C->SetCanEverAffectNavigation(false);
+			if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C); Many && Many->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+				Many->bDisableCollision = true;
+			if (!FPhoneCpu::Physics() && C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
 			FFloater F;
 			F.Mesh = C; F.Draft = Kind->Draft * 100.f; F.Bob = Kind->Bob;
-			if (const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) for (int32 i = 0; i < Many->GetInstanceCount(); ++i) { FTransform T; Many->GetInstanceTransform(i, T, true); F.Rest.Add(T); }
-			else F.Rest.Add(C->GetComponentTransform());
+			F.SavedCol = C->GetCollisionEnabled();
+			F.MinZ = BIG_NUMBER;
+			if (const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) for (int32 i = 0; i < Many->GetInstanceCount(); ++i) { FTransform T; Many->GetInstanceTransform(i, T, true); F.MinZ = FMath::Min(F.MinZ, float(T.GetLocation().Z)); F.Rest.Add(T); }
+			else { const FTransform T = C->GetComponentTransform(); F.MinZ = float(T.GetLocation().Z); F.Rest.Add(T); }
 			Pieces += F.Rest.Num();
 			Floaters.Add(MoveTemp(F));
 		}
@@ -337,14 +389,54 @@ void AMovingWater::MoveFloaters()
 	const float Z = Map->WaterLevel, Time = GetWorld()->GetTimeSeconds();
 	const bool bHigh = Wish.bFloat && (Water.bUp || Water.Level > Rise->Low + .005f);
 	if (GetWorld()->IsPaused()) return;
-	for (FFloater& F : Floaters)
+	const bool bPhone = FPhoneCpu::Physics();
+	const FViewCull* View = bPhone ? &FViewCull::Current(GetWorld()) : nullptr;
+	const APawn* Car = bPhone ? UGameplayStatics::GetPlayerPawn(GetWorld(), 0) : nullptr;
+	const FVector CarAt = Car ? Car->GetActorLocation() : FVector::ZeroVector;
+	for (int32 Fi = 0; Fi < Floaters.Num(); ++Fi)
 	{
+		FFloater& F = Floaters[Fi];
 		UStaticMeshComponent* C = F.Mesh.Get();
 		// Back where they came from, once, and then they cost nothing.
 		if (!C || (!bHigh && !F.bMoved)) continue;
+		if (bPhone)
+		{
+			if (bHigh && Z <= F.MinZ + F.Draft && !F.bMoved) continue;
+			if (!bHigh)
+			{
+				if (F.bPhoneColOff) { F.bPhoneColOff = false; C->SetCollisionEnabled(F.SavedCol); }
+			}
+			else
+			{
+				const FBoxSphereBounds& B = C->Bounds;
+				const bool bNearCar = Car && FVector::DistSquared(CarAt, B.Origin) < FMath::Square(B.SphereRadius + (F.bPhoneColOff ? 3500.0 : 4200.0));
+				if (!bNearCar && F.SavedCol != ECollisionEnabled::NoCollision && !F.bPhoneColOff)
+				{
+					F.bPhoneColOff = true;
+					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				}
+				else if (bNearCar && F.bPhoneColOff)
+				{
+					F.bPhoneColOff = false;
+					C->SetCollisionEnabled(F.SavedCol);
+				}
+				// Pause bobbing for off-screen floaters away from the car, and step visible ones at 20 Hz.
+				if (F.bPhoneColOff && F.bMoved)
+				{
+					if (View && View->bValid && !View->InFrustum(B.Origin, float(B.SphereRadius + 200.0))) continue;
+					if (((GFrameCounter + uint64(Fi)) % 3) != 0) continue;
+				}
+			}
+		}
+		else if (F.bPhoneColOff)
+		{
+			F.bPhoneColOff = false;
+			C->SetCollisionEnabled(F.SavedCol);
+		}
 		if (C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
 		F.bMoved = bHigh;
-		TArray<FTransform> Now = F.Rest;
+		FloaterScratch = F.Rest;
+		TArray<FTransform>& Now = FloaterScratch;
 		if (bHigh) for (int32 i = 0; i < Now.Num(); ++i)
 		{
 			FVector At = Now[i].GetLocation();
@@ -355,8 +447,8 @@ void AMovingWater::MoveFloaters()
 			Now[i].SetLocation(At);
 			Now[i].SetRotation(FRotator(Rock * 1.6f * FMath::Sin(Turn * .83f), 0, Rock * 2.2f * FMath::Cos(Turn * .71f)).Quaternion() * Now[i].GetRotation());
 		}
-		if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) Many->BatchUpdateInstancesTransforms(0, Now, true, FInstancePool::bRebuild, true);
-		else C->SetWorldTransform(Now[0], false, nullptr, ETeleportType::TeleportPhysics);
+		if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) Many->BatchUpdateInstancesTransforms(0, Now, true, FInstancePool::bRebuild, !bPhone || !F.bPhoneColOff);
+		else C->SetWorldTransform(Now[0], false, nullptr, (!bPhone || !F.bPhoneColOff) ? ETeleportType::TeleportPhysics : ETeleportType::None);
 	}
 }
 

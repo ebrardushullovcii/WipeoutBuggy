@@ -272,6 +272,9 @@ private:
 	/** Of the tower alone. What it sends out stays solid. */
 	float TowerSeen = 1.f;
 	float IdleWas = 0.f, SyncedHealth = -1.f, Dealt = 0.f, PlayAdvanced = 0.f;
+	/** Reused target buffer so merged tower ticks avoid per-frame Gather heap allocs. */
+	TArray<FSurfer*> TargetScratch;
+	const TArray<FSurfer*>& FillTargets();
 };
 
 /** For FTowerAct::For(). None for every other tower. */

@@ -107,11 +107,13 @@ bool ACrowd::MoveTricked(FSurfer& S, float Dt, float Pace, const FVector2f& Away
 	{
 		// Boards go round and round, and somebody next to them always gets one.
 		S.NextBonk = Now + 0.5;
-		TArray<FSurfer*> Close = Gather(S.Flat(), 250.f);
-		Close.RemoveAll([&S](const FSurfer* O) { return O->Id == S.Id; });
-		if (Close.Num())
+		Gather(S.Flat(), 250.f, TrickCloseScratch);
+		int32 Write = 0;
+		for (FSurfer* O : TrickCloseScratch) if (O->Id != S.Id) TrickCloseScratch[Write++] = O;
+		TrickCloseScratch.SetNum(Write, EAllowShrinking::No);
+		if (TrickCloseScratch.Num())
 		{
-			FSurfer* O = Close[Dice.RandHelper(Close.Num())];
+			FSurfer* O = TrickCloseScratch[Dice.RandHelper(TrickCloseScratch.Num())];
 			Round->FoamPuff(O->Pos + FVector(0, 0, 120), 0.4f);
 			Hurt(*O, S.DizzyDamage * 0.5f, { S.DizzyBy, NAME_None });
 			if (S.bDead) return true;

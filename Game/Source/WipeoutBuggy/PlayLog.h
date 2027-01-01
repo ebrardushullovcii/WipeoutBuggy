@@ -113,4 +113,5 @@ private:
 	FFrameBlackBox BlackBox;
 	FRoundRules Rules;
 	FTSTicker::FDelegateHandle Ticker;
+	double NextIdlePoll = 0.0;
 };

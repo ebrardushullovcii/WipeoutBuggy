@@ -184,16 +184,37 @@ void SRoundScreens::Overview(FPainter& P)
 		P.Plate(EPlate::Teal, { W * .5f - 320.f, 24.f }, { 640, 76 });
 		Fit(P, Goodbye, { W * .5f, 42.f }, 575, EFont::Black, 28, Cream, EAlign::Center);
 	}
-	else if (!CardAlone()) WaveBoard(P);
+	else if (!CardAlone() && !bPhoneAll) WaveBoard(P);
 	const FKeyName Out = FGameSettings::Get().HintOnPage(EAct::Build, FGameSettings::Get().Hint(EAct::Back));
 	const FVector2f Exit(W - 310, 26);
 	if (Spots.Is("Leave")) P.FocusRing(Exit, { 285, 72 });
 	P.Plate(EPlate::Cream, Exit, { 285, 72 });
 	const float KW = P.Key(Out, Exit + FVector2f(16, 13));
-	const bool bStep = Fingers::Used() && HasSomethingOpen();
-	Fit(P, bStep ? TEXT("Close") : TEXT("Drive again"), Exit + FVector2f(28 + KW, 16), 237 - KW, EFont::Sign, 28, Ink);
+	const bool bTouch = Fingers::Used(), bStep = bTouch && HasSomethingOpen();
+	Fit(P, bStep ? TEXT("Close") : TEXT("Drive again"), Exit + (bTouch ? FVector2f(142.5f, 16) : FVector2f(28 + KW, 16)), 237 - KW, EFont::Sign, 28, Ink, bTouch ? EAlign::Center : EAlign::Left);
 	Spots.Add({ "Leave", Exit, { 285, 72 }, [this, bStep] { if (bStep) Close(); else Round->SetBuilding(false); } });
-	const float Top = CardAlone() ? H : Tray(P);
+	const float Top = CardAlone() || bPhoneAll ? H : Tray(P);
+	if (Fingers::Used() && bPhoneAll && !Chosen.IsValid()) PhoneAll(P);
+	else if (Fingers::Used() && !CardAlone() && Pick.IsNone() && Round->AllTowers().Num())
+	{
+		// Many at once. It stands under the way out, where nothing else is.
+		const FVector2f A(W - 310, 112), Size(285, 84);
+		P.Plate(EPlate::Teal, A, Size);
+		P.Star(A + FVector2f(36, 42), 20, Mustard);
+		Fit(P, TEXT("Auto-upgrade"), A + FVector2f(68, 12), 204, EFont::Sign, 26, Cream);
+		Fit(P, TEXT("many at once"), A + FVector2f(68, 44), 204, EFont::ExtraBold, 25, Cream);
+		Spots.Add({ "ManyAtOnce", A, Size, [this] { bPhoneAll = true; PhoneKind = NAME_None; GoalNoticeAt = -100.; GroupGoals[0] = GroupGoals[1] = 0; Pad = INDEX_NONE; bHeld = false; Round->Noise2D("Click"); }, true });
+		if (!FGameSettings::Get().Num("autoseen") && !bSold)
+		{
+			// Once, when the first tower stands.
+			const FString Says = TEXT("Tap your tower: it can upgrade itself while you drive.");
+			const float Wide = Measure(Says, Font(EFont::ExtraBold, 30)).X + 110.f;
+			const FVector2f B((W - Wide) * .5f, Top - 84.f);
+			P.Plate(EPlate::Mustard, B, { Wide, 66 });
+			P.Star(B + FVector2f(42, 33), 18, Purple);
+			P.Text(Says, B + FVector2f(76, 14), EFont::ExtraBold, 30, Ink);
+		}
+	}
 	Census(P);
 	if (!TowerDetail.IsEmpty() && !Chosen.IsValid() && bDetailsBelow)
 	{

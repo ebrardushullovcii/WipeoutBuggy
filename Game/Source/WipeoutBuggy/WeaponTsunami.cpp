@@ -1,6 +1,8 @@
 #include "BuggyPawn.h"
 #include "Engine/World.h"
 #include "FxField.h"
+#include "PhoneHeat.h"
+#include "PhonePace.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "WaveFoot.h"
@@ -714,13 +716,23 @@ private:
 			const FVector2f P = Below(Tide.At + Toward(Spin + (i + 0.5f) * Step) * Tide.Front);
 			Edges[i] = FVector(P.X, P.Y, Floor(P, Tide.At.Z));
 		}
-		const bool bKnown = Tide.WasAt + 1 >= GFrameCounter;
+		const bool bKnown = Tide.WasAt + FPhonePace::FrameGap() >= GFrameCounter;
+		float Tips[Parts];
+		for (int32 i = 0; i < Parts; ++i) { const FVector &Last = Edges[(i + Parts - 1) % Parts], &Next = Edges[i]; Tips[i] = FMath::Atan2(float(Next.Z - Last.Z), float(FVector::Dist2D(Next, Last))); }
 		for (int32 i = 0; i < Parts; ++i)
 		{
 			const FVector &Last = Edges[(i + Parts - 1) % Parts], &Next = Edges[i], Out = Toward(Spin + i * Step);
 			const FVector2f P = Below(Tide.At + Out * Tide.Front);
-			const FQuat Lean(Out, FMath::Atan2(float(Next.Z - Last.Z), float(FVector::Dist2D(Next, Last))));
-			const FTransform Now(Lean * FPropArt::Facing(Spin + i * Step + 180.f), FVector(P.X, P.Y, (Last.Z + Next.Z) * 0.5), FVector(Wide, Wide, High / 100.f));
+			const FQuat Lean(Out, Tips[i]);
+			// A leaning piece covers less ground, and its upper corner moves away from a neighbour that leans less.
+			float Longer = 1.f;
+			if (FPhoneLook::bCloseRing)
+			{
+				// Only over a hump. In a dip their upper corners run into each other anyway, and a longer piece would stick out.
+				const float Turn = FMath::Max3(Tips[(i + Parts - 1) % Parts] - Tips[i], Tips[i] - Tips[(i + 1) % Parts], 0.f);
+				Longer = FMath::Min(1.f / FMath::Max(FMath::Cos(Tips[i]), 0.5f) + High * FMath::Tan(Turn * 0.5f) / (Tide.Front * FMath::Sin(UE_PI / Parts)), 1.35f);
+			}
+			const FTransform Now(Lean * FPropArt::Facing(Spin + i * Step + 180.f), FVector(P.X, P.Y, (Last.Z + Next.Z) * 0.5), FVector(Wide * Longer, Wide, High / 100.f));
 			RingWater.Add(Now, bKnown ? Tide.Was[i] : Now);
 			Tide.Was[i] = Now;
 		}

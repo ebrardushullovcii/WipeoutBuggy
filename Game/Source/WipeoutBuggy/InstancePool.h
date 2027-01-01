@@ -26,6 +26,8 @@ struct FInstancePool
 	void Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom = {});
 	void Add(const FTransform& At, TConstArrayView<float> Custom = {});
 	void End();
+	/** Lightweight transform-only smoothing for 120 Hz in-between frames (zero custom-data upload, zero allocs). */
+	void GlideBetween(float Share);
 	int32 Num() const { return Now.Num() + (KeptIn == Thinks.Count ? Kept.Num() : 0); }
 	/** True when empty and already settled into its desired visibility state so sparse lists can skip polling it. */
 	bool IsDormant() const;
@@ -36,6 +38,9 @@ struct FInstancePool
 	void MarkInactive() { bInActiveList = false; }
 	bool IsInActiveList() const { return bInActiveList; }
 	bool HasShownInstances() const { return Shown > 0; }
+	/** Phone CPU: non-zero tags a far LOD crowd pool that updates at 20 Hz, staggered by phase (FarGroup % 3). */
+	uint8 FarGroup = 0;
+	bool IsFarHeld(bool bHoldFar) const;
 	/** Lazily upgrades a pool created without per-instance previous transforms to emit motion vectors on first move. */
 	void EnablePrevTransforms();
 	void DisablePrevTransforms();
@@ -77,7 +82,8 @@ private:
 		if (BigScale > MaxScale) MaxScale = BigScale;
 	}
 
-	TArray<FTransform> Now, Before, LastNow, LastBefore, Kept, KeptWas;
+	TArray<FTransform> Now, Before, LastNow, LastBefore, Kept, KeptWas, GlideNow;
+	TArray<FVector> StepDelta;
 	TArray<float> Data, LastData, KeptData;
 	FTransform ProbeTransform = FTransform::Identity;
 	FVector MinP = FVector(BIG_NUMBER), MaxP = FVector(-BIG_NUMBER);
@@ -93,6 +99,8 @@ private:
 	bool bEnded = true;
 	bool bTrackPrev = true;
 	bool bHasLast = false;
+	bool bHasLastData = false;
 	bool bHasProbe = false;
 	bool bInActiveList = false;
+	bool bHasStepDelta = false;
 };

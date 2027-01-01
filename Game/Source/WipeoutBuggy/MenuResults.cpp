@@ -1,6 +1,7 @@
 // The pause menu and the end of a round. See MenuScreens.h.
 #include "MenuScreens.h"
 #include "Fingers.h"
+#include "PhoneHeat.h"
 #include "CalmScreen.h"
 #include "Arsenal.h"
 #include "LootField.h"
@@ -123,6 +124,7 @@ void SMenuScreens::Pause(FPainter& P)
 	if (!Round->IsPicking()) Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : *(P.bPad ? Build.Pad : Build.Key) ? &Build : nullptr);
 	Y = Plank(P, "Book", 58, Y, 430, TEXT("All upgrades"), [this] { OpenBook(); });
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
+	if (bTouch && FPhoneHeat::On()) Y = Plank(P, "Picture", 58, Y, 430, TEXT("Picture"), [this] { OpenSettings(3); });
 	if (!bTouch) Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
 	// Only once there was such a chest. Enter goes through the three and back to asking.
 	if (ALootField* Chests = Round->Loot(); Chests && !bTutorial && (Chests->FullOnes > 0 || Chests->Always != EFullPrize::None))
@@ -169,6 +171,7 @@ void SMenuScreens::Pause(FPainter& P)
 	});
 
 	Grid.Reset();
+	if (bTouch) Button(P, "F1", EPlate::Teal, { W - 214, 14 }, { 200, 92 }, TEXT("F1 menu"), 32, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
 	// Beside it: how to drive. The keys are the player's own.
 	const FVector2f At(bTouch ? 690.f : 548.f, bTouch ? 128.f : 186.f), Size(W - At.X - (bTouch ? 14.f : 34.f), bTouch ? H - 142.f : H - 230);
 	P.Plate(EPlate::Rivets, At, Size);
@@ -212,7 +215,9 @@ void SMenuScreens::Pause(FPainter& P)
 		if (bTouch)
 		{
 			// Three tall fields, so the words can stay big.
-			const float Tall = (Size.Y - 116.f) / 3.f;
+			const bool bCarries = Round->Arms() && Round->Arms()->Load.Weapons.Num();
+			const float Tall = (Size.Y - (bCarries ? 214.f : 116.f)) / 3.f;
+			if (bCarries && !i) PhoneCarries(P, At + FVector2f(24, Size.Y - 112.f), Size.X - 48.f);
 			const FVector2f F = At + FVector2f(24, 100 + i * Tall), Box(Size.X - 48, Tall - 14);
 			P.Fill(F, Box, NavyLight, 12);
 			const bool bRow = Rows.IsValidIndex(i);
@@ -246,6 +251,24 @@ void SMenuScreens::Result(FPainter& P)
 	if (!ResultReady()) return;
 	const FVector2f At(Last.bWon && !Round->IsEndless() ? W - 326 : 30, 28);
 	Button(P, "Home", EPlate::Cream, At, { 296, 66 }, TEXT("Main menu"), 26, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, &KeyHome, true, true);
+}
+
+/** What the car carries, in one row: the weapons, the effects, and how far each is. */
+void SMenuScreens::PhoneCarries(FPainter& P, FVector2f At, float Wide)
+{
+	const FLoadout& Load = Round->Arms()->Load;
+	const float Cell = Wide / 12.f, Box = Cell - 8.f;
+	for (int32 i = 0; i < 12; ++i)
+	{
+		const TArray<FCarried>& Of = i < 6 ? Load.Weapons : Load.Effects;
+		const FVector2f A = At + FVector2f(i * Cell + (i < 6 ? 0.f : 8.f), 0);
+		P.Fill(A, { Box, 92 }, Ink, 10);
+		if (!Of.IsValidIndex(i % 6)) continue;
+		const FCarried& C = Of[i % 6];
+		const float S = FMath::Min(Box - 6.f, 62.f);
+		P.Image(FLootScreen::Icon(C.Name), A + FVector2f((Box - S) * .5f, 2), { S, S });
+		P.Text(FString::FromInt(C.Level), A + FVector2f(Box * .5f, 58), EFont::Black, 28, C.bEvolved ? Mustard : Cream, EAlign::Center, 3);
+	}
 }
 
 /** The six weapons and effects you ended up with, and which weapon did the most. */
