@@ -2,10 +2,13 @@
 // Prints one line for each check and returns 1 if one failed.
 #include "Stage.h"
 #include "BuggyPawn.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "FxField.h"
 #include "RoadTrip.h"
 #include "TripBot.h"
 #include "TripFoes.h"
 #include "TripSettings.h"
+#include "ViewCull.h"
 #include <cstdio>
 #include <unistd.h>
 
@@ -31,6 +34,35 @@ int TestFoes(const std::string& Repo)
 	};
 	const auto Name = [](FName N) { return ToUtf8(*N.ToString()); };
 	Drive(5.f);
+	// What the ground shows is where it hits, for every shape: nearly all of the inside is painted, and next to nothing outside.
+	for (const auto& [Kind, What, Radius, Length] : { std::tuple{ FTripDanger::EKind::Lane, "lane", 300.f, 4000.f }, { FTripDanger::EKind::Donut, "ring", 2100.f, 850.f }, { FTripDanger::EKind::Cone, "cone", 2700.f, .5f } })
+	{
+		const TArray<FTripDanger> Others = Foes.Dangers;
+		FTripDanger D; D.Kind = Kind; D.Radius = Radius; D.Length = Length; D.Way = FVector2f(.6f, .8f); D.Born = T->Crowd()->Clock(); D.Lands = D.Born + 1.; D.Ends = D.Lands + .1;
+		const FVector Car = T->Car()->GetActorLocation(); D.At = FVector2f(Car.X, Car.Y);
+		const TGuardValue<bool> Culls(FViewCull::bFxCull, false);
+		Foes.Dangers = { D }; Drive(.3f);
+		TArray<UInstancedStaticMeshComponent*> Pools; for (TObjectIterator<UInstancedStaticMeshComponent> It; It; ++It) Pools.Add(*It);
+		TArray<FTransform> Bands;
+		for (const UInstancedStaticMeshComponent* P : Pools) if (P->GetStaticMesh() && P->GetStaticMesh()->GetName() == TEXT("Plane")) for (int32 i = 0; i < P->GetInstanceCount(); ++i) { FTransform X; P->GetInstanceTransform(i, X); if (X.GetScale3D().X > .01 && !FMath::IsNearlyEqual(X.GetScale3D().X, X.GetScale3D().Y)) Bands.Add(X); /* the rest are discs */ }
+		int32 In = 0, Painted = 0, Out = 0, Spilled = 0, Buried = 0;
+		FRandomStream Dice(7);
+		for (int32 i = 0; i < 6000; ++i)
+		{
+			const FVector2f P = D.At + FVector2f(Dice.FRandRange(-5000.f, 5000.f), Dice.FRandRange(-5000.f, 5000.f));
+			const float Floor = T->FloorAt(P);
+			bool bPaint = false; double High = -1e9;
+			for (const FTransform& X : Bands)
+			{
+				const FVector Up = X.GetUnitAxis(EAxis::Z), L = X.InverseTransformPosition(FVector(P.X, P.Y, X.GetLocation().Z - ((P.X - X.GetLocation().X) * Up.X + (P.Y - X.GetLocation().Y) * Up.Y) / Up.Z));
+				if (FMath::Abs(L.X) <= 50. && FMath::Abs(L.Y) <= 50.) { bPaint = true; High = FMath::Max(High, X.GetLocation().Z - ((P.X - X.GetLocation().X) * Up.X + (P.Y - X.GetLocation().Y) * Up.Y) / Up.Z - Floor); }
+			}
+			if (D.Covers(P, -25.f)) { ++In; Painted += bPaint; Buried += bPaint && High < 0.; }
+			else if (!D.Covers(P, 40.f)) { ++Out; Spilled += bPaint; }
+		}
+		Say(In > 50 && Painted > In * .97 && Spilled < Out * .01 && Buried < In * .06, std::string("the ground shows a ") + What + ": " + std::to_string(Bands.Num()) + " strips, " + std::to_string(100 * Painted / FMath::Max(In, 1)) + "% of it painted, " + std::to_string(Spilled) + " of " + std::to_string(Out) + " places outside, " + std::to_string(100 * Buried / FMath::Max(In, 1)) + "% under the ground");
+		Foes.Dangers = Others;
+	}
 	TripSettings::ShowEvery = 0.f; T->Shows.NewLand(); // both kinds of land events wait for each other
 	// The land sends its own events too, and only one runs at a time.
 	for (const FName Each : FTripFoes::Events()) { for (int32 i = 0; i < 40 && (T->BossId || Foes.Show.Left > 0); ++i) { if (T->BossId) T->BeatBoss(); Drive(1.f); } const bool bKnown = Foes.Event(*T, Each); const TMap<FString, float> Old = T->News.CarBy; const bool bFine = Drive(10.f); const FString Key = TEXT("Trip ") + Each.ToString(); const float Cost = T->News.CarBy.FindRef(Key) - Old.FindRef(Key); Say(bKnown && bFine, "event " + Name(Each) + (Cost > 0.f ? ", cost " + std::to_string(int(100.f * Cost / T->CarMax())) + "% of a car" : std::string())); }

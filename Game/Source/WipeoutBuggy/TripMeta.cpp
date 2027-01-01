@@ -52,7 +52,7 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	Line(TEXT("trip_cars.csv"), Trip.Setup.Car, [&](const FDataRow& R)
 	{
 		FirstStunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most"); SetOfCar = R.Name("Set");
-		GunRank = FMath::Clamp(int32(R.Num("Rank")), 1, 4);
+		GunRank = FMath::Clamp(int32(R.Num("Rank")), 1, 4); CarHealth = FMath::Max(R.Num("Health"), .1f);
 		if (Gun.IsNone() && R.Name("Weapon") != "None") Gun = R.Name("Weapon");
 	});
 	if (!Gun.IsNone() && Gun != Trip.CarInfo.StartingWeapon) Trip.Weapons->Start(Gun);
@@ -128,7 +128,7 @@ void FTripMeta::TuneCar(ARoadTrip& Trip)
 	}
 	const UTunePanel* Panel = Trip.GetGameInstance() ? Trip.GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	Trip.Buggy->SetTuning([&Trip, Panel](UBuggyTuning& T) { Trip.CarInfo.Drive(T); T.SoftGround *= TripSettings::SoftGround; if (Panel) Panel->AddChanges(T); });
-	const float More = FMath::Max(1.f + Sum("MaxHealth") + (Rule("WideLoad") ? .35f : 0.f), .3f); // there is more car to hit
+	const float More = CarHealth * FMath::Max(1.f + Sum("MaxHealth") + (Rule("WideLoad") ? .35f : 0.f), .3f); // there is more car to hit
 	Trip.MaxHealth *= More; Trip.Health *= More;
 	MostHealth = Trip.MaxHealth;
 	TopSpeed = Trip.CarInfo.Stats.FindRef("TopSpeed");

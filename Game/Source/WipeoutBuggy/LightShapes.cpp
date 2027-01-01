@@ -179,6 +179,21 @@ UStaticMesh* FLightShapes::Twister()
 	return Mesh.Get();
 }
 
+UStaticMesh* FLightShapes::Band()
+{
+	// Flat at height 0 and facing up, every corner gets the middle of the picture (see Build). So M_Disc, which paints a disc, paints it evenly.
+	static TStrongObjectPtr<UStaticMesh> Mesh;
+	if (!Mesh)
+	{
+		FShape S;
+		for (const FVector2f& P : { FVector2f(-50, -50), FVector2f(50, -50), FVector2f(50, 50), FVector2f(-50, 50) }) S.Corner(FVector3f(P.X, P.Y, 0), FVector3f(0, 0, 1));
+		S.Face(0, 1, 2); S.Face(0, 2, 3);
+		Mesh.Reset(Make(TEXT("GroundBand"), { S }, {}));
+		if (!Mesh) Mesh.Reset(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"))); // the harness makes no meshes
+	}
+	return Mesh.Get();
+}
+
 UStaticMesh* FLightShapes::For(UStaticMesh* Mesh)
 {
 	if (!Mesh || !bOn) return Mesh;

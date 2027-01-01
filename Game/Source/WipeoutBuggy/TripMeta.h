@@ -136,6 +136,8 @@ private:
 	FName CarStat, PickedGun, SetOfCar;
 	TMap<FName, int32> Golds;
 	float PerLevel = 0.f, MostOfIt = 0.f, Harder = 0.f, XpWas = 0.f, XpRest = 0.f, NextLook = 0.f, Unhurt = 0.f, HealthWas = 0.f, SizeNow = 1.f;
+	/** What the car of a round gets on top of its health, because a trip has no tower to hide at. */
+	float CarHealth = 1.f;
 	float TopSpeed = -1.f, MostHealth = -1.f, RamDamage = 0.f, RamSlowdown = 1.f, RamTaken = 1.f, SumSpeed = 0.f;
 	int32 RankWas = 0, KillsWas = 0, BossesWas = 0, ChestsWas = 0, StarsWas = 0, ThiefWas = 0;
 	FVector LastAt = FVector::ZeroVector;

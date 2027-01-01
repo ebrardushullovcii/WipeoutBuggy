@@ -1,3 +1,4 @@
+#include "CrowdClothes.h"
 #include "GameModes.h"
 #include "RoadTrip.h"
 #include "TripFoes.h"
@@ -88,6 +89,8 @@ namespace
 			[] { return DangerSize; }, [](double V) { DangerSize = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("The bright spot under dangerous enemies"), TEXT("x"), "TripSpots", 0.1, 0, 3, 1,
 			[] { return Spots; }, [](double V) { Spots = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How much wet surfers shine on a trip"), TEXT("x"), "TripWetLook", .1, 0, 1, 1,
+			[] { return FCrowdClothes::WetOnTrips; }, [](double V) { FCrowdClothes::WetOnTrips = float(V); }).Starts(.2).EveryCar();
 		P.Number(TEXT("How many jump at the car at once"), TEXT(""), "TripJumpers", 1, 0, 40, 0,
 			[] { return Jumpers; }, [](double V) { Jumpers = float(V); }).Starts(6).EveryCar();
 		P.Number(TEXT("How hard one jump hits"), TEXT("x"), "TripJumpHits", .05, 0, 10, 2,
@@ -121,7 +124,7 @@ namespace
 		P.Number(TEXT("A boss runs out of breath after (0: never)"), TEXT("s"), "TripBossTires", 5, 0, 300, 0,
 			[] { return BossTires; }, [](double V) { BossTires = float(V); }).Starts(0).EveryCar();
 		P.Number(TEXT("A boss lasts at least, without rams (the king three times that)"), TEXT("s"), "TripBossLasts", 1, 0, 120, 0,
-			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(60).EveryCar();
+			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(75).EveryCar();
 		P.Number(TEXT("A boss keeps this far in front of the car (0: he follows)"), TEXT("m"), "TripBossAhead", 1, 0, 60, 0,
 			[] { return BossAhead; }, [](double V) { BossAhead = float(V); }).Starts(27).EveryCar();
 		P.Number(TEXT("New people per second at most"), TEXT(""), "TripMostNew", 5, 5, 400, 0,

@@ -11,6 +11,7 @@
 #include "TripSets.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
+#include "TripTables.h"
 
 using namespace TripSigns;
 
@@ -271,11 +272,12 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 	{
 		struct FMeasure { const TCHAR* Title; FName Of; float Least, Most; };
 		static const FMeasure Bars[] = { { TEXT("Speed"), "TopSpeed", 8.f, 17.5f }, { TEXT("Pull"), "Acceleration", 3.f, 10.f }, { TEXT("Health"), "Health", 30.f, 120.f }, { TEXT("Ramming"), "RamDamage", 0.f, 60.f } };
-		float Y = Says + 138.f;
+		float Y = Says + 138.f, More = 1.f;
+		TripTables::Read(TEXT("trip_cars.csv"), [&](const FDataRow& R) { if (R.Name("Name") == C.Name) More = R.Num("Health"); });
 		for (const FMeasure& B : Bars)
 		{
 			P.Text(B.Title, Side + FVector2f(40, Y - 5), EFont::ExtraBold, 22, Navy);
-			P.Bar(Side + FVector2f(170, Y), { Room - 210, 18 }, FMath::Clamp(FMath::Pow((Row->Num(B.Of) - B.Least) / (B.Most - B.Least), B.Least > 0.f ? 1.f : .5f), .05f, 1.f), Teal, 7, true);
+			P.Bar(Side + FVector2f(170, Y), { Room - 210, 18 }, FMath::Clamp(FMath::Pow((Row->Num(B.Of) * (B.Of == "Health" ? More : 1.f) - B.Least) / (B.Most - B.Least), B.Least > 0.f ? 1.f : .5f), .05f, 1.f), Teal, 7, true);
 			Y += 30.f;
 		}
 	}

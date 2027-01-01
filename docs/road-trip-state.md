@@ -6,7 +6,7 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 
 ## New since the pause
 
-- **Nine routes** (`data/trip_routes.csv`), each with six stretches, its own rule and a last land where the king waits. Eight open by surviving in their land, the ninth by all of them. Easy, medium and hard are in `data/trip_levels.csv`.
+- **Nine routes** (`data/trip_routes.csv`), each with six stretches, its own rule and a last land where the king waits. Eight open by surviving in their land, the ninth by all of them. Easy, medium, hard and wipeout are in `data/trip_levels.csv`. Wipeout is for cars with much of the shop in them.
 - **Two exits after every boss.** Each leads to another land and brings something: a repair, gas money, a chest, more XP with more surfers. Driving through the gate shows the whole road so far. Whoever drives past both stays in the land until the next boss.
 - **Jobs on the road** (`data/trip_jobs.csv`): 20 of 8 kinds, from deliveries and ring races to a driving test. They wait at the roadside with a marker, and driving there starts them.
 - **A trip that is left waits.** `TripSave` keeps the car, cards, land, bosses and clock in a file of its own when a trip is left or the game closes. The start page offers to go on or begin again, and a trip that is given up is paid out. The surfers and loot on the road aren't kept.
@@ -16,7 +16,7 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 - **Sound like a round.** Every land plays its own map's music, weapons go quiet while cards or the pause are up, and the driver has the first and the last word.
 - **Hits.** Driving into a crowd shakes the car, more for a whole row. A streak of hits is called out at 10, 25, 50, 100, 200, 400 and 800 and pays XP and some boost. Stars that come right after each other climb a scale. After the cards nothing hurts for 0.8 seconds, and whoever stood at the car stumbles back.
 - **The crowd no longer trembles** at 60 pictures a second.
-- **Bosses.** The surfer king is about half his old size (`Size` in `data/trip_bosses.csv`). Without rams even the strongest car needs about a minute for a boss and three for the king, and every ram shortens that (`BossLasts`). The camera looks up by up to 14 degrees at tall ones. His health follows what the car can do, so weak weapons don't mean a fight of five minutes. He no longer gets tired by himself. A boss who simply stands on the car counts like his big moves now: together they take about a third of the car within 14 seconds at most. Extra tornadoes draw at most three thin jets, so Sharknado doesn't wash out the picture.
+- **Bosses.** The surfer king is about half his old size (`Size` in `data/trip_bosses.csv`). Without rams even the strongest car needs about 75 seconds for a boss and almost four minutes for the king, and every ram shortens that (`BossLasts`). The camera looks up by up to 14 degrees at tall ones. His health follows what the car can do, so weak weapons don't mean a fight of five minutes. He no longer gets tired by himself. A boss who simply stands on the car counts like his big moves now: together they take about a third of the car within 14 seconds at most. Extra tornadoes draw at most three thin jets, so Sharknado doesn't wash out the picture.
 - **Trees and houses** that hide the car turn see-through.
 - **Keys.** All trip pages follow the player's own keys and buttons. On a gamepad the cards use the buttons that chests in a round use.
 
