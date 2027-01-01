@@ -1635,7 +1635,7 @@ void ARaceDirector::Splash(const FVector& At, float Size, const FLinearColor& Co
 		const FVector Out = FMath::VRand().GetSafeNormal2D();
 		P.Pos = At + Out * 40.f * Size;
 		P.Vel = Out * FMath::FRandRange(150.f, 620.f) * Size + FVector(0, 0, FMath::FRandRange(200.f, 950.f) * Size);
-		P.Size = FMath::FRandRange(12.f, 46.f) * Size;
+		P.Size = FMath::FRandRange(12.f, 46.f) * Size * (FPhoneLook::bSolidDust ? 0.5f : 1.f); // up close on a phone they were big balls
 		P.Grow = 0.6f;
 		P.Life = FMath::FRandRange(0.5f, 1.1f);
 		P.Gravity = 1300.f;
@@ -1653,7 +1653,7 @@ void ARaceDirector::Bits(const FVector& At, float Size, const FLinearColor& Colo
 		FPuff P;
 		P.Pos = At + FMath::VRand() * 50.f * Size;
 		P.Vel = FMath::VRand() * FMath::FRandRange(200.f, 650.f) * Size + FVector(0, 0, FMath::FRandRange(0.4f, 1.3f) * Up);
-		P.Size = FMath::FRandRange(8.f, 26.f) * Size;
+		P.Size = FMath::FRandRange(8.f, 26.f) * Size * (FPhoneLook::bSolidDust ? 0.5f : 1.f);
 		P.Grow = 0.8f;
 		P.Life = FMath::FRandRange(0.5f, 1.2f);
 		P.Gravity = 1100.f;
