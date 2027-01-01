@@ -534,11 +534,9 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		PaintButton(P, B, IsDown(B.Act), Px);
 	}
 	// Down is the brake.
-	const auto Brakes = [this](const FPainter& On, FVector2f Mid)
-	{
-		const FVector2f Low = Mid + FVector2f(0.f, Reach() - 14.f);
-		On.Shape({ Low + FVector2f(-22.f, -14.f), Low + FVector2f(22.f, -14.f), Low + FVector2f(0.f, 14.f) }, Drive().Throttle < 0.f ? Red : Cream.CopyWithNewOpacity(.75f));
-	};
+	const auto Arrow = [](const FPainter& On, FVector2f C, float Big, const FLinearColor& Color) { On.Shape({ C + FVector2f(-22.f, -14.f) * Big, C + FVector2f(22.f, -14.f) * Big, C + FVector2f(0.f, 14.f) * Big }, Color); };
+	const FVector2f Low(0.f, Reach() - 14.f);
+	const bool bBrakes = Drive().Throttle < 0.f; // then the thumb covers that arrow, so the knob itself turns red and carries it
 	if (Stays() && Now == EMode::Drive && !ARaceFlight::OverGrid(Owner->GetWorld()))
 	{
 		// Always there. Calm while nobody touches it.
@@ -547,8 +545,10 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		const FVector2f Mid = StickHome();
 		const FPainter Q = P.Faded(See * FMath::Clamp(FGameSettings::Get().Num("tsee") / 100.f, .3f, 1.f));
 		Q.Circle(Mid, Reach() + 12.f, Ink.CopyWithNewOpacity(Thumb ? .38f : .24f), 5.f, Cream.CopyWithNewOpacity(Thumb ? .7f : .45f));
-		Brakes(Q, Mid);
-		Q.Circle(Mid + (Thumb ? (Thumb->At - Mid).GetClampedToMaxSize(Reach()) : FVector2f::ZeroVector), 58.f * FMath::Min(SizeNow(), 1.15f), Cream.CopyWithNewOpacity(Thumb ? .9f : .5f), 5.f, Ink.CopyWithNewOpacity(Thumb ? 1.f : .6f));
+		Arrow(Q, Mid + Low, 1.f, Cream.CopyWithNewOpacity(.75f));
+		const FVector2f Knob = Mid + (Thumb ? (Thumb->At - Mid).GetClampedToMaxSize(Reach()) : FVector2f::ZeroVector);
+		Q.Circle(Knob, 58.f * FMath::Min(SizeNow(), 1.15f), (bBrakes ? Red : Cream).CopyWithNewOpacity(Thumb ? .9f : .5f), 5.f, Ink.CopyWithNewOpacity(Thumb ? 1.f : .6f));
+		if (bBrakes) Arrow(Q, Knob, 1.3f, Cream);
 		P.Layer = FMath::Max(P.Layer, Q.Layer);
 	}
 	for (const TPair<int32, FFinger>& F : Down)
@@ -559,8 +559,9 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		const float Ring = Reach() + 24.f;
 		const FVector2f Mid(FMath::Clamp(F.Value.From.X, Ring, W - Ring), FMath::Clamp(F.Value.From.Y, 215.f + Ring, H - Ring));
 		P.Circle(Mid, Reach() + 18.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.35f));
-		Brakes(P, Mid);
-		P.Circle(Mid + By, 62.f, Cream.CopyWithNewOpacity(.85f), 5.f, Ink);
+		Arrow(P, Mid + Low, 1.f, Cream.CopyWithNewOpacity(.75f));
+		P.Circle(Mid + By, 62.f, (bBrakes ? Red : Cream).CopyWithNewOpacity(.85f), 5.f, Ink);
+		if (bBrakes) Arrow(P, Mid + By, 1.3f, Cream);
 	}
 	for (const TPair<int32, FFinger>& F : Down)
 	{
@@ -719,7 +720,8 @@ void STouchControls::PaintHint(const FPainter& P, float Px) const
 	const float Beat = HintFor * 2.2f, Swing = FMath::Sin(Beat), Half = FMath::SmoothStep(-.5f, .5f, Swing);
 	const bool bLeft = LeftHanded();
 	FVector2f BoostAt = FVector2f::ZeroVector, DriftAt = BoostAt, ItemAt = BoostAt;
-	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) BoostAt = B.At; if (B.Act == EAct::Drift) DriftAt = B.At; if (B.Act == EAct::Item1 || (B.Act == EAct::Item2 && ItemAt.IsZero())) ItemAt = B.At; }
+	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) BoostAt = B.At; if (B.Act == EAct::Drift) DriftAt = B.At; if (B.bReady && (B.Act == EAct::Item1 || (B.Act == EAct::Item2 && ItemAt.IsZero()))) ItemAt = B.At; }
+	if (Hint == Aim && ItemAt.IsZero()) return; // none of them is ready
 	// On the side of the stick, or on the other one.
 	const bool bStick = Hint == Steer || Hint == Brake || Hint == Flip;
 	FVector2f Home = Stays() ? StickHome() : FVector2f(bLeft ? W - 470.f : 470.f, H - 330.f);
