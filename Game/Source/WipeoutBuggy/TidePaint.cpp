@@ -608,7 +608,7 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 		const bool bKing = Won >= Need;
 		P.Plate(EPlate::Navy,At,{390,132});
 		P.Standing(TEXT("enemy-boss-surfer-king"),At+FVector2f(12,8),{112,114},bKing ? FLinearColor::White : FLinearColor(.06f,.1f,.16f));
-		P.Text(Tide::Maps > Tide::Throne && Best[Tide::Maps-1][0]+Best[Tide::Maps-1][1]+Best[Tide::Maps-1][2] > 0 ? TEXT("The king bowed out") : bKing ? TEXT("The king is waiting") : TEXT("The king's island"),At+FVector2f(134,16),EFont::Sign,24,Mustard);
+		Fitted(P,Tide::Maps > Tide::Throne && Best[Tide::Maps-1][0]+Best[Tide::Maps-1][1]+Best[Tide::Maps-1][2] > 0 ? TEXT("The king bowed out") : bKing ? TEXT("The king is waiting") : TEXT("The king's island"),At+FVector2f(134,16),236,EFont::Sign,24,Mustard,EAlign::Left);
 		P.Text(FString::Printf(TEXT("%d of %d islands won"),FMath::Min(Won,Need),Need),At+FVector2f(134,52),EFont::ExtraBold,23,Cream);
 		P.Bar(At+FVector2f(134,90),{234,20},float(FMath::Min(Won,Need))/Need,bKing ? Mustard : Teal);
 		M.Button(P,"Book",EPlate::Navy,At+FVector2f(0,144),{390,71},TEXT("The book"),29,[this,&M] { View = EView::Book; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("Page0"); },nullptr,true);
@@ -921,6 +921,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (Ended < (Won ? 1.2f : .8f)) return;
 	if (Won) M.Button(P,"Endless",EPlate::Cream,{X+505,612},{910,76},TEXT("Keep going, for as long as it holds"),30,[this,&M] { GoOn(M); },nullptr,true);
 	else if (Lost.Len()) M.Button(P,"Retry",EPlate::Cream,{X+505,612},{910,76},TEXT("Try that wave again, for one star at most"),30,[this,&M] { TryAgain(M); },nullptr,true);
+	EndShells(M,P,X);
 	M.Button(P,"Again",EPlate::Mustard,{X+505,714},{438,90},TEXT("Play again"),36,[this,&M] { if (Day >= 0) StartDay(M); else Begin(Island,Level,Game.Play); },nullptr,true);
 	M.Button(P,"Islands",EPlate::Teal,{X+977,714},{438,90},TEXT("Pick an island"),34,[this,&M] { bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
 }

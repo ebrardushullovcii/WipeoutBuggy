@@ -228,6 +228,9 @@ struct FTideBoard
 	FString JobWords;
 	float JobFor = 0;
 	static inline int Benchful = 0;
+	/** What there was when this game began, for the last page. */
+	int ShellsBefore = 0;
+	void EndShells(SMenuScreens& M, Sign::FPainter& P, float X);
 	int ShellsEarned() const;
 	int ShellsLeft() const;
 	unsigned long long Improved() const;

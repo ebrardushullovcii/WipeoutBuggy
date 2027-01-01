@@ -172,6 +172,26 @@ void FTideBoard::ShowShop(SMenuScreens& M, FPainter& P, float X)
 	M.Button(P, "Back", EPlate::Cream, { X + 33, 28 }, { 200, 71 }, TEXT("Back"), 30, [this, &M] { Back(M); }, nullptr, true);
 }
 
+/** The last page: what this game brought, and the way to spend it. */
+void FTideBoard::EndShells(SMenuScreens& M, FPainter& P, float X)
+{
+	const int New = ShellsEarned() - ShellsBefore, Left = ShellsLeft();
+	if (New > 0)
+	{
+		P.Plate(EPlate::Teal, { X + 1290, 84 }, { 220, 88 });
+		P.Text(FString::Printf(TEXT("+%d"), New), { X + 1392, 98 }, EFont::Black, 48, Cream, EAlign::Right);
+		Shell(P, { X + 1436, 128 }, 25);
+	}
+	FString Done;
+	for (int I = 0; I < Tide::JobsEach; ++I) if (NewJobs >> I & 1) Done += (Done.IsEmpty() ? TEXT("Jobs done:  ") : TEXT(",  ")) + FString(UTF8_TO_TCHAR(Tide::Jobs[Island][I].Name));
+	if (Done.Len()) P.Text(Done, { X + 960, 852 }, EFont::ExtraBold, 31, Mustard, EAlign::Center, 5);
+	bool bCan = false;
+	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop, B) < Tide::BenchSteps && Left >= Tide::BenchCost[Tide::Bought(Shop, B)];
+	if (!bCan) return;
+	M.Button(P, "ToShop", EPlate::Cream, { X + 740, 906 }, { 440, 80 }, FString::Printf(TEXT("Workshop   %d      "), Left), 31, [this, &M] { bSetup = true; View = EView::Workshop; M.Sound(TEXT("ui_click"), 3); M.Spots.Focus("Bench0"); }, nullptr, true);
+	Shell(P, { X + 1120, 944 }, 18);
+}
+
 /** On the island page: how many shells wait to be spent. */
 void FTideBoard::ShopDoor(SMenuScreens& M, FPainter& P, float X)
 {
