@@ -1,4 +1,5 @@
 #include "PhonePace.h"
+#include "CrowdFast.h"
 #include "Engine/World.h"
 #include "Fingers.h"
 #include "HAL/IConsoleManager.h"
@@ -158,7 +159,7 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 		UsualDt += (Sample - UsualDt) * 0.1f;
 	}
 
-	const bool bWantFast = On() && UsualDt < Step * (bFastPace ? 0.97f : 0.92f);
+	const bool bWantFast = On() && !FCrowdFast::bPrepareSpacing && UsualDt < Step * (bFastPace ? 0.97f : 0.92f);
 	if (!bWantFast)
 	{
 		// At 60 fps and below: gameplay steps every single frame identically to before.

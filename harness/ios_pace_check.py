@@ -171,6 +171,24 @@ def main():
         print("\n### FAILURES")
         for f in failures:
             print(f"- {f}")
+        # Zoom into the first failing plain wave with checksum=1 around the divergence step to pinpoint exact first step & subsystems.
+        first_job = jobs[0]
+        r60_z = run_paced(args.play, args.maps, first_job, args.out / "zoom-60", fps=60, switches="-NoPace", checksum=1)
+        r120_z = run_paced(args.play, args.maps, first_job, args.out / "zoom-120", fps=120, switches="-Pace", checksum=2)
+        rc = r60_z["checksums"]
+        cc = r120_z["checksums"]
+        names = ["Core", "Car", "Surfers", "Towers", "Loadout", "Rng"]
+        print(f"\n### 1-Step Zoom ({first_job['name']} 60Hz vs 120Hz -Pace)")
+        shown = 0
+        for i in range(min(len(rc), len(cc))):
+            if rc[i][2:7] != cc[i][2:7]:
+                diffs = [n for n, a, b in zip(names, rc[i][2:8], cc[i][2:8]) if a != b]
+                print(f"- step60={rc[i][0]} (step120={cc[i][0]}, t={rc[i][0]/60.0:.3f}s): diffs={','.join(diffs)}")
+                shown += 1
+                if shown >= 10:
+                    break
+        if shown == 0:
+            print("- no diff in 1-step zoom")
         sys.exit(1)
 
     print("\nAll 60 Hz dormancy, 120 Hz exactness, and between-frame budget checks PASSED!")

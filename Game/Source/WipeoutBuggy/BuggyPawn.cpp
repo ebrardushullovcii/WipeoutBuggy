@@ -368,7 +368,7 @@ void ABuggyPawn::Tick(float Dt)
 	if (FSpeedLab::bNoCarPhysics) return;
 	const bool bPaceBetween = FPhonePace::IsBetween();
 	const float SimDt = FPhonePace::IsPacing() ? FPhonePace::StepDt() : Dt;
-	if (!bPaceBetween || !bAutoDrive) ReadInput(Dt);
+	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
 	{
 		FScopeLock Lock(&Guard);
