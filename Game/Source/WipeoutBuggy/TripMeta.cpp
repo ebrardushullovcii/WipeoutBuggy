@@ -92,6 +92,8 @@ void FTripMeta::End(ARoadTrip& Trip)
 		Counted.FindOrAdd(FName(*Mine)) = 1.f;
 		Counted.FindOrAdd(FName(*(Mine + TEXT("@") + Level.ToString()))) = 1.f;
 	}
+	// What only the end of a trip decides, such as the first win, counts right away and is on the page of the end.
+	for (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal);) {}
 	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
 }
 
@@ -177,7 +179,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 		AddUp(Trip);
 	}
 	if (ThiefWas && !Trip.Surfers->Find(ThiefWas)) { if (Trip.RushLeft > 0.f) Count("Thieves", 1.f); ThiefWas = 0; }
-	else if (Trip.HuntId) ThiefWas = Trip.HuntId;
+	else if (Trip.HuntId && Trip.Surfers->Find(Trip.HuntId)) ThiefWas = Trip.HuntId;
 	else ThiefWas = 0;
 	for (const FCarried& C : Load.Weapons) if (C.bEvolved && !Evolved.Contains(C.Name)) { Evolved.Add(C.Name); Count("Evolutions", 1.f); FTripBook::Get().LearnedTrick(C.Name); }
 	const FVector At = Trip.Buggy->GetActorLocation();

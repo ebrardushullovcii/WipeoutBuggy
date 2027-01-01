@@ -486,7 +486,7 @@ void ARoadTrip::CrowdStep(float Dt)
 		S.MoodTime += Dt;
 		S.Flash = FMath::Max(0.f, S.Flash - Dt * 5.f);
 		if (!S.bDead && S.Burn > 0.f && S.BurnUntil > C.Clock() - Dt)
-			C.Hurt(S, S.Burn * FMath::Min(Dt, float(S.BurnUntil - C.Clock() + Dt)), { S.BurnBy, NAME_None });
+			C.Hurt(S, S.Burn * FMath::Min(Dt, float(S.BurnUntil - C.Clock() + Dt)), { S.BurnBy, "Burning" });
 		if (S.bDead || S.Mood == ESurferMood::Fly) { C.MoveFlying(S, Dt); continue; }
 		if (S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Ride)
 		{
