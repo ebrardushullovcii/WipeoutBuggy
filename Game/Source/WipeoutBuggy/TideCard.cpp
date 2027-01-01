@@ -432,14 +432,14 @@ void FTideBoard::Wave(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size
 	const auto& Set = Game.Next();
 	const bool bReady = Game.State == Tide::Phase::Ready;
 	P.Plate(EPlate::Navy,At,Size);
-	Fitted(P,bReady ? FString::Printf(TEXT("Wave %d brings"),Game.Wave+1) : Game.Wave > Game.Last() ? FString::Printf(TEXT("Wave %d"),Game.Wave) : FString::Printf(TEXT("Wave %d of %d"),Game.Wave,Game.Last()),At+FVector2f(18,11),182,EFont::Sign,24,Mustard,EAlign::Left);
-	Fitted(P,UTF8_TO_TCHAR(Set.Name),At+FVector2f(18,46),182,EFont::ExtraBold,20,Cream,EAlign::Left);
+	Fitted(P,bReady ? FString::Printf(TEXT("Wave %d brings"),Game.Wave+1) : Game.Wave > Game.Last() ? FString::Printf(TEXT("Wave %d"),Game.Wave) : FString::Printf(TEXT("Wave %d of %d"),Game.Wave,Game.Last()),At+FVector2f(18,11),170,EFont::Sign,24,Mustard,EAlign::Left);
+	Fitted(P,UTF8_TO_TCHAR(Set.Name),At+FVector2f(18,46),170,EFont::ExtraBold,20,Cream,EAlign::Left);
 	const int N = FMath::Min(int(Set.Coming.size()),5);
-	const float Gap = FMath::Min(116.f,(Size.X-214)/FMath::Max(N,1));
+	const float Gap = FMath::Min(116.f,(Size.X-218)/FMath::Max(N,1));
 	for (int I = 0; I < N; ++I)
 	{
 		const int Who = Set.Coming[I].Type;
-		const FVector2f A = At+FVector2f(208+I*Gap,8);
+		const FVector2f A = At+FVector2f(212+I*Gap,8);
 		const FName Id(*FString::Printf(TEXT("Who%d"),I));
 		if (M.On(Id)) P.Fill(A-FVector2f(3,2),{Gap-4,Size.Y-12},NavyLight,10);
 		P.Image(RiderArt(Who),A,{62,62});
