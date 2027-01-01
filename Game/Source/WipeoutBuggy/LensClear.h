@@ -10,6 +10,8 @@ struct FLensClear
 {
 	/** F1. */
 	static inline bool bOn = true;
+	/** So close to the lens is too close, in cm. On a small screen a plant hides the road from further away. */
+	static inline float Near = 45.f;
 	/** Once a frame: where the lens is and how fast it moves, in cm a second. */
 	static void Look(UWorld* World, const FVector& Lens, const FVector& Moves);
 	/** Everything is drawn again, for when nobody looks any more. */
