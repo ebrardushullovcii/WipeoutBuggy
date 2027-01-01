@@ -73,6 +73,9 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	/** Also remembers from where, so that the screen can show the side a hit came from. */
 	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
+	virtual float WeaponMore(const FSurfer& S, FName Weapon) const override { return Meta.WeaponMore(*this, S, Weapon); }
+	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) override { Meta.Sets.Hit(*this, S, Weapon, Damage); }
+	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) override { Meta.Sets.Beaten(*this, S); }
 	static bool StartTrip(UWorld* World);
 	static ARoadTrip* In(UWorld* World);
 	void SkipToBoss();
@@ -126,6 +129,8 @@ private:
 	friend struct FTripFoes;
 	friend struct FTripMeta;
 	friend struct FTripStunts;
+	friend struct FTripSets;
+	friend struct FTripSpecial;
 	friend struct FTripMoney;
 	friend struct FTripPages;
 	friend struct FTripDeck;

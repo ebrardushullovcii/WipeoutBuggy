@@ -296,6 +296,10 @@ public:
 	/** XP that came in from so many stars. Less than a whole XP waits in the bank. */
 	void TakeStars(float Worth, int32 Count);
 	/** A star has reached the car. */
+	/** A mode can make a weapon hit somebody harder, and answer to every hit. An ordinary round does neither. */
+	virtual float WeaponMore(const FSurfer& S, FName Weapon) const { return 1.f; }
+	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) {}
+	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) {}
 	virtual void HearStar() { Noise2D("XpPickup"); }
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	/** This many surfers land at one of the open places, like in a wave. */
@@ -475,6 +479,8 @@ private:
 	friend struct FTripFoes;
 	friend struct FTripMeta;
 	friend struct FTripStunts;
+	friend struct FTripSets;
+	friend struct FTripSpecial;
 	friend struct FTripMoney;
 	friend struct FTripPages;
 	friend struct FBuildUndo;

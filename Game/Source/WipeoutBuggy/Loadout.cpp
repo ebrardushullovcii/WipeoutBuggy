@@ -21,7 +21,7 @@ FString FEffectInfo::OtherBonus(int32 AtLevel) const
 void FLoadout::Reset(FName Starting)
 {
 	const FGameData& D = FGameData::Get();
-	Kinds.Reset(); EffectKinds.Reset(); WeaponOrder.Reset(); EffectOrder.Reset(); Recipes.Reset(); Merged.Reset(); ThrownOut.Reset(); News.Reset(); Evolutions.Reset();
+	Kinds.Reset(); EffectKinds.Reset(); WeaponOrder.Reset(); EffectOrder.Reset(); Recipes.Reset(); Merged.Reset(); ThrownOut.Reset(); Own.Reset(); News.Reset(); Evolutions.Reset();
 	for (const FDataRow& R : D.Table("weapons").Rows)
 	{
 		FWeaponInfo W;
@@ -200,6 +200,14 @@ bool FLoadout::Merge(FName Super)
 	const int32 At = Weapons.IndexOfByPredicate([R](const FCarried& X) { return X.Name == R->Weapon1; });
 	if (At == INDEX_NONE || !WeaponLevel(R->Weapon2)) return false;
 	Weapons[At] = { Super, 1 };
+	// What either of them had on top of its level stays with what they became.
+	for (const FName Part : { R->Weapon1, R->Weapon2 })
+	{
+		FOwnPower Had;
+		if (!Own.RemoveAndCopyValue(Part, Had)) continue;
+		FOwnPower& Has = Own.FindOrAdd(Super);
+		Has.Damage += Had.Damage; Has.Area = FMath::Max(Has.Area, Had.Area); Has.Rate += Had.Rate; Has.Count = FMath::Max(Has.Count, Had.Count);
+	}
 	Weapons.RemoveAll([R](const FCarried& X) { return X.Name == R->Weapon2; });
 	Merged.Add(R->Weapon1); Merged.Add(R->Weapon2);
 	AddUp();

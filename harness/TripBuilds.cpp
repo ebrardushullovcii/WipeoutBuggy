@@ -94,12 +94,18 @@ namespace
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FRunner Runner(Plan, Seed); FTripBot Bot; Bot.Who = FName(FString(Plan.Bot)); Bot.Dice.Initialize(Seed);
 		TMap<FName, int32> Seen; T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { for (const FTripCard& C : Cards) ++Seen.FindOrAdd(C.Name); return Runner.Pick(Cards); };
-		float Lost = 0.f, Was = T->Health; int Minute = 0; std::string Minutes;
+		float Lost = 0.f, Was = T->Health; int Minute = 0, Boss = 0; float Full = -1.f, MaxAt = -1.f, BossAt = 0.f, BossLeft = 1.f, BossHurt = 0.f; double DoneWas = 0.; std::string Minutes, Fights, BossName;
+		const auto Done = [T] { double Sum = 0.; for (const auto& D : T->News.DoneBy) Sum += D.Value; return Sum; };
 		while (T->News.RoundSeconds < Seconds && !T->IsOver() && (!T->bWonTrip || std::getenv("TRIP_ENDLESS")) && W->RealTimeSeconds < Seconds * 3)
 		{
 			Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); W->Step(1.f / 60.f);
 			if (T->Health < Was) Lost += Was - T->Health; Was = T->Health;
-			if (int(T->News.RoundSeconds / 60) > Minute) { ++Minute; char B[160]; std::snprintf(B, sizeof B, "%s[%d,%d,%d]", Minutes.empty() ? "" : ",", T->Rank, T->News.Kills, int(100 * T->Health / T->MaxHealth)); Minutes += B; }
+			if (int(T->News.RoundSeconds / 60) > Minute) { ++Minute; char B[160]; std::snprintf(B, sizeof B, "%s[%d,%d,%d,%.0f,%.1f]", Minutes.empty() ? "" : ",", T->Rank, T->News.Kills, int(100 * T->Health / T->MaxHealth), (Done() - DoneWas) / 60., T->ToughNow()); Minutes += B; DoneWas = Done(); }
+			// How long every boss lasted, and how much of him was left when he ran out of breath.
+			if (T->BossId != Boss) { if (Boss) { char B[160]; std::snprintf(B, sizeof B, "%s[\"%s\",%.0f,%.0f,%.2f,%.0f]", Fights.empty() ? "" : ",", BossName.c_str(), BossAt, T->News.RoundSeconds - BossAt, BossLeft, BossHurt); Fights += B; } Boss = T->BossId; BossAt = T->News.RoundSeconds; BossLeft = 0.f; if (const FSurfer* S = Boss ? T->Crowd()->Find(Boss) : nullptr) { BossName = ToUtf8(*S->Info->Name.ToString()); BossHurt = S->MaxHealth; } }
+			if (const FSurfer* S = Boss ? T->Crowd()->Find(Boss) : nullptr; S && T->News.RoundSeconds - BossAt < TripSettings::BossTires) BossLeft = S->Health / FMath::Max(S->MaxHealth, 1.f); else if (!S) BossLeft = FMath::Min(BossLeft, 1.f);
+			if (MaxAt < 0.f) { bool bMax = T->Arms()->Load.Weapons.Num() >= 6; for (const FCarried& C : T->Arms()->Load.Weapons) bMax &= C.Level >= 5; if (bMax) MaxAt = T->News.RoundSeconds; }
+			if (Full < 0.f && T->Arms()->Load.Possible().IsEmpty()) Full = T->News.RoundSeconds;
 		}
 		std::string Hurt, Took, Load, Counts, Offered;
 		for (const auto& D : T->News.DoneBy) if (D.Value > 0) Hurt += (Hurt.empty() ? "\"" : ",\"") + ToUtf8(*D.Key.ToString()) + "\":" + std::to_string(int64(D.Value));
@@ -109,7 +115,7 @@ namespace
 		for (const FCarried& C : T->Arms()->Load.Weapons) Load += (Load.empty() ? "\"" : ",\"") + ToUtf8(*C.Name.ToString()) + " " + std::to_string(C.Level) + (C.bEvolved ? "!" : "") + "\"";
 		for (const auto& C : T->Meta.Counts()) { char B[96]; std::snprintf(B, sizeof B, "%s\"%s\":%.1f", Counts.empty() ? "" : ",", ToUtf8(*C.Key.ToString()).c_str(), C.Value); Counts += B; }
 		char Line[512]; std::snprintf(Line, sizeof Line, "{\"plan\":\"%s\",\"car\":\"%s\",\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"bosses\":%d,\"boss\":%.2f,\"lost\":%.0f,", Plan.Name, ToUtf8(*T->Setup.Car.ToString()).c_str(), Seed, T->News.RoundSeconds, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, T->FirstPick, T->BossCount, [T] { const FSurfer* B = T->BossId ? T->Surfers->Find(T->BossId) : nullptr; return B ? B->Health / B->MaxHealth : 0.f; }(), Lost);
-		const std::string All = Line + ("\"by\":{" + By + "},\"weapons\":[" + Load + "],\"minutes\":[" + Minutes + "],\"hurt\":{" + Hurt + "},\"counts\":{" + Counts + "},\"offered\":{" + Offered + "},\"money\":" + std::to_string(T->Meta.MoneyNow()) + ",\"taken\":[" + Took + "]}\n");
+		const std::string All = Line + ("\"maxAt\":" + std::to_string(int(MaxAt)) + ",\"full\":" + std::to_string(int(Full)) + ",\"fights\":[" + Fights + "],\"by\":{" + By + "},\"weapons\":[" + Load + "],\"minutes\":[" + Minutes + "],\"hurt\":{" + Hurt + "},\"counts\":{" + Counts + "},\"offered\":{" + Offered + "},\"money\":" + std::to_string(T->Meta.MoneyNow()) + ",\"taken\":[" + Took + "]}\n");
 		std::fwrite(All.data(), 1, All.size(), stdout); std::fflush(stdout); return 0;
 	}
 }

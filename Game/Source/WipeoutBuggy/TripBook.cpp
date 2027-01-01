@@ -6,6 +6,8 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TripCards.h"
+#include "TripSets.h"
+#include "TripSpecial.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 
@@ -264,7 +266,8 @@ namespace
 		const FDataRow* R = FGameData::Get().Table(TEXT("drivers")).Find(Driver);
 		const FTripPart* P = TripCards::Find(Souvenir);
 		const FString Bonus = Driver == "Kevin" ? FString(TEXT("Has the bonus of somebody else in every trip")) : Driver == "SirFloats" ? FString(TEXT("Doesn't feel the first hit of a trip")) : R ? R->Text("What") : FString();
-		return Bonus + (P ? TEXT(". Brings along: ") + P->Title : FString());
+		const FString Does = FTripSpecial::Say(Driver);
+		return (Does.IsEmpty() ? FString() : Does + TEXT(". ")) + Bonus + (P ? TEXT(". Brings along: ") + P->Title : FString());
 	}
 }
 
@@ -281,6 +284,7 @@ TArray<FTripChoice> FTripBook::Cars() const
 		C.Name = Name; C.Title = Base->Text("DisplayName");
 		const FName Own = R.Name("Weapon"), Gun = Own == "None" ? Base->Name("StartingWeapon") : Own;
 		C.What = FString::Printf(TEXT("%s. Starts with %s%s and %s"), *R.Text("What"), *TitleOf("Card", Gun).ToLower(), R.Num("Rank") > 1.f ? *FString::Printf(TEXT(" at level %d"), int32(R.Num("Rank"))) : TEXT(""), *TitleOf("Card", R.Name("Stunt")).ToLower());
+		if (const FTripSet* Set = FTripSets::Find(R.Name("Set"))) C.What += TEXT(". Counts as one of ") + Set->Title;
 		C.bPicked = Name == Picked; C.bOpen = IsOpen("Car", Name);
 		if (const FTripGoalInfo* G = C.bOpen ? nullptr : GoalFor("Car", Name)) { C.How = G->What; C.Now = FMath::Min(NowOf(*G), G->Need); C.Need = G->Need; }
 		Out.Add(C);

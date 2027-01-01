@@ -59,6 +59,13 @@ struct FPower
 	float Harder = 0, Faster = 0;
 };
 
+/** What one weapon alone has on top of its level: 0.5 is 50% more. Only a trip gives these, an ordinary round never does. Rush is for a moment, the rest stays. */
+struct FOwnPower
+{
+	float Damage = 0, Area = 0, Rate = 0, Rush = 0;
+	int32 Count = 0;
+};
+
 /** One of the three signs. */
 struct FOffer
 {
@@ -178,6 +185,8 @@ public:
 
 	TArray<FCarried> Weapons, Effects;
 	FPower Power;
+	/** Empty in an ordinary round. */
+	TMap<FName, FOwnPower> Own;
 	/** From the driver, for the whole round. */
 	void SetGift(FName Stat, float Value) { GiftStat = Stat; Gift = Value; AddUp(); }
 	/** Weapons that went into a super weapon don't come back this round. */

@@ -3,6 +3,7 @@
 #include "RoadTrip.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Challenges.h"
 #include "EndlessLand.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -210,6 +211,8 @@ private:
 		if (R.StopHeld > 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { S.Underway(Q, R.StopName, TripSettings::Hold - R.StopHeld, R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); });
 		else if (!Tips.Now().IsEmpty() && R.Moment.SignLeft <= 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { Tip(Q, Tips.Now()); });
 		if (bAll) On({ 0.f, .5f }, 0.f, 1.f, [&](const FPainter& Q) { Rules(Q, R); });
+		if (bAll) On({ 1.f, .5f }, 0.f, 1.f, [&](const FPainter& Q) { Sets(Q, R); });
+		if (!FSpeedLab::bHideHudWeapons && TripSettings::bSpecials && !R.Meta.Special.Who.IsNone()) On(LowRight, 0.f, 1.f, [&](const FPainter& Q) { Special(Q, R, H - Rows - 50.f); });
 
 		// What stands in the world and where to find it, exactly like in a round
 		if (S.NoteLow > 0.f) S.ChestTagBoxes.Add(FBox2f(FVector2f(0, 0), FVector2f(S.NoteRight + 8.f, S.NoteLow + 8.f)));
@@ -350,6 +353,61 @@ private:
 			Q.Image(FLootScreen::Icon(All[i].Name), C - FVector2f(37, 37), { 74, 74 });
 			if (All[i].Count > 1) { Q.Circle(C + FVector2f(-30, -30), 18.f, Red, 4.f, Cream); Q.Text(FString::FromInt(All[i].Count), C + FVector2f(-30, -48), EFont::Black, 29, Cream, EAlign::Center); }
 			P.Layer = Q.Layer;
+		}
+	}
+
+	/** The driver's face with a ring that fills up, left of the stunts, and its key once it's ready. */
+	void Special(const FPainter& P, const ARoadTrip& R, float Y) const
+	{
+		const FTripSpecial& One = R.Meta.Special;
+		const bool bRuns = One.Left > 0.f, bReady = One.IsReady();
+		const float Full = bRuns ? One.Left / FMath::Max(One.Lasts, .1f) : One.Charge, Hop = bReady ? 1.f + .05f * FMath::Abs(FMath::Sin(float(S().Now) * 4.f)) : 1.f;
+		const FVector2f C(S().W - 28.f - 54.f - 102.f * R.Meta.Stunted.Num(), Y);
+		const FPainter Q = P.Faded(bReady || bRuns ? 1.f : .7f);
+		const float Rim = 50.f * Hop;
+		const auto Around = [&](float Share)
+		{
+			TArray<FVector2f, TInlineAllocator<48>> Out;
+			const int32 Dots = FMath::Max(FMath::CeilToInt(40.f * Share), 1);
+			for (int32 k = 0; k <= Dots; ++k) { const float A = -PI * .5f + 2.f * PI * Share * k / Dots; Out.Add(C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Rim); }
+			return Out;
+		};
+		Q.Circle(C, Rim, Ink); Q.Circle(C, Rim - 5.f, bRuns ? Red : bReady ? Teal : Navy, 4.f, Cream);
+		Q.Line(Around(1.f), Ink, 18.f);
+		if (Full > .02f) Q.Line(Around(Full), bRuns ? Red : Mustard, 11.f);
+		Q.Image(FChallenges::Icon(One.Who), C - FVector2f(42, 42) * Hop, FVector2f(84, 84) * Hop);
+		if (bReady)
+		{
+			const FKeyName Key = FGameSettings::Get().Hint(EAct::Item1);
+			Q.Key(Key, C + FVector2f(-FPainter::KeyWidth(Key, P.bPad) * .5f, 30.f));
+		}
+		S().Covers(C - FVector2f(60, 60), { 120.f, 130.f });
+		P.Layer = Q.Layer;
+	}
+
+	/** With every sign on the screen: how far each set is, and what it does by now. */
+	void Sets(const FPainter& P, const ARoadTrip& R) const
+	{
+		const FTripSets& Has = R.Meta.Sets;
+		TArray<int32, TInlineAllocator<8>> Show;
+		for (int32 i = 0; i < FTripSets::All().Num(); ++i) if (Has.Has(i) >= 2) Show.Add(i);
+		Show.Sort([&](int32 A, int32 B) { return Has.Has(A) > Has.Has(B); });
+		if (Show.Num() > 4) Show.SetNum(4);
+		if (Show.IsEmpty()) return;
+		constexpr float Wide = 520.f, Row = 104.f;
+		const float High = 66.f + Show.Num() * Row;
+		const FVector2f At(S().W - 30.f - Wide, S().H * .5f - High * .5f - 60.f);
+		P.Plate(EPlate::Navy, At, { Wide, High });
+		P.Text(TEXT("Your sets"), At + FVector2f(28, 14), EFont::Sign, 30, Mustard);
+		for (int32 i = 0; i < Show.Num(); ++i)
+		{
+			const FTripSet& Set = FTripSets::All()[Show[i]];
+			const int32 N = Has.Has(Show[i]), Tier = FTripSets::TierOf(N);
+			const FVector2f L = At + FVector2f(28, 58 + i * Row);
+			P.Circle(L + FVector2f(12, 18), 12.f, Set.Color, 3.f, Cream);
+			P.Text(Set.Title, L + FVector2f(36, 0), EFont::ExtraBold, 28);
+			P.Text(FString::Printf(TEXT("%d"), N), L + FVector2f(Wide - 56.f, -3), EFont::Black, 32, Mustard, EAlign::Right);
+			P.Wrapped(Set.What[FMath::Max(Tier - 1, 0)], L + FVector2f(36, 36), Wide - 100.f, EFont::Bold, 22, Cream, 1.1f);
 		}
 	}
 

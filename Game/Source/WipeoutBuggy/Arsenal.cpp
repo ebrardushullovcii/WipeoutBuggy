@@ -726,6 +726,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
 	if (Weapon == "WhaleDrop" || Weapon == "TornadoDrift" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
 	if (W.bEvolved) W.Damage *= FLoadout::EvolvedDamage(Weapon);
+	if (const FOwnPower* Own = Load.Own.Find(Weapon)) { W.Damage *= 1.f + Own->Damage; W.Reach *= 1.f + Own->Area; W.Radius *= 1.f + Own->Area; W.Count += Own->Count; }
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
 	if (W.Info && (W.Info->Pattern == "Ball" || W.Info->Pattern == "Chain")) W.Bounces += P.ExtraHits; // balls and flip-flops don't pass hits on, they jump more often instead
 	if (Weapon == "GiantOctopus" || Weapon == "HarpoonChain") { const float Big = FMath::Max(P.CarSize, 1.f); W.Radius *= Big; W.Reach *= Big; W.Look *= Big; } // a giant car has giant arms and a giant dog
@@ -733,6 +734,11 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	return W;
 }
 
+float AArsenal::RateOf(FName Weapon) const
+{
+	const FOwnPower* Own = Load.Own.Find(Weapon);
+	return RateNow() * (Own ? 1.f + Own->Rate + Own->Rush : 1.f);
+}
 float AArsenal::RateNow() const { return (1.f + Load.Power.FireRate + Round->CarCharge() + Load.Power.Faster) * RateScale; }
 bool AArsenal::Airborne() const { const ABuggyPawn* C = Round->Car(); return C && C->GetState().GroundedWheels == 0 && C->GetState().AirTime > 0.12f; }
 
@@ -764,6 +770,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	const FPower& P = Load.Power;
 	float D = Damage * (Boosted() + Extras().Bonus(S));
 	if (Crowd->InAir(S) && W.Info) D *= Airborne() ? FMath::Max(0.6f, W.Info->FlyerDamage) : W.Info->FlyerDamage;
+	D *= Round->WeaponMore(S, W.Name());
 	if (D <= 0.f) return;
 	Extras().HitByCar(S);
 	const bool bCrit = Dice.FRand() < P.CritChance;
@@ -778,6 +785,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	FWeaponShow::Hit(W.Name(), At);
 	Crowd->Hurt(S, D, { INDEX_NONE, W.Name() });
 	S.Kick = FVector::ZeroVector; S.EndClip = ESurferClip::Num;
+	Round->WeaponHit(S, W.Name(), D);
 	if (bBowling && S.bDead && Blow.Kick.Size2D() > 350. && Bowls.Num() < 40) Bowls.Add({ At, Blow.Kick.GetSafeNormal2D(), D * 0.35f, Now() + 0.2 });
 	if (Blow.bFlat && !S.bDead) Flatten(S, FMath::Max(W.L->StopSeconds, 0.8f), false);
 	if (P.ExtraHits > 0 && !Blow.bAlone)
@@ -945,7 +953,7 @@ void AArsenal::FireElsewhere()
 		const bool bFired = Fire(C.Name, W);
 		Elsewhere.Reset();
 		if (Round->IsOver()) return;
-		const double Every = FMath::Max(W.L->Interval / FMath::Max(RateNow(), 0.1f), 0.08f);
+		const double Every = FMath::Max(W.L->Interval / FMath::Max(RateOf(C.Name), 0.1f), 0.08f);
 		double& Slot = NextElsewhere.FindOrAdd(C.Name);
 		const double Late = T - Slot;
 		Slot = (bFired && Slot > 0.0 && Late >= 0.0 && Late < FMath::Min(Every * 0.5, 0.1)) ? Slot + Every : T + (bFired ? Every : 0.25);
@@ -987,7 +995,7 @@ void AArsenal::Advance(float Dt)
 			if (Info->Trigger == "Boost" && !State.bBoosting && !bDrop) continue;
 			if (Info->Trigger == "Drift" && DriftTime < 2.f && !bDrop) continue;
 			const FShot W = MakeShot(C.Name);
-			G->Every = FMath::Max(W.L->Interval / FMath::Max(RateNow(), 0.1f), 0.08f);
+			G->Every = FMath::Max(W.L->Interval / FMath::Max(RateOf(C.Name), 0.1f), 0.08f);
 			const FWeaponShow::FScope Mine2(C.Name, ShowOf(C.Name));
 			const bool bFired = Fire(C.Name, W);
 			G = Guns.Find(C.Name);

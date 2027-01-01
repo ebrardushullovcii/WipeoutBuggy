@@ -221,6 +221,8 @@ void ARoadTrip::Tick(float Dt)
 	Weapons->Draw(Safe);
 	Thrower->Draw(Safe);
 	Meta.Money.Draw(*this);
+	Meta.Sets.Draw(*this);
+	Meta.Special.Draw(*this);
 	MomentDraw();
 	Effects->Draw();
 	Sounds->Follow(Safe);

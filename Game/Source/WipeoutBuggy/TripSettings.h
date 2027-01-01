@@ -45,6 +45,14 @@ namespace TripSettings
 	inline bool bThemes = true, bJobs = true, bElites = true;
 	/** How hard stunts hit, how often a card is one, how many cards can be rolled again or thrown out in a trip, and how many prizes a chest has at least. */
 	inline float StuntPower = 1.f, StuntShare = 1.f;
+	/** Sets of cards that belong together, the driver's special on its own key, whether that fires by itself, and how fast it charges. */
+	inline bool bSets = true, bSpecials = true, bSpecialAuto = false;
+	inline float SpecialRate = 1.f;
+	/** Weapons at their last level go on in gold: whether, how often such a card comes, and how much each is worth. */
+	inline bool bGold = true;
+	inline float GoldShare = .4f, GoldWorth = 1.f;
+	/** How often a card comes from the set the car has the most of. */
+	inline float SetShare = .35f;
 	/** The shop: whether what was bought counts, what things cost, and how much a coin is worth. */
 	inline bool bShop = true;
 	inline float Prices = 1.f, MoneyRate = 1.f;

@@ -239,6 +239,8 @@ private:
 	// ---- shared by all weapons
 	FShot MakeShot(FName Weapon) const;
 	float RateNow() const;
+	/** The same for one weapon, which can be faster than the others in a trip. */
+	float RateOf(FName Weapon) const;
 	void FireElsewhere();
 	void ShowTricks();
 	bool bDrop = false;
