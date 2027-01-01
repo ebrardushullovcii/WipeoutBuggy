@@ -77,7 +77,8 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 	// ---- top left
 	if (!FSpeedLab::bHideHudWave) Put({ 30.f, 28.f }, { Left, Top }, 1.05f, 1.f, [this](const FPainter& Q) { WaveLine(Q); });
 	const float RowY = Top + 78.f;
-	Covers({ Left, Top }, { 370.f, 180.f });
+	// As wide as the XP really is: with five digits a chest's label would run into it.
+	Covers({ Left, Top }, { FMath::Max(370.f, 268.f + Measure(Number(FMath::RoundToInt(ShownXp)), Font(EFont::Black, 46)).X), 184.f });
 	if (!FSpeedLab::bHideHudCar)
 	{
 		const float Hp = Round->CarHealth() / FMath::Max(Round->CarMax(), 1.f) * 100.f;
@@ -161,7 +162,7 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 	if (bPhoneCalls && !FSpeedLab::bNoNumbers && !Round->IsOver())
 	{
 		const FVector2f Spot(W * .5f, Under + (Round->Crowd()->Boss() ? 76.f : 6.f));
-		const float Room = FMath::Min(900.f, W * .44f), Learned = float(Clock - News.Evolved);
+		const float Room = FMath::Min(820.f, W * .4f), Learned = float(Clock - News.Evolved);
 		const bool bCalm = FGameSettings::Live.bCalm;
 		const FEvolution* Trick = Learned >= 0.f && Learned < 4.f ? FLoadout::Evolution(News.EvolvedWhat) : nullptr;
 		const FWeaponInfo* Whose = Trick && Round->Arms() ? Round->Arms()->Load.Weapon(News.EvolvedWhat) : nullptr;

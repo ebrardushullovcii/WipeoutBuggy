@@ -179,6 +179,8 @@ void AMenuTest::FillPhoneDrive()
 		{ TEXT("wave"), 1.4f, [this, Rolls] { Round->SkipTo(4); Round->StartWave(); Rolls(); }, Fights },
 		{ TEXT("combo"), .6f, Call(TEXT("Double flip"), TEXT("+35 % boost")), Fights },
 		{ TEXT("long_call"), .6f, Call(TEXT("Over the chain"), TEXT("Nobody let go. Nobody caught you either")), Fights },
+		{ TEXT("challenge"), .9f, [this] { Round->Xp = 78942; Round->News.Trick = -100.; Menu->Goals.Say("ProfessorPuddle", TEXT("For science! Dip 12 of 50")); }, Fights },
+		{ TEXT("new_driver"), 1.2f, [this] { Menu->Goals.Say("ProfessorPuddle", TEXT("Professor Puddle"), true); }, Fights },
 		{ TEXT("learned"), .8f, [this] { FLoadout& L = Round->Arms()->Load; L.Give("SharkPack", 5); L.Give("TornadoDrift", 3); L.Give("MoreAtOnce", 2); Round->News.Trick = -100.; Round->News.Evolved = Round->Crowd()->Clock(); Round->News.EvolvedWhat = "SharkPack"; }, Fights },
 		{ TEXT("newcomer"), 3.5f, [this, Rolls] { Round->News.Evolved = -100.; Rolls(); }, Fights },
 		{ TEXT("story"), 2.6f, [this, Rolls] { Round->SkipQueue(); Round->Crowd()->Clear(); Rolls(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready; } },
@@ -208,18 +210,35 @@ void AMenuTest::FillPhoneDrive()
 /** -MenuTest=phonetexts with -faketouches: every driver, car and map with its words on the phone's pages, first as somebody new and then with everything open. Nothing may be cut off. */
 void AMenuTest::FillPhoneTexts()
 {
-	const auto Driver = [this](int32 i) { Menu->Spots.Focus(NAME_None); Menu->bCarInfo = false; Menu->ShownDriver = i; };
-	const auto Car = [this](int32 i) { Menu->Spots.Focus(NAME_None); Menu->bCarInfo = true; Menu->ShownCar = i; };
-	const auto Map = [this](int32 i) { Menu->Spots.Focus(NAME_None); Menu->ShownRace = NAME_None; Menu->ShownMap = i; };
+	// Every page is turned for real and has to show who was asked for. What each page said is counted, so a test that never turns a page can't be green again.
+	const TSharedRef<TSet<FString>> Seen = MakeShared<TSet<FString>>();
+	const auto Tile = [](const TCHAR* Kind, int32 i) { return FName(*FString::Printf(TEXT("%s%d"), Kind, i)); };
 	for (const bool bAll : { false, true })
 	{
 		const TCHAR* Who = bAll ? TEXT("open") : TEXT("new");
-		Stops.Add({ FString::Printf(TEXT("%s_ride"), Who), 1.2f, [this, bAll] { PhoneTooLong().Reset(); if (bAll) Me().UnlockEverything(); Menu->Open(EMenu::Ride); }, [this] { return Menu->Current() == EMenu::Ride; }, false });
-		for (int32 i = 0; i < SMenuScreens::DriverCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_driver_%d"), Who, i), .12f, [Driver, i] { Driver(i); }, nullptr, i == 0 });
-		for (int32 i = 0; i < SMenuScreens::CarCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_car_%d"), Who, i), .12f, [Car, i] { Car(i); }, nullptr, i == 3 });
+		Stops.Add({ FString::Printf(TEXT("%s_ride"), Who), 1.2f, [this, bAll, Seen] { PhoneTooLong().Reset(); PhoneSaid().Reset(); Seen->Reset(); if (bAll) Me().UnlockEverything(); Menu->Open(EMenu::Ride); }, [this] { return Menu->Current() == EMenu::Ride; }, false });
+		for (int32 i = 0; i < SMenuScreens::DriverCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_driver_%d"), Who, i), .2f, [this, Tile, i] { Menu->Spots.Focus(Tile(TEXT("Driver"), i)); },
+			[this, Seen, i] { const bool bThere = !Menu->bCarInfo && Menu->ShownDriver == i; if (bThere) Seen->Add(FString::Printf(TEXT("driver %d"), i)); return bThere; }, i % 5 == 0 });
+		for (int32 i = 0; i < SMenuScreens::CarCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_car_%d"), Who, i), .2f, [this, Tile, i] { Menu->Spots.Focus(Tile(TEXT("Car"), i)); },
+			[this, Seen, Tile, i]
+			{
+				// A secret car has no tile until it's earned.
+				if (Menu->Spots.MiddleOf(Tile(TEXT("Car"), i)).X < 0.f) { UE_LOG(LogTemp, Display, TEXT("MENU: car %d has no tile here"), i); return true; }
+				const bool bThere = Menu->bCarInfo && Menu->ShownCar == i; if (bThere) Seen->Add(FString::Printf(TEXT("car %d"), i)); return bThere;
+			}, i % 5 == 0 });
 		Stops.Add({ FString::Printf(TEXT("%s_map"), Who), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Menu->Current() == EMenu::Map; }, false });
-		for (int32 i = 0; i < SMenuScreens::MapCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_map_%d"), Who, i), .15f, [Map, i] { Map(i); }, nullptr });
+		// As a finger does it: then no ring decides which map is shown.
+		for (int32 i = 0; i < SMenuScreens::MapCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_map_%d"), Who, i), .25f, [this, i] { Menu->bPointing = true; Menu->ShownRace = NAME_None; Menu->ShownMap = i; },
+			[this, Seen, i] { const bool bThere = Menu->ShownMap == i && Menu->ShownRace.IsNone(); if (bThere) Seen->Add(FString::Printf(TEXT("map %d"), i)); return bThere; } });
 		Stops.Add({ FString::Printf(TEXT("%s_garage"), Who), 1.f, [this] { Menu->Open(EMenu::Garage); }, nullptr });
-		Stops.Add({ FString::Printf(TEXT("%s_all_fit"), Who), .1f, nullptr, [] { for (const FString& S : PhoneTooLong()) UE_LOG(LogTemp, Display, TEXT("MENU: cut off: %s"), *S); return PhoneTooLong().IsEmpty(); }, false });
+		Stops.Add({ FString::Printf(TEXT("%s_all_fit"), Who), .1f, nullptr, [Seen]
+		{
+			int32 Drivers = 0, Cars = 0, Maps = 0;
+			for (const FString& S : *Seen) { Drivers += S.StartsWith(TEXT("driver")); Cars += S.StartsWith(TEXT("car")); Maps += S.StartsWith(TEXT("map")); }
+			UE_LOG(LogTemp, Display, TEXT("MENU: saw %d of %d drivers, %d of %d cars, %d of %d maps, and %d different texts"), Drivers, SMenuScreens::DriverCount(), Cars, SMenuScreens::CarCount(), Maps, SMenuScreens::MapCount(), PhoneSaid().Num());
+			for (const FString& S : PhoneTooLong()) UE_LOG(LogTemp, Display, TEXT("MENU: cut off: %s"), *S);
+			// One secret car may be missing. Every driver and every map says something of its own.
+			return PhoneTooLong().IsEmpty() && Drivers == SMenuScreens::DriverCount() && Cars >= SMenuScreens::CarCount() - 1 && Maps == SMenuScreens::MapCount() && PhoneSaid().Num() >= Drivers + Maps;
+		}, false });
 	}
 }

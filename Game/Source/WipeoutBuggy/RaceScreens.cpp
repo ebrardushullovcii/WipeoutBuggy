@@ -254,7 +254,7 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 				Y += 52.f;
 			}
 			FString Call = Race->GetCall().ToUpper();
-			if (!Race->IsWrongWay()) PhoneCall(P, { W * .5f, Top + 92.f }, FMath::Min(900.f, W * .42f), Call, Race->GetCallSub(), Race->GetCallAge(), Race->GetCallStay(), FGameSettings::Live.bCalm);
+			if (!Race->IsWrongWay()) PhoneCall(P, { W * .5f, Top + 92.f }, FMath::Min(780.f, W * .38f), Call, Race->GetCallSub(), Race->GetCallAge(), Race->GetCallStay(), FGameSettings::Live.bCalm);
 		}
 		Put({ W * .5f, 0.f }, { W * .5f, 40.f }, .8f, 1.f, [this](const FPainter& Q) { WrongWay(Q); });
 		Edges(P);
