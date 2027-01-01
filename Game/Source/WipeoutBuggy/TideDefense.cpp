@@ -81,6 +81,12 @@ namespace Tide
 		// Nobody can stand so close that the square is lost, because two towers need more room than this.
 		const auto& All = Islands[Map].Squares;
 		for (size_t I = 0; I < All.size(); ++I) if (Distance(P,All[I].At) < 60 && Free(int(I))) return All[I].At;
+		// A hair too close to the road or to a neighbour: it slides to the nearest place that works.
+		if (Ground(P) != Site::Clear) for (float R = 5; R < 26; R += 5) for (int A = 0; A < 16; ++A)
+		{
+			const Point Q{ P.X + std::cos(A*.3927f)*R, P.Y + std::sin(A*.3927f)*R };
+			if (Ground(Q) == Site::Clear) return Q;
+		}
 		return P;
 	}
 	int Match::Find(Point P) const

@@ -266,7 +266,7 @@ void FTideBoard::Board(const FPainter& P) const
 	{
 		const FVector2f At = Preview ? V(Cursor) : V(Game.Towers[Selected].Pos);
 		const float R = Preview ? (Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach) : Game.Towers[Selected].Reach();
-		const bool Valid = !Preview || Game.Ground(Cursor) == Tide::Site::Clear;
+		const bool Valid = !Preview || Game.Ground(Game.Snap(Cursor)) == Tide::Site::Clear;
 		P.Circle(At,R,Valid ? Hex(0x0C939B,.18f) : Hex(0xE03910,.18f));
 		Ring(P,At,R,Valid ? Cream : Red,4);
 	}
