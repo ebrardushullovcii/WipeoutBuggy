@@ -497,7 +497,7 @@ void FTideBoard::PointAt(SMenuScreens& M)
 	bStick = false;
 	Cursor = Eye ? Eye->Under(M.MouseAt) : Tide::Point{ M.MouseAt.X - (M.W-1920)*.5f, M.MouseAt.Y };
 	if (Game.Gnome.Is == Tide::Angler::InHand) Game.Gnome.Pos = Cursor;
-	if (!Eye || Tool >= 0) return;
+	if (!Eye || Tool >= 0 || Game.Gnome.Is == Tide::Angler::InHand) return;
 	// Real towers are tall, and a mouse on one's head points at the ground far behind it. So the whole tower counts, and the one in front wins.
 	// Where several overlap, another click takes the next one behind it, and after the last the one in front again.
 	constexpr float Head = 1500.f, Reach = 34.f;

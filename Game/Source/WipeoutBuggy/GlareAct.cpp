@@ -468,7 +468,7 @@ private:
 		{
 			const FVector Foot(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 30.f);
 			const float Across = Radius * OnStage();
-			for (int32 i = 0; i < 4; ++i) R.Fx()->Disc(Foot + FVector(0, 0, i * 4.f), Across * (1.3f - i * .25f), FLinearColor(1.f, .78f, .3f), .09f);
+			for (int32 i = 0; i < 8; ++i) R.Fx()->Disc(Foot + FVector(0, 0, i * 2.f), Across * (1.35f - i * .13f), FLinearColor(1.f, .78f, .3f), .045f);
 		};
 		if (b0) Pool(Swept, T.Stat("BeamWidth", 5.f) * 62.f);
 		if (b1) Pool(bFocus ? FocusAt : AimAt, bFocus ? T.Stat("FocusRadius", 6.f) * 100.f : T.Stat("FollowRadius", 8.f) * 100.f);

@@ -158,6 +158,18 @@ void AMenuTest::FillTideShow()
 		for (const auto& X : Gnomes) if (Picked(X.Name)) Stops.Add({ X.Name, 1.f, Gnome(X.Kind, X.When), Yes });
 		// As near as the mouse wheel goes: him, and the lighthouse's pool of light.
 		if (Picked(TEXT("near"))) Stops.Add({ TEXT("near"), 2.5f, [Board, Gnome] { Gnome(Tide::Thermidor, 6.f)(); if (FTideBoard* D = Board()) { D->Wheel = 7; D->WheelAt = { 540, 860 }; } }, Yes });
+		if (Picked(TEXT("light"))) Stops.Add({ TEXT("light"), 2.5f, [Board] { if (FTideBoard* D = Board()) { D->Game.Gnome = Tide::Angler(); D->Wheel = 7; D->WheelAt = { 1150, 860 }; D->Game.Pack.clear(); D->Game.Skip(29); D->Game.Only(Tide::Heavy, 30); D->Game.Send(); for (int I = 0; I < 220; ++I) { for (Tide::Unit& U : D->Game.Pack) U.Health = U.Max = 1.e6f; D->Game.Advance(.1); } } }, Yes });
+		// The way a player gets him: click him, take him from the towers, put him down.
+		if (Picked(TEXT("gnomefind")))
+		{
+			Stops.Add({ TEXT("gnomehid"), 1.f, [Gnome, Board] { Gnome(-1, 0)(); if (FTideBoard* D = Board()) D->Wheel = -40; }, Yes });
+			Stops.Add({ TEXT("gnomefind"), 1.f, [Board, Click] { if (FTideBoard* D = Board()) Click(D->Game.Gnome.Pos.X, D->Game.Gnome.Pos.Y)(); }, [Board] { return Board() && Board()->bGnorman; } });
+			Stops.Add({ TEXT("gnometake"), 1.f, Click(1736, 1010), [Board] { return Board() && Board()->Game.Gnome.Is == Tide::Angler::InHand; } });
+			Stops.Add({ TEXT("gnomeput"), 1.f, [Board, Click] { if (FTideBoard* D = Board()) { const Tide::Match& G = D->Game;
+				// A place with some room around it, since a click is never exact.
+				const auto Clear = [&G](Tide::Point P) { for (const float X : { -12.f, 12.f }) for (const float Y : { -12.f, 12.f }) if (G.Ground({ P.X + X, P.Y + Y }) != Tide::Site::Clear) return false; return true; };
+				for (float X = G.Road.Length * .6f; X > 300; X -= 20) for (const float Off : { 100.f, -100.f }) if (const Tide::Point To = G.Road.At(X) + G.Road.Side(X) * Off; Clear(To)) { Click(To.X, To.Y)(); return; } } }, [Board] { return Board() && Board()->Game.Gnome.Is == Tide::Angler::Sitting; } });
+		}
 		if (Picked(TEXT("gnomebook"))) Stops.Insert({ TEXT("gnomebook"), 1.f, [Board] { if (FTideBoard* D = Board()) { D->bGnorman = true; D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 1; D->Entry = Tide::Kinds; } }, Yes }, Stops.Num());
 		Stops.Add({ TEXT("states"), .7f, [Board]
 		{

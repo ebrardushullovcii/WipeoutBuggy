@@ -245,7 +245,7 @@ namespace Tide
 		/** His one big moment, in seconds. They are the times of his move. */
 		static constexpr float Hooks = 3.2f, Pulls = 3.9f, Hangs = 4.25f, LetsGo = 10.42f, Lands = 11.15f, Over = 12.4f, Reach = 190, Share = .33f;
 		/** The island he hides on, and how many waves he needs until he is in the mood again. */
-		static constexpr int Nest = 3, Rest = 3;
+		static constexpr int Nest = 2, Rest = 3;
 		int Is = Nowhere;
 		Point Pos;
 		unsigned Fish = 0;
