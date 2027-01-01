@@ -726,13 +726,13 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	Percent(TEXT("Loudness of the music here"),"TideTunes",Tunes);
 	Percent(TEXT("Loudness of the sea around the island"),"TideSurf",Surf);
 	P.Action(TEXT("Go to that wave on the board"),[] { if (auto* B = Live; B && !B->bSetup) { B->Game.Skip(Jump); B->bPaused = false; } });
-	P.Choice(TEXT("Rider to try"),NAME_None,[] { TArray<FString> Names; for (const Tide::Visitor& V : Tide::Visitors) Names.Add(UTF8_TO_TCHAR(V.Name)); return Names; },[] { return Whom; },[](int32 V) { Whom = V; });
+	P.Choice(TEXT("Surfer to try"),NAME_None,[] { TArray<FString> Names; for (const Tide::Visitor& V : Tide::Visitors) Names.Add(UTF8_TO_TCHAR(V.Name)); return Names; },[] { return Whom; },[](int32 V) { Whom = V; });
 	P.Number(TEXT("How many of them"),TEXT(""),NAME_None,1,1,120,0,[] { return double(Crowd); },[](double V) { Crowd = int(V); }).Starts(20);
-	P.Action(TEXT("Send only that rider"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { B->Game.Only(Whom,Crowd); B->bPaused = false; } });
+	P.Action(TEXT("Send only that surfer"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { B->Game.Only(Whom,Crowd); B->bPaused = false; } });
 	P.Action(TEXT("Every ability is ready"),[] { if (auto* B = Live) for (auto& T : B->Game.Towers) T.Ready = T.Again = 0; });
 	P.Action(TEXT("Hero up three levels"),[] { if (auto* B = Live) if (const int H = B->Game.Hired(); H >= 0) B->Game.Towers[H].Level = FMath::Min(B->Game.Towers[H].Level+3,Tide::TopLevel); });
 	P.Action(TEXT("Meet the towers one at a time again"),[] { bAll = false; if (auto* B = Live) { B->Crew = 1; B->Fresh = -1; B->Page = 0; B->Write(); } });
-	P.Action(TEXT("Explain every rider again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
+	P.Action(TEXT("Explain every surfer again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
 	P.Action(TEXT("Drop a crate from the sky"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Drop(); });
 	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = B->Game.SeaAt(); });

@@ -858,18 +858,22 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			else if (Can > 1) P.Text(FString::FromInt(Can),At+FVector2f(82,58),EFont::Black,26,Cream,EAlign::Center,5);
 			M.Add(Id,At,Size,[this,&M,Pick_,Slot] { Unleash(M,Pick_,Slot); },true);
 		}
-		float Top = 118;
-		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && Top < 260)
+		// Several of them share one row, so that they never cover the road.
+		int Bosses = 0, Nth = 0;
+		for (const auto& U : Game.Pack) Bosses += U.Boss() && U.Health > 0;
+		Bosses = FMath::Min(Bosses,3);
+		const float Long = Bosses < 2 ? 640.f : Bosses < 3 ? 440.f : 320.f, From = (bLow ? M.W*.5f : X+750) - (Bosses*Long + (Bosses-1)*28)*.5f;
+		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && Nth < Bosses)
 		{
-			P.Bar({(bLow ? M.W*.5f-320 : X+430),Top+30},{640,22},U.Health/U.Max,U.Soft > 0 ? Mustard : Red,8);
-			P.Text(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Name),{(bLow ? M.W*.5f : X+750),Top-6},EFont::Sign,30,Cream,EAlign::Center,5);
+			const float L = From + Nth++*(Long+28);
+			P.Bar({L,148},{Long,22},U.Health/U.Max,U.Soft > 0 ? Mustard : Red,8);
+			P.Text(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Name),{L+Long*.5f,112},EFont::Sign,Bosses < 2 ? 30 : 26,Cream,EAlign::Center,5);
 			// Empty this one in time, and the move they are winding up for is off.
-			if (U.Plan > 0 && U.GritFull > 0 && U.GritFull < 1e8f) { P.Bar({(bLow ? M.W*.5f-200 : X+550),Top+56},{400,14},FMath::Clamp(U.Grit/U.GritFull,0.f,1.f),Mustard,6); Top += 20; }
-			Top += 62;
+			if (U.Plan > 0 && U.GritFull > 0 && U.GritFull < 1e8f) P.Bar({L+Long*.19f,174},{Long*.62f,14},FMath::Clamp(U.Grit/U.GritFull,0.f,1.f),Mustard,6);
 		}
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
 		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
-		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { if (!Game.Ring()) Tell(TEXT("Pop 30 riders, then send the sea back!")); },nullptr,true);
+		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { if (!Game.Ring()) Tell(FString::Printf(TEXT("Wash out %d surfers, then send the sea back!"),Game.SeaAt())); },nullptr,true);
 		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		// What was won so far. Pointing at one says what it does.
 		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
