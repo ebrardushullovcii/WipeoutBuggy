@@ -8,6 +8,7 @@
 #include "TripFoes.h"
 #include "TripMeta.h"
 #include "HeldKeys.h"
+#include "TripRoute.h"
 #include "TripScreens.h"
 #include "RoadTrip.generated.h"
 
@@ -81,6 +82,8 @@ public:
 	void OfferRule();
 	FTripMeta& Upgrades() { return Meta; }
 	FTripPages& Screens() { return Pages; }
+	/** The route, its stretches and the exits. */
+	FTripJourney Journey;
 	void GiveLevel();
 	void SendPrize();
 	void CrossRoad();
@@ -126,6 +129,7 @@ private:
 	friend class FTripWalk;
 	friend struct FTripFoes;
 	friend struct FTripMeta;
+	friend struct FTripJourney;
 	friend struct FTripStunts;
 	friend struct FTripMoney;
 	friend struct FTripPages;
@@ -159,6 +163,7 @@ private:
 	/** Two weapons have just become this one. It shows off as soon as the cards are gone. */
 	FName Merged;
 	void MergeLands();
+	void LeaveLand(int32& Left, int32& LeftGold);
 	static constexpr float SlowPace = .3f;
 	void BossLands(FSurfer& S, const FString& Line);
 	void BossFalls(const FString& Name, const FString& Line);

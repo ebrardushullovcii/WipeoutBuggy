@@ -79,7 +79,14 @@ void FTripMeta::Leave()
 
 void FTripMeta::End(ARoadTrip& Trip)
 {
-	if (Trip.bWonTrip) Counted.FindOrAdd("Wins") = 1.f;
+	const FName Route = Trip.Journey.Route.Name, Level = Trip.Journey.Level.Name;
+	Best(FName(*FString::Printf(TEXT("Bosses@%s@%s"), *Route.ToString(), *Level.ToString())), float(Trip.BossCount));
+	if (Trip.bWonTrip)
+	{
+		Counted.FindOrAdd("Wins") = 1.f;
+		Counted.FindOrAdd(FName(*FString::Printf(TEXT("Route@%s"), *Route.ToString()))) = 1.f;
+		Counted.FindOrAdd(FName(*FString::Printf(TEXT("Route@%s@%s"), *Route.ToString(), *Level.ToString()))) = 1.f;
+	}
 	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
 }
 
@@ -144,6 +151,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	if (HereZone != Trip.ZoneIndex)
 	{
 		HereZone = Trip.ZoneIndex;
+		Counted.FindOrAdd(FName(*(TEXT("Land@") + Trip.Land->AllZones()[HereZone].Name.ToString()))) = 1.f; // opens routes
 		Here.Reset();
 		for (const FName N : FTripBook::CountsIn(Trip.Land->AllZones()[HereZone].Name)) { FString Plain, Zone; if (N.ToString().Split(TEXT("@"), &Plain, &Zone)) Here.Add(FName(*Plain), N); }
 	}
@@ -176,7 +184,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	Best("Minutes", News.RoundSeconds / 60.f); Best("Level", float(Trip.Rank)); Best("Zones", float(FMath::CountBits(uint64(Trip.SeenZones))));
 
 	// ---- the more XP
-	if (const float Gain = Sum("XpGain"); Gain > 0.f)
+	if (const float Gain = Sum("XpGain") + Trip.Journey.XpNow() - 1.f; Gain > 0.f)
 	{
 		XpRest += FMath::Max(News.XpEarned - XpWas, 0.f) * Gain;
 		const int32 Whole = FMath::FloorToInt(XpRest);

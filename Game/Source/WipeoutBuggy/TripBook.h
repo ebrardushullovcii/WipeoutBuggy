@@ -75,6 +75,14 @@ public:
 	bool Pick(FName Kind, FName Name);
 	FName Car() const;
 	FName Driver() const;
+	/** The journey and how hard it is. */
+	TArray<FTripChoice> Routes() const;
+	FName Route() const;
+	FName Hardness() const;
+	bool IsRouteOpen(FName Name) const;
+	/** Whether that one was finished, and how many bosses fell on it at best. */
+	bool Finished(FName OfRoute, FName OnLevel) const;
+	int32 BossesOn(FName OfRoute, FName OnLevel) const;
 	/** What the next trip starts with. */
 	FName Weapon() const;
 
@@ -130,5 +138,5 @@ private:
 	TMap<FName, float> Bought, Paid;
 	float Purse = 0.f;
 	TSet<FName> NewRecords;
-	FName PickedCar, PickedDriver, PickedWeapon;
+	FName PickedCar, PickedDriver, PickedWeapon, PickedRoute, PickedLevel;
 };
