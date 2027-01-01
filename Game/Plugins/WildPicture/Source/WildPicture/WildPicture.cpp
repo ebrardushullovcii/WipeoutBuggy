@@ -4,6 +4,7 @@
 //                        Signs, buttons and the game itself go on at full speed.
 //   r.Wild.DoubleSharp   puts back what moving a picture blurs
 //   r.Wild.DoubleHoles 1 paints what had to be made up in pink
+//   r.Wild.Squeeze 1     draws the world narrower than it is high and stretches it (Gran Turismo 5). SqueezeWide and SqueezeHigh are the shares of the screen, in percent.
 //   r.Wild.Check N       for tests: draws everything, and every N pictures writes the real picture and the made up one side by side to Saved/WildCheck, with how far they are apart
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -23,6 +24,7 @@
 #include "ImageCore.h"
 #include "ImageUtils.h"
 #include "Interfaces/IPluginManager.h"
+#include "LegacyScreenPercentageDriver.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
@@ -48,7 +50,8 @@ namespace Wild
 {
 	static int32 Double = 0, Check = 0;
 	static float Sharp = 0.12f, Holes = 0.f, CarRoom = 1.f, Reach = 9.f;
-	static int32 Move = 1, Rest = 0;
+	static int32 Move = 1, Rest = 0, BetweenFrame = 0;
+	static FAutoConsoleVariableRef CBetween(TEXT("r.Wild.BetweenFrame"), BetweenFrame, TEXT("Only to read: 1 from the start of a frame whose world won't be drawn, so the game can leave out what nobody would see"));
 	static FAutoConsoleVariableRef CRest(TEXT("r.Wild.DoubleRest"), Rest, TEXT("The game sets this while 30 pictures a second are enough, so none are made up"));
 	static FAutoConsoleVariableRef CMove(TEXT("r.Wild.DoubleMove"), Move, TEXT("Surfers and weapons move along in the pictures in between"));
 	static FAutoConsoleVariableRef CReach(TEXT("r.Wild.DoubleReach"), Reach, TEXT("How many dots around it looks for something in front"), ECVF_RenderThreadSafe);
@@ -57,6 +60,12 @@ namespace Wild
 	static FAutoConsoleVariableRef CHoles(TEXT("r.Wild.DoubleHoles"), Holes, TEXT("Paint what was made up in pink"), ECVF_RenderThreadSafe);
 	static FAutoConsoleVariableRef CCarRoom(TEXT("r.Wild.DoubleCarRoom"), CarRoom, TEXT("The car's box, compared with its hull"));
 	static FAutoConsoleVariableRef CCheck(TEXT("r.Wild.Check"), Check, TEXT("Every how many pictures a made up one is compared with the real one"), ECVF_RenderThreadSafe);
+	static int32 Squeeze = 0;
+	static float SqueezeWide = 56.f, SqueezeHigh = 85.f, SqueezeSharp = 0.1f;
+	static FAutoConsoleVariableRef CSqueeze(TEXT("r.Wild.Squeeze"), Squeeze, TEXT("Draw a narrow picture and stretch it"), ECVF_RenderThreadSafe);
+	static FAutoConsoleVariableRef CSqueezeWide(TEXT("r.Wild.SqueezeWide"), SqueezeWide, TEXT("How wide it is drawn, in percent of the screen"));
+	static FAutoConsoleVariableRef CSqueezeHigh(TEXT("r.Wild.SqueezeHigh"), SqueezeHigh, TEXT("How high it is drawn, in percent of the screen"));
+	static FAutoConsoleVariableRef CSqueezeSharp(TEXT("r.Wild.SqueezeSharp"), SqueezeSharp, TEXT("Sharpening while it is stretched"), ECVF_RenderThreadSafe);
 	static int32 Made = 0, Drawn = 0;
 	static FAutoConsoleVariableRef CMade(TEXT("r.Wild.DoubleMade"), Made, TEXT("Only to read: pictures made up so far"), ECVF_Default);
 	static FAutoConsoleVariableRef CDrawn(TEXT("r.Wild.DoubleDrawn"), Drawn, TEXT("Only to read: pictures drawn so far"), ECVF_Default);
@@ -118,6 +127,45 @@ namespace Wild
 	};
 	IMPLEMENT_GLOBAL_SHADER(FBetweenPS, "/Plugin/WildPicture/Private/Between.usf", "MainPS", SF_Pixel);
 
+	class FStretchPS : public FGlobalShader
+	{
+	public:
+		DECLARE_GLOBAL_SHADER(FStretchPS);
+		SHADER_USE_PARAMETER_STRUCT(FStretchPS, FGlobalShader);
+		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, LastColor)
+			SHADER_PARAMETER_SAMPLER(SamplerState, ColorSampler)
+			SHADER_PARAMETER(FVector4f, ColorPlace)
+			SHADER_PARAMETER(FVector4f, ColorEdge)
+			SHADER_PARAMETER(FVector4f, ColorDot)
+			SHADER_PARAMETER(FVector4f, Target)
+			SHADER_PARAMETER(float, Sharp)
+			RENDER_TARGET_BINDING_SLOTS()
+		END_SHADER_PARAMETER_STRUCT()
+		static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& P) { return IsMobilePlatform(P.Platform); }
+	};
+	IMPLEMENT_GLOBAL_SHADER(FStretchPS, "/Plugin/WildPicture/Private/Between.usf", "StretchPS", SF_Pixel);
+
+	/** Where the narrow picture is drawn. */
+	class FSmallTarget : public FRenderTarget
+	{
+	public:
+		FIntPoint Size = FIntPoint::ZeroValue; // game thread
+		virtual FIntPoint GetSizeXY() const override { return Size; }
+		void Make(FIntPoint To)
+		{
+			if (To == Size) return;
+			Size = To;
+			ENQUEUE_RENDER_COMMAND(WildSmall)([this, To](FRHICommandListImmediate& RHICmdList)
+			{
+				RenderTargetTextureRHI = RHICmdList.CreateTexture(FRHITextureCreateDesc::Create2D(TEXT("WildSmall"), To.X, To.Y, PF_B8G8R8A8)
+					.SetFlags(ETextureCreateFlags::RenderTargetable | ETextureCreateFlags::ShaderResource).SetClearValue(FClearValueBinding::Black).SetInitialState(ERHIAccess::SRVMask));
+				Pooled = CreateRenderTarget(RenderTargetTextureRHI, TEXT("WildSmall"));
+			});
+		}
+		TRefCountPtr<IPooledRenderTarget> Pooled; // render thread
+	};
+
 	static void Place(const FIntRect& Rect, FIntPoint Size, FVector4f& Where, FVector4f& Edge)
 	{
 		const FVector2f One(1.f / Size.X, 1.f / Size.Y);
@@ -163,6 +211,21 @@ namespace Wild
 		P->RenderTargets[0] = FRenderTargetBinding(Target, ERenderTargetLoadAction::ELoad);
 		const FGlobalShaderMap* Map = GetGlobalShaderMap(GMaxRHIFeatureLevel);
 		FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildBetween"), TShaderMapRef<FBetweenPS>(Map), P, Rect);
+	}
+
+	static void AddStretch(FRDGBuilder& GraphBuilder, const TRefCountPtr<IPooledRenderTarget>& Small, FRDGTextureRef Target, const FIntRect& Rect)
+	{
+		FRDGTextureRef Color = GraphBuilder.RegisterExternalTexture(Small);
+		auto* P = GraphBuilder.AllocParameters<FStretchPS::FParameters>();
+		P->LastColor = Color;
+		P->ColorSampler = TStaticSamplerState<SF_Bilinear>::GetRHI();
+		Place(FIntRect(FIntPoint::ZeroValue, Color->Desc.Extent), Color->Desc.Extent, P->ColorPlace, P->ColorEdge);
+		P->ColorDot = FVector4f(1.f / Color->Desc.Extent.X, 1.f / Color->Desc.Extent.Y, Color->Desc.Extent.X, Color->Desc.Extent.Y);
+		P->Target = FVector4f(Rect.Min.X, Rect.Min.Y, 1.f / Rect.Width(), 1.f / Rect.Height());
+		P->Sharp = SqueezeSharp;
+		P->RenderTargets[0] = FRenderTargetBinding(Target, ERenderTargetLoadAction::ENoAction);
+		const FGlobalShaderMap* Map = GetGlobalShaderMap(GMaxRHIFeatureLevel);
+		FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildStretch"), TShaderMapRef<FStretchPS>(Map), P, Rect);
 	}
 
 	static FEye EyeOf(const FSceneView& View)
@@ -246,7 +309,15 @@ namespace Wild
 		FPicture(const FAutoRegister& Auto) : FSceneViewExtensionBase(Auto) {}
 
 		// ---- Game thread
-		void Begin() { bDrawing = true; bMade = bPlaced = false; }
+		/** Before anything ticks. Never two in a row, so what the game leaves out is always made up for in the next frame. */
+		void Plan()
+		{
+			const UGameViewportClient* Client = GEngine ? GEngine->GameViewport : nullptr;
+			const UWorld* World = Client ? Client->GetWorld() : nullptr;
+			BetweenFrame = Double && !Rest && !BetweenFrame && bLastDrawn && bCaught && World && World == ThenWorld && !World->IsPaused() && !Client->bDisableWorldRendering ? 1 : 0;
+		}
+
+		void Begin() { bDrawing = true; bMade = bPlaced = bNarrow = false; }
 
 		virtual void SetupViewFamily(FSceneViewFamily&) override {}
 
@@ -255,7 +326,7 @@ namespace Wild
 			UGameViewportClient* Client = GEngine ? GEngine->GameViewport : nullptr;
 			if (!bDrawing || !Client || Family.RenderTarget != Client->Viewport || View.bIsSceneCapture) return;
 			bDrawing = false; // once per picture
-			if (!Double && !Check) { bLastDrawn = false; if (bHeld) { bHeld = false; Forget(); } return; }
+			if (!Double && !Check && !Squeeze) { bLastDrawn = false; if (bHeld) { bHeld = false; Forget(); } return; }
 			UWorld* World = Client->GetWorld();
 			if (!World || Client->bDisableWorldRendering) { bLastDrawn = false; return; }
 			bHeld = true;
@@ -266,7 +337,7 @@ namespace Wild
 			// A cut, a jump or a stop is always drawn.
 			const bool bSmall = FVector::Dist(Now.At, Then.At) < 400.0
 				&& FVector::DotProduct(View.GetViewDirection(), ThenAhead) > 0.985 && FMath::Abs(View.FOV - ThenFov) < 2.f;
-			const bool bMake = Double && !Rest && bLastDrawn && bCaught && bSmall && !World->IsPaused() && !View.bCameraCut && World == ThenWorld && View.UnscaledViewRect == ThenRect;
+			const bool bMake = BetweenFrame && bLastDrawn && bCaught && bSmall && !World->IsPaused() && !View.bCameraCut && World == ThenWorld && View.UnscaledViewRect == ThenRect;
 			if (bMake)
 			{
 				Client->bDisableWorldRendering = true;
@@ -279,6 +350,15 @@ namespace Wild
 				return;
 			}
 			++Drawn;
+			if (Squeeze && !Family.GetScreenPercentageInterface())
+			{
+				// The narrow picture is the whole picture for the renderer, so nothing in there enlarges it a first time.
+				const FIntPoint Full = View.UnscaledViewRect.Size();
+				Small.Make(FIntPoint(FMath::Max(FMath::RoundToInt(Full.X * SqueezeWide / 800.f) * 8, 64), FMath::Max(FMath::RoundToInt(Full.Y * SqueezeHigh / 800.f) * 8, 64)));
+				Family.SetScreenPercentageInterface(new FLegacyScreenPercentageDriver(Family, 1.f));
+				bNarrow = true;
+				Rect = View.UnscaledViewRect;
+			}
 			FMoving Since;
 			if (Check) Gather(*World, Then, Since);
 			bLastDrawn = true;
@@ -286,25 +366,41 @@ namespace Wild
 			ENQUEUE_RENDER_COMMAND(WildCar)([Self = StaticCastSharedRef<FPicture>(AsShared()), Car = Now.Car, Since = MoveTemp(Since)](FRHICommandListImmediate&) { Self->NextCar = Car; Self->NextMoving = Since; });
 		}
 
+		/** Everybody else, like the signs over the surfers, needs the view at its real size. So it is narrow only while the renderer copies it. */
+		virtual void BeginRenderViewFamily(FSceneViewFamily& Family) override
+		{
+			if (!bNarrow || Swapped || !GEngine->GameViewport || Family.RenderTarget != GEngine->GameViewport->Viewport) return;
+			Swapped = Family.RenderTarget;
+			Family.RenderTarget = &Small;
+			const_cast<FIntRect&>(Family.Views[0]->UnscaledViewRect) = FIntRect(FIntPoint::ZeroValue, Small.Size);
+		}
+		virtual void PostCreateSceneRenderer(const FSceneViewFamily& Family, ISceneRenderer*) override
+		{
+			if (!Swapped || Family.RenderTarget != &Small) return;
+			const_cast<FSceneViewFamily&>(Family).RenderTarget = Swapped;
+			const_cast<FIntRect&>(Family.Views[0]->UnscaledViewRect) = Rect;
+			Swapped = nullptr;
+		}
+
 		/** A HUD draws on the same canvas, so the picture goes below it. Rounds have none: their signs are a layer above, and End() calls this. */
 		void Below()
 		{
-			if (!bMade || bPlaced) return;
+			if (!(bMade || bNarrow) || bPlaced) return;
 			UCanvas* Canvas = FindObject<UCanvas>(GetTransientPackage(), TEXT("CanvasObject"));
 			if (!Canvas || !Canvas->Canvas) return;
-			Canvas->Canvas->GetSortElement(MAX_int32 / 2).RenderBatchArray.Add(new FItem(StaticCastSharedRef<FPicture>(AsShared()), Eye, Moving, Rect));
+			Canvas->Canvas->GetSortElement(MAX_int32 / 2).RenderBatchArray.Add(new FItem(StaticCastSharedRef<FPicture>(AsShared()), Eye, Moving, Rect, bNarrow));
 			bPlaced = true;
 		}
 
 		void End()
 		{
-			if (bMade && !bPlaced)
+			if ((bMade || bNarrow) && !bPlaced)
 			{
 				Below();
 				if (UCanvas* Canvas = FindObject<UCanvas>(GetTransientPackage(), TEXT("CanvasObject")); Canvas && Canvas->Canvas) Canvas->Canvas->Flush_GameThread();
 			}
 			if (bMade && GEngine && GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering = false;
-			bMade = bDrawing = false;
+			bMade = bDrawing = bNarrow = false;
 		}
 
 		void Forget()
@@ -314,7 +410,7 @@ namespace Wild
 		}
 
 		// ---- Render thread
-		static bool Mine(const FSceneView& View) { return (Double || Check) && View.Family && View.Family->bIsMainViewFamily && !View.bIsSceneCapture; }
+		static bool Mine(const FSceneView& View) { return (Double || Check || Squeeze) && View.Family && View.Family->bIsMainViewFamily && !View.bIsSceneCapture; }
 
 		virtual void PrePostProcessPassMobile_RenderThread(FRDGBuilder& GraphBuilder, const FSceneView& View, const FMobilePostProcessingInputs& Inputs) override
 		{
@@ -326,9 +422,21 @@ namespace Wild
 
 		virtual void SubscribeToPostProcessingPass(EPostProcessingPass Pass, const FSceneView& View, FPostProcessingPassDelegateArray& Calls, bool bOn) override
 		{
-			if (!Mine(View)) return;
+			if (!Mine(View) || View.Family->RenderTarget == &Small) return; // the narrow one is caught below, without a copy
 			const EPostProcessingPass After = View.AntiAliasingMethod == AAM_FXAA ? EPostProcessingPass::FXAA : EPostProcessingPass::Tonemap;
 			if (Pass == After && bOn) Calls.Add(FPostProcessingPassDelegate::CreateSP(this, &FPicture::Catch));
+		}
+
+		virtual void PostRenderViewFamily_RenderThread(FRDGBuilder& GraphBuilder, FSceneViewFamily& Family) override
+		{
+			if (Family.RenderTarget != &Small || !NewDepth || !Small.Pooled || !Double) return;
+			Last.Eye = EyeOf(*Family.Views[0]);
+			Last.Eye.Car = NextCar;
+			Last.ColorRect = Last.DepthRect = FIntRect(FIntPoint::ZeroValue, Small.Pooled->GetDesc().Extent);
+			Last.Color = Small.Pooled;
+			GraphBuilder.QueueTextureExtraction(NewDepth, &Last.Depth);
+			NewDepth = nullptr;
+			bCaught = true;
 		}
 
 		FScreenPassTexture Catch(FRDGBuilder& GraphBuilder, const FSceneView& View, const FPostProcessMaterialInputs& Inputs)
@@ -380,28 +488,30 @@ namespace Wild
 			});
 		}
 
-		void Paint(FCanvasRenderContext& Context, const FEye& Now, const FMoving& Moves, const FIntRect& Where)
+		void Paint(FCanvasRenderContext& Context, const FEye& Now, const FMoving& Moves, const FIntRect& Where, bool bStretch)
 		{
-			if (Last.Is()) AddBetween(Context.GraphBuilder, Last, Now, Moves, Context.GetRenderTarget(), Where);
+			if (bStretch) { if (Small.Pooled) AddStretch(Context.GraphBuilder, Small.Pooled, Context.GetRenderTarget(), Where); }
+			else if (Last.Is()) AddBetween(Context.GraphBuilder, Last, Now, Moves, Context.GetRenderTarget(), Where);
 		}
 
 	private:
 		struct FItem : FCanvasBaseRenderItem
 		{
-			FItem(TSharedRef<FPicture> InOwner, const FEye& InEye, const FMoving& InMoving, const FIntRect& InRect) : Owner(InOwner), Eye(InEye), Moving(InMoving), Rect(InRect) {}
-			virtual bool Render_RenderThread(FCanvasRenderContext& Context, FMeshPassProcessorRenderState&, const FCanvas*) override { Owner->Paint(Context, Eye, Moving, Rect); return true; }
+			FItem(TSharedRef<FPicture> InOwner, const FEye& InEye, const FMoving& InMoving, const FIntRect& InRect, bool bInStretch) : Owner(InOwner), Eye(InEye), Moving(InMoving), Rect(InRect), bStretch(bInStretch) {}
+			virtual bool Render_RenderThread(FCanvasRenderContext& Context, FMeshPassProcessorRenderState&, const FCanvas*) override { Owner->Paint(Context, Eye, Moving, Rect, bStretch); return true; }
 			virtual bool Render_GameThread(const FCanvas*, FCanvasRenderThreadScope& Scope) override
 			{
-				Scope.EnqueueRenderCommand([O = Owner, E = Eye, M = Moving, R = Rect](FCanvasRenderContext& Context) { O->Paint(Context, E, M, R); });
+				Scope.EnqueueRenderCommand([O = Owner, E = Eye, M = Moving, R = Rect, S = bStretch](FCanvasRenderContext& Context) { O->Paint(Context, E, M, R, S); });
 				return true;
 			}
 			TSharedRef<FPicture> Owner;
 			FEye Eye;
 			FMoving Moving;
 			FIntRect Rect;
+			bool bStretch;
 		};
 
-		bool bDrawing = false, bMade = false, bPlaced = false, bLastDrawn = false, bHeld = false;
+		bool bDrawing = false, bMade = false, bPlaced = false, bNarrow = false, bLastDrawn = false, bHeld = false;
 		FEye Eye, Then;
 		FMoving Moving;
 		FVector ThenAhead = FVector::ZeroVector;
@@ -409,6 +519,9 @@ namespace Wild
 		TWeakObjectPtr<UWorld> ThenWorld;
 		FIntRect Rect, ThenRect;
 		std::atomic<bool> bCaught { false };
+
+		const FRenderTarget* Swapped = nullptr;
+		FSmallTarget Small;
 
 		FLast Last;
 		FCar NextCar;
@@ -431,6 +544,7 @@ class FWildPictureModule : public IModuleInterface
 			if (!GEngine || !GEngine->GameViewport) return; // the game only, not the editor or the cooker
 			using namespace Wild;
 			Picture = FSceneViewExtensions::NewExtension<FPicture>();
+			FCoreDelegates::OnBeginFrame.AddLambda([] { if (Picture) Picture->Plan(); });
 			GEngine->GameViewport->OnBeginDraw().AddLambda([] { if (Picture) Picture->Begin(); });
 			GEngine->GameViewport->OnEndDraw().AddLambda([] { if (Picture) Picture->End(); });
 			AHUD::OnHUDPostRender.AddLambda([](AHUD*, UCanvas*) { if (Picture) Picture->Below(); });

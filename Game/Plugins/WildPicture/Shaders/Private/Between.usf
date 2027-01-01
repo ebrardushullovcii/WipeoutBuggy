@@ -131,3 +131,9 @@ void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 	}
 	Out = half4(Color, 1);
 }
+
+// A narrow picture, stretched over the whole screen.
+void StretchPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
+{
+	Out = half4(ColorAt((SvPosition.xy - Target.xy) * Target.zw), 1);
+}

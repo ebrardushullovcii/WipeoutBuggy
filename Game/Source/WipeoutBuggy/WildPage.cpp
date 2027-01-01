@@ -18,5 +18,8 @@ namespace WildPage
 		P.Switch(TEXT("Surfers and weapons move along in them"), "WildDoubleMove", [] { return Get(TEXT("r.Wild.DoubleMove")) > 0; }, [](bool b) { Set(TEXT("r.Wild.DoubleMove"), b ? 1 : 0); });
 		P.Switch(TEXT("Show in pink what nobody ever drew"), "WildDoubleHoles", [] { return Get(TEXT("r.Wild.DoubleHoles")) > 0; }, [](bool b) { Set(TEXT("r.Wild.DoubleHoles"), b ? 1 : 0); });
 		P.Action(TEXT("Pictures so far"), [] {}, [] { return FString::Printf(TEXT("%.0f drawn, %.0f made up"), Get(TEXT("r.Wild.DoubleDrawn")), Get(TEXT("r.Wild.DoubleMade"))); }).OnlyShown();
+		P.Switch(TEXT("Draw the world narrow and stretch it"), "WildSqueeze", [] { return Get(TEXT("r.Wild.Squeeze")) > 0; }, [](bool b) { Set(TEXT("r.Wild.Squeeze"), b ? 1 : 0); });
+		P.Number(TEXT("Its width, compared with the screen"), TEXT("%"), "WildSqueezeWide", 2, 30, 100, 0, [] { return Get(TEXT("r.Wild.SqueezeWide")); }, [](double V) { Set(TEXT("r.Wild.SqueezeWide"), V); });
+		P.Number(TEXT("Its height, compared with the screen"), TEXT("%"), "WildSqueezeHigh", 2, 30, 100, 0, [] { return Get(TEXT("r.Wild.SqueezeHigh")); }, [](double V) { Set(TEXT("r.Wild.SqueezeHigh"), V); });
 	}, [](UWorld*) { return FPhoneHeat::On(); });
 }
