@@ -462,12 +462,21 @@ namespace Wild
 
 		void OnBackground(bool bInBackground)
 		{
-			bBackgrounded = bInBackground;
 			if (bInBackground)
 			{
+				const bool bWas = bBackgrounded;
+				bBackgrounded = true;
 				BetweenFrame = 0;
 				bRenderActive.store(false, std::memory_order_release);
-				Forget();
+				if (!bWas) UE_LOG(LogTemp, Display, TEXT("WildPicture: stops, %d made up"), Made);
+				if (bMade && CanRender()) bForgetAfterDraw = true;
+				else Forget();
+			}
+			else if (bBackgrounded)
+			{
+				bBackgrounded = false;
+				bForgetAfterDraw = false;
+				UE_LOG(LogTemp, Display, TEXT("WildPicture: goes on, %d made up"), Made);
 			}
 		}
 
@@ -609,7 +618,7 @@ namespace Wild
 		/** A HUD draws on the same canvas, so the picture goes below it. Rounds have none: their signs are a layer above, and End() calls this. */
 		void Below()
 		{
-			if (!(bMade || bNarrow) || bPlaced || bBackgrounded || !CanRender()) return;
+			if (!(bMade || bNarrow) || bPlaced || !CanRender() || (bBackgrounded && !bForgetAfterDraw)) return;
 			UCanvas* Canvas = FindObject<UCanvas>(GetTransientPackage(), TEXT("CanvasObject"));
 			if (!Canvas || !Canvas->Canvas) return;
 			Canvas->Canvas->GetSortElement(MAX_int32 / 2).RenderBatchArray.Add(new FItem(StaticCastSharedRef<FPicture>(AsShared()), Eye, Moving, Rect, bNarrow));
@@ -618,13 +627,14 @@ namespace Wild
 
 		void End()
 		{
-			if ((bMade || bNarrow) && !bPlaced && !bBackgrounded && CanRender())
+			if ((bMade || bNarrow) && !bPlaced && CanRender() && (!bBackgrounded || bForgetAfterDraw))
 			{
 				Below();
 				if (UCanvas* Canvas = FindObject<UCanvas>(GetTransientPackage(), TEXT("CanvasObject")); Canvas && Canvas->Canvas) Canvas->Canvas->Flush_GameThread();
 			}
 			RestoreWorldRendering();
 			bDrawing = bNarrow = false;
+			if (bForgetAfterDraw) { bForgetAfterDraw = false; Forget(); }
 		}
 
 		void Forget()
@@ -641,7 +651,6 @@ namespace Wild
 			Moving = FMoving();
 			Far.Reset();
 			Small.Size = FIntPoint::ZeroValue;
-			RestoreWorldRendering();
 			if (IModularFeatures::Get().IsModularFeatureAvailable(IWildMovers::FeatureName()))
 				IModularFeatures::Get().GetModularFeature<IWildMovers>(IWildMovers::FeatureName()).Clear();
 			ENQUEUE_RENDER_COMMAND(WildForget)([Self = StaticCastSharedRef<FPicture>(AsShared())](FRHICommandListImmediate&)
@@ -803,7 +812,7 @@ namespace Wild
 		};
 
 		int32 Troubled = 0;
-		bool bTroubled = false, bDrawing = false, bMade = false, bPlaced = false, bNarrow = false, bLastDrawn = false, bHeld = false, bSawPace = false, bBackgrounded = false;
+		bool bTroubled = false, bDrawing = false, bMade = false, bPlaced = false, bNarrow = false, bLastDrawn = false, bHeld = false, bSawPace = false, bBackgrounded = false, bForgetAfterDraw = false;
 		FEye Eye, Then;
 		FMoving Moving;
 		FVector ThenAhead = FVector::ZeroVector;
@@ -856,8 +865,9 @@ class FWildPictureModule : public IModuleInterface
 			GEngine->GameViewport->OnEndDraw().AddLambda([] { if (Picture) Picture->End(); });
 			AHUD::OnHUDPostRender.AddLambda([](AHUD*, UCanvas*) { if (Picture) Picture->Below(); });
 			FCoreUObjectDelegates::PreLoadMap.AddLambda([OnGT](const FString&) { OnGT([] { if (Picture) Picture->Forget(); }); });
+			FCoreDelegates::ApplicationWillDeactivateDelegate.AddLambda([OnGT] { OnGT([] { if (Picture) Picture->OnBackground(true); }); });
 			FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddLambda([OnGT] { OnGT([] { if (Picture) Picture->OnBackground(true); }); });
-			FCoreDelegates::ApplicationHasEnteredForegroundDelegate.AddLambda([OnGT] { OnGT([] { if (Picture) Picture->OnBackground(false); }); });
+			FCoreDelegates::ApplicationHasReactivatedDelegate.AddLambda([OnGT] { OnGT([] { if (Picture) Picture->OnBackground(false); }); });
 			FCoreDelegates::ApplicationShouldUnloadResourcesDelegate.AddLambda([OnGT] { OnGT([] { if (Picture) Picture->Forget(); }); });
 			FCoreDelegates::GetMemoryTrimDelegate().AddLambda([OnGT] { OnGT([] { if (Picture) Picture->Forget(); }); });
 		});
