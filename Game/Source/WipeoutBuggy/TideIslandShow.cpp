@@ -92,7 +92,7 @@ double ATideIslandShow::Leap(const ATideLand& Land, Tide::Point At)
 	return FMath::Lerp(Land.Height({ A.X, A.Y }), Land.Height({ To.X, To.Y }), T) + 4.f * T * (1 - T) * 1900.f;
 }
 
-void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow, TOptional<float> Level)
+void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow, TOptional<float> Level, bool bSnow)
 {
 	// Across: the edge under the ground, foam, clear water and the middle, and back.
 	constexpr int32 Lanes = 13; const int32 N = Line.Num(); if (N < 3) return;
@@ -111,7 +111,7 @@ void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFuncti
 			const float Lap = 1.f + .1f * FMath::Sin(Gone * .31f + (X > 0 ? 0.f : 2.3f)) + .06f * FMath::Sin(I * .83f + Clock * 1.9f + X);
 			const Tide::Point P{ Line[I].X + Side.X * X * W * Lap, Line[I].Y + Side.Y * X * W * Lap };
 			const float Wave = .5f * FMath::Sin(Gone * .55f + X * 1.6f) + .3f * FMath::Sin(Gone * 1.13f - X * 2.7f + 1.f) + .2f * FMath::Sin(Clock * 3.1f + I * .9f + X * 5.f);
-			const float High = Away > .99f ? -45.f : Depth * (FMath::Sqrt(FMath::Max(0.f, 1.f - FMath::Pow(Away, 5.f))) + .42f * Wave * (1.f - Away * .6f));
+			const float High = Away > .99f ? -45.f : (bSnow ? 190.f : Depth) * (FMath::Sqrt(FMath::Max(0.f, 1.f - FMath::Pow(Away, 5.f))) + .42f * Wave * (1.f - Away * .6f));
 			const int32 V = I * Lanes + K;
 			At[V] = Level ? FVector(ATideLand::ToWorld({ P.X, P.Y }), *Level + High * FMath::Min(Fill * 1.6f, 1.f)) : Place(P, FMath::Lerp(-.5f, High * .01f, FMath::Min(Fill * 1.6f, 1.f)));
 			const float Slope = .55f * FMath::Cos(Gone * .55f + X * 1.6f) * .28f + 1.13f * FMath::Cos(Gone * 1.13f - X * 2.7f + 1.f) * .2f;
@@ -120,6 +120,7 @@ void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFuncti
 			Uv[V] = FVector2D(X, I * .2f);
 			const float Edge = FMath::SmoothStep(.5f, .8f, Away + .13f * FMath::Sin(Gone * .9f + X * 3.f)), Crest = FMath::SmoothStep(.42f, .75f, Wave) * .85f;
 			Dye[V] = FMath::Lerp(FMath::Lerp(Deep, Light, FMath::Clamp(.45f + .5f * Wave + .3f * Away, 0.f, 1.f)), White, FMath::Clamp(FMath::Max(Edge, Crest) * Foams, 0.f, 1.f));
+			if (bSnow) Dye[V] = FMath::Lerp(FLinearColor(.3f, .5f, .85f), White, FMath::SmoothStep(-.5f, .35f, Wave));
 		}
 	}
 	if (!S.Mesh)
@@ -379,6 +380,9 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	{
 		if (bNew) { Noise("WhaleFall"); Noise("WhaleFlop", .8f); }
 		const float L = Long(E.Path);
+		// A rolling bank of snow, with lumps tumbling on it
+		TArray<Tide::Point> Line; for (float S = 0.f; S <= L; S += 14.f) Line.Add(Along(E.Path, S));
+		Stream("Avalanche", Line, [&](int32 I) { return E.Wide * (1.f + .15f * FMath::Sin(I * .5f)); }, [&](int32 I) { const float S = I * 14.f; return FMath::Min3((A.Gone - S) / 50.f, (S - (A.Gone - E.Tail)) / (E.Tail * .7f), (E.Lasts - A.Age) * .8f); }, 16.f, {}, true);
 		for (int32 I = 0; I < 54; ++I)
 		{
 			const float Back = FMath::Frac(I * .618f) * E.Tail, On = A.Gone - Back; if (On < 0.f || On > L) continue;
@@ -386,9 +390,9 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 			P.X += float(Way.X) * Off; P.Y += float(Way.Y) * Off;
 			// Big ones in front, crumbs behind
 			const float Size = (.7f + 1.5f * FMath::Frac(I * .271f) + 1.1f * FMath::Square(1.f - Back / E.Tail)) * Big;
-			Piece(FName("Snow", I), TEXT("Maps/Ski/Meshes/Snow_heap_1"), Place(P, .5f + 1.3f * FMath::Abs(FMath::Sin(On * .05f + I))), FRotator(-On * 3.f, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), I * 40.f), FVector(Size, Size * 1.3f, Size * 2.4f));
+			Piece(FName("Snow", I), TEXT("Maps/Ski/Meshes/Snow_heap_1"), Place(P, 1.3f + 1.6f * FMath::Abs(FMath::Sin(On * .05f + I))), FRotator(-On * 3.f, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), I * 40.f), FVector(Size, Size * 1.3f, Size * 2.4f));
 		}
-		if (A.Gone < L) for (float N = Dt * 90.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(70, 190) * Big, Snow, .9f, .5f, .2f, FVector(-500, 0, 420)); }
+		if (A.Gone < L) for (float N = Dt * 90.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(100, 250) * Big, Snow, .9f, .5f, .2f, FVector(-500, 0, 420)); }
 		break;
 	}
 	case Happens::Castle:
