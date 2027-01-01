@@ -33,6 +33,8 @@ struct FTripRecord
 	FString Title, Value;
 	/** Beaten in the last trip. */
 	bool bNew = false;
+	/** Nothing to show yet. */
+	bool bNone = false;
 };
 
 /** One thing in the shop between trips. */

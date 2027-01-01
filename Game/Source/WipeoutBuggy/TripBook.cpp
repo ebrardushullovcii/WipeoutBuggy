@@ -1,4 +1,5 @@
 #include "TripBook.h"
+#include "SignKit.h"
 #include "Dom/JsonObject.h"
 #include "GameData.h"
 #include "Loadout.h"
@@ -475,8 +476,8 @@ int32 FTripBook::BossesOn(FName OfRoute, FName OnLevel) const { return FMath::Ro
 TArray<FTripRecord> FTripBook::Records() const
 {
 	TArray<FTripRecord> Out;
-	const auto Add = [&](const TCHAR* Title, FName Of, const TFunctionRef<FString(float)> Say) { if (const float V = Bests.FindRef(Of); V > 0.f) Out.Add({ Title, Say(V), NewRecords.Contains(Of) }); };
-	const auto Whole = [](float V) { return FString::Printf(TEXT("%d"), FMath::RoundToInt(V)); };
+	const auto Add = [&](const TCHAR* Title, FName Of, const TFunctionRef<FString(float)> Say) { const float V = Bests.FindRef(Of); Out.Add({ Title, V > 0.f ? Say(V) : FString(TEXT("not yet")), NewRecords.Contains(Of), V <= 0.f }); };
+	const auto Whole = [](float V) { return Sign::Number(FMath::RoundToInt(V)); };
 	const auto Seconds = [](float V) { return FString::Printf(TEXT("%.1f s"), V); };
 	Add(TEXT("Longest trip"), "Minutes", [](float V) { return Clock(V); });
 	Add(TEXT("Most surfers beaten"), "Kills", Whole);
