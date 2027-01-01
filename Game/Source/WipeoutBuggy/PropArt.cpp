@@ -1,4 +1,5 @@
 #include "PropArt.h"
+#include "WildMoving.h"
 #include "GhostReplay.h"
 #include "WeaponShow.h"
 #include "Dom/JsonObject.h"
@@ -397,5 +398,6 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	}
 	P->Pool.Add(Shown, WasTf, { F, bKnown ? Memo->Frame : F, Fade, Flash });
 	if (P->Foot.Mesh) P->Foot.Add(Shown, WasTf);
+	if (bKnown && FWildMoving::bOn && ModelMesh) FWildMoving::Add(ModelMesh->GetBoundingBox(), WasTf, Shown);
 	if (Memo) { Memo->At = Shown; Memo->Frame = F; Memo->Seen = GFrameCounter; }
 }

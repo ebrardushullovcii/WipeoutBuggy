@@ -95,7 +95,15 @@ namespace PhoneHeatLocal
 		FViewCull::MaxGlobalPuffs = S.Specks;
 		bIdle = Idles();
 		// Decided for everybody: Best picture always makes 60 and Cool always 40. Balanced makes 60 until the phone is warm.
-		const int32 Moving = Want == P::EWant::Best ? 60 : S.Pictures;
+		int32 Moving = Want == P::EWant::Best ? 60 : S.Pictures;
+		// F1 > Wild picture: with every second picture made up, 60 cost about what 30 do. So it shows 60 even when warm, and never makes any up while it rests at 30.
+		static IConsoleVariable* const Double = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Double"));
+		static IConsoleVariable* const Rests = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.DoubleRest"));
+		if (Double && Double->GetInt() > 0)
+		{
+			Moving = 60;
+			if (Rests && (Rests->GetInt() > 0) != bIdle) Rests->Set(bIdle ? 1 : 0, ECVF_SetByCode);
+		}
 		SetPictures(bIdle ? FMath::Min(P::IdlePictures, Moving) : Moving);
 		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without.
 		const bool bSmoothNow = P::bSmoothClouds && Want == P::EWant::Best && P::Warm() < 2;

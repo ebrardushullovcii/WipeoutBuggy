@@ -1,0 +1,133 @@
+// The picture in between: the last one, moved to where the camera and the car are now.
+// For every dot it looks for the place in the last picture that lands here now. Three looks at the last depth are enough at 60 pictures a second.
+#include "/Engine/Public/Platform.ush"
+
+Texture2D LastColor;
+SamplerState ColorSampler;
+Texture2D LastDepth;
+SamplerState DepthSampler;
+float4x4 LastToNow;       // clip space of the last picture to clip space now, for everything that stands still
+float4x4 LastToNowCar;    // the same for the car
+float4x4 LastToCar;       // clip space of the last picture to the car's own space
+float4 CarSize;           // xyz: half the car's box, w: 1 if there is a car
+float4 ColorPlace;        // uv = xy + place * zw, for the part of the texture that was drawn
+float4 ColorEdge;         // least and most uv
+float4 DepthPlace;
+float4 DepthEdge;
+float4 ColorDot;          // xy: one dot in uv, zw: dots
+float4 Target;            // xy: corner on the screen, zw: 1 / size
+float4x4 LastToWorld;     // clip space of the last picture to places around the last camera
+float4x4 WorldToNow;      // and those to clip space now
+StructuredBuffer<float4> Movers;
+StructuredBuffer<uint> MoverGrid;
+float4 GridSize;          // xy: squares, z: 1 if anything moves
+float2 Reach;             // how far around it looks for something in front
+float Sharp;
+float ShowHoles;
+
+float DepthAt(float2 At)
+{
+	return LastDepth.SampleLevel(DepthSampler, clamp(DepthPlace.xy + At * DepthPlace.zw, DepthEdge.xy, DepthEdge.zw), 0).r;
+}
+
+bool IsCar(float4 Clip)
+{
+	float4 Own = mul(Clip, LastToCar);
+	Own *= sign(Own.w);
+	return CarSize.w > 0 && all(abs(Own.xyz) < CarSize.xyz * Own.w);
+}
+
+// Where a dot of the last picture is now.
+float2 Lands(float2 At, float Depth, out bool bCar)
+{
+	float4 Clip = float4(At.x * 2 - 1, 1 - At.y * 2, Depth, 1);
+	bCar = IsCar(Clip);
+	float4 Now = bCar ? mul(Clip, LastToNowCar) : mul(Clip, LastToNow);
+	BRANCH
+	if (GridSize.z > 0 && !bCar)
+	{
+		// Is it one of those that move by themselves? The nearest one in this part of the picture owns the square.
+		uint2 Square = uint2(clamp(At * GridSize.xy, 0, GridSize.xy - 1));
+		uint Place = Square.y * uint(GridSize.x) + Square.x;
+		uint Id = (MoverGrid[Place >> 2] >> ((Place & 3) * 8)) & 255;
+		BRANCH
+		if (Id > 0)
+		{
+			float4 Who = Movers[Id * 4 - 4], X = Movers[Id * 4 - 3], Y = Movers[Id * 4 - 2];
+			float4 World = mul(Clip, LastToWorld);
+			World.xyz /= max(World.w, 1e-9);
+			float3 Off = World.xyz - Who.xyz;
+			float3 In = abs(float3(dot(Off, X.xyz), dot(Off, Y.xyz), dot(Off, cross(X.xyz, Y.xyz))));
+			if (all(In < float3(Who.w, X.w, Y.w))) Now = mul(float4(World.xyz + Movers[Id * 4 - 1].xyz, 1), WorldToNow);
+		}
+	}
+	Now.xy /= max(abs(Now.w), 1e-6) * (Now.w < 0 ? -1 : 1);
+	return float2(Now.x * 0.5 + 0.5, 0.5 - Now.y * 0.5);
+}
+
+half3 ColorAt(float2 At)
+{
+	float2 Uv = clamp(ColorPlace.xy + At * ColorPlace.zw, ColorEdge.xy, ColorEdge.zw);
+	half3 Mid = LastColor.SampleLevel(ColorSampler, Uv, 0).rgb;
+	BRANCH
+	if (Sharp <= 0) return Mid;
+	// Smoothing between dots blurs a little, and the drawn pictures don't have that. Four neighbors put it back, held between them so nothing rings.
+	half3 A = LastColor.SampleLevel(ColorSampler, Uv + float2(ColorDot.x, 0), 0).rgb, B = LastColor.SampleLevel(ColorSampler, Uv - float2(ColorDot.x, 0), 0).rgb;
+	half3 C = LastColor.SampleLevel(ColorSampler, Uv + float2(0, ColorDot.y), 0).rgb, D = LastColor.SampleLevel(ColorSampler, Uv - float2(0, ColorDot.y), 0).rgb;
+	return clamp(Mid + (Mid * 4 - A - B - C - D) * half(Sharp), min(Mid, min(min(A, B), min(C, D))), max(Mid, max(max(A, B), max(C, D))));
+}
+
+// Goes to the dot that lands here. Says how many dots it is still off, and how near the thing is (more is nearer).
+float Find(inout float2 From, float2 Here, out float Depth)
+{
+	bool bCar;
+	Depth = DepthAt(From);
+	From += Here - Lands(From, Depth, bCar);
+	Depth = DepthAt(From);
+	float2 Off = Here - Lands(From, Depth, bCar);
+	float2 Next = From + Off;
+	float Miss = dot(Off * ColorDot.zw, Off * ColorDot.zw);
+	float NextDepth = DepthAt(Next);
+	float2 NextOff = Here - Lands(Next, NextDepth, bCar);
+	float NextMiss = dot(NextOff * ColorDot.zw, NextOff * ColorDot.zw);
+	if (NextMiss < Miss) { From = Next; Depth = NextDepth; Miss = NextMiss; }
+	return Miss;
+}
+
+void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
+{
+	float2 Here = (SvPosition.xy - Target.xy) * Target.zw;
+	// The nearest and the farthest thing around here. One of the two is what will be seen, so both get a try, or thin things in front would show twice.
+	float2 NearAt = Here, FarAt = Here;
+	float Near = DepthAt(Here), Far = Near;
+	// Nearer things move the same way as this spot, only further. So half of the looks go close around, and half along the way it moves.
+	bool bHereCar;
+	float2 Way = Lands(Here, Near, bHereCar) - Here;
+	const float Along[4] = { 0.8, 1.3, 1.9, 2.8 };
+	UNROLL
+	for (int i = 0; i < 8; ++i)
+	{
+		float2 At = i < 4 ? Here + float2(i & 1 ? 1 : -1, i & 2 ? 1 : -1) * Reach * 0.7 : Here - Way * Along[i & 3];
+		float Depth = DepthAt(At);
+		if (Depth > Near) { Near = Depth; NearAt = At; }
+		if (Depth < Far) { Far = Depth; FarAt = At; }
+	}
+	bool bCar, bFarCar;
+	float2 NearFrom = Here - (Lands(NearAt, Near, bCar) - NearAt);
+	float2 FarFrom = Here - (Lands(FarAt, Far, bFarCar) - FarAt);
+	float2 Behind = FarFrom;
+	float NearDepth, FarDepth;
+	float NearMiss = Find(NearFrom, Here, NearDepth), FarMiss = Find(FarFrom, Here, FarDepth);
+	const float Fine = 1.5;
+	bool bNear = NearMiss < Fine && (FarMiss >= Fine || NearDepth >= FarDepth);
+	half3 Color;
+	if (bNear || FarMiss < Fine) Color = ColorAt(bNear ? NearFrom : FarFrom);
+	else
+	{
+		// Something moved away from here, and what is behind it was never drawn. Take what lies next to it, further away. Never the thing itself.
+		float There = DepthAt(Behind);
+		Color = ColorAt(There > Far * 1.5 + 1e-6 ? FarAt : Behind);
+		if (ShowHoles > 0) Color = half3(1, 0, 1);
+	}
+	Out = half4(Color, 1);
+}
