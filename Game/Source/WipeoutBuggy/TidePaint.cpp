@@ -814,10 +814,10 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	else
 	{
 		const float Coming = bLow ? 0.f : FMath::Min(int(Set.Coming.size()),5)*118.f;
-		Fitted(P,Words,{LX+23,LY+10},936-Coming,EFont::Sign,30,Mustard,EAlign::Left);
+		Fitted(P,Words,{LX+23,LY+6},936-Coming,EFont::Sign,30,Mustard,EAlign::Left);
 		const FString Help = First == 1 ? TEXT("Then put it beside the path, where many surfers pass") : First == 2 ? TEXT("Or build one more first, while there is XP left") : Tool >= Tide::Kinds ? FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Line)) : Tool >= 0 ? (bTouch ? TEXT("Beside the path. Tap the card again to put it back") : TEXT("Beside the path. Right click puts it back")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
 			bTouch ? TEXT("Tap a tower to upgrade it") : P.bPad ? TEXT("LB RB Tower or upgrade   A Place   Menu Wave") : TEXT("1 to 0 Tower   Q E Upgrade   Z Undo   Space Wave");
-		Fitted(P,Help,{LX+23,LY+48},936-Coming,EFont::ExtraBold,27,Cream,EAlign::Left);
+		Fitted(P,Help,{LX+23,LY+43},936-Coming,EFont::ExtraBold,27,Cream,EAlign::Left);
 		for (int I = 0; !bLow && I < int(Set.Coming.size()) && I < 5; ++I)
 		{
 			const FVector2f At(LX+1005-Coming+I*118,LY+9);
