@@ -251,7 +251,7 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 	Values.Add(Key, To);
 	if (Key == "dead") ++KeyChanges; // part of how the stick is mapped
 	const FSettingPage* Picture = All.FindByPredicate([](const FSettingPage& P) { return FCString::Strcmp(P.Name, TEXT("Picture")) == 0; });
-	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr" && Key != "pace";
+	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr" && Key != "pace" && Key != "heat";
 	if (bScreen) { bPicture = true; ApplyPicture(true, Key == "mode" || Key == "res"); }
 	Apply(World);
 	if (bKeep) Save();
@@ -340,7 +340,7 @@ void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
 	{
 		if (FCString::Strcmp(P.Name, Page) != 0) continue;
 		for (const FSettingRow& R : P.Rows) Values[R.Key] = R.Default;
-		if (FCString::Strcmp(Page, TEXT("Picture")) == 0) { bPicture = true; ApplyPicture(); }
+		if (FCString::Strcmp(Page, TEXT("Picture")) == 0 && !FPhoneHeat::On()) { bPicture = true; ApplyPicture(); }
 	}
 	Apply(World);
 	Save();
@@ -399,7 +399,7 @@ void FGameSettings::Start(UWorld* World)
 {
 	FirstQuality();
 	// A computer that got its quality at the first start gets it again at every start, because Unreal doesn't save Fast. Its screen is only touched once the player changed the picture.
-	if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture, !bStarted && !FParse::Param(FCommandLine::Get(), TEXT("windowed")));
+	if (!FPhoneHeat::On() && (bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture, !bStarted && !FParse::Param(FCommandLine::Get(), TEXT("windowed")));
 	// Unreal already opened the requested rescue window. Don't undo it with Settings.json.
 	if (!bStarted && FParse::Param(FCommandLine::Get(), TEXT("windowed"))) ReadWindow();
 	bStarted = true;
