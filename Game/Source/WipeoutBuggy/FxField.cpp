@@ -379,15 +379,15 @@ void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Col
 			Mark.bCovered = true;
 			Alpha = FMath::Min(Alpha, .12f);
 		}
-	if (FPhoneLook::bDotRings && !bWarns && Radius > 600.f)
+	if (FPhoneLook::bDotRings && !bWarns && Radius > 220.f) // small ones too: a dozen hits in a row piled up into one brown plate
 	{
 		if (!Ground.IsValid()) if (const TActorIterator<ACrowd> It(GetWorld()); It) Ground = *It;
 		if (ACrowd* Floor = Ground.Get())
 		{
 			// As bright as the line around a disc, which is four times as strong as what's inside.
-			const float Out = FMath::Min(Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) * 3.5f, 0.9f), Dot = FMath::Clamp(Radius * 0.022f, 16.f, 40.f) / 50.f;
+			const float Out = FMath::Min(Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) * 3.5f, 0.9f), Dot = FMath::Clamp(Radius * 0.022f, 12.f, 40.f) / 50.f;
 			if (Out < 0.03f) return;
-			const int32 Count = FMath::Clamp(FMath::RoundToInt(UE_TWO_PI * Radius / 190.f), 20, 64);
+			const int32 Count = FMath::Clamp(FMath::RoundToInt(UE_TWO_PI * Radius / 190.f), 10, 64);
 			for (int32 i = 0; i < Count; ++i)
 			{
 				float Sin, Cos;
