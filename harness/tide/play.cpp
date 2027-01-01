@@ -263,8 +263,8 @@ int main(int argc, char** argv)
 		const int Runs = argc > 2 ? std::atoi(argv[2]) : 48, Only = argc > 3 ? std::atoi(argv[3]) : -1, Want = argc > 4 ? std::atoi(argv[4]) : 60;
 		for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
 		{
-			float Low = .4f, High = 2.4f;
-			for (int Step = 0; Step < 6; ++Step)
+			float Low = .7f, High = 1.8f;
+			for (int Step = 0; Step < 5; ++Step)
 			{
 				Rules Tune; Tune.Health = std::sqrt(Low*High);
 				int Won = 0; for (int I = 0; I < Runs; ++I) Won += Play(M,1,1,90210+I,Tune).State == Phase::Won;

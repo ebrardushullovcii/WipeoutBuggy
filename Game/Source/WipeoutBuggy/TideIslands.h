@@ -56,6 +56,8 @@ namespace Tide
 		/** Empty is the usual island, a rounded rectangle from 79,118 to 1402,970. Roads that leave the land are bridges. */
 		std::vector<Strip> Land = {};
 		std::vector<Square> Squares = {};
+		/** Something big stands there, and nobody builds or drives on it. */
+		std::vector<Pool> Stands = {};
 	};
 	constexpr int Maps = 13;
 	extern const Island Islands[Maps];

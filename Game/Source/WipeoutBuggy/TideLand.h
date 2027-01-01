@@ -72,6 +72,8 @@ private:
 	UPROPERTY() TObjectPtr<class ATideIslandShow> Events;
 	void BuildGround();
 	void BuildBridges();
+	void BuildStage();
+	void Blocks(uint32 Dye, const TArray<FTransform>& Where);
 	void Landmarks();
 	/** Height of a bridge in cm, or far below everything where there is none. */
 	float Deck(FVector2D Board) const;

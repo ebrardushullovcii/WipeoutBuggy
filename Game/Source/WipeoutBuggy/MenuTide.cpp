@@ -459,7 +459,8 @@ void AMenuTest::FillTideFilm()
 		{
 			// At the wheel: from above into the car, after the crowd with the player's own keys, a jump off a terrace, and up again. Also with -UseFixedTimeStep -FPS=15.
 			FTideBoard::bAll = true;
-			int32 Wave = 9, Pictures = 24;
+			int32 Wave = 9, Pictures = 24, Isle = 0;
+			FParse::Value(FCommandLine::Get(), TEXT("TideIsland="), Isle);
 			FParse::Value(FCommandLine::Get(), TEXT("TideWave="), Wave);
 			FParse::Value(FCommandLine::Get(), TEXT("TidePictures="), Pictures);
 			const auto Hunt = [Board]
@@ -480,6 +481,7 @@ void AMenuTest::FillTideFilm()
 			};
 			const auto Drives = [Board] { return Board() && Board()->bWheel; };
 			Stops = {
+				{ TEXT("pick"), .5f, [Board, Isle] { if (auto* D = Board()) { D->Island = Isle; D->Shelf = Isle / FTideBoard::PerPage; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("free"), .5f, [] {}, [Board] { return Board() && Board()->Game.Hired() >= 0 && Board()->Bare(); } },
 				{ TEXT("crew"), 1.f, Crew(8, 0, Wave, 1.f), Yes, false },
@@ -603,7 +605,7 @@ void AMenuTest::FillTideFilm()
 		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideEvents")))
 		{
-			// What every island does by itself: the warning before the wave, then four moments of it. -TideFrom=3 -TideTo=6 takes only some.
+			// What every island does by itself: the warning before the wave, then three moments of it. -TideFrom=3 -TideTo=6 takes only some.
 			int32 From = 0, To = Tide::Maps - 1;
 			FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
 			FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
@@ -620,7 +622,9 @@ void AMenuTest::FillTideFilm()
 					{ TEXT("on"), .5f, On(7), Yes, false },
 					{ TEXT("stir"), .1f, [Board] { if (auto* D = Board()) D->Game.Stir(); }, Yes, false }
 				});
-				for (int32 K = 1; K <= 4; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), K == 1 ? 1.2f : 2.2f, [] {}, Yes });
+				// A slow computer draws a picture every few seconds, so this goes by the event's own time.
+				const float Long = FMath::Min(Tide::Events[I].Lasts, 14.f);
+				for (int32 K = 1; K <= 3; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), 300.f, [] {}, [Board, Long, K] { return !Board() || !Board()->Game.Act.On() || Board()->Game.Act.Age >= Long * (K - .4f) / 3.2f; }, true, true });
 			}
 			return;
 		}
