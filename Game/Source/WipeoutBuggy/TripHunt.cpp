@@ -46,7 +46,7 @@ float ARoadTrip::ToughNow() const
 {
 	const float Minutes = Heat();
 	// Upgrades multiply each other. From the fourth minute on the crowd has to do the same, or nobody reaches the car any more.
-	return 1.f + TripSettings::Tough * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.32f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
+	return 1.f + TripSettings::Tough * Journey.ToughNow() * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.32f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
 }
 
 FVector ARoadTrip::RamThrow(const FVector2f& V, const FVector2f& Out) const
@@ -356,7 +356,9 @@ void ARoadTrip::Hunt(float Dt)
 	const FTripMinute* Theme = TripSettings::bThemes ? Foes.Minute() : nullptr;
 	const bool bStress = Test && Test->Crowd > 0;
 	// A boss has the stage. The others keep coming, but fewer.
-	const float Busy = (BossId ? .6f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f);
+	const float Busy = (BossId ? .6f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f) * Journey.CrowdNow()
+		// After a boss there is time to look for the way on. Whoever stays too long gets company.
+		* (Journey.IsOpen() ? FMath::Clamp(.45f + Journey.OpenFor * .02f, .45f, 1.3f) : 1.f);
 	const float Rate = bStress ? 450.f : FMath::Min(TripSettings::MostNew, 8.5f + 7.2f * Minute + .9f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
 	AddTime = FMath::Min(20.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
 	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((75.f + 34.f * Minute + 23.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Crowd : 1.f)));

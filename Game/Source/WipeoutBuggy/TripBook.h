@@ -81,6 +81,14 @@ public:
 	FName Driver() const;
 	/** The set the next trip starts with one card of. */
 	FName Badge() const;
+	/** The journey and how hard it is. */
+	TArray<FTripChoice> Routes() const;
+	FName Route() const;
+	FName Hardness() const;
+	bool IsRouteOpen(FName Name) const;
+	/** Whether that one was finished, and how many bosses fell on it at best. */
+	bool Finished(FName OfRoute, FName OnLevel) const;
+	int32 BossesOn(FName OfRoute, FName OnLevel) const;
 	/** What the next trip starts with. */
 	FName Weapon() const;
 
@@ -138,5 +146,5 @@ private:
 	/** What the awards of this trip have paid. */
 	float Won = 0.f;
 	TSet<FName> NewRecords;
-	FName PickedCar, PickedDriver, PickedWeapon, PickedBadge;
+	FName PickedCar, PickedDriver, PickedWeapon, PickedBadge, PickedRoute, PickedLevel;
 };

@@ -15,7 +15,7 @@ using namespace TripSigns;
 
 namespace
 {
-	const TCHAR* PageNames[] = { TEXT("Cars"), TEXT("Drivers"), TEXT("First weapon"), TEXT("Badges"), TEXT("Shop"), TEXT("Challenges"), TEXT("Records") };
+	const TCHAR* PageNames[] = { TEXT("Route"), TEXT("Cars"), TEXT("Drivers"), TEXT("First weapon"), TEXT("Badges"), TEXT("Shop"), TEXT("Challenges"), TEXT("Records") };
 
 	/** 1.6 seconds, but 12,000 metres. */
 	FString Tally(float V, bool bSmall) { return bSmall ? FString::Printf(TEXT("%.1f"), V) : Number(FMath::FloorToInt(V)); }
@@ -37,6 +37,7 @@ int32 FTripPages::Many() const
 	const FTripBook& Book = FTripBook::Get();
 	switch (Page)
 	{
+	case Routes: return TripRoutes::All().Num() + 1 + TripRoutes::Levels().Num();
 	case Cars: return Book.Cars().Num();
 	case Drivers: return Book.Drivers().Num();
 	case Weapons: return Book.Weapons().Num();
@@ -57,6 +58,7 @@ void FTripPages::Turn(int32 Way)
 	const FTripBook& Book = FTripBook::Get();
 	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : Page == Badges ? Book.Badges() : TArray<FTripChoice>();
 	for (int32 i = 0; i < All.Num(); ++i) if (All[i].bPicked) Selected = i;
+	if (Page == Routes) for (int32 i = 0; i < TripRoutes::All().Num(); ++i) if (TripRoutes::All()[i].Name == Book.Route()) Selected = i;
 }
 
 void FTripPages::Drive(ARoadTrip& Trip)
@@ -65,7 +67,7 @@ void FTripPages::Drive(ARoadTrip& Trip)
 	bOpen = false;
 	const FName Gun = Book.Weapon();
 	// The trip behind the garage hasn't begun and is the right one already.
-	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
+	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Trip.Journey.Route.Name == Book.Route() && Trip.Journey.Level.Name == Book.Hardness() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
 	Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld());
 }
 
@@ -91,6 +93,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 			Selected = FMath::Clamp(Selected, 0, FMath::Max(Many() - 1, 0));
 			return true;
 		}
+		if (Page == Routes) { TakeRoute(Trip); return true; }
 		const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : Page == Badges ? Book.Badges() : TArray<FTripChoice>();
 		if (All.IsValidIndex(Selected) && !All[Selected].bPicked)
 		{
@@ -126,15 +129,16 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 	P.Text(TEXT("PACK FOR THE ROAD TRIP"), { Mid, 22 }, EFont::Sign, 62, Mustard, EAlign::Center, 6, 4);
 	for (int32 i = 0; i < Count; ++i)
 	{
-		const FVector2f At(Mid + (i - Count * .5f) * 240.f + 8.f, 118.f);
-		P.Plate(i == Page ? EPlate::Mustard : EPlate::Navy, At, { 226, 66 });
-		P.Text(PageNames[i], At + FVector2f(113, 17), EFont::Sign, Fit(PageNames[i], EFont::Sign, 25, 200.f), i == Page ? Ink : Cream, EAlign::Center);
-		Spots.Add({ FName(*FString::Printf(TEXT("Tab%d"), i)), At, { 226, 66 }, [this, i] { Turn(i - int32(Page)); }, true });
+		const FVector2f At(Mid + (i - Count * .5f) * 218.f + 8.f, 118.f);
+		P.Plate(i == Page ? EPlate::Mustard : EPlate::Navy, At, { 206, 66 });
+		P.Text(PageNames[i], At + FVector2f(103, 17), EFont::Sign, Fit(PageNames[i], EFont::Sign, 24, 184.f), i == Page ? Ink : Cream, EAlign::Center);
+		Spots.Add({ FName(*FString::Printf(TEXT("Tab%d"), i)), At, { 206, 66 }, [this, i] { Turn(i - int32(Page)); }, true });
 	}
-	P.Text(FGameSettings::Get().Caption(EAct::Previous, P.bPad), { Mid - Count * 120.f - 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
-	P.Text(FGameSettings::Get().Caption(EAct::Next, P.bPad), { Mid + Count * 120.f + 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
+	P.Text(FGameSettings::Get().Caption(EAct::Previous, P.bPad), { Mid - Count * 109.f - 30.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
+	P.Text(FGameSettings::Get().Caption(EAct::Next, P.bPad), { Mid + Count * 109.f + 30.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
 
 	P.Text(Number(Book.Money()) + TEXT(" gas money"), { Left + 1800.f, 40 }, EFont::Sign, 32, Mustard, EAlign::Right, 4);
+	if (Page == Routes) { PaintRoutes(P, Trip, W, H); return; }
 	const int32 Wide = Columns();
 	if (Page == Shop)
 	{

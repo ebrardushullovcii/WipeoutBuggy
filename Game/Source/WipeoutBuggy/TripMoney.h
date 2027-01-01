@@ -18,6 +18,8 @@ struct FTripMoney
 {
 	void Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt);
 	void Draw(ARoadTrip& Trip) const;
+	/** Everything that lies there, at once: before another land. */
+	void Collect(ARoadTrip& Trip, FTripMeta& Meta);
 	/** A burst of coins around a place. */
 	void Burst(ARoadTrip& Trip, const FVector& At, int32 Many, float Metres);
 	/** The browser draws these. */
@@ -25,6 +27,7 @@ struct FTripMoney
 
 private:
 	void Trail(ARoadTrip& Trip);
+	void Pay(ARoadTrip& Trip, FTripMeta& Meta, const FTripCoin& C);
 	/** Later coins are worth more. */
 	static float Worth(const ARoadTrip& Trip);
 	float NextTrail = 5.f;

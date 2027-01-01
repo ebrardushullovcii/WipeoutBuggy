@@ -12,13 +12,13 @@ struct FKey;
 /** The pages of Road Trip besides driving: the garage before a trip, the cards, the pause and the end. ARoadTrip holds one as Pages. The garage is in TripScreens.cpp, the pause and the end in TripStop.cpp and the cards in TripDeck.cpp. */
 struct FTripPages
 {
-	enum EPage : uint8 { Cars, Drivers, Weapons, Badges, Shop, Goals, Records, Count };
+	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Shop, Goals, Records, Count };
 
 	/** Set by the menu: the next trip opens with the garage. Whoever restarts goes straight back on the road. */
 	static inline bool bFirst = false;
 
 	bool IsOpen() const { return bOpen; }
-	void Open(ARoadTrip& Trip, EPage At = Cars);
+	void Open(ARoadTrip& Trip, EPage At = Routes);
 	/** True when the page took the key. */
 	bool Press(ARoadTrip& Trip, const FKey& Key);
 	void Paint(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
@@ -36,6 +36,9 @@ struct FTripPages
 	void MouseMoved(ARoadTrip& Trip, FVector2f At);
 	void Click(ARoadTrip& Trip);
 
+	/** The picture between two lands: the whole way with its stretches, and the car moving on to the next. */
+	void Between(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H) const;
+
 	FTripDeck Deck;
 	Sign::FSpots Spots;
 	/** The settings page of the race's pause, because the round's belongs to the round's menus. */
@@ -46,6 +49,8 @@ private:
 	int32 Many() const;
 	int32 Columns() const;
 	void Drive(ARoadTrip& Trip);
+	void PaintRoutes(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	void TakeRoute(ARoadTrip& Trip);
 
 	void Pause(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void Won(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
@@ -57,7 +62,7 @@ private:
 	void Again(ARoadTrip& Trip);
 	void Leave(ARoadTrip& Trip);
 
-	EPage Page = Cars;
+	EPage Page = Routes;
 	int32 Selected = 0;
 	bool bOpen = false;
 
