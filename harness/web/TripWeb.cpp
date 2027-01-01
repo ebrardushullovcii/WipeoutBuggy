@@ -165,7 +165,7 @@ OUT void trip_do(int What, int Which)
 	if (What == 0) Trip->GiveLevel(); else if (What == 1) Trip->CrossRoad(); else if (What == 2) Trip->SendPrize(); else if (What == 3) Trip->SkipToBoss(); else if (What == 4) Trip->Visit(Which); else if (What == 5) Trip->Foes.GoEndless(*Trip); else if (What == 6) Trip->Foes.SendElite(*Trip); else if (What == 7) { const auto All = FTripFoes::Events(); if (All.Num()) Trip->Foes.Event(*Trip, All[FMath::RandRange(0, All.Num() - 1)]); } else if (What == 8) FTripBook::Get().Pay(Which); else if (What == 9) Trip->bWonTrip = Trip->bAtFinish = true; else if (What == 10) Trip->Journey.Open(*Trip); else if (What == 11) Trip->Journey.Take(*Trip, Which); else if (What == 12) Trip->Jobs.Offer(*Trip, FTripJobs::All().IsValidIndex(Which) ? FTripJobs::All()[Which].Name : FName()); else if (What == 13) Trip->Jobs.Start(*Trip);
 }
 /** One boss of data/trip_bosses.csv, or one of the events, by name. */
-OUT void trip_send(const char* Name) { if (!Trip) return; const FName What{ FString(Name) }; for (const FTripBossInfo& B : Trip->Foes.Bosses) if (B.Name == What) { Trip->CallBoss(What); return; } Trip->Foes.Event(*Trip, What); }
+OUT void trip_send(const char* Name) { if (!Trip) return; const FName What{ FString(Name) }; for (const FTripBossInfo& B : Trip->Foes.Bosses) if (B.Name == What) { Trip->CallBoss(What); return; } if (!Trip->Shows.Begin(*Trip, What)) Trip->Foes.Event(*Trip, What); }
 /** The lines of the F1 page that change how it feels. */
 OUT void trip_set(int What, float V)
 {
@@ -222,7 +222,7 @@ OUT const float* trip_things(int* N)
 		{
 			Again = 30; Drawn.clear();
 			for (UObject* O : GAllObjects_)
-				if (UStaticMeshComponent* M = O && !O->bGarbage_ && !O->bDefault_ ? Cast<UStaticMeshComponent>(O) : nullptr; M && M->GetOwner() && M->GetOwner() != Trip && M->GetOwner()->GetWorld() == FStage::World) Drawn.push_back(M); // an earlier trip may still be around
+				if (UStaticMeshComponent* M = O && !O->bGarbage_ && !O->bDefault_ ? Cast<UStaticMeshComponent>(O) : nullptr; M && M->GetOwner() && (M->GetOwner() != Trip || !Cast<UInstancedStaticMeshComponent>(M) || Cast<UInstancedStaticMeshComponent>(M)->NumCustomDataFloats == 4) && M->GetOwner()->GetWorld() == FStage::World) Drawn.push_back(M); // an earlier trip may still be around
 		}
 		for (UStaticMeshComponent* M : Drawn)
 		{
@@ -353,7 +353,7 @@ OUT const char* trip_text()
 	Say("time", R.News.RoundSeconds); Say("level", R.Rank); Say("xp", R.Xp); Say("need", R.Need()); Say("kills", R.News.Kills); Say("alive", R.Surfers->Alive());
 	Say("health", R.Health / FMath::Max(R.MaxHealth, 1.f)); Say("boost", S.Boost); Say("boosting", S.bBoosting); Say("kmh", S.Velocity.Size2D() * .036); Say("chain", R.Chain); Say("air", S.GroundedWheels == 0);
 	Say("zone", R.ZoneIndex); Say("land", R.Land->AllZones()[R.ZoneIndex].DisplayName); Say("next", R.Forecast); if (!R.StopName.IsEmpty()) { Say("stop", R.StopName); Say("stopMetres", R.StopMetres); Say("stopTurn", R.StopTurn); Say("stopHeld", R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); } Say("bosses", R.BossCount); Say("goal", TripSettings::BossGoal);
-	Say("over", R.IsOver()); Say("finish", R.bAtFinish); Say("paused", R.bPauseTrip); Say("won", R.bWonTrip); Say("stopped", (Chest.IsPicking() ? 1 : 0) + (R.bLooting ? 2 : 0) + (FStage::World->IsPaused() ? 4 : 0) + (R.bStopping ? 8 : 0) + 16 * R.Meta.Cards(R).Num() + 256 * int(R.Meta.About())); if (R.NoticeLeft > 0) Say("say", R.Notice);
+	Say("over", R.IsOver()); Say("finish", R.bAtFinish); Say("moves", R.Moves); Say("paused", R.bPauseTrip); Say("won", R.bWonTrip); Say("stopped", (Chest.IsPicking() ? 1 : 0) + (R.bLooting ? 2 : 0) + (FStage::World->IsPaused() ? 4 : 0) + (R.bStopping ? 8 : 0) + 16 * R.Meta.Cards(R).Num() + 256 * int(R.Meta.About())); if (R.NoticeLeft > 0) Say("say", R.Notice);
 	if (const FSurfer* B = R.Surfers->Find(R.BossId)) { Say("boss", B->Info->DisplayName); Say("bossHealth", B->Health / B->MaxHealth); }
 	{	// hits of the last moment: how long ago, how much of the car it took, and from where, in degrees from the nose, or 999
 		std::string L; for (const ARoadTrip::FCarHurt& H : R.Hurts) { const double Ago = R.Surfers->Clock() - H.At; if (Ago < 0 || Ago > ARoadTrip::HurtLasts) continue; const FVector To = H.From - R.Buggy->GetActorLocation(); char B[64]; std::snprintf(B, sizeof B, "%s[%.2f,%.4f,%.0f]", L.empty() ? "" : ",", Ago, H.Share, H.bFrom ? FMath::UnwindDegrees(To.Rotation().Yaw - R.Buggy->GetActorRotation().Yaw) : 999.); L += B; }
