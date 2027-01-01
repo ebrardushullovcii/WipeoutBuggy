@@ -94,6 +94,8 @@ FString ARoadTrip::PlaceName() const
 bool ARoadTrip::VisitPlace(int32 Kind)
 {
 	if (!Ground || !Ground->Scenery().Places().IsValidIndex(Kind)) return false;
+	// Around the car it is nearly all one land, so a place of another one means going there.
+	if (const int32 Zone = Ground->Scenery().Places()[Kind].Zone; Zone != Land->MainLand()) Visit(Zone);
 	const FVector2D Here(Buggy->GetActorLocation());
 	const FIntPoint Home(FMath::FloorToInt32(Here.X / FLandScenery::Tile), FMath::FloorToInt32(Here.Y / FLandScenery::Tile));
 	for (int32 R = 0; R <= 60; ++R)
