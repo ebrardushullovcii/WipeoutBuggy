@@ -271,8 +271,10 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 		if (D.Kind == FTripDanger::EKind::Lane)
 		{
 			const FVector2f Side = FVector2f(-D.Way.Y, D.Way.X) * D.Radius, End = D.At + D.Way * D.Length, Now = FMath::Lerp(D.At, End, Share);
-			Line(D.At, Now, D.Radius * 2.f, Full, .55f);
-			Line(Now, End, D.Radius * 2.f, Faint, .32f);
+			// A lane that only shows where somebody will run is pale. Red is for ground that hits.
+			const bool bHits = D.Damage > 0.f;
+			Line(D.At, Now, D.Radius * 2.f, bHits ? Full : Rim, bHits ? .55f : .4f);
+			Line(Now, End, D.Radius * 2.f, bHits ? Faint : Rim, bHits ? .32f : .2f);
 			for (const float Hand : { -1.f, 1.f }) Line(D.At + Side * Hand, End + Side * Hand, 40.f, Rim, 1.f);
 			Line(End - Side, End + Side, 40.f, Rim, 1.f);
 		}
