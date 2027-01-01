@@ -161,7 +161,7 @@ bool FPhoneUnseen::IsWorldCovered(const UWorld* World)
 			if (Menu && Menu->IsOpen() && !bShows)
 			{
 				const EMenu OpenPage = Menu->Current();
-				if (Menu->CoversWorld() || OpenPage == EMenu::Pause || OpenPage == EMenu::Book || OpenPage == EMenu::Settings || OpenPage == EMenu::Result)
+				if (Menu->CoversWorld() || OpenPage == EMenu::Pause || OpenPage == EMenu::Book || OpenPage == EMenu::Settings)
 				{
 					bCovered = true;
 				}

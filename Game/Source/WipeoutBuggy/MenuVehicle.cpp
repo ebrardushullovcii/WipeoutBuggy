@@ -170,7 +170,7 @@ namespace MenuVehicleCache
 {
 	static TArray<TSharedPtr<FMenuVehicle>> Kept;
 	static bool bReleaser = false;
-	static constexpr int32 MaxKept = 12;
+	static constexpr int32 MaxKept = 6;
 
 	static TSharedPtr<FMenuVehicle> FindOrMake(FName Car, FName Driver)
 	{

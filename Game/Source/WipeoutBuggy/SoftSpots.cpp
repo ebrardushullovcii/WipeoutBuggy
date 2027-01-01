@@ -193,7 +193,7 @@ void USoftSpots::PutMoving()
 void USoftSpots::Tick(float Dt)
 {
 	if (!bOn && (!bCars || bReal)) { if (Holder) Clear(); return; }
-	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
+	if (FPhoneSleep::IsWorldCovered(GetWorld())) return;
 	if (!GetWorld()->HasBegunPlay() || !Prepare()) return;
 	TRACE_CPUPROFILER_EVENT_SCOPE(SoftSpots);
 	// Only the static sun direction and tower/still-shadow checks run at 5 Hz; moving surfer/car spots update every picture so shadows never lag.

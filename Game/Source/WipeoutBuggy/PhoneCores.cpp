@@ -16,6 +16,7 @@
 #include "Misc/Parse.h"
 #include "Misc/QueuedThreadPool.h"
 #include "RenderingThread.h"
+#include "SharedSettings.h"
 #include "Tasks/Task.h"
 #include <atomic>
 #include <pthread.h>
@@ -180,9 +181,10 @@ namespace PhoneCoresLocal
 		SetIntCVar(TEXT("AudioThread.UseBackgroundThreadPool"), bSoundOn ? 1 : 0);
 		SetIntCVar(TEXT("AudioThread.AboveNormalPriority"), bSoundOn ? 0 : 1);
 
-		// Group C: Texture streaming on bg pool + wider scan cadence.
+		// Group C: Texture streaming on bg pool + wider scan cadence (routed through FSharedSettings so PhoneDetail wins in races).
 		SetIntCVar(TEXT("r.Streaming.UseBackgroundThreadPool"), bStreamingOn ? 1 : 0);
-		SetIntCVar(TEXT("r.Streaming.FramesForFullUpdate"), bStreamingOn ? 60 : 30);
+		if (bStreamingOn) FSharedSettings::Want(FSharedSettings::EOwner::PhoneCores, TEXT("r.Streaming.FramesForFullUpdate"), TEXT("60"));
+		else FSharedSettings::Drop(FSharedSettings::EOwner::PhoneCores, TEXT("r.Streaming.FramesForFullUpdate"));
 		SetIntCVar(TEXT("r.Streaming.WorkerCountForParallelRenderAssetStreamingManagerIncrementalUpdate"), bStreamingOn ? 1 : 0);
 
 		// Group A: TaskGraph work-stealing retry limit + E-core QoS for bg workers & bg pool.
