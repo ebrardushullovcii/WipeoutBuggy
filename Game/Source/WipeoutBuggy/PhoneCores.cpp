@@ -6,9 +6,15 @@
 #include "AudioThread.h"
 #include "Containers/Ticker.h"
 #include "CoreGlobals.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
+#include "Kismet/GameplayStatics.h"
+#include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
@@ -16,8 +22,11 @@
 #include "Misc/Parse.h"
 #include "Misc/QueuedThreadPool.h"
 #include "RenderingThread.h"
+#include "RoundController.h"
+#include "RoundGame.h"
 #include "SharedSettings.h"
 #include "Tasks/Task.h"
+#include "UObject/UObjectGlobals.h"
 #include <atomic>
 #include <pthread.h>
 #include <pthread/qos.h>
@@ -31,6 +40,10 @@ namespace PhoneCoresLocal
 	static std::atomic<int32> PinnedIoPool{ 0 };
 	static std::atomic<bool> bPinnedAudio{ false };
 	static bool bApplied = false;
+	static bool bInMapLoad = false;
+	static bool bLoadBoostActive = false;
+	static bool bLoadWatchRunning = false;
+	static double BoostHoldUntil = 0.0;
 
 	/** Never touch latency-critical frame threads even if a pool falls back inline. */
 	static bool IsFrameThread()
@@ -108,9 +121,10 @@ namespace PhoneCoresLocal
 		if (NumThreads <= 0) return;
 		Counter.store(0, std::memory_order_relaxed);
 		FPoolProbeState* State = new FPoolProbeState(NumThreads);
+		const EQueuedWorkPriority Priority = (Qos == QOS_CLASS_USER_INITIATED) ? EQueuedWorkPriority::Highest : EQueuedWorkPriority::Lowest;
 		for (int32 i = 0; i < NumThreads; ++i)
 		{
-			Pool->AddQueuedWork(new FBarrierQosWork(Qos, &Counter, State), EQueuedWorkPriority::Lowest);
+			Pool->AddQueuedWork(new FBarrierQosWork(Qos, &Counter, State), Priority);
 		}
 	}
 
@@ -119,6 +133,7 @@ namespace PhoneCoresLocal
 		const int32 NumWorkers = FMath::Clamp(int32(LowLevelTasks::FScheduler::Get().GetNumWorkers()), 1, 16);
 		PinnedBgWorkers.store(0, std::memory_order_relaxed);
 		TSharedRef<std::atomic<int32>, ESPMode::ThreadSafe> Waiting = MakeShared<std::atomic<int32>, ESPMode::ThreadSafe>(NumWorkers);
+		const UE::Tasks::ETaskPriority Priority = (Qos == QOS_CLASS_USER_INITIATED) ? UE::Tasks::ETaskPriority::BackgroundHigh : UE::Tasks::ETaskPriority::BackgroundLow;
 		for (int32 i = 0; i < NumWorkers; ++i)
 		{
 			UE::Tasks::Launch(TEXT("PhoneCores.PinBgWorker"), [Qos, Waiting]()
@@ -130,7 +145,7 @@ namespace PhoneCoresLocal
 					FPlatformProcess::SleepNoStats(0.0005f);
 				}
 				Waiting->fetch_sub(1, std::memory_order_relaxed);
-			}, UE::Tasks::ETaskPriority::BackgroundLow);
+			}, Priority);
 		}
 	}
 
@@ -157,6 +172,8 @@ namespace PhoneCoresLocal
 		if (FParse::Value(Cmd, TEXT("PhoneCoresWorkers="), Val)) FPhoneCores::bWorkers = (Val > 0);
 		if (FParse::Value(Cmd, TEXT("PhoneCoresSound="), Val)) FPhoneCores::bSound = (Val > 0);
 		if (FParse::Value(Cmd, TEXT("PhoneCoresStreaming="), Val)) FPhoneCores::bStreaming = (Val > 0);
+		if (FParse::Param(Cmd, TEXT("NoPhoneCoresLoadBoost"))) FPhoneCores::bLoadBoost = false;
+		if (FParse::Value(Cmd, TEXT("PhoneCoresLoadBoost="), Val)) FPhoneCores::bLoadBoost = (Val > 0);
 		if (FParse::Value(Cmd, TEXT("PhoneCoresAudioThread="), Val)) FPhoneCores::bAudioThreadUtility = (Val > 0);
 		if (FParse::Value(Cmd, TEXT("PhoneCoresBgQos="), Val)) FPhoneCores::BgPoolQosMode = FMath::Clamp(Val, 0, 1);
 		if (FParse::Value(Cmd, TEXT("PhoneFgWorkers="), Val))
@@ -170,11 +187,36 @@ namespace PhoneCoresLocal
 		}
 	}
 
+	static bool IsWorldLoadingNow()
+	{
+		if (bInMapLoad || IsAsyncLoading() || FPlatformTime::Seconds() < BoostHoldUntil) return true;
+		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
+		UWorld* World = View ? View->GetWorld() : nullptr;
+		if (!World) return true;
+		if (const ARoundController* Ctrl = Cast<ARoundController>(UGameplayStatics::GetPlayerController(World, 0)))
+		{
+			if (const SMenuScreens* Menu = Ctrl->Menu(); Menu && Menu->IsSettling()) return true;
+			if (const ARoundGame* Round = Ctrl->GetRound(); Round && Round->bSettling) return true;
+		}
+		else
+		{
+			for (TActorIterator<ARoundGame> It(World); It; ++It)
+			{
+				if (It->bSettling) return true;
+				break;
+			}
+		}
+		return false;
+	}
+
 	static void ApplyAll(bool bMasterOn)
 	{
 		const bool bWorkersOn = bMasterOn && FPhoneCores::bWorkers;
 		const bool bSoundOn = bMasterOn && FPhoneCores::bSound;
 		const bool bStreamingOn = bMasterOn && FPhoneCores::bStreaming;
+		const bool bBoostNow = bMasterOn && FPhoneCores::bLoadBoost && bLoadBoostActive;
+		const bool bWorkersFrugal = bWorkersOn && !bBoostNow;
+		const bool bIoFrugal = bStreamingOn && !bBoostNow;
 		bApplied = bWorkersOn || bSoundOn || bStreamingOn;
 
 		// Group B: Sound decoding only (AudioMixerSourceDecode.cpp:236); CoreAudio real-time mixing is never touched.
@@ -188,16 +230,50 @@ namespace PhoneCoresLocal
 		SetIntCVar(TEXT("r.Streaming.WorkerCountForParallelRenderAssetStreamingManagerIncrementalUpdate"), bStreamingOn ? 1 : 0);
 
 		// Group A: TaskGraph work-stealing retry limit + E-core QoS for bg workers & bg pool.
-		SetIntCVar(TEXT("TaskGraph.WorkStealingQueue.RetryLimit"), bWorkersOn ? 1 : 3);
-		const qos_class_t WorkerQos = bWorkersOn ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
-		const qos_class_t BgPoolQos = !bWorkersOn ? QOS_CLASS_USER_INITIATED : (FPhoneCores::BgPoolQosMode >= 1 ? QOS_CLASS_BACKGROUND : QOS_CLASS_UTILITY);
-		const qos_class_t IoPoolQos = bStreamingOn ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
+		// While loading (boot, PreLoadMap..settle, FlushAsyncLoading), keep workers and IO at normal User-Initiated QoS
+		// so OodleLZ decompression is never starved behind the game thread.
+		SetIntCVar(TEXT("TaskGraph.WorkStealingQueue.RetryLimit"), bWorkersFrugal ? 1 : 3);
+		const qos_class_t WorkerQos = bWorkersFrugal ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
+		const qos_class_t BgPoolQos = !bWorkersFrugal ? QOS_CLASS_USER_INITIATED : (FPhoneCores::BgPoolQosMode >= 1 ? QOS_CLASS_BACKGROUND : QOS_CLASS_UTILITY);
+		const qos_class_t IoPoolQos = bIoFrugal ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
 		const qos_class_t AudioQos = (bSoundOn && FPhoneCores::bAudioThreadUtility) ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
 
 		DispatchTaskGraphBgQos(WorkerQos);
 		DispatchPoolQos(GBackgroundPriorityThreadPool, BgPoolQos, PinnedBgPool);
 		DispatchPoolQos(GIOThreadPool, IoPoolQos, PinnedIoPool);
 		DispatchAudioQos(AudioQos, bSoundOn && FPhoneCores::bAudioThreadUtility);
+	}
+
+	static void EnterLoadingBoost(double HoldSeconds)
+	{
+		BoostHoldUntil = FMath::Max(BoostHoldUntil, FPlatformTime::Seconds() + HoldSeconds);
+		if (!FPhoneCores::bLoadBoost || !FPhoneSleep::FrugalCores()) return;
+		const bool bWasBoosted = bLoadBoostActive;
+		bLoadBoostActive = true;
+		if (!bWasBoosted)
+		{
+			ApplyAll(true);
+		}
+		if (!bLoadWatchRunning)
+		{
+			bLoadWatchRunning = true;
+			FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneCoresLoadWatch"), 0.25f, [](float)
+			{
+				if (!FPhoneCores::bLoadBoost || !FPhoneSleep::FrugalCores())
+				{
+					bLoadBoostActive = false;
+					bLoadWatchRunning = false;
+					ApplyAll(FPhoneSleep::FrugalCores());
+					return false;
+				}
+				if (IsWorldLoadingNow()) return true;
+				bLoadBoostActive = false;
+				bLoadWatchRunning = false;
+				ApplyAll(true);
+				UE_LOG(LogTemp, Display, TEXT("PhoneCores: load settled -> %s"), *FPhoneCores::Summary());
+				return false; // stops ticking completely during play
+			});
+		}
 	}
 
 	static void StopLegacyControllerDiscovery()
@@ -218,8 +294,40 @@ namespace PhoneCoresLocal
 	{
 		ReadCommandLineGroups();
 		if (FPhoneSleep::On()) StopLegacyControllerDiscovery();
-		ApplyAll(FPhoneSleep::FrugalCores());
-		// One follow-up pass 5 s after engine init to catch any lazily spawned workers, then stop.
+
+		FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&)
+		{
+			bInMapLoad = true;
+			EnterLoadingBoost(1.5);
+		});
+		FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda([](UWorld*)
+		{
+			bInMapLoad = false;
+			EnterLoadingBoost(0.75);
+		});
+		FCoreDelegates::OnAsyncLoadingFlush.AddLambda([]()
+		{
+			if (IsInGameThread()) EnterLoadingBoost(0.5);
+		});
+		FCoreDelegates::OnSyncLoadPackage.AddLambda([](const FString&)
+		{
+			if (IsInGameThread()) EnterLoadingBoost(0.5);
+		});
+
+		if (FPhoneSleep::FrugalCores() && FPhoneCores::bLoadBoost)
+		{
+			// Cold start: keep workers at normal priority until the startup map and settle screen finish.
+			bLoadBoostActive = true;
+			ApplyAll(true);
+			EnterLoadingBoost(1.5);
+		}
+		else
+		{
+			bInMapLoad = false;
+			bLoadBoostActive = false;
+			ApplyAll(FPhoneSleep::FrugalCores());
+		}
+		// One follow-up pass 5 s after engine init to catch any lazily spawned workers (respects active LoadBoost).
 		FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneCoresLatePin"), 5.0f, [](float)
 		{
 			ApplyAll(FPhoneSleep::FrugalCores());
@@ -236,28 +344,37 @@ namespace PhoneCoresLocal
 
 void FPhoneCores::Apply()
 {
+	if (!bLoadBoost) PhoneCoresLocal::bLoadBoostActive = false;
 	PhoneCoresLocal::ApplyAll(FPhoneSleep::FrugalCores());
 }
 
 void FPhoneCores::Restore()
 {
+	PhoneCoresLocal::bLoadBoostActive = false;
 	PhoneCoresLocal::ApplyAll(false);
+}
+
+bool FPhoneCores::IsLoadingBoosted()
+{
+	return bLoadBoost && PhoneCoresLocal::bLoadBoostActive;
 }
 
 FString FPhoneCores::Summary()
 {
 	using namespace PhoneCoresLocal;
 	if (!bApplied) return TEXT("Off (Unreal defaults)");
-	return FString::Printf(TEXT("Workers=%d (fg=%d, %d bg/%d pool %s) | Sound=%d (decode bg, audio %s) | Stream=%d (%d IO)"),
+	return FString::Printf(TEXT("Workers=%d (fg=%d, %d bg/%d pool %s) | Sound=%d (decode bg, audio %s) | Stream=%d (%d IO) | LoadBoost=%s"),
 		int32(bWorkers), ForegroundWorkers,
 		PinnedBgWorkers.load(std::memory_order_relaxed),
 		PinnedBgPool.load(std::memory_order_relaxed),
 		BgPoolQosMode >= 1 ? TEXT("Bg") : TEXT("Util"),
 		int32(bSound), bPinnedAudio.load(std::memory_order_relaxed) ? TEXT("Util") : TEXT("Normal"),
-		int32(bStreaming), PinnedIoPool.load(std::memory_order_relaxed));
+		int32(bStreaming), PinnedIoPool.load(std::memory_order_relaxed),
+		!FPhoneCores::bLoadBoost ? TEXT("off") : bLoadBoostActive ? TEXT("ACTIVE") : TEXT("ready"));
 }
 #else
 void FPhoneCores::Apply() {}
 void FPhoneCores::Restore() {}
+bool FPhoneCores::IsLoadingBoosted() { return false; }
 FString FPhoneCores::Summary() { return TEXT("Only on iPhone (E-core QoS)"); }
 #endif
