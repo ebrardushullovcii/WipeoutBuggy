@@ -1,5 +1,6 @@
 // Sublet, the hermit crab and estate agent. The only tower that leaves its square: he walks to the enemies, hits them, and goes home when nobody is left. Follows docs/new-towers.md.
 #include "SubletAct.h"
+#include "MovingWater.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
@@ -290,11 +291,22 @@ private:
 		}
 		return C->Ground(P, FromZ);
 	}
+	/** Read-only visual ground height (doesn't mutate ACrowd::Heights from Shape()). */
+	float VisualFloor(const FVector2f& P, float FromZ) const
+	{
+		if (T.Site && T.Site->Base > 0.f)
+		{
+			const FVector In = Home.InverseTransformPosition(FVector(P.X, P.Y, Home.GetLocation().Z));
+			if (FMath::Abs(In.X) < FSublet::Foot && FMath::Abs(In.Y) < FSublet::Foot) return float(Home.GetLocation().Z);
+		}
+		if (C->Grid.IsLoaded()) return FMath::Max(C->Grid.HeightAt(P), AMovingWater::SwimZ);
+		return C->Ground(P, FromZ);
+	}
 	/** How far the ground under a point of him is above the ground in his middle. */
 	float Rise(const FVector& Mine) const
 	{
 		const FVector P = T.GetActorTransform().TransformPosition(Mine);
-		return Firm > 0.f ? FMath::Clamp(Floor(FVector2f(float(P.X), float(P.Y)), float(P.Z)) - float(T.GetActorLocation().Z), -100.f, 200.f) * Firm : 0.f;
+		return Firm > 0.f ? FMath::Clamp(VisualFloor(FVector2f(float(P.X), float(P.Y)), float(P.Z)) - float(T.GetActorLocation().Z), -100.f, 200.f) * Firm : 0.f;
 	}
 	/** A part as it stands on the tower, with everything it hangs on. */
 	FTransform Whole(int32 I) const { FTransform Out = Pose[I]; for (int32 P = T.Pieces[I].Parent; P != INDEX_NONE; P = T.Pieces[P].Parent) Out = Out * Pose[P]; return Out; }
