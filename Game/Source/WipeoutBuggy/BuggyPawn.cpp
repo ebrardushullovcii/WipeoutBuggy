@@ -1609,6 +1609,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 		const double Was = Down(Look), Least = Down(Aim) - FSeeCar::BossLow, Tilted = FMath::Min(Was, FMath::Max(Was - Risen, Least));
 		Look.Z = Eye.Z - (Look - Eye).Size2D() * FMath::Tan(FMath::DegreesToRadians(Tilted));
 	}
+	if (FMath::Abs(LookAside) > .01f) Look = Eye + (Look - Eye).RotateAngleAxis(LookAside, FVector::UpVector);
 	if (LookUp > .01f)
 	{
 		const double Far = (Look - Eye).Size2D();

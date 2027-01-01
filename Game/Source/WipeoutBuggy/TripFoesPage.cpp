@@ -100,6 +100,8 @@ namespace
 			[] { return TripSettings::Storms * 100.f; }, [](double V) { TripSettings::Storms = float(V) * .01f; }).Starts(40);
 		P.Number(TEXT("The camera looks up at a tall boss, at most"), TEXT("°"), "TripBossLook", 1, 0, 20, 0,
 			[] { return TripSettings::BossLookUp; }, [](double V) { TripSettings::BossLookUp = float(V); }).Starts(14);
+		P.Number(TEXT("The camera leans toward a boss at the edge, at most"), TEXT("°"), "TripBossLean", 1, 0, 20, 0,
+			[] { return TripSettings::BossLean; }, [](double V) { TripSettings::BossLean = float(V); }).Starts(6);
 		P.Number(TEXT("No ball gets wider than this on a trip"), TEXT("m"), "TripBall", .5, 1, 40, 1,
 			[] { return TripSettings::Ball; }, [](double V) { TripSettings::Ball = float(V); }).Starts(6);
 		P.Number(TEXT("How many chests show their time at once"), TEXT(""), "TripChestTags", 1, 0, 9, 0,
