@@ -664,7 +664,10 @@ void SMenuScreens::PhoneRide(FPainter& P)
 		if (D) P.Image(D->Icon, At + FVector2f(14, 12), { 158, 158 }, bUse ? FLinearColor::White : Shadow);
 		const float X = 190.f, Room = Size.X - X - 24.f;
 		Fitted(P, FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(X, 12), Room, EFont::Sign, 44, Mustard);
-		Fitted(P, Racing.IsNone() ? FGameData::Get().Table("drivers").Get(Name).Text("What") : FRaceBonuses::DriverText(Name), At + FVector2f(X, 74), Room, EFont::ExtraBold, 31, Cream);
+		// One line, or two when one would get too small to read. The professor's is the longest.
+		const FString Gives = Racing.IsNone() ? FGameData::Get().Table("drivers").Get(Name).Text("What") : FRaceBonuses::DriverText(Name);
+		if (Measure(Gives, Font(EFont::ExtraBold, 31)).X <= Room * 1.2f) Fitted(P, Gives, At + FVector2f(X, 74), Room, EFont::ExtraBold, 31, Cream);
+		else PhoneText(P, Gives, At + FVector2f(X, 63), Room, 51, 31, Cream, 1.02f);
 		const FString More = bUse ? FString(D ? D->Who : TEXT("")) : !bInGame ? FString(TEXT("Coming soon")) : !FChallenges::IsKnown(Name, Me()) ? FString::Printf(TEXT("Waits for you here: %s"), *FChallenges::MapOf(Name)) : FChallenges::Text(Name) + TEXT(" ") + FChallenges::Progress(Name, Me());
 		PhoneText(P, More, At + FVector2f(X, 112), Room, Size.Y - 112.f - 12.f, 29, bUse ? Cream : Mustard, 1.08f);
 	}
