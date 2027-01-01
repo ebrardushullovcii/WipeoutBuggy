@@ -71,6 +71,8 @@ namespace TripSettings
 	inline float SoftGround = .3f;
 	/** The light on the ground under the car. */
 	inline float CarLight = 1.f;
+	/** How far the surfers turn their noise down when many are around the car. */
+	inline float CrowdEase = 1.f;
 	inline float CalmNear = 6.f, CalmLeft = .4f;
 	/** The share of the shots a boss gets that could go at anybody. */
 	inline float BossFirst = .5f;

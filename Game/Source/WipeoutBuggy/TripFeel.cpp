@@ -73,11 +73,13 @@ void ARoadTrip::Breathe()
 
 void ARoadTrip::CarLightDraw(float Dt)
 {
-	if (TripSettings::CarLight <= 0.f || !Buggy || IsOver()) return;
+	if (!Buggy || IsOver()) { USoundBoard::CrowdEase = 0.f; return; }
 	const FVector At = Buggy->GetActorLocation();
 	int32 Many = 0;
 	Surfers->Near(FVector2f(At.X, At.Y), 1400.f, [&Many](const FSurfer&) { ++Many; });
 	CarCrowd = FMath::FInterpTo(CarCrowd, FMath::Clamp(Many / 30.f, 0.f, 1.f), Dt, 2.f);
+	USoundBoard::CrowdEase = FMath::Clamp(CarCrowd * TripSettings::CrowdEase, 0.f, 1.f);
+	if (TripSettings::CarLight <= 0.f) return;
 	const float Bright = (.14f + .56f * CarCrowd) * TripSettings::CarLight;
 	const FVector On(At.X, At.Y, FloorAt(FVector2f(At.X, At.Y)) + 5.);
 	Effects->Disc(On, 400.f, FLinearColor(.02f, .5f, .55f), FMath::Min(Bright * .8f, 1.f));
