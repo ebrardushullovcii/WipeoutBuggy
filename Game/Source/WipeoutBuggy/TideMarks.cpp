@@ -19,10 +19,10 @@ const FLinearColor FTideMarks::Towers[Tide::Kinds] = {
 	{ .85f, .02f, .02f },  // lighthouse: red
 	{ 1.f, .3f, .01f },    // lifeguard: orange
 	{ .75f, .02f, .8f },   // Max Volume: magenta
-	{ .06f, .015f, .12f }, // Auntie Ouch: almost black
+	{ .4f, .32f, .75f },   // Auntie Ouch: lavender
 	{ 1.f, .2f, .12f },    // Sublet: coral
-	{ .01f, .34f, .06f },  // Tank Topps: bottle green
-	{ .3f, .12f, .03f },   // Norbert: wood
+	{ .1f, .62f, .16f },   // Tank Topps: grass green
+	{ .9f, .5f, .16f },    // Norbert: caramel
 	{ 1.f, .55f, .3f }     // Clamantha: pearl
 };
 // The same ones their names stand on, see FTideBoard::Shade.
