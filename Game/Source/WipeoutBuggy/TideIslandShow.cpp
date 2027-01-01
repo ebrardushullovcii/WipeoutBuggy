@@ -121,7 +121,7 @@ void ATideIslandShow::Tick(float Dt)
 		}
 		const bool bDark = !B->bSetup && G.Act.On() && (Tide::Events[G.Map].What == Happens::Sandstorm || Tide::Events[G.Map].What == Happens::Encore);
 		const float Was = Dark; Dark = FMath::FInterpConstantTo(Dark, bDark ? 1.f : 0.f, Dt, .8f);
-		if (Dark != Was) Land()->Tinge(FMath::Lerp(FLinearColor::White, Tide::Events[G.Map].What == Happens::Encore ? FLinearColor(.5f, .42f, .8f) : FLinearColor(1.02f, .74f, .48f), Dark));
+		if (Dark != Was) Land()->Tinge(FMath::Lerp(FLinearColor::White, Tide::Events[G.Map].What == Happens::Encore ? FLinearColor(.72f, .62f, .98f) : FLinearColor(1.02f, .74f, .48f), Dark));
 	}
 	for (auto& P : Pieces) if (P.Value.Mesh && P.Value.Seen != Frame) P.Value.Mesh->SetVisibility(false);
 }
