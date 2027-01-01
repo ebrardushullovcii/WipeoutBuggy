@@ -69,7 +69,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 		if (Page == EMenu::Result && !bAsking && !ResultReady()) { bFinger = false; return; }
 		MouseMoved(Pixels); // the ring shows what is under the finger
 		bPointing = true;
-		if (Page == EMenu::Settings && !bAsking && ListOf.IsNone())
+		if (Page == EMenu::Settings && !bAsking && ListOf.IsNone() && MouseAt.Y >= 116.f)
 			for (const FSlider& S : Sliders)
 				if (MouseAt.X > S.At.X - 24 && MouseAt.X < S.At.X + S.Size.X + 24 && MouseAt.Y > S.At.Y - 20 && MouseAt.Y < S.At.Y + S.Size.Y + 20)
 				{

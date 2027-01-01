@@ -338,13 +338,13 @@ bool FPhoneHeat::On()
 #endif
 }
 
-void FPhoneHeat::Choose(EWant To)
+void FPhoneHeat::Choose(EWant To, bool bApplyPreset)
 {
 	using namespace PhoneHeatLocal;
 	if (To == Want || GivenWant >= 0) return;
 	Want = To;
-	// Whoever changes single ones afterwards calls FPhonePicture::Set after this.
-	for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(To))) FPhonePicture::Set(One.Key, One.Value);
+	// Whoever changes single ones afterwards passes bApplyPreset=false so switching to "My own" doesn't double-apply Best first.
+	if (bApplyPreset) for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(To))) FPhonePicture::Set(One.Key, One.Value);
 	Step = Wanted(); // the player asked for it, so no waiting
 	CoolerFor = 0.f;
 }
