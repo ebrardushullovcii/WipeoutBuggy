@@ -21,7 +21,7 @@
  * - ~1,902 orphaned import-time LOD source meshes under /Game/Art/Towers/ * /Far/ (already baked into parent tower LODs).
  * - 9 replaced multi-material Buggy meshes in /Game/Art/Car/ (replaced by /Game/Art/One/car/, keeping Surfboard).
  * - 71 replaced multi-material Tank meshes in /Game/Art/Tank/ (replaced by /Game/Art/One/Tank/, keeping the 2 glass meshes).
- * - 6 switched-off Art/One/* experimental folders (People, Plants, Rivals, Maps, Race, Paint; keeps One/car and One/Tank).
+ * - 5 switched-off Art/One/* experimental folders (Plants, Rivals, Maps, Race, Paint; keeps One/car, One/Tank and One/People).
  */
 namespace PhoneCookExcludes
 {
@@ -204,9 +204,8 @@ namespace PhoneCookExcludes
 
 	static int32 AddUnusedOnePaintExcludes(TArray<FName>& OutNeverCook)
 	{
-		// Switched-off experimental Art/One subfolders (keeps Art/One/car and Art/One/Tank).
+		// Switched-off experimental Art/One subfolders (keeps Art/One/car, Art/One/Tank and Art/One/People).
 		static const TCHAR* const UnusedDirs[] = {
-			TEXT("Art/One/People"),
 			TEXT("Art/One/Plants"),
 			TEXT("Art/One/Rivals"),
 			TEXT("Art/One/Maps"),
