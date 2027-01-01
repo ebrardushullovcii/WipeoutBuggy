@@ -2,6 +2,8 @@
 /Content/
 /ArtCache/
 /Binaries/
+/Plugins/*/Binaries/
+/Plugins/*/Intermediate/
 /Build/*
 !/Build/IOS/
 /Build/IOS/*

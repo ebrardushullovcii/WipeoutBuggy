@@ -187,6 +187,10 @@ void FPropArt::Make(FName Name)
 	P->Pool.Mesh->BoundsScale = 3.f;
 	// Only the ring's waves move by a memo, so only they need to know where they were.
 	P->Foot.Mesh = FWaveFoot::Make(Owner, Name, M, !bLazyVelocity || Name == "FloWave");
+	P->Foot.bWildIgnore = true;
+	const FString PieceName = Name.ToString();
+	if (PieceName.Contains(TEXT("Beam")) || Name == "GrabbyWater" || Name == "FloWave" || Name == "BigFoam")
+		P->Pool.bWildIgnore = true;
 	P->CacheBounds(P->Pool.Mesh->GetStaticMesh());
 }
 

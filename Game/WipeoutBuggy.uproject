@@ -12,6 +12,10 @@
 	],
 	"Plugins": [
 		{
+			"Name": "WildPicture",
+			"Enabled": true
+		},
+		{
 			"Name": "EnhancedInput",
 			"Enabled": true
 		},

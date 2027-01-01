@@ -1,0 +1,224 @@
+// The picture in between: the last one, moved to where the camera and the car are now.
+// For every dot it looks for the place in the last picture that lands here now. Three looks at the last depth are enough at 60 pictures a second.
+#include "/Engine/Public/Platform.ush"
+
+Texture2D LastColor;
+SamplerState ColorSampler;
+Texture2D LastDepth;
+SamplerState DepthSampler;
+float4x4 LastToNow;       // clip space of the last picture to clip space now, for everything that stands still
+float4x4 LastToNowCar;    // the same for the car
+float4x4 LastToCar;       // clip space of the last picture to the car's own space
+float4 CarSize;           // xyz: half the car's box, w: 1 if there is a car
+float4 ColorPlace;        // uv = xy + place * zw, for the part of the texture that was drawn
+float4 ColorEdge;         // least and most uv
+float4 DepthPlace;
+float4 DepthEdge;
+float4 ColorDot;          // xy: one dot in uv, zw: dots
+float4 Target;            // xy: corner on the screen, zw: 1 / size
+float4x4 LastToWorld;     // clip space of the last picture to places around the last camera
+float4x4 WorldToNow;      // and those to clip space now
+StructuredBuffer<float4> Movers;
+StructuredBuffer<uint> MoverGrid;
+StructuredBuffer<uint> MoverGridNow;
+float4 CarNow;            // where the car is on the screen now
+float2 CarShift;          // and how far it moved there
+float4 GridSize;          // xy: squares, z: 1 if anything moves
+float2 Reach;             // how far around it looks for something in front
+float Sharp;
+float ShowHoles;
+
+float DepthAt(float2 At)
+{
+	return LastDepth.SampleLevel(DepthSampler, clamp(DepthPlace.xy + At * DepthPlace.zw, DepthEdge.xy, DepthEdge.zw), 0).r;
+}
+
+bool IsCar(float4 Clip)
+{
+	float4 Own = mul(Clip, LastToCar);
+	Own *= sign(Own.w);
+	return CarSize.w > 0 && all(abs(Own.xyz) < CarSize.xyz * Own.w);
+}
+
+uint SquareAt(float2 At)
+{
+	uint2 Square = uint2(clamp(At * GridSize.xy, 0, GridSize.xy - 1));
+	return Square.y * uint(GridSize.x) + Square.x;
+}
+
+bool MoverHit(uint Id, float3 WorldPos, out float4 MovedNow)
+{
+	float4 Who = Movers[Id * 5 - 5], X = Movers[Id * 5 - 4], Y = Movers[Id * 5 - 3];
+	float3 Off = WorldPos - Who.xyz;
+	float3 In = abs(float3(dot(Off, X.xyz), dot(Off, Y.xyz), dot(Off, cross(X.xyz, Y.xyz))));
+	if (all(In < float3(Who.w, X.w, Y.w)))
+	{
+		MovedNow = mul(float4(WorldPos + Movers[Id * 5 - 2].xyz, 1), WorldToNow);
+		return true;
+	}
+	MovedNow = 0;
+	return false;
+}
+
+// Where a dot of the last picture is now, and its reversed-Z depth in the new picture.
+float2 Lands(float2 At, float Depth, out bool bCar, out float NowDepth)
+{
+	float4 Clip = float4(At.x * 2 - 1, 1 - At.y * 2, Depth, 1);
+	bCar = IsCar(Clip);
+	float4 Now = bCar ? mul(Clip, LastToNowCar) : mul(Clip, LastToNow);
+	BRANCH
+	if (GridSize.z > 0 && !bCar)
+	{
+		// Is it one of those that move by themselves? Up to two nearest movers share each square.
+		uint Place = SquareAt(At);
+		uint Pair = (MoverGrid[Place >> 1] >> ((Place & 1) * 16)) & 65535;
+		uint Id0 = Pair & 255, Id1 = Pair >> 8;
+		BRANCH
+		if (Id0 > 0)
+		{
+			float4 World = mul(Clip, LastToWorld);
+			World.xyz /= max(World.w, 1e-9);
+			float4 MovedNow;
+			if (MoverHit(Id0, World.xyz, MovedNow)) Now = MovedNow;
+			else if (Id1 > 0 && MoverHit(Id1, World.xyz, MovedNow)) Now = MovedNow;
+		}
+	}
+	float InvW = 1.0 / (max(abs(Now.w), 1e-6) * (Now.w < 0 ? -1 : 1));
+	NowDepth = Now.w > 0 ? Now.z * InvW : -1.0;
+	Now.xy *= InvW;
+	return float2(Now.x * 0.5 + 0.5, 0.5 - Now.y * 0.5);
+}
+
+half3 ColorAt(float2 At)
+{
+	float2 Uv = clamp(ColorPlace.xy + At * ColorPlace.zw, ColorEdge.xy, ColorEdge.zw);
+	half3 Mid = LastColor.SampleLevel(ColorSampler, Uv, 0).rgb;
+	BRANCH
+	if (Sharp <= 0) return Mid;
+	// Smoothing between dots blurs a little, and the drawn pictures don't have that. Four neighbors put it back, held between them so nothing rings.
+	half3 A = LastColor.SampleLevel(ColorSampler, Uv + float2(ColorDot.x, 0), 0).rgb, B = LastColor.SampleLevel(ColorSampler, Uv - float2(ColorDot.x, 0), 0).rgb;
+	half3 C = LastColor.SampleLevel(ColorSampler, Uv + float2(0, ColorDot.y), 0).rgb, D = LastColor.SampleLevel(ColorSampler, Uv - float2(0, ColorDot.y), 0).rgb;
+	return clamp(Mid + (Mid * 4 - A - B - C - D) * half(Sharp), min(Mid, min(min(A, B), min(C, D))), max(Mid, max(max(A, B), max(C, D))));
+}
+
+// Goes to the dot that lands here. Uses a damped secant step so close-up curved/magnifying objects converge cleanly.
+float Find(inout float2 From, float2 Here, out float NowDepth)
+{
+	bool bCar;
+	float2 F0 = From;
+	float D0 = DepthAt(F0), ND0;
+	float2 L0 = Lands(F0, D0, bCar, ND0);
+	float2 F1 = F0 + (Here - L0);
+	float D1 = DepthAt(F1);
+	float2 L1 = Lands(F1, D1, bCar, NowDepth);
+	float2 Off = Here - L1;
+	float Miss = dot(Off * ColorDot.zw, Off * ColorDot.zw);
+	float2 dF = F1 - F0, dL = L1 - L0;
+	float2 Gain = float2(
+		abs(dL.x) > 1e-5 ? clamp(dF.x / dL.x, 0.25, 1.5) : 1.0,
+		abs(dL.y) > 1e-5 ? clamp(dF.y / dL.y, 0.25, 1.5) : 1.0);
+	float2 Next = F1 + Off * Gain;
+	float NextD = DepthAt(Next), NextND;
+	float2 NextOff = Here - Lands(Next, NextD, bCar, NextND);
+	float NextMiss = dot(NextOff * ColorDot.zw, NextOff * ColorDot.zw);
+	From = F1;
+	if (NextMiss < Miss)
+	{
+		From = Next; NowDepth = NextND; Miss = NextMiss;
+		BRANCH
+		if (Miss >= 2.25 && Miss < 400.0)
+		{
+			float2 Ref = From + NextOff * Gain;
+			float RefD = DepthAt(Ref), RefND;
+			float2 RefOff = Here - Lands(Ref, RefD, bCar, RefND);
+			float RefMiss = dot(RefOff * ColorDot.zw, RefOff * ColorDot.zw);
+			if (RefMiss < Miss) { From = Ref; NowDepth = RefND; Miss = RefMiss; }
+		}
+	}
+	return Miss;
+}
+
+void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
+{
+	float2 Here = (SvPosition.xy - Target.xy) * Target.zw;
+	BRANCH
+	if (ShowHoles < 0)
+	{
+		// For r.Wild.FarGauge: white is further away than that.
+		float4 World = mul(float4(Here.x * 2 - 1, 1 - Here.y * 2, max(DepthAt(Here), 1e-7), 1), LastToWorld);
+		Out = length(World.xyz / World.w) > -ShowHoles ? half4(1, 1, 1, 1) : half4(0, 0, 0, 1);
+		return;
+	}
+	// The nearest and the farthest thing around here. One of the two is what will be seen, so both get a try, or thin things in front would show twice.
+	float2 NearAt = Here, FarAt = Here;
+	float Near = DepthAt(Here), Far = Near;
+	// Nearer things move the same way as this spot, only further. So half of the looks go close around, and half along the way it moves.
+	bool bHereCar;
+	float DummyND;
+	float2 Way = Lands(Here, Near, bHereCar, DummyND) - Here;
+	const float Along[4] = { 0.8, 1.3, 1.9, 2.8 };
+	UNROLL
+	for (int i = 0; i < 8; ++i)
+	{
+		float2 At = i < 4 ? Here + float2(i & 1 ? 1 : -1, i & 2 ? 1 : -1) * Reach * 0.7 : Here - Way * Along[i & 3];
+		float Depth = DepthAt(At);
+		if (Depth > Near) { Near = Depth; NearAt = At; }
+		if (Depth < Far) { Far = Depth; FarAt = At; }
+	}
+	bool bCar, bFarCar;
+	float2 NearFrom = Here - (Lands(NearAt, Near, bCar, DummyND) - NearAt);
+	float2 FarFrom = Here - (Lands(FarAt, Far, bFarCar, DummyND) - FarAt);
+	float2 Behind = FarFrom;
+	float NearDepth, FarDepth;
+	float NearMiss = Find(NearFrom, Here, NearDepth), FarMiss = Find(FarFrom, Here, FarDepth);
+	const float Fine = 2.25;
+	float2 From = FarFrom;
+	float Miss = FarMiss, Front = FarDepth;
+	if (NearMiss < Fine && (Miss >= Fine || NearDepth >= Front)) { From = NearFrom; Miss = NearMiss; Front = NearDepth; }
+	// Fast things come from too far away to be found around here. So it also asks who is here now (up to two overlapping movers), and goes back the way each came.
+	BRANCH
+	if (GridSize.z > 0)
+	{
+		uint Place = SquareAt(Here);
+		uint Pair = (MoverGridNow[Place >> 1] >> ((Place & 1) * 16)) & 65535;
+		uint Id0 = Pair & 255, Id1 = Pair >> 8;
+		BRANCH
+		if (Id0 > 0)
+		{
+			float2 Old = Here - Movers[Id0 * 5 - 1].xy;
+			float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+			if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
+		}
+		BRANCH
+		if (Id1 > 0)
+		{
+			float2 Old = Here - Movers[Id1 * 5 - 1].xy;
+			float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+			if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
+		}
+	}
+	BRANCH
+	if (all(Here > CarNow.xy) && all(Here < CarNow.zw))
+	{
+		float2 Old = Here - CarShift;
+		float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+		if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
+	}
+	half3 Color;
+	if (Miss < Fine) Color = ColorAt(From);
+	else
+	{
+		// Something moved away from here, and what is behind it was never drawn. Take what lies next to it, further away. Never the thing itself.
+		float There = DepthAt(Behind);
+		bool bNot = There > Far * 1.5 + 1e-6 || IsCar(float4(Behind.x * 2 - 1, 1 - Behind.y * 2, There, 1));
+		Color = ColorAt(bNot ? FarAt : Behind);
+		if (ShowHoles > 0) Color = half3(1, 0, 1);
+	}
+	Out = half4(Color, 1);
+}
+
+// A narrow picture, stretched over the whole screen.
+void StretchPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
+{
+	Out = half4(ColorAt((SvPosition.xy - Target.xy) * Target.zw), 1);
+}

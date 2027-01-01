@@ -44,6 +44,10 @@ struct FPhoneHeat
 	static int32 Warm();
 	/** On a page where nothing moves. */
 	static inline int32 IdlePictures = 30;
+	/** When "120" is chosen, draw the world at 60 and make up the in-between pictures to show an even 120. 60 and below are unaffected. */
+	static inline bool bBetween120 = true;
+	/** Apply bBetween120 right away (called from F1 and Repace). */
+	static void SyncBetween();
 	/** Smooth over several pictures on Best picture. Off since what fades has clean edges (PhoneMaterials.cpp): it made everything 11 to 18 % softer while driving and took about half a watt late in a round. */
 	static inline bool bSmoothClouds = false;
 	/** How much of the road and of the picture all weapons together may cover, compared with the PC. */
