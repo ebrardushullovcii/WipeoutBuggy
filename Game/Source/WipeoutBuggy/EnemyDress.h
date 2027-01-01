@@ -39,6 +39,10 @@ public:
 	void Begin();
 	/** With the same place, the same distance version and the same numbers as the surfer. */
 	void Add(const FSurfer& S, int32 Lod, const FTransform& At, const FTransform& Was, TConstArrayView<float> Numbers);
+	/** What he wears on top: 0 nothing, 1 the noodles, 2 the pot. */
+	int32 Worn(const FSurfer& S) const;
+	/** The far model of that, for a photo of it. */
+	UStaticMesh* GearMesh(int32 Which, int32 Model) const;
 	void End();
 	/** Visits every gear pool (for sparse active-pool binding). */
 	void ForEachPool(TFunctionRef<void(FInstancePool&)> Fn);

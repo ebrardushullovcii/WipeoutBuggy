@@ -5,6 +5,7 @@
 #include "Tasks/Task.h"
 #include "CrowdLookups.h"
 #include "CrowdWorkers.h"
+#include "FarPhotos.h"
 #include "FightBeat.h"
 #include "FreshBosses.h"
 #include "GameData.h"
@@ -687,6 +688,7 @@ public:
 
 private:
 	friend struct FCrowdFast;
+	friend struct FFarPhotos;
 	static int32 CellOf(float V) { return FCrowdCells<300>::Of(V); }
 	void FillCells();
 	void Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway = nullptr);
@@ -786,6 +788,7 @@ private:
 	/** Optional Question-2 stand-in pools (lazy-created only when enabled in F1 / SpeedCompare). */
 	FInstancePool StandInBlobs;
 	FInstancePool StandInCards;
+	FFarPhotos FarPhotos;
 	void EnsureStandInPools();
 	void ForEachCrowdPool(TFunctionRef<void(FInstancePool&)> Fn);
 	void BindAllCrowdPools();

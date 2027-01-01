@@ -567,6 +567,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 
 	Crowd.BeginCrowdDrawPools();
+	Crowd.FarPhotos.Begin(Crowd, Eye, EyeFwd);
 	const bool bNoBoss = FSpeedLab::bNoBosses;
 	const bool bNoGear = FSpeedLab::bNoCrowdGear;
 	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && Crowd.StandInBlobs.Mesh != nullptr;
@@ -832,6 +833,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			S.WasFrame = P.Data[1];
 			continue;
 		}
+		if (!P.bFixup && Crowd.FarPhotos.Add(Crowd, S, P.Model, P.Tf, Nums)) { S.WasFrame = P.Data[1]; continue; }
 		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
 		// Add copies the data. Gear can borrow the body's material, but has its own UVs.
 		P.Data[7] = 0.f;
@@ -884,6 +886,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 
 	FSeeCar::Now = InTheWay;
 	if (!bNoBoss) Crowd.Fresh.Draw();
+	Crowd.FarPhotos.End(Crowd);
 	Crowd.EndCrowdDrawPools();
 }
 

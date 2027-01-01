@@ -1323,6 +1323,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
 		[](float V) { FCrowdFast::bEnabled = V > 0.5f; });
 
+	AddOwn("FarPhotos", TEXT("Optimizations"), TEXT("Far surfers as photos (phones)"),
+		{ { TEXT("As usual"), -1.f }, { TEXT("Everybody a model"), 0.f } },
+		[](float V) { FFarPhotos::Mode = FMath::RoundToInt(V); });
+
 	const auto AddWorkers = [&AddOwn](FName Key, const TCHAR* Title, int32& Limit)
 	{
 		AddOwn(Key, TEXT("CrowdWorkers"), Title,

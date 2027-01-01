@@ -8,6 +8,8 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "MeshDescription.h"
+#include "PhoneCrowd.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "StaticMeshResources.h"
 #include "UObject/Package.h"
@@ -72,8 +74,30 @@ namespace PhoneMeshes
 		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: %s, %d triangles, draws %.0f %% of them (%d models so far)"), *Mesh->GetName(), int32(Known), Part * 100.f, Count);
 	}
 
+	/** The surfers farthest away, see PhoneCrowd.h. */
+	static bool LightenCrowd(UStaticMesh* Mesh, bool bBuild)
+	{
+		if (Mesh->GetNumSourceModels() != 1 || !Mesh->GetPathName().StartsWith(TEXT("/Game/Art/Crowd/"))) return false;
+		const int32 Want = FPhoneCrowd::Wanted(Mesh->GetName(), int32(Triangles(Mesh)));
+		if (!Want) return false;
+		FMeshDescription* Shape = Mesh->GetMeshDescription(0);
+		if (!Shape) return false;
+		const int32 Was = Shape->Triangles().Num(), Is = FPhoneCrowd::Lighten(*Shape, Want);
+		UStaticMesh::FCommitMeshDescriptionParams Quiet;
+		Quiet.bMarkPackageDirty = false;
+		Mesh->CommitMeshDescription(0, Quiet);
+		// The bones' numbers must arrive exactly, and the shading is ours.
+		FMeshBuildSettings& How = Mesh->GetSourceModel(0).BuildSettings;
+		How.bRecomputeNormals = false;
+		Renew(Mesh, bBuild);
+		++Count;
+		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: %s, %d triangles, now %d (%d models so far)"), *Mesh->GetName(), Was, Is, Count);
+		return true;
+	}
+
 	static void Lighten(UStaticMesh* Mesh, bool bBuild)
 	{
+		if (LightenCrowd(Mesh, bBuild)) return;
 		if (!Mesh->IsNaniteEnabled()) return;
 		const UBodySetup* Body = Mesh->GetBodySetup();
 		if (Body && Body->GetCollisionTraceFlag() == CTF_UseComplexAsSimple) { LightenSolid(Mesh, bBuild); return; }
