@@ -1,5 +1,6 @@
 // Around the islands: souvenirs earned with stars, the game of the day, and what the board says about the next wave.
 #include "TideBoard.h"
+#include "GameSettings.h"
 #include "TunePanel.h"
 
 using namespace Sign;
@@ -238,7 +239,7 @@ void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 		const Tide::Reward& R = Tide::Rewards[Game.Three[I]];
 		const FName Id(*FString::Printf(TEXT("Prize%d"),I));
 		const FVector2f Size(440,520), At(Mid-690+I*470,350+420*(1-Up));
-		static const FKeyName Keys[] = { { TEXT("1"), TEXT("") }, { TEXT("2"), TEXT("") }, { TEXT("3"), TEXT("") } };
+		const FKeyName Keys[] = { { FGameSettings::Get().Hint(EAct::Slot1).Key, TEXT("") }, { FGameSettings::Get().Hint(EAct::Slot2).Key, TEXT("") }, { FGameSettings::Get().Hint(EAct::Slot3).Key, TEXT("") } };
 		M.Button(P,Id,EPlate::Navy,At,Size,FString(),30,[this,&M,I] { TakePrize(M,I); },nullptr,true);
 		const FVector2f C = At+FVector2f(Size.X*.5f,150);
 		P.Circle(C,104,Teal,6,Ink);

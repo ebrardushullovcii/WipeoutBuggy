@@ -1,6 +1,7 @@
 // What a tower does and what an upgrade changes: the tray, the card over it, the card beside a tower and the wave board.
 // Made like build mode in today's rounds (BuildBoard.cpp, BuildCompare.cpp), with the same signs, so whoever knows those knows these.
 #include "TideArt.h"
+#include "GameSettings.h"
 #include "TowerSigns.h"
 #include "TunePanel.h"
 
@@ -156,7 +157,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		if (!bHero)
 		{
 			for (int Side = 0; Side < 2; ++Side) if (!Side || Tide::Guides[Type].Sign[1] != Tide::Guides[Type].Sign[0]) Mark(P,Tide::Guides[Type].Sign[Side],At+(bSlim ? FVector2f(Wide-17,18+Side*27) : FVector2f(X+13+Side*30,95)),12.f);
-			if (I < 10 && !P.bPad && !bTouch) { const FVector2f K = bSlim ? FVector2f(8,8) : FVector2f(Wide-36,84); P.Fill(At+K,{22,24},Ink,6); P.Text(FString::FromInt((I+1)%10),At+K+FVector2f(11,0),EFont::Black,19,Cream,EAlign::Center); }
+			if (I < 10 && !P.bPad && !bTouch) { const FVector2f K = bSlim ? FVector2f(8,8) : FVector2f(Wide-36,84); P.Fill(At+K,{22,24},Ink,6); Fitted(P,FGameSettings::Get().Hint(EAct(int(EAct::Slot1)+I)).Key,At+K+FVector2f(11,0),20,EFont::Black,19,Cream,EAlign::Center); }
 		}
 		M.Add(Id,At,Size,[this,&M,Type] { Pick(Type); if (Type == Fresh) FreshFor = 0; Grabbed = M.MouseAt; },true);
 	}
@@ -351,7 +352,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			Tide::Arm Then = W;
 			if (!(O.Locked && Step > Now)) (Way ? Then.B : Then.A) = Step;
 			P.Standing(Art(W.Type,Way ? 0 : Step,Way ? Step : 0),A+FVector2f(66,-14),{128,102});
-			if (!bTouch) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") },A+FVector2f(9,8),.85f);
+			if (!bTouch) P.Key(FGameSettings::Get().Hint(Path ? EAct::Path2 : EAct::Path1),A+FVector2f(9,8),.85f);
 			const Tide::Guide& G = Tide::Guides[W.Type];
 			Mark(P,G.Sign[Way],A+FVector2f(232,27),19);
 			if (G.Also[Way] >= 0) Mark(P,G.Also[Way],A+FVector2f(241,62),12);

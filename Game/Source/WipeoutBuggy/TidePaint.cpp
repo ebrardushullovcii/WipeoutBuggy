@@ -1,4 +1,5 @@
 #include "TideArt.h"
+#include "GameSettings.h"
 #include "TowerSigns.h"
 
 using namespace Sign;
@@ -771,7 +772,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (!bWheel) Bar("Auto",bLow ? End-536 : 814,bLow ? 172 : 197,bAuto?EPlate::Teal:EPlate::Navy,bAuto?TEXT("Auto on"):TEXT("Auto off"),[this] { bAuto=!bAuto; });
 	if (!Over && Undone.Num() && Game.State == Tide::Phase::Ready)
 	{
-		const FKeyName Back_{ TEXT("Z"), TEXT("LT") };
+		const FKeyName Back_{ FGameSettings::Get().Hint(EAct::Undo).Key, TEXT("LT") };
 		M.Button(P,"Undo",EPlate::Navy,{(bLow ? 20.f : X+26),112},{196,58},TEXT("Undo"),25,[this,&M] { Undo(M); },bTouch ? nullptr : &Back_,true);
 	}
 	const bool Ready = Game.State == Tide::Phase::Ready;
@@ -818,8 +819,9 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	{
 		const float Coming = bLow ? 0.f : FMath::Min(int(Set.Coming.size()),5)*118.f;
 		Fitted(P,Words,{LX+23,LY+6},936-Coming,EFont::Sign,30,Mustard,EAlign::Left);
+		const auto Said = [&P](EAct A) { return FGameSettings::Get().Caption(A,P.bPad); }; // what the player made of the keys
 		const FString Help = First == 1 ? TEXT("Then put it beside the path, where many surfers pass") : First == 2 ? TEXT("Or build one more first, while there is XP left") : Tool >= Tide::Kinds ? FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Line)) : Tool >= 0 ? (bTouch ? TEXT("Beside the path. Tap the card again to put it back") : TEXT("Beside the path. Right click puts it back")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
-			bTouch ? TEXT("Tap a tower to upgrade it") : P.bPad ? TEXT("LB RB Tower or upgrade   A Place   Menu Wave") : TEXT("1 to 0 Tower   Q E Upgrade   Z Undo   Space Wave");
+			bTouch ? TEXT("Tap a tower to upgrade it") : P.bPad ? *FString::Printf(TEXT("%s %s Tower or upgrade   %s Place"),*Said(EAct::Path1),*Said(EAct::Path2),*Said(EAct::Accept)) : *FString::Printf(TEXT("%s to %s Tower   %s %s Upgrade   %s Undo   Space Wave"),*Said(EAct::Slot1),*Said(EAct::Slot10),*Said(EAct::Path1),*Said(EAct::Path2),*Said(EAct::Undo));
 		Fitted(P,Help,{LX+23,LY+43},936-Coming,EFont::ExtraBold,27,Cream,EAlign::Left);
 		for (int I = 0; !bLow && I < int(Set.Coming.size()) && I < 5; ++I)
 		{
