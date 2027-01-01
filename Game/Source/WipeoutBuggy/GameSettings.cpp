@@ -144,6 +144,10 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "tsteer", TEXT("Steering strength"), TEXT("More: a short way with the thumb already steers all the way."), 60, 160, 10, 100, TEXT("%") },
 			{ "tleft", TEXT("Left-handed"), TEXT("Steer with the right thumb. The buttons are on the left then."), 0, 1, 1, 0, TEXT(""), OnOff },
 			{ "tbuzz", TEXT("Vibration"), TEXT("A short tap in the hand for buttons, landings, hits and chests."), 0, 1, 1, 1, TEXT(""), OnOff } } };
+		// Two that no page shows: the steps new towers start with, left path times ten plus right path, and whether the hint about it was seen.
+		Touch.Rows.Add({ "autonew", TEXT(""), TEXT(""), 0, 66, 1, 0, TEXT("") });
+		Touch.Rows.Add({ "autoseen", TEXT(""), TEXT(""), 0, 1, 1, 0, TEXT("") });
+		for (FSettingPage& One : All) for (FSettingRow& R : One.Rows) if (R.Key == "goalwallet") { R.Label = TEXT("Auto-upgrades are paid with"); R.What = TEXT("Towers that upgrade themselves use their own XP first. May they use yours too?"); R.Options = { { 0, TEXT("Tower's own XP only") }, { 1, TEXT("May use my XP too") } }; }
 		// Where each button was dragged to, away from its usual place. Kept like all others, but never shown as a line.
 		for (int32 i = 0; i < Fingers::Movable; ++i) for (int32 Axis = 0; Axis < 2; ++Axis) Touch.Rows.Add({ Fingers::PlaceKey(i, Axis), TEXT(""), TEXT(""), -2400, 2400, 1, 0, TEXT("") });
 		All.Add(MoveTemp(Touch));
@@ -559,7 +563,7 @@ void FGameSettings::Labels() { for (int32 a = 0; a < (int32)EAct::Count; ++a) fo
 bool FGameSettings::HiddenOnPhone(FName Row)
 {
 	static const TSet<FName> No = { "signs", "hud", "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym", "qual", "rend", "fps" };
-	return No.Contains(Row) || Row.ToString().StartsWith(TEXT("tplace"));
+	return No.Contains(Row) || Row == "autonew" || Row == "autoseen" || Row.ToString().StartsWith(TEXT("tplace"));
 }
 
 FKeyName FGameSettings::Hint(EAct A) const { return { *Shown[(int32)A][0], *Shown[(int32)A][1] }; }

@@ -91,6 +91,8 @@ private:
 	void FillDeparture();
 	/** In MenuGate.cpp. */
 	void FillGate();
+	/** In MenuAuto.cpp. */
+	void FillAuto();
 	/** In MenuViews.cpp. */
 	void FillViews();
 	/** In MenuThrows.cpp. */

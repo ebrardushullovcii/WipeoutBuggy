@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "Fingers.h"
 #include "BreakingWaves.h"
 #include "BossMoves.h"
 #include "TowerSquares.h"
@@ -1922,7 +1923,7 @@ void ARoundGame::TowersBuy(float Dt)
 	const int32 Path = Best->GoalPath();
 	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->Goals[Path]) return;
 	News.Trick = Surfers->Clock(); News.TrickText = Best->Info->Upgrades[Path][Best->Tier[Path] - 1].DisplayName;
-	News.TrickWorth = FString::Printf(TEXT("%s reached its goal"), *Best->Info->DisplayName);
+	News.TrickWorth = Best->Info->DisplayName + (Fingers::Has() ? TEXT(" finished its auto-upgrade") : TEXT(" reached its goal"));
 }
 
 bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)

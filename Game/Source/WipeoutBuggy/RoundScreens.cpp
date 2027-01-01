@@ -154,7 +154,7 @@ int32 SRoundScreens::CloseToRoad(const FVector& From) const
 void SRoundScreens::Opened()
 {
 	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = bViewHeld = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
-	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
+	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = bPhoneAll = false;
 	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
 	PanBy = FVector2f::ZeroVector;
@@ -562,6 +562,7 @@ SRoundScreens::FLens SRoundScreens::MakeLens() const
 }
 
 FVector2f SRoundScreens::ToSheet(FVector2f Pixels) const { return (Pixels / FMath::Max(Owner.IsValid() ? Owner->ViewScale() : 1.f, .01f) - FVector2f(SheetX, 0.f)) / HudScale; }
+FVector2f SRoundScreens::PixelsOf(FName Id) const { return (TestSpot(Id) * HudScale + FVector2f(SheetX, 0.f)) * (Owner.IsValid() ? Owner->ViewScale() : 1.f); }
 bool SRoundScreens::TwoRows() const { return Round->TowerKinds().Num() > (Fingers::Used() ? 8 : 6); }
 bool SRoundScreens::CardAlone() const { return Fingers::Used() && bCompare && Chosen.IsValid() && !bExtendSelection && !FullBoard(); }
 
@@ -2207,7 +2208,9 @@ void SRoundScreens::PickTower(ATowerActor& T)
 	if (UProfile* Me = UProfile::Get(Round)) Me->LearnedBuild(UProfile::EBuildLesson::Select);
 	Selected.Reset(); CompareArea = FBox2f(ForceInit);
 	Chosen = &T; GoalNoticeAt = -100.; SaleTarget.Reset();
-	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = false;
+	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = bPhoneAll = false;
+	PhoneFor.Reset();
+	if (Fingers::Has()) FGameSettings::Get().Set("autoseen", 1, Round->GetWorld()); // the card itself says the rest
 	FrameTower(T);
 	ATowerActor* Mate = nullptr; FMergeInfo Becomes;
 	const bool bMerge = !T.IsKnockedOut() && MergedTowers::Offered(*Round, T, Mate, Becomes);
@@ -3136,7 +3139,7 @@ void SRoundScreens::GoalSign(FPainter& P, ATowerActor& T, FVector2f At)
 	if (bIs) P.Outlined(B + FVector2f(6, 6), { 490, 154 }, Purple, 12, 0);
 	const FKeyName KeyGoal = FGameSettings::Get().Hint(EAct::Goal);
 	const float KW = FPainter::KeyWidth(KeyGoal, P.bPad);
-	const FString Title = bIs ? TEXT("Its goal. Remove?") : TEXT("Upgrade by itself");
+	const FString Title = Fingers::Used() ? (bIs ? TEXT("Stop auto-upgrade") : TEXT("Auto-upgrade to here")) : bIs ? TEXT("Its goal. Remove?") : TEXT("Upgrade by itself");
 	P.Text(Title, B + FVector2f(26, 24), EFont::Sign, FitPx(Title, 440.f - KW, 1, EFont::Sign, 34.f));
 	P.Key(KeyGoal, B + FVector2f(478 - KW, 20));
 	// Savings for the next step on this path, and what all steps up to here cost together
@@ -3158,7 +3161,8 @@ void SRoundScreens::ToggleGoal()
 	if (!Round->ToggleGoal(*Chosen, SubPath, SubTier)) { Shake("Goal"); return; }
 	if (Before != Chosen->Goals[Other])
 	{
-		GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ?
+		if (Fingers::Used()) GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ? FString::Printf(TEXT(" now stops at step %d. Only one path goes further."), Chosen->Goals[Other]) : FString(TEXT(" no longer upgrades itself. Only one path goes further.")));
+		else GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ?
 			FString::Printf(TEXT(" goal limited to tier %d"), Chosen->Goals[Other]) : FString(TEXT(" goal cleared")));
 		GoalNoticeAt = Now;
 	}
@@ -3228,6 +3232,7 @@ void SRoundScreens::Close()
 {
 	if (Now - SixAt < 60.0) { SixAt = -100; return; }
 	if (Selling()) { CancelSale(); return; }
+	if (bPhoneAll) { bPhoneAll = false; GoalNoticeAt = -100.; return; }
 	if (bGroup) { bGroup = false; Selected.Reset(); Spots.Focus("Group"); return; }
 	if (bReturnQuick && FullBoard() && bQuick) { bReturnQuick = bAllTiers = false; Spots.Focus("Details"); return; }
 	bPinned = bDraggingCard = false;
@@ -3520,6 +3525,7 @@ void SRoundScreens::Click()
 	}
 	// The map may have glided under a stationary pointer since the last mouse move.
 	if (bMouse && IsMapOpen()) bOver = HoverMap(ToSheet(MousePx));
+	if (bPhoneAll && bMouse && !bOver) { Close(); return; }
 	// With a tower in the hand only the tick builds. The cross, another card and "Close" are buttons like all others.
 	if (bPlaced && Placing()) { if (bOver) Spots.Act(); return; }
 	if (OnGround()) { ChooseGround(); return; }
