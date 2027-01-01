@@ -37,7 +37,7 @@ namespace Tide
 	{
 		if (State != Phase::Ready || Roads.empty()) return false;
 		State = Phase::Running;
-		++Wave; Sent = Turn = 0; WaveAge = 0;
+		++Wave; Sent = Turn = 0; WaveAge = 0; bActed = false; Act.Age = -1; Act.Road = -1;
 		Out.assign(Next().Groups.size(), 0);
 		Falls = Won(Prize::Crates) ? 2 : 1;
 		Due = Wave >= 2 && !Rule().Pure && Special.Count == 0 ? 5.f + float((Fortune >> 9) % 8) : -1;
@@ -143,7 +143,7 @@ namespace Tide
 		const int Count = int(Roads.size());
 		Unit U;
 		U.Type = Type;
-		U.Way = Which >= 0 ? Which % Count : Dry() >= 0 ? Dry() : Turn % Count;
+		U.Way = Which >= 0 ? Which % Count : Dry() >= 0 ? Dry() : Act.Road >= 0 && Events[Map].What == Happens::Ferry ? Act.Road : Turn % Count;
 		// Side by side, so that a crowd is a crowd and not one long caterpillar. Bosses keep to the middle.
 		constexpr float Lanes[] = { -20, 20, 0 };
 		U.Lane = U.Boss() ? 0.f : Lanes[Turn / Count % 3];
@@ -233,6 +233,7 @@ namespace Tide
 		Unpack(Dt);
 		if (State != Phase::Running) return;
 		WaveAge += Dt;
+		if (!bActed && Stirs(Wave) && Events[Map].At <= 0) Stir(); // before the first one is there
 		if (Sent < Total()) Release();
 		const float Was = Surge;
 		if (Surge >= 0) Surge -= 1550*Dt;
@@ -257,6 +258,7 @@ namespace Tide
 			U.Pos = R.At(U.Along) + R.Side(U.Along) * (U.Lane * std::clamp((R.Length-U.Along) / 90.f, 0.f, 1.f)) + U.Stray;
 			if (U.Rides > 0) if (const int H = Hired(); H >= 0) U.Pos = Towers[size_t(H)].Pos;
 		}
+		Happen(Dt);
 
 		Were.clear();
 		for (const Unit& U : Pack) Were.push_back(U.Along);
@@ -303,6 +305,7 @@ namespace Tide
 		Coins += Saved;
 		Special.Count = 0;
 		if (Pack.empty()) Surge = -1;
+		Act.Age = -1;
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
 		Deal();
 		if (bOn) Send();

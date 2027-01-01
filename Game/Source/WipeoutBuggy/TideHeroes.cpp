@@ -58,9 +58,11 @@ namespace Tide
 		constexpr int Cell = 20, W = 96, H = 54;
 		const auto Free = [this](Point P)
 		{
-			if (Inland(Map,P) < 14 || Distance(P,Road.Nodes.back()) < 104) return false;
+			if (Distance(P,Road.Nodes.back()) < 104) return false;
+			bool bWet = Inland(Map,P) < 14;
+			for (const Pool& X : Islands[Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+18;
+			if (bWet && (this->From(P) > 24 || Inland(Map,P) < -110)) return false; // over the bridges and out on the piers is fine
 			for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < DriveWide+16) return false;
-			for (const Pool& X : Islands[Map].Pools) if (Distance(P,X.At) < X.Radius+18) return false;
 			return true;
 		};
 		const auto Mid = [](int I) { return Point{ (I%W+.5f)*Cell, (I/W+.5f)*Cell }; };
@@ -126,9 +128,11 @@ namespace Tide
 	}
 	bool Match::Rolls(Point P) const
 	{
-		if (Inland(Map,P) < 8 || Distance(P,Road.Nodes.back()) < 92) return false;
+		if (Distance(P,Road.Nodes.back()) < 92) return false;
+		bool bWet = Inland(Map,P) < 8;
+		for (const Pool& W : Islands[Map].Pools) bWet = bWet || Distance(P,W.At) < W.Radius+8;
+		if (bWet && (this->From(P) > 30 || Inland(Map,P) < -120)) return false; // the bridges and piers can be driven on
 		for (const auto& F : Towers) if (F.Star < 0 && Distance(P,F.Pos) < DriveWide+2) return false;
-		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius+8) return false;
 		return true;
 	}
 	bool Match::Drop()

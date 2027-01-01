@@ -573,6 +573,29 @@ void AMenuTest::FillTideFilm()
 			};
 			return;
 		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideEvents")))
+		{
+			// What every island does by itself: the warning before the wave, then four moments of it. -TideFrom=3 -TideTo=6 takes only some.
+			int32 From = 0, To = Tide::Maps - 1;
+			FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
+			FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
+			FTideBoard::bAll = true;
+			for (int32 I = From; I <= To; ++I)
+			{
+				Stops.Append({
+					{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Shelf = I / FTideBoard::PerPage; D->Settings.Invincible = true; D->Settings.Events = 2; } }, Yes, false },
+					{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+					{ TEXT("crew"), 1.5f, Crew(6, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
+					{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
+					{ FString::Printf(TEXT("event_%d_warn"), I), 2.f, [] {}, Yes },
+					{ TEXT("send"), 1.f, [this] { Press(EKeys::SpaceBar); }, Yes, false },
+					{ TEXT("on"), .5f, On(7), Yes, false },
+					{ TEXT("stir"), .1f, [Board] { if (auto* D = Board()) D->Game.Stir(); }, Yes, false }
+				});
+				for (int32 K = 1; K <= 4; ++K) Stops.Add({ FString::Printf(TEXT("event_%d_%d"), I, K), K == 1 ? 1.2f : 2.2f, [] {}, Yes });
+			}
+			return;
+		}
 		if (Name == TEXT("tideisles"))
 		{
 			// Every island in the middle of a wave, one picture each. -TideFrom=3 -TideTo=6 takes only some.
