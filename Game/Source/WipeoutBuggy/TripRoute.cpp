@@ -6,6 +6,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "TripSave.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripGround.h"
@@ -96,7 +98,9 @@ void FTripJourney::Pick()
 {
 	*this = FTripJourney();
 	const FTripBook& Book = FTripBook::Get();
-	Route = TripRoutes::Route(Book.Route());
+	FName Asked = Book.Route();
+	FParse::Value(FCommandLine::Get(), TEXT("TripRoute="), Asked);
+	Route = TripRoutes::Route(Asked);
 	Level = TripRoutes::Level(Book.Hardness());
 }
 

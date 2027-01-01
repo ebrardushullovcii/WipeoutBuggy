@@ -55,6 +55,11 @@ private:
 	double Cost = 0., Slowest = 0., BossGap = 0.;
 	int32 Row = 0, Rows = 0;
 	float NextRow = 0.f;
+	/** Pictures of a gate from afar and from close by, of the one between two lands, and of the first seconds after it. Extra is the next one's name. */
+	int32 GateStep = 0;
+	float SinceGate = 0.f, NextLook = 0.f;
+	FString Extra;
+	void Gates(ARoadTrip& Trip);
 	void Whole(ARoadTrip& Trip, float Dt);
 	// ---- -TripPlaces
 	int32 Sight = INDEX_NONE;
