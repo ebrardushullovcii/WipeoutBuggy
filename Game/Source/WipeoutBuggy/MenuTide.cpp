@@ -492,6 +492,7 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("down"), .3f, Hunt, Drives }
 			};
 			for (int32 I = 0; I < Pictures; ++I) Stops.Add({ TEXT("drive"), .27f, Hunt, Drives });
+			Stops.Add({ TEXT("sign"), .1f, [Board] { if (auto* D = Board()) { D->Guest = Tide::Van; D->Entering = 2.4f; } }, Drives }); // what a boss is called, small and away from the car
 			Stops.Add({ TEXT("up"), .3f, [this] { Press(EKeys::B); }, [Board] { return Board() && !Board()->bWheel; } });
 			Stops.Add({ TEXT("above"), .8f, [] {}, Yes });
 			// A crate falls, lies there, and the driver fetches it.
