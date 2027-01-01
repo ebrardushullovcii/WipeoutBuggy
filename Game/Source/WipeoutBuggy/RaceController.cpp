@@ -78,8 +78,10 @@ void ARaceController::BeginPlay()
 		if (Now == EInputDeviceConnectionState::Disconnected)
 		{
 			const ARaceDirector* Race = GetRace();
-			const bool bPhoneLostPad = Fingers::Has() && !FPhoneApp::HasPad() && !bStopped && (!Race || Race->GetPhase() != ERacePhase::Done);
+			const bool bLostAllPhonePads = Fingers::Has() && !FPhoneApp::HasPad();
+			const bool bPhoneLostPad = bLostAllPhonePads && !bStopped && (!Race || Race->GetPhase() != ERacePhase::Done);
 			if (bPhoneLostPad || (bPadNow && Held.UsingPad(Device))) PauseForPad();
+			else if (bLostAllPhonePads) { bPadNow = false; Fingers::Note(false); }
 		}
 	});
 }
@@ -230,6 +232,7 @@ bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type 
 	const FVector2f Pixels(At);
 	bPadNow = false;
 	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); PageFinger = INDEX_NONE; return true; }
+	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen()) return true;
 	if (Touch->Finger(Index, Type, Pixels)) return true;
 	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
 	if (PageFinger != Index) return true;

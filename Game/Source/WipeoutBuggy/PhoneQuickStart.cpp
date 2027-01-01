@@ -105,12 +105,14 @@ namespace PhoneQuickStartLocal
 	{
 		const int32 Cap = FMath::Max(FPhoneQuickStart::MaxResidentMaps, 1);
 		if (ResidentMaps.Num() <= Cap) return;
-		ResidentMaps.Sort([](const FMapBundle& A, const FMapBundle& B) { return A.LastUsed > B.LastUsed; });
-		for (int32 i = ResidentMaps.Num() - 1; i >= Cap; --i)
+		ResidentMaps.Sort([KeepA, KeepB](const FMapBundle& A, const FMapBundle& B)
 		{
-			if (ResidentMaps[i].Map == KeepA || ResidentMaps[i].Map == KeepB) continue;
-			ResidentMaps.RemoveAt(i);
-		}
+			const int32 RankA = (A.Map == KeepA) ? 2 : (A.Map == KeepB ? 1 : 0);
+			const int32 RankB = (B.Map == KeepA) ? 2 : (B.Map == KeepB ? 1 : 0);
+			if (RankA != RankB) return RankA > RankB;
+			return A.LastUsed > B.LastUsed;
+		});
+		ResidentMaps.SetNum(Cap);
 	}
 
 	static void FeedPrewarmShaders()
@@ -392,8 +394,10 @@ void FPhoneQuickStart::End()
 	FCoreDelegates::ApplicationHasEnteredForegroundDelegate.Remove(FgHandle);
 	FCoreDelegates::ApplicationHasReactivatedDelegate.Remove(ReactivateHandle);
 	FCoreDelegates::ApplicationShouldUnloadResourcesDelegate.Remove(LowMemHandle);
+	CurrentWorldMap = NAME_None;
 	ResidentMaps.Reset();
 #endif
+	for (const TFunction<void()>& Fn : MemoryReleasers) if (Fn) Fn();
 	MemoryReleasers.Reset();
 }
 

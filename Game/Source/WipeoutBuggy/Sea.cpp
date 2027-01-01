@@ -547,7 +547,8 @@ void ASea::Tick(float Dt)
 	Mist->Advance(Dt);
 
 	if (Quiet > 6.f || !RippleMap) { Pokes.Reset(); return; }
-	if (FPhoneCpu::Instances() && (GFrameCounter & 1)) return; // 30 Hz ripple updates + texture uploads on phone
+	const uint64 RippleFrame = FPhonePace::IsPacing() ? FPhonePace::FullFrameCount() : GFrameCounter;
+	if (FPhoneCpu::Instances() && (RippleFrame & 1)) return; // 30 Hz ripple updates + texture uploads on phone
 	if (bStepped) Show(); // nothing new to send otherwise
 	bStepped = false;
 	MoveWindow(Front);

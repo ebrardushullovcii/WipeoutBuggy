@@ -3,9 +3,11 @@
 #include "Dom/JsonObject.h"
 #include "Fingers.h"
 #include "GameSettings.h"
+#include "HAL/CriticalSection.h"
 #include "HAL/PlatformTime.h"
 #include "MenuScreens.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/ScopeLock.h"
 #include "Profile.h"
 #include "RaceController.h"
 #include "RaceData.h"
@@ -127,12 +129,14 @@ namespace FPhoneApp
 		std::atomic<int32> OrientCount{ 0 };
 		std::atomic<int32> MemWarnCount{ 0 };
 		double LastMemWarnSec = -100.0;
+		FCriticalSection AudioRouteLock;
 		FString LastAudioRoute = TEXT("Default");
 		TFunction<void()> SaveHook;
 
 #if PLATFORM_IOS
-		static void RefreshOtherAudioAndRoute()
+		static FString RefreshOtherAudioAndRoute()
 		{
+			FString RouteText;
 			@autoreleasepool
 			{
 				AVAudioSession* Session = [AVAudioSession sharedInstance];
@@ -145,9 +149,12 @@ namespace FPhoneApp
 					AVAudioSessionPortDescription* Out = Route.outputs.firstObject;
 					const FString PortName = FString(Out.portName);
 					const FString PortType = FString(Out.portType);
-					LastAudioRoute = FString::Printf(TEXT("%s (%s)"), *PortName, *PortType);
+					RouteText = FString::Printf(TEXT("%s (%s)"), *PortName, *PortType);
 				}
 			}
+			FScopeLock Lock(&AudioRouteLock);
+			if (!RouteText.IsEmpty()) LastAudioRoute = RouteText;
+			return LastAudioRoute;
 		}
 
 		static void EnsureAudioAliveOnGameThread(bool bReactivateSession)
@@ -245,8 +252,8 @@ namespace FPhoneApp
 		[[NSNotificationCenter defaultCenter] addObserverForName:AVAudioSessionRouteChangeNotification object:nil queue:nil usingBlock:^(NSNotification* Note)
 		{
 			const NSUInteger Reason = [Note.userInfo[AVAudioSessionRouteChangeReasonKey] unsignedIntegerValue];
-			RefreshOtherAudioAndRoute();
-			UE_LOG(LogTemp, Display, TEXT("PhoneApp: audio route changed (reason=%lu) -> %s"), (unsigned long)Reason, *LastAudioRoute);
+			const FString RouteSummary = RefreshOtherAudioAndRoute();
+			UE_LOG(LogTemp, Display, TEXT("PhoneApp: audio route changed (reason=%lu) -> %s"), (unsigned long)Reason, *RouteSummary);
 			if (Reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable
 				|| Reason == AVAudioSessionRouteChangeReasonNewDeviceAvailable
 				|| Reason == AVAudioSessionRouteChangeReasonRouteConfigurationChange
@@ -421,8 +428,13 @@ namespace FPhoneApp
 
 	FString AudioRouteSummary()
 	{
+		FString RouteCopy;
+		{
+			FScopeLock Lock(&AudioRouteLock);
+			RouteCopy = LastAudioRoute;
+		}
 		return FString::Printf(TEXT("%s, other music: %s"),
-			*LastAudioRoute,
+			*RouteCopy,
 			IsOtherMusicPlaying() ? TEXT("yes (ours muted)") : TEXT("no"));
 	}
 

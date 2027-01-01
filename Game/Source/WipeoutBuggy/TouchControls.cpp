@@ -42,7 +42,7 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 		for (TPair<int32, FFinger>& P : Down)
 		{
 			FFinger& F = P.Value;
-			if (F.What == FFinger::Stick) { F.From = F.Soft = F.SoftWas = F.At; F.SoftSpeed = FVector2f::ZeroVector; }
+			if (F.What == FFinger::Stick) { F.From = Stays() ? StickHome() : F.At; F.Soft = F.SoftWas = F.At; F.SoftSpeed = FVector2f::ZeroVector; }
 		}
 	}
 	if (ThrowKey.IsValid())
@@ -371,7 +371,7 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 	{
 		F->At = F->Soft = F->SoftWas = At;
 		F->SoftSpeed = FVector2f::ZeroVector;
-		if (F->What == FFinger::Stick) F->From = At;
+		if (F->What == FFinger::Stick) F->From = Stays() ? StickHome() : At;
 		return true;
 	}
 	// Holding a throw and dragging aims it, because the ring goes where the player looks.
