@@ -51,7 +51,7 @@ public:
 	static const TArray<FBox2f>& Covered() { return Boxes; }
 
 	/** F1, page Fingers. */
-	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 145.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
+	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 135.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, StickCatch = 1.7f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
 	static inline bool bAutoGas = true;
 	/** The camera on a phone looks at where the car will be in so many seconds, and this much of the way into a turn. Never farther than so many metres, or the car would sink under the signs. */
 	static inline float AheadSeconds = .42f, AheadTurn = 1.f, AheadMost = 6.5f;
@@ -119,6 +119,10 @@ private:
 	bool LeftHanded() const;
 	bool Mirrors(EAct A) const;
 	float Reach() const;
+	/** It stays in one place and its middle never moves. Otherwise it appears wherever the thumb lands, and comes along. */
+	static bool Stays();
+	/** Its middle, for one that stays. */
+	FVector2f StickHome() const;
 	/** Where a thumb that steers can land: the lower part of its side. Whoever holds the phone also touches the glass at its edges and in the upper corners, most of all while pressing its buttons, and that is no steering. */
 	bool SteersAt(FVector2f At) const;
 	/** Drops fingers the phone no longer knows, so none can go on steering after a lost end. */

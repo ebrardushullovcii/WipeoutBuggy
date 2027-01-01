@@ -15,6 +15,7 @@ static FTunePageMaker FingersPage(TEXT("Fingers"), 11, [](FTunePage& P, UTunePan
 	};
 	P.Switch(TEXT("The car gives gas by itself"), "TouchGas", [] { return T::bAutoGas; }, [](bool b) { T::bAutoGas = b; });
 	P.Number(TEXT("How far the stick goes"), TEXT(""), "TouchStick", 10, 50, 260, 0, [] { return T::StickReach; }, [](double V) { T::StickReach = V; });
+	P.Number(TEXT("Touching counts this far around it"), TEXT("x"), "TouchCatch", .1, 1, 3, 1, [] { return T::StickCatch; }, [](double V) { T::StickCatch = V; });
 	P.Number(TEXT("Gentle steering near the middle"), TEXT(""), "TouchCurve", .05, 1, 2.5, 2, [] { return T::SteerCurve; }, [](double V) { T::SteerCurve = V; });
 	Share(TEXT("Middle of the stick that does nothing"), "TouchDead", T::Dead, 0, 30);
 	P.Number(TEXT("Even gentler at full speed"), TEXT(""), "TouchCalm", .05, 0, 1.5, 2, [] { return T::CalmFast; }, [](double V) { T::CalmFast = V; });

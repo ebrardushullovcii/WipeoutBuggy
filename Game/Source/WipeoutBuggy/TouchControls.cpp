@@ -45,6 +45,7 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 	if (Now == EMode::Drive)
 	{
 		for (const FButton& B : Buttons()) Boxes.Add(FBox2f((B.At - FVector2f(B.R, B.R)) * Scale, (B.At + FVector2f(B.R, B.R)) * Scale));
+		if (Stays()) { const FVector2f C = StickHome(), R(Reach() + 12.f, Reach() + 12.f); Boxes.Add(FBox2f((C - R) * Scale, (C + R) * Scale)); }
 	}
 	ForgetGone();
 	Soften(Dt);
@@ -78,6 +79,8 @@ void STouchControls::Soften(float Dt)
 
 bool STouchControls::SteersAt(FVector2f At) const
 {
+	// Around one that stays, a good bit larger than its ring, so nobody has to look down.
+	if (Stays()) return FVector2f::Distance(At, StickHome()) < Reach() * StickCatch && At.X > 2.5f * Mm && At.X < W - 2.5f * Mm;
 	return (LeftHanded() ? At.X > W * .55f && At.X < W - 2.5f * Mm : At.X < W * .45f && At.X > 2.5f * Mm) && At.Y > H * .32f;
 }
 
@@ -139,6 +142,7 @@ int32 STouchControls::PlaceOf(EAct A)
 	{
 	case EAct::Boost: return 0; case EAct::Drift: return 1; case EAct::Item1: case EAct::RaceItem: return 2; case EAct::Item2: return 3;
 	case EAct::Trick: return 4; case EAct::Behind: return 5; case EAct::Menu: return 6; case EAct::Build: return 7;
+	case EAct::Left: return 8; // the stick
 	default: return INDEX_NONE;
 	}
 }
@@ -168,6 +172,12 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 	const FMargin Safe = Fingers::Safe();
 	const FGameSettings& Set = FGameSettings::Get();
 	// All of it hangs in the lower right corner of the safe area. The places are for a sheet of 2346 x 1080, and agreed with the signs: see Covered().
+	// Only while the buttons are being moved: the stick is one of them then.
+	if (bArranges && Stays())
+	{
+		FButton& B = All.AddDefaulted_GetRef();
+		B.Act = EAct::Left; B.R = Reach() + 12.f; B.Text = TEXT("STEER"); B.At = FVector2f(FMath::Max(Safe.Left / Scale, 24.f) + 200.f, H - FMath::Max(Safe.Bottom / Scale, 24.f) - 185.f);
+	}
 	const float K = SizeNow(), Rx = W - FMath::Max(Safe.Right / Scale, 24.f), Low = H - FMath::Max(Safe.Bottom / Scale, 24.f), Up = Safe.Top / Scale;
 	const auto Add = [&](EAct A, float Left, float Above, float R, const TCHAR* Text, const FLinearColor& Color) -> FButton&
 	{
@@ -301,6 +311,7 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 			if (F.What == FFinger::Stick)
 			{
 				bAwake = true;
+				if (Stays()) F.From = StickHome(); // steers from its middle right away
 				// The newest thumb steers. Whatever lay there before was no thumb, or was forgotten.
 				for (TPair<int32, FFinger>& X : Down) if (X.Value.What == FFinger::Stick) X.Value.What = FFinger::Nothing;
 			}
@@ -349,8 +360,8 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 	if (F->What == FFinger::Look || bAims) { const FVector2f By = At - F->At; Turned += FVector2f(By.X, -By.Y) * LookTurns; if (!bAims) Looked += By.Size(); }
 	F->bAway |= FVector2f::Distance(At, F->From) > 4.f * Mm;
 	F->At = At;
-	// The stick comes along when the thumb wanders off.
-	if (F->What == FFinger::Stick)
+	// One that appears under the thumb comes along when it wanders off.
+	if (F->What == FFinger::Stick && !Stays())
 		if (const FVector2f By = F->At - F->From; By.Size() > Reach() * 1.12f) F->From = F->At - By.GetSafeNormal() * Reach() * 1.12f;
 	return true;
 }
@@ -370,6 +381,8 @@ FBuggyInput STouchControls::Drive() const
 	if (Now != EMode::Drive || !Car) return In;
 	FVector2f Pull = FVector2f::ZeroVector;
 	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) Pull = (F.Value.Soft - F.Value.From) / FMath::Max(Reach(), 1.f);
+	// However far out the thumb is: a wide slide to the side is no brake.
+	Pull = Pull.GetClampedToMaxSize(1.12f);
 	Pull.X = FMath::Clamp(Pull.X, -1.f, 1.f); Pull.Y = FMath::Clamp(-Pull.Y, -1.f, 1.f);
 	const FBuggyState& S = Car->GetState();
 	const float Fast = FMath::Clamp(FMath::Abs(S.ForwardSpeed) / FMath::Max(Car->Tuning().TopSpeed * 100.f, 1.f), 0.f, 1.f), Far = (FMath::Abs(Pull.X) - Dead) / (1.f - Dead);
@@ -520,18 +533,33 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		}
 		PaintButton(P, B, IsDown(B.Act), Px);
 	}
+	// Down is the brake.
+	const auto Brakes = [this](const FPainter& On, FVector2f Mid)
+	{
+		const FVector2f Low = Mid + FVector2f(0.f, Reach() - 14.f);
+		On.Shape({ Low + FVector2f(-22.f, -14.f), Low + FVector2f(22.f, -14.f), Low + FVector2f(0.f, 14.f) }, Drive().Throttle < 0.f ? Red : Cream.CopyWithNewOpacity(.75f));
+	};
+	if (Stays() && Now == EMode::Drive && !ARaceFlight::OverGrid(Owner->GetWorld()))
+	{
+		// Always there. Calm while nobody touches it.
+		const FFinger* Thumb = nullptr;
+		for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) Thumb = &F.Value;
+		const FVector2f Mid = StickHome();
+		const FPainter Q = P.Faded(See * FMath::Clamp(FGameSettings::Get().Num("tsee") / 100.f, .3f, 1.f));
+		Q.Circle(Mid, Reach() + 12.f, Ink.CopyWithNewOpacity(Thumb ? .38f : .24f), 5.f, Cream.CopyWithNewOpacity(Thumb ? .7f : .45f));
+		Brakes(Q, Mid);
+		Q.Circle(Mid + (Thumb ? (Thumb->At - Mid).GetClampedToMaxSize(Reach()) : FVector2f::ZeroVector), 58.f * FMath::Min(SizeNow(), 1.15f), Cream.CopyWithNewOpacity(Thumb ? .9f : .5f), 5.f, Ink.CopyWithNewOpacity(Thumb ? 1.f : .6f));
+		P.Layer = FMath::Max(P.Layer, Q.Layer);
+	}
 	for (const TPair<int32, FFinger>& F : Down)
 	{
-		if (F.Value.What != FFinger::Stick) continue;
+		if (F.Value.What != FFinger::Stick || Stays()) continue;
 		const FVector2f By = (F.Value.At - F.Value.From).GetClampedToMaxSize(Reach());
 		// Painted whole even when the thumb landed close to the edge. Steering still counts from where it landed.
 		const float Ring = Reach() + 24.f;
 		const FVector2f Mid(FMath::Clamp(F.Value.From.X, Ring, W - Ring), FMath::Clamp(F.Value.From.Y, 215.f + Ring, H - Ring));
 		P.Circle(Mid, Reach() + 18.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.35f));
-		// Down is the brake.
-		const bool bBrakes = Drive().Throttle < 0.f;
-		const FVector2f Low = Mid + FVector2f(0.f, Reach() - 4.f);
-		P.Shape({ Low + FVector2f(-22.f, -14.f), Low + FVector2f(22.f, -14.f), Low + FVector2f(0.f, 14.f) }, bBrakes ? Red : Cream.CopyWithNewOpacity(.75f));
+		Brakes(P, Mid);
 		P.Circle(Mid + By, 62.f, Cream.CopyWithNewOpacity(.85f), 5.f, Ink);
 	}
 	for (const TPair<int32, FFinger>& F : Down)
@@ -550,7 +578,21 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 
 // ---------------------------------------------------------------- moving the buttons
 
-float STouchControls::Reach() const { return StickReach * 100.f / FMath::Clamp(FGameSettings::Get().Num("tsteer"), 40, 250); }
+bool STouchControls::Stays() { return FGameSettings::Get().Num("tstick") == 0; }
+
+FVector2f STouchControls::StickHome() const
+{
+	// A resting thumb: 24 mm in from the edge of the glass and 16 up, so the whole ring is clear of the bar at the bottom.
+	const FMargin Safe = Fingers::Safe();
+	const FGameSettings& Set = FGameSettings::Get();
+	const float R = Reach() + 12.f;
+	FVector2f At(FMath::Max(Safe.Left / Scale, 24.f) + 200.f, H - FMath::Max(Safe.Bottom / Scale, 24.f) - 185.f);
+	if (LeftHanded()) At.X = W - At.X;
+	At += FVector2f(Set.Num(Fingers::PlaceKey(8, 0)), Set.Num(Fingers::PlaceKey(8, 1)));
+	return FVector2f(FMath::Clamp(At.X, FMath::Max(Safe.Left / Scale, 8.f) + R, W - FMath::Max(Safe.Right / Scale, 8.f) - R), FMath::Clamp(At.Y, 8.f + R, H - 12.f - R));
+}
+
+float STouchControls::Reach() const { return (Stays() ? SizeNow() : 1.f) * StickReach * 100.f / FMath::Clamp(FGameSettings::Get().Num("tsteer"), 40, 250); }
 
 void STouchControls::Arrange(bool bOn)
 {
@@ -599,7 +641,7 @@ void STouchControls::ArrangeFinger(int32 Index, ETouchType::Type Type, FVector2f
 void STouchControls::PaintArrange(const FPainter& P, float Px) const
 {
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .9f));
-	P.Text(TEXT("Drag each button where your thumb wants it"), { W * .5f, H * .5f - 150.f }, EFont::Sign, 46, Mustard, EAlign::Center);
+	P.Text(TEXT("Drag everything where your thumb wants it"), { W * .5f, H * .5f - 150.f }, EFont::Sign, 46, Mustard, EAlign::Center);
 	const auto Sign1 = [&P](const FSign& S, EPlate Kind, const TCHAR* Text, const FLinearColor& Color) { P.Plate(Kind, S.At, S.Size); P.Text(Text, S.At + FVector2f(S.Size.X * .5f, 24.f), EFont::Sign, 38, Color, EAlign::Center); };
 	Sign1(ResetSign(), EPlate::Cream, TEXT("As it was"), Ink);
 	Sign1(DoneSign(), EPlate::Mustard, TEXT("Done"), Ink);
@@ -680,14 +722,14 @@ void STouchControls::PaintHint(const FPainter& P, float Px) const
 	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) BoostAt = B.At; if (B.Act == EAct::Drift) DriftAt = B.At; if (B.Act == EAct::Item1 || (B.Act == EAct::Item2 && ItemAt.IsZero())) ItemAt = B.At; }
 	// On the side of the stick, or on the other one.
 	const bool bStick = Hint == Steer || Hint == Brake || Hint == Flip;
-	FVector2f Home(bLeft ? W - 470.f : 470.f, H - 330.f);
+	FVector2f Home = Stays() ? StickHome() : FVector2f(bLeft ? W - 470.f : 470.f, H - 330.f);
 	bool bHeld = false; // with a thumb on the stick it is shown right there, in its own ring
 	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) { Home = F.Value.From; bHeld = true; }
 	const FVector2f Free(bLeft ? W * .42f : W * .58f, H * .55f);
 	const FVector2f At = Hint == Steer ? Home + FVector2f(110.f * Swing, 0.f) : Hint == Brake ? Home + FVector2f(0.f, 120.f * Half) : Hint == Flip ? Home + FVector2f(0.f, 110.f * Swing)
 		: Hint == Boost ? BoostAt : Hint == Drift ? FMath::Lerp(BoostAt, DriftAt, Half) : Hint == Look ? Free + FVector2f(150.f * Swing, 0.f) : ItemAt + FVector2f(bLeft ? 150.f : -150.f, -110.f) * Half;
 	const FPainter Q = P.Faded(FMath::Clamp((HintFor - .3f) * 4.f, 0.f, 1.f));
-	if (bStick && !bHeld) Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f));
+	if (bStick && !bHeld && !Stays()) Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f));
 	// A thumb from below: a round tip with its nail.
 	const float Lean = bLeft == bStick ? -24.f : 24.f, Press = Hint == Boost ? 1.f - .06f * FMath::Max(FMath::Sin(Beat * 1.6f), 0.f) : 1.f;
 	const FPainter T = Q.Group(At - FVector2f(52, 46), { 104, 240 }, Press, Lean, { .5f, .2f });
