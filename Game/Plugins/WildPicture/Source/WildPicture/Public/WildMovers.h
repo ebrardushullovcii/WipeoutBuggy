@@ -19,4 +19,6 @@ public:
 	static FName FeatureName() { return "WildMovers"; }
 	/** Game thread, once for every made up picture. Whatever is near the eye and moved in this very step. */
 	virtual void Gather(const UWorld& World, const FVector& Eye, TArray<FWildMover>& Out) = 0;
+	/** True when 120 Hz pacing (FPhonePace) is on an in-between frame where gameplay did not step. */
+	virtual bool IsBetween() const { return false; }
 };

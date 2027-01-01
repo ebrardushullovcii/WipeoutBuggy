@@ -56,7 +56,7 @@ namespace Wild
 {
 	static int32 Double = 0, Check = 0;
 	static float Sharp = 0.12f, Holes = 0.f, CarRoom = 1.f, Reach = 9.f;
-	static float Trouble = 0.1f;
+	static float Trouble = 0.25f;
 	static FAutoConsoleVariableRef CTrouble(TEXT("r.Wild.DoubleTrouble"), Trouble, TEXT("When fast things cover more of the picture than this, it is really drawn"));
 	static int32 Move = 1, Rest = 0, BetweenFrame = 0;
 	static FAutoConsoleVariableRef CBetween(TEXT("r.Wild.BetweenFrame"), BetweenFrame, TEXT("Only to read: 1 from the start of a frame whose world won't be drawn, so the game can leave out what nobody would see"));
@@ -192,17 +192,37 @@ namespace Wild
 		Edge = FVector4f((Rect.Min.X + 0.5f) * One.X, (Rect.Min.Y + 0.5f) * One.Y, (Rect.Max.X - 0.5f) * One.X, (Rect.Max.Y - 0.5f) * One.Y);
 	}
 
-	/** The part of the screen a turned box covers, 0 to 1. False when a corner is beside or behind the eye. */
+	/** The part of the screen a turned box covers, 0 to 1, clipped cleanly against the near plane so close objects aren't dropped. */
 	static bool OnScreen(const FEye& Eye, const FVector& Middle, const FVector& Half, const FQuat& Turn, FBox2D& Out)
 	{
-		Out.Init();
+		constexpr double NearW = 20.0;
+		FVector4 Corners[8];
+		int32 Front = 0;
 		for (int32 i = 0; i < 8; ++i)
 		{
-			const FVector4 C = Eye.ToClip.TransformFVector4(FVector4(Middle - Eye.At + Turn.RotateVector(Half * FVector(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1)), 1.0));
-			if (C.W < 20.0) return false;
-			Out += FVector2D(C.X / C.W * 0.5 + 0.5, 0.5 - C.Y / C.W * 0.5);
+			Corners[i] = Eye.ToClip.TransformFVector4(FVector4(Middle - Eye.At + Turn.RotateVector(Half * FVector(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1)), 1.0));
+			if (Corners[i].W >= NearW) ++Front;
 		}
-		return true;
+		if (Front == 0) return false;
+		Out.Init();
+		const auto AddClip = [&Out](const FVector4& C) { Out += FVector2D(C.X / C.W * 0.5 + 0.5, 0.5 - C.Y / C.W * 0.5); };
+		for (int32 i = 0; i < 8; ++i) if (Corners[i].W >= NearW) AddClip(Corners[i]);
+		if (Front < 8)
+		{
+			for (int32 i = 0; i < 8; ++i)
+				for (int32 Bit : { 1, 2, 4 })
+				{
+					if (i & Bit) continue;
+					const FVector4& A = Corners[i];
+					const FVector4& B = Corners[i | Bit];
+					if ((A.W >= NearW) != (B.W >= NearW))
+					{
+						const double T = (A.W - NearW) / (A.W - B.W);
+						AddClip(A + (B - A) * T);
+					}
+				}
+		}
+		return Out.bIsValid != 0;
 	}
 
 	static void AddBetween(FRDGBuilder& GraphBuilder, const FLast& Last, const FEye& Now, const FMoving& Moving, FRDGTextureRef Target, const FIntRect& Rect)
@@ -307,57 +327,95 @@ namespace Wild
 		return { FTransform(At.GetRotation(), At.TransformPosition(Room.GetCenter())), Room.GetExtent() * CarRoom, true };
 	}
 
-	/** Far ones first, so the nearest one owns the square. */
+	/** Far ones first, so the nearest two own each square (low byte nearest, high byte second). */
 	static void SortIn(TArray<FWildMover>& All, const FEye& Was, const FEye& Now, FMoving& Out)
 	{
 		All.Sort([&Was](const FWildMover& A, const FWildMover& B) { return FVector::DistSquared(A.Was, Was.At) > FVector::DistSquared(B.Was, Was.At); });
-		TArray<uint8> Squares[2]; for (TArray<uint8>& S : Squares) S.SetNumZeroed(FMoving::Wide * FMoving::High);
+		TArray<uint16> Squares[2]; for (TArray<uint16>& S : Squares) S.SetNumZeroed(FMoving::Wide * FMoving::High);
 		const FBox2D Screen(FVector2D(0, 0), FVector2D(1, 1));
 		struct FSeen { const FWildMover* M; FBox2D Before, On; };
 		TArray<FSeen> Seen; Seen.Reserve(All.Num());
 		for (const FWildMover& M : All)
 		{
 			FSeen S; S.M = &M;
-			if (!OnScreen(Was, M.Was, M.Half, M.Turn, S.Before) || !OnScreen(Now, M.Was + M.Moved, M.Half, M.Turn, S.On))
-			{
-				// Right at the camera: nobody can say where its dots go. Only counts when it's in front at all.
-				const FVector To = M.Was + M.Moved - Now.At;
-				const FVector4 C = Now.ToClip.TransformFVector4(FVector4(To, 1.0));
-				if (C.W > 0.0 && FMath::Abs(C.X) < C.W * 1.3 && FMath::Abs(C.Y) < C.W * 1.3 && M.Half.GetMax() > 60.0) Out.Trouble += 0.05f;
-				continue;
-			}
+			if (!OnScreen(Was, M.Was, M.Half, M.Turn, S.Before) || !OnScreen(Now, M.Was + M.Moved, M.Half, M.Turn, S.On)) continue;
 			if (!S.On.Intersect(Screen) && !S.Before.Intersect(Screen)) continue;
 			Seen.Add(S);
 		}
 		if (Seen.Num() > FMoving::Most) Seen.RemoveAt(0, Seen.Num() - FMoving::Most);
 		TArray<uint8> Fast; Fast.SetNumZeroed(FMoving::Wide * FMoving::High);
+		const auto ScreenPt = [](const FEye& Eye, const FVector& P, FVector2D& OutPt)
+		{
+			const FVector4 C = Eye.ToClip.TransformFVector4(FVector4(P - Eye.At, 1.0));
+			if (C.W < 20.0) return false;
+			OutPt = FVector2D(C.X / C.W * 0.5 + 0.5, 0.5 - C.Y / C.W * 0.5);
+			return true;
+		};
+		const auto ClampBox = [](const FBox2D& B)
+		{
+			return FBox2D(FVector2D(FMath::Clamp(B.Min.X, 0.0, 1.0), FMath::Clamp(B.Min.Y, 0.0, 1.0)),
+				FVector2D(FMath::Clamp(B.Max.X, 0.0, 1.0), FMath::Clamp(B.Max.Y, 0.0, 1.0)));
+		};
 		for (const FSeen& S : Seen)
 		{
 			const FWildMover& M = *S.M;
-			const FVector2D Shift = S.On.GetCenter() - S.Before.GetCenter();
+			FVector2D P0, P1;
+			const FVector2D Shift = (ScreenPt(Was, M.Was, P0) && ScreenPt(Now, M.Was + M.Moved, P1))
+				? (P1 - P0) : (ClampBox(S.On).GetCenter() - ClampBox(S.Before).GetCenter());
 			Out.Each.Add(FVector4f(FVector3f(M.Was - Was.At), M.Half.X));
 			Out.Each.Add(FVector4f(FVector3f(M.Turn.GetAxisX()), M.Half.Y));
 			Out.Each.Add(FVector4f(FVector3f(M.Turn.GetAxisY()), M.Half.Z));
 			Out.Each.Add(FVector4f(FVector3f(M.Moved), 0.f));
 			Out.Each.Add(FVector4f(Shift.X, Shift.Y, 0.f, 0.f));
 			const uint8 Id = uint8(Out.Each.Num() / 5);
-			const auto Fill = [](TArray<uint8>& To, const FBox2D& Box, uint8 With)
+			const auto Fill = [](TArray<uint16>& To, const FBox2D& Box, uint8 With)
 			{
 				if (Box.Max.X < 0 || Box.Max.Y < 0 || Box.Min.X > 1 || Box.Min.Y > 1) return;
 				const int32 X0 = FMath::Clamp(int32(Box.Min.X * FMoving::Wide), 0, FMoving::Wide - 1), X1 = FMath::Clamp(int32(Box.Max.X * FMoving::Wide), 0, FMoving::Wide - 1);
 				const int32 Y0 = FMath::Clamp(int32(Box.Min.Y * FMoving::High), 0, FMoving::High - 1), Y1 = FMath::Clamp(int32(Box.Max.Y * FMoving::High), 0, FMoving::High - 1);
-				for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) To[Y * FMoving::Wide + X] = With;
+				for (int32 Y = Y0; Y <= Y1; ++Y)
+					for (int32 X = X0; X <= X1; ++X)
+					{
+						uint16& Cell = To[Y * FMoving::Wide + X];
+						const uint8 Top = uint8(Cell & 255);
+						if (Top != With) Cell = uint16(With) | (uint16(Top) << 8);
+					}
 			};
 			Fill(Squares[0], S.Before, Id);
 			Fill(Squares[1], S.On, Id);
-			// It leaves a hole as big as its way, and grows or shrinks visibly.
-			const double Grew = S.On.GetSize().X / FMath::Max(S.Before.GetSize().X, 1e-4);
-			if (Shift.Size() > 0.05 || Grew > 1.3 || Grew < 0.75) { Fill(Fast, S.On, 1); Fill(Fast, S.Before, 1); }
+			// Count the screen area actually uncovered (Before \ On) when something fast or looming crosses the view.
+			const double DistWas = FMath::Max(FVector::Dist(M.Was, Was.At), 50.0);
+			const double DistNow = FMath::Max(FVector::Dist(M.Was + M.Moved, Now.At), 50.0);
+			const double Ratio = DistNow / DistWas;
+			const bool bZoom = Ratio > 1.30 || Ratio < 0.75;
+			if (Shift.Size() > 0.045 || bZoom)
+			{
+				const auto MarkDiff = [&](const FBox2D& A, const FBox2D& B)
+				{
+					if (A.Max.X < 0 || A.Max.Y < 0 || A.Min.X > 1 || A.Min.Y > 1) return;
+					const int32 X0 = FMath::Clamp(int32(A.Min.X * FMoving::Wide), 0, FMoving::Wide - 1), X1 = FMath::Clamp(int32(A.Max.X * FMoving::Wide), 0, FMoving::Wide - 1);
+					const int32 Y0 = FMath::Clamp(int32(A.Min.Y * FMoving::High), 0, FMoving::High - 1), Y1 = FMath::Clamp(int32(A.Max.Y * FMoving::High), 0, FMoving::High - 1);
+					for (int32 Y = Y0; Y <= Y1; ++Y)
+						for (int32 X = X0; X <= X1; ++X)
+						{
+							const FVector2D Pt((X + 0.5) / FMoving::Wide, (Y + 0.5) / FMoving::High);
+							if (!B.IsInside(Pt)) Fast[Y * FMoving::Wide + X] = 1;
+						}
+				};
+				MarkDiff(S.Before, S.On);
+				if (bZoom || Shift.Size() > 0.14) MarkDiff(S.On, S.Before);
+			}
 		}
 		int32 Covered = 0; for (uint8 F : Fast) Covered += F;
 		Out.Trouble += float(Covered) / Fast.Num();
-		const auto Pack = [](const TArray<uint8>& From, TArray<uint32>& To) { To.SetNumUninitialized(From.Num() / 4); FMemory::Memcpy(To.GetData(), From.GetData(), From.Num()); };
+		const auto Pack = [](const TArray<uint16>& From, TArray<uint32>& To) { To.SetNumUninitialized(From.Num() / 2); FMemory::Memcpy(To.GetData(), From.GetData(), From.Num() * sizeof(uint16)); };
 		Pack(Squares[0], Out.Grid); Pack(Squares[1], Out.GridNow);
+	}
+
+	static bool IsPaceBetween()
+	{
+		return IModularFeatures::Get().IsModularFeatureAvailable(IWildMovers::FeatureName())
+			&& IModularFeatures::Get().GetModularFeature<IWildMovers>(IWildMovers::FeatureName()).IsBetween();
 	}
 
 	static void Gather(const UWorld& World, const FEye& Was, const FEye& Now, FMoving& Out)
@@ -434,10 +492,27 @@ namespace Wild
 				Rect = View.UnscaledViewRect;
 			}
 			FMoving Since;
-			if (Check) Gather(*World, Then, Now, Since);
+			const TCHAR* SkipWhy = nullptr;
+			bool bPaceNow = false;
+			if (Check)
+			{
+				bPaceNow = IsPaceBetween();
+				if (bPaceNow) bSawPace = true;
+				if (World != ThenWorld) SkipWhy = TEXT("world");
+				else if (View.bCameraCut) SkipWhy = TEXT("cut");
+				else if (FVector::Dist(Now.At, Then.At) >= Jump) SkipWhy = TEXT("jump");
+				else if (FVector::DotProduct(View.GetViewDirection(), ThenAhead) <= 0.985) SkipWhy = TEXT("turn");
+				else if (FMath::Abs(View.FOV - ThenFov) >= 2.f) SkipWhy = TEXT("fov");
+				else if (View.UnscaledViewRect != ThenRect) SkipWhy = TEXT("rect");
+				else if (World->IsPaused()) SkipWhy = TEXT("paused");
+				if (!SkipWhy) Gather(*World, Then, Now, Since);
+			}
 			bLastDrawn = true;
 			Then = Now; ThenAhead = View.GetViewDirection(); ThenFov = View.FOV; ThenWorld = World; ThenRect = View.UnscaledViewRect;
-			ENQUEUE_RENDER_COMMAND(WildCar)([Self = StaticCastSharedRef<FPicture>(AsShared()), Car = Now.Car, Since = MoveTemp(Since)](FRHICommandListImmediate&) { Self->NextCar = Car; Self->NextMoving = Since; });
+			ENQUEUE_RENDER_COMMAND(WildCar)([Self = StaticCastSharedRef<FPicture>(AsShared()), Car = Now.Car, Since = MoveTemp(Since), bSaw = bSawPace, bPace = bPaceNow, SkipWhy](FRHICommandListImmediate&)
+			{
+				Self->NextCar = Car; Self->NextMoving = Since; Self->bNextSawPace = bSaw; Self->bNextBetween = bPace; Self->NextSkipWhy = SkipWhy;
+			});
 		}
 
 		void Gauge(const UWorld& World, FSceneView& View)
@@ -542,12 +617,18 @@ namespace Wild
 			Now.Car = NextCar;
 			if (!FilmTo.IsEmpty())
 			{
-				if (++Count % 2 == 0 && Last.Is() && !View.bCameraCut && FVector::Dist(Now.At, Last.Eye.At) < Jump) Compare(GraphBuilder, Color, Slice.ViewRect, Now);
-				else AddReadbackTexturePass(GraphBuilder, RDG_EVENT_NAME("WildFilm"), Color, [this, Color, Where = Slice.ViewRect, Number = Count](FRHICommandListImmediate& RHICmdList)
+				++Count;
+				const bool bWant = bNextSawPace ? bNextBetween : (Count % 2 == 0);
+				if (bWant && Last.Is() && !NextSkipWhy) Compare(GraphBuilder, Color, Slice.ViewRect, Now);
+				else
 				{
-					RHICmdList.ReadSurfaceData(Color->GetRHI(), Where, RealDots, FReadSurfaceDataFlags(RCM_UNorm));
-					SaveFilm(RealDots, Where.Size(), Number, TEXT("real"));
-				});
+					if (bWant && Last.Is() && NextSkipWhy) UE_LOG(LogTemp, Display, TEXT("WildSkip %05d %s"), Count, NextSkipWhy);
+					AddReadbackTexturePass(GraphBuilder, RDG_EVENT_NAME("WildFilm"), Color, [this, Color, Where = Slice.ViewRect, Number = Count](FRHICommandListImmediate& RHICmdList)
+					{
+						RHICmdList.ReadSurfaceData(Color->GetRHI(), Where, RealDots, FReadSurfaceDataFlags(RCM_UNorm));
+						SaveFilm(RealDots, Where.Size(), Number, TEXT("real"));
+					});
+				}
 			}
 			else if (Check > 0 && Last.Is() && ++Count % Check == 0) Compare(GraphBuilder, Color, Slice.ViewRect, Now);
 			Last.Eye = Now;
@@ -635,7 +716,7 @@ namespace Wild
 		};
 
 		int32 Troubled = 0;
-		bool bTroubled = false, bDrawing = false, bMade = false, bPlaced = false, bNarrow = false, bLastDrawn = false, bHeld = false;
+		bool bTroubled = false, bDrawing = false, bMade = false, bPlaced = false, bNarrow = false, bLastDrawn = false, bHeld = false, bSawPace = false;
 		FEye Eye, Then;
 		FMoving Moving;
 		FVector ThenAhead = FVector::ZeroVector;
@@ -654,6 +735,8 @@ namespace Wild
 		FLast Last;
 		FCar NextCar;
 		FMoving NextMoving;
+		bool bNextSawPace = false, bNextBetween = false;
+		const TCHAR* NextSkipWhy = nullptr;
 		FRDGTextureRef NewDepth = nullptr;
 		int32 Count = 0;
 		TArray<FColor> RealDots;

@@ -53,6 +53,26 @@ namespace PhoneHeatLocal
 	static double BusyUntil = 0.;
 	static const TCHAR* Because = TEXT("");
 	static bool bHeld = false;
+	static int32 LastWildDouble = -1;
+
+	static void ApplyBetween(bool bForce = false)
+	{
+		static IConsoleVariable* const Double = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Double"));
+		static IConsoleVariable* const Rests = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.DoubleRest"));
+		static IConsoleVariable* const Check = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Check"));
+		const bool bTesting = Check && Check->GetInt() > 0;
+		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bTesting) ? 1 : 0;
+		if (Double && (bForce || WantDouble != LastWildDouble))
+		{
+			LastWildDouble = WantDouble;
+			Double->Set(WantDouble, ECVF_SetByCode);
+		}
+		if (Rests)
+		{
+			const int32 WantRest = (bIdle || Pictures <= 60) ? 1 : 0;
+			if (Rests->GetInt() != WantRest) Rests->Set(WantRest, ECVF_SetByCode);
+		}
+	}
 
 	/** Seconds of rest and of driving. Each runs down again while the other one runs. */
 	static float Rested = 0.f, Drove = 0.f, SlowFor = 0.f;
@@ -135,6 +155,7 @@ namespace PhoneHeatLocal
 		else Because = bTries ? TEXT("the phone had a rest") : TEXT("the phone is cool");
 		if (bIdle && FPlatformTime::Seconds() > BusyUntil && P::IdlePictures < To) { To = P::IdlePictures; Because = TEXT("a menu is open and nothing moves"); }
 		SetPictures(To);
+		ApplyBetween();
 	}
 
 	static ABuggyPawn* Car()
@@ -229,9 +250,6 @@ namespace PhoneHeatLocal
 		if (Counts() >= Heated) { Heated = Counts(); HeatedCooler = 0.f; }
 		else if ((HeatedCooler += Dt) >= P::Patience) { --Heated; HeatedCooler = 0.f; }
 		Repace();
-		// Never make up pictures while a menu is open and nothing moves.
-		if (IConsoleVariable* Rests = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.DoubleRest")))
-			if ((Rests->GetInt() > 0) != bIdle) Rests->Set(bIdle ? 1 : 0, ECVF_SetByCode);
 		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without. So does a race: it mixes several pictures, and at boost speed the road lost a quarter of its sharpness and the wheels fell apart into dots.
 		const bool bSmoothNow = !bHeld && P::bSmoothClouds && FPhonePicture::Smooth() && Counts() < 2 && !(FPhoneDetail::bKeep && FPhoneDetail::bRaces);
 		if (bSmoothNow != bSmooth)
@@ -269,6 +287,7 @@ namespace PhoneHeatLocal
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneEarly="), FPhoneHeat::EarlyAfter);
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 3));
+		if (FParse::Param(FCommandLine::Get(), TEXT("NoBetween120"))) FPhoneHeat::bBetween120 = false;
 		Heated = Counts();
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = true;
 		USoftSpots::CrowdDark = 0.85f;
@@ -350,6 +369,11 @@ void FPhoneHeat::Choose(EWant To)
 	for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(To))) FPhonePicture::Set(One.Key, One.Value);
 	Step = Wanted(); // the player asked for it, so no waiting
 	CoolerFor = 0.f;
+}
+
+void FPhoneHeat::SyncBetween()
+{
+	if (On()) PhoneHeatLocal::ApplyBetween(true);
 }
 
 void FPhoneHeat::Choose(EPace To)

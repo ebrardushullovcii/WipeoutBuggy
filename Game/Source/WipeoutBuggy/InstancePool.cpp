@@ -154,7 +154,7 @@ bool FInstancePool::IsDormant() const
 void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom)
 {
 	if (!Mesh) return;
-	if (FWildMoving::bOn && !At.GetTranslation().Equals(Was.GetTranslation(), 1.0))
+	if (FWildMoving::bOn && !bWildIgnore && !At.GetTranslation().Equals(Was.GetTranslation(), 1.0))
 		if (const UStaticMesh* Model = Mesh->GetStaticMesh()) FWildMoving::Add(Model->GetBoundingBox(), Was, At);
 	if (ActiveList && !bInActiveList)
 	{

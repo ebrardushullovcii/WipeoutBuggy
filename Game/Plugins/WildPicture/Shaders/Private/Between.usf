@@ -46,8 +46,22 @@ uint SquareAt(float2 At)
 	return Square.y * uint(GridSize.x) + Square.x;
 }
 
-// Where a dot of the last picture is now.
-float2 Lands(float2 At, float Depth, out bool bCar)
+bool MoverHit(uint Id, float3 WorldPos, out float4 MovedNow)
+{
+	float4 Who = Movers[Id * 5 - 5], X = Movers[Id * 5 - 4], Y = Movers[Id * 5 - 3];
+	float3 Off = WorldPos - Who.xyz;
+	float3 In = abs(float3(dot(Off, X.xyz), dot(Off, Y.xyz), dot(Off, cross(X.xyz, Y.xyz))));
+	if (all(In < float3(Who.w, X.w, Y.w)))
+	{
+		MovedNow = mul(float4(WorldPos + Movers[Id * 5 - 2].xyz, 1), WorldToNow);
+		return true;
+	}
+	MovedNow = 0;
+	return false;
+}
+
+// Where a dot of the last picture is now, and its reversed-Z depth in the new picture.
+float2 Lands(float2 At, float Depth, out bool bCar, out float NowDepth)
 {
 	float4 Clip = float4(At.x * 2 - 1, 1 - At.y * 2, Depth, 1);
 	bCar = IsCar(Clip);
@@ -55,21 +69,23 @@ float2 Lands(float2 At, float Depth, out bool bCar)
 	BRANCH
 	if (GridSize.z > 0 && !bCar)
 	{
-		// Is it one of those that move by themselves? The nearest one in this part of the picture owns the square.
+		// Is it one of those that move by themselves? Up to two nearest movers share each square.
 		uint Place = SquareAt(At);
-		uint Id = (MoverGrid[Place >> 2] >> ((Place & 3) * 8)) & 255;
+		uint Pair = (MoverGrid[Place >> 1] >> ((Place & 1) * 16)) & 65535;
+		uint Id0 = Pair & 255, Id1 = Pair >> 8;
 		BRANCH
-		if (Id > 0)
+		if (Id0 > 0)
 		{
-			float4 Who = Movers[Id * 5 - 5], X = Movers[Id * 5 - 4], Y = Movers[Id * 5 - 3];
 			float4 World = mul(Clip, LastToWorld);
 			World.xyz /= max(World.w, 1e-9);
-			float3 Off = World.xyz - Who.xyz;
-			float3 In = abs(float3(dot(Off, X.xyz), dot(Off, Y.xyz), dot(Off, cross(X.xyz, Y.xyz))));
-			if (all(In < float3(Who.w, X.w, Y.w))) Now = mul(float4(World.xyz + Movers[Id * 5 - 2].xyz, 1), WorldToNow);
+			float4 MovedNow;
+			if (MoverHit(Id0, World.xyz, MovedNow)) Now = MovedNow;
+			else if (Id1 > 0 && MoverHit(Id1, World.xyz, MovedNow)) Now = MovedNow;
 		}
 	}
-	Now.xy /= max(abs(Now.w), 1e-6) * (Now.w < 0 ? -1 : 1);
+	float InvW = 1.0 / (max(abs(Now.w), 1e-6) * (Now.w < 0 ? -1 : 1));
+	NowDepth = Now.w > 0 ? Now.z * InvW : -1.0;
+	Now.xy *= InvW;
 	return float2(Now.x * 0.5 + 0.5, 0.5 - Now.y * 0.5);
 }
 
@@ -85,20 +101,40 @@ half3 ColorAt(float2 At)
 	return clamp(Mid + (Mid * 4 - A - B - C - D) * half(Sharp), min(Mid, min(min(A, B), min(C, D))), max(Mid, max(max(A, B), max(C, D))));
 }
 
-// Goes to the dot that lands here. Says how many dots it is still off, and how near the thing is (more is nearer).
-float Find(inout float2 From, float2 Here, out float Depth)
+// Goes to the dot that lands here. Uses a damped secant step so close-up curved/magnifying objects converge cleanly.
+float Find(inout float2 From, float2 Here, out float NowDepth)
 {
 	bool bCar;
-	Depth = DepthAt(From);
-	From += Here - Lands(From, Depth, bCar);
-	Depth = DepthAt(From);
-	float2 Off = Here - Lands(From, Depth, bCar);
-	float2 Next = From + Off;
+	float2 F0 = From;
+	float D0 = DepthAt(F0), ND0;
+	float2 L0 = Lands(F0, D0, bCar, ND0);
+	float2 F1 = F0 + (Here - L0);
+	float D1 = DepthAt(F1);
+	float2 L1 = Lands(F1, D1, bCar, NowDepth);
+	float2 Off = Here - L1;
 	float Miss = dot(Off * ColorDot.zw, Off * ColorDot.zw);
-	float NextDepth = DepthAt(Next);
-	float2 NextOff = Here - Lands(Next, NextDepth, bCar);
+	float2 dF = F1 - F0, dL = L1 - L0;
+	float2 Gain = float2(
+		abs(dL.x) > 1e-5 ? clamp(dF.x / dL.x, 0.25, 1.5) : 1.0,
+		abs(dL.y) > 1e-5 ? clamp(dF.y / dL.y, 0.25, 1.5) : 1.0);
+	float2 Next = F1 + Off * Gain;
+	float NextD = DepthAt(Next), NextND;
+	float2 NextOff = Here - Lands(Next, NextD, bCar, NextND);
 	float NextMiss = dot(NextOff * ColorDot.zw, NextOff * ColorDot.zw);
-	if (NextMiss < Miss) { From = Next; Depth = NextDepth; Miss = NextMiss; }
+	From = F1;
+	if (NextMiss < Miss)
+	{
+		From = Next; NowDepth = NextND; Miss = NextMiss;
+		BRANCH
+		if (Miss >= 2.25 && Miss < 400.0)
+		{
+			float2 Ref = From + NextOff * Gain;
+			float RefD = DepthAt(Ref), RefND;
+			float2 RefOff = Here - Lands(Ref, RefD, bCar, RefND);
+			float RefMiss = dot(RefOff * ColorDot.zw, RefOff * ColorDot.zw);
+			if (RefMiss < Miss) { From = Ref; NowDepth = RefND; Miss = RefMiss; }
+		}
+	}
 	return Miss;
 }
 
@@ -118,7 +154,8 @@ void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 	float Near = DepthAt(Here), Far = Near;
 	// Nearer things move the same way as this spot, only further. So half of the looks go close around, and half along the way it moves.
 	bool bHereCar;
-	float2 Way = Lands(Here, Near, bHereCar) - Here;
+	float DummyND;
+	float2 Way = Lands(Here, Near, bHereCar, DummyND) - Here;
 	const float Along[4] = { 0.8, 1.3, 1.9, 2.8 };
 	UNROLL
 	for (int i = 0; i < 8; ++i)
@@ -129,25 +166,33 @@ void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 		if (Depth < Far) { Far = Depth; FarAt = At; }
 	}
 	bool bCar, bFarCar;
-	float2 NearFrom = Here - (Lands(NearAt, Near, bCar) - NearAt);
-	float2 FarFrom = Here - (Lands(FarAt, Far, bFarCar) - FarAt);
+	float2 NearFrom = Here - (Lands(NearAt, Near, bCar, DummyND) - NearAt);
+	float2 FarFrom = Here - (Lands(FarAt, Far, bFarCar, DummyND) - FarAt);
 	float2 Behind = FarFrom;
 	float NearDepth, FarDepth;
 	float NearMiss = Find(NearFrom, Here, NearDepth), FarMiss = Find(FarFrom, Here, FarDepth);
-	const float Fine = 1.5;
+	const float Fine = 2.25;
 	float2 From = FarFrom;
 	float Miss = FarMiss, Front = FarDepth;
 	if (NearMiss < Fine && (Miss >= Fine || NearDepth >= Front)) { From = NearFrom; Miss = NearMiss; Front = NearDepth; }
-	// Fast things come from too far away to be found around here. So it also asks who is here now, and goes back the way that one came.
+	// Fast things come from too far away to be found around here. So it also asks who is here now (up to two overlapping movers), and goes back the way each came.
 	BRANCH
 	if (GridSize.z > 0)
 	{
 		uint Place = SquareAt(Here);
-		uint Id = (MoverGridNow[Place >> 2] >> ((Place & 3) * 8)) & 255;
+		uint Pair = (MoverGridNow[Place >> 1] >> ((Place & 1) * 16)) & 65535;
+		uint Id0 = Pair & 255, Id1 = Pair >> 8;
 		BRANCH
-		if (Id > 0)
+		if (Id0 > 0)
 		{
-			float2 Old = Here - Movers[Id * 5 - 1].xy;
+			float2 Old = Here - Movers[Id0 * 5 - 1].xy;
+			float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+			if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
+		}
+		BRANCH
+		if (Id1 > 0)
+		{
+			float2 Old = Here - Movers[Id1 * 5 - 1].xy;
 			float OldDepth, OldMiss = Find(Old, Here, OldDepth);
 			if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
 		}

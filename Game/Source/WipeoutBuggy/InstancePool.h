@@ -40,6 +40,8 @@ struct FInstancePool
 	bool HasShownInstances() const { return Shown > 0; }
 	/** Phone CPU: non-zero tags a far LOD crowd pool that updates at 20 Hz, staggered by phase (FarGroup % 3). */
 	uint8 FarGroup = 0;
+	/** Exclude from WildPicture per-object motion tracking (e.g. expanding/rotating ring water, thin translucent beams, ground footprints). */
+	bool bWildIgnore = false;
 	bool IsFarHeld(bool bHoldFar) const;
 	/** Lazily upgrades a pool created without per-instance previous transforms to emit motion vectors on first move. */
 	void EnablePrevTransforms();

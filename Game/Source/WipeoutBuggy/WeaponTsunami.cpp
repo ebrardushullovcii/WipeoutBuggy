@@ -121,7 +121,7 @@ public:
 	virtual void Prewarm() override
 	{
 		if (!FootRolls.Mesh && Arms) FootRolls.Mesh = FWaveFoot::MakeRoll(Arms);
-		if (!RingWater.Mesh && Arms) RingWater.Mesh = FWaveFoot::MakeRing(Arms);
+		if (!RingWater.Mesh && Arms) { RingWater.Mesh = FWaveFoot::MakeRing(Arms); RingWater.bWildIgnore = true; }
 	}
 	virtual void Clear() override
 	{
