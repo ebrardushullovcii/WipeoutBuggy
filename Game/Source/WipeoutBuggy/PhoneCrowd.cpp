@@ -1,29 +1,7 @@
 #if WITH_EDITOR
 #include "PhoneCrowd.h"
 #include "MeshDescription.h"
-#include "Misc/CommandLine.h"
-#include "Misc/Parse.h"
 #include "StaticMeshAttributes.h"
-
-static int32 Most()
-{
-	int32 Given = 80;
-	FParse::Value(FCommandLine::Get(), TEXT("PhoneCrowd="), Given);
-	return Given;
-}
-
-bool FPhoneCrowd::On() { return Most() > 0; }
-
-int32 FPhoneCrowd::Wanted(const FString& Name, int32 Has)
-{
-	if (!Name.EndsWith(TEXT("_3"))) return 0;
-	const int32 Body = Most();
-	if (Body <= 0) return 0;
-	// What they wear or carry has fewer from the start.
-	const bool bThing = Name.StartsWith(TEXT("Gear")) || Name.Contains(TEXT("_Goods")) || Name.Contains(TEXT("_Stuff")) || Name.Contains(TEXT("_Wears")) || Name.Contains(TEXT("_Holds")) || Name.Contains(TEXT("_Sack"));
-	const int32 Want = bThing ? Body / 2 : Body;
-	return Has > Want + Want / 4 ? Want : 0;
-}
 
 int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 {
@@ -33,7 +11,7 @@ int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 	const auto UVs = Has.GetVertexInstanceUVs();
 	const int32 Sets = UVs.GetNumChannels();
 
-	struct FPoint { FVector3d At; FVector3f Normal = FVector3f::ZeroVector; FVertexInstanceID From; double Q[10] = {}; int32 Bone = 0; bool bGone = false; TArray<FVertexInstanceID> All; };
+	struct FPoint { FVector3d At; FVector3f Normal = FVector3f::ZeroVector; FVertexInstanceID From; double Q[10] = {}, Area = 0.; int32 Part = 0, Bone = 0; bool bGone = false; TArray<FVertexInstanceID> All; };
 	struct FFace { int32 P[3]; FVertexInstanceID Was[3]; FPolygonGroupID Group; int32 Chart = 0; bool bGone = false; };
 	TArray<FPoint> Points;
 	TArray<FFace> Faces;
@@ -100,7 +78,7 @@ int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 	{
 		const FVector3d C = Across(F), N = C.GetSafeNormal();
 		const double Area = C.Length() * .5;
-		for (const int32 P : F.P) Plane(Points[P], N, -(N | Points[P].At), Area);
+		for (const int32 P : F.P) { Plane(Points[P], N, -(N | Points[P].At), Area); Points[P].Area += Area; }
 		for (int32 k = 0; k < 3; ++k) if (Edges[EdgeKey(F.P[k], F.P[(k + 1) % 3])] == 1)
 		{
 			FPoint& A = Points[F.P[k]]; FPoint& B = Points[F.P[(k + 1) % 3]];
@@ -108,6 +86,18 @@ int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 			for (FPoint* P : { &A, &B }) Plane(*P, Side, -(Side | A.At), Along.SizeSquared() * .5);
 		}
 	}
+
+	// Fingers, straps and teeth are parts of their own. None of them may disappear, unless it's tiny.
+	TArray<int32> Same;
+	for (int32 i = 0; i < Points.Num(); ++i) Same.Add(i);
+	const auto PartOf = [&Same](int32 i) { while (Same[i] != i) i = Same[i] = Same[Same[i]]; return i; };
+	for (const FFace& F : Faces) { Same[PartOf(F.P[1])] = PartOf(F.P[0]); Same[PartOf(F.P[2])] = PartOf(F.P[0]); }
+	for (int32 i = 0; i < Points.Num(); ++i) Points[i].Part = PartOf(i);
+	TArray<double> PartArea; PartArea.SetNumZeroed(Points.Num());
+	TArray<int32> PartFaces, Least; PartFaces.SetNumZeroed(Points.Num()); Least.SetNumZeroed(Points.Num());
+	double All = 0.;
+	for (const FFace& F : Faces) { const double A = Across(F).Length() * .5; All += A; PartArea[Points[F.P[0]].Part] += A; ++PartFaces[Points[F.P[0]].Part]; }
+	for (int32 i = 0; i < Points.Num(); ++i) Least[i] = FMath::Min(PartFaces[i], PartArea[i] > All * .01 ? 8 : PartArea[i] > All * .002 ? 4 : 0);
 
 	// Every way to drop a point onto its neighbour, the one that changes the least first
 	TArray<TArray<int32>> FacesOf;
@@ -120,7 +110,8 @@ int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 	const auto Offer = [&](int32 From, int32 To)
 	{
 		const FPoint& A = Points[From]; const FPoint& B = Points[To];
-		Steps.HeapPush({ (Error(A, B, B.At) + 1e-3 * (A.At - B.At).SizeSquared()) * (A.Bone == B.Bone ? 1. : 1.5), From, To, Age[From], Age[To] });
+		// By the root of the surface, or thin things such as arms would go first
+		Steps.HeapPush({ (Error(A, B, B.At) / FMath::Sqrt(FMath::Max(A.Area + B.Area, 1e-6)) + 1e-3 * (A.At - B.At).SizeSquared()) * (A.Bone == B.Bone ? 1. : 1.5), From, To, Age[From], Age[To] });
 	};
 	int32 Left = Faces.Num();
 	// The second time around a triangle may turn over, if nothing else is left to do.
@@ -133,6 +124,9 @@ int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 			FStep S;
 			Steps.HeapPop(S, EAllowShrinking::No);
 			if (Points[S.From].bGone || Points[S.To].bGone || Age[S.From] != S.FromAge || Age[S.To] != S.ToAge) continue;
+			int32 Goes = 0;
+			for (const int32 i : FacesOf[S.From]) { const FFace& F = Faces[i]; Goes += !F.bGone && (F.P[0] == S.To || F.P[1] == S.To || F.P[2] == S.To); }
+			if (PartFaces[Points[S.From].Part] - Goes < Least[Points[S.From].Part]) continue;
 			bool bFlips = false;
 			if (!Try) for (const int32 i : FacesOf[S.From])
 			{
@@ -145,6 +139,7 @@ int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 			}
 			if (bFlips) continue;
 			for (int32 i = 0; i < 10; ++i) Points[S.To].Q[i] += Points[S.From].Q[i];
+			Points[S.To].Area += Points[S.From].Area;
 			Points[S.From].bGone = true;
 			++Age[S.To];
 			for (const int32 i : FacesOf[S.From])
@@ -152,7 +147,7 @@ int32 FPhoneCrowd::Lighten(FMeshDescription& Mesh, int32 Goal)
 				FFace& F = Faces[i];
 				if (F.bGone) continue;
 				for (int32& P : F.P) if (P == S.From) P = S.To;
-				if (F.P[0] == F.P[1] || F.P[1] == F.P[2] || F.P[2] == F.P[0]) { F.bGone = true; --Left; }
+				if (F.P[0] == F.P[1] || F.P[1] == F.P[2] || F.P[2] == F.P[0]) { F.bGone = true; --Left; --PartFaces[Points[S.To].Part]; }
 				else FacesOf[S.To].Add(i);
 			}
 			FacesOf[S.To].RemoveAll([&Faces](int32 i) { return Faces[i].bGone; });

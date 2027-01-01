@@ -392,51 +392,45 @@ namespace PhoneMeshes
 		return true;
 	}
 
-	/** The crowd, see PhoneCrowd.h. What only comes in one version gets a second one here, and Crowd.cpp picks it. */
-	static bool LightenCrowd(UStaticMesh* Mesh, const FString& Pkg)
+	/**
+	 * The board giant, the surf van and the surfer king only have models of 33,000 to 66,000 triangles, however far away they are. The other bosses have one of 5,000.
+	 * Up close they stay as they are, because everybody looks at them there. From about 30 m they get 15,000 and from about 70 m 5,000.
+	 */
+	static bool AddFarBoss(UStaticMesh* Mesh, const FString& Pkg, const FString& Name)
 	{
-		if (Mesh->GetNumSourceModels() != 1 || !Pkg.StartsWith(TEXT("/Game/Art/Crowd/"))) return false;
-		const FString Name = Mesh->GetName(), Bare = Pkg.LeftChop(1);
-		const int32 Stored = int32(Triangles(Mesh)), Known = Stored ? Stored : MAX_int32 / 8;
-		int32 Want = FPhoneCrowd::Wanted(Name, Known), Far = 0;
-		if (!Want && FPhoneCrowd::On())
-		{
-			if (Name.EndsWith(TEXT("_2")) && Known < 1500 && !FPackageName::DoesPackageExist(Bare + TEXT("3")) && FPackageName::DoesPackageExist(Bare + TEXT("0"))) Far = FPhoneCrowd::Far;
-			// The giant, the van and the king come with 60,000 to 90,000 triangles and nothing lighter. The other bosses have 16,000 and 5,000 from a little farther away.
-			else if (Name.EndsWith(TEXT("_0")) && Known > 30000 && !FPackageName::DoesPackageExist(Bare + TEXT("1"))) { Want = FPhoneCrowd::Boss; Far = FPhoneCrowd::FarBoss; }
-		}
-		if (!Want && !Far) return false;
-		FMeshDescription* Shape = Mesh->GetMeshDescription(0);
-		if (!Shape) return false;
-		const int32 Was = Shape->Triangles().Num();
-		int32 Is = Was, IsFar = 0;
+		if (Mesh->GetNumSourceModels() != 2 || !Pkg.StartsWith(TEXT("/Game/Art/Crowd/")) || !Name.EndsWith(TEXT("_0")) || Triangles(Mesh) < 30000) return false;
+		if (FPackageName::DoesPackageExist(Pkg.LeftChop(1) + TEXT("1"))) return false;
+		const FMeshDescription* Near = Mesh->GetMeshDescription(1);
+		if (!Near) { UE_LOG(LogTemp, Warning, TEXT("PhoneMeshes: no second version in %s"), *Name); return false; }
+		FMeshDescription Light = *Near;
+		const int32 Was = Light.Triangles().Num(), Sections = Mesh->GetSectionInfoMap().GetSectionNumber(1);
+		const double Reach = Mesh->GetBounds().SphereRadius;
 		UStaticMesh::FCommitMeshDescriptionParams Quiet;
 		Quiet.bMarkPackageDirty = false;
-		Mesh->GetSourceModel(0).BuildSettings.bRecomputeNormals = false; // the reduced ones bring their own
-		if (Want)
+		Mesh->bAutoComputeLODScreenSize = false;
+		Mesh->GetSourceModel(0).ScreenSize = FPerPlatformFloat(2.f);
+		Mesh->GetSourceModel(1).ScreenSize = FPerPlatformFloat(1.9f);
+		int32 Is[2] = {};
+		for (int32 k = 0; k < 2; ++k)
 		{
-			Is = FPhoneCrowd::Lighten(*Shape, Want);
-			Mesh->CommitMeshDescription(0, Quiet);
-		}
-		if (Far)
-		{
-			FMeshDescription Light = *Mesh->GetMeshDescription(0);
-			IsFar = FPhoneCrowd::Lighten(Light, Far);
-			Mesh->SetNumSourceModels(2);
-			Mesh->GetSourceModel(1).BuildSettings = Mesh->GetSourceModel(0).BuildSettings;
-			Mesh->CreateMeshDescription(1, MoveTemp(Light));
-			Mesh->CommitMeshDescription(1, Quiet);
-			for (int32 i = 0; i < Mesh->GetSectionInfoMap().GetSectionNumber(0); ++i)
+			const int32 Lod = 2 + k;
+			Is[k] = FPhoneCrowd::Lighten(Light, k ? 5000 : 15000);
+			Mesh->SetNumSourceModels(Lod + 1);
+			FStaticMeshSourceModel& To = Mesh->GetSourceModel(Lod);
+			To.BuildSettings = Mesh->GetSourceModel(1).BuildSettings;
+			To.BuildSettings.bRecomputeNormals = false; // it brings its own
+			To.ReductionSettings.PercentTriangles = 1.f;
+			To.ScreenSize = FPerPlatformFloat(float(2.19 * Reach / (k ? 11000. : 4500.))); // phones change 1.6 times sooner
+			FMeshDescription Copy = Light;
+			Mesh->CreateMeshDescription(Lod, MoveTemp(Copy));
+			Mesh->CommitMeshDescription(Lod, Quiet);
+			for (int32 i = 0; i < Sections; ++i)
 			{
-				Mesh->GetSectionInfoMap().Set(1, i, Mesh->GetSectionInfoMap().Get(0, i));
-				Mesh->GetOriginalSectionInfoMap().Set(1, i, Mesh->GetOriginalSectionInfoMap().Get(0, i));
+				Mesh->GetSectionInfoMap().Set(Lod, i, Mesh->GetSectionInfoMap().Get(1, i));
+				Mesh->GetOriginalSectionInfoMap().Set(Lod, i, Mesh->GetOriginalSectionInfoMap().Get(1, i));
 			}
-			Mesh->bAutoComputeLODScreenSize = false;
-			Mesh->GetSourceModel(0).ScreenSize = FPerPlatformFloat(1.f);
-			Mesh->GetSourceModel(1).ScreenSize = FPerPlatformFloat(.35f);
 		}
-		++CountNanite;
-		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: crowd %s, %d triangles, now %d, far %d"), *Name, Was, Is, IsFar);
+		UE_LOG(LogTemp, Display, TEXT("PhoneMeshes: boss %s, %d triangles near, %d and %d far away"), *Name, Was, Is[0], Is[1]);
 		return true;
 	}
 
@@ -513,8 +507,7 @@ namespace PhoneMeshes
 		const FString Name = Mesh->GetName();
 		UBodySetup* Body = Mesh->GetBodySetup();
 		const bool bComplexSolid = Body && Body->GetCollisionTraceFlag() == CTF_UseComplexAsSimple;
-		const bool bCrowd = LightenCrowd(Mesh, Pkg);
-		bool bRenderChanged = bCrowd;
+		bool bRenderChanged = AddFarBoss(Mesh, Pkg, Name);
 
 		const bool bNeedsMeasure = Mesh->IsNaniteEnabled() || (!bComplexSolid && Mesh->GetNumSourceModels() >= 2);
 		const FMeshMetrics Metrics = bNeedsMeasure ? MeasureGeometry(Mesh, Pkg, Name) : FMeshMetrics();
@@ -539,7 +532,7 @@ namespace PhoneMeshes
 			|| Pkg.StartsWith(TEXT("/Game/Art/Props/"), ESearchCase::IgnoreCase);
 		const bool bTinyProp = Pkg.StartsWith(TEXT("/Game/Art/Props/"), ESearchCase::IgnoreCase) && Triangles(Mesh) < NaniteThinFrom;
 		const bool bProtectMultiLod = IsProtectedVisualDetail(Pkg, Name) || bTinyProp || (!bPrebuiltMultiLod && Metrics.bHasLettersOrFaces);
-		if (!bCrowd && !bComplexSolid && Mesh->GetNumSourceModels() >= 2 && Mesh->GetMinLOD().Default < 1 && !bProtectMultiLod && !bTowerPart)
+		if (!bComplexSolid && Mesh->GetNumSourceModels() >= 2 && Mesh->GetMinLOD().Default < 1 && !bProtectMultiLod && !bTowerPart)
 		{
 			const bool bLod1TooCoarse = bProtectMeasuredDetail && !bTowerSkin && Metrics.bValid && DoesLod1LoseSurfaceArea(Mesh, Metrics.TotalArea);
 			if (bLod1TooCoarse)
