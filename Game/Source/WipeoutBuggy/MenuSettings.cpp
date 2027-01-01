@@ -50,6 +50,7 @@ void SMenuScreens::TurnSettings(int32 Tab)
 {
 	Tabs = Tab; RowScroll = 0.f;
 	bDragging = false;
+	FingerSlider = NAME_None;
 	Sliders.Reset(); Arrows.Reset();
 	Spots.ForgetButtons();
 	Spots.Focus(NAME_None);

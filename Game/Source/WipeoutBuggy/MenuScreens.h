@@ -74,7 +74,7 @@ public:
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
-	void MouseUp() { bDragging = bFinger = bFingerMoved = false; }
+	void MouseUp() { bDragging = bFinger = bFingerMoved = false; FingerSlider = NAME_None; }
 	/** A finger, in pixels of the viewport. A tap selects and presses in one go, and what is longer than the page moves along. */
 	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
@@ -168,7 +168,7 @@ private:
 	FMargin Around = FMargin(0.f);
 	bool bFinger = false, bFingerMoved = false;
 	/** What had the ring before the finger came down. Scrolling gives it back. */
-	FName FingerFocus;
+	FName FingerFocus, FingerSlider;
 	/** How far the cards of the map page are pushed to the left. */
 	float MapScroll = 0.f;
 	/** The same for the settings, upwards. */
