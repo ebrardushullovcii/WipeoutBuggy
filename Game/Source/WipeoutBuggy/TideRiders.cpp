@@ -26,18 +26,38 @@ namespace Tide
 		{ "Melon dad", "melon-dad", 95, 72, 7, 2, 0, 0, 0, 0, "Stops before the end and throws melons at the tank. Keep a tower there." },
 		{ "Beachcomber", "beachcomber", 78, 84, 4, 2, 0, 0, 0, 0, "Pockets what the others drop. Beat him and you get more back." },
 		{ "Chain surfer", "chain", 64, 86, 4, 1, 0, Shock, 0, 0, "Hand in hand nobody can push or stop them. Break the chain." },
+		{ "Car hunter", "hunter", 66, 118, 6, 1, 0, Blow, 0, 0, "Leaves the path to get your driver. Ram him first, or lead him past your towers." },
+		{ "Hitchhiker", "hitchhiker", 54, 90, 6, 2, 0, Wind, 0, 0, "Jumps onto a slow car and rides along to the tank. Boost or swerve to throw her off." },
 		{ "Sandcastle", "builder", 70, 0, 1, 0, Stays, Water, Spine, 0, "Nippers come out of it soon. Water washes it away." },
 		{ "Goose egg", "small", 60, 0, 1, 0, Stays, Heat, 0, 0, "Two nippers hatch from it soon." },
-		{ "Surf van", "boss-van", 700, 56, 50, 8, Chief|Large, 0, 0, 0, "Everything hurts more while its doors are open." },
-		{ "Kite captain", "boss-kite-captain", 900, 65, 75, 10, Chief|Flies, Wind, 0, 0, "Flies, and darts ahead. A fan brings him down, and then he's soft." },
-		{ "Shark rider", "boss-shark-rider", 1000, 62, 80, 10, Chief, Shock, Water, 0, "Dives under the path where only spines get her. Save the big hits." },
-		{ "Board giant", "boss", 1500, 44, 90, 15, Chief|Large, Heat, 0, 0, "His shield is in front. Hit him from behind." },
-		{ "Lord Thermidor", "boss-lord-thermidor", 1300, 54, 90, 15, Chief|Armoured|Large, Heat, Cold, 16, "Thick shell. Push him often enough and he lands on his back." },
-		{ "Big Brenda", "boss-big-brenda", 1500, 58, 95, 15, Chief|Large, 0, Wind, 0, "Lays eggs on the way. They hatch if you leave them." },
-		{ "Excess Baggage", "boss-excess-baggage", 1400, 43, 100, 20, Chief|Large, Spine, Blow, 0, "Packs up the nearest tower. Every suitcase that breaks lets a carrier out." },
-		{ "Cuckoo Klaus", "boss-cuckoo-klaus", 1700, 47, 105, 20, Chief|Large, Shock, 0, 6, "On the hour everybody runs. Just before that everything hurts him more." },
-		{ "Planet Gouda", "boss-planet-gouda", 1150, 46, 120, 25, Chief|Large, Heat, 0, 0, "Every hit breaks one thing in her ring, big or small. Then hit her belly." },
-		{ "Surfer king", "boss-surfer-king", 2200, 49, 150, 30, Chief|Large, 0, 0, 4, "His waves put towers out of action, and he brings his court." }
+		{ "Surf van", "boss-van", 700, 56, 50, 8, Chief|Large, 0, 0, 0, "Its charge knocks towers out. Everything hurts more while its doors are open." },
+		{ "Kite captain", "boss-kite-captain", 900, 65, 75, 10, Chief|Flies, Wind, 0, 0, "Swoops far ahead to where his shadow lies. A fan brings him down, and then he's soft." },
+		{ "Shark rider", "boss-shark-rider", 1000, 62, 80, 10, Chief, Shock, Water, 0, "Dives and comes up beside the next tower. Save the big hits for when she's there." },
+		{ "Board giant", "boss", 1500, 44, 90, 15, Chief|Large, Heat, 0, 0, "His shield is in front. Hit him hard while he lifts the board, and he drops it." },
+		{ "Lord Thermidor", "boss-lord-thermidor", 1300, 54, 90, 15, Chief|Armoured|Large, Heat, Cold, 16, "Push him often enough and he lands on his back. Surfers race over his butter, and slip on it." },
+		{ "Big Brenda", "boss-big-brenda", 1500, 58, 95, 15, Chief|Large, 0, Wind, 0, "Lays eggs that hatch if you leave them. Her wings blow traps off the path." },
+		{ "Excess Baggage", "boss-excess-baggage", 1400, 43, 100, 20, Chief|Large, Spine, Blow, 0, "Packs a tower into a suitcase. Drive there and it's free again." },
+		{ "Cuckoo Klaus", "boss-cuckoo-klaus", 1700, 47, 105, 20, Chief|Large, Shock, 0, 6, "On the hour everybody runs. Hit him hard just before, and his clock backfires." },
+		{ "Planet Gouda", "boss-planet-gouda", 1150, 46, 120, 25, Chief|Large, Heat, 0, 0, "Every hit breaks one thing in her ring. She eats surfers to mend it, unless you stop her." },
+		{ "Surfer king", "boss-surfer-king", 2200, 49, 150, 30, Chief|Large, 0, 0, 4, "His wave rolls ahead of him and puts towers out of action. Hit him hard while he plunges." }
+	};
+
+	const Stunt Stunts[Moves] = {
+		{ "", "", 0, 0 },
+		{ "Doors open", "Now everything hurts him more", .8f, 0 },
+		{ "Charge", "Hit it hard, or its ram hits your towers", 1.9f, 125 },
+		{ "Swoop", "A fan brings him down", 1.8f, 90 },
+		{ "Dive", "She comes up at the next tower", 2.5f, 120 },
+		{ "Smash", "Hit him hard, and he drops the board", 2.2f, 165 },
+		{ "Snip", "Hit him hard before the claw closes", 1.7f, 130 },
+		{ "Butter", "Push them while they slip", 1.3f, 70 },
+		{ "Wings", "Hit her hard, or she blows your traps away", 1.9f, 250 },
+		{ "Packing", "Drive there to free the tower", 1.9f, 60 },
+		{ "On the hour", "Hit him hard now, and his clock backfires", 3.f, 0 },
+		{ "Midnight", "Hit him hard now, and his clock backfires", 3.f, 210 },
+		{ "Belly flop", "Hit her hard before she jumps", 1.8f, 140 },
+		{ "Big breath", "Hit her hard, or she eats her way to a new ring", 2.8f, 230 },
+		{ "Big wave", "Hit him hard while he plunges", 2.4f, 120 }
 	};
 
 	// Whatever is different about a new arrival.
@@ -65,14 +85,16 @@ namespace Tide
 		for (Unit& U : Pack)
 		{
 			U.Spur = 1; U.Linked = false;
-			if (U.Type != Leader) for (const Unit* L : Loud) if (Distance(L->Pos,U.Pos) < 146) { U.Spur = 1.33f; break; }
+			for (const Thing& X : Things) if (X.What == Item::Butter && X.Way == U.Way && !U.Boss() && !U.Aloft() && std::fabs(X.Along-U.Along) < X.Size) U.Spur = 1.45f;
+			if (U.Type != Leader) for (const Unit* L : Loud) if (Distance(L->Pos,U.Pos) < 146) { U.Spur = std::max(U.Spur,1.33f); break; }
 			if (U.Type == Chain) for (const Unit* C : Chains) if (C != &U && C->Way == U.Way && std::fabs(C->Along-U.Along) < 75) { U.Linked = true; break; }
 		}
 	}
 
 	float Match::Walk(const Unit& U) const
 	{
-		if (U.Down > 0 || U.Is(Stays)) return 0;
+		if (U.Down > 0 || U.Is(Stays) || U.Rides > 0) return 0;
+		if (U.Stray.X*U.Stray.X + U.Stray.Y*U.Stray.Y > 400) return 0;
 		float Pace = Visitors[U.Type].Pace * U.Own * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
 		Pace *= Rule().Pace * (Owns(Gift::Sandcastle) ? .985f : 1.f);
 		return Rushed > 0 ? Pace*1.6f : Pace;
@@ -86,21 +108,154 @@ namespace Tide
 		if (Curtain > 0 && !U.Linked) return U.Boss() ? Pace*.4f : -Pace*.9f;
 		if (U.Type == Melon && U.Throws > 0 && U.Throws < 5) return 0;
 		if (U.Type == Van && U.Soft > 0) return 0;
+		// Nobody walks on while they wind up, or while they lie there afterwards.
+		if (U.Wind > 0 && U.Plan != Strike && U.Plan != Midnight) return Pace*.12f;
 		if (U.Held > 0 && U.Under <= 0) return Pace * (1 - U.Mood());
 		return U.Slow > 0 ? Pace * (1 - U.SlowBy * U.Mood()) : Pace;
 	}
 
-	void Match::Daze(const Unit& By, float Radius, float Seconds, int Count)
+	void Match::Daze(const Unit& By, float Radius, float Seconds, int Count) { Daze(By.Pos,By.Type,Radius,Seconds,Count); }
+	void Match::Daze(Point At, int By, float Radius, float Seconds, int Count)
 	{
 		// Decoys get it first and don't mind at all.
-		for (const auto& T : Towers) if (T.Has(Decoy) && Distance(T.Pos,By.Pos) < T.Reach()) { EffectAt(Cue::Doze,By.Pos,T.Pos,By.Type,.5f); return; }
+		for (const auto& T : Towers) if (T.Has(Decoy) && Distance(T.Pos,At) < T.Reach()) { EffectAt(Cue::Doze,At,T.Pos,By,.5f); return; }
 		std::vector<Structure*> Found;
-		for (auto& T : Towers) if (T.Asleep <= 0 && !T.Steady && Distance(T.Pos,By.Pos) < Radius) Found.push_back(&T);
-		std::sort(Found.begin(), Found.end(), [&By](const Structure* L, const Structure* R) { return Distance(L->Pos,By.Pos) < Distance(R->Pos,By.Pos); });
+		for (auto& T : Towers) if (T.Asleep <= 0 && !T.Steady && Distance(T.Pos,At) < Radius) Found.push_back(&T);
+		std::sort(Found.begin(), Found.end(), [At](const Structure* L, const Structure* R) { return Distance(L->Pos,At) < Distance(R->Pos,At); });
 		for (int I = 0; I < std::min(Count,int(Found.size())); ++I)
 		{
 			Found[I]->Asleep = Seconds;
-			EffectAt(Cue::Doze,By.Pos,Found[I]->Pos,By.Type,.6f);
+			EffectAt(Cue::Doze,At,Found[I]->Pos,By,.6f);
+		}
+	}
+
+	// ---------------------------------------------------------------- what bosses do
+
+	float Match::Closest(int Way, Point P) const
+	{
+		const Trail& R = Roads[size_t(Way)];
+		float Best = 0, Near2 = 1e9f;
+		for (float S = 0; S <= R.Length; S += 12) if (const float D = Distance(R.At(S),P); D < Near2) { Near2 = D; Best = S; }
+		return Best;
+	}
+
+	/** Begins to wind up. Everybody sees what comes and where, and there is time to do something about it. */
+	void Match::Brace(Unit& U, int What, Point Mark, float MarkAlong)
+	{
+		const Stunt& S = Stunts[What];
+		U.Plan = What; U.Wind = U.WindFull = S.Seconds; U.Mark = Mark; U.MarkAlong = MarkAlong; U.MarkWide = S.Wide;
+		// Usual fire alone isn't enough. An ability, the Backwash, a merged tower's trick or the car is.
+		U.Grit = U.GritFull = What == Doors || What == Dive ? 1e9f : U.Max * .085f;
+		if (What == Dive) { U.Under = S.Seconds; U.Held = 0; }
+		if (What == Strike || What == Midnight) U.Soft = S.Seconds;
+		EffectAt(Cue::Warn,U.Pos,Mark,U.Type,S.Seconds,S.Wide);
+	}
+
+	/** Somebody hit hard enough. The move is off, and for a moment the boss takes everything. */
+	void Match::Break(Unit& U, bool bLoud)
+	{
+		const int Was = U.Plan;
+		U.Plan = NoMove; U.Wind = 0; U.Trick = std::max(U.Trick,5.f);
+		if (!bLoud) return;
+		U.Soft = 2.6f; U.Held = std::max(U.Held,1.8f);
+		if (Was == Strike || Was == Midnight) { U.Soft = 4; U.Held = 3; U.Throws = 0; U.Health = std::max(1.f,U.Health - U.Max*.05f); }
+		if (Was == Inhale) U.Ring = 0;
+		EffectAt(Cue::Broke,U.Pos,U.Pos,U.Type,1.1f,float(Was));
+	}
+
+	/** And this is what happens if nobody did. */
+	void Match::Land(Unit& U)
+	{
+		const Trail& R = Roads[size_t(U.Way)];
+		const int What = U.Plan;
+		const auto Call = [&](int Type, int Count, float Gap = 55) { for (int I = 0; I < Count; ++I) Coming.push_back({ Type, U.Along - 30 - float(I)*Gap, U.Way }); };
+		U.Plan = NoMove; U.Wind = 0; ++U.Did;
+		EffectAt(Cue::Land,U.Pos,U.Mark,U.Type,.6f,U.MarkWide);
+		switch (What)
+		{
+		case Doors: U.Soft = 1.8f; Call(Kid,3); break;
+		case Barge: U.Along = std::min(R.Length-60,std::max(U.Along,U.MarkAlong)); Daze(U.Mark,U.Type,U.MarkWide,3,2); break;
+		case Swoop: if (U.Low <= 0) { U.Held = U.Slow = 0; U.Along = std::max(U.Along,U.MarkAlong); } break;
+		case Dive: U.Along = std::max(U.Along,U.MarkAlong); U.Under = 0; U.Soft = 1.2f; Daze(U.Mark,U.Type,U.MarkWide,3.5f,1); break;
+		case Smash: Daze(U.Mark,U.Type,U.MarkWide,3.2f,3); break;
+		case Snip: Daze(U.Mark,U.Type,U.MarkWide,2.6f,2); break;
+		case Pour: { Thing X; X.What = Item::Butter; X.Way = U.Way; X.Along = U.MarkAlong; X.Pos = U.Mark; X.Life = X.Total = 11; X.Size = U.MarkWide; X.Uses = 100000; X.Id = ++Ids; Things.push_back(X); break; }
+		case Flap:
+			for (Thing& X : Things) if (X.What != Item::Butter && X.What != Item::Swell && X.Pace == 0 && Distance(X.Pos,U.Pos) < U.MarkWide) X.Life = 0;
+			for (Unit* F : Near(U.Pos,U.MarkWide)) if (F != &U && !F->Is(Stays)) { F->Slow = 0; if (!F->Boss()) F->Held = 0; }
+			break;
+		case Packing:
+		{
+			Structure* Best = nullptr;
+			for (auto& T : Towers) if (T.Star < 0 && !T.bPacked && (!Best || Distance(T.Pos,U.Mark) < Distance(Best->Pos,U.Mark))) Best = &T;
+			if (!Best || Distance(Best->Pos,U.Mark) > 30) break; // sold in the meantime
+			if (Best->Has(Decoy)) { EffectAt(Cue::Doze,U.Pos,Best->Pos,U.Type,.5f); break; }
+			Best->Asleep = 9; Best->bPacked = true;
+			break;
+		}
+		case Midnight: Daze(U,U.MarkWide,3,4); Call(Kid,8,24); Rushed = 2.6f; break;
+		case Strike: Rushed = 2.6f; break;
+		case Hop: U.Along = std::max(U.Along,U.MarkAlong); Daze(U.Mark,U.Type,U.MarkWide,3,3); break;
+		case Inhale:
+		{
+			int N = 0;
+			for (Unit* F : Near(U.Pos,U.MarkWide)) if (N < 3 && !F->Boss() && !F->Is(Large) && !F->Is(Stays)) { ++N; F->Health = 0; F->Lost = 1; F->Purse = 0; }
+			U.Ring = std::min(24 + Wave/2, std::max(0,U.Ring) + 6 + N*6);
+			break;
+		}
+		case Plunge:
+		{
+			Thing X; X.What = Item::Swell; X.Way = U.Way; X.Along = U.Along + 60; X.Pos = R.At(X.Along); X.Life = X.Total = 2.1f; X.Size = U.MarkWide; X.Uses = 100000; X.Id = ++Ids;
+			Things.push_back(X);
+			Call(U.Health < U.Max*.34f ? Surfer : Kid,4,34);
+			break;
+		}
+		default: break;
+		}
+	}
+
+	/** Car hunters and hitchhikers only have eyes for the driver. */
+	void Match::Hunt(Unit& U, float Dt)
+	{
+		const int H = Hired();
+		Structure* T = H >= 0 ? &Towers[size_t(H)] : nullptr;
+		const float Off = std::sqrt(U.Stray.X*U.Stray.X + U.Stray.Y*U.Stray.Y);
+		const auto Home = [&](float Step) { U.Stray = Off <= Step ? Point{ 0,0 } : U.Stray*((Off-Step)/Off); };
+		const float Step = Visitors[U.Type].Pace * Grades[Level].Pace * (U.Slow > 0 ? 1-U.SlowBy : 1.f) * Dt;
+		if (U.Held > 0) return;
+		if (U.Type == Hunter)
+		{
+			if (!T || Distance(T->Pos,U.Pos) > 330 || U.Stuck > 7.5f || U.Throws >= 2) { Home(Step*1.2f); return; }
+			const Point Way = T->Pos - U.Pos;
+			const float D = std::max(1.f,Distance(T->Pos,U.Pos));
+			if (D > DriveWide*.8f) { const Point To = U.Pos + Way*(Step*1.25f/D); if (Inland(Map,To) > 10) U.Stray = U.Stray + Way*(Step*1.25f/D); return; }
+			if (T->Asleep > 0 || std::abs(T->Pace) > 200) return; // at speed the car wins
+			// He kicks the door, and the driver needs a moment.
+			++U.Throws; T->Asleep = 1.6f; T->Pace *= -.3f; T->Gas = 0;
+			U.Held = 1.4f;
+			EffectAt(Cue::Board,U.Pos,T->Pos,U.Type,.6f);
+			return;
+		}
+		// The hitchhiker: waits for a slow car to come by, and gets off close to the tank.
+		if (!T || U.Rides < 0) { U.Rides = std::min(0.f,U.Rides+Dt); return; }
+		const float Tank = Distance(T->Pos,Roads[size_t(U.Way)].Nodes.back());
+		if (U.Rides > 0)
+		{
+			U.Rides += Dt;
+			U.Shakes += (T->bBoost && std::abs(T->Pace) > 300 ? 1.f : 0.f)*Dt + (std::abs(T->Turn) > .7f && std::abs(T->Pace) > 180 ? 1.2f : 0.f)*Dt - .15f*Dt;
+			const bool bThrown = U.Shakes > .9f, bOff = Tank < 210 || U.Rides > 7.f;
+			if (!bThrown && !bOff) { U.Shakes = std::max(0.f,U.Shakes); return; }
+			U.Rides = -8; U.Shakes = 0; T->Riding = std::max(0,T->Riding-1);
+			const float Here = Closest(U.Way,T->Pos);
+			U.Along = U.Far = std::clamp(bThrown ? Here : std::max(Here,U.Along),Shoreline,Roads[size_t(U.Way)].Length-90);
+			EffectAt(Cue::Board,T->Pos,Roads[size_t(U.Way)].At(U.Along),U.Type,.6f,bThrown ? 2.f : 1.f);
+			if (bThrown) { Hurt(T,U,Blow,U.Max*.6f,true); U.Held = 1.5f; for (Unit* F : Near(Roads[size_t(U.Way)].At(U.Along),80)) if (F != &U) Hurt(T,*F,Blow,U.Max*.35f); }
+			return;
+		}
+		if (T->Riding < 3 && std::abs(T->Pace) < 240 && Tank > 320 && Distance(T->Pos,U.Pos) < DriveWide+34)
+		{
+			U.Rides = .01f; U.Shakes = 0; U.Hit = .8f; ++T->Riding;
+			EffectAt(Cue::Board,U.Pos,T->Pos,U.Type,.6f);
 		}
 	}
 
@@ -150,7 +305,7 @@ namespace Tide
 				}
 			return;
 		}
-		if (U.Health > 0 && U.Under <= 0) Trick(U,Dt);
+		if (U.Health > 0 && (U.Under <= 0 || U.Plan == Dive)) Trick(U,Dt);
 	}
 
 	void Match::Trick(Unit& U, float Dt)
@@ -166,7 +321,7 @@ namespace Tide
 			{
 			case Van: Call(Surfer,4); break;
 			case Captain: Call(Kite,3); break;
-			case Shark: Call(Roller,2); U.Under = 2.6f; break;
+			case Shark: Call(Roller,2); break;
 			case Giant: Call(Heavy,2); break;
 			case Thermidor: Call(Pans,2); break;
 			case Brenda: Call(Egg,3,45); break;
@@ -178,6 +333,15 @@ namespace Tide
 			}
 		}
 		if (U.Type == Melon && U.Throws == 0 && Roads[U.Way].Length - U.Along < 330) { U.Throws = 1; U.Trick = 2.5f; }
+		if (U.Type == Hunter || U.Type == Hitcher) { Hunt(U,Dt); return; }
+		if (U.Plan)
+		{
+			if (U.Held > 0 && !U.Aloft() && U.Plan != Dive) U.Wind -= Dt*.5f; // held, it takes longer
+			else U.Wind -= Dt;
+			if (U.Type == Captain && U.Low > 0) Break(U);
+			else if (U.Wind <= 0) Land(U);
+			return;
+		}
 		if ((U.Trick -= Dt) > 0) return;
 		U.Trick = 6;
 		switch (U.Type)
@@ -197,20 +361,67 @@ namespace Tide
 			EffectAt(Cue::Shot,U.Pos,Roads[U.Way].Nodes.back(),Ramp,.6f);
 			EffectAt(Cue::Leak,Roads[U.Way].Nodes.back(),Roads[U.Way].Nodes.back(),U.Type,.6f);
 			break;
-		case Van: U.Soft = 1.6f; Call(Kid,3); Horn(); break;
-		case Captain: if (U.Low <= 0) { U.Held = U.Slow = 0; U.Along += 110; } Horn(); break;
-		case Shark: U.Trick = 7.5f; U.Under = 2.4f; U.Held = 0; Horn(); break;
-		case Giant: U.Trick = 7; Daze(U,170,2.5f,2); Horn(); break;
-		case Thermidor: Daze(U,170,2.2f,1); break;
-		case Brenda: Coming.push_back({ Egg, U.Along-40, U.Way }); break;
-		case Baggage: U.Trick = 7; Daze(U,260,5,1); break;
-		case Klaus:
-			// Winding up first, then he strikes.
-			if (U.Throws == 0) { U.Throws = 1; U.Soft = 3; U.Trick = 3; }
-			else { U.Throws = 0; U.Trick = 8; Rushed = 2.6f; Horn(); }
+		default: if (U.Boss()) Scheme(U); break;
+		}
+	}
+
+	/** Which of their moves comes next, and where it lands. */
+	void Match::Scheme(Unit& U)
+	{
+		const Trail& R = Roads[size_t(U.Way)];
+		const float Left = R.Length - U.Along, Pause = 1/std::max(.2f,Tune.Boldness);
+		const auto Ahead = [&](float Far) { return std::min(R.Length-70,U.Along+Far); };
+		const auto Tower = [&](float Within, bool bFront) -> const Structure*
+		{
+			const Structure* Best = nullptr; float Top = Within;
+			for (const auto& T : Towers)
+			{
+				if (T.Star >= 0 || T.bPacked || T.Asleep > 0) continue;
+				if (bFront && Closest(U.Way,T.Pos) < U.Along) continue;
+				if (const float D = Distance(T.Pos,U.Pos); D < Top) { Top = D; Best = &T; }
+			}
+			return Best;
+		};
+		switch (U.Type)
+		{
+		case Van:
+			U.Trick = 6.5f*Pause;
+			if (const Structure* T = U.Did%2 ? Tower(270,true) : nullptr; T && Left > 200) Brace(U,Barge,T->Pos,std::min(Ahead(130),Closest(U.Way,T->Pos)));
+			else Brace(U,Doors,U.Pos);
 			break;
-		case Gouda: U.Trick = 9; if (U.Ring <= 0) { U.Ring = 24 + Wave/2; Horn(); } break;
-		case King: Daze(U,290,2,4); Horn(); break;
+		case Captain: U.Trick = 8*Pause; if (U.Low <= 0 && Left > 260) Brace(U,Swoop,R.At(Ahead(160)),Ahead(160)); break;
+		case Shark:
+		{
+			U.Trick = 9*Pause;
+			const Structure* T = Tower(330,true);
+			const float To = T ? std::min(Ahead(250),std::max(U.Along+60,Closest(U.Way,T->Pos))) : Ahead(120);
+			if (Left > 180) Brace(U,Dive,R.At(To),To);
+			break;
+		}
+		case Giant: U.Trick = 8*Pause; if (Tower(260,false)) Brace(U,Smash,R.At(Ahead(70))); else U.Trick = 1.5f; break;
+		case Thermidor:
+			U.Trick = 6.5f*Pause;
+			if (const Structure* T = U.Did%2 ? nullptr : Tower(210,false)) Brace(U,Snip,T->Pos);
+			else if (Left > 260) Brace(U,Pour,R.At(Ahead(110)),Ahead(110));
+			break;
+		case Brenda:
+		{
+			U.Trick = 6*Pause;
+			int Lying = 0;
+			for (const Thing& X : Things) Lying += X.Pace == 0 && X.What != Item::Butter && X.What != Item::Swell && Distance(X.Pos,U.Pos) < Stunts[Flap].Wide;
+			if (U.Did%3 == 2 && Lying) Brace(U,Flap,U.Pos);
+			else { ++U.Did; Coming.push_back({ Egg, U.Along-40, U.Way }); }
+			break;
+		}
+		case Baggage: U.Trick = 9*Pause; if (const Structure* T = Tower(280,false)) Brace(U,Packing,T->Pos); else U.Trick = 1.5f; break;
+		case Klaus: U.Trick = 11*Pause; Brace(U,U.Did%3 == 2 ? Midnight : Strike,U.Pos); break;
+		case Gouda:
+			U.Trick = 8.5f*Pause;
+			if (U.Did%2 == 0 && Left > 260) Brace(U,Hop,R.At(Ahead(130)),Ahead(130));
+			else if (U.Ring < 12) Brace(U,Inhale,U.Pos);
+			else ++U.Did;
+			break;
+		case King: U.Trick = (U.Health < U.Max*.34f ? 6.5f : 8.5f)*Pause; if (Left > 220) Brace(U,Plunge,R.At(Ahead(160)),Ahead(160)); break;
 		default: break;
 		}
 	}

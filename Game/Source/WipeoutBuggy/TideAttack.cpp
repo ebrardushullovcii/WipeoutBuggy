@@ -115,7 +115,7 @@ namespace Tide
 	// Every hit goes through here, so weaknesses, armour and shields count for everything alike.
 	void Match::Hurt(Structure* T, Unit& U, int What, float Power, bool Quiet)
 	{
-		if (U.Health <= 0 || U.Down > 0) return;
+		if (U.Health <= 0 || U.Down > 0 || U.Rides > 0) return;
 		const Visitor& V = Visitors[U.Type];
 		if (V.Weak & What) Power *= 1.6f;
 		if (V.Tough & What) Power *= .35f;
@@ -133,12 +133,13 @@ namespace Tide
 		if (U.Iced > 0 && U.Held > 0) Power *= 2;
 		if (U.Soft > 0) Power *= 1.6f;
 		if (!(What & (Spine | Heat)) && !Quiet && U.Armour > 0) Power = std::max(Power*.2f, Power - U.Armour);
-		if (U.Type == Giant && T)
+		if (U.Type == Giant && T && U.Soft <= 0)
 		{
 			// A shield in front: only towers he has already passed hit him properly.
 			const Point Ahead = Roads[U.Way].At(U.Along+8) - Roads[U.Way].At(U.Along-8), Way = T->Pos - U.Pos;
 			if (Ahead.X*Way.X + Ahead.Y*Way.Y > 0) Power *= .4f;
 		}
+		const float Meant = Power;
 		if (U.Type == Gouda && U.Ring > 0) { if (!Quiet) --U.Ring; Power *= .12f; }
 		if (U.Floats) Power *= Tune.Through;
 		if (U.Type == Balloon) Power = std::min(Power, U.Max/8);
@@ -146,6 +147,7 @@ namespace Tide
 		U.Health -= Power;
 		if (!Quiet) U.Flash = .13f;
 		if (T) T->Dealt += Took;
+		if (U.Plan && U.Health > 0 && (U.Grit -= Meant*Grip) <= 0) Break(U);
 		if (U.Health > 0) return;
 		if (T)
 		{
@@ -183,6 +185,7 @@ namespace Tide
 		if (U.Type == Roller) Far *= 1.8f;
 		Far /= 1 + U.Tired;
 		U.Tired += Far / 260;
+		for (const Thing& X : Things) if (X.What == Item::Butter && X.Way == U.Way && std::fabs(X.Along-U.Along) < X.Size) { Far *= 2; break; }
 		U.Along = std::max(0.f, U.Along - Far);
 	}
 	void Match::Chill(Unit& U, float Seconds, float By)
@@ -266,6 +269,7 @@ namespace Tide
 		const float Rest = Owns(Gift::Hourglass) ? Dt*1.12f : Dt;
 		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Rest); T.Again = std::max(0.f, T.Again-Rest); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
 		if ((T.Asleep -= Owns(Gift::Stopwatch) ? Dt*1.5f : Dt) > 0) return;
+		T.bPacked = false;
 		const bool bBeat = int(Time*2) != int((Time-Dt)*2);
 		for (Arm* W : Arms(T))
 		{
@@ -651,6 +655,16 @@ namespace Tide
 		X.Life -= Dt;
 		if (X.Pace > 0) { X.Along -= X.Pace*Dt; if (X.Along <= 0) { X.Life = 0; return; } X.Pos = Roads[X.Way].At(X.Along); }
 		Structure* T = Owner(X.Owner);
+		if (X.What == Item::Butter) return; // Live knows who slips on it
+		if (X.What == Item::Swell)
+		{
+			// The king's wave rolls ahead of him and breaks over whatever stands beside the road.
+			X.Along += 230*Dt;
+			if (X.Along >= Roads[X.Way].Length-40) { X.Life = 0; return; }
+			X.Pos = Roads[X.Way].At(X.Along);
+			if ((X.Beat -= Dt) <= 0) { X.Beat = .45f; Daze(X.Pos,King,X.Size,2.6f,1); }
+			return;
+		}
 		if (!T) { X.Life = 0; return; }
 		if (X.What == Item::Cloud)
 		{
@@ -665,7 +679,7 @@ namespace Tide
 		for (Unit& U : Pack)
 		{
 			if (X.Uses <= 0) break;
-			if (U.Way != X.Way || U.Struck == X.Id || std::fabs(U.Along-X.Along) > Wide || U.Health <= 0 || U.Down > 0 || U.Side > 0 || !U.Ashore) continue;
+			if (U.Way != X.Way || U.Struck == X.Id || std::fabs(U.Along-X.Along) > Wide || U.Health <= 0 || U.Down > 0 || U.Side > 0 || !U.Ashore || U.Rides > 0 || std::abs(U.Stray.X)+std::abs(U.Stray.Y) > 30) continue;
 			if (U.Under > 0 && !bSpiny) continue;
 			if (U.Aloft() && X.What != Item::Tornado && X.What != Item::Wave) continue;
 			U.Struck = X.Id; --X.Uses;

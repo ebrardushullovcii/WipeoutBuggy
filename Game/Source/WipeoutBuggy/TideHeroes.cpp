@@ -183,7 +183,7 @@ namespace Tide
 		{
 			const bool bFast = T.bBoost && T.Fuel > 0;
 			if (bFast) T.Fuel = std::max(0.f,T.Fuel - Dt/2.4f);
-			const float Top = bFast ? WheelBoost : WheelFast, Gas = bFast ? 1.f : T.Gas;
+			const float Top = (bFast ? WheelBoost : WheelFast)*(1-.16f*float(T.Riding)), Gas = bFast ? 1.f : T.Gas;
 			if (Gas > .05f) T.Pace += std::clamp(Top*Gas-T.Pace,-240*Dt,(T.Pace < 0 ? 1100 : bFast ? 700 : 340)*Dt);
 			else if (Gas < -.05f) T.Pace = std::max(T.Pace + 850*Gas*Dt,-150.f);
 			else T.Pace -= std::clamp(T.Pace,-190*Dt,190*Dt);
@@ -239,13 +239,18 @@ namespace Tide
 		}
 		T.Under = 0;
 		if (std::abs(T.Pace) < 60) for (const auto& Q : Islands[Map].Squares) if (Distance(T.Pos,Q.At) < 45) T.Under = 1u << Q.Kind;
-		if (State != Phase::Running || std::abs(T.Pace) < 120) return;
+		if (State != Phase::Running) return;
+		// A suitcase with a tower in it opens as soon as the driver gets there.
+		for (auto& F : Towers) if (F.bPacked && Distance(F.Pos,T.Pos) < DriveWide+52) { F.bPacked = false; F.Asleep = 0; EffectAt(Cue::Freed,F.Pos,F.Pos,F.Type,.8f); }
+		if (std::abs(T.Pace) < 120) return;
 		const float Fast = std::abs(T.Pace)/DriveFast;
 		for (Unit& U : Pack)
 		{
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
+			Grip = 5;
 			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
+			Grip = 1;
 			U.Floats = false; // and the swim ring flies off
 			Push(U,34*Fast);
 			EffectAt(Cue::Ram,T.Pos,U.Pos,U.Type,.25f,Fast);

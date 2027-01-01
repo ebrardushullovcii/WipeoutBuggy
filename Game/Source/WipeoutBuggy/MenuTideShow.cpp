@@ -92,7 +92,30 @@ void AMenuTest::FillTideShow()
 		{ TEXT("ready2"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true },
 		{ TEXT("film"), .6f, Roll, Yes, false }
 	};
-	if (Part == 1) Stops.Append({
+	if (Part == 4)
+	{
+		// The line-up: every tower new, then in the middle of each path, at both ends, and every merged one, all from the usual camera. One picture each.
+		const auto Row = [Board](int A, int B, bool bMerged) { return TFunction<void()>([Board, A, B, bMerged]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			Tide::Match& G = D->Game;
+			G.Towers.clear(); G.Effects.clear();
+			for (int K = 0; K < (bMerged ? Tide::Merges : Tide::Kinds); ++K)
+			{
+				Tide::Structure S;
+				S.Id = 9000 + A * 1000 + B * 100 + K + (bMerged ? 50 : 0); S.Type = bMerged ? Tide::Recipes[K].A : K; S.A = A; S.B = B;
+				S.Pos = { 250.f + K % 5 * 240.f, 300.f + K / 5 * 215.f }; S.Wait = 99;
+				if (bMerged) { S.Merge = K; S.Mate.Type = Tide::Recipes[K].B; S.Mate.A = A; S.Mate.B = B; S.Mate.Wait = 99; S.Special = 99; }
+				G.Towers.push_back(S);
+			}
+			D->Selected = D->Tool = -1; D->Card = -1;
+		}); };
+		Stops.SetNum(6);
+		const struct { const TCHAR* Name; int A, B; bool bMerged; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged6"), 6, 2, true } };
+		for (const auto& X : Shows) { Stops.Add({ TEXT("put"), 1.f, Row(X.A, X.B, X.bMerged), Yes, false }); Stops.Add({ TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true }); Stops.Add({ X.Name, 1.5f, nullptr, Yes }); }
+	}
+	else if (Part == 1) Stops.Append({
 		{ TEXT("send"), 2.5f, [this] { Press(EKeys::SpaceBar); }, Yes, false },
 		{ TEXT("pickone"), .7f, Click(1592, 782 - 392), Yes, false },
 		{ TEXT("placeone"), .9f, Click(688, 654), Yes, false },
