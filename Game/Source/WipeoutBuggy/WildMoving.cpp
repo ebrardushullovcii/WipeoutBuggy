@@ -53,7 +53,8 @@ namespace WildMovingLocal
 				const FVector Moved = It->GetState().Velocity * World.GetDeltaSeconds();
 				if (Moved.SizeSquared() < 1.0 || FVector::DistSquared(It->GetActorLocation(), Eye) > FMath::Square(12000.0)) continue;
 				const FBox Box = It->CalculateComponentsBoundingBoxInLocalSpace(true);
-				if (Box.IsValid && Box.GetExtent().GetMax() < 600.0) Out.Add({ It->GetActorTransform().TransformPosition(Box.GetCenter()) - Moved, Moved, Box.GetExtent(), It->GetActorQuat() });
+				const FVector RivalHalf = Box.GetExtent() * It->GetActorScale3D().GetAbs();
+				if (Box.IsValid && RivalHalf.GetMax() < 600.0) Out.Add({ It->GetActorTransform().TransformPosition(Box.GetCenter()) - Moved, Moved, RivalHalf, It->GetActorQuat() });
 			}
 		}
 	};
@@ -105,6 +106,7 @@ void FWildMoving::Add(const FBox& Box, const FTransform& WasTf, const FTransform
 		LastIsScaledBox += IsScaled;
 		FPropRec& Prev = Props.Last();
 		Prev.Base.Was = WasOrg + WasTurn.RotateVector(LastWasScaledBox.GetCenter());
+		Prev.Base.Moved = (IsOrg + Prev.IsTurn.RotateVector(LastIsScaledBox.GetCenter())) - Prev.Base.Was;
 		Prev.Base.Half = LastWasScaledBox.GetExtent() * 1.08 + FVector(8);
 		Prev.IsHalf = LastIsScaledBox.GetExtent() * 1.08 + FVector(8);
 		return;
