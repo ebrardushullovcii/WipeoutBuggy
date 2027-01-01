@@ -8,7 +8,7 @@ A Road Trip is won after 20 minutes and six bosses. After that it goes on for as
 
 Every minute has a theme, such as Fruit day or Rush hour. It says who comes and which events happen. [trip_minutes.csv](../data/trip_minutes.csv) has them all:
 
-- `Land` is the land a theme belongs to. Every land has three of its own, and most minutes of a leg come from there. Empty means anywhere.
+- `Land` is the land a theme belongs to. Every land has three of its own, and most minutes of a leg come from there. `Any` fits everywhere.
 - `From` and `To` are the minutes a theme fits into, for a trip of 20 minutes. A longer or shorter trip stretches them.
 - `Mix` is who comes, with a weight. `Crowd` and `Rate` are how many, against the usual.
 - `Events` are names and the second of the minute they start in.

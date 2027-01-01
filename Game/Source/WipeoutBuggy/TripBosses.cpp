@@ -310,6 +310,8 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		if (TripSettings::KingCourt > 0.f && B.Court <= 0.f)
 		{
 			B.Middle = (Here + S.Flat()) * .5f; B.Court = TripSettings::KingCourt * 100.f;
+			// A fair start: nobody meets him with a wreck.
+			Trip.HealCar(FMath::Max(Trip.MaxHealth * .8f - Trip.Health, 0.f));
 			Later.Add([T, Middle = B.Middle, Wide = B.Court]
 			{
 				// Whoever is inside makes room, and becomes one of the fans around it.

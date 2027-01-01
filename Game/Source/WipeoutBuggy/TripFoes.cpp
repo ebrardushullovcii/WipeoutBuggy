@@ -98,7 +98,8 @@ bool FTripFoes::Touches(ARoadTrip& Trip, const FSurfer& S, float Metres) const
 float FTripFoes::Spare(const ARoadTrip& Trip, float Damage)
 {
 	const double Clock = Trip.Surfers->Clock();
-	const float Full = .32f * FMath::Pow(1.15f, Late(Trip));
+	// The king's fight is three times as long as the others.
+	const float Full = (KingsCourt() ? .2f : .3f) * FMath::Pow(1.15f, Late(Trip));
 	Leeway = FMath::Min(Full, Leeway + float(Clock - LeewayAt) * Full / 14.f);
 	LeewayAt = Clock;
 	Damage = FMath::Min(Damage, FMath::Max(Leeway, .02f) * Trip.MaxHealth);

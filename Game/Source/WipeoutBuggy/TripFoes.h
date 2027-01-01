@@ -116,7 +116,7 @@ struct FTripMinute
 {
 	FName Name;
 	FString Title;
-	/** Only there. Empty means anywhere. */
+	/** Only there. Any means anywhere. */
 	FName Land;
 	int32 From = 0, To = 0;
 	TArray<TPair<FName, float>> Mix, Events;
