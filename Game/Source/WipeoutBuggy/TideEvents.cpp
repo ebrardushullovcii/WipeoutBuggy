@@ -21,7 +21,7 @@ namespace Tide
 		{ Happens::KingTide, "King tide", "King tide! Both roads go under, and surfers are fast on water.", "Wet surfers get twice as much from Livewire.", 4, 4, 9, 13,
 			{}, 0, 0, 0, false, 0, 0, 0, 1.3f, 1 },
 		{ Happens::Avalanche, "Avalanche", "The snow on the summit is loose. It will come down the front!", "It sweeps three parts of the road, and puts towers in its way to sleep.", 3, 4, 20, 9,
-			{ {1235,120}, {1160,290}, {1090,430}, {1030,570}, {1000,700}, {985,840}, {975,1000} }, 260, 78, 210, false, .4f, 240, 5 },
+			{ {1235,120}, {1160,290}, {1090,430}, {1030,570}, {1000,700}, {985,840}, {975,1000} }, 190, 78, 320, false, .4f, 240, 5 },
 		{ Happens::Castle, "The castle contest", "Today is the castle contest. Everybody will stop and look!", "They crowd around it. Cover that place.", 3, 4, 4, 40,
 			{}, 0, 75, 0, false, 0, 0, 0 },
 		{ Happens::DamOpens, "The dam opens", "They are letting water out of the dam. Keep clear of the middle!", "It washes everybody it meets far back. Keep them in the middle.", 3, 4, 18, 10,
