@@ -44,7 +44,7 @@ unsigned long long FTideBoard::Improved() const
 
 void FTideBoard::CheckJobs(SMenuScreens& M)
 {
-	if (bSetup || Day >= 0 || bHelped || Game.Play) return;
+	if (bSetup || Day >= 0 || bHelped || bPretend || Game.Play) return;
 	for (int I = 0; I < Tide::JobsEach; ++I)
 	{
 		if (JobsDone[Island] >> I & 1) continue;

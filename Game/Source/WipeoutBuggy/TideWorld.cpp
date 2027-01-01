@@ -8,6 +8,7 @@
 #include "Engine/SkyLight.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "TowerActor.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
@@ -376,6 +377,16 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 	FVector At = Behind - Way * (BehindBy + 3.f * Wider) * 100.f + FVector(0, 0, AboveBy * 100.f);
 	// Never in the hill behind it.
 	for (const double Back : { 0., .35, .7 }) { const FVector S = FMath::Lerp(At, Behind, Back); At.Z = FMath::Max(At.Z, Height(Tide::Board(S)) + 380.); }
+	// And never in a rock or a house: it comes closer at once and goes back slowly.
+	{
+		FCollisionQueryParams Skips(SCENE_QUERY_STAT(TideBoom), false, this);
+		for (TActorIterator<ATowerActor> It(GetWorld()); It; ++It) Skips.AddIgnoredActor(*It);
+		FHitResult Hit;
+		const FVector Lens = Behind + FVector(0, 0, 420.);
+		const float Open = GetWorld()->SweepSingleByChannel(Hit, Lens, At, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(90.f), Skips) ? FMath::Max(Hit.Time, .22f) : 1.f;
+		Boom = Was <= 0.f ? Open : FMath::FInterpTo(Boom, Open, Dt, Open < Boom ? 22.f : 2.5f);
+		At = FMath::Lerp(Lens, At, double(Boom));
+	}
 	const float Share = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
 	const FQuat From = FRotator(-Pitch, 0, 0).Quaternion();
 	const FVector Here = FMath::Lerp(Eye->GetActorLocation(), At, double(Share));

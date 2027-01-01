@@ -99,6 +99,7 @@ FTideBoard::FTideBoard()
 
 void FTideBoard::Save()
 {
+	if (bPretend) { Newest = -1; bOpened = false; bSaved = true; return; }
 	const bool bWon = Game.State == Tide::Phase::Won;
 	Newest = -1;
 	if (bWon && Day >= 0) WinDay();
@@ -402,7 +403,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Hide();
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
-	Lost.Reset(); bHelped = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
+	Lost.Reset(); bHelped = bPretend = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
 	FMemory::Memzero(Leaks);
 	Plants.Reset();
 	for (int J = 0; J < 900 && Plants.Num() < 13; ++J)
@@ -448,7 +449,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
 	if (Greets >= 0) { Say(M,Greets,TEXT("start")); Greets = -1; Spoke = 5; }
 	CheckJobs(M); JobFor -= Dt; Learn(Dt);
-	Spoke -= Dt; Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
+	Spoke -= Dt; if (Entering <= 0 || !Below()) Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
 	// In the real world the last one falls before the page comes, so it begins below zero.
 	const float Before = Ended;
 	Ended = Game.Finished() ? Ended + Dt : Eye && !bThrough ? -4.2f : 0.f;
@@ -775,6 +776,10 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	ClubTuning(P); SchoolTuning(P);
 	P.Action(TEXT("Pick a prize now"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Deal(true); });
 	P.Action(TEXT("Give all prizes back"),[] { if (auto* B = Live) { B->Game.Taken = 0; for (int& I : B->Game.Three) I = -1; } });
+	// Only to look at, so neither of them counts.
+	const auto Finish = [](bool bWon) { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { B->bPretend = true; B->Game.Life = bWon ? B->Game.Full : 0; B->Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; } };
+	P.Action(TEXT("See how a win ends"),[Finish] { Finish(true); });
+	P.Action(TEXT("See how a defeat ends"),[Finish] { Finish(false); });
 	ShelfTuning(P);
 }
 static FTunePageMaker TidePage(TEXT("Tower Defense"), 72, FTideBoard::Tuning);

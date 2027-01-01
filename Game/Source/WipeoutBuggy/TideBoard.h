@@ -110,6 +110,8 @@ struct FTideBoard
 	/** The wave that was lost, as it was before it began, and whether this game has been helped that way. Then it earns one star at most. */
 	FString Lost;
 	bool bHelped = false;
+	/** The F1 menu ended this game to show how that looks, so nothing of it is kept. */
+	bool bPretend = false;
 	void TryAgain(SMenuScreens& M);
 	/** What this game has earned. The best one ever is in Best. */
 	int StarsNow() const { return Game.State != Tide::Phase::Won ? 0 : bHelped ? 1 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1; }

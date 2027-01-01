@@ -794,7 +794,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Fitted(P,Message,{M.W*.5f,152},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
 	}
 	const bool bTaught = bLow && !bWheel && !bCovered && !Over && !First && Teach(M,P,{LX,LY});
-	const bool bSays = bWheel || bTaught ? false : !bLow || (!bCovered && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
+	const bool bSays = bWheel || bTaught ? false : !bLow || (!bCovered && Entering <= 0 && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
 	if (bSays) P.Plate(EPlate::Navy,{LX,LY},{1018,88});
 	const auto& Set = Game.Next();
 	const FString Words = First == 1 ? FString(bLow ? TEXT("Pick a tower below") : TEXT("Pick a tower on the right")) : First == 2 ? FString(TEXT("Now start the wave")) : Toast > 0 ? Message : Tool >= 0 ? FString(TEXT("Place ")) + Called(Tool) :
