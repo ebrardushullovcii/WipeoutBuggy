@@ -558,6 +558,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 		List.StableSort([](const FRaceWarning& X, const FRaceWarning& Y) { return X.bRed && !Y.bRed; });
 		if (List.Num() > FCalmScreen::Arrows) List.SetNum(FCalmScreen::Arrows);
 	}
+	TArray<FBox2f> Told; // on a phone: where words stand already
 	for (const FRaceWarning& E : List)
 	{
 		const float Angle = FRotator::ClampAxis(E.Angle);
@@ -601,7 +602,16 @@ void SRaceScreens::Edges(const FPainter& P) const
 		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		if (E.Racer >= 0) Q.Image(Face(*Race, Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
 		else Q.Image(ItemPicture(E.Item), C - FVector2f(39, 41), { 78, 78 });
-		if (!E.Tag.IsEmpty()) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 - (TagPx - 26.f) * 1.2f : 66), EFont::Black, TagPx, Cream, EAlign::Center, 4);
+		bool bSays = !E.Tag.IsEmpty();
+		if (bSays && bTouch)
+		{
+			// Two right behind you would write over each other. One of them says it, and both show their faces.
+			const float Wide = Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f + 6.f, Mid = Y + (Angle > 120 && Angle < 240 ? -100.f : 80.f) * By;
+			const FBox2f Here(FVector2f(X - Wide, Mid - 20.f), FVector2f(X + Wide, Mid + 20.f));
+			bSays = !Told.ContainsByPredicate([&Here](const FBox2f& B) { return B.Intersect(Here); });
+			if (bSays) Told.Add(Here);
+		}
+		if (bSays) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 - (TagPx - 26.f) * 1.2f : 66), EFont::Black, TagPx, Cream, EAlign::Center, 4);
 		P.Layer = Q.Layer;
 	}
 }
