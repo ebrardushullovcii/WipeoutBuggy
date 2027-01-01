@@ -380,8 +380,7 @@ bool FTripFoes::Mob(ARoadTrip& Trip, FSurfer& S, float Dt)
 		{
 			if (Was < Warn + Jump && Gap < 1.1f && IsDown(*Trip.Buggy) && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 260.)
 			{
-				// A goose never comes alone.
-				Trip.HurtCar(S.Info->CarDamage * (S.Info->bHuntsCar && TripSettings::bGroups ? .5f : 1.f) * TripSettings::Contact * TripSettings::JumpHits * (.42f + .24f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
+				Trip.HurtCar(S.Info->CarDamage * TripSettings::Contact * TripSettings::JumpHits * (.42f + .24f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
 				Trip.Buggy->Shake(.12f);
 				Trip.Effects->Foam(S.Pos + FVector(Way.X * 40., Way.Y * 40., 90.), .45f);
 			}

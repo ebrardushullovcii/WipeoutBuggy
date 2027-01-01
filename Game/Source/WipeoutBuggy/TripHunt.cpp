@@ -125,7 +125,7 @@ float FTripFoes::PaceOf(const FSurfer& S, double Clock) const
 
 int32 FTripFoes::Most(FName Who, int32 Minute)
 {
-	if (Who == "CarHunter") return 3 + 3 * Minute;
+	if (Who == "CarHunter") return FMath::Min(3 + 3 * Minute, 27);
 	if (Who == "MelonDad" || Who == "WorriedMum") return 2 + Minute / 4;
 	if (Who == "TireRoller" || Who == "TowerBreaker" || Who == "KiteSurfer") return 3 + Minute / 3;
 	if (Who == "Hitchhiker" || Who == "CrowdCarrier") return 4;

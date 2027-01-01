@@ -35,11 +35,10 @@ namespace
 		FTripBot Bot; Bot.Who = FName(FString(Who.c_str())); Bot.Dice.Initialize(Seed);
 		double BossTime = 0, BossSeen = 0, Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;
 		// Where the trip goes: one letter for every ten seconds, and how long the longest stay in one piece of land was.
-		int Leg = -1; // another land every 200 seconds, so all of them get their turn
 		std::string Lands; FIntPoint Patch(99999, 99999); double Stay = 0, Longest = 0;
 		while (T->News.RoundSeconds < Seconds && !T->IsOver() && W->RealTimeSeconds < Seconds * 4)
 		{
-			const float Dt = 1.f / 60.f; const float Before = T->News.RoundSeconds; if (!T->BossId && int(Before / 200.f) != Leg && !T->Loot()->IsPicking()) { Leg = int(Before / 200.f); T->Visit((Seed + Leg * 3) % 8); Last = T->Car()->GetActorLocation(); } Bot.Drive(*T, Dt); W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0.f) continue; ++Frames;
+			const float Dt = 1.f / 60.f; const float Before = T->News.RoundSeconds; Bot.Drive(*T, Dt); W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0.f) continue; ++Frames;
 			const FVector At = T->Car()->GetActorLocation(); Metres += FVector::Dist2D(At, Last) * .01; Last = At; Fast += T->Car()->GetState().Velocity.Size2D() * .01 * D; Air += T->Car()->GetState().GroundedWheels ? 0 : D; Worst = FMath::Max(Worst, double(T->FloorAt(FVector2f(At.X, At.Y))) - At.Z);
 			if (const FSurfer* Boss = T->BossId ? T->Crowd()->Find(T->BossId) : nullptr) { const FVector To = Boss->Pos - At, V = T->Car()->GetState().Velocity; BossTime += D; if (To.Size2D() < 6000. && FVector::DotProduct(To.GetSafeNormal2D(), V.GetSafeNormal2D()) > .7) BossSeen += D; }
 			int32 N = 0; T->Crowd()->Near(FVector2f(At.X, At.Y), 1200.f, [&N](const FSurfer&) { ++N; }); Close += N * D; if (!N) Quiet += D;

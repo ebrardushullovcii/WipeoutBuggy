@@ -175,7 +175,7 @@ void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
 	{
 		B.NextFit = B.Fought + 2.5f;
 		const float Rate = FMath::Max(B.Dealt / B.Fought, 1e-4f * B.Born), Wants = TripSettings::BossLength * FMath::Max(B.Lasts * .68f, 1.f);
-		const float Alone = B.Born / Rate, Long = FMath::Clamp(Wants * FMath::Pow(Alone / Wants, .3f), Wants * .7f, Wants * 1.15f);
+		const float Alone = B.Born / Rate, Long = FMath::Clamp(Wants * FMath::Pow(Alone / Wants, .3f), Wants * (B.Lasts > 2.f ? .9f : .7f), Wants * 1.15f);
 		const float Full = FMath::Lerp(S.MaxHealth, Rate * Long, .6f), Share = S.Health / S.MaxHealth;
 		S.MaxHealth = Full; S.Health = B.Health = Full * Share;
 	}
