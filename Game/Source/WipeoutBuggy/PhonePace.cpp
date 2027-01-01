@@ -173,8 +173,9 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 #if PLATFORM_IOS && !defined(WB_HARNESS)
 	// On iOS the display link target pace is authoritative: never engage 120 Hz pacing when locked to <= 60 fps,
 	// and disengage immediately on frame 1 when switching from 120 fps back to 60 fps.
+	// Under -UseFixedTimeStep (e.g. 120 fps films on a 60 Hz Mac), the display link does not drive Dt.
 	const int32 TargetPace = Phone::Pace();
-	const bool bTargetAllowsFast = (TargetPace == 0 || TargetPace > 65);
+	const bool bTargetAllowsFast = FApp::UseFixedTimeStep() || TargetPace == 0 || TargetPace > 65;
 #else
 	const bool bTargetAllowsFast = true;
 #endif
