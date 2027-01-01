@@ -124,9 +124,9 @@ jobs:
           key: ios-cool-ccache-v1-${{ github.sha }}
           restore-keys: |
             ios-cool-ccache-v1-
+            ios-cpu-ccache-v1-
             ios-unseen-ccache-v1-
             ios-sleep-ccache-v1-
-            ios-cpu-ccache-v1-
             harness-ccache-v2-Linux-
 
       - name: Build harness and arrows test
@@ -181,7 +181,7 @@ jobs:
   checks:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Fetch code and tables
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -229,19 +229,104 @@ jobs:
         run: |
           set -o pipefail
           chmod +x harness/build/play
-          python3 harness/ios_unseen_check.py --switches "-PhoneUnseen" --out /tmp/ios-exact-unseen | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 harness/ios_unseen_check.py --switches=-PhoneUnseen --out /tmp/ios-exact-unseen | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Full-package CPU & counters benchmark (Base PC vs ios/cool)
         run: |
           set -o pipefail
           chmod +x harness/build/play
-          python3 harness/ios_bench.py --compare --switches "${{ env.COOL_SWITCHES }}" --out /tmp/ios-bench-cool | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 harness/ios_bench.py --compare --switches="${{ env.COOL_SWITCHES }}" --out /tmp/ios-bench-cool | tee -a "$GITHUB_STEP_SUMMARY"
 
-  paired:
+  paired-maps:
     needs: build
     if: ${{ github.event_name == 'push' || github.event.inputs.paired != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Download harness
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-cool-harness
+          path: harness
+
+      - name: Key paired defense maps
+        id: maps
+        run: |
+          paths=(sim/drive/export_world.py Game/Tools/export_art.py Game/Tools/map_settings.json
+                 Game/Tools/map_shapes.json Game/Tools/maps Game/Tools/round_scenery.csv data/race_tracks.csv)
+          while read -r p; do
+            if [ -n "$p" ]; then paths+=(":(glob)${p#/}"); fi
+          done <<< "$ART"
+          hash=$(git ls-files -s -z -- "${paths[@]}" | sha256sum | cut -d' ' -f1)
+          echo "key=ios-paired-maps-v1-$hash" >> "$GITHUB_OUTPUT"
+          echo "fallback=defense-maps-v1-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore defense maps
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/defense-maps
+          key: ${{ steps.maps.outputs.key }}
+          restore-keys: |
+            ${{ steps.maps.outputs.fallback }}
+            defense-maps-v1-
+
+      - name: Export Coast, Dam, Ship, Airport on cache miss (Coast first for shared tank)
+        run: |
+          need=false
+          for m in Coast Dam Ship Airport; do
+            if [ ! -f "harness/defense-maps/$m.bin" ]; then need=true; fi
+          done
+          if [ "$need" = true ]; then
+            printf '%s\n' /art/map-coast/map-coast.blend '/art/plants/*.blend' \
+              /art/map-dam/map-dam.blend '/art/plants-dam/*.blend' \
+              /art/map-ship/map-ship.blend \
+              /art/map-airport/map-airport.blend '/art/map-airport/plants/*.blend' | git sparse-checkout add --stdin
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+              libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+            python3 -m pip install -q uv
+            uv venv --python 3.13 /tmp/bpy-venv
+            uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+            for m in Coast Dam Ship Airport; do
+              /tmp/bpy-venv/bin/python -I sim/drive/export_world.py "$m" harness/defense-maps
+            done
+            rm -rf harness/defense-maps/exporter harness/defense-maps/Coast-tank.npz /tmp/bpy-venv
+          fi
+
+      - name: Save paired maps cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/defense-maps
+          key: ${{ steps.maps.outputs.key }}
+
+      - name: Check heights across exported maps under full ios/cool switches
+        run: |
+          chmod +x harness/build/play
+          HARNESS_MAPS=harness/defense-maps HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py heights
+
+      - name: Upload paired defense maps
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-cool-defense-maps
+          path: harness/defense-maps
+          retention-days: 1
+          compression-level: 1
+          overwrite: true
+
+  paired:
+    needs: [build, paired-maps]
+    if: ${{ github.event_name == 'push' || github.event.inputs.paired != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -261,42 +346,11 @@ jobs:
           name: ios-cool-harness
           path: harness
 
-      - name: Key defense maps
-        id: maps
-        run: |
-          paths=(sim/drive/export_world.py Game/Tools/export_art.py Game/Tools/map_settings.json
-                 Game/Tools/map_shapes.json Game/Tools/maps Game/Tools/round_scenery.csv data/race_tracks.csv)
-          while read -r p; do
-            if [ -n "$p" ]; then paths+=(":(glob)${p#/}"); fi
-          done <<< "$ART"
-          hash=$(git ls-files -s -z -- "${paths[@]}" | sha256sum | cut -d' ' -f1)
-          echo "key=defense-maps-v1-$hash" >> "$GITHUB_OUTPUT"
-
-      - name: Restore defense maps
-        id: cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Download paired defense maps
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: ios-cool-defense-maps
           path: harness/defense-maps
-          key: ${{ steps.maps.outputs.key }}
-          restore-keys: |
-            defense-maps-v1-
-
-      - name: Export missing map on cache miss
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          if [ ! -f "harness/defense-maps/${{ matrix.map }}.bin" ]; then
-            printf '%s' "$ART" | git sparse-checkout add --stdin
-            sudo apt-get update -qq
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-              libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
-            python3 -m pip install -q uv
-            uv venv --python 3.13 /tmp/bpy-venv
-            uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
-            if [ "${{ matrix.map }}" != "Coast" ] && [ ! -f "harness/defense-maps/Coast-tank.npz" ]; then
-              /tmp/bpy-venv/bin/python -I sim/drive/export_world.py Coast harness/defense-maps
-            fi
-            /tmp/bpy-venv/bin/python -I sim/drive/export_world.py "${{ matrix.map }}" harness/defense-maps
-          fi
 
       - name: Run 24 paired Medium rounds on ${{ matrix.map }} (${{ matrix.robot }})
         run: |
