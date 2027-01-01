@@ -26,7 +26,7 @@ namespace Fingers
 	void Buzz(EBuzz How);
 	inline void Tick() { Buzz(EBuzz::Tick); }
 	/** How many of the round buttons can be moved, and the names their places have in the settings: how far to the right and down. */
-	constexpr int32 Movable = 8;
+	constexpr int32 Movable = 9;
 	FName PlaceKey(int32 Which, int32 Axis);
 	/** The controllers say what was used last. */
 	void Note(bool bPad);
