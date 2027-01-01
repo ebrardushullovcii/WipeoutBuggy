@@ -57,6 +57,10 @@ namespace PhoneSleepLocal
 			[] { return FPhoneCores::bStreaming; },
 			[](bool b) { FPhoneCores::bStreaming = b; FPhoneCores::Apply(); })
 			.Starts(1.0).EveryCar();
+		P.Switch(TEXT("Frugal E-cores: normal priority while loading"), "PhoneSleepCoresLoadBoost",
+			[] { return FPhoneCores::bLoadBoost; },
+			[](bool b) { FPhoneCores::bLoadBoost = b; FPhoneCores::Apply(); })
+			.Starts(1.0).EveryCar();
 		P.Choice(TEXT("Background thread pool QoS (iPhone)"), "PhoneSleepBgQos",
 			[] { return TArray<FString>{ TEXT("Utility (E-cores, audio-safe)"), TEXT("Background (strict E-cores)") }; },
 			[] { return FPhoneCores::BgPoolQosMode; },

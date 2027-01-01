@@ -191,8 +191,8 @@ bool UTunePanel::Finger(ETouchType::Type Type, int32 Index, const FVector2D& At)
 		FPhoneHeat::Busy();
 		Panel->bPadHints = false;
 		Hand = { Index, Here, Here, S, Now, Now };
-		// A finger that stops a rolling list only stops it.
-		Hand.bMoved = FMath::Abs(Panel->Flow) > 60.f;
+		// A finger that stops a rolling list only stops it, except on fixed header buttons (X / All pages).
+		Hand.bMoved = FMath::Abs(Panel->Flow) > 60.f && S.Part != ETunePart::Close && S.Part != ETunePart::Search;
 		Panel->Flow = 0.f;
 		if (Hand.bMoved) return true;
 		Panel->Under = S;
@@ -200,7 +200,7 @@ bool UTunePanel::Finger(ETouchType::Type Type, int32 Index, const FVector2D& At)
 		if (S.Part == ETunePart::Less || S.Part == ETunePart::More) { Panel->Held = S; NextStep = Now + .45; } // held down it goes on by itself
 		return true;
 	}
-	if (Index != Hand.Index) return false;
+	if (Index != Hand.Index) return Panel->Find(At).Part != ETunePart::None;
 	FPhoneHeat::Busy();
 	TArray<FTuneLine>& Lines = Pages[Page].Lines;
 	const int32 Line = Hand.Spot.Index;
