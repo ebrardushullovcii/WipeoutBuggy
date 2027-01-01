@@ -232,7 +232,7 @@ void FGameSettings::Save()
 	Raw->SetObjectField(TEXT("shortcuts"), Extra);
 	Raw->SetObjectField(TEXT("values"), V);
 	Raw->SetObjectField(TEXT("buttons"), B);
-	Raw->SetBoolField(TEXT("ownPicture"), bPicture);
+	Raw->SetBoolField(TEXT("ownPicture"), FPhoneHeat::On() ? false : bPicture);
 	bUnsaved = !File.Save(Raw.ToSharedRef());
 }
 
@@ -399,7 +399,19 @@ void FGameSettings::Start(UWorld* World)
 {
 	FirstQuality();
 	// A computer that got its quality at the first start gets it again at every start, because Unreal doesn't save Fast. Its screen is only touched once the player changed the picture.
-	if (!FPhoneHeat::On() && (bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture, !bStarted && !FParse::Param(FCommandLine::Get(), TEXT("windowed")));
+	if (FPhoneHeat::On())
+	{
+		// Clean up ownPicture=true left by 0.42 when changing "Battery and heat" on the phone.
+		if (bPicture)
+		{
+			bPicture = false;
+			if (!FSafeFile::IsTest()) Save();
+		}
+	}
+	else if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed()))
+	{
+		ApplyPicture(bPicture, !bStarted && !FParse::Param(FCommandLine::Get(), TEXT("windowed")));
+	}
 	// Unreal already opened the requested rescue window. Don't undo it with Settings.json.
 	if (!bStarted && FParse::Param(FCommandLine::Get(), TEXT("windowed"))) ReadWindow();
 	bStarted = true;
