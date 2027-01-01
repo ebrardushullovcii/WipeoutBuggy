@@ -64,7 +64,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
 		const bool bLow = Box.Y < 96.f && !Under.IsEmpty(); // two lines in a low button: both a bit smaller, and neither on its edge
 		if (bLow) Px = FMath::Min(Px, 30.f);
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 22.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 26.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 36.f, EFont::Sign, Px, C, EAlign::Center);
 		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : 9.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 31.f, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
@@ -235,7 +235,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		const int32 Due = T.bFree ? 0 : T.Missing(SubPath);
 		const bool bPoor = Due > Purse;
 		const FString Pays = T.bFree ? FString(TEXT("Free")) : bPoor ? Number(Due - Purse) + TEXT(" XP more") : Number(Due) + TEXT(" XP") + (bBuildHelp && Due > Round->Xp ? FString::Printf(TEXT(", borrows %s"), *Number(Due - FMath::Max(0, Round->Xp))) : FString());
-		Button("Buy", BuyAt, BuySize, bPoor ? EPlate::Off : EPlate::Mustard, TEXT("Buy"), Pays, 52, [this, Path = SubPath] { BuyNext(Path); });
+		Button("Buy", BuyAt, BuySize, bPoor ? EPlate::Off : EPlate::Mustard, TEXT("Buy"), Pays, 46, [this, Path = SubPath] { BuyNext(Path); });
 	}
 	if (bOwned || !bReach) Button("Goal", AutoAt, AutoSize, EPlate::Off, TEXT("Auto-upgrade"), TEXT("Tap a step that's still open"), 40, nullptr);
 	else if (bIsGoal) Button("Goal", AutoAt, AutoSize, EPlate::Navy, TEXT("Stop auto-upgrade"), TEXT("Upgrades itself up to here"), 40, [this] { ToggleGoal(); });
@@ -276,7 +276,7 @@ void SRoundScreens::PhoneAll(FPainter& P)
 		A.X += ShakeOf(Id);
 		P.Plate(Kind, A, Box);
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : Box.Y < 90.f ? 12.f : 18.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : Box.Y < 90.f ? 17.f : 19.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 28.f, EFont::Sign, Px, C, EAlign::Center);
 		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (Box.Y < 90.f ? 1.f : 6.f) }, Box.X - 28.f, EFont::ExtraBold, 27, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });

@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Challenges.h"
+#include "Fingers.h"
+#include "PhoneHeat.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
@@ -62,6 +64,8 @@ public:
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
+	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);

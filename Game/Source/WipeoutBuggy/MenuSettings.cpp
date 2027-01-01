@@ -436,7 +436,7 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 {
 	FGameSettings& S = FGameSettings::Get();
 	constexpr float Top = 124.f, Step = 126.f, Presets = 206.f;
-	const bool bBeside = From != EMenu::Title; // the game stands still behind it, and every change shows there at once
+	const bool bBeside = ShowsPicture(); // the game stands still behind it, and every change shows there at once
 	const float PW = bBeside ? FMath::Min(W * .62f, 1000.f) : W - 28.f, X0 = bBeside ? 8.f : 14.f;
 	TArray<const FSettingRow*> Rows;
 	for (const FSettingRow& R : S.Pages()[2].Rows) if (R.Key != "heat" && !FGameSettings::HiddenOnPhone(R.Key)) Rows.Add(&R);

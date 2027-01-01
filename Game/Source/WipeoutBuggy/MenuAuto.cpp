@@ -1,5 +1,7 @@
 // -MenuTest=auto with -faketouches: auto-upgrades on a phone, all of it with taps. One tower gets a goal on a path, then on both, then one that pushes the other back. Who pays is switched,
 // many towers get one at once, a new one starts with it, and then they really buy while the car drives.
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "Fingers.h"
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
@@ -94,7 +96,7 @@ void AMenuTest::FillPicture()
 	Stops = {
 		{ TEXT("start"), 3.f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("pause"), 1.2f, [this] { Menu->PauseGame(); }, [this] { return Menu->Current() == EMenu::Pause; } },
-		{ TEXT("page"), 1.2f, [Tap] { Tap("Picture"); }, [this] { return Menu->Current() == EMenu::Settings; } } };
+		{ TEXT("page"), 1.2f, [Tap] { Tap("Picture"); }, [this] { const UGameViewportClient* V = GetWorld()->GetGameViewport(); return Menu->Current() == EMenu::Settings && V && !V->bDisableWorldRendering; } } }; // the round has to show beside it
 	// Everything as poor as it gets and as rich as it gets, next to each other.
 	const auto All = [this](bool bRich) { for (const FName Key : { FName("pic_sharp"), FName("pic_far"), FName("pic_plants"), FName("pic_shadows"), FName("pic_effects"), FName("pic_crowd"), FName("pic_blur"), FName("pic_boost") }) FGameSettings::Get().Set(Key, bRich ? FPhonePicture::Steps(Key) - 1 : 0, GetWorld()); };
 	Stops.Add({ TEXT("poorest"), 2.f, [All] { All(false); }, [] { return FGameSettings::Get().Num("heat") == 3; } });
