@@ -438,7 +438,7 @@ namespace Wild
 		{
 			const UGameViewportClient* Client = GEngine ? GEngine->GameViewport : nullptr;
 			const UWorld* World = Client ? Client->GetWorld() : nullptr;
-			BetweenFrame = Double && !Rest && !bTroubled && !BetweenFrame && bLastDrawn && bCaught && World && World == ThenWorld && !World->IsPaused() && !Client->bDisableWorldRendering ? 1 : 0;
+			BetweenFrame = Double && FilmTo.IsEmpty() && !Rest && !bTroubled && !BetweenFrame && bLastDrawn && bCaught && World && World == ThenWorld && !World->IsPaused() && !Client->bDisableWorldRendering ? 1 : 0;
 		}
 
 		void Begin() { bDrawing = true; bMade = bPlaced = bNarrow = false; }

@@ -91,6 +91,23 @@ float2 Lands(float2 At, float Depth, out bool bCar, out float NowDepth)
 
 half3 ColorAt(float2 At)
 {
+	float2 OutDist = max(max(-At, At - 1.0), 0.0);
+	float Border = max(OutDist.x, OutDist.y);
+	BRANCH
+	if (Border > 0.0)
+	{
+		// Past the edge of the last picture during a fast turn: reflect smoothly across the border and soften with distance instead of stretching one pixel column into hard stripes.
+		float2 Mir = 1.0 - abs(1.0 - abs(clamp(At, -0.5, 1.5)));
+		float2 Uv = clamp(ColorPlace.xy + Mir * ColorPlace.zw, ColorEdge.xy, ColorEdge.zw);
+		float2 Step = ColorDot.xy * clamp(Border * 110.0 + 1.5, 1.5, 12.0);
+		half3 C0 = LastColor.SampleLevel(ColorSampler, Uv, 0).rgb;
+		half3 C1 = LastColor.SampleLevel(ColorSampler, clamp(Uv + float2(Step.x, Step.y), ColorEdge.xy, ColorEdge.zw), 0).rgb;
+		half3 C2 = LastColor.SampleLevel(ColorSampler, clamp(Uv + float2(-Step.x, Step.y), ColorEdge.xy, ColorEdge.zw), 0).rgb;
+		half3 C3 = LastColor.SampleLevel(ColorSampler, clamp(Uv + float2(Step.x, -Step.y), ColorEdge.xy, ColorEdge.zw), 0).rgb;
+		half3 C4 = LastColor.SampleLevel(ColorSampler, clamp(Uv + float2(-Step.x, -Step.y), ColorEdge.xy, ColorEdge.zw), 0).rgb;
+		half3 Soft = (C0 + C1 + C2 + C3 + C4) * half(0.2);
+		return lerp(C0, Soft, half(saturate(Border * 140.0)));
+	}
 	float2 Uv = clamp(ColorPlace.xy + At * ColorPlace.zw, ColorEdge.xy, ColorEdge.zw);
 	half3 Mid = LastColor.SampleLevel(ColorSampler, Uv, 0).rgb;
 	BRANCH
