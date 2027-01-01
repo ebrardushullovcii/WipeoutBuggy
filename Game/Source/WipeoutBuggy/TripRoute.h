@@ -96,6 +96,7 @@ struct FTripJourney
 	bool bCrowded = false;
 
 private:
+	friend struct FTripSave;
 	int32 ZoneNamed(const ARoadTrip& Trip, FName Name) const;
 	void Arrive(ARoadTrip& Trip);
 	void Reward(ARoadTrip& Trip);

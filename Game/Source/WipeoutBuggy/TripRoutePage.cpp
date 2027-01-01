@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "EndlessLand.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "RoundScreens.h"
 #include "TripBook.h"
 #include "TripSettings.h"
@@ -16,7 +17,7 @@ namespace
 	FString PictureOf(FName Land) { return Land == "Coast" ? FString(TEXT("overview")) : TEXT("map-") + Land.ToString().ToLower(); }
 
 	/** The middle of a picture, as much of it as the box shows, without stretching it. */
-	void Cover(const FPainter& P, const FString& Name, FVector2f At, FVector2f Box, const FLinearColor& Tint)
+	void Cover(const FPainter& P, const FString& Name, FVector2f At, FVector2f Box, const FLinearColor& Tint = FLinearColor::White)
 	{
 		if (!HasPicture(Name)) { P.Fill(At, Box, Hex(0x1B5F74) * Tint, 10); return; }
 		static TMap<FString, TSharedPtr<FSlateBrush>> Cut;
@@ -161,6 +162,41 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	if (const int32 Best = Book.BossesOn(C.Name, Book.Hardness()); Best > 0)
 		Fact(TEXT("Your best"), Book.Finished(C.Name, Book.Hardness()) ? FString(TEXT("Finished")) : FString::Printf(TEXT("%d of %d bosses"), FMath::Min(Best, TripSettings::BossGoal), TripSettings::BossGoal));
 	P.Text(P.bPad ? TEXT("A  Pick, and again to drive      Y  Drive      B  Back") : TEXT("Enter  Pick, and again to drive      Space  Drive      Esc  Back"), { W * .5f, H - 72.f }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4);
+}
+
+void FTripPages::GoOnLater(ARoadTrip& Trip)
+{
+	bOpen = bWaiting = false;
+	FTripSave::GoOnNext();
+	Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld());
+}
+
+void FTripPages::PaintWaiting(const FPainter& P, ARoadTrip& Trip, float W, float H)
+{
+	const FTripSave::FWaits Is = FTripSave::Waits();
+	const TArray<FLandZone>& Zones = Trip.Land->AllZones();
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28));
+	Cover(P, PictureOf(Is.Land), { 0, 0 }, { W, H }, FLinearColor(.5f, .54f, .6f));
+	const FVector2f Size(1180, 640), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
+	P.Plate(EPlate::Rivets, At, Size);
+	P.Text(TEXT("YOUR CAR IS STILL PARKED OUT THERE"), At + FVector2f(Size.X * .5f, 38), EFont::Sign, 48, Mustard, EAlign::Center);
+	const FVector2f Shot = At + FVector2f(54, 128);
+	Cover(P, PictureOf(Is.Land), Shot, { 470, 300 });
+	P.Text(LandTitle(Trip, Zones, Is.Land), Shot + FVector2f(235, 244), EFont::Sign, 32, Cream, EAlign::Center, 5);
+	float Y = 124.f;
+	const auto Line = [&](const TCHAR* Word, const FString& Says) { Y += Dotted(P, At + FVector2f(564, Y), 560, Word, Says); };
+	Line(TEXT("Route"), TripRoutes::Route(Is.Route).Title);
+	Line(TEXT("How hard"), TripRoutes::Level(Is.Level).Title);
+	Line(TEXT("On the road for"), Watch(Is.Seconds));
+	Line(TEXT("Level"), FString::FromInt(Is.Rank));
+	Line(TEXT("Bosses"), Is.bWon ? FString::Printf(TEXT("%d, and no end in sight"), Is.Bosses) : FString::Printf(TEXT("%d of %d"), Is.Bosses, TripSettings::BossGoal));
+	const float Of = 56.f, Gap = 10.f;
+	for (int32 i = 0; i < FMath::Min(Is.Weapons.Num(), 8); ++i) Badge(P, Is.Weapons[i], ETripCard::Weapon, At + FVector2f(54 + Of * .5f + i * (Of + Gap), 466), Of);
+	ARoadTrip* T = &Trip;
+	const FKeyName Go = FGameSettings::Get().Hint(EAct::Accept);
+	Button(P, Spots, "GoOn", EPlate::Mustard, At + FVector2f(54, 514), { 610, 92 }, TEXT("Go on"), 42, [this, T] { Say(T, TEXT("ui_click"), 3); GoOnLater(*T); }, Spots.Is("GoOn") ? &Go : nullptr);
+	Button(P, Spots, "New", EPlate::Navy, At + FVector2f(690, 514), { 436, 92 }, TEXT("New trip"), 32, [this, T] { Say(T, TEXT("ui_click"), 3); bWaiting = false; }, Spots.Is("New") ? &Go : nullptr);
+	P.Text(TEXT("A new trip ends this one. Its gas money and challenges are yours either way."), At + FVector2f(Size.X - 54, 462), EFont::Bold, 22, Cream, EAlign::Right);
 }
 
 void FTripPages::Between(const FPainter& P, const ARoadTrip& R, float W, float H) const

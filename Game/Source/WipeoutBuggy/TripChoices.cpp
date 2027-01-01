@@ -1,3 +1,4 @@
+#include "TripSave.h"
 #include "RoadTrip.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -124,4 +125,4 @@ bool ARoadTrip::Press(const FKey& Key)
 	return false;
 }
 
-void ARoadTrip::PauseTrip() { bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }
+void ARoadTrip::PauseTrip() { FTripSave::Keep(*this); bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }

@@ -51,6 +51,9 @@ private:
 	void Drive(ARoadTrip& Trip);
 	void PaintRoutes(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void TakeRoute(ARoadTrip& Trip);
+	/** A trip waits that was left: go on with it or start another one. */
+	void PaintWaiting(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	void GoOnLater(ARoadTrip& Trip);
 
 	void Pause(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void Won(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
@@ -64,7 +67,7 @@ private:
 
 	EPage Page = Routes;
 	int32 Selected = 0;
-	bool bOpen = false;
+	bool bOpen = false, bWaiting = false;
 
 	/** Before starting over or leaving: what's lost and what stays. */
 	struct FAsk { FString Title, Go; TFunction<void()> Yes; };

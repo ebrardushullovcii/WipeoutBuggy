@@ -59,7 +59,7 @@ void FTripExits::Open(ARoadTrip& Trip, int32 LandLeft, int32 LandRight, const FS
 		const FLandZone& Z = Lands[G.Land];
 		TripTables::Read(TEXT("trip_exits.csv"), [&](const FDataRow& R)
 		{
-			if (R.Name("Land") != Z.Name) return;
+			if (R.Name("Name") != Z.Name) return;
 			FPart P;
 			P.Mesh = R.Text("Part"); P.At = FVector(R.Num("X"), R.Num("Y"), R.Num("Z")) * 100.; P.Yaw = R.Num("Yaw"); P.Scale = R.Num("Scale");
 			if (P.Mesh == TEXT("Opening")) G.Half = float(P.At.Y);

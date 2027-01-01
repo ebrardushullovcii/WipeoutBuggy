@@ -1,4 +1,4 @@
-// Plays Road Trip many times over and says how the runs went: play trips <repo> <bot> <seeds> <seconds> [the game's own switches, or Name=value for a line of the F1 page]
+// Plays Road Trip many times over and says how the runs went: play trips <repo> <bot> <seeds> <seconds> [the game's own switches, or Name=value for a line of the F1 page], with TRIP_LEVEL, TRIP_ROUTE and TRIP_SHOP in the environment
 // Each run is a process of its own and prints one line of JSON.
 #include "Stage.h"
 #include "TripBot.h"
@@ -31,6 +31,7 @@ namespace
 		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
 		FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str()))); // the shop is asked before the level opens
 		if (std::getenv("TRIP_SHOP")) FTripBook::Get().BuyAll();
+		for (const auto& [Kind, Env] : { std::pair{ "Level", "TRIP_LEVEL" }, { "Route", "TRIP_ROUTE" } }) if (const char* Is = std::getenv(Env)) if (!FTripBook::Get().Pick(FName(Kind), FName(Is))) { std::printf("No %s called %s\n", Kind, Is); return 1; }
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Seed, *FString(Switches.c_str())), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FTripBot Bot; Bot.Who = FName(FString(Who.c_str())); Bot.Dice.Initialize(Seed);
 		double BossTime = 0, BossSeen = 0, Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;

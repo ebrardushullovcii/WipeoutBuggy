@@ -25,6 +25,7 @@
 #include "WeaponShow.h"
 #include "TripSettings.h"
 #include "TripFilm.h"
+#include "TripSave.h"
 #include "TripTables.h"
 #include "TripTest.h"
 #include "TripWalk.h"
@@ -96,13 +97,15 @@ void ARoadTrip::BeginPlay()
 	Journey.Pick();
 	int32 First = FMath::Max(0, Zones.IndexOfByPredicate([this](const FLandZone& Z) { return Z.Name == Journey.Route.Start; }));
 	FParse::Value(FCommandLine::Get(), TEXT("TripLand="), First);
-	Land = MakeShared<FEndlessLand>(RoundSeed, MoveTemp(Zones), First);
+	Setup.Car = FTripMeta::Car();
+	Setup.Driver = FTripMeta::Driver();
+	const TSharedPtr<FJsonObject> Going = FTripSave::Take();
+	if (Going) FTripSave::Before(*this, *Going, First);
+	Land = MakeShared<FEndlessLand>(Moves ? RoundSeed * 31 + Moves : RoundSeed, MoveTemp(Zones), First);
 	ZoneIndex = Land->MainLand();
 	Ground = FTripGround::Make(*this, Land);
 	const FTransform Begin = Land->Start();
 	Buggy->PlaceAt(Begin.GetLocation(), Begin.GetRotation().GetForwardVector());
-	Setup.Car = FTripMeta::Car();
-	Setup.Driver = FTripMeta::Driver();
 	// Take the player's car and driver. A fresh engine and no garage bonuses on every trip.
 	bSetup = true;
 	Acting = WhoActs(DriverName(), &Dice);
@@ -156,10 +159,13 @@ void ARoadTrip::BeginPlay()
 	Shows.Start(*this);
 	Meta.Start(*this);
 	Journey.Begin(*this);
+	if (Going) FTripSave::Put(*this, *Going);
+	Closing = FWorldDelegates::OnWorldBeginTearDown.AddWeakLambda(this, [this](UWorld* World) { if (World == GetWorld()) Close(); });
 	Test = FTripTest::Begin(*this);
 	Walk = FTripWalk::Begin(*this);
 	Film = FTripFilm::Begin(*this);
-	Say(Record > 0 ? FString::Printf(TEXT("%s   /   Your best: %d knocked out"), *Land->AllZones()[ZoneIndex].DisplayName, Record) : Land->AllZones()[ZoneIndex].DisplayName + TEXT("   /   Drive right through them"));
+	if (Going) Say(Land->AllZones()[ZoneIndex].DisplayName + TEXT("   /   On we go"));
+	else Say(Record > 0 ? FString::Printf(TEXT("%s   /   Your best: %d knocked out"), *Land->AllZones()[ZoneIndex].DisplayName, Record) : Land->AllZones()[ZoneIndex].DisplayName + TEXT("   /   Drive right through them"));
 	Noise2D("RoundStart");
 	News.Began = GetWorld()->GetRealTimeSeconds(); // the driver's first words wait for this
 }
@@ -167,7 +173,8 @@ void ARoadTrip::BeginPlay()
 void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Buggy) Buggy->OnRecover = {};
-	if (Land && !bSaved) SaveTrip();
+	FWorldDelegates::OnWorldBeginTearDown.Remove(Closing);
+	Close(); // only when the trip goes alone, otherwise it is done
 	Test.Reset();
 	Walk.Reset();
 	Film.Reset();
@@ -176,8 +183,17 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+void ARoadTrip::Close()
+{
+	if (!Land || bSaved) return;
+	// Nobody has driven the trip behind the garage.
+	if (!bBegan || (!bGivesUp && FTripSave::Keep(*this))) { bSaved = true; return; }
+	SaveTrip();
+}
+
 void ARoadTrip::SaveTrip()
 {
+	if (bBegan) FTripSave::Forget();
 	Meta.End(*this);
 	if (Test || Film || FSafeFile::IsTest()) return;
 	FSafeFile Book(TEXT("RoadTrip"), false);
@@ -271,6 +287,7 @@ void ARoadTrip::TravelStep(float Dt)
 {
 	News.RoundSeconds = float(News.ExactSeconds += Dt);
 	WaveNow = 1 + int32(News.RoundSeconds / 60.f);
+	if (!bBegan && News.RoundSeconds > 1.f) { bBegan = true; FTripSave::PayOut(); }
 	NoticeLeft -= Dt;
 	Surfers->PassTime(Dt);
 	ChangeLand(Dt);

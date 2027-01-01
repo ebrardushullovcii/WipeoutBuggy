@@ -224,6 +224,7 @@ private:
 	float ToldAnchor = -100.f;
 	void MoveShow(ARoadTrip& Trip, float Dt);
 	friend class FTripShows;
+	friend struct FTripSave;
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
 	TArray<FTripBoss> Alive;

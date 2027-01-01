@@ -163,6 +163,7 @@ private:
 	friend class FTripTips;
 	friend class FTripExits;
 	friend class FTripShows;
+	friend struct FTripSave;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
@@ -220,6 +221,11 @@ private:
 	virtual void HearStar() override;
 	void Breathe();
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
+	/** Somebody really drives this one, and whoever starts over or takes another car gives it up instead of leaving it for later. */
+	bool bBegan = false, bGivesUp = false;
+	FDelegateHandle Closing;
+	/** The level is about to go: what isn't over waits for the player. */
+	void Close();
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;
 	float TravelXp = 0.f, NextForecast = 0.f;
