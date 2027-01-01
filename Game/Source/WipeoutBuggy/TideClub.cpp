@@ -24,7 +24,7 @@ namespace
 	FString Words(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
 	/** What a bench is for, and its picture. */
 	FString BenchName(int B) { return B == Tide::CarBench ? FString(TEXT("Driver's car")) : B == Tide::TankBench ? FString(TEXT("Water tank")) : FString(UTF8_TO_TCHAR(Tide::Kits[B].Name)); }
-	FString BenchArt(int B) { return B == Tide::CarBench ? FString(FString(UTF8_TO_TCHAR(Tide::Cast[0].Art))) : B == Tide::TankBench ? FString(TEXT("tank-0")) : Art(B, B < Tide::Kinds ? 3 : 0); }
+	FString BenchArt(int B) { return B == Tide::CarBench ? FString(FString(UTF8_TO_TCHAR(Tide::Cast[0].Art))) : B == Tide::TankBench ? FString(TEXT("tank-3")) : Art(B, B < Tide::Kinds ? 3 : 0); }
 }
 
 int FTideBoard::ShellsEarned() const
