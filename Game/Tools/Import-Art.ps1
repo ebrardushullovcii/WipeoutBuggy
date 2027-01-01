@@ -12,7 +12,7 @@
   .\Import-Art.ps1 -Only round -Anew   # every model and picture again, not only what is new. For when the import itself has changed
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only effects   # splashes, sand, fire and lightning: the picture strips. Needs no Blender
-  .\Import-Art.ps1 -Only tide      # the level of Tower Defense: light and sky only. Needs no Blender, but ArtCache\map from an earlier import
+  .\Import-Art.ps1 -Only tide      # the level of Tower Defense: light and sky, and the paints of its merged towers, about two minutes. Needs no Blender, but ArtCache\map from an earlier import
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
@@ -152,7 +152,7 @@ if ($Only -in 'all', 'map', 'plants') {
 $jobs | ForEach-Object { Wait-Tool $_ }
 }
 
-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,sounds,effects,map,tide'; tide = 'tide'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,sounds,effects,map,tide,tidemerged'; tide = 'tide,tidemerged'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"

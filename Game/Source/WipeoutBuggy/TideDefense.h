@@ -8,7 +8,7 @@
 namespace Tide
 {
 	enum Kind { Cannon, Ice, Fan, Zap, Decoy, Whirlpool, Ramp, Light, Guard, Volume, Urchin, Crab, Shirt, Signpost, Bank, Kinds };
-	enum Rider { Surfer, Kid, Heavy, Kite, Rubber, Leader, Mum, Carrier, Noodles, Pans, Sneak, Twins, Balloon, Roller, Lullaby, Builder, Melon, Comber, Chain,
+	enum Rider { Surfer, Kid, Heavy, Kite, Rubber, Leader, Mum, Carrier, Noodles, Pans, Sneak, Twins, Balloon, Roller, Lullaby, Builder, Melon, Comber, Chain, Hunter, Hitcher,
 		Castle, Egg, // Left behind by others, never part of a wave.
 		Van, Captain, Shark, Giant, Thermidor, Brenda, Baggage, Klaus, Gouda, King, Riders };
 	// What a hit is made of. Riders are weak or tough against some of it.
@@ -123,6 +123,9 @@ namespace Tide
 		Aim Prefer = Aim::First;
 		unsigned Id = 0;
 		// Special counts down to a merge's own trick, Ready to the ability, Asleep until the tower works again.
+		/** In a suitcase, or the driver has somebody on the roof. */
+		bool bPacked = false;
+		int Riding = 0;
 		float Kick = 0, Special = 0, Ready = 0, Asleep = 0, Hurry = 0, Loud = 0, Stored = 0;
 		int Kills = 0, Caught = 0;
 		// A hero: which of Cast, whose tricks (Kevin borrows them), level and how far to the next.
@@ -187,14 +190,28 @@ namespace Tide
 		unsigned Struck = 0;
 		float SideFull = 0;
 		bool Linked = false;
+		/** What a boss is about to do (one of Move), seconds until it happens and how long that takes in all. Mark is the place on the board where it lands, MarkWide how far around it. */
+		int Plan = 0;
+		float Wind = 0, WindFull = 1, MarkWide = 0, MarkAlong = 0;
+		Point Mark;
+		/** What is still missing until the move breaks off, and how much that was at first. Hits of the driver count five times. */
+		float Grit = 0, GritFull = 1;
+		int Did = 0;
+		/** How far somebody has left the road, and seconds on the driver's car. */
+		Point Stray;
+		float Rides = 0, Shakes = 0;
 		bool Is(int What) const { return Visitors[Type].Is(What); }
 		bool Boss() const { return Is(Chief); }
-		bool Away() const { return !Ashore || Health <= 0 || Down > 0 || Under > 0 || Side > 0; }
+		bool Away() const { return !Ashore || Health <= 0 || Down > 0 || Under > 0 || Side > 0 || Rides > 0; }
 		bool Unseen() const { return (Boxed || Is(Hides)) && Shown <= 0; }
 		bool Aloft() const { return Is(Flies) && Low <= 0; }
 	};
 	// Whatever lies or moves on the road. Pace above zero runs up the road, against the riders.
-	enum class Item { Urchin, Sister, Snowman, Tornado, Cloud, Bus, Wave, Fridge };
+	enum class Item { Urchin, Sister, Snowman, Tornado, Cloud, Bus, Wave, Fridge, Butter, Swell }; // the last two are the bosses' own
+	/** What bosses do. Each winds up first, and breaks off when it takes a lot of hits in that time. */
+	enum Move { NoMove, Doors, Barge, Swoop, Dive, Smash, Snip, Pour, Flap, Packing, Strike, Midnight, Hop, Inhale, Plunge, Moves };
+	struct Stunt { const char *Name, *Answer; float Seconds, Wide; };
+	extern const Stunt Stunts[Moves];
 	struct Thing
 	{
 		Item What;
@@ -208,12 +225,12 @@ namespace Tide
 	/** A crate that falls from the sky. The driver opens it by driving there. */
 	enum class Treat { Coins, Hurry, Sea, Count };
 	struct Parcel { Point Pos; Treat What; float Age = 0, Left = 45; bool Landed() const { return Age >= .95f; } };
-	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened };
+	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board };
 	/** A hero's car: pixels a second at full speed, and how far from its middle it hits people. */
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; };
+	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; };
 	/** What happened in this game so far, for the jobs and the last page. */
 	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
@@ -349,6 +366,15 @@ namespace Tide
 		float Walk(const Unit& U) const;
 		float Stride(const Unit& U) const;
 		void Trick(Unit& U, float Dt);
+		void Daze(Point At, int By, float Radius, float Seconds, int Count);
+		void Brace(Unit& U, int What, Point Mark, float MarkAlong = 0);
+		void Scheme(Unit& U);
+		void Land(Unit& U);
+		void Break(Unit& U, bool bLoud = true);
+		void Hunt(Unit& U, float Dt);
+		float Closest(int Way, Point P) const;
+		/** Times the damage this hit counts for breaking off a move. */
+		float Grip = 1;
 		void Daze(const Unit& By, float Radius, float Seconds, int Count);
 		bool Fall(Unit& U);
 		bool Rescue(Unit& U);

@@ -30,7 +30,7 @@ namespace Tide
 				{ "Built like a pier", { { Heavy, 16, .95f }, { Mum, 3, 4.f, 3 } } },
 				{ "Finders keepers", { { Comber, 4, 3.f, 1 }, { Rubber, 18, .7f } } },
 				{ "Pots and pans", { { Pans, 7, 1.8f }, { Kite, 14, .8f, 5 } } },
-				{ "Family outing", { { Mum, 4, 3.f }, { Kid, 26, .5f, 1 }, { Carrier, 5, 2.f, 6 } } },
+				{ "Going my way?", { { Hitcher, 7, 1.6f }, { Kid, 26, .5f, 4 }, { Mum, 3, 3.f, 6 } } },
 				{ "Second boss", { { Kite, 12, .8f }, { Local, 1, 1, 6 }, { Twins, 10, .9f, 13 } } },
 				{ "Out of control", { { Roller, 5, 2.4f }, { Surfer, 12, .8f, 3 } } },
 				{ "Boarding school", { { Leader, 5, 3.f }, { Noodles, 24, .6f, .5f } } },
@@ -38,19 +38,19 @@ namespace Tide
 				{ "Bedtime", { { Lullaby, 4, 3.f, 1 }, { Rubber, 22, .6f } } },
 				{ "Two buses", { { Van, 2, 7.f, 2 }, { Sneak, 12, 1.1f } } },
 				{ "Hand in hand", { { Chain, 14, .8f }, { Kid, 24, .4f, 4 } } },
-				{ "Slow but sure", { { Heavy, 20, .8f }, { Pans, 6, 2.2f, 3 }, { Mum, 4, 4.f, 2 } } },
+				{ "They want your driver", { { Hunter, 8, 1.8f }, { Heavy, 18, .8f, 4 }, { Pans, 5, 2.2f, 6 } } },
 				{ "Dad's got a melon", { { Melon, 4, 3.4f, 2 }, { Noodles, 20, .7f } } },
 				{ "Wind force nine", { { Kite, 25, .55f }, { Balloon, 5, 2.3f, 3 } } },
 				{ "Third boss", { { Heavy, 12, 1.f }, { Local, 1, 1, 5 }, { Mum, 3, 4.f, 9 } } },
 				{ "Beach party", { { Surfer, 40, .4f } } },
 				{ "Lost luggage", { { Carrier, 20, .8f }, { Comber, 5, 2.4f, 2 } } },
 				{ "Bus lane", { { Van, 4, 4.5f, 1 }, { Twins, 24, .6f, 3 } } },
-				{ "Pushy parents", { { Mum, 8, 2.f }, { Leader, 6, 2.4f, 1 }, { Chain, 20, .7f, 2 } } },
+				{ "Pushy parents", { { Mum, 8, 2.f }, { Hitcher, 8, 1.6f, 2 }, { Leader, 5, 2.4f, 1 }, { Chain, 20, .7f, 2 } } },
 				{ "Sky full of kites", { { Kite, 44, .4f }, { Balloon, 8, 1.8f, 2 } } },
-				{ "Demolition derby", { { Roller, 14, 1.1f }, { Builder, 5, 2.6f, 2 }, { Sneak, 12, 1.f, 5 } } },
+				{ "Demolition derby", { { Roller, 14, 1.1f }, { Hunter, 9, 1.5f, 3 }, { Builder, 4, 2.6f, 2 }, { Sneak, 8, 1.f, 5 } } },
 				{ "The whole kitchen", { { Pans, 20, .95f }, { Lullaby, 5, 3.f, 2 } } },
 				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 50, .3f, .5f }, { Rubber, 24, .55f, 6 } } },
-				{ "Last bus home", { { Van, 5, 3.4f, 1 }, { Melon, 6, 2.4f, 2 }, { Carrier, 14, 1.f, 3 } } },
+				{ "Last bus home", { { Van, 5, 3.4f, 1 }, { Melon, 5, 2.4f, 2 }, { Hunter, 7, 1.6f, 4 }, { Hitcher, 7, 1.6f, 1 }, { Carrier, 12, 1.f, 3 } } },
 				{ "Everyone's favourite boss", { { Local, 1, 1, 6 }, { Pans, 10, 1.4f }, { Noodles, 24, .7f, 3 }, { Mum, 5, 3.f, 8 } } },
 				// From here on only Storm.
 				{ "The calm before", { { Surfer, 50, .35f }, { Kid, 30, .35f, 6 } } },
@@ -61,7 +61,7 @@ namespace Tide
 				{ "Iron chef", { { Pans, 30, .7f }, { Heavy, 24, .8f, 3 }, { Leader, 6, 3.f, 1 } } },
 				{ "Fruit salad", { { Melon, 14, 1.3f }, { Twins, 36, .45f, 2 } } },
 				{ "Runaway tires", { { Roller, 34, .55f }, { Chain, 34, .5f, 2 } } },
-				{ "All hands on deck", { { Carrier, 24, .75f }, { Pans, 14, 1.3f, 2 }, { Comber, 8, 2.f, 1 }, { Kite, 24, .6f, 5 } } },
+				{ "All hands on deck", { { Carrier, 24, .75f }, { Pans, 14, 1.3f, 2 }, { Hunter, 10, 1.3f, 3 }, { Comber, 6, 2.f, 1 }, { Kite, 24, .6f, 5 } } },
 				{ "The perfect wave", { { Local, 1, 1, 6 }, { Van, 3, 7.f, 2 }, { Captain, 1, 1, 14 }, { Pans, 14, 1.2f }, { Leader, 8, 2.f, 1 }, { Kid, 50, .3f, 3 } } }
 			};
 			return W;
@@ -162,11 +162,11 @@ namespace Tide
 				{ "Fruit for the king", { { Melon, 8, 1.8f }, { Surfer, 36, .4f } } },
 				{ "Royal air force", { { Kite, 36, .4f }, { Balloon, 7, 1.9f, 2 } } },
 				{ "Klaus is back", { { Klaus, 1, 1, 4 }, { Pans, 9, 1.5f } } },
-				{ "The whole staff", { { Mum, 7, 2.f }, { Carrier, 14, 1.f, 1 }, { Twins, 24, .5f, 3 } } },
+				{ "The whole staff", { { Mum, 7, 2.f }, { Carrier, 12, 1.f, 1 }, { Hitcher, 8, 1.5f, 2 }, { Twins, 24, .5f, 3 } } },
 				{ "Last line of knights", { { Pans, 18, .9f }, { Heavy, 18, .9f, 2 } } },
 				{ "Gouda is back", { { Gouda, 1, 1, 4 }, { Roller, 12, 1.1f } } },
 				{ "A short silence", { { Kid, 50, .3f } } },
-				{ "Red carpet", { { Leader, 9, 1.7f }, { Van, 3, 4.f, 2 }, { Chain, 30, .45f, 1 } } },
+				{ "Red carpet", { { Leader, 9, 1.7f }, { Van, 3, 4.f, 2 }, { Hunter, 8, 1.5f, 3 }, { Chain, 26, .45f, 1 } } },
 				{ "The Surfer king", { { King, 1, 1, 7 }, { Pans, 10, 1.3f }, { Captain, 1, 1, 24 }, { Kid, 40, .35f, 12 }, { Shark, 1, 1, 40 } } }
 			};
 		}

@@ -847,6 +847,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		{
 			P.Bar({(bLow ? M.W*.5f-320 : X+430),Top+30},{640,22},U.Health/U.Max,U.Soft > 0 ? Mustard : Red,8);
 			P.Text(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Name),{(bLow ? M.W*.5f : X+750),Top-6},EFont::Sign,30,Cream,EAlign::Center,5);
+			// Empty this one in time, and the move they are winding up for is off.
+			if (U.Plan > 0 && U.GritFull > 0 && U.GritFull < 1e8f) { P.Bar({(bLow ? M.W*.5f-200 : X+550),Top+56},{400,14},FMath::Clamp(U.Grit/U.GritFull,0.f,1.f),Mustard,6); Top += 20; }
 			Top += 62;
 		}
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);

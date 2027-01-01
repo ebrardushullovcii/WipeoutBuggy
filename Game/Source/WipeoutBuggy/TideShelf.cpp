@@ -181,6 +181,28 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 		const float In = FMath::Clamp((2.4f-Falling)*4,0.f,1.f);
 		P.Faded(FMath::Min(1.f,Falling*3)).Text(FString::Printf(TEXT("%s is out!"),UTF8_TO_TCHAR(Tide::Visitors[Fallen].Name)),{Mid,Floor-160+50*(1-In)},EFont::Black,92*(In < 1 ? FMath::Max(In*1.15f,.1f) : 1.f),Mustard,EAlign::Center,10);
 	}
+	else
+	{
+		// What a boss is up to and what helps, for as long as it can still be stopped. Then whether it worked.
+		const float Size = bWheel ? .72f : 1.f;
+		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && U.Plan > 0 && U.Wind > 0)
+		{
+			const Tide::Stunt& S = Tide::Stunts[U.Plan];
+			const float In = FMath::Min(1.f,(U.WindFull-U.Wind)*7);
+			const FVector2f Box(FVector2f(620,92)*Size), At(Mid-Box.X*.5f,Floor-Box.Y-12+40*(1-In));
+			const FPainter F = P.Faded(In);
+			F.Plate(EPlate::Red,At,Box);
+			F.Text(FString(UTF8_TO_TCHAR(S.Name)) + TEXT("!"),{Mid,At.Y+8*Size},EFont::Sign,36*Size,Cream,EAlign::Center);
+			F.Text(UTF8_TO_TCHAR(S.Answer),{Mid,At.Y+52*Size},EFont::ExtraBold,24*Size,Cream,EAlign::Center);
+			return;
+		}
+		for (const auto& E : Game.Effects) if (E.What == Tide::Cue::Broke)
+		{
+			const float In = FMath::Min(1.f,(E.Total-E.Life)*6);
+			P.Faded(FMath::Min(1.f,E.Life*4)).Text(TEXT("Interrupted!"),{Mid,Floor-100*Size},EFont::Black,70*Size*FMath::Max(In,.1f),Mustard,EAlign::Center,9);
+			return;
+		}
+	}
 }
 
 void FTideBoard::TakePrize(SMenuScreens& M, int Which)
