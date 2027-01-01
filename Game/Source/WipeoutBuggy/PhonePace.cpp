@@ -1,10 +1,13 @@
 #include "PhonePace.h"
 #include "Engine/World.h"
 #include "Fingers.h"
+#include "GameFramework/WorldSettings.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
+#include "Phone.h"
 #include "TuneMenu.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -137,9 +140,11 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 
 	if (World->IsPaused())
 	{
+		bFastPace = false;
 		bBetween = false;
 		bWildLocked = false;
 		WildZeroStreak = 2;
+		UsualDt = PhonePaceLocal::Step60;
 		Accum = 0.f;
 		CurStepDt = SafeDt;
 		CurAlpha = 1.f;
@@ -148,8 +153,15 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 		return;
 	}
 
+	// Measure undilated display frame time so slow-motion (aiming throwables, 70-90% game speed, Dam finale)
+	// never tricks 60 fps into engaging 120 Hz pacing.
+	const AWorldSettings* WS = World->GetWorldSettings();
+	const float Dilation = WS ? WS->GetEffectiveTimeDilation() : 1.f;
+	const bool bDilated = (Dilation < 0.999f || Dilation > 1.001f);
+	const float RealDt = bDilated ? FMath::Clamp(float(FApp::GetDeltaTime()), 0.f, 0.05f) : SafeDt;
+
 	constexpr float Step = PhonePaceLocal::Step60;
-	const float Sample = FMath::Min(SafeDt, 0.034f);
+	const float Sample = FMath::Min(RealDt, 0.034f);
 	if (Sample > 0.f)
 	{
 		// Engage immediately on clearly fast frames (< 14.17 ms = > 70.6 Hz) so 120 fps locks on frame 1,
@@ -158,12 +170,21 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 		UsualDt += (Sample - UsualDt) * 0.1f;
 	}
 
-	const bool bWantFast = On() && UsualDt < Step * (bFastPace ? 0.97f : 0.92f);
+#if PLATFORM_IOS && !defined(WB_HARNESS)
+	// On iOS the display link target pace is authoritative: never engage 120 Hz pacing when locked to <= 60 fps,
+	// and disengage immediately on frame 1 when switching from 120 fps back to 60 fps.
+	const int32 TargetPace = Phone::Pace();
+	const bool bTargetAllowsFast = (TargetPace == 0 || TargetPace > 65);
+#else
+	const bool bTargetAllowsFast = true;
+#endif
+
+	const bool bWantFast = On() && bTargetAllowsFast && UsualDt < Step * (bFastPace ? 0.97f : 0.92f);
 	if (!bWantFast)
 	{
 		// At 60 fps and below: gameplay steps every single frame identically to before.
 		// IsReprojected() remains independent so WildPicture at 60 fps can still skip pure drawing.
-		const float Drain = Accum > 0.f ? FMath::Min(SafeDt + Accum, 0.05f) : SafeDt;
+		const float Drain = Accum > 0.f ? FMath::Min(SafeDt + (bDilated ? Accum * Dilation : Accum), 0.05f) : SafeDt;
 		Accum = 0.f;
 		bFastPace = false;
 		bBetween = false;
@@ -178,7 +199,7 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 			WildZeroStreak = 0;
 		}
 		CurStepDt = Drain;
-		LastFullStepDt = FMath::Max(Drain, 0.001f);
+		LastFullStepDt = FMath::Max(bDilated ? RealDt : Drain, 0.001f);
 		CurAlpha = 1.f;
 		CurShare = 1.f;
 		++FullSteps;
@@ -187,12 +208,13 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 	}
 
 	bFastPace = true;
+	float RawFullDt = Step;
 	if (bReprojNow)
 	{
 		// Above 65 Hz with WildPicture active: phase-lock so reprojected frames never step gameplay.
 		bWildLocked = true;
 		WildZeroStreak = 0;
-		Accum = FMath::Min(Accum + SafeDt, 0.05f);
+		Accum = FMath::Min(Accum + RealDt, 0.05f);
 		bBetween = true;
 		CurStepDt = 0.f;
 	}
@@ -200,8 +222,9 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 	{
 		// Drawn frame immediately following a reprojected frame: step now so draw and sim stay locked.
 		WildZeroStreak = 1;
-		const float Total = FMath::Min(Accum + SafeDt, 0.05f);
-		CurStepDt = FMath::Abs(Total - Step) < 0.001f ? Step : Total;
+		const float Total = FMath::Min(Accum + RealDt, 0.05f);
+		RawFullDt = FMath::Abs(Total - Step) < 0.001f ? Step : Total;
+		CurStepDt = bDilated ? FMath::Clamp(RawFullDt * Dilation, 0.f, 0.05f) : RawFullDt;
 		Accum = 0.f;
 		bBetween = false;
 	}
@@ -209,12 +232,13 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 	{
 		++WildZeroStreak;
 		if (WildZeroStreak >= 2) { bWildLocked = false; bWildRecent = false; }
-		Accum = FMath::Min(Accum + SafeDt, 0.05f);
+		Accum = FMath::Min(Accum + RealDt, 0.05f);
 		if (Accum >= Step - 0.0005f)
 		{
 			const int32 N = FMath::Max(1, FMath::FloorToInt((Accum + 0.0005f) / Step));
-			CurStepDt = float(N) * Step;
-			Accum = FMath::Max(Accum - CurStepDt, 0.f);
+			RawFullDt = float(N) * Step;
+			CurStepDt = bDilated ? FMath::Clamp(RawFullDt * Dilation, 0.f, 0.05f) : RawFullDt;
+			Accum = FMath::Max(Accum - RawFullDt, 0.f);
 			if (Accum < 0.0005f) Accum = 0.f;
 			bBetween = false;
 		}
@@ -227,7 +251,7 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 
 	if (!bBetween)
 	{
-		LastFullStepDt = FMath::Max(CurStepDt, 0.001f);
+		LastFullStepDt = FMath::Max(RawFullDt, 0.001f);
 		CurAlpha = 1.f;
 		++FullSteps;
 	}
@@ -236,7 +260,7 @@ void FPhonePace::BeginWorldTick(UWorld* World, ELevelTick, float Dt)
 		CurAlpha = FMath::Clamp(Accum / FMath::Max(LastFullStepDt, Step), 0.f, 1.f);
 		++BetweenSteps;
 	}
-	CurShare = FMath::Clamp(SafeDt / FMath::Max(LastFullStepDt, Step), 0.f, 2.f);
+	CurShare = FMath::Clamp(RealDt / FMath::Max(LastFullStepDt, Step), 0.f, 2.f);
 	PhonePaceLocal::SyncWildMoving(!bBetween, CurShare);
 }
 

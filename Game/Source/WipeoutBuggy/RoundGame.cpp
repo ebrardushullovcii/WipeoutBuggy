@@ -679,7 +679,7 @@ void ARoundGame::Tick(float Dt)
 		const int64 MidTick = FMath::FloorToInt64(TowerClock / 0.05 + 1e-6);
 		const int64 FarTick = FMath::FloorToInt64(TowerClock / 0.10 + 1e-6);
 		FTowerView View;
-		View.Frame = GFrameCounter;
+		View.Frame = FPhonePace::IsPacing() ? FPhonePace::FullFrameCount() : GFrameCounter;
 		View.bMidTick = (MidTick != LastTowerMidTick);
 		View.bFarTick = (FarTick != LastTowerFarTick);
 		LastTowerMidTick = MidTick;
