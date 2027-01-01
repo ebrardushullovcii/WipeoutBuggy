@@ -101,13 +101,16 @@ Weapons can't remove most of these, and every hit hurts 15% more than a minute b
 
 Measured on 1 January with test drivers, who can't enjoy it but are fair judges of numbers. They used the coast road and had bought nothing.
 
-| Level | Drivers | Trips | Won |
+| Level | Driver | Trips | Won |
 |---|---|---|---|
-| Easy | `new` and `player` | 16 | 13 |
-| Medium | `player` and `good` | 24 | 12 |
-| Hard | `player` and `good` | 16 | 5 |
+| Easy | `new` | 16 | 10 |
+| Easy | `player` | 16 | 16 |
+| Medium | `player` | 24 | 12 |
+| Medium | `good` | 24 | 12 |
+| Hard | `player` | 16 | 2 |
+| Hard | `good` | 16 | 4 |
 
-`new` sees no warnings, `player` sees half of them and takes random cards, `good` sees all of them and picks good cards. Most boss fights took 30 to 85 seconds, and the king one to two minutes. Every trip ended by itself, the longest about 10 minutes after the win. `TRIP_LEVEL=Hard` in front of `play trips` or `play builds` chooses the level.
+`new` sees no warnings, `player` sees half of them and takes random cards, `good` sees all of them and picks good cards. Eight in ten boss fights took 34 to 68 seconds, half of them over 49, with about three rams each. The king mostly took 68 to 100 seconds. Every trip ended by itself, the longest after 31 minutes. A boss is in front of the car about half of the time. With only 16 to 24 trips, a win rate can be off by 10 to 12 points either way. `TRIP_LEVEL=Hard` in front of `play trips` or `play builds` chooses the level.
 
 ## Trying it out
 
