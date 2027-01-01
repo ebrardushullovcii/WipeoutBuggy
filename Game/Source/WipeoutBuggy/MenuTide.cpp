@@ -242,7 +242,7 @@ void AMenuTest::FillTideGame(bool bWin)
 {
 	struct FPlan { int Kind; float X, Y; };
 	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 500, 360 }, { Tide::Light, 688, 654 },
-		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 395, 290 }, { Tide::Light, 652, 746 } };
+		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 395, 290 }, { Tide::Light, 646, 749 } };
 	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
 	// One win opens nothing yet but gives the first special rules, so that is what the tests look at.
@@ -331,8 +331,10 @@ void AMenuTest::FillTideGame(bool bWin)
 		Stops.Add({ TEXT("lost"), 900.f, [this, Turn] { Always = Turn; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost && Board()->Ended > 1.5f; }, false, true });
 		Stops.Add({ TEXT("result"), 12.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
+	// A win leads on to the next island, with its page open.
+	if (bWin) Stops.Add({ TEXT("onward"), 1.2f, Go("Onward"), [Board] { return Board() && Board()->bSetup && Board()->Island == 1; } });
 	Stops.Append({
-		{ TEXT("again"), 1.5f, [this] { Point("Again"); Press(EKeys::Enter); }, Fresh },
+		{ bWin ? TEXT("next_island") : TEXT("again"), 1.5f, bWin ? Go("StartTide") : Go("Again"), Fresh },
 		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
