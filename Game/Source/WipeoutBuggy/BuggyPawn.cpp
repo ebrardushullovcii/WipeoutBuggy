@@ -340,6 +340,8 @@ void ABuggyPawn::ReadInput(float Dt)
 	AFinds::Steer(this, Now);
 	Used = Now;
 	if (bAutoDrive && bRaceAutoLatch) return;
+	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween()) return;
+	bPaceAutoHold = false;
 	FScopeLock Lock(&Guard);
 	SharedInput = Now;
 	if (bHold) { SharedInput = FBuggyInput(); SharedInput.Steer = Now.Steer; }
@@ -367,6 +369,8 @@ void ABuggyPawn::Tick(float Dt)
 	Dt = FMath::Min(Dt, 0.05f);
 	if (FSpeedLab::bNoCarPhysics) return;
 	const bool bPaceBetween = FPhonePace::IsBetween();
+	const bool bPacedRobot = bAutoDrive && bPaceAutoHold;
+	const bool bPaceHold = bPaceBetween && bPacedRobot;
 	const float SimDt = FPhonePace::IsPacing() ? FPhonePace::StepDt() : Dt;
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
@@ -374,7 +378,7 @@ void ABuggyPawn::Tick(float Dt)
 		FScopeLock Lock(&Guard);
 		State = Sim.State;
 		if (Map) Sim.WaterLevel = AWaterSkin::LevelFor(*Map); // the lake falls, and a surfing car needs water under its wheels
-		if (!bPaceBetween) for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
+		if (!bPaceHold) for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
 	}
 	for (const FBuggyLanding& L : Landed) HandleLanding(L);
 	if (bHeld && !bPaceBetween)
@@ -384,7 +388,7 @@ void ABuggyPawn::Tick(float Dt)
 		V.Z = Hull->GetPhysicsLinearVelocity().Z;
 		Hull->SetPhysicsLinearVelocity(V);
 	}
-	if (!bPaceBetween) WatchForTrouble(SimDt);
+	if (!bPaceHold) WatchForTrouble(bPacedRobot ? SimDt : Dt);
 	const bool bCovered = FPhoneUnseen::IsWorldCovered(GetWorld());
 	if (!bCovered) MoveParts(Dt);
 	MoveCamera(Dt);

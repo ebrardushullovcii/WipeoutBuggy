@@ -164,8 +164,27 @@ void ARoundTest::StartRound()
 void ARoundTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (FPhonePace::IsBetween()) return;
-	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
+	const bool bPaceBetween = FPhonePace::IsBetween();
+	if (FPhonePace::IsPacing())
+	{
+		// Run in TG_PrePhysics on the first 120 Hz frame of each 60 Hz pair (before substep 1) so
+		// robot sensing and input timing match 60 fps step-for-step, and hold AutoInput until the full frame latches it.
+		if (bPaceBetween)
+		{
+			if (bPaceStepped) return;
+			bPaceStepped = true;
+			Dt = 1.f / 60.f;
+		}
+		else
+		{
+			if (bPaceStepped) { bPaceStepped = false; return; }
+			Dt = FPhonePace::StepDt();
+		}
+	}
+	else
+	{
+		bPaceStepped = false;
+	}
 	if (!Round) if (const ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController())) Round = C->GetRound();
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Round || !Car || !Round->Crowd()) return;
@@ -304,7 +323,11 @@ void ARoundTest::Tick(float Dt)
 		if (!FNonstop::Runs(*Round) && Round->Crowd()->Clock() - Round->News.WaveCleared > 6.0 && Clock > 2.f) Round->StartWave();
 	}
 	else if (bShops && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
-	if (bPlays) Drive(Dt);
+	if (bPlays)
+	{
+		Drive(Dt);
+		if (Car && bPaceBetween) Car->bPaceAutoHold = true;
+	}
 }
 
 // ---------------------------------------------------------------- pictures of the moments worth looking at

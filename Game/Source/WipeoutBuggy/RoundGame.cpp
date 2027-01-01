@@ -591,9 +591,21 @@ void ARoundGame::Tick(float Dt)
 	const bool bMenuSleep = FPhoneSleep::MenuSleep();
 	const bool bWorldCovered = (bMenuSleep && (Mood >= 2 || FPhoneSleep::IsWorldCovered(GetWorld())))
 		|| (FPhoneUnseen::IsWorldCovered(GetWorld()) && (bPaused || IsOver() || Mood >= 2));
+	// A slow frame can take multiple steps. Never carry work into it or across a menu.
+	const bool bInFight = !bPaused && !bSettling && !bBuilding && !bLooting && !bMenu && Phase == ERoundPhase::Fighting;
+	const bool bPrepare = FCrowdFast::bPrepareSpacing && FCrowdFast::bEnabled && FFightBeat::PerSecond == 60.f && bInFight
+		&& RawSafeDt > 0.f && RawSafeDt < 1.f / 65.f && FApp::GetDeltaTime() < 1.0 / 65.0
+		&& !FSpeedLab::bNoSurferWalk && !FSpeedLab::bNoSurferThink;
+	if (!bPrepare) Surfers->ForgetStep();
 	if (bPaceBetween)
 	{
 		// 120 Hz in-between frame: rules, crowd, towers, weapons, loot, effects and sound decisions stay on the exact 60 Hz beat.
+		// If PrepareCrowd spacing is explicitly enabled, kick off the next step's spacing job here while skipping the fight tick.
+		if (bPrepare)
+		{
+			Surfers->Workers.BeginFrame(bInFight, RawSafeDt, FApp::GetDeltaTime());
+			Surfers->PrepareStep();
+		}
 		// On native drawn frames (not reprojected by WildPicture), smoothly advance active moving instance pools between 60 Hz steps.
 		if (!bWorldCovered && FPhonePace::SmoothBetween())
 		{
@@ -603,13 +615,7 @@ void ARoundGame::Tick(float Dt)
 		}
 		return;
 	}
-	// A slow frame can take multiple steps. Never carry work into it or across a menu.
-	const bool bInFight = !bPaused && !bSettling && !bBuilding && !bLooting && !bMenu && Phase == ERoundPhase::Fighting;
-	Surfers->Workers.BeginFrame(bInFight, SafeDt, FApp::GetDeltaTime());
-	const bool bPrepare = FCrowdFast::bPrepareSpacing && FCrowdFast::bEnabled && FFightBeat::PerSecond == 60.f && bInFight
-		&& SafeDt > 0.f && SafeDt < 1.f / 65.f && FApp::GetDeltaTime() < 1.0 / 65.0
-		&& !FSpeedLab::bNoSurferWalk && !FSpeedLab::bNoSurferThink;
-	if (!bPrepare) Surfers->ForgetStep();
+	Surfers->Workers.BeginFrame(bInFight, RawSafeDt, FApp::GetDeltaTime());
 	const uint32 BeforeFight = Beat.StepCount();
 	if (!bPaused && !bSettling)
 	{
