@@ -21,6 +21,7 @@
 TSharedRef<SWidget> TripScreen(ATripHud* Hud);
 
 int TestTripSaves();
+int TestTripRoutes();
 
 int TestTripKeys(const std::string& Repo)
 {
@@ -120,7 +121,7 @@ int TestTripKeys(const std::string& Repo)
 		Did.Add("Car@Buggy", 1.f); const int32 Had = Book.Money(); Say(Book.Look(Did, Goal) && Book.Money() > Had, "the first whole trip with a car pays"); const FString Kept = Book.Text(); Book.Forget(); Book.Read(Kept); Say(Book.Badge() == "Water" && Book.Money() > Had, "both are still there the next time");
 		const TArray<FTripGoal> Next = Book.Next(3); Say(Next.Num() == 3 && !Next[0].bDone, "the garage names three things to do next"); Book.Forget(); TripSettings::bChallenges = bWas;
 	}
-	Failed += TestTripSaves();
+	Failed += TestTripSaves() + TestTripRoutes();
 	std::printf("%d failed\n", Failed);
 	return Failed ? 1 : 0;
 }

@@ -16,6 +16,8 @@ namespace
 		P.Group = ETuneGroup::Maps;
 		UTunePanel* Me = &Panel;
 		const auto Again = [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->Replant(); };
+		P.Number(TEXT("Sand and mud slow the car"), TEXT("%"), "TripSoftGround", 5, 0, 200, 0,
+			[] { return TripSettings::SoftGround * 100.f; }, [Me](double V) { TripSettings::SoftGround = float(V) * .01f; if (ARoadTrip* T = ARoadTrip::In(Me->World())) T->Upgrades().Refresh(*T); }).Starts(30).EveryCar();
 		P.Number(TEXT("Trees, houses and signs"), TEXT("x"), "TripScenery", .1, 0, 2, 1,
 			[] { return Scenery; }, [Again](double V) { Scenery = float(V); Again(); }).Starts(1).EveryCar();
 		P.Number(TEXT("Tiles with a small place, like a surf camp"), TEXT("%"), "TripPlaces", 5, 0, 100, 0,

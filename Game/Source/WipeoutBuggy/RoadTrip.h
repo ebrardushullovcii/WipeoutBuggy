@@ -198,6 +198,9 @@ private:
 	void BossFalls(const FString& Name, const FString& Line);
 	void MomentStep(float Dt);
 	void MomentDraw() const;
+	/** A pool of light under the car, brighter the more people are around it, so one look finds it. In TripFeel.cpp. */
+	void CarLightDraw(float Dt);
+	float CarCrowd = 0.f;
 	/** Tilts the camera up when a boss ahead is so tall that the picture or his own health bar would cut off his head. */
 	void FaceBoss(float Dt);
 	/** The land whose music plays: it changes once the car has really arrived, and coming back brings that land's other song. */

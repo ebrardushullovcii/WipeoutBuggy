@@ -87,9 +87,11 @@ void FTripTips::Step(const ARoadTrip& Trip, float Dt, bool bRoom)
 	if (!Up.IsNone())
 	{
 		Seen += Dt;
+		float& Long = Told.FindOrAdd(Up); Long += Dt;
 		const bool bDone = IsDone(Trip, Up);
 		// Somebody who had no time to read it gets it again, unless it's clear that they know.
-		if (bDone || Seen >= Enough) Tell(Up);
+		// Events cut in all the time, so the short looks add up.
+		if (bDone || Seen >= Enough || Long >= Longest) Tell(Up);
 		if (bOn && bRoom && !(bDone && Seen >= 1.5f) && Seen < Longest) return;
 		Up = NAME_None; Line = FLine(); Pause = 2.f;
 		return;
