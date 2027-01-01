@@ -49,6 +49,8 @@ Test drives without anything from the shop. The coast road on all three levels i
 
 With so few trips a win rate can still be off by about 12 points.
 
+The big count: an average driver in the Buggy won 126 of 200 trips on the coast road on medium, 63%. It's the easiest route, so the others stay near half.
+
 All 15 cars on the coast road on medium, an average driver, 12 trips each:
 
 | Won | Cars |
