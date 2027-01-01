@@ -144,10 +144,11 @@ struct FTideSight : FTideEye
 			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 10); P.Line(Edge, Red, 6);
 		}
 		// A boss may walk behind tall towers. Their face stays on top of everything, and jumps while a move is coming.
-		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Under <= 0 && U.Health > 0)
+		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Under <= 0 && U.Health > 0 && !U.bHooked)
 		{
 			const float Jump = U.Plan ? FMath::Abs(FMath::Sin(U.Age * 9)) : 0.f, R = 27 + 7 * Jump;
-			const FVector2f Mid = Spot(U.Pos, 2100) - FVector2f(0, 22 + 10 * Jump);
+			FVector2f Mid = Spot(U.Pos, 2100) - FVector2f(0, 22 + 10 * Jump);
+			Mid.Y = FMath::Max(Mid.Y, 162.f); // below the bar at the top
 			const FLinearColor Rim = U.Plan ? Red : U.Soft > 0 ? Mustard : Cream;
 			P.Shape({ Mid + FVector2f(-13, R - 4), Mid + FVector2f(13, R - 4), Mid + FVector2f(0, R + 17) }, Rim);
 			P.Circle(Mid, R + 2, Navy, 5, Rim);
@@ -450,7 +451,7 @@ void ATideWorld::Rings(const FTideBoard& B)
 			const FLinearColor Color = FTideBoard::Tint(Q.Kind);
 			Want.Add({ Q.At, 46, Color, G.Free(I) ? .75f : .4f });
 		}
-		if (B.Tool >= 0 && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969)
+		if ((B.Tool >= 0 || G.Gnome.Is == Tide::Angler::InHand) && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969)
 		{
 			const bool bYes = G.Ground(C) == Tide::Site::Clear;
 			const FLinearColor Color = bYes ? FLinearColor(.05f, .8f, .75f) : FLinearColor(1, .1f, .03f);
