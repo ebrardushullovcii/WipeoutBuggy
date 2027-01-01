@@ -37,8 +37,11 @@
 #include "Moments.h"
 #include "NewCars.h"
 #include "NewCarLooks.h"
+#include "PhoneCpu.h"
+#include "PhoneUnseen.h"
 #include "Profile.h"
 #include "SeeCar.h"
+#include "ViewCull.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RouteFinder.h"
@@ -1619,6 +1622,205 @@ namespace
 		C.FullestAtLandings(Full);
 		Expect(Full[0] == 10 && Full[2] == 10 && Full[1] == 0,
 			"a crowd within 75 metres of two landings counts once for each");
+	}
+
+	/** No surfer may ever appear in two visual body pools (e.g. held LOD 2/3 and promoted LOD 1, or LOD + StandInCards) in the same picture. */
+	static void TestSurferInOnePoolOnly()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 909);
+		if (!Round || !Car) return;
+		Round->bEndlessHealth = true;
+		Round->StartWave();
+		Round->SkipQueue();
+		ACrowd& C = *Round->Crowd();
+		C.Clear();
+		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
+		W->Step(1.f / 60.f);
+
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(W, 0);
+		Expect(Cam != nullptr, "surfer_in_one_pool_only: camera manager missing");
+		if (!Cam) return;
+		const FVector Eye = Cam->GetCameraLocation();
+		FVector Fwd = Cam->GetCameraRotation().Vector();
+		Fwd.Z = 0.0;
+		if (!Fwd.Normalize()) Fwd = FVector::ForwardVector;
+		const FVector Right(-Fwd.Y, Fwd.X, 0.0);
+
+		const int32 SurferKind = C.KindOf("Surfer");
+		Expect(SurferKind >= 0 && C.Kinds.IsValidIndex(SurferKind) && !C.Kinds[SurferKind].Looks.IsEmpty(),
+			"surfer_in_one_pool_only: Surfer kind/looks missing");
+		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+		Expect(C.Kinds[SurferKind].Looks[0].Pools[2].Mesh != nullptr && C.Kinds[SurferKind].Looks[0].Pools[1].Mesh != nullptr,
+			"surfer_in_one_pool_only: expected LOD 1 and LOD 2 pools to have meshes");
+
+		// Place 30 well-separated surfers (>= 500 cm apart in XY) across LOD 0, 1, 2, 3, behind camera, and across the LOD 1<->2 boundary.
+		const auto PlaceGrid = [&]()
+		{
+			C.Clear();
+			const double Bands[] = { 800.0, 2200.0, 4200.0, 7200.0, -2500.0 };
+			const int32 PerBand[] = { 6, 6, 6, 6, 4 };
+			for (int32 b = 0; b < 5; ++b)
+			{
+				for (int32 j = 0; j < PerBand[b]; ++j)
+				{
+					const double Lat = (j - (PerBand[b] - 1) * 0.5) * 600.0;
+					const FVector2f XY(float(Eye.X + Fwd.X * Bands[b] + Right.X * Lat), float(Eye.Y + Fwd.Y * Bands[b] + Right.Y * Lat));
+					FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+					S.Pos = S.Was = FVector(XY.X, XY.Y, double(C.Ground(XY, float(Eye.Z))));
+					S.Model = j % C.Kinds[S.Kind].Looks.Num();
+					S.DrawLod = -1;
+				}
+			}
+			// Two boundary walkers (indices 28 and 29) that cross between LOD 1 (< 30 m) and LOD 2 (> 30 m) during the test,
+			// placed laterally clear of the 6-surfer bands ([-1500, +1500]) so distinct surfers stay >= 900 cm apart.
+			for (int32 w = 0; w < 2; ++w)
+			{
+				const double Dist = w == 0 ? 2500.0 : 3500.0;
+				const double Lat = (w == 0 ? -1.0 : 1.0) * 2400.0;
+				const FVector2f XY(float(Eye.X + Fwd.X * Dist + Right.X * Lat), float(Eye.Y + Fwd.Y * Dist + Right.Y * Lat));
+				FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+				S.Pos = S.Was = FVector(XY.X, XY.Y, double(C.Ground(XY, float(Eye.Z))));
+				S.Model = 0;
+				S.DrawLod = -1;
+			}
+		};
+
+		const auto CheckFrame = [&](const char* Label, int32 Frame, int32& MaxFarShown, int32& MaxBlobShown)
+		{
+			struct FEntry { int32 PoolId; FVector Pos; };
+			TArray<FEntry> Live;
+			int32 TotalBodyShown = 0;
+			int32 PoolId = 0;
+
+			for (int32 k = 0; k < C.Kinds.Num(); ++k)
+			{
+				const ACrowd::FKind& K = C.Kinds[k];
+				for (int32 m = 0; m < K.Looks.Num(); ++m)
+				{
+					int32 SurfersOfLook = 0;
+					for (const FSurfer& S : C.Surfers)
+						if (S.Kind == k && FMath::Min(S.Model, K.Looks.Num() - 1) == m) ++SurfersOfLook;
+
+					int32 LookShown = 0;
+					for (int32 L = 0; L < 4; ++L)
+					{
+						const FInstancePool& P = K.Looks[m].Pools[L];
+						const int32 N = (P.Mesh && P.Mesh->IsVisible()) ? P.Shown : 0;
+						LookShown += N;
+						TotalBodyShown += N;
+						if (L >= 2) MaxFarShown = FMath::Max(MaxFarShown, N);
+						for (int32 i = 0; i < N && i < P.Now.Num(); ++i)
+							Live.Add({ PoolId, P.Now[i].GetLocation() });
+						++PoolId;
+					}
+					Expect(LookShown <= SurfersOfLook,
+						std::string("surfer_in_one_pool_only [") + Label + "] frame " + std::to_string(Frame)
+						+ ": look (" + std::to_string(k) + "," + std::to_string(m) + ") drew "
+						+ std::to_string(LookShown) + " instances across LOD 0..3 for only " + std::to_string(SurfersOfLook) + " surfers");
+				}
+			}
+
+			auto CollectPool = [&](const FInstancePool& P)
+			{
+				const int32 N = (P.Mesh && P.Mesh->IsVisible()) ? P.Shown : 0;
+				TotalBodyShown += N;
+				for (int32 i = 0; i < N && i < P.Now.Num(); ++i)
+					Live.Add({ PoolId, P.Now[i].GetLocation() });
+				++PoolId;
+			};
+			CollectPool(C.StandInCards);
+			CollectPool(C.Suit);
+			for (int32 p = 0; p < 3; ++p) for (int32 f = 0; f < 2; ++f) CollectPool(C.PopSuits[p][f]);
+
+			if (C.StandInBlobs.Mesh && C.StandInBlobs.Mesh->IsVisible())
+				MaxBlobShown = FMath::Max(MaxBlobShown, C.StandInBlobs.Shown);
+
+			Expect(TotalBodyShown <= C.Surfers.Num(),
+				std::string("surfer_in_one_pool_only [") + Label + "] frame " + std::to_string(Frame)
+				+ ": total body instances (" + std::to_string(TotalBodyShown) + ") exceeded surfer count (" + std::to_string(C.Surfers.Num()) + ")");
+
+			// Cross-pool duplicate position check: distinct surfers are placed >= 500 cm apart, so any two live instances
+			// from different body pools within 150 cm in XY mean the same surfer was left in two pools on the same picture.
+			for (int32 a = 0; a < Live.Num(); ++a)
+			{
+				for (int32 b = a + 1; b < Live.Num(); ++b)
+				{
+					if (Live[a].PoolId == Live[b].PoolId) continue;
+					const double DistSq2D = FVector::DistSquared2D(Live[a].Pos, Live[b].Pos);
+					if (DistSq2D < 150.0 * 150.0)
+					{
+						Expect(false,
+							std::string("surfer_in_one_pool_only [") + Label + "] frame " + std::to_string(Frame)
+							+ ": duplicate surfer in pools " + std::to_string(Live[a].PoolId) + " and " + std::to_string(Live[b].PoolId)
+							+ " (dist2D=" + std::to_string(FMath::Sqrt(DistSq2D)) + " cm)");
+						return;
+					}
+				}
+			}
+		};
+
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 1);
+		const TGuardValue<bool> CpuInstGuard(FPhoneCpu::bInstances, true);
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 0);
+		const TGuardValue<bool> BlobGuard(FSpeedLab::bStandInCrowdBlobs, false);
+		const TGuardValue<bool> CardGuard(FSpeedLab::bStandInCrowdCards, false);
+		const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, true);
+		FPhoneCpu::Refresh();
+		FPhoneUnseen::Refresh();
+
+		struct FMode { const char* Name; bool bFast; bool bBlobs; bool bCards; int32 Unseen; };
+		const FMode Modes[] = {
+			{ "fast+blobs", true, true, false, 0 },
+			{ "serial+blobs", false, true, false, 0 },
+			{ "fast+plain", true, false, false, 0 },
+			{ "serial+plain", false, false, false, 0 },
+			{ "fast+cards", true, true, true, 0 },
+			{ "serial+cards", false, true, true, 0 },
+			{ "fast+blobs+unseen", true, true, false, 1 },
+			{ "serial+blobs+unseen", false, true, false, 1 },
+		};
+
+		for (const FMode& M : Modes)
+		{
+			FCrowdFast::bEnabled = M.bFast;
+			FSpeedLab::bStandInCrowdBlobs = M.bBlobs;
+			FSpeedLab::bStandInCrowdCards = M.bCards;
+			FPhoneUnseen::Mode = M.Unseen;
+			FPhoneCpu::Refresh();
+			FPhoneUnseen::Refresh();
+			PlaceGrid();
+
+			int32 MaxFarShown = 0, MaxBlobShown = 0;
+			bool bSawHeld = false;
+			for (int32 Frame = 0; Frame < 12; ++Frame)
+			{
+				++GFrameCounter;
+				// Walk the two boundary surfers across the 30 m LOD 1<->2 transition.
+				if (C.Surfers.Num() >= 30)
+				{
+					const double D0 = 2500.0 + Frame * 110.0;
+					const double D1 = 3500.0 - Frame * 110.0;
+					const FVector2f XY0(float(Eye.X + Fwd.X * D0 - Right.X * 2400.0), float(Eye.Y + Fwd.Y * D0 - Right.Y * 2400.0));
+					const FVector2f XY1(float(Eye.X + Fwd.X * D1 + Right.X * 2400.0), float(Eye.Y + Fwd.Y * D1 + Right.Y * 2400.0));
+					C.Surfers[28].Was = C.Surfers[28].Pos;
+					C.Surfers[28].Pos = FVector(XY0.X, XY0.Y, double(C.Ground(XY0, float(Eye.Z))));
+					C.Surfers[29].Was = C.Surfers[29].Pos;
+					C.Surfers[29].Pos = FVector(XY1.X, XY1.Y, double(C.Ground(XY1, float(Eye.Z))));
+				}
+				FViewCull::Current(W);
+				if (C.Kinds[SurferKind].Looks[0].Pools[2].IsFarHeld(true)) bSawHeld = true;
+				C.Draw(1.f / 60.f);
+				CheckFrame(M.Name, Frame, MaxFarShown, MaxBlobShown);
+			}
+			Expect(bSawHeld, std::string("surfer_in_one_pool_only [") + M.Name + "]: never hit a far-held frame");
+			if (!M.bCards)
+				Expect(MaxFarShown > 0, std::string("surfer_in_one_pool_only [") + M.Name + "]: far LOD 2/3 pools were never populated");
+			if (M.bBlobs && !M.bCards)
+				Expect(MaxBlobShown > 0, std::string("surfer_in_one_pool_only [") + M.Name + "]: StandInBlobs pool was never populated");
+		}
+		FPhoneCpu::Refresh();
+		FPhoneUnseen::Refresh();
 	}
 
 	/** A parked, unarmed car on Coast, coming back from building in a live wave. */
@@ -4740,6 +4942,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 		{ "crowd_cell_order", TestCrowdCellOrder },
 		{ "prepare_crowd", TestPreparedCrowd },
+		{ "surfer_in_one_pool_only", TestSurferInOnePoolOnly },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.
