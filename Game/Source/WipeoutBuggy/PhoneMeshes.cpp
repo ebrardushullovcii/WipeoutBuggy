@@ -356,9 +356,13 @@ namespace PhoneMeshes
 		if (Known < SolidFrom || Mesh->GetNumSourceModels() != 1) return false;
 		// Never thin non-ground solid meshes that carry measured raised letters/numbers/faces.
 		if (Known < GroundFrom && bHasDetail) return false;
-		// Ship_ground carries Deck_paint only 3.5-5.6 cm above its triangles; 20% thinning bows the apron up through the compass rose, so keep 50%.
-		const bool bShipGround = Mesh->GetName().Equals(TEXT("Ship_ground"), ESearchCase::IgnoreCase);
-		const float Part = (Known >= GroundFrom && !bShipGround) ? GroundShare : SolidShare;
+		// Grounds that carry flat paint layers 3.5-6 cm above their triangles (Ship Deck_paint, Airport Runway/Taxiway paint, Dam road paint)
+		// keep 50% instead of 20% so thinned triangles never bow up through the paint.
+		const FString MeshName = Mesh->GetName();
+		const bool bPaintedGround = MeshName.Equals(TEXT("Ship_ground"), ESearchCase::IgnoreCase)
+			|| MeshName.Equals(TEXT("Airport_ground"), ESearchCase::IgnoreCase)
+			|| MeshName.Equals(TEXT("Dam_ground"), ESearchCase::IgnoreCase);
+		const float Part = (Known >= GroundFrom && !bPaintedGround) ? GroundShare : SolidShare;
 		Mesh->SetNumSourceModels(2);
 		FStaticMeshSourceModel& Light = Mesh->GetSourceModel(1);
 		Light.BuildSettings = Mesh->GetSourceModel(0).BuildSettings;
@@ -417,9 +421,11 @@ namespace PhoneMeshes
 		if (bUsePixelErrorFallback && M.bValid)
 		{
 			// Exact inverse of NaniteBuilder.cpp: FallbackTargetError = FallbackRelativeError * 0.01f * ScaleS.
+			// Use a tiny lower clamp (0.001f) so large roads (e.g. 600 m Salt_road chunks with ScaleS ~17,000 cm) really stay at 0.50 cm
+			// instead of clamping up to 7-8 cm and poking through 3.1 cm painted track stripes!
 			const bool bFar = IsFarOnly(Pkg, Name);
 			const float TargetCm = bFar ? FarErrorCm : CloseErrorCm;
-			const float TargetRelErr = FMath::Clamp(TargetCm / FMath::Max(0.01f * M.ScaleS, 1.f), 0.05f, bFar ? 2.5f : 1.0f);
+			const float TargetRelErr = FMath::Clamp(TargetCm / FMath::Max(0.01f * M.ScaleS, 1.f), 0.001f, bFar ? 2.5f : 1.0f);
 
 			// Never loosen an asset that already uses a tighter RelativeError.
 			if (Now.FallbackTarget == ENaniteFallbackTarget::RelativeError && Now.FallbackRelativeError <= TargetRelErr)
