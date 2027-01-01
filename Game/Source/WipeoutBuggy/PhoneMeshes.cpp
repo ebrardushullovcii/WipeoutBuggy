@@ -50,7 +50,7 @@ namespace PhoneMeshes
 	constexpr uint32 SolidFrom = 5000;  // triangles. Below that a solid thing stays as it is
 	constexpr uint32 GroundFrom = 100000; // so big that it's the ground, and that throws no shadow on phones
 	constexpr uint32 NaniteThinFrom = 1200; // below this, thinning a close Nanite mesh saves almost nothing and creates visible facets
-	constexpr uint32 DetailFullUpTo = 15000; // keep 100% full model on letter/number/face meshes up to this many triangles
+	constexpr uint32 DetailFullUpTo = 80000; // keep 100% full model on letter/number/face/flat-paint meshes (including Ship Deck_paint) up to this many triangles
 	static int32 CountNanite = 0, CountDetailKept = 0, CountLod0 = 0, CountVerts = 0, CountNoCol = 0, CountSimpleOnly = 0;
 
 	static bool HasAny(const FString& Haystack, std::initializer_list<const TCHAR*> Needles)
@@ -83,19 +83,14 @@ namespace PhoneMeshes
 		});
 	}
 
-	static bool IsFarOnly(const FString& Pkg, const FString& Name, float MaxSideCm)
+	static bool IsFarOnly(const FString& Pkg, const FString& Name)
 	{
 		if (Pkg.Contains(TEXT("/Sky/"), ESearchCase::IgnoreCase)) return true;
-		if (HasAny(Name, {
+		return HasAny(Name, {
 			TEXT("Cumulus"), TEXT("Hinterland"), TEXT("Far_"), TEXT("_Far"), TEXT("Mountain"),
 			TEXT("Horizon"), TEXT("Backdrop"), TEXT("Sky"), TEXT("Belly"), TEXT("Cloud"),
 			TEXT("Distant"), TEXT("Cliff")
-		}))
-		{
-			return true;
-		}
-		// Very large macro terrain/cliff structures (>= 25 m across) are viewed from afar.
-		return MaxSideCm >= 2500.f;
+		});
 	}
 
 	struct FMeshMetrics
@@ -104,8 +99,11 @@ namespace PhoneMeshes
 		float TotalArea = 0.f;
 		float ScaleS = 100.f;
 		float MaxSide = 0.f;
+		float MinSide = 0.f;
+		int32 TotalIslands = 0;
 		int32 LetterIslands = 0;
 		int32 ContrastSmallIslands = 0;
+		bool bIsFlatGraphic = false;
 		bool bHasLettersOrFaces = false;
 	};
 
@@ -197,6 +195,7 @@ namespace PhoneMeshes
 
 		const FVector3f Size = TotalBounds.GetSize();
 		Out.MaxSide = Size.GetMax();
+		Out.MinSide = Size.GetMin();
 		const float BoundsArea = 2.0f * (Size.X * Size.Y + Size.Y * Size.Z + Size.Z * Size.X);
 		Out.ScaleS = FMath::Sqrt(FMath::Max(FMath::Min(2.0f * Out.TotalArea, BoundsArea), 1.f));
 		Out.bValid = true;
@@ -225,31 +224,38 @@ namespace PhoneMeshes
 			}
 		}
 
+		Out.TotalIslands = Islands.Num();
 		const bool bMultiMat = GroupAreas.Num() >= 2;
 		for (const TPair<int32, FIsland>& Pair : Islands)
 		{
 			const FIsland& Isl = Pair.Value;
-			if (Isl.Tris < 4 || !Isl.Box.IsValid) continue;
+			if (Isl.Tris < 2 || !Isl.Box.IsValid) continue;
 			const float IslSide = Isl.Box.GetSize().GetMax();
 			const float AreaShare = Isl.Area / Out.TotalArea;
-			if (AreaShare >= 0.025f) continue;
+			if (AreaShare >= 0.08f) continue;
 
-			// Raised letters, numbers, clock ticks, dials, eyes/mouths: small disconnected 3D islands (1.2 cm .. 75 cm).
-			if (IslSide >= 1.2f && IslSide <= 75.f)
+			// Raised letters, numbers, clock ticks, dials, eyes/mouths: small disconnected 3D islands (0.5 cm .. 150 cm).
+			if (IslSide >= 0.5f && IslSide <= 150.f)
 			{
 				++Out.LetterIslands;
 			}
-			// Small islands painted in a contrasting secondary material (< 18% of mesh area), e.g. white text on a sign or eyes on a face.
-			if (bMultiMat && IslSide >= 0.8f && IslSide <= 100.f)
+			// Small islands painted in a contrasting secondary material (< 25% of mesh area), e.g. white text on a sign or eyes on a face.
+			if (bMultiMat && IslSide >= 0.5f && IslSide <= 200.f)
 			{
-				if (const float* GA = GroupAreas.Find(Isl.PrimaryGroup); GA && (*GA / Out.TotalArea) < 0.18f)
+				if (const float* GA = GroupAreas.Find(Isl.PrimaryGroup); GA && (*GA / Out.TotalArea) < 0.25f)
 				{
 					++Out.ContrastSmallIslands;
 				}
 			}
 		}
 
-		Out.bHasLettersOrFaces = (Out.LetterIslands >= 6) || (Out.ContrastSmallIslands >= 3);
+		// Flat/coplanar painted graphics (compass roses, deck/runway/dam markings, flat signs/plaques) have zero curvature,
+		// so any geometric error simplifier shreds their colored patterns across interior triangles.
+		const bool bVeryFlat = Out.MaxSide > 80.f && Out.MinSide < 60.f && (Out.MinSide / Out.MaxSide) < 0.05f;
+		const bool bRoadOrWater = HasAny(Name, { TEXT("Road"), TEXT("Ground"), TEXT("Snow"), TEXT("Sand"), TEXT("Flood"), TEXT("Water"), TEXT("Pool"), TEXT("Falls") });
+		Out.bIsFlatGraphic = bVeryFlat && !bRoadOrWater && (Out.TotalIslands >= 4 || bMultiMat);
+
+		Out.bHasLettersOrFaces = (Out.LetterIslands >= 4) || (Out.ContrastSmallIslands >= 3) || Out.bIsFlatGraphic;
 		return Out;
 	}
 
@@ -284,7 +290,8 @@ namespace PhoneMeshes
 			TEXT("Word"), TEXT("Card"), TEXT("Hat_"), TEXT("BigCheese"), TEXT("StartNow"),
 			TEXT("StandToday"), TEXT("SoapSurfer"), TEXT("RideRing"), TEXT("LiftFridge"),
 			TEXT("DamLeak"), TEXT("DamBurst"), TEXT("PlugholeToys"), TEXT("PipeTub"),
-			TEXT("Sweeper"), TEXT("Ice_Cube_"), TEXT("Ski_Pupil_"), TEXT("Combine"), TEXT("Kelvin_Job")
+			TEXT("Sweeper"), TEXT("Ice_Cube_"), TEXT("Ski_Pupil_"), TEXT("Combine"), TEXT("Kelvin_Job"),
+			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label")
 		});
 	}
 
@@ -408,7 +415,7 @@ namespace PhoneMeshes
 		if (bUsePixelErrorFallback && M.bValid)
 		{
 			// Exact inverse of NaniteBuilder.cpp: FallbackTargetError = FallbackRelativeError * 0.01f * ScaleS.
-			const bool bFar = IsFarOnly(Pkg, Name, M.MaxSide);
+			const bool bFar = IsFarOnly(Pkg, Name);
 			const float TargetCm = bFar ? FarErrorCm : CloseErrorCm;
 			const float TargetRelErr = FMath::Clamp(TargetCm / FMath::Max(0.01f * M.ScaleS, 1.f), 0.05f, bFar ? 2.5f : 1.0f);
 
