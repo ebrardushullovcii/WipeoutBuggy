@@ -787,11 +787,14 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	const float LX = bLow ? M.W*.5f-509 : X+25, LY = bLow ? Rim-98 : 973;
 	const bool bCardUp = Card >= 0 && !bWheel && !First && Toast <= 0 && Tool < 0 && !Over;
 	// At the wheel only the news, up where it hides neither the car nor the crowd.
-	if (bWheel && Toast > 0 && !Over)
+	if (bWheel && Toast > 0 && Entering <= 0 && !Over)
 	{
 		const float Wide = FMath::Min(Measure(Message,Font(EFont::Sign,36)).X+70,980.f);
-		P.Plate(EPlate::Navy,{M.W*.5f-Wide*.5f,134},{Wide,74});
-		Fitted(P,Message,{M.W*.5f,152},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
+		bool bBoss = false;
+		for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;
+		const float News = bBoss ? 204.f : 134.f; // under the bar of a boss
+		P.Plate(EPlate::Navy,{M.W*.5f-Wide*.5f,News},{Wide,74});
+		Fitted(P,Message,{M.W*.5f,News+18},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
 	}
 	const bool bTaught = bLow && !bWheel && !bCovered && !Over && !First && Teach(M,P,{LX,LY});
 	const bool bSays = bWheel || bTaught ? false : !bLow || (!bCovered && Entering <= 0 && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));

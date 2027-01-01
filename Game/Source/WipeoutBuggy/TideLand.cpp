@@ -593,8 +593,8 @@ void ATideLand::Light(bool bSky)
 	if (Hour > 0.f)
 	{
 		// Every island gets the same end of its day: two thirds of the way to gold, and then on to a violet dusk. The sun is low then, so flat ground gets most of its light from the sky.
-		const FMood Gold{ 15.f, { 1, .6f, .3f }, 2.3f, { 1, .76f, .64f }, { .5f, .25f, .13f }, { 1, .55f, .26f }, { .72f, .48f, .55f }, { .14f, .19f, .5f }, .42f, .5f, .0036f, { .96f, .54f, .34f }, .25f, 8300, .06f, 1.08f, 0, 0 };
-		const FMood Dusk{ 11.f, { 1, .44f, .28f }, 2.7f, { .72f, .5f, .95f }, { .3f, .14f, .25f }, { 1, .36f, .24f }, { .5f, .24f, .5f }, { .05f, .06f, .3f }, .4f, .5f, .0042f, { .75f, .32f, .42f }, .1f, 7300, .1f, 1.1f, 0, 0 };
+		const FMood Gold{ 23.f, { 1, .6f, .3f }, 2.3f, { 1, .76f, .64f }, { .5f, .25f, .13f }, { 1, .55f, .26f }, { .72f, .48f, .55f }, { .14f, .19f, .5f }, .42f, .5f, .0036f, { .96f, .54f, .34f }, .25f, 8300, .06f, 1.08f, 0, 0 };
+		const FMood Dusk{ 17.f, { 1, .44f, .28f }, 2.7f, { .72f, .5f, .95f }, { .3f, .14f, .25f }, { 1, .36f, .24f }, { .5f, .24f, .5f }, { .05f, .06f, .3f }, .4f, .5f, .0042f, { .75f, .32f, .42f }, .1f, 7300, .1f, 1.1f, 0, 0 };
 		constexpr float Turns = .66f;
 		const float Golden = FMath::Min(Hour / Turns, 1.f), Dark = FMath::Max((Hour - Turns) / (1.f - Turns), 0.f);
 		float Part = 0.f;

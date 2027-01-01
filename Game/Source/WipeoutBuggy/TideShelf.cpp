@@ -169,8 +169,9 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 	{
 		const Tide::Visitor& V = Tide::Visitors[Guest];
 		const float In = FMath::Min(1.f,(Enters-Entering)*5), Out = FMath::Min(1.f,Entering*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
-		const FPainter F = P.Faded(Out);
-		const FVector2f Size(800*Pop,150*Pop), At(Mid-Size.X*.5f, Floor-166+70*(1-In)-(Pop-1)*82);
+		// At the wheel it hangs small under the top, because the car is where it stands otherwise.
+		const FPainter F = (bWheel ? P.Group({Mid-400,212},{800,150},.6f,0,{.5f,0}) : P).Faded(Out);
+		const FVector2f Size(800*Pop,150*Pop), At = bWheel ? FVector2f(400-Size.X*.5f,-50*(1-In)) : FVector2f(Mid-Size.X*.5f, Floor-166+70*(1-In)-(Pop-1)*82);
 		F.Plate(EPlate::Red,At,Size);
 		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(V.Art),At+FVector2f(20,4),{144,138});
 		F.Text(UTF8_TO_TCHAR(V.Name),At+FVector2f(190,15),EFont::Sign,50,Cream);
@@ -257,7 +258,7 @@ void FTideBoard::Warn(SMenuScreens& M, FPainter& P, float X)
 	if (Who < 0) return;
 	const bool bFlies = Tide::Visitors[Who].Is(Tide::Flies);
 	int Help = -1;
-	for (const int K : { bFlies ? int(Tide::Fan) : int(Tide::Light), bFlies ? int(Tide::Zap) : int(Tide::Urchin), bFlies ? int(Tide::Cannon) : -1 })
+	for (const int K : { bFlies ? int(Tide::Fan) : int(Tide::Light), bFlies ? int(Tide::Zap) : int(Tide::Urchin), bFlies ? int(Tide::Light) : -1 })
 		if (Help < 0 && K >= 0 && Game.Allows(K) && Open(K)) Help = K;
 	const FVector2f At(Below() ? M.W-449.f : X+1030,Below() ? 122.f : 106.f), Size(419,92);
 	if (M.On("Warning")) P.FocusRing(At,Size);
