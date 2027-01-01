@@ -621,7 +621,7 @@ void SMenuScreens::PhoneMap(FPainter& P)
 	if (SRoundScreens::bBossShown) for (const TPair<FName, int32>& B : SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name))) Facts += FString::Printf(TEXT("  ·  %s in %d"), *FGameData::Get().Enemy(B.Key).DisplayName, B.Value);
 	// How the three difficulties differ, number by number.
 	constexpr float CompareWide = 176.f;
-	Button(P, "Compare", EPlate::Teal, { In.X + Wide - CompareWide + 8, Y - 2 }, { CompareWide, 84 }, TEXT("Compare"), 29, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Hard); }, nullptr, true);
+	Button(P, "Compare", EPlate::Teal, { In.X + Wide - CompareWide + 8, Y - 2 }, { CompareWide, 84 }, TEXT("Compare"), 29, [this] { PickMap(Maps[ShownMap].Name); Sound(TEXT("ui_click"), 3); Open(EMenu::Hard); }, nullptr, true);
 	Fitted(P, Facts, { In.X, Y }, Wide - CompareWide - 8, EFont::ExtraBold, 29, Mustard);
 	const bool bEndless = (Me().StarsOn(M.Name) & 8) != 0;
 	P.Star({ In.X + 18, Y + 62 }, 18, bEndless ? Mustard : Ink);
