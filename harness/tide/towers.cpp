@@ -7,6 +7,7 @@
 //   towers days [count]   how often random line-ups win the game of the day
 //   towers strength [seeds]  how strong each tower is alone, step by step, for the bars in the game: writes TideStrength.inl
 //   towers merges       the same for merged pairs against the same two towers side by side
+#include "TideCareer.h"
 #include "TideDefense.h"
 #include <random>
 #include <algorithm>
@@ -76,8 +77,48 @@ namespace
 		for (auto& H : Hands) H.join();
 	}
 
+	/** Jobs and the workshop: what lasts between games. */
+	void Career()
+	{
+		for (int B = 0; B < Benches; ++B)
+		{
+			Work W = 0;
+			for (int N = 1; N <= BenchSteps; ++N) { W = With(W,B,N); Want(Bought(W,B) == N, "bench " + std::to_string(B) + " remembers its steps"); }
+			Want(Spent(W) == BenchCost[0]+BenchCost[1]+BenchCost[2], "bench " + std::to_string(B) + " costs what it says");
+			for (const Gain G : Bench[B]) Want(*Gives(G) != 0, "every step says what it gives");
+		}
+		Match Plain, Rich; Rich.Tune.Shop = Everything;
+		Plain.Begin(0,1); Rich.Begin(0,1);
+		Want(Rich.Full > Plain.Full && Rich.Coins > Plain.Coins, "a full workshop gives lives and XP");
+		int Cheaper = 0;
+		for (int K = 0; K < Kinds; ++K) { Want(Rich.Cost(K) <= Plain.Cost(K) && Rich.Cost(K) > 0, "no tower gets dearer"); Cheaper += Rich.Cost(K) < Plain.Cost(K); }
+		Want(Cheaper > 0, "some tower gets cheaper");
+		for (int I = 0; I < Maps; ++I) for (const Job& J : Jobs[I])
+		{
+			const std::string Who = std::string(Islands[I].Name) + ", " + J.Name;
+			Match G; G.Begin(I,std::max(J.Level,1));
+			Want(!Asks(J).empty() && Asks(J).size() < 90, Who + " says what it asks for");
+			const Progress P = Judge(J,G);
+			Want(!P.Done && !P.Fails && P.Needs >= 0, Who + " is open at the start");
+			if (J.Level) { Match E; E.Begin(I,J.Level-1); Want(Judge(J,E).Fails, Who + " can't be done on an easier level"); }
+		}
+	}
+	/** Every island's waves, up to the last one of Storm, and the king's own. */
+	void Waves()
+	{
+		for (int I = 0; I <= Throne; ++I) for (int N = 1; N <= WavesOn(I,Levels-1)+25; ++N)
+		{
+			const Set& S = WaveAt(N,I);
+			const std::string Who = "island " + std::to_string(I) + ", wave " + std::to_string(N);
+			Want(*S.Name && S.Count > 0 && S.Count <= 260 && !S.Groups.empty(), Who + " brings somebody");
+			for (const Group& G : S.Groups) Want(G.Type >= 0 && G.Type < Riders && G.Count > 0 && G.Gap > .2f, Who + " knows who comes");
+			if (I < Throne && N%10 == 0 && N <= Written) Want(S.Boss >= Van, Who + " has a boss");
+		}
+		Want(WaveAt(WavesOn(Throne,0),Throne).Boss == King, "the king comes last on his own island");
+	}
 	void Check()
 	{
+		Career(); Waves();
 		// Every path, step by step, with the ability at the end.
 		for (int K = 0; K < Kinds; ++K) for (int P = 0; P < 2; ++P)
 		{

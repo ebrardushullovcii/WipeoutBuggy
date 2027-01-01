@@ -1,5 +1,5 @@
 // Heroes: one driver without a car. Learns after every wave and has two tricks.
-#include "TideDefense.h"
+#include "TideCareer.h"
 #include <algorithm>
 #include <cmath>
 
@@ -163,9 +163,11 @@ namespace Tide
 			if (!X.Landed() || H < 0 || Distance(X.Pos,Towers[size_t(H)].Pos) > DriveWide+24) continue;
 			X.Left = 0;
 			float Much = 0;
-			if (X.What == Treat::Coins) { Much = std::round((35 + 4*Wave) * Pay() * Tune.Parcels); Coins += int(Much); }
-			else if (X.What == Treat::Hurry) { Much = 8*Tune.Parcels; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
-			else { Much = std::round(10*Tune.Parcels); Charge = std::min(SeaAt(),Charge+int(Much)); }
+			const float More = Tune.Parcels * (Has(Tune.Shop,CarBench,Gain::Crates) ? 1.5f : 1.f);
+			++Book.Crates;
+			if (X.What == Treat::Coins) { Much = std::round((35 + 4*Wave) * Pay() * More); Coins += int(Much); }
+			else if (X.What == Treat::Hurry) { Much = 8*More; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
+			else { Much = std::round(10*More); Charge = std::min(SeaAt(),Charge+int(Much)); }
 			EffectAt(Cue::Opened,X.Pos,X.Pos,int(X.What),.8f,Much);
 		}
 		Parcels.erase(std::remove_if(Parcels.begin(),Parcels.end(),[](const Parcel& X){ return X.Left <= 0; }),Parcels.end());
@@ -178,7 +180,7 @@ namespace Tide
 	{
 		if (T.Asleep > 0) { T.Pace = 0; return; }
 		T.Bump -= Dt;
-		if (!T.bBoost || !T.bWheel) T.Fuel = std::min(1.f,T.Fuel + Dt/(Won(Prize::Bumper) ? 4.5f : 9.f));
+		if (!T.bBoost || !T.bWheel) T.Fuel = std::min(1.f,T.Fuel + Dt/((Won(Prize::Bumper) ? 4.5f : 9.f)/(Has(Tune.Shop,CarBench,Gain::Boost) ? 1.5f : 1.f)));
 		if (T.bWheel)
 		{
 			const bool bFast = T.bBoost && T.Fuel > 0;
@@ -249,8 +251,9 @@ namespace Tide
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
 			Grip = 5;
-			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
+			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
 			Grip = 1;
+			if (U.Health <= 0) { ++Book.Rammed; if (U.Boss()) ++Book.Toppled; }
 			U.Floats = false; // and the swim ring flies off
 			Push(U,34*Fast);
 			EffectAt(Cue::Ram,T.Pos,U.Pos,U.Type,.25f,Fast);

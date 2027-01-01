@@ -49,7 +49,7 @@ public:
 	/** Splashes, sparks and shots, compared to a round. Up there they'd be a few pixels. */
 	static inline float ShowSize = 2.6f;
 	/** From behind the wheel everybody is close, so they and all effects come down to this share of their size from above. ATideWorld says how far down the camera is. */
-	static inline float WheelSize = .52f;
+	static inline float WheelSize = .42f;
 	float Down = 0.f;
 	float Share() const { return FMath::Lerp(1.f, WheelSize, Down); }
 	/** Ice, flames, stars, swim rings and armour on whoever has them. */

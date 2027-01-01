@@ -273,7 +273,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		Framed = Want; FramedTall = Tall; bPicked = bPicking; FramedFor = Shown;
 		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
-		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + 1880, Y0 = 118, Y1 = bPicking ? 640 : 812;
+		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + 1880, Y0 = 108, Y1 = bPicking ? 640 : 950;
 		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
 		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);
@@ -357,7 +357,7 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 	const FQuat From = FRotator(-Pitch, 0, 0).Quaternion();
 	const FVector Here = FMath::Lerp(Eye->GetActorLocation(), At, double(Share));
 	// On the way down it already looks at the car, or that would be out of the picture for a moment.
-	const FQuat Look = (Behind + Way * (850.f * Share) + FVector(0, 0, 160.f) - Here).ToOrientationQuat();
+	const FQuat Look = (Behind + Way * (1500.f * Share) + FVector(0, 0, 160.f) - Here).ToOrientationQuat();
 	Eye->SetActorLocationAndRotation(Here, FQuat::Slerp(From, Look, FMath::Min(Share * 2.f, 1.f)));
 	const float Aspect = FMath::Max(Framed.X / FMath::Max(FramedTall, 1.f), .5f), Tan = FMath::Tan(FMath::DegreesToRadians(Fov * .5f)) * FramedTall / 1080.f * Aspect;
 	const FVector From3 = Eye->GetActorLocation();
@@ -459,8 +459,8 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How bright the shade is"), TEXT("%"), "TideSkyPart", 5, 0, 200, 0, [] { return ATideWorld::SkyPart * 100.; }, [](double V) { ATideWorld::SkyPart = float(V * .01); }).Starts(70);
 	P.Switch(TEXT("Rings show how far a tower reaches"), "TideRings", [] { return ATideWorld::bRings; }, [](bool b) { ATideWorld::bRings = b; }).Starts(1);
 	P.Number(TEXT("Health bars at once, the toughest first"), TEXT(""), "TideBars", 1, 0, 100, 0, [] { return double(ATideWorld::MostBars); }, [](double V) { ATideWorld::MostBars = int32(V); }).Starts(8);
-	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(23);
-	P.Number(TEXT("At the wheel: metres above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(11);
+	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(29);
+	P.Number(TEXT("At the wheel: metres above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(18);
 	P.Number(TEXT("At the wheel: how wide you see"), TEXT("°"), "TideWheelFov", 2, 50, 110, 0, [] { return double(ATideWorld::WheelFov); }, [](double V) { ATideWorld::WheelFov = float(V); }).Starts(74);
 	P.Number(TEXT("The ground shakes"), TEXT("%"), "TideShake", 10, 0, 300, 0, [] { return ATideWorld::Shakes * 100.; }, [](double V) { ATideWorld::Shakes = float(V * .01); }).Starts(100);
 #if TIDE_CREW

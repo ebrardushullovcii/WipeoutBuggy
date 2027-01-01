@@ -1,0 +1,144 @@
+// The book of the islands: everybody who came, every tower with all its steps, and everything two towers can become.
+#include "TideBoard.h"
+#include "TideArt.h"
+#include "TowerSigns.h"
+
+using namespace Sign;
+using namespace TideArt;
+
+namespace
+{
+	const TCHAR* const Harms[] = { TEXT("water"), TEXT("cold"), TEXT("wind"), TEXT("lightning"), TEXT("blows"), TEXT("spines"), TEXT("heat") };
+	FString Listed(int Bits)
+	{
+		TArray<FString> All;
+		for (int I = 0; I < 7; ++I) if (Bits >> I & 1) All.Add(Harms[I]);
+		return All.IsEmpty() ? FString(TEXT("nothing")) : FString::Join(All, TEXT(" and "));
+	}
+	/** Everyone who walks by themselves. What others leave on the road is no page of its own. */
+	const TArray<int>& Folk()
+	{
+		static const TArray<int> All = [] { TArray<int> A; for (int I = 0; I < Tide::Riders; ++I) if (!Tide::Visitors[I].Is(Tide::Stays)) A.Add(I); return A; }();
+		return All;
+	}
+}
+
+void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
+{
+	static const TCHAR* const Names[] = { TEXT("Surfers"), TEXT("Towers"), TEXT("Merged towers") };
+	P.Text(TEXT("The book"), { X + 960, 24 }, EFont::Sign, 72, Mustard, EAlign::Center, 6, 5);
+	for (int I = 0; I < 3; ++I)
+		M.Button(P, FName(*FString::Printf(TEXT("Chapter%d"), I)), I == Chapter ? EPlate::Teal : EPlate::Navy, { X + 60 + I * 300, 126 }, { 288, 66 }, Names[I], 27, [this, I, &M] { Chapter = I; Entry = 0; M.Sound(TEXT("ui_click"), 3); }, nullptr, true);
+	const TArray<int>& All = Folk();
+	const int Many = Chapter == 0 ? All.Num() : Chapter == 1 ? int(Tide::Kinds) : int(Tide::Merges), Row = Chapter == 0 ? 6 : Chapter == 1 ? 4 : 4;
+	const float Cell = 888.f / Row, Tall = FMath::Min(Cell, 830.f / ((Many + Row - 1) / Row));
+	const auto Knows = [&](int I) { return bAll || (Chapter == 0 ? Toll[All[I]] > 0 || (Met >> All[I] & 1) : Chapter == 1 ? Open(I) : (Glued >> I & 1) != 0); };
+	const auto Picture = [&](int I) { return Chapter == 0 ? RiderArt(All[I]) : Chapter == 1 ? Art(I, 3) : Art(0, 0, 0, I); };
+	int Found = 0;
+	for (int I = 0; I < Many; ++I)
+	{
+		const FVector2f At(X + 60 + (I % Row) * Cell, 210 + (I / Row) * Tall), Size(Cell - 10, Tall - 10);
+		const FName Id(*FString::Printf(TEXT("Page%d"), I));
+		const bool bKnown = Knows(I);
+		Found += bKnown;
+		if (M.On(Id)) { Entry = I; P.FocusRing(At, Size); }
+		P.Plate(I == Entry ? EPlate::Mustard : EPlate::Navy, At, Size);
+		P.Standing(Picture(I), At + FVector2f(10, 8), Size - FVector2f(20, 16), bKnown ? FLinearColor::White : FLinearColor(.04f, .07f, .12f));
+		if (!bKnown) P.Text(TEXT("?"), At + Size * .5f - FVector2f(0, 30), EFont::Black, 50, Hex(0x5B7288), EAlign::Center);
+		M.Add(Id, At, Size, [this, I, &M] { Entry = I; M.Sound(TEXT("ui_click"), 3); }, true);
+	}
+	P.Text(FString::Printf(TEXT("%d of %d"), Found, Many), { X + 976, 142 }, EFont::ExtraBold, 29, Cream);
+	Entry = FMath::Clamp(Entry, 0, Many - 1);
+	const FVector2f At(X + 966, 210), Size(894, 826);
+	P.Plate(EPlate::Navy, At, Size);
+	const float Left = At.X + 34, Mid = At.X + Size.X * .5f;
+	M.Button(P, "Back", EPlate::Cream, { X + 33, 28 }, { 200, 71 }, TEXT("Back"), 30, [this, &M] { Back(M); }, nullptr, true);
+	if (!Knows(Entry))
+	{
+		P.Standing(Picture(Entry), { Mid - 150, At.Y + 120 }, { 300, 300 }, FLinearColor(.04f, .07f, .12f));
+		P.Text(Chapter == 0 ? TEXT("Hasn't come to your islands yet") : Chapter == 1 ? TEXT("You'll meet this one soon") : TEXT("You haven't built this one yet"), { Mid, At.Y + 470 }, EFont::Sign, 38, Mustard, EAlign::Center);
+		if (Chapter == 2) P.Text(FString::Printf(TEXT("Put a %s beside a %s"), *FString(UTF8_TO_TCHAR(Tide::Kits[Tide::Recipes[Entry].A].Name)), *FString(UTF8_TO_TCHAR(Tide::Kits[Tide::Recipes[Entry].B].Name))), { Mid, At.Y + 530 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
+		return;
+	}
+	if (Chapter == 0)
+	{
+		const int Who = All[Entry];
+		const Tide::Visitor& V = Tide::Visitors[Who];
+		P.Standing(RiderArt(Who), { Left, At.Y + 30 }, { 330, 350 });
+		const float R = At.X + 400;
+		Fitted(P, UTF8_TO_TCHAR(V.Name), { R, At.Y + 36 }, 460, EFont::Sign, 50, Mustard, EAlign::Left);
+		P.Text(V.Is(Tide::Chief) ? TEXT("Boss") : V.Is(Tide::Flies) ? TEXT("Flyer") : V.Is(Tide::Large) ? TEXT("Big one") : TEXT("Surfer"), { R, At.Y + 102 }, EFont::ExtraBold, 29, Foam);
+		const auto Bar = [&](const TCHAR* Word, float Share, float Y) { P.Text(Word, { R, Y }, EFont::ExtraBold, 27, Cream); P.Bar({ R + 130, Y + 6 }, { 320, 22 }, FMath::Clamp(Share, .03f, 1.f), Teal); };
+		Bar(TEXT("Health"), V.Is(Tide::Chief) ? V.Health / 2200 : V.Health / 170, At.Y + 156);
+		Bar(TEXT("Pace"), V.Pace / 168, At.Y + 200);
+		P.Text(FString::Printf(TEXT("Costs %d %s, brings %d XP"), V.Leak, V.Leak == 1 ? TEXT("life") : TEXT("lives"), V.Bounty), { R, At.Y + 250 }, EFont::ExtraBold, 27, Cream);
+		P.Text(FString::Printf(TEXT("Beaten so far: %s"), *FText::AsNumber(Toll[Who]).ToString()), { R, At.Y + 296 }, EFont::Black, 29, Mustard);
+		P.Fill({ Left, At.Y + 400 }, { Size.X - 68, 4 }, Hex(0x0E1B28, .6f));
+		P.Wrapped(UTF8_TO_TCHAR(V.Tip), { Left, At.Y + 428 }, Size.X - 68, EFont::Bold, 35, Cream, 1.15f);
+		P.Text(TEXT("Weak against"), { Left, At.Y + 620 }, EFont::ExtraBold, 29, Green);
+		P.Text(Listed(V.Weak), { Left + 230, At.Y + 620 }, EFont::Bold, 31, Cream);
+		P.Text(TEXT("Shrugs off"), { Left, At.Y + 672 }, EFont::ExtraBold, 29, Hex(0xFF8A70));
+		P.Text(Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armour stops small hits") : TEXT("")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
+		return;
+	}
+	if (Chapter == 1)
+	{
+		const Tide::Kit& K = Tide::Kits[Entry];
+		const Tide::Guide& G = Tide::Guides[Entry];
+		P.Standing(Art(Entry), { Left - 10, At.Y + 20 }, { 130, 150 });
+		Fitted(P, UTF8_TO_TCHAR(K.Name), { Left + 140, At.Y + 26 }, 480, EFont::Sign, 46, Mustard, EAlign::Left);
+		P.Text(FString::Printf(TEXT("%d XP"), K.Cost), { At.X + Size.X - 34, At.Y + 34 }, EFont::Black, 33, Cream, EAlign::Right);
+		P.Wrapped(UTF8_TO_TCHAR(G.Does), { Left + 140, At.Y + 88 }, 680, EFont::Bold, 29, Cream, 1.1f);
+		for (int Side = 0; Side < 2; ++Side)
+		{
+			const float Sx = Left - 12 + Side * 424;
+			P.Fill({ Sx, At.Y + 186 }, { 410, 616 }, Hex(0x0E1B28, .5f), 16);
+			P.Standing(Side ? Art(Entry, 0, 6) : Art(Entry, 6), { Sx + 286, At.Y + 192 }, { 116, 126 });
+			TowerSigns::Draw(P, G.Sign[Side], { Sx + 34, At.Y + 222 }, 17);
+			Fitted(P, UTF8_TO_TCHAR((Side ? K.Right : K.Left)), { Sx + 62, At.Y + 204 }, 216, EFont::Sign, 30, Mustard, EAlign::Left);
+			P.Wrapped(UTF8_TO_TCHAR(G.Side[Side]), { Sx + 20, At.Y + 248 }, 262, EFont::Bold, 23, Cream, 1.05f);
+			for (int I = 0; I < Tide::Steps; ++I)
+			{
+				const Tide::Rung& R = Tide::Rungs[Entry][Side][I];
+				const FVector2f A(Sx + 14, At.Y + 326 + I * 78);
+				P.Circle(A + FVector2f(19, 24), 18, I == Tide::Steps - 1 ? Mustard : Teal, 3, Ink);
+				P.Text(FString::FromInt(I + 1), A + FVector2f(19, 9), EFont::Black, 24, I == Tide::Steps - 1 ? Ink : Cream, EAlign::Center);
+				Fitted(P, UTF8_TO_TCHAR(R.Name), A + FVector2f(48, 0), 340, EFont::ExtraBold, 25, I == Tide::Steps - 1 ? Mustard : Cream, EAlign::Left);
+				P.Wrapped(UTF8_TO_TCHAR(R.Line), A + FVector2f(48, 29), 340, EFont::Bold, 20, Foam, 1.02f);
+			}
+		}
+		return;
+	}
+	const Tide::Recipe& R = Tide::Recipes[Entry];
+	P.Standing(Art(0, 0, 0, Entry), { Mid - 190, At.Y + 24 }, { 380, 380 });
+	Fitted(P, UTF8_TO_TCHAR(R.Name), { Mid, At.Y + 416 }, 800, EFont::Sign, 54, Mustard);
+	P.Wrapped(UTF8_TO_TCHAR(R.Line), { Left, At.Y + 494 }, Size.X - 68, EFont::Bold, 33, Cream, 1.12f, EAlign::Center);
+	for (int Side = 0; Side < 2; ++Side)
+	{
+		const int K = Side ? R.B : R.A;
+		const FVector2f C(Mid + (Side ? 190.f : -190.f), At.Y + 610);
+		P.Standing(Art(K, 3), C - FVector2f(65, 0), { 130, 140 });
+		Fitted(P, UTF8_TO_TCHAR(Tide::Kits[K].Name), C + FVector2f(0, 148), 300, EFont::ExtraBold, 28, Cream);
+	}
+	P.Text(TEXT("+"), { Mid, At.Y + 636 }, EFont::Black, 80, Mustard, EAlign::Center);
+}
+
+/** Everybody beaten goes into the book. Written down with the next save. */
+void FTideBoard::Note(const Tide::Effect& E)
+{
+	if (E.What == Tide::Cue::Pop && E.Type >= 0 && E.Type < Tide::Riders) ++Toll[E.Type];
+}
+
+FString FTideBoard::Tolls() const
+{
+	FString S;
+	for (const int N : Toll) S += FString::Printf(TEXT("%s%d"), S.IsEmpty() ? TEXT("") : TEXT(","), N);
+	return S;
+}
+
+void FTideBoard::Recall(const FString& Line)
+{
+	TArray<FString> Bits;
+	Line.ParseIntoArray(Bits, TEXT(","));
+	for (int I = 0; I < Bits.Num() && I < Tide::Riders; ++I) Toll[I] = FMath::Max(FCString::Atoi(*Bits[I]), 0);
+}

@@ -1,5 +1,5 @@
 // What towers do: aiming, attacks, what they give each other, things on the path, abilities and what merges do together.
-#include "TideDefense.h"
+#include "TideCareer.h"
 #include <algorithm>
 #include <cmath>
 
@@ -209,7 +209,15 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
-		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
+		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
+		for (auto& T : Towers) if (T.Star < 0)
+		{
+			// What the workshop did for this kind.
+			if (Has(Tune.Shop,T.Type,Gain::Far)) T.Far *= 1.08f;
+			if (Has(Tune.Shop,T.Type,Gain::Strong)) T.Strong *= 1.08f;
+			if (Has(Tune.Shop,T.Type,Gain::Fast)) T.Fast *= 1.08f;
+			if (Has(Tune.Shop,T.Type,Gain::Cheap)) T.Cheap *= .9f;
+		}
 		std::vector<std::vector<float>> Fast(Kinds+1, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
 		std::vector<float> Reach;
 		for (size_t G = 0; G < Towers.size(); ++G)
@@ -246,7 +254,7 @@ namespace Tide
 					if (W->Type == Zap && B >= 4) Give(Fast,Zap,B >= 5 ? .25f : .2f);
 					if (W->Type == Light) { if (B >= 1) Give(Far,Light,B >= 6 ? .25f : .12f); if (B >= 2) T.Sight = true; }
 					if (W->Type == Guard && B >= 4) T.Steady = true;
-					if (W->Type == Bank && W->A >= 4) T.Cheap = Won(Prize::Sale) ? .765f : .85f;
+					if (W->Type == Bank && W->A >= 4) if (!T.bTip) { T.Cheap *= .85f; T.bTip = true; }
 				}
 				if (Best.empty()) continue;
 				std::sort(Best.begin(), Best.end());
@@ -840,7 +848,7 @@ namespace Tide
 			default: break;
 			}
 		}
-		T.Ready = Cool;
+		T.Ready = Has(Tune.Shop,T.Type,Gain::Ready) ? Cool*.8f : Cool;
 		return true;
 	}
 

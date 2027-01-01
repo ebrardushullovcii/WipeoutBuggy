@@ -1,4 +1,5 @@
 #include "TideBoard.h"
+#include "TideCareer.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -72,6 +73,12 @@ FTideBoard::FTideBoard()
 			if (Data->TryGetNumberField(ScoreKey(I,D,TEXT("wave")),Wave)) Farthest[I][D] = FMath::Max(Wave,0);
 		}
 	for (int I = 0; I < Tide::Maps; ++I) { double Won = 0; if (Data->TryGetNumberField(ScoreKey(I,0,TEXT("medals")),Won)) Medals[I] = uint32(FMath::Max(Won,0.)); }
+	for (int I = 0; I < Tide::Maps; ++I) { double Did = 0; if (Data->TryGetNumberField(ScoreKey(I,0,TEXT("jobs")),Did)) JobsDone[I] = uint32(FMath::Clamp(Did,0.,double((1 << Tide::JobsEach)-1))); }
+	if (double Had = 0; Data->TryGetNumberField(TEXT("Shop"),Had)) Shop = (unsigned long long)(FMath::Max(Had,0.)) & Tide::Everything;
+	Data->TryGetNumberField(TEXT("Gifted"),Gifted);
+	Data->TryGetNumberField(TEXT("Learned"),Learned);
+	if (FString Line; Data->TryGetStringField(TEXT("Beaten"),Line)) Recall(Line);
+	if (double Had = 0; Data->TryGetNumberField(TEXT("Glued"),Had)) Glued = uint32(FMath::Clamp(Had,0.,double((1 << Tide::Merges)-1)));
 	double Known = 0;
 	if (Data->TryGetNumberField(TEXT("Met"),Known)) Met = uint32(FMath::Clamp(Known,0.,4294967295.));
 	int32 Some = 0;
@@ -118,6 +125,12 @@ void FTideBoard::Write()
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetNumberField(TEXT("Met"),double(Met));
 	Data->SetNumberField(TEXT("Crew"),Crew);
+	Data->SetNumberField(TEXT("Shop"),double(Shop));
+	Data->SetNumberField(TEXT("Learned"),Learned);
+	Data->SetStringField(TEXT("Beaten"),Tolls());
+	Data->SetNumberField(TEXT("Glued"),double(Glued));
+	if (Gifted) Data->SetNumberField(TEXT("Gifted"),Gifted);
+	for (int I = 0; I < Tide::Maps; ++I) if (JobsDone[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("jobs")),double(JobsDone[I]));
 	Data->SetNumberField(TEXT("Driver"),Driver);
 	Data->SetBoolField(TEXT("Drove"),bDrove);
 	if (DaysWon) { Data->SetNumberField(TEXT("DayLast"),LastDay); Data->SetNumberField(TEXT("DayRow"),Streak); Data->SetNumberField(TEXT("DayLongest"),Longest); Data->SetNumberField(TEXT("DayWins"),DaysWon); }
@@ -140,6 +153,9 @@ void FTideBoard::Keep()
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1]);
 	// Last the day it belongs to, the souvenirs and whether the life ring is gone.
 	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0,int(Game.Taken));
+	// And what the jobs count.
+	const Tide::Ledger& L = Game.Book;
+	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%u,%d"),L.Leaked,L.Most,L.Seas,L.Tallest,L.Rammed,L.Toppled,L.Crates,L.Merged,L.Richest,L.Bosses,L.Used,int(L.Clock));
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("Game"),Kept);
 	Shelved.Save(Data);
@@ -169,6 +185,9 @@ bool FTideBoard::Resume()
 	if (Which < 0) { Forget(); return false; }
 	const auto N = [&Bits](int I) { return FCString::Atoi(*Bits[I]); };
 	TArray<FString> Extra;
+	TArray<FString> Count;
+	Bits.Last().ParseIntoArray(Count,TEXT(","));
+	if (Count.Num() == 12) Bits.Pop();
 	Bits.Last().ParseIntoArray(Extra,TEXT(","));
 	const bool bExtra = Extra.Num() == 5;
 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
@@ -207,6 +226,11 @@ bool FTideBoard::Resume()
 	}
 	Game.Wave = FMath::Max(N(2),0); Game.Life = FMath::Clamp(N(3),1,Game.Full); Game.Coins = N(4); Game.Popped = N(5); Game.Charge = N(6); Game.Endless = N(7) != 0;
 	Game.Effects.clear();
+	if (Count.Num() == 12)
+	{
+		const auto L = [&Count](int I) { return FCString::Atoi(*Count[I]); };
+		Game.Book = { L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),unsigned(FCString::Strtoui64(*Count[10],nullptr,10)),float(L(11)) };
+	}
 	Game.Deal(); // left while choosing
 	return true;
 }
@@ -327,6 +351,7 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 	for (const Tide::Effect& E : Game.Effects)
 	{
 		if (E.Total - E.Life >= Seconds - .001f) continue;
+		Note(E);
 		const auto Say = [&M](const FClip& C) { if (C.Volume > 0) Play(M, C.Name, C.Versions, C.Volume * Loud); };
 		if (E.What == Tide::Cue::Shot) Say(Shots[E.Type]);
 		else if (E.What == Tide::Cue::Pop) Say(Pops[E.Type]);
@@ -356,8 +381,8 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Island = Which; Level = Difficulty; ++Games;
 	Gifts = Carry >= 0 ? unsigned(Carry) : Day >= 0 ? 0u : Tide::Earned(AllStars());
 	View = EView::Islands; Ringed = 0; Newest = -1;
-	Game.Tune = Settings; Game.Tune.Gifts = Taken();
-	bUnpacked = false;
+	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
+	bUnpacked = false; bJobs = false; NewJobs = 0; JobFor = 0;
 	Guest = Fallen = -1; Newcomer = Greeted = 0; Entering = Falling = 0;
 	Game.Begin(Which,Difficulty,Rule,Seed);
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
@@ -405,8 +430,9 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (bSetup) return;
 	if (M.Owner.IsValid())
 		if (const UTunePanel* F1 = M.Owner->GetGameInstance()->GetSubsystem<UTunePanel>(); F1 && F1->IsOpen()) return;
-	Game.Tune = Settings; Game.Tune.Gifts = Taken();
+	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
 	if (Greets >= 0) { Say(M,Greets,TEXT("start")); Greets = -1; Spoke = 5; }
+	CheckJobs(M); JobFor -= Dt; Learn(Dt);
 	Spoke -= Dt; Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
 	// In the real world the last one falls before the page comes, so it begins below zero.
 	const float Before = Ended;
@@ -530,7 +556,7 @@ void FTideBoard::Place(SMenuScreens& M)
 		const Tide::Match Was = Game;
 		const int I = Game.Fuse(Selected,Here);
 		if (I < 0) { Tell(!Game.Afford(Game.Glue()) ? FString::Printf(TEXT("Merging costs %d XP"),Game.Glue()) : FString(TEXT("Pick a glowing partner"))); return; }
-		Remember(Was); Selected = I; bMerge = false;
+		Remember(Was); Selected = I; bMerge = false; Glued |= 1u << Game.Towers[I].Merge;
 		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); M.Sound(TEXT("unlock_new")); Keep();
 	}
 	else if (const Tide::Parcel* Box = Crate(Cursor); Box && Tool < 0) Send(M,Box->Pos);
@@ -596,13 +622,13 @@ void FTideBoard::Sell()
 void FTideBoard::Launch(SMenuScreens& M)
 {
 	if (Game.State == Tide::Phase::Running) bPaused = !bPaused;
-	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); /* in the real world each boss brings a sound of their own */ if (Eye && !bDrove && !bWheel && Game.Wave < 4) Tell(TEXT("Press Drive, and run them over yourself!")); }
+	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); /* in the real world each boss brings a sound of their own */ }
 }
 
 void FTideBoard::Back(SMenuScreens& M)
 {
 	if (bRules) { bRules = false; M.Spots.Focus("Rules"); return; }
-	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : "Souvenirs"); View = EView::Islands; return; }
+	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; return; }
 	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
@@ -644,7 +670,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 		for (int J = 0; J < Tide::Kinds; ++J)
 		{
 			I = (I + Way + Tide::Kinds) % Tide::Kinds;
-			if (Game.Allows(I) && Open(I) && !Game.Crowded() && Game.Afford(Tide::Kits[I].Cost)) { Tool = I; Page = I/8; bMerge = false; Selected = -1; bStick = true; break; }
+			if (Game.Allows(I) && Open(I) && !Game.Crowded() && Game.Afford(Game.Cost(I))) { Tool = I; Page = I/8; bMerge = false; Selected = -1; bStick = true; break; }
 		}
 	}
 	else if (Key == EKeys::Gamepad_FaceButton_Left) Buy(M,0);
@@ -682,6 +708,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	Percent(TEXT("Tower damage"),"TideDamage",Settings.Damage);
 	Percent(TEXT("How much the special squares give"),"TideSquares",Settings.Squares);
 	Percent(TEXT("How hard the driver's car hits"),"TideRam",Settings.Ram);
+	Percent(TEXT("How often bosses do their moves"),"TideBoldness",Settings.Boldness);
 	Percent(TEXT("How much the crates from the sky hold"),"TideParcels",Settings.Parcels);
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,60,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);
@@ -702,6 +729,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	Percent(TEXT("How near the camera goes when a boss comes or falls"),"TideLeans",Leans);
 	P.Switch(TEXT("Slow motion when a boss comes or falls"),"TideSlows",[] { return bSlows; },[](bool V) { bSlows = V; }).Starts(1);
 	P.Action(TEXT("Let the next boss in"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { static int Next = Tide::Van; B->Greeted = 0; B->Game.Only(Next,1); if (++Next >= Tide::Riders) Next = Tide::Van; } });
+	ClubTuning(P); SchoolTuning(P);
 	P.Action(TEXT("Pick a prize now"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Deal(true); });
 	P.Action(TEXT("Give all prizes back"),[] { if (auto* B = Live) { B->Game.Taken = 0; for (int& I : B->Game.Three) I = -1; } });
 	ShelfTuning(P);

@@ -7,6 +7,7 @@
 #include "GameModes.h"
 #include "RoundController.h"
 #include "TideBoard.h"
+#include "TideCareer.h"
 #include "TideWorld.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -495,6 +496,40 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("lost"), 200.f, Over(false), At(-3.8f), true, true }, { TEXT("flood"), 200.f, [] {}, At(-3.f), true, true }, { TEXT("drained"), 200.f, [] {}, At(-1.4f), true, true }
 			};
 			if (FParse::Param(FCommandLine::Get(), TEXT("TideBoss"))) Stops.RemoveAll([](const FStop& S) { return S.Name != TEXT("start") && S.Name != TEXT("crew") && S.Name != TEXT("boss") && S.Name != TEXT("beaten"); });
+			return;
+		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideClub")))
+		{
+			// Between games: the islands with their jobs, the workshop and a job that gets done.
+			FTideBoard::bAll = false;
+			Stops = {
+				{ TEXT("islands"), 2.f, [Board] { if (auto* D = Board()) { D->Gifted = 30; D->JobsDone[0] = 2; D->Best[0][0] = 3; D->Best[0][2] = 2; } }, Yes },
+				{ TEXT("workshop"), 2.f, Go("Workshop"), [Board] { return Board() && Board()->View == FTideBoard::EView::Workshop; } },
+				{ TEXT("bought"), 1.f, [this] { for (const TCHAR* B : { TEXT("Bench0"), TEXT("Bench0"), TEXT("Bench3"), TEXT("Bench16") }) { Point(B); Press(EKeys::Enter); } }, [Board] { return Board() && Tide::Bought(Board()->Shop, 0) == 2 && Tide::Bought(Board()->Shop, 16) == 1; } },
+				{ TEXT("back"), 1.f, Go("Back"), [Board] { return Board() && Board()->View == FTideBoard::EView::Islands; } },
+				{ TEXT("book"), 3.f, Go("Book"), [Board] { return Board() && Board()->View == FTideBoard::EView::Book; } },
+				{ TEXT("steps"), 3.f, Go("Chapter1"), [Board] { return Board() && Board()->Chapter == 1; } },
+				{ TEXT("glue"), 3.f, [this, Board, Go] { if (auto* D = Board()) { D->Glued = 0x2F; D->Entry = 2; } Go("Chapter2")(); }, [Board] { return Board() && Board()->Chapter == 2; } },
+				{ TEXT("home"), 1.f, Go("Back"), [Board] { return Board() && Board()->View == FTideBoard::EView::Islands; } },
+				{ TEXT("play"), 2.f, Go("StartTide"), [Board] { return Board() && !Board()->bSetup && Board()->Game.Full >= 33; } },
+				{ TEXT("job"), 1.5f, [Board] { if (auto* D = Board()) { D->Game.Book.Rammed = 120; D->JobsDone[0] = 0; D->Game.State = Tide::Phase::Ready; D->Game.Endless = true; D->Game.Wave = 20; } }, [Board] { return Board() && Board()->JobsDone[0] & 2; } }
+			};
+			return;
+		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideSchool")))
+		{
+			// The first game of somebody who has never played this.
+			FTideBoard::bAll = false;
+			const auto Says = [Board](int L) { return [Board, L] { return Board() && Board()->Lesson == L; }; };
+			Stops = {
+				{ TEXT("new"), 2.f, [Board] { if (auto* D = Board()) { D->Learned = 0; D->Crew = 1; D->Level = 0; } }, Yes },
+				{ TEXT("start"), 2.f, Go("StartTide"), [Board] { return Board() && !Board()->bSetup; } },
+				{ TEXT("place"), 1.5f, [Board] { if (auto* D = Board()) D->Pick(Tide::Cannon); }, Says(0) },
+				{ TEXT("arrivals"), 14.f, [this, Board] { if (auto* D = Board()) { D->Cursor = D->Good; D->Game.Build(Tide::Cannon, D->Good); D->Tool = -1; D->Launch(*Menu); } }, Says(1) },
+				{ TEXT("choose"), 1.5f, [Board] { if (auto* D = Board()) { D->Game.Pack.clear(); D->Game.State = Tide::Phase::Ready; D->Game.Coins = 200; D->Learned |= 2; D->Lesson = -1; D->Breath = 0; D->Toast = 0; } }, Says(2) },
+				{ TEXT("better"), 10.f, [Board] { if (auto* D = Board()) D->Selected = 0; }, Says(3) },
+				{ TEXT("driver"), 1.5f, [Board] { if (auto* D = Board()) { D->Selected = -1; D->Learned |= 12; D->Lesson = -1; D->Game.Hire(0, D->Game.Door()); D->Game.Skip(3); D->Game.Send(); D->Game.Advance(8); D->Breath = 0; D->Toast = 0; } }, Says(4) }
+			};
 			return;
 		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideBusy")))

@@ -78,7 +78,7 @@ namespace Tide
 		const char *Name, *Line;
 		float Pay = 1, Large = 1, Pace = 1;
 		int Lives = 0, Most = 0;
-		int Purse[Levels] = { 0, 0, 0 }; // All the XP there is, when it isn't zero.
+		int Purse[Levels] = { 0, 0, 0, 0 }; // All the XP there is, when it isn't zero.
 		unsigned Banned = 0;             // One bit for each kind of tower.
 		bool Nonstop = false, Boxes = false, Dip = false, Parade = false, Pure = false;
 	};
@@ -144,6 +144,8 @@ namespace Tide
 		float Dealt = 0;
 		// What neighbours give it. Match::Support fills these in.
 		float Fast = 1, Strong = 1, Far = 1, Cheap = 1;
+		/** Close to a bank that gives a discount. */
+		bool bTip = false;
 		bool Sight = false, High = false, Steady = false;
 		/** One bit for each kind of special square under it, and XP from it that isn't a whole one yet. */
 		unsigned Under = 0;
@@ -228,7 +230,9 @@ namespace Tide
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; };
+	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; };
+	/** What happened in this game so far, for the jobs and the last page. */
+	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
 	{
@@ -246,6 +250,7 @@ namespace Tide
 		std::vector<Thing> Things;
 		std::vector<Parcel> Parcels;
 		Rules Tune;
+		Ledger Book;
 		Phase State = Phase::Ready;
 		int Map = 0, Level = 1, Wave = 0, Life = TankLife, Coins = 240, Popped = 0, Saved = 0, Charge = 0, Sent = 0;
 		float Time = 0, Surge = -1, WaveAge = 0, Rushed = 0, Curtain = 0;
@@ -264,7 +269,7 @@ namespace Tide
 		bool Deal(bool bGift = false);
 		bool Take(int Which);
 		/** What the Backwash and merging need in this game. */
-		int SeaAt() const { return Won(Prize::Sea) ? 20 : 30; }
+		int SeaAt() const;
 		int Glue() const { return Won(Prize::Glue) ? MergeCost/2 : MergeCost; }
 		bool Owns(Gift G) const { return (Tune.Gifts >> int(G) & 1) != 0; }
 		/** Somebody in the next wave whom no tower here can hit yet, or -1. */
@@ -315,13 +320,15 @@ namespace Tide
 		/** Towers that stand here, without the driver. The driver is always the last in the list. */
 		int Built() const { return int(Towers.size()) - (Hired() >= 0 ? 1 : 0); }
 		int Hired() const { for (size_t I = 0; I < Towers.size(); ++I) if (Towers[I].Star >= 0) return int(I); return -1; }
+		/** What a new tower of this kind costs in this game. */
+		int Cost(int Type) const;
 		bool Afford(int Price) const { return Coins + Credit() >= Price; }
 		int Credit() const;
 		bool Finished() const { return State == Phase::Won || State == Phase::Lost; }
 		const Set& Next() const;
 		int Total() const { return Next().Count; }
 		/** The wave that wins the game. */
-		int Last() const { return Grades[Level].Waves; }
+		int Last() const { return WavesOn(Map,Level); }
 		/** On an island with a tide: the road this wave takes, or the next one between waves. Else -1. */
 		int Dry() const;
 		/** Distance to the nearest road. */
