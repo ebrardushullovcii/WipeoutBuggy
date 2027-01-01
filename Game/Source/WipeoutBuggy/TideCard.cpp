@@ -514,7 +514,8 @@ void FTideBoard::Tags(const FPainter& P) const
 		if (bNamed) P.Text(Words,Tag+FVector2f(Wide*.5f,-1),EFont::Sign,Px,Cream,EAlign::Center,3);
 		else
 		{
-			Mark(P,A.Star >= 0 ? int(Tide::ForHelp) : Tide::Guides[A.Type].Sign[A.Lead()],Tag+FVector2f(14,14),11);
+			if (A.Star >= 0) P.Standing(ArtOf(A),Tag-FVector2f(11,8),{38,38});
+			else Mark(P,Tide::Guides[A.Type].Sign[A.Lead()],Tag+FVector2f(14,14),11);
 			P.Text(Words,Tag+FVector2f(29,2),EFont::Black,Px,A.Star >= 0 ? Mustard : Cream);
 		}
 		if (Tally > 0 && Game.State == Tide::Phase::Ready)
