@@ -31,7 +31,7 @@ int TestFoes(const std::string& Repo)
 	};
 	const auto Name = [](FName N) { return ToUtf8(*N.ToString()); };
 	Drive(5.f);
-	for (const FName Each : FTripFoes::Events()) { const bool bKnown = Foes.Event(*T, Each); Say(bKnown && Drive(6.f), "event " + Name(Each)); }
+	for (const FName Each : FTripFoes::Events()) { for (int32 i = 0; i < 20 && T->BossId; ++i) { T->BeatBoss(); Drive(1.f); } const bool bKnown = Foes.Event(*T, Each); const TMap<FString, float> Old = T->News.CarBy; const bool bFine = Drive(10.f); const FString Key = TEXT("Trip ") + Each.ToString(); const float Cost = T->News.CarBy.FindRef(Key) - Old.FindRef(Key); Say(bKnown && bFine, "event " + Name(Each) + (Cost > 0.f ? ", cost " + std::to_string(int(100.f * Cost / T->CarMax())) + "% of a car" : std::string())); }
 	for (int32 i = 1; i < int32(ETripTwist::Num); ++i) { Foes.SendElite(*T, ETripTwist(i)); Say(Drive(6.f), "elite " + ToUtf8(FTripFoes::TwistName(ETripTwist(i)))); }
 	for (int32 i = 0; i < Foes.Minutes.Num(); ++i)
 	{

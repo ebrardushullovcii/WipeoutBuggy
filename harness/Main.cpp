@@ -31,6 +31,7 @@ int PlayLongPrecision(const std::string& Repo, const std::string& Maps, const st
 int TestFeel(const std::string& Repo, const std::string& Maps, const std::vector<std::string>& Lines);
 int TestFoes(const std::string& Repo);
 int TestSurround(const std::string& Repo, const std::vector<std::string>& More);
+int TestBosses(const std::string& Repo, const std::vector<std::string>& More);
 int TestTripKeys(const std::string& Repo);
 int TestLand(const std::string& Repo, int Seeds, double Seconds);
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More);
@@ -168,6 +169,7 @@ int main(int N, char** A)
 	if (N == 4 && std::string(A[1]) == "tripscreens") return DrawTripScreens(A[2], A[3]);
 	if (N >= 5 && std::string(A[1]) == "builds") return PlayBuilds(A[2], A[3], std::atoi(A[4]), N > 5 ? std::atof(A[5]) : 720., std::vector<std::string>(A + std::min(6, N), A + N));
 	if (N >= 3 && std::string(A[1]) == "surround") return TestSurround(A[2], std::vector<std::string>(A + 3, A + N));
+	if (N >= 3 && std::string(A[1]) == "bosses") return TestBosses(A[2], std::vector<std::string>(A + 3, A + N));
 	if (N >= 4 && std::string(A[1]) == "feel") return TestFeel(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N == 3 && std::string(A[1]) == "foes") return TestFoes(A[2]);
 	if (N == 3 && std::string(A[1]) == "tripkeys") return TestTripKeys(A[2]);

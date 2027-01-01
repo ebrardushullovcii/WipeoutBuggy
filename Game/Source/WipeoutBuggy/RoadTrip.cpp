@@ -115,6 +115,7 @@ void ARoadTrip::BeginPlay()
 	Sounds = NewObject<USoundBoard>(this);
 	Sounds->Setup(this);
 	Surfers->Setup(this, &Roads);
+	Dress();
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	Weapons->Setup(this);
 	Thrower = GetWorld()->SpawnActor<AItemThrower>();
@@ -196,6 +197,8 @@ void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	const bool bFrom = Who || !Foes.HitFrom.IsZero();
 	// Boost is the way out of a crowd, so it has to be worth it.
 	if (Buggy && Buggy->GetState().bBoosting) { if (By.EndsWith(TEXT(" rammed"))) Damage *= .25f; else if (Who && Who->bSwinging) Damage *= .2f; }
+	// A goose never comes alone.
+	if (TripSettings::bGroups && By == TEXT("CarHunter")) Damage *= .45f;
 	// A boss who simply stands on the car counts like his big moves.
 	if (Who && Who->Info->bBoss && !By.StartsWith(TEXT("Trip "))) Damage = Foes.Spare(*this, Damage);
 	Super::HurtCar(Damage, By, Who);

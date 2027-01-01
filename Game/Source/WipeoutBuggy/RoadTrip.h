@@ -95,6 +95,8 @@ public:
 	FTripFoes& Enemies() { return Foes; }
 	/** On to another land, with the car at its start. Whoever is around stays where he is, so do it while nobody matters. */
 	void Visit(int32 Zone);
+	/** The crowd puts on what people wear in this land. */
+	void Dress();
 	/** F1: whether this trip has been to that kind of land. */
 	FString StopLabel(int32 Zone) const;
 	float FloorAt(const FVector2f& At) const;
