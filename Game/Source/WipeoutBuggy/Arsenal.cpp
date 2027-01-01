@@ -1,4 +1,5 @@
 #include "Arsenal.h"
+#include "LensRoom.h"
 #include "FrameBlackBox.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GlareAct.h"
@@ -1090,6 +1091,7 @@ void AArsenal::Draw(float Dt)
 	Calm.MeterDt = Dt;
 	FWeaponShow::Falls = FCalmView::bOn && FCalmView::bGrows ? FMath::Clamp(0.2f + Late2 * 1.6f, 0.2f, 1.f) : 1.f;
 	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_CalmBegin); Calm.Begin(*Round->Car(), Late2, Round->IsOver(), BossScratch, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); }); }
+	FLensRoom::Car = CarAt();
 	struct FWeaponShadow { FVector Mid, Half; float Yaw, Fade; };
 	TArray<FWeaponShadow, TInlineAllocator<64>> Shadows;
 	const bool bSoftShadows = WeaponShadowMode == 1 && Props.Has("Burp_Shadow");

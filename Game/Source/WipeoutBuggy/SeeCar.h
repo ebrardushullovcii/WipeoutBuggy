@@ -82,6 +82,8 @@ struct FSeeCar
 	static bool EdgeCovers(const FView& View, const FSurfer& S, const FVector& Foot, const FVector& ToCar);
 	/** How much of them is seen in this picture. Moves softly, and waits a moment before it grows back, so nobody at the edge flickers. Writes only to this surfer, so workers may call it. */
 	static float Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wide, float Dt);
+	/** A giant next to the camera takes no more of the picture than LensRoom.h allows. 1 for everybody else. */
+	static float Fit(const FView& View, const FSurfer& S, const FVector& Foot);
 	/** Makes somebody that small, for their place now and for the one before. Fade is how see-through they are. */
 	static void Apply(const FSurfer& S, float Keep, FTransform& At, FTransform& Was, float& Fade);
 };

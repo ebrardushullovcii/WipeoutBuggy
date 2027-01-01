@@ -113,6 +113,8 @@ namespace PuffLocal
 	}
 }
 
+void FPhoneDust::Crumbs(UPuffField& To, const FPuff& Cloud) { PuffLocal::Crumbs(To, Cloud); }
+
 ABuggyPawn::ABuggyPawn()
 {
 	PrimaryActorTick.bCanEverTick = true;

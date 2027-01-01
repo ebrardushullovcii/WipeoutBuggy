@@ -32,6 +32,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "PhoneHeat.h"
 #include "PlayLog.h"
 #include "Profile.h"
 #include "PuffField.h"
@@ -1682,7 +1683,8 @@ void ARaceDirector::MakeEffects(float Dt)
 			P.Vel = S.Velocity * 0.2f + FMath::VRand() * 90.f + FVector(0, 0, 90);
 			P.Size = FMath::FRandRange(14.f, 30.f); P.Grow = 3.4f; P.Solid = 0.5f; P.Life = FMath::FRandRange(0.35f, 0.8f); P.Gravity = -50.f; P.Drag = 2.4f;
 			P.Color = S.Ground == EBuggyGround::Grass ? FLinearColor(0.3f, 0.45f, 0.1f) : Dust;
-			Puffs->Add(P);
+			if (FPhoneLook::bSolidDust) { P.Size *= 1.8f; FPhoneDust::Crumbs(*Puffs, P); } // on snow they were orange
+			else Puffs->Add(P);
 		}
 		// About to go for the player: sparks fly in front, or the brakes glow at the back.
 		if (X.Brain.Hunt.IsWarning() && FMath::FRand() < Dt * 70.f)
