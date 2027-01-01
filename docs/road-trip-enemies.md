@@ -69,7 +69,7 @@ Big and dangerous kinds have a limit on how many can be around, in `FTripFoes::M
 
 The first comes after three minutes and the last one, the king, when it's time to win. The others are spread evenly in between. Whoever lives in the land you're in comes first, otherwise somebody you haven't met.
 
-**A fight is won by ramming.** After a big move a boss is open for about four seconds: he's dazed and a golden spot pulses under him. Drive past him and he stumbles ahead of you once more. Weapons hurt him twice as much then, and ramming him takes 8% of his health, or more with boost. It costs the car nothing.
+**A fight is won by ramming.** After a big move a boss is open for about four seconds: he's dazed and a golden spot pulses under him. Drive past him and he stumbles ahead of you once more. Without rams even the strongest car needs about a minute for him, and every ram shortens that. Weapons hurt him twice as much then, and ramming him takes 8% of his health, or more with boost. It costs the car nothing.
 
 [trip_bosses.csv](../data/trip_bosses.csv) lists his moves: three acts with `/` between them, and moves with `|`. The next act starts at two thirds and at one third of his health, and the car gets a small repair then. Shared moves are Charge, Slam, Rain, Dive, Swoop, Wave, Summon, Drop and Leap. These belong to one boss first, and the king borrows some:
 

@@ -118,8 +118,8 @@ namespace
 			[] { return KingCourt; }, [](double V) { KingCourt = float(V); }).Starts(46).EveryCar();
 		P.Number(TEXT("A boss runs out of breath after (0: never)"), TEXT("s"), "TripBossTires", 5, 0, 300, 0,
 			[] { return BossTires; }, [](double V) { BossTires = float(V); }).Starts(0).EveryCar();
-		P.Number(TEXT("A boss lasts at least (the king three times that)"), TEXT("s"), "TripBossLasts", 1, 0, 60, 0,
-			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(22).EveryCar();
+		P.Number(TEXT("A boss lasts at least, without rams (the king three times that)"), TEXT("s"), "TripBossLasts", 1, 0, 120, 0,
+			[] { return BossLasts; }, [](double V) { BossLasts = float(V); }).Starts(60).EveryCar();
 		P.Number(TEXT("A boss keeps this far in front of the car (0: he follows)"), TEXT("m"), "TripBossAhead", 1, 0, 60, 0,
 			[] { return BossAhead; }, [](double V) { BossAhead = float(V); }).Starts(27).EveryCar();
 		P.Number(TEXT("New people per second at most"), TEXT(""), "TripMostNew", 5, 5, 400, 0,
