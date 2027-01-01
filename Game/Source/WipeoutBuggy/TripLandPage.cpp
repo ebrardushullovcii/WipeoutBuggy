@@ -57,8 +57,8 @@ namespace
 			const ARoadTrip* R = ARoadTrip::In(Me->World());
 			return FString::Printf(TEXT("%d taken"), R ? R->DoneStops.Num() : 0);
 		}).Live();
-		static const TPair<const TCHAR*, const TCHAR*> Prizes[] = { { TEXT("Chest"), TEXT("Try a sight's prize: golden chest") }, { TEXT("Repair"), TEXT("Try a sight's prize: repairs") }, { TEXT("Boost"), TEXT("Try a sight's prize: full boost and everything fires") }, { TEXT("Stars"), TEXT("Try a sight's prize: ring of stars") } };
-		for (const auto& Prize : Prizes)
+		static const TPair<const TCHAR*, const TCHAR*> Kinds[] = { { TEXT("Chest"), TEXT("Try a sight's prize: golden chest") }, { TEXT("Repair"), TEXT("Try a sight's prize: repairs") }, { TEXT("Boost"), TEXT("Try a sight's prize: full boost and everything fires") }, { TEXT("Stars"), TEXT("Try a sight's prize: ring of stars") } };
+		for (const auto& Prize : Kinds)
 		{
 			const FName Kind(Prize.Key);
 			P.Action(Prize.Value, [Me, Kind] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->PayStop(Kind, TEXT("From the F1 menu")); });

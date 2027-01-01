@@ -193,6 +193,8 @@ struct FTripFoes
 	const FTripBoss* OpenBoss() const { return Alive.FindByPredicate([](const FTripBoss& B) { return B.Open > .2f; }); }
 	int32 BossesAlive() const { return Alive.Num(); }
 	const TArray<FTripBoss>& BossesHere() const { return Alive; }
+	/** The trip goes on in another land: whoever was here is gone, with everything they were up to. */
+	void LeaveLand() { Groups.Reset(); Mates.Reset(); Sends = NAME_None; PlannedMinute = -1; Show = FTripShow(); Blasts.Reset(); Minds.Reset(); Lines.Reset(); Alive.Reset(); Dangers.Reset(); Later.Reset(); Working.Reset(); Queue.Reset(); Jumping = JumpingNow = Around = AroundNow = Aboard = 0; DrumUntil = 0; HitFrom = FVector2f::ZeroVector; }
 
 	TArray<FTripMinute> Minutes;
 	TArray<FTripBossInfo> Bosses;

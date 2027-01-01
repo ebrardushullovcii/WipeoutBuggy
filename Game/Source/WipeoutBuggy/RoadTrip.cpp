@@ -91,7 +91,8 @@ void ARoadTrip::BeginPlay()
 	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
 	Dice.Initialize(RoundSeed);
-	int32 First = 0;
+	Journey.Pick();
+	int32 First = FMath::Max(0, Zones.IndexOfByPredicate([this](const FLandZone& Z) { return Z.Name == Journey.Route.Start; }));
 	FParse::Value(FCommandLine::Get(), TEXT("TripLand="), First);
 	Land = MakeShared<FEndlessLand>(RoundSeed, MoveTemp(Zones), First);
 	ZoneIndex = Land->MainLand();
@@ -151,6 +152,7 @@ void ARoadTrip::BeginPlay()
 	SavedTrip->TryGetNumberField(TEXT("Best"), Record);
 	Foes.Start(*this);
 	Meta.Start(*this);
+	Journey.Begin(*this);
 	Test = FTripTest::Begin(*this);
 	Walk = FTripWalk::Begin(*this);
 	Film = FTripFilm::Begin(*this);
@@ -190,6 +192,7 @@ void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 {
 	if ((Moment.HoldLeft > 0.f || (Surfers && Surfers->Clock() < Feel.SafeUntil)) && Damage < 1e6f) return; // nobody loses a trip in the moment they beat a boss, or right after the cards
 	const float Was = Health;
+	if (Damage < 1e6f) Damage *= Journey.Level.Hits;
 	const FVector From = Who ? Who->Pos : FVector(Foes.HitFrom.X, Foes.HitFrom.Y, 0.); // he may be gone after it
 	const bool bFrom = Who || !Foes.HitFrom.IsZero();
 	// Boost is the way out of a crowd, so it has to be worth it.
@@ -220,10 +223,11 @@ void ARoadTrip::Tick(float Dt)
 	else if (Film) Film->Step(*this, Dt);
 	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
 	if (Walk) Walk->Step(*this, Dt);
+	if (Journey.IsBetween()) { Journey.Between(*this, FMath::Min(float(FApp::GetDeltaTime()), .05f)); Quiet(0.f); return; }
 	if (GetWorld()->IsPaused() || IsOver()) { Quiet(FMath::Min(float(FApp::GetDeltaTime()), .05f)); return; }
 	// Like a round: only a slow picture is cut up. At 60 pictures a second every one used to be one step or two by chance, and the crowd trembled.
 	const int32 Steps = Safe > .034f ? FMath::CeilToInt(Safe * 60.f) : 1;
-	for (int32 i = 0; i < Steps && !bLooting && !IsOver() && !bAtFinish; ++i) TravelStep(Safe / Steps);
+	for (int32 i = 0; i < Steps && !bLooting && !IsOver() && !bAtFinish && !Journey.IsBetween(); ++i) TravelStep(Safe / Steps);
 	Beat.Show(*Surfers);
 	Surfers->Draw(Safe);
 	Weapons->Draw(Safe);
@@ -265,6 +269,8 @@ void ARoadTrip::TravelStep(float Dt)
 	ChangeLand(Dt);
 	MomentStep(Dt);
 	Hunt(Dt);
+	Journey.Step(*this, Dt);
+	if (Journey.IsBetween()) return;
 	Foes.Step(*this, Dt);
 	Meta.Step(*this, Dt);
 	const float Think = Beat.Take(Dt);

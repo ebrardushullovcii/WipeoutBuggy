@@ -82,8 +82,8 @@ void ARoadTrip::Replant()
 
 void ARoadTrip::NextPlace()
 {
-	const int32 Kinds = Ground ? Ground->Scenery().Places().Num() : 0;
-	for (int32 i = 1, From = PlaceSeen; i <= Kinds; ++i) if (VisitPlace((From + i + Kinds) % Kinds)) return;
+	const int32 Places = Ground ? Ground->Scenery().Places().Num() : 0;
+	for (int32 i = 1, From = PlaceSeen; i <= Places; ++i) if (VisitPlace((From + i + Places) % Places)) return;
 }
 
 FString ARoadTrip::PlaceName() const

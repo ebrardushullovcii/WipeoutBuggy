@@ -91,6 +91,7 @@ public:
 			Spots.End();
 			if (!R.Pages.Settings.IsOpen()) Spots.DrawDuck(P, S.Dt, FGameSettings::Live.bCalm ? 0. : S.Now);
 		}
+		else if (R.Journey.IsBetween()) R.Pages.Between(P, R, W, H);
 		else
 		{
 			S.Lens = S.MakeLens();
@@ -157,7 +158,9 @@ private:
 
 		S.MoreArrows.Reset();
 		if (const FSurfer* Thief = R.Crowd()->Find(R.HuntId)) S.MoreArrows.Add({ { 100, Thief->Id }, Thief->Pos, 100.f, 220.f, TEXT("edge-warn"), TEXT("chest"), TEXT("Thief"), 1 });
-		if (!R.StopName.IsEmpty() && R.StopHeld <= 0.f && (R.BossId == 0 || R.bNeedsFix))
+		for (int32 i = 0; i < R.Journey.Exits.Num(); ++i)
+			S.MoreArrows.Add({ { 110 + i, R.Journey.Exits[i].Zone }, R.Journey.Exits[i].At, 500.f, 900.f, TEXT("edge-loot"), R.Journey.Exits[i].Perk == ETripPerk::Repair ? TEXT("repair") : TEXT("chest"), TEXT("Exit"), 3 });
+		if (!R.Journey.IsOpen() && !R.StopName.IsEmpty() && R.StopHeld <= 0.f && (R.BossId == 0 || R.bNeedsFix))
 		{
 			const float Way = FMath::DegreesToRadians(float(R.Car()->GetActorRotation().Yaw) + R.StopTurn);
 			S.MoreArrows.Add({ { 101, 0 }, R.Car()->GetActorLocation() + FVector(FMath::Cos(Way), FMath::Sin(Way), 0.) * (R.StopMetres * 100.f + 1500.f), 900.f, 900.f, R.bNeedsFix ? TEXT("edge-warn") : TEXT("edge-loot"), R.bNeedsFix ? TEXT("repair") : TEXT("scenic-route"), (R.bNeedsFix ? TEXT("Repairs ") : TEXT("")) + FString::Printf(TEXT("%d m"), FMath::RoundToInt(R.StopMetres)), R.bNeedsFix ? 0 : 5 });
@@ -207,6 +210,7 @@ private:
 			On(LowRight, 0.f, 1.f, [&](const FPainter& Q) { Stunts(Q, R, H - Rows - 44.f, Few.Shown(ESign::Item)); });
 			if (!FSpeedLab::bNoNumbers) On(LowRight, 206.f - Rows - (R.Meta.Stunted.Num() ? 104.f : 0.f), 1.f, [&](const FPainter& Q) { S.Evolved(Q); });
 		}
+		Exits(P, R);
 		if (R.StopHeld > 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { S.Underway(Q, R.StopName, TripSettings::Hold - R.StopHeld, R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); });
 		else if (!Tips.Now().IsEmpty() && R.Moment.SignLeft <= 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { Tip(Q, Tips.Now()); });
 		if (bAll) On({ 0.f, .5f }, 0.f, 1.f, [&](const FPainter& Q) { Rules(Q, R); });
@@ -218,6 +222,31 @@ private:
 		S.MostChestTags = R.BossId ? 0 : TripSettings::ChestTags;
 		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) S.ChestTags(P);
 		if (!FSpeedLab::bHideHudEdges) S.Edges(P);
+	}
+
+	/** Over each exit: where it leads and what waits there. At the edge of the picture an arrow of the round's kind takes over. */
+	void Exits(const FPainter& P, const ARoadTrip& R) const
+	{
+		const SRoundScreens& S0 = S();
+		for (int32 i = 0; i < R.Journey.Exits.Num(); ++i)
+		{
+			const FTripExit& X = R.Journey.Exits[i];
+			FVector2f At;
+			if (!S0.Project(X.At + FVector(0, 0, 1100), At) || At.X < 0.f || At.X > S0.W || At.Y > S0.H) continue;
+			const float Metres = float(FVector::Dist2D(X.At, R.Car()->GetActorLocation())) * .01f, Size = FMath::GetMappedRangeValueClamped(FVector2f(30.f, 160.f), FVector2f(1.05f, .72f), Metres);
+			const FString Land = R.Land->AllZones()[X.Zone].DisplayName, Perk = FTripJourney::PerkTitle(X.Perk);
+			const float Wide = FMath::Max(Measure(Land, Font(EFont::Sign, 38)).X, Measure(Perk, Font(EFont::ExtraBold, 27)).X + 44.f) + 56.f, High = 112.f;
+			FVector2f Mid(FMath::Clamp(At.X, Wide * Size * .5f + 12.f, S0.W - Wide * Size * .5f - 12.f), FMath::Clamp(At.Y, 250.f, S0.H * .55f));
+			const float In = Pop(R.Journey.OpenFor / .35f);
+			const FPainter Q = P.Group(Mid - FVector2f(Wide, High) * .5f, { Wide, High }, Size * In, i ? 1.f : -1.f, { .5f, .5f });
+			Q.Plate(i ? EPlate::Mustard : EPlate::Teal, { 0, 0 }, { Wide, High });
+			Q.Text(Land, { Wide * .5f, 12 }, EFont::Sign, 38, i ? Ink : Cream, EAlign::Center);
+			const float Pw = Measure(Perk, Font(EFont::ExtraBold, 27)).X + 44.f;
+			const FString Icon = FTripJourney::PerkIcon(X.Perk);
+			if (X.Perk == ETripPerk::Money || X.Perk == ETripPerk::Stars) Q.Piece(*Icon, { (Wide - Pw) * .5f, 62 }, { 36, 36 }); else Q.Image(Icon, { (Wide - Pw) * .5f, 62 }, { 36, 36 });
+			Q.Text(Perk, { (Wide - Pw) * .5f + 44.f, 62 }, EFont::ExtraBold, 27, i ? Ink : Cream);
+			P.Layer = Q.Layer;
+		}
 	}
 
 	/** Like the wave's counter: how long you've been driving, when the next boss comes, and a thin bar for him. Teal once the trip is won. */
@@ -236,7 +265,17 @@ private:
 		if (!Of.IsEmpty()) P.Text(Of, At + FVector2f(23.f + Nw, 17.f), EFont::ExtraBold, 26);
 		P.Image(Boss ? SRoundScreens::EnemyIcon(Boss->Info->Name) : TEXT("enemy-boss"), At + FVector2f(X, 7.f), { 46.f, 46.f });
 		P.Text(Boss ? FString(TEXT("here")) : Stopwatch(Left), At + FVector2f(X + 54.f, 7.f), EFont::Black, 36, !Boss && Left < 15.f ? Mustard : Cream);
-		P.Fill(At + FVector2f(14.f, 55.f), { (Wide - 28.f) * (Boss ? 1.f : FMath::Clamp(1.f - Left / Wait, 0.f, 1.f)), 4.f }, Boss ? Red : Mustard, 2.f);
+		const float Here = Boss ? 1.f : FMath::Clamp(1.f - Left / Wait, 0.f, 1.f), Full = Wide - 28.f;
+		if (R.bWonTrip) { P.Fill(At + FVector2f(14.f, 55.f), { Full * Here, 4.f }, Boss ? Red : Mustard, 2.f); return; }
+		// One piece of road for every stretch: those behind you are full, and this one fills up until its boss comes.
+		const int32 Of6 = FMath::Max(TripSettings::BossGoal, 1);
+		const float Each = (Full - (Of6 - 1) * 5.f) / Of6;
+		for (int32 i = 0; i < Of6; ++i)
+		{
+			const FVector2f B = At + FVector2f(14.f + i * (Each + 5.f), 54.f);
+			P.Fill(B, { Each, 5.f }, Hex(0x0B1620), 2.5f);
+			if (const float Share = i < R.BossCount ? 1.f : i == R.BossCount ? Here : 0.f; Share > 0.f) P.Fill(B, { Each * Share, 5.f }, i == R.BossCount && Boss ? Red : Mustard, 2.5f);
+		}
 	}
 
 	/** A boss comes or is beaten: the one sign in a trip that is big and in the middle. It drops in below the car, because the boss himself is above it, stays two seconds and goes. */
