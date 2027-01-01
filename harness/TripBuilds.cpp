@@ -67,17 +67,22 @@ namespace
 	int Career(const std::string& Repo, int Seed, int Trips)
 	{
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/"; Wake(Repo); TripSettings::bChallenges = true;
-		FTripBook& Book = FTripBook::Get(); FRandomStream Dice(Seed); static const int Ways[] = { 2, 3, 4, 5, 6, 7 };
+		FTripBook& Book = FTripBook::Get(); FRandomStream Dice(Seed); static const int Ways[] = { 2, 3, 4, 5, 6, 7 }; bool bWon = false;
 		for (int i = 1; i <= Trips; ++i)
 		{
 			// Whoever unlocks a car wants to drive it. Else any that is open.
 			TArray<FName> Cars, Drivers; for (const FTripChoice& C : Book.Cars()) if (C.bOpen) Cars.Add(C.Name); for (const FTripChoice& C : Book.Drivers()) if (C.bOpen) Drivers.Add(C.Name);
 			Book.Pick("Car", Cars[Dice.RandHelper(Cars.Num())]); Book.Pick("Driver", Drivers[Dice.RandHelper(Drivers.Num())]);
+			// A new route as soon as there is one, and hard after a win.
+			const TArray<FTripGoal> Goals = Book.Goals(); const auto Did = [&Goals](FName R) { return Goals.ContainsByPredicate([&](const FTripGoal& G) { return G.bDone && G.Name == FName(TEXT("Route@") + R.ToString()); }); };
+			TArray<FName> Roads, NewRoads; for (const FTripChoice& C : Book.Routes()) if (C.bOpen) { Roads.Add(C.Name); if (!Did(C.Name)) NewRoads.Add(C.Name); }
+			const TArray<FName>& From = NewRoads.Num() ? NewRoads : Roads; const FName Road = From[Dice.RandHelper(From.Num())]; const bool bHard = bWon && !NewRoads.Num(); Book.Pick("Route", Road); Book.Pick("Level", bHard ? "Hard" : "Medium");
 			const FPlan& Plan = Plans[Ways[Dice.RandHelper(6)]]; const int Now = Seed * 100 + i; UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Now), Now); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 			FRunner Runner(Plan, Now); FTripBot Bot; Bot.Who = FName(FString(Plan.Bot)); Bot.Dice.Initialize(Now); T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { return Runner.Pick(Cards); };
 			while (T->News.RoundSeconds < 1500 && !T->IsOver() && !T->bAtFinish) { Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); W->Step(1.f / 60.f); }
 			if (!T->IsOver()) T->SaveTrip();
-			std::string Line = std::to_string(Seed) + " trip " + std::to_string(i) + "  " + Plan.Name + ", " + ToUtf8(*T->Setup.Car.ToString()) + "  " + ToUtf8(*FString::Printf(TEXT("%.1f min%s"), T->News.RoundSeconds / 60.f, T->bWonTrip ? TEXT(" WON") : TEXT(""))) + ", level " + std::to_string(T->Rank) + ", earned " + std::to_string(Book.Earned()) + "  opened: ";
+			bWon = T->bWonTrip;
+			std::string Line = std::to_string(Seed) + " trip " + std::to_string(i) + "  " + Plan.Name + ", " + ToUtf8(*T->Setup.Car.ToString()) + ", " + ToUtf8(*Road.ToString()) + (bHard ? " hard" : "") + "  " + ToUtf8(*FString::Printf(TEXT("%.1f min%s"), T->News.RoundSeconds / 60.f, T->bWonTrip ? TEXT(" WON") : TEXT(""))) + ", level " + std::to_string(T->Rank) + ", earned " + std::to_string(Book.Earned()) + "  opened: ";
 			std::string Bags; for (bool bMore = true; bMore;) { bMore = false; TArray<FTripWare> Can; for (const FTripWare& W : Book.Shop()) if (W.bCanBuy) Can.Add(W); if (Can.Num()) { const FTripWare W = Can[Dice.RandHelper(Can.Num())]; bMore = Book.Buy(W.Key); Bags += ToUtf8(*W.Key.ToString()) + " "; } }
 			for (const FTripGoal& G : Book.Fresh()) Line += ToUtf8(*G.Name.ToString()) + " "; Line += " bought: " + Bags + "\n"; std::fwrite(Line.data(), 1, Line.size(), stdout); std::fflush(stdout);
 		}
