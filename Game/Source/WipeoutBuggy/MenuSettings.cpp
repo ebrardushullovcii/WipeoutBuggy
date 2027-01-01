@@ -505,7 +505,7 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 		if (R.Key == "pace")
 		{
 			const int32 Is = Wanted("pace");
-			What = (Is == 3 ? TEXT("Smoothest in races. In big waves it can drop, and your phone gets warm faster. ") : Is == 1 ? TEXT("Always smooth, even when warm. ") : Is == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
+			What = (Is == 3 ? (FPhoneHeat::bBetween120 ? TEXT("Extra smooth. Needs a bit more battery than 60. ") : TEXT("Smoothest in races. In big waves it can drop, and your phone gets warm faster. ")) : Is == 1 ? TEXT("Always smooth, even when warm. ") : Is == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
 		}
 		// What the chosen step costs, measured on the Mac on 1 January 2027: of about 3.8 W for the whole phone, Full sharpness takes up to 1 W more than Medium, High 0.3 W, and the farthest two things 0.1 W.
 		if (FGameSettings::IsPhonePicture(R.Key) && R.Key != "pic_crowd")

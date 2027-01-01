@@ -31,6 +31,7 @@
 #include "ViewCull.h"
 #include "WeaponCalm.h"
 #include "WeaponStage.h"
+#include "WildMoving.h"
 
 // Measured on a Mac with an M3, about as many dots as an iPhone, full wave, graphics only: 60 pictures a second 1.6 W and 30 only 0.8 W, but 70 to 55 % of the size just 0.15 W less.
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
@@ -59,9 +60,12 @@ namespace PhoneHeatLocal
 
 	static void ApplyBetween(bool bForce = false)
 	{
-		static IConsoleVariable* const Double = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Double"));
-		static IConsoleVariable* const Rests = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.DoubleRest"));
-		static IConsoleVariable* const Check = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Check"));
+		static IConsoleVariable* Double = nullptr;
+		static IConsoleVariable* Rests = nullptr;
+		static IConsoleVariable* Check = nullptr;
+		if (!Double) Double = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Double"));
+		if (!Rests) Rests = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.DoubleRest"));
+		if (!Check) Check = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Check"));
 		const bool bTesting = Check && Check->GetInt() > 0;
 		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bTesting) ? 1 : 0;
 		if (Double && (bForce || WantDouble != LastWildDouble))
@@ -74,6 +78,7 @@ namespace PhoneHeatLocal
 			const int32 WantRest = (bIdle || Pictures <= 60) ? 1 : 0;
 			if (Rests->GetInt() != WantRest) Rests->Set(WantRest, ECVF_SetByCode);
 		}
+		if (!WantDouble && !bTesting && FWildMoving::bOn) FWildMoving::Reset();
 	}
 
 	/** Seconds of rest and of driving. Each runs down again while the other one runs. */

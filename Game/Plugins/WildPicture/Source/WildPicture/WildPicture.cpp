@@ -575,7 +575,16 @@ namespace Wild
 		void Forget()
 		{
 			bCaught = false;
-			ENQUEUE_RENDER_COMMAND(WildForget)([Self = StaticCastSharedRef<FPicture>(AsShared())](FRHICommandListImmediate&) { Self->Last = FLast(); });
+			bTroubled = false;
+			Moving = FMoving();
+			if (IModularFeatures::Get().IsModularFeatureAvailable(IWildMovers::FeatureName()))
+				IModularFeatures::Get().GetModularFeature<IWildMovers>(IWildMovers::FeatureName()).Clear();
+			ENQUEUE_RENDER_COMMAND(WildForget)([Self = StaticCastSharedRef<FPicture>(AsShared())](FRHICommandListImmediate&)
+			{
+				Self->Last = FLast();
+				Self->NextMoving = FMoving();
+				Self->RealDots.Empty();
+			});
 		}
 
 		// ---- Render thread
