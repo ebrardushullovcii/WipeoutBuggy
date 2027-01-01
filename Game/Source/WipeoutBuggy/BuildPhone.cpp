@@ -65,10 +65,10 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
 		const bool bLow = Box.Y < 96.f && !Under.IsEmpty(); // two lines in a low button: both a bit smaller, and neither on its edge
 		if (bLow) Px = FMath::Min(Px, 30.f);
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 15.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 19.f);
 		if (!bLow && !Under.IsEmpty()) Px = FMath::Min(Px, 42.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 36.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : -2.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 30.f, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : 4.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 30.f, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 
@@ -259,8 +259,9 @@ void SRoundScreens::PayerSwitch(const FPainter& P, FVector2f At, FVector2f Size)
 	{
 		const bool bIs = bMine == (i == 1);
 		const FVector2f A = At + FVector2f(4.f + i * (Half + 6.f), 3.f), Box(Half, Size.Y - 6.f);
-		OneLine(P, TEXT("All auto-upgrades:"), A + FVector2f(Box.X * .5f, 7.f), Box.X - 16.f, EFont::Bold, 25, bIs ? Ink : Hex(0xC9D2D6), EAlign::Center);
+
 		P.Outlined(A, Box, bIs ? Mustard : NavyLight, 11, 3);
+		OneLine(P, TEXT("All auto-upgrades:"), A + FVector2f(Box.X * .5f, 7.f), Box.X - 16.f, EFont::Bold, 25, bIs ? Ink : Hex(0xC9D2D6), EAlign::Center);
 		OneLine(P, i ? TEXT("May use my XP too") : TEXT("Tower's own XP only"), A + FVector2f(Box.X * .5f, Box.Y - 46.f), Box.X - 16.f, EFont::Black, 30, bIs ? Ink : Cream, EAlign::Center);
 		Spots.Add({ i ? FName("PayMine") : FName("PayTower"), { A.X, At.Y }, { Half, Size.Y }, [this, bIs] { if (!bIs) SwitchGoalWallet(); }, true });
 	}

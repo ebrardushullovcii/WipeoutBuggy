@@ -576,13 +576,32 @@ void SRaceScreens::Edges(const FPainter& P) const
 		// Straight behind it lies below the car, smaller, and to another place it glides.
 		float Size = Angle == 180.f ? .75f : 1.f, Turn = Angle;
 		{ const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
+		// On a phone it's bigger, its words have 11 points, and it keeps off the round corners and every button.
+		const bool bTouch = Fingers::Drive();
+		const float By = K * Size * (bTouch ? 1.35f : 1.f), TagPx = bTouch ? FMath::Max(26.f, 30.f / FMath::Max(By, .2f)) : 26.f;
+		if (bTouch)
+		{
+			int32 Vx = 0, Vy = 0;
+			Owner->GetViewportSize(Vx, Vy);
+			const float Unit = H / FMath::Max(Vy, 1);
+			const FMargin Safe = Fingers::Safe();
+			const float Half = FMath::Max(96.f * By, E.Tag.IsEmpty() ? 0.f : Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f) + 8.f, Tall = 120.f * By;
+			X = FMath::Clamp(X, Safe.Left * Unit + Half, W - Safe.Right * Unit - Half);
+			Y = FMath::Min(Y, H - Safe.Bottom * Unit - Tall);
+			for (const FBox2f& Box : STouchControls::Covered())
+			{
+				const FBox2f There(Box.Min * Unit, Box.Max * Unit);
+				if (Y + Tall < There.Min.Y || Y - Tall > There.Max.Y || X + Half < There.Min.X || X - Half > There.Max.X) continue;
+				X = X > W * .5f ? There.Min.X - Half : There.Max.X + Half; // towards the middle, away from the thumb
+			}
+		}
 		const float Pulse = FGameSettings::Live.bCalm ? 1.f : E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
-		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size);
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, By);
 		const FVector2f C(0, 0);
 		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		if (E.Racer >= 0) Q.Image(Face(*Race, Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
 		else Q.Image(ItemPicture(E.Item), C - FVector2f(39, 41), { 78, 78 });
-		if (!E.Tag.IsEmpty()) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		if (!E.Tag.IsEmpty()) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 - (TagPx - 26.f) * 1.2f : 66), EFont::Black, TagPx, Cream, EAlign::Center, 4);
 		P.Layer = Q.Layer;
 	}
 }
