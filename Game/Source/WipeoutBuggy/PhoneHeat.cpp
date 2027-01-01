@@ -279,6 +279,9 @@ namespace PhoneHeatLocal
 		FPhoneDetail::Start();
 		FPhonePicture::FromCommandLine();
 		FPhonePicture::Apply();
+		// The huge GO! filled Unreal's font pictures, and then it threw all of them away and read the fonts again, 35 ms in the very moment a race starts. A few MB more keep them.
+		for (const TPair<const TCHAR*, const TCHAR*>& One : { TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.MaxFontAtlasPagesBeforeFlush"), TEXT("4")), TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.MaxFontNonAtlasTexturesBeforeFlush"), TEXT("8")), TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.UnloadFreeTypeDataOnFlush"), TEXT("0")) })
+			FSharedSettings::Want(FSharedSettings::EOwner::Phone, One.Key, One.Value);
 		Step = Wanted();
 		FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneHeat"), 0.25f, &Look);
 	}
