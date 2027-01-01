@@ -69,7 +69,7 @@ Big and dangerous kinds have a limit on how many can be around, in `FTripFoes::M
 
 The first comes after three minutes and the last one, the king, when it's time to win. The others are spread evenly in between. Whoever lives in the land you're in comes first, otherwise somebody you haven't met.
 
-**A fight is won by ramming.** After a big move a boss is open for about four seconds: he's dazed and a golden spot pulses under him. Drive past him and he stumbles ahead of you once more. Once the car is past him he drops a wave or slam and jumps ahead within half a second, and the camera leans up to six degrees toward him at the edge of the picture. Without rams even the strongest car needs about a minute for him, and every ram shortens that. Weapons hurt him twice as much then, and ramming him takes 8% of his health, or more with boost. It costs the car nothing.
+**A fight is won by ramming.** After a big move a boss is open for about four seconds: he's dazed and a golden spot pulses under him. Drive past him and he stumbles ahead of you once more. Once the car is past him he drops a wave or slam and jumps ahead within half a second, and the camera leans up to six degrees toward him at the edge of the picture. Without rams even the strongest car needs about 75 seconds for him, and every ram shortens that. Weapons hurt him twice as much then, and ramming him takes 8% of his health, or more with boost. It costs the car nothing.
 
 [trip_bosses.csv](../data/trip_bosses.csv) lists his moves: three acts with `/` between them, and moves with `|`. The next act starts at two thirds and at one third of his health, and the car gets a small repair then. Shared moves are Charge, Slam, Rain, Dive, Swoop, Wave, Summon, Drop and Leap. These belong to one boss first, and the king borrows some:
 
@@ -110,7 +110,7 @@ Measured on 1 January with test drivers, who can't enjoy it but are fair judges 
 | Hard | `player` | 16 | 2 |
 | Hard | `good` | 16 | 4 |
 
-`new` sees no warnings, `player` sees half of them and takes random cards, `good` sees all of them and picks good cards. Eight in ten boss fights took 34 to 68 seconds, half of them over 49, with about three rams each. The king mostly took 68 to 100 seconds. Every trip ended by itself, the longest after 31 minutes. With the game's own camera a boss is in the picture about 85% of the time, and the longest he's gone in a fight is two to three seconds on average. Hills and things in the way aren't counted. With only 16 to 24 trips, a win rate can be off by 10 to 12 points either way. `TRIP_LEVEL=Hard` in front of `play trips` or `play builds` chooses the level.
+`new` sees no warnings, `player` sees half of them and takes random cards, `good` sees all of them and picks good cards. Eight in ten boss fights took 34 to 68 seconds, half of them over 49, with about three rams each. The king mostly took 68 to 100 seconds. Every trip ended by itself, the longest after 31 minutes. Later that day bosses learned to get ahead of the car sooner. On Medium `player` then won 8 of 16 and `good` 10 of 16, and half of the fights took over 46 seconds. In whole trips a boss is in the picture of the game's own camera 82% of the time, and in a single fight he's gone for two to three seconds at most on average. Hills and things in the way aren't counted. With only 16 to 24 trips, a win rate can be off by 10 to 12 points either way. `TRIP_LEVEL=Hard` in front of `play trips` or `play builds` chooses the level.
 
 ## Trying it out
 

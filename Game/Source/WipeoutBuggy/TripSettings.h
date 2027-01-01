@@ -48,7 +48,7 @@ namespace TripSettings
 	/** Somebody's first trips come with a second spare tire. */
 	inline bool bFirstSpare = true;
 	/** Seconds a boss lasts at least. */
-	inline float BossLasts = 60.f;
+	inline float BossLasts = 75.f;
 	/** Off by default: after so many seconds he gets tired and loses health by himself, all of it within 50 seconds. 0 is never. */
 	inline float BossTires = 0.f;
 	/** How long a boss is open after a big move, the share of his health a hit with the car takes then, how long his fight should last (0 leaves his health alone), and how wide the king's arena is in metres (0 is none). */
