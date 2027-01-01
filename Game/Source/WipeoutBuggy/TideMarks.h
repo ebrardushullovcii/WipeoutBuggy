@@ -21,6 +21,12 @@ public:
 	static const FLinearColor Towers[Tide::Kinds], Merged[Tide::Merges];
 	static FLinearColor Of(const Tide::Structure& S) { return S.Merge >= 0 ? Merged[S.Merge] : Towers[FMath::Clamp(S.Type, 0, Tide::Kinds - 1)]; }
 
+	/** What of a merged model is its one big thing: from and to across and everything above a height, in the model's own cm, and how big that is drawn. */
+	struct FBig { float From, To, Over, Size, Down = 0.f; float Middle() const { return From < -5.e5f ? 0.f : (From + To) * .5f; } };
+	static const FBig BigThings[Tide::Merges];
+	static inline bool bOneThing = true;
+	static const FBig& BigOf(int32 Which) { static const FBig Whole = { -1.e6f, 1.e6f, 1.e6f, .7f }; return bOneThing ? BigThings[FMath::Clamp(Which, 0, Tide::Merges - 1)] : Whole; }
+
 	void Setup(AActor* InOwner);
 	void Clear();
 	/** Everything that stands: call Begin, Stage for each tower, End. */
@@ -45,12 +51,16 @@ public:
 	/** How high a tower stands on its stage, in cm. */
 	static float Height() { return bStages ? 130.f : 0.f; }
 	static void Tuning(FTunePage& P);
-	static inline float Strong = .88f, Bright = .5f;
+	static inline float Strong = .74f, Bright = .85f;
 	static inline bool bStages = true, bCrowns = true;
 
 private:
 	struct FDyed { TWeakObjectPtr<UMaterialInstanceDynamic> Paint; FLinearColor Was, Color; FName Name; };
 	void Dye(UMeshComponent& C, const FLinearColor& Color);
+	/** The copy of a merged tower's paint that can leave things out, see Tools/build_tide.py. The same one if there is none. */
+	UMaterialInterface* Cut(UMaterialInterface* Paint, int32 Which);
+	TMap<TPair<TWeakObjectPtr<UMaterialInterface>, int32>, TStrongObjectPtr<UMaterialInstanceDynamic>> Cuts;
+	bool bWasOne = true;
 	UMaterialInterface* Plain(const FLinearColor& Color, float Glow = 0.f);
 	FLinearColor Mix(const FDyed& D) const;
 	struct FShape { FInstancePool Pool; };

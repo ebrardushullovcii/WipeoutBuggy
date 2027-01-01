@@ -197,12 +197,12 @@ void ATideCrew::Grow(ATowerActor& T, FName Name, int32 A, int32 B)
 	T.Squash = 0.f;
 }
 
-void ATideCrew::Enlarge(ATowerActor& T, float Recoil)
+void ATideCrew::Enlarge(ATowerActor& T, float Recoil, float Big)
 {
 	static const FName Merged("TideMerged");
 	static const FName Packed("TidePacked");
 	// Every step makes it a little bigger, so an old hand towers over a beginner.
-	const FVector Size = FVector(1.f - .05f * Recoil, 1.f - .05f * Recoil, 1.f + .11f * Recoil) * (TowerSize * (T.ActorHasTag(Merged) ? MergedSize : 1.f + .025f * FMath::Max(T.Tier[0], T.Tier[1])) * (T.ActorHasTag(Packed) ? .45f : 1.f));
+	const FVector Size = FVector(1.f - .05f * Recoil, 1.f - .05f * Recoil, 1.f + .11f * Recoil) * Big * (TowerSize * (T.ActorHasTag(Merged) ? MergedSize : 1.f + .025f * FMath::Max(T.Tier[0], T.Tier[1])) * (T.ActorHasTag(Packed) ? .45f : 1.f));
 	if (T.Foot.GetScale3D().Equals(Size)) return;
 	T.SetActorScale3D(Size);
 	T.Foot.SetScale3D(Size);
@@ -255,6 +255,7 @@ void ATideCrew::SetTowers()
 				ATowerActor* Two = Raise(FName(TideTowerNames[S.Mate.Type]), Where + Beside, S.Mate.A, S.Mate.B);
 				Shown.Merge = S.Merge; Shown.Halves[0] = One; Shown.Halves[1] = Two; Shown.Special = S.Special;
 				Shown.Actor = T = One && Two ? MergedTowers::Merge(*Round, *One, *Two, true) : nullptr;
+				Shown.Stand = Where;
 				if (T) { T->Cooldown = 1.e6f; T->Tags.AddUnique("TideMerged"); }
 			}
 		}
@@ -1323,9 +1324,22 @@ void ATideCrew::Draw(float Dt)
 		FSpeedSwitches::MergedNear = float(View.LodDistScale); // without it they were boxes with a few corners
 	}
 	DrawStages(Dt);
-	TMap<const ATowerActor*, float> Recoils;
-	for (const TPair<unsigned, FTowerShown>& Shown : Towers) if (Shown.Value.Recoil > 0.f) Recoils.Add(Shown.Value.Actor.Get(), Shown.Value.Recoil);
-	for (ATowerActor* T : Round->Towers) { Enlarge(*T, Recoils.FindRef(T)); T->Animate(Dt, Dt <= 0.f, &View); }
+	TMap<const ATowerActor*, const FTowerShown*> Known;
+	for (const TPair<unsigned, FTowerShown>& Shown : Towers) Known.Add(Shown.Value.Actor.Get(), &Shown.Value);
+	for (ATowerActor* T : Round->Towers)
+	{
+		const FTowerShown* Shown = Known.FindRef(T);
+		const FTideMarks::FBig* Big = Shown && Shown->Merge >= 0 ? &FTideMarks::BigOf(Shown->Merge) : nullptr;
+		Enlarge(*T, Shown ? Shown->Recoil : 0.f, Big ? Big->Size : 1.f);
+		if (Big)
+		{
+			// The big thing may stand beside the middle of its model.
+			const FVector Stand = Shown->Stand - T->GetActorRotation().RotateVector(FVector(Big->Middle(), 0, Big->Down) * T->Foot.GetScale3D().X);
+			if (!T->GetActorLocation().Equals(Stand, 1.)) { T->SetActorLocation(Stand); T->Squash = FMath::Max(T->Squash, .02f); }
+		}
+		T->Animate(Dt, Dt <= 0.f, &View);
+		if (Big) T->SetActorScale3D(T->Foot.GetScale3D()); // models in one piece forget it while they grow
+	}
 	if (ATowerActor* T = Cast<ATowerActor>(Ghostly)) { Enlarge(*T); T->Animate(Dt, true); }
 	FGlare::FlushSharedShorts(*Round);
 	if (Round->TowerArt) { Round->TowerArt->EndFrame(); Marks.Dye(*Round->TowerArt); }
@@ -1351,7 +1365,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Kite flyers, compared to the others"), TEXT("%"), "TideKiteSize", 5, 10, 100, 0, [] { return double(KiteSize) * 100.; }, [](double V) { KiteSize = float(V / 100.); }).Starts(45);
 	P.Number(TEXT("Surfers spread to each side of the road"), TEXT("m"), "TideSpread", .1, 0, 4, 1, [] { return double(Spread) * .12; }, [](double V) { Spread = float(V / .12); }).Starts(1.2);
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 5, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.2);
-	P.Number(TEXT("Merged towers, times the size of the others"), TEXT("x"), "TideMergedSize", .05, .5, 2.5, 2, [] { return double(MergedSize); }, [](double V) { MergedSize = float(V); }).Starts(1.18);
+	P.Number(TEXT("Merged towers, times the size of the others"), TEXT("x"), "TideMergedSize", .05, .5, 2.5, 2, [] { return double(MergedSize); }, [](double V) { MergedSize = float(V); }).Starts(.95);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);
 	FTideMarks::Tuning(P);
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);

@@ -43,7 +43,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.38f, MergedSize = 1.18f, CarSize = 2.2f, EngineLoud = 1.f, TankSize = .55f;
+	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.38f, MergedSize = .95f, CarSize = 2.2f, EngineLoud = 1.f, TankSize = .55f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	/** Splashes, sparks and shots, compared to a round. Up there they'd be a few pixels. */
@@ -72,6 +72,8 @@ public:
 private:
 	struct FTowerShown
 	{
+		/** Where a merged one stands so that its one big thing is in the middle of its stage. */
+		FVector Stand = FVector::ZeroVector;
 		TWeakObjectPtr<ATowerActor> Actor;
 		/** The two inside a merged one. */
 		TWeakObjectPtr<ATowerActor> Halves[2];
@@ -104,7 +106,7 @@ private:
 	void SetTowers();
 	ATowerActor* Raise(FName Name, const FVector& Where, int32 A, int32 B);
 	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
-	static void Enlarge(ATowerActor& T, float Recoil = 0.f);
+	static void Enlarge(ATowerActor& T, float Recoil = 0.f, float Big = 1.f);
 	/** From the tower to whoever it hits, in the tower's color. */
 	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; bool bBig = false; };
 	TArray<FTracer> Tracers;
