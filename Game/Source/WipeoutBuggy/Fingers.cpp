@@ -7,6 +7,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
 #include "Misc/Parse.h"
+#include "Templates/Greater.h"
 #include "TunePanel.h"
 #include "UnrealClient.h"
 #if __has_include("Phone.h") // comes with the iPhone build
