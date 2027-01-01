@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "PhoneApp.h"
 #include "PhoneQuickStart.h"
 #include "Algo/Find.h"
 #include "DriverVoice.h"
@@ -320,6 +321,7 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 
 void SMenuScreens::BeginDefense()
 {
+	FRaceResume::Get().Clear();
 	const bool bTutorial = FFirstHour::bTutorialNext;
 	// The tutorial never changes what the player has picked for the maps.
 	if (!bTutorial)

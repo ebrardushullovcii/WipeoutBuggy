@@ -104,7 +104,6 @@ void SMenuScreens::StartTutorial() { FFirstHour::bTutorialNext = true; StartOrAs
 void SMenuScreens::StartOrAsk()
 {
 	if (!Round) return;
-	FRaceResume::Get().Clear();
 	FRoundSave& Saved = FRoundSave::Get();
 	if (Saved.Has(Me()) && !Saved.IsOf(*Round))
 	{
