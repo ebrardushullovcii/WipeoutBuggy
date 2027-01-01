@@ -484,11 +484,11 @@ void AMenuTest::FillTideFilm()
 			Stops = {
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.f, Crew(8, 0, 1, 1.f), Yes, false },
-				{ TEXT("noon"), 400.f, Late(1), Pass(40), true, true },
-				{ TEXT("later"), 400.f, Late(12), Pass(45), true, true },
-				{ TEXT("evening"), 400.f, Late(20), Pass(45), true, true },
+				{ TEXT("noon"), 400.f, Late(1), Pass(14), true, true },
+				{ TEXT("later"), 400.f, Late(12), Pass(22), true, true },
+				{ TEXT("evening"), 400.f, Late(20), Pass(30), true, true },
 				{ TEXT("won"), 200.f, Over(true), At(-2.8f), true, true }, { TEXT("rockets"), 200.f, [] {}, At(-1.9f), true, true }, { TEXT("more"), 200.f, [] {}, At(-1.f), true, true }, { TEXT("page"), 200.f, [] {}, At(1.6f), true, true },
-				{ TEXT("again"), 200.f, Late(12), Pass(45), false, true },
+				{ TEXT("again"), 200.f, Late(12), Pass(12), false, true },
 				{ TEXT("prizes"), 200.f, [Board, Seen] { *Seen = 0; if (auto* D = Board()) { D->Tool = D->Selected = -1; D->Game.Deal(true); } }, Pass(20), true, true },
 				{ TEXT("prize"), 200.f, [this, Seen] { *Seen = 0; Press(EKeys::Two); }, [Board, Seen] { return ++*Seen > 3 && Board() && Board()->Game.Prized() == 1 && !Board()->Game.Choosing(); }, true, true },
 				{ TEXT("boss"), 300.f, [Board] { if (auto* D = Board()) { D->Tool = D->Selected = -1; D->Greeted = 0; D->Game.Only(Tide::Brenda, 1); } }, [Board] { return Board() && Board()->Guest == Tide::Brenda && Board()->Entering > 0 && Board()->Entering < 2.2f; }, true, true },
@@ -524,11 +524,11 @@ void AMenuTest::FillTideFilm()
 			Stops = {
 				{ TEXT("new"), 2.f, [Board] { if (auto* D = Board()) { D->Learned = 0; D->Crew = 1; D->Level = 0; } }, Yes },
 				{ TEXT("start"), 2.f, Go("StartTide"), [Board] { return Board() && !Board()->bSetup; } },
-				{ TEXT("place"), 1.5f, [Board] { if (auto* D = Board()) D->Pick(Tide::Cannon); }, Says(0) },
-				{ TEXT("arrivals"), 14.f, [this, Board] { if (auto* D = Board()) { D->Cursor = D->Good; D->Game.Build(Tide::Cannon, D->Good); D->Tool = -1; D->Launch(*Menu); } }, Says(1) },
-				{ TEXT("choose"), 1.5f, [Board] { if (auto* D = Board()) { D->Game.Pack.clear(); D->Game.State = Tide::Phase::Ready; D->Game.Coins = 200; D->Learned |= 2; D->Lesson = -1; D->Breath = 0; D->Toast = 0; } }, Says(2) },
-				{ TEXT("better"), 10.f, [Board] { if (auto* D = Board()) D->Selected = 0; }, Says(3) },
-				{ TEXT("driver"), 1.5f, [Board] { if (auto* D = Board()) { D->Selected = -1; D->Learned |= 12; D->Lesson = -1; D->Game.Hire(0, D->Game.Door()); D->Game.Skip(3); D->Game.Send(); D->Game.Advance(8); D->Breath = 0; D->Toast = 0; } }, Says(4) }
+				{ TEXT("place"), 240.f, [Board] { if (auto* D = Board()) D->Pick(Tide::Cannon); }, Says(0), true, true },
+				{ TEXT("arrivals"), 240.f, [this, Board] { if (auto* D = Board()) { D->Cursor = D->Good; D->Game.Build(Tide::Cannon, D->Good); D->Tool = -1; D->Launch(*Menu); } }, Says(1), true, true },
+				{ TEXT("choose"), 240.f, [Board] { if (auto* D = Board()) { D->Game.Pack.clear(); D->Game.State = Tide::Phase::Ready; D->Game.Coins = 200; D->Learned |= 2; D->Lesson = -1; D->Breath = 0; D->Toast = 0; } }, Says(2), true, true },
+				{ TEXT("better"), 240.f, [Board] { if (auto* D = Board()) D->Selected = 0; }, Says(3), true, true },
+				{ TEXT("driver"), 240.f, [Board] { if (auto* D = Board()) { D->Selected = -1; D->Learned |= 12; D->Lesson = -1; D->Game.Hire(0, D->Game.Door()); D->Game.Skip(3); D->Game.Send(); D->Game.Advance(8); D->Breath = 0; D->Toast = 0; } }, Says(4), true, true }
 			};
 			return;
 		}
