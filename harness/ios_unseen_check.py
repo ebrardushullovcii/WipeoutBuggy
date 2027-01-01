@@ -69,6 +69,31 @@ def main():
         print("\n### EXACTNESS FAILURES")
         for f in failures:
             print(f"- {f}")
+        # Bisect failing wave(s) by sub-switch to pinpoint the exact source.
+        fail_names = {f.split(":")[0] for f in failures}
+        probes = [
+            ("base-repeat", ""),
+            ("no-menu", f"{args.switches} -NoPhoneUnseenMenu"),
+            ("no-offscreen", f"{args.switches} -NoPhoneUnseenOffscreen"),
+            ("no-occlude", f"{args.switches} -NoPhoneUnseenOcclude"),
+            ("no-rate", f"{args.switches} -NoPhoneUnseenRate"),
+            ("no-sound", f"{args.switches} -NoPhoneUnseenSound"),
+        ]
+        print("\n### Sub-Switch Isolation")
+        for job in jobs:
+            if job["name"] not in fail_names:
+                continue
+            base_res = json.loads((args.out / f"base-{job['name']}" / "1.json").read_text())
+            bc = [row[2:7] for row in base_res.get("checksums", [])]
+            for label, sw in probes:
+                p = ios_bench.run_job(args.play, args.maps, job, args.out / f"probe-{label}-{job['name']}", switches=sw, seed=1, checksum=args.checksum)
+                pc = [row[2:7] for row in p["checksums"]]
+                if bc == pc and base_res.get("kills") == p["kills"]:
+                    print(f"- {job['name']} [{label}]: EXACT ({len(bc)}/{len(bc)})")
+                else:
+                    idx = next((i for i, (a, b) in enumerate(zip(bc, pc)) if a != b), min(len(bc), len(pc)))
+                    step = base_res["checksums"][idx][0] if idx < len(base_res["checksums"]) else -1
+                    print(f"- {job['name']} [{label}]: DIFF at idx {idx} (step={step}, kills {base_res.get('kills')} vs {p['kills']})")
         sys.exit(1)
 
     print("\nAll waves matched 100% bit-for-bit across all checkpoints!")

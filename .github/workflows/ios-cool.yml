@@ -232,6 +232,7 @@ jobs:
           python3 harness/ios_unseen_check.py --switches=-PhoneUnseen --out /tmp/ios-exact-unseen | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Full-package CPU & counters benchmark (Base PC vs ios/cool)
+        if: always()
         run: |
           set -o pipefail
           chmod +x harness/build/play

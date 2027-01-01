@@ -23,6 +23,11 @@ namespace PhoneUnseenLocal
 	static bool ReadDefault()
 	{
 		const TCHAR* Cmd = FCommandLine::Get();
+		if (FParse::Param(Cmd, TEXT("NoPhoneUnseenMenu"))) FPhoneUnseen::bMenuStop = false;
+		if (FParse::Param(Cmd, TEXT("NoPhoneUnseenOffscreen"))) FPhoneUnseen::bOffscreenSkip = false;
+		if (FParse::Param(Cmd, TEXT("NoPhoneUnseenOcclude"))) FPhoneUnseen::bHeightOcclude = false;
+		if (FParse::Param(Cmd, TEXT("NoPhoneUnseenRate"))) FPhoneUnseen::bDistantRate = false;
+		if (FParse::Param(Cmd, TEXT("NoPhoneUnseenSound"))) FPhoneUnseen::bSoundCull = false;
 		if (FParse::Param(Cmd, TEXT("NoPhoneUnseen"))) return false;
 		int32 Val = -1;
 		if (FParse::Value(Cmd, TEXT("PhoneUnseen="), Val)) return Val > 0;
