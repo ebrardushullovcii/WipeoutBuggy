@@ -387,7 +387,10 @@ void ATideWorld::Pass(const FTideBoard& B, float Dt, bool bNew)
 {
 	// In a game that never ends the days come and go.
 	const float Waves = float(FMath::Max(B.Game.Last(), 2));
-	const float Want = B.bSetup ? 0.f : (.5f - .5f * FMath::Cos(PI * FMath::Max(B.Game.Wave - 1, 0) / (Waves - 1.f))) * DayPart;
+	float Want = B.bSetup ? 0.f : (.5f - .5f * FMath::Cos(PI * FMath::Max(B.Game.Wave - 1, 0) / (Waves - 1.f))) * DayPart;
+#if TIDE_LAND
+	Want = FMath::Lerp(ATideLand::Begins(B.bSetup ? B.Island : B.Game.Map), 1.f, Want); // some islands begin in the evening
+#endif
 	if (!bNew && FMath::Abs(Want - Hour) < 1.e-4f) return;
 	Hour = bNew ? Want : FMath::FInterpConstantTo(Hour, Want, Dt, FMath::Max(.04f, FMath::Abs(Want - Hour) * 1.2f));
 #if TIDE_LAND

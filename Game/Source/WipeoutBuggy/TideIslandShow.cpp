@@ -17,7 +17,7 @@ using Tide::Happens;
 namespace
 {
 	constexpr float M = Tide::Shape::Metre;
-	const FLinearColor Orange(1.f, .36f, .05f), Blue(.05f, .45f, .95f), Cream(1.f, .93f, .8f), Dust(.86f, .56f, .3f), Snow(.9f, .95f, 1.f);
+	const FLinearColor Red(1.f, .1f, .06f), Blue(.05f, .45f, .95f), Cream(1.f, .93f, .8f), Dust(.86f, .56f, .3f), Snow(.9f, .95f, 1.f);
 	/** Where something is after so much of a path, and which way it goes. */
 	Tide::Point Along(const std::vector<Tide::Point>& Way, float Gone, FVector2D* Turn = nullptr)
 	{
@@ -137,7 +137,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 	if (E.What == Happens::Ring && !G.Act.On())
 	{
 		const Tide::Point P = G.Road.At(G.Road.Length - 130);
-		Piece("Ring", TEXT("Props/TireLoose"), Place({ P.X + 62, P.Y - 74 }, .2f), FRotator(0, 30, 0), 5.5f * Big);
+		Piece("Ring", TEXT("Props/TireLoose"), Place({ P.X + 62, P.Y - 74 }, 1.2f * 3.6f * Big), FRotator(0, 60, 12), 3.6f * Big);
 	}
 	if (E.What == Happens::Castle)
 	{
@@ -167,20 +167,20 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 		}
 	}
 	if (!Fx || !(bNext || bComing)) return;
-	// Orange marks where it will be
-	const float Soon = bComing ? FMath::Clamp(1.f - G.Until() / 6.f, 0.f, 1.f) : 0.f, Glow = (.16f + .22f * Soon) * (.7f + .3f * FMath::Sin(Clock * (3.f + 6.f * Soon)));
+	// Red marks where it will be
+	const float Soon = bComing ? FMath::Clamp(1.f - G.Until() / 6.f, 0.f, 1.f) : 0.f, Glow = (.34f + .3f * Soon) * (.7f + .3f * FMath::Sin(Clock * (3.f + 6.f * Soon)));
 	if (bComing && G.Until() < 4.f && Alarmed != G.Wave) { Alarmed = G.Wave; if (E.What != Happens::Winds) Noise("TowerAlarm", .8f); }
 	switch (E.What)
 	{
-	case Happens::BigWave: Road(G.Road, G.Road.Length * .5f, G.Road.Length * .5f + 1.f, Orange, 0.f); for (float A = 0; A < G.Road.Length; A += 40.f) if (const Tide::Point P = G.Road.At(A); P.Y > E.Path.back().Y) Fx->Disc(Place(P, .25f), 460.f, Orange, Glow); break;
-	case Happens::Flood: for (float A = 0; A < G.Road.Length; A += 34.f) if (const Tide::Point P = G.Road.At(A); Tide::ToPool(G.Map, P) < 1.2f) Fx->Disc(Place(P, .3f), 430.f, Orange, Glow); break;
-	case Happens::Castle: Fx->Disc(Place(G.Road.At(G.Road.Length * .42f), .3f), E.Wide * 12.f, Orange, Glow); break;
-	case Happens::Shortcut: { const Tide::Gap Gap = Tide::ShortCut(G.Road); for (const float A : { Gap.From, Gap.To }) Fx->Disc(Place(G.Road.At(A), .3f), 620.f, Orange, Glow * 1.3f); break; }
-	case Happens::Winds: { const int32 Road_ = FMath::Max(bNext ? G.Chosen(G.Wave + 1) : G.Act.Road, 0); Road(G.Roads[Road_], 60, G.Roads[Road_].Length - 120, Orange, Glow); break; }
-	case Happens::Ring: Road(G.Road, 60, G.Road.Length - 130, Orange, Glow * .6f); break;
+	case Happens::BigWave: for (float A = 0; A < G.Road.Length; A += 40.f) if (const Tide::Point P = G.Road.At(A); P.Y > E.Path.back().Y) Fx->Disc(Place(P, .25f), 460.f, Red, Glow); break;
+	case Happens::Flood: for (float A = 0; A < G.Road.Length; A += 34.f) if (const Tide::Point P = G.Road.At(A); Tide::ToPool(G.Map, P) < 1.2f) Fx->Disc(Place(P, .3f), 430.f, Red, Glow); break;
+	case Happens::Castle: Fx->Disc(Place(G.Road.At(G.Road.Length * .42f), .3f), E.Wide * 12.f, Red, Glow); break;
+	case Happens::Shortcut: { const Tide::Gap Gap = Tide::ShortCut(G.Road); for (const float A : { Gap.From, Gap.To }) Fx->Disc(Place(G.Road.At(A), .3f), 620.f, Red, Glow * 1.3f); break; }
+	case Happens::Winds: { const int32 Road_ = FMath::Max(bNext ? G.Chosen(G.Wave + 1) : G.Act.Road, 0); Road(G.Roads[Road_], 60, G.Roads[Road_].Length - 120, Red, Glow); break; }
+	case Happens::Ring: Road(G.Road, 60, G.Road.Length - 130, Red, Glow * .6f); break;
 	case Happens::Plane: case Happens::Avalanche: case Happens::DamOpens:
 		for (float A = 0, L = Long(E.Path); A < L; A += 44.f)
-			if (const Tide::Point P = Along(E.Path, A); Tide::Inland(G.Map, P) > 0) Fx->Disc(Place(P, .3f), E.Wide * 10.f, Orange, Glow);
+			if (const Tide::Point P = Along(E.Path, A); Tide::Inland(G.Map, P) > 0) Fx->Disc(Place(P, .3f), E.Wide * 10.f, Red, Glow);
 		break;
 	default: break;
 	}
@@ -221,10 +221,10 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		if (bNew) { Noise("TireTank"); Noise("TireFalls"); }
 		const Tide::Trail& R = G.Road; const float On = FMath::Clamp(R.Length - 130.f - A.Gone, 0.f, R.Length);
 		const Tide::Point P = R.At(On), Q = R.At(FMath::Max(On - 14.f, 0.f)); const FVector Way = (Place(Q) - Place(P)).GetSafeNormal();
-		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), Roll = A.Gone * 12.f / 480.f;
-		// It lies flat as a model, so it's stood up and then rolled.
-		const FQuat Turn = FQuat(FRotator(0, Yaw, 0)) * FQuat(FVector::RightVector, Roll) * FQuat(FVector::ForwardVector, HALF_PI);
-		Piece("Ring", TEXT("Props/TireLoose"), Place(P, 4.6f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator(), 5.5f * Big);
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), Roll = A.Gone * 12.f / (120.f * 3.6f * Big);
+		// Its axle is its X.
+		const FQuat Turn = FQuat(FRotator(0, Yaw - 90.f, 0)) * FQuat(FVector::ForwardVector, -Roll);
+		Piece("Ring", TEXT("Props/TireLoose"), Place(P, 1.2f * 3.6f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator(), 3.6f * Big);
 		if (bBeat) { Beat = .07f; Fx->Puff(Place(P, .6f), 360.f, Dust, .7f, .5f); if (Dice.FRand() < .08f) Noise("BumperBoing", .6f); }
 		break;
 	}
@@ -292,7 +292,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 			FVector2D Way; Tide::Point P = Along(E.Path, On, &Way); const float Off = (FMath::Frac(I * .381f) - .5f) * 1.7f * E.Wide;
 			P.X += float(Way.X) * Off; P.Y += float(Way.Y) * Off;
 			const float Size = (1.f + 1.9f * FMath::Frac(I * .271f)) * Big;
-			Piece(FName("Snow", I), TEXT("Maps/Ski/Meshes/Snow_heap_1"), Place(P, .5f + 1.3f * FMath::Abs(FMath::Sin(On * .05f + I))), FRotator(-On * 3.f, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), I * 40.f), Size);
+			Piece(FName("Snow", I), TEXT("Maps/Ski/Meshes/Snow_heap_1"), Place(P, .5f + 1.3f * FMath::Abs(FMath::Sin(On * .05f + I))), FRotator(-On * 3.f, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), I * 40.f), FVector(Size, Size * 1.3f, Size * 2.4f));
 		}
 		if (A.Gone < L) for (float N = Dt * 60.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = Along(E.Path, FMath::Clamp(A.Gone - Any(-20, E.Tail), 0.f, L)); Fx->Puff(Place({ P.X + Any(-80, 80), P.Y + Any(-50, 50) }, Any(1, 6)), Any(600, 1500) * Big, Snow, 1.5f, .6f, .2f, FVector(-500, 0, 300)); }
 		break;
@@ -321,7 +321,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		if (bNew) Noise("KickerLaunch");
 		const Tide::Gap Gap = Tide::ShortCut(G.Road); const Tide::Point P = G.Road.At(Gap.From), Q = G.Road.At(Gap.To); const FVector D = Place(Q) - Place(P);
 		Piece("Spring", TEXT("Props/Item_Springboard"), Place(P, .2f), FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)), 0), 3.4f * Big);
-		Fx->Disc(Place(Q, .3f), 700.f, Orange, .5f); if (bBeat) { Beat = .7f; Fx->Ring(Place(Q, .3f), 800.f, Cream, .6f); if (!A.Leaps.empty()) Noise("BumperBoing", .7f); }
+		Fx->Disc(Place(Q, .3f), 700.f, Red, .5f); if (bBeat) { Beat = .7f; Fx->Ring(Place(Q, .3f), 800.f, Cream, .6f); if (!A.Leaps.empty()) Noise("BumperBoing", .7f); }
 		break;
 	}
 	case Happens::Winds:
@@ -339,7 +339,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	{
 		if (bNew) Noise("DiscoStart");
 		const FVector Ball = Place({ 740, 250 }, 15.f); const bool bStop = FMath::Fmod(A.Age, 4.f) >= 2.6f;
-		Piece("Ball", TEXT("Props/DiscoBall"), Ball, FRotator(0, Clock * 60.f, 0), 5.f * Big);
+		Piece("Ball", TEXT("Props/DiscoBall"), Ball, FRotator(0, Clock * 60.f, 0), 2.6f * Big);
 		const FLinearColor Lamps[] = { { 1, .1f, .4f }, { .1f, .6f, 1 }, { 1, .75f, .1f }, { .3f, 1, .4f }, { .7f, .2f, 1 } };
 		for (int32 I = 0; I < 10; ++I) { const float T = Clock * (I % 2 ? .5f : -.4f) + I * .63f; const Tide::Point P{ 740.f + 560.f * FMath::Cos(T), 540.f + 330.f * FMath::Sin(T * 1.3f + I) }; Fx->LightBeam(Ball, Place(P), 260.f * Big, Lamps[I % 5], bStop ? 3.f : 1.2f, .3f); Fx->Disc(Place(P, .3f), 620.f * Big, Lamps[I % 5], .4f); }
 		if (bBeat) { Beat = .5f; Noise("SpeakerBeat", .5f); Fx->Confetti(Place({ Any(300, 1180), Any(250, 850) }, 9.f), 12); }

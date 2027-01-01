@@ -620,6 +620,8 @@ void ATideLand::Light(bool bSky)
 	}
 }
 
+float ATideLand::Begins(int32 Island) { return Theme(Island).Starts; }
+
 void ATideLand::Tinge(FLinearColor By)
 {
 	Tint = By;

@@ -226,7 +226,7 @@ namespace
 		}
 	}
 }
-// play [games] [health] [damage] [income] [island, -1 for all] [bot]   wins of every island, level and bot
+// play [games] [health] [damage] [income] [island, -1 for all] [bot, -1 for all] [level]   wins of every island, level and bot
 // play waves                                            how strong each wave is, beside the XP earned until then
 // play spots                                            how much room each island has
 // play reach [games] [island, -1 for all] [bot]         how far each wave comes along the road
@@ -380,11 +380,11 @@ int main(int argc, char** argv)
 	if (argc > 4) Tune.Income = float(std::atof(argv[4]));
 	if (std::getenv("TIDE_SHOP")) { Tune.Shop = Everything; Tune.Gifts = (1u << Souvenirs)-1; } // everything there is to earn
 	const int Only = argc > 5 ? std::atoi(argv[5]) : -1;
-	const int Bot = argc > 6 ? std::atoi(argv[6]) : -1;
+	const int Bot = argc > 6 ? std::atoi(argv[6]) : -1, From = argc > 7 ? std::atoi(argv[7]) : 0, To = argc > 7 ? From : Levels-1;
 	struct Cell { int Map, Level, Skill; std::vector<Match> Games; };
 	std::vector<Cell> Cells;
 	for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
-		for (int L = 0; L < Levels; ++L) for (int S = Bot < 0 ? 0 : Bot; S <= (Bot < 0 ? 2 : Bot); ++S) Cells.push_back({ M, L, S, std::vector<Match>(Runs) });
+		for (int L = From; L <= To; ++L) for (int S = Bot < 0 ? 0 : Bot; S <= (Bot < 0 ? 2 : Bot); ++S) Cells.push_back({ M, L, S, std::vector<Match>(Runs) });
 	WaveAt(1,0);
 	std::atomic<int> Job{0};
 	std::vector<std::thread> Crew;

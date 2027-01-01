@@ -57,9 +57,10 @@ namespace TideLandTestLocal
 	static FString Tag;
 
 	/** The sun as in the game, from noon to the last wave. */
-	static float Hour = 0.f;
+	static float Day = 0.f;
 	static void Sun(UWorld* World)
 	{
+		const float Hour = FMath::Lerp(ATideLand::Begins(Island), 1.f, Day);
 		if (Hour > 0.f) Land->Evening(Hour, true);
 		for (TActorIterator<ALight> It(World); It; ++It) if (It->GetClass()->GetName().Contains(TEXT("Directional")))
 		{
@@ -152,7 +153,7 @@ namespace TideLandTestLocal
 		const bool bModels = FParse::Value(FCommandLine::Get(), TEXT("TideModels="), Which);
 		if (bModels) { Which.ParseIntoArray(Models, TEXT("+")); Which = TEXT("0"); }
 		if (!bModels && !FParse::Value(FCommandLine::Get(), TEXT("TideLand="), Which)) return;
-		FParse::Value(FCommandLine::Get(), TEXT("TideShots="), Names); FParse::Value(FCommandLine::Get(), TEXT("TideWait="), Wait); FParse::Value(FCommandLine::Get(), TEXT("TideTag="), Tag); FParse::Value(FCommandLine::Get(), TEXT("TideHour="), Hour);
+		FParse::Value(FCommandLine::Get(), TEXT("TideShots="), Names); FParse::Value(FCommandLine::Get(), TEXT("TideWait="), Wait); FParse::Value(FCommandLine::Get(), TEXT("TideTag="), Tag); FParse::Value(FCommandLine::Get(), TEXT("TideHour="), Day);
 		TArray<FString> Parts; Which.ParseIntoArray(Parts, TEXT("+"));
 		for (const FString& P : Parts) Isles.Add(FCString::Atoi(*P));
 		if (Isles.IsEmpty()) return;

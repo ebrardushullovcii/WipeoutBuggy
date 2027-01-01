@@ -41,6 +41,8 @@ namespace TideGround
 		FPlanks Bridge;
 		/** What the whole picture is multiplied with, for a mood of its own. */
 		FLinearColor Gain = FLinearColor::White;
+		/** How late it already is when the first wave comes, from 0 for the morning to 1 for the last light. */
+		float Starts = 0.f;
 		/** The cliffs, in layers of these two. */
 		uint32 RockA = 0x9a6a48, RockB = 0xe2b27c;
 		int32 Groves = 20, Blades = 2300, Drifts = 26;
