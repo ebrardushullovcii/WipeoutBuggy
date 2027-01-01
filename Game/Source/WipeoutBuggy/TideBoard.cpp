@@ -317,6 +317,16 @@ int FTideBoard::Wins() const
 	return N;
 }
 
+int FTideBoard::Following() const
+{
+	if (Day >= 0 || Game.State != Tide::Phase::Won) return -1;
+	for (int I = 1; I < Tide::Maps; ++I)
+	{
+		const int To = (Island + I) % Tide::Maps;
+		if (Unlocked(To) && !Best[To][Level] && (Level < 3 || Dares(To,Level))) return To;
+	}
+	return -1;
+}
 bool FTideBoard::Unlocked(int Which) const { return bAll || Wins() >= Tide::Islands[Which].Opens; }
 
 void FTideBoard::GoOn(SMenuScreens& M)
@@ -438,7 +448,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	const float Before = Ended;
 	Ended = Game.Finished() ? Ended + Dt : Eye && !bThrough ? -4.2f : 0.f;
 	if (Game.Finished() && Ended < .5f) Cheer(M,Before,Ended);
-	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Lost.Len() ? "Retry" : "Again"); // the page is there now
+	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Lost.Len() ? "Retry" : Following() >= 0 ? "Onward" : "Again"); // the page is there now
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
 	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (!Game.Choosing()) Dealt = 0;
@@ -467,7 +477,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Game.Finished()) AtWheel(M,false);
 	if (Game.State == Tide::Phase::Won)
 	{
-		Save(); Forget(); M.Sound(TEXT("unlock_new")); M.Spots.Focus("Again");
+		Save(); Forget(); M.Sound(TEXT("unlock_new")); M.Spots.Focus(Following() >= 0 ? "Onward" : "Again");
 	}
 	else if (Game.State == Tide::Phase::Lost)
 	{

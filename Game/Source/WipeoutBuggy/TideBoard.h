@@ -302,6 +302,8 @@ struct FTideBoard
 	bool Bendable(int Which) const { return bAll || Best[Which][0] || Best[Which][1] || Best[Which][2]; }
 	static inline int Crowd = 20, Whom = 0;
 	bool Unlocked(int Which) const;
+	/** After a win: the next open island that isn't won yet on this difficulty, or -1. */
+	int Following() const;
 	/** Islands won so far, on any difficulty. */
 	int Wins() const;
 	void Save();
