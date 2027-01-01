@@ -651,7 +651,7 @@ private:
 		TomatoFrom = Spot("BP_Hand_R");
 		TomatoTo = Target;
 		TomatoFlyTime = 0.f;
-		TomatoFlyLen = FMath::Clamp(float(FVector::Dist2D(TomatoFrom, TomatoTo)) / 4200.f, 0.35f, 0.9f);
+		TomatoFlyLen = FMath::Clamp(float(FVector::Dist2D(T.GetActorLocation(), TomatoTo)) / 4200.f, 0.35f, 0.9f);
 		if (TomatoMesh) TomatoMesh->SetVisibility(true, false);
 	}
 

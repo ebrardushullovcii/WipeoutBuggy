@@ -175,8 +175,8 @@ private:
 
 	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 	FVector Head() const { return T.GetActorLocation() + FVector(0, 0, 900); }
-	/** From tier 3 of the spin cycle on there are two of them. */
-	FVector Mouth() const { return A >= 3 ? Spot(bRight ? "C3_Tongue_R" : "C3_Tongue_L") : B >= 3 ? Spot("P3_Grid") : Spot("GU_Tongue"); }
+	/** From tier 3 of the spin cycle on there are two of them. Uses static rest pose so prey S->Pos never depends on visual animation throttling. */
+	FVector Mouth() const { return A >= 3 ? RestSpot(bRight ? "C3_Tongue_R" : "C3_Tongue_L") : B >= 3 ? RestSpot("P3_Grid") : RestSpot("GU_Tongue"); }
 
 	/** Starts a move of his whole body, unless he is busy with something grander. */
 	void Do(FName Move, int32 Rank)
