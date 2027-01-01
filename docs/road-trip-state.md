@@ -49,6 +49,22 @@ Test drives without anything from the shop. The coast road on all three levels i
 
 With so few trips a win rate can still be off by about 12 points.
 
+All 15 cars on the coast road on medium, an average driver, 12 trips each:
+
+| Won | Cars |
+|---|---|
+| 10 | Motorcycle |
+| 9 | Bumper car, Ice cream truck, Runaway piano |
+| 8 | Snow cat, Lost luggage, Monster truck |
+| 7 | Tow truck, Swan pedal boat |
+| 6 | Popcorn harvester, Dragster, Stretch limo |
+| 5 | Flying saucer |
+| 3 | Buggy, Lawnmower |
+
+After that the Buggy and the Lawnmower got a little more health, the Motorcycle and the Bumper car a little less (`Health` in `data/trip_cars.csv`).
+
+**Wipeout** is for cars with the whole shop in them: a good driver then won 4 of 12, and none of 4 without the shop.
+
 The computer needs about 42 seconds for a whole trip of 20 minutes with up to a thousand people, drawing not included. So the crowd's own code isn't what makes a late trip slow.
 
 With all of that the average driver won 10 of 12 on the coast road on medium, against 5 of 12 before. That was before bosses got the health that fits the car. With today's crowd, levels and bosses the average driver, always in the Buggy on the coast road, won 5 of 12 on medium without the shop and 8 of 8 with all of it, and 7 of 8 on hard with all of it. The king lasts about 40 to 100 seconds.
