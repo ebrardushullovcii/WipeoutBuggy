@@ -188,10 +188,10 @@ namespace Wild
 			Whose = &Pawn; Body = nullptr; Measured = GFrameCounter; Box.Init();
 			TInlineComponentArray<UStaticMeshComponent*> Parts(&Pawn);
 			for (const UStaticMeshComponent* Part : Parts) if (Part->GetFName() == TEXT("Body")) Body = Part;
-			// Everything that rides along: wheels, the board on water, the saw. A big or far thing would take half the picture along.
+			// Everything that rides along: wheels, the board on water, the saw. A bigger thing that hangs on the car, or a part that flies off, would take poles and pieces of road along.
 			if (Body.IsValid())
 				for (const UStaticMeshComponent* Part : Parts)
-					if (Part->GetStaticMesh() && Part->IsVisible() && Part->Bounds.SphereRadius < 400.f)
+					if (Part->GetStaticMesh() && Part->IsVisible() && (Part == Body.Get() || Part->GetFName() == TEXT("Board") || Part->GetName().StartsWith(TEXT("Wheel")) || (Part->Bounds.SphereRadius < 90.f && FVector::Dist(Part->Bounds.Origin, Body->Bounds.Origin) < 220.0)))
 						Box += Part->GetStaticMesh()->GetBoundingBox().TransformBy(Part->GetComponentTransform().GetRelativeTransform(FTransform(Body->GetComponentQuat(), Body->GetComponentLocation())));
 		}
 		if (!Body.IsValid() || !Box.IsValid) return { Hull->GetComponentTransform(), Hull->GetUnscaledBoxExtent(), true };
@@ -275,7 +275,7 @@ namespace Wild
 				Gather(*World, Then, Moving);
 				Rect = View.UnscaledViewRect;
 				bLastDrawn = false;
-				++Made;
+				if (++Made % 600 == 0) UE_LOG(LogTemp, Display, TEXT("WildPicture: %d pictures drawn, %d made up"), Drawn, Made);
 				return;
 			}
 			++Drawn;
