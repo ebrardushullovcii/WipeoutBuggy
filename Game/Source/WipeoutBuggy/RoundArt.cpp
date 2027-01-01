@@ -65,30 +65,6 @@ namespace
 		});
 	}
 
-	FHandle RequestCrowdAsync(FName Map)
-	{
-		if (const FHandle* Existing = ResidentCrowds.Find(Map); Existing && Existing->IsValid()) return *Existing;
-		FList List;
-		const TArray<FString>& Names = RoundPreload::NamesIn(TEXT("Crowd"));
-		const TSet<FString> Known(Names);
-		for (const FString& Name : Names)
-		{
-			// Models end with how far away they are for, _0 to _3. The pictures come with them.
-			if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
-			const FString Level = Name.Right(2), Who = Name.LeftChop(2);
-			// Who wears the coast's clothes doesn't need the map's own, and the other way round.
-			if (FCrowdClothes::IsLeftOut(Who) || FCrowdClothes::For(Who) != Who) continue;
-			if (!FRoundArt::IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
-		}
-		if (List.Paths.IsEmpty()) return nullptr;
-		const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority);
-		if (H && FPhoneQuickStart::KeepMemory())
-		{
-			EnsureQuickReleaser();
-			ResidentCrowds.Add(Map, H);
-		}
-		return H;
-	}
 	/** Sounds that are here or coming, those still to ask for, and the exact list for this map. */
 	TArray<FHandle> Heard;
 	TArray<FSoftObjectPath> Unasked, HeardOf;
@@ -135,6 +111,31 @@ namespace
 		/** "Art/Items", "Goat". */
 		void Add(const FString& Folder, const FString& Name) { Add(FString::Printf(TEXT("/Game/%s/%s.%s"), *Folder, *Name, *Name)); }
 	};
+
+	FHandle RequestCrowdAsync(FName Map)
+	{
+		if (const FHandle* Existing = ResidentCrowds.Find(Map); Existing && Existing->IsValid()) return *Existing;
+		FList List;
+		const TArray<FString>& Names = RoundPreload::NamesIn(TEXT("Crowd"));
+		const TSet<FString> Known(Names);
+		for (const FString& Name : Names)
+		{
+			// Models end with how far away they are for, _0 to _3. The pictures come with them.
+			if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
+			const FString Level = Name.Right(2), Who = Name.LeftChop(2);
+			// Who wears the coast's clothes doesn't need the map's own, and the other way round.
+			if (FCrowdClothes::IsLeftOut(Who) || FCrowdClothes::For(Who) != Who) continue;
+			if (!FRoundArt::IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
+		}
+		if (List.Paths.IsEmpty()) return nullptr;
+		const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority);
+		if (H && FPhoneQuickStart::KeepMemory())
+		{
+			EnsureQuickReleaser();
+			ResidentCrowds.Add(Map, H);
+		}
+		return H;
+	}
 
 	void Ask(FList& List, TAsyncLoadPriority Priority)
 	{
