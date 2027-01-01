@@ -12,7 +12,7 @@ struct FKey;
 /** The pages of Road Trip besides driving: the garage before a trip, the cards, the pause and the end. ARoadTrip holds one as Pages. The garage is in TripScreens.cpp, the pause and the end in TripStop.cpp and the cards in TripDeck.cpp. */
 struct FTripPages
 {
-	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Shop, Goals, Records, Count };
+	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Shop, Goals, Records, Count };
 
 	/** Set by the menu: the next trip opens with the garage. Whoever restarts goes straight back on the road. */
 	static inline bool bFirst = false;

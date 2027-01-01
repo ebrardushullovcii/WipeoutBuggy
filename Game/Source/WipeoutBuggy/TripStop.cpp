@@ -162,7 +162,7 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	struct FLine { TArray<EAct> Acts; FString What; };
 	TArray<FLine, TInlineAllocator<10>> Lines = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost, and ram them") },
 		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, R.Trick.Exists() ? FString(R.Trick.Title()) : FString(TEXT("The car's trick")) },
-		{ { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Camera. Hold: watch surfers") }, { { EAct::Behind }, TEXT("Hold: look behind") } };
+		{ { EAct::Item1 }, R.Meta.Special.Title.IsEmpty() ? FString(TEXT("Your special")) : R.Meta.Special.Title }, { { EAct::Camera, EAct::Watch }, TEXT("Camera. Hold: watch surfers") }, { { EAct::Reset, EAct::Behind }, TEXT("Back on track. Hold: look behind") } };
 	const FKeyName Every = FCalmScreen::Key();
 	if (FCalmScreen::IsOn() && *(P.bPad ? Every.Pad : Every.Key)) Lines.Add({ {}, TEXT("Hold: show every sign") });
 	const float Col = (Size.X - 132) * .5f, High = 46.f;

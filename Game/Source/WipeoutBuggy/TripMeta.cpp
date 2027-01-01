@@ -43,13 +43,13 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	FTripBook& Book = FTripBook::Get();
 	Shop = Book.Extras(Trip.Setup.Car);
 	Rolls = TripSettings::Rolls + FMath::RoundToInt(Shop.FindRef("Rolls")); Throws = TripSettings::Throws + FMath::RoundToInt(Shop.FindRef("Throws"));
-	Book.Begin();
+	Book.Begin(); Badge = Book.Badge();
 	Counted.Add("Trips", 1.f);
 	int32 GunRank = 1;
 	FName FirstStunt, Gun = PickedGun = Book.Weapon();
 	Line(TEXT("trip_cars.csv"), Trip.Setup.Car, [&](const FDataRow& R)
 	{
-		FirstStunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most");
+		FirstStunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most"); SetOfCar = R.Name("Set");
 		GunRank = FMath::Clamp(int32(R.Num("Rank")), 1, 4);
 		if (Gun.IsNone() && R.Name("Weapon") != "None") Gun = R.Name("Weapon");
 	});
@@ -64,6 +64,8 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	Trip.Xp += FMath::RoundToInt(Shop.FindRef("HeadStart") * Trip.Need());
 	RankWas = Trip.Rank; KillsWas = Trip.News.Kills; ChestsWas = Trip.Chests->Opened; XpWas = Trip.News.XpEarned;
 	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();
+	Special.Start(Trip.DriverName());
+	Sets.Recount(Trip, *this);
 	AddUp(Trip);
 	Trip.Weapons->Refresh();
 }
@@ -86,6 +88,9 @@ void FTripMeta::End(ARoadTrip& Trip)
 		Counted.FindOrAdd("Wins") = 1.f;
 		Counted.FindOrAdd(FName(*FString::Printf(TEXT("Route@%s"), *Route.ToString()))) = 1.f;
 		Counted.FindOrAdd(FName(*FString::Printf(TEXT("Route@%s@%s"), *Route.ToString(), *Level.ToString()))) = 1.f;
+		const FString Mine = TEXT("Car@") + Trip.Setup.Car.ToString();
+		Counted.FindOrAdd(FName(*Mine)) = 1.f;
+		Counted.FindOrAdd(FName(*(Mine + TEXT("@") + Level.ToString()))) = 1.f;
 	}
 	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
 }
@@ -101,6 +106,7 @@ void FTripMeta::AddUp(ARoadTrip& Trip)
 	for (const TPair<FName, float>& X : Shop) Put(X.Key, X.Value);
 	const float Grown = PerLevel * (Trip.Rank - 1);
 	Put(CarStat, MostOfIt < 0.f ? FMath::Max(Grown, MostOfIt) : FMath::Min(Grown, MostOfIt));
+	Sets.Put(Put);
 	AFinds::Blessings = Sums;
 	Trip.Weapons->Load.Recount();
 	// Only what sits on the car needs a new look, and Refresh looks for it all again.
@@ -184,7 +190,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	Best("Minutes", News.RoundSeconds / 60.f); Best("Level", float(Trip.Rank)); Best("Zones", float(FMath::CountBits(uint64(Trip.SeenZones))));
 
 	// ---- the more XP
-	if (const float Gain = Sum("XpGain") + Trip.Journey.XpNow() - 1.f; Gain > 0.f)
+	if (const float Gain = Sum("XpGain") + Special.Xp() + Trip.Journey.XpNow() - 1.f; Gain > 0.f)
 	{
 		XpRest += FMath::Max(News.XpEarned - XpWas, 0.f) * Gain;
 		const int32 Whole = FMath::FloorToInt(XpRest);
@@ -194,12 +200,14 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 
 	Stunts.Step(Trip, *this, Dt);
 	Money.Step(Trip, *this, Dt);
+	Sets.Step(Trip, *this, Dt);
+	Special.Step(Trip, *this, Dt);
 
 	// ---- what changes while driving
 	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits(uint64(Trip.SeenZones)) : 0.f);
 	Load.Power.Harder = Harder;
-	Load.Power.Faster = Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f;
-	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .05f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder + Sum("Ram"));
+	Load.Power.Faster = (Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f) + Special.Faster() * (1.f + Load.Power.FireRate);
+	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .05f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder + Sum("Ram")) * Special.Ram();
 	const float Easy = (1.f - .8f * Stunts.Snow) * (Stunts.bRamming ? .3f : 1.f);
 	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy * (Trip.Buggy->GetState().bBoosting ? .3f : 1.f); // boost ploughs through a crowd
 	 Trip.CarInfo.RamDamageTaken = RamTaken * Easy * TripSettings::RamDents;
@@ -210,6 +218,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	if ((NextLook -= Dt) <= 0.f)
 	{
 		NextLook = .5f;
+		for (int32 i = 0; i < Sets.Real.Num(); ++i) Best(FName(*(TEXT("Set@") + FTripSets::All()[i].Name.ToString())), float(Sets.Real[i]));
 		if (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal))
 		{
 			Trip.Say(Goal.Title + (TripSettings::bChallenges ? TEXT("!   /   ") + Goal.Opens : FString(TEXT("!   /   Challenge done"))), true);
@@ -287,7 +296,12 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 	const float Luck = Load.Power.Luck;
 	const int32 Want = FMath::RoundToInt(FGameData::Get().Rule("LootChoices")) + (Dice.FRand() < FMath::Min(Luck * .4f, .6f) ? 1 : 0);
 	Deck.Reset();
-	for (const FOffer& O : Load.Roll(Dice, 0.f, false, MAX_int32, NotThese, Want)) Deck.Add(Card(Trip, O));
+	for (FOffer O : Load.Roll(Dice, 0.f, false, MAX_int32, NotThese, Want))
+	{
+		// Somebody new late in the trip has to keep up with the others.
+		if (!O.From && !O.bEffect) if (const int32 Least = FMath::Min(1 + FMath::Max(Trip.Rank - 12, 0) / 5, 4); O.To < Least) { O.To = Least; Load.Describe(O); }
+		Deck.Add(Card(Trip, O));
+	}
 	const auto Has = [this](FName N) { return Deck.ContainsByPredicate([N](const FTripCard& C) { return C.Name == N; }); };
 	const auto Instead = [this, Want](const FTripCard& C, int32 At) { if (Deck.IsValidIndex(At) && Deck.Num() >= Want) Deck[At] = C; else Deck.Add(C); };
 
@@ -305,6 +319,14 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 			FOffer O = *Found; O.To = O.From + 1; Load.Describe(O);
 			Instead(Card(Trip, O), 0);
 		}
+	}
+	ForTheSet(Trip, NotThese);
+	// A weapon at its last level goes on in gold, so there is something to choose until the end.
+	for (int32 i = 0; i < Want; ++i)
+	{
+		if (Deck.IsValidIndex(i) && (Deck[i].bEvolves || Dice.FRand() >= TripSettings::GoldShare)) continue;
+		FTripCard Gold;
+		if (FindGold(Trip, Gold, NotThese)) { if (Deck.IsValidIndex(i)) Deck[i] = Gold; else Deck.Add(Gold); }
 	}
 	// Whatever was put aside last time.
 	if (!Trip.Pocket.IsNone() && !Has(Trip.Pocket))
@@ -422,6 +444,7 @@ void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
 void FTripMeta::Apply(ARoadTrip& Trip, const FTripCard& C)
 {
 	Taken.Add(FString::Printf(TEXT("%d %s %d"), int32(Trip.News.RoundSeconds), *C.Name.ToString(), C.Level));
+	if (C.Kind == ETripCard::Gold) { GiveGold(Trip, C.Name, C.Way); return; }
 	if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Effect)
 	{
 		Trip.Weapons->Load.Take(C.Offer);
@@ -476,7 +499,7 @@ bool FTripMeta::Roll(ARoadTrip& Trip)
 
 bool FTripMeta::CanThrow(int32 Index) const
 {
-	return Now == ETripPick::Level && Throws > 0 && Deck.Num() > 1 && Deck.IsValidIndex(Index) && Deck[Index].Kind != ETripCard::TuneUp && Deck[Index].Kind != ETripCard::Souvenir;
+	return Now == ETripPick::Level && Throws > 0 && Deck.Num() > 1 && Deck.IsValidIndex(Index) && Deck[Index].Kind != ETripCard::TuneUp && Deck[Index].Kind != ETripCard::Souvenir && Deck[Index].Kind != ETripCard::Gold;
 }
 
 /** Never again in this trip. What the car has of it already stays. */

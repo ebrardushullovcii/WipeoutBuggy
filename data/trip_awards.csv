@@ -1,0 +1,8 @@
+Name,For,Count,DisplayName,Scope,Amount,OpensKind,Opens,What
+RouteDone,Routes,Route@{N},{T},Total,1,Money,200,Finish {T}
+RouteMedium,Routes,Route@{N}@Medium,{T} on medium,Total,1,Money,350,Finish {T} on medium
+RouteHard,Routes,Route@{N}@Hard,{T} on hard,Total,1,Money,600,Finish {T} on hard
+CarDone,Cars,Car@{N},All the way: {T},Total,1,Money,150,Finish a trip with this car: {T}
+CarHard,Cars,Car@{N}@Hard,Hard miles: {T},Total,1,Money,400,Finish a trip on hard with this car: {T}
+SetFull,Sets,Set@{N},The whole set: {T},Trip,6,Badge,{N},Carry 6 cards of the set {T} at once
+SuperMade,Supers,Super@{N},Two in one: {T},Total,1,Money,80,Merge two weapons into {T}

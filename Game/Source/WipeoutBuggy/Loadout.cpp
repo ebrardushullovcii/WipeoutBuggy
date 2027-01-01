@@ -21,7 +21,7 @@ FString FEffectInfo::OtherBonus(int32 AtLevel) const
 void FLoadout::Reset(FName Starting)
 {
 	const FGameData& D = FGameData::Get();
-	Kinds.Reset(); EffectKinds.Reset(); WeaponOrder.Reset(); EffectOrder.Reset(); Recipes.Reset(); Merged.Reset(); ThrownOut.Reset(); News.Reset(); Evolutions.Reset();
+	Kinds.Reset(); EffectKinds.Reset(); WeaponOrder.Reset(); EffectOrder.Reset(); Recipes.Reset(); Merged.Reset(); ThrownOut.Reset(); Own.Reset(); News.Reset(); Evolutions.Reset();
 	for (const FDataRow& R : D.Table("weapons").Rows)
 	{
 		FWeaponInfo W;
@@ -154,12 +154,12 @@ void FLoadout::Evolve()
 		C.bEvolved = W && !W->bSuper && (C.bForced || (C.Level >= Max && (bAnyEffect || !KeyFor(C.Name).IsNone())));
 		if (!C.bEvolved || bWas) continue;
 		C.Since = Clock;
-		if (IsEvolved(C.Name)) News.AddUnique(C.Name);
+		if (HasTrick(C.Name)) News.AddUnique(C.Name);
 	}
-	News.RemoveAll([this](FName N) { return !IsEvolved(N); });
+	News.RemoveAll([this](FName N) { return !HasTrick(N); });
 }
 
-bool FLoadout::IsEvolved(FName Name) const
+bool FLoadout::HasTrick(FName Name) const
 {
 	const FEvolution* E = Evolution(Name);
 	if (!bEvolutions || !E) return false;
@@ -172,7 +172,7 @@ TArray<FName> FLoadout::NeedsFor(FName Of) const
 	TArray<FName> Out;
 	for (const FCarried& C : Weapons)
 	{
-		if (!IsEvolved(C.Name) || C.bForced || bAnyEffect) continue;
+		if (!HasTrick(C.Name) || C.bForced || bAnyEffect) continue;
 		const TArray<FName> Keys = KeysOf(C.Name);
 		if (Keys.Contains(Of) && !Keys.ContainsByPredicate([this, Of](FName E) { return E != Of && EffectLevel(E) > 0; })) Out.Add(C.Name);
 	}
@@ -200,6 +200,14 @@ bool FLoadout::Merge(FName Super)
 	const int32 At = Weapons.IndexOfByPredicate([R](const FCarried& X) { return X.Name == R->Weapon1; });
 	if (At == INDEX_NONE || !WeaponLevel(R->Weapon2)) return false;
 	Weapons[At] = { Super, 1 };
+	// What either of them had on top of its level stays with what they became.
+	for (const FName Part : { R->Weapon1, R->Weapon2 })
+	{
+		FOwnPower Had;
+		if (!Own.RemoveAndCopyValue(Part, Had)) continue;
+		FOwnPower& Has = Own.FindOrAdd(Super);
+		Has.Damage += Had.Damage; Has.Area = FMath::Max(Has.Area, Had.Area); Has.Rate += Had.Rate; Has.Count = FMath::Max(Has.Count, Had.Count);
+	}
 	Weapons.RemoveAll([R](const FCarried& X) { return X.Name == R->Weapon2; });
 	Merged.Add(R->Weapon1); Merged.Add(R->Weapon2);
 	AddUp();
@@ -330,7 +338,7 @@ void FLoadout::LeadsToTrick(FOffer& O) const
 {
 	if (!bEvolutions) return;
 	const int32 Max = FMath::RoundToInt(FGameData::Get().Rule("WeaponMaxLevel")), Need = FMath::Max(FMath::RoundToInt(FGameData::Get().Rule("EvolutionEffectLevel")), 1);
-	const auto CanLearn = [this, Max](FName N) { const FEvolution* E = Evolution(N); return E && E->bReady && !IsEvolved(N) && !IsOut(N, Max); };
+	const auto CanLearn = [this, Max](FName N) { const FEvolution* E = Evolution(N); return E && E->bReady && !HasTrick(N) && !IsOut(N, Max); };
 	if (!O.bEffect)
 	{
 		TArray<FName> Keys = KeysOf(O.Name);

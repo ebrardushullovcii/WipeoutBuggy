@@ -1125,6 +1125,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	if (S.bChestCarrier) Chests->MarkedDrops += Boxes;
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z, true)), false, S.bChestCarrier ? ALootField::CarrierSeconds() : 0.f); }
 	Weapons->SurferBeaten(S, From);
+	WentDown(S, From);
 	if (From.IsCar() && From.Weapon == "Ram") ++News.Rammed;
 	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
 	ShowBeaten(S, Boxes);

@@ -59,6 +59,13 @@ struct FPower
 	float Harder = 0, Faster = 0;
 };
 
+/** What one weapon alone has on top of its level: 0.5 is 50% more. Only a trip gives these, an ordinary round never does. Rush is for a moment, the rest stays. */
+struct FOwnPower
+{
+	float Damage = 0, Area = 0, Rate = 0, Rush = 0;
+	int32 Count = 0;
+};
+
 /** One of the three signs. */
 struct FOffer
 {
@@ -105,7 +112,12 @@ public:
 
 	// ---- mini evolutions, see docs/weapon-evolutions.md
 	/** Does it do its new trick? */
-	bool IsEvolved(FName Name) const;
+	/** It has learned its trick. */
+	bool HasTrick(FName Name) const;
+	/** It fights with its trick right now. */
+	bool IsEvolved(FName Name) const { return !Plain.Contains(Name) && HasTrick(Name); }
+	/** Road Trip: these fight as before their trick, because a boss can't be rolled up, wrapped or led around. Empty in rounds. */
+	TSet<FName> Plain;
 	/** Null for super weapons, and for a weapon without a line in the table. */
 	static const FEvolution* Evolution(FName Of) { return Evolutions.Find(Of); }
 	static float EvolvedDamage(FName Of) { const FEvolution* E = Evolution(Of); return DamageShare > 0.f ? DamageShare : E ? E->DamageShare : 1.f; }
@@ -178,6 +190,8 @@ public:
 
 	TArray<FCarried> Weapons, Effects;
 	FPower Power;
+	/** Empty in an ordinary round. */
+	TMap<FName, FOwnPower> Own;
 	/** From the driver, for the whole round. */
 	void SetGift(FName Stat, float Value) { GiftStat = Stat; Gift = Value; AddUp(); }
 	/** Weapons that went into a super weapon don't come back this round. */

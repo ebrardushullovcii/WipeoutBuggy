@@ -1,7 +1,9 @@
 // Do the keys work in Road Trip as they do in a round? play tripkeys <repo>: presses them through the game's own controller, on the road, in the pause and at the cards.
 // Prints one line for each check and returns 1 if one failed.
 #include "Stage.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Crowd.h"
 #include "GameSettings.h"
 #include "LootField.h"
 #include "MapMusic.h"
@@ -96,6 +98,25 @@ int TestTripKeys(const std::string& Repo)
 		R->Chain = 0; R->FeelRams(0, .01f); Say(R->Feel.Step == 0, "and the next streak starts over");
 		R->Feel.StarAt = -10.; for (int i = 0; i < 7; ++i) R->HearStar(); Say(R->Feel.Note == 6, "stars in a row climb"); R->Feel.StarAt -= 1.; R->HearStar(); Say(R->Feel.Note == 0, "and start over after a pause");
 		const float Whole = R->Health; R->Breathe(); R->HurtCar(5.f, TEXT("Surfer"), nullptr); Say(R->Health == Whole, "nothing hurts right after the cards"); R->Feel.SafeUntil = -1.; R->HurtCar(5.f, TEXT("Surfer"), nullptr); Say(R->Health < Whole, "and then it does again");
+
+		R->Meta.Decide = [](const TArray<FTripCard>&) { return 0; }; const auto Ready = [&] { for (int i = 0; i < 600 && R->IsPicking(); ++i) { R->Choose(0); V->Step(1.f / 60.f); } };
+		// What the car grows into: a weapon's trick does nothing to a boss, so some of them drop it while one is near.
+		R->BeatBoss(); Go(1.f); Ready(); FLoadout& Load = R->Arms()->Load; for (const FCarried& C : TArray<FCarried>(Load.Weapons)) Load.Give(C.Name, 0);
+		Load.Give("SharkPack", 99); Load.Give("SquirtGun", 5); Go(.1f); Say(Load.IsEvolved("SharkPack"), "sharks that learned their trick do it");
+		R->CallBoss("BigBrenda"); Ready(); if (FSurfer* B = R->Crowd()->Find(R->BossId)) B->Pos = R->Car()->GetActorLocation() + R->Car()->GetActorForwardVector() * 2000.; Go(.1f);
+		Say(!Load.IsEvolved("SharkPack") && Load.HasTrick("SharkPack"), "with a boss near they go for him the old way"); R->BeatBoss(); Go(3.f); Say(R->BossId != 0 || Load.IsEvolved("SharkPack"), "and then do their trick again");
+		const float Before = R->Arms()->RateOf("SquirtGun"); R->Meta.GiveGold(*R, "SquirtGun"); const FOwnPower* Own = Load.Own.Find("SquirtGun"); Say(R->Meta.Gold("SquirtGun") == 1 && Own && (Own->Damage > 0.f || Own->Count > 0 || R->Arms()->RateOf("SquirtGun") > Before), "gold makes one weapon stronger");
+		for (int i = 0; i < 9; ++i) R->Meta.GiveGold(*R, "SquirtGun"); Say(R->Meta.Gold("SquirtGun") == FTripMeta::GoldLevels && !R->Meta.CanGold(*R).Contains("SquirtGun"), "and ends after five");
+		FTripSpecial& Mine = R->Meta.Special; Mine.Charge = .2f; Mine.Press(*R, R->Meta); const int32 Used = Mine.Used; Mine.Charge = 1.f; Mine.Left = 0.f; Say(Used == Mine.Used && Mine.Press(*R, R->Meta) && Mine.Used == Used + 1, "the driver's special waits until it is charged");
+		for (const char* Who : { "NanaNitro", "BigTuna", "DJCoconut", "CaptainCrumbs", "Pinchy", "ProfessorPuddle", "TinaTorque", "LuckyLou", "SirFloats", "Kevin", "Brrnard", "ScaredyCrow", "BellaForte", "CaptainJetlag", "AuntieGravity" })
+		{ Mine.Start(Who); Mine.Charge = 1.f; const bool bDid = Mine.Press(*R, R->Meta); Go(1.5f); if (!bDid || Mine.Title.IsEmpty()) { Say(false, Who); } }
+		Mine.Start("NanaNitro");
+		for (const FTripSet& S : FTripSets::All()) { FTripSets::Extra.Reset(); FTripSets::Extra.Add(S.Name, 6); Ready(); Go(6.f); if (R->Meta.Sets.Tier(S.Name) != 3) Say(false, "six of a set"); } FTripSets::Extra.Reset(); Go(1.f);
+		// Between trips.
+		const bool bWas = TripSettings::bChallenges; TripSettings::bChallenges = true; FTripBook& Book = FTripBook::Get(); Book.Forget(); Book.Begin(); FTripGoal Goal; TMap<FName, float> Did;
+		Say(!Book.Pick("Badge", "Water") && Book.Badge().IsNone(), "a badge has to be won"); Did.Add("Set@Water", 6.f); Say(Book.Look(Did, Goal) && Goal.Opens.Contains(TEXT("Badge")), "six of a set win its badge"); Say(Book.Pick("Badge", "Water") && Book.Badge() == "Water", "and it can be worn");
+		Did.Add("Car@Buggy", 1.f); const int32 Had = Book.Money(); Say(Book.Look(Did, Goal) && Book.Money() > Had, "the first whole trip with a car pays"); const FString Kept = Book.Text(); Book.Forget(); Book.Read(Kept); Say(Book.Badge() == "Water" && Book.Money() > Had, "both are still there the next time");
+		const TArray<FTripGoal> Next = Book.Next(3); Say(Next.Num() == 3 && !Next[0].bDone, "the garage names three things to do next"); Book.Forget(); TripSettings::bChallenges = bWas;
 	}
 	std::printf("%d failed\n", Failed);
 	return Failed ? 1 : 0;

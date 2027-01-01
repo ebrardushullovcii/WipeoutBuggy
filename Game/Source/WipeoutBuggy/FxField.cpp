@@ -91,7 +91,7 @@ void AFxField::Throw(FFxShot Shot)
 
 void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVector& Drift, TOptional<float> KnownGroundZ)
 {
-	Power *= FWeaponShow::Part(0.4f);
+	Power *= FWeaponShow::Part(0.4f) * FWeaponShow::NearMine(At);
 	if (Look != EFxLook::Heat) { Recent += 1.f; Power *= FClearFight::Splash(Recent); }
 	if (FWeaponShow::bMeter) FWeaponShow::Meter(At, FMath::Square(260. * FMath::Clamp(0.28f + 0.42f * Power, 0.3f, 1.7f)), 0.6);
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 350.f)) return;
@@ -120,7 +120,7 @@ void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVecto
 void AFxField::Foam(const FVector& At, float Power)
 {
 	Recent += 1.f;
-	Power *= FWeaponShow::Part(0.35f) * FClearFight::Splash(Recent);
+	Power *= FWeaponShow::Part(0.35f) * FClearFight::Splash(Recent) * FWeaponShow::NearMine(At);
 	const int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
 	MeterBits(At, N, 29.f * (0.6f + 0.5f * Power), 0.5f);
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 300.f)) return;
@@ -155,6 +155,7 @@ void AFxField::Confetti(const FVector& At, int32 Count)
 void AFxField::Burst(const FVector& At, int32 Count, float Power, const FLinearColor& A, const FLinearColor& B, float Glow, float Gravity)
 {
 	Count = Fewer(Count); Power *= FWeaponShow::Part(0.55f);
+	if (const float Calm = FWeaponShow::NearMine(At); Calm < 1.f) { Count = FMath::Max(FMath::RoundToInt(Count * Calm), 1); Power *= 0.5f + 0.5f * Calm; }
 	MeterBits(At, Count, 29.f * (0.6f + 0.5f * Power), 0.55f);
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 350.f)) return;
 	for (int32 i = 0; i < Count; ++i)
@@ -174,7 +175,7 @@ void AFxField::Puff(const FVector& At, float Size, const FLinearColor& Color, fl
 {
 	// Trails get thinner and shorter.
 	if (FMath::FRand() > FWeaponShow::Part(0.2f)) return;
-	Size *= FWeaponShow::Part(0.65f);
+	Size *= FWeaponShow::Part(0.65f) * FWeaponShow::NearMine(At);
 	MeterBits(At, 1, Size * 1.4f, Life);
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, FMath::Max(Size * 2.f, 200.f))) return;
 	FPuff P;
@@ -187,8 +188,8 @@ void AFxField::Ring(const FVector& At, float Radius, const FLinearColor& Color, 
 {
 	// It shows how far a hit goes, so it stays that wide. With little show the line around it stays clear, and only what's inside gets faint.
 	// The material fills a disc a quarter as much as its edge, and never more than fully, so a faint one is only a line.
-	const bool bLine = bThinRings && Radius > WideRing && FWeaponShow::Of.IsNone();
-	const float Faint = bLine ? 0.12f : FMath::Min(FWeaponShow::Part(0.22f), 1.f) * FClearFight::Ring(Rings.Num());
+	const bool bLine = bThinRings && Radius > WideRing && (FWeaponShow::Of.IsNone() || FWeaponShow::Of == "Stunt");
+	const float Faint = bLine ? 0.12f : FMath::Min(FWeaponShow::Part(0.22f), 1.f) * FClearFight::Ring(Rings.Num()) * FWeaponShow::NearMine(At);
 	if (FWeaponShow::bMeter) FWeaponShow::Meter(At, 1.6 * Radius * Radius * 0.35 * 0.5 * Faint, Seconds); // lies flat, and fades
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
 	Rings.Add({ At, Radius, 0.f, Seconds, FLinearColor(Color.R, Color.G, Color.B, Faint), !FWeaponShow::Of.IsNone() });
