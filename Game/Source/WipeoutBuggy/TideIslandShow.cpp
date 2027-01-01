@@ -116,7 +116,7 @@ void ATideIslandShow::Hoop(const FVector& At, const FRotator& Turn)
 		Giant->CreateMeshSection_LinearColor(0, Places, Faces, Up, Uv, Dye, None, false);
 		Giant->SetMaterial(0, Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Salted_cedar.MI_Salted_cedar")).TryLoad()));
 	}
-	GiantSeen = Frame; Giant->SetWorldTransform(FTransform(Turn, At, FVector(Big))); Giant->SetVisibility(true);
+	GiantSeen = Frame; Giant->SetWorldTransform(FTransform(Turn, At, FVector(1.7f * Big))); Giant->SetVisibility(true);
 }
 
 void ATideIslandShow::Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow, TOptional<float> Level, bool bSnow)
@@ -250,7 +250,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 	if (E.What == Happens::Ring && !G.Act.On())
 	{
 		const Tide::Point P = G.Road.At(G.Road.Length - 130);
-		Hoop(Place({ P.X + 62, P.Y - 74 }, 4.2f * Big), FRotator(0, 60, 12));
+		Hoop(Place({ P.X + 62, P.Y - 74 }, 7.1f * Big), FRotator(0, 60, 12));
 	}
 	if (E.What == Happens::Castle)
 	{
@@ -337,7 +337,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), Roll = A.Gone * 12.f / (120.f * 3.6f * Big);
 		// Its axle is its X.
 		const FQuat Turn = FQuat(FRotator(0, Yaw - 90.f, 0)) * FQuat(FVector::ForwardVector, -Roll);
-		Hoop(Place(P, 4.2f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator());
+		Hoop(Place(P, 7.1f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator());
 		if (bBeat) { Beat = .07f; Fx->Puff(Place(P, .6f), 200.f, Dust, .7f, .5f); if (Dice.FRand() < .08f) Noise("BumperBoing", .6f); }
 		break;
 	}
