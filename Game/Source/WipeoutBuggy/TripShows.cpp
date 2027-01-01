@@ -70,7 +70,7 @@ void FTripShows::Ready(ARoadTrip& Trip, FName Land)
 	TUniquePtr<FPropArt>& Art = Pieces.Add(Land, MakeUnique<FPropArt>());
 	if (const FString File = FString::Printf(TEXT("pieces-%s.json"), *Land.ToString()); FPropArt::Exists(File)) Art->Setup(&Trip, *File, true);
 	// Loaded in the background while the land is still quiet.
-	static const FName Wave[] = { "BigWave", "BigWaveEnd_L", "BigWaveEnd_R" }, Own[] = { "Moon_popcorn", "Ice_Inside", "Ice_Cube_1", "Combine", "Combine_Wheel", "Hay_Bale", "Avalanche_Front_A", "Avalanche_Front_B", "Avalanche_Lump", "Avalanche_Catch" };
+	static const FName Wave[] = { "BigWave", "BigWaveEnd_L", "BigWaveEnd_R", "Kernel", "Pop_Burst" }, Own[] = { "Moon_popcorn", "Ice_Inside", "Ice_Cube_1", "Combine", "Combine_Wheel", "Hay_Bale", "Avalanche_Front_A", "Avalanche_Front_B", "Avalanche_Lump", "Avalanche_Catch" };
 	for (const FName Name : Wave) Sea.Need(Name);
 	for (const FName Name : Own) Art->Need(Name);
 }
@@ -234,7 +234,7 @@ void FTripShows::Step(ARoadTrip& Trip, float Dt)
 		TArray<FName> Own;
 		for (const FTripShow& S : Lines) if (S.Land == Here) Own.Add(S.Name);
 		// In turn, so that a land with two shows both of them.
-		if (TripSettings::ShowEvery > 0.f && Own.Num() && Live.IsEmpty() && Trip.Moment.HoldLeft <= 0.f) Begin(Trip, Own[Turn++ % Own.Num()]);
+		if (TripSettings::ShowEvery > 0.f && Own.Num() && Live.IsEmpty() && Trip.Moment.HoldLeft <= 0.f && !Trip.BossId && !Trip.Enemies().HasShow()) Begin(Trip, Own[Turn++ % Own.Num()]);
 	}
 	const double Clock = Trip.Crowd()->Clock();
 	for (int32 i = Live.Num() - 1; i >= 0; --i)
@@ -376,7 +376,19 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 				if (Left > 1.6f || Left < -.9f) continue;
 				// Down it comes, hops once and shrinks away.
 				const float Hop = FMath::Clamp(-Left / .85f, 0.f, 1.f), High = Left > 0.f ? 5200.f * Left : 700.f * Hop * (1.f - Hop), Big = 7.5f * P.Size * (1.f - Hop * Hop);
-				if (Big > .05f) Put("Moon_popcorn", FTransform(FRotator(Left * 260.f, i * 71.f, Left * 190.f), OnGround(P.At, High + 55.f * Big), FVector(Big)), NAME_None, 0.f, i < 24 ? &L.Memo[i] : nullptr);
+				if (Big > .05f)
+				{
+					const FTransform At(FRotator(Left * 260.f, i * 71.f, Left * 190.f), OnGround(P.At, High + 55.f * Big), FVector(Big));
+					Put("Moon_popcorn", At, NAME_None, 0.f, i < 24 ? &L.Memo[i] : nullptr);
+					// Yellow kernels that stick out all around, so from far away it doesn't look like a rock.
+					static const FVector Out[] = { { 1., .2, .3 }, { -.6, .8, .2 }, { -.4, -.9, .3 }, { .2, .1, -1. }, { -.1, .2, 1. } };
+					for (const FVector& To : Out)
+					{
+						const FVector Dir = At.TransformVectorNoScale(To.GetSafeNormal());
+						Put("Kernel", FTransform(FQuat::FindBetweenNormals(FVector::YAxisVector, Dir), At.GetLocation() + Dir * 42.f * Big, FVector(Big * 1.3f)), "Kernel_Fly", 0.f, nullptr);
+					}
+				}
+				if (Left <= 0.f && Left > -.6f) Put("Pop_Burst", FTransform(FRotator(0.f, i * 71.f, 0.f), OnGround(P.At, 30.f), FVector(11.f * P.Size)), "Pop_Burst", -Left, nullptr);
 			}
 			else if (S.Name == "Geysers" && Left < .5f && Left > -1.7f)
 			{

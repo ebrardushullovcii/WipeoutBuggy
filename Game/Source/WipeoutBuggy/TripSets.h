@@ -60,6 +60,7 @@ struct FTripSets
 	TArray<int32> Real;
 
 private:
+	friend struct FTripSave;
 	struct FBreaker { FVector2f At = FVector2f::ZeroVector, Way = FVector2f::ZeroVector; float Left = 0.f; TSet<int32> Had; };
 	struct FPop { FVector At = FVector::ZeroVector; float Health = 0.f; double When = 0.; };
 	struct FWhirl { FVector2f At = FVector2f::ZeroVector; float Left = 0.f, Wide = 0.f; };

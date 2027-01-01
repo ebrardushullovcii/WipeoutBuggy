@@ -5,7 +5,7 @@ A sight gets about 1,800 triangles, a house 700, a tree 260. The pieces of one m
 import bpy, csv, json, os, re, sys, unicodedata
 import numpy as np
 repo, out = map(os.path.abspath, sys.argv[1:3]); FILES = {'Map': 'map-coast/map-coast', 'Plants': 'map-coast/map-coast', 'Moon': 'map-moon/moon-look', 'Redwater': 'map-redwater/redwater-look', 'Dam': 'map-dam/map-dam', 'Ship': 'map-ship/map-ship', 'Corn': 'map-corn/corn-look', 'Airport': 'map-airport/map-airport', 'Ski': 'map-ski/ski-look'}
-MOST = {'Sight': 1800, 'Big': 700, 'Small': 260, 'Field': 36, 'Tuft': 70}
+MOST = {'Prop': 1500, 'Giant': 2600, 'Sight': 1800, 'Big': 700, 'Small': 260, 'Field': 36, 'Tuft': 70}
 slug = lambda n: re.sub(r'[^A-Za-z0-9]+', '_', unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode()).strip('_')
 rows = [r for r in csv.DictReader(open(os.path.join(repo, 'data', 'trip_scenery.csv'), encoding='utf-8'))]
 # The parts of data/trip_places.csv come after them, in the order TripScenery.cpp numbers them: the same model in the same size counts once.
@@ -29,6 +29,13 @@ for k, r in enumerate(rows):
         if '/' in path: folder = os.path.dirname(path)
         name = os.path.basename(path); home = folder.split('/')[1] if folder.startswith('Maps/') else folder.split('/')[0]
         todo.setdefault(FILES[home], []).append((k, i, name, float(high or 0)))
+# The gates of data/trip_exits.csv and what the events of data/trip_shows.csv roll over the land. They go by the model's name and stay where they are in their file.
+PROPS = {'map-ski/events/events': ['Avalanche_Front_A', 'Avalanche_Front_B', 'Avalanche_Lump', 'Avalanche_Catch'], 'map-moon/pieces/moon-pieces': ['Moon_popcorn'], 'map-ship/pieces/ice-cube/ice-cube': ['Ice_Cube_1', 'Ice_Inside'],
+         'map-airport/map-airport': ['Flight_9_float'], 'map-ski/map-ski': ['Snowman_head_float', 'Snowman_head'], 'map-redwater/redwater-look': ['Rubber_duck']}
+for r in csv.DictReader(open(os.path.join(repo, 'data', 'trip_exits.csv'), encoding='utf-8')):
+    if '/' in r['Part']: PROPS.setdefault(FILES[r['Part'].split('/')[1] if r['Part'].startswith('Maps/') else 'Map'], []).append(r['Part'].split('/')[-1])
+for file, names in PROPS.items():
+    for name in dict.fromkeys(names): todo.setdefault(file, []).append((len(rows), 0, name, 0.)); rows.append({'Name': name, 'Kind': 'Prop'})
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - .055)
 got = {}
 for file, wanted in todo.items():
@@ -56,6 +63,7 @@ for k, r in enumerate(rows):
     parts = sorted(got.get(k, []), key=lambda p: p[0])
     if not parts: index.append([r['Name'], r['Kind'], 0, 0, 1]); continue
     lo, hi = parts[0][2], parts[0][3]; mid, size = (lo + hi) / 2, hi - lo; foot = np.array([mid[0] if abs(mid[0]) > size[0] / 2 or abs(mid[1]) > size[1] / 2 else 0, mid[1] if abs(mid[0]) > size[0] / 2 or abs(mid[1]) > size[1] / 2 else 0, lo[2]])
+    if r['Kind'] == 'Prop': foot = np.zeros(3)
     P = np.concatenate([p[4] - foot + [0, 0, p[1]] for p in parts]); C = np.concatenate([p[5] for p in parts])
     P = np.stack([-P[:, 1], P[:, 2], -P[:, 0]], 1)  # Blender (x, y, z) is (x, -y, z) in the game, and the page draws (y, z, -x) of that
     big = float(abs(P).max()); b = np.round(P / big * 32767).astype('<i2').tobytes() + np.round(np.clip(srgb(C), 0, 1) * 255).astype('u1').tobytes(); b += b'\0' * (-len(b) % 4)

@@ -8,6 +8,7 @@ A Road Trip is won after 20 minutes and six bosses. After that it goes on for as
 
 Every minute has a theme, such as Fruit day or Rush hour. It says who comes and which events happen. [trip_minutes.csv](../data/trip_minutes.csv) has them all:
 
+- `Land` is the land a theme belongs to. Every land has three of its own, and most minutes of a leg come from there. `Any` fits everywhere.
 - `From` and `To` are the minutes a theme fits into, for a trip of 20 minutes. A longer or shorter trip stretches them.
 - `Mix` is who comes, with a weight. `Crowd` and `Rate` are how many, against the usual.
 - `Events` are names and the second of the minute they start in.
@@ -26,6 +27,25 @@ Ordinary people stop about three metres from the car, so you can always see it. 
 
 The distance, how many jump at once, how hard and how long they warn you are lines in F1. At a distance of 0 they press against the car as in ordinary rounds. `harness/build/play surround .` measures all this.
 
+## Groups
+
+The crowd comes in groups of the same people in the same clothes: surfers in a bunch, children two by two, noodle surfers in two rows, geese in a wedge. Groups keep room between them, wait about 25 metres away and take turns coming at the car, so there is always a way through and a front you can read. When too many are at the car, the ones further back step out into a group again. Whoever you leave behind forms a new group ahead. How many press the car at once grows with the trip. Dangerous people are bigger and stand on a bright spot. The code is in `TripPacks.cpp`.
+
+## What only one land does
+
+| Land | Event | The way out |
+|---|---|---|
+| Sunburn Beach | `BigWaves`: waves across the whole way | Through the gap |
+| Spillway | `OpenGates`: half the land floods, then the other half | Change sides |
+| Redwater Canyon | `Rockfall` | Keep turning |
+| All Aboard | `Broadside`: rows of cannonballs from the side | Through the gap |
+| Popcorn County | `Popcorn`: the field pops, and each kernel is worth stars | Pick your way through |
+| Last Call | `Landing`: a plane lands across your way and loses luggage | Off the runway |
+| Powder Pass | `Avalanche`: comes from behind, faster than a car without boost | Boost ahead, or out to the side |
+| Cheddar Moon | `Meteors`: a stone, then the ring around its crater | Away from where you were going |
+
+The crowd also wears what people wear in that land, with the clothes the maps already have. The code is in `TripLands.cpp`.
+
 ## Who does what
 
 | Who | What they do | What helps |
@@ -41,7 +61,7 @@ The distance, how many jump at once, how hard and how long they warn you are lin
 | Worried moms | Hand out helmets, so everybody around them takes more | Get them first |
 | Cardboard boxes (`Sneak`) | Look like boxes until you're close | Shoot boxes from far away |
 | Thieves | Run off with a prize | Catch them |
-| Elites | One of six twists: fast, giant, bursting, drumming, throwing or stomping | Each says what helps when it arrives |
+| Elites | One of eight twists: fast, giant, bursting, drumming, throwing, stomping, ticking (blows up after he's beaten) or clinging (holds the car on a rope until it boosts). Each has a light in his own colour over him | Each says what helps when it arrives |
 
 Big and dangerous kinds have a limit on how many can be around, in `FTripFoes::Most`.
 
@@ -49,7 +69,27 @@ Big and dangerous kinds have a limit on how many can be around, in `FTripFoes::M
 
 The first comes after three minutes and the last one, the king, when it's time to win. The others are spread evenly in between. Whoever lives in the land you're in comes first, otherwise somebody you haven't met.
 
-[trip_bosses.csv](../data/trip_bosses.csv) lists their moves in order: Charge, Slam, Rain, Dive, Swoop, Wave, Summon, Drop and Arena. Every move shows on the ground before it hits. Between two moves a boss stays about 27 metres in front of the car and faces it, and when the car passes him he leaps ahead again, so the fight stays in view. At two thirds and at one third of their health they rest less and do more of everything. A boss can't be beaten faster than "A boss lasts at least" in F1, so strong cars still see the fight.
+**A fight is won by ramming.** After a big move a boss is open for about four seconds: he's dazed and a golden spot pulses under him. Weapons hurt him twice as much then, and ramming him takes 8% of his health, or more with boost. It costs the car nothing.
+
+[trip_bosses.csv](../data/trip_bosses.csv) lists his moves: three acts with `/` between them, and moves with `|`. The next act starts at two thirds and at one third of his health, and the car gets a small repair then. Shared moves are Charge, Slam, Rain, Dive, Swoop, Wave, Summon, Drop and Leap. These belong to one boss first, and the king borrows some:
+
+| Move | What it does | The answer |
+|---|---|---|
+| `Donuts` | A ring on the ground, then its middle | Inside first, then out |
+| `Fins`, `Rows` | Lanes side by side | Where the last ones were |
+| `Swing` | Half a circle in front of him, then the other half | Round behind him |
+| `Bombs` | A row across your way | Through the gap |
+| `Pincers` | An X where you're going, then a plus | Turn off early |
+| `Carousel` | Three arms turn around him | Drive round with them, or stay away |
+| `Clock` | One hand turns around him | Stay ahead of it |
+| `Ripples` | Ring after ring | Wait for a ring to pass, then follow it in |
+| `Arena` | The king's ropes | Nobody leaves until one of them has won |
+
+Every move shows on the ground before it hits. Between moves a boss stays in front of the car, and if the car passes him he leaps ahead again. Fewer people press the car during a fight.
+
+His health adjusts to what your weapons really do to him, within limits, so a weak car gets there and a strong car still sees the fight. Better weapons always win faster. Nothing beats him by itself. **The king kneels at the end and has to be finished with the car.**
+
+`harness/build/play bosses . player 1` fights all ten and prints how long each took, how much he was in the picture, and what it cost.
 
 ## Endless
 
@@ -59,16 +99,15 @@ Weapons can't remove most of these, and every hit hurts 15% more than a minute b
 
 ## How hard it is
 
-Measured on 30 December with test drivers, who can't enjoy it but are fair judges of numbers. Nobody had bought anything in the first three lines. The last is six ways to build a car, two trips each.
+Measured on 1 January with test drivers, who can't enjoy it but are fair judges of numbers. They used the coast road and had bought nothing.
 
-| Driver | Trips | Won | Half of the trips got past | The longest trip |
-|---|---|---|---|---|
-| `new`, sees no warnings | 10 | 0 | 8 min | 17 min |
-| `player`, sees half of the warnings and takes random cards | 13 | 4 | 7 min | 25 min |
-| `good`, sees all warnings and picks good cards | 20 | 5 | 14 min | 24 min |
-| The whole shop, `TRIP_SHOP=1 TRIP_ENDLESS=1` with `trip_builds.py` | 12 | 8 | 23 min | 26 min |
+| Level | Drivers | Trips | Won |
+|---|---|---|---|
+| Easy | `new` and `player` | 16 | 13 |
+| Medium | `player` and `good` | 24 | 12 |
+| Hard | `player` and `good` | 16 | 5 |
 
-Every trip ended by itself, the longest about 6 minutes after the win.
+`new` sees no warnings, `player` sees half of them and takes random cards, `good` sees all of them and picks good cards. Most boss fights took 30 to 85 seconds, and the king one to two minutes. Every trip ended by itself, the longest about 10 minutes after the win. `TRIP_LEVEL=Hard` in front of `play trips` or `play builds` chooses the level.
 
 ## Trying it out
 

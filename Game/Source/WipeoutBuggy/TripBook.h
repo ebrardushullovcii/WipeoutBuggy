@@ -115,6 +115,9 @@ public:
 	/** Reads what this trip has counted. True when a challenge was met just now, and it's in Out. */
 	bool Look(const TMap<FName, float>& Trip, FTripGoal& Out);
 	void Begin();
+	/** A trip that was left goes on: what it has been paid for already, so that nothing counts twice. */
+	void Resume(const TMap<FName, float>& Before);
+	const TMap<FName, float>& PaidSoFar() const { return Added; }
 	/** Adds a trip to the totals. Again for the same trip, it only adds what is new since then. */
 	void Finish(const TMap<FName, float>& Trip, FName Car, FName Driver, bool bWon);
 	void LearnedTrick(FName Weapon);

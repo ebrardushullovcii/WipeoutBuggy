@@ -6,7 +6,7 @@
 #include "RoadTrip.h"
 #include "TripSettings.h"
 
-float FTripMoney::Worth(const ARoadTrip& Trip) { return 1.f + Trip.News.RoundSeconds / 60.f * .12f; }
+float FTripMoney::Worth(const ARoadTrip& Trip) { return .5f + Trip.News.RoundSeconds / 60.f * .06f; }
 
 void FTripMoney::Trail(ARoadTrip& Trip)
 {

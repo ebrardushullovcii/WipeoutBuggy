@@ -24,7 +24,7 @@ export function makeLand(scene, bin, index, game, trip) {
 	}`).replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, .45 * smoothstep(20., 170., vFogDepth));\n#endif\n#include <fog_fragment>');
 	};
 	// Where something is about to hit: painted on the ground itself, so it follows every dune. A circle fills up until it hits, a lane has arrows, and a front is a ring that runs outward.
-	const MOST = light ? 10 : 18, marks = { uMany: { value: 0 }, uMarkA: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) }, uMarkB: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) }, uMarkC: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) } };
+	const MOST = light ? 14 : 30, marks = { uMany: { value: 0 }, uMarkA: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) }, uMarkB: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) }, uMarkC: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) } };
 	const warn = s => {
 		Object.assign(s.uniforms, marks); s.uniforms.uClock = clock; s.vertexShader = 'varying vec3 vSpot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.)).xyz;');
 		s.fragmentShader = (s.fragmentShader.includes('uniform float uClock') ? '' : 'uniform float uClock;\n') + `varying vec3 vSpot; uniform int uMany; uniform vec4 uMarkA[${MOST}], uMarkB[${MOST}], uMarkC[${MOST}];\n` + s.fragmentShader.replace('#include <opaque_fragment>', `
@@ -34,8 +34,10 @@ export function makeLand(scene, bin, index, game, trip) {
 		else if (kind < 1.5) {
 			float along = dot(d, B.xy), across = abs(d.x * B.y - d.y * B.x); if (along < 0. || along > B.w || across > wide) continue;
 			float arrow = step(.55, fract((along + across * .8) / 5. - uClock * 1.6)); on = max(.38 + .4 * arrow, .6 * step(along, B.w * share)); if (across > wide - .5) { on = 1.; tint = mix(tint, vec3(1., .95, .8), step(wide - .2, across)); } on *= smoothstep(0., 3., along) * smoothstep(0., 3., B.w - along);
+		} else if (kind > 2.5 && kind < 3.5) { far = length(d); if (far > wide || far < B.w) continue; on = max(.42, .85 * step(far - B.w, (wide - B.w) * share)); if (min(wide - far, far - B.w) < .55) { on = 1.; tint = mix(tint, vec3(1., .95, .8), step(min(wide - far, far - B.w), .22)); }
+		} else if (kind > 3.5) { far = length(d); float along = dot(d, B.xy), across = abs(d.x * B.y - d.y * B.x), turn = atan(across, along), rim = min(wide - far, far * (B.w * 100. - turn)); if (rim < 0.) continue; on = max(.42, .85 * step(far, wide * share)); if (rim < .55) { on = 1.; tint = mix(tint, vec3(1., .95, .8), step(rim, .22)); }
 		} else { far = length(d); float r = C.y; if (share < 1.) { if (far > 6.) continue; on = max(.35, step(5.5, far)); } else { if (abs(far - r) > 1.6) continue; on = 1. - abs(far - r) / 1.7; tint = mix(vec3(1., .13, .06), vec3(1., .95, .7), on * on); on = min(1., on * 1.6); } }
-		if (share >= 1. && kind < 1.5) tint = vec3(1., .9, .6);
+		if (share >= 1. && (kind < 1.5 || kind > 2.5)) tint = vec3(1., .9, .6);
 		outgoingLight = mix(outgoingLight, tint, on * fade * .9);
 	}
 #include <opaque_fragment>`);
@@ -140,5 +142,12 @@ export function makeLand(scene, bin, index, game, trip) {
 		for (let i = 0; i < F.length; i += 7) { const t = tiles.get(`${F[i]},${F[i + 1]}`), s = F[i + 2], k = s * 6; if (!t || t.a[k] === undefined) continue; const q = new THREE.Quaternion(-F[i + 4], -F[i + 5], F[i + 3], F[i + 6]); t.down.set(s, q); const m = models[t.a[k]]; if (t.at[s] !== undefined && m.mesh) { m.mesh.setMatrixAt(t.at[s], stand(t, k, q)); m.mesh.instanceMatrix.needsUpdate = true; } }
 	}
 	function clear() { for (const t of tiles.values()) drop(t); tiles.clear(); for (const s of sights.values()) group.remove(s); sights.clear(); stale = true; centre = [1e9, 1e9]; }
-	return { follow, clear, mark, tiles, sights };
+	// What the game moves over the land or puts on it for a while, by the model's name: gates, an avalanche, the ice cube. They cast shadows and get no holes.
+	const props = new Map(index.flatMap(([name, kind, , n], i) => kind === 'Prop' && n ? [[name, { i, mesh: null, used: 0 }]] : []));
+	const prop = {
+		has: name => props.has(name), begin() { for (const p of props.values()) p.used = 0; },
+		add(name, o) { const p = props.get(name); if (!p.mesh) { p.mesh = new THREE.InstancedMesh(shape(p.i), solid, 64); p.mesh.frustumCulled = false; p.mesh.castShadow = true; scene.add(p.mesh); } if (p.used >= 64) return; o.updateMatrix(); p.mesh.setMatrixAt(p.used++, o.matrix); },
+		end() { for (const p of props.values()) if (p.mesh) { p.mesh.count = p.used; p.mesh.instanceMatrix.needsUpdate = true; } },
+	};
+	return { follow, clear, mark, tiles, sights, prop };
 }

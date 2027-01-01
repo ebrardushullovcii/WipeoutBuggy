@@ -25,6 +25,7 @@
 #include "WeaponShow.h"
 #include "TripSettings.h"
 #include "TripFilm.h"
+#include "TripSave.h"
 #include "TripTables.h"
 #include "TripTest.h"
 #include "TripWalk.h"
@@ -96,13 +97,15 @@ void ARoadTrip::BeginPlay()
 	Journey.Pick();
 	int32 First = FMath::Max(0, Zones.IndexOfByPredicate([this](const FLandZone& Z) { return Z.Name == Journey.Route.Start; }));
 	FParse::Value(FCommandLine::Get(), TEXT("TripLand="), First);
-	Land = MakeShared<FEndlessLand>(RoundSeed, MoveTemp(Zones), First);
+	Setup.Car = FTripMeta::Car();
+	Setup.Driver = FTripMeta::Driver();
+	const TSharedPtr<FJsonObject> Going = FTripSave::Take();
+	if (Going) FTripSave::Before(*this, *Going, First);
+	Land = MakeShared<FEndlessLand>(Moves ? RoundSeed * 31 + Moves : RoundSeed, MoveTemp(Zones), First);
 	ZoneIndex = Land->MainLand();
 	Ground = FTripGround::Make(*this, Land);
 	const FTransform Begin = Land->Start();
 	Buggy->PlaceAt(Begin.GetLocation(), Begin.GetRotation().GetForwardVector());
-	Setup.Car = FTripMeta::Car();
-	Setup.Driver = FTripMeta::Driver();
 	// Take the player's car and driver. A fresh engine and no garage bonuses on every trip.
 	bSetup = true;
 	Acting = WhoActs(DriverName(), &Dice);
@@ -117,6 +120,7 @@ void ARoadTrip::BeginPlay()
 	Sounds = NewObject<USoundBoard>(this);
 	Sounds->Setup(this);
 	Surfers->Setup(this, &Roads);
+	Dress();
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	Weapons->Setup(this);
 	Thrower = GetWorld()->SpawnActor<AItemThrower>();
@@ -155,10 +159,13 @@ void ARoadTrip::BeginPlay()
 	Shows.Start(*this);
 	Meta.Start(*this);
 	Journey.Begin(*this);
+	if (Going) FTripSave::Put(*this, *Going);
+	Closing = FWorldDelegates::OnWorldBeginTearDown.AddWeakLambda(this, [this](UWorld* World) { if (World == GetWorld()) Close(); });
 	Test = FTripTest::Begin(*this);
 	Walk = FTripWalk::Begin(*this);
 	Film = FTripFilm::Begin(*this);
-	Say(Record > 0 ? FString::Printf(TEXT("%s   /   Your best: %d knocked out"), *Land->AllZones()[ZoneIndex].DisplayName, Record) : Land->AllZones()[ZoneIndex].DisplayName + TEXT("   /   Drive right through them"));
+	if (Going) Say(Land->AllZones()[ZoneIndex].DisplayName + TEXT("   /   On we go"));
+	else Say(Record > 0 ? FString::Printf(TEXT("%s   /   Your best: %d knocked out"), *Land->AllZones()[ZoneIndex].DisplayName, Record) : Land->AllZones()[ZoneIndex].DisplayName + TEXT("   /   Drive right through them"));
 	Noise2D("RoundStart");
 	News.Began = GetWorld()->GetRealTimeSeconds(); // the driver's first words wait for this
 }
@@ -166,7 +173,8 @@ void ARoadTrip::BeginPlay()
 void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Buggy) Buggy->OnRecover = {};
-	if (Land && !bSaved) SaveTrip();
+	FWorldDelegates::OnWorldBeginTearDown.Remove(Closing);
+	Close(); // only when the trip goes alone, otherwise it is done
 	Test.Reset();
 	Walk.Reset();
 	Film.Reset();
@@ -175,8 +183,17 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+void ARoadTrip::Close()
+{
+	if (!Land || bSaved) return;
+	// Nobody has driven the trip behind the garage.
+	if (!bBegan || (!bGivesUp && FTripSave::Keep(*this))) { bSaved = true; return; }
+	SaveTrip();
+}
+
 void ARoadTrip::SaveTrip()
 {
+	if (bBegan) FTripSave::Forget();
 	Meta.End(*this);
 	if (Test || Film || FSafeFile::IsTest()) return;
 	FSafeFile Book(TEXT("RoadTrip"), false);
@@ -199,6 +216,8 @@ void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	const bool bFrom = Who || !Foes.HitFrom.IsZero();
 	// Boost is the way out of a crowd, so it has to be worth it.
 	if (Buggy && Buggy->GetState().bBoosting) { if (By.EndsWith(TEXT(" rammed"))) Damage *= .25f; else if (Who && Who->bSwinging) Damage *= .2f; }
+	// A goose never comes alone.
+	if (TripSettings::bGroups && By == TEXT("CarHunter")) Damage *= .45f;
 	// A boss who simply stands on the car counts like his big moves.
 	if (Who && Who->Info->bBoss && !By.StartsWith(TEXT("Trip "))) Damage = Foes.Spare(*this, Damage);
 	Super::HurtCar(Damage, By, Who);
@@ -233,9 +252,9 @@ void ARoadTrip::Tick(float Dt)
 	Weapons->Draw(Safe);
 	Thrower->Draw(Safe);
 	Meta.Money.Draw(*this);
-	Shows.Draw(*this, Dt);
 	Meta.Sets.Draw(*this);
 	Meta.Special.Draw(*this);
+	Shows.Draw(*this, Dt);
 	Jobs.Draw(*this);
 	MomentDraw();
 	Effects->Draw();
@@ -268,6 +287,7 @@ void ARoadTrip::TravelStep(float Dt)
 {
 	News.RoundSeconds = float(News.ExactSeconds += Dt);
 	WaveNow = 1 + int32(News.RoundSeconds / 60.f);
+	if (!bBegan && News.RoundSeconds > 1.f) { bBegan = true; FTripSave::PayOut(); }
 	NoticeLeft -= Dt;
 	Surfers->PassTime(Dt);
 	ChangeLand(Dt);

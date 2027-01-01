@@ -26,6 +26,7 @@ struct FTripMoney
 	TArray<FTripCoin> Coins;
 
 private:
+	friend struct FTripSave;
 	void Trail(ARoadTrip& Trip);
 	void Pay(ARoadTrip& Trip, FTripMeta& Meta, const FTripCoin& C);
 	/** Later coins are worth more. */

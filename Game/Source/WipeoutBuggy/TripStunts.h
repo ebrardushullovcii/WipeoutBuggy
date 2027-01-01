@@ -37,6 +37,7 @@ struct FTripStunts
 	int32 Lane(ARoadTrip& Trip, const FTripMeta& Meta, const FVector2f& From, const FVector2f& Way, float Long, float Wide, float Flat, float Share, FName Of, float Throw) const;
 
 private:
+	friend struct FTripSave;
 	struct FBomb { FVector At = FVector::ZeroVector; float Left = 0.f; int32 Level = 1; };
 	struct FSpot { FVector2f At = FVector2f::ZeroVector; float Turned = 0.f; };
 	void WatchCircle(ARoadTrip& Trip, FTripMeta& Meta, float Dt);

@@ -244,6 +244,8 @@ namespace TripGround
 				C->SetStaticMesh(Shape.Get());
 				C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				C->SetGenerateOverlapEvents(false);
+				// A field's lightest shape is a plain box, made for rows without a gap. With gaps it looks like bricks.
+				if (M.Kind == FLandModel::EKind::Field) C->SetForcedLodModel(1);
 				if (M.Kind == FLandModel::EKind::Field || M.Kind == FLandModel::EKind::Tuft) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
 				else if (M.Kind == FLandModel::EKind::Small) C->SetCullDistances(15000, 26000);
 				C->RegisterComponent();

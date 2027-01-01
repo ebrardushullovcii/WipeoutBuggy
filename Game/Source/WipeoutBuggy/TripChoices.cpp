@@ -1,3 +1,4 @@
+#include "TripSave.h"
 #include "RoadTrip.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -21,7 +22,7 @@ void ARoadTrip::OfferLevel()
 	Xp -= Need(); ++Rank;
 	if (FirstPick < 0.f) FirstPick = News.RoundSeconds;
 	bLevelPick = true;
-	HealCar(MaxHealth * .1f); // a level is also a breather
+	HealCar(MaxHealth * TripSettings::LevelHeal); // a level is also a breather
 	Chests->Open();
 	Show(ETripPick::Level);
 }
@@ -124,4 +125,4 @@ bool ARoadTrip::Press(const FKey& Key)
 	return false;
 }
 
-void ARoadTrip::PauseTrip() { bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }
+void ARoadTrip::PauseTrip() { FTripSave::Keep(*this); bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }
