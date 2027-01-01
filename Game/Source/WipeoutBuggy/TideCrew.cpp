@@ -381,13 +381,18 @@ void ATideCrew::Veil(const FVector* From, float Dt)
 		float Want = 1.f;
 		if (bLooks)
 		{
-			// A merged one is wider, and whoever the camera goes right through is gone for that moment.
-			const double Wide = T == Pair.Value.Actor.Get() && Pair.Value.Halves[0].IsValid() ? 950. : Pair.Value.Halves[0].IsValid() ? 800. : 620.;
+			// The big ones are as wide as the road and more. Whoever the camera goes right through is gone for that moment.
+			const Tide::Structure* Who = Match ? Match->Towers.data() : nullptr;
+			const Tide::Structure* const Last = Who ? Who + Match->Towers.size() : nullptr;
+			while (Who != Last && Who->Id != Pair.Key) ++Who;
+			const bool bBig = Who != Last && (Who->Merge >= 0 || FMath::Max(Who->A, Who->B) > 4);
+			const double Wide = bBig ? 1000. : 700.;
 			const FVector Foot(FVector2D(T->GetActorLocation()), 0), A(FVector2D(*From), 0), B(FVector2D(To), 0);
-			if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < Wide) Want = FVector::Dist(Foot, A) < Wide + 150. ? .04f : .25f;
+			if (FVector::Dist(Foot, A) < Wide * 1.35) Want = .03f;
+			else if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < Wide) Want = .25f;
 		}
 		if (FMath::IsNearlyEqual(T->ViewSeen, Want, .004f)) continue;
-		T->ShowSeen(FMath::FInterpConstantTo(T->ViewSeen, Want, Dt, 3.5f));
+		T->ShowSeen(FMath::FInterpConstantTo(T->ViewSeen, Want, Dt, Want < .1f ? 9.f : 3.5f));
 	}
 }
 
