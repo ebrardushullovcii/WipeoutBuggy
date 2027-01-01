@@ -21,6 +21,7 @@
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "RoundGame.h"
+#include "SeeCar.h"
 #include "SharedSettings.h"
 #include "SoftSpots.h"
 #include "SpeedSwitches.h"
@@ -258,6 +259,7 @@ namespace PhoneHeatLocal
 		Heated = Counts();
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = true;
 		USoftSpots::CrowdDark = 0.85f;
+		FSeeCar::BossLens = 220.f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
 		for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(Want))) FPhonePicture::Set(One.Key, One.Value);
@@ -312,6 +314,7 @@ namespace PhoneHeatLocal
 		Share(TEXT("Bosses look this big"), "PhoneBosses", FPhoneLook::Bosses, 80, 150);
 		Share(TEXT("Chests and XP stars look this big"), "PhoneLoot", FPhoneLook::Loot, 80, 200);
 		P.Switch(TEXT("Dust from the wheels is small crumbs, not soft balls"), "PhoneSolidDust", [] { return FPhoneLook::bSolidDust; }, [](bool b) { FPhoneLook::bSolidDust = b; });
+		P.Number(TEXT("A boss this near the lens isn't drawn"), TEXT("cm"), "PhoneBossLens", 20, 0, 600, 0, [] { return FSeeCar::BossLens; }, [](double V) { FSeeCar::BossLens = float(V); });
 		P.Switch(TEXT("The wave around the car has no gaps on slopes"), "PhoneCloseRing", [] { return FPhoneLook::bCloseRing; }, [](bool b) { FPhoneLook::bCloseRing = b; });
 		Share(TEXT("How far away the camera is"), "PhoneCamera", FPhoneLook::Camera, 60, 120);
 	}, [](UWorld*) { return FPhoneHeat::On(); });

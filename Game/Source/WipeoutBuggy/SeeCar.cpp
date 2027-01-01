@@ -98,7 +98,7 @@ float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wi
 		FBody Body;
 		if (View.bAny) { Body = BodyOf(S); Body.At += Foot - S.Pos; }
 		const FVector ToCar = FVector(View.Way.X, View.Way.Y, 0.) * View.Until + FVector(0, 0, View.Drop);
-		const bool bInside = View.bAny && FreeOf(Body, View.Eye, View.Eye + FVector(0, 0, 1), 40.f) < 1.f;
+		const bool bInside = View.bAny && FreeOf(Body, View.Eye, View.Eye + FVector(0, 0, 1), BossLens) < 1.f;
 		const bool bBetween = View.bCar && (FreeOf(Body, View.Eye, View.Eye + ToCar, 0.f) < 1.f || EdgeCovers(View, S, Foot, ToCar));
 		S.ViewHold = bInside ? FMath::Max(S.ViewHold + Dt, BossWait + 0.01f) : bBetween ? S.ViewHold + Dt : FMath::Max(FMath::Min(S.ViewHold, BossWait + 0.4f) - Dt, 0.f);
 		const float Goal = S.ViewHold > BossWait && !bOnlyCounts ? 0.f : 1.f;

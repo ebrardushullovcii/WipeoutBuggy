@@ -25,6 +25,8 @@ struct FSeeCar
 	 */
 	/** So many degrees it may rise for him, and so long he may stand in the picture before he isn't drawn. */
 	static inline float BossRise = 18.f, BossWait = 0.7f;
+	/** So near the lens, in cm, he isn't drawn at all. A phone cuts off whatever is closer than 4 m with a hard edge, so there he goes before single pieces of him hang in the air. */
+	static inline float BossLens = 40.f;
 	/** So many degrees it may step aside around the car instead, and how far below the middle of the picture the car may get, so the road ahead and the horizon stay in it. */
 	static inline float BossSide = 18.f, BossLow = 18.f;
 	/** The body of a boss: where he stands, which way he looks, and half his length, half his width and his height in cm. */
