@@ -49,3 +49,6 @@ ShipShape,Ship shape,DriftSeconds@Ship,Trip,25,Driver,BellaForte,Drift for 25 se
 FrequentFlyer,Frequent flyer,BestAir@Airport,Trip,2.5,Driver,CaptainJetlag,Stay in the air for 2.5 seconds at the airport
 CanyonRun,Canyon run,Metres@Redwater,Trip,6000,Card,FireTrail,Drive 6 km in the canyon in one trip
 DamGood,Dam good,Bosses@Dam,Total,1,Card,FreeParking,Beat a boss at the dam
+OddJob,Odd job,Jobs,Total,1,Money,80,Finish a job on the road
+Handyman,Handyman,Jobs,Trip,4,Money,250,Finish 4 jobs in one trip
+SelfEmployed,Self-employed,Jobs,Total,30,Money,600,Finish 30 jobs

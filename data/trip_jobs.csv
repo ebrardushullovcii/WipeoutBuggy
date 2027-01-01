@@ -12,10 +12,10 @@ SkiSchool,Collect,The lost ski class,Pick all of them up before they freeze,Ski,
 Slalom,Rings,Slalom,Through every ring. Each one gives you time,Ski|Coast|Redwater,8,11,Chest,trophy
 QualifyingLap,Rings,Qualifying lap,Through every ring. Each one gives you time,Airport|Redwater|Dam|Corn,8,11,Stars,trophy
 OrbitRun,Rings,Orbit run,Through every ring. Each one gives you time,Moon|Ship,7,12,Chest,trophy
-BowlingNight,Ram,Bowling night,Knock them over with the car,All,30,30,Chest,pinball
-ClearTheRunway,Ram,Clear the runway,Knock them over with the car,Airport|Ship,36,32,Money,pinball
-DrivingTest,Clean,Driving test,Don't get a scratch,All,1,16,Stars,armor
-FreshPaint,Clean,Wet paint,Don't get a scratch until it's dry,All,1,20,Chest,armor
+BowlingNight,Ram,Bowling night,Knock them over with the car,All,24,30,Chest,pinball
+ClearTheRunway,Ram,Clear the runway,Knock them over with the car,Airport|Ship,30,32,Money,pinball
+DrivingTest,Clean,Driving test,Don't get a scratch,All,1,12,Stars,armor
+FreshPaint,Clean,Wet paint,Don't get a scratch until it's dry,All,1,16,Chest,armor
 SkidMarks,Drift,Skid marks,Drift for as long as it says,All,6,34,Chest,doughnut
-Spotlight,Follow,In the spotlight,Stay in the moving light,All,12,34,Money,disco-ball
+Spotlight,Follow,In the spotlight,Stay in the moving light,All,8,34,Money,disco-ball
 LowOrbit,Air,Low orbit,Spend this long in the air,Moon|Ski,6,50,Stars,air-time
