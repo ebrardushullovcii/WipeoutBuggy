@@ -55,6 +55,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 	const FVector2f At(bCardLeft ? 8.f : W - Size.X - 8.f, 14.f);
 	CompareArea = FBox2f(At, At + Size);
 	P.Plate(EPlate::Navy, At, Size);
+	Spots.Add({ "PhoneCardPanel", At, Size, [] {}, true }); // a tap on the card never falls through to Undo, Leave, or towers behind it
 	const float Wide = Size.X - 40.f, X = At.X + 20.f;
 	const auto Button = [&](FName Id, FVector2f A, FVector2f Box, EPlate Kind, const FString& Text, const FString& Under, float Px, TFunction<void()> Act)
 	{
@@ -336,9 +337,11 @@ void SRoundScreens::PhoneAll(FPainter& P)
 	if (Order.Planned) Button("AllStop", { X + DoWide + 12.f, DoY }, { Wide - DoWide - 12.f, 98.f }, EPlate::Navy, TEXT("Stop"), FString::Printf(TEXT("%d upgrade now"), Order.Planned), 38, [this] { StopPhoneAll(); });
 	// Every new tower can start with it.
 	const int32 Code = GroupGoals[0] * 10 + GroupGoals[1], Is = FGameSettings::Get().Num("autonew");
+	const int32 Side = AEndless::SideTiers(Round, FMath::RoundToInt(Round->Rule("OffPathTiers")));
+	const auto ShownSteps = [Side](int32 Steps) { const int32 L = Steps / 10, R = Steps % 10; return L * 10 + (L > Side && R > Side ? Side : R); };
 	const auto InWords = [](int32 Steps) { return Steps / 10 && Steps % 10 ? FString::Printf(TEXT("top path to %d, bottom path to %d"), Steps / 10, Steps % 10) : Steps / 10 ? FString::Printf(TEXT("top path to %d"), Steps / 10) : FString::Printf(TEXT("bottom path to %d"), Steps % 10); };
 	Button("AllNew", { X, NewY }, { Wide, 78.f }, Is ? EPlate::Teal : EPlate::Navy, Is ? TEXT("New towers do it too") : TEXT("New towers too?"),
-		Is ? InWords(Is) + (Code && Code != Is ? TEXT(". Tap to change") : TEXT(". Tap to turn off")) : Code ? TEXT("Tap: every tower you build starts with these steps") : TEXT("Pick the steps first"), 32,
+		Is ? InWords(ShownSteps(Is)) + (Code && Code != Is ? TEXT(". Tap to change") : TEXT(". Tap to turn off")) : Code ? TEXT("Tap: every tower you build starts with these steps") : TEXT("Pick the steps first"), 32,
 		[this, Code, Is] { if (!Code && !Is) { Shake("AllNew"); return; } FGameSettings::Get().Set("autonew", Code == Is ? 0 : Code, Round->GetWorld()); Round->Noise2D("Click"); });
 	PayerSwitch(P, { X, PayY }, { Wide, 88.f });
 }
