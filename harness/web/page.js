@@ -211,7 +211,7 @@ function input() {
 const O = new THREE.Object3D(), C = new THREE.Color(), sound = new Sound(trip, game, get);
 O.rotation.order = 'YXZ';
 function show(dt) {
-	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 28); follow(H[7], H[8], Q.has('film'));
+	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 28); if (T.moves !== show.moves) { if (show.moves !== undefined) land.clear(); show.moves = T.moves; } /* another land lies there now */ follow(H[7], H[8], Q.has('film') || !land.tiles.size);
 	place(camera, H, 0); turn(camera, H, 3); camera.fov = 2 * Math.atan(Math.tan(H[14] * Math.PI / 360) * 9 / 16) * 180 / Math.PI; camera.updateProjectionMatrix();
 	place(car, H, 7); turn(car, H, 10); car.scale.setScalar(H[15] || 1); for (const w of wheels) { const a = 16 + w.userData.i * 3; w.position.y = w.userData.y + H[a] / 100; w.rotation.y = -H[a + 1] * Math.PI / 180; w.rotation.x = (w.rotation.x + H[a + 2] * dt) % (2 * Math.PI); }
 	sun.position.copy(car.position).add(new THREE.Vector3(-38, 70, 30)); sun.target.position.copy(car.position);
@@ -232,18 +232,20 @@ function show(dt) {
 	}
 	for (const [s, v] of c) { s.count = v; s.instanceMatrix.needsUpdate = true; if (s.instanceColor) s.instanceColor.needsUpdate = true; }
 	// whatever the game draws itself
-	const [G, gn] = list(trip.things, 18), t = { Sphere: 0, Cylinder: 0, Plane: 0 }; while (names.length < trip.names()) names.push(trip.name(names.length)); actors.begin(camera.position);
+	const [G, gn] = list(trip.things, 18), t = { Sphere: 0, Cylinder: 0, Plane: 0 }; while (names.length < trip.names()) names.push(dressed(trip.name(names.length))); actors.begin(camera.position); land.prop.begin();
 	for (let i = 0; i < gn; ++i) {
-		const a = i * 18, name = names[G[a]], plain = PLAIN[name], known = !plain && actors.has(name); if (!plain && !known) { if (!missing.has(name)) missing.add(name); continue; } if (plain && t[name] >= plain.instanceMatrix.count) continue;
+		const a = i * 18, name = names[G[a]], plain = PLAIN[name], known = !plain && actors.has(name); if (!plain && !known && land.prop.has(name)) { place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); land.prop.add(name, O); continue; } if (!plain && !known) { if (!missing.has(name)) missing.add(name); continue; } if (plain && t[name] >= plain.instanceMatrix.count) continue;
 		place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); if (known) { actors.add(name, O, G, a + 11); continue; }
 		const n = t[name]++, bright = name === 'Cylinder' ? 1 + Math.min(1, G[a + 15] * .12) : 1, clear = G[a + 14] > 0; if (name === 'Sphere') { O.quaternion.copy(camera.quaternion); O.scale.setScalar(Math.max(O.scale.x, O.scale.z)); O.position.lerp(camera.position, Math.min(.5, .6 * O.scale.x / Math.max(1, O.position.distanceTo(camera.position)))); }
 		O.updateMatrix(); plain.setMatrixAt(n, O.matrix); if (clear) C.setRGB(Math.min(1, G[a + 11] * bright), Math.min(1, G[a + 12] * bright), Math.min(1, G[a + 13] * bright)); else C.set(name === 'Plane' ? 0x221a30 : 0xfff3dc); plain.setColorAt(n, C); plain.solid.setX(n, clear ? G[a + 14] * (name === 'Sphere' ? .7 : 1) : name === 'Plane' ? .16 : .6);
 	}
-	for (const n in PLAIN) { const p = PLAIN[n]; p.count = t[n]; p.instanceMatrix.needsUpdate = p.instanceColor.needsUpdate = p.solid.needsUpdate = true; } actors.end();
+	for (const n in PLAIN) { const p = PLAIN[n]; p.count = t[n]; p.instanceMatrix.needsUpdate = p.instanceColor.needsUpdate = p.solid.needsUpdate = true; } actors.end(); land.prop.end();
 	if (sound.ctx) { const r = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion); sound.frame(trip.sounds(), [H[0], H[1], H[2]], [-r.z, r.x, r.y]); }
 	renderer.render(scene, camera);
 }
 
+/** The clothes of a land aren't on the page, so its people wear the beach's. */
+function dressed(n) { const m = /^(.+?)(Ski|Ship|Airport|Moon|Dam|Corn|Redwater|Desert|Canyon)_(\d)$/.exec(n); return m && !actors.has(n) ? [`${m[1]}_${m[3]}`, `Kip_${m[3]}`].find(x => actors.has(x)) || n : n; }
 const two = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); let deck = '', kit = '', ended = 0, trail = 1, best = null;
 const icon = n => icons[n] ? `<img src="${icons[n]}" alt="">` : '', put = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; }, wide = (id, v) => { $(id).style.width = Math.max(0, Math.min(100, 100 * v)).toFixed(1) + '%'; };
 const power = () => { const d = (T.dealt || []).slice(0, 6), all = (T.dealt || []).reduce((s, x) => s + x[2], 0); return d.length ? `<div id="dealt">${d.map(x => `<span>${icon(x[0])}</span><span>${esc(x[1])}</span><div class="bar"><i style="width:${(100 * x[2] / d[0][2]).toFixed(0)}%"></i></div><b>${Math.round(100 * x[2] / all)}%</b>`).join('')}</div>` : ''; };
