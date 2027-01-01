@@ -183,6 +183,16 @@ void FTripShows::Roll(ARoadTrip& Trip, FLive& L, const FTripShow& S, float Dt)
 	const FVector P = Car.GetActorLocation();
 	const FVector2f To = Flat(P) - Front;
 	const float Along = FVector2f::DotProduct(To, L.Way), Across = FVector2f::DotProduct(To, Side), Up = float(P.Z) - Trip.FloorAt(Flat(P));
+	// The ice cube carries a ramp in front. Whoever meets it in the middle and head on goes up it and through the groove on top.
+	if (const FVector V = Car.GetState().Velocity; S.Name == "IceCube" && !L.bCar && Along > Deep && Along < 2050.f && FMath::Abs(Across) < 430.f && FVector2f::DotProduct(Flat(V), L.Way) < -500.f)
+	{
+		L.bCar = true;
+		Car.Toss(FVector(V.X, V.Y, 2050.f));
+		Car.AddBoost(.5f);
+		Trip.TakeStars(10, 0);
+		Trip.Say(TEXT("Up the ice ramp!"), true);
+		return;
+	}
 	if (L.bCar || FMath::Abs(Along) > Deep + 150.f || FMath::Abs(Across) > Half + 100.f) return;
 	const bool bOver = S.Kind == FTripShow::EKind::Solid ? Up > S.Tall * 100.f : Car.GetState().GroundedWheels == 0 && Up > 170.f;
 	L.bCar = true;
