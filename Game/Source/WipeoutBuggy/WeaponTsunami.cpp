@@ -727,8 +727,9 @@ private:
 			float Longer = 1.f;
 			if (FPhoneLook::bCloseRing)
 			{
-				const float Turn = FMath::Max(FMath::Abs(Tips[i] - Tips[(i + Parts - 1) % Parts]), FMath::Abs(Tips[i] - Tips[(i + 1) % Parts]));
-				Longer = FMath::Min(1.f / FMath::Max(FMath::Cos(Tips[i]), 0.5f) + High * FMath::Tan(Turn * 0.5f) / (Tide.Front * FMath::Sin(UE_PI / Parts)), 1.6f);
+				// Only over a hump. In a dip their upper corners run into each other anyway, and a longer piece would stick out.
+				const float Turn = FMath::Max3(Tips[(i + Parts - 1) % Parts] - Tips[i], Tips[i] - Tips[(i + 1) % Parts], 0.f);
+				Longer = FMath::Min(1.f / FMath::Max(FMath::Cos(Tips[i]), 0.5f) + High * FMath::Tan(Turn * 0.5f) / (Tide.Front * FMath::Sin(UE_PI / Parts)), 1.35f);
 			}
 			const FTransform Now(Lean * FPropArt::Facing(Spin + i * Step + 180.f), FVector(P.X, P.Y, (Last.Z + Next.Z) * 0.5), FVector(Wide * Longer, Wide, High / 100.f));
 			RingWater.Add(Now, bKnown ? Tide.Was[i] : Now);
