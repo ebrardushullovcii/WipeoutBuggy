@@ -9,6 +9,7 @@ class AFxField;
 class ARoundGame;
 class ATideLand;
 class UInstancedStaticMeshComponent;
+class UProceduralMeshComponent;
 struct FTideBoard;
 
 /** What the islands of Tower Defense do by themselves, to be seen and heard: the wave, the ring, the plane, the avalanche. The rules are in TideEvents. */
@@ -27,6 +28,8 @@ public:
 
 	// For F1
 	static inline float Big = 1.f;
+	/** How high water stands on a road in cm, and how much of it is foam. */
+	static inline float Depth = 34.f, Foams = 1.f;
 	static inline bool bWarns = true;
 
 private:
@@ -38,11 +41,18 @@ private:
 	void Warn(const FTideBoard& B, float Dt);
 	void Play(const FTideBoard& B, float Dt);
 	void Road(const Tide::Trail& Way, float From, float To, const FLinearColor& Color, float Alpha);
+	/** Real water along a line for this frame: how wide and how full it is at every point, 0 to 1. It swells, flows and has foam at its edges. */
+	void Stream(FName Key, const TArray<Tide::Point>& Line, TFunctionRef<float(int32)> Wide, TFunctionRef<float(int32)> Full, float Flow);
+	/** The same along a part of a road. */
+	void Stream(FName Key, const Tide::Trail& Way, float From, float To, TFunctionRef<float(float)> Full, float Flow);
 	void Noise(FName Sound, float Volume = 1.f, float Pitch = 1.f);
 	float Any(float A, float B) { return Dice.FRandRange(A, B); }
 
 	struct FPiece { TObjectPtr<UInstancedStaticMeshComponent> Mesh; uint64 Seen = 0; };
 	TMap<FName, FPiece> Pieces;
+	struct FStream { TObjectPtr<UProceduralMeshComponent> Mesh; uint64 Seen = 0; int32 Points = 0; };
+	TMap<FName, FStream> Streams;
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Wet;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Kept;
 	TWeakObjectPtr<ARoundGame> Round;
 	AFxField* Fx = nullptr;
