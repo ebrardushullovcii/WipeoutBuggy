@@ -13,7 +13,9 @@ namespace
 	{
 		TArray<FString> All;
 		for (int I = 0; I < 7; ++I) if (Bits >> I & 1) All.Add(Harms[I]);
-		return All.IsEmpty() ? FString(TEXT("nothing")) : FString::Join(All, TEXT(" and "));
+		if (All.IsEmpty()) return TEXT("nothing");
+		const FString Last = All.Pop();
+		return All.IsEmpty() ? Last : FString::Join(All, TEXT(", ")) + TEXT(" and ") + Last;
 	}
 	/** Everyone who walks by themselves. What others leave on the road is no page of its own. */
 	const TArray<int>& Folk()
