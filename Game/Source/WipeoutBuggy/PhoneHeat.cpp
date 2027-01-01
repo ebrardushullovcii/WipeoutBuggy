@@ -8,7 +8,6 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "FirstLook.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
@@ -17,6 +16,8 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
 #include "Phone.h"
+#include "PhoneDetail.h"
+#include "PhonePicture.h"
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "RoundGame.h"
@@ -30,7 +31,7 @@
 
 // Measured on a Mac with an M3, about as many dots as an iPhone, full wave, graphics only: 60 pictures a second 1.6 W and 30 only 0.8 W, but 70 to 55 % of the size just 0.15 W less.
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
-	{ TEXT("Best picture"), 85.f, 360, 400, 110.f },
+	{ TEXT("Best picture"), 100.f, 420, 600, 110.f }, // what the player picked counts here, see PhonePicture.h. The others are the most it may be on a warmer phone
 	{ TEXT("Balanced"), 75.f, 240, 400, 90.f },
 	{ TEXT("Warm"), 70.f, 150, 300, 60.f },
 	{ TEXT("Hot"), 62.5f, 90, 250, 30.f },
@@ -208,15 +209,18 @@ namespace PhoneHeatLocal
 		const P::FStep& S = P::Steps[Step];
 		// A little less after some minutes without a rest, while the phone still says it's cool: a hot chip needs more power for the same work.
 		const bool bEarly = Drove >= P::EarlyAfter && Step < 2;
-		const float Size = bEarly ? FMath::Max(S.Dots - P::EarlyDots, P::Steps[2].Dots) : S.Dots;
-		FViewCull::MaxGlobalPuffs = bEarly ? S.Specks * 2 / 3 : S.Specks;
-		SunShadows(S.Shadows);
+		const float Mine = FMath::Min(S.Dots, FPhonePicture::Dots());
+		const float Size = bEarly ? FMath::Max(Mine - P::EarlyDots, FMath::Min(Mine, P::Steps[2].Dots)) : Mine;
+		const int32 Specks = FMath::Min(S.Specks, FPhonePicture::Specks());
+		FViewCull::MaxGlobalPuffs = bEarly ? Specks * 2 / 3 : Specks;
+		SunShadows(FMath::Min(S.Shadows, FPhonePicture::Shadows()));
+		FPhoneDetail::Update(Car());
 		bIdle = Idles();
 		if (Counts() >= Heated) { Heated = Counts(); HeatedCooler = 0.f; }
 		else if ((HeatedCooler += Dt) >= P::Patience) { --Heated; HeatedCooler = 0.f; }
 		Repace();
-		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without.
-		const bool bSmoothNow = !bHeld && P::bSmoothClouds && Want == P::EWant::Best && Counts() < 2;
+		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without. So does a race: it mixes several pictures, and at boost speed the road lost a quarter of its sharpness and the wheels fell apart into dots.
+		const bool bSmoothNow = !bHeld && P::bSmoothClouds && FPhonePicture::Smooth() && Counts() < 2 && !(FPhoneDetail::bKeep && FPhoneDetail::bRaces);
 		if (bSmoothNow != bSmooth)
 		{
 			bSmooth = bSmoothNow;
@@ -254,10 +258,13 @@ namespace PhoneHeatLocal
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 3));
 		Heated = Counts();
 		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f;
-		FFirstLook::MostSeconds = 4.f; // a phone reads them more slowly, and the ground and the signs were still blurred when the round began
 		USoftSpots::CrowdDark = 0.85f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
+		for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(Want))) FPhonePicture::Set(One.Key, One.Value);
+		FPhoneDetail::Start();
+		FPhonePicture::FromCommandLine();
+		FPhonePicture::Apply();
 		Step = Wanted();
 		FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneHeat"), 0.25f, &Look);
 	}
@@ -288,6 +295,14 @@ namespace PhoneHeatLocal
 		}
 		const auto Share = [&P](const TCHAR* Text, FName Key, float& Value, double Low, double High) { P.Number(Text, TEXT("%"), Key, 5, Low, High, 0, [&Value] { return Value * 100.0; }, [&Value](double V) { Value = float(V / 100.0); }); };
 		Share(TEXT("Weapons may cover this much, compared with the PC"), "PhoneCalm", H::Calm, 30, 100);
+		struct FPick { const TCHAR* Text; FName Key; TArray<FString> Steps; };
+		static const FPick Picks[] = {
+			{ TEXT("Picture: sharpness"), "pic_sharp", { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Full") } }, { TEXT("Picture: detail in the distance"), "pic_far", { TEXT("Near"), TEXT("Medium"), TEXT("Far"), TEXT("Very far") } },
+			{ TEXT("Picture: plants"), "pic_plants", { TEXT("Few"), TEXT("Some"), TEXT("Many") } }, { TEXT("Picture: shadows"), "pic_shadows", { TEXT("Off"), TEXT("Near"), TEXT("Far") } },
+			{ TEXT("Picture: foam and dust"), "pic_effects", { TEXT("Few"), TEXT("Normal"), TEXT("Many") } }, { TEXT("Picture: surfers at the same time"), "pic_crowd", { TEXT("Fewer"), TEXT("Normal"), TEXT("More") } } };
+		for (const FPick& One : Picks) P.Choice(One.Text, FName(*(TEXT("Phone_") + One.Key.ToString())), [&One] { return One.Steps; }, [&One] { return FPhonePicture::Get(One.Key); }, [&One](int32 I) { FPhonePicture::Set(One.Key, I); });
+		P.Switch(TEXT("Models and textures keep their details while boosting"), "PhoneKeepDetail", [] { return FPhoneDetail::bKeep; }, [](bool b) { FPhoneDetail::bKeep = b; });
+		Share(TEXT("Streaks at the edges while boosting, compared with the PC"), "PhoneLines", FPhoneDetail::Lines, 0, 150);
 		P.Switch(TEXT("One soft spot under the car and each rival when there are no real shadows"), "PhoneCarSpots", [] { return USoftSpots::bCars; }, [](bool b) { USoftSpots::bCars = b; });
 		Share(TEXT("How dark the spot right under them is"), "PhoneCarUnder", USoftSpots::Under, 0, 90);
 		Share(TEXT("How dark the spots under surfers far away are"), "PhoneCrowdSpots", USoftSpots::CrowdDark, 0, 100);
@@ -313,6 +328,8 @@ void FPhoneHeat::Choose(EWant To)
 	using namespace PhoneHeatLocal;
 	if (To == Want || GivenWant >= 0) return;
 	Want = To;
+	// Whoever changes single ones afterwards calls FPhonePicture::Set after this.
+	for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(To))) FPhonePicture::Set(One.Key, One.Value);
 	Step = Wanted(); // the player asked for it, so no waiting
 	CoolerFor = 0.f;
 }
@@ -350,7 +367,7 @@ int32 FPhoneHeat::MostFrames()
 }
 
 int32 FPhoneHeat::Now() { return PhoneHeatLocal::Step; }
-int32 FPhoneHeat::Surfers() { return On() ? Steps[PhoneHeatLocal::Step].Surfers : MAX_int32; }
+int32 FPhoneHeat::Surfers() { return On() ? FMath::Min(Steps[PhoneHeatLocal::Step].Surfers, FPhonePicture::Surfers()) : MAX_int32; }
 
 int32 FPhoneHeat::Warm()
 {
