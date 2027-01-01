@@ -608,7 +608,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 			// Two right behind you would write over each other. One of them says it, and both show their faces.
 			const float Wide = Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f + 6.f, Mid = Y + (Angle > 120 && Angle < 240 ? -100.f : 80.f) * By;
 			const FBox2f Here(FVector2f(X - Wide, Mid - 20.f), FVector2f(X + Wide, Mid + 20.f));
-			bSays = !Told.ContainsByPredicate([&Here](const FBox2f& B) { return B.Intersect(Here); });
+			bSays = !Told.ContainsByPredicate([&Here](const FBox2f& Other) { return Other.Intersect(Here); });
 			if (bSays) Told.Add(Here);
 		}
 		if (bSays) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 - (TagPx - 26.f) * 1.2f : 66), EFont::Black, TagPx, Cream, EAlign::Center, 4);
