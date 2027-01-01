@@ -29,6 +29,7 @@ struct FMenuVehicle
 		TStrongObjectPtr<UTexture2D> Picture;
 		FSlateBrush Brush;
 		FVector2f Size = FVector2f::ZeroVector;
+		int32 Tries = 0;
 		bool bTried = false;
 	};
 	FShot Front, Side;
@@ -127,8 +128,7 @@ struct FMenuVehicle
 		TArray<FLinearColor> Pixels;
 		const bool bRead = Lens->TextureTarget->GameThread_GetRenderTargetResource()->ReadLinearColorPixels(Pixels, FReadSurfaceDataFlags(RCM_MinMax));
 		Clear();
-		Shot.bTried = true;
-		if (!bRead || Pixels.Num() != W * H) return;
+		if (!bRead || Pixels.Num() != W * H) { if (++Shot.Tries >= 3) Shot.bTried = true; return; }
 
 		// Depth gives a clean cut-out even with the game's sky on. The light differs from map to map.
 		int32 Left = W, Top = H, Right = 0, Bottom = 0, Count = 0;
@@ -142,7 +142,7 @@ struct FMenuVehicle
 			Total += FMath::Loge(1.e-4f + FMath::Max(0.f, C.GetLuminance()));
 			++Count;
 		}
-		if (Count < 1000) return;
+		if (Count < 1000) { if (++Shot.Tries >= 3) Shot.bTried = true; return; }
 		const int32 Width = Right - Left + 1, Height = Bottom - Top + 1;
 		const float Exposure = .21f / FMath::Max(.001f, float(FMath::Exp(Total / Count)));
 		const auto Tone = [Exposure](float V) { const float X = FMath::Max(0.f, V * Exposure - .035f); return FMath::Min(1.f, 1.25f * X / (1.f + X)); };
@@ -156,7 +156,8 @@ struct FMenuVehicle
 					Image[(y - Top) * Width + x - Left] = FLinearColor(Tone(C.R * 1.19f), Tone(C.G), Tone(C.B * .80f)).ToFColorSRGB();
 			}
 		Shot.Picture.Reset(UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8, NAME_None, MakeArrayView(reinterpret_cast<const uint8*>(Image.GetData()), Image.Num() * 4)));
-		if (!Shot.Picture.IsValid()) return;
+		if (!Shot.Picture.IsValid()) { if (++Shot.Tries >= 3) Shot.bTried = true; return; }
+		Shot.bTried = true;
 		Shot.Picture->UpdateResource();
 		Shot.Size = FVector2f(Width, Height);
 		Shot.Brush.SetResourceObject(Shot.Picture.Get());

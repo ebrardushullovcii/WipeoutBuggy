@@ -85,7 +85,8 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
 	const FVector2f Size(Geo.GetLocalSize());
 	// This comes before the level's first picture, which takes the longest. Watch only runs from the second one on.
-	if (!bLevelOpened) { bLevelOpened = true; bWorldShown = !CoversWorld(); Settle.Begin(bWorldShown); }
+	// When arriving on a new map to play, wait until Watch() runs BeginDefense()/Restart() so deferred crowd/assets and shaders are queued before settling.
+	if (!bLevelOpened) { bLevelOpened = true; bWorldShown = !CoversWorld() && !bArriving; if (!bArriving) Settle.Begin(bWorldShown); }
 	// The wait is over, so the water runs off right away. By this picture's time: Watch still has the last one's, and that one may have been long.
 	if (bRunsOff) { bRunsOff = false; ArrivedAt = Now - (FPhoneQuickStart::FastSettle() ? FPhoneQuickStart::RevealHoldSec : .35); }
 	// The first pictures take a moment to load. The logo waits for them.
