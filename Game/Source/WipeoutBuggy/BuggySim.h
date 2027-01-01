@@ -162,11 +162,18 @@ public:
 	float MetresUp() const { return HighUp; }
 	/** Seconds until the car comes down, as far as its flight path tells. 10 when nothing is in sight. */
 	float LandsIn() const { return GroundEta; }
+	/** With fingers: a first flip may still start with so many seconds left. 0 as with keys. */
+	float FlipLate = 0.f;
+	/** How fast the first flip of a jump may turn, at most, to still be allowed to start. */
+	float FirstFlip(const UBuggyTuning& T) const
+	{
+		const float Usual = FMath::Max(T.FlipRate, 2.f * PI / FMath::Max(FMath::Max(T.FlipMinAir, Place.FlipMinAir) - 0.2f, 0.3f) * 1.04f);
+		return FlipLate > 0.f ? FMath::Max(Usual, 2.f * PI / FMath::Max(FlipLate - 0.2f, 0.6f)) : Usual;
+	}
 	/** So many seconds must be left for a flip to start. The same numbers as in Air(). */
 	float FlipNeeds(const UBuggyTuning& T) const
 	{
-		const float MinAir = FMath::Max(T.FlipMinAir, Place.FlipMinAir), First = FMath::Max(T.FlipRate, 2.f * PI / FMath::Max(MinAir - 0.2f, 0.3f) * 1.04f);
-		return 2.f * PI / First + 0.2f;
+		return 2.f * PI / FirstFlip(T) + 0.2f;
 	}
 
 private:

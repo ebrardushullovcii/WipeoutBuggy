@@ -17,6 +17,8 @@
 #include "Misc/Paths.h"
 #include "RoundController.h"
 #include "TouchControls.h"
+#include "Engine/GameInstance.h"
+#include "TunePanel.h"
 #include "UnrealClient.h"
 
 namespace
@@ -35,7 +37,10 @@ namespace
 		{
 			UGameViewportClient* V = GEngine->GameViewport;
 			const FVector2D Size(V->Viewport->GetSizeXY());
-			V->InputTouch(V->Viewport, FTouchId(IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), (ETouchIndex::Type)Index), Type, Share * Size, 1.f, FPlatformTime::Cycles64());
+			// A real finger meets the F1 menu before the game does.
+			bool bTaken = false;
+			if (UTunePanel* F1 = V->GetWorld() && V->GetWorld()->GetGameInstance() ? V->GetWorld()->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr) F1->PretendFinger(Type, Index, Share, bTaken);
+			if (!bTaken) V->InputTouch(V->Viewport, FTouchId(IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), (ETouchIndex::Type)Index), Type, Share * Size, 1.f, FPlatformTime::Cycles64());
 			if (Type == ETouchType::Ended) Down.Remove(Index); else Down.Add(Index, Share);
 		}
 		bool Tick(float Dt)
@@ -92,8 +97,9 @@ namespace
 					FVector2D Is(0, 0); int32 X = 1, Y = 1;
 					PC->GetViewportSize(X, Y);
 					PC->ProjectWorldLocationToScreen(Car->GetActorLocation(), Is);
-					Is /= FVector2D(FMath::Max(X, 1), FMath::Max(Y, 1));
-					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels, helped %.2f s, car at %.2f %.2f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels, STouchControls::SpinHelped, Is.X, Is.Y);
+					Is.X /= FMath::Max(X, 1);
+					Is.Y /= FMath::Max(Y, 1);
+					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels, helped %.2f s, car at %.2f %.2f, air %.2f, flips %.2f, time for one %.2f, up %.2f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels, STouchControls::SpinHelped, Is.X, Is.Y, Car->GetState().AirTime, Car->GetState().AirFlips, Car->FlipTimeLeft(), Car->GetActorUpVector().Z);
 				}
 				Wait = bPicture ? .4f : 0.f;
 			}

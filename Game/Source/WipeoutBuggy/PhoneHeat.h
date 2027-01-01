@@ -9,12 +9,13 @@
  * Only a page on which nothing moves and no finger is down makes fewer than that.
  *
  * Only on an iPhone, or on a PC with -PhoneHeat. Everywhere else nothing here does anything.
- *   Settings > Picture, "Battery and heat"   Cool, Balanced or Best picture: how rich the picture is
- *   Settings > Picture, "Frames per second"  60, Automatic, 30 or 120 (on 120 Hz screens)
+ *   Settings > Picture, the big buttons      Save battery, Balanced, Best picture or My own: how rich the picture is
+ *   Settings > Picture, "Frames per second"  Automatic, 30, 60 or 120
  *   F1, "Battery and heat"                   what it does right now, and every number
  *   -PhoneWarm=2                             tries it from the command line: 0 cool, 1 warm, 2 hot
  *   -PhoneWant=2                             picks the setting: 0 Cool, 1 Balanced, 2 Best picture
  *   -PhonePace=1                             picks the other one: 0 Automatic, 1 always 60, 2 always 30, 3 always 120
+ *   -PhoneMost=60                            pretends to have a screen that shows no more than that
  *   -PhoneHold                               for measuring: leaves the size and the smoothing as they are set by hand
  */
 struct FPhoneHeat
@@ -28,6 +29,8 @@ struct FPhoneHeat
 	static bool On();
 	static void Choose(EWant To);
 	enum class EPace : int32 { Automatic, Always60, Always30, Always120 };
+	/** What this screen can show at most, 60 or 120. A PC pretends to be a phone with 120. */
+	static int32 MostFrames();
 	static void Choose(EPace To);
 	/** A finger is on the screen, or something on a page moves, for so many seconds more. A page is drawn as often as the driving then, and it starts right now. */
 	static void Busy(double Seconds = 1.2);

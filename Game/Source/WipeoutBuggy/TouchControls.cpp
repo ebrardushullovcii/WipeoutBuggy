@@ -716,7 +716,7 @@ void STouchControls::StepHints(float Dt)
 	if (Now != EMode::Drive) return;
 	if (const ARaceController* C = InRace(); C && (!C->GetRace() || C->GetRace()->GetPhase() == ERacePhase::Count)) return;
 	// A jump is short, so that one pushes in front of whatever is said right now.
-	if (Hint != Flip && !Set.WasTold(HintNames[Flip]) && MayHint(Flip) && (Set.WasTold(HintNames[Steer]))) { Hint = Flip; HintFor = .3f; HintDone = 0.f; }
+	if (Hint != Flip && !Set.WasTold(HintNames[Flip]) && Set.WasTold(HintNames[Steer]) && MayHint(Flip)) { Hint = Flip; HintFor = .3f; HintDone = 0.f; }
 	if (Hint == Hints)
 	{
 		if ((HintRest -= Dt) > 0.f) return;

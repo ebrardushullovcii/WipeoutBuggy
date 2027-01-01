@@ -35,6 +35,7 @@
 #include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
+#include "Fingers.h"
 #include "TouchControls.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
@@ -366,6 +367,7 @@ void ABuggyPawn::ReadInput(float Dt)
 	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween()) return;
 	bPaceAutoHold = false;
 	FScopeLock Lock(&Guard);
+	Sim.FlipLate = Fingers::Used() && !bAutoDrive ? STouchControls::FlipLate : 0.f;
 	SharedInput = Now;
 	if (bHold) { SharedInput = FBuggyInput(); SharedInput.Steer = Now.Steer; }
 }

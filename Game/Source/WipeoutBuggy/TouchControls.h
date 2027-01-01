@@ -47,6 +47,8 @@ public:
 	/** Settings: every hint and the words on the buttons come once more. */
 	static void TellAgain(bool bAgain = true);
 	static inline float BackSeconds = 1.3f;
+	/** A thumb pushes later than a key that was held all along. With so many seconds left in a jump it still gets its flip, only faster. */
+	static inline float FlipLate = 1.25f;
 	/** What the buttons cover right now, in pixels of the viewport. Empty while there are none. For signs that keep off them. */
 	static const TArray<FBox2f>& Covered() { return Boxes; }
 

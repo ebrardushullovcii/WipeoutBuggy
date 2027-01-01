@@ -611,7 +611,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 	{
 		const float Turned = State.AirFlips * Gas, Done = FMath::FloorToFloat(Turned + 0.04f), Part = Turned - Done;
 		const float Left = (1.f - Part) * 2.f * PI, Time = FMath::Max(GroundEta - 0.2f, 0.04f);
-		const float First = FMath::Max(T.FlipRate, 2.f * PI / FMath::Max(MinAir - 0.2f, 0.3f) * 1.04f), More = T.FlipRate * 1.45f;
+		const float First = FirstFlip(T), More = T.FlipRate * 1.45f;
 		// Busy means in the middle of a turn that started, not merely tilted: a nose that is down a bit must not begin one that no longer fits.
 		const bool bBusy = (Part > 0.08f && (bTrickHeld || !bOnlyWhatFits)) || (Done <= 0.f && float(Spin | Right) * Gas > 0.4f && Left / Time < First * 1.25f), bStarts = Left / Time <= (Done > 0.f ? More : First), bAnother = (Left + 2.f * PI) / Time <= More;
 		// The last stretch belongs to the levelling below, which matches the ground, unless another turn follows.

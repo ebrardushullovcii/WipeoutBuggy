@@ -1,6 +1,7 @@
 // The pause menu and the end of a round. See MenuScreens.h.
 #include "MenuScreens.h"
 #include "Fingers.h"
+#include "PhoneHeat.h"
 #include "CalmScreen.h"
 #include "Arsenal.h"
 #include "LootField.h"
@@ -123,6 +124,7 @@ void SMenuScreens::Pause(FPainter& P)
 	if (!Round->IsPicking()) Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : *(P.bPad ? Build.Pad : Build.Key) ? &Build : nullptr);
 	Y = Plank(P, "Book", 58, Y, 430, TEXT("All upgrades"), [this] { OpenBook(); });
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
+	if (bTouch && FPhoneHeat::On()) Y = Plank(P, "Picture", 58, Y, 430, TEXT("Picture"), [this] { OpenSettings(3); });
 	if (!bTouch) Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
 	// Only once there was such a chest. Enter goes through the three and back to asking.
 	if (ALootField* Chests = Round->Loot(); Chests && !bTutorial && (Chests->FullOnes > 0 || Chests->Always != EFullPrize::None))
