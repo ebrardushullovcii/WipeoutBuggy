@@ -37,7 +37,8 @@ void FPhoneDetail::Update(const ABuggyPawn* Car)
 {
 	using FShared = FSharedSettings;
 	static bool bAsks = false;
-	const bool bWant = bKeep && Car && Cast<ARaceController>(Car->GetController());
+	bRaces = Car && Cast<ARaceController>(Car->GetController());
+	const bool bWant = bKeep && bRaces;
 	if (bWant == bAsks) return;
 	bAsks = bWant;
 	if (bWant)

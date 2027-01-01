@@ -211,8 +211,8 @@ namespace PhoneHeatLocal
 		if (Counts() >= Heated) { Heated = Counts(); HeatedCooler = 0.f; }
 		else if ((HeatedCooler += Dt) >= P::Patience) { --Heated; HeatedCooler = 0.f; }
 		Repace();
-		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without.
-		const bool bSmoothNow = !bHeld && P::bSmoothClouds && FPhonePicture::Smooth() && Counts() < 2;
+		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without. So does a race: it mixes several pictures, and at boost speed the road lost a quarter of its sharpness and the wheels fell apart into dots.
+		const bool bSmoothNow = !bHeld && P::bSmoothClouds && FPhonePicture::Smooth() && Counts() < 2 && !(FPhoneDetail::bKeep && FPhoneDetail::bRaces);
 		if (bSmoothNow != bSmooth)
 		{
 			bSmooth = bSmoothNow;
