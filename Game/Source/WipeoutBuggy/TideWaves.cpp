@@ -115,8 +115,8 @@ namespace Tide
 					{ "Late for work", { { Leader, 7, 1.8f }, { Surfer, 30, .4f, .5f } } }, { "Traffic jam", { { Carrier, 16, .9f }, { Heavy, 10, 1.3f, 2 } } },
 					{ "Bus strike", { { Chain, 30, .45f }, { Leader, 8, 1.9f, 1 } } }, { "Evening traffic", { { Van, 4, 4.f }, { Roller, 16, .9f, 1 }, { Surfer, 40, .3f, 2 } } } },
 				{ // Short Cut: sneaky
-					{ "Psst, this way", { { Sneak, 18, .7f } } }, { "Smugglers", { { Sneak, 12, .9f }, { Carrier, 5, 2.f, 2 } } },
-					{ "Somebody talked", { { Comber, 5, 2.2f }, { Sneak, 18, .7f, 1 } } }, { "Through the back door", { { Sneak, 22, .6f }, { Pans, 7, 1.9f, 2 } } },
+					{ "Psst, this way", { { Surfer, 16, .7f }, { Sneak, 5, 1.8f, 2 } } }, { "Smugglers", { { Carrier, 8, 1.4f }, { Sneak, 6, 1.6f, 2 } } },
+					{ "Somebody talked", { { Comber, 5, 2.2f }, { Sneak, 10, 1.1f, 1 }, { Kid, 16, .6f, 2 } } }, { "Through the back door", { { Sneak, 22, .6f }, { Pans, 7, 1.9f, 2 } } },
 					{ "Nothing to see here", { { Sneak, 30, .5f }, { Balloon, 7, 1.9f, 2 } } }, { "Moving day", { { Sneak, 34, .45f }, { Carrier, 16, 1.f, 1 }, { Van, 2, 6.f, 3 } } } },
 				{ // Four Winds: the sky
 					{ "First gust", { { Kite, 16, .8f }, { Surfer, 12, .8f, 2 } } }, { "Lost balloons", { { Balloon, 6, 1.9f }, { Kite, 8, 1.f, 2 } } },
