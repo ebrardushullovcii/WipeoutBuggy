@@ -490,6 +490,7 @@ TArray<FTripRecord> FTripBook::Records() const
 	Add(TEXT("Most near misses"), "Shaves", Whole);
 	Add(TEXT("Most circles"), "Doughnuts", Whole);
 	Add(TEXT("Most souvenirs"), "Souvenirs", Whole);
+	Add(TEXT("Most jobs in one trip"), "Jobs", Whole);
 	if (const float Trips = Totals.FindRef("Trips"); Trips > 0.f) Out.Add({ TEXT("Trips"), FString::Printf(TEXT("%d, %d finished"), FMath::RoundToInt(Trips), FMath::RoundToInt(Totals.FindRef("Wins"))), false });
 	FName Best; float Most = 0.f;
 	for (const TPair<FName, float>& P : CarBest) if (P.Value > Most) { Most = P.Value; Best = P.Key; }
