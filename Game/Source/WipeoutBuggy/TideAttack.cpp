@@ -132,6 +132,7 @@ namespace Tide
 		if (U.Weak > 0) Power *= 1 + U.WeakBy;
 		if (U.Iced > 0 && U.Held > 0) Power *= 2;
 		if (U.Soft > 0) Power *= 1.6f;
+		if (U.Slow > 0 && Won(Prize::Ice)) Power *= 1.2f;
 		if (!(What & (Spine | Heat)) && !Quiet && U.Armour > 0) Power = std::max(Power*.2f, Power - U.Armour);
 		if (U.Type == Giant && T && U.Soft <= 0)
 		{
@@ -145,6 +146,7 @@ namespace Tide
 		if (U.Type == Balloon) Power = std::min(Power, U.Max/8);
 		const float Took = std::min(U.Health, Power);
 		U.Health -= Power;
+		if (Won(Prize::Straw) && !U.Boss() && !U.Floats && U.Health > 0 && U.Health < U.Max*.125f) U.Health = 0;
 		if (!Quiet) U.Flash = .13f;
 		if (T) T->Dealt += Took;
 		if (U.Plan && U.Health > 0 && (U.Grit -= Meant*Grip) <= 0) Break(U);
@@ -154,6 +156,14 @@ namespace Tide
 			++T->Kills;
 			if (T->On(ForXp)) { T->Spare += float(V.Bounty)*Bonus[ForXp]*Tune.Squares; const int Whole = int(T->Spare); U.Purse += Whole; T->Spare -= float(Whole); }
 			for (Arm* W : Arms(*T)) if (W->Type == Ramp) W->Rush = std::min(5.f, W->Rush+1);
+		}
+		if (Won(Prize::Domino) && !bTumbling)
+		{
+			// Only those who are beaten by somebody else start it, so one surfer never clears the whole road.
+			bTumbling = true;
+			EffectAt(Cue::Blast,U.Pos,U.Pos,Ramp,.3f,80);
+			for (Unit* F : Near(U.Pos,80)) if (F != &U) Hurt(T,*F,Blow,std::min(U.Max*.15f,220.f));
+			bTumbling = false;
 		}
 		if (U.Iced >= 2 && U.Held > 0)
 		{
@@ -218,6 +228,12 @@ namespace Tide
 			if (Has(Tune.Shop,T.Type,Gain::Fast)) T.Fast *= 1.08f;
 			if (Has(Tune.Shop,T.Type,Gain::Cheap)) T.Cheap *= .9f;
 		}
+		if (Won(Prize::Lonely) || Won(Prize::Neighbours)) for (auto& T : Towers) if (T.Star < 0)
+		{
+			const int N = Beside(T);
+			if (!N && Won(Prize::Lonely)) T.Strong *= 1.35f;
+			if (N && Won(Prize::Neighbours)) T.Strong *= 1 + .05f*float(std::min(4,N));
+		}
 		std::vector<std::vector<float>> Fast(Kinds+1, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
 		std::vector<float> Reach;
 		for (size_t G = 0; G < Towers.size(); ++G)
@@ -278,6 +294,8 @@ namespace Tide
 		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Rest); T.Again = std::max(0.f, T.Again-Rest); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
 		if ((T.Asleep -= Owns(Gift::Stopwatch) ? Dt*1.5f : Dt) > 0) return;
 		T.bPacked = false;
+		const int Car = Won(Prize::Pit) && T.Star < 0 ? Hired() : -1;
+		const float Pace = Car >= 0 && Distance(Towers[size_t(Car)].Pos,T.Pos) <= PitReach ? Dt*1.3f : Dt;
 		const bool bBeat = int(Time*2) != int((Time-Dt)*2);
 		for (Arm* W : Arms(T))
 		{
@@ -290,7 +308,7 @@ namespace Tide
 				}
 			if (bBeat && W->Type == Light && W->A >= 6)
 				for (Unit* U : Near(T.Pos,T.Reach(*W))) Ignite(T,*U,1.2f,9*Might(T,*W));
-			if ((W->Wait -= Dt) > 0) continue;
+			if ((W->Wait -= Pace) > 0) continue;
 			if (Fire(T,*W)) { W->Wait = Pause(T,*W); T.Kick = .17f; }
 			else W->Wait = .06f;
 		}
@@ -762,11 +780,17 @@ namespace Tide
 		if (T.Merge == 13) for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= T.Reach()) F.Hurry = std::max(F.Hurry,2.f);
 	}
 
+	void Match::Clap() { if (Won(Prize::Applause)) for (auto& F : Towers) F.Hurry = std::max(F.Hurry,4.f); }
 	bool Match::Use(int Index, int Slot)
 	{
 		if (State != Phase::Running || !Ability(Index,Slot) || (Slot ? Towers[Index].Again : Towers[Index].Ready) > 0 || Towers[Index].Asleep > 0) return false;
 		Structure& T = Towers[Index];
-		if (T.Star >= 0) return Encore(T,Slot);
+		if (T.Star >= 0)
+		{
+			const bool bDid = Encore(T,Slot);
+			if (bDid) Clap();
+			return bDid;
+		}
 		float Cool = 0;
 		for (Arm* Now : Arms(T))
 		{
@@ -849,6 +873,7 @@ namespace Tide
 			}
 		}
 		T.Ready = Has(Tune.Shop,T.Type,Gain::Ready) ? Cool*.8f : Cool;
+		Clap();
 		return true;
 	}
 
