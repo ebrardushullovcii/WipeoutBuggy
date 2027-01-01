@@ -172,7 +172,7 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	{
 		const FVector2f L = At + FVector2f(46 + (i % 2) * (Col + 40), 86 + (i / 2) * High);
 		float X = Lines[i].Acts.Num() ? 0.f : P.Key(Every, L + FVector2f(0, 1)) + 10;
-		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(S.Hint(A), L + FVector2f(X, 1)) + 10; }
+		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(A == EAct::Item1 ? KeyFor(A) : S.Hint(A), L + FVector2f(X, 1)) + 10; }
 		X = FMath::Max(X + 8, 176.f);
 		P.Text(Lines[i].What, L + FVector2f(X, 3), EFont::Bold, Fit(Lines[i].What, EFont::Bold, 30, Col - X));
 		for (float x = 0; x < Col; x += 9) P.Fill(L + FVector2f(x, High - 3), { 4, 4 }, Hex(0xFBF0D0, .25f), 2);

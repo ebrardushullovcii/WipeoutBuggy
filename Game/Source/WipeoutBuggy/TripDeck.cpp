@@ -229,21 +229,34 @@ void FTripDeck::SetTabs(const FPainter& P, const ARoadTrip& Trip, const FTripCar
 	if (!TripSettings::bSets || C.Kind == ETripCard::Keep || C.Kind == ETripCard::TuneUp || C.Kind == ETripCard::Gold) return;
 	const FTripMeta& Meta = Trip.Meta;
 	const bool bNew = C.Kind != ETripCard::Merge && Meta.Sets.IsNew(Trip, Meta, C.Name);
-	float Y = Foot + 34.f;
+	// Side by side in one row, so they stay clear of the weapons below the last card.
+	struct FTab { const FTripSet* Set; FString Text; bool bWakes; float Wide; };
+	TArray<FTab, TInlineAllocator<4>> Tabs;
+	const float Gap = 8.f, Pad = 54.f, Px = 25.f;
+	float All = -Gap;
 	for (const int32 i : FTripSets::Of(C.Name))
 	{
 		const FTripSet& S = FTripSets::All()[i];
 		const int32 Has = Meta.Sets.Has(i), Then = FMath::Min(Has + bNew, FTripSets::Needs[2]), Tier = FTripSets::TierOf(Then);
 		const bool bWakes = Tier > FTripSets::TierOf(Has);
 		const int32 Of = Tier >= 3 ? FTripSets::Needs[2] : Tier && !bWakes ? FTripSets::Needs[Tier] : FTripSets::Needs[FMath::Max(Tier - bWakes, 0)];
-		const FString Text = FString::Printf(TEXT("%s %d/%d"), *S.Title, Then, Of);
-		const float Px = Fit(Text, EFont::ExtraBold, 27, CardW - 110.f), Wide = Measure(Text, Font(EFont::ExtraBold, Px)).X + 66.f;
-		const FVector2f At((CardW - Wide) * .5f, Y);
-		P.Outlined(At, { Wide, 44 }, bWakes ? S.Color : Navy, 12, 4, bWakes ? Cream : Ink);
-		P.Circle(At + FVector2f(24, 22), 10.f, S.Color, 2.5f, Cream);
-		P.Text(Text, At + FVector2f(46, 22 - Px * .62f), EFont::ExtraBold, Px, Cream);
-		Y += 50.f;
+		FTab T{ &S, FString::Printf(TEXT("%s %d/%d"), *S.Title, Then, Of), bWakes, 0.f };
+		T.Wide = Measure(T.Text, Font(EFont::ExtraBold, Px)).X + Pad;
+		All += T.Wide + Gap;
+		Tabs.Add(MoveTemp(T));
 	}
+	if (Tabs.IsEmpty()) return;
+	const float K = FMath::Min(1.f, (CardW + 24.f) / All);
+	const FPainter Q = P.Group({ (CardW - All * K) * .5f, Foot + 26.f }, FVector2f(All, 40.f) * K, 1.f, 0.f, { 0.f, 0.f }).Group({ 0, 0 }, { All, 40.f }, K, 0.f, { 0.f, 0.f });
+	float X = 0.f;
+	for (const FTab& T : Tabs)
+	{
+		Q.Outlined({ X, 0 }, { T.Wide, 40 }, T.bWakes ? T.Set->Color : Navy, 12, 4, T.bWakes ? Cream : Ink);
+		Q.Circle({ X + 22.f, 20 }, 9.f, T.Set->Color, 2.5f, Cream);
+		Q.Text(T.Text, { X + 39.f, 20.f - Px * .62f }, EFont::ExtraBold, Px, Cream);
+		X += T.Wide + Gap;
+	}
+	P.Layer = Q.Layer;
 }
 
 /** Bottom left, as in a round: the same two, and the one for putting a card aside. An opened chest only has the way on. */

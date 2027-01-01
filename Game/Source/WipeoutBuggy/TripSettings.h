@@ -67,6 +67,12 @@ namespace TripSettings
 	/** How often a card comes from the set the car has the most of. */
 	inline float SetShare = .35f;
 	/** So many metres around the car the player's own effects stay calm, and how much of them is left right beside it. 0 m: as in a round. */
+	/** How much of what sand and mud take from the car is left. A round has roads to drive on, and here the whole land is the road. */
+	inline float SoftGround = .3f;
+	/** The light on the ground under the car. */
+	inline float CarLight = 1.f;
+	/** How far the surfers turn their noise down when many are around the car. */
+	inline float CrowdEase = 1.f;
 	inline float CalmNear = 6.f, CalmLeft = .4f;
 	/** The share of the shots a boss gets that could go at anybody. */
 	inline float BossFirst = .5f;

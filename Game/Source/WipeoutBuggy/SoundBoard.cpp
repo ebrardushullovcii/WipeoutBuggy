@@ -263,6 +263,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		S.bMusic = Name.StartsWith(TEXT("music")) || Name == TEXT("race_final_loop");
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
+		S.bCrowd = Name.StartsWith(TEXT("surfer_")) || Name.StartsWith(TEXT("small_"));
 		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.IsEmpty()) continue;
@@ -458,7 +459,9 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		return;
 	}
 	const double Now = FSoundFile::Clock();
-	if (Now - S->Started < S->Gap) return;
+	const float Ease = S->bCrowd ? CrowdEase : 0.f;
+	if (Now - S->Started < S->Gap * (1.f + 2.5f * Ease)) return;
+	Volume *= 1.f - .45f * Ease;
 	if (Name == "surfer_bonk" || Name == "tough_hit")
 	{
 		// In a thick crowd they become one long rattle. A skipped one still counts, or the next would come a moment later instead.

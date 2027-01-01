@@ -185,6 +185,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 
 void ARoadTrip::Close()
 {
+	USoundBoard::CrowdEase = 0.f;
 	if (!Land || bSaved) return;
 	// Nobody has driven the trip behind the garage.
 	if (!bBegan || (!bGivesUp && FTripSave::Keep(*this))) { bSaved = true; return; }
@@ -257,6 +258,7 @@ void ARoadTrip::Tick(float Dt)
 	Shows.Draw(*this, Dt);
 	Jobs.Draw(*this);
 	MomentDraw();
+	CarLightDraw(Safe);
 	Effects->Draw();
 	Sounds->Follow(Safe);
 	FaceBoss(Safe);

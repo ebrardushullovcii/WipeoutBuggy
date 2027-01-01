@@ -89,7 +89,7 @@ struct FTripBoss
 	/** Seconds he is still open for a hit with the car, how often that happened, and how much of his health it cost. */
 	bool bTired = false;
 	/** He opens where he lands, because the car had already passed him. */
-	bool bOpensNext = false;
+	bool bOpensNext = false, bAgain = false;
 	float Open = 0.f, ByRam = 0.f;
 	int32 Rams = 0;
 	/** What the weapons have done to him, in how many seconds, and when his health is fitted to it again. Born is what he came with. */
