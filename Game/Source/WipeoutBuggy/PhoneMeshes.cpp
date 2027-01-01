@@ -291,7 +291,9 @@ namespace PhoneMeshes
 			TEXT("StandToday"), TEXT("SoapSurfer"), TEXT("RideRing"), TEXT("LiftFridge"),
 			TEXT("DamLeak"), TEXT("DamBurst"), TEXT("PlugholeToys"), TEXT("PipeTub"),
 			TEXT("Sweeper"), TEXT("Ice_Cube_"), TEXT("Ski_Pupil_"), TEXT("Combine"), TEXT("Kelvin_Job"),
-			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label")
+			TEXT("_paint"), TEXT("paint_"), TEXT("Letter"), TEXT("Gate"), TEXT("Clock"), TEXT("Dial"), TEXT("Label"),
+			TEXT("Ochre_road"), TEXT("Keepers_trail"), TEXT("Ski_tracks"), TEXT("Cobbles"), TEXT("Puddles"),
+			TEXT("Line_"), TEXT("Arrow_")
 		});
 	}
 
@@ -356,12 +358,15 @@ namespace PhoneMeshes
 		if (Known < SolidFrom || Mesh->GetNumSourceModels() != 1) return false;
 		// Never thin non-ground solid meshes that carry measured raised letters/numbers/faces.
 		if (Known < GroundFrom && bHasDetail) return false;
-		// Grounds that carry flat paint layers 3.5-6 cm above their triangles (Ship Deck_paint, Airport Runway/Taxiway paint, Dam road paint)
-		// keep 50% instead of 20% so thinned triangles never bow up through the paint.
+		// Grounds that carry ground-hugging roads, trails, tracks, or paint overlays only 1.2-6 cm above their triangles
+		// (Coast Switchback_ochre_road 1.2 cm / Keepers_trail 1.9 cm, Ship Deck_paint 3.5 cm, Dam road paint 5 cm,
+		// Airport Runway/Taxiway paint 6 cm, Ski_tracks) keep 50% instead of 20% so thinned triangles never poke through.
 		const FString MeshName = Mesh->GetName();
-		const bool bPaintedGround = MeshName.Equals(TEXT("Ship_ground"), ESearchCase::IgnoreCase)
+		const bool bPaintedGround = MeshName.Equals(TEXT("Sunbreak_ground"), ESearchCase::IgnoreCase)
+			|| MeshName.Equals(TEXT("Ship_ground"), ESearchCase::IgnoreCase)
 			|| MeshName.Equals(TEXT("Airport_ground"), ESearchCase::IgnoreCase)
-			|| MeshName.Equals(TEXT("Dam_ground"), ESearchCase::IgnoreCase);
+			|| MeshName.Equals(TEXT("Dam_ground"), ESearchCase::IgnoreCase)
+			|| MeshName.Equals(TEXT("Ski_valley_ground"), ESearchCase::IgnoreCase);
 		const float Part = (Known >= GroundFrom && !bPaintedGround) ? GroundShare : SolidShare;
 		Mesh->SetNumSourceModels(2);
 		FStaticMeshSourceModel& Light = Mesh->GetSourceModel(1);
@@ -425,7 +430,7 @@ namespace PhoneMeshes
 			// instead of clamping up to 7-8 cm and poking through 3.1 cm painted track stripes!
 			const bool bFar = IsFarOnly(Pkg, Name);
 			const float TargetCm = bFar ? FarErrorCm : CloseErrorCm;
-			const float TargetRelErr = FMath::Clamp(TargetCm / FMath::Max(0.01f * M.ScaleS, 1.f), 0.001f, bFar ? 2.5f : 1.0f);
+			const float TargetRelErr = FMath::Clamp(TargetCm / FMath::Max(0.01f * M.ScaleS, 1.f), 0.0005f, bFar ? 2.5f : 1.0f);
 
 			// Never loosen an asset that already uses a tighter RelativeError.
 			if (Now.FallbackTarget == ENaniteFallbackTarget::RelativeError && Now.FallbackRelativeError <= TargetRelErr)
