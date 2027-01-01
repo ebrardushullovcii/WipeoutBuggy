@@ -80,8 +80,8 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Sourc
 | Place it, or choose one that stands | Click. Anywhere on the tower counts, and another click takes the one behind it | Left stick or D-pad, then A |
 | Upgrade left, right, with a tower chosen | Q, E, as in the rounds | LB, RB |
 | Undo, until the wave begins | Z | LT |
-| Goal: a later step the tower buys by itself | Click the step on its card | not yet |
-| Look closer, and back | Mouse wheel | not yet |
+| Goal: a later step the tower buys by itself | Click the step on its card | X with a tower chosen, each press one step further, after 6 none |
+| Look closer, and back | Mouse wheel | Only from the car: take the wheel |
 | Send the driver, or to a crate | Right click, or click with him chosen. Click a crate | X |
 | Take the wheel, and back | Drive, or your key for build mode | Y with no tower chosen |
 | Next ability that is ready | G, or its button on the island | Right stick up |

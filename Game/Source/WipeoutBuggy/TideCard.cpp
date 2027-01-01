@@ -384,6 +384,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 				P.Outlined(Dot,{38,33},bHad ? Teal : bShut ? Ink : bPlanned ? Hex(0x956012) : NavyLight,7,M.On(Tile(Path,N)) ? 4.f : 2.f,M.On(Tile(Path,N)) || N == Step ? Mustard : Ink);
 				P.Text(FString::FromInt(N),Dot+FVector2f(19,4),EFont::Black,20,bShut ? Hex(0x5B7288) : Cream,EAlign::Center);
 				if (bPlanned && N == T.Goal[Path]) P.Star(Dot+FVector2f(35,2),11,Mustard);
+				if (P.bPad && N == Tide::Steps && T.Next(Path).Price && Path == (T.Goal[1] > T.Goal[0] ? 1 : T.Goal[0] ? 0 : T.Lead())) P.Key(FGameSettings::Get().Hint(EAct::Goal),Dot+FVector2f(18,-30),.7f);
 				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Tell(TEXT("Only one side can go past two")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
 			}
 		}
@@ -414,7 +415,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			// Who it merges with, as faces. A list of names would be too small to read.
 			const float Each = FMath::Min(46.f,190.f/With.Num());
 			for (int I = 0; I < With.Num(); ++I) P.Standing(Art(With[I]),Pos+FVector2f(200+I*Each,5),{Each-4,43});
-			Fitted(P,FString::Printf(TEXT("%d steps each"),Tide::MergeNeeds),Pos+FVector2f(517,15),517-206-With.Num()*Each,EFont::ExtraBold,21,Cream,EAlign::Right);
+			Fitted(P,FString::Printf(TEXT("%d steps each"),Tide::MergeNeeds),Pos+FVector2f(509,15),509-206-With.Num()*Each,EFont::ExtraBold,21,Cream,EAlign::Right);
 		}
 		M.Add("Fuse",Pos,Box,[this] { Merge(); },true);
 		Down += 62;

@@ -310,6 +310,18 @@ void FTideBoard::LetGo(SMenuScreens& M)
 	if (Cursor.X > 35 && Cursor.X < 1445 && Cursor.Y > 113 && Cursor.Y < 961) Place(M);
 }
 
+void FTideBoard::SaveUp(SMenuScreens& M)
+{
+	if (!Game.Valid(Selected) || Game.Towers[Selected].Star >= 0) return;
+	Tide::Structure& T = Game.Towers[Selected];
+	int Path = T.Goal[1] > T.Goal[0] ? 1 : T.Goal[0] ? 0 : T.Lead();
+	if (!T.Next(Path).Price) Path = 1 - Path;
+	const int Step = FMath::Max(T.Goal[Path],T.Next(Path).Tier) + 1;
+	if (!T.Next(Path).Price || !Game.Plan(Selected,Path,Step)) return;
+	if (T.Goal[Path]) Tell(FString::Printf(TEXT("Saves up for step %d"),T.Goal[Path])); else Tell(TEXT("Saves up for nothing now"));
+	M.Sound(TEXT("ui_click"),3); Keep();
+}
+
 void FTideBoard::Aim()
 {
 	if (Game.Valid(Selected)) Game.Towers[Selected].Prefer = Tide::Aim((int(Game.Towers[Selected].Prefer)+1)%4);
@@ -716,7 +728,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 			if (Game.Allows(I) && Open(I) && !Game.Crowded() && Game.Afford(Game.Cost(I))) { Tool = I; Page = I/8; bMerge = false; Selected = -1; bStick = true; break; }
 		}
 	}
-	else if (Key == EKeys::Gamepad_FaceButton_Left) Buy(M,0);
+	else if (Key == EKeys::Gamepad_FaceButton_Left) SaveUp(M);
 	else if (Key == EKeys::G || Key == EKeys::Gamepad_RightStick_Up) Unleash(M);
 	else if (Key == EKeys::H) { Page = 2; Selected = Tool = -1; }
 	else if (Key == EKeys::T || Key == EKeys::Gamepad_RightStick_Down) Aim();
