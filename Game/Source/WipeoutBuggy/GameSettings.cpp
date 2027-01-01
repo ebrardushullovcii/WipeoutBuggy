@@ -120,6 +120,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		FSettingPage Touch{ TEXT("Touch"), {
 			{ "tsize", TEXT("Size of the buttons"), TEXT("How big the round buttons are while driving."), 70, 130, 5, 100, TEXT("%") },
 			{ "tsee", TEXT("How solid they are"), TEXT("Less lets you see more of the road through them."), 30, 100, 5, 100, TEXT("%") },
+			{ "tstick", TEXT("Steering stick"), TEXT("In one place, or wherever your thumb lands."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Stays in one place") }, { 1, TEXT("Appears under your thumb") } } },
 			{ "tsteer", TEXT("Steering strength"), TEXT("More: a short way with the thumb already steers all the way."), 60, 160, 10, 100, TEXT("%") },
 			{ "tleft", TEXT("Left-handed"), TEXT("Steer with the right thumb. The buttons are on the left then."), 0, 1, 1, 0, TEXT(""), OnOff },
 			{ "tbuzz", TEXT("Vibration"), TEXT("A short tap in the hand for buttons, landings, hits and chests."), 0, 1, 1, 1, TEXT(""), OnOff } } };

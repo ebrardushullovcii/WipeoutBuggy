@@ -138,7 +138,7 @@ During a race, choose **F1 → Race → Start from** and press Enter to try a se
 
 ## With fingers
 
-On an iPhone, or on the PC with `-faketouches` and the mouse as one finger: a stick appears under the left thumb. The car gives gas by itself, and pulling the stick down brakes and reverses. In the air the stick flips the car. The big buttons on the right boost, drift, do the car's trick and throw (a tap aims by itself, holding and dragging aims, and back to the middle cancels), and a drag anywhere else on the right turns the view. While building, one finger moves the map, two zoom, and a tap picks a tower, a place or an upgrade. A new tower can be tapped to a place or dragged there, and only the tick builds it. A connected gamepad hides the buttons. Three fingers held for a second open F1, where the page **Fingers** has the sizes and the feel.
+On an iPhone, or on the PC with `-faketouches` and the mouse as one finger: a stick lies at the bottom left, where the thumb rests, and never moves. Settings, page **Touch**, can let it appear under the thumb instead, and moves it like the buttons. The car gives gas by itself, and pulling the stick down brakes and reverses. In the air the stick flips the car. The big buttons on the right boost, drift, do the car's trick and throw (a tap aims by itself, holding and dragging aims, and back to the middle cancels), and a drag anywhere else on the right turns the view. While building, one finger moves the map, two zoom, and a tap picks a tower, a place or an upgrade. A new tower can be tapped to a place or dragged there, and only the tick builds it. A connected gamepad hides the buttons. Three fingers held for a second open F1, where the page **Fingers** has the sizes and the feel.
 
 ## The F1 menu
 
