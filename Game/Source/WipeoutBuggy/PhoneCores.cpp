@@ -198,14 +198,7 @@ namespace PhoneCoresLocal
 			if (const SMenuScreens* Menu = Ctrl->Menu(); Menu && Menu->IsSettling()) return true;
 			if (const ARoundGame* Round = Ctrl->GetRound(); Round && Round->bSettling) return true;
 		}
-		else
-		{
-			for (TActorIterator<ARoundGame> It(World); It; ++It)
-			{
-				if (It->bSettling) return true;
-				break;
-			}
-		}
+		else if (const TActorIterator<ARoundGame> It(World); It && It->bSettling) return true;
 		return false;
 	}
 
