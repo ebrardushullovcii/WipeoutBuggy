@@ -51,8 +51,20 @@ namespace Tide
 		{ "Spring tide", "tsunami", "The Backwash is ready after 20 surfers instead of 30." },
 		{ "Air mail", "chest", "Two crates in every wave instead of one." },
 		{ "Giant slayer", "crown", "Every tower hits bosses and big ones 25% harder." },
-		{ "Super glue", "rope", "Merging costs half as much." },
-		{ "Summer sale", "magnet", "Every upgrade costs 10% less." }
+		{ "Super glue", "magnetic-personality", "Merging costs half as much." },
+		{ "Summer sale", "magnet", "Every upgrade costs 10% less." },
+		{ "Domino day", "chain-reaction", "Whoever is washed out knocks over those beside them." },
+		{ "Lone wolf", "last-stand", "Towers that stand alone hit 35% harder." },
+		{ "Good neighbours", "more-at-once", "Towers hit 5% harder for each tower next door, up to 20%." },
+		{ "Starter kit", "garage-bolt", "New towers come with the first step of both paths." },
+		{ "Piggy bank", "golden-duck", "After every wave you get 6% more of the XP you saved, up to 80." },
+		{ "Deep breath", "life-ring-8", "Every wave that loses no life brings one back." },
+		{ "Last straw", "hot-potato", "Surfers with less than an eighth of their health give up at the next hit." },
+		{ "Thin ice", "ice-crack", "Slowed surfers take 20% more damage." },
+		{ "Pit crew", "repair", "Towers near your car work 30% faster." },
+		{ "Applause", "loud-speakers", "Every ability makes all towers twice as fast for 4 seconds." },
+		{ "Second helping", "personal-wave", "The Backwash comes back a second time." },
+		{ "Wanted poster", "cowboy-hat", "Every boss pays 120 XP more." }
 	};
 	bool Match::Deal(bool bGift)
 	{
@@ -62,7 +74,7 @@ namespace Tide
 		{
 			D = D*1664525u + 1013904223u;
 			const int I = int((D >> 10) % unsigned(Prizes));
-			bool bBad = (Taken >> I & 1) != 0 || (Prize(I) == Prize::Tips && Pay() <= 0) || (Prize(I) == Prize::Lives && Rule().Lives);
+			bool bBad = (Taken >> I & 1) != 0 || ((Prize(I) == Prize::Tips || Prize(I) == Prize::Piggy || Prize(I) == Prize::Wanted) && Pay() <= 0) || ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives);
 			for (int J = 0; J < N; ++J) bBad |= Three[J] == I;
 			if (!bBad) Three[N++] = I;
 		}
@@ -88,9 +100,9 @@ namespace Tide
 	{
 		// Islands and rules each go through their own order, so that neither comes twice in a row.
 		const int D = ((Day % 1000000) + 1000000) % 1000000;
-		constexpr int Order[Maps] = { 2, 7, 0, 5, 10, 3, 8, 1, 6, 11, 4, 9 };
+		constexpr int Order[Throne] = { 2, 7, 0, 5, 10, 3, 8, 1, 6, 11, 4, 9 };
 		const int Rules = Twisted-1;
-		return { Order[D % Maps], D%7 == 6 ? 2 : D%7 < 2 ? 0 : 1, 1 + (D*5 + D/Maps) % Rules, unsigned(D)*2654435761u + 1 };
+		return { Order[D % Throne], D%7 == 6 ? 2 : D%7 < 2 ? 0 : 1, 1 + (D*5 + D/Throne) % Rules, unsigned(D)*2654435761u + 1 };
 	}
 	int Match::Blind() const
 	{

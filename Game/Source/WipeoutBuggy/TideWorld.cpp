@@ -15,6 +15,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SignKit.h"
+#include "TideArt.h"
 #include "TideBoard.h"
 #include "TunePanel.h"
 #include "UObject/ConstructorHelpers.h"
@@ -131,6 +132,27 @@ struct FTideSight : FTideEye
 			const FVector2f At = Spot(U.Pos, U.Is(Tide::Large) ? 900 : 620);
 			const float Wide = U.Is(Tide::Large) ? 40 : 28;
 			P.Bar(At - FVector2f(Wide * .5f, 3), { Wide, 6 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
+		}
+		// Where a boss is about to hit, over everything: the circle inside grows until it does.
+		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Plan && U.MarkWide > 0 && U.Health > 0)
+		{
+			const float Share = 1 - FMath::Clamp(U.Wind / FMath::Max(U.WindFull, .1f), 0.f, 1.f);
+			const auto Round = [&](float R) { TArray<FVector2f> Line; for (int I = 0; I <= 48; ++I) { const float A = I * PI / 24; Line.Add(Spot({ U.Mark.X + FMath::Cos(A) * R, U.Mark.Y + FMath::Sin(A) * R }, 40)); } return Line; };
+			const TArray<FVector2f> Edge = Round(U.MarkWide);
+			P.Shape(Edge, Red.CopyWithNewOpacity(.16f));
+			P.Shape(Round(U.MarkWide * Share), Red.CopyWithNewOpacity(.3f));
+			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 10); P.Line(Edge, Red, 6);
+		}
+		// A boss may walk behind tall towers. Their face stays on top of everything, and jumps while a move is coming.
+		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Under <= 0 && U.Health > 0)
+		{
+			const float Jump = U.Plan ? FMath::Abs(FMath::Sin(U.Age * 9)) : 0.f, R = 27 + 7 * Jump;
+			const FVector2f Mid = Spot(U.Pos, 2100) - FVector2f(0, 22 + 10 * Jump);
+			const FLinearColor Rim = U.Plan ? Red : U.Soft > 0 ? Mustard : Cream;
+			P.Shape({ Mid + FVector2f(-13, R - 4), Mid + FVector2f(13, R - 4), Mid + FVector2f(0, R + 17) }, Rim);
+			P.Circle(Mid, R + 2, Navy, 5, Rim);
+			P.Image(TideArt::RiderArt(U.Type), Mid - FVector2f(R, R) * .88f, FVector2f(R, R) * 1.76f);
+			if (U.Plan) P.Text(TEXT("!"), Mid + FVector2f(R + 9, -R - 16), EFont::Black, 48, Red, EAlign::Center, 6);
 		}
 		for (const auto& X : G.Effects)
 		{
@@ -462,6 +484,7 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How bright the shade is"), TEXT("%"), "TideSkyPart", 5, 0, 200, 0, [] { return ATideWorld::SkyPart * 100.; }, [](double V) { ATideWorld::SkyPart = float(V * .01); }).Starts(70);
 	P.Switch(TEXT("Rings show how far a tower reaches"), "TideRings", [] { return ATideWorld::bRings; }, [](bool b) { ATideWorld::bRings = b; }).Starts(1);
 	P.Number(TEXT("Health bars at once, the toughest first"), TEXT(""), "TideBars", 1, 0, 100, 0, [] { return double(ATideWorld::MostBars); }, [](double V) { ATideWorld::MostBars = int32(V); }).Starts(8);
+	P.Switch(TEXT("Faces over the bosses"), "TideFaces", [] { return ATideWorld::bFaces; }, [](bool b) { ATideWorld::bFaces = b; }).Starts(1);
 	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(29);
 	P.Number(TEXT("At the wheel: metres above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(18);
 	P.Number(TEXT("At the wheel: how wide you see"), TEXT("°"), "TideWheelFov", 2, 50, 110, 0, [] { return double(ATideWorld::WheelFov); }, [](double V) { ATideWorld::WheelFov = float(V); }).Starts(74);

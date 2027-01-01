@@ -304,12 +304,22 @@ namespace
 			G.Three[0] = P; G.Three[1] = (P+1)%Prizes; G.Three[2] = (P+2)%Prizes;
 			Want(G.Take(0) && G.Won(Prize(P)) && !G.Choosing(), std::string(Rewards[P].Name) + " can be taken");
 			const Prize Quiet = Prize(P);
-			if (Quiet != Prize::Bumper && Quiet != Prize::Frost && Quiet != Prize::Crates && Quiet != Prize::Bosses) Want(Sum() != Was, std::string(Rewards[P].Name) + " changes something");
+			if (P < 12 && Quiet != Prize::Bumper && Quiet != Prize::Frost && Quiet != Prize::Crates && Quiet != Prize::Bosses) Want(Sum() != Was, std::string(Rewards[P].Name) + " changes something");
 		}
 		{
 			Match A, B; A.Begin(3,1,0,99); B.Begin(3,1,0,99); A.Skip(6); B.Skip(6);
 			Want(A.Deal() && B.Deal() && std::equal(A.Three,A.Three+3,B.Three), "the same game offers the same prizes");
 			A.Take(1); Want(!A.Deal(), "one prize for five waves");
+		}
+		// What the prizes that change the game do.
+		{
+			const auto With = [](Prize P) { Match G; G.Begin(0,1); G.Coins = 10000; G.Taken = 1u << int(P); return G; };
+			Match L = With(Prize::Lonely); const int One = L.Build(Cannon,{ 500,360 }); const float Alone = L.Towers[size_t(One)].Strong; L.Build(Cannon,{ 618,350 });
+			Want(Alone > 1.3f && L.Towers[size_t(One)].Strong < 1.1f, "a lone wolf stands alone");
+			Match N = With(Prize::Neighbours); N.Build(Cannon,{ 500,360 }); N.Build(Cannon,{ 618,350 }); Want(N.Towers[0].Strong > 1.04f && N.Towers[0].Strong < 1.06f, "a neighbour helps");
+			Match S = With(Prize::Starter); S.Build(Cannon,{ 500,360 }); Want(S.Towers[0].A == 1 && S.Towers[0].B == 1, "the starter kit is in the box");
+			Match B = With(Prize::Breath); B.Life = 5; B.Only(Surfer,1); B.Pack.clear(); B.Advance(2); for (auto& U : B.Pack) U.Health = 0; B.Advance(1); Want(B.Life == 6, "a clean wave brings a life back");
+			Match E = With(Prize::Echo); E.Charge = 30; E.Only(Surfer,20); E.Advance(6); E.Ring(); int Waves = 0; float Was = E.Surge; for (int I = 0; I < 200; ++I) { E.Advance(.05); Waves += E.Surge > Was; Was = E.Surge; } Want(Waves == 1, "the Backwash comes twice");
 		}
 		// Crates fall where the driver can get to, wait for the car and give what is in them.
 		for (int I = 0; I < Maps; ++I)

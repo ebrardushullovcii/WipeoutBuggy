@@ -593,8 +593,8 @@ void ATideLand::Light(bool bSky)
 	if (Hour > 0.f)
 	{
 		// Every island gets the same end of its day: two thirds of the way to gold, and then on to a violet dusk. The sun is low then, so flat ground gets most of its light from the sky.
-		const FMood Gold{ 15.f, { 1, .45f, .14f }, 1.7f, { 1, .62f, .42f }, { .5f, .25f, .13f }, { 1, .55f, .26f }, { .72f, .48f, .55f }, { .14f, .19f, .5f }, .42f, .5f, .0036f, { .96f, .54f, .34f }, .25f, 8300, .06f, 1.08f, 0, 0 };
-		const FMood Dusk{ 11.f, { 1, .28f, .12f }, 1.35f, { .72f, .5f, .95f }, { .3f, .14f, .25f }, { 1, .36f, .24f }, { .5f, .24f, .5f }, { .05f, .06f, .3f }, .4f, .5f, .0042f, { .75f, .32f, .42f }, .1f, 7300, .1f, 1.1f, 0, 0 };
+		const FMood Gold{ 15.f, { 1, .6f, .3f }, 1.7f, { 1, .76f, .64f }, { .5f, .25f, .13f }, { 1, .55f, .26f }, { .72f, .48f, .55f }, { .14f, .19f, .5f }, .42f, .5f, .0036f, { .96f, .54f, .34f }, .25f, 8300, .06f, 1.08f, 0, 0 };
+		const FMood Dusk{ 11.f, { 1, .44f, .28f }, 1.35f, { .72f, .5f, .95f }, { .3f, .14f, .25f }, { 1, .36f, .24f }, { .5f, .24f, .5f }, { .05f, .06f, .3f }, .4f, .5f, .0042f, { .75f, .32f, .42f }, .1f, 7300, .1f, 1.1f, 0, 0 };
 		constexpr float Turns = .66f;
 		const float Golden = FMath::Min(Hour / Turns, 1.f), Dark = FMath::Max((Hour - Turns) / (1.f - Turns), 0.f);
 		float Part = 0.f;
@@ -640,8 +640,8 @@ void ATideLand::Light(bool bSky)
 		// The evening also tints what the lights can't: bright places turn to gold, and the shade to violet.
 		const double Late = FMath::Clamp(Hour / .66f, 0.f, 1.f), Dark = FMath::Max((Hour - .66f) / .34f, 0.f);
 		P.bOverride_ColorGainHighlights = P.bOverride_ColorGainShadows = P.bOverride_ColorGainMidtones = true;
-		P.ColorGainHighlights = FVector4(1 + .06 * Late, 1 - .05 * Late - .04 * Dark, 1 - .22 * Late - .02 * Dark, 1);
-		P.ColorGainMidtones = FVector4(1 + .07 * Late, 1 - .03 * Late - .09 * Dark, 1 - .1 * Late + .1 * Dark, 1 - .1 * Dark);
+		P.ColorGainHighlights = FVector4(1 + .04 * Late, 1 - .03 * Late - .04 * Dark, 1 - .13 * Late - .02 * Dark, 1);
+		P.ColorGainMidtones = FVector4(1 + .03 * Late, 1 - .02 * Late - .06 * Dark, 1 - .05 * Late + .08 * Dark, 1 - .08 * Dark);
 		P.ColorGainShadows = FVector4(1, 1 - .1 * Late - .1 * Dark, 1 + .12 * Late + .18 * Dark, 1 - .12 * Dark);
 	}
 }

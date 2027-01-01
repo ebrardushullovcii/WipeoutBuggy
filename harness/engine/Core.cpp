@@ -185,3 +185,4 @@ FCsvParser::FCsvParser(FString S)
 	bool bNew = true; for (const FCell& K : C) { if (bNew) Rows.AddDefaulted(); bNew = K.bRowEnd; Rows.Last().Add(Text.data() + K.At); }
 }
 FString FLinearColor::ToString() const { return FString::Printf(TEXT("(R=%f,G=%f,B=%f,A=%f)"), R, G, B, A); }
+FName::FName(const ANSICHAR* S, int32 Number) : FName(*FString(S), Number) {}
