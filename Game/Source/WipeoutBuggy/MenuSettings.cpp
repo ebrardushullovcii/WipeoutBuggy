@@ -416,7 +416,7 @@ void SMenuScreens::PhoneSettings(FPainter& P)
 	if (Tabs == 2 && ResetY + Step < H + 40.f)
 	{
 		static double AgainAt = -100.;
-		Button(P, "HintsAgain", EPlate::Navy, { 14, ResetY + Step }, { W - 28, Step - 16 }, Now - AgainAt < 4. ? TEXT("They come back in the next round") : TEXT("Show the hints again"), 34, [this] { STouchControls::TellAgain(); AgainAt = Now; Sound(TEXT("ui_click"), 3); }, nullptr, true);
+		Button(P, "HintsAgain", EPlate::Navy, { 14, ResetY + Step }, { W - 28, Step - 16 }, Now - AgainAt < 4. ? TEXT("They're coming back!") : TEXT("Show the hints again"), 34, [this] { STouchControls::TellAgain(); AgainAt = Now; Sound(TEXT("ui_click"), 3); }, nullptr, true);
 	}
 	if (const float Most = FMath::Max((Rows.Num() + (Tabs == 2 ? 2 : 1)) * Step - (H - Top), 0.f); RowScroll < Most - 20.f) PhoneMore(P, "MoreDown", { W * .5f - 110, H - 82 }, { 220, 74 }, 1, RowScroll, Step * 4.f);
 	// The strip with the pages lies over the rows, also for the finger.

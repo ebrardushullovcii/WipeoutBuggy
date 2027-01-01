@@ -520,19 +520,22 @@ int32 STouchControls::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	const FPainter P(Out, Geo, Layer, false);
 	const float Px = Geo.Scale; // lines are as many real pixels wide as you say
 	if (bArranges) { PaintArrange(P, Px); return P.Layer + 1; }
-	// The moment for a flying start: boost pressed this shortly before GO.
+	// The moment for a flying start: boost pressed this shortly before GO. Nobody is that quick, so a ring closes in on the button and arrives with it.
 	const ARaceController* Racer = InRace();
 	const ARaceDirector* Race = Racer ? Racer->GetRace() : nullptr;
-	const bool bGo = Race && Race->GetPhase() == ERacePhase::Count && Race->GetClock() > -FRaceData::Get().Rule("StartWindow") && !ARaceFlight::OverGrid(Owner->GetWorld());
+	const float Opens = Race && Race->GetPhase() == ERacePhase::Count && !ARaceFlight::OverGrid(Owner->GetWorld()) ? -FRaceData::Get().Rule("StartWindow") - Race->GetClock() : 9.f;
 	for (const FButton& B : Buttons())
 	{
-		if (bGo && B.Act == EAct::Boost)
-		{
-			P.Circle(B.At, B.R + 24.f, Mustard, 6.f, Ink);
-			P.Text(TEXT("NOW!"), B.At - FVector2f(0.f, B.R + 104.f), EFont::Sign, 58, Mustard, EAlign::Center, 7.f);
-		}
+		if (Opens <= 0.f && B.Act == EAct::Boost) P.Circle(B.At, B.R + 24.f, Mustard, 6.f, Ink);
 		PaintButton(P, B, IsDown(B.Act), Px);
 	}
+	if (Opens < 1.2f)
+		for (const FButton& B : Buttons())
+		{
+			if (B.Act != EAct::Boost) continue;
+			if (Opens > 0.f) P.Circle(B.At, B.R + 6.f + 190.f * Opens, Mustard.CopyWithNewOpacity(0.f), 12.f, Mustard.CopyWithNewOpacity(1.f - .6f * Opens));
+			else P.Text(TEXT("NOW!"), B.At - FVector2f(0.f, B.R + 104.f), EFont::Sign, 58, Mustard, EAlign::Center, 7.f);
+		}
 	// Down is the brake.
 	const auto Arrow = [](const FPainter& On, FVector2f C, float Big, const FLinearColor& Color) { On.Shape({ C + FVector2f(-22.f, -14.f) * Big, C + FVector2f(22.f, -14.f) * Big, C + FVector2f(0.f, 14.f) * Big }, Color); };
 	const FVector2f Low(0.f, Reach() - 14.f);
@@ -653,10 +656,10 @@ void STouchControls::PaintArrange(const FPainter& P, float Px) const
 
 const TCHAR* const STouchControls::HintNames[Hints] = { TEXT("TouchSteer"), TEXT("TouchBrake"), TEXT("TouchBoost"), TEXT("TouchDrift"), TEXT("TouchLook"), TEXT("TouchAim"), TEXT("TouchFlip") };
 
-void STouchControls::TellAgain()
+void STouchControls::TellAgain(bool bAgain)
 {
-	for (const TCHAR* Name : HintNames) FGameSettings::Get().Tell(Name, false);
-	for (const TCHAR* Name : { TEXT("TouchWords"), TEXT("TouchWordsRace") }) FGameSettings::Get().Tell(Name, false);
+	for (const TCHAR* Name : HintNames) FGameSettings::Get().Tell(Name, !bAgain);
+	for (const TCHAR* Name : { TEXT("TouchWords"), TEXT("TouchWordsRace") }) FGameSettings::Get().Tell(Name, !bAgain);
 	++TellNo;
 }
 
@@ -727,9 +730,9 @@ void STouchControls::PaintHint(const FPainter& P, float Px) const
 	FVector2f Home = Stays() ? StickHome() : FVector2f(bLeft ? W - 470.f : 470.f, H - 330.f);
 	bool bHeld = false; // with a thumb on the stick it is shown right there, in its own ring
 	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) { Home = F.Value.From; bHeld = true; }
-	const FVector2f Free(bLeft ? W * .42f : W * .58f, H * .55f);
+	const FVector2f Free(bLeft ? W * .36f : W * .64f, H * .55f);
 	const FVector2f At = Hint == Steer ? Home + FVector2f(110.f * Swing, 0.f) : Hint == Brake ? Home + FVector2f(0.f, 120.f * Half) : Hint == Flip ? Home + FVector2f(0.f, 110.f * Swing)
-		: Hint == Boost ? BoostAt : Hint == Drift ? FMath::Lerp(BoostAt, DriftAt, Half) : Hint == Look ? Free + FVector2f(150.f * Swing, 0.f) : ItemAt + FVector2f(bLeft ? 150.f : -150.f, -110.f) * Half;
+		: Hint == Boost ? BoostAt : Hint == Drift ? FMath::Lerp(BoostAt, DriftAt, Half) : Hint == Look ? Free + FVector2f(110.f * Swing, 0.f) : ItemAt + FVector2f(bLeft ? 150.f : -150.f, -110.f) * Half;
 	const FPainter Q = P.Faded(FMath::Clamp((HintFor - .3f) * 4.f, 0.f, 1.f));
 	if (bStick && !bHeld && !Stays()) Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f));
 	// A thumb from below: a round tip with its nail.

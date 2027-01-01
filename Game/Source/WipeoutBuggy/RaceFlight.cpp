@@ -277,7 +277,8 @@ bool ARaceFlight::Paint(const Sign::FPainter& P, const UWorld* World, float W, f
 		C.Text(F->Race->Course().Title, { 0, 0 }, EFont::Sign, 92, Mustard, EAlign::Left, 9, 6);
 		const FKeyName Skip = FGameSettings::Get().Hint(EAct::Accept);
 		const float X = 70.f + P.Key(Skip, { 70, H - 106 }) + 16.f;
-		P.Text(Fingers::Used() ? TEXT("Tap to skip") : TEXT("Straight to the start"), { X, H - 104 }, EFont::Bold, 32, Cream, EAlign::Left, 4);
+		const bool bTap = Fingers::Used();
+		P.Text(bTap ? TEXT("Tap to skip") : TEXT("Straight to the start"), { X, H - (bTap ? 116 : 104) }, EFont::Bold, bTap ? 50 : 32, Cream, EAlign::Left, 4);
 		P.Layer = FMath::Max(P.Layer, C.Layer) + 1;
 		return true;
 	}

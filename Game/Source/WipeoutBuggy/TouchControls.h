@@ -45,7 +45,7 @@ public:
 	/** A tap looks back for a moment, holding as long as it lasts. */
 	bool Behind() const { return IsDown(EAct::Behind) || FPlatformTime::Seconds() < BehindUntil; }
 	/** Settings: every hint and the words on the buttons come once more. */
-	static void TellAgain();
+	static void TellAgain(bool bAgain = true);
 	static inline float BackSeconds = 1.3f;
 	/** What the buttons cover right now, in pixels of the viewport. Empty while there are none. For signs that keep off them. */
 	static const TArray<FBox2f>& Covered() { return Boxes; }

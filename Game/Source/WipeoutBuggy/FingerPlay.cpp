@@ -1,5 +1,5 @@
 // Fingers that play by themselves: -faketouches -FingerPlay=<file>. A mouse is only one finger, and two thumbs have to be tried together.
-// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "shove 8" (m/s to the right), "film name 6" (seconds), "lose 0" (the end of a touch gets lost), "away" (another app comes in front), "quit".
+// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "set hints 0", "shove 8 0" (m/s to the right and up), "film name 6" (seconds), "lose 0" (the end of a touch gets lost), "away" (another app comes in front), "quit".
 // Pictures go to Saved/Fingers.
 #include "CoreMinimal.h"
 #if !UE_BUILD_SHIPPING
@@ -70,7 +70,7 @@ namespace
 			{
 				// So many metres a second to the right, as if something had hit it.
 				const APlayerController* PC = GEngine->GameViewport->GetWorld()->GetFirstPlayerController();
-				if (ABuggyPawn* Car = PC ? Cast<ABuggyPawn>(PC->GetPawn()) : nullptr) Car->Knock(Car->GetActorRightVector().GetSafeNormal2D() * Num(1) * 100.);
+				if (ABuggyPawn* Car = PC ? Cast<ABuggyPawn>(PC->GetPawn()) : nullptr) Car->Knock(Car->GetActorRightVector().GetSafeNormal2D() * Num(1) * 100. + FVector(0., 0., Num(2) * 100.));
 			}
 			else if (W[0] == TEXT("film") && W.Num() > 2) { Film = W[1]; Frames = FMath::RoundToInt(Num(2) * 30.); Frame = 0; }
 			else if (W[0] == TEXT("set") && W.Num() > 2)
@@ -79,6 +79,7 @@ namespace
 				using T = STouchControls;
 				float* const Is = W[1] == TEXT("straight") ? &T::Straightens : W[1] == TEXT("curve") ? &T::SteerCurve : W[1] == TEXT("calm") ? &T::CalmFast : W[1] == TEXT("dead") ? &T::Dead : W[1] == TEXT("spin") ? &T::SpinHelp : W[1] == TEXT("ahead") ? &T::AheadSeconds : nullptr;
 				if (Is) *Is = Num(2);
+				else if (W[1] == TEXT("hints")) T::TellAgain(Num(2) != 0.);
 			}
 			else if ((W[0] == TEXT("shot") || W[0] == TEXT("log")) && W.Num() > 1)
 			{
