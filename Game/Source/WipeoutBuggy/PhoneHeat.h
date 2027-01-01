@@ -69,4 +69,6 @@ struct FPhoneLook
 	static inline bool bSolidDust = false;
 	/** The pieces of the wave around the car are a bit longer where they lean apart on a slope, so no gap opens between them. */
 	static inline bool bCloseRing = false;
+	/** How far a tower or a hit reaches is a ring of dots on the ground. As one flat plate it hung in the air over every slope. */
+	static inline bool bDotRings = false;
 };

@@ -32,7 +32,7 @@ struct FPhonePicture
 	/** High and Full may smooth over several pictures, if FPhoneHeat::bSmoothClouds is on. */
 	static bool Smooth();
 
-	/** -PhonePic=pic_far:0,pic_sharp:3 for tests. */
+	/** -PhonePic=pic_far:0,pic_sharp:3 for tests. With that or -PhoneWant the saved settings don't count, or every test would show whatever this computer had picked last. */
 	static void FromCommandLine();
 	/** Writes everything once more, for a level that has just opened. */
 	static void Apply();

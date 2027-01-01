@@ -103,6 +103,28 @@ void UInTheWay::OnWorldBeginPlay(UWorld& World)
 	Mark();
 }
 
+void UInTheWay::Signs(const UWorld* World, const FVector& Eye, const FVector& Car, float Side, TSet<UStaticMeshComponent*>& Out)
+{
+	const UInTheWay* Me = bPieces && World ? World->GetSubsystem<UInTheWay>() : nullptr;
+	if (!Me) return;
+	const FVector Across = ((Car - Eye).GetSafeNormal2D() ^ FVector::UpVector) * Side;
+	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Held : Me->Pieces)
+	{
+		UInstancedStaticMeshComponent* C = Held.Get();
+		FTransform At;
+		if (!C || !C->GetStaticMesh() || FVector::DistSquared(C->Bounds.Origin, Eye) > FMath::Square(C->Bounds.SphereRadius + 2500.) || !C->GetStaticMesh()->GetName().Contains(TEXT("sign")) || !C->GetInstanceTransform(0, At, true)) continue;
+		const FBox Box = C->GetStaticMesh()->GetBoundingBox();
+		const FVector From = At.InverseTransformPosition(Eye);
+		for (const float S : { 0.f, -1.f, 1.f })
+		{
+			const FVector To = At.InverseTransformPosition(Car + Across * S);
+			if (!Box.IsInsideOrOn(From) && !FMath::LineBoxIntersection(Box, From, To, To - From)) continue;
+			Out.Add(C);
+			break;
+		}
+	}
+}
+
 void UInTheWay::Mark()
 {
 	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Held : Pieces)

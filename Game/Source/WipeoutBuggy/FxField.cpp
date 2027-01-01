@@ -1,4 +1,6 @@
 #include "FxField.h"
+#include "Crowd.h"
+#include "EngineUtils.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
 #include "PhoneUnseen.h"
@@ -357,7 +359,7 @@ void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, 
 	DrawDisc(At, Radius, Color, Alpha, !FWeaponShow::Of.IsNone());
 }
 
-void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon)
+void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon, bool bWarns)
 {
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, Radius + 100.f)) return;
@@ -369,6 +371,25 @@ void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Col
 			Mark.bCovered = true;
 			Alpha = FMath::Min(Alpha, .12f);
 		}
+	if (FPhoneLook::bDotRings && !bWarns && Radius > 600.f)
+	{
+		if (!Ground.IsValid()) if (const TActorIterator<ACrowd> It(GetWorld()); It) Ground = *It;
+		if (ACrowd* Floor = Ground.Get())
+		{
+			// As bright as the line around a disc, which is four times as strong as what's inside.
+			const float Out = FMath::Min(Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) * 3.5f, 0.9f), Dot = FMath::Clamp(Radius * 0.022f, 16.f, 40.f) / 50.f;
+			if (Out < 0.03f) return;
+			const int32 Count = FMath::Clamp(FMath::RoundToInt(UE_TWO_PI * Radius / 190.f), 20, 64);
+			for (int32 i = 0; i < Count; ++i)
+			{
+				float Sin, Cos;
+				FMath::SinCos(&Sin, &Cos, UE_TWO_PI * i / Count);
+				const FVector2f P(float(At.X) + Cos * Radius, float(At.Y) + Sin * Radius);
+				Discs.Add(FTransform(FQuat::Identity, FVector(P.X, P.Y, Floor->Ground(P, float(At.Z) + 600.f) + 16.f), FVector(Dot, Dot, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Out });
+			}
+			return;
+		}
+	}
 	Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) });
 }
 
@@ -383,7 +404,7 @@ void AFxField::Draw()
 	// Submit warnings last to the same instance pool, without adding another pass.
 	for (const FWarningDisc& Mark : Warnings)
 		DrawDisc(Mark.At, Mark.Radius, Mark.bCovered ? FLinearColor(1.f, .055f, .018f) : Mark.Color,
-			Mark.bCovered ? .18f + .8f * Mark.Alpha : Mark.Alpha, false);
+			Mark.bCovered ? .18f + .8f * Mark.Alpha : Mark.Alpha, false, true);
 	Warnings.Reset();
 	const bool bPhoneFarFx = FPhoneUnseen::DistantRate() && View.bValid;
 	for (const FFxShot& S : Shots)

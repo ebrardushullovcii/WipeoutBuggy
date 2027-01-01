@@ -18,6 +18,8 @@ namespace PhonePictureLocal
 			{ "pic_effects", 3, 0, 1, 2, 1 }, { "pic_crowd", 3, 0, 1, 1, 1 }, { "pic_blur", 3, 1, 1, 1, 1 }, { "pic_boost", 2, 1, 1, 1, 1 } };
 		return All;
 	}
+	/** The command line decides, and nobody else. */
+	static bool bFixed = false;
 	static FRow* Find(FName Key) { return Rows().FindByPredicate([Key](const FRow& R) { return R.Key == Key; }); }
 	static int32 At(FName Key) { const FRow* R = Find(Key); return R ? R->Now : 0; }
 
@@ -62,6 +64,7 @@ namespace PhonePictureLocal
 
 void FPhonePicture::Set(FName Key, int32 Step)
 {
+	if (PhonePictureLocal::bFixed) return;
 	PhonePictureLocal::FRow* R = PhonePictureLocal::Find(Key);
 	if (!R) { UE_LOG(LogTemp, Warning, TEXT("PhonePicture: there is no %s"), *Key.ToString()); return; }
 	Step = FMath::Clamp(Step, 0, R->Steps - 1);
@@ -89,10 +92,13 @@ bool FPhonePicture::Smooth() { return PhonePictureLocal::At("pic_sharp") >= 2; }
 void FPhonePicture::FromCommandLine()
 {
 	FString Text;
-	if (!FParse::Value(FCommandLine::Get(), TEXT("PhonePic="), Text, false)) return;
+	int32 Want = 0, Keep = 0;
+	const bool bFix = FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), Want) || FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Keep);
+	if (!FParse::Value(FCommandLine::Get(), TEXT("PhonePic="), Text, false)) { PhonePictureLocal::bFixed = bFix; return; }
 	TArray<FString> Parts;
 	Text.ParseIntoArray(Parts, TEXT(","));
 	for (const FString& One : Parts) { FString Key, Step; if (One.Split(TEXT(":"), &Key, &Step)) Set(*Key, FCString::Atoi(*Step)); }
+	PhonePictureLocal::bFixed = true;
 }
 
 void FPhonePicture::Apply()

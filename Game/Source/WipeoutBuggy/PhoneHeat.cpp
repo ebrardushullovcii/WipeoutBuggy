@@ -253,7 +253,7 @@ namespace PhoneHeatLocal
 		if (Told != Tell)
 		{
 			Told = Tell;
-			UE_LOG(LogTemp, Display, TEXT("PhoneHeat: %s. %s. At most %d surfers, smoothing %s"), *P::Summary(), *P::Why(), S.Surfers, *IConsoleManager::Get().FindConsoleVariable(TEXT("r.Mobile.AntiAliasing"))->GetString());
+			UE_LOG(LogTemp, Display, TEXT("PhoneHeat: %s. %s. At most %d surfers, smoothing %s"), *P::Summary(), *P::Why(), P::Surfers(), *IConsoleManager::Get().FindConsoleVariable(TEXT("r.Mobile.AntiAliasing"))->GetString());
 		}
 		return true;
 	}
@@ -268,7 +268,7 @@ namespace PhoneHeatLocal
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 3));
 		Heated = Counts();
-		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = true;
+		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = FPhoneLook::bDotRings = true;
 		USoftSpots::CrowdDark = 0.85f;
 		FSeeCar::BossLens = 220.f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
@@ -326,6 +326,7 @@ namespace PhoneHeatLocal
 		Share(TEXT("Chests and XP stars look this big"), "PhoneLoot", FPhoneLook::Loot, 80, 200);
 		P.Switch(TEXT("Dust from the wheels is small crumbs, not soft balls"), "PhoneSolidDust", [] { return FPhoneLook::bSolidDust; }, [](bool b) { FPhoneLook::bSolidDust = b; });
 		P.Number(TEXT("A boss this near the lens isn't drawn"), TEXT("cm"), "PhoneBossLens", 20, 0, 600, 0, [] { return FSeeCar::BossLens; }, [](double V) { FSeeCar::BossLens = float(V); });
+		P.Switch(TEXT("How far towers and hits reach is a ring of dots on the ground, not a flat plate"), "PhoneDotRings", [] { return FPhoneLook::bDotRings; }, [](bool b) { FPhoneLook::bDotRings = b; });
 		P.Switch(TEXT("The wave around the car has no gaps on slopes"), "PhoneCloseRing", [] { return FPhoneLook::bCloseRing; }, [](bool b) { FPhoneLook::bCloseRing = b; });
 		Share(TEXT("How far away the camera is"), "PhoneCamera", FPhoneLook::Camera, 60, 120);
 	}, [](UWorld*) { return FPhoneHeat::On(); });
