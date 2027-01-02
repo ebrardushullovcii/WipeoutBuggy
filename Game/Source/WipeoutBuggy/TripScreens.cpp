@@ -65,6 +65,8 @@ void FTripPages::Open(ARoadTrip& Trip, EPage At)
 	TripDares::Want(NAME_None); // the garage shows what was picked, and "once more" remembers the dare by itself
 	bWaiting = At == Routes && Trip.News.RoundSeconds <= 0.f && FTripSave::Has();
 	if (bWaiting) Spots.Focus("GoOn");
+	// Warm static garage tables once on open so tab switches do not parse CSVs during Paint.
+	for (int32 p = 0; p < Count; ++p) if (const FTripTilePage* TilePage = TilesOf(EPage(p))) TilePage->Line();
 	Turn(0);
 	UGameplayStatics::SetGamePaused(&Trip, true);
 }
@@ -123,8 +125,7 @@ FTripTilePage* FTripPages::TilesOf(EPage Of)
 bool FTripPages::Exists(EPage Of)
 {
 	if (Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets && Of != Scrapbook) return true;
-	const FTripTilePage* Tiles = TilesOf(Of);
-	return Tiles && Tiles->Tiles(0).Num() > 0;
+	return TilesOf(Of) != nullptr;
 }
 
 int32 FTripPages::NewOn(EPage Of) { return (Of == Scrapbook ? TripScrapbook::News() : 0) + FTripBook::Get().News(TripGarage::Pages[Of].Kind) + FTripBook::Get().IsNew("Feature", TripGarage::Pages[Of].Feature ? FName(TripGarage::Pages[Of].Feature) : NAME_None); }
@@ -258,12 +259,7 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 	PaintFrame(P, Trip, W, H);
 	FString GoodFor;
 	if (FTripGoal How; IsLocked(Page, How, GoodFor)) PaintLocked(P, How, GoodFor, W, H);
-	else if (const FTripTilePage* Tiles = TilesOf(Page))
-	{
-		PaintTiles(P, Trip, *Tiles, W, H);
-		// Whatever stands on the big sign has been seen.
-		if (const TArray<FTripTile> All = Tiles->Tiles(Filter); All.IsValidIndex(Selected) && All[Selected].bNew) for (const TCHAR* Kind : { TripGarage::Pages[Page].Kind, TEXT("Card"), TEXT("Car"), TEXT("Driver") }) { FString Front, Car; FTripBook::Get().Seen(Kind, Page == Shop && All[Selected].Name.ToString().Split(TEXT("."), &Front, &Car) && Front != TEXT("Car") ? FName(*Front) : All[Selected].Name); }
-	}
+	else if (const FTripTilePage* Tiles = TilesOf(Page)) PaintTiles(P, Trip, *Tiles, W, H);
 	else if (Page == Routes) PaintRoutes(P, Trip, W, H);
 	else if (Page == Goals) PaintGoals(P, Trip, W, H);
 	else if (Page == Records) PaintRecords(P, Trip, W, H);

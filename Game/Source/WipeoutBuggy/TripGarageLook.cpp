@@ -118,7 +118,7 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 			case Drivers: S.Icon = FChallenges::Icon(Picked(Book.Drivers())); break;
 			case Weapons: { const FName Gun = Picked(Book.Weapons()); S.Icon = Gun.IsNone() ? FString(TEXT("roof-rack")) : FLootScreen::Icon(Gun); break; }
 			case Badges: if (const FTripSet* Set = FTripSets::Find(Picked(Book.Badges()))) { S.Icon = FLootScreen::Icon(Set->Members[0]); S.Color = Set->Color; S.bDisc = true; } break;
-			case Goals: { int32 Done = 0, All = 0; for (const FTripGoal& G : Book.Goals()) { Done += G.bDone; ++All; } S.Line = FString::Printf(TEXT("%d of %d done"), Done, All); break; }
+			case Goals: { int32 Done = 0, All = 0; Book.GoalCounts(Done, All); S.Line = FString::Printf(TEXT("%d of %d done"), Done, All); break; }
 			case Shop: case Ranks: case Album: if (const FTripTilePage* Tiles = TilesOf(EPage(k))) S.Line = Tiles->Line(); break;
 			default: S.Line = TripGarage::Pages[k].About; break;
 			}

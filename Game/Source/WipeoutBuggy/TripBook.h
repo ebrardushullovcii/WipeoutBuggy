@@ -85,6 +85,7 @@ public:
 	TArray<FTripChoice> Badges() const;
 	/** All challenges, those that are almost done first and those that are done last. */
 	TArray<FTripGoal> Goals() const;
+	void GoalCounts(int32& OutDone, int32& OutAll) const;
 	TArray<FTripRecord> Records() const;
 	/** The next few that are the closest, for the garage. */
 	TArray<FTripGoal> Next(int32 Many) const;

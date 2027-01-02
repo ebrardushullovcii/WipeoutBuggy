@@ -108,8 +108,9 @@ namespace
 
 		virtual FString Line() const override
 		{
+			const FTripBook& Book = FTripBook::Get();
 			int32 Has = 0, All = 0;
-			for (const FTripWare& W : FTripBook::Get().Shop()) if (W.Kind == "Upgrade" && !W.IsEndless()) { Has += FMath::Min(W.Level, W.Most); All += W.Most; }
+			for (const FShelf& S : Shelves()) if (!S.bForCar && S.Levels > 0) { Has += FMath::Min(Book.Level(S.Name), S.Levels); All += S.Levels; }
 			return FString::Printf(TEXT("%d of %d levels bought"), Has, All);
 		}
 	};

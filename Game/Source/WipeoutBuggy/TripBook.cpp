@@ -32,6 +32,7 @@ namespace
 {
 	const TCHAR* const BookName = TEXT("RoadTripBook");
 	TArray<FTripGoalInfo> Infos;
+	TMap<FName, TArray<int32>> ByOpens;
 	bool bInfos = false;
 	FString SaysOf(FName Kind, FName Opens);
 
@@ -39,6 +40,7 @@ namespace
 	{
 		if (bInfos) return Infos;
 		Infos.Reset();
+		ByOpens.Reset();
 		for (const TCHAR* File : { TEXT("trip_challenges.csv"), TEXT("trip_goals.csv") }) TripTables::Read(File, [](const FDataRow& R)
 		{
 			FTripGoalInfo G;
@@ -77,10 +79,16 @@ namespace
 			if (R.Int("Needs") > 0) G.After = FName(*FString::Printf(TEXT("Dares%d"), R.Int("Needs")));
 			Infos.Add(G);
 		});
-		for (FTripGoalInfo& G : Infos) G.Says = SaysOf(G.Kind, G.Opens);
+		for (int32 i = 0; i < Infos.Num(); ++i)
+		{
+			Infos[i].Says = SaysOf(Infos[i].Kind, Infos[i].Opens);
+			ByOpens.FindOrAdd(Infos[i].Opens).Add(i);
+		}
 		bInfos = Infos.Num() > 0;
 		return Infos;
 	}
+
+	const TArray<int32>* ForOpens(FName Name) { All(); return ByOpens.Find(Name); }
 
 	/** data/trip_features.csv: parts of the garage and of a trip that have to be opened. Its name, or what it's good for. */
 	FString TripFeature(FName Name, bool bWhat)
@@ -272,8 +280,10 @@ FTripGoal FTripBook::Show(const FTripGoalInfo& G) const
 
 TArray<FTripGoal> FTripBook::Goals() const
 {
+	const TArray<FTripGoalInfo>& InfosAll = All();
 	TArray<FTripGoal> Out;
-	for (const FTripGoalInfo& G : All()) if (G.After.IsNone() || Done.Contains(G.Name) || Done.Contains(G.After)) Out.Add(Show(G));
+	Out.Reserve(InfosAll.Num());
+	for (const FTripGoalInfo& G : InfosAll) if (G.After.IsNone() || Done.Contains(G.Name) || Done.Contains(G.After)) Out.Add(Show(G));
 	Out.StableSort([](const FTripGoal& A, const FTripGoal& B)
 	{
 		if (A.bDone != B.bDone) return B.bDone;
@@ -281,6 +291,16 @@ TArray<FTripGoal> FTripBook::Goals() const
 		return !A.bDone && A.Now / A.Need > B.Now / B.Need;
 	});
 	return Out;
+}
+
+void FTripBook::GoalCounts(int32& OutDone, int32& OutAll) const
+{
+	OutDone = OutAll = 0;
+	for (const FTripGoalInfo& G : All())
+	{
+		const bool bHas = Done.Contains(G.Name);
+		if (G.After.IsNone() || bHas || Done.Contains(G.After)) { OutDone += bHas; ++OutAll; }
+	}
 }
 
 TArray<FTripGoal> FTripBook::Next(int32 Many) const
@@ -367,7 +387,12 @@ bool FTripBook::IsOpenAlways(FName Kind, FName Name) const
 	if (!TripSettings::bChallenges) return true;
 	if (Kind == "Car" && Bought.Contains(FName(*(TEXT("Car.") + Name.ToString())))) return true;
 	bool bFree = true;
-	for (const FTripGoalInfo& G : All()) if (G.Kind == Kind && G.Opens == Name) { if (Done.Contains(G.Name) || (bOldHand && G.bWasOpen)) return true; bFree = false; }
+	if (const TArray<int32>* Found = ForOpens(Name))
+		for (const int32 i : *Found)
+		{
+			const FTripGoalInfo& G = Infos[i];
+			if (G.Kind == Kind) { if (Done.Contains(G.Name) || (bOldHand && G.bWasOpen)) return true; bFree = false; }
+		}
 	return bFree;
 }
 
@@ -382,7 +407,9 @@ TArray<FName> FTripBook::Earned(FName Kind) const
 bool FTripBook::HowToOpen(FName Kind, FName Name, FTripGoal& Out) const
 {
 	if (IsOpen(Kind, Name)) return false;
-	for (const FTripGoalInfo& G : All()) if (G.Kind == Kind && G.Opens == Name) { Out = Show(G); return true; }
+	if (const TArray<int32>* Found = ForOpens(Name))
+		for (const int32 i : *Found)
+			if (Infos[i].Kind == Kind) { Out = Show(Infos[i]); return true; }
 	return false;
 }
 
@@ -432,7 +459,13 @@ void FTripBook::LearnedTrick(FName Weapon) { Tricks.Add(Weapon); }
 namespace
 {
 	/** The challenge for something that is locked. */
-	const FTripGoalInfo* GoalFor(FName Kind, FName Name) { return All().FindByPredicate([=](const FTripGoalInfo& G) { return G.Kind == Kind && G.Opens == Name; }); }
+	const FTripGoalInfo* GoalFor(FName Kind, FName Name)
+	{
+		if (const TArray<int32>* Found = ForOpens(Name))
+			for (const int32 i : *Found)
+				if (Infos[i].Kind == Kind) return &Infos[i];
+		return nullptr;
+	}
 
 	/** What a driver's bonus and first souvenir are, in words. */
 	FString DriverWords(FName Driver, FName Souvenir)

@@ -936,7 +936,7 @@ struct FTripSecrets : FTripExtra
 
 	virtual FTripTilePage* Page(ETripShelf Shelf) override
 	{
-		return Shelf == ETripShelf::Secrets ? &SecretsPage : nullptr;
+		return Shelf == ETripShelf::Secrets && AllDefs().Num() ? &SecretsPage : nullptr;
 	}
 };
 
