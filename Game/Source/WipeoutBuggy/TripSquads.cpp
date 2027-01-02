@@ -21,7 +21,13 @@ namespace
 
 	FLinearColor HexColor(const FString& Text)
 	{
-		const uint32 Value = uint32(FCString::Strtoi(*Text, nullptr, 16));
+		uint32 Value = 0;
+		for (int32 i = 0; i < Text.Len(); ++i)
+		{
+			const TCHAR Ch = Text[i];
+			const int32 Digit = (Ch >= '0' && Ch <= '9') ? (Ch - '0') : (Ch >= 'A' && Ch <= 'F') ? (10 + Ch - 'A') : (Ch >= 'a' && Ch <= 'f') ? (10 + Ch - 'a') : -1;
+			if (Digit >= 0) Value = (Value << 4) | uint32(Digit);
+		}
 		return Sign::Hex(Value ? Value : 0xE67E22u);
 	}
 
@@ -44,9 +50,9 @@ namespace
 		}
 		if (Squad == "MapDivers")
 		{
-			if (Role == 0) return FVector2f(-650.f, 750.f);
+			if (Role == 0) return FVector2f(-420.f, 680.f);
 			if (Role == 1) return FVector2f(200.f, Mid * 320.f);
-			return FVector2f(-500.f, 750.f + Mid * 210.f);
+			return FVector2f(-320.f, 680.f + Mid * 210.f);
 		}
 		if (Squad == "TugOfWar")
 		{
@@ -56,7 +62,7 @@ namespace
 		}
 		if (Squad == "HelmetBus")
 		{
-			if (Role == 0) return FVector2f(-380.f, Index == 0 ? -420.f : 420.f);
+			if (Role == 0) return FVector2f(-300.f, Index == 0 ? -210.f : 210.f);
 			if (Role == 1) return FVector2f(80.f, 0.f);
 			return FVector2f(320.f - float(Index / 5) * 200.f, (float(Index % 5) - 2.f) * 190.f);
 		}
@@ -93,7 +99,7 @@ namespace
 		}
 		if (Squad == "PincerFlock")
 		{
-			if (Role == 0) { const float SideSign = Index < Count / 2 ? -1.f : 1.f; const int32 Local = Index % FMath::Max(Count / 2, 1); return FVector2f(220.f - float(Local) * 180.f, SideSign * (1050.f + float(Local) * 120.f)); }
+			if (Role == 0) { const float SideSign = Index < Count / 2 ? -1.f : 1.f; const int32 Local = Index % FMath::Max(Count / 2, 1); return FVector2f(220.f - float(Local) * 180.f, SideSign * (1150.f + float(Local) * 120.f)); }
 			if (Role == 1) return FVector2f(350.f, Mid * 360.f);
 			return FVector2f(-220.f, Mid * 360.f);
 		}
@@ -216,7 +222,7 @@ struct FTripSquads : FTripExtra
 	{
 		int32 Alive = 0;
 		for (const FSquadMember& M : Q.Members)
-			if (M.Role == Role) if (const FSurfer* S = Trip.Surfers->Find(M.Id); S && !S->bDead) ++Alive;
+			if (M.Role == Role) if (const FSurfer* S = Trip.Crowd()->Find(M.Id); S && !S->bDead) ++Alive;
 		return Alive;
 	}
 
@@ -224,7 +230,7 @@ struct FTripSquads : FTripExtra
 	{
 		int32 Alive = 0;
 		for (const FSquadMember& M : Q.Members)
-			if (const FSurfer* S = Trip.Surfers->Find(M.Id); S && !S->bDead) ++Alive;
+			if (const FSurfer* S = Trip.Crowd()->Find(M.Id); S && !S->bDead) ++Alive;
 		return Alive;
 	}
 
@@ -237,21 +243,21 @@ struct FTripSquads : FTripExtra
 		Trip.TakeStars(Q.Info->BonusXp, 0);
 		Trip.Say(FString(Callout) + FString::Printf(TEXT("   /   +%d XP"), FMath::RoundToInt(Q.Info->BonusXp)), true);
 		Trip.Noise2D(SoundName);
-		Trip.Effects->Confetti(FVector(Q.Anchor.X, Q.Anchor.Y, Trip.FloorAt(Q.Anchor) + 180.f), 28);
+		Trip.Fx()->Confetti(FVector(Q.Anchor.X, Q.Anchor.Y, Trip.FloorAt(Q.Anchor) + 180.f), 28);
 		BannerLeft = FMath::Min(BannerLeft, 1.2f);
 	}
 
 	bool SpawnSquad(ARoadTrip& Trip, FName SquadName)
 	{
-		if (!TripSettings::bSquads || !Trip.Buggy || !Trip.Surfers) return false;
+		if (!TripSettings::bSquads || !Trip.Car() || !Trip.Crowd()) return false;
 		const FTripSquadInfo* Info = TripSquads::Find(SquadName);
 		if (!Info) return false;
 		// Keep at most 2 mixed squads active so formations stay readable.
 		if (Active.Num() >= 2) return false;
 		const int32 Need = Info->LeadCount + Info->EscortCount + Info->SupportCount;
-		if (Trip.Surfers->Alive() + Need > TripSettings::Limit + 90) return false;
+		if (Trip.Crowd()->Alive() + Need > TripSettings::Limit + 90) return false;
 
-		const FVector2f CarPos = Flat2(Trip.Buggy->GetActorLocation());
+		const FVector2f CarPos = Flat2(Trip.Car()->GetActorLocation());
 		const FVector2f Anchor = Trip.Ahead(FMath::Clamp(Info->Range + 8.f, 26.f, 40.f), 0.f);
 		const FVector2f Fwd = (CarPos - Anchor).GetSafeNormal();
 
@@ -305,12 +311,12 @@ struct FTripSquads : FTripExtra
 	virtual void Step(ARoadTrip& Trip, float Dt) override
 	{
 		if (BannerLeft > 0.f) BannerLeft = FMath::Max(0.f, BannerLeft - Dt);
-		if (Active.IsEmpty() || !Trip.Buggy || !Trip.Surfers) return;
+		if (Active.IsEmpty() || !Trip.Car() || !Trip.Crowd()) return;
 
-		ACrowd& C = *Trip.Surfers;
+		ACrowd& C = *Trip.Crowd();
 		const double Clock = C.Clock();
-		const FBuggyState& CarState = Trip.Buggy->GetState();
-		const FVector2f CarPos = Flat2(Trip.Buggy->GetActorLocation());
+		const FBuggyState& CarState = Trip.Car()->GetState();
+		const FVector2f CarPos = Flat2(Trip.Car()->GetActorLocation());
 		const FVector2f CarVel = Flat2(CarState.Velocity);
 		const float CarSpeed = CarVel.Size();
 
@@ -348,7 +354,7 @@ struct FTripSquads : FTripExtra
 			const FVector2f ToCar = CarPos - Q.Anchor;
 			const float DistToCar = ToCar.Size();
 			const FVector2f WantFwd = ToCar.GetSafeNormal();
-			const float TurnRate = (SName == "ShieldWall" || SName == "BeachBully") ? .75f : 1.5f;
+			const float TurnRate = (SName == "ShieldWall" || SName == "BeachBully") ? .42f : 1.5f;
 			if (!WantFwd.IsNearlyZero())
 			{
 				const float Delta = FMath::FindDeltaAngleRadians(FMath::Atan2(Q.Forward.Y, Q.Forward.X), FMath::Atan2(WantFwd.Y, WantFwd.X));
@@ -369,15 +375,15 @@ struct FTripSquads : FTripExtra
 			if (SName == "ShieldWall")
 			{
 				// Draw glowing shield arc and check if driver flanked behind the wall.
-				if (bPulse) Trip.Effects->Ring(FVector(Q.Anchor.X, Q.Anchor.Y, Trip.FloorAt(Q.Anchor)), 520.f, Q.Info->Color, .55f);
+				if (bPulse) Trip.Fx()->Ring(FVector(Q.Anchor.X, Q.Anchor.Y, Trip.FloorAt(Q.Anchor)), 520.f, Q.Info->Color, .55f);
 				const float RearDot = FVector2f::DotProduct((CarPos - Q.Anchor).GetSafeNormal(), Q.Forward);
-				if (!Q.bBroken && RearDot < -.18f && DistToCar < 2400.f && CarSpeed > 450.f)
+				if (!Q.bBroken && RearDot < .1f && DistToCar < 2800.f && CarSpeed > 550.f)
 				{
 					BreakSquad(Trip, Q, TEXT("Shield wall flanked!"), "Trick");
 					for (const FSquadMember& M : Q.Members) if (FSurfer* S = C.Find(M.Id); S && !S->bDead)
 					{
 						C.Wear(*S, 2.2f, 5.f);
-						if (M.Role == 1) { S->StopUntil = Clock + 2.0; S->StopClip = ESurferClip::Dazed; }
+						if (M.Role == 1) { S->StopUntil = Clock + 2.5; S->StopClip = ESurferClip::Dazed; C.Hurt(*S, S->MaxHealth * .6f, { INDEX_NONE, "Ram" }); }
 					}
 				}
 				// Throwers lob extra coordinated melons while shielded.
@@ -403,11 +409,11 @@ struct FTripSquads : FTripExtra
 					DrumUntil = Clock + .25;
 					DrumReach = Q.Info->Range * 100.f;
 					const FVector Top = Drummer->Pos + FVector(0, 0, 260.);
-					Trip.Effects->LightBeam(Top, Top + FVector(0, 0, 850.), 42.f, Q.Info->Color, .85f, .45f);
-					if (bPulse) Trip.Effects->Disc(FVector(Drummer->Pos.X, Drummer->Pos.Y, Trip.FloorAt(Drummer->Flat())), 1100.f, Q.Info->Color, .22f);
+					Trip.Fx()->LightBeam(Top, Top + FVector(0, 0, 850.), 42.f, Q.Info->Color, .85f, .45f);
+					if (bPulse) Trip.Fx()->Disc(FVector(Drummer->Pos.X, Drummer->Pos.Y, Trip.FloorAt(Drummer->Flat())), 1100.f, Q.Info->Color, .22f);
 					// Ramming the drummer silences the beat immediately.
 					const float Gap = FVector2f::Distance(CarPos, Drummer->Flat());
-					if (Gap < 380.f && (CarSpeed > 700.f || Drummer->RammedUntil > Clock - .2))
+					if (Gap < 420.f && (CarSpeed > 700.f || (Drummer->RammedUntil > 0. && Drummer->RammedUntil > Clock - .2)))
 					{
 						const FVector2f Knock = (CarVel.IsNearlyZero() ? (Drummer->Flat() - CarPos) : CarVel).GetSafeNormal() * 950.f;
 						Drummer->Kick = FVector(Knock.X, Knock.Y, 680.);
@@ -428,10 +434,10 @@ struct FTripSquads : FTripExtra
 				if (Scout && !Q.bBroken)
 				{
 					const FVector Top = Scout->Pos + FVector(0, 0, 240.);
-					Trip.Effects->LightBeam(Top, Top + FVector(0, 0, 950.), 46.f, Q.Info->Color, .9f, .5f);
-					if (bPulse) Trip.Effects->Ring(Scout->Pos, 320.f, Q.Info->Color, .5f);
+					Trip.Fx()->LightBeam(Top, Top + FVector(0, 0, 950.), 46.f, Q.Info->Color, .9f, .5f);
+					if (bPulse) Trip.Fx()->Ring(Scout->Pos, 320.f, Q.Info->Color, .5f);
 					const float Gap = FVector2f::Distance(CarPos, Scout->Flat());
-					if (Gap < 380.f && CarSpeed > 650.f)
+					if (Gap < 480.f && CarSpeed > 650.f)
 					{
 						C.Hurt(*Scout, Scout->MaxHealth * 2.5f, { INDEX_NONE, "Ram" });
 					}
@@ -447,7 +453,6 @@ struct FTripSquads : FTripExtra
 					BreakSquad(Trip, Q, TEXT("Map lost! The kites scatter!"), "Trick");
 					for (const FSquadMember& M : Q.Members) if (M.Role == 1) if (FSurfer* K = C.Find(M.Id); K && !K->bDead)
 					{
-						C.Play(*K, ESurferClip::WhichWay);
 						C.Leave(*K, 0.f);
 					}
 				}
@@ -464,7 +469,7 @@ struct FTripSquads : FTripExtra
 				{
 					const FVector2f A = Left->Flat(), B = Right->Flat(), AB = B - A;
 					const float Len = FMath::Max(AB.Size(), 1.f);
-					Trip.Effects->Beam(Left->Pos + FVector(0, 0, 110.), Right->Pos + FVector(0, 0, 110.), 26.f, Q.Info->Color, .95f);
+					Trip.Fx()->Beam(Left->Pos + FVector(0, 0, 110.), Right->Pos + FVector(0, 0, 110.), 26.f, Q.Info->Color, .95f);
 					const float T = FMath::Clamp(FVector2f::DotProduct(CarPos - A, AB) / (Len * Len), 0.f, 1.f);
 					const FVector2f Closest = A + AB * T;
 					const float RopeGap = FVector2f::Distance(CarPos, Closest);
@@ -485,9 +490,9 @@ struct FTripSquads : FTripExtra
 						else if (Q.ActTimer <= 0.f)
 						{
 							Q.ActTimer = 1.1f;
-							Trip.Buggy->Bump(.35f, 3.f);
+							Trip.Car()->Bump(.35f, 3.f);
 							Trip.Foes.Hit(Trip, 10.f, "TugOfWar", Closest, 450.f);
-							Trip.Noise("Ram", Trip.Buggy->GetActorLocation());
+							Trip.Noise("Ram", Trip.Car()->GetActorLocation());
 						}
 					}
 				}
@@ -505,14 +510,14 @@ struct FTripSquads : FTripExtra
 							if (M.Role != 0) O->Props |= SmallCrowd::HardHat;
 							if (M.Role == 1) O->Health = FMath::Min(O->MaxHealth, O->Health + O->MaxHealth * .08f);
 						}
-						Trip.Effects->Ring(FVector(Center.X, Center.Y, Trip.FloorAt(Center)), 850.f, Q.Info->Color, .5f);
+						Trip.Fx()->Ring(FVector(Center.X, Center.Y, Trip.FloorAt(Center)), 850.f, Q.Info->Color, .5f);
 						Trip.Noise("MumDress", FVector(Center.X, Center.Y, Trip.FloorAt(Center)));
 					}
 					for (const FSquadMember& M : Q.Members) if (M.Role == 0) if (FSurfer* Mum = C.Find(M.Id); Mum && !Mum->bDead)
 					{
 						const FVector Top = Mum->Pos + FVector(0, 0, 220.);
-						Trip.Effects->LightBeam(Top, Top + FVector(0, 0, 650.), 32.f, Q.Info->Color, .75f, .4f);
-						if (FVector2f::Distance(CarPos, Mum->Flat()) < 360.f && CarSpeed > 650.f)
+						Trip.Fx()->LightBeam(Top, Top + FVector(0, 0, 650.), 32.f, Q.Info->Color, .75f, .4f);
+						if (FVector2f::Distance(CarPos, Mum->Flat()) < 480.f && CarSpeed > 650.f)
 							C.Hurt(*Mum, Mum->MaxHealth * 2.5f, { INDEX_NONE, "Ram" });
 					}
 				}
@@ -535,9 +540,9 @@ struct FTripSquads : FTripExtra
 					if (!S || S->bDead) continue;
 					if (M.Role == 0 && !M.bBowled)
 					{
-						if (bPulse) Trip.Effects->Ring(S->Pos, 240.f, Q.Info->Color, .45f);
+						if (bPulse) Trip.Fx()->Ring(S->Pos, 240.f, Q.Info->Color, .45f);
 						const float Gap = FVector2f::Distance(CarPos, S->Flat());
-						if (Gap < 380.f && (CarSpeed > 700.f || S->RammedUntil > Clock - .2))
+						if (Gap < 420.f && (CarSpeed > 700.f || (S->RammedUntil > 0. && S->RammedUntil > Clock - .2)))
 						{
 							M.bBowled = true;
 							M.BowlLeft = 1.6f;
@@ -592,20 +597,20 @@ struct FTripSquads : FTripExtra
 						}
 					}
 					// If bull is dizzy, ramming him finishes him fast.
-					if (Clock < Bull->StopUntil && FVector2f::Distance(CarPos, Bull->Flat()) < 380.f && CarSpeed > 600.f)
+					if (Clock < Bull->StopUntil && FVector2f::Distance(CarPos, Bull->Flat()) < 420.f && CarSpeed > 600.f)
 					{
 						C.Hurt(*Bull, Bull->MaxHealth * 2.5f, { INDEX_NONE, "Ram" });
 						if (!Q.bBroken) BreakSquad(Trip, Q, TEXT("Matador finish!"), "Trick");
 					}
 				}
 				// Also reward clean sidestep when car keeps speed perpendicular to bulls' heading.
-				if (!Q.bBroken && Q.Age > 2.2f && CarSpeed > 950.f)
+				if (!Q.bBroken && Q.Age > 1.2f && CarSpeed > 900.f)
 				{
 					const float SideDot = FMath::Abs(FVector2f::DotProduct(CarVel.GetSafeNormal(), Perp2(Q.Forward)));
-					if (SideDot > .65f && DistToCar < 2200.f)
+					if (SideDot > .6f && DistToCar < 3800.f)
 					{
 						Q.ShakeTimer += Dt;
-						if (Q.ShakeTimer > .8f)
+						if (Q.ShakeTimer > .75f)
 						{
 							BreakSquad(Trip, Q, TEXT("Bulls baited into their own crew!"), "PinballBonk");
 							for (const FSquadMember& M : Q.Members) if (FSurfer* O = C.Find(M.Id); O && !O->bDead)
@@ -697,7 +702,7 @@ struct FTripSquads : FTripExtra
 					}
 					const float DL = LeftN ? FVector2f::Distance(CarPos, LeftSum / float(LeftN)) : 9999.f;
 					const float DR = RightN ? FVector2f::Distance(CarPos, RightSum / float(RightN)) : 9999.f;
-					const bool bCutOneWing = CarSpeed > 850.f && ((DL < 700.f && DR > 1250.f) || (DR < 700.f && DL > 1250.f));
+					const bool bCutOneWing = CarSpeed > 800.f && ((DL < 850.f && DR > DL + 550.f) || (DR < 850.f && DL > DR + 550.f));
 					if (bCutOneWing)
 					{
 						BreakSquad(Trip, Q, TEXT("Wing broken! Kites grounded!"), "GooseHonk");
@@ -722,7 +727,7 @@ struct FTripSquads : FTripExtra
 				if (Vip && !Q.bBroken)
 				{
 					const FVector Top = Vip->Pos + FVector(0, 0, 250.);
-					Trip.Effects->LightBeam(Top, Top + FVector(0, 0, 950.), 46.f, Q.Info->Color, .95f, .5f);
+					Trip.Fx()->LightBeam(Top, Top + FVector(0, 0, 950.), 46.f, Q.Info->Color, .95f, .5f);
 					if (FVector2f::Distance(CarPos, Vip->Flat()) < 400.f && CarSpeed > 650.f)
 					{
 						C.Hurt(*Vip, Vip->MaxHealth * 2.5f, { INDEX_NONE, "Ram" });
@@ -731,7 +736,7 @@ struct FTripSquads : FTripExtra
 				else if (!Vip && !Q.bBroken)
 				{
 					BreakSquad(Trip, Q, TEXT("VIP busted! Jackpot dropped!"), "ComberBursts");
-					Trip.Drops.Add({ FVector(Q.Anchor.X, Q.Anchor.Y, Trip.FloorAt(Q.Anchor)), 35.f, 0.f, -1.f, FVector(Q.Anchor.X, Q.Anchor.Y, Trip.FloorAt(Q.Anchor)) });
+					Trip.DropXp(FVector(Q.Anchor.X, Q.Anchor.Y, Trip.FloorAt(Q.Anchor)), 35.f);
 					for (const FSquadMember& M : Q.Members) if (FSurfer* O = C.Find(M.Id); O && !O->bDead)
 					{
 						O->StopUntil = Clock + 2.8; O->StopClip = ESurferClip::Dazed;
@@ -753,7 +758,7 @@ struct FTripSquads : FTripExtra
 		if (Member->bBowled) return true; // Step() drives the bowled roller
 
 		const FName SName = Q->Info->Name;
-		const FVector2f CarPos = Flat2(Trip.Buggy->GetActorLocation());
+		const FVector2f CarPos = Flat2(Trip.Car()->GetActorLocation());
 		const float Dist = FVector2f::Distance(CarPos, S.Flat());
 
 		// Roles that have their own specialized job in TripFoes keep doing it when close,
@@ -769,9 +774,9 @@ struct FTripSquads : FTripExtra
 		const FVector2f Goal = WorldSlot(*Q, Member->Slot);
 		const FVector2f ToGoal = Goal - S.Flat();
 		const float Off = ToGoal.Size();
-		const float BasePace = S.Info->Speed * 100.f * TripSettings::Speed * S.WalkShare(Trip.Surfers->Clock()) * 1.35f;
+		const float BasePace = S.Info->Speed * 100.f * TripSettings::Speed * S.WalkShare(Trip.Crowd()->Clock()) * 1.35f;
 		if (Off > 55.f) Trip.Foes.Walk(Trip, S, ToGoal / Off, FMath::Min(Off * 3.5f, BasePace * 1.6f), Dt);
-		else { S.Vel = FVector::ZeroVector; Trip.Surfers->Play(S, ESurferClip::Idle); }
+		else Trip.Foes.Walk(Trip, S, Q->Forward, 0.f, Dt);
 		S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Q->Forward.Y, Q->Forward.X));
 		return true;
 	}
@@ -787,7 +792,7 @@ struct FTripSquads : FTripExtra
 		if (Q->bBroken) return 1.5f;
 
 		const FName SName = Q->Info->Name;
-		const FVector2f CarPos = Flat2(Trip.Buggy->GetActorLocation());
+		const FVector2f CarPos = Flat2(Trip.Car()->GetActorLocation());
 		if (SName == "ShieldWall")
 		{
 			const float FrontDot = FVector2f::DotProduct((CarPos - Q->Anchor).GetSafeNormal(), Q->Forward);
@@ -827,28 +832,28 @@ struct FTripSquads : FTripExtra
 		if (SName == "MapDivers" && M->Role == 0)
 		{
 			BreakSquad(Trip, *Q, TEXT("Map lost! The kites scatter!"), "Trick");
-			for (const FSquadMember& O : Q->Members) if (O.Role == 1) if (FSurfer* K = Trip.Surfers->Find(O.Id); K && !K->bDead) Trip.Surfers->Leave(*K, 0.f);
+			for (const FSquadMember& O : Q->Members) if (O.Role == 1) if (FSurfer* K = Trip.Crowd()->Find(O.Id); K && !K->bDead) Trip.Crowd()->Leave(*K, 0.f);
 		}
 		else if (SName == "DrumLine" && M->Role == 0)
 		{
 			BreakSquad(Trip, *Q, TEXT("Drummer silenced!"), "BoltStun");
-			const double Until = Trip.Surfers->Clock() + 3.0;
-			for (const FSquadMember& O : Q->Members) if (FSurfer* X = Trip.Surfers->Find(O.Id); X && !X->bDead) { X->StopUntil = Until; X->StopClip = ESurferClip::Dazed; Trip.Surfers->Wear(*X, 2.2f, 5.f); }
+			const double Until = Trip.Crowd()->Clock() + 3.0;
+			for (const FSquadMember& O : Q->Members) if (FSurfer* X = Trip.Crowd()->Find(O.Id); X && !X->bDead) { X->StopUntil = Until; X->StopClip = ESurferClip::Dazed; Trip.Crowd()->Wear(*X, 2.2f, 5.f); }
 		}
 		else if (SName == "BeachBully" && M->Role == 0)
 		{
 			BreakSquad(Trip, *Q, TEXT("VIP busted! Jackpot dropped!"), "ComberBursts");
-			Trip.Drops.Add({ S.Pos, 35.f, 0.f, -1.f, S.Pos });
-			const double Until = Trip.Surfers->Clock() + 2.8;
-			for (const FSquadMember& O : Q->Members) if (FSurfer* X = Trip.Surfers->Find(O.Id); X && !X->bDead) { X->StopUntil = Until; X->StopClip = ESurferClip::Dazed; Trip.Surfers->Wear(*X, 2.3f, 5.f); }
+			Trip.DropXp(S.Pos, 35.f);
+			const double Until = Trip.Crowd()->Clock() + 2.8;
+			for (const FSquadMember& O : Q->Members) if (FSurfer* X = Trip.Crowd()->Find(O.Id); X && !X->bDead) { X->StopUntil = Until; X->StopClip = ESurferClip::Dazed; Trip.Crowd()->Wear(*X, 2.3f, 5.f); }
 		}
 		else if (SName == "HelmetBus" && M->Role == 0 && CountRole(Trip, *Q, 0) == 0)
 		{
 			BreakSquad(Trip, *Q, TEXT("No more helmets!"), "Trick");
-			for (const FSquadMember& O : Q->Members) if (FSurfer* X = Trip.Surfers->Find(O.Id); X && !X->bDead)
+			for (const FSquadMember& O : Q->Members) if (FSurfer* X = Trip.Crowd()->Find(O.Id); X && !X->bDead)
 			{
 				X->Props &= ~SmallCrowd::HardHat;
-				Trip.Surfers->Wear(*X, 2.2f, 5.f);
+				Trip.Crowd()->Wear(*X, 2.2f, 5.f);
 			}
 		}
 	}
@@ -937,7 +942,7 @@ bool TripSquads::KeySpot(const ARoadTrip& Trip, FName Name, FVector2f& OutPos, F
 	const FLiveSquad* Q = St.Active.FindByPredicate([Name](const FLiveSquad& X) { return X.Info && X.Info->Name == Name; });
 	if (!Q) return false;
 	OutWay = Q->Forward;
-	for (const FSquadMember& M : Q->Members) if (M.Role == 0) if (const FSurfer* S = Trip.Surfers->Find(M.Id); S && !S->bDead)
+	for (const FSquadMember& M : Q->Members) if (M.Role == 0) if (const FSurfer* S = Trip.Crowd()->Find(M.Id); S && !S->bDead)
 	{
 		OutPos = S->Flat();
 		return true;
