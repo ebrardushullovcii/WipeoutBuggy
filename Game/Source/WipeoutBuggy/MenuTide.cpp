@@ -639,7 +639,7 @@ bool AMenuTest::FillTideMoments()
 			const auto Tidies = [Board, &C] { if (FTideBoard* D = Board(); D && C.What == Tide::Quirk::Junk) for (int K = 0; K < 12; ++K) if (D->Game.Go(C.Where[1].At + Tide::Point{ 84 * FMath::Cos(K * .5236f), 84 * FMath::Sin(K * .5236f) })) break; };
 			Stops.Append({
 				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; } }, Yes, false },
-				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("start"), 1.f, [Board, I] { if (auto* D = Board()) D->Begin(I, D->Level); }, Yes, false },
 				{ TEXT("special"), .5f, Special, Yes, false },
 				{ TEXT("crew"), 1.5f, Crew(9, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
 				{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
@@ -663,7 +663,7 @@ bool AMenuTest::FillTideMoments()
 		{
 			Stops.Append({
 				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; D->Settings.Events = 2; } }, Yes, false },
-				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("start"), 1.f, [Board, I] { if (auto* D = Board()) D->Begin(I, D->Level); }, Yes, false },
 				{ TEXT("crew"), 1.5f, Crew(6, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
 				{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
 				{ FString::Printf(TEXT("event_%d_warn"), I), 2.f, [] {}, Yes },
