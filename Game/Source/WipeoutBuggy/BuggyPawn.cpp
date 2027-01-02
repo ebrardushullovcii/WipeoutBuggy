@@ -33,6 +33,7 @@
 #include "FirstLook.h"
 #include "InTheWay.h"
 #include "LensClear.h"
+#include "TreeFade.h"
 #include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
@@ -1791,6 +1792,7 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 	}
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 	if (RaceNow.bOn) FLensClear::Look(GetWorld(), Eye, State.Velocity); else FLensClear::GiveBack();
+	FTreeFade::Update(GetWorld(), Eye, GetActorLocation() + FVector(0., 0., 75. * Size), Dt, !RaceNow.bOn && !SceneryView::bInspect, bCutCamera);
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(float(State.Velocity.Size2D()) * 0.01f / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
 	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide() + 15.f * T.CamWiden * BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f) + RaceNow.Wide;

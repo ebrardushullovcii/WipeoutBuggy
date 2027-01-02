@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "MapTour.h"
+#include "FingerSettingsTest.h"
 #include "MenuTest.h"
 #include "Misc/ConfigCacheIni.h"
 #include "ProofTest.h"
@@ -69,6 +70,7 @@ void ADriveGameMode::StartPlay()
 	if (FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) ARaceTest::Trip(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("TrapTest="), Tests)) GetWorld()->SpawnActor<ATrapTest>();
 	FMapTour::Start(GetWorld());
+	FFingerSettingsTest::Start(GetWorld());
 	FWalkTape::Start(GetWorld());
 	FLevelChangeTest::Start(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Tests)) GetWorld()->SpawnActor<AMenuTest>()->Begin(Tests);
