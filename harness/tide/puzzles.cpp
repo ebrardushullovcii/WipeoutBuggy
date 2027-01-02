@@ -124,7 +124,7 @@ namespace
 		}
 		return S;
 	}
-	unsigned KindsOf(const Answer& A) { unsigned B = 0; for (const Post& O : A) { B |= 1u << O.Type; if (O.Merge >= 0) B |= 1u << O.MateType; } return B; }
+	unsigned KindsOf(const Answer& A) { unsigned B = 0; for (const Post& O : A) { B |= 1u << O.Type; if (O.Merge >= 0) B |= 1u << O.MateType | 1u << 31; } return B; }
 	struct Proof { int Tried = 0, Found = 0, Full = 0, FullFound = 0, Cheapest = 0, Firm = 0, Obvious = 0, ObviousHeld = 0, Themed = 0; Answer Best; std::vector<std::pair<int,Answer>> Answers; };
 	/** It holds however the surfers stretch out, and when they are a little tougher, so that no computer comes to another end. */
 	bool Firm(const Puzzle& P, const Answer& A)
@@ -155,7 +155,7 @@ namespace
 				Crews.erase(std::find_if(Crews.begin(),Crews.end(),[&](const auto& C){ return C.first > P.Purse; }),Crews.end());
 			}
 			From = std::min(To,Crews.size());
-			if (bTrim && From > 120000 && !R.Firm) return R;
+			if (bTrim && From > 400000 && !R.Firm) return R;
 		}
 		Good.resize(Crews.size());
 		R.Tried = int(Crews.size());
@@ -282,17 +282,23 @@ namespace
 			if (Over > Low) { Low = Over; Kept = Share(Kept,Low); if (Kept.empty()) continue; }
 			P.Health = std::ceil(Low*100)/100;
 			if (P.Health <= 0) continue;
-			int Themed = 0; for (const Answer& A : Kept) { const bool b = (KindsOf(A) & S.Must) == S.Must; Themed += b; if (!b) for (const Post& O : A) Blame[O.Type] += O.Cost(); }
+			int Themed = 0; for (const Answer& A : Kept) { const bool b = (KindsOf(A) & S.About()) == S.About(); Themed += b; if (!b) for (const Post& O : A) Blame[O.Type] += O.Cost(); }
 			const double Theme = double(Themed)/double(Kept.size());
 			int Held = 0; for (const Answer& A : Hurry) Held += T.Holds(A,P.Health);
 			const double Score = Theme*3 - Held*.6 + double(D()%100)*.0005;
 			if (S.Must && Theme < .6) { ++Since; if (!bLate) continue; }
 			if (Held > 0 && !bLate) continue;
 			if (Score <= Top) continue;
+			// One of the sample has to be sure to hold, or playing all of them finds nothing either.
+			if (std::none_of(Kept.begin(),Kept.end(),[&](const Answer& A){ return Firm(P,A); }))
+			{
+				P.Health = std::floor(P.Health*96)/100;
+				if (P.Health <= 0 || std::any_of(Hurry.begin(),Hurry.end(),[&](const Answer& A){ return T.Holds(A,P.Health); }) || std::none_of(Kept.begin(),Kept.end(),[&](const Answer& A){ return Firm(P,A); })) continue;
+			}
 			// Good enough to be played in full.
 			long Crews = 0; Each(P,All,[&](const Answer&, int){ ++Crews; });
 			if (Crews > 600000) { std::printf("  %s: %ld crews are too many\n",S.Name,Crews); return false; }
-			Proof R = Prove(P,S.Must,true);
+			Proof R = Prove(P,S.About(),true);
 			if (!R.Firm) continue;
 			P.Three = P.Purse - R.Firm; P.Two = P.Three/2;
 			const double Real = double(R.Themed)/double(R.Found)*3 - R.ObviousHeld*1.0 - (R.Best.size() < 2 && !S.bMerge ? .6 : 0) - std::abs(std::log(std::max(1e-5,double(R.FullFound)/double(std::max(1,R.Full)))/Want))*.35 - (P.Three < 15 ? .5 : 0);
