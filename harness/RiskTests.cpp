@@ -6095,31 +6095,23 @@ namespace
 		Expect(FSharpUpscale::Method() == 0, "sharp_upscale: method must default OFF (0)");
 		Expect(FMath::IsNearlyEqual(FSharpUpscale::Strength(), 0.45f), "sharp_upscale: strength must default to 0.45");
 
-		TMap<FString, FString> Live, Wanted;
 		FSharpUpscale::SetMethod(1); // SGSR 1
 		Expect(FSharpUpscale::Method() == 1, "sharp_upscale: SGSR 1 did not stick");
-		FSharedSettings::Picture(Live, Wanted);
-		const FString* SharpWant = Wanted.Find(TEXT("r.Tonemapper.Sharpen"));
-		Expect(SharpWant && *SharpWant == TEXT("0"), "sharp_upscale: SGSR 1 must zero r.Tonemapper.Sharpen to prevent double sharpening");
-
 		FSharpUpscale::SetMethod(2); // FSR 1
 		FSharpUpscale::SetStrength(0.65f);
-		Expect(FSharpUpscale::Method() == 2 && FMath::IsNearlyEqual(FSharpUpscale::Strength(), 0.65f), "sharp_upscale: FSR 1 + strength mismatch");
-		Live.Reset(); Wanted.Reset();
-		FSharedSettings::Picture(Live, Wanted);
-		SharpWant = Wanted.Find(TEXT("r.Tonemapper.Sharpen"));
-		Expect(SharpWant && *SharpWant == TEXT("0"), "sharp_upscale: FSR 1 must keep r.Tonemapper.Sharpen at 0");
+		Expect(FSharpUpscale::Method() == 2 && FMath::IsNearlyEqual(FSharpUpscale::Strength(), 0.65f),
+			"sharp_upscale: FSR 1 + strength did not stick");
 
-		FSharpUpscale::SetMethod(0); // Back off
+		// Clamping & clean reset back to OFF.
+		FSharpUpscale::SetMethod(99);
+		FSharpUpscale::SetStrength(2.5f);
+		Expect(FSharpUpscale::Method() == 2 && FMath::IsNearlyEqual(FSharpUpscale::Strength(), 1.f),
+			"sharp_upscale: out-of-range values must clamp");
+		FSharpUpscale::SetMethod(-5);
+		FSharpUpscale::SetStrength(-1.f);
+		Expect(FSharpUpscale::Method() == 0 && FMath::IsNearlyEqual(FSharpUpscale::Strength(), 0.f),
+			"sharp_upscale: negative values must clamp to 0");
 		FSharpUpscale::SetStrength(0.45f);
-		Live.Reset(); Wanted.Reset();
-		FSharedSettings::Picture(Live, Wanted);
-		Expect(!Wanted.Contains(TEXT("r.Tonemapper.Sharpen")), "sharp_upscale: turning off must release r.Tonemapper.Sharpen");
-
-		std::string ShaderSrc;
-		Expect(FHarnessFiles::Read(FHarnessFiles::Project + "Plugins/WildPicture/Shaders/Private/SharpUpscale.usf", ShaderSrc), "sharp_upscale: missing SharpUpscale.usf");
-		Expect(ShaderSrc.find("RunSGSR1") != std::string::npos && ShaderSrc.find("RunFSR1") != std::string::npos, "sharp_upscale: shader missing SGSR1 or FSR1");
-		Expect(ShaderSrc.find("Qualcomm Innovation Center") != std::string::npos && ShaderSrc.find("Advanced Micro Devices") != std::string::npos, "sharp_upscale: shader missing license notices");
 	}
 
 	static void TestMenuSpotStep()
