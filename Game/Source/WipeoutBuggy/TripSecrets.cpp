@@ -757,7 +757,7 @@ struct FTripSecrets : FTripExtra
 				Trip.Noise2D("Trick");
 				if (StepIdx >= int32(Active->Need)) Solve(Trip);
 			}
-			else if (StepIdx > 0 && (Timer += Dt) > 5.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); }
+			else if (StepIdx > 0 && (Timer += Dt) > 8.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); }
 			ToysWere = Used;
 			break;
 		}

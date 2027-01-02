@@ -133,8 +133,12 @@ static FTripMore Vacations("vacations", [](FTripCheck& Say)
 	std::set<std::string> Seen;
 	for (int Seed = 1; Seed < 160 && int(Seen.size()) < 2; ++Seed) for (const int32 Way : { 0, 1 })
 	{
+		// Every stop that's driven opens a world of its own, so only vacations that soon have somebody at the roadside.
+		const TripVacation::FMap& M = TripVacation::MapOf(All[0], Seed); bool bSoon = false;
+		for (int R = 0, L = 2; R < 4 && !bSoon; ++R) { const TripVacation::FStop& S = M[R * TripVacation::Lanes + L]; bSoon = KindOf[Std(S.Kind.ToString())] == "Meet"; if (!S.To.Num()) break; L = S.To.Last(); }
+		if (!bSoon || Seen.count(std::to_string(Way))) continue;
 		TripVacation::Begin(All[0], Seed);
-		for (int i = 0; i < 30 && TripVacation::IsOn() && TripVacation::Phase() != EPhase::Done; ++i)
+		for (int i = 0; i < 30 && TripVacation::IsOn() && !Seen.count(std::to_string(Way)) && TripVacation::Phase() != EPhase::Done; ++i)
 		{
 			const EPhase Was = TripVacation::Phase(); TripDares::Want(NAME_None);
 			if (Was == EPhase::Meet) { const FTripTile Tile = Page->Tiles(0)[Way]; const bool bTook = TripVacation::Choose(*T, Way); Bad += bTook == Tile.bFaint; Seen.insert(std::to_string(Way)); if (!bTook) TripVacation::Choose(*T, 1 - Way); continue; }
