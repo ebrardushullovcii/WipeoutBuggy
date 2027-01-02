@@ -262,7 +262,7 @@ namespace TideGround
 
 	FTheme KingsStage()
 	{
-		FTheme T = Coast(); T.Starts = .8f; T.Mood = Gala; // his party starts when the sun goes down
+		FTheme T = Coast(); T.Starts = .15f; T.Ends = .4f; T.Mood = Gala; // his party starts when the sun goes down
 		T.LawnA = 0xc6b8e2; T.LawnB = 0xdecfee; T.Shade = 0xb4aad8; T.TrailA = 0xdc4a50; T.TrailB = 0xf47c6c; T.MudA = 0xc89a5a; T.MudB = 0xe8c68a; T.SandA = 0xe8b898; T.SandB = 0xf8d4b4; T.RockA = 0x8a7ccc; T.RockB = 0xc8c0ff;
 		T.Trees = { { TEXT("Plants/Palm_##_LOD0"), 5, .9f, 1.25f, 12 }, { TEXT("Maps/Airport/Plants/Blossom_##_LOD0"), 3, .8f, 1.1f, 10 } };
 		T.Bushes = { { TEXT("Maps/Airport/Plants/Azalea_##_LOD0"), 3, .9f, 1.5f, 8 }, { TEXT("Plants/Heliconia_##_LOD0"), 6, 1.1f, 1.9f, 10 } };

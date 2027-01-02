@@ -59,6 +59,8 @@ namespace TideGround
 		FLinearColor Gain = FLinearColor::White;
 		/** How late it already is when the first wave comes, from 0 for the morning to 1 for the last light. */
 		float Starts = 0.f;
+		/** How late it is in the last wave. Less than 1 where violet light on violet ground would hide who is coming. */
+		float Ends = 1.f;
 		/** The cliffs, in layers of these two. */
 		uint32 RockA = 0x9a6a48, RockB = 0xe2b27c;
 		/** The rocks of cliffs, banks and shores. Anything but Model is cut by the game in RockA and RockB, with StoneTop lying on it (0 for nothing). */
