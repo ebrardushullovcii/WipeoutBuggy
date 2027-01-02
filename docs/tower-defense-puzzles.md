@@ -11,7 +11,7 @@
 
 `puzzles prove` plays every crew the XP can buy on every place. "Obvious tries" are what somebody in a hurry builds: the same tower everywhere, one of each, or a single big one on any place. None of them may work.
 
-TABLE
+The table comes with the puzzles themselves, which follow right after the journey.
 
 ## When the balance of the game moves
 

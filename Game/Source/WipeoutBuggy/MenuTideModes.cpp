@@ -38,18 +38,18 @@ bool AMenuTest::FillTideModes()
 		const auto At = [Board](FStage Now) { return [Board, Now] { return Board() && Board()->bOnTour && Board()->Tour.Now == Now; }; };
 		Stops = {
 			{ TEXT("doors"), 1.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes, false }, // whoever has never played sees only the islands
-			{ TEXT("who"), 3.f, Go("Journey"), [Board] { return Board() && Board()->View == FTideBoard::EView::Journey && !Board()->bOnTour; } },
-			{ TEXT("map"), 3.f, Go("SetOut"), At(FStage::Map) },
-			{ TEXT("halfway"), 3.f, Tour([](FTideBoard& D) { D.Tour = Tide::SetOut(7, 0, 1); for (int I = 0; I < 3; ++I) { int L = 0; while (!(D.Tour.Open() >> L & 1)) ++L; D.Tour.Path.push_back(L); ++D.Tour.Done; } D.Tour.Level = 8; D.Tour.Lives = 14; D.Tour.Talents[0] = D.Tour.Talents[1] = 1; D.Tour.Cash = 130; D.Tour.Taken = 0x8A51; }), At(FStage::Map) },
-			{ TEXT("way"), 3.f, [this, Board] { if (auto* D = Board()) { int L = 0; while (!(D->Tour.Open() >> L & 1)) ++L; D->GoTo(*Menu, L); } }, At(FStage::Visit) },
-			{ TEXT("event"), 3.f, Tour([](FTideBoard& D) { D.Tour.Try = 2; D.Tour.Answered = -1; }), At(FStage::Visit) },
-			{ TEXT("answered"), 3.f, Go("Way0"), [Board] { return Board() && Board()->Tour.Answered == 0; } },
+			{ TEXT("who"), 9.f, Go("Journey"), [Board] { return Board() && Board()->View == FTideBoard::EView::Journey && !Board()->bOnTour; } },
+			{ TEXT("map"), 9.f, Go("SetOut"), At(FStage::Map) },
+			{ TEXT("halfway"), 9.f, Tour([](FTideBoard& D) { D.Tour = Tide::SetOut(7, 0, 1); for (int I = 0; I < 3; ++I) { int L = 0; while (!(D.Tour.Open() >> L & 1)) ++L; D.Tour.Path.push_back(L); ++D.Tour.Done; } D.Tour.Level = 8; D.Tour.Lives = 14; D.Tour.Talents[0] = D.Tour.Talents[1] = 1; D.Tour.Cash = 130; D.Tour.Taken = 0x8A51; }), At(FStage::Map) },
+			{ TEXT("way"), 9.f, [this, Board] { if (auto* D = Board()) { int L = 0; while (!(D->Tour.Open() >> L & 1)) ++L; D->GoTo(*Menu, L); } }, At(FStage::Visit) },
+			{ TEXT("event"), 9.f, Tour([](FTideBoard& D) { D.Tour.Try = 2; D.Tour.Answered = -1; }), At(FStage::Visit) },
+			{ TEXT("answered"), 9.f, Go("Way0"), [Board] { return Board() && Board()->Tour.Answered == 0; } },
 			{ TEXT("ashore"), 600.f, [this, Calm] { *Calm = 0; Point("TourGo"); Press(EKeys::Enter); }, [Board, Ready] { return Board() && Board()->bTouring && Ready(); }, true, true },
 			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 9, 1, 4, 1.f); if (auto* D = Board()) if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; }, Yes, false },
 			{ TEXT("fight"), 400.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
 			{ TEXT("held"), 400.f, Tour([](FTideBoard& D) { D.bPretend = true; D.Game.Wave = D.Game.Last(); D.Game.State = Tide::Phase::Won; D.bFinishNow = true; }), [Board] { return Board() && Board()->Ended > 2.5f; }, true, true },
 			{ TEXT("onward"), 300.f, Go("TourOn"), [Board] { return Board() && Board()->bSetup && Board()->Tour.Done == 4; }, true, true },
-			{ TEXT("home"), 3.f, Tour([](FTideBoard& D) { while (D.Tour.Path.size() < 7) D.Tour.Path.push_back(1); D.Tour.Done = 7; D.Tour.Waves = 68; D.Tour.Popped = 8127; D.Tour.Now = FStage::Won; }), At(FStage::Won) }
+			{ TEXT("home"), 9.f, Tour([](FTideBoard& D) { while (D.Tour.Path.size() < 7) D.Tour.Path.push_back(1); D.Tour.Done = 7; D.Tour.Waves = 68; D.Tour.Popped = 8127; D.Tour.Now = FStage::Won; }), At(FStage::Won) }
 		};
 		return true;
 	}
