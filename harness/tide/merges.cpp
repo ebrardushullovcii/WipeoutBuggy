@@ -248,6 +248,15 @@ namespace
 			G2.Advance(0.05);
 			Want(G2.Pack.back().Along < BigBefore - 100.f,
 				"10 Flume of Doom: pushes Large surfer even when >8 small surfers precede it in Pack (before=" + std::to_string(BigBefore) + ", after=" + std::to_string(G2.Pack.back().Along) + ")");
+
+			// (c) Check Boss (Van) inside a crowd of 10 (placed after 9 small surfers so Which > 8!).
+			Match G3 = MakeMerged(10, 3, 0, 3, 0);
+			SeedOnRoad(G3, Surfer, 9, S - 20.f, 4.f);
+			AddUnit(G3, Van, S + 20.f);
+			const float BossBefore = G3.Pack.back().Along;
+			G3.Advance(0.05);
+			Want(G3.Pack.back().Along < BossBefore - 20.f,
+				"10 Flume of Doom: pushes Boss even when >8 small surfers precede it in Pack (before=" + std::to_string(BossBefore) + ", after=" + std::to_string(G3.Pack.back().Along) + ")");
 		}
 		// 11: Speed Trap (Light + Guard) — "NO RUNNING! Everyone stops and pays a fine."
 		{
