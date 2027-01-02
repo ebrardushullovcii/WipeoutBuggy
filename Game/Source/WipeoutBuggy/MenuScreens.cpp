@@ -55,7 +55,7 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 		TWeakObjectPtr<ARoundController> WeakOwner = InOwner;
 		FPhoneApp::SetSaveHook([WeakOwner]
 		{
-			if (ARoundController* C = WeakOwner.Get(); C && C->Menu()) C->Menu()->PhoneLeaves(true);
+			if (ARoundController* C = WeakOwner.Get(); C && C->Menu()) C->Menu()->PhoneSaves();
 		});
 	}
 }

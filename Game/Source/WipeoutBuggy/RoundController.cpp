@@ -87,7 +87,7 @@ void ARoundController::BeginPlay()
 	// Nobody should lose a round to a doorbell: the game waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
 	Held.Woke(); // establish the sleep clock before play
-	if (Fingers::Has()) { FPhoneApp::Init(); FPhoneApp::SyncPadStyle(); if (FPhoneApp::HasPad()) { bPadNow = true; Fingers::Note(true); } }
+	if (Fingers::Has()) { FPhoneApp::Init(); FPhoneApp::SyncPadStyle(); SeenBuildOrient = FPhoneApp::OrientationEpoch(); if (FPhoneApp::HasPad()) { bPadNow = true; Fingers::Note(true); } }
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
 	{
@@ -123,8 +123,9 @@ void ARoundController::ReleaseControls()
 	Held.Interrupt();
 	Fingers::Reset();
 	Looked = FVector2f::ZeroVector;
+	if (bFromTray && Panel) Panel->CancelDrag();
 	bDrag = bFromTray = bMouseHeld = bPinch = false;
-	Touched.Reset(); BuildFingers.Reset();
+	Touched.Reset(); BuildFingers.Reset(); PageFinger = INDEX_NONE;
 	if (Touch) Touch->LetGo();
 	DragType = NAME_None;
 	if (Menus) Menus->MouseUp();
@@ -202,7 +203,8 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 	if (Fingers::Three(*this, Index, Type))
 	{
 		// What the first two had begun doesn't count.
-		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); bPinch = bDrag = bFromTray = false;
+		if (bFromTray && Panel) Panel->CancelDrag();
+		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); PageFinger = INDEX_NONE; bPinch = bDrag = bFromTray = false;
 		return true;
 	}
 	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen())
@@ -213,8 +215,10 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 	if (Type == ETouchType::Began)
 	{
 		const bool bMenu = Menus && Menus->IsOpen();
-		Touched.Add(Index, bMenu ? ETouched::Menu : Touch->Finger(Index, Type, Pixels) ? ETouched::Drive : Round->IsBuilding() ? ETouched::Build : ETouched::Page);
-		if (Touched.FindRef(Index) == ETouched::Drive) return true;
+		const ETouched Kind = bMenu ? ETouched::Menu : Touch->Finger(Index, Type, Pixels) ? ETouched::Drive : Round->IsBuilding() ? ETouched::Build : ETouched::Page;
+		Touched.Add(Index, Kind);
+		if (Kind == ETouched::Drive) return true;
+		if (PageFinger == INDEX_NONE && (Kind == ETouched::Menu || (Kind == ETouched::Page && (Panel->IsModal() || Round->IsOver())))) PageFinger = Index;
 	}
 	const ETouched* Whose = Touched.Find(Index);
 	if (!Whose)
@@ -226,7 +230,8 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 	const ETouched To = *Whose;
 	if (Type == ETouchType::Ended) Touched.Remove(Index);
 	// Only one finger at a time chooses on a page.
-	const bool bFirst = Index == 0 || !Touched.Contains(0);
+	const bool bFirst = Index == PageFinger;
+	if (Type == ETouchType::Ended && bFirst) PageFinger = INDEX_NONE;
 	if (To == ETouched::Drive) Touch->Finger(Index, Type, Pixels);
 	else if (To == ETouched::Build) BuildFinger(Index, Type, Pixels);
 	else if (To == ETouched::Menu) { if (Menus && Menus->IsOpen() && bFirst) Menus->Finger(Type, Pixels); }
@@ -240,8 +245,22 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels)
 {
 	const float Slack = 16.f * ViewScale(); // a finger never lies quite still
-	const auto Forget = [this] { bDrag = bFromTray = false; DragType = NAME_None; };
+	const auto Forget = [this](bool bCancel = true)
+	{
+		if (bCancel && bFromTray && Panel) Panel->CancelDrag();
+		bDrag = bFromTray = false; DragType = NAME_None;
+	};
 	if (!Round->IsBuilding()) { BuildFingers.Reset(); bPinch = bPlacing = false; Forget(); return; }
+	if (const int32 Orient = FPhoneApp::OrientationEpoch(); Orient != SeenBuildOrient)
+	{
+		SeenBuildOrient = Orient;
+		if (Type != ETouchType::Began && Type != ETouchType::Ended)
+		{
+			if (FVector2f* At = BuildFingers.Find(Index)) *At = Pixels;
+			Pointer.Position = FVector2D(Pixels);
+			return;
+		}
+	}
 	if (Type == ETouchType::Began)
 	{
 		BuildFingers.Add(Index, Pixels);
@@ -271,10 +290,19 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 		if (bPlacing) { bPlacing = false; if (Dragged < Slack && Panel->Placing()) Panel->PlacePoint(Pixels); return; }
 		if (!bDrag) return;
 		const bool bTap = Dragged < Slack, bCard = bFromTray;
-		Forget();
+		Forget(false);
 		if (bCard && Panel->Placing()) Panel->LetCardStand(Pixels);
 		else if (bCard) Panel->DropCard(Pixels);
 		else if (bTap) { Panel->MouseMoved(Pixels); Panel->Click(); }
+		return;
+	}
+	// Single-frame coordinate teleport (e.g., mid-180-degree phone flip before OrientationChanged settles): rebase instead of flinging the build camera or tower placement.
+	int32 ViewW = 0, ViewH = 0;
+	GetViewportSize(ViewW, ViewH);
+	if (By.Size() > FMath::Max(float(ViewW) * 0.25f, 300.f))
+	{
+		*Was = Pixels;
+		Pointer.Position = FVector2D(Pixels);
 		return;
 	}
 	if (BuildFingers.Num() > 1)

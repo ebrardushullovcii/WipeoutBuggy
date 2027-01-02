@@ -61,7 +61,7 @@ void ARaceController::BeginPlay()
 		Deactivates = FCoreDelegates::ApplicationWillDeactivateDelegate.AddWeakLambda(this, [this] { PhoneLeaves(false); });
 		Leaves = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddWeakLambda(this, [this] { PhoneLeaves(true); });
 		TWeakObjectPtr<ARaceController> WeakThis = this;
-		FPhoneApp::SetSaveHook([WeakThis] { if (ARaceController* C = WeakThis.Get()) C->PhoneLeaves(true); });
+		FPhoneApp::SetSaveHook([WeakThis] { if (ARaceController* C = WeakThis.Get()) C->PhoneSaves(); });
 	}
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
@@ -88,17 +88,22 @@ void ARaceController::BeginPlay()
 	});
 }
 
-void ARaceController::PhoneLeaves(bool bGone)
+void ARaceController::PhoneSaves()
 {
-	Fingers::Reset();
-	Phone::Shake(0.f, 0.f, 0.f);
-	if (!bStopped) PauseForWindow(TEXT("belongs to another app"));
 	if (UProfile* Mine = UProfile::Get(this)) Mine->Keep();
 	if (const ARaceDirector* Race = GetRace(); Race && !Race->Course().Name.IsNone())
 	{
 		if (Race->GetPhase() != ERacePhase::Done) FRaceResume::Get().Keep(Race->Course().Name);
 		else FRaceResume::Get().Clear();
 	}
+}
+
+void ARaceController::PhoneLeaves(bool bGone)
+{
+	Fingers::Reset();
+	Phone::Shake(0.f, 0.f, 0.f);
+	if (!bStopped) PauseForWindow(TEXT("belongs to another app"));
+	PhoneSaves();
 	if (bGone) UE_LOG(LogTemp, Display, TEXT("The app went away during a race. Resume race: %s"), *FRaceResume::Get().Pending().ToString());
 }
 

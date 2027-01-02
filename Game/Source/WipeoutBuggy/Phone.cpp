@@ -115,19 +115,44 @@ namespace Phone
 	static CHHapticEngine* Engine = nil;
 	static id<CHHapticPatternPlayer> Player = nil;
 
+	static void DropHapticEngine()
+	{
+		if (Player) { [Player stopAtTime:0 error:nil]; [Player release]; Player = nil; }
+		if (Engine) { Engine.resetHandler = nil; [Engine release]; Engine = nil; }
+	}
+
+	static bool EnsureHapticEngine()
+	{
+		if (Engine) return true;
+		Engine = [[CHHapticEngine alloc] initAndReturnError:nil];
+		if (!Engine) return false;
+		Engine.playsHapticsOnly = YES;     // leaves the game's sound alone
+		Engine.autoShutdownEnabled = YES;  // and sleeps when nothing shakes
+		void* const DeadPtr = (void*)Engine; // raw identity only (no MRC retain cycle)
+		Engine.resetHandler = ^{
+			dispatch_async(dispatch_get_main_queue(), ^{
+				if ((void*)Engine == DeadPtr) DropHapticEngine();
+			});
+		};
+		return true;
+	}
+
 	static void ShakeNow(float Strength, float Sharp, float Seconds)
 	{
 		if (Player) { [Player stopAtTime:0 error:nil]; [Player release]; Player = nil; }
 		if (Seconds <= 0.f || Strength <= 0.f || !CHHapticEngine.capabilitiesForHardware.supportsHaptics) return;
-		if (!Engine)
+		if ([UIApplication sharedApplication].applicationState != UIApplicationStateActive) return;
+		if (!EnsureHapticEngine()) return;
+		// Starting a running one does nothing. After a phone call or media-server reset, rebuild the engine once if start fails.
+		if (![Engine startAndReturnError:nil])
 		{
-			Engine = [[CHHapticEngine alloc] initAndReturnError:nil];
-			if (!Engine) return;
-			Engine.playsHapticsOnly = YES;     // leaves the game's sound alone
-			Engine.autoShutdownEnabled = YES;  // and sleeps when nothing shakes
+			DropHapticEngine();
+			if (!EnsureHapticEngine() || ![Engine startAndReturnError:nil])
+			{
+				DropHapticEngine();
+				return;
+			}
 		}
-		// Starting a running one does nothing. After a phone call or in the background iOS has stopped it.
-		if (![Engine startAndReturnError:nil]) return;
 		CHHapticEventParameter* const How = [[[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity value:Strength] autorelease];
 		CHHapticEventParameter* const Edge = [[[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness value:Sharp] autorelease];
 		CHHapticEvent* const Event = [[[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous parameters:@[How, Edge] relativeTime:0 duration:Seconds] autorelease];
@@ -148,6 +173,7 @@ namespace Phone
 		Next = Now + 1.0 / 30.0;
 		const float Much = FMath::Clamp(Strength, 0.f, 1.f);
 		dispatch_async(dispatch_get_main_queue(), ^{
+			if ([UIApplication sharedApplication].applicationState != UIApplicationStateActive) return;
 			if (Which <= ETap::Hard)
 			{
 				static const UIImpactFeedbackStyle Styles[] = { UIImpactFeedbackStyleLight, UIImpactFeedbackStyleMedium, UIImpactFeedbackStyleHeavy, UIImpactFeedbackStyleSoft, UIImpactFeedbackStyleRigid };

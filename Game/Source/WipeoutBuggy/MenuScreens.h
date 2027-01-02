@@ -114,6 +114,8 @@ public:
 	void Continue();
 	/** A call, another app, or the phone goes to sleep: pauses immediately and saves before iOS can suspend/kill. */
 	void PhoneLeaves(bool bGone);
+	/** An iOS memory warning while still in the foreground: flushes saves without pausing gameplay or dropping touches. */
+	void PhoneSaves();
 	void SaveAndLeave(FName ToRace = NAME_None);
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */

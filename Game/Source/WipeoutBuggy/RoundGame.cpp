@@ -661,13 +661,38 @@ void ARoundGame::Tick(float Dt)
 		return;
 	}
 	const bool bQuietPause = bMenuSleep && bPaused && !bFreezeVisuals;
-	if (!bQuietPause || bBuilding != bLastPausedBuilding || Serial != LastPausedSerial)
+	static TWeakObjectPtr<ARoundGame> LastPausedCamRound;
+	static FVector LastPausedCamEye = FVector::ZeroVector, LastPausedCamFwd = FVector::ForwardVector;
+	static double LastPausedCamFov = 0.0;
+	bool bBuildCamMoved = false;
+	if (bQuietPause && bBuilding)
+	{
+		const FViewCull& BuildCull = FViewCull::Current(GetWorld());
+		if (BuildCull.bHasCamera)
+		{
+			bBuildCamMoved = LastPausedCamRound.Get() != this || BuildCull.bCameraCut
+				|| FVector::DistSquared(BuildCull.Eye, LastPausedCamEye) > 1.0
+				|| (BuildCull.Forward | LastPausedCamFwd) < 0.99999
+				|| FMath::Abs(BuildCull.CamFov - LastPausedCamFov) > 0.01;
+			if (bBuildCamMoved)
+			{
+				LastPausedCamRound = this;
+				LastPausedCamEye = BuildCull.Eye;
+				LastPausedCamFwd = BuildCull.Forward;
+				LastPausedCamFov = BuildCull.CamFov;
+			}
+		}
+	}
+	else if (LastPausedCamRound.Get() == this) LastPausedCamRound.Reset();
+	if (!bQuietPause || bBuilding != bLastPausedBuilding || Serial != LastPausedSerial || bBuildCamMoved)
 	{
 		PausedDrawFrames = 0;
 		bLastPausedBuilding = bBuilding;
 		LastPausedSerial = Serial;
 	}
-	const bool bSkipFrozenWorld = bQuietPause && PausedDrawFrames >= 1;
+	// In Build mode, keep crowd/weapons refreshing while the sky camera rises/pans/zooms and for 3 settle frames
+	// (covering 3-frame staggered far-surfer updates), then sleep once the camera is still.
+	const bool bSkipFrozenWorld = bQuietPause && PausedDrawFrames >= (bBuilding ? 3 : 1);
 	if (bQuietPause) ++PausedDrawFrames;
 	if (!bSkipFrozenWorld) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
 	if (!FSpeedLab::bNoTowerParts && (!bSkipFrozenWorld || bBuilding))

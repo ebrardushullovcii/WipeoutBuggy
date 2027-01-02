@@ -62,11 +62,13 @@ private:
 	/** Whom each finger belongs to since it came down, so a page that opens meanwhile never gets half a tap. */
 	enum class ETouched : uint8 { Drive, Menu, Page, Build };
 	TMap<int32, ETouched> Touched;
+	int32 PageFinger = INDEX_NONE;
 	/** One finger moves the building view or carries a card, two zoom, and a tap is a click. */
 	void BuildFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels);
 	TMap<int32, FVector2f> BuildFingers;
 	bool bPinch = false, bPlacing = false;
 	double PlacingSince = 0.;
+	int32 SeenBuildOrient = 0;
 	/** The last save of a round, once. Before the first actor ends, because a save reads all of them: after ACrowd::EndPlay, the crowd has let go of its bosses. */
 	void SaveLast();
 	bool bSavedLast = false;

@@ -2529,6 +2529,13 @@ void SRoundScreens::LetCardStand(FVector2f Pixels)
 	if (ToSheet(Pixels).Y > MapBottom()) { Pick = NAME_None; bPlaced = false; }
 }
 
+void SRoundScreens::CancelDrag()
+{
+	if (!bDraggingCard) return;
+	bDraggingCard = false;
+	if (!bPlaced) Pick = NAME_None;
+}
+
 void SRoundScreens::ConfirmPlace()
 {
 	if (!Placing() || !bPlaced) return;

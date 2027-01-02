@@ -57,6 +57,8 @@ public:
 	bool OnSign(FVector2f Pixels) const;
 	/** A card was dragged onto the island: it stays in the hand, or goes back when it was let go over the cards. */
 	void LetCardStand(FVector2f Pixels);
+	/** Cancels an in-progress card drag when interrupted by a second finger or pause/background. */
+	void CancelDrag();
 	/** Keys for menus. Returns true when the key was used. */
 	bool Press(const FKey& Key);
 	void Step(FVector2f Direction);

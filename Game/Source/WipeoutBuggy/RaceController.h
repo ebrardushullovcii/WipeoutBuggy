@@ -29,6 +29,7 @@ public:
 	void PauseForPad();
 	void PauseForWindow(const TCHAR* Why = TEXT("was put away in F1"));
 	void PhoneLeaves(bool bGone);
+	void PhoneSaves();
 	bool UsingGamepad() const { return bPadNow; }
 	/** The pause menu is open. */
 	bool IsStopped() const { return bStopped; }

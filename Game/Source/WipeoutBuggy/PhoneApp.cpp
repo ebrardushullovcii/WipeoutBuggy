@@ -23,6 +23,7 @@
 #include "AudioDevice.h"
 #include "AudioThread.h"
 #include "ContentStreaming.h"
+#include "CoreGlobals.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -31,6 +32,7 @@
 #include "HAL/PlatformMisc.h"
 #include "RenderingThread.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UObjectThreadContext.h"
 #endif
 
 #if PLATFORM_IOS
@@ -129,6 +131,9 @@ namespace FPhoneApp
 		std::atomic<bool> bKeepAwake{ false };
 		std::atomic<int32> OrientCount{ 0 };
 		std::atomic<int32> MemWarnCount{ 0 };
+#if !defined(WB_HARNESS)
+		std::atomic<bool> bInMapLoad{ false };
+#endif
 		double LastMemWarnSec = -100.0;
 		FCriticalSection AudioRouteLock;
 		FString LastAudioRoute = TEXT("Default");
@@ -158,19 +163,10 @@ namespace FPhoneApp
 			return LastAudioRoute;
 		}
 
-		static void EnsureAudioAliveOnGameThread(bool bReactivateSession)
-		{
-			if (bReactivateSession)
-			{
-				dispatch_async(dispatch_get_main_queue(), ^{
-					if ([UIApplication sharedApplication].applicationState == UIApplicationStateActive)
-					{
-						[[IOSAppDelegate GetDelegate] ToggleAudioSession:true];
-					}
-					RefreshOtherAudioAndRoute();
-				});
-			}
+		static std::atomic<bool> bNeedAudioResume{ false };
 
+		static void ResumeAudioContextOnGameThread()
+		{
 #if !defined(WB_HARNESS)
 			if (FTaskGraphInterface::IsRunning())
 			{
@@ -190,6 +186,34 @@ namespace FPhoneApp
 			}
 #endif
 		}
+
+		static void EnsureAudioAliveOnGameThread(bool bReactivateSession)
+		{
+			if (bReactivateSession)
+			{
+				dispatch_async(dispatch_get_main_queue(), ^{
+					const bool bActive = ([UIApplication sharedApplication].applicationState == UIApplicationStateActive);
+					if (bActive)
+					{
+						bNeedAudioResume.store(false, std::memory_order_release);
+						[[IOSAppDelegate GetDelegate] ToggleAudioSession:true];
+					}
+					else
+					{
+						// Interruption ended while still Inactive (e.g. call sheet animating away): finish waking audio on Reactivated.
+						bNeedAudioResume.store(true, std::memory_order_release);
+					}
+					RefreshOtherAudioAndRoute();
+					// Resume the audio device only after AVAudioSession reactivation completes on the main queue.
+					if (bActive)
+					{
+						ResumeAudioContextOnGameThread();
+					}
+				});
+				return;
+			}
+			ResumeAudioContextOnGameThread();
+		}
 #endif
 	}
 
@@ -198,6 +222,14 @@ namespace FPhoneApp
 		if (bInitialized.exchange(true)) return;
 
 #if !defined(WB_HARNESS)
+		FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&)
+		{
+			bInMapLoad.store(true, std::memory_order_release);
+		});
+		FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda([](UWorld*)
+		{
+			bInMapLoad.store(false, std::memory_order_release);
+		});
 		FCoreDelegates::ApplicationReceivedScreenOrientationChangedNotificationDelegate.AddLambda([](int32)
 		{
 			NoteOrientationChanged();
@@ -211,6 +243,10 @@ namespace FPhoneApp
 #if PLATFORM_IOS
 			RefreshOtherAudioAndRoute();
 			SyncPadStyle();
+			if (bNeedAudioResume.exchange(false, std::memory_order_acq_rel))
+			{
+				EnsureAudioAliveOnGameThread(true);
+			}
 #endif
 		});
 		FCoreDelegates::AudioInterruptionDelegate.AddLambda([](bool bInterrupted)
@@ -405,8 +441,11 @@ namespace FPhoneApp
 
 #if !defined(WB_HARNESS)
 		// 3. Drop unneeded streamed mips and flush GC + RHI + OS allocator pages back to iOS.
+		// Never run TrimMemory() during map/async loading or PostLoad: TrimMemory calls synchronous
+		// CollectGarbage(..., true), which flushes the async loading queue into RAM right during a Jetsam warning.
 		IStreamingManager::Get().StreamAllResources(0.f);
-		if (GEngine && !IsGarbageCollecting())
+		const bool bSafeForGc = GEngine && !IsGarbageCollecting() && !IsAsyncLoading() && !bInMapLoad.load(std::memory_order_acquire) && !FUObjectThreadContext::Get().IsRoutingPostLoad;
+		if (bSafeForGc)
 		{
 			GEngine->TrimMemory();
 		}

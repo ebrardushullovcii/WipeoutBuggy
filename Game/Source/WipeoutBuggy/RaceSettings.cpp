@@ -95,7 +95,7 @@ const FSettingRow* FRaceSettings::RowHere() const
 TArray<const FSettingRow*> FRaceSettings::Shown() const
 {
 	TArray<const FSettingRow*> List;
-	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key) && !(Fingers::Used() && FGameSettings::HiddenOnPhone(R.Key))) List.Add(&R);
+	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key) && !FGameSettings::IsPhonePicture(R.Key) && !(Fingers::Used() && FGameSettings::HiddenOnPhone(R.Key))) List.Add(&R);
 	return List;
 }
 
@@ -386,6 +386,7 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	W = InW / Fit; H = InH / Fit;
 	FPainter P = Whole.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
+	if (Page == ButtonPage && Fingers::Used()) { Page = 0; bListening = false; bDragging = false; Spots.Focus(NAME_None); }
 	Spots.Begin();
 	bUnder = bAsking || bListening;
 	Sliders.Reset(); Arrows.Reset();
@@ -440,6 +441,7 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 {
 	const TArray<const FSettingRow*> List = Shown();
+	if (List.IsEmpty()) return;
 	if (!Here || !List.Contains(Here)) Here = List[0];
 	for (int32 i = 0; i < List.Num(); ++i)
 	{

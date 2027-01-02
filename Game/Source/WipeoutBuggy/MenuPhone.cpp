@@ -156,14 +156,9 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	Button(P, "Credits", EPlate::Navy, { W - 214, H - 150 }, { 200, 84 }, TEXT("Credits"), 28, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 }
 
-void SMenuScreens::PhoneLeaves(bool bGone)
+void SMenuScreens::PhoneSaves()
 {
 	if (!Owner.IsValid() || !Round) return;
-	Fingers::Reset();
-	Phone::Shake(0.f, 0.f, 0.f);
-	Owner->PauseForWindow(TEXT("belongs to another app"));
-	// Save on deactivate as well as background: iOS runs ApplicationWillDeactivateDelegate synchronously on the game thread
-	// before suspending it, and may Jetsam-kill the process in the background without another word.
 	if (Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut)
 	{
 		Goals.Watch(*Round, Me(), 0.f);
@@ -172,6 +167,17 @@ void SMenuScreens::PhoneLeaves(bool bGone)
 	Me().Keep();
 	if (!Round->IsOver() && !Round->FromMoment()) KeepForLater();
 	FTankHats::RetrySave();
+}
+
+void SMenuScreens::PhoneLeaves(bool bGone)
+{
+	if (!Owner.IsValid() || !Round) return;
+	Fingers::Reset();
+	Phone::Shake(0.f, 0.f, 0.f);
+	Owner->PauseForWindow(TEXT("belongs to another app"));
+	// Save on deactivate as well as background: iOS runs ApplicationWillDeactivateDelegate synchronously on the game thread
+	// before suspending it, and may Jetsam-kill the process in the background without another word.
+	PhoneSaves();
 	if (bGone)
 	{
 		UE_LOG(LogTemp, Display, TEXT("The app went away. A round waits: %s"), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"));
