@@ -280,6 +280,60 @@ def print_markdown(args):
     else:
         print(text, end="")
 
+def analyze(args):
+    _, rows = load_existing(pathlib.Path(args.inp))
+    by = {}
+    for r in rows:
+        by.setdefault((r["souvenir"], int(r["copies"])), []).append(r)
+    base = by.get(("None", 0), [])
+    if not base:
+        sys.exit("No baseline yet.")
+    base_by_seed = {int(r["seed"]): r for r in base}
+    base_none = sum(r["noneDealt"] for r in base) / len(base)
+    base_ranks = sum(r["ranksDealt"] for r in base) / len(base)
+
+    recs = []
+    for (name, copies), grp in by.items():
+        if name == "None":
+            continue
+        n = len(grp)
+        win = 100.0 * sum(1 for r in grp if r["won"]) / n
+        mb = [base_by_seed[int(r["seed"])] for r in grp if int(r["seed"]) in base_by_seed]
+        mwin = 100.0 * sum(1 for r in mb if r["won"]) / len(mb) if mb else 0.0
+        dwin = win - mwin
+        dmg_shares = []
+        for r in grp:
+            tot = max(r["totalDealt"], 1.0)
+            direct = r["directDealt"]
+            if name in ("HotSauce", "NitroSticker"):
+                direct += max(0.0, r["noneDealt"] - base_none)
+            elif name == "ThermosFlask":
+                direct += max(0.0, r["ranksDealt"] - base_ranks) + max(0.0, r["noneDealt"] - base_none)
+            dmg_shares.append(100.0 * direct / tot)
+        recs.append({
+            "name": name, "copies": copies, "n": n,
+            "win": win, "dwin": dwin,
+            "dmg": sum(dmg_shares) / n,
+            "trig": sum(r["triggers"] / max(r["seconds"] / 60.0, 0.1) for r in grp) / n,
+            "heal": sum(r["souvHealed"] for r in grp) / n,
+            "self": sum(r.get("selfHurt", 0.0) for r in grp) / n,
+            "bad": sum(r.get("curioBad", 0) / max(r["seconds"] / 60.0, 0.1) for r in grp) / n,
+        })
+    print("=== Top 12 by dWin ===")
+    for x in sorted(recs, key=lambda r: (-r["dwin"], -r["dmg"]))[:12]:
+        print(f"  {x['name']:20s} x{x['copies']} (n={x['n']:2d}): win={x['win']:5.1f}% ({x['dwin']:+5.1f}%) dmg={x['dmg']:5.2f}% trig={x['trig']:5.2f}/m heal={x['heal']:5.0f} self={x['self']:4.0f}")
+    print("=== Bottom 12 by dWin ===")
+    for x in sorted(recs, key=lambda r: (r["dwin"], -x["self"]))[:12]:
+        print(f"  {x['name']:20s} x{x['copies']} (n={x['n']:2d}): win={x['win']:5.1f}% ({x['dwin']:+5.1f}%) dmg={x['dmg']:5.2f}% trig={x['trig']:5.2f}/m heal={x['heal']:5.0f} self={x['self']:4.0f}")
+    print("=== Top 12 by Damage Share ===")
+    for x in sorted(recs, key=lambda r: -r["dmg"])[:12]:
+        if x["dmg"] > 0:
+            print(f"  {x['name']:20s} x{x['copies']} (n={x['n']:2d}): dmg={x['dmg']:5.2f}% win={x['win']:5.1f}% ({x['dwin']:+5.1f}%) trig={x['trig']:5.2f}/m")
+    print("=== Top 12 by Souvenir Heal HP ===")
+    for x in sorted(recs, key=lambda r: -r["heal"])[:12]:
+        if x["heal"] > 0:
+            print(f"  {x['name']:20s} x{x['copies']} (n={x['n']:2d}): heal={x['heal']:5.0f} win={x['win']:5.1f}% ({x['dwin']:+5.1f}%) trig={x['trig']:5.2f}/m")
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -300,11 +354,15 @@ def main():
     m = sub.add_parser("markdown")
     m.add_argument("--in", dest="inp", default="docs/findings/trip-4-3-raw.jsonl")
     m.add_argument("--write", default="")
+    a = sub.add_parser("analyze")
+    a.add_argument("--in", dest="inp", default="docs/findings/trip-4-3-raw.jsonl")
     args = ap.parse_args()
     if args.cmd == "run":
         run_batch(args)
     elif args.cmd == "markdown":
         print_markdown(args)
+    elif args.cmd == "analyze":
+        analyze(args)
     else:
         summarize(args)
 
