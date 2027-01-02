@@ -275,8 +275,13 @@ bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type 
 	}
 	if (Touch->IsArranging()) { PageFinger = INDEX_NONE; Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Touch->Finger(Index, Type, Pixels)) return true;
-	if (Type == ETouchType::Began && PageFinger != INDEX_NONE && !Fingers::IsTouchActive(PageFinger)) PageFinger = INDEX_NONE;
-	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
+	if (Type == ETouchType::Began)
+	{
+		int32 ViewW = 0, ViewH = 0; GetViewportSize(ViewW, ViewH);
+		if (Fingers::InBezel(Pixels, ViewW)) return true;
+		if (PageFinger != INDEX_NONE && !Fingers::IsTouchActive(PageFinger)) PageFinger = INDEX_NONE;
+		if (PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
+	}
 	if (PageFinger != Index) return true;
 	if (Type == ETouchType::Ended) PageFinger = INDEX_NONE;
 	if (Panel->IsModal()) Panel->Finger(Type, Pixels);

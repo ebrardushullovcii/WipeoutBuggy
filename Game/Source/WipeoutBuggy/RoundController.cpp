@@ -221,6 +221,11 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 		if (PageFinger != INDEX_NONE && !Fingers::IsTouchActive(PageFinger)) PageFinger = INDEX_NONE;
 		const bool bMenu = Menus && Menus->IsOpen();
 		const ETouched Kind = bMenu ? ETouched::Menu : Touch->Finger(Index, Type, Pixels) ? ETouched::Drive : Round->IsBuilding() ? ETouched::Build : ETouched::Page;
+		if (Kind != ETouched::Drive)
+		{
+			int32 ViewW = 0, ViewH = 0; GetViewportSize(ViewW, ViewH);
+			if (Fingers::InBezel(Pixels, ViewW)) return true;
+		}
 		Touched.Add(Index, Kind);
 		if (Kind == ETouched::Drive) return true;
 		if (PageFinger == INDEX_NONE && (Kind == ETouched::Menu || (Kind == ETouched::Page && (Panel->IsModal() || Round->IsOver())))) PageFinger = Index;

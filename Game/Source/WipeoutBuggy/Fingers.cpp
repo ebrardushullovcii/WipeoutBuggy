@@ -126,4 +126,11 @@ namespace Fingers
 		return FMargin(Y * .141f, 0.f, Y * .141f, Y * .048f);
 #endif
 	}
+
+	bool InBezel(FVector2f Pixels, int32 ViewW)
+	{
+		if (!Has() || ViewW <= 0) return false;
+		const FMargin S = Safe();
+		return (S.Left > 1.f && Pixels.X < S.Left * .7f) || (S.Right > 1.f && Pixels.X > ViewW - S.Right * .7f);
+	}
 }

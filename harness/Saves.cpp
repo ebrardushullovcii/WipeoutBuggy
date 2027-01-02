@@ -6407,6 +6407,39 @@ namespace
 		PC->PlayerTick(0.016f);
 		Expect(PC->PageFinger == INDEX_NONE, "PageFinger must clear once modal closes");
 	}
+
+	/** A palm resting on the cutout/bezel side margin must not steal PageFinger on modals or trigger pinch-zoom in Build mode. */
+	static void TestPhoneBezelPalmRejection(const std::string&)
+	{
+		const std::string Dir = TempDir("phone_bezel_palm");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -faketouches -ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (!PC || !R || !PC->Touch || !PC->Panel) { Expect(false, "opened phone round controller"); return; }
+		Expect(Fingers::InBezel(FVector2f(20.f, 540.f), 1920), "left cutout edge must be recognized as bezel");
+		Expect(Fingers::InBezel(FVector2f(1900.f, 540.f), 1920), "right cutout edge must be recognized as bezel");
+		Expect(!Fingers::InBezel(FVector2f(960.f, 540.f), 1920), "center of screen must not be bezel");
+
+		// 1. Build mode: palm on left cutout + thumb in middle must stay a 1-finger action, never pinch-zoom.
+		R->SetBuilding(true);
+		PC->PlayerTick(0.016f);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Began, FVector2D(20., 540.), 1.f, 1);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(960., 540.), 1.f, 2);
+		Expect(PC->BuildFingers.Num() == 1 && PC->BuildFingers.Contains(1) && !PC->bPinch, "bezel palm must not enter BuildFingers or trigger pinch");
+		R->SetBuilding(false);
+		PC->PlayerTick(0.016f);
+
+		// 2. Modal / ending page: palm on right bezel must not steal PageFinger from the player's thumb.
+		R->Phase = ERoundPhase::Won;
+		PC->Touch->Show(STouchControls::EMode::Off);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Began, FVector2D(1900., 540.), 1.f, 3);
+		Expect(PC->PageFinger == INDEX_NONE, "bezel palm must not claim PageFinger");
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(960., 540.), 1.f, 4);
+		Expect(PC->PageFinger == 1, "thumb tap inside UI sheet must claim PageFinger even while palm touches bezel");
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6665,6 +6698,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "phone_good_app", false, TestPhoneGoodApp },
 		{ "phone_three_finger_f1", false, TestPhoneThreeFingerF1 },
 		{ "phone_stuck_page_finger", true, TestPhoneStuckPageFinger },
+		{ "phone_bezel_palm_rejection", true, TestPhoneBezelPalmRejection },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

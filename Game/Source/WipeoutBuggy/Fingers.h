@@ -17,6 +17,8 @@ namespace Fingers
 	bool Drive();
 	/** What the camera island, the round corners and the home bar cover, in pixels of the viewport. Nothing without a touch screen. */
 	FMargin Safe();
+	/** True when a touch starts in the camera island or rounded side bezel where no menu, modal, or build button lives. */
+	bool InBezel(FVector2f Pixels, int32 ViewW);
 	/** The F1 menu, from a button or three fingers. */
 	void OpenF1(const APlayerController* Who);
 	/** Three fingers held for a second open and close F1. Every touch of a controller comes by here first. True while three are down: then they mean nothing else. */
