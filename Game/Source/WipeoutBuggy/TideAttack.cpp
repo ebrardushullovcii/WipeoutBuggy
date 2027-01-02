@@ -250,7 +250,7 @@ namespace Tide
 		{
 			const int N = Beside(T);
 			if (!N && Won(Prize::Lonely)) T.Strong *= 1.35f;
-			if (N && Won(Prize::Neighbours)) T.Strong *= 1 + .05f*float(std::min(4,N));
+			if (N && Won(Prize::Neighbours)) T.Strong *= 1 + .08f*float(std::min(4,N));
 		}
 		const size_t Count = Towers.size();
 		thread_local std::vector<float> FastBuf, StrongBuf, FarBuf;

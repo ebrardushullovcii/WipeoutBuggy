@@ -55,7 +55,7 @@ namespace Tide
 		{ "Summer sale", "magnet", "Every upgrade costs 10% less." },
 		{ "Domino day", "chain-reaction", "Whoever is washed out knocks over those beside them." },
 		{ "Lone wolf", "last-stand", "Towers that stand alone hit 35% harder." },
-		{ "Good neighbours", "more-at-once", "Towers hit 5% harder for each tower next door, up to 20%." },
+		{ "Good neighbours", "more-at-once", "Towers hit 8% harder for each tower next door, up to 32%." },
 		{ "Starter kit", "garage-bolt", "New towers come with the first step of both paths." },
 		{ "Savings jar", "golden-duck", "After every wave you earn 6% on saved XP, up to 80 XP." },
 		{ "Second wind", "life-ring-8", "Every wave that loses no life brings one back." },
