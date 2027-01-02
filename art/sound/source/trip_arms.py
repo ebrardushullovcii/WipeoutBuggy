@@ -2,15 +2,16 @@
 Times come from the Weapon*.cpp files."""
 from effects import *
 from effects import _thunk, _pop
+from band import marimba, vibes
 from bosses import diesel, horns
 from clamantha import register
 from drivers2 import piano
 from enemies import honk
 from gouda import mouse
-from loot import teeth
+from loot import coins, teeth
 from newcomers import small
 from ouch import aua
-from racing import creak
+from racing import creak, people
 from sublet import pot
 from weapons import rubber, whistle
 from weapons2 import gurgle, ratchet
@@ -349,4 +350,60 @@ def _(r, i):
     x = np.zeros(secs(.7)); f = (1, 1.1, .92, 1.05, .96)[i]
     add(x, _thunk(r, .4, 1.1 * f), 0, 1.1); add(x, _pop(r, .55 * f), 0, 1.1)
     for k in range(15): add(x, corn(r, f * r.uniform(.7, 1.3)), .015 + .5 * (k / 15) ** 1.7 + r.uniform(0, .02), .55 * (1 - .55 * k / 15))
+    return x
+
+
+# ================================================================ What comes again and again on a trip
+
+R = "Road Trip: moments"
+
+
+@fx("trip_level_open", R, "A new level: three cards are dealt. Frrrt, and a small chord that wants to know which one.", 6, -20.5, 1, 200, 0, prio="high", real=((.5, 1.3), (350, 2800), (0, .7), (.05, 1.1), "a croupier in a good mood"), note="Every ten seconds in the first minutes, so it's short and never the same twice. A chest keeps loot_open")
+def _(r, i):
+    x = np.zeros(secs(1.15)); up = ((67, 71, 74), (64, 67, 71), (69, 72, 76), (62, 67, 71), (71, 74, 79), (60, 64, 67))[i]
+    for k in range(7): add(x, bp(white(r, secs(.03)), 900, 3200, 1) * np.exp(-tline(.03) / .006), .022 * k, .35 + .03 * k)
+    for k, m in enumerate(up):
+        at = .17 + .085 * k; add(x, bp(white(r, secs(.05)), 600, 2400, 1) * np.exp(-tline(.05) / .010), at, .8); add(x, _thunk(r, .1, 2.2), at, .25)
+        add(x, marimba(m + 12, .5), at, .75); add(x, vibes(m + 12, .7), at, .28)
+    return x
+
+
+@fx("trip_card_take", R, "You take a card: a swoosh, a slap, and two notes that say good choice.", 6, -20.5, 1, 200, 0, prio="high", real=((.35, 1.1), (300, 2600), (0, .5), (.04, .9), "a card on a table"), note="After trip_level_open. It answers in the same key")
+def _(r, i):
+    x = np.zeros(secs(.95)); a, b = ((74, 79), (71, 76), (76, 79), (79, 83), (69, 74), (67, 74))[i]
+    add(x, whoosh(r, .22, 400, 1900, .7), 0, .9); add(x, bp(white(r, secs(.07)), 500, 2400, 1) * np.exp(-tline(.07) / .009), .20, 1.0); add(x, _thunk(r, .2, 1.8), .20, .5)
+    for k, m in enumerate((a, b)): add(x, marimba(m, .45), .20 + .10 * k, .9); add(x, vibes(m, .6), .20 + .10 * k, .35)
+    return x
+
+
+@fx("trip_goal", R, "Something is open for the next trip. A padlock, and a few notes of pride.", 5, -18.5, 1, 1500, 0, prio="high", real=((.7, 1.8), (350, 2800), (0, .9), (.1, 1.6), "a small prize at a big fair"), note="Instead of unlock_new, which cheers for four seconds and would do that twice a minute")
+def _(r, i):
+    x = np.zeros(secs(1.5)); ns = ((67, 71, 74, 79), (64, 71, 76, 79), (62, 67, 71, 74), (72, 76, 79, 84), (69, 74, 78, 81))[i]
+    add(x, click(r, 620), 0, .9); add(x, click(r, 900), .07, .9); add(x, _pop(r, 1.0), .12, .45)
+    for k, m in enumerate(ns): at = .16 + .09 * k + .05 * (k == 3); add(x, marimba(m, .5), at, .8); add(x, modes(float(hz(m + 12)) * np.array([1, 2, 3.01]), [.4, .2, .08], [1, .3, .1], .6, .0005), at, .30)
+    add(x, lp(people(r, .8, 3, lambda q: q.uniform(0, .06), .9, 1.3), 3000), .5, .28)
+    return x
+
+
+@fx("trip_chest_calls", R, "A chest has appeared: it whistles after you. Every chest has a tune of its own.", 7, -20, 1, 1000, 0, prio="high", real=((.5, 1.5), (500, 2600), (0, .9), (.05, 1.2), "somebody who wants to be found"), note="Instead of chest_appear")
+def _(r, i):
+    x = np.zeros(secs(1.3)); ns = ((79, 86, 83), (83, 79, 86), (76, 83), (86, 83, 79), (79, 81, 83, 86), (83, 88), (74, 79, 83))[i]
+    at = 0
+    for k, m in enumerate(ns):
+        l = (.16, .22)[k == len(ns) - 1]; f = float(hz(m)); add(x, whistle([(0, f * .88), (.05, f), (l, f * (1, .97)[k == len(ns) - 1])], l, .07, .01, r) * env([(0, 0), (.02, 1), (l * .7, .8), (l, 0)], l), at, .6); at += l + .01
+    add(x, teeth(r, 1000), at + .03, .7); add(x, teeth(r, 1150), at + .14, .8); add(x, coins(r, 5, .12, 2400, 3800), at + .14, .3)
+    return x
+
+
+@fx("trip_chest_opens", R, "A chest at the roadside opens: the lid, a pop, and what was in there is glad to be out.", 7, -19, 1, 300, 0, prio="high", real=((.7, 1.9), (300, 2700), (0, .8), (.1, 1.7), "a jack-in-the-box with money in it"), note="Instead of loot_open, which shakes and squats for a second first. On a trip there are three chests a minute")
+def _(r, i):
+    x = np.zeros(secs(1.5)); f = 2 ** ((i * 3 % 7) / 14 - .2); up = ((67, 74, 79), (71, 74, 83), (64, 71, 79), (62, 69, 74), (72, 79, 84), (69, 76, 81), (67, 71, 78))[i]
+    add(x, creak(r, .16, [(0, 50 * f), (.16, 110 * f)]), 0, .6); add(x, _pop(r, .75 * f), .17, 1.0); add(x, _thunk(r, .4, 1.2 * f), .17, .5)
+    extra = i % 4
+    if extra == 0: add(x, squeak(r, [(0, 380 * f), (.3, 760 * f)], .32, .25, 900), .20, .4)                       # the tongue rolls out
+    elif extra == 1: add(x, lp(boing(r, 190 * f, .5), 2400, 1), .19, .45)
+    elif extra == 2: add(x, whoosh(r, .45, 400, 2100, .4), .18, .8); add(x, rubber(r, 260 * f, .2, .3, .1, .3), .55, .4)
+    else: add(x, lp(whistle([(0, 500 * f), (.34, 1300 * f)], .36, .05, .01, r), 3400), .19, .35)
+    add(x, coins(r, 9, .4, 1900, 3600), .28, .55)
+    for k, m in enumerate(up): add(x, marimba(m + (0 if m > 70 else 12), .5), .38 + .08 * k, .6); add(x, vibes(m + (0 if m > 70 else 12), .7), .38 + .08 * k, .25)
     return x

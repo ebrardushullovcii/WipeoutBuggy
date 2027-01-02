@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1304 effects in 4285 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1365 effects in 4460 files and 253 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -156,7 +156,7 @@ Both modes have songs of their own, **all made with code and none with Flow Musi
 | `music_tide_b_…` | The bucket brigade: ska with two trombones | Every fourth wave from the third |
 | `music_tide_king_…` | The king dances: a tango with castanets | Waves with the king |
 | `music_tide_build`, `_win`, `_lose` | Marimba and a hammer in no hurry, and two endings | Between waves, at the end |
-| `music_trip_coast_…` and seven more | Each land's own song, with one musician too many | The first song in a land |
+| `music_trip_coast_…` and ten more | Each land's own song, with one musician too many | The first song in a land |
 | `music_trip_…` | Windows down: road rock with a bottle neck guitar | In turn with the land's song |
 | `music_trip_b_…` | The night shift: disco on a surf board | The same |
 | `music_trip_last_…` | The last exit: half as fast, twice as heavy | The last boss |
@@ -2028,6 +2028,104 @@ The speeds and distances are proposals.
 | `trip_house_loop` | Moving house: the chair ride at the fair. An organ that has been going round for a hundred years. | 1 | yes | 12.0 s | -26 | 1 | - | - | On the car while the furniture flies around it. A waltz in G, 12 s |
 | `trip_tv_laughs` | Couch potato: whatever is on TV, the audience loves it. | 5 | no | 1.9 s | -24.5 | 1 | 4000 ms | ±4% | Now and then, at most every 6 s |
 
+### Road Trip: Rigged Rita
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_rita_comes` **!** | Rigged Rita arrives: her lights go on, her tune plays, heavy dancing shoes, and she finds all of it very funny. | 1 | no | 3.0 s | -15.5 | 1 | 1500 ms | - | When she appears. Carries far |
+| `trip_rita_runs` **!** | She has seen your car and comes running. Sparks, a motor that goes up, and two fast heels. | 2 | no | 1.2 s | -17 | 1 | 1500 ms | - | Before a charge or a slam |
+| `trip_rita_tilt` **!** | TILT. She is angry now: a buzzer, her bell, and a laugh that isn't one any more. | 1 | no | 1.9 s | -16 | 1 | 2000 ms | - | When she changes her moves |
+| `trip_rita_falls` **!** | Rita is beaten: her tune runs down, the glass door opens, and sixty years of prizes fall out. One bear squeaks. | 1 | no | 3.7 s | -15 | 1 | 3000 ms | - | When she falls |
+| `trip_claw_hunts` **!** | The big claw hangs over you and comes along. The motor whirs, the chain ticks, and every beep is a bit sooner than the last. | 3 | no | 1.5 s | -17.5 | 1 | 600 ms | - | 1.5 s, while the circle follows. Then it stops dead: that is when to turn away |
+| `trip_claw_drops` **!** | The claw has stopped: clack. Then it falls, and it whistles on the way down. | 3 | no | 0.7 s | -16 | 1 | 600 ms | - | .7 s between the stop and the ground |
+| `trip_claw_lands` **!** | The claw hits the ground and snaps shut around whatever was there. | 3 | no | 0.6 s | -14.5 | 1 | 400 ms | - | When the circle goes off |
+| `trip_claw_bear` | Up it goes again with what it got. It's a bear. It's always a bear. | 4 | no | 1.3 s | -19.5 | 1 | 600 ms | - | Half a second after trip_claw_lands |
+| `trip_rita_shaken` **!** | Somebody rams Rita's machine in the side. Everything in it falls over, and a coin comes out. | 3 | no | 1.0 s | -17 | 1 | 300 ms | ±2% | Three times in her second half: left, right, left. Version 3 is the last |
+| `trip_rita_prizes` **!** | TILT. The machine gives up and gives everything back: three prizes, and one of them squeaks. | 1 | no | 2.2 s | -16 | 1 | 2000 ms | - | When her three sides have been rammed |
+
+### Road Trip: kite captain
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_kite_gust` **!** | The kite captain turns on his own wind: the propeller winds up, then it blows for three seconds and everything that is tied down flaps. | 2 | no | 4.3 s | -18 | 1 | 2000 ms | - | 1.3 s of warning, 2.9 s of wind |
+| `trip_kite_hook` **!** | He swings his hook over his head: faster, faster, and there it goes. | 3 | no | 1.6 s | -17 | 1 | 1500 ms | - | 1.15 s of warning, then the throw |
+| `trip_kite_hooked` **!** | The hook has your car. Clank, and the rope goes tight: boost! | 2 | no | 1.0 s | -16.5 | 1 | 1000 ms | - | When the hook catches |
+| `trip_kite_up` **!** | The captain pegs his kite to the ground and goes up, up and away. He has thought of everything except you. | 1 | no | 2.0 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_kite_peg` **!** | One of his pegs is out of the ground, and the line sings. | 3 | no | 0.7 s | -17 | 1 | 300 ms | ±2% | Three times in his second half |
+
+### Road Trip: Red Light Fred
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_fred_comes` **!** | Red Light Fred is on duty: a whistle, three relays, heavy boots, and his bell. | 1 | no | 2.9 s | -15.5 | 1 | 1500 ms | - | When he appears. Carries far |
+| `trip_fred_runs` **!** | He crosses the street himself, and he doesn't look left or right. | 2 | no | 1.2 s | -17 | 1 | 1500 ms | - | Before a charge |
+| `trip_fred_red` **!** | RED. A relay falls, his buzzer hums, and a clock counts down what you still may drive. At the end it turns green. | 2 | no | 2.5 s | -17 | 1 | 800 ms | - | 2.1 s until he looks. The bell is the green light |
+| `trip_fred_blinks` **!** | He has had enough of this street: all three lights at once, and his bell doesn't stop. | 1 | no | 1.6 s | -16 | 1 | 2000 ms | - | When he changes his moves |
+| `trip_fred_falls` **!** | Fred is beaten: his bulbs pop one after the other, he falls over like a lamp post, and behind him everybody starts to drive. | 1 | no | 3.5 s | -15 | 1 | 3000 ms | - | When he falls |
+| `trip_fred_exam` **!** | Fred takes the driving test himself: a clipboard, a pen that clicks, and a throat that is cleared for a long time. | 1 | no | 2.2 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_fred_fail` **!** | That was red. He writes it down, and he enjoys it. | 3 | no | 1.2 s | -17 | 1 | 800 ms | - | Whoever still drives when the exam's red light ends |
+| `trip_fred_green_wave` **!** | Green, green, green, green: one after the other down the whole street. Fred has to sit down. | 1 | no | 2.5 s | -16 | 1 | 2000 ms | - | When the exam is passed |
+
+### Road Trip: Lefty
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_lefty_comes` **!** | Lefty hops in: a wet sock on a wooden floor, and a whimper for the other one. | 1 | no | 3.2 s | -15.5 | 1 | 1500 ms | - | When he appears. Carries far |
+| `trip_lefty_leaps` **!** | He coils up and jumps. Somebody in there is enjoying it. | 2 | no | 1.1 s | -17 | 1 | 1500 ms | - | Before a leap or a charge |
+| `trip_lefty_snap` **!** | He holds on with his toe and stretches ... and stretches ... and lets go. SNAP! | 3 | no | 2.2 s | -16.5 | 1 | 800 ms | - | 1.7 s of stretching, then it snaps |
+| `trip_lefty_hole` **!** | He has found a hole in himself, and somebody is going to pay for it. | 1 | no | 1.9 s | -16 | 1 | 2000 ms | - | When he changes his moves |
+| `trip_lefty_falls` **!** | Lefty is beaten. A thread comes loose, he gets shorter and shorter, and at the end there is a ball of wool and, very far away, the other sock. | 1 | no | 4.2 s | -15 | 1 | 3000 ms | - | When he falls |
+| `trip_lefty_thread` **!** | A loose thread. Lefty hasn't noticed, and now he has. | 1 | no | 1.9 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_lefty_caught` **!** | The end of the thread is on your bumper. It goes tight. | 2 | no | 0.9 s | -17 | 1 | 1000 ms | - | When the car has caught the thread |
+| `trip_lefty_row` | One more row of Lefty is gone: prrrp. | 6 | no | 0.4 s | -23 | 1 | 90 ms | ±2% | Every nine metres with the thread on the car, so it stays small |
+| `trip_lefty_undone` **!** | Completely unravelled. It gets faster and faster, and at the end there is only the toe. | 1 | no | 2.2 s | -16 | 1 | 2000 ms | - | When the whole thread is off |
+
+### Road Trip: what the new lands do
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_wheel_loose` **!** | The Ferris wheel comes off its stand: a bolt, a long creak, and then it rolls with everybody still on it. | 1 | no | 6.3 s | -16.5 | 1 | 4000 ms | - | 2D with its sign. 2.8 s later it starts to roll |
+| `trip_light_green` **!** | The light is green for the first time since 1987. Ding, a second of disbelief, and then all of them at once. | 1 | no | 6.3 s | -16.5 | 1 | 4000 ms | - | 2D with its sign. They come 3 s later |
+| `trip_sweeper` **!** | The street sweeper is here, once a year: a horn, a diesel and two very large brushes. | 1 | no | 6.3 s | -16.5 | 1 | 4000 ms | - | 2D with its sign. It comes 2.8 s later |
+| `trip_roll_over` **!** | Somebody turns over: a snore that gets stuck, the springs of the largest bed there is, and a blanket like surf. | 1 | no | 6.1 s | -16.5 | 1 | 4000 ms | - | 2D with its sign. The wave comes 3 s later |
+| `trip_cat_bed` **!** | The cat is on the bed. It purrs, it has seen you, and it is a big one. | 1 | no | 4.2 s | -17 | 1 | 4000 ms | - | 2D with its sign. The first paw comes 1.7 s later |
+| `trip_cat_paw` | A paw comes down on the blanket. Soft, and far too large. | 5 | no | 0.5 s | -17.5 | 1 | 150 ms | ±4% | Up to 16 of them, one after the other |
+
+### Road Trip: things in the new lands
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_toy_coins` | A parking meter falls over and gives everything back. | 5 | no | 0.6 s | -21.5 | 1 | 100 ms | ±3% | CityMeter |
+| `trip_toy_paper` | A mailbox or a stack of newspapers bursts. Nobody was waiting for any of it. | 5 | no | 0.6 s | -22 | 1 | 100 ms | ±3% | CityMail, CityNews |
+| `trip_toy_pole` | A bus stop goes down. It has waited long enough. | 4 | no | 0.6 s | -21 | 1 | 100 ms | ±3% | CityStop |
+| `trip_toy_spout` | A hydrant opens: pshhh, and up with everybody. | 4 | no | 1.3 s | -20.5 | 1 | 200 ms | ±2% | CityHydrant |
+| `trip_toy_pigeon` | Pigeons take off, and they have something to say about it. | 5 | no | 0.8 s | -22 | 1 | 200 ms | ±2% | CityPigeon |
+| `trip_toy_soft` | A cushion, a sock or a night light: pff. | 6 | no | 0.3 s | -22.5 | 1 | 80 ms | ±4% | NapSock, NapCushion, NapLight |
+| `trip_toy_wood` | A pin, a crayon, a spool or a thimble rolls away over the blanket. | 7 | no | 0.5 s | -22.5 | 1 | 80 ms | ±4% | NapPin, NapCrayon, NapSpool, NapThimble, NapFelt, NapPom, CityPot |
+
+### Road Trip: vacations
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_stop_sign` **!** | The next stop: a turn signal, the handbrake, and a postcard of a tune. | 4 | no | 1.6 s | -18.5 | 1 | 1500 ms | - | When a stop was driven and won, instead of a won trip |
+| `trip_keepsake` **!** | A keepsake goes into the trunk: pop, wrapping paper, and the trunk shuts. Nearly. | 5 | no | 1.1 s | -20 | 1 | 300 ms | - | When you choose or buy one |
+| `trip_stamp` **!** | The stamp in your passport: a breath on the rubber, THUMP, and the small bell of the desk. | 2 | no | 1.9 s | -16.5 | 1 | 1500 ms | - | A vacation is over and was won |
+| `trip_tow_truck` **!** | No spare days left. The tow truck backs up, beeping, and a tuba is sorry for you. | 1 | no | 2.3 s | -18 | 1 | 2000 ms | - | A vacation was lost |
+| `trip_meeting` | Somebody stands at the roadside and waves. Hello! | 5 | no | 0.9 s | -20 | 1 | 300 ms | - | When the page of a meeting opens |
+
+### Road Trip: moments
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_level_open` **!** | A new level: three cards are dealt. Frrrt, and a small chord that wants to know which one. | 6 | no | 1.0 s | -20.5 | 1 | 200 ms | - | Every ten seconds in the first minutes, so it's short and never the same twice. A chest keeps loot_open |
+| `trip_card_take` **!** | You take a card: a swoosh, a slap, and two notes that say good choice. | 6 | no | 0.9 s | -20.5 | 1 | 200 ms | - | After trip_level_open. It answers in the same key |
+| `trip_goal` **!** | Something is open for the next trip. A padlock, and a few notes of pride. | 5 | no | 1.1 s | -18.5 | 1 | 1500 ms | - | Instead of unlock_new, which cheers for four seconds and would do that twice a minute |
+| `trip_chest_calls` **!** | A chest has appeared: it whistles after you. Every chest has a tune of its own. | 7 | no | 0.8 s | -20 | 1 | 1000 ms | - | Instead of chest_appear |
+| `trip_chest_opens` **!** | A chest at the roadside opens: the lid, a pop, and what was in there is glad to be out. | 7 | no | 1.2 s | -19 | 1 | 300 ms | - | Instead of loot_open, which shakes and squats for a second first. On a trip there are three chests a minute |
+| `trip_minute` **!** | Somebody else comes to the road: the car radio hops to the next station, and eight different jingles know who it is. | 8 | no | 1.3 s | -17.5 | 1 | 5000 ms | - | Instead of wave_start, whenever the crowd changes: about once a minute |
+| `trip_card_rare` **!** | There is something good among the cards: paper, a small gasp, and a chord that looks twice. | 4 | no | 1.4 s | -18 | 1 | 1500 ms | - | Instead of LootRare when the cards open |
+| `trip_card_gold` **!** | Gold among the cards. The horn on the roof plays it before anybody can read it. | 3 | no | 1.6 s | -16.5 | 1 | 2000 ms | - | Instead of LootEpic when the cards open |
+
 ### Race
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -2111,6 +2209,9 @@ The speeds and distances are proposals.
 | `place_airport_loop` | The airport: air conditioning, small wheels on tiles, planes that leave without you, and a voice nobody understands. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the airport and in Final Boarding Call, with the same rules |
 | `place_ski_loop` | The ski valley: thin cold wind, a chairlift that ticks over its pylons, cowbells far below. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the ski valley and in Black Run, with the same rules |
 | `place_moon_loop` | Moon Beach: the big quiet, somebody breathing in a goldfish bowl, a radio that beeps, and cheese that settles. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the moon, with the same rules |
+| `place_park_loop` | Lunatic Park: a carousel organ that never stops, a roller coaster with people on it, a shooting gallery, and a generator behind a tent. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on Lunatic Park, with the same rules |
+| `place_city_loop` | Rush Hour: engines that have been idling since 1987, horns two streets away, a crossing that ticks for the blind, a saxophone in a window, and pigeons. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on Rush Hour, with the same rules |
+| `place_nap_loop` | The Big Nap: a whole country breathes in and out, a clock that isn't in a hurry, somebody far away turns over, and once in a while a musical box loses its place. | 1 | yes | 60.0 s | -39 | 1 | - | - | Instead of beach_loop on The Big Nap, with the same rules |
 
 ## Music
 
@@ -2341,6 +2442,21 @@ The speeds and distances are proposals.
 | `music_trip_moon_3_tune` | Road Trip's song for Cheddar Moon, layer 3: the tune on a theremin, a vibraphone in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
 | `music_trip_moon_4_wild` | Road Trip's song for Cheddar Moon, layer 4: bleeps, an organ and toms. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
 | `music_trip_moon_5_boss` | Road Trip's song for Cheddar Moon, extra layer while a boss is there: trombones, trumpets and a theremin. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_park_1_groove` | Road Trip's song for Lunatic Park, layer 1: a tuba, an accordion, the chain of the roller coaster and the people on it. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_park_2_drive` | Road Trip's song for Lunatic Park, layer 2: a marching drum, trumpets and clapping. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_park_3_tune` | Road Trip's song for Lunatic Park, layer 3: the tune on a carousel organ, an accordion in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_park_4_wild` | Road Trip's song for Lunatic Park, layer 4: a glockenspiel, a marimba and an organ. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_park_5_boss` | Road Trip's song for Lunatic Park, extra layer while a boss is there: trombones, a tuba, a choir and a pinball bell. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_city_1_groove` | Road Trip's song for Rush Hour, layer 1: a walking double bass, an electric piano, the indicator, and two drivers with a difference of opinion. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_city_2_drive` | Road Trip's song for Rush Hour, layer 2: a ride cymbal, trumpets with a hat on, a guitar and a few claps. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_city_3_tune` | Road Trip's song for Rush Hour, layer 3: the tune on a saxophone and a muted trumpet, a vibraphone in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_city_4_wild` | Road Trip's song for Rush Hour, layer 4: a vibraphone, brass and a cowbell. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_city_5_boss` | Road Trip's song for Rush Hour, extra layer while a boss is there: trombones, a tuba, a lorry's horn and a policeman's whistle. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_nap_1_groove` | Road Trip's song for The Big Nap, layer 1: a double bass, a nylon guitar, a musical box, and somebody who snores in time. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_nap_2_drive` | Road Trip's song for The Big Nap, layer 2: drums, a guitar, pillows and a choir that is half asleep. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_nap_3_tune` | Road Trip's song for The Big Nap, layer 3: the lullaby on a musical box, a flute, a fiddle in the bridge. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_nap_4_wild` | Road Trip's song for The Big Nap, layer 4: a glockenspiel, a marimba and an accordion. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_nap_5_boss` | Road Trip's song for The Big Nap, extra layer while a boss is there: trombones, a tuba, and the elastic of a very large sock. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
 | `music_tide_build` | Tower Defense, between the waves: marimba, electric piano and a hammer in no hurry. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, like music_build |
 | `music_trip_garage` | Road Trip, the garage: a lazy funk from a radio, and somebody under the car. | yes | 72.0 s | -25.0 | 80, E minor | 24 slow bars, like music_build |
 | `music_tide_win` | Tower Defense, all waves cleared. | no | 8.1 s | -17.0 | 160, G major | Instead of music_win |

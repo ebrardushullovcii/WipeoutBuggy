@@ -290,7 +290,7 @@ struct FTripDares : FTripExtra
 			Trip.Meta.Count(D.Key(), 1.f);
 			if (!IsMet(D)) Trip.Meta.Count("Dares", 1.f);
 		}
-		Trip.Noise2D("Win");
+		Trip.Noise2D(D.bStop ? "trip_stop_sign" : "Win");
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 90);
 		Trip.bAtFinish = true;
 	}

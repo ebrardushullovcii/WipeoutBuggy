@@ -19,6 +19,7 @@
 #include "TripSigns.h"
 #include "TripTables.h"
 #include "TripGarageLook.h"
+#include "TripVacation.h"
 
 using namespace TripSigns;
 
@@ -206,7 +207,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 			if (All.IsValidIndex(Selected) && !Tiles->Verb(All[Selected]).IsEmpty())
 			{
 				const bool bTook = Tiles->Take(Trip, All[Selected]);
-				Trip.Noise2D(bTook ? "TripBuys" : "Denied");
+				Trip.Noise2D(!bTook ? FName("Denied") : Page == Vacation ? TripVacation::ChoiceSound() : FName("TripBuys"));
 				if (bTook && Page == Vacation) Selected = 0; // every choice there brings others
 			}
 			return true;
