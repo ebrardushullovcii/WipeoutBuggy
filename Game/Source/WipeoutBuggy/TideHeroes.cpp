@@ -344,6 +344,7 @@ namespace Tide
 				Lay(T,What,R,Pace > 0 ? Roads[R].Length-20-float(I)*150 : Roads[R].Length*(float(I)+.6f)/float(Count),Lasts,Size,Hit,Pace,Uses,6);
 		};
 		EffectAt(Cue::Horn,T.Pos,T.Pos,Kinds,.8f,Slot ? 600.f : Reach);
+		const float WasGrip = Grip; Grip = 3;
 		switch (T.Role*2 + Slot)
 		{
 		case 0: for (auto& F : Towers) F.Hurry = std::max(F.Hurry,6.f); break;
@@ -370,6 +371,7 @@ namespace Tide
 		case 15: for (Unit* U : All) { if (!U->Boss() && !U->Is(Stays)) Pin(*U,1.5f); Hurt(&T,*U,Blow,(U->Is(Large) ? 40.f : 22.f)*M); } break;
 		default: break;
 		}
+		Grip = WasGrip;
 		(Slot ? T.Again : T.Ready) = Slot ? Cast[T.Role].Second.Cool : Cast[T.Role].First.Cool;
 		return true;
 	}

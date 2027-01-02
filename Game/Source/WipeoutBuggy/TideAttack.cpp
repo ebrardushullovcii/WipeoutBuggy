@@ -756,6 +756,7 @@ namespace Tide
 		const auto Gather = [&](Unit& U) { if (U.Way == Way && !U.Is(Large) && !U.Boss() && !U.Linked) U.Along += (Middle-U.Along)*.75f/(1+U.Tired*.5f); };
 		if (R.A == Ice && R.B == Zap)
 			for (int I = 0; I < 3; ++I) Lay(T,Item::Fridge,In[size_t(I)%In.size()]->Way,In[size_t(I)%In.size()]->Along+70+I*60,3.2f,46,Hit,120,1000,5);
+		const float WasGrip = Grip; Grip = 2.5f;
 		for (Unit* U : In)
 		{
 			++Which;
@@ -778,6 +779,7 @@ namespace Tide
 			default: break;
 			}
 		}
+		Grip = WasGrip;
 		if (T.Merge == 13) for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= T.Reach()) F.Hurry = std::max(F.Hurry,2.f);
 	}
 
@@ -793,6 +795,7 @@ namespace Tide
 			return bDid;
 		}
 		float Cool = 0;
+		const float WasGrip = Grip; Grip = 3;
 		for (Arm* Now : Arms(T))
 		{
 			const Arm& W = *Now;
@@ -873,6 +876,7 @@ namespace Tide
 			default: break;
 			}
 		}
+		Grip = WasGrip;
 		T.Ready = Has(Tune.Shop,T.Type,Gain::Ready) ? Cool*.8f : Cool;
 		Clap();
 		return true;

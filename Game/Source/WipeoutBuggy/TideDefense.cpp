@@ -266,7 +266,9 @@ namespace Tide
 			{
 				U.Washed = true;
 				U.Wet = 5.f; U.Shown = 1.e6f;
+				const float WasGrip = Grip; Grip = 4;
 				Hurt(nullptr,U,Water,42.f + 9*Wave);
+				Grip = WasGrip;
 				U.Along = std::max(0.f, U.Along - (U.Boss() ? 45.f : 225.f));
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
 			}
