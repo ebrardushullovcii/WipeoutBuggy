@@ -353,7 +353,7 @@ namespace
 		FTideBoard Back;
 		Want(Back.Resume() && Back.Game.More.Ranks[Curse] == 1 && Back.Game.More.Bargains == 1 && Back.Game.More.bNoBag && Back.Game.Score() == Score && Score > 300, "bargains: curse and score survive a break");
 		Want(Back.Asks() == FTideBoard::EAsk::Nothing, "bargains: no second one before its wave");
-		Back.Game.State = Tide::Phase::Lost; Back.Save();
+		++Back.Game.Wave; Back.Game.State = Tide::Phase::Lost; Back.Save(); // the wave that was lost counts for nothing
 		Want(Back.bNewScore && Back.HighScore[0] == Score, "bargains: the best score is written down");
 		FTideBoard Later;
 		Want(Later.HighScore[0] == Score, "bargains: and read again");
