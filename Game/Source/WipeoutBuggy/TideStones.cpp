@@ -182,13 +182,13 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 		// A lid, and below it either columns side by side or rows of big stones that get wider towards the foot
 		const bool bColumns = Which % 2 != 0; const int32 Rows = bColumns ? 1 : 6, Many = bColumns ? 13 : 8;
 		Cuts = { { FVector::UpVector, 0, false }, { FVector::DownVector, 120, false } }; for (int32 K = 0; K < 10; ++K) Cuts.Add({ Around(K * 36., 0), 345, false });
-		B.Block(Cuts, 8, FVector(0, 0, -3), FQuat::Identity, 900);
+		B.Block(Cuts, 8, FVector(0, 0, -3), FQuat::Identity, 2600);
 		for (int32 Row = 0; Row < Rows; ++Row) for (int32 K = 0; K < Many; ++K)
 		{
 			const double Turn = (K + Row * .5 + Any(-.08, .08)) * 360. / Many, Half = PI * 345. / Many * 1.12 + Row * 9.; B.bCap = Cap != 0 && Row == 0;
 			Cuts = { { FVector(Any(0, .12), Any(-.06, .06), 1).GetSafeNormal(), bColumns ? Any(0, 70) : 118., false }, { FVector::DownVector, bColumns ? 1400. : 124., false }, { FVector(-1, 0, 0), 150, false },
 				{ Around(Any(-9, 9), bColumns ? 0. : Any(-.12, .16)), Any(72, 104), false }, { Around(Any(40, 58), 0), Half * .98, false }, { Around(Any(-58, -40), 0), Half * .98, false }, { FVector(0, 1, 0), Half, false }, { FVector(0, -1, 0), Half, false } };
-			B.Block(Cuts, bColumns ? 9 : 16, FVector(Around(Turn, 0)) * (325. + Row * 16.) - FVector(0, 0, bColumns ? 74. : 124. + Row * 226.), FQuat(FVector::UpVector, FMath::DegreesToRadians(Turn)), 900);
+			B.Block(Cuts, bColumns ? 9 : 16, FVector(Around(Turn, 0)) * (325. + Row * 16.) - FVector(0, 0, bColumns ? 74. : 124. + Row * 226.), FQuat(FVector::UpVector, FMath::DegreesToRadians(Turn)), 2600);
 		}
 		break;
 	}
