@@ -40,7 +40,7 @@ void FLittleDustins::Plan(const ARoundGame& Game)
 
 bool FLittleDustins::Come(ARoundGame& Game)
 {
-	FVector At;
+	FVector At = FVector::ZeroVector;
 	bool bFound = false;
 	// Far from the others that wait, and not where the last ones were. If the map has no such place, a bit closer is fine too.
 	for (const float K : { 1.f, .6f, .3f })
