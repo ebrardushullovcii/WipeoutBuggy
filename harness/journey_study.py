@@ -267,13 +267,15 @@ def analyze_run(data, tables):
                 if missing:
                     disappeared.append((idx + 1, k, sorted(missing)))
 
-        # Track car affordability (by cumulative earned points if saving for cars)
+        # Track car affordability (by cumulative earned points if saving for cars, or after 50% Buggy = 2190 pts)
         earned = int(s.get("earned") or 0)
         for cname, price, cum_price in cum_car_targets:
             if earned >= price and f"car_alone:{cname}" not in first_seen:
                 first_seen[f"car_alone:{cname}"] = mins
             if earned >= cum_price and f"car_cum:{cname}" not in first_seen:
                 first_seen[f"car_cum:{cname}"] = mins
+            if earned >= 2190 + cum_price and f"car_halfbuggy:{cname}" not in first_seen:
+                first_seen[f"car_halfbuggy:{cname}"] = mins
         # Track car affordability by unspent points after Buggy upgrades
         if after:
             pts = int(after.get("points") or 0)
@@ -414,6 +416,7 @@ def cmd_report(args):
             ("Tank Hats (all 24 ready)", all_hats),
             ("Cars (cumulative earned >= single price)", [f"car_alone:{c}" for c, _ in tables["cars"]]),
             ("Cars (cumulative earned >= cumulative all-cars)", [f"car_cum:{c}" for c, _ in tables["cars"]]),
+            ("Cars (after 50% Buggy 2190 pts + cumulative cars)", [f"car_halfbuggy:{c}" for c, _ in tables["cars"]]),
             ("Cars (unspent pts after Buggy upgrades >= price)", [f"car_spare:{c}" for c, _ in tables["cars"]]),
         ]:
             if not keys:
