@@ -52,7 +52,7 @@ struct FTripTilePage
 };
 
 /** The page of an extra, by its place in the garage. Each name is one of FTripPages::EPage. */
-enum class ETripShelf : uint8 { None, Dares, Daily, Vacation, Ranks, Secrets };
+enum class ETripShelf : uint8 { None, Dares, Daily, Vacation, Ranks, Secrets, Scrapbook };
 
 /**
  * A piece of Road Trip with a file of its own, such as the dares or the ladders of the cars. The trip calls all of them at the same moments, so none has to touch the others.
@@ -122,3 +122,5 @@ FTripExtra& TheTripSecrets(); // TripSecrets.cpp: one in every land
 FTripExtra& TheTripDeals();   // TripDeals.cpp: risks at the roadside
 FTripExtra& TheTripCurios();  // TripCurios.cpp: what souvenirs do that is more than a number
 FTripExtra& TheTripCurios2(); // TripCurios2.cpp: twenty more of them, half with a price, and eight rules
+FTripExtra& TheTripScrapbook(); // TripScrapbook.cpp: license plates and letters from drivers
+FTripExtra& TheTripRecipes();   // TripRecipes.cpp: two things on the car that do something together
