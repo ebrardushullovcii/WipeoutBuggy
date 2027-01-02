@@ -25,4 +25,6 @@ struct TripSound
 	/** Something to play from F1. */
 	struct FMoment { const TCHAR* Label; FName Sound; };
 	static const TArray<FMoment>& Moments();
+	/** The same for the weapons and merges only Road Trip has. */
+	static const TArray<FMoment>& Weapons();
 };

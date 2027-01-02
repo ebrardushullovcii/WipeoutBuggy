@@ -1,11 +1,15 @@
 // What a Road Trip sounds like, without speakers.
 // play triptape <repo> <out file> [route] [seconds] [from] [bot] [seed]    a bot drives, and every sound, loop and layer of music is written down. harness/sound_mix.py makes a WAV of it and measures it
+// play armtape <repo> <out file> [seconds each] [BusLine ...]               the same with nothing on the car but one weapon or merge of Road Trip's own, one after the other
 #include "MapMusic.h"
 #include "ModeMusic.h"
 #include "Stage.h"
 #include "SoundTape.h"
 #include "TripBot.h"
+#include "TripArms.h"
 #include "TripBook.h"
+#include "Arsenal.h"
+#include "GameData.h"
 #include "SoundBoard.h"
 #include "TripFoes.h"
 #include "TripSettings.h"
@@ -86,6 +90,7 @@ int TestTripSound(const std::string& Repo)
 	}
 	TripTables::Read(TEXT("trip_shows.csv"), [&](const FDataRow& R) { All.insert(TCHAR_TO_UTF8(*R.Name("Sound").ToString())); });
 	for (const TripSound::FMoment& M : TripSound::Moments()) All.insert(TCHAR_TO_UTF8(*M.Sound.ToString()));
+	for (const TripSound::FMoment& M : TripSound::Weapons()) All.insert(TCHAR_TO_UTF8(*M.Sound.ToString()));
 	for (const std::string& Name : All)
 	{
 		if (Name == "None" || Name == "Badge" || Name == "Driver" || Name == "Weapon" || Name == "Car" || Name == "Route" || Name == "Level") continue;
@@ -154,5 +159,30 @@ int TapeTrip(const std::string& Repo, const std::string& Out, const std::vector<
 		Bot.Drive(*Q.T, 1 / 60.f); Q.Step(1 / 60.f); Real += double(1 / 60.f);
 	}
 	std::printf("%s, %.0f s from %.0f, %zu sounds, level %d, %s\n", Route.c_str(), Q.Tape.Now, From, Q.Notes.size(), Q.T->Rank, Q.T->IsOver() ? "over" : "still going");
+	return 0;
+}
+
+int TapeArms(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More)
+{
+	TripSettings::XpRate = 0.f; TripSettings::Prizes = 0; TripSettings::BossPeriod = 1e6f;
+	FQuietTrip Q(Repo, "Coast", 5); if (!Q.T) return 1;
+	const double Each = More.empty() ? 12. : std::atof(More[0].c_str());
+	TArray<FName> Names;
+	if (More.size() > 1) for (size_t i = 1; i < More.size(); ++i) Names.Add(FName(FString(More[i].c_str()))); else for (const TCHAR* N : FTripArms::Names()) Names.Add(FName(N));
+	FTripBot Bot; Bot.Who = "player"; Bot.Dice.Initialize(5);
+	FLoadout& L = Q.T->Arms()->Load;
+	const auto Drive = [&](double Seconds) { for (; Seconds > 0.; Seconds -= 1 / 60.) { Q.T->HealCar(Q.T->CarMax()); Bot.Drive(*Q.T, 1 / 60.f); Q.Step(1 / 60.f); } };
+	L.Clear(); Q.T->Arms()->Refresh(); Drive(2.);
+	Q.T->News.ExactSeconds = Q.T->News.RoundSeconds = 360.f;
+	Q.Tape.Open(Out);
+	for (const FName Name : Names)
+	{
+		const bool bSuper = FGameData::Get().TripTable("weapons").Get(Name).Text("Kind") == TEXT("Super");
+		L.Clear(); L.Merged.Reset(); L.Give(Name, bSuper ? 1 : 6); Q.T->Arms()->Refresh(); Q.T->Arms()->Welcome(Name);
+		const size_t Was = Q.Notes.size(); const double At = Q.Tape.Now;
+		Drive(Each);
+		std::map<std::string, int> Own; for (size_t i = Was; i < Q.Notes.size(); ++i) { const std::string N = Q.Notes[i].File; if (N.rfind("trip_", 0) == 0) ++Own[N.substr(0, N.find_last_not_of("0123456789_") + 1)]; }
+		std::printf("%5.1f s %-16s", At, TCHAR_TO_UTF8(*Name.ToString())); for (const auto& O : Own) std::printf(" %s %d", O.first.c_str(), O.second); std::puts("");
+	}
 	return 0;
 }
