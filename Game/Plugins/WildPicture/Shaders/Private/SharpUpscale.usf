@@ -1,0 +1,441 @@
+// Single-pass mobile edge-aware spatial upscaler + anti-halo sharpener (FP16).
+// Replaces Unreal's default mobile bilinear upscale pass (EPass::PrimaryUpscale),
+// running after FXAA / SMAA and before Slate UI / signs.
+//
+// Third-party algorithm attributions & licenses:
+//
+// 1. Snapdragon Game Super Resolution 1 (SGSR 1, DIM_METHOD == 1):
+//    Adapted from Snapdragon Game Super Resolution (https://github.com/SnapdragonStudios/snapdragon-gsr).
+//    Copyright (c) 2023, Qualcomm Innovation Center, Inc. All rights reserved.
+//    Licensed under the BSD 3-Clause License (see Game/Plugins/WildPicture/README.md).
+//
+// 2. AMD FidelityFX Super Resolution 1.0 (FSR 1 EASU + fused local RCAS, DIM_METHOD == 2):
+//    Adapted from AMD FidelityFX Super Resolution 1.0 (https://github.com/GPUOpen-Effects/FidelityFX-FSR).
+//    Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
+//    Licensed under the MIT License (see Game/Plugins/WildPicture/README.md).
+
+#include "/Engine/Public/Platform.ush"
+
+Texture2D InputTexture;
+SamplerState PointSampler;
+
+float4 InputRect;      // xy: rect min in texels, zw: rect size in texels
+float4 OutputRect;     // xy: rect min in pixels, zw: 1 / rect size in pixels
+float4 InvInputExtent; // xy: 1 / texture extent, zw: unused
+float4 ClampGatherUV;  // xy: (rect min + 1.0) / extent, zw: (rect max - 1.0) / extent
+float4 ClampPointUV;   // xy: (rect min + 0.5) / extent, zw: (rect max - 0.5) / extent
+float4 PaniniParams;   // xy: tan(HalfFov), z: Panini D (> 0.01 enables), w: ScreenPosScale
+float PaniniS;         // Panini vertical compression S
+float SharpStrength;   // 0..1 sharpening strength
+
+#if DIM_ROAD
+// The road streaks past in a race: a few samples along the way the camera moves, only on what lies lower than the car's wheels.
+// So the car, rivals, signs and palms stay out of it, and the depth of every sample keeps their colors off the road.
+Texture2D DepthTexture;
+SamplerState LinearSampler;
+float4 InvDepthExtent; // xy: 1 / extent of the depth, z: what the depth is divided into to get cm, w: how far it reaches in cm
+float4 RoadStep;       // xy: the camera's step to the right and down in cm, in shares of the picture at 1 cm. z: forward in cm. w: longest streak, as a share of the picture
+float4 RoadHeight;     // how high above the wheels a place lies: cm away * (x + across * y + down * z) + w
+
+/** How far away it is, and how much it belongs to the road: 1 on it and below, 0 from about 10 cm above. */
+float Away(float2 At, out float Road)
+{
+	float2 Px = clamp(InputRect.xy + At * InputRect.zw, InputRect.xy + 0.5, InputRect.xy + InputRect.zw - 0.5);
+	float Cm = InvDepthExtent.z / max(DepthTexture.SampleLevel(PointSampler, Px * InvDepthExtent.xy, 0).r, 1e-6);
+	float High = Cm * (RoadHeight.x + At.x * RoadHeight.y + At.y * RoadHeight.z) + RoadHeight.w;
+	// Tight at the car, so its tyres stay sharp, and wider further away, where the road may rise
+	Road = saturate((10.0 + 0.04 * max(Cm - 1300.0, 0.0) - High) * 0.1) * saturate((InvDepthExtent.w - Cm) / (InvDepthExtent.w * 0.4));
+	return Cm;
+}
+
+half3 ColorNear(float2 At)
+{
+	float2 Uv = (InputRect.xy + At * InputRect.zw) * InvInputExtent.xy;
+	return half3(InputTexture.SampleLevel(LinearSampler, clamp(Uv, ClampPointUV.xy, ClampPointUV.zw), 0).rgb);
+}
+
+/** The streaked color, and in a how much of it counts. */
+half4 Streak(float2 At, float2 Dot)
+{
+	float Road;
+	float Cm = Away(At, Road);
+	BRANCH
+	if (Road <= 0.0) return half4(0, 0, 0, 0);
+	float2 Before = 0.5 + ((At - 0.5) * Cm + RoadStep.xy) / max(Cm + RoadStep.z, 1.0);
+	float2 Way = At - Before;
+	float Long = length(Way);
+	Way *= min(1.0, RoadStep.w / max(Long, 1e-6));
+	half Share = half(Road * saturate(length(Way * InputRect.zw) * 0.4 - 0.4));
+	BRANCH
+	if (Share <= half(0.01)) return half4(0, 0, 0, 0);
+	// Half a step of a fixed pattern, so that lines on the road become streaks and not copies of themselves
+	float Shift = frac(52.9829189 * frac(dot(Dot, float2(0.06711056, 0.00583715)))) - 0.5;
+	half4 Sum = half4(0, 0, 0, 0);
+	UNROLL
+	for (int i = 0; i < 8; ++i)
+	{
+		float2 There = At + Way * ((i + 0.5 + Shift * 0.8) / 8.0 - 0.5);
+		float On;
+		Away(There, On);
+		Sum += half4(ColorNear(There) * half(On), half(On));
+	}
+	return half4(Sum.rgb / max(Sum.a, half(0.001)), Share * saturate(Sum.a));
+}
+#endif
+
+half LumaRGB(half3 C)
+{
+	// Green-weighted fast luma (0.5 G + 0.25 R + 0.25 B), accurate across red/blue car paint and sky.
+	return C.g * half(0.5) + (C.r + C.b) * half(0.25);
+}
+
+half FastLanczos2(half DistSq)
+{
+	// Qualcomm SGSR 1 / AMD FSR 1 fast polynomial approximation to Lanczos-2 on squared distance [0, 4].
+	half A = half(0.4) * DistSq - half(1.0);
+	half B = half(0.25) * DistSq - half(1.0);
+	A *= A;
+	B *= B;
+	return (half(1.5625) * A - half(0.5625)) * B;
+}
+
+half3 BilinearQuad(half3 C00, half3 C10, half3 C01, half3 C11, half2 Pl)
+{
+	half3 Top = lerp(C00, C10, Pl.x);
+	half3 Bot = lerp(C01, C11, Pl.x);
+	return lerp(Top, Bot, Pl.y);
+}
+
+#if DIM_METHOD == 1
+
+// ---------------------------------------------------------------- SGSR 1 (single-pass FP16)
+
+void SgsrWeight(inout half4 Acc, half3 Col, half2 Off, half2 Dir, half2 Scale)
+{
+	// Rotate sample offset into edge-aligned basis (x along edge, y across edge).
+	half2 Rot = half2(Off.x * Dir.x + Off.y * Dir.y, -Off.x * Dir.y + Off.y * Dir.x);
+	Rot *= Scale;
+	half D2 = min(dot(Rot, Rot), half(4.0));
+	half W = FastLanczos2(D2);
+	Acc.rgb += Col * W;
+	Acc.a += W;
+}
+
+half3 RunSGSR1(float2 Base, half2 Pl, half3 C00, half3 C10, half3 C01, half3 C11, half4 CenterL, half MinL, half MaxL, half Contrast)
+{
+	// Fetch 4 outer luma quads in L1 texture cache (GatherGreen).
+	// Each Gather returns: .w = (-,-), .z = (+,-), .x = (-,+), .y = (+,+).
+	float2 UvLT = clamp((Base + float2(0.0, 0.0)) * InvInputExtent.xy, ClampGatherUV.xy, ClampGatherUV.zw);
+	float2 UvRT = clamp((Base + float2(2.0, 0.0)) * InvInputExtent.xy, ClampGatherUV.xy, ClampGatherUV.zw);
+	float2 UvLB = clamp((Base + float2(0.0, 2.0)) * InvInputExtent.xy, ClampGatherUV.xy, ClampGatherUV.zw);
+	float2 UvRB = clamp((Base + float2(2.0, 2.0)) * InvInputExtent.xy, ClampGatherUV.xy, ClampGatherUV.zw);
+
+	half4 LT = half4(InputTexture.GatherGreen(PointSampler, UvLT));
+	half4 RT = half4(InputTexture.GatherGreen(PointSampler, UvRT));
+	half4 LB = half4(InputTexture.GatherGreen(PointSampler, UvLB));
+	half4 RB = half4(InputTexture.GatherGreen(PointSampler, UvRB));
+
+	// 12-tap cross luma (matching center green channel for consistent edge gradients):
+	//       up0  up1
+	//  l0   g00  g10  r0
+	//  l1   g01  g11  r1
+	//       dn0  dn1
+	half Up0 = LT.z;
+	half Up1 = RT.w;
+	half L0  = LT.x;
+	half G00 = LT.y;
+	half G10 = RT.x;
+	half R0  = RT.y;
+	half L1  = LB.w;
+	half G01 = LB.z;
+	half G11 = RB.w;
+	half R1  = RB.z;
+	half Dn0 = LB.y;
+	half Dn1 = RB.x;
+
+	// Edge gradient at each of the 4 center corners, bilinearly blended at sub-pixel Pl.
+	half2 Grad00 = half2(G10 - L0, G01 - Up0);
+	half2 Grad10 = half2(R0 - G00, G11 - Up1);
+	half2 Grad01 = half2(G11 - L1, Dn0 - G00);
+	half2 Grad11 = half2(R1 - G01, Dn1 - G10);
+
+	half2 Grad = lerp(lerp(Grad00, Grad10, Pl.x), lerp(Grad01, Grad11, Pl.x), Pl.y);
+	// Edge tangent is perpendicular to the luma gradient.
+	half2 Dir = half2(-Grad.y, Grad.x);
+	half DirLenSq = dot(Dir, Dir);
+	half InvLen = rsqrt(max(DirLenSq, half(1e-5)));
+	half HasDir = step(half(1e-5), DirLenSq);
+	Dir = lerp(half2(1.0, 0.0), Dir * InvLen, HasDir);
+
+	// Smooth ramp from flat threshold prevents popping/crawling as edges cross threshold in motion.
+	half EdgeVote = smoothstep(half(0.012), half(0.055), Contrast);
+	half EdgeStrength = saturate(sqrt(DirLenSq) * half(3.5)) * EdgeVote;
+
+	// Stretch kernel gently along edge, tighten across edge for crisp diagonal reconstruction.
+	half2 Scale = half2(lerp(half(1.0), half(0.72), EdgeStrength), lerp(half(1.0), half(1.38), EdgeStrength));
+
+	half4 Acc = half4(0.0, 0.0, 0.0, 0.0);
+	SgsrWeight(Acc, C00, half2(0.0, 0.0) - Pl, Dir, Scale);
+	SgsrWeight(Acc, C10, half2(1.0, 0.0) - Pl, Dir, Scale);
+	SgsrWeight(Acc, C01, half2(0.0, 1.0) - Pl, Dir, Scale);
+	SgsrWeight(Acc, C11, half2(1.0, 1.0) - Pl, Dir, Scale);
+
+	half3 MinRGB = min(min(C00, C10), min(C01, C11));
+	half3 MaxRGB = max(max(C00, C10), max(C01, C11));
+	half3 UpCol = (Acc.a > half(1e-4)) ? (Acc.rgb / Acc.a) : BilinearQuad(C00, C10, C01, C11, Pl);
+	UpCol = clamp(UpCol, MinRGB, MaxRGB);
+
+	half Strength = half(SharpStrength);
+	if (Strength > half(0.001))
+	{
+		// High-pass luma detail from the 8-neighbor ring, damped near black/white and extreme edges to avoid halos.
+		half RingL = (Up0 + Up1 + L0 + R0 + L1 + R1 + Dn0 + Dn1) * half(0.125);
+		half UpG = UpCol.g;
+		half Detail = UpG - RingL;
+
+		// Anti-halo envelope: tapers off smoothly near 0 and 1 (no dark halos around silhouettes, no bright sky ringing)
+		// and rolls off on extreme 1-px high-contrast edges to avoid motion shimmer.
+		half EndMargin = saturate(min(MinL, half(1.0) - MaxL) * half(4.0));
+		half ContrastRoll = saturate(half(1.15) - Contrast * half(0.85));
+		half Gain = Strength * EdgeVote * EndMargin * ContrastRoll * half(0.85);
+
+		half Delta = clamp(Detail * Gain, -half(0.18), half(0.18));
+		UpCol = clamp(UpCol + Delta, MinRGB, MaxRGB);
+	}
+
+	return UpCol;
+}
+
+#else
+
+// ---------------------------------------------------------------- FSR 1 (single-pass EASU + fused inline RCAS, FP16)
+
+half3 SampleClamped(float2 TexelCoord)
+{
+	float2 Uv = clamp((TexelCoord + 0.5) * InvInputExtent.xy, ClampPointUV.xy, ClampPointUV.zw);
+	return half3(InputTexture.SampleLevel(PointSampler, Uv, 0).rgb);
+}
+
+void FsrEasuSetH(inout half2 Dir, inout half Len, half W, half LumaA, half LumaB, half LumaC, half LumaD, half LumaE)
+{
+	// AMD FSR 1 EASU directional gradient + anisotropy estimator (16-bit).
+	half Dc = LumaD - LumaC;
+	half Cb = LumaC - LumaB;
+	half LenX = max(abs(Dc), abs(Cb));
+	LenX = (LenX > half(1e-4)) ? rcp(LenX) : half(0.0);
+	half DirX = LumaD - LumaB;
+	Dir.x += DirX * W;
+	LenX = saturate(abs(DirX) * LenX);
+	LenX *= LenX;
+	Len += LenX * W;
+
+	half Ec = LumaE - LumaC;
+	half Ca = LumaC - LumaA;
+	half LenY = max(abs(Ec), abs(Ca));
+	LenY = (LenY > half(1e-4)) ? rcp(LenY) : half(0.0);
+	half DirY = LumaE - LumaA;
+	Dir.y += DirY * W;
+	LenY = saturate(abs(DirY) * LenY);
+	LenY *= LenY;
+	Len += LenY * W;
+}
+
+void FsrEasuTapH(inout half3 AccCol, inout half AccW, half2 Off, half2 Dir, half2 Len2, half Lob, half Clp, half3 Col)
+{
+	half2 V;
+	V.x = Off.x * Dir.x + Off.y * Dir.y;
+	V.y = Off.x * (-Dir.y) + Off.y * Dir.x;
+	V *= Len2;
+	half D2 = min(dot(V, V), Clp);
+	// AMD FSR 1 approximate Lanczos-2 negative lobe filter.
+	half Wb = half(0.4) * D2 - half(1.0);
+	half Wa = Lob * D2 - half(1.0);
+	Wb *= Wb;
+	Wa *= Wa;
+	Wb = half(1.5625) * Wb - half(0.5625);
+	half W = Wb * Wa;
+	AccCol += Col * W;
+	AccW += W;
+}
+
+half3 RunFSR1(float2 Base, half2 Pl, half3 F, half3 G, half3 J, half3 K, half4 CenterL, half MinL, half MaxL, half Contrast)
+{
+	// 12-tap FSR 1 EASU cross:
+	//        b  c
+	//     e  f  g  h
+	//     i  j  k  l
+	//        n  o
+	// Center 4 (f, g, j, k) already fetched by 3 center Gathers. Fetch outer 8 in L1 cache on edge pixels only.
+	half3 B = SampleClamped(Base + float2(0.0, -1.0));
+	half3 C = SampleClamped(Base + float2(1.0, -1.0));
+	half3 E = SampleClamped(Base + float2(-1.0, 0.0));
+	half3 H = SampleClamped(Base + float2(2.0, 0.0));
+	half3 I = SampleClamped(Base + float2(-1.0, 1.0));
+	half3 L = SampleClamped(Base + float2(2.0, 1.0));
+	half3 N = SampleClamped(Base + float2(0.0, 2.0));
+	half3 O = SampleClamped(Base + float2(1.0, 2.0));
+
+	half bL = LumaRGB(B), cL = LumaRGB(C);
+	half eL = LumaRGB(E), fL = CenterL.w, gL = CenterL.z, hL = LumaRGB(H);
+	half iL = LumaRGB(I), jL = CenterL.x, kL = CenterL.y, lL = LumaRGB(L);
+	half nL = LumaRGB(N), oL = LumaRGB(O);
+
+	half2 Dir = half2(0.0, 0.0);
+	half Len = half(0.0);
+	FsrEasuSetH(Dir, Len, (half(1.0) - Pl.x) * (half(1.0) - Pl.y), bL, eL, fL, gL, jL);
+	FsrEasuSetH(Dir, Len, Pl.x * (half(1.0) - Pl.y),               cL, fL, gL, hL, kL);
+	FsrEasuSetH(Dir, Len, (half(1.0) - Pl.x) * Pl.y,               fL, iL, jL, kL, nL);
+	FsrEasuSetH(Dir, Len, Pl.x * Pl.y,                             gL, jL, kL, lL, oL);
+
+	half DirR = dot(Dir, Dir);
+	bool bZero = DirR < half(1.0 / 32768.0);
+	Dir = bZero ? half2(1.0, 0.0) : (Dir * rsqrt(max(DirR, half(1e-5))));
+
+	Len = Len * half(0.5);
+	Len *= Len;
+	half Stretch = (Dir.x * Dir.x + Dir.y * Dir.y) / max(abs(Dir.x), abs(Dir.y));
+	half2 Len2 = half2(half(1.0) + (Stretch - half(1.0)) * Len, half(1.0) - half(0.5) * Len);
+	half Lob = half(0.5) + (half(0.21) - half(0.5)) * Len;
+	half Clp = rcp(Lob);
+
+	half3 AccCol = half3(0.0, 0.0, 0.0);
+	half AccW = half(0.0);
+	FsrEasuTapH(AccCol, AccW, half2( 0.0, -1.0) - Pl, Dir, Len2, Lob, Clp, B);
+	FsrEasuTapH(AccCol, AccW, half2( 1.0, -1.0) - Pl, Dir, Len2, Lob, Clp, C);
+	FsrEasuTapH(AccCol, AccW, half2(-1.0,  0.0) - Pl, Dir, Len2, Lob, Clp, E);
+	FsrEasuTapH(AccCol, AccW, half2( 0.0,  0.0) - Pl, Dir, Len2, Lob, Clp, F);
+	FsrEasuTapH(AccCol, AccW, half2( 1.0,  0.0) - Pl, Dir, Len2, Lob, Clp, G);
+	FsrEasuTapH(AccCol, AccW, half2( 2.0,  0.0) - Pl, Dir, Len2, Lob, Clp, H);
+	FsrEasuTapH(AccCol, AccW, half2(-1.0,  1.0) - Pl, Dir, Len2, Lob, Clp, I);
+	FsrEasuTapH(AccCol, AccW, half2( 0.0,  1.0) - Pl, Dir, Len2, Lob, Clp, J);
+	FsrEasuTapH(AccCol, AccW, half2( 1.0,  1.0) - Pl, Dir, Len2, Lob, Clp, K);
+	FsrEasuTapH(AccCol, AccW, half2( 2.0,  1.0) - Pl, Dir, Len2, Lob, Clp, L);
+	FsrEasuTapH(AccCol, AccW, half2( 0.0,  2.0) - Pl, Dir, Len2, Lob, Clp, N);
+	FsrEasuTapH(AccCol, AccW, half2( 1.0,  2.0) - Pl, Dir, Len2, Lob, Clp, O);
+
+	half3 MinRGB = min(min(F, G), min(J, K));
+	half3 MaxRGB = max(max(F, G), max(J, K));
+	half3 UpCol = (AccW > half(1e-4)) ? (AccCol / AccW) : BilinearQuad(F, G, J, K, Pl);
+	UpCol = clamp(UpCol, MinRGB, MaxRGB);
+
+	// Fused single-pass inline RCAS (zero extra render target / DRAM round-trip).
+	half Strength = half(SharpStrength);
+	if (Strength > half(0.001))
+	{
+		// Pick the 4-neighbor cross around the nearest source texel for local RCAS sharpening.
+		half3 NearN = lerp(B, C, Pl.x);
+		half3 NearS = lerp(N, O, Pl.x);
+		half3 NearW = lerp(E, I, Pl.y);
+		half3 NearE = lerp(H, L, Pl.y);
+
+		half3 MnCross = min(min(NearN, NearS), min(NearW, NearE));
+		half3 MxCross = max(max(NearN, NearS), max(NearW, NearE));
+		half MnL = LumaRGB(min(MnCross, UpCol));
+		half MxL = LumaRGB(max(MxCross, UpCol));
+
+		// AMD RCAS lobe calculation: inherently limits negative weight near 0 and 1 to eliminate dark/bright halos.
+		half HitMin = MnL / max(half(4.0) * MxL, half(1e-4));
+		half HitMax = (half(1.0) - MxL) / max(half(4.0) * (half(1.0) - MnL), half(1e-4));
+		half Lobe = -min(half(0.1875), min(HitMin, HitMax));
+
+		half EdgeVote = smoothstep(half(0.012), half(0.055), Contrast);
+		half W = Lobe * Strength * EdgeVote;
+		half3 Sharp = (UpCol + (NearN + NearS + NearW + NearE) * W) * rcp(half(1.0) + half(4.0) * W);
+		UpCol = clamp(Sharp, MinRGB, MaxRGB);
+	}
+
+	return UpCol;
+}
+
+#endif
+
+void MainPS(float4 SvPosition : SV_POSITION, out float4 OutColor : SV_Target0)
+{
+	float2 Norm = (SvPosition.xy - OutputRect.xy) * OutputRect.zw;
+
+	BRANCH
+	if (PaniniParams.z > 0.01)
+	{
+		// Exact analytic inverse of UE PrimaryUpscale Panini projection (LensDistortion.cpp / PaniniProjection.ush),
+		// preserving FRaceFeel's r.LensDistortion.Panini.D in races and during boosts without an extra pass.
+		float2 ScreenPos = float2(Norm.x * 2.0 - 1.0, 1.0 - Norm.y * 2.0);
+		float2 ON = ScreenPos * PaniniParams.xy * rcp(PaniniParams.w);
+		float d = PaniniParams.z;
+		float A = 1.0 + d;
+		float B = -ON.x;
+		float C = ON.x * d;
+		float InvA2 = rcp(A * A);
+		float Qa = 1.0 + (B * B) * InvA2;
+		float Qb = 2.0 * (B * C) * InvA2;
+		float Qc = (C * C) * InvA2 - 1.0;
+		float z = (-Qb - sqrt(max(Qb * Qb - 4.0 * Qa * Qc, 0.0))) / (2.0 * Qa);
+		float CosPhi = max(-z, 1e-5);
+		// Exact algebraic identity from forward Panini: ON.x = ((d + 1) / (d + CosPhi)) * SinPhi.
+		float SinPhi = ON.x * (d + CosPhi) / A;
+		float S = A / (d + CosPhi);
+		float OMx = SinPhi / CosPhi;
+		float OMy = (ON.y / (S * lerp(1.0, rcp(CosPhi), PaniniS))) * sqrt(1.0 + OMx * OMx);
+		float2 SrcScreen = float2(OMx, OMy) / PaniniParams.xy;
+		Norm = float2(SrcScreen.x * 0.5 + 0.5, 0.5 - SrcScreen.y * 0.5);
+		if (any(Norm < 0.0) || any(Norm > 1.0))
+		{
+			OutColor = float4(0.0, 0.0, 0.0, 1.0);
+			return;
+		}
+	}
+
+#if DIM_ROAD
+	half4 Road = Streak(Norm, SvPosition.xy);
+	BRANCH
+	if (Road.a > half(0.98)) { OutColor = float4(Road.rgb, 1.0); return; }
+#endif
+#if DIM_METHOD == 0
+	// Only the road's streaks are wanted: everything else is enlarged the simple way.
+	OutColor = float4(lerp(ColorNear(Norm), Road.rgb, Road.a), 1.0);
+#else
+	float2 InputPx = InputRect.xy + Norm * InputRect.zw;
+
+	float2 BaseMin = InputRect.xy;
+	float2 BaseMax = max(InputRect.xy + InputRect.zw - 2.0, BaseMin);
+	float2 Base = clamp(floor(InputPx - 0.5), BaseMin, BaseMax);
+	half2 Pl = half2(saturate(InputPx - 0.5 - Base));
+
+	// Center 2x2 quad in 3 Gather instructions (clamped inside InputRect for r.SceneRenderTargetResizeMethod=2 safety).
+	float2 CenterUV = clamp((Base + 1.0) * InvInputExtent.xy, ClampGatherUV.xy, ClampGatherUV.zw);
+	half4 R = half4(InputTexture.GatherRed(PointSampler, CenterUV));
+	half4 G = half4(InputTexture.GatherGreen(PointSampler, CenterUV));
+	half4 B = half4(InputTexture.GatherBlue(PointSampler, CenterUV));
+
+	// Gather order: .w = (0,0), .z = (1,0), .x = (0,1), .y = (1,1).
+	half3 C00 = half3(R.w, G.w, B.w);
+	half3 C10 = half3(R.z, G.z, B.z);
+	half3 C01 = half3(R.x, G.x, B.x);
+	half3 C11 = half3(R.y, G.y, B.y);
+
+	half4 CenterL = G * half(0.5) + (R + B) * half(0.25);
+	half MinL = min(min(CenterL.w, CenterL.z), min(CenterL.x, CenterL.y));
+	half MaxL = max(max(CenterL.w, CenterL.z), max(CenterL.x, CenterL.y));
+	half Contrast = MaxL - MinL;
+
+	half3 Result;
+	BRANCH
+	if (Contrast < half(0.012))
+	{
+		// Flat-area early-out: sky, smooth sand and calm water take only 3 Gathers and zero sharpening (no grainy sky).
+		Result = BilinearQuad(C00, C10, C01, C11, Pl);
+	}
+	else
+	{
+#if DIM_METHOD == 1
+		Result = RunSGSR1(Base, Pl, C00, C10, C01, C11, CenterL, MinL, MaxL, Contrast);
+#else
+		Result = RunFSR1(Base, Pl, C00, C10, C01, C11, CenterL, MinL, MaxL, Contrast);
+#endif
+	}
+
+#if DIM_ROAD
+	Result = lerp(Result, Road.rgb, Road.a);
+#endif
+	OutColor = float4(Result, 1.0);
+#endif
+}

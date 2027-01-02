@@ -24,6 +24,7 @@
 #include "PhoneScreen.h"
 #include "PlantDraw.h"
 #include "PuffField.h"
+#include "RaceClouds.h"
 #include "RoundGame.h"
 #include "SeeCar.h"
 #include "SharedSettings.h"
@@ -405,6 +406,9 @@ namespace PhoneHeatLocal
 		P.Number(TEXT("In a race: this much more of the picture's size"), TEXT("%"), "PhoneRaceDots", 2.5, 0, 35, 1, [] { return FPhoneDetail::RaceDots; }, [](double V) { FPhoneDetail::RaceDots = float(V); });
 		P.Number(TEXT("In a race: how far models keep their details"), TEXT("%"), "PhoneRaceFar", 10, 50, 300, 0, [] { return FPhoneDetail::RaceFar * 100.0; }, [](double V) { FPhoneDetail::RaceFar = float(V / 100.0); });
 		P.Number(TEXT("In a race: up to which slant the road stays sharp, 0 as the sharpness says"), TEXT(""), "PhoneRaceFlat", 4, 0, 16, 0, [] { return FPhoneDetail::RaceFlat; }, [](double V) { FPhoneDetail::RaceFlat = FMath::RoundToInt(V); });
+		P.Choice(TEXT("In a race: cleverer enlarging"), "PhoneRaceSharp", [] { return TArray<FString>{ TEXT("As set"), TEXT("SGSR 1"), TEXT("FSR 1") }; }, [] { return FPhoneDetail::RaceSharp; }, [](int32 I) { FPhoneDetail::RaceSharp = I; });
+		P.Number(TEXT("In a race: how much the road streaks past"), TEXT("%"), "PhoneRaceRoad", 10, 0, 300, 0, [] { return FPhoneDetail::RaceRoad * 100.0; }, [](double V) { FPhoneDetail::RaceRoad = float(V / 100.0); });
+		P.Number(TEXT("In a race without clouds: this many of them"), TEXT(""), "PhoneRaceClouds", 10, 0, 120, 0, [] { return FRaceClouds::Most; }, [](double V) { FRaceClouds::Most = FMath::RoundToInt(V); });
 		P.Number(TEXT("In a race: how small a thing may be and still throw a shadow, 0 as in rounds"), TEXT("%"), "PhoneRaceTiny", .5, 0, 5, 1, [] { return FPhoneDetail::RaceTiny; }, [](double V) { FPhoneDetail::RaceTiny = float(V); });
 		P.Number(TEXT("In a race: how far real shadows reach"), TEXT("m"), "PhoneRaceReach", 10, 20, 150, 0, [] { return RaceReach; }, [](double V) { RaceReach = float(V); });
 		P.Number(TEXT("In a race: how much of that gets the fine shadows"), TEXT("m"), "PhoneRaceFine", 2, 8, 60, 0, [] { return RaceFine; }, [](double V) { RaceFine = float(V); });

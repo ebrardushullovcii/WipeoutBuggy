@@ -1,10 +1,14 @@
 #include "PhoneDetail.h"
 #include "BuggyPawn.h"
+#include "GameSettings.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "PhonePicture.h"
+#include "RaceClouds.h"
 #include "RaceController.h"
 #include "SharedSettings.h"
+#include "SharpUpscalePage.h"
 #if !defined(WB_HARNESS)
 #include "SceneView.h"
 #include "SceneViewExtension.h"
@@ -36,6 +40,9 @@ void FPhoneDetail::Start()
 	FParse::Value(FCommandLine::Get(), TEXT("RaceFar="), RaceFar);
 	FParse::Value(FCommandLine::Get(), TEXT("RaceFlat="), RaceFlat);
 	FParse::Value(FCommandLine::Get(), TEXT("RaceTiny="), RaceTiny);
+	FParse::Value(FCommandLine::Get(), TEXT("RaceSharp="), RaceSharp);
+	FParse::Value(FCommandLine::Get(), TEXT("RaceClouds="), FRaceClouds::Most);
+	FParse::Value(FCommandLine::Get(), TEXT("RaceRoad="), RaceRoad);
 	if (int32 Fresh = 1; FParse::Value(FCommandLine::Get(), TEXT("RaceFresh="), Fresh)) bRaceFresh = Fresh != 0;
 	int32 Given = 1;
 	if (FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Given)) { if (!Given) { FPhonePicture::Set("pic_boost", 0); FPhonePicture::Set("pic_blur", 2); } }
@@ -57,6 +64,20 @@ void FPhoneDetail::Update(const ABuggyPawn* Car)
 	bRaces = Car && Cast<ARaceController>(Car->GetController());
 	static int32 WasFlat = -1;
 	if (const int32 Now = bRaces ? RaceFlat : 0; Now != WasFlat) { WasFlat = Now; Flat(); }
+	static int32 WasSharp = 0, OwnSharp = 0;
+	if (const int32 Now = bRaces ? RaceSharp : 0; Now != WasSharp)
+	{
+		if (!WasSharp) OwnSharp = FSharpUpscale::Method();
+		FSharpUpscale::SetMethod(Now ? Now : OwnSharp);
+		WasSharp = Now;
+	}
+	static float WasRoad = 0.f;
+	if (const float Now = bRaces && !FGameSettings::Live.bCalm ? RaceRoad : 0.f; Now != WasRoad)
+	{
+		WasRoad = Now;
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Sharp.Road"))) Var->Set(Now, ECVF_SetByCode);
+	}
+	FRaceClouds::Show(Car ? Car->GetWorld() : nullptr, bRaces);
 	static float WasTiny = 0.f;
 	if (const float Now = bRaces ? RaceTiny : 0.f; Now != WasTiny)
 	{

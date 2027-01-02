@@ -32,6 +32,10 @@ struct FPhoneDetail
 	static inline int32 RaceFlat = 0;
 	/** In a race: how small on the picture a thing may be and still throw a shadow, in percent. 0 leaves it at the phone's 3. */
 	static inline float RaceTiny = 0.f;
+	/** In a race: the cleverer enlarging, 1 SGSR or 2 FSR, see SharpUpscalePage.h. 0 leaves it as it is set there. */
+	static inline int32 RaceSharp = 0;
+	/** In a race: how much the road streaks past, 1 is as long as the PC's motion blur about. Only what lies lower than the wheels, see SharpUpscale.cpp. Never in calm mode. */
+	static inline float RaceRoad = 0.f;
 	/** Asks for the sharpness of slanted ground that counts right now. */
 	static void Flat();
 	/** Called four times a second. */
