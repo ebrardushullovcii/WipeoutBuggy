@@ -151,6 +151,8 @@ struct FTripDares : FTripExtra
 		for (const FBag& B : Bags()) if (IsPacked(B)) { Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
 	}
 
+	virtual void Leave() override { *this = FTripDares(); }
+
 	virtual void Start(ARoadTrip& Trip) override
 	{
 		const FDare* D = Find(FTripBook::Get().Loan.Dare);
