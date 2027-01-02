@@ -212,7 +212,10 @@ def print_markdown(args):
             sets_map.setdefault(m, []).append(row["Name"])
 
     lines = []
-    lines.append(f"Baseline (`None x0`, n={len(base)}): **{base_win:.1f}% wins** ({sum(1 for r in base if r['won'])}/{len(base)}), mean damage {base_dealt:.0f}, mean total healed {base_heal:.0f} HP.\n")
+    all_names = [s["Name"] for s in all_souvenirs()]
+    c4 = sum(1 for n in all_names for c in (1, 3) if len(by.get((n, c), [])) >= 4)
+    c40 = sum(1 for n in all_names for c in (1, 3) if len(by.get((n, c), [])) >= 40)
+    lines.append(f"Baseline (`None x0`, n={len(base)}): **{base_win:.1f}% wins** ({sum(1 for r in base if r['won'])}/{len(base)}), mean damage {base_dealt:.0f}, mean total healed {base_heal:.0f} HP. Coverage: **{c4}/140** souvenir configs with >=4 seeds, **{c40}/140** with 40 seeds.\n")
     lines.append("| Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |")
     lines.append("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 

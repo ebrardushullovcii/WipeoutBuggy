@@ -38,7 +38,7 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 
 ## Measured Results (Updated Per Batch)
 
-Baseline (`None x0`, n=16): **75.0% wins** (12/16), mean damage 5642266364, mean total healed 717 HP.
+Baseline (`None x0`, n=28): **71.4% wins** (20/28), mean damage 5459179788, mean total healed 663 HP. Coverage: **0/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
 
 | Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
