@@ -6313,6 +6313,7 @@ namespace
 		Menu->Round = R;
 		Menu->Open(EMenu::Title);
 		FRaceResume::Get().Reset();
+		P->Unlock("Map", "Redwater"); // the race there is open
 		FRaceResume::Get().Keep(FName("SaltRush"));
 		Expect(FRaceResume::Get().Has(*P), "a race waits");
 		Menu->Now = 100.; Menu->GoAt = 0.;
