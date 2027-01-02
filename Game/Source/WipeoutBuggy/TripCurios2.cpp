@@ -231,7 +231,7 @@ struct FTripCurios2 : FTripExtra
 		X.A = 0.f;
 		float& Purse = N.Meta.Counted.FindOrAdd("Money");
 		const float Due = FMath::RoundToFloat(5.f * TripCurios2::Price);
-		if (Purse >= Due) { Purse -= Due; N.Trip.Noise("ClamPay", N.At, .8f); N.Fx.Burst(N.At + FVector(0, 0, 140), 8, .9f, Royal, Royal, .6f); Done(N, TEXT("The shark takes his rate"), Wet); ++TripCurios2::Bad.FindOrAdd(N.Who); }
+		if (Purse >= Due) { Purse -= Due; N.Trip.Noise("ClamPay", N.At, .8f); N.Fx.Burst(N.At + FVector(0, 0, 140), 8, .9f, Royal, Royal, .6f); Done(N, TEXT("The shark takes his cut"), Wet); ++TripCurios2::Bad.FindOrAdd(N.Who); }
 		else { N.Trip.Noise("ClamBite", N.At, 1.f); Costs(N, .1f, TEXT("No money? The shark bites!")); }
 	}
 
