@@ -711,7 +711,8 @@ namespace TripGround
 		/** The lands that no map has bring a ground of their own. They never share a tile with another land, so one paint is enough at a time. */
 		void WearPaint()
 		{
-			const TCHAR* Name = Land->AllZones()[Land->MainLand()].Pattern == ELandPattern::Park ? TEXT("M_TripPark") : TEXT("M_TripGround");
+			const ELandPattern Is = Land->AllZones()[Land->MainLand()].Pattern;
+			const TCHAR* Name = Is == ELandPattern::Park ? TEXT("M_TripPark") : Is == ELandPattern::City ? TEXT("M_TripCity") : Is == ELandPattern::Nap ? TEXT("M_TripNap") : TEXT("M_TripGround");
 			if (Own.Get() && PaintName == Name) return;
 			PaintName = Name;
 			Own.Reset(UMaterialInstanceDynamic::Create(Load(Name), &Owner));

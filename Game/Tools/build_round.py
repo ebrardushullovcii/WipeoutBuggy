@@ -328,7 +328,10 @@ def crowd_material(bones, water=False, opaque=False, faces=None, glass=False):
 
 def make_crowd():
     src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = far_parent = water = None
+    only = os.environ.get('WB_KINDS', '').split(',') if os.environ.get('WB_KINDS') else None  # only these, in a project that has the crowd already
+    if only: parent, far_parent = (EAL.load_asset(f'{MATS}/{n}') for n in ('M_Crowd', 'M_CrowdFar'))
     for kind, k in sorted(about['kinds'].items(), key=lambda x: x[0] != 'Surfer'):
+        if only and kind not in only: continue
         at = os.path.join(src, kind); bones = texture(os.path.join(at, f'bones_{kind}.exr'), dest, 'data')
         parent = parent or crowd_material(bones, faces=texture(os.path.join(FACES, 'maps', 'surfer-faces.png'), dest, 'crowd') if os.path.exists(os.path.join(FACES, 'maps', 'surfer-faces.png')) else None)
         far_parent = far_parent or crowd_material(bones, False, True)

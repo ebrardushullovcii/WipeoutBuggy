@@ -1,5 +1,4 @@
 #include "TripToys.h"
-#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
@@ -21,7 +20,7 @@ namespace
 	{
 		switch (T.Do)
 		{
-		case EDo::Pop: case EDo::Jump: case EDo::Tip: return T.Again;
+		case EDo::Pop: case EDo::Jump: case EDo::Tip: case EDo::Fly: return T.Again;
 		case EDo::Spout: return T.Power;
 		case EDo::Spin: return 2.4f;
 		case EDo::Shoot: return 1.9f;
@@ -35,10 +34,10 @@ namespace
 void FTripToys::Start(ARoadTrip& Trip)
 {
 	Dice.Initialize(Trip.Seed() * 29 + 11);
-	Lines.Reset(); Told.Reset(); Used = Flew = 0; Last = NAME_None; Land = nullptr;
+	Lines.Reset(); Told.Reset(); Used = Flew = Kicked = 0; Last = NAME_None; Land = nullptr;
 	TripTables::Read(TEXT("trip_toys.csv"), [&](const FDataRow& R)
 	{
-		static const FName Does[] = { "Turn", "Sway", "Bob", "Drop", "Bounce", "Spin", "Pop", "Shoot", "Jump", "Spout", "Wobble", "Tip" };
+		static const FName Does[] = { "Turn", "Sway", "Bob", "Drop", "Bounce", "Spin", "Pop", "Shoot", "Jump", "Spout", "Wobble", "Tip", "Fly" };
 		const FName Do = R.Name("Do");
 		int32 Which = INDEX_NONE;
 		for (int32 i = 0; i < UE_ARRAY_COUNT(Does); ++i) if (Do == Does[i]) Which = i;
@@ -73,10 +72,27 @@ void FTripToys::NewLand(ARoadTrip& Trip)
 	Land = Trip.Land.Get();
 }
 
+void FTripToys::Blast(ARoadTrip& Trip, const FTripToy& T, const FVector& At, const FVector2f& Away)
+{
+	ACrowd& C = *Trip.Crowd();
+	Trip.Fx()->Ring(At + FVector(0., 0., 30.), T.Crowd * 100.f, T.Color, .4f);
+	for (FSurfer* X : C.Gather(Flat(At), T.Crowd * 100.f))
+	{
+		if (X->bOurs || X->bDead) continue;
+		const FVector2f To = X->Flat() - Flat(At), Out = To.IsNearlyZero() ? Away : To.GetSafeNormal();
+		FDamageFrom From;
+		From.Weapon = T.Name; From.bEnvironment = true;
+		const bool bBoss = X->Info->bBoss;
+		C.Hurt(*X, X->MaxHealth * (bBoss ? .004f : T.Hurts * .01f) * TripSettings::ToyCrowd, From);
+		if (bBoss) continue;
+		C.KnockDown(*X, FVector(Out.X * T.Throw * 100.f, Out.Y * T.Throw * 100.f, T.Up * 100.f * Dice.FRandRange(.8f, 1.2f)));
+		++Flew;
+	}
+}
+
 void FTripToys::SetOff(ARoadTrip& Trip, FLive& L)
 {
 	ABuggyPawn& Car = *Trip.Car();
-	ACrowd& C = *Trip.Crowd();
 	AFxField& Fx = *Trip.Fx();
 	const FVector V = Car.GetState().Velocity;
 	L.Hit = Clock;
@@ -96,21 +112,11 @@ void FTripToys::SetOff(ARoadTrip& Trip, FLive& L)
 			Fx.Ring(L.Toy.At + FVector(0., 0., 40.), T.Near * 130.f, T.Color, .35f);
 		}
 		else if (T.Do != EDo::Spout) Fx.Burst(L.Toy.At + FVector(0., 0., 160.), T.Do == EDo::Pop ? 22 : 10, T.Do == EDo::Pop ? 1.1f : .7f, T.Color, FLinearColor(1.f, .95f, .8f), .5f);
-		if (T.Crowd > 0.f)
+		if (T.Crowd > 0.f) Blast(Trip, T, L.Toy.At, L.Away);
+		if (T.Do == EDo::Fly)
 		{
-			Fx.Ring(L.Toy.At + FVector(0., 0., 30.), T.Crowd * 100.f, T.Color, .4f);
-			for (FSurfer* X : C.Gather(Flat(L.Toy.At), T.Crowd * 100.f))
-			{
-				if (X->bOurs || X->bDead) continue;
-				const FVector2f To = X->Flat() - Flat(L.Toy.At), Out = To.IsNearlyZero() ? L.Away : To.GetSafeNormal();
-				FDamageFrom From;
-				From.Weapon = T.Name; From.bEnvironment = true;
-				const bool bBoss = X->Info->bBoss;
-				C.Hurt(*X, X->MaxHealth * (bBoss ? .004f : T.Hurts * .01f) * TripSettings::ToyCrowd, From);
-				if (bBoss) continue;
-				C.KnockDown(*X, FVector(Out.X * T.Throw * 100.f, Out.Y * T.Throw * 100.f, T.Up * 100.f * Dice.FRandRange(.8f, 1.2f)));
-				++Flew;
-			}
+			L.bLanded = false;
+			++Kicked;
 		}
 		if (!T.Sound.IsNone() && T.Sound != "None") Trip.Noise(T.Sound, L.Toy.At, .8f, Dice.FRandRange(.92f, 1.1f));
 		if (!T.Line.IsEmpty() && !Told.Contains(T.Name)) { Told.Add(T.Name); Trip.Say(T.Line); }
@@ -161,6 +167,18 @@ void FTripToys::Pose(ARoadTrip& Trip, FLive& L, bool bFar)
 			Turn = FQuat(Y.Axis, .35f * Out * FMath::Exp(-1.2f * T) * FMath::Sin(11.f * T));
 			break;
 		}
+		case EDo::Fly:
+			if (bOn)
+			{
+				const float K = FMath::Min(T / Flight, 1.f), Roll = FMath::Max(T - Flight, 0.f), Gone = Y.Power * (K + .22f * (1.f - FMath::Exp(-3.f * Roll))), Back = T - Y.Again + .7f;
+				const FVector Own = FRotator(0., -L.Toy.Yaw, 0.).RotateVector(FVector(L.Away.X, L.Away.Y, 0.)) / FMath::Max(L.Toy.Scale, .01f);
+				if (Back > 0.f) { Scale = FVector(FMath::Max(Spring(Back), .001f)); break; }
+				// One and a half turns: it comes down on its roof, and rocks there until nobody looks.
+				Shift = Own * Gone + FVector(0., 0., (1.4 * Y.Power * K * (1.f - K) + 2.1 * K) / FMath::Max(L.Toy.Scale, .01f));
+				Turn = FQuat(FVector(-Own.Y, Own.X, 0.).GetSafeNormal(), UE_PI * 3.f * K + .25f * FMath::Exp(-2.f * Roll) * FMath::Sin(9.f * Roll));
+				Scale = FVector(FMath::Clamp((Y.Again - 1.1f - T) * 2.5f, .001f, 1.f));
+			}
+			break;
 		case EDo::Spout: if (bOn) { Scale.Z = 1.f + .05f * FMath::Sin(T * 40.f); } break;
 		case EDo::Wobble: if (bOn) Turn = FQuat(Y.Axis, .3f * FMath::Exp(-3.f * T) * FMath::Sin(22.f * T)); break;
 		case EDo::Tip:
@@ -244,6 +262,18 @@ void FTripToys::Step(ARoadTrip& Trip, float Dt)
 					const float A = Dice.FRand() * UE_TWO_PI, Out = Dice.FRandRange(60.f, 260.f);
 					Trip.Fx()->Puff(Top, Dice.FRandRange(45.f, 95.f), i ? T.Color : FLinearColor(1.f, 1.f, .95f), .9f, .75f, .15f, FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, Dice.FRandRange(700.f, 1250.f)));
 				}
+			}
+		}
+		if (!L.bLanded && Clock - L.Hit >= Flight)
+		{
+			L.bLanded = true;
+			for (const int32 k : Of[L.Toy.Model]) if (const FTripToy& T = Lines[k]; T.Do == EDo::Fly)
+			{
+				const FVector2f There = Flat(L.Toy.At) + L.Away * T.Power * 100.f;
+				const FVector Down(There.X, There.Y, Trip.FloorAt(There));
+				Blast(Trip, T, Down, L.Away);
+				Trip.Fx()->Burst(Down + FVector(0., 0., 120.), 16, .9f, T.Color, FLinearColor(1.f, .9f, .6f), .6f);
+				Trip.Noise("KickerNut", Down, .7f, .8f);
 			}
 		}
 		const bool bFar = !L.Toy.Of && Away > SeenFrom * .8f;

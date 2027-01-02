@@ -32,7 +32,7 @@ bool FTripDanger::Covers(const FVector2f& Where, float Margin) const
 
 bool FTripDanger::Reaches(const FVector2f& Where, double Clock, float Within, float Margin) const
 {
-	if (bDone || bToy || Clock > Ends) return false;
+	if (bDone || bToy || bStill || Clock > Ends) return false; // nobody gets away from a red light by driving
 	const FVector2f To = Where - At;
 	if (Kind == EKind::Front)
 	{
@@ -186,6 +186,29 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 			{
 				const float A = i * UE_TWO_PI / 20.f; const FVector2f P = D.At + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Front;
 				if (FVector2f::DistSquared(P, Here) < 4000.f * 4000.f) Trip.Effects->Puff(FVector(P.X, P.Y, Trip.FloorAt(P) + 50.f), 150.f, FLinearColor(1.f, .75f, .45f), .35f);
+			}
+			continue;
+		}
+		if (D.bFollows && D.Share(Clock) < .42f)
+		{
+			// It aims at where the car will be, so going straight on gets you caught and a turn or the brake doesn't.
+			const FVector2f To = Soon(Trip, float(D.Lands - D.Born) * .58f) - D.At;
+			if (D.Kind == FTripDanger::EKind::Lane) D.Way = To.GetSafeNormal();
+			else D.At += To.GetClampedToMaxSize(6500.f * Dt);
+		}
+		if (D.bStill)
+		{
+			D.At = Here;
+			if (D.bDone || Clock < D.Lands) continue;
+			D.bDone = true;
+			if (IsDown(*Trip.Buggy) && Car.Velocity.Size2D() > FTripDanger::Stands) { Hit(Trip, D.Damage, D.By, D.At, D.Kick); Trip.Say(TEXT("That was red!"), true); }
+			else
+			{
+				// Green. Off it goes, with everything that was held back.
+				Trip.Buggy->AddBoost(.4f);
+				Trip.TakeStars(3, 0);
+				Trip.Say(TEXT("GREEN!   /   Go, go, go!"), true);
+				Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 900.f, FLinearColor(.2f, 1.f, .4f), .5f);
 			}
 			continue;
 		}

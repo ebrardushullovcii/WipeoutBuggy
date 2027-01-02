@@ -104,6 +104,18 @@ bool FTripShows::Begin(ARoadTrip& Trip, FName Which)
 			const double Lane = (FMath::FloorToDouble(Through.X / Strip) + .5) * Strip;
 			if (FMath::Abs(Lane - Through.X) < 11000. && Trip.Land->AllZones()[Trip.ZoneIndex].Name == "Airport") { Through.X = float(Lane); L.Way = FVector2f(0.f, L.Way.Y < 0.f ? -1.f : 1.f); }
 		}
+		else if (Trip.Land->IsCity())
+		{
+			// Everything that drives keeps to the street.
+			FVector2D To(Through);
+			float Yaw = 0.f;
+			if (Trip.Land->ToRoad(To, 0., Yaw))
+			{
+				const FVector2f Way(FMath::Cos(FMath::DegreesToRadians(Yaw)), FMath::Sin(FMath::DegreesToRadians(Yaw)));
+				Through = FVector2f(To);
+				L.Way = FVector2f::DotProduct(Way, L.Way) < 0.f ? -Way : Way;
+			}
+		}
 		const float Far = S.Long * 100.f;
 		L.At = Through - L.Way * (Far * (S.Name == "Flight9" ? .62f : .42f));
 		FTripDanger& D = Dangers.AddDefaulted_GetRef();
@@ -276,6 +288,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 	const float T = float(FMath::Fmod(Clock, 400.));
 	const bool bPuff = Clock >= Puffs || Clock < Puffs - 1.;
 	if (bPuff) Puffs = Clock + .09;
+	DrawDrops(Trip);
 	AFxField& Fx = *Trip.Fx();
 	const auto OnGround = [&](const FVector2f& P, float Up = 0.f) { return FVector(P.X, P.Y, Trip.FloorAt(P) + Up); };
 	FVector Look = Trip.Car()->GetActorLocation();

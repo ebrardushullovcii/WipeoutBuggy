@@ -219,7 +219,7 @@ SecretSki,Clean gates,SecretSki,Total,1,Card,BlackDiamond,None,True,False,Solve 
 SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve secrets in 2 different lands
 SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
 SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
-SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
+SecretsAll,Knows every trick,Secrets,Total,11,Look,GrandExplorer,None,False,False,Solve the secret of every land
 CurioPicnicBox,Scenic lunch,Sights,Total,10,Card,PicnicBox,None,False,False,Stop at 10 roadside sights
 CurioDashCam,Caught on tape,Shaves,Total,40000,Card,DashCam,None,False,False,"Race closely past 40,000 surfers"
 CurioBowlingBall,Spare lane,Rammed,Total,12000,Card,BowlingBall,None,False,False,"Ram 12,000 surfers"
@@ -282,3 +282,9 @@ DetourThirty,No map needed,Detours,Total,30,Feature,GoldenStart,DetourFifteen,Fa
 DetourSixty,Been everywhere twice,Detours,Total,60,Feature,OldHand,DetourThirty,False,False,Win 60 steps of detours
 DetourNinety,The very long way home,Detours,Total,90,Money,9000,DetourSixty,False,False,Win all ten steps on nine routes
 DetourTop,End of the detour,DetourTop,Trip,10,Money,2500,DetourFive,False,False,Win step 10 on any route
+SecretPark,Human pinball,SecretPark,Total,1,Card,GoldenTicket,None,True,False,Solve the secret of Lunatic Park
+LocalPark,Season ticket,Kills@Park,Total,200000,Local,Park,None,False,False,"Beat 200,000 surfers at Lunatic Park"
+SecretCity,Room for one more,SecretCity,Total,1,Card,ParkingPermit,None,True,False,Solve the secret of Rush Hour
+LocalCity,Resident,Kills@City,Total,200000,Local,City,None,False,False,"Beat 200,000 surfers in Rush Hour"
+SecretNap,Counting sheep,SecretNap,Total,1,Card,SleepMask,None,True,False,Solve the secret of The Big Nap
+LocalNap,Night owl,Kills@Nap,Total,200000,Local,Nap,None,False,False,"Beat 200,000 surfers at The Big Nap"

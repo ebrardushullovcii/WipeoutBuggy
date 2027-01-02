@@ -150,7 +150,7 @@ float Dull = 0;
 }
 [branch] if (Has.z > .001)
 {
-	float3 Paint = Dye * float3(.70, .75, .88), Look = 0, Normal = N, Glint = 0; float2 Run = Q / 430 + (Broad.ra - .5) * .004, Turn = abs(frac(Run) - .5);
+	float3 Paint = Dye * float3(.70, .75, .88), Look = 0, Normal = N, Glint = 0; float2 Run = Q / 430 + .5 + (Broad.ra - .5) * .004, Turn = abs(frac(Run) - .5);
 	// Blue, red, black and yellow runs. The line stops for a few metres where one becomes the other.
 	float Hue = floor(frac(sin(dot(floor(Run), float2(12.9898, 78.233))) * 4375.85) * 4);
 	float2 Slope = float2(Piste.x, 1 - Hue * 1000), Jumps = float2(9, -899);

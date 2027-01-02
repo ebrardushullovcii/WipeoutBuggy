@@ -53,6 +53,8 @@ def like(name, parent, **values):
 
 trip_ground()
 own_ground('M_TripPark', 'trip_park.hlsl')
+own_ground('M_TripCity', 'trip_city.hlsl')
+own_ground('M_TripNap', 'trip_nap.hlsl')
 like('MI_TripSkin', 'M_Painted', Freq=.72, Rough=.5, Bump=.15, Mottle=.45)
 like('MI_TripIce', 'M_Painted', Freq=.3, Rough=.12, Bump=.03, Mottle=.35)
 like('MI_TripWater', 'M_Sea', Open=0, Murk=1)

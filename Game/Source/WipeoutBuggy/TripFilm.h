@@ -84,6 +84,9 @@ private:
 	bool bLate = false;
 	/** -ShowsStill: one frozen moment of minute 13 in the corn, seven times: what makes the crowd pale? */
 	bool bStill = false;
+	/** -ShowsBosses: only the boss who lives in each land, with his own move. */
+	bool bBosses = false;
+	double SeenDanger = 0.;
 	void Still(ARoadTrip& Trip, float Dt);
 	void LateFight(ARoadTrip& Trip, float Dt);
 	void Places(ARoadTrip& Trip);

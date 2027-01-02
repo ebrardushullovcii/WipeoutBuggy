@@ -60,6 +60,19 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 		Blast(18.f, 50.f + 30.f * Flips);
 		Effects->Splash(Buggy->GetActorLocation(), 1.4f, EFxLook::Snow);
 	}
+	// In the park every clean landing sets off a ring of fireworks.
+	if (TripSettings::bPowers && Land->AllZones()[ZoneIndex].Name == "Park")
+	{
+		Blast(13.f, 45.f + 30.f * Flips);
+		const FLinearColor Sparks[] = { FLinearColor(1.f, .28f, .5f), FLinearColor(1.f, .72f, .2f), FLinearColor(.25f, .8f, 1.f), FLinearColor(.55f, 1.f, .45f), FLinearColor(.75f, .45f, 1.f) };
+		const FVector P = Buggy->GetActorLocation();
+		for (int32 i = 0; i < 5; ++i)
+		{
+			const float A = i * UE_TWO_PI / 5.f + News.RoundSeconds;
+			Effects->Burst(P + FVector(FMath::Cos(A) * 800., FMath::Sin(A) * 800., 520.), 26, 2.f, Sparks[i], Sparks[(i + 2) % 5], 1.6f, 420.f);
+		}
+		Noise("LootDrop", P);
+	}
 }
 
 namespace
@@ -160,7 +173,22 @@ void ARoadTrip::ChangeLand(float Dt)
 			Effects->Splash(FVector(Back.X, Back.Y, FloorAt(Back)), .48f, EFxLook::Heat);
 			TraitTime = .25f;
 		}
+		// In the city every car you kick out of the way sets off all your weapons.
+		else if (Zone.Name == "City" && Toys.Kicked && TraitTime <= 0.f)
+		{
+			Weapons->FireNow(); TraitTime = .2f;
+		}
+		// Yawning is catching. In bed everybody around the car stops for a moment now and then.
+		else if (Zone.Name == "Nap" && TraitTime <= 0.f)
+		{
+			const FVector2f Here = Ahead(0.f);
+			int32 Tired = 0;
+			for (FSurfer* S : Surfers->Gather(Here, 1900.f)) if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Surfers->Clock() + 1.7); S->StopClip = ESurferClip::Idle; ++Tired; }
+			TraitTime = Tired ? 9.f : 1.f;
+			if (Tired) Effects->Ring(FVector(Here.X, Here.Y, FloorAt(Here) + 50.f), 1900.f, FLinearColor(.75f, .68f, 1.f), .7f);
+		}
 	}
+	Toys.Kicked = 0;
 	bWasBoosting = State.bBoosting;
 	Buggy->SetPlace(Forces);
 	Buggy->SetThrough(Through);

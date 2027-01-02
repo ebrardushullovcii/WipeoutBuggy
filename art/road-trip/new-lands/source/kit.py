@@ -256,4 +256,4 @@ def studio(night=True, keep=()):
 
 def shoot(path, eye, at, lens=40, size=(1280, 720)):
     s = bpy.context.scene; c = bpy.data.cameras.new('c'); c.lens = lens; c.clip_end = 2000; o = bpy.data.objects.new('c', c); s.collection.objects.link(o); o.location = eye; o.rotation_euler = (Vector(at) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler(); s.camera = o
-    s.render.resolution_x, s.render.resolution_y = size; s.render.filepath = str(path); s.render.image_settings.file_format = 'JPEG'; s.render.image_settings.quality = 88; bpy.ops.render.render(write_still=True); bpy.data.objects.remove(o)
+    s.render.resolution_x, s.render.resolution_y = size; s.render.filepath = str(path); s.render.image_settings.file_format = 'PNG' if str(path).endswith('.png') else 'JPEG'; s.render.image_settings.quality = 88; bpy.ops.render.render(write_still=True); bpy.data.objects.remove(o)

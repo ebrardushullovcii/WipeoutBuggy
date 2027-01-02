@@ -182,9 +182,10 @@ namespace
 			// Step 2: boost through bridge P[2].
 			if (!TripSecrets::Current().bSolved) Total += DriveTo(Say, T, S.Points[2], 35.f, 8.f, true);
 		}
-		else if (ZoneName == "Corn")
+		else if (ZoneName == "Corn" || ZoneName == "Park" || ZoneName == "Nap")
 		{
-			// Drive to crop circle and orbit twice around P[0].
+			// Drive to crop circle and orbit twice around P[0]. The park's bumpers stand in a ring, and so do most sheep, so there it's the same way, only tighter.
+			const double Ring = ZoneName == "Park" ? 14. : ZoneName == "Nap" ? 11. : 16.;
 			const FVector Rim(S.Points[0].X + 1800., S.Points[0].Y, S.Points[0].Z);
 			Total += DriveTo(Say, T, Rim, 45.f, 10.f);
 			for (float W = 0.f; W < 45.f && !TripSecrets::Current().bSolved; W += Dt)
@@ -193,7 +194,7 @@ namespace
 				const FVector2D Rel(At.X - S.Points[0].X, At.Y - S.Points[0].Y);
 				const double DistM = Rel.Size() * .01;
 				const FVector2D Tang = Rel.IsNearlyZero() ? FVector2D(1., 0.) : FVector2D(-Rel.Y, Rel.X).GetSafeNormal();
-				const FVector2D Inward = Rel.IsNearlyZero() ? FVector2D(0., 0.) : (-Rel).GetSafeNormal() * FMath::Clamp((DistM - 16.) / 8., -0.6, 1.2);
+				const FVector2D Inward = Rel.IsNearlyZero() ? FVector2D(0., 0.) : (-Rel).GetSafeNormal() * FMath::Clamp((DistM - Ring) / 8., -0.6, 1.2);
 				const FVector2D WantDir = (Tang + Inward).GetSafeNormal();
 				const float Err = FMath::UnwindDegrees(float(FMath::RadiansToDegrees(FMath::Atan2(WantDir.Y, WantDir.X))) - float(Car.GetActorRotation().Yaw));
 				FBuggyInput& In = Car.AutoInput; In = FBuggyInput();
@@ -201,6 +202,14 @@ namespace
 				In.Steer = FMath::Clamp(Err / 22.f, -1.f, 1.f);
 				StepOne(Say, T, Dt); Total += Dt;
 			}
+		}
+		else if (ZoneName == "City")
+		{
+			// Between two rows of parked cars and out on the other side, then the next two rows.
+			const double Rows[] = { -850., -2550., 2550., 850., -850., -2550. };
+			for (int32 i = 0; i < 6 && !TripSecrets::Current().bSolved; ++i)
+				for (const double Side : { i % 2 ? 1. : -1., i % 2 ? -1. : 1. })
+					if (!TripSecrets::Current().bSolved) Total += DriveTo(Say, T, FVector(S.Points[0].X + Side * 3500., S.Points[0].Y + Rows[i], S.Points[0].Z), 30.f, 6.f);
 		}
 		else if (ZoneName == "Airport")
 		{
@@ -246,7 +255,8 @@ static FTripMore SecretsTest("secrets", [](FTripCheck& Say)
 
 	// 1) All 8 lands spawn a valid secret anchor on 12 different seeds (96 land-seed pairs).
 	const TArray<FLandZone> Zones = FEndlessLand::ReadZones(false);
-	Say(Zones.Num() == 8, "Road Trip has 8 lands");
+	const int32 Lands = Zones.Num();
+	Say(Lands >= 8, "Road Trip has " + std::to_string(Lands) + " lands");
 	int32 SeedOk = 0, SeedTotal = 0;
 	for (int32 Seed = 1; Seed <= 12; ++Seed)
 	{
@@ -262,7 +272,7 @@ static FTripMore SecretsTest("secrets", [](FTripCheck& Say)
 				++SeedOk;
 		}
 	}
-	Say(SeedOk == SeedTotal && SeedTotal == 96, "every land secret places cleanly on all 12 seeds: " + std::to_string(SeedOk) + "/" + std::to_string(SeedTotal));
+	Say(SeedOk == SeedTotal && SeedTotal == 12 * Lands, "every land secret places cleanly on all 12 seeds: " + std::to_string(SeedOk) + "/" + std::to_string(SeedTotal));
 
 	// 2) Progressive hints get clearer with each visit to a land.
 	Book.Forget();
@@ -308,16 +318,16 @@ static FTripMore SecretsTest("secrets", [](FTripCheck& Say)
 	}
 	TripSettings::Density = OldDensity;
 	T->Meta.End(*T);
-	Say(Solved == 8 && TripSecrets::SolvedCount() == 8, "all 8 land secrets solved by driving: " + std::to_string(Solved) + "/8");
+	Say(Solved == Lands && TripSecrets::SolvedCount() == Lands, "the secret of every land solved by driving: " + std::to_string(Solved) + "/" + std::to_string(Lands));
 	Say(Book.IsOpen("Card", "BuoyBell") && Book.IsOpen("Card", "MoonCheese") && Book.IsOpen("Card", "CanyonCompass") && Book.IsOpen("Card", "SluiceRush") && Book.IsOpen("Card", "ButterCharm") && Book.IsOpen("Card", "BlackDiamond"), "secret souvenirs and rules opened in the book");
 	Say(Book.IsOpen("Card", "SecretMap") && Book.IsOpen("Card", "TouristTrap"), "milestone challenges opened SecretMap and TouristTrap");
 
 	// 5) Garage Secrets page: 8 tiles, filters, look toggling, keyboard navigation, and closing.
 	FTripTilePage* Page = TripExtras::Page(ETripShelf::Secrets);
-	Say(Page != nullptr && Page->Tiles(0).Num() == 8, "Secrets page lists all 8 lands");
+	Say(Page != nullptr && Page->Tiles(0).Num() == Lands, "Secrets page lists every land");
 	if (Page)
 	{
-		Say(Page->Filters().Num() == 3 && Page->Tiles(1).Num() == 0 && Page->Tiles(2).Num() == 8, "Secrets page filters work");
+		Say(Page->Filters().Num() == 3 && Page->Tiles(1).Num() == 0 && Page->Tiles(2).Num() == Lands, "Secrets page filters work");
 		const TArray<FTripTile> All = Page->Tiles(0);
 		int32 ShipIdx = INDEX_NONE;
 		for (int32 i = 0; i < All.Num(); ++i) if (All[i].Name == "Ship") ShipIdx = i;

@@ -208,3 +208,48 @@ ApronCones,Airport,,Row,Maps/Airport/Meshes/Cone_float,1.2,0,5,0,.3,Road,,0
 ApronPosters,Airport,,Row,Maps/Airport/Meshes/Poster_1_float,.9,0,14,90,.2,Road,,0
 SnowFence,Ski,,Row,Maps/Ski/Meshes/Avalanche_fence,1,.35,4.5,90,.7,Road,,0
 RunDiscs,Ski,,Row,Maps/Ski/Meshes/Piste_disc_2,1,.3,16,0,.25,Road,,0
+CityHall,City,City Hall,Sight,Trip/City/Hall_tower+Hall_hands^22.4,1.3,0.3,11,48,0,Any,Chest,0
+DonutDiner,City,the Hole Sale,Sight,Trip/City/Donut_diner+Donut_big^14.2,1.35,0.3,9,24,0,Any,Repair,0
+ParkingTower,City,the full car park,Sight,Trip/City/Parking_tower+Parking_lift^.5,1.3,0.3,11,42,0,Any,Boost,0
+CityCrane,City,the Permit Pending,Sight,Trip/City/Crane_mast+Crane_ball^61.5,1.1,0.3,4,70,0,Any,Chest,0
+GiantCoral,City,,Giant,Trip/City/Sky_coral,1.5,2,25,190,0,Any,,0
+GiantMint,City,,Giant,Trip/City/Sky_mint,1.6,2,23,170,0,Any,,0
+GiantViolet,City,,Giant,Trip/City/Sky_violet,1.5,2,27,140,0,Any,,0
+GiantBlimp,City,,Giant,Trip/City/Blimp^60,1.3,0,0,0,0,Any,,0
+CityLamp,City,,Small,Trip/City/StreetLamp,1.2,0.1,0,0,3.2,Road,,0
+CityTree,City,,Small,Trip/City/StreetTree,1.15,0.1,0,0,3.4,Road,,0.5
+CityMeter,City,,Small,Trip/City/Meter,1.15,0.1,0,0,2.4,Road,,0
+CityHydrant,City,,Small,Trip/City/Hydrant,1.15,0.05,0,0,1.1,Road,,0
+CityMail,City,,Small,Trip/City/Mailbox,1.1,0.05,0,0,0.5,Road,,0
+CityNews,City,,Small,Trip/City/NewsBox,1.15,0.05,0,0,0.6,Road,,0
+CityPot,City,,Small,Trip/City/PotTree,1.05,0.05,0,0,0.8,Road,,0.4
+CityHedge,City,,Small,Trip/City/Hedge,1.1,0.05,0,0,1.0,Road,,0
+CityStop,City,,Small,Trip/City/BusStop,1.2,0.05,0,0,0.35,Road,,0
+CityPigeon,City,,Small,Trip/City/Pigeon,0.9,0,0,0,1.6,Road,,0
+CityLawnTree,City,,Small,Trip/City/StreetTree,1.5,0.15,0,0,5,Lawn,,0.5
+CityGrass,City,,Tuft,Trip/City/CityGrass,1.5,0,0,0,16,Lawn,,0
+CityPaper,City,,Tuft,Trip/City/Paper,1.2,0,0,0,2.2,Any,,0
+SnoozeClock,Nap,the Snooze Button,Sight,Trip/Nap/Snooze_clock+Snooze_hands^17,1.25,0.4,12,42,0,Any,Chest,0
+LeftSlipper,Nap,the Left Slipper,Sight,Trip/Nap/Slipper,1.6,0.4,12,24,0,Any,Boost,0
+MidnightSnack,Nap,the Midnight Snack,Sight,Trip/Nap/Snack_plate,1.35,0.3,15,16,0,Any,Repair,0
+BedtimeStories,Nap,the Bedtime Stories,Sight,Trip/Nap/Story_books+Story_popup^17,1.3,0.4,14,40,0,Any,Chest,0
+GiantToes,Nap,,Giant,Trip/Nap/Toes,1.7,6,58,90,0,Any,,0
+GiantTeddy,Nap,,Giant,Trip/Nap/Teddy,1.5,4,40,130,0,Any,,0
+GiantPillows,Nap,,Giant,Trip/Nap/Pillows,1.5,5,56,130,0,Any,,0
+GiantLamp,Nap,,Giant,Trip/Nap/BedLamp,1.45,2,24,150,0,Any,,0
+NapPinRed,Nap,,Small,Trip/Nap/PinRed,1.15,0.1,0,0,1.1,Road,,0
+NapPinBlue,Nap,,Small,Trip/Nap/PinBlue,1.15,0.1,0,0,1.1,Road,,0
+NapPinGold,Nap,,Small,Trip/Nap/PinGold,1.15,0.1,0,0,1.1,Road,,0
+NapFelt,Nap,,Small,Trip/Nap/FeltTree,1.25,0.1,0,0,3.2,Any,,0.5
+NapPom,Nap,,Small,Trip/Nap/PomTree,1.25,0.1,0,0,2.6,Any,,0.5
+NapPomMint,Nap,,Small,Trip/Nap/PomMint,1.25,0.1,0,0,2.2,Any,,0.5
+NapCushion,Nap,,Small,Trip/Nap/PinCushion,1.1,0.1,0,0,1.2,Any,,0
+NapSpool,Nap,,Small,Trip/Nap/Spool,1.1,0.1,0,0,1.0,Any,,0
+NapCrayon,Nap,,Small,Trip/Nap/Crayon,1.1,0.1,0,0,0.9,Any,,0
+NapThimble,Nap,,Small,Trip/Nap/Thimble,1.15,0.05,0,0,0.9,Any,,0
+NapPin,Nap,,Small,Trip/Nap/SafetyPin,1.05,0.05,0,0,0.6,Any,,0
+NapLight,Nap,,Small,Trip/Nap/NightLight,1.1,0.05,0,0,0.9,Any,,0
+NapSock,Nap,,Small,Trip/Nap/SockBall,1.05,0.05,0,0,0.9,Any,,0
+NapFlower,Nap,,Tuft,Trip/Nap/KnitFlower,1.5,0,0,0,7,Any,,0
+NapTuft,Nap,,Tuft,Trip/Nap/Tuft,1.5,0,0,0,8,Any,,0
+NapFeather,Nap,,Tuft,Trip/Nap/Feather,1.2,0,0,0,3,Any,,0

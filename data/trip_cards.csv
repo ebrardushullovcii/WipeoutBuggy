@@ -104,3 +104,6 @@ CrystalBall,Souvenir,Crystal ball,1,None,0,0,0,None,0,True,Marks a glowing spot 
 Pinata,Souvenir,Paper donkey,1,None,0,0,0,None,0,True,Every boss or 150 knockouts bursts in confetti and a shower of stars
 MagnetBell,Souvenir,Cowbell,1,None,0,0,0,None,0,True,Stop briefly to ring the bell and yank nearby stars straight to the car
 NitroSticker,Souvenir,Flame decal,1,None,0,0,0,None,0,True,Hold top speed for 4 seconds to light an afterburner trail and fire faster
+GoldenTicket,Souvenir,Golden ticket,2,Luck,0.12,0,0,Rolls,1,True,12% more luck and one more roll for new cards
+ParkingPermit,Souvenir,Parking permit,2,Ram,0.25,0,0,TopSpeed,0.04,True,Ramming hits 25% harder and the car is 4% faster
+SleepMask,Souvenir,Sleeping mask,2,Regen,0.35,0,0,DamageTaken,-0.06,True,The car repairs itself slowly and takes 6% less damage
