@@ -524,19 +524,23 @@ namespace
 	}
 
 	// 1. Special rules sweep: all 13 rules x 4 levels (bot 1 & bot 2), plus per-island screen
-	void AuditRules(int Games, int OnlyLevel)
+	void AuditRules(int Games, int OnlyLevel, int OnlySkill = -1, int OnlyRule = -1)
 	{
 		WarmWaves();
 		const int L0 = OnlyLevel >= 0 ? OnlyLevel : 0;
 		const int L1 = OnlyLevel >= 0 ? OnlyLevel : Levels - 1;
-		for (int Skill : { 1, 2 })
+		const int S0 = OnlySkill >= 0 ? OnlySkill : 1;
+		const int S1 = OnlySkill >= 0 ? OnlySkill : 2;
+		const int R0 = OnlyRule >= 0 ? OnlyRule : 0;
+		const int R1 = OnlyRule >= 0 ? OnlyRule : Twisted - 1;
+		for (int Skill = S0; Skill <= S1; ++Skill)
 		{
 			std::printf("\n=== SPECIAL RULES (bot %d, %d games per rule/level across all 13 islands) ===\n", Skill, Games);
 			for (int L = L0; L <= L1; ++L)
 			{
 				std::printf("\n-- Level %d (%d waves) --\n", L, Grades[L].Waves);
 				std::printf("%-18s %7s %7s %6s %6s  %s\n", "Rule", "Won%", "Wave", "Life", "Stuck", "Per-island worst/best (win%)");
-				for (int R = 0; R < Twisted; ++R)
+				for (int R = R0; R <= R1; ++R)
 				{
 					std::vector<RunRes> Res(static_cast<size_t>(Games));
 					Spread(Games, [&](int J)
@@ -827,7 +831,7 @@ int main(int argc, char** argv)
 {
 	const std::string Mode = argc > 1 ? argv[1] : "all";
 	const int Games = argc > 2 ? std::max(1, std::atoi(argv[2])) : 200;
-	if (Mode == "rules") AuditRules(Games, argc > 3 ? std::atoi(argv[3]) : -1);
+	if (Mode == "rules") AuditRules(Games, argc > 3 ? std::atoi(argv[3]) : -1, argc > 4 ? std::atoi(argv[4]) : -1, argc > 5 ? std::atoi(argv[5]) : -1);
 	else if (Mode == "rule-island") AuditRuleIsland(argc > 2 ? std::atoi(argv[2]) : 12, argc > 3 ? std::atoi(argv[3]) : 2, argc > 4 ? std::atoi(argv[4]) : 200, argc > 5 ? std::atoi(argv[5]) : 2);
 	else if (Mode == "daily") AuditDaily(Games);
 	else if (Mode == "piggy") AuditPiggyXP();
