@@ -3,6 +3,7 @@
 // Everything a match knows lives here. It uses no world time, level, pawn, profile or driving tables.
 // The overhead board and the balance player call the same operations in 1920 by 1080 design pixels.
 #include "TideIslands.h"
+#include "TideBag.h"
 #include "TideEvents.h"
 #include "TideWeek.h"
 #include <vector>
@@ -325,6 +326,12 @@ namespace Tide
 		bool Owns(Gift G) const { return (Tune.Gifts >> int(G) & 1) != 0; }
 		/** Somebody in the next wave whom no tower here can hit yet, or -1. */
 		int Blind() const;
+		/** TideBag.cpp: how many helpers from the bag this game has had, and the lives the sandbags still catch. */
+		int Helped = 0, Bags = 0;
+		bool CanHelp(Helper What) const;
+		bool Help(Helper What);
+		/** The XP in a picnic right now. */
+		int Lunch() const;
 		/** The life ring has been used. */
 		bool Spent = false;
 		bool Allows(int Type) const { return !(Banned >> Type & 1); }
