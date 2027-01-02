@@ -55,6 +55,7 @@ private:
 	float Began = 0.f;
 	void Fly(FBird& B, const FVector& Want, float Speed, float Agile, float Dt);
 	void Leave(FBird& B, const FVector& From);
+	static void SyncGroup(UInstancedStaticMeshComponent* Comp, const TArray<FTransform>& Transforms, const TArray<float>& CustomData, bool& bAllCulled);
 
 	TArray<FPerch> Perches;
 	TArray<FFlock> Flocks;

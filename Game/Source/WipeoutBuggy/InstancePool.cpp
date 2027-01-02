@@ -77,10 +77,10 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	C->SetupAttachment(Owner->GetRootComponent());
 	C->RegisterComponent();
 	C->PrecachePSOs();
-	if (bUnregEmpty)
+	if (FViewCull::bHideEmptyPools)
 	{
 		C->SetVisibility(false);
-		C->UnregisterComponent();
+		if (bUnregEmpty) C->UnregisterComponent();
 	}
 	return C;
 }

@@ -63,6 +63,11 @@ void UPuffField::Prewarm()
 		PuffBounds = FBoxSphereBounds(FVector(0.0, 0.0, -100000.0), FVector::ZeroVector, 0.0f);
 	}
 	PrecachePSOs();
+	if (FViewCull::bHideEmptyPools && Puffs.IsEmpty() && Shown == 0)
+	{
+		SetVisibility(false);
+		if (FInstancePool::bUnregEmpty && IsRegistered()) UnregisterComponent();
+	}
 }
 
 void UPuffField::Add(const FPuff& Puff)
