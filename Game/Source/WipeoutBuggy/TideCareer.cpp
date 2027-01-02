@@ -74,8 +74,8 @@ namespace Tide
 	using enum Gain;
 	const Gain Bench[Benches][BenchSteps] = {
 		/* Cannon */    { Cheap, Strong, Head }, /* Ice */      { Far, Fast, Ready }, /* Fan */   { Cheap, Far, Head }, /* Zap */ { Strong, Cheap, Ready }, /* Decoy */ { Cheap, Strong, Head },
-		/* Whirlpool */ { Far, Strong, Ready },  /* Ramp */     { Cheap, Fast, Head }, /* Light */ { Strong, Far, Ready }, /* Guard */ { Cheap, Far, Head }, /* Volume */ { Cheap, Far, Ready },
-		/* Urchin */    { Strong, Cheap, Head }, /* Crab */     { Cheap, Strong, Ready }, /* Shirt */ { Far, Fast, Head }, /* Signpost */ { Cheap, Strong, Ready }, /* Bank */ { Cheap, Cheap, Head },
+		/* Whirlpool */ { Far, Strong, Ready },  /* Ramp */     { Cheap, Fast, Head }, /* Light */ { Strong, Far, Head }, /* Guard */ { Cheap, Far, Head }, /* Volume */ { Cheap, Far, Head },
+		/* Urchin */    { Strong, Cheap, Head }, /* Crab */     { Cheap, Strong, Head }, /* Shirt */ { Far, Fast, Head }, /* Signpost */ { Cheap, Strong, Ready }, /* Bank */ { Cheap, Cheap, Head },
 		/* the car */   { Ram, Boost, Crates },
 		/* the tank */  { Lives, Purse, Sea }
 	};
