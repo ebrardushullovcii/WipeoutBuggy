@@ -423,6 +423,8 @@ namespace Tide
 		void Skip(int Number);
 		/** F1 and tests: start a wave with this many of one rider only. */
 		void Only(int Type, int Count);
+		/** These are the ones of Only, and no usual wave. */
+		bool Tries() const { return State == Phase::Running && Special.Count > 0; }
 		/** Riders of that one kind, when a wave was started that way. */
 		Set Special;
 	private:

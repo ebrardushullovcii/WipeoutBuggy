@@ -640,7 +640,7 @@ void FTideBoard::Rules(SMenuScreens& M, FPainter& P, float X)
 	{
 		// The usual game is one wide button below the twelve.
 		const int K = I - 1;
-		const FVector2f At = I ? FVector2f(X+114+572*(K%3),188+183*(K/3)) : FVector2f(X+674,930), Size = I ? FVector2f(544,166) : FVector2f(572,100);
+		const FVector2f At = I ? FVector2f(X+114+572*(K%3),188+183*(K/3)) : FVector2f(X+114,930), Size = I ? FVector2f(544,166) : FVector2f(1116,100);
 		const FName Id(*FString::Printf(TEXT("Rule%d"),I));
 		if (M.On(Id)) P.FocusRing(At,Size);
 		P.Plate(Twist == I ? EPlate::Mustard : I ? EPlate::Navy : EPlate::Cream,At,Size);
@@ -653,9 +653,10 @@ void FTideBoard::Rules(SMenuScreens& M, FPainter& P, float X)
 			Fitted(P,UTF8_TO_TCHAR(Tide::Twists[I].Name),At+FVector2f(134,22),385,EFont::Sign,33,C,EAlign::Left);
 			P.Wrapped(UTF8_TO_TCHAR(Tide::Twists[I].Line),At+FVector2f(134,70),385,EFont::Bold,26,C,1.08f);
 		}
-		else P.Text(TEXT("The usual game"),At+FVector2f(286,26),EFont::Sign,36,C,EAlign::Center);
+		else P.Text(TEXT("The usual game"),At+FVector2f(558,26),EFont::Sign,36,C,EAlign::Center);
 		M.Add(Id,At,Size,[this,&M,I] { Twist = I; bRules = false; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("StartTide"); },true);
 	}
+	M.Button(P,"FreePlay",EPlate::Teal,{X+1258,930},{544,100},TEXT("Free play"),36,[this,&M] { bRules = false; StartFree(); M.Sound(TEXT("ui_click"),3); },nullptr,true);
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
 }
 
@@ -896,7 +897,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			}
 		}
 		Warn(M,P,X); ShowRing(P,X);
-		if (bLow) { JobHud(M,P); BagHud(M,P); }
+		if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
 		return;

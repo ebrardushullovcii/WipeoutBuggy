@@ -21,7 +21,7 @@ namespace Tide
 		/** Towers stand only here. Empty is anywhere. */
 		std::vector<Point> Pads;
 		/** Things this game goes without. */
-		bool bNoPrizes = false, bNoCrates = false, bNoSea = false, bNoEvents = false, bNoSelling = false;
+		bool bNoPrizes = false, bNoCrates = false, bNoSea = false, bNoEvents = false, bNoSelling = false, bNoBag = false;
 		/** How strong each curse is, 0 to CurseTop. Set them with Match::Hex. */
 		unsigned char Ranks[Curses] = {};
 		bool bCursed = false;
