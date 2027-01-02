@@ -3,6 +3,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TankActor.h"
+#include "TripArms.h"
 #include "TuneMenu.h"
 #include "TunePanel.h"
 
@@ -28,8 +29,10 @@ void FMergeNumbers::Read()
 	if (bRead && LastReadFrame == GFrameCounter) return;
 	LastReadFrame = GFrameCounter;
 	bRead = true;
-	TArray<FString> Rows;
+	TArray<FString> Rows, OfTrips;
 	if (!FFileHelper::LoadFileToStringArray(Rows, *(FGameData::Folder() / TEXT("merge_effect_stats.csv")))) return; // keeps the old numbers
+	// The merges only Road Trip has.
+	if (FFileHelper::LoadFileToStringArray(OfTrips, *(FGameData::Folder() / TEXT("trip_arm_effects.csv")))) for (int32 i = 1; i < OfTrips.Num(); ++i) Rows.Add(OfTrips[i]);
 	TArray<FMergeLine> New;
 	for (int32 i = 1; i < Rows.Num(); ++i)
 	{
@@ -111,7 +114,7 @@ namespace MergePage
 
 	static FString NameOf(const TCHAR* Merge)
 	{
-		for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) if (R.Cells[0] == Merge) return R.Text("DisplayName");
+		for (const FDataRow& R : FGameData::Get().TripTable("weapons").Rows) if (R.Cells[0] == Merge) return R.Text("DisplayName");
 		return Merge;
 	}
 
@@ -123,21 +126,23 @@ namespace MergePage
 		return Out;
 	}
 
-	static FTunePageMaker Switches(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&)
+	/** bTrip: only the merges that Road Trip has for itself, otherwise only the others. */
+	static void Switches(FTunePage& P, bool bTrip)
 	{
-		P.Switch(TEXT("All merge effects"), "MergeAll", [] { return FMergeNumbers::bAll; }, [](bool b) { FMergeNumbers::bAll = b; }).Starts(1);
+		if (!bTrip) P.Switch(TEXT("All merge effects"), "MergeAll", [] { return FMergeNumbers::bAll; }, [](bool b) { FMergeNumbers::bAll = b; }).Starts(1);
 		for (const FMergeEffect* E : FMergeEffect::All())
 		{
+			if (FTripArms::Is(E->Merge) != bTrip) continue;
 			const FName Row(*(FString(E->Merge) + TEXT("_On")));
 			const FMergeLine* L = FMergeNumbers::Lines().FindByPredicate([Row](const FMergeLine& X) { return X.Name == Row; });
 			P.Switch(*(NameOf(E->Merge) + TEXT(": ") + E->Text), FName(*(TEXT("Merge") + Row.ToString())), [Row] { return FMergeNumbers::Value(Row) > 0.5f; }, [Row](bool b) { FMergeNumbers::Change(Row, b ? 1.f : 0.f); }).Starts(L && L->Value > 0.5f ? 1 : 0);
 		}
 		P.Action(TEXT("Start the effects of the merges on the car now"), [] { ++FMergeNumbers::Asked; });
-	}, Shown);
+	}
 
-	static FTunePageMaker Numbers(TEXT("Merge numbers"), 48, [](FTunePage& P, UTunePanel&)
+	static void Numbers(FTunePage& P, bool bTrip)
 	{
-		for (const FMergeEffect* E : FMergeEffect::All())
+		for (const FMergeEffect* E : FMergeEffect::All()) if (FTripArms::Is(E->Merge) == bTrip)
 			for (const FMergeLine& L : FMergeNumbers::Lines())
 			{
 				if (L.Merge != E->Merge || L.Stat == "On") continue;
@@ -148,5 +153,9 @@ namespace MergePage
 				const double Step = L.Value < 0.2f ? 0.01 : L.Value < 2.f ? 0.1 : L.Value < 10.f ? 0.5 : L.Value < 100.f ? 1. : L.Value < 1000.f ? 20. : 100.;
 				P.Number(*(NameOf(E->Merge) + TEXT(": ") + Spaced(Stat)), Unit, FName(*(TEXT("Merge") + Row.ToString())), Step, 0, FMath::Max(L.Value * 4.f, 1.f), Step < 0.1 ? 2 : Step < 1. ? 1 : 0, [Row] { return FMergeNumbers::Value(Row); }, [Row](double V) { FMergeNumbers::Change(Row, V); }).Starts(L.Value);
 			}
-	}, Shown);
+	}
+
+	static FTunePageMaker SwitchPage(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&) { Switches(P, false); }, Shown);
+	static FTunePageMaker NumberPage(TEXT("Merge numbers"), 48, [](FTunePage& P, UTunePanel&) { Numbers(P, false); }, Shown);
+	static FTunePageMaker TripPage(TEXT("Survival merges"), 47, [](FTunePage& P, UTunePanel&) { Switches(P, true); Numbers(P, true); }, FTripArms::Shown);
 }

@@ -12,7 +12,7 @@ namespace
 	/** The same sounds as in the rounds, so whoever knows a boss knows who comes. */
 	struct FBossVoice { const TCHAR* Boss; const TCHAR* Comes; const TCHAR* Charges; const TCHAR* Angry; };
 	const FBossVoice Voices[] = {
-		{ TEXT("SurfVan"), TEXT("van_entrance"), TEXT("monster_truck_boost_start"), TEXT("van_horn") },
+		{ TEXT("SurfVan"), TEXT("van_entrance"), TEXT("monster_truck_boost_start"), TEXT("TripVanAngry") },
 		{ TEXT("SharkRider"), TEXT("shark_rider_entrance"), TEXT("shark_rider_rise"), TEXT("shark_rider_hurt") },
 		{ TEXT("BoardGiant"), TEXT("tiny_entrance"), TEXT("breaker_growl"), TEXT("tiny_hurt") },
 		{ TEXT("KiteCaptain"), TEXT("kite_captain_entrance"), TEXT("kite_attack"), TEXT("kite_captain_up") },
@@ -41,6 +41,14 @@ namespace
 			for (const FBossVoice& V : Voices) for (const TCHAR* Of : { V.Comes, V.Charges, V.Angry }) S.Add(Of);
 			return S;
 		}();
+		return All;
+	}
+
+	/** The big moments of the trip's own weapons. They step back like the rest of the weapons, but none of them is left out, and they carry twice as far: nobody wants to miss the last chord. */
+	const TSet<FName>& Ends()
+	{
+		static const TSet<FName> All = { "trip_goose_honk", "trip_bus_brakes", "trip_lost_jackpot", "trip_finale_lands", "trip_finale_end", "trip_scheme_pays", "trip_call_ends", "trip_cob_blast", "trip_pawn_burp", "trip_regatta_ends", "trip_tv_laughs",
+			"trip_phone_hangs_up", "trip_move_fridge", "trip_move_tub", "trip_move_sofa", "trip_tub_tips", "trip_bus_passes", "trip_cob_lands", "trip_night_stop", "trip_finale_beat", "trip_call_rings", "trip_sale_clears", "trip_cheese_opens" };
 		return All;
 	}
 
@@ -81,8 +89,10 @@ namespace
 		float& Mine = M.Each.FindOrAdd(Name);
 		float Chance = FMath::Clamp(4.f * (1.f - Full), 0.f, 1.f) * (Far > 3500. ? 1.f - .7f * FMath::Min(Full, 1.f) : 1.f);
 		if (Mine > Most * .2f) Chance *= Most * .2f / Mine;
-		if (M.Dice.FRand() > Chance) return false;
+		const bool bEnd = Ends().Contains(Name);
+		if (!bEnd && M.Dice.FRand() > Chance) return false;
 		Mine += 1.f; M.Busy += 1.f;
+		if (bEnd) Volume *= FMath::Pow(10.f, 1.5f * float(FMath::Clamp((Far - 1500.) / 10500., 0., 1.)));
 		Volume *= FMath::Lerp(1.f, .7f, FMath::Min(Full, 1.f)) * (Now < M.QuietUntil ? TripSound::Below : 1.f);
 		return true;
 	}
@@ -166,9 +176,30 @@ const TArray<TripSound::FMoment>& TripSound::Moments()
 	return All;
 }
 
+const TArray<TripSound::FMoment>& TripSound::Weapons()
+{
+	static const TArray<FMoment> All = []
+	{
+		static const FName Names[] = {
+			"trip_goose_peck", "trip_goose_cross", "trip_goose_honk", "trip_goose_charge_loop", "trip_phone_ring_loop", "trip_phone_lands", "trip_phone_cord", "trip_phone_hangs_up",
+			"trip_shark_signs", "trip_shark_collects", "trip_move_falls", "trip_move_fridge", "trip_move_tub", "trip_move_sofa", "trip_couch_hit", "trip_couch_whee",
+			"trip_tub_in", "trip_tub_slide", "trip_tub_tips", "trip_bus_horn", "trip_bus_passes", "trip_bus_brakes", "trip_mice_dig", "trip_mice_bonk",
+			"trip_mice_all", "trip_lost_rummage", "trip_lost_jackpot", "trip_lost_sale", "trip_corn_throw", "trip_corn_ouch", "trip_corn_pop", "trip_finale_lands",
+			"trip_finale_beat", "trip_finale_end", "trip_night_horn", "trip_night_loop", "trip_night_stop", "trip_scheme_up", "trip_scheme_down", "trip_scheme_pays",
+			"trip_call_rings", "trip_call_ends", "trip_cob_lands", "trip_cob_pops", "trip_cob_blast", "trip_pawn_chomp", "trip_pawn_burp", "trip_regatta_starts",
+			"trip_regatta_ends", "trip_sale_loop", "trip_sale_lands", "trip_sale_clears", "trip_cheese_opens", "trip_cheese_pop", "trip_geese_honk", "trip_geese_loop",
+			"trip_house_loop", "trip_tv_laughs", };
+		static TArray<FString> Labels; Labels.Reserve(UE_ARRAY_COUNT(Names)); // the moments point into it
+		TArray<FMoment> M;
+		for (const FName& One : Names) M.Add({ *Labels.Add_GetRef(FName::NameToDisplayString(One.ToString().RightChop(5), false)), One });
+		return M;
+	}();
+	return All;
+}
+
 namespace
 {
-	int32 Which = 0;
+	int32 Which = 0, WhichWeapon = 0;
 	FTunePageMaker Page(TEXT("Survival sound"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::More;
@@ -179,5 +210,7 @@ namespace
 		P.Number(TEXT("Cards of a new level open"), TEXT("%"), "TripLevelSound", 5, 0, 150, 0, [] { return TripSound::Level * 100.; }, [](double V) { TripSound::Level = float(V) * .01f; }).Starts(50).EveryCar();
 		P.Choice(TEXT("Hear a moment (Enter)"), "TripHear", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Moments()) Names.Add(One.Label); return Names; }, [] { return Which; }, [](int32 V) { Which = V; }).Starts(0)
 			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Moments().IsValidIndex(Which)) T->Noise2D(TripSound::Moments()[Which].Sound); } else Me->Say(TEXT("Start a Road Trip first")); });
+		P.Choice(TEXT("Hear a weapon of Road Trip (Enter)"), "TripHearWeapon", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Weapons()) Names.Add(One.Label); return Names; }, [] { return WhichWeapon; }, [](int32 V) { WhichWeapon = V; }).Starts(0)
+			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Weapons().IsValidIndex(WhichWeapon)) T->Noise2D(TripSound::Weapons()[WhichWeapon].Sound); } else Me->Say(TEXT("Start a Road Trip first")); });
 	});
 }
