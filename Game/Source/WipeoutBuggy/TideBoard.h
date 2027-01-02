@@ -29,9 +29,9 @@ struct FTideBoard
 {
 	Tide::Match Game;
 	FSafeFile Scores{ TEXT("Tide"), FSafeFile::IsTest() };
-	int Best[Tide::Maps][Tide::Levels] = {};
+	int Best[Tide::Places][Tide::Levels] = {};
 	/** The last wave anybody saw there. */
-	int Farthest[Tide::Maps][Tide::Levels] = {};
+	int Farthest[Tide::Places][Tide::Levels] = {};
 	TArray<FVector2f> Plants;
 	int Island = 0, Level = 0, Tool = -1, Selected = -1, Page = 0, Speed = 1;
 	Tide::Point Cursor{ 530, 367 };
@@ -118,6 +118,14 @@ struct FTideBoard
 	void Launch(SMenuScreens& M);
 	void Back(SMenuScreens& M);
 	bool Press(SMenuScreens& M, FKey Key);
+	/** In TideMakerShow.cpp: keys for the page where players make islands, before the menus turn them into steps. */
+	bool Makes(SMenuScreens& M, FKey Key, bool bRepeat);
+	bool Makes(SMenuScreens& M, FVector2f Way);
+	TSharedPtr<struct FTideMaker> Maker;
+	void MakerPage(SMenuScreens& M, Sign::FPainter& P, float X);
+	void OpenMaker(SMenuScreens& M);
+	/** This game is on an island a player has drawn. It earns nothing. */
+	bool Drawn() const { return Island == Tide::Homemade; }
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
@@ -323,12 +331,12 @@ struct FTideBoard
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
-	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Puzzles, Journey };
+	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Puzzles, Journey, Maker };
 	EView View = EView::Islands;
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;
 	// TideClub.cpp: jobs, shells and the workshop.
-	uint32 JobsDone[Tide::Maps] = {};
+	uint32 JobsDone[Tide::Places] = {};
 	uint32 NewJobs = 0;
 	unsigned long long Shop = 0;
 	int Gifted = 0, Bench = 0;
@@ -415,7 +423,7 @@ struct FTideBoard
 	/** The event this game belongs to, and the one the next game begins with. */
 	Tide::Contest Event, Ticket;
 	/** The same game for everybody, so nothing comes along that somebody else may not have. */
-	bool Shared() const { return Day >= 0 || Event.On() || Riddle >= 0 || bTouring; }
+	bool Shared() const { return Day >= 0 || Event.On() || Riddle >= 0 || bTouring || Drawn(); }
 	/** The best anybody did in one event. Mark is how far they got with a giant, Time in seconds and 0 without one. */
 	struct FShowRecord { int Number = 0, Medal = 0; float Mark = 0, Time = 0; TArray<float> Splits; };
 	/** Giants, giants in extra large and time trials, the newest last. */
@@ -470,7 +478,7 @@ struct FTideBoard
 	FString Advice() const;
 	int Twist = 0;
 	bool bRules = false;
-	uint32 Medals[Tide::Maps] = {};
+	uint32 Medals[Tide::Places] = {};
 	unsigned Seed = 77;
 	void Rules(SMenuScreens& M, Sign::FPainter& P, float X);
 	/** Special rules open on an island once it was won. */

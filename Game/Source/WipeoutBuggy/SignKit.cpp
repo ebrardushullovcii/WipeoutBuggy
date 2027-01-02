@@ -129,7 +129,8 @@ namespace Sign
 		{
 			if (!bNow && RoundPreload::How == RoundPreload::EHow::Round)
 			{
-				if (!L.Coming) L.Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(L.Path, FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority);
+				// Somebody looks at this empty spot right now, so it goes before everything that is only loaded ahead.
+				if (!L.Coming) L.Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(L.Path, FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority + 50);
 				return L;
 			}
 			if (bPreloadedAll) UE_LOG(LogTemp, Display, TEXT("SignKit: late load %s"), *Name);
