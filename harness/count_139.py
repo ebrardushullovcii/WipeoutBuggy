@@ -338,15 +338,19 @@ def write_report(rows_dict, report_md, summary_json, total_target, commit):
     weapon_deltas = collections.defaultdict(list)
     weapon_share = collections.defaultdict(list)
     super_deltas = collections.defaultdict(list)
+    tower_merge_deltas = collections.defaultdict(list)
     for r in late_rows:
         b = late_base[(r["group"], r["map"], r["difficulty"])]
         d = 100.0 * (float(r["won"]) - b)
         carries = set(r.get("carries") or [])
-        supers = set(r.get("supers") or [])
+        supers = {s.split(" in wave ")[0] for s in (r.get("supers") or [])}
+        tmerges = set(r.get("merged_into") or [])
         for w in carries:
             weapon_deltas[w].append(d)
         for s in supers:
             super_deltas[s].append(d)
+        for tm in tmerges:
+            tower_merge_deltas[tm].append(d)
         dmg = r.get("damage_by") or {}
         tot = sum(dmg.values()) or 1.0
         for w, v in dmg.items():
@@ -369,9 +373,16 @@ def write_report(rows_dict, report_md, summary_json, total_target, commit):
             s_rows.append((mu, ci, n, s, sh))
     s_rows.sort(key=lambda x: -x[0])
 
+    tm_rows = []
+    for tm, vals in tower_merge_deltas.items():
+        if len(vals) >= 5:
+            mu, ci, n = mean_ci(vals)
+            tm_rows.append((mu, ci, n, tm))
+    tm_rows.sort(key=lambda x: -x[0])
+
     lines += [
         "",
-        "## 3. Weapons & weapon merges (rounds reaching wave 12+)",
+        "## 3. Weapons, super weapons & tower merges (rounds reaching wave 12+)",
         "",
         "| Weapon | Win edge (±95%) | Rounds | Mean share of car dmg |",
         "|---|---:|---:|---:|",
@@ -388,6 +399,16 @@ def write_report(rows_dict, report_md, summary_json, total_target, commit):
     ]
     for mu, ci, n, s, sh in s_rows:
         lines.append(f"| {s} | {mu:+.1f} ± {ci:.1f} pp | {n} | {sh:.1f}% |")
+
+    lines += [
+        "",
+        "### Tower merges",
+        "",
+        "| Tower merge | Win edge (±95%) | Rounds |",
+        "|---|---:|---:|",
+    ]
+    for mu, ci, n, tm in tm_rows:
+        lines.append(f"| {tm} | {mu:+.1f} ± {ci:.1f} pp | {n} |")
 
     # 4. Losses by wave and killer per map
     lines += [
@@ -424,9 +445,15 @@ def write_report(rows_dict, report_md, summary_json, total_target, commit):
     print(f"[report] {status}: wrote {report_md}", flush=True)
 
 
-def push_snapshot(report_md, summary_json, done_n, total_target):
+def push_snapshot(report_md, summary_json, out_file, done_n, total_target):
+    import gzip
     try:
-        subprocess.run(["git", "-C", str(REPO), "add", str(report_md), str(summary_json)], check=True)
+        gz_path = REPO / "harness" / "counts" / "count-139.exact.jsonl.gz"
+        gz_path.parent.mkdir(parents=True, exist_ok=True)
+        if out_file.exists():
+            with out_file.open("rb") as src, gzip.open(gz_path, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+        subprocess.run(["git", "-C", str(REPO), "add", str(report_md), str(summary_json), str(gz_path)], check=True)
         diff = subprocess.run(["git", "-C", str(REPO), "diff", "--cached", "--quiet"])
         if diff.returncode == 0:
             return
@@ -499,7 +526,9 @@ def main():
     ap.add_argument("--seeds", type=int, default=200, help="seeds per robot per map (default 200)")
     ap.add_argument("--workers", type=int, default=2, help="parallel workers (default 2)")
     ap.add_argument("--wave-size", type=int, default=25, help="interleaved seeds per wave (default 25)")
-    ap.add_argument("--push", action="store_true", help="commit and push partial reports after each wave")
+    ap.add_argument("--max-rounds", type=int, default=0, help="stop cleanly after completing at least N new rounds (0 = all)")
+    ap.add_argument("--batch-size", type=int, default=4, help="rounds per map job (default 4)")
+    ap.add_argument("--push", action="store_true", help="commit and push partial reports after each wave/run")
     ap.add_argument("--name", default="count-139", help="folder name under HARNESS_RUNS/mixes/")
     args = ap.parse_args()
 
@@ -549,38 +578,46 @@ def main():
         rows_dict = load_rows(out_file)
         tasks = build_tasks(args.seeds, th, levels_by_map, open_by_map, wave_size=args.wave_size)
         lock = threading.Lock()
-        print(f"[start] count-139 commit={commit} fp={fp} workers={args.workers} already={len(rows_dict)}/{total_target}", flush=True)
+        print(f"[start] count-139 commit={commit} fp={fp} workers={args.workers} already={len(rows_dict)}/{total_target} max_rounds={args.max_rounds}", flush=True)
         t0 = time.time()
+        started_this_run = 0
+        done_this_run = 0
         # Execute wave by wave so partial results cover every map & suite evenly.
         wave_len = args.wave_size * len(MAPS) * len(SUITES)
         for w_idx in range(0, len(tasks), wave_len):
+            if args.max_rounds > 0 and done_this_run >= args.max_rounds:
+                break
             wave_tasks = [x for x in tasks[w_idx:w_idx + wave_len] if task_key(x) not in rows_dict]
             if not wave_tasks:
                 continue
             groups = collections.defaultdict(list)
             for x in wave_tasks:
                 groups[(x["group"], x["map"], x["difficulty"])].append(x)
-            batches = [lst[i:i + 4] for lst in groups.values() for i in range(0, len(lst), 4)]
+            bsz = max(1, args.batch_size)
+            batches = [lst[i:i + bsz] for lst in groups.values() for i in range(0, len(lst), bsz)]
             b_idx = 0
             b_lock = threading.Lock()
             done_in_wave = 0
 
             def worker(wid):
-                nonlocal b_idx, done_in_wave
+                nonlocal b_idx, done_in_wave, started_this_run, done_this_run
                 while True:
                     with b_lock:
                         if b_idx >= len(batches):
                             return
+                        if args.max_rounds > 0 and started_this_run >= args.max_rounds:
+                            return
                         b = batches[b_idx]
                         b_idx += 1
+                        started_this_run += len(b)
                     written = run_batch(b, folder, out_file, lock, fp, files, prices, wid)
                     with lock:
                         for row in written:
                             rows_dict[task_key(row)] = row
                         done_in_wave += len(written)
-                        if done_in_wave % 40 < len(written):
-                            el = (time.time() - t0) / 60.0
-                            print(f"[progress] {len(rows_dict)}/{total_target} ({el:.1f} min elapsed)", flush=True)
+                        done_this_run += len(written)
+                        el = (time.time() - t0) / 60.0
+                        print(f"[progress] +{done_this_run} ({len(rows_dict)}/{total_target}, {el:.1f} min)", flush=True)
 
             with concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
                 for fut in [pool.submit(worker, i) for i in range(args.workers)]:
@@ -588,12 +625,12 @@ def main():
 
             write_report(rows_dict, report_md, summary_json, total_target, commit)
             if args.push:
-                push_snapshot(report_md, summary_json, len(rows_dict), total_target)
+                push_snapshot(report_md, summary_json, out_file, len(rows_dict), total_target)
 
         write_report(rows_dict, report_md, summary_json, total_target, commit)
         if args.push:
-            push_snapshot(report_md, summary_json, len(rows_dict), total_target)
-        print(f"[done] count-139 finished {len(rows_dict)}/{total_target} in {(time.time() - t0) / 60.0:.1f} min", flush=True)
+            push_snapshot(report_md, summary_json, out_file, len(rows_dict), total_target)
+        print(f"[done] count-139 ran +{done_this_run} ({len(rows_dict)}/{total_target}) in {(time.time() - t0) / 60.0:.1f} min", flush=True)
 
 
 if __name__ == "__main__":
