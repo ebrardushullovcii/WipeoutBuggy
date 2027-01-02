@@ -51,7 +51,7 @@ namespace Tide
 		{ "Cold feet", "frost-exhaust", "Whoever is slowed stays slow half as long again." },
 		{ "Spring tide", "tsunami", "The Backwash is ready after 20 surfers instead of 30." },
 		{ "Air mail", "chest", "Two crates in every wave instead of one." },
-		{ "Giant slayer", "crown", "Every tower hits bosses and big ones 25% harder." },
+		{ "Giant slayer", "giant-mode", "Every tower hits bosses and big ones 25% harder." },
 		{ "Super glue", "magnetic-personality", "Merging costs half as much." },
 		{ "Summer sale", "magnet", "Every upgrade costs 10% less." },
 		{ "Domino day", "chain-reaction", "Whoever is washed out knocks over those beside them." },
@@ -65,7 +65,7 @@ namespace Tide
 		{ "Pit crew", "repair", "Towers near your car work 30% faster." },
 		{ "Applause", "loud-speakers", "Every ability makes all towers twice as fast for 4 seconds." },
 		{ "Second helping", "personal-wave", "The Backwash comes back a second time." },
-		{ "Wanted poster", "cowboy-hat", "Every boss pays 120 XP more." }
+		{ "Wanted poster", "enemy-boss", "Every boss pays 120 XP more." }
 	};
 	bool Match::Deal(bool bGift)
 	{
