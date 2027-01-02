@@ -80,7 +80,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 
 **Late waves make room.** From the eighth tower on, all towers and stages get up to a fifth smaller, and the flags shrink and then go, because twenty towers with their flags hid the road. A tower that was just upgraded still shows its flag for a moment. F1: "With many towers: how much smaller they and their flags get".
 
-**One small thing for each path** (`TideKeepsake.cpp`) stands on the stage of the eight towers whose first two steps change little: left for the first path, right for the second. A sign or a boot for Sublet, a flexing lifeguard or a lifebuoy, a class of urchins or Big Sister, rolled shirts or one huge shirt, a signpost or a bus. It gets bigger with the second step and goes with the third, when the tower itself shows it. F1: "A small thing for each path on the towers' stages".
+**One small thing for each path** (`TideKeepsake.cpp`) stands on the stage of the eight towers whose first two steps change little: left for the first path, right for the second. A sign or a boot for Sublet, a flexing lifeguard or a lifebuoy, a class of urchins or Big Sister, rolled shirts or a star, a flamingo to look at or a bus, and so on for the whirlpool, the ramp and Max Volume. It gets bigger with the second step and goes with the third, when the tower itself shows it. F1: "A small thing for each path on the towers' stages".
 
 **A wide tower stands a little back from the road** (`TideAside.cpp`), by up to 2.9 m and with its stage, if it would lean over the surfers otherwise. Only the picture moves: what it reaches stays where the match has it. F1: "Wide towers stand a little back from the road".
 
