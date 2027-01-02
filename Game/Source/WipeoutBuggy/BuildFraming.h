@@ -12,7 +12,9 @@ namespace BuildFraming
 	inline float Margin = 15.f; // metres of building ground beyond the routes and squares
 	inline bool bFitCompare = true;
 	constexpr float CardWidth = 572.f, CardMargin = 22.f, CardGap = 58.f; // includes the 43 px pointer
-	inline float Focal(float Width) { return .5f * Width / FMath::Tan(FMath::DegreesToRadians(Fov * .5f)); }
+	/** How much wider the picture is than the sheet, when that one leaves room at both ends. */
+	inline float Wider = 1.f;
+	inline float Focal(float Width) { return .5f * Width * Wider / FMath::Tan(FMath::DegreesToRadians(Fov * .5f)); }
 
 	// Values from 500 m up stand for map-wide effects. There is no local edge to show.
 	inline float LocalRadius(float Cm) { return Cm > 0.f && Cm < 50000.f ? Cm : 0.f; }

@@ -6,7 +6,7 @@ A trip should never end without something new to try in the next one. What Vampi
 
 Three parts, and a red number wherever something is new:
 
-- **Drive:** route, cars, drivers, first weapon, badges, dares, trip of the day
+- **Drive:** route, cars, drivers, first weapon, badges, dares, trip of the day, vacations
 - **Grow:** shop, ranks, leave at home
 - **Collect:** challenges, album, secrets, records
 
@@ -45,7 +45,7 @@ Something without a challenge is open from the beginning. With several challenge
 
 ## A piece of your own
 
-Bigger things each have a file of their own, `TripLadders`, `TripDares`, `TripDaily`, `TripDetours`, `TripLaps`, `TripSecrets`, `TripDeals` and `TripCurios`. Each is an `FTripExtra` (`TripExtras.h`). The trip calls all of them at the same moments, so none has to touch another or a shared file:
+Bigger things each have a file of their own, `TripLadders`, `TripDares`, `TripDaily`, `TripDetours`, `TripVacation`, `TripLaps`, `TripSecrets`, `TripDeals` and `TripCurios`. Each is an `FTripExtra` (`TripExtras.h`). The trip calls all of them at the same moments, so none has to touch another or a shared file:
 
 - `Start`, `Step`, `BossDown`, `End`, `Leave`: the moments of a trip. `Start` has to forget everything about the trip before.
 - `Stats`: what it adds to the car, with the stats from `data/trip_cards.csv` and the shop (Damage, FireRate, Area, MaxHealth, DamageTaken, TopSpeed, Luck, Ram, Stunts, Money, XpGain, Regen, ExtraCount, ExtraHits, CritChance, Duration, PickupRadius, AirDamage, DamageAtTopSpeed, LowHealthDamage, CarSize and the others in `FLoadout::AddUp`). Call `Trip.Meta.Refresh(Trip)` when they change.
@@ -89,3 +89,41 @@ Every car climbs ten steps and every driver seven, by being driven. A mile count
 `data/trip_dares.csv` has 40 odd trips, each with its own car, driver, route, level and rules. Whoever does what one asks for gets its trophy, and a trophy makes every later trip a little easier. `data/trip_luggage.csv` has things to switch on before an ordinary trip that make it harder and pay more. Both are made of the same rules, explained at the top of `TripDares.cpp`, so a new dare is a new line.
 
 A dare doesn't count as a win, and it doesn't change what was picked in the garage: `FTripBook::Loan` lends its car, driver and route for that trip only.
+
+## Trips of the day, the week and surprise trips
+
+`TripDaily.cpp` makes one trip for every day, the same for everybody: a car, a driver, a route, a first weapon and a headline from `data/trip_days.csv`. The week's trip has two headlines and is longer, and surprise trips are as many as anybody wants. The last seven days can be caught up on.
+
+- **Nothing from the shop or the ladders counts**, so a first evening and a hundredth start alike. Wins don't open routes either.
+- **Medals:** 4, 7 and 10 minutes for a day, 2, 4 and 6 bosses for the week. Each medal pays once, and a wreck keeps what was reached.
+- A headline that can't work with some cars names the ones it's for in `Cars`. Rules are the ones of the dares.
+- `python3 harness/day_count.py player 8 Day 24` drives the next 24 days and says which medals came.
+
+## Detours
+
+Ten steps for every route, 90 in all, from `data/trip_detours.csv`. The first one opens with a win there. Each step adds something and keeps everything from the steps before, with the car, driver and shop you own. It counts as an ordinary win for challenges, and each step pays once. They are on the page of the dares.
+
+## Endless laps
+
+After the win the trip goes on in laps of five minutes (`TripLaps.cpp`, `data/trip_laps.csv`). Each of the ten laps brings a twist that stays, a trophy in the album and a choice of three great prizes that only exist there. After the tenth everything keeps getting harder, so nobody drives forever. Records are kept for every car and every route. `harness/lap_count.py` says how far test drivers get.
+
+## Deals at the roadside
+
+`TripDeals.cpp` and `data/trip_deals.csv`: now and then a sign stands beside the road with something good and what it costs, such as a golden chest for a third of the car's health. Driving through it takes the deal, driving past is free.
+
+## Plates in the corners
+
+A piece that shows a plate while driving asks `TripExtras::PlaceLeft` or `PlaceRight` for its place, so that no plate lies on another, and tells `TripExtras::Cover` about it so that the arrows go around.
+
+## Vacations
+
+A vacation is a journey of seven stops on a map that is made anew each time. You choose the way, and the car keeps its weapons, levels and dents from stop to stop. Two wrecks are forgiven, the third ends it. The surfer king waits at the seventh stop, and beating him puts a stamp in the passport. Each vacation has four stamps, one per level, and comes back a level harder every time.
+
+- `data/trip_vacations.csv`: the eight vacations with their car, driver, route, lands and rules. `Needs` is how many stamps open it.
+- `data/trip_stops.csv`: the kinds of stops. `Drive` and `King` are trips with a goal of their own (`Amount` plus `PerRow` for every row of the map), `Inn`, `Shop` and `Meet` are answered on the page.
+- `data/trip_keepsakes.csv`: what one picks after a stop. It counts until the vacation is over.
+- `data/trip_meetings.csv`: people at the roadside with two answers each. `TripVacation.cpp` explains the words.
+
+A stop is a dare with the name `Stop@LongWeekend@0@1234@2@1` (vacation, stamp, seed, row, lane), so `TripDares.cpp` plays it. Nothing from the shop counts, as on a trip of the day. Each row starts a little later in the day, so the crowd grows on the way even if the stops were short. What is under way stands in a file of its own, `RoadTripVacation.json`.
+
+`python3 harness/vacation_count.py player 8 LongWeekend` lets a robot drive whole vacations.

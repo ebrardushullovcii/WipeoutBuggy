@@ -99,6 +99,19 @@ public:
 	/** An open sandcastle: the wave isn't over. */
 	bool KeepsWave() const { return Castles.ContainsByPredicate([](const FCastle& C) { return C.Left > 0; }); }
 	void ClearCastles() { Castles.Reset(); }
+	// ---- for Road Trip, which moves them itself. TripFolk.cpp
+	struct FTripCastle { FVector At = FVector::ZeroVector; float Yaw = 0.f, Built = 0.f; double Opened = -100; };
+	/** What stands on a trip right now, for the drawing. */
+	TArray<FTripCastle> TripCastles;
+	/** The pieces fly towards Way. */
+	void BreakCastle(const FVector& At, float Yaw, float Way, bool bThrough);
+	/** Shows one of their own movements. */
+	void Act(const FSurfer& S, FName Clip) { if (FJob* J = Find(S); J && J->Shown != Clip) Show(*J, Clip); }
+	/** The twin who walks, and how much of the time is left until he has woken the other one, from 1 to 0. Less than 0 while both are up. */
+	bool Leads(const FSurfer& S) const { const FJob* J = Find(S); return !J || J->bLeads; }
+	float TwinWakes(const FSurfer& S) const;
+	/** For a trip, which moves everybody itself: twins get their other half, and the two stay together. */
+	void TwinsOnTrip();
 	TArray<FFarNews> FarAway() const;
 	/** For whoever wants to build a tower there. */
 	bool IsCastle(const FVector2f& At, float Within) const;
@@ -362,7 +375,19 @@ private:
 	float CarInAir = 0.f, CarDrifts = 0.f;
 	int32 NextShown = 0;
 
+	struct FCarryKey
+	{
+		FName Enemy;
+		const TCHAR* Thing = nullptr;
+		int32 Model = 0;
+		bool operator==(const FCarryKey& O) const { return Enemy == O.Enemy && Thing == O.Thing && Model == O.Model; }
+		friend uint32 GetTypeHash(const FCarryKey& K)
+		{
+			return HashCombineFast(HashCombineFast(GetTypeHash(K.Enemy), PointerHash(K.Thing)), GetTypeHash(K.Model));
+		}
+	};
 	TMap<FName, FPiece> Pieces;
+	TMap<FCarryKey, FName> CarryCache;
 	/** Things that stand or fly on their own: castle, melon, nightcap. */
 	FPropArt Props;
 

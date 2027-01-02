@@ -1,5 +1,7 @@
 // New drivers: the notes while driving, and the entrance after the round. See MenuScreens.h and Challenges.h.
 #include "MenuScreens.h"
+#include "Fingers.h"
+#include "Crowd.h"
 #include "Challenges.h"
 #include "DriverVoice.h"
 #include "GameData.h"
@@ -17,14 +19,16 @@ namespace
 /** Small signs on the right while driving. A new driver gets a big one. */
 void SMenuScreens::Notes(FPainter& P)
 {
-	float Y = Round->IsEndless() ? 566.f : 350.f; // below the record
+	// On a phone the right side belongs to the thumb. There it comes down in the middle, in the sky below the tank, the boss and the line for tricks.
+	const bool bTouch = Fingers::Used();
+	float Y = bTouch ? (Round->Crowd() && Round->Crowd()->Boss() ? 236.f : 168.f) : Round->IsEndless() ? 566.f : 350.f; // below the record
 	for (const FChallenges::FNote& N : Goals.Notes)
 	{
 		const float Lasts = N.bNew ? 5.f : 2.6f, In = EaseOut(N.Age / .25f), Out = FMath::Clamp((Lasts - N.Age) / .25f, 0.f, 1.f), Slide = (1.f - In * Out) * 640.f;
 		const FLinearColor C = N.bNew ? Ink : Cream;
-		const float Px = N.bNew ? 40.f : 28.f, Face = N.bNew ? 116.f : 72.f, High = N.bNew ? 148.f : 88.f;
+		const float Px = N.bNew ? 40.f : bTouch ? 30.f : 28.f, Face = N.bNew ? 116.f : bTouch ? 54.f : 72.f, High = N.bNew ? 148.f : bTouch ? 66.f : 88.f;
 		const float TW = Measure(N.Text, Font(N.bNew ? EFont::Sign : EFont::Bold, Px)).X, Most = 600.f, K = FMath::Min(1.f, (Most - Face - 70.f) / FMath::Max(TW, 1.f)), Wide = FMath::Max(Face + 70.f + TW * K, N.bNew ? 480.f : 0.f);
-		const FVector2f At(W - 30.f - Wide + Slide, Y);
+		const FVector2f At = bTouch ? FVector2f((W - Wide) * .5f, Y - Slide * .6f) : FVector2f(W - 30.f - Wide + Slide, Y);
 		P.Plate(N.bNew ? EPlate::Mustard : EPlate::Navy, At, { Wide, High });
 		const float Hop = N.bNew && !FGameSettings::Live.bCalm ? 8.f * FMath::Abs(FMath::Sin(N.Age * 7.f)) : 0.f;
 		P.Image(FChallenges::Icon(N.Driver, !N.bNew), At + FVector2f(22, (High - Face) * .5f - Hop), { Face, Face });

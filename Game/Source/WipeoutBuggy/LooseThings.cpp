@@ -1,4 +1,5 @@
 #include "LooseThings.h"
+#include "PhonePace.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
@@ -61,6 +62,8 @@ void ULooseThings::OnWorldBeginPlay(UWorld& World)
 void ULooseThings::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	Clock += Dt;
 	if (!bRest || Clock < LookEvery) return;
 	const float Passed = Clock;

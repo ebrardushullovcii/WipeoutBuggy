@@ -7,6 +7,7 @@
 #include "RoadTrip.h"
 #include "SafeFile.h"
 #include "TripBook.h"
+#include "TripDares.h"
 #include "TripExtras.h"
 #include "TripGround.h"
 
@@ -26,6 +27,8 @@ namespace
 			int32 Is = 0;
 			if (Read->TryGetNumberField(TEXT("kind"), Is) && Is == Kind) Held = Read;
 		}
+		/** Once, for the next trip: FTripSave::GoOnFrom. */
+		TSharedPtr<FJsonObject> Next;
 		static FGoing& Get() { static FGoing Only; return Only; }
 	};
 
@@ -180,13 +183,14 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	O.SetNumberField(TEXT("special"), M.Special.Charge); O.SetNumberField(TEXT("specials"), M.Special.Used);
 	TripExtras::Keep(O);
 	O.SetNumberField(TEXT("jobs"), R.Jobs.Done); O.SetNumberField(TEXT("jobsFailed"), R.Jobs.Failed);
-	// Who has been here, and how far it is after the win. A boss who is here right now comes again.
+	// Who has been here, and how far it is after the win. A boss who is here right now comes again unless already in his second half.
 	TArray<FName> Met = R.Foes.Met;
-	for (const FTripBoss& B : R.Foes.Alive) if (const FSurfer* S = R.Surfers->Find(B.Id)) Met.Remove(S->Info->Name);
+	for (const FTripBoss& B : R.Foes.Alive) if (const FSurfer* S = R.Surfers->Find(B.Id)) if (!B.SecondHalf.bActive) Met.Remove(S->Info->Name);
 	::Put(O, TEXT("met"), Met); ::Put(O, TEXT("coming"), R.Foes.Coming);
 	::Put(O, TEXT("minutes"), R.Foes.Played.Array()); ::Put(O, TEXT("told"), Sorted(R.Foes.Told));
 	PutMap(O, TEXT("curses"), R.Foes.Curses); PutMap(O, TEXT("cursesIn"), R.Foes.CurseIn);
 	O.SetNumberField(TEXT("wonAt"), R.Foes.WonAt); O.SetNumberField(TEXT("lateMinutes"), R.Foes.LateMinutes);
+	FTripSecondHalf::Keep(R, O);
 	return Out;
 }
 
@@ -206,8 +210,11 @@ bool FTripSave::Has()
 	return D.Table(TEXT("cars")).Find(Word(*O, TEXT("car"))) && D.Table(TEXT("drivers")).Find(Word(*O, TEXT("driver"))) && TripRoutes::Route(Word(*O, TEXT("route"))).Name == Word(*O, TEXT("route"));
 }
 
+void FTripSave::GoOnFrom(const TSharedRef<FJsonObject>& From) { PayOut(); FGoing::Get().Next = From; }
+
 TSharedPtr<FJsonObject> FTripSave::Take()
 {
+	if (const TSharedPtr<FJsonObject> Next = MoveTemp(FGoing::Get().Next)) { FGoing::Get().Next.Reset(); bGoesOn = false; return Next; }
 	const bool bWants = bGoesOn && Has();
 	bGoesOn = false;
 	return bWants ? FGoing::Get().Held : nullptr;
@@ -245,6 +252,12 @@ FTripSave::FWaits FTripSave::Waits()
 
 void FTripSave::Before(ARoadTrip& R, const FJsonObject& O, int32& Zone)
 {
+	// Before the trip asks what counts: a dare or a trip of the day goes on as what it is.
+	{
+		const TSharedPtr<FJsonObject>* Each = nullptr; const TSharedPtr<FJsonObject>* Own = nullptr; FString Dare;
+		if (O.TryGetObjectField(TEXT("extras"), Each) && (*Each)->TryGetObjectField(TEXT("Dares"), Own)) (*Own)->TryGetStringField(TEXT("dare"), Dare);
+		TripDares::Want(Dare.IsEmpty() ? NAME_None : FName(*Dare));
+	}
 	R.RoundSeed = Whole(O, TEXT("seed"), R.RoundSeed);
 	R.Moves = Whole(O, TEXT("moves"));
 	// Not the same people in the same places again.
@@ -329,5 +342,6 @@ void FTripSave::Put(ARoadTrip& R, const FJsonObject& O)
 	};
 	Box(FMath::Min(Whole(O, TEXT("chests")), 6), -7.f, false);
 	Box(FMath::Min(Whole(O, TEXT("goldChests")), 4), 7.f, true);
+	FTripSecondHalf::Resume(R, O);
 	R.bBegan = true;
 }

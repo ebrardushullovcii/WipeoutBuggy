@@ -13,7 +13,7 @@ namespace
 
 	FTunePageMaker RoutePage(TEXT("Road Trip route"), 45, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		P.Choice(TEXT("Route of the next trip"), NAME_None,
 			[] { TArray<FString> All; for (const FTripRoute& R : TripRoutes::All()) All.Add(R.Title); return All; },
@@ -44,7 +44,7 @@ namespace
 	using FWork = FTripJobs;
 	FTunePageMaker JobsPage(TEXT("Road Trip jobs"), 46, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		P.Switch(TEXT("Jobs on the road"), "TripJobs", [] { return FWork::bOn; }, [](bool b) { FWork::bOn = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("First offer in a land after"), TEXT("s"), "TripJobFirst", 5, 0, 180, 0, [] { return FWork::First; }, [](double V) { FWork::First = float(V); }).Starts(35).EveryCar();

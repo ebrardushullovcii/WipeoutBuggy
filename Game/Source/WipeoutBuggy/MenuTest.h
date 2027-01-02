@@ -86,6 +86,8 @@ private:
 	void FillTide();
 	void FillTideGame(bool bWin);
 	void FillTideFilm();
+	bool FillTideMoments();
+	bool FillTideLegends();
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
 	void FillTideTrip();
@@ -107,6 +109,12 @@ private:
 	void FillDeparture();
 	/** In MenuGate.cpp. */
 	void FillGate();
+	/** In MenuAuto.cpp. */
+	void FillAuto();
+	void FillPicture();
+	void FillPhoneDrive();
+	void FillPhoneTexts();
+	void FillPhoneEdges();
 	/** In MenuViews.cpp. */
 	void FillViews();
 	/** In MenuThrows.cpp. */

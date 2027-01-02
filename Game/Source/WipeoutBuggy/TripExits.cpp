@@ -103,7 +103,7 @@ void FTripExits::Open(ARoadTrip& Trip, int32 LandLeft, int32 LandRight, const FS
 	}
 	bOpen = true;
 	Place(Trip);
-	Trip.Noise2D("RoundStart");
+	Trip.Noise2D("TripExits");
 }
 
 void FTripExits::Place(ARoadTrip& Trip)
@@ -206,7 +206,7 @@ void FTripExits::Step(ARoadTrip& Trip, float Dt)
 		if (Chosen < 0 && Age > .2f && G.Was != -1. && (Along > 0.) != (G.Was > 0.) && FMath::Abs(Along - G.Was) < 1500. && FMath::Abs(Across) < G.Half)
 		{
 			Chosen = s;
-			Trip.Noise2D("Arrive");
+			Trip.Noise2D("TripExitTaken");
 			for (int32 i = 0; i < 3; ++i) Trip.Fx()->Ring(G.At + FVector(0., 0., 150. + 300. * i), G.Half * (1.f + .3f * i), ColorOf(s), .7f + .15f * i);
 		}
 		G.Was = Along;

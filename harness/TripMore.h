@@ -19,8 +19,8 @@ struct FTripCheck
 {
 	int Failed = 0;
 	void operator()(bool bGood, const std::string& What) { Failed += !bGood; std::printf("%s  %s\n", bGood ? "ok  " : "FAIL", What.c_str()); std::fflush(stdout); }
-	/** A new trip with what the book has picked. The first card is taken by itself, and the car can't break. */
-	ARoadTrip* Open(int Seed = 3, const TCHAR* More = TEXT("")) { World = FStage::Open(*(FString::Printf(TEXT("-TripSeed=%d "), Seed) + More), Seed); ARoadTrip* T = ARoadTrip::In(World); if (T) T->Meta.Decide = [](const TArray<FTripCard>&) { return 0; }; return T; }
+	/** A new trip with what the book has picked. The first card is taken by itself, and the car can't break. Seed 0 leaves it to the trip. */
+	ARoadTrip* Open(int Seed = 3, const TCHAR* More = TEXT("")) { World = FStage::Open(*((Seed ? FString::Printf(TEXT("-TripSeed=%d "), Seed) : FString()) + More), Seed); ARoadTrip* T = ARoadTrip::In(World); if (T) T->Meta.Decide = [](const TArray<FTripCard>&) { return 0; }; return T; }
 	void Drive(ARoadTrip* T, float Seconds, bool bHeal = true) { for (; Seconds > 0.f; Seconds -= 1.f / 60.f) { if (bHeal) T->HealCar(T->CarMax()); if (T->IsPicking()) T->Choose(0); World->Step(1.f / 60.f); } }
 	UWorld* World = nullptr;
 };

@@ -6,7 +6,7 @@
 
 const TArray<FTripExtra*>& TripExtras::All()
 {
-	static const TArray<FTripExtra*> Those = { &TheTripLadders(), &TheTripDares(), &TheTripDaily(), &TheTripDetours(), &TheTripLaps(), &TheTripSecrets(), &TheTripDeals(), &TheTripCurios() };
+	static const TArray<FTripExtra*> Those = { &TheTripLadders(), &TheTripDares(), &TheTripDaily(), &TheTripDetours(), &TheTripVacation(), &TheTripLaps(), &TheTripSecrets(), &TheTripDeals(), &TheTripCurios(), &TheTripCurios2(), &TheTripScrapbook(), &TheTripRecipes() };
 	return Those;
 }
 
@@ -16,7 +16,21 @@ void TripExtras::BossDown(ARoadTrip& Trip, FName Who) { for (FTripExtra* X : All
 void TripExtras::End(ARoadTrip& Trip) { for (FTripExtra* X : All()) X->End(Trip); }
 void TripExtras::Leave() { for (FTripExtra* X : All()) X->Leave(); }
 void TripExtras::Stats(const ARoadTrip& Trip, TFunctionRef<void(FName, float)> Put) { for (const FTripExtra* X : All()) X->Stats(Trip, Put); }
-void TripExtras::Paint(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H) { for (FTripExtra* X : All()) X->Paint(P, Trip, W, H); }
+namespace
+{
+	float NextLeft = 82.f, NextRight = 28.f;
+	TArray<FBox2f> Boxes;
+	float Place(float& Next, float High) { const float At = Next; Next += High + 10.f; return At; }
+}
+void TripExtras::Paint(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H, float Left, float Right)
+{
+	NextLeft = Left; NextRight = Right; Boxes.Reset();
+	for (FTripExtra* X : All()) X->Paint(P, Trip, W, H);
+}
+float TripExtras::PlaceLeft(float High) { return Place(NextLeft, High); }
+float TripExtras::PlaceRight(float High) { return Place(NextRight, High); }
+void TripExtras::Cover(FVector2f At, FVector2f Size) { Boxes.Add(FBox2f(At, At + Size)); }
+const TArray<FBox2f>& TripExtras::Covered() { return Boxes; }
 
 bool TripExtras::Allows(FName Card)
 {

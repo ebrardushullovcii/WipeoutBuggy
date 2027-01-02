@@ -45,14 +45,17 @@ void ARaceDirector::LoadCorn()
 	if (!Plane || !Paint || !Straw) return;
 	StrawTop = float(Straw->GetBoundingBox().Max.Z) + 1.5f;
 	CornTracks = NewObject<UInstancedStaticMeshComponent>(this);
+	CornTracks->bDisableCollision = true;
 	CornTracks->SetupAttachment(GetRootComponent());
 	CornTracks->SetStaticMesh(Plane);
 	CornTracks->SetMaterial(0, Paint);
 	CornTracks->SetNumCustomDataFloats(5);
 	CornTracks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	CornTracks->SetGenerateOverlapEvents(false);
 	CornTracks->SetCanEverAffectNavigation(false);
 	CornTracks->SetCastShadow(false);
 	CornTracks->SetCullDistances(8500, 11000);
+	CornTracks->SetVisibility(false);
 	CornTracks->RegisterComponent();
 }
 
@@ -62,7 +65,7 @@ void ARaceDirector::StandCornUp()
 	Mowers.Reset();
 	CornPrints.Reset();
 	PrintedCells.Reset();
-	if (CornTracks) CornTracks->ClearInstances();
+	if (CornTracks) { CornTracks->ClearInstances(); CornTracks->SetVisibility(false); }
 }
 void ARaceDirector::OpenShortcuts() { if (Field.IsThere()) { Lanes.OpenAll(Field.Lanes, RaceCorn.LaneWidth * .5f); Field.bLook = true; } }
 
@@ -137,7 +140,7 @@ void ARaceDirector::MowCorn(float Dt)
 	if (CornTracks)
 	{
 		if (ShownLap > 1 && CornTracks->GetInstanceCount() != CornPrints.Num()) ShowCornTracks();
-		const bool bVisible = RaceCorn.bTracks && RaceCorn.bShow && RaceCorn.bStraw;
+		const bool bVisible = RaceCorn.bTracks && RaceCorn.bShow && RaceCorn.bStraw && CornTracks->GetInstanceCount() > 0;
 		if (CornTracks->IsVisible() != bVisible) CornTracks->SetVisibility(bVisible);
 	}
 	if (Phase == ERacePhase::Count) return;

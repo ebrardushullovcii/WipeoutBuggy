@@ -26,6 +26,8 @@ struct FTripTile
 	bool bOpen = true, bHidden = false, bPicked = false, bNew = false, bCar = false;
 	/** Open, but not to be had right now: it costs too much. */
 	bool bFaint = false;
+	/** The picture lies on a disc in Color, and Note is a price in gas money. */
+	bool bDisc = false, bCosts = false;
 };
 
 /** A page of the garage that is made of tiles. Whoever has one only says what is on it, and TripTiles.cpp draws it and reads the keys. */
@@ -43,10 +45,14 @@ struct FTripTilePage
 	virtual int32 Columns() const { return 6; }
 	/** One line below the tiles: "112 of 214 found". */
 	virtual FString Line() const { return FString(); }
+	/** False when the key for a new trip should do the same as Enter here. */
+	virtual bool CanDriveOff(int32 Filter) const { return true; }
+	/** For a page that draws its left side itself, such as a map: everything in this box, and Spot for each of Tiles that can be clicked. False leaves it to the tiles. */
+	virtual bool Draw(const Sign::FPainter& P, int32 Filter, int32 Selected, FVector2f At, FVector2f Size, TFunctionRef<void(int32, FVector2f, FVector2f)> Spot) const { return false; }
 };
 
 /** The page of an extra, by its place in the garage. Each name is one of FTripPages::EPage. */
-enum class ETripShelf : uint8 { None, Dares, Daily, Ranks, Secrets };
+enum class ETripShelf : uint8 { None, Dares, Daily, Vacation, Ranks, Secrets, Scrapbook };
 
 /**
  * A piece of Road Trip with a file of its own, such as the dares or the ladders of the cars. The trip calls all of them at the same moments, so none has to touch the others.
@@ -94,7 +100,14 @@ namespace TripExtras
 	bool Allows(FName Card);
 	void Keep(FJsonObject& Out);
 	void Resume(ARoadTrip& Trip, const FJsonObject& From);
-	void Paint(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H);
+	/** Left and Right: where the first plate fits under what already stands in the two upper corners. */
+	void Paint(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H, float Left = 82.f, float Right = 28.f);
+	/** The next free place in an upper corner for a plate this high. Everyone who puts one there asks for it, so that none lies on another. */
+	float PlaceLeft(float High);
+	float PlaceRight(float High);
+	/** What the last Paint has covered, so that the arrows go around it. */
+	void Cover(FVector2f At, FVector2f Size);
+	const TArray<FBox2f>& Covered();
 	FTripTilePage* Page(ETripShelf Shelf);
 }
 
@@ -103,7 +116,11 @@ FTripExtra& TheTripLadders(); // TripLadders.cpp: every car and driver grows wit
 FTripExtra& TheTripDares();   // TripDares.cpp: odd trips and things that make one harder for more pay
 FTripExtra& TheTripDaily();   // TripDaily.cpp: the trip of the day
 FTripExtra& TheTripDetours(); // TripDetours.cpp: harder and harder after a win on hard
+FTripExtra& TheTripVacation(); // TripVacation.cpp: seven stops with a map
 FTripExtra& TheTripLaps();    // TripLaps.cpp: the shape of the endless part
 FTripExtra& TheTripSecrets(); // TripSecrets.cpp: one in every land
 FTripExtra& TheTripDeals();   // TripDeals.cpp: risks at the roadside
 FTripExtra& TheTripCurios();  // TripCurios.cpp: what souvenirs do that is more than a number
+FTripExtra& TheTripCurios2(); // TripCurios2.cpp: twenty more of them, half with a price, and eight rules
+FTripExtra& TheTripScrapbook(); // TripScrapbook.cpp: license plates and letters from drivers
+FTripExtra& TheTripRecipes();   // TripRecipes.cpp: two things on the car that do something together

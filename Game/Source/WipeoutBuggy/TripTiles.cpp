@@ -1,117 +1,84 @@
-// Draws the pages of the garage that are made of tiles, and reads their keys. What is on them comes from a FTripTilePage.
+// The pages of the garage that are a shelf of cards: cars, drivers, first weapons and badges from FTripBook, and every FTripTilePage. TripGarageLook.cpp paints them.
 #include "TripExtras.h"
-#include "InputCoreTypes.h"
+#include "Challenges.h"
+#include "GameData.h"
+#include "MenuKit.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
+#include "TripGarageLook.h"
 #include "TripScreens.h"
+#include "TripSets.h"
 #include "TripSigns.h"
+#include "TripTables.h"
 
 using namespace TripSigns;
-
-namespace
-{
-	constexpr float Grid = 1260.f, Space = 12.f, Top = 218.f;
-
-	void Face(const FPainter& P, const FTripTile& T, FVector2f At, FVector2f Box)
-	{
-		const FLinearColor Tint = T.bHidden ? FLinearColor(.02f, .03f, .05f, .9f) : T.bOpen ? FLinearColor::White : FLinearColor(.16f, .18f, .2f, .85f);
-		const float S = FMath::Min(Box.X, Box.Y);
-		if (!T.Icon.IsEmpty() && HasPicture(T.Icon)) { if (T.bCar) P.Standing(T.Icon, At, Box, Tint); else P.Image(T.Icon, At + (Box - FVector2f(S, S)) * .5f, { S, S }, Tint); return; }
-		const FVector2f Mid = At + Box * .5f;
-		P.Circle(Mid, S * .44f, T.bOpen && !T.bHidden ? T.Color : Tint, S * .035f, Ink);
-		if (T.bHidden) P.Text(TEXT("?"), Mid - FVector2f(0.f, S * .36f), EFont::Sign, S * .5f, Foam, EAlign::Center);
-		else P.Star(Mid, S * .26f, T.bOpen ? Mustard : Foam.CopyWithNewOpacity(.35f));
-	}
-}
 
 void FTripPages::PaintTiles(const FPainter& P, ARoadTrip& Trip, const FTripTilePage& Of, float W, float H)
 {
 	const TArray<FTripTile> All = Of.Tiles(Filter);
 	const TArray<FString> Filters = Of.Filters();
 	Selected = FMath::Clamp(Selected, 0, FMath::Max(All.Num() - 1, 0));
-	const float Left = W * .5f - 900.f, Low = H - 124.f;
-	const int32 Wide = FMath::Max(Of.Columns(), 1);
-	float Y = Top;
-	ARoadTrip* T = &Trip;
-	if (Filters.Num() > 1)
+	const float Room = TripGarage::Room(W);
+	float Y = TripGarage::Top;
+	if (Filters.Num() > 1) Y += PaintFilters(P, Filters, { 34, Y }, Room);
+	// Most pages say in their tab how far one is. What doesn't fit there stands below the cards.
+	const FString Line = Page == Shop || Page == Ranks || Page == Album ? FString() : Of.Line();
+	if (ARoadTrip* T = &Trip; Of.Draw(P, Filter, Selected, { 34, Y }, { Room, H - Y - 40.f }, [&](int32 i, FVector2f At, FVector2f Size) { Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; Press(*T, EKeys::Enter); }, true }); }))
 	{
-		const float Each = FMath::Min((Grid + 8.f) / Filters.Num(), 210.f);
-		for (int32 i = 0; i < Filters.Num(); ++i)
-		{
-			const FVector2f At(Left + i * Each, Y - 8.f), Size(Each - 8.f, 46.f);
-			P.Fill(At, Size, i == Filter ? Teal : Ink, 10);
-			P.Text(Filters[i], At + FVector2f(Size.X * .5f, 10.f), EFont::ExtraBold, Fit(Filters[i], EFont::ExtraBold, 23, Size.X - 16.f), i == Filter ? Cream : Foam, EAlign::Center);
-			Spots.Add({ FName(*FString::Printf(TEXT("Only%d"), i)), At, Size, [this, i] { Filter = i; Selected = 0; }, true });
-		}
-		Y += 52.f;
+		if (All.IsValidIndex(Selected)) PaintSide(P, Trip, All[Selected], Of.Verb(All[Selected]), W, H);
+		return;
 	}
-	const float TileW = (Grid - Space * (Wide - 1)) / Wide, High = FMath::Min(TileW * .92f, 196.f);
-	const int32 Rows = FMath::Max(FMath::FloorToInt((Low - Y + Space) / (High + Space)), 1), Last = FMath::Max(0, (All.Num() + Wide - 1) / Wide - Rows), First = FMath::Clamp(Selected / Wide - Rows / 2, 0, Last);
-	for (int32 i = First * Wide; i < FMath::Min(All.Num(), (First + Rows) * Wide); ++i)
-	{
-		const FTripTile& C = All[i];
-		const FVector2f At(Left + (i % Wide) * (TileW + Space), Y + (i / Wide - First) * (High + Space)), Size(TileW, High);
-		P.Plate(C.bPicked ? EPlate::Teal : EPlate::Navy, At, Size);
-		if (i == Selected) P.FocusRing(At, Size);
-		Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; Press(*T, EKeys::Enter); }, true });
-		Face(P, C, At + FVector2f(14, 10), { TileW - 28, High - (C.Most ? 66.f : 50.f) });
-		const FString Title = C.bHidden ? FString(TEXT("???")) : C.Title;
-		P.Text(Title, At + FVector2f(TileW * .5f, High - 36), EFont::ExtraBold, Fit(Title, EFont::ExtraBold, 20, TileW - 20), C.bOpen && !C.bHidden ? Cream : Foam.CopyWithNewOpacity(.6f), EAlign::Center);
-		if (C.Most) Dots(P, At + FVector2f(TileW * .5f - (FMath::Min(C.Most, 10) - 1) * 7.3f, High - 48.f), C.Level, FMath::Min(C.Most, 10), 5.f);
-		if (!C.bOpen && !C.bHidden) P.Image(TEXT("lock"), At + FVector2f(TileW * .5f - 26, High * .5f - 46), { 52, 52 });
-		if (!C.Note.IsEmpty()) P.Text(C.Note, At + FVector2f(14, 10), EFont::ExtraBold, 22, C.bFaint ? Foam.CopyWithNewOpacity(.6f) : Mustard, EAlign::Left, 3);
-		if (C.bPicked) P.Piece(TEXT("check"), At + FVector2f(TileW - 42, 8), { 34, 34 });
-		else if (C.bNew) P.Circle(At + FVector2f(TileW - 20, 20), 10.f, Red, 3.f, Cream);
-	}
-	// Where the list goes on, above or below.
-	if (Last > 0)
-	{
-		const float Tall = Rows * (High + Space) - Space, Part = Tall / (Last + Rows);
-		P.Fill({ Left - 18.f, Y }, { 7.f, Tall }, Ink, 3.5f);
-		P.Fill({ Left - 18.f, Y + First * Part }, { 7.f, Rows * Part }, Mustard, 3.5f);
-	}
-	if (const FString Line = Of.Line(); !Line.IsEmpty()) P.Text(Line, { Left + Grid * .5f, H - 112.f }, EFont::Sign, 28, Mustard, EAlign::Center, 4);
-
-	const FVector2f Side(Left + Grid + 24.f, Top);
-	const float Room = 1800.f - Grid - 24.f, Tall = Low - Top;
-	P.Plate(EPlate::Cream, Side, { Room, Tall });
-	FString Verb;
-	if (All.IsValidIndex(Selected))
-	{
-		const FTripTile& C = All[Selected];
-		const bool bLocked = !C.bOpen && !C.How.IsEmpty();
-		const float Foot = bLocked ? 190.f : 30.f;
-		Face(P, C, Side + FVector2f(30, 24), { Room - 60, 220 });
-		const FString Title = C.bHidden ? FString(TEXT("???")) : C.Title;
-		P.Text(Title, Side + FVector2f(Room * .5f, 254), EFont::Sign, Fit(Title, EFont::Sign, 42, Room - 60), Navy, EAlign::Center);
-		float At = 314.f;
-		if (C.Most) { Dots(P, Side + FVector2f(Room * .5f - (FMath::Min(C.Most, 20) - 1) * 10.f, At + 8.f), C.Level, FMath::Min(C.Most, 20), 7.f); At += 34.f; }
-		Block(P, C.What, Side + FVector2f(34, At), { Room - 68, FMath::Max(Tall - At - Foot, 40.f) }, EFont::Bold, 26, Ink, EAlign::Center);
-		if (bLocked)
-		{
-			P.Text(TEXT("Locked"), Side + FVector2f(Room * .5f, Tall - 184.f), EFont::Sign, 28, DarkRed, EAlign::Center);
-			Block(P, C.How, Side + FVector2f(34, Tall - 144.f), { Room - 68, 76.f }, EFont::ExtraBold, 24, Ink, EAlign::Center);
-			if (C.Need > 0.f) P.Bar(Side + FVector2f(50, Tall - 52), { Room - 100, 24 }, C.Now / FMath::Max(C.Need, .001f), Mustard, 8, true);
-		}
-		Verb = Of.Verb(C);
-	}
-	FString Keys;
-	const auto Say = [&Keys](const FString& Key, const FString& What) { Keys += (Keys.IsEmpty() ? TEXT("") : TEXT("      ")) + Key + TEXT("  ") + What; };
-	if (!Verb.IsEmpty()) Say(P.bPad ? TEXT("A") : TEXT("Enter"), Verb);
-	if (Filters.Num() > 1) Say(P.bPad ? TEXT("X") : TEXT("F"), TEXT("Show others"));
-	Say(P.bPad ? TEXT("Y") : TEXT("Space"), TEXT("Drive"));
-	Say(P.bPad ? TEXT("B") : TEXT("Esc"), TEXT("Back"));
-	P.Text(Keys, { W * .5f, H - 64.f }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4);
+	PaintShelf(P, Trip, All, { 34, Y }, { Room, H - Y - (Line.IsEmpty() ? 40.f : 86.f) });
+	if (!Line.IsEmpty()) MenuKit::Fitted(P, Line, { 38, H - 70.f }, Room - 8.f, EFont::ExtraBold, 29, Cream, EAlign::Left, 5);
+	if (All.IsValidIndex(Selected)) PaintSide(P, Trip, All[Selected], Of.Verb(All[Selected]), W, H);
 }
 
-/** Before a part of the garage is open: what it will be good for, and what to do for it. */
-void FTripPages::PaintLocked(const FPainter& P, const FTripGoal& How, const FString& What, float W, float H)
+void FTripPages::PaintChoices(const FPainter& P, ARoadTrip& Trip, float W, float H)
 {
-	const FVector2f Size(900, 430), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
-	P.Plate(EPlate::Navy, At, Size);
-	P.Image(TEXT("lock"), At + FVector2f(Size.X * .5f - 52, 34), { 104, 104 });
-	Block(P, What, At + FVector2f(60, 158), { Size.X - 120, 76 }, EFont::Bold, 30, Cream, EAlign::Center);
-	Block(P, How.What, At + FVector2f(60, 250), { Size.X - 120, 76 }, EFont::ExtraBold, 32, Mustard, EAlign::Center);
-	P.Bar(At + FVector2f(150, 348), { Size.X - 300, 28 }, How.Now / FMath::Max(How.Need, .001f), Mustard, 9, true);
-	P.Text(P.bPad ? TEXT("Y  Drive      B  Back") : TEXT("Space  Drive      Esc  Back"), { W * .5f, H - 64.f }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4);
+	const FTripBook& Book = FTripBook::Get();
+	const TArray<FTripChoice> Can = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Badges ? Book.Badges() : Book.Weapons();
+	const bool bCar = Page == Cars;
+	TArray<FTripTile> All;
+	for (const FTripChoice& C : Can)
+	{
+		FTripTile T;
+		T.Name = C.Name; T.Title = C.Title; T.What = C.What; T.How = C.How; T.Now = C.Now; T.Need = C.Need; T.bOpen = C.bOpen; T.bPicked = C.bPicked; T.bCar = bCar;
+		T.bNew = !C.bPicked && Book.IsNew(TripGarage::Pages[Page].Kind, C.Name);
+		if (bCar) T.Icon = TripGarage::CarPicture(C.Name);
+		else if (const FTripSet* Set = Page == Badges ? FTripSets::Find(C.Name) : nullptr) { T.Icon = FLootScreen::Icon(Set->Members[0]); T.Color = Set->Color; T.bDisc = true; } // a disc in the set's color with its first weapon on it
+		else if (!C.Name.IsNone()) T.Icon = Page == Drivers ? FChallenges::Icon(C.Name) : FLootScreen::Icon(C.Name);
+		All.Add(T);
+	}
+	const float Room = TripGarage::Room(W);
+	PaintShelf(P, Trip, All, { 34, TripGarage::Top }, { Room, H - TripGarage::Top - 190.f });
+	PaintNext(P, { 34, H - 168.f }, Room);
+	if (!All.IsValidIndex(Selected)) return;
+	FTripTile& C = All[Selected];
+	FTripBook::Get().Seen(TripGarage::Pages[Page].Kind, C.Name);
+	FString Verb = C.bPicked || !C.bOpen ? FString() : Page == Cars ? TEXT("Take this car") : Page == Drivers ? TEXT("Take along") : Page == Badges ? C.Name.IsNone() ? TEXT("Wear none") : TEXT("Wear it") : TEXT("Put it on the roof");
+	if (!bCar) { PaintSide(P, Trip, C, Verb, W, H); return; }
+	if (!C.bOpen)
+	{
+		const TArray<FTripWare> Wares = Book.Shop();
+		const FName Key(*(TEXT("Car.") + C.Name.ToString()));
+		if (const FTripWare* Ware = Wares.FindByPredicate([Key](const FTripWare& X) { return X.Key == Key; })) { Verb = FString::Printf(TEXT("Or buy it for %s"), *Number(Ware->Price)); C.bFaint = !Ware->bCanBuy; }
+	}
+	PaintSide(P, Trip, C, Verb, W, H, 132.f, [&P, &C](FVector2f At, float Wide)
+	{
+		const FDataRow* Row = FGameData::Get().Table(TEXT("cars")).Find(C.Name);
+		if (!Row) return;
+		struct FMeasure { const TCHAR* Title; FName Of; float Least, Most; };
+		static const FMeasure Bars[] = { { TEXT("Speed"), "TopSpeed", 8.f, 17.5f }, { TEXT("Pull"), "Acceleration", 3.f, 10.f }, { TEXT("Health"), "Health", 30.f, 120.f }, { TEXT("Ramming"), "RamDamage", 0.f, 60.f } };
+		float More = 1.f;
+		TripTables::Read(TEXT("trip_cars.csv"), [&](const FDataRow& R) { if (R.Name("Name") == C.Name) More = R.Num("Health"); });
+		for (const FMeasure& B : Bars)
+		{
+			const float Is = FMath::Clamp(FMath::Pow((Row->Num(B.Of) * (B.Of == "Health" ? More : 1.f) - B.Least) / (B.Most - B.Least), B.Least > 0.f ? 1.f : .5f), .05f, 1.f);
+			P.Text(B.Title, At + FVector2f(0, -3), EFont::ExtraBold, 25, Cream);
+			// Ten lights instead of a bar, because it's only about more and less.
+			const float X = 128.f, Each = (Wide - X) / 10.f;
+			for (int32 i = 0; i < 10; ++i) P.Fill(At + FVector2f(X + i * Each, 3), { Each - 5.f, 20 }, i < FMath::RoundToInt(Is * 10.f) ? Mustard : Ink, 5);
+			At.Y += 32.f;
+		}
+	});
 }

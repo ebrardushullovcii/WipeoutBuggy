@@ -69,6 +69,7 @@ int32 TripLadders::Rank(FName Who)
 {
 	const bool bCar = IsCar(Who);
 	if (const int32 F = bCar ? ForcedCar : ForcedDriver; F != INDEX_NONE) return FMath::Min(F, Most(Who));
+	if (FTripBook::Get().Loan.bFair) return 0;
 	return FMath::Max(Earned(Who), TripSettings::bChallenges && Feature(TEXT("HeadMechanic")) ? (bCar ? 2 : 1) : 0);
 }
 void TripLadders::SetRank(FName Who, int32 Rank)
@@ -379,7 +380,7 @@ namespace
 	FTunePageMaker RanksPage(TEXT("Road Trip ranks"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
 		using namespace TripLadders;
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Steps = [&](const TCHAR* Line, const TCHAR* Key, int32& Of, int32 Most)
 		{

@@ -30,7 +30,7 @@ void FTricks::Read()
 {
 	bRead = true;
 	Numbers.Reset();
-	for (const FDataRow& R : FGameData::Get().Table("weapon_evolution_stats").Rows) Numbers.Add({ R.Name("Weapon"), R.Name("Stat") }, R.Num("Value"));
+	for (const FDataRow& R : FGameData::Get().TripTable("weapon_evolution_stats").Rows) Numbers.Add({ R.Name("Weapon"), R.Name("Stat") }, R.Num("Value"));
 }
 
 float FTricks::Table(FName OfWeapon, FName Stat, float Otherwise)

@@ -95,6 +95,9 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 `harness/build/play tripkeys .` presses the keys in Road Trip through the game's own controller: on the road, in the pause and at the cards. It shows whether held keys drive on after a page and whether Esc, looking behind and the cards work.
 
+`build/play tidetape <repo> tape.txt [island] [level] [seed] [speed] [first wave] [last wave]` lets a bot play Tower Defense and writes down every sound, loop and part of the music. `python3 harness/sound_mix.py tape.txt out.wav` mixes them from the files in art/sound, and says how loud the whole is, how often each sound comes and how far it stands above the rest.
+**What it sounds like, without speakers.** `harness/build/play tripsound .` asks for every sound of Road Trip once and says which ones nobody hears, whether a boss or one of his moves comes without a warning, and whether the crowd buries a hit on the car. `harness/build/play triptape . tape.txt [route] [seconds] [from] [bot] [seed]` lets a bot drive and writes down every sound, loop and layer of music, as far away as it is for the camera. `HARNESS_TAPE=tape.txt` does the same for a round of the main game. `python3 harness/sound_mix.py tape.txt out.wav` mixes the tape from the files in art/sound and says how loud it is, how often each sound comes and how far it stands above the rest. On 2 January a round came to -19 LUFS and a trip to between -20 and -18, before the game's own volume.
+
 `python3 harness/trip_screens.py <folder>` makes pictures of every screen of Road Trip: driving, cards, pause, garage, challenges and end. The game's own code paints them and [SlateTape.cpp](../harness/engine/SlateTape.cpp) writes down every plate, picture and word, so they look like the game without Unreal. The pictures called `round-...` show the same moments of a normal round, to hold the two against each other. The world behind the signs is a still picture. It needs `pip install fonttools` and Playwright.
 
 **The same mode in a browser.** Everything that happens is the game's own code. The page only draws it, plays its sounds and reads the keys, fingers and gamepad. `harness/web/out` holds what gets built and stays out of Git, except for the scenery.
@@ -105,6 +108,16 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 4. `python3 harness/web/pack.py <folder with three and esbuild>` puts it all into `harness/web/out/road-trip.html`, which opens with a double click. With `--site <folder>` it writes separate files for a web server.
 
 With a keyboard the page shows the game's own screens: they paint as on the PC, and `screen.js` draws that again. Phones keep simple ones with big buttons, and so does `?simple`. Add `?auto` to the address and a test driver plays. `?seed=5` picks the trip, `?touch` shows the phone's buttons, and M opens the page's own things to try. `harness/web/shoot.js` takes pictures and films.
+
+## The modes and the main game together
+
+**`harness/build/play modes . <maps>`** plays Tower Defense in its own level and a trip, and then the same round and the same race before and after each of them. The state has to match to the last bit, so a mode can't leave anything behind that changes how the main game plays. One of `tide`, `trip`, `files`, `round` and `race` (needs `PipeDream`) at the end plays only that.
+
+`files` saves into a folder of its own and then plays both modes: the player's points and a round left in the middle have to stay as they are, and what the modes write has to open again at the next start.
+
+`statics` lists every variable of the whole program that a mode leaves changed, for everything that changes only looks or sound. It's a list to read and never fails.
+
+**`python3 harness/same_as.py <other checkout> <scenario files>`** plays the same rounds with two builds and names the first step that differs, and what. Use it for a branch that must leave rounds and races alone.
 
 ## A scenario
 

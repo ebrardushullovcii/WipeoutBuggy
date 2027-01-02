@@ -8,7 +8,9 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 #include "SmallSurprises.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 namespace TripWork
 {
@@ -99,7 +101,7 @@ float FTripFoes::Spare(const ARoadTrip& Trip, float Damage)
 {
 	const double Clock = Trip.Surfers->Clock();
 	// The king's fight is three times as long as the others.
-	const float Full = (KingsCourt() ? .2f : .3f) * FMath::Pow(1.15f, Late(Trip));
+	const float Full = (KingsCourt() ? .2f : .3f) * TripLaps::HitScale(Late(Trip));
 	Leeway = FMath::Min(Full, Leeway + float(Clock - LeewayAt) * Full / 14.f);
 	LeewayAt = Clock;
 	Damage = FMath::Min(Damage, FMath::Max(Leeway, .02f) * Trip.MaxHealth);
@@ -188,6 +190,11 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 			}
 			continue;
 		}
+		if (D.bFollows && D.Share(Clock) < .42f)
+		{
+			// It aims at where the car will be, so going straight on gets you caught and a turn or the brake doesn't.
+			D.At += (Soon(Trip, float(D.Lands - D.Born) * .58f) - D.At).GetClampedToMaxSize(6500.f * Dt);
+		}
 		if (D.Turns != 0.f)
 		{
 			if (Clock < D.Lands) continue;
@@ -201,6 +208,7 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 			if (D.Damage > 0.f)
 			{
 				if (IsDown(*Trip.Buggy) && D.Covers(Here, 60.f)) Hit(Trip, D.Damage, D.By, D.At, D.Kick);
+				TripSound::Lands(Trip, D);
 				const auto Bang = [&](const FVector2f& P, float Big) { Trip.Effects->Splash(FVector(P.X, P.Y, Trip.FloorAt(P)), Big, EFxLook::Heat); };
 				if (D.Kind == FTripDanger::EKind::Circle) Bang(D.At, .8f + D.Radius * .001f);
 				else if (D.Kind == FTripDanger::EKind::Lane) for (float Far = 400.f; Far < D.Length; Far += 900.f) Bang(D.At + D.Way * Far, .8f);
@@ -383,6 +391,7 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 	if (Aboard) Trip.Buggy->Bump(FMath::Pow(.93f, Aboard * Dt * 10.f * .35f), 9.f);
 	Working.Reset();
 	for (const FSurfer& S : C.Surfers) if (!S.bDead) ++Working.FindOrAdd(S.Info->Name);
+	Folk.Step(Trip, *this, Dt);
 	Endless(Trip, Dt);
 	Jumping = JumpingNow; Around = AroundNow; JumpingNow = AroundNow = 0;
 	if (Around >= 16 && Trip.Buggy->GetState().Velocity.Size2D() < 600. && Trip.News.RoundSeconds - ToldAround > 25.f)
@@ -494,7 +503,8 @@ void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
 		if (!Times) return false;
 		float& In = CurseIn.FindOrAdd(What);
 		if ((In -= Dt) > 0.f) return false;
-		In = Every / (Times * (1.f + .08f * Late(Trip))) * Trip.Dice.FRandRange(.8f, 1.2f);
+		const float Pace = TripLaps::bEnabled ? FMath::Min(float(Times), 1.f + .25f * float(FMath::Max(TripLaps::LapNow() - 1, 0))) * (1.f + .025f * Late(Trip)) : float(Times) * (1.f + .08f * Late(Trip));
+		In = Every / Pace * Trip.Dice.FRandRange(.8f, 1.2f);
 		return true;
 	};
 	const float A = Trip.Dice.FRand() * UE_TWO_PI, Warn = FMath::Max(1.f - .03f * Late(Trip), .7f) * TripSettings::Warning;
@@ -522,7 +532,7 @@ void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
 void FTripFoes::Sent(ARoadTrip& Trip, FSurfer& S)
 {
 	if (!TripSettings::bJobs || S.Info->bBoss) return;
-	static const TMap<FName, ETripJob> Jobs = { { "TireRoller", ETripJob::Roll }, { "TowerBreaker", ETripJob::Bull }, { "MelonDad", ETripJob::Throw }, { "KiteSurfer", ETripJob::Kite }, { "Hitchhiker", ETripJob::Hitch }, { "Beachcomber", ETripJob::Steal }, { "WorriedMum", ETripJob::Dress }, { "Sneak", ETripJob::Hide } };
+	static const TMap<FName, ETripJob> Jobs = { { "TireRoller", ETripJob::Roll }, { "TowerBreaker", ETripJob::Bull }, { "MelonDad", ETripJob::Throw }, { "KiteSurfer", ETripJob::Kite }, { "Hitchhiker", ETripJob::Hitch }, { "Beachcomber", ETripJob::Steal }, { "WorriedMum", ETripJob::Dress }, { "Sneak", ETripJob::Hide }, { "Builder", ETripJob::Build }, { "BalloonSeller", ETripJob::Float }, { "Lullaby", ETripJob::Sing }, { "Twins", ETripJob::Pair } };
 	const ETripJob* Job = Jobs.Find(S.Info->Name);
 	if (!Job) { S.Lift = 0.f; return; }
 	FTripMind& M = Give(S, *Job);
@@ -537,16 +547,21 @@ void FTripFoes::Sent(ARoadTrip& Trip, FSurfer& S)
 	case ETripJob::Steal: Tell(Trip, S.Info->Name, TEXT("Beachcomber!   /   Catch him before he's off with your stars")); break;
 	case ETripJob::Dress: Tell(Trip, S.Info->Name, TEXT("Worried moms hand out helmets   /   Get them first")); break;
 	case ETripJob::Hide: Tell(Trip, S.Info->Name, TEXT("Careful with cardboard boxes")); break;
+	case ETripJob::Build: M.Next = 0.f; Tell(Trip, S.Info->Name, TEXT("Sandcastles hide the crowd   /   Boost through them")); break;
+	case ETripJob::Float: M.Next = 1.5f; Tell(Trip, S.Info->Name, TEXT("He sends people by balloon   /   Shoot him down and they all drop")); break;
+	case ETripJob::Sing: M.Next = 0.f; Tell(Trip, S.Info->Name, TEXT("His song makes the car sleepy   /   Ram him")); break;
+	case ETripJob::Pair: Tell(Trip, S.Info->Name, TEXT("Twins wake each other up   /   Get both quickly")); break;
 	default: break;
 	}
 }
 
-float FTripFoes::LateHits(const ARoadTrip& Trip) const { return FMath::Pow(1.15f, Late(Trip)) * (1.f + TripSettings::Bite * FMath::Max(Trip.Heat() - 4.f, 0.f)); }
+float FTripFoes::LateHits(const ARoadTrip& Trip) const { return TripLaps::HitScale(Late(Trip)) * (1.f + TripSettings::Bite * FMath::Max(Trip.Heat() - 4.f, 0.f)); }
 
 void FTripFoes::Gone(ARoadTrip& Trip, const FTripMind& M, const FSurfer* S)
 {
 	if (!S) return;
 	const FVector At(S->Pos.X, S->Pos.Y, Trip.FloorAt(S->Flat()));
+	Folk.Gone(Trip, *this, M, *S);
 	if (M.Job == ETripJob::Steal && M.Carried > 0.f)
 	{
 		// More than he took, so chasing him pays.
@@ -828,7 +843,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 		Walk(Trip, S, M.Way, 1700.f * Slow, Dt);
 		if (Touches(Trip, S, .3f)) Hit(Trip, 6.f, "Sneak", S.Flat(), 0.f, &S);
 		return true;
-	default: return false;
+	default: return Folk.Move(Trip, *this, S, M, Dt);
 	}
 }
 

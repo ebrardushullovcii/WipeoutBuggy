@@ -36,6 +36,15 @@ public:
 	/** The middle of a spot on the screen, for tests. */
 	bool Middle(ETunePart Part, int32 Index, FVector2D& Screen) const;
 
+	/** For fingers, see TuneFinger.cpp: all pages as tiles, or the lines of one. How far it is rolled down, and how fast it still rolls. */
+	static inline bool bHome = true;
+	static inline float HomeRoll = 0.f;
+	mutable float Roll = 0.f, RollMost = 0.f;
+	float Flow = 0.f, FlowNext = 0.f;
+	FVector2f Local(const FVector2D& Screen) const;
+	/** A place as a share of the picture, in pixels of the screen. */
+	FVector2D Pixels(const FVector2D& Share) const;
+
 	void ScrollBy(float Lines) { Top += Lines; }
 	void ScrollTo(float Share) { Top = Share * Most; }
 	/** Only if a group has more pages than there is room for. Says whether it could. */
@@ -54,7 +63,7 @@ public:
 
 private:
 	friend class AMenuTest;
-	FVector2f Local(const FVector2D& Screen) const;
+	int32 PaintFinger(const FGeometry& Geo, FSlateWindowElementList& Out, int32 Layer) const;
 	void Paint(Sign::FPainter& P, float High) const;
 	/** Places the search field, the groups and the pages of the chosen one, and returns where the lines may start. Never more than a third of the panel. */
 	float LayGroups(const TArray<int32>& Shown, float High, TArray<FTuneSpot>& Parts) const;

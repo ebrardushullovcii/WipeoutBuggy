@@ -57,6 +57,7 @@ namespace TripSigns
 		case ETripCard::Gold: return Hex(0xD89A12);
 		case ETripCard::Souvenir: case ETripCard::Merge: return Hex(0x7A3FC0);
 		case ETripCard::TuneUp: case ETripCard::Keep: return NavyLight;
+		case ETripCard::Lap: return Hex(0xC88A14);
 		}
 		return Navy;
 	}
@@ -67,6 +68,14 @@ namespace TripSigns
 		if (const FString Icon = FLootScreen::Icon(Name); !Name.IsNone() && HasPicture(Icon)) { P.Image(Icon, Mid - FVector2f(Size, Size) * .5f, { Size, Size }); return; }
 		P.Circle(Mid, Size * .46f, KindColor(Kind), Size * .035f, Ink);
 		P.Star(Mid, Size * .28f, Kind == ETripCard::Keep ? Cream : Mustard);
+	}
+
+	/** Gas money: a coin with a can of gas on it. */
+	inline void Gas(const FPainter& P, FVector2f Mid, float R)
+	{
+		P.Circle(Mid, R, Hex(0xC9820C), R * .13f, Ink);
+		P.Circle(Mid, R * .8f, Mustard);
+		P.Standing(TEXT("jerry-can"), Mid - FVector2f(R, R) * .62f, { R * 1.24f, R * 1.24f });
 	}
 
 	/** Small round lights: this many of so many. */

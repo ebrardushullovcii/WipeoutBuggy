@@ -47,7 +47,7 @@ static FTripMore Person("person", [](FTripCheck& Say)
 		FTripPerson Driver;
 		Driver.Reset("fan", 17);
 		// Drive a moment so camera settles behind the car.
-		for (int32 i = 0; i < 90; ++i) { T->HealCar(T->CarMax()); Driver.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); }
+		for (int32 i = 0; i < 90; ++i) { T->HealCar(T->CarMax()); while (T->IsPicking()) T->Choose(0); Driver.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); }
 		const FVector At = T->Car()->GetActorLocation();
 		const FVector Fwd = T->Car()->GetActorForwardVector();
 		// A shockwave starting 18 m behind the car sits behind the camera (To.X < 0) so it is NOT in the picture,
@@ -64,7 +64,7 @@ static FTripMore Person("person", [](FTripCheck& Say)
 		BackWave.Damage = 5.f;
 		T->Enemies().Dangers.Add(BackWave);
 		const int32 BeforeOff = Driver.Stats.OffscreenDangers;
-		for (int32 i = 0; i < 6; ++i) { T->HealCar(T->CarMax()); Driver.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); }
+		for (int32 i = 0; i < 6; ++i) { T->HealCar(T->CarMax()); while (T->IsPicking()) T->Choose(0); Driver.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); }
 		Say(Driver.Stats.OffscreenDangers > BeforeOff, "danger behind the camera is counted as off-screen and not magically seen");
 	}
 
@@ -76,7 +76,7 @@ static FTripMore Person("person", [](FTripCheck& Say)
 		FTripPerson Driver;
 		Driver.Reset("evening", 23);
 		T->Meta.Special.Charge = 1.f;
-		for (int32 i = 0; i < 180; ++i) { T->HealCar(T->CarMax()); Driver.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); }
+		for (int32 i = 0; i < 180; ++i) { T->HealCar(T->CarMax()); while (T->IsPicking()) T->Choose(0); Driver.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); }
 		Say(Driver.Stats.SpecialsUsed == 0 && Driver.Stats.SpecialReadySeconds > 2.f, "first-evening driver forgets a ready special for seconds");
 	}
 
@@ -104,7 +104,7 @@ static FTripMore Person("person", [](FTripCheck& Say)
 			T->Meta.Decide = nullptr;
 			FTripPerson Driver;
 			Driver.Reset("regular", Seed);
-			for (int32 i = 0; i < 60 * 15; ++i) { T->HealCar(T->CarMax()); Driver.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); }
+			for (int32 i = 0; i < 60 * 15; ++i) { T->HealCar(T->CarMax()); while (T->IsPicking()) T->Choose(0); Driver.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); }
 			return T->Car()->GetActorLocation();
 		};
 		const FVector A = RunPos(41);

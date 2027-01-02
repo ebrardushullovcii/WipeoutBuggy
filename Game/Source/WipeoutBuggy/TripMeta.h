@@ -11,7 +11,7 @@ class ARoadTrip;
 struct FBuggyLanding;
 
 /** What the cards on the screen are about. */
-enum class ETripPick : uint8 { None, Level, Chest, Rule, Merge };
+enum class ETripPick : uint8 { None, Level, Chest, Rule, Merge, Lap };
 
 /**
  * How the player gets stronger in a trip: the cards, stunts, souvenirs and rules, what the car and the driver add, and what a trip counts for its challenges.
@@ -31,6 +31,8 @@ struct FTripMeta
 	/** What was picked for this trip, for ARoadTrip::BeginPlay. */
 	static FName Car();
 	static FName Driver();
+	/** The car on the road, also after a break or on a dare. */
+	static FName OnRoad(const ARoadTrip& Trip);
 
 	// ---- the cards. Draw these, and nothing else
 	const TArray<FTripCard>& Cards(const ARoadTrip& Trip) const { return Deck; }
@@ -125,6 +127,8 @@ private:
 	friend struct FTripDeals;
 	friend struct FTripCurios;
 	friend struct FTripCurios2;
+	friend struct FTripScrapbook;
+	friend struct FTripRecipes;
 	void AddUp(ARoadTrip& Trip);
 	void TuneCar(ARoadTrip& Trip);
 	void DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese);

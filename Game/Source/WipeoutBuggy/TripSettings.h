@@ -53,6 +53,9 @@ namespace TripSettings
 	inline float BossTires = 0.f;
 	/** How long a boss is open after a big move, the share of his health a hit with the car takes then, how long his fight should last (0 leaves his health alone), and how wide the king's arena is in metres (0 is none). */
 	inline float BossOpen = 4.f, BossRam = .08f, BossLength = 75.f, KingCourt = 46.f;
+	/** Bosses change the fight once at half health, how long their extra warnings last, and how hard they hit. */
+	inline bool bBossSecondHalf = true;
+	inline float SecondHalfWarn = 1.f, SecondHalfPower = 1.f;
 	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */
 	inline float Overtime = 1.f;
 	inline bool bThemes = true, bJobs = true, bElites = true;
@@ -103,9 +106,14 @@ namespace TripSettings
 	inline float SunPower = 1.f, Haze = 1.f, GroundDetail = 1.f;
 	/** How clearly the dirt roads show, 0 to 1. */
 	inline float Roads = 1.f;
+	/** How bright the little lamps along the paths of the amusement park are. */
+	inline float Lamps = 1.f;
 	/** Every land shows its map's big moments: seconds between two of them, and how hard they hit the crowd and the car. 0 seconds is never. */
 	inline float ShowEvery = 55.f, ShowCrowd = 1.f, ShowCar = 1.f;
 	inline bool bSolid = true, bSights = true;
+	/** What the things along the road do when the car comes: whether, how high trampolines throw it, and how hard they hit the crowd. */
+	inline bool bToys = true;
+	inline float ToyPower = 1.f, ToyCrowd = 1.f;
 	/** Every land plays its own map's music and background. */
 	inline bool bLandMusic = true;
 }

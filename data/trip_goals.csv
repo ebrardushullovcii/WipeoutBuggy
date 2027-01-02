@@ -180,6 +180,34 @@ CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,
 OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
 FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
 OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
+OpenWaspNest,Do not poke,Kills,Total,450000,Card,WaspNest,None,False,False,"Beat 450,000 surfers"
+OpenPaperCrown,Back seat royalty,Bosses,Total,50,Card,PaperCrown,None,False,False,Beat 50 bosses
+OpenGooseInTheBack,Bite back,Beat@CarHunter,Total,5000,Card,GooseInTheBack,None,False,False,"Beat 5,000 car hunters"
+OpenFireworkCrate,Keep away from fire,Evolutions,Total,40,Card,FireworkCrate,None,False,False,Evolve 40 weapons
+OpenSundaeDash,With a cherry on top,Chests,Total,350,Card,SundaeDash,None,False,False,Open 350 chests
+OpenPawnShark,Small print,Money,Total,9000,Card,PawnShark,None,False,False,"Collect 9,000 gas money"
+OpenGlassDuck,Handle with care,Wins,Total,4,Card,GlassDuck,None,False,False,Win 4 trips
+OpenDiscountGas,It was cheaper,BoostRammed,Total,20000,Card,DiscountGas,None,False,False,"Ram 20,000 surfers while boosting"
+OpenMegaphone,Did you hear me?,Rammed,Total,16000,Card,Megaphone,None,False,False,"Ram 16,000 surfers"
+OpenBlackCat,Nine lives,LowSeconds,Total,240,Card,BlackCat,None,False,False,Drive for 4 minutes in total with less than a quarter of your health
+OpenTinCans,Honeymoon,DriftSeconds,Total,1500,Card,TinCans,None,False,False,Drift for 25 minutes
+OpenJackInTheBox,Surprise inside,Chests,Total,150,Card,JackInTheBox,None,False,False,Open 150 chests
+OpenLawnSprinkler,Keep off the grass,Kills@Coast,Total,120000,Card,LawnSprinkler,None,False,False,"Beat 120,000 surfers on the coast"
+OpenTrafficCone,Men at work,Jobs,Total,10,Card,TrafficCone,None,False,False,Finish 10 jobs
+OpenHulaHoop,Loop the hoop,AirSeconds,Total,700,Card,HulaHoop,None,False,False,Spend 700 seconds in the air
+OpenTuba,Marching band,Trips,Total,10,Card,Tuba,None,False,False,Go on 10 trips
+OpenFortuneCookie,You will go far,Level,Trip,38,Card,FortuneCookie,None,False,False,Reach level 38 in one trip
+OpenYoYo,Ups and downs,Flips,Total,600,Card,YoYo,None,False,False,Land 600 flips
+OpenWateringCan,Green thumb,Kills@Corn,Total,30000,Card,WateringCan,None,False,False,"Beat 30,000 surfers in the corn"
+OpenDominoes,One thing leads to another,Rammed,Total,4500,Card,Dominoes,None,False,False,"Ram 4,500 surfers"
+OpenOneWayStreet,Do not turn around,Metres,Total,120000,Card,OneWayStreet,None,False,False,Drive 120 km
+OpenHolidayTraffic,Everybody is here,Kills,Total,1000000,Card,HolidayTraffic,None,False,False,Beat a million surfers
+OpenNoParking,Keep it moving,TopSpeedSeconds,Total,7500,Card,NoParking,None,False,False,Drive at top speed for 125 minutes in total
+OpenTrafficCircle,Third exit,Doughnuts,Total,15,Card,TrafficCircle,None,False,False,Do 15 doughnuts
+OpenPothole,Thanks for the report,Sights,Total,30,Card,Pothole,None,False,False,Visit 30 sights
+OpenTrafficLight,Waiting for green,Bosses,Total,90,Card,TrafficLight,None,False,False,Beat 90 bosses
+OpenEmergencyLane,Tape and hope,LowSeconds,Total,120,Card,EmergencyLane,None,False,False,Drive for 2 minutes in total with less than a quarter of your health
+OpenCrosswind,Mind your umbrella,Kills@Ski,Total,60000,Card,Crosswind,None,False,False,"Beat 60,000 surfers in the snow"
 SecretCoast,Buoy ringer,SecretCoast,Total,1,Card,BuoyBell,None,True,False,Solve the secret of Sunburn Beach
 SecretMoon,Goose herder,SecretMoon,Total,1,Card,MoonCheese,None,True,False,Solve the secret of Cheddar Moon
 SecretRedwater,Dry sailor,SecretRedwater,Total,1,Card,CanyonCompass,None,True,False,Solve the secret of Redwater Canyon
@@ -191,7 +219,7 @@ SecretSki,Clean gates,SecretSki,Total,1,Card,BlackDiamond,None,True,False,Solve 
 SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve secrets in 2 different lands
 SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
 SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
-SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
+SecretsAll,Knows every trick,Secrets,Total,9,Look,GrandExplorer,None,False,False,Solve the secret of every land
 CurioPicnicBox,Scenic lunch,Sights,Total,10,Card,PicnicBox,None,False,False,Stop at 10 roadside sights
 CurioDashCam,Caught on tape,Shaves,Total,40000,Card,DashCam,None,False,False,"Race closely past 40,000 surfers"
 CurioBowlingBall,Spare lane,Rammed,Total,12000,Card,BowlingBall,None,False,False,"Ram 12,000 surfers"
@@ -212,3 +240,112 @@ CurioCrystalBall,Roadside fortune,Zones,Trip,6,Card,CrystalBall,None,False,False
 CurioPinata,Party smash,Bosses,Total,16,Card,Pinata,None,False,False,Beat 16 bosses
 CurioMagnetBell,Dinner bell,Stars,Total,200000,Card,MagnetBell,None,False,False,"Pick up 200,000 stars"
 CurioNitroSticker,Painted faster,TopSpeedSeconds,Total,6000,Card,NitroSticker,None,False,False,Drive at top speed for 100 minutes in total
+LapFirst,Still going,LapDone,Total,1,Feature,LapTurbo,None,False,False,Finish endless lap 1
+LapTwo,Two of them,BestLap,Trip,2,Feature,LapChoice4,LapFirst,False,False,Reach endless lap 2 in one trip
+LapThree,Three deep,BestLap,Trip,3,Feature,LapSpare,LapTwo,False,False,Reach endless lap 3 in one trip
+LapFour,Wind in your hair,BestLap,Trip,4,Feature,LapBounty,LapThree,False,False,Reach endless lap 4 in one trip
+LapFive,Halfway to nowhere,BestLap,Trip,5,Feature,LapHeadStart,LapFour,False,False,Reach endless lap 5 in one trip
+LapSix,Six pack,BestLap,Trip,6,Feature,LapVeto,LapFive,False,False,Reach endless lap 6 in one trip
+LapEight,Eight is plenty,BestLap,Trip,8,Money,2000,LapSix,False,False,Reach endless lap 8 in one trip
+LapPairs2,Pair of trouble,LapBosses,Total,4,Feature,LapTwinBounty,LapFirst,False,False,Beat 4 bosses in endless laps
+LapPairs10,Full dance card,LapBosses,Total,20,Money,1200,LapPairs2,False,False,Beat 20 bosses in endless laps
+LapPrizes5,Window shopping,LapPrizes,Total,5,Money,500,LapFirst,False,False,Take 5 endless lap prizes
+LapPrizes20,Collector of big toys,LapPrizes,Total,20,Money,1500,LapPrizes5,False,False,Take 20 endless lap prizes
+LapShelf3,Small shelf,LapTrophies,Total,3,Feature,LapSouvenir,LapFirst,False,False,Win 3 different endless lap trophies
+LapShelf6,Crowded shelf,LapTrophies,Total,6,Money,2500,LapShelf3,False,False,Win 6 different endless lap trophies
+LapTour3,Scenic overtime,LapRoutes,Total,3,Money,1000,LapFirst,False,False,Finish an endless lap on 3 different routes
+FirstDeal,Shaking hands,Deals,Total,1,Money,100,None,False,False,Take a deal at the roadside
+RegularCustomer,Regular customer,Deals,Total,3,Feature,DealDiscount,FirstDeal,False,False,Take 3 deals at the roadside
+FinePrint,Read the fine print,DealCurses,Trip,2,Feature,DealInsurance,None,False,False,Take 2 shady upgrades in one trip
+BountyHunter,Easy money,DealBetsWon,Total,3,Feature,DealGrace,None,False,False,Win 3 elite bets at the roadside
+EarlyBird,No waiting around,DealBossesWon,Total,3,Feature,DealBossLoot,None,False,False,Wake 3 bosses early and beat them
+CrowdSurfing,Bring them all,DealRushesWon,Total,3,Feature,DealPayout,None,False,False,Survive 3 double trouble deals
+LightWeight,Weight reduction,DealSwaps,Total,4,Feature,DealShopper,None,False,False,Visit the chop shop 4 times
+BloodMoney,Plenty to spare,DealBlood,Total,5,Money,300,None,False,False,Pay with parts of the car for 5 golden chests
+DealMaker,Art of the deal,Deals,Trip,4,Money,500,FirstDeal,False,False,Take 4 deals in one trip
+HighRoller,Never say no,Deals,Total,25,Money,1200,RegularCustomer,False,False,Take 25 deals at the roadside
+DayFirst,Early riser,Days,Total,1,Money,200,None,False,False,Win a medal on a trip of the day
+DayThree,Three square meals,Days,Total,3,Feature,Breakfast,DayFirst,False,False,Win medals on 3 different trips of the day
+DaySeven,Good attendance,Days,Total,7,Money,800,DayThree,False,False,Win medals on 7 different trips of the day
+DayTwenty,Part of the furniture,Days,Total,20,Money,2500,DaySeven,False,False,Win medals on 20 different trips of the day
+DayMedals5,Shiny things,DayMedals,Total,5,Feature,Surprise,None,False,False,Win 5 medals on trips of the day or of the week
+DayMedals20,Heavy around the neck,DayMedals,Total,20,Feature,PostCard,DayMedals5,False,False,Win 20 medals on trips of the day or surprise trips
+DayGold3,Gold digger,DayGold,Total,3,Money,600,None,False,False,Win 3 gold medals
+DayGold12,Mint condition,DayGold,Total,12,Money,2000,DayGold3,False,False,Win 12 gold medals
+WeekFirst,The long one,Weeks,Total,1,Money,500,None,False,False,Win a medal on the trip of the week
+WeekFour,Every single week,Weeks,Total,4,Money,2000,WeekFirst,False,False,Win medals on 4 different trips of the week
+MixTen,Anything goes,Mixes,Total,10,Money,700,DayMedals5,False,False,Win medals on 10 different surprise trips
+DetourOne,Follow the cones,Detours,Total,1,Money,300,None,False,False,Win a detour. They open when you win a route on hard
+DetourFive,Knows a shortcut,Detours,Total,5,Feature,Veteran,DetourOne,False,False,Win 5 steps of detours
+DetourFifteen,Following the signs,Detours,Total,15,Feature,TailWind,DetourFive,False,False,Win 15 steps of detours
+DetourThirty,No map needed,Detours,Total,30,Feature,GoldenStart,DetourFifteen,False,False,Win 30 steps of detours
+DetourSixty,Been everywhere twice,Detours,Total,60,Feature,OldHand,DetourThirty,False,False,Win 60 steps of detours
+DetourNinety,The very long way home,Detours,Total,90,Money,9000,DetourSixty,False,False,Win all ten steps on nine routes
+DetourTop,End of the detour,DetourTop,Trip,10,Money,2500,DetourFive,False,False,Win step 10 on any route
+PackTheCar,Out of office,Bosses,Total,6,Feature,Vacations,None,False,False,Beat 6 bosses
+StopFirst,Are we there yet,Stops,Total,1,Money,200,PackTheCar,False,False,Finish the first stop of a vacation
+StopThirty,Seen it all from the car,Stops,Total,30,Money,1200,StopFirst,False,False,Finish 30 stops
+StopHundred,Professional tourist,Stops,Total,100,Money,4000,StopThirty,False,False,Finish 100 stops
+StampOne,Stamped,Stamps,Total,1,Feature,Allowance,PackTheCar,False,False,Finish a vacation
+StampFour,Frequent driver,Stamps,Total,4,Feature,KeepOne,StampOne,False,False,Collect 4 stamps
+StampEight,Passport control knows you,Stamps,Total,8,Feature,SideTrip,StampFour,False,False,Collect 8 stamps
+StampSixteen,Half the passport,Stamps,Total,16,Feature,LatePass,StampEight,False,False,Collect 16 stamps
+StampTwentyFour,No pages left,Stamps,Total,24,Feature,KeepTwo,StampSixteen,False,False,Collect 24 stamps
+StampAll,Never went to work again,Stamps,Total,32,Money,12000,StampTwentyFour,False,False,Collect all 32 stamps
+StampHard,Vacation from hell,StampTop,Trip,4,Money,2500,StampFour,False,False,Get the wipeout stamp of any vacation
+CleanVacation,Perfect weather,CleanVacations,Total,1,Money,800,StampOne,False,False,Finish a vacation without losing a spare day
+Hoarder,Trunk full of junk,Keepsakes,Trip,9,Money,900,StampOne,False,False,Come home with 9 keepsakes
+SecretPark,Human pinball,SecretPark,Total,1,Card,GoldenTicket,None,True,False,Solve the secret of Lunatic Park
+LocalPark,Season ticket,Kills@Park,Total,200000,Local,Park,None,False,False,"Beat 200,000 surfers at Lunatic Park"
+CastleCheckOut,Checked out,CastlesKnocked,Total,5,Feature,RoomService,None,False,False,Boost through 5 sandcastles
+CastleSeason,End of the season,CastlesKnocked,Total,30,Money,1200,CastleCheckOut,False,False,Boost through 30 sandcastles
+SongBreaker,Not tired at all,SongsStopped,Total,5,Feature,EarPlugs,None,False,False,Ram 5 singers in the middle of their song
+PartyOver,The party is over,SellersDown,Total,10,Feature,HotAir,None,False,False,Beat 10 balloon sellers
+FamilyReunion,Family reunion,TwinPairs,Total,10,Feature,FamilyDiscount,None,False,False,Beat both twins 10 times
+LineDancer,Cut the line,HooksTorn,Total,3,Feature,LineDancer,None,False,False,Tear off the kite captain's hook 3 times
+SeenThrough,Saw that coming,BossTricks,Total,8,Feature,SlowClap,None,False,False,Beat 8 tricks of bosses in their second half
+SeenItAll,Seen it all,BossTricks,Total,40,Money,2500,SeenThrough,False,False,Beat 40 tricks of bosses in their second half
+Plates3,Screwed on,Plates,Total,3,Money,300,None,False,False,Collect 3 license plates
+Plates10,A wall full of tin,Plates,Total,10,Money,1000,Plates3,False,False,Collect 10 license plates
+Plates20,Known to the police,Plates,Total,20,Money,2000,Plates10,False,False,Collect 20 license plates
+Plates30,Every plate in the county,Plates,Total,30,Money,3500,Plates20,False,False,Collect 30 license plates
+Plates45,Plate collector,Plates,Total,45,Money,7000,Plates30,False,False,Collect all 45 license plates
+Letters3,You have mail,Letters,Total,3,Money,200,None,False,False,Answer 3 letters from drivers
+Letters12,Pen pal,Letters,Total,12,Money,700,Letters3,False,False,Answer 12 letters from drivers
+Letters30,The mailman knows you,Letters,Total,30,Money,1800,Letters12,False,False,Answer 30 letters from drivers
+Letters60,Everybody writes to you,Letters,Total,60,Money,5000,Letters30,False,False,Answer all 60 letters from drivers
+Recipes1,Something is cooking,Recipes,Total,1,Money,150,None,False,False,Find a recipe. Two things on the car do something new together
+Recipes6,Sous chef,Recipes,Total,6,Money,600,Recipes1,False,False,Find 6 recipes
+Recipes15,Chef,Recipes,Total,15,Money,1500,Recipes6,False,False,Find 15 recipes
+Recipes25,Three stars,Recipes,Total,25,Money,3000,Recipes15,False,False,Find 25 recipes
+Recipes36,The whole cookbook,Recipes,Total,36,Money,6000,Recipes25,False,False,Find all 36 recipes
+SidewaysIsComfy,Sideways is comfy,DriftSeconds,Total,150,Card,CouchSurfing,None,False,False,Drift for 2 and a half minutes in total
+SheSawThat,She saw that,Rammed,Total,1200,Card,AngryGoose,None,False,False,"Ram 1,200 surfers"
+NobodyClaimedIt,Nobody claimed it,Chests,Total,25,Card,LostProperty,None,False,False,Open 25 chests
+FreshFromTheField,Fresh from the field,Kills@Corn,Total,30000,Card,PassTheCorn,None,False,False,"Beat 30,000 surfers in the corn"
+NumberNine,You are number nine in line,Doughnuts,Total,12,Card,HoldTheLine,None,False,False,Drive 12 doughnuts
+BehindTheEars,Full of hot water,Kills@Dam,Total,35000,Card,BathTime,None,False,False,"Beat 35,000 surfers at the dam"
+MissedItAgain,Missed it again,Metres,Total,120000,Card,BusLine,None,False,False,Drive 120 km
+WhoDugThat,Who dug that?,Kills@Moon,Total,40000,Card,CraterMice,None,False,False,"Beat 40,000 surfers on the moon"
+SmallPrint,Read the small print,Money,Total,9000,Card,LoanShark,None,False,False,"Earn 9,000 gas money"
+MindThePiano,Mind the piano,Bosses,Total,14,Card,MovingDay,None,False,False,Beat 14 bosses
+GoodCouchSurfing,Five more minutes,With@CouchSurfing,Total,12000,Skill,CouchSurfing,SidewaysIsComfy,False,False,"Beat 12,000 surfers with couch surfing"
+GreatCouchSurfing,Nobody gets up,With@CouchSurfing,Total,90000,Skill3,CouchSurfing,GoodCouchSurfing,False,False,"Beat 90,000 surfers with couch surfing"
+GoodHoldTheLine,Please hold,With@HoldTheLine,Total,8000,Skill,HoldTheLine,NumberNine,False,False,"Beat 8,000 surfers with hold the line"
+GreatHoldTheLine,Your call matters,With@HoldTheLine,Total,60000,Skill3,HoldTheLine,GoodHoldTheLine,False,False,"Beat 60,000 surfers with hold the line"
+GoodLoanShark,Paid in full,With@LoanShark,Total,10000,Skill,LoanShark,SmallPrint,False,False,"Beat 10,000 surfers with the loan shark"
+GreatLoanShark,With interest,With@LoanShark,Total,80000,Skill3,LoanShark,GoodLoanShark,False,False,"Beat 80,000 surfers with the loan shark"
+GoodMovingDay,"Careful, heavy",With@MovingDay,Total,10000,Skill,MovingDay,MindThePiano,False,False,"Beat 10,000 surfers with moving day"
+GreatMovingDay,That was an heirloom,With@MovingDay,Total,80000,Skill3,MovingDay,GoodMovingDay,False,False,"Beat 80,000 surfers with moving day"
+GoodAngryGoose,Honk,With@AngryGoose,Total,20000,Skill,AngryGoose,SheSawThat,False,False,"Beat 20,000 surfers with the angry goose"
+GreatAngryGoose,Right of way,With@AngryGoose,Total,150000,Skill3,AngryGoose,GoodAngryGoose,False,False,"Beat 150,000 surfers with the angry goose"
+GoodLostProperty,Is this yours?,With@LostProperty,Total,15000,Skill,LostProperty,NobodyClaimedIt,False,False,"Beat 15,000 surfers with lost property"
+GreatLostProperty,"Too late, mine now",With@LostProperty,Total,120000,Skill3,LostProperty,GoodLostProperty,False,False,"Beat 120,000 surfers with lost property"
+GoodPassTheCorn,Who wants it?,With@PassTheCorn,Total,15000,Skill,PassTheCorn,FreshFromTheField,False,False,"Beat 15,000 surfers with pass the corn"
+GreatPassTheCorn,Corn on everybody,With@PassTheCorn,Total,120000,Skill3,PassTheCorn,GoodPassTheCorn,False,False,"Beat 120,000 surfers with pass the corn"
+GoodBathTime,Bath time is over,With@BathTime,Total,12000,Skill,BathTime,BehindTheEars,False,False,"Beat 12,000 surfers with the bathtub express"
+GreatBathTime,Ring around the tub,With@BathTime,Total,100000,Skill3,BathTime,GoodBathTime,False,False,"Beat 100,000 surfers with the bathtub express"
+GoodBusLine,Exact change only,With@BusLine,Total,15000,Skill,BusLine,MissedItAgain,False,False,"Beat 15,000 surfers with the bus line"
+GreatBusLine,End of the line,With@BusLine,Total,120000,Skill3,BusLine,GoodBusLine,False,False,"Beat 120,000 surfers with the bus line"
+GoodCraterMice,Hard hats on,With@CraterMice,Total,20000,Skill,CraterMice,WhoDugThat,False,False,"Beat 20,000 surfers with the crater mice"
+GreatCraterMice,Whack away,With@CraterMice,Total,150000,Skill3,CraterMice,GoodCraterMice,False,False,"Beat 150,000 surfers with the crater mice"

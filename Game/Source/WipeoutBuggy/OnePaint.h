@@ -24,6 +24,6 @@ struct FOnePaint
 
 private:
 	static inline int32 OnlyCar = 0;
-	// The buggy and the tank are on. The plants wait until the flowers far away stay (seen on the coast), the ground until somebody has seen it in motion.
-	static inline bool bIsOn[Count] = { true, false, true, false };
+	// The buggy and the tank are on, and on phones the spectators of a race: 3 drawing orders in place of 51. The plants wait until the flowers far away stay (seen on the coast), the ground until somebody has seen it in motion.
+	static inline bool bIsOn[Count] = { true, false, true, false, bool(PLATFORM_IOS) };
 };
