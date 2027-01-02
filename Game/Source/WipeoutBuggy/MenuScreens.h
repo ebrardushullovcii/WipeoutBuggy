@@ -29,7 +29,7 @@ struct FMenuRaceCar;
 /** The page with all upgrades, in MenuBook.cpp. */
 #define WB_UPGRADE_BOOK 1
 
-enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Defense, Races, Trophies, Passport, Today };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Together, Defense, Races, Trophies, Passport, Today };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -73,7 +73,7 @@ public:
 	/** Tower Defense in its own level: the page lies over the real island, and the world goes on. */
 	bool ShowsIsland() const;
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Races || Page == EMenu::Trophies || Page == EMenu::Passport || Page == EMenu::Today || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Together || Page == EMenu::Races || Page == EMenu::Trophies || Page == EMenu::Passport || Page == EMenu::Today || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
 	bool ShowsPicture() const { return Page == EMenu::Settings && Thumb.ShowsPicture(); }
 	/** True while the loading/settle cover or arrival transition is still up. */
@@ -135,6 +135,8 @@ public:
 	void PhoneSaves();
 	void SaveAndLeave(FName ToRace = NAME_None);
 	bool CanWait() const;
+	/** Racing with friends, in MenuTogether.cpp: opens or joins a race, and shows the lobby while there is one. */
+	void OpenTogether();
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
 	void OpenBook(int32 Part = -1);
 	/** What is earned, what isn't yet, and the leaderboards. In MenuTrophies.cpp. */
@@ -152,6 +154,7 @@ public:
 private:
 	friend class AMenuTest;
 	friend class ARaceTest;
+	friend struct FTogetherTest;
 	friend class FFingerSettingsTest;
 	friend struct FUpgradeBook;
 	friend struct FRaceClubPage;
@@ -294,6 +297,16 @@ private:
 	void Notes(Sign::FPainter& P);
 	void Meet(Sign::FPainter& P);
 	void Greeted(FName Who);
+
+	// ---- racing with friends
+	void Together(Sign::FPainter& P);
+	void Doors(Sign::FPainter& P);
+	void Lobby(Sign::FPainter& P);
+	bool TogetherKey(const FKey& K);
+	void TypeTogether(TCHAR C);
+	void JoinTogether(const FString& Code);
+	void LeaveTogether();
+	TSharedPtr<struct FTogether> Friends;
 
 	// ---- settings
 	void Settings(Sign::FPainter& P);

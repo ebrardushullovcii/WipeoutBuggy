@@ -158,7 +158,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 				float Best = 1e9f;
 				for (const FRacer& O : Race.GetRacers())
 				{
-					if (O.Id == Me.Id || O.bPlayer || O.bFinished || O.Down > 0.f || O.Fall > 0.f || O.Mercy > 0.f || O.Spot.Cut >= 0) continue;
+					if (O.Id == Me.Id || (O.IsHuman() && (O.bPlayer || !Me.bPlayer)) || O.bFinished || O.Down > 0.f || O.Fall > 0.f || O.Mercy > 0.f || O.Spot.Cut >= 0) continue;
 					const float Ds = O.Spot.S - P.S, Du = O.Spot.U - P.U;
 					if (Ds < -3.f || Ds > (bBoat ? 16.f : 9.f) || FMath::Abs(Du) > 7.f) continue;
 					// Small ones don't pick on the big ones. Who goes after the player, and when, is up to FRaceHunt.

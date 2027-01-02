@@ -6,6 +6,7 @@
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceFeel.h"
+#include "RaceNet.h"
 #include "RaceRival.h"
 #include "RaceSound.h"
 #include "RaceTrack.h"
@@ -36,14 +37,24 @@ void ARaceDirector::StepRules(float Step)
 	if (Rules.Tank > 0.f) for (FRacer& X : Racers) if (!X.bFinished && X.Down <= 0.f) X.AddBoost(Rules.Tank * Step);
 	if (NextOut < 0.f || Clock < NextOut) return;
 	NextOut += Rules.OutSeconds;
+	// Online the host says who was last, so that it's the same one for everybody.
 	FRacer* Last = nullptr;
 	int32 Left = 0;
-	for (FRacer& X : Racers) if (!X.bFinished) { ++Left; if (!Last || X.Place > Last->Place) Last = &X; }
+	for (FRacer& X : Racers) if (!X.bFinished && !X.bGone) { ++Left; if (!Last || X.Place > Last->Place) Last = &X; }
 	// Once somebody is home, the others may finish in peace.
 	if (!Last || Left < 2 || FirstFinish >= 0.f) return;
+	if (Net && !Net->IsHost()) return;
+	if (Net) Net->TellSwim(*Last);
 	TakeOut(*Last);
-	// Nobody else left on the road: that's a win, wherever the finish is.
-	if (Left == 2 && Phase == ERacePhase::Race) for (FRacer& X : Racers) if (!X.bFinished && !X.bGone) { Finish(X); break; }
+	LastOneHome();
+}
+
+/** Nobody else left on the road: that's a win, wherever the finish is. */
+void ARaceDirector::LastOneHome()
+{
+	FRacer* One = nullptr;
+	for (FRacer& X : Racers) if (!X.bFinished && !X.bGone) { if (One) return; One = &X; }
+	if (One && !One->bAway && FirstFinish < 0.f && Live()) Finish(*One);
 }
 
 void ARaceDirector::TakeOut(FRacer& X)
@@ -56,6 +67,7 @@ void ARaceDirector::TakeOut(FRacer& X)
 	{
 		Call = TEXT("SPLASH!"); CallSub = TEXT("You were last"); CallAge = 0.f;
 		EndRace();
+		if (Net) X.bFinished = true; // after the pay, so it isn't one. From here on nothing happens to this car
 		return;
 	}
 	// Like somebody who is home already: nobody meets them, hunts for them or waits for them.

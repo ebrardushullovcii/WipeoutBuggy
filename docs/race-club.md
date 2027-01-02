@@ -39,7 +39,7 @@ These are small samples, and nobody has played it on a PC yet.
 
 | File | What's in it |
 |---|---|
-| `RaceSetup` | One race as plain values: course, length, rivals, seed, rules, class, car. `ToText` and `FromText` make it one line. The race director gets its own copy and never asks the save for it, so a race with friends can start from the same line |
+| `RaceSetup` | One race as plain values: course, length, rivals, seed, rules, class, car. `ToText` and `FromText` make it one line. The race director gets its own copy and never asks the save for it, so a race with friends starts from the same line, see [online-races.md](online-races.md) |
 | `RaceClub` | Cups, duels, the race of the day, ribbons, and what a race brings. `FRaceClub::Next` goes from the menus to the race's level, `Now` is the one that runs |
 | `RaceClubDirector` | The rules during a race |
 | `RaceClubGhost` | Writes down your car ten times a second and shows the best drive. One file for each course, `ghost-<record>.json` beside the save |

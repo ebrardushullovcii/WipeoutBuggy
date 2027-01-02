@@ -16,6 +16,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
+#include "MenuTogether.h"
 #include "PadRumble.h"
 #include "Profile.h"
 #include "Misc/App.h"
@@ -45,6 +46,7 @@ void ARaceController::BeginPlay()
 	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(Panel);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Holder.ToSharedRef(), 10);
 	SetInputMode(FInputModeGameOnly());
+	if (FRaceNet::Now()) FTogether::OpensFor(this);
 	if (Fingers::Has())
 	{
 		SAssignNew(Touch, STouchControls, this);
@@ -97,7 +99,7 @@ void ARaceController::PhoneSaves()
 	FTrophies::Get().Keep(false); // the phone may end the game without another word
 	if (const ARaceDirector* Race = GetRace(); Race && !Race->FromMoment() && !Race->Course().Name.IsNone())
 	{
-		if (Race->GetPhase() != ERacePhase::Done) FRaceResume::Get().Keep(Race->Course().Name);
+		if (!FRaceNet::Now() && Race->GetPhase() != ERacePhase::Done) FRaceResume::Get().Keep(Race->Course().Name);
 		else FRaceResume::Get().Clear();
 	}
 }
@@ -147,6 +149,7 @@ void ARaceController::ReleaseControls()
 void ARaceController::PauseForWindow(const TCHAR* Why)
 {
 	ReleaseControls();
+	if (FRaceNet::Now()) return; // the others drive on, and so does the race
 	const bool bWas = bStopped;
 	Stop(true);
 	// The PC's tests of Alt+Tab look for this line.
@@ -183,11 +186,13 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	if (Race && Race->GetSound()) Race->GetSound()->Say(bOn ? "ui_pause" : "ui_resume");
 	bStopped = bOn;
 	if (!bOn) bPadGone = false;
-	Resume = !bOn && FGameSettings::Live.bCountdown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
+	const bool bOnline = FRaceNet::Now() != nullptr;
+	Resume = !bOn && !bOnline && FGameSettings::Live.bCountdown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
 	if (bOn && Panel) Panel->Paused(bAskAgain);
 	if (bOn) PadRumble::Stop(this);
-	SetPause(bOn || Resume > 0.f);
-	if (Race && Race->GetSound()) Race->GetSound()->Hold(bOn || Resume > 0.f);
+	// Online nothing stops: the menu opens, and the car rolls on.
+	if (!bOnline) SetPause(bOn || Resume > 0.f);
+	if (!bOnline && Race && Race->GetSound()) Race->GetSound()->Hold(bOn || Resume > 0.f);
 	// Keys that were down when the game paused must not stay stuck afterwards.
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
@@ -205,6 +210,7 @@ int32 ARaceController::AgainLeft() const
 
 void ARaceController::Again()
 {
+	if (FRaceNet::Now()) return;
 	PadRumble::Stop(this);
 	if (AgainLeft() < 99)
 	{
@@ -232,6 +238,29 @@ void ARaceController::ForgetResume()
 	FRaceResume::Get().Clear();
 }
 
+void ARaceController::LeaveTogether(bool bToLobby)
+{
+	FRaceNet& Net = FRaceNet::Get();
+	if (!bToLobby) { Net.Leave(); Leave(); return; }
+	// The host's game drives the Tank Chasers and ends the race for everybody, so it stays until they are home.
+	if (const ARaceDirector* Race = GetRace(); Race && Net.IsHost() && Net.AnyoneDriving(*Race)) { if (Race->GetSound()) Race->GetSound()->Say("ui_denied"); return; }
+	Net.BackToLobby();
+	Net.Busy();
+	SMenuScreens::FirstPage = EMenu::Together;
+	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
+}
+
+void ARaceController::AgainTogether()
+{
+	FRaceNet& Net = FRaceNet::Get();
+	if (!Net.IsHost()) return;
+	Net.BackToLobby();
+	FRaceSetup Race = Net.GetSetup();
+	++Race.Seed;
+	Net.ChangeSetup(Race);
+	Net.Start();
+}
+
 void ARaceController::GoClub(const FRaceStart& Race)
 {
 	PadRumble::Stop(this);
@@ -243,6 +272,7 @@ void ARaceController::GoClub(const FRaceStart& Race)
 
 void ARaceController::Leave(bool bGarage)
 {
+	FRaceNet::Get().Leave();
 	PadRumble::Stop(this);
 	ForgetResume();
 	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Races;
@@ -333,11 +363,20 @@ void ARaceController::PlayerTick(float Dt)
 	Super::PlayerTick(Dt);
 	// A player can spend the rest of the session racing without visiting a defense menu.
 	if (UProfile* Mine = UProfile::Get(this)) Mine->TryAgain(FMath::Min(FApp::GetDeltaTime(), .05));
+	if (FRaceNet::Get().IsStranded())
+	{
+		// The race with friends is over for us. The page for it says why.
+		PadRumble::Stop(this);
+		SetPause(false);
+		SMenuScreens::FirstPage = EMenu::Together;
+		UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
+	}
 	if (GetRace()) FShaderPrep::StepRace(GetWorld()); // before anybody else in this picture asks
 	if (const ARaceDirector* Race = GetRace())
 	{
 		// Practice from a report never touches what Continue leads to. Once it's started over as a real race, it counts.
-		if (bWatchesWindow && !Race->FromMoment() && !Race->Course().Name.IsNone())
+		// A race with friends goes on without you, so there is nothing to come back to.
+		if (bWatchesWindow && !FRaceNet::Now() && !Race->FromMoment() && !Race->Course().Name.IsNone())
 		{
 			if (Race->GetPhase() != ERacePhase::Done && !bRecordedRaceResume)
 			{

@@ -12,6 +12,8 @@
 /DerivedDataCache/
 /Intermediate/
 /Saved/
+# The game's keys at Epic. This repo is public, so they stay on the computers that build the game.
+/Online/
 /Packaged*/
 /ForFriends/
 /ForStore/

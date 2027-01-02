@@ -255,6 +255,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
 	if (bListening) { if (!bRepeat) Heard(Raw); return true; }
+	if (Page == EMenu::Together && !bRepeat && TogetherKey(Raw)) return true;
 	const FKey K = FGameSettings::Get().PageKey(Raw, Page == EMenu::Result ? EButtonGroup::Results : Page == EMenu::Defense && Defense && !Defense->bSetup ? EButtonGroup::Towers : EButtonGroup::Menus);
 	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
 	if (bAsking && Asked.bPad && Raw.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
@@ -326,6 +327,10 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		// Enter, Space and A choose here, whatever else the player gave them to do.
 		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, Raw) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		break;
+	case EMenu::Together:
+		if (bBack) { LeaveTogether(); return true; }
+		if (K == EKeys::Gamepad_Special_Right) { Spots.Focus("Ready"); if (Spots.Is("Ready")) Spots.Act(); return true; }
 		break;
 	case EMenu::Meet:
 		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
@@ -672,6 +677,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Result: if (Fingers::Used()) My->PhoneResult(P); else My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
 	case EMenu::Book: My->Book(P); break;
+	case EMenu::Together: My->Together(P); break;
 	case EMenu::Races: My->RaceClub(P); break;
 	case EMenu::Trophies: My->Trophies(P); break;
 	case EMenu::Passport: My->Passport(P); break;

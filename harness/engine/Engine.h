@@ -318,3 +318,4 @@ class UInputComponent : public UActorComponent { ENGINE_CLASS(UInputComponent, U
 struct FFloat16Color { FFloat16 R, G, B, A; FFloat16Color() {} FFloat16Color(const FLinearColor& C) : R(C.R), G(C.G), B(C.B), A(C.A) {} FLinearColor GetFloats() const { return FLinearColor(R.GetFloat(), G.GetFloat(), B.GetFloat(), A.GetFloat()); } };
 #include "Slate.h"
 #include "Later.h"
+#include "Network.h"

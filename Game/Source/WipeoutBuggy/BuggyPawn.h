@@ -224,6 +224,13 @@ public:
 	bool bPendingPaceScrape = false;
 	FVector PendingPaceScrapeAway = FVector::ZeroVector;
 	void LatchAutoInput();
+	// ---- For online races, see RaceNet.h
+	void StartTape();
+	bool LastMoment(struct FCarMoment& Out) const;
+	const FBuggyInput& UsedInput() const { return SharedInput; }
+	/** A car that only shows itself: somebody else's. It has no physics, camera or sound, and ShowAs says where it is and what it does. */
+	static ABuggyPawn* MakeLook(UWorld* World, const FCarModel& Car, FName Who, const FTransform& At);
+	void ShowAs(const FTransform& At, const FBuggyState& Does, const UBuggyTuning& Numbers, const FBuggyInput& In, float Dt);
 	/** Disable unused overlap checks on buggy components and throttle Driver skeletal anim to 30 Hz (OPT: BuggyClean). */
 	static inline bool bCleanBuggy = true;
 	/** Metres. A car higher above the ground than this is in a jump, not lying on its roof or side, so it gets no hop. F1, page Driving. */
@@ -327,6 +334,8 @@ private:
 	mutable FCriticalSection Guard;
 	friend struct FRaceMoment;
 	friend struct FBuggyMoment;
+	friend class ARaceRival;
+	TSharedPtr<struct FRaceTape> Tape;
 	FBuggySim Sim;
 	FBuggyInput SharedInput;
 	bool bReady = false;

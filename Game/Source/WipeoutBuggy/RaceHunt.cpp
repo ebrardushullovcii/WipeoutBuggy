@@ -57,6 +57,8 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 	Next -= Dt;
 	bool bHurt = false, bHunted = false;
 	for (const FRacer& X : All) bHunted |= X.Brain.Hunt.IsOn();
+	// In an online race it may be somebody else from one moment to the next, and what happened to them before is no news.
+	if (Me && Seen != PlayerId) { Seen = PlayerId; SeenHits = Me->HitsTaken; SeenFalls = Me->Falls; SeenWipeouts = Me->Wipeouts; }
 	if (Me)
 	{
 		const bool bOut = Me->Falls > SeenFalls || Me->Wipeouts > SeenWipeouts;
@@ -73,7 +75,7 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 	int32 Busy = 0;
 	for (FRacer& X : All)
 	{
-		if (X.bPlayer) continue;
+		if (X.IsHuman()) continue;
 		FRaceAttack& H = X.Brain.Hunt;
 		H.Rest -= Dt; H.Grudge -= Dt;
 		if (!H.IsOn()) continue;
@@ -88,7 +90,7 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 		FRacer* Best = nullptr; EHuntMove How = EHuntMove::None; float Most = 0.f;
 		for (FRacer& X : All)
 		{
-			if (X.bPlayer || X.Brain.Hunt.IsOn() || X.Brain.Hunt.Rest > 0.f || X.Ghost > 0.f || !CanAttack(X, Road)) continue;
+			if (X.IsHuman() || X.Brain.Hunt.IsOn() || X.Brain.Hunt.Rest > 0.f || X.Ghost > 0.f || !CanAttack(X, Road)) continue;
 			for (const EHuntMove Move : { EHuntMove::Ram, EHuntMove::Tail, EHuntMove::Squeeze, EHuntMove::Block, EHuntMove::Brake })
 			{
 				const float Chance = Fits(X, *Me, Move) * X.Row.Fight * Fight * (X.Brain.Hunt.Grudge > 0.f ? 2.f : 1.f) * 1.5f * Dt;
@@ -104,9 +106,9 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 	{
 		X.InLine = 0;
 		X.Shaken -= Dt;
-		if (!X.bPlayer) for (const FRacer& O : All) X.InLine += !O.bPlayer && O.Id != X.Id && !O.bFinished && O.Spot.S > X.Spot.S && O.Spot.S < Middle;
+		if (!X.IsHuman()) for (const FRacer& O : All) X.InLine += !O.IsHuman() && O.Id != X.Id && !O.bFinished && O.Spot.S > X.Spot.S && O.Spot.S < Middle;
 	}
-	for (FRacer& X : All) if (!X.bPlayer) SetSpeed(X, Me, Road, Middle, Level, Dt);
+	for (FRacer& X : All) if (!X.IsHuman()) SetSpeed(X, Me, Road, Middle, Level, Dt);
 }
 
 // ---------------------------------------------------------------- how fast they may go
@@ -330,7 +332,7 @@ bool FRaceHunt::Send(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 	FRacer* Best = nullptr; float Nearest = 45.f;
 	for (FRacer& X : All)
 	{
-		if (X.bPlayer || X.Brain.Hunt.IsOn() || !CanAttack(X, Road)) continue;
+		if (X.IsHuman() || X.Brain.Hunt.IsOn() || !CanAttack(X, Road)) continue;
 		const float Ds = X.Spot.S - Me.Spot.S;
 		const float Far = FMath::Abs(Ds - (Move == EHuntMove::Tail ? -10.f : Move == EHuntMove::Block || Move == EHuntMove::Brake ? 11.f : 0.f));
 		if ((Move == EHuntMove::Block || Move == EHuntMove::Brake) != (Ds > 3.f) && Far > 3.f) continue;

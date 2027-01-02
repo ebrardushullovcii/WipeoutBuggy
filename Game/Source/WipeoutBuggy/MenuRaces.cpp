@@ -1,5 +1,6 @@
 // The way to a race: from the gate on a map, and from the page for the car to the start line. The race club's own page is in MenuRaceClub.cpp.
 #include "MenuScreens.h"
+#include "MenuTogether.h"
 #include "EndlessScreen.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -121,6 +122,7 @@ void SMenuScreens::TakeRace()
 
 void SMenuScreens::GoRace()
 {
+	if (FRaceNet::Get().GetState() == FRaceNet::EState::Lobby) { OpenTogether(); return; } // only picked a car for it
 	const FRaceTrackRow* T = CourseOf(Racing);
 	if (!T || !Owner.IsValid() || bGoing) return;
 	Keep();

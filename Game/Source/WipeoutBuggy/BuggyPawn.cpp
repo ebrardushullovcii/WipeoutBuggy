@@ -53,6 +53,7 @@
 #include "MovingWater.h"
 #include "NewCarLooks.h"
 #include "PuffField.h"
+#include "RaceTape.h"
 #include "Sea.h"
 #include "ShutIn.h"
 #include "SnowLook.h"
@@ -247,6 +248,7 @@ void ABuggyPawn::AsyncPhysicsTickActor(float Dt, float SimTime)
 	if (!bReady) return;
 	if (FBodyInstanceAsyncPhysicsTickHandle Handle = Hull->GetBodyInstanceAsyncPhysicsTickHandle())
 	{
+		if (Tape) Tape->Record(SimTime, *Handle.operator->());
 		Sim.Step(Dt, *Handle.operator->(), SharedInput, Tuning());
 	}
 }

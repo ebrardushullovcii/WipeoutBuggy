@@ -1,5 +1,6 @@
 // The race club's page for fingers. The same six parts as in MenuRaceClub.cpp on a sheet of 820 instead of 1080, so no letter is smaller than on the phone's other pages.
 #include "MenuRaceClub.h"
+#include "Barefoot.h"
 #include "MenuScreens.h"
 #include "RaceClubSigns.h"
 
@@ -39,12 +40,14 @@ void FRaceClubPage::PaintPhone(FPainter& P)
 
 	const int32 Has = FRaceClub::Stamps(Me), Rank = FRaceClub::RankOf(Has);
 	const TArray<FRaceRankRow>& Ranks = FRaceRankRow::All();
-	const float CardHigh = 150.f, Gap = 10.f, High = (H - Rim - PageTop - CardHigh - Gap * (TabCount - 1)) / (TabCount - 1);
+	const float CardHigh = 150.f, Gap = 10.f, High = (H - Rim - PageTop - CardHigh - Gap * TabCount) / TabCount;
+	const FVector2f Friends(Rim, PageTop + Card * (High + Gap)); // above the card
+	Menu.Button(P, "Together", EPlate::Teal, Friends, { RailWide, High }, TEXT("With friends"), 29, [this] { Menu.Sound(TEXT("ui_click"), 3); Menu.OpenTogether(); });
 	for (int32 i = 0; i < TabCount; ++i)
 	{
 		const FName Is = Id(TEXT("Tab"), i);
 		const bool bHere = i == Tab, bCard = i == Card;
-		const FVector2f At(Rim, PageTop + i * (High + Gap)), Size(RailWide, bCard ? CardHigh : High);
+		const FVector2f At(Rim, PageTop + (bCard ? i + 1 : i) * (High + Gap)), Size(RailWide, bCard ? CardHigh : High);
 		const FLinearColor C = bHere ? Ink : Cream;
 		if (Menu.On(Is)) P.FocusRing(At, Size);
 		P.Plate(bHere ? EPlate::Mustard : EPlate::Navy, At, Size);
@@ -113,7 +116,9 @@ void FRaceClubPage::PhoneCups(FPainter& P)
 	const bool bWaits = Run.Cup == C.Name, bOpen = FRaceClub::IsCupOpen(Me, C);
 	const FSheet S(W, H, DetailX);
 	P.Plate(EPlate::Navy, S.At, S.Size);
-	Fit(P, C.Title, S.In, S.Room, EFont::Sign, 46, Mustard);
+	const float Shoes = 276.f;
+	Fit(P, C.Title, S.In, S.Room - Shoes - 16, EFont::Sign, 46, Mustard);
+	Barefoot::Button(Menu, P, { S.In.X + S.Room - Shoes, S.In.Y - 6 }, { Shoes, 68 }, "Races", C.Name);
 	if (bWaits)
 	{
 		const bool bOver = Run.IsOver();
@@ -364,7 +369,7 @@ void FRaceClubPage::PhoneCard(FPainter& P)
 	// The ranks, from the bottom up. Only the one you have tells its line.
 	const float Wide = 430.f, Top = S.In.Y + 54, Here = 128.f, Row = (S.At.Y + S.Size.Y - 22 - Top - Here) / FMath::Max(Ranks.Num() - 1, 1);
 	P.Text(TEXT("Ranks"), S.In, EFont::Sign, 36, Mustard);
-	P.Text(TEXT("stamps"), S.In + FVector2f(Wide - 18, 12), EFont::Bold, 26, Cream, EAlign::Right);
+	P.Text(TEXT("ribbons"), S.In + FVector2f(Wide - 18, 12), EFont::Bold, 26, Cream, EAlign::Right);
 	float Y = Top;
 	for (int32 i = Ranks.Num() - 1; i >= 0; --i)
 	{

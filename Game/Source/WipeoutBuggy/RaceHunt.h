@@ -86,5 +86,5 @@ private:
 	/** Of the player's last mistake: metres still to give back, metres given or owed altogether, and seconds of clean driving since. */
 	float Owed = 0.f, Forgiven = 0.f, Clean = 100.f;
 	float Break = 0.f, Next = 0.f;
-	int32 SeenHits = 0, SeenFalls = 0, SeenWipeouts = 0;
+	int32 Seen = -1, SeenHits = 0, SeenFalls = 0, SeenWipeouts = 0;
 };
