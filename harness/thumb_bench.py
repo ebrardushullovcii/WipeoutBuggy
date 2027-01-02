@@ -202,11 +202,33 @@ def run_cell(play: Path, maps: Path, out_dir: Path, work_root: Path,
              f1_lines: list[str] | None = None, fast: bool = False) -> dict[int, dict]:
     cpath = cell_file(out_dir, difficulty, map_name, arm)
     have = load_cell(cpath)
+    run_dir = work_root / f"{difficulty}_{map_name}_{arm}"
+    harvested = 0
+    if run_dir.is_dir():
+        for s in seeds:
+            if s in have:
+                continue
+            p = run_dir / f"{s}.json"
+            if p.is_file() and p.stat().st_size > 20:
+                try:
+                    raw = json.loads(p.read_text(encoding="utf-8"))
+                    have[s] = extract_row(raw)
+                    p.unlink(missing_ok=True)
+                    harvested += 1
+                except Exception:
+                    pass
+        if harvested:
+            save_cell(cpath, have)
     missing = [s for s in seeds if s not in have]
     if not missing:
+        if harvested:
+            sub = [have[s] for s in seeds]
+            wins = sum(1 for x in sub if x["won"])
+            wf = sum(x["water_falls"] for x in sub) / len(sub)
+            th = sum(x["non_ramp_tower_hits"] for x in sub) / len(sub)
+            print(f"  harvested {difficulty:6s} {map_name:8s} {arm:12s}: {wins:2d}/{len(sub)} won ({100*wins/len(sub):5.1f}%) | water={wf:.2f} twr_hit={th:.2f} (+{harvested})", flush=True)
         return {s: have[s] for s in seeds}
 
-    run_dir = work_root / f"{difficulty}_{map_name}_{arm}"
     run_dir.mkdir(parents=True, exist_ok=True)
     job = make_job(map_name, difficulty, arm, missing, workers, fps=fps,
                    flip_jumps=flip_jumps, bring_override=bring_override,
