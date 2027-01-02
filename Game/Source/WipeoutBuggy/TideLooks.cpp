@@ -226,7 +226,7 @@ namespace TideGround
 		FTheme T = Lagoon();
 		T.RockA = 0x7e7264; T.RockB = 0xdecbb0;
 		T.Marks = {
-			{ { DAM("Town_fountain"), DAM("Town_fountain_fish"), DAM("Town_fountain_steps") }, { 725, 545 }, 180, .55f, 0, 6 },
+			{ { DAM("Town_fountain"), DAM("Town_fountain_fish"), DAM("Town_fountain_steps") }, { 725, 545 }, 180, 1.5f, 60, 6, EWhere::Water },
 			{ { TEXT("Map/Sunbreak_Light") }, { 1225, 295 }, 0, .62f, 10, 5 },
 			{ { DAM("Drum_sign_shortcut") }, { 1240, 465 }, 90, .8f, 10, 3 },
 			{ { RED("Regatta_boat_3") }, { 1510, 310 }, 200, 1.3f, 20, 6, EWhere::Water },

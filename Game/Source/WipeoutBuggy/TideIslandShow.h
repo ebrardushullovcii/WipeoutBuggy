@@ -66,6 +66,8 @@ private:
 	uint64 Frame = 0;
 	float Clock = 0.f, Beat = 0.f, Ferry = 0.f, Castle = 0.f, Dark = 0.f, Rising = 0.f;
 	int32 Number = 0, Told = -1, Alarmed = -1;
+	/** How many the spinning sign has sent round again. */
+	int32 Laps = 0;
 	bool bWas = false, bHeard = false;
 	uint32 Game = 0;
 };

@@ -75,6 +75,9 @@ CXX_BOARD="${CXX_BOARD:-clang++}"
 BOARD_FLAGS="-std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem $H/engine -isystem $B/board/inc -I$B/board/src"
 BOARD_TIDE=("${PURE_SRCS[@]/#/Tide}" TideBoard TideBook TideCard TideClub TidePaint TideSchool TideShelf TideWheel TowerSignsDraw)
 
+# A changed header changes everything that was built with it, the test itself as well.
+HEAD_NEW="$(ls -t "$S"/Tide*.h "$S/SignKit.h" | head -1)"
+
 build_engine_list() {
 	for src in "$H"/engine/*.cpp; do
 		base="$(basename "$src" .cpp)"
@@ -88,11 +91,11 @@ build_board_list() {
 	for f in "${BOARD_TIDE[@]}"; do
 		src="$B/board/src/$f.cpp"
 		obj="$B/board/$f.o"
-		if [ ! -f "$obj" ] || [ "$S/$f.cpp" -nt "$obj" ] || [ "$S/TideBoard.h" -nt "$obj" ] || [ "$S/TideDefense.h" -nt "$obj" ]; then
+		if [ ! -f "$obj" ] || [ "$S/$f.cpp" -nt "$obj" ] || [ "$HEAD_NEW" -nt "$obj" ]; then
 			printf '%s\0%s\0' "$src" "$obj"
 		fi
 	done
-	if [ ! -f "$B/board/board_stay.o" ] || [ "$H/tide/board_stay.cpp" -nt "$B/board/board_stay.o" ]; then
+	if [ ! -f "$B/board/board_stay.o" ] || [ "$H/tide/board_stay.cpp" -nt "$B/board/board_stay.o" ] || [ "$HEAD_NEW" -nt "$B/board/board_stay.o" ]; then
 		printf '%s\0%s\0' "$H/tide/board_stay.cpp" "$B/board/board_stay.o"
 	fi
 }

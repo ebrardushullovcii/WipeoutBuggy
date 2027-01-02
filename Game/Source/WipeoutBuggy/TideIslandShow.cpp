@@ -11,6 +11,7 @@
 #include "TideBoard.h"
 #include "TideCrew.h"
 #include "TideLand.h"
+#include "TideMoreIslands.h"
 #include "TideShape.h"
 #include "TunePanel.h"
 
@@ -288,6 +289,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 	case Happens::Castle: Fx->Disc(Place(G.Road.At(G.Road.Length * .42f), .3f), E.Wide * 12.f, TideIslandShowLocal::Red, Glow); break;
 	case Happens::Shortcut: { const Tide::Gap Gap = Tide::ShortCut(G.Road); for (const float A : { Gap.From, Gap.To }) Fx->Disc(Place(G.Road.At(A), .3f), 620.f, TideIslandShowLocal::Red, Glow * 1.3f); break; }
 	case Happens::Winds: { const int32 Road_ = FMath::Max(bNext ? G.Chosen(G.Wave + 1) : G.Act.Road, 0); Road(G.Roads[Road_], 60, G.Roads[Road_].Length - 120, TideIslandShowLocal::Red, Glow); break; }
+	case Happens::Roundabout: { const Tide::LoopSpan Lap = Tide::RingSpan(G.Road); Road(G.Road, Lap.Start, Lap.Exit, TideIslandShowLocal::Red, Glow * .6f); Fx->Disc(Place(G.Road.At(Lap.Exit), .3f), 760.f, TideIslandShowLocal::Red, Glow * 1.3f); break; }
 	case Happens::Ring: Road(G.Road, 60, G.Road.Length - 130, TideIslandShowLocal::Red, Glow * .6f); break;
 	case Happens::Plane: case Happens::Avalanche: case Happens::DamOpens:
 		for (float A = FMath::Fmod(Clock * 160.f, E.Wide * 2.f), L = TideIslandShowLocal::Long(E.Path); A < L; A += E.Wide * 2.f)
@@ -474,6 +476,19 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 			const float On = Any(20, R.Length - 140); const Tide::Point P = R.At(On), Q = R.At(On + 12.f), S = R.Side(On); const float Off = Any(-60, 60); const FVector Way = (Place(Q) - Place(P)).GetSafeNormal();
 			Fx->Puff(Place({ P.X + S.X * Off, P.Y + S.Y * Off }, Any(1, 4)), Any(90, 200) * Big, TideIslandShowLocal::Cream, .9f, .3f, .1f, Way * 3600.f);
 		}
+		break;
+	}
+	case Happens::Roundabout:
+	{
+		// The sign at the exit spins like mad, and lights show the way round once more.
+		if (bNew) { Noise("WheelieDown"); Laps = 0; }
+		const Tide::LoopSpan Lap = Tide::RingSpan(G.Road);
+		const Tide::Point P = G.Road.At(Lap.Exit), Side = G.Road.Side(Lap.Exit);
+		const float Fast = FMath::Min3(A.Age, 1.f, (E.Lasts - A.Age) * .7f), Up = 2.f + .5f * FMath::Sin(Clock * 3.f);
+		Piece("Spinner", TEXT("Maps/Dam/Meshes/Drum_sign_shortcut"), Place({ P.X + Side.X * 62.f, P.Y + Side.Y * 62.f }, Up), FRotator(5.f * FMath::Sin(Clock * 7.f), Clock * 520.f * Fast, 0), 2.4f * Big);
+		Road(G.Road, Lap.Start, Lap.Exit, TideIslandShowLocal::Cream, .55f * FMath::Clamp(Fast, 0.f, 1.f));
+		if (bBeat) { Beat = .5f; Fx->Ring(Place(P, .4f), 1500.f * Big, TideIslandShowLocal::Red, .5f); }
+		if (int32(A.Done.size()) > Laps) { Laps = int32(A.Done.size()); if (Dice.FRand() < .4f) Noise("BumperBoing", .5f); Fx->Puff(Place(P, 1.f), 260.f * Big, TideIslandShowLocal::Cream, .8f, .5f); }
 		break;
 	}
 	case Happens::Encore:

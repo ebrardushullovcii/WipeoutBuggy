@@ -110,7 +110,8 @@ namespace Tide
 	Dare Daily(int Day)
 	{
 		// Islands and rules each go through their own order, so that neither comes twice in a row.
-		const int D = ((Day % 1000000) + 1000000) % 1000000;
+		constexpr int Round = 5000 * (Throne > 0 ? Throne : 1) * (Twisted-1); // whole turns of both, so that the days before the first follow on as well
+		const int D = ((Day % Round) + Round) % Round;
 		int Step = 5;
 		while (Throne > 1 && std::gcd(Step, Throne) != 1) ++Step;
 		const int Pick = Throne > 0 ? (2 + Step * (D % Throne)) % Throne : 0;

@@ -466,12 +466,14 @@ bool AMenuTest::FillTideLegends()
 		{ TEXT("fight"), 400.f, [] {}, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, true, true },
 		{ TEXT("trick"), 400.f, [] {}, [Board] { return Board() && Board()->Game.WaveAge > 11.f; }, true, true },
 		{ TEXT("book"), 2.f, [Board] { if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Zap; } }, [Board] { return Board() && (Board()->Crowned >> Tide::Zap & 1) != 0; } },
-		{ TEXT("drivers"), 1.f, [Board] { if (auto* D = Board()) { D->Chapter = 4; D->Entry = 5; } }, Yes },
-		{ TEXT("learns"), 2.f, [Board] { if (auto* D = Board()) { D->Begin(0, 0); D->Game.Hire(1, D->Game.Door()); D->Game.Towers[D->Game.Hired()].Level = 6; } }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Talent && Board()->Dealt > 1; } },
+		{ TEXT("drivers"), 90.f, [Board, Calm] { if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 4; D->Entry = 5; } *Calm = 0; }, Ready, true, true },
+		{ TEXT("learns"), 30.f, [Board] { if (auto* D = Board()) { D->bSetup = false; D->Begin(0, 0); D->Game.Hire(1, D->Game.Door()); D->Game.Towers[D->Game.Hired()].Level = 6; } }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Talent && Board()->Dealt > 1; }, true, true },
 		{ TEXT("learned"), 2.f, [this] { Press(EKeys::Two); }, [Board] { return Board() && Board()->Game.TalentChoice(0) == 1 && Board()->Game.TalentWaiting() == 1; } },
 		{ TEXT("driver"), 2.f, [this, Board] { Press(EKeys::One); Then([Board] { if (auto* D = Board()) D->Selected = D->Game.Hired(); }); }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Nothing && Board()->Selected >= 0; } },
 		{ TEXT("unknown"), 1.f, [Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Bank; } }, Yes }
 	};
+	// -TideLate: only the drivers and their talents, without the legends.
+	if (FParse::Param(FCommandLine::Get(), TEXT("TideLate"))) Stops.RemoveAt(2, 13);
 	return true;
 }
 
