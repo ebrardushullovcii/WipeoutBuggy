@@ -230,7 +230,7 @@ namespace
 			int Frames = 0;
 			while (G.State == Phase::Running)
 			{
-				if (++Frames % 15 == 0)
+				if (++Frames % 10 == 0)
 				{
 					if (G.Charge >= G.SeaAt() && (G.Pack.size() >= 8 || std::any_of(G.Pack.begin(), G.Pack.end(), [&](const Unit& U) { return !U.Away() && U.Along > G.Roads[size_t(U.Way)].Length * .75f; })))
 						G.Ring();
@@ -281,8 +281,8 @@ namespace
 							if (Close >= (Opt.bSpamAbilities ? 1 : 5)) G.Use(I, Slot);
 						}
 				}
-				G.Advance(1. / 30.);
-				if (Frames > 30 * 400) break;
+				G.Advance(.05);
+				if (Frames > 20 * 300) break;
 			}
 		}
 		const bool bWon = G.State == Phase::Won;
@@ -292,7 +292,7 @@ namespace
 	void AuditPrizes(int Games, int Level, float HealthScale, int From = 0, int To = Prizes - 1)
 	{
 		WarmWaves();
-		constexpr int On[] = { 1, 4, 5 }; // Rubber Ring, Flip-Flop, Twin Piers
+		constexpr int On[] = { 1, 4, 5 }; // Rubber Ring, Flip-Flop, Twin Piers (matching play.cpp worth)
 		const int Total = Games;
 		Rules Tune;
 		Tune.Health = HealthScale;
@@ -312,11 +312,12 @@ namespace
 			return { 100.0 * W / Total, 100.0 * Prog / Total };
 		};
 
-		BotOpt PlainOpt; PlainOpt.Skill = 2; PlainOpt.bWheelDrive = true;
+		BotOpt PlainOpt; PlainOpt.Skill = 2; PlainOpt.bChaseCrates = true;
 		const auto [BaseW, BaseP] = EvalPrize(-1, 5, PlainOpt);
 		std::printf("\n=== PRIZES [%d..%d] (L%d, Health=%.2f, %d games each across 3 islands, wave 5 pick) ===\n", From, To, Level, HealthScale, Total);
 		std::printf("Baseline (no prize): won %5.1f%%  progress %5.1f%%\n\n", BaseW, BaseP);
 		std::printf("%-3s %-18s | Normal: won%%  (delta)  prog%% (delta) | Aware: won%%  (delta) | Late(w15): won%% (delta)\n", "#", "Prize");
+		std::fflush(stdout);
 
 		for (int P = From; P <= To && P < Prizes; ++P)
 		{
@@ -325,10 +326,10 @@ namespace
 			bool bHasAware = false;
 			switch (Prize(P))
 			{
+			case Prize::Bumper: AwareOpt.bWheelDrive = true; AwareOpt.bChaseCrates = false; bHasAware = true; break;
 			case Prize::Lonely: AwareOpt.bSpreadApart = true; bHasAware = true; break;
 			case Prize::Neighbours: AwareOpt.bCluster = true; bHasAware = true; break;
-			case Prize::Pit: AwareOpt.bPitPark = true; bHasAware = true; break;
-			case Prize::Crates: AwareOpt.bChaseCrates = true; bHasAware = true; break;
+			case Prize::Pit: AwareOpt.bPitPark = true; AwareOpt.bChaseCrates = false; bHasAware = true; break;
 			case Prize::Piggy: AwareOpt.bSaveReserve = true; bHasAware = true; break;
 			case Prize::Applause: AwareOpt.bSpamAbilities = true; bHasAware = true; break;
 			case Prize::Glue: AwareOpt.bEagerMerge = true; bHasAware = true; break;
@@ -343,13 +344,21 @@ namespace
 				AwareW = AW;
 				AwareDelta = AW - ABaseW;
 			}
-			const auto [W15, P15] = EvalPrize(P, 15, PlainOpt);
-			(void)P15;
-			std::printf("%2d  %-18s | %5.1f%% (%+5.1f)  %5.1f%% (%+5.1f) | %5.1f%% (%+5.1f)%s | %5.1f%% (%+5.1f)\n",
-				P, Rewards[P].Name,
-				W5, W5 - BaseW, P5, P5 - BaseP,
-				AwareW, AwareDelta, bHasAware ? "*" : " ",
-				W15, W15 - BaseW);
+			const bool bTiming = (Prize(P) == Prize::Tips || Prize(P) == Prize::Lives || Prize(P) == Prize::Crates ||
+				Prize(P) == Prize::Glue || Prize(P) == Prize::Sale || Prize(P) == Prize::Starter ||
+				Prize(P) == Prize::Piggy || Prize(P) == Prize::Breath || Prize(P) == Prize::Wanted || Prize(P) == Prize::Heavy);
+			if (bTiming)
+			{
+				const auto [W15, P15] = EvalPrize(P, 15, PlainOpt);
+				(void)P15;
+				std::printf("%2d  %-18s | %5.1f%% (%+5.1f)  %5.1f%% (%+5.1f) | %5.1f%% (%+5.1f)%s | %5.1f%% (%+5.1f)\n",
+					P, Rewards[P].Name, W5, W5 - BaseW, P5, P5 - BaseP, AwareW, AwareDelta, bHasAware ? "*" : " ", W15, W15 - BaseW);
+			}
+			else
+			{
+				std::printf("%2d  %-18s | %5.1f%% (%+5.1f)  %5.1f%% (%+5.1f) | %5.1f%% (%+5.1f)%s |        -\n",
+					P, Rewards[P].Name, W5, W5 - BaseW, P5, P5 - BaseP, AwareW, AwareDelta, bHasAware ? "*" : " ");
+			}
 			std::fflush(stdout);
 		}
 	}
@@ -360,15 +369,16 @@ namespace
 		constexpr int On[] = { 1, 4, 5 };
 		std::printf("\n=== WORKSHOP BENCHES [%d..%d] (L%d, Health=%.2f, %d games each) ===\n", From, To, Level, HealthScale, Games);
 		std::printf("%-14s | Steps (2, 4, 8)              | Base%%   S1%%(+d)    S2%%(+d)    S3%%(+d)  | Total  /shell\n", "Bench");
+		std::fflush(stdout);
 
 		const char* GNames[] = { "Cheap", "Far", "Strong", "Fast", "Ready", "Head", "Ram", "Boost", "Lives", "Purse", "Sea", "Crates" };
 		for (int B = From; B <= To && B < Benches; ++B)
 		{
 			const char* BName = B == CarBench ? "Driver's car" : B == TankBench ? "Water tank" : Kits[B].Name;
 			BotOpt Opt; Opt.Skill = 2;
-			if (B < Kinds) { Opt.ForceTower = B; Opt.bWheelDrive = true; }
+			if (B < Kinds) { Opt.ForceTower = B; Opt.bChaseCrates = true; }
 			else if (B == CarBench) { Opt.bWheelDrive = true; Opt.bChaseCrates = true; }
-			else { Opt.bWheelDrive = true; }
+			else { Opt.bChaseCrates = true; }
 
 			double W[4] = {};
 			for (int Step = 0; Step <= BenchSteps; ++Step)
