@@ -148,7 +148,7 @@ void FTideBoard::Band()
 
 void SMenuScreens::MouseUp()
 {
-	bDragging = bFinger = bFingerMoved = false; FingerSlider = NAME_None;
+	bDragging = bFinger = bFingerMoved = false; Thumb.LetGo();
 	if (Page == EMenu::Defense && Defense && !bAsking) Defense->LetGo(*this);
 }
 

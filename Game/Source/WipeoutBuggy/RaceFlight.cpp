@@ -11,6 +11,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
 #include "InputCoreTypes.h"
+#include "PhoneHeat.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceSettings.h"
@@ -307,4 +308,5 @@ static FTunePageMaker RaceExtras(TEXT("Race extras"), 39, [](FTunePage& P, UTune
 	P.Number(TEXT("How high"), TEXT("m"), "RaceCircleHigh", 0.2, 0.6, 15, 1, [] { return (double)ARaceFlight::Height; }, [](double V) { ARaceFlight::Height = V; }).Starts(2.2).EveryCar();
 	P.Action(TEXT("Circle whoever leads, and back"), [Me] { if (ARaceFlight* F = ARaceFlight::Of(Me->World())) F->CircleLeader(); });
 	P.Action(TEXT("Pause and open the settings"), [Me] { if (UWorld* W = Me->World()) FRaceSettings::OpenNow(Cast<ARaceController>(W->GetFirstPlayerController())); });
+	if (FPhoneHeat::On()) P.Action(TEXT("Pause and open the picture page"), [Me] { if (UWorld* W = Me->World()) FRaceSettings::OpenNow(Cast<ARaceController>(W->GetFirstPlayerController()), FFingerSettings::PicturePage); });
 }, [](UWorld* W) { return ARaceFlight::Of(W) != nullptr; });

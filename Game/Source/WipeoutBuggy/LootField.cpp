@@ -25,6 +25,8 @@ namespace
 	const FLinearColor LootPurple(0.45f, 0.13f, 1.f), LootGold(1.f, 0.7f, 0.12f);
 }
 
+float FChest::InAir() const { return Hops > 0.f ? Hops : FallSeconds; }
+
 ALootField::ALootField() { RootComponent = CreateDefaultSubobject<USceneComponent>("Root"); }
 double ALootField::Now() const { return Round->Crowd()->Clock(); }
 
@@ -32,6 +34,8 @@ void ALootField::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
 	Dice.Initialize(int32(uint32(Round->Seed()) * 13u + 5u));
+	CarGround.Load(Round->MapName()); SeenWater = -1e9f;
+	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) { BorderLow = FVector2f(It->PlayMin.X, It->PlayMin.Y); BorderHigh = FVector2f(It->PlayMax.X, It->PlayMax.Y); }
 	ReadPlaces();
 }
 
@@ -146,11 +150,56 @@ float ALootField::Closest() const
 	return Boxes.Num() > 1 ? float(FMath::Sqrt(Best) / 100.) : 0.f;
 }
 
+void ALootField::LookAtWater() const
+{
+	const FWalkGrid& Grid = Round->Crowd()->Grid;
+	if (!Grid.IsLoaded() || !CarGround.IsLoaded() || Grid.Water() == SeenWater) return;
+	SeenWater = Grid.Water();
+	CarGround.UseWater(SeenWater, [&Grid](const FVector2f& P) { return Grid.HeightAt(P); });
+}
+
+bool ALootField::IsEasy(const FVector2f& At) const
+{
+	// The water, and on the airport the plane, can be somewhere else now than when it was measured.
+	const FWalkGrid& Grid = Round->Crowd()->Grid;
+	if (!CarGround.IsOpen(At) || (Grid.IsLoaded() && Grid.Left(At) < 0.f)) return false;
+	const float Room = FromBorder * 100.f;
+	return At.X > BorderLow.X + Room && At.X < BorderHigh.X - Room && At.Y > BorderLow.Y + Room && At.Y < BorderHigh.Y - Room;
+}
+
+FVector ALootField::StarLanding(const FVector& Where, float PickupReach) const
+{
+	const FVector2f At(Where.X, Where.Y);
+	if (!bLand || !CarGround.IsLoaded()) return Where;
+	LookAtWater();
+	const FWalkGrid& Grid = Round->Crowd()->Grid;
+	// A star floats, so only ground that a car can wade to counts.
+	const auto Gets = [&](const FVector2f& P) { return CarGround.CanDrive(P) && Grid.HeightAt(P) > Grid.Water() - 90.f; };
+	if (FMath::Abs(Where.Z - Grid.HeightAt(At)) < FXpDrop::PickupHeight * .5f)
+	{
+		if (Gets(At)) return Where;
+		for (int32 i = 0; i < 8; ++i) if (Gets(At + FVector2f(FMath::Cos(i * PI / 4.f), FMath::Sin(i * PI / 4.f)) * PickupReach * .7f)) return Where;
+	}
+	FVector2f Near;
+	if (!CarGround.Nearest(At, Near, [this](const FVector2f& P) { return IsEasy(P); })) return Where;
+	return FVector(Near.X, Near.Y, Round->Arms()->Floor(Near, Grid.HeightAt(Near) + 100.f, true));
+}
+
 FVector ALootField::Landing(const FVector& Where) const
 {
 	const FWalkGrid& Grid = Round->Crowd()->Grid;
 	if (!bLand || !Grid.IsLoaded()) return Where;
 	FVector2f At(Where.X, Where.Y);
+	if (CarGround.IsLoaded())
+	{
+		LookAtWater();
+		const auto Height = [&](const FVector2f& P) { return Round->Arms()->Floor(P, Grid.HeightAt(P) + 100.f, true); };
+		// On a roof or under a bridge nobody knows whether a car gets there, so there it goes to the ground that was measured.
+		if (IsEasy(At) && IsFree(Where) && FMath::Abs(Where.Z - Height(At)) < 150.) return Where;
+		FVector2f Near;
+		if (CarGround.Nearest(At, Near, [this](const FVector2f& P) { return IsEasy(P) && IsFree(FVector(P.X, P.Y, 0.)); }, .2f)) return FVector(Near.X, Near.Y, Height(Near));
+	}
+	// A map that hasn't been measured only knows where surfers walk.
 	// Not beside the border: whoever fetches it at full speed would be off the map and put back.
 	if (TActorIterator<ADriveMap> It(GetWorld()); It)
 	{
@@ -171,13 +220,16 @@ void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay, bool b
 	// First, for the same reason as in PlanWave(): a chest born right after the clock started again was moved back with the old ones, and left at once.
 	KeepTime();
 	// The map's own spots have been checked. Everybody else's chest may have been lost in the sea, behind a fence or at the border.
-	const FVector At = Beside(bJump ? Where : Landing(Where));
+	const FVector Lands = bJump ? Where : Landing(Where), At = bJump || !CarGround.IsLoaded() ? Beside(Lands) : Lands;
+	if (!bJump) UE_LOG(LogTemp, Display, TEXT("CHEST: lost at %.0f %.0f %.0f, lies at %.0f %.0f %.0f"), Where.X, Where.Y, Where.Z, At.X, At.Y, At.Z);
 	FChest C;
 	C.At = At; C.Floor = At.Z; C.Born = Now(); C.bJump = bJump;
 	const int32 Place = bJump ? Places.IndexOfByPredicate([&](const FTransform& P) { return FVector::Dist2D(P.GetLocation(), Where) < 50.; }) : INDEX_NONE;
 	C.bGold = Hard.IsValidIndex(Place) && Hard[Place];
 	C.Stay = StaySeconds > 0.f ? StaySeconds : CustomStay > 0.f ? CustomStay : Round->Rule("ChestSeconds");
-	C.Until = C.Born + FallSeconds + C.Stay;
+	// Far from its owner it has to be seen going there, or it looks lost.
+	if (const double Far = FVector::Dist2D(Where, At); !bJump && Far > 300.) { C.From = Where; C.Hops = FMath::Clamp(0.8f + float(Far) / 5000.f, FallSeconds, 1.9f); }
+	C.Until = C.Born + C.InAir() + C.Stay;
 	if (const ABuggyPawn* Car = Round->Car()) C.Yaw = (Car->GetActorLocation() - At).Rotation().Yaw;
 	Boxes.Add(C);
 	++Seen;
@@ -272,7 +324,13 @@ void ALootField::Advance(float Dt)
 	const double Water = ADriveMap::WaterAt(GetWorld());
 	for (FChest& B : Boxes)
 	{
-		if (B.bLanded && !B.bLeaving) B.Floor += FMapTrick::Carry(B.At, Round->Crowd()->Grid, Dt);
+		if (B.bLanded && !B.bLeaving)
+		{
+			// A belt may take it along, but not to where nobody gets it.
+			const FVector Was = B.At;
+			const float Up = FMapTrick::Carry(B.At, Round->Crowd()->Grid, Dt);
+			if (!B.bJump && bLand && IsEasy(FVector2f(Was.X, Was.Y)) && !IsEasy(FVector2f(B.At.X, B.At.Y))) B.At = Was; else B.Floor += Up;
+		}
 		B.At.Z = FMath::Max(B.Floor, Water);
 	}
 	if (!Car) return;
@@ -287,7 +345,7 @@ void ALootField::Advance(float Dt)
 	{
 		FChest& B = Boxes[i];
 		const float Age = float(T - B.Born), Left = float(B.Until - T);
-		if (!B.bLanded && Age >= FallSeconds)
+		if (!B.bLanded && Age >= B.InAir())
 		{
 			B.bLanded = true;
 			Round->Noise("LootDrop", B.At);
@@ -534,11 +592,26 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		const float Age = float(T - B.Born), Left = float(B.Until - T), Gone = B.bLeaving ? float(T - B.Until) / LeaveSeconds : 0.f;
 		float Z = 0.f, Wide = 1.f, High = 1.f;
 		FName Clip = "Loot_Idle"; float Time = Age;
-		if (!B.bLanded) { const float A = FMath::Min(Age / FallSeconds, 1.f); Z = FallFrom * (1.f - A * A); High = 1.25f; Wide = 0.9f; }
+		FVector Aside = FVector::ZeroVector;
+		if (!B.bLanded && B.Hops > 0.f)
+		{
+			// In one big jump from its owner to where it lies, with a trail.
+			const float A = FMath::Min(Age / B.Hops, 1.f);
+			const double Far = FVector::Dist2D(B.From, B.At);
+			Aside = (B.From - B.At) * (1.f - A);
+			Z = (700.f + float(FMath::Min(Far, 9000.)) * .28f) * 4.f * A * (1.f - A);
+			High = 1.15f; Wide = 0.95f;
+			for (int32 k = 1; k <= 4; ++k)
+			{
+				const float Q = A - k * .045f;
+				if (Q > 0.f) Fx->Star(FMath::Lerp(B.From, B.At, Q) + FVector(0, 0, 120. + (700. + FMath::Min(Far, 9000.) * .28) * 4. * Q * (1. - Q)), float(T) * 200.f + k * 70.f, 3.4f - k * .6f, true);
+			}
+		}
+		else if (!B.bLanded) { const float A = FMath::Min(Age / FallSeconds, 1.f); Z = FallFrom * (1.f - A * A); High = 1.25f; Wide = 0.9f; }
 		else if (B.bLeaving) { Z = 420.f * FMath::Sin(Gone * PI) ; Wide = High = FMath::Max(1.f - Gone * Gone, 0.02f); }
 		else
 		{
-			const float S = Age - FallSeconds;
+			const float S = Age - B.InAir();
 			const float Wobble = FMath::Exp(-S * 6.f) * FMath::Cos(S * 24.f);
 			High = 1.f - 0.4f * Wobble; Wide = 1.f + 0.3f * Wobble;
 			if (Left < 10.f)
@@ -552,7 +625,7 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		const float Size = (B.bGold ? 2.2f : 1.7f) * FPhoneLook::Loot;
 		FTransform Pose(FPropArt::Facing(B.Yaw), B.At, FVector(Wide, Wide, High) * Size);
 		if (B.bLanded && !B.bLeaving) Round->Arms()->RestOnSlope(Pose, B.At, 5.f);
-		Pose.AddToTranslation(FVector(0, 0, Z));
+		Pose.AddToTranslation(FVector(0, 0, Z) + Aside);
 		Art.Put("LootBox", Pose, Clip, Time, &B.Memo, 1.f, Left < 4.f && !B.bLeaving && FMath::Frac(T * 4.) > 0.5 ? 0.35f : 0.f);
 		if (!Art.Has("LootBox")) Fx->Star(B.At + FVector(0, 0, 120.f + Z), float(FMath::Fmod(T * 90.0, 360.0)), 3.f, true);
 		if (B.bLeaving) continue;

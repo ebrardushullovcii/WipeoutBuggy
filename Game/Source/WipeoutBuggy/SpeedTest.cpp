@@ -1024,6 +1024,8 @@ void ASpeedTest::Tick(float Dt)
 		}
 	}
 
+	// A slow computer would spend minutes drawing the way there.
+	if (Clock < Warmup && FParse::Param(FCommandLine::Get(), TEXT("PaceBlind"))) FPaceTest::Hide(GetWorld(), true);
 	if (Clock >= Warmup)
 	{
 		if (FrameMs.IsEmpty() && Round)

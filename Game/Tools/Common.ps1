@@ -97,6 +97,18 @@ function Get-BossLooks([string]$Art, [string]$Cache) {
   }
 }
 
+# Runs one of the scripts that build on content that is already there, in an editor that can draw. It has to say "WB: OK <what>", and an old log never counts.
+function Build-Alone([string]$Script, [string]$Name, [string]$What) {
+  $log = Join-Path $Game "Saved\Logs\$Name.log"
+  if (Test-Path $log) { Remove-Item $log }
+  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot $Script)", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") $Name
+  $p.Process.WaitForExit()
+  if (-not (Test-Path $log)) { throw "Unreal didn't start. See $($p.Log)" }
+  $lines = @(Get-Content $log | Select-String 'WB:|LogPython: Error' | ForEach-Object { $_.Line })
+  $lines
+  if (-not ($lines -match "WB: OK $What")) { throw "Not finished. See $log" }
+}
+
 # Runs build_content.py in Unreal for the given stages. Every single stage has to report that it's done, and an old log never counts.
 function Build-Content([string]$Engine, [string]$Art, [string]$Stages, [string]$Name) {
   $env:WB_ART = $Art; $env:WB_STAGES = $Stages

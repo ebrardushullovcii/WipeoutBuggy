@@ -27,6 +27,8 @@ public:
 
 private:
 	struct FOne { int32 Kind = 0, Index = 0; float At = 0.f, Speed = 0.f, Luck = 0.f; FVector2D Middle, Reach; float Away = 0.f, High = 0.f, Size = 1.f, Turn = 0.f, Bob = 0.f; bool bBoat = false, bGull = false; int32 Foam = -1; };
+	/** Where its models come from while everybody moves in: the land, which also cuts stones. */
+	const TFunctionRef<UStaticMesh*(const FString&)>* Shape = nullptr;
 	UInstancedStaticMeshComponent* Kind(const FString& Path, int32 Floats);
 	/** How far out boats go in each direction from the middle of the board, in board units. */
 	TArray<float> Lane;

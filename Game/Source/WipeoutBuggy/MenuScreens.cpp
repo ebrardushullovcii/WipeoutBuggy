@@ -224,7 +224,7 @@ void SMenuScreens::Open(EMenu To)
 	if (To == EMenu::Defense) Spots.Focus(NAME_None);
 	if (To == EMenu::Meet) { MeetStep = 0; MeetShown = NAME_None; Spots.Focus("Take"); }
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
-	FingerSlider = NAME_None;
+	Thumb.Uncover(); Thumb.LetGo();
 	ListOf = NAME_None; Draft.Reset();
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
 	if (To == EMenu::Garage && Was != EMenu::Garage) FPhoneQuickStart::NoteGarageOpenBegin();
@@ -269,6 +269,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
 	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
+	if (HasThumb() && Thumb.IsCovered()) { if (bBack) Thumb.Uncover(true); else if (bGo) Spots.Act(); return true; }
 	if (!ListOf.IsNone()) { if (bBack) { CloseList(); Sound(TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }
 
 	const bool bLeft = K == EKeys::Q || K == EKeys::Gamepad_LeftShoulder, bRight = K == EKeys::E || K == EKeys::Gamepad_RightShoulder;
@@ -379,8 +380,7 @@ void SMenuScreens::Click()
 	{
 		const auto Inside = [this](FVector2f At, FVector2f Size) { return MouseAt.X >= At.X && MouseAt.Y >= At.Y && MouseAt.X <= At.X + Size.X && MouseAt.Y <= At.Y + Size.Y; };
 		for (const FArrow& A : Arrows) if (Inside(A.At, A.Size)) { Change(*A.Row, A.Way); return; }
-		if (!Fingers::Used() || (MouseAt.Y >= 116.f && MouseAt.Y < SliderBottom))
-			for (const FSlider& S : Sliders) if (Inside(S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved((MouseAt * Fit + FVector2f(Around.Left, Around.Top)) * Owner->ViewScale()); return; }
+		for (const FSlider& S : Sliders) if (Inside(S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved((MouseAt * Fit + FVector2f(Around.Left, Around.Top)) * Owner->ViewScale()); return; }
 	}
 	if (bHit) Spots.Act();
 	else if (!ListOf.IsNone() && !bAsking) { CloseList(); Sound(TEXT("ui_back"), 2); }
@@ -643,7 +643,10 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (!IsOpen()) { if (Round->HasSetup() && !Round->IsBuilding() && !Round->IsPicking()) { My->Notes(P); My->Bits(P); } Wash(P, Washed(), Round->MapName()); return P.Layer + 1; }
 	My->bPainted = true;
 	Spots.Begin();
-	My->bUnder = bAsking || bCredits || bListening || !ListOf.IsNone();
+	if (!HasThumb()) My->Thumb.Uncover();
+	else if (!ListOf.IsNone() || bListening) { My->ListOf = NAME_None; My->bListening = false; } // opened with a gamepad, and now there is a finger
+	const bool bThumbTop = HasThumb() && Thumb.IsCovered();
+	My->bUnder = bAsking || bCredits || bListening || !ListOf.IsNone() || bThumbTop;
 	switch (Page)
 	{
 	case EMenu::Title: My->Title(P); FPhoneQuickStart::NoteTitlePainted(); FPhoneQuickStart::NoteGarageBackPainted(); break;
@@ -653,7 +656,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Ride: if (Fingers::Used()) My->PhoneRide(P); else My->Ride(P); break;
 	case EMenu::Towers: if (Fingers::Used()) My->PhoneTowers(P); else My->Towers(P); FPhoneQuickStart::NoteGarageBackPainted(); break;
 	case EMenu::Garage: if (Fingers::Used()) My->PhoneGarage(P); else My->GaragePage(P); FPhoneQuickStart::NoteGaragePainted(); break;
-	case EMenu::Settings: if (Fingers::Used()) My->PhoneSettings(P); else My->Settings(P); break;
+	case EMenu::Settings: if (Fingers::Used()) My->Thumb.Page(P, W, H, Now); else My->Settings(P); break;
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: if (Fingers::Used()) My->PhoneResult(P); else My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
@@ -666,6 +669,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	My->bUnder = false;
 	if (bAsking) My->Question(P);
 	else if (bCredits) My->Credits(P);
+	else if (bThumbTop) My->Thumb.Top(P, W, H);
 	else if (!ListOf.IsNone()) My->Choices(P);
 	Spots.End();
 	if (Me().HasUnwrittenProgress() || FGameSettings::Get().bUnsaved || FRoundSave::Get().bUnsaved)

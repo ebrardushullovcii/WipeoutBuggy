@@ -48,8 +48,6 @@ namespace
 
 FRaceSettings::FRaceSettings() { One = this; }
 
-bool FRaceSettings::ShowsPicture() const { return bOpen && Page == 3 && (FWorldOff::ForcePhone > 0 || (FPhoneHeat::On() && Fingers::Used())); }
-
 FRaceSettings::~FRaceSettings()
 {
 	if (One == this) One = nullptr;
@@ -71,28 +69,32 @@ bool FRaceSettings::Shows(FName Key) const { return bRace ? InRace(Key) : Key !=
 
 bool FRaceSettings::Shows(EAct A) const { return bRace ? FGameSettings::InRace(A) : A != EAct::Build && A != EAct::Wave && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Count; }
 
-void FRaceSettings::Open(APlayerController* InOwner)
+void FRaceSettings::Open(APlayerController* InOwner, int32 To)
 {
 	FGameSettings::Get().ReadWindow();
 	Owner = InOwner;
 	bRace = Cast<ARaceController>(InOwner) != nullptr;
 	bOpen = true;
 	bAsking = bListening = bDragging = false;
-	Turn(0);
+	Phone.Host = { [this] { return World(); }, [this] { ARaceController* C = Cast<ARaceController>(Owner.Get()); return C ? C->Thumbs() : nullptr; }, [this] { Close(); }, [this](const TCHAR* Name, int32 Versions) { Say(Name, Versions); },
+		[this] { return bOpen; }, nullptr, [this](FName Key) { Changed(Key); }, bRace };
+	Phone.Open(To);
+	Turn(To);
 }
 
 void FRaceSettings::Close()
 {
 	if (bAsking) Answer(false);
+	Phone.Uncover(); Phone.LetGo();
 	bOpen = bListening = bDragging = false;
 	Say(TEXT("ui_back"), 2);
 }
 
-void FRaceSettings::OpenNow(ARaceController* C)
+void FRaceSettings::OpenNow(ARaceController* C, int32 To)
 {
 	if (!C || !One || One->bOpen) return;
 	C->Stop(true);
-	if (C->IsStopped()) One->Open(C);
+	if (C->IsStopped()) One->Open(C, To);
 }
 
 const FSettingRow* FRaceSettings::RowHere() const
@@ -130,6 +132,7 @@ void FRaceSettings::Press(const FKey& Raw, bool bRepeat)
 	if (K == EKeys::LeftMouseButton) { Click(); return; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return; }
+	if (Fingers::Used() && Phone.IsCovered()) { if (bBack) Phone.Uncover(true); else if (bGo) Spots.Act(); return; }
 	if (K == EKeys::Q || K == EKeys::Gamepad_LeftShoulder) Turn(Page + PageCount - 1);
 	else if (K == EKeys::E || K == EKeys::Gamepad_RightShoulder) Turn(Page + 1);
 	else if (bBack || K == EKeys::Gamepad_Special_Right) Close();
@@ -268,9 +271,14 @@ void FRaceSettings::Put(const FSettingRow& Row, int32 To)
 		return;
 	}
 	S.Set(Row.Key, To, World());
-	// The race's loops only hear about a new volume when the race runs, and now it stands still.
-	if (ARaceDirector* Race = bRace && Owner.IsValid() ? Cast<ARaceController>(Owner.Get())->GetRace() : nullptr) if (Race->GetSound() && (Row.Key == "music" || Row.Key == "sfx")) Race->GetSound()->FollowRace(0.f);
+	Changed(Row.Key);
 	Say(TEXT("ui_hop"), 6);
+}
+
+void FRaceSettings::Changed(FName Key)
+{
+	// The race's loops only hear about a new volume when the race runs, and now it stands still.
+	if (ARaceDirector* Race = bRace && Owner.IsValid() ? Cast<ARaceController>(Owner.Get())->GetRace() : nullptr) if (Race->GetSound() && (Key == "music" || Key == "sfx")) Race->GetSound()->FollowRace(0.f);
 }
 
 void FRaceSettings::TryPicture(const TMap<FName, int32>& New)
@@ -390,12 +398,11 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	const FKeyName KeyReset = FGameSettings::Get().Hint(EAct::ResetPage);
 	if (!bOpen) return;
 	// Match the title menu on 16:10 laptops. Otherwise the preview covers the right-hand arrows.
-	const bool bTouch = Fingers::Used(); // its sheet already has the right size
-	Fit = bTouch ? 1.f : FMath::Clamp(InW / 1920.f, .01f, 1.f);
+	Phone.Uncover();
+	Fit = FMath::Clamp(InW / 1920.f, .01f, 1.f);
 	W = InW / Fit; H = InH / Fit;
 	FPainter P = Whole.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
-	if (Page == ButtonPage && Fingers::Used()) { Page = 0; bListening = false; bDragging = false; Spots.Focus(NAME_None); }
 	Spots.Begin();
 	bUnder = bAsking || bListening;
 	Sliders.Reset(); Arrows.Reset();
@@ -406,19 +413,7 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	Button(P, "Reset", EPlate::Cream, { L.X + 28, L.Y + Size.Y - 90 }, { 358, 64 }, Page == ButtonPage ? TEXT("Reset all buttons") : TEXT("Reset this page"), 26, [this] { AskReset(); }, KeyReset, true, true);
 	const bool bUnsaved = FGameSettings::Get().bUnsaved;
 	P.Text(bUnsaved ? TEXT("Can't save. Check space and permissions.") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
-	if (bTouch)
-	{
-		// Beside the wide rows there is room for the words, and none for the picture.
-		if (Here)
-		{
-			const FVector2f A(1140.f, 132.f);
-			const float Wide = W - A.X - 14.f, Tall = 118.f + P.Faded(0.f).Wrapped(Here->What, { 0, 0 }, Wide - 56.f, EFont::Bold, 32, Cream, 1.16f);
-			P.Plate(EPlate::Navy, A, { Wide, Tall });
-			P.Wrapped(Here->Label, A + FVector2f(28, 22), Wide - 56.f, EFont::Sign, FMath::Min(36.f, 36.f * (Wide - 56.f) / FMath::Max(Measure(Here->Label, Font(EFont::Sign, 36)).X, 1.f)), Mustard);
-			P.Wrapped(Here->What, A + FVector2f(28, 84), Wide - 56.f, EFont::Bold, 32, Cream, 1.16f);
-		}
-	}
-	else Preview(P, Here);
+	Preview(P, Here);
 	if (Page == ButtonPage) ControlsPage::StyleButton(P, Spots, W,
 		[this](FName Id, FVector2f At, FVector2f Box, TFunction<void()> Action) { Add(Id, At, Box, MoveTemp(Action), true); },
 		[this] { FGameSettings& Options = FGameSettings::Get(); Options.Set("sym", (Options.Num("sym") + 1) % Options.Row("sym")->Options.Num(), World()); });
@@ -427,7 +422,6 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	X += P.Key(KeyLeft, { X, 42 }) + 14;
 	for (int32 i = 0; i < PageCount; ++i)
 	{
-		if (i == ButtonPage && Fingers::Used()) continue;
 		const float Wide = Measure(Names[i], Font(EFont::Sign, 29)).X + 52;
 		const FName Id(*FString::Printf(TEXT("Page%d"), i));
 		if (On(Id)) P.FocusRing({ X, 26 }, { Wide, 74 });
@@ -445,6 +439,15 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	Spots.End();
 	if (bAsking) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now); // on the page itself the duck sits beside the row
 	Whole.Layer = P.Layer;
+}
+
+void FRaceSettings::PaintPhone(const FPainter& Screen, FVector2f Full, float ViewScale, FPhoneSheet& Sheet, float Dt)
+{
+	// What a gamepad has left open. With a finger this is another page.
+	if (bAsking) Answer(false);
+	bListening = bDragging = false;
+	Arrows.Reset(); Sliders.Reset();
+	Phone.Paint(Screen, Full, ViewScale, Sheet, Now, Dt);
 }
 
 void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)

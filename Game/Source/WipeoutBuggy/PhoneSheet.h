@@ -40,6 +40,15 @@ inline void PhoneCall(const Sign::FPainter& P, FVector2f Mid, float Room, const 
 	P.Layer = Q.Layer;
 }
 
+/** On a button that moves a page along. Way: 0 right, 1 down, 2 left, 3 up. */
+inline void PhoneArrow(const Sign::FPainter& P, FVector2f At, FVector2f Size, int32 Way)
+{
+	const FVector2f Mid = At + Size * .5f, Ahead = Way == 0 ? FVector2f(1, 0) : Way == 1 ? FVector2f(0, 1) : Way == 2 ? FVector2f(-1, 0) : FVector2f(0, -1), Side(-Ahead.Y, Ahead.X);
+	const float S = FMath::Min(Size.X, Size.Y) * .24f;
+	const TArray<FVector2f> Arrow = { Mid - Ahead * S * .5f + Side * S, Mid + Ahead * S * .6f, Mid - Ahead * S * .5f - Side * S };
+	P.Line(Arrow, Sign::Ink, 11);
+}
+
 struct FPhoneSheet
 {
 	FVector2f At = FVector2f::ZeroVector, Size = FVector2f(1920, 1080);

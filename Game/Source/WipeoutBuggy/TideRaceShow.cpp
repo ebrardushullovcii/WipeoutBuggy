@@ -24,6 +24,8 @@ namespace TideRaceShowLocal
 		P.Circle(C,R,Metals[Which],FMath::Max(2.f,R*.12f),Ink);
 		P.Star(C,R*.62f,Which ? Cream.CopyWithNewOpacity(.9f) : Hex(0x33465A));
 	}
+	/** So long medal and prize stay, in seconds: the car rolls out, the camera goes up, and the prize is still there when it arrives. */
+	constexpr float AfterRace = 3.9f;
 	/** What there is to win, as short as it gets. */
 	const TCHAR* const SpoilShort[] = { TEXT("Backwash"), TEXT("XP"), TEXT("zap gates"), TEXT("faster towers"), TEXT("endless boost") };
 	/** What the medal brings, in a few words. */
@@ -78,10 +80,10 @@ void FTideBoard::RaceStep(SMenuScreens& M, float Dt)
 		if (R.Next > Gone) { Gone = R.Next; Play(M,TEXT("xp_large"),3,.8f); }
 		return;
 	}
-	if (R.Now != Tide::Derby::Stage::Over || RaceHeard == -2) { if (RaceOver > 0) RaceOver -= Dt; return; }
+	if (R.Now != Tide::Derby::Stage::Over || RaceHeard == -2) { if (RaceOver > 0) RaceOver -= Dt; if (bAtCar && RaceOver > 0) RaceOver = FMath::Max(RaceOver,.9f); return; }
 	if (RaceHeard == -1) return;
 	// The moment it's over.
-	RaceHeard = -2; RaceOver = 3.2f; Pressed.Reset();
+	RaceHeard = -2; RaceOver = AfterRace; Pressed.Reset();
 	if (bWheel && !R.bTowed) { bWheel = false; Game.Park(); }
 	Play(M,R.Last == Tide::Medal::None ? TEXT("race_finish_lose") : TEXT("race_finish_win"),0,.8f);
 	const int Map = Game.Map, K = FMath::Clamp(R.Which,0,Tide::CoursesEach-1);
@@ -169,7 +171,7 @@ void FTideBoard::RaceCards(SMenuScreens& M, FPainter& P)
 		if (Fastest[Game.Map][I]) { Medal(P,At+FVector2f(250,416),17,Shiny[Game.Map][I]); P.Text(FString::Printf(TEXT("You %s"),*Seconds(Fastest[Game.Map][I]*.01f)),At+FVector2f(278,396),EFont::ExtraBold,26,Cream); }
 		const int Prize = int(R.Prize[I]);
 		P.Fill(At+FVector2f(22,452),{396,164},Hex(0x0A1E33,.55f),14);
-		Fitted(P,UTF8_TO_TCHAR(Tide::Loot[Prize].Name),At+FVector2f(220,464),372,EFont::Sign,32,Teal);
+		Fitted(P,UTF8_TO_TCHAR(Tide::Loot[Prize].Name),At+FVector2f(220,464),372,EFont::Sign,32,Hex(0x4FD6CF));
 		P.Wrapped(SpoilWords[Prize],At+FVector2f(40,512),360,EFont::Bold,26,Cream,1.05f,EAlign::Center);
 	}
 	M.Button(P,"NoRace",EPlate::Cream,{Mid-150,950},{300,74},TEXT("Not now"),32,[this] { bCourses = false; },nullptr,true);
@@ -236,9 +238,9 @@ void FTideBoard::RaceHud(SMenuScreens& M, FPainter& P)
 	{
 		// How it went, until the camera is back above the island.
 		const int Metal = int(R.Last);
-		const float In = FMath::Clamp((3.2f-RaceOver)*3,0.f,1.f), Out = FMath::Clamp(RaceOver*3,0.f,1.f);
+		const float In = FMath::Clamp((AfterRace-RaceOver)*3,0.f,1.f), Out = FMath::Clamp(RaceOver*3,0.f,1.f);
 		// First how well it went. On the way up that fades, and what it brought is left, big and in the middle.
-		const float Up = Metal ? FMath::SmoothStep(0.f,1.f,(1.7f-RaceOver)*2.5f) : 0.f;
+		const float Up = Metal ? FMath::SmoothStep(0.f,1.f,(AfterRace-1.5f-RaceOver)*2.5f) : 0.f;
 		const FPainter F = P.Faded(Out*(1-Up));
 		Medal(F,{Mid,300},70*(1+.25f*FMath::Sin(In*PI)),Metal);
 		F.Text(Metal ? FString::Printf(TEXT("%s!"),MetalNames[Metal]) : R.Took > 0 ? FString(TEXT("Just too slow")) : FString(TEXT("Out of time")),{Mid,390},EFont::Black,92,Metal ? Mustard : Cream,EAlign::Center,10);
