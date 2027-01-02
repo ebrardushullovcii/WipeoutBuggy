@@ -183,5 +183,11 @@ namespace MergedPage
 		P.Choice(TEXT("Good Coach, Bad Coach: her score"), "MergedScore", [] { return TArray<FString>{ TEXT("As good as the jump"), TEXT("6, and he says 10"), TEXT("7, and he says 9"), TEXT("8, and he says 8"), TEXT("9, and he says 7"), TEXT("10, and he says 6") }; },
 			[] { return FMath::Max(FMerged::Score - 5, 0); }, [](int32 V) { FMerged::Score = V ? V + 5 : 0; });
 		P.Number(TEXT("Good Coach, Bad Coach: how long the crowd hesitates"), TEXT("s"), "MergedHesitate", 0.1, 0, 1, 1, [] { return FMerged::Hesitate; }, [](double V) { FMerged::Hesitate = V; }).Starts(0.5);
+		P.Number(TEXT("Bad Hair Day: static arcs from each hairball zap"), TEXT(""), "MergedHairArcs", 1, 0, 12, 0, [] { return FMerged::HairArcs; }, [](double V) { FMerged::HairArcs = FMath::RoundToInt(V); }).Starts(5);
+		P.Number(TEXT("Bad Hair Day: static arc reach"), TEXT("m"), "MergedHairArcReach", 1, 4, 35, 0, [] { return FMerged::HairArcReach; }, [](double V) { FMerged::HairArcReach = V; }).Starts(16);
+		P.Number(TEXT("Snow Globe: shatter burst damage"), TEXT("%"), "MergedGlobeShatter", 5, 0, 150, 0, [] { return FMerged::GlobeShatter; }, [](double V) { FMerged::GlobeShatter = V; }).Starts(45);
+		P.Number(TEXT("Snow Globe: shatter burst radius"), TEXT("m"), "MergedGlobeShatterRadius", 1, 2, 15, 0, [] { return FMerged::GlobeShatterRadius; }, [](double V) { FMerged::GlobeShatterRadius = V; }).Starts(6);
+		P.Number(TEXT("Slushie Machine: brain-freeze extra damage"), TEXT("%"), "MergedSlushWear", 5, 0, 100, 0, [] { return FMerged::SlushWear; }, [](double V) { FMerged::SlushWear = V; }).Starts(40);
+		P.Number(TEXT("Slushie Machine: slush road damage per second"), TEXT("%"), "MergedSlushDps", 5, 0, 100, 0, [] { return FMerged::SlushDps; }, [](double V) { FMerged::SlushDps = V; }).Starts(30);
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 }

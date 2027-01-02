@@ -185,6 +185,7 @@ protected:
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		static const int32 Leaves[] = { 151, 156, 145, 151, 154, 147, 146, 154, 150, 148 };
+		Shattered.Reset();
 		TArray<FSurfer*> Rest = Them;
 		PickRiders(Rest, TEXT("rider_"), FMath::Min(FMerged::Show, 10), [this](int32 i, FRide& Ride) { Ride.From = Merge.HitSecond + i * 2.6f / 30.f; Ride.Until = Frame(Leaves[i]); });
 		FMergedAct::Blow(Rest);
@@ -194,9 +195,32 @@ protected:
 	{
 		// The other half of the time: Hit() stops them and hurts them when the globe has been there for a while.
 		const bool bOwn = Own(S, ESurferClip::Trapped);
+		if (!S.Info->bBoss && Pops.Num() < 60) Pops.Add({ S.Id, S.Pos, C->Clock() + HoldFor() });
 		if (bArt && !S.Info->bBoss && Globes.Num() < 60) Globes.Add({ S.Id, S.Pos, C->Clock(), bOwn ? S.Size * C->AtTowers(S).Globe * FMerged::Globe / 100.f : S.Size, bOwn && !Usual(S) });
 		FMergedAct::Strike(S);
 		if (bOwn && S.Info->bFlies && S.StopClip == ESurferClip::Trapped) Place(S, S.Flat(), S.Yaw); // the globe stands on the ground
+	}
+
+	virtual void Always(float Dt) override
+	{
+		if (Pops.IsEmpty()) return;
+		const double Now = C->Clock();
+		for (int32 i = Pops.Num() - 1; i >= 0; --i)
+		{
+			FPop& P = Pops[i];
+			if (const FSurfer* S = Someone(P.Id)) P.At = S->Pos;
+			if (Now < P.When) continue;
+			const FVector At = P.At;
+			Pops.RemoveAtSwap(i);
+			ShatterAt(At);
+		}
+	}
+
+	virtual void RideEnds(FSurfer& S, const FVector& Speed) override
+	{
+		ShatterAt(S.Pos);
+		FMergedAct::RideEnds(S, Speed);
+		if (!S.bDead) ThrowBack(S, 18.f);
 	}
 
 	virtual bool HasActiveShow() const override { return Globes.Num() > 0 || Souvenirs.Num() > 0; }
@@ -249,17 +273,34 @@ protected:
 	{
 		// Whoever is still in there shouldn't knock on glass that is gone.
 		for (const FGlobe& Ball : Globes) if (FSurfer* S = Someone(Ball.Id)) if (S->StopClip == ESurferClip::Trapped) S->StopClip = ESurferClip::Hit;
-		Globes.Reset(); Souvenirs.Reset();
+		Globes.Reset(); Souvenirs.Reset(); Pops.Reset(); Shattered.Reset();
 	}
 
 private:
+	void ShatterAt(const FVector& At)
+	{
+		if (FMerged::GlobeShatter <= 0.f || FMerged::GlobeShatterRadius <= 0.f) return;
+		const float Rad = FMerged::GlobeShatterRadius * 100.f;
+		const float Share = FMerged::GlobeShatter / 100.f;
+		for (FSurfer* O : C->Gather(FVector2f(At.X, At.Y), Rad))
+		{
+			if (!ACrowd::IsFoe(*O) || Shattered.Contains(O->Id)) continue;
+			Shattered.Add(O->Id);
+			C->Chill(*O, 0.45f, 3.5f, Either().Tower);
+			Harm(*O, Share);
+		}
+		if (Near(At, 9000.f)) R.Fx()->Ring(At + FVector(0, 0, 20), Rad, FLinearColor(0.75f, 0.93f, 1.f), 0.35f);
+	}
 	TArray<int32> FindBosses() const
 	{
 		TArray<int32> Out;
 		for (const FSurfer& S : C->Surfers) if (S.Info->bBoss && !S.bDead) Out.Add(S.Id);
 		return Out;
 	}
+	struct FPop { int32 Id; FVector At; double When; };
 	struct FGlobe { int32 Id; FVector Where; double Began; float Size; bool bTight = false; };
+	TArray<FPop> Pops;
+	TSet<int32> Shattered;
 	TArray<FGlobe> Globes;
 	TMap<int32, FVector> Souvenirs;
 };

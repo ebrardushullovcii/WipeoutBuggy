@@ -29,14 +29,34 @@ protected:
 
 	virtual void Always(float Dt) override
 	{
+		const double Now = C->Clock();
 		// First the slush stops his legs, then he pulls, has a taste, and gets a brain freeze.
-		if (C->Clock() < Began + 30.) for (FSurfer& S : C->Surfers) if (!S.bDead && S.StopClip == ESurferClip::SlushCaught && S.Clip == ESurferClip::SlushCaught && S.ClipTime >= Stops) S.StopClip = ESurferClip::SlushStuck;
+		if (Now < Began + 30.) for (FSurfer& S : C->Surfers) if (!S.bDead && S.StopClip == ESurferClip::SlushCaught && S.Clip == ESurferClip::SlushCaught && S.ClipTime >= Stops) S.StopClip = ESurferClip::SlushStuck;
+		// While the blue slush coats the road, anyone wading or stepping into it gets Brain Freeze (extra damage taken, chill, and icy ticks).
+		if (Now < SlushUntil && Now >= SlushTick)
+		{
+			SlushTick = Now + 0.5;
+			const float WearMult = FMerged::SlushWear > 0.f ? 1.f + FMerged::SlushWear / 100.f : 0.f;
+			const float TickShare = (FMerged::SlushDps / 100.f) * 0.5f;
+			for (FSurfer& S : C->Surfers)
+			{
+				if (!ACrowd::IsFoe(S) || C->Special.Hides(S)) continue;
+				if (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) >= 2200.f : S.Road != SlushRoad) continue;
+				S.WetUntil = FMath::Max(S.WetUntil, Now + 3.0);
+				C->Chill(S, 0.45f, 2.5f, Either().Tower);
+				if (WearMult > 1.f) C->Wear(S, WearMult, 3.5f, false);
+				if (TickShare > 0.f) Harm(S, TickShare);
+			}
+		}
 	}
+
+	virtual void Stopped() override { SlushUntil = -100.; }
 
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		FMergedAct::Blow(Them);
 		Began = C->Clock(); Tiles.Reset(); Stuck.Reset(); Puddles.Reset();
+		SlushRoad = Road; SlushUntil = Began + HoldFor(); SlushTick = Began + 0.5;
 		if (!bArt) return;
 		// One stretch of slush after the other, up and down the road from here. Each looks for the ground from the height of the one before, so bridges stay bridges.
 		const FRoad& Way = R.Map().Roads[Road];
@@ -116,7 +136,8 @@ private:
 	TArray<FTile> Tiles;
 	TArray<FPuddle> Puddles;
 	TSet<int32> Stuck;
-	double Began = -100;
+	double Began = -100, SlushUntil = -100, SlushTick = 0;
+	int32 SlushRoad = 0;
 };
 
 // ---------------------------------------------------------------- Frankenfridge
@@ -374,7 +395,41 @@ protected:
 				if (bEnds && !S->bDead) C->LetGo(*S, FVector(Slot.X, Slot.Y, 0).GetSafeNormal() * 380. + FVector(0, 0, 430));
 			}
 			if (!Ball.bOn) { Ball.bOn = true; if (Near(Ball.Where, 8000.f)) Say(TEXT("Caught"), Ball.Where); }
-			if (bZap) { ++Ball.Zaps; if (Heads.Num()) R.Fx()->Burst(Ball.Where + FVector(0, 0, 130), 8, 0.6f, Violet, Volt, 1.3f); }
+			if (bZap)
+			{
+				++Ball.Zaps;
+				if (Heads.Num()) R.Fx()->Burst(Ball.Where + FVector(0, 0, 130), 8, 0.6f, Violet, Volt, 1.3f);
+				// Static arcs leap out of each crackling hairball onto nearby heavies, bosses, and neighbors.
+				if (FMerged::HairArcs > 0 && FMerged::HairArcReach > 0.f)
+				{
+					TArray<FSurfer*> Nearby = C->Gather(FVector2f(Ball.Where.X, Ball.Where.Y), FMerged::HairArcReach * 100.f);
+					Nearby.RemoveAll([&Ball](const FSurfer* O)
+					{
+						if (!ACrowd::IsFoe(*O)) return true;
+						for (const FStuck& One : Ball.Who) if (One.Id == O->Id) return true;
+						return false;
+					});
+					const FVector2f Center(Ball.Where.X, Ball.Where.Y);
+					Nearby.Sort([this, Center](const FSurfer& X, const FSurfer& Y)
+					{
+						const bool bBigX = !Light(X), bBigY = !Light(Y);
+						if (bBigX != bBigY) return bBigX;
+						return FVector2f::DistSquared(X.Flat(), Center) < FVector2f::DistSquared(Y.Flat(), Center);
+					});
+					const int32 ArcCount = FMath::Min(Nearby.Num(), FMerged::HairArcs);
+					const bool bShowArcs = Near(Ball.Where, 9000.f);
+					for (int32 a = 0; a < ArcCount; ++a)
+					{
+						FSurfer* O = Nearby[a];
+						if (O->bDead) continue;
+						const float WetMult = Now < O->WetUntil ? 1.35f : 1.f;
+						Harm(*O, (0.65f / 3.f) * WetMult);
+						if (!O->bDead && !O->Info->bBoss && C->CanStop(*O)) C->Stop(*O, 0.35f, false, Either().Tower);
+						if (bShowArcs && (!FMerged::bCalm || a < 2))
+							R.Fx()->Bolt(Ball.Where + FVector(0, 0, 150), O->Pos + FVector(0, 0, 120), 11.f, Volt, Ball.Who[0].Id * 31 + Ball.Zaps * 17 + a);
+					}
+				}
+			}
 			if (Heads.Num() > 1 && Near(Ball.Where, 9000.f) && (!FMerged::bCalm || bZap))
 			{
 				const int32 Seed = FMath::FloorToInt(Now * 14.0) + Ball.Who[0].Id * 13, From = Seed % Heads.Num();

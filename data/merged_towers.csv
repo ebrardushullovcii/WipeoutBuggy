@@ -6,7 +6,7 @@ DunkTank,Dunk Tank,WaterCannon,Decoy,6,False,45,False,430,2,0,True,True,0,0,0,0,
 SnowGlobe,Snow Globe,Freezer,GiantFan,5,False,50,False,800,4,0,False,False,0,0,0,0,0,Traps everyone nearby in a giant snow globe and shakes it,True
 Frankenfridge,Frankenfridge,Freezer,LightningTower,6.5,True,0,False,400,1.5,0,False,False,0,0,0,0,0,Its snowmen come alive and march down the road hugging surfers,True
 FreeSamples,Free Samples,Freezer,Decoy,7,False,45,False,460,5,0,False,True,0,0,0,4,0,Surfers lick the giant ice cream and get stuck by their tongues,True
-BadHairDay,Bad Hair Day,GiantFan,LightningTower,5.5,False,55,False,330,1,0,False,False,0,0,0,0,0,A giant hair dryer charges everyone up until they stick together and zap each other,True
+BadHairDay,Bad Hair Day,GiantFan,LightningTower,5.5,False,55,False,330,1.6,0,False,False,0,0,0,0,0,A giant hair dryer charges everyone up until they stick together and zap each other,True
 WackyWalter,Wacky Walter,GiantFan,Decoy,5,False,45,False,1200,0,150,False,False,0,120,20,0,0,Surfers copy the tube man. Then he slaps them back down the road,True
 BugZapper,Bug Zapper,LightningTower,Decoy,8,False,50,False,290,0,0,False,True,0,0,0,0,265,Surfers can't resist the pretty light. Bzzt,True
 FlumeOfDoom,Flume of Doom,Whirlpool,RampTower,5,False,50,False,2500,1.5,100,True,True,0,0,0,0,0,A few ride the slide. Everyone else gets the splash,True
