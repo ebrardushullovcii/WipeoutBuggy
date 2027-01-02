@@ -23,14 +23,14 @@
 | 14 | Cloud sync overwrites in-progress Barefoot Race Cup `shoes` flag and lowers `count.trophies` | **CONFIRMED** | Medium |
 | 15 | Victory Show particles freeze mid-air when show ends without worn Roof gift | **CONFIRMED** | Medium |
 | 16 | `RoundOfWeek::Ended` records `WeekWave` when spoiled & loses credit across midnight | **WRONG** (Part 1) / **CONFIRMED** (Part 2) | Low |
-| 17 | `Passport::Watch` banks previous idle `Waiting` time & `ModesPlayed` backfill | *Pending* | — |
-| 18 | `FTrophies::ProfileSaved` can overwrite better cloud leaderboard score when `bFirst` | *Pending* | — |
-| 19 | Apple Game Center `Ask()` omits own rank > 10 & never refreshes `bCloud` on account change | *Pending* | — |
-| 20 | `FTrophies::TakeIn` on higher `Era` leaves `Given` unset | *Pending* | — |
-| 21 | `ARaceDirector::DressPlayer` leaves `FRaceClub::bShoes = false` on F1 full-car stage | *Pending* | — |
-| 22 | Tower Defense horn hardcoded to `EKeys::N` instead of `EAct::Horn` | *Pending* | — |
-| 23 | Phone Achievements page does not fit cloud status text | *Pending* | — |
-| 24 | Cosmetic Passport VFX and horns use global `FMath::RandRange` / `FRandRange` | *Pending* | — |
+| 17 | `Passport::Watch` banks previous idle `Waiting` time & `ModesPlayed` backfill | **CONFIRMED** | Low (Part 1) / Design (Part 2) |
+| 18 | `FTrophies::ProfileSaved` can overwrite better cloud leaderboard score when `bFirst` | **CONFIRMED** | Medium |
+| 19 | Apple Game Center `Ask()` omits own rank > 10 & never refreshes `bCloud` on account change | **CONFIRMED** | Medium (iOS) |
+| 20 | `FTrophies::TakeIn` on higher `Era` leaves `Given` unset | **CONFIRMED** | Low (F1-only path) |
+| 21 | `ARaceDirector::DressPlayer` leaves `FRaceClub::bShoes = false` on F1 full-car stage | **CONFIRMED** | Low (F1-only path) |
+| 22 | Tower Defense horn hardcoded to `EKeys::N` instead of `EAct::Horn` | **CONFIRMED** | Low (mostly by design) |
+| 23 | Phone Achievements page does not fit cloud status text | **CONFIRMED** | Low |
+| 24 | Cosmetic Passport VFX and horns use global `FMath::RandRange` / `FRandRange` | **CONFIRMED** | Very Low (nitpick) |
 
 ---
 
@@ -168,3 +168,60 @@
 - **Part 2 — CONFIRMED (`RoundOfWeek.cpp:35-42, 50`):** `RoundOfWeek::Is(Round)` compares `Round.GetSetup()` against `Pick()` for the *current* week at round end. Starting Sunday 23:50 and finishing Monday 00:05 makes `Is(Round)` compare against Monday's new week and return `false`, losing `WeekWave`, `WeekWon`, `WeeksWon`, and `Passport::DayDone("Wipeout")`.
 - **Shortest trigger (Part 2):** Start Round of the Week before Monday 00:00 UTC and finish after 00:00 UTC.
 - **Suggested fix audit:** Moving `if (Mine.IsSpoiled()) return;` above line 52 is unnecessary (already guarded by `FTrophies::Best()`). Tagging `FRoundSetup` with the starting week fixes Part 2, **provided** `Ended()` also writes `WeekWave` and `WeekWon` using that saved starting week — otherwise finishing Sunday's round on Monday would mark Monday's new week as already won.
+
+---
+
+## Detailed Verdicts (Finds 17–24)
+
+### 17. `Passport::Watch` banks previous game's idle `Waiting` time at the start of the next game, and `ModesPlayed` doesn't backfill pre-passport saves
+- **Verdict:** **CONFIRMED (both parts)** — **Real severity: Low (Part 1) / Design question (Part 2).**
+- **Why:**
+  1. `Passport.cpp:17, 71, 91-93`: `Waiting` (`float`, not `double`) is never cleared when `Mode_` becomes `NAME_None`. After a game ends and the player returns to the menus, starting another game in the **same mode** enters `Play()` with `Mode == Before` and a different initial `Progress` (e.g., wave 1 / 0 kills vs the previous game's wave 10 / 200 kills), immediately banking up to `MostPause` (180 s) of leftover `Waiting` time from the previous game on the very first watch tick.
+  2. `Passport.cpp:79-80`: `ModesPlayed` counts only `PlaySeconds_<Mode> > 0`, so players with pre-PR-890 saves start at `0 of 4` until they play each mode once. (Design choice, not a defect.)
+- **Shortest trigger (Part 1):** Play Wipeout, idle for 60 s without killing or advancing a wave, quit to title, start a new Wipeout round -> 60 s of leftover `Waiting` time is banked on tick 1.
+- **Suggested fix audit:** **BROKEN — breaks pause continuity.** The review proposes resetting `Waiting = 0; Last = -1; Before = NAME_None;` whenever `Mode_.IsNone()`. However, `Now()` (`Passport.cpp:24, 37`) returns `NAME_None` whenever the player **pauses** a round (`It->IsPaused()`) or Tower Defense (`B->bPaused`), and line 92 explicitly states: `// A pause keeps what is waiting: the wave goes on afterwards.` Resetting on `Mode_.IsNone()` would discard up to 3 minutes of active play time every time a player pauses. A proper fix must distinguish pausing the same run from returning to menus/starting a new run (e.g., track a run/level serial, or drop `Waiting` when `Progress < Last`).
+
+### 18. `FTrophies::ProfileSaved` can overwrite a better cloud leaderboard score when local `Trophies.json` was missing
+- **Verdict:** **CONFIRMED** — **Real severity: Medium.**
+- **Why:** During `UProfile::Initialize()` (`Game/Source/WipeoutBuggy/Profile.cpp:158-167`), `Cloud.Join()` runs first and calls `FTrophies::Get().TakeIn(*T)` (`CloudSaves.cpp:389`), importing better cloud leaderboard scores into `FTrophies::Scores` while `bFirst` is still `true` (because local `Trophies.json` did not exist). Next, `Save()` or line 167 calls `FTrophies::Get().ProfileSaved(*this)` (`Game/Source/WipeoutBuggy/Trophies.cpp:359-365`), where `!bAsked && bFirst` is true and line 364 unconditionally runs `Scores.Add(B.Name, Old);`, overwriting the better cloud score with a worse legacy score from `Profile`.
+- **Shortest trigger:** Launch on a fresh device (no local `Trophies.json`) with a cloud letter whose `trophies.scores` holds a better score than `Profile`'s legacy `BestExtra` / `RaceTime`.
+- **Suggested fix audit:** **Works cleanly.** Guarding line 364 with `if (!Scores.Contains(B.Name) || B.IsBetter(Old, Scores[B.Name]))` preserves the better cloud score without side effects.
+
+### 19. Apple Game Center `Ask()` omits the player's own rank row when outside the top 10, and never refreshes `bCloud` on iCloud account change
+- **Verdict:** **CONFIRMED (both parts)** — **Real severity: Medium on iOS.**
+- **Why:**
+  1. `Game/Source/WipeoutBuggy/StoreApple.cpp:110-121`: `loadEntriesForPlayerScope:... range:NSMakeRange(1, 10)` delivers the local player's entry separately in `Own` when ranked > 10. Lines 114–120 only iterate `Entries` and never append `Own`, so `MenuTrophies.cpp:325-329` (which pins the player's row to the bottom when `Own >= Lines`) never shows the player's rank outside the top 10 on iOS.
+  2. `StoreApple.cpp:46-52`: `bCloud` is initialized once in the constructor and never updated when `NSUbiquitousKeyValueStoreDidChangeExternallyNotification` fires with `NSUbiquitousKeyValueStoreAccountChange`.
+- **Shortest trigger:** (1) On iOS, open a Game Center leaderboard where the player ranks > 10 -> own rank row is missing. (2) Launch signed out of iCloud, sign into iCloud in iOS Settings, resume app -> `bCloud` stays `false`.
+- **Suggested fix audit:** Appending `Own` when `Own != nil` and no row has `R.bMe == true` works cleanly — also check `Own.rank > 0` so an unranked player with no submitted score is not shown as rank 0. (No fix suggested for Part 2; re-evaluating `[Cloud synchronize]` on `NSUbiquitousKeyValueStoreAccountChange` handles it.)
+
+### 20. `FTrophies::TakeIn` on higher `Era` leaves `Given` unset, causing Device B to immediately re-earn forgotten achievements
+- **Verdict:** **CONFIRMED** — **Real severity: Low (F1 testing path).**
+- **Why:** `FTrophies::ForgetAll()` (`Game/Source/WipeoutBuggy/Trophies.cpp:435-436`) bumps `Era` and sets `Given = Numbers.Has`. `FCloudSaves::Post()` (`CloudSaves.cpp:423`) strips `"given"` from the cloud letter, and `FTrophies::TakeIn()` (`Trophies.cpp:264-269`) resets `Earned`, `Counts`, `Bests`, `Scores`, and `Sent` on a higher `Era` without setting `Given = Numbers.Has`. On the next `Look()`, Device B re-earns every save-derived achievement from its local saves and syncs them back to Device A.
+- **Shortest trigger:** Run F1 `Forget all achievements` on Device A and cloud-sync with Device B (which still has completed saves).
+- **Suggested fix audit:** None provided. Setting `Given = Numbers.Has` after `Ask()` / `ProfileSaved()` populates `Numbers` prevents immediate re-earning.
+
+### 21. `ARaceDirector::DressPlayer` leaves `FRaceClub::bShoes = false` on F1 full-car stage
+- **Verdict:** **CONFIRMED** — **Real severity: Low (F1 testing path).**
+- **Why:** In `ARaceDirector::DressPlayer()` (`Game/Source/WipeoutBuggy/RaceDirector.cpp:309-314`), when F1 `Panel->PickedCar() == 2` ("full car") is active during a Race Cup, `Stage == 2`, `bGarage` is `false`, `Bought` is empty, and `FRaceClub::bShoes` remains `false` while `RaceLevels = FCarModel::Levels(2)` gives a fully upgraded car. Worse, because `FRaceClub::TakePrize()` (`RaceClub.cpp:273`) runs later in the menu where `SMenuScreens::Watch` resets `FTrophies::Spoil(false)` (`Trophies.cpp:482`), a player using F1 full car in a Cup actually earns a Races Barefoot footprint.
+- **Shortest trigger:** Start a non-Beach Race Cup, set F1 Car stage to Full (`PickedCar == 2`), win all legs -> `marks.shoes` stays `0` and `TakePrize()` awards a Barefoot footprint.
+- **Suggested fix audit:** Setting `FRaceClub::bShoes = Stage == 2;` before the `Bought` loop works cleanly (on Trial/Daily where `Setup.bFullCar == true`, `bShoes` is ignored because `FRaceClub::Settle` only reads `bShoes` inside `case ERaceFor::Cup:` at `RaceClub.cpp:349`).
+
+### 22. Tower Defense horn is hardcoded to `EKeys::N` instead of `EAct::Horn`
+- **Verdict:** **CONFIRMED** — **Real severity: Low (mostly by design).**
+- **Why:** `Game/Source/WipeoutBuggy/TideBoard.cpp:841` hardcodes `else if (Key == EKeys::N) AGiftShow::Honk(M.World());`, ignoring custom `EAct::Horn` bindings and providing no gamepad horn binding in Tower Defense. Note that the review missed `docs/four-modes.md:87`, which explicitly documents `N` as intentional (*"The horn is T, right on the D-pad, or the button HONK on a phone. In Tower Defense it's N, and on the title H."*), because `T` is `Aim()` (`TideBoard.cpp:840`) and `Gamepad_DPad_Right` navigates the board.
+- **Shortest trigger:** Rebind `EAct::Horn` in Settings or use a gamepad in Tower Defense -> custom key / D-pad right does not honk.
+- **Suggested fix audit:** Checking `FGameSettings::Get().Uses(EAct::Horn, Key)` when it does not conflict with Tower Defense's existing keys (while keeping `N` as fallback) is safe.
+
+### 23. Phone Achievements page does not fit cloud status text to available width
+- **Verdict:** **CONFIRMED** — **Real severity: Low.**
+- **Why:** `SMenuScreens::PhoneTrophies()` (`Game/Source/WipeoutBuggy/MenuTrophies.cpp:170`) draws `FCloudSaves::Get().Says()` with plain `P.Text(...)` instead of `Fitted(...)` (unlike desktop `Trophies()` at line 224).
+- **Correction to the review's example:** The review cites `"Your other computer has a newer version of the game. Update this one, and both come together again."`, which is `FCloudSaves::Notice` (`CloudSaves.cpp:352`), **not** `FCloudSaves::Says()`. However, `Says()` (`CloudSaves.cpp:452-460`) does return 68–83 character messages (e.g., `"This save belongs to another player on this computer, so it isn't in your cloud."`) that still clip off the right edge on narrow phone screens.
+- **Shortest trigger:** Open Achievements on a phone/touch layout with cloud saves active (or another player's save).
+- **Suggested fix audit:** Using `Fitted(P, FCloudSaves::Get().Says(), { X0 + Many + 40.f, Y0 - 46 }, Wide - Many - 44.f, EFont::Bold, 25, Cream)` cleanly fixes it.
+
+### 24. Cosmetic Passport VFX and horns draw from the global `FMath::RandRange` / `FRandRange` stream during live rounds
+- **Verdict:** **CONFIRMED** — **Real severity: Very Low (nitpick).**
+- **Why:** `GiftShow.cpp:21, 182, 188, 212` and `PassportGifts.cpp:128` call global `FMath::RandRange` / `FRandRange`. However, seeded gameplay simulation in Wipeout (`ARoundGame`), Survival (`ARoadTrip`), and Races (`ARaceDirector`) uses dedicated `FRandomStream Dice` instances, while existing VFX (`RoundGame.cpp:1495, 1657-1658`, `RaceDirector.cpp:1018, 1401, 1668-1740`) already call global `FMath::FRand`/`FRandRange` every frame. So this does not perturb seeded gameplay RNG in practice.
+- **Shortest trigger:** Honk or trigger a Victory Show during a round -> advances global `FMath::Rand` state (no effect on `Dice`-driven simulation).
+- **Suggested fix audit:** Switching to a local `FRandomStream` is harmless and clean, though low priority.
