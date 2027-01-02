@@ -432,10 +432,8 @@ void FTripSecondHalf::Keep(const ARoadTrip& Trip, FJsonObject& Out)
 		Row->SetNumberField(TEXT("rams"), B.Rams);
 		Row->SetNumberField(TEXT("spin"), B.Spin);
 		Row->SetBoolField(TEXT("rewound"), B.SecondHalf.bRewound);
-		Row->SetNumberField(TEXT("state"), B.SecondHalf.State);
 		Row->SetNumberField(TEXT("answered"), B.SecondHalf.Answered);
 		Row->SetNumberField(TEXT("next"), FMath::Max(B.SecondHalf.Next, .5f));
-		Row->SetNumberField(TEXT("angle"), B.SecondHalf.Angle);
 		Row->SetBoolField(TEXT("court"), B.Court > 0.f);
 		List.Add(MakeShared<FJsonValueObject>(Row));
 	}
@@ -459,8 +457,8 @@ void FTripSecondHalf::Resume(ARoadTrip& Trip, const FJsonObject& From)
 		if (!Trip.BossId) Trip.BossId = S.Id;
 		FTripBoss* Found = Trip.Foes.Alive.FindByPredicate([&S](const FTripBoss& X) { return X.Id == S.Id; });
 		if (!Found) continue;
-		double Share = .45, Fought = 0., Spin = 1., Next = 4., Angle = 0.;
-		int32 Phase = 1, Rams = 0, State = 0, Answered = 0;
+		double Share = .45, Fought = 0., Spin = 1., Next = 4.;
+		int32 Phase = 1, Rams = 0, Answered = 0;
 		bool bRewound = false, bCourt = false;
 		(*Obj)->TryGetNumberField(TEXT("healthShare"), Share);
 		(*Obj)->TryGetNumberField(TEXT("phase"), Phase);
@@ -468,10 +466,8 @@ void FTripSecondHalf::Resume(ARoadTrip& Trip, const FJsonObject& From)
 		(*Obj)->TryGetNumberField(TEXT("rams"), Rams);
 		(*Obj)->TryGetNumberField(TEXT("spin"), Spin);
 		(*Obj)->TryGetBoolField(TEXT("rewound"), bRewound);
-		(*Obj)->TryGetNumberField(TEXT("state"), State);
 		(*Obj)->TryGetNumberField(TEXT("answered"), Answered);
 		(*Obj)->TryGetNumberField(TEXT("next"), Next);
-		(*Obj)->TryGetNumberField(TEXT("angle"), Angle);
 		(*Obj)->TryGetBoolField(TEXT("court"), bCourt);
 
 		S.Health = S.MaxHealth * FMath::Clamp(float(Share), .02f, 1.f);
@@ -483,10 +479,9 @@ void FTripSecondHalf::Resume(ARoadTrip& Trip, const FJsonObject& From)
 		Found->Spin = float(Spin);
 		Found->SecondHalf.bActive = true;
 		Found->SecondHalf.bRewound = bRewound;
-		Found->SecondHalf.State = State;
+		// Whatever he was in the middle of starts over: its eggs, pegs and puddles stayed behind.
 		Found->SecondHalf.Answered = Answered;
 		Found->SecondHalf.Next = FMath::Max(float(Next), .5f);
-		Found->SecondHalf.Angle = float(Angle);
 		if (bCourt && TripSettings::KingCourt > 0.f)
 		{
 			const FVector CarAt = Trip.Car()->GetActorLocation();
