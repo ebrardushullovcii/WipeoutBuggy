@@ -923,9 +923,9 @@ The speeds and distances are proposals.
 | `tsunami_wave` | Tsunami: a ring of water and ten whales roll out from the buggy. | 8 | no | 1.7 s | -23 | 2 | - | ±5% | On every shot, 1.5 s apart, instead of personal_wave_big. As soft as that one on purpose |
 | `tsunami_cheer` | Tsunami: the whales are proud of their stadium wave. About 1 ring in 5. | 3 | no | 1.0 s | -25 | 1 | 4000 ms | - | 0.6 s after the wave |
 | `tsunami_ride` | Tsunami: surfers are carried off on the ring and love it. | 5 | no | 0.8 s | -28 | 2 | 500 ms | ±9% |  |
-| `sharknado_start` | Sharknado: the swing ride starts up, tickets please. | 2 | no | 1.4 s | -20 | 1 | 500 ms | - | On frame 1 of Sharknado_Appear. Start the loop 1.0 s later, on a beat if you can |
-| `sharknado_loop` **!** | Sharknado: the sharks are having the best day of their lives. One loop for all tornadoes. | 1 | yes | 6.0 s | -23.5 | 1 | - | - | 6 s, four bars of the battle music, like the ride. Fade in 0.2 s, out 0.5 s. shark_bite as before for each bite |
-| `sharknado_end` | Sharknado: the ride is over, please leave your shark in the seat. | 2 | no | 1.2 s | -23 | 1 | 500 ms | - | On frame 1 of Sharknado_Vanish |
+| `sharknado_start` | Shark-go-round: the swing ride starts up, tickets please. | 2 | no | 1.4 s | -20 | 1 | 500 ms | - | On frame 1 of Sharknado_Appear. Start the loop 1.0 s later, on a beat if you can |
+| `sharknado_loop` **!** | Shark-go-round: the sharks are having the best day of their lives. One loop for all tornadoes. | 1 | yes | 6.0 s | -23.5 | 1 | - | - | 6 s, four bars of the battle music, like the ride. Fade in 0.2 s, out 0.5 s. shark_bite as before for each bite |
+| `sharknado_end` | Shark-go-round: the ride is over, please leave your shark in the seat. | 2 | no | 1.2 s | -23 | 1 | 500 ms | - | On frame 1 of Sharknado_Vanish |
 | `shower_fire` | Meteor shower: T-rex finally gets to throw them. Five coconuts. | 4 | no | 1.2 s | -24 | 1 | 500 ms | ±5% | On frame 1 of RexMortar_Fire, shots on frames 5, 10, 15, 20 and 25 |
 | `shower_fall` | Meteor shower: a giant coconut comes down on a cocktail umbrella. | 4 | no | 0.8 s | -30 | 2 | 200 ms | ±6% | 0.8 s, ends with the landing |
 | `shower_land` | Meteor shower: the coconut lands, and becomes a cocktail. | 8 | no | 1.1 s | -25 | 3 | 110 ms | ±6% | On frame 1 of Coco_Land. Straw on frame 8, umbrella on frame 12 |
@@ -1001,8 +1001,8 @@ The speeds and distances are proposals.
 | `foamparty_wade_loop` | Nuclear ducks: Foam party. A crowd wades through a bubble bath. | 1 | yes | 5.0 s | -30 | 1 | - | - | In 3D on the closest patch with surfers in it |
 | `foamparty_goes` **!** | Nuclear ducks: Foam party. Something heavy steps in, and one patch after the other goes up. | 8, step up | no | 0.8 s | -20.5 | 4 | 80 ms | - | One for each patch in a chain, 1 for the first, stay on 8 after that. The notes climb |
 | `bobrun_catches` | Slip and slide: your own bobsleigh run. Somebody steps in, and off he goes in a coffin. | 6 | no | 1.1 s | -24.5 | 2 | 250 ms | ±7% | When the run catches somebody. Then slide_bob_loop on the coffin |
-| `moat_loop` **!** | Sharknado: the tank has a moat. Fins cut through the grass, round and round. | 1 | yes | 8.0 s | -28 | 1 | - | - | In 3D on the tank while sharks are there. From 3 sharks volume 0.5, from 24 volume 1.0 |
-| `moat_bite` | Sharknado: a shark jumps out of the lawn and bites. | 8 | no | 0.9 s | -24 | 3 | 120 ms | ±8% | On each bite, the jaws snap at 0.18 s |
+| `moat_loop` **!** | Shark-go-round: the tank has a moat. Fins cut through the grass, round and round. | 1 | yes | 8.0 s | -28 | 1 | - | - | In 3D on the tank while sharks are there. From 3 sharks volume 0.5, from 24 volume 1.0 |
+| `moat_bite` | Shark-go-round: a shark jumps out of the lawn and bites. | 8 | no | 0.9 s | -24 | 3 | 120 ms | ±8% | On each bite, the jaws snap at 0.18 s |
 | `moon_starts` **!** | Meteor shower: Moon gravity. Everybody's feet leave the ground. Slowly. | 1 | no | 2.5 s | -18 | 1 | - | - | 2D, every 30 s. Then moon_loop for 8 s |
 | `moon_loop` **!** | Meteor shower: Moon gravity. Hop... hop... hop. | 1 | yes | 8.0 s | -24.5 | 1 | - | - | 2D for 8 s. It's one full round, so start it once and let it run out. Put a low-pass at 1500 Hz on the battle music meanwhile, if you can |
 | `moon_ends` **!** | Meteor shower: Moon gravity is over. Plonk. All of them. | 1 | no | 0.9 s | -19.5 | 1 | - | - | 2D, 0.4 s before it ends |

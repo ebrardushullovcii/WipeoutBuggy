@@ -123,6 +123,10 @@ public:
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
 	void OpenBook(int32 Part = -1);
+	/** The question about flashing lights was answered on this computer. */
+	static constexpr const TCHAR* FlashHint = TEXT("Flashes");
+	/** F1 and its own test: it comes even where a robot plays. */
+	static inline bool bFlashesAnyway = false;
 
 private:
 	friend class AMenuTest;
@@ -221,6 +225,8 @@ private:
 	void Play();
 	void DriveOff();
 	void OfferTutorial();
+	/** Once on every computer, before anything else on the title: the game flashes, and there is a calmer way to play it. */
+	void WarnOfFlashes();
 	const TCHAR* TitleVehicle() const;
 	void DriverBadge(Sign::FPainter& P);
 	bool IsNew() const;

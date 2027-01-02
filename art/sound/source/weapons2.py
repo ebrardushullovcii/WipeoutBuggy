@@ -261,7 +261,7 @@ def _(r, i):
 
 # ================================================================ sharknado
 
-@fx("sharknado_start", S, "Sharknado: the swing ride starts up, tickets please.", 2, -20, 1, 500, 0,
+@fx("sharknado_start", S, "Shark-go-round: the swing ride starts up, tickets please.", 2, -20, 1, 500, 0,
     real=((.9, 1.7), (250, 1600), (.2, 1.3), (.05, 1.4), "a fairground ride waking up"), note="On frame 1 of Sharknado_Appear. Start the loop 1.0 s later, on a beat if you can")
 def _(r, i):
     d = 1.4
@@ -280,7 +280,7 @@ def _(r, i):
 RIDE = "e4 g4 b4 e5 d5 b4 g4 b4 | a4 c5 e5 a5 g5 e5 c5 a4 | b4 d5 g5 b5 a5 g5 d5 b4 | a4 g4 f#4 a4 b4 - - -"
 
 
-@fx("sharknado_loop", S, "Sharknado: the sharks are having the best day of their lives. One loop for all tornadoes.", 1, -23.5, 1, loop=True, prio="high",
+@fx("sharknado_loop", S, "Shark-go-round: the sharks are having the best day of their lives. One loop for all tornadoes.", 1, -23.5, 1, loop=True, prio="high",
     note="6 s, four bars of the battle music, like the ride. Fade in 0.2 s, out 0.5 s. shark_bite as before for each bite")
 def _(r, i):
     d = 16 * BEAT
@@ -300,7 +300,7 @@ def _(r, i):
     return x
 
 
-@fx("sharknado_end", S, "Sharknado: the ride is over, please leave your shark in the seat.", 2, -23, 1, 500, 0,
+@fx("sharknado_end", S, "Shark-go-round: the ride is over, please leave your shark in the seat.", 2, -23, 1, 500, 0,
     real=((.8, 1.6), (200, 1500), (0, .6), (.05, 1.3), "a fairground organ losing its air"), note="On frame 1 of Sharknado_Vanish")
 def _(r, i):
     d = 1.3

@@ -35,6 +35,7 @@ env:
     /Game/Source/**
     /Game/Tools/**
     /Game/Friends/**
+    /Game/Store/**
     /art/screens/fonts/OFL-*.txt
     /data/**
     /sim/**
