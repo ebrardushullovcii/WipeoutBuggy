@@ -433,7 +433,20 @@ namespace
 			CloseIds.push_back(S.Id);
 			CloseHp.push_back(S.Health);
 		}
-		StepWorld(World, 5.0f);
+		bool bWrapHeld = false;
+		for (int32 Step = 0; Step < 300 && !FStage::bQuit; ++Step)
+		{
+			World->Step(1.f / 60.f);
+			if (!bWrapHeld)
+			{
+				for (int32 Id : CloseIds)
+					if (const FSurfer* S = Round->Crowd()->Find(Id); S && S->Mood == ESurferMood::Held && S->HoldClip != ESurferClip::Bubble)
+					{
+						bWrapHeld = true;
+						break;
+					}
+			}
+		}
 		float WrapDmg = 0.f;
 		int32 PushedOut = 0;
 		for (size_t i = 0; i < CloseIds.size(); ++i)
@@ -446,6 +459,7 @@ namespace
 				if (FVector2f::Distance(S->Flat(), Center) > 320.f) ++PushedOut;
 			}
 		}
+		Expect(bWrapHeld, "BubbleWrap::Repel must grab and bounce close surfers off the bubble skin");
 		Expect(WrapDmg > 15.f && PushedOut >= 4,
 			"BubbleWrap must repel and hurt close surfers (dmg=" + std::to_string(WrapDmg) + ", pushed=" + std::to_string(PushedOut) + ")");
 	}
