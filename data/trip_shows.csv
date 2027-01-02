@@ -1,12 +1,12 @@
 Name,Land,Title,Line,Kind,Half,Long,Speed,Warning,Count,Tall,Hurts,HurtsCar,Throw,Up,Sound
 TidalWave,Coast,Tidal wave!,Jump over it or get out of its way,Roll,34,190,17,2.6,1,0,55,11,13,7,KingWave
-CheeseRain,Moon,Popcorn from space!,Stay off the circles,Fall,7,55,0,1.7,24,0,70,9,9,11,LootDrop
+CheeseRain,Moon,Popcorn from space!,Stay off the circles,Fall,7,55,0,1.7,24,0,70,9,9,11,TripPopcorn
 WhyLever,Moon,Somebody pulled the lever,Gravity takes a break,Burst,60,0,0,2.6,1,0,40,0,0,15,GurgleBurp
 FlashFlood,Redwater,Flash flood!,Jump over it or drive up a hill,Roll,26,210,20,2.6,1,0,55,11,15,6,flood_rises
 Geysers,Redwater,Geysers!,Drive over one and fly,Burst,5.5,60,0,1.6,14,0,60,0,2,16,GurgleBurp
 DuckFlood,Dam,The sluice is open!,Jump over it and mind the ducks,Roll,30,200,16,2.6,1,0,55,11,13,7,flood_rises
 IceCube,Ship,The ice cube is loose!,Up its ramp or out of its way,Solid,8.5,190,18,2.8,1,13,70,14,16,7,IceAge
-Combine,Corn,Harvest time!,Lead them in front of the combine,Solid,12,230,11,2.8,1,9,90,14,9,8,GlareHorn
-Flight9,Airport,Flight 9 is landing!,Get off its runway,Solid,12,330,34,3.4,1,9,80,16,20,9,Arrive
+Combine,Corn,Harvest time!,Lead them in front of the combine,Solid,12,230,11,2.8,1,9,90,14,9,8,TripCombine
+Flight9,Airport,Flight 9 is landing!,Get off its runway,Solid,12,330,34,3.4,1,9,80,16,20,9,TripPlane
 Avalanche,Ski,Avalanche!,Jump over it or outrun it,Roll,40,210,18,2.6,1,0,60,11,14,5,BigBang
 SnowHead,Ski,The snowman lost his head!,It gets bigger and bigger,Solid,7,210,15,2.6,1,12,80,14,15,7,LullabyBroken

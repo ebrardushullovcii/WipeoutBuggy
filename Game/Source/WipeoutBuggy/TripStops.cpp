@@ -73,7 +73,7 @@ void ARoadTrip::PayStop(FName Prize, const FString& Where)
 		What = TEXT("A golden chest");
 	}
 	Say(FString::Printf(TEXT("%s   /   %s"), *Where, *What), true);
-	Noise2D("LootEpic");
+	Noise2D("TripStop");
 }
 
 void ARoadTrip::Replant()

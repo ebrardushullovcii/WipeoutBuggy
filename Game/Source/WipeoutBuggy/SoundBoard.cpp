@@ -164,6 +164,7 @@ namespace
 #include "FindsCues.inl"
 #include "SurprisesCues.inl"
 #include "FreshBossCues.inl"
+#include "TripCues.inl"
 			// ---- the enemies with a job of their own
 			{ "MumDress", { { TEXT("worrier_dresses") } } }, { "MumSpit", { { TEXT("worrier_spits") } } }, { "MumAttack", { { TEXT("worrier_swings") } } }, { "MumDown", { { TEXT("worrier_down") } } },
 			{ "ComberScoop", { { TEXT("comber_scoop") } } }, { "ComberFull", { { TEXT("comber_full") } } }, { "ComberBursts", { { TEXT("comber_bursts") } } },
@@ -490,8 +491,11 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	Voices.RemoveAll([](const FVoice& V) { return !V.Sound.IsValid() || !V.Sound->IsPlaying(); });
 	if (Voices.Num() >= MostVoices && !S->bAlways && Away > 2500.0) return;
 
+	if (Mix && !Mix(Name, S->Group, At, Volume)) return;
+
 	int32 Pick = FMath::RandHelper(S->Files.Num());
-	if (Name == "xp_small")
+	if (Name == "xp_small" && Mix) Pick = 0; // a trip plays a tune with it, see ARoadTrip::HearStar
+	else if (Name == "xp_small")
 	{
 		// A row of pickups climbs a little scale.
 		XpStep = Now - XpAt < 0.6 ? FMath::Min(XpStep + 1, S->Files.Num() - 1) : 0;

@@ -6,6 +6,7 @@
 #include "RoadTrip.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 namespace
 {
@@ -32,6 +33,7 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 	const FVector2f F = Drive.SizeSquared() > 250.f * 250.f ? Drive.GetSafeNormal() : -To.GetSafeNormal(), Side(-F.Y, F.X);
 	const FName By = S.Info->Name;
 	const float Warn = TripSettings::Warning;
+	TripSound::Warns(Trip, S, B.Act, i);
 	if (B.Act == "Donuts")
 	{
 		// Out of the ring or into its middle. Then the middle goes.
@@ -130,7 +132,7 @@ void FTripFoes::Opens(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	S.StopUntil = Trip.Surfers->Clock() + B.Open; S.StopClip = ESurferClip::Dazed;
 	Trip.Surfers->Wear(S, 2.f, B.Open);
 	if (++Openings <= 3) Trip.Say(S.Info->DisplayName + TEXT(" is worn out   /   Ram him now!"), true);
-	Trip.Noise("VanWeak", S.Pos);
+	TripSound::Near(Trip, "TripBossOpen", S.Pos);
 }
 
 void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
@@ -157,7 +159,7 @@ void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	Trip.Effects->Burst(S.Pos + FVector(0, 0, 150), 50, 1300.f, FLinearColor(1.f, .75f, .1f), FLinearColor(1.f, .95f, .7f), 1.f);
 	Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .75f, .1f), .5f);
 	Trip.Splash(S.Pos, 2.f);
-	Trip.Noise("VanRamHit", S.Pos);
+	TripSound::Near(Trip, "TripBossHit", S.Pos);
 	Trip.TakeStars(4, 0);
 	if (!bLast) Trip.Say(bBoost ? TEXT("BOOST HIT!") : TEXT("DIRECT HIT!"), true);
 	if (bLast) C.Hurt(S, S.MaxHealth * 10.f, { INDEX_NONE, "Ram" });
@@ -190,7 +192,7 @@ void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
 		B.bKneels = true; B.Kneeling = 0.f;
 		Dangers.RemoveAll([&S](const FTripDanger& D) { return D.Owner == S.Id; });
 		Trip.Say(S.Info->DisplayName + TEXT(" is on his knees   /   Finish it with the car!"), true);
-		Trip.Noise2D("LastRush");
+		Trip.Noise2D("TripBossKneels");
 	}
 	if (B.bKneels)
 	{

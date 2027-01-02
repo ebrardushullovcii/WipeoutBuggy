@@ -24,6 +24,7 @@
 #include "TripGround.h"
 #include "WeaponShow.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripFilm.h"
 #include "TripSave.h"
 #include "TripTables.h"
@@ -120,6 +121,7 @@ void ARoadTrip::BeginPlay()
 	Effects = GetWorld()->SpawnActor<AFxField>();
 	Sounds = NewObject<USoundBoard>(this);
 	Sounds->Setup(this);
+	TripSound::Setup(*this);
 	Surfers->Setup(this, &Roads);
 	Dress();
 	Weapons = GetWorld()->SpawnActor<AArsenal>();

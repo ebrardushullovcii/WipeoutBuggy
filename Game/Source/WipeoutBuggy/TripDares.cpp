@@ -262,7 +262,7 @@ struct FTripDares : FTripExtra
 		}
 		Trip.Weapons->Refresh();
 		Trip.Say(TEXT("New weapons!"), true);
-		Trip.Noise2D("Trick");
+		Trip.Noise2D("TripSwap");
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 40);
 	}
 

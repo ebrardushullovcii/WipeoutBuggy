@@ -496,7 +496,7 @@ struct FTripCurios : FTripExtra
 				L.Color = CurioSea;
 				L.bFalls = true;
 				L.Look = EFxLook::Water;
-				L.Sound = "CannonSplash";
+				L.Sound = "TripSplash";
 				Push.Laters.Add(L);
 			}
 			Note("RustyAnchor", TEXT("Rusty anchor away!"), CurioSea);
