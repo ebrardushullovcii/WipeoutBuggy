@@ -4811,16 +4811,26 @@ namespace
 		if (!Round || !Car) return;
 		Round->Phase = ERoundPhase::Fighting;
 		FVector CrowdCenter = FVector::ZeroVector;
-		PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 10, false, false, CrowdCenter);
+		PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 0, false, false, CrowdCenter);
 
 		AArsenal* Arms = Round->Arms();
 		Arms->Load.Give("SeagullSwarm", 1);
 		Arms->Load.Give("PopcornCannon", 5);
 		Arms->Load.Give("ChainReaction", 1);
 		Arms->Refresh();
+		Expect(Arms->MakeShot("PopcornCannon").bEvolved, "Babysitter: PopcornCannon did not evolve to Movie Night");
 		StepWorld(W, 1.2f);
-		// Re-populate ground surfers right under the Babysitter (9 m up).
-		PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 10, false, false, CrowdCenter);
+		// Populate tough ground surfers right under the Babysitter (9 m up).
+		TArray<int32> Ids;
+		for (int32 i = 0; i < 10; ++i)
+		{
+			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+			S.MaxHealth = S.Health = 5000.f;
+			const float A = (2.f * PI * i) / 10.f;
+			const FVector2f P(CrowdCenter.X + FMath::Cos(A) * 140.f, CrowdCenter.Y + FMath::Sin(A) * 140.f);
+			S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, CrowdCenter.Z));
+			Ids.Add(S.Id);
+		}
 		Round->Crowd()->FillCells();
 		Arms->Elsewhere = FTransform(FRotator::ZeroRotator, CrowdCenter + FVector(0., 0., 900.));
 		const bool bGulls = Arms->Fire("SeagullSwarm", Arms->MakeShot("SeagullSwarm"));
@@ -4828,8 +4838,16 @@ namespace
 		Arms->Elsewhere.Reset();
 		Expect(bGulls, "Babysitter: SeagullSwarm failed to target ground surfers from +9 m sleeve height");
 		Expect(bCorn, "Babysitter: PopcornCannon failed to fire from Babysitter");
-		StepWorld(W, 0.9f);
-		Expect(Round->Crowd()->Attractions.Num() > 0, "Babysitter: evolved PopcornCannon Movie Night dropped no tub onto ground surfers");
+		// Move the car far away so only the tub dropped from Babysitter height can seat these surfers.
+		Car->PlaceAt(CrowdCenter + FVector(10000., 0., 0.), FVector::ForwardVector, 0.f);
+		StepWorld(W, 0.7f);
+		int32 Seated = 0;
+		for (const int32 Id : Ids)
+		{
+			const FSurfer* S = Round->Crowd()->Find(Id);
+			if (S && S->Mood == ESurferMood::Held && (S->HoldClip == ESurferClip::LunchSit || S->HoldClip == ESurferClip::LunchChew || S->HoldClip == ESurferClip::LunchChewFast)) ++Seated;
+		}
+		Expect(Seated > 0, "Babysitter: evolved PopcornCannon Movie Night dropped no tub onto ground surfers");
 	}
 
 	static void TestFryingPanFigureEightAndBurnRest()
@@ -4898,34 +4916,38 @@ namespace
 		Arms->Load.Give("SunscreenSlick", 5);
 		Arms->Load.Give("SpeedIsPower", 1);
 		Arms->Refresh();
-		// Drive briefly to pour slick patches along the road, then place 16 surfers on the car's wake.
+		Expect(Arms->MakeShot("SunscreenSlick").bEvolved, "Sunscreen Strike!: SunscreenSlick did not evolve to Strike!");
+		// Drive briefly to pour slick patches along the road, then place 16 tough surfers on the car's wake.
 		const FVector StartAt = Car->GetActorLocation();
-		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = 0.6f;
-		StepWorld(W, 0.7f);
+		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = 0.8f;
+		StepWorld(W, 1.0f);
 		Car->bAutoDrive = false;
-		const FVector PatchAt = (StartAt + Car->GetActorLocation()) * 0.5;
+		const FVector PatchAt = FMath::Lerp(StartAt, Car->GetActorLocation(), 0.35);
 
 		TArray<int32> Ids;
 		for (int32 i = 0; i < 16; ++i)
 		{
 			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+			S.MaxHealth = S.Health = 5000.f;
 			const float A = (2.f * PI * i) / 16.f;
 			const FVector2f P(PatchAt.X + FMath::Cos(A) * 120.f, PatchAt.Y + FMath::Sin(A) * 120.f);
 			S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, PatchAt.Z));
 			Ids.Add(S.Id);
 		}
 		Round->Crowd()->FillCells();
-		StepWorld(W, 0.6f);
-		int32 StoppedFallback = 0, NonHeldHit = 0;
+		StepWorld(W, 0.4f);
+		int32 StoppedFallback = 0, NonHeldHit = 0, Held = 0;
 		const double Now = Round->Crowd()->Clock();
 		for (const int32 Id : Ids)
 		{
 			const FSurfer* S = Round->Crowd()->Find(Id);
-			if (!S || S->Mood == ESurferMood::Held || S->Health >= S->MaxHealth) continue;
+			if (!S) continue;
+			if (S->Mood == ESurferMood::Held) { ++Held; continue; }
+			if (S->Health >= S->MaxHealth) continue;
 			++NonHeldHit;
 			if (S->StopUntil > Now) ++StoppedFallback;
 		}
-		Expect(NonHeldHit > 0 && StoppedFallback > 0, "Sunscreen Strike!: overflow surfers skipped by bowling-ball cap lost slick stop effect");
+		ExpectText(Held > 0 && NonHeldHit > 0 && StoppedFallback > 0, FString::Printf(TEXT("Sunscreen Strike!: overflow surfers skipped by bowling-ball cap lost slick stop effect (Held=%d NonHeldHit=%d Stopped=%d)"), Held, NonHeldHit, StoppedFallback));
 	}
 
 	static void TestKickerFlipsResetOnTakeoff()
