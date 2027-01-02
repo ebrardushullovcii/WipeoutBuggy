@@ -40,7 +40,7 @@ bool FSafeFile::IsTest()
 	if (IsRunningCommandlet() || FCString::Stristr(Line, TEXT("Test="))) return true;
 	// These also start on their own in a normal window, without a Test= argument.
 	// MapTour and RaceTrip award wins to get through the menus.
-	for (const TCHAR* Switch : { TEXT("MapTour"), TEXT("RaceTrip"), TEXT("RaceLook"), TEXT("LevelChangeTest"),
+	for (const TCHAR* Switch : { TEXT("MapTour"), TEXT("RaceTrip"), TEXT("FingerTrip"), TEXT("RaceLook"), TEXT("LevelChangeTest"),
 		TEXT("SettingsTest"), TEXT("HiddenTest"), TEXT("MoveBoxes") })
 		if (FParse::Param(Line, Switch)) return true;
 	return FParse::Value(Line, TEXT("MoveBoxes="), Test);
