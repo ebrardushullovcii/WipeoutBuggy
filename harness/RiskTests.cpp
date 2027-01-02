@@ -294,6 +294,20 @@ namespace
 				Lost += Room.Drawn == 0;
 				for (int i = 0; i < Room.Placed.Num(); ++i) for (int j = 0; j < i; ++j) OnArrow += Hit(Room.Placed[i], Room.Placed[j], 6.5f); // each box has a gap of up to 6 around it
 			}
+		// Words wider than their arrow, like "Hitting tower" on a phone, with and without round corners: no letter leaves the screen.
+		int Words = 0, Cut = 0;
+		for (const float Hud : { 1.f, 1.2f }) for (const float K : { .65f, 1.f }) for (const float Half : { 120.f, 165.f }) for (const float Corner : { 0.f, 90.f }) for (const bool bMoves : { false, true }) for (int A = 0; A < 360; A += 5)
+		{
+			SignRoom::FArrows Room;
+			Room.Wide = 2346.f / Hud; Room.High = 1080.f / Hud; Room.bFew = true; Room.K = K; Room.SafeLeft = Corner; Room.SafeRight = Corner * .8f;
+			// Something in its place, so it has to look for another one
+			if (bMoves) { const FVector2f W = Room.Want(float(A)); Room.Placed.Add(FBox2f(W - FVector2f(60.f, 60.f), W + FVector2f(60.f, 60.f))); }
+			FVector2f At;
+			if (!Room.Put(float(A), Half * K, 92.f * K, 110.f * K, At, true)) continue;
+			++Words; Cut += At.X - Half * K < Room.SafeLeft || At.X + Half * K > Room.Wide - Room.SafeRight;
+		}
+		std::printf("    words: %d at the edges, %d cut off\n", Words, Cut);
+		Expect(Words > 1000 && !Cut, "no word is cut off at the left or right edge");
 		std::printf("    arrows: %d tried, %d left out, %d on another, %d on a sign, %d on the things to throw, %d off the screen\n", Tried, Left, OnArrow, OnSign, OnItems, Out);
 		Expect(!OnArrow, "no arrow or tag lies on another one");
 		Expect(!OnSign, "none lies on the signs at the top middle");

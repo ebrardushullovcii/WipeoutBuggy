@@ -21,6 +21,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TouchControls.h"
 #include "TowerActor.h"
 
 void AMenuTest::FillAuto()
@@ -253,6 +254,7 @@ void AMenuTest::FillPhoneEdges()
 	for (int32 i = 0; i < 48; ++i)
 		Stops.Add({ FString::Printf(TEXT("hit_%02d"), i), .8f, [this, i]
 			{
+				if (i % 12 == 0) STouchControls::TellAgain(); // a new player's hints stand there too
 				const float Turn = i * 15.f; // all around, twice, for another tower each time
 				if (ABuggyPawn* Car = Round->Car()) Car->PlaceAt(Car->GetActorLocation(), FVector::ForwardVector.RotateAngleAxis(Turn, FVector::UpVector), 0.f);
 				Round->News.TowerHit = Round->Crowd()->Clock(); Round->News.TowerHitIndex = i / 24;
@@ -262,5 +264,7 @@ void AMenuTest::FillPhoneEdges()
 				if (SRoundScreens::WordsOnSigns) UE_LOG(LogTemp, Display, TEXT("MENU: %d words lie on something at %d degrees"), SRoundScreens::WordsOnSigns, i * 15);
 				return SRoundScreens::WordsOnSigns == 0;
 			}, i % 3 == 0 });
+	// The longest thing anybody is ever told. It has to stay as big as every other call.
+	Stops.Add({ TEXT("long_call"), 1.f, [this] { Round->News.Trick = Round->Crowd()->Clock(); Round->News.TrickText = TEXT("The Big Cheese gives you 3 points"); Round->News.TrickWorth = TEXT("You swept 12 surfers off their waves"); }, nullptr, true });
 	Stops.Add({ TEXT("saw_some"), .1f, nullptr, [Seen] { UE_LOG(LogTemp, Display, TEXT("MENU: saw %d times words, and %d times only an arrow"), Seen->X, Seen->Y); return Seen->X >= 10; }, false });
 }
