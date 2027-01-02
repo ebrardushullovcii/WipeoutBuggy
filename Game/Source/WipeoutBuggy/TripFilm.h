@@ -59,9 +59,9 @@ private:
 	int32 GateStep = 0;
 	float SinceGate = 0.f, NextLook = 0.f;
 	FString Extra;
-	/** Pictures of the bands on the ground, up to three for each boss, and the same late crowd once with the full shine of wet people and once as set. */
-	int32 BandShots = 0, ShineStep = 0;
-	float NextBand = 0.f, SetShine = 0.f;
+	/** Pictures of the bands on the ground, up to three for each boss. */
+	int32 BandShots = 0;
+	float NextBand = 0.f;
 	void Gates(ARoadTrip& Trip);
 	void Whole(ARoadTrip& Trip, float Dt);
 	// ---- -TripPlaces
@@ -75,7 +75,7 @@ private:
 	void Acts(ARoadTrip& Trip, float Dt);
 	/** -ShowsLate: minute 13 with six weapons in a crowd instead, with calm effects around the car, without, and after the driver's special. */
 	bool bLate = false;
-	/** -ShowsStill: one frozen moment of minute 13 in the corn, eight times: what makes the crowd pale? */
+	/** -ShowsStill: one frozen moment of minute 13 in the corn, seven times: what makes the crowd pale? */
 	bool bStill = false;
 	void Still(ARoadTrip& Trip, float Dt);
 	void LateFight(ARoadTrip& Trip, float Dt);

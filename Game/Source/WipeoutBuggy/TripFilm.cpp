@@ -2,7 +2,6 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
-#include "CrowdClothes.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -235,18 +234,17 @@ void FTripFilm::Still(ARoadTrip& Trip, float Dt)
 	// From here on nothing moves. Every picture gets its own frames to settle in.
 	if (View) View->bDisableWorldRendering = false;
 	UGameplayStatics::SetGlobalTimeDilation(&Trip, .0001f);
-	static const TCHAR* const Names[] = { TEXT("1-as-it-is"), TEXT("2-no-flash"), TEXT("3-no-ice"), TEXT("4-no-wet"), TEXT("5-none-of-them"), TEXT("6-no-smoothing"), TEXT("7-no-haze"), TEXT("8-light-of-the-coast") };
+	static const TCHAR* const Names[] = { TEXT("1-as-it-is"), TEXT("2-no-flash"), TEXT("3-no-ice"), TEXT("4-neither"), TEXT("5-no-smoothing"), TEXT("6-no-haze"), TEXT("7-light-of-the-coast") };
 	constexpr int32 Settle = 24;
 	if (Act >= int32(UE_ARRAY_COUNT(Names))) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
 	if (++Warmed == 1)
 	{
 		const auto Is = [this](std::initializer_list<int32> Of) { for (const int32 i : Of) if (i == Act + 1) return true; return false; };
-		FGameSettings::Live.bCalm = Is({ 2, 5 });
-		FClearFight::Ice.Mine = Is({ 3, 5 }) ? 0.f : -1.f;
-		FClearFight::Cold.Mine = Is({ 3, 5 }) ? 0.f : -1.f;
-		FCrowdClothes::WetOnTrips = Is({ 4, 5 }) ? 0.f : .2f;
-		TripSettings::bOwnLight = !Is({ 8 });
-		if (GEngine) for (const FString& Say : { FString::Printf(TEXT("r.AntiAliasingMethod %d"), Is({ 6 }) ? 0 : 4), FString::Printf(TEXT("ShowFlag.Fog %d"), Is({ 7 }) ? 0 : 2) }) GEngine->Exec(Trip.GetWorld(), *Say);
+		FGameSettings::Live.bCalm = Is({ 2, 4 });
+		FClearFight::Ice.Mine = Is({ 3, 4 }) ? 0.f : -1.f;
+		FClearFight::Cold.Mine = Is({ 3, 4 }) ? 0.f : -1.f;
+		TripSettings::bOwnLight = !Is({ 7 });
+		if (GEngine) for (const FString& Say : { FString::Printf(TEXT("r.AntiAliasingMethod %d"), Is({ 5 }) ? 0 : 4), FString::Printf(TEXT("ShowFlag.Fog %d"), Is({ 6 }) ? 0 : 2) }) GEngine->Exec(Trip.GetWorld(), *Say);
 	}
 	if (Warmed == Settle) FScreenshotRequest::RequestScreenshot(Folder / FString(Names[Act]) + TEXT(".png"), false, false);
 	if (Warmed > Settle + 2) { Warmed = 0; ++Act; }
@@ -415,8 +413,6 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 	if (!bOver && !bCards && Extra.IsEmpty() && !Warmed)
 	{
 		if (Boss && BandShots < 3 && Trips > NextBand && Trip.Fx()->ShowsBands()) { ++BandShots; NextBand = Trips + 4.f; Extra = TEXT("-bands"); }
-		else if (ShineStep == 0 && Trips > 780.f && Trip.Crowd()->Alive() > 350) { ShineStep = 1; SetShine = FCrowdClothes::WetOnTrips; FCrowdClothes::WetOnTrips = 1.f; Extra = TEXT("-shine-full"); }
-		else if (ShineStep == 1) { ShineStep = 2; FCrowdClothes::WetOnTrips = SetShine; Extra = TEXT("-shine-as-set"); }
 	}
 	const bool bDue = bOver ? Late > 2.5f && !AtEnd : (Trips >= NextShot || !Extra.IsEmpty()) && !bCards;
 	// The picture is put together from several frames, so a few are drawn before it counts.
