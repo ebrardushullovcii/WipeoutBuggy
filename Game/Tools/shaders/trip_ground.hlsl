@@ -127,7 +127,7 @@ float Dull = 0;
 	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail * .3, Cracks = Detail * .5, Layers = Detail * .4; // calmer than the map it comes from: here a crowd of hundreds has to stand out
 	//recipe desert_ground.hlsl
 	// The stripes of blown sand stay, but as a hint: red and cream side by side hid the crowd.
-	Look = lerp(Look, lerp(float3(.74, .27, .11), float3(.93, .57, .26), smoothstep(.3, .7, Sandy)), (1 - smoothstep(.05, .115, 1 - N.z)) * .4);
+	Look = lerp(Look, lerp(float3(.66, .15, .05), float3(.91, .52, .22), smoothstep(.3, .7, Sandy)), (1 - smoothstep(.05, .115, 1 - N.z)) * .3);
 	// The road: packed orange earth with a yellow glow along its edges, and sand that blew across it.
 	{
 		float Glow = smoothstep(4, 6.4, Off + Crumbs * .6), Blown = smoothstep(.56, .70, Trip.At(Noise, NoiseSampler, float2(Q.x * .25 + Q.y * .1, Q.y), .55).r);
@@ -141,7 +141,8 @@ float Dull = 0;
 }
 [branch] if (Has.y > .001)
 {
-	float3 Paint = lerp(Dye, float3(.80, .70, .46) * (.9 + .2 * Broad.g), (1 - smoothstep(4.6, 5.6, Off)) * saturate(Roads)), Look = 0, Normal = N; float Holey = smoothstep(.95, .985, N.z) * smoothstep(7, 9, Off), Bump = .42, Sharp = Detail;
+	float3 Warm = Dye * lerp(1, float3(1, .58, .22), (1 - smoothstep(6.5, 17, Off + (Broad.r - .5) * 9)) * .8 * saturate(Roads));   // burnt orange towards the road, like on the map
+	float3 Paint = lerp(Warm, float3(.80, .70, .46) * (.9 + .2 * Broad.g), (1 - smoothstep(4.6, 5.6, Off)) * saturate(Roads)), Look = 0, Normal = N; float Holey = smoothstep(.95, .985, N.z) * smoothstep(7, 9, Off), Bump = .42, Sharp = Detail;
 	const float2 Lines = float2(Roads > .5 ? Off : 1000, -999), Spots = float2(1000, -999), Ramp = 1e6;   // pale dust with two tracks, the map's own road
 	const float4 EyeA = float4(1e6, 1e6, 1, 0), EyeB = EyeA, Grin = EyeA, ToothA = EyeA, ToothB = EyeA, ToothC = EyeA;
 	//recipe moon_ground.hlsl
@@ -160,7 +161,7 @@ float Dull = 0;
 }
 [branch] if (Has.w > .001)
 {
-	float3 Paint = Dye, Look = 0, Normal = N; float Rough = .6, Planks = Detail, Tiles = Detail, Ropes = 1, Slopes = Detail, Sharp = 0, Deep = 1, Kind = .667;
+	float3 Paint = Dye * lerp(float3(.52, .40, .27), float3(.80, .66, .50), Broad.g), Look = 0, Normal = N; float Rough = .6, Planks = Detail, Tiles = Detail, Ropes = 1, Slopes = Detail, Sharp = 0, Deep = 1, Kind = .667;
 	const float4 Cake = float4(1e6, 1e6, 1, 0), Half = 1, Top = 0;
 	// The red running track is the road here. A dark band runs along both edges, and the pools have tiles all round.
 	float OnTrack = Trip.In(Off - 6.5, Px1) * Detail * saturate(Roads), Rim = Trip.In(abs(Off - 7.1) - .6, Px1) * Detail * saturate(Roads);

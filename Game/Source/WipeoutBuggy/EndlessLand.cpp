@@ -364,6 +364,17 @@ float FEndlessLand::Height(const FVector2D& At) const
 			const float Cut = MixHeight(Mix, X - Way.X / Steep * Off, Y - Way.Y / Steep * Off) - H;
 			H += Cut / (1.f + FMath::Abs(Cut) / 4.f) * ((1.f - Smooth(float(FMath::Abs(Off) - 6.) / 13.f)) * Smooth((Mix.ShareOf(Mix.Main) - .5f) * 2.5f) * Smooth(float(Steep - .004) / .004f));
 		}
+		// Banks along it, like on the maps: here one side, there the other, and nothing in between.
+		const FLandZone& Z = Zones[Mix.Main];
+		if (const float Far = float(FMath::Abs(Off)); Z.Banks > 0.f && Far > 8.5f && Far < 36.f && Steep > .006)
+		{
+			float High = Smooth((Noise(X / 44., Y / 44., SaltField + 40) + .08f) / .36f) * Smooth((Far - 8.5f) / 12.f) * (1.f - Smooth((Far - 20.f) / 16.f));
+			// Where the slope of the noise changes quickly, the way to the road is only a guess.
+			High *= Smooth(float(Steep - .006) / .009f);
+			if (Z.Pattern == ELandPattern::Airfield) High *= Smooth(float(FromMiddle(X, RunwayStrip) - RunwayWide * .5 - 1.) / 10.f) * Smooth(float(FromMiddle(Y, BeltStrip) - BeltWide * .5 - 1.) / 10.f);
+			if (High > 0.f) H += Z.Banks * High * Smooth((H - Z.Base - Z.Pool - .8f) / 3.f) * Smooth((Mix.ShareOf(Mix.Main) - .5f) * 2.f);
+		}
+
 	}
 	if (!IsCity()) H = YardHeight(Mix, X, Y, H);
 	const double FromStart = FMath::Sqrt(X * X + Y * Y);

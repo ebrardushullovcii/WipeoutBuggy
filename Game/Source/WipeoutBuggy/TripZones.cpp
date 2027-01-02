@@ -34,7 +34,7 @@ TArray<FLandZone> FEndlessLand::ReadZones(bool bPair)
 	{
 		FLandZone* Z = Result.FindByPredicate([&](const FLandZone& Known) { return Known.Name == R.Name("Name"); });
 		if (!Z) return;
-		Z->RoadPale = R.Num("Pale"); Z->OffRoad = R.Num("OffRoad"); Z->OnRoad = R.Num("OnRoad"); Z->RoadBoost = R.Num("Boost");
+		Z->RoadPale = R.Num("Pale"); Z->OffRoad = R.Num("OffRoad"); Z->OnRoad = R.Num("OnRoad"); Z->RoadBoost = R.Num("Boost"); Z->Banks = R.Num("Banks");
 	});
 	static const FName Forms[] = { "Flat", "Hill", "Crater", "Ring", "Jump", "Canyon", "Island", "Dam" };
 	TripTables::Read(TEXT("trip_yards.csv"), [&](const FDataRow& R)
