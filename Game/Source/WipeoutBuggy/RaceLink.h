@@ -40,7 +40,7 @@ public:
 	virtual bool Receive(FString& From, TArray<uint8>& Bytes) = 0;
 
 	/** Races somebody could join without typing a code: on this home network, or from friends on Steam. Look turns the looking on and off. */
-	struct FOpenRace { FString Code, About; int32 People = 0; };
+	struct FOpenRace { FString Code, About; int32 People = 0; /** It goes over the internet, and not over this network. */ bool bOnline = false; };
 	virtual void Look(bool) {}
 	virtual TArray<FOpenRace> Nearby() const { return {}; }
 	/** What the others read about this race before they join. Only the host says it. */

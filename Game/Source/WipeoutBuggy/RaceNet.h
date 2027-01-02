@@ -39,7 +39,7 @@ class FRaceNet
 {
 public:
 	static constexpr int32 Most = 8;
-	static constexpr uint8 Version = 1;
+	static constexpr uint8 Version = 2;
 	enum class EState : uint8 { Off, Opening, Joining, Lobby, Loading, Racing };
 
 	/** The one this game is in. There's always one, and most of the time it's off. */
@@ -63,7 +63,7 @@ public:
 	/** Right before a level loads and this game can't say anything for a while. The others wait instead of giving up. */
 	void Busy();
 	/** The others are in a race that began without us. */
-	bool IsWaitingForNext() const { return State == EState::Lobby && bOthersRace; }
+	bool IsWaitingForNext() const { return State == EState::Lobby && bRaceOn; }
 	/** After a race: back to waiting for the next one. */
 	void BackToLobby();
 	EState GetState() const { return State; }
@@ -88,6 +88,13 @@ public:
 	static TArray<const FRaceRuleRow*> Rules();
 	/** Opens the level. Set by whoever runs the menus. */
 	TFunction<void(const FString& Level)> Open;
+	/** The level that has to open, until somebody has done it. Between two levels there's nobody, and the next one who comes looks here. */
+	FString Pending;
+	/** It ended while a race was running or loading, so the player has to get back to the menu, which says why. True once. */
+	bool IsStranded() { const bool b = bStranded; bStranded = false; return b; }
+	/** The answer to somebody who can't come in. */
+	static TArray<uint8> No(const FString& Why);
+	static bool IsHello(const TArray<uint8>& Bytes);
 	/** Once a picture while no race runs. The race calls Before and After instead. */
 	void Tick();
 
@@ -98,7 +105,7 @@ public:
 	void FillGrid(ARaceDirector& Race);
 	int32 RivalsNow() const { return RivalCount; }
 	/** True while somebody is still loading. The countdown waits. */
-	bool Waits() const { return GoAt <= 0.; }
+	bool Waits() const { return !bGo; }
 	/** News from the others, and the clock. Dt may come back a little longer or shorter. */
 	void Before(ARaceDirector& Race, float& Dt);
 	void After(ARaceDirector& Race);
@@ -144,6 +151,8 @@ private:
 		TArray<FNews> Out;
 		/** The beginning of something long that came in pieces. */
 		TArray<uint8> Part;
+		/** That something was too long, and the rest of it counts for nothing. */
+		bool bSkip = false;
 		uint16 NextOut = 1, NextIn = 1;
 		/** Their clock against ours. */
 		uint32 TheirTime = 0; double TheirTimeAt = 0.;
@@ -151,7 +160,7 @@ private:
 		TArray<FPing> Pings;
 		double Trip = -1., Ahead = 0.;
 	};
-	enum class ENews : uint8 { Welcome = 1, People, Ready, Dress, Setup, Load, Loaded, Go, Bye, Out, Ram, Stomp, Hurt, Item, Box, Bridge, Gone, Loot, Finish, Busy, Swim };
+	enum class ENews : uint8 { Welcome = 1, People, Ready, Dress, Setup, Load, Loaded, Go, Bye, Out, Ram, Stomp, Hurt, Item, Box, Bridge, Gone, Loot, Finish, Busy, Swim, Back };
 
 	void Reset();
 	/** The host decides about the longer course for everybody. */
@@ -169,19 +178,28 @@ private:
 	void HearNews(int32 From, FRaceReader& In);
 	void HearCars(int32 From, FRaceReader& In);
 	void Speak(bool bCars);
-	void Post(int32 Slot, FTalk& T, const TArray<uint8>& Cars);
+	/** One packet, with the news from this one on. Says which news would be next. */
+	int32 Post(int32 Slot, FTalk& T, const TArray<uint8>& Cars, int32 First = 0);
+	/** All the news at once, because this game can't say anything for a while after it. */
+	void Flush();
+	void TellGo();
 	void Tell(int32 Slot, const FRaceWriter& News);
 	void TellAll(const FRaceWriter& News);
 	void TellPeople();
 	/** Two people with the same driver get a number, so everybody can be told apart. */
 	void NameApart();
 	void WritePeople(FRaceWriter& W) const;
-	void Lost(int32 Slot, bool bSaid);
+	void Lost(int32 Slot);
+	/** Who decides once the host is gone: the first of those who still drive, or else the first of all. Everybody has to get the same answer, so it only looks at what everybody knows. */
+	int32 NextHost() const;
+	bool IsOut(int32 Slot) const { return !Roster.Contains(Slot) || Back.Contains(Slot); }
 	void TakeOver(ARaceDirector& Race, int32 Slot);
 	void LoadRace(FRaceReader& In);
 	bool EverybodyLoaded() const;
 	/** The host's clock, in seconds, as well as this game knows it. */
 	double Shared() const { return Link ? Link->Now() + Ahead : 0.; }
+	/** Seconds since GO. */
+	double RaceTime() const;
 	FRaceWriter News(ENews What) const { FRaceWriter W; W.U8(uint8(What)); return W; }
 	/** Which game decides about this racer. */
 	int32 OwnerOf(const FRacer& X) const { return X.Slot >= 0 && !X.bLeft ? X.Slot : HostSlot; }
@@ -200,9 +218,18 @@ private:
 	double HelloAt = 0., Since = 0.;
 	/** The moment of GO on the host's clock, and how far the host's clock is ahead of ours. */
 	double GoAt = 0., Ahead = 0.;
-	bool bClock = false, bOthersRace = false;
+	/** GO is known. */
+	bool bGo = false;
+	/** The host's clock isn't known yet, because the host is new. Until then our own goes on, and a GO on that clock waits here. */
+	bool bAdrift = true, bNextGo = false;
+	double NextGo = 0.;
+	/** A new host says everything once more a little later, for those who hadn't noticed yet who the host is. */
+	double AgainAt = 0.;
+	/** A race is running, whether we are in it or not. */
+	bool bClock = false, bRaceOn = false, bStranded = false;
 	TWeakObjectPtr<ARaceDirector> Racing;
-	TArray<int32> Roster;
+	/** Who started in this race, and which of them are back in the lobby. Their places stay taken until it's over. */
+	TArray<int32> Roster, Back;
 	/** From the clock of the physics to the race's. */
 	double Later = 0.; bool bLater = false;
 	double NextCars = 0., NextRivals = 0.;

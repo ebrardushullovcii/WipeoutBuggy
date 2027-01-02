@@ -62,9 +62,12 @@ void FTogether::OpensFor(APlayerController* Who)
 	FRaceNet::Get().Open = [Weak = TWeakObjectPtr<APlayerController>(Who)](const FString& Level)
 	{
 		if (!Weak.IsValid()) return;
+		FRaceNet::Get().Pending.Reset();
 		Weak->SetPause(false);
 		UGameplayStatics::OpenLevel(Weak.Get(), FName(*Level));
 	};
+	// A race that began while this level was still loading.
+	if (FRaceNet& Net = FRaceNet::Get(); Net.GetState() == EState::Loading && !Net.Pending.IsEmpty()) { const FString Level = Net.Pending; Net.Open(Level); }
 }
 
 void SMenuScreens::OpenTogether()
@@ -240,7 +243,7 @@ void SMenuScreens::Lobby(FPainter& P)
 	FRaceNet& Net = FRaceNet::Get();
 	const FRaceSetup Set = Net.GetSetup();
 	const TArray<FRacePerson>& People = Net.GetPeople();
-	const bool bHost = Net.IsHost();
+	const bool bStill = Net.GetState() == EState::Lobby, bHost = Net.IsHost() && bStill; // once it loads, nothing changes any more
 	const float Right = 640.f, Left = FMath::Min(W - Right - 120.f, 1080.f), X0 = (W - Left - Right - 30.f) * .5f, X1 = X0 + Left + 30.f, Top = 130.f;
 	const int32 Chasers = FMath::Clamp(Set.Rivals, 0, FRaceNet::Most - People.Num());
 
@@ -329,8 +332,9 @@ void SMenuScreens::Lobby(FPainter& P)
 	else Says = Self && Self->bReady ? TEXT("The host starts the race.") : TEXT("Tell the host that you're ready.");
 	P.Wrapped(Says, { X1 + 45, Y + 8 }, Right - 90, EFont::Bold, 30, Cream, 1.2f, EAlign::Center);
 
-	Button(P, "Dress", EPlate::Teal, { X1 + 34, Top + 592 }, { Right - 68, 92 }, TEXT("Driver and car"), 36, [this]
+	Button(P, "Dress", EPlate::Teal, { X1 + 34, Top + 592 }, { Right - 68, 92 }, TEXT("Driver and car"), 36, [this, bStill]
 	{
+		if (!bStill) return;
 		FRaceNet::Get().SetReady(false);
 		Sound(TEXT("ui_click"), 3);
 		Pick = Me().Loadout();
@@ -338,9 +342,9 @@ void SMenuScreens::Lobby(FPainter& P)
 		Open(EMenu::Ride);
 	});
 	const FVector2f Big(X1 + 34, Top + 704), BigSize(Right - 68, 104);
-	if (bHost)
+	if (Net.IsHost())
 	{
-		const bool bGo = People.Num() > 1 && Waiting == 0;
+		const bool bGo = bStill && People.Num() > 1 && Waiting == 0;
 		Button(P, "Ready", bGo ? EPlate::Mustard : EPlate::Off, Big, BigSize, TEXT("Start the race"), 42, [this, bGo] { if (!bGo) { Shake("Ready"); return; } Sound(TEXT("ui_click"), 3); FRaceNet::Get().Start(); });
 	}
 	else

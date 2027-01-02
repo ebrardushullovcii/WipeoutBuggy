@@ -121,6 +121,7 @@ EOS_DECLARE_FUNC(void) EOS_LobbySearch_Find(EOS_HLobbySearch H, const EOS_LobbyS
 		EOS_LobbySearch_FindCallbackInfo I = {}; I.ResultCode = S.Hits.empty() ? EOS_EResult::EOS_NotFound : EOS_EResult::EOS_Success; I.ClientData = Data; Then(&I);
 	});
 }
+EOS_DECLARE_FUNC(EOS_ELoginStatus) EOS_Connect_GetLoginStatus(EOS_HConnect, EOS_ProductUserId) { return EOS_ELoginStatus::EOS_LS_LoggedIn; }
 EOS_DECLARE_FUNC(EOS_EResult) EOS_LobbySearch_CopySearchResultByIndex(EOS_HLobbySearch H, const EOS_LobbySearch_CopySearchResultByIndexOptions* O, EOS_HLobbyDetails* Out)
 {
 	const FSearch& S = *reinterpret_cast<FSearch*>(H);
@@ -138,13 +139,14 @@ EOS_DECLARE_FUNC(void) EOS_Lobby_JoinLobby(EOS_HLobby, const EOS_Lobby_JoinLobby
 		Then(&I);
 	});
 }
-EOS_DECLARE_FUNC(EOS_EResult) EOS_Lobby_CopyLobbyDetailsHandle(EOS_HLobby, const EOS_Lobby_CopyLobbyDetailsHandleOptions* O, EOS_HLobbyDetails* Out) { FLock Lock; auto* L = new FLobby; *Out = reinterpret_cast<EOS_HLobbyDetails>(L); return L->Load(O->LobbyId) ? EOS_EResult::EOS_Success : EOS_EResult::EOS_NotFound; }
+EOS_DECLARE_FUNC(EOS_EResult) EOS_Lobby_CopyLobbyDetailsHandle(EOS_HLobby, const EOS_Lobby_CopyLobbyDetailsHandleOptions* O, EOS_HLobbyDetails* Out) { FLock Lock; FLobby L; if (!L.Load(O->LobbyId)) return EOS_EResult::EOS_NotFound; *Out = reinterpret_cast<EOS_HLobbyDetails>(new FLobby(L)); return EOS_EResult::EOS_Success; }
 // Epic may make anybody the new owner, and not the one who is the host of the race now. So here it's always the last one.
-EOS_DECLARE_FUNC(EOS_ProductUserId) EOS_LobbyDetails_GetLobbyOwner(EOS_HLobbyDetails H, const EOS_LobbyDetails_GetLobbyOwnerOptions*) { const FLobby& L = *reinterpret_cast<FLobby*>(H); for (const auto& M : L.Members) if (L.Id == "L" + M) return User(M); return User(L.Members[L.Members.size() > 1 ? L.Members.size() - 2 : 0]); }
+EOS_DECLARE_FUNC(EOS_ProductUserId) EOS_LobbyDetails_GetLobbyOwner(EOS_HLobbyDetails H, const EOS_LobbyDetails_GetLobbyOwnerOptions*) { const FLobby& L = *reinterpret_cast<FLobby*>(H); for (const auto& M : L.Members) if (L.Id == "L" + M) return User(M); if (L.Members.empty()) return nullptr; return User(L.Members[L.Members.size() > 1 ? L.Members.size() - 2 : 0]); }
 EOS_DECLARE_FUNC(uint32_t) EOS_LobbyDetails_GetMemberCount(EOS_HLobbyDetails H, const EOS_LobbyDetails_GetMemberCountOptions*) { return uint32_t(reinterpret_cast<FLobby*>(H)->Members.size()); }
 EOS_DECLARE_FUNC(EOS_ProductUserId) EOS_LobbyDetails_GetMemberByIndex(EOS_HLobbyDetails H, const EOS_LobbyDetails_GetMemberByIndexOptions* O) { return User(reinterpret_cast<FLobby*>(H)->Members[O->MemberIndex]); }
 
 EOS_DECLARE_FUNC(EOS_NotificationId) EOS_P2P_AddNotifyPeerConnectionRequest(EOS_HP2P, const EOS_P2P_AddNotifyPeerConnectionRequestOptions*, void* Data, EOS_P2P_OnIncomingConnectionRequestCallback Then) { OnKnock = Then; KnockData = Data; return 1; }
+EOS_DECLARE_FUNC(EOS_EResult) EOS_P2P_CloseConnections(EOS_HP2P, const EOS_P2P_CloseConnectionsOptions*) { Known.clear(); return EOS_EResult::EOS_Success; }
 EOS_DECLARE_FUNC(EOS_EResult) EOS_P2P_AcceptConnection(EOS_HP2P, const EOS_P2P_AcceptConnectionOptions* O) { Known.insert(NameOf(O->RemoteUserId)); return EOS_EResult::EOS_Success; }
 EOS_DECLARE_FUNC(EOS_EResult) EOS_P2P_SendPacket(EOS_HP2P, const EOS_P2P_SendPacketOptions* O)
 {

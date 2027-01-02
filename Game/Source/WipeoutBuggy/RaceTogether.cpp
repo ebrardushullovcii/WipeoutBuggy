@@ -1,5 +1,6 @@
 // What an online race adds to the race's screens: names over the cars, and a result that goes on until everybody is home. See RaceNet.h.
 #include "RaceScreens.h"
+#include "Fingers.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Challenges.h"
 #include "Engine/GameViewportClient.h"
@@ -47,8 +48,8 @@ void SRaceScreens::ResultTogether(const FPainter& P) const
 	List.StableSort([](const FRacer& A, const FRacer& B) { return A.bGone != B.bGone ? B.bGone : A.bGone ? A.Time > B.Time : A.bFinished != B.bFinished ? A.bFinished : A.bFinished ? A.Time < B.Time : A.Spot.S > B.Spot.S; });
 	const bool bOver = !Net->AnyoneDriving(*Race);
 	float Y, An; Drop(T / .75f, Y, An);
-	const float Wide = 940.f, Tall = 176.f + List.Num() * 74.f + 232.f;
-	const FVector2f Base(W - 60 - Wide, FMath::Max((H - Tall) * .5f, 30.f));
+	const float Wide = 940.f, Line = Fingers::Used() ? FMath::Min((H - 430.f) / FMath::Max(List.Num(), 1), 74.f) : 74.f, Tall = 176.f + List.Num() * Line + 232.f;
+	const FVector2f Base(Fingers::Used() ? (W - Wide) * .5f : W - 60 - Wide, FMath::Max((H - Tall) * .5f, Fingers::Used() ? 4.f : 30.f));
 	const FPainter S = P.Group(Base + FVector2f(0, Y), { Wide, Tall }, 1, An, { .5f, -.25f });
 	S.Plate(EPlate::Navy, { 0, 0 }, { Wide, Tall });
 	const int32 Mine = List.IndexOfByKey(Me);
@@ -58,8 +59,8 @@ void SRaceScreens::ResultTogether(const FPainter& P) const
 	for (int32 i = 0; i < List.Num(); ++i)
 	{
 		const FRacer& X = *List[i];
-		const FVector2f At(44, 176 + i * 74.f);
-		S.Fill(At, { Wide - 88, 66 }, X.bPlayer ? NavyLight : Ink, 12);
+		const FVector2f At(44, 176 + i * Line);
+		S.Fill(At, { Wide - 88, Line - 8 }, X.bPlayer ? NavyLight : Ink, 12);
 		S.Text(FString::FromInt(i + 1), At + FVector2f(34, 6), EFont::Sign, 42, X.bPlayer ? Mustard : Cream, EAlign::Center);
 		S.Circle(At + FVector2f(100, 33), 29, X.bPlayer ? Mustard : X.Slot >= 0 ? Teal : Empty);
 		S.Image(FaceOf(*Race, X), At + FVector2f(73, 6), { 54, 54 });
@@ -70,15 +71,15 @@ void SRaceScreens::ResultTogether(const FPainter& P) const
 		const float Used = S.Text(Is, At + FVector2f(Wide - 88 - 24, 12), EFont::Black, 34, X.bFinished && !X.bGone ? Cream : Hex(0xAAB4B9), EAlign::Right);
 		if (X.bLeft) S.Text(TEXT("left"), At + FVector2f(Wide - 88 - 44 - Used, 18), EFont::Bold, 26, Hex(0xAAB4B9), EAlign::Right);
 	}
-	float L = 176 + List.Num() * 74.f + 14;
+	float L = 176 + List.Num() * Line + 14;
 	const bool bHost = Net->IsHost(), bAlone = Net->GetPeople().Num() < 2;
-	S.Text(bAlone ? TEXT("Everybody else has left.") : !bHost ? TEXT("The host starts the next race. You come along by yourself.") : bOver ? TEXT("You're the host. Another one?") : TEXT("You can start again once everybody is home."), { 50, L }, EFont::Bold, 27);
+	S.Text(bAlone ? TEXT("Everybody else has left.") : !bHost ? TEXT("The host starts the next race. You come along by yourself.") : bOver ? TEXT("You're the host. Another one?") : TEXT("You're the host, so you can go on once everybody is home."), { 50, L }, EFont::Bold, 27);
 	L += 56 + 34;
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; float Wide; TFunction<void()> Act; };
 	TArray<FButton> Buttons;
 	if (bHost && !bAlone) Buttons.Add({ "Again", TEXT("Race again"), bOver ? EPlate::Mustard : EPlate::Off, 320, [C, bOver] { if (bOver) C->AgainTogether(); } });
-	Buttons.Add({ "Lobby", TEXT("To the lobby"), Buttons.IsEmpty() ? EPlate::Mustard : EPlate::Cream, 290, [C] { C->LeaveTogether(true); } });
+	Buttons.Add({ "Lobby", TEXT("To the lobby"), bHost && !bOver ? EPlate::Off : Buttons.IsEmpty() ? EPlate::Mustard : EPlate::Cream, 290, [C] { C->LeaveTogether(true); } });
 	Buttons.Add({ "Leave", TEXT("Leave"), EPlate::Cream, 190, [C] { C->LeaveTogether(false); } });
 	float X = 44;
 	for (const FButton& B : Buttons)

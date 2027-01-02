@@ -54,10 +54,13 @@ private:
 	TArray<FString> Members;
 	/** Who answered. Only a host answers somebody it doesn't know. */
 	FString Found;
+	double FoundAt = 0.;
 	double Since = 0., SearchAt = 0.;
 	/** Goes up with every Stop, so an answer from Epic that comes too late is known as such. */
 	int32 Try = 0;
 	EWant Want = EWant::Nothing;
 	double WaitTo = 0.;
+	/** Opening or joining has to be done by then. */
+	double DoneBy = 0.;
 };
 #endif

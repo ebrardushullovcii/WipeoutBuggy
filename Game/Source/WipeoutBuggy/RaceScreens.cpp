@@ -125,7 +125,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 			P.Layer = Q.Layer;
 		}
 	}
-	else if (Race->GetDoneAge() > 1.2f && FRaceNet::Now()) ResultTogether(P);
+	else if (Race->GetDoneAge() > 1.2f && FRaceNet::Now() && !Fingers::Used()) ResultTogether(P);
 	else if (Race->GetDoneAge() > 1.2f && !Fingers::Used()) Result(P);
 	if (FShaderPrep::HoldsRace())
 	{
@@ -146,7 +146,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		const FVector2f Full(W, H);
 		FPainter Q = Sheet.Painter(P);
 		Self->W = Sheet.Size.X; Self->H = Sheet.Size.Y;
-		if (Settings.IsOpen()) Settings.Paint(Q, W, H, Dt); else if (bStopped) Pause(Q); else Result(Q);
+		if (Settings.IsOpen()) Settings.Paint(Q, W, H, Dt); else if (bStopped) Pause(Q); else if (FRaceNet::Now()) ResultTogether(Q); else Result(Q);
 		Self->W = Full.X; Self->H = Full.Y;
 		FPhoneSheet::Done();
 		Spots.End();

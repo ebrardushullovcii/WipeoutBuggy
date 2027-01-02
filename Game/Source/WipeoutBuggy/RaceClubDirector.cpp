@@ -66,6 +66,7 @@ void ARaceDirector::TakeOut(FRacer& X)
 	{
 		Call = TEXT("SPLASH!"); CallSub = TEXT("You were last"); CallAge = 0.f;
 		EndRace();
+		if (Net) X.bFinished = true; // after the pay, so it isn't one. From here on nothing happens to this car
 		return;
 	}
 	// Like somebody who is home already: nobody meets them, hunts for them or waits for them.

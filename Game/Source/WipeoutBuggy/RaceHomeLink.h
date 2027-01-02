@@ -36,6 +36,8 @@ public:
 	virtual void Describe(const FString& InAbout, int32 InPeople) override { About = InAbout; People = InPeople; }
 	virtual void TakeOver(const FString& Code) override;
 	virtual bool IsCode(const FString& Text) const override;
+	/** Here it only shows that there is a race. The race itself goes over the internet. */
+	bool bOnline = false;
 
 private:
 	static FSocket* MakeSocket(bool bHost);
@@ -57,6 +59,9 @@ private:
 	int32 People = 1;
 	bool bLooking = false;
 	double AskAt = 0.;
+	/** Joined at an address. The race may have moved to another door there, when somebody else became the host, so it knocks at all of them for a while. */
+	FString Direct;
+	double DirectTo = 0.;
 	struct FSeen { FOpenRace Race; FString At; double When; };
 	TArray<FSeen> Seen;
 	TMap<FString, TSharedPtr<FInternetAddr>> Known;

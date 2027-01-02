@@ -7,7 +7,7 @@
 
 namespace
 {
-	constexpr uint8 Magic = 0xB7, Version = 1;
+	constexpr uint8 Magic = 0xB7, Version = 2;
 	enum EKind : uint8 { KAsk = 1, KHere };
 	ISocketSubsystem* Sockets() { return ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM); }
 }
@@ -104,7 +104,7 @@ void FRaceHomeLink::TakeOver(const FString& Code)
 	Door = MakeSocket(true);
 }
 
-void FRaceHomeLink::Stop() { Close(); Is = EState::Off; bLooking = false; Seen.Reset(); Goal.Reset(); Wanted.Reset(); MyCode.Reset(); }
+void FRaceHomeLink::Stop() { Close(); bOnline = false; Is = EState::Off; bLooking = false; Seen.Reset(); Goal.Reset(); Wanted.Reset(); Direct.Reset(); MyCode.Reset(); }
 
 void FRaceHomeLink::Host()
 {
@@ -122,7 +122,11 @@ void FRaceHomeLink::Join(const FString& Code)
 	Stop();
 	if (!Open(false)) { Is = EState::Failed; return; }
 	MyCode = Code.ToUpper();
-	if (const TSharedPtr<FInternetAddr> Direct = Code.Contains(TEXT(".")) ? Address(Code, FirstPort) : nullptr) Goal = Text(*Direct);
+	if (const TSharedPtr<FInternetAddr> Direct = Code.Contains(TEXT(".")) ? Address(Code, FirstPort) : nullptr)
+	{
+		Goal = Text(*Direct);
+		if (!Code.Contains(TEXT(":"))) { this->Direct = Code; DirectTo = Now() + 12.; }
+	}
 	else Goal = At;
 	Wanted = MyCode;
 	Is = Goal.IsEmpty() ? EState::Looking : EState::Open;
@@ -157,8 +161,15 @@ void FRaceHomeLink::Ask()
 
 void FRaceHomeLink::Tick()
 {
-	if (!Socket || (!bLooking && Is != EState::Looking)) return;
 	const double Time = Now();
+	if (Socket && !Direct.IsEmpty() && Time < DirectTo && Time >= AskAt)
+	{
+		AskAt = Time + 0.7;
+		FRaceWriter W;
+		W.U8(Magic); W.U8(Version); W.U8(KAsk); W.Text(FString(), 8);
+		for (int32 i = 0; i < Ports; ++i) if (const TSharedPtr<FInternetAddr> At = Address(Direct, FirstPort + i)) SendTo(*At, W.B);
+	}
+	if (!Socket || (!bLooking && Is != EState::Looking)) return;
 	if (Time >= AskAt) { AskAt = Time + 0.7; Ask(); }
 	Seen.RemoveAll([Time](const FSeen& S) { return Time - S.When > 4.; });
 	// Nobody else reads the socket yet, and a race can't say anything before it's found.
@@ -178,12 +189,13 @@ bool FRaceHomeLink::HearAsking(const TSharedRef<FInternetAddr>& From, const TArr
 	if (Kind == KAsk && Is == EState::Open && Wanted.IsEmpty() && (Code.IsEmpty() || Code == MyCode))
 	{
 		FRaceWriter W;
-		W.U8(Magic); W.U8(Version); W.U8(KHere); W.Text(MyCode, 8); W.Text(About, 48); W.U8(People);
+		W.U8(Magic); W.U8(Version); W.U8(KHere); W.Text(MyCode, 8); W.Text(About, 48); W.U8(People); W.U8(bOnline);
 		SendTo(*From, W.B);
 	}
+	if (Kind == KHere && !Direct.IsEmpty() && Now() < DirectTo) { Goal = Text(*From); Direct.Reset(); return true; }
 	if (Kind != KHere || (!bLooking && Is != EState::Looking)) return true;
 	FSeen S;
-	S.Race.Code = Code; S.Race.About = In.Text(48); S.Race.People = In.U8();
+	S.Race.Code = Code; S.Race.About = In.Text(48); S.Race.People = FMath::Clamp(int32(In.U8()), 1, 8); S.Race.bOnline = In.U8() != 0;
 	S.At = Text(*From); S.When = Now();
 	if (In.bBad || !IsCode(Code) || Code.Contains(TEXT("."))) return true;
 	if (Is == EState::Looking) { if (Code == Wanted) { Goal = S.At; Is = EState::Open; } return true; }
@@ -201,8 +213,14 @@ void FRaceHomeLink::SendTo(const FInternetAddr& To, const TArray<uint8>& Bytes)
 void FRaceHomeLink::Send(const FString& To, const TArray<uint8>& Bytes)
 {
 	const TSharedPtr<FInternetAddr>* A = Known.Find(To);
-	if (!A && Known.Num() < 64) A = &Known.Add(To, Address(To, FirstPort));
-	if (A && A->IsValid()) SendTo(**A, Bytes);
+	if (!A)
+	{
+		const TSharedPtr<FInternetAddr> New = Address(To, FirstPort);
+		if (!New) return;
+		if (Known.Num() >= 64) Known.Reset(); // strangers can't keep friends out
+		A = &Known.Add(To, New);
+	}
+	SendTo(**A, Bytes);
 }
 
 FString FRaceHomeLink::Text(const FInternetAddr& A) const
@@ -228,11 +246,13 @@ bool FRaceHomeLink::Receive(FString& From, TArray<uint8>& Bytes)
 		const TSharedRef<FInternetAddr> Who = Sockets()->CreateInternetAddr();
 		int32 Got = 0;
 		Bytes.SetNumUninitialized(2048);
-		if (!Socket->RecvFrom(Bytes.GetData(), Bytes.Num(), Got, *Who) || Got <= 0)
+		if (!Socket->RecvFrom(Bytes.GetData(), Bytes.Num(), Got, *Who))
 		{
-			if (Sockets()->GetLastErrorCode() == SE_EWOULDBLOCK || Got == 0) break;
+			const ESocketErrors Why = Sockets()->GetLastErrorCode();
+			if (Why == SE_EWOULDBLOCK || Why == SE_NO_ERROR) break;
 			continue;
 		}
+		if (Got <= 0) continue;
 		Bytes.SetNum(Got);
 		if (HearAsking(Who, Bytes)) continue;
 		From = Text(*Who);

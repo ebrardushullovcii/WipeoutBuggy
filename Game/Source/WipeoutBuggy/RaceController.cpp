@@ -229,8 +229,10 @@ void ARaceController::LeaveTogether(bool bToLobby)
 {
 	FRaceNet& Net = FRaceNet::Get();
 	if (!bToLobby) { Net.Leave(); Leave(); return; }
-	Net.Busy();
+	// The host's game drives the Tank Chasers and ends the race for everybody, so it stays until they are home.
+	if (const ARaceDirector* Race = GetRace(); Race && Net.IsHost() && Net.AnyoneDriving(*Race)) { if (Race->GetSound()) Race->GetSound()->Say("ui_denied"); return; }
 	Net.BackToLobby();
+	Net.Busy();
 	SMenuScreens::FirstPage = EMenu::Together;
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
 }
@@ -347,6 +349,14 @@ void ARaceController::PlayerTick(float Dt)
 	Super::PlayerTick(Dt);
 	// A player can spend the rest of the session racing without visiting a defense menu.
 	if (UProfile* Mine = UProfile::Get(this)) Mine->TryAgain(FMath::Min(FApp::GetDeltaTime(), .05));
+	if (FRaceNet::Get().IsStranded())
+	{
+		// The race with friends is over for us. The page for it says why.
+		PadRumble::Stop(this);
+		SetPause(false);
+		SMenuScreens::FirstPage = EMenu::Together;
+		UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
+	}
 	if (GetRace()) FShaderPrep::StepRace(GetWorld()); // before anybody else in this picture asks
 	if (const ARaceDirector* Race = GetRace())
 	{
