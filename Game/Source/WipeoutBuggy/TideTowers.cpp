@@ -74,7 +74,7 @@ namespace Tide
 			{ { "Double shift", "A third lifeguard" }, { "Tough swim caps", "They hold on longer" }, { "Muscle Beach", "Strong enough for the big ones" },
 			  { "Belly flop", "Every tackle splashes everyone around" }, { "Beach closed", "Six lifeguards who go farther" }, { "The Big Hunk", "Ability: carry off an armful and wrestle a boss", 35 } },
 			{ { "First aid kit", "Patches up the tank more after each wave" }, { "On your marks", "Quicker, and farther" }, { "Rescue rings", "Big rings that stop a group" },
-			  { "Life jackets", "Towers nearby can't be put out of action" }, { "Rescue helicopter", "Drops rings anywhere on the island" }, { "Nobody Gets Left Behind", "Carries the first eight who reach the tank back to the start, every wave" } } },
+			  { "Life jackets", "Towers nearby can't be put out of action" }, { "Rescue helicopter", "Drops rings anywhere on the island" }, { "Nobody Gets Left Behind", "Saves the first eight surfers at the tank each wave (no bosses)" } } },
 		{ // Max Volume
 			{ { "Deep breath", "Towers nearby hit 22% harder" }, { "The long cable", "28% harder, and he reaches farther" }, { "Power suit", "Towers nearby hit 40% harder" },
 			  { "Group hug", "Towers nearby hit 52% harder" }, { "Bestseller", "Towers nearby hit 66% harder" }, { "Maximum Volume", "85% harder. Ability: more than twice as hard for a while", 30 } },
