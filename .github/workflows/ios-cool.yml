@@ -188,6 +188,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [pc, phone]
     steps:
       - name: Fetch code and tables
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -202,17 +206,21 @@ jobs:
           name: ios-cool-harness
           path: harness
 
-      - name: Run core harness checks (PC baseline and full ios/cool package)
+      - name: Run core harness checks (PC baseline or full ios/cool package)
         run: |
           chmod +x harness/build/play
-          node sim/check-data.mjs
-          python3 harness/harness.py mechanics
-          python3 harness/harness.py saves
-          python3 harness/harness.py risk
-          HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py mechanics
-          HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py saves
-          HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py risk
-          python3 harness/test_thumb_driver.py
+          bad=0
+          if [ "${{ matrix.package }}" = phone ]; then
+            export HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}"
+          else
+            node sim/check-data.mjs || bad=1
+            python3 harness/test_thumb_driver.py || bad=1
+          fi
+          # Everything runs, so one check shows all that is wrong.
+          for group in mechanics saves risk; do
+            python3 harness/harness.py $group || { echo "::error::$group failed (${{ matrix.package }})"; bad=1; }
+          done
+          exit $bad
 
   exactness-and-bench:
     needs: build

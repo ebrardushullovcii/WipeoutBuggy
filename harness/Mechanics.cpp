@@ -6063,9 +6063,7 @@ namespace
 		Menu->From = EMenu::None;
 		Menu->PauseGame();
 		CheckStill(false, "Pause sharp still");
-		Menu->From = EMenu::Pause;
-		Menu->Open(EMenu::Settings);
-		Menu->Tabs = 0;
+		Menu->OpenSettings(0);
 		CheckOpaque("in-round Settings Comfort opaque on phone");
 		Menu->Tabs = 3; // Picture tab: live round shows beside it!
 		Expect(Menu->ShowsPicture(), "Menu->ShowsPicture() active on phone Settings tab 3");
@@ -6565,9 +6563,9 @@ namespace
 		Expect(FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
 			"phone_height_occluder_fly_and_clear: expected grounded surfer behind ridge to be occluded");
 
-		// A: Launch surfer high into the air (Mood=Fly): must become visible immediately on both Fast and Serial draw paths.
+		// A: Launch the surfer (Mood=Fly): must become visible immediately on both Fast and Serial draw paths. It stays where it is,
+		// because that place is surely in the picture. High up in the air it can be above the edge, and then nobody would draw it anyway.
 		S.Mood = ESurferMood::Fly;
-		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z + 1500.0);
 		for (const bool bFast : { true, false })
 		{
 			const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, bFast);
@@ -6580,14 +6578,15 @@ namespace
 				if (Pool.Mesh && Pool.Mesh->IsVisible()) Shown += Pool.Shown;
 			}
 			Expect(Shown == 1,
-				std::string("phone_height_occluder_fly_and_clear [") + (bFast ? "fast" : "serial") + "]: airborne surfer stayed hidden behind stale ridge cache");
+				std::string("phone_height_occluder_fly_and_clear [") + (bFast ? "fast" : "serial") + "]: airborne surfer stayed hidden behind stale ridge cache (drawn: " + std::to_string(Shown) + ")");
 		}
 		Expect(!FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
 			"phone_height_occluder_fly_and_clear: BeginCrowdFrame left stale hidden flag on Fly surfer");
 
-		// B: Re-occlude at Now=100.0, then Clear() (same-map restart rewinding Now to 0.0 and reusing Id=1): must not stay hidden!
+		// B: Back on the ground it stays visible until its last answer runs out, and is then hidden again. After that Clear() (same-map
+		// restart rewinding Now to 0.0 and reusing Id=1): must not stay hidden!
 		S.Mood = ESurferMood::Walk;
-		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z - 100.0);
+		C.Now += 1.0;
 		++GFrameCounter;
 		FHeightOccluder::BeginCrowdFrame(W, C, Eye, Fwd, false);
 		Expect(FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
@@ -6595,7 +6594,7 @@ namespace
 
 		C.Clear();
 		Expect(!FHeightOccluder::IsSurferHidden(W, SavedId, 0.5),
-			"phone_height_occluder_fly_and_clear: Crowd::Clear() left stale ValidUntil=100.5 occlusion entry after restart");
+			"phone_height_occluder_fly_and_clear: Crowd::Clear() left stale ValidUntil=101.5 occlusion entry after restart");
 
 		FPhoneUnseen::Refresh();
 		FPhoneCpu::Refresh();
@@ -6701,6 +6700,11 @@ namespace
 		UTunePanel* Panel = W->GetGameInstance() ? W->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 		if (!Panel) { Expect(false, "phone_unseen_allows_f1_while_paused: UTunePanel missing"); FPhoneUnseen::Refresh(); return; }
 
+		// The pause menu stops the world and tells the round, and the round's controller is what gets asked.
+		ARoundController* RC = W->SpawnActor<ARoundController>();
+		W->Player_ = RC;
+		RC->Round = Round;
+		Round->bMenu = true;
 		UGameplayStatics::SetGamePaused(W, true);
 		Panel->bOpen = false;
 		++GFrameCounter;
@@ -6717,6 +6721,7 @@ namespace
 		Expect(FPhoneUnseen::IsWorldCovered(W),
 			"phone_unseen_allows_f1_while_paused: expected paused world to be covered again after closing F1");
 
+		Round->bMenu = false;
 		UGameplayStatics::SetGamePaused(W, false);
 		FPhoneUnseen::Refresh();
 	}
