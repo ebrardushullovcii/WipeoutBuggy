@@ -733,7 +733,7 @@ namespace Tide
 			case Item::Fridge: Hold(U,.8f,true); Chill(U,3,.4f); Hurt(T,U,Cold,X.Hit); break;
 			case Item::Tornado: if (U.Is(Flies)) U.Low = 3; U.Shown = 1.e6f; Hurt(T,U,Wind,X.Hit); Push(U,75,X.Rank >= 5); break;
 			case Item::Wave: U.Wet = 4; U.Shown = 1.e6f; Hurt(T,U,Water,X.Hit); Push(U,X.Rank >= 5 ? 55.f : 26.f,X.Rank >= 5); break;
-			case Item::Bus: Hurt(T,U,X.Rank >= 5 ? Blow|Spine : Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); break;
+			case Item::Bus: Hurt(T,U,Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); break;
 			default: break;
 			}
 		}
