@@ -819,6 +819,9 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("crew"), 1.5f, Crew(9, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
 				{ TEXT("send"), 1.f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
 				{ TEXT("on"), .5f, On(11), Yes, false },
+				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
+				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
+				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
 				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
 				{ FString::Printf(TEXT("isle_%d"), I), 3.f, [Board] { if (auto* D = Board()) D->bPaused = false; }, Yes }
 			});
