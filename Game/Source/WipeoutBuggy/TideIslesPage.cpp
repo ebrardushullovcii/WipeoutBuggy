@@ -128,7 +128,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 			MenuKit::Fitted(R,Grades[D],{At.X+59,At.Y+68},88,EFont::Sign,22,C,EAlign::Center);
 			if (bDares) MenuKit::Stars(R,{At.X+59,At.Y+109},11,Best[Island][D],3,!bHere);
 			else M.Lock(R,{At.X+59,At.Y+108},26);
-			M.Add(Id,At,Size,[this,D,&M,bDares,Id] { if (!bDares) { M.Shake(Id); Tell(TEXT("Win here on Hard first")); return; } Level = D; M.Sound(TEXT("ui_click"),3); },true);
+			M.Add(Id,At,Size,[this,D,&M,bDares,Id] { if (!bDares) { M.Shake(Id); Tell(TEXT("Win here on Hard first")); return; } Level = D; M.Sound(TEXT("pick_difficulty"),3,FMath::Min(D+1,3)); },true);
 		}
 		Y += 150;
 		if (bRule)
@@ -148,7 +148,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const auto Start = [this,&M] { Day = -1; Begin(Island,Level,Twist); M.Sound(TEXT("ui_click"),3); };
 	float GoY = Old.IsEmpty() ? H-146 : H-226;
-	if (Old.IsEmpty()) M.Button(R,"StartTide",EPlate::Mustard,{W-590,H-134},{560,104},TEXT("Defend the tank"),42,Start,&Key,false);
+	if (Old.IsEmpty()) { M.Button(R,"StartTide",EPlate::Mustard,{W-590,H-134},{560,104},TEXT("Defend the tank"),42,Start,&Key,false); M.Spots.Perch(.94f); }
 	else
 	{
 		M.Button(R,"StartTide",EPlate::Cream,{W-590,H-216},{560,72},TEXT("Start a new game here"),29,Start,nullptr,true);
@@ -172,10 +172,10 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	// ---- the jobs here, as far as there is room between the two
 	if (bRule)
 	{
-		const float Top = Y+30, Room = GoY-Top-14, Each = FMath::Min((Room-60)/Tide::JobsEach,50.f);
+		const float Top = Y+30, Room = GoY-Top-14, Each = FMath::Min((Room-68)/Tide::JobsEach,50.f);
 		if (Each >= 30)
 		{
-			R.Plate(EPlate::Navy,{W-590,Top},{560,60+Each*Tide::JobsEach+8});
+			R.Plate(EPlate::Navy,{W-590,Top},{560,68+Each*Tide::JobsEach+4});
 			R.Text(TEXT("Jobs here"),{In.X,Top+12},EFont::Sign,28,Mustard);
 			for (int I = 0; I < Tide::JobsEach; ++I)
 			{

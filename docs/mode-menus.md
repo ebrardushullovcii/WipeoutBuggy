@@ -4,11 +4,13 @@
 
 ## The way in
 
-**Play** still goes straight to the maps of the main game. **More ways to play** on the title opens "Where to?": one postcard on a rope for each way to play, with its progress and a sign that goes there. Whatever waits to be continued says so on its postcard.
+**The title shows all four ways to play below each other:** Wipeout, Survival, Tower Defense and Races. Wipeout, the usual game, has the big sign. Each of the others has a small picture and says how far you are there, or what waits to be continued. The chosen one drops its postcard in at the right.
 
-**Going there,** the postcard grows over the whole screen and stays while the level loads, with the mode's name and one tip on it. Every trip there shows the next tip (`Hints` of its door in `MenuWayModes.cpp`).
+**Going there,** the postcard grows over the whole screen and stays while the level loads, with the mode's name and one tip on it. Every trip there shows the next tip (`Hints` of its door in `MenuWayModes.cpp`). Whoever comes back finds the same mode chosen.
 
-**Another way to play** registers a door with `FMenuWay::FMake` in its own file: a name, an order, a title, a line, a picture, what the sign says, its progress and what opens it. The page makes room for it. `data/modes.csv` says which modes are offered.
+**The names stand only in `data/modes.csv`.** Code, files, saves and older docs keep their own words: `Maps` is Wipeout and `RoadTrip` is Survival. To call a mode something else, change its `Title` there.
+
+**Another way to play** registers a door with `FMenuWay::FMake` in its own file: a name, an order, a picture, its progress and what opens it. Its title and line go into `data/modes.csv`.
 
 ## How a page is laid out
 
@@ -35,7 +37,7 @@ Locked things always show how to get them and how far along one is. The words ar
 | File | What's in it |
 |---|---|
 | `MenuKit.h/.cpp` | What all of these pages are made of: pictures that fill a box, soft backgrounds, postcards, tags, stars, springs, arriving. It knows nothing but SignKit, so the browser version uses it too |
-| `MenuWay.h/.cpp`, `MenuWayModes.cpp` | "Where to?" and the doors |
+| `MenuWay.h/.cpp`, `MenuWayModes.cpp` | The signs and the postcard on the title, the doors, and the way into a mode |
 | `TideIslesPage.cpp`, `TidePages.cpp`, `TideBook.cpp` | Tower Defense: the islands, what stands behind their signs, how a game ends, the book |
 | `TripGarageLook.h/.cpp`, `TripTiles.cpp`, `TripRoutePage.cpp` | Road Trip's garage: the frame, tabs and plate, the shelves, the routes |
 | `TripScreens.cpp`, `TripStop.cpp` | Its keys, and how a trip ends |
@@ -48,7 +50,7 @@ Locked things always show how to get them and how far along one is. The words ar
 
 ```
 make -C harness -j4
-python3 harness/menu_shots.py /tmp/menus          # the title, "Where to?" and Tower Defense
+python3 harness/menu_shots.py /tmp/menus          # the title and Tower Defense
 python3 harness/trip_screens.py /tmp/trip garage  # Road Trip's garage
 ```
 

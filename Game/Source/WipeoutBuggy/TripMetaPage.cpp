@@ -24,7 +24,7 @@ namespace
 	}
 
 	/** How stunts, souvenirs, rules, challenges and starts can be tried out. */
-	FTunePageMaker UpgradePage(TEXT("Road Trip upgrades"), 46, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker UpgradePage(TEXT("Survival upgrades"), 46, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

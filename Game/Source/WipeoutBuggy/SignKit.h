@@ -144,6 +144,8 @@ namespace Sign
 	public:
 		void Begin() { Next.Reset(); }
 		void Add(FSpot Spot) { Next.Add(MoveTemp(Spot)); }
+		/** Where the duck sits on the one added last, from left to right, when words above it need the room. */
+		void Perch(float Across) { if (Next.Num()) Next.Last().Perch = Across; }
 		void End();
 		/** Retire the last picture's actions without disturbing the duck or a page being painted. */
 		void ForgetButtons() { All.Reset(); }

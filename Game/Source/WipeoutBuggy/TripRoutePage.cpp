@@ -312,7 +312,7 @@ void FTripPages::PaintWaiting(const FPainter& P, ARoadTrip& Trip, float W, float
 void FTripPages::Arriving(const FPainter& P, const ARoadTrip& R, float InW, float InH, float Shown)
 {
 	if (!R.Land) return;
-	// In the size of the menus, because from "Where to?" the postcard simply stays.
+	// In the size of the menus, because from the title the postcard simply stays.
 	const float K = FMath::Min(InW / 1920.f, 1.f), W = InW / K, H = InH / K;
 	const FPainter Card = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
 	if (!FMenuWay::Arrives(Card, "RoadTrip", W, H, Shown) && Shown > 0.f)
