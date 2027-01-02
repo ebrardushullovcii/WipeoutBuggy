@@ -165,7 +165,6 @@ void FFingerTrip::Fill()
 	const auto Is = [Menu](EMenu To) { return TFunction<bool()>([Menu, To] { return Menu() && Menu()->Current() == To; }); };
 	const auto Nothing = [] { return true; };
 	const auto Driving = [this, Menu] { return Menu() && !Menu()->IsOpen() && Rounder()->GetRound() && !Rounder()->GetRound()->IsPaused(); };
-	const FName To = "Redwater", Race1 = FFingerSettingsTest::RaceTo(To);
 
 	// ---- a round: My own picture, all of it with the finger
 	Step(TEXT("start"), 6.f, [this] { Game->GetSubsystem<UProfile>()->WinMap("Coast", "Medium"); FFingerSettingsTest::StartRound(Who()); return true; }, Driving, true);
@@ -179,12 +178,13 @@ void FFingerTrip::Fill()
 	Step(TEXT("round_really"), .2f, [this] { Round = Really(); return true; }, Driving);
 
 	// ---- the menus' way into the race
-	Step(TEXT("maps"), 1.5f, [this, Menu] { FFingerSettingsTest::LeaveRound(Who()); Menu()->Open(EMenu::Map); return true; }, Is(EMenu::Map), true);
-	Step(TEXT("map_slides"), .8f, [this] { const FVector2f P = ToPixels({ 1300.f, 300.f }); Drag(P, P - FVector2f(700.f, 30.f)); return true; }, [this, Race1, Is] { return Is(EMenu::Map)() && !IsThere(FFingerSettingsTest::RaceSpot(Race1)); });
-	Step(TEXT("map_slides_back"), .8f, [this] { const FVector2f P = ToPixels({ 200.f, 300.f }); Drag(P, P + FVector2f(900.f, 30.f)); return true; }, [this, Race1, Is] { return Is(EMenu::Map)() && IsThere(FFingerSettingsTest::RaceSpot(Race1)); });
-	Step(TEXT("race_card"), 1.f, [this, To] { const FName Spot = FFingerSettingsTest::RaceSpot(FFingerSettingsTest::RaceTo(To)); if (!IsThere(Spot)) return false; Tap(PixelsOf(Spot)); return true; }, [this, Race1] { return FFingerSettingsTest::ShownRace(Who()) == Race1; }, true);
-	// A finger that slides off a button or off a card doesn't press it.
-	Step(TEXT("card_slides_off"), .6f, [this] { Drag(PixelsOf("Go"), PixelsOf("Go") - FVector2f(260.f, 120.f)); return true; }, Is(EMenu::Map));
+	Step(TEXT("club"), 1.5f, [this, Menu] { FFingerSettingsTest::LeaveRound(Who()); Menu()->Open(EMenu::Races); return true; }, Is(EMenu::Races), true);
+	TapOn(TEXT("club_hello"), "Thanks", [this, Is] { return Is(EMenu::Races)() && !IsThere("Thanks"); });
+	TapOn(TEXT("club_trials"), "Tab1", [this] { return IsThere("Course0") && IsThere("Go"); });
+	// A finger that slides off a button or off a course doesn't press it.
+	Step(TEXT("course_slides_off"), .6f, [this] { Drag(PixelsOf("Course0"), PixelsOf("Course0") + FVector2f(500.f, 120.f)); return true; }, Is(EMenu::Races));
+	TapOn(TEXT("club_course"), "Course0", Is(EMenu::Races));
+	Step(TEXT("go_slides_off"), .6f, [this] { Drag(PixelsOf("Go"), PixelsOf("Go") - FVector2f(260.f, 120.f)); return true; }, Is(EMenu::Races));
 	TapOn(TEXT("race_ride"), "Go", Is(EMenu::Ride));
 	Step(TEXT("ride_slides_off"), .6f, [this] { Drag(PixelsOf("Go"), PixelsOf("Go") - FVector2f(260.f, 120.f)); return true; }, Is(EMenu::Ride));
 	TapOn(TEXT("race_garage"), "Parts", Is(EMenu::Garage));
@@ -322,11 +322,8 @@ FVector2f FFingerSettingsTest::SliderAt(const FFingerSettings& P, FName Key, flo
 	const FFingerSettings::FSlider* S = P.Sliders.FindByPredicate([Key](const FFingerSettings::FSlider& One) { return One.Row->Key == Key; });
 	return S ? S->At + S->Size * FVector2f(Share, .5f) : FVector2f(-1.f, -1.f);
 }
-void FFingerSettingsTest::StartRound(APlayerController* Who) { SMenuScreens& M = *CastChecked<ARoundController>(Who)->Menu(); M.ShownRace = NAME_None; M.Pick = M.Me().Loadout(); M.Pick.Map = "Coast"; M.Pick.Difficulty = "Easy"; M.StartRound(); }
+void FFingerSettingsTest::StartRound(APlayerController* Who) { SMenuScreens& M = *CastChecked<ARoundController>(Who)->Menu(); M.Pick = M.Me().Loadout(); M.Pick.Map = "Coast"; M.Pick.Difficulty = "Easy"; M.StartRound(); }
 void FFingerSettingsTest::LeaveRound(APlayerController* Who) { CastChecked<ARoundController>(Who)->Menu()->LeaveRound(); }
-FName FFingerSettingsTest::ShownRace(APlayerController* Who) { const ARoundController* C = Cast<ARoundController>(Who); return C && C->Menu() ? C->Menu()->ShownRace : NAME_None; }
-FName FFingerSettingsTest::RaceTo(FName Map) { return SMenuScreens::RaceTo(Map); }
-FName FFingerSettingsTest::RaceSpot(FName Race) { return SMenuScreens::RaceSpot(Race); }
 
 void FFingerSettingsTest::Start(UWorld* World)
 {

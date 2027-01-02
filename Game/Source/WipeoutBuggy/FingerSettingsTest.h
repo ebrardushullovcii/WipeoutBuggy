@@ -29,7 +29,4 @@ private:
 	static FVector2f SliderAt(const FFingerSettings& P, FName Key, float Share);
 	static void StartRound(APlayerController* Who);
 	static void LeaveRound(APlayerController* Who);
-	static FName ShownRace(APlayerController* Who);
-	static FName RaceTo(FName Map);
-	static FName RaceSpot(FName Race);
 };
