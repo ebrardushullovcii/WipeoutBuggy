@@ -73,7 +73,7 @@ for (const [n, r, a] of [
 	['roads', N, [N, N, N]],
 	['sights', N, [N]],
 	['fell', N, [N]],
-	['text', 'string', []],
+	['text', 'string', []], ['going', 'string', []],
 	['names', N, []],
 	['name', 'string', [N]],
 	['robot', null, [N]],
