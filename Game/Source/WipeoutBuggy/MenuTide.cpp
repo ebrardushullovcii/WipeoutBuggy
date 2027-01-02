@@ -137,6 +137,7 @@ void AMenuTest::FillTide()
 	// -TideBlind draws only the buttons. A whole game takes minutes then and not hours on a computer without a graphics card, and every click still goes through the real camera.
 	if (FParse::Param(FCommandLine::Get(), TEXT("TideBlind"))) SMenuScreens::bBlind = true;
 	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
+	if (Name == TEXT("tideweek")) { FillTideWeek(); return; }
 	if (Name == TEXT("tidepad"))
 	{
 		// Straight in the level, with nothing but a gamepad: a tower, a wave, the tower chosen and upgraded, and out again.

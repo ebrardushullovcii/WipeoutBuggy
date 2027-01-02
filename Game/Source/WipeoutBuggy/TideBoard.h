@@ -347,13 +347,57 @@ struct FTideBoard
 	/** The days won in a row, if today can still carry them on. */
 	int InRow() const { return LastDay >= Today() - 1 ? Streak : 0; }
 	void ShowShelf(SMenuScreens& M, Sign::FPainter& P, float X);
-	void ShowDay(SMenuScreens& M, Sign::FPainter& P, float X);
+	// TideWeekShow.cpp: the boss of the week, the time trials, and the page they share with the game of the day.
+	/** The event this game belongs to, and the one the next game begins with. */
+	Tide::Contest Event, Ticket;
+	/** The same game for everybody, so nothing comes along that somebody else may not have. */
+	bool Shared() const { return Day >= 0 || Event.On(); }
+	/** The best anybody did in one event. Mark is how far they got with a giant, Time in seconds and 0 without one. */
+	struct FShowRecord { int Number = 0, Medal = 0; float Mark = 0, Time = 0; TArray<float> Splits; };
+	/** Giants, giants in extra large and time trials, the newest last. */
+	enum EShown { Regular, Large, Trials, ShowKinds };
+	TArray<FShowRecord> Records[ShowKinds];
+	const FShowRecord* RecordOf(EShown Kind, int Number) const;
+	/** The most tiers anybody beat of each boss, and in extra large. */
+	int Felled[2][Tide::Giants] = {};
+	int EventShells = 0;
+	/** What the last event brought, for its last page. */
+	FString EventNews;
+	/** Begun from F1 with something changed, so that it doesn't count. */
+	bool bOnlyTry = false;
+	/** What F1 asked for, for the next picture: 1 the giant, 2 in extra large, 3 the trial. */
+	int Wanted = 0;
+	/** Since when the ring that burst last and the last drink were seen. */
+	float SawBurst = 1.e6f, SawDrink = 1.e6f;
+	static inline int WeeksOn = 0, TrialsOn = 0, TierFrom = 1;
+	/** Events open with the first island that was won. */
+	bool Festive() const { return bAll || Wins() > 0; }
+	static int ThisWeek() { return Tide::WeekOf(Today()) + WeeksOn; }
+	static int ThisTrial() { return Tide::TrialOf(Today()) + TrialsOn; }
+	void StartShow(SMenuScreens& M, Tide::Contest C);
+	void SaveShow();
+	FString KeepShow() const;
+	static Tide::Contest TicketOf(const FString& Line);
+	void ResumeShow(const FString& Line);
+	void NoteShows(class FJsonObject& Data) const;
+	void RecallShows(const class FJsonObject& Data);
+	/** At the end of a wave in a time trial: how far ahead of the best time, or behind it. */
+	FString Split() const;
+	void WatchShow(SMenuScreens& M);
+	FString EventLine() const;
+	/** Whose postcard is picked: today's game, the boss or the trial. */
+	int EventCard = 0;
+	void ShowEvents(SMenuScreens& M, Sign::FPainter& P, float X);
+	void ShowHud(SMenuScreens& M, Sign::FPainter& P, float X);
+	bool ShoutShow(const Sign::FPainter& P, float Mid, float Floor, float Size) const;
+	FString EndOfShow() const;
+	void EndShow(const Sign::FPainter& P, FVector2f Mid, float Age) const;
+	static void ShowTuning(class FTunePage& P);
 	void Warn(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowRing(const Sign::FPainter& P, float X) const;
 	FString WonLine() const;
 	static void ShelfTuning(class FTunePage& P);
 	/** A small picture of an island, 318 by 226 at size 1. In TidePaint.cpp. */
-	static void Little(const Sign::FPainter& P, int Which, FVector2f At, float Size = 1);
 	/** The special rule picked for the next game, the page they stand on, and what was won with them: one bit each. */
 	/** Lives lost to each rider in this game. */
 	int Leaks[Tide::Riders] = {};
