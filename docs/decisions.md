@@ -10,6 +10,12 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### The passport, and everything around it · 2 January 2027
+
+- **"Build all of it":** one passport that all four modes fill, with 48 gifts to see and hear; cars, drivers and Gnorman that come along between modes; Barefoot; a page for today with a Round of the week; better pay for races; and 94 achievements. [four-modes.md](four-modes.md) has all of it.
+- **Money and strength stay inside each mode.** Nothing from the passport makes anybody stronger.
+- **Days are added up and never counted in a row,** in Tower Defense too.
+
 ### Four modes and their names · 2 January 2027
 
 - **The player picks between four modes on the title:** **Wipeout** (the normal game), **Survival** (Road Trip until now), **Tower Defense** and **Races**. Decided after seeing the Race club's sign beside Play.
@@ -407,7 +413,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 The owner wants both for Steam and the App Store. How they work is the agents' choice, see [store-features.md](store-features.md).
 
-- **56 achievements for the main game,** worth 700 points. 44 places and 300 points stay free for the other modes, because Apple allows 100 and 1,000. Eight or so can be had in the first hour and a few take months.
+- **94 achievements in all modes,** worth 960 points. 6 places and 40 points stay free, because Apple allows 100 and 1,000. [four-modes.md](four-modes.md) says how they are spread. Eight or so can be had in the first hour and a few take months.
 - **Rounds with changed rules in F1 don't count,** and neither does what F1 gives away.
 - **What somebody did before counts right away.**
 - **The title has a teal "Achievements" button beside Credits,** and a small sign comes up when one is earned. On the iPhone only the game's own sign shows. Steam adds its own in the corner, and a game can't switch that off.

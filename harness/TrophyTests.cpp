@@ -8,6 +8,11 @@
 #include "Misc/CommandLine.h"
 #include "ModeTrophies.h"
 #include "Newcomers.h"
+#include "Barefoot.h"
+#include "Crossing.h"
+#include "PassportGifts.h"
+#include "RoundOfWeek.h"
+#include "TripLadders.h"
 #include "Passport.h"
 #include "Profile.h"
 #include "RaceData.h"
@@ -109,9 +114,9 @@ namespace
 		Start("list", {}, [](UProfile&, std::vector<double>&)
 		{
 			const TSet<FName> Counted = { "WavesCleared", "TowersBuilt", "RoundsLost", "CleanWins", "SmallWins", "LongestAir", "FlipsInRound", "RamsInRound", "BiggestCrowd", "BossLandings", "EvolvedAtOnce", "StyleInRace",
-				"DriftSeconds", "Kilometres", "CartRaces", "SeaDives", "IdleWaves", "FirstWaveLosses", "LastWaveLosses", "Honks", "LastPlaces" };
+				"DriftSeconds", "Kilometres", "CartRaces", "SeaDives", "IdleWaves", "FirstWaveLosses", "LastWaveLosses", "Honks", "LastPlaces", "ModesPlayed", "Footprints" };
 			const FTrophies& All = FTrophies::Get();
-			Expect(FTrophies::All().Num() == 90, "the list has 90 lines, got " + std::to_string(FTrophies::All().Num()));
+			Expect(FTrophies::All().Num() == 94, "the list has 94 lines, got " + std::to_string(FTrophies::All().Num()));
 			for (const FTrophy& T : FTrophies::All())
 			{
 				Expect(All.Numbers.Has.Contains(T.Stat) || Counted.Contains(T.Stat), "somebody counts " + S(T.Stat.ToString()) + " for " + S(T.Name.ToString()));
@@ -131,8 +136,8 @@ namespace
 		Start("before", {}, [](UProfile&, std::vector<double>&)
 		{
 			FTrophies& T = FTrophies::Get();
-			for (const FName N : { FName("WinCoast"), FName("HardOnce"), FName("Kills100k"), FName("FirstUpgrade"), FName("FirstRace") }) Expect(T.Has(N), "what was done before counts right away: " + S(N.ToString()));
-			Expect(T.Found >= 5 && T.News.IsEmpty(), "one sign for all of them, got " + std::to_string(T.Found) + " and " + std::to_string(T.News.Num()) + " signs");
+			for (const FName N : { FName("WinCoast"), FName("HardOnce"), FName("FirstUpgrade"), FName("FirstRace") }) Expect(T.Has(N), "what was done before counts right away: " + S(N.ToString()));
+			Expect(T.Found >= 4 && T.News.IsEmpty(), "one sign for all of them, got " + std::to_string(T.Found) + " and " + std::to_string(T.News.Num()) + " signs");
 			Expect(T.BestScore("Race_SaltRush") == 95500, "the old race record is on the leaderboard, got " + std::to_string(T.BestScore("Race_SaltRush")));
 		});
 		Start("before", {}, [](UProfile& P, std::vector<double>&)
@@ -141,8 +146,8 @@ namespace
 			Expect(!T.Found && T.News.IsEmpty() && T.Has("WinCoast"), "the next start says nothing again");
 			for (int i = 0; i < 2; ++i) P.BuyCar("MonsterTruck");
 			P.Unlock("Car", "MonsterTruck");
-			T.Add("TowersBuilt", 1); T.Look();
-			Expect(T.Has("FirstTower") && T.News.Num() == 1, "a new one gets its sign");
+			T.Add("WavesCleared", 1); T.Look();
+			Expect(T.Has("FirstWave") && T.News.Num() == 1, "a new one gets its sign");
 		});
 	}
 
@@ -190,10 +195,96 @@ namespace
 		});
 	}
 
+	/** Every full page is one pick out of three, and the cloud knows what was picked. */
+	void TheGifts()
+	{
+		const FOn Shared{ "gifts-cloud" };
+		const int32 All = PassportGifts::All().Num();
+		Expect(All == 48, "there are 48 gifts, got " + std::to_string(All));
+		FName First;
+		Start("gift-a", Shared, [&](UProfile& P, std::vector<double>&)
+		{
+			FTrophies& T = FTrophies::Get();
+			Expect(PassportGifts::Waiting() == 0 && PassportGifts::HowMany() == 0, "nobody begins with a gift");
+			T.Add("PlaySeconds", 6000);
+			Expect(PassportGifts::Waiting() == 1, "a full page is a gift to pick, got " + std::to_string(PassportGifts::Waiting()));
+			const TArray<FName> Three = PassportGifts::Offers();
+			Expect(Three.Num() == 3 && Three == PassportGifts::Offers(), "it's always the same three");
+			if (Three.Num() != 3) return;
+			TSet<EGift> Kinds;
+			for (const FName N : Three) if (const FPassportGift* G = PassportGifts::Find(N)) Kinds.Add(G->Kind);
+			Expect(Kinds.Num() == 3, "of three different kinds");
+			FName Not;
+			for (const FPassportGift& G : PassportGifts::All()) if (!Three.Contains(G.Name)) { Not = G.Name; break; }
+			Expect(!PassportGifts::Take(Not) && !PassportGifts::Owns(Not), "nobody takes one that wasn't offered");
+			First = Three[0];
+			Expect(PassportGifts::Take(First) && PassportGifts::Owns(First) && !PassportGifts::Waiting(), "one is taken");
+			Expect(!PassportGifts::Take(Three[1]), "and only one");
+			const EGift Kind = PassportGifts::Find(First)->Kind;
+			Expect(PassportGifts::Worn(Kind) && PassportGifts::Worn(Kind)->Name == First, "and it's on right away");
+			PassportGifts::Wear(Kind, NAME_None);
+			Expect(!PassportGifts::Worn(Kind), "it comes off again");
+			P.Save();
+		});
+		Start("gift-b", Shared, [&](UProfile& P, std::vector<double>&)
+		{
+			P.TakeInCloud();
+			Expect(PassportGifts::HowMany() == 1 && PassportGifts::Waiting() == 0, "the other computer has it too, and no second pick for the same page, waiting " + std::to_string(PassportGifts::Waiting()) + ", owned " + std::to_string(PassportGifts::HowMany()));
+			// Everything there is, one page after the other.
+			FTrophies::Get().Add("PlaySeconds", 600000);
+			int32 Picks = 0;
+			while (PassportGifts::Waiting() && Picks < 60) { const TArray<FName> Three = PassportGifts::Offers(); if (!Three.Num() || !PassportGifts::Take(Three.Last())) break; ++Picks; }
+			Expect(Picks == All - 1 && PassportGifts::HowMany() == All && !PassportGifts::Waiting() && !PassportGifts::Offers().Num(), "and at the end somebody has them all, after " + std::to_string(Picks) + " picks");
+		});
+	}
+
+	/** The same round for everybody, whatever they have, and a different one next week. */
+	void TheWeek()
+	{
+		TSet<FName> Maps, Cars;
+		for (int32 W = 2900; W < 3010; ++W)
+		{
+			const FMenuPick A = RoundOfWeek::Pick(W), B = RoundOfWeek::Pick(W);
+			Expect(A.Map == B.Map && A.Car == B.Car && A.Driver == B.Driver && A.Towers == B.Towers, "a week is always the same round");
+			Expect(A.Difficulty == "Medium", "it's on Medium");
+			Expect(A.Towers.Num() == FMath::Min(6, UProfile::MostTowerSpots()) && TSet<FName>(A.Towers).Num() == A.Towers.Num(), "six different towers");
+			Expect(UProfile::InGame("Map", A.Map) && UProfile::InGame("Car", A.Car) && UProfile::InGame("Driver", A.Driver), "all of it is in the game");
+			for (const FName T : A.Towers) Expect(UProfile::InGame("Tower", T), "every tower is in the game");
+			Maps.Add(A.Map); Cars.Add(A.Car);
+		}
+		Expect(Maps.Num() == FGameData::Get().Table("maps").Rows.Num(), "two years of weeks see every map, got " + std::to_string(Maps.Num()));
+		Expect(Cars.Num() > 10, "and many cars, got " + std::to_string(Cars.Num()));
+	}
+
+	/** What was bought once is there in the other modes, and footprints are counted once. */
+	void NobodyPaysTwice()
+	{
+		Start("cross", {}, [](UProfile& P, std::vector<double>&)
+		{
+			FName Car;
+			for (const FName C : TripLadders::Cars()) if (!P.Owns("Car", C) && UProfile::InGame("Car", C)) { Car = C; break; }
+			Expect(!Car.IsNone() && !Crossing::Owns("Car", Car), "a new player has few cars");
+			P.Unlock("Car", Car); P.Save();
+			Expect(Crossing::Owns("Car", Car), "a car from the garage is known to Survival");
+			Expect(!P.Owns("Tower", "Gnorman"), "Gnorman is still hiding");
+			FSafeFile Tide(TEXT("Tide"), false); FSafeFile::EFound How; Tide.Load(How);
+			Tide.SaveText(TEXT(R"({"version":1,"Crew":2,"Gnorman":true})"));
+			FModeTrophies::Saved();
+			Expect(Crossing::Settle(P) && P.Owns("Tower", "Gnorman"), "found in Tower Defense, he comes along to Wipeout");
+			Expect(!Crossing::Settle(P), "and only once");
+			Barefoot::Win("Wipeout", "Coast"); Barefoot::Win("Wipeout", "Coast"); Barefoot::Win("Races", "Coast");
+			FTrophies::Get().Look();
+			Expect(Barefoot::Count() == 2 && Barefoot::Count("Wipeout") == 1 && Barefoot::Has("Races", "Coast"), "one footprint for each place, got " + std::to_string(Barefoot::Count()));
+			Expect(FTrophies::Get().Has("Barefoot"), "and the achievement for the first one");
+			Barefoot::TakeBack();
+			Expect(Barefoot::Count() == 0, "F1 washes them away");
+		});
+	}
+
 	/** Nobody is there for days. Then everything goes over once, and again when the store has lost it. */
 	void HandedOverLater()
 	{
-		Start("later", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); FTrophies::Get().Add("TowersBuilt", 5); FTrophies::Get().Look(); FTrophies::Get().Score("Endless_Coast", 7); });
+		Start("later", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); FTrophies::Get().Add("WavesCleared", 5); FTrophies::Get().Add("Kills", 170000); FTrophies::Get().Look(); FTrophies::Get().Score("Endless_Coast", 7); });
 		Start("later", { "later-cloud", TEXT("anna"), false }, [](UProfile&, std::vector<double>&)
 		{
 			FPretendStore& Store = static_cast<FPretendStore&>(FStores::Get());
@@ -201,12 +292,12 @@ namespace
 			FPretendStore::bPlugged = true;
 			UTrophyDesk::HandOver(Store);
 			const int32 Many = FTrophies::Get().HowMany();
-			Expect(Many >= 2 && Store.Gifts == Many && Store.Given.Contains("FirstTower") && Store.Given.Contains("WinCoast"), "online all of them go over, got " + std::to_string(Store.Gifts) + " of " + std::to_string(Many));
+			Expect(Many >= 2 && Store.Gifts == Many && Store.Given.Contains("FirstWave") && Store.Given.Contains("WinCoast"), "online all of them go over, got " + std::to_string(Store.Gifts) + " of " + std::to_string(Many));
 			Expect(!UTrophyDesk::HandOver(Store) && Store.Gifts == Many, "and only once");
 			Expect(UTrophyDesk::SendScore(Store) && Store.Scores.FindRef("Endless_Coast") == 7 && !UTrophyDesk::SendScore(Store), "the score goes up once");
 			FTrophies::Get().Score("Endless_Coast", 5);
 			Expect(!UTrophyDesk::SendScore(Store), "a worse score stays home");
-			Expect(Store.Far.FindRef("Kills100k") == 30000., "the store knows how far it is, got " + std::to_string(Store.Far.FindRef("Kills100k")));
+			Expect(Store.Far.FindRef("Kills1M") == 170000., "the store knows how far it is, got " + std::to_string(Store.Far.FindRef("Kills1M")));
 			Store.Given.Remove("WinCoast"); Store.Given.Add("HatTrickNoSuchThing"); Store.Given.Add("FirstFlip");
 			UTrophyDesk::HandOver(Store);
 			Expect(Store.Given.Contains("WinCoast"), "what the store has lost it gets again");
@@ -229,8 +320,8 @@ namespace
 			const int32 Free = T.HowMany();
 			Expect(Free == 0, "what F1 gives isn't earned, got " + std::to_string(Free));
 			P.FinishRound(Round("Coast", "Easy", true));
-			T.Spoil(true); T.Add("TowersBuilt", 1); T.Score("Endless_Coast", 50); T.Look(); T.Spoil(false);
-			Expect(!T.Has("FirstTower") && !T.BestScore("Endless_Coast"), "a round with changed rules doesn't count");
+			T.Spoil(true); T.Add("WavesCleared", 1); T.Score("Endless_Coast", 50); T.Look(); T.Spoil(false);
+			Expect(!T.Has("FirstWave") && !T.BestScore("Endless_Coast"), "a round with changed rules doesn't count");
 			T.Give("LastPlace"); Expect(T.Has("LastPlace") && T.News.Contains("LastPlace"), "F1 can give one"); T.TakeBack("LastPlace"); Expect(!T.Has("LastPlace"), "and take it back");
 			T.ForgetAll(); T.Look();
 			Expect(!T.HowMany(), "forgotten ones don't come right back");
@@ -240,8 +331,8 @@ namespace
 			FTrophies& T = FTrophies::Get();
 			T.Look();
 			Expect(!T.HowMany(), "and not after the next start either, got " + std::to_string(T.HowMany()));
-			T.Add("TowersBuilt", 1); T.Look();
-			Expect(T.Has("FirstTower"), "after that it counts again");
+			T.Add("WavesCleared", 1); T.Look();
+			Expect(T.Has("FirstWave"), "after that it counts again");
 		});
 	}
 
@@ -662,6 +753,7 @@ namespace
 		Start("steam", {}, [](UProfile& P, std::vector<double>&)
 		{
 			P.FinishRound(Round("Coast", "Easy", true));
+			FTrophies::Get().Add("Kills", 170000);
 			FFakeSteam& Valve = FFakeSteam::Get();
 			Valve.bRuns = false;
 			Expect(!MakeSteamStoreForTest(), "without Steam there is no store, and the game goes on");
@@ -670,19 +762,19 @@ namespace
 			Expect(Store.IsValid() && !Store->IsReady(), "a number without achievements isn't ready");
 			if (!Store) return;
 			for (const FTrophy& T : FTrophies::All()) if (T.Name != "WinMoon") Valve.Listed.insert(S(T.Name.ToString()));
-			Valve.Stats["n_Kills100k"] = 0;
+			Valve.Stats["n_Kills1M"] = 0;
 			Expect(Store->IsReady() && S(Store->Player()) == "76561190000000001", "now it is, and knows who plays");
 			UTrophyDesk::HandOver(*Store);
 			Expect(Valve.Earned.count("WinCoast") && !Valve.Stores, "handed over, and nothing is sent yet");
 			Store->Tick(.016f);
 			Expect(Valve.Stores == 1 && Valve.Stored.count("WinCoast"), "sent with the next picture");
-			Expect(Valve.Stats["n_Kills100k"] == 30000, "Steam draws its own bar, got " + std::to_string(Valve.Stats["n_Kills100k"]));
+			Expect(Valve.Stats["n_Kills1M"] == 170000, "Steam draws its own bar, got " + std::to_string(Valve.Stats["n_Kills1M"]));
 			for (int i = 0; i < 600; ++i) { UTrophyDesk::HandOver(*Store); Store->Tick(.016f); }
 			Expect(Valve.Stores == 1, "ten seconds without news send nothing");
 			FTrophies::Get().Give("WinMoon");
 			for (int i = 0; i < 60; ++i) { UTrophyDesk::HandOver(*Store); Store->Tick(.016f); }
 			Expect(Valve.Stores == 1, "one that isn't set up in Steamworks yet isn't sent over and over");
-			P.FinishRound(Round("Coast", "Easy", true)); UTrophyDesk::HandOver(*Store);
+			P.FinishRound(Round("Coast", "Easy", true)); FTrophies::Get().Add("Kills", 60000); UTrophyDesk::HandOver(*Store);
 			for (int i = 0; i < 60; ++i) Store->Tick(1.f);
 			Expect(Valve.Stores == 1, "how far it is waits two minutes");
 			for (int i = 0; i < 70; ++i) Store->Tick(1.f);
@@ -727,7 +819,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	FGameData::Reload();
 	struct FCase { const char* Name; std::function<void()> Run; };
 	const std::vector<FCase> Cases = {
-		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "the_passport", ThePassport }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
+		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "the_passport", ThePassport }, { "the_gifts", TheGifts }, { "the_week", TheWeek }, { "nobody_pays_twice", NobodyPaysTwice }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
 		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;

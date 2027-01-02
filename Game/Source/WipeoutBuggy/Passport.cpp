@@ -72,8 +72,12 @@ void Passport::Play(FName Mode, double Progress, float Seconds)
 	Waiting = FMath::Min(Waiting + Seconds, Number("MostPause") * 60.f);
 	if (Progress == Last) return;
 	Last = Progress;
-	FTrophies::Get().Add("PlaySeconds", Waiting);
-	FTrophies::Get().Add(FName(*(TEXT("PlaySeconds_") + Mode.ToString())), Waiting);
+	FTrophies& All = FTrophies::Get();
+	All.Add("PlaySeconds", Waiting);
+	All.Add(FName(*(TEXT("PlaySeconds_") + Mode.ToString())), Waiting);
+	int32 Modes = 0;
+	for (const TCHAR* M : { TEXT("Wipeout"), TEXT("Survival"), TEXT("TowerDefense"), TEXT("Races") }) Modes += All.Counted(FName(*(FString(TEXT("PlaySeconds_")) + M))) > 0.;
+	All.Best("ModesPlayed", Modes);
 	Waiting = 0.f;
 }
 
@@ -89,10 +93,13 @@ void Passport::Watch(UWorld* World, float Dt)
 	if (!Mode_.IsNone()) Play(Mode_, Progress, Seconds);
 }
 
+static double ThisDay() { return double(FDateTime::Now().ToUnixTimestamp() / 86400); }
+bool Passport::DidToday() { return FTrophies::Get().BestOf("PassportDay") >= ThisDay(); }
+
 void Passport::DayDone(FName Mode)
 {
 	FTrophies& Mine = FTrophies::Get();
-	const double Today = double(FDateTime::Now().ToUnixTimestamp() / 86400);
+	const double Today = ThisDay();
 	if (Mine.IsSpoiled() || Mine.BestOf("PassportDay") >= Today) return;
 	Mine.Best("PassportDay", Today);
 	Mine.Add("PassportDays", 1.);

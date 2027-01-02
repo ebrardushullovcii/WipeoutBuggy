@@ -1,4 +1,5 @@
 #include "RaceClub.h"
+#include "Barefoot.h"
 #include "CarModels.h"
 #include "Dom/JsonObject.h"
 #include "GameData.h"
@@ -206,6 +207,7 @@ void FRaceClub::BeginCup(UProfile& P, FName Cup, FName Class)
 {
 	FRaceCupRun Run;
 	Run.Cup = Cup; Run.Class = Class; Run.Again = MostAgain;
+	SetMark(P, TEXT("shoes"), 0);
 	KeepRun(P, Run);
 	P.Keep();
 }
@@ -268,6 +270,7 @@ TOptional<FRaceClub::FPrize> FRaceClub::TakePrize(UProfile& P)
 	// A better trophy pays what it's worth more than the old one. So nobody gets more by being bad first.
 	if (Out.Trophy > Had) { Out.bBetter = true; Out.Points = Worth(Out.Trophy) - Worth(Had); SetMark(P, CupKey(C->Name, Cup.Class), Out.Trophy); Add(P, TEXT("count.trophies")); }
 	else if (Out.Trophy == 3) Out.Points = FMath::RoundToInt(C->Again * Times);
+	if (Out.Place == 1 && Cup.Class != "Beach" && !Mark(P, TEXT("shoes"))) Barefoot::Win("Races", C->Name);
 	P.Earn(Out.Points);
 	FRaceClubPay Rank; PayRank(P, Rank);
 	Out.Points += Rank.Points;
@@ -304,7 +307,7 @@ FRaceClub::FStart FRaceClub::DuelRace(const FRaceDuelRow& D)
 	return S;
 }
 
-int32 FRaceClub::Today() { return int32(FDateTime::UtcNow().ToUnixTimestamp() / 86400); }
+int32 FRaceClub::Today() { return int32(FDateTime::Now().ToUnixTimestamp() / 86400); }
 
 FRaceClub::FStart FRaceClub::DailyRace(int32 Day)
 {
@@ -343,6 +346,7 @@ FRaceClubPay FRaceClub::Settle(UProfile& P, const FStart& Of, const TArray<FName
 		if (!Cup.IsOn() || Cup.IsOver() || Cup.Cup != Of.Name) break;
 		for (int32 i = 0; i < Order.Num(); ++i) Cup.Places.FindOrAdd(Order[i]).Add(i + 1);
 		++Cup.Done;
+		if (bShoes) SetMark(P, TEXT("shoes"), 1);
 		KeepRun(P, Cup);
 		Pay.Lines.Add({ FRaceCupRow::Of(Cup.Cup)->Title, 0, FString::Printf(TEXT("+%d"), PointsFor(Place)) });
 		break;

@@ -11,6 +11,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuWay.h"
+#include "RoundOfWeek.h"
 #include "PhoneApp.h"
 #include "RaceClub.h"
 #include "RaceData.h"
@@ -104,8 +105,10 @@ void SMenuScreens::Continue()
 }
 
 /** All starts come through here, including a race win, a retry and the result cards. */
-void SMenuScreens::StartRound() { FFirstHour::bTutorialNext = false; StartOrAsk(); }
-void SMenuScreens::StartTutorial() { FFirstHour::bTutorialNext = true; StartOrAsk(); }
+void SMenuScreens::StartRound() { FFirstHour::bTutorialNext = RoundOfWeek::bNext = false; StartOrAsk(); }
+void SMenuScreens::StartTutorial() { FFirstHour::bTutorialNext = true; RoundOfWeek::bNext = false; StartOrAsk(); }
+void SMenuScreens::StartWeek() { FFirstHour::bTutorialNext = false; RoundOfWeek::bNext = true; StartOrAsk(); }
+void SMenuScreens::PlaySame() { if (Last.bShort) StartTutorial(); else if (Round && RoundOfWeek::Is(*Round)) StartWeek(); else StartRound(); }
 
 void SMenuScreens::StartOrAsk()
 {
@@ -125,8 +128,8 @@ void SMenuScreens::AskToReplace(bool bIncompatible)
 	FRoundSave& Saved = FRoundSave::Get();
 	// A race arrives without a page behind the question. Cancel lands on Continue.
 	const FMenuPick Requested = Pick;
-	const bool bTutorial = FFirstHour::bTutorialNext;
-	FFirstHour::bTutorialNext = false; // a no, or any other way out of the question, starts nothing
+	const bool bTutorial = FFirstHour::bTutorialNext, bWeek = RoundOfWeek::bNext;
+	FFirstHour::bTutorialNext = RoundOfWeek::bNext = false; // a no, or any other way out of the question, starts nothing
 	if (!IsOpen() || Page == EMenu::Pause) Open(EMenu::Title);
 	const int32 Worth = Saved.Worth(Me());
 	FAsk Q;
@@ -139,13 +142,14 @@ void SMenuScreens::AskToReplace(bool bIncompatible)
 	else if (Worth && !Saved.IsEndless()) ExplainForfeit(Q);
 	Q.Yes = bIncompatible ? TEXT("Give up round") : TEXT("Start a new one");
 	Q.No = bIncompatible ? TEXT("Keep save") : Page == EMenu::Title ? TEXT("Keep saved round") : TEXT("Go back");
-	Q.OnYes = [this, bIncompatible, Requested, bTutorial]
+	Q.OnYes = [this, bIncompatible, Requested, bTutorial, bWeek]
 	{
 		FRoundSave::Get().CashIn(Me());
 		if (bIncompatible) { Open(EMenu::Title); return; }
 		Pick = Requested;
 		ShowMap(Pick.Map);
 		FFirstHour::bTutorialNext = bTutorial;
+		RoundOfWeek::bNext = bWeek;
 		BeginDefense();
 	};
 	Ask(MoveTemp(Q));

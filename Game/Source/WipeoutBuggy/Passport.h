@@ -27,6 +27,13 @@ namespace Passport
 {
 	FPassportCount Count();
 	float Number(FName Name);
+	/** A seed from a number that only goes up by one. Dice that begin with neighbours roll nearly the same. */
+	inline int32 Stir(int32 Number)
+	{
+		uint32 M = uint32(Number) * 2654435761u;
+		for (int32 i = 0; i < 2; ++i) { M ^= M >> 16; M *= 0x45d9f3bu; }
+		return int32(M ^ (M >> 16));
+	}
 	/** What an achievement worth so many points brings. */
 	int32 StampsFor(int32 Points);
 	/** Every frame, from the achievements' desk. Finds out by itself what is being played. Dt is real time. */
@@ -38,6 +45,8 @@ namespace Passport
 	void Play(FName Mode, double Progress, float Seconds);
 	/** A game of the day or the week is finished. Only the first one of a day brings stamps. */
 	void DayDone(FName Mode);
+	/** Whether today has brought its stamps already. */
+	bool DidToday();
 	/** What is running right now, for F1. Nothing in the menus. */
 	FName Running();
 	/** F1: pretend a game of the day is finished, on a day of its own. */

@@ -1,5 +1,6 @@
 // The race club's page: cups, time trials, duels, the race of the day, any race you like, and the card with everything you did. See RaceClub.h and docs/race-club.md.
 #include "MenuRaceClub.h"
+#include "Barefoot.h"
 #include "CarModels.h"
 #include "GameData.h"
 #include "Kismet/GameplayStatics.h"
@@ -173,7 +174,7 @@ void FRaceClubPage::Paint(FPainter& P)
 	const bool bTop = Rank + 1 >= Ranks.Num();
 	const int32 From = Ranks[Rank].Stamps, To = bTop ? FRaceClub::MostStamps() : Ranks[Rank + 1].Stamps;
 	P.Bar(R + FVector2f(28, 122), { 244, 26 }, float(Has - From) / FMath::Max(To - From, 1), Tab == Card ? Red : Mustard, 8);
-	P.Text(FString::Printf(TEXT("%d of %d stamps"), Has, To), R + FVector2f(28, 156), EFont::Bold, 26, C);
+	P.Text(FString::Printf(TEXT("%d of %d ribbons"), Has, To), R + FVector2f(28, 156), EFont::Bold, 26, C);
 	Fit(P, bTop ? FString(TEXT("for the whole card")) : TEXT("to ") + Ranks[Rank + 1].Title, R + FVector2f(28, 186), 244, EFont::Bold, 26, C);
 	Menu.Add(CardTab, R, { 300, 236 }, [this] { Menu.Sound(TEXT("ui_click"), 3); Show(Card); }, true);
 
@@ -257,6 +258,7 @@ void FRaceClubPage::PaintCups(FPainter& P)
 	const float Room = Size.X - 68;
 	P.Plate(EPlate::Rivets, At, Size);
 	Fit(P, C.Title, In, Room, EFont::Sign, 56, Mustard);
+	Barefoot::Button(Menu, P, { In.X + (bWaits && !Run.IsOver() ? 290.f : 0.f), H - 30 - 30 - 84 }, { 300, 72 }, "Races", C.Name, true);
 	if (bWaits)
 	{
 		const bool bOver = Run.IsOver();
@@ -528,7 +530,7 @@ void FRaceClubPage::PaintCard(FPainter& P)
 		Fit(P, R.Title, A + FVector2f(20, 10), Wide - 130, EFont::Sign, 32, C);
 		P.Wrapped(R.Line, A + FVector2f(20, 52), Wide - 130, EFont::Bold, 24, C, 1.05f);
 		P.Text(FString::FromInt(R.Stamps), A + FVector2f(Wide - 24, 12), EFont::Black, 38, C, EAlign::Right);
-		P.Text(TEXT("stamps"), A + FVector2f(Wide - 24, 54), EFont::Bold, 22, C, EAlign::Right);
+		P.Text(TEXT("ribbons"), A + FVector2f(Wide - 24, 54), EFont::Bold, 22, C, EAlign::Right);
 	}
 	// The shelf: every cup in every class.
 	const FVector2f S(In.X + Wide + 40, In.Y);

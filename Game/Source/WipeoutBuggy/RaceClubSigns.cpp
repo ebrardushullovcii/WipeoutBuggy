@@ -127,6 +127,6 @@ FString ClubSigns::PrizeText(const FRaceClub::FPrize& Prize)
 
 FString ClubSigns::UntilTomorrow()
 {
-	const int32 Left = 86400 - int32(FDateTime::UtcNow().ToUnixTimestamp() % 86400);
+	const int32 Left = 86400 - int32(FDateTime::Now().ToUnixTimestamp() % 86400);
 	return Left >= 3600 ? FString::Printf(TEXT("%d h %d min"), Left / 3600, Left % 3600 / 60) : FString::Printf(TEXT("%d min"), FMath::Max(Left / 60, 1));
 }

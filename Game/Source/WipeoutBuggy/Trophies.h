@@ -69,6 +69,11 @@ public:
 	/** What Add and Best have so far, on all computers together. */
 	double Counted(FName Stat) const;
 	double BestOf(FName Stat) const { return Bests.FindRef(Stat); }
+	/** How many of Best's numbers begin like this, such as all footprints. F1 can forget them again. */
+	int32 BestsLike(const FString& Begin) const;
+	void ForgetBests(const FString& Begin);
+	/** What the parts of the game said about this the last time they were asked. */
+	double Number(FName Stat) const { return Numbers.Has.FindRef(Stat); }
 	/** Looks at all numbers again, and gives what is reached. */
 	void Look();
 	/** From the profile, every time it's saved. */

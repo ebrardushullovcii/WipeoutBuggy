@@ -1,6 +1,6 @@
 # Upgrades and achievements across the four modes
 
-**A suggestion by agents, 2 January 2027. The owner has been asked and hasn't decided yet.** Only the passport's counting is built so far. Everything under "Waits for the owner" is on paper.
+**Decided by the owner, 2 January 2027: "Build all of it".** The design is the agents' own. All of it is built, and nobody has played it on a real computer yet.
 
 The four modes are Wipeout (the usual rounds), Survival (Road Trip in the code), Tower Defense and Races (the Race club).
 
@@ -52,7 +52,7 @@ Every mode's own upgrades already take a player from about half to nearly always
 | Flip-Flop | 53 % | 96 % | the same |
 | Rush Hour | 53 % | 93 % | the same |
 
-**Where money is out of step:** once its one-time prizes are won (about 11,000 points), racing brings 550 to 750 garage points an hour, and Wipeout about 1,300. Suggested: 50 instead of 20 for a win and 20 instead of 10 for a finish.
+**Where money is out of step:** once its one-time prizes are won (about 11,000 points), racing brings 550 to 750 garage points an hour, and Wipeout about 1,300. So since 2 January a win pays 50 instead of 20 and a finish 20 instead of 10.
 
 **Sharing cars is no shortcut:** the top step of a car in Survival takes about 1.9 hours. An average car costs 2,600 points, about two hours of Wipeout.
 
@@ -62,11 +62,11 @@ Every mode's own upgrades already take a player from about half to nearly always
 
 | Mode | How many | Points | Changes |
 |---|---|---|---|
-| Wipeout | 46 | about 530 | Out: FirstTower, StarsHalf, Kills100k, CarsFive, HatsThree. Kills5M becomes 1,000,000 surfers, because five million are some 800 rounds |
+| Wipeout | 46 | 500 | Out: FirstTower, StarsHalf, Kills100k, CarsFive, HatsThree. Kills5M becomes 1,000,000 surfers, because five million are some 800 rounds |
 | Survival | 18 | 155 | |
 | Tower Defense | 16 | 130 | |
-| Races | 12 | about 160 | FirstRace, RacesAll, RaceStyle, CartRace and LastPlace move here. New: first trophy, a cup, a cup on Storm Warning, The Whole Tank, all seven duels, a gold medal, a medal on every course |
-| All modes | 2 | | One game in each mode, and a barefoot win |
+| Races | 12 | 160 | FirstRace, RacesAll, RaceStyle, CartRace and LastPlace move here. New: first trophy, a cup, a cup on Storm Warning, The Whole Tank, all seven duels, a gold medal, a medal on every course |
+| All modes | 2 | 15 | One game in each mode, and a barefoot win |
 
 Names can't be changed after the release, so the list has to be right before.
 
@@ -81,15 +81,26 @@ Names can't be changed after the release, so the list has to be right before.
 - **Steam's numbers for 11 games like this one** (GetGlobalAchievementPercentages, 2 January 2027): half of the achievements are earned by about 20 % of players or more in the middle game of the list, from 8 % in Deep Rock Galactic: Survivor to 37 % in Megabonk. Almost none are below 1 %.
 - **The stores:** Steam [starts every game with 100](https://partner.steamgames.com/doc/features/achievements) and lifts that later. Apple allows 100 achievements and 1,000 points, 100 for each at most.
 
+## How each part works
+
+- **Gifts.** `data/passport_gifts.csv` has 20 figures for the roof, 12 horns, 8 shows after a win and 8 guests for the title. Three are offered for every full page, of different kinds, and always the same three until one is taken. The other two come back later. Horns can be listened to before you have them.
+- **The horn** is T, right on the D-pad, or the button HONK on a phone. In Tower Defense it's N, and on the title H. On the road the roof figure makes its own noise too.
+- **Footprints** need a win with nothing bought on Medium or harder in Wipeout and Survival, on Hard or harder in Tower Defense, and above Beach Day in Races. The switch isn't needed: whoever wins with nothing bought leaves one anyway.
+- **The Round of the week** runs from Monday to Sunday. The map, the car, the driver and six towers come from the number of the week, so they're the same for everybody, and all of it is lent out. It's played on Medium with no garage upgrades. The first win of a week counts for the passport, and trying again is free.
+- **Today** shows the Round of the week, Survival's trips of the day and the week, Tower Defense's game of the day and the race of the day. All of them change at midnight on the player's own clock.
+- **Tower Defense adds up days.** It used to start over after a missed day.
+- **The Race club's ribbons** were called stamps before the passport had stamps.
+
 ## In the code
 
-`Passport.h` and `Passport.cpp`. `Passport::Count()` works the stamps out each time from what `FTrophies` has counted, so the passport has no file of its own, two computers add up through the cloud, and achievements from before are in it. `Passport::Watch` notices by itself which mode is running. `Passport::DayDone` is called when a game of the day is finished. F1 has a page **Passport**. Test: `harness/build/play trophies . --case=the_passport`.
+| File | What it does |
+|---|---|
+| `Passport` | Counts the stamps. They're worked out each time from what `FTrophies` has counted, so the passport has no file of its own, two computers add up through the cloud, and achievements from before are in it. `Watch` notices by itself which mode is running |
+| `PassportGifts`, `GiftShow` | What the gifts are and who has them, and the roof figure, horn and shows on the road |
+| `MenuPassport`, `MenuToday` | The two pages, both from the title |
+| `Today.h` | Another mode puts its own game of the day on the page with one static `Today::FMake`, and calls `Passport::DayDone` when somebody has finished it |
+| `RoundOfWeek` | Picks the week's round and knows one when it sees it, also after it was saved |
+| `Crossing` | Cars, drivers and Gnorman come along between modes |
+| `Barefoot` | The switch, and the footprints |
 
-## Waits for the owner
-
-- The passport's page and its gifts
-- Cars, drivers and Gnorman in more than one mode
-- Barefoot, and the Round of the week
-- The page for today, and days that add up in Tower Defense instead of days in a row
-- What a race pays
-- The changed list of achievements. The Race club's stamps then get another name, because the passport has stamps too
+F1 has the pages **Passport**, **Passport gifts**, **Barefoot** and **Round of the week**.
