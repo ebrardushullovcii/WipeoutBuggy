@@ -24,6 +24,8 @@ float4 OutputRect;     // xy: rect min in pixels, zw: 1 / rect size in pixels
 float4 InvInputExtent; // xy: 1 / texture extent, zw: unused
 float4 ClampGatherUV;  // xy: (rect min + 1.0) / extent, zw: (rect max - 1.0) / extent
 float4 ClampPointUV;   // xy: (rect min + 0.5) / extent, zw: (rect max - 0.5) / extent
+float4 PaniniParams;   // xy: tan(HalfFov), z: Panini D (> 0.01 enables), w: ScreenPosScale
+float PaniniS;         // Panini vertical compression S
 float SharpStrength;   // 0..1 sharpening strength
 
 half LumaRGB(half3 C)
@@ -295,6 +297,38 @@ half3 RunFSR1(float2 Base, half2 Pl, half3 F, half3 G, half3 J, half3 K, half4 C
 void MainPS(float4 SvPosition : SV_POSITION, out float4 OutColor : SV_Target0)
 {
 	float2 Norm = (SvPosition.xy - OutputRect.xy) * OutputRect.zw;
+
+	BRANCH
+	if (PaniniParams.z > 0.01)
+	{
+		// Exact analytic inverse of UE PrimaryUpscale Panini projection (LensDistortion.cpp / PaniniProjection.ush),
+		// preserving FRaceFeel's r.LensDistortion.Panini.D in races and during boosts without an extra pass.
+		float2 ScreenPos = float2(Norm.x * 2.0 - 1.0, 1.0 - Norm.y * 2.0);
+		float2 ON = ScreenPos * PaniniParams.xy * rcp(PaniniParams.w);
+		float d = PaniniParams.z;
+		float A = 1.0 + d;
+		float B = -ON.x;
+		float C = ON.x * d;
+		float InvA2 = rcp(A * A);
+		float Qa = 1.0 + (B * B) * InvA2;
+		float Qb = 2.0 * (B * C) * InvA2;
+		float Qc = (C * C) * InvA2 - 1.0;
+		float z = (-Qb - sqrt(max(Qb * Qb - 4.0 * Qa * Qc, 0.0))) / (2.0 * Qa);
+		float CosPhi = max(-z, 1e-5);
+		// Exact algebraic identity from forward Panini: ON.x = ((d + 1) / (d + CosPhi)) * SinPhi.
+		float SinPhi = ON.x * (d + CosPhi) / A;
+		float S = A / (d + CosPhi);
+		float OMx = SinPhi / CosPhi;
+		float OMy = (ON.y / (S * lerp(1.0, rcp(CosPhi), PaniniS))) * sqrt(1.0 + OMx * OMx);
+		float2 SrcScreen = float2(OMx, OMy) / PaniniParams.xy;
+		Norm = float2(SrcScreen.x * 0.5 + 0.5, 0.5 - SrcScreen.y * 0.5);
+		if (any(Norm < 0.0) || any(Norm > 1.0))
+		{
+			OutColor = float4(0.0, 0.0, 0.0, 1.0);
+			return;
+		}
+	}
+
 	float2 InputPx = InputRect.xy + Norm * InputRect.zw;
 
 	float2 BaseMin = InputRect.xy;
