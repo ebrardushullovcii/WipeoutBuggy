@@ -10,12 +10,12 @@ class FMovingHouseAct : public FTripArmAct
 {
 	struct FPiece { FVector At = FVector::ZeroVector, Was = FVector::ZeroVector, From = FVector::ZeroVector, To = FVector::ZeroVector; float Out = -1.f; FPropMemo Memo, Shade; };
 	TArray<FPiece> Pieces2;
-	float Turn = 0.f, Next = 0.f, Open = 0.f;
+	float Turn = 0.f, Next = 0.f, Open = 0.f, Tune = 0.f;
 	static constexpr float DropFor = 0.75f, BackFor = 0.55f;
 
 public:
 	virtual TArray<FName> Pieces() const override { TArray<FName> All; for (const FFurniture& F : FFurniture::All()) All.Add(F.Piece); All.Add("Burp_Shadow"); return All; }
-	virtual void Forget() override { Pieces2.Reset(); Turn = Open = 0.f; Next = 4.f; }
+	virtual void Forget() override { Pieces2.Reset(); Turn = Open = Tune = 0.f; Next = 4.f; }
 	virtual bool Fire(const FShot& W) override { return Around(CarFlat(), W.Reach * 1.3f) > 0; }
 
 	virtual void Move(float Dt) override
@@ -26,6 +26,9 @@ public:
 		const int32 Was = Life;
 		Pieces2.SetNum(FMath::Clamp(W.Count, 3, 8));
 		const float Speed = float(Car()->GetState().Velocity.Size2D());
+		// The organ of the ride: once through its waltz, then it stays in the background.
+		Tune += Dt;
+		Hum("trip_house_loop", CarAt(), FMath::GetMappedRangeValueClamped(FVector2f(12.f, 18.f), FVector2f(1.f, 0.35f), Tune));
 		Open = FMath::FInterpTo(Open, FMath::Clamp(0.72f + Speed / 7000.f, 0.72f, 1.1f), Dt, 2.f);
 		Turn += Dt * 2.f * PI / FMath::Max(W.Seconds, 0.3f) * RateNow();
 		if (AskedFor()) Next = 0.f;
@@ -51,7 +54,7 @@ public:
 				if (P.Out >= DropFor + BackFor) P.Out = -1.f;
 				if (T0 >= DropFor) continue;
 				const FVector Down = P.To;
-				Say("runaway_piano_land", Down, 0.9f, 0.9f + 0.05f * i); Shake(Down, 0.35f);
+				Say(FFurniture::All()[i % FFurniture::All().Num()].Lands, Down, 0.9f, 0.95f + 0.02f * i); Shake(Down, 0.35f);
 				if (!Blast(Down, Far(TEXT("Metres")), W.Damage * Effect(TEXT("Damage")), W, Sun)) return;
 				continue;
 			}
@@ -59,7 +62,7 @@ public:
 			TArray<int32, TInlineAllocator<64>> Ids = Along2D(P.Was, P.At, W.Radius, W);
 			Ids.RemoveAll([this](int32 Id) { return !Due(Id, 0.35f); });
 			if (Ids.IsEmpty()) continue;
-			Say("surfer_bonk", Home, 0.7f, 0.8f + 0.06f * i);
+			Say("trip_couch_hit", Home, 1.f, 0.85f + 0.04f * i);
 			const FVector Way = (P.At - P.Was).GetSafeNormal2D(), Mid = CarAt();
 			if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { FBlow Blow = Away(S, Mid, 520.f, 520.f, ESurferClip::Swatted); Blow.Kick += Way * 620.; return Blow; })) return;
 			if (Life != Was) return;

@@ -26,7 +26,7 @@ public:
 		if (Mid.IsZero() && !Always()) return false;
 		FCheese C; C.W = W; C.At = Grounded(Mid.IsZero() ? CarAt() + Ahead() * 1600. : Mid); C.Yaw = Dice().FRandRange(0.f, 360.f); C.Next = 0.3f;
 		List2.Add(C);
-		Say("joyride_scoop", C.At, 1.f, 0.7f);
+		Say("trip_cheese_opens", C.At);
 		return true;
 	}
 
@@ -51,7 +51,7 @@ public:
 				if (FVector::Dist2D(At[Best], S->Pos) <= Wide + BodyOf(*S)) { if (!Crowd().InAir(*S)) { In.Add(S->Id); Where.Add(Best); } }
 				else if (!TooHeavy(*S) && !Crowd().InAir(*S) && S->Mood != ESurferMood::Held) { const FVector D = (At[Best] - S->Pos).GetSafeNormal2D(); Crowd().Push(*S, 1.3f, FVector2f(float(D.X), float(D.Y))); }
 			}
-			if (In.Num()) Say("small_slap", C.At, 0.6f, 0.7f);
+			if (In.Num()) Say("trip_cheese_pop", C.At);
 			for (int32 n = 0; n < In.Num(); ++n)
 			{
 				FSurfer* S = Who(In[n]);

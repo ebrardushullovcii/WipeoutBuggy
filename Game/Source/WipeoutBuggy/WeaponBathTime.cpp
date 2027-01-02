@@ -121,7 +121,7 @@ private:
 			Tubs.Add(T);
 		}
 		Tubs.RemoveAt(0); bReady = false;
-		Say("fan_jump", First.At, 1.f, 0.8f); Fx().Splash(First.At, 0.7f);
+		Say("trip_tub_slide", First.At); Fx().Splash(First.At, 0.7f);
 	}
 
 	/** In front of the car. */
@@ -143,7 +143,7 @@ private:
 		{
 			FSurfer* S = Who(Id);
 			if (!S) continue;
-			if (Tubs[0].Inside.Num() < Fits && Grab(*S, 5.f, WeaponClips::BobRide<ESurferClip>())) { Tubs[0].Inside.Add(Id); Say("joyride_scoop", Here, 0.5f, Dice().FRandRange(0.95f, 1.2f)); Fx().Splash(Here + Skyward(80), 0.35f); continue; }
+			if (Tubs[0].Inside.Num() < Fits && Grab(*S, 5.f, WeaponClips::BobRide<ESurferClip>())) { Tubs[0].Inside.Add(Id); Say("trip_tub_in", Here, 1.f, 0.9f + 0.08f * Tubs[0].Inside.Num()); Fx().Splash(Here + Skyward(80), 0.35f); continue; }
 			Strike(*S, W.Damage * Tuned(ScoopHit), W, Away(*S, CarAt(), 650.f, 480.f, ESurferClip::Swatted));
 			if (Life != Was) return false;
 		}
@@ -193,7 +193,7 @@ private:
 		if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { FBlow Blow = Away(S, Was3, 420.f, 540.f, ESurferClip::WipeoutA); Blow.Kick += Way * 620.; return Blow; })) return false;
 		if (!bEnd) return true;
 		const float Wide = W.Radius * Tuned(EndWide);
-		Say("whale_flop", Now3, 0.7f, 1.25f); Shake(Now3, 0.3f); Fx().Splash(Now3, 1.6f); Fx().Foam(Now3, 1.f); Fx().Ring(Now3, Wide, Sea, 0.4f);
+		Say("trip_tub_tips", Now3); Shake(Now3, 0.3f); Fx().Splash(Now3, 1.6f); Fx().Foam(Now3, 1.f); Fx().Ring(Now3, Wide, Sea, 0.4f);
 		Show("Splash", "Splash_Burst", FTransform(FQuat::Identity, Now3, FVector(FMath::Clamp(Wide / 450.f, 0.6f, 2.f))), ClipSeconds("Splash", "Splash_Burst"), 0.2f);
 		Smack(Now3, Wide, W.Damage * Tuned(EndHit) * (1.f + Tuned(EndEach) * With), W, [&](const FSurfer& S) { return Away(S, Now3, 700.f, 720.f, ESurferClip::WipeoutA); });
 		return Life == Was;

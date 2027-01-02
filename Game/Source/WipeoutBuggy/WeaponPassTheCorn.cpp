@@ -46,7 +46,7 @@ public:
 			const FSurfer* S = Choose(List, 8, [this](const FSurfer& O) { return float(Around(O.Flat(), 900.f)); });
 			Toss(W, Seat().GetLocation() + Skyward(70), S, CarAt() + Ahead() * 1500., W.Bounces, 0, 1.f, -0.13f * i, true, {});
 		}
-		Say("popcorn_fire", Seat().GetLocation(), 1.f, 0.7f);
+		Say("trip_corn_throw", Seat().GetLocation());
 		return true;
 	}
 
@@ -130,7 +130,7 @@ private:
 			C.T = 0.f; C.Flight = Tuned(PassFor); C.bHome = false;
 		}
 		else { C.Pops = 0.f; C.Target = 0; }
-		Say("small_slap", At, 0.5f, 1.f + 0.08f * C.Passes);
+		Say("trip_corn_ouch", At, 0.9f, FMath::Min(0.95f + 0.07f * C.Passes, 1.7f));
 		Fx().Burst(At, 4, 0.5f, Fiery, Sun, 1.5f);
 		const int32 Was = Life;
 		if (FSurfer* S = Who(Id); S && !S->bDead)
@@ -145,7 +145,7 @@ private:
 	{
 		const FVector At = Grounded(C.To);
 		const float Far = Wide(C), Hurts = C.W.Damage * C.Small * (1.f + Tuned(PassGrow) * C.Passes);
-		Say("popcorn_pop", At, FMath::Min(0.6f + 0.06f * C.Passes, 1.f), 1.1f - 0.03f * C.Passes); Shake(At, 0.08f + 0.03f * C.Passes);
+		Say("trip_corn_pop", At, FMath::Min(0.55f + 0.07f * C.Passes, 1.f) * C.Small, FMath::Max(1.15f - 0.04f * C.Passes, 0.75f) / FMath::Lerp(0.7f, 1.f, C.Small)); Shake(At, 0.08f + 0.03f * C.Passes);
 		Show("Pop_Burst", "Pop_Burst", FTransform(FPropArt::Facing(Dice().FRandRange(0.f, 360.f)), At + Skyward(40), FVector(FMath::Clamp(Far / 350.f, 0.6f, 2.f))), ClipSeconds("Pop_Burst", "Pop_Burst"), 0.1f);
 		Fx().Burst(At + Skyward(80), 8 + C.Passes * 2, 1.2f, FLinearColor(1.f, 0.93f, 0.65f), Sun, 0.8f); Fx().Ring(At, Far, Sun, 0.35f);
 		const int32 Was = Life;

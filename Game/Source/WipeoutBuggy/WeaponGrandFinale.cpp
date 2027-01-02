@@ -24,7 +24,7 @@ public:
 		if (Mid.IsZero() && !Always()) return false;
 		FConcert C; C.W = W; C.At = Grounded(Mid.IsZero() ? CarAt() + Ahead() * 1700. : Mid);
 		Concerts.Add(C);
-		Say("kite_fall", C.At, 1.f, 0.8f);
+		Say("trip_move_falls", C.At, 1.f, 1.2f);
 		return true;
 	}
 
@@ -43,7 +43,7 @@ public:
 				C.bDown = true; C.Next = 0.3f;
 				FAttraction A; A.Kind = "Concert"; A.At = At; A.Reach = W.Radius * 0.0165f; A.Ring = 3.5f; A.Holds = 60; A.Speed = 1.6f; A.Stay = W.Seconds; A.Rest = 3.f; A.Walk = W.Seconds; A.bHunters = true; A.Clip = ESurferClip::DanceTwist;
 				C.Lure = Crowd().Attract(MoveTemp(A));
-				Say("runaway_piano_land", At, 1.f); Shake(At, 0.4f);
+				Say("trip_finale_lands", At); Shake(At, 0.4f);
 				if (!Blast(At, W.Radius * 0.5f, W.Damage * 1.5f, W, Sun)) return;
 				continue;
 			}
@@ -52,15 +52,17 @@ public:
 				Crowd().StopAttracting(C.Lure);
 				Concerts.RemoveAtSwap(i);
 				if (!EffectOn()) continue;
-				Say("DiscoEnd", At, 1.f); Say("runaway_piano_land", At, 1.f, 0.6f); Shake(At, 0.7f); Fx().Confetti(At + Skyward(260), 40);
+				Say("trip_finale_end", At); Shake(At, 0.7f); Fx().Confetti(At + Skyward(260), 40);
 				for (int32 k = 0; k < 4; ++k) Fx().Ring(At, Far(TEXT("Metres")) * (0.4f + 0.2f * k), FWeaponStage::Disco(k), 0.35f + 0.1f * k);
 				if (!Blast(At, Far(TEXT("Metres")), W.Damage * Effect(TEXT("Damage")), W, Pinky, 950.f, 1100.f)) return;
 				continue;
 			}
-			Hum("disco_loop", At, 1.f);
+			Hum("disco_loop", At, 0.35f); // the piano plays the tune
 			if (C.T > FallFor + W.Seconds || !Every(C.Next, Dt, W.Seconds / FMath::Max(W.Count, 1))) continue;
 			++C.Beat; C.Pulse = 1.f;
-			Say("popcorn_pop", At, 0.5f, 0.7f + 0.12f * (C.Beat * 3 % 7));
+			// G, G, C, G, D, C, D and the low D, which wants to go home: to the last chord.
+			static constexpr int32 Riff[8] = { 0, 0, 5, 0, 7, 5, 7, -5 };
+			Say("trip_finale_beat", At, 1.f, FMath::Pow(2.f, Riff[(C.Beat - 1) % 8] / 12.f));
 			Fx().Ring(At, W.Radius, FWeaponStage::Disco(C.Beat), 0.34f);
 			if (!Smack(At, W.Radius, W.Damage, W, [](const FSurfer& S) { FBlow Blow; Blow.End = ESurferClip::Loud; Blow.Kick = Skyward(330); Blow.bAlone = true; return Blow; })) return;
 		}

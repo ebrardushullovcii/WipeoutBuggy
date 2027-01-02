@@ -50,7 +50,7 @@ public:
 		B.At = Grounded(CarAt() - Ahead() * 330. + Right * (Out % 2 ? 1. : -1.) * (Out ? 420. : 180.));
 		B.Yaw = YawAlong(Ahead()); B.WasCar = Hand();
 		Boxes.Add(B);
-		Say("flop_throw", B.From, 0.8f, 0.7f);
+		Say("trip_phone_cord", B.From, 0.8f, 0.8f);
 		return true;
 	}
 
@@ -105,7 +105,7 @@ private:
 		{
 			if (B.T < FallFor) return true;
 			B.Step = EStep::Holds; B.T = 0.f; B.WasCar = Hand();
-			Say("lost_luggage_land", B.At, 1.f, 0.8f); Fx().Foam(B.At, 0.5f);
+			Say("trip_phone_lands", B.At); Fx().Foam(B.At, 0.5f);
 			const FVector At = B.At;
 			return Smack(At, 260.f, W.Damage, W, [this, At](const FSurfer& S) { return Away(S, At, 500.f, 500.f); });
 		}
@@ -115,7 +115,7 @@ private:
 			const float Long = float(FVector::Dist2D(End, B.At));
 			const float Left = FMath::Min(W.Seconds - B.T, 1.2f);
 			B.Ring = FMath::Max(FMath::Clamp(1.f - Left / 1.2f, 0.f, 1.f), FMath::Clamp((Long / W.Reach - 0.75f) * 4.f, 0.f, 1.f));
-			if (B.Ring > 0.f) Hum("mother_phone_loop", B.At, B.Ring);
+			if (B.Ring > 0.f) Hum("trip_phone_ring_loop", B.At, B.Ring);
 			if (B.T >= W.Seconds || Long >= W.Reach || Level() == 0) return End2(i);
 			TArray<int32, TInlineAllocator<64>> Ids = Along2D(B.At, End, Tuned(CordWide) * 100.f, W);
 			const FVector Swept = (End - B.WasCar).GetSafeNormal2D();
@@ -123,7 +123,7 @@ private:
 			// The same one only now and then, whichever cord it is.
 			const float Rest = Tuned(CordEvery);
 			Ids.RemoveAll([this, Rest](int32 Id) { return !Due(Id, Rest); });
-			if (Ids.Num()) Say("max_tape_throw", CarAt(), 0.35f, Dice().FRandRange(0.9f, 1.3f));
+			if (Ids.Num()) Say("trip_phone_cord", CarAt(), 0.9f, Dice().FRandRange(0.9f, 1.3f));
 			return SmackThese(Ids, W.Damage, W, [&](const FSurfer&) { FBlow Blow; Blow.End = ESurferClip::Dropped; Blow.Kick = Swept * 420. + Skyward(Dice().FRandRange(240.f, 420.f)); return Blow; });
 		}
 		if (B.Step == EStep::Back)
@@ -132,7 +132,7 @@ private:
 			const float Far = float(FVector::Dist2D(From, To)), Go = Tuned(BackSpeed) * 100.f * Dt + float(Car()->GetState().Velocity.Size2D()) * Dt;
 			B.At = Grounded(From + (To - From).GetSafeNormal2D() * FMath::Min(Go, Far));
 			const FVector Way = (To - From).GetSafeNormal2D();
-			if (Far < 420.f || B.T > 4.f) { B.Step = EStep::Gone; B.T = 0.f; Say("lost_luggage_land", B.At, 0.8f, 1.2f); return true; }
+			if (Far < 420.f || B.T > 4.f) { B.Step = EStep::Gone; B.T = 0.f; Say("trip_phone_lands", B.At, 0.8f, 1.2f); return true; }
 			Fx().Puff(B.At + Skyward(30), 90.f, FLinearColor(0.86f, 0.74f, 0.55f), 0.5f, 0.4f);
 			TArray<int32, TInlineAllocator<64>> Ids = Along2D(From, B.At, Tuned(BackWide) * 100.f, W);
 			Ids.RemoveAll([this](int32 Id) { return !Due(Id, 0.5f); });
@@ -147,7 +147,7 @@ private:
 	bool End2(int32 i)
 	{
 		const FBox B = Boxes[i];
-		Say("drill_bell", B.At); Shake(B.At, 0.25f);
+		Say("trip_phone_hangs_up", B.At); Shake(B.At, 0.25f);
 		Fx().Ring(B.At, B.W.Radius, Fiery, 0.4f); Fx().Ring(B.At, B.W.Radius * 0.6f, Sun, 0.3f);
 		Boxes[i].Step = IsOn() && Level() > 0 ? EStep::Back : EStep::Gone; Boxes[i].T = 0.f;
 		return Smack(B.At, B.W.Radius, B.W.Damage * Tuned(RingHit), B.W, [&](const FSurfer& S) { return Away(S, B.At, 620.f, 640.f, ESurferClip::Loud); });

@@ -40,7 +40,7 @@ public:
 		int32 Signed = 0;
 		for (int32 i = 0; i < FMath::Max(W.Count, 1) && Debts.Num() < Most; ++i)
 			if (FSurfer* S = Toughest(CarFlat(), W.Reach, W, [this](const FSurfer& O) { return Owes(O.Id); })) { Sign(*S, W, 0, 0.f); ++Signed; }
-		if (Signed) Say("pinball_bonk", PartSpot(), 0.9f);
+		if (Signed) Say("trip_shark_signs", PartSpot());
 		return Signed > 0;
 	}
 
@@ -137,7 +137,7 @@ private:
 		const FDebt D = Debts[i];
 		// His own bite isn't part of the next debt: this one is over.
 		const float Hurts = D.W.Damage + FMath::Min(D.Owes * Tuned(Interest), D.W.Damage * Tuned(Limit));
-		Say("shark_bite", D.At, 1.f, 0.75f); Say("pinball_bumper", D.At, 0.9f);
+		Say("trip_shark_collects", D.At);
 		Fx().Burst(D.At + Skyward(110), 10, 0.9f, Sun, FLinearColor(0.5f, 0.2f, 1.f), 1.2f);
 		Fx().Ring(D.At, D.W.Radius, Sun, 0.3f); Shake(D.At, 0.15f);
 		// The money goes home.

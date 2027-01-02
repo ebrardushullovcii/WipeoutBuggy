@@ -25,7 +25,7 @@ public:
 		if (Mid.IsZero() && !Always()) return false;
 		FCob C; C.W = W; C.From = Seat().GetLocation() + Skyward(80); C.At = Grounded(Mid.IsZero() ? CarAt() + Ahead() * 1800. : Mid); C.Yaw = Dice().FRandRange(0.f, 360.f);
 		Cobs.Add(C);
-		Say("popcorn_fire", C.From, 1.f, 0.55f);
+		Say("trip_corn_throw", C.From, 1.3f, 0.7f);
 		return true;
 	}
 
@@ -42,7 +42,7 @@ public:
 			if (!C.bDown)
 			{
 				C.bDown = true; C.Next = 0.15f;
-				Say("runaway_piano_land", At, 0.9f, 0.7f); Shake(At, 0.45f);
+				Say("trip_cob_lands", At); Shake(At, 0.45f);
 				if (!Blast(At, W.Radius * 1.6f, W.Damage * 2.f, W, Sun)) return;
 				continue;
 			}
@@ -51,7 +51,7 @@ public:
 				Cobs.RemoveAtSwap(i);
 				Show("Pop_Burst", "Pop_Burst", FTransform(FQuat::Identity, At + Skyward(120), FVector(EffectOn() ? 3.f : 1.5f)), ClipSeconds("Pop_Burst", "Pop_Burst"), 0.1f);
 				if (!EffectOn()) continue;
-				Say("popcorn_pop", At, 1.f, 0.55f); Shake(At, 0.6f); Fx().Confetti(At + Skyward(300), 26);
+				Say("trip_cob_blast", At); Shake(At, 0.6f); Fx().Confetti(At + Skyward(300), 26);
 				if (!Blast(At, Far(TEXT("Metres")), W.Damage * Effect(TEXT("Damage")), W, FLinearColor(1.f, 0.9f, 0.55f), 980.f, 1000.f)) return;
 				continue;
 			}
@@ -65,7 +65,8 @@ public:
 				const FSurfer* S = k % 2 == 0 ? Any(Near(At, Wide, W)) : nullptr;
 				N.To = S ? Meet(*S, N.Flight) : Grounded(At + Toward(C.Yaw) * Wide * Dice().FRandRange(0.35f, 1.f));
 				Kernels.Add(N);
-				Say("popcorn_pop", N.From, 0.35f, Dice().FRandRange(0.9f, 1.4f));
+				// Few at first, then all of them.
+				if (const float U = (C.T - FallFor) / FMath::Max(W.Seconds, 0.1f); Dice().FRand() < 0.2f + 0.8f * U) Say("trip_cob_pops", N.From, 0.7f + 0.3f * U, Dice().FRandRange(0.9f, 1.1f) + 0.25f * U);
 			}
 		}
 		for (int32 i = Kernels.Num() - 1; i >= 0; --i)

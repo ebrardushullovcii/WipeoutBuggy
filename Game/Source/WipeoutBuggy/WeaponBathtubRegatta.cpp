@@ -23,7 +23,7 @@ public:
 		if (Mid.IsZero() && !Always()) return false;
 		FWave V; V.W = W; V.Way = Mid.IsZero() ? Ahead() : (Mid - CarAt()).GetSafeNormal2D(); V.From = V.At = Grounded(CarAt() - V.Way * 500.); V.Long = W.Reach;
 		Waves.Add(V);
-		Say("whale_flop", V.At, 1.f, 1.1f);
+		Say("trip_regatta_starts", V.At);
 		return true;
 	}
 
@@ -41,13 +41,13 @@ public:
 			Hum("tsunami_loop", V.At, 1.f);
 			TArray<int32, TInlineAllocator<64>> Ids;
 			for (const int32 Id : Along2D(V.At - Side * W.Radius, V.At + Side * W.Radius, 190.f, W)) if (Due(Id, 0.25f)) Ids.Add(Id);
-			if (Ids.Num()) Say("joyride_scoop", V.At, 0.6f, Dice().FRandRange(0.9f, 1.15f));
+			if (Ids.Num()) Say("trip_tub_in", V.At, 1.f, Dice().FRandRange(0.9f, 1.15f));
 			if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { FBlow Blow; Blow.End = ESurferClip::Swatted; Blow.Kick = Way * 1150. + Skyward(430); return Blow; })) return;
 			if (V.Gone < V.Long) continue;
 			const FVector End = V.At; const int32 Num = Tubs(W);
 			Waves.RemoveAtSwap(i);
 			if (!EffectOn()) { Fx().Foam(End, 1.2f); continue; }
-			Say("whale_flop", End, 1.f, 0.8f); Shake(End, 0.4f);
+			Say("trip_regatta_ends", End); Shake(End, 0.4f);
 			for (int32 k = 0; k < Num; ++k)
 			{
 				const FVector At = Grounded(End + Side * Place(W, k, Num) + Way * 200.);

@@ -38,7 +38,7 @@ public:
 		if (R.Stops.Num() < 2) return false;
 		R.At = R.Was = R.Stops[0]; R.Way = (R.Stops[1] - R.Stops[0]).GetSafeNormal2D();
 		Routes.Add(MoveTemp(R));
-		Say("van_horn", CarAt(), 0.9f, 0.6f);
+		Say("trip_night_horn", CarAt());
 		return true;
 	}
 
@@ -60,7 +60,7 @@ public:
 			const bool bThere = To.Size2D() <= Step;
 			if (!bThere) R.Way = FMath::VInterpTo(R.Way, To.GetSafeNormal2D(), Dt, 14.f).GetSafeNormal2D();
 			R.At = bThere ? Goal : Grounded(R.At + To.GetSafeNormal2D() * Step);
-			Hum("bus_loop", R.At, 1.f);
+			Hum("trip_night_loop", R.At, 1.f);
 			TArray<int32, TInlineAllocator<64>> Ids;
 			for (const int32 Id : Along2D(R.Was, R.At, W.Radius, W)) if (Due(Id, 0.3f)) Ids.Add(Id);
 			const FVector Way = R.Way, From = R.At;
@@ -68,9 +68,9 @@ public:
 			if (Ids.Num()) Say("surfer_bonk", From, 0.7f, 0.75f);
 			if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { FBlow Blow = Away(S, From, 560.f, 620.f); Blow.Kick += Way * 700.; return Blow; })) return;
 			if (!bThere) continue;
-			Fx().Ring(Goal, 420.f, Night(), 0.3f);
+			Fx().Ring(Goal, 420.f, Night(), 0.3f); Say("trip_night_stop", Goal, EffectOn() ? 1.f : 0.6f);
 			if (!EffectOn()) continue;
-			Say("drill_bell", Goal, 0.7f, 0.7f); Shake(Goal, 0.25f);
+			Shake(Goal, 0.25f);
 			Show("Ghost_Puff", "Puff_Rise", FTransform(FQuat::Identity, Goal + Skyward(60), FVector(2.f)), ClipSeconds("Ghost_Puff", "Puff_Rise"), 0.2f);
 			if (!Blast(Goal, Far(TEXT("Metres")), W.Damage * Effect(TEXT("Damage")), W, Night(), 760.f, 860.f)) return;
 		}

@@ -30,7 +30,7 @@ public:
 		if (Mid.IsZero() && !Always()) return false;
 		FStorm S; S.W = W; S.At = Grounded(CarAt() - Ahead() * 700.); S.Goal = Mid.IsZero() ? CarAt() + Ahead() * 2000. : Mid;
 		Storms.Add(S);
-		Say("fan_jump", S.At, 1.f, 0.7f);
+		Say("trip_sale_clears", S.At, 0.8f, 0.8f);
 		return true;
 	}
 
@@ -46,7 +46,7 @@ public:
 			if (S.T > W.Seconds) { const FVector At = S.At; Storms.RemoveAtSwap(i); if (EffectOn()) Clear2(At, W); continue; }
 			if ((S.Look -= Dt) <= 0.f) { S.Look = 1.2f; if (const FVector Mid = Thickest(W.Reach * 1.3f, W.Radius, W, 12, 0.5f); !Mid.IsZero()) S.Goal = Mid; }
 			if (const FVector To = S.Goal - S.At; To.SizeSquared2D() > 1.) S.At = Grounded(S.At + To.GetSafeNormal2D() * FMath::Min(double(Effect(TEXT("Speed")) * 100.f * Dt), To.Size2D()));
-			Hum("fan_loop", S.At, 1.f);
+			Hum("trip_sale_loop", S.At, 1.f);
 			if (!Every(S.Next, Dt, 0.25f)) continue;
 			Tug(S.At, W.Radius * 1.7f, 0.9f, W);
 			const FVector Mid = S.At;
@@ -63,7 +63,7 @@ public:
 			FJunk& J = Junk[i];
 			if ((J.T += Dt) < FlyFor) continue;
 			const FJunk Done = J; Junk.RemoveAtSwap(i);
-			Say("lost_luggage_land", Done.To, 0.5f, Dice().FRandRange(0.85f, 1.2f));
+			Say("trip_sale_lands", Done.To, 1.f, Dice().FRandRange(0.85f, 1.2f));
 			if (!Blast(Done.To, Far(TEXT("Metres")), Done.W.Damage * Effect(TEXT("Damage")), Done.W, Dirt)) return;
 		}
 	}
@@ -94,7 +94,7 @@ public:
 private:
 	void Clear2(const FVector& At, const FShot& W)
 	{
-		Say("whale_flop", At, 0.8f, 1.2f); Shake(At, 0.3f); Fx().Ring(At, W.Radius * 2.f, Dirt, 0.5f);
+		Say("trip_sale_clears", At); Shake(At, 0.3f); Fx().Ring(At, W.Radius * 2.f, Dirt, 0.5f);
 		const TArray<FSurfer*> List = Near(At, W.Radius * 4.f, W);
 		const int32 Num = FMath::RoundToInt(Effect(TEXT("Pieces")));
 		for (int32 k = 0; k < Num && Junk.Num() < MostJunk; ++k)

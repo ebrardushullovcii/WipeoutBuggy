@@ -81,7 +81,7 @@ public:
 				Ids.RemoveAll([this](int32 Id) { const FSurfer* S = Who(Id); return !S || IsGuest(Id) || S->Mood == ESurferMood::Held || !Due(Id, 0.45f); });
 				const FVector Dir = C.Way.GetSafeNormal2D(), At = C.At;
 				const float Hurts = W.Damage * Share2 * Heavy * (1.f + Tuned(GuestHit) * On);
-				if (Ids.Num()) { Say("surfer_bonk", At, FMath::Min(0.5f + Speed / 40.f, 1.f), Dice().FRandRange(0.85f, 1.1f)); Fx().Burst(At + Skyward(70), 5, 0.6f, Pinky, Froth, 0.2f); if (Speed > 22.f) Shake(At, 0.12f); }
+				if (Ids.Num()) { Say("trip_couch_hit", At, FMath::Min(0.5f + Speed / 40.f, 1.f), Dice().FRandRange(0.9f, 1.1f)); Fx().Burst(At + Skyward(70), 5, 0.6f, Pinky, Froth, 0.2f); if (Speed > 22.f) Shake(At, 0.12f); }
 				for (const int32 Id : Ids)
 				{
 					FSurfer* S = Who(Id);
@@ -144,7 +144,7 @@ private:
 
 	void Throw(int32 Couch, const FVector& Way)
 	{
-		Say("joyride_scoop", Couches[Couch].At, 1.f, 1.15f);
+		Say("trip_couch_whee", Couches[Couch].At);
 		for (int32 k = Guests.Num() - 1; k >= 0; --k)
 		{
 			if (Guests[k].Couch != Couch) continue;

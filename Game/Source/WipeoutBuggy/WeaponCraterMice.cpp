@@ -40,7 +40,7 @@ public:
 			if (Holes.Num() >= Most) Holes.RemoveAt(0);
 			Holes.Add(H);
 		}
-		Say("sublet_digs", Holes.Last().At, 0.8f);
+		Say("trip_mice_dig", Holes.Last().At);
 		return true;
 	}
 
@@ -88,7 +88,7 @@ private:
 		H.Up = 0.f; H.Rest = Tuned(RestFor) / FMath::Max(RateNow(), 0.2f);
 		if (bStarts) --H.Left;
 		const FVector At = H.At; const FShot W = H.W;
-		Say("surfer_bonk", At, 0.7f, Dice().FRandRange(0.9f, 1.35f));
+		Say("trip_mice_bonk", At, 1.f, Dice().FRandRange(0.95f, 1.1f));
 		Fx().Burst(At + Skyward(20), 7, 0.9f, Dirt, FLinearColor(0.75f, 0.75f, 0.8f), 0.05f); Fx().Ring(At, W.Radius, Sun, 0.25f);
 		if (bStarts && IsOn() && Level() > 0 && Now() >= NextChain)
 		{
@@ -98,7 +98,7 @@ private:
 			for (int32 k = 0; k < Holes.Num(); ++k) if (k != i && Holes[k].T > Tuned(DigFor)) Order.Add({ FVector::DistSquared2D(Holes[k].At, At), k });
 			Order.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; });
 			for (int32 k = 0; k < Order.Num(); ++k) Holes[Order[k].Value].Chain = Tuned(ChainStep) * (k + 1);
-			Say("ouch_bell", At, 0.7f, 1.3f);
+			Say("trip_mice_all", At);
 		}
 		return Smack(At, W.Radius, W.Damage * Share2, W, [&](const FSurfer& S) { return Away(S, At, 170.f, 1050.f); });
 	}

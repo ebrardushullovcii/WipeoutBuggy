@@ -98,7 +98,7 @@ private:
 		if (G.Rage > 0.f)
 		{
 			G.Rage -= Dt;
-			Hum("goose_run_loop", G.At, 1.f);
+			Hum("trip_goose_charge_loop", G.At, 1.f);
 			if (G.Rage <= 0.f) { G.Anger = 0.f; G.Rage = 0.f; }
 			TArray<int32, TInlineAllocator<64>> Ids = Along2D(Was, G.At, W.Radius * 1.5f, W);
 			Ids.RemoveAll([this](int32 Id) { return !Due(Id, 0.4f); });
@@ -111,13 +111,13 @@ private:
 		G.Anger = FMath::Min(G.Anger + Tuned(AngerPeck), 1.f);
 		const float Hurts = W.Damage * (1.f + Tuned(AngerHit) * A) * Heavy;
 		const FVector At = S->Pos, From = G.At;
-		Say("goose_bite", At, 0.6f, 1.15f + 0.35f * A);
+		if (A < 0.5f) Say("trip_goose_peck", At, 1.f, 1.f + 0.5f * A); else Say("trip_goose_cross", At, 0.7f + 0.3f * A, 0.85f + 0.35f * A);
 		if (G.Anger < 1.f) return Smack(At, W.Radius, Hurts, W, [&](const FSurfer& O) { return Away(O, From, 330.f + 350.f * A, 420.f, ESurferClip::Swatted); });
 		// Enough.
 		G.Anger = 0.f; G.Honk = 0.f; G.Wait = 0.8f;
 		if (IsOn()) G.Rage = Tuned(RageFor);
 		const float Wide = Tuned(HonkWide) * 100.f * W.Radius / FMath::Max(W.L->Radius * 100.f, 1.f);
-		Say("goose_honk", From, 1.f); Shake(From, 0.3f);
+		Say("trip_goose_honk", From, 1.f); Shake(From, 0.3f);
 		Fx().Ring(From + Skyward(20), Wide, FLinearColor(1.f, 0.2f, 0.05f), 0.4f); Fx().Ring(From + Skyward(20), Wide * 0.65f, Sun, 0.3f);
 		return Smack(From, Wide, Hurts * Tuned(HonkHit), W, [&](const FSurfer& O) { return Away(O, From, 1050.f, 700.f, ESurferClip::Loud); });
 	}

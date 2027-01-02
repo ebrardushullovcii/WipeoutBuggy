@@ -24,7 +24,7 @@ public:
 		if (Mid.IsZero() && !Always()) return false;
 		FCall C; C.W = W; C.At = Mid.IsZero() ? Grounded(CarAt() + Ahead() * 1500.) : Mid; C.Yaw = Dice().FRandRange(0.f, 72.f); C.Wide = W.Radius; C.Ring = Landed;
 		Calls.Add(C);
-		Say("mother_phone_loop", C.At, 1.f);
+		Say("trip_phone_lands", C.At, 1.f, 0.9f);
 		return true;
 	}
 
@@ -42,14 +42,14 @@ public:
 				const int32 On = Around(FVector2f(At.X, At.Y), C.Wide * 1.2f);
 				Calls.RemoveAtSwap(i);
 				if (!EffectOn()) continue;
-				Say("drill_bell", At, 1.f, 0.7f); Shake(At, 0.5f);
+				Say("trip_call_ends", At); Shake(At, 0.5f);
 				if (!Blast(At, Far(TEXT("Metres")), W.Damage * Effect(TEXT("Damage")) * (1.f + FMath::Min(Effect(TEXT("Each")) * On, Effect(TEXT("Most")))), W, FLinearColor(1.f, 0.15f, 0.1f), 900.f, 900.f)) return;
 				continue;
 			}
 			if (!Every(C.Ring, Dt, 0.42f)) continue;
 			++C.Rings;
 			C.Wide = W.Radius * FMath::Lerp(1.f, 0.42f, FMath::Clamp(C.T / W.Seconds, 0.f, 1.f));
-			Say("drill_bell", At, 0.35f, 0.9f + 0.05f * C.Rings);
+			Say("trip_call_rings", At, 1.f, 0.92f + 0.035f * C.Rings);
 			Tug(At, W.Radius * 1.25f, 1.1f, W);
 			// The cords hit whoever touches them, and the ring in the middle hits all who listen.
 			TArray<int32, TInlineAllocator<64>> Ids;

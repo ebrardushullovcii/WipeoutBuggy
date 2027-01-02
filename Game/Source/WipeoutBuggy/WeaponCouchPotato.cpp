@@ -12,11 +12,12 @@ class FCouchPotatoAct : public FTripArmAct
 	struct FMess { FShot W; FVector At = FVector::ZeroVector; float T = 0, Next = 0; };
 	FSeat Seats[4]; TArray<FCorn> Corn; TArray<FMess> Mess;
 	int32 Turn = 0;
+	double NextLaugh = 0.;
 	static constexpr int32 MostCorn = 40, MostMess = 14;
 
 public:
 	virtual TArray<FName> Pieces() const override { return { "Sofa", "HotEar", "Pop_Burst" }; }
-	virtual void Forget() override { for (FSeat& S : Seats) S = FSeat(); Corn.Reset(); Mess.Reset(); Turn = 0; }
+	virtual void Forget() override { for (FSeat& S : Seats) S = FSeat(); Corn.Reset(); Mess.Reset(); Turn = 0; NextLaugh = 0.; }
 
 	virtual bool Fire(const FShot& W) override
 	{
@@ -33,7 +34,8 @@ public:
 			Corn.Add(C);
 		}
 		++Turn;
-		Say("popcorn_fire", CarAt(), 0.55f, Dice().FRandRange(0.9f, 1.2f));
+		Say("trip_corn_throw", CarAt(), 0.7f, Dice().FRandRange(0.95f, 1.15f));
+		if (Now() >= NextLaugh) { if (NextLaugh > 0.) Say("trip_tv_laughs", CarAt()); NextLaugh = Now() + Dice().FRandRange(7.f, 13.f); }
 		return true;
 	}
 

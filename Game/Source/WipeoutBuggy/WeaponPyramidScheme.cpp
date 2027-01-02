@@ -27,7 +27,7 @@ public:
 			if (!S) break;
 			FScheme P; P.W = W; P.Next = 0.3f; FMember M; M.Id = S->Id; M.At = S->Pos; P.In.Add(M);
 			Schemes.Add(MoveTemp(P)); bAny = true;
-			Say("flop_throw", S->Pos, 1.f, 0.8f);
+			Say("trip_shark_signs", S->Pos);
 		}
 		return bAny;
 	}
@@ -59,7 +59,7 @@ public:
 					}
 				}
 				++P.Row;
-				Say("small_slap", P.In[0].At, 0.8f, 0.9f + 0.1f * P.Row);
+				Say("trip_scheme_up", P.In[0].At, 1.f, FMath::Pow(2.f, FMath::Min(P.Row - 1, 6) / 6.f));
 				if (P.In.Num() == Num || P.Row >= W.Bounces || P.In.Num() >= MostIn) { P.bFalls = true; P.Row = P.In.Last().Row; }
 				continue;
 			}
@@ -72,11 +72,11 @@ public:
 			if (P.Row < 0) Schemes.RemoveAtSwap(i);
 			if (Row > 0)
 			{
-				Say("lost_luggage_land", Top, 0.5f, 1.3f - 0.1f * Row);
+				Say("trip_scheme_down", Top, 1.f, 0.8f + 0.1f * FMath::Min(Row, 7));
 				if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { return Away(S, Top, 420.f, 560.f); })) return;
 				continue;
 			}
-			Say("runaway_piano_land", Top, 1.f, 1.2f); Shake(Top, 0.35f); Fx().Confetti(Top + Skyward(200), 24);
+			Say("trip_scheme_pays", Top); Shake(Top, 0.35f); Fx().Confetti(Top + Skyward(200), 24);
 			const float Share2 = EffectOn() ? Effect(TEXT("Each")) * (All - 1) : 0.f;
 			if (!SmackThese(Ids, W.Damage * (1.f + Share2), W, [](const FSurfer& S) { FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Skyward(900); Blow.bAlone = true; return Blow; })) return;
 			if (!Blast(Top, 420.f, W.Damage, W, Sun)) return;

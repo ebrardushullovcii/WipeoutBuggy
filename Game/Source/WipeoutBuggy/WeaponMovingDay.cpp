@@ -53,7 +53,7 @@ public:
 			D.Piece = Next++ % May;
 			Drops.Add(D); ++Out;
 		}
-		if (Out) Say("kite_fall", Drops.Last().At, 0.8f, 0.8f);
+		if (Out) Say("trip_move_falls", Drops.Last().At);
 		return Out > 0;
 	}
 
@@ -110,7 +110,7 @@ private:
 	bool Land(const FDrop& D)
 	{
 		const FVector At = Grounded(D.At);
-		Say("runaway_piano_land", At, 1.f, Dice().FRandRange(0.9f, 1.1f)); Shake(At, 0.55f);
+		Say(FFurniture::All()[D.Piece].Lands, At, 1.f, Dice().FRandRange(0.9f, 1.1f)); Shake(At, 0.55f);
 		Fx().Foam(At, 1.1f); Fx().Burst(At + Skyward(60), 14, 1.2f, FLinearColor(0.6f, 0.36f, 0.16f), Froth, 0.2f);
 		Fx().Ring(At, D.W.Radius * Tuned(EdgeWide), Sun, 0.4f);
 		const int32 Was = Life;

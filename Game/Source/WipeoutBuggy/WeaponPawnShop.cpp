@@ -27,7 +27,7 @@ public:
 			FBox B; B.W = W; B.At = B.From = Grounded(Seat().GetLocation()); Aim(B, List);
 			Boxes.Add(B);
 		}
-		Say("lost_luggage_land", CarAt(), 0.9f, 0.8f);
+		Say("trip_lost_rummage", CarAt(), 1.3f, 0.8f);
 		return true;
 	}
 
@@ -46,7 +46,7 @@ public:
 				const FVector At = B.At; const int32 Full = B.Full; const bool bOver = B.T > W.Seconds;
 				if (bOver) Boxes.RemoveAtSwap(i);
 				else { B.Burp = -1.f; B.Full = 0; B.Hop = 0.f; B.From = At; Aim(B, Near(At, W.Reach * 0.7f, W)); }
-				Say("whale_flop", At, 0.8f, 1.3f); Shake(At, 0.35f); Fx().Confetti(At + Skyward(160), 18);
+				Say("trip_pawn_burp", At, FMath::Min(0.7f + 0.01f * Full, 1.f), 1.15f - 0.005f * FMath::Min(Full, 40)); Shake(At, 0.35f); Fx().Confetti(At + Skyward(160), 18);
 				if (!Blast(At, Far(TEXT("Metres")), W.Damage * Effect(TEXT("Damage")) * (1.f + Effect(TEXT("Each")) * Full), W, Sun, 820.f, 950.f)) return;
 				continue;
 			}
@@ -61,7 +61,7 @@ public:
 			if (EffectOn() && (B.Full >= FMath::RoundToInt(Effect(TEXT("Room"))) || (bEnd && B.Full > 0))) B.Burp = 0.f;
 			else if (bEnd) Boxes.RemoveAtSwap(i);
 			else Aim(B, Near(At, 2200.f, W));
-			Say("goose_bite", At, 0.7f, 0.6f); Fx().Ring(At, W.Radius, Sun, 0.22f); Fx().Burst(At + Skyward(70), 4, 0.7f, Sun, Dirt, 0.3f);
+			Say("trip_pawn_chomp", At); Fx().Ring(At, W.Radius, Sun, 0.22f); Fx().Burst(At + Skyward(70), 4, 0.7f, Sun, Dirt, 0.3f);
 			// Whoever it snaps at is pulled in, not pushed away.
 			if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { FBlow Blow; Blow.End = ESurferClip::Swatted; Blow.Kick = (At - S.Pos) * 1.3 + Skyward(520); return Blow; }, &Hits)) return;
 		}

@@ -38,7 +38,7 @@ int TestTripKeys(const std::string& Repo);
 int TestTripMore(const std::string& Repo, const std::string& Only);
 int TestTripFuzz(const std::string& Repo, const std::vector<std::string>& Args);
 int TestTripSound(const std::string& Repo);
-int TapeTrip(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More);
+int TapeTrip(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More); int TapeArms(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More);
 int TestLand(const std::string& Repo, int Seeds, double Seconds);
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More);
 int DrawTripScreens(const std::string& Repo, const std::string& Out);
@@ -186,6 +186,7 @@ int main(int N, char** A)
 	if (N >= 3 && std::string(A[1]) == "tripfuzz") return TestTripFuzz(A[2], std::vector<std::string>(A + 3, A + N));
 	if (N == 3 && std::string(A[1]) == "tripsound") return TestTripSound(A[2]);
 	if (N >= 4 && std::string(A[1]) == "triptape") return TapeTrip(A[2], A[3], std::vector<std::string>(A + 4, A + N));
+	if (N >= 4 && std::string(A[1]) == "armtape") return TapeArms(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N >= 3 && std::string(A[1]) == "land") return TestLand(A[2], N > 3 ? std::atoi(A[3]) : 8, N > 4 ? std::atof(A[4]) : 120);
 	if (N >= 6 && std::string(A[1]) == "trips") return PlayTrips(A[2], A[3], std::atoi(A[4]), std::atof(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N >= 4) return PlayGame(N, A);

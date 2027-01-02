@@ -59,14 +59,14 @@ public:
 		const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
 		if (List.IsEmpty() && !Always()) return false;
 		for (int32 i = 0; i < FMath::Max(W.Count, 1); ++i) Throw(W, List, Shown, -0.11f * i, false), Shown = Draws();
-		Say("flop_throw", Seat().GetLocation(), 0.9f, Dice().FRandRange(0.8f, 1.1f));
+		Say("trip_lost_rummage", Seat().GetLocation(), 1.f, Dice().FRandRange(0.8f, 1.1f));
 		if (IsOn() && Now() >= NextSale)
 		{
 			if (NextSale > 0.0)
 			{
 				FShot Big = W; Big.Damage *= Tuned(SaleHit);
 				for (int32 i = 0; i < FMath::RoundToInt(Tuned(SaleItems)); ++i) Throw(Big, List, EThing(i % int32(EThing::Num)), -0.07f * i, true);
-				Say("pinball_bumper", CarAt()); Fx().Confetti(CarAt() + Skyward(220), 16);
+				Say("trip_lost_sale", CarAt()); Fx().Confetti(CarAt() + Skyward(220), 16);
 			}
 			NextSale = Now() + Tuned(SaleEvery);
 		}
@@ -190,7 +190,7 @@ private:
 			Say("cannon_splash", At, 1.f, 0.8f); Fx().Splash(At, 1.3f); Fx().Ring(At, Wide, Sea, 0.4f);
 			return Smack(At, Wide, Hurts, I.W, [&](const FSurfer& S) { return Away(S, At, 1150.f, 480.f, ESurferClip::WipeoutA); });
 		case EThing::Chest:
-			Say("chest_appear", At); Fx().Confetti(At + Skyward(90), 26); Fx().Burst(At + Skyward(70), 18, 1.3f, Sun, FLinearColor(1.f, 0.95f, 0.6f), 2.2f); Fx().Ring(At, Wide, Sun, 0.5f); Shake(At, 0.35f);
+			Say("trip_lost_jackpot", At); Fx().Confetti(At + Skyward(90), 26); Fx().Burst(At + Skyward(70), 18, 1.3f, Sun, FLinearColor(1.f, 0.95f, 0.6f), 2.2f); Fx().Ring(At, Wide, Sun, 0.5f); Shake(At, 0.35f);
 			break;
 		default: break;
 		}

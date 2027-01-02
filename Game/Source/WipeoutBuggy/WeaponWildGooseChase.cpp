@@ -23,7 +23,7 @@ public:
 		if (Mid.IsZero() && !Always()) return false;
 		FFlock F; F.W = W; F.At = Grounded(CarAt() - Ahead() * 900.); F.Goal = Mid.IsZero() ? CarAt() + Ahead() * 3000. : Mid; F.Yaw = YawAlong(F.Goal - F.At); F.Birds.SetNum(FMath::Clamp(W.Count, 3, 13));
 		Flocks.Add(MoveTemp(F));
-		Say("goose_honk", CarAt(), 1.f, 1.1f);
+		Say("trip_geese_honk", CarAt());
 		return true;
 	}
 
@@ -42,7 +42,7 @@ public:
 				F.Turning = 0.f; ++F.Turns;
 				const FVector Mid = Thickest(F.W.Reach, 900.f, F.W);
 				F.Goal = Mid.IsZero() ? CarAt() + Ahead() * 2200. : Mid + (Mid - F.At).GetSafeNormal2D() * 900.;
-				Say("goose_honk", F.At, 0.6f, 1.2f);
+				Say("trip_geese_honk", F.At, 0.8f, 1.05f);
 				if (EffectOn() && !F.Lure)
 				{
 					FAttraction A; A.Kind = "Flock"; A.At = F.At; A.Reach = Effect(TEXT("Metres")); A.Ring = 2.f; A.Holds = FMath::RoundToInt(Effect(TEXT("Chasers"))); A.Speed = 2.f; A.Stay = 2.f; A.Rest = 5.f; A.Walk = 5.f; A.bHunters = true; A.Clip = ESurferClip::Cheer;
@@ -53,7 +53,7 @@ public:
 			F.Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(F.Yaw, YawAlong(F.Goal - F.At)), -Dt * 210.f, Dt * 210.f);
 			const float Speed = Effect(TEXT("Speed")) * 100.f;
 			F.At = Grounded(F.At + Toward(F.Yaw) * Speed * Dt);
-			Hum("goose_run_loop", F.At, 1.f);
+			Hum("trip_geese_loop", F.At, 1.f);
 			TArray<int32, TInlineAllocator<64>> Ids;
 			const FShot W = F.W; const float Gap = W.Radius * 1.35f;
 			for (int32 k = 0; k < F.Birds.Num(); ++k)
@@ -66,7 +66,7 @@ public:
 				for (const int32 Id : Along2D(B.Was, B.At, W.Radius, W)) if (!Ids.Contains(Id) && Due(Id, 0.3f)) Ids.Add(Id);
 			}
 			if (Ids.IsEmpty()) continue;
-			Say("goose_bite", F.At, 0.7f, Dice().FRandRange(0.9f, 1.2f));
+			Say("trip_goose_peck", F.At, 1.f, Dice().FRandRange(0.9f, 1.2f));
 			const FVector Way = Toward(F.Yaw), From = F.At;
 			if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { FBlow Blow = Away(S, From, 420.f, 560.f, ESurferClip::Swatted); Blow.Kick += Way * 700.; return Blow; })) return;
 		}

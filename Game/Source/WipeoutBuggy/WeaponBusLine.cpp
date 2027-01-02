@@ -105,10 +105,11 @@ private:
 		B.T += Dt;
 		if (B.T < 0.f) return true;
 		const float Warn = Tuned(Warning);
-		if (!B.bHorn && B.T > Warn * 0.35f) { B.bHorn = true; Say("van_horn", FMath::Lerp(B.From, CarAt(), 0.5), 0.9f, B.bDouble ? 0.8f : 1.f); }
+		if (!B.bHorn && B.T > Warn * 0.35f) { B.bHorn = true; Say("trip_bus_horn", FMath::Lerp(B.From, CarAt(), 0.5), 1.f, B.bDouble ? 0.84f : 1.f); }
 		if (B.T < Warn) return true;
 		if (B.Stop >= 0.f) { B.Stop += Dt; if (B.Stop > 0.8f) Buses.RemoveAtSwap(i); return true; }
 		const FVector Was3 = B.At, Way = B.Way;
+		if (B.Gone <= 0.f) Say("trip_bus_passes", B.From + Way * B.Long * 0.5, 1.f, B.bDouble ? 0.9f : 1.f);
 		B.Gone += Tuned(Speed) * 100.f * Dt;
 		B.At = Grounded(FVector(B.From.X + Way.X * B.Gone, B.From.Y + Way.Y * B.Gone, B.At.Z));
 		const FShot W = B.W; const FVector Now3 = B.At;
@@ -125,7 +126,7 @@ private:
 		if (!bEnd || !bDouble) return true;
 		const FVector End = Now3 + Way * 300.;
 		const float Wide = Tuned(StopWide) * 100.f * W.Radius / FMath::Max(W.L->Radius * 100.f, 1.f);
-		Say("lost_luggage_land", End, 1.f, 0.6f); Shake(End, 0.5f); Fx().Foam(End, 1.3f); Fx().Ring(End, Wide, Fiery, 0.45f); Fx().Confetti(End + Skyward(250), 20);
+		Say("trip_bus_brakes", End); Shake(End, 0.5f); Fx().Foam(End, 1.3f); Fx().Ring(End, Wide, Fiery, 0.45f); Fx().Confetti(End + Skyward(250), 20);
 		Smack(End, Wide, W.Damage * Tuned(StopHit) * FMath::Min(1.f + Tuned(StopEach) * Hits, 1.f + Tuned(StopMost)), W, [&](const FSurfer& S) { return Away(S, End, 760.f, 760.f); });
 		return Life == Was;
 	}
