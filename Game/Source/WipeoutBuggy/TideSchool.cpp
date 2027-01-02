@@ -39,7 +39,7 @@ void FTideBoard::Learn(float Dt)
 	const auto Knows = [this](int L) { return (Learned >> L & 1) != 0; };
 	const auto Done = [this](int L) { if (!(Learned >> L & 1)) { Learned |= 1 << L; if (Lesson == L) { Lesson = -1; Breath = 2.5f; } Write(); } };
 	Breath -= Dt;
-	if (bSetup || Game.Finished() || Asks() != EAsk::Nothing || Learned == All || bAll) { Lesson = -1; return; }
+	if (bSetup || Game.Finished() || Asks() != EAsk::Nothing || Learned == All || bAll || Riddle >= 0) { Lesson = -1; return; }
 	const bool bReady = Game.State == Tide::Phase::Ready, bRuns = Game.State == Tide::Phase::Running;
 	// Whoever does something without being told knows it already.
 	if (Game.Built() > 0) Done(Put);
