@@ -100,6 +100,11 @@ private:
 	/** A mesh by its name, from Content/Art or cut for this island. */
 	UStaticMesh* Model(const FString& Name);
 	UPROPERTY() TMap<FString, TObjectPtr<UStaticMesh>> Cuts;
+	/** Works out a new model's shape for cars and the camera on the side. Whatever wears the model gets solid a few pictures later. */
+	void Harden(UStaticMesh* Made);
+	/** For everything that wears such a model, before it's registered. */
+	void Solid(class UStaticMeshComponent& C);
+	TMap<class UBodySetup*, TArray<TWeakObjectPtr<UStaticMeshComponent>>> Soon;
 	void Fill();
 	/** Takes a mesh by its name and stands it there. Size 1 is the size on the big maps. */
 	void Put(const FString& Mesh, FVector2D World, float Yaw, float Size, float Sink = 0.f, bool bLean = false, float Up = MAX_flt);
