@@ -222,11 +222,12 @@ namespace Tide
 		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
 		for (auto& T : Towers) if (T.Star < 0)
 		{
-			// What the workshop did for this kind.
-			if (Has(Tune.Shop,T.Type,Gain::Far)) T.Far *= 1.08f;
-			if (Has(Tune.Shop,T.Type,Gain::Strong)) T.Strong *= 1.08f;
-			if (Has(Tune.Shop,T.Type,Gain::Fast)) T.Fast *= 1.08f;
-			if (Has(Tune.Shop,T.Type,Gain::Cheap)) T.Cheap *= .9f;
+			// What the workshop did for this kind, and for its partner after merging.
+			const auto BoughtGain = [&](Gain G) { return Has(Tune.Shop,T.Type,G) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,G)); };
+			if (BoughtGain(Gain::Far)) T.Far *= 1.08f;
+			if (BoughtGain(Gain::Strong)) T.Strong *= 1.08f;
+			if (BoughtGain(Gain::Fast)) T.Fast *= 1.08f;
+			if (BoughtGain(Gain::Cheap)) T.Cheap *= .9f;
 		}
 		if (Won(Prize::Lonely) || Won(Prize::Neighbours)) for (auto& T : Towers) if (T.Star < 0)
 		{
@@ -872,7 +873,8 @@ namespace Tide
 			default: break;
 			}
 		}
-		T.Ready = Has(Tune.Shop,T.Type,Gain::Ready) ? Cool*.8f : Cool;
+		const bool bQuicker = Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready));
+		T.Ready = bQuicker ? Cool*.8f : Cool;
 		Clap();
 		return true;
 	}
