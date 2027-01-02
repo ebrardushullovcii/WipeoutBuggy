@@ -273,6 +273,24 @@ void STuneView::Paint(FPainter& P, float High) const
 		Tabs.Add({ ETunePart::Tab, i, At, { W, 32.f } });
 		At.X += W + 6.f;
 	}
+	if (!bGroups)
+	{
+		// There are more pages all the time. Their names take half of the height at most and scroll in there, or no line fits below.
+		constexpr float OldRow = 38.f, First = 16.f;
+		const auto RowOf = [](const FTuneSpot& S) { return FMath::RoundToInt((S.At.Y - 16.f) / 38.f); };
+		const int32 Rows = Tabs.Num() ? RowOf(Tabs.Last()) + 1 : 1, Fit = FMath::Max(FMath::FloorToInt((High * .5f - First) / OldRow), 1);
+		TabMost = FMath::Max(Rows - Fit, 0);
+		// A number of its own, so switching between the two views looks for the page again.
+		if (const int32 Me = -2 - T.Page; TabSeen != Me)
+		{
+			TabSeen = Me;
+			if (const FTuneSpot* Open = Tabs.FindByPredicate([&T](const FTuneSpot& S) { return S.Index == T.Page; })) TabTop = FMath::Clamp(TabTop, RowOf(*Open) - Fit + 1, RowOf(*Open));
+		}
+		TabTop = FMath::Clamp(TabTop, 0, TabMost);
+		Tabs.RemoveAll([&](const FTuneSpot& S) { return RowOf(S) < TabTop || RowOf(S) >= TabTop + Fit; });
+		for (FTuneSpot& S : Tabs) S.At.Y -= TabTop * OldRow;
+		At.Y = First + (FMath::Min(Rows, Fit) - 1) * OldRow;
+	}
 	const float From = bGroups ? LayGroups(Shown, High, Parts) : At.Y + 46.f, Foot = 112.f;
 	const float Room = FMath::FloorToFloat((High - From - Foot) / Row);
 	const int32 Count = bFinding ? T.Found.Num() : Seen.Num();
@@ -305,6 +323,12 @@ void STuneView::Paint(FPainter& P, float High) const
 		P.Text(Text, Where + FVector2f(Size.X * .5f, Size.Y * .5f - Px * .68f), EFont::Bold, Px, bDown ? Ink : bOff ? Dull : Cream, EAlign::Center);
 		Spots.Add({ Part, Index, Where, Size });
 	};
+	if (!bGroups && TabMost > 0)
+	{
+		const float Begin = 54.f, Long = From - 14.f - Begin, Part = FMath::Max(Long * .25f, Long * Long / (Long + TabMost * 38.f));
+		P.Fill({ Wide - 15, Begin }, { 8, Long }, Track, 4);
+		P.Fill({ Wide - 15, Begin + (Long - Part) * TabTop / TabMost }, { 8, Part }, Quiet, 4);
+	}
 	Button(ETunePart::Close, 0, { Wide - 50, 14 }, { 34, 34 }, TEXT("X"), 20);
 
 	// ---- lines

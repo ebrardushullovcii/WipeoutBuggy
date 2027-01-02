@@ -69,6 +69,11 @@ private:
 	FVector LastCam = FVector::ZeroVector;
 	int32 CamJumps = 0, CamInside = 0, CamRecoveries = 0;
 	float CamWorst = 0.f, CamNear = 1e9f;
+	/** -DriveLoose: every half second something loose from the level flies between the car and the camera. -DriveLoose=Walls lets the camera take them for walls, as it did until 2 January. */
+	void ThrowLoose(float Dt);
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> Loose;
+	float LooseClock = 0.f, LooseStep = 0.f, LooseNear = 1e9f, LooseFar = 0.f, LooseWas = 0.f;
+	int32 LooseThrown = 0;
 	FString CamNearBy;
 	TArray<FString> CamSpots;
 	float WeaveSide = 1.f, WeaveClock = 0.f, WeaveWorst = 0.f, WeaveSum = 0.f, SlowestWeave = 0.f;

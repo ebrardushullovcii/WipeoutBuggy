@@ -55,6 +55,8 @@
 #include "StepCost.h"
 #include "KickerAct.h"
 #include "ThumbDriver.h"
+#include "TowTower.h"
+#include "TrickPlayer.h"
 #include <map>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -108,6 +110,9 @@ namespace
 		bool bInAirJump = false, bFlippedThisJump = false;
 		float MaxAirThisJump = 0.f;
 		int32 AirJumps = 0, BigAirJumps = 0, FlipsAttempted = 0;
+
+		/** Uses the car's trick, as a player does and the game's robot doesn't. Off unless the job says so, so older counts can be repeated. */
+		FTrickPlayer Tricks;
 
 		TSet<FString> AssetWarnings;
 		void Note(const FString& S) { Notes.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d, %.0f s: %s"), Game->Wave(), Game->News.RoundSeconds, *S))); }
@@ -262,6 +267,7 @@ namespace
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
 			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);
 			if (P->HasField(TEXT("reroll"))) Reroll(Yes(P, TEXT("reroll")));
+			if (P->HasField(TEXT("tricks"))) Tricks.bOn = Num(P, TEXT("tricks"), 0) != 0;
 			Lean = int32(Num(P, TEXT("lean"), Lean));
 			if (P->HasField(TEXT("pairs"))) bPairs = Yes(P, TEXT("pairs"));
 			// A change in the middle of a round also carries "second" as its time in the wave, a number. Only a tower's name is the second tower.
@@ -616,6 +622,7 @@ namespace
 			else Game->Restart();
 			if (const FString Name = Text(Part(Job, TEXT("state")), TEXT("car")); !Name.IsEmpty() && Car->Model().Name != FName(*Name)) Note(Name + TEXT(" isn't in the game's code yet, so this was the ") + Car->Model().Name.ToString());
 			Player = W->SpawnActor<ARoundTest>(); Player->Begin(Text(Job, TEXT("style")).IsEmpty() ? FString(TEXT("mixed")) : Text(Job, TEXT("style"))); Player->Round = Game; Player->Car = Car;
+			Tricks.Start(Seed);
 			Player->Index = 0; Player->StartRound(); Become(Part(Job, TEXT("player"))); Game->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return Pick(Offers); };
 			bFlipJumps = Yes(Job, TEXT("flip_jumps"));
 			if (const FString ThumbMode = Text(Job, TEXT("thumbs")); !ThumbMode.IsEmpty() && ThumbMode != TEXT("off"))
@@ -812,7 +819,7 @@ namespace
 				ARoundController* Ctrl = Cast<ARoundController>(FStage::World ? FStage::World->GetFirstPlayerController() : nullptr);
 				Thumb.Step(Dt, Game->News.RoundSeconds, Car->AutoInput, Ctrl, Game, Car, UseItem);
 			}
-			else ThrowItems(Dt);
+			else { ThrowItems(Dt); Tricks.Step(*Game, *Car, *Player, Dt); }
 			if (Car)
 			{
 				WaterFalls = FMath::Max(WaterFalls, Car->Dips);
@@ -1039,6 +1046,7 @@ namespace
 				if (const ASurprises* Odd = ASurprises::Of(Game)) { FList L; for (const double V : { double(Odd->Little.Came), double(Odd->Little.Taken), double(Odd->Little.Stars), double(Odd->Little.Pulled) }) L.Add(MakeShared<FJsonValueNumber>(R1(V))); All->SetArrayField(TEXT("little"), L); }
 				All->SetNumberField(TEXT("fight_seconds"), FightingSeconds);
 				All->SetNumberField(TEXT("boost_seconds"), BoostSeconds);
+				if (Tricks.bOn) { All->SetStringField(TEXT("trick"), Game->Trick.Kind.ToString()); All->SetNumberField(TEXT("tricks_used"), Tricks.Pressed); All->SetNumberField(TEXT("tricks_refused"), Tricks.Refused); All->SetNumberField(TEXT("trick_waits"), R1(Tricks.ReadySeconds)); All->SetNumberField(TEXT("trick_on"), R1(Tricks.OnSeconds)); }
 				FJson LevelsByWave = MakeShared<FJsonObject>();
 				for (const auto& X : WeaponLevels) LevelsByWave->SetNumberField(FString::FromInt(X.first), X.second);
 				All->SetObjectField(TEXT("weapon_levels"), LevelsByWave);
