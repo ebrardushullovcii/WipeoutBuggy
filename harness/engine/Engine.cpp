@@ -142,6 +142,21 @@ void UPrimitiveComponent::SetCollisionProfileName(FName N, bool)
 bool IsOnlyForTheEyes_(const TCHAR* Task) { return std::u16string_view(Task) == u"Ripples"; }
 const FSolid* UPrimitiveComponent::Solid() const { if (bSolidStale_) { bSolidStale_ = false; auto* S = new FSolid(); MakeSolid_(*S); S->Finish(); delete Solid_; Solid_ = S; if (S->Empty()) { delete S; Solid_ = nullptr; } } return Solid_; }
 static bool bByPhysics = false;
+void USceneComponent::CountPhysMoves_() const
+{
+	if (bByPhysics || !FHarnessCounters::bActive.load(std::memory_order_relaxed)) return;
+	auto Check = [](const USceneComponent* C, auto& Self, bool bRoot) -> void
+	{
+		if (!bRoot && C->bAbsL_ && C->bAbsR_ && C->bAbsS_) return;
+		if (const auto* P = Cast<UPrimitiveComponent>(C))
+		{
+			if (!P->Rigid && !P->bDisableCollision && P->GetCollisionEnabled() != ECollisionEnabled::NoCollision)
+				FHarnessCounters::PhysMoves.fetch_add(1, std::memory_order_relaxed);
+		}
+		for (const auto& K : C->Kids_) if (K) Self(K.Get(), Self, false);
+	};
+	Check(this, Check, true);
+}
 void UPrimitiveComponent::Moved_(ETeleportType)
 {
 	if (Rigid && !bByPhysics) { const FTransform& X = GetComponentTransform(); Rigid->GivePlace(X.T, X.R); }

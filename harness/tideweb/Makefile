@@ -6,9 +6,9 @@ B    ?= build
 FLAGS := -std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -DHARNESS_DIR='"/harness"' -w -sUSE_ZLIB=1 -isystem $(H)/engine -isystem $(H)/build/inc -isystem $(B)/inc -I$(B)/src -I.
 # The game's files and the shims lie side by side in one folder, so every "include" finds the shim first.
 # The island in 3D needs Unreal. The browser shows pictures of it (sprites.py) from the same camera (TideLens.h), and TideScene.h puts everybody on it.
-REAL := $(foreach F,TideWorld TideLand TideLooks TideIslandShow TideLandTest TideCrew TideMarks TideSprites,$(GAME)/$(F).cpp $(GAME)/$(F).h)
-TIDE := $(filter-out $(GAME)/MenuTide.cpp $(REAL),$(wildcard $(GAME)/Tide*.cpp)) $(GAME)/TowerSignsDraw.cpp
-NEED := $(filter-out $(REAL),$(wildcard $(GAME)/Tide*)) $(GAME)/TowerSigns.h $(GAME)/TowerSignsDraw.cpp $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
+REAL := $(foreach F,TideWorld TideLand TideLooks TideIslandShow TideLandTest TideCrew TideMarks TideSprites TidePlays TideHitShow TideLegendShow TideTalentShow,$(GAME)/$(F).cpp $(GAME)/$(F).h)
+TIDE := $(filter-out $(GAME)/MenuTide.cpp $(REAL),$(wildcard $(GAME)/Tide*.cpp)) $(GAME)/TowerSignsDraw.cpp $(GAME)/MenuKit.cpp
+NEED := $(filter-out $(REAL),$(wildcard $(GAME)/Tide*)) $(GAME)/TowerSigns.h $(GAME)/TowerSignsDraw.cpp $(GAME)/MenuKit.h $(GAME)/MenuKit.cpp $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
 OBJ  := $(patsubst $(GAME)/%.cpp,$(B)/%.o,$(TIDE)) $(B)/TideWeb.o $(patsubst $(H)/engine/%.cpp,$(B)/engine/%.o,$(wildcard $(H)/engine/*.cpp))
 
 STACK_FLAG := $(shell em++ --version 2>/dev/null | grep -qE '3\.1\.([0-9]|[12][0-6])([^0-9]|$$)' && echo -sTOTAL_STACK=1MB || echo -sSTACK_SIZE=1MB)
@@ -24,6 +24,8 @@ $(B)/Tide%.o: $(GAME)/Tide%.cpp $(B)/src/stamp $(B)/inc/stamp
 	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $(B)/src/Tide$*.cpp -o $@
 $(B)/TowerSignsDraw.o: $(GAME)/TowerSignsDraw.cpp $(B)/src/stamp $(B)/inc/stamp
 	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $(B)/src/TowerSignsDraw.cpp -o $@
+$(B)/MenuKit.o: $(GAME)/MenuKit.cpp $(B)/src/stamp $(B)/inc/stamp
+	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $(B)/src/MenuKit.cpp -o $@
 $(B)/TideWeb.o: TideWeb.cpp TideScene.h $(B)/src/stamp $(B)/inc/stamp
 	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $< -o $@
 $(B)/engine/%.o: $(H)/engine/%.cpp $(B)/inc/stamp

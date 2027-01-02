@@ -362,7 +362,19 @@ private:
 	float CarInAir = 0.f, CarDrifts = 0.f;
 	int32 NextShown = 0;
 
+	struct FCarryKey
+	{
+		FName Enemy;
+		const TCHAR* Thing = nullptr;
+		int32 Model = 0;
+		bool operator==(const FCarryKey& O) const { return Enemy == O.Enemy && Thing == O.Thing && Model == O.Model; }
+		friend uint32 GetTypeHash(const FCarryKey& K)
+		{
+			return HashCombineFast(HashCombineFast(GetTypeHash(K.Enemy), PointerHash(K.Thing)), GetTypeHash(K.Model));
+		}
+	};
 	TMap<FName, FPiece> Pieces;
+	TMap<FCarryKey, FName> CarryCache;
 	/** Things that stand or fly on their own: castle, melon, nightcap. */
 	FPropArt Props;
 

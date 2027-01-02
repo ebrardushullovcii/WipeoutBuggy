@@ -4,6 +4,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "Fingers.h"
 #include "FlyerFacts.h"
 #include "GameData.h"
 #include "GameSettings.h"
@@ -121,7 +122,7 @@ bool SRoundScreens::FillNote(ENote Kind, FNote& N) const
 bool SRoundScreens::PickNote(FNote& N) const
 {
 	const FWaveInfo* Info = Round->WaveInfo();
-	if (!Info || Round->IsOver() || (bHelp && HelpFade > 0.f)) return false; // the keys have the corner for themselves
+	if (!Info || Round->IsOver() || (bHelp && HelpFade > 0.f && !Fingers::Used())) return false; // the keys have the corner for themselves
 	if (Now < DemoUntil && FillNote(ENote(Demo), N)) { N.Left = float(DemoUntil - Now); return true; }
 	if (FFlyerFacts::bShowNow) { FFlyerFacts::bShowNow = false; FFlyerFacts::ShowUntil = Now + 8.; }
 	if (Now < FFlyerFacts::ShowUntil && FillNote(ENote::Flyers, N)) { N.Left = float(FFlyerFacts::ShowUntil - Now); return true; }

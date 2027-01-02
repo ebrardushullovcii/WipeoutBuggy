@@ -82,7 +82,7 @@ private:
 		TArray<double> From;
 		/** Each paint's line in the material's table: which line, how rough, how metal, which picture. */
 		TMap<FString, FVector4f> Paints;
-		bool IsOne() const { return OnePaint > 0 && From.Num() > 0; }
+		bool IsOne() const { return (PLATFORM_IOS || OnePaint > 0) && From.Num() > 0; }
 		/** The parts that are drawn now, as the first and the one after the last. */
 		FIntPoint Drawn() const { return IsOne() ? FIntPoint(FirstOne, Parts.Num()) : FIntPoint(0, FirstOne); }
 		TMap<FName, FClip> Clips;

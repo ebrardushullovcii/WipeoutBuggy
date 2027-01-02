@@ -8,17 +8,22 @@
 
 class ARoadTrip;
 struct FKey;
+struct FTripGoal;
+struct FTripTilePage;
 
 /** The pages of Road Trip besides driving: the garage before a trip, the cards, the pause and the end. ARoadTrip holds one as Pages. The garage is in TripScreens.cpp, the pause and the end in TripStop.cpp and the cards in TripDeck.cpp. */
 struct FTripPages
 {
-	enum EPage : uint8 { Cars, Drivers, Weapons, Shop, Goals, Records, Count };
+	friend struct FTripDares;
+	friend struct FTripDaily;
+	/** In the order of the garage: drive, grow, collect. Those from Dares on are made of tiles, see TripExtras.h. */
+	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Dares, Daily, Shop, Ranks, Home, Goals, Album, Secrets, Records, Count };
 
 	/** Set by the menu: the next trip opens with the garage. Whoever restarts goes straight back on the road. */
 	static inline bool bFirst = false;
 
 	bool IsOpen() const { return bOpen; }
-	void Open(ARoadTrip& Trip, EPage At = Cars);
+	void Open(ARoadTrip& Trip, EPage At = Routes);
 	/** True when the page took the key. */
 	bool Press(ARoadTrip& Trip, const FKey& Key);
 	void Paint(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
@@ -36,6 +41,11 @@ struct FTripPages
 	void MouseMoved(ARoadTrip& Trip, FVector2f At);
 	void Click(ARoadTrip& Trip);
 
+	/** The picture between two lands: the whole way with its stretches, and the car moving on to the next. */
+	void Between(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H) const;
+
+	/** How much smaller the pages are on a narrow screen. The mouse has to know. */
+	float Smaller = 1.f;
 	FTripDeck Deck;
 	Sign::FSpots Spots;
 	/** The settings page of the race's pause, because the round's belongs to the round's menus. */
@@ -43,13 +53,35 @@ struct FTripPages
 
 private:
 	void Turn(int32 Way);
+	void TurnTo(EPage To);
+	/** The page of tiles, or null for one that is drawn in TripScreens.cpp. */
+	static FTripTilePage* TilesOf(EPage Of);
+	/** Whether there is anything on it at all. */
+	static bool Exists(EPage Of);
+	/** How many new things wait on it. */
+	static int32 NewOn(EPage Of);
+	/** It has to be opened by a challenge first. */
+	static bool IsLocked(EPage Of, FTripGoal& How, FString& What);
+	void PaintTabs(const Sign::FPainter& P, float W);
+	void PaintTiles(const Sign::FPainter& P, ARoadTrip& Trip, const FTripTilePage& Of, float W, float H);
+	void PaintLocked(const Sign::FPainter& P, const FTripGoal& How, const FString& What, float W, float H);
 	int32 Many() const;
 	int32 Columns() const;
 	void Drive(ARoadTrip& Trip);
+	void PaintRoutes(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	void TakeRoute(ARoadTrip& Trip);
+	/** A trip waits that was left: go on with it or start another one. */
+	void PaintWaiting(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	void GoOnLater(ARoadTrip& Trip);
 
 	void Pause(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void Won(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void Wrecked(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	/** What the trip has opened, big and with a picture, before the board with the numbers. TripReveal.cpp. */
+	void Reveal(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	bool HasReveal(const ARoadTrip& Trip) const;
+	TArray<FTripGoal> Unwrapped() const;
+	void EndReveal();
 	void Found(const Sign::FPainter& P, const ARoadTrip& Trip, FVector2f At, bool bBelow) const;
 	void Question(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H);
 	void Ask(const FString& Title, const FString& Yes, TFunction<void()> Act);
@@ -57,9 +89,12 @@ private:
 	void Again(ARoadTrip& Trip);
 	void Leave(ARoadTrip& Trip);
 
-	EPage Page = Cars;
+	EPage Page = Routes;
 	int32 Selected = 0;
-	bool bOpen = false;
+	/** Which tiles or challenges show, and the page that was open last in each part of the garage. */
+	int32 Filter = 0;
+	EPage LastIn[3] = { Routes, Shop, Goals };
+	bool bOpen = false, bWaiting = false;
 
 	/** Before starting over or leaving: what's lost and what stays. */
 	struct FAsk { FString Title, Go; TFunction<void()> Yes; };
@@ -70,4 +105,6 @@ private:
 	/** 1 pause, 2 won, 3 wrecked, 4 the garage. */
 	uint8 Was = 0;
 	float Soft = 0.f;
+	/** Challenges whose prize was shown already. Whoever wins and drives on ends twice. */
+	TSet<FName> Shown;
 };

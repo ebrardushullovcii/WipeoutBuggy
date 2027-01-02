@@ -33,11 +33,15 @@ FTripLight::FTripLight(AActor& InOwner, TSharedPtr<const FEndlessLand> InLand) :
 		FTripSky& S = Known.Add(R.Name("Name"));
 		S.Sun = R.Num("Sun"); S.Sky = R.Num("Sky"); S.Haze = R.Num("Haze"); S.Exposure = R.Num("Exposure"); S.Warmth = R.Num("Warmth");
 		S.Tint = R.Num("Tint"); S.Saturation = R.Num("Saturation"); S.Power = R.Num("Power"); S.MiddleAt = R.Num("MiddleAt");
-		const auto Three = [&R](const TCHAR* Name) { const FString N(Name); return FVector(R.Num(FName(*(N + TEXT("X")))), R.Num(FName(*(N + TEXT("Y")))), R.Num(FName(*(N + TEXT("Z"))))); };
-		const auto Color = [&](const TCHAR* Name) { const FVector V = Three(Name); return FLinearColor(float(V.X), float(V.Y), float(V.Z), 1.f); };
-		S.Dir = Three(TEXT("Dir")).GetSafeNormal();
-		S.SunColor = Color(TEXT("SunColor")); S.SkyColor = Color(TEXT("SkyColor")); S.Bounce = Color(TEXT("Bounce"));
-		S.Horizon = Color(TEXT("Horizon")); S.Middle = Color(TEXT("Middle")); S.Top = Color(TEXT("Top")); S.HazeColor = Color(TEXT("HazeColor"));
+		const auto Color = [&R](const TCHAR* Red, const TCHAR* Green, const TCHAR* Blue) { return FLinearColor(R.Num(Red), R.Num(Green), R.Num(Blue), 1.f); };
+		S.Dir = FVector(R.Num("DirX"), R.Num("DirY"), R.Num("DirZ")).GetSafeNormal();
+		S.SunColor = Color(TEXT("SunColorX"), TEXT("SunColorY"), TEXT("SunColorZ"));
+		S.SkyColor = Color(TEXT("SkyColorX"), TEXT("SkyColorY"), TEXT("SkyColorZ"));
+		S.Bounce = Color(TEXT("BounceX"), TEXT("BounceY"), TEXT("BounceZ"));
+		S.Horizon = Color(TEXT("HorizonX"), TEXT("HorizonY"), TEXT("HorizonZ"));
+		S.Middle = Color(TEXT("MiddleX"), TEXT("MiddleY"), TEXT("MiddleZ"));
+		S.Top = Color(TEXT("TopX"), TEXT("TopY"), TEXT("TopZ"));
+		S.HazeColor = Color(TEXT("HazeColorX"), TEXT("HazeColorY"), TEXT("HazeColorZ"));
 		S.Clouds = int32(R.Num("Clouds")); S.Night = R.Num("Night");
 	});
 	for (const FLandZone& Z : Land->AllZones()) if (const FTripSky* S = Known.Find(Z.Name)) Skies.Add(*S);
@@ -165,6 +169,8 @@ void FTripLight::ShowClouds(const FVector& Car, int32 Wanted, float Dt)
 		Kind = Wanted;
 		for (int32 i = 0; i < Clouds.Num(); ++i) if (UInstancedStaticMeshComponent* C = Clouds[i].Get()) C->SetVisibility(i / PerKind == Kind);
 	}
+	if (bFresh && Kind == Wanted) Full = 1.f;
+	bFresh = false;
 	Full = FMath::Clamp(Full + (Kind == Wanted ? Dt : -Dt) / 2.f, 0.f, 1.f);
 	Drift += Dt * .12f;
 	if (Kind < 0) return;
@@ -182,7 +188,8 @@ void FTripLight::Follow(const FVector& Car, float Dt)
 	{
 		Show(S);
 		// The sky light takes a new picture of the sky now and then on the way over a border, and once more when that's done.
-		const bool bChanged = !S.Horizon.Equals(Seen, .06f) || Now != Settings;
+		// Never more often: a picture of the sky is dear, and a slow way along a border changes its colour a little in every frame.
+		const bool bChanged = !S.Horizon.Equals(Seen, .0005f) || Now != Settings;
 		if ((Rest -= Dt) <= 0.f)
 		{
 			if (ASkyLight* A = Cast<ASkyLight>(SkyLight.Get())) A->GetLightComponent()->RecaptureSky();

@@ -1,4 +1,6 @@
 #include "MapActors.h"
+#include "PhonePace.h"
+#include "PhoneSleep.h"
 #include "TowerSquares.h"
 #include "OnePaint.h"
 #include "SpeedSwitches.h"
@@ -125,6 +127,29 @@ void AGeyser::Tick(float Dt)
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.05f); // as far as the cars came, and no burst of splashes after a long picture
 	if (FSpeedLab::bNoAnimals) return;
+	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FMath::Min(FPhonePace::StepDt(), 0.05f);
+	if (FPhoneSleep::SleepIdle() && Cooldown <= 0.f && Burst <= 0.f)
+	{
+		if (SleepAccum > 0.f)
+		{
+			SleepAccum -= Dt;
+			if (SleepAccum > 0.f) return;
+		}
+		const FViewCull& FastCull = FViewCull::Current(GetWorld());
+		const bool bVisibleGeyser = FastCull.CanSpawnFx(GetActorLocation(), 700.f);
+		const APawn* FastCar = UGameplayStatics::GetPlayerPawn(this, 0);
+		const bool bNearCar = FastCar && FVector::DistSquared2D(FastCar->GetActorLocation(), GetActorLocation()) < 4000.0 * 4000.0;
+		if (!bVisibleGeyser && !bNearCar)
+		{
+			Debt = 0.f;
+			if (Smoke) Smoke->Advance(Dt);
+			SleepAccum = 0.2f; // 5 Hz check while off-screen and car > 40 m away
+			return;
+		}
+		SleepAccum = 0.f;
+	}
 	Cooldown -= Dt;
 	Burst = FMath::Max(Burst - Dt * 0.9f, 0.f);
 	const FViewCull& GeyserCull = FViewCull::Current(GetWorld());
@@ -189,6 +214,9 @@ void AArtInstances::PostInitializeComponents()
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
+		if (C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) C->bDisableCollision = true;
 		if (C->GetStaticMesh() && C->GetStaticMesh()->GetNumLODs() > 1)
 		{
 			C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid;
@@ -236,7 +264,14 @@ void AArtInstances::ApplyCull()
 		const FString MeshName = C->GetStaticMesh()->GetName();
 		const bool bGroundCover = IsSmallGroundCover(MeshName);
 		if (bGroundCover && C->CastShadow) C->SetCastShadow(false);
-		if (Entry.End > 0) continue; // keep the map's own baked cull distance
+		const float Reach = bGroundCover || FPlantDraw::IsPlant(C) ? FPlantDraw::Reach : 1.f;
+		if (Entry.End > 0)
+		{
+			// the map's own baked cull distance
+			const int32 Start = FMath::RoundToInt(Entry.Start * Reach), End = FMath::RoundToInt(Entry.End * Reach);
+			if (C->InstanceStartCullDistance != Start || C->InstanceEndCullDistance != End) C->SetCullDistances(Start, End);
+			continue;
+		}
 		if (MeshName == TEXT("Chair_float")) continue; // moving ski lift chairs
 		int32 NewStart = 0, NewEnd = 0;
 		if (bGroundCover) { NewStart = 9500; NewEnd = 12500; }
@@ -247,6 +282,7 @@ void AArtInstances::ApplyCull()
 			else if (Rad < 180.f) { NewStart = 18000; NewEnd = 23000; }
 			else if (Rad < 350.f) { NewStart = 28000; NewEnd = 35000; }
 		}
+		NewStart = FMath::RoundToInt(NewStart * Reach); NewEnd = FMath::RoundToInt(NewEnd * Reach);
 		if (NewEnd > 0 && (C->InstanceStartCullDistance != NewStart || C->InstanceEndCullDistance != NewEnd))
 			C->SetCullDistances(NewStart, NewEnd);
 	}
@@ -281,6 +317,7 @@ void AArtInstances::AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where,
 	C->SetMobility(EComponentMobility::Static);
 	C->SetStaticMesh(Mesh);
 	C->SetCollisionProfileName(Collision);
+	if (Collision == "NoCollision") C->bDisableCollision = true;
 	if (bLevels) C->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); // a palm passing by shouldn't yank the view
 	C->SetCanEverAffectNavigation(false);
 	C->SetGenerateOverlapEvents(false);

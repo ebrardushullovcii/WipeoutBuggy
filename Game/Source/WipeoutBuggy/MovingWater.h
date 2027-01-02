@@ -103,10 +103,12 @@ private:
 		TWeakObjectPtr<UStaticMeshComponent> Mesh;
 		/** One for a single piece, or all of its instances. */
 		TArray<FTransform> Rest;
-		float Draft = 0.f, Bob = 0.f, Shown = 0.f;
-		bool bMoved = false;
+		float Draft = 0.f, Bob = 0.f, Shown = 0.f, MinZ = 0.f;
+		ECollisionEnabled::Type SavedCol = ECollisionEnabled::NoCollision;
+		bool bMoved = false, bPhoneColOff = false;
 	};
 	TArray<FFloater> Floaters;
+	TArray<FTransform> FloaterScratch;
 
 	UPROPERTY() TObjectPtr<ADriveMap> Map;
 	UPROPERTY() TObjectPtr<ARoundGame> Round;

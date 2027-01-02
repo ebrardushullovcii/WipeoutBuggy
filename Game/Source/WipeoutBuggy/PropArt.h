@@ -64,6 +64,8 @@ public:
 	static bool IsLive(const FPropArt* Art);
 	void Begin();
 	void End();
+	/** Lightweight 120 Hz in-between smoothing for active weapon/prop pools. */
+	void GlideBetween(float Share);
 	/** Shows a piece for one frame. Time is in seconds into the clip. The transform is that of the art, which faces +Y: see Facing. */
 	void Put(FName Piece, const FTransform& At, FName Clip = NAME_None, float Time = 0.f, FPropMemo* Memo = nullptr, float Fade = 1.f, float Flash = 0.f);
 	/** If set, it has the last word on how much of a piece can be seen. It gets the name, the model's own box, the place and the fade. */
