@@ -131,13 +131,13 @@ void FSpecialEnemies::Setup(ACrowd& InCrowd, ARoundGame& InRound, FEnemyDress& I
 		for (const TCHAR* Thing : ThingNames) for (const TCHAR* On : MapNames)
 		{
 			const FString Name = Enemy.ToString() + TEXT("_") + Thing + On;
-			if (RoundPreload::How == RoundPreload::EHow::Round && FRoundArt::IsNeverHere(Name, Round->MapName(), [](const FString& N) { return FPackageName::DoesPackageExist(TEXT("/Game/Art/Crowd/") + N + TEXT("_0")); })) continue;
+			if (RoundPreload::How == RoundPreload::EHow::Round && FRoundArt::IsNeverHere(Name, Round->MapName(), [](const FString& N) { return RoundPreload::IsIn(TEXT("Crowd"), N + TEXT("_0")); })) continue;
 			FPiece P;
 			for (int32 L = 0; L < 4; ++L)
 			{
 				const FString Path = FString::Printf(TEXT("/Game/Art/Crowd/%s_%d"), *Name, L);
 				// Most enemies have only a few of these, so ask before loading.
-				if (!FPackageName::DoesPackageExist(Path)) continue;
+				if (!RoundPreload::IsIn(TEXT("Crowd"), FString::Printf(TEXT("%s_%d"), *Name, L))) { if (L == 0) break; continue; } // the others only follow the closest one
 				UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("%s.%s_%d"), *Path, *Name, L)).TryLoad());
 				if (!M) continue;
 				UInstancedStaticMeshComponent* C = FInstancePool::Make(Crowd, M, 9, L < 3);

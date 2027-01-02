@@ -32,6 +32,8 @@ What's decided and what's a suggestion stands at the top of each one.
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
 | [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. |
+| [tower-defense-journey.md](tower-defense-journey.md) | Seven islands in one go on a map with forks: its rules, how hard each step is, and how to check it |
+| [tower-defense-puzzles.md](tower-defense-puzzles.md) | The sixty puzzles: how each was proven to be solvable, and how to make new ones when the balance changes |
 | [tower-defense-own-islands.md](tower-defense-own-islands.md) | Tower defense: the workbench where players draw their own islands, the codes friends paste in, and how tough a drawn island gets |
 | [road-trip-state.md](road-trip-state.md) | Where Road Trip stands: what works, how hard it is, what is open and how to check it |
 | [road-trip-garage.md](road-trip-garage.md) | Everything between two Road Trips: challenges, the garage, and how to add a piece of your own |
@@ -227,6 +229,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/tide-06-bosses.md](findings/tide-06-bosses.md) | The ten bosses of the tower defense: which moves can be stopped, and with what |
 | [findings/tide-08-special-rules-and-jobs.md](findings/tide-08-special-rules-and-jobs.md) | How often the special rules, the game of the day and the 52 island jobs of the tower defense are won |
 | [findings/tide-10-browser-by-clicks.md](findings/tide-10-browser-by-clicks.md) | The browser version of the tower defense played by clicks on six screen sizes |
+| [findings/tide-09-after-the-last-wave.md](findings/tide-09-after-the-last-wave.md) | Endless tower defense: difficulty curve, 200-game survival by robot, wave-200 stress, and overflow/race/hang fixes |
 | [findings/tide-11-every-word.md](findings/tide-11-every-word.md) | The tower defense texts that changed, old and new |
 | [findings/tide-12-faster-rules.md](findings/tide-12-faster-rules.md) | How the rules of the tower defense got up to 18 percent faster without changing a game |
 | [findings/tide-13-windows-review.md](findings/tide-13-windows-review.md) | What Windows would complain about in the tower defense code |

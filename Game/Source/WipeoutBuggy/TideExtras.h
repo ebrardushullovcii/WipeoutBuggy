@@ -20,6 +20,12 @@ namespace Tide
 		int Shift = 0;
 		/** Times everybody's health, times that of bosses on top, and times all XP. */
 		float Health = 1, Bosses = 1, Pay = 1;
+		/** Times what the driver learns from a wave. */
+		float Wits = 1;
+		/** How many steps a tower can go at most. */
+		int Roof = 99;
+		/** Nothing is built, changed or set off any more: it runs by itself. */
+		bool bFixed = false;
 		/** Towers stand only here. Empty is anywhere. */
 		std::vector<Point> Pads;
 		/** Things this game goes without. */

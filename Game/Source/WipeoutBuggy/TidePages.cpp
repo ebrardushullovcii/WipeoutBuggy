@@ -131,7 +131,7 @@ void FTideBoard::ShowShop(SMenuScreens& M, Sign::FPainter& P, float X)
 	const FVector2f Go(M.W-590,M.H-134), Large(560,104);
 	P.Plate(bCan ? EPlate::Mustard : bFull ? EPlate::Teal : EPlate::Off,Go,Large);
 	const float KW = bCan ? FPainter::KeyWidth(Key,P.bPad)+18 : 0;
-	MenuKit::Fitted(P,bFull ? FString(TEXT("All three done")) : bCan ? FString::Printf(TEXT("Build for %d shells"),Tide::BenchCost[Has]) : FString::Printf(TEXT("%d more shells"),Tide::BenchCost[Has]-Left),Go+FVector2f((560-KW)*.5f,28),500-KW,EFont::Sign,36,bCan ? Ink : Cream,EAlign::Center);
+	MenuKit::Fitted(P,bFull ? FString(TEXT("All three done")) : bCan ? FString::Printf(TEXT("Build for %d shells"),Tide::BenchCost[Has]) : FString::Printf(TEXT("%d more shell%s"),Tide::BenchCost[Has]-Left,Tide::BenchCost[Has]-Left == 1 ? TEXT("") : TEXT("s")),Go+FVector2f((560-KW)*.5f,28),500-KW,EFont::Sign,36,bCan ? Ink : Cream,EAlign::Center);
 	if (bCan) P.Key(Key,Go+FVector2f(560-KW-12,31));
 
 	M.Button(P,"ShopReset",Shop ? EPlate::Cream : EPlate::Off,{34,M.H-116},{330,76},TEXT("Take it all back"),26,[this,&M]
@@ -369,10 +369,11 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	}
 	if (R > 0)
 	{
-		// What came into the beach bag.
+		// What came into the beach bag. It lies on the photo or on the sheet, above the big button.
 		const FPainter Q = P.Faded(R);
-		float BX = B.X+46;
-		for (const int I : Brought) BX += MenuKit::Tag(Q,{BX,B.Y+476},FString::Printf(TEXT("In your bag: %s"),UTF8_TO_TCHAR(Tide::Bag[I].Name)),EPlate::Mustard,UTF8_TO_TCHAR(Tide::Bag[I].Art),false,25)+14;
+		const float BY = B.Y+(bWon ? 322 : 446);
+		float BX = B.X+54;
+		for (const int I : Brought) BX += MenuKit::Tag(Q,{BX,BY},FString::Printf(TEXT("In your bag: %s"),UTF8_TO_TCHAR(Tide::Bag[I].Name)),EPlate::Mustard,UTF8_TO_TCHAR(Tide::Bag[I].Art),false,25)+14;
 		P.Layer = Q.Layer;
 	}
 	const int New = ShellsEarned()-ShellsBefore, Left = ShellsLeft();

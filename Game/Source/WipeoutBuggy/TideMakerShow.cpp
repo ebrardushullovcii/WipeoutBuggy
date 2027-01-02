@@ -483,8 +483,29 @@ void FTideMaker::Play(SMenuScreens& M)
 	Board.Begin(Tide::Homemade, 0);
 }
 
+void FTideMaker::Recognise()
+{
+	const Tide::Draft& Now = Tide::Installed();
+	if (Page == EPage::Friend ? Guest == Now : Page == EPage::Shelf ? Mine.IsValidIndex(Picked) && Mine[Picked] == Now : D == Now) return;
+	const int At = Mine.IndexOfByPredicate([&Now](const Tide::Draft& One) { return One == Now; });
+	if (At != INDEX_NONE) { Page = EPage::Shelf; Picked = At; } else { Page = EPage::Friend; Guest = Now; }
+}
+
+int FTideMaker::Waits() const
+{
+	if (Page != EPage::Shelf || !Mine.IsValidIndex(Picked) || !Board.Kept.StartsWith(TEXT("*"))) return 0;
+	// It may have been won since, and the code says that too.
+	const FString Code = Board.Also(TEXT("island"));
+	Tide::Draft One = Mine[Picked]; One.bProven = false;
+	if (Code != Uni(Tide::WriteCode(One))) { One.bProven = true; if (Code != Uni(Tide::WriteCode(One))) return 0; }
+	TArray<FString> Bits;
+	Board.Kept.ParseIntoArray(Bits, TEXT("|"));
+	return Bits.Num() < 10 ? 0 : FCString::Atoi(*Bits[2]) + 1;
+}
+
 void FTideMaker::Won()
 {
+	Recognise();
 	for (Tide::Draft& One : Mine) if (One == Tide::Installed()) One.bProven = true;
 	if (D == Tide::Installed()) D.bProven = true;
 	if (Page != EPage::Friend) Keep();
@@ -1244,8 +1265,15 @@ void FTideMaker::ShowShelf(SMenuScreens& M, FPainter& P)
 		};
 		M.Ask(MoveTemp(Q));
 	}, nullptr, true);
-	M.Button(R, "ChangeIt", EPlate::Cream, { W - 590, H - 216 }, { 560, 72 }, TEXT("Change it"), 30, [this, &M] { Edit(Picked); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus("Canvas"); }, nullptr, true);
-	M.Button(R, "MakerPlay", EPlate::Mustard, { W - 590, H - 134 }, { 560, 104 }, TEXT("Play"), 42, [this, &M] { Play(M); }, &Key, false);
+	// A game that waits here goes on with the big button, and starting over is a button of its own.
+	const int Wave = Waits(); const bool bWaits = Wave > 0;
+	M.Button(R, "ChangeIt", EPlate::Cream, { W - 590, H - 216 }, { bWaits ? 275.f : 560.f, 72 }, TEXT("Change it"), 30, [this, &M] { Edit(Picked); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus("Canvas"); }, nullptr, true);
+	if (bWaits) M.Button(R, "StartOver", EPlate::Cream, { W - 305, H - 216 }, { 275, 72 }, TEXT("Start over"), 30, [this, &M] { Play(M); }, nullptr, true);
+	M.Button(R, "MakerPlay", EPlate::Mustard, { W - 590, H - 134 }, { 560, 104 }, bWaits ? FString::Printf(TEXT("Continue wave %d"), Wave) : FString(TEXT("Play")), 42, [this, &M, bWaits]
+	{
+		if (!bWaits) { Play(M); return; }
+		M.Sound(TEXT("ui_click"), 3); if (!Board.Resume()) M.Shake("MakerPlay");
+	}, &Key, false);
 	P.Layer = R.Layer;
 }
 
@@ -1303,6 +1331,7 @@ void FTideMaker::ShowShare(SMenuScreens& M, FPainter& P, float X)
 /** The end page has its usual sign, numbers and picture. Only what to press is different. Mid is the middle of the screen, Y where the big signs stand. */
 void FTideMaker::Ending(SMenuScreens& M, FPainter& P, float Mid, float Y)
 {
+	Recognise();
 	const bool bWon = Board.Game.State == Tide::Phase::Won, bGuest = Page == EPage::Friend;
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const FVector2f BigLeft(Mid - 880, Y), BigRight(Mid + 34, Y), LowLeft(Mid - 880, Y + 126), LowRight(Mid + 34, Y + 126), Left(840, 108), Right(816, 108);

@@ -57,7 +57,7 @@ namespace Tide
 	bool Match::Send()
 	{
 		if (State != Phase::Ready || Roads.empty()) return false;
-		State = Phase::Running;
+		State = Phase::Running; Spend();
 		if (Fair.On()) { Fair.bHurry = false; Fair.Splits.push_back(Fair.Clock); }
 		++Wave; LostBefore = Book.Leaked; Sent = Turn = 0; WaveAge = 0; bActed = false; Act.Age = -1; Act.Road = -1;
 		Out.assign(Next().Groups.size(), 0);
@@ -73,6 +73,7 @@ namespace Tide
 		for (auto& T : Towers) T.Riding = 0;
 		State = Phase::Ready; Life = Full; Special.Count = 0; Fair.Id = 0;
 		Wave = std::max(Number, 1)-1;
+		Race = Derby();
 	}
 	void Match::Only(int Type, int Count)
 	{
@@ -140,10 +141,10 @@ namespace Tide
 	int Match::Build(int Type, Point P)
 	{
 		P = Snap(P);
-		if (Finished() || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Cost(Type)) || Ground(P) != Site::Clear) return -1;
+		if (Finished() || More.bFixed || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Cost(Type)) || Ground(P) != Site::Clear) return -1;
 		Coins -= Cost(Type);
 		Structure T;
-		T.Type = Type; T.Pos = P; T.Paid = Cost(Type); T.Prefer = Kits[Type].First; T.Id = ++Ids; T.Roof = Rule().Roof;
+		T.Type = Type; T.Pos = P; T.Paid = Cost(Type); T.Prefer = Kits[Type].First; T.Id = ++Ids; T.Roof = std::min(Rule().Roof, More.Roof);
 		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
 		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;
@@ -337,6 +338,7 @@ namespace Tide
 		for (auto& T : Towers) T.Kick = std::max(0.f, T.Kick-Dt);
 		for (Unit& U : Pack) U.Hit -= Dt;
 		for (auto& T : Towers) if (T.Star >= 0) Drive(T,Dt);
+		if (Race.Driving()) Clock(Dt);
 		Unpack(Dt);
 		Fish(Dt);
 		OddStep(Dt);
@@ -377,6 +379,8 @@ namespace Tide
 			U.Pos = LaneShift != 0.f ? R.At(U.Along) + R.Side(U.Along) * LaneShift + U.Stray : R.At(U.Along) + U.Stray;
 			if (U.Rides > 0) if (const int H = Hired(); H >= 0) U.Pos = Towers[size_t(H)].Pos;
 		}
+		if (Race.Power == Spoils::Gates || Race.Power == Spoils::Hurry) Toll();
+		Root(Dt);
 		Happen(Dt);
 
 		Were.clear();
@@ -439,6 +443,7 @@ namespace Tide
 		if (Act.On()) { Act.Age = -1; Act.Leaps.clear(); Support(); }
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
 		Deal();
+		Kindle();
 		if (bKeep) Send();
 	}
 }
