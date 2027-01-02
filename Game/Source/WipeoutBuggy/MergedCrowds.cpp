@@ -195,7 +195,7 @@ protected:
 	{
 		// The other half of the time: Hit() stops them and hurts them when the globe has been there for a while.
 		const bool bOwn = Own(S, ESurferClip::Trapped);
-		if (!S.Info->bBoss && Pops.Num() < 60) Pops.Add({ S.Id, S.Pos, C->Clock() + HoldFor() });
+		if (Pops.Num() < 60) Pops.Add({ S.Id, S.Pos, C->Clock() + HoldFor() });
 		if (bArt && !S.Info->bBoss && Globes.Num() < 60) Globes.Add({ S.Id, S.Pos, C->Clock(), bOwn ? S.Size * C->AtTowers(S).Globe * FMerged::Globe / 100.f : S.Size, bOwn && !Usual(S) });
 		FMergedAct::Strike(S);
 		if (bOwn && S.Info->bFlies && S.StopClip == ESurferClip::Trapped) Place(S, S.Flat(), S.Yaw); // the globe stands on the ground
@@ -290,6 +290,7 @@ private:
 			if (Count >= 3) continue;
 			++Count;
 			C->Chill(*O, 0.45f, 3.5f, Either().Tower);
+			C->Wear(*O, 1.35f, 4.0f, false);
 			Harm(*O, Share);
 			if (!O->bDead && !O->Info->bBoss) ThrowBack(*O, 12.f);
 		}

@@ -68,7 +68,7 @@ struct FMerged
 	static inline int32 HairArcs = 8;
 	static inline float HairArcReach = 18.f;
 	/** Snow Globe: frost-shatter damage (percent of hit) and radius (metres) when globes pop or riders land. */
-	static inline float GlobeShatter = 45.f, GlobeShatterRadius = 8.f;
+	static inline float GlobeShatter = 50.f, GlobeShatterRadius = 9.f;
 	/** Slushie Machine: Brain Freeze max-health drain (% per second while wading in the blue slush) and armor wash-off. */
 	static inline float SlushDrain = 10.f;
 	static inline bool bSlushWash = true;

@@ -399,10 +399,10 @@ jobs:
                   first.append({"do": "f1", "line": line, "to": val})
               j["first"] = first
               return j
-          def build_uncapped_duel(name, specs, mpair, seed):
+          def build_uncapped_duel(name, specs, mpair, seed, hp_mult=6.0):
               d = diffs["Medium"]
-              eh = round(float(d["EnemyHealth"]) * 3.0, 3)
-              bh = round(float(d["BossHealth"]) * 2.5, 3)
+              eh = round(float(d["EnemyHealth"]) * hp_mult, 3)
+              bh = round(float(d["BossHealth"]) * max(2.5, hp_mult * 0.6), 3)
               lines = [
                   f"name: {name}", "map: Coast", "difficulty: Medium", "fps: 120",
                   "waves: 6-6", "player: idle", "xp: 0", "drop: SquirtGun", "place: 32 96 0",
@@ -423,30 +423,42 @@ jobs:
               return scenario.parse("\n".join(lines), name)["jobs"][0]
           tasks = []
           targets = [r for r in merged_raw if r["Name"] in ("BadHairDay", "SnowGlobe", "SlushieMachine")]
-          MODES = ("duel_A", "duel_B", "duel3x_A", "boss_ko", "real", "w23")
+          MODES = ("duel_A", "duel6x_A", "boss_ko", "w23", "w23_4x")
           for row in targets:
               mname, t1, t2 = row["Name"], row["Tower1"], row["Tower2"]
               for seed in (1, 2, 3):
                   for mode in MODES:
-                      tier = (2, 6) if mode == "duel_B" else (6, 2)
+                      tier = (6, 2)
                       for variant in ("unmerged", "before", "after"):
                           is_m = variant != "unmerged"
                           extra = BEFORE_F1[mname] if variant == "before" else []
                           key = f"3m_{mname}_{mode}_{variant}_s{seed}"
-                          if mode == "real":
-                              job = tt.build_real_waves_job(key, [(t1,tier,12),(t2,tier,14)], (1,2) if is_m else None, 120, "Medium", wave_spec="all")
-                          elif mode == "w23":
+                          if mode == "w23":
                               job = tt.build_real_waves_job(key, [(t1,tier,12),(t2,tier,14)], (1,2) if is_m else None, 120, "Medium", wave_spec="23-23", seconds=60)
-                          elif mode == "duel_A" or mode == "duel_B":
+                          elif mode == "w23_4x":
+                              eh4 = round(float(diffs["Medium"]["EnemyHealth"]) * 4.0, 3)
+                              bh4 = round(float(diffs["Medium"]["BossHealth"]) * 4.0, 3)
+                              wlines = [
+                                  f"name: {key}", "map: Coast", "difficulty: Medium", "fps: 120",
+                                  "waves: 23-23", "player: idle", "xp: 0", "drop: SquirtGun", "place: 32 96 0",
+                                  "rounds: 1", f"seed: {seed}", "seconds: 60", "set: rules.NonstopFirstSeconds = 0.5",
+                                  f"set: difficulties.Medium.EnemyHealth = {eh4}",
+                                  f"set: difficulties.Medium.BossHealth = {bh4}",
+                                  f"tower: {t1} {tier[0]}/{tier[1]} on square 12",
+                                  f"tower: {t2} {tier[0]}/{tier[1]} on square 14",
+                              ]
+                              if is_m: wlines.append("merge: 1 and 2")
+                              job = scenario.parse("\n".join(wlines), key)["jobs"][0]
+                          elif mode == "duel_A":
                               job = tt.build_mixed_duel_job(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, 120, "Medium", diffs)
-                          elif mode == "duel3x_A":
-                              job = build_uncapped_duel(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, seed)
+                          elif mode == "duel6x_A":
+                              job = build_uncapped_duel(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, seed, hp_mult=6.0)
                           else:
                               job = tt.build_boss_ko_job(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, 120, "Medium", diffs)
                           job = with_f1(job, extra, seed)
                           base_xp = price_fn(t1, *tier) + price_fn(t2, *tier)
                           xp = base_xp + (merge_xp if is_m else 0)
-                          tasks.append((key, {"mname": mname, "mode": mode, "variant": variant, "seed": seed, "real_all": mode == "real", "base_xp": base_xp, "_xp": xp}, job, seed, tt.cache_path(cache, fp, key, job, seed), maps_dir))
+                          tasks.append((key, {"mname": mname, "mode": mode, "variant": variant, "seed": seed, "real_all": False, "base_xp": base_xp, "_xp": xp}, job, seed, tt.cache_path(cache, fp, key, job, seed), maps_dir))
           by = defaultdict(lambda: defaultdict(list))
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
               for key, meta, res, _ in ex.map(tt.run_single, tasks):
