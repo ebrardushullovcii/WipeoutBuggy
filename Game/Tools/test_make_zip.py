@@ -20,6 +20,7 @@ class MakeZip(unittest.TestCase):
         for i in range(120): self.put(f"Engine/Source/ThirdParty/Licenses/Part{i}_License.txt", f"License {i}\nfree".encode("utf-16" if i % 2 else "utf-8"))
         self.put("Engine/Source/ThirdParty/Licenses/More/One.pdf", b"%PDF")
         for name in make_zip.ACL_FILES: self.put(f"Engine/{make_zip.ACL}/{name}", b"MIT License")
+        for name, where in make_zip.IN_SOURCE.items(): self.put(f"Engine/Source/ThirdParty/{where.replace('**', 'a').replace('*', 'b')}", f"/*\n * Copyright {name}\n *\n * Be kind.\n */\n#pragma once".encode())
 
     def put(self, name, data):
         f = self.at / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(data)

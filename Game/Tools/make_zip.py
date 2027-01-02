@@ -16,6 +16,9 @@ TEXTS = {"friends": ("How to start.txt", "Credits.txt"), "store": ("Credits.txt"
 FONTS = {"Bowlby One.txt": "OFL-BowlbyOne.txt", "Barlow.txt": "OFL-Barlow.txt"}
 ACL = "Plugins/Animation/ACLPlugin/Source/ThirdParty/acl"
 ACL_FILES = ("LICENSE", "external/rtm/LICENSE", "external/sjson-cpp/LICENSE")
+# In the game, but without a file in Unreal's folder of licenses: their text is only at the top of these files. Found on 2 January 2027 in the list of what 13.10 was linked from.
+IN_SOURCE = {"AMD GPU Services (AGS)": "AMD/AMD_AGS/inc/amd_ags.h", "Intel Extensions Framework": "Intel/ExtensionsFramework/**/igdext.h", "libpas": "libpas/**/bmalloc_heap_ue.h",
+    "OpenJPH": "openexr/Deploy/*/include/openjph/ojph_arch.h", "Speex resampler": "libOpus/opus-1.1/include/speex_resampler.h"}
 PACKED = (".ucas", ".pak", ".png", ".jpg", ".mp4", ".bk2")  # already small, so only stored
 SEARCHED = (".exe", ".dll", ".txt", ".json", ".ini", ".xml", ".config", ".csv", ".uproject", ".uplugin", ".modules", ".target")
 BIGGEST_PATH = 180  # Windows allows 260 for all of it, and the friend's own folder comes in front
@@ -62,6 +65,20 @@ def friends_text(name, repo=GAME.parent, folder="Friends"):
     return re.sub(r"^\[needs ([^\]\n]+)\]\s*(.+?\n)(\n|\Z)", lambda m: m[2] + m[3] if (repo / m[1]).is_file() else "", text, flags=re.M | re.S)
 
 
+def in_source(engine):
+    """{name: text} of IN_SOURCE: the first comment of each file."""
+    out = {}
+    for name, where in IN_SOURCE.items():
+        file = next(iter(sorted((engine / "Source/ThirdParty").glob(where))), None)
+        if not file: raise Wrong(f"The license of {name} is missing: no {where} in {engine / 'Source/ThirdParty'}.")
+        text = text_of(file).lstrip()
+        top = re.match(r"/\*.*?\*/", text, re.S) or re.match(r"(?://[^\n]*\n\s*)+", text)
+        if not top or "copyright" not in top[0].lower(): raise Wrong(f"The license of {name} isn't at the top of {file} any more.")
+        lines = [re.sub(r"^\s*(/\*+|\*+/|\*(?!/)|//)[ \t]?|\s*\*+/\s*$", "", line).rstrip() for line in top[0].splitlines()]
+        out[name] = "\n".join("" if re.fullmatch(r"[*/ ]*", line) else line for line in lines).strip()
+    return out
+
+
 def licenses(engine):
     """{name in the folder Licenses: bytes}. Nothing of this is in Git, because Unreal's files don't belong there."""
     out = {}
@@ -79,6 +96,7 @@ def licenses(engine):
             out["Parts of Unreal Engine/" + rel] = f.read_bytes()
         else:
             parts.append(f"{'=' * 80}\n{rel}\n{'=' * 80}\n\n{text_of(f).strip()}\n\n")
+    for name, text in in_source(engine).items(): parts.append(f"{'=' * 80}\n{name}\n{'=' * 80}\n\n{text}\n\n")
     if len(parts) < 100: raise Wrong(f"Only {len(parts)} licenses are in {folder}. That can't be all of them.")
     out["Parts of Unreal Engine.txt"] = windows_text("Licenses of the parts by others that come with Unreal Engine 5.9, copied from the engine itself.\nThe game may not use all of them.\n\n" + "".join(parts))
     acl = []

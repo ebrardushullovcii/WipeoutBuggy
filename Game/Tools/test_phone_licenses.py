@@ -14,6 +14,7 @@ class PhoneLicenses(unittest.TestCase):
         self.put("Source/ThirdParty/Licenses/More/Old.doc", b"Plain words")
         with zipfile.ZipFile(self.at / "Engine/Source/ThirdParty/Licenses/New.docx", "w") as z: z.writestr("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:t>In</w:t><w:t> Word</w:t></w:p></w:document>')
         for name in make_zip.ACL_FILES: self.put(f"{make_zip.ACL}/{name}", b"MIT License")
+        for name, where in make_zip.IN_SOURCE.items(): self.put(f"Source/ThirdParty/{where.replace('**', 'a').replace('*', 'b')}", f"/*\n * Copyright {name}\n *\n * Be kind.\n */\n#pragma once".encode())
 
     def put(self, name, data):
         f = self.at / "Engine" / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(data)
@@ -28,9 +29,10 @@ class PhoneLicenses(unittest.TestCase):
         rows, body = self.write()
         self.assertEqual([r[1] for r in rows[:4]], ["Bowlby One", "Barlow", "Animation Compression Library", "About these licenses"])
         self.assertTrue(all("SIL OPEN FONT LICENSE" in r[2].upper() for r in rows[:2]))
-        self.assertIn("    One\n", rows[3][2])
+        self.assertNotIn("One", [r[1] for r in rows])  # a PDF
         parts = {name: text for where, name, text in rows[4:]}
-        self.assertEqual(len(parts), 122)
+        self.assertEqual(len(parts), 127)
+        self.assertEqual(parts["OpenJPH"], "Copyright OpenJPH\n\nBe kind.\n")
         for i in range(120): self.assertEqual(parts[f"Part{i}"], f"License {i % 60}\nfrée    to use\n")
         self.assertEqual((parts["Old"], parts["New"]), ("Plain words\n", "In Word\n"))
         self.assertEqual(body.count(b"License 7\n"), 1)  # the same text is only there once

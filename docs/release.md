@@ -46,8 +46,31 @@ The title asks once per computer whether the game may flash: "Play it calm" swit
 | Songs named `music_*_new_*` | Generated with Google Flow Music. Whether the sold version keeps them is open. Our own earlier pieces are still in the game, and F1 → Sound → Battle music plays each one |
 | Fonts in the game | SIL Open Font License, licenses go along. On an iPhone every license text is under Credits, **All licenses**. `Game/Tools/phone_licenses.py` packs them, and `build-ios.sh` stops when they are not in the finished app |
 | Lettering painted on models | Painted with fonts from Windows and macOS. Only pictures of words ship, never a font. [Microsoft allows exactly that in games](https://learn.microsoft.com/typography/fonts/font-faq). Apple's terms allow showing text with its fonts and say nothing about such pictures. Use the open fonts in `art/screens/fonts` for new lettering |
-| Unreal Engine | Credits have Epic's two sentences, and the license agreement says that Epic gives no warranty. Renew the year every January. Epic wants a release form before the first sale |
+| Unreal Engine | Credits have Epic's two sentences, and the license agreement says that Epic gives no warranty. Renew the year every January. Epic wants a release form before the first sale. See [What Epic asks for](#what-epic-asks-for) |
 | Names | The weapon Sharknado is called Shark-go-round for players, because the other name is a film. Inside the code it's still `Sharknado` |
+
+### What Epic asks for
+
+Read on 2 January 2027 in [a copy of Epic's agreement on Steam](https://store.steampowered.com/eula/3855380_eula_0). Its rules on royalties name 1 January 2025, so it isn't an old one, but it has no date, and [Epic's own page](https://www.unrealengine.com/eula/unreal) doesn't open for agents. Compare once in a browser.
+
+| What | Where it says so | State |
+|---|---|---|
+| If the game has credits: "[Product name] uses Unreal® Engine. Unreal® is a trademark …" and the copyright line with the current year | 7a | In the credits, and in both `Credits.txt` |
+| Players get the game under an agreement that "explicitly disclaims any representations, warranties, conditions, and liabilities" for the engine | 4c | Part 7 of our license agreement. **In the App Store it has to be entered as a custom agreement.** Otherwise [Apple's standard one applies](https://developer.apple.com/help/app-store-connect/manage-app-information/provide-a-custom-license-agreement/), which doesn't name the engine. Apple has [minimum terms](https://www.apple.com/legal/internet-services/itunes/appstore/dev/minterms/) for a custom one, and ours hasn't been compared with them yet |
+| The terms of the parts by others | 7b | The license texts go along, on the PC in the folder `Licenses`, on the iPhone under Credits |
+| The release form, before the game is sold | Royalty addendum, 2 | Open, at [unrealengine.com/release](https://www.unrealengine.com/release) |
+| Unreal's logo or name anywhere else, such as in a trailer or on a store page | 7a | Not needed, and not allowed without asking Epic at [unrealengine.com/branding](https://www.unrealengine.com/branding) |
+
+The agreement asks for nothing on the store pages.
+
+### Licenses that only exist as PDF
+
+Eight of Unreal's licenses are PDFs, and **none of these parts is in the game**: Google Mobile Ads SDK, ArcGIS, Autodesk FBX SDK, Datasmith Importer, Datasmith CAD Importer, Epic Online Services, Logitech G SDK and the Visual C++ 2010 runtime. So the iPhone's page leaves them out.
+
+- **Steam, 13.10** (7a1629b3b): none of them is in the list of libraries the program was linked from, in the files of the package, or as a name in the program. The C++ runtime in it is a newer one.
+- **iPhone, 13.9** (0aef771a1): none of them is in the link list, and the app has no other library in it than Apple's `MarketplaceKitWrapper`.
+
+The other way round, five parts of the Steam version have no file in Unreal's folder of licenses: AMD AGS, Intel's Extensions Framework, libpas, OpenJPH and the Speex resampler. `make_zip.py` takes their text from the engine's source (`IN_SOURCE`). Look through the link list again after every new Unreal version or plug-in.
 
 ## Before every release
 

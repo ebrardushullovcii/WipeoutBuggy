@@ -43,14 +43,14 @@ def collect(engine):
     """[(where, name, line about it, text)]"""
     all_of_them = make_zip.licenses(engine)  # stops when one is missing
     text = lambda name: plain(all_of_them[name].decode("utf-8"))
-    folder, parts, pictures = engine / UNREAL, [], []
+    folder, parts = engine / UNREAL, [(1, name, "", plain(body)) for name, body in make_zip.in_source(engine).items()]
     for f in sorted((f for f in folder.rglob("*") if f.is_file()), key=lambda f: title_of(f.relative_to(folder).as_posix()).lower()):
         rel = f.relative_to(folder).as_posix()
-        if f.suffix.lower() in (".pdf", ".rtf", ".png", ".jpg"): pictures.append(title_of(rel)); continue
+        if f.suffix.lower() in (".pdf", ".rtf", ".png", ".jpg"): continue  # eight, and none of them is in the game: docs/release.md
         body = plain(word_text(f) if f.suffix.lower() in (".doc", ".docx") else make_zip.text_of(f))
         if body.strip(): parts.append((1, title_of(rel), rel.rsplit("/", 1)[0] if "/" in rel else "", body))
     about = "These are the licenses of the parts by others that come with Unreal Engine 5.9, copied from the engine itself.\nThe game may not use all of them.\n"
-    if pictures: about += "\nThese come with the engine only as PDF, so they can't be shown here:\n" + "".join(f"    {p}\n" for p in sorted(set(pictures), key=str.lower))
+    parts.sort(key=lambda p: p[1].lower())
     return [(0, "Bowlby One", "The big letters on signs. SIL Open Font License", text("Bowlby One.txt")), (0, "Barlow", "All other letters. SIL Open Font License", text("Barlow.txt")),
         (0, "Animation Compression Library", "Makes animations small. MIT License", text("Animation Compression Library.txt")), (1, "About these licenses", "", about), *parts]
 
