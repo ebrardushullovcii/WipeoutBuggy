@@ -248,7 +248,14 @@ namespace MenuTideShowLocal
 				TArray<FString> P; Block[K].ParseIntoArrayWS(P);
 				const auto N = [&P](int I) { return P.IsValidIndex(I) ? FCString::Atoi(*P[I]) : 0; };
 				const Tide::Point To{ float(N(1)), float(N(2)) };
-				const int I = N(10) >= 0 ? G.Hire(N(10), To) : G.Build(N(3), To);
+				int I = N(10) >= 0 ? G.Hire(N(10), To) : G.Build(N(3), To);
+				// No room right there? Then as close to it as it goes.
+				for (int Try = 1; I < 0 && Try < 240; ++Try)
+				{
+					const float Away = 2.f * Try, Round = Try * 2.4f;
+					const Tide::Point Near{ To.X + FMath::Cos(Round) * Away, To.Y + FMath::Sin(Round) * Away };
+					I = N(10) >= 0 ? G.Hire(N(10), Near) : G.Build(N(3), Near);
+				}
 				if (I < 0) { UE_LOG(LogTemp, Display, TEXT("MENU: no room for %s"), *Block[K]); continue; }
 				Tide::Structure& T = G.Towers[I];
 				T.Level = N(11);
