@@ -6,6 +6,7 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
+#include "TripExtras.h"
 #include "TripGround.h"
 #include "TripSettings.h"
 #include "TripTables.h"
@@ -67,17 +68,21 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	RankWas = Trip.Rank; KillsWas = Trip.News.Kills; ChestsWas = Trip.Chests->Opened; XpWas = Trip.News.XpEarned;
 	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();
 	Special.Start(Trip.DriverName());
+	TripExtras::Start(Trip);
+	for (const FCarried& C : Trip.Weapons->Load.Weapons) Have(C.Name);
+	for (const TArray<FTripHas>* List : { &Stunted, &Souvenirs }) for (const FTripHas& H : *List) Have(H.Name);
 	Sets.Recount(Trip, *this);
 	AddUp(Trip);
 	Trip.Weapons->Refresh();
 }
 
-bool FTripMeta::Allowed(FName Name) const { return !TripCards::NeedsTowers(Name) && FTripBook::Get().IsOpen("Card", Name); }
+bool FTripMeta::Allowed(FName Name) const { return !TripCards::NeedsTowers(Name) && FTripBook::Get().IsOpen("Card", Name) && !FTripBook::Get().StaysHome(Name) && TripExtras::Allows(Name); }
 
 void FTripMeta::Leave()
 {
 	// These belong to the class, so an ordinary round after the trip would have them too.
 	AFinds::Blessings.Reset();
+	TripExtras::Leave();
 	Close();
 }
 
@@ -94,6 +99,7 @@ void FTripMeta::End(ARoadTrip& Trip)
 		Counted.FindOrAdd(FName(*Mine)) = 1.f;
 		Counted.FindOrAdd(FName(*(Mine + TEXT("@") + Level.ToString()))) = 1.f;
 	}
+	TripExtras::End(Trip);
 	// What only the end of a trip decides, such as the first win, counts right away and is on the page of the end.
 	for (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal);) {}
 	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
@@ -111,6 +117,7 @@ void FTripMeta::AddUp(ARoadTrip& Trip)
 	const float Grown = PerLevel * (Trip.Rank - 1);
 	Put(CarStat, MostOfIt < 0.f ? FMath::Max(Grown, MostOfIt) : FMath::Min(Grown, MostOfIt));
 	Sets.Put(Put);
+	TripExtras::Stats(Trip, Put);
 	AFinds::Blessings = Sums;
 	Trip.Weapons->Load.Recount();
 	// Only what sits on the car needs a new look, and Refresh looks for it all again.
@@ -146,14 +153,27 @@ bool FTripMeta::UseUp(FName Of)
 void FTripMeta::Count(FName What, float More)
 {
 	Counted.FindOrAdd(What) += More;
-	if (const FName* H = Here.Find(What)) Counted.FindOrAdd(*H) += More;
+	if (const TArray<FName>* H = Here.Find(What)) for (const FName N : *H) Counted.FindOrAdd(N) += More;
 }
 
 void FTripMeta::Best(FName What, float Value)
 {
 	float& B = Counted.FindOrAdd(What); B = FMath::Max(B, Value);
-	if (const FName* H = Here.Find(What)) { float& C = Counted.FindOrAdd(*H); C = FMath::Max(C, Value); }
+	if (const TArray<FName>* H = Here.Find(What)) for (const FName N : *H) { float& C = Counted.FindOrAdd(N); C = FMath::Max(C, Value); }
 }
+
+void FTripMeta::WentDown(const FSurfer& S, const FDamageFrom& From)
+{
+	// Thousands a minute, so each name is put together only once.
+	static TMap<FName, FName> Beat, With;
+	const auto Key = [](TMap<FName, FName>& In, const TCHAR* Front, FName Of) { const FName* Has = In.Find(Of); return Has ? *Has : In.Add(Of, FName(*(Front + Of.ToString()))); };
+	Count(Key(Beat, TEXT("Beat@"), S.Info->Name), 1.f);
+	if (!From.Weapon.IsNone()) Count(Key(With, TEXT("With@"), From.Weapon), 1.f);
+	if (S.Info->bBoss) BossGone = S.Info->Name;
+}
+
+/** For the album: the car had one of these. */
+void FTripMeta::Have(FName Name) { Counted.FindOrAdd(FName(*(TEXT("Had@") + Name.ToString()))) += 1.f; }
 
 void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 {
@@ -164,7 +184,8 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 		HereZone = Trip.ZoneIndex;
 		Counted.FindOrAdd(FName(*(TEXT("Land@") + Trip.Land->AllZones()[HereZone].Name.ToString()))) = 1.f; // opens routes
 		Here.Reset();
-		for (const FName N : FTripBook::CountsIn(Trip.Land->AllZones()[HereZone].Name)) { FString Plain, Zone; if (N.ToString().Split(TEXT("@"), &Plain, &Zone)) Here.Add(FName(*Plain), N); }
+		for (const FName Place : { Trip.Land->AllZones()[HereZone].Name, Trip.Setup.Car, Trip.DriverName(), Trip.Journey.Route.Name, Trip.Journey.Level.Name })
+			for (const FName N : FTripBook::CountsIn(Place)) { FString Plain, Zone; if (N.ToString().Split(TEXT("@"), &Plain, &Zone)) Here.FindOrAdd(FName(*Plain)).AddUnique(N); }
 	}
 	if (RankWas != Trip.Rank) { RankWas = Trip.Rank; AddUp(Trip); }
 	// Another car from the F1 menu, or its page has changed: what the trip adds goes on top again.
@@ -179,12 +200,13 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 		Count("Bosses", float(Trip.BossCount - BossesWas));
 		RulesOwed += Trip.BossCount - BossesWas; Rolls += Trip.BossCount - BossesWas;
 		BossesWas = Trip.BossCount;
+		TripExtras::BossDown(Trip, BossGone);
 		AddUp(Trip);
 	}
 	if (ThiefWas && !Trip.Surfers->Find(ThiefWas)) { if (Trip.RushLeft > 0.f) Count("Thieves", 1.f); ThiefWas = 0; }
 	else if (Trip.HuntId && Trip.Surfers->Find(Trip.HuntId)) ThiefWas = Trip.HuntId;
 	else ThiefWas = 0;
-	for (const FCarried& C : Load.Weapons) if (C.bEvolved && !Evolved.Contains(C.Name)) { Evolved.Add(C.Name); Count("Evolutions", 1.f); FTripBook::Get().LearnedTrick(C.Name); }
+	for (const FCarried& C : Load.Weapons) if (C.bEvolved && !Evolved.Contains(C.Name)) { Evolved.Add(C.Name); Count("Evolutions", 1.f); Count(FName(*(TEXT("Trick@") + C.Name.ToString())), 1.f); FTripBook::Get().LearnedTrick(C.Name); }
 	const FVector At = Trip.Buggy->GetActorLocation();
 	if (const float Way = float(FVector::Dist2D(At, LastAt)) * .01f; Way < 5.f) Count("Metres", Way);
 	LastAt = At;
@@ -207,6 +229,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	Money.Step(Trip, *this, Dt);
 	Sets.Step(Trip, *this, Dt);
 	Special.Step(Trip, *this, Dt);
+	TripExtras::Step(Trip, Dt);
 
 	// ---- what changes while driving
 	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits(uint64(Trip.SeenZones)) : 0.f);
@@ -449,6 +472,7 @@ void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
 void FTripMeta::Apply(ARoadTrip& Trip, const FTripCard& C)
 {
 	Taken.Add(FString::Printf(TEXT("%d %s %d"), int32(Trip.News.RoundSeconds), *C.Name.ToString(), C.Level));
+	if (C.Kind != ETripCard::Gold) Have(C.Name);
 	if (C.Kind == ETripCard::Gold) { GiveGold(Trip, C.Name, C.Way); return; }
 	if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Effect)
 	{

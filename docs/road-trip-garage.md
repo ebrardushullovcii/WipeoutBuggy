@@ -1,0 +1,59 @@
+# Road Trip: everything between two trips
+
+A trip should never end without something new to try in the next one. What Vampire Survivors and Megabonk do between runs is the measure: a long list of goals where nearly each one opens something real, and big things that open one by one.
+
+## The garage
+
+Three parts, and a red number wherever something is new:
+
+- **Drive:** route, cars, drivers, first weapon, badges, dares, trip of the day
+- **Grow:** shop, ranks, leave at home
+- **Collect:** challenges, album, secrets, records
+
+The pages are in `FTripPages::EPage` (`TripScreens.h`), with one line each in `PageInfos` (`TripScreens.cpp`). A page with nothing on it isn't there.
+
+## Challenges
+
+`data/trip_challenges.csv` has the first 53, `data/trip_goals.csv` all later ones, and `data/trip_awards.csv` makes one for every route, car, set and super weapon.
+
+| Column | What it is |
+|---|---|
+| Name, DisplayName, What | The name in the code, the title, and what to do, in one short line |
+| Count | Which number counts, see below |
+| Scope, Amount | `Trip` is the best of a single trip, `Total` is all trips together |
+| OpensKind, Opens | `Card` (weapon, effect, stunt, souvenir or rule), `Car`, `Driver`, `Badge`, `Feature` (a line of `data/trip_features.csv`), `Dare`, `Look`, or `Money` with the amount |
+| After | Only in the list once this one is met. `None` for always |
+| Secret | Hides its words until it's met |
+| WasOpen | `True` when everybody had this before there was a challenge for it. Whoever played then keeps it |
+
+Something without a challenge is open from the beginning. With several challenges for the same thing, any of them opens it.
+
+**What is counted:** Kills, Rammed, BoostRammed, Shaves, Doughnuts, Flips, BestFlips, BestHops, AirSeconds, BestAir, DriftSeconds, BestDrift, TopSpeedSeconds, Metres, Minutes, Level, Zones, Bosses, Chests, Stars, Thieves, Jobs, Sights, Souvenirs, Evolutions, Merges, Gold, Money, LowSeconds, BestUnhurt, Trips, Wins.
+
+- **Each of them for one place, car, driver, route or level alone:** `Kills@Moon`, `Flips@Motorcycle`, `Chests@LuckyLou`, `Minutes@SnowChains`, `Bosses@Hard`. It counts as soon as a challenge asks for it.
+- **By name:** `Beat@KiteSurfer` (anybody in `data/enemies.csv`, also bosses), `With@SharkPack` (surfers beaten with that weapon), `Had@FuzzyDice` (cards the car had), `Trick@BeachBall` (a weapon learned its trick), `Super@Kraken`, `Set@Fire`, `Sight@` with a name from `data/trip_scenery.csv`, `Land@Moon`, `Route@SnowChains@Hard`, `Car@Dragster@Hard`.
+- **Your own:** `Trip.Meta.Count("Name", 1)` adds, and `Trip.Meta.Best("Name", Value)` keeps the highest.
+
+## A piece of your own
+
+Bigger things each have a file of their own, `TripLadders`, `TripDares`, `TripDaily`, `TripDetours`, `TripLaps`, `TripSecrets`, `TripDeals` and `TripCurios`. Each is an `FTripExtra` (`TripExtras.h`). The trip calls all of them at the same moments, so none has to touch another or a shared file:
+
+- `Start`, `Step`, `BossDown`, `End`, `Leave`: the moments of a trip. `Start` has to forget everything about the trip before.
+- `Stats`: what it adds to the car, with the stats from `data/trip_cards.csv` and the shop (Damage, FireRate, Area, MaxHealth, DamageTaken, TopSpeed, Luck, Ram, Stunts, Money, XpGain, Regen, ExtraCount, ExtraHits, CritChance, Duration, PickupRadius, AirDamage, DamageAtTopSpeed, LowHealthDamage, CarSize and the others in `FLoadout::AddUp`). Call `Trip.Meta.Refresh(Trip)` when they change.
+- **For harder trips:** Crowd, FoeHealth, FoeHits, BossHealth and Repairs. 0.5 is half as much again, and -1 is none at all.
+- `Allows`: whether a card may come in this trip.
+- `Keep` and `Resume`: for a trip that is left and goes on later.
+- `Paint`: on the screen while driving.
+- `Page`: its page in the garage. Fill a list of `FTripTile`, and `TripTiles.cpp` draws it, with filters, the big sign and all keys for mouse, keyboard and gamepad.
+
+What stays between trips goes into the book: `FTripBook::Get().Note("Ladder.Buggy")` and `SetNote`. `Total` and `Best` read what trips have counted.
+
+## The album
+
+`TripAlbum.cpp` shows everything there is to find. It reads what trips have counted, so a new weapon, souvenir, surfer, boss or sight is in it by itself.
+
+## How to check it
+
+- `harness/build/play tripkeys ..` has to end with "0 failed", and `play tripfuzz .. --regress` too.
+- `python3 harness/trip_screens.py /tmp/out` makes a picture of every page without Unreal.
+- `play builds .. career 4 10` drives four players who start with nothing through ten trips each.

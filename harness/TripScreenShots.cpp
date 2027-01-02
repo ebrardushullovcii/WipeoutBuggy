@@ -75,8 +75,8 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-ask"); T->Press(EKeys::Escape); Save(*Screen, "pause"); T->bPauseTrip = false;
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
-	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "shop", "goals", "records" }; T->Pages.bOpen = true;
-	for (int i = 0; i < 8; ++i) { T->Pages.Page = FTripPages::EPage(i); T->Pages.Selected = i == 1 ? 8 : 3; Save(*Screen, Names[i]); }
+	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "shop", "ranks", "home", "goals", "album", "secrets", "records" }; T->Pages.bOpen = true;
+	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : 3; Save(*Screen, Names[i]); }
 	// The same moments of a normal round, to hold against the trip's.
 	if (!FStage::LoadMap(Repo + "/harness/maps", TEXT("Coast"))) return 0;
 	W = FStage::Open(TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1"), 1); ARoundGame* G = nullptr; for (TActorIterator<ARoundGame> It(W); It; ++It) G = *It;

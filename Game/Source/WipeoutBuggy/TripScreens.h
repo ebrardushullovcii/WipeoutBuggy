@@ -8,11 +8,14 @@
 
 class ARoadTrip;
 struct FKey;
+struct FTripGoal;
+struct FTripTilePage;
 
 /** The pages of Road Trip besides driving: the garage before a trip, the cards, the pause and the end. ARoadTrip holds one as Pages. The garage is in TripScreens.cpp, the pause and the end in TripStop.cpp and the cards in TripDeck.cpp. */
 struct FTripPages
 {
-	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Shop, Goals, Records, Count };
+	/** In the order of the garage: drive, grow, collect. Those from Dares on are made of tiles, see TripExtras.h. */
+	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Dares, Daily, Shop, Ranks, Home, Goals, Album, Secrets, Records, Count };
 
 	/** Set by the menu: the next trip opens with the garage. Whoever restarts goes straight back on the road. */
 	static inline bool bFirst = false;
@@ -46,6 +49,18 @@ struct FTripPages
 
 private:
 	void Turn(int32 Way);
+	void TurnTo(EPage To);
+	/** The page of tiles, or null for one that is drawn in TripScreens.cpp. */
+	static FTripTilePage* TilesOf(EPage Of);
+	/** Whether there is anything on it at all. */
+	static bool Exists(EPage Of);
+	/** How many new things wait on it. */
+	static int32 NewOn(EPage Of);
+	/** It has to be opened by a challenge first. */
+	static bool IsLocked(EPage Of, FTripGoal& How, FString& What);
+	void PaintTabs(const Sign::FPainter& P, float W);
+	void PaintTiles(const Sign::FPainter& P, ARoadTrip& Trip, const FTripTilePage& Of, float W, float H);
+	void PaintLocked(const Sign::FPainter& P, const FTripGoal& How, const FString& What, float W, float H);
 	int32 Many() const;
 	int32 Columns() const;
 	void Drive(ARoadTrip& Trip);
@@ -67,6 +82,9 @@ private:
 
 	EPage Page = Routes;
 	int32 Selected = 0;
+	/** Which tiles or challenges show, and the page that was open last in each part of the garage. */
+	int32 Filter = 0;
+	EPage LastIn[3] = { Routes, Shop, Goals };
 	bool bOpen = false, bWaiting = false;
 
 	/** Before starting over or leaving: what's lost and what stays. */

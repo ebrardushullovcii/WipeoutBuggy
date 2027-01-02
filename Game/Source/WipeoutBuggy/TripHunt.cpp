@@ -30,8 +30,9 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
 	else if (Info.Name == "Surfer" || Info.Name == "SmallSurfer") Tough *= FMath::Max(1.f, ToughNow() * (Info.Name == "Surfer" ? 1.f : .4f) * FMath::Clamp(1.f + 2.8f * (Heat() - 1.f), 1.f, 18.f) * TripSettings::Thick); // somebody should be left to see and to drive through, however strong the car is
+	if (!Info.bBoss) Tough *= FMath::Max(1.f + Meta.Sum("FoeHealth"), .1f);
 	const float Hot = Heat();
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.3f + .14f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.35f + .06f * BossCount, .55f) : 1.f)); // the first boss teaches, the later ones hurt
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, FMath::Max(1.f + Meta.Sum("FoeHits"), .1f) * TripSettings::Contact * Foes.LateHits(*this) * (.3f + .14f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.35f + .06f * BossCount, .55f) : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
 	// They climb out of the ground, so nobody is simply there from one picture to the next.
@@ -382,7 +383,7 @@ void ARoadTrip::Hunt(float Dt)
 	const FTripMinute* Theme = TripSettings::bThemes ? Foes.Minute() : nullptr;
 	const bool bStress = Test && Test->Crowd > 0;
 	// A boss has the stage. The others keep coming, but fewer.
-	const float Busy = (BossId ? .4f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f) * Journey.CrowdNow()
+	const float Busy = (BossId ? .4f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f) * Journey.CrowdNow() * FMath::Max(1.f + Meta.Sum("Crowd"), .1f)
 		// After a boss there is time to look for the way on. Whoever stays too long gets company.
 		* (Journey.IsOpen() ? FMath::Clamp(.45f + Journey.OpenFor * .02f, .45f, 1.3f) : 1.f);
 	const float Rate = bStress ? 450.f : FMath::Min(TripSettings::MostNew, 8.5f + 7.2f * Minute + .9f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);

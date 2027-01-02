@@ -127,6 +127,7 @@ namespace
 			for (const FTripGoal& G : All) N += G.bDone;
 			return FString::Printf(TEXT("%d of %d"), N, All.Num());
 		}).Live();
+		P.Action(TEXT("All cards that stay at home come along again"), [] { FTripBook::Get().AllAlong(); }, [] { return FString::Printf(TEXT("%d at home"), FTripBook::Get().AtHome()); }).Live();
 		P.Switch(TEXT("What was bought in the shop counts, from the next trip on"), "TripShop", [] { return bShop; }, [](bool b) { bShop = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Shop prices"), TEXT("x"), "TripPrices", .1, .1, 10, 1,
 			[] { return Prices; }, [](double V) { Prices = float(V); }).Starts(1).EveryCar();

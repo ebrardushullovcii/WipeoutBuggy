@@ -44,6 +44,7 @@ void ARoadTrip::StopStep(float Dt)
 	}
 	if (StopHeld < TripSettings::Hold) return;
 	DoneStops.Add(Patch);
+	Meta.Count("Sights", 1.f); Meta.Count(FName(*(TEXT("Sight@") + M.Name.ToString())), 1.f);
 	StopHeld = 0.f;
 	PayStop(M.Prize, M.DisplayName);
 }

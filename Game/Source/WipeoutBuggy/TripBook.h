@@ -15,6 +15,9 @@ struct FTripChoice
 	bool bOpen = true, bPicked = false;
 };
 
+/** Which challenges a page shows. */
+enum class ETripGoalKind : uint8 { All, Open, Done, Card, Garage, Money };
+
 /** One challenge. */
 struct FTripGoal
 {
@@ -26,6 +29,9 @@ struct FTripGoal
 	bool bDone = false;
 	/** Met in the last trip, or in the one that is running. */
 	bool bNew = false;
+	/** What it opens, and a secret one says neither its name nor what to do until it's met. */
+	FName Kind;
+	bool bSecret = false;
 };
 
 struct FTripRecord
@@ -126,6 +132,28 @@ public:
 	/** All the numbers challenges want for one land, such as BestAir@Moon. */
 	static TArray<FName> CountsIn(FName Zone);
 
+	// ---- what was seen in the garage, and what stays there
+	/** Opened since somebody last looked at it. Kind is that of a challenge: Card, Car, Driver, Badge, Dare, Look, Feature. */
+	bool IsNew(FName Kind, FName Name) const;
+	int32 News(FName Kind) const;
+	void Seen(FName Kind, FName Name);
+	/** Cards that are open but aren't wanted in any trip. */
+	bool StaysHome(FName Card) const { return Home.Contains(Card); }
+	/** False when too few would be left. */
+	bool LeaveHome(FName Card, bool bHome);
+	int32 AtHome() const { return Home.Num(); }
+	void AllAlong() { Home.Reset(); Save(); }
+	/** Any number that a piece of the mode wants to keep between trips. Put the piece in front: "Ladder.Buggy". */
+	float Note(FName Key) const { return Notes.FindRef(Key); }
+	void SetNote(FName Key, float Value) { if (Value == 0.f) Notes.Remove(Key); else Notes.FindOrAdd(Key) = Value; Save(); }
+	/** How often something has happened in all trips together, and the most in one. */
+	float Total(FName Count) const { return Totals.FindRef(Count) + Running.FindRef(Count) - Added.FindRef(Count); }
+	float Best(FName Count) const { return FMath::Max(Bests.FindRef(Count), Running.FindRef(Count)); }
+	/** How to open something, or null when nothing is in its way. */
+	bool HowToOpen(FName Kind, FName Name, FTripGoal& Out) const;
+	/** The name of whatever a challenge can open. */
+	static FString TitleOf(FName Kind, FName Name);
+
 	// ---- for the browser, which keeps the text in its own storage, and for the F1 menu
 	FString Text() const;
 	bool Read(const FString& Text);
@@ -142,7 +170,10 @@ private:
 	TMap<FName, float> Totals, Bests;
 	/** What the running trip has in the totals already. */
 	TMap<FName, float> Added, Running;
-	TSet<FName> Done, New, Tricks;
+	TSet<FName> Done, New, Tricks, Home, Unseen;
+	TMap<FName, float> Notes;
+	/** This book is from before most cards had to be found, so what was open then stays open. */
+	bool bOldHand = false;
 	/** Best minutes with each car, and how often it won. */
 	TMap<FName, float> CarBest, CarWins;
 	/** Levels of what was bought, and what was paid for it. */

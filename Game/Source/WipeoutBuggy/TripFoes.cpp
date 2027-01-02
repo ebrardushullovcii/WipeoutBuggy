@@ -338,7 +338,7 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 	{
 		// However strong the car is, a boss gets to show his moves: only so much of his health goes in a second. What isn't used is kept, up to a good hit.
 		FSurfer* S = C.Find(B.Id);
-		const float Most = S->MaxHealth / FMath::Max(TripSettings::BossLasts * B.Lasts, .1f);
+		const float Most = S->MaxHealth / FMath::Max(TripSettings::BossLasts * B.Lasts * FMath::Max(1.f + Trip.Meta.Sum("BossHealth"), .1f), .1f);
 		if (B.Health > 0.f)
 		{
 			B.Spare = FMath::Min(B.Spare + Most * Dt, S->MaxHealth * .12f / FMath::Max(B.Lasts, 1.f));

@@ -7,6 +7,7 @@
 #include "RoadTrip.h"
 #include "SafeFile.h"
 #include "TripBook.h"
+#include "TripExtras.h"
 #include "TripGround.h"
 
 namespace
@@ -177,6 +178,7 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	O.SetNumberField(TEXT("rolls"), M.Rolls); O.SetNumberField(TEXT("throws"), M.Throws); O.SetNumberField(TEXT("rulesOwed"), M.RulesOwed);
 	::Put(O, TEXT("gun"), M.PickedGun); ::Put(O, TEXT("badge"), M.Badge);
 	O.SetNumberField(TEXT("special"), M.Special.Charge); O.SetNumberField(TEXT("specials"), M.Special.Used);
+	TripExtras::Keep(O);
 	O.SetNumberField(TEXT("jobs"), R.Jobs.Done); O.SetNumberField(TEXT("jobsFailed"), R.Jobs.Failed);
 	// Who has been here, and how far it is after the win. A boss who is here right now comes again.
 	TArray<FName> Met = R.Foes.Met;
@@ -308,6 +310,7 @@ void FTripSave::Put(ARoadTrip& R, const FJsonObject& O)
 	R.Foes.WonAt = Num(O, TEXT("wonAt"), -1.f); R.Foes.LateMinutes = Whole(O, TEXT("lateMinutes"));
 	R.Foes.PlannedMinute = -1;
 
+	TripExtras::Resume(R, O);
 	M.Sets.Recount(R, M);
 	M.AddUp(R);
 	R.Weapons->Refresh();

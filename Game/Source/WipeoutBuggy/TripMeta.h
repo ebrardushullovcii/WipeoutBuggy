@@ -69,6 +69,8 @@ struct FTripMeta
 	int32 Souvenir(FName Name) const { return TripCards::Count(Souvenirs, Name); }
 	bool Rule(FName Name) const { return TripCards::Count(Rules, Name) > 0; }
 	/** What souvenirs, rules, tune-ups and the car add to this number, all together. */
+	/** Somebody was beaten: who it was and with what, for the challenges and the album. Beat@KiteSurfer, With@SharkPack. */
+	void WentDown(const FSurfer& S, const struct FDamageFrom& From);
 	float Sum(FName Stat) const { return Sums.FindRef(Stat); }
 	/** How much harder everything hits right now. 0.5 is 50%. */
 	float DamageNow() const { return Harder; }
@@ -123,6 +125,7 @@ private:
 	const FTripPart* RandomSouvenir(float Luck, bool bRare);
 	bool Allowed(FName Name) const;
 	void Apply(ARoadTrip& Trip, const FTripCard& C);
+	void Have(FName Name);
 
 	TArray<FTripCard> Deck;
 	ETripPick Now = ETripPick::None;
@@ -130,8 +133,10 @@ private:
 	TSet<FName> Out;
 	TMap<FName, float> Sums, Counted, Shop;
 	TSet<FName> Evolved;
-	/** Numbers of the running land that some challenge wants, by the plain name: AirSeconds is AirSeconds@Moon. */
-	TMap<FName, FName> Here;
+	/** Numbers that some challenge wants for this land, car, driver, route or level alone, by the plain name: AirSeconds is AirSeconds@Moon. */
+	TMap<FName, TArray<FName>> Here;
+	/** The boss that fell last. */
+	FName BossGone;
 	int32 HereZone = -1;
 	FName CarStat, PickedGun, SetOfCar;
 	TMap<FName, int32> Golds;
