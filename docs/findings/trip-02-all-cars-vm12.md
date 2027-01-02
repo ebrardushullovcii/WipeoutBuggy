@@ -22,4 +22,4 @@
 
 ## Proposal for `Health`, `Rank`, and `Price` (old → new)
 
-*Pending completion of all 14 cells.*
+*Stopped after Cell 1 (`Dragster` Medium, 106/200 won, 53.0%) on coordinator instruction because newer Road Trip content superseded these baseline numbers. StretchLimo Medium was halted mid-cell and no partial file was committed.*
