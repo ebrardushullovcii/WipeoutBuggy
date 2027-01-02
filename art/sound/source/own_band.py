@@ -72,6 +72,7 @@ def bend(e, d, style):
     t = min(t, d * .14)                                            # a short note has no time for a long slide, it would stay flat
     if "~" in e.get("mark", ""): depth *= 1.5
     if "v" in e.get("mark", ""): scoop, depth, sink = 0, 0, -900 * np.clip((k / d - .4) / .6, 0, 1) ** 1.6    # falls off the end of the note
+    elif "d" in e.get("mark", ""): scoop, depth, sink = 0, depth * .5, -180 * np.clip((k / d - .7) / .3, 0, 1) ** 2    # sighs at the end of the note
     else: sink = 0
     return sink + scoop * np.exp(-k / t) + depth * np.clip((k - late) / .2, 0, 1) * np.sin(TAU * rate * k + e.get("id", 0))
 

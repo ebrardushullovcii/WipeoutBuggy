@@ -936,7 +936,7 @@ void SMenuScreens::Credits(FPainter& P)
 	const FVector2f Size(1180, 760), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);
 	P.Text(TEXT("Credits"), At + FVector2f(56, 34), EFont::Sign, 66, Mustard);
-	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar, with the help of AI tools.") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
+	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar, with the help of AI tools. Some of the songs were generated with Google Flow Music.") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
 		{ TEXT("Instruments"), TEXT("MuseScore_General by S. Christian Collins, Frank Wen, Michael Cowgill and others, MIT License") },
 		// Epic asks for these two sentences word for word. The licenses themselves lie in the folder that Game/Tools/make_zip.py makes.
 		{ TEXT("Engine"), TEXT("Wipeout Buggy uses Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal\u00AE Engine, Copyright 1998 \u2013 2027, Epic Games, Inc. All rights reserved.") },

@@ -609,9 +609,6 @@ def make_sounds():
     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
     import_files(todo, dest)
-    # The songs from Flow Music are out of the game. The whole folder gets cooked, so what an earlier import left behind would still be sold.
-    for p in EAL.list_assets(dest):
-        if re.fullmatch(r'music_(\w+_new_\d_\w+|title_new)', p.split('.')[-1]): EAL.delete_asset(p); say('deleted', p)
     loops = {l.split(',')[0] for l in rows.splitlines() if l.split(',')[3:4] == ['True']}
     for f in todo:
         s = EAL.load_asset(f'{dest}/{clean_file(f)}')

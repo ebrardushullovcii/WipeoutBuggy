@@ -148,7 +148,7 @@ The owner picked all three on a card. It's an exception to "No new content" furt
 - **The ship, the corn field, the airport, the ski valley and the moon get animals,** just to look at, like the vultures and beavers on the first maps.
 - **Three hats for the water tank to win on each of them,** like the nine on the first three maps.
 - **Their own battle music** instead of borrowed pieces. Written on 26 December, two pieces for each map. Their 50 WAVs aren't in Git, to keep the repo small, see [art/sound](../art/sound/README.md#the-five-newer-maps). The styles are the agents' choice, and nobody has listened to them in the game yet. F1 → Sound brings the borrowed pieces back, for all five maps or for one.
-- **New songs come from Google's Flow Music** (26 December, evening). Each new song has to beat the map's piece in a blind test, or the piece stays. They won on every map and in the menus, except for the moon's first piece, which stays, see [art/sound](../art/sound/README.md#the-games-own-songs). **Replaced on 2 January 2027** by the game's own songs, see below.
+- **New songs come from Google's Flow Music** (26 December, evening). Each new song has to beat the map's piece in a blind test, or the piece stays. They won on every map and in the menus, except for the moon's first piece, which stays, see [art/sound](../art/sound/README.md#new-songs). F1 → Sound brings the pieces before them back.
 - **What's planned and still missing goes in as well, as soon as possible** (the owner, 13:24 UTC, before playing the next version). On these maps that's real models for the big events that are still plain shapes, new clothes for the bosses who come back halfway, the surfers' own clothes for each map, and what [map-tricks.md](map-tricks.md#not-built-yet) lists as not built yet.
 
 ### Ramming in races · 26 December 2026
@@ -444,7 +444,7 @@ The owner wants both for Steam and the App Store. How they work is the agents' c
 
 ### Other changes on 27 December 2026
 
-- **The game's own songs replaced the ones from Flow Music, which are out of the game** (2 January 2027), because nobody knows for sure whether those may be sold. Two for each map, the moon's second, and the menus. The owner asked that Astra judges the songs, and it compared them blind. All of it is in [music-rights.md](music-rights.md).
+- **The game's own songs play instead of the ones from Flow Music** (2 January 2027), because nobody knows for sure whether those may be sold. Two for each map, the moon's second, and the menus. The owner hasn't heard them. F1 → Sound, "Songs of the maps and menus", brings the old ones back, and both stay until the owner has compared them. All of it is in [music-rights.md](music-rights.md).
 - **Chest hunts and boost** (27 December). One third of the map chests stay. On the other waves the surfer with the most starting health carries the prize. In waves 4 to 18 every wave has two prizes, on the map or on marked surfers from different parts of the wave (`PrizesPerWave`, `PrizesFromWave` and `PrizesToWave` in `rules.csv`). Bosses always get the mark and keep their usual payout. Marked drops wait 105 seconds for the car. Leaders keep their own chest and other unmarked surfers have about an eighth of their former chance of a bonus one. A full boost lasts about 40% longer at each garage level. Drifts and clean landings fill twice as much of the bar in defense. In races only the tank grows. The shopping cart inherits the buggy's squirt gun.
 
 **How agents read some of the new answers.** These aren't the owner's own words, so they may still change.
@@ -575,6 +575,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
 
 **Music**
+- Which of the game's own songs are good enough, map by map. Before the game is sold, the songs from Flow Music go out or their rights get cleared, see [music-rights.md](music-rights.md#before-the-game-is-sold).
 
 **Maps**
 - Whether the dam has the right number of jokes.

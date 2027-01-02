@@ -224,7 +224,7 @@ BAND["moon_b_own"] = (song("moon_b_own", "A A B C A B", ("em7 am7 d7 gmaj7 cmaj7
 TITLE = song("title_own", "A A B A", ("g bm7 c d g em am d7", "c d bm7 em c g am d7"),
     "d5! - . b4 d5 - g5 - | f#5 - - d5 - - . . | e5! - . c5 e5 - g5 - | a5 - - f#5 - - . . | b5! - . g5 a5 - g5 - | e5 - - g5 - - . . | c5 - e5 - a5 - g5 - | f#5~ - - - d5 - . .",
     "e5 - g5 - c6 - a5 - | a5 - f#5 - d5 - . .",
-    "g5/~ - . e5 g5 . e5 . | a5/~ - . f#5 a5 . f#5 . | b5 . a5 f#5 - . d5 . | g5/~ - - - - . . . | . e5 g5 . c6/~ - . . | . g5 b5 . d5 - . . | c5 e5 . g5 . e5 c5 . | d5 . f#5 . a5 - . .", None, bpm=128)
+    "g5 - . e5 g5 . e5 . | . . . . . . . . | f#5 - . d5 f#5 . d5 . | e5 - - - . . . . | . e5 g5 . e5 - . . | . . . . . . . . | c5 e5 . g5 . e5 c5 . | d5 - - . . . . .", None, bpm=128)
 
 
 def title():
@@ -235,13 +235,14 @@ def title():
     down = lambda ev, k=12: [{**e, "n": e["n"] - k} for e in ev]
     first = lambda ev: [e for e in down(ev) if e["b"] // 4 % 4 < 2]       # the guitar asks, the marimba answers
     then = lambda ev: [e for e in down(ev) if e["b"] // 4 % 4 >= 2]
+    calls = lambda e: e["b"] // 4 % 8 in (0, 4)                            # in the middle the guitar calls twice, and the mallets have the rest
     soft = lambda ev: [{**e, "v": e["v"] * .62} for e in ev]
-    parts = [p.low([(0, "1", 1.3), (1.5, "1", .4), (2, "5", .9), (3.5, "a", .4)], "upright", 0, turn=[(0, "1", .9), (1, "3", .4), (1.5, "5", .4), (2, "6", .9), (3, "5", .4), (3.5, "a", .4)]), p.comp([(0, .4, .75), (1, .2, .8), (1.75, .2, .5), (2.5, .3, .7), (3, .2, .8)], "ukulele", -3, .4, (2, 6), easy=.45),
-             p.drums([e for e in p.beat("9.....5.9.......", "....7.......7...", "6...5...6...5...", crash=False, fills=False) if e["b"] >= 32] + [dict(b=b * 4 + q, on=w, v=v) for b in range(8) for q, w, v in ((0, "kick", .5), (2, "kick", .4), (3, "rim", .35))], -3), p.perc("5...3...5...3...", "shaker", -12, .6),
+    parts = [p.low([(0, "1", 1.3), (1.5, "1", .4), (2, "5", .9), (3.5, "a", .4)], "upright", 0, turn=[(0, "1", .9), (1, "3", .4), (1.5, "5", .4), (2, "6", .9), (3, "5", .4), (3.5, "a", .4)]), p.comp([(0, .4, .75), (1, .2, .8), (1.75, .2, .5), (2.5, .3, .7), (3, .2, .8)], "ukulele", -3, .4, (2, 6), easy=.62),
+             p.drums([e for e in p.beat("9.....5.9.......", "....7.......7...", "6...5...6...5...", crash=False, fills=False) if e["b"] >= 32] + [dict(b=b * 4 + q, on=w, v=v) for b in range(8) for q, w, v in ((0, "kick", .5), (2, "kick", .4), (3, "rim", .35), *((k, "hat", (.34 if k % 1 == 0 else .24) * (1.5 if b < 2 else 1)) for k in (0, .5, 1, 1.5, 2, 2.5, 3, 3.5)))] + [dict(b=0, on="splash", v=.5)] + [dict(b=126 + q, on=w, v=v) for q, w, v in ((0, "tom", .45), (.5, "tom", .5), (1, "floor", .55), (1.25, "floor", .5), (1.5, "snare", .5), (1.75, "snare", .6))], -3), p.perc("5.3.4.3.5.3.4.3.", "shaker", -11, .6, always=True), p.stabs([(0, 3.9, .5)], "slow", -7, -.25, (55, 59, 62)),
              p.part(soft(down(at(l, 0))), "vibes", 2, -.1, .5, hot=1.6), p.part(soft(down(at(l, 0))), "marimba", -4, .15, .45, hot=1.5, eq=((2800, -8, .6),)), p.part(soft(at(l, 0)), "kalimba", -8, .1, .5, hot=1.5),
              p.part([{**e, "mark": e["mark"] + ("/" if e["len"] > .9 else "")} for e in first(at(l, 1))], "jazz", 3, -.1, .45, "guitar"), p.part(then(at(l, 1)), "marimba", 2, .2, .4), p.part(p.below(down(at(l, 1))), "slow", -6, .25, .5), p.part([e for e in at(l, 1) if e["b"] % 4 == 0], "celesta", -4, .35, .6),
-             p.part(down(at(l, 2)), "jazz", 3, -.05, .5, "guitar", eq=((3400, -8, .6),)), p.part(soft(p.below(down(at(l, 2)))), "vibes", -6, .3, .5),
-             p.part([e for b, t in ((3, ". . . . . b4 d5 g5"), (5, ". . . . . . g4 b4")) for e in steps(t, 64 + 4 * b, .6)], "marimba", -4, .3, .45),
+             p.part([{**e, "mark": "d" if e["len"] > .9 else ""} for e in down(at(l, 2)) if calls(e)], "jazz", 1, -.05, .5, "guitar", eq=((3400, -9, .6), (1500, -3, .8))), p.part([e for e in down(at(l, 2)) if not calls(e)], "marimba", 2, .2, .45), p.part(soft(p.below(down(at(l, 2)))), "vibes", -6, .3, .5),
+             p.part([e for b, t in ((1, ". . d4 f#4 a4 . f#4 ."), (3, ". . . . . b3 e4 g4"), (5, ". . d4 . g4 . b4 .")) for e in steps(t, 64 + 4 * b, .6)], "marimba", -2, .3, .45),
              p.part(at(l, 3), "whistle", 1, -.1, .5, "voice"), p.part(down(at(l, 3)), "marimba", 2, .15, .4), p.part(p.below(down(at(l, 3))), "slow", -4, .3, .5),
              p.stabs([(0, 1.4, .6), (2.5, 1.2, .6)], "organ", -6, -.3, (59, 62, 67), letters="B"), p.reply([(2, "8", .4), (2.5, "5", .4), (3, "1", .8)], "tuba", -3, .2, letters="B")]
     return {"title_own": bus(p.s, parts, -19.0)}

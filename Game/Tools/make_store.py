@@ -8,7 +8,7 @@ It stops for the same reasons as make_zip.py. docs/release.md says how the uploa
 import argparse, re, shutil, sys
 from pathlib import Path
 
-import make_zip
+import check_songs, make_zip
 from make_zip import GAME, Wrong
 
 NEVER = ("steam_appid.txt",)  # makes Steam believe that the game was started by hand
@@ -41,6 +41,9 @@ def scripts(app, words):
 def make(build, engine, out, ini, extra_words=(), anyway=False):
     files, stays, stamp = make_zip.collect(build, engine, extra_words, anyway, kind="store")
     for name in [n for n in files if n.rsplit("/", 1)[-1].lower() in NEVER]: del files[name]
+    found, seen = check_songs.in_build(files)
+    if found: raise Wrong("Songs from Flow Music, their switch or their credit are in this build, and it may not be sold with them. Not even --anyway helps. docs/music-rights.md says how they leave.\n" + check_songs.tell(found))
+    if not seen and not anyway: raise Wrong("No song at all could be seen in the packed files, so nobody knows whether one is from Flow Music. With --anyway it is made all the same.")
     if out.exists() and any(out.iterdir()) and not (out / MARK).is_file(): raise Wrong(f"{out} holds something this script didn't make, so it stays as it is.")
     if out.exists(): shutil.rmtree(out)
     for name, f in files.items():
