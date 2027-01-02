@@ -1,4 +1,5 @@
 #include "MenuTest.h"
+#include "MenuWay.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #include "StaticMeshCompiler.h"
@@ -152,6 +153,7 @@ void AMenuTest::FillTide()
 	if (FParse::Param(FCommandLine::Get(), TEXT("TideBlind"))) SMenuScreens::bBlind = true;
 	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
 	if (Name == TEXT("tideweek")) { FillTideWeek(); return; }
+	if (Name == TEXT("tidemenus")) { FillTideMenus(); return; }
 	if (Name == TEXT("tidepad"))
 	{
 		// Straight in the level, with nothing but a gamepad: a tower, a wave, the tower chosen and upgraded, and out again.
@@ -227,6 +229,58 @@ void AMenuTest::FillTide()
 	InTheLevel();
 }
 
+/** Straight in the level, every page around the fight once, with the live islands behind them. Somebody who has played a while. */
+void AMenuTest::FillTideMenus()
+{
+	using EView = FTideBoard::EView;
+	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
+	const auto At = [this](EView View) { return TFunction<bool()>([this, View] { return Menu->Current() == EMenu::Defense && Menu->Defense && Menu->Defense->bSetup && Menu->Defense->View == View; }); };
+	const auto Leave = [this] { Press(EKeys::Escape); };
+	Stops = {
+		{ TEXT("new"), 6.f, [] {}, At(EView::Islands) },
+		{ TEXT("islands"), 3.f, [this]
+			{
+				if (!Menu->Defense) return;
+				FTideBoard& B = *Menu->Defense; B.bPretend = true;
+				for (int I = 0; I < 7; ++I) { B.Best[I][0] = 3; B.Best[I][1] = I % 3 + 1; B.Farthest[I][1] = 20; }
+				B.Best[0][2] = 2; B.Gifted = 30; B.JobsDone[1] = 5; B.Medals[0] = 22; B.Toll[0] = 400; B.Toll[1] = 90; B.Toll[3] = 20; B.Crew = Tide::Kinds; B.Level = 1;
+				Menu->PageAt = Menu->Now;
+			}, [this] { return Menu->Spots.MiddleOf("FreePlay").X > 0; } },
+		{ TEXT("fourth"), 6.f, Go("Island3"), At(EView::Islands) },
+		{ TEXT("rules"), 1.5f, Go("Rules"), [this] { return Menu->Defense && Menu->Defense->bRules; } },
+		{ TEXT("workshop"), 1.5f, [Leave, Go] { Leave(); Go("Workshop")(); }, At(EView::Workshop) },
+		{ TEXT("souvenirs"), 1.5f, [Leave, Go] { Leave(); Go("Souvenirs")(); }, At(EView::Souvenirs) },
+		{ TEXT("book"), 1.5f, [Leave, Go] { Leave(); Go("Book")(); }, At(EView::Book) },
+		{ TEXT("today"), 3.f, [Leave, Go] { Leave(); Go("Today")(); }, At(EView::Today) },
+		{ TEXT("islands_again"), 3.f, Leave, At(EView::Islands) },
+		// Steep from above, for an island whose postcard has no photo yet: -TidePhoto=12. The free part between the signs is the photo.
+		{ TEXT("photo"), 5.f, [this] { int32 Which = 12; FParse::Value(FCommandLine::Get(), TEXT("TidePhoto="), Which); ATideWorld::Pitch = 66.f; if (Menu->Defense) { Menu->Defense->Island = Which; Menu->Defense->Level = 1; } }, At(EView::Islands) },
+	};
+	WaitForPictures();
+}
+
+/** Every stop waits until its pictures are there, however slow the machine is, and gives up after a minute and a half. */
+void AMenuTest::WaitForPictures(int32 Count)
+{
+	const TSharedRef<int32> Calm = MakeShared<int32>(0);
+	const TSharedRef<double> From = MakeShared<double>(0.);
+	for (FStop& S : Stops)
+	{
+		if (--Count < 0) return;
+		S.Do = [Do = MoveTemp(S.Do), Calm, From] { *Calm = 0; *From = FPlatformTime::Seconds(); if (Do) Do(); };
+		S.When = [Calm, From, Least = S.Seconds]
+		{
+			bool bBusy = IsAsyncLoading();
+#if WITH_EDITOR
+			bBusy |= GShaderCompilingManager->IsCompiling() || FTextureCompilingManager::Get().GetNumRemainingTextures() || FStaticMeshCompilingManager::Get().GetNumRemainingMeshes();
+#endif
+			*Calm = bBusy ? 0 : *Calm + 1;
+			return *Calm > 3 && FPlatformTime::Seconds() - *From > Least;
+		};
+		S.Seconds = FMath::Max(S.Seconds, 90.f);
+	}
+}
+
 /** From the title through the modes into the level of tower defense, a tower there with the mouse, and back home. Every level starts the test anew, so it remembers which leg it is on. */
 void AMenuTest::FillTideTrip()
 {
@@ -237,8 +291,10 @@ void AMenuTest::FillTideTrip()
 	if (Leg++ == 0) Stops = {
 		{ TEXT("title"), 1.8f, [] {}, [this] { return Menu->Current() == EMenu::Title; } },
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
-		{ TEXT("never_left"), 600.f, Go("TowerDefense"), [] { return false; } }
+		{ TEXT("on_the_way"), .8f, Go("TowerDefense"), [] { return FMenuWay::Leaving(); } },
+		{ TEXT("never_left"), 600.f, [] {}, [] { return false; } }
 	};
+	if (Leg == 1) WaitForPictures(2);
 	else if (Leg == 2) Stops = {
 		{ TEXT("there"), 6.f, [] {}, [this, In] { return In() && Menu->Defense->bSetup; } },
 		{ TEXT("start"), 3.f, Go("StartTide"), [this, In] { return In() && !Menu->Defense->bSetup; } },

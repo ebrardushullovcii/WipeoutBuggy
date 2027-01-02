@@ -780,6 +780,8 @@ void SMenuScreens::Title(FPainter& P)
 		const float Wide = WaitingWide;
 		const float Small = 210.f, Rest = Wide - Small - 20.f;
 		const bool bWays = FMenuWay::Offered();
+		// Their postcards come in the background while the title is up, so they're there when somebody opens "Where to?".
+		if (bWays) for (const FMenuDoor* D : FMenuWay::Doors()) Sign::Picture(D->Picture);
 		const auto Ways = [&](float X, float At, float Size) { return Plank(Q, "Modes", X, At, Size, TEXT("More ways to play"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Modes); }, false, EPlate::Teal); };
 		if (bWaits)
 		{

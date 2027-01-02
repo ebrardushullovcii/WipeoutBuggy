@@ -172,7 +172,8 @@ void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 	MenuKit::ShadeDown(P, { 0, M.H - 280 }, { M.W, 280 }, 0.f, .6f);
 
 	// The rope the cards hang on. It sags a little more where the chosen one is.
-	const float RopeY = 176.f, Gap = 36.f, Wide = FMath::Min(440.f, (M.W - 130.f - Gap * (N - 1)) / FMath::Max(N, 1)), Left = (M.W - Wide * N - Gap * (N - 1)) * .5f, High = 622.f;
+	// A phone has less height, so there the rope hangs higher and the cards are shorter.
+	const float RopeY = M.H < 1000.f ? 132.f : 176.f, Gap = 36.f, Wide = FMath::Min(440.f, (M.W - 130.f - Gap * (N - 1)) / FMath::Max(N, 1)), Left = (M.W - Wide * N - Gap * (N - 1)) * .5f, High = FMath::Min(622.f, (M.H - RopeY - 196.f) / 1.045f);
 	const auto Sag = [&M](float X) { const float T = X / M.W; return 26.f * 4.f * T * (1.f - T); };
 	TArray<FVector2f> Rope;
 	for (int32 i = 0; i <= 32; ++i) { const float X = M.W * i / 32.f; Rope.Add({ X, RopeY - 14.f + Sag(X) }); }
@@ -217,9 +218,9 @@ void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 			{
 				M.Sound(TEXT("ui_click"), 3);
 				Taken = D.Name;
-				if (D.Hints.Num()) { FState& Is = State(); Is.Leaves = D.Name; Is.LeftAt = M.Now; Is.From = At; Is.Was = Size; Is.bGone = false; ++Is.Hint; return; }
+				if (D.Hints.Num()) { M.Sound(TEXT("title_honk"), 3, FMath::Clamp(D.Honk, 1, 3)); FState& Is = State(); Is.Leaves = D.Name; Is.LeftAt = M.Now; Is.From = At; Is.Was = Size; Is.bGone = false; ++Is.Hint; return; }
 				if (!D.Go || !D.Go(M)) M.Shake(D.Name);
-			}, false, .5f);
+			}, M.H < 1000.f, .5f);
 		}
 
 	// What Enter does, on a plank that drops out below the chosen card.
