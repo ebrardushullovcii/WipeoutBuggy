@@ -12,6 +12,7 @@
 #include "ModeMusic.h"
 #include "InputKeyEventArgs.h"
 #include "RoadTrip.h"
+#include "TripTabs.h"
 #include "TripGround.h"
 #include "TripTips.h"
 #include "TripBook.h"
@@ -33,7 +34,7 @@ int TestTripKeys(const std::string& Repo)
 	int Failed = 0;
 	const auto Say = [&](bool bGood, const char* What) { Failed += !bGood; std::printf("%s  %s\n", bGood ? "ok  " : "FAIL", What); std::fflush(stdout); };
 	FHarnessFiles::Saved = "/tmp/tripkeys/" + std::to_string(getpid()) + "/";
-	FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
+	FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank")); TripTabs::bAll = true;
 	UWorld* W = FStage::Open(TEXT("-TripSeed=1"), 1); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 	APlayerController* C = W->GetFirstPlayerController(); ABuggyPawn* Car = T->Car();
 	Say(Cast<ATripController>(C) != nullptr, "a trip has its own controller"); if (!Car) return 1;

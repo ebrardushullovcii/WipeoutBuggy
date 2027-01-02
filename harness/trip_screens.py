@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pictures of Road Trip's own screens, without Unreal: python3 harness/trip_screens.py [out folder] [garage, for only the pages of the garage]
+"""Pictures of Road Trip's own screens, without Unreal: python3 harness/trip_screens.py [out folder] [garage, for only the pages of the garage, or newcomer, for the first eight trips of somebody new]
 The game paints, and a page draws the same again: words, plates, pictures and places are the real ones. Needs fontTools, Pillow and Node with Playwright."""
 import pathlib, subprocess, sys
 from fontTools.ttLib import TTFont

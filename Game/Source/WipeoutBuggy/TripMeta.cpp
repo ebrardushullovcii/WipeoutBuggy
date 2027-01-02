@@ -1,4 +1,5 @@
 #include "TripMeta.h"
+#include "TripTabs.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Finds.h"
@@ -50,7 +51,7 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	FTripBook& Book = FTripBook::Get();
 	Shop = Book.Extras(Trip.Setup.Car);
 	Rolls = TripSettings::Rolls + FMath::RoundToInt(Shop.FindRef("Rolls")); Throws = TripSettings::Throws + FMath::RoundToInt(Shop.FindRef("Throws"));
-	Book.Begin(); Badge = Book.Badge();
+	Book.Begin(); TripTabs::Begin(); Badge = Book.Badge();
 	for (const FName W : Book.Earned("Skill")) Skills.FindOrAdd(W) = 1;
 	for (const FName W : Book.Earned("Skill3")) Skills.FindOrAdd(W) = 2;
 	Targets.Append(Book.Earned("Target")); Locals.Append(Book.Earned("Local"));
@@ -117,6 +118,7 @@ void FTripMeta::End(ARoadTrip& Trip)
 	// What only the end of a trip decides, such as the first win, counts right away and is on the page of the end.
 	for (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal);) {}
 	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), bWon);
+	TripTabs::Grow(Trip);
 }
 
 // ---------------------------------------------------------------- numbers

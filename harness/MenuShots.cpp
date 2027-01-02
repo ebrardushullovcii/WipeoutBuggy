@@ -1,5 +1,6 @@
 // The title and every page of Tower Defense around the fight as web pages, to look at them without Unreal: play menushots <repo> <out folder> [only these],
 // or harness/menu_shots.py for pictures. Road Trip's pages are in TripScreenShots.cpp.
+#include "TripTabs.h"
 #include "Stage.h"
 #include "EngineUtils.h"
 #include "FirstHour.h"
@@ -37,7 +38,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	// Photos: the list beside this run says which file each one is and how big, since a jpg doesn't say it so easily.
 	{ std::ifstream In(Out + "/photos.txt"); std::string Name, File; int W, H; while (In >> Name >> File >> W >> H) FSlateTape::Pictures[Name] = { File, W, H }; }
 	{ std::ifstream In(Out + "/widths.txt"); for (int i = 0; i < 4; ++i) { for (float& W : FSlateTape::Wide[i]) In >> W; In >> FSlateTape::Up[i] >> FSlateTape::Down[i]; } }
-	FHarnessFiles::Saved = "/tmp/menus/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo);
+	FHarnessFiles::Saved = "/tmp/menus/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo); TripTabs::bAll = true;
 	for (const char* F : { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }) FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + F + ".ttf", "");
 	if (!FStage::LoadMap(Repo + "/harness/maps", TEXT("Coast"))) return 1;
 	UWorld* W = FStage::Open(Only == "phone" ? TEXT("-faketouches -RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1") : TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1"), 1);
