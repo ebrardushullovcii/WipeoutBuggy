@@ -113,7 +113,7 @@ function draw(at, n) {
 let held = null, touch = false;
 const onBoard = n => n === 'Island' || n === '';
 canvas.addEventListener('pointerdown', e => {
-	wake(); audio?.resume?.(); touch = e.pointerType !== 'mouse'; T.touch(touch ? 1 : 0); if (e.button === 2) { T.key('Escape'); return; }
+	wake(); audio?.resume?.(); touch = e.pointerType !== 'mouse'; T.touch(touch ? 1 : 0); if (e.button === 2) { const [x, y] = spot(e.clientX, e.clientY); T.move(x, y); T.key('RightMouseButton'); return; }
 	canvas.setPointerCapture(e.pointerId); const [x, y] = spot(e.clientX, e.clientY), name = T.under(x, y); held = { name, x, y, far: false }; T.move(x, y);
 	if (/^(TideKit|Hero\d)/.test(name)) { T.click(x, y); held.tray = true; }
 });
