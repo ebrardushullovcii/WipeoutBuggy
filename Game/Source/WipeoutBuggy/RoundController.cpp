@@ -19,6 +19,7 @@
 #include "InputKeyEventArgs.h"
 #include "Kismet/GameplayStatics.h"
 #include "MenuScreens.h"
+#include "PadRumble.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -71,6 +72,10 @@ void ARoundController::BeginPlay()
 		SAssignNew(TouchHolder, SWeakWidget).PossiblyNullContent(Touch);
 		if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(TouchHolder.ToSharedRef(), 12);
 	}
+	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
+	{
+		if (L.Impact > 3.f) PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Landing, FMath::Clamp(L.Impact / 16.f, .15f, 1.f));
+	});
 	if (!bMenus) return;
 	FGameSettings::Get().Start(GetWorld());
 	SAssignNew(Menus, SMenuScreens, this);
@@ -78,10 +83,6 @@ void ARoundController::BeginPlay()
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 11);
 	if (ADriveMap::CameToPlay()) Menus->Arrive(); else Menus->Open(SMenuScreens::FirstPage);
 	SMenuScreens::FirstPage = EMenu::Title;
-	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
-	{
-		if (bPadNow && L.Impact > 3.f) PlayDynamicForceFeedback(FMath::Clamp(L.Impact / 16.f, .1f, 1.f) * FGameSettings::Live.Vibration, .16f, true, true, true, true);
-	});
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a round to a doorbell: the game waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
@@ -118,6 +119,7 @@ bool ARoundController::WindowAway() const
 
 void ARoundController::ReleaseControls()
 {
+	PadRumble::Stop(this);
 	Held.Interrupt();
 	Fingers::Reset();
 	Looked = FVector2f::ZeroVector;
@@ -157,6 +159,7 @@ void ARoundController::SaveLast()
 
 void ARoundController::EndPlay(const EEndPlayReason::Type Reason)
 {
+	PadRumble::Stop(this);
 	FPhoneApp::SetPlaying(false);
 	FWorldDelegates::OnWorldBeginTearDown.Remove(Closing);
 	SaveLast(); // only when this controller goes alone, otherwise it is done
@@ -434,6 +437,7 @@ void ARoundController::PlayerTick(float Dt)
 	{
 		bWasStopped = bStop;
 		// Keys that were down when the game paused must not stay stuck afterwards.
+		if (bStop) PadRumble::Stop(this);
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 		FlushPressedKeys();
 	}
@@ -452,11 +456,25 @@ void ARoundController::PlayerTick(float Dt)
 	}
 	const bool bMenu = Menus && Menus->IsOpen();
 	FPhoneApp::SetPlaying(!bMenu && !Round->IsOver() && !Round->IsPaused());
+	PadRumble::Tick(Real);
+	const bool bOver = Round->IsOver(), bWrecked = Round->LostByCar();
+	if (bWrecked && !bWasWrecked && !bStop && !bMenu) PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Crash);
+	else if (bOver && !bWasOver) PadRumble::Stop(this);
+	bWasWrecked = bWrecked;
+	bWasOver = bOver;
+	if (!bStop && !bMenu && !bOver)
+	{
+		if (Round->News.CarHit > SeenHit) PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Hit);
+		BoostRumbleRest = FMath::Max(BoostRumbleRest - Real, 0.f);
+		const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
+		const bool bBoost = Car && Car->GetState().bBoosting;
+		if (bBoost && !bBoostWas && BoostRumbleRest <= 0.f) { PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Boost); BoostRumbleRest = 0.4f; }
+		bBoostWas = bBoost;
+	}
+	else bBoostWas = false;
+	SeenHit = Round->News.CarHit;
 	if (Menus)
 	{
-		// Being hit shakes the gamepad, and the player's own game speed counts for the whole round.
-		if (Round->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
-		SeenHit = Round->News.CarHit;
 		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
 	}
 	const bool bModal = bMenu || Panel->IsModal();

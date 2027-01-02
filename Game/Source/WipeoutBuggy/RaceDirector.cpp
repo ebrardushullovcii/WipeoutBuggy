@@ -34,6 +34,8 @@
 #include "Misc/Paths.h"
 #include "PhoneHeat.h"
 #include "PlayLog.h"
+#include "PadRumble.h"
+#include "RaceController.h"
 #include "Profile.h"
 #include "PuffField.h"
 #include "RaceBelts.h"
@@ -759,6 +761,9 @@ void ARaceDirector::StartFall(FRacer& X, const TCHAR* Why, ERaceRecovery Cause)
 	else if (X.Rival && X.HitAge < 3.f) Bang(X, TEXT("off"));
 	if (X.Pos.Z < SeaZ + 250.f) Splash(FVector(X.Pos.X, X.Pos.Y, SeaZ + 10.f), 1.3f, Foam, 34);
 	else Bits(X.Pos, 1.f, Dust, 14, 300.f);
+	if (X.bPlayer && Cause != ERaceRecovery::Asked && X.Car)
+		if (ARaceController* PC = Cast<ARaceController>(X.Car->GetController()))
+			PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Crash, 0.75f);
 	if (X.HitBy == PlayerId && PlayerId >= 0 && !X.bPlayer && X.HitAge < 3.f) { Award("Shove", NameOf(X.Id) + TEXT(" is gone")); X.HitBy = -1; }
 }
 
@@ -1031,7 +1036,19 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 	++Victims;
 	const bool bOut = V.Health <= 0.f;
 	if (bOut) WipeOut(V, Push);
-	else V.Knock(Push, SpinSeconds, Side);
+	else
+	{
+		V.Knock(Push, SpinSeconds, Side);
+		if (V.bPlayer && V.Car)
+			if (ARaceController* PC = Cast<ARaceController>(V.Car->GetController()))
+			{
+				const bool bItem = Points == "Balloon" || Points == "Banana" || Points == "Wave" || Points == "Bridge";
+				PadRumble::Pulse(PC, PC->UsingGamepad(), bItem ? PadRumble::EKind::ItemHit : PadRumble::EKind::Hit);
+			}
+	}
+	if (By == PlayerId && PlayerId >= 0 && !V.bPlayer && Racers[PlayerId].Car)
+		if (ARaceController* PC = Cast<ARaceController>(Racers[PlayerId].Car->GetController()))
+			PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Hit, bOut ? 0.9f : 0.75f);
 	if (By == PlayerId && PlayerId >= 0 && !V.bPlayer && Points != NAME_None)
 	{
 		Award(Points, bOut ? NameOf(V.Id) + TEXT(" wiped out") : NameOf(V.Id));
@@ -1051,6 +1068,7 @@ void ARaceDirector::WipeOut(FRacer& X, const FVector& Push)
 	else
 	{
 		X.Knock(Push * 0.5f + FVector(0, 0, 560), 1.6f, 1.f);
+		if (X.Car) if (ARaceController* PC = Cast<ARaceController>(X.Car->GetController())) PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Crash);
 		Call = TEXT("WIPEOUT!"); CallSub = TEXT("Shake it off"); CallAge = 0.f;
 	}
 	Splash(X.Pos, 1.2f, HasSea() ? Foam : Dust, 30);

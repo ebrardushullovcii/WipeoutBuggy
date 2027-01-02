@@ -71,10 +71,13 @@
 #include "RaceWatch.h"
 #include "CarModels.h"
 #include "RaceController.h"
+#include "RoundController.h"
+#include "RoundScreens.h"
 #include "RaceDirector.h"
 #include "LensClear.h"
 #include "RaceSettings.h"
 #include "LegacyPad.h"
+#include "PadRumble.h"
 #include "RacePlane.h"
 #include "RaceTrack.h"
 #include "InputKeyEventArgs.h"
@@ -3864,6 +3867,160 @@ namespace
 		FRaceFeel::GiveBack();
 	}
 
+	/** Shared gamepad rumble across rounds & races, F1 tuning, DualSense USB HID report format, and guaranteed motor stop. */
+	static void TestPadRumble()
+	{
+		// 1. DualSense USB vs Bluetooth detection and HID output report 0x02 format.
+		Expect(LegacyPad::IsDualSense(0x054c, 0x0ce6) && LegacyPad::IsDualSense(0x054c, 0x0df2), "recognizes DualSense and DualSense Edge");
+		Expect(!LegacyPad::IsDualSense(0x054c, 0x09cc) && !LegacyPad::IsDualSense(0x057e, 0x2009), "does not send DualSense reports to DS4 or Switch Pro");
+		Expect(!LegacyPad::IsBluetoothHidPath(TEXT("\\\\?\\hid#vid_054c&pid_0ce6&mi_03#8&1234&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}")), "USB DualSense path is allowed for HID rumble");
+		Expect(LegacyPad::IsBluetoothHidPath(TEXT("\\\\?\\hid#{00001124-0000-1000-8000-00805f9b34fb}_vid&0002054c_pid&0ce6#9&abc")), "Bluetooth HID service GUID path is rejected for HID rumble");
+		Expect(LegacyPad::IsBluetoothHidPath(TEXT("\\\\?\\hid#bth_vid&0002054c_pid&0ce6")), "Bluetooth bth path is rejected for HID rumble");
+		uint8 Report[64];
+		FMemory::Memset(Report, 0xAA, sizeof(Report));
+		Expect(LegacyPad::BuildDualSenseUsbRumble(Report, 48, 0.5f, 1.0f) == 48, "48-byte USB report builds cleanly");
+		Expect(Report[0] == 0x02 && Report[1] == 0x03 && Report[2] == 0x00 && Report[3] == 255 && Report[4] == 128, "USB report bytes match hid-playstation layout");
+		bool bZeroTail = true;
+		for (int32 i = 5; i < 48; ++i) bZeroTail &= Report[i] == 0;
+		Expect(bZeroTail, "remaining USB report bytes stay zero (LEDs/triggers untouched)");
+		Expect(LegacyPad::BuildDualSenseUsbRumble(Report, 64, 0.f, 0.f) == 64 && Report[3] == 0 && Report[4] == 0, "64-byte zero-motor stop report zeroes both actuators");
+		Expect(LegacyPad::BuildDualSenseUsbRumble(Report, 78, 1.f, 1.f) == 0 && LegacyPad::BuildDualSenseUsbRumble(Report, 32, 1.f, 1.f) == 0, "rejects Bluetooth (78) and invalid buffer lengths");
+		LegacyPad::bBluetoothDualSense = true; LegacyPad::bUsbDualSenseRumble = false;
+		Expect(LegacyPad::NeedsCableForRumble(), "Bluetooth DualSense reports cable-needed note");
+		LegacyPad::bUsbDualSenseRumble = true;
+		Expect(!LegacyPad::NeedsCableForRumble(), "USB DualSense does not show cable-needed note");
+		LegacyPad::bBluetoothDualSense = LegacyPad::bUsbDualSenseRumble = false;
+
+		// 2. Round events, F1 strength lines, Vibration setting, non-constant boost, and stop on pause/over.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 822);
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		Expect(PC != nullptr, "Round controller exists");
+		if (!PC) return;
+		if (!PC->Panel) PC->Panel = MakeShared<SRoundScreens>();
+		if (!PC->Panel->Owner.IsValid()) PC->Panel->Construct(SRoundScreens::FArguments(), PC);
+		PC->Panel->Round = Round;
+		FApp::Delta_ = 1.f / 60.f;
+		const float OldVib = FGameSettings::Live.Vibration;
+		FGameSettings::Live.Vibration = 0.7f;
+		PadRumble::ResetState();
+		PC->bPadNow = false;
+		PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Hit);
+		Expect(PadRumble::State().Pulses == 0, "keyboard/mouse never rumbles");
+		PC->bPadNow = true;
+		FGameSettings::Live.Vibration = 0.f;
+		PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Hit);
+		Expect(PadRumble::State().Pulses == 0, "Vibration=0% silences rumble");
+		FGameSettings::Live.Vibration = 0.8f;
+
+		// F1 strength line scales live.
+		const float OldHitStrength = PadRumble::Strength(PadRumble::EKind::Hit);
+		PadRumble::SetStrength(PadRumble::EKind::Hit, 0.f);
+		PadRumble::Pulse(PC, true, PadRumble::EKind::Hit);
+		Expect(PadRumble::State().Pulses == 0, "F1 Hit strength 0% silences hit rumble");
+		PadRumble::SetStrength(PadRumble::EKind::Hit, OldHitStrength);
+
+		// Round landing, hit, wreck, and non-constant boost kick.
+		FBuggyLanding Hard; Hard.Impact = 12.f;
+		Car->OnLanded.Broadcast(Hard, 0.f);
+		Expect(PadRumble::State().Pulses == 1 && PadRumble::State().LastKind == PadRumble::EKind::Landing && PadRumble::State().bActive, "hard landing rumbles in round");
+		PadRumble::Tick(0.25f);
+		Expect(!PadRumble::State().bActive, "rumble expires automatically after its short pulse");
+
+		PC->SeenHit = Round->News.CarHit;
+		Round->News.CarHit += 1.0;
+		PC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::Hit && PadRumble::State().bActive, "car hit rumbles in round");
+
+		// Pausing / building immediately stops motors.
+		const int32 StopsBefore = PadRumble::State().Stops;
+		Round->SetBuilding(true);
+		PC->PlayerTick(1.f / 60.f);
+		Expect(!PadRumble::State().bActive && PadRumble::State().Stops > StopsBefore, "entering build/pause stops rumble motors immediately");
+		Round->SetBuilding(false);
+		PC->PlayerTick(1.f / 60.f);
+
+		// Boost fires once on leading edge and stays soft, never constant while held.
+		const int32 BeforeBoost = PadRumble::State().Pulses;
+		Car->State.bBoosting = true;
+		PC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().Pulses == BeforeBoost + 1 && PadRumble::State().LastKind == PadRumble::EKind::Boost && PadRumble::State().LastLevel < 0.25f, "boost kick pulses softly once on start");
+		for (int32 i = 0; i < 30; ++i) PC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().Pulses == BeforeBoost + 1 && !PadRumble::State().bActive, "holding boost never rumbles constantly");
+		Car->State.bBoosting = false;
+
+		// Hard wall crash triggers Crash rumble; ReleaseControls stops it.
+		Car->State.Velocity = FVector(1000.f, 0.f, 0.f);
+		Car->WallRumbleAt = -10.f;
+		FHitResult WallHit; WallHit.ImpactNormal = FVector(-1.f, 0.f, 0.f); WallHit.ImpactPoint = Car->GetActorLocation() + FVector(100.f, 0.f, 0.f);
+		Car->HitBody(nullptr, nullptr, nullptr, FVector::ZeroVector, WallHit);
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::Crash && PadRumble::State().bActive, "hard wall crash triggers Crash rumble");
+		PC->ReleaseControls();
+		Expect(!PadRumble::State().bActive, "ReleaseControls stops rumble motors");
+
+		// 3. Race settings show Vibration, and race events (landing, hit, item hit, wipeout, boost, stop on pause/again/leave) all work.
+		FRaceSettings RaceMenu;
+		RaceMenu.Page = 1;
+		bool bHasVibRow = false;
+		for (const FSettingRow* R : RaceMenu.Shown()) if (R && R->Key == "vib") bHasVibRow = true;
+		Expect(bHasVibRow, "Race settings Driving page shows Vibration");
+
+		PC->bPadNow = false;
+		ARaceController* RC = W->SpawnActor<ARaceController>();
+		if (!RC->Panel) RC->Panel = MakeShared<SRaceScreens>();
+		if (!RC->Panel->Owner.IsValid()) RC->Panel->Construct(SRaceScreens::FArguments(), RC);
+		RC->Possess(Car);
+		RC->bPadNow = true;
+		RC->BindCarRumble();
+		PadRumble::ResetState();
+		Car->OnLanded.Broadcast(Hard, 0.f);
+		Expect(PadRumble::State().Pulses == 1 && PadRumble::State().LastKind == PadRumble::EKind::Landing && PadRumble::State().bActive, "hard landing rumbles in race");
+		RC->Stop(true);
+		Expect(!PadRumble::State().bActive, "pausing a race stops rumble motors");
+		RC->Stop(false);
+
+		// Race hit, item hit, and wipeout through ARaceDirector.
+		ARaceDirector* Dir = W->SpawnActor<ARaceDirector>();
+		ARaceTrack* Track = W->SpawnActor<ARaceTrack>();
+		Track->Length = 1000.f;
+		Track->Grid.Add(FTransform(Car->GetActorLocation()));
+		Dir->Track = Track;
+		Dir->Phase = ERacePhase::Race;
+		FRacer& P = Dir->Racers.AddDefaulted_GetRef();
+		P.Id = 0; P.bPlayer = true; P.Car = Car; P.MostHealth = 100.f; P.Health = 100.f;
+		P.Spot.Dir = FVector::ForwardVector; P.Spot.Right = FVector::RightVector;
+		Dir->PlayerId = 0;
+		Dir->bFirstHitTaken = true;
+		int32 Victims = 0;
+		PadRumble::ResetState();
+		Expect(Dir->Hit(P, -1, 15.f, FVector(200.f, 0.f, 0.f), 0.f, "Ram", Victims), "race ram hit applies to player");
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::Hit && PadRumble::State().bActive, "race ram hit pulses Hit rumble");
+		P.Mercy = 0.f;
+		Expect(Dir->Hit(P, -1, 15.f, FVector(200.f, 0.f, 0.f), 0.f, "Balloon", Victims), "race item hit applies to player");
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::ItemHit && PadRumble::State().bActive, "race item hit pulses ItemHit rumble");
+		P.Mercy = 0.f;
+		Expect(Dir->Hit(P, -1, 200.f, FVector(200.f, 0.f, 0.f), 0.f, "Ram", Victims), "lethal hit triggers wipeout");
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::Crash && PadRumble::State().bActive, "race wipeout pulses Crash rumble");
+		RC->Again();
+		Expect(!PadRumble::State().bActive, "restarting a race stops rumble motors");
+
+		// Race boost leading edge pulses softly once.
+		PadRumble::ResetState();
+		Car->State.bBoosting = true;
+		RC->bStopped = false; RC->Resume = 0.f; RC->bBoostWas = false; RC->BoostRumbleRest = 0.f;
+		RC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().Pulses == 1 && PadRumble::State().LastKind == PadRumble::EKind::Boost && PadRumble::State().LastLevel < 0.25f, "race boost pulses softly on start");
+		RC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().Pulses == 1, "holding race boost does not re-trigger rumble");
+		RC->PauseForPad();
+		Expect(!PadRumble::State().bActive, "disconnecting gamepad in race stops rumble motors");
+
+		Car->State.bBoosting = false;
+		FGameSettings::Live.Vibration = OldVib;
+		PadRumble::ResetState();
+	}
+
 	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */
 	static void TestBossInTheWay()
 	{
@@ -4962,6 +5119,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "recovery_does_not_buy_distance_or_speed", TestRecoveryDoesNotBuyDistanceOrSpeed },
 		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },
 		{ "RaceControls", TestRaceControls },
+		{ "PadRumble", TestPadRumble },
 		{ "RivalsAndMistakes", TestRivalsAndMistakes },
 		{ "BumperCarAndRivals", TestBumperCarAndRivals },
 		{ "LookBehind", TestLookBehind },

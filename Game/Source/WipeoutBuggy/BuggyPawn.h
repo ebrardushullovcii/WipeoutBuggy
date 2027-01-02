@@ -261,7 +261,7 @@ private:
 	void LoadDriver();
 	/** In NewCars.cpp. True when it bounced off instead of sliding along. */
 	bool Bounce(const FVector& Away, const AActor* Off);
-	float BounceRest = 0.f;
+	float BounceRest = 0.f, WallRumbleAt = -10.f;
 	/** The parts that only one of the five newest cars has. Empty for all others. */
 	TSharedPtr<struct FNewCarLooks> NewLooks;
 	bool bFlopSound = false;

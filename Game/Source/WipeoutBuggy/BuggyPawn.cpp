@@ -9,6 +9,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
+#include "PadRumble.h"
 #include "RaceController.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -801,6 +802,17 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor* Other, UPrimitiveComponen
 {
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
 	Touched = NameOf(Hit);
+	// Hard wall or barrier crash: pulse Crash rumble (skip gentle scrapes and rivals, which RaceDirector handles).
+	const float IntoWall = -(State.Velocity | Away);
+	const bool bRival = Other && Other->GetClass()->GetName().Contains(TEXT("Rival"));
+	const float NowSec = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	if (!bRival && IntoWall > 650.f && FMath::Abs(Away.Z) < 0.65f && NowSec - WallRumbleAt >= 0.35f)
+	{
+		WallRumbleAt = NowSec;
+		const float Scale = FMath::Clamp((IntoWall - 500.f) / 1000.f, 0.35f, 1.f);
+		if (ARaceController* RC = Cast<ARaceController>(GetController())) PadRumble::Pulse(RC, RC->UsingGamepad(), PadRumble::EKind::Crash, Scale);
+		else if (ARoundController* PC = Cast<ARoundController>(GetController())) PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Crash, Scale);
+	}
 	if (Bounce(Away, Other)) return;
 	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween())
 	{
