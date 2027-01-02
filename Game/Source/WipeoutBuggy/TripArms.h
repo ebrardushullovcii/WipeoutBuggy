@@ -24,7 +24,7 @@ struct FTripArms
 };
 
 /** A maker for lines on that page. */
-struct FTripArmLines : FTunePageMaker { FTripArmLines(TFunction<void(FTunePage&, UTunePanel&)> Fill) : FTunePageMaker(FTripArms::Page, 47, MoveTemp(Fill), FTripArms::Shown) {} };
+struct FTripArmLines : FTunePageMaker { FTripArmLines(TFunction<void(FTunePage&, UTunePanel&)> InFill) : FTunePageMaker(FTripArms::Page, 47, MoveTemp(InFill), FTripArms::Shown) {} };
 
 class FTripArmAct : public FMergeAct
 {
