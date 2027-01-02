@@ -70,7 +70,7 @@ public:
 		std::fclose(File);
 		if (FILE* P = std::fopen((OutPath + ".parts.json").c_str(), "w"))
 		{
-			std::fprintf(P, "{\"steps\":%d,\"total\":%llu,\"full_steps\":%d,\"full_total\":%llu,\"between_steps\":%d,\"between_total\":%llu,\"counters\":{\"phys_moves\":%llu,\"phys_col_toggles\":%llu,\"phys_movable_bodies\":%llu,\"inst_batches\":%llu,\"inst_transforms\":%llu,\"inst_prev_transforms\":%llu,\"inst_custom_calls\":%llu,\"inst_custom_floats\":%llu,\"inst_render_dirty\":%llu,\"tower_groups\":%llu,\"allocs\":%llu,\"frees\":%llu,\"alloc_bytes\":%llu},\"parts\":{",
+			std::fprintf(P, "{\"steps\":%d,\"total\":%llu,\"full_steps\":%d,\"full_total\":%llu,\"between_steps\":%d,\"between_total\":%llu,\"counters\":{\"phys_moves\":%llu,\"phys_col_toggles\":%llu,\"phys_movable_bodies\":%llu,\"inst_batches\":%llu,\"inst_transforms\":%llu,\"inst_prev_transforms\":%llu,\"inst_custom_calls\":%llu,\"inst_custom_floats\":%llu,\"inst_render_dirty\":%llu,\"tower_groups\":%llu,\"allocs\":%llu,\"frees\":%llu,\"alloc_bytes\":%llu,\"ray_casts\":%llu,\"overlaps\":%llu},\"parts\":{",
 				Steps, (unsigned long long)TotalCost,
 				FullSteps, (unsigned long long)FullCost,
 				BetweenSteps, (unsigned long long)BetweenCost,
@@ -86,7 +86,9 @@ public:
 				(unsigned long long)FHarnessCounters::TowerGroups.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::Allocs.load(std::memory_order_relaxed),
 				(unsigned long long)FHarnessCounters::Frees.load(std::memory_order_relaxed),
-				(unsigned long long)FHarnessCounters::AllocBytes.load(std::memory_order_relaxed));
+				(unsigned long long)FHarnessCounters::AllocBytes.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::RayCasts.load(std::memory_order_relaxed),
+				(unsigned long long)FHarnessCounters::Overlaps.load(std::memory_order_relaxed));
 			for (int32 i = 0; i < FFrameCost::Num; ++i)
 			{
 				std::string Name = ToUtf8(FFrameCost::Name(i));

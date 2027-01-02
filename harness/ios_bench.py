@@ -141,15 +141,18 @@ def main():
     ap.add_argument("--race-track", type=str, default="SaltRush")
     ap.add_argument("--scenario", type=Path, default=HERE / "scenarios/ios-profile.txt")
     ap.add_argument("--compare", action="store_true", help="Run both PC baseline and -LightCpu")
-    ap.add_argument("--perf", action="store_true", help="Try perf record on w27")
+    ap.add_argument("--perf", action="store_true", help="Try perf record on selected waves")
+    ap.add_argument("--perf-waves", type=str, default="w27,w20", help="Comma-separated wave names to perf-record")
     ap.add_argument("--switches", type=str, default="-LightCpu")
     args = ap.parse_args()
 
     jobs = scenario.read(str(args.scenario))["jobs"]
     args.out.mkdir(parents=True, exist_ok=True)
     summary = {"base": [], "phone": [], "race": {}}
+    perf_waves = [w.strip() for w in args.perf_waves.split(",") if w.strip()]
+    trace_wave = perf_waves[0] if perf_waves else (jobs[-1]["name"] if jobs else "w27")
 
-    print("## Wave CPU Benchmark (400 surfers cap, 60 Hz, Coast)\n")
+    print(f"## Wave CPU Benchmark ({args.scenario.stem}, 60 Hz, Coast)\n")
     if args.compare:
         print("| Wave | Peak | Avg | Base ms/s | Phone ms/s | Saved | Full(>=250) Base -> Phone | Base kills/tank | Phone kills/tank |")
         print("|---|---:|---:|---:|---:|---:|---|---:|---:|")
@@ -161,7 +164,7 @@ def main():
         base = run_job(args.play, args.maps, job, args.out / f"base-{job['name']}", switches="")
         summary["base"].append(base)
         if args.compare:
-            phone = run_job(args.play, args.maps, job, args.out / f"phone-{job['name']}", switches=args.switches, trace_allocs=(job["name"] == "w27"))
+            phone = run_job(args.play, args.maps, job, args.out / f"phone-{job['name']}", switches=args.switches, trace_allocs=(job["name"] == trace_wave))
             summary["phone"].append(phone)
             saved = (1.0 - phone["cpu_ms_per_sim_sec"] / base["cpu_ms_per_sim_sec"]) * 100.0 if base["cpu_ms_per_sim_sec"] > 0 else 0.0
             full_saved = (1.0 - phone["full_cpu_ms_per_sim_sec"] / base["full_cpu_ms_per_sim_sec"]) * 100.0 if base["full_cpu_ms_per_sim_sec"] > 0 else 0.0
@@ -169,9 +172,9 @@ def main():
         else:
             print(f"| {job['name']} | {base['peak_alive']} | {base['avg_alive']:.0f} | {base['cpu_ms_per_sim_sec']:.1f} | {base['step_ms_mean']:.3f} | {base['step_ms_p99']:.3f} | {base['full_cpu_ms_per_sim_sec']:.1f} | {fmt_parts(base['parts_ms'], base['sim_sec'])} |")
 
-    print("\n### Harness Counts (Physics Tree / Instance Updates / Allocations per step)\n")
-    print("| Wave | Arm | PhysMoves/s | MovBodies | TowerGrps | InstBatches/st | InstTfs/st | PrevTfs/st | CustFloats/st | Allocs/st | Frees/st | KB/st |")
-    print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    print("\n### Harness Counts (Physics Tree / Instance Updates / Raycasts / Allocations per step)\n")
+    print("| Wave | Arm | PhysMoves/s | MovBodies | TowerGrps | InstBatches/st | InstTfs/st | PrevTfs/st | CustFloats/st | Rays/st | Ovlp/st | Allocs/st | KB/st |")
+    print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     def fmt_cnt(label, arm, row):
         c = row.get("counters", {})
         st = max(row["steps"], 1)
@@ -185,8 +188,9 @@ def main():
             f"| {c.get('inst_transforms', 0) / st:.1f} "
             f"| {c.get('inst_prev_transforms', 0) / st:.1f} "
             f"| {c.get('inst_custom_floats', 0) / st:.0f} "
+            f"| {c.get('ray_casts', 0) / st:.1f} "
+            f"| {c.get('overlaps', 0) / st:.1f} "
             f"| {c.get('allocs', 0) / st:.1f} "
-            f"| {c.get('frees', 0) / st:.1f} "
             f"| {c.get('alloc_bytes', 0) / st / 1024.0:.1f} |"
         )
     for idx, base in enumerate(summary["base"]):
@@ -213,7 +217,7 @@ def main():
             print(f"- Phone: cpu={rp['cpu_sec']:.2f}s wall={rp['wall_sec']:.2f}s (**{rsaved:+.1f}%**) ({rp['stdout']})")
 
     if args.perf:
-        for wave_name in ("w27", "w20"):
+        for wave_name in perf_waves:
             wj = next((j for j in jobs if j["name"] == wave_name), None)
             if not wj:
                 continue
@@ -244,12 +248,12 @@ def main():
             print(try_perf_profile(args.play, args.race_maps, rcmd, rdir, switches="", extra_env={"HARNESS_SAVED": str(rdir / "saved"), "HARNESS_FPS": "60", "HARNESS_SECONDS": "90"}))
             print("```")
 
-    allocs_file = args.out / "phone-w27" / "1.json.allocs.txt"
+    allocs_file = args.out / f"phone-{trace_wave}" / "1.json.allocs.txt"
     if allocs_file.exists():
-        print("\n### Top Allocation Call Sites (phone w27)\n```")
+        print(f"\n### Top Allocation Call Sites (phone {trace_wave})\n```")
         a2l = shutil.which("addr2line") or shutil.which("llvm-symbolizer")
         lines = [ln.strip().split() for ln in allocs_file.read_text().splitlines() if ln.strip()]
-        w27_row = next((r for r in summary["phone"] if r["name"] == "w27"), None)
+        w27_row = next((r for r in summary["phone"] if r["name"] == trace_wave), None)
         w27_steps = max(w27_row["steps"], 1) if w27_row else 1
         if a2l and "addr2line" in a2l:
             addrs = []

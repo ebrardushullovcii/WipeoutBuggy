@@ -335,6 +335,7 @@ bool UWorld::Counts_(const UPrimitiveComponent* C, int Channel, uint32 Types, co
 static FTransform Bare(const USceneComponent* C) { const FTransform& X = C->GetComponentTransform(); return FTransform(X.R, X.T); }
 bool UWorld::Ray_(FHitResult& H, const FVector& A, const FVector& B, double Radius, int Channel, uint32 Types, const FCollisionQueryParams& Q) const
 {
+	if (FHarnessCounters::bActive.load(std::memory_order_relaxed)) FHarnessCounters::RayCasts.fetch_add(1, std::memory_order_relaxed);
 	FTouch Best; UPrimitiveComponent* Who = nullptr; bool bGround = false; H = FHitResult(1.f); H.TraceStart = A; H.TraceEnd = B;
 	if (Ground_ && Ground_->Mesh.Sweep(A, B, Radius, Best, [&](int32 P) { return !GroundLoose_[P] && Counts_(GroundParts_[P], Channel, Types, Q, ECR_Block); })) { Who = GroundParts_[Best.Piece]; bGround = true; }
 	const FVector Lo(std::min(A.X, B.X) - Radius, std::min(A.Y, B.Y) - Radius, std::min(A.Z, B.Z) - Radius), Hi(std::max(A.X, B.X) + Radius, std::max(A.Y, B.Y) + Radius, std::max(A.Z, B.Z) + Radius);
@@ -348,6 +349,7 @@ bool UWorld::Ray_(FHitResult& H, const FVector& A, const FVector& B, double Radi
 }
 bool UWorld::Touch_(TArray<FOverlapResult>* Out, const FVector& P, const FQuat& R, int Channel, uint32 Types, const FCollisionShape& S, const FCollisionQueryParams& Q, bool bBlockOnly) const
 {
+	if (FHarnessCounters::bActive.load(std::memory_order_relaxed)) FHarnessCounters::Overlaps.fetch_add(1, std::memory_order_relaxed);
 	if (Out) Out->Reset(); const bool bBall = !S.Kind_; const int Least = bBlockOnly ? ECR_Block : ECR_Overlap; bool bAny = false; const auto Add = [&](UPrimitiveComponent* C) { bAny = true; if (Out) { FOverlapResult O; O.Comp_ = C; O.bBlockingHit = Channel < 0 || C->Resp_.R_[Channel] == ECR_Block; Out->Add(O); } };
 	const FVector X = R.GetAxisX().GetAbs() * S.Half_.X + R.GetAxisY().GetAbs() * S.Half_.Y + R.GetAxisZ().GetAbs() * S.Half_.Z, E = bBall ? FVector(S.Half_.X) : X; std::vector<int32> Seen;
 	if (Ground_) Ground_->Mesh.Near(P - E, P + E, [&](int32 i) { const int32 K = Ground_->Mesh.Piece[i]; if (GroundLoose_[K] || std::find(Seen.begin(), Seen.end(), K) != Seen.end() || !Counts_(GroundParts_[K], Channel, Types, Q, Least)) return true; const FTri& T = Ground_->Mesh.Tris[i]; if (bBall ? FVector::DistSquared(NearestOnTri(T, P), P) >= S.Half_.X * S.Half_.X : !BoxMeetsTri(P, R, S.Half_, T)) return true; Seen.push_back(K); Add(GroundParts_[K]); return Out != nullptr; });

@@ -25,6 +25,8 @@ struct FHarnessCounters
 	static inline std::atomic<uint64_t> Allocs{ 0 };
 	static inline std::atomic<uint64_t> Frees{ 0 };
 	static inline std::atomic<uint64_t> AllocBytes{ 0 };
+	static inline std::atomic<uint64_t> RayCasts{ 0 };
+	static inline std::atomic<uint64_t> Overlaps{ 0 };
 	static inline std::atomic<bool> bTraceAllocs{ false };
 
 	using FAllocSite = FHarnessAllocSite;
@@ -63,6 +65,8 @@ struct FHarnessCounters
 		Allocs.store(0, std::memory_order_relaxed);
 		Frees.store(0, std::memory_order_relaxed);
 		AllocBytes.store(0, std::memory_order_relaxed);
+		RayCasts.store(0, std::memory_order_relaxed);
+		Overlaps.store(0, std::memory_order_relaxed);
 		for (size_t i = 0; i < AllocSiteCap; ++i) AllocSites[i] = FAllocSite{};
 	}
 };

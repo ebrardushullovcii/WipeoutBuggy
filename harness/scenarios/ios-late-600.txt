@@ -1,0 +1,162 @@
+# Late-round CPU benchmark: 600 surfers cap, 35 upgraded towers, 60 Hz, diverse weapon loadouts.
+name: iOS late-cpu profile (Coast 600 surfers, 35 towers, all weapons)
+map: Coast
+difficulty: Hard
+fps: 60
+garage: 2
+player: driver
+rounds: 1
+set: rules.MostEnemiesAlive.Value = 600
+
+[w27_600_a]
+waves: 27-27
+seconds: 65
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Decoy 6/2
+tower: Whirlpool 6/2
+tower: Bank 6/2
+tower: Lighthouse 6/2
+tower: LifeguardPost 6/2
+tower: MaxVolume 6/2
+tower: UrchinNursery 6/2
+tower: HermitCrab 6/2
+tower: ShirtCannon 6/2
+tower: Signpost 6/2
+tower: WaterCannon 2/6
+tower: Freezer 2/6
+tower: GiantFan 2/6
+tower: LightningTower 2/6
+tower: Decoy 2/6
+tower: Whirlpool 2/6
+tower: Bank 2/6
+tower: Lighthouse 2/6
+tower: LifeguardPost 2/6
+tower: MaxVolume 2/6
+tower: UrchinNursery 2/6
+tower: HermitCrab 2/6
+tower: ShirtCannon 2/6
+tower: Signpost 2/6
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Whirlpool 6/2
+tower: Lighthouse 6/2
+tower: MaxVolume 6/2
+weapon: Tsunami 5
+weapon: Pinball 5
+weapon: StormGrid 5
+weapon: SharkPack 5
+weapon: GhostCars 5
+weapon: LaserHeadlights 5
+effect: MoreAtOnce 3
+effect: BiggerArea 3
+effect: FasterFiring 3
+effect: LongerLasting 3
+effect: Bounce 3
+effect: ChainReaction 3
+
+[w27_600_b]
+waves: 27-27
+seconds: 65
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Decoy 6/2
+tower: Whirlpool 6/2
+tower: Bank 6/2
+tower: Lighthouse 6/2
+tower: LifeguardPost 6/2
+tower: MaxVolume 6/2
+tower: UrchinNursery 6/2
+tower: HermitCrab 6/2
+tower: ShirtCannon 6/2
+tower: Signpost 6/2
+tower: WaterCannon 2/6
+tower: Freezer 2/6
+tower: GiantFan 2/6
+tower: LightningTower 2/6
+tower: Decoy 2/6
+tower: Whirlpool 2/6
+tower: Bank 2/6
+tower: Lighthouse 2/6
+tower: LifeguardPost 2/6
+tower: MaxVolume 2/6
+tower: UrchinNursery 2/6
+tower: HermitCrab 2/6
+tower: ShirtCannon 2/6
+tower: Signpost 2/6
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Whirlpool 6/2
+tower: Lighthouse 6/2
+tower: MaxVolume 6/2
+weapon: BeachBall 5
+weapon: BoomerangSurfboard 5
+weapon: CoconutMortar 5
+weapon: DiscoBall 5
+weapon: RubberDuckArmy 5
+weapon: InflatableFlamingo 5
+effect: MoreAtOnce 3
+effect: BiggerArea 3
+effect: FasterFiring 3
+effect: LongerLasting 3
+effect: Bounce 3
+effect: ChainReaction 3
+
+[w30_600_c]
+waves: 30-30
+seconds: 60
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Decoy 6/2
+tower: Whirlpool 6/2
+tower: Bank 6/2
+tower: Lighthouse 6/2
+tower: LifeguardPost 6/2
+tower: MaxVolume 6/2
+tower: UrchinNursery 6/2
+tower: HermitCrab 6/2
+tower: ShirtCannon 6/2
+tower: Signpost 6/2
+tower: WaterCannon 2/6
+tower: Freezer 2/6
+tower: GiantFan 2/6
+tower: LightningTower 2/6
+tower: Decoy 2/6
+tower: Whirlpool 2/6
+tower: Bank 2/6
+tower: Lighthouse 2/6
+tower: LifeguardPost 2/6
+tower: MaxVolume 2/6
+tower: UrchinNursery 2/6
+tower: HermitCrab 2/6
+tower: ShirtCannon 2/6
+tower: Signpost 2/6
+tower: WaterCannon 6/2
+tower: Freezer 6/2
+tower: GiantFan 6/2
+tower: LightningTower 6/2
+tower: Whirlpool 6/2
+tower: Lighthouse 6/2
+tower: MaxVolume 6/2
+weapon: TornadoDrift 5
+weapon: FireTrail 5
+weapon: HarpoonChain 5
+weapon: BubbleBlower 5
+weapon: MeteorLanding 5
+weapon: WhaleDrop 5
+effect: MoreAtOnce 3
+effect: BiggerArea 3
+effect: FasterFiring 3
+effect: LongerLasting 3
+effect: Bounce 3
+effect: ChainReaction 3
