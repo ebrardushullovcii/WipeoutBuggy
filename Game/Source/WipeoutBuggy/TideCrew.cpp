@@ -75,6 +75,9 @@ ATideCrew::ATideCrew()
 
 void ATideCrew::ArtOf(TArray<FString>& Things)
 {
+	// First what the page shows and plays the moment a match begins. A single small file that comes then waits for everything else on its way.
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Screens"))) if (Name.EndsWith(TEXT("-0")) || Name.StartsWith(TEXT("tank-face-")) || Name.StartsWith(TEXT("enemy-")) || Name.StartsWith(TEXT("driver-"))) Things.Add(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name));
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Sound"))) if (Name.StartsWith(TEXT("ui_"))) Things.Add(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name, *Name));
 	for (const TCHAR* Kind : TideTowerNames) ATowerActor::ArtOf(Kind, Things);
 	// Joined towers come step by step, see AskNext.
 	Things.RemoveAll([](const FString& T) { return T.Contains(TEXT("/TowerSkins/")); });

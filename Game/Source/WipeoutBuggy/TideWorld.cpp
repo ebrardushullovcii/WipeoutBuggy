@@ -1,5 +1,8 @@
 #include "TideWorld.h"
 #include "KeptJson.h"
+#include "TideRace.h"
+#include "Async/Async.h"
+#include <atomic>
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -337,6 +340,10 @@ void ATideWorld::Tick(float Dt)
 	if ((Which != Shown || bNewGround) && !bLater)
 	{
 		Shown = Which; ShownGround = Tide::Grounds; Stood.Reset();
+		// Finding its race courses takes a while, so that happens while the player still looks at it. A drawn one may change any moment.
+		static std::atomic<int32> Wanted = -1;
+		Wanted = Which;
+		if (Which != Tide::Homemade) Async(EAsyncExecution::ThreadPool, [Which] { if (Wanted == Which) Tide::CoursesOn(Which); });
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
