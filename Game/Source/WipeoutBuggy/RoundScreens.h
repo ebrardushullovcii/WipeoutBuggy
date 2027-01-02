@@ -54,6 +54,7 @@ public:
 	bool DragCard(FName Type, FVector2f Pixels);
 	void DropCard(FVector2f Pixels);
 	void Released(const FKey& Key);
+	void ReleaseHeld() { bExtendSelection = bViewHeld = bRepeated = false; RepeatKey = FKey(); }
 	bool FullBoard() const { return Chosen.IsValid() && (bAllTiers || !bQuick); }
 	bool IslandFigures() const { return IsMapOpen() && bFigures; }
 	ATowerActor* BuildGhost() const;
@@ -82,7 +83,7 @@ public:
 	/** At the start few signs show only the first keys, and then H brings the rest instead of taking them away. */
 	void ToggleHelp() { bHelp = bHelpAsked = !bHelp || (FCalmScreen::IsOn() && !bHelpAsked); HelpFade = 1.f; }
 	void HideHelp() { bHelp = bHelpAsked = false; }
-	void Pan(FVector2f By) { PanBy = By; if (!By.IsNearlyZero() && !bMouse) bCentre = true; }
+	void Pan(FVector2f By, bool bPad = false) { PanBy = By; if (bPad && !By.IsNearlyZero()) bMouse = false; if (!By.IsNearlyZero() && !bMouse) bCentre = true; }
 	/** Pulls the building view along with the mouse, in screen pixels. */
 	void Drag(FVector2f Pixels);
 	/** Below 1 goes closer. */

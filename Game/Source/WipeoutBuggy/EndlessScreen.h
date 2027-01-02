@@ -63,7 +63,7 @@ private:
 	TSharedPtr<IInputProcessor> Keys;
 	ARoundGame* Round = nullptr;
 	Sign::FSpots Spots;
-	bool bOpen = false, bTowers = false, bPad = false, bMoving = false, bSure = false;
+	bool bOpen = false, bTowers = false, bPad = false, bMoving = false, bSure = false, bStickFree = false;
 	/** What is about to be replaced, and the chosen tower. */
 	FName Picked;
 	TWeakObjectPtr<ATowerActor> Chosen;

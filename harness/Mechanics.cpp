@@ -24,7 +24,12 @@
 #include "CrowdArrow.h"
 #include "CalmScreen.h"
 #include "RaceScreens.h"
+#include "DamFinale.h"
 #include "Endless.h"
+#include "EndlessScreen.h"
+#include "MenuScreens.h"
+#include "RoundController.h"
+#include "RoundScreens.h"
 #include "Engine/World.h"
 #include "EngineSound.h"
 #include "EngineUtils.h"
@@ -3630,6 +3635,98 @@ namespace
 		FRaceFeel::GiveBack();
 	}
 
+	static void TestMenusGamepadAndBuild()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 821);
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		Expect(PC != nullptr, "Round controller available");
+		if (!PC) return;
+		if (!PC->Menus) { PC->Menus = MakeShared<SMenuScreens>(); PC->Menus->Construct(SMenuScreens::FArguments(), PC); }
+		if (!PC->Panel) { PC->Panel = MakeShared<SRoundScreens>(); PC->Panel->Construct(SRoundScreens::FArguments(), PC); }
+		PC->Menus->Round = Round;
+		PC->Panel->Round = Round;
+
+		// 1. Build mode must not stay stuck in mouse mode when switching to a gamepad.
+		Round->SetBuilding(true);
+		PC->Panel->Opened();
+		PC->Panel->MouseMoved(FVector2f(400.f, 400.f));
+		Expect(PC->Panel->bMouse, "mouse move enters mouse mode in build view");
+		Round->SetBuilding(false);
+		PC->bPadNow = true;
+		Round->SetBuilding(true);
+		PC->Panel->Opened();
+		Expect(!PC->Panel->bMouse, "reopening build view clears stale mouse mode");
+		PC->Panel->MouseMoved(FVector2f(400.f, 400.f));
+		PC->Panel->Pan(FVector2f(0.8f, 0.f), true);
+		Expect(!PC->Panel->bMouse && PC->Panel->bCentre, "right stick pan clears mouse mode and enables center aim");
+		PC->Panel->MouseMoved(FVector2f(400.f, 400.f));
+		PC->Panel->Press(EKeys::Gamepad_RightShoulder);
+		Expect(!PC->Panel->bMouse, "gamepad button press clears mouse mode in build view");
+
+		// 2. Disconnect / focus loss must clear held build modifiers (Share / Shift / repeat key).
+		PC->Panel->Press(EKeys::Gamepad_Special_Left);
+		PC->Panel->RepeatKey = EKeys::One;
+		Expect(PC->Panel->bViewHeld && PC->Panel->bExtendSelection, "holding Share enables build modifier shortcuts");
+		PC->ReleaseControls();
+		Expect(!PC->Panel->bViewHeld && !PC->Panel->bExtendSelection && !PC->Panel->RepeatKey.IsValid(), "ReleaseControls clears held build modifiers");
+		Round->SetBuilding(false);
+
+		// 3. Remapping Honk off Triangle/Y must not break the Build shortcut on the Pause menu.
+		FGameSettings& S = FGameSettings::Get();
+		S.DefaultKeys();
+		S.Bind(EAct::Honk, true, EKeys::Gamepad_LeftThumbstick);
+		Expect(S.Uses(EAct::Build, EKeys::Gamepad_FaceButton_Top), "Build remains on Triangle/Y");
+		PC->Menus->Open(EMenu::Pause);
+		PC->Menus->Press(EKeys::Gamepad_FaceButton_Top, false);
+		Expect(!PC->Menus->IsOpen() && Round->IsBuilding(), "Pause Build shortcut still works after remapping Honk");
+		Round->SetBuilding(false);
+		S.DefaultKeys();
+
+		// 4. Endless Swap ignores non-Left-Stick axes and waits for Left Stick to return to neutral before stepping.
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Ready;
+		Round->WaveNow = 31;
+		TSharedRef<SEndlessScreen> Swap = MakeShared<SEndlessScreen>();
+		Swap->Construct(SEndlessScreen::FArguments(), PC);
+		Swap->Open(true);
+		Expect(Swap->IsOpen(), "Endless Swap opened");
+		Swap->Spots.Begin();
+		Swap->Spots.Add({ "SlotA", { 100.f, 200.f }, { 180.f, 180.f }, {} });
+		Swap->Spots.Add({ "SlotB", { 320.f, 200.f }, { 180.f, 180.f }, {} });
+		Swap->Spots.End();
+		Swap->Spots.Focus("SlotA");
+		Expect(!Swap->Stick(EKeys::Gamepad_RightTriggerAxis, 0.f) && !Swap->Stick(EKeys::Gamepad_RightX, 0.8f), "Endless Swap does not swallow triggers or right stick");
+		Expect(Swap->Stick(EKeys::Gamepad_LeftX, 0.9f), "Endless Swap reads left stick X");
+		FGeometry Geo;
+		Swap->Tick(Geo, 1.0, 1.f / 60.f);
+		Expect(Swap->Spots.Is("SlotA"), "held driving stick does not step Endless Swap focus before neutral");
+		Swap->Stick(EKeys::Gamepad_LeftX, 0.f);
+		Swap->Tick(Geo, 1.05, 1.f / 60.f);
+		Swap->Stick(EKeys::Gamepad_LeftX, 0.9f);
+		Swap->Tick(Geo, 1.1, 1.f / 60.f);
+		Expect(Swap->Spots.Is("SlotB"), "deliberate stick push after neutral moves Endless Swap focus");
+		Swap->Open(false);
+		Round->bEndless = false;
+
+		// 5. Dam finale win postcard frees and shows the mouse cursor instead of fighting GameOnly mode.
+		ADamFinale* Finale = W->SpawnActor<ADamFinale>();
+		Finale->Now = EFinaleAct::Win;
+		Finale->CardAt = 0.f;
+		Finale->EndT = 100.f;
+		PC->bPadNow = false;
+		PC->bShowMouseCursor = false;
+		PC->bMouseInMenus = false;
+		PC->PlayerTick(1.f / 60.f);
+		Expect(PC->bShowMouseCursor && PC->bMouseInMenus, "Dam win postcard frees and shows the mouse cursor");
+		PC->bPadNow = true;
+		PC->PlayerTick(1.f / 60.f);
+		Expect(!PC->bShowMouseCursor && PC->bMouseInMenus, "Dam win postcard hides cursor on gamepad while keeping UI input mode");
+		Finale->Now = EFinaleAct::None;
+		Finale->Destroy();
+	}
+
 	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */
 	static void TestBossInTheWay()
 	{
@@ -4728,6 +4825,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "recovery_does_not_buy_distance_or_speed", TestRecoveryDoesNotBuyDistanceOrSpeed },
 		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },
 		{ "RaceControls", TestRaceControls },
+		{ "MenusGamepadAndBuild", TestMenusGamepadAndBuild },
 		{ "RivalsAndMistakes", TestRivalsAndMistakes },
 		{ "BumperCarAndRivals", TestBumperCarAndRivals },
 		{ "LookBehind", TestLookBehind },

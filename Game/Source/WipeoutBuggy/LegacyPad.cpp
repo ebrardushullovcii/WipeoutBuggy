@@ -139,7 +139,8 @@ namespace LegacyPad
 			Device->Unacquire();
 			Device->Release();
 			Device = nullptr;
-			FGameSettings::ActiveStyle = EPadStyle::Xbox;
+			// Keep ActiveStyle so the disconnect prompt keeps showing PlayStation or Switch symbols;
+			// attaching any XInput or DirectInput pad overwrites ActiveStyle in Read().
 		}
 
 	public:
