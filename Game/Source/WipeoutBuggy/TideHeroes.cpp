@@ -28,7 +28,7 @@ namespace Tide
 
 	int Match::Hire(int Which, Point P)
 	{
-		if (Finished() || Which < 0 || Which >= Heroes || Inland(Map,P) < 20) return -1;
+		if (Finished() || Which < 0 || Which >= Heroes || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return -1;
 		if (const int Old = Hired(); Old >= 0) { if (Wave > 0 || State != Phase::Ready) return -1; Towers.erase(Towers.begin()+Old); }
 		Structure T;
 		T.Type = Kinds; T.Pos = P; T.Id = ++Ids;
@@ -85,50 +85,97 @@ namespace Tide
 			for (int I = 0; I < W*H; ++I) Solid[size_t(I)] = Dry(Mid(I));
 			Known = std::move(Here);
 		}
-		std::vector<char> Open(W*H);
-		int First = -1; float Close = 1e9f;
-		for (int I = 0; I < W*H; ++I) if ((Open[size_t(I)] = Solid[size_t(I)] && Past(Mid(I)))) if (const float D = Distance(Mid(I),From); D < Close) { Close = D; First = I; }
-		if (First < 0) return {};
-		std::vector<float> Cost(W*H,1e9f);
-		std::vector<int> Back(W*H,-1);
-		std::vector<std::pair<float,int>> Heap{ { 0.f,First } };
-		Cost[size_t(First)] = 0;
-		int Last = First; float Left = Distance(Mid(First),To);
-		while (!Heap.empty())
+		const auto Search = [&](int GridCell, bool bDiagMid, auto&& OpenCell, auto&& Passable, float& OutLeft) -> std::vector<Point>
 		{
-			std::pop_heap(Heap.begin(),Heap.end(),std::greater<>());
-			const auto [C,I] = Heap.back(); Heap.pop_back();
-			if (C > Cost[size_t(I)]) continue;
-			if (const float D = Distance(Mid(I),To); D < Left) { Left = D; Last = I; }
-			for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
+			const int GW = 1920 / GridCell, GH = 1080 / GridCell;
+			const auto MidAt = [GridCell, GW](int I) { return Point{ (I%GW+.5f)*float(GridCell), (I/GW+.5f)*float(GridCell) }; };
+			std::vector<char> Open(size_t(GW*GH));
+			int First = -1; float Close = 1e9f;
+			for (int I = 0; I < GW*GH; ++I) if ((Open[size_t(I)] = OpenCell(I, MidAt(I)))) if (const float D = Distance(MidAt(I),From); D < Close) { Close = D; First = I; }
+			if (First < 0) { OutLeft = 1e9f; return {}; }
+			std::vector<float> Cost(size_t(GW*GH),1e9f);
+			std::vector<int> Back(size_t(GW*GH),-1);
+			const auto HEst = [GridCell, To](Point P) { return Distance(P,To) / float(GridCell) * .99f; };
+			std::vector<std::pair<float,int>> Heap{ { HEst(MidAt(First)),First } };
+			Cost[size_t(First)] = 0;
+			int Last = First; float Left = Distance(MidAt(First),To);
+			while (!Heap.empty())
 			{
-				const int A = I%W+X, B = I/W+Y, J = B*W+A;
-				if ((!X && !Y) || A < 0 || B < 0 || A >= W || B >= H || !Open[size_t(J)]) continue;
-				if (X && Y && (!Open[size_t(I+X)] || !Open[size_t(I+Y*W)])) continue;
-				const float N = C + (X && Y ? 1.414f : 1.f);
-				if (N < Cost[size_t(J)]) { Cost[size_t(J)] = N; Back[size_t(J)] = I; Heap.push_back({ N,J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
+				std::pop_heap(Heap.begin(),Heap.end(),std::greater<>());
+				const auto [F,I] = Heap.back(); Heap.pop_back();
+				const float C = Cost[size_t(I)];
+				if (F > C + HEst(MidAt(I)) + 1e-3f) continue;
+				if (const float D = Distance(MidAt(I),To); D < Left) { Left = D; Last = I; if (Left <= float(GridCell) * .75f) break; }
+				for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
+				{
+					const int A = I%GW+X, B = I/GW+Y, J = B*GW+A;
+					if ((!X && !Y) || A < 0 || B < 0 || A >= GW || B >= GH || !Open[size_t(J)]) continue;
+					if (X && Y && (!Open[size_t(I+X)] || !Open[size_t(I+Y*GW)]) && (!bDiagMid || !Passable((MidAt(I)+MidAt(J))*.5f))) continue;
+					const float N = C + (X && Y ? 1.4142136f : 1.f);
+					if (N < Cost[size_t(J)]) { Cost[size_t(J)] = N; Back[size_t(J)] = I; Heap.push_back({ N + HEst(MidAt(J)),J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
+				}
 			}
-		}
-		std::vector<Point> Net;
-		for (int I = Last; I >= 0; I = Back[size_t(I)]) Net.push_back(Mid(I));
-		std::reverse(Net.begin(),Net.end());
-		Net.push_back(Left < Cell && Free(To) ? To : Mid(Last));
-		// Only the corners stay: from each place straight to the furthest one that can be seen.
-		const auto Sees = [&Free](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int I = 1; I <= N; ++I) if (!Free(A + (B-A)*(float(I)/N))) return false; return true; };
-		std::vector<Point> Way;
-		Point Now = From;
-		for (size_t I = 0; I < Net.size();)
+			OutLeft = Left;
+			std::vector<Point> Net;
+			for (int I = Last; I >= 0; I = Back[size_t(I)]) Net.push_back(MidAt(I));
+			std::reverse(Net.begin(),Net.end());
+			Net.push_back(Left < float(GridCell) && Passable(To) ? To : MidAt(Last));
+			// Only the corners stay: from each place straight to the furthest one that can be seen.
+			const auto Sees = [&](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int I = 1; I <= N; ++I) if (!Passable(A + (B-A)*(float(I)/N))) return false; return true; };
+			std::vector<Point> Way;
+			Point Now = From;
+			for (size_t I = 0; I < Net.size();)
+			{
+				size_t J = Net.size()-1;
+				while (J > I && !Sees(Now,Net[J])) --J;
+				Way.push_back(Net[J]); Now = Net[J]; I = J+1;
+			}
+			return Way;
+		};
+		float BestLeft = 1e9f;
+		std::vector<Point> Way = Search(Cell, false, [&](int I, Point M) { return Solid[size_t(I)] && Past(M); }, Free, BestLeft);
+		if (Way.empty() || (Distance(Way.back(), To) > DriveWide + 12.f && (Rolls(To) || Distance(Way.back(), From) < 40.f)))
 		{
-			size_t J = Net.size()-1;
-			while (J > I && !Sees(Now,Net[J])) --J;
-			Way.push_back(Net[J]); Now = Net[J]; I = J+1;
+			// Manual Steer() uses Rolls() clearance and continuous steps, which can enter gaps narrower than Cell=20;
+			// fall back to Rolls() on a cached Cell=10 grid so a car in a narrow corridor can always route back out.
+			constexpr int Fine = 10, FW = 1920 / Fine, FH = 1080 / Fine;
+			thread_local std::vector<float> Known10;
+			thread_local std::vector<char> Solid10;
+			if (Known != Known10)
+			{
+				Solid10.assign(size_t(FW*FH), 0);
+				for (int I = 0; I < FW*FH; ++I)
+				{
+					const Point M{ (I%FW+.5f)*float(Fine), (I/FW+.5f)*float(Fine) };
+					if (Distance(M,Road.Nodes.back()) < 88) continue;
+					bool bWet = Inland(Map,M) < 4;
+					for (const Pool& X : Islands[Map].Pools) bWet = bWet || Distance(M,X.At) < X.Radius+4;
+					bool bStand = false;
+					for (const Pool& X : Islands[Map].Stands) if (Distance(M,X.At) < X.Radius+4) { bStand = true; break; }
+					if (bStand || (bWet && (this->From(M) > 30 || Inland(Map,M) < -120))) continue;
+					Solid10[size_t(I)] = 1;
+				}
+				Known10 = Known;
+			}
+			const auto Clears = [this](Point P) { for (const auto& F : Towers) if (F.Star < 0 && Distance(P,F.Pos) < DriveWide) return false; return true; };
+			const auto CanSqueeze = [this, &Clears](Point P)
+			{
+				if (Distance(P,Road.Nodes.back()) < 88 || !Clears(P)) return false;
+				bool bWet = Inland(Map,P) < 4;
+				for (const Pool& X : Islands[Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+4;
+				for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+4) return false;
+				return !bWet || (this->From(P) <= 30 && Inland(Map,P) >= -120);
+			};
+			float AltLeft = 1e9f;
+			std::vector<Point> Alt = Search(Fine, true, [&](int I, Point M) { return Solid10[size_t(I)] && Clears(M); }, CanSqueeze, AltLeft);
+			if (!Alt.empty() && (Way.empty() || Distance(Alt.back(), To) < Distance(Way.back(), To))) return Alt;
 		}
 		return Way;
 	}
 	bool Match::Go(Point P)
 	{
 		const int I = Hired();
-		if (Finished() || I < 0 || Inland(Map,P) < 20) return false;
+		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return false;
 		Structure& T = Towers[size_t(I)];
 		T.Turns = Route(T.Pos,P);
 		if (T.Turns.empty()) return false;
@@ -141,6 +188,8 @@ namespace Tide
 	{
 		const int I = Hired();
 		if (I < 0) return;
+		if (!std::isfinite(Gas)) Gas = 0;
+		if (!std::isfinite(Way)) Way = 0;
 		Structure& T = Towers[size_t(I)];
 		if (!T.bWheel) { T.bWheel = true; T.bDrives = false; T.Course = T.Heading; T.Turns.clear(); if (!Rolls(T.Pos)) if (const auto Near = Route(T.Pos,T.Pos); !Near.empty()) T.Pos = Near.back(); }
 		T.Gas = std::clamp(Gas,-1.f,1.f); T.Turn = std::clamp(Way,-1.f,1.f); T.bBoost = bBoost;

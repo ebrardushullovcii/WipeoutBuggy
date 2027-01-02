@@ -71,6 +71,7 @@ namespace Tide
 	}
 	Site Match::Ground(Point P) const
 	{
+		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return Site::Beach;
 		if (Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) return Site::Beach;
 		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
@@ -87,10 +88,12 @@ namespace Tide
 	}
 	bool Match::Free(int Which) const
 	{
-		return Ground(Islands[Map].Squares[size_t(Which)].At) == Site::Clear;
+		const auto& All = Islands[Map].Squares;
+		return Which >= 0 && Which < int(All.size()) && Ground(All[size_t(Which)].At) == Site::Clear;
 	}
 	Point Match::Snap(Point P) const
 	{
+		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return P;
 		// Nobody can stand so close that the square is lost, because two towers need more room than this.
 		const auto& All = Islands[Map].Squares;
 		for (size_t I = 0; I < All.size(); ++I) if (Distance(P,All[I].At) < 60 && Free(int(I))) return All[I].At;
@@ -131,7 +134,33 @@ namespace Tide
 		if (Has(Tune.Shop,Type,Gain::Head) || Won(Prize::Starter)) T.A = T.B = 1;
 		Towers.insert(Towers.begin()+At,T);
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
-		if (H >= 0 && Distance(Towers.back().Pos,P) < DriveWide+22) Go(Towers.back().bDrives ? Towers.back().Goto : Towers.back().Pos);
+		if (H >= 0)
+		{
+			const Point CarPos = Towers.back().Pos;
+			const Point Home = Door();
+			const auto ToDoor = Route(CarPos, Home);
+			if (ToDoor.empty() || Distance(ToDoor.back(), Home) > DriveWide + 24)
+			{
+				const auto Escape = Route(Home, CarPos);
+				Towers.back().Pos = (!Escape.empty() && Rolls(Escape.back())) ? Escape.back() : Home;
+				Towers.back().Goto = Towers.back().Pos;
+				Towers.back().bDrives = false;
+				Towers.back().Turns.clear();
+			}
+			else if (Distance(CarPos, P) < DriveWide + 22)
+				Go(Towers.back().bDrives ? Towers.back().Goto : CarPos);
+		}
+		for (Parcel& X : Parcels)
+		{
+			const Point FromCar = H >= 0 ? Towers.back().Pos : Door();
+			const auto Way = Route(FromCar, X.Pos);
+			if (!Rolls(X.Pos) || Way.empty() || Distance(Way.back(), X.Pos) > DriveWide + 20)
+			{
+				if (!Way.empty() && Rolls(Way.back())) X.Pos = Way.back();
+				else if (const auto Escape = Route(Door(), X.Pos); !Escape.empty() && Rolls(Escape.back())) X.Pos = Escape.back();
+				else X.Pos = Door();
+			}
+		}
 		Support();
 		EffectAt(Cue::Build,P,P,Type,.38f);
 		return At;
@@ -232,6 +261,7 @@ namespace Tide
 
 	void Match::Advance(double Seconds)
 	{
+		if (!std::isfinite(Seconds) || Seconds <= 0) return;
 		constexpr double Tick = 1.0 / 60.0;
 		Leftover += Seconds;
 		while (Leftover + 1.e-9 >= Tick)
@@ -330,7 +360,7 @@ namespace Tide
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
-		if (Won(Prize::Piggy) && Pay() > 0) Saved += std::min(80, Coins*6/100);
+		if (Won(Prize::Piggy) && Pay() > 0 && Coins > 0) Saved += std::min(80, Coins*6/100);
 		if (Won(Prize::Breath) && Book.Leaked == LostBefore) Life = std::min(Full, Life+1);
 		Saved += Evening();
 		Coins += Saved;
