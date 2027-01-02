@@ -29,7 +29,7 @@ namespace TideGround
 		T.Flowers = { { TEXT("Maps/Airport/Plants/Tulip_##_LOD0"), 6, 1.2f, 1.9f, 3 } };
 		T.Homes = { { { RED("Drum_beach_hut_0") }, 1.9f, 10, 4, 0 }, { { CORN("Popcorn_kettle") }, .8f, 10, 5, 0 }, { { RED("Drum_beach_hut_1") }, 1.9f, 10, 4, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 }, { { RED("Drum_beach_hut_2") }, 1.9f, 10, 4, 0 } };
 		T.Marks = { { { SHIP("Water_slide") }, { 1500, 180 }, 120, .62f, 120, 9, EWhere::Water }, { { SHIP("Duck_boat") }, { -40, 620 }, 40, 1.4f, 20, 6, EWhere::Water }, { { SHIP("Duck_boat") }, { 1510, 560 }, 130, 1.4f, 20, 6, EWhere::Water }, { { RED("Rubber_duck") }, { -60, 940 }, 60, 3.f, 50, 12, EWhere::Water },
-			{ { TEXT("Props/PinballMachine") }, { 1345, 185 }, 200, 4.f, 10, 7 }, { { TEXT("Props/BouncyWhale") }, { 120, 450 }, 160, 2.6f, 10, 7 }, { { TEXT("Props/Popcorn_Cart") }, { 118, 905 }, 150, 4.f, 5, 5 }, { { SHIP("Beach_ball") }, { 1350, 890 }, 0, 1.2f, 10, 5 } };
+			{ { TEXT("Props/PinballMachine") }, { 1345, 185 }, 200, 4.f, 10, 7 }, { { TEXT("Props/BouncyWhale") }, { 120, 450 }, 160, 2.6f, 10, 7 }, { { TEXT("Props/Popcorn_Cart") }, { 118, 905 }, 150, 4.f, 5, 5 }, { { SHIP("Beach_ball") }, { 1352, 885 }, 0, .65f, 10, 4 } };
 		T.Gates = { { { CORN("Gate_County_Fair") }, 0, .06f, .55f, 60 } };
 		T.Finds.Add({ { SHIP("Drum_Parasol_a") }, 1.f, 6, 3.4f, EWhere::Sand }); T.Finds.Add({ { SHIP("Drum_Parasol_b") }, 1.f, 6, 3.4f, EWhere::Meadow }); T.Finds.Add({ { SHIP("Flower_box") }, .9f, 8, 2.4f, EWhere::Rim, true }); T.Finds.Add({ { SHIP("Drum_Strawberry") }, 1.1f, 2, 3, EWhere::Meadow });
 		return T;
