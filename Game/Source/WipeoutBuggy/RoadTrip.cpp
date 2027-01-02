@@ -258,12 +258,14 @@ void ARoadTrip::Tick(float Dt)
 	if (Test) Test->Drive(*this);
 	else if (Film) Film->Step(*this, Dt);
 	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
+	Buggy->bWaits = bSettling;
 	if (Walk) Walk->Step(*this, Dt);
 	if (Journey.IsBetween()) { Journey.Between(*this, FMath::Min(float(FApp::GetDeltaTime()), .05f)); Quiet(0.f); return; }
 	if ((IsOver() || bAtFinish) && (!bSaved || !GetWorld()->IsPaused() || bPauseTrip || (Chests && Chests->IsPicking()))) FinishNow();
 	if (GetWorld()->IsPaused() || IsOver()) { Quiet(FMath::Min(float(FApp::GetDeltaTime()), .05f)); return; }
 	// Like a round: only a slow picture is cut up. At 60 pictures a second every one used to be one step or two by chance, and the crowd trembled.
-	const int32 Steps = Safe > .034f ? FMath::CeilToInt(Safe * 60.f) : 1;
+	// Behind the loading screen everything is drawn, but nothing moves yet.
+	const int32 Steps = bSettling ? 0 : Safe > .034f ? FMath::CeilToInt(Safe * 60.f) : 1;
 	for (int32 i = 0; i < Steps && !bLooting && !IsOver() && !bAtFinish && !Journey.IsBetween(); ++i) TravelStep(Safe / Steps);
 	Beat.Show(*Surfers);
 	Surfers->Draw(Safe);

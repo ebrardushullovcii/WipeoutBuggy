@@ -535,6 +535,9 @@ bool AMenuTest::FillTideLegends()
 		{ TEXT("bag"), 2.f, [this, Board] { if (auto* D = Board()) { D->Selected = -1; for (int& Has : D->Bag) Has = 2; } Press(EKeys::V); }, [Board] { return Board() && Board()->InBag() == 12 && Board()->bBag; } },
 		{ TEXT("picnic"), 1.5f, [this] { Point("Helper0"); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Bag[0] == 1 && Board()->Game.Helped == 1 && Board()->Game.Coins > 300; } },
 		{ TEXT("sand"), 1.5f, [this, Board] { if (auto* D = Board()) { D->UseHelper(*Menu, 4); D->Keep(); D->Resume(); } }, [Board] { return Board() && Board()->Game.Helped == 2 && Board()->Game.Bags == Tide::Sandbags; } },
+		// Merging with the mouse, the partner hidden behind the card: the page says what comes out, and its button does it.
+		{ TEXT("glue"), 1.5f, [this, Board] { if (auto* D = Board()) { auto& G = D->Game; G.Coins = 9000; const int Kinds[] = { Tide::Ice, Tide::Zap, Tide::Cannon }; const Tide::Point Spots[] = { { 560, 366 }, { 660, 372 }, { 420, 350 } }; for (int N = 0; N < 3; ++N) if (const int I = G.Build(Kinds[N], Spots[N]); I >= 0) { for (int K = 0; K < 3; ++K) G.Upgrade(I, 0); D->Selected = I; } G.Coins = 400; } Press(EKeys::M); }, [Board] { return Board() && Board()->bMerge && Board()->Partners().Num() > 0; } },
+		{ TEXT("glued"), 1.5f, [Tap] { Tap("Glue0"); }, [Chosen, Board] { return Chosen() && Chosen()->Merge >= 0 && !Board()->bMerge && Board()->Game.Coins < 400; } },
 		// Free play: every tower is there, a boss comes, and his wave ends by hand.
 		{ TEXT("free"), 2.f, [Board] { if (auto* D = Board()) { D->StartFree(); D->Crew = 1; D->Guinea = Tide::King; } }, [Board] { return Board() && Board()->bPlayful && Board()->Open(Tide::Bank) && Board()->Game.Coins == 99999; } },
 		{ TEXT("king"), 4.f, [Tap] { Tap("FreeWave3"); Tap("FreeSend"); }, [Board] { return Board() && Board()->Game.Tries() && Board()->Game.Wave == 11; } },

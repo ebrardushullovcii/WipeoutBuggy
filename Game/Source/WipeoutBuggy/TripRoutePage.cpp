@@ -10,6 +10,8 @@
 #include "TripSigns.h"
 #include "Challenges.h"
 #include "MenuKit.h"
+#include "MenuWay.h"
+#include "ShaderPrep.h"
 #include "TripGarageLook.h"
 
 using namespace TripSigns;
@@ -304,6 +306,26 @@ void FTripPages::PaintWaiting(const FPainter& P, ARoadTrip& Trip, float W, float
 	Button(P, Spots, "New", EPlate::Cream, { W - 1010.f, H - 120.f }, { 330, 80 }, TEXT("New trip"), 32, [this, Mine] { Say(Mine, TEXT("ui_click"), 3); bWaiting = false; TurnedAt = Now; }, Spots.Is("New") ? &Go : nullptr);
 	Button(P, Spots, "GoOn", EPlate::Mustard, { W - 650.f, H - 134.f }, { 620, 104 }, TEXT("Drive on"), 46, [this, Mine] { Say(Mine, TEXT("ui_click"), 3); GoOnLater(*Mine); }, Spots.Is("GoOn") ? &Go : nullptr);
 	Button(P, Spots, "Back", EPlate::Cream, { 30, 24 }, { 240, 66 }, TEXT("Back"), 26, [this, Mine] { Say(Mine, TEXT("ui_back"), 2); Leave(*Mine); }, &Key, true);
+}
+
+void FTripPages::Arriving(const FPainter& P, const ARoadTrip& R, float InW, float InH, float Shown)
+{
+	if (!R.Land) return;
+	// In the size of the menus, because from "Where to?" the postcard simply stays.
+	const float K = FMath::Min(InW / 1920.f, 1.f), W = InW / K, H = InH / K;
+	const FPainter Card = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
+	if (!FMenuWay::Arrives(Card, "RoadTrip", W, H, Shown) && Shown > 0.f)
+	{
+		const TArray<FLandZone>& Zones = R.Land->AllZones();
+		const FLandZone& In = Zones[FMath::Clamp(R.ZoneIndex, 0, Zones.Num() - 1)];
+		const FPainter Q = Card.Faded(Shown);
+		Q.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28));
+		Cover(Q, PictureOf(In.Name), { 0, 0 }, { W, H });
+		FMenuWay::Words(Q, "RoadTrip", In.DisplayName, W, H, 1.f);
+		FShaderPrep::Paint(Q, { W * .5f, H * .5f - 60.f });
+		Card.Layer = Q.Layer;
+	}
+	P.Layer = Card.Layer;
 }
 
 void FTripPages::Between(const FPainter& P, const ARoadTrip& R, float W, float H) const
