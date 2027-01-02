@@ -79,6 +79,7 @@ void ATideRace::BeginPlay()
 	{
 		Try.bOn = true;
 		Try.Island = Which == TEXT("all") ? 0 : FCString::Atoi(*Which); Try.Last = Which == TEXT("all") ? Tide::Maps - 1 : Try.Island;
+		if (FString From, To; Which.Split(TEXT("-"), &From, &To)) { Try.Island = FCString::Atoi(*From); Try.Last = FCString::Atoi(*To); }
 		Try.Tag = TEXT("race"); FParse::Value(FCommandLine::Get(), TEXT("TideTag="), Try.Tag);
 		FParse::Value(FCommandLine::Get(), TEXT("TideCourse="), Try.Course);
 		FTideBoard::bRobot = true;
@@ -299,7 +300,7 @@ void ATideRace::Gates(const FTideBoard& B)
 
 #if !UE_BUILD_SHIPPING
 /**
- * -TideRace=3 or -TideRace=all: a robot drives the real car over every course of that island, and the log says how long it took. With -TideShots=2 a picture every two seconds, in Saved/TideRace.
+ * -TideRace=3, -TideRace=3-6 or -TideRace=all: a robot drives the real car over every course of that island, and the log says how long it took. With -TideShots=2 a picture every two seconds, in Saved/TideRace.
  *   <Tide> -game -TideRace=all -nullrhi -benchmark -FPS=60
  */
 void ATideRace::Test(FTideBoard& B, float Dt)

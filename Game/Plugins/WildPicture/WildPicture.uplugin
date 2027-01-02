@@ -1,0 +1,13 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Wild Picture",
+	"Description": "Wild ways to draw the same game with less power. Phones only, or a PC with -PhoneHeat.",
+	"Category": "Rendering",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"Modules": [
+		{ "Name": "WildPicture", "Type": "Runtime", "LoadingPhase": "PostConfigInit", "PlatformAllowList": [ "Win64", "Mac", "IOS" ] }
+	]
+}

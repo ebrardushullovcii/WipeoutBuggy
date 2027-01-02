@@ -54,8 +54,8 @@ int TestFeel(const std::string& Repo, const std::string& Maps, const std::vector
 		{
 			FStage::LoadMap("", TEXT("Blank")); for (const std::string& L : Lines) SetTripLine(L.substr(0, L.find('=')), float(std::atof(L.c_str() + L.find('=') + 1))); SetTripLine("Density", 0);
 			UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) _exit(1); int Which = 0; for (int i = 0; i < T->Land->AllZones().Num(); ++i) if (T->Land->AllZones()[i].Name == Zone) Which = i;
-			T->Visit(Which); const FVector2D Home(T->Car()->GetActorLocation());
-			for (int i = 0; i < 60 * 40; ++i) { T->Health = T->MaxHealth; if (T->Loot()->IsPicking()) T->Press(EKeys::Enter); ABuggyPawn& Car = *T->Car(); const double A = i / 60. * .35; Toward(Car, Home + FVector2D(std::cos(A), std::sin(A)) * 9000.); W->Step(1.f / 60.f); if (i > 120 && T->Land->AllZones()[T->ZoneIndex].Name == Zone) F.Add(Car, 1. / 60); }
+			T->Visit(Which); 
+			for (int i = 0; i < 60 * 40; ++i) { T->Health = T->MaxHealth; if (T->Loot()->IsPicking()) T->Press(EKeys::Enter); ABuggyPawn& Car = *T->Car(); const double A = Seed * 2.1 + .5 * std::sin(i / 60. * .25); Toward(Car, FVector2D(Car.GetActorLocation()) + FVector2D(std::cos(A), std::sin(A)) * 9000.);/* straight out into the land, not in circles on the level start */ W->Step(1.f / 60.f); if (i > 120 && T->Land->AllZones()[T->ZoneIndex].Name == Zone) F.Add(Car, 1. / 60); }
 		}
 		F.Say(("a trip, " + std::string(Zone)).c_str()); _exit(0);
 	} else wait(nullptr);

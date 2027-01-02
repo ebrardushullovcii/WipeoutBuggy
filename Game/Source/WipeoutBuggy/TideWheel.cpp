@@ -16,7 +16,7 @@ void FTideBoard::AtWheel(SMenuScreens& M, bool bOn)
 	Selected = Tool = -1; bMerge = false; bPaused = false; Card = -1;
 	if (!bOn) { Game.Park(); return; }
 	if (!bDrove) { bDrove = true; Write(); }
-	Say(M,Game.Towers[Game.Hired()].Star,TEXT("start")); Spoke = 8;
+	FTideSound::Say(M,Game.Towers[Game.Hired()].Star,TEXT("start")); Spoke = 8;
 }
 
 bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
@@ -38,7 +38,7 @@ bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
 	if (Key == EKeys::Escape || Set.Uses(EAct::Menu,Key)) AtWheel(M,false);
 	else if (Set.Uses(EAct::Wave,Key)) { if (Game.State == Tide::Phase::Ready) Launch(M); }
 	else if (Set.Uses(EAct::Item1,Key) || Set.Uses(EAct::Item2,Key)) { if (const int H = Game.Hired(); H >= 0) Unleash(M,H,Set.Uses(EAct::Item1,Key) ? 0 : 1); }
-	else if (Set.Uses(EAct::Trick,Key)) Game.Ring();
+	else if (Set.Uses(EAct::Trick,Key)) Backwash();
 	return true;
 }
 
@@ -59,6 +59,7 @@ void FTideBoard::Drive(SMenuScreens& M, float Dt)
 		const Tide::Structure& T = Game.Towers[H];
 		Robot.Look(R.Track,R.Next,T.Pos,T.Heading,T.Pace,RealCar ? RealCar(T.Star) : Tide::OwnWheels(),Dt);
 		Held = { Robot.Gas,Robot.Turn,Robot.bBoost,false };
+		if (Robot.bLost && R.bTowed) { bPutBack = true; Robot.At = size_t(R.Track.Doors[FMath::Max(R.Next-1,0)]); Robot.Stuck = 0; }
 	}
 	if (!R.bTowed) Game.Steer(Held.Gas,Held.Turn,Held.bBoost);
 }

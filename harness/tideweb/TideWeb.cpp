@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
 #include "MenuScreens.h"
+#include "MenuKit.h"
 #include "TideBoard.h"
 #include "TunePanel.h"
 #include "GameModes.h"
@@ -61,6 +62,15 @@ namespace Sign
 	FString Number(int32 N) { FString S = FString::FromInt(FMath::Abs(N)); for (int32 i = S.Len() - 3; i > 0; i -= 3) S.InsertAt(i, ','); return N < 0 ? TEXT("-") + S : S; }
 	float EaseOut(float T) { T = FMath::Clamp(T, 0.f, 1.f); return 1.f - FMath::Pow(1.f - T, 3.f); }
 	float Pop(float T) { T = FMath::Clamp(T, 0.f, 1.f); const float C = 1.9f, U = T - 1.f; return 1.f + (C + 1.f) * U * U * U + C * U * U; }
+
+	void Drop(float T, float& Y, float& Angle)
+	{
+		T = FMath::Clamp(T, 0.f, 1.f);
+		if (T < .6f) { const float A = T / .6f; Y = FMath::Lerp(-560.f, 18.f, A * A * (2.f - A)); Angle = FMath::Lerp(-2.f, 1.4f, A); }
+		else if (T < .8f) { const float A = (T - .6f) / .2f; Y = FMath::Lerp(18.f, -7.f, A); Angle = FMath::Lerp(1.4f, -.8f, A); }
+		else { const float A = (T - .8f) / .2f; Y = FMath::Lerp(-7.f, 0.f, A); Angle = FMath::Lerp(-.8f, 0.f, A); }
+	}
+	void FPainter::Rope(float X, float Bottom) const { Piece(TEXT("rope"), FVector2f(X, Bottom - 300.f), FVector2f(18, 300)); }
 
 	FPainter FPainter::Group(FVector2f At, FVector2f Size, float Scale, float Degrees, FVector2f Pivot) const
 	{
@@ -194,6 +204,20 @@ namespace Sign
 
 // ---------------------------------------------------------------- the menus around it
 using namespace Sign;
+// What MenuKitPhoto.cpp does with Slate: a part of a picture that fills a box, and everything so far made soft.
+namespace MenuKit
+{
+	void Photo(const FPainter& P, const FString& Name, FVector2f At, FVector2f Size, float Zoom, FVector2f Look, const FLinearColor& Tint)
+	{
+		if (Size.X <= 1.f || Size.Y <= 1.f) return;
+		if (!HasPicture(Name)) { P.Fill(At, Size, Hex(0x5D7387)); return; }
+		const FVector2f Real = PictureSize(Name); const float K = FMath::Max(Size.X / Real.X, Size.Y / Real.Y) * FMath::Max(Zoom, 1.f);
+		const FVector2f Part(FMath::Min(Size.X / (Real.X * K), 1.f), FMath::Min(Size.Y / (Real.Y * K), 1.f));
+		Place(P.Geo); Put({ 7, float(Word(Name)), At.X, At.Y, Size.X, Size.Y, (1.f - Part.X) * Look.X, (1.f - Part.Y) * Look.Y, Part.X, Part.Y, Tint.R, Tint.A * P.Fade }); ++P.Layer;
+	}
+	void Blur(const FPainter& P, FVector2f Screen) { Put({ 8 }); ++P.Layer; }
+}
+
 void SMenuScreens::Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck, float Perch) { if (!bUnder) Spots.Add({ Id, At, Size, MoveTemp(Act), bNoDuck, {}, Perch }); }
 void SMenuScreens::Button(FPainter& P, FName Id, EPlate Kind, FVector2f At, FVector2f Size, const FString& Text, float Px, TFunction<void()> Act, const FKeyName* Key, bool bNoDuck, bool bKeyFirst)
 {
@@ -246,7 +270,10 @@ void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick,
 	++P.Layer; P.LineSame(Path, Color, Thick);
 	for (const FVector2f& End : { Path[0], Path.Last() }) P.FillSame(End - FVector2f(Thick, Thick) * .5f, { Thick, Thick }, Color, Thick * .5f);
 }
-void FTideBoard::Band() { for (int I = 0; I < Parts; ++I) js_band(I, Mixed[I] * Tunes); }
+void FTideBoard::Band() { for (int I = 0; I < Parts; ++I) js_band(I, Mixed[I] * Tunes * FTideSound::Song()); }
+// The page knows no loops besides the music and the sea.
+void FTideSound::Hum(const TCHAR*, float, float) {}
+float FTideSound::Talk() { return 1; }
 void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
 {
 	static std::unordered_map<std::u16string, double> Last; double& Then = Last.try_emplace(Name, -1.).first->second; if (M.Now - Then < .09) return; Then = M.Now;

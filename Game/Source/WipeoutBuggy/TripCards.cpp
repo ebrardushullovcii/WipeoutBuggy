@@ -1,4 +1,5 @@
 #include "TripCards.h"
+#include "TripSets.h"
 #include "TripTables.h"
 
 namespace
@@ -8,7 +9,6 @@ namespace
 
 	void ReadParts()
 	{
-		bRead = true;
 		Parts.Reset();
 		TripTables::Read(TEXT("trip_cards.csv"), [](const FDataRow& R)
 		{
@@ -23,6 +23,7 @@ namespace
 			P.Rarity = R.Int("Rarity");
 			Parts.Add(P);
 		});
+		bRead = Parts.Num() > 0; // an empty answer isn't kept: whoever asks before the folder is known would leave every trip without stunts, souvenirs and rules
 	}
 }
 
@@ -54,6 +55,8 @@ const TCHAR* TripCards::KindName(ETripCard Kind)
 	case ETripCard::TuneUp: return TEXT("Tune-up");
 	case ETripCard::Merge: return TEXT("Merge");
 	case ETripCard::Keep: return TEXT("Keep both");
+	case ETripCard::Gold: return TEXT("Gold");
+	case ETripCard::Lap: return TEXT("Lap");
 	}
 	return TEXT("");
 }
@@ -71,8 +74,10 @@ FString TripCards::Title(const FLoadout& Load, FName Name)
 {
 	if (const FWeaponInfo* W = Load.Weapon(Name)) return W->DisplayName;
 	if (const FEffectInfo* E = Load.Effect(Name)) return E->DisplayName;
-	const FTripPart* P = Find(Name);
-	return P ? P->Title : Name.ToString();
+	if (const FTripPart* P = Find(Name)) return P->Title;
+	// What a set did is counted under its name, and the driver's special under that one.
+	if (const FTripSet* S = FTripSets::Find(Name)) return S->Title;
+	return Name == "Special" ? FString(TEXT("Your special")) : Name == "Ranks" ? FString(TEXT("Your car's own rule")) : Name.ToString();
 }
 
 bool TripCards::NeedsTowers(FName Weapon) { return Weapon == "LightningLink" || Weapon == "StormGrid"; }

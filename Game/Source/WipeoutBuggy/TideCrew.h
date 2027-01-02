@@ -5,6 +5,7 @@
 #include "RoadMap.h"
 #include "TideDefense.h"
 #include "TideMarks.h"
+#include "TidePlays.h"
 #include "TideCrew.generated.h"
 
 class ARoundGame;
@@ -74,6 +75,17 @@ public:
 	static FName CarOf(int32 Star);
 	static FName DriverOf(int32 Star);
 	static inline bool bWipeouts = true, bTowerShots = true;
+	/** Somebody of their own on top of every legendary tower, and a big trick that nothing else does. */
+	static inline bool bLegendShow = true;
+	static inline float LegendMascot = 1.f;
+	/** Everybody flinches in the way of the tower that hits them, and bosses stagger. */
+	static inline bool bFlinch = true;
+	/** How much the beaten fly off in the way of the tower that got them, 0 to 1 and more. */
+	static inline float WipeStyle = 1.f;
+	/** What a driver has learned rides along on, behind and above the car, this many times as big. */
+	static inline float TalentSize = 1.f;
+	/** For the picture test: models and clips to show side by side. */
+	static inline TArray<TPair<FName, FName>> Parade;
 
 private:
 	struct FTowerShown
@@ -99,6 +111,14 @@ private:
 		float Pop = 0.f;
 		/** 1 the moment it fires: it rears up and settles. */
 		float Recoil = 0.f, Traced = 0.f;
+		/** When a legend did its big trick, in which picture, and how many of its hits have been shown. */
+		double Tricked = -100.;
+		uint64 TrickFrame = 0;
+		int32 Hits = 0;
+		FPropMemo Top;
+		/** What a hero has learned, and where the thing behind the car is. */
+		FPropMemo Carried[3];
+		FVector Tail = FVector::ZeroVector;
 	};
 	struct FRiderShown
 	{
@@ -106,6 +126,13 @@ private:
 		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Fit = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f, Health = 0.f, Hit = 0.f, Rested = 0.f, Rammed = 0.f;
 		uint32 Seen = 0;
 		bool bNew = true;
+		/** Who hit them last and when, the flinch that is still to go, and how far that hit has moved them. See TideHitShow.cpp. */
+		int32 By = -1;
+		double ByAt = -100.;
+		float Flinch = 0.f, FlinchRest = 0.f;
+		FVector Push = FVector::ZeroVector;
+		/** A boss: the health of the last picture, how much has gone lately, and how much it staggers right now. */
+		float Was = 0.f, Taken = 0.f, Stagger = 0.f, StaggerRest = 0.f;
 	};
 	FSurfer* SurferOf(FRiderShown& R) const;
 	void MakeRoads();
@@ -128,8 +155,22 @@ private:
 	bool bEnded = false;
 	/** Seconds since the tank burst, for the waves that run away from it. Below zero is not at all. */
 	float Flood = -1.f;
-	FPropArt Props, Signs;
-	bool bProps = false, bSigns = false;
+	FTidePlays Plays;
+	/** Legendary towers, see TideLegendShow.cpp. */
+	void DrawLegend(const Tide::Structure& S, FTowerShown& Shown, const FVector& Foot, double Top);
+	void LegendTrick(const Tide::Structure& S, FTowerShown& Shown);
+	bool LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowerShown& Shown);
+	void DrawParade();
+	/** See TideTalentShow.cpp. */
+	void DrawTalents(const Tide::Structure& S, FTowerShown& Shown);
+	void Feel(const Tide::Effect& E);
+	bool Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float Dt);
+	void Flavour(FSurfer& S, const FRiderShown& R, const FVector2f& Dir, const FRandomStream& Luck);
+	uint64 Flavoured = 0;
+	int32 Flavours = 0;
+	int32 Paraded = 0;
+	FPropArt Signs;
+	bool bSigns = false;
 	TArray<FPropMemo> Memos, States;
 	void DrawNests();
 	/** What bosses are about to do, and what has been done to everybody. */

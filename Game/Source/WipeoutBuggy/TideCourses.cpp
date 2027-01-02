@@ -83,6 +83,12 @@ namespace Tide
 			if (Distance(P,Tank) < 112) bDry = false;
 			Open[size_t(I)] = bDry; Road[size_t(I)] = Close < 32;
 		}
+		East.assign(size_t(W*H),0.f); South.assign(size_t(W*H),0.f);
+		for (int J = 1; J+1 < H; ++J) for (int I = 1; I+1 < W; ++I)
+		{
+			East[size_t(J*W+I)] = (High[size_t(J*W+I+1)]-High[size_t(J*W+I-1)])/(2*Cell*M);
+			South[size_t(J*W+I)] = (High[size_t((J+1)*W+I)]-High[size_t((J-1)*W+I)])/(2*Cell*M);
+		}
 	}
 	namespace TideCoursesLocal
 	{
@@ -114,8 +120,12 @@ namespace Tide
 						else if (K >= 4 && (!Free(Y*W+A) || !Free(B*W+X))) continue;
 						const float Far = std::sqrt(float(DX[K]*DX[K]+DY[K]*DY[K]))*Terrain::Cell;
 						const float Up = (T.High[size_t(J)]-T.High[size_t(I)])/(Far*M);
-						if (Up > .5f || Up < -1.6f) continue; // a wall, or a cliff that would break the car
+						if (Up > .42f || Up < -.9f) continue; // a wall, or a cliff that would break the car
+						// Along a bank it slides down sideways. A road is cut flat into it.
+						const float Lean = T.Road[size_t(J)] ? 0.f : std::abs(T.South[size_t(J)]*float(DX[K])-T.East[size_t(J)]*float(DY[K]))*Terrain::Cell/Far;
+						if (Lean > .42f) continue;
 						float Takes = Far*(T.Road[size_t(J)] ? 1.f : 1.14f);
+						if (Lean > .15f) Takes *= 1+(Lean-.15f)*4;
 						if (Up > .18f) Takes *= 1+(Up-.18f)*5; else if (Up < -.5f) Takes *= 1.15f;
 						if (C+Takes < Cost[size_t(J)]) { Cost[size_t(J)] = C+Takes; Back[size_t(J)] = I; Heap.push_back({ C+Takes,J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
 					}
@@ -255,7 +265,7 @@ namespace Tide
 				Luck Dice{ unsigned(Map*977+K*131+7) };
 				float Best = -1.e9f; std::vector<int> Chosen; std::vector<float> Ways;
 				// On a small island with sharp bends it takes what there is.
-				for (float Ease = 0; Ease < 4 && Chosen.empty(); ++Ease) for (int Try = 0; Try < 12000; ++Try)
+				for (float Ease = 0; Ease < 7 && Chosen.empty(); ++Ease) for (int Try = 0; Try < 12000; ++Try)
 				{
 					std::vector<int> Set{ Dice.Of(N) };
 					std::vector<float> Turns{ Stops[size_t(Set[0])].G.Heading + (Dice.Of(2) ? Pi : 0) };
@@ -286,7 +296,7 @@ namespace Tide
 						Beach += !Stops[size_t(Next)].bRoad;
 						Set.push_back(Next); Turns.push_back(NextWay);
 					}
-					if (int(Set.size()) < Want.Least-std::max(0,int(Ease)-1)) continue;
+					if (int(Set.size()) < std::max(4,Want.Least-std::max(0,int(Ease)-1))) continue;
 					// Spread over the island, with bends to both sides, and not the same one as before.
 					Point Low{ 9999,9999 }, High_{ 0,0 };
 					for (const int I : Set) { const Point P = Stops[size_t(I)].G.At; Low = { std::min(Low.X,P.X),std::min(Low.Y,P.Y) }; High_ = { std::max(High_.X,P.X),std::max(High_.Y,P.Y) }; }

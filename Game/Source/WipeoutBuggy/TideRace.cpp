@@ -13,7 +13,7 @@ namespace Tide
 		{ "Full tank","In the next wave the boost never runs out and the car hits harder" } };
 
 	Wheels OwnWheels() { return { WheelFast*1.1f,340,700,700 }; }
-	Wheels RealWheels(float TopSpeed) { return { TopSpeed*100/12,105,190,120 }; }
+	Wheels RealWheels(float TopSpeed) { return { TopSpeed*100/12,105,70,95 }; }
 
 	float Lap(const std::vector<Point>& Line, const Wheels& Car)
 	{
@@ -58,7 +58,8 @@ namespace Tide
 		const size_t Door = size_t(C.Doors[Which]);
 		if (At > Door) At = Door; // missed it, so back to it
 		const Point Gap = G.At-Pos;
-		const float Left = std::sqrt(Gap.X*Gap.X+Gap.Y*Gap.Y);
+		const float Left = std::sqrt(Gap.X*Gap.X+Gap.Y*Gap.Y), Past = -(Gap.X*G.Ahead().X+Gap.Y*G.Ahead().Y);
+		bLost = (At == Door && Past > 50 && Left < 260) || Near > 190; // drove past it, or rolled down a hill
 		size_t To = Ahead(40 + Fast*.2f);
 		Point Aim = L[To];
 		// Through the middle of the next gate before it thinks of what comes behind it.
@@ -76,6 +77,8 @@ namespace Tide
 			const float Curve = std::abs(Bend)/std::max(Distance(L[I+3],L[I-3])*.5f,1.f), V = std::sqrt(Car.Grip/std::max(Curve,1.e-5f));
 			Most = std::min(Most,std::sqrt(V*V + 2*Car.Stop*std::max(0.f,Distance(L[I],Pos)-20)));
 		}
+		// And slow enough to still get round to where it looks.
+		if (const float Bow = std::abs(std::sin(Side)); Bow > .08f) Most = std::min(Most,std::max(Car.Top*.22f,std::sqrt(Car.Grip*(To >= Door ? std::max(Left,60.f) : Distance(Aim,Pos))/(2*Bow))));
 		if (Left < 130 && std::abs(Side) > .45f) Most = std::min(Most,Car.Top*.24f);
 		if (Left < 95 && std::abs(Side) > .8f) Turn = 0; // away first, or it goes round and round the gate
 		if (std::abs(Side) > .8f) Most = std::min(Most,Car.Top*.35f);
@@ -83,8 +86,8 @@ namespace Tide
 		bBoost = std::abs(Side) < .16f && Most > Car.Top*1.3f;
 		// Against a tower it backs off and tries again.
 		if (Stuck < 0) { if ((Stuck += Dt) >= 0) { Stuck = 0; Here = Pos; } }
-		else if (Distance(Here,Pos) > 45) { Here = Pos; Stuck = 0; }
-		else if ((Stuck += Dt) > 1.f) Stuck = -.9f;
+		else if (Distance(Here,Pos) > 16) { Here = Pos; Stuck = 0; }
+		else if ((Stuck += Dt) > 1.1f) Stuck = -.9f;
 		if (Stuck < 0) { Gas = -1; Turn = -Turn; bBoost = false; }
 	}
 

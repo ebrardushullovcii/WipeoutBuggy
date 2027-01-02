@@ -103,6 +103,7 @@ void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 			RampComp->SetMobility(EComponentMobility::Movable);
 			RampComp->SetStaticMesh(RampCube);
 			RampComp->SetVisibility(false);
+			RampComp->SetGenerateOverlapEvents(false);
 			RampComp->SetCanEverAffectNavigation(false);
 			RampComp->SetCollisionObjectType(ECC_WorldDynamic);
 			RampComp->SetCollisionResponseToAllChannels(ECR_Ignore);

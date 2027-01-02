@@ -7,6 +7,7 @@
 
 #include "Arsenal.h"
 #include "Endless.h"
+#include "Fingers.h"
 #include "Engine/World.h"
 #include "GameData.h"
 #include "Loadout.h"
@@ -33,7 +34,9 @@ namespace UpgradeBook
 	static int32 OpensOn = WeaponMerges;
 
 	const FLinearColor Lilac = Hex(0xD3AEFF), Quiet = Hex(0xFBF0D0, .72f);
-	constexpr float Wide = 1860.f, SignWide = 624.f, Gap = 14.f, Top = 176.f;
+	constexpr float Wide = 1860.f, SignWide = 624.f, Gap = 14.f;
+	/** Where a page begins. On a phone it moves along with the finger. */
+	static float Top = 176.f;
 
 	// The names of the towers' pictures, and what their two paths are about
 	struct FPathLook { const TCHAR* What; uint32 Color; int32 Tier[6][3]; };
@@ -129,6 +132,40 @@ struct FUpgradeBook
 	FName Picked[Parts];
 	FName CarShown = "Buggy";
 	float X0 = 30, Bottom = 1050;
+	/** On a phone the list and the big sign take turns, and both are a good third bigger: a tap on a tile brings its sign, and Back the list. On a PC both are there. */
+	bool bPhone = false, bOnlySign = false;
+	bool List() const { return !bPhone || !bOnlySign; }
+	bool Sign() const { return !bPhone || bOnlySign; }
+	void PhoneFrame(FPainter& P)
+	{
+		constexpr float ListWide = Wide - SignWide - 26.f;
+		const float Shown = !bOnlySign ? ListWide : Tab == TowerList ? Wide - 3.f * (154.f + Gap) - 12.f : SignWide;
+		X0 = bOnlySign ? (Menu.W + Shown) * .5f - Wide : (Menu.W - ListWide) * .5f;
+		Menu.RowScroll = FMath::Clamp(Menu.RowScroll, 0.f, FMath::Max(1066.f - Menu.H, 0.f));
+		Top = 176.f - Menu.RowScroll; Bottom = 1050.f - Menu.RowScroll;
+	}
+	/** The strip with the pages lies over whatever moves below it. */
+	void PhoneTabs(FPainter& P)
+	{
+		const float Left = -SheetRim.Left, Full = Menu.W + SheetRim.Left + SheetRim.Right;
+		P.Fill({ Left, -SheetRim.Top }, { Full, 112.f + SheetRim.Top }, Ink);
+		if (const float Most = FMath::Max(1066.f - Menu.H, 0.f); Menu.RowScroll < Most - 20.f) Menu.PhoneMore(P, "MoreDown", { Menu.W * .5f - 110, Menu.H - 82 }, { 220, 74 }, 1, Menu.RowScroll, Most, { Left, Full });
+		Menu.Add("Strip", { Left, -SheetRim.Top }, { Full, 112.f + SheetRim.Top }, [] {}, true);
+		Menu.Button(P, "Home", EPlate::Cream, { 8, 10 }, { 150, 92 }, TEXT("Back"), 30, [this] { if (bOnlySign) { bOnlySign = false; Menu.RowScroll = 0.f; Menu.Sound(TEXT("ui_back"), 2); } else Menu.LeaveBook(); }, nullptr, true);
+		int32 Many = 0; float Words = 0.f;
+		for (int32 i = 0; i < Parts; ++i) if (HasPage(i)) { ++Many; Words += Measure(PartNames[i], Font(EFont::ExtraBold, 28)).X; }
+		const float Edge = (Menu.W - 174.f - Many * 8.f - Words) / FMath::Max(Many, 1);
+		float X = 170.f;
+		for (int32 i = 0; i < Parts; ++i)
+		{
+			if (!HasPage(i)) continue;
+			const float TabW = Measure(PartNames[i], Font(EFont::ExtraBold, 28)).X + Edge;
+			P.Plate(i == Tab ? EPlate::Mustard : EPlate::Navy, { X, 10 }, { TabW, 92 });
+			P.Text(PartNames[i], { X + TabW * .5f, 36 }, EFont::ExtraBold, 28, i == Tab ? Ink : Cream, EAlign::Center);
+			Menu.Add(FName(*FString::Printf(TEXT("Page%d"), i)), { X, 10 }, { TabW, 92 }, [this, i] { Menu.Sound(TEXT("ui_click"), 3); Show(i); }, true);
+			X += TabW + 8.f;
+		}
+	}
 
 	// ---------------------------------------------------------------- what there is, and what the player has
 
@@ -201,6 +238,7 @@ struct FUpgradeBook
 		if (!All.Contains(Picked[Tab])) Picked[Tab] = All.Num() ? All[0] : NAME_None;
 		Menu.Spots.Focus(SpotOf(Picked[Tab]));
 		Menu.PageAt = Menu.Now;
+		bOnlySign = false; Menu.RowScroll = 0.f;
 	}
 	void Turn(int32 Way)
 	{
@@ -220,7 +258,7 @@ struct FUpgradeBook
 		const bool bHere = Picked[Tab] == Name;
 		if (bHere) P.FocusRing(At, Size);
 		P.Plate(Kind, At, Size);
-		Menu.Add(Id, At, Size, [this, Act] { Menu.Hop(); if (Act) Act(); }, true);
+		Menu.Add(Id, At, Size, [this, Act, Name] { Menu.Hop(); if (Act) Act(); if (bPhone) { Picked[Tab] = Name; bOnlySign = true; Menu.RowScroll = 0.f; } }, true);
 		return bHere;
 	}
 	/** The effect that opens a merge. With two that work, both with "or" between them. */
@@ -320,7 +358,7 @@ struct FUpgradeBook
 		const TArray<const FRecipe*> All = Recipes();
 		const FCards C = CardsFor(All.Num());
 		const float Cell = FMath::Min(C.High - 34.f, 80.f);
-		for (int32 i = 0; i < All.Num(); ++i)
+		if (List()) for (int32 i = 0; i < All.Num(); ++i)
 		{
 			const FRecipe& R = *All[i];
 			const FVector2f At(X0 + i % 2 * (C.Width + Gap), Top + i / 2 * C.Step);
@@ -334,6 +372,7 @@ struct FUpgradeBook
 		if (!R) return;
 		const FWeaponInfo& Super = *Tables.Weapon(R->Name);
 		const float Width = SignWide - 60.f;
+		if (!Sign()) return;
 		const FVector2f In = BigSign(P);
 		float Y = Header(P, In, FLootScreen::Icon(R->Name), Super.DisplayName, Super.What, 176);
 		Y += Sticker(P, R->Name, { In.X, Y - 6 });
@@ -356,7 +395,7 @@ struct FUpgradeBook
 	{
 		const TArray<FMergeInfo> All = Merged();
 		const FCards C = CardsFor(All.Num());
-		for (int32 i = 0; i < All.Num(); ++i)
+		if (List()) for (int32 i = 0; i < All.Num(); ++i)
 		{
 			const FMergeInfo& M = All[i];
 			const FVector2f At(X0 + i % 2 * (C.Width + Gap), Top + i / 2 * C.Step);
@@ -377,6 +416,7 @@ struct FUpgradeBook
 		const FMergeInfo* M = All.FindByPredicate([this](const FMergeInfo& X) { return X.Name == Picked[Tab]; });
 		if (!M) return;
 		const float Width = SignWide - 60.f;
+		if (!Sign()) return;
 		const FVector2f In = BigSign(P);
 		float Y = Header(P, In, TowerPicture(M->Name), M->DisplayName, M->What, 196);
 		Y += Sticker(P, M->Name, { In.X, Y - 6 });
@@ -401,7 +441,7 @@ struct FUpgradeBook
 		constexpr int32 Across = 7;
 		const int32 Rows = FMath::DivideAndRoundUp(All.Num(), Across);
 		const float Width = (Wide - SignWide - 26.f - (Across - 1) * Gap) / Across, StepY = FMath::Min((Bottom - Top + Gap) / FMath::Max(Rows, 1), 216.f), High = StepY - Gap, Pic = FMath::Min(High - 78.f, 112.f);
-		for (int32 i = 0; i < All.Num(); ++i)
+		if (List()) for (int32 i = 0; i < All.Num(); ++i)
 		{
 			const FName N = All[i];
 			const FVector2f At(X0 + i % Across * (Width + Gap), Top + i / Across * StepY);
@@ -439,6 +479,7 @@ struct FUpgradeBook
 		const FWeaponInfo* W = Tables.Weapon(N);
 		if (!W) return;
 		const float Width = SignWide - 60.f;
+		if (!Sign()) return;
 		const FVector2f In = BigSign(P);
 		float Y = Header(P, In, FLootScreen::Icon(N), W->DisplayName, W->What);
 		const int32 Most = MostWeapon();
@@ -474,6 +515,7 @@ struct FUpgradeBook
 		const FEffectInfo* E = Tables.Effect(N);
 		if (!E) return;
 		const float Width = SignWide - 60.f;
+		if (!Sign()) return;
 		const FVector2f In = BigSign(P);
 		float Y = Header(P, In, FLootScreen::Icon(N), E->DisplayName, E->What);
 		for (int32 L = 1; L <= 3; ++L, Y += 44)
@@ -507,7 +549,7 @@ struct FUpgradeBook
 		const int32 Rows = FMath::DivideAndRoundUp(All.Num(), Across);
 		const float TileW = 154.f, StepY = FMath::Min((Bottom - Top + Gap) / FMath::Max(Rows, 1), 210.f), High = StepY - Gap;
 		const TArray<FName>& Brought = Menu.Me().Loadout().Towers;
-		for (int32 i = 0; i < All.Num(); ++i)
+		if (List()) for (int32 i = 0; i < All.Num(); ++i)
 		{
 			const FName N = All[i];
 			const FVector2f At(X0 + i % Across * (TileW + Gap), Top + i / Across * StepY);
@@ -520,6 +562,7 @@ struct FUpgradeBook
 		const FTowerInfo* T = Data().Tower(Picked[Tab]);
 		if (!T) return;
 		const float SignW = Wide - Across * (TileW + Gap) - 12.f, ColW = (SignW - 60.f - 26.f) * .5f;
+		if (!Sign()) return;
 		const FVector2f In = BigSign(P, SignW);
 		P.Standing(TowerPicture(T->Name), In + FVector2f(0, -8), { 140, 146 });
 		const float NameW = Fitted(P, T->DisplayName, In + FVector2f(160, 0), 460, EFont::Sign, 42, Mustard);
@@ -581,7 +624,7 @@ struct FUpgradeBook
 		const float Left = Wide - SignWide - 26.f, TileW = (Left - (Across - 1) * Gap) / Across;
 		const float StepY = FMath::Min((Bottom - Top - 360.f) / FMath::Max(Rows, 1), 214.f), High = StepY - Gap;
 		const auto Title = [this](FName Car) { return Data().Table("cars").Get(Car).Text("DisplayName"); };
-		for (int32 i = 0; i < Cars; ++i)
+		if (List()) for (int32 i = 0; i < Cars; ++i)
 		{
 			const FName N = All[i];
 			const FVector2f At(X0 + i % Across * (TileW + Gap), Top + i / Across * StepY);
@@ -591,6 +634,8 @@ struct FUpgradeBook
 			if (!Menu.Me().Owns("Car", N)) Menu.Lock(P, At + FVector2f(TileW - 30, 32), 36);
 			Fitted(P, Title(N), At + FVector2f(TileW * .5f, High - 44), TileW - 46, EFont::ExtraBold, 27, Cream, EAlign::Center);
 		}
+		if (List())
+		{
 		const float PartsY = Top + Rows * StepY + 10;
 		const float HeadW = P.Text(FString::Printf(TEXT("Garage: %s"), *Title(CarShown)), { X0 + 4, PartsY }, EFont::Sign, 32, Mustard, EAlign::Left, 5);
 		if (Picked[Tab] != CarShown && !Four.Contains(Picked[Tab]))
@@ -614,10 +659,12 @@ struct FUpgradeBook
 			for (int32 k = 0; k < UProfile::MostLevels; ++k) P.Fill(At + FVector2f(148 + k * Bit, 82), { Bit - 5, 24 }, k < Level ? Mustard : Ink, 4);
 		}
 
+		}
 		const float Width = SignWide - 60.f;
 		if (Four.Contains(Picked[Tab]))
 		{
 			const FName Part = Picked[Tab];
+			if (!Sign()) return;
 			const FVector2f In = BigSign(P);
 			P.Image(TEXT("part-") + FLootScreen::Icon(Part), In - FVector2f(0, 6), { 92, 92 });
 			P.Text(FSpelled::Of(Part), In + FVector2f(112, 14), EFont::Sign, 42, Mustard);
@@ -643,6 +690,7 @@ struct FUpgradeBook
 		const FDataRow* Row = Data().Table("cars").Find(Picked[Tab]);
 		const FDataRow* More = Data().Table("car_extras").Find(Picked[Tab]);
 		if (!Row || !More) return;
+		if (!Sign()) return;
 		const FVector2f In = BigSign(P);
 		P.Standing(CarPicture(Picked[Tab]), In, { Width, 210 });
 		Fitted(P, Row->Text("DisplayName"), In + FVector2f(Width * .5f, 220), Width, EFont::Sign, 46, Mustard, EAlign::Center);
@@ -691,7 +739,7 @@ struct FUpgradeBook
 		constexpr int32 Across = 7;
 		const int32 Rows = FMath::DivideAndRoundUp(All.Num(), Across);
 		const float Width = (Wide - SignWide - 26.f - (Across - 1) * Gap) / Across, StepY = FMath::Min((Bottom - Top + Gap) / FMath::Max(Rows, 1), 216.f), High = StepY - Gap, Pic = FMath::Min(High - 74.f, 112.f);
-		for (int32 i = 0; i < All.Num(); ++i)
+		if (List()) for (int32 i = 0; i < All.Num(); ++i)
 		{
 			const FVector2f At(X0 + i % Across * (Width + Gap), Top + i / Across * StepY);
 			const FEnemyInfo& E = Data().Enemy(All[i]);
@@ -703,6 +751,7 @@ struct FUpgradeBook
 		const FName N = Picked[Tab];
 		if (N.IsNone()) return;
 		const FEnemyInfo& E = Data().Enemy(N);
+		if (!Sign()) return;
 		const FVector2f In = BigSign(P);
 		float Y = Header(P, In, SRoundScreens::EnemyIcon(N), E.DisplayName, FNewcomers::Tip(N), 196);
 		if (ComesFor != N || ComesAt != Menu.Me().Changes) { ComesFor = N; ComesAt = Menu.Me().Changes; Comes = ComesOn(N); }
@@ -723,7 +772,8 @@ struct FUpgradeBook
 		const FKeyName BackKey = FGameSettings::Get().Hint(EAct::Back);
 		const FKeyName LeftKey = FGameSettings::Get().Hint(EAct::Previous);
 		const FKeyName RightKey = FGameSettings::Get().Hint(EAct::Next);
-		X0 = (Menu.W - Wide) * .5f; Bottom = Menu.H - 30.f;
+		bPhone = Fingers::Used();
+		if (bPhone) PhoneFrame(P); else { X0 = (Menu.W - Wide) * .5f; Bottom = Menu.H - 30.f; Top = 176.f; bOnlySign = false; }
 		if (Menu.CoversWorld()) Menu.Backdrop(P, TEXT("drive-jump"), true, .45f);
 		else P.Fill({ 0, 0 }, { Menu.W, Menu.H }, Hex(0x0E1B28, .72f));
 		if (!HasPage(Tab)) Show(WeaponMerges);
@@ -732,7 +782,7 @@ struct FUpgradeBook
 			TEXT("Max both weapons and get the matching effect. A chest offers the merge."), FMerged::bAnyRound || MergedTowers::Chance() > 0.f ? TEXT("Merge two finished towers side by side.") : TEXT("In Endless, merge two finished towers side by side."),
 			TEXT("A max-level weapon learns a trick with its matching effect. No merge needed."), TEXT("Effects come from chests and make all your weapons or your car better."),
 			AEndless::SideTiers(Menu.CoversWorld() ? nullptr : Menu.Round, 2) == 6 ? TEXT("In Endless you can take both paths to 6.") : TEXT("Take one path to 6 and the other to 2."), TEXT("Garage upgrades stay forever. You buy them with garage points."), TEXT("Who comes for your tank, and what helps.") };
-		P.Text(Hints[Tab], { X0 + 4, 122 }, EFont::ExtraBold, 29, Cream, EAlign::Left, 4);
+		if (List()) P.Text(Hints[Tab], { X0 + 4, Top - 54.f }, EFont::ExtraBold, 29, Cream, EAlign::Left, 4);
 
 		switch (Tab)
 		{
@@ -745,6 +795,7 @@ struct FUpgradeBook
 		default: PaintEnemies(P); break;
 		}
 
+		if (bPhone) { PhoneTabs(P); return; }
 		// The same tabs as before a round
 		Menu.Button(P, "Home", EPlate::Cream, { X0, 30 }, { 176, 66 }, TEXT("Back"), 26, [this] { Menu.LeaveBook(); }, &BackKey, true, true);
 		float X = X0 + 194, Words = 0;

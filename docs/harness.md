@@ -83,6 +83,8 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 `harness/build/play surround .` puts 70 people around a car without weapons at six moments of a trip. It prints how long the car lasts standing still, how close they come, and what boosting out costs. Settings go at the end, such as `Keep=0`.
 
+`harness/build/play bosses . player 1` lets every boss of Road Trip fight a car of the strength it usually has by then, and prints how long it took, how much he was in the picture, how often he was rammed and what it cost. Settings go at the end, such as `BossOpen=6`.
+
 `harness/build/play foes .` sends every event, elite, theme and boss of Road Trip once at a car that can't break, and drives seven minutes into the endless part. Run it after a change to the enemies.
 
 `harness/build/play feel . <maps folder>` drives the same way in a few rounds and in every land of Road Trip and compares speed, time in the air, hops and how much the car goes up and down. Run it after a change to the land or the car.
@@ -92,6 +94,8 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 `python3 harness/trip_builds.py all 6 720` plays Road Trip with ten plans, such as drifting, ramming, jumping or only weapons. Each plan drives its own way and takes the cards it likes. It says how often each one wins, what did the damage, and which cards help or never get taken. A few plans with commas between them work too, and `Name=value` changes a line of the F1 page.
 
 `harness/build/play tripkeys .` presses the keys in Road Trip through the game's own controller: on the road, in the pause and at the cards. It shows whether held keys drive on after a page and whether Esc, looking behind and the cards work.
+
+`build/play tidetape <repo> tape.txt [island] [level] [seed] [speed] [first wave] [last wave]` lets a bot play Tower Defense and writes down every sound, loop and part of the music. `python3 harness/sound_mix.py tape.txt out.wav` mixes them from the files in art/sound, and says how loud the whole is, how often each sound comes and how far it stands above the rest.
 
 `python3 harness/trip_screens.py <folder>` makes pictures of every screen of Road Trip: driving, cards, pause, garage, challenges and end. The game's own code paints them and [SlateTape.cpp](../harness/engine/SlateTape.cpp) writes down every plate, picture and word, so they look like the game without Unreal. The pictures called `round-...` show the same moments of a normal round, to hold the two against each other. The world behind the signs is a still picture. It needs `pip install fonttools` and Playwright.
 

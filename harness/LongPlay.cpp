@@ -524,6 +524,9 @@ namespace
 // ============================================================================
 // TEST 1: CONTINUOUS ENDLESS MODE IN ONE GO
 // ============================================================================
+/** What Unreal does when a level closes, for tests that go from one mode to another in one process. */
+void CloseLevel() { if (UWorld* W = FStage::World) TearDownWorld(W->Game_, W, TEXT("Next")); }
+
 int PlayLongEndless(const std::string& Repo, const std::string& Maps, const std::string& OutFile, double Hours, double Fps)
 {
 	const double TStart = WallClock();

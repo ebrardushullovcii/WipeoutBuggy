@@ -4,6 +4,7 @@
 #include "CalmScreen.h"
 #include "EdgeGuide.h"
 #include "RaceSettings.h"
+#include "PhoneSheet.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -15,6 +16,8 @@ struct FRacer;
 class SRaceScreens : public SLeafWidget
 {
 public:
+	/** F1, on a phone: style points, the last two things that happened, and calls. */
+	static inline bool bPhoneMore = true;
 	SLATE_BEGIN_ARGS(SRaceScreens) {}
 	SLATE_END_ARGS()
 	void Construct(const FArguments&, ARaceController* InOwner);
@@ -29,6 +32,8 @@ public:
 	bool SettingsInput(const FKey& Key, EInputEvent Event) { return Settings.Input(Key, Event); }
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f Design);
+	/** A finger on this page, from the controller. A tap points and presses in one go. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 	/** Only what is under the pointer. */
 	void Click() { if (Spots.Hover(MouseAt)) Spots.Act(); }
 	/** From the F1 menu: where the small map hangs, and how big it is. 1 is as big as it was in the first version, at the top in the middle. */
@@ -79,6 +84,8 @@ private:
 	FMapSign MapSign() const;
 
 	TWeakObjectPtr<ARaceController> Owner;
+	FVector2f FingerFrom = FVector2f::ZeroVector;
+	bool bFingerMoved = false;
 	ARaceDirector* Race = nullptr;
 	const FRacer* Me = nullptr;
 	mutable Sign::FSpots Spots;
@@ -87,6 +94,8 @@ private:
 	enum class EAsk : uint8 { Nothing, Leave, Again } Asking = EAsk::Nothing;
 	void PausePage(EAsk To) { Asking = To; Spots.ForgetButtons(); Spots.Focus("Resume"); }
 	FVector2f MouseAt = FVector2f(-1.f, -1.f);
+	/** Pause, settings and the result on a phone. */
+	mutable FPhoneSheet Sheet;
 	float W = 1920, H = 1080, Dt = 0, ShownBoost = 0, FrameTime = 1.f / 60.f;
 	double Now = 0;
 	mutable TArray<FVector2f> Road;

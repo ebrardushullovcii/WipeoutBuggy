@@ -23,7 +23,8 @@ public:
 	FAsk Asked;
 	bool bAsking = false, bUnder = false;
 	float W = 1920, H = 1080, Fit = 1, Dt = 0;
-	double Now = 0, AskedAt = 0, ShakeAt = -100;
+	bool bPointing = false;
+	double Now = 0, PageAt = 0, AskedAt = 0, ShakeAt = -100;
 	FName Before, ShakeWhat;
 	FVector2f MouseAt = FVector2f::ZeroVector;
 	EMenu Page = EMenu::Defense;

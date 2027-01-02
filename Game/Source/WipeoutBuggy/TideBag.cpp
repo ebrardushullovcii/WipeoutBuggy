@@ -7,9 +7,9 @@ namespace Tide
 {
 	const HelperInfo Bag[Helpers] = {
 		{ "Picnic", "snacks", "XP for a whole wave, right now." },
-		{ "Fizzy drinks", "cup-holder", "All towers work twice as fast for 12 seconds." },
-		{ "Night bus", "express-lane", "A double-decker drives down every road, against the surfers." },
-		{ "Ice bucket", "cool-box", "Everybody on the island freezes for 4 seconds." },
+		{ "Fizzy drinks", "cocktail-glass", "All towers work twice as fast for 12 seconds." },
+		{ "Night bus", "norbert-a6", "A double-decker drives down every road, against the surfers." },
+		{ "Ice bucket", "brain-freeze", "Everybody on the island freezes for 4 seconds." },
 		{ "Sandbags", "king-of-the-sandcastle", "The tank loses nothing for the next 5 lives." },
 		{ "Full moon", "tsunami", "The Backwash is ready at once." }
 	};
@@ -20,7 +20,7 @@ namespace Tide
 	}
 	bool Match::CanHelp(Helper What) const
 	{
-		if (Play || Finished() || Helped >= MostHelp) return false;
+		if (Play || More.bNoBag || Finished() || Helped >= MostHelp) return false;
 		switch (What)
 		{
 		case Helper::Picnic: return Pay() > 0;
@@ -28,7 +28,7 @@ namespace Tide
 		case Helper::Bus: return State == Phase::Running && !Pack.empty() && !Towers.empty();
 		case Helper::Bucket: return State == Phase::Running && !Pack.empty();
 		case Helper::Sand: return Bags <= 0;
-		case Helper::Moon: return Charge < SeaAt() && Surge < 0;
+		case Helper::Moon: return !More.bNoSea && Charge < SeaAt() && Surge < 0;
 		}
 		return false;
 	}

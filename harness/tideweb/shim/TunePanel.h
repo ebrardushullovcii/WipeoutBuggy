@@ -7,4 +7,5 @@ public:
 	static inline bool bOpen = false;
 	bool IsOpen() const { return bOpen; }
 	UWorld* World() const { return nullptr; }
+	void Say(const FString&, float = 1.6f) {}
 };

@@ -18,6 +18,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Hash/Blake3.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
@@ -507,8 +508,16 @@ void ATideLand::BuildGround()
 	How.PerLODOverrides.AddDefaulted_GetRef().bUseFullPrecisionUVs = true; // half the bits are too few for metres along a road
 	if (!Made->BuildFromMeshDescriptions({ &Mesh }, How) || !Made->GetRenderData()) return;
 	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
-	// The editor build would hand every island the first one's collision from its cache, and the real car would drive over hills nobody can see.
-	if (UBodySetup* Body = Made->GetBodySetup()) { Body->CollisionTraceFlag = CTF_UseComplexAsSimple; Body->InvalidatePhysicsData(); Body->CreatePhysicsMeshes(); }
+	if (UBodySetup* Body = Made->GetBodySetup())
+	{
+		Body->CollisionTraceFlag = CTF_UseComplexAsSimple;
+#if WITH_EDITOR
+		// Unreal names a ground without simple shapes the same as any other, and the editor's cache would hand every island the first one's hills. So its heights are its name.
+		Body->InvalidatePhysicsData();
+		Body->BodySetupGuid = FGuid::NewGuidFromHash(FBlake3::HashBuffer(High.GetData(), High.Num() * High.GetTypeSize()));
+#endif
+		Body->CreatePhysicsMeshes();
+	}
 
 	Ground = NewObject<UStaticMeshComponent>(this);
 	Ground->SetupAttachment(RootComponent);

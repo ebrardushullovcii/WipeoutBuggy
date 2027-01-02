@@ -43,6 +43,8 @@ namespace Tide
 	{
 		static constexpr int Cell = 20, W = 96, H = 54;
 		std::vector<float> High;
+		/** How much it rises to the right and down the board, metres each metre. */
+		std::vector<float> East, South;
 		std::vector<char> Open, Road;
 		void Feel(int Map);
 		float At(Point P) const;
@@ -129,6 +131,8 @@ namespace Tide
 		size_t At = 0;
 		float Gas = 0, Turn = 0;
 		bool bBoost = false;
+		/** It missed a gate or the whole way, and would be quicker from the last gate. */
+		bool bLost = false;
 		/** Next is the gate that comes now. */
 		void Look(const Course& C, int Next, Point Pos, float Heading, float Pace, const Wheels& Car, float Dt);
 		float Stuck = 0;
