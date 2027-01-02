@@ -85,7 +85,7 @@ namespace WorldOffLocal
 	static FVerdict Evaluate(UWorld* World)
 	{
 		ParseCliOnce();
-		if (!World || World->bIsTearingDown || bBackgrounded) return {};
+		if (!World || World->bIsTearingDown) return {};
 		if (const UGameInstance* GI = World->GetGameInstance())
 		{
 			if (const UTunePanel* Panel = GI->GetSubsystem<UTunePanel>(); Panel && Panel->IsOpen())
@@ -104,10 +104,11 @@ namespace WorldOffLocal
 			const ARoundGame* Round = RC->GetRound();
 			if (Menu)
 			{
-				// Full-screen opaque pages cover everything on both PC and phone.
+				// Full-screen opaque pages cover everything on both PC and phone — even while unfocused/backgrounded
+				// (there is no captured still to drop, so Alt-Tabbing out of Title/Map/Garage must not wake 3D rendering).
 				if (Menu->CoversWorld()) return { FWorldOff::EMode::Opaque, RC };
 				if (SMenuScreens::bBlind || FPaceTest::bBlind) return { FWorldOff::EMode::Opaque, RC }; // tests that only count
-				if (!FWorldOff::Enabled()) return {};
+				if (bBackgrounded || !FWorldOff::Enabled()) return {};
 				// Arrival / settle transition keeps live world so the reveal runs cleanly.
 				if (Menu->IsSettling()) return {};
 				const EMenu Page = Menu->Current();
@@ -140,7 +141,7 @@ namespace WorldOffLocal
 		// ---- Race pause, settings, and settled finish screen
 		if (ARaceController* RacePC = Cast<ARaceController>(PC))
 		{
-			if (!FWorldOff::Enabled() || !FWorldOff::bStill) return {};
+			if (bBackgrounded || !FWorldOff::Enabled() || !FWorldOff::bStill) return {};
 			const SRaceScreens* Screens = RacePC->Screens();
 			const ARaceDirector* Race = RacePC->GetRace();
 			if (Screens && Screens->ShowsPicture()) return {};
@@ -434,16 +435,20 @@ void FWorldOff::SetBackground(bool bInBackground)
 	if (bBackgrounded)
 	{
 		// Drop any still and restore live state so Metal never captures in background or shows a stale black frame on return.
+		// Full-screen opaque menus have no still, so keep bDisableWorldRendering intact (especially on PC Alt-Tab).
 		bHas = false;
 		bSoftNow = false;
 		bLowResNow = false;
-		ActiveMode = EMode::Live;
-		if (UGameViewportClient* V = OfView.Get(); V && bAppliedOff)
+		if (ActiveMode != EMode::Opaque)
 		{
-			V->bDisableWorldRendering = false;
+			ActiveMode = EMode::Live;
+			if (UGameViewportClient* V = OfView.Get(); V && bAppliedOff)
+			{
+				V->bDisableWorldRendering = false;
+			}
+			bAppliedOff = false;
+			bDrawnWithout = false;
 		}
-		bAppliedOff = false;
-		bDrawnWithout = false;
 	}
 	else
 	{
