@@ -142,7 +142,7 @@ bool ATideCrew::LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowe
 	case Tide::Zap:
 		if (E.What != Tide::Cue::Shot) return false;
 		// The cat's lightning jumps from one to the next.
-		Plays.Add(FTideRay{ Shown.Hits == 1 ? Head : At(E.From) + Up * 250., Where + Up * 250., FLinearColor(.5f, .25f, 1.f), Wait, .55f, 230.f, true });
+		Plays.Add(FTideRay{ Shown.Hits == 1 ? Head : At(E.From) + Up * 250., Where + Up * 250., FLinearColor(.5f, .25f, 1.f), Wait, .4f, 75.f, true });
 		Laters.Add({ Wait, [this, Where] { StripFx::Strike(this, Where, .9f); AFxStrips::Play(this, FStrip("Shock_Ball", Where + TideLegendLocal::Up * 200., 1.5f).Lasting(.3f)); Rumble = FMath::Max(Rumble, .3f); } });
 		return true;
 	case Tide::Decoy:
