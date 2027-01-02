@@ -39,7 +39,7 @@ static FTripMore Tabs("tabs", [](FTripCheck& Say)
 	Trip({}); Say(TripTabs::Came().IsEmpty() && TripTabs::News().IsEmpty(), "and then nothing more is announced");
 
 	// The worst driver of all: no boss, no coin.
-	Book.Forget(); Trips = 0; while (Here() < P::Count && Trips < 20) { Trip({}); ++Trips; } Say(Trips <= 9, "somebody who never beats a boss has all pages after trip " + std::to_string(Trips));
+	Book.Forget(); Trips = 0; bool bHow = false; while (Here() < P::Count && Trips < 20) { Trip({}); ++Trips; bHow |= TripTabs::News().Contains(TEXT("and it's yours")); } Say(bHow, "a page that comes empty says what to do for it"); Say(Trips <= 9, "somebody who never beats a boss has all pages after trip " + std::to_string(Trips));
 	// Somebody from before.
 	Book.Read(TEXT("{\"Totals\":{\"Trips\":4}}")); Say(Here() == P::Count && !TripTabs::IsNew(P::Shop), "who has played before keeps everything");
 	Book.Forget(); Say(Here() == 2, "and a new book starts small again"); { const TGuardValue<bool> Every(TripTabs::bAll, true); Say(Here() == P::Count, "F1 shows all of it"); } Say(Here() == 2, "and takes it back");
