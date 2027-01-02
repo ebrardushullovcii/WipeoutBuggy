@@ -76,6 +76,7 @@ public:
 	/** True while the loading/settle cover or arrival transition is still up. */
 	bool IsSettling() const { return Settle.IsUp() || bArriving; }
 	EMenu Current() const { return Page; }
+	UWorld* World() const;
 
 	bool Press(const FKey& Key, bool bRepeat = false);
 	void Step(FVector2f Direction);
@@ -133,6 +134,7 @@ private:
 	friend class ARaceTest;
 	friend struct FUpgradeBook;
 	friend struct FTideBoard;
+	friend struct FMenuWay;
 	TSharedPtr<struct FTideBoard> Defense;
 	struct FAsk
 	{
@@ -307,7 +309,7 @@ private:
 	void LeaveSavedRound(FName ToRace);
 
 	// ---- a round that waits
-	float ContinuePlanks(Sign::FPainter& P, float Y);
+	float ContinuePlank(Sign::FPainter& P, float Y);
 	void BeginDefense();
 	void ExplainForfeit(FAsk& Q) const;
 	/** The first tower that comes with the tutorial, as part of a sentence. Empty when this save has had it. */
