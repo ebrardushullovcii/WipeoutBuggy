@@ -122,6 +122,17 @@ namespace Tide
 		Towers.insert(Towers.begin()+At,T);
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
 		if (H >= 0 && Distance(Towers.back().Pos,P) < DriveWide+22) Go(Towers.back().bDrives ? Towers.back().Goto : Towers.back().Pos);
+		for (Parcel& X : Parcels)
+		{
+			const Point FromCar = H >= 0 ? Towers.back().Pos : Door();
+			const auto Way = Route(FromCar, X.Pos);
+			if (!Rolls(X.Pos) || Way.empty() || Distance(Way.back(), X.Pos) > DriveWide + 20)
+			{
+				if (!Way.empty() && Rolls(Way.back())) X.Pos = Way.back();
+				else if (const auto Escape = Route(Door(), X.Pos); !Escape.empty() && Rolls(Escape.back())) X.Pos = Escape.back();
+				else X.Pos = Door();
+			}
+		}
 		Support();
 		EffectAt(Cue::Build,P,P,Type,.38f);
 		return At;
