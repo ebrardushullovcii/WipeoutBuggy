@@ -26,6 +26,8 @@ struct FTripTile
 	bool bOpen = true, bHidden = false, bPicked = false, bNew = false, bCar = false;
 	/** Open, but not to be had right now: it costs too much. */
 	bool bFaint = false;
+	/** The picture lies on a disc in Color, and Note is a price in gas money. */
+	bool bDisc = false, bCosts = false;
 };
 
 /** A page of the garage that is made of tiles. Whoever has one only says what is on it, and TripTiles.cpp draws it and reads the keys. */
