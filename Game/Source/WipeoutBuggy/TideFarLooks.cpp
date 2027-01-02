@@ -57,7 +57,7 @@ namespace TideGround
 		T.Homes = { { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 }, { { DAM("Gift_Shop") }, .6f, 10, 7, 180 }, { { TEXT("Map/Town_house_1") }, .8f, -604, 7, 0 }, { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 } };
 		// Shops on both sides of the street and a fountain in the middle of it
 		T.Marks = { { { TEXT("Map/Town_house_1") }, { 640, 150 }, 0, .7f, 20, 7 }, { { TEXT("Map/Town_house_2") }, { 880, 150 }, 0, .7f, 20, 7 }, { { TEXT("Props/Arcade") }, { 1345, 205 }, 190, 3.f, 10, 6 }, { { DAM("Gift_Shop") }, { 105, 740 }, 80, .42f, 10, 6 }, { { MOON("Popcorn_bucket") }, { 1360, 640 }, 180, .4f, 20, 6 },
-			{ { DAM("Town_fountain_steps"), DAM("Town_fountain_fish") }, { 430, 690 }, 180, .5f, 0, 6 }, { { RED("Express_ferry") }, { 1540, 430 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Regatta_boat_5") }, { -50, 480 }, 30, 1.8f, 20, 6, EWhere::Water } };
+			{ { DAM("Town_fountain_steps"), DAM("Town_fountain_fish") }, { 445, 745 }, 180, .5f, 0, 6 }, { { RED("Express_ferry") }, { 1540, 430 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Regatta_boat_5") }, { -50, 480 }, 30, 1.8f, 20, 6, EWhere::Water } };
 		T.Finds = { { { SHIP("Flower_box") }, 1.f, 16, 2.4f, EWhere::Rim, true }, { { AIR("Bags_#_float") }, 1.2f, 10, 2.4f, EWhere::Rim }, { { AIR("Trolley_float") }, 1.6f, 6, 2.6f, EWhere::Meadow }, { { SHIP("Drum_Parasol_c") }, 1.f, 7, 3.4f, EWhere::Meadow }, { { SHIP("Drum_Lounger_a") }, 1.2f, 7, 2.4f, EWhere::Sand }, { { TEXT("Map/Parasol_1") }, 1.6f, 6, 3.6f, EWhere::Sand }, { { RED("Drum_buoy_#") }, 1.2f, 4, 4, EWhere::Water } };
 		T.Stakes = TEXT("Map/Link_lamp"); T.StakeSize = 1.6f;
 		return T;
@@ -69,7 +69,8 @@ namespace TideGround
 		T.Trees = { { TEXT("Maps/Dam/Plants/Fir_##_LOD0"), 2, .6f, .9f, 10 }, { TEXT("Maps/Dam/Plants/Birch_##_LOD0"), 3, .7f, 1.f, 10 } };
 		T.Bushes = { { TEXT("Maps/Dam/Plants/Bush_##_LOD0"), 3, .9f, 1.5f, 6 }, { TEXT("Maps/Dam/Plants/Fern_##_LOD0"), 3, 1.2f, 2.f, 4 } };
 		T.Dune = { { TEXT("Maps/Dam/Plants/Reed_##_LOD0"), 3, .9f, 1.5f, 6 } };
-		T.Cover = { { TEXT("Maps/Dam/Plants/Tuft_##_LOD0"), 3, .8f, 1.4f, 4 } }; T.Flowers = {}; T.Groves = 20;
+		T.Cover = { { TEXT("Maps/Dam/Plants/Tuft_##_LOD0"), 3, .8f, 1.5f, 4 }, { TEXT("Maps/Dam/Plants/Fern_##_LOD0"), 3, .6f, 1.1f, 4 }, { TEXT("Maps/Dam/Plants/Tuft_##_LOD0"), 3, .9f, 1.6f, 4 } };
+		T.Flowers = { { TEXT("Maps/Redwater/Plants/Marigold_##_LOD0"), 3, .45f, .7f, 0 }, { TEXT("Plants/Poppy_##_LOD0"), 7, .9f, 1.3f, 6 } }; T.Groves = 26; T.Blades *= 2; T.Drifts *= 1.5f;
 		T.Homes = { { { AIR("Hangar_0_float") }, .42f, 10, 9, 180 }, { { DAM("Guard_house") }, .8f, 10, 5, 180 }, { { AIR("Fuel_tanks_float") }, .42f, 10, 9, 0 }, { { DAM("Dam_Horn") }, .6f, 10, 6, 180 }, { { AIR("Hangar_1_float") }, .42f, 10, 9, 180 } };
 		T.Marks = { { { DAM("Sluice_gate_1_steel"), DAM("Sluice_gate_1_ribs"), DAM("Sluice_gate_1_beacons") }, { 420, 105 }, 0, .5f, 250, 15 }, { { DAM("Sluice_gate_2_steel"), DAM("Sluice_gate_2_ribs"), DAM("Sluice_gate_2_beacons") }, { 1040, 100 }, 0, .5f, 250, 15 }, { { AIR("Test_engine") }, { 700, 905 }, 0, .6f, 20, 5 }, { { AIR("Radar_float") }, { 1365, 300 }, 200, .5f, 10, 5 },
 			{ { TEXT("Map/Wind_pump") }, { 118, 520 }, 20, 1.f, 10, 4 }, { { DAM("Giant_plug") }, { 1530, 760 }, 210, 1.3f, 60, 10, EWhere::Water }, { { DAM("Stranded_barge") }, { -50, 420 }, 120, .6f, 120, 12, EWhere::Water } };
