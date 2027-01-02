@@ -21,6 +21,7 @@
 #include "Phone.h"
 #include "PhoneDetail.h"
 #include "PhonePicture.h"
+#include "PhoneScreen.h"
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "RoundGame.h"
@@ -72,7 +73,7 @@ namespace PhoneHeatLocal
 		const UWorld* World = View ? View->GetWorld() : nullptr;
 		const bool bWorldPaused = World && World->IsPaused();
 		const bool bTesting = Check && Check->GetInt() > 0;
-		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bWorldPaused && !bTesting) ? 1 : 0;
+		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bWorldPaused && !bTesting && FPhoneScreen::MayMakeUp()) ? 1 : 0;
 		if (Double && (bForce || WantDouble != LastWildDouble))
 		{
 			LastWildDouble = WantDouble;
@@ -177,6 +178,8 @@ namespace PhoneHeatLocal
 		else Because = bTries ? TEXT("the phone had a rest") : TEXT("the phone is cool");
 		if (bIdle && FPlatformTime::Seconds() > BusyUntil && P::IdlePictures < To) { To = P::IdlePictures; Because = TEXT("a menu is open and nothing moves"); }
 		else if (!bIdle && To > 60 && P::bBetween120 && CalmPause()) { To = 60; Because = TEXT("the world is paused"); }
+		// The screen or the phone may not manage it. Then all 60 are really drawn, and never 30 drawn and 30 made up.
+		if (To > 60) if (const int32 Gets = FPhoneScreen::Allow(To); Gets < To) { To = Gets; Because = FPhoneScreen::Why(); }
 		SetPictures(To);
 		ApplyBetween();
 	}
@@ -273,6 +276,7 @@ namespace PhoneHeatLocal
 		bIdle = Idles();
 		if (Counts() >= Heated) { Heated = Counts(); HeatedCooler = 0.f; }
 		else if ((HeatedCooler += Dt) >= P::Patience) { --Heated; HeatedCooler = 0.f; }
+		FPhoneScreen::Look(Dt, Pictures, LastWildDouble == 1, !bIdle);
 		Repace();
 		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without. So does a race: it mixes several pictures, and at boost speed the road lost a quarter of its sharpness and the wheels fell apart into dots.
 		const bool bSmoothNow = !bHeld && P::bSmoothClouds && FPhonePicture::Smooth() && Counts() < 2 && !(FPhoneDetail::bKeep && FPhoneDetail::bRaces);
@@ -293,7 +297,7 @@ namespace PhoneHeatLocal
 		}
 		Softer();
 		static int32 Told = -1;
-		const int32 Tell = Step * 1000 + Pictures + (bEarly ? 100000 : 0) + (bTries ? 200000 : 0);
+		const int32 Tell = Step * 1000 + Pictures + (bEarly ? 100000 : 0) + (bTries ? 200000 : 0) + (Because == FPhoneScreen::Why() ? 400000 : 0);
 		if (Told != Tell)
 		{
 			Told = Tell;
@@ -424,6 +428,7 @@ void FPhoneHeat::Choose(EPace To)
 {
 	using namespace PhoneHeatLocal;
 	if (To == Pace || GivenPace >= 0) return;
+	FPhoneScreen::TryAgain();
 	Pace = To;
 	Step = Wanted();
 	CoolerFor = HeatedCooler = 0.f;
@@ -441,6 +446,8 @@ void FPhoneHeat::Busy(double Seconds)
 }
 
 FString FPhoneHeat::Why() { return FString::Printf(TEXT("%d, %s"), PhoneHeatLocal::Pictures, PhoneHeatLocal::Because); }
+
+bool FPhoneHeat::Wants120() { return PhoneHeatLocal::Pace == EPace::Always120; }
 
 int32 FPhoneHeat::MostFrames()
 {
