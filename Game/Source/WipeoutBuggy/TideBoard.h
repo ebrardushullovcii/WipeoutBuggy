@@ -135,6 +135,8 @@ struct FTideBoard
 	/** A crowd is getting through: how many lives there were when the wave began, and the wave that was called out. While it lasts, whatever could still help flashes. */
 	int LifeWas = 0, Breached = 0;
 	static inline float BreachAt = .2f;
+	/** Only for a test: as few doors on the islands page as a new player sees. */
+	static inline bool bFew = false;
 	void Breaking();
 	bool Flashing(float Seconds) const { return Breached == Game.Wave && Breached > 0 && Game.State == Tide::Phase::Running && FMath::Fmod(Seconds,.5f) < .28f; }
 	/** The riders this player has met, one bit each, and whose card is up. */
@@ -150,6 +152,8 @@ struct FTideBoard
 	bool bTolled = false; // somebody was beaten since the last save
 	/** The game that waited when somebody picked another island on the page with all of them. */
 	FString PickedOver = TEXT("-");
+	bool bKeptMine = false; // what is kept is the game that is on, and not one from before
+	bool bTolled = false; // somebody was beaten since the last save
 	void Keep();
 	/** Everything a game that waits needs besides its first line, each with a name. Add yours to KeepMore and ResumeMore. */
 	void KeepMore();

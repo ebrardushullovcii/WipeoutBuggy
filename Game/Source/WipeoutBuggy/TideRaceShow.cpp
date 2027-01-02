@@ -27,7 +27,6 @@ namespace TideRaceShowLocal
 	/** So long medal and prize stay, in seconds: the car rolls out, the camera goes up, and the prize is still there when it arrives. */
 	constexpr float AfterRace = 3.9f;
 	/** What there is to win, as short as it gets. */
-	const TCHAR* const SpoilShort[] = { TEXT("Backwash"), TEXT("XP"), TEXT("zap gates"), TEXT("faster towers"), TEXT("endless boost") };
 	/** What the medal brings, in a few words. */
 	FString Won(const Tide::Derby& R)
 	{
@@ -124,8 +123,8 @@ void FTideBoard::RaceDoor(SMenuScreens& M, FPainter& P)
 		// A drawn island may have room for one or two courses only.
 		const int N = int(All.size());
 		float Least = 1.e6f, Most = 0;
-		Top = TEXT("Race for ");
-		for (int I = 0; I < N; ++I) { Top += FString(I == 0 ? TEXT("") : I+1 == N ? TEXT(" or ") : TEXT(", ")) + SpoilShort[int(R.Prize[I])]; Least = FMath::Min(Least,Gold(I)); Most = FMath::Max(Most,Gold(I)); }
+		Top = TEXT("Race for a prize");
+		for (int I = 0; I < N; ++I) { Least = FMath::Min(Least,Gold(I)); Most = FMath::Max(Most,Gold(I)); }
 		Under = FString::Printf(TEXT("%d to %d seconds, %d free %s"),FMath::FloorToInt(Least),FMath::CeilToInt(Most),R.Left,R.Left == 1 ? TEXT("try") : TEXT("tries"));
 	}
 	else
