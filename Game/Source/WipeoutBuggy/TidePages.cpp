@@ -388,7 +388,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	bool bCan = false;
 	for (int I = 0; I < Tide::Benches; ++I) bCan |= Tide::Bought(Shop,I) < Tide::BenchSteps && Left >= Tide::BenchCost[Tide::Bought(Shop,I)];
 	if (Event.On()) M.Button(P,"Islands",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("All events"),34,Islands_,nullptr,true);
-	else if (bWon) M.Button(P,"Endless",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Keep going, as long as it holds"),34,[this,&M] { GoOn(M); },nullptr,true);
+	else if (bWon) M.Button(P,"Endless",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Keep going for a high score"),34,[this,&M] { GoOn(M); },nullptr,true);
 	else if (Lost.Len()) M.Button(P,"Retry",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Only that wave again, for one star"),34,[this,&M] { TryAgain(M); },nullptr,true);
 	if (bCan)
 	{
