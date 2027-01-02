@@ -218,7 +218,14 @@ void ATideCrew::Fell(ATowerActor* T)
 	{
 		Round->Towers.RemoveAt(Index);
 		for (int32 i = Index; i < Round->Towers.Num(); ++i) Round->Towers[i]->Index = i;
+		Round->Tornadoes.RemoveAll([Index](const FTornado& V) { return V.Tower == Index; });
+		Round->Waters.RemoveAll([Index](const FRollingWave& V) { return V.Tower == Index; });
+		for (auto& V : Round->Tornadoes) if (V.Tower > Index) --V.Tower;
+		for (auto& V : Round->Waters) if (V.Tower > Index) --V.Tower;
+		if (Round->LaunchedBy == Index) Round->LaunchedBy = INDEX_NONE;
+		else if (Round->LaunchedBy > Index) --Round->LaunchedBy;
 		Round->Surfers->ForgetTower(Index);
+		if (Round->Weapons) Round->Weapons->ForgetTower(Index);
 	}
 	T->Destroy();
 }
