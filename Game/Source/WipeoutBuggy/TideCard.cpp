@@ -342,7 +342,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	}
 	else
 	{
-		Fitted(P,UTF8_TO_TCHAR((bBoth ? Tide::Recipes[T.Merge].Line : Tide::Guides[T.Type].Does)),At+FVector2f(24,55),527,EFont::Bold,21,Cream,EAlign::Left);
+		Fitted(P,UTF8_TO_TCHAR((bBoth ? Tide::Recipes[T.Merge].Line : Tide::Guides[T.Type].Does)),At+FVector2f(24,55),512,EFont::Bold,21,Cream,EAlign::Left);
 		Down = 86;
 		for (int Path = 0; Path < 2; ++Path)
 		{
@@ -488,7 +488,8 @@ FLinearColor FTideBoard::Shade(int Merge)
 int FTideBoard::Towering(FVector2f Mouse) const
 {
 	// A tower is tall, so all of it counts, and the one in front wins.
-	int Hit = -1;
+	int Hit = Labelled(Mouse);
+	if (Hit >= 0) return Hit;
 	for (int I = 0; I < int(Game.Towers.size()); ++I)
 	{
 		const Tide::Point Foot = Game.Towers[I].Pos;
@@ -514,6 +515,7 @@ void FTideBoard::Tags(const FPainter& P) const
 	}
 	TArray<FBox2f> Taken;
 	TArray<int> Order;
+	Labels.Reset();
 	for (int I = 0; I < int(Game.Towers.size()); ++I) Order.Add(I);
 	// Names first, and the tower in front before the one behind.
 	Order.StableSort([this](int A, int B) { const auto& L = Game.Towers[A]; const auto& R = Game.Towers[B]; return (L.Merge >= 0) != (R.Merge >= 0) ? L.Merge >= 0 : L.Pos.Y > R.Pos.Y; });
@@ -535,6 +537,7 @@ void FTideBoard::Tags(const FPainter& P) const
 		// Side by side they would cover each other, so the later one steps down.
 		for (int Try = 0; Try < 4; ++Try) for (const FBox2f& B : Taken) if (Tag.X < B.Max.X && Tag.X+Wide > B.Min.X && Tag.Y < B.Max.Y && Tag.Y+28 > B.Min.Y) Tag.Y = B.Max.Y+2;
 		Taken.Add(FBox2f(Tag,Tag+FVector2f(Wide,28)));
+		Labels.Add(N,Taken.Last());
 		P.Fill(Tag-FVector2f(2,2),{Wide+4,32},Ink,12);
 		P.Fill(Tag,{Wide,28},bNamed ? Shade(A.Merge) : N == Selected ? Teal : Navy,10);
 		if (bNamed) P.Text(Words,Tag+FVector2f(Wide*.5f,-1),EFont::Sign,Px,Cream,EAlign::Center,3);
@@ -558,7 +561,7 @@ void FTideBoard::Tags(const FPainter& P) const
 	const FString Out = T.Kills ? FString::Printf(TEXT("%d out"),T.Kills) : FString();
 	const float Wide = FMath::Clamp(FMath::Max(Measure(Does,Font(EFont::Bold,23)).X,Measure(Name,Font(EFont::Sign,29)).X+(Out.Len() ? 130.f : 0.f))+44,260.f,720.f);
 	const FVector2f Foot = Eye->Spot(T.Pos);
-	const FVector2f At(FMath::Clamp(Foot.X-Wide*.5f,14.f,FMath::Max(14.f,SheetWide-Wide-14)),Foot.Y+62 > Rim-112 ? Foot.Y-250 : Foot.Y+62);
+	const FVector2f At(FMath::Clamp(Foot.X-Wide*.5f,14.f,FMath::Max(14.f,SheetWide-Wide-14)),Foot.Y+62 > Rim-200 ? Foot.Y-250 : Foot.Y+62);
 	P.Plate(EPlate::Navy,At,{Wide,92});
 	Fitted(P,Name,At+FVector2f(22,12),Wide-(Out.Len() ? 160 : 44),EFont::Sign,29,Mustard,EAlign::Left);
 	if (Out.Len()) P.Text(Out,At+FVector2f(Wide-22,15),EFont::Black,25,Foam,EAlign::Right);

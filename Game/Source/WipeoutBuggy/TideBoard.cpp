@@ -524,6 +524,7 @@ void FTideBoard::PointAt(SMenuScreens& M)
 	if (!Eye || Tool >= 0 || Game.Gnome.Is == Tide::Angler::InHand) return;
 	// Real towers are tall, and a mouse on one's head points at the ground far behind it. So the whole tower counts, and the one in front wins.
 	// Where several overlap, another click takes the next one behind it, and after the last the one in front again.
+	if (const int On = Labelled(M.MouseAt); On >= 0) { Cursor = Game.Towers[On].Pos; return; }
 	constexpr float Head = 1500.f, Reach = 34.f;
 	int Hit = -1, Behind = -1;
 	bool bOnChosen = false;
@@ -692,7 +693,7 @@ void FTideBoard::Back(SMenuScreens& M)
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
 	if (Game.Finished() || (!Game.Wave && Bare())) { bSetup = true; M.Spots.Focus("StartTide"); return; }
 	SMenuScreens::FAsk Ask;
-	Ask.Title = TEXT("Leave this island?");
+	Ask.Title = TEXT("Leave now?");
 	Ask.Text = Game.State == Tide::Phase::Ready ? TEXT("You can continue this game later.") : TEXT("You can continue later, from the start of this wave.");
 	Ask.Yes = TEXT("Leave"); Ask.No = TEXT("Keep playing");
 	Ask.OnYes = [this,&M] { bSetup = true; M.Spots.Focus("StartTide"); };

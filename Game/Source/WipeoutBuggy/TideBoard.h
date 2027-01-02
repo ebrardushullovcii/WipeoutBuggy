@@ -262,6 +262,9 @@ struct FTideBoard
 	int Over3D = -1;
 	float SheetWide = 1920;
 	int Towering(FVector2f Mouse) const;
+	/** The small label with the steps under each tower, where it was drawn last. It can be seen when the tower behind it cannot, so a click on it counts for that tower. */
+	mutable TMap<int,FBox2f> Labels;
+	int Labelled(FVector2f Mouse) const { for (const auto& L : Labels) if (L.Value.IsInsideOrOn(Mouse)) return Game.Valid(L.Key) ? L.Key : -1; return -1; }
 	// TideBook.cpp: who came and how often they were beaten, and which towers were merged.
 	int Toll[Tide::Riders] = {}, Chapter = 0, Entry = 0;
 	uint32 Glued = 0;
