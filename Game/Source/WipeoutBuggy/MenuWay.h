@@ -26,6 +26,8 @@ struct FMenuDoor
 	TFunction<FString()> Waits;
 	/** Goes there. False when that isn't possible right now. */
 	TFunction<bool(SMenuScreens&)> Go;
+	/** With these, its postcard grows over the whole screen on the way there, with one of them on it. Something useful, in one sentence. */
+	TArray<FString> Hints;
 };
 
 /** The page that leads to every way to play, and its sign on the title. */
@@ -41,6 +43,12 @@ struct FMenuWay
 	/** Small postcards beside the title's sign, while it is chosen. */
 	static void Preview(SMenuScreens& M, const Sign::FPainter& P);
 	static void Paint(SMenuScreens& M, Sign::FPainter& P);
+	/** Every frame of the page: leaves once the postcard fills the screen, because loading holds the picture still. */
+	static void Tick(SMenuScreens& M);
+	/** On the way, so nothing can be pressed any more. */
+	static bool Leaving();
 	/** The last one that was taken, so that its card is chosen when the page opens. */
 	static FName LastTaken();
+private:
+	static void OnTheWay(SMenuScreens& M, Sign::FPainter& P);
 };
