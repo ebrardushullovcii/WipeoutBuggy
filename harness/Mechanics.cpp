@@ -4910,6 +4910,15 @@ namespace
 		Expect(FPhoneSettings::bNoEyeAdaptation && FPhoneSettings::WantedEyeAdaptation() == 0, "turning switch back on restores EyeAdaptationQuality=0");
 	}
 
+	static void TestPhoneLutSizeSwitch()
+	{
+		Expect(FPhoneSettings::bSmallLut && FPhoneSettings::WantedLutSize() == 16, "LUT size starts at 16 on phone");
+		FPhoneSettings::SetSmallLut(false);
+		Expect(!FPhoneSettings::bSmallLut && FPhoneSettings::WantedLutSize() == 32, "turning switch off restores r.LUT.Size=32");
+		FPhoneSettings::SetSmallLut(true);
+		Expect(FPhoneSettings::bSmallLut && FPhoneSettings::WantedLutSize() == 16, "turning switch back on restores r.LUT.Size=16");
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -5037,6 +5046,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "surfer_in_one_pool_only", TestSurferInOnePoolOnly },
 		{ "world_off_still_switch", TestWorldOffStillSwitch },
 		{ "phone_eye_adaptation_switch", TestPhoneEyeAdaptationSwitch },
+		{ "phone_lut_size_switch", TestPhoneLutSizeSwitch },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

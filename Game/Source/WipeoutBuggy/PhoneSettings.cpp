@@ -55,6 +55,17 @@ namespace PhoneSettingsLocal
 		{
 			SetIntCVar(TEXT("r.EyeAdaptationQuality"), FPhoneSettings::WantedEyeAdaptation());
 		}
+		if (bNoAll || FParse::Param(Cmd, TEXT("NoPhoneLutSize")))
+		{
+			FPhoneSettings::bSmallLut = false;
+			if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LUT.Size")))
+				Var->Set(32, ECVF_SetByCommandline);
+			UE_LOG(LogTemp, Display, TEXT("PhoneSettings: restored r.LUT.Size=32"));
+		}
+		else
+		{
+			SetIntCVar(TEXT("r.LUT.Size"), FPhoneSettings::WantedLutSize());
+		}
 	}
 
 	static struct FStart
@@ -73,6 +84,10 @@ namespace PhoneSettingsLocal
 			[] { return FPhoneSettings::bNoEyeAdaptation; },
 			[](bool b) { FPhoneSettings::SetNoEyeAdaptation(b); })
 			.Starts(1.0).EveryCar();
+		P.Switch(TEXT("Compact 16x16x16 color LUT on phone (r.LUT.Size=16)"), "PhoneSmallLut",
+			[] { return FPhoneSettings::bSmallLut; },
+			[](bool b) { FPhoneSettings::SetSmallLut(b); })
+			.Starts(1.0).EveryCar();
 	}, [](UWorld*) { return PhoneActive(); });
 }
 
@@ -85,8 +100,18 @@ void FPhoneSettings::SetNoEyeAdaptation(bool bOn)
 	}
 }
 
+void FPhoneSettings::SetSmallLut(bool bOn)
+{
+	bSmallLut = bOn;
+	if (PhoneSettingsLocal::PhoneActive())
+	{
+		PhoneSettingsLocal::SetIntCVar(TEXT("r.LUT.Size"), WantedLutSize());
+	}
+}
+
 void FPhoneSettings::ApplyAll()
 {
 	if (!PhoneSettingsLocal::PhoneActive()) return;
 	PhoneSettingsLocal::SetIntCVar(TEXT("r.EyeAdaptationQuality"), WantedEyeAdaptation());
+	PhoneSettingsLocal::SetIntCVar(TEXT("r.LUT.Size"), WantedLutSize());
 }
