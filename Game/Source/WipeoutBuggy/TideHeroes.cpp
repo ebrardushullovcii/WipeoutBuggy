@@ -64,18 +64,20 @@ namespace Tide
 		inline bool RouteDry(const Match& M, Point P)
 		{
 			if (PtDistSq(P, M.Road.Nodes.back()) < 104.f * 104.f) return false;
-			bool bWet = Inland(M.Map, P) < 14;
-			for (const Pool& X : Islands[M.Map].Pools)
-			{
-				const float R = X.Radius + 18.f;
-				if (!bWet && PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) bWet = true;
-			}
+			const float In = Inland(M.Map, P);
+			bool bWet = In < 14;
+			if (!bWet)
+				for (const Pool& X : Islands[M.Map].Pools)
+				{
+					const float R = X.Radius + 18.f;
+					if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) { bWet = true; break; }
+				}
 			for (const Pool& X : Islands[M.Map].Stands)
 			{
 				const float R = X.Radius + 18.f;
 				if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) return false;
 			}
-			return !bWet || (Inland(M.Map, P) >= -110 && M.From(P) <= 24); // over the bridges and out on the piers is fine
+			return !bWet || (In >= -110 && M.From(P) <= 24); // over the bridges and out on the piers is fine
 		}
 
 		bool SameRoads(const Match& M, int& KnownMap, std::vector<float>& Known)
@@ -251,25 +253,28 @@ namespace Tide
 			const float Near = std::sqrt(NearSq);
 			return Near >= Outer || (Near >= Inner && this->From(P) < 20);
 		};
-		const auto Free = [&](Point P) { return Dry(P) && Past(P); };
+		const auto Free = [&](Point P) { return Past(P) && Dry(P); };
 		const auto Search = [&](int GridCell, bool bDiagMid, const std::vector<char>& Open, auto&& Passable, float& OutLeft) -> std::vector<Point>
 		{
 			const int GW = 1920 / GridCell, GH = 1080 / GridCell;
 			const auto MidAt = [GridCell, GW](int I) { return Point{ (I % GW + .5f) * float(GridCell), (I / GW + .5f) * float(GridCell) }; };
-			int First = -1; float Close = 1e9f, CloseSq = 1e18f;
-			for (int I = 0; I < GW * GH; ++I)
+			const auto Sees = [&](Point A, Point B)
 			{
-				if (!Open[size_t(I)]) continue;
-				const Point M = MidAt(I);
-				const float D2 = PtDistSq(M, From);
-				if (D2 <= CloseSq + 1e-1f)
+				const int N = std::max(1, int(Distance(A, B) / 8));
+				const Point Delta = B - A;
+				if (N >= 2 && !Passable(A + Delta * (float(N / 2) / N))) return false;
+				if (N >= 4)
 				{
-					const float D = std::sqrt(D2);
-					if (D < Close) { Close = D; CloseSq = D * D; First = I; }
+					if (!Passable(A + Delta * (float(N / 4) / N))) return false;
+					if (!Passable(A + Delta * (float((3 * N) / 4) / N))) return false;
 				}
-			}
-			if (First < 0) { OutLeft = 1e9f; return {}; }
-			const auto Sees = [&](Point A, Point B) { const int N = std::max(1, int(Distance(A, B) / 8)); for (int K = 1; K <= N; ++K) if (!Passable(A + (B - A) * (float(K) / N))) return false; return true; };
+				for (int K = 1; K <= N; ++K)
+				{
+					if ((N >= 2 && K == N / 2) || (N >= 4 && (K == N / 4 || K == (3 * N) / 4))) continue;
+					if (!Passable(A + Delta * (float(K) / N))) return false;
+				}
+				return true;
+			};
 			const auto CanSeed = [&](Point B) { const int N = std::max(2, int(Distance(From, B) / 4)); for (int K = 1; K <= N; ++K) if (!Passable(From + (B - From) * (float(K) / N))) return false; return true; };
 			thread_local std::vector<float> Cost;
 			thread_local std::vector<int> Back;
@@ -301,6 +306,19 @@ namespace Tide
 				}
 			if (Heap.empty())
 			{
+				int First = -1; float Close = 1e9f, CloseSq = 1e18f;
+				for (int I = 0; I < GW * GH; ++I)
+				{
+					if (!Open[size_t(I)]) continue;
+					const Point M = MidAt(I);
+					const float D2 = PtDistSq(M, From);
+					if (D2 <= CloseSq + 1e-1f)
+					{
+						const float D = std::sqrt(D2);
+						if (D < Close) { Close = D; CloseSq = D * D; First = I; }
+					}
+				}
+				if (First < 0) { OutLeft = 1e9f; return {}; }
 				Cost[size_t(First)] = 0;
 				const float ToD = Distance(MidAt(First), To);
 				Heap.push_back({ ToD / float(GridCell) * .99f, First });
@@ -359,18 +377,20 @@ namespace Tide
 			const auto CanSqueeze = [this, &Clears](Point P)
 			{
 				if (PtDistSq(P, Road.Nodes.back()) < 88.f * 88.f || !Clears(P)) return false;
-				bool bWet = Inland(Map, P) < 4;
-				for (const Pool& X : Islands[Map].Pools)
-				{
-					const float R = X.Radius + 4.f;
-					if (!bWet && PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) bWet = true;
-				}
+				const float In = Inland(Map, P);
+				bool bWet = In < 4;
+				if (!bWet)
+					for (const Pool& X : Islands[Map].Pools)
+					{
+						const float R = X.Radius + 4.f;
+						if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) { bWet = true; break; }
+					}
 				for (const Pool& X : Islands[Map].Stands)
 				{
 					const float R = X.Radius + 4.f;
 					if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) return false;
 				}
-				return !bWet || (this->From(P) <= 30 && Inland(Map, P) >= -120);
+				return !bWet || (In >= -120 && this->From(P) <= 30);
 			};
 			float AltLeft = 1e9f;
 			std::vector<Point> Alt = Search(FineCell, true, CachedOpen10(*this), CanSqueeze, AltLeft);
@@ -402,12 +422,23 @@ namespace Tide
 	}
 	bool Match::Rolls(Point P) const
 	{
-		if (Distance(P,Road.Nodes.back()) < 92) return false;
-		bool bWet = Inland(Map,P) < 8;
-		for (const Pool& W : Islands[Map].Pools) bWet = bWet || Distance(P,W.At) < W.Radius+8;
-		for (const Pool& W : Islands[Map].Stands) if (Distance(P,W.At) < W.Radius+8) return false;
-		if (bWet && (this->From(P) > 30 || Inland(Map,P) < -120)) return false; // the bridges and piers can be driven on
-		for (const auto& F : Towers) if (F.Star < 0 && Distance(P,F.Pos) < DriveWide+2) return false;
+		if (PtDistSq(P, Road.Nodes.back()) < 92.f * 92.f) return false;
+		const float In = Inland(Map, P);
+		bool bWet = In < 8;
+		if (!bWet)
+			for (const Pool& W : Islands[Map].Pools)
+			{
+				const float R = W.Radius + 8.f;
+				if (PtDistSq(P, W.At) <= R * R + 1e-2f && Distance(P, W.At) < R) { bWet = true; break; }
+			}
+		for (const Pool& W : Islands[Map].Stands)
+		{
+			const float R = W.Radius + 8.f;
+			if (PtDistSq(P, W.At) <= R * R + 1e-2f && Distance(P, W.At) < R) return false;
+		}
+		if (bWet && (In < -120 || this->From(P) > 30)) return false; // the bridges and piers can be driven on
+		constexpr float CarR = DriveWide + 2.f, CarSq = CarR * CarR;
+		for (const auto& F : Towers) if (F.Star < 0 && PtDistSq(P, F.Pos) < CarSq) return false;
 		return true;
 	}
 	bool Match::Drop()
