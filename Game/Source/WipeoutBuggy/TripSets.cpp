@@ -155,7 +155,7 @@ void FTripSets::Boom(ARoadTrip& Trip, FTripMeta& Meta, bool bFar)
 		const FVector2f P = C + Way * (Long * i / (bFar ? 6.f : 4.f));
 		Trip.Effects->Ring(FVector(P.X, P.Y, Trip.FloorAt(P) + 40.f), Wide * (.55f + .1f * i), Color, .25f + .06f * i);
 	}
-	Trip.Noise("CannonSplash", At, 1.f, .6f);
+	Trip.Noise("TripLane", At, 1.f);
 	Trip.Buggy->Shake(.15f);
 }
 
@@ -168,7 +168,7 @@ void FTripSets::Landed(ARoadTrip& Trip, FTripMeta& Meta, const FBuggyLanding& To
 	const FLinearColor Color = Find("Air") ? Find("Air")->Color : FLinearColor::White;
 	Meta.Stunts.Bang(Trip, Meta, At, 7.f + 5.f * Air, 40.f * Twice * (1.f + Air), FMath::Min((.22f + .2f * Air) * Twice, 1.2f), "Air", Color, 700.f + 200.f * Air);
 	Trip.Effects->Splash(At, 1.f + .5f * Air, EFxLook::Snow);
-	Trip.Noise("CannonSplash", At, 1.f, .75f);
+	Trip.Noise("TripThump", At, 1.f, .9f);
 	if (T >= 2 && FMath::Abs(Touch.Flips) > .7f) { Trip.Weapons->FireNow(); FlipRush = 4.f; }
 }
 
@@ -288,7 +288,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			const FVector2f Way = Nose(Car);
 			const FVector Ahead = At + FVector(Way.X, Way.Y, 0.) * 500.;
 			Meta.Stunts.Bang(Trip, Meta, Ahead, T >= 3 ? 15.f : 10.f, 80.f, T >= 3 ? .8f : .55f, "Ram", Find("Ram")->Color, 1100.f);
-			Trip.Noise("CannonSplash", At, 1.f, .8f);
+			Trip.Noise("TripStrike", At, 1.f);
 			Car.Shake(.2f);
 			if (T >= 3) Trip.HealCar(Trip.MaxHealth * .015f);
 		}
@@ -334,7 +334,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			const FVector Mid(Whirl.At.X, Whirl.At.Y, Trip.FloorAt(Whirl.At) + 60.f);
 			Meta.Stunts.Bang(Trip, Meta, Mid, 9.f, 90.f, .75f, "Weird", Find("Weird")->Color, 950.f);
 			Fx.Burst(Mid, 18, 1.5f, Find("Weird")->Color, FLinearColor(.5f, 1.f, .8f), 1.5f);
-			Trip.Noise("CannonSplash", Mid, 1.f, 1.2f);
+			Trip.Noise("TripGulp", Mid, 1.f);
 		}
 	}
 }

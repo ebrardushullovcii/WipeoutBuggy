@@ -106,9 +106,14 @@ namespace TripSettings
 	inline float SunPower = 1.f, Haze = 1.f, GroundDetail = 1.f;
 	/** How clearly the dirt roads show, 0 to 1. */
 	inline float Roads = 1.f;
+	/** How bright the little lamps along the paths of the amusement park are. */
+	inline float Lamps = 1.f;
 	/** Every land shows its map's big moments: seconds between two of them, and how hard they hit the crowd and the car. 0 seconds is never. */
 	inline float ShowEvery = 55.f, ShowCrowd = 1.f, ShowCar = 1.f;
 	inline bool bSolid = true, bSights = true;
+	/** What the things along the road do when the car comes: whether, how high trampolines throw it, and how hard they hit the crowd. */
+	inline bool bToys = true;
+	inline float ToyPower = 1.f, ToyCrowd = 1.f;
 	/** Every land plays its own map's music and background. */
 	inline bool bLandMusic = true;
 }

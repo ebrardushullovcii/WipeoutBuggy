@@ -511,7 +511,7 @@ struct FTripCurios : FTripExtra
 				L.Color = CurioSea;
 				L.bFalls = true;
 				L.Look = EFxLook::Water;
-				L.Sound = "CannonSplash";
+				L.Sound = "TripSplash";
 				Push.Laters.Add(L);
 			}
 			Note("RustyAnchor", TEXT("Rusty anchor away!"), CurioSea);
@@ -799,7 +799,7 @@ namespace
 {
 	FTunePageMaker CuriosPage(TEXT("Road Trip curios"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		P.Number(TEXT("How strong the 20 new souvenirs are"), TEXT("%"), "TripCurioPower", 10, 0, 300, 0,

@@ -15,7 +15,7 @@ namespace
 	/** Every enemy, event and boss can be called here, and how hard they are. */
 	FTunePageMaker FoesPage(TEXT("Road Trip enemies"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		// Left and right go through the list, and Enter sends it.

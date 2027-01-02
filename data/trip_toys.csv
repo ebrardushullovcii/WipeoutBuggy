@@ -1,0 +1,32 @@
+Name,Do,Part,Axis,Power,Near,Again,Crowd,Hurts,Throw,Up,Stars,Boost,People,Color,Sound,Line
+Ufo,Turn,-1,Z,14,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantUfo,Turn,-1,Z,9,0,1,0,0,0,0,0,0,False,ffffff,None,None
+Radar,Turn,-1,Z,24,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantRadar,Turn,-1,Z,15,0,1,0,0,0,0,0,0,False,ffffff,None,None
+DuckSign,Spin,-1,Z,4,3,4,5,25,7,5,1,4,False,ffc426,KickerNut,None
+ShipParasol,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,ec3a30,FanLaunch,None
+Cow,Tip,-1,Z,84,2.8,5,5,25,7,6,1,4,False,fff4e0,KickerNut,The cow gets up again   /   She always does
+Windsock,Spin,-1,Z,3,2.6,4,5,25,7,5,1,4,False,ff8a1e,FanLaunch,None
+Mogul,Spin,-1,Z,4,2.6,4,5,25,7,5,1,4,False,1854be,KickerNut,None
+DropTower,Drop,1,Z,34,0,1,0,0,0,0,0,0,False,ffffff,None,None
+Carousel,Turn,1,Z,22,0,1,0,0,0,0,0,0,False,ffffff,None,None
+SeaSick,Sway,1,Y,42,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantFerris,Turn,1,Y,5,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantCoaster,Turn,1,Y,-64,0,1,0,0,0,0,0,0,False,ffffff,None,None
+ParkPinwheel,Turn,1,Y,110,0,1,0,0,0,0,0,0,False,ffffff,None,None
+ParkPinwheel,Wobble,-1,X,1,2.6,3,5,25,6,5,1,3,False,ff62a2,FanLaunch,None
+ParkTrampoline,Bounce,-1,Z,15,3.6,0.8,0,0,0,0,1,6,True,46d6ff,KickerNut,None
+Trampoline,Bounce,-1,Z,15,3.6,0.8,0,0,0,0,1,6,True,46d6ff,KickerNut,None
+ParkJack,Jump,1,X,1,3,6,8,40,10,9,2,5,False,ffd23a,GooseHonk,It has waited all day for that
+Jack_box,Jump,1,X,1,3,6,8,40,10,9,2,5,False,ffd23a,GooseHonk,None
+Striker_tower,Shoot,1,Z,8.6,3,5,8,45,10,9,3,8,False,ffb52e,KickerNut,Ding   /   You win nothing
+Teacup,Spin,-1,Z,4,5,4,8,30,11,6,1,5,False,2fb7b0,FanLaunch,None
+Bumper,Spin,-1,Z,3,3.1,3,6,30,13,5,1,5,False,ff5a5a,KickerNut,None
+PopcornCart,Spout,-1,Z,2.2,3.8,7,8,30,8,9,2,5,False,ffe29a,LootDrop,None
+ParkBalloons,Pop,-1,Z,1,3,7,6,20,6,8,1,4,False,ff62a2,LootDrop,None
+Balloons,Pop,-1,Z,1,3,7,6,20,6,8,1,4,False,ff62a2,LootDrop,None
+CandyStand,Wobble,-1,Y,1,4,4,7,25,8,6,1,4,False,ff8fc0,KickerNut,None
+Lollipop,Wobble,-1,Y,1,2.5,3,5,20,7,5,1,3,False,ff62a2,KickerNut,None
+CandyCane,Spin,-1,Z,3,2.4,3,5,20,7,5,1,3,False,ff5a5a,KickerNut,None
+PhotoBoard,Spin,-1,Z,2,3.4,4,6,25,8,6,1,4,False,fff2c9,FanLaunch,None
+TallSign,Tip,-1,Z,80,3,5,6,25,7,6,1,4,False,ffb52e,KickerNut,You must be this tall

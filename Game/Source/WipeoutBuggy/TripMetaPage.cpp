@@ -26,7 +26,7 @@ namespace
 	/** How stunts, souvenirs, rules, challenges and starts can be tried out. */
 	FTunePageMaker UpgradePage(TEXT("Road Trip upgrades"), 46, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		// Left and right go through the list, and Enter puts one more on the car.

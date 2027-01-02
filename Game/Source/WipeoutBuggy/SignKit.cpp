@@ -1,4 +1,5 @@
 #include "SignKit.h"
+#include "PhoneQuickStart.h"
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
@@ -10,6 +11,7 @@
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Fingers.h"
 #include "GameSettings.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -114,9 +116,12 @@ namespace Sign
 		return L;
 	}
 
+	static void EnsureLetGoReleaser();
+
 	/** bNow: load it on the spot if it isn't here. Otherwise it comes in the background, and until then nothing is drawn, for a few pictures at most. */
 	static FLoaded& Find(const FString& Name, bool bQuiet = false, bool bNow = false)
 	{
+		EnsureLetGoReleaser();
 		FLoaded& L = Entry(Name, bQuiet);
 		if (!L.bExists || L.Texture.IsValid()) return L;
 		UTexture2D* T = Cast<UTexture2D>(L.Path.ResolveObject());
@@ -140,7 +145,7 @@ namespace Sign
 		return L;
 	}
 
-	void LetGo()
+	static void LetGoNow()
 	{
 		for (TPair<FString, FLoaded>& P : Pictures)
 		{
@@ -154,6 +159,23 @@ namespace Sign
 			L.Texture.Reset();
 		}
 		bPreloadedAll = false;
+	}
+
+	static void EnsureLetGoReleaser()
+	{
+		static bool bReleaser = false;
+		if (!bReleaser)
+		{
+			bReleaser = true;
+			FPhoneQuickStart::RegisterMemoryReleaser(&LetGoNow);
+		}
+	}
+
+	void LetGo()
+	{
+		EnsureLetGoReleaser();
+		if (FPhoneQuickStart::KeepMemory()) return;
+		LetGoNow();
 	}
 
 	void PreloadBasics()
@@ -325,6 +347,7 @@ namespace Sign
 	{
 		if (Size.X <= 0.f || Size.Y <= 0.f) return;
 		++Layer;
+		if (At.IsZero() && Size == SheetSize && Round <= 0.f) { FillSame({ -SheetRim.Left, -SheetRim.Top }, Size + FVector2f(SheetRim.Left + SheetRim.Right, SheetRim.Top + SheetRim.Bottom), Color); return; }
 		FillSame(At, Size, Color, Round);
 	}
 
@@ -469,6 +492,7 @@ namespace Sign
 
 	float FPainter::KeyWidth(FKeyName K, bool bPad, float Scale)
 	{
+		if (Fingers::Used()) return 0.f; // fingers have no keys
 		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad)) return 42.f * Scale;
 		const FString S = bPad ? FGameSettings::PadLabel(K.Pad ? K.Pad : TEXT("")) : FString(K.Key ? K.Key : TEXT(""));
 		return FMath::Max(Measure(S, Font(EFont::ExtraBold, 26.f)).X + (S.Len() > 1 ? 22.f : 0.f), 42.f) * Scale;
@@ -476,6 +500,7 @@ namespace Sign
 
 	float FPainter::Key(FKeyName K, FVector2f At, float Scale) const
 	{
+		if (Fingers::Used()) return 0.f;
 		const FString S = bPad ? FGameSettings::PadLabel(K.Pad ? K.Pad : TEXT("")) : FString(K.Key ? K.Key : TEXT(""));
 		const float W = KeyWidth(K, bPad, Scale), H = 42.f * Scale;
 		if (bPad && K.Pad && FGameSettings::Style() == EPadStyle::PlayStation && FCString::Strlen(K.Pad) == 1 && FString(TEXT("ABXY")).Contains(K.Pad))
@@ -557,7 +582,7 @@ namespace Sign
 		TArray<FSlateVertex> V; TArray<SlateIndex> I;
 		for (const FVector2f& C : Corners) V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, C, FVector2f(.5f, .5f), A));
 		for (int32 k = 2; k < Corners.Num(); ++k) I.Append({ (SlateIndex)0, (SlateIndex)(k - 1), (SlateIndex)k });
-		FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
+		if (I.Num()) FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
 	}
 
 	void FPainter::Star(FVector2f Center, float Radius, const FLinearColor& Color, float Degrees) const
@@ -722,7 +747,16 @@ namespace Sign
 			Current = S.Id;
 			return true;
 		}
-		return false;
+		if (!Fingers::Used()) return false;
+		// A finger that lands just beside something means it.
+		float Best = 26.f; const FSpot* Near = nullptr;
+		for (const FSpot& S : All)
+		{
+			const FVector2f In(FMath::Clamp(P.X, S.At.X, S.At.X + S.Size.X), FMath::Clamp(P.Y, S.At.Y, S.At.Y + S.Size.Y));
+			if (const float D = FVector2f::Distance(In, P); D < Best) { Best = D; Near = &S; }
+		}
+		if (Near) Current = Near->Id;
+		return Near != nullptr;
 	}
 
 	void FSpots::Act()

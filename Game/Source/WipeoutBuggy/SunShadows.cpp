@@ -2,6 +2,8 @@
 #pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
 #endif
 #include "SunShadows.h"
+#include "PhonePace.h"
+#include "PhoneSleep.h"
 #include "RaceFeel.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
@@ -964,6 +966,7 @@ void USunShadowsSubsystem::EnsureProxyPools()
 	{
 		if (!MeshAsset) return nullptr;
 		UInstancedStaticMeshComponent* PoolComp = NewObject<UInstancedStaticMeshComponent>(ProxyHost, CompName);
+		PoolComp->bDisableCollision = true;
 		PoolComp->SetMobility(MobilityType);
 		PoolComp->SetStaticMesh(MeshAsset);
 		PoolComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -1167,6 +1170,9 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 {
 	UWorld* WorldPtr = GetWorld();
 	if (!WorldPtr) return;
+	if (FPhoneSleep::IsWorldCovered(WorldPtr)) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) DeltaTime = FPhonePace::StepDt();
 
 	// A level without a sun is looked through again once a second, not in every frame: applying goes over everything that casts a shadow.
 	if (SunLookWait > 0.f) SunLookWait -= DeltaTime;
@@ -1195,23 +1201,36 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 		}
 	}
 
+	// Only static tower-count polling and static tag scans run at 5 Hz on phone; moving shadow proxies still update every frame.
+	bool bCheckStatic = true;
+	float StaticDt = DeltaTime;
+	if (const float LightStep = FPhoneSleep::WeatherLightStep(); LightStep > 0.f && FullLooks <= 0)
+	{
+		SleepAccum += DeltaTime;
+		if (SleepAccum < LightStep) bCheckStatic = false;
+		else { StaticDt = SleepAccum; SleepAccum = 0.f; }
+	}
+
 	// 2. Detect tower build / sell / merge changes so far-shadow tags & static proxies refresh immediately.
 	bool bTowersChanged = false;
 	bool bTowerAddedOrMerged = false;
-	if (TActorIterator<ARoundGame> RoundIt(WorldPtr); RoundIt)
+	if (bCheckStatic)
 	{
-		const int32 CurTowers = RoundIt->AllTowers().Num();
-		int32 CurMerged = 0;
-		for (const TObjectPtr<ATowerActor>& TowerPtr : RoundIt->AllTowers())
+		if (TActorIterator<ARoundGame> RoundIt(WorldPtr); RoundIt)
 		{
-			if (IsValid(TowerPtr) && TowerPtr->IsMergedTower()) ++CurMerged;
-		}
-		if (CurTowers != LastTowerCount || CurMerged != LastMergedCount)
-		{
-			bTowersChanged = (LastTowerCount != -1);
-			bTowerAddedOrMerged = bTowersChanged && (CurTowers > LastTowerCount || CurMerged > LastMergedCount);
-			LastTowerCount = CurTowers;
-			LastMergedCount = CurMerged;
+			const int32 CurTowers = RoundIt->AllTowers().Num();
+			int32 CurMerged = 0;
+			for (const TObjectPtr<ATowerActor>& TowerPtr : RoundIt->AllTowers())
+			{
+				if (IsValid(TowerPtr) && TowerPtr->IsMergedTower()) ++CurMerged;
+			}
+			if (CurTowers != LastTowerCount || CurMerged != LastMergedCount)
+			{
+				bTowersChanged = (LastTowerCount != -1);
+				bTowerAddedOrMerged = bTowersChanged && (CurTowers > LastTowerCount || CurMerged > LastMergedCount);
+				LastTowerCount = CurTowers;
+				LastMergedCount = CurMerged;
+			}
 		}
 	}
 
@@ -1228,7 +1247,7 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 	else
 	{
 		// The map's own actors put up many of their parts right after OnWorldBeginPlay, a few only in the first picture. So the first pictures look at everything, and no shadow comes in later.
-		SyncComponentTags(FullLooks > 0, DeltaTime);
+		if (bCheckStatic) SyncComponentTags(FullLooks > 0, StaticDt);
 		if (FSunShadows::bBigProxies) UpdateProxyPools(false);
 	}
 	if (FullLooks > 0) --FullLooks;

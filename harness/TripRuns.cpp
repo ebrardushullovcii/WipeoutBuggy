@@ -41,7 +41,7 @@ namespace
 		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
 		FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str()))); // the shop is asked before the level opens
 		if (std::getenv("TRIP_SHOP")) FTripBook::Get().BuyAll();
-		if (std::getenv("TRIP_ROUTE")) for (const TCHAR* L : { TEXT("Coast"), TEXT("Moon"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski") }) FTripBook::Get().Totals.FindOrAdd(FName(*(FString(TEXT("Land@")) + L))) += 1.f; // any route, also the locked ones
+		if (std::getenv("TRIP_ROUTE")) for (const FName L : TripTables::Lands()) FTripBook::Get().Totals.FindOrAdd(FName(*(TEXT("Land@") + L.ToString()))) += 1.f; // any route, also the locked ones
 		if (std::getenv("TRIP_CAR")) TripSettings::bChallenges = false; // every car is open
 		for (const auto& [Kind, Env] : { std::pair{ "Level", "TRIP_LEVEL" }, { "Route", "TRIP_ROUTE" }, { "Car", "TRIP_CAR" } }) if (const char* Is = std::getenv(Env)) if (!FTripBook::Get().Pick(FName(Kind), FName(Is))) { std::printf("No %s called %s\n", Kind, Is); return 1; }
 		const char* Dare = std::getenv("TRIP_DARE"); if (Dare) TripDares::Want(FName(Dare));

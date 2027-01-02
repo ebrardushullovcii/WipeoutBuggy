@@ -5,6 +5,7 @@
 #include "LootField.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripVacation.h"
 #include "TripTables.h"
 #include "TripTest.h"
 
@@ -344,6 +345,7 @@ void ARoadTrip::SendPrize()
 		HuntId = Runner.Id;
 		RushLeft = 16.f;
 		Say(TEXT("Catch the chest thief!"));
+		Noise2D("TripThief");
 	}
 	else Chests->DropGold(FVector(P.X, P.Y, FloorAt(P)));
 }
@@ -362,7 +364,7 @@ void ARoadTrip::Hunt(float Dt)
 		BossFalls(Moment.Name, bWonTrip || BossCount > TripSettings::BossGoal ? FString(Fixed) : FString::Printf(TEXT("%s. That was boss %d of %d"), Fixed, BossCount, TripSettings::BossGoal));
 	}
 	const int32 Cards = FMath::CountBits(uint64(SeenZones));
-	if (!bWonTrip && Moment.HoldLeft <= 0.f && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
+	if (!bWonTrip && !TripVacation::HoldsTheKing() && Moment.HoldLeft <= 0.f && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
 		Cards >= FMath::Min(TripSettings::CardsGoal, Land->AllZones().Num()))
 	{
 		bWonTrip = bAtFinish = true;

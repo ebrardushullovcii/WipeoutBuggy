@@ -423,6 +423,10 @@ public:
 	bool IsBuilding() const { return bBuilding; }
 	/** Whose music and background play, for a mode without a map of its own. None is this map's. */
 	virtual FName SoundPlace() const { return NAME_None; }
+	/** A piece of FModeMusic or FMapMusic that plays instead of the map's. */
+	virtual int32 Song() const { return INDEX_NONE; }
+	/** What plays when nobody fights. */
+	virtual FName CalmTune() const { return "music_build"; }
 	/** Which of that place's two songs: even numbers get the second one. */
 	virtual int32 SongTurn() const { return WaveNow; }
 	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }
@@ -579,7 +583,10 @@ private:
 	FName Difficulty = "Medium";
 	ERoundPhase Phase = ERoundPhase::Ready;
 	bool bBuilding = false, bWrecked = false, bMenu = false, bLooting = false;
+	bool bSurprisesPrepared = false;
 	uint32 BuildVisit = 0;
+	int32 PausedDrawFrames = 0, LastPausedSerial = -1;
+	bool bLastPausedBuilding = false;
 	float Waiting = 0;
 	void Hold(bool bWas);
 	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, CarStage = 1;
@@ -604,5 +611,6 @@ private:
 	TArray<FJet> Jets;
 	struct FSnowRow { FVector At, Side; float Time, Seconds; float Yaw; };
 	TArray<FSnowRow> Snow;
+	TArray<struct FSurfer*> DriveScratch;
 	FRandomStream Dice;
 };

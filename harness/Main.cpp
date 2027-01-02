@@ -1,3 +1,5 @@
+#include "SoundTape.h"
+#include <memory>
 #include "FrameClock.h"
 #include "RaceWatch.h"
 #include "Stage.h"
@@ -33,11 +35,17 @@ int TestFoes(const std::string& Repo);
 int TestSurround(const std::string& Repo, const std::vector<std::string>& More);
 int TestBosses(const std::string& Repo, const std::vector<std::string>& More);
 int TestTripKeys(const std::string& Repo);
+int TestTideSound(const std::string& Repo);
+int TapeTide(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More);
+int TestModes(const std::string& Repo, const std::string& Maps, const std::string& Only);
 int TestTripMore(const std::string& Repo, const std::string& Only);
 int TestTripFuzz(const std::string& Repo, const std::vector<std::string>& Args);
+int TestTripSound(const std::string& Repo);
+int TapeTrip(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More); int TapeArms(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More);
 int TestLand(const std::string& Repo, int Seeds, double Seconds);
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More);
-int DrawTripScreens(const std::string& Repo, const std::string& Out);
+int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::string& Only = "");
+int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::string& Only);
 int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, double Seconds, const std::vector<std::string>& More);
 std::string HashRaceWorld(UWorld* W);
 bool RacePays(UWorld* W);
@@ -100,6 +108,8 @@ namespace
 			Switches += " -RaceSeed=" + Mine; Seed = std::strtoull(Mine.c_str(), nullptr, 10);
 		}
 		const double T1 = Clock();
+		/** HARNESS_TAPE: everything that is heard goes into this file, for sound_mix.py. */
+		const std::string TapeTo = Setting("HARNESS_TAPE", ""); std::unique_ptr<FSoundTape> Tape; if (!TapeTo.empty()) { Tape = std::make_unique<FSoundTape>(A[1]); Tape->Open(TapeTo); }
 		UWorld* W = FStage::Open(FString(Switches.c_str()), 1);
 		const double T2 = Clock(), Last = std::atof(Setting("HARNESS_SECONDS", "100000").c_str()), Fps = std::atof(Setting("HARNESS_FPS", "0").c_str());
 		const double BaseDt = Fps > 0 ? 1.0 / Fps : 2.0 * 0.008333;
@@ -117,6 +127,7 @@ namespace
 		{
 			const float Dt = Frames.Next(W->TimeSeconds);
 			W->Step(Dt);
+			if (Tape) Tape->Step(W, Dt);
 			++StepNo;
 			if (bWatch) Watch.Step(W, Dt);
 			if (bPays && RacePaid(W)) break;
@@ -168,15 +179,22 @@ int main(int N, char** A)
 	if (N >= 5 && std::string(A[1]) == "long-endless") return PlayLongEndless(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N >= 5 && std::string(A[1]) == "long-rounds") return PlayLongRounds(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N == 5 && std::string(A[1]) == "long-precision") return PlayLongPrecision(A[2], A[3], A[4]);
-	if (N == 4 && std::string(A[1]) == "tripscreens") return DrawTripScreens(A[2], A[3]);
+	if (N >= 4 && std::string(A[1]) == "tripscreens") return DrawTripScreens(A[2], A[3], N > 4 ? A[4] : "");
+	if (N >= 4 && std::string(A[1]) == "menushots") return DrawMenuShots(A[2], A[3], N > 4 ? A[4] : "");
 	if (N >= 5 && std::string(A[1]) == "builds") return PlayBuilds(A[2], A[3], std::atoi(A[4]), N > 5 ? std::atof(A[5]) : 720., std::vector<std::string>(A + std::min(6, N), A + N));
 	if (N >= 3 && std::string(A[1]) == "surround") return TestSurround(A[2], std::vector<std::string>(A + 3, A + N));
 	if (N >= 3 && std::string(A[1]) == "bosses") return TestBosses(A[2], std::vector<std::string>(A + 3, A + N));
 	if (N >= 4 && std::string(A[1]) == "feel") return TestFeel(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N == 3 && std::string(A[1]) == "foes") return TestFoes(A[2]);
 	if (N == 3 && std::string(A[1]) == "tripkeys") return TestTripKeys(A[2]);
+	if (N == 3 && std::string(A[1]) == "tidesound") return TestTideSound(A[2]);
+	if (N >= 4 && std::string(A[1]) == "tidetape") return TapeTide(A[2], A[3], std::vector<std::string>(A + 4, A + N));
+	if (N >= 4 && std::string(A[1]) == "modes") return TestModes(A[2], A[3], N > 4 ? A[4] : "");
 	if (N >= 3 && std::string(A[1]) == "tripmore") return TestTripMore(A[2], N > 3 ? A[3] : "");
 	if (N >= 3 && std::string(A[1]) == "tripfuzz") return TestTripFuzz(A[2], std::vector<std::string>(A + 3, A + N));
+	if (N == 3 && std::string(A[1]) == "tripsound") return TestTripSound(A[2]);
+	if (N >= 4 && std::string(A[1]) == "triptape") return TapeTrip(A[2], A[3], std::vector<std::string>(A + 4, A + N));
+	if (N >= 4 && std::string(A[1]) == "armtape") return TapeArms(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N >= 3 && std::string(A[1]) == "land") return TestLand(A[2], N > 3 ? std::atoi(A[3]) : 8, N > 4 ? std::atof(A[4]) : 120);
 	if (N >= 6 && std::string(A[1]) == "trips") return PlayTrips(A[2], A[3], std::atoi(A[4]), std::atof(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N >= 4) return PlayGame(N, A);

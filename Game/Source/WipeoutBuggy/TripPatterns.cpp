@@ -7,6 +7,7 @@
 #include "RoadTrip.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 namespace
 {
@@ -17,7 +18,7 @@ namespace
 		static const TMap<FName, FPattern> All = {
 			{ "Donuts", { 2, 1.35f, 1, false } }, { "Fins", { 2, 1.3f, 1, false } }, { "Rows", { 3, 1.25f, 1, false } }, { "Swing", { 2, 1.2f, 1, true } }, { "Bombs", { 3, 1.05f, 1, false } },
 			{ "Pincers", { 2, 1.15f, 1, false } }, { "Carousel", { 1, 6.2f, 0, true } }, { "Clock", { 14, .27f, 3, true } }, { "Ripples", { 4, .6f, 2, true } },
-			{ "Gust", { 1, 4.4f, 0, false } }, { "Hook", { 1, 3.2f, 1, false } } };
+			{ "Claw", { 1, 1.7f, 1, true } }, { "Gust", { 1, 4.4f, 0, false } }, { "Hook", { 1, 3.2f, 1, false } } };
 		return All.Find(Act);
 	}
 	constexpr float GustWarn = 1.3f, GustBlows = 2.9f, GustPush = 1250.f, HookWarn = 1.15f, HookLong = 4600.f, HookWide = 170.f, HookPulls = 1.9f;
@@ -35,6 +36,7 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 	const FVector2f F = Drive.SizeSquared() > 250.f * 250.f ? Drive.GetSafeNormal() : -To.GetSafeNormal(), Side(-F.Y, F.X);
 	const FName By = S.Info->Name;
 	const float Warn = TripSettings::Warning;
+	TripSound::Warns(Trip, S, B.Act, i);
 	if (B.Act == "Donuts")
 	{
 		// Out of the ring or into its middle. Then the middle goes.
@@ -120,6 +122,13 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		const int32 Ring = i < 4 ? i : 7 - i;
 		if (Ring == 0) Mark(Trip, EKind::Circle, S.Flat(), 720.f, 1.2f, 11.f, By, S.Id);
 		else Mark(Trip, EKind::Donut, S.Flat(), (Ring + 1) * 720.f, 1.2f, 11.f, By, S.Id).Length = Ring * 720.f;
+	}
+	else if (B.Act == "Claw")
+	{
+		// The big claw hangs over the car and comes along, then it stops and drops. TripShowsNew.cpp draws it.
+		FTripDanger& D = Mark(Trip, EKind::Circle, Soon(Trip, .4f), 420.f, 2.2f, 14.f, By, S.Id);
+		D.Kick = 1100.f; D.bFollows = true;
+		Trip.Noise("CaptainSwitch", S.Pos);
 	}
 }
 
@@ -211,7 +220,7 @@ void FTripFoes::Opens(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	S.StopUntil = Trip.Surfers->Clock() + B.Open; S.StopClip = ESurferClip::Dazed;
 	Trip.Surfers->Wear(S, 2.f, B.Open);
 	if (++Openings <= 3) Trip.Say(S.Info->DisplayName + TEXT(" is worn out   /   Ram him now!"), true);
-	Trip.Noise("VanWeak", S.Pos);
+	TripSound::Near(Trip, "TripBossOpen", S.Pos);
 }
 
 void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
@@ -238,7 +247,7 @@ void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	Trip.Effects->Burst(S.Pos + FVector(0, 0, 150), 50, 1.9f, FLinearColor(1.f, .75f, .1f), FLinearColor(1.f, .95f, .7f), 1.f);
 	Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .75f, .1f), .5f);
 	Trip.Splash(S.Pos, 2.f);
-	Trip.Noise("VanRamHit", S.Pos);
+	TripSound::Near(Trip, "TripBossHit", S.Pos);
 	Trip.TakeStars(4, 0);
 	if (!bLast) Trip.Say(bBoost ? TEXT("BOOST HIT!") : TEXT("DIRECT HIT!"), true);
 	if (bLast) C.Hurt(S, S.MaxHealth * 10.f, { INDEX_NONE, "Ram" });
@@ -271,7 +280,7 @@ void FTripFoes::Fight(ARoadTrip& Trip, FTripBoss& B, float Dt)
 		B.bKneels = true; B.Kneeling = 0.f;
 		Dangers.RemoveAll([&S](const FTripDanger& D) { return D.Owner == S.Id; });
 		Trip.Say(S.Info->DisplayName + TEXT(" is on his knees   /   Finish it with the car!"), true);
-		Trip.Noise2D("LastRush");
+		Trip.Noise2D("TripBossKneels");
 	}
 	if (B.bKneels)
 	{
