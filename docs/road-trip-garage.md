@@ -89,3 +89,28 @@ Every car climbs ten steps and every driver seven, by being driven. A mile count
 `data/trip_dares.csv` has 40 odd trips, each with its own car, driver, route, level and rules. Whoever does what one asks for gets its trophy, and a trophy makes every later trip a little easier. `data/trip_luggage.csv` has things to switch on before an ordinary trip that make it harder and pay more. Both are made of the same rules, explained at the top of `TripDares.cpp`, so a new dare is a new line.
 
 A dare doesn't count as a win, and it doesn't change what was picked in the garage: `FTripBook::Loan` lends its car, driver and route for that trip only.
+
+## Trips of the day, the week and surprise trips
+
+`TripDaily.cpp` makes one trip for every day, the same for everybody: a car, a driver, a route, a first weapon and a headline from `data/trip_days.csv`. The week's trip has two headlines and is longer, and surprise trips are as many as anybody wants. The last seven days can be caught up on.
+
+- **Nothing from the shop or the ladders counts**, so a first evening and a hundredth start alike. Wins don't open routes either.
+- **Medals:** 4, 7 and 10 minutes for a day, 2, 4 and 6 bosses for the week. Each medal pays once, and a wreck keeps what was reached.
+- A headline that can't work with some cars names the ones it's for in `Cars`. Rules are the ones of the dares.
+- `python3 harness/day_count.py player 8 Day 24` drives the next 24 days and says which medals came.
+
+## Detours
+
+Ten steps for every route, 90 in all, from `data/trip_detours.csv`. The first one opens with a win there. Each step adds something and keeps everything from the steps before, with the car, driver and shop you own. It counts as an ordinary win for challenges, and each step pays once. They are on the page of the dares.
+
+## Endless laps
+
+After the win the trip goes on in laps of five minutes (`TripLaps.cpp`, `data/trip_laps.csv`). Each of the ten laps brings a twist that stays, a trophy in the album and a choice of three great prizes that only exist there. After the tenth everything keeps getting harder, so nobody drives forever. Records are kept for every car and every route. `harness/lap_count.py` says how far test drivers get.
+
+## Deals at the roadside
+
+`TripDeals.cpp` and `data/trip_deals.csv`: now and then a sign stands beside the road with something good and what it costs, such as a golden chest for a third of the car's health. Driving through it takes the deal, driving past is free.
+
+## Plates in the corners
+
+A piece that shows a plate while driving asks `TripExtras::PlaceLeft` or `PlaceRight` for its place, so that no plate lies on another, and tells `TripExtras::Cover` about it so that the arrows go around.

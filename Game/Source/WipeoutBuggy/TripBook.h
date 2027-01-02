@@ -110,7 +110,15 @@ public:
 	FName Weapon() const;
 
 	/** A dare brings its own car, driver and way. As long as one is set here, it counts instead of what was picked. */
-	struct FLoan { FName Dare, Car, Driver, Route, Level; };
+	struct FLoan
+	{
+		FName Dare, Car, Driver, Route, Level, Gun;
+		int32 Seed = 0;
+		/** Nothing that was bought or won counts, and every card is open. */
+		bool bFair = false;
+		/** What was picked in the garage counts, and only the way is given. */
+		bool bOwn = false;
+	};
 	FLoan Loan;
 
 	// ---- the shop. Its code is in TripShop.cpp
@@ -133,11 +141,13 @@ public:
 
 	// ---- for the trip
 	bool IsOpen(FName Kind, FName Name) const;
+	/** The same, but also on a fair trip, where IsOpen hides what was won before. */
+	bool IsOpenAlways(FName Kind, FName Name) const;
 	/** What challenges give for good, and nobody has without them: Skill and Skill3 (a weapon comes at level 2 and 3), Target (weapons hit this surfer harder), Local (more XP and money in this land). */
 	TArray<FName> Earned(FName Kind) const;
 	static constexpr float TargetMore = .15f, LocalMore = .15f;
 	/** One of the first few trips, and no more than one boss beaten in any. The car is saved once then. */
-	bool IsBeginner() const { return Totals.FindRef("Trips") < 5.f && Bests.FindRef("Bosses") < 2.f; }
+	bool IsBeginner() const { return !Loan.bFair && Totals.FindRef("Trips") < 5.f && Bests.FindRef("Bosses") < 2.f; }
 	/** Reads what this trip has counted. True when a challenge was met just now, and it's in Out. */
 	bool Look(const TMap<FName, float>& Trip, FTripGoal& Out);
 	void Begin();
@@ -156,7 +166,7 @@ public:
 	int32 News(FName Kind) const;
 	void Seen(FName Kind, FName Name);
 	/** Cards that are open but aren't wanted in any trip. */
-	bool StaysHome(FName Card) const { return Home.Contains(Card); }
+	bool StaysHome(FName Card) const { return !Loan.bFair && Home.Contains(Card); }
 	/** False when too few would be left. */
 	bool LeaveHome(FName Card, bool bHome);
 	/** For F1: meets the one that is closest to done, so that what it opens can be seen right away. False when all are done. */
@@ -165,6 +175,8 @@ public:
 	void AllAlong() { Home.Reset(); Save(); }
 	/** Any number that a piece of the mode wants to keep between trips. Put the piece in front: "Ladder.Buggy". */
 	float Note(FName Key) const { return Notes.FindRef(Key); }
+	/** Takes away every number that Old says yes to. */
+	void Prune(TFunctionRef<bool(FName)> Old) { for (auto It = Notes.CreateIterator(); It; ++It) if (Old(It.Key())) It.RemoveCurrent(); Save(); }
 	void SetNote(FName Key, float Value) { if (Value == 0.f) Notes.Remove(Key); else Notes.FindOrAdd(Key) = Value; Save(); }
 	/** How often something has happened in all trips together, and the most in one. */
 	float Total(FName Count) const { return Totals.FindRef(Count) + Running.FindRef(Count) - Added.FindRef(Count); }

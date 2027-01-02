@@ -238,7 +238,8 @@ private:
 			if (!FSpeedLab::bNoNumbers) On(LowRight, 206.f - Rows - (R.Meta.Stunted.Num() ? 104.f : 0.f), 1.f, [&](const FPainter& Q) { S.Evolved(Q); });
 		}
 		Exits(P, R);
-		TripExtras::Paint(P, R, W, H);
+		TripExtras::Paint(P, R, W, H, FMath::Max(S.NoteLow + 12.f, 28.f + 76.f * Few.Room(ESign::Wave) * K));
+		for (const FBox2f& B : TripExtras::Covered()) S.Covers(B.Min, B.Max - B.Min);
 		Offer(P, R);
 		if (R.Jobs.IsRunning() && R.Moment.SignLeft <= 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { Job(Q, R); });
 		else if (R.StopHeld > 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { S.Underway(Q, R.StopName.Left(1).ToUpper() + R.StopName.Mid(1), TripSettings::Hold - R.StopHeld, R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); });

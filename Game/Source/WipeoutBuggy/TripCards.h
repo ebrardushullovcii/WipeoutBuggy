@@ -18,7 +18,9 @@ enum class ETripCard : uint8
 	/** Two weapons become one, or stay two. */
 	Merge, Keep,
 	/** A weapon at its last level goes on in gold, one of several ways at a time. Name is the weapon and Way is how. */
-	Gold
+	Gold,
+	/** A great prize that only exists in endless laps. */
+	Lap
 };
 
 /** One line of data/trip_cards.csv. */

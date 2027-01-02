@@ -1,0 +1,25 @@
+Name,DisplayName,Rules,Stats,Cars,Long,Level,What
+RushHour,Rush hour,None,Crowd .6|XpGain .35,None,True,Medium,Far more people than usual and each one is worth more XP
+ThinIce,Thin ice,Glass .4,Damage .5,None,True,Medium,The car never has more than 40% of its health but weapons hit half again as hard
+MoonShoes,Moon shoes,Card LowGravity,AirDamage .5,None,True,Medium,Low gravity. Weapons hit much harder in the air
+BossBuffet,Boss buffet,Bosses 70,BossHealth -.45|XpGain .4,None,False,Medium,A smaller boss every 70 seconds
+GarageSale,Garage sale,Swap 40,Damage .25,None,True,Medium,All weapons turn into others every 40 seconds
+GrowthSpurt,Growth spurt,Grow .1,Ram .8,None,False,Medium,The car gets a tenth bigger every minute and rams much harder
+NoBrakes,No brakes,Fast 38,TopSpeed .12,Buggy|Motorcycle|Dragster|BumperCar|FlyingSaucer|StretchLimo,False,Medium,Below 38 km/h the car falls apart
+Sidewinder,Sidewinder,Card SlipperyRoad|Drift 14,None,Buggy|Motorcycle|BumperCar|SwanBoat|IceCreamTruck|FlyingSaucer,False,Medium,Weapons fire twice as fast in a drift. 14 seconds without one hurt
+OneTrick,One trick,Only Gun|Levels 8,Damage .3,None,False,Medium,Only the first weapon but it starts at level 9 of the trip
+FistsOnly,Bumpers only,Unarmed,Ram 1.6|MaxHealth .8,MonsterTruck|TowTruck|BumperCar|SnowCat|Lawnmower|PopcornHarvester|Buggy,False,Medium,No weapons at all. Ram everybody
+ThirstyCar,Thirsty car,Fuel 50 .06,Damage .15,None,False,Medium,The tank lasts 50 seconds and every surfer you beat fills it a little
+LateStart,Late start,Levels 14,FoeHealth .6|FoeHits .25,None,True,Medium,You begin at level 15 and so does everybody else
+TakeIt,Take it or take it,NoRolls,XpGain .45|Luck .2,None,True,Medium,More levels and more luck but no card can be rolled again
+DoubleBooked,Double booked,Pairs,BossDamage .35,None,False,Medium,Every boss brings a friend and weapons hit bosses 35% harder
+TinCan,Tin can,None,MaxHealth 1.2|Repairs -1|TopSpeed -.1,None,True,Medium,More than twice the health but nothing repairs it
+PaperPlane,Paper plane,None,MaxHealth -.35|TopSpeed .2|FireRate .35,None,True,Medium,A fast and fragile car that fires a third faster
+PettingZoo,Petting zoo,Card WildAnimals|Card TouristTrap,Luck .2,None,True,Medium,Two house rules from the start: wild animals and tourist trap
+FlyBuys,Flea market,Card LuckyPenny|Card SnowGlobe|Card FuzzyDice|Card JerryCan|Card Bobblehead,FoeHits .4,None,True,Medium,Five souvenirs from the start and everybody hits harder
+CarPool,Car pool,Card Passengers|Card ExpressLane,FoeHealth .35,None,True,Medium,Two more of everything you throw and faster shots against a tougher crowd
+QuietDay,A quiet day,None,Crowd -.4|FoeHealth .9|FoeHits .5|XpGain .5,None,True,Medium,Only a few people are out. They have been waiting for you
+StuntShow,Stunt show,Card FlipBombs|Card Doughnut|Card SidewaysSplash,Stunts 1|Damage -.3,None,False,Medium,Three stunts from the start that hit twice as hard. Weapons hit softer
+OpenRoad,Open road,Card NoSpeedLimit|Card ScenicRoute,TopSpeed .1,None,True,Medium,No speed limit and every land you see makes you stronger
+LastLegs,On its last legs,Card DeadEnd|Glass .5,Regen .1,None,False,Medium,The closer to a wreck the harder you hit and the car is never more than half whole
+BunnyDay,Jumping beans,Card BunnyHop|Card LowGravity|Hops 7,None,Buggy|Motorcycle|MonsterTruck|BumperCar|SwanBoat|FlyingSaucer|Dragster,False,Medium,The car hops by itself every 7 seconds and weapons hit three times as hard in the air
