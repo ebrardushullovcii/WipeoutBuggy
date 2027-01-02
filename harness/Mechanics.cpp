@@ -94,6 +94,7 @@
 #include "RoundController.h"
 #include "RoundScreens.h"
 #include "RaceDirector.h"
+#include "RaceFlight.h"
 #include "RaceGameMode.h"
 #include "RoundController.h"
 #include "LensClear.h"
@@ -4028,6 +4029,15 @@ namespace
 		Expect(PadRumble::State().LastKind == PadRumble::EKind::Crash && PadRumble::State().bActive, "race wipeout pulses Crash rumble");
 		RC->Again();
 		Expect(!PadRumble::State().bActive, "restarting a race stops rumble motors");
+
+		// Race again while the camera still flies over the grid: the flight held the countdown until it was over.
+		ARaceFlight* Flight = W->SpawnActor<ARaceFlight>();
+		Flight->Race = Dir;
+		Flight->Flight = ARaceFlight::EFlight::Grid;
+		Dir->SetActorTickEnabled(false);
+		RC->Again();
+		Expect(!ARaceFlight::OverGrid(W) && Dir->IsActorTickEnabled(), "race again ends the flight over the grid");
+		Flight->Destroy();
 
 		// Race boost leading edge pulses softly once.
 		PadRumble::ResetState();

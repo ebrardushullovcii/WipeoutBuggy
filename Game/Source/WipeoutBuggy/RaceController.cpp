@@ -22,6 +22,7 @@
 #include "Misc/CoreDelegates.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
+#include "RaceFlight.h"
 #include "ShaderPrep.h"
 #include "RaceGameMode.h"
 #include "RaceScreens.h"
@@ -199,6 +200,7 @@ void ARaceController::Again()
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
+	ARaceFlight::End(GetWorld()); // it holds the countdown
 	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
 	FWorldOff::Update(GetWorld());
 }

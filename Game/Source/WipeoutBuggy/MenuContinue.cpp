@@ -61,7 +61,7 @@ void SMenuScreens::Continue()
 		if (Owner.IsValid() && !Track.Level().IsEmpty())
 		{
 			Sound(TEXT("ui_click"), 3);
-			bGoing = true;
+			bGoing = true; GoAt = Now; // without the time, the title thinks it drove off long ago and opens the map for a moment
 			UGameplayStatics::OpenLevel(Owner.Get(), FName(*Track.Level()));
 			return;
 		}

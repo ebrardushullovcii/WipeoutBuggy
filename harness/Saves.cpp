@@ -6300,6 +6300,27 @@ namespace
 #include "CheckpointWork.inl"
 #include "ExchangeRound.inl"
 
+	/** Going on with a race: the title stays until the race is there, instead of opening the map for a moment. */
+	static void TestContinueRaceStaysOnTitle(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("continue_race"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		Menu->Open(EMenu::Title);
+		FRaceResume::Get().Reset();
+		FRaceResume::Get().Keep(FName("SaltRush"));
+		Expect(FRaceResume::Get().Has(*P), "a race waits");
+		Menu->Now = 100.; Menu->GoAt = 0.;
+		Menu->Continue();
+		Expect(Menu->bGoing && Menu->GoAt == Menu->Now, "the way into the waiting race starts now, so the title doesn't open the map first");
+		FRaceResume::Get().Clear();
+	}
+
 	static void TestPhoneGoodApp(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("phone_good_app");
@@ -6799,6 +6820,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "random_building_more", true, [](const std::string&) { const char *Many = std::getenv("HARNESS_BUILDING_SEEDS"), *From = std::getenv("HARNESS_BUILDING_FROM"); const int32 First = From ? std::atoi(From) : 100; for (int32 i = 0; Many && i < std::atoi(Many) && Failures.empty(); ++i) for (const char* Map : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" }) if (Failures.empty() && fs::exists(MapsFolder + "/" + Map + ".bin")) PlayRandomBuilding(Map, First + i); } },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
+		{ "continue_race_title", true, TestContinueRaceStaysOnTitle },
 		{ "phone_good_app", false, TestPhoneGoodApp },
 		{ "phone_three_finger_f1", false, TestPhoneThreeFingerF1 },
 		{ "phone_stuck_page_finger", true, TestPhoneStuckPageFinger },
