@@ -361,7 +361,19 @@ namespace Tide
 		}
 		case 7: for (Unit* U : All) U->Armour = 0; Everywhere(Item::Wave,12,90,24*M,520,1000,3); break;
 		case 8: if (Top) { EffectAt(Cue::Blast,Top->Pos,Top->Pos,Kinds,.5f,60); Hurt(&T,*Top,Spine,150*M); } break;
-		case 9: for (int I = 0; I < 20 && !All.empty(); ++I) { Unit& U = *All[size_t(Roll()*float(All.size())) % All.size()]; EffectAt(Cue::Shot,T.Pos,U.Pos,Kinds,.4f); Hurt(&T,U,Spine,45*M); } break;
+		case 9:
+		{
+			auto Alive = All;
+			for (int I = 0; I < 20 && !Alive.empty(); ++I)
+			{
+				const size_t Idx = size_t(Roll()*float(Alive.size())) % Alive.size();
+				Unit& U = *Alive[Idx];
+				EffectAt(Cue::Shot,T.Pos,U.Pos,Kinds,.4f);
+				Hurt(&T,U,Spine,45*M);
+				if (U.Away()) { Alive[Idx] = Alive.back(); Alive.pop_back(); }
+			}
+			break;
+		}
 		case 10: for (Unit* U : In) { Pin(*U,3.5f); Hurt(&T,*U,Cold,16*M); } break;
 		case 11: Everywhere(Item::Snowman,12,44,18*M,0,5,6); break;
 		case 12: for (Unit* U : In) { Push(*U,420,true); Hurt(&T,*U,Blow,16*M); } break;
