@@ -1,5 +1,6 @@
 #if WITH_EDITOR
 #include "CoreMinimal.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Level.h"
@@ -31,7 +32,27 @@ namespace PhoneMapCollision
 	constexpr bool bStripMapNoCol = true;
 
 	static TSet<FName> EverCollides;
+	static TSet<FName> StrippedPackages;
 	static int32 TotalStripped = 0;
+
+	/** True only when the AssetRegistry is ready and lists WorldPkgName as the sole package referencing MeshPkgName. */
+	static bool HasOnlyThisReferencer(FName MeshPkgName, FName WorldPkgName)
+	{
+		const IAssetRegistry* Reg = IAssetRegistry::Get();
+		if (!Reg || Reg->IsLoadingAssets()) return false;
+		TArray<FName> Referencers;
+		if (!Reg->GetReferencers(MeshPkgName, Referencers, UE::AssetRegistry::EDependencyCategory::Package))
+		{
+			return false;
+		}
+		bool bSeenWorld = false;
+		for (const FName Ref : Referencers)
+		{
+			if (Ref == WorldPkgName) bSeenWorld = true;
+			else if (Ref != MeshPkgName) return false;
+		}
+		return bSeenWorld;
+	}
 
 	static bool HasAny(const FString& Haystack, std::initializer_list<const TCHAR*> Needles)
 	{
@@ -77,6 +98,9 @@ namespace PhoneMapCollision
 	static void AuditWorld(UWorld* World)
 	{
 		if (!bStripMapNoCol || !World || !World->PersistentLevel) return;
+		UPackage* WorldPkg = World->GetOutermost();
+		if (!WorldPkg) return;
+		const FName WorldPkgName = WorldPkg->GetFName();
 
 		TSet<UStaticMesh*> CollidesInWorld;
 		TSet<UStaticMesh*> CandidateNoCol;
@@ -99,6 +123,19 @@ namespace PhoneMapCollision
 				{
 					CollidesInWorld.Add(Mesh);
 					EverCollides.Add(PkgFName);
+					if (StrippedPackages.Remove(PkgFName) > 0)
+					{
+						if (UBodySetup* Body = Mesh->GetBodySetup())
+						{
+							if (Body->bNeverNeedsCookedCollisionData)
+							{
+								Body->bNeverNeedsCookedCollisionData = false;
+								Body->InvalidatePhysicsData();
+								UE_LOG(LogTemp, Warning, TEXT("PhoneMapCollision: %s restored collision on %s"),
+									*World->GetName(), *PkgStr);
+							}
+						}
+					}
 				}
 				else if (IsMapPrivateMesh(PkgStr))
 				{
@@ -112,8 +149,11 @@ namespace PhoneMapCollision
 		{
 			if (CollidesInWorld.Contains(Mesh)) continue;
 			UPackage* MeshPkg = Mesh->GetOutermost();
-			if (!MeshPkg || EverCollides.Contains(MeshPkg->GetFName())) continue;
+			if (!MeshPkg) continue;
+			const FName PkgFName = MeshPkg->GetFName();
+			if (EverCollides.Contains(PkgFName)) continue;
 			if (NameLooksSolid(Mesh->GetName())) continue;
+			if (!HasOnlyThisReferencer(PkgFName, WorldPkgName)) continue;
 
 			UBodySetup* Body = Mesh->GetBodySetup();
 			if (!Body) continue;
@@ -125,6 +165,7 @@ namespace PhoneMapCollision
 				Body->bNeverNeedsCookedCollisionData = true;
 				Body->ClearPhysicsMeshes();
 				Body->InvalidatePhysicsData();
+				StrippedPackages.Add(PkgFName);
 				++StrippedHere;
 				++TotalStripped;
 			}
