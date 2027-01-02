@@ -73,8 +73,10 @@ namespace FPhoneApp
 	void HandleMemoryWarning(UWorld* World = nullptr);
 	int32 MemoryWarningCount();
 
-	/** Register a world callback for proactive save on memory warning (latest active controller/menu). */
-	void SetSaveHook(TFunction<void()> Hook);
+	/** Register a world callback for proactive save on memory warning (latest active controller/menu). Returns an ownership token for ClearSaveHook. */
+	uint64 SetSaveHook(TFunction<void()> Hook);
+	/** Clear the save hook only if this token still owns it (prevents deferred teardown from wiping a newer map's hook). */
+	void ClearSaveHook(uint64 Token);
 
 	/** Human-readable status for F1 menu. */
 	FString AudioRouteSummary();

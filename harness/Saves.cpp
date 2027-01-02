@@ -6328,12 +6328,18 @@ namespace
 		Expect(FPhoneApp::MusicScale() == 1.f, "music scale should return to 1");
 
 		// 3. Low-memory warning proactively invokes save hook and increments warning counter.
-		bool bSaved = false;
+		// Deferred teardown of an older menu/controller must not wipe out the newer map's save hook.
+		int32 SavedA = 0, SavedB = 0;
 		const int32 WarnBefore = FPhoneApp::MemoryWarningCount();
-		FPhoneApp::SetSaveHook([&bSaved] { bSaved = true; });
+		const uint64 TokA = FPhoneApp::SetSaveHook([&SavedA] { ++SavedA; });
+		const uint64 TokB = FPhoneApp::SetSaveHook([&SavedB] { ++SavedB; });
+		FPhoneApp::ClearSaveHook(TokA);
 		FPhoneApp::HandleMemoryWarning(nullptr);
-		FPhoneApp::SetSaveHook(nullptr);
-		Expect(bSaved && FPhoneApp::MemoryWarningCount() == WarnBefore + 1, "memory warning did not save and record warning");
+		Expect(SavedA == 0 && SavedB == 1 && FPhoneApp::MemoryWarningCount() == WarnBefore + 1, "stale ClearSaveHook must not wipe active controller save hook");
+		FPhoneApp::ClearSaveHook(TokB);
+		FApp::Now_ += 3.0;
+		FPhoneApp::HandleMemoryWarning(nullptr);
+		Expect(SavedB == 1 && FPhoneApp::MemoryWarningCount() == WarnBefore + 2, "matching ClearSaveHook must clear the active save hook");
 
 		// 4. Orientation flip epoch advances and PS5 pretend toggle switches pad state & PlayStation style.
 		const int32 OrientBefore = FPhoneApp::OrientationEpoch();

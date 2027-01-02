@@ -138,6 +138,8 @@ namespace FPhoneApp
 		FCriticalSection AudioRouteLock;
 		FString LastAudioRoute = TEXT("Default");
 		TFunction<void()> SaveHook;
+		uint64 SaveHookToken = 0;
+		uint64 NextSaveHookToken = 0;
 
 #if PLATFORM_IOS
 		static FString RefreshOtherAudioAndRoute()
@@ -412,9 +414,20 @@ namespace FPhoneApp
 		OrientCount.fetch_add(1, std::memory_order_relaxed);
 	}
 
-	void SetSaveHook(TFunction<void()> Hook)
+	uint64 SetSaveHook(TFunction<void()> Hook)
 	{
 		SaveHook = MoveTemp(Hook);
+		SaveHookToken = SaveHook ? ++NextSaveHookToken : 0;
+		return SaveHookToken;
+	}
+
+	void ClearSaveHook(uint64 Token)
+	{
+		if (Token != 0 && Token == SaveHookToken)
+		{
+			SaveHook = nullptr;
+			SaveHookToken = 0;
+		}
 	}
 
 	int32 MemoryWarningCount()

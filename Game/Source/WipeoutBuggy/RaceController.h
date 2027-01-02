@@ -58,6 +58,7 @@ private:
 	TSharedPtr<SRaceScreens> Panel;
 	TSharedPtr<SWidget> Holder;
 	FDelegateHandle WindowFocus, Pads, Deactivates, Leaves;
+	uint64 SaveHookToken = 0;
 	/** Only with a touch screen, see TouchControls.h. The number is the finger that chooses on a page. */
 	TSharedPtr<STouchControls> Touch;
 	TSharedPtr<SWidget> TouchHolder;

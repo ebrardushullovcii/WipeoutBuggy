@@ -57,7 +57,7 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 		Deactivates = FCoreDelegates::ApplicationWillDeactivateDelegate.AddSPLambda(this, [this] { PhoneLeaves(false); });
 		Leaves = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddSPLambda(this, [this] { PhoneLeaves(true); });
 		TWeakObjectPtr<ARoundController> WeakOwner = InOwner;
-		FPhoneApp::SetSaveHook([WeakOwner]
+		SaveHookToken = FPhoneApp::SetSaveHook([WeakOwner]
 		{
 			if (ARoundController* C = WeakOwner.Get(); C && C->Menu()) C->Menu()->PhoneSaves();
 		});
@@ -68,7 +68,7 @@ SMenuScreens::~SMenuScreens()
 {
 	FCoreDelegates::ApplicationWillDeactivateDelegate.Remove(Deactivates);
 	FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Remove(Leaves);
-	if (Fingers::Has()) FPhoneApp::SetSaveHook(nullptr);
+	if (SaveHookToken) { FPhoneApp::ClearSaveHook(SaveHookToken); SaveHookToken = 0; }
 	if (bAsking && Asked.Seconds > 0.f && Asked.OnNo) Asked.OnNo();
 	if (Music) Music->Stop();
 }

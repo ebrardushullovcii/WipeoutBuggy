@@ -62,7 +62,7 @@ void ARaceController::BeginPlay()
 		Deactivates = FCoreDelegates::ApplicationWillDeactivateDelegate.AddWeakLambda(this, [this] { PhoneLeaves(false); });
 		Leaves = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddWeakLambda(this, [this] { PhoneLeaves(true); });
 		TWeakObjectPtr<ARaceController> WeakThis = this;
-		FPhoneApp::SetSaveHook([WeakThis] { if (ARaceController* C = WeakThis.Get()) C->PhoneSaves(); });
+		SaveHookToken = FPhoneApp::SetSaveHook([WeakThis] { if (ARaceController* C = WeakThis.Get()) C->PhoneSaves(); });
 	}
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
@@ -156,7 +156,7 @@ void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 	FPhoneApp::SetPlaying(false);
 	if (Deactivates.IsValid()) FCoreDelegates::ApplicationWillDeactivateDelegate.Remove(Deactivates);
 	if (Leaves.IsValid()) FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Remove(Leaves);
-	if (Fingers::Has()) FPhoneApp::SetSaveHook(nullptr);
+	if (SaveHookToken) { FPhoneApp::ClearSaveHook(SaveHookToken); SaveHookToken = 0; }
 	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
