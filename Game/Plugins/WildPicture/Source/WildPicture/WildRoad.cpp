@@ -114,17 +114,18 @@ namespace WildRoad
 			if (!Deep || !Slice.IsValid() || Inputs.OverrideOutput.IsValid()) return Inputs.ReturnUntouchedSceneColorForPostProcessing(GraphBuilder);
 			FRDGTextureRef Color = Slice.TextureSRV->Desc.Texture;
 			const FIntRect VelRect = Inputs.GetInput(EPostProcessMaterialInput::Velocity).ViewRect;
-			const FIntRect From = Slice.ViewRect, DeepRect = !VelRect.IsEmpty() ? VelRect : Slice.ViewRect, To(FIntPoint::ZeroValue, From.Size());
+			const FIntRect From = Slice.ViewRect, DeepRect = !VelRect.IsEmpty() ? VelRect : Slice.ViewRect;
 			if (From.IsEmpty() || DeepRect.Max.X > Deep->Desc.Extent.X || DeepRect.Max.Y > Deep->Desc.Extent.Y) return Inputs.ReturnUntouchedSceneColorForPostProcessing(GraphBuilder);
 
-			FRDGTextureRef Made = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(To.Size(), Color->Desc.Format, FClearValueBinding::None, TexCreate_RenderTargetable | TexCreate_ShaderResource), TEXT("WildRoad"));
+			// As big as what comes in and in the same place: WildPicture.cpp puts its depth over this picture afterwards.
+			FRDGTextureRef Made = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(Color->Desc.Extent, Color->Desc.Format, FClearValueBinding::None, TexCreate_RenderTargetable | TexCreate_ShaderResource), TEXT("WildRoad"));
 			auto* P = GraphBuilder.AllocParameters<FRoadPS::FParameters>();
 			P->ColorTexture = Color;
 			P->DepthTexture = Deep;
 			P->PointSampler = TStaticSamplerState<SF_Point, AM_Clamp, AM_Clamp, AM_Clamp>::GetRHI();
 			P->LinearSampler = TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp, AM_Clamp>::GetRHI();
-			P->ColorRect = FVector4f(From.Min.X, From.Min.Y, From.Width(), From.Height());
-			P->DepthRect = FVector4f(DeepRect.Min.X, DeepRect.Min.Y, DeepRect.Width(), DeepRect.Height());
+			P->ColorRect = FVector4f(float(From.Min.X), float(From.Min.Y), float(From.Width()), float(From.Height()));
+			P->DepthRect = FVector4f(float(DeepRect.Min.X), float(DeepRect.Min.Y), float(DeepRect.Width()), float(DeepRect.Height()));
 			P->InvExtent = FVector4f(1.f / Color->Desc.Extent.X, 1.f / Color->Desc.Extent.Y, 1.f / Deep->Desc.Extent.X, 1.f / Deep->Desc.Extent.Y);
 			P->RoadStep = Road.Step;
 			P->RoadHeight = Road.Height;
@@ -132,8 +133,8 @@ namespace WildRoad
 			for (int32 i = 0; i < MostFlames; ++i) { P->Flames[i] = Road.Flames[i]; P->FlameThick[i] = Road.Thick[i]; }
 			P->RenderTargets[0] = FRenderTargetBinding(Made, ERenderTargetLoadAction::ENoAction);
 			const FGlobalShaderMap* Map = GetGlobalShaderMap(GMaxRHIFeatureLevel);
-			FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildRoad %dx%d", To.Width(), To.Height()), TShaderMapRef<FRoadPS>(Map), P, To);
-			return FScreenPassTexture(Made, To);
+			FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildRoad %dx%d", From.Width(), From.Height()), TShaderMapRef<FRoadPS>(Map), P, From);
+			return FScreenPassTexture(Made, From);
 		}
 
 		// ---- Game thread
