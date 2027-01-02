@@ -76,7 +76,7 @@ FString TripCards::Title(const FLoadout& Load, FName Name)
 	if (const FTripPart* P = Find(Name)) return P->Title;
 	// What a set did is counted under its name, and the driver's special under that one.
 	if (const FTripSet* S = FTripSets::Find(Name)) return S->Title;
-	return Name == "Special" ? FString(TEXT("Your special")) : Name.ToString();
+	return Name == "Special" ? FString(TEXT("Your special")) : Name == "Ranks" ? FString(TEXT("Your car's own rule")) : Name.ToString();
 }
 
 bool TripCards::NeedsTowers(FName Weapon) { return Weapon == "LightningLink" || Weapon == "StormGrid"; }

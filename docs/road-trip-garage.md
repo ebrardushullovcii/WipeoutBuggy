@@ -57,6 +57,17 @@ Bigger things each have a file of their own, `TripLadders`, `TripDares`, `TripDa
 
 What stays between trips goes into the book: `FTripBook::Get().Note("Ladder.Buggy")` and `SetNote`. `Total` and `Best` read what trips have counted.
 
+## Ranks
+
+Every car climbs ten steps and every driver seven, by being driven. A mile counts for both at once, a slow car's miles count more, and about eight trips bring a car to the top. `data/trip_ranks.csv` has every step.
+
+- **Cars:** a number, a first weapon to choose, a second stunt, something at the start, and at step 5 a rule that no other car has. Then the same again, bigger, with a souvenir, and at step 10 a rule that changes how the car is played.
+- **Drivers:** numbers, a second souvenir, a special that charges sooner and does more, and at step 7 a second special to choose.
+- **Together:** a car at the top can lend its step 5 rule to all the others, and a driver at the top rides along in the back and brings a souvenir. Challenges open both.
+- **On the page** Enter goes through the first weapons of a car, or changes a driver's special.
+
+`TripLadders.cpp` counts the miles and has the page and F1. `TripCarRules.cpp` has the 30 rules, each a few lines that read what the car did (`FTripMoves`). Waves, whirls, puddles and late bangs are in `FTripPush`, so a new rule only has to put one down. They never change how a car drives.
+
 ## The end of a trip
 
 `TripReveal.cpp` shows everything a trip has opened, each with its picture, what it does and the challenge it came from, before the board with the numbers. It takes what it shows from `TripAlbum::TileOf`, so a new kind of prize needs a line there. Something that was open already isn't shown again. "Meet the next challenge now" in F1 (Road Trip) fills it.

@@ -169,3 +169,14 @@ Dares30,Your mother is worried,Dares,Total,30,Money,1200,None,False,False,Win 30
 Dares40,Nobody left to dare you,Dares,Total,40,Money,2500,Dares30,False,False,Win all 40 dares
 HeavyLoad,Heavy load,LuggageWin,Trip,50,Money,400,None,False,False,Win a trip with extra luggage for 50% more pay
 WholeHouse,The whole house on the roof,LuggageWin,Trip,120,Money,1000,HeavyLoad,False,False,Win a trip with extra luggage for 120% more pay
+FirstStep,First step,Ranks,Total,1,Money,100,None,False,False,Climb one step with a car or a driver
+StairMaster,Stair climber,Ranks,Total,12,Feature,HeadMechanic,FirstStep,False,False,Climb 12 steps with cars and drivers
+LadderFan,Ladder fan,Ranks,Total,35,Feature,LongWay,StairMaster,False,False,Climb 35 steps with cars and drivers
+HighStreet,Head for heights,Ranks,Total,90,Money,1500,LadderFan,False,False,Climb 90 steps with cars and drivers
+TopFloor,No more stairs,Ranks,Total,200,Money,5000,HighStreet,False,False,Climb 200 steps with cars and drivers
+FirstLove,First love,FullCars,Total,1,Feature,Borrow,None,False,False,Bring a car to step 10
+SmallFleet,A fleet of your own,FullCars,Total,3,Feature,Fleet,FirstLove,False,False,Bring three cars to step 10
+CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,Bring eight cars to step 10
+OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
+FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
+OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
