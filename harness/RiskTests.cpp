@@ -53,6 +53,7 @@
 #include "Problems.h"
 #include "OneGame.h"
 #include "PhoneHeat.h"
+#include "PhoneScreen.h"
 #include "PhonePicture.h"
 #include "Profile.h"
 #include "PuffField.h"
@@ -6862,6 +6863,37 @@ namespace
 		Expect(World2 != nullptr && FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive map reload");
 	}
 
+	static void TestPhoneSteeringDelayStatsAndSwitches()
+	{
+		Expect(!FPhoneScreen::MeasureDelay(), "steering_delay: MeasureDelay must default OFF");
+		Expect(!FPhoneScreen::Tight60(), "steering_delay: Tight60 must default OFF");
+		Expect(FPhoneScreen::Waiting() == 3, "steering_delay: Waiting must default to 3");
+		Expect(FPhoneScreen::DelaySummary() == TEXT("off"), "steering_delay: DelaySummary must say off when disabled");
+		Expect(FPhoneScreen::TouchDelaySummary() == TEXT("off"), "steering_delay: TouchDelaySummary must say off when disabled");
+
+		FPhoneScreen::SetMeasureDelay(true);
+		Expect(FPhoneScreen::MeasureDelay(), "steering_delay: MeasureDelay toggle ON failed");
+		for (int32 i = 1; i <= 10; ++i)
+		{
+			FPhoneScreen::RecordDelay(40.0 + double(i) * 2.0, 20.0 + double(i), (i % 2 == 0) ? (45.0 + double(i) * 2.0) : 0.0);
+		}
+		const FString GameSum = FPhoneScreen::DelaySummary();
+		const FString TouchSum = FPhoneScreen::TouchDelaySummary();
+		// Sorted game samples: 42,44,46,48,50,52,54,56,58,60 -> p50=52.0, p90=58.0, max=60.0, n=10
+		Expect(GameSum.Contains(TEXT("52.0, 58.0, 60.0 ms")) && GameSum.Contains(TEXT("n=10")), "steering_delay: game stats mismatch");
+		// Sorted touch samples (even i=2,4,6,8,10): 49,53,57,61,65 -> p50=57.0, p90=65.0, max=65.0, n=5
+		Expect(TouchSum.Contains(TEXT("57.0, 65.0, 65.0 ms")) && TouchSum.Contains(TEXT("n=5")), "steering_delay: touch stats mismatch");
+
+		FPhoneScreen::SetTight60(true);
+		Expect(FPhoneScreen::Tight60() && FPhoneScreen::Waiting() == 2, "steering_delay: Tight60 ON must set Waiting=2");
+		Expect(FPhoneScreen::DelaySummary() == TEXT("waiting for drive"), "steering_delay: Tight60 toggle must reset stale delay samples");
+
+		FPhoneScreen::SetTight60(false);
+		Expect(!FPhoneScreen::Tight60() && FPhoneScreen::Waiting() == 3, "steering_delay: Tight60 OFF must restore Waiting=3");
+		FPhoneScreen::SetMeasureDelay(false);
+		Expect(FPhoneScreen::DelaySummary() == TEXT("off"), "steering_delay: MeasureDelay OFF failed");
+	}
+
 	static void TestBirdsFastTurnAndLateDraws()
 	{
 		ARoundGame* Round = nullptr;
@@ -7575,6 +7607,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "birds_phone_no_shadow_and_no_parked", TestBirdsPhoneNoShadowAndNoParked },
 		{ "birds_fast_turn_and_late_draws", TestBirdsFastTurnAndLateDraws },
 		{ "phone_shadows_survive_changes", TestPhoneShadowsSurviveChanges },
+		{ "phone_steering_delay_stats_and_switches", TestPhoneSteeringDelayStatsAndSwitches },
 		{ "empty_pools_and_corn_start_hidden", TestEmptyPoolsAndCornStartHidden },
 		{ "endless_deep_wave_overflow_and_nan", TestEndlessDeepWaveOverflowAndNaN },
 		{ "fight_beat_slowmo_at_60hz", TestFightBeatSlowMoAt60Hz },

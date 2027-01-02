@@ -11,6 +11,7 @@
 #include "PhoneHeat.h"
 #include "RHI.h"
 #include "RenderCore.h"
+#include "SharedSettings.h"
 #include "TuneMenu.h"
 #include "UObject/UObjectGlobals.h"
 #include <atomic>
@@ -62,6 +63,62 @@ namespace PhoneScreenLocal
 	/** Calls of the display link, ever, and refreshes of the last second for which there was no new picture. */
 	static std::atomic<int32> Ticks{ 0 };
 	static int32 CountedTicks = 0, Missed = 0;
+
+	/** Frame-to-glass and touch-to-glass delay samples over the last drive (addPresentedHandler on iOS). */
+	static FCriticalSection DelayLock;
+	static constexpr int32 DelayCap = 512;
+	static float GameSamples[DelayCap];
+	static float MetalSamples[DelayCap];
+	static float TouchSamples[DelayCap];
+	static int32 GameNum = 0, MetalNum = 0, TouchNum = 0;
+	static double LastDriveEnd = 0., LastDelayLog = 0.;
+	static bool bTight60 = false;
+	static int32 Tight60Pace = 0;
+
+	struct FDelayStats { float Typ = 0.f, P90 = 0.f, Worst = 0.f; int32 Count = 0; };
+
+	static FDelayStats ComputeStats(const float* Samples, int32 Total)
+	{
+		FDelayStats Out;
+		const int32 N = FMath::Min(Total, DelayCap);
+		if (N <= 0) return Out;
+		TArray<float> Sorted;
+		Sorted.Reserve(N);
+		for (int32 i = 0; i < N; ++i) Sorted.Add(Samples[i]);
+		Sorted.Sort();
+		Out.Count = N;
+		Out.Typ = Sorted[N / 2];
+		Out.P90 = Sorted[FMath::Clamp(int32(FMath::CeilToInt(float(N) * 0.9f)) - 1, 0, N - 1)];
+		Out.Worst = Sorted[N - 1];
+		return Out;
+	}
+
+	static void LogDelayNow()
+	{
+		FDelayStats G, M, T;
+		{
+			FScopeLock Held(&DelayLock);
+			G = ComputeStats(GameSamples, GameNum);
+			M = ComputeStats(MetalSamples, MetalNum);
+			T = ComputeStats(TouchSamples, TouchNum);
+		}
+		if (G.Count <= 0) return;
+		UE_LOG(LogTemp, Display, TEXT("PhoneDelay: game->glass typ=%.1f p90=%.1f max=%.1f ms (n=%d) | metal->glass typ=%.1f ms | touch->glass typ=%.1f p90=%.1f max=%.1f ms (n=%d)"),
+			G.Typ, G.P90, G.Worst, G.Count, M.Typ, T.Typ, T.P90, T.Worst, T.Count);
+	}
+
+	static bool CommitBeforeWait()
+	{
+		IConsoleVariable* const Var = IConsoleManager::Get().FindConsoleVariable(TEXT("ios.CommitPresentBeforeWait"));
+		return Var && Var->GetInt() != 0;
+	}
+
+	static void SetCommitBeforeWait(bool bOn)
+	{
+		if (IConsoleVariable* const Var = IConsoleManager::Get().FindConsoleVariable(TEXT("ios.CommitPresentBeforeWait")))
+			Var->Set(bOn ? 1 : 0, ECVF_SetByCode);
+		FPhoneScreen::ResetDelay();
+	}
 
 	static int32 Made()
 	{
@@ -118,7 +175,11 @@ namespace PhoneScreenLocal
 	static FDelayedAutoRegisterHelper Register(EDelayedRegisterRunPhase::ObjectSystemReady, []
 	{
 		FCoreDelegates::ApplicationHasReactivatedDelegate.AddLambda([] { bAgain = true; });
-		FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { bAgain = true; });
+		FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { bAgain = true; FPhoneScreen::ResetDelay(); });
+		const TCHAR* const Cmd = FCommandLine::Get();
+		if (FParse::Param(Cmd, TEXT("MeasureDelay"))) FPhoneScreen::SetMeasureDelay(true);
+		if (FParse::Param(Cmd, TEXT("CommitPresentBeforeWait"))) SetCommitBeforeWait(true);
+		if (FParse::Param(Cmd, TEXT("Tight60"))) FPhoneScreen::SetTight60(true);
 	});
 #endif
 
@@ -132,6 +193,8 @@ namespace PhoneScreenLocal
 		P.Action(TEXT("Driving: screen gave, game made, missed"), [] {}, [] { return FString::Printf(TEXT("%.1f, %.0f, %d"), Seen.Hz, Seen.Rate, Seen.Missed); }).OnlyShown();
 		P.Action(TEXT("Driving: drawn, made up"), [] {}, [] { return FString::Printf(TEXT("%.0f, %.0f"), FMath::Max(Seen.Rate - Seen.Made, 0.f), Seen.Made); }).OnlyShown();
 		P.Action(TEXT("Driving: ms for game, drawing, graphics"), [] {}, [] { return FString::Printf(TEXT("%.1f, %.1f, %.1f"), Seen.Ms.X, Seen.Ms.Y, Seen.Ms.Z); }).OnlyShown();
+		P.Action(TEXT("Driving: delay to glass (typ, 9/10, worst)"), [] {}, [] { return S::DelaySummary(); }).OnlyShown();
+		P.Action(TEXT("Driving: touch to glass (typ, 9/10, worst)"), [] {}, [] { return S::TouchDelaySummary(); }).OnlyShown();
 		P.Action(TEXT("Last try of 120"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.0f s ago, %s"), FPlatformTime::Seconds() - LastTry.At, *LastTry.End) : LastTry.End; }).OnlyShown();
 		P.Action(TEXT("Last try: screen gave, game made, missed"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.1f, %.0f, %d"), LastTry.Hz, LastTry.Rate, LastTry.Missed) : FString(TEXT("?")); }).OnlyShown();
 		P.Action(TEXT("Last try: ms for game, drawing, graphics"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.1f, %.1f, %.1f"), LastTry.Ms.X, LastTry.Ms.Y, LastTry.Ms.Z) : FString(TEXT("?")); }).OnlyShown();
@@ -147,9 +210,14 @@ namespace PhoneScreenLocal
 		{
 			static IConsoleVariable* const Sync = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync"));
 			static IConsoleVariable* const Step = IConsoleManager::Get().FindConsoleVariable(TEXT("rhi.SyncInterval"));
-			return FString::Printf(TEXT("%d, %d, %d"), Sync ? Sync->GetInt() : -1, Step ? Step->GetInt() : -1, Phone::Pace());
+			static IConsoleVariable* const GtSync = IConsoleManager::Get().FindConsoleVariable(TEXT("r.GTSyncType"));
+			IConsoleVariable* const Cbw = IConsoleManager::Get().FindConsoleVariable(TEXT("ios.CommitPresentBeforeWait"));
+			return FString::Printf(TEXT("%d, %d, %d (gt %d, cbw %d, wait %d)"),
+				Sync ? Sync->GetInt() : -1, Step ? Step->GetInt() : -1, Phone::Pace(),
+				GtSync ? GtSync->GetInt() : -1, Cbw ? Cbw->GetInt() : -1, S::Waiting());
 		}).OnlyShown();
 		P.Action(TEXT("Try 120 again now"), [] { S::TryAgain(); });
+		P.Action(TEXT("Reset delay numbers"), [] { S::ResetDelay(); });
 		for (int32 i = 0; i < 2; ++i)
 			P.Action(i == 0 ? TEXT("80 to 120 brought, with 2 and 3 waiting") : TEXT("Exactly 120 brought, with 2 and 3 waiting"), [] {}, [i]
 			{
@@ -157,7 +225,10 @@ namespace PhoneScreenLocal
 				return Say(Brought[i][0]) + TEXT(", ") + Say(Brought[i][1]);
 			}).OnlyShown();
 		P.Choice(TEXT("How the screen is asked for 120"), "ScreenAsk", [] { return TArray<FString>{ TEXT("80 to 120"), TEXT("Exactly 120") }; }, [] { return int32(S::Ask); }, [](int32 I) { S::Ask = S::EAsk(FMath::Clamp(I, 0, 1)); S::TryAgain(); });
-		P.Choice(TEXT("Pictures that may wait for the screen"), "ScreenWaiting", [] { return TArray<FString>{ TEXT("2"), TEXT("3") }; }, [] { return S::Waiting() == 2 ? 0 : 1; }, [](int32 I) { S::SetWaiting(I == 0 ? 2 : 3); S::TryAgain(); }).Starts(1.0);
+		P.Choice(TEXT("Pictures that may wait for the screen"), "ScreenWaiting", [] { return TArray<FString>{ TEXT("2"), TEXT("3") }; }, [] { return S::Waiting() == 2 ? 0 : 1; }, [](int32 I) { S::SetWaiting(I == 0 ? 2 : 3); S::ResetDelay(); S::TryAgain(); }).Starts(1.0);
+		P.Switch(TEXT("Measure delay to glass (addPresentedHandler)"), "ScreenMeasureDelay", [] { return S::MeasureDelay(); }, [](bool b) { S::SetMeasureDelay(b); }).Starts(0.0);
+		P.Switch(TEXT("Commit present before waiting (engine patch)"), "ScreenCommitBeforeWait", [] { return CommitBeforeWait(); }, [](bool b) { SetCommitBeforeWait(b); }).Starts(0.0);
+		P.Switch(TEXT("Tighter 60 queue (r.GTSyncType=1, 2 waiting)"), "ScreenTight60", [] { return S::Tight60(); }, [](bool b) { S::SetTight60(b); }).Starts(0.0);
 		P.Switch(TEXT("Make up pictures even when the screen only gives 60"), "ScreenAnyway", [] { return bAnyway; }, [](bool b) { bAnyway = b; S::TryAgain(); });
 	}, [](UWorld*) { return FPhoneHeat::On(); });
 }
@@ -268,6 +339,26 @@ void FPhoneScreen::Look(float Dt, int32 Pictures, bool bMakesUp, bool bDrives)
 		}
 		if (bCounted) { Seen.Why = FPhoneHeat::Why(); Seen.Hz = Hz(); Seen.Rate = Rate; Seen.Made = MadeRate; Seen.Missed = Missed; }
 	}
+	if (bDrives && !bDriving && LastDriveEnd > 0. && Now - LastDriveEnd > 1.)
+	{
+		FPhoneScreen::ResetDelay();
+	}
+	if (!bDrives && bDriving)
+	{
+		LastDriveEnd = Now;
+		if (FPhoneScreen::MeasureDelay()) LogDelayNow();
+	}
+	if (bDrives && FPhoneScreen::MeasureDelay() && Now - LastDelayLog >= 5.)
+	{
+		LastDelayLog = Now;
+		LogDelayNow();
+	}
+	FPhoneScreen::SetDrivingForDelay(bDrives);
+	if (bTight60 && Pictures != Tight60Pace)
+	{
+		Tight60Pace = Pictures;
+		FPhoneScreen::SetWaiting(Pictures > 60 ? 3 : 2);
+	}
 	bDriving = bDrives;
 	if (Pictures <= 60 || !bDrives || Trusts()) { Since = 0.; BadScreen = BadPhone = GoodFor = 0.f; return; }
 	if (Since <= 0.) { Since = Now; TrySum = FMs(); TryLooks = 0; return; }
@@ -293,10 +384,83 @@ FString FPhoneScreen::Counter(float FrameTime)
 	return FString::Printf(TEXT("%d, screen %.0f, %.0f made up"), Now, Hz(), MadeRate);
 }
 
+void FPhoneScreen::RecordDelay(double GameMs, double MetalMs, double TouchMs)
+{
+	using namespace PhoneScreenLocal;
+	FScopeLock Held(&DelayLock);
+	if (GameMs > 0. && GameMs < 500.) GameSamples[GameNum++ % DelayCap] = float(GameMs);
+	if (MetalMs > 0. && MetalMs < 500.) MetalSamples[MetalNum++ % DelayCap] = float(MetalMs);
+	if (TouchMs > 0. && TouchMs < 500.) TouchSamples[TouchNum++ % DelayCap] = float(TouchMs);
+}
+
+void FPhoneScreen::ResetDelay()
+{
+	using namespace PhoneScreenLocal;
+	FScopeLock Held(&DelayLock);
+	GameNum = MetalNum = TouchNum = 0;
+	LastDelayLog = 0.;
+}
+
+FString FPhoneScreen::DelaySummary()
+{
+	using namespace PhoneScreenLocal;
+	if (!MeasureDelay()) return TEXT("off");
+	FDelayStats G, M;
+	{
+		FScopeLock Held(&DelayLock);
+		G = ComputeStats(GameSamples, GameNum);
+		M = ComputeStats(MetalSamples, MetalNum);
+	}
+	if (G.Count <= 0) return TEXT("waiting for drive");
+	return FString::Printf(TEXT("%.1f, %.1f, %.1f ms (metal %.1f, n=%d)"), G.Typ, G.P90, G.Worst, M.Typ, G.Count);
+}
+
+FString FPhoneScreen::TouchDelaySummary()
+{
+	using namespace PhoneScreenLocal;
+	if (!MeasureDelay()) return TEXT("off");
+	FDelayStats T;
+	{
+		FScopeLock Held(&DelayLock);
+		T = ComputeStats(TouchSamples, TouchNum);
+	}
+	if (T.Count <= 0) return TEXT("no touches yet");
+	return FString::Printf(TEXT("%.1f, %.1f, %.1f ms (n=%d)"), T.Typ, T.P90, T.Worst, T.Count);
+}
+
+bool FPhoneScreen::Tight60() { return PhoneScreenLocal::bTight60; }
+
+void FPhoneScreen::SetTight60(bool bOn)
+{
+	using namespace PhoneScreenLocal;
+	if (bTight60 == bOn) return;
+	bTight60 = bOn;
+	Tight60Pace = 0;
+	if (bOn)
+	{
+		FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.GTSyncType"), TEXT("1"));
+		SetWaiting(Phone::Pace() > 60 ? 3 : 2);
+	}
+	else
+	{
+		FSharedSettings::Drop(FSharedSettings::EOwner::Phone, TEXT("r.GTSyncType"));
+		SetWaiting(3);
+	}
+	ResetDelay();
+}
+
 #if !PLATFORM_IOS || defined(WB_HARNESS)
+namespace PhoneScreenStub
+{
+	static int32 StubWaiting = 3;
+	static bool bStubMeasureDelay = false;
+}
 FString FPhoneScreen::Asked() { return TEXT("nothing, this isn't an iPhone"); }
 FString FPhoneScreen::Link() { return TEXT("?"); }
 void FPhoneScreen::Wish(int32) {}
-int32 FPhoneScreen::Waiting() { return 0; }
-void FPhoneScreen::SetWaiting(int32) {}
+int32 FPhoneScreen::Waiting() { return PhoneScreenStub::StubWaiting; }
+void FPhoneScreen::SetWaiting(int32 Num) { PhoneScreenStub::StubWaiting = FMath::Clamp(Num, 2, 3); }
+bool FPhoneScreen::MeasureDelay() { return PhoneScreenStub::bStubMeasureDelay; }
+void FPhoneScreen::SetMeasureDelay(bool bOn) { PhoneScreenStub::bStubMeasureDelay = bOn; if (bOn) ResetDelay(); }
+void FPhoneScreen::SetDrivingForDelay(bool) {}
 #endif

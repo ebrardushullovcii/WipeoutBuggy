@@ -49,4 +49,16 @@ struct FPhoneScreen
 	/** How many pictures may wait for the screen, 2 or 3. 0 isn't known. */
 	static int32 Waiting();
 	static void SetWaiting(int32 Num);
+
+	// Steering / frame-to-glass delay measurement (addPresentedHandler on iOS; zero cost when off).
+	static bool MeasureDelay();
+	static void SetMeasureDelay(bool bOn);
+	static void SetDrivingForDelay(bool bDrives);
+	static void RecordDelay(double GameMs, double MetalMs, double TouchMs);
+	static void ResetDelay();
+	static FString DelaySummary();
+	static FString TouchDelaySummary();
+	/** Game-only low-latency 60 fps preset: r.GTSyncType=1 and 2 waiting drawables at <= 60 fps. */
+	static bool Tight60();
+	static void SetTight60(bool bOn);
 };
