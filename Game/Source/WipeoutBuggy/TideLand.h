@@ -5,7 +5,7 @@
 #include "TideLand.generated.h"
 
 class ASea;
-namespace TideGround { struct FKind; }
+namespace TideGround { struct FKind; struct FHome; }
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -41,6 +41,9 @@ public:
 	/** Low plants within this many cm make room for a tower, or come back when it's gone. */
 	void MakeRoom(FVector2D Board, float Radius, bool bRoom);
 
+	/** Boats and birds come, with what F1 says about them. */
+	void Enliven();
+
 	static constexpr float Unit = 12.f; // cm for one unit of the board
 	/** The water's height in cm. */
 	static constexpr float Level = -150.f;
@@ -51,6 +54,12 @@ public:
 	static inline float Plants = 1.f;
 	static inline float Finds = 1.f;
 	static inline float Strokes = 1.f;
+	/** How many small scenes stand on open lawns, and how strong the patterns painted on the ground are. */
+	static inline float Scenes = 1.f;
+	static inline float Patterns = 1.f;
+	/** The sea next to how each island has it. */
+	static inline float SeaWaves = 1.f, SeaClear = 1.f, SeaGlow = 1.f;
+	void Wash();
 	/** How high the hills are on islands that have any, 1 is how they were made. 0 is the flat island. */
 	static inline float Hills = 1.f;
 	/** Builds the island that's standing once more, with these values. */
@@ -72,6 +81,7 @@ private:
 	float Hour = 0.f;
 	FLinearColor Tint = FLinearColor::White, Gained = FLinearColor::White;
 	UPROPERTY() TObjectPtr<class ATideIslandShow> Events;
+	UPROPERTY() TObjectPtr<class ATideLife> Life;
 	void BuildGround();
 	void BuildBridges();
 	void BuildStage();
@@ -83,6 +93,12 @@ private:
 	FString Name(const TideGround::FKind& Kind);
 	void Grow();
 	void Furnish();
+	/** Small scenes in the biggest open places. */
+	void Liven();
+	void House(const TideGround::FHome& Home, FVector2D World, float Yaw);
+	/** A mesh by its name, from Content/Art or cut for this island. */
+	UStaticMesh* Model(const FString& Name);
+	UPROPERTY() TMap<FString, TObjectPtr<UStaticMesh>> Cuts;
 	void Fill();
 	/** Takes a mesh by its name and stands it there. Size 1 is the size on the big maps. */
 	void Put(const FString& Mesh, FVector2D World, float Yaw, float Size, float Sink = 0.f, bool bLean = false, float Up = MAX_flt);
@@ -99,7 +115,7 @@ private:
 	TMap<FString, TArray<FTransform>> Waiting;
 	/** Meshes that make room for towers. */
 	TSet<FString> Soft;
-	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; };
+	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; float Wide = 0.f; };
 	TArray<FLow> Lows;
 	/** Where towers stand, so that nothing grows through them when the island is built again. */
 	TMap<FVector2D, float> Rooms;

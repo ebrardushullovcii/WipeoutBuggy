@@ -4,7 +4,7 @@
 //
 //   <any map> -game -TideModels=<Maps/Corn/Meshes/Cow+Map/Tuff_00+...> [-TideWait=40] [-TideTag=name]   the models side by side, 24 to a picture, and how big they are in the log
 //
-// Only the map's light and sky stay. -TideLand=-1 keeps the map itself, to compare with. Pictures go to Saved/TideLand. play is the view of the game, low and close go nearer, coast looks along the beach, top straight down.
+// Only the map's light and sky stay. -TideLand=-1 keeps the map itself, to compare with. Pictures go to Saved/TideLand. play is the view of the game, low and close go nearer, coast looks along the beach, away to the horizon, top straight down.
 #include "CoreMinimal.h"
 
 #if !defined(WB_HARNESS) && !UE_BUILD_SHIPPING
@@ -48,6 +48,7 @@ namespace TideLandTestLocal
 		{ TEXT("coast"), { 240, 960 }, -14, 60, 40, 55 },
 		{ TEXT("north"), { 430, 200 }, -28, 0, 62, 45 },
 		{ TEXT("start"), { 80, 350 }, -30, -30, 85, 45 },
+		{ TEXT("away"), { 740, 500 }, -9, 0, 130, 75 }, // what the driver sees on the horizon
 		{ TEXT("top"), { 740, 545 }, -89.9f, 0, 330, 30 },
 		{ TEXT("bare"), { 900, 545 }, -52, 0, 400, 30 }, // no plants and three times the finds, set while it runs like the F1 menu does
 	};
