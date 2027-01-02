@@ -100,7 +100,9 @@ private:
 	UPROPERTY() TObjectPtr<class USoundBoard> Ears;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;
 	TSharedPtr<struct FTideSight> Sight;
-	int32 Shown = -1, ShownDrawing = -1;
+	int32 Shown = -1, ShownGround = -1, ShownWalk = -1, Awaited = -1;
+	/** So long has a drawn island been waiting for a quiet moment. */
+	float Settles = 0;
 	/** The towers the low plants have made room for. */
 	TMap<unsigned, FVector2D> Stood;
 	uint32 ShownGame = 0;

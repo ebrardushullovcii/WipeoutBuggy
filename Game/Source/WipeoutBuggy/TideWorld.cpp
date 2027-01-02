@@ -278,9 +278,13 @@ void ATideWorld::Tick(float Dt)
 	FTideBoard* B = FTideBoard::Live;
 	if (!B) return;
 	const int32 Which = B->bSetup ? B->Island : B->Game.Map;
-	if (Which != Shown || (Which == Tide::Homemade && ShownDrawing != Tide::Drawings))
+	// Whoever leafs through islands or draws one line after the other doesn't wait for each of them.
+	const bool bNewGround = Which == Tide::Homemade && ShownGround != Tide::Grounds;
+	if (bNewGround && Awaited != Tide::Grounds) { Awaited = Tide::Grounds; Settles = 0; }
+	const bool bLater = bNewGround && B->bSetup && (Settles += Dt) < .15f;
+	if ((Which != Shown || bNewGround) && !bLater)
 	{
-		Shown = Which; ShownDrawing = Tide::Drawings; Stood.Reset();
+		Shown = Which; ShownGround = Tide::Grounds; Stood.Reset();
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
@@ -295,12 +299,21 @@ void ATideWorld::Tick(float Dt)
 	{
 		if (B->bSetup)
 		{
-			if (C->Stage()) C->Clear();
+			// On the workbench somebody walks along the new road, and the tank waits at its end.
+			const Tide::Match* Walk = B->View == FTideBoard::EView::Maker && B->Maker && !bLater ? B->Maker->Walkers() : nullptr;
+			if (!Walk) { if (C->Stage()) C->Clear(); ShownWalk = -1; }
+			else
+			{
+				if (ShownWalk != ShownGround || !C->Stage()) { ShownWalk = ShownGround; ShownTime = Walk->Time; C->Clear(); C->Setup(Walk, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+				C->Show(Walk->Time - ShownTime);
+				ShownTime = Walk->Time;
+				C->Ghost(-1, {}, false);
+			}
 			ShownGame = FTideBoard::Games;
 		}
 		else
 		{
-			if (ShownGame != FTideBoard::Games || !C->Stage()) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+			if (ShownGame != FTideBoard::Games || ShownWalk >= 0 || !C->Stage()) { ShownWalk = -1; ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
 			// After the last hit the game stands still, but whoever flies through the air has to land.
 			C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
 			ShownTime = B->Game.Time;
