@@ -43,6 +43,9 @@ The crowd comes in groups of the same people in the same clothes: surfers in a b
 | Last Call | `Landing`: a plane lands across your way and loses luggage | Off the runway |
 | Powder Pass | `Avalanche`: comes from behind, faster than a car without boost | Boost ahead, or out to the side |
 | Cheddar Moon | `Meteors`: a stone, then the ring around its crater | Away from where you were going |
+| Lunatic Park | `LooseWheel`: the Ferris wheel rolls across the land. `Fireworks`: 26 rockets come down where you're going | Let the wheel pass. Stay off the circles |
+| Rush Hour | `GreenLight`: the light turns green for the first time since 1987, and eight lanes of traffic want to go home. `Sweeper`: the street sweeper comes once a year | Leave the street. Lead the crowd in front of it |
+| The Big Nap | `RollOver`: somebody turns over and a ridge of blanket runs across the bed. `CatPaw`: the cat plays with whatever moves | Boost away or jump over it. Stay off the circles |
 
 The crowd also wears what people wear in that land, with the clothes the maps already have. The code is in `TripLands.cpp`.
 
@@ -89,6 +92,9 @@ The first comes after three minutes and the last one, the king, when it's time t
 | `Ripples` | Ring after ring | Wait for a ring to pass, then follow it in |
 | `Gust` | The kite captain's fan blows the car at a strip along the road | Steer against the wind |
 | `Hook` | His line flies at the car, pulls it in and lifts it | Out of the lane, or boost to tear it off |
+| `Claw` | Rigged Rita's claw hangs over the car and then drops | Turn off when it stops following |
+| `RedLight` | Red Light Fred shows red, and whoever still drives when it ends pays for it | Brake, or be in the air |
+| `Snap` | Lefty pulls his rubber band back and a lane follows the car | Leave the lane once it stands still |
 | `Arena` | The king's ropes | Nobody leaves until one of them has won |
 
 Every move shows on the ground before it hits. Between moves a boss stays in front of the car, and if the car passes him he leaps ahead again. Fewer people press the car during a fight.
@@ -114,7 +120,7 @@ At half his health every boss changes the fight once, and each in his own way. T
 
 `harness/build/play tripmore . secondhalf` drives every answer, and `secondhalf_measure` compares fights with and without (`TRIP_MEASURE_LEVEL`, `TRIP_MEASURE_SEEDS`, `TRIP_MEASURE_WHO`). `play tripmore . folk` and `captain` do the same for the four above and for the captain's own moves.
 
-`harness/build/play bosses . player 1` fights all ten and prints how long each took, how much he was in the picture, and what it cost.
+`harness/build/play bosses . player 1` fights all of them and prints how long each took, how much he was in the picture, and what it cost.
 
 ## Endless
 

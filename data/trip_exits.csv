@@ -29,3 +29,9 @@ Ski,Board,-1,13,24.6,0,2.4
 Park,Trip/Park/Gate,0,0,0,90,1
 Park,Opening,0,12.5,0,0,1
 Park,Board,-1.5,13,25.5,0,2.4
+City,Trip/City/Gate,0,0,0,90,1
+City,Opening,0,12.5,0,0,1
+City,Board,-1.5,14.6,25,0,2.4
+Nap,Trip/Nap/Gate,0,0,0,90,1
+Nap,Opening,0,12.5,0,0,1
+Nap,Board,-1.5,14.6,25,0,2.4

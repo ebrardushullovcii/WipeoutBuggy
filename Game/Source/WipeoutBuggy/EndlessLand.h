@@ -17,7 +17,11 @@ enum class ELandPattern : uint8
 	/** Groomed snow. */
 	Pistes,
 	/** An amusement park at night: plazas with straight paths between them, and roads that are roller coasters. See EndlessLandNew.cpp. */
-	Park
+	Park,
+	/** A city: streets every 96 m both ways, and a level block between them. Every block is a terrace, so the streets go up and down. */
+	City,
+	/** A bed: big soft hills under a patchwork quilt, with the legs of whoever sleeps in it. */
+	Nap
 };
 
 /** One kind of land on the endless trip, a line of data/trip_zones.csv. Lengths in metres. */
@@ -139,7 +143,9 @@ public:
 	float RedGround(double X, double Y) const;
 	double PisteAt(double X, double Y) const;
 	/** The same runs are dirt roads in the other lands that have room for one. So a road goes on from land to land. */
-	static bool HasRoad(const FLandZone& Z) { return Z.Pattern == ELandPattern::Plain || Z.Pattern == ELandPattern::Strata || Z.Pattern == ELandPattern::Pistes || Z.Pattern == ELandPattern::Park; }
+	static bool HasRoad(const FLandZone& Z) { return Z.Pattern == ELandPattern::Plain || Z.Pattern == ELandPattern::Strata || Z.Pattern == ELandPattern::Pistes || Z.Pattern >= ELandPattern::Park; }
+	/** How far beside the middle of its road the things along it stand, in metres. The roads of the newer lands are wider. */
+	static double Kerb(const FLandZone& Z) { return Z.Pattern == ELandPattern::Park ? 10.6 : Z.Pattern == ELandPattern::City ? 10.4 : 6.8; }
 	/** Metres to the middle of the nearest road, with a sign for its two sides. 90 where there is none. */
 	double RoadAt(const FVector2D& At) const { return HasRoad(ZoneAt(At)) ? PisteAt(At.X / 100., At.Y / 100.) : 90.; }
 	/** Moves a place so that it lies this many metres beside the middle of the nearest road, and says which way the road goes there. False if none is near. */
@@ -149,8 +155,17 @@ public:
 	double DeckPool(double X, double Y) const;
 	/** How far the nearest plaza of the park is, and where its middle is. In metres. */
 	static double Plaza(double X, double Y, FVector2D& Middle);
-	/** Is this on a path or a plaza of the amusement park, in metres? */
-	static bool OnPath(double X, double Y);
+	/** Is this on a path or a plaza of the amusement park, or in the city anywhere but on a lawn? In metres. */
+	bool OnPath(double X, double Y) const;
+	/** The whole land is a city. Its blocks are the tiles of the land, so a block and what stands on it is always one piece. */
+	bool IsCity() const { return Zones[Main].Pattern == ELandPattern::City; }
+	static constexpr double Block = 96.;
+	/** What a block is: 0 paved, 1 a lawn, 2 a car park. */
+	int32 BlockKind(int32 X, int32 Y) const;
+	/** How far inside one of the city's speed bumps a place is, in metres, on the streets that run along Y or across. -10 where there is none. */
+	double SpeedBump(double X, double Y, bool bAcross) const;
+	/** The middle of the block around a place in metres, or the place itself in every other land. */
+	double Snap(double At) const { return IsCity() ? (FMath::FloorToDouble(At / Block) + .5) * Block : At; }
 	/** Where the middle of a patch is, in cm. The start's own patch has its sight beside the start instead. */
 	FVector2D Middle(FIntPoint Patch) const;
 	int32 ZoneOf(FIntPoint Patch) const { return KindOf(Patch.X, Patch.Y); }

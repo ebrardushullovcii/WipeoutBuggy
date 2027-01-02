@@ -1050,6 +1050,9 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 	if (Impl->KeySteer != 0 && FMath::Abs(DesiredDeltaDeg) > 48.f && Eye.Pace > 11.f && Dice.FRand() < P.LiftGasChance * Dt * 4.f)
 		Impl->KeyThrottle = 0;
 
+	// A red light: whoever has noticed it brakes until it is green.
+	for (const FTripDanger& D : Eye.Dangers) if (D.bStill && !D.bDone && Clock - D.Born > Impl->ReactDelay && D.Lands - Clock < 1.3) Impl->KeyThrottle = Eye.Pace > 1.5f ? -1 : 0;
+
 	In.Throttle = float(Impl->KeyThrottle);
 	In.Steer = float(Impl->KeySteer);
 

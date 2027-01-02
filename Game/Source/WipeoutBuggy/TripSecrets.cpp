@@ -138,6 +138,8 @@ namespace
 		else if (Zone == "Airport") Trip.Upgrades().Count("SecretAirport", 1.f);
 		else if (Zone == "Ski") Trip.Upgrades().Count("SecretSki", 1.f);
 		else if (Zone == "Park") Trip.Upgrades().Count("SecretPark", 1.f);
+		else if (Zone == "City") Trip.Upgrades().Count("SecretCity", 1.f);
+		else if (Zone == "Nap") Trip.Upgrades().Count("SecretNap", 1.f);
 	}
 
 	FLinearColor ColorOf(ESecretKind Kind)
@@ -168,6 +170,8 @@ namespace
 		if (Zone == "Airport") return TEXT("car-lost-luggage");
 		if (Zone == "Ski") return TEXT("car-snow-cat");
 		if (Zone == "Park") return TEXT("enemy-boss-rigged-rita");
+		if (Zone == "City") return TEXT("enemy-boss-red-light-fred");
+		if (Zone == "Nap") return TEXT("enemy-boss-lefty");
 		return TEXT("star3d");
 	}
 
@@ -746,7 +750,7 @@ struct FTripSecrets : FTripExtra
 		{
 			// One thing of this place after the other, without a break.
 			const int32 Used = Trip.Toys.Used;
-			if (Near(Points[0], 26.f) && Used > ToysWere)
+			if (Near(Points[0], Active->Zone == "City" ? 44.f : 26.f) && Used > ToysWere)
 			{
 				StepIdx += Used - ToysWere; Timer = 0.f;
 				Trip.Say(FString::Printf(TEXT("%s   /   %d of %d"), *Active->Title, FMath::Min(StepIdx, int32(Active->Need)), int32(Active->Need)));

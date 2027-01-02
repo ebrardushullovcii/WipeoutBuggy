@@ -67,13 +67,15 @@ int32 FEndlessLand::KindOf(int32 CellX, int32 CellY) const
 
 FVector2D FEndlessLand::Warp(double MX, double MY) const
 {
+	if (IsCity()) return FVector2D::ZeroVector; // the blocks are in line
 	return FVector2D(45. * Noise(MX / 170., MY / 170., SaltWarpX), 45. * Noise(MX / 170., MY / 170., SaltWarpY));
 }
 
 FVector2D FEndlessLand::Middle(FIntPoint Patch) const
 {
-	if (Patch == FIntPoint(0, 0)) return FVector2D(11500., 5200.);
+	if (Patch == FIntPoint(0, 0)) return IsCity() ? FVector2D(14400., 4800.) : FVector2D(11500., 5200.);
 	const FVector2D Wanted((Patch.X + (Roll(Patch.X, Patch.Y, SaltX) * 2. - 1.) * Jitter) * ZoneSize, (Patch.Y + (Roll(Patch.X, Patch.Y, SaltY) * 2. - 1.) * Jitter) * ZoneSize);
+	if (IsCity()) return FVector2D(Snap(Wanted.X), Snap(Wanted.Y)) * 100.;
 	// The borders wander, and so does the middle. Undo that by walking towards it.
 	FVector2D P = Wanted;
 	for (int32 i = 0; i < 12; ++i) P = P + (Wanted - (P + Warp(P.X, P.Y))) * .7;
@@ -93,7 +95,8 @@ FLandMix FEndlessLand::MixAt(const FVector2D& At) const
 	{
 		const int32 A = CX + i % 3 - 1, B = CY + i / 3 - 1;
 		const bool bStart = A == 0 && B == 0;
-		const double SX = (A + (bStart ? 0. : (Roll(A, B, SaltX) * 2. - 1.) * Jitter)) * ZoneSize, SY = (B + (bStart ? 0. : (Roll(A, B, SaltY) * 2. - 1.) * Jitter)) * ZoneSize;
+		double SX = (A + (bStart ? 0. : (Roll(A, B, SaltX) * 2. - 1.) * Jitter)) * ZoneSize, SY = (B + (bStart ? 0. : (Roll(A, B, SaltY) * 2. - 1.) * Jitter)) * ZoneSize;
+		if (!bStart) { SX = Snap(SX); SY = Snap(SY); }
 		Far[i] = FMath::Sqrt(FMath::Square(X - SX) + FMath::Square(Y - SY));
 		Kind[i] = KindOf(A, B);
 		if (Far[i] < Near) { Near = Far[i]; Closest = i; }
@@ -207,7 +210,7 @@ float FEndlessLand::Height(const FVector2D& At) const
 	float H = 0.f;
 	for (int32 i = 0; i < Mix.Num; ++i) H += Mix.Share[i] * ZoneHeight(Zones[Mix.Zone[i]], Mix.Zone[i], X, Y);
 	// Level ground to stand a sight on, and to drive laps around it. The start has its own.
-	if (Mix.ToMiddle < YardFull && Mix.Patch != FIntPoint(0, 0))
+	if (Mix.ToMiddle < YardFull && Mix.Patch != FIntPoint(0, 0) && !IsCity())
 	{
 		const FLandZone& Z = Zones[Mix.Main];
 		H = FMath::Lerp(H, FMath::Max(Z.Base + .4f * Z.Hills + .5f * Z.Mesas, Z.Base + Z.Pool + .8f), 1.f - Smooth((Mix.ToMiddle - YardFlat) / (YardFull - YardFlat)));
@@ -309,6 +312,11 @@ double FEndlessLand::FieldEdge(const FVector2D& At, bool bLanes) const
 
 double FEndlessLand::PisteAt(double X, double Y) const
 {
+	if (IsCity())
+	{
+		const double DX = X - FMath::FloorToDouble(X / Block + .5) * Block, DY = Y - FMath::FloorToDouble(Y / Block + .5) * Block;
+		return FMath::Abs(DX) < FMath::Abs(DY) ? DX : DY;
+	}
 	const auto Run = [this](double AX, double AY) { return double(Noise(AX / 90., AY / 260., SaltField)); };
 	const double Here = Run(X, Y), DX = (Run(X + 1., Y) - Run(X - 1., Y)) * .5, DY = (Run(X, Y + 1.) - Run(X, Y - 1.)) * .5;
 	return FMath::Clamp(Here / FMath::Max(FMath::Sqrt(DX * DX + DY * DY), .004), -90., 90.);
