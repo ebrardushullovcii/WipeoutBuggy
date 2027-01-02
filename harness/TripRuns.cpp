@@ -7,6 +7,7 @@
 #include "TripDares.h"
 #include "TripTables.h"
 #include "TripLadders.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
 #include <cstdio>
 #include <map>
@@ -25,6 +26,7 @@ namespace
 			{ "Boss", [](float X) { BossPeriod = X; } }, { "Powers", [](float X) { bPowers = X > 0; } }, { "Chases", [](float X) { bChases = X > 0; } }, { "Tough", [](float X) { Tough = X; } }, { "Spare", [](float X) { bFirstSpare = X > 0; } }, { "Bite", [](float X) { Bite = X; } }, { "Fix", [](float X) { Fix = X; } }, { "Thick", [](float X) { Thick = X; } }, { "BossTough", [](float X) { BossTough = X; } }, { "Limit", [](float X) { Limit = int32(X); } }, { "Goal", [](float X) { GoalSeconds = X; } },
 			{ "BossLean", [](float X) { BossLean = X; } }, { "LevelHeal", [](float X) { LevelHeal = X; } }, { "Contact", [](float X) { Contact = X; } }, { "BossLasts", [](float X) { BossLasts = X; } }, { "BossOpen", [](float X) { BossOpen = X; } }, { "BossRam", [](float X) { BossRam = X; } }, { "BossLength", [](float X) { BossLength = X; } }, { "KingCourt", [](float X) { KingCourt = X; } }, { "BossAhead", [](float X) { BossAhead = X; } }, { "Groups", [](float X) { bGroups = X > 0; } }, { "GroupSize", [](float X) { GroupSize = X; } }, { "GroupHold", [](float X) { GroupHold = X; } }, { "GroupGap", [](float X) { GroupGap = X; } }, { "Front", [](float X) { Front = X; } }, { "FrontGrows", [](float X) { FrontGrows = X; } }, { "Keep", [](float X) { Keep = X; } }, { "Jumpers", [](float X) { Jumpers = X; } }, { "JumpHits", [](float X) { JumpHits = X; } }, { "JumpWarning", [](float X) { JumpWarning = X; } }, { "Surrounded", [](float X) { Surrounded = X; } }, { "BossAhead", [](float X) { BossAhead = X; } }, { "MostNew", [](float X) { MostNew = X; } }, { "Overtime", [](float X) { Overtime = X; } }, { "Danger", [](float X) { Danger = X; } }, { "Warning", [](float X) { Warning = X; } }, { "BossRest", [](float X) { BossRest = X; } }, { "Themes", [](float X) { bThemes = X > 0; } }, { "Jobs", [](float X) { bJobs = X > 0; } }, { "Elites", [](float X) { bElites = X > 0; } },
 			{ "CarStep", [](float X) { TripLadders::ForcedCar = int32(X); } }, { "DriverStep", [](float X) { TripLadders::ForcedDriver = int32(X); } }, { "RulePower", [](float X) { TripLadders::RulePower = X; } }, { "MileRate", [](float X) { TripLadders::MileRate = X; } },
+			{ "LapsOn", [](float X) { TripLaps::bEnabled = X > 0; } }, { "LapMinutes", [](float X) { TripLaps::LapMinutes = X; } }, { "LapBite", [](float X) { TripLaps::LapBite = X; } },
 			{ "Challenges", [](float X) { bChallenges = X > 0; } }, { "RamPower", [](float X) { RamPower = X; } }, { "RamDents", [](float X) { RamDents = X; } }, { "StuntPower", [](float X) { StuntPower = X; } }, { "StuntShare", [](float X) { StuntShare = X; } }, { "Rolls", [](float X) { Rolls = int32(X); } }, { "Prizes", [](float X) { Prizes = int32(X); } } };
 		const auto It = All.find(Name); if (It == All.end()) return false; It->second(V); return true;
 	}
@@ -84,8 +86,8 @@ namespace
 		const double S = FMath::Max(T->News.RoundSeconds, .1f);
 		// Every fight: who, seconds, rams, what the rams took, what the weapons took, what was left at the last look, and how close his health was to its limit.
 		std::string Each; for (const auto& F : Fights) Each += (Each.empty() ? "" : ",") + F.second;
-		std::printf("{\"lands\":\"%s\",\"stay\":%.0f,\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"jobs\":%d,\"jobsFailed\":%d,\"bossSeconds\":[%s],\"bossSeen\":%.2f,\"fights\":[%s],\"by\":{%s},\"dealt\":{%s},\"work\":[%s],\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]}\n",
-			Lands.c_str(), Longest, Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, T->Jobs.Done, T->Jobs.Failed, Bosses.c_str(), BossTime > 0 ? BossSeen / BossTime : 0., Each.c_str(), By.c_str(), Done.c_str(), Work.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str());
+		std::printf("{\"lands\":\"%s\",\"stay\":%.0f,\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"lap\":%d,\"lapDone\":%d,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"jobs\":%d,\"jobsFailed\":%d,\"bossSeconds\":[%s],\"bossSeen\":%.2f,\"fights\":[%s],\"by\":{%s},\"dealt\":{%s},\"work\":[%s],\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]}\n",
+			Lands.c_str(), Longest, Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", TripLaps::LapNow(), TripLaps::CompletedNow(), T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, T->Jobs.Done, T->Jobs.Failed, Bosses.c_str(), BossTime > 0 ? BossSeen / BossTime : 0., Each.c_str(), By.c_str(), Done.c_str(), Work.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str());
 		std::fflush(stdout); return 0;
 	}
 }
@@ -95,7 +97,9 @@ bool SetTripLine(const std::string& Name, float V) { return SetLine(Name, V); }
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More)
 {
 	std::string Switches; for (const std::string& M : More) { const size_t E = M.find('='); if (M[0] == '-') Switches += " " + M; else if (E == std::string::npos || !SetTripLine(M.substr(0, E), float(std::atof(M.c_str() + E + 1)))) { std::printf("don't know %s\n", M.c_str()); return 1; } }
-	int Live = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4); std::fflush(stdout);
-	for (int S = 1; S <= Seeds; ++S) { if (Live >= AtOnce) { wait(nullptr); --Live; } const pid_t P = fork(); if (!P) _exit(One(Repo, Who, S, Seconds, Switches)); if (P > 0) ++Live; }
+	int Live = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4);
+	const int From = std::max(1, std::getenv("TRIP_SEED_FROM") ? std::atoi(std::getenv("TRIP_SEED_FROM")) : 1);
+	std::fflush(stdout);
+	for (int S = From; S < From + Seeds; ++S) { if (Live >= AtOnce) { wait(nullptr); --Live; } const pid_t P = fork(); if (!P) _exit(One(Repo, Who, S, Seconds, Switches)); if (P > 0) ++Live; }
 	int Bad = 0, St = 0; while (wait(&St) > 0) Bad += St != 0; return Bad ? 1 : 0;
 }
