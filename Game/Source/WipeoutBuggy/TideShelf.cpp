@@ -1,6 +1,7 @@
 // Around the islands: souvenirs earned with stars, the game of the day, and what the board says about the next wave.
 #include "TideBoard.h"
 #include "GameSettings.h"
+#include "TideTalents.h"
 #include "TunePanel.h"
 
 using namespace Sign;
@@ -226,9 +227,24 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 
 void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 {
-	if (!Game.Choosing() || Which < 0 || Which > 2 || Dealt < .35f) return; // no accident with a key still held from the fight
+	if (Dealt < .35f) return; // no accident with a key still held from the fight
+	if (Asks() == EAsk::Talent)
+	{
+		const int Tier = Game.TalentWaiting(), Star = Game.Towers[Game.Hired()].Star;
+		if (!Game.PickTalent(Tier,Which)) return;
+		Dealt = 0;
+		Undone.Reset();
+		Play(M,TEXT("loot_choose"),3,.8f);
+		Say(M,Star,TEXT("boost"));
+		Tell(FString::Printf(TEXT("%s learned: %s"),UTF8_TO_TCHAR(Tide::Cast[Star].Name),UTF8_TO_TCHAR(Tide::TalentOf(Star,Tier,Which).Name)));
+		Delay = FMath::Max(Delay,2.f);
+		Keep();
+		return;
+	}
+	if (!Game.Choosing() || Which < 0 || Which > 2) return;
 	const Tide::Reward& R = Tide::Rewards[Game.Three[Which]];
 	if (!Game.Take(Which)) return;
+	Dealt = 0;
 	Undone.Reset();
 	Play(M,TEXT("loot_choose"),3,.8f);
 	Tell(FString::Printf(TEXT("%s is yours!"),UTF8_TO_TCHAR(R.Name)));
@@ -242,6 +258,19 @@ void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 	TArray<FOffer> Offers;
 	for (int I = 0; I < 3; ++I) { const Tide::Reward& R = Tide::Rewards[Game.Three[I]]; Offers.Add({ UTF8_TO_TCHAR(R.Art), UTF8_TO_TCHAR(R.Name), UTF8_TO_TCHAR(R.Line), FString() }); }
 	Hand(M,P,FString::Printf(TEXT("%d waves held!"),Game.State == Tide::Phase::Running ? Game.Wave-1 : Game.Wave),TEXT("Pick a prize. It stays with you for the rest of this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
+}
+
+/** The driver has reached level 3, 6 or 9: one of two ways to go on. */
+void FTideBoard::Talents(SMenuScreens& M, FPainter& P)
+{
+	const Tide::Structure& T = Game.Towers[Game.Hired()];
+	const int Tier = Game.TalentWaiting();
+	TArray<FOffer> Offers;
+	for (int I = 0; I < Tide::TalentChoices; ++I) { const Tide::TalentInfo& A = Tide::TalentOf(T.Star,Tier,I); Offers.Add({ UTF8_TO_TCHAR(A.Art), UTF8_TO_TCHAR(A.Name), UTF8_TO_TCHAR(A.Line), FString() }); }
+	Hand(M,P,FString::Printf(TEXT("%s is level %d!"),UTF8_TO_TCHAR(Tide::Cast[T.Star].Name),Tide::TalentTierLevel(Tier)),TEXT("Pick a talent. The other one is gone for this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
+	// Whoever is learning stands beside the cards.
+	const float In = FMath::Clamp(Dealt*3,0.f,1.f), Tall = 430;
+	P.Standing(UTF8_TO_TCHAR(Tide::Cast[T.Star].Art),{M.W*.5f-910-260*(1-In),500+6*FMath::Sin(Dealt*2.2f)},{Tall,Tall});
 }
 
 void FTideBoard::Hand(SMenuScreens& M, FPainter& P, const FString& Head, const FString& Under, const TArray<FOffer>& Offers, float Age, TFunction<void(int)> Take)

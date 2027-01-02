@@ -150,6 +150,11 @@ struct FTideBoard
 	void Hand(SMenuScreens& M, Sign::FPainter& P, const FString& Head, const FString& Under, const TArray<FOffer>& Offers, float Age, TFunction<void(int)> Take);
 	void TakePrize(SMenuScreens& M, int Which);
 	float Dealt = 0;
+	/** What lies on the table now. The driver's talents wait until the wave is over and the prize is taken. */
+	enum class EAsk : uint8 { Nothing, Prize, Talent };
+	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
+	EAsk Asked = EAsk::Nothing;
+	void Talents(SMenuScreens& M, Sign::FPainter& P);
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
 	void Bosses(SMenuScreens& M, float Dt);
 	void Billboard(const Sign::FPainter& P, float Mid, float Floor) const;

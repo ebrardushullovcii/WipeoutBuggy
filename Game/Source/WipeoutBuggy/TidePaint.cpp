@@ -747,7 +747,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Board(Scene);
 		P.Layer = Scene.Layer;
 	}
-	if (Game.Choosing() && !Game.Finished()) { Prizes(M,P); return; }
+	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else Talents(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;

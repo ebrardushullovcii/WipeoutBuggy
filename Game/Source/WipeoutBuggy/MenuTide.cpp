@@ -266,7 +266,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		FTideBoard* D = Board();
 		if (!D || D->bSetup || D->Game.Finished() || Typing.Num()) return;
 		const Tide::Match& G = D->Game;
-		if (G.Choosing()) { if (D->Dealt > .6f) Press(G.Wave % 2 ? EKeys::Two : EKeys::Enter); return; } // with a digit, or the card that has the focus
+		if (D->Asks() != FTideBoard::EAsk::Nothing) { if (D->Dealt > .6f) Press(G.Wave % 2 ? EKeys::Two : EKeys::Enter); return; } // with a digit, or the card that has the focus
 		if (D->Speed < 3) { Press(EKeys::Tab); return; }
 		if (D->bPaused) { Press(EKeys::SpaceBar); return; } // a second space stopped the clock
 		const int Now = G.Built(), Want = !bWin ? 1 : G.Wave < 3 ? 3 : G.Wave < 6 ? 5 : G.Wave < 10 ? 7 : 10;
@@ -466,7 +466,11 @@ bool AMenuTest::FillTideLegends()
 		{ TEXT("fight"), 400.f, [] {}, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, true, true },
 		{ TEXT("trick"), 400.f, [] {}, [Board] { return Board() && Board()->Game.WaveAge > 11.f; }, true, true },
 		{ TEXT("book"), 2.f, [Board] { if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Zap; } }, [Board] { return Board() && (Board()->Crowned >> Tide::Zap & 1) != 0; } },
-		{ TEXT("unknown"), 1.f, [Board] { FTideBoard::bAll = false; if (auto* D = Board()) D->Entry = Tide::Bank; }, Yes }
+		{ TEXT("drivers"), 1.f, [Board] { if (auto* D = Board()) { D->Chapter = 4; D->Entry = 5; } }, Yes },
+		{ TEXT("learns"), 2.f, [Board] { if (auto* D = Board()) { D->Begin(0, 0); D->Game.Hire(1, D->Game.Door()); D->Game.Towers[D->Game.Hired()].Level = 6; } }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Talent && Board()->Dealt > 1; } },
+		{ TEXT("learned"), 2.f, [this] { Press(EKeys::Two); }, [Board] { return Board() && Board()->Game.TalentChoice(0) == 1 && Board()->Game.TalentWaiting() == 1; } },
+		{ TEXT("driver"), 2.f, [this, Board] { Press(EKeys::One); Then([Board] { if (auto* D = Board()) D->Selected = D->Game.Hired(); }); }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Nothing && Board()->Selected >= 0; } },
+		{ TEXT("unknown"), 1.f, [Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Bank; } }, Yes }
 	};
 	return true;
 }

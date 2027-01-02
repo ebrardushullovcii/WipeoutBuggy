@@ -31,7 +31,7 @@ namespace Tide
 			},
 			{
 				{ "Double bass", "chain-reaction", "Coconuts bounce to a second surfer and chill them." },
-				{ "Syncopation", "xp-star", "Ramming builds a groove that hurries towers you pass." }
+				{ "Syncopation", "dance-floor", "Ramming builds a groove that hurries towers you pass." }
 			},
 			{
 				{ "Crowd surf", "personal-wave", "Drop the beat shoves dancing surfers back and pops rings." },
@@ -57,7 +57,7 @@ namespace Tide
 		{
 			{
 				{ "Splash zone", "wet-socks", "Driving leaves puddles that soak and chill the road." },
-				{ "Lab assistant", "garage-bolt", "Parked, nearby towers soak every surfer they hit." }
+				{ "Lab assistant", "bubble-blower", "Parked, nearby towers soak every surfer they hit." }
 			},
 			{
 				{ "Double suds", "bigger-area", "Every second bubble bursts twice and holds the crowd." },
@@ -79,7 +79,7 @@ namespace Tide
 				{ "Two claws", "more-at-once", "Pinches a second surfer beside the first, chipping armour." }
 			},
 			{
-				{ "Boss cracker", "crown", "Big pinch breaks boss wind-ups and leaves them dazed." },
+				{ "Boss cracker", "enemy-boss", "Big pinch breaks boss wind-ups and leaves them dazed." },
 				{ "Pinch parade", "faster-firing", "Snip snap splashes onto neighbours around each pinch." }
 			}
 		},
@@ -136,11 +136,11 @@ namespace Tide
 			},
 			{
 				{ "Borrowed notes", "lucky", "Every fifth shot adds a trick borrowed from another hero." },
-				{ "Read the manual", "xp-star", "Ramming teaches Kevin faster and shakes off hitchhikers." }
+				{ "Read the manual", "shop-guidebook", "Ramming teaches Kevin faster and shakes off hitchhikers." }
 			},
 			{
 				{ "Temp cover", "faster-firing", "Using either trick shaves a quarter off the other's wait." },
-				{ "Promoted!", "crown", "Copies a fresh hero after every wave and trims both waits." }
+				{ "Promoted!", "trophy", "Copies a fresh hero after every wave and trims both waits." }
 			}
 		}
 	};

@@ -1,5 +1,6 @@
 #include "TideBoard.h"
 #include "TideLegends.h"
+#include "TideTalents.h"
 #include "TideCareer.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
@@ -156,7 +157,7 @@ void FTideBoard::Keep()
 	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Bare())) return;
 	Kept = FString::Printf(TEXT("%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
-		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1],T.bLegend ? 1 : 0);
+		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1],T.bLegend ? 1 : 0,T.Talent[0],T.Talent[1],T.Talent[2]);
 	// Last the day it belongs to, the souvenirs and whether the life ring is gone.
 	const bool bSits = Game.Gnome.Is == Tide::Angler::Sitting;
 	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0,int(Game.Taken),bSits ? int(Game.Gnome.Pos.X) : -1,int(Game.Gnome.Pos.Y),Game.Gnome.Again,int(Game.Legends));
@@ -224,6 +225,7 @@ bool FTideBoard::Resume()
 				Tide::Structure& T = Game.Towers[H];
 				if (Game.Rolls(Spot)) T.Pos = T.Goto = Spot;
 				T.Role = FMath::Clamp(K(14),0,Tide::Heroes-1); T.Level = FMath::Clamp(K(15),1,Tide::TopLevel); T.Learned = K(16); if (Of.Num() > 17) T.Under = unsigned(K(17)); T.Kills = K(11); T.Dealt = float(K(12));
+				if (Of.Num() > 23) for (int Tier = 0; Tier < Tide::TalentTiers; ++Tier) Game.PickTalent(Tier,K(21+Tier));
 			}
 			continue;
 		}
@@ -493,9 +495,10 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Lost.Len() ? "Retry" : Following() >= 0 ? "Onward" : "Again"); // the page is there now
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
 	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
-	if (!Game.Choosing()) Dealt = 0;
+	if (const EAsk Now = Asks(); Now == EAsk::Nothing || Now != Asked) { Dealt = 0; Asked = Now; }
+	if (Asked == EAsk::Nothing) {}
 	else if ((Dealt += Dt) <= Dt) { Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
-	if (Game.Finished() || bPaused || Game.Choosing()) return;
+	if (Game.Finished() || bPaused || Asks() != EAsk::Nothing) return;
 	Introduce(Dt);
 	bool bSaves = false;
 	for (const auto& T : Game.Towers) bSaves |= T.Goal[0] || T.Goal[1];
@@ -744,7 +747,7 @@ void FTideBoard::Back(SMenuScreens& M)
 bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 {
 	if (Entering > .6f && Entering < 3.f) Entering = .6f; // whoever is busy wants the island back
-	if (!bSetup && Game.Choosing() && Key != EKeys::Escape)
+	if (Asks() != EAsk::Nothing && Key != EKeys::Escape)
 	{
 		static const FKey Three[] = { EKeys::One, EKeys::Two, EKeys::Three };
 		for (int I = 0; I < 3; ++I) if (Key == Three[I]) { TakePrize(M,I); return true; }
@@ -822,6 +825,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Action(TEXT("Send only that surfer"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { B->Game.Only(Whom,Crowd); B->bPaused = false; } });
 	P.Action(TEXT("Every ability is ready"),[] { if (auto* B = Live) for (auto& T : B->Game.Towers) T.Ready = T.Again = 0; });
 	P.Action(TEXT("Make the chosen tower a legend"),[] { if (auto* B = Live; B && B->Game.Valid(B->Selected)) if (auto& T = B->Game.Towers[B->Selected]; T.Star < 0 && T.Merge < 0 && !T.bLegend) { T.A = T.Lead() ? T.A : Tide::Steps; T.B = T.A == Tide::Steps ? T.B : Tide::Steps; T.bLegend = true; B->Game.Legends |= 1u << T.Type; B->Game.Support(); } });
+	P.Action(TEXT("Pick the hero's talents again"),[] { if (auto* B = Live) if (const int H = B->Game.Hired(); H >= 0) for (int& One : B->Game.Towers[H].Talent) One = -1; });
 	P.Action(TEXT("Hero up three levels"),[] { if (auto* B = Live) if (const int H = B->Game.Hired(); H >= 0) B->Game.Towers[H].Level = FMath::Min(B->Game.Towers[H].Level+3,Tide::TopLevel); });
 	P.Action(TEXT("Meet the towers one at a time again"),[] { bAll = false; if (auto* B = Live) { B->Crew = 1; B->Fresh = -1; B->Page = 0; B->Write(); } });
 	P.Action(TEXT("Explain every surfer again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });

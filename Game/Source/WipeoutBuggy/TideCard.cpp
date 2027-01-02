@@ -2,6 +2,7 @@
 // Made like build mode in today's rounds (BuildBoard.cpp, BuildCompare.cpp), with the same signs, so whoever knows those knows these.
 #include "TideArt.h"
 #include "TideLegends.h"
+#include "TideTalents.h"
 #include "GameSettings.h"
 #include "TowerSigns.h"
 #include "TunePanel.h"
@@ -293,7 +294,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	}
 	const bool bLegend = T.bLegend, bMay = !bBoth && !bHero && !bLegend && T.Top() >= Tide::Steps && !(Game.Legends >> T.Type & 1);
 	bGives = bMay && M.On("Ascend");
-	const FVector2f Size(575,(bHero || bLegend ? 452.f : 553.f)+(Power ? 62.f : 0.f)+(bMay ? 82.f : With.IsEmpty() ? 0.f : 62.f));
+	const FVector2f Size(575,(bHero ? 514.f : bLegend ? 452.f : 553.f)+(Power ? 62.f : 0.f)+(bMay ? 82.f : With.IsEmpty() ? 0.f : 62.f));
 	const float X = Eye && !bThrough ? 0.f : (M.W-1920)*.5f;
 	const FVector2f Foot = Eye ? Eye->Spot(T.Pos) : FVector2f(T.Pos.X+X,T.Pos.Y);
 	bool bBoss = false;
@@ -322,10 +323,12 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	if (bHero)
 	{
 		const Tide::Hero& H = Tide::Cast[T.Star];
+		FString Told = DoesOf(T);
+		for (int Tier = 0; Tier < Tide::TalentTiers; ++Tier) if (T.Talent[Tier] >= 0 && M.On(*FString::Printf(TEXT("Talent%d"),Tier))) Told = UTF8_TO_TCHAR(Tide::TalentOf(T.Star,Tier,T.Talent[Tier]).Line);
 		P.Standing(UTF8_TO_TCHAR(H.Art),At+FVector2f(16,Down),{120,112});
 		P.Text(T.Needs() ? FString::Printf(TEXT("Level %d"),T.Level) : FString::Printf(TEXT("Level %d, the top"),T.Level),At+FVector2f(148,Down),EFont::ExtraBold,25,Cream);
 		if (T.Needs()) P.Bar(At+FVector2f(300,Down+7),{250,18},float(T.Learned)/T.Needs(),Mustard);
-		P.Wrapped(DoesOf(T),At+FVector2f(148,Down+36),402,EFont::Bold,23,Cream,1.08f);
+		P.Wrapped(Told,At+FVector2f(148,Down+36),402,EFont::Bold,23,Cream,1.08f);
 		for (int Slot = 0; Slot < 2; ++Slot)
 		{
 			const Tide::Rung& Trick = Slot ? Tide::Cast[T.Role].Second : Tide::Cast[T.Role].First;
@@ -341,7 +344,23 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			Fitted(P,!bHas ? FString::Printf(TEXT("From level %d"),Slot ? Tide::SecondTrick : Tide::FirstTrick) : Wait > 0 ? FString::Printf(TEXT("%d s"),FMath::CeilToInt(Wait)) : FString(TEXT("Ready")),Pos+FVector2f(130,142),230,EFont::Black,23,bHas && Wait <= 0 ? Ink : Mustard);
 			M.Add(Id,Pos,Box,[this,&M,Slot,bHas,Id] { if (bHas) Unleash(M,Selected,Slot); else M.Shake(Id); },true);
 		}
-		Down += 318;
+		// Three talents, one at level 3, 6 and 9 each. Pointing at one says what it does.
+		for (int Tier = 0; Tier < Tide::TalentTiers; ++Tier)
+		{
+			const int Had = T.Talent[Tier];
+			const FVector2f Pos = At+FVector2f(22+float(Tier)*180,Down+314), Box(171,50);
+			const FName Id(*FString::Printf(TEXT("Talent%d"),Tier));
+			P.Outlined(Pos,Box,Had >= 0 ? Teal : Ink,10,2,M.On(Id) ? Mustard : Ink);
+			if (Had >= 0)
+			{
+				const Tide::TalentInfo& A = Tide::TalentOf(T.Star,Tier,Had);
+				P.Image(UTF8_TO_TCHAR(A.Art),Pos+FVector2f(5,5),{40,40});
+				Fitted(P,UTF8_TO_TCHAR(A.Name),Pos+FVector2f(50,13),114,EFont::ExtraBold,19,Cream,EAlign::Left);
+			}
+			else Fitted(P,FString::Printf(TEXT("Talent at %d"),Tide::TalentTierLevel(Tier)),Pos+FVector2f(86,13),158,EFont::ExtraBold,19,Hex(0x8FA8BC));
+			M.Add(Id,Pos,Box,[] {},true);
+		}
+		Down += 380;
 	}
 	else if (bLegend) { Legend(P,At,Size); Down += 318; }
 	else
