@@ -382,6 +382,12 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 ## Decided by agents, not confirmed by the owner
 
+### The menus of Tower Defense and Road Trip · 2 January 2027
+
+- **Play on the title still leads straight to the main game's maps.** "More ways to play" leads to "Where to?", a page with a postcard for each way to play. Both modes are offered to everybody from the start.
+- **Both modes use the main game's signs, colors and plan for a page,** so all three feel like one game. See [mode-menus.md](mode-menus.md).
+- **Free play in Tower Defense has its own sign** beside the start button, once somebody has played a first game.
+
 ### Edge arrows · 29 December 2026
 
 - An arrow helps you turn the camera. Once any part of the target's body is in the frame, the arrow goes away, even at long range or behind a hill. Turning away would make it harder to find. A chest keeps its tag where there's room. A distant boss without a carrier badge gets a small face above his head. See [the driving signs](calm-screen.md#edge-arrows).
