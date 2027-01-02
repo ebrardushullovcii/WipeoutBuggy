@@ -1,6 +1,6 @@
 // What every island of Tower Defense looks like, in tables. Change a colour, a sun or a landmark here and nothing else has to follow.
 #include "TideLooks.h"
-#include "TideIslands.h"
+#include "TideFarIslands.h"
 
 namespace TideGround
 {
@@ -298,6 +298,18 @@ namespace TideGround
 		return T;
 	}
 
+	/** One of the scenes above by its name, for themes in other files. */
+	FNook Ready(const char* Name)
+	{
+#define SCENE(Which) if (!FCStringAnsi::Strcmp(Name, #Which)) return Which();
+		SCENE(Sunbath) SCENE(PinkBath) SCENE(Towel) SCENE(DeckChairs) SCENE(Sandpit) SCENE(Buffet) SCENE(FlowerBoat) SCENE(Cows) SCENE(Pie) SCENE(GreenPie)
+		SCENE(Bales) SCENE(Camp) SCENE(Bath) SCENE(LivingRoom) SCENE(Concert) SCENE(Bathroom) SCENE(Kitchen) SCENE(Chest) SCENE(Bags) SCENE(Waiting)
+		SCENE(Kiosk) SCENE(Boats) SCENE(SnowFight) SCENE(Sledges) SCENE(SnowBar) SCENE(Woods) SCENE(Castles) SCENE(Buckets) SCENE(RoadWorks) SCENE(Cheese)
+		SCENE(Landed) SCENE(MoonBeach) SCENE(Feast) SCENE(Drums) SCENE(PoolParty) SCENE(Bikes)
+#undef SCENE
+		return Towel();
+	}
+	FTheme FarTheme(int Slot); // TideFarLooks.cpp
 	const FTheme& Theme(int32 Map)
 	{
 		// What the driver sees on the horizon. Summer clouds are white, evening ones long and pink, winter ones grey.
@@ -331,6 +343,9 @@ namespace TideGround
 				{ { RED("Evening_cloud_0") }, 4, 420, 1500, 120 }, { { RED("Evening_cloud_1") }, 4, 520, 1500, 190 }, { { RED("Evening_cloud_2") }, 4, 420, 1500, 290 }, { { RED("Red_butte_0") }, 4, 140, 850 }, { { RED("Rock_arch_46") }, 3, 150, 800 } }),
 			Far(Sea(Roundabout(), 1.4f, 1.3f, 1.5f), {
 				{ { TEXT("Maps/Ship/Meshes/Cloud_0") }, 5, 330, 1500, 150 }, { { TEXT("Maps/Ship/Meshes/Cloud_1") }, 5, 420, 1500, 230 }, { { TEXT("Maps/Ship/Meshes/Cloud_2") }, 5, 300, 1500, 330 }, { { TEXT("Stone/#") }, 6, 120, 800 } }),
+#define TIDE_FAR_LOOK(Slot) FarTheme(Slot)
+			FAR_ISLANDS(TIDE_FAR_LOOK) // with everything in TideFarLooks.cpp
+#undef TIDE_FAR_LOOK
 			Far(Sea(KingsStage(), 1.3f, 1.f, 0.6f), {
 				{ { RED("Evening_cloud_0") }, 4, 420, 1500, 120 }, { { RED("Evening_cloud_1") }, 4, 520, 1500, 190 }, { { RED("Evening_cloud_2") }, 4, 420, 1500, 290 }, { { TEXT("Stone/#") }, 8, 120, 800 } }),
 		};
