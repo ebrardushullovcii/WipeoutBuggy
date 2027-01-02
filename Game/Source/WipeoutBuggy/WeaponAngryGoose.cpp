@@ -66,12 +66,14 @@ public:
 	}
 
 private:
+	/** At level 5 they never calm down all the way, so the next honk is always close. */
+	float Mood() const { return Level() >= 5 ? .5f : 0.f; }
 	bool Run(int32 i, const FShot& W, float Heavy, float Dt)
 	{
 		FGoose& G = Geese[i];
 		const FVector Home = Grounded(CarAt() + Toward(YawAlong(Ahead()) + 120.f + 120.f * i) * 520.);
 		if (!G.bOut || FVector::DistSquared2D(G.At, CarAt()) > FMath::Square(W.Reach + 5000.f)) { G = FGoose(); G.bOut = true; G.At = Home; G.Yaw = YawAlong(Ahead()); }
-		G.Peck += Dt; G.Wait -= Dt; G.Honk += Dt;
+		G.Peck += Dt; G.Wait -= Dt; G.Honk += Dt; G.Anger = FMath::Max(G.Anger, Mood());
 		const float A = G.Rage > 0.f ? 1.f : G.Anger;
 		const FVector Was = G.At;
 
@@ -99,13 +101,13 @@ private:
 		{
 			G.Rage -= Dt;
 			Hum("trip_goose_charge_loop", G.At, 1.f);
-			if (G.Rage <= 0.f) { G.Anger = 0.f; G.Rage = 0.f; }
+			if (G.Rage <= 0.f) { G.Anger = Mood(); G.Rage = 0.f; }
 			TArray<int32, TInlineAllocator<64>> Ids = Along2D(Was, G.At, W.Radius * 1.5f, W);
 			Ids.RemoveAll([this](int32 Id) { return !Due(Id, 0.4f); });
 			const FVector From = G.At;
 			return SmackThese(Ids, W.Damage * Tuned(RageHit) * (1.f + Tuned(AngerHit)) * Heavy, W, [&](const FSurfer& O) { return Away(O, From, 620.f, 560.f, ESurferClip::Swatted); });
 		}
-		if (!S || Far > W.Radius + 130.f || G.Wait > 0.f) { if (!S) G.Anger = FMath::Max(G.Anger - Dt * 0.25f, 0.f); return true; }
+		if (!S || Far > W.Radius + 130.f || G.Wait > 0.f) { if (!S) G.Anger = FMath::Max(G.Anger - Dt * 0.25f, Mood()); return true; }
 		G.Wait = W.L->Interval / FMath::Max(RateNow() * (1.f + A), 0.1f);
 		G.Peck = 0.f;
 		G.Anger = FMath::Min(G.Anger + Tuned(AngerPeck), 1.f);
@@ -114,7 +116,7 @@ private:
 		if (A < 0.5f) Say("trip_goose_peck", At, 1.f, 1.f + 0.5f * A); else Say("trip_goose_cross", At, 0.7f + 0.3f * A, 0.85f + 0.35f * A);
 		if (G.Anger < 1.f) return Smack(At, W.Radius, Hurts, W, [&](const FSurfer& O) { return Away(O, From, 330.f + 350.f * A, 420.f, ESurferClip::Swatted); });
 		// Enough.
-		G.Anger = 0.f; G.Honk = 0.f; G.Wait = 0.8f;
+		G.Anger = Mood(); G.Honk = 0.f; G.Wait = 0.8f;
 		if (IsOn()) G.Rage = Tuned(RageFor);
 		const float Wide = Tuned(HonkWide) * 100.f * W.Radius / FMath::Max(W.L->Radius * 100.f, 1.f);
 		Say("trip_goose_honk", From, 1.f); Shake(From, 0.3f);

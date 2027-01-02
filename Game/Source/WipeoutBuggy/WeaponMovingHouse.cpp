@@ -30,7 +30,7 @@ public:
 		Tune += Dt;
 		Hum("trip_house_loop", CarAt(), FMath::GetMappedRangeValueClamped(FVector2f(12.f, 18.f), FVector2f(1.f, 0.35f), Tune));
 		Open = FMath::FInterpTo(Open, FMath::Clamp(0.72f + Speed / 7000.f, 0.72f, 1.1f), Dt, 2.f);
-		Turn += Dt * 2.f * PI / FMath::Max(W.Seconds, 0.3f) * RateNow();
+		Turn += Dt * 2.f * PI / FMath::Max(W.L ? W.L->Seconds : W.Seconds, 0.3f) * RateNow();
 		if (AskedFor()) Next = 0.f;
 		const bool bDrop = EffectOn() && (Next -= Dt) <= 0.f && Around(CarFlat(), 4000.f) > 0;
 		if (bDrop) Next = Effect(TEXT("Every"));
@@ -43,7 +43,7 @@ public:
 			if (bDrop && P.Out < 0.f)
 			{
 				const FSurfer* S = Toughest(CarFlat(), 4000.f, W, [&](const FSurfer& O) { return Taken.Contains(O.Id); });
-				if (S) { Taken.Add(S->Id); P.Out = 0.f; P.From = P.At; P.To = Meet(*S, DropFor); }
+				if (S) { Taken.Add(S->Id); P.Out = 0.f; P.From = P.At.IsZero() ? Home : P.At; P.To = Meet(*S, DropFor); }
 			}
 			P.Was = P.At.IsZero() ? Home : P.At;
 			if (P.Out >= 0.f)

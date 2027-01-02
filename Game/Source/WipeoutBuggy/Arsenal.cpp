@@ -32,6 +32,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SignKit.h"
+#include "TripArms.h"
 #include "ViewCull.h"
 #include "WeaponTrick.h"
 
@@ -901,7 +902,7 @@ void AArsenal::SurferBeaten(const FSurfer& S, const FDamageFrom& From)
 	const FPower& P = Load.Power;
 	if (!From.IsCar() || P.ExplodeChance <= 0.f || Dice.FRand() >= P.ExplodeChance) return;
 	// A moment later, so a chain reaction runs through the crowd instead of happening all at once.
-	Chain.Add({ S.Pos, 400.f * (1.f + P.Area), S.MaxHealth * P.ExplodeHealthShare, Now() + 0.12 });
+	Chain.Add({ S.Pos, 400.f * (1.f + P.Area), S.MaxHealth * (P.ExplodeHealthShare > 0.f ? P.ExplodeHealthShare : .35f), Now() + 0.12 });
 }
 
 void AArsenal::Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade, float Rate)
@@ -1012,6 +1013,12 @@ void AArsenal::Advance(float Dt)
 		// A copy in a reused buffer, because a hit can end the round and clear everything.
 		ScratchMine.Reset();
 		ScratchMine.Append(Load.Weapons);
+		// F1, "Start the effects of the merges on the car now": those without a start of their own fire at once.
+		if (static int32 AskedWas = FMergeNumbers::Asked; AskedWas != FMergeNumbers::Asked)
+		{
+			AskedWas = FMergeNumbers::Asked;
+			for (const FCarried& C : ScratchMine) if (FTripArms::Is(C.Name)) if (FGun* G = Guns.Find(C.Name)) G->Next = 0.;
+		}
 		for (int32 m = 0; m < ScratchMine.Num(); ++m)
 		{
 			const FCarried C = ScratchMine[m];

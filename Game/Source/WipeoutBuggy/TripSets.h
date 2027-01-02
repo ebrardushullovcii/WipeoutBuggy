@@ -73,6 +73,6 @@ private:
 	TArray<FGhost> Ghosts;
 	FWhirl Whirl;
 	uint32 Seen = 0;
-	float NextBreaker = 3.f, NextBeat = 4.f, NextWhirl = 5.f, Wild = 0.f, WildRest = 0.f, Fast = 0.f, FlipRush = 0.f, NextShock = 0.f, NextCount = 0.f, NextBossRam = 0.f;
+	float NextBreaker = 3.f, NextBeat = 4.f, NextWhirl = 5.f, Wild = 0.f, WildRest = 0.f, Fast = 0.f, FlipRush = 0.f, NextShock = 0.f, NextCount = 0.f;
 	int32 WildKills = 0, KillsWas = 0, RammedWas = 0, Rammed = 0;
 };

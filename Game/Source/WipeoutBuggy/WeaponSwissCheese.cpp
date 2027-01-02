@@ -47,7 +47,7 @@ public:
 			{
 				if (S->bDead) continue;
 				int32 Best = 0; for (int32 k = 1; k < Num; ++k) if (FVector::DistSquared2D(At[k], S->Pos) < FVector::DistSquared2D(At[Best], S->Pos)) Best = k;
-				if (FVector::Dist2D(At[Best], S->Pos) <= Wide + BodyOf(*S)) { if (!Crowd().InAir(*S)) { In.Add(S->Id); Where.Add(Best); } }
+				if (FVector::Dist2D(At[Best], S->Pos) <= Wide + BodyOf(*S)) { if (!Crowd().InAir(*S) && S->Mood != ESurferMood::Held) { In.Add(S->Id); Where.Add(Best); } }
 				else if (!TooHeavy(*S) && !Crowd().InAir(*S) && S->Mood != ESurferMood::Held) { const FVector D = (At[Best] - S->Pos).GetSafeNormal2D(); Crowd().Push(*S, 1.3f, FVector2f(float(D.X), float(D.Y))); }
 			}
 			if (In.Num()) Say("trip_cheese_pop", C.At);

@@ -58,7 +58,7 @@ public:
 				continue;
 			}
 			Hum("disco_loop", At, 0.35f); // the piano plays the tune
-			if (C.T > FallFor + W.Seconds || !Every(C.Next, Dt, W.Seconds / FMath::Max(W.Count, 1))) continue;
+			if (C.T > FallFor + W.Seconds || !Every(C.Next, Dt, W.L->Seconds / FMath::Max(W.Count, 1))) continue; // who lasts longer plays more beats
 			++C.Beat; C.Pulse = 1.f;
 			// G, G, C, G, D, C, D and the low D, which wants to go home: to the last chord.
 			static constexpr int32 Riff[8] = { 0, 0, 5, 0, 7, 5, 7, -5 };

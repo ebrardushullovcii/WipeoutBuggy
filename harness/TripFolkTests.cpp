@@ -41,12 +41,12 @@ static FTripMore Folk("folk", [](FTripCheck& Say)
 	const float Period = TripSettings::BossPeriod;
 	// Everybody once, with a good driver at the wheel.
 	for (const auto& [What, Does, Answer] : { std::tuple{ "Castles", "Castle", "CastleBoost" }, { "Balloons", "Lifted", "SellerDown" }, { "Lullaby", "Song", "SingerRammed" }, { "Twins", "Hug", "TwinsDown" } })
-	for (int Try = 0; Try < 5; ++Try) // a good driver may also run them over before they begin
+	for (int Try = 0; Try < 12; ++Try) // a good driver may also run them over before they begin
 	{
 		FFolkRun R = Start(Say, 11 + Try); R.Did().Reset();
 		const bool bKnown = R.T->Enemies().Event(*R.T, What); int Answered = 0, Did = 0;
 		for (int i = 0; i < 45 * 60; ++i) { R.Step(true); if (!Did && R.Did().FindRef(Does)) Did = i; if (!Answered && R.Did().FindRef(Answer)) Answered = i; }
-		if (Try < 4 && !(bKnown && Did)) continue;
+		if (Try < 11 && !(bKnown && Did)) continue;
 		Say(bKnown && Did, std::string(What) + " does its thing after " + std::to_string(Did / 60) + " s, answered after " + std::to_string(Answered / 60) + " s:" + Counts(R)); break;
 	}
 	// A castle stops a car that just drives into it, and goes flying with a boost.

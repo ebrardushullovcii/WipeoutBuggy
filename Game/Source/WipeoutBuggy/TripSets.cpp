@@ -279,7 +279,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	// ---- ramming: shock waves
 	const int32 More = Trip.News.Rammed - RammedWas;
 	RammedWas = Trip.News.Rammed;
-	NextShock -= Dt; NextBossRam -= Dt;
+	NextShock -= Dt;
 	if (const int32 T = Tier("Ram"); T >= 2)
 	{
 		Rammed += More;

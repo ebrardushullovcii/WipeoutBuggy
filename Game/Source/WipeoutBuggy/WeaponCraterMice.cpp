@@ -108,7 +108,7 @@ static TTripArm<FCraterMiceAct> CraterMice(TEXT("CraterMice"), TEXT("Mice"));
 
 static FTripArmLines CraterMiceLines([](FTunePage& P, UTunePanel&)
 {
-	FTricks::Line(P, TEXT("Crater mice: they dig for"), TEXT("s"), TEXT("CraterMice"), FCraterMiceAct::DigFor, 0.05, 0, 3, 2);
+	FTricks::Line(P, TEXT("Crater mice: they dig for"), TEXT("s"), TEXT("CraterMice"), FCraterMiceAct::DigFor, 0.05, 0.05, 3, 2);
 	FTricks::Line(P, TEXT("Crater mice: how close somebody has to step"), TEXT("m"), TEXT("CraterMice"), FCraterMiceAct::StepOn, 0.1, 0.3, 6, 1);
 	FTricks::Line(P, TEXT("Crater mice: one mouse rests for"), TEXT("s"), TEXT("CraterMice"), FCraterMiceAct::RestFor, 0.1, 0.1, 6, 1);
 	FTricks::Line(P, TEXT("Crater mice, Whack a Human: all of them come up at most every"), TEXT("s"), TEXT("CraterMice"), FCraterMiceAct::ChainEvery, 0.2, 0.2, 12, 1);

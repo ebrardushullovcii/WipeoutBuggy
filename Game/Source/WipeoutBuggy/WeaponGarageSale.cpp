@@ -84,6 +84,7 @@ public:
 		}
 		for (FJunk& J : Junk)
 		{
+			if (J.T < 0.f) continue;
 			const FKind& K = Of(J.Kind); const float U = J.T / FlyFor; const FVector Way = (J.To - J.From).GetSafeNormal2D(), At = Arc(J.From, J.To, U, 420.f) + Skyward(K.Half * K.Size);
 			Put(K.Piece, FTransform(FPropArt::Facing(YawAlong(Way)) * FQuat(FVector::ForwardVector, -U * 9.f), At, FVector(K.Size * 1.1f)), NAME_None, 0.f, &J.Memo);
 			FWeaponStage::Tail(Fx(), At, Way, 420.f, 70.f, Sun, Froth);
@@ -102,7 +103,6 @@ private:
 			const FSurfer* S = k % 3 ? Any(List) : nullptr;
 			FJunk J; J.W = W; J.Kind = k; J.From = At + Skyward(500); J.T = -0.03f * k;
 			J.To = S ? Meet(*S, FlyFor) : Grounded(At + Toward(360.f * k / Num) * W.Radius * 2.2f);
-			J.T = 0.f;
 			Junk.Add(J);
 		}
 	}

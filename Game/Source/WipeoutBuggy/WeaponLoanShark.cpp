@@ -129,6 +129,7 @@ private:
 				FWeaponStage::Ray(Fx(), D.At + Skyward(110), S->Pos + Skyward(110), 30.f, Sun, 0.5f);
 				++Found;
 			}
+		if (!Found) { Debts.Add(D); Debts.Last().Left = 0.f; Debts.Last().Walk = BiteAt; } // nobody left to pay it, so he collects on the spot
 		return true;
 	}
 

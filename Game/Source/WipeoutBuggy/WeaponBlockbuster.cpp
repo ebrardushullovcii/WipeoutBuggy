@@ -56,7 +56,7 @@ public:
 				continue;
 			}
 			// Two arms of a spiral, and every third one aims.
-			for (int32 k = 0; k < 4 && Every(C.Next, k ? 0.f : Dt, W.Seconds / FMath::Max(W.Count, 1)); ++k)
+			for (int32 k = 0; k < 4 && Every(C.Next, k ? 0.f : Dt, W.L->Seconds / FMath::Max(W.Count, 1)); ++k) // Longer lasting: more of them, and not the same few farther apart
 			{
 				if (Kernels.Num() >= MostKernels) break;
 				C.Yaw += 137.5f;

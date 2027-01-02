@@ -170,5 +170,5 @@ static FTripArmLines PassTheCornLines([](FTunePage& P, UTunePanel&)
 	FTricks::Line(P, TEXT("Pass the corn: one pass takes"), TEXT("s"), TEXT("PassTheCorn"), FPassTheCornAct::PassFor, 0.02, 0.06, 2, 2);
 	FTricks::Line(P, TEXT("Pass the corn: how far they throw it"), TEXT("m"), TEXT("PassTheCorn"), FPassTheCornAct::PassFar, 0.5, 2, 30, 1);
 	FTricks::Line(P, TEXT("Pass the corn, Second Helping: how many more"), TEXT(""), TEXT("PassTheCorn"), FPassTheCornAct::Helpings, 1, 0, 8, 0);
-	FTricks::Line(P, TEXT("Pass the corn, Second Helping: how strong they are"), TEXT(""), TEXT("PassTheCorn"), FPassTheCornAct::HelpingHit, 0.05, 0, 2, 2);
+	FTricks::Line(P, TEXT("Pass the corn, Second Helping: how strong they are"), TEXT(""), TEXT("PassTheCorn"), FPassTheCornAct::HelpingHit, 0.05, 0, 0.95, 2);
 });

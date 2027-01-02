@@ -51,9 +51,9 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 	if (!Touch.bClean) { Chain = 0; ChainLeft = 0.f; return; }
 	if (Touch.AirTime < .33f) return;
 	const int32 Flips = FMath::FloorToInt(FMath::Abs(Touch.Flips) + .3f);
-	// Late in a trip a level costs thousands, so a landing is worth a small share of it: one in 500 for each point.
+	// Late in a trip a level costs thousands, so a landing is worth a small share of it: one in 1,250 for each point.
 	const int32 Points = (1 + Chain + Flips * 4) * (Touch.BigAir() ? 2 : 1);
-	const int32 Bonus = FMath::RoundToInt(TripSettings::Tricks * Points * FMath::Max(1.f, Need() * .002f));
+	const int32 Bonus = FMath::RoundToInt(TripSettings::Tricks * Points * FMath::Max(1.f, Need() * .0008f));
 	if (Bonus > 0)
 	{
 		TakeStars(Bonus, 0);
