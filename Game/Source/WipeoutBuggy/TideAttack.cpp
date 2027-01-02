@@ -634,12 +634,13 @@ namespace Tide
 			int N = 0;
 			for (Unit* U : Aimed)
 			{
-				if (N >= (B >= 3 ? 1 : A >= 3 ? 3 : A >= 1 ? 2 : 1)) break;
+				if (N >= (A >= 3 ? 3 : A >= 1 ? 2 : 1)) break;
 				if (U->Boss() || U->Is(Stays) || (U->Is(Large) && B < 4)) { continue; }
+				const bool bCaptain = B >= 3 && N == 0;
 				++N;
 				Shoot(U->Pos,.35f);
-				U->Side = U->SideFull = (3.4f + (A >= 2 ? 1.4f : 0.f) + (B >= 2 ? 1.4f : 0.f) + (B >= 3 ? 1.5f : 0.f)) / float(1+U->Worn);
-				U->SideHit = P * (B >= 3 ? 6.f : B >= 1 ? 1.6f : 1.f) * (B >= 4 && U->Is(Large) ? 1.6f : 1.f);
+				U->Side = U->SideFull = (3.4f + (A >= 2 ? 1.4f : 0.f) + (B >= 2 ? 1.4f : 0.f) + (bCaptain ? 1.5f : 0.f)) / float(1+U->Worn);
+				U->SideHit = P * (bCaptain ? 6.f : B >= 1 ? 1.6f : 1.f) * (B >= 4 && U->Is(Large) ? 1.6f : 1.f);
 				U->Team = (A >= 4 ? 1 : 0) | (A >= 5 ? 2 : 0) | (B >= 5 ? 4 : 0);
 				U->Burner = T.Id; U->Beat = 0; U->Held = 0;
 			}
