@@ -66,6 +66,7 @@ private:
 	/** One finger moves the building view or carries a card, two zoom, and a tap is a click. */
 	void BuildFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels);
 	TMap<int32, FVector2f> BuildFingers;
+	TSet<int32> RebaseBuild;
 	bool bPinch = false, bPlacing = false;
 	double PlacingSince = 0.;
 	int32 SeenBuildOrient = 0;

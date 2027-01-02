@@ -127,7 +127,7 @@ void ARoundController::ReleaseControls()
 	Looked = FVector2f::ZeroVector;
 	if (bFromTray && Panel) Panel->CancelDrag();
 	bDrag = bFromTray = bMouseHeld = bPinch = false;
-	Touched.Reset(); BuildFingers.Reset(); PageFinger = INDEX_NONE;
+	Touched.Reset(); BuildFingers.Reset(); RebaseBuild.Reset(); PageFinger = INDEX_NONE;
 	if (Touch) Touch->LetGo();
 	DragType = NAME_None;
 	if (Menus) Menus->MouseUp();
@@ -208,7 +208,7 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 	{
 		// What the first two had begun doesn't count.
 		if (bFromTray && Panel) Panel->CancelDrag();
-		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); PageFinger = INDEX_NONE; bPinch = bDrag = bFromTray = false;
+		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); RebaseBuild.Reset(); PageFinger = INDEX_NONE; bPinch = bDrag = bFromTray = false;
 		return true;
 	}
 	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen())
@@ -260,16 +260,11 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 		if (bCancel && bFromTray && Panel) Panel->CancelDrag();
 		bDrag = bFromTray = false; DragType = NAME_None;
 	};
-	if (!Round->IsBuilding()) { BuildFingers.Reset(); bPinch = bPlacing = false; Forget(); return; }
+	if (!Round->IsBuilding()) { BuildFingers.Reset(); RebaseBuild.Reset(); bPinch = bPlacing = false; Forget(); return; }
 	if (const int32 Orient = FPhoneApp::OrientationEpoch(); Orient != SeenBuildOrient)
 	{
 		SeenBuildOrient = Orient;
-		if (Type != ETouchType::Began && Type != ETouchType::Ended)
-		{
-			if (FVector2f* At = BuildFingers.Find(Index)) *At = Pixels;
-			Pointer.Position = FVector2D(Pixels);
-			return;
-		}
+		for (const TPair<int32, FVector2f>& P : BuildFingers) RebaseBuild.Add(P.Key);
 	}
 	if (Type == ETouchType::Began)
 	{
@@ -296,6 +291,13 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 	}
 	FVector2f* Was = BuildFingers.Find(Index);
 	if (!Was) return;
+	if (Type == ETouchType::Ended) RebaseBuild.Remove(Index);
+	else if (RebaseBuild.Remove(Index) > 0)
+	{
+		*Was = Pixels;
+		Pointer.Position = FVector2D(Pixels);
+		return;
+	}
 	const FVector2f By = Pixels - *Was;
 	if (Type == ETouchType::Ended)
 	{
@@ -471,7 +473,7 @@ void ARoundController::PlayerTick(float Dt)
 			if (Round->Items()) Round->Items()->Cancel();
 			Panel->Opened();
 		}
-		bDrag = bFromTray = bPinch = bPlacing = false; DragType = NAME_None; BuildFingers.Reset();
+		bDrag = bFromTray = bPinch = bPlacing = false; DragType = NAME_None; BuildFingers.Reset(); RebaseBuild.Reset();
 		Panel->BuildSky(bBuild);
 	}
 	bWasBuilding = bBuild;

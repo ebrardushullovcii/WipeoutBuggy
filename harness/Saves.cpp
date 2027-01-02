@@ -6440,6 +6440,50 @@ namespace
 		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(960., 540.), 1.f, 4);
 		Expect(PC->PageFinger == 1, "thumb tap inside UI sheet must claim PageFinger even while palm touches bezel");
 	}
+
+	/** Flipping the phone 180 degrees while a thumb is near center must rebase look, floating stick, and multi-finger build without snapping. */
+	static void TestPhoneFlip180NoSnap(const std::string&)
+	{
+		const std::string Dir = TempDir("phone_flip_180");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -faketouches -ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (!PC || !R || !PC->Touch) { Expect(false, "opened phone round controller"); return; }
+
+		// Floating stick so From tracks the landing point; test near-center flip (< JumpLimit).
+		FGameSettings::Get().Set("tstick", 1, W, false);
+		STouchControls& T = *PC->Touch;
+		T.W = 1920.f; T.H = 1080.f; T.Scale = 1.f;
+		T.Show(STouchControls::EMode::Drive);
+		Expect(T.Finger(0, ETouchType::Began, FVector2f(900.f, 500.f)), "look finger accepted");
+		Expect(T.Finger(1, ETouchType::Began, FVector2f(760.f, 620.f)), "floating stick finger accepted");
+		FPhoneApp::NoteOrientationChanged();
+		// First Moved arrives BEFORE Tick() runs, with delta < JumpLimit (480 px).
+		T.Finger(0, ETouchType::Moved, FVector2f(1020.f, 580.f));
+		T.Finger(1, ETouchType::Moved, FVector2f(660.f, 540.f));
+		Expect(T.TakeLook().IsNearlyZero(), "180-degree flip must not whip camera on near-center Look finger");
+		Expect(FMath::Abs(T.Drive().Steer) < 0.01f, "180-degree flip must not steer backward on near-center floating stick");
+		// Normal drag after rebase still works.
+		T.Finger(0, ETouchType::Moved, FVector2f(1080.f, 580.f));
+		Expect(T.TakeLook().X > 10.f, "look drag after 180-degree flip still turns camera");
+		T.LetGo();
+
+		// Build mode 2-finger flip: both fingers must be marked for rebase and absorb their first post-flip Moved.
+		R->SetBuilding(true);
+		PC->PlayerTick(0.016f);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Began, FVector2D(820., 500.), 1.f, 10);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(1100., 500.), 1.f, 11);
+		Expect(PC->bPinch && PC->BuildFingers.Num() == 2, "two fingers in Build start pinch");
+		const float DistBefore = PC->SkyDistance;
+		FPhoneApp::NoteOrientationChanged();
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Moved, FVector2D(1100., 580.), 1.f, 12);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Moved, FVector2D(820., 580.), 1.f, 13);
+		Expect(PC->RebaseBuild.IsEmpty(), "both Build fingers consumed their rebase after 180-degree flip");
+		Expect(FMath::Abs(PC->SkyDistance - DistBefore) < 1.f, "2-finger 180-degree flip must not jump Build zoom");
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6699,6 +6743,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "phone_three_finger_f1", false, TestPhoneThreeFingerF1 },
 		{ "phone_stuck_page_finger", true, TestPhoneStuckPageFinger },
 		{ "phone_bezel_palm_rejection", true, TestPhoneBezelPalmRejection },
+		{ "phone_flip_180_no_snap", true, TestPhoneFlip180NoSnap },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

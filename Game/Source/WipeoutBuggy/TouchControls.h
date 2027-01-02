@@ -90,6 +90,8 @@ private:
 		bool bAway = false;
 		/** The system had it at least once. */
 		bool bKnown = false;
+		/** Absorb the next Moved after a 180-degree landscape flip without snapping camera or steering. */
+		bool bRebase = false;
 		EAct Act = EAct::Count;
 		/** Slid from the boost to the drift, or back: that one counts too. */
 		EAct Also = EAct::Count;
@@ -133,6 +135,8 @@ private:
 	bool SteersAt(FVector2f At) const;
 	/** Drops fingers the phone no longer knows, so none can go on steering after a lost end. */
 	void ForgetGone();
+	/** Absorbs 180-degree landscape flips before the next Moved arrives. */
+	void SyncOrient();
 	float SizeNow() const;
 	static bool HasSymbol(EAct A);
 	static void Symbol(const Sign::FPainter& P, EAct A, FVector2f At, float R, const FLinearColor& Color, float Px);

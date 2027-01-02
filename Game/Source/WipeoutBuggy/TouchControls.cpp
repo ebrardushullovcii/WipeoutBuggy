@@ -33,20 +33,28 @@ void STouchControls::Construct(const FArguments&, APlayerController* InOwner)
 ARoundController* STouchControls::InRound() const { return Cast<ARoundController>(Owner.Get()); }
 ARaceController* STouchControls::InRace() const { return Cast<ARaceController>(Owner.Get()); }
 
+void STouchControls::SyncOrient()
+{
+	const int32 Orient = FPhoneApp::OrientationEpoch();
+	if (Orient == SeenOrient) return;
+	// Phone flipped 180 degrees between landscape-left and landscape-right: rebase every active finger on its next Moved without a camera/steering jump.
+	SeenOrient = Orient;
+	Turned = FVector2f::ZeroVector;
+	Drags = INDEX_NONE; DragAct = EAct::Count;
+	for (TPair<int32, FFinger>& P : Down)
+	{
+		FFinger& F = P.Value;
+		F.bRebase = true;
+		F.Soft = F.SoftWas = F.At;
+		F.SoftSpeed = FVector2f::ZeroVector;
+		if (F.What == FFinger::Stick) F.From = Stays() ? StickHome() : F.At;
+	}
+}
+
 void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 {
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = FMath::Max(Geo.Scale, .01f);
-	if (const int32 Orient = FPhoneApp::OrientationEpoch(); Orient != SeenOrient)
-	{
-		// Phone flipped 180 degrees between landscape-left and landscape-right: absorb the coordinate flip without a camera/steering jump.
-		SeenOrient = Orient;
-		Turned = FVector2f::ZeroVector;
-		for (TPair<int32, FFinger>& P : Down)
-		{
-			FFinger& F = P.Value;
-			if (F.What == FFinger::Stick) { F.From = Stays() ? StickHome() : F.At; F.Soft = F.SoftWas = F.At; F.SoftSpeed = FVector2f::ZeroVector; }
-		}
-	}
+	SyncOrient();
 	if (ThrowKey.IsValid())
 	{
 		ThrowWait += Dt;
@@ -308,6 +316,7 @@ void STouchControls::LetGo()
 
 bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels)
 {
+	SyncOrient();
 	const FVector2f At = Pixels / Scale;
 	// Somebody still has a finger down that got lost in between, after a pause for example. It steers again, but it never presses anything.
 	const bool bFound = Type == ETouchType::Moved && !Down.Contains(Index);
@@ -376,13 +385,15 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		for (const FButton& B : Buttons()) if (B.Act == Other && FVector2f::Distance(At, B.At) < B.R + 14.f) F->Also = Other;
 		if (F->Also != Was && F->Also != EAct::Count) Fingers::Tick();
 	}
-	// Single-frame coordinate teleport (e.g., mid-180-degree phone flip before OrientationChanged settles): rebase instead of snapping look/steering.
+	// Single-frame coordinate teleport or pending 180-degree phone flip: rebase instead of snapping look/steering/aim.
 	const float JumpLimit = FMath::Max(W * 0.25f, 300.f);
-	if (FVector2f::Distance(At, F->At) > JumpLimit)
+	if (F->bRebase || FVector2f::Distance(At, F->At) > JumpLimit)
 	{
+		F->bRebase = false;
 		F->At = F->Soft = F->SoftWas = At;
 		F->SoftSpeed = FVector2f::ZeroVector;
 		if (F->What == FFinger::Stick) F->From = Stays() ? StickHome() : At;
+		else if (F->What == FFinger::Press && (F->Act == EAct::Item1 || F->Act == EAct::Item2)) F->From = At;
 		return true;
 	}
 	// Holding a throw and dragging aims it, because the ring goes where the player looks.
@@ -636,6 +647,7 @@ void STouchControls::Arrange(bool bOn)
 
 void STouchControls::ArrangeFinger(int32 Index, ETouchType::Type Type, FVector2f Pixels)
 {
+	SyncOrient();
 	const FVector2f At = Pixels / Scale;
 	const auto On = [&At](const FSign& S) { return At.X >= S.At.X && At.Y >= S.At.Y && At.X <= S.At.X + S.Size.X && At.Y <= S.At.Y + S.Size.Y; };
 	FGameSettings& Set = FGameSettings::Get();
