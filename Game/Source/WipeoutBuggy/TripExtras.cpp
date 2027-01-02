@@ -6,7 +6,7 @@
 
 const TArray<FTripExtra*>& TripExtras::All()
 {
-	static const TArray<FTripExtra*> Those = { &TheTripLadders(), &TheTripDares(), &TheTripDaily(), &TheTripDetours(), &TheTripVacation(), &TheTripLaps(), &TheTripSecrets(), &TheTripDeals(), &TheTripCurios(), &TheTripCurios2() };
+	static const TArray<FTripExtra*> Those = { &TheTripLadders(), &TheTripDares(), &TheTripDaily(), &TheTripDetours(), &TheTripVacation(), &TheTripLaps(), &TheTripSecrets(), &TheTripDeals(), &TheTripCurios(), &TheTripCurios2(), &TheTripScrapbook(), &TheTripRecipes() };
 	return Those;
 }
 

@@ -1,0 +1,61 @@
+Name,Driver,Number,DisplayName,Text,Ask,Count,Scope,Need,Money
+NanaNitro1,NanaNitro,1,Dear grandchild,My doctor says I should take it easy. My doctor drives a hatchback. Show me that somebody in this family still has a right foot.,Drift for 40 seconds,DriftSeconds,Total,40,100
+NanaNitro2,NanaNitro,2,Cookies,I baked four hundred cookies and the surfers have eaten all of them. I am not angry. I am coming over.,"Beat 15,000 surfers",Kills,Total,15000,200
+NanaNitro3,NanaNitro,3,Bingo night,The bingo hall has banned me for doughnuts. Not the kind with sugar. Please do a few in my honor.,Spin 4 full circles,Doughnuts,Total,4,300
+NanaNitro4,NanaNitro,4,My old record,In 1962 I drove to the sea without lifting my foot once. Nobody believes me. Finish a trip and take a photo.,Finish a trip,Wins,Total,1,500
+BigTuna1,BigTuna,1,Small favor,They call me Big Tuna because of the sandwich. I lost the sandwich. Look around for it.,Open 6 chests,Chests,Total,6,100
+BigTuna2,BigTuna,2,About the crab,"Lord Thermidor owes me a dinner. Actually, he is the dinner. Say hello from me.",Beat 2 bosses,Bosses,Total,2,200
+BigTuna3,BigTuna,3,Too quiet,"The wife says I should talk less and hit more. Ram somebody for me, will you?","Ram 1,500 surfers",Rammed,Total,1500,300
+BigTuna4,BigTuna,4,The boat,I am saving for a boat. It will be called Small Salmon. Every coin helps.,"Pick up 2,500 in gas money",Money,Total,2500,500
+DJCoconut1,DJCoconut,1,Sound check,"One, two, one, two. Something is missing. I think it is the sound of five thousand wet feet falling over.","Beat 5,000 surfers",Kills,Total,5000,100
+DJCoconut2,DJCoconut,2,New track,My new track is just tires. Forty minutes of tires. Send me samples.,Drift for 60 seconds,DriftSeconds,Total,60,200
+DJCoconut3,DJCoconut,3,Drop the bass,"I dropped it. It rolled off the cliff. Jump after it, please.",Spend 120 seconds in the air,AirSeconds,Total,120,300
+DJCoconut4,DJCoconut,4,World tour,I have a gig in every land and no driver. You are my driver now. Congratulations.,See 5 lands in one trip,Zones,Trip,5,500
+CaptainCrumbs1,CaptainCrumbs,1,Ahoy,My ship is a bathtub and my crew is a duck. We need provisions. Anything in a box will do.,Open 8 chests,Chests,Total,8,100
+CaptainCrumbs2,CaptainCrumbs,2,Pirates,Somebody stole my other sock. I suspect the one with the big bag.,Catch 2 thieves,Thieves,Total,2,200
+CaptainCrumbs3,CaptainCrumbs,3,Treasure map,The map says X marks the spot. The map is a pizza box. I still believe in it.,Pick up 8 souvenirs,Souvenirs,Total,8,300
+CaptainCrumbs4,CaptainCrumbs,4,The big one,There is a wave out there with my name on it. Somebody wrote it in crayon. Beat its boss for me.,Beat 5 bosses in one trip,Bosses,Trip,5,500
+Pinchy1,Pinchy,1,Click click,Click. Click click. Click. My translator says this means hello and also give me your keys.,"Brush past 2,000 surfers",Shaves,Total,2000,100
+Pinchy2,Pinchy,2,Sideways,You people drive forward. Disgusting. Try it my way for a while.,Drift for 80 seconds,DriftSeconds,Total,80,200
+Pinchy3,Pinchy,3,Family matter,Lord Thermidor is my uncle. He never sends a birthday card. Remind him.,Beat Lord Thermidor once,Beat@LordThermidor,Total,1,300
+Pinchy4,Pinchy,4,New shell,I am moving to a bigger shell. It has a spoiler. Help me pay for it.,"Pick up 3,000 in gas money",Money,Total,3000,500
+ProfessorPuddle1,ProfessorPuddle,1,Hypothesis,I believe that wet things fall over. I need a larger sample. Much larger.,"Beat 8,000 surfers",Kills,Total,8000,100
+ProfessorPuddle2,ProfessorPuddle,2,Experiment 2,What happens when two weapons love each other very much? Please find out. Wear goggles.,Evolve 2 weapons,Evolutions,Total,2,200
+ProfessorPuddle3,ProfessorPuddle,3,Gravity,Gravity is only a theory. I wrote it on my hand. Please stay up there as long as you can and take notes.,Spend 150 seconds in the air,AirSeconds,Total,150,300
+ProfessorPuddle4,ProfessorPuddle,4,The Nobel thing,They gave my prize to a dolphin. Finish one trip and I will have the last laugh. Ha.,Finish a trip,Wins,Total,1,500
+TinaTorque1,TinaTorque,1,Strange noise,Your car goes clonk when you ram people. I need to hear it again. And again.,"Ram 1,200 surfers",Rammed,Total,1200,100
+TinaTorque2,TinaTorque,2,Test drive,I put something in your engine. I will not say what. Just keep the needle on the right.,Drive at top speed for 120 seconds,TopSpeedSeconds,Total,120,200
+TinaTorque3,TinaTorque,3,Spare parts,"I need a fan belt, two bolts and a flamingo. Do not ask about the flamingo.",Open 15 chests,Chests,Total,15,300
+TinaTorque4,TinaTorque,4,Masterpiece,It is done. My best work. It has one button and the button says more. Ram them with boost.,"Ram 2,500 surfers while boosting",BoostRammed,Total,2500,500
+LuckyLou1,LuckyLou,1,Heads or tails,I flipped a coin to decide if I write you. It landed on a seagull. So here we are.,"Brush past 3,000 surfers",Shaves,Total,3000,100
+LuckyLou2,LuckyLou,2,Sure thing,I have a system. It costs a little money. All systems cost a little money.,"Pick up 1,500 in gas money",Money,Total,1500,200
+LuckyLou3,LuckyLou,3,Double or nothing,I bet my hat that you can do six flips. Please. It is a nice hat.,Land 6 flips,Flips,Total,6,300
+LuckyLou4,LuckyLou,4,Jackpot,"I have sold the car, the house and the hat. Finish the trip. No pressure.",Finish a trip,Wins,Total,1,500
+SirFloats1,SirFloats,1,Good morrow,"A knight must be polite. Greet the surfers, then run them over, then say thank you.","Ram 1,000 surfers",Rammed,Total,1000,100
+SirFloats2,SirFloats,2,The round table,"It is inflatable. It blew away. I saw it over the sea, quite high up.",Spend 90 seconds in the air,AirSeconds,Total,90,200
+SirFloats3,SirFloats,3,A quest,"Seek the sights of this land, good driver. I would come along but I am near a cactus.",Visit 2 sights,Sights,Total,2,300
+SirFloats4,SirFloats,4,The dragon,There is no dragon. There is a very large surfer with a van. It will have to do.,Beat the Surf Van twice,Beat@SurfVan,Total,2,500
+Kevin1,Kevin,1,From the intern,"Hi, they told me to write letters. I do not know what about. Could you beat some surfers? Thanks. Kevin","Beat 4,000 surfers",Kills,Total,4000,100
+Kevin2,Kevin,2,Sorry,I pressed the red button. Now there are more of them. Please do not tell anybody.,"Beat 20,000 surfers",Kills,Total,20000,200
+Kevin3,Kevin,3,Coffee run,"I need nine coffees, one tea and something that looks like work. Chests are fine.",Open 12 chests,Chests,Total,12,300
+Kevin4,Kevin,4,My review,My boss wants to know what I did this year. I said I won a trip. Please make that true.,Finish a trip,Wins,Total,1,500
+Brrnard1,Brrnard,1,Brrr,It is 34 degrees here and I am melting into the good carpet. Drive fast. I need the wind.,Drive at top speed for 90 seconds,TopSpeedSeconds,Total,90,100
+Brrnard2,Brrnard,2,Left arm,It fell off somewhere. It is a stick. There are many sticks. Look for the one that waves.,Visit 2 sights,Sights,Total,2,200
+Brrnard3,Brrnard,3,Snowball effect,It starts small. Then it is a ball. Then it has hit nine thousand people.,"Beat 9,000 surfers",Kills,Total,9000,300
+Brrnard4,Brrnard,4,Summer job,They made me a lifeguard. I go into the water and there is less of me. Beat four bosses so that I can go home.,Beat 4 bosses in one trip,Bosses,Trip,4,500
+ScaredyCrow1,ScaredyCrow,1,Is anyone there,"I heard a noise. Was it you? If it was you, please make it again so that I know.","Brush past 2,500 surfers",Shaves,Total,2500,100
+ScaredyCrow2,ScaredyCrow,2,The crows,They are not scared of me. They sit on my arms and tell jokes. Good jokes. Get me out of here.,Drift for 60 seconds,DriftSeconds,Total,60,200
+ScaredyCrow3,ScaredyCrow,3,Under the bed,"I looked. There was a surfer. He asked me to turn off the light. Beat the rest of them, please.","Beat 18,000 surfers",Kills,Total,18000,300
+ScaredyCrow4,ScaredyCrow,4,Brave,Today I said boo to a goose. The goose won. You show them how it is done.,Beat 5 bosses in one trip,Bosses,Trip,5,500
+BellaForte1,BellaForte,1,La la la,I sang and a window broke. Then another. Then the bank. I need to leave town quickly.,Drive at top speed for 120 seconds,TopSpeedSeconds,Total,120,100
+BellaForte2,BellaForte,2,The high note,It is very high. Nobody has ever seen it. Go up there and look.,Spend 100 seconds in the air,AirSeconds,Total,100,200
+BellaForte3,BellaForte,3,Flowers,They throw flowers after the show. Lately they throw them in boxes. From behind. Hard.,Open 15 chests,Chests,Total,15,300
+BellaForte4,BellaForte,4,Encore,They shouted encore and I shouted no and then I did it anyway. Your turn.,Finish a trip,Wins,Total,1,500
+CaptainJetlag1,CaptainJetlag,1,Good evening,"Or morning. I have been awake since Tuesday. Which Tuesday, I cannot say. Keep moving.","Drive 15,000 meters",Metres,Total,15000,100
+CaptainJetlag2,CaptainJetlag,2,Lost and found,My suitcase went to five lands. I went to none of them. See if it is still out there.,See 5 lands in one trip,Zones,Trip,5,200
+CaptainJetlag3,CaptainJetlag,3,Turbulence,Please remain seated. Please also do six flips. The passengers have paid for it.,Land 6 flips,Flips,Total,6,300
+CaptainJetlag4,CaptainJetlag,4,Final approach,We land in ten minutes. I said that nine hours ago. Somebody finish this trip.,Finish a trip,Wins,Total,1,500
+AuntieGravity1,AuntieGravity,1,Up here,Hello from the ceiling. The view is fine. The tea will not stay in the cup.,Spend 60 seconds in the air,AirSeconds,Total,60,100
+AuntieGravity2,AuntieGravity,2,What goes up,It should come down. That is the deal. I have been waiting since March. Show me how.,Land 8 flips,Flips,Total,8,200
+AuntieGravity3,AuntieGravity,3,Big Brenda,We went to school together. She was small then. Give her my love and a good bump.,Beat Big Brenda once,Beat@BigBrenda,Total,1,300
+AuntieGravity4,AuntieGravity,4,Dinner,"Come for dinner on Sunday. Bring a rope, a helmet and whatever is in those chests.",Open 20 chests,Chests,Total,20,500
