@@ -1,4 +1,5 @@
 #include "GameModes.h"
+#include "Fingers.h"
 #include "TripTables.h"
 
 namespace GameModesList
@@ -30,7 +31,12 @@ const FModeInfo* FGameModes::Find(FName Mode) { return All().FindByPredicate([Mo
 TArray<const FModeInfo*> FGameModes::Shown()
 {
 	TArray<const FModeInfo*> Out;
-	for (const FModeInfo& M : All()) if (M.bReady && GameModesList::Starters().Contains(M.Name)) Out.Add(&M);
+	for (const FModeInfo& M : All())
+	{
+		// Survival can't be played with fingers yet, not even Back works there: no door to it on a touch screen.
+		if (M.Name == "RoadTrip" && Fingers::Has()) continue;
+		if (M.bReady && GameModesList::Starters().Contains(M.Name)) Out.Add(&M);
+	}
 	return Out;
 }
 
