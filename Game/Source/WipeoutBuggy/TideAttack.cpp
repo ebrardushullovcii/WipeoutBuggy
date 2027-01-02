@@ -942,6 +942,18 @@ namespace Tide
 			if (bDid) Clap();
 			return bDid;
 		}
+		// Whatever needs somebody to hit waits until somebody is there, and doesn't cost the whole wait for nothing.
+		if (Near(T.Pos,Anywhere).empty())
+		{
+			bool bHelps = false;
+			for (const Arm* W : Arms(T))
+			{
+				int Way = -1;
+				for (int P = 0; P < 2; ++P) for (int I = 0; I < (P ? W->B : W->A); ++I) if (Rungs[W->Type][P][I].Cool > 0) Way = W->Type*2 + P;
+				for (const int Of : { Cannon*2, Fan*2+1, Light*2+1, Volume*2, Urchin*2, Signpost*2+1 }) bHelps |= Way == Of;
+			}
+			if (!bHelps) return false;
+		}
 		float Cool = 0;
 		const float WasGrip = Grip; Grip = 3;
 		for (Arm* Now : Arms(T))
@@ -954,7 +966,7 @@ namespace Tide
 			Cool = std::max(Cool, Rungs[W.Type][Way][Rank].Cool);
 			const auto All = Near(T.Pos,Anywhere), In = Near(T.Pos,Reach);
 			Unit* Top = nullptr;
-			for (Unit* U : All) if (!Top || (U->Boss() != Top->Boss() ? U->Boss() : U->Health > Top->Health)) Top = U;
+			for (Unit* U : All) if (W.Type == Shirt && U->Is(Stays)) continue; else if (!Top || (U->Boss() != Top->Boss() ? U->Boss() : U->Health > Top->Health)) Top = U;
 			EffectAt(Cue::Horn,T.Pos,T.Pos,W.Type,.8f,Reach);
 			const auto Sweep = [&](Item What, float Size, float Hit, float Pace, int Most)
 			{
@@ -1004,7 +1016,7 @@ namespace Tide
 				const float At = Top->Along; const int Lane = Top->Way;
 				Hurt(&T,*Top,Blow,150*M);
 				for (Unit& U : Pack) if (&U != Top && U.Way == Lane && U.Along < At && !U.Away()) Hurt(&T,U,Blow,55*M);
-				Top->Along *= Top->Boss() ? .6f : 0.f;
+				if (!Top->Is(Stays)) Top->Along *= Top->Boss() ? .6f : 0.f;
 			} break;
 			case Light*2+1: for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= Reach) { F.Hurry = std::max(F.Hurry,6.f); F.Wait = F.Mate.Wait = 0; } break;
 			case Guard*2:

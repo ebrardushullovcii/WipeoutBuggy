@@ -294,7 +294,7 @@ namespace Tide
 			else if (Room < 9) All.push_back({ Trouble::LittleRoom, false, Tank, "Only a few towers fit here. That can be fun, or very short." });
 		}
 		const auto Has = [&D](std::initializer_list<int> Some) { for (const int K : Some) if (D.Towers >> K & 1) return true; return false; };
-		if (!Has({ Cannon, Ice, Fan, Zap, Whirlpool, Ramp, Light, Guard, Volume, Urchin, Crab, Shirt })) All.push_back({ Trouble::NoTowers, true, Tank, "No tower here can stop anybody. Allow at least one that hurts." });
+		if (!Has({ Cannon, Ice, Fan, Zap, Whirlpool, Ramp, Light, Guard, Urchin, Crab, Shirt })) All.push_back({ Trouble::NoTowers, true, Tank, "No tower here can stop anybody. Allow at least one that hurts." });
 		else
 		{
 			bool bAir = false; for (int K = 0; K < Kinds; ++K) bAir |= (D.Towers >> K & 1) && Kits[K].Air;

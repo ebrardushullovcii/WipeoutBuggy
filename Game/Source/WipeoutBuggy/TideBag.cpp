@@ -45,7 +45,7 @@ namespace Tide
 			// Somebody has to have sent it. Who did counts its wipeouts.
 			for (int I = 0; I < int(Roads.size()); ++I) Lay(Towers.front(),Item::Bus,I,Roads[size_t(I)].Length-15,5,95,40+9.f*float(Wave),430,1000,Steps);
 			break;
-		case Helper::Bucket: for (auto& U : Pack) if (U.Health > 0 && U.Ashore) { U.Held = std::max(U.Held,U.Boss() ? 1.2f : 4.f); U.Iced = std::max(U.Iced,1); } break;
+		case Helper::Bucket: for (auto& U : Pack) if (!U.Away()) { Hold(U,U.Boss() ? 6.f : 4.f,true); if (U.Held > 0) U.Iced = std::max(U.Iced,1); } break;
 		case Helper::Sand: Bags = Sandbags; break;
 		case Helper::Moon: Charge = SeaAt(); break;
 		}

@@ -158,7 +158,7 @@ namespace Tide
 		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
 		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;
 		const int StartSteps = (Has(Tune.Shop,Type,Gain::Head) ? 1 : 0) + (Won(Prize::Starter) ? 1 : 0);
-		if (StartSteps > 0) T.A = T.B = StartSteps;
+		if (StartSteps > 0) T.A = T.B = std::min(StartSteps, T.Roof);
 		Towers.insert(Towers.begin()+At,T);
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
 		if (H >= 0)
@@ -232,7 +232,8 @@ namespace Tide
 		U.Lane = U.Boss() ? 0.f : Lanes[Turn / Count % 3];
 		++Turn;
 		const Trail& R = Roads[U.Way];
-		U.Along = std::clamp(Along,0.f,R.Length-1);
+		// Whoever can't walk has to be where somebody can hit them.
+		U.Along = std::clamp(Visitors[Type].Is(Stays) ? std::max(Along,Shoreline+1) : Along,0.f,R.Length-1);
 		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
 		U.Health = U.Max = Visitors[Type].Health * Growth(Deep() + (Fair.Trial() ? TrialSkips : 0), U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * (More.Health * Steep() * (U.Boss() ? More.Bosses : 1.f)) * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
 		// The easy level starts gently and still asks for more than the first few towers later on.
@@ -452,7 +453,7 @@ namespace Tide
 		Special.Count = 0;
 		if (Pack.empty()) Surge = -1;
 		if (Act.On()) { Act.Age = -1; Act.Leaps.clear(); Support(); }
-		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
+		State = Wave >= Last() && !Endless ? Phase::Won : Phase::Ready;
 		Deal();
 		Kindle();
 		if (bKeep) Send();

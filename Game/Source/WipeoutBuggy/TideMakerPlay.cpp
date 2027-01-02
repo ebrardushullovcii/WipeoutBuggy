@@ -30,7 +30,7 @@ namespace Tide
 	{
 		int Count = 0; for (int I = 0; I < ChiefKinds; ++I) Count += D.Kings >> I & 1;
 		if (!Count) return -1;
-		Turn %= Count;
+		Turn = std::max(Turn, 0) % Count;
 		for (int I = 0; I < ChiefKinds; ++I) if (D.Kings >> I & 1 && Turn-- == 0) return Chiefs[I];
 		return -1;
 	}
@@ -48,11 +48,13 @@ namespace Tide
 		const int Every = D.Get(Dial::Bosses); const bool bBoss = D.Kings && ((Every && Number % Every == 0) || !D.Invited);
 		std::vector<int> Who; for (int I = 0; I < GuestKinds; ++I) if (D.Invited >> I & 1) Who.push_back(Guests[I]);
 		const auto Comes = [&Who](int Type) { return std::find(Who.begin(), Who.end(), Type) != Who.end(); };
+		// Where only bosses come, there is one in every wave and they take turns.
+		const int Turned = (Every && D.Invited ? Number / Every : Number) - 1;
 		bool bChanged = false, bHadBoss = false; int Turn = Number;
 		std::vector<Group> Now;
 		for (Group G : S.Groups)
 		{
-			if (G.Type == Local) { if (bBoss) { G.Type = KingFor(D, (Every ? Number / Every : Number) - 1); Now.push_back(G); bHadBoss = true; } continue; }
+			if (G.Type == Local) { if (bBoss) { G.Type = KingFor(D, Turned); Now.push_back(G); bHadBoss = true; } continue; }
 			// Vans come along now and then without being the boss of the day.
 			if (G.Type >= Van) { if (Every && Who.size() && (D.Kings >> (G.Type - Van) & 1)) Now.push_back(G); continue; }
 			if (Who.empty()) continue;
@@ -68,7 +70,7 @@ namespace Tide
 		}
 		if (bBoss && !bHadBoss)
 		{
-			const int King_ = KingFor(D, (Every ? Number / Every : Number) - 1);
+			const int King_ = KingFor(D, Turned);
 			// With nobody else around there are more of them the longer it goes on.
 			Now.push_back({ King_, Who.empty() ? std::min(1 + Number / 12, 5) : 1, 9, Who.empty() ? 1.f : 6.f });
 			if (Who.empty()) { Now.back().Count = std::min(Now.back().Count, 5); bChanged = true; }

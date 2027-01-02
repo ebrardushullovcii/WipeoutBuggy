@@ -150,6 +150,8 @@ struct FTideBoard
 	FString Kept;
 	/** The game that waited when somebody picked another island on the page with all of them. */
 	FString PickedOver = TEXT("-");
+	bool bKeptMine = false; // what is kept is the game that is on, and not one from before
+	bool bTolled = false; // somebody was beaten since the last save
 	void Keep();
 	/** Everything a game that waits needs besides its first line, each with a name. Add yours to KeepMore and ResumeMore. */
 	void KeepMore();
@@ -165,6 +167,8 @@ struct FTideBoard
 	/** What this game has earned. The best one ever is in Best. */
 	int StarsNow() const { return Game.State != Tide::Phase::Won ? 0 : bHelped ? 1 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1; }
 	void Forget();
+	void NoteTolls();
+	void Discover(unsigned& Of, int Which);
 	bool Resume();
 	/** What the button says: the island, the wave. Empty without one. */
 	FString Waiting() const;
@@ -254,7 +258,7 @@ struct FTideBoard
 	void KeepCurses();
 	void ResumeCurses();
 	/** The best score after the last wave on each island, on any level. */
-	int HighScore[Tide::Maps] = {};
+	int HighScore[Tide::Places] = {};
 	bool bNewScore = false;
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
 	void Bosses(SMenuScreens& M, float Dt);

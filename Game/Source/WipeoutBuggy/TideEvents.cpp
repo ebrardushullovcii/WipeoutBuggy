@@ -106,7 +106,7 @@ namespace Tide
 		if (E.What == Happens::Shortcut)
 		{
 			const Gap G = ShortCut(Road);
-			for (Unit& U : Pack) if (!U.Boss() && !U.Away() && U.Held <= 0 && U.Along >= G.From && U.Along < G.From + 40 && Act.Age < E.Lasts - 1.5f && New(U.Id)) Act.Leaps.push_back({ U.Id, 0 });
+			for (Unit& U : Pack) if (!U.Boss() && !U.Is(Stays) && !U.Away() && U.Held <= 0 && U.Along >= G.From && U.Along < G.From + 40 && Act.Age < E.Lasts - 1.5f && New(U.Id)) Act.Leaps.push_back({ U.Id, 0 });
 			const Point A = Road.At(G.From), B = Road.At(G.To);
 			for (auto& L : Act.Leaps)
 			{
@@ -165,7 +165,7 @@ namespace Tide
 			if (U.Away() || U.Aloft() || !Hit(U.Pos, E.Wide) || !New(U.Id)) continue;
 			const bool bBig = U.Boss();
 			Hurt(nullptr, U, 0, U.Max * E.Harm * (bBig ? .2f : U.Is(Large) ? .6f : 1.f));
-			U.Along = std::max(0.f, U.Along - E.Back * (bBig ? .15f : U.Is(Large) ? .5f : 1.f) * U.Mood());
+			if (!U.Is(Stays)) U.Along = std::max(0.f, U.Along - E.Back * (bBig ? .15f : U.Is(Large) ? .5f : 1.f) * U.Mood());
 			if (E.What != Happens::Ring && E.What != Happens::Plane) U.Wet = 5;
 			U.Shown = std::max(U.Shown, 3.f);
 			EffectAt(Cue::Ram, U.Pos, U.Pos, U.Type, .4f);
