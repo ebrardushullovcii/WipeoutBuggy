@@ -164,14 +164,16 @@ def summarize(args):
     base_dealt = sum(r["totalDealt"] for r in base) / max(len(base), 1)
 
     print(f"Baseline (None x0, n={len(base)}): win={base_win:.1f}%, mean_dealt={base_dealt:.0f}, mean_heal={base_heal:.0f}, burnDealt={base_burn:.0f}, ranksDealt={base_ranks:.0f}")
-    print(f"{'Souvenir':22s} {'x':>2s} {'n':>3s} {'Win%':>6s} {'dWin':>6s} {'Dmg%':>6s} {'Trig/m':>7s} {'HealHP':>7s} {'dHeal':>7s} {'SelfH':>6s} {'Bad/m':>6s}")
-    print("-" * 91)
+    print(f"{'Souvenir':22s} {'x':>2s} {'n':>3s} {'Win%':>6s} {'dWin':>6s} {'+W/-L':>7s} {'Dmg%':>6s} {'Trig/m':>7s} {'HealHP':>7s} {'dHeal':>7s} {'SelfH':>6s} {'Bad/m':>6s}")
+    print("-" * 99)
     for (name, copies), grp in sorted(by.items(), key=lambda kv: (kv[0][0] != "None", kv[0][0], kv[0][1])):
         n = len(grp)
         win = 100.0 * sum(1 for r in grp if r["won"]) / n
-        matched_base = [base_by_seed[int(r["seed"])] for r in grp if int(r["seed"]) in base_by_seed]
-        m_win = 100.0 * sum(1 for r in matched_base if r["won"]) / len(matched_base) if matched_base else base_win
-        m_heal = sum(r["healedTotal"] for r in matched_base) / len(matched_base) if matched_base else base_heal
+        matched = [(r, base_by_seed[int(r["seed"])]) for r in grp if int(r["seed"]) in base_by_seed]
+        m_win = 100.0 * sum(1 for _, b in matched if b["won"]) / len(matched) if matched else base_win
+        m_heal = sum(b["healedTotal"] for _, b in matched) / len(matched) if matched else base_heal
+        plus_w = sum(1 for r, b in matched if r["won"] and not b["won"])
+        minus_l = sum(1 for r, b in matched if not r["won"] and b["won"])
         dwin = win - m_win
         dmg_shares = []
         for r in grp:
@@ -188,7 +190,8 @@ def summarize(args):
         dheal = sum(r["healedTotal"] for r in grp) / n - m_heal
         selfh = sum(r.get("selfHurt", 0.0) for r in grp) / n
         bad_m = sum(r.get("curioBad", 0) / max(r["seconds"] / 60.0, 0.1) for r in grp) / n
-        print(f"{name:22s} {copies:2d} {n:3d} {win:5.1f}% {dwin:+5.1f}% {dmg_pct:5.2f}% {trig_m:7.2f} {sheal:7.0f} {dheal:+7.0f} {selfh:6.0f} {bad_m:6.2f}")
+        flips = f"+{plus_w}/-{minus_l}"
+        print(f"{name:22s} {copies:2d} {n:3d} {win:5.1f}% {dwin:+5.1f}% {flips:>7s} {dmg_pct:5.2f}% {trig_m:7.2f} {sheal:7.0f} {dheal:+7.0f} {selfh:6.0f} {bad_m:6.2f}")
 
 def print_markdown(args):
     _, rows = load_existing(pathlib.Path(args.inp))
