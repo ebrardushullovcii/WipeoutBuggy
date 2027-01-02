@@ -312,6 +312,7 @@ void ALootField::Touch(int32 i)
 
 void ALootField::Open(bool bGold, float Luck)
 {
+	if (!Round || Round->IsOver()) return;
 	bOpenGold = bGold; OpenLuck = Luck; bTook = bFull = false;
 	Signs.Reset();
 	// Even with everything full, a merge can still be waiting.
@@ -472,6 +473,7 @@ void ALootField::Close()
 	if (!bPicking) return;
 	bPicking = bTook = bFull = false;
 	Signs.Reset(); Merges.Reset(); PendingPreloads.Reset();
+	if (ABuggyPawn* Car = Round ? Round->Car() : nullptr) Car->SetBlur(0.f);
 	Round->Freeze(false);
 	ASurprises::PickDone(Round); // the chest that ran away gives more than one
 }

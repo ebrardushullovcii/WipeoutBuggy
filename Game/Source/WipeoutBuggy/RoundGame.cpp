@@ -251,7 +251,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	TankSpare = 0.f; TankSpareAt = 0.; CarSpare = 0.f; CarSpareAt = 0.;
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
-	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
+	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = bCrowned = false;
 	RiderCredit = 0.f;
 	MainRoads.Reset(); bHaunted = false;
 	Nonstop.Wait(true);
@@ -563,12 +563,6 @@ void ARoundGame::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (Buggy && TickPrereqBuggy.Get() != Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
-	if (Buggy)
-	{
-		const FVector2f Here(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
-		Haunt = bHaunted ? FMath::Lerp(Haunt, Here, 1.f - FMath::Exp(-Dt / 30.f)) : Here;
-		bHaunted = true;
-	}
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
 	{
 		const FName Had = CarInfo.StartingWeapon; // weapons stay for the rest of the round
@@ -583,6 +577,12 @@ void ARoundGame::Tick(float Dt)
 	}
 	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
 	const float SafeDt = FMath::Min(Dt, 0.05f);
+	if (Buggy && !bPaused && !bSettling)
+	{
+		const FVector2f Here(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
+		Haunt = bHaunted ? FMath::Lerp(Haunt, Here, 1.f - FMath::Exp(-SafeDt / 30.f)) : Here;
+		bHaunted = true;
+	}
 	// A slow frame can take multiple steps. Never carry work into it or across a menu.
 	const bool bInFight = !bPaused && !bSettling && !bBuilding && !bLooting && !bMenu && Phase == ERoundPhase::Fighting;
 	Surfers->Workers.BeginFrame(bInFight, SafeDt, FApp::GetDeltaTime());
@@ -745,10 +745,10 @@ void ARoundGame::Fight(float Dt, float RealDt)
 		Surfers->Advance(Think);
 	}
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
-	if (bRunning) TowersBuy(Dt);
+	if (!IsOver()) TowersBuy(Dt);
 	if (Think > 0.f)
 	{
-		if (bRunning && !FSpeedLab::bNoTowerAim)
+		if (!IsOver() && !FSpeedLab::bNoTowerAim)
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
 			const FFrameCost::FScope Its(FFrameCost::Towers);
@@ -756,29 +756,29 @@ void ARoundGame::Fight(float Dt, float RealDt)
 		}
 		Beat.End(*Surfers);
 	}
-	if (bRunning)
+	if (!IsOver())
 	{
 		if (Buggy)
 		{
 			const FFrameCost::FScope Its(FFrameCost::Car);
 			if (!FSpeedLab::bNoWorldPhysics) DriveIntoSurfers(Dt);
-			Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt);
+			if (!IsOver()) { Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 		}
-		if (!FSpeedLab::bNoTowerAim) { FMax::Advance(*this, Dt); FShore::Advance(*this, Dt); }
+		if (!IsOver() && !FSpeedLab::bNoTowerAim) { FMax::Advance(*this, Dt); FShore::Advance(*this, Dt); }
 	}
 	if (!FSpeedLab::bNoWeaponsThink)
 	{
 		{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
-		if (bRunning) FHandbags::Advance(*this, Dt);
+		if (!IsOver()) FHandbags::Advance(*this, Dt);
 		Trick.Advance(*this, Dt);
-		if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
+		if (!IsOver()) FNewCars::Advance(*this, Dt);
 		Thrower->Advance(Dt);
 	}
 	// The Dance floor's Drop: everything fires at once and reloads from there.
-	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
+	if (FTheDrop::Take() && !IsOver()) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	{
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Chests);
-		if (bRunning && !IsOver()) Chests->Advance(Dt);
+		if (!IsOver()) Chests->Advance(Dt);
 	}
 	{
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Finds_And_Surprises);
@@ -803,7 +803,7 @@ void ARoundGame::Fight(float Dt, float RealDt)
 	}
 	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
 	if (!FSpeedLab::bNoShots) { const FFrameCost::FScope Its(FFrameCost::Shots); TRACE_CPUPROFILER_EVENT_SCOPE(WB_Round_EffectsAdvance); Effects->Advance(Dt); }
-	if (bRunning) CheckEnd();
+	if (!IsOver()) CheckEnd();
 }
 
 void ARoundGame::CheckEnd()
@@ -830,6 +830,7 @@ void ARoundGame::CheckEnd()
 	{
 		Phase = ERoundPhase::Won;
 		News.Ended = Surfers->Clock();
+		if (Chests && Chests->IsPicking()) Chests->Close();
 		// A player can leave on this very frame. Pay every earned hat now.
 		if (ASurprises* Odd = ASurprises::Of(this)) Odd->FinishHats();
 		FreeCar();
@@ -900,6 +901,7 @@ void ARoundGame::Lose(bool bCar)
 {
 	if (IsOver()) return;
 	Phase = ERoundPhase::Lost;
+	if (Chests && Chests->IsPicking()) Chests->Close();
 	if (ASurprises* Odd = ASurprises::Of(this)) Odd->FinishHats();
 	bWrecked = bCar;
 	News.Ended = Surfers->Clock();
@@ -1397,6 +1399,7 @@ void ARoundGame::ParkAtTowers(float Dt)
 
 void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 {
+	if (IsOver()) { LaunchedBy = INDEX_NONE; return; }
 	Earned += FNewCars::Landed(*this, L, Earned);
 	Weapons->CarLanded(L.AirTime);
 	Trick.Landed(*this, L);
