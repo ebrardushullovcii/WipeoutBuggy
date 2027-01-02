@@ -49,7 +49,7 @@ namespace Tide
 		{ "Swoop", "A fan brings him down", 1.8f, 90 },
 		{ "Dive", "She comes up at the next tower", 2.5f, 120 },
 		{ "Smash", "Hit him hard, and he drops the board", 2.2f, 165 },
-		{ "Snip", "Hit him hard before the claw closes", 1.7f, 130 },
+		{ "Snip", "Hit him hard before the claw closes", 2.2f, 130 },
 		{ "Butter", "Push them while they slip", 1.3f, 70 },
 		{ "Wings", "Hit her hard, or she blows your traps away", 1.9f, 250 },
 		{ "Packing", "Drive there to free the tower", 1.9f, 60 },
