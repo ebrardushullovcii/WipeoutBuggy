@@ -5,10 +5,12 @@
 COMMA := ,
 GAME ?= ../Game/Source/WipeoutBuggy
 SAN  ?=
-OUT  ?= $(if $(SAN),build-san-$(subst $(COMMA),-,$(SAN)),build)
+OUT  ?= $(if $(SAN),build-san-$(subst $(COMMA),-,$(SAN)),$(if $(filter 1,$(COV)),build-cov,build))
 CXX  := clang++
 MARCH ?= native
 FLAGS := -std=c++20 -fms-extensions -O3 -march=$(MARCH) -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
+COV_FLAGS := $(if $(filter 1,$(COV)),-O1 -fprofile-instr-generate -fcoverage-mapping)
+FLAGS += $(COV_FLAGS)
 FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
 SAN_LINK :=
 ifneq ($(SAN),)
@@ -31,7 +33,7 @@ GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/PlayHands.o $(OUT)/g
 OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $(patsubst %.cpp,$(OUT)/own/%.o,$(wildcard *.cpp))
 
 $(OUT)/play: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
-	$(CXX) $^ $(WRAP) $(SAN_LINK) -lz -lpthread -o $@
+	$(CXX) $^ $(WRAP) $(SAN_LINK) $(COV_FLAGS) -lz -lpthread -o $@
 
 $(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
 	python3 engine/generate.py $(GAME) $(OUT) && touch $@
@@ -105,6 +107,8 @@ $(OUT)/own/ChestTests.o: ChestTests.cpp $(OUT)/game.pch
 $(OUT)/own/SurpriseTests.o: SurpriseTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/RiskTests.o: RiskTests.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/GapTests.o: GapTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/LongPlay.o: LongPlay.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@

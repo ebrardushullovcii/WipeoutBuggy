@@ -183,7 +183,7 @@ def main():
         import random_player
         sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "trophies", "problemzip", "flyers", "loot", "chests", "specials", "heights", "surprises", "random"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "gaps", "firsthour", "trophies", "problemzip", "flyers", "loot", "chests", "specials", "heights", "surprises", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=default_workers())
@@ -257,6 +257,9 @@ def main():
             sys.exit(subprocess.run([str(BUILD / "play"), "trophies", str(REPO), *(o.files[:1])]).returncode)
         if o.what == "risk":
             r = subprocess.run([str(BUILD / "play"), "risk", str(REPO), str(maps()), *o.files])
+            sys.exit(r.returncode)
+        if o.what == "gaps":
+            r = subprocess.run([str(BUILD / "play"), "gaps", str(REPO), str(maps()), *o.files])
             sys.exit(r.returncode)
         every = {}
         for f in o.files:

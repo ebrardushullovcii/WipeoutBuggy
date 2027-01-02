@@ -249,3 +249,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/tide-21-hero-talents.md](findings/tide-21-hero-talents.md) | The drivers' 54 talents and how each pair was balanced |
 | [findings/tide-25-three-more-islands.md](findings/tide-25-three-more-islands.md) | Three more islands for the tower defense: roads, hills and waves |
 | [findings/memory-checks.md](findings/memory-checks.md) | `SAN=address,undefined` sweep across defense maps, all 7 races, endless past wave 60, core suites and random player: 0 ASan errors, 2 high-seed signed-overflow findings, harness stand-in notes and coverage |
+| [findings/missing-tests.md](findings/missing-tests.md) | LLVM line coverage of GitHub CI on `66e7260bd`, risk-ranked untested gameplay gaps, 10 new fast tests (`harness/GapTests.cpp`) with mutation proofs and coverage lift, and what remains untested |

@@ -115,6 +115,16 @@
 #include <unistd.h>
 #include <vector>
 
+#if defined(__clang__)
+extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
+#endif
+static void FlushCoverage()
+{
+#if defined(__clang__)
+	if (__llvm_profile_write_file) __llvm_profile_write_file();
+#endif
+}
+
 namespace
 {
 	static std::vector<std::string> Failures;
@@ -1597,7 +1607,7 @@ namespace
 				const FStepResult Usual = PlayCrowdSteps(W, *R, *Switch, false);
 				for (const auto& Failure : Failures) std::fprintf(stderr, "%s\n", Failure.c_str());
 				const bool bSent = write(Channel[1], &Usual, sizeof(Usual)) == sizeof(Usual);
-				_exit(bSent && Failures.empty() ? 0 : 1);
+				{ FlushCoverage(); _exit(bSent && Failures.empty() ? 0 : 1); }
 			}
 			close(Channel[1]);
 			FStepResult Usual;
@@ -2513,7 +2523,7 @@ namespace
 				Failures.clear(); TankWallsOn(Name);
 				for (const std::string& F : Failures) std::fprintf(stderr, "  FAIL [tank_walls_hold_cars]: %s\n", F.c_str());
 				std::error_code Ec; std::filesystem::remove_all("/tmp/wb-mech-" + std::to_string(getpid()) + "-tank", Ec);
-				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+				std::fflush(stderr); FlushCoverage(); _exit(Failures.empty() ? 0 : 1);
 			}
 			int Status = 0; waitpid(Pid, &Status, 0);
 			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Tank: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
@@ -3448,7 +3458,7 @@ namespace
 				Failures.clear(); InvisibleWallsOn(Name);
 				for (const std::string& F : Failures) std::fprintf(stderr, "  FAIL [every_invisible_wall_stands]: %s\n", F.c_str());
 				std::error_code Ec; std::filesystem::remove_all("/tmp/wb-mech-" + std::to_string(getpid()) + "-walls", Ec);
-				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+				std::fflush(stderr); FlushCoverage(); _exit(Failures.empty() ? 0 : 1);
 			}
 			int Status = 0; waitpid(Pid, &Status, 0);
 			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Walls: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
@@ -4461,7 +4471,7 @@ namespace
 			{
 				Failures.clear(); BehindTankWallsOn(Name);
 				for (const std::string& M : Failures) std::fprintf(stderr, "  FAIL [put_back_never_lands_behind_the_tanks_walls]: %s\n", M.c_str());
-				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+				std::fflush(stderr); FlushCoverage(); _exit(Failures.empty() ? 0 : 1);
 			}
 			int Status = 0; waitpid(Pid, &Status, 0);
 			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Behind the tank's walls: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
