@@ -132,7 +132,7 @@ namespace TideGround
 		FTheme T = Lagoon(); T.Mood = Fairday;
 		T.LawnA = 0x6cb84c; T.LawnB = 0xc4e274; T.Shade = 0x34986c; T.TrailA = 0xd88c84; T.TrailB = 0xf4c0ac; T.MudA = 0x96564e; T.MudB = 0xc07c6c; T.RockA = 0x86706a; T.RockB = 0xf0ccb0;
 		T.Homes = { { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { DAM("Gift_Shop") }, .6f, 10, 7, 180 }, { { TEXT("Map/Town_house_1") }, .8f, -604, 7, 0 }, { { CORN("Popcorn_kettle") }, .8f, 10, 5, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 } };
-		T.Marks = { { { TEXT("Props/Popcorn_Cart") }, { 660, 290 }, 180, 4.f, 5, 5 }, { { TEXT("Props/Arcade") }, { 1360, 220 }, 200, 3.f, 10, 6 }, { { TEXT("Props/HandbagBig") }, { 120, 420 }, 160, 3.f, 5, 6 }, { { TEXT("Props/Arcade") }, { 130, 850 }, 150, 3.f, 10, 6 }, { { TEXT("Props/HandbagBig") }, { 1370, 700 }, 200, 3.f, 5, 6 }, { { RED("Express_ferry") }, { 1540, 480 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Sand_ferry") }, { -60, 620 }, 20, .8f, 60, 12, EWhere::Water } };
+		T.Marks = { { { TEXT("Props/Popcorn_Cart") }, { 660, 290 }, 180, 4.f, 5, 5 }, { { TEXT("Props/Arcade") }, { 1360, 220 }, 200, 3.f, 10, 6 }, { { TEXT("Props/HandbagBig") }, { 120, 420 }, 160, 3.f, 5, 6 }, { { TEXT("Props/Arcade") }, { 130, 850 }, 150, 3.f, 10, 6 }, { { TEXT("Props/Gift_Shop") }, { 1370, 700 }, 130, .5f, 10, 5 }, { { RED("Express_ferry") }, { 1540, 480 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Sand_ferry") }, { -60, 620 }, 20, .8f, 60, 12, EWhere::Water } };
 		T.Finds = { { { SHIP("Drum_Parasol_a") }, 1.1f, 8, 3.4f, EWhere::Meadow }, { { SHIP("Drum_Parasol_c") }, 1.1f, 8, 3.4f, EWhere::Meadow }, { { AIR("Trolley_float") }, 1.8f, 14, 2.6f, EWhere::Rim }, { { AIR("Bags_#_float") }, 1.3f, 12, 2.4f, EWhere::Sand }, { { SHIP("Flower_box") }, 1.f, 8, 2.4f, EWhere::Rim, true }, { { SHIP("Drum_Buffet") }, 1.f, 4, 4, EWhere::Meadow, true }, { { RED("Drum_buoy_#") }, 1.3f, 5, 4, EWhere::Water } };
 		return T;
 	}
@@ -147,13 +147,7 @@ namespace TideGround
 		T.Homes = { { { CORN("Farm_0"), CORN("Farm_0_windows") }, .7f, 10, 7, 0 }, { { CORN("Popcorn_silo") }, .6f, 10, 5, 0 }, { { CORN("Farm_1"), CORN("Farm_1_windows") }, .7f, 10, 7, 0 }, { { CORN("Wind_pump") }, .8f, 10, 4, 20 }, { { CORN("Farm_2"), CORN("Farm_2_windows") }, .7f, 10, 7, 0 } };
 		T.Marks = { { { CORN("Scarecrow") }, { 1040, 700 }, 180, .36f, 40, 4 }, { { CORN("Tractor") }, { 120, 860 }, 60, 1.5f, 10, 5 }, { { CORN("Popcorn_silo") }, { 1365, 680 }, 0, .5f, 40, 7 }, { { RED("Rowing_boat_0") }, { 1480, 300 }, 30, 2.f, 10, 5, EWhere::Water } };
 		T.Gates = { { { CORN("Gate_County_Fair") }, 0, .05f, .55f, 60 } };
-		// The hedges of the rule, thick and taller than a tower
-		const Tide::Custom C = Tide::FarCustom(int(Tide::Far::Maze));
-		for (size_t I = 0; I + 1 < C.Where.size(); I += 2)
-		{
-			const FVector2D A(C.Where[I].At.X, C.Where[I].At.Y), D = FVector2D(C.Where[I + 1].At.X, C.Where[I + 1].At.Y) - A;
-			T.Fields.Add({ { TEXT("Maps/Corn/Plants/Corn_LOD0"), 1, 1.5f, 1.9f, 5 }, A + D * .5, { D.Size() * .5 + 12, 15 }, 7, 7.5f, float(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X))) });
-		}
+		// The corn of the rule is in TideQuirkShow.cpp, because it can be pressed flat.
 		T.Finds = { { { CORN("Drum_hay_bale") }, 1.9f, 9, 3, EWhere::Meadow }, { { CORN("Cow") }, 1.15f, 5, 4, EWhere::Meadow }, { { CORN("Drum_milk_can") }, 1.5f, 6, 2, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { RED("Drum_buoy_#") }, 1.2f, 4, 4, EWhere::Water } };
 		return T;
 	}

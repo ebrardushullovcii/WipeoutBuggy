@@ -114,7 +114,7 @@ namespace
 		if (G.Full <= 0 || G.Life > G.Full) return Bad("lives out of bounds: " + std::to_string(G.Life) + "/" + std::to_string(G.Full));
 		if (G.Coins < -G.Credit()) return Bad("XP below allowed credit: coins=" + std::to_string(G.Coins) + " credit=" + std::to_string(G.Credit()));
 		if (G.Charge < 0 || G.Charge > G.SeaAt()) return Bad("Backwash charge out of range: " + std::to_string(G.Charge) + "/" + std::to_string(G.SeaAt()));
-		if (G.Saved < 0) return Bad("negative Saved wave reward: " + std::to_string(G.Saved));
+		if (G.Saved < 0 && !(G.More.bCursed && G.More.Rank(Curse::Rent) > 0)) return Bad("negative Saved wave reward: " + std::to_string(G.Saved));
 
 		// 2. Tower invariants
 		int HeroCount = 0;
@@ -523,7 +523,16 @@ namespace
 		// Play through the entire game (all waves until Won or Lost, or +3 endless waves on 10% of seeds).
 		const bool GoEndless = (Rng() % 10 == 0);
 		int MaxWaves = G.Last() + (GoEndless ? 3 : 0);
-		if (GoEndless) G.Endless = true;
+		if (GoEndless && Rng() % 2 && !Event.On())
+		{
+			// Far behind the last wave, where nobody may pass or get stuck, with a handful of curses and a choice on the way.
+			G.Tune.Invincible = true; G.Coins = 60000;
+			G.Skip(G.Last()+1); G.Wave = G.Last(); G.State = Phase::Won; G.GoOn();
+			for (int K = int(Rng() % 7); K > 0; --K) G.Hex(Curse(Rng() % Curses), 1 + int(Rng() % CurseTop));
+			G.Wave += 5 * int(Rng() % 12);
+			MaxWaves = G.Wave + 6;
+		}
+		else if (GoEndless) G.Endless = true;
 
 		int SafetyWaves = 0;
 		while (!G.Finished() && G.Wave < MaxWaves && ++SafetyWaves <= MaxWaves + 5)

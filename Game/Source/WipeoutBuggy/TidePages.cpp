@@ -255,7 +255,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	const FPainter S = P.Group({Mid-500,Top-14+Y},{1000,196},1,Turn,{.5f,-1.1f});
 	S.Rope(120,0); S.Rope(862,0); S.Plate(bProud ? EPlate::Rivets : EPlate::Red,{0,0},{1000,196});
 	MenuKit::Fitted(S,Event.On() ? *EndOfShow().ToUpper() : bWon ? (Island == Tide::Throne ? TEXT("THE KING BOWS OUT!") : TEXT("TANK YOU VERY MUCH!")) : TEXT("THE TANK WENT SURFING!"),{500,26},910,EFont::Sign,80,bProud ? Mustard : Cream,EAlign::Center);
-	MenuKit::Fitted(S,Event.On() ? EventNews : bWon ? WonLine() : FString::Printf(TEXT("%s held for %d of %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),FMath::Max(Game.Wave-1,0),Tide::WavesOn(Island,Level)),{500,130},910,EFont::Bold,33,Cream,EAlign::Center);
+	MenuKit::Fitted(S,Event.On() ? EventNews : bWon ? WonLine() : Game.Endless ? FString::Printf(TEXT("%s held for %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),FMath::Max(Game.Wave-1,0)) : FString::Printf(TEXT("%s held for %d of %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),FMath::Max(Game.Wave-1,0),Tide::WavesOn(Island,Level)),{500,130},910,EFont::Bold,33,Cream,EAlign::Center);
 	P.Layer = S.Layer;
 
 	// ---- what happened, on the left
@@ -341,6 +341,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 		else if (Event.Trial() && Game.Book.Leaked > 0) MenuKit::Fitted(Q,FString::Printf(TEXT("%d seconds of it for lost lives"),Game.Book.Leaked*Tide::TrialFine),{Right-90,428},370,EFont::ExtraBold,27,Ink,EAlign::Right);
 		P.Layer = Q.Layer;
 	}
+	else if (R > 0 && Game.Endless) EndScore(P.Faded(R),B,Right);
 	else if (R > 0)
 	{
 		// Whoever is still there laughs about it.
@@ -387,7 +388,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	bool bCan = false;
 	for (int I = 0; I < Tide::Benches; ++I) bCan |= Tide::Bought(Shop,I) < Tide::BenchSteps && Left >= Tide::BenchCost[Tide::Bought(Shop,I)];
 	if (Event.On()) M.Button(P,"Islands",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("All events"),34,Islands_,nullptr,true);
-	else if (bWon) M.Button(P,"Endless",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Keep going, as long as it holds"),34,[this,&M] { GoOn(M); },nullptr,true);
+	else if (bWon) M.Button(P,"Endless",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Keep going for a high score"),34,[this,&M] { GoOn(M); },nullptr,true);
 	else if (Lost.Len()) M.Button(P,"Retry",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Only that wave again, for one star"),34,[this,&M] { TryAgain(M); },nullptr,true);
 	if (bCan)
 	{

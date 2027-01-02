@@ -176,6 +176,17 @@ struct FTideBoard
 	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Bargaining() ? EAsk::Bargain : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
 	EAsk Asked = EAsk::Nothing;
 	void Talents(SMenuScreens& M, Sign::FPainter& P);
+	// TideCurseShow.cpp: after the last wave every fifth one brings three prizes, each with a curse, and points for what was held.
+	void Bargains(SMenuScreens& M, Sign::FPainter& P);
+	void TakeBargain(SMenuScreens& M, int Which);
+	void CurseHud(SMenuScreens& M, Sign::FPainter& P, float X);
+	/** On the last page, where the advice would be. False in a game that had an end. */
+	void EndScore(const Sign::FPainter& P, FVector2f At, float Wide) const;
+	void KeepCurses();
+	void ResumeCurses();
+	/** The best score after the last wave on each island, on any level. */
+	int HighScore[Tide::Maps] = {};
+	bool bNewScore = false;
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
 	void Bosses(SMenuScreens& M, float Dt);
 	void Billboard(const Sign::FPainter& P, float Mid, float Floor) const;
@@ -371,6 +382,7 @@ struct FTideBoard
 	int Wanted = 0;
 	/** Since when the ring that burst last and the last drink were seen. */
 	float SawBurst = 1.e6f, SawDrink = 1.e6f;
+	int SawBeaten = 99;
 	static inline int WeeksOn = 0, TrialsOn = 0, TierFrom = 1;
 	/** Events open with the first island that was won. */
 	bool Festive() const { return bAll || Wins() > 0; }

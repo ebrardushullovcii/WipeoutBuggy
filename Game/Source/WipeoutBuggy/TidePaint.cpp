@@ -586,7 +586,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Board(Scene);
 		P.Layer = Scene.Layer;
 	}
-	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else Talents(M,P); return; }
+	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else if (Now == EAsk::Bargain) Bargains(M,P); else Talents(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;
@@ -735,6 +735,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 				P.Text(Line,{(bLow ? 44.f : X+50),At.Y+74},EFont::Bold,25,Cream);
 			}
 		}
+		CurseHud(M,P,X);
 		Warn(M,P,X); ShowRing(P,X);
 		if (Event.On()) ShowHud(M,P,X); else if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);

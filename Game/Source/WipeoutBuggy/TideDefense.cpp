@@ -210,6 +210,7 @@ namespace Tide
 	void Match::Spawn(int Type, float Along, int Which)
 	{
 		const int Count = int(Roads.size());
+		const int Was = Type;
 		if (More.bCursed && Along <= 0) Type = Swapped(Type);
 		Unit U;
 		U.Type = Type;
@@ -226,6 +227,7 @@ namespace Tide
 		if (!U.Boss()) U.Health = U.Max *= 1 + Grades[Level].Late * float(std::max(0, Deep()-8));
 		// A boss is one long fight, and on a short road there is less time for it.
 		if (U.Boss()) U.Health = U.Max *= std::clamp(R.Length / Islands[Map].Pace / 3200, .42f, 1.f);
+		if (Type != Was) U.Health = U.Max *= std::max(1.f, Visitors[Was].Health / Visitors[Type].Health);
 		U.Floats = Along <= 0 && !U.Boss();
 		Meet(U);
 		if (Fair.Giant() && Type == Fair.Boss && !Fair.Id && Along <= 0 && !Special.Count) Rise(U);
@@ -300,6 +302,9 @@ namespace Tide
 	{
 		if (!U.Ashore) { U.Far = U.Along; U.Ashore = U.Along >= Shoreline; return; }
 		U.Along = std::max(U.Along, Shoreline);
+		// After the last wave nobody can be kept on the road for ever, or a game would never end: in the end they only go forwards. A Stuck of 10 is the mark of it.
+		const bool bMarch = Endless && (U.Age > 120 || WaveAge > 240);
+		if (bMarch && U.Stuck > 9.5f) U.Along = std::max(U.Along, U.Far); else if (bMarch) U.Far = U.Along;
 		const float Free = Walk(U), Went = U.Along - From;
 		if (Free > 0) U.Stuck += std::max(0.f, Dt - Went/Free);
 		// Ground they have walked before counts less, or somebody could be sent back and forth for ever.
@@ -307,6 +312,7 @@ namespace Tide
 		U.Far = std::max(U.Far, U.Along);
 		if (U.Floats && U.Far >= Roads[U.Way].Length*std::max(Tune.Slips, More.Rank(Curse::Rings) ? .3f + .13f*float(More.Rank(Curse::Rings)) : 0.f)) U.Floats = false;
 		U.Stuck = std::clamp(U.Stuck - New/100 - std::max(0.f, Went-New)/250, 0.f, 9.f);
+		if (bMarch) U.Stuck = 10;
 	}
 
 	void Match::Advance(double Seconds)
@@ -404,7 +410,7 @@ namespace Tide
 		Pack.erase(std::remove_if(Pack.begin(),Pack.end(),[](const Unit& U){ return U.Lost >= 2; }),Pack.end());
 		const auto Young = std::move(Coming);
 		Coming.clear();
-		for (const Late& K : Young) Spawn(K.Type,std::max(1.f,K.Along),K.Way);
+		for (const Late& K : Young) if (!Endless || Pack.size() < MostPack) Spawn(K.Type,std::max(1.f,K.Along),K.Way);
 		if (Life <= 0 && Owns(Gift::Ring) && !Spent && !Rule().Pure)
 		{
 			// The life ring: once a game the sea comes back by itself.

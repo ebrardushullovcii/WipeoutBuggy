@@ -156,7 +156,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 			Can || Game.Crowded() ? FString::Printf(TEXT("%d XP"),Price(Type)) : FString::Printf(TEXT("%d more"),Price(Type)-Game.Coins-Game.Credit());
 		P.Fill(At+FVector2f(X,bSlim ? 91 : 45),{Room,bSlim ? 23.f : 29.f},Can ? Mustard : Ink,7);
 		Fitted(P,Cost,At+FVector2f(X+Room*.5f,bSlim ? 90 : 46),Room-10,EFont::Black,bSlim ? 19 : 21,Can ? Ink : Cream);
-		if (!bHero && bAllowed && Game.Halved(Type)) { P.Fill(At+FVector2f(Wide*.5f-38,-17),{76,31},Red,9); P.Text(TEXT("-50%"),At+FVector2f(Wide*.5f,-17),EFont::Black,23,Cream,EAlign::Center); } // Bargain Bay
+		if (!bHero && bAllowed && Game.Halved(Type)) { P.Fill(At+FVector2f(Wide*.5f-32,3),{64,27},Red,8); P.Text(TEXT("-50%"),At+FVector2f(Wide*.5f,3),EFont::Black,20,Cream,EAlign::Center); } // Bargain Bay
 		if (!bHero)
 		{
 			for (int Side = 0; Side < 2; ++Side) if (!Side || Tide::Guides[Type].Sign[1] != Tide::Guides[Type].Sign[0]) Mark(P,Tide::Guides[Type].Sign[Side],At+(bSlim ? FVector2f(Wide-17,18+Side*27) : FVector2f(X+13+Side*30,95)),12.f);

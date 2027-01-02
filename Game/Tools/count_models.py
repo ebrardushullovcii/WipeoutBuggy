@@ -292,6 +292,7 @@ def count_ui_screens(art_dir):
         + [
             os.path.join(img_root, 'img', 'props', 'buggy.png'),
             os.path.join(img_root, 'img', 'props', 'tank-3.png'),
+            os.path.join(img_root, 'img', 'props', 'qbox.png'),
             os.path.join(img_root, 'img', 'bg', 'build-clean-5.jpg'),
             os.path.join(img_root, 'img', 'bg', 'late.jpg'),
         ]
