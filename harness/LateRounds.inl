@@ -102,6 +102,40 @@
 		Expect(FTankHats::Owns("Crown"), "an immediate win still earns the hat");
 	}
 
+	/** With fingers: a thumb steers the last ride and doesn't skip it, the skip has its own button, and a tap presses what it lies on. */
+	static void TestEndFingers(const std::string&)
+	{
+		if (!FStage::LoadMap(MapsFolder, TEXT("Dam"))) { Expect(false, "loaded map"); return; }
+		UProfile* P = nullptr; ARoundGame* R = nullptr; ADamFinale* F = nullptr;
+		auto* M = EndingAt(TempDir("end_fingers"), R, P, F);
+		if (!M) return;
+		LastFight(*R, *F);
+		M->Watch(.016f);
+		const FVector2f Window(2868.f, 1320.f);
+		F->bWonBefore = true; // then any press used to skip at once
+		F->EndT = F->Clock = FFinalePlan::Get().Rule("ClearAt") + 1.f;
+		F->Tick(.05f);
+		const float Before = F->Slide;
+		Expect(F->Finger(ETouchType::Began, FVector2f(700.f, 800.f), Window), "the ride takes the finger");
+		F->Finger(ETouchType::Moved, FVector2f(900.f, 800.f), Window);
+		for (int32 i = 0; i < 10; ++i) F->Tick(.05f);
+		Expect(F->Slide > Before + .2f && !F->ShowsCard() && F->CanSkip(), "a thumb to the right slides the board and skips nothing");
+		F->Finger(ETouchType::Ended, FVector2f(900.f, 800.f), Window);
+		const float Fit = 1320.f / 1080.f, Off = (2868.f - 1920.f * Fit) * .5f;
+		F->Finger(ETouchType::Began, FVector2f(Off + 1700.f * Fit, 930.f * Fit), Window);
+		F->Tick(.05f);
+		Expect(!F->CanSkip(), "the skip button skips");
+		F->Finger(ETouchType::Ended, FVector2f(Off + 1700.f * Fit, 930.f * Fit), Window);
+		for (int32 i = 0; i < 1000 && F->ResultSeconds() < .6f; ++i) F->Tick(.05f);
+		const FVector2f MainMenu(Off + (884.f + 2.f * 334.f + 100.f) * Fit, 975.f * Fit);
+		F->Finger(ETouchType::Began, MainMenu, Window);
+		F->Finger(ETouchType::Ended, FVector2f(100.f, 100.f), Window);
+		Expect(F->Act() == EFinaleAct::Win && F->Choice() == 2, "sliding off a button presses nothing");
+		F->Finger(ETouchType::Began, MainMenu, Window);
+		F->Finger(ETouchType::Ended, MainMenu, Window);
+		Expect(M->Current() == EMenu::Title, "a tap on Main menu goes there");
+	}
+
 	static void TestWinTwice(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("two_wins");

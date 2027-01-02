@@ -246,6 +246,13 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 	else if (To == ETouched::Build) BuildFinger(Index, Type, Pixels);
 	else if (To == ETouched::Menu) { if (Menus && Menus->IsOpen() && bFirst) Menus->Finger(Type, Pixels); }
 	else if (Panel->IsModal() && bFirst) Panel->Finger(Type, Pixels);
+	else if (ADamFinale* Finale = Round->IsOver() && bFirst ? ADamFinale::Get(GetWorld()) : nullptr)
+	{
+		int32 ViewW = 0, ViewH = 0; GetViewportSize(ViewW, ViewH);
+		if (Finale->Finger(Type, Pixels, FVector2f(float(ViewW), float(ViewH)))) return true;
+		// The lost ending only waits for somebody to go on.
+		if (Type != ETouchType::Moved) for (const FKey& K : { EKeys::LeftMouseButton, EKeys::Escape }) InputKey(FInputKeyEventArgs::CreateSimulated(K, Type == ETouchType::Began ? IE_Pressed : IE_Released, Type == ETouchType::Began ? 1.f : 0.f));
+	}
 	else if (Round->IsOver() && bFirst && (Type == ETouchType::Began || Type == ETouchType::Ended))
 		// The big ending listens to the mouse on its buttons, and to a key that skips.
 		for (const FKey& K : { EKeys::LeftMouseButton, EKeys::Escape }) InputKey(FInputKeyEventArgs::CreateSimulated(K, Type == ETouchType::Began ? IE_Pressed : IE_Released, Type == ETouchType::Began ? 1.f : 0.f));

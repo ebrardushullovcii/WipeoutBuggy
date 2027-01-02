@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "DamFinale.h"
 #include "FinaleScreen.h"
+#include "Fingers.h"
 #include "FxField.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -79,6 +80,7 @@ void ADamFinale::Begin(EFinaleAct What)
 	Now = What;
 	EndT = RealT = 0.f; Clock = Was = -1.f;
 	CardAt = -1.f; SkipHeld = Slide = SlideSpeed = Flip = FlipSpeed = 0.f; Chosen = 0; PaidRound = -1;
+	bThumb = bThumbSkips = bThumbHit = false; ThumbOn = INDEX_NONE;
 	bSkipReleased = bCleared = bPaid = bLoneCard = false; bCut = true;
 	FloodT = BurstT = WhirlT = -1.f;
 	HushNow = 0.f;
@@ -153,6 +155,26 @@ bool ADamFinale::CanSkip() const
 	return Now == EFinaleAct::Win && !ShowsCard() && EndT < FFinalePlan::Get().Rule("PhotoAt") - .2f && EndT > (bWonBefore ? .5f : FFinalePlan::Get().Rule("ClearAt"));
 }
 
+bool ADamFinale::Finger(ETouchType::Type Type, FVector2f Pixels, FVector2f Window)
+{
+	if (Now != EFinaleAct::Win) return false;
+	if (Type == ETouchType::Began)
+	{
+		bThumb = true; ThumbFrom = Pixels; ThumbReach = FMath::Max(Window.Y * .12f, 1.f);
+		bThumbSkips = bThumbHit = CanSkip() && SFinaleScreen::SkipAt(Pixels, Window);
+		ThumbOn = ResultSeconds() >= .5f ? SFinaleScreen::ButtonAt(Pixels, Window) : INDEX_NONE;
+		if (ThumbOn != INDEX_NONE) Chosen = ThumbOn;
+	}
+	Thumb = Pixels;
+	if (Type == ETouchType::Ended)
+	{
+		const int32 On = ThumbOn;
+		bThumb = bThumbSkips = false; ThumbOn = INDEX_NONE;
+		if (On != INDEX_NONE && SFinaleScreen::ButtonAt(Pixels, Window) == On) Press(On);
+	}
+	return true;
+}
+
 void ADamFinale::Keys(float Dt)
 {
 	ARoundController* PC = Player();
@@ -160,8 +182,9 @@ void ADamFinale::Keys(float Dt)
 	const auto Down = [PC](std::initializer_list<FKey> All) { for (const FKey& K : All) if (PC->IsInputKeyDown(K)) return true; return false; };
 	const auto Hit = [PC](std::initializer_list<FKey> All) { for (const FKey& K : All) if (PC->WasInputKeyJustPressed(K)) return true; return false; };
 	const FGameSettings& Set = FGameSettings::Get();
-	const bool bHit = Hit({ Set.KeyOf(EAct::Accept,false), EKeys::SpaceBar, EKeys::Escape, Set.KeyOf(EAct::Accept,true), Set.KeyOf(EAct::Back,true) });
-	const bool bHeld = Down({ Set.KeyOf(EAct::Accept,false), EKeys::SpaceBar, EKeys::Escape, Set.KeyOf(EAct::Accept,true), Set.KeyOf(EAct::Back,true) });
+	const bool bThumbNow = bThumbHit; bThumbHit = false;
+	const bool bHit = bThumbNow || Hit({ Set.KeyOf(EAct::Accept,false), EKeys::SpaceBar, EKeys::Escape, Set.KeyOf(EAct::Accept,true), Set.KeyOf(EAct::Back,true) });
+	const bool bHeld = bThumbSkips || Down({ Set.KeyOf(EAct::Accept,false), EKeys::SpaceBar, EKeys::Escape, Set.KeyOf(EAct::Accept,true), Set.KeyOf(EAct::Back,true) });
 	const FFinalePlan& Plan = FFinalePlan::Get();
 
 	// Boost and the handbrake also skip. A press carried over from the fight must end first.
@@ -169,7 +192,7 @@ void ADamFinale::Keys(float Dt)
 	if (CanSkip())
 	{
 		// The first time it takes a second, so nobody who still brakes from the fight misses it.
-		const bool bAtOnce = Now == EFinaleAct::Lose || bWonBefore;
+		const bool bAtOnce = SkipsAtOnce();
 		SkipHeld = bHeld && bSkipReleased ? FMath::Min(SkipHeld + Dt / FMath::Max(Plan.Rule("SkipHold"), .05f), 1.f) : 0.f;
 		if (bAtOnce ? bHit : SkipHeld >= 1.f)
 		{
@@ -184,7 +207,7 @@ void ADamFinale::Keys(float Dt)
 	if (Now != EFinaleAct::Win || ResultSeconds() < .5f) return;
 	if (Hit({ Set.KeyOf(EAct::NavLeft,false), Set.KeyOf(EAct::NavLeft,true), EKeys::Gamepad_LeftStick_Left, Set.KeyOf(EAct::Left, false) })) Chosen = FMath::Max(Chosen - 1, 0);
 	if (Hit({ Set.KeyOf(EAct::NavRight,false), Set.KeyOf(EAct::NavRight,true), EKeys::Gamepad_LeftStick_Right, Set.KeyOf(EAct::Right, false) })) Chosen = FMath::Min(Chosen + 1, 2);
-	if (!PC->UsingGamepad())
+	if (!PC->UsingGamepad() && !Fingers::Used())
 	{
 		// The round's controller hides the pointer after a round, because its own page has a duck for that.
 		PC->bShowMouseCursor = true; PC->CurrentMouseCursor = EMouseCursor::Default;
@@ -398,8 +421,10 @@ void ADamFinale::RideOn(float Dt)
 	const FGameSettings& Set = FGameSettings::Get();
 	const auto Down = [PC](const FKey& K) { return PC->IsInputKeyDown(K) ? 1.f : 0.f; };
 	const float Stick = PC->GetInputAnalogKeyState(Set.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX), StickUp = PC->GetInputAnalogKeyState(Set.RightSteer() ? EKeys::Gamepad_RightY : EKeys::Gamepad_LeftY);
-	const float Side = FMath::Clamp(Down(Set.KeyOf(EAct::Right, false)) - Down(Set.KeyOf(EAct::Left, false)) + Down(EKeys::Right) - Down(EKeys::Left) + (FMath::Abs(Stick) > .15f ? Stick : 0.f), -1.f, 1.f);
-	const float Spin = FMath::Clamp(Down(Set.KeyOf(EAct::Go, false)) - Down(Set.KeyOf(EAct::Brake, false)) + Down(EKeys::Up) - Down(EKeys::Down) + (FMath::Abs(StickUp) > .3f ? StickUp : 0.f), -1.f, 1.f);
+	// A thumb anywhere: how far it has gone since it landed.
+	const FVector2f Pull = bThumb && !bThumbSkips ? (Thumb - ThumbFrom) / ThumbReach : FVector2f::ZeroVector;
+	const float Side = FMath::Clamp((FMath::Abs(Pull.X) > .15f ? Pull.X : 0.f) + Down(Set.KeyOf(EAct::Right, false)) - Down(Set.KeyOf(EAct::Left, false)) + Down(EKeys::Right) - Down(EKeys::Left) + (FMath::Abs(Stick) > .15f ? Stick : 0.f), -1.f, 1.f);
+	const float Spin = FMath::Clamp((FMath::Abs(Pull.Y) > .3f ? -Pull.Y : 0.f) + Down(Set.KeyOf(EAct::Go, false)) - Down(Set.KeyOf(EAct::Brake, false)) + Down(EKeys::Up) - Down(EKeys::Down) + (FMath::Abs(StickUp) > .3f ? StickUp : 0.f), -1.f, 1.f);
 	const float Reach = Plan.Rule("RideReach");
 	SlideSpeed = FMath::FInterpTo(SlideSpeed, bAir ? 0.f : Side * Plan.Rule("RideSlide"), Dt, 5.f);
 	Slide += SlideSpeed * Dt;

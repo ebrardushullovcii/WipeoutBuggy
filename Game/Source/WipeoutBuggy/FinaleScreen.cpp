@@ -1,4 +1,5 @@
 #include "FinaleScreen.h"
+#include "Fingers.h"
 #include "GameSettings.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -22,7 +23,9 @@ namespace
 	}
 	const TCHAR* Labels[3] = { TEXT("Endless tide"), TEXT("Garage"), TEXT("Main menu") };
 	constexpr float ButtonW = 316.f, ButtonH = 84.f, ButtonY = 958.f;
-	FVector2f ButtonPlace(int32 i) { return FVector2f(884.f + i * (ButtonW + 18.f), ButtonY); }
+	// On a phone they stay above the bar at the bottom.
+	FVector2f ButtonPlace(int32 i) { return FVector2f(884.f + i * (ButtonW + 18.f), Fingers::Used() ? 918.f : ButtonY); }
+	const FVector2f SkipPlace(1560.f, 880.f), SkipSize(320.f, 110.f);
 	const TCHAR* Stamps[6] = { TEXT("card-stamp-kip"), TEXT("card-stamp-coco"), TEXT("card-stamp-finn"), TEXT("card-stamp-luna"), TEXT("card-stamp-bo"), TEXT("card-stamp-june") };
 }
 
@@ -44,6 +47,13 @@ int32 SFinaleScreen::ButtonAt(FVector2f Mouse, FVector2f Window)
 	return INDEX_NONE;
 }
 
+bool SFinaleScreen::SkipAt(FVector2f Finger, FVector2f Window)
+{
+	const FFit F = Fit(Window);
+	const FVector2f M = (Finger - F.At) / F.Scale - SkipPlace;
+	return M.X >= -20.f && M.Y >= -20.f && M.X < SkipSize.X + 20.f && M.Y < SkipSize.Y + 20.f;
+}
+
 int32 SFinaleScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SFinaleScreen_OnPaint);
@@ -60,9 +70,20 @@ int32 SFinaleScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	if (F->CanSkip())
 	{
 		const FPainter D = P.Group(In.At, { 1920, 1080 }, In.Scale, 0.f, { 0, 0 });
-		const float W = D.Key(FGameSettings::Get().Hint(EAct::Accept), { 1650, 992 }, .8f);
-		D.Text(TEXT("Skip"), { 1664.f + W, 1000 }, EFont::Bold, 28, Cream, EAlign::Left, 4.f);
-		if (F->SkipShare() > 0.f) D.Bar({ 1650, 1052 }, { 200, 10 }, F->SkipShare(), Mustard, 5.f);
+		if (Fingers::Used())
+		{
+			D.Plate(EPlate::Navy, SkipPlace, SkipSize);
+			D.Text(F->SkipsAtOnce() ? TEXT("Skip") : TEXT("Hold to skip"), SkipPlace + FVector2f(SkipSize.X * .5f, 30.f), EFont::Sign, 36, Cream, EAlign::Center);
+			if (F->SkipShare() > 0.f) D.Bar(SkipPlace + FVector2f(30.f, 84.f), { SkipSize.X - 60.f, 12 }, F->SkipShare(), Mustard, 6.f);
+			// Nobody has steered this before.
+			if (const float Since = F->EndSeconds() - FFinalePlan::Get().Rule("ClearAt"); Since > 0.f && Since < 5.f) D.Text(TEXT("Slide your thumb to steer"), { 960, 900 }, EFont::Sign, 44, Mustard, EAlign::Center, 6.f);
+		}
+		else
+		{
+			const float W = D.Key(FGameSettings::Get().Hint(EAct::Accept), { 1650, 992 }, .8f);
+			D.Text(TEXT("Skip"), { 1664.f + W, 1000 }, EFont::Bold, 28, Cream, EAlign::Left, 4.f);
+			if (F->SkipShare() > 0.f) D.Bar({ 1650, 1052 }, { 200, 10 }, F->SkipShare(), Mustard, 5.f);
+		}
 		P.Layer = D.Layer;
 	}
 	if (F->ShowsCard()) Card(P, Size);

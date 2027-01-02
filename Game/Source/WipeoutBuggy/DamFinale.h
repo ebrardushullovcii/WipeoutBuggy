@@ -96,6 +96,10 @@ public:
 	int32 Choice() const { return Chosen; }
 	/** 0 endless, 1 garage, 2 main menu. */
 	void Press(int32 Button);
+	/** A finger once the king is beaten: it steers the ride, holds the skip and presses the buttons of the postcard. False when a touch only means "go on". */
+	bool Finger(ETouchType::Type Type, FVector2f Pixels, FVector2f Window);
+	/** One press is enough, because he has seen the ride before. */
+	bool SkipsAtOnce() const { return Now == EFinaleAct::Lose || bWonBefore; }
 
 	// ---- for the F1 menu
 	void TryFall(int32 Stage);
@@ -214,6 +218,11 @@ private:
 	// The endings
 	EFinaleAct Now = EFinaleAct::None;
 	float EndT = 0.f, RealT = 0.f, CardAt = -1.f, SkipHeld = 0.f, Slide = 0.f, SlideSpeed = 0.f, Flip = 0.f, FlipSpeed = 0.f, UsualSound = .4f, UsualSpeed = 1.f;
+	/** The thumb on the ride: where it landed and where it is, in pixels, and how far it goes for everything. */
+	FVector2f ThumbFrom = FVector2f::ZeroVector, Thumb = FVector2f::ZeroVector;
+	float ThumbReach = 150.f;
+	int32 ThumbOn = INDEX_NONE;
+	bool bThumb = false, bThumbSkips = false, bThumbHit = false;
 	bool bSkipReleased = false, bWonBefore = false, bSeated = false, bCleared = false, bSlow = false, bPaid = false, bOver = false, bLoneCard = false, bShotDone = false;
 	int32 BankBefore = 0, PaidRound = -1, Chosen = 0;
 	TArray<bool> GotRing, GotLift;
