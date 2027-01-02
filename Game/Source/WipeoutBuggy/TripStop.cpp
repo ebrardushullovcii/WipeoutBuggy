@@ -59,6 +59,7 @@ void FTripPages::Again(ARoadTrip& Trip)
 
 void FTripPages::Leave(ARoadTrip& Trip)
 {
+	bOpen = bWaiting = false;
 	Trip.bStopping = true;
 	UGameplayStatics::SetGamePaused(&Trip, false);
 	UGameplayStatics::OpenLevel(&Trip, TEXT("/Game/Maps/Coast"));
