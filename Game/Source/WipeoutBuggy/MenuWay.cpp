@@ -101,16 +101,17 @@ void FMenuWay::OnTheWay(SMenuScreens& M, FPainter& P)
 	P.Fill(At - FVector2f(10, 10), Size + FVector2f(20, 20), Cream, 18.f * (1.f - T));
 	MenuKit::Photo(P, D->Picture, At, Size, 1.f, { .5f, .5f });
 	if (Says <= 0.f) return;
-	Words(P, *D, M.W, M.H, Says);
+	Words(P, D->Name, TitleOf(*D), M.W, M.H, Says);
 }
 
-void FMenuWay::Words(const FPainter& P, const FMenuDoor& D, float W, float H, float Says)
+void FMenuWay::Words(const FPainter& P, FName Door, const FString& Title, float W, float H, float Says)
 {
+	const FMenuDoor* D = MenuWayLocal::DoorOf(Door);
 	MenuKit::ShadeDown(P, { 0, H - 420 }, { W, 420 }, 0.f, .8f * Says);
 	const FPainter Q = P.Faded(Says).Group({ 0, 60.f * (1.f - Says) }, { W, H });
 	Q.Text(TEXT("Next stop"), { 72, H - 280 }, EFont::Bold, 38, Cream, EAlign::Left, 4);
-	Q.Text(TitleOf(D), { 72, H - 250 }, EFont::Sign, 104, Mustard, EAlign::Left, 9, 7);
-	if (D.Hints.Num()) MenuKit::Fitted(Q, D.Hints[MenuWayLocal::State().Hint % D.Hints.Num()], { 76, H - 108 }, W - 152, EFont::ExtraBold, 36, Cream, EAlign::Left, 4);
+	Q.Text(Title, { 72, H - 250 }, EFont::Sign, 104, Mustard, EAlign::Left, 9, 7);
+	if (D && D->Hints.Num()) MenuKit::Fitted(Q, D->Hints[MenuWayLocal::State().Hint % D->Hints.Num()], { 76, H - 108 }, W - 152, EFont::ExtraBold, 36, Cream, EAlign::Left, 4);
 	P.Layer = Q.Layer;
 }
 
@@ -122,7 +123,7 @@ bool FMenuWay::Arrives(const FPainter& P, FName Door, float W, float H, float Sh
 	if (Shown <= 0.f) { Came = NAME_None; return true; }
 	const FPainter Q = P.Faded(Shown);
 	MenuKit::Photo(Q, D->Picture, { 0, 0 }, { W, H }, 1.f, { .5f, .5f });
-	Words(Q, *D, W, H, 1.f);
+	Words(Q, Door, TitleOf(*D), W, H, 1.f);
 	FShaderPrep::Paint(Q, { W * .5f, H * .5f - 60.f });
 	P.Layer = Q.Layer;
 	return true;
