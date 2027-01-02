@@ -38,9 +38,10 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 
 ## Measured Results (Updated Per Batch)
 
-Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **3/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
+Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **6/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
 
 | Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `WaspNest` | 2 | Animals | 4/0 | 100.0% (+25.0) | 3.19% | 63.27 | 0 | 55 | - | - | - | - | - |
+| `WaspNest` | 2 | Animals | 4/4 | 100.0% (+25.0) | 3.19% | 63.27 | 0 | 55 | 100.0% (+25.0) | 5.97% | 47.56 | 0 | 58 |
 | `PaperCrown` | 2 | Party | 4/4 | 25.0% (-50.0) | 0.00% | 4.95 | 0 | 0 | 75.0% (+0.0) | 0.00% | 4.98 | 0 | 0 |
+| `GlassDuck` | 2 | Weird | 4/4 | 100.0% (+25.0) | 0.62% | 2.44 | 0 | 0 | 75.0% (+0.0) | 2.01% | 3.06 | 0 | 0 |
