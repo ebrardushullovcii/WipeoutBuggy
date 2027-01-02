@@ -45,7 +45,7 @@ namespace Tide
 		int Number = 0;
 		int Map = 0;
 		unsigned Seed = 1, Banned = 0;
-		/** In extra large: more health, more tricks, more thirst. */
+		/** In extra large: more health and more thirst. */
 		bool bLarge = false;
 		/** Who drives in a trial. */
 		int Driver = -1;

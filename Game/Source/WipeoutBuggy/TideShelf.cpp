@@ -155,7 +155,7 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 	else if (Falling > 0)
 	{
 		const float In = FMath::Clamp((2.4f-Falling)*4,0.f,1.f);
-		P.Faded(FMath::Min(1.f,Falling*3)).Text(FString::Printf(TEXT("%s is out!"),UTF8_TO_TCHAR(Tide::Visitors[Fallen].Name)),{Mid,Floor-160+50*(1-In)},EFont::Black,92*(In < 1 ? FMath::Max(In*1.15f,.1f) : 1.f),Mustard,EAlign::Center,10);
+		P.Faded(FMath::Min(1.f,Falling*3)).Text(Event.Giant() && Fallen == Event.Boss ? FString::Printf(TEXT("Tier %d beaten!"),Game.Fair.Beaten) : FString::Printf(TEXT("%s is out!"),UTF8_TO_TCHAR(Tide::Visitors[Fallen].Name)),{Mid,Floor-160+50*(1-In)},EFont::Black,92*(In < 1 ? FMath::Max(In*1.15f,.1f) : 1.f),Mustard,EAlign::Center,10);
 	}
 	else
 	{

@@ -253,10 +253,10 @@ void FTideBoard::ShowHud(SMenuScreens& M, FPainter& P, float X)
 	{
 		if (C.Beaten >= Tide::GiantTiers || Game.Finished()) return;
 		const int In = FMath::Max((C.Beaten+1)*Tide::GiantEvery-Game.Wave,1);
-		P.Plate(EPlate::Navy,At,{400,58});
+		P.Plate(EPlate::Navy,At,{450,58});
 		P.Image(RiderArt(C.Boss),At+FVector2f(10,4),{50,50});
-		Fitted(P,Game.State == Tide::Phase::Ready && In == 1 ? FString::Printf(TEXT("Tier %d is next"),C.Tier()) : FString::Printf(TEXT("Tier %d in %d %s"),C.Tier(),In,In == 1 ? TEXT("wave") : TEXT("waves")),At+FVector2f(70,14),170,EFont::Sign,26,Mustard,EAlign::Left);
-		for (int I = 0; I < Tide::GiantTiers; ++I) P.Circle(At+FVector2f(260+I*29,29),10,I < C.Beaten ? Mustard : Hex(0x0E1B28),3,I < C.Beaten ? Ink : Hex(0x5B7288));
+		Fitted(P,Game.State == Tide::Phase::Ready && In == 1 ? FString::Printf(TEXT("Tier %d is next"),C.Tier()) : FString::Printf(TEXT("Tier %d in %d %s"),C.Tier(),In,In == 1 ? TEXT("wave") : TEXT("waves")),At+FVector2f(70,13),222,EFont::Sign,27,Mustard,EAlign::Left);
+		for (int I = 0; I < Tide::GiantTiers; ++I) P.Circle(At+FVector2f(312+I*29,29),10,I < C.Beaten ? Mustard : Hex(0x0E1B28),3,I < C.Beaten ? Ink : Hex(0x5B7288));
 		return;
 	}
 	// His bar, with a swim ring wherever one still holds.
@@ -294,7 +294,7 @@ void FTideBoard::EndShow(const FPainter& P, float X) const
 {
 	using namespace TideShows;
 	const bool bWon = Game.State == Tide::Phase::Won;
-	if (Event.Giant()) Tiers(P,{X+960,512},31,FMath::Min(Tide::GiantMark(Game.Fair),float(Tide::GiantTiers)*FMath::Clamp(Ended,0.f,1.f)),92);
+	if (Event.Giant()) Tiers(P,{X+960,520},28,FMath::Min(Tide::GiantMark(Game.Fair),float(Tide::GiantTiers)*FMath::Clamp(Ended,0.f,1.f)),92);
 	else if (bWon)
 	{
 		const int Medal = int(Tide::MedalFor(Game.Fair,Game.TrialTime()));
@@ -351,7 +351,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		Fitted(P,Name,At+FVector2f(Wide*.5f,304),Wide-52,EFont::Sign,37,Cream);
 		P.Wrapped(Line,At+FVector2f(30,354),Wide-60,EFont::Bold,26,Cream,1.08f,EAlign::Center);
 	};
-	const auto Under = [&P](FVector2f At, const FString& Line) { Fitted(P,Line,At+FVector2f(Wide*.5f,548),Wide-40,EFont::ExtraBold,26,Mustard); };
+	const auto Under = [&P](FVector2f At, const FString& Line) { Fitted(P,Line,At+FVector2f(Wide*.5f,534),Wide-40,EFont::ExtraBold,26,Mustard); };
 	const auto Shut = [&M,&P](FVector2f At, FName Id)
 	{
 		M.Button(P,Id,EPlate::Off,At+FVector2f(26,594),{Wide-52,88},TEXT("Win on one island first"),30,[&M,Id] { M.Shake(Id); },nullptr,true);
@@ -368,7 +368,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		for (int I = 0; I < 7; ++I)
 		{
 			const bool bHas = I < (Run ? (Run-1)%7+1 : 0);
-			const FVector2f C = At+FVector2f(Wide*.5f+float(I-3)*70,502);
+			const FVector2f C = At+FVector2f(Wide*.5f+float(I-3)*70,486);
 			P.Circle(C,27,bHas ? Mustard : Hex(0x0E1B28,.7f),4,bHas ? Ink : Hex(0x5B7288));
 			P.Star(C,16,bHas ? Cream : Hex(0x5B7288));
 		}
@@ -387,7 +387,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		Place_(At,C.Map,TEXT("Five tiers"),FString::Printf(TEXT("%d waves"),Tide::GiantWaves),FString::Printf(TEXT("%d lives"),Tide::GiantLives));
 		P.Standing(RiderArt(C.Boss),At+FVector2f(44,62+4*FMath::Sin(M.Now*1.7)),{246,226});
 		Head(At,UTF8_TO_TCHAR(Who.Name),FString::Printf(TEXT("He drinks at the tank and comes round again until he's beaten. Every ring that bursts: %s."),*FString(UTF8_TO_TCHAR(Who.Trick)).ToLower()));
-		Tiers(P,At+FVector2f(Wide*.5f,498),27,R ? R->Mark : 0,78);
+		Tiers(P,At+FVector2f(Wide*.5f,482),27,R ? R->Mark : 0,78);
 		Under(At,!R ? FString(TEXT("Every tier brings shells.")) : Xl ? FString::Printf(TEXT("Extra large: %d %s and %d%%"),int(Xl->Mark),int(Xl->Mark) == 1 ? TEXT("tier") : TEXT("tiers"),FMath::FloorToInt((Xl->Mark-int(Xl->Mark))*100)) : R->Time > 0 ? FString::Printf(TEXT("All five in %s"),*Clock(R->Time)) : FString::Printf(TEXT("Your best: %d %s and %d%%"),int(R->Mark),int(R->Mark) == 1 ? TEXT("tier") : TEXT("tiers"),FMath::FloorToInt((R->Mark-int(R->Mark))*100)));
 		if (!bOpen) Shut(At,"StartBoss");
 		else
@@ -406,15 +406,15 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		P.Standing(UTF8_TO_TCHAR(Tide::Cast[C.Driver].Art),At+FVector2f(84,92),{170,180});
 		Head(At,TEXT("Eight towers and a clock"),FString::Printf(TEXT("Send the next wave as soon as you dare. The clock waits between waves. A lost life costs %d seconds."),Tide::TrialFine));
 		int N = 0;
-		for (const int K : Tide::Arrives) if (!(C.Banned >> K & 1)) P.Standing(Art(K),At+FVector2f(29+float(N++)*66.5f,446),{62,68});
+		for (const int K : Tide::Arrives) if (!(C.Banned >> K & 1)) P.Standing(Art(K),At+FVector2f(29+float(N++)*66.5f,440),{62,68});
 		// The times to beat, and one's own.
 		for (int I = 0; I < 3; ++I)
 		{
-			const FVector2f A = At+FVector2f(36+float(I)*126,544);
+			const FVector2f A = At+FVector2f(36+float(I)*126,532);
 			MedalAt(P,A+FVector2f(0,16),15,3-I);
 			P.Text(I < 2 ? Clock(Tide::MedalTime(C,Tide::Medal(3-I)),false) : FString(TEXT("Hold")),A+FVector2f(22,0),EFont::ExtraBold,26,Cream);
 		}
-		P.Text(R && R->Time > 0 ? TEXT("You: ") + Clock(R->Time) : FString(TEXT("You: none yet")),At+FVector2f(Wide-26,544),EFont::ExtraBold,26,R ? MedalTint(R->Medal) : Mustard,EAlign::Right);
+		P.Text(R && R->Time > 0 ? TEXT("You: ") + Clock(R->Time) : FString(TEXT("You: none yet")),At+FVector2f(Wide-26,532),EFont::ExtraBold,26,R ? MedalTint(R->Medal) : Mustard,EAlign::Right);
 		if (!bOpen) Shut(At,"StartTrial");
 		else M.Button(P,"StartTrial",R && R->Medal == 3 ? EPlate::Teal : EPlate::Mustard,At+FVector2f(26,594),{Wide-52,88},R && R->Time > 0 ? TEXT("Beat your time") : TEXT("Race the clock"),36,[this,&M,Number] { StartShow(M,Tide::TrialOn(Number)); },nullptr,true);
 	}

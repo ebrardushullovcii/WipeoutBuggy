@@ -55,21 +55,24 @@ void AMenuTest::FillTideWeek()
 		{ TEXT("events"), 2.f, Tap("Today"), [Board] { return Board() && Board()->View == FTideBoard::EView::Today; } },
 		{ TEXT("giant"), 3.f, Tap("StartBoss"), In(Tide::Show::Giant) },
 		{ TEXT("crew"), 1.5f, [this, Board, Team = Crew(7, 900)] { Team(); if (auto* D = Board()) { D->Game.Wave = D->Game.Fair.Tier() * Tide::GiantEvery - 1; } }, In(Tide::Show::Giant) },
-		{ TEXT("comes"), 5.f, [this] { Press(EKeys::SpaceBar); }, [Giant] { return Giant() != nullptr; } },
+		{ TEXT("comes"), 120.f, [this] { Press(EKeys::SpaceBar); }, [Board, Giant] { return Giant() && Board()->Entering > 0 && Board()->Entering < 2.5f; }, true, true },
 		{ TEXT("on"), .5f, [Board] { if (auto* D = Board()) for (int I = 0; I < 220; ++I) D->Game.Advance(.05); }, [Giant] { return Giant() != nullptr; }, false },
-		{ TEXT("bar"), 1.f, [] {}, [Giant] { return Giant() != nullptr; } },
+		{ TEXT("bar"), 120.f, [] {}, [Board, Giant] { return Giant() && Board()->Entering <= 0; }, true, true },
 		{ TEXT("ring"), .9f, [Giant] { if (auto* U = Giant()) U->Health = FMath::Min(U->Health, U->Max * (1 - .25f * float(U->Stage + 1)) - 1); }, [Board, Giant] { return Giant() && Giant()->Stage > 0; } },
 		{ TEXT("drinks"), .9f, [Board, Giant] { if (auto* U = Giant()) { U->Plan = 0; U->Under = 0; U->Along = Board()->Game.Roads[U->Way].Length + 1; } }, [Board] { return Board() && Board()->Game.Fair.Laps > 0; } },
+		{ TEXT("drunk"), .6f, [] {}, [Giant] { return Giant() != nullptr; } },
 		{ TEXT("beaten"), 1.2f, [Giant] { if (auto* U = Giant()) U->Health = 0; }, [Board, Tier] { return Board() && Board()->Game.Fair.Beaten == Tier; } },
-		{ TEXT("lost"), 7.5f, [Board] { if (auto* D = Board()) { D->Game.Fair.Left = .35f; D->Game.Life = 0; } }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost && Board()->RecordOf(FTideBoard::Regular, FTideBoard::ThisWeek()) != nullptr; } },
-		{ TEXT("again_events"), 2.f, Tap("Islands"), [Board] { return Board() && Board()->bSetup && Board()->View == FTideBoard::EView::Today; } },
+		{ TEXT("lost"), 2.f, [Board] { if (auto* D = Board()) { D->Game.Fair.Left = .35f; D->Game.Life = 0; } }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost && Board()->RecordOf(FTideBoard::Regular, FTideBoard::ThisWeek()) != nullptr; } },
+		{ TEXT("lost_page"), 120.f, [] {}, [this, Board] { return Board() && Board()->Ended > 1.5f && Menu->Spots.MiddleOf("Islands").X > 0; }, true, true },
+		{ TEXT("again_events"), 4.f, Tap("Islands"), [Board] { return Board() && Board()->bSetup && Board()->View == FTideBoard::EView::Today; } },
 		{ TEXT("trial"), 3.f, Tap("StartTrial"), In(Tide::Show::Trial) },
 		{ TEXT("trial_crew"), 1.f, Crew(5, 400), In(Tide::Show::Trial) },
-		{ TEXT("clock"), 3.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.Fair.Clock > 0; } },
+		{ TEXT("clock"), 5.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.Fair.Clock > 0; } },
 		{ TEXT("hurry"), 1.f, [Board] { if (auto* D = Board()) for (int I = 0; I < 2000 && !D->Game.CanHurry() && D->Game.State == Tide::Phase::Running; ++I) D->Game.Advance(.05); }, [Board] { return Board() && (Board()->Game.CanHurry() || Board()->Game.State == Tide::Phase::Ready); } },
 		{ TEXT("next"), 2.f, Tap("Send"), [Board] { return Board() && Board()->Game.Wave == 2; } },
-		{ TEXT("won"), 9.f, [Board] { if (auto* D = Board()) { D->Game.Fair.Clock = Tide::MedalTime(D->Game.Fair, Tide::Medal::Silver) - 7.4f; D->Game.Wave = D->Game.Last(); D->Game.State = Tide::Phase::Won; D->Save(); } }, [Board] { return Board() && Board()->RecordOf(FTideBoard::Trials, FTideBoard::ThisTrial()) != nullptr; } },
-		{ TEXT("end_events"), 2.f, Tap("Islands"), [Board] { return Board() && Board()->bSetup; } }
+		{ TEXT("won"), 2.f, [Board] { if (auto* D = Board()) { D->Game.Fair.Clock = Tide::MedalTime(D->Game.Fair, Tide::Medal::Silver) - 7.4f; D->Game.Wave = D->Game.Last(); D->Game.State = Tide::Phase::Won; D->Save(); } }, [Board] { return Board() && Board()->RecordOf(FTideBoard::Trials, FTideBoard::ThisTrial()) != nullptr; } },
+		{ TEXT("won_page"), 120.f, [] {}, [this, Board] { return Board() && Board()->Ended > 1.5f && Menu->Spots.MiddleOf("Islands").X > 0; }, true, true },
+		{ TEXT("end_events"), 3.f, Tap("Islands"), [Board] { return Board() && Board()->bSetup; } }
 	};
 	if (Weeks || Tier > 1) for (FStop& S : Stops) if (S.Name == TEXT("lost")) S.Check = [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; };
 }
