@@ -6,6 +6,7 @@
 #include "TideBag.h"
 #include "TideEvents.h"
 #include "TideRace.h"
+#include "TideQuirks.h"
 #include "TideWeek.h"
 #include "TideExtras.h"
 #include <vector>
@@ -270,7 +271,7 @@ namespace Tide
 		float Time = -1;
 		int Again = 0;
 	};
-	enum class Site { Clear, Beach, Road, Occupied, Water };
+	enum class Site { Clear, Beach, Road, Occupied, Water, Loose /* no cable goes that far */, Junk /* the driver has to clear it first */ };
 	class Match
 	{
 	public:
@@ -318,6 +319,25 @@ namespace Tide
 		int Chosen(int Number) const;
 		/** Starts it right now. */
 		void Stir();
+		// TideQuirks.cpp: the rule some islands have of their own.
+		Oddity Odd;
+		/** How much farther a tower sees from there, and how much more a surfer pays there. */
+		float View(Point P) const;
+		float Worth(int Way, float Along) const;
+		/** On a floe that is still there, far enough from its edge for a tower. */
+		bool Afloat(Point P) const;
+		/** The floe that drifts away after the wave with this number, or -1. */
+		int Breaks(int Number) const;
+		/** In the lighthouse's beam, or behind a hedge from there. Flat corn hides nobody. */
+		bool Lit(Point P) const;
+		bool Hidden(Point From, Point To) const;
+		/** The tower that is half price before and during the wave with this number, or -1. */
+		int Bargain(int Number) const;
+		bool Halved(int Type) const;
+		/** Whether a cable goes that far. */
+		bool Plugged(Point P) const;
+		/** For every tower where its power comes from: another tower, -1 and below for a socket, -1000 for nowhere. Links counts the cables to the socket. */
+		std::vector<int> Cables(std::vector<int>* Links = nullptr) const;
 		const Twist& Rule() const { return Twists[Play]; }
 		// TideWeek.cpp: the boss of the week and the time trials. Right after Begin.
 		Contest Fair;
@@ -482,6 +502,10 @@ namespace Tide
 		void Release();
 		bool bActed = false;
 		void Happen(float Dt);
+		Site OddGround(Point P) const;
+		void OddStep(float Dt);
+		void OddEvening();
+		bool OddEvent(const Event& E);
 		float Gust(float Along, int Which) const;
 		void Elbow(float Dt);
 		void Settle(Unit& U, float From, float Dt);

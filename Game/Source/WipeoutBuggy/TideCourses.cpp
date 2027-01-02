@@ -68,9 +68,9 @@ namespace Tide
 		{
 			const Point P = Mid(I);
 			const float In = Inland(Map,P);
-			if (In < -160) { High[size_t(I)] = -4; continue; }
 			float Close = 1.e6f, Near = 1.e9f; bool bOver = false;
 			for (const Trail& R : S.Roads) Close = std::min(Close,R.From(P));
+			if (In < -160 && Close > 90) { High[size_t(I)] = -4; continue; }
 			if (Close < 90) for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Climb[R].size(); ++K) if (const float F = Distance(S.Roads[R].At(float(K)/M),P); F < Near) { Near = F; bOver = S.Bridge[R][K] != 0; }
 			const float D = Close*M, Pond = ToPool(Map,P);
 			float Z = S.Land(P)*Clip(-4.2f,-.4f,In*M);
@@ -78,7 +78,7 @@ namespace Tide
 			if (D < 9.3f && (!bOver || D < 4.5f)) Z = S.Way(P)*(1-Clip(5.5f,9.3f,D)) + Z*Clip(5.5f,9.3f,D);
 			High[size_t(I)] = Z;
 			bool bDry = In >= 14 && Pond > 2;
-			if (Close <= 26 && In >= -60) bDry = true; // over bridges
+			if (Close <= 26 && (In >= -60 || bOver)) bDry = true; // over bridges
 			for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+20) bDry = false;
 			if (Distance(P,Tank) < 112) bDry = false;
 			Open[size_t(I)] = bDry; Road[size_t(I)] = Close < 32;
@@ -228,24 +228,25 @@ namespace Tide
 			for (int I = 0; I < int(Islands[Map].Roads.size()); ++I) { Roads.emplace_back(); Roads.back().Layout(Map,I); }
 			const Point Tank = Roads.front().Nodes.back();
 			std::vector<Stop> Stops;
-			const auto Fits = [&](Point P, float H)
+			const auto Fits = [&](Point P, float H, bool bWet = false)
 			{
 				// Flat enough from post to post, with room before and behind it.
 				Gate G; G.At = P; G.Heading = H;
 				if (Distance(P,Tank) < 190 || !T.Open[size_t(Terrain::Of(P))]) return false;
-				if (Inland(Map,G.Post(0)) < 6 || Inland(Map,G.Post(1)) < 6) return false;
-				for (const Point& Q : { G.Post(0),G.Post(1) }) { if (std::abs(T.At(Q)-T.At(P)) > 1.6f) return false; for (const Pool& X : Islands[Map].Pools) if (Distance(Q,X.At) < X.Radius+6) return false; for (const Pool& X : Islands[Map].Stands) if (Distance(Q,X.At) < X.Radius+12) return false; }
+				if (!bWet) if (Inland(Map,G.Post(0)) < 6 || Inland(Map,G.Post(1)) < 6) return false;
+				for (const Point& Q : { G.Post(0),G.Post(1) }) { if (!bWet && std::abs(T.At(Q)-T.At(P)) > 1.6f) return false; if (!bWet) for (const Pool& X : Islands[Map].Pools) if (Distance(Q,X.At) < X.Radius+6) return false; for (const Pool& X : Islands[Map].Stands) if (Distance(Q,X.At) < X.Radius+12) return false; }
 				for (const float S : { -46.f,46.f }) { const Point Q = P+G.Ahead()*S; if (!T.Open[size_t(Terrain::Of(Q))] || std::abs(T.At(Q)-T.At(P)) > 2.4f) return false; }
 				for (const Stop& S : Stops) if (Distance(S.G.At,P) < 90) return false;
 				return true;
 			};
-			for (int R = 0; R < int(Roads.size()); ++R) for (float A = 150; A < Roads[size_t(R)].Length-170; A += 20)
+			// On an island of rocks and bridges the posts have to stand in the water.
+			for (int Wet = 0; Wet < 2 && Stops.size() < 7; ++Wet) for (int R = 0; R < int(Roads.size()); ++R) for (float A = 150; A < Roads[size_t(R)].Length-170; A += 20)
 			{
 				const Point P = Roads[size_t(R)].At(A), Side = Roads[size_t(R)].Side(A);
 				const float H = std::atan2(-Side.X,Side.Y);
 				// Not in the middle of a bend, and where roads cross only if nobody has to guess which one is meant.
 				const Point Q = Roads[size_t(R)].Side(A-50), S = Roads[size_t(R)].Side(A+50);
-				if (Q.X*S.X+Q.Y*S.Y < .5f || !Fits(P,H)) continue;
+				if (Q.X*S.X+Q.Y*S.Y < .5f || !Fits(P,H,Wet != 0)) continue;
 				Gate G; G.At = P; G.Heading = H; G.Way = R; G.Along = A;
 				Stops.push_back({ G,true });
 			}

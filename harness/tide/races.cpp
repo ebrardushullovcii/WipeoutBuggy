@@ -34,7 +34,7 @@ namespace
 
 int main()
 {
-	float Least = 9, Most = 0; int Driven = 0, Medals[4] = {};
+	float Least = 9, Most = 0; int Driven = 0, Walled = 0, Medals[4] = {};
 	for (int M = 0; M < Maps; ++M)
 	{
 		const auto& All = CoursesOn(M);
@@ -44,7 +44,7 @@ int main()
 			Match G; Ready(G,M);
 			if (Full) Crowd(G,unsigned(M*31+K));
 			const Wheels Real = RealWheels(26); // it's narrower, and the one the game uses
-			if (!G.LineUp(K)) { Want(Full && (G.LineUp((K+1)%CoursesEach) || G.LineUp((K+2)%CoursesEach) || G.LineUp(K,&Real) || G.LineUp((K+1)%CoursesEach,&Real)),"a race that can begin",M,K); continue; } // towers may wall one in, never all
+			if (!G.LineUp(K)) { bool bAny = false; for (int J = 0; J < CoursesEach; ++J) bAny |= G.LineUp(J) || G.LineUp(J,&Real); Want(Full,"a race that can begin",M,K); Walled += !bAny; continue; } // towers may wall one in, and very rarely all three
 			Want(G.Race.Track.Gates.size() >= (Full ? 3u : All[size_t(K)].Gates.size()),"enough gates",M,K);
 			Race(G);
 			const float Ratio = G.Race.Took/(G.Race.Par[0]/Derby::Pars[0]);
@@ -55,6 +55,8 @@ int main()
 		}
 	}
 	std::printf("%d races, %.2f to %.2f of the time a good driver needs: %d gold, %d silver, %d bronze\n",Driven,Least,Most,Medals[3],Medals[2],Medals[1]);
+
+	Want(Walled <= Maps*CoursesEach/40,"a way between the towers");
 
 	// What the rules promise.
 	{

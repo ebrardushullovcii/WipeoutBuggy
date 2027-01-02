@@ -172,6 +172,7 @@ void FTideBoard::KeepMore()
 	if (Event.On()) Also(TEXT("show"),KeepShow());
 	if (bPlayful) Also(TEXT("free"),TEXT("1"));
 	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
+	if (Game.Odd.Angle > 0 || Game.Odd.Owes > 0 || Game.Odd.Tidy || Game.Odd.Broken) Also(TEXT("odd"),FString::Printf(TEXT("%.4f,%.4f,%u,%d"),Game.Odd.Angle,Game.Odd.Owes,Game.Odd.Tidy,Game.Odd.Broken));
 }
 
 void FTideBoard::ResumeMore()
@@ -194,6 +195,10 @@ void FTideBoard::ResumeMore()
 	TArray<FString> Sand;
 	Also(TEXT("bag")).ParseIntoArray(Sand,TEXT(","));
 	if (Sand.Num() == 2) { Game.Helped = FMath::Clamp(FCString::Atoi(*Sand[0]),0,Tide::MostHelp); Game.Bags = FMath::Clamp(FCString::Atoi(*Sand[1]),0,Tide::Sandbags); }
+	TArray<FString> Turn;
+	Also(TEXT("odd")).ParseIntoArray(Turn,TEXT(","));
+	if (Turn.Num() == 4) { Game.Odd.Tidy = unsigned(FCString::Atoi(*Turn[2])) & 255u; Game.Odd.Broken = FMath::Clamp(FCString::Atoi(*Turn[3]),0,8); Game.Odd.Angle = FMath::Clamp(FCString::Atof(*Turn[0]),0.f,7.f); Game.Odd.Owes = FMath::Clamp(FCString::Atof(*Turn[1]),0.f,14.f); }
+	Game.Odd.bTrust = false;
 }
 
 void FTideBoard::Forget()
@@ -229,6 +234,7 @@ bool FTideBoard::Resume()
 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
 	Ticket = TicketOf(Also(TEXT("show")));
 	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
+	Game.Odd.bTrust = true; // whoever stood there may stand there again, until ResumeMore
 	bHelped = bExtra && FCString::Atoi(*Extra[3]) != 0;
 	Game.Spent = bExtra && FCString::Atoi(*Extra[2]) != 0;
 	Game.Taken = bExtra ? unsigned(FCString::Atoi(*Extra[4])) & ((1u << Tide::Prizes)-1) : 0;
@@ -676,7 +682,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	{
 		const Tide::Match Was = Game;
 		const int I = Game.Build(Tool,Cursor);
-		if (I < 0) { Refuse(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : TEXT("Pick open ground beside the road")); return; }
+		if (I < 0) { Refuse(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : Game.Ground(Game.Snap(Cursor)) == Tide::Site::Junk ? TEXT("Junk! Park your driver next to it during a wave") : Game.Ground(Game.Snap(Cursor)) == Tide::Site::Loose ? TEXT("No cable gets there. Build near a socket or another tower") : TEXT("Pick open ground beside the road")); return; }
 		Remember(Was);
 		FTideSound::Built(M,Tool); Tool = -1; Keep();
 	}

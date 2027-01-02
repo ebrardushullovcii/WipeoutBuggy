@@ -1,5 +1,6 @@
 // Each island's own event: when it comes, whom it hits, what it changes.
 #include "TideDefense.h"
+#include "TideFarIslands.h"
 #include "TideMoreIslands.h"
 #include "TideShape.h"
 #include <algorithm>
@@ -30,6 +31,7 @@ namespace Tide
 		{ Happens::Shortcut, "The short cut", "Word gets around: you can jump right over the big hole!", "They all land at the same place.", 2, 3, 6, 16 },
 		{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "Surfers into the wind crawl, so that road can wait.", 2, 1, 0, 1.e6f },
 		ExtraEvent(0),
+		FAR_ISLANDS(FarEvent)
 		{ Happens::Encore, "Encore", "The king wants an encore. Everybody sings along!", "They walk in time with the music: fast, then not at all.", 4, 4, 10, 20,
 			{}, 0, 0, 0, false, 0, 0, 0 },
 		{} // the island a player draws
@@ -117,7 +119,7 @@ namespace Tide
 			}
 			Act.Leaps.erase(std::remove_if(Act.Leaps.begin(), Act.Leaps.end(), [](const Happening::Leap& L) { return L.Share >= 1; }), Act.Leaps.end());
 		}
-		if (HandleExtraEvent(*this, E, Dt, Start)) return;
+		if (HandleExtraEvent(*this, E, Dt, Start) || OddEvent(E)) return;
 		if (E.Fast <= 0 || (E.Harm <= 0 && E.Back <= 0)) return;
 		// Something comes along.
 		Act.Gone = Act.Age * E.Fast;

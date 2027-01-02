@@ -61,6 +61,8 @@ namespace Tide
 		inline Point RouteMid(int I) { return Point{ (I % RouteW + .5f) * RouteCell, (I / RouteW + .5f) * RouteCell }; }
 		inline float PtDistSq(Point A, Point B) { const float X = A.X - B.X, Y = A.Y - B.Y; return X * X + Y * Y; }
 
+		/** How far from the middle of a road over water the car still drives. Between a bridge and a rock close to it, it makes the jump. */
+		inline float Edge(int Map, float In, float Usual) { return In > -22 && CustomOf(Map).What == Quirk::Rocks ? 50 : Usual; }
 		inline bool RouteDry(const Match& M, Point P)
 		{
 			if (PtDistSq(P, M.Road.Nodes.back()) < 104.f * 104.f) return false;
@@ -77,7 +79,7 @@ namespace Tide
 				const float R = X.Radius + 18.f;
 				if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) return false;
 			}
-			return !bWet || (In >= -110 && M.From(P) <= 24); // over the bridges and out on the piers is fine
+			return !bWet || (In >= -110 && M.From(P) <= Edge(M.Map,In,24)); // over the bridges and out on the piers is fine
 		}
 
 		bool SameRoads(const Match& M, int& KnownMap, std::vector<float>& Known)
@@ -418,7 +420,7 @@ namespace Tide
 					const float R = X.Radius + 4.f;
 					if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) return false;
 				}
-				return !bWet || (In >= -120 && this->From(P) <= 30);
+				return !bWet || (In >= -120 && this->From(P) <= Edge(Map,In,30));
 			};
 			float AltLeft = 1e9f;
 			std::vector<Point> Alt = Search(FineCell, true, CachedOpen10(*this), CanSqueeze, AltLeft);
@@ -429,7 +431,7 @@ namespace Tide
 	bool Match::Go(Point P)
 	{
 		const int I = Hired();
-		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return false;
+		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || (Inland(Map,P) < 20 && !(CustomOf(Map).What == Quirk::Rocks && From(P) < 30))) return false; // between rocks the bridges are all there is
 		Structure& T = Towers[size_t(I)];
 		T.Turns = Route(T.Pos,P);
 		if (T.Turns.empty()) return false;
@@ -464,7 +466,7 @@ namespace Tide
 			const float R = W.Radius + 8.f;
 			if (PtDistSq(P, W.At) <= R * R + 1e-2f && Distance(P, W.At) < R) return false;
 		}
-		if (bWet && (In < -120 || this->From(P) > 30)) return false; // the bridges and piers can be driven on
+		if (bWet && (In < -120 || this->From(P) > Edge(Map,In,30))) return false; // the bridges and piers can be driven on
 		constexpr float CarR = DriveWide + 2.f, CarSq = CarR * CarR;
 		for (const auto& F : Towers) if (F.Star < 0 && PtDistSq(P, F.Pos) < CarSq) return false;
 		return true;
@@ -521,7 +523,7 @@ namespace Tide
 		for (int I = 0; I < 60; ++I)
 		{
 			const Point P{ 110 + Lucky()*1260, 190 + Lucky()*710 };
-			if (Inland(Map,P) < 40 || !Rolls(P) || Distance(P,From) < 330) continue;
+			if ((Inland(Map,P) < 40 && !(CustomOf(Map).What == Quirk::Rocks && this->From(P) < 22)) || !Rolls(P) || Distance(P,From) < 330) continue;
 			if (!Reaches(P)) continue;
 			const float L = Lucky();
 			const Treat What = L < (Pay() > 0 ? .5f : 0.f) ? Treat::Coins : L < .78f ? Treat::Hurry : Treat::Sea;
