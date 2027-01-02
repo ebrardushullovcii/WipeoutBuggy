@@ -24,10 +24,10 @@ namespace Tide
 			{ {1235,120}, {1160,290}, {1090,430}, {1030,570}, {1000,700}, {985,840}, {975,1000} }, 190, 78, 320, false, .4f, 240, 5 },
 		{ Happens::Castle, "The castle contest", "Today is the castle contest. Everybody will stop and look!", "They crowd around it. Cover that place.", 3, 4, 4, 40,
 			{}, 0, 75, 0, false, 0, 0, 0 },
-		{ Happens::DamOpens, "The dam opens", "They are letting water out of the dam. Keep clear of the middle!", "It washes everybody it meets far back. Keep them in the middle.", 3, 4, 18, 10,
+		{ Happens::DamOpens, "The dam opens", "They are letting water out of the dam. The middle floods!", "It washes everybody it meets far back. Keep them in the middle.", 3, 4, 18, 10,
 			{ {700,90}, {700,200}, {690,300}, {640,420}, {560,560}, {520,700}, {540,855}, {560,1000} }, 330, 62, 900, false, .25f, 420, 0 },
 		{ Happens::Shortcut, "The short cut", "Word gets around: you can jump right over the big hole!", "They all land at the same place.", 2, 3, 6, 16 },
-		{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "The road in the lee can wait.", 2, 1, 0, 1.e6f },
+		{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "Surfers into the wind crawl, so that road can wait.", 2, 1, 0, 1.e6f },
 		{ Happens::Encore, "Encore", "The king wants an encore. Everybody sings along!", "They walk in time with the music: fast, then not at all.", 4, 4, 10, 20,
 			{}, 0, 0, 0, false, 0, 0, 0 }
 	};
