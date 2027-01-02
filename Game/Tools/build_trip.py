@@ -22,7 +22,9 @@ def trip_ground():
                   Noise=g.node('TextureObjectParameter', parameter_name='Noise', texture=EAL.load_asset(MATS + '/T_Noise'), sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR))
     n = code(g, ('trip_ground.hlsl',), inputs, 3, (('Normal', 3), ('Rough', 1), ('Glint', 3)))
     n.set_editor_property('code', text)
-    g.out((n, 'return'), 'BASE_COLOR'); g.out((n, 'Normal'), 'NORMAL'); g.out((n, 'Rough'), 'ROUGHNESS'); g.out((n, 'Glint'), 'EMISSIVE_COLOR'); g.out(g.num(.3), 'SPECULAR')
+    g.out((n, 'return'), 'BASE_COLOR'); g.out((n, 'Normal'), 'NORMAL'); g.out((n, 'Rough'), 'ROUGHNESS'); g.out((n, 'Glint'), 'EMISSIVE_COLOR')
+    # Only wet ground shines. On dry ground the sky's light lay like a pale veil over every colour, most of all far away.
+    g.out(g.op('Saturate', g.op('Subtract', g.num(.33), g.mul((n, 'Rough'), g.num(.5)))), 'SPECULAR')
     MEL.recompile_material(m)
     EAL.save_loaded_asset(m)
 

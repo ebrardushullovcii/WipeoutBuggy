@@ -5,6 +5,7 @@
 #include "MapTables.h"
 #include "TripGround.h"
 #include "ModeMusic.h"
+#include "TripDrive.h"
 #include "TripSettings.h"
 
 void ARoadTrip::Visit(int32 Zone)
@@ -144,6 +145,7 @@ void ARoadTrip::ChangeLand(float Dt)
 		// In the air the deck's lean pulls, but not all through a long flight. On the ground the car slides down a little.
 		Forces.Pull.Y = -981.f * FMath::Sin(FMath::DegreesToRadians(Tilt)) * LeanPulls / 100.f * FMath::Clamp(3.f - State.AirTime, 0.f, 1.f);
 		Forces.Carry = FVector(Belt.X, Belt.Y - Tilt / 6.f * LeanSlides * 100.f, 0.);
+		TripDrive::Add(*Land, XY, Mix, Pool, *Buggy, Dt, Forces);
 		// A runway is for taking off.
 		if (State.GroundedWheels) Buggy->AddBoost(Dt * .3f * Land->Runway(XY, Mix));
 		if (Zone.Pattern == ELandPattern::Fields && State.GroundedWheels && Land->InField(XY)) Through = .86f;

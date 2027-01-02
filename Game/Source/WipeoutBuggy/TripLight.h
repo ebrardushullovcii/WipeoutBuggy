@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EndlessLand.h"
+#include "TripHorizon.h"
 
 class AActor;
 class UStaticMeshComponent;
@@ -25,7 +25,7 @@ public:
 	FTripLight(AActor& InOwner, TSharedPtr<const FEndlessLand> InLand);
 	void Follow(const FVector& Car, float Dt);
 	/** Another land from one picture to the next, sky and clouds and all. */
-	void Change(TSharedPtr<const FEndlessLand> To) { Land = To; Was = FVector2D(1e12, 1e12); Seen = FLinearColor(-1.f, -1.f, -1.f); Rest = Full = 0.f; bFresh = true; }
+	void Change(TSharedPtr<const FEndlessLand> To) { Land = To; Horizon.Change(To); Was = FVector2D(1e12, 1e12); Seen = FLinearColor(-1.f, -1.f, -1.f); Rest = Full = 0.f; bFresh = true; }
 	/** Which way the sunlight goes, and its colour, for the sparkle on the water. */
 	const FVector& SunDir() const { return Shown.Dir; }
 	const FLinearColor& SunColor() const { return Shown.SunColor; }
@@ -37,6 +37,7 @@ private:
 
 	AActor& Owner;
 	TSharedPtr<const FEndlessLand> Land;
+	FTripHorizon Horizon;
 	TArray<FTripSky> Skies;
 	FTripSky Shown;
 	TWeakObjectPtr<AActor> Dome, SunLight, SkyLight, Fog, Volume;
