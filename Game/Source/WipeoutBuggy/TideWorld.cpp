@@ -392,6 +392,14 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 			const double Full = FMath::Max((Max.X - Min.X) / (High.X - Low.X), (Max.Y - Min.Y) / (High.Y - Low.Y));
 			At += Ahead * Deep * (1 - Full / Near) * .8;
 		}
+		// The tank is what everybody looks at, so it never stands behind the buttons at the bottom right.
+		if (const FTideBoard* Its = FTideBoard::Live; Its && !bPicking)
+		{
+			const Tide::Point End = Its->Game.Road.Nodes.back();
+			const FVector D = Tide::Place(End, Height(End)) - At;
+			const double Far = D | Ahead, PixelX = ((D | Right) / Far / H + 1) * .5 * Wide, PixelY = (1 - (D | Up) / Far / V) * .5 * Tall;
+			if (PixelY > 700) At += Right * FMath::Clamp(PixelX + 130 - (X1 - 310), 0., 220.) / Wide * 2 * H * Far;
+		}
 		Stand = At;
 		if (bFirst) Eye->SetActorLocation(Stand);
 		Eye->SetActorRotation(Turn);
