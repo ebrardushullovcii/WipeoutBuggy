@@ -120,13 +120,13 @@ def near_fade(g, start=220, over=330, times=None, shadow=None):
 BIG_PLANTS = {
     'Palm', 'Citrus', 'Saguaro', 'Myrtle', 'Heliconia', 'Agave',
     'Blossom', 'Poplar', 'Azalea',
-    'Apple', 'Oak', 'Corn', 'CornFlat', 'Hedge', 'Sunflower',
+    'Apple', 'Oak', 'Corn', 'Hedge', 'Sunflower',
     'Birch', 'Fir', 'Maple', 'MapleGold', 'MapleRed', 'Bush', 'Reed',
     'Joshua', 'Ocotillo', 'Paddle',
     'Snowfir', 'Youngfir',
 }
 SMALL_PLANTS = {
-    'Poppy', 'Oats', 'Dune', 'Scatter', 'Tulip', 'Meadow', 'Pumpkin',
+    'Poppy', 'Oats', 'Dune', 'Scatter', 'Tulip', 'Meadow', 'Pumpkin', 'CornFlat',
     'Tuft', 'Fern', 'Moss', 'Barrel', 'Tumbleweed', 'Marigold', 'Goldgrass',
 }
 

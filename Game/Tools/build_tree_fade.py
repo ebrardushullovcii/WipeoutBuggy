@@ -30,6 +30,13 @@ PROP_FADE_RE = re.compile(r'(flag|pennant|parasol|umbrella|windsock|sail|blown_p
 PROP_SKIP_RE = re.compile(r'(sign|ramp|kicker|gate|arch|tower|ground|road|bridge|solid$|_paint$)', re.I)
 
 
+def save_strict(asset, label=''):
+    """Save an asset and raise immediately if Windows/Unreal cannot write the .uasset."""
+    if not EAL.save_loaded_asset(asset, only_if_is_dirty=False):
+        name = label or asset.get_path_name()
+        raise RuntimeError(f'Failed to save asset (file locked?): {name}')
+
+
 def rebuild_nanite_tree():
     """Keep /Game/Art/One/Plants/M_Plant_Tree in sync when Nanite OnePaint plants are present."""
     one_tree = '/Game/Art/One/Plants/M_Plant_Tree'
@@ -39,13 +46,14 @@ def rebuild_nanite_tree():
     m = EAL.duplicate_asset(f'{MATS}/M_Plant_Tree', one_tree)
     m.set_editor_property('used_with_nanite', True)
     MEL.recompile_material(m)
-    EAL.save_loaded_asset(m)
+    save_strict(m, one_tree)
     say('tree fade', 'rebuilt Nanite', one_tree)
     return m
 
 
 def upgrade_big_plants(tree_mat, one_tree_mat):
     """Assign M_Plant_Tree to all trees and big plants across all 8 maps; keep low ground cover opaque on M_Plant."""
+    plain_mat = EAL.load_asset(f'{MATS}/M_Plant')
     changed = 0
     kept_small = 0
     for map_name in MAPS_ALL:
@@ -65,8 +73,13 @@ def upgrade_big_plants(tree_mat, one_tree_mat):
             tall_cm = float(box.max.z - box.min.z)
             slots = mesh.get_editor_property('static_materials')
             worn = [s.get_editor_property('material_interface').get_name() if s.get_editor_property('material_interface') else '' for s in slots]
-            wants_fade = (prefix in BIG_PLANTS) or ('M_Plant_Tree' in worn) or (prefix not in SMALL_PLANTS and tall_cm >= 95.0)
+            wants_fade = (prefix not in SMALL_PLANTS) and ((prefix in BIG_PLANTS) or ('M_Plant_Tree' in worn) or tall_cm >= 95.0)
             if not wants_fade:
+                # Ensure small ground cover stays on opaque M_Plant if previously tagged.
+                if plain_mat and 'M_Plant_Tree' in worn:
+                    for i, s in enumerate(slots):
+                        mesh.set_material(i, plain_mat)
+                    save_strict(mesh, clean_path)
                 kept_small += 1
                 continue
             dirty = False
@@ -76,7 +89,7 @@ def upgrade_big_plants(tree_mat, one_tree_mat):
                     mesh.set_material(i, tree_mat)
                     dirty = True
             if dirty:
-                EAL.save_loaded_asset(mesh, only_if_is_dirty=False)
+                save_strict(mesh, clean_path)
                 changed += 1
                 say('big plant -> M_Plant_Tree', map_name, mesh_name, f'({tall_cm:.0f} cm)')
             # Keep Nanite OnePaint twin in sync if it exists.
@@ -92,7 +105,7 @@ def upgrade_big_plants(tree_mat, one_tree_mat):
                                 one_mesh.set_material(i, one_tree_mat)
                                 one_dirty = True
                         if one_dirty:
-                            EAL.save_loaded_asset(one_mesh, only_if_is_dirty=False)
+                            save_strict(one_mesh, one_path)
     say('big plants updated:', changed, 'small ground cover kept opaque:', kept_small)
     return changed
 
@@ -145,7 +158,7 @@ def make_cam_fade_mi(orig_mi, prop_fade_mat, cache):
     if phys:
         mi.set_editor_property('phys_material', phys)
     MEL.update_material_instance(mi)
-    EAL.save_loaded_asset(mi, only_if_is_dirty=False)
+    save_strict(mi)
     cache[key] = mi
     return mi
 
@@ -188,7 +201,7 @@ def upgrade_flags_and_props(prop_fade_mat):
                     mesh.set_material(i, prop_fade_mat)
                     dirty = True
             if dirty:
-                EAL.save_loaded_asset(mesh, only_if_is_dirty=False)
+                save_strict(mesh, clean_path)
                 changed_meshes += 1
                 say('flag/prop -> M_Prop_Fade', map_name, mesh_name)
     say('flag/prop meshes updated:', changed_meshes, 'CamFade MIs created:', len(cache))
@@ -197,14 +210,14 @@ def upgrade_flags_and_props(prop_fade_mat):
 
 try:
     mpc = ensure_tree_fade_mpc()
-    EAL.save_loaded_asset(mpc, only_if_is_dirty=False)
+    save_strict(mpc, '/Game/Art/Materials/MPC_TreeFade')
     make_plant_materials()
     make_painted(('M_Leaf', 'M_Prop_Fade'))
     tree_mat = EAL.load_asset(f'{MATS}/M_Plant_Tree')
     leaf_mat = EAL.load_asset(f'{MATS}/M_Leaf')
     prop_fade_mat = EAL.load_asset(f'{MATS}/M_Prop_Fade')
     for mat in (tree_mat, leaf_mat, prop_fade_mat):
-        EAL.save_loaded_asset(mat, only_if_is_dirty=False)
+        save_strict(mat)
     one_tree_mat = rebuild_nanite_tree()
     n_plants = upgrade_big_plants(tree_mat, one_tree_mat)
     n_props = upgrade_flags_and_props(prop_fade_mat)
