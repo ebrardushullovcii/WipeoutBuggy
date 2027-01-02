@@ -47,6 +47,7 @@
 #include "RaceRunUp.h"
 #include "RaceSound.h"
 #include "SafeFile.h"
+#include "Trophies.h"
 #include "ShaderPrep.h"
 #include "TunePanel.h"
 
@@ -857,8 +858,10 @@ void ARaceDirector::EndRace()
 		if (bNewBest) BestTime = Me.Time;
 	}
 	const bool bWon = Place == 1 && !bMissed;
+	if (Mine) FTrophyWatch::RaceEnds(*this, bOtherNumbers);
 	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, bWon, StyleHits,
 		bNewBest ? FRaceFeel::RecordNow(Track->TrackName) : NAME_None, BestTime) : FPay();
+	if (Mine) FTrophyWatch::RaceEnded(Track->TrackName, Me.Car ? Me.Car->Model().Name : NAME_None, bWon, Place == Racers.Num(), StyleHits, Me.Time, bNewBest);
 	if (Paid.bFirstWin) Line(TEXT("First win here"), Pay("RaceFirstWin"));
 	if (bWon) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
 	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);

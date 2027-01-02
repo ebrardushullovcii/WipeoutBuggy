@@ -41,7 +41,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	switch (Page)
 	{
 	case EMenu::Title: PhoneSheet(800, 1300); break;
-	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: PhoneSheet(820, 1500); break;
+	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: case EMenu::Trophies: PhoneSheet(820, 1500); break;
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
 	case EMenu::Settings: PhoneSheet(820, 1400); break;
 	case EMenu::Result: PhoneSheet(800, 1400); break;
@@ -105,7 +105,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	}
 	if (bFingerMoved && !bAsking && ListOf.IsNone())
 	{
-		if (Page == EMenu::Settings || Page == EMenu::Book) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
+		if (Page == EMenu::Settings || Page == EMenu::Book || Page == EMenu::Trophies) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
 	}
 	FingerWas = Pixels;
 	if (Type != ETouchType::Ended) return;
@@ -158,6 +158,7 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	Grid.Reset();
 	DriverBadge(P);
 	Button(P, "F1", EPlate::Teal, { W - 214, H - 250 }, { 200, 84 }, TEXT("F1 menu"), 30, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
+	Button(P, "Trophies", EPlate::Teal, { W - 214, H - 350 }, { 200, 84 }, TEXT("Achievements"), 24, [this] { OpenTrophies(); }, nullptr, true);
 	Button(P, "Credits", EPlate::Navy, { W - 214, H - 150 }, { 200, 84 }, TEXT("Credits"), 28, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 }
 
