@@ -11,13 +11,15 @@ namespace Tide
 		const Rules Settings = Tune;
 		*this = Match();
 		Tune = Settings;
-		Map = std::clamp(Which, 0, Maps-1);
+		Map = std::clamp(Which, 0, Places-1);
 		Level = std::clamp(Difficulty, 0, Levels-1);
 		for (int I = 0; I < int(Islands[Map].Roads.size()); ++I) { Roads.emplace_back(); Roads.back().Layout(Map,I); }
 		Road = Roads.front();
 		Life = Full = Grades[Level].Lives;
 		Coins = Grades[Level].Coins;
-		Play = std::clamp(Extra, 0, Twisted-1);
+		// An island somebody drew always has the rules they gave it.
+		Play = Map == Homemade ? Twisted : std::clamp(Extra, 0, Twisted-1);
+		if (Map == Homemade) Wave = OwnFirst-1;
 		Fortune += Seed*7919u;
 		Bend(Seed);
 		if (Has(Tune.Shop,TankBench,Gain::Lives) && !Rule().Lives) Life = Full += 3;
@@ -134,7 +136,7 @@ namespace Tide
 		if (Finished() || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Cost(Type)) || Ground(P) != Site::Clear) return -1;
 		Coins -= Cost(Type);
 		Structure T;
-		T.Type = Type; T.Pos = P; T.Paid = Cost(Type); T.Prefer = Kits[Type].First; T.Id = ++Ids;
+		T.Type = Type; T.Pos = P; T.Paid = Cost(Type); T.Prefer = Kits[Type].First; T.Id = ++Ids; T.Roof = Rule().Roof;
 		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
 		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;
