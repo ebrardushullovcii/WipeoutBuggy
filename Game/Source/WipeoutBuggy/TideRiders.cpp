@@ -56,7 +56,7 @@ namespace Tide
 		{ "On the hour", "Hit him hard now, and his clock backfires", 3.f, 0 },
 		{ "Midnight", "Hit him hard now, and his clock backfires", 3.f, 210 },
 		{ "Belly flop", "Hit her hard before she jumps", 1.8f, 140 },
-		{ "Big breath", "Hit her hard, or she eats her way to a new ring", 2.8f, 230 },
+		{ "Big breath", "Hit her hard, or she eats her way to a new ring", 2.3f, 230 },
 		{ "Big wave", "Hit him hard while he plunges", 2.4f, 120 }
 	};
 
@@ -479,9 +479,8 @@ namespace Tide
 		case Klaus: U.Trick = 8.5f*Pause; Brace(U,U.Did%3 == 2 ? Midnight : Strike,U.Pos); break;
 		case Gouda:
 			U.Trick = 8.5f*Pause;
-			if (U.Did%2 == 0 && Left > 260) Brace(U,Hop,R.At(Ahead(130)),Ahead(130));
-			else if (U.Ring < 12) Brace(U,Inhale,U.Pos);
-			else ++U.Did;
+			if (U.Did%2 == 1 && U.Ring < 12) Brace(U,Inhale,U.Pos);
+			else if (Left > 260) Brace(U,Hop,R.At(Ahead(130)),Ahead(130));
 			break;
 		case King: U.Trick = (U.Health < U.Max*.34f ? 6.5f : 8.5f)*Pause; if (Left > 220) Brace(U,Plunge,R.At(Ahead(160)),Ahead(160)); break;
 		default: break;
