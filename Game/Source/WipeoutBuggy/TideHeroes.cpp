@@ -85,7 +85,7 @@ namespace Tide
 			for (int I = 0; I < W*H; ++I) Solid[size_t(I)] = Dry(Mid(I));
 			Known = std::move(Here);
 		}
-		const auto Search = [&](int GridCell, auto&& OpenCell, auto&& Passable, float& OutLeft) -> std::vector<Point>
+		const auto Search = [&](int GridCell, bool bDiagMid, auto&& OpenCell, auto&& Passable, float& OutLeft) -> std::vector<Point>
 		{
 			const int GW = 1920 / GridCell, GH = 1080 / GridCell;
 			const auto MidAt = [GridCell, GW](int I) { return Point{ (I%GW+.5f)*float(GridCell), (I/GW+.5f)*float(GridCell) }; };
@@ -110,7 +110,7 @@ namespace Tide
 				{
 					const int A = I%GW+X, B = I/GW+Y, J = B*GW+A;
 					if ((!X && !Y) || A < 0 || B < 0 || A >= GW || B >= GH || !Open[size_t(J)]) continue;
-					if (X && Y && (!Open[size_t(I+X)] || !Open[size_t(I+Y*GW)])) continue;
+					if (X && Y && (!Open[size_t(I+X)] || !Open[size_t(I+Y*GW)]) && (!bDiagMid || !Passable((MidAt(I)+MidAt(J))*.5f))) continue;
 					const float N = C + (X && Y ? 1.4142136f : 1.f);
 					if (N < Cost[size_t(J)]) { Cost[size_t(J)] = N; Back[size_t(J)] = I; Heap.push_back({ N + HEst(MidAt(J)),J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
 				}
@@ -133,7 +133,7 @@ namespace Tide
 			return Way;
 		};
 		float BestLeft = 1e9f;
-		std::vector<Point> Way = Search(Cell, [&](int I, Point M) { return Solid[size_t(I)] && Past(M); }, Free, BestLeft);
+		std::vector<Point> Way = Search(Cell, false, [&](int I, Point M) { return Solid[size_t(I)] && Past(M); }, Free, BestLeft);
 		if (Way.empty() || (Distance(Way.back(), To) > DriveWide + 12.f && (Rolls(To) || Distance(Way.back(), From) < 40.f)))
 		{
 			// Manual Steer() uses Rolls() clearance and continuous steps, which can enter gaps narrower than Cell=20;
@@ -167,7 +167,7 @@ namespace Tide
 				return !bWet || (this->From(P) <= 30 && Inland(Map,P) >= -120);
 			};
 			float AltLeft = 1e9f;
-			std::vector<Point> Alt = Search(Fine, [&](int I, Point M) { return Solid10[size_t(I)] && Clears(M); }, CanSqueeze, AltLeft);
+			std::vector<Point> Alt = Search(Fine, true, [&](int I, Point M) { return Solid10[size_t(I)] && Clears(M); }, CanSqueeze, AltLeft);
 			if (!Alt.empty() && (Way.empty() || Distance(Alt.back(), To) < Distance(Way.back(), To))) return Alt;
 		}
 		return Way;
