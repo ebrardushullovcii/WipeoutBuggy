@@ -1,4 +1,5 @@
 #include "TideWorld.h"
+#include "KeptJson.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -312,17 +313,19 @@ void ATideWorld::Tick(float Dt)
 		TArray<FString> Things;
 		ATideCrew::ArtOf(Things);
 		FRoundArt::Stage(*C->GetRound(), Things);
+		FKeptJson::Ahead({ TEXT("crowd.json"), TEXT("props.json") });
 	}
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
 		if (B->bSetup)
 		{
+			const auto Next = [] { FKeptJson::Ahead({ TEXT("crowd.json"), TEXT("props.json") }); }; // the next match or the next road wants them again
 			// On the workbench somebody walks along the new road, and the tank waits at its end.
 			const Tide::Match* Walk = B->View == FTideBoard::EView::Maker && B->Maker && !bLater ? B->Maker->Walkers() : nullptr;
-			if (!Walk) { if (C->Stage()) C->Clear(); ShownWalk = -1; }
+			if (!Walk) { if (C->Stage()) { C->Clear(); Next(); } ShownWalk = -1; }
 			else
 			{
-				if (ShownWalk != ShownGround || !C->Stage()) { ShownWalk = ShownGround; ShownTime = Walk->Time; C->Clear(); C->Setup(Walk, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+				if (ShownWalk != ShownGround || !C->Stage()) { ShownWalk = ShownGround; ShownTime = Walk->Time; C->Clear(); C->Setup(Walk, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); Next(); }
 				C->Show(Walk->Time - ShownTime);
 				ShownTime = Walk->Time;
 				C->Ghost(-1, {}, false);
