@@ -174,7 +174,7 @@ namespace Tide
 		const float V = float(Of[Side][W.Top()][What] + std::max(0, Of[1-Side][Low][What] - Of[0][0][What]));
 		return V < 11 ? 0.f : std::min(10.f, 1.15f*std::log2(V/7));
 	}
-	float Structure::Reach(const Arm& W) const { return Star >= 0 ? (Cast[Star].Reach + float(Level)*5) * Far : (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f) * Far; }
+	float Structure::Reach(const Arm& W) const { return Star >= 0 ? (Cast[Role >= 0 ? Role : Star].Reach + float(Level)*5) * Far : (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f) * Far; }
 	float Structure::Reach() const { return Merge < 0 ? Reach(*this) : std::max(Reach(*this), Reach(Mate)); }
 
 	Offer Structure::Next(int Path) const
