@@ -110,6 +110,8 @@ public:
 	/** The twin who walks, and how much of the time is left until he has woken the other one, from 1 to 0. Less than 0 while both are up. */
 	bool Leads(const FSurfer& S) const { const FJob* J = Find(S); return !J || J->bLeads; }
 	float TwinWakes(const FSurfer& S) const;
+	/** For a trip, which moves everybody itself: twins get their other half, and the two stay together. */
+	void TwinsOnTrip();
 	TArray<FFarNews> FarAway() const;
 	/** For whoever wants to build a tower there. */
 	bool IsCastle(const FVector2f& At, float Within) const;

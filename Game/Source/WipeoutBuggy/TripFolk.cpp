@@ -1,5 +1,6 @@
 // The sandcastle builder, the balloon seller, the lullaby singer and the get-along twins on a trip. On the maps they are trouble for towers. Here each of them asks the driver for something.
 #include "TripFolk.h"
+#include "TripBook.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "RoadTrip.h"
@@ -14,6 +15,7 @@ namespace
 	constexpr float Digs = 2.4f, FliesFor = 2.3f, Shelter = 1250.f, CastleWide = 330.f;
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
 	bool IsDown(const ABuggyPawn& Car) { return Car.GetState().GroundedWheels > 0 || Car.GetState().AirTime < .15f; }
+	bool Has(const TCHAR* Feature) { return TripSettings::bChallenges && FTripBook::Get().IsOpen("Feature", Feature); }
 	void Face(FSurfer& S, const FVector2f& To) { if (!To.IsNearlyZero()) S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)); }
 }
 
@@ -40,7 +42,7 @@ void FTripFolk::Step(ARoadTrip& Trip, FTripFoes& Foes, float Dt)
 	// One song or three, the car only gets so tired.
 	Lull = FMath::FInterpConstantTo(Lull, bSung ? 1.f : 0.f, Dt, bSung ? .8f : 1.6f);
 	bSung = false;
-	if (Lull > .05f && Song > 0.f) Car.Bump(FMath::Pow(1.f - FMath::Min(Song * Lull, .9f), Dt), 10.f);
+	if (Lull > .05f && Song > 0.f) Car.Bump(FMath::Pow(1.f - FMath::Min(Song * Lull * (Has(TEXT("EarPlugs")) ? .5f : 1.f), .9f), Dt), 10.f);
 
 	C.Special.TripCastles.Reset();
 	for (int32 i = Castles.Num() - 1; i >= 0; --i)
@@ -71,6 +73,7 @@ void FTripFolk::Step(ARoadTrip& Trip, FTripFoes& Foes, float Dt)
 		else if (K.Built > 0.f && Trip.GapToCar(G) < CastleWide * .7f) { C.Special.BreakCastle(G, K.Yaw, K.Yaw, true); Castles.RemoveAt(i); ++Did.FindOrAdd("HeapRun"); continue; }
 		C.Special.TripCastles.Add({ G, K.Yaw, K.Built, K.Opened });
 	}
+	C.Special.TwinsOnTrip();
 	// The second twin comes out of nowhere, so nobody has told him what to do.
 	if (Foes.Working.FindRef("Twins")) for (const FSurfer& S : C.Surfers) if (!S.bDead && S.Info->Name == "Twins" && !Foes.Minds.Contains(S.Id)) Foes.Give(S, ETripJob::Pair).Next = 2.f;
 }
@@ -135,7 +138,8 @@ void FTripFolk::Break(ARoadTrip& Trip, FTripFoes& Foes, int32 Index, bool bBoost
 		return;
 	}
 	// The whole hotel goes flying, with everybody who hid behind it.
-	++Did.FindOrAdd("CastleBoost");
+	++Did.FindOrAdd("CastleBoost"); Trip.Meta.Count("CastlesKnocked", 1.f);
+	if (Has(TEXT("RoomService"))) Trip.HealCar(Trip.CarMax() * .1f);
 	for (FSurfer* O : C.Gather(K.At, Shelter)) if (!O->Info->bBoss)
 	{
 		const FVector2f Out = (O->Flat() - K.At).GetSafeNormal() * 500.f + Way * 900.f;
@@ -236,7 +240,7 @@ void FTripFolk::Sing(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripMind& M,
 	{
 		// Nothing wakes a car like a bump.
 		++Did.FindOrAdd("SingerRammed");
-		if (M.State == 1) { Trip.Say(TEXT("Wide awake!   /   +6 XP and some boost")); Trip.TakeStars(6, 0); Car.AddBoost(.4f); Lull = 0.f; Trip.Noise("LullabyBroken", S.Pos); }
+		if (M.State == 1) { Trip.Meta.Count("SongsStopped", 1.f); Trip.Say(TEXT("Wide awake!   /   +6 XP and some boost")); Trip.TakeStars(6, 0); Car.AddBoost(.4f); Lull = 0.f; Trip.Noise("LullabyBroken", S.Pos); }
 		S.Worn = 1.f; S.WornUntil = 0.;
 		S.Kick = FVector(Motion.X * .8, Motion.Y * .8, 750.);
 		C.Hurt(S, S.MaxHealth * 4.f, { INDEX_NONE, "Ram" });
@@ -329,11 +333,12 @@ void FTripFolk::Gone(ARoadTrip& Trip, FTripFoes& Foes, const FTripMind& M, const
 	if (M.Job == ETripJob::Pair && Clock > TwinsPaid + .6)
 	{
 		TwinsPaid = Clock; ++Did.FindOrAdd("TwinsDown");
-		Trip.TakeStars(6, 0);
-		if (!Foes.Told.Contains("TwinsPaid")) Foes.Tell(Trip, "TwinsPaid", TEXT("Both twins down   /   +6 XP"));
+		const int32 Pays = Has(TEXT("FamilyDiscount")) ? 20 : 6;
+		Trip.Meta.Count("TwinPairs", 1.f); Trip.TakeStars(Pays, 0);
+		if (!Foes.Told.Contains("TwinsPaid")) Foes.Tell(Trip, "TwinsPaid", *FString::Printf(TEXT("Both twins down   /   +%d XP"), Pays));
 	}
 	else if (M.Job == ETripJob::Build) ++Did.FindOrAdd("BuilderDown");
-	else if (M.Job == ETripJob::Float) { ++Did.FindOrAdd("SellerDown"); Trip.TakeStars(4, 0); }
+	else if (M.Job == ETripJob::Float) { ++Did.FindOrAdd("SellerDown"); Trip.Meta.Count("SellersDown", 1.f); Trip.TakeStars(4, 0); if (Has(TEXT("HotAir"))) Trip.Car()->AddBoost(.35f); }
 }
 
 namespace

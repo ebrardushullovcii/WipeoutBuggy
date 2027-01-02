@@ -7,6 +7,7 @@
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "FxField.h"
+#include "TripBook.h"
 #include "RoadTrip.h"
 #include "TripFoes.h"
 #include "TripSettings.h"
@@ -55,7 +56,7 @@ void FTripSecondHalf::PlaceToyCircle(ARoadTrip& Trip, FTripFoes& Foes, const FVe
 
 void FTripSecondHalf::RewardAnswer(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss& B, const FTripSecondHalfInfo& Row, int32 Stars, float Boost, bool bOpenBoss, const TCHAR* Callout)
 {
-	++B.SecondHalf.Answered;
+	++B.SecondHalf.Answered; Trip.Meta.Count("BossTricks", 1.f);
 	if (Stars > 0) Trip.TakeStars(Stars, 0);
 	if (Boost > 0.f) Trip.Car()->AddBoost(Boost);
 	if (!Row.EffectSound.IsNone() && Row.EffectSound != "None") Trip.Noise(Row.EffectSound, S.Pos);
@@ -63,6 +64,7 @@ void FTripSecondHalf::RewardAnswer(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S,
 	if (bOpenBoss && B.Open <= .2f && !B.bKneels)
 	{
 		Foes.Opens(Trip, S, B);
+		if (B.Open > 0.f && TripSettings::bChallenges && FTripBook::Get().IsOpen("Feature", "SlowClap")) { B.Open += 1.5f; S.StopUntil += 1.5; }
 	}
 }
 

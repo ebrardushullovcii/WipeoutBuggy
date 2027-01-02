@@ -1,6 +1,6 @@
 // Tests and before/after measurements for Road Trip bosses' second halves.
 //   play tripmore <repo> secondhalf          runs all functional, escape-room, damage-cap and TripSave tests
-//   play tripmore <repo> secondhalf_measure  measures length, hits and dodgeable share per boss and level before vs after
+//   TRIP_MEASURE_SEEDS=1 play tripmore <repo> secondhalf_measure  measures length, hits and dodgeable share per boss and level before vs after
 #include "TripMore.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -215,10 +215,12 @@ static FTripMore SecondHalfSuite("secondhalf", [](FTripCheck& Say)
 });
 
 // Before/after measurement per boss and per level:
-//   play tripmore <repo> secondhalf_measure
+//   TRIP_MEASURE_SEEDS=4 play tripmore <repo> secondhalf_measure
 //   TRIP_MEASURE_LEVEL=Medium play tripmore <repo> secondhalf_measure
 static FTripMore SecondHalfMeasure("secondhalf_measure", [](FTripCheck& Say)
 {
+	// Takes minutes, so it only runs when somebody says how much of it.
+	if (!std::getenv("TRIP_MEASURE_LEVEL") && !std::getenv("TRIP_MEASURE_SEEDS")) { std::puts("      set TRIP_MEASURE_LEVEL or TRIP_MEASURE_SEEDS to measure"); return; }
 	const char* Levels[] = { "Easy", "Medium", "Hard", "Wipeout" };
 	const char* BossNames[] = { "SurfVan", "SharkRider", "BoardGiant", "KiteCaptain", "LordThermidor", "BigBrenda", "ExcessBaggage", "CuckooKlaus", "PlanetGouda", "SurferKing" };
 	const int32 Ranks[] = { 13, 22, 28, 32, 36, 40 };

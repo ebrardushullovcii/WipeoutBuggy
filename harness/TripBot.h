@@ -46,13 +46,22 @@ inline bool BossAnswer(ARoadTrip& Trip, FVector2f& To)
 	return false;
 }
 
+/** The same for a castle in the way, which wants a boost, and for somebody who sings the car to sleep. */
+inline bool FolkAnswer(ARoadTrip& Trip, FVector2f& To, bool& bBoost)
+{
+	const FVector L = Trip.Car()->GetActorLocation(); const FVector2f Car(L.X, L.Y); float Best = 5000.f;
+	if (Trip.Enemies().Folk.Sleepy() > .2f) for (const FSurfer& S : Trip.Crowd()->Surfers) if (!S.bDead && S.Info->Name == "Lullaby") if (const float D = FVector2f::Distance(Car, S.Flat()); D < Best) { Best = D; To = S.Flat(); bBoost = false; }
+	if (Trip.Car()->GetState().Boost > .35f || Trip.Car()->GetState().bBoosting) for (const auto& K : Trip.Enemies().Folk.Castles) if (K.Built >= 1.f) if (const float D = FVector2f::Distance(Car, K.At); D < Best) { Best = D; To = K.At; bBoost = D < 2500.f; }
+	return Best < 5000.f;
+}
+
 struct FTripBot
 {
 	/** How much he wants to do what a boss's second half asks for. Somebody good always gets it, a player every other time. */
 	float Answers = 24.f;
 	/** still: hands off. straight: full gas and nothing else. shy: keeps away from everybody. ram: only crowds count. player: stars, chests and crowds, and away from what's big. He sees half of what's marked on the ground. good: the same, but sees all of it, boosts through what boosting breaks, and picks upgrades that go together. new: a first evening, sees nothing coming. */
 	FName Who = "player";
-	bool bAnswer = false;
+	bool bAnswer = false, bRush = false;
 	/** Roadside deal policy: None (default player), always, never, clever. */
 	FName DealPlan;
 	float Steer = 0.f, Think = 0.f, Hold = 0.f, Wait = 0.f, Back = 0.f, Slow = 0.f;
@@ -91,7 +100,8 @@ struct FTripBot
 		{
 			FVector2f Answer; bool bGets = Who == "good";
 			if (Who == "player" || Who == "worker") for (const FTripBoss& B : Trip.Enemies().BossesHere()) bGets |= (B.Id + int32(B.SecondHalf.Since / 12.f)) % 2 == 0;
-			bAnswer = bGets && BossAnswer(Trip, Answer);
+			bAnswer = bGets && BossAnswer(Trip, Answer); bRush = false;
+			if (!bAnswer && (Who == "good" || (Who == "player" && int32(Trip.News.RoundSeconds / 15.f) % 2))) bAnswer = FolkAnswer(Trip, Answer, bRush);
 			Think = .15f; const FVector At = Car.GetActorLocation(); const double Yaw = FMath::DegreesToRadians(Car.GetActorRotation().Yaw); float Best = -1e9f;
 			for (int32 k = -4; k <= 4; ++k)
 			{
@@ -143,6 +153,7 @@ struct FTripBot
 		In.Steer = FMath::Clamp(Steer, -1.f, 1.f);
 		// Going somewhere exact takes a tighter turn.
 		if (bAnswer && FMath::Abs(Steer) > .6f && Pace > 9.f) { In.Throttle = 0.f; return; }
+		if (bRush) { In.bBoost = true; return; }
 		if (bWantDeal && FVector::Dist2D(Car.GetActorLocation(), DealNow.Spot) < 4200.f && FMath::Abs(Steer) > .55f && Pace > 9.f) { In.Throttle = .25f; return; }
 		// One who wants every job: lifts off when the marker is at the side, and drifts when that's the job.
 		if (const FTripJobInfo* J = BaseWho == "worker" && Trip.Jobs.IsRunning() ? Trip.Jobs.Info() : nullptr)

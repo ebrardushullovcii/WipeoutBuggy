@@ -292,6 +292,8 @@ private:
 	static bool Stands(FName Act);
 	void Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i);
 	bool Pattern(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, float Dt);
+	void Blow(ARoadTrip& Trip, const FTripBoss& B, float Time, float Dt);
+	void Reel(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, float Time, float Dt);
 	void Opens(ARoadTrip& Trip, FSurfer& S, FTripBoss& B);
 	void Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B);
 	void Fight(ARoadTrip& Trip, FTripBoss& B, float Dt);

@@ -545,6 +545,15 @@ float FSpecialEnemies::TwinWakes(const FSurfer& S) const
 	return O && O->bHangs ? FMath::Clamp(float(1. - (Crowd->Clock() - O->Since) / FMath::Max(Num("WakeSeconds"), .1f)), 0.f, 1.f) : -1.f;
 }
 
+void FSpecialEnemies::TwinsOnTrip()
+{
+	PairUp();
+	RunTwins();
+	if (Crowd->Clock() < NextSweep) return;
+	NextSweep = Crowd->Clock() + .25;
+	for (auto It = Jobs.CreateIterator(); It; ++It) if (!Crowd->Find(It->Key, true)) It.RemoveCurrent();
+}
+
 void FSpecialEnemies::RunTwins()
 {
 	for (FSurfer& S : Crowd->Surfers)
