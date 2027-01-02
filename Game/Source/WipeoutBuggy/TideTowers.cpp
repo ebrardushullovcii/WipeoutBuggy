@@ -24,11 +24,6 @@ namespace Tide
 		{ "Hero", "hero", "", "", "Gets better by itself after every wave.", 0, 200, 1, 10, 0, true }
 	};
 	const int StepCost[Steps] = { 45, 75, 150, 330, 700, 1500 };
-	// Per hundred of the usual price, so that no path is a bargain or a waste.
-	static const int Worth[Kinds][2] = {
-		{ 130, 78 }, { 70, 110 }, { 138, 124 }, { 82, 86 }, { 86, 97 }, { 96, 96 }, { 84, 94 }, { 73, 106 },
-		{ 92, 102 }, { 107, 122 }, { 92, 88 }, { 94, 96 }, { 76, 94 }, { 94, 98 }, { 138, 136 }
-	};
 	const Rung Rungs[Kinds][2][Steps] = {
 		{ // Water cannon
 			{ { "Wide spray", "Each blast hits a wider area" }, { "Soapy water", "Surfers slide back a little" }, { "Twin barrels", "Two barrels, each at its own group" },
@@ -191,6 +186,11 @@ namespace Tide
 		const Rung& R = Rungs[W.Type][Way][Now];
 		O.Name = R.Name; O.Line = R.Line;
 		O.Locked = Now >= SideSteps && Other > SideSteps;
+		// Per hundred of the usual price, so that no path is a bargain or a waste.
+		static const int Worth[Kinds][2] = {
+			{ 130, 78 }, { 70, 110 }, { 138, 124 }, { 82, 86 }, { 86, 97 }, { 96, 96 }, { 84, 94 }, { 73, 106 },
+			{ 92, 102 }, { 107, 122 }, { 92, 88 }, { 94, 96 }, { 76, 94 }, { 94, 98 }, { 138, 136 }
+		};
 		if (!O.Locked) O.Price = std::max(5, int(std::lround(StepCost[Now] * Worth[W.Type][Way] * Cheap / 500.f)) * 5);
 		return O;
 	}

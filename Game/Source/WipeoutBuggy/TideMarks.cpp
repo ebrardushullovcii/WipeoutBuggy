@@ -25,8 +25,11 @@ const FLinearColor FTideMarks::Towers[Tide::Kinds] = {
 	{ .9f, .5f, .16f },    // Norbert: caramel
 	{ 1.f, .55f, .3f }     // Clamantha: pearl
 };
-/** More light for those whose own paint is mostly grey, brown or black. Without it the evening turns them to mud. */
-static float Lift(int Kind, const FString& Mesh) { return Mesh.Contains(TEXT("S6_Roads")) ? 3.5f : Kind == Tide::Signpost || Kind == Tide::Shirt ? 1.6f : Kind == Tide::Urchin ? 1.35f : 1.f; }
+namespace TideMarksLocal
+{
+	/** More light for those whose own paint is mostly grey, brown or black. Without it the evening turns them to mud. */
+	float Lift(int Kind, const FString& Mesh) { return Mesh.Contains(TEXT("S6_Roads")) ? 3.5f : Kind == Tide::Signpost || Kind == Tide::Shirt ? 1.6f : Kind == Tide::Urchin ? 1.35f : 1.f; }
+}
 // The same ones their names stand on, see FTideBoard::Shade.
 const FLinearColor FTideMarks::Merged[Tide::Merges] = {
 	{ .05f, .4f, .91f }, { .87f, .1f, .27f }, { .03f, .55f, .14f }, { .81f, .04f, .02f }, { .33f, .77f, .93f }, { .27f, .15f, .81f }, { 1.f, .4f, .52f },
@@ -159,11 +162,11 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 void FTideMarks::Bang(const FVector& Over, float Size, float Left, float Clock)
 {
 	const float Jump = FMath::Abs(FMath::Sin(Clock * FMath::Lerp(16.f, 7.f, Left))), Big = Size * (1.f + .15f * Jump);
-	const FLinearColor Red(1.f, .03f, .01f);
+	const FLinearColor BangRed(1.f, .03f, .01f);
 	const FVector At = Over + FVector(0, 0, 60.f * Jump * Size);
-	Pool(TEXT("Sphere"), Red, 1.f).Add(FTransform(FQuat::Identity, At, FVector(1.5f * Big)));
-	Pool(TEXT("Cone"), Red, 1.f).Add(FTransform(FRotator(180, 0, 0), At + FVector(0, 0, 330.f * Big), FVector(2.1f, 2.1f, 4.2f) * Big));
-	Pool(TEXT("Sphere"), Red, 1.f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, 530.f * Big), FVector(2.05f, 2.05f, 1.2f) * Big));
+	Pool(TEXT("Sphere"), BangRed, 1.f).Add(FTransform(FQuat::Identity, At, FVector(1.5f * Big)));
+	Pool(TEXT("Cone"), BangRed, 1.f).Add(FTransform(FRotator(180, 0, 0), At + FVector(0, 0, 330.f * Big), FVector(2.1f, 2.1f, 4.2f) * Big));
+	Pool(TEXT("Sphere"), BangRed, 1.f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, 530.f * Big), FVector(2.05f, 2.05f, 1.2f) * Big));
 }
 
 void FTideMarks::Ball(const FVector& At, const FVector& Back, float Size, const FLinearColor& Color)
@@ -248,7 +251,7 @@ void FTideMarks::Dye(const FTowerArt& Art)
 	{
 		if (Seen.Contains(C) || !C->GetStaticMesh()) return;
 		const FString Path = C->GetStaticMesh()->GetPathName();
-		for (int32 K = 0; K < Tide::Kinds; ++K) if (Path.Contains(FString(TEXT("/")) + Folders[K] + TEXT("/"))) { Dye(*C, Towers[K].CopyWithNewOpacity(Lift(K, Path))); return; }
+		for (int32 K = 0; K < Tide::Kinds; ++K) if (Path.Contains(FString(TEXT("/")) + Folders[K] + TEXT("/"))) { Dye(*C, Towers[K].CopyWithNewOpacity(TideMarksLocal::Lift(K, Path))); return; }
 		Seen.Add(C);
 	});
 }

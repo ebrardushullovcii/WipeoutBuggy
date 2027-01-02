@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "InstancePool.h"
 #include "TideDefense.h"
+#include "UObject/StrongObjectPtr.h"
 
 class AActor;
 class ATowerActor;
