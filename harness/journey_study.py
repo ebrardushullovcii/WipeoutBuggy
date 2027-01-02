@@ -384,22 +384,23 @@ def analyze_run(data, tables):
                 if pts >= price and f"car_spare:{cname}" not in first_seen:
                     first_seen[f"car_spare:{cname}"] = mins
 
-        # Dry stretches
-        if s.get("new"):
-            if cur_all_steps:
-                dry_all.append(((clock_s - dt - cur_all_start) / 60.0, cur_all_steps[0], cur_all_steps[-1]))
-                cur_all_steps = []
-            cur_all_start = clock_s
-        else:
-            cur_all_steps.append(f"{idx+1}:{s['kind']}:{s.get('map') or s.get('race')}:{s.get('difficulty') or s.get('place')}")
+        # Dry stretches (skip 0-second Redwater mid-round close_at save/continue probes)
+        if not s.get("close_at"):
+            if s.get("new"):
+                if cur_all_steps:
+                    dry_all.append(((clock_s - dt - cur_all_start) / 60.0, cur_all_steps[0], cur_all_steps[-1]))
+                    cur_all_steps = []
+                cur_all_start = clock_s
+            else:
+                cur_all_steps.append(f"{idx+1}:{s['kind']}:{s.get('map') or s.get('race')}:{s.get('difficulty') or s.get('place')}")
 
-        if got_unlock:
-            if cur_unl_steps:
-                dry_unlock.append(((clock_s - dt - cur_unl_start) / 60.0, cur_unl_steps[0], cur_unl_steps[-1]))
-                cur_unl_steps = []
-            cur_unl_start = clock_s
-        else:
-            cur_unl_steps.append(f"{idx+1}:{s['kind']}:{s.get('map') or s.get('race')}:{s.get('difficulty') or s.get('place')}")
+            if got_unlock:
+                if cur_unl_steps:
+                    dry_unlock.append(((clock_s - dt - cur_unl_start) / 60.0, cur_unl_steps[0], cur_unl_steps[-1]))
+                    cur_unl_steps = []
+                cur_unl_start = clock_s
+            else:
+                cur_unl_steps.append(f"{idx+1}:{s['kind']}:{s.get('map') or s.get('race')}:{s.get('difficulty') or s.get('place')}")
 
     if cur_all_steps:
         dry_all.append(((clock_s - cur_all_start) / 60.0, cur_all_steps[0], cur_all_steps[-1]))
