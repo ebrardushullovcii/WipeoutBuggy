@@ -30,6 +30,7 @@
 #include "EngineSound.h"
 #include "EngineUtils.h"
 #include "GameData.h"
+#include "HomeCars.h"
 #include "InputCoreTypes.h"
 #include "Items.h"
 #include "Loadout.h"
@@ -43,6 +44,7 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RouteFinder.h"
+#include "SoundBoard.h"
 #include "TankGuards.h"
 #include "ShutIn.h"
 #include "MapActors.h"
@@ -4999,6 +5001,234 @@ namespace
 		Expect(FMath::IsNearlyEqual(AfterPriorFlips, Baseline, 1.f), "Kicker FlipsNow: fresh takeoff inherited stale flip count from previous jump");
 	}
 
+	static void TestRoofTowerCopiesNewerTowers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 941);
+		if (!Round || !Car) return;
+		Round->Phase = ERoundPhase::Fighting;
+		Round->Xp = 10000;
+		FVector CrowdCenter = FVector::ZeroVector;
+		PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 0, false, false, CrowdCenter);
+
+		AArsenal* Arms = Round->Arms();
+		Arms->Load.Give("RoofTower", 1);
+		Arms->Refresh();
+
+		const auto BuildOnly = [&](FName Kind) -> ATowerActor*
+		{
+			TArray<ATowerActor*> Existing = Round->AllTowers();
+			for (ATowerActor* T : Existing) if (T) Round->RemoveTower(*T);
+			int32 FarSite = INDEX_NONE; double BestDist = -1.;
+			for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+			{
+				if (Round->TowerAt(i) || !TowerFit::Fits(*Round, Round->Map().Sites[i], Kind)) continue;
+				const double D = FVector::Dist2D(Round->Map().Sites[i].Where, CrowdCenter);
+				if (D > BestDist) { BestDist = D; FarSite = i; }
+			}
+			if (FarSite == INDEX_NONE) return nullptr;
+			ATowerActor* Built = Round->Build(FarSite, Kind);
+			if (Built && Built->CanUpgrade(0)) Built->Upgrade(0);
+			if (Built) Built->Cooldown = 999.f;
+			return Built;
+		};
+		const auto FireAtFreshSurfer = [&](int32& OutId)
+		{
+			Round->Crowd()->Clear();
+			StepWorld(W, 1.6f); // let RoofTower::TakeAfter refresh
+			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+			S.MaxHealth = S.Health = 5000.f;
+			S.Pos = S.Was = CrowdCenter;
+			OutId = S.Id;
+			Round->Crowd()->FillCells();
+			Expect(Arms->Fire("RoofTower", Arms->MakeShot("RoofTower")), "RoofTower: failed to fire");
+			StepWorld(W, 0.8f);
+		};
+
+		int32 Id = 0;
+		Expect(BuildOnly("UrchinNursery") != nullptr, "RoofTower: failed to build UrchinNursery");
+		FireAtFreshSurfer(Id);
+		if (const FSurfer* S = Round->Crowd()->Find(Id))
+		{
+			const double Now = Round->Crowd()->Clock();
+			Expect(S->StopUntil > Now && S->WetUntil <= Now, "RoofTower: did not copy UrchinNursery (fell back to WaterCannon)");
+		}
+		else Expect(false, "RoofTower: UrchinNursery test target missing");
+
+		Expect(BuildOnly("ShirtCannon") != nullptr, "RoofTower: failed to build ShirtCannon");
+		FireAtFreshSurfer(Id);
+		if (const FSurfer* S = Round->Crowd()->Find(Id))
+		{
+			const double Now = Round->Crowd()->Clock();
+			Expect(S->WornUntil > Now && S->WetUntil <= Now, "RoofTower: did not copy ShirtCannon (fell back to WaterCannon)");
+		}
+		else Expect(false, "RoofTower: ShirtCannon test target missing");
+
+		Expect(BuildOnly("Signpost") != nullptr, "RoofTower: failed to build Signpost");
+		FireAtFreshSurfer(Id);
+		if (const FSurfer* S = Round->Crowd()->Find(Id))
+		{
+			const double Now = Round->Crowd()->Clock();
+			Expect(S->SlowUntil > Now && S->WetUntil <= Now, "RoofTower: did not copy Signpost (fell back to WaterCannon)");
+		}
+		else Expect(false, "RoofTower: Signpost test target missing");
+	}
+
+	static void TestHomeCarsAndMotoTreatMergedAsWhole()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 942);
+		if (!Round || !Car) return;
+		const TGuardValue<float> Chance(FMerged::RoundChance, 100.f);
+		ATowerActor* Water = nullptr; ATowerActor* Freezer = nullptr;
+		Expect(BuildLinkedPair(*Round, "WaterCannon", "Freezer", Water, Freezer), "Merged cars: failed to build linked pair");
+		if (!Water || !Freezer) return;
+		for (ATowerActor* T : { Water, Freezer }) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+		ATowerActor* Whole = MergedTowers::Merge(*Round, *Water, *Freezer);
+		Expect(Whole != nullptr, "Merged cars: failed to merge SlushieMachine");
+		if (!Whole) return;
+		const FVector ToWater = (Water->GetActorLocation() - Whole->GetActorLocation()).GetSafeNormal2D();
+		Expect(FVector::Dist2D(Water->GetActorLocation(), Whole->GetActorLocation()) > 250., "Merged cars: halves too close for edge test");
+
+		// ---- Motorcycle Delivery (Reach = 20 m)
+		Car->DriveThis("Motorcycle");
+		FNewCars::Reset(*Round);
+		Car->PlaceAt(Whole->GetActorLocation() + ToWater * (20.f * 100.f + 150.f), FVector::ForwardVector, 12.f);
+		Car->State.Velocity = FVector(1200., 0., 0.);
+		FNewCars::Advance(*Round, 1.f / 60.f);
+		Expect(Water->Rate < 1.05f, "Merged cars: Motorcycle Delivery boosted hidden merged half outside Whole reach");
+
+		Car->PlaceAt(Whole->GetActorLocation() + FVector(300., 0., 100.), FVector::ForwardVector, 12.f);
+		Car->State.Velocity = FVector(1200., 0., 0.);
+		FNewCars::Advance(*Round, 1.f / 60.f);
+		Expect(Whole->Rate > 1.2f && Water->Rate > 1.2f && Freezer->Rate > 1.2f, "Merged cars: Motorcycle Delivery did not boost Whole and both halves together");
+
+		// ---- Runaway Piano Encore (Reach = 30 m)
+		Car->DriveThis("RunawayPiano");
+		FNewCars::Reset(*Round);
+		FHomeCars::Reset();
+		Whole->Cooldown = Water->Cooldown = Freezer->Cooldown = 5.f;
+		Car->PlaceAt(Whole->GetActorLocation() + ToWater * (30.f * 100.f + 150.f), FVector::ForwardVector, 0.f);
+		Round->Crowd()->PassTime(0.25f);
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		Expect(Water->Cooldown > 4.f, "Merged cars: Runaway Piano Encore triggered hidden merged half outside Whole reach");
+
+		Car->PlaceAt(Whole->GetActorLocation() + FVector(300., 0., 100.), FVector::ForwardVector, 0.f);
+		Round->Crowd()->PassTime(0.25f);
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		Expect(Whole->Cooldown <= 0.01f && Water->Cooldown <= 0.01f && Freezer->Cooldown <= 0.01f, "Merged cars: Runaway Piano Encore did not reload Whole and both halves");
+
+		// ---- Lost Luggage LostAndFound (Reach = 12 m)
+		Car->DriveThis("LostLuggage");
+		FNewCars::Reset(*Round);
+		FHomeCars::Reset();
+		Water->Bar = Freezer->Bar = 0.f;
+		Car->PlaceAt(Whole->GetActorLocation() + ToWater * (12.f * 100.f + 150.f), FVector::ForwardVector, 12.f);
+		Car->State.Velocity = FVector(1200., 0., 0.);
+		Round->Crowd()->PassTime(0.25f);
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		Expect(Water->Bar <= 0.01f && Freezer->Bar <= 0.01f, "Merged cars: Lost Luggage fed hidden merged half outside Whole reach");
+
+		Car->PlaceAt(Whole->GetActorLocation() + FVector(300., 0., 100.), FVector::ForwardVector, 12.f);
+		Car->State.Velocity = FVector(1200., 0., 0.);
+		Round->Crowd()->PassTime(0.25f);
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		const int32 FedHalves = (Water->Bar > 0.f ? 1 : 0) + (Freezer->Bar > 0.f ? 1 : 0);
+		ExpectText(FedHalves == 1, FString::Printf(TEXT("Merged cars: Lost Luggage should feed a merged tower once (fed %d halves)"), FedHalves));
+	}
+
+	static void TestGrandpaWakesOnceAndGoatRuns()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 943);
+		if (!Round || !Car) return;
+		AItemThrower* Thrower = Round->Items();
+		USoundBoard* Board = Round->GetSounds();
+		Expect(Thrower != nullptr && Board != nullptr, "Grandpa wake sound: missing Items or SoundBoard");
+		if (!Thrower || !Board) return;
+
+		TMap<FName, int32> Sounds;
+		Board->Requested = [&](FName Name) { ++Sounds.FindOrAdd(Name); };
+
+		Round->StartWave();
+		StepWorld(W, 0.1f);
+		Round->Crowd()->Clear();
+		FVector CrowdCenter = FVector::ZeroVector;
+		PlaceCarAndCrowd(W, Round, Car, 220.f, 0.f, 0.f, 2, false, false, CrowdCenter);
+		StepWorld(W, 0.1f);
+
+		Thrower->Press(0, EKeys::Q);
+		Thrower->Aim(FVector2f::ZeroVector, 0.25f);
+		Thrower->Throw(0, CrowdCenter, false);
+		Thrower->Cancel();
+		StepWorld(W, 2.5f);
+		Expect(Sounds.FindRef("GrandpaWakes") == 0, "Grandpa wake sound: woke early while asleep");
+
+		const FVector2f GrandpaAt = Thrower->LastAt(0);
+		const FVector2f WakeSpot = GrandpaAt.IsNearlyZero() ? FVector2f(CrowdCenter.X, CrowdCenter.Y) : GrandpaAt;
+		for (int32 i = 0; i < 8; ++i)
+		{
+			const float A = float(i) * (2.f * PI / 8.f);
+			const FVector2f P = WakeSpot + FVector2f(FMath::Cos(A) * 120.f, FMath::Sin(A) * 120.f);
+			FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", 0, 226.f, 0.f, 1.f, 0.1f);
+			S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + S.Lift);
+			Round->Crowd()->Stop(S, 3.f, false);
+			++Round->WaveSize;
+		}
+		Round->Crowd()->FillCells();
+		StepWorld(W, 3.5f);
+		const int32 Wakes = Sounds.FindRef("GrandpaWakes");
+		const int32 Shouts = Sounds.FindRef("GrandpaShouts");
+		ExpectText(Wakes == 1 && Shouts == 1, FString::Printf(TEXT("Grandpa wake sound: expected 1 wake & 1 shout, got Wakes=%d Shouts=%d"), Wakes, Shouts));
+	}
+
+	static void TestEndlessReactionsMergedAndNewerTowers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 944);
+		if (!Round || !Car) return;
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Fighting;
+		const TGuardValue<float> Chance(FMerged::RoundChance, 100.f);
+		AEndless* Endless = AEndless::Of(Round);
+		Expect(Endless != nullptr, "Endless reactions: AEndless missing");
+		if (!Endless) return;
+
+		ATowerActor* Water = nullptr; ATowerActor* Freezer = nullptr;
+		Expect(BuildLinkedPair(*Round, "WaterCannon", "Freezer", Water, Freezer), "Endless reactions: failed to build linked pair");
+		if (!Water || !Freezer) return;
+		for (ATowerActor* T : { Water, Freezer }) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+		ATowerActor* Whole = MergedTowers::Merge(*Round, *Water, *Freezer);
+		Expect(Whole != nullptr, "Endless reactions: failed to merge SlushieMachine");
+		if (!Whole) return;
+
+		const TArray<EReaction> Opened = Endless->Opens("SlushieMachine");
+		Expect(Opened.Contains(EReaction::BellyFlop) && Opened.Contains(EReaction::Curling), "Endless reactions: Opens(SlushieMachine) missed Wet/Cold reactions with Ram");
+
+		// Merged tower hit leaves both halves' states (Wet + Cold) and reacts with incoming Hot.
+		FSurfer& S1 = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+		S1.MaxHealth = S1.Health = 5000.f;
+		S1.Pos = S1.Was = Whole->GetActorLocation() + FVector(300., 0., 0.);
+		AEndless::Touched(Round, S1, FDamageFrom{ Whole->Index });
+		AEndless::Touched(Round, S1, FDamageFrom{ INDEX_NONE, "FireTrail" });
+		StepWorld(W, 0.1f);
+		const int32 HotMask = (1 << (int32)EReaction::Geyser) | (1 << (int32)EReaction::IceCrack);
+		Expect((Endless->Seen & HotMask) != 0, "Endless reactions: merged SlushieMachine hit did not react with Hot");
+
+		// Second hit from SlushieMachine reacts Wet + Cold -> Popsicle.
+		FSurfer& S2 = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+		S2.MaxHealth = S2.Health = 5000.f;
+		S2.Pos = S2.Was = Whole->GetActorLocation() + FVector(400., 0., 0.);
+		AEndless::Touched(Round, S2, FDamageFrom{ Whole->Index });
+		AEndless::Touched(Round, S2, FDamageFrom{ Whole->Index });
+		StepWorld(W, 0.1f);
+		Expect((Endless->Seen & (1 << (int32)EReaction::Popsicle)) != 0, "Endless reactions: merged SlushieMachine did not leave both Wet and Cold");
+
+		// All 5 newer towers must leave a valid state.
+		for (const FName Kind : { FName("UrchinNursery"), FName("HermitCrab"), FName("ShirtCannon"), FName("Signpost"), FName("Bank") })
+			ExpectText(AEndless::LeftBy(Kind) != ESurferState::Num, FString::Printf(TEXT("Endless reactions: %s has no state in data/leaves.csv"), *Kind.ToString()));
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -5132,6 +5362,10 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "frying_pan_figure_eight_and_burn_rest", TestFryingPanFigureEightAndBurnRest },
 		{ "sunscreen_evolved_fallback_stops", TestSunscreenEvolvedFallbackStops },
 		{ "kicker_flips_reset_on_takeoff", TestKickerFlipsResetOnTakeoff },
+		{ "roof_tower_copies_newer_towers", TestRoofTowerCopiesNewerTowers },
+		{ "home_cars_and_moto_treat_merged_as_whole", TestHomeCarsAndMotoTreatMergedAsWhole },
+		{ "grandpa_wakes_once_and_goat_runs", TestGrandpaWakesOnceAndGoatRuns },
+		{ "endless_reactions_merged_and_newer_towers", TestEndlessReactionsMergedAndNewerTowers },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.
