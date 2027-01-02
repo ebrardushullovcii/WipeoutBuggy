@@ -32,6 +32,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "TideIslandShow.h"
 #include "TideLand.h"
 #include "UnrealClient.h"
 
@@ -132,6 +133,8 @@ namespace TideLandTestLocal
 			Cam->GetCameraComponent()->bConstrainAspectRatio = false;
 			Waited = 0;
 		}
+		// The title pauses the world after a moment, and then every island would keep the first one's rule: its turntable lay on all of them.
+		for (TActorIterator<ATideIslandShow> It(World); It; ++It) It->SetTickableWhenPaused(true);
 		if (Player->GetViewTarget() != Cam.Get()) Player->SetViewTarget(Cam.Get());
 		if (UGameViewportClient* View = World->GetGameViewport())
 		{
