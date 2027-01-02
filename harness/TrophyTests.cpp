@@ -46,7 +46,7 @@ namespace
 	/** The game is started on this computer, somebody does something, and it's closed again. What the child says it returns, by the names in Say. */
 	std::vector<double> Start(const std::string& Pc, const FOn& On, std::function<void(UProfile&, std::vector<double>&)> Do)
 	{
-		const std::string Dir = Root + "/" + Pc, Out = Root + "/said.txt";
+		const std::string Dir = Root + "/" + Pc, Out = Root + "/" + Pc + ".said";
 		fs::create_directories(Dir);
 		fs::remove(Out);
 		std::fflush(stdout);
@@ -297,6 +297,85 @@ namespace
 		Start("y", { "broken-cloud" }, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 4, "after a full disk everything gets there, got " + std::to_string(P.Rounds())); });
 	}
 
+	void OldSaveMeetsCloud()
+	{
+		// A save from before any of this existed, on a computer that joins a cloud somebody has already played in.
+		const FOn On{ "old-cloud" };
+		Start("o1", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); P.Buy("Buggy", "Engine"); });
+		const std::string Before = Read(Root + "/o1/Profile.json");
+		for (const char* New : { "\"cloud\"", "\"shares\"", "\"device\"" }) Expect(Before.find(New) == std::string::npos, std::string("the old save doesn't know ") + New);
+		double Old = 0, Other = 0;
+		Old = Start("o1", {}, [](UProfile& P, std::vector<double>& Out) { Out = { Gross(P) }; })[0];
+		Other = Start("o2", On, [](UProfile& P, std::vector<double>& Out) { P.FinishRound(Round("Coast", "Easy", true)); P.FinishRace("SaltRush", NAME_None, true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); Out = { Gross(P) }; })[0];
+		const auto Both = [&](UProfile& P, std::vector<double>&)
+		{
+			Expect(!FCloudSaves::Get().Asks(), "there is nothing to ask: both are kept");
+			Expect(P.HasWon("Coast", "Hard") && P.HasWonRace("SaltRush") && P.Level("Buggy", "Engine") == 1 && P.Rounds() == 2, "the old save and the cloud are both there, got " + std::to_string(P.Rounds()) + " rounds");
+			Expect(Gross(P) == Old + Other, "with all points: " + std::to_string(Old + Other) + ", got " + std::to_string(Gross(P)));
+		};
+		Start("o1", On, Both); Start("o2", On, Both);
+	}
+
+	void NoNetwork()
+	{
+		// Days without a network: everything stays on this computer, nothing is asked, and it all goes up later.
+		const FOn On{ "far-cloud" }, Off{ "far-cloud", TEXT("anna"), false };
+		for (int i = 1; i <= 3; ++i) Start("n1", Off, [i](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); Expect(P.Rounds() == i && !FCloudSaves::Get().Asks(), "played without a network"); });
+		Expect(!fs::exists(Root + "/far-cloud") || !Files(Root + "/far-cloud", "json"), "nothing has gone up yet");
+		Start("n1", On, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 3, "it's all still there"); });
+		Start("n2", On, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 3 && P.HasWon("Coast"), "and another computer gets it, got " + std::to_string(P.Rounds())); });
+		// The network goes away in the middle.
+		Start("n1", On, [](UProfile& P, std::vector<double>&) { FPretendStore::bPlugged = false; P.FinishRound(Round("Coast", "Hard", true)); });
+		Start("n1", On, nullptr);
+		Start("n2", On, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 4 && P.HasWon("Coast", "Hard"), "also what was done after it went away, got " + std::to_string(P.Rounds())); });
+	}
+
+	void AtTheSameTime()
+	{
+		// The same player has the game open on two devices at once: both start, both finish rounds, and only then is either closed.
+		const FOn On{ "same-cloud" };
+		const auto Flag = [](const char* Name) { return Root + "/" + Name + ".flag"; };
+		const auto Wait = [Flag](const char* Name) { for (int i = 0; i < 2000 && !fs::exists(Flag(Name)); ++i) usleep(10000); Expect(fs::exists(Flag(Name)), std::string("waited for ") + Name); };
+		Start("s1", On, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
+		std::fflush(stdout);
+		const pid_t Other = fork();
+		if (!Other)
+		{
+			Failures.clear();
+			Start("s2", On, [&](UProfile& P, std::vector<double>&)
+			{
+				Expect(P.Rounds() == 1, "the second device starts with what the first had");
+				Write(Flag("open"), "1"); Wait("played");
+				const double Had = Gross(P);
+				P.FinishRound(Round("Coast", "Hard", true)); P.Buy("Buggy", "Engine");
+				Write(Root + "/gained", std::to_string(Gross(P) - Had));
+				FSaveWriter::Get().Wait();
+				Write(Flag("both"), "1"); Wait("closed");
+			});
+			for (const std::string& F : Failures) std::printf("        - %s\n", F.c_str());
+			std::fflush(stdout);
+			_exit(Failures.empty() ? 0 : 1);
+		}
+		const auto All = Start("s1", On, [&](UProfile& P, std::vector<double>& Out)
+		{
+			Wait("open");
+			P.FinishRound(Round("Coast", "Medium", true));
+			FSaveWriter::Get().Wait();
+			Write(Flag("played"), "1"); Wait("both");
+			P.FinishRound(Round("Coast", "Easy", false)); // it doesn't know yet what the other one did, and saves
+			const double Mine = Gross(P);
+			P.TakeInCloud();
+			Expect(P.Rounds() == 4 && P.HasWon("Coast", "Hard") && P.HasWon("Coast", "Medium") && P.Level("Buggy", "Engine") == 1, "the first one has both while it's still open, got " + std::to_string(P.Rounds()));
+			Expect(Gross(P) == Mine + std::atof(Read(Root + "/gained").c_str()), "and every point once");
+			Out = { Gross(P) };
+		});
+		Write(Flag("closed"), "1");
+		int Status = 0;
+		waitpid(Other, &Status, 0);
+		Expect(WIFEXITED(Status) && !WEXITSTATUS(Status), "the second device was fine");
+		for (const char* Pc : { "s2", "s1", "s2" }) Start(Pc, On, [&](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 4 && P.HasWon("Coast", "Medium") && P.HasWon("Coast", "Hard") && All.size() == 1 && Gross(P) == All[0], "both end with the same, got " + std::to_string(P.Rounds()) + " rounds and " + std::to_string(Gross(P))); });
+	}
+
 	void StartingFresh()
 	{
 		const FOn On{ "fresh-cloud" };
@@ -465,7 +544,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	struct FCase { const char* Name; std::function<void()> Run; };
 	const std::vector<FCase> Cases = {
 		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
-		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
+		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
 		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;
 	for (const FCase& C : Cases)
