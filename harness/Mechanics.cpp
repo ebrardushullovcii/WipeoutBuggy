@@ -5017,7 +5017,7 @@ namespace
 
 		const auto BuildOnly = [&](FName Kind) -> ATowerActor*
 		{
-			TArray<ATowerActor*> Existing = Round->AllTowers();
+			TArray<TObjectPtr<ATowerActor>> Existing = Round->AllTowers();
 			for (ATowerActor* T : Existing) if (T) Round->RemoveTower(*T);
 			int32 FarSite = INDEX_NONE; double BestDist = -1.;
 			for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
