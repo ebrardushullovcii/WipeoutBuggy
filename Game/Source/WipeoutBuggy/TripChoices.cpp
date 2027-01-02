@@ -81,6 +81,7 @@ void ARoadTrip::Choose(int32 Index)
 bool ARoadTrip::Press(const FKey& Key)
 {
 	if (!Chests || bStopping) return false;
+	if (Journey.IsBetween()) return true;
 	// The driver's special is on the key that throws things in a round.
 	if (!Pages.WantsMouse(*this) && TripSettings::bSpecials && FGameSettings::Get().Uses(EAct::Item1, Key)) { if (!Meta.Special.Press(*this, Meta) && Meta.Special.Left <= 0.f) Noise2D("TrickNo"); return true; }
 	if (Key == EKeys::LeftMouseButton) { if (!Pages.WantsMouse(*this)) return false; Pages.Click(*this); return true; }
@@ -125,4 +126,4 @@ bool ARoadTrip::Press(const FKey& Key)
 	return false;
 }
 
-void ARoadTrip::PauseTrip() { FTripSave::Keep(*this); bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }
+void ARoadTrip::PauseTrip() { if (Journey.IsBetween()) return; FTripSave::Keep(*this); bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }

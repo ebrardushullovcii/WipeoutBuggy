@@ -880,6 +880,63 @@ namespace
 			S.TearDown();
 		}
 
+		// Regression 1: Pause/menus during land transition (Journey.IsBetween) must not unpause mid-transition or behind menus
+		{
+			ResetTripSettings();
+			FTripSave::Forget();
+			FTripBook::Get().Forget();
+			FTripBook::Get().OpenAll();
+			FTripBook::Get().Pick("Route", "WorldTour");
+			FTripSession S;
+			bool bOk = S.Open(TEXT("-TripSeed=1"), 1);
+			for (int32 i = 0; bOk && i < 10; ++i) bOk = S.Step(1.f / 60.f, true);
+			if (bOk)
+			{
+				S.T->Journey.Open(*S.T);
+				bOk = S.T->Journey.IsOpen();
+			}
+			if (bOk)
+			{
+				S.T->Journey.Take(*S.T, 0);
+				bOk = S.T->Journey.IsBetween() && FStage::World->IsPaused();
+			}
+			// Esc twice during transition must NOT open Pause or unpause the world
+			if (bOk)
+			{
+				S.Tap(EKeys::Escape);
+				bOk = S.Step(1.f / 60.f, true) && !S.T->bPauseTrip && S.T->Journey.IsBetween() && FStage::World->IsPaused();
+			}
+			if (bOk)
+			{
+				S.Tap(EKeys::Escape);
+				bOk = S.Step(1.f / 60.f, true) && !S.T->bPauseTrip && S.T->Journey.IsBetween() && FStage::World->IsPaused();
+			}
+			// Even if Esc+G is pressed during transition, Pause/Garage must stay closed and transition completes cleanly
+			if (bOk)
+			{
+				S.Tap(EKeys::Escape);
+				S.Tap(EKeys::G);
+				for (int32 i = 0; bOk && i < 400 && S.T->Journey.IsBetween(); ++i) bOk = S.Step(1.f / 60.f, true);
+				bOk = bOk && !S.T->Journey.IsBetween() && !FStage::World->IsPaused() && !S.T->bPauseTrip && !S.T->Pages.IsOpen();
+			}
+			// If Pause + Garage were somehow open before transition finishes, Between() must NOT unpause behind them
+			if (bOk)
+			{
+				S.T->Journey.Open(*S.T);
+				if (S.T->Journey.IsOpen())
+				{
+					S.T->Journey.Take(*S.T, 0);
+					S.T->bPauseTrip = true;
+					S.T->Pages.Open(*S.T);
+					for (int32 i = 0; bOk && i < 400 && S.T->Journey.IsBetween(); ++i) bOk = S.Step(1.f / 60.f, true);
+					bOk = bOk && !S.T->Journey.IsBetween() && S.T->Pages.IsOpen() && FStage::World->IsPaused();
+					if (bOk) bOk = S.CloseAllModals() && !FStage::World->IsPaused();
+				}
+			}
+			Say(bOk, "bug1: land transition ignores pause/menus and never unpauses mid-transition or behind open pages");
+			S.TearDown();
+		}
+
 		std::printf("%d failed\n", Failed);
 		return Failed ? 1 : 0;
 	}

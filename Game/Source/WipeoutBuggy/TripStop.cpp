@@ -43,7 +43,8 @@ void FTripPages::Tick(ARoadTrip& Trip, double InNow)
 void FTripPages::GoOn(ARoadTrip& Trip)
 {
 	Trip.bAtFinish = Trip.bPauseTrip = Trip.bSaved = false;
-	UGameplayStatics::SetGamePaused(&Trip, false);
+	if (!Trip.Journey.IsBetween() && !bOpen && !(Trip.Loot() && Trip.Loot()->IsPicking()) && !Trip.IsOver() && !Settings.IsOpen())
+		UGameplayStatics::SetGamePaused(&Trip, false);
 }
 
 void FTripPages::Again(ARoadTrip& Trip) { Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); }

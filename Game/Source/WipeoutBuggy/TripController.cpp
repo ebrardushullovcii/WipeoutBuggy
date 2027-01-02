@@ -29,7 +29,7 @@ void ATripController::BeginPlay()
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive)
 	{
 		ARoadTrip* Trip = bActive ? nullptr : ARoadTrip::In(GetWorld());
-		if (Trip && !Trip->Test && Trip->Loot() && !Trip->Pages.WantsMouse(*Trip)) Trip->PauseTrip();
+		if (Trip && !Trip->Test && Trip->Loot() && !Trip->Pages.WantsMouse(*Trip) && !Trip->Journey.IsBetween()) Trip->PauseTrip();
 	});
 }
 

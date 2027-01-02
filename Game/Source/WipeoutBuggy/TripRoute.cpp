@@ -184,7 +184,7 @@ void FTripJourney::Between(ARoadTrip& Trip, float RealDt)
 	if (Leave < 0.f) { if (Cover >= CoverLasts && (Trip.Ground->IsWhole() || Cover > 8.f)) Leave = 0.f; return; }
 	if ((Leave += RealDt) < .35f) return;
 	Cover = Leave = -1.f; bMoved = false;
-	UGameplayStatics::SetGamePaused(&Trip, false);
+	if (!Trip.Pages.WantsMouse(Trip) && !Trip.Pages.Settings.IsOpen()) UGameplayStatics::SetGamePaused(&Trip, false);
 	// It comes out of the exit as it went in: at full speed and with a full tank.
 	const FTransform To = Trip.Land->Start();
 	Trip.Buggy->PlaceAt(To.GetLocation(), To.GetRotation().GetForwardVector(), 17.f);
