@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "GameModes.h"
 #include "PhoneApp.h"
 #include "PhoneQuickStart.h"
 #include "Algo/Find.h"
@@ -60,7 +61,7 @@ namespace
 		return Known.Add(M.Name, FPackageName::DoesPackageExist(FString(TEXT("/Game/Art/Screens/")) + M.Small));
 	}
 	/** A map by the name on its card. */
-	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
+	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; for (const FModeInfo& M : FGameModes::All()) if (M.Level == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
 	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("A flood of surfers. Any car will do."), TEXT("Best with an upgraded car.") };
 

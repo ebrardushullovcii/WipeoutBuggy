@@ -28,6 +28,8 @@ struct FMenuDoor
 	TFunction<bool(SMenuScreens&)> Go;
 	/** With these, its postcard grows over the whole screen on the way there, with one of them on it. Something useful, in one sentence. */
 	TArray<FString> Hints;
+	/** Which of the car's honks goes with it: 1 HONK!, 2 QUACK!, 3 HONK HONK! */
+	int32 Honk = 1;
 };
 
 /** The page that leads to every way to play, and its sign on the title. */
@@ -47,6 +49,10 @@ struct FMenuWay
 	static void Tick(SMenuScreens& M);
 	/** On the way, so nothing can be pressed any more. */
 	static bool Leaving();
+	/** The same postcard once more in the level it led to, until the first pictures there run smoothly. Shown goes from 1 to 0, and at 0 it is forgotten. False when nobody came by a postcard. */
+	static bool Arrives(const Sign::FPainter& P, FName Door, float W, float H, float Shown);
+	/** The words of every loading screen of a mode: where it goes, and something worth knowing about it. */
+	static void Words(const Sign::FPainter& P, FName Door, const FString& Title, float W, float H, float Says);
 	/** The last one that was taken, so that its card is chosen when the page opens. */
 	static FName LastTaken();
 private:
