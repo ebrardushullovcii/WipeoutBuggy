@@ -43,6 +43,19 @@ namespace
 		if (std::getenv("TRIP_SHOP")) FTripBook::Get().BuyAll();
 		if (std::getenv("TRIP_ROUTE")) for (const FName L : TripTables::Lands()) FTripBook::Get().Totals.FindOrAdd(FName(*(TEXT("Land@") + L.ToString()))) += 1.f; // any route, also the locked ones
 		if (std::getenv("TRIP_CAR")) TripSettings::bChallenges = false; // every car is open
+		// TRIP_OPEN=Weapon,Effect,Stunt,Souvenir,Rule,Feature or all: a book that earned all of these and nothing else, without any steps of the car.
+		if (const char* Open = std::getenv("TRIP_OPEN"))
+		{
+			TripSettings::bChallenges = true; FTripBook& Book = FTripBook::Get(); const std::string Want = "," + std::string(Open) + ",";
+			TSet<FName> Guns, Helps; int Opened = 0; for (const FDataRow& R : FGameData::Get().TripTable(TEXT("weapons")).Rows) Guns.Add(FName(*R.Cells[0])); for (const FDataRow& R : FGameData::Get().TripTable(TEXT("effects")).Rows) Helps.Add(FName(*R.Cells[0]));
+			for (const TCHAR* File : { TEXT("trip_challenges.csv"), TEXT("trip_goals.csv") }) TripTables::Read(File, [&](const FDataRow& R)
+			{
+				const FName Opens = R.Name("Opens"); const FTripPart* P = TripCards::Find(Opens); const std::string Kind = ToUtf8(*R.Name("OpensKind").ToString());
+				const std::string Is = Kind != "Card" ? Kind : P ? ToUtf8(*FString(TripCards::KindName(P->Kind))) : Helps.Contains(Opens) ? "Effect" : "Weapon";
+				if (Want == ",all," || Want.find("," + Is + ",") != std::string::npos) { Book.Done.Add(FName(*R.Cells[0])); ++Opened; }
+			});
+			std::fprintf(stderr, "opened %d, %d weapons and %d effects known\n", Opened, Guns.Num(), Helps.Num());
+		}
 		for (const auto& [Kind, Env] : { std::pair{ "Level", "TRIP_LEVEL" }, { "Route", "TRIP_ROUTE" }, { "Car", "TRIP_CAR" } }) if (const char* Is = std::getenv(Env)) if (!FTripBook::Get().Pick(FName(Kind), FName(Is))) { std::printf("No %s called %s\n", Kind, Is); return 1; }
 		const char* Dare = std::getenv("TRIP_DARE"); if (Dare) TripDares::Want(FName(Dare));
 		if (const char* OnlyDeal = std::getenv("TRIP_DEAL_ONLY")) TripDeals::OnlyKind = FName(OnlyDeal);
@@ -68,8 +81,9 @@ namespace
 		double BossTime = 0, BossSeen = 0, Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<int, std::string> Fights; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;
 		// Where the trip goes: one letter for every ten seconds, and how long the longest stay in one piece of land was.
 		std::string Lands; FIntPoint Patch(99999, 99999); double Stay = 0, Longest = 0;
+		static const bool bStopsAtWin = std::getenv("TRIP_UNTIL_WIN") != nullptr; // the endless part after it takes the longest to play
 		std::string Work; int Worked = 0, DoneWas = 0;
-		while (T->News.RoundSeconds < Seconds && !T->IsOver() && W->RealTimeSeconds < Seconds * 4)
+		while (T->News.RoundSeconds < Seconds && !T->IsOver() && !(T->bWonTrip && bStopsAtWin) && W->RealTimeSeconds < Seconds * 4)
 		{
 			const float Dt = 1.f / 60.f; const float Before = T->News.RoundSeconds; if (bPerson) Person.Drive(*T, Dt); else Bot.Drive(*T, Dt); W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0.f) continue; ++Frames;
 			const FVector At = T->Car()->GetActorLocation(); Metres += FVector::Dist2D(At, Last) * .01; Last = At; Fast += T->Car()->GetState().Velocity.Size2D() * .01 * D; Air += T->Car()->GetState().GroundedWheels ? 0 : D; Worst = FMath::Max(Worst, double(T->FloorAt(FVector2f(At.X, At.Y))) - At.Z);

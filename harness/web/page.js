@@ -24,7 +24,7 @@ scene.add(sun, sun.target, sky); scene.fog = new THREE.Fog(0x9fd8f0, 90, 380); s
 const fit = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); const small = Math.min(innerWidth, innerHeight); document.documentElement.style.setProperty('--em', (touch ? Math.max(10, Math.min(18, small / 34)) : Math.max(9, Math.min(innerWidth / 1920, innerHeight / 1080) * 24)) + 'px'); };
 addEventListener('resize', fit); fit();
 // Sky and light of each land: sky, light from the sky, light from the ground, sun, how strong it is.
-const AIR = [[0x9fd8f0, 0xbfe3ff, 0xd8a56a, 0xfff0d8, 2.6], [0x1a1530, 0x8f86c8, 0x5a5078, 0xe8e4ff, 2.4], [0xf6b483, 0xffd9b0, 0xa04a2c, 0xffd9a8, 2.6], [0xa9cfd8, 0xcfeaf0, 0x54786a, 0xf4fbff, 2.0], [0x8ecbe8, 0xcfeaff, 0xa97251, 0xfff4e0, 2.6], [0xf3d79a, 0xfff0c8, 0x7b8a3c, 0xffe2a0, 2.6], [0xb9c4d0, 0xe0e8f2, 0x666f7c, 0xffffff, 2.0], [0xd5ebfb, 0xe8f6ff, 0x9fc0dc, 0xffffff, 2.3]].map(r => r.map((v, i) => i < 4 ? new THREE.Color(v) : v));
+const AIR = [[0x9fd8f0, 0xbfe3ff, 0xd8a56a, 0xfff0d8, 2.6], [0x1a1530, 0x8f86c8, 0x5a5078, 0xe8e4ff, 2.4], [0xf6b483, 0xffd9b0, 0xa04a2c, 0xffd9a8, 2.6], [0xa9cfd8, 0xcfeaf0, 0x54786a, 0xf4fbff, 2.0], [0x8ecbe8, 0xcfeaff, 0xa97251, 0xfff4e0, 2.6], [0xf3d79a, 0xfff0c8, 0x7b8a3c, 0xffe2a0, 2.6], [0xb9c4d0, 0xe0e8f2, 0x666f7c, 0xffffff, 2.0], [0xd5ebfb, 0xe8f6ff, 0x9fc0dc, 0xffffff, 2.3], [0x54306e, 0xc8b0ff, 0x6a4a80, 0xffc8d4, 2.2], [0xf6c79a, 0xffe6c8, 0x8a7358, 0xffe0b8, 2.6], [0xf0c8b8, 0xfff0e0, 0x907a78, 0xffe8c8, 2.4]].map(r => r.map((v, i) => i < 4 ? new THREE.Color(v) : v));
 
 // ---- models
 const [buggy, bin, head, icons] = await Promise.all([get('car-Buggy.glb'), get('models.bin'), get('models.json', 'json'), get('icons.json', 'json')]);
@@ -215,7 +215,7 @@ function show(dt) {
 	place(camera, H, 0); turn(camera, H, 3); camera.fov = 2 * Math.atan(Math.tan(H[14] * Math.PI / 360) * 9 / 16) * 180 / Math.PI; camera.updateProjectionMatrix();
 	place(car, H, 7); turn(car, H, 10); car.scale.setScalar(H[15] || 1); for (const w of wheels) { const a = 16 + w.userData.i * 3; w.position.y = w.userData.y + H[a] / 100; w.rotation.y = -H[a + 1] * Math.PI / 180; w.rotation.x = (w.rotation.x + H[a + 2] * dt) % (2 * Math.PI); }
 	sun.position.copy(car.position).add(new THREE.Vector3(-38, 70, 30)); sun.target.position.copy(car.position);
-	const A = AIR[T?.zone || 0], k = 1 - Math.exp(-dt * 1.2); scene.background.lerp(A[0], k); scene.fog.color.copy(scene.background); sky.color.lerp(A[1], k); sky.groundColor.lerp(A[2], k); sun.color.lerp(A[3], k); sun.intensity += (A[4] - sun.intensity) * k;
+	const A = AIR[T?.zone || 0] || AIR[0], k = 1 - Math.exp(-dt * 1.2); scene.background.lerp(A[0], k); scene.fog.color.copy(scene.background); sky.color.lerp(A[1], k); sky.groundColor.lerp(A[2], k); sun.color.lerp(A[3], k); sun.intensity += (A[4] - sun.intensity) * k;
 	// what floats above those you should notice
 	const [P, n] = list(trip.people, 12); let m = 0; drawOver(dt, H, P, n); land.mark(...list(trip.dangers, 11), H[7], H[8]);
 	for (let i = 0; i < n && m < 60; ++i) {

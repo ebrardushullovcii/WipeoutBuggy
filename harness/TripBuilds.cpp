@@ -58,7 +58,7 @@ namespace
 		{
 			FBuggyInput& In = Trip.Buggy->AutoInput; const FBuggyState& S = Trip.Buggy->GetState(); const std::string Way = Plan.Style; const float Pace = S.Velocity.Size2D() * .01f; Clock += Dt;
 			if (Trip.Loot()->IsPicking() || In.Throttle < 0.f) return;
-			if (Way == "drift" && Pace > 9.f) { if ((Held -= Dt) < -1.1f) Held = 1.3f; if (Held > 0.f) { In.bDrift = true; if (FMath::Abs(In.Steer) < .5f) In.Steer = In.Steer < 0.f ? -.8f : .8f; } }
+			if ((Way == "drift" || Way == "long") && Pace > 9.f) { if ((Held -= Dt) < -1.1f) Held = Way == "long" ? 2.6f : 1.3f; if (Held > 0.f) { In.bDrift = true; if (FMath::Abs(In.Steer) < .5f) In.Steer = In.Steer < 0.f ? -.8f : .8f; } }
 			if (Way == "pulse") In.bBoost = std::fmod(Clock, 2.f) < 1.1f && S.Boost > .02f;
 			// A person doesn't only turn: a circle, then on to the next crowd.
 			if (Way == "circle" && std::fmod(Clock, 9.f) < 5.f) { In.Steer = 1.f; In.bBoost = false; In.Throttle = Pace > 16.f ? .3f : 1.f; }
@@ -113,6 +113,7 @@ namespace
 			// The boss may not fall to a single hit, or what hits seldom and hard weighs nothing. The crowd is as strong as it really is then, because somebody who is thrown off the road counts with all the health that was left.
 			UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 			FTripBot Bot; Bot.Who = "player"; Bot.Dice.Initialize(Seed); T->Meta.Decide = [](const TArray<FTripCard>&) { return 0; };
+			const FPlan Way{ "", "", "player", std::getenv("TRIP_STYLE") ? std::getenv("TRIP_STYLE") : "", "" }; FRunner Runner(Way, Seed); // TRIP_STYLE=drift, long (drifts of 2.6 s), pulse or circle, for what only works that way
 			while (T->News.RoundSeconds < 3.f && W->RealTimeSeconds < 30) W->Step(1.f / 60.f);
 			if (std::getenv("TRIP_PLAIN")) FLoadout::bEvolutions = false; FLoadout& Load = T->Arms()->Load; Load.Weapons.Reset(); Load.Give(Weapon, FMath::Min(Level, FLoadout::MostWeaponLevel(Weapon))); T->Arms()->Refresh();
 			T->News.ExactSeconds = T->News.RoundSeconds = 360.f; TripSettings::BossPeriod = 1e6f; /* every boss that counts as beaten gives a card, and those would do most of the work */ if (Lone) { T->CallBoss(Seed % 2 ? "BigBrenda" : "SurferKing"); }
@@ -121,7 +122,7 @@ namespace
 			for (int i = 0; i < 60 * 36; ++i)
 			{
 				T->Health = T->MaxHealth;
-				Bot.Drive(*T, 1.f / 60.f); W->Step(1.f / 60.f); if (T->Arms()->Load.Weapons.Num() > 1) { Load.Weapons.Reset(); Load.Give(Weapon, Level); T->Arms()->Refresh(); }
+				Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); W->Step(1.f / 60.f); if (T->Arms()->Load.Weapons.Num() > 1) { Load.Weapons.Reset(); Load.Give(Weapon, Level); T->Arms()->Refresh(); }
 				if (FSurfer* S = Lone && T->BossId ? T->Crowd()->Find(T->BossId) : nullptr) { if (i >= 360) Him += S->MaxHealth - S->Health; S->Health = S->MaxHealth; const FVector To = S->Pos - T->Car()->GetActorLocation(); const float L = To.Size2D() * .01f; ++Seen[0]; Seen[1] += L < 48.f; Seen[2] += L < 48.f && (To | T->Car()->GetActorForwardVector()) > .3f * To.Size2D(); Seen[3] += L < 25.f; Seen[4] += T->Crowd()->InAir(*S); }
 				if (i < 360) continue; if (Base < 0.f) { Base = Was = Mine(); Start = T->News.RoundSeconds; }
 				if ((Half += 1.f / 60.f) > .5f) { Half = 0.f; ++Halves; Got += Mine() > Was; Was = Mine(); }
