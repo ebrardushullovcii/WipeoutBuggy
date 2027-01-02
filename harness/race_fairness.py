@@ -79,6 +79,7 @@ def make_variant_repo(variant: str) -> tuple[Path, list[str], Path | None]:
     with items_path.open("r", encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
         fields = list(rows[0].keys())
+    names = {r["Name"] for r in rows}
 
     if variant == "no_items":
         for r in rows:
@@ -90,14 +91,14 @@ def make_variant_repo(variant: str) -> tuple[Path, list[str], Path | None]:
                 r["SpinSeconds"] = "0"
                 r["Radius"] = "0"
                 r["Seconds"] = "0.01"
-    elif variant.startswith("no_"):
+    elif variant.startswith("no_") and variant[3:] in names:
         drop = variant[3:]
         for r in rows:
             if r["Name"] == drop:
                 r["FrontWeight"] = "0"
                 r["MiddleWeight"] = "0"
                 r["BackWeight"] = "0"
-    elif variant.startswith("only_"):
+    elif variant.startswith("only_") and variant[5:] in names:
         keep = variant[5:]
         for r in rows:
             if r["Name"] == keep:
@@ -227,7 +228,7 @@ def extract_row(track: str, car: str, player: str, variant: str, seed: int, race
     # Player crawl >= 8s count
     crawls = 0
     crawl_max = 0.0
-    slow = watch.get("slow", [])
+    slow = [x for x in watch.get("slow", []) if x[17] < 0]  # shortcuts through the corn are slow on purpose
     start = 0
     for i in range(1, len(slow) + 1) if slow else ():
         if i == len(slow) or slow[i][0] - slow[i - 1][0] > 1.2:
@@ -310,6 +311,8 @@ def load_existing(path: Path) -> set[tuple]:
             if not line.strip():
                 continue
             r = json.loads(line)
+            if not r.get("ok"):
+                continue  # broke off, so it gets another try
             seen.add((r["track"], r["car"], r["player"], r["variant"], int(r["seed"])))
     return seen
 
@@ -420,6 +423,7 @@ def cmd_summarize(args):
 
     if args.mode in ("all", "cars"):
         print("\n## Per-car summary (pooled across tracks)")
+        print("The robot never uses a car's own trick, so this can't say which car is the best. New against full of the same car is fair.\n")
         groups = defaultdict(list)
         for r in ok:
             if r["variant"] == "base":

@@ -161,6 +161,8 @@ rounds: 40
 
 **Down the Drain.** Earlier headless counts missed the current because the F1 menu had no window and never called the flood update. The race now runs it once per frame. The push starts after jump one and ends before jump three. The raised shortcut gets no push. The road under the spray uses dirt grip. The test `flood_without_window` checks the player and the rivals, the speed limit, the off switch and leaving the race.
 
+**Counting races here.** `python3 harness/race_fairness.py run --maps MAPS --out harness/runs/race-tracks.jsonl` plays races on the long tracks, carries on where it stopped, and can leave out items (`--variants no_items no_Banana no_boxes`). `summarize` turns the file into tables. The latest result: [findings/race-fairness.md](findings/race-fairness.md).
+
 **Counting races on GitHub.** `.github/workflows/count-races.yml` plays 40 races for each track and car in `harness/race-count.json`, without Blender and without anybody's computer. Make a branch called `count/...`, change that file, push: every push that changes it on such a branch starts a count, and on no other branch. So merging `next` into your work never starts one.
 
 - **`versions`** are what gets compared: a `name`, the `track`, its `file` in the draft release `race-films` (a packed folder with `layout.json` and the `.glb` files), and a `code`, a commit that gets merged into the branch first. Without `code` it's the branch as it is. `cars`, `races`, `first` (the first seed), `player` and `switches` can stand in one version or at the top for all.
