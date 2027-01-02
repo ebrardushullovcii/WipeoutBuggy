@@ -41,4 +41,4 @@ A drawn island gets a fair start by itself (`FairHealth`). What counts is how mu
 
 The drawn island stands one past the last one in every table (`Homemade`). Only one is there at a time, and `Drawings` changes whenever it does.
 
-**Pictures and tests:** start `/Game/Maps/Tide` with `-MenuTest=tidemaker`. Alone it uses everything with mouse, keys and a gamepad, and `-TideLater` leaves the drawing with the mouse out. `-TidePages` takes one picture of every page, `-TideShapes` one of every ready-made island, and `-TideShapes -TideSeed=5` one of a surprise.
+**Pictures and tests:** start `/Game/Maps/Tide` with `-MenuTest=tidemaker`. Alone it uses everything with mouse, keys and a gamepad, and `-TideLater` leaves the drawing with the mouse out. `-TidePages` takes one picture of every page, `-TideShapes` one of every ready-made island, and `-TideShapes -TideSeed=5` one of a surprise. `-TideWhole=1`, `2` and `3` with the same empty `-ProfileDir=` play one whole game with a robot at the towers, and the game is closed and started again in between.
