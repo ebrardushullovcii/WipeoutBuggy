@@ -19,7 +19,10 @@ for j, (x, sd) in enumerate(d.gangways):                                   # bla
         for y in np.arange(e + 1, d.gang_y(x, .4), 2.): p.box(x + f_ * 11.2, sd * (y + .5), 1.2, 1., 0, gold if int((y - e) / 2) % 2 else navy); p.box(x + f_ * 11.2, sd * (y + 1.5), 1.2, 1., 0, gold if int((y - e) / 2) % 2 else navy)
 # ---- round the tank: a compass that isn't quite sure
 p.ring(0, 0, 24.4, 26.5, teal, 1, n=96)
-for i in range(16): t = pi / 2 - tau * i / 16; r = 22.3 if i % 4 == 0 else 20. if i % 2 == 0 else 18.6; c, s1 = cos(t), sin(t); w = .9 if i % 4 == 0 else .6; [p.poly([(17.6 * c, 17.6 * s1), (r * c, r * s1), (17.6 * c - f_ * w * s1, 17.6 * s1 + f_ * w * c)], navy if f_ > 0 else coral, 1) for f_ in (-1, 1)]
+p.ring(0, 0, 17.1, 17.8, navy, 2, n=96)                                     # the star's points stand on a ring of their own and reach for the outer one
+for i in range(16):
+    t = pi / 2 - tau * i / 16; r, w = (24.3, 2.9) if i % 4 == 0 else (22.6, 2.1) if i % 2 == 0 else (20.2, 1.); c, s1 = cos(t), sin(t)
+    for f_ in (-1, 1): p.poly([(17.6 * c, 17.6 * s1), (r * c, r * s1), (17.6 * c - f_ * w * s1, 17.6 * s1 + f_ * w * c)], navy if f_ > 0 else coral if i % 4 == 0 else gold if i % 2 == 0 else teal, 1)
 for t, a_ in (('BOW', 0), ('PORT', 90), ('STERN', 180), ('OTHER PORT', 270)): p.words(t, 27.9 * cos(radians(a_)), 27.9 * sin(radians(a_)), radians(a_ - 90), 1.5, navy, most=9)
 # ---- pools
 x, y, a, b, _ = d.pool

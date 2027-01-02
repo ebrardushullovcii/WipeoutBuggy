@@ -135,9 +135,9 @@ def lids():
    if j in (0,len(T)-2):col=(YELLOW,NIGHT)[int(m/1.22)%2]
    else:k=(box*5+(j-1)*2)%6;col=rgb(cols[k])*(1.0 if int(a/.61+.5)%2 else .88);col=mix(col,NIGHT,.75) if m%12.2<.45 else col
    b.add([sh(1,l,t*w) for l,t,w in ((a,t0_,w0),(a,t1_,w0),(c,t1_,w1),(c,t0_,w1))],[[0,1,2,3]],col,False,None,.03)
- for a in np.arange(9,D1-6,18.3):                                         # arrows, so nobody stops to think
-  for v0,v1,c,h in ((-.25,1.75,NIGHT,.03),(0,1.5,'fff6e2',.04)):
-   for s in (-1,1):us=np.linspace(0,3.6,7);P=[sh(1,a+3-.8*u+v,s*u,h) for v in (v0,v1) for u in us];b.add(P,[[k,k+1,8+k,7+k][::s] for k in range(6)],c,False,None,0)
+ for a in np.arange(51,D1-51,18.3):                                       # arrows, so nobody stops to think. None at the two ends, where the roofs fan out and would bend them
+  for v0,v1,c,h in ((-.25,1.75,NIGHT,.045),(0,1.5,'fff6e2',.065)):       # short pieces, so that they follow every hop of the longer track and no roof comes through
+   for s in (-1,1):us=np.linspace(0,3.6,7);vs=np.linspace(v0,v1,5);P=[sh(1,a+3-.8*u+v,s*u,h) for v in vs for u in us];b.add(P,[[r*7+k,r*7+k+1,r*7+8+k,r*7+7+k][::s] for r in range(4) for k in range(6)],c,False,None,0)
  return {'enamel':b}
 
 # ---- Posts, buoys, flags
