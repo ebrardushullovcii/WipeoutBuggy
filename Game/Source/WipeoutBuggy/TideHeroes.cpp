@@ -85,43 +85,59 @@ namespace Tide
 			for (int I = 0; I < W*H; ++I) Solid[size_t(I)] = Dry(Mid(I));
 			Known = std::move(Here);
 		}
-		std::vector<char> Open(W*H);
-		int First = -1; float Close = 1e9f;
-		for (int I = 0; I < W*H; ++I) if ((Open[size_t(I)] = Solid[size_t(I)] && Past(Mid(I)))) if (const float D = Distance(Mid(I),From); D < Close) { Close = D; First = I; }
-		if (First < 0) return {};
-		std::vector<float> Cost(W*H,1e9f);
-		std::vector<int> Back(W*H,-1);
-		std::vector<std::pair<float,int>> Heap{ { 0.f,First } };
-		Cost[size_t(First)] = 0;
-		int Last = First; float Left = Distance(Mid(First),To);
-		while (!Heap.empty())
+		const auto Search = [&](auto&& OpenCell, auto&& Passable, float& OutLeft) -> std::vector<Point>
 		{
-			std::pop_heap(Heap.begin(),Heap.end(),std::greater<>());
-			const auto [C,I] = Heap.back(); Heap.pop_back();
-			if (C > Cost[size_t(I)]) continue;
-			if (const float D = Distance(Mid(I),To); D < Left) { Left = D; Last = I; }
-			for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
+			std::vector<char> Open(W*H);
+			int First = -1; float Close = 1e9f;
+			for (int I = 0; I < W*H; ++I) if ((Open[size_t(I)] = OpenCell(I))) if (const float D = Distance(Mid(I),From); D < Close) { Close = D; First = I; }
+			if (First < 0) { OutLeft = 1e9f; return {}; }
+			std::vector<float> Cost(W*H,1e9f);
+			std::vector<int> Back(W*H,-1);
+			std::vector<std::pair<float,int>> Heap{ { 0.f,First } };
+			Cost[size_t(First)] = 0;
+			int Last = First; float Left = Distance(Mid(First),To);
+			while (!Heap.empty())
 			{
-				const int A = I%W+X, B = I/W+Y, J = B*W+A;
-				if ((!X && !Y) || A < 0 || B < 0 || A >= W || B >= H || !Open[size_t(J)]) continue;
-				if (X && Y && (!Open[size_t(I+X)] || !Open[size_t(I+Y*W)])) continue;
-				const float N = C + (X && Y ? 1.414f : 1.f);
-				if (N < Cost[size_t(J)]) { Cost[size_t(J)] = N; Back[size_t(J)] = I; Heap.push_back({ N,J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
+				std::pop_heap(Heap.begin(),Heap.end(),std::greater<>());
+				const auto [C,I] = Heap.back(); Heap.pop_back();
+				if (C > Cost[size_t(I)]) continue;
+				if (const float D = Distance(Mid(I),To); D < Left) { Left = D; Last = I; }
+				for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
+				{
+					const int A = I%W+X, B = I/W+Y, J = B*W+A;
+					if ((!X && !Y) || A < 0 || B < 0 || A >= W || B >= H || !Open[size_t(J)]) continue;
+					if (X && Y && (!Open[size_t(I+X)] || !Open[size_t(I+Y*W)])) continue;
+					const float N = C + (X && Y ? 1.414f : 1.f);
+					if (N < Cost[size_t(J)]) { Cost[size_t(J)] = N; Back[size_t(J)] = I; Heap.push_back({ N,J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
+				}
 			}
-		}
-		std::vector<Point> Net;
-		for (int I = Last; I >= 0; I = Back[size_t(I)]) Net.push_back(Mid(I));
-		std::reverse(Net.begin(),Net.end());
-		Net.push_back(Left < Cell && Free(To) ? To : Mid(Last));
-		// Only the corners stay: from each place straight to the furthest one that can be seen.
-		const auto Sees = [&Free](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int I = 1; I <= N; ++I) if (!Free(A + (B-A)*(float(I)/N))) return false; return true; };
-		std::vector<Point> Way;
-		Point Now = From;
-		for (size_t I = 0; I < Net.size();)
+			OutLeft = Left;
+			std::vector<Point> Net;
+			for (int I = Last; I >= 0; I = Back[size_t(I)]) Net.push_back(Mid(I));
+			std::reverse(Net.begin(),Net.end());
+			Net.push_back(Left < Cell && Passable(To) ? To : Mid(Last));
+			// Only the corners stay: from each place straight to the furthest one that can be seen.
+			const auto Sees = [&](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int I = 1; I <= N; ++I) if (!Passable(A + (B-A)*(float(I)/N))) return false; return true; };
+			std::vector<Point> Way;
+			Point Now = From;
+			for (size_t I = 0; I < Net.size();)
+			{
+				size_t J = Net.size()-1;
+				while (J > I && !Sees(Now,Net[J])) --J;
+				Way.push_back(Net[J]); Now = Net[J]; I = J+1;
+			}
+			return Way;
+		};
+		float BestLeft = 1e9f;
+		std::vector<Point> Way = Search([&](int I) { return Solid[size_t(I)] && Past(Mid(I)); }, Free, BestLeft);
+		if (Way.empty() || Distance(Way.back(), To) > DriveWide + 12.f)
 		{
-			size_t J = Net.size()-1;
-			while (J > I && !Sees(Now,Net[J])) --J;
-			Way.push_back(Net[J]); Now = Net[J]; I = J+1;
+			// Manual Steer() uses Rolls() clearance, which is tighter than Dry/Past near beaches and towers;
+			// fall back to Rolls() so a car that drove into a narrow gap can still route back out.
+			const auto CanRoll = [this](Point P) { return Rolls(P); };
+			float AltLeft = 1e9f;
+			std::vector<Point> Alt = Search([&](int I) { return Rolls(Mid(I)); }, CanRoll, AltLeft);
+			if (!Alt.empty() && (Way.empty() || Distance(Alt.back(), To) < Distance(Way.back(), To))) return Alt;
 		}
 		return Way;
 	}
