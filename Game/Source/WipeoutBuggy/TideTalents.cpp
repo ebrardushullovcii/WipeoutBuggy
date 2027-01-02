@@ -195,11 +195,10 @@ namespace Tide
 		if (T.TalentClock > 0) T.TalentClock = std::max(0.f, T.TalentClock - Dt);
 		if (State != Phase::Running) return;
 
-		// Kevin L6-1 (Read the manual): driving shakes off hitchhikers quickly.
+		// Kevin L6-1 (Read the manual): driving shakes off hitchhikers quickly via normal throw-off.
 		if (T.Star == 8 && T.Talent[1] == 1 && std::abs(T.Pace) >= 120)
 		{
-			for (Unit& U : Pack) if (U.Rides > 0) { U.Rides = 0; U.Shakes = 0; }
-			T.Riding = 0;
+			for (Unit& U : Pack) if (U.Rides > 0) U.Shakes += 2.5f * Dt;
 		}
 
 		// Professor Puddle L3-0 (Splash zone): driving leaves wet puddles along the road.

@@ -770,7 +770,7 @@ namespace
 			Want(Run(true) > Run(false) + 1.f, "Kevin L6-0 Borrowed notes triggers borrowed hero trick on 5th shot");
 		}
 		{
-			// 8-3 Read the manual: ramming teaches Kevin faster and shakes hitchhikers
+			// 8-3 Read the manual: ramming teaches Kevin faster and driving cleanly shakes off hitchhikers
 			auto Run = [&](bool bPick) {
 				Match G = MakeHeroMatch(8, 6, MidRoad(MakeHeroMatch(8, 6), 260.f));
 				if (bPick) Want(G.PickTalent(1, 1), "Kevin 1-1 pick");
@@ -781,6 +781,15 @@ namespace
 				return G.Towers.back().Learned;
 			};
 			Want(Run(true) > Run(false), "Kevin L6-1 Read the manual grants extra XP on ram");
+			Match G = MakeHeroMatch(8, 6, MidRoad(MakeHeroMatch(8, 6), 260.f));
+			Want(G.PickTalent(1, 1), "Kevin 1-1 hitcher pick");
+			G.State = Phase::Running; G.Wave = 10; G.Sent = G.Total();
+			G.Towers.back().Wait = 99.f;
+			Unit H = MakeUnit(G, Hitcher, 260.f, 1000.f); H.Rides = .1f; G.Towers.back().Riding = 1;
+			G.Pack.push_back(H);
+			G.Go(MidRoad(G, 620.f));
+			for (int I = 0; I < 24; ++I) G.Advance(1.0 / 30.0);
+			Want(G.Towers.back().Riding == 0 && G.Pack[0].Rides < 0.f, "Kevin L6-1 Read the manual throws hitchhiker off with cooldown");
 		}
 		{
 			// 8-4 Temp cover: using Slot 0 shaves 25% off Slot 1 wait
