@@ -297,6 +297,7 @@ struct FTideBoard
 	float Breath = 0, Lasts[16] = {};
 	Tide::Point Good;
 	void Learn(float Dt);
+	bool Hushed() const;
 	bool Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At);
 	static void SchoolTuning(class FTunePage& P);
 	/** The tower the mouse is over: it says its name and what it does. */

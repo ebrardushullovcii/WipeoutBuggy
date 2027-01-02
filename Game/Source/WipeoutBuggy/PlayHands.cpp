@@ -52,7 +52,8 @@ namespace PlayHandsLocal
 		if (Rest > 0) { Rest -= Dt; return true; }
 		while (Todo.Num())
 		{
-			TArray<FString> W; Todo[0].ParseIntoArrayWS(W); Todo.RemoveAt(0);
+			const FString Line = Todo[0].TrimStartAndEnd(); Todo.RemoveAt(0);
+			TArray<FString> W; Line.ParseIntoArrayWS(W);
 			if (!W.Num()) continue;
 			const FString& A = W[0];
 			if (A == TEXT("move") && W.Num() > 2) { Move({ FCString::Atod(*W[1]), FCString::Atod(*W[2]) }); Rest = .01f; return true; }
@@ -63,6 +64,9 @@ namespace PlayHandsLocal
 			if (A == TEXT("tap") && W.Num() > 1) { Key(FKey(*W[1]), true); Todo.Insert(TEXT("release ") + W[1], 0); Rest = .08f; return true; }
 			if (A == TEXT("wait") && W.Num() > 1) { Rest = FCString::Atof(*W[1]); return true; }
 			if (A == TEXT("shot") && W.Num() > 1) { FScreenshotRequest::RequestScreenshot(W[1], true, false); Rest = .12f; return true; }
+			// Without the world the game runs many times as fast, and the signs still show.
+			if (A == TEXT("world") && W.Num() > 1) { if (GEngine && GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering = W[1] == TEXT("0"); return true; }
+			if (A == TEXT("do") && W.Num() > 1) { if (GEngine && GEngine->GameViewport) GEngine->Exec(GEngine->GameViewport->GetWorld(), *Line.Mid(3)); return true; }
 			if (A == TEXT("quit")) { FPlatformMisc::RequestExit(false); return false; }
 			UE_LOG(LogTemp, Display, TEXT("HANDS: what is \"%s\"?"), *A);
 		}

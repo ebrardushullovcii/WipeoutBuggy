@@ -13,7 +13,7 @@ namespace TideSchoolLocal
 		{ TEXT("Stop them before the tank"), TEXT("Everyone who gets there drinks a life, big ones more"), 9 },
 		{ TEXT("Make your tower better"), TEXT("Click the one with the ring, there's enough XP"), 40 },
 		{ TEXT("Pick one of two paths"), TEXT("Yellow bars show what changes. One path goes to 6, the other to 2"), 40 },
-		{ TEXT("Your driver can hit them too"), TEXT("Click the road, and the car goes straight through the crowd"), 14 },
+		{ TEXT("Your driver can hit them too"), TEXT("Right-click the road, and the car goes straight through the crowd"), 14 },
 		{ TEXT("Or take the wheel yourself"), TEXT("Press Drive, and again when you want to build"), 14 },
 		{ TEXT("Coloured places help a tower"), TEXT("Each sign says what it gives: put the right tower on it"), 12 },
 		{ TEXT("The Backwash is full"), TEXT("It washes everybody back towards the sea. Keep it for a bad moment"), 12 },
@@ -23,6 +23,14 @@ namespace TideSchoolLocal
 		{ TEXT("Let a tower save up by itself"), TEXT("Click a later number on its card, and it buys every step on the way"), 14 },
 	};
 	constexpr int All = (1 << Lessons) - 1;
+}
+
+/** Something more urgent has the place of the lessons. */
+bool FTideBoard::Hushed() const
+{
+	if (Toast > 0 || Entering > 0 || Falling > 0) return true;
+	for (const auto& U : Game.Pack) if (U.Boss() && U.Plan > 0 && U.Wind > 0) return true; // what a boss is up to matters more
+	return false;
 }
 
 void FTideBoard::Learn(float Dt)
@@ -72,7 +80,7 @@ void FTideBoard::Learn(float Dt)
 
 	if (Lesson >= 0 && Now != Lesson && !(Lesson == Arrivals && bRuns)) Lesson = -1;
 	if (Lesson < 0 && Now >= 0 && Breath <= 0) { Lesson = Now; if (Lasts[Now] <= 0) Lasts[Now] = School[Now].For; }
-	if (Lesson >= 0 && (Lasts[Lesson] -= Dt) <= 0) Done(Lesson);
+	if (Lesson >= 0 && !Hushed() && (Lasts[Lesson] -= Dt) <= 0) Done(Lesson); // only while it can be read
 	// A good first place: as much of the middle of the road as possible, worked out once for each tower in the hand.
 	if (Lesson == Put && GoodFor != Island * 100 + Tool)
 	{
@@ -99,8 +107,7 @@ bool FTideBoard::Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At)
 	using namespace Sign;
 	using namespace TideArt;
 	using namespace TideSchoolLocal;
-	if (Lesson < 0 || Toast > 0 || Entering > 0 || Falling > 0) return false;
-	for (const auto& U : Game.Pack) if (U.Boss() && U.Plan > 0 && U.Wind > 0) return false; // what a boss is up to matters more
+	if (Lesson < 0 || Hushed()) return false;
 	const FLesson& L = School[Lesson];
 	const float Beat = 5 * float(FMath::Sin(M.Now * 5));
 	const auto Around = [&](FVector2f Pos, FVector2f Size) { P.FocusRing(Pos - FVector2f(Beat, Beat), Size + FVector2f(2 * Beat, 2 * Beat)); };
@@ -130,7 +137,8 @@ bool FTideBoard::Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At)
 	const int Face = Who >= 0 ? Game.Towers[Who].Star : Driver;
 	P.Standing(UTF8_TO_TCHAR(Tide::Cast[Face].Art), At + FVector2f(14, 6), { 84, 76 });
 	Fitted(P, L.Title, At + FVector2f(114, 6), 830, EFont::Sign, 31, Mustard, EAlign::Left);
-	Fitted(P, L.Line, At + FVector2f(114, 43), 830, EFont::ExtraBold, 27, Cream, EAlign::Left);
+	const TCHAR* Line = Lesson != Car || (!bTouch && !P.bPad) ? L.Line : bTouch ? TEXT("Tap the driver, then the road, and the car goes straight through the crowd") : TEXT("Point at the road and press X, and the car goes through the crowd");
+	Fitted(P, Line, At + FVector2f(114, 43), 830, EFont::ExtraBold, 27, Cream, EAlign::Left);
 	M.Button(P, "GotIt", EPlate::Cream, At + FVector2f(950, 18), { 52, 52 }, TEXT("X"), 26, [this] { if (Lesson >= 0) { Learned |= 1 << Lesson; Lesson = -1; Breath = 1.5f; Write(); } }, nullptr, true);
 	return true;
 }
