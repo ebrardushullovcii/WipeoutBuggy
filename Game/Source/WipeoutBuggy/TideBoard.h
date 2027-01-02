@@ -135,6 +135,10 @@ struct FTideBoard
 	bool bUnpacked = false;
 	/** The three prizes after every fifth wave, and how long they have been on the table. */
 	void Prizes(SMenuScreens& M, Sign::FPainter& P);
+	/** One card of two to four to choose from. Tag is a small red label at the bottom, such as a price. */
+	struct FOffer { FString Art, Name, Line, Tag; bool bCan = true; };
+	/** Dims the island and deals the cards. Each is a button called Prize0, Prize1 and so on. */
+	void Hand(SMenuScreens& M, Sign::FPainter& P, const FString& Head, const FString& Under, const TArray<FOffer>& Offers, float Age, TFunction<void(int)> Take);
 	void TakePrize(SMenuScreens& M, int Which);
 	float Dealt = 0;
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
@@ -258,6 +262,9 @@ struct FTideBoard
 	int Over3D = -1;
 	float SheetWide = 1920;
 	int Towering(FVector2f Mouse) const;
+	/** The small label with the steps under each tower, where it was drawn last. It can be seen when the tower behind it cannot, so a click on it counts for that tower. */
+	mutable TMap<int,FBox2f> Labels;
+	int Labelled(FVector2f Mouse) const { for (const auto& L : Labels) if (L.Value.IsInsideOrOn(Mouse)) return Game.Valid(L.Key) ? L.Key : -1; return -1; }
 	// TideBook.cpp: who came and how often they were beaten, and which towers were merged.
 	int Toll[Tide::Riders] = {}, Chapter = 0, Entry = 0;
 	uint32 Glued = 0;

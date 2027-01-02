@@ -144,7 +144,7 @@ namespace Tide
 		float Gas = 0, Turn = 0, Fuel = 1, Course = 3.14159f, Bump = 0;
 		float Again = 0; // Counts down to the second ability, like Ready to the first.
 		int Needs() const { return Level >= TopLevel ? 0 : 60 * Level; }
-		float Dealt = 0;
+		double Dealt = 0;
 		// What neighbours give it. Match::Support fills these in.
 		float Fast = 1, Strong = 1, Far = 1, Cheap = 1;
 		/** Close to a bank that gives a discount. */
@@ -299,6 +299,7 @@ namespace Tide
 		int Prized() const { int N = 0; for (int I = 0; I < Prizes; ++I) N += Taken >> I & 1; return N; }
 		/** Puts three on the table when one is owed. The same three for everybody in the same game. */
 		bool Deal(bool bGift = false);
+		void Support(); // what towers give each other
 		bool Take(int Which);
 		/** What the Backwash and merging need in this game. */
 		int SeaAt() const;
@@ -365,6 +366,8 @@ namespace Tide
 		int Credit() const;
 		bool Finished() const { return State == Phase::Won || State == Phase::Lost; }
 		const Set& Next() const;
+		/** The number of the next wave with a boss or mostly flyers, two to five waves from now. 0 if there is none: whoever sees it coming can build for it. */
+		int Ahead() const;
 		int Total() const { return Next().Count; }
 		/** The wave that wins the game. */
 		int Last() const { return WavesOn(Map,Level); }
@@ -434,7 +437,6 @@ namespace Tide
 		void Teach(Structure& T, int Points);
 		float Feast = 0;
 		// TideAttack.cpp
-		void Support();
 		void Work(Structure& T, float Dt);
 		bool Fire(Structure& T, Arm& W);
 		void Perform(Structure& T);

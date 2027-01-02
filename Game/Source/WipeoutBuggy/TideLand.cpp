@@ -107,7 +107,7 @@ void ATideLand::Clear()
 	Ground = nullptr;
 	for (UInstancedStaticMeshComponent* C : Things) if (C) C->DestroyComponent();
 	for (const auto& S : Stones) if (S.Value) S.Value->DestroyComponent();
-	Stones.Reset(); Things.Reset(); Taken.Reset(); Waiting.Reset(); Soft.Reset(); Capes.Reset(); Dry.Reset(); Lows.Reset(); High.Reset(); Decks.Reset();
+	Stones.Reset(); Things.Reset(); Taken.Reset(); Waiting.Reset(); Soft.Reset(); Capes.Reset(); Dry.Reset(); Form = Tide::Shape(); Lows.Reset(); High.Reset(); Decks.Reset();
 	if (Sea) Sea->Destroy();
 	Sea = nullptr; Map = -1;
 }

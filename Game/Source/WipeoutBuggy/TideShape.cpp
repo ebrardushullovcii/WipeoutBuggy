@@ -2,6 +2,7 @@
 #include "TideShape.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace Tide
 {

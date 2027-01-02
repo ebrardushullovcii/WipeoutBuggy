@@ -215,3 +215,11 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, the race and driving fixes, and seeded scenarios |
 | [findings/long-play.md](findings/long-play.md) | Multi-hour soak testing in the harness (`harness/LongPlay.cpp`): 6 h continuous endless and 12 h single-process multi-map/race curves, cross-mode static merge-effect leaks, `float` clock drift/freeze rates (`WallOfSound::Song`, `Wildlife`, `Birds`, `ArtClock`, etc.) with exact files/lines and repeat commands |
 | [findings/maps-races-endless-cpu.md](findings/maps-races-endless-cpu.md) | Where the processor time goes on the other seven maps, the seven races, the final bosses and in endless waves 30 to 60, and what came of the two speed-ups: the walking grid is in, the corn field is out |
+| [findings/tide-02-fourth-robot.md](findings/tide-02-fourth-robot.md) | A robot for the tower defense that plays like a good human, and what each wave does on every island |
+| [findings/tide-03-every-upgrade.md](findings/tide-03-every-upgrade.md) | All 180 upgrade steps of the tower defense measured against their texts |
+| [findings/tide-04-merges.md](findings/tide-04-merges.md) | The 14 merges of the tower defense: what each does, and whether it is worth its price |
+| [findings/tide-06-bosses.md](findings/tide-06-bosses.md) | The ten bosses of the tower defense: which moves can be stopped, and with what |
+| [findings/tide-08-special-rules-and-jobs.md](findings/tide-08-special-rules-and-jobs.md) | How often the special rules, the game of the day and the 52 island jobs of the tower defense are won |
+| [findings/tide-11-every-word.md](findings/tide-11-every-word.md) | The tower defense texts that changed, old and new |
+| [findings/tide-13-windows-review.md](findings/tide-13-windows-review.md) | What Windows would complain about in the tower defense code |
+| [findings/tide-14-unreal-review-by-reading.md](findings/tide-14-unreal-review-by-reading.md) | Bugs found by reading the tower defense code in Unreal |

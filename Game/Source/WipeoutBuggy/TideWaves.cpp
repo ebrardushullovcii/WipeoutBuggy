@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <mutex>
+#include <utility>
 
 namespace Tide
 {
@@ -35,12 +37,12 @@ namespace Tide
 				{ "Out of control", { { Roller, 5, 2.4f }, { Surfer, 12, .8f, 3 } } },
 				{ "Boarding school", { { Leader, 5, 3.f }, { Noodles, 24, .6f, .5f } } },
 				{ "Building site", { { Builder, 4, 3.f }, { Heavy, 12, 1.1f, 3 } } },
-				{ "Bedtime", { { Lullaby, 4, 3.f, 1 }, { Rubber, 22, .6f } } },
+				{ "Bedtime", { { Lullaby, 4, 3.f, 1 }, { Kite, 14, .8f, 3 }, { Rubber, 14, .7f, 2 } } },
 				{ "Two buses", { { Van, 2, 7.f, 2 }, { Sneak, 12, 1.1f } } },
-				{ "Hand in hand", { { Chain, 14, .8f }, { Kid, 24, .4f, 4 } } },
+				{ "Hand in hand", { { Chain, 14, .8f }, { Kite, 20, .7f, 3 }, { Balloon, 1, 1, 8 }, { Kid, 12, .5f, 6 } } },
 				{ "They want your driver", { { Hunter, 8, 1.8f }, { Heavy, 18, .8f, 4 }, { Pans, 5, 2.2f, 6 } } },
 				{ "Dad's got a melon", { { Melon, 4, 3.4f, 2 }, { Noodles, 20, .7f } } },
-				{ "Wind force nine", { { Kite, 25, .55f }, { Balloon, 5, 2.3f, 3 } } },
+				{ "Wind force nine", { { Kite, 20, .7f }, { Balloon, 2, 4.f, 3 } } },
 				{ "Third boss", { { Heavy, 12, 1.f }, { Local, 1, 1, 5 }, { Mum, 3, 4.f, 9 } } },
 				{ "Beach party", { { Surfer, 40, .4f } } },
 				{ "Lost luggage", { { Carrier, 20, .8f }, { Comber, 5, 2.4f, 2 } } },
@@ -105,7 +107,7 @@ namespace Tide
 				{ // Slippery Slope: fast, and then faster
 					{ "Sledge race", { { Kid, 30, .4f }, { Leader, 3, 4.f, 1 } } }, { "Out of brakes", { { Roller, 11, .9f }, { Kid, 12, .5f, 4 } } },
 					{ "Ski school", { { Leader, 5, 2.4f }, { Kid, 30, .35f, .5f } } }, { "Snowball fight", { { Kid, 44, .3f }, { Builder, 6, 2.2f, 2 } } },
-					{ "Avalanche", { { Roller, 22, .7f }, { Heavy, 14, 1.f, 1 } } }, { "Downhill final", { { Roller, 20, .7f }, { Leader, 8, 2.f, 1 }, { Twins, 30, .4f, 3 } } } },
+					{ "Snowslide", { { Roller, 22, .7f }, { Heavy, 14, 1.f, 1 } } }, { "Downhill final", { { Roller, 20, .7f }, { Leader, 8, 2.f, 1 }, { Twins, 30, .4f, 3 } } } },
 				{ // Sandcastle: builders everywhere
 					{ "Buckets and spades", { { Kid, 24, .45f }, { Heavy, 6, 1.7f, 2 } } }, { "Kitchen equipment", { { Pans, 5, 2.f }, { Kid, 20, .5f, 1 } } },
 					{ "Planning permission", { { Builder, 8, 1.8f }, { Heavy, 8, 1.4f, 2 } } }, { "Royal guard", { { Pans, 14, 1.1f }, { Builder, 5, 2.6f, 1 } } },
@@ -225,8 +227,10 @@ namespace Tide
 		Number = std::max(1, Number);
 		if (Number <= Full) return Table[size_t(Number-1)];
 		// Endless: the last twenty waves again, each round with more riders, closer together.
+		static std::mutex Lock;
 		static std::map<int, Set> Made;
 		const int Key = Number*Maps + std::clamp(Map, 0, Maps-1);
+		std::lock_guard<std::mutex> Sync(Lock);
 		auto Found = Made.find(Key);
 		if (Found == Made.end())
 		{

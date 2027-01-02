@@ -3,10 +3,7 @@
 #include "TideArt.h"
 #include "TowerSigns.h"
 
-using namespace Sign;
-using namespace TideArt;
-
-namespace
+namespace TideBookLocal
 {
 	const TCHAR* const Harms[] = { TEXT("water"), TEXT("cold"), TEXT("wind"), TEXT("lightning"), TEXT("blows"), TEXT("spines"), TEXT("heat") };
 	FString Listed(int Bits)
@@ -18,14 +15,14 @@ namespace
 		return All.IsEmpty() ? Last : FString::Join(All, TEXT(", ")) + TEXT(" and ") + Last;
 	}
 	/** What a path is good for, as on the cards: helpers and XP have no sign in the rounds, so theirs are drawn here. */
-	void PathSign(const FPainter& P, int Kind, FVector2f C, float R)
+	void PathSign(const Sign::FPainter& P, int Kind, FVector2f C, float R)
 	{
 		if (Kind < 0) return;
 		if (Kind < TowerSigns::Count) { TowerSigns::Draw(P, Kind, C, R); return; }
-		P.Circle(C, R, Kind == Tide::ForXp ? Hex(0x9A6410) : Hex(0xF05F8D), R * .15f, Hex(0x0E1B28));
-		if (Kind == Tide::ForXp) { P.Star(C, R * .68f, Mustard); return; }
-		P.Fill(C - FVector2f(R * .58f, R * .19f), { R * 1.16f, R * .38f }, Cream, 2);
-		P.Fill(C - FVector2f(R * .19f, R * .58f), { R * .38f, R * 1.16f }, Cream, 2);
+		P.Circle(C, R, Kind == Tide::ForXp ? Sign::Hex(0x9A6410) : Sign::Hex(0xF05F8D), R * .15f, Sign::Hex(0x0E1B28));
+		if (Kind == Tide::ForXp) { P.Star(C, R * .68f, Sign::Mustard); return; }
+		P.Fill(C - FVector2f(R * .58f, R * .19f), { R * 1.16f, R * .38f }, Sign::Cream, 2);
+		P.Fill(C - FVector2f(R * .19f, R * .58f), { R * .38f, R * 1.16f }, Sign::Cream, 2);
 	}
 	/** Everyone who walks by themselves. What others leave on the road is no page of its own. */
 	const TArray<int>& Folk()
@@ -35,13 +32,15 @@ namespace
 	}
 }
 
-void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
+void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 {
+	using namespace Sign;
+	using namespace TideArt;
 	static const TCHAR* const Names[] = { TEXT("Surfers"), TEXT("Towers"), TEXT("Merged towers") };
 	P.Text(TEXT("The book"), { X + 960, 24 }, EFont::Sign, 72, Mustard, EAlign::Center, 6, 5);
 	for (int I = 0; I < 3; ++I)
 		M.Button(P, FName(*FString::Printf(TEXT("Chapter%d"), I)), I == Chapter ? EPlate::Teal : EPlate::Navy, { X + 60 + I * 300, 126 }, { 288, 66 }, Names[I], 27, [this, I, &M] { Chapter = I; Entry = 0; M.Sound(TEXT("ui_click"), 3); }, nullptr, true);
-	const TArray<int>& All = Folk();
+	const TArray<int>& All = TideBookLocal::Folk();
 	const int Many = Chapter == 0 ? All.Num() : Chapter == 1 ? int(Tide::Kinds) + 1 : int(Tide::Merges), Row = Chapter == 0 ? 6 : Chapter == 1 ? 4 : 4;
 	const float Cell = 888.f / Row, Tall = FMath::Min(Cell, 830.f / ((Many + Row - 1) / Row));
 	const auto Knows = [&](int I) { return bAll || (Chapter == 0 ? Toll[All[I]] > 0 || (Met >> All[I] & 1) : Chapter == 1 ? (I == Tide::Kinds ? bGnorman : Open(I)) : (Glued >> I & 1) != 0); };
@@ -56,7 +55,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 		if (M.On(Id)) { Entry = I; P.FocusRing(At, Size); }
 		P.Plate(I == Entry ? EPlate::Mustard : EPlate::Navy, At, Size);
 		P.Standing(Picture(I), At + FVector2f(10, 8), Size - FVector2f(20, 16), bKnown ? FLinearColor::White : FLinearColor(.04f, .07f, .12f));
-		if (!bKnown) P.Text(TEXT("?"), At + Size * .5f - FVector2f(0, 30), EFont::Black, 50, Hex(0x5B7288), EAlign::Center);
+		if (!bKnown) P.Text(TEXT("?"), At + Size * .5f - FVector2f(0, 30), EFont::Black, 50, Sign::Hex(0x5B7288), EAlign::Center);
 		M.Add(Id, At, Size, [this, I, &M] { Entry = I; M.Sound(TEXT("ui_click"), 3); }, true);
 	}
 	P.Text(FString::Printf(TEXT("%d of %d"), Found, Many), { X + 976, 142 }, EFont::ExtraBold, 29, Cream);
@@ -69,7 +68,16 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 	{
 		P.Standing(Picture(Entry), { Mid - 150, At.Y + 120 }, { 300, 300 }, FLinearColor(.04f, .07f, .12f));
 		P.Text(Chapter == 0 ? TEXT("Hasn't come to your islands yet") : Chapter == 1 ? Entry == Tide::Kinds ? TEXT("Somebody hides on one of the islands") : TEXT("You'll meet this one soon") : TEXT("You haven't built this one yet"), { Mid, At.Y + 470 }, EFont::Sign, 38, Mustard, EAlign::Center);
-		if (Chapter == 2) P.Text(FString::Printf(TEXT("Put a %s beside a %s"), *FString(UTF8_TO_TCHAR(Tide::Kits[Tide::Recipes[Entry].A].Name)), *FString(UTF8_TO_TCHAR(Tide::Kits[Tide::Recipes[Entry].B].Name))), { Mid, At.Y + 530 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
+		if (Chapter == 2)
+		{
+			const auto Named = [](int KindIdx)
+			{
+				const FString TowerName(UTF8_TO_TCHAR(Tide::Kits[KindIdx].Name));
+				const bool bPerson = KindIdx >= Tide::Volume;
+				return bPerson ? TowerName : FString(TEXT("a ")) + TowerName;
+			};
+			P.Text(FString::Printf(TEXT("Put %s beside %s"), *Named(Tide::Recipes[Entry].A), *Named(Tide::Recipes[Entry].B)), { Mid, At.Y + 530 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
+		}
 		return;
 	}
 	if (Chapter == 0)
@@ -83,14 +91,14 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 		const auto Bar = [&](const TCHAR* Word, float Share, float Y) { P.Text(Word, { R, Y }, EFont::ExtraBold, 27, Cream); P.Bar({ R + 130, Y + 6 }, { 320, 22 }, FMath::Clamp(Share, .03f, 1.f), Teal); };
 		Bar(TEXT("Health"), V.Is(Tide::Chief) ? V.Health / 2200 : V.Health / 170, At.Y + 156);
 		Bar(TEXT("Pace"), V.Pace / 168, At.Y + 200);
-		P.Text(FString::Printf(TEXT("Costs %d %s, brings %d XP"), V.Leak, V.Leak == 1 ? TEXT("life") : TEXT("lives"), V.Bounty), { R, At.Y + 250 }, EFont::ExtraBold, 27, Cream);
+		P.Text(FString::Printf(TEXT("Costs %s%d %s, brings %d XP"), V.Is(Tide::Chief) ? TEXT("up to ") : TEXT(""), V.Leak, V.Leak == 1 ? TEXT("life") : TEXT("lives"), V.Bounty), { R, At.Y + 250 }, EFont::ExtraBold, 27, Cream);
 		P.Text(FString::Printf(TEXT("Beaten so far: %s"), *FText::AsNumber(Toll[Who]).ToString()), { R, At.Y + 296 }, EFont::Black, 29, Mustard);
-		P.Fill({ Left, At.Y + 400 }, { Size.X - 68, 4 }, Hex(0x0E1B28, .6f));
+		P.Fill({ Left, At.Y + 400 }, { Size.X - 68, 4 }, Sign::Hex(0x0E1B28, .6f));
 		P.Wrapped(UTF8_TO_TCHAR(V.Tip), { Left, At.Y + 428 }, Size.X - 68, EFont::Bold, 35, Cream, 1.15f);
 		P.Text(TEXT("Weak against"), { Left, At.Y + 620 }, EFont::ExtraBold, 29, Green);
-		P.Text(Listed(V.Weak), { Left + 230, At.Y + 620 }, EFont::Bold, 31, Cream);
-		P.Text(TEXT("Shrugs off"), { Left, At.Y + 672 }, EFont::ExtraBold, 29, Hex(0xFF8A70));
-		P.Text(Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armour stops small hits") : TEXT("")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
+		P.Text(TideBookLocal::Listed(V.Weak), { Left + 230, At.Y + 620 }, EFont::Bold, 31, Cream);
+		P.Text(TEXT("Shrugs off"), { Left, At.Y + 672 }, EFont::ExtraBold, 29, Sign::Hex(0xFF8A70));
+		P.Text(V.Tough ? TideBookLocal::Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armour stops small hits") : TEXT("")) : V.Armour > 0 ? FString(TEXT("armour stops small hits")) : FString(TEXT("nothing")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
 		return;
 	}
 	if (Chapter == 1 && Entry == Tide::Kinds)
@@ -112,9 +120,9 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 		for (int Side = 0; Side < 2; ++Side)
 		{
 			const float Sx = Left - 12 + Side * 424;
-			P.Fill({ Sx, At.Y + 186 }, { 410, 616 }, Hex(0x0E1B28, .5f), 16);
+			P.Fill({ Sx, At.Y + 186 }, { 410, 616 }, Sign::Hex(0x0E1B28, .5f), 16);
 			P.Standing(Side ? Art(Entry, 0, 6) : Art(Entry, 6), { Sx + 286, At.Y + 192 }, { 116, 126 });
-			PathSign(P, G.Sign[Side], { Sx + 34, At.Y + 222 }, 17);
+			TideBookLocal::PathSign(P, G.Sign[Side], { Sx + 34, At.Y + 222 }, 17);
 			Fitted(P, UTF8_TO_TCHAR((Side ? K.Right : K.Left)), { Sx + 62, At.Y + 204 }, 216, EFont::Sign, 30, Mustard, EAlign::Left);
 			P.Wrapped(UTF8_TO_TCHAR(G.Side[Side]), { Sx + 20, At.Y + 248 }, 262, EFont::Bold, 23, Cream, 1.05f);
 			for (int I = 0; I < Tide::Steps; ++I)
