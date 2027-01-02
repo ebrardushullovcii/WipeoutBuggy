@@ -27,6 +27,7 @@
 #include "TripFilm.h"
 #include "TripSave.h"
 #include "TripTables.h"
+#include "TripCurios2.h"
 #include "TripDares.h"
 #include "TripTest.h"
 #include "TripWalk.h"
@@ -410,7 +411,7 @@ void ARoadTrip::PlainForBoss()
 float ARoadTrip::WeaponMore(const FSurfer& S, FName Weapon) const
 {
 	const FVector2f W = Worth(Weapon);
-	return (S.Info->bBoss ? W.Y : W.X) * Meta.WeaponMore(*this, S, Weapon);
+	return (S.Info->bBoss ? W.Y : W.X) * Meta.WeaponMore(*this, S, Weapon) * (Meta.Rule("OneWayStreet") ? TripCurios2::WeaponMore(*this, S) : 1.f);
 }
 
 float ARoadTrip::ReachOf(FName Pattern, float Reach) const

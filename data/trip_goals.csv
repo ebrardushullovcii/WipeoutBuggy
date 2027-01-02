@@ -180,3 +180,31 @@ CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,
 OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
 FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
 OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
+OpenWaspNest,Do not poke,Kills,Total,450000,Card,WaspNest,None,False,False,"Beat 450,000 surfers"
+OpenPaperCrown,Back seat royalty,Bosses,Total,50,Card,PaperCrown,None,False,False,Beat 50 bosses
+OpenGooseInTheBack,Bite back,Beat@CarHunter,Total,5000,Card,GooseInTheBack,None,False,False,"Beat 5,000 car hunters"
+OpenFireworkCrate,Keep away from fire,Evolutions,Total,40,Card,FireworkCrate,None,False,False,Evolve 40 weapons
+OpenSundaeDash,With a cherry on top,Chests,Total,350,Card,SundaeDash,None,False,False,Open 350 chests
+OpenPawnShark,Small print,Money,Total,9000,Card,PawnShark,None,False,False,"Collect 9,000 gas money"
+OpenGlassDuck,Handle with care,Wins,Total,4,Card,GlassDuck,None,False,False,Win 4 trips
+OpenDiscountGas,It was cheaper,BoostRammed,Total,20000,Card,DiscountGas,None,False,False,"Ram 20,000 surfers while boosting"
+OpenMegaphone,Did you hear me?,Rammed,Total,16000,Card,Megaphone,None,False,False,"Ram 16,000 surfers"
+OpenBlackCat,Nine lives,LowSeconds,Total,240,Card,BlackCat,None,False,False,Drive for 4 minutes in total with less than a quarter of your health
+OpenTinCans,Honeymoon,DriftSeconds,Total,1500,Card,TinCans,None,False,False,Drift for 25 minutes
+OpenJackInTheBox,Surprise inside,Chests,Total,90,Card,JackInTheBox,None,False,False,Open 90 chests
+OpenLawnSprinkler,Keep off the grass,Kills@Coast,Total,120000,Card,LawnSprinkler,None,False,False,"Beat 120,000 surfers on the coast"
+OpenTrafficCone,Men at work,Jobs,Total,10,Card,TrafficCone,None,False,False,Finish 10 jobs
+OpenHulaHoop,Loop the hoop,AirSeconds,Total,700,Card,HulaHoop,None,False,False,Spend 700 seconds in the air
+OpenTuba,Marching band,Trips,Total,10,Card,Tuba,None,False,False,Go on 10 trips
+OpenFortuneCookie,You will go far,Level,Trip,38,Card,FortuneCookie,None,False,False,Reach level 38 in one trip
+OpenYoYo,Ups and downs,Flips,Total,600,Card,YoYo,None,False,False,Land 600 flips
+OpenWateringCan,Green thumb,Kills@Corn,Total,30000,Card,WateringCan,None,False,False,"Beat 30,000 surfers in the corn"
+OpenDominoes,One thing leads to another,Rammed,Total,4500,Card,Dominoes,None,False,False,"Ram 4,500 surfers"
+OpenOneWayStreet,Do not turn around,Metres,Total,120000,Card,OneWayStreet,None,False,False,Drive 120 km
+OpenHolidayTraffic,Everybody is here,Kills,Total,1000000,Card,HolidayTraffic,None,False,False,Beat a million surfers
+OpenNoParking,Keep it moving,TopSpeedSeconds,Total,6000,Card,NoParking,None,False,False,Drive at top speed for 100 minutes in total
+OpenTrafficCircle,Third exit,Doughnuts,Total,15,Card,TrafficCircle,None,False,False,Do 15 doughnuts
+OpenPothole,Thanks for the report,Sights,Total,30,Card,Pothole,None,False,False,Visit 30 sights
+OpenTrafficLight,Waiting for green,Bosses,Total,90,Card,TrafficLight,None,False,False,Beat 90 bosses
+OpenEmergencyLane,Tape and hope,LowSeconds,Total,120,Card,EmergencyLane,None,False,False,Drive for 2 minutes in total with less than a quarter of your health
+OpenCrosswind,Mind your umbrella,Kills@Ski,Total,60000,Card,Crosswind,None,False,False,"Beat 60,000 surfers in the snow"
