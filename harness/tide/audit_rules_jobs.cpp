@@ -575,11 +575,11 @@ namespace
 	}
 
 	// 2. Per-island matrix for selected rules/levels (exact 200 games per (rule, island, level))
-	void AuditRuleIsland(int Rule, int Level, int Games, int Skill)
+	void AuditRuleIsland(int Rule, int Level, int Games, int Skill, int FromMap = 0, int ToMap = Maps - 1)
 	{
 		WarmWaves();
 		std::printf("\n=== RULE '%s' (%d) Level %d Bot %d (%d games per island) ===\n", Twists[Rule].Name, Rule, Level, Skill, Games);
-		for (int M = 0; M < Maps; ++M)
+		for (int M = std::max(0, FromMap); M <= std::min(Maps - 1, ToMap); ++M)
 		{
 			std::vector<RunRes> Res(static_cast<size_t>(Games));
 			Spread(Games, [&](int J)
@@ -832,7 +832,7 @@ int main(int argc, char** argv)
 	const std::string Mode = argc > 1 ? argv[1] : "all";
 	const int Games = argc > 2 ? std::max(1, std::atoi(argv[2])) : 200;
 	if (Mode == "rules") AuditRules(Games, argc > 3 ? std::atoi(argv[3]) : -1, argc > 4 ? std::atoi(argv[4]) : -1, argc > 5 ? std::atoi(argv[5]) : -1);
-	else if (Mode == "rule-island") AuditRuleIsland(argc > 2 ? std::atoi(argv[2]) : 12, argc > 3 ? std::atoi(argv[3]) : 2, argc > 4 ? std::atoi(argv[4]) : 200, argc > 5 ? std::atoi(argv[5]) : 2);
+	else if (Mode == "rule-island") AuditRuleIsland(argc > 2 ? std::atoi(argv[2]) : 12, argc > 3 ? std::atoi(argv[3]) : 2, argc > 4 ? std::atoi(argv[4]) : 200, argc > 5 ? std::atoi(argv[5]) : 2, argc > 6 ? std::atoi(argv[6]) : 0, argc > 7 ? std::atoi(argv[7]) : Maps - 1);
 	else if (Mode == "daily") AuditDaily(Games);
 	else if (Mode == "piggy") AuditPiggyXP();
 	else if (Mode == "jobs") AuditJobs(Games, argc > 3 ? std::atoi(argv[3]) : 0, argc > 4 ? std::atoi(argv[4]) : Maps - 1);
