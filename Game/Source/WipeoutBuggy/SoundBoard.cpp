@@ -167,6 +167,8 @@ namespace
 #include "FindsCues.inl"
 #include "SurprisesCues.inl"
 #include "FreshBossCues.inl"
+			// ---- what cars and drivers do on a Road Trip, with the sounds of the weapons and races they come from
+			{ "BoltStun", { { TEXT("bolt_stun") } } }, { "LinkZap", { { TEXT("link_zap") } } }, { "MonsterTruckLand", { { TEXT("monster_truck_land") } } }, { "MonsterTruckWeight", { { TEXT("monster_truck_weight") } } }, { "SurferVoiceIcecream", { { TEXT("surfer_voice_icecream") } } }, { "RaceCrowdCheer", { { TEXT("race_crowd_cheer") } } }, { "FrostSneeze", { { TEXT("frost_sneeze") } } }, { "FrostBreak", { { TEXT("frost_break") } } }, { "UfoGrab", { { TEXT("ufo_grab") } } },
 			// ---- the enemies with a job of their own
 			{ "MumDress", { { TEXT("worrier_dresses") } } }, { "MumSpit", { { TEXT("worrier_spits") } } }, { "MumAttack", { { TEXT("worrier_swings") } } }, { "MumDown", { { TEXT("worrier_down") } } },
 			{ "ComberScoop", { { TEXT("comber_scoop") } } }, { "ComberFull", { { TEXT("comber_full") } } }, { "ComberBursts", { { TEXT("comber_bursts") } } },
