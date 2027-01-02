@@ -32,7 +32,7 @@ static FTripMore Garage("garage", [](FTripCheck& Say)
 	// What a challenge opens.
 	Book.Begin(); Say(!Book.IsOpen("Card", "SnowGlobe") && !Book.IsOpen("Feature", "Home"), "a new player has to earn cards and parts of the garage");
 	Say(Book.HowToOpen("Card", "SnowGlobe", Goal) && !Goal.What.IsEmpty(), "and is told how");
-	Did.Add("Sights", 10.f); while (Book.Look(Did, Goal)) {} Say(Book.IsOpen("Card", "SnowGlobe") && Book.IsNew("Card", "SnowGlobe"), "meeting it opens the card, and it is marked as new");
+	Did.Add("Sights", 1000.f); while (Book.Look(Did, Goal)) {} Say(Book.IsOpen("Card", "SnowGlobe") && Book.IsNew("Card", "SnowGlobe"), "meeting it opens the card, and it is marked as new"); // plenty, whatever the table asks for
 	Book.Seen("Card", "SnowGlobe"); Say(!Book.IsNew("Card", "SnowGlobe"), "until somebody looks at it");
 	const FString Text = Book.Text(); Book.Forget(); Say(!Book.IsOpen("Card", "SnowGlobe"), "a new book is empty"); Book.Read(Text); Say(Book.IsOpen("Card", "SnowGlobe"), "and the old one still has it");
 	// Somebody who played before most cards had to be found.

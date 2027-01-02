@@ -124,12 +124,12 @@ namespace
 		return FGameData::Get().Table(TEXT("weapons")).Find(Name) ? TEXT("Weapon") : TEXT("Effect");
 	}
 
-	/** "Weapon: Shark pack", "Squirt gun starts at level 2", "300 gas money". */
+	/** "Weapon: Shark pack", "At level 2: Squirt gun", "300 gas money". */
 	FString SaysOf(FName Kind, FName Opens)
 	{
 		if (Kind == "Money") return Opens.ToString() + TEXT(" gas money");
 		const FString Name = NameOf(Kind, Opens);
-		if (Kind == "Skill" || Kind == "Skill3") return Name + (Kind == "Skill" ? TEXT(" comes at level 2") : TEXT(" comes at level 3"));
+		if (Kind == "Skill" || Kind == "Skill3") return (Kind == "Skill" ? TEXT("At level 2: ") : TEXT("At level 3: ")) + Name;
 		if (Kind == "Target") return FString::Printf(TEXT("%d%% harder: %s"), FMath::RoundToInt(FTripBook::TargetMore * 100.f), *Name);
 		if (Kind == "Local") return FString::Printf(TEXT("%d%% more XP and money: %s"), FMath::RoundToInt(FTripBook::LocalMore * 100.f), *Name);
 		if (Kind == "Ware") return TEXT("In the shop: ") + Name;

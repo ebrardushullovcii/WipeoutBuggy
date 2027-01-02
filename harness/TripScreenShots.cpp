@@ -76,7 +76,8 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	{
 		// What a trip has opened: one thing, a few and far too many.
 		const TGuardValue<bool> Locks(TripSettings::bChallenges, true); FTripBook& Book = FTripBook::Get(); const FString Kept = Book.Text(); Book.Forget(); Book.Begin(); T->bAtFinish = true; FTripGoal Met; TMap<FName, float> Did;
-		Did.Add("Sights", 10.f); Did.Add("Souvenirs", 40.f); Book.Look(Did, Met); Save(*Screen, "new-one"); while (Book.Look(Did, Met)) {} for (int i = 0; i < 2; ++i) Book.MeetNext(); Save(*Screen, "new-few"); for (int i = 0; i < 9; ++i) Book.MeetNext(); Save(*Screen, "new-many");
+		Did.Add("Sights", 15.f); Did.Add("Souvenirs", 40.f); Book.Look(Did, Met); Save(*Screen, "new-one"); while (Book.Look(Did, Met)) {} for (int i = 0; i < 2; ++i) Book.MeetNext(); Save(*Screen, "new-few"); for (int i = 0; i < 9; ++i) Book.MeetNext(); Save(*Screen, "new-many");
+		Book.Forget(); Book.Begin(); T->Pages.Shown.Reset(); Did.Reset(); Did.Add("Beat@SharkRider", 1.f); Did.Add("Beat@Sneak", 1e6f); Did.Add("With@SquirtGun", 1e6f); Did.Add("Kills@Coast", 1e6f); while (Book.Look(Did, Met)) {} Save(*Screen, "new-kinds");
 		T->bAtFinish = false; Book.Read(Kept); Book.Begin(); T->Pages.Shown.Reset();
 	}
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
