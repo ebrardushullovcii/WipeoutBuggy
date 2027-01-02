@@ -645,7 +645,7 @@ struct FTripLaps : FTripExtra
 		const float Share = FMath::Clamp(1.f - Left / LapLen, 0.f, 1.f);
 
 		// Top right compact lap plate, clear of clock (top left) and weapons (bottom right).
-		const FVector2f At(W - 356.f, 28.f);
+		const FVector2f At(W - 356.f, TripExtras::PlaceRight(88.f));
 		const FVector2f Size(326.f, 88.f);
 		P.Plate(CurrentLap >= 6 ? EPlate::Red : EPlate::Teal, At, Size);
 		P.Text(FString::Printf(TEXT("LAP %d"), CurrentLap), At + FVector2f(20.f, 10.f), EFont::Sign, 30.f, Mustard);
@@ -662,7 +662,7 @@ struct FTripLaps : FTripExtra
 		const TArray<FBoardEntry> Entries = BuildRecords(Trip);
 		const float BoardW = 360.f;
 		const float BoardH = 112.f + float(FMath::Max(Entries.Num(), 1)) * 30.f;
-		const FVector2f BAt(W - 30.f - BoardW, 126.f);
+		const FVector2f BAt(W - 30.f - BoardW, TripExtras::PlaceRight(BoardH));
 		P.Plate(EPlate::Navy, BAt, { BoardW, BoardH });
 		P.Text(bNewBest ? TEXT("LAP BOARD  NEW BEST!") : TEXT("LAP BOARD"), BAt + FVector2f(20.f, 12.f), EFont::Sign, Fit(bNewBest ? TEXT("LAP BOARD  NEW BEST!") : TEXT("LAP BOARD"), EFont::Sign, 24.f, BoardW - 40.f), Mustard);
 		if (Info) P.Text(Info->What, BAt + FVector2f(20.f, 44.f), EFont::Bold, Fit(Info->What, EFont::Bold, 19.f, BoardW - 40.f), Cream);

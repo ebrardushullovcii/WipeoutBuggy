@@ -94,7 +94,14 @@ namespace TripExtras
 	bool Allows(FName Card);
 	void Keep(FJsonObject& Out);
 	void Resume(ARoadTrip& Trip, const FJsonObject& From);
-	void Paint(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H);
+	/** Left and Right: where the first plate fits under what already stands in the two upper corners. */
+	void Paint(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H, float Left = 82.f, float Right = 28.f);
+	/** The next free place in an upper corner for a plate this high. Everyone who puts one there asks for it, so that none lies on another. */
+	float PlaceLeft(float High);
+	float PlaceRight(float High);
+	/** What the last Paint has covered, so that the arrows go around it. */
+	void Cover(FVector2f At, FVector2f Size);
+	const TArray<FBox2f>& Covered();
 	FTripTilePage* Page(ETripShelf Shelf);
 }
 

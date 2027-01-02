@@ -27,6 +27,7 @@
 #include "TripFilm.h"
 #include "TripSave.h"
 #include "TripTables.h"
+#include "TripBook.h"
 #include "TripDares.h"
 #include "TripLaps.h"
 #include "TripTest.h"
@@ -93,7 +94,7 @@ void ARoadTrip::BeginPlay()
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->bDisableWorldRendering = false;
 	AddTickPrerequisiteActor(Buggy);
 	FGameData::Reload(); TripTables::Forget();
-	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FMath::Rand();
+	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FTripBook::Get().Loan.Seed ? FTripBook::Get().Loan.Seed : FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
 	Dice.Initialize(RoundSeed);
 	Journey.Pick();

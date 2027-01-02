@@ -666,6 +666,7 @@ struct FTripDeals : FTripExtra
 
 			const float PopIn = OfferSince <= 0.f ? 1.f : FMath::Max(Pop(OfferSince / .28f), .2f);
 			const FPainter Card = P.Group(Mid - FVector2f(BoxW, BoxH) * .5f, { BoxW, BoxH }, Scale * PopIn, 0.f, { .5f, .5f });
+			TripExtras::Cover(Mid - FVector2f(BoxW, BoxH) * .5f * Scale, FVector2f(BoxW, BoxH) * Scale);
 			Card.Plate(EPlate::Navy, { 0.f, 0.f }, { BoxW, BoxH });
 			Card.Fill({ 10.f, 12.f }, { 8.f, BoxH - 24.f }, Info->Color, 4.f);
 			if (!Info->Icon.IsEmpty() && HasPicture(Info->Icon)) Card.Image(Info->Icon, { 28.f, 22.f }, { 74.f, 74.f });
@@ -678,17 +679,15 @@ struct FTripDeals : FTripExtra
 		}
 
 		// 2. Active deal timers and persistent pact badges (top right, clear of clock, boss bar, dares, and weapons)
-		float TopY = 28.f;
 		const auto DrawTimerCard = [&](const FString& Heading, const FString& Sub, float LeftSec, float FullSec, const FLinearColor& BarColor, bool bUrgent)
 		{
 			constexpr float CardW = 336.f, CardH = 92.f;
-			const FVector2f At(W - 30.f - CardW, TopY);
+			const FVector2f At(W - 30.f - CardW, TripExtras::PlaceRight(CardH));
 			P.Plate(bUrgent ? EPlate::Red : EPlate::Navy, At, { CardW, CardH });
 			P.Text(Heading, At + FVector2f(18.f, 10.f), EFont::Sign, Fit(Heading, EFont::Sign, 24.f, 210.f), Mustard);
 			P.Text(Watch(FMath::CeilToFloat(LeftSec)), At + FVector2f(CardW - 18.f, 8.f), EFont::Black, 28.f, bUrgent ? Cream : Mustard, EAlign::Right);
 			P.Text(Sub, At + FVector2f(18.f, 40.f), EFont::Bold, Fit(Sub, EFont::Bold, 20.f, CardW - 36.f), Cream);
 			P.Bar(At + FVector2f(18.f, 68.f), { CardW - 36.f, 14.f }, FMath::Clamp(LeftSec / FMath::Max(FullSec, .1f), 0.f, 1.f), BarColor, 6.f, true);
-			TopY += CardH + 10.f;
 		};
 
 		if (BetLeft > 0.f)
@@ -698,10 +697,9 @@ struct FTripDeals : FTripExtra
 		if (bEarlyBossPending)
 		{
 			constexpr float CardW = 336.f, CardH = 54.f;
-			const FVector2f At(W - 30.f - CardW, TopY);
+			const FVector2f At(W - 30.f - CardW, TripExtras::PlaceRight(CardH));
 			P.Plate(EPlate::Teal, At, { CardW, CardH });
 			P.Text(TEXT("Early boss: double prize"), At + FVector2f(CardW * .5f, 13.f), EFont::Sign, 23.f, Mustard, EAlign::Center);
-			TopY += CardH + 10.f;
 		}
 		if (Curses > 0 || Swaps > 0)
 		{
@@ -709,7 +707,7 @@ struct FTripDeals : FTripExtra
 			if (Curses > 0) BadgeLine += FString::Printf(TEXT("Curse x%d"), Curses);
 			if (Swaps > 0) BadgeLine += (BadgeLine.IsEmpty() ? TEXT("") : TEXT("   ")) + FString::Printf(TEXT("Chop shop x%d"), Swaps);
 			const float PillW = FMath::Max(Measure(BadgeLine, Font(EFont::ExtraBold, 22)).X + 36.f, 160.f);
-			const FVector2f At(W - 30.f - PillW, TopY);
+			const FVector2f At(W - 30.f - PillW, TripExtras::PlaceRight(40.f));
 			P.Fill(At, { PillW, 40.f }, Ink.CopyWithNewOpacity(.78f), 12.f);
 			P.Text(BadgeLine, At + FVector2f(PillW * .5f, 8.f), EFont::ExtraBold, 22.f, Hex(0xF6AD55), EAlign::Center);
 		}
