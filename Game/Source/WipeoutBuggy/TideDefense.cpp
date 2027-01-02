@@ -61,6 +61,7 @@ namespace Tide
 	void Match::Skip(int Number)
 	{
 		Pack.clear(); Effects.clear(); Things.clear(); Parcels.clear(); Coming.clear(); Surge = -1;
+		for (auto& T : Towers) T.Riding = 0;
 		State = Phase::Ready; Life = Full;
 		Wave = std::max(Number, 1)-1;
 	}

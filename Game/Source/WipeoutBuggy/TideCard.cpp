@@ -339,7 +339,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			if (M.On(Id)) P.FocusRing(Pos,Box);
 			P.Plate(!bHas ? EPlate::Off : Wait <= 0 ? EPlate::Mustard : EPlate::Teal,Pos,Box);
 			const FLinearColor C = bHas && Wait <= 0 ? Ink : Cream;
-			Fitted(P,UTF8_TO_TCHAR(Trick.Name),Pos+FVector2f(130,12),236,EFont::Sign,27,C);
+			Fitted(P,UTF8_TO_TCHAR(Trick.Name),Pos+FVector2f(130,12),220,EFont::Sign,25,C);
 			P.Wrapped(UTF8_TO_TCHAR(Trick.Line),Pos+FVector2f(14,48),233,EFont::Bold,21,C,1.04f,EAlign::Center);
 			Fitted(P,!bHas ? FString::Printf(TEXT("From level %d"),Slot ? Tide::SecondTrick : Tide::FirstTrick) : Wait > 0 ? FString::Printf(TEXT("%d s"),FMath::CeilToInt(Wait)) : FString(TEXT("Ready")),Pos+FVector2f(130,142),230,EFont::Black,23,bHas && Wait <= 0 ? Ink : Mustard);
 			M.Add(Id,Pos,Box,[this,&M,Slot,bHas,Id] { if (bHas) Unleash(M,Selected,Slot); else M.Shake(Id); },true);
@@ -485,9 +485,9 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	static const TCHAR* Aims[] = { TEXT("Aims at the first"), TEXT("Aims at the last"), TEXT("Aims at the strongest"), TEXT("Aims at the closest") };
 	const FKeyName AimKey{ TEXT("T"), TEXT("RS") };
 	const bool bAims = T.Star >= 0 || T.Merge >= 0 || (T.Type != Tide::Volume && (T.Type != Tide::Bank || T.B > 0)); // nobody to aim at otherwise
-	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{280,54},Aims[int(T.Prefer)],22,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);
+	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{294,54},Aims[int(T.Prefer)],20,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);
 	if (bHero) Fitted(P,bTouch ? TEXT("Tap the ground: drive there") : TEXT("Right click: drive there"),At+FVector2f(433,Down+16),236,EFont::ExtraBold,20,Cream);
-	else if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(312,Down+2),{241,54},FString::Printf(TEXT("Sell  +%d XP"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);
+	else if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(322,Down+2),{231,54},FString::Printf(TEXT("Sell  +%d XP"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);
 }
 
 FString FTideBoard::NameOf(const Tide::Structure& T)
