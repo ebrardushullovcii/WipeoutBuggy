@@ -146,7 +146,9 @@ int main(int N, char** Args)
 		Must(D.Roads[0][0].X == WestSea, "it begins in the sea");
 		Must(Distance(D.Roads[0].back(), { 500, 800 }) < 16, "and the tank stands where it ends");
 		Draft B; Trace(B, Hand({ {700,500}, {1000,300}, {1100,700}, {1395,720} })); Must(B.Roads[0][0].X == EastSea && Distance(B.Roads[0].back(), { 700, 500 }) < 16, "drawn from the tank to the sea, it's turned round");
+		for (int I = 0, Good = 0; I < DressKinds; ++I) { const Draft K = Known(I); if (!K.Roads.empty()) { ++Good; Must(Playable(K) && Worries(K).empty(), std::string(Dresses[I]) + " can be changed"); } if (I + 1 == DressKinds) Must(Good >= DressKinds - 1, "nearly every island of the game can be changed"); }
 		const int Second = Trace(D, Hand({ {1380,300}, {1100,350}, {800,500} })); Must(Second == 1 && D.Roads[1].back().X == D.Roads[0].back().X && D.Roads[1].back().Y == D.Roads[0].back().Y, "a second road ends at the same tank");
+		{ Draft C; Trace(C, Hand({ {40,300}, {700,300}, {700,800}, {1200,800} })); Trace(C, Hand({ {1400,560}, {900,560}, {560,560} })); const auto& Long = C.Roads[0]; Must(C.Roads.size() == 2 && C.Roads[1].size() < 7 && Distance(C.Roads[1][C.Roads[1].size()-2], Long[Long.size()-2]) < 1, "a line that stops a little behind a road joins it"); }
 		Must(D.Roads[1].size() >= 4, "and runs into the first one");
 		const Point Was = D.Roads[1][D.Roads[1].size()-2]; int R = 0, C = 0; Must(CornerAt(D, Was, 20, R, C), "a corner under the hand"); MoveCorner(D, R, C, Was + Point{ 40, 0 });
 		for (const auto& Road : D.Roads) for (const Point P : Road) Must(P.X != Was.X || P.Y != Was.Y, "roads that share a corner move together");

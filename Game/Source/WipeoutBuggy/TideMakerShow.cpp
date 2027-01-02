@@ -113,7 +113,7 @@ void FTideMaker::Open(SMenuScreens& M)
 void FTideMaker::Enter(EPage To)
 {
 	if (Page == EPage::Bench && To != EPage::Bench) Keep();
-	Page = To; Typing = 0; bPen = bDown = bMouse = false; Stroke.clear(); HeldRoad = HeldCorner = -1; HandNo = 0; Choosing = -1; Hint.Reset();
+	Page = To; Typing = 0; bPen = bDown = bMouse = false; Stroke.clear(); HeldRoad = HeldCorner = -1; HandNo = 0; Choosing = -1; Hint.Reset(); SaidFor = 0;
 	if (To == EPage::Shelf) { bLooked = false; ShelfPage = Picked / PerShelf; if (Mine.IsValidIndex(Picked)) Stand(Mine[Picked]); }
 }
 
@@ -402,9 +402,33 @@ bool FTideMaker::Step(SMenuScreens& M, FVector2f Way)
 	return false;
 }
 
+void FTideMaker::Stroll(float Dt)
+{
+	if (WalksOn != Tide::Grounds)
+	{
+		WalksOn = Tide::Grounds; Walk = Tide::Match();
+		Walk.Begin(Tide::Homemade, 0, 0, 7);
+		Walk.Tune.Invincible = Walk.Endless = true;
+		Rest = .5f; NextWho = 0;
+	}
+	if (Walk.State == Tide::Phase::Ready)
+	{
+		if ((Rest -= Dt) > 0) return;
+		// A few of everybody who may come, one kind after the other.
+		const unsigned Who = Tide::Installed().Invited;
+		int Type = Tide::Surfer;
+		for (int I = 0; I < Tide::GuestKinds; ++I) if (const int K = (NextWho + I) % Tide::GuestKinds; Who >> K & 1) { Type = Tide::Guests[K]; NextWho = K + 1; break; }
+		Walk.Wave = 0;
+		for (int& I : Walk.Three) I = -1;
+		Walk.Only(Type, 9); Rest = 1;
+	}
+	Walk.Advance(FMath::Min(Dt, .1f) * 1.5f);
+}
+
 void FTideMaker::Update(SMenuScreens& M, float Dt)
 {
 	SaidFor -= Dt; Since += Dt;
+	if (Board.Island == Tide::Homemade) Stroll(Dt);
 	if (KeepIn > 0 && (KeepIn -= Dt) <= 0) Keep();
 	if (Page == EPage::Shelf && !bLooked)
 	{
@@ -424,7 +448,7 @@ void FTideMaker::Update(SMenuScreens& M, float Dt)
 		}
 	}
 	// Robots try it while nobody draws.
-	if (bTries && !bDown && Since > .5f && !Stops() && Tide::Installed() == D) { Judges.Games = Robots; Judges.Work(3); }
+	if (bTries && !bDown && Since > .5f && !Stops() && Tide::Installed() == D) { Judges.Games = Robots; Judges.Work(FMath::Clamp(Dt * 180.f, 2.f, 40.f)); }
 }
 
 // ---------------------------------------------------------------- ways in and out
@@ -495,7 +519,20 @@ bool FTideMaker::Chip(SMenuScreens& M, const FPainter& P, FName Id, FVector2f At
 	const bool bHere = M.On(Id);
 	if (bHere) P.FocusRing(At, Size, 14);
 	P.Plate(bOn ? EPlate::Mustard : EPlate::Cream, At + FVector2f(M.ShakeOf(Id), 0), Size);
-	if (!Text.IsEmpty()) Fitted(P, Text, At + FVector2f(Size.X * .5f, Size.Y * .5f - Px * .68f), Size.X - 18, EFont::ExtraBold, Px, Ink);
+	if (!Text.IsEmpty()) Fitted(P, Text, At + FVector2f(Size.X * .5f, Size.Y * .5f - Px * .68f), Size.X - 14, EFont::ExtraBold, Px, Ink);
+	M.Add(Id, At, Size, [this, &M, Act = MoveTemp(Act)] { M.Sound(TEXT("ui_click"), 3); Act(); }, true);
+	return bHere;
+}
+
+bool FTideMaker::Tick(SMenuScreens& M, const FPainter& P, FName Id, FVector2f At, const TCHAR* Text, bool bOn, TFunction<void()> Act)
+{
+	const FVector2f Size(404, 50), Box = At + FVector2f(10, 9);
+	const bool bHere = M.On(Id);
+	if (bHere) P.FocusRing(At, Size, 14);
+	P.Fill(At, Size, Hex(0x0E1B28, .5f), 14);
+	P.Fill(Box, { 32, 32 }, bOn ? Mustard : Hex(0x5B7288), 8);
+	if (bOn) P.Line({ Box + FVector2f(7, 17), Box + FVector2f(14, 24), Box + FVector2f(26, 8) }, Ink, 5);
+	Fitted(P, Text, At + FVector2f(56, 9), Size.X - 70, EFont::ExtraBold, 24, bOn ? Mustard : Cream, EAlign::Left);
 	M.Add(Id, At, Size, [this, &M, Act = MoveTemp(Act)] { M.Sound(TEXT("ui_click"), 3); Act(); }, true);
 	return bHere;
 }
@@ -679,7 +716,7 @@ void FTideMaker::Over(SMenuScreens& M, FPainter& P, float X)
 
 void FTideMaker::ShowBench(SMenuScreens& M, FPainter& P, float X)
 {
-	if (!FTideBoard::Eye) { P.Fill({ 0, 0 }, { M.W, M.H }, Navy); Board.Board(P.Group({ X, 0 }, { 1920, 1080 })); P.Layer += 40; }
+	if (!FTideBoard::Eye) { P.Fill({ 0, 0 }, { M.W, M.H }, Hex(Tide::Islands[Tide::DressOf(D.Look)].Paint.Sea)); Little(P, D, { X - 32.6f, -13.7f }, 1 / .215f); P.Layer += 40; } // as large as the board itself
 	P.Fill({ 0, 0 }, { M.W, 106 }, Hex(0x0E1B28, .5f));
 	Over(M, P, X);
 	++P.Layer;
@@ -702,13 +739,15 @@ void FTideMaker::ShowBench(SMenuScreens& M, FPainter& P, float X)
 	if (!Stops() && Since > 1 && SaidFor <= 0) { const float Beat = 4 * FMath::Max(0.f, FMath::Sin(float(M.Now) * 3)); P.FocusRing({ X + 1456 - Beat, 19 - Beat }, { 440 + 2 * Beat, 74 + 2 * Beat }); }
 	M.Button(P, "MakerPlay", Stops() ? EPlate::Off : EPlate::Mustard, { X + 1456, 19 }, { 440, 74 }, TEXT("Try it"), 38, [this, &M] { Play(M); }, P.bPad ? &PlayKey : nullptr, true);
 	const int Count = int(D.Roads.size());
-	P.Text(D.bProven ? TEXT("You have won it") : Count ? FString::Printf(TEXT("Room for %d"), Tide::RoomFor(D)) : FString(), { X + 1328, 41 }, EFont::ExtraBold, 24, D.bProven ? Mustard : Cream, EAlign::Center, 4);
+	if (Count) Fitted(P, D.bProven ? FString(TEXT("You have won it")) : InShort(D), { X + 1328, 41 }, 236, EFont::ExtraBold, 25, D.bProven ? Mustard : Cream);
 
 	// The page beside it
 	const FVector2f Panel_(X + 1456, 108), In(X + 1474, 184);
 	P.Plate(EPlate::Navy, Panel_, { 440, 952 });
 	static const TCHAR* const Names[] = { TEXT("Draw"), TEXT("Looks"), TEXT("Surfers"), TEXT("Towers"), TEXT("Rules") };
-	for (int I = 0; I < 5; ++I) Chip(M, P, Numbered(TEXT("Tab"), I), { In.X + I * 81.5f, 122 }, { 78, 50 }, Names[I], int(Tab) == I, [this, I] { Tab = ETab(I); HandNo = 0; Choosing = -1; }, 21);
+	static constexpr float Wides[] = { 68, 76, 94, 88, 68 };
+	float TabX = In.X - 4;
+	for (int I = 0; I < 5; ++I) { Chip(M, P, Numbered(TEXT("Tab"), I), { TabX, 120 }, { Wides[I], 54 }, Names[I], int(Tab) == I, [this, I] { Tab = ETab(I); HandNo = 0; Choosing = -1; SaidFor = 0; }, 25); TabX += Wides[I] + 4.5f; }
 	switch (Tab)
 	{
 	case ETab::Draw: TabDraw(M, P, In); break;
@@ -722,7 +761,7 @@ void FTideMaker::ShowBench(SMenuScreens& M, FPainter& P, float X)
 	const Tide::Worry* Worst = nullptr;
 	for (const Tide::Worry& W : Troubles) if (!Worst || (W.bStops && !Worst->bStops)) Worst = &W;
 	const FVector2f Low(X + 26, 972), Wide(1414, 88);
-	const bool bBad = Worst && Worst->bStops && SaidFor <= 0;
+	const bool bBad = Worst && Worst->bStops;
 	P.Plate(bBad ? EPlate::Red : EPlate::Navy, Low, Wide);
 	const int Grade = Judges.Drawing == Tide::Drawings ? Judges.Grade() : -1;
 	FString Left, Right;
@@ -767,7 +806,7 @@ static void TideMakerHead(const FPainter& P, const TCHAR* Words, FVector2f At) {
 
 void FTideMaker::TabDraw(SMenuScreens& M, FPainter& P, FVector2f At)
 {
-	static const TCHAR* const Names[] = { TEXT("Draw a road"), TEXT("Pull it"), TEXT("Water"), TEXT("Special squares"), TEXT("Rubber") };
+	static const TCHAR* const Names[] = { TEXT("Draw a road"), TEXT("Bend it"), TEXT("Water"), TEXT("Special squares"), TEXT("Rubber") };
 	static const TCHAR* const Does[] = { TEXT("Hold the button and draw from the sea to where the tank should stand."), TEXT("Take the road anywhere and pull it where you want it."), TEXT("Click for a pond, pull for a river. A road over it gets a bridge."),
 		TEXT("Towers on them are better at something."), TEXT("Rubs out water, squares and corners. The right mouse button always does.") };
 	for (int I = 0; I < 6; ++I)
@@ -815,23 +854,35 @@ void FTideMaker::TabDraw(SMenuScreens& M, FPainter& P, FVector2f At)
 	}
 	else P.Wrapped(Does[int(Tool)], { At.X, Y + 10 }, 404, EFont::Bold, 26, Cream);
 	Y = At.Y + 420;
-	TideMakerHead(P, TEXT("Start with one of these"), { At.X, Y });
-	static const TArray<Tide::Draft> All = [] { TArray<Tide::Draft> A; for (int I = 0; I < Tide::Patterns; ++I) A.Add(Tide::Pattern(I)); return A; }();
-	for (int I = 0; I < Tide::Patterns; ++I)
+	// Ready-made ones first, and then the game's own islands.
+	struct FStart { Tide::Draft What; FString Line; };
+	static const TArray<FStart> All = []
 	{
+		TArray<FStart> A;
+		for (int I = 0; I < Tide::Patterns; ++I) A.Add({ Tide::Pattern(I), Uni(Tide::PatternNames[I].Line) });
+		for (int I = 0; I < Tide::DressKinds; ++I) if (const Tide::Draft K = Tide::Known(I); !K.Roads.empty()) A.Add({ K, FString::Printf(TEXT("%s, to change as you like."), *Uni(K.Name)) });
+		return A;
+	}();
+	const int Pages = (All.Num() + 7) / 8;
+	StartPage = FMath::Clamp(StartPage, 0, Pages - 1);
+	TideMakerHead(P, StartPage ? TEXT("Or an island you know") : TEXT("Start with one of these"), { At.X, Y });
+	for (const int Way : { -1, 1 }) Chip(M, P, Way < 0 ? "StartBack" : "StartOn", { At.X + (Way < 0 ? 312.f : 360.f), Y - 8 }, { 44, 42 }, Way < 0 ? TEXT("<") : TEXT(">"), false, [this, Way, Pages] { StartPage = (StartPage + Way + Pages) % Pages; }, 24);
+	for (int K = 0; K < 8; ++K)
+	{
+		const int I = StartPage * 8 + K;
+		if (!All.IsValidIndex(I)) break;
 		const FName Id = Numbered(TEXT("Ready"), I);
-		const FVector2f C(At.X + I % 2 * 206.f, Y + 38 + I / 2 * 98.f), Size(198, 90);
-		if (M.On(Id)) { P.FocusRing(C, Size, 14); Hint = Uni(Tide::PatternNames[I].Line); }
+		const FVector2f C(At.X + K % 2 * 206.f, Y + 38 + K / 2 * 98.f), Size(198, 90);
+		if (M.On(Id)) { P.FocusRing(C, Size, 14); Hint = All[I].Line; }
 		P.Plate(EPlate::Cream, C, Size);
-		Little(P, All[I], C + FVector2f(8, 11), .3f);
-		P.Wrapped(Uni(Tide::PatternNames[I].Name), C + FVector2f(109, 16), 84, EFont::ExtraBold, 20, Ink, 1.05f);
+		Little(P, All[I].What, C + FVector2f(8, 11), .3f);
+		P.Wrapped(Uni(All[I].What.Name), C + FVector2f(106, 15), 88, EFont::ExtraBold, 19, Ink, 1.05f);
 		M.Add(Id, C, Size, [this, &M, I]
 		{
 			Change([&](Tide::Draft& N)
 			{
-				bool bPlain = N.Name == "My island";
-				for (const Tide::Ready& R : Tide::PatternNames) bPlain |= N.Name == R.Name;
-				Tide::Reshape(N, All[I]); if (bPlain) N.Name = All[I].Name;
+				const bool bPlain = N.Name == "My island" || All.ContainsByPredicate([&N](const FStart& A) { return A.What.Name == N.Name; });
+				Tide::Reshape(N, All[I].What); if (bPlain) N.Name = All[I].What.Name;
 			});
 			Lane = 0; M.Sound(TEXT("tower_build"), 3);
 		}, true);
@@ -843,21 +894,21 @@ void FTideMaker::TabLooks(SMenuScreens& M, FPainter& P, FVector2f At)
 	TideMakerHead(P, TEXT("It looks like"), At);
 	for (int I = 0; I < Tide::DressKinds; ++I)
 	{
-		const FVector2f C = At + FVector2f(I % 2 * 206.f, 34 + I / 2 * 43.f);
-		Chip(M, P, Numbered(TEXT("Dress"), I), C, { 198, 39 }, Uni(Tide::Dresses[I]), D.Look == I, [this, I] { Change([I](Tide::Draft& N) { N.Look = I; }); }, 20);
+		const FVector2f C = At + FVector2f(I % 2 * 206.f, 36 + I / 2 * 47.f);
+		Chip(M, P, Numbered(TEXT("Dress"), I), C, { 198, 43 }, Uni(Tide::Dresses[I]), D.Look == I, [this, I] { Change([I](Tide::Draft& N) { N.Look = I; }); }, 22);
 		const Tide::Look& Paint_ = Tide::Islands[Tide::DressOf(I)].Paint;
-		P.Circle(C + FVector2f(17, 19), 9, Hex(Paint_.Lawn), 3, Hex(Paint_.Sand));
+		P.Circle(C + FVector2f(17, 21), 9, Hex(Paint_.Lawn), 3, Hex(Paint_.Sand));
 	}
-	float Y = At.Y + 42 + (Tide::DressKinds + 1) / 2 * 43.f;
+	float Y = At.Y + 42 + (Tide::DressKinds + 1) / 2 * 47.f;
 	const auto Choices_ = [&](const TCHAR* Head, const TCHAR* Id, std::initializer_list<const TCHAR*> Words, int Now, TFunction<void(Tide::Draft&, int)> Set)
 	{
 		TideMakerHead(P, Head, { At.X, Y });
 		const float Wide = (404 + 7.f) / float(Words.size());
 		int I = 0;
-		for (const TCHAR* W : Words) { Chip(M, P, Numbered(Id, I), { At.X + I * Wide, Y + 34 }, { Wide - 7, 44 }, W, Now == I, [this, Set, I] { Change([&](Tide::Draft& N) { Set(N, I); }); }, 21); ++I; }
-		Y += 90;
+		for (const TCHAR* W : Words) { Chip(M, P, Numbered(Id, I), { At.X + I * Wide, Y + 34 }, { Wide - 7, 46 }, W, Now == I, [this, Set, I] { Change([&](Tide::Draft& N) { Set(N, I); }); }, 23); ++I; }
+		Y += 92;
 	};
-	Choices_(TEXT("Land"), TEXT("Shore"), { TEXT("All round"), TEXT("Along the road"), TEXT("Only just") }, D.Shore, [](Tide::Draft& N, int I) { N.Shore = I; });
+	Choices_(TEXT("Land"), TEXT("Shore"), { TEXT("All round"), TEXT("By the road"), TEXT("Only just") }, D.Shore, [](Tide::Draft& N, int I) { N.Shore = I; });
 	Choices_(TEXT("Hills"), TEXT("Hills"), { TEXT("Flat"), TEXT("Soft"), TEXT("Hilly"), TEXT("Steep") }, D.Hills, [](Tide::Draft& N, int I) { N.Hills = I; });
 	TideMakerHead(P, TEXT("What happens there"), { At.X, Y });
 	for (int I = 0; I < Tide::HappeningKinds; ++I)
@@ -865,9 +916,9 @@ void FTideMaker::TabLooks(SMenuScreens& M, FPainter& P, FVector2f At)
 		const bool bFits = Tide::HappeningFits(D, I);
 		const Tide::Event& E = Tide::HappeningOf(I);
 		const FName Id = Numbered(TEXT("Event"), I);
-		const FVector2f C(At.X + I % 2 * 206.f, Y + 34 + I / 2 * 43.f);
+		const FVector2f C(At.X + I % 2 * 206.f, Y + 34 + I / 2 * 47.f);
 		const FPainter Q = bFits ? P : P.Faded(.45f);
-		if (Chip(M, Q, Id, C, { I ? 198.f : 198.f, 39 }, I ? Uni(E.Name) : FString(TEXT("Nothing")), D.Happens == I, [this, &M, I, bFits, Id] { if (!bFits) { M.Shake(Id); return; } Change([I](Tide::Draft& N) { N.Happens = I; }); }, 20))
+		if (Chip(M, Q, Id, C, { 198, 43 }, I ? Uni(E.Name) : FString(TEXT("Nothing")), D.Happens == I, [this, &M, I, bFits, Id] { if (!bFits) { M.Shake(Id); return; } Change([I](Tide::Draft& N) { N.Happens = I; }); }, 22))
 			Hint = !bFits ? FString(E.What == Tide::Happens::Winds ? TEXT("The wind needs two roads.") : TEXT("High water needs a bridge.")) : I ? Uni(E.Tip) : FString(TEXT("A quiet day at the sea."));
 	}
 }
@@ -992,7 +1043,7 @@ void FTideMaker::TabTowers(SMenuScreens& M, FPainter& P, FVector2f At)
 	Chip(M, P, "AllKits", At + FVector2f(3 * 102, 38 + 3 * 104), { 97, 98 }, bAllIn ? TEXT("None") : TEXT("All"), false, [this, bAllIn] { Change([bAllIn](Tide::Draft& N) { N.Towers = bAllIn ? 0u : (1u << Tide::Kinds) - 1; }); }, 24);
 	float Y = At.Y + 38 + 4 * 104 + 14;
 	DialRow(M, P, Tide::Dial::Most, { At.X, Y }, 404); DialRow(M, P, Tide::Dial::Roof, { At.X, Y + 54 }, 404);
-	if (Chip(M, P, "Apart", { At.X, Y + 112 }, { 404, 50 }, D.bApart ? TEXT("No merging") : TEXT("Towers may merge"), D.bApart, [this] { Change([](Tide::Draft& N) { N.bApart = !N.bApart; }); }, 23)) Hint = TEXT("Whether two towers can become one.");
+	if (Tick(M, P, "Apart", { At.X, Y + 112 }, TEXT("No merging"), D.bApart, [this] { Change([](Tide::Draft& N) { N.bApart = !N.bApart; }); })) Hint = TEXT("Then two towers never become one.");
 }
 
 void FTideMaker::TabRules(SMenuScreens& M, FPainter& P, FVector2f At)
@@ -1001,14 +1052,14 @@ void FTideMaker::TabRules(SMenuScreens& M, FPainter& P, FVector2f At)
 	float Y = At.Y;
 	for (const Tide::Dial Which : Order) { DialRow(M, P, Which, { At.X, Y }, 404); Y += 53; }
 	Y += 8;
-	struct FFlag { const TCHAR *Id, *On, *Off, *Does; bool Tide::Draft::*Is; };
+	struct FFlag { const TCHAR *Id, *Name, *Does; bool Tide::Draft::*Is; };
 	static const FFlag Flags[] = {
-		{ TEXT("Nonstop"), TEXT("Waves don't wait"), TEXT("A break after every wave"), TEXT("Without breaks the next wave comes whether you're ready or not."), &Tide::Draft::bNonstop },
-		{ TEXT("Boxes"), TEXT("Everybody hides in a box"), TEXT("Nobody hides in boxes"), TEXT("In boxes they are hard to see for most towers."), &Tide::Draft::bBoxes },
-		{ TEXT("Pure"), TEXT("No help at all"), TEXT("Crates, backwash and selling"), TEXT("Without help: no crates, no backwash, no selling and no lives back."), &Tide::Draft::bPure } };
+		{ TEXT("Nonstop"), TEXT("No breaks between waves"), TEXT("Without breaks the next wave comes whether you're ready or not."), &Tide::Draft::bNonstop },
+		{ TEXT("Boxes"), TEXT("Everybody hides in a box"), TEXT("In boxes they are hard to see for most towers."), &Tide::Draft::bBoxes },
+		{ TEXT("Pure"), TEXT("No help at all"), TEXT("No crates, no backwash, no selling and no lives back."), &Tide::Draft::bPure } };
 	for (const FFlag& F : Flags)
 	{
-		if (Chip(M, P, F.Id, { At.X, Y }, { 404, 50 }, D.*F.Is ? F.On : F.Off, D.*F.Is, [this, &F] { Change([&F](Tide::Draft& N) { N.*F.Is = !(N.*F.Is); }); }, 23)) Hint = F.Does;
+		if (Tick(M, P, F.Id, { At.X, Y }, F.Name, D.*F.Is, [this, &F] { Change([&F](Tide::Draft& N) { N.*F.Is = !(N.*F.Is); }); })) Hint = F.Does;
 		Y += 58;
 	}
 	Y += 8;
@@ -1027,13 +1078,14 @@ void FTideMaker::ShowShelf(SMenuScreens& M, FPainter& P, float X)
 	if (!FTideBoard::Eye) M.Backdrop(P, TEXT("overview"), true, .42f); else P.Fill({ 0, 0 }, { M.W, M.H }, Hex(0x0E1B28, .72f));
 	P.Text(TEXT("Your islands"), { X + 960, 24 }, EFont::Sign, 72, Mustard, EAlign::Center, 6, 5);
 	M.Button(P, "Back", EPlate::Cream, { X + 33, 28 }, { 200, 71 }, TEXT("Back"), 30, [this, &M] { Back(M); }, nullptr, true);
-	M.Button(P, "NewIsland", EPlate::Mustard, { X + 1610, 28 }, { 280, 71 }, TEXT("New island"), 30, [this, &M]
+	const auto Fresh = [this, &M]
 	{
 		if (Mine.Num() >= MostMine) { M.Shake("NewIsland"); Say(TEXT("Thirty islands are an ocean. Sink one first.")); return; }
 		Tide::Draft New = Tide::Surprise(++Luck * 7919u);
 		Mine.Add(New); Edit(Mine.Num() - 1); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus("Canvas");
 		Say(TEXT("A new one. Draw over it, or take one of the others on the right."));
-	}, nullptr, true);
+	};
+	M.Button(P, "NewIsland", EPlate::Mustard, { X + 1610, 28 }, { 280, 71 }, TEXT("New island"), 30, Fresh, nullptr, true);
 	if (bCopied) { const float Beat = 4 * FMath::Max(0.f, FMath::Sin(float(M.Now) * 4)); P.FocusRing({ X + 1290 - Beat, 28 - Beat }, { 300 + 2 * Beat, 71 + 2 * Beat }); }
 	M.Button(P, "PasteCode", EPlate::Teal, { X + 1290, 28 }, { 300, 71 }, TEXT("Paste a code"), 29, [this, &M] { Paste(M); }, nullptr, true);
 	Fitted(P, SaidFor > 0 ? Said : bCopied ? FString(TEXT("You've copied an island. Paste it here!")) : FString(TEXT("Copy a friend's code, then press Paste a code. Theirs works the same way.")), { X + 960, 122 }, 1500, EFont::ExtraBold, 30, SaidFor > 0 || bCopied ? Mustard : Cream);
@@ -1042,9 +1094,18 @@ void FTideMaker::ShowShelf(SMenuScreens& M, FPainter& P, float X)
 	for (int K = 0; K < PerShelf; ++K)
 	{
 		const int I = ShelfPage * PerShelf + K;
+		const FVector2f C(X + 114 + K % 4 * 428.f, 180 + K / 4 * 306.f), Size(408, 290);
+		if (I == Mine.Num() && I < MostMine)
+		{
+			// Room for the next one
+			if (M.On("NewTile")) P.FocusRing(C, Size);
+			P.Plate(EPlate::Navy, C, Size);
+			P.Fill(C + FVector2f(158, 66), { 92, 24 }, Mustard, 10); P.Fill(C + FVector2f(192, 32), { 24, 92 }, Mustard, 10);
+			P.Text(TEXT("Draw a new one"), C + FVector2f(204, 176), EFont::Sign, 32, Cream, EAlign::Center);
+			M.Add("NewTile", C, Size, Fresh, true);
+		}
 		if (!Mine.IsValidIndex(I)) break;
 		const FName Id = Numbered(TEXT("Mine"), I);
-		const FVector2f C(X + 114 + K % 4 * 428.f, 180 + K / 4 * 306.f), Size(408, 290);
 		if (M.On(Id)) P.FocusRing(C, Size);
 		P.Plate(Picked == I ? EPlate::Mustard : EPlate::Navy, C, Size);
 		const FLinearColor Color = Picked == I ? Ink : Cream;
@@ -1095,7 +1156,7 @@ void FTideMaker::ShowShelf(SMenuScreens& M, FPainter& P, float X)
 
 void FTideMaker::ShowFriend(SMenuScreens& M, FPainter& P, float X)
 {
-	if (!FTideBoard::Eye) { P.Fill({ 0, 0 }, { M.W, M.H }, Navy); Board.Board(P.Group({ X, 0 }, { 1920, 1080 })); P.Layer += 40; }
+	if (!FTideBoard::Eye) { P.Fill({ 0, 0 }, { M.W, M.H }, Hex(Tide::Islands[Tide::DressOf(Guest.Look)].Paint.Sea)); Little(P, Guest, { X - 32.6f, -13.7f }, 1 / .215f); P.Layer += 40; } // as large as the board itself
 	P.Fill({ 0, 0 }, { M.W, 106 }, Hex(0x0E1B28, .5f));
 	M.Button(P, "Back", EPlate::Cream, { X + 26, 19 }, { 158, 74 }, TEXT("Back"), 30, [this, &M] { Back(M); }, nullptr, true);
 	P.Text(TEXT("Look what washed up!"), { X + 740, 26 }, EFont::Sign, 48, Mustard, EAlign::Center, 5, 4);
@@ -1148,6 +1209,7 @@ void FTideMaker::Ending(SMenuScreens& M, FPainter& P, float X)
 {
 	const bool bWon = Board.Game.State == Tide::Phase::Won, bGuest = Page == EPage::Friend;
 	const auto Away = [this, &M](const TCHAR* Spot_) { Board.bSetup = true; Board.View = FTideBoard::EView::Maker; if (Page == EPage::Bench) Settle(); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus(Spot_); };
+	Little(P, Tide::Installed(), { X + 849, 292 }, .7f);
 	if (bWon) M.Button(P, "Endless", EPlate::Cream, { X + 505, 612 }, { 910, 76 }, TEXT("Keep going, for as long as it holds"), 30, [this, &M] { Board.GoOn(M); }, nullptr, true);
 	else P.Text(bGuest ? TEXT("Tell your friend that this is not fair.") : TEXT("Too hard? Change it. It's your island."), { X + 960, 632 }, EFont::ExtraBold, 29, Mustard, EAlign::Center);
 	M.Button(P, "Again", EPlate::Mustard, { X + 505, 714 }, { 294, 90 }, TEXT("Play again"), 30, [this] { Board.Begin(Tide::Homemade, 0); }, nullptr, true);

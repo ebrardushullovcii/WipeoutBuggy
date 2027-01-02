@@ -13,12 +13,12 @@ namespace Tide
 			{ "Waves", "How many waves until it's won.", { 5, 10, 15, 20, 25, 30, 35, 40, 50, 60 }, 3, "", nullptr },
 			{ "First wave", "Start later and surfers are tougher, but there's more XP to begin with.", { 1, 5, 10, 15, 20, 25, 30, 40 }, 0, "", nullptr },
 			{ "Lives", "How much water is in the tank.", { 1, 3, 5, 10, 15, 20, 30, 50, 100, 200 }, 5, "", nullptr },
-			{ "XP at the start", "What everybody has for the first towers.", { 0, 100, 200, 300, 500, 800, 1200, 2000, 3500, 6000, 10000, 20000 }, 0, "", "A fair amount" },
+			{ "XP at the start", "What everybody has for the first towers.", { 0, 100, 200, 300, 500, 800, 1200, 2000, 3500, 6000, 10000, 20000 }, 0, "", "Fair" },
 			{ "XP for surfers", "None at all means: what you start with has to last.", { 0, 25, 50, 75, 100, 125, 150, 200, 300 }, 4, "%", "None" },
 			{ "Surfers' health", "For everybody, on top of the level.", { 25, 50, 75, 100, 125, 150, 200, 300 }, 3, "%", nullptr },
 			{ "Big ones' health", "Only for bosses and everybody big.", { 50, 75, 100, 150, 200, 300 }, 2, "%", nullptr },
 			{ "Surfers' speed", "How fast everybody walks.", { 50, 75, 100, 115, 130, 150, 200 }, 2, "%", nullptr },
-			{ "Towers at most", "Merging two makes room for one more.", { 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20 }, 0, "", "As many as fit" },
+			{ "Towers at most", "Merging two makes room for one more.", { 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20 }, 0, "", "No limit" },
 			{ "Highest step", "How far towers can be upgraded.", { 0, 1, 2, 3, 4, 5, 6 }, 6, "", "No upgrades" },
 			{ "A boss every", "How many waves from one boss to the next.", { 0, 10, 7, 5, 4, 3, 2, 1 }, 1, " waves", "Never" }
 		};
@@ -334,12 +334,17 @@ namespace Tide
 		std::vector<Point> Rest;
 		if (!bOnly && Distance(Line.back(), Tank) > 110)
 		{
-			float Near = 64;
-			for (int I = 0; I < Count; ++I)
+			// Whoever draws across a road and stops a little behind it means the road, so the last place where they meet counts.
+			for (size_t At = Line.size(); At-- > 0 && Rest.empty();)
 			{
-				if (I == Road) continue;
-				const auto& R = D.Roads[size_t(I)];
-				for (size_t K = 1; K < R.size(); ++K) if (const float Far = Aside(Line.back(), R[K-1], R[K]); Far < Near) { Near = Far; Rest.assign(R.begin() + long(K), R.end()); }
+				float Near = 64;
+				for (int I = 0; I < Count; ++I)
+				{
+					if (I == Road) continue;
+					const auto& R = D.Roads[size_t(I)];
+					for (size_t K = 1; K < R.size(); ++K) if (const float Far = Aside(Line[At], R[K-1], R[K]); Far < Near) { Near = Far; Rest.assign(R.begin() + long(K), R.end()); }
+				}
+				if (!Rest.empty()) Line.resize(At + 1);
 			}
 		}
 		if (Rest.empty()) Rest.push_back(Tank);
@@ -492,6 +497,15 @@ namespace Tide
 		{ "Zigzag", "Left, right, left, right. Good for everything that reaches far." }, { "Soggy Bottom", "More water than land, and four bridges." },
 		{ "Three Cheers", "Three roads that all become one." }, { "No Time at All", "A short road. Be quick." }
 	};
+	Draft Known(int Dress)
+	{
+		const Island& I = Islands[DressOf(Dress)];
+		Draft D; D.Name = I.Name; D.Look = std::clamp(Dress, 0, DressKinds-1);
+		if (int(I.Roads.size()) > Draft::MostRoads) return D;
+		D.Roads = I.Roads; D.Water = I.Pools; D.bTide = I.Rule == Split::Tide;
+		D.Squares = I.Squares; D.bSquares = !I.Squares.empty();
+		Mend(D); return D;
+	}
 	Draft Pattern(int Which)
 	{
 		Draft D;

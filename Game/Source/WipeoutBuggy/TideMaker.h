@@ -116,6 +116,8 @@ namespace Tide
 	struct Ready { const char *Name, *Line; };
 	extern const Ready PatternNames[Patterns];
 	Draft Pattern(int Which);
+	/** One of the game's own islands to change, by its number in Dresses. No roads when it has more than a drawing can hold. */
+	Draft Known(int Dress);
 	/** A new one every time, and always one that works. */
 	Draft Surprise(unsigned Seed);
 	std::string RandomName(unsigned Seed);
@@ -138,6 +140,8 @@ namespace Tide
 	/** The one that is there, and a number that changes whenever it does. */
 	const Draft& Installed();
 	extern int Drawings;
+	/** The same for the ground alone: it stays when only the name, the waves or a rule changes, and the island in the world with it. */
+	extern int Grounds;
 	/** How much health surfers need here so that it's about as hard as on the other islands. */
 	float FairHealth(const Draft& D);
 	/** The land it stands on. Nothing in it is the usual round island. */
