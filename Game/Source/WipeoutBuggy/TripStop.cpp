@@ -52,8 +52,10 @@ void FTripPages::GoOn(ARoadTrip& Trip)
 
 void FTripPages::Again(ARoadTrip& Trip)
 {
-	if (TripVacation::IsStop(TripDares::Running())) { Open(Trip, Vacation); return; } // the map says what comes next
-	if (const FName Lent = FTripBook::Get().Loan.Dare; Lent.IsNone() || Lent == TripDares::Running()) TripDares::SameAgain();
+	const FName Lent = FTripBook::Get().Loan.Dare;
+	const bool bSame = Lent.IsNone() || Lent == TripDares::Running();
+	if (bSame && TripVacation::IsStop(TripDares::Running())) { Open(Trip, Vacation); return; } // the map says what comes next
+	if (bSame) TripDares::SameAgain();
 	Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld());
 }
 
