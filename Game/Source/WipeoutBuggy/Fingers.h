@@ -19,6 +19,8 @@ namespace Fingers
 	FMargin Safe();
 	/** True when a touch starts in the camera island or rounded side bezel where no menu, modal, or build button lives. */
 	bool InBezel(FVector2f Pixels, int32 ViewW);
+	/** Whether there is an F1 menu in this copy at all. Not in the one from the App Store or for friends. */
+	bool MayF1();
 	/** The F1 menu, from a button or three fingers. */
 	void OpenF1(const APlayerController* Who);
 	/** Three fingers held for a second open and close F1. Every touch of a controller comes by here first. True while three are down: then they mean nothing else. */

@@ -7,6 +7,8 @@ namespace Phone
 {
 	/** True on an iPhone/iPad, false on PC/Mac. The single place to ask "is this a phone?". */
 	inline constexpr bool Is() { return bool(PLATFORM_IOS); }
+	/** The copy that the App Store handed out. TestFlight and a copy put on by cable are not. */
+	bool FromAppStore();
 	/** Shared default check for phone-only feature blocks: CLI (-No* / -*=0/1 / -*) > IOSGame.ini > Is(). */
 	bool WantSwitch(const TCHAR* IniKey, const TCHAR* OnFlag, const TCHAR* OffFlag, const TCHAR* ValueFlag, bool bDefaultOnPhone = true);
 	/** True when phone-only F1 test pages should be shown (on an iPhone, or on PC with -PhoneHeat or -faketouches). */

@@ -18,6 +18,20 @@
 
 namespace Phone
 {
+	bool FromAppStore()
+	{
+#if PLATFORM_IOS
+		// The Mac can say it while it packs, for the copy that goes to Apple. Otherwise the receipt tells: TestFlight's is called sandboxReceipt.
+		if ([[[NSBundle mainBundle] objectForInfoDictionaryKey:@"WBForStore"] boolValue]) return true;
+		PRAGMA_DISABLE_DEPRECATION_WARNINGS
+		NSURL* Receipt = [[NSBundle mainBundle] appStoreReceiptURL];
+		PRAGMA_ENABLE_DEPRECATION_WARNINGS
+		return Receipt && [[Receipt lastPathComponent] isEqualToString:@"receipt"] && [[NSFileManager defaultManager] fileExistsAtPath:[Receipt path]];
+#else
+		return false;
+#endif
+	}
+
 	bool WantSwitch(const TCHAR* IniKey, const TCHAR* OnFlag, const TCHAR* OffFlag, const TCHAR* ValueFlag, bool bDefaultOnPhone)
 	{
 		const TCHAR* Cmd = FCommandLine::Get();

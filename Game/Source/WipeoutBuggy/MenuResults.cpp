@@ -171,7 +171,7 @@ void SMenuScreens::Pause(FPainter& P)
 	});
 
 	Grid.Reset();
-	if (bTouch) Button(P, "F1", EPlate::Teal, { W - 214, 14 }, { 200, 92 }, TEXT("F1 menu"), 32, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
+	if (bTouch && Fingers::MayF1()) Button(P, "F1", EPlate::Teal, { W - 214, 14 }, { 200, 92 }, TEXT("F1 menu"), 32, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
 	// Beside it: how to drive. The keys are the player's own.
 	const FVector2f At(bTouch ? 690.f : 548.f, bTouch ? 128.f : 186.f), Size(W - At.X - (bTouch ? 14.f : 34.f), bTouch ? H - 142.f : H - 230);
 	P.Plate(EPlate::Rivets, At, Size);

@@ -33,10 +33,12 @@ namespace Fingers
 	bool Drive() { return Used() && !FPhoneApp::HasPad(); }
 	void Note(bool bPad) { bPadLast = bPad; }
 
+	bool MayF1() { return UTunePanel::KeysOn(); }
+
 	void OpenF1(const APlayerController* Who)
 	{
+		if (!MayF1()) return;
 		UTunePanel* F1 = Who && Who->GetGameInstance() ? Who->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-		UTunePanel::KeysOn() = true;
 		if (F1) F1->Key(EKeys::F1);
 	}
 
@@ -79,6 +81,7 @@ namespace Fingers
 
 	bool Three(const APlayerController& Who, int32 Index, ETouchType::Type Type)
 	{
+		const bool bMay = MayF1();
 #if PLATFORM_IOS
 		if (Type == ETouchType::Began) bSlateCounts = SlateHas(Index); // every finger on the game comes by here first
 #endif
@@ -86,7 +89,7 @@ namespace Fingers
 		TArray<int32, TInlineAllocator<4>> Dead;
 		for (const TPair<int32, double>& P : ThreeDown) if (P.Key != Index && !IsTouchActive(P.Key)) Dead.Add(P.Key);
 		for (const int32 D : Dead) ThreeDown.Remove(D);
-		if (ThreeDown.Num() < 3) { ThreeSince = -1.; return false; }
+		if (!bMay || ThreeDown.Num() < 3) { ThreeSince = -1.; return false; } // without F1 three fingers mean nothing else than three fingers
 		if (ThreeSince < 0.)
 		{
 			// Only three that land together. Two thumbs that play and the hand that holds the phone are three as well, and those must go on driving.

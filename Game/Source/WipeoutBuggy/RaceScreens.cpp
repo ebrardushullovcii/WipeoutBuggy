@@ -719,7 +719,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 		if (!bHalf || B.Id == "Picture") Y += 128;
 	}
 	if (!bAsk && !bTouch) Controls(P, { W * .5f + 310, 240 }, .9f);
-	if (!bAsk && bTouch)
+	if (!bAsk && bTouch && Fingers::MayF1())
 	{
 		const FVector2f At(W - 214, 14), Size(200, 92);
 		if (Spots.Is("F1")) P.FocusRing(At, Size);

@@ -6372,6 +6372,19 @@ namespace
 		Expect(!Fingers::Three(*PC, 0, ETouchType::Began), "single touch after 3-finger F1 open must not be deadlocked");
 		Expect(!Fingers::Three(*PC, 0, ETouchType::Ended), "lifting single touch must stay clear");
 
+		// A copy from the App Store has no F1: three fingers do nothing and block nothing, and neither does a button.
+		{
+			const TGuardValue<bool> Store(UTunePanel::KeysOn(), false);
+			Fingers::Reset();
+			for (int32 i = 0; i < 3; ++i) Expect(!Fingers::Three(*PC, i, ETouchType::Began), "three fingers mean nothing in a store copy");
+			FApp::Now_ += 1.2;
+			Expect(!Fingers::Three(*PC, 2, ETouchType::Moved), "holding them doesn't either");
+			Fingers::OpenF1(PC);
+			Expect(!UTunePanel::KeysOn() && !Tune->IsOpen(), "no button opens F1 in a store copy");
+			Fingers::Reset();
+		}
+		Expect(Fingers::MayF1(), "the owner's copy keeps F1");
+
 		// Lifting a finger over F1 that F1 did not capture must not be swallowed (game needs ETouchType::Ended).
 		Tune->bOpen = true;
 		Tune->Page = 0;
