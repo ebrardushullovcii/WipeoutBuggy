@@ -55,6 +55,7 @@ Saves are the one thing that must never get lost, so they never go to the cloud 
 
 - **Tower Defense** keeps the better result of every island, job, medal and bench of the workshop. Shells spent on both computers never leave a debt. While somebody is at the board, it waits until they are back on the title.
 - **Road Trip** adds up what both computers have driven, beaten and earned, and keeps the best of everything else. Which car, driver and weapon are picked stays as it is on each computer.
+- **The Race club** is part of the main save, so `CloudSaves.cpp` joins it: the better of every trophy, medal and duel, the faster of every time trial, and the number of races from both. A cup that is being driven stays on its device, and so do the ghosts.
 
 The largest letter is about 5 kB. iCloud has room for 1 MB and the setup for Steam allows more than that.
 

@@ -540,6 +540,25 @@ namespace
 		Same(*E, "Money", 100, "the other one"); Same(*E, "Bought/Skill.X", -1, "the other one"); Same(*E, "Bought/Gift.Y", 1, "the other one");
 	}
 
+	void RaceClubOfTwo()
+	{
+		const char* A = R"({"version":1,"points":10,"raceClub":{"marks":{"count.races":5,"count.wins":2,"count.trophies":1,"cup.Sun.Easy":1,"rank":2,"daily.day":100,"daily.place":1,"daily.time":80,"daily.won":100},"trials":{"SaltRush":93.5,"Sluice":70},"cup":{"name":"Mine"}}})";
+		const char* B = R"({"version":1,"points":20,"raceClub":{"marks":{"count.races":3,"count.trophies":2,"cup.Sun.Easy":3,"cup.Rain.Hard":1,"duel.Norbert":1,"rank":1,"daily.day":101,"daily.place":4,"daily.time":99},"trials":{"SaltRush":91.25,"Dunes":0}}})";
+		for (int i = 0; i < 2; ++i)
+		{
+			const auto Mine = Json(i ? B : A), Theirs = Json(i ? A : B);
+			FCloudSaves::Stamp(*Theirs, i ? TEXT("a") : TEXT("b"));
+			for (int Twice = 0; Twice < 2; ++Twice)
+			{
+				Expect(FCloudSaves::Merge(*Mine, *Theirs, i ? TEXT("b") : TEXT("a")) == !Twice, "something new the first time only");
+				for (const auto& [Name, Want] : std::initializer_list<std::pair<const char*, double>>{ { "count.races", 8 }, { "count.wins", 2 }, { "count.trophies", 2 }, { "cup.Sun.Easy", 3 }, { "cup.Rain.Hard", 1 }, { "duel.Norbert", 1 }, { "rank", 2 }, { "daily.day", 101 }, { "daily.place", 4 }, { "daily.time", 99 }, { "daily.won", 100 } })
+					Same(*Mine, (std::string("raceClub/marks/") + Name).c_str(), Want, "Race club");
+				Same(*Mine, "raceClub/trials/SaltRush", 91.25, "Race club"); Same(*Mine, "raceClub/trials/Sluice", 70, "Race club"); Same(*Mine, "points", 30, "Race club");
+				Expect(Mine->GetObjectField(TEXT("raceClub"))->HasField(TEXT("cup")) == !i, "a running cup stays where it is");
+			}
+		}
+	}
+
 	void ModesCount()
 	{
 		Start("modes", {}, [](UProfile&, std::vector<double>&)
@@ -665,7 +684,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	const std::vector<FCase> Cases = {
 		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
-		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "book_of_two", BookOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
+		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;
 	for (const FCase& C : Cases)
 	{

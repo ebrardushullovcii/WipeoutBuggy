@@ -102,6 +102,10 @@ namespace
 	/** All points ever earned here: what is in the bank, and what the garage has cost. */
 	const TCHAR* const Gross = TEXT("points");
 
+	/** What the Race club counts up. See docs/race-club.md. */
+	const TCHAR* const ClubCounts[] = { TEXT("count.races"), TEXT("count.wins"), TEXT("count.cups"), TEXT("count.days") };
+	FObj ClubPart(const FJsonObject& P, const TCHAR* Part) { const FObj Club = At(P, TEXT("raceClub")); return Club ? At(*Club, Part) : nullptr; }
+
 	/** Every sum of a save, by the name it has among the shares. */
 	void EachSum(const FJsonObject& P, TFunctionRef<void(const FString&, double)> Do)
 	{
@@ -109,6 +113,29 @@ namespace
 		const FObj All = At(P, TEXT("totals")), Tried = At(P, TEXT("challenges"));
 		for (const TCHAR* N : Totals) Do(FString(TEXT("totals.")) + N, Num(All, N));
 		for (const TCHAR* N : Sums) Do(FString(TEXT("challenges.")) + N, Num(Tried, N));
+		if (const FObj Marks = ClubPart(P, TEXT("marks"))) for (const TCHAR* N : ClubCounts) Do(FString(TEXT("raceClub.")) + N, Num(Marks, N));
+	}
+
+	/** The Race club: the better of every mark and the faster of every trial. A cup that is being driven stays on its own device. */
+	bool MergeClub(FJsonObject& Mine, const FJsonObject& Theirs)
+	{
+		bool bAny = false;
+		const auto Lower = [&bAny](FJsonObject& Into, const FObj& From, const FString& Name)
+		{
+			const double A = NumIn(Into, Name), B = Num(From, Name);
+			if (B > 0. && (A <= 0. || B < A)) { Into.SetNumberField(Name, B); bAny = true; }
+		};
+		if (const FObj From = ClubPart(Theirs, TEXT("trials"))) { const TSharedRef<FJsonObject> Into = Open(*Open(Mine, TEXT("raceClub")), TEXT("trials")); for (const FString& N : Keys(From)) Lower(*Into, From, N); }
+		const FObj From = ClubPart(Theirs, TEXT("marks"));
+		if (!From) return bAny;
+		const TSharedRef<FJsonObject> Into = Open(*Open(Mine, TEXT("raceClub")), TEXT("marks"));
+		// Today's race belongs to its day.
+		const TCHAR* const Of[] = { TEXT("daily.place"), TEXT("daily.time") };
+		const double Day = NumIn(*Into, TEXT("daily.day")), DayThere = Num(From, TEXT("daily.day"));
+		if (DayThere > Day) { Into->SetNumberField(TEXT("daily.day"), DayThere); for (const TCHAR* N : Of) Into->SetNumberField(N, Num(From, N)); bAny = true; }
+		else if (DayThere == Day) for (const TCHAR* N : Of) Lower(*Into, From, N);
+		for (const FString& N : Keys(From)) if (!N.StartsWith(TEXT("count.")) && N != Of[0] && N != Of[1]) bAny |= Most(*Into, From, N);
+		return bAny;
 	}
 	struct FMode { TFunction<TSharedPtr<FJsonObject>()> Write; TFunction<void(const FJsonObject&)> Read; };
 	TMap<FName, FMode>& Modes() { static TMap<FName, FMode> Map; return Map; }
@@ -230,10 +257,20 @@ bool FCloudSaves::Merge(FJsonObject& Mine, const FJsonObject& Theirs, const FStr
 	if (const FObj Teams = At(Theirs, TEXT("towersByMap")))
 		for (const FString& Map : Keys(Teams)) if (const TSharedRef<FJsonObject> Mine_ = Open(Mine, TEXT("towersByMap")); !Mine_->HasField(Map)) Mine_->SetField(Map, Teams->TryGetField(Map));
 
+	Did(MergeClub(Mine, Theirs));
+
 	// And the sums again, now that everything is there that points were spent on.
 	const TSharedRef<FJsonObject> Sum = Open(Mine, TEXT("totals")), Tried_ = Open(Mine, TEXT("challenges"));
 	for (const TCHAR* N : Totals) Sum->SetNumberField(N, ShareOf(Mine, FString(TEXT("totals.")) + N, FString()));
 	for (const TCHAR* N : Sums) if (const double V = ShareOf(Mine, FString(TEXT("challenges.")) + N, FString()); V > 0.) Tried_->SetNumberField(N, V);
+	if (const FObj Marks = ClubPart(Mine, TEXT("marks")))
+	{
+		for (const TCHAR* N : ClubCounts) if (const double V = ShareOf(Mine, FString(TEXT("raceClub.")) + N, FString()); V > 0.) Marks->SetNumberField(N, V);
+		// The same trophy can be won on two devices.
+		int32 Cups = 0;
+		for (const FString& N : Keys(Marks)) Cups += N.StartsWith(TEXT("cup.")) && Num(Marks, N) > 0.;
+		if (Cups) Marks->SetNumberField(TEXT("count.trophies"), Cups);
+	}
 	Mine.SetNumberField(TEXT("points"), FMath::Max(ShareOf(Mine, Gross, FString()) - UProfile::CostOf(Mine), 0.));
 	return bAny;
 }
