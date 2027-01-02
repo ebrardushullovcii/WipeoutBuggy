@@ -192,3 +192,23 @@ SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve sec
 SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
 SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
 SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
+CurioPicnicBox,Scenic lunch,Sights,Total,12,Card,PicnicBox,None,False,False,Stop at 12 roadside sights
+CurioDashCam,Caught on tape,Shaves,Trip,20,Card,DashCam,None,False,False,Pull off 20 close shaves in one trip
+CurioBowlingBall,Spare lane,Rammed,Trip,90,Card,BowlingBall,None,False,False,Ram 90 surfers in one trip
+CurioLostSock,Missing pair,Chests,Total,25,Card,LostSock,None,False,False,Open 25 roadside chests
+CurioBeachUmbrella,Shade from above,AirSeconds,Trip,20,Card,BeachUmbrella,None,False,False,Spend 20 seconds in the air in one trip
+CurioRubberChicken,Comedy timing,Damage,Trip,350,Card,RubberChicken,None,False,False,Take 350 damage in one trip and keep driving
+CurioThermosFlask,Sideways coffee,DriftSeconds,Trip,25,Card,ThermosFlask,None,False,False,Drift for 25 seconds in one trip
+CurioKazoo,Noisy passenger,Stars,Trip,250,Card,Kazoo,None,False,False,Pick up 250 stars in one trip
+CurioBeachTowel,Wet slap,BoostRammed,Total,150,Card,BeachTowel,None,False,False,Ram 150 surfers while boosting
+CurioSpareBattery,Jump start,TopSpeedSeconds,Trip,45,Card,SpareBattery,None,False,False,Hold top speed for 45 seconds in one trip
+CurioPlasticFlamingo,Yard ornament,Doughnuts,Total,15,Card,PlasticFlamingo,None,False,False,Spin 15 doughnuts
+CurioDiscoKeychain,Pocket mirror ball,Level,Trip,18,Card,DiscoKeychain,None,False,False,Reach level 18 in one trip
+CurioRustyAnchor,Drop the hook,Flips,Total,25,Card,RustyAnchor,None,False,False,Land 25 flips
+CurioMarshmallow,Campfire snacks,Kills,Trip,800,Card,CampfireMarshmallow,None,False,False,Knock out 800 surfers in one trip
+CurioSqueakyHorn,Honk if you ram,Rammed,Total,450,Card,SqueakyHorn,None,False,False,Ram 450 surfers across your trips
+CurioPaperAirplane,Folded wings,BestAir,Trip,2.5,Card,PaperAirplane,None,False,False,Stay in the air for 2.5 seconds in one jump
+CurioCrystalBall,Roadside fortune,Zones,Trip,5,Card,CrystalBall,None,False,False,Visit 5 different lands in one trip
+CurioPinata,Party smash,Bosses,Total,12,Card,Pinata,None,False,False,Beat 12 bosses across your trips
+CurioMagnetBell,Dinner bell,Stars,Total,1500,Card,MagnetBell,None,False,False,Pick up 1500 stars across your trips
+CurioNitroSticker,Painted faster,TopSpeedSeconds,Total,300,Card,NitroSticker,None,False,False,Hold top speed for 300 seconds across your trips
