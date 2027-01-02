@@ -371,3 +371,13 @@ PhotoOne,Say cheese and run,Photos,Total,1,Money,300,None,False,False,Take a pho
 PhotoTen,Boss paparazzi,Photos,Total,10,Money,1500,PhotoOne,False,False,Take 10 photos of bosses
 PhotoTwenty,They know your face now,Photos,Total,20,Trim,TowFans,PhotoTen,False,False,Take 20 photos of bosses
 PhotoAll,Full album,Photos,Total,39,Trim,TowBand,PhotoTwenty,False,False,Take all 39 photos of bosses
+FirstBoard,Word gets around,Jobs,Total,3,Feature,Freight,None,False,False,Finish 3 jobs on the road
+FreightOne,Sign here please,Freight,Total,1,Money,300,FirstBoard,False,False,Deliver something
+FreightTen,Almost a real job,Freight,Total,10,Money,1200,FreightOne,False,False,Deliver 10 things
+FreightThirty,The neighbours know you,Freight,Total,30,Trim,TopBoot,FreightTen,False,False,Deliver 30 things
+FreightWhole,Not one scratch,FreightWhole,Total,5,Money,1500,FreightOne,False,False,Deliver 5 things with at least 80% of each left
+FreightHard,Steady hands,FreightHard,Total,6,Trim,TopPhone,FreightWhole,False,False,Deliver 6 things on hard or storm with at least 80% of each left
+FreightKinds,One of everything,FreightKinds,Total,18,Trim,TowSofa,FreightTen,False,False,Deliver all 18 things at least once
+SignOne,Somebody's favorite,FreightSigns,Total,1,Money,500,FreightOne,False,False,Get a sign for the door from a customer
+SignAll,All over the door,FreightSigns,Total,6,Money,4000,SignOne,False,False,Get the signs of all 6 customers
+SignGold,Employee of the year,FreightGold,Total,3,Trim,AirPiano,SignOne,False,False,Get 3 golden signs

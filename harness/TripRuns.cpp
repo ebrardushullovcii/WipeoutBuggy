@@ -6,6 +6,7 @@
 #include "TripBook.h"
 #include "EndlessLand.h"
 #include "TripDares.h"
+#include "TripFreight.h"
 #include "TripDeals.h"
 #include "TripTables.h"
 #include "TripLadders.h"
@@ -40,6 +41,7 @@ namespace
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/";
 		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
 		FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str()))); // the shop is asked before the level opens
+		TripFreight::bMeter = true; if (const char* Carries = std::getenv("TRIP_FREIGHT")) TripFreight::Try = FName(Carries);
 		if (std::getenv("TRIP_SHOP")) FTripBook::Get().BuyAll();
 		if (std::getenv("TRIP_ROUTE")) for (const FName L : TripTables::Lands()) FTripBook::Get().Totals.FindOrAdd(FName(*(TEXT("Land@") + L.ToString()))) += 1.f; // any route, also the locked ones
 		if (std::getenv("TRIP_CAR")) TripSettings::bChallenges = false; // every car is open
@@ -119,6 +121,7 @@ namespace
 			PersonJson = PBuf;
 		}
 		TripDeals::FOfferState DealSum; TripDeals::State(DealSum);
+		{ std::string Left; for (const auto& [Of, Share] : TripFreight::Meter) Left += (Left.empty() ? "\"" : ",\"") + std::string(TCHAR_TO_UTF8(*Of.ToString())) + "\":" + std::to_string(Share).substr(0, 5); std::printf("FREIGHT {\"bosses\":%d,\"left\":{%s},\"whole\":%.2f,\"paid\":%d}\n", T->BossCount, Left.c_str(), TripFreight::Now().Whole, TripFreight::Now().Paid); }
 		std::printf("{\"went\":{%s},\"lands\":\"%s\",\"stay\":%.0f,\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"lap\":%d,\"lapDone\":%d,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"jobs\":%d,\"jobsFailed\":%d,\"dealsTaken\":%d,\"dealsSkipped\":%d,\"bossSeconds\":[%s],\"bossSeen\":%.2f,\"fights\":[%s],\"by\":{%s},\"dealt\":{%s},\"work\":[%s],\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]%s}\n",
 			Went.c_str(), Lands.c_str(), Longest, Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", TripLaps::LapNow(), TripLaps::CompletedNow(), T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, T->Jobs.Done, T->Jobs.Failed, DealSum.Taken, DealSum.Skipped, Bosses.c_str(), BossTime > 0 ? BossSeen / BossTime : 0., Each.c_str(), By.c_str(), Done.c_str(), Work.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str(), PersonJson.c_str());
 		std::fflush(stdout); return 0;

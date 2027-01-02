@@ -1,0 +1,7 @@
+Name,DisplayName,Sign,Better,Worse,Icon,Good,Bad,What
+Grandma,Grandma,Made with love,Repairs .25,Damage -.05,stop-gift-shop,Repairs do a quarter more,Weapons hit 5% softer,Grandma has told everybody about you
+Snow,Snow and Sons,We deliver cold,BoostRefill .2,MaxHealth -.08,snow-globe,Boost fills a fifth faster,8% less health,There is no son. There never was
+Zoo,The lost zoo,Animals on board,FoeHits -.1,TopSpeed -.04,wild-animals,Everybody hits 10% softer,The car is 4% slower,They are not lost. They are on vacation
+Museum,The museum,Please do not touch,XpGain .1,Crowd .1,stop-treasure,10% more XP,10% more people on the road,Open on Tuesdays from two to ten past two
+Party,Party Pete,Honk if it's your birthday,Area .1,DamageTaken .08,pinata,Weapons cover 10% more ground,The car takes 8% more damage,It's always somebody's birthday
+Lost,Lost and found,Is this yours?,Money .25,Luck -.1,lost-property,A quarter more gas money,A tenth less luck,They have lost the key to the door
