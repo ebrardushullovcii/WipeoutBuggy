@@ -228,11 +228,74 @@ namespace TideStonesLocal
 		S.Box(Stood(FVector(138, 34, 40), 0, 24, 8), FVector(54, 34, 7), 3, Pink);
 	}
 
-	/** Everything that isn't a stone. Which: 0 sunscreen, 1 binoculars, 2 suds. */
+	/** A lemon squeezer full of juice, with half a lemon leaning on it and a whole one floating next to it. */
+	void Squeezer(FShaper S)
+	{
+		const FLinearColor Green = Ink(0x58d0b8), Pale = Ink(0xc8fff0), Juice = Ink(0xffe868), Peel = Ink(0xffd21c), Pith = Ink(0xfffbe0), Flesh = Ink(0xffe23c), Leaf = Ink(0x4cb848), Stem = Ink(0x8a6a3c);
+		const FTransform Foot = Stood(FVector::ZeroVector, 0, 0, 6.);
+		S.Turned(Foot, { { -50, 60, 60 }, { -6, 64, 64 }, { 10, 84, 84 }, { 34, 100, 100 }, { 62, 108, 108 } }, 2., Green);
+		S.Turned(Foot, { { 58, 109, 109 }, { 62, 114, 114 }, { 70, 114, 114 }, { 74, 109, 109 } }, 2., Pale);
+		S.Turned(Foot, { { 74, 101, 101 }, { 75.5, 100, 100 } }, 2., Juice);
+		// The cone in the middle, with ridges from its foot to its tip
+		const int32 Ridges = 9, Steps = Ridges * (S.Round > 20 ? 6 : 4), Floors = 7;
+		const auto Cone = [&](int32 I, int32 K)
+		{
+			const double Up = double(I) / Floors, A = 2. * PI * K / Steps, Wide = 60. * FMath::Pow(1. - Up * .96, .62) * (1. + .15 * FMath::Cos(A * Ridges));
+			return FVector(FMath::Cos(A) * Wide, FMath::Sin(A) * Wide, 72. + 118. * Up);
+		};
+		for (int32 I = 0; I < Floors; ++I) for (int32 K = 0; K < Steps; ++K)
+		{
+			const auto N = [&](int32 F, int32 C) { return ((Cone(F, C + 1) - Cone(F, C - 1)) ^ (Cone(FMath::Min(F + 1, Floors), C) - Cone(FMath::Max(F - 1, 0), C))).GetSafeNormal(); };
+			S.Tri(Foot, { Cone(I, K), Cone(I, K + 1), Cone(I + 1, K + 1) }, { N(I, K), N(I, K + 1), N(I + 1, K + 1) }, Green);
+			S.Tri(Foot, { Cone(I, K), Cone(I + 1, K + 1), Cone(I + 1, K) }, { N(I, K), N(I + 1, K + 1), N(I + 1, K) }, Green);
+		}
+		S.Ball(Stood(FVector(0, 0, 189)) * Foot, 9, Pale);
+		// The handle: a ring that lies flat
+		for (int32 K = 0; K < 9; ++K)
+		{
+			const double A = FMath::DegreesToRadians(-112. + 28. * K); const FVector At(-136. - 34. * FMath::Cos(A), 34. * FMath::Sin(A), 58);
+			S.Ball(Stood(At) * Foot, 15, Green);
+		}
+		// Half a lemon: its cut side looks up and to the camera
+		const FTransform Half(FQuat::FindBetweenNormals(FVector::UpVector, FVector(-.12, .68, .72).GetSafeNormal()), FVector(-34, 146, 44));
+		S.Turned(Half, { { -74, 6, 6 }, { -66, 15, 15 }, { -56, 34, 34 }, { -36, 56, 56 }, { -14, 67, 67 }, { 0, 70, 70 } }, 2., Peel);
+		S.Turned(Half, { { -1, 69, 69 }, { 1, 66, 66 } }, 2., Pith);
+		for (int32 K = 0; K < 9; ++K)
+		{
+			const double A = 2. * PI * K / 9., Wide = PI / 9. - .075; const FVector Up = FVector::UpVector, Mid(FMath::Cos(A) * 9., FMath::Sin(A) * 9., 2.5);
+			const auto Edge = [&](double B, double R) { return FVector(FMath::Cos(A + B) * R, FMath::Sin(A + B) * R, 2.5); };
+			S.Tri(Half, { Mid, Edge(-Wide, 52), Edge(-Wide * .5, 58) }, { Up, Up, Up }, Flesh); S.Tri(Half, { Mid, Edge(-Wide * .5, 58), Edge(Wide * .5, 58) }, { Up, Up, Up }, Flesh); S.Tri(Half, { Mid, Edge(Wide * .5, 58), Edge(Wide, 52) }, { Up, Up, Up }, Flesh);
+		}
+		// A whole one, on its side
+		const FTransform Whole(FQuat::FindBetweenNormals(FVector::UpVector, FVector(.86, .42, .28).GetSafeNormal()), FVector(128, 78, 22));
+		S.Turned(Whole, { { -84, 7, 7 }, { -76, 15, 15 }, { -64, 31, 31 }, { -42, 50, 50 }, { -14, 59, 59 }, { 14, 59, 59 }, { 42, 50, 50 }, { 62, 31, 31 }, { 72, 17, 17 }, { 80, 11, 11 } }, 2., Peel);
+		S.Turned(Whole, { { 78, 5, 5 }, { 94, 4, 4 } }, 2., Stem);
+		S.Turned(Stood(FVector(0, 0, 86)) * Stood(FVector::ZeroVector, 0, 40, 0) * Whole, { { -2, 2, 2 }, { 0, 4, 4 } }, 2., Stem);
+		S.Turned(FTransform(FQuat::FindBetweenNormals(FVector::UpVector, FVector(.1, .9, .42).GetSafeNormal()), FVector(206, 116, 48)), { { 0, 3, 3 }, { 14, 17, 5 }, { 32, 22, 5 }, { 52, 14, 4 }, { 66, 2, 2 } }, 2., Leaf);
+	}
+
+	/** Where the fruit hangs in the three citrus trees, as art/plants/source/canopy.py puts it there. */
+	const FVector3f Hanging[3][34] = {
+		{ { 190,-5,425 }, { 309,-37,341 }, { 327,36,397 }, { 305,-86,468 }, { 105,-98,466 }, { 174,-195,364 }, { 250,-155,401 }, { 132,-241,488 }, { -64,-112,393 }, { -131,-236,316 }, { -25,-262,350 }, { -199,-212,412 }, { -169,-66,458 }, { -280,-87,363 }, { -256,-158,421 }, { -313,-44,502 }, { -155,48,461 }, { -262,112,374 }, { -299,51,401 }, { -245,162,473 }, { -49,138,403 }, { -89,270,328 }, { -189,242,371 }, { -22,283,432 }, { 100,119,411 }, { 171,188,306 }, { 103,240,362 }, { 236,170,453 }, { -49,-47,567 }, { -154,-148,478 }, { -53,62,599 }, { -101,167,519 }, { 71,-3,564 }, { 198,-10,462 } },
+		{ { 143,-72,453 }, { 237,-165,360 }, { 305,-101,421 }, { 199,-211,500 }, { -24,-120,467 }, { -52,-231,364 }, { 35,-248,402 }, { -121,-239,489 }, { -151,-83,415 }, { -283,-149,339 }, { -216,-220,372 }, { -321,-98,434 }, { -171,27,453 }, { -288,82,347 }, { -330,4,412 }, { -278,140,503 }, { -64,116,467 }, { -106,240,368 }, { -193,209,398 }, { -46,273,481 }, { 94,120,463 }, { 182,234,384 }, { 86,278,429 }, { 241,200,493 }, { 175,46,425 }, { 283,50,323 }, { 277,125,378 }, { 314,2,466 }, { -92,-6,583 }, { -238,-26,495 }, { 16,93,565 }, { 90,209,480 }, { 58,-53,568 }, { 157,-125,455 } },
+		{ { 52,-116,450 }, { 62,-230,368 }, { 161,-218,422 }, { -1,-243,492 }, { -148,-98,394 }, { -261,-178,281 }, { -190,-240,323 }, { -335,-146,418 }, { -186,19,417 }, { -317,51,355 }, { -328,-22,382 }, { -303,99,432 }, { -112,114,435 }, { -164,230,329 }, { -270,197,393 }, { -103,266,485 }, { 87,129,448 }, { 158,230,355 }, { 69,261,384 }, { 231,216,460 }, { 184,66,457 }, { 314,105,393 }, { 267,170,429 }, { 339,60,482 }, { 163,-76,447 }, { 250,-157,342 }, { 327,-105,398 }, { 220,-208,489 }, { -115,51,568 }, { -226,104,492 }, { 66,41,581 }, { 236,89,498 }, { 9,-93,558 }, { 26,-196,440 } } };
+	/** Lemons for a tree that came with oranges: one over each of them, and a little bigger. */
+	void Lemons(FShaper S, int32 Tree)
+	{
+		const FLinearColor Peel = Ink(0xffdc28); const bool bFine = S.Round > 20; S.Round = bFine ? 7 : 5;
+		for (const FVector3f& At : Hanging[Tree])
+		{
+			const FTransform T = Stood(FVector(At) - FVector(0, 0, 5), FMath::Fmod(At.X, 16.), 0, FMath::Fmod(At.Y, 16.));
+			if (bFine) S.Turned(T, { { -56, 5, 5 }, { -45, 15, 15 }, { -20, 35, 35 }, { 14, 36, 36 }, { 38, 18, 18 }, { 46, 6, 6 } }, 2., Peel);
+			else S.Turned(T, { { -54, 5, 5 }, { -16, 39, 39 }, { 16, 39, 39 }, { 46, 6, 6 } }, 2., Peel);
+		}
+	}
+
+	/** Everything that isn't a stone. Which: 0 sunscreen, 1 binoculars, 2 suds, 3 a lemon squeezer, 10 to 12 the lemons of a tree. */
 	void Giant(FPicture& On, int32 Which, int32 Round)
 	{
 		FRandomStream Dice(77); const FShaper S{ On, Round };
-		if (Which == 0) Lotion(S); else if (Which == 1) Binoculars(S); else Suds(S, Dice);
+		if (Which >= 10) Lemons(S, Which - 10); else if (Which == 0) Lotion(S); else if (Which == 1) Binoculars(S); else if (Which == 3) Squeezer(S); else Suds(S, Dice);
 	}
 }
 using namespace TideStonesLocal;
