@@ -195,6 +195,7 @@ void SRaceScreens::Racing(const FPainter& P) const
 	Edges(P);
 	Count(P);
 	Call(P);
+	DriverNote(P, 390.f, false);
 	Behind(P);
 	WrongWay(P);
 }
@@ -258,6 +259,7 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 		}
 		Put({ W * .5f, 0.f }, { W * .5f, 40.f }, .8f, 1.f, [this](const FPainter& Q) { WrongWay(Q); });
 		Edges(P);
+		DriverNote(P, Top + 110.f, true);
 		Count(P);
 		return;
 	}
@@ -277,6 +279,7 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 	On({ .5f, 0.f }, 60.f, 1.f, [this](const FPainter& Q) { WrongWay(Q); }, K);
 	if (!bTouch) On(LowRight, 0.f, Signs.Shown(ESign::Item), [this](const FPainter& Q) { Item(Q); }, K * .9f);
 	Edges(P);
+	DriverNote(P, FeedTop, false);
 	Behind(P);
 	Count(P);
 }
@@ -295,6 +298,22 @@ void SRaceScreens::Behind(const FPainter& P) const
 	Q.Key(K, A + FVector2f(28, 18));
 	Q.Text(What, A + FVector2f(46 + Kw, 16), EFont::Bold, Px);
 	P.Layer = Q.Layer;
+}
+
+void SRaceScreens::DriverNote(const FPainter& P, float Y, bool bTouch) const
+{
+	if (!Race || Race->GetDriver() != "Kevin" || Race->GetRacePick().IsNone() || !FRaceBonuses::bDrivers) return;
+	const float Age = Race->GetClock() + 3.f;
+	constexpr float Lasts = 4.f;
+	if (Age < 0.f || Age >= Lasts) return;
+	const FString Text = TEXT("Today: ") + FRaceBonuses::DriverText(Race->GetRacePick());
+	const float In = EaseOut(Age / .25f), Out = FMath::Clamp((Lasts - Age) / .25f, 0.f, 1.f), Slide = (1.f - In * Out) * 640.f;
+	const float Px = bTouch ? 30.f : 28.f, FaceSz = bTouch ? 54.f : 72.f, High = bTouch ? 66.f : 88.f;
+	const float TW = Measure(Text, Font(EFont::Bold, Px)).X, Most = 600.f, Fit = FMath::Min(1.f, (Most - FaceSz - 70.f) / FMath::Max(TW, 1.f)), Wide = FaceSz + 70.f + TW * Fit;
+	const FVector2f At = bTouch ? FVector2f((W - Wide) * .5f, Y - Slide * .6f) : FVector2f(W - 30.f - Wide + Slide, Y);
+	P.Plate(EPlate::Navy, At, { Wide, High });
+	P.Image(FChallenges::Icon("Kevin", true), At + FVector2f(22, (High - FaceSz) * .5f), { FaceSz, FaceSz });
+	P.Text(Text, At + FVector2f(FaceSz + 42, (High - Px * 1.25f) * .5f), EFont::Bold, Px * Fit, Cream);
 }
 
 void SRaceScreens::Call(const FPainter& P) const
