@@ -26,6 +26,16 @@ OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $
 $(OUT)/play: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
 	$(CXX) $^ $(WRAP) -lz -lpthread -o $@
 
+# The races over Epic's service, against a stand-in for that service. Needs the SDK's headers, which come with Unreal and stay out of this repo:
+#   make epic EOS=.../Engine/Source/ThirdParty/EOSSDK/SDK/Include && build/play-epic net .. maps epic
+EPIC_FLAGS = $(FLAGS) -Iepic -I$(EOS) -I$(EOS)/Linux -DEOS_PLATFORM_BASE_FILE_NAME='"eos_Linux_base.h"' -DWB_EPIC=1 $(foreach K,PRODUCT SANDBOX DEPLOYMENT CLIENT SECRET,-DWB_EPIC_$(K)='"test"')
+epic: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
+	@mkdir -p $(OUT)/epic
+	$(CXX) $(EPIC_FLAGS) -include $(GAME)/WipeoutBuggyPCH.h -c $(GAME)/RaceEpicLink.cpp -o $(OUT)/epic/RaceEpicLink.o
+	$(CXX) $(EPIC_FLAGS) -include $(GAME)/WipeoutBuggyPCH.h -c epic/Service.cpp -o $(OUT)/epic/Service.o
+	$(CXX) $(filter-out $(OUT)/game/RaceEpicLink.o,$^) $(OUT)/epic/RaceEpicLink.o $(OUT)/epic/Service.o $(WRAP) -lz -lpthread -o $(OUT)/play-epic
+.PHONY: epic
+
 $(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
 	python3 engine/generate.py $(GAME) $(OUT) && touch $@
 # The stamp only has to be there first (after the |). A changed game file then builds itself and what includes it, and not all of them.

@@ -18,6 +18,7 @@ public:
 	/** No vowels, so no code turns into a word, and nothing that looks like something else. */
 	static constexpr const TCHAR* Letters = TEXT("BCDFGHJKLMNPQRSTVWXZ");
 
+	static FString NewCode(int32 Seed);
 	virtual ~FRaceHomeLink() override { Close(); }
 	virtual FString Name() const override { return TEXT("Home network"); }
 	virtual void Host() override;

@@ -1,4 +1,5 @@
 #include "RaceHomeLink.h"
+#include "RaceEpicLink.h"
 #include "IPAddress.h"
 #include "RaceWire.h"
 #include "SocketSubsystem.h"
@@ -77,7 +78,22 @@ void FRaceHomeLink::Close()
 	Known.Reset();
 }
 
-TSharedRef<IRaceLink> IRaceLink::Make() { return MakeShared<FRaceWorseLink>(MakeShared<FRaceHomeLink>()); }
+TSharedRef<IRaceLink> IRaceLink::Make()
+{
+#if WB_EPIC
+	return MakeShared<FRaceWorseLink>(MakeShared<FRaceEpicLink>());
+#else
+	return MakeShared<FRaceWorseLink>(MakeShared<FRaceHomeLink>());
+#endif
+}
+
+FString FRaceHomeLink::NewCode(int32 Seed)
+{
+	FRandomStream Dice(Seed);
+	FString Code;
+	for (int32 i = 0; i < CodeLetters; ++i) Code += Letters[Dice.RandRange(0, FCString::Strlen(Letters) - 1)];
+	return Code;
+}
 
 void FRaceHomeLink::TakeOver(const FString& Code)
 {
@@ -94,8 +110,7 @@ void FRaceHomeLink::Host()
 {
 	Stop();
 	if (!Open(true)) { Is = EState::Failed; return; }
-	FRandomStream Dice(int32(FPlatformTime::Cycles64() ^ uint64(Socket->GetPortNo()) * 7919));
-	for (int32 i = 0; i < CodeLetters; ++i) MyCode += Letters[Dice.RandRange(0, FCString::Strlen(Letters) - 1)];
+	MyCode = NewCode(int32(FPlatformTime::Cycles64() ^ uint64(Socket->GetPortNo()) * 7919));
 	Is = EState::Open;
 }
 

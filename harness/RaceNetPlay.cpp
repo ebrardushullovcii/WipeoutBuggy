@@ -255,6 +255,9 @@ static int PlayHome()
 	return Bad ? 1 : 0;
 }
 
+/** Races over Epic's service, against a stand-in for it. Only there after `make epic`, see epic/Service.cpp. */
+__attribute__((weak)) int PlayEpic();
+
 int PlayNet(const std::string& Repo, const std::string& Maps, const std::string& Map, const std::vector<std::string>& Args)
 {
 	FWishes W;
@@ -264,6 +267,7 @@ int PlayNet(const std::string& Repo, const std::string& Maps, const std::string&
 	FStage::Wake(Repo);
 	FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str())));
 	if (Map == "home") return PlayHome();
+	if (Map == "epic") { if (PlayEpic) return PlayEpic(); std::puts("build it with make epic first"); return 1; }
 	if (!FStage::LoadMap(Maps, FString(Map.c_str()))) { std::puts("no such map"); return 1; }
 	std::vector<std::vector<int>> S(size_t(Players), std::vector<int>(size_t(Players), -1));
 	for (int A = 0; A < Players; ++A) for (int B = A + 1; B < Players; ++B)

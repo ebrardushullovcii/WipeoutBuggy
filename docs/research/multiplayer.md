@@ -75,7 +75,7 @@ If strangers ever race for a place on a list, let the list check the times: none
 
 | For | What | When |
 |---|---|---|
-| Epic | The organization and the product in the developer portal. Free | Any time. PC with iPhone over the internet waits for it |
+| Epic | The organization and the product in the developer portal. Free | Any time. The code is written and waits for it, see [online-races.md](../online-races.md#over-the-internet) |
 | Steam | The game's page, with the 100 dollars | When the game goes there anyway |
 | Apple | The app in App Store Connect, and the request to search the home network | With the iPhone version |
 

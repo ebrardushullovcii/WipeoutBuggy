@@ -2,7 +2,7 @@
 
 **Built by agents, 2 January 2027, after the owner asked for multiplayer to be taken as far as it goes.** Which service it will use over the internet is open, see [what it costs and what works here](research/multiplayer.md).
 
-Two to eight people race together, with Tank Chasers on the places that are left. Today that works between computers in the same home network, and wherever one can reach the other by its address. Over the internet it waits for Epic or Steam, which is one new file.
+Two to eight people race together, with Tank Chasers on the places that are left. Today that works between computers in the same home network, and wherever one can reach the other by its address. The connection over the internet with Epic is written too, and waits for the game's keys from Epic, see [over the internet](#over-the-internet).
 
 ## How it plays
 
@@ -20,6 +20,7 @@ Two to eight people race together, with Tank Chasers on the places that are left
 |---|---|
 | `RaceLink.h` | The layer between the game and whatever carries the packets: open, join, send, listen, who's nearby. **A service is one new class here**, and `IRaceLink::Make()` picks it |
 | `RaceHomeLink` | The one for the home network, with plain UDP. Ports 47870 to 47877 |
+| `RaceEpicLink` | The one for the internet, with Epic Online Services. Only part of the game when its keys are there |
 | `RaceNet` | The online race itself: people, clock, cars, news, who decides what, leaving and taking over |
 | `RaceNetCar.cpp` | What goes into a packet about a car |
 | `RaceWire.h` | Writing and reading packets. A reader never reads past the end |
@@ -74,16 +75,33 @@ Unsteady hands make no difference: robots that steer like somebody on a keyboard
 
 **In the real game** two copies on one computer went through the menus into the lobby and drove two whole races in a row, and three copies drove one. Every copy had the same order and the same times, to the hundredth. Every ram arrived. When one copy was killed right after the start, the other took over as host and a Tank Chaser drove the car on. All of this ran in the cloud, in the editor build, slower than real time. **Nobody has held a controller yet,** and it hasn't run on Windows, a Mac or a phone.
 
+## Over the internet
+
+Every race becomes a lobby at Epic with the same code of four letters. The packets go straight from player to player, or over Epic's relays where a router is in the way. Players need no account: the game signs in as an unknown device when somebody opens the page, and never before. Without the internet everything stays at home as before, and a race that is open at Epic shows up in the list at home too.
+
+**To turn it on,** on the computer that builds the game:
+
+1. In Epic's [developer portal](https://dev.epicgames.com/portal) the game needs a product. Under its settings, add a client with the ready-made policy for games where players connect to each other (**Peer2Peer**). The policy has to allow Connect, Lobbies and P2P.
+2. Write the five values into `Game/Online/epic.txt`, each on a line of its own: `Product=`, `Sandbox=`, `Deployment=`, `Client=`, `Secret=`. Git ignores that folder. **They never go into this repo,** and not into a pull request or a screenshot either.
+3. Add the plugin `EOSShared` to `Game/WipeoutBuggy.uproject` and build. It comes with Unreal. Without the file the game doesn't contain any of Epic's code.
+
+A client's secret ends up inside every copy of a game that uses Epic, so it isn't a password. The policy decides what a player's game may do with it, so it must allow nothing more than the three above.
+
+**What's tested:** the code compiles in Unreal 5.9. Against a stand-in for Epic's service, games in six processes found each other by code, met everybody, went on after the host left, let somebody new in through the new host, and stayed at home when offline. **Not tested:** Epic itself. That needs the keys, and then two computers in two different homes. The first thing to look at is whether the policy lets a device sign in, `LogRaceEpic` in the log says so.
+
 ## Trying it
 
 - **Two people at home:** both start the game and choose **Race with friends**. Windows asks once whether the game may use the network, and both have to say yes.
 - **Alone on one PC:** start the game twice. The F1 page **Race with friends** then makes the connection as bad as you like.
 - **The real game by itself:** start it once with `-Together=host` and once more with `-Together=join`, both with `-TogetherPeople=2 -TogetherOut=<folder>` and a `-ProfileDir` of their own. It goes through the menus, races, takes pictures, and writes `together.txt`. `-TogetherRaces=2` races twice, `-TogetherPace=<folder>` lets a slow computer take its time, `-TogetherLeave=30` leaves after half a minute, and `-TogetherCut=30` stops dead.
-- **In the harness:** `build/play net . maps SaltRush players=4 rivals=4 delay=50 uneven=10 lost=0.01`. With `home` instead of the course it tries the real home network. `online_races.py` runs many and measures.
+- **In the harness:** `build/play net . maps SaltRush players=4 rivals=4 delay=50 uneven=10 lost=0.01`. With `home` instead of the course it tries the real home network. `online_races.py` runs many and measures, and `online_film.py` makes a film from above.
+- **Epic's stand-in:** `make epic EOS=<Unreal>/Engine/Source/ThirdParty/EOSSDK/SDK/Include`, then `build/play-epic net .. maps epic`. The headers come with Unreal and stay there.
 
 ## What's missing
 
-- **The internet.** One class for Epic or Steam, and a product at Epic, which needs the owner.
+- **The internet for real.** The game's product at Epic, which needs the owner, and a first try between two homes. Friends on Steam's list can come later, as one more class like `RaceEpicLink`.
+- **Somebody without the internet can't join a race that is open at Epic,** even in the same home. When the host is offline too, it works.
+- **Your internet address** is visible to the others in a race when the connection is direct. Epic can send everything over its relays instead (`EOS_P2P_SetRelayControl`), which takes a little longer. With friends and a code I left it direct.
 - **On an iPhone** the search at home needs Apple's permission for multicast, which has to be asked for. Typing an address works without it.
 - **Other people's engines are silent.** Their cars make the Tank Chasers' sounds.
 - **Cheating is possible** for somebody who changes their own game.
