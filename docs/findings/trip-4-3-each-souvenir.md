@@ -44,10 +44,14 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 - **`GlassDuck` breaks ~1.2–1.6 times/min:** Spends ~37–46% of the trip broken (`-25%` damage) and ~54–63% whole (`+45%` / `+90%` damage), while each shatter deals a 12m AoE burst (`0.62%` / `2.01%` direct damage share) that cuts incoming damage (`dHeal ~ -150 HP`).
 - **`FireworkCrate` is a huge AoE powerhouse despite ~300 HP self-damage:** Fires `~8.9 times/min` (`1x`: **5.99%**, `3x`: **10.35%** of all trip damage!) and hits the player with its own red-spot rocket ~3 times/min (**260–310 HP self-hurt**), yet still won **8/8** trips across 1x and 3x because `Costs` cannot kill the car and the 5–9 rockets clear crowds every 6 seconds.
 - **`PawnShark` rarely bites after minute 1:** Because CoastRoad earns ~60 gas money/min, paying 5 gas money/min (`0.98 bad/min`) leaves only **~2 HP mean self-damage** (one bite at minute 1 when broke). Even with `Water At4` active, it contributed a modest **1.17% / 1.85%** damage share (`3/4` at 1x, `2/4` at 3x).
+- **`DiscountGas` burns ~155 HP of self-damage for tiny rear-blast payoff:** Triggers `~34 times/min` while boosting (`155 HP` self-hurt at both 1x and 3x) while dealing only **0.61% / 1.38%** damage share because bombs explode 0.45s behind a fast-moving car.
+- **`GooseInTheBack` bites for ~93 HP for ~0.8–1.0% damage:** Fires every 8s (`~7.45/min`) and bites every 3rd time (`~2.46 bad/min`, ~93 HP mean self-hurt, up to 160 HP on a full trip). `1x` fell to **1/4 wins (-50%)**, while `3x` won 4/4 despite identical self-hurt.
+- **`Megaphone` `+20%` crowd size feeds extra XP:** Deals only **0.41% / 0.86%** direct damage (`~6/min`), but the extra 20% surfers pushed winning runs to ~128k kills and level 49–54 (`3/4` wins at both 1x and 3x, `dHeal -204 / -320 HP`).
+- **`BlackCat` deals a huge 19m burst when dodged and hurts 65–83 HP when crossed:** `player` crosses the cat's 26m-wide path on ~37% of spawns (`0.77 bad/min`, 65–83 HP self-hurt) and avoids/misses it on ~63% (`1.28 good/min`, **0.74% / 3.83%** direct damage share, `4/4` wins at 1x, `3/4` at 3x).
 
 ## Measured Results (Updated Per Batch)
 
-Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **17/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
+Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **20/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
 
 | Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -59,4 +63,5 @@ Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean
 | `PawnShark` | 2 | Water,Animals | 4/4 | 75.0% (+0.0) | 1.17% | 7.41 | 0 | 2 | 50.0% (-25.0) | 1.85% | 8.35 | 0 | 2 |
 | `GlassDuck` | 2 | Weird | 4/4 | 100.0% (+25.0) | 0.62% | 2.44 | 0 | 0 | 75.0% (+0.0) | 2.01% | 3.06 | 0 | 0 |
 | `DiscountGas` | 1 | Fire | 4/4 | 75.0% (+0.0) | 0.61% | 33.93 | 0 | 155 | 75.0% (+0.0) | 1.38% | 34.27 | 0 | 155 |
-| `Megaphone` | 1 | Speed | 4/0 | 75.0% (+0.0) | 0.41% | 5.96 | 0 | 0 | - | - | - | - | - |
+| `Megaphone` | 1 | Speed | 4/4 | 75.0% (+0.0) | 0.41% | 5.96 | 0 | 0 | 75.0% (+0.0) | 0.86% | 5.97 | 0 | 0 |
+| `BlackCat` | 2 | Animals,Weird | 4/4 | 100.0% (+25.0) | 0.74% | 1.26 | 0 | 83 | 75.0% (+0.0) | 3.83% | 1.30 | 0 | 65 |
