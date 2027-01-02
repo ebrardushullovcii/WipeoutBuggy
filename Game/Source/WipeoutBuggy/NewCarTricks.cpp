@@ -156,15 +156,7 @@ public:
 		Bales.RemoveAll([](const FBale& B) { return B.bOver; });
 	}
 
-	virtual bool DropBale(ARoundGame& Round) override 
-	{
-		if (!Round.Car()) return false;
-		Shoot(Round, *Round.Car(), 0);
-		// Not a bale of the trick: it may hit whoever the trick or another bale has hit already, and it hits as hard as the table says.
-		Bales.Last().Use = --Loose;
-		Bales.Last().Share = Num(TEXT("HabitHealthShare"));
-		return true;
-	}
+	virtual bool DropBale(ARoundGame& Round) override { if (!Round.Car()) return false; Shoot(Round, *Round.Car(), 0); return true; }
 
 	virtual void Draw(ARoundGame& Round, FPropArt& Art, FPropArt& Painted) override
 	{
@@ -197,8 +189,8 @@ public:
 private:
 	/** On his way in. T goes to 1, and from there on he waits. */
 	struct FIn { int32 Id = 0; FVector From = FVector::ZeroVector; float T = 0.f; };
-	/** Id is who is inside, or 0 when he is already beaten. Share is how much of their health it costs, below 0 what the trick does. Tied is when his model shows him in there. */
-	struct FBale { int32 Id = 0, Use = 0; float Share = -1.f; FVector At = FVector::ZeroVector; FVector2f Way = FVector2f(1, 0); float Speed = 0.f, Rise = 0.f, Turned = 0.f, Age = 0.f; bool bOver = false, bTied = false; };
+	/** Id is who is inside, or 0 when he is already beaten. Tied is when his model shows him in there. */
+	struct FBale { int32 Id = 0, Use = 0; FVector At = FVector::ZeroVector; FVector2f Way = FVector2f(1, 0); float Speed = 0.f, Rise = 0.f, Turned = 0.f, Age = 0.f; bool bOver = false, bTied = false; };
 	struct FStripe { FTransform At; double Until = 0; };
 	static constexpr float Fat = 46.f; // half as thick as a bale is
 	TArray<FIn> In;
@@ -206,7 +198,6 @@ private:
 	TArray<FStripe> Stripes;
 	FVector2f LastStripe = FVector2f::ZeroVector;
 	float ShotRest = 0.f;
-	int32 Loose = -1;
 
 	static bool Fits(const FSurfer& S) { return S.Info->Name == "SmallSurfer" || (FNewCars::bNormalOnesToo && S.Info->Name == "Surfer"); }
 	static void Free(ACrowd& C, FSurfer& S, const FVector& Speed) { S.FlatUntil = 0; if (NewCarTricks::Untie(S)) S.Pos.Z -= Fat; C.LetGo(S, Speed); }
@@ -282,7 +273,7 @@ private:
 			{
 				if (S->Id == B.Id || S->TrickUse == B.Use || !IsFree(C, *S) || FMath::Abs(S->Pos.Z - B.At.Z) > 200.) continue;
 				S->TrickUse = B.Use;
-				Strike(C, *S, B.Share < 0.f || S->Info->bBoss ? Hits(*S) : S->MaxHealth * B.Share, Up(B.Way * B.Speed * .55f, 480.f));
+				Strike(C, *S, Hits(*S), Up(B.Way * B.Speed * .55f, 480.f));
 				Round.Noise("MowerBowl", B.At);
 				B.Speed *= S->Info->bBoss ? .2f : .94f;
 			}

@@ -45,7 +45,7 @@ namespace NewCars
 		/** The monster truck's: how close a tower has to be in m, and what share of its damage it doesn't get there. */
 		float GuardReach = 0.f, GuardLess = 0.f;
 		FVector2f LastMark = FVector2f::ZeroVector;
-		double NextLook = 0, NextChill = 0, NextBale = 0;
+		double NextLook = 0, NextChill = 0;
 		float Drifted = 0.f;
 	};
 	static FMemory& Memory() { static FMemory Is; return Is; }
@@ -384,10 +384,7 @@ float FNewCars::Guarded(const ARoundGame& Round, const ATowerActor& Tower)
 void FNewCars::Beaten(ARoundGame& Round, const FSurfer& S, const FDamageFrom& From)
 {
 	// Whoever the mower runs over ends up in the bag, or at least their things do.
-	if (NewCars::CarOf(Round) != NewCars::Mower || !From.IsCar() || (From.Weapon != "Ram" && From.Weapon != "Trick" && From.Weapon != "SawWheels")) return;
-	// Mown down by the wheels or the front: a hay bale rolls out at the side. The trick makes its own.
-	if (const float Every = Num(NewCars::Mower, "HabitValue"); Every > 0.f && From.Weapon != "Trick" && Round.Crowd()->Clock() >= NewCars::Memory().NextBale && DropBale(Round)) NewCars::Memory().NextBale = Round.Crowd()->Clock() + Every;
-	if (From.Weapon == "SawWheels") return;
+	if (NewCars::CarOf(Round) != NewCars::Mower || !From.IsCar() || (From.Weapon != "Ram" && From.Weapon != "Trick")) return;
 	FNewCarMoves& Looks = FNewCarMoves::Get();
 	Looks.Bag += 1.f / FMath::Max(BagHolds, 1.f);
 	Round.Fx()->Burst(S.Pos + FVector(0, 0, 40), 6, .5f, NewCars::Clippings, NewCars::Straw);
