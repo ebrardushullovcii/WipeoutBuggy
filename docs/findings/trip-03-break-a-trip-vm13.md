@@ -2,7 +2,7 @@
 
 - **Branch:** `trip-jobs/03-break-a-trip-vm13`
 - **Base commit:** `bb7ded2ace68c9b8822137da56039981180dfbfd`
-- **Status:** Running 1,000-trip ASan+UBSan fuzz campaign across all 9 routes (first 100+ trips: 0 failed)
+- **Status:** Running 1,000-trip ASan+UBSan fuzz campaign across all 9 routes (400/1,000 completed: 0 failed)
 
 ## What was wrong
 1. **Pause/menus during land transition (`FTripJourney::IsBetween()`) unpaused mid-transition or behind open pages** (`22ff6fed`):
@@ -37,7 +37,7 @@
 - `./build-san/play tripfuzz .. --regress` (ASan+UBSan): `0 failed` (`bug1`–`bug5`).
 - `./build-san/play tripkeys ..` (ASan+UBSan): `0 failed`.
 - `python3 names.py`: empty output.
-- 1,000-trip ASan+UBSan campaign across all 9 routes: in progress (100/150 in batch 1: 0 failed). Final full counts, normal-build `tripkeys`/`foes`, and `trip_count.py player 24 Medium route=WorldTour` pending completion of 1,000 trips.
+- 1,000-trip ASan+UBSan campaign across all 9 routes: in progress (seeds 1–400 completed: 400 trips, 0 failed). Final full counts, normal-build `tripkeys`/`foes`, and `trip_count.py player 24 Medium route=WorldTour` pending completion of 1,000 trips.
 
 ## What stays unproven
 - Real Unreal Editor / packaged Windows client rendering, audio, and GPU-specific paths (harness runs the game's C++ on its headless stand-in engine).
