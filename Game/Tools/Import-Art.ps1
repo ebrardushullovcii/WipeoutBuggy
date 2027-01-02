@@ -165,7 +165,7 @@ if ($Only -in 'all', 'modes') {
     if ($gone -or ($songs | Where-Object { (Get-FileHash $_.File).Hash -ne $_.Sum })) {
       Write-Host "Making the songs of $($set.List)..."
       $workers = $env:WORKERS; $env:WORKERS = '4'
-      try { foreach ($song in $set.From) { python -X utf8 (Join-Path $Art "sound\source\$song.py"); if ($LASTEXITCODE) { throw "$song.py failed. The songs need Python with numpy, scipy and numba, and recorded.py fetches its instruments once, 330 MB." } } }
+      try { foreach ($song in $set.From) { & $(if ($env:WB_PYTHON) { $env:WB_PYTHON } else { 'python' }) -X utf8 (Join-Path $Art "sound\source\$song.py"); if ($LASTEXITCODE) { throw "$song.py failed. The songs need Python with numpy, scipy and numba (WB_PYTHON says which one), and recorded.py fetches its instruments once, 330 MB." } } }
       finally { $env:WORKERS = $workers }
       $gone = @($songs | Where-Object { -not (Test-Path $_.File) })
       if ($gone) { throw "These songs are still missing: $($gone.File -join ', ')" }
