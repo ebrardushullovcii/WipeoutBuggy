@@ -35,7 +35,7 @@ namespace
 			[] { return Knock * 100.; }, [](double V) { Knock = float(V) / 100.f; }).Starts(3).EveryCar();
 		P.Switch(TEXT("Every land has its own map's light"), "TripLight", [] { return bOwnLight; }, [](bool b) { bOwnLight = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Clouds"), "TripClouds", [] { return bClouds; }, [](bool b) { bClouds = b; }).Starts(1).EveryCar();
-		P.Switch(TEXT("Mountains and sea behind the land"), "TripHorizon", [] { return bHorizon; }, [](bool b) { bHorizon = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Land, mountains and sea in the distance"), "TripHorizon", [] { return bHorizon; }, [](bool b) { bHorizon = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Things make room for the camera"), "TripClearView", [] { return bClearView; }, [](bool b) { bClearView = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("They turn see-through instead of small"), "TripSeeThrough", [] { return bSeeThrough; }, [](bool b) { bSeeThrough = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Things in the way stay visible"), TEXT("%"), "TripSeen", 5, 0, 100, 0,

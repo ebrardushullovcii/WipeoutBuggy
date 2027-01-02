@@ -244,7 +244,9 @@ void FTripFilm::AlongRoads(ARoadTrip& Trip)
 	// Each console command of -Try=A|B gets a picture of its own, one on top of the other, to find out what makes a colour what it is.
 	TArray<FString> Tries;
 	TryOut.ParseIntoArray(Tries, TEXT("|"));
-	++Warmed;
+	// Nothing is drawn until all the land is there, and then it gets a few pictures to settle in.
+	if (Warmed != 12 || Trip.Ground->IsWhole()) ++Warmed;
+	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = Warmed < 13;
 	const int32 Since = Warmed - 24, One = Since / 8;
 	if (Since >= 0 && Since % 8 == 0) FScreenshotRequest::RequestScreenshot(Folder / (FString::Printf(TEXT("%s-%s"), *Zones[Zone].Name.ToString(), *ShotName) + (One ? FString::Printf(TEXT("-%d.png"), One) : FString(TEXT(".png")))), false, false);
 	if (Since >= 0 && Since % 8 == 2 && Tries.IsValidIndex(One) && GEngine) GEngine->Exec(Trip.GetWorld(), *Tries[One]);
