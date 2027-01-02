@@ -69,9 +69,13 @@ $(OUT)/own/TripSaveTests.o: TripSaveTests.cpp TripBot.h $(OUT)/game.pch
 # Every piece of Road Trip has a file of tests of its own, and none needs a line here.
 $(OUT)/own/Trip%Tests.o: Trip%Tests.cpp TripMore.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/ModeTests.o: ModeTests.cpp TripBot.h $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripRouteTests.o: TripRouteTests.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripEarnTests.o: TripEarnTests.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/MenuShots.o: MenuShots.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripScreenShots.o: TripScreenShots.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
@@ -94,6 +98,8 @@ $(OUT)/own/SurpriseTests.o: SurpriseTests.cpp $(OUT)/game.pch
 $(OUT)/own/RiskTests.o: RiskTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/LongPlay.o: LongPlay.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/TideSoundTests.o: TideSoundTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripMixTests.o: TripMixTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@

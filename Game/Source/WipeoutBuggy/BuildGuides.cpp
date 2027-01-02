@@ -211,9 +211,9 @@ void SRoundScreens::UndoBuild()
 	if (!Purchases.Restore(*Round, Back)) { Shake("Undo"); return; }
 	// Forget every action capturing an actor that may just have been removed.
 	Spots.Begin(); Spots.End(); TowerButtons.Reset(); Selected.Reset(); Offer.Reset();
-	Chosen.Reset(); Growing.Reset(); Celebrated.Reset(); SaleTarget.Reset();
+	Chosen.Reset(); Growing.Reset(); Celebrated.Reset(); SaleTarget.Reset(); PhoneFor.Reset();
 	CompareArea = FBox2f(ForceInit); Forecast = TowerSigns::FBoard();
-	bGroup = bAllTiers = bReturnQuick = bHeld = bCentre = bPinned = bFollow = bOver = bDraggingCard = bExtendSelection = false;
+	bGroup = bAllTiers = bReturnQuick = bHeld = bCentre = bPinned = bFollow = bOver = bDraggingCard = bExtendSelection = bPhoneAll = false;
 	Pad = INDEX_NONE; Pick = NAME_None; SixAt = SoldAt = GoalNoticeAt = -100.;
 	if (Back) PickTower(*Back);
 	if (bOverview) MeasureMap();

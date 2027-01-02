@@ -1,4 +1,7 @@
 #include "SoundBoard.h"
+#include "PhoneApp.h"
+#include "PhoneSleep.h"
+#include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -181,6 +184,35 @@ namespace
 		return Map;
 	}
 	constexpr int32 MostVoices = 24;
+	/** Approximate NaturalSound attenuation matching Far (15 m inner radius, 105 m falloff). */
+	float ApproxAtten(double AwayCm)
+	{
+		if (AwayCm <= 1500.0) return 1.f;
+		const double Over = (AwayCm - 1500.0) / 1800.0;
+		return float(1.0 / (1.0 + Over * Over));
+	}
+	/**
+	 * True ONLY for sounds that may be dropped when inaudible/busy or stolen under the phone voice cap:
+	 * repeated small crowd sounds and far (> 25 m) non-HighPriority tower shots.
+	 * Engine, boost, tyres, countdown, tank/tower alarms, boss voices, driver lines, UI, music,
+	 * loot, building, and everything triggered by the player or car weapons are NEVER dropped or stolen.
+	 */
+	bool IsDroppablePhoneSound(FName Name, FName Group, bool bHighPriority, bool bMusic, const FVector* At, double AwayCm)
+	{
+		if (!At || bHighPriority || bMusic) return false;
+		static const TSet<FName> CrowdGroups = { "Surfers", "Enemies", "Tower breakers" };
+		if (CrowdGroups.Contains(Group) || Name == "tough_hit") return true;
+		if (AwayCm <= 2500.0) return false;
+		static const TSet<FName> TowerGroups = {
+			"Water cannon", "Freezer", "Giant fan", "Lightning tower", "Decoy",
+			"Ramp tower", "Whirlpool", "Lighthouse", "Lifeguard post", "Max Volume",
+			"Auntie Ouch", "Sublet", "Tank Topps", "Norbert", "Clamantha",
+			"Slushie Machine", "Car Wash", "Eel of Fortune", "Dunk Tank", "Snow Globe",
+			"Frankenfridge", "Free Samples", "Bad Hair Day", "Wacky Walter", "Bug Zapper",
+			"Flume of Doom", "Go With the Flow", "Good Coach, Bad Coach", "Speed Trap"
+		};
+		return TowerGroups.Contains(Group);
+	}
 }
 
 TArray<USoundBoard::FTrim>& USoundBoard::Trims()
@@ -249,7 +281,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 	{
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
-		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
+		if (Name.IsEmpty() || (!(Few && Few->Contains(FName(*Name))) && (Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
 			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("music_title_new") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(SoundMap, FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
 		if (!FGameData::bTripArms && Cell(CGroup).StartsWith(TEXT("Road Trip"))) continue; // rounds never meet those weapons
 		if (!FMapMusic::IsFor(FName(*Name), SoundMap)) continue; // Bring gets it when somebody wants to hear it
@@ -272,7 +304,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.IsEmpty()) continue;
 		// The music and what the car, the menus and the start of a round play come first. Only one of the drivers will talk, and UDriverVoice fetches whoever it is.
-		if (S.Group == "Drivers") {} else if (S.bLoop || S.bMusic || S.bAlways) { Paths.Insert(S.Files, 0); First += S.Files.Num(); } else Paths.Append(S.Files);
+		if (Few) { if (Few->Contains(FName(*Name))) Paths.Append(S.Files); }
+		else if (S.Group == "Drivers") {} else if (S.bLoop || S.bMusic || S.bAlways) { Paths.Insert(S.Files, 0); First += S.Files.Num(); } else Paths.Append(S.Files);
 		All.Add(FName(*Name), MoveTemp(S));
 	}
 	VoicePool.Reset(); VoicePlays.Reset();
@@ -297,9 +330,17 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		}
 	}
 	if (Paths.IsEmpty()) return;
+	if (Few) { Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths)); return; }
 	if (!bRace && RoundPreload::How == RoundPreload::EHow::Round) { FRoundArt::Sounds(MoveTemp(Paths), First); return; }
 	Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate(), FStreamableManager::DefaultAsyncLoadPriority + 2);
 	if (RoundPreload::How != RoundPreload::EHow::Round && Coming) Coming->WaitUntilComplete(); // as before: all of them before the first picture
+}
+
+void USoundBoard::OpenFor(AActor* InPlace, const TSet<FName>& These)
+{
+	Few = &These;
+	Open(InPlace, false);
+	Few = nullptr;
 }
 
 USoundWave* USoundBoard::LoadedFile(const FSound& S, int32 Index)
@@ -429,12 +470,21 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 		if (bFast && Find(Event)) Start(Event, At, Volume, Pitch);
 		else
 		{
-			FString Name = Event.ToString(), Which;
-			if (Name.Split(TEXT("#"), &Name, &Which))
+			// Cache FName -> (Base, Index) split so missing/plain event names never allocate FStrings per Play() call.
+			static TMap<FName, TPair<FName, int32>> HashSplitCache;
+			TPair<FName, int32>* Cached = HashSplitCache.Find(Event);
+			if (!Cached)
 			{
-				const FName Base(*Name);
-				if (FSound* S = Find(Base)) S->Next = FMath::Max(FCString::Atoi(*Which) - 1, 0);
-				Start(Base, At, Volume, Pitch);
+				FString Name = Event.ToString(), Which;
+				if (Name.Split(TEXT("#"), &Name, &Which))
+					Cached = &HashSplitCache.Add(Event, { FName(*Name), FMath::Max(FCString::Atoi(*Which) - 1, 0) });
+				else
+					Cached = &HashSplitCache.Add(Event, { NAME_None, -1 });
+			}
+			if (Cached->Value >= 0)
+			{
+				if (FSound* S = Find(Cached->Key)) S->Next = Cached->Value;
+				Start(Cached->Key, At, Volume, Pitch);
 			}
 			else if (!bFast) Start(Event, At, Volume, Pitch);
 		}
@@ -488,6 +538,19 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	const double Away = At ? FVector::Dist(*At, Ear) : 0.0;
 	if (Away > 12000.0) return;
 
+	const bool bPhoneAudio = FPhoneUnseen::SoundCull() && !S->bMusic && !Heard;
+	const bool bDroppable = bPhoneAudio && IsDroppablePhoneSound(Name, S->Group, S->bAlways, S->bMusic, At, Away);
+	const float MixGain = S->Group == "Drivers" ? EffectVolume : EffectVolume * FGameSettings::Live.Effects;
+	const float EstGain = Volume * (At ? ApproxAtten(Away) : 1.f) * MixGain;
+	if (bDroppable)
+	{
+		if (Away > double(FPhoneUnseen::SoundMaxDistM) * 100.0 || EstGain < FPhoneUnseen::SoundMinGain)
+		{
+			++FPhoneUnseen::StatSoundsDropped;
+			return;
+		}
+	}
+
 	S->Now.RemoveAll([](const TWeakObjectPtr<UAudioComponent>& C) { return !C.IsValid() || !C->IsPlaying(); });
 	if (S->Now.Num() >= S->Most)
 	{
@@ -495,11 +558,48 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		UAudioComponent* Out = nullptr; double Worst = S->bAlways ? -1.0 : Away + 800.0;
 		for (const auto& C : S->Now) if (const double D = C->bAllowSpatialization ? FVector::Dist(C->GetComponentLocation(), Ear) : 0.0; D > Worst) { Worst = D; Out = C.Get(); }
 		if (!Out) return;
-		Out->FadeOut(0.03f, 0.f);
+		if (bDroppable) Out->Stop();
+		else Out->FadeOut(0.03f, 0.f);
 	}
 	// Sounds that are over don't count, whichever list they are in.
 	Voices.RemoveAll([](const FVoice& V) { return !V.Sound.IsValid() || !V.Sound->IsPlaying(); });
-	if (Voices.Num() >= MostVoices && !S->bAlways && Away > 2500.0) return;
+	if (bPhoneAudio)
+	{
+		const int32 HardCap = FMath::Clamp(FPhoneUnseen::MaxVoices, 8, MostVoices);
+		// Drop quiet small-crowd / far-tower sounds masked by an already busy mix.
+		if (bDroppable && Voices.Num() >= HardCap / 2 && EstGain < 0.08f)
+		{
+			++FPhoneUnseen::StatSoundsDropped;
+			return;
+		}
+		if (Voices.Num() >= HardCap)
+		{
+			// Protected sounds (engine, boost, tyres, countdown, alarms, bosses, drivers, player actions) are never
+			// dropped or stolen. They may steal a low-priority stealable voice, or exceed the soft cap up to MostVoices.
+			int32 WorstIdx = INDEX_NONE;
+			float WorstScore = bDroppable ? (EstGain - 0.01f) : FLT_MAX;
+			for (int32 vi = 0; vi < Voices.Num(); ++vi)
+			{
+				if (!Voices[vi].bStealable) continue;
+				UAudioComponent* Comp = Voices[vi].Sound.Get();
+				if (!Comp) continue;
+				const float CompAtten = Comp->bAllowSpatialization ? ApproxAtten(FVector::Dist(Comp->GetComponentLocation(), Ear)) : 1.f;
+				const float Score = Comp->VolumeMultiplier * CompAtten;
+				if (Score < WorstScore) { WorstScore = Score; WorstIdx = vi; }
+			}
+			if (WorstIdx != INDEX_NONE)
+			{
+				Voices[WorstIdx].Sound->Stop();
+				Voices.RemoveAtSwap(WorstIdx, EAllowShrinking::No);
+			}
+			else if (bDroppable)
+			{
+				++FPhoneUnseen::StatSoundsDropped;
+				return;
+			}
+		}
+	}
+	else if (Voices.Num() >= MostVoices && !S->bAlways && Away > 2500.0) return;
 
 	if (Mix && !Mix(Name, S->Group, At, Volume)) return;
 
@@ -535,29 +635,29 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	for (const FTrim& T : Trims()) if (T.Sound == Name) Volume *= FMath::Pow(10.f, T.Now / 20.f);
 	if (Heard) Heard(S->Files[Pick].GetAssetName(), At, Volume, Tone);
 	if (!GEngine->UseSound()) return;
-	if (USoundWave* Wave = FileIfHere(*S, Pick)) { Voice(Name, Wave, At, Volume, Tone, From); return; }
+	if (USoundWave* Wave = FileIfHere(*S, Pick)) { Voice(Name, Wave, At, Volume, Tone, From, bDroppable); return; }
 	// In the first seconds of a level it may still be on its way. Then it starts as soon as it's here, unless its moment is over. Music goes on from where it would be by then.
 	const TSharedPtr<FStreamableHandle> Way = Wanted.FindRef(S->Files[Pick]);
 	if (!Way || !Way->IsLoadingInProgress()) return;
 	TOptional<FVector> Where; if (At) Where = *At;
 	const FSoftObjectPath File = S->Files[Pick]; const bool bTune = S->bMusic;
 	const int32 RoundSerial = Round ? Round->Serial : -1;
-	Way->BindCompleteDelegate(FStreamableDelegate::CreateWeakLambda(this, [this, Name, File, Where, Volume, Tone, From, Now, bTune, RoundSerial]
+	Way->BindCompleteDelegate(FStreamableDelegate::CreateWeakLambda(this, [this, Name, File, Where, Volume, Tone, From, Now, bTune, RoundSerial, bDroppable]
 	{
 		const float Since = float(FSoundFile::Clock() - Now);
 		USoundWave* Come = Cast<USoundWave>(File.ResolveObject());
 		if (Come && IsValid(Place) && (!Round || Round->Serial == RoundSerial) && Since < (bTune ? 2.f : .4f))
-			Voice(Name, Come, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Tone, bTune ? From + Since : From);
+			Voice(Name, Come, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Tone, bTune ? From + Since : From, bDroppable);
 	}));
 }
 
-void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From)
+void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From, bool bStealable)
 {
 	FSound* S = Find(Name);
 	if (!S) return;
 	const bool bIsMusic = bFast ? S->bMusic : Name.ToString().StartsWith(TEXT("music"));
 	// A driver's lines come with the volume of their own slider.
-	const float TargetVol = Volume * (bIsMusic && !At ? MusicVolume * FGameSettings::Live.Music : S->Group == "Drivers" ? EffectVolume : EffectVolume * FGameSettings::Live.Effects);
+	const float TargetVol = Volume * (bIsMusic && !At ? MusicVolume * FGameSettings::Live.Music * FPhoneApp::MusicScale() : S->Group == "Drivers" ? EffectVolume : EffectVolume * FGameSettings::Live.Effects);
 	UAudioComponent* C = nullptr;
 	if (bFast)
 	{
@@ -582,6 +682,12 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 	}
 	if (!C)
 	{
+		// On phone, never drop protected sounds; only skip pool-overflow spawns for droppable crowd / far-tower sounds.
+		if (FPhoneUnseen::SoundCull() && bFast && bStealable)
+		{
+			++FPhoneUnseen::StatSoundsDropped;
+			return;
+		}
 		C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, Wave, *At, FRotator::ZeroRotator, TargetVol, Tone, From, Far)
 			: UGameplayStatics::SpawnSound2D(Place, Wave, TargetVol, Tone, From, nullptr, false, true);
 		if (!C) return;
@@ -589,12 +695,12 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 	}
 	if (const float Back = Name == "cannon_flood" ? LongWaves : Name == "fan_category6" ? LongWaves * .67f : 0.f; Back != 0.f) C->AdjustVolume(1.5f, FMath::Pow(10.f, Back / 20.f));
 	S->Now.Add(C);
-	Voices.Add({ C, S->Group });
+	Voices.Add({ C, S->Group, bStealable });
 }
 
 UAudioComponent* USoundBoard::LoopVoice(const FSound& S, USoundWave* Wave)
 {
-	const float Volume = S.Level * (S.bMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects);
+	const float Volume = S.Level * (S.bMusic ? MusicVolume * FGameSettings::Live.Music * FPhoneApp::MusicScale() : EffectVolume * FGameSettings::Live.Effects);
 	if (!S.bMusic) return UGameplayStatics::SpawnSound2D(Place, Wave, Volume, 1.f, 0.f, nullptr, false, false);
 	// The layers of a song only fit while they run side by side. Unreal plays 32 sounds at once and drops the quietest first, and that's always a layer that waits for its turn.
 	// It then came back from the beginning of the song, seconds beside the others. So music is never dropped.
@@ -613,7 +719,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVect
 	if (!S) return;
 	S->Level = FMath::FInterpConstantTo(S->Level, Want, Dt, Rate);
 	// Music keeps time at zero. A muted effect can stop and restart at the current level.
-	const float Gain = S->bMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects;
+	const float Gain = S->bMusic ? MusicVolume * FGameSettings::Live.Music * FPhoneApp::MusicScale() : EffectVolume * FGameSettings::Live.Effects;
 	if (!S->bMusic && Gain <= 0.f)
 	{
 		if (const TObjectPtr<UAudioComponent>* C = Loops.Find(Name); C && *C && (*C)->IsPlaying()) (*C)->Stop();
@@ -689,6 +795,19 @@ void USoundBoard::Follow(float Dt)
 	if (FSpeedLab::bNoSounds) return;
 	if (!Round || !Round->Crowd()) return;
 	AuditionTick();
+	const bool bQuietSound = FPhoneSleep::MenuSleep() && (Round->IsBuilding() || Round->GetWorld()->IsPaused() || Round->Mood >= 2);
+	const float SoundStep = bQuietSound ? 0.2f : FPhoneSleep::SoundStep();
+	if (SoundStep > 0.f && !Sample.IsValid())
+	{
+		FollowSleepAccum += Dt;
+		if (FollowSleepAccum < SoundStep) return;
+		Dt = FollowSleepAccum;
+		FollowSleepAccum = 0.f;
+	}
+	else
+	{
+		FollowSleepAccum = 0.f;
+	}
 	FollowNearby(Dt, !Round->IsOver() && !Round->IsBuilding() && !Round->GetWorld()->IsPaused() && Round->GetPhase() == ERoundPhase::Fighting);
 	if (All.IsEmpty()) return;
 	const bool bBuild = Round->IsBuilding();

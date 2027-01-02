@@ -784,7 +784,7 @@ namespace
 {
 	FTunePageMaker Souvenirs2(TEXT("Road Trip souvenirs 2"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		const auto Percent = [&P](const TCHAR* Line, FName Key, float& Value, float Least, float Most)

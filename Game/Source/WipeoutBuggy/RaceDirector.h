@@ -133,6 +133,8 @@ public:
 	float PlateLane(int32 Bridge) const { return Bridge % 2 ? -4.2f : 4.2f; }
 	/** Who sits in the player's car. */
 	FName GetDriver() const { return Driver; }
+	/** When Kevin drives, which other driver's race bonus he drew for this race. */
+	FName GetRacePick() const { return RacePick; }
 	/** Switches who sits in the player's car and re-applies their race bonus right away. */
 	void SetDriver(FName Who);
 	/** What the tables say about this course: name, texts, places. */

@@ -83,7 +83,7 @@ function Export-BigMoves([string]$Blender, [string]$Art, [switch]$ForTowers) {
 # What bake_crowd.py needs to know about every boss whose .glb lies next to his .blend: his kind, and one look per damage step. With $Cache only those who aren't in the crowd there yet, or have a newer file.
 function Get-BossLooks([string]$Art, [string]$Cache) {
   $bosses = @('SurfVan', 'Van', 'surf-van'), @('BoardGiant', 'Giant', 'board-giant'), @('KiteCaptain', 'Captain', 'kite-captain'), @('SharkRider', 'Shark', 'shark-rider'), @('SurferKing', 'King', 'surfer-king\surfer-king'),
-    @('LordThermidor', 'Thermidor', 'lord-thermidor\lord-thermidor'), @('BigBrenda', 'Brenda', 'big-brenda\big-brenda'), @('ExcessBaggage', 'Baggage', 'excess-baggage\excess-baggage'), @('CuckooKlaus', 'Klaus', 'cuckoo-klaus\cuckoo-klaus'), @('PlanetGouda', 'Gouda', 'planet-gouda\planet-gouda')
+    @('LordThermidor', 'Thermidor', 'lord-thermidor\lord-thermidor'), @('BigBrenda', 'Brenda', 'big-brenda\big-brenda'), @('ExcessBaggage', 'Baggage', 'excess-baggage\excess-baggage'), @('CuckooKlaus', 'Klaus', 'cuckoo-klaus\cuckoo-klaus'), @('PlanetGouda', 'Gouda', 'planet-gouda\planet-gouda'), @('RiggedRita', 'Rita', '..\road-trip\new-lands\bosses\rita')
   foreach ($b in $bosses) {
     $g = Join-Path $Art "bosses\$($b[2]).glb"
     if (-not (Test-Path $g)) { continue }

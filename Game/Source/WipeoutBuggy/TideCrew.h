@@ -1,8 +1,11 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "PropArt.h"
 #include "RoadMap.h"
 #include "TideDefense.h"
+#include "TideMarks.h"
+#include "TidePlays.h"
 #include "TideCrew.generated.h"
 
 class ARoundGame;
@@ -41,22 +44,48 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 4.4f, BossSize = 1.2f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.15f, MergedSize = 1.18f, CarSize = 3.f, TankSize = .55f;
+	static inline float SurferSize = 4.4f, BossSize = 1.5f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.38f, MergedSize = .95f, LegendSize = 1.28f, CarSize = 3.f, HeroGround = .5f, EngineLoud = 1.f, TankSize = .55f, GnomeSize = 8.f, GnomeHides = 5.f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	/** Splashes, sparks and shots, compared to a round. Up there they'd be a few pixels. */
 	static inline float ShowSize = 2.6f;
+	/** From behind the wheel everybody is close, so they and all effects come down to this share of their size from above. ATideWorld says how far down the camera is. */
+	static inline float WheelSize = .42f;
+	float Down = 0.f;
+	float Share() const { return FMath::Lerp(1.f, WheelSize, Down); }
+	/** Ice, flames, stars, swim rings and armour on whoever has them. */
+	static inline bool bStatesShow = true;
+	/** What towers throw, in their own color, and how big. */
+	static inline bool bTracers = true;
+	static inline float TracerSize = 1.f;
 	/** Surfers flash and jump a little when they're hit. */
 	static inline bool bHitsShow = true;
 	/** Stars and a pop when somebody is beaten, and what abilities, heroes and bosses do. */
 	static inline bool bPopsShow = true, bTricksShow = true;
 	/** 0 to 1, for the camera: how much the ground shakes right now. */
 	float Rumble = 0.f;
+	/** The driver's car, for the camera behind it: where, which way, how fast in cm/s. False without one. */
+	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. */
+	void Veil(const FVector* From, float Dt);
+	bool Car(FVector& At, float& Yaw, float& Speed) const;
 	static inline bool bWipeouts = true, bTowerShots = true;
+	/** Somebody of their own on top of every legendary tower, and a big trick that nothing else does. */
+	static inline bool bLegendShow = true;
+	static inline float LegendMascot = 1.f;
+	/** Everybody flinches in the way of the tower that hits them, and bosses stagger. */
+	static inline bool bFlinch = true;
+	/** How much the beaten fly off in the way of the tower that got them, 0 to 1 and more. */
+	static inline float WipeStyle = 1.f;
+	/** What a driver has learned rides along on, behind and above the car, this many times as big. */
+	static inline float TalentSize = 1.f;
+	/** For the picture test: models and clips to show side by side. */
+	static inline TArray<TPair<FName, FName>> Parade;
 
 private:
 	struct FTowerShown
 	{
+		/** Where a merged one stands so that its one big thing is in the middle of its stage. */
+		FVector Stand = FVector::ZeroVector;
 		TWeakObjectPtr<ATowerActor> Actor;
 		/** The two inside a merged one. */
 		TWeakObjectPtr<ATowerActor> Halves[2];
@@ -65,25 +94,90 @@ private:
 		FName Name;
 		int32 A = 0, B = 0, Merge = -1;
 		float Kick = 0.f, Special = 0.f, Yaw = 180.f, Jump = 0.f, Leap = 0.f;
-		bool bAsleep = false;
+		/** A driving hero: how it steers, leans and dips right now, and the dust still to come. */
+		float Steer = 0.f, Lean = 0.f, Dip = 0.f, Pace = 0.f, Dust = 0.f, Course = 0.f;
+		/** Over an edge it flies: how high it is and how fast it goes up or down. */
+		double High = 0, Rise = 0, Ground = 0;
+		float Aloft = 0.f;
+		FQuat Slope = FQuat::Identity;
+		bool bAsleep = false, bLegend = false;
+		/** Above 0 right after an upgrade. */
+		float Pop = 0.f;
+		/** 1 the moment it fires: it rears up and settles. */
+		float Recoil = 0.f, Traced = 0.f;
+		/** When a legend did its big trick, in which picture, and how many of its hits have been shown. */
+		double Tricked = -100.;
+		uint64 TrickFrame = 0;
+		int32 Hits = 0;
+		FPropMemo Top;
+		/** What a hero has learned, and where the thing behind the car is. */
+		FPropMemo Carried[3];
+		FVector Tail = FVector::ZeroVector;
 	};
 	struct FRiderShown
 	{
 		int32 Id = 0;
-		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Fit = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f, Health = 0.f, Hit = 0.f, Rested = 0.f;
+		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Fit = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f, Health = 0.f, Hit = 0.f, Rested = 0.f, Rammed = 0.f;
 		uint32 Seen = 0;
 		bool bNew = true;
+		/** Who hit them last and when, the flinch that is still to go, and how far that hit has moved them. See TideHitShow.cpp. */
+		int32 By = -1;
+		double ByAt = -100.;
+		float Flinch = 0.f, FlinchRest = 0.f;
+		FVector Push = FVector::ZeroVector;
+		/** A boss: the health of the last picture, how much has gone lately, and how much it staggers right now. */
+		float Was = 0.f, Taken = 0.f, Stagger = 0.f, StaggerRest = 0.f;
 	};
 	FSurfer* SurferOf(FRiderShown& R) const;
 	void MakeRoads();
 	void SetTowers();
 	ATowerActor* Raise(FName Name, const FVector& Where, int32 A, int32 B);
 	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
-	static void Enlarge(ATowerActor& T);
+	static void Enlarge(ATowerActor& T, float Recoil = 0.f, float Big = 1.f);
+	/** From the tower to whoever it hits, in the tower's color. */
+	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; bool bBig = false; };
+	TArray<FTracer> Tracers;
+	void Trace(const Tide::Effect& E);
+	void DrawTracers(float Dt);
 	void Fell(ATowerActor* T);
 	void SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt);
 	void DrawThings();
+	/** The crates from the sky: the very ones from the rounds, with their column of light. */
+	void DrawCrates();
+	/** Fireworks over the tank, or all of its water at once. */
+	void End(bool bWon);
+	bool bEnded = false;
+	/** Seconds since the tank burst, for the waves that run away from it. Below zero is not at all. */
+	float Flood = -1.f;
+	FTidePlays Plays;
+	/** Legendary towers, see TideLegendShow.cpp. */
+	void DrawLegend(const Tide::Structure& S, FTowerShown& Shown, const FVector& Foot, double Top);
+	void LegendTrick(const Tide::Structure& S, FTowerShown& Shown);
+	bool LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowerShown& Shown);
+	void DrawParade();
+	/** See TideTalentShow.cpp. */
+	void DrawTalents(const Tide::Structure& S, FTowerShown& Shown);
+	void Feel(const Tide::Effect& E);
+	bool Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float Dt);
+	void Flavour(FSurfer& S, const FRiderShown& R, const FVector2f& Dir, const FRandomStream& Luck);
+	uint64 Flavoured = 0;
+	int32 Flavours = 0;
+	int32 Paraded = 0;
+	FPropArt Signs;
+	bool bSigns = false;
+	TArray<FPropMemo> Memos, States;
 	void DrawNests();
+	/** What bosses are about to do, and what has been done to everybody. */
+	void DrawStates(float Dt);
+	/** Gnorman, and his line once a boss is on it. */
+	void DrawGnome();
+	FTransform GnomePlace() const;
+	/** Where he is in his move. From up here his rod would be longer than the island, so it only comes out a quarter of the way. */
+	static float GnomeMove(float Time);
+	/** Puts a boss on the hook where the line has them. */
+	void Hang(const Tide::Unit& U, FSurfer& S) const;
+	void DrawStages(float Dt);
+	FTideMarks Marks;
 	void SetRiders(float Dt);
 	void Fight(float Dt);
 	void Wipe(FRiderShown& R, unsigned Id);
@@ -114,7 +208,9 @@ private:
 	/** Shots and splashes ask the world how high the ground is. This is what they find when the island itself has nothing to feel. */
 	UPROPERTY() TObjectPtr<UBoxComponent> Floor;
 	TMap<unsigned, FTowerShown> Towers;
+	TArray<int32> FreeSites;
 	TMap<unsigned, FRiderShown> Riders;
+	TArray<int32> PackNear;
 	UPROPERTY() TObjectPtr<AActor> Ghostly;
 	FTowerSite GhostSite;
 	int32 GhostTool = -1;
@@ -130,6 +226,7 @@ private:
 	int32 WasPuffs = 0;
 	/** What the other game modes use, put back when this one closes. */
 	float WasNear = 1.f, WasMerged = 1.f, WasFar = 120.f;
+	bool bWasSkins = true;
 	bool bWasThrottled = true, bWasCulled = true;
 	bool bTook = false;
 };

@@ -23,13 +23,16 @@ public:
 	FAsk Asked;
 	bool bAsking = false, bUnder = false;
 	float W = 1920, H = 1080, Fit = 1, Dt = 0;
-	double Now = 0, AskedAt = 0, ShakeAt = -100;
+	bool bPointing = false;
+	double Now = 0, PageAt = 0, AskedAt = 0, ShakeAt = -100;
 	FName Before, ShakeWhat;
 	FVector2f MouseAt = FVector2f::ZeroVector;
 	EMenu Page = EMenu::Defense;
 	struct FBit { FVector2f At, Speed; float Turn, Size, Age; FLinearColor Color; };
 	TArray<FBit> Paper;
 
+	bool AtWheel() const;
+	void Hold(FKey Key, bool bDown);
 	EMenu Current() const { return Page; }
 	void Open(EMenu) {}
 	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false, float Perch = .5f);

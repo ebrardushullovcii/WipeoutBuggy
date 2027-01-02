@@ -25,7 +25,15 @@ public:
 
 	/** Builds this island and takes away the one before. */
 	void Show(int32 Map);
+	/** The island that stands here, or -1. */
+	int32 Which() const { return Map; }
+	/** How late it is, from 0 at noon to 1 when the sun nearly touches the sea. The sky's own light follows with bLast, because that takes a moment. */
+	void Evening(float Late, bool bLast);
 	void Clear();
+	/** How late it is there when the first wave comes. */
+	static float Begins(int32 Island);
+	/** Colours the whole picture on top of the time of day, for a sandstorm or a show. White takes it back. */
+	void Tinge(FLinearColor By);
 	/** Height of the ground in cm at a place on the board. */
 	float Height(FVector2D Board) const;
 	/** Height at which something stands there. On a steep bank that's its upper edge, and MakeRoom puts stone below it. */
@@ -49,7 +57,7 @@ public:
 	static void Again();
 
 private:
-	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Lift = 0; };
+	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Lift = 0; int32 Way = 0; bool bOver = false; };
 	/** Where a place is: how far inside the shore, how far from the road and so on, all in metres. */
 	FSpot Look(FVector2D World) const;
 	/** Whether this island has hills, and how many metres they lift a place. */
@@ -60,8 +68,18 @@ private:
 	float Rise(FVector2D World, const FSpot& S) const;
 	FLinearColor Paint(FVector2D World, const FSpot& S, float High, float Steep) const;
 	void Settle();
-	void Light();
+	void Light(bool bSky = true);
+	float Hour = 0.f;
+	FLinearColor Tint = FLinearColor::White, Gained = FLinearColor::White;
+	UPROPERTY() TObjectPtr<class ATideIslandShow> Events;
 	void BuildGround();
+	void BuildBridges();
+	void BuildStage();
+	void Blocks(uint32 Dye, const TArray<FTransform>& Where);
+	void Landmarks();
+	/** Height of a bridge in cm, or far below everything where there is none. */
+	float Deck(FVector2D Board) const;
+	int32 GridAt(FVector2D World) const;
 	FString Name(const TideGround::FKind& Kind);
 	void Grow();
 	void Furnish();
@@ -76,9 +94,11 @@ private:
 	FRotator Sun;
 	bool bKnown = false;
 	/** Heights in cm on a grid. */
-	TArray<float> High;
+	TArray<float> High, Decks;
 	TArray<TPair<FVector2D, float>> Taken;
 	TMap<FString, TArray<FTransform>> Waiting;
+	/** Meshes that make room for towers. */
+	TSet<FString> Soft;
 	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; };
 	TArray<FLow> Lows;
 	/** Where towers stand, so that nothing grows through them when the island is built again. */

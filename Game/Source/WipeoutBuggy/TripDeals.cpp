@@ -807,7 +807,7 @@ namespace
 {
 	FTunePageMaker DealsPage(TEXT("Road Trip deals"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		P.Switch(TEXT("Deals at the roadside"), "TripDeals", [] { return TripDeals::bOn; }, [](bool b) { TripDeals::bOn = b; }).Starts(1).EveryCar();

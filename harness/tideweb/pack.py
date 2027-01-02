@@ -5,16 +5,17 @@ from PIL import Image
 from fontTools import subset
 from fontTools.ttLib import TTFont
 here = pathlib.Path(__file__).parent; root = here.parents[1]; art = root / 'art'; screens = art / 'screens'; out = here / 'out'; out.mkdir(exist_ok=True)
-code = ''.join(f.read_text() for f in sorted((root / 'Game/Source/WipeoutBuggy').glob('Tide*')))
+code = (root / 'Game/Source/WipeoutBuggy/MenuKit.cpp').read_text() + '"rope"' + ''.join(f.read_text() for f in sorted((root / 'Game/Source/WipeoutBuggy').glob('Tide*')))
 files = {}
 for folder in (screens / 'img/icons', screens / 'unreal', screens / 'unreal/towers', screens / 'img/props'):
     for f in sorted(folder.glob('*.png')): files[f.stem] = f
 for f in (screens / 'img/bg').glob('*.jpg'): files[f.stem] = f
+photos = {f.stem: f for f in (screens / 'islands').glob('place-*.jpg')}; files.update(photos)
 quoted = set(re.findall(r'"([a-z][a-z0-9~-]*)"', code)); towers = quoted & {re.sub(r'-0$', '', n) for n in files if n.endswith('-0')}
 names = {n for n in files if n in quoted or any(n.startswith(t + '-') and re.fullmatch(r'(0|[abc]\d)', n[len(t) + 1:]) for t in towers) or n in {'tower-' + q for q in quoted} | {'enemy-' + q for q in quoted} | {'card-' + q for q in quoted}} | {f'plate-{p}' for p in ('navy', 'navy-rivets', 'red', 'teal', 'mustard', 'cream', 'off', 'focus')}
-big = {'overview', 'title'}; meta = {'art': {}, 'sheets': [], 'sounds': [], 'up': []}; pack = {}
+names |= set(photos); big = {'overview', 'title', *photos}; meta = {'art': {}, 'sheets': [], 'sounds': [], 'up': []}; pack = {}
 def small(n):
-    im = Image.open(files[n]); full = im.size; im = im.convert('RGB' if n in big else 'RGBA'); most = 960 if n in big else 420 if n.startswith('plate') else 230
+    im = Image.open(files[n]); full = im.size; im = im.convert('RGB' if n in big else 'RGBA'); most = 620 if n in photos else 960 if n in big else 420 if n.startswith('plate') else 230
     k = min(1, most / max(full)); return im.resize((max(1, round(full[0] * k)), max(1, round(full[1] * k))), Image.LANCZOS), full
 pics = sorted(((n, *small(n)) for n in names), key=lambda p: (-p[1].height, p[0])); SIDE = 2048; sheet = None
 for n, im, full in pics:
@@ -44,7 +45,7 @@ for name, file in (('Sign', 'BowlbyOne-Regular'), ('Barlow7', 'BarlowSemiCondens
     font = TTFont(screens / 'fonts' / (file + '.ttf')); meta['up'].append(font['hhea'].ascent / font['head'].unitsPerEm)
     o = subset.Options(); o.flavor = 'woff2'; s = subset.Subsetter(o); s.populate(unicodes=[*range(32, 127), 0xD7, 0xB7, 0x2013, 0x2019, 0x2026, 0x2212]); s.subset(font); font.flavor = 'woff2'; b = io.BytesIO(); font.save(b); pack[name + '.woff2'] = b.getvalue()
 heard = set(re.findall(r'TEXT\("([a-z]+_[a-z0-9_]+)"\)', code)) | {'ui_denied', 'ui_hop'}
-for voice in re.findall(r'TEXT\("([a-z_]+)"\)', code[code.index('Voices['):].split(';')[0]): heard |= {f'{voice}_{w}_01' for w in ('start', 'boost')}
+for voice in re.findall(r'TEXT\("([a-z_]+)"\)', code[code.index('People['):].split(';')[0]): heard |= {f'{voice}_{w}' for w in ('start', 'boost', 'ouch', 'win', 'lose')}
 for f in sorted((art / 'sound/effects').glob('*.wav')):
     if f.stem in heard or re.sub(r'_\d\d$', '', f.stem) in heard:
         meta['sounds'].append(f.stem); pack[f.stem + '.mp3'] = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-ac', '1', '-ar', '32000', '-b:a', '56k', '-f', 'mp3', '-'], capture_output=True, check=True).stdout

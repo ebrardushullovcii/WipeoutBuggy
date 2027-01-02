@@ -423,7 +423,7 @@ private:
 	void Money(const FPainter& P, const ARoadTrip& R) const
 	{
 		const FVector2f At(248, S().H - 36 - 74 - 92 - 62);
-		P.Piece(TEXT("garage-bolt"), At + FVector2f(14, 0), { 52, 52 });
+		TripSigns::Gas(P, At + FVector2f(40, 26), 26.f);
 		P.Text(Number(R.Meta.MoneyNow()) + TEXT(" gas money"), At + FVector2f(90, 4), EFont::Black, 36, Mustard, EAlign::Left, 4);
 	}
 

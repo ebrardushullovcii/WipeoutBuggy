@@ -7,6 +7,8 @@
 #include "TideWorld.generated.h"
 
 class ACameraActor;
+class ADirectionalLight;
+class ASkyLight;
 class ATideCrew;
 class ATideLand;
 class UInstancedStaticMeshComponent;
@@ -62,8 +64,15 @@ public:
 	static inline bool bRings = true;
 	/** So many health bars at once. The toughest keep theirs. */
 	static inline int32 MostBars = 8;
+	static inline bool bFaces = true;
+	/** Small faces over the surfers who do more than walk: who makes the others faster, heals them, or goes for a tower, the tank or the car. */
+	static inline bool bTrouble = true;
 	static inline float Shakes = 1.f;
+	/** The camera behind the driver's car: how far behind and above in metres, and how wide it sees. */
+	static inline float BehindBy = 29.f, AboveBy = 18.f, WheelFov = 74.f;
 	/** A low sun makes long shadows, and those make everything look solid. Degrees above the sea, 0 keeps the map's own, and degrees to turn it. Then how bright it and the sky are. */
+	/** How much of that: 0 keeps the sun where it is. */
+	static inline float DayPart = 1.f;
 	static inline float SunHigh = 30.f, SunTurn = 0.f, SunPart = 1.25f, SkyPart = .7f;
 
 private:
@@ -73,13 +82,22 @@ private:
 	void Rings(const FTideBoard& Board);
 	/** The island brings the light of its map, and this turns it into morning or evening. */
 	void Shine(bool bNew);
+	/** The sun wanders on after each wave, and nearly touches the sea in the last one. */
+	void Pass(const FTideBoard& B, float Dt, bool bNew);
+	float Hour = 0.f;
+	/** 0 to 1: the camera goes to the tank for the end of a game. */
+	float Finale = 0.f;
 	FRotator OwnSun = FRotator::ZeroRotator;
 	FVector2f OwnLight = FVector2f(1, 1);
 	FVector4f Lit = FVector4f(-1, 0, 0, 0);
+	TWeakObjectPtr<ADirectionalLight> SunLight;
+	TWeakObjectPtr<ASkyLight> SkyLight;
 
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
 	UPROPERTY() TObjectPtr<AActor> Land;
 	UPROPERTY() TObjectPtr<AActor> Crew;
+	/** The level's round never begins, so it has no sounds of its own. */
+	UPROPERTY() TObjectPtr<class USoundBoard> Ears;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;
 	TSharedPtr<struct FTideSight> Sight;
 	int32 Shown = -1;
@@ -90,6 +108,12 @@ private:
 	int32 FramedFor = -1;
 	/** The mouse wheel brings the camera nearer to what is under the mouse, and back. */
 	void Approach(FTideBoard& Board);
+	/** Down behind the car while the player drives, and up again. 0 is above the island, 1 behind the car. */
+	void Follow(bool bWheel, float Dt);
+	float Down = 0, Swing = 0, Wider = 0;
+	FVector Behind = FVector::ZeroVector;
+	/** How much of the way to its place the camera behind the car has, 1 where no rock is in between. */
+	float Boom = 1.f;
 	float Closer = 1;
 	FVector Aside = FVector::ZeroVector;
 	FVector4f Framed = FVector4f(0, 0, 0, 0);

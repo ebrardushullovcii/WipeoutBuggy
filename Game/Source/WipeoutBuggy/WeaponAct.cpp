@@ -28,15 +28,20 @@ float FWeaponAct::Floor(const FVector2f& At, float FromZ) const { return Arms->F
 FQuat FWeaponAct::OnSlope(const FVector& At, float Yaw) const { return Arms->OnSlope(At, Yaw); }
 
 FSurfer* FWeaponAct::Who(int32 Id) const { return Arms->Who(Id); }
-TArray<FSurfer*> FWeaponAct::Near(const FVector2f& At, float Radius, const FShot& W) const { return Arms->Near(At, Radius, W); }
-TArray<FSurfer*> FWeaponAct::Near(const FVector& At, float Radius, const FShot& W) const
+AArsenal::FNearList FWeaponAct::Near(const FVector2f& At, float Radius, const FShot& W) const { return Arms->Near(At, Radius, W); }
+AArsenal::FNearList FWeaponAct::Near(const FVector& At, float Radius, const FShot& W) const
 {
-	TArray<FSurfer*> Out = Arms->Near(FVector2f(At.X, At.Y), Radius, W);
-	Out.RemoveAll([&](const FSurfer* S) { return FMath::Abs(S->Pos.Z - At.Z) > (Arms->Crowd->InAir(*S) ? 900. : 450.); });
-	return Out;
+	AArsenal::FNearList Guard = Arms->Near(FVector2f(At.X, At.Y), Radius, W);
+	TArray<FSurfer*>& Out = Guard.Arr();
+	int32 Write = 0;
+	for (FSurfer* S : Out) if (FMath::Abs(S->Pos.Z - At.Z) <= (Arms->Crowd->InAir(*S) ? 900. : 450.)) Out[Write++] = S;
+	Out.SetNum(Write, EAllowShrinking::No);
+	return Guard;
 }
-FSurfer* FWeaponAct::Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score) const { return Arms->Choose(List, Tries, Score); }
-FSurfer* FWeaponAct::Any(const TArray<FSurfer*>& List) const { return Arms->Any(List); }
+FSurfer* FWeaponAct::Choose(TConstArrayView<FSurfer*> List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score) const { return Arms->Choose(List, Tries, Score); }
+FSurfer* FWeaponAct::Choose(const AArsenal::FNearList& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score) const { return Arms->Choose(List, Tries, Score); }
+FSurfer* FWeaponAct::Any(TConstArrayView<FSurfer*> List) const { return Arms->Any(List); }
+FSurfer* FWeaponAct::Any(const AArsenal::FNearList& List) const { return Arms->Any(List); }
 int32 FWeaponAct::Around(const FVector2f& At, float Radius) const { return Arms->Around(At, Radius); }
 FVector FWeaponAct::Lead(const FSurfer& S, float Seconds) const { return Arms->Lead(S, Seconds); }
 

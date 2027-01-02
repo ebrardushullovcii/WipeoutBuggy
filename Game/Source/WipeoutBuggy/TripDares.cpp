@@ -18,7 +18,7 @@
 //   Elites 50               somebody important every so many seconds
 //   Toll .15                every new land costs this share of a full car
 //   Rust .0016              the car loses this share every second, down to a third
-// Trips of the day and detours are made of them too, see TripRules.h.
+// Trips of the day, detours and the stops of a vacation are made of them too, see TripRules.h.
 #include "TripDares.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -36,6 +36,7 @@
 #include "TripSettings.h"
 #include "TripSigns.h"
 #include "TripTables.h"
+#include "TripVacation.h"
 #include "TunePanel.h"
 
 using namespace TripSigns;
@@ -80,7 +81,7 @@ namespace
 		if (const TSharedPtr<FDare>* Has = Made.Find(Name)) return Has->Get();
 		if (const FDare* D = Dares().FindByPredicate([Name](const FDare& X) { return X.Name == Name; })) return D;
 		const TSharedPtr<FDare> D = MakeShared<FDare>(); D->Name = Name;
-		if (!TripDaily::Make(Name, *D) && !TripDetours::Make(Name, *D)) return nullptr;
+		if (!TripDaily::Make(Name, *D) && !TripDetours::Make(Name, *D) && !TripVacation::Make(Name, *D)) return nullptr;
 		Made.Add(Name, D);
 		return D.Get();
 	}
@@ -131,7 +132,7 @@ struct FTripDares : FTripExtra
 	float Pay = 0.f;
 	bool bMet = false, bLate = false, bPaid = false;
 	int32 Medal = 0, LandsWas = 1;
-	float NextElite = 0.f;
+	float NextElite = 0.f, From = 0.f, Began = 0.f;
 	float SlowFor = 0.f, GroundFor = 0.f, StraightFor = 0.f, Fuel = 0.f, FuelMost = 0.f, NextSwap = 0.f, Hurt = 0.f, NextHurt = 0.f, GrownAt = 0.f, NextBoss = 0.f;
 	int32 RammedWas = 0, KillsWas = 0, PairFor = 0, LevelsLeft = 0;
 	bool bCalled = false;
@@ -275,16 +276,16 @@ struct FTripDares : FTripExtra
 			Trip.Noise2D("TripGoal");
 			Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 40);
 		}
-		if (Now(Trip, *D) >= D->Amount) Meet(Trip, *D);
+		if (Now(Trip, *D) - From >= D->Amount) Meet(Trip, *D);
 		else if (D->Limit > 0.f && Time >= D->Limit) { bLate = true; Trip.bAtFinish = true; Trip.Noise2D("Denied"); }
 	}
 
-	static float Now(const ARoadTrip& Trip, const FDare& D) { return Trip.Meta.Counts().FindRef(D.Count); }
+	static float Now(const ARoadTrip& Trip, const FDare& D) { return D.Count == "King" ? float(Trip.bWonTrip) : Trip.Meta.Counts().FindRef(D.Count); }
 
 	void Meet(ARoadTrip& Trip, const FDare& D)
 	{
 		bMet = true;
-		if (D.Medals.IsEmpty())
+		if (D.Medals.IsEmpty() && !D.bStop)
 		{
 			Trip.Meta.Count(D.Key(), 1.f);
 			if (!IsMet(D)) Trip.Meta.Count("Dares", 1.f);
@@ -320,7 +321,8 @@ struct FTripDares : FTripExtra
 		if (Pay > 0.f && Trip.bWonTrip) { Trip.Meta.Best("LuggageWin", Pay * 100.f); }
 		const FDare* D = Find(Mine);
 		if (!D || bPaid) return;
-		if (D->Medals.Num()) { bPaid = true; TripDaily::Bank(Trip, *D, Medal, Now(Trip, *D)); }
+		if (D->bStop) { bPaid = true; bMet = bMet || (D->Count == "King" && Trip.bWonTrip); TripVacation::Arrive(Trip, *D, bMet); }
+		else if (D->Medals.Num()) { bPaid = true; TripDaily::Bank(Trip, *D, Medal, Now(Trip, *D)); }
 		else if (D->bWhole && Trip.bWonTrip) { bPaid = true; TripDetours::Won(Trip, *D); }
 	}
 
@@ -328,21 +330,24 @@ struct FTripDares : FTripExtra
 	{
 		Out.SetStringField(TEXT("dare"), Mine.ToString());
 		Out.SetNumberField(TEXT("dareFuel"), Fuel); Out.SetNumberField(TEXT("dareLevels"), LevelsLeft); Out.SetBoolField(TEXT("dareCalled"), bCalled); Out.SetNumberField(TEXT("dareBoss"), NextBoss); Out.SetNumberField(TEXT("dareSwap"), NextSwap); Out.SetNumberField(TEXT("dareGrown"), GrownAt); Out.SetBoolField(TEXT("dareMet"), bMet);
-		Out.SetNumberField(TEXT("dareMedal"), Medal); Out.SetNumberField(TEXT("dareElite"), NextElite); Out.SetBoolField(TEXT("darePaid"), bPaid);
+		Out.SetNumberField(TEXT("dareMedal"), Medal); Out.SetNumberField(TEXT("dareElite"), NextElite); Out.SetBoolField(TEXT("darePaid"), bPaid); Out.SetNumberField(TEXT("dareFrom"), From);
 	}
 
-	virtual void Resume(ARoadTrip& Trip, const FJsonObject& From) override
+	virtual void Resume(ARoadTrip& Trip, const FJsonObject& From_) override
 	{
-		FString Which; From.TryGetStringField(TEXT("dare"), Which);
+		FString Which; From_.TryGetStringField(TEXT("dare"), Which);
 		const FDare* D = Find(FName(*Which));
 		Take(D);
 		FTripBook::Get().Loan = LoanOf(D);
-		const auto Num = [&From](const TCHAR* Of) { double V = 0.; From.TryGetNumberField(Of, V); return float(V); };
+		const auto Num = [&From_](const TCHAR* Of) { double V = 0.; From_.TryGetNumberField(Of, V); return float(V); };
 		if (const FTripRule* R = Rule("Fuel")) FuelMost = R->Num(0, 30.f);
 		Fuel = Num(TEXT("dareFuel")); LevelsLeft = int32(Num(TEXT("dareLevels"))); NextBoss = Num(TEXT("dareBoss")); NextSwap = Num(TEXT("dareSwap")); GrownAt = Num(TEXT("dareGrown"));
-		From.TryGetBoolField(TEXT("dareCalled"), bCalled); From.TryGetBoolField(TEXT("dareMet"), bMet);
-		Medal = int32(Num(TEXT("dareMedal"))); NextElite = Num(TEXT("dareElite")); From.TryGetBoolField(TEXT("darePaid"), bPaid); LandsWas = Trip.Journey.Lands.Num();
-		RammedWas = Trip.News.Rammed; KillsWas = Trip.News.Kills;
+		From_.TryGetBoolField(TEXT("dareCalled"), bCalled); From_.TryGetBoolField(TEXT("dareMet"), bMet);
+		Medal = int32(Num(TEXT("dareMedal"))); NextElite = Num(TEXT("dareElite")); From_.TryGetBoolField(TEXT("darePaid"), bPaid); LandsWas = Trip.Journey.Lands.Num();
+		RammedWas = Trip.News.Rammed; KillsWas = Trip.News.Kills; From = Num(TEXT("dareFrom"));
+		// A stop that begins, and not one that goes on.
+		if (bool bFresh = false; From_.TryGetBoolField(TEXT("dareFresh"), bFresh) && bFresh) Fuel = FuelMost;
+		Began = Trip.News.RoundSeconds;
 	}
 
 	virtual void Paint(const FPainter& P, const ARoadTrip& Trip, float W, float H) override
@@ -370,7 +375,7 @@ struct FTripDares : FTripExtra
 		P.Plate(EPlate::Navy, At, Size);
 		P.Text(D->Title, At + FVector2f(18, 12), EFont::Sign, Fit(D->Title, EFont::Sign, 22, D->Limit > 0.f ? 212.f : 294.f), Mustard);
 		if (D->Limit > 0.f) { const float Left = FMath::Max(D->Limit - Trip.News.RoundSeconds, 0.f); P.Text(Watch(Left), At + FVector2f(312, 8), EFont::Black, 28, Left < 30.f ? Red : Cream, EAlign::Right); }
-		const float Has = Now(Trip, *D);
+		const float Has = FMath::Max(Now(Trip, *D) - From, 0.f);
 		P.Bar(At + FVector2f(18, 50), { 294, 26 }, Has / D->Amount, Mustard, 9, true);
 		const FString Line = D->Count == "Minutes" ? Watch(Has * 60.f) + TEXT(" / ") + Watch(D->Amount * 60.f) : Number(FMath::FloorToInt(Has)) + TEXT(" / ") + Number(FMath::RoundToInt(D->Amount));
 		P.Text(Line, At + FVector2f(165, 50), EFont::Black, 21, Cream, EAlign::Center, 3);
@@ -467,6 +472,8 @@ bool TripDares::Is(FOver& Out)
 	const FDare* D = Find(Only().Mine);
 	if (!D || D->bWhole) return false;
 	Out.Name = D->Name; Out.Title = D->Title; Out.bMet = Only().bMet; Out.bLate = Only().bLate;
+	Out.bStop = D->bStop;
+	if (D->bStop) { Out.Line = D->What; return true; }
 	if (D->Medals.Num())
 	{
 		Out.bDay = true; Out.Medal = Only().Medal;
@@ -481,6 +488,15 @@ void TripDares::Want(FName Dare)
 {
 	const FDare* D = Find(Dare);
 	FTripBook::Get().Loan = LoanOf(D);
+}
+
+bool TripDares::GiveUpStop(ARoadTrip& Trip)
+{
+	const FDare* D = Find(Only().Mine);
+	if (!D || !D->bStop || Only().bPaid || Only().bMet || Trip.News.RoundSeconds - Only().Began < 1.f) return false;
+	Only().bPaid = true;
+	TripVacation::Arrive(Trip, *D, false);
+	return true;
 }
 
 void TripDares::SameAgain() { Want(TripDetours::After(Only().Mine)); }
@@ -507,7 +523,7 @@ namespace
 {
 	FTunePageMaker DaresPage(TEXT("Road Trip dares"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		P.Choice(TEXT("Start this dare (Enter)"), NAME_None, [] { TArray<FString> All; for (const FDare& D : Dares()) All.Add(D.Title + TEXT(" / ") + D.What); return All; }, [] { return TestDare; }, [](int32 I) { TestDare = I; })
