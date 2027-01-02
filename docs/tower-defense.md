@@ -30,6 +30,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 | Rush Hour | The dam opens | It washes everybody in the middle far back |
 | Short Cut | They jump over the hole | They all land in the same place |
 | Four Winds | The wind turns with every wave | Whoever has it behind them runs |
+| The Roundabout | The exit closes: everybody takes the ring once more | Build where they come past twice |
 | The King's Stage | An encore: they walk in time with the music | Hit them when they stand |
 
 **How `TideCrew` shows a match:** it reads `Tide::Match` and never changes it. It fills a round that isn't played (`ARoundGame::bStage`) with the real classes: `ATowerActor` for towers, `ACrowd` for surfers and bosses, `AFxField` for effects. Each tower attacks with its own real act, and damage there counts for nothing, because the match decides who is hit. A merged tower is two real halves joined by the game's own merging. Heroes are the drivers (`FShownCar`), each in a car of their own, because from above nobody sees who's at the wheel. Everything is shown larger than it is, or it would be too small from up there. Some effects are smaller on a stage, because a cloud or tornado seen from above hides who is under it.
@@ -39,6 +40,10 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 **Films:** `-MenuTest=tideshow -TidePart=1` films a small wave, `2` a thick one and `3` a boss, `4` takes a picture of every tower new, upgraded and merged, and `5` of every boss winding up and of everything that can happen to a surfer (`-TidePick=merged3+boss2_0` takes only some, `-TideWave=2` takes part 4 by day, and `cards` and `pages` there show every tower's card and the book), with `-MenuVideo`, `-FFmpeg` and `-TideNotes`. `harness/tide/score.py` adds the sounds afterwards.
 
 **Every tower has one color and a stage** (`TideMarks`). From up there fifteen detailed towers looked alike, so each one's paint is mixed with its own color, and it stands on a round stage in it. Flags show steps from 3 on, one pole for each side, and a turning crown says that a side is finished. Its shots fly in the same color. A merged tower shows only the one big thing it is known by (the ice cream, the hair, the wheel of fortune), enlarged and in the color of its name sign. The models stay as they are: copies of their paints with the word `Only` leave the rest out (`Import-Art.ps1 -Only tide`, about two minutes). Without those copies the whole model stands there. All of it has lines in F1.
+
+**A legend is a character of its own** (`TideLegendShow.cpp`). Somebody from the main game stands on top of each of the 15, such as the popcorn tub, the storm cat or the Crab King, and things circle it. Its big attack has its own picture on top of the light: ice blocks fall, sharknados roam the road, a loan shark runs after surfers. The models come from `props.json` through `FTidePlays`, which moves any of them from one place to another with a clip.
+
+**Who gets hit shows it** (`TideHitShow.cpp`). Each tower has its own flinch, a small push, and its own way to send a beaten surfer off: soaked, frozen, charged, spun or bonked. A boss who loses more than 3.5% of his health within a moment staggers and sees stars. What a hero has learned stands on the car's roof, hops behind it and circles above it, one thing for each of the 54 talents (`TideTalentShow.cpp`).
 
 **Bosses have moves one can see coming.** Their face floats above everything, because tall towers may hide them. While a boss winds up, a red circle shows where it will hit and fills until it does, a sign says what helps, and a yellow bar under their health says how much damage is missing to stop them. Whoever is stopped stands there dazed and takes more damage for a while. The moves are `Stunts` in `TideRiders.cpp`, such as the Van's charge, the gull's swoop that a fan ends, a tower packed into a suitcase until your driver gets there, or the king's wave. F1 sets how often they come. A boss who reaches the tank takes only as many lives as he has health left (`Match::Step`), so every hit on him counts.
 
@@ -76,7 +81,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 
 **A goal buys itself.** Click a later step on a tower's card, and the tower buys its way there as soon as there is XP, the cheapest step of all goals first and never on credit. Click it again to clear it. The number under the tower then says "3 > 5".
 
-**To play it:** F1, page **Game modes**, switch on "The menu also shows game modes that aren't finished". Then **Other ways to play** stands on the title.
+**To play it:** **More ways to play** on the title, then the Tower Defense postcard.
 
 | | Mouse and keyboard | Gamepad |
 |---|---|---|
@@ -104,6 +109,8 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 - **Fifteen towers with two paths of six.** One path goes to 6, the other stops at 2, so a tower is one thing or the other. The steps have the names the game already uses. What a step did for the car now does something for the towers around. The last steps are mostly abilities the player sets off.
 - **Merging** needs three upgrades on each of two neighbours and 250 XP. The merged tower keeps both weapons with their own steps, frees a place, and has one trick of its own every few seconds.
 - **The beach bag** (`TideBag.cpp`): six helpers that are used up, at most three in a game. A win brings one, a new win or the game of the day two, a game lost past the middle one. None with special rules or in the game of the day.
+- **Free play** is a button on the page of the special rules: every island that is open, any wave, ten of any surfer or one of any boss, XP without end. Nothing counts there.
+- **Islands that players draw** (`TideMaker*.cpp`): up to three roads, hills, water, special squares, who comes and with what rules, and a code that a friend pastes in. A code is checked before anything of it is used. The rules are in; the page to draw on comes next.
 - **A game that waits** is one line in `FTideBoard::Keep`. Everything new goes into `KeepMore` and `ResumeMore` under a name of its own.
 - **Talents:** at levels 3, 6 and 9 the driver picks one of two (`TideTalents.cpp`, 54 in all). The cards come up when the wave is over and the prize is taken. Without a pick nothing of it runs. What was picked stands on the driver's card, and the book has a chapter for all drivers.
 - **Legends** are for the very end: Storm and endless games. A tower with six steps on one path takes in two more of its kind with five steps on the other, for about 3,900 XP, and both are gone. There is one for each kind of tower and only one of a kind in a game. Each does one great trick every five seconds by itself. `TideLegends.cpp` has them all, and `harness/tide/legends.cpp` weighs each against the three towers it was made from. They stand in a chapter of their own in the book. To see them: `-MenuTest=tideisles -TideLegends`.

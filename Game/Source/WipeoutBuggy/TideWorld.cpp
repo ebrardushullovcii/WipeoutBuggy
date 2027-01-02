@@ -113,7 +113,10 @@ struct FTideSight : FTideEye
 			const FLinearColor Color = !bHold ? Mustard : G.Ground(C) == Tide::Site::Clear ? Sign::Hex(0x53FFCE) : Sign::Red;
 			TArray<FVector2f> Rim;
 			for (int I = 0; I <= 96; ++I) { const float A = I * PI / 48; Rim.Add(Spot({ Mid.X + FMath::Cos(A) * R, Mid.Y + FMath::Sin(A) * R }, 40)); }
-			if (R < 1500) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Rim, Color, 4); }
+			const bool bBad = bHold && G.Ground(C) != Tide::Site::Clear;
+			// Where nothing can stand the ring is broken, so that it isn't only the colour that tells.
+			if (R < 1500 && !bBad) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Rim, Color, 4); }
+			if (R < 1500 && bBad) for (int I = 0; I + 4 < Rim.Num(); I += 8) { const TArray<FVector2f> Dash(Rim.GetData() + I, 5); P.Line(Dash, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Dash, Color, 4); }
 		}
 		// The tank's lives, right where they are lost.
 		const Tide::Point End = G.Road.Nodes.back();
@@ -134,6 +137,7 @@ struct FTideSight : FTideEye
 			const FVector2f At = Spot(U.Pos, U.Is(Tide::Large) ? 900 : 620);
 			const float Wide = U.Is(Tide::Large) ? 40 : 28;
 			P.Bar(At - FVector2f(Wide * .5f, 3), { Wide, 6 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
+			if (U.Slow > 0) P.Shape({ At + FVector2f(Wide * .5f + 2, 0), At + FVector2f(Wide * .5f + 7, -5), At + FVector2f(Wide * .5f + 12, 0), At + FVector2f(Wide * .5f + 7, 5) }, Cream);
 		}
 		// Where a boss is about to hit, over everything: the circle inside grows until it does.
 		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Plan && U.MarkWide > 0 && U.Health > 0)
@@ -143,7 +147,8 @@ struct FTideSight : FTideEye
 			const TArray<FVector2f> Edge = Round(U.MarkWide);
 			P.Shape(Edge, Sign::Red.CopyWithNewOpacity(.16f));
 			P.Shape(Round(U.MarkWide * Share), Sign::Red.CopyWithNewOpacity(.3f));
-			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 10); P.Line(Edge, Sign::Red, 6);
+			// Cream around it, because red on grass is hard to see for some.
+			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 15); P.Line(Edge, Cream, 11); P.Line(Edge, Sign::Red, 6);
 		}
 		// Who to beat first is hard to see in a crowd. One face for several of a kind who walk together.
 		if (ATideWorld::bTrouble)
@@ -315,14 +320,14 @@ void ATideWorld::Tick(float Dt)
 		// Nothing grows through a tower.
 		int32 Count = 0;
 		bool bSame = true;
-		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) { ++Count; if (!Stood.Contains(T.Id)) bSame = false; }
+		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) { ++Count; if (const FVector2D* Was = Stood.Find(T.Id); !Was || !Was->Equals(FVector2D(T.Pos.X, T.Pos.Y))) bSame = false; } // a new game counts from the start again
 		if (!bSame || Count != Stood.Num())
 		{
 			TMap<unsigned, FVector2D> Now;
 			Now.Reserve(Count);
 			if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y)); // a car needs no foundation
-			for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
-			for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
+			for (const auto& Was : Stood) if (const FVector2D* Is = Now.Find(Was.Key); !Is || !Is->Equals(Was.Value)) L->MakeRoom(Was.Value, 500, false);
+			for (const auto& Is : Now) if (const FVector2D* Was = Stood.Find(Is.Key); !Was || !Was->Equals(Is.Value)) L->MakeRoom(Is.Value, 500, true);
 			Stood = MoveTemp(Now);
 		}
 	}

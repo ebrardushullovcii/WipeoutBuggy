@@ -15,6 +15,9 @@ namespace MenuKit
 	/** A picture that fills a box like a wallpaper. Zoom from 1 up shows less of it, and Look says which part: 0 is left or top, 1 is right or bottom. */
 	void Photo(const FPainter& P, const FString& Name, FVector2f At, FVector2f Size, float Zoom = 1.f, FVector2f Look = FVector2f(.5f, .5f), const FLinearColor& Tint = FLinearColor::White);
 
+	/** Everything painted so far gets soft. */
+	void Blur(const FPainter& P, FVector2f Screen);
+
 	/** Darker towards one side, so that words can be read on a picture. */
 	void ShadeDown(const FPainter& P, FVector2f At, FVector2f Size, float From, float To, const FLinearColor& Color = Ink);
 	void ShadeAcross(const FPainter& P, FVector2f At, FVector2f Size, float From, float To, const FLinearColor& Color = Ink);
@@ -37,6 +40,12 @@ namespace MenuKit
 		float At = 0.f, Speed = 0.f;
 		float To(float Goal, float Dt, float Stiff = 220.f, float Damp = 20.f);
 	};
+
+	/** How fast things arrive on these pages. 1 is usual, and F1 can slow it down to look at it. */
+	extern float Pace;
+
+	/** How far something has arrived, from 0 to 1. Age is how long the page has been open. */
+	inline float Come(float Age, float After, float Long, bool bCalm) { return bCalm ? 1.f : EaseOut(FMath::Clamp((Age * Pace - After) / Long, 0.f, 1.f)); }
 
 	/** As large as it fits, and never larger than Px. Returns the size it took. */
 	float Fitted(const FPainter& P, const FString& S, FVector2f At, float Width, EFont Face, float Px, const FLinearColor& Color = Cream, EAlign Align = EAlign::Left, float Outline = 0.f, float Shadow = 0.f);
