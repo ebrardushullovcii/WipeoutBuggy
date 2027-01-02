@@ -357,6 +357,8 @@ namespace
 		FTripPages::bFirst = false;
 		FTripSave::bOn = true;
 		FTripJourney::bExits = true;
+		FTripJourney::OpensAfter = 4.f;
+		FTripJourney::CoverLasts = 2.4f;
 		FTripJobs::bOn = true;
 	}
 
@@ -401,17 +403,20 @@ namespace
 		Book.Pick("Driver", DriverName);
 		if (Seed % 4 == 0 && FTripSets::All().Num()) Book.Pick("Badge", FTripSets::All()[Rng.RandHelper(FTripSets::All().Num())].Name);
 
-		// Profile 5 tests longer pacing; Profiles 0-4 pack a complete 6-boss whole trip (all stretches, exits, jobs, chests, king) into ~120-210s of game time so 1,000 ASan+UBSan trips cover everything thoroughly.
+		// Profile 5 tests longer pacing; Profiles 0-4 pack a complete 6-boss + King + endless whole trip (all stretches, exits, jobs, chests, cards, menus) so 1,000 ASan+UBSan trips cover every route thoroughly.
 		const bool bLongTrip = (Profile == 5);
-		TripSettings::GoalSeconds = bLongTrip ? 420.f : 150.f;
-		TripSettings::BossPeriod = bLongTrip ? 55.f : 18.f;
+		TripSettings::GoalSeconds = bLongTrip ? 78.f : 48.f;
+		TripSettings::BossPeriod = bLongTrip ? 11.f : 6.5f;
 		TripSettings::BossGoal = 6;
-		TripSettings::XpRate = bLongTrip ? 2.5f : 5.f;
-		TripSettings::ShowEvery = bLongTrip ? 30.f : 14.f;
-		TripSettings::PrizeTime = bLongTrip ? 28.f : 14.f;
-		TripSettings::BossLength = bLongTrip ? 14.f : 7.f;
-		TripSettings::BossLasts = bLongTrip ? 4.f : 2.f;
-		TripSettings::BossTires = bLongTrip ? 18.f : 10.f;
+		TripSettings::XpRate = bLongTrip ? 4.f : 8.f;
+		TripSettings::ShowEvery = bLongTrip ? 18.f : 10.f;
+		TripSettings::PrizeTime = bLongTrip ? 16.f : 9.f;
+		TripSettings::BossLength = bLongTrip ? 8.f : 5.f;
+		TripSettings::BossLasts = bLongTrip ? 2.5f : 1.5f;
+		TripSettings::BossTires = bLongTrip ? 10.f : 6.f;
+		TripSettings::Density = (Seed % 3 == 0) ? 1.f : 0.7f;
+		FTripJourney::OpensAfter = 0.8f;
+		FTripJourney::CoverLasts = 0.4f;
 
 		if (Seed % 5 == 0) FTripPages::bFirst = true;
 
@@ -430,7 +435,7 @@ namespace
 			{
 				const FKey& K = FuzzKeys()[Rng.RandHelper(FuzzKeys().Num())];
 				if (K != EKeys::Escape && K != EKeys::Gamepad_FaceButton_Right) S.Tap(K);
-				if (!S.Step(1.f / 60.f, true)) goto fail;
+				if (!S.Step(1.f / 30.f, true)) goto fail;
 				if (S.T->bStopping) break;
 			}
 			if (S.T->bStopping)
@@ -448,17 +453,17 @@ namespace
 			Bot.Dice.Initialize(Seed * 13 + 3);
 
 			const TArray<FKey>& Keys = FuzzKeys();
-			const float Dt = 1.f / 60.f;
-			const float TargetTripSeconds = TripSettings::GoalSeconds + (bLongTrip ? 70.f : 45.f);
-			const int32 MaxSteps = bLongTrip ? 42000 : 22000;
+			const float Dt = 1.f / 30.f;
+			const float TargetTripSeconds = TripSettings::GoalSeconds + (bLongTrip ? 18.f : 12.f);
+			const int32 MaxSteps = bLongTrip ? 6000 : 3800;
 
 			int32 ReloadsDone = 0;
 			int32 MaxReloads = (Profile == 2) ? 3 : 1;
 			bool bDidBossDeathTest = false;
 			bool bDidSameFrameStorm = false;
 			bool bDidWonEndless = false;
-			float NextChaos = Rng.FRandRange(1.5f, 4.f);
-			float NextJobKick = Rng.FRandRange(4.f, 10.f);
+			float NextChaos = Rng.FRandRange(1.0f, 2.4f);
+			float NextJobKick = Rng.FRandRange(2.5f, 6.f);
 			float CardWait = 0.f;
 			int32 HoldKeyIdx = -1;
 			float HoldLeft = 0.f;
@@ -620,16 +625,23 @@ namespace
 				// 6. Driving normally: steer with FTripBot + inject chaos events!
 				Bot.Drive(*T, Dt);
 
-				// Periodically drive straight through open exits or help bot finish bosses within trip time
-				if (T->Journey.IsOpen() && T->Journey.OpenFor > 8.f)
+				// Periodically drive straight through open exits and beat long-running bosses so every trip covers all 6 bosses + King + all lands + endless
+				if (T->Journey.IsOpen() && T->Journey.OpenFor > 1.5f)
 				{
 					T->Journey.Take(*T, Rng.RandRange(0, T->Journey.Exits.Num() - 1));
+					if (Profile == 1) { S.Tap(EKeys::Escape); T->Xp += T->Need(); }
+				}
+				if (T->BossId && T->Crowd()->Find(T->BossId))
+				{
+					const float BossWait = bLongTrip ? 5.f : 3.f;
+					if (!(Profile == 3 && !bDidBossDeathTest && T->BossCount >= 1) && T->News.RoundSeconds - T->LastBoss > BossWait)
+						T->BeatBoss();
 				}
 
 				// Profile 3 (or late endless): test death during a boss!
 				if (!bDidBossDeathTest && T->BossId && T->Crowd()->Find(T->BossId))
 				{
-					if ((Profile == 3 && T->BossCount >= 1) || (bDidWonEndless && T->News.RoundSeconds > TargetTripSeconds - 15.f))
+					if ((Profile == 3 && T->BossCount >= 1) || (bDidWonEndless && T->News.RoundSeconds > TargetTripSeconds - 6.f))
 					{
 						bDidBossDeathTest = true;
 						bInvincible = false;
@@ -642,7 +654,7 @@ namespace
 				}
 
 				// Profile 4 (and occasional in others): SEVERAL THINGS IN THE SAME FRAME!
-				if (!bDidSameFrameStorm && T->News.RoundSeconds > 25.f && (Profile == 4 || Seed % 7 == 0))
+				if (!bDidSameFrameStorm && T->News.RoundSeconds > 12.f && (Profile == 4 || Seed % 7 == 0))
 				{
 					bDidSameFrameStorm = true;
 					T->Xp += T->Need() * 2;
@@ -665,11 +677,11 @@ namespace
 					continue;
 				}
 
-				// Profile 2 (and once in every other trip after 22s): LEAVE AND CONTINUE via FTripSave!
-				if (ReloadsDone < MaxReloads && T->News.RoundSeconds > 22.f + ReloadsDone * 35.f && !T->bAtFinish && !T->IsOver())
+				// Profile 2 (and once in every other trip after 21s): LEAVE AND CONTINUE via FTripSave!
+				if (ReloadsDone < MaxReloads && T->News.RoundSeconds > 21.f + ReloadsDone * 12.f && !T->bAtFinish && !T->IsOver())
 				{
 					// Vary the exact state when saving & leaving: driving, mid-boss, mid-job, exits open, or with chests on ground
-					const bool bGoodMoment = (Profile != 2) || (ReloadsDone == 0) || (ReloadsDone == 1 && (T->BossId || T->Journey.IsOpen() || T->Jobs.IsRunning())) || (ReloadsDone == 2 && T->News.RoundSeconds > 95.f);
+					const bool bGoodMoment = (Profile != 2) || (ReloadsDone == 0) || (ReloadsDone == 1 && (T->BossId || T->Journey.IsOpen() || T->Jobs.IsRunning())) || (ReloadsDone == 2 && T->News.RoundSeconds > 40.f);
 					if (bGoodMoment && FTripSave::Keep(*T) && FTripSave::Has())
 					{
 						++ReloadsDone;
@@ -693,7 +705,7 @@ namespace
 				// Periodically exercise Jobs across all 8 task kinds
 				if ((NextJobKick -= Dt) <= 0.f)
 				{
-					NextJobKick = Rng.FRandRange(12.f, 22.f);
+					NextJobKick = Rng.FRandRange(8.f, 16.f);
 					if (!T->Jobs.IsRunning() && !T->Jobs.IsOffered() && !T->BossId && !T->Journey.IsOpen() && FTripJobs::All().Num())
 					{
 						const FTripJobInfo& J = FTripJobs::All()[Rng.RandHelper(FTripJobs::All().Num())];
@@ -702,56 +714,69 @@ namespace
 					}
 				}
 
-				// Periodic chaos bursts while driving: random keys, pause/menus/settings/confirm, chests, specials, tricks, boss speedups
+				// Periodic chaos bursts while driving: random keys, pause/menus/settings/confirm, chests, specials, tricks
 				if ((NextChaos -= Dt) <= 0.f)
 				{
-					NextChaos = Rng.FRandRange(1.2f, 3.5f);
+					NextChaos = Rng.FRandRange(1.0f, 2.8f);
 					const int32 Action = Rng.RandHelper(10);
 					if (Action == 0)
 					{
-						// Open Pause -> navigate -> open Shop or Goals or Settings -> cancel Ask -> close back to driving
-						S.Tap(EKeys::Escape);
-						if (!S.Step(Dt, true)) goto fail;
-						const int32 MenuPick = Rng.RandHelper(5);
-						if (MenuPick == 0)
+						const int32 MenuPick = Rng.RandHelper(6);
+						if (MenuPick == 5)
 						{
-							// Shop: buy & refund
-							S.Tap(EKeys::G);
-							for (int32 i = 0; i < 4; ++i) { S.Tap(EKeys::E); if (!S.Step(Dt, true)) goto fail; }
-							S.Tap(EKeys::Enter);
-							if (Rng.FRand() < .35f) S.Tap(EKeys::F);
-						}
-						else if (MenuPick == 1)
-						{
-							// Settings menu from pause: Down x3, Enter, browse, Esc
-							for (int32 i = 0; i < 3; ++i) { S.Tap(EKeys::Down); if (!S.Step(Dt, true)) goto fail; }
-							S.Tap(EKeys::Enter);
+							// Direct mid-trip Garage open (like F1 'Open the garage') then Esc back to driving
+							T->Pages.Open(*T);
 							if (!S.Step(Dt, true)) goto fail;
-							S.Tap(EKeys::Down);
-							S.Tap(EKeys::Right);
+							S.Tap(EKeys::E);
 							if (!S.Step(Dt, true)) goto fail;
 							S.Tap(EKeys::Escape);
-						}
-						else if (MenuPick == 2)
-						{
-							// Start over confirm dialog -> cancel with Esc
-							for (int32 i = 0; i < 4; ++i) { S.Tap(EKeys::Down); if (!S.Step(Dt, true)) goto fail; }
-							S.Tap(EKeys::Enter);
 							if (!S.Step(Dt, true)) goto fail;
-							S.Tap(EKeys::Escape);
-						}
-						else if (MenuPick == 3)
-						{
-							// Routes tab -> Surprise me / pick level -> Esc back
-							S.Tap(EKeys::G);
-							if (!S.Step(Dt, true)) goto fail;
-							for (int32 i = 0; i < 6; ++i) { S.Tap(EKeys::Right); if (!S.Step(Dt, true)) goto fail; }
-							S.Tap(EKeys::Escape);
 						}
 						else
 						{
-							// Just pause & resume immediately
+							// Open Pause -> navigate -> open Shop or Goals or Settings -> cancel Ask -> close back to driving
 							S.Tap(EKeys::Escape);
+							if (!S.Step(Dt, true)) goto fail;
+							if (MenuPick == 0)
+							{
+								// Shop: buy & refund
+								S.Tap(EKeys::G);
+								for (int32 i = 0; i < 4; ++i) { S.Tap(EKeys::E); if (!S.Step(Dt, true)) goto fail; }
+								S.Tap(EKeys::Enter);
+								if (Rng.FRand() < .35f) S.Tap(EKeys::F);
+							}
+							else if (MenuPick == 1)
+							{
+								// Settings menu from pause: Down x3, Enter, browse, Esc
+								for (int32 i = 0; i < 3; ++i) { S.Tap(EKeys::Down); if (!S.Step(Dt, true)) goto fail; }
+								S.Tap(EKeys::Enter);
+								if (!S.Step(Dt, true)) goto fail;
+								S.Tap(EKeys::Down);
+								S.Tap(EKeys::Right);
+								if (!S.Step(Dt, true)) goto fail;
+								S.Tap(EKeys::Escape);
+							}
+							else if (MenuPick == 2)
+							{
+								// Start over confirm dialog -> cancel with Esc
+								for (int32 i = 0; i < 4; ++i) { S.Tap(EKeys::Down); if (!S.Step(Dt, true)) goto fail; }
+								S.Tap(EKeys::Enter);
+								if (!S.Step(Dt, true)) goto fail;
+								S.Tap(EKeys::Escape);
+							}
+							else if (MenuPick == 3)
+							{
+								// Routes tab -> Surprise me / pick level -> Esc back
+								S.Tap(EKeys::G);
+								if (!S.Step(Dt, true)) goto fail;
+								for (int32 i = 0; i < 6; ++i) { S.Tap(EKeys::Right); if (!S.Step(Dt, true)) goto fail; }
+								S.Tap(EKeys::Escape);
+							}
+							else
+							{
+								// Just pause & resume immediately
+								S.Tap(EKeys::Escape);
+							}
 						}
 						if (!T->bStopping && !S.CloseAllModals()) goto fail;
 					}
@@ -788,11 +813,11 @@ namespace
 							if (K != EKeys::Escape) S.Tap(K);
 						}
 					}
-					else if (Action == 5 && T->BossId)
+					else if (Action == 5)
 					{
-						// Help bosses fall during compressed fuzz trips so we reliably reach all 6 bosses + king + exits
-						if (FSurfer* B = T->Crowd()->Find(T->BossId); B && T->News.RoundSeconds - T->LastBoss > (bLongTrip ? 28.f : 12.f))
-							T->BeatBoss();
+						// Grant a level-up or chest right now to stress card/chest cadence
+						if (Rng.FRand() < .5f) T->Xp += T->Need();
+						else T->Loot()->Incoming += 1;
 					}
 					else if (Action == 6)
 					{
@@ -824,12 +849,12 @@ namespace
 					}
 				}
 
-				const bool bPaintNow = (StepNo % 6 == 0) || T->Pages.WantsMouse(*T) || T->Journey.IsBetween();
+				const bool bPaintNow = (StepNo % 18 == 0) || T->Pages.WantsMouse(*T) || T->Journey.IsBetween();
 				if (!S.Step(Dt, bPaintNow)) goto fail;
 
 				// Stop once the whole trip is won AND we've survived a stretch of endless (or reached target time)
 				if (bDidWonEndless && T->News.RoundSeconds >= TargetTripSeconds) break;
-				if (T->News.RoundSeconds >= TargetTripSeconds + 90.f) break;
+				if (T->News.RoundSeconds >= TargetTripSeconds + 35.f) break;
 			}
 
 			if (HoldKeyIdx >= 0) S.Key(Keys[HoldKeyIdx], false);
@@ -1172,7 +1197,7 @@ int TestTripFuzz(const std::string& Repo, const std::vector<std::string>& Args)
 			if (WIFSIGNALED(St)) std::printf("FAIL seed=%d: crashed with signal %d\n", Seed, WTERMSIG(St));
 			std::fflush(stdout);
 		}
-		if (Done % 50 == 0 || Done == Trips)
+		if (Done % 25 == 0 || Done == Trips)
 		{
 			std::printf("tripfuzz progress: %d / %d done, %d failed\n", Done, Trips, Failed);
 			std::fflush(stdout);
