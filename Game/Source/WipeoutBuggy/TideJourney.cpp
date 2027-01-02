@@ -131,7 +131,7 @@ namespace Tide
 					S.Boss = R.Of(Chiefs[Col]);
 					// The first islands are easy to read. Later ones always have something.
 					S.Sign = bLast ? 0 : Col == 0 ? (L == 1 ? 0 : 1 + R(StopRules-1)) : 1 + R(StopRules-1);
-					for (int Try = 0; Try < 20 && S.Sign && ((Signs[S.Sign].Hex == int(Curse::Rent) && Col < 2) || (Signs[S.Sign].Play == 8 && Col > 4)); ++Try) S.Sign = 1 + R(StopRules-1);
+					for (int Again = 0; Again < 20 && S.Sign && ((Signs[S.Sign].Hex == int(Curse::Rent) && Col < 2) || (Signs[S.Sign].Play == 8 && Col > 4)); ++Again) S.Sign = 1 + R(StopRules-1);
 					for (int O = 0; O < L; ++O) if (S.Sign && C[size_t(Col)][size_t(O)].Sign == S.Sign) S.Sign = 1 + (S.Sign % (StopRules-1));
 					S.Rank = std::min(CurseTop, (Col >= 4 ? 2 : 1) + (Step >= 6 ? 1 : 0));
 					const int G = R(10);
@@ -238,10 +238,9 @@ namespace Tide
 		// Two prizes nobody has yet, and something useful.
 		if (Which < 2)
 		{
-			std::vector<int> Left; for (int I = 0; I < Prizes; ++I) if (!(Taken & ~unsigned(0) & (1u << I)) || (Gone >> Which & 1)) Left.push_back(I);
 			// What was bought a moment ago still counts as free, or the other offers would change.
 			Rolls R{ Dice(3) };
-			std::vector<int> Two; for (int Try = 0; Try < 200 && Two.size() < 2; ++Try) { const int I = R(Prizes); if (std::find(Two.begin(),Two.end(),I) == Two.end() && (!(Taken >> I & 1) || (Gone >> int(Two.size()) & 1))) Two.push_back(I); }
+			std::vector<int> Two; for (int Deal = 0; Deal < 200 && Two.size() < 2; ++Deal) { const int I = R(Prizes); if (std::find(Two.begin(),Two.end(),I) == Two.end() && (!(Taken >> I & 1) || (Gone >> int(Two.size()) & 1))) Two.push_back(I); }
 			if (int(Two.size()) <= Which) { W.Kind = Ware::SomeLives; W.Much = 4; W.Price = Costs(30); return W; }
 			W.Kind = Ware::APrize; W.Much = Two[size_t(Which)]; W.Price = Costs(55 + int(Dice(9u+unsigned(Which)))%3*5);
 			return W;

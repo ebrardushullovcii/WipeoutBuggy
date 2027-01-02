@@ -44,17 +44,17 @@ namespace
 		{ "Both piers", "Two roads and only three places.", "Look for the place that reaches both roads.", 5, K({ Cannon, Zap, Light }), 460, 3, 0, { { { Surfer, 8, 1.2f, 0, 0 }, { Surfer, 8, 1.2f, 0, 1 } } } },
 		{ "Hot feet", "Ten breakers run the last stretch.", "Hit them before they start running.", 3, K({ Ramp, Crab, Light }), 620, 4, 0, { { { Heavy, 10, 2 } } } },
 		{ "Downhill", "Fourteen nippers and a slippery last bend.", "Hold them at the top.", 7, K({ Ice, Cannon, Ramp, Decoy }), 420, 3, 0, { { { Kid, 14, .6f } } } },
-		{ "Peak hour", "They come from both ends. Six boards on each side.", "Everybody meets in the middle.", 9, K({ Cannon, Ramp, Whirlpool }), 560, 4, 0, { { { Surfer, 6, 1.2f, 0, 0 }, { Surfer, 6, 1.2f, 0, 1 }, { Heavy, 2, 3, 6 } } } },
+		{ "Peak hour", "They come from both ends. Eight boards on each side.", "Everybody meets in the middle.", 9, K({ Cannon, Ramp, Whirlpool }), 560, 3, 0, { { { Surfer, 8, 1.1f, 0, 0 }, { Surfer, 8, 1.1f, 0, 1 } } } },
 		{ "The long way", "Seven breakers on the longest road of all.", "Send them back once, and they have to walk it again.", 2, K({ Ramp, Signpost, Crab }), 560, 3, K({ Signpost }), { { { Heavy, 7, 2.4f } } } },
 		// Towers that help others.
-		{ "Louder!", "Twelve surfers, two breakers, and one tower that never shoots.", "A good speech is worth a whole tower.", 0, K({ Volume, Ramp, Cannon }), 620, 4, K({ Volume }), { { { Surfer, 12, 1 }, { Heavy, 2, 4, 5 } } } },
+		{ "Louder!", "Twelve surfers, two breakers, and one tower that never shoots.", "A good speech is worth a whole tower.", 0, K({ Volume, Ramp, Cannon }), 620, 3, K({ Volume }), { { { Surfer, 12, 1 }, { Heavy, 2, 4, 5 } } } },
 		{ "Good night", "Three lullaby singers put your towers to sleep.", "Somebody here is far too loud to sleep.", 1, K({ Volume, Ramp, Cannon }), 620, 3, K({ Volume }), { { { Lullaby, 3, 4 }, { Surfer, 10, 1 } } } },
 		{ "Freeze, then squeeze", "Five breakers with armour. Small hits are wasted.", "Hold them still and hit them hard.", 1, K({ Ice, Crab, Zap }), 560, 3, 0, { { { Heavy, 5, 2.6f } } } },
 		{ "Handbags", "Ten surfers who can't walk past a handbag.", "Let them fight over it where it hurts.", 0, K({ Decoy, Urchin, Ramp }), 380, 3, K({ Decoy }), { { { Surfer, 10, .9f }, { Kid, 6, .6f, 5 } } } },
 		{ "Down the drain", "Eighteen nippers, all at once.", "Pull them together first. Then one hit counts for all.", 2, K({ Whirlpool, Ramp, Zap }), 460, 3, K({ Whirlpool }), { { { Kid, 18, .35f } } } },
 		{ "Free shirts", "Ten surfers against your own team.", "Whoever gets a shirt fights for you. Give them time to fight.", 1, K({ Shirt, Ramp, Ice }), 480, 3, K({ Shirt }), { { { Surfer, 10, 1.1f } } } },
-		{ "Spikes and ice", "Six pots and pans. No lightning, no fire.", "Spines forget about armour, but not about pans. Slow them down.", 2, K({ Ice, Urchin, Ramp, Cannon }), 620, 4, 0, { { { Pans, 6, 2.6f } } } },
-		{ "Rough seas", "Three builders and their sandcastles.", "Water washes sandcastles away.", 1, K({ Ramp, Cannon, Urchin }), 480, 3, K({ Cannon }), { { { Builder, 3, 4 }, { Surfer, 6, 1.2f, 3 } } } },
+		{ "Spikes and ice", "Six pots and pans. No lightning, no fire.", "Spines forget about armour, but they take their time. Slow the pans down.", 2, K({ Ice, Urchin, Ramp }), 620, 3, K({ Urchin, Ice }), { { { Pans, 6, 2.6f } } } },
+		{ "Rough seas", "Three builders and their sandcastles.", "Water washes sandcastles away.", 1, K({ Ramp, Cannon, Urchin }), 480, 3, K({ Cannon }), { { { Builder, 3, 4 } } } },
 		// One boss each.
 		{ "No parking", "One surf van, three places.", "It is big, slow and alone. Forget about crowds.", 0, K({ Cannon, Crab, Zap }), 520, 3, 0, { { { Van, 1, 1 } } }, 9 },
 		{ "Captain on deck", "The kite captain comes alone.", "Bring him down to earth.", 1, K({ Fan, Crab, Ramp, Zap }), 640, 3, K({ Fan }), { { { Captain, 1, 1 } } }, 9 },
@@ -91,6 +91,6 @@ namespace
 		// The end.
 		{ "Old enemies", "The giant and the van, one after the other.", "Strong against one. Strong enough for two.", 3, K({ Light, Crab, Zap, Ramp }), 1100, 4, 0, { { { Van, 1, 1 } }, { { Giant, 1, 1 } } }, 9 },
 		{ "Cheese board", "Planet Gouda eats whoever walks beside her.", "Many quick hits for the ring. Then heat.", 4, K({ Light, Zap, Urchin, Cannon }), 1100, 4, 0, { { { Gouda, 1, 1 }, { Surfer, 10, 1.2f, 2 } } }, 9 },
-		{ "Your Majesty", "The Surfer king, five places, all your XP.", "Everything you have learned so far.", 12, K({ Cannon, Zap, Crab, Light, Volume }), 1500, 5, 0, { { { Surfer, 16, .7f } }, { { King, 1, 1 } } }, 12 }
+		{ "Your Majesty", "The Surfer king, five places, all your XP.", "Everything you have learned so far.", Throne, K({ Cannon, Zap, Crab, Light, Volume }), 1500, 5, 0, { { { Surfer, 16, .7f } }, { { King, 1, 1 } } }, 12 }
 	};
 }

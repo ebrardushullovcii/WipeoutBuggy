@@ -225,6 +225,7 @@ struct FTideBoard
 	void TourStart(SMenuScreens& M, Sign::FPainter& P);
 	void TourVisit(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	void TourResult(SMenuScreens& M, Sign::FPainter& P);
+	void TourCard(SMenuScreens& M, Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, const FString& Art, const FString& Name, const FString& Line, const FString& Tag, bool bCan, bool bDone, TFunction<void()> Take) const;
 	FString TourAdvice() const;
 	// TideCurseShow.cpp: after the last wave every fifth one brings three prizes, each with a curse, and points for what was held.
 	void Bargains(SMenuScreens& M, Sign::FPainter& P);

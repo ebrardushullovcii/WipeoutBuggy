@@ -103,28 +103,6 @@ namespace TideJourneyLocal
 			P.Line(Both,Color,Thick);
 		}
 	}
-	/** One thing to take: a picture, a name, what it does, and a label at the bottom. */
-	void Tile(SMenuScreens& M, FPainter& P, FName Id, FVector2f At, FVector2f Size, const FString& Art, const FString& Name, const FString& Line, const FString& Tag, bool bCan, bool bDone, TFunction<void()> Act)
-	{
-		const FVector2f A = At+FVector2f(M.ShakeOf(Id),0);
-		const FPainter Q = P.Group(A,Size,M.On(Id) ? 1.02f : 1.f);
-		if (M.On(Id)) Q.FocusRing({0,0},Size);
-		Q.Plate(bDone ? EPlate::Teal : EPlate::Navy,{0,0},Size);
-		const FPainter F = bCan || bDone ? Q : Q.Faded(.5f);
-		const float R = FMath::Min(86.f,Size.Y*.18f);
-		F.Circle({Size.X*.5f,30+R},R,bDone ? Navy : Teal,5,Ink);
-		F.Standing(Art,{Size.X*.5f-R*.78f,30+R*.22f},{R*1.56f,R*1.56f});
-		MenuKit::Fitted(F,Name,{Size.X*.5f,2*R+46},Size.X-44,EFont::Sign,38,Mustard,EAlign::Center);
-		F.Wrapped(Line,{28,2*R+104},Size.X-56,EFont::Bold,27,Cream,1.1f,EAlign::Center);
-		if (!Tag.IsEmpty())
-		{
-			const float Wide = FMath::Min(Measure(Tag,Font(EFont::Black,29)).X+56,Size.X-40);
-			Q.Plate(bDone ? EPlate::Navy : bCan ? EPlate::Mustard : EPlate::Off,{(Size.X-Wide)*.5f,Size.Y-74},{Wide,54});
-			MenuKit::Fitted(Q,Tag,{Size.X*.5f,Size.Y-66},Wide-30,EFont::Black,29,bCan && !bDone ? Ink : Cream,EAlign::Center);
-		}
-		P.Layer = Q.Layer;
-		M.Add(Id,At,Size,[&M,Id,bCan,bDone,Act = MoveTemp(Act)] { if (!bCan || bDone) { M.Shake(Id); return; } Act(); },true);
-	}
 	/** Small signs in a row with everything that just came. */
 	void Came(const FPainter& P, const Tide::Journey& J, FVector2f At, float Wide)
 	{
@@ -397,6 +375,29 @@ void FTideBoard::GoTo(SMenuScreens& M, int Lane_)
 	M.Spots.Focus("Way0");
 }
 
+/** One thing to take: a picture, a name, what it does, and a label at the bottom. */
+void FTideBoard::TourCard(SMenuScreens& M, FPainter& P, FName Id, FVector2f At, FVector2f Size, const FString& Art, const FString& Name, const FString& Line, const FString& Tag, bool bCan, bool bDone, TFunction<void()> Take) const
+{
+	const FVector2f A = At+FVector2f(M.ShakeOf(Id),0);
+	const FPainter Q = P.Group(A,Size,M.On(Id) ? 1.02f : 1.f);
+	if (M.On(Id)) Q.FocusRing({0,0},Size);
+	Q.Plate(bDone ? EPlate::Teal : EPlate::Navy,{0,0},Size);
+	const FPainter F = bCan || bDone ? Q : Q.Faded(.5f);
+	const float R = FMath::Min(86.f,Size.Y*.18f);
+	F.Circle({Size.X*.5f,30+R},R,bDone ? Navy : Teal,5,Ink);
+	F.Standing(Art,{Size.X*.5f-R*.78f,30+R*.22f},{R*1.56f,R*1.56f});
+	MenuKit::Fitted(F,Name,{Size.X*.5f,2*R+46},Size.X-44,EFont::Sign,38,Mustard,EAlign::Center);
+	F.Wrapped(Line,{28,2*R+104},Size.X-56,EFont::Bold,27,Cream,1.1f,EAlign::Center);
+	if (!Tag.IsEmpty())
+	{
+		const float Wide = FMath::Min(Measure(Tag,Font(EFont::Black,29)).X+56,Size.X-40);
+		Q.Plate(bDone ? EPlate::Navy : bCan ? EPlate::Mustard : EPlate::Off,{(Size.X-Wide)*.5f,Size.Y-74},{Wide,54});
+		MenuKit::Fitted(Q,Tag,{Size.X*.5f,Size.Y-66},Wide-30,EFont::Black,29,bCan && !bDone ? Ink : Cream,EAlign::Center);
+	}
+	P.Layer = Q.Layer;
+	M.Add(Id,At,Size,[&M,Id,bCan,bDone,Do = MoveTemp(Take)] { if (!bCan || bDone) { M.Shake(Id); return; } Do(); },true);
+}
+
 /** Between two islands. */
 void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size)
 {
@@ -430,7 +431,7 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 			case Tide::Ware::EarlyStart: Art = TEXT("shop-head-start"); Name = TEXT("Express ferry"); Line = FString::Printf(TEXT("You land on the next island with %d%% more XP"),O.Much); break;
 			case Tide::Ware::QuietDay: Art = TEXT("no-speed-limit"); Name = TEXT("A word with the mayor"); Line = TEXT("The next island has no tricks"); break;
 			}
-			Tile(M,P,Id(I),At+FVector2f(float(I)*(Wide+Gap),224),{Wide,Size.Y-224},Art,Name,Line,bGone ? FString(TEXT("Yours")) : FString::Printf(TEXT("%d dollars"),O.Price),Tour.Cash >= O.Price,bGone,[this,&M,I] { if (Tour.Buy(I)) { Play(M,TEXT("loot_open"),2,.8f); Write(); } });
+			TourCard(M,P,Id(I),At+FVector2f(float(I)*(Wide+Gap),224),{Wide,Size.Y-224},Art,Name,Line,bGone ? FString(TEXT("Yours")) : FString::Printf(TEXT("%d dollars"),O.Price),Tour.Cash >= O.Price,bGone,[this,&M,I] { if (Tour.Buy(I)) { Play(M,TEXT("loot_open"),2,.8f); Write(); } });
 		}
 		return;
 	}
@@ -439,8 +440,8 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 	{
 		Header(TEXT("shop-toolbox"),TEXT("The garage"),bDone ? (Tour.Answered ? TEXT("The mechanic used to race. You don't want to know how it ended.") : TEXT("Good as new. Well. Good as old.")) : TEXT("There's time for one thing before the ferry leaves."),200);
 		const int Gets = FMath::Min(Tour.Mends(),Tour.Full-Tour.Lives);
-		Tile(M,P,Id(0),At+FVector2f(0,224),{Wide,Size.Y-224},TEXT("duct-tape"),TEXT("Mend the tank"),!bDone && !Gets ? FString(TEXT("It's full already")) : FString::Printf(TEXT("Up to %d lives come back. Now you have %d of %d."),Tour.Mends(),Tour.Lives,Tour.Full),Tour.Answered == 0 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 0,[this,&M] { if (Tour.Mend(0)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
-		Tile(M,P,Id(1),At+FVector2f(Wide+Gap,224),{Wide,Size.Y-224},TEXT("shop-stunt-school"),TEXT("Train your driver"),FString::Printf(TEXT("Two levels more. Now it's level %d of %d."),Tour.Level,Tide::TopLevel),Tour.Answered == 1 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 1,[this,&M] { if (Tour.Mend(1)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
+		TourCard(M,P,Id(0),At+FVector2f(0,224),{Wide,Size.Y-224},TEXT("duct-tape"),TEXT("Mend the tank"),!bDone && !Gets ? FString(TEXT("It's full already")) : FString::Printf(TEXT("Up to %d lives come back. Now you have %d of %d."),Tour.Mends(),Tour.Lives,Tour.Full),Tour.Answered == 0 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 0,[this,&M] { if (Tour.Mend(0)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
+		TourCard(M,P,Id(1),At+FVector2f(Wide+Gap,224),{Wide,Size.Y-224},TEXT("shop-stunt-school"),TEXT("Train your driver"),FString::Printf(TEXT("Two levels more. Now it's level %d of %d."),Tour.Level,Tide::TopLevel),Tour.Answered == 1 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 1,[this,&M] { if (Tour.Mend(1)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
 		return;
 	}
 	const Tide::Encounter& E = Tide::Encounters[Tour.Event()];

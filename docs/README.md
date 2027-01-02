@@ -32,6 +32,8 @@ What's decided and what's a suggestion stands at the top of each one.
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
 | [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. |
+| [tower-defense-journey.md](tower-defense-journey.md) | Seven islands in one go on a map with forks: its rules, how hard each step is, and how to check it |
+| [tower-defense-puzzles.md](tower-defense-puzzles.md) | The sixty puzzles: how each was proven to be solvable, and how to make new ones when the balance changes |
 | [road-trip-state.md](road-trip-state.md) | Where Road Trip stands: what works, how hard it is, what is open and how to check it |
 | [road-trip-garage.md](road-trip-garage.md) | Everything between two Road Trips: challenges, the garage, and how to add a piece of your own |
 | [mode-menus.md](mode-menus.md) | The menus of every way to play: the way in, how a page is laid out, adding a page or a door, and pictures of them without Unreal |
