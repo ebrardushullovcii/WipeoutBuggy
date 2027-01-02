@@ -62,6 +62,8 @@ public:
 	void PutIn(FName Piece, const FVector& Middle, float Yaw, float Longest, FName Clip, float Time);
 	/** How many times as big a model has to be drawn to be this high, or this wide. */
 	float Fit(FName Piece, float Tall, float Wide = 0.f);
+	/** These come from the disk one after the other while the game goes on, so they're there when somebody needs them. */
+	void Ahead(TConstArrayView<const TCHAR*> Pieces);
 	FPropArt Props;
 	FMergedArt Whole;
 
@@ -70,8 +72,12 @@ private:
 	struct FStill { FInstancePool Pool; };
 	FStill* Still(FName Path);
 	FBox BoxOf(FName Piece);
+	/** It isn't here yet, and comes in the background. */
+	bool Coming(FName Piece);
 	TMap<FName, FBox> Boxes;
 	TSet<FName> Asked;
+	TArray<FName> Later;
+	FName Next;
 	TMap<FName, FString> Paths;
 	TMap<FName, TUniquePtr<FStill>> Stills;
 	TArray<FTidePlay> Plays;
