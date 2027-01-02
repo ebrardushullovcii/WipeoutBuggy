@@ -67,7 +67,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	Menu->Open(EMenu::Title); Save("title-first", 3.f);
 	Menu->Me().SkipTutorial(); Menu->Me().SetPoints(1640); Menu->Me().Played = 9;
 	Menu->Open(EMenu::Title); Save("title", 3.f); Menu->Spots.Focus("Modes"); Save("title-ways", 1.f);
-	Menu->Open(EMenu::Modes); Sizes("way");
+	Menu->Open(EMenu::Modes); Sizes("way"); Save("phone-way", 1.f, { 1820, 840 });
 	for (const char* Name : { "Maps", "TowerDefense" }) { Menu->Spots.Focus(Name); Save(std::string("way-") + Name, 1.f); }
 	Save("way-moving", .5f);
 	// On the way: the postcard grows, and then the level loads. Stopped just before that.
@@ -94,6 +94,10 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	Menu->Spots.Focus("Share"); Menu->Spots.Act(); Sizes("own-share"); Menu->Spots.Focus("Done"); Menu->Spots.Act();
 	Menu->Spots.Focus("PasteCode"); Menu->Spots.Act(); Save("own-friend");
 	for (const bool bWon : { true, false }) { B.Begin(Tide::Homemade, 0); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = bWon ? 7 : 0; B.Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; B.Ended = 0; Save(bWon ? "own-won" : "own-lost", 3.f); }
+	// After the last wave: three bargains, a fight with a row of curses, and what it was worth.
+	B.Begin(1, 1); B.bPretend = true; B.Game.Skip(B.Game.Last() + 1); B.Game.Wave = B.Game.Last(); B.Game.State = Tide::Phase::Won; B.Game.GoOn(); B.Ended = 0; Save("tide-bargains");
+	B.Game.Take(1); for (const auto& [C, Rank] : { std::pair<Tide::Curse, int>{ Tide::Curse::Union, 3 }, { Tide::Curse::Kites, 2 }, { Tide::Curse::Boxes, 1 }, { Tide::Curse::Rings, 2 } }) B.Game.Hex(C, Rank);
+	B.Game.Wave += 23; B.Game.More.Bargains = 5; B.Game.More.Carried = 90; Save("tide-cursed"); B.Game.Popped = 9120; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-endless-over", 3.f);
 	printf("%d of %d buttons out of reach\n", Lost, Walked);
 	return Lost ? 1 : 0;
 }

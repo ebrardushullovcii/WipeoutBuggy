@@ -188,7 +188,7 @@ void FTideMaker::TurnDial(SMenuScreens& M, Tide::Dial Which, int Way)
 TOptional<FBox2f> FTideMaker::Room() const
 {
 	if (Page == EPage::Bench || Page == EPage::Friend || (Page == EPage::Share && CameFrom != EPage::Shelf)) return FBox2f(FVector2f(20, 112), FVector2f(1440, 965));
-	return FBox2f(FVector2f(20, 112), FVector2f(1330, 745)); // between the cards and the plate
+	return FBox2f(FVector2f(400, 112), FVector2f(1330, 745)); // between the signs, the cards and the plate
 }
 
 FVector2f FTideMaker::Spot(const SMenuScreens& M, Tide::Point Place) const
