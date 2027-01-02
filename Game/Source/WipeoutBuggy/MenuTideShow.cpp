@@ -150,10 +150,13 @@ namespace MenuTideShowLocal
 			if (K == Tide::King) { Add(Which + TEXT("wave"), 2.f, nullptr, Yes); Add(Which + TEXT("roll"), 5.f, nullptr, Yes); }
 			Add(Which + TEXT("after"), 5.f, nullptr, Yes);
 		}
-		if (Picked(TEXT("worn"))) for (int K = Tide::Van; K <= Tide::King; ++K)
+		for (int K = Tide::Van; K <= Tide::King; ++K)
 		{
+			if (!Picked(TEXT("worn")) && !Picked(FString::Printf(TEXT("worn%d"), K - Tide::Van))) continue;
 			Add(TEXT("worngo"), .2f, Boss(K, 0), Yes, false);
 			Add(FString::Printf(TEXT("worn%d"), K - Tide::Van), 6.f, [Board] { if (FTideBoard* D = Board()) for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) { U.Plan = 0; U.Trick = 9.f; U.Stage = 2; U.Health = U.Max * .3f; } }, Yes);
+			Add(FString::Printf(TEXT("worn%d_later"), K - Tide::Van), 12.f, nullptr, Yes);
+			Add(FString::Printf(TEXT("worn%d_calls"), K - Tide::Van), 6.f, [Board] { if (FTideBoard* D = Board()) for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) U.Health = U.Max * .2f; }, Yes);
 		}
 		// Gnorman: hidden in his corner, on his bucket, and with each kind of catch on the line.
 		const auto Gnome = [Board](int Kind, float When) { return TFunction<void()>([Board, Kind, When]
