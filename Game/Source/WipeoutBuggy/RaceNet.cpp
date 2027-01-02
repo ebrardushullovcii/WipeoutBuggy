@@ -77,6 +77,7 @@ bool FRaceNet::HearSetup(FRaceReader& In)
 {
 	const FString Said = In.Text(200);
 	if (!In.bBad && FRaceSetup::FromText(Said, Setup)) return true;
+	UE_LOG(LogTemp, Warning, TEXT("Race with friends: this race can't be read here: %s%s"), *Said, In.bBad ? TEXT(", and the packet is too short") : TEXT(""));
 	In.bBad = true;
 	Leave(TEXT("The host has another version of the game."));
 	return false;
