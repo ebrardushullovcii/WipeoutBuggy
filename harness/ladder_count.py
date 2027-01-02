@@ -52,13 +52,14 @@ def run_batch(args):
     if not os.path.exists(play_bin):
         sys.exit(f'Missing {play_bin}. Build harness first.')
 
+    tag = f'{args.driver}+tricks' if args.tricks else args.driver
     wanted_seeds = list(range(args.seed_from, args.seed_from + args.count))
     total_added = 0
     for car in cars:
         for step in steps:
-            missing = [s for s in wanted_seeds if (args.driver, args.route, args.level, car, step, s) not in existing]
+            missing = [s for s in wanted_seeds if (tag, args.route, args.level, car, step, s) not in existing]
             if not missing:
-                print(f'skip {args.driver} {car} step={step}: all {len(wanted_seeds)} seeds present', flush=True)
+                print(f'skip {tag} {car} step={step}: all {len(wanted_seeds)} seeds present', flush=True)
                 continue
             # Group contiguous missing seeds into bounded chunks (<= args.chunk) so each subprocess stays short
             runs = []
@@ -80,6 +81,9 @@ def run_batch(args):
                     'TRIP_SEED_FROM': str(s0),
                     'HARNESS_AT_ONCE': str(args.at),
                 }
+                if args.tricks:
+                    env['TRIP_TRICKS'] = '1'
+                tag = f'{args.driver}+tricks' if args.tricks else args.driver
                 cmd = [play_bin, 'trips', REPO, args.driver, str(n), '1340', f'CarStep={step}', 'DriverStep=0']
                 added = 0
                 wins = 0
@@ -89,7 +93,7 @@ def run_batch(args):
                             if not line.startswith('{'):
                                 continue
                             obj = json.loads(line)
-                            obj['driver'] = args.driver
+                            obj['driver'] = tag
                             obj['route'] = args.route
                             obj['level'] = args.level
                             obj['car'] = car
@@ -104,7 +108,7 @@ def run_batch(args):
                             wins += 1 if obj.get('won') else 0
                     proc.wait()
                 total_added += added
-                print(f'{args.driver} {car:17s} step={step:2d} seeds={s0}..{s0+n-1}: +{added} rows (won {wins}/{added})', flush=True)
+                print(f'{tag} {car:17s} step={step:2d} seeds={s0}..{s0+n-1}: +{added} rows (won {wins}/{added})', flush=True)
     print(f'Done. Added {total_added} rows to {args.out}', flush=True)
 
 
@@ -144,6 +148,8 @@ def print_summary(args):
 
         def rule_stat(step, key):
             xs = by_cell.get((car, step), [])
+            if not xs and step == 5:
+                xs = by_cell.get((car, 10), [])
             if not xs:
                 return '-'
             vals = [int(r.get('went', {}).get(key, 0)) for r in xs]
@@ -182,6 +188,7 @@ def main():
     r.add_argument('--seed-from', type=int, default=1)
     r.add_argument('--count', type=int, default=60)
     r.add_argument('--chunk', type=int, default=20)
+    r.add_argument('--tricks', action='store_true')
     r.add_argument('--at', type=int, default=os.cpu_count() or 4)
     r.add_argument('--out', default=DEFAULT_OUT)
 
