@@ -81,8 +81,9 @@ namespace
 		double BossTime = 0, BossSeen = 0, Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<int, std::string> Fights; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;
 		// Where the trip goes: one letter for every ten seconds, and how long the longest stay in one piece of land was.
 		std::string Lands; FIntPoint Patch(99999, 99999); double Stay = 0, Longest = 0;
+		static const bool bStopsAtWin = std::getenv("TRIP_UNTIL_WIN") != nullptr; // the endless part after it takes the longest to play
 		std::string Work; int Worked = 0, DoneWas = 0;
-		while (T->News.RoundSeconds < Seconds && !T->IsOver() && W->RealTimeSeconds < Seconds * 4)
+		while (T->News.RoundSeconds < Seconds && !T->IsOver() && !(T->bWonTrip && bStopsAtWin) && W->RealTimeSeconds < Seconds * 4)
 		{
 			const float Dt = 1.f / 60.f; const float Before = T->News.RoundSeconds; if (bPerson) Person.Drive(*T, Dt); else Bot.Drive(*T, Dt); W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0.f) continue; ++Frames;
 			const FVector At = T->Car()->GetActorLocation(); Metres += FVector::Dist2D(At, Last) * .01; Last = At; Fast += T->Car()->GetState().Velocity.Size2D() * .01 * D; Air += T->Car()->GetState().GroundedWheels ? 0 : D; Worst = FMath::Max(Worst, double(T->FloorAt(FVector2f(At.X, At.Y))) - At.Z);
