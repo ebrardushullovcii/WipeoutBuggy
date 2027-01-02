@@ -5070,6 +5070,30 @@ namespace
 			if (UI.Listens() && UI.Spots.Hover(At)) UI.Spots.Act();
 		};
 
+		// 0. A finger can't point first: one tap on another weapon only shows it, the second one swaps.
+		{
+			UI.Open(true);
+			PaintSwap();
+			const bool bTouchWas = Fingers::Used();
+			Fingers::Used(true);
+			const TArray<FName> Others = AEndless::Of(Round)->Choices(false);
+			const FName Was = UI.Picked;
+			FLoadout& Load = Round->Arms()->Load;
+			if (Others.Num() > 1)
+			{
+				const auto TapOn = [&](FName N) { PaintSwap(); if (UI.Spots.Hover(UI.Spots.MiddleOf(FName(*FString::Printf(TEXT("Put%s"), *N.ToString()))))) UI.Tap(); };
+				TapOn(Others[0]);
+				Expect(Load.WeaponLevel(Was) > 0 && Load.WeaponLevel(Others[0]) == 0, "endless by finger: the first tap only shows the new weapon");
+				TapOn(Others[1]);
+				Expect(Load.WeaponLevel(Was) > 0 && Load.WeaponLevel(Others[1]) == 0, "endless by finger: a tap on another one shows that one");
+				TapOn(Others[1]);
+				Expect(Load.WeaponLevel(Was) == 0 && Load.WeaponLevel(Others[1]) > 0, "endless by finger: the second tap swaps");
+			}
+			else Expect(false, "endless by finger: there are weapons to swap");
+			Fingers::Used(bTouchWas);
+			UI.Open(false);
+		}
+
 		// 1. Car tab -> Towers tab: a same-step click at a Car Put* button must NOT replace a weapon.
 		UI.Open(true);
 		Expect(UI.IsOpen() && !UI.bTowers, "endless stale: opened on Car tab");

@@ -97,6 +97,7 @@ void SEndlessScreen::Open(bool bOn)
 	if (bOn == bOpen || (bOn && (!E || !E->CanSwap()))) return;
 	Spots.ForgetButtons();
 	bOpen = bOn;
+	Tapped = NAME_None;
 	bMoving = bSure = bStickFree = false; StepWait = 0.f; Lean = FVector2f::ZeroVector; Chosen = nullptr;
 	if (!Owner.IsValid() || !Owner->GetRound()) return;
 	ARoundGame* G = Owner->GetRound();
@@ -117,7 +118,7 @@ void SEndlessScreen::Open(bool bOn)
 void SEndlessScreen::Turn(bool bToTowers)
 {
 	Spots.ForgetButtons();
-	bTowers = bToTowers; bMoving = bSure = false;
+	bTowers = bToTowers; bMoving = bSure = false; Tapped = NAME_None;
 	Round->Noise2D("Click");
 	if (!bTowers) { Spots.Focus(Spot(TEXT("Slot"), Picked)); return; }
 	if (!Chosen.IsValid()) for (ATowerActor* Item : Round->AllTowers()) if (Item && !MergedTowers::IsMerged(*Item)) { Chosen = Item; break; }
@@ -126,6 +127,7 @@ void SEndlessScreen::Turn(bool bToTowers)
 
 void SEndlessScreen::Back()
 {
+	Tapped = NAME_None;
 	if (bMoving) { bMoving = false; Spots.ForgetButtons(); Round->Noise2D("Click"); return; }
 	Open(false);
 }
@@ -166,8 +168,17 @@ bool SEndlessScreen::Click(const FVector2D& Screen, const FKey& Which)
 	if (Which != EKeys::LeftMouseButton && Which != EKeys::RightMouseButton) return Press(Which, false);
 	Point(Screen);
 	if (Which == EKeys::RightMouseButton) Back();
-	else if (Which == EKeys::LeftMouseButton && Spots.Hover(Sheet.Point(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen))))) Spots.Act();
+	else if (Which == EKeys::LeftMouseButton && Spots.Hover(Sheet.Point(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen))))) Tap();
 	return true;
+}
+
+void SEndlessScreen::Tap()
+{
+	const FString Id = Spots.Current.ToString();
+	const bool bShowsFirst = Fingers::Used() && (Id.StartsWith(TEXT("Put")) || Id.StartsWith(TEXT("Free")));
+	if (bShowsFirst && Tapped != Spots.Current) { Tapped = Spots.Current; if (Round) Round->Noise2D("Click"); return; }
+	Tapped = NAME_None;
+	Spots.Act();
 }
 
 void SEndlessScreen::Point(const FVector2D& Screen)
@@ -429,6 +440,7 @@ void SEndlessScreen::PaintChoices(FPainter& P, FVector2f At, FVector2f Size)
 	const TArray<FName> Lose = Round->Arms()->Load.NeedsFor(Picked);
 	FString Head = FString::Printf(TEXT("Put this in instead of %s"), *NameOf(Picked));
 	for (int32 i = 0; i < Lose.Num(); ++i) Head += (i ? TEXT(" and ") : TEXT(". That ends ")) + FLoadout::Evolution(Lose[i])->DisplayName;
+	for (const FName N : List) if (!Tapped.IsNone() && Tapped == Spot(TEXT("Put"), N)) Head = FString::Printf(TEXT("Tap %s again to swap it for %s"), *NameOf(N), *NameOf(Picked)) + (Lose.Num() ? Head.Mid(Head.Find(TEXT(". That ends "))) : FString());
 	Fitted(P, Head, At + FVector2f(30, 16), Size.X - 60.f, EFont::ExtraBold, 30, Lose.Num() ? Mustard : Cream);
 	const float About = 236.f, Room = Size.Y - 66.f - About - 12.f, Wide = Size.X - 48.f;
 	// As big as they can be with all of them on the screen.
@@ -607,7 +619,7 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 		P.Circle(LinkMid - FVector2f(0, 26), 36, bMergeOn ? Mustard : Navy, 4, bMergeOn ? Cream : Mustard);
 		P.Standing(MergedPic, LinkMid - FVector2f(35, 62), { 70, 70 });
 	}
-	P.Text(bMoving ? TEXT("Where should it go?") : TEXT("Pick a tower"), At + FVector2f(28, 16), EFont::ExtraBold, 30, bMoving ? Mustard : Cream);
+	P.Text(bMoving ? (Tapped.ToString().StartsWith(TEXT("Free")) ? TEXT("Tap it again to move it there") : TEXT("Where should it go?")) : TEXT("Pick a tower"), At + FVector2f(28, 16), EFont::ExtraBold, 30, bMoving ? Mustard : Cream);
 
 	if (!T)
 	{

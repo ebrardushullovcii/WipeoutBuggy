@@ -57,6 +57,8 @@ private:
 	void Chip(const Sign::FPainter& P, ESurferState S, FVector2f At) const;
 	static FString TowerPicture(const ATowerActor& T);
 	FString NameOf(FName Piece) const;
+	/** A finger has no way of only pointing: what can't be taken back shows itself at the first tap and happens at the second. */
+	void Tap();
 	void Turn(bool bToTowers);
 	void Back();
 
@@ -72,6 +74,8 @@ private:
 	bool bOpen = false, bTowers = false, bPad = false, bMoving = false, bSure = false, bStickFree = false;
 	/** What is about to be replaced, and the chosen tower. */
 	FName Picked;
+	/** On a phone: the exchange or the place that the last tap showed. */
+	FName Tapped;
 	TWeakObjectPtr<ATowerActor> Chosen;
 	FVector2f Lean = FVector2f::ZeroVector;
 	float StepWait = 0.f, W = 1920.f, H = 1080.f, Dt = 0.f;
