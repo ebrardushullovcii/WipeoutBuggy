@@ -61,6 +61,7 @@ FTideBoard::FTideBoard()
 	Data->TryGetNumberField(TEXT("Learned"),Learned);
 	for (int I = 0; I < Tide::Helpers; ++I) if (int32 Had = 0; Data->TryGetNumberField(FString::Printf(TEXT("Bag%d"),I),Had)) Bag[I] = FMath::Clamp(Had,0,Tide::MostInBag);
 	if (FString Line; Data->TryGetStringField(TEXT("Beaten"),Line)) Recall(Line);
+	if (FString Line; Data->TryGetStringField(TEXT("Puzzles"),Line)) for (int I = 0; I < Line.Len() && I < int(Tide::Puzzles.size()); ++I) Solved.Add(uint8(FMath::Clamp(int(Line[I]-TEXT('0')),0,3)));
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Glued"),Had)) Glued = uint32(FMath::Clamp(Had,0.,double((1 << Tide::Merges)-1)));
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Crowned"),Had)) Crowned = uint32(FMath::Clamp(Had,0.,double((1 << Tide::Kinds)-1)));
 	double Known = 0;
@@ -74,7 +75,7 @@ FTideBoard::FTideBoard()
 	if (Data->TryGetNumberField(TEXT("DayRow"),Some)) Streak = FMath::Max(Some,0);
 	if (Data->TryGetNumberField(TEXT("DayLongest"),Some)) Longest = FMath::Max(Some,0);
 	if (Data->TryGetNumberField(TEXT("DayWins"),Some)) DaysWon = FMath::Max(Some,0);
-	RecallShows(*Data);
+	RecallShows(*Data); RecallTour(*Data);
 	Shelved.Load(Found)->TryGetStringField(TEXT("Game"),Kept);
 	// Whoever has played before knows them all. Tests want them all as well.
 	bool bPlayed = FSafeFile::IsTest();
@@ -123,6 +124,7 @@ void FTideBoard::Write()
 	Data->SetNumberField(TEXT("Shop"),double(Shop));
 	Data->SetNumberField(TEXT("Learned"),Learned);
 	Data->SetStringField(TEXT("Beaten"),Tolls());
+	if (Solved.Num()) { FString Line; for (const uint8 N : Solved) Line += FString::FromInt(N); Data->SetStringField(TEXT("Puzzles"),Line); }
 	Data->SetNumberField(TEXT("Glued"),double(Glued));
 	if (Crowned) Data->SetNumberField(TEXT("Crowned"),double(Crowned));
 	if (Gifted) Data->SetNumberField(TEXT("Gifted"),Gifted);
@@ -141,7 +143,7 @@ void FTideBoard::Write()
 			if (Best[I][D]) Data->SetNumberField(ScoreKey(I,D),Best[I][D]);
 			if (Farthest[I][D]) Data->SetNumberField(ScoreKey(I,D,TEXT("wave")),Farthest[I][D]);
 		}
-	NoteShows(*Data);
+	NoteShows(*Data); NoteTour(*Data);
 	bSaved = Scores.Save(Data);
 	FModeTrophies::Saved();
 }
@@ -149,7 +151,7 @@ void FTideBoard::Write()
 void FTideBoard::Keep()
 {
 	// Only between waves: whoever comes back starts the wave they left.
-	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Bare())) return;
+	if (bSetup || Riddle >= 0 || Game.State != Tide::Phase::Ready || (!Game.Wave && Bare())) return;
 	Kept = FString::Printf(TEXT("%s%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),Drawn() ? TEXT("*") : TEXT(""),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT("|"),TEXT("")).Replace(TEXT("#"),TEXT("")),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1],T.bLegend ? 1 : 0,T.Talent[0],T.Talent[1],T.Talent[2]);
@@ -162,7 +164,7 @@ void FTideBoard::Keep()
 	KeepMore();
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("Game"),Kept);
-	Shelved.Save(Data);
+	(bTouring ? Camp : Shelved).Save(Data);
 }
 
 // Everything newer has a name, so that nobody counts on a place in the line: "#bag=3,0". A value may hold anything but # and |.
@@ -187,6 +189,7 @@ void FTideBoard::KeepMore()
 	if (bPlayful) Also(TEXT("free"),TEXT("1"));
 	if (bBare) Also(TEXT("bare"),TEXT("1"));
 	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
+	if (bTouring) Also(TEXT("journey"),UTF8_TO_TCHAR(Tour.Write().c_str()));
 	if (Game.Odd.Angle > 0 || Game.Odd.Owes > 0 || Game.Odd.Tidy || Game.Odd.Broken) Also(TEXT("odd"),FString::Printf(TEXT("%.4f,%.4f,%u,%d"),Game.Odd.Angle,Game.Odd.Owes,Game.Odd.Tidy,Game.Odd.Broken));
 	KeepCurses();
 }
@@ -221,9 +224,9 @@ void FTideBoard::ResumeMore()
 
 void FTideBoard::Forget()
 {
-	if (Kept.IsEmpty()) return;
+	if (Kept.IsEmpty() || Riddle >= 0) return;
 	Kept.Reset();
-	Shelved.Save(MakeShared<FJsonObject>());
+	(bTouring ? Camp : Shelved).Save(MakeShared<FJsonObject>());
 }
 
 FString FTideBoard::Waiting() const
@@ -313,7 +316,7 @@ bool FTideBoard::Resume()
 		const auto L = [&Count](int I) { return FCString::Atoi(*Count[I]); };
 		Game.Book = { L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),unsigned(FCString::Atoi64(*Count[10])),float(L(11)) };
 	}
-	ResumeMore();
+	ResumeMore(); ResumeTour(N(3));
 	Game.Support(); // coupons and sight of the towers that came back
 	Game.Deal(); // left while choosing
 	return true;
@@ -479,6 +482,8 @@ void FTideBoard::Fetch() const
 
 void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int Carry)
 {
+	if (bTouring && !bNextStop) StepOff();
+	bTouring = bNextStop; bNextStop = bFinishNow = false;
 	// An event is only for the game that was started for it.
 	Event = MoveTemp(Ticket); Ticket = Tide::Contest(); EventNews.Reset();
 	Seed = Luck ? Luck : unsigned(FMath::RandRange(1,1000000));
@@ -487,15 +492,19 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	if (Which == Tide::Homemade) { Difficulty = Tide::Installed().Get(Tide::Dial::Hard); Carry = 0; Day = -1; }
 	Island = Which; Level = Difficulty; ++Games;
 	Gifts = Carry >= 0 ? unsigned(Carry) : Shared() ? 0u : Tide::Earned(AllStars());
-	View = EView::Islands; Ringed = 0; Newest = -1;
+	View = EView::Islands; Ringed = 0; Newest = -1; Riddle = -1;
 	bBare = Barefoot::bOn && !Shared();
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
 	bUnpacked = false; bJobs = bBag = false; Brought.Reset(); NewJobs = 0; JobFor = 0; ShellsBefore = ShellsEarned();
 	Guest = Fallen = -1; Newcomer = Greeted = 0; Entering = Falling = 0;
-	Game.Begin(Which,Difficulty,Rule,Seed);
-	Game.Enter(Event);
-	Hide();
-	Game.Hire(Event.Driver >= 0 ? Event.Driver : Known(Driver) ? Driver : 0,Game.Door());
+	if (bTouring) Tour.Begin(Game);
+	else
+	{
+		Game.Begin(Which,Difficulty,Rule,Seed);
+		Game.Enter(Event);
+		Hide();
+		Game.Hire(Event.Driver >= 0 ? Event.Driver : Known(Driver) ? Driver : 0,Game.Door());
+	}
 	Fetch();
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
 	Lost.Reset(); bHelped = bPretend = bPlayful = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
@@ -546,24 +555,28 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	FTideSound::Follow(*this,M,Dt);
 	Mix(Dt);
 	if (const int What = Wanted; What) { Wanted = 0; StartShow(M,What == 3 ? Tide::TrialOn(ThisTrial()) : Tide::GiantOn(ThisWeek(),What == 2)); }
+	if (bSetup && bTouring) { StepOff(); View = EView::Journey; M.PageAt = M.Now; M.Spots.Focus(Tour.Over() ? "TourAgain" : "TourGo"); }
 	if (bSetup) { if (View == EView::Maker && Maker) Maker->Update(M,Dt); return; }
 	if (M.Owner.IsValid())
 		if (const UTunePanel* F1 = M.Owner->GetGameInstance()->GetSubsystem<UTunePanel>(); F1 && F1->IsOpen()) return;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
+	if (Riddle >= 0) Game.Tune = Tide::Rules(); // the same for everybody
 	if (bPlayful) { Game.Tune.Invincible = true; Game.Coins = 99999; }
 	if (Greets >= 0) { FTideSound::Say(M,Greets,TEXT("start")); Greets = -1; Spoke = 5; }
 	CheckJobs(M); JobFor -= Dt; Learn(Dt);
 	Spoke -= Dt; if ((Entering <= 0 && Falling <= 0) || !Below()) Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
+	if (Riddle >= 0 && Game.State == Tide::Phase::Lost && Ended > 1.8f) { PlanPuzzle(); return; }
 	// In the real world the last one falls before the page comes, so it begins below zero.
 	const float Before = Ended;
-	Ended = Game.Finished() ? Ended + Dt : Eye && !bThrough ? -4.2f : 0.f;
+	Ended = Game.Finished() ? Ended + Dt : Eye && !bThrough && Riddle < 0 ? -4.2f : 0.f;
 	if (Game.Finished() && Ended < .5f) Cheer(M,Before,Ended);
-	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Lost.Len() ? "Retry" : Following() >= 0 ? "Onward" : "Again"); // the page is there now
+	if (Game.Finished() && Ended >= 0 && Ended < Dt) M.Spots.Focus(Riddle >= 0 ? "NextPuzzle" : bTouring ? "TourOn" : Lost.Len() ? "Retry" : Following() >= 0 ? "Onward" : "Again"); // the page is there now
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
 	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (const EAsk Now = Asks(); Now == EAsk::Nothing || Now != Asked) { Dealt = 0; Asked = Now; }
 	if (Asked == EAsk::Nothing) {}
 	else if ((Dealt += Dt) <= Dt) { if (Asks() == EAsk::Bargain) Play(M,TEXT("tide_bargain"),4,.9f); else Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
+	if (bFinishNow) { bFinishNow = false; EndStop(M); }
 	if (Game.Finished() || bPaused || Asks() != EAsk::Nothing) return;
 	Introduce(Dt);
 	bool bSaves = false;
@@ -591,6 +604,8 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	Bosses(M,Dt); if (Event.On()) WatchShow(M);
 	if (Game.Spent && !bSpent) { Ringed = 3.2f; Play(M,TEXT("lifeguard_rescue"),1,.9f); }
 	Listen(M,float(Dt*Pace*Pacing));
+	if (Riddle >= 0 && FollowPuzzle(M,Dt)) return;
+	if (bTouring && Game.Finished()) { EndStop(M); return; }
 	if (Game.Finished()) AtWheel(M,false);
 	if (Game.State == Tide::Phase::Won)
 	{
@@ -660,6 +675,7 @@ void FTideBoard::Pick(int Type)
 	if (Type >= Tide::Kinds)
 	{
 		if (Event.Driver >= 0) { Refuse(TEXT("This trial has a driver of its own")); return; }
+		if (bTouring) { Refuse(TEXT("Your driver stays for the whole journey")); return; }
 		if (!Known(Type-Tide::Kinds)) { Refuse(TEXT("Win on another island first")); return; }
 		if (Game.Wave > 0) { Refuse(TEXT("You can change drivers before the first wave")); return; }
 		// They swap seats right where the car stands.
@@ -718,7 +734,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	{
 		const Tide::Match Was = Game;
 		const int I = Game.Build(Tool,Cursor);
-		if (I < 0) { Refuse(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : Game.Ground(Game.Snap(Cursor)) == Tide::Site::Junk ? TEXT("Junk! Park your driver next to it during a wave") : Game.Ground(Game.Snap(Cursor)) == Tide::Site::Loose ? TEXT("No cable gets there. Build near a socket or another tower") : TEXT("Pick open ground beside the road")); return; }
+		if (I < 0) { Refuse(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : Game.Ground(Game.Snap(Cursor)) == Tide::Site::Junk ? TEXT("Junk! Park your driver next to it during a wave") : Game.Ground(Game.Snap(Cursor)) == Tide::Site::Loose ? TEXT("No cable gets there. Build near a socket or another tower") : Game.More.Pads.size() ? TEXT("Only on the rings") : TEXT("Pick open ground beside the road")); return; }
 		Remember(Was);
 		FTideSound::Built(M,Tool); Tool = -1; Keep();
 	}
@@ -836,17 +852,25 @@ void FTideBoard::Launch(SMenuScreens& M)
 	if (!bPaused && Game.Hurry()) { Play(M,TEXT("tide_wave_go"),7,.7f); Delay = 0; return; }
 	// A second tap right after sending a wave is a slip, not a pause.
 	if (Game.State == Tide::Phase::Running) { if (bPaused || Game.WaveAge > .4f) bPaused = !bPaused; }
+	else if (Riddle >= 0 && !Game.Wave) SendPuzzle(M);
 	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("tide_wave_go"),Game.Next().Boss >= 0 && bThrough ? 1 : 7,.65f); /* in the real world each boss brings a sound of their own */ }
 }
 
 void FTideBoard::Back(SMenuScreens& M)
 {
 	if (bRules) { bRules = false; M.PageAt = M.Now; M.Spots.Focus("Rules"); return; }
-	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; M.PageAt = M.Now; return; }
+	if (bSetup && View == EView::Journey && bOnTour && Tour.Over()) { bOnTour = false; if (Tour.Now == Tide::Journey::Stage::Won) TourStep = FMath::Min(ToursWon,Tide::HardSteps); Write(); }
+	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Puzzles ? "Puzzles" : View == EView::Journey ? "Journey" : View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; M.PageAt = M.Now; return; }
 	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Title); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Game.Gnome.Is == Tide::Angler::InHand) { Game.Gnome = Tide::Angler(); return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
+	if (Riddle >= 0)
+	{
+		// From a wave back to building, and from there to the list.
+		if (Game.Wave && !Game.Finished()) { PlanPuzzle(); return; }
+		M.Spots.Focus(FName(*FString::Printf(TEXT("Puzzle%d"),Riddle))); Riddle = -1; bSetup = true; View = EView::Puzzles; return;
+	}
 	const FName Next = Drawn() ? "MakerPlay" : "StartTide";
 	if (Game.Finished() || (!Game.Wave && Bare())) { bSetup = true; M.Spots.Focus(Next); return; }
 	SMenuScreens::FAsk Ask;

@@ -673,6 +673,7 @@ void ATideCrew::SetRiders(float Dt)
 		if (U.Held <= 0) S.FrozenUntil = 0;
 		else if (bIce) S.FrozenUntil = Now + U.Held;
 
+		Aftermath(R, S, Dt);
 		const bool bFlinches = Flinches(U, R, S, Dt);
 		if (R.Hop > 0.f) Crowd.Play(S, ESurferClip::Spun);
 		else if (bIce) { Crowd.Play(S, ESurferClip::Run); S.ClipRate = 0.f; }
@@ -1656,6 +1657,7 @@ void ATideCrew::Draw(float Dt)
 	DrawThings();
 	DrawCrates();
 	DrawStates(Dt);
+	DrawAftermath(Dt);
 	DrawTracers(Dt);
 	DrawParade();
 	Plays.Draw(*Round->Effects, Dt, Share(), float(Clock));
@@ -1698,6 +1700,10 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Switch(TEXT("Stars and a pop for everybody beaten"), "TidePopsShow", [] { return bPopsShow; }, [](bool b) { bPopsShow = b; }).Starts(1);
 	P.Switch(TEXT("Light and rings for abilities, heroes and bosses"), "TideTricksShow", [] { return bTricksShow; }, [](bool b) { bTricksShow = b; }).Starts(1);
 	P.Switch(TEXT("Surfers flinch in the way of the tower that hits them, and bosses stagger"), "TideFlinch", [] { return bFlinch; }, [](bool b) { bFlinch = b; }).Starts(1);
+	P.Switch(TEXT("A hit leaves something on surfers, so you see which tower it was"), "TideAftermath", [] { return bAftermath; }, [](bool b) { bAftermath = b; }).Starts(1);
+	P.Number(TEXT("For how long"), TEXT("s"), "TideAftermathSeconds", .1, .2, 5, 1, [] { return double(AftermathSeconds); }, [](double V) { AftermathSeconds = float(V); }).Starts(1.3);
+	P.Number(TEXT("How big that is"), TEXT("x"), "TideAftermathSize", .1, .2, 3, 1, [] { return double(AftermathSize); }, [](double V) { AftermathSize = float(V); }).Starts(1);
+	P.Switch(TEXT("Bosses burst at every quarter of their health"), "TideBossActs", [] { return bBossActs; }, [](bool b) { bBossActs = b; }).Starts(1);
 	P.Number(TEXT("Beaten surfers go the way their tower sends them"), TEXT("%"), "TideWipeStyle", 10, 0, 200, 0, [] { return double(WipeStyle) * 100.; }, [](double V) { WipeStyle = float(V * .01); }).Starts(100);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);
 	P.Switch(TEXT("Towers shoot in 3D"), "TideShots", [] { return bTowerShots; }, [](bool b) { bTowerShots = b; }).Starts(1);

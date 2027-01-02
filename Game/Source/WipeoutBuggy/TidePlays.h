@@ -58,6 +58,8 @@ public:
 	void End();
 	/** One thing for this one picture. */
 	void Put(FName Piece, const FVector& Foot, float Yaw, float Tall, FName Clip, float Time, FPropMemo* Memo = nullptr, const FVector& Stretch = FVector::OneVector, float Wide = 0.f);
+	/** The same with the middle of the model there, and its longest side this long, for models whose own middle is anywhere. */
+	void PutIn(FName Piece, const FVector& Middle, float Yaw, float Longest, FName Clip, float Time);
 	/** How many times as big a model has to be drawn to be this high, or this wide. */
 	float Fit(FName Piece, float Tall, float Wide = 0.f);
 	FPropArt Props;

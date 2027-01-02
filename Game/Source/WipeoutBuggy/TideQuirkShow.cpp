@@ -381,8 +381,8 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 					const float A = 2 * PI * (K + D.FRandRange(-.25f, .25f)) / N, L = R * D.FRandRange(.93f, 1.08f); In[K] = FVector(FMath::Cos(A), FMath::Sin(A), 0) * L * .87f;
 					for (int32 Row = 0; Row < Rows; ++Row)
 					{
-						const float Angle = A + (Row ? D.FRandRange(-.1f, .1f) : 0.f), Away = L * (Row ? D.FRandRange(.95f, 1.07f) : 1.f);
-						Side[Row][K] = FVector(FMath::Cos(Angle) * Away, FMath::Sin(Angle) * Away, Down[Row] + (Row && Row < Rows - 1 ? D.FRandRange(-45.f, 45.f) : 0.f));
+						const float Turn = A + (Row ? D.FRandRange(-.1f, .1f) : 0.f), Wide = L * (Row ? D.FRandRange(.95f, 1.07f) : 1.f);
+						Side[Row][K] = FVector(FMath::Cos(Turn) * Wide, FMath::Sin(Turn) * Wide, Down[Row] + (Row && Row < Rows - 1 ? D.FRandRange(-45.f, 45.f) : 0.f));
 					}
 				}
 				const FLinearColor Snow(.86f, .94f, 1.f), Edge(.5f, .8f, .96f), Deep(.05f, .36f, .6f);
@@ -570,7 +570,7 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 static FTunePageMaker TideQuirkPage(TEXT("Tower Defense: islands with a rule"), 76, [](FTunePage& P, UTunePanel&)
 {
 	using namespace TideQuirkShowLocal;
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Switch(TEXT("Says the island's rule when a game begins"), "TideRuleTold", [] { return bRule; }, [](bool V) { bRule = V; }).Starts(1);
 	P.Action(TEXT("Carousel: turn a quarter right now"), [] { if (auto* B = FTideBoard::Live; B && !B->bSetup && Tide::CustomOf(B->Game.Map).What == Quirk::Turntable) B->Game.Odd.Owes += PI / 2; });
 	P.Switch(TEXT("Carousel: shows where a tower will stand later"), "TideTurnNext", [] { return bNext; }, [](bool V) { bNext = V; }).Starts(1);

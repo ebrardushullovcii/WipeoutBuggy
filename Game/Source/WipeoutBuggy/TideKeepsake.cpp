@@ -23,6 +23,7 @@ void ATideCrew::NeedKeepsakes()
 {
 	if (bKeepsakesAsked) return;
 	bKeepsakesAsked = true;
+	NeedAftermath();
 	for (const auto& Pair : TideKeepsakeLocal::Pairs) for (const auto& K : Pair.Of) if (K.Piece) Plays.Props.Need(K.Piece);
 }
 
