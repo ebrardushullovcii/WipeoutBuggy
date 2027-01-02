@@ -47,7 +47,7 @@ namespace Tide
 		{ "Doors open", "Now everything hurts him more", .8f, 0 },
 		{ "Charge", "Hit it hard, or its ram hits your towers", 1.9f, 125 },
 		{ "Swoop", "A fan brings him down", 1.8f, 90 },
-		{ "Dive", "She comes up at the next tower", 2.5f, 120 },
+		{ "Dive", "She comes up at the next tower", 2.5f, 155 },
 		{ "Smash", "Hit him hard, and he drops the board", 2.2f, 165 },
 		{ "Snip", "Hit him hard before the claw closes", 2.2f, 130 },
 		{ "Butter", "Push them while they slip", 1.3f, 70 },
@@ -177,7 +177,7 @@ namespace Tide
 		case Doors: U.Soft = 1.f; Call(Kid,3); break;
 		case Barge: U.Along = std::min(R.Length-60,std::max(U.Along,U.MarkAlong)); Daze(U.Mark,U.Type,U.MarkWide,3,2); break;
 		case Swoop: if (U.Low <= 0) { U.Held = U.Slow = 0; U.Along = std::max(U.Along,U.MarkAlong); } break;
-		case Dive: U.Along = std::max(U.Along,U.MarkAlong); U.Under = 0; U.Soft = 1.2f; Daze(U.Mark,U.Type,U.MarkWide,3.5f,1); break;
+		case Dive: U.Along = std::max(U.Along,U.MarkAlong); U.Under = 0; U.Soft = 2.f; Daze(U.Mark,U.Type,U.MarkWide,3.5f,1); break;
 		case Smash: Daze(U.Mark,U.Type,U.MarkWide,3.2f,3); break;
 		case Snip: Daze(U.Mark,U.Type,U.MarkWide,2.6f,2); break;
 		case Pour: { Thing X; X.What = Item::Butter; X.Way = U.Way; X.Along = U.MarkAlong; X.Pos = U.Mark; X.Life = X.Total = 11; X.Size = U.MarkWide; X.Uses = 100000; X.Id = ++Ids; Things.push_back(X); break; }
