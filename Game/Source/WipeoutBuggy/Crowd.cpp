@@ -472,7 +472,6 @@ void ACrowd::EnsureArtReady()
 		}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
 	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
-	FPhoneHeat::ApplyShadowDefaultsOnce();
 	for (FKind& K : Kinds)
 	{
 		if (K.Looks.IsEmpty() || FGameData::Get().Enemy(K.Name).bBoss) continue;

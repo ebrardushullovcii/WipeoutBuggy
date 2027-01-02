@@ -1,7 +1,6 @@
 #include "PhoneHeat.h"
 #include "PhoneQuickStart.h"
 #include "BuggyPawn.h"
-#include "Crowd.h"
 #include "Camera/CameraComponent.h"
 #include "Containers/Ticker.h"
 #include "Components/DirectionalLightComponent.h"
@@ -29,9 +28,7 @@
 #include "SharedSettings.h"
 #include "SoftSpots.h"
 #include "SpeedSwitches.h"
-#include "TowerShadows.h"
 #include "TuneMenu.h"
-#include "UObject/UObjectIterator.h"
 #include "ViewCull.h"
 #include "WeaponCalm.h"
 #include "WeaponStage.h"
@@ -321,7 +318,6 @@ namespace PhoneHeatLocal
 		FLensClear::Near = 170.f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
-		FPhoneHeat::ApplyShadowDefaultsOnce();
 		for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(Want))) FPhonePicture::Set(One.Key, One.Value);
 		FPhoneDetail::Start();
 		FPhonePicture::FromCommandLine();
@@ -395,21 +391,6 @@ bool FPhoneHeat::On()
 	static const bool bTry = FParse::Param(FCommandLine::Get(), TEXT("PhoneHeat"));
 	return bTry;
 #endif
-}
-
-void FPhoneHeat::ApplyShadowDefaultsOnce()
-{
-	if (!On()) return;
-	static bool bApplied = false;
-	if (bApplied) return;
-	bApplied = true;
-	const bool bOpt = !FParse::Param(FCommandLine::Get(), TEXT("NoPhoneShadowOpt"));
-	const int32 TowerVer = bOpt ? 3 : 0;
-	FTowerShadows::Version = TowerVer;
-	if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("wb.TowerShadowVersion"))) Var->Set(TowerVer, ECVF_SetByCode);
-	ACrowd::bShadowStandIns = bOpt;
-	for (TObjectIterator<ACrowd> It; It; ++It)
-		if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncShadowStandIns();
 }
 
 void FPhoneHeat::Choose(EWant To, bool bApplyPreset)

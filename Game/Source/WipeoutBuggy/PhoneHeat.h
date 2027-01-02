@@ -27,8 +27,6 @@ struct FPhoneHeat
 	static FStep Steps[Num];
 
 	static bool On();
-	/** Enables phone shadow savings (TowerShadowVersion=3, Crowd ShadowStandIns=1) once unless -NoPhoneShadowOpt. */
-	static void ApplyShadowDefaultsOnce();
 	static void Choose(EWant To, bool bApplyPreset = true);
 	enum class EPace : int32 { Automatic, Always60, Always30, Always120 };
 	/** What this screen can show at most, 60 or 120. A PC pretends to be a phone with 120. */

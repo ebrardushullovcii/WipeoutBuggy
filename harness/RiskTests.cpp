@@ -6464,26 +6464,13 @@ namespace
 		const FString Switches = FString::Printf(TEXT("-PhoneHeat -RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=79 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str()));
 		UWorld* World = FStage::Open(Switches, 79);
 		Expect(World != nullptr && FPhoneHeat::On(), "phone_shadows: expected -PhoneHeat active");
-		FPhoneHeat::ApplyShadowDefaultsOnce();
-		Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must default to 3 on phones");
-		Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must default to true on phones");
+		Expect(FTowerShadows::Version == 0, "phone_shadows: TowerShadowVersion must default OFF (0) until look-approved");
+		Expect(!ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must default OFF");
 
-		// Simulate cycling quality presets and shadow steps (Cool/Balanced/Best + pic_shadows 0/1/2).
-		for (const FPhoneHeat::EWant Want : { FPhoneHeat::EWant::Cool, FPhoneHeat::EWant::Balanced, FPhoneHeat::EWant::Best })
-		{
-			FPhoneHeat::Choose(Want, true);
-			Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must survive preset change");
-			Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must survive preset change");
-		}
-		for (int32 S = 0; S < 3; ++S)
-		{
-			FPhonePicture::Set("pic_shadows", S);
-			Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must survive pic_shadows change");
-			Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must survive pic_shadows change");
-		}
-
-		// When warm/near shadows set CrowdShadowLod=2, a hidden LOD2 stand-in (K.Shade) must keep CastShadow=true,
-		// while a non-stand-in LOD2 crowd mesh drops CastShadow at CrowdShadowLod=2, and CrowdShadowLod=0 turns K.Shade off.
+		// If ShadowStandIns is explicitly turned on (e.g. via F1 or -SpeedOn), K.Shade must keep CastShadow=true
+		// when warm/near shadows set CrowdShadowLod=2, while a non-stand-in LOD2 crowd mesh drops CastShadow,
+		// and CrowdShadowLod=0 turns K.Shade off.
+		ACrowd::bShadowStandIns = true;
 		AActor* Host = World->SpawnActor<AActor>();
 		UStaticMesh* Lod2 = NewObject<UStaticMesh>(nullptr, FName("/Game/Art/Crowd/Surfer_2"));
 		UInstancedStaticMeshComponent* Shade = NewObject<UInstancedStaticMeshComponent>(Host);
@@ -6510,12 +6497,7 @@ namespace
 		FSpeedLab::CrowdShadowLod = 3;
 		FSpeedSwitches::Tick(World, 1.0f);
 		Expect(Shade->CastShadow != 0, "phone_shadows: K.Shade stand-in must restore CastShadow when CrowdShadowLod=3");
-
-		// Map reload must keep both phone shadow optimizations enabled.
-		UWorld* World2 = FStage::Open(Switches, 80);
-		Expect(World2 != nullptr, "phone_shadows: second map open failed");
-		Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must survive map change");
-		Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must survive map change");
+		ACrowd::bShadowStandIns = false;
 	}
 
 	static void TestBirdsFastTurnAndLateDraws()
