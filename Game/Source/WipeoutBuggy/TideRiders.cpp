@@ -159,7 +159,7 @@ namespace Tide
 		U.Plan = NoMove; U.Wind = 0; U.Trick = std::max(U.Trick,5.f);
 		if (!bLoud) return;
 		U.Soft = 2.6f; U.Held = std::max(U.Held,1.8f);
-		if (Was == Strike || Was == Midnight) { U.Soft = 4; U.Held = 3; U.Throws = 0; U.Health = std::max(1.f,U.Health - U.Max*.05f); if (Was == Strike) ++U.Did; }
+		if (Was == Strike || Was == Midnight) { U.Soft = 4; U.Held = 3; U.Throws = 0; U.Health = std::max(1.f,U.Health - U.Max*.05f); ++U.Did; }
 		if (Was == Inhale) U.Ring = 0;
 		EffectAt(Cue::Broke,U.Pos,U.Pos,U.Type,1.1f,float(Was));
 	}
