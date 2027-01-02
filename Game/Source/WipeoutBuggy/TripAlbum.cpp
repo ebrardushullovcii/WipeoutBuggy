@@ -20,7 +20,7 @@ namespace
 	/** The weapons and effects a trip can offer, without those that need towers. */
 	void EachOf(const TCHAR* Table, bool bSupers, TFunctionRef<void(FName, const FDataRow&)> Do)
 	{
-		for (const FDataRow& R : FGameData::Get().Table(Table).Rows)
+		for (const FDataRow& R : FGameData::Get().TripTable(Table).Rows)
 		{
 			const FName Name(*R.Cells[0]);
 			if ((!R.Columns->Contains("Ready") || R.Flag("Ready")) && !TripCards::NeedsTowers(Name) && (R.Columns->Contains("Kind") && R.Text("Kind") == TEXT("Super")) == bSupers) Do(Name, R);

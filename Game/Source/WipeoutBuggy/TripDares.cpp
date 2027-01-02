@@ -156,7 +156,7 @@ struct FTripDares : FTripExtra
 	virtual bool Allows(FName Card) const override
 	{
 		if (Rules.IsEmpty()) return true;
-		const bool bGun = FGameData::Get().Table(TEXT("weapons")).Find(Card) != nullptr, bEffect = !bGun && FGameData::Get().Table(TEXT("effects")).Find(Card) != nullptr;
+		const bool bGun = FGameData::Get().TripTable(TEXT("weapons")).Find(Card) != nullptr, bEffect = !bGun && FGameData::Get().Table(TEXT("effects")).Find(Card) != nullptr;
 		if (!bGun && !bEffect) return true;
 		if (Rule("Unarmed")) return false;
 		const FTripRule* Only = Rule("Only");
@@ -250,7 +250,7 @@ struct FTripDares : FTripExtra
 	{
 		FLoadout& Load = Trip.Weapons->Load;
 		TArray<FName> Can;
-		for (const FDataRow& R : FGameData::Get().Table(TEXT("weapons")).Rows)
+		for (const FDataRow& R : FGameData::Get().TripTable(TEXT("weapons")).Rows)
 			if (const FName N(*R.Cells[0]); R.Text("Kind") != TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(N) && !Load.WeaponLevel(N) && Allows(N)) Can.Add(N);
 		const TArray<FCarried> Were = Load.Weapons;
 		for (const FCarried& C : Were) Load.Give(C.Name, 0);

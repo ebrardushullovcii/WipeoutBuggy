@@ -22,7 +22,7 @@ int TestTripEarn()
 	const auto Pool = [&Book]
 	{
 		TArray<int32> N; N.Init(0, 5);
-		for (const FDataRow& R : FGameData::Get().Table(TEXT("weapons")).Rows) { const FName W(*R.Cells[0]); N[0] += R.Text("Kind") != TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(W) && Book.IsOpen("Card", W); }
+		for (const FDataRow& R : FGameData::Get().TripTable(TEXT("weapons")).Rows) { const FName W(*R.Cells[0]); N[0] += R.Text("Kind") != TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(W) && Book.IsOpen("Card", W); }
 		for (const FDataRow& R : FGameData::Get().Table(TEXT("effects")).Rows) N[1] += Book.IsOpen("Card", FName(*R.Cells[0]));
 		for (const FTripPart& P : TripCards::All()) if (Book.IsOpen("Card", P.Name)) { if (P.Kind == ETripCard::Stunt) ++N[2]; if (P.Kind == ETripCard::Souvenir) ++N[3]; if (P.Kind == ETripCard::Rule) ++N[4]; }
 		return N;
@@ -30,7 +30,7 @@ int TestTripEarn()
 	const TArray<int32> New = Pool();
 	Say(New[0] == 9 && New[1] == 9 && New[2] == 4 && New[3] == 8 && New[4] == 3, "somebody new has 9 weapons, 9 effects, 4 stunts, 8 souvenirs and 3 rules: " + std::to_string(New[0]) + " " + std::to_string(New[1]) + " " + std::to_string(New[2]) + " " + std::to_string(New[3]) + " " + std::to_string(New[4]));
 	// At least two pairs of weapons can merge from the first trip on.
-	int32 Pairs = 0; for (const FDataRow& R : FGameData::Get().Table(TEXT("super_weapons")).Rows) Pairs += Book.IsOpen("Card", R.Name("Weapon1")) && Book.IsOpen("Card", R.Name("Weapon2")) && (Book.IsOpen("Card", R.Name("EffectNeeded")) || (R.Name("Effect2") != "None" && Book.IsOpen("Card", R.Name("Effect2"))));
+	int32 Pairs = 0; for (const FDataRow& R : FGameData::Get().TripTable(TEXT("super_weapons")).Rows) Pairs += Book.IsOpen("Card", R.Name("Weapon1")) && Book.IsOpen("Card", R.Name("Weapon2")) && (Book.IsOpen("Card", R.Name("EffectNeeded")) || (R.Name("Effect2") != "None" && Book.IsOpen("Card", R.Name("Effect2"))));
 	Say(Pairs >= 2, std::to_string(Pairs) + " pairs of them can merge");
 	// Whoever played before there were locks keeps what was open then.
 	Book.Read(TEXT("{\"Totals\":{\"Trips\":4}}")); const TArray<int32> Old = Pool();

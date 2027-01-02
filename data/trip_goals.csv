@@ -180,3 +180,33 @@ CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,
 OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
 FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
 OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
+SidewaysIsComfy,Sideways is comfy,DriftSeconds,Total,150,Card,CouchSurfing,None,False,False,Drift for 2 and a half minutes in total
+SheSawThat,She saw that,Rammed,Total,1200,Card,AngryGoose,None,False,False,"Ram 1,200 surfers"
+NobodyClaimedIt,Nobody claimed it,Chests,Total,25,Card,LostProperty,None,False,False,Open 25 chests
+FreshFromTheField,Fresh from the field,Kills@Corn,Total,30000,Card,PassTheCorn,None,False,False,"Beat 30,000 surfers in the corn"
+NumberNine,You are number nine in line,Doughnuts,Total,12,Card,HoldTheLine,None,False,False,Drive 12 doughnuts
+BehindTheEars,Full of hot water,Kills@Dam,Total,35000,Card,BathTime,None,False,False,"Beat 35,000 surfers at the dam"
+MissedItAgain,Missed it again,Metres,Total,120000,Card,BusLine,None,False,False,Drive 120 km
+WhoDugThat,Who dug that?,Kills@Moon,Total,40000,Card,CraterMice,None,False,False,"Beat 40,000 surfers on the moon"
+SmallPrint,Read the small print,Money,Total,9000,Card,LoanShark,None,False,False,"Earn 9,000 clams"
+MindThePiano,Mind the piano,Bosses,Total,14,Card,MovingDay,None,False,False,Beat 14 bosses
+GoodCouchSurfing,Five more minutes,With@CouchSurfing,Total,12000,Skill,CouchSurfing,SidewaysIsComfy,False,False,"Beat 12,000 surfers with couch surfing"
+GreatCouchSurfing,Nobody gets up,With@CouchSurfing,Total,90000,Skill3,CouchSurfing,GoodCouchSurfing,False,False,"Beat 90,000 surfers with couch surfing"
+GoodHoldTheLine,Please hold,With@HoldTheLine,Total,8000,Skill,HoldTheLine,NumberNine,False,False,"Beat 8,000 surfers with hold the line"
+GreatHoldTheLine,Your call matters,With@HoldTheLine,Total,60000,Skill3,HoldTheLine,GoodHoldTheLine,False,False,"Beat 60,000 surfers with hold the line"
+GoodLoanShark,Paid in full,With@LoanShark,Total,10000,Skill,LoanShark,SmallPrint,False,False,"Beat 10,000 surfers with the loan shark"
+GreatLoanShark,With interest,With@LoanShark,Total,80000,Skill3,LoanShark,GoodLoanShark,False,False,"Beat 80,000 surfers with the loan shark"
+GoodMovingDay,"Careful, heavy",With@MovingDay,Total,10000,Skill,MovingDay,MindThePiano,False,False,"Beat 10,000 surfers with moving day"
+GreatMovingDay,That was an heirloom,With@MovingDay,Total,80000,Skill3,MovingDay,GoodMovingDay,False,False,"Beat 80,000 surfers with moving day"
+GoodAngryGoose,Honk,With@AngryGoose,Total,20000,Skill,AngryGoose,SheSawThat,False,False,"Beat 20,000 surfers with the angry goose"
+GreatAngryGoose,Right of way,With@AngryGoose,Total,150000,Skill3,AngryGoose,GoodAngryGoose,False,False,"Beat 150,000 surfers with the angry goose"
+GoodLostProperty,Is this yours?,With@LostProperty,Total,15000,Skill,LostProperty,NobodyClaimedIt,False,False,"Beat 15,000 surfers with lost property"
+GreatLostProperty,"Too late, mine now",With@LostProperty,Total,120000,Skill3,LostProperty,GoodLostProperty,False,False,"Beat 120,000 surfers with lost property"
+GoodPassTheCorn,Who wants it?,With@PassTheCorn,Total,15000,Skill,PassTheCorn,FreshFromTheField,False,False,"Beat 15,000 surfers with pass the corn"
+GreatPassTheCorn,Corn on everybody,With@PassTheCorn,Total,120000,Skill3,PassTheCorn,GoodPassTheCorn,False,False,"Beat 120,000 surfers with pass the corn"
+GoodBathTime,Bath time is over,With@BathTime,Total,12000,Skill,BathTime,BehindTheEars,False,False,"Beat 12,000 surfers with the bathtub express"
+GreatBathTime,Ring around the tub,With@BathTime,Total,100000,Skill3,BathTime,GoodBathTime,False,False,"Beat 100,000 surfers with the bathtub express"
+GoodBusLine,Exact change only,With@BusLine,Total,15000,Skill,BusLine,MissedItAgain,False,False,"Beat 15,000 surfers with the bus line"
+GreatBusLine,End of the line,With@BusLine,Total,120000,Skill3,BusLine,GoodBusLine,False,False,"Beat 120,000 surfers with the bus line"
+GoodCraterMice,Hard hats on,With@CraterMice,Total,20000,Skill,CraterMice,WhoDugThat,False,False,"Beat 20,000 surfers with the crater mice"
+GreatCraterMice,Whack away,With@CraterMice,Total,150000,Skill3,CraterMice,GoodCraterMice,False,False,"Beat 150,000 surfers with the crater mice"
