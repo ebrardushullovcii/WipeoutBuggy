@@ -12,7 +12,7 @@ namespace
 	/** The same sounds as in the rounds, so whoever knows a boss knows who comes. */
 	struct FBossVoice { const TCHAR* Boss; const TCHAR* Comes; const TCHAR* Charges; const TCHAR* Angry; };
 	const FBossVoice Voices[] = {
-		{ TEXT("SurfVan"), TEXT("van_entrance"), TEXT("van_horn"), TEXT("van_ram") },
+		{ TEXT("SurfVan"), TEXT("van_entrance"), TEXT("monster_truck_boost_start"), TEXT("van_horn") },
 		{ TEXT("SharkRider"), TEXT("shark_rider_entrance"), TEXT("shark_rider_rise"), TEXT("shark_rider_hurt") },
 		{ TEXT("BoardGiant"), TEXT("tiny_entrance"), TEXT("breaker_growl"), TEXT("tiny_hurt") },
 		{ TEXT("KiteCaptain"), TEXT("kite_captain_entrance"), TEXT("kite_attack"), TEXT("kite_captain_up") },
@@ -36,7 +36,7 @@ namespace
 		static const TSet<FName> All = []
 		{
 			TSet<FName> S = { "car_hit", "car_wrecked", "car_critical", "chest_gone", "chest_appear", "leader_chest", "king_wave", "kite_captain_switch", "shark_rider_dive", "shark_rider_rise",
-				"thermidor_bell", "klaus_bonk", "van_ram_hit", "strike_sign", "klaus_lifts_boot", "bomber_launch", "lifeguard_whistle", "leader_command", "van_doors_open", "king_fanfare", "hammer_spins", "shark_rider_bite", "brenda_flap",
+				"thermidor_bell", "klaus_bonk", "van_ram_hit", "strike_sign", "klaus_lifts_boot", "bomber_launch", "klaus_door", "leader_command", "van_doors_open", "king_fanfare", "baggage_lid", "shark_rider_bite", "brenda_flap",
 				"gouda_swing", "thermidor_snip", "baggage_spins", "klaus_pendulum", "gouda_ring", "king_plug", "breaker_smash", "strike_lane", "decoy_punch", "drop_drops", "dragster_boost_start", "rubber_deflate", "van_breakdown" };
 			for (const FBossVoice& V : Voices) for (const TCHAR* Of : { V.Comes, V.Charges, V.Angry }) S.Add(Of);
 			return S;
@@ -149,6 +149,7 @@ const TArray<TripSound::FMoment>& TripSound::Moments()
 			{ TEXT("Job: an offer"), "TripJobOffer" }, { TEXT("Job: starts"), "TripJobStarts" }, { TEXT("Job: one more"), "TripJobStep" }, { TEXT("Job: through a ring"), "TripJobRing" }, { TEXT("Job: five seconds left"), "TripTick" }, { TEXT("Job: done"), "TripJobDone" }, { TEXT("Job: too late"), "TripJobFails" },
 			{ TEXT("Road: exits open"), "TripExits" }, { TEXT("Road: the last exit"), "TripLastExit" }, { TEXT("Road: an exit taken"), "TripExitTaken" }, { TEXT("Road: a stop"), "TripStop" }, { TEXT("Road: mail order"), "TripMail" }, { TEXT("Road: a chest thief"), "TripThief" }, { TEXT("Road: challenge done"), "TripGoal" },
 			{ TEXT("Road: new weapons"), "TripSwap" }, { TEXT("Road: a step of a secret"), "TripSecretStep" }, { TEXT("Land: siren"), "TripSiren" }, { TEXT("Land: a plane"), "TripPlane" }, { TEXT("Land: popcorn"), "TripPopcorn" }, { TEXT("Land: the combine"), "TripCombine" },
+			{ TEXT("Deal: an offer"), "TripDealOffer" }, { TEXT("Deal: shady upgrade"), "TripDealCurse" }, { TEXT("Deal: pay with parts"), "TripDealBlood" }, { TEXT("Deal: a bet"), "TripDealBet" }, { TEXT("Deal: chop shop"), "TripDealSwap" }, { TEXT("Deal: double trouble"), "TripDealRush" }, { TEXT("Deal: won"), "TripDealWon" }, { TEXT("Deal: lost"), "TripDealLost" },
 			{ TEXT("Streak"), "TripStreak" }, { TEXT("Streak: a long one"), "TripStreakBig" }, { TEXT("Special: ready"), "TripSpecialReady" }, { TEXT("Special: the second one"), "TripSecond" } };
 		for (const TCHAR* Who : { TEXT("NanaNitro"), TEXT("BigTuna"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("Pinchy"), TEXT("ProfessorPuddle"), TEXT("TinaTorque"), TEXT("LuckyLou"), TEXT("SirFloats"), TEXT("Kevin"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("BellaForte"), TEXT("CaptainJetlag"), TEXT("AuntieGravity") })
 		{

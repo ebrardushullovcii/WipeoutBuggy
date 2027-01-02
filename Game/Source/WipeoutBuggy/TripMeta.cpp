@@ -9,6 +9,7 @@
 #include "TripDares.h"
 #include "TripExtras.h"
 #include "TripGround.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 #include "TunePanel.h"
@@ -298,6 +299,7 @@ FString FTripMeta::Heading() const
 	case ETripPick::Chest: return Deck.Num() >= 5 ? TEXT("Jackpot!") : Deck.Num() >= 3 ? TEXT("A full chest!") : TEXT("Treasure!");
 	case ETripPick::Rule: return TEXT("Boss down! Change the rules");
 	case ETripPick::Merge: return TEXT("Merge weapons?");
+	case ETripPick::Lap: return TripLaps::Heading();
 	case ETripPick::None: break;
 	}
 	return FString();
@@ -494,6 +496,12 @@ void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
 		return;
 	}
 	Now = What;
+	if (What == ETripPick::Lap)
+	{
+		TripLaps::Deal(Trip, Deck);
+		if (Deck.Num()) return;
+		Now = ETripPick::Level;
+	}
 	if (What == ETripPick::Rule)
 	{
 		TArray<const FTripPart*> Pool;
@@ -515,6 +523,7 @@ void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
 void FTripMeta::Apply(ARoadTrip& Trip, const FTripCard& C)
 {
 	Taken.Add(FString::Printf(TEXT("%d %s %d"), int32(Trip.News.RoundSeconds), *C.Name.ToString(), C.Level));
+	if (C.Kind == ETripCard::Lap) { TripLaps::Take(Trip, C); return; }
 	if (C.Kind != ETripCard::Gold) Have(C.Name);
 	if (C.Kind == ETripCard::Gold) { GiveGold(Trip, C.Name, C.Way); return; }
 	if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Effect)

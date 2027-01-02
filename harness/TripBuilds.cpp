@@ -5,6 +5,7 @@
 #include "Stage.h"
 #include "TripBook.h"
 #include "TripBot.h"
+#include "TripPerson.h"
 #include "TripDares.h"
 #include "TripSettings.h"
 #include "TripTables.h"
@@ -70,8 +71,8 @@ namespace
 	{
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/"; Wake(Repo); TripSettings::bChallenges = true;
 		FTripBook& Book = FTripBook::Get(); FRandomStream Dice(Seed); static const int Ways[] = { 2, 3, 4, 5, 6, 7 }; int Step = 0, Wrecks = 0; // the level after the last trip: easy, medium, hard, wipeout as -1 to 2
-		// Four kinds of people: a beginner and an average driver who take any card, an average and a good one who know what they want.
-		static const char* const People[] = { "good", "new", "player", "player" }; const int Kind = Seed % 4; const char* Env = std::getenv("TRIP_WHO"); const bool bAnyCard = Kind == 1 || Kind == 2;
+		// Four kinds of people: a beginner who takes any card, somebody who drives and picks like a person, an average and a good driver who know what they want.
+		static const char* const People[] = { "good", "new", "regular", "player" }; const int Kind = Seed % 4; const char* Env = std::getenv("TRIP_WHO"); const bool bAnyCard = Kind == 1 || Kind == 2;
 		struct FDareRow { FName Name; int32 Needs; }; TArray<FDareRow> AllDares; TripTables::Read(TEXT("trip_dares.csv"), [&](const FDataRow& R) { AllDares.Add({ FName(*R.Cells[0]), R.Int("Needs") }); });
 		for (int i = 1; i <= Trips; ++i)
 		{
@@ -81,13 +82,15 @@ namespace
 			// A new route as soon as there is one, and hard after a win.
 			const TArray<FTripGoal> Goals = Book.Goals(); const auto Did = [&Goals](FName R) { return Goals.ContainsByPredicate([&](const FTripGoal& G) { return G.bDone && G.Name == FName(TEXT("Route@") + R.ToString()); }); };
 			TArray<FName> Roads, NewRoads; for (const FTripChoice& C : Book.Routes()) if (C.bOpen) { Roads.Add(C.Name); if (!Did(C.Name)) NewRoads.Add(C.Name); }
-			const TArray<FName>& From = NewRoads.Num() ? NewRoads : Roads; const FName Road = From[Dice.RandHelper(From.Num())]; const int Level = NewRoads.Num() ? FMath::Min(Step, 0) : Step; static const char* const Levels[] = { "Easy", "Medium", "Hard", "Wipeout" }; // three wrecks in a row and it is easy until the next win Book.Pick("Route", Road); Book.Pick("Level", Levels[Level + 1]);
+			const TArray<FName>& From = NewRoads.Num() ? NewRoads : Roads; const FName Road = From[Dice.RandHelper(From.Num())]; const int Level = NewRoads.Num() ? FMath::Min(Step, 0) : Step; static const char* const Levels[] = { "Easy", "Medium", "Hard", "Wipeout" };
+			// Three wrecks in a row and it is easy until the next win.
+			if (!Book.Pick("Route", Road) || !Book.Pick("Level", Levels[Level + 1])) { std::fprintf(stderr, "can't pick the route or the level\n"); return 1; }
 			// Every fourth trip is a dare, once the garage has them: the first that is open and hasn't been won.
 			FName Dare; if (i % 4 == 0 && Book.IsOpen("Feature", "Dares")) { TArray<FName> Can; for (const FDareRow& D : AllDares) if (D.Needs <= Book.Total("Dares") && Book.Total(FName(*(TEXT("Dare@") + D.Name.ToString()))) <= 0.f) Can.Add(D.Name); if (Can.Num()) Dare = Can[Dice.RandHelper(FMath::Min(Can.Num(), 4))]; }
 			TripDares::Want(Dare);
 			const int Way = Ways[Dice.RandHelper(6)]; const FPlan& Plan = Plans[bAnyCard ? 0 : Way]; const int Now = Seed * 100 + i; UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Now), Now); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
-			FRunner Runner(Plan, Now); FTripBot Bot; Bot.Who = FName(FString(Env ? Env : Kind == 3 ? Plan.Bot : People[Kind])); Bot.Dice.Initialize(Now); T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { return Runner.Pick(Cards); };
-			while (T->News.RoundSeconds < 1500 && !T->IsOver() && !T->bAtFinish) { Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); W->Step(1.f / 60.f); }
+			FRunner Runner(Plan, Now); FTripBot Bot; Bot.Who = FName(FString(Env ? Env : Kind == 3 ? Plan.Bot : People[Kind])); Bot.Dice.Initialize(Now); const bool bPerson = FTripPerson::IsPerson(Bot.Who); FTripPerson Person; if (bPerson) Person.Reset(Bot.Who, Now); T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { return bPerson ? Person.PickCard(*T) : Runner.Pick(Cards); };
+			while (T->News.RoundSeconds < 1500 && !T->IsOver() && !T->bAtFinish) { if (bPerson) Person.Drive(*T, 1.f / 60.f); else { Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); } W->Step(1.f / 60.f); }
 			if (!T->IsOver()) T->SaveTrip();
 			TripDares::FOver Over; const bool bMet = !Dare.IsNone() && TripDares::Is(Over) && Over.bMet; if (Dare.IsNone()) { Wrecks = T->bWonTrip ? 0 : Wrecks + 1; Step = T->bWonTrip ? FMath::Min(Level + 1, 2) : Level > 0 ? Level - 1 : Wrecks >= 3 ? -1 : Level; }
 			std::string Line = std::to_string(Seed) + " trip " + std::to_string(i) + "  " + ToUtf8(*Bot.Who.ToString()) + "-" + Plan.Name + ", " + ToUtf8(*T->Setup.Car.ToString()) + ", " + (Dare.IsNone() ? ToUtf8(*Road.ToString()) + (Level == 2 ? " wipeout" : Level == 1 ? " hard" : Level < 0 ? " easy" : "") : ToUtf8(*Dare.ToString()) + " dare") + "  " + ToUtf8(*FString::Printf(TEXT("%.1f min%s"), T->News.RoundSeconds / 60.f, (Dare.IsNone() ? T->bWonTrip : bMet) ? TEXT(" WON") : TEXT(""))) + ", level " + std::to_string(T->Rank) + ", earned " + std::to_string(Book.Earned()) + "  opened: ";

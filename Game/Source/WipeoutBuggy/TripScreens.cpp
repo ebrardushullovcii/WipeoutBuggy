@@ -134,7 +134,7 @@ void FTripPages::Drive(ARoadTrip& Trip)
 {
 	const FTripBook& Book = FTripBook::Get();
 	bOpen = false;
-	if (TripDares::FOver Dare; TripDares::Is(Dare)) { TripDares::Want(NAME_None); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; } // an ordinary trip again
+	if (!TripDares::Running().IsNone()) { TripDares::Want(NAME_None); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; } // an ordinary trip again
 	TripDares::Want(NAME_None);
 	const FName Gun = Book.Weapon();
 	// The trip behind the garage hasn't begun and is the right one already.
@@ -192,7 +192,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
 	{
 		bOpen = false;
-		if (!Trip.IsOver() && !Trip.bAtFinish) TripDares::SameAgain(); // the dare on the road goes on
+		if (!Trip.IsOver() && !Trip.bAtFinish) TripDares::Restore(); // the dare on the road goes on
 		// Back to the page it came from. In front of a new trip there is none, so that's the title.
 		if (Trip.News.RoundSeconds > 0.f)
 		{

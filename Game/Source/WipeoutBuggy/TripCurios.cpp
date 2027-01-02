@@ -90,7 +90,7 @@ struct FTripCurios : FTripExtra
 	float SpeedWas = 0.f, BoostTime = 0.f, StillSec = 0.f, FastHeld = 0.f;
 	float PicnicTick = 0.f, SockTick = 0.f, AirTick = 0.f, TurboTick = 0.f;
 	float DashCd = 0.f, BallCd = 0.f, ChickenCd = 0.f, BatteryCd = 0.f, HornCd = 0.f, BellCd = 0.f;
-	float KazooCd = 0.f, MarshCd = 0.f, PinataCd = 0.f;
+	float KazooCd = 0.f, MarshCd = 0.f, PinataCd = 0.f, PicnicPassCd = 0.f;
 	bool bBoostWas = false, bFirstMotion = true;
 
 	// ---- lasting state (persisted in TripSave)
@@ -114,7 +114,7 @@ struct FTripCurios : FTripExtra
 		SpeedWas = BoostTime = StillSec = FastHeld = 0.f;
 		PicnicTick = SockTick = AirTick = TurboTick = 0.f;
 		DashCd = BallCd = ChickenCd = BatteryCd = HornCd = BellCd = 0.f;
-		KazooCd = MarshCd = PinataCd = 0.f;
+		KazooCd = MarshCd = PinataCd = PicnicPassCd = 0.f;
 		bBoostWas = false;
 		bFirstMotion = true;
 		ShaveCarry = StarCarry = KillCarry = PinataCarry = RamBurst = 0;
@@ -152,7 +152,8 @@ struct FTripCurios : FTripExtra
 			const FVector2f Spot = FVector2f(At.X, At.Y) + Way * 450.f + FVector2f(FMath::Cos(Ang), FMath::Sin(Ang)) * Dist;
 			Trip.DropXp(CurioGround(Trip, Spot, 55.f), EachXp);
 		}
-		CurioBang(Trip, At, 8.f + 1.5f * StackScale(Count), 26.f * StackScale(Count), .28f * StackScale(Count), CurioPink, 780.f, "Pinata");
+		CurioBang(Trip, At, 8.5f + 1.5f * StackScale(Count), 28.f * StackScale(Count), .32f * StackScale(Count), CurioPink, 820.f, "Pinata");
+		Trip.HealCar(Trip.CarMax() * FMath::Min(.03f * StackScale(Count, .4f, 2.f), .06f) * TripCurios::Power);
 		Trip.Fx()->Confetti(At + FVector(0., 0., 180.), 36);
 		Trip.Fx()->Burst(At + FVector(0., 0., 120.), 14, 1.1f, CurioGold, CurioPink, .6f);
 		Trip.Noise("PinballBumper", At, .9f);
@@ -185,7 +186,7 @@ struct FTripCurios : FTripExtra
 		if (TurboLeft > 0.f)
 		{
 			const int32 N = Trip.Meta.Souvenir("NitroSticker");
-			if (N > 0) Put("FireRate", FMath::Min(.25f + .15f * float(N - 1), .60f) * TripCurios::Power);
+			if (N > 0) Put("FireRate", FMath::Min(.35f + .15f * float(N - 1), .65f) * TripCurios::Power);
 		}
 	}
 
@@ -218,10 +219,11 @@ struct FTripCurios : FTripExtra
 		KazooCd = FMath::Max(KazooCd - Dt, 0.f);
 		MarshCd = FMath::Max(MarshCd - Dt, 0.f);
 		PinataCd = FMath::Max(PinataCd - Dt, 0.f);
+		PicnicPassCd = FMath::Max(PicnicPassCd - Dt, 0.f);
 		CallLeft = FMath::Max(CallLeft - Dt, 0.f);
 
 		const float SpeedDrop = bFirstMotion ? 0.f : (SpeedWas - Moves.Speed);
-		const bool bHardBrake = TripCurios::bPretendBrake || (!bFirstMotion && !Moves.bAir && SpeedWas >= 10.f && (SpeedDrop >= 3.0f || (Car.GetInput().Throttle < -.4f && Moves.Speed >= 8.f)));
+		const bool bHardBrake = TripCurios::bPretendBrake || (!bFirstMotion && !Moves.bAir && SpeedWas >= 10.f && (SpeedDrop >= 2.0f || (Car.GetInput().Throttle < -.4f && Moves.Speed >= 8.f)));
 		const bool bBoostEnded = bBoostWas && !Moves.bBoost && BoostTime >= .35f;
 		if (Moves.bBoost) BoostTime += Dt;
 		else BoostTime = 0.f;
@@ -235,12 +237,13 @@ struct FTripCurios : FTripExtra
 		if ((Meta.Souvenir("SpareBattery") > 0 || Meta.Souvenir("NitroSticker") > 0) && !Moves.bAir && Moves.Pace >= .85f) FastHeld += Dt;
 		else FastHeld = FMath::Max(FastHeld - Dt * 2.f, 0.f);
 
-		// 1. PicnicBox: stand still beside a sight to heal steadily.
+		// 1. PicnicBox: stand still beside a sight to heal steadily (and grab a quick snack burst when passing one).
 		if (const int32 N = Meta.Souvenir("PicnicBox"); N > 0)
 		{
-			if (!Moves.bAir && Moves.Speed < 3.5f && NearAnySight(Trip, At))
+			const bool bNear = !Moves.bAir && NearAnySight(Trip, At);
+			if (bNear && Moves.Speed < 3.5f)
 			{
-				const float Rate = .035f * StackScale(N, .5f, 2.5f) * TripCurios::Power;
+				const float Rate = .05f * StackScale(N, .5f, 2.5f) * TripCurios::Power;
 				Trip.HealCar(Trip.CarMax() * Rate * Dt);
 				if ((PicnicTick -= Dt) <= 0.f)
 				{
@@ -250,6 +253,14 @@ struct FTripCurios : FTripExtra
 					Trip.Noise("RepairDone", At, .65f, 1.1f);
 					Note("PicnicBox", TEXT("Picnic break! Repairing"), CurioGreen);
 				}
+			}
+			else if (bNear && PicnicPassCd <= 0.f)
+			{
+				PicnicPassCd = 14.f;
+				Trip.HealCar(Trip.CarMax() * FMath::Min(.04f * StackScale(N, .4f, 2.f), .08f) * TripCurios::Power);
+				Fx.Puff(At + FVector(0., 0., 90.), 160.f, CurioGreen, .4f, .5f);
+				Trip.Noise("RepairDone", At, .65f, 1.15f);
+				Note("PicnicBox", TEXT("Picnic snack! Quick repair"), CurioGreen);
 			}
 			else PicnicTick = FMath::Min(PicnicTick, .1f);
 		}
@@ -262,10 +273,10 @@ struct FTripCurios : FTripExtra
 			if (ShaveCarry >= Need && DashCd <= 0.f)
 			{
 				ShaveCarry = 0;
-				DashCd = FMath::Max(6.f / StackScale(N, .25f, 2.5f), 2.5f);
+				DashCd = FMath::Max(5.5f / StackScale(N, .25f, 2.5f), 2.5f);
 				const float SlowSec = FMath::Min(.65f + .18f * float(N - 1), 1.2f) * ARoadTrip::SlowPace;
 				Trip.Moment.SlowLeft = FMath::Max(Trip.Moment.SlowLeft, SlowSec);
-				CurioBang(Trip, At, 8.5f + StackScale(N), 24.f * StackScale(N), .26f * StackScale(N), CurioGold, 700.f, "DashCam");
+				CurioBang(Trip, At, 9.5f + StackScale(N), 28.f * StackScale(N), .30f * StackScale(N), CurioGold, 780.f, "DashCam");
 				Fx.Burst(At + FVector(0., 0., 130.), 14, 1.f, FLinearColor::White, CurioGold, .9f);
 				Trip.Noise("DecoyFlash", At, .85f);
 				Note("DashCam", TEXT("Dashboard camera! Slow second"), CurioGold);
@@ -275,7 +286,7 @@ struct FTripCurios : FTripExtra
 		// 3. BowlingBall: braking hard sends heavy bowling balls rolling off the hood.
 		if (const int32 N = Meta.Souvenir("BowlingBall"); N > 0 && bHardBrake && BallCd <= 0.f)
 		{
-			BallCd = FMath::Max(4.5f / StackScale(N, .25f, 2.5f), 1.8f);
+			BallCd = FMath::Max(4.0f / StackScale(N, .25f, 2.5f), 1.6f);
 			const int32 Balls = FMath::Min(N, 3);
 			const FVector2f Side = CurioLeft(Way);
 			for (int32 i = 0; i < Balls; ++i)
@@ -286,11 +297,11 @@ struct FTripCurios : FTripExtra
 				R.At = C + Way * 260.f + Side * Shift;
 				R.Way = Way;
 				R.Pace = 2900.f;
-				R.Left = 1.15f + .15f * float(FMath::Min(N - 1, 3));
-				R.Wide = 220.f + 35.f * StackScale(N);
-				R.Flat = 34.f * StackScale(N) * TripCurios::Power;
-				R.Share = .38f * StackScale(N) * TripCurios::Power;
-				R.Throw = 920.f;
+				R.Left = 1.25f + .15f * float(FMath::Min(N - 1, 3));
+				R.Wide = 260.f + 40.f * StackScale(N);
+				R.Flat = 36.f * StackScale(N) * TripCurios::Power;
+				R.Share = .40f * StackScale(N) * TripCurios::Power;
+				R.Throw = 960.f;
 				R.Color = CurioDark;
 				Push.Rolls.Add(R);
 			}
@@ -302,20 +313,20 @@ struct FTripCurios : FTripExtra
 		// 4. LostSock: one in fifty nearby surfers slips and slides away.
 		if (const int32 N = Meta.Souvenir("LostSock"); N > 0 && (SockTick -= Dt) <= 0.f)
 		{
-			SockTick = .5f;
-			const float Chance = FMath::Min(float(N) / (50.f + 15.f * float(N - 1)), .12f);
+			SockTick = .45f;
+			const float Chance = FMath::Min(float(N) / (50.f + 15.f * float(N - 1)), .14f);
 			int32 Fell = 0;
-			for (FSurfer* S : Crowd.Gather(C, 1600.f))
+			for (FSurfer* S : Crowd.Gather(C, 2000.f))
 			{
 				if (S->bDead || S->Info->bBoss || Slipped.Contains(S->Id)) continue;
 				if (Dice.FRand() >= Chance) continue;
-				Slipped.Add(S->Id, 4.f);
+				Slipped.Add(S->Id, 3.5f);
 				const FVector2f Away = (S->Flat() - C).GetSafeNormal();
-				const FVector Kick(Away.X * 620.f, Away.Y * 620.f, 360.f);
+				const FVector Kick(Away.X * 720.f, Away.Y * 720.f, 380.f);
 				Crowd.KnockDown(*S, Kick);
-				CurioHit(Trip, *S, 14.f * StackScale(N), .20f * StackScale(N), Kick, "LostSock");
+				CurioHit(Trip, *S, 18.f * StackScale(N), .26f * StackScale(N), Kick, "LostSock");
 				Fx.Puff(S->Pos + FVector(0., 0., 60.), 140.f, CurioPink, .35f, .5f);
-				if (++Fell >= 4) break;
+				if (++Fell >= 6) break;
 			}
 			if (Fell > 0)
 			{
@@ -327,12 +338,13 @@ struct FTripCurios : FTripExtra
 		// 5. BeachUmbrella: landing after air pops a gust ring that knocks back and chills.
 		if (const int32 N = Meta.Souvenir("BeachUmbrella"); N > 0 && Moves.bLanded && Moves.Air >= .45f)
 		{
-			const float RadiusM = 7.5f + 2.f * StackScale(N) + 1.5f * FMath::Min(Moves.Air, 2.f);
-			CurioBang(Trip, At, RadiusM, 26.f * StackScale(N), .30f * StackScale(N), CurioTeal, 860.f, "BeachUmbrella");
+			const float RadiusM = 8.5f + 2.f * StackScale(N) + 1.5f * FMath::Min(Moves.Air, 2.f);
+			CurioBang(Trip, At, RadiusM, 28.f * StackScale(N), .32f * StackScale(N), CurioTeal, 900.f, "BeachUmbrella");
 			for (FSurfer* S : Crowd.Gather(C, RadiusM * 100.f))
 			{
-				if (!S->bDead) Crowd.Chill(*S, S->Info->bBoss ? .2f : .45f, 2.5f);
+				if (!S->bDead) Crowd.Chill(*S, S->Info->bBoss ? .22f : .50f, 3.2f);
 			}
+			Trip.HealCar(Trip.CarMax() * FMath::Min(.015f * StackScale(N, .4f, 2.f), .035f) * TripCurios::Power);
 			Fx.Splash(At, 1.3f, EFxLook::Water);
 			Trip.Noise("ParasolOpens", At, .9f);
 			Note("BeachUmbrella", TEXT("Beach umbrella! Landing gust"), CurioTeal);
@@ -341,17 +353,18 @@ struct FTripCurios : FTripExtra
 		// 6. RubberChicken: taking a hit honks loudly and makes nearby surfers stop and laugh.
 		if (const int32 N = Meta.Souvenir("RubberChicken"); N > 0 && Moves.Hurt > .01f && ChickenCd <= 0.f)
 		{
-			ChickenCd = FMath::Max(3.5f / StackScale(N, .2f, 2.f), 1.6f);
-			const float Radius = 950.f + 160.f * StackScale(N);
-			const double Until = Now + FMath::Min(1.8 + .4 * double(N - 1), 3.0);
+			ChickenCd = FMath::Max(3.0f / StackScale(N, .2f, 2.f), 1.4f);
+			const float Radius = 1250.f + 200.f * StackScale(N);
+			const double Until = Now + FMath::Min(2.4 + .5 * double(N - 1), 3.6);
 			for (FSurfer* S : Crowd.Gather(C, Radius))
 			{
 				if (S->bDead || S->Info->bBoss) continue;
 				S->StopUntil = FMath::Max(S->StopUntil, Until);
 				S->StopClip = ESurferClip::Cheer;
-				const FVector2f PushOut = (S->Flat() - C).GetSafeNormal() * 520.f;
-				CurioHit(Trip, *S, 12.f * StackScale(N), .16f * StackScale(N), FVector(PushOut.X, PushOut.Y, 320.f), "RubberChicken");
+				const FVector2f PushOut = (S->Flat() - C).GetSafeNormal() * 780.f;
+				CurioHit(Trip, *S, 18.f * StackScale(N), .24f * StackScale(N), FVector(PushOut.X, PushOut.Y, 360.f), "RubberChicken");
 			}
+			Trip.HealCar(Trip.CarMax() * FMath::Min(.025f * StackScale(N, .4f, 2.f), .05f) * TripCurios::Power);
 			Fx.Ring(At + FVector(0., 0., 40.), Radius, CurioGold, .45f);
 			Fx.Burst(At + FVector(0., 0., 140.), 10, .9f, CurioGold, CurioRed, .5f);
 			Trip.Noise("GooseHonk", At, 1.f, 1.25f);
@@ -363,18 +376,18 @@ struct FTripCurios : FTripExtra
 		{
 			FTripPush::FPool P;
 			P.At = C - Way * 260.f;
-			P.Left = FMath::Min(5.f + 1.2f * float(N - 1), 9.f);
-			P.Wide = 620.f + 130.f * StackScale(N);
-			P.Flat = 12.f * StackScale(N) * TripCurios::Power;
-			P.Share = .11f * StackScale(N) * TripCurios::Power;
+			P.Left = FMath::Min(5.5f + 1.2f * float(N - 1), 9.5f);
+			P.Wide = 720.f + 150.f * StackScale(N);
+			P.Flat = 18.f * StackScale(N) * TripCurios::Power;
+			P.Share = .17f * StackScale(N) * TripCurios::Power;
 			P.Chill = 0.f;
 			P.Color = CurioFire;
 			Push.Pools.Add(P);
 			for (FSurfer* S : Crowd.Gather(P.At, P.Wide))
 			{
 				if (S->bDead) continue;
-				S->Burn = FMath::Max(S->Burn, 10.f * StackScale(N) * TripCurios::Power);
-				S->BurnUntil = FMath::Max(S->BurnUntil, Now + 3.0);
+				S->Burn = FMath::Max(S->Burn, 14.f * StackScale(N) * TripCurios::Power);
+				S->BurnUntil = FMath::Max(S->BurnUntil, Now + 3.5);
 				S->BurnBy = INDEX_NONE;
 			}
 			Fx.Splash(CurioGround(Trip, P.At, 20.f), 1.1f, EFxLook::Heat);
@@ -390,13 +403,14 @@ struct FTripCurios : FTripExtra
 			if (StarCarry >= Need && KazooCd <= 0.f)
 			{
 				StarCarry = 0;
-				KazooCd = 4.f;
+				KazooCd = 3.5f;
 				const FVector AheadAt = CurioGround(Trip, C + Way * 520.f, 60.f);
-				CurioBang(Trip, AheadAt, 7.5f + StackScale(N), 16.f * StackScale(N), .16f * StackScale(N), CurioPink, 620.f, "Kazoo");
-				for (FSurfer* S : Crowd.Gather(C + Way * 520.f, (8.f + StackScale(N)) * 100.f))
+				CurioBang(Trip, AheadAt, 8.5f + StackScale(N), 22.f * StackScale(N), .24f * StackScale(N), CurioPink, 680.f, "Kazoo");
+				for (FSurfer* S : Crowd.Gather(C + Way * 520.f, (8.5f + StackScale(N)) * 100.f))
 				{
-					if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Now + 1.8); S->StopClip = ESurferClip::Cheer; }
+					if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Now + 2.4); S->StopClip = ESurferClip::Cheer; }
 				}
+				Trip.HealCar(Trip.CarMax() * FMath::Min(.02f * StackScale(N, .4f, 2.f), .04f) * TripCurios::Power);
 				Fx.Confetti(AheadAt + FVector(0., 0., 120.), 24);
 				Trip.Noise("PianoHighNote", At, .8f);
 				Note("Kazoo", TEXT("Party kazoo! Confetti blast"), CurioPink);
@@ -407,14 +421,14 @@ struct FTripCurios : FTripExtra
 		if (const int32 N = Meta.Souvenir("BeachTowel"); N > 0 && bBoostEnded)
 		{
 			const FVector2f Side = CurioLeft(Way);
-			const float Long = 1050.f + 180.f * StackScale(N);
+			const float Long = 1150.f + 200.f * StackScale(N);
 			for (const float SignDir : { -1.f, 1.f })
 			{
 				const FVector2f Dir = Side * SignDir;
-				Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), C, Dir, Long, 320.f, 24.f * StackScale(N) * TripCurios::Power, .28f * StackScale(N) * TripCurios::Power, "BeachTowel", 720.f);
+				Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), C, Dir, Long, 380.f, 28.f * StackScale(N) * TripCurios::Power, .34f * StackScale(N) * TripCurios::Power, "BeachTowel", 780.f);
 				for (FSurfer* S : Crowd.Gather(C + Dir * (Long * .5f), Long * .55f))
 				{
-					if (!S->bDead) S->WetUntil = FMath::Max(S->WetUntil, Now + 4.0);
+					if (!S->bDead) { S->WetUntil = FMath::Max(S->WetUntil, Now + 4.5); Crowd.Chill(*S, S->Info->bBoss ? .2f : .4f, 3.f); }
 				}
 				Fx.Band(CurioGround(Trip, C + Dir * 140.f, 45.f), CurioGround(Trip, C + Dir * Long, 45.f), FVector(Way.X * 260.f, Way.Y * 260.f, 0.), 260.f, CurioSea, .65f);
 			}
@@ -424,22 +438,22 @@ struct FTripCurios : FTripExtra
 		}
 
 		// 10. SpareBattery: sustained top speed zaps nearest surfers with lightning and refills boost.
-		if (const int32 N = Meta.Souvenir("SpareBattery"); N > 0 && FastHeld >= 1.5f && BatteryCd <= 0.f)
+		if (const int32 N = Meta.Souvenir("SpareBattery"); N > 0 && FastHeld >= 1.2f && BatteryCd <= 0.f)
 		{
-			TArray<FSurfer*> Near = Crowd.Gather(C, 1500.f);
+			TArray<FSurfer*> Near = Crowd.Gather(C, 1650.f);
 			Near.RemoveAll([](const FSurfer* S) { return !S || S->bDead; });
 			if (Near.Num() > 0)
 			{
-				BatteryCd = FMath::Max(3.5f / StackScale(N, .25f, 2.2f), 1.5f);
-				const int32 Bolts = FMath::Min(2 + N, 6);
+				BatteryCd = FMath::Max(2.6f / StackScale(N, .25f, 2.2f), 1.2f);
+				const int32 Bolts = FMath::Min(3 + N, 6);
 				for (int32 i = 0; i < FMath::Min(Bolts, Near.Num()); ++i)
 				{
 					FSurfer& S = *Near[i];
 					Fx.Bolt(At + FVector(0., 0., 95.), S.Pos + FVector(0., 0., 110.), 15.f, FLinearColor(.55f, .88f, 1.f), S.Id + i);
-					const FVector2f Away = (S.Flat() - C).GetSafeNormal() * 480.f;
-					CurioHit(Trip, S, 26.f * StackScale(N), .32f * StackScale(N), FVector(Away.X, Away.Y, 420.f), "SpareBattery");
+					const FVector2f Away = (S.Flat() - C).GetSafeNormal() * 540.f;
+					CurioHit(Trip, S, 30.f * StackScale(N), .36f * StackScale(N), FVector(Away.X, Away.Y, 440.f), "SpareBattery");
 				}
-				Car.AddBoost(.10f * StackScale(N, .3f, 2.f));
+				Car.AddBoost(.14f * StackScale(N, .3f, 2.f));
 				Trip.Noise("Lightning", At, .75f);
 				Note("SpareBattery", TEXT("Car battery! Static zap"), CurioIce);
 			}
@@ -452,11 +466,11 @@ struct FTripCurios : FTripExtra
 			W.Of = "PlasticFlamingo";
 			W.At = C;
 			W.Left = 1.6f;
-			W.Wide = 1250.f + 180.f * StackScale(N);
-			W.Pull = 1400.f;
-			W.Metres = 9.f + 1.5f * StackScale(N);
-			W.Flat = 38.f * StackScale(N) * TripCurios::Power;
-			W.Share = .42f * StackScale(N) * TripCurios::Power;
+			W.Wide = 1350.f + 180.f * StackScale(N);
+			W.Pull = 1450.f;
+			W.Metres = 9.5f + 1.5f * StackScale(N);
+			W.Flat = 40.f * StackScale(N) * TripCurios::Power;
+			W.Share = .44f * StackScale(N) * TripCurios::Power;
 			W.Color = CurioPink;
 			Push.Whirls.Add(W);
 			Fx.Ring(At + FVector(0., 0., 40.), W.Wide * .7f, CurioPink, .5f);
@@ -467,12 +481,13 @@ struct FTripCurios : FTripExtra
 		// 12. DiscoKeychain: every level up flashes a disco beam, makes crowd dance, and fires all weapons.
 		if (const int32 N = Meta.Souvenir("DiscoKeychain"); N > 0 && Moves.Levels > 0)
 		{
-			const float Radius = 1350.f + 220.f * StackScale(N);
+			const float Radius = 1450.f + 220.f * StackScale(N);
 			for (FSurfer* S : Crowd.Gather(C, Radius))
 			{
-				if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Now + 2.8); S->StopClip = ESurferClip::Cheer; }
+				if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Now + 3.4); S->StopClip = ESurferClip::Cheer; }
 			}
-			CurioBang(Trip, At, Radius * .01f, 30.f * StackScale(N), .32f * StackScale(N), CurioPink, 680.f, "DiscoKeychain");
+			CurioBang(Trip, At, Radius * .01f, 34.f * StackScale(N), .36f * StackScale(N), CurioPink, 760.f, "DiscoKeychain");
+			Trip.HealCar(Trip.CarMax() * FMath::Min(.04f * StackScale(N, .4f, 2.f), .08f) * TripCurios::Power);
 			Trip.Arms()->FireNow();
 			Fx.LightBeam(At, At + FVector(0., 0., 1600.), 180.f, CurioPink, 1.f);
 			Fx.Confetti(At + FVector(0., 0., 220.), 32);
@@ -510,7 +525,7 @@ struct FTripCurios : FTripExtra
 			if (KillCarry >= Need && MarshCd <= 0.f)
 			{
 				KillCarry = 0;
-				MarshCd = FMath::Max(4.0f - .4f * float(N - 1), 2.2f);
+				MarshCd = FMath::Max(3.0f - .3f * float(N - 1), 1.8f);
 				const FVector2f Target2D = C + Way * 1350.f;
 				const FVector LandAt = CurioGround(Trip, Target2D, 35.f);
 				FFxShot Shot;
@@ -525,9 +540,9 @@ struct FTripCurios : FTripExtra
 				L.Of = "CampfireMarshmallow";
 				L.Wait = .42f;
 				L.At = Target2D;
-				L.Metres = 6.5f + StackScale(N);
-				L.Flat = 22.f * StackScale(N) * TripCurios::Power;
-				L.Share = .20f * StackScale(N) * TripCurios::Power;
+				L.Metres = 7.5f + StackScale(N);
+				L.Flat = 26.f * StackScale(N) * TripCurios::Power;
+				L.Share = .28f * StackScale(N) * TripCurios::Power;
 				L.Color = CurioFire;
 				L.bFalls = false;
 				L.Look = EFxLook::Heat;
@@ -547,9 +562,9 @@ struct FTripCurios : FTripExtra
 			{
 				RamBurst = 0;
 				RamBurstAge = 0.f;
-				HornCd = 3.5f;
-				CurioBang(Trip, At, 8.5f + StackScale(N), 22.f * StackScale(N), .22f * StackScale(N), CurioRed, 920.f, "SqueakyHorn");
-				Trip.HealCar(Trip.CarMax() * FMath::Min(.015f * StackScale(N, .4f, 2.5f), .04f) * TripCurios::Power);
+				HornCd = 2.5f;
+				CurioBang(Trip, At, 9.5f + StackScale(N), 28.f * StackScale(N), .30f * StackScale(N), CurioRed, 960.f, "SqueakyHorn");
+				Trip.HealCar(Trip.CarMax() * FMath::Min(.03f * StackScale(N, .4f, 2.5f), .06f) * TripCurios::Power);
 				Trip.Noise("VanHorn", At, .9f, 1.35f);
 				Note("SqueakyHorn", TEXT("Clown horn! Honk wave"), CurioRed);
 			}
