@@ -10,6 +10,8 @@
 //   4. Merging with saved goals through FTideBoard::SaveUp + Place(merge) + Keep/Resume + Update(Strive)
 //   5. Leaving and coming back mid-wave through FTideBoard::Keep + Back + destroy + Resume + TryAgain
 //   6. The boss of the week and the time trials: start, keep, records, shells, and every page painted
+//   7. The journey: all seven islands, leaving and coming back on each of them, both answers to every event
+//   8. Puzzles: the best answer built by hand, and the stars kept
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
 #include "GameModes.h"
@@ -789,6 +791,158 @@ namespace
 			Want(!B.Game.Fair.On() && !B.Event.On() && !B.Shared(), "events: the next usual game is a usual one");
 		}
 	}
+	/** Paints the page, then presses a button on it. False if there is no such button. */
+	bool Tap(FTideBoard& B, SMenuScreens& M, const Sign::FPainter& P, const char* Id)
+	{
+		Sign::FPainter Q = P;
+		M.Spots.Begin(); B.Paint(M, Q); M.Spots.End(); M.Spots.Focus(Id);
+		const Sign::FSpot* S = M.Spots.Get();
+		if (!S || S->Id != FName(Id)) return false;
+		M.Spots.Act(); return true;
+	}
+
+	// =========================================================================
+	// 7. THE JOURNEY: seven islands with everything in between, left and taken up again on every one of them
+	// =========================================================================
+	void TestBoardJourney()
+	{
+		using FStage = Tide::Journey::Stage;
+		SMenuScreens M;
+		FSlateWindowElementList Out; FWebGeo Geo;
+		Sign::FPainter P(Out, Geo, 0, false);
+		Storage.clear();
+		FString Usually;
+		{
+			FTideBoard B; B.Best[0][1] = 2;
+			// A usual game waits, and has to be there afterwards.
+			B.Begin(0, 1, 0, 700); B.Game.Wave = 4; B.Keep(); Usually = B.Kept; B.bSetup = true;
+			Want(Tap(B, M, P, "Journey") && B.View == FTideBoard::EView::Journey, "journey: a plank leads there");
+			Want(!Tap(B, M, P, "TourDriver8") || B.Driver != 8, "journey: nobody drives who isn't known yet");
+			Want(Tap(B, M, P, "TourDriver1") && B.Driver == 1, "journey: a driver is chosen");
+			Want(Tap(B, M, P, "StepUp") && B.TourStep == 0, "journey: nothing harder before the first win");
+			Want(Tap(B, M, P, "SetOut") && B.bOnTour && B.Tour.Driver == 1, "journey: off it goes");
+		}
+		int Shops = 0, Repairs = 0, Events = 0;
+		for (int Island_ = 0, Guard = 0; Island_ < Tide::Stops && Guard < 20; ++Guard)
+		{
+			// Every island with a board that was just loaded from the disk.
+			FTideBoard B; B.View = FTideBoard::EView::Journey;
+			Want(B.bOnTour && B.Tour.Done == Island_ && B.Tour.Now == FStage::Map, "journey: the map is still there after island " + std::to_string(Island_));
+			int Lane = -1; for (int L = 0; L < Tide::Lanes; ++L) { if (B.Tour.Open() >> L & 1) Lane = L; }
+			const std::string Id = "Stop" + std::to_string(Island_) + "_" + std::to_string(Lane);
+			Tap(B, M, P, Id.c_str()); if (B.Tour.Now == FStage::Map) Tap(B, M, P, "TourGo");
+			if (B.Tour.Now == FStage::Map) { Want(false, "journey: no way on from island " + std::to_string(Island_)); return; }
+			if (B.Tour.Now == FStage::Visit)
+			{
+				const Tide::Way W = B.Tour.Here().Before;
+				(W == Tide::Way::Shop ? Shops : W == Tide::Way::Repair ? Repairs : Events)++;
+				if (W == Tide::Way::Shop) B.Tour.Cash = FMath::Max(B.Tour.Cash, 120);
+				else { Tap(B, M, P, "TourGo"); Want(B.Tour.Now == FStage::Visit, "journey: something has to be chosen first"); }
+				Want(Tap(B, M, P, "Way0") || Tap(B, M, P, "Way1"), "journey: there is something to choose");
+				if (W == Tide::Way::Event && B.Tour.Answered < 0) Tap(B, M, P, "Way1");
+				if (W == Tide::Way::Shop) Want(B.Tour.Gone == 1, "journey: the first thing is bought");
+				Want(Tap(B, M, P, "TourGo"), "journey: and on");
+			}
+			Want(!B.bSetup && B.bTouring && B.Shared() && B.Game.Map == B.Tour.Here().Map && B.Game.Last() == B.Tour.Here().Waves && B.Game.Life == B.Tour.Lives, "journey: ashore with everything that came along");
+			Want(B.Game.Hired() >= 0 && B.Game.Towers[size_t(B.Game.Hired())].Star == 1 && !B.Game.Tune.Gifts && !B.Game.Tune.Shop, "journey: the driver is there, souvenirs and the workshop are not");
+			B.Pick(Tide::Kinds); Want(B.Game.Towers[size_t(B.Game.Hired())].Star == 1, "journey: and stays for the whole journey");
+			B.Tool = -1; B.Selected = -1;
+			{
+				const auto At = FindSpots(B.Game, 1);
+				if (At.size()) { B.Tool = Tide::Cannon; B.Cursor = At[0]; B.Place(M); }
+				B.Game.Wave = 3; B.Game.Life = FMath::Max(B.Tour.Lives - 1, 1); B.Game.Coins = 777; B.Keep();
+				const int Stood = B.Game.Built(), Life = B.Game.Life, Full = B.Game.Full;
+				FTideBoard R; R.View = FTideBoard::EView::Journey;
+				Want(R.Kept == Usually, "journey: the usual game that waits is still the same");
+				Want(Tap(R, M, P, "TourGo") && R.bTouring && R.Game.Wave == 3 && R.Game.Coins == 777 && R.Game.Built() == Stood && R.Game.Life == Life && R.Game.Full == Full && R.Game.Taken == R.Tour.Taken, "journey: the island goes on where it was left");
+				Want(R.Game.Last() == R.Tour.Here().Waves, "journey: with its own waves");
+				R.bSetup = true; R.Update(M, .05f);
+				Want(!R.bTouring && R.Kept == Usually && R.View == FTideBoard::EView::Journey, "journey: leaving goes back to the map");
+			}
+			{ Sign::FPainter Q = P; B.Paint(M, Q); }
+			if (Island_ == 0) { B.bPretend = false; }
+			B.Game.Skip(B.Game.Last() + 1); B.Game.Wave = B.Game.Last(); B.Game.State = Tide::Phase::Won;
+			B.EndStop(M); B.Ended = 3;
+			Want(B.Best[B.Game.Map][1] == (B.Game.Map == 0 ? 2 : 0), "journey: no stars for it");
+			Want(Tap(B, M, P, "TourOn") && B.bSetup, "journey: the last page leads on");
+			B.Update(M, .05f); { Sign::FPainter Q = P; B.Paint(M, Q); }
+			++Island_;
+			if (Island_ == Tide::Stops)
+			{
+				Want(B.Tour.Now == FStage::Won && B.ToursWon == 1, "journey: won, and the next step is open");
+				Want(Tap(B, M, P, "TourAgain") && !B.bOnTour && B.TourStep == 1, "journey: the next one is harder");
+				Want(Tap(B, M, P, "SetOut") && B.Tour.Step == 1, "journey: and can be set out on");
+			}
+		}
+		Want(Shops + Repairs + Events == 6, "journey: something lies before every island but the first");
+		{
+			FTideBoard B; B.View = FTideBoard::EView::Journey;
+			Want(B.ToursWon == 1 && B.bOnTour && B.Tour.Step == 1 && B.Kept == Usually, "journey: all of it comes back from the disk");
+			for (int L = 0; L < Tide::Lanes; ++L) if (B.Tour.Now == FStage::Map && (B.Tour.Open() >> L & 1)) B.GoTo(M, L);
+			Want(B.bTouring, "journey: the first island has nothing before it");
+			B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.EndStop(M); B.Ended = 3;
+			Want(B.Tour.Now == FStage::Lost && B.Lost.IsEmpty(), "journey: a lost island is the end of it");
+			Tap(B, M, P, "TourOn"); B.Update(M, .05f);
+			Want(Tap(B, M, P, "TourHome") && !B.bOnTour && B.View == FTideBoard::EView::Islands && B.ToursWon == 1, "journey: and back to the islands");
+			Want(B.Resume() && !B.bTouring && B.Game.Wave == 4 && B.Driver == 1, "journey: where the usual game still waits");
+		}
+		// Every event, and both answers on a page.
+		{
+			FTideBoard B; B.View = FTideBoard::EView::Journey; B.SetOut(M); B.GoTo(M, 1); B.bSetup = true; B.Update(M, .05f);
+			for (int E = 0; E < Tide::Meetings; ++E) for (int A = 0; A < 2; ++A)
+			{
+				B.Tour.Try = E; B.Tour.Now = FStage::Visit; B.Tour.Answered = -1; B.Tour.Cash = 90; B.Tour.Taken = 7; B.Tour.Lives = 9;
+				Want(Tap(B, M, P, A ? "Way1" : "Way0") && B.Tour.Answered == A && B.Tour.Lives > 0, std::string("journey: ") + Tide::Encounters[E].Name);
+				Sign::FPainter Q = P; B.Paint(M, Q);
+			}
+		}
+	}
+
+	// =========================================================================
+	// 8. PUZZLES: the best answer solves it, nothing else of the game gets in, and the stars are kept
+	// =========================================================================
+	void TestBoardPuzzles()
+	{
+		SMenuScreens M;
+		FSlateWindowElementList Out; FWebGeo Geo;
+		Sign::FPainter P(Out, Geo, 0, false);
+		Storage.clear();
+		const int All = int(Tide::Puzzles.size());
+		Want(All == 60, "puzzles: there are sixty");
+		FTideBoard B; B.Best[0][1] = 1; B.Shop = Tide::Everything; B.Begin(0, 1, 0, 800); B.Game.Wave = 2; B.Keep(); B.bSetup = true;
+		const FString Usually = B.Kept;
+		if (!All) return;
+		Want(Tap(B, M, P, "Puzzles") && B.View == FTideBoard::EView::Puzzles, "puzzles: a plank leads there");
+		Want(B.PuzzleOpen(0) && B.PuzzleOpen(4) && !B.PuzzleOpen(5), "puzzles: five are open at first");
+		for (int I = 0; I < All; I += 7)
+		{
+			FTideBoard::bAll = true;
+			B.StartPuzzle(M, I);
+			Want(B.Riddle == I && B.Shared() && !B.Game.Built() && B.Game.Hired() < 0, "puzzles: an empty board");
+			{ Sign::FPainter Q = P; B.Paint(M, Q); }
+			Want(!B.SendPuzzle(M), "puzzles: nobody there, nobody comes");
+			for (const Tide::Post& Of : Tide::Puzzles[I].Best)
+			{
+				if (Of.Merge >= 0) continue;
+				B.Tool = Of.Type; B.Cursor = Tide::Puzzles[I].Pads[size_t(Of.Pad)]; B.Place(M);
+				for (int K = 0; K < Of.A; ++K) B.Buy(M, 0);
+				for (int K = 0; K < Of.B; ++K) B.Buy(M, 1);
+			}
+			bool bMerged = false; for (const Tide::Post& Of : Tide::Puzzles[I].Best) bMerged |= Of.Merge >= 0;
+			if (bMerged) { B.Tried = Tide::Puzzles[I].Best; B.PlanPuzzle(); }
+			B.Selected = -1;
+			Want(B.Game.Built() == int(Tide::Puzzles[I].Best.size()), "puzzles: the answer to " + std::to_string(I + 1) + " can be built by hand");
+			B.Launch(M);
+			for (int F = 0; F < 12000 && !B.Game.Finished(); ++F) B.Update(M, 1.f / 30.f);
+			Want(B.Game.State == Tide::Phase::Won && B.Solved.IsValidIndex(I) && B.Solved[I] > 0, "puzzles: and solves number " + std::to_string(I + 1));
+			B.Ended = 3; { Sign::FPainter Q = P; B.Paint(M, Q); }
+			B.Back(M); Want(B.bSetup && B.View == FTideBoard::EView::Puzzles, "puzzles: back to the list");
+		}
+		FTideBoard::bAll = false;
+		Want(B.Kept == Usually, "puzzles: the usual game that waits is left alone");
+		const int Had = B.PuzzlesWon();
+		FTideBoard R; Want(R.PuzzlesWon() == Had && Had > 5, "puzzles: the stars come back from the disk");
+	}
 }
 
 int main()
@@ -800,6 +954,8 @@ int main()
 	TestBoardMergeGoals();
 	TestBoardLeaveAndResumeMidWave();
 	TestBoardEvents();
+	TestBoardJourney();
+	TestBoardPuzzles();
 	std::printf("board_stay summary: %d checks passed, %d failed (%d read-only TideBoard findings logged)\n",
 		Passed, Failed, Findings);
 	return Failed == 0 ? 0 : 1;

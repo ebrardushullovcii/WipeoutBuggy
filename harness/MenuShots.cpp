@@ -88,6 +88,31 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	B.Begin(1, 1); B.bPretend = true; B.Game.Skip(B.Game.Last() + 1); B.Game.Wave = B.Game.Last(); B.Game.State = Tide::Phase::Won; B.Game.GoOn(); B.Ended = 0; Save("tide-bargains");
 	B.Game.Take(1); for (const auto& [C, Rank] : { std::pair<Tide::Curse, int>{ Tide::Curse::Union, 3 }, { Tide::Curse::Kites, 2 }, { Tide::Curse::Boxes, 1 }, { Tide::Curse::Rings, 2 } }) B.Game.Hex(C, Rank);
 	B.Game.Wave += 23; B.Game.More.Bargains = 5; B.Game.More.Carried = 90; Save("tide-cursed"); B.Game.Popped = 9120; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-endless-over", 3.f);
+	// The journey: who drives, the map, everything that lies between two islands, and how it ends.
+	B.Game.Life = 20; B.bSetup = true; B.View = EView::Journey; B.ToursWon = 3; B.TourStep = 2; B.Driver = 1; Menu->PageAt = Menu->Now; Save("tour-start");
+	B.Tour = Tide::SetOut(7, 0, 1); B.bOnTour = true; B.Tour.Cash = 130; Sizes("tour-map");
+	for (int I = 0; I < 3; ++I) { int L = 0; while (!(B.Tour.Open() >> L & 1)) ++L; B.Tour.Path.push_back(L); ++B.Tour.Done; } B.Tour.Level = 8; B.Tour.Lives = 13; B.Tour.Taken = 0x8A51; Save("tour-halfway");
+	{
+		int L = 0; while (!(B.Tour.Open() >> L & 1)) ++L;
+		const Tide::Journey Was = B.Tour;
+		// Seeds are tried until the next island has what the picture is about.
+		for (const auto& [Before, Name] : { std::pair<Tide::Way, const char*>{ Tide::Way::Shop, "tour-shop" }, { Tide::Way::Repair, "tour-repair" }, { Tide::Way::Event, "tour-event" } })
+			for (unsigned Seed = 7; Seed < 400; ++Seed) { B.Tour = Was; B.Tour.Seed = Seed; if (B.Tour.At(3, L).Before != Before) continue; B.Tour.Path.push_back(L); B.Tour.Now = Tide::Journey::Stage::Visit; if (Before == Tide::Way::Shop) { B.Tour.Buy(0); B.Tour.Cash = 32; } Menu->PageAt = Menu->Now; Save(Name); break; }
+		B.Tour.Answer(0); if (B.Tour.Answered < 0) B.Tour.Answer(1); Save("tour-answered");
+		B.Tour.Leave(); B.Land(*Menu); B.Game.Wave = B.Game.Last(); B.Game.Popped = 420; B.Game.State = Tide::Phase::Won; B.bPretend = false; B.EndStop(*Menu); B.Ended = 0; Save("tour-held", 3.f);
+		B.bSetup = true; B.Tour.Path = { 0, 1, 1, 2, 1, 1, 1 }; B.Tour.Done = 7; B.Tour.Waves = 68; B.Tour.Popped = 8127; B.Tour.Now = Tide::Journey::Stage::Won; Save("tour-won"); Menu->PageAt = Menu->Now - 5; Save("tour-won", 2.f);
+		B.Tour.Path.resize(5); B.Tour.Done = 4; B.Tour.Now = Tide::Journey::Stage::Lost; Save("tour-lost", 2.f);
+		B.bOnTour = false; B.View = EView::Islands;
+	}
+	// Puzzles: the list, one to solve, and one that is solved.
+	if (!Tide::Puzzles.empty())
+	{
+		for (int I = 0; I < 17; ++I) B.Solved.Add(uint8(I % 5 == 3 ? 0 : 1 + I % 3));
+		B.View = EView::Puzzles; B.Puzzling = 17; Menu->PageAt = Menu->Now; Sizes("puzzle-list");
+		B.StartPuzzle(*Menu, 17); Save("puzzle-empty"); B.bHint = true; B.Tried = Tide::Puzzles[17].Best; B.PlanPuzzle(); Save("puzzle-built");
+		B.Spare = B.Game.Coins; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("puzzle-solved", 3.f);
+		B.Back(*Menu); B.View = EView::Islands;
+	}
 	printf("%d of %d buttons out of reach\n", Lost, Walked);
 	return Lost ? 1 : 0;
 }

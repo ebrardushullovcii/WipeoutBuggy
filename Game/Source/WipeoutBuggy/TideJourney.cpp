@@ -95,8 +95,8 @@ namespace Tide
 	{
 		/** The same for the same numbers, on every computer. */
 		unsigned Mix(unsigned A, unsigned B) { unsigned H = (A ^ (B*2654435761u)) * 2246822519u; H ^= H >> 15; H *= 3266489917u; return H ^ (H >> 13); }
-		/** Islands for each column, and how many waves of a usual game are behind it. */
-		const std::vector<int> Where[Stops] = { { 0, 1, 2 }, { 0, 1, 2, 3, 4 }, { 2, 3, 4, 5, 6 }, { 4, 5, 6, 7, 8 }, { 5, 6, 7, 8, 9, 12 }, { 7, 8, 9, 10, 11, 12 }, { Throne } };
+		/** Islands for each column, and how many waves of a usual game are behind it. Extension Cord is missing: with so few waves there is no time to lay cables, and four out of five robots were lost there. */
+		const std::vector<int> Where[Stops] = { { 0, 1, 2 }, { 0, 1, 2, 3, 4, 12 }, { 2, 3, 4, 5, 6, 12, 18, 21 }, { 4, 5, 6, 7, 8, 13, 15, 18, 21 }, { 7, 8, 9, 13, 14, 15, 20 }, { 9, 10, 11, 14, 17, 19, 20, 22 }, { Throne } };
 		constexpr int Behind[Stops] = { 0, 4, 8, 12, 16, 20, 24 }, Long[Stops] = { 8, 8, 9, 10, 10, 11, 12 };
 		/** XP to land with: what somebody would have put into towers by then. */
 		constexpr int Purse[Stops] = { 320, 900, 1550, 2300, 3200, 4200, 5600 };

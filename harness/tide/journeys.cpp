@@ -1,6 +1,7 @@
 // The journey, played by robots from the first island to the king.
 //   journeys robots [games] [step, -1 for 0 to 10] [robot, -1 for 0 to 2]   how often they win, where they lose and what they have by then
 //   journeys events                                       what each answer is worth, to see which one nobody would ever pick
+//   journeys places [games] [robot]                       which island takes how many lives, and how often it is the last one
 //   journeys check                                        the map, saving, shops, events and the same journey twice
 //   journeys show [seed] [step]                           one map in words
 // Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/journeys.cpp $(bash harness/tide/rules.sh) -o /tmp/journeys
@@ -116,6 +117,14 @@ namespace
 			std::printf("   %5.1f %5.0f  %6.0f %5d  %5.1f\n",Prizes_/Games,Cash/Games,Min/Games,Stuck,Won ? double(Spilt)/Won : 0); std::fflush(stdout);
 		}
 	}
+	/** How much each island takes, from whoever comes there. */
+	void Beaches(int Games, int Skill)
+	{
+		std::vector<Trip> All(static_cast<size_t>(Games)); Spread(Games,[&](int I){ All[size_t(I)] = Ride(5003u+unsigned(I)*13u,0,Skill); });
+		int Came[Stops][Maps] = {}, Fell[Stops][Maps] = {}; double Took[Stops][Maps] = {};
+		for (const Trip& T : All) for (int C = 0, Was = 20; C <= T.Column; ++C) { const int M = T.J.At(C,T.J.Path[size_t(C)]).Map; ++Came[C][M]; Fell[C][M] += C == T.Column && T.J.Now != Journey::Stage::Won; Took[C][M] += Was-T.Left[size_t(C)]; Was = T.Left[size_t(C)]; }
+		for (int C = 0; C < Stops; ++C) for (int M = 0; M < Maps; ++M) if (Came[C][M]) std::printf("island %d  %-20s came %4d  lost %3d%%  lives %+5.1f\n",C+1,Islands[M].Name,Came[C][M],Fell[C][M]*100/Came[C][M],-Took[C][M]/Came[C][M]);
+	}
 	void Meet() { for (const Encounter& E : Encounters) { std::printf("%-20s",E.Name); for (const Reply& A : E.Answers) std::printf("  | %-22s %2d/10  well %+4.0f  badly %+4.0f  = %+5.1f",A.Label,A.Luck,double(Worth(A,true)),A.Luck < 10 ? double(Worth(A,false)) : 0.,double(Worth(A))); std::puts(""); } }
 	std::string Words(const Stop& S)
 	{
@@ -205,6 +214,7 @@ int main(int N, char** V)
 	const std::string What = N > 1 ? V[1] : "check"; const auto Arg = [&](int I, int Else) { return N > I ? std::atoi(V[I]) : Else; };
 	WaveAt(1,0);
 	if (What == "robots") Robots(Arg(2,200),Arg(3,0),Arg(4,-1));
+	else if (What == "places") Beaches(Arg(2,300),Arg(3,1));
 	else if (What == "events") Meet();
 	else if (What == "show") { const Journey J = SetOut(unsigned(Arg(2,1)),Arg(3,0),0); for (int C = 0; C < Stops; ++C) for (int L = 0; L < Lanes; ++L) if (const Stop S = J.At(C,L); S.On()) std::printf("%d.%d  %s\n",C+1,L+1,Words(S).c_str()); }
 	else return Prove();

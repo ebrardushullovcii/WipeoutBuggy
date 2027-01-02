@@ -104,7 +104,7 @@ namespace TideJourneyLocal
 		}
 	}
 	/** One thing to take: a picture, a name, what it does, and a label at the bottom. */
-	void Card(SMenuScreens& M, FPainter& P, FName Id, FVector2f At, FVector2f Size, const FString& Art, const FString& Name, const FString& Line, const FString& Tag, bool bCan, bool bDone, TFunction<void()> Act)
+	void Tile(SMenuScreens& M, FPainter& P, FName Id, FVector2f At, FVector2f Size, const FString& Art, const FString& Name, const FString& Line, const FString& Tag, bool bCan, bool bDone, TFunction<void()> Act)
 	{
 		const FVector2f A = At+FVector2f(M.ShakeOf(Id),0);
 		const FPainter Q = P.Group(A,Size,M.On(Id) ? 1.02f : 1.f);
@@ -349,7 +349,7 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 	MenuKit::Fitted(P,Said(Tide::Islands[S.Map].Name),{Box.X+280,In.Y},492,EFont::Sign,46,Mustard,EAlign::Center);
 	MenuKit::Photo(P,Photo(S.Map),{In.X,In.Y+68},{492,168},1.05f);
 	float Y = In.Y+254;
-	const auto Line = [&](const FString& Art, const FLinearColor& Back_, const FString& Head, const FString& Text_)
+	const auto Fact = [&](const FString& Art, const FLinearColor& Back_, const FString& Head, const FString& Text_)
 	{
 		Badge(P,{In.X+34,Y+36},34,Art,Back_);
 		MenuKit::Fitted(P,Head,{In.X+86,Y},406,EFont::Sign,28,Mustard);
@@ -357,15 +357,15 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 		P.Wrapped(Text_,{In.X+86,Y+36},406,EFont::Bold,24,Cream,1.06f);
 		Y += FMath::Max(48+26.f*float(Lines),84.f);
 	};
-	Line(RiderArt(S.Boss),Navy,FString::Printf(TEXT("%d waves"),S.Waves),FString::Printf(TEXT("%s comes with the last one"),UTF8_TO_TCHAR(Tide::Visitors[S.Boss].Name)));
+	Fact(RiderArt(S.Boss),Navy,FString::Printf(TEXT("%d waves"),S.Waves),FString::Printf(TEXT("%s comes with the last one"),UTF8_TO_TCHAR(Tide::Visitors[S.Boss].Name)));
 	const bool bCalmed = Tour.bCalm && Column == FMath::Max(At-(bMap ? 0 : 1),0);
-	Line(bCalmed ? FString(TEXT("check")) : SignArt(S),S.Sign && !bCalmed ? Red : Teal,bCalmed ? FString(TEXT("No tricks")) : Said(Tide::NameOf(S).c_str()),bCalmed ? FString(TEXT("You made sure of that.")) : Said(Tide::LineOf(S)));
-	if (Column+1 < Tide::Stops) Line(LootArt(S),Green,FString::Printf(TEXT("Prize: %s"),*LootWords(S)),S.Gets == Tide::Loot::Prize ? Said(Tide::Rewards[S.Much].Line) : S.Gets == Tide::Loot::Cash ? FString(TEXT("For the next shop on the way")) : S.Gets == Tide::Loot::Lives ? FString(TEXT("As far as the tank can hold them")) : FString(TEXT("Your driver gets better at once")));
-	else Line(TEXT("paper-crown"),Green,TEXT("The end of the journey"),TEXT("Hold this one and you have won."));
+	Fact(bCalmed ? FString(TEXT("check")) : SignArt(S),S.Sign && !bCalmed ? Red : Teal,bCalmed ? FString(TEXT("No tricks")) : Said(Tide::NameOf(S).c_str()),bCalmed ? FString(TEXT("You made sure of that.")) : Said(Tide::LineOf(S)));
+	if (Column+1 < Tide::Stops) Fact(LootArt(S),Green,FString::Printf(TEXT("Prize: %s"),*LootWords(S)),S.Gets == Tide::Loot::Prize ? Said(Tide::Rewards[S.Much].Line) : S.Gets == Tide::Loot::Cash ? FString(TEXT("For the next shop on the way")) : S.Gets == Tide::Loot::Lives ? FString(TEXT("As far as the tank can hold them")) : FString(TEXT("Your driver gets better at once")));
+	else Fact(TEXT("paper-crown"),Green,TEXT("The end of the journey"),TEXT("Hold this one and you have won."));
 	if (bMap && S.Before != Tide::Way::Straight && Column >= At)
 	{
 		const float Was = Y;
-		Line(FString(),Hex(0xB0458A),S.Before == Tide::Way::Shop ? TEXT("First: a shop") : S.Before == Tide::Way::Repair ? TEXT("First: a repair") : TEXT("First: who knows?"),S.Before == Tide::Way::Shop ? TEXT("Three things to buy") : S.Before == Tide::Way::Repair ? TEXT("Mend the tank or train your driver") : TEXT("Something happens on the way"));
+		Fact(FString(),Hex(0xB0458A),S.Before == Tide::Way::Shop ? TEXT("First: a shop") : S.Before == Tide::Way::Repair ? TEXT("First: a repair") : TEXT("First: who knows?"),S.Before == Tide::Way::Shop ? TEXT("Three things to buy") : S.Before == Tide::Way::Repair ? TEXT("Mend the tank or train your driver") : TEXT("Something happens on the way"));
 		WayBadge(P,{In.X+34,Was+36},34,S.Before);
 	}
 	int Bad = 0;
@@ -430,7 +430,7 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 			case Tide::Ware::EarlyStart: Art = TEXT("shop-head-start"); Name = TEXT("Express ferry"); Line = FString::Printf(TEXT("You land on the next island with %d%% more XP"),O.Much); break;
 			case Tide::Ware::QuietDay: Art = TEXT("no-speed-limit"); Name = TEXT("A word with the mayor"); Line = TEXT("The next island has no tricks"); break;
 			}
-			Card(M,P,Id(I),At+FVector2f(float(I)*(Wide+Gap),224),{Wide,Size.Y-224},Art,Name,Line,bGone ? FString(TEXT("Yours")) : FString::Printf(TEXT("%d dollars"),O.Price),Tour.Cash >= O.Price,bGone,[this,&M,I] { if (Tour.Buy(I)) { Play(M,TEXT("loot_open"),2,.8f); Write(); } });
+			Tile(M,P,Id(I),At+FVector2f(float(I)*(Wide+Gap),224),{Wide,Size.Y-224},Art,Name,Line,bGone ? FString(TEXT("Yours")) : FString::Printf(TEXT("%d dollars"),O.Price),Tour.Cash >= O.Price,bGone,[this,&M,I] { if (Tour.Buy(I)) { Play(M,TEXT("loot_open"),2,.8f); Write(); } });
 		}
 		return;
 	}
@@ -439,8 +439,8 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 	{
 		Header(TEXT("shop-toolbox"),TEXT("The garage"),bDone ? (Tour.Answered ? TEXT("The mechanic used to race. You don't want to know how it ended.") : TEXT("Good as new. Well. Good as old.")) : TEXT("There's time for one thing before the ferry leaves."),200);
 		const int Gets = FMath::Min(Tour.Mends(),Tour.Full-Tour.Lives);
-		Card(M,P,Id(0),At+FVector2f(0,224),{Wide,Size.Y-224},TEXT("duct-tape"),TEXT("Mend the tank"),!bDone && !Gets ? FString(TEXT("It's full already")) : FString::Printf(TEXT("Up to %d lives come back. Now you have %d of %d."),Tour.Mends(),Tour.Lives,Tour.Full),Tour.Answered == 0 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 0,[this,&M] { if (Tour.Mend(0)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
-		Card(M,P,Id(1),At+FVector2f(Wide+Gap,224),{Wide,Size.Y-224},TEXT("shop-stunt-school"),TEXT("Train your driver"),FString::Printf(TEXT("Two levels more. Now it's level %d of %d."),Tour.Level,Tide::TopLevel),Tour.Answered == 1 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 1,[this,&M] { if (Tour.Mend(1)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
+		Tile(M,P,Id(0),At+FVector2f(0,224),{Wide,Size.Y-224},TEXT("duct-tape"),TEXT("Mend the tank"),!bDone && !Gets ? FString(TEXT("It's full already")) : FString::Printf(TEXT("Up to %d lives come back. Now you have %d of %d."),Tour.Mends(),Tour.Lives,Tour.Full),Tour.Answered == 0 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 0,[this,&M] { if (Tour.Mend(0)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
+		Tile(M,P,Id(1),At+FVector2f(Wide+Gap,224),{Wide,Size.Y-224},TEXT("shop-stunt-school"),TEXT("Train your driver"),FString::Printf(TEXT("Two levels more. Now it's level %d of %d."),Tour.Level,Tide::TopLevel),Tour.Answered == 1 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 1,[this,&M] { if (Tour.Mend(1)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
 		return;
 	}
 	const Tide::Encounter& E = Tide::Encounters[Tour.Event()];
@@ -460,7 +460,7 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 	{
 		const Tide::Reply& O = E.Answers[I];
 		const FName Here_ = Id(I);
-		const int Luck = Tour.LuckOf(I);
+		const int Odds = Tour.LuckOf(I);
 		const bool bCan = Tour.Can(I);
 		const FVector2f A = At+FVector2f(float(I)*(Wide+Gap),294), B(Wide,Size.Y-294);
 		const FPainter Q = P.Group(A+FVector2f(M.ShakeOf(Here_),0),B,M.On(Here_) ? 1.02f : 1.f);
@@ -469,14 +469,14 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 		const FLinearColor C = bCan ? Ink : Cream;
 		MenuKit::Fitted(Q,Said(O.Label),{Wide*.5f,26},Wide-60,EFont::Sign,42,C,EAlign::Center);
 		// Ten dots: as many of them are green as it goes well out of ten.
-		for (int N = 0; N < 10; ++N) Q.Circle({Wide*.5f+(float(N)-4.5f)*34,112},13,N < Luck ? Green : Red,3,Ink);
-		MenuKit::Fitted(Q,Luck >= 10 ? FString(TEXT("Nothing can go wrong")) : FString::Printf(TEXT("Goes well %d times out of 10"),Luck),{Wide*.5f,138},Wide-60,EFont::ExtraBold,28,C,EAlign::Center);
+		for (int N = 0; N < 10; ++N) Q.Circle({Wide*.5f+(float(N)-4.5f)*34,112},13,N < Odds ? Green : Red,3,Ink);
+		MenuKit::Fitted(Q,Odds >= 10 ? FString(TEXT("Nothing can go wrong")) : FString::Printf(TEXT("Goes well %d times out of 10"),Odds),{Wide*.5f,138},Wide-60,EFont::ExtraBold,28,C,EAlign::Center);
 		const float Half = (B.Y-196-22);
 		Q.Plate(EPlate::Navy,{22,190},{Wide-44,Half});
-		const float Each = Luck >= 10 ? Half : Half*.5f;
+		const float Each = Odds >= 10 ? Half : Half*.5f;
 		Q.Text(TEXT("Well"),{Wide*.5f,190+Each*.5f-44},EFont::Sign,27,Green,EAlign::Center);
 		MenuKit::Fitted(Q,Words(O.Good),{Wide*.5f,190+Each*.5f-8},Wide-84,EFont::Black,31,Cream,EAlign::Center);
-		if (Luck < 10)
+		if (Odds < 10)
 		{
 			Q.Text(TEXT("Badly"),{Wide*.5f,190+Each*1.5f-44},EFont::Sign,27,Hex(0xFF8A70),EAlign::Center);
 			MenuKit::Fitted(Q,Words(O.Bad),{Wide*.5f,190+Each*1.5f-8},Wide-84,EFont::Black,31,Cream,EAlign::Center);
