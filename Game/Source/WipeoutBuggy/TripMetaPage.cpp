@@ -82,6 +82,7 @@ namespace
 		P.Number(TEXT("Shots that go for the boss first"), TEXT("x"), "TripBossFirst", .1, 0, 1, 1, [] { return BossFirst; }, [](double V) { BossFirst = float(V); }).Starts(.5).EveryCar();
 		P.Number(TEXT("Weapons find a boss in front within"), TEXT("m"), "TripBossSight", 4, 0, 120, 0, [] { return BossSight; }, [](double V) { BossSight = float(V); }).Starts(48).EveryCar();
 		P.Switch(TEXT("Weapons are balanced for a trip"), "TripWeaponTable", [] { return bWeaponTable; }, [](bool b) { bWeaponTable = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("A drift calls the tornado after"), TEXT("s"), "TripDriftFor", .1, .3, 3, 1, [] { return DriftFor; }, [](double V) { DriftFor = float(V); }).Starts(.9).EveryCar();
 		P.Number(TEXT("Help for a small first weapon"), TEXT("x"), "TripFirstHelp", .25, 0, 4, 2, [] { return FirstHelp; }, [](double V) { FirstHelp = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Light under the car"), TEXT("x"), "TripCarLight", .1, 0, 3, 1, [] { return CarLight; }, [](double V) { CarLight = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Arrow over the car in a thick crowd"), TEXT("x"), "TripCarMark", .25, 0, 2, 2, [] { return CarMark; }, [](double V) { CarMark = float(V); }).Starts(1).EveryCar();

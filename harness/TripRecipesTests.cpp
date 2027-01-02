@@ -60,7 +60,7 @@ static FTripMore Recipes("recipes", [](FTripCheck& Say)
 		Say.Drive(T, .6f);
 		const bool bEarly = TripRecipes::Known(R.Name), bSmell = TripRecipes::ForCard(R.B).Len() > 0;
 		Give(R.B);
-		Say.Drive(T, .6f);
+		for (int32 i = 0; i < 6 && (!i || !TripRecipes::Known(R.Name)); ++i) Say.Drive(T, .6f); // a chest or a level on the way holds everything up
 		const bool bFound = !bEarly && bSmell && TripRecipes::Known(R.Name);
 		Found += bFound;
 		const int32 Before = TripRecipes::Went.FindRef(R.Name);

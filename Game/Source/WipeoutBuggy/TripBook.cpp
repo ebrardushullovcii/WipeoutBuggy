@@ -253,6 +253,7 @@ void FTripBook::OpenAll()
 {
 	for (const FTripGoalInfo& G : All()) Done.Add(G.Name);
 	for (const FName Land : TripTables::Lands()) { float& Was = Totals.FindOrAdd(FName(*(TEXT("Land@") + Land.ToString()))); Was = FMath::Max(Was, 1.f); } // that opens the routes
+	Notes.Add("Tab.All", 1.f); // and every page of the garage, see TripTabs.h
 	Save();
 }
 

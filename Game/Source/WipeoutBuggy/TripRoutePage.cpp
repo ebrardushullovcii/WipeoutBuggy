@@ -187,6 +187,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	}
 	// How hard, below the routes.
 	P.Text(TEXT("How hard?"), { 40.f, LevelTop - 43.f }, EFont::Sign, 30, Mustard, EAlign::Left, 5);
+	if (HasBare())
 	{
 		const int32 Which = Any + 1 + Levels.Num();
 		const FVector2f At(34.f + Room - 300.f, LevelTop - 47.f), Size(300.f, 40.f);

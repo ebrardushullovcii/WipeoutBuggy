@@ -1,5 +1,6 @@
 // The pause and the end of a trip. The boards hang where a round's do (MenuResults.cpp), and the mouse, the arrows and the duck choose from them.
 #include "TripPacking.h"
+#include "TripTabs.h"
 #include "TripScreens.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -110,7 +111,7 @@ bool FTripPages::PressStop(ARoadTrip& Trip, const FKey& Key)
 		const FName Which = Key == EKeys::One ? FName("First") : Key == EKeys::Two || Key == EKeys::Gamepad_FaceButton_Left ? FName("Second") : Key == EKeys::Three || Key == EKeys::Gamepad_FaceButton_Top ? FName("Third") : NAME_None;
 		if (!Which.IsNone()) { Spots.Focus(Which); if (Spots.Is(Which)) Spots.Act(); return true; }
 	}
-	if (Key == EKeys::G || Key == EKeys::Two || Key == EKeys::Gamepad_FaceButton_Left) { Open(Trip); return true; }
+	if (Key == EKeys::G || Key == EKeys::Two || Key == EKeys::Gamepad_FaceButton_Left) { Open(Trip, NewOr(Routes)); return true; }
 	if (!Trip.bPauseTrip && Key == EKeys::R) { Again(Trip); return true; }
 	return false;
 }
@@ -330,7 +331,7 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 		const FPainter F = P.Faded(A);
 		Found(F, R, { W - 556, 232 + (1 - A) * 60 }, true);
 		float Down = 214;
-		for (const FTripGoal& G : Book.Fresh())
+		for (const FTripGoal& G : Opened())
 		{
 			if (Down > 580.f) break;
 			const FString Text = TripSettings::bChallenges ? G.Opens : G.Title;
@@ -350,7 +351,7 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
 	FCard Cards[2] = {
 		{ EPlate::Red, TEXT("drive-open"), TEXT("Drive on forever"), TEXT("Your win is safe. You keep everything on the car, and it gets harder until somebody stops you."), TEXT("Keep going"), FGameSettings::Get().Hint(EAct::Accept), [this, Trip] { GoOn(*Trip); } },
-		{ EPlate::Teal, TEXT("buggy-side"), TEXT("Pack for the next one"), FString::Printf(TEXT("%s gas money to spend on cars and upgrades."), *Number(Book.Money() + 0)), TEXT("To the garage"), FGameSettings::Get().Hint(EAct::Result2), [this, Trip] { Open(*Trip, Shop); } } };
+		{ EPlate::Teal, TEXT("buggy-side"), TEXT("Pack for the next one"), TripTabs::Came().Num() ? TripTabs::News() : FString::Printf(TEXT("%s gas money to spend on cars and upgrades."), *Number(Book.Money() + 0)), TEXT("To the garage"), FGameSettings::Get().Hint(EAct::Result2), [this, Trip] { Open(*Trip, NewOr(Shop)); } } };
 	if (bDare) { Cards[0].Title = TEXT("More dares"); Cards[0].What = TEXT("Every one has a trophy for the shelf, and each makes all your trips a little easier."); Cards[0].Go = TEXT("I dare"); Cards[0].Act = [this, Trip] { Open(*Trip, Dares); }; }
 	if (bDare && Dare.bDay) { Cards[0].Title = TEXT("More of these"); Cards[0].What = TEXT("The last seven days, the long one of the week, and surprise trips without end."); Cards[0].Go = TEXT("Show me"); Cards[0].Act = [this, Trip] { Open(*Trip, Daily); }; }
 	if (bDare && Dare.bStop) { Cards[0].Title = TEXT("On with the vacation"); Cards[0].What = TEXT("Look at the map, pick a keepsake and choose where the road goes. The car stays just as it is now."); Cards[0].Go = TEXT("To the map"); Cards[0].Act = [this, Trip] { Open(*Trip, Vacation); }; }
@@ -390,7 +391,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	if (const FString Mine = TripGarage::CarPicture(R.Setup.Car); Mine == TEXT("buggy")) P.Image(Mine, { 60, H - 30 - 769 + (1 - Up) * 60 }, { 900, 769 }, FLinearColor::White, 172);
 	else { const FPainter Over = P.Group({ 60, H - 700 + (1 - Up) * 60 }, { 900, 640 }, 1, 172); Over.Standing(Mine, { 0, 0 }, { 900, 640 }); P.Layer = Over.Layer; }
 	// What the wreck still got you, on the plates of the finish. They come one after the other.
-	const TArray<FTripGoal> Got = Book.Fresh();
+	const TArray<FTripGoal> Got = Opened();
 	const int32 New = Got.Num(), Fits = New > 5 ? 4 : New;
 	for (int32 i = 0; i < FMath::Min(New, Fits + 1); ++i)
 	{
@@ -426,25 +427,28 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	L += 84;
 	// What the money is good for, or what was nearly done, so the next trip starts in your head right here.
 	S.Fill({ 50, L }, { 760, 116 }, Ink, 12);
+	// A page that is new in the garage is the best reason to go there.
+	const int32 Came = TripTabs::Came().Num() ? TripTabs::Came()[0] : INDEX_NONE;
 	const TArray<FTripWare> Wares = Book.Shop();
 	const FTripWare* Can = nullptr;
 	for (const FTripWare& X : Wares) if (X.bCanBuy && !X.IsFull() && (!Can || X.Price > Can->Price)) Can = &X;
 	FTripGoal Goal;
 	const bool bGoal = !Can && Book.Closest(Goal);
-	if (Can)
+	if (Came != INDEX_NONE) S.Standing(TripTabs::Icon(Came), { 62, L + 14 }, { 96, 88 });
+	else if (Can)
 	{
 		const FString& Icon = Can->Icon;
 		if (HasPicture(Icon)) S.Standing(Icon, { 62, L + 14 }, { 96, 88 }); else Gas(S, { 110, L + 58 }, 38.f);
 	}
 	else S.Star({ 110, L + 58 }, 38, Mustard);
 	const TCHAR* GoalSep = Goal.Title.EndsWith(TEXT("!")) || Goal.Title.EndsWith(TEXT("?")) ? TEXT(" ") : TEXT(". ");
-	const FString Tip = Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + GoalSep + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
+	const FString Tip = Came != INDEX_NONE ? TripTabs::News() : Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + GoalSep + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
 	Block(S, Tip, { 170, L + 22 }, { 620, 76 }, EFont::Bold, 28, Cream, EAlign::Left);
 	L += 182; // room for the duck
 	P.Layer = S.Layer;
 	if (T < .5f) return;
 	Found(P, R, { W - 576, 884 }, false);
 	Button(P, Spots, "First", EPlate::Mustard, At + FVector2f(50, L), { 270, 92 }, bStop ? TEXT("To the map") : TEXT("Try again"), 29, [this, Trip] { Again(*Trip); });
-	Button(P, Spots, "Second", Can ? EPlate::Teal : EPlate::Cream, At + FVector2f(340, L), { 230, 92 }, TEXT("Garage"), 29, [this, Trip] { Open(*Trip, Shop); });
-	Button(P, Spots, "Third", EPlate::Cream, At + FVector2f(590, L), { 220, 92 }, TEXT("Challenges"), 27, [this, Trip] { Open(*Trip, Goals); });
+	Button(P, Spots, "Second", Can || Came != INDEX_NONE ? EPlate::Teal : EPlate::Cream, At + FVector2f(340, L), { Exists(Goals) ? 230.f : 470.f, 92 }, TEXT("Garage"), 29, [this, Trip] { Open(*Trip, NewOr(Shop)); });
+	if (Exists(Goals)) Button(P, Spots, "Third", EPlate::Cream, At + FVector2f(590, L), { 220, 92 }, TEXT("Challenges"), 27, [this, Trip] { Open(*Trip, Goals); });
 }

@@ -87,6 +87,8 @@ namespace TripSettings
 	inline float CrowdEase = 1.f;
 	/** Who clears the beach gets company sooner: so many times as many come when nobody is left. It fades out until half of the crowd of this minute is there. */
 	inline float Refill = 2.5f;
+	/** A drift this long calls the tornado. In the thick of a crowd nobody holds one for the two seconds of the main game. */
+	inline float DriftFor = .9f;
 	inline float CalmNear = 6.f, CalmLeft = .4f;
 	/** So many percent of the picture one thing of the player's may fill before it gets smaller. 0: as much as it likes. */
 	inline float OneThing = 4.f;

@@ -16,6 +16,7 @@
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripGround.h"
+#include "TripTabs.h"
 #include "TripTrims.h"
 #include "UnrealClient.h"
 
@@ -75,6 +76,7 @@ TSharedPtr<FTripWalk> FTripWalk::Begin(ARoadTrip& Trip)
 	{
 		// The garage with the things for the car, each on the real car behind the page, and then a drive with one of each kind.
 		FTripBook::Get().OpenAll();
+		TripTabs::bAll = true; // a new book would only have Route and Car
 		TArray<FStop> Look;
 		static const FName Things[] = { "TopCob", "AirGull", "TowShark", "TowDucklings" };
 		for (const FName Called : Things)

@@ -27,6 +27,7 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "MovingWater.h"
+#include "RoadTrip.h"
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -1019,7 +1020,7 @@ void AArsenal::Advance(float Dt)
 			if (!G || !Info || T < G->Next) continue;
 			if (Info->Trigger == "Landing") continue; // see CarLanded
 			if (Info->Trigger == "Boost" && !State.bBoosting && !bDrop) continue;
-			if (Info->Trigger == "Drift" && DriftTime < 2.f && !bDrop) continue;
+			if (Info->Trigger == "Drift" && !bDrop && DriftTime < (ARoadTrip::In(GetWorld()) ? TripSettings::DriftFor : 2.f)) continue;
 			const FShot W = MakeShot(C.Name);
 			G->Every = FMath::Max(W.L->Interval / FMath::Max(RateOf(C.Name), 0.1f), 0.08f);
 			const FWeaponShow::FScope Mine2(C.Name, ShowOf(C.Name));
