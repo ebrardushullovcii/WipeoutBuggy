@@ -51,7 +51,7 @@ namespace Tide
 		{ "Smash", "Hit him hard, and he drops the board", 2.2f, 165 },
 		{ "Snip", "Hit him hard before the claw closes", 2.2f, 130 },
 		{ "Butter", "Push them while they slip", 1.3f, 70 },
-		{ "Wings", "Hit her hard, or she blows your traps away", 1.9f, 250 },
+		{ "Wings", "Hit her hard, or she clears traps and slows", 1.9f, 250 },
 		{ "Packing", "Drive there to free the tower", 1.9f, 60 },
 		{ "On the hour", "Hit him hard now, and his clock backfires", 3.f, 0 },
 		{ "Midnight", "Hit him hard now, and his clock backfires", 3.f, 210 },
@@ -468,9 +468,10 @@ namespace Tide
 		case Brenda:
 		{
 			U.Trick = 6*Pause;
-			int Lying = 0;
-			for (const Thing& X : Things) Lying += X.Pace == 0 && X.What != Item::Butter && X.What != Item::Swell && Distance(X.Pos,U.Pos) < Stunts[Flap].Wide;
-			if (U.Did%3 == 2 && Lying) Brace(U,Flap,U.Pos);
+			bool bNeed = false;
+			for (const Thing& X : Things) if (X.Pace == 0 && X.What != Item::Butter && X.What != Item::Swell && Distance(X.Pos,U.Pos) < Stunts[Flap].Wide) { bNeed = true; break; }
+			if (!bNeed) for (const Unit* F : Near(U.Pos,Stunts[Flap].Wide)) if (F != &U && !F->Is(Stays) && (F->Slow > 0 || F->Held > 0)) { bNeed = true; break; }
+			if (U.Did >= 2 && bNeed) { U.Did = 0; Brace(U,Flap,U.Pos); }
 			else { ++U.Did; Coming.push_back({ Egg, U.Along-40, U.Way }); }
 			break;
 		}
