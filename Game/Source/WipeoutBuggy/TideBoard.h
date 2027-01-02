@@ -258,7 +258,7 @@ struct FTideBoard
 	void KeepCurses();
 	void ResumeCurses();
 	/** The best score after the last wave on each island, on any level. */
-	int HighScore[Tide::Maps] = {};
+	int HighScore[Tide::Places] = {};
 	bool bNewScore = false;
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
 	void Bosses(SMenuScreens& M, float Dt);
