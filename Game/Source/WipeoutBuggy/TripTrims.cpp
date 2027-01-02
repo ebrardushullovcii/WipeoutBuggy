@@ -432,8 +432,8 @@ struct FTripTrims : FTripExtra
 	virtual void End(ARoadTrip& Trip) override
 	{
 		// What was bought in the garage counts at the end of the next trip, because only trips count. Twice is no harm.
-		const int32 Has = Bought(), Was = FMath::RoundToInt(Book().Note("Trim.Counted"));
-		if (Has > Was) { Trip.Upgrades().Count("Trims", float(Has - Was)); Book().SetNote("Trim.Counted", float(Has)); }
+		const int32 Own = Bought(), Was = FMath::RoundToInt(Book().Note("Trim.Counted"));
+		if (Own > Was) { Trip.Upgrades().Count("Trims", float(Own - Was)); Book().SetNote("Trim.Counted", float(Own)); }
 		if (!Trip.bWonTrip || bCounted == &Trip) return;
 		bCounted = &Trip;
 		if (Trip.Journey.Level.Name == "Hard" || Trip.Journey.Level.Name == "Wipeout") Trip.Upgrades().Count("WonHard", 1.f);
