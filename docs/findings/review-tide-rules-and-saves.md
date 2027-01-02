@@ -3,35 +3,77 @@
 **Base commit:** `e83f3d55a` (`origin/claude/project-thread-u5ix0m`)
 **Note on data tables:** There are no `data/tide_*.csv` files on this branch; all Tower Defense rules live in C++ under `Game/Source/WipeoutBuggy/Tide*.{h,cpp}`.
 
-**Read so far (Batch 1 of 3 — WIP, continuing):**
-- Saves & persistence: `TideBoard.h`, `TideBoard.cpp`, `TideWeekShow.cpp` (save/load/records/resume), `TideCurseShow.cpp`, `TideMakerShow.cpp` (save/load), `TideMakerCode.cpp`, `TideBook.cpp` (persistence), `TideClub.cpp` (persistence), `TideShelf.cpp` (persistence), `TideCard.cpp` (persistence).
-- Core rules: `TideDefense.h`, `TideDefense.cpp`, `TideRules.cpp`, `TideCurses.cpp`, `TideExtras.h`, `TideTowers.cpp`, `TideCareer.h`, `TideCareer.cpp`, `TideAttack.cpp`, `TideRiders.cpp`, `TideHeroes.cpp`, `TideTalents.h`, `TideTalents.cpp`, `TideLegends.h`, `TideLegends.cpp`, `TideQuirks.h`, `TideQuirks.cpp`, `TideWeek.h`, `TideWeek.cpp`.
+**What was read (complete Part 1 scope):**
+- **Saves & persistence:** `SafeFile.h/cpp`, `TideBoard.h/cpp`, `TideWeekShow.cpp` (save/load/records/resume), `TideCurseShow.cpp`, `TideMakerShow.cpp` (save/load), `TideMakerCode.cpp`, `TideBook.cpp` (`Tolls`/`Recall`), `TideClub.cpp`, `TideShelf.cpp` (`Taken`/`StartDay`/`WinDay`), `TideCard.cpp` (`Open`/`Meet`/`Remember`/`Undo`), `TideRaceShow.cpp` (records/state), `TideSchool.cpp` (tutorial persistence).
+- **Rules & simulation:** `TideDefense.h/cpp`, `TideRules.cpp`, `TideCurses.h/cpp`, `TideExtras.h`, `TideTowers.cpp`, `TideCareer.h/cpp`, `TideAttack.cpp`, `TideRiders.cpp`, `TideHeroes.cpp`, `TideTalents.h/cpp`, `TideLegends.h/cpp`, `TideQuirks.h/cpp`, `TideWeek.h/cpp`, `TideMaker.h/cpp`, `TideMakerPlay.cpp`, `TideWaves.cpp`, `TideEvents.h/cpp`, `TideBag.h/cpp`, `TideRace.h/cpp`, `TideCourses.cpp`, `TideIslands.h/cpp`, `TideMoreIslands.h/cpp`, `TideFarIslands.h/cpp`, `TideShape.cpp`, `TideRobot.h/cpp`.
+- **Checked and confirmed visual-only (left to Parts 2 & 3):** `TideStones.h/cpp`, `TideLife.h/cpp`, `TideKeepsake.cpp`, `TideAside.cpp`, `TideRankShow.cpp`, `TideTalentShow.cpp`.
+- **Not read (owned by Parts 2 & 3):** 3D world, visuals, audio, camera, and menu rendering (`TideCrew.*`, `TideLand.*`, `TideLooks.*`, `TideFarLooks.cpp`, `TidePaint.cpp`, `TideSound.*`, `TideIslandShow.*`, `TideLegendShow.*`, `TideMergeShow.cpp`, `TideQuirkShow.cpp`, `TideHitShow.cpp`, `TideMarks.*`, `TidePages.cpp`, `TideIslesPage.cpp`, `TidePlays.*`, `TideSprites.cpp`, `TideWheel.cpp`, `TideWorld.*`, `TideRaceWorld.*`, `TideArt.h`, `TideLens.h`).
 
-**Still to read in Part 1:** `TideMaker.h`, `TideMaker.cpp`, `TideMakerPlay.cpp`, `TideWaves.cpp`, `TideEvents.h/cpp`, `TideBag.h/cpp`, `TideKeepsake.cpp`, `TideCurses.h`, `TideStones.h/cpp`, `TideLife.h/cpp`, `TideRace.h/cpp`, `TideCourses.cpp`, `TideIslands.h/cpp`, `TideMoreIslands.h/cpp`, `TideFarIslands.h/cpp`, `TideShape.h/cpp`, `SafeFile.h/cpp`.
-**Left to Parts 2 & 3 (outside Part 1 scope):** 3D world, visuals, audio, camera, and menus (`TideCrew.*`, `TideLand.*`, `TideLooks.*`, `TidePaint.*`, `TideSound.*`, `TideIslandShow.*`, `TideLegendShow.*`, `MenuTide.*`, `GameModes.*`, `MenuScreens.*`, etc.).
-
-Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
+Findings below are ordered **worst first** (Critical -> High -> Medium-High -> Medium -> Low).
 
 ---
 
-## 1. Resuming a shelved match corrupts merged towers (and can overwrite the hero with a merge)
+## 1. Out-of-bounds read / crash on Wave 1 of any "Just bosses" custom island (`KingFor` returns `-1`)
+
+- **Where:** `Game/Source/WipeoutBuggy/TideMakerPlay.cpp:29-36, 48, 55, 71, 129`, `Game/Source/WipeoutBuggy/TideMaker.cpp:35`, `Game/Source/WipeoutBuggy/TideDefense.cpp:226`
+- **Severity:** Critical (deterministic out-of-bounds read / crash triggered by a built-in Island Maker preset)
+- **How to trigger:**
+  1. In the Island Maker, pick the built-in crowd preset **"Just bosses"** (`Crowds[7]`, `TideMaker.cpp:35`, which sets `D.Invited = 0`) and leave **"A boss every"** at its default (`10` waves, `Every = 10`).
+  2. In `WaveOf(D, 1)` (`TideMakerPlay.cpp:48`): `bBoss` is `true` because `!D.Invited`.
+  3. Line `71` calls `KingFor(D, (Every ? Number / Every : Number) - 1)`. For `Number = 1..9` and `Every = 10`, `Number / Every == 0`, so `Turn == -1`.
+  4. In `KingFor(D, -1)` (`TideMakerPlay.cpp:29-36`): `-1 % Count` is `-1` in C++. The loop `if (D.Kings >> I & 1 && Turn-- == 0)` never hits `0`, so **`KingFor` returns `-1`**.
+  5. Line `73` pushes `{ -1, 1, 9, 1.f }` into `Now`.
+  6. `Spawn(-1, 0, -1)` (`TideDefense.cpp:226`) indexes **`Visitors[-1]`** on Wave 1 (and if `Pay == 0` or `First > 1`, `UsualCoins()` at `TideMakerPlay.cpp:129` already indexes `Visitors[-1]` inside `Install()` before the match even starts).
+- **Fix:** Normalize `Turn` non-negative in `KingFor()`, and use `Number - 1` when `!D.Invited` (so Wave 1..N cycle through selected bosses instead of repeating boss 0 for the first `Every` waves):
+
+```diff
+--- a/Game/Source/WipeoutBuggy/TideMakerPlay.cpp
++++ b/Game/Source/WipeoutBuggy/TideMakerPlay.cpp
+@@ -30,7 +30,7 @@ namespace Tide
+ 	{
+ 		int Count = 0; for (int I = 0; I < ChiefKinds; ++I) Count += D.Kings >> I & 1;
+ 		if (!Count) return -1;
+-		Turn %= Count;
++		Turn = ((Turn % Count) + Count) % Count;
+ 		for (int I = 0; I < ChiefKinds; ++I) if (D.Kings >> I & 1 && Turn-- == 0) return Chiefs[I];
+ 		return -1;
+ 	}
+@@ -52,7 +52,8 @@ namespace Tide
+ 		bool bChanged = false, bHadBoss = false; int Turn = Number;
+ 		std::vector<Group> Now;
++		const int BossTurn = Who.empty() || !Every ? Number - 1 : Number / Every - 1;
+ 		for (Group G : S.Groups)
+ 		{
+-			if (G.Type == Local) { if (bBoss) { G.Type = KingFor(D, (Every ? Number / Every : Number) - 1); Now.push_back(G); bHadBoss = true; } continue; }
++			if (G.Type == Local) { if (bBoss) { G.Type = KingFor(D, BossTurn); Now.push_back(G); bHadBoss = true; } continue; }
+@@ -68,7 +69,7 @@ namespace Tide
+ 		if (bBoss && !bHadBoss)
+ 		{
+-			const int King_ = KingFor(D, (Every ? Number / Every : Number) - 1);
++			const int King_ = KingFor(D, BossTurn);
+ 			// With nobody else around there are more of them the longer it goes on.
+```
+
+---
+
+## 2. Resuming a shelved match corrupts merged towers (and can overwrite the hero with a merge)
 
 - **Where:** `Game/Source/WipeoutBuggy/TideBoard.cpp:247, 254-291` and `Game/Source/WipeoutBuggy/TideHeroes.cpp:33`
-- **Severity:** Critical (silent save corruption; breaks merged towers or mutates the hero into a merged tower)
+- **Severity:** Critical (silent save corruption; strips merges from real towers and applies bogus `Merge`/`Mate` to another tower or to the hero)
 - **How to trigger:**
-  1. Start a match. Before sending Wave 1, build two towers (or any tower), then switch to another driver/hero on Wave 0 (`Match::Hire` erases the old hero at index `0` and appends the new hero at the back of `Towers`).
-  2. Later in the match, merge two towers that sit earlier in `Towers` than the hero, clear the wave (`Keep()` saves `Towers` in vector order: merged tower first, hero after it), and leave the match.
+  1. Start a match. Before sending Wave 1, build two towers, then switch to another driver/hero (`Match::Hire` at `TideHeroes.cpp:33` erases the old hero at index `0` and appends the new hero at the back of `Towers`).
+  2. Later in the match, merge two towers that sit earlier in `Towers` than the hero, clear the wave (`Keep()` writes `Towers` in vector order: merged tower first, hero after it), and leave the match.
   3. Resume the shelved match (`FTideBoard::Resume()`):
      - Line `247` calls `Begin()`, which calls `Game.Hire(...)` at `TideBoard.cpp:482`, putting a default hero at `Game.Towers[0]`.
-     - Lines `280-285` rebuild the saved merged tower at index `At` (e.g. `1`) and record `{ At, Mate }` in `Pairs`.
+     - Lines `280-285` rebuild the saved merged tower at index `At` (e.g. `1`) and push `{ At, Mate }` into `Pairs`.
      - Later in the loop, line `267` calls `Game.Hire(K(13), Spot)` for the saved hero. Because `Game.Wave` is still `0`, `Match::Hire` (`TideHeroes.cpp:33`) **erases `Towers[0]`** and appends the hero at the back, shifting every previously rebuilt tower index down by 1.
-     - Line `291` then applies `Pairs[I]` to `Game.Towers[Pairs[I].Key]`, which is now the **next** tower in `Game.Towers` — or the hero itself if the merged tower was immediately before the hero. The real merged tower loses its merge (`Merge == -1`), while another tower or the hero receives bogus `Merge` and `Mate` fields.
-- **Fix:** Store tower IDs (or remove the default hero before the loop / erase before indexing) instead of raw indices before `Game.Hire` runs:
+     - Line `291` then writes `Pairs[I]` to `Game.Towers[Pairs[I].Key]`, which is now the **next** tower in `Game.Towers` — or the hero itself if the merged tower stood right before the hero. The real merged tower loses its merge (`Merge == -1`), while another tower or the hero receives bogus `Merge` and `Mate` data.
+- **Fix:** Key `Pairs` by `Structure::Id` instead of raw vector index:
 
 ```diff
 --- a/Game/Source/WipeoutBuggy/TideBoard.cpp
 +++ b/Game/Source/WipeoutBuggy/TideBoard.cpp
-@@ -253,8 +253,8 @@ bool FTideBoard::Resume()
+@@ -253,7 +253,7 @@ bool FTideBoard::Resume()
  	// Two that merged need more room than one, so they become one only when everybody has their place.
 -	TArray<TPair<int, Tide::Arm>> Pairs;
 +	TArray<TPair<unsigned, Tide::Arm>> Pairs;
@@ -56,17 +98,17 @@ Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
 
 ---
 
-## 2. Losing on Wave 1 with no towers deletes an unrelated shelved match and "Try again" loads the wrong island
+## 3. Losing on Wave 1 with no towers deletes an unrelated shelved match and "Try again" loads the wrong island
 
 - **Where:** `Game/Source/WipeoutBuggy/TideBoard.cpp:145, 411-418, 465-506, 586-587`
-- **Severity:** High (destroys an unrelated shelved save on disk and teleports "Try again" to a different island with 1-star cap)
+- **Severity:** High (destroys an unrelated shelved save on disk and teleports "Try again" to a different island with a 1-star cap)
 - **How to trigger:**
-  1. Play Island A to Wave 15 and return to the menu (shelved save is stored in `Kept` and on disk in `Shelved`).
-  2. Start a fresh match on Island B (`Begin()` does **not** clear `Kept`).
-  3. Build no towers (`Bare() == true`) and send Wave 1 (`Keep()` at line `145` returns early because `!Game.Wave && Bare()`), then lose Wave 1.
-  4. At `TideBoard.cpp:586-587`: `Lost = Kept;` copies Island A's Wave 15 save into `Lost`, and `Forget()` deletes Island A's save from disk.
-  5. Clicking "Try again" (`TryAgain()`, line `413`) loads Island A Wave 15 instead of Island B, and sets `bHelped = true` (capping Island A to 1 star).
-- **Fix:** Only copy `Kept` into `Lost` and call `Forget()` when `Kept` belongs to the current match (or clear `Kept` / track `bHasKept` per match in `Begin()` and set it in `Keep()`, and avoid deleting another match's shelved save on a wave-1 bare loss):
+  1. Play Island A to Wave 15 and return to the menu (`Kept` and `Shelved` hold Island A Wave 15).
+  2. Start a fresh match on Island B (`Begin()` does not clear `Kept`).
+  3. Build no towers (`Bare() == true`), send Wave 1 (`Keep()` at line `145` returns early because `!Game.Wave && Bare()`), and lose Wave 1.
+  4. At `TideBoard.cpp:586-587`, `Lost = Kept;` copies Island A's Wave 15 save into `Lost`, and `Forget()` deletes Island A's shelved save from disk.
+  5. Clicking "Try again" (`TryAgain()`, line `413`) loads Island A Wave 15 instead of Island B and sets `bHelped = true` (capping Island A to 1 star).
+- **Fix:** Track whether `Kept` belongs to the active match (e.g. a `bool bKeptMine = false;` cleared in `Begin()` and set in `Keep()` / `Resume()`), and only copy `Kept` to `Lost` or call `Forget()` when `bKeptMine` is true:
 
 ```diff
 --- a/Game/Source/WipeoutBuggy/TideBoard.cpp
@@ -85,17 +127,16 @@ Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
 
 ---
 
-## 3. Permanent collection progress (`Glued`, `Crowned`, `Toll`) is silently lost when leaving mid-match or finishing without a new best
+## 4. Permanent collection progress (`Glued`, `Crowned`, `Toll`) is silently lost when leaving mid-match or finishing without a new best
 
-- **Where:** `Game/Source/WipeoutBuggy/TideBoard.h:43`, `Game/Source/WipeoutBuggy/TideBoard.cpp:91-109, 465-506, 768-769, 805-807`, `Game/Source/WipeoutBuggy/TideBook.cpp:218`
+- **Where:** `Game/Source/WipeoutBuggy/TideBoard.h:43`, `Game/Source/WipeoutBuggy/TideBoard.cpp:85, 91-109, 465-506, 768-769, 805-807`, `Game/Source/WipeoutBuggy/TideBook.cpp:218`
 - **Severity:** High (permanent progression loss across sessions)
 - **How to trigger:**
-  1. Replay an island where you already hold 3 stars and have reached a higher wave before (or play a special-rule match, `Game.Play != 0`, and lose or replay a rule you already won).
-  2. Discover a new tower merge (`FuseWith()`, line `768`, sets `Glued |= ...`) or ascend a new Legend (`Ascend()`, line `805`, sets `Crowned |= ...`), or collect kill milestones (`Toll`).
-  3. `FuseWith()` and `Ascend()` only call `Keep()` (which writes `Shelved`, not `Scores`), never `Write()`.
-  4. `bSaved` starts `true` (`TideBoard.h:43`) and `Begin()` never sets `bSaved = false`.
-  5. At match end, `Save()` returns early without calling `Write()` at line `95` (special rule lost or already won) or line `101` (`!bNewScore && Best >= Stars && Farthest >= Wave && bSaved`). Leaving mid-match also never calls `Write()`. Closing the game loses `Glued` and `Crowned`.
-- **Fix:** Call `Write()` immediately whenever `Glued` or `Crowned` gains a new bit (just as `Seen()` at line `309` does for `Met`), and track dirty state in `Save()` when `Toll` or other profile fields changed:
+  1. Replay an island where you already hold 3 stars and a higher farthest wave — or play a special-rule match (`Game.Play != 0`), or play a custom island (`Drawn()`).
+  2. Discover a new tower merge (`FuseWith()`, line `768`, sets `Glued |= ...`), ascend a new Legend (`Ascend()`, line `805`, sets `Crowned |= ...`), or rack up surfer kills (`Toll`).
+  3. `FuseWith()` and `Ascend()` only call `Keep()` (shelved match), never `Write()` (profile `Scores`).
+  4. `bSaved` initializes to `true` (`TideBoard.h:43`) and `Begin()` never resets it. At match end, `Save()` returns early without calling `Write()` at line `85` (`Drawn()`), line `95` (special rule lost or already medalled), or line `101` (`!bNewScore && Best >= Stars && Farthest >= Wave && bSaved`). Leaving mid-match also never calls `Write()`. Closing the game discards the new `Glued`, `Crowned`, and `Toll` progress.
+- **Fix:** Call `Write()` immediately whenever `Glued` or `Crowned` gains a new bit (just like `Seen()` at line `309` does for `Met`), and flush `Write()` in `Save()` whenever `Toll` changed during the match:
 
 ```diff
 --- a/Game/Source/WipeoutBuggy/TideBoard.cpp
@@ -123,17 +164,17 @@ Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
 
 ---
 
-## 4. Mother Goose / Big Brenda eggs spawned behind `Shoreline` are permanently untargetable and still hatch and heal
+## 5. Mother Goose / Big Brenda eggs spawned behind `Shoreline` are permanently untargetable and still hatch and heal
 
 - **Where:** `Game/Source/WipeoutBuggy/TideWeek.cpp:207`, `Game/Source/WipeoutBuggy/TideRiders.cpp:32, 397, 426, 493`, `Game/Source/WipeoutBuggy/TideDefense.cpp:224, 304, 417`, `Game/Source/WipeoutBuggy/TideDefense.h:232`
 - **Severity:** High (unstoppable boss healing and free enemy spawns with zero counterplay)
 - **How to trigger:**
-  1. Fight Boss of the Week **Mother Goose** (`Brenda`, especially Tiers 3–5) or normal Big Brenda with strong front-loaded damage near the beach entrance.
-  2. Burst a ring while she is early on the road (e.g. `U.Along < 432` on Tier 5, or right after she laps from `Gulp()`).
-  3. `TideWeek.cpp:207` queues `3 + Tier` (up to 8) `Egg` units at `U.Along - 50 - I * 36`. `TideDefense.cpp:417` clamps spawn `Along` only to `std::max(1.f, K.Along)`, not `Shoreline` (`130.f`).
-  4. `Spawn()` starts `U.Ashore = false`. `Settle()` (`TideDefense.cpp:304`) sets `U.Ashore = U.Along >= Shoreline`. Because `Egg` has `Speed == 0` (`Stays`, `TideRiders.cpp:32`), any egg spawned at `Along < 130` never moves, stays `!U.Ashore`, is permanently `U.Away() == true` (`TideDefense.h:232`), and **cannot be targeted or damaged by any tower, hero, or ability**.
-  5. Five seconds later (`TideRiders.cpp:426`), each untargetable egg hatches two `Kid`s and calls `Mend(nullptr, .012f)`, healing Mother Goose with no way to break them as her hint demands.
-- **Fix:** Clamp stationary (`Stays`) spawned units to at least `Shoreline` (and set `Ashore = true` when spawned at `>= Shoreline`):
+  1. Fight Boss of the Week **Mother Goose** (`Brenda`, especially Tiers 3–5) or normal Big Brenda with heavy front-loaded damage near the entrance.
+  2. Burst a ring while she is early on the road (any `U.Along < 432` on Tier 5, or right after she laps from `Gulp()`).
+  3. `TideWeek.cpp:207` queues `3 + Tier` (up to 8) `Egg`s at `U.Along - 50 - I * 36`. `TideDefense.cpp:417` clamps `Along` only to `std::max(1.f, K.Along)`, not `Shoreline` (`130.f`).
+  4. `Spawn()` leaves `U.Ashore = false`; `Settle()` (`TideDefense.cpp:304`) sets `U.Ashore = U.Along >= Shoreline`. Because `Egg` has `Speed == 0` (`Stays`, `TideRiders.cpp:32`), any egg spawned at `Along < 130` never reaches `Shoreline`, stays permanently `U.Away() == true` (`TideDefense.h:232`), and **cannot be targeted or damaged by any tower, hero, or ability**.
+  5. Five seconds later (`TideRiders.cpp:426`), each untargetable egg hatches two `Kid`s and calls `Mend(nullptr, .012f)`, healing Mother Goose with no way to break them as her hint instructs.
+- **Fix:** Clamp stationary (`Stays`) spawned units to at least `Shoreline` inside `Spawn()`:
 
 ```diff
 --- a/Game/Source/WipeoutBuggy/TideDefense.cpp
@@ -150,27 +191,27 @@ Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
 
 ---
 
-## 5. Nana Nitro's `Heavy shopping` (L3-0) and `Clear the aisle` (L9-1) collide on `T.TalentClock`
+## 6. Nana Nitro's `Heavy shopping` (L3-0) and `Clear the aisle` (L9-1) collide on shared `T.TalentClock`
 
 - **Where:** `Game/Source/WipeoutBuggy/TideTalents.cpp:235, 245, 257-259, 573`
-- **Severity:** High (two talents of the same hero break each other)
+- **Severity:** High (two talents of the same hero corrupt each other's mechanics)
 - **How to trigger:**
-  1. Play Nana Nitro, pick `Heavy shopping` at Level 3 (`Talent[0] == 0`) and `Clear the aisle` at Level 9 (`Talent[2] == 1`).
-  2. Ram any surfer: `Heavy shopping` sets `T.TalentClock = 1.4f` (`:259`) as its bag-drop cooldown. Lines `:235` and `:245` read `T.TalentClock > 0` for `Clear the aisle`, so **every single ram falsely grants `Clear the aisle`'s +30% speed and zero-slowdown-on-ram for 1.4s** without ever casting the L9 ability.
-  3. Conversely, cast `What's in that bag?`: line `:573` sets `T.TalentClock = 6.f`. Because `Heavy shopping` checks `T.TalentClock <= 0` (`:257`), **casting the L9 ability completely disables `Heavy shopping` for 6 full seconds**.
-- **Fix:** Give `Heavy shopping` its own cooldown field on `Structure` (or separate `TalentClock` and `TalentCool` fields) so the two Nana talents do not share a timer.
+  1. Play Nana Nitro, choose `Heavy shopping` at Level 3 (`Talent[0] == 0`) and `Clear the aisle` at Level 9 (`Talent[2] == 1`).
+  2. Ram any surfer: `Heavy shopping` sets `T.TalentClock = 1.4f` (`:259`) as its bag-drop cooldown. Lines `:235` and `:245` check `T.TalentClock > 0` for `Clear the aisle`, so **every ram falsely activates `Clear the aisle`'s +30% speed and zero-slowdown-on-ram for 1.4s** without casting the L9 ability.
+  3. Conversely, cast `What's in that bag?`: line `:573` sets `T.TalentClock = 6.f`. Because `Heavy shopping` gates on `T.TalentClock <= 0` (`:257`), **casting the L9 ability disables `Heavy shopping` for 6 full seconds**.
+- **Fix:** Add a separate cooldown field on `Structure` (e.g. `float TalentCool = 0;` ticked alongside `TalentClock` in `TalentStep`) and use `TalentCool` for `Heavy shopping` at lines `257-259`.
 
 ---
 
-## 6. `Structure::Dealt` overflows `int32` on save/resume in Endless mode
+## 7. `Structure::Dealt` overflows `int32` on save/resume in Endless mode
 
 - **Where:** `Game/Source/WipeoutBuggy/TideDefense.h:167`, `Game/Source/WipeoutBuggy/TideBoard.cpp:148, 273, 289`
-- **Severity:** High (undefined behavior / negative damage counters on shelved Endless games)
+- **Severity:** High (undefined behavior / negative damage totals on shelved Endless games)
 - **How to trigger:**
-  1. Play deep Endless until a Legend or high-DPS tower exceeds `2,147,483,647` total damage (`Structure::Dealt` is `double` specifically to avoid `float`/`int32` limits).
+  1. Play deep Endless until a Legend or top tower exceeds `2,147,483,647` total damage (`Structure::Dealt` is `double` specifically to hold large Endless totals).
   2. Leave between waves (`Keep()`, line `148`) and resume (`Resume()`, lines `273` and `289`).
-  3. `Keep()` casts `int(T.Dealt)` and formats with `%d` (signed 32-bit overflow -> UB / negative value); `Resume()` reads it back with `float(FCString::Atoi(...))`.
-- **Fix:** Format as `long long` (`%lld`) and read back with `double(FCString::Atoi64(...))`:
+  3. `Keep()` casts `int(T.Dealt)` and formats `%d` (signed 32-bit overflow -> UB / negative); `Resume()` reads it back with `float(FCString::Atoi(...))`.
+- **Fix:**
 
 ```diff
 --- a/Game/Source/WipeoutBuggy/TideBoard.cpp
@@ -195,14 +236,82 @@ Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
 
 ---
 
-## 7. `Match::Sell()` uses stale credit limit (`500`) instead of `700` for Clamantha `Better credit`
+## 8. Custom islands with `First wave > 1` (`OwnFirst > 1`) grant back-to-back catch-up prizes — and a free prize before Wave 1 on resume
+
+- **Where:** `Game/Source/WipeoutBuggy/TideMakerPlay.cpp:191`, `Game/Source/WipeoutBuggy/TideDefense.cpp:22`, `Game/Source/WipeoutBuggy/TideRules.cpp:77`, `Game/Source/WipeoutBuggy/TideBoard.cpp:303`
+- **Severity:** Medium-High (broken prize cadence and free pre-wave-1 prize exploit on custom islands)
+- **How to trigger:**
+  1. Create or play a custom island with `First wave = 15` (`OwnFirst = 15`). `Match::Begin()` sets `Wave = 14` (`TideDefense.cpp:22`).
+  2. `Match::Deal()` (`TideRules.cpp:77`) checks `Prized() >= Wave / PrizeEvery` (`PrizeEvery = 5`).
+  3. On clearing the very first wave (`Wave = 15`), `Wave / 5 == 3` while `Prized() == 0`, so the game deals **three prizes back-to-back** on waves 15, 16, and 17 (every single wave) instead of every 5 waves played.
+  4. Furthermore, if you build one tower before sending Wave 15, leave, and resume, `TideBoard.cpp:303` calls `Game.Deal()` with `Wave == 14`, granting a **free prize before the first wave has even started**.
+- **Fix:** Measure waves actually played (`const int Played = Map == Homemade ? std::max(0, Wave - (OwnFirst - 1)) : Wave;`) in `TideRules.cpp:77`:
+
+```diff
+--- a/Game/Source/WipeoutBuggy/TideRules.cpp
++++ b/Game/Source/WipeoutBuggy/TideRules.cpp
+@@ -74,7 +74,8 @@ namespace Tide
+ 	{
+ 		if (More.bNoPrizes && !bGift) return false;
+ 		if (Endless && Wave >= Last() && !bGift) return DealBargain();
+-		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
++		const int Played = Map == Homemade ? std::max(0, Wave - (OwnFirst - 1)) : Wave;
++		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Played/PrizeEvery)) return false;
+```
+
+---
+
+## 9. Island Maker validator (`Worries`) counts `Max Volume` as an attacking tower while rejecting `Decoy`, `Signpost`, and `Bank`
+
+- **Where:** `Game/Source/WipeoutBuggy/TideMaker.cpp:297` (compare `Game/Source/WipeoutBuggy/TideTowers.cpp:115`)
+- **Severity:** Medium-High (allows unplayable "Max Volume only" islands to pass validation while blocking valid islands)
+- **How to trigger:**
+  1. In the Island Maker, ban every tower except **Max Volume** (`D.Towers = 1u << Volume`).
+  2. `Worries()` (`TideMaker.cpp:297`) checks `Has({ Cannon, Ice, Fan, Zap, Whirlpool, Ramp, Light, Guard, Volume, Urchin, Crab, Shirt })`. Because `Volume` is in the list, `Playable(D)` returns `true` even though Max Volume **never attacks** (`TideTowers.cpp:115`: `"Doesn't attack."`) and cannot damage any surfer.
+  3. Conversely, allowing only `Decoy` (which damages on Path B), `Signpost` (Heavy signs / Bus on Path B), or `Bank` (Small print / Loan shark on Path B) is rejected with `Trouble::NoTowers`. (Also line `302` `NoSight` omits `Urchin`, whose road spikes pop `Sneak`s.)
+- **Fix:** Remove `Volume` from the damaging-tower list at `TideMaker.cpp:297` (and optionally include `Decoy`/`Signpost`/`Bank` if upgrades are allowed, i.e. `D.Get(Dial::Roof) >= 1`, and add `Urchin` to `NoSight` at line `302`):
+
+```diff
+--- a/Game/Source/WipeoutBuggy/TideMaker.cpp
++++ b/Game/Source/WipeoutBuggy/TideMaker.cpp
+@@ -294,12 +294,12 @@ namespace Tide
+ 			else if (Room < 9) All.push_back({ Trouble::LittleRoom, false, Tank, "Only a few towers fit here. That can be fun, or very short." });
+ 		}
+ 		const auto Has = [&D](std::initializer_list<int> Some) { for (const int K : Some) if (D.Towers >> K & 1) return true; return false; };
+-		if (!Has({ Cannon, Ice, Fan, Zap, Whirlpool, Ramp, Light, Guard, Volume, Urchin, Crab, Shirt })) All.push_back({ Trouble::NoTowers, true, Tank, "No tower here can stop anybody. Allow at least one that hurts." });
++		if (!Has({ Cannon, Ice, Fan, Zap, Whirlpool, Ramp, Light, Guard, Urchin, Crab, Shirt }) && !(D.Get(Dial::Roof) >= 1 && Has({ Decoy, Signpost, Bank }))) All.push_back({ Trouble::NoTowers, true, Tank, "No tower here can stop anybody. Allow at least one that hurts." });
+ 		else
+ 		{
+ 			bool bAir = false; for (int K = 0; K < Kinds; ++K) bAir |= (D.Towers >> K & 1) && Kits[K].Air;
+ 			if (!bAir && Brings(D, { Kite, Balloon })) All.push_back({ Trouble::NoAir, false, Tank, "Somebody here flies, and no tower you allow can hit them." });
+-			if (!Has({ Cannon, Fan, Whirlpool, Light }) && Brings(D, { Sneak })) All.push_back({ Trouble::NoSight, false, Tank, "Nobody here can see the sneaks in their boxes. A lighthouse, water or wind would help." });
++			if (!Has({ Cannon, Fan, Whirlpool, Light, Urchin }) && Brings(D, { Sneak })) All.push_back({ Trouble::NoSight, false, Tank, "Nobody here can see the sneaks in their boxes. A lighthouse, water or wind would help." });
+ 		}
+```
+
+---
+
+## 10. Race course generator (`Terrain::Feel`) ignores island-quirk obstacles (corn hedges, junk heaps, power sockets)
+
+- **Where:** `Game/Source/WipeoutBuggy/TideCourses.cpp:26-38, 62-97`, `Game/Source/WipeoutBuggy/TideFarIslands.cpp:53, 59, 82, 128-135`
+- **Severity:** Medium-High (between-wave races place gates and route cars through solid obstacles)
+- **How to trigger:**
+  1. Play **Lost in the Corn** (`Far::Maze`), **Spring Cleaning** (`Far::Spring`), or **Extension Cord** (`Far::Cord`) and trigger a between-wave race.
+  2. On these three islands, the 11 corn hedges (`TideFarIslands.cpp:133-135`), 6 junk heaps (`:129`), and 2 power sockets (`:128`) are stored only in `CustomOf(Map).Where`, **not** in `Islands[Map].Stands`.
+  3. `Terrain::Feel()` (`TideCourses.cpp:87`) only marks `Islands[Map].Stands` as blocked (`bDry = false`) and never consults `CustomOf(Map)`. (`Print(Map)` at lines `26-38` also omits `CustomOf(Map)`.)
+  4. `CoursesOn(Map)` therefore routes race lines and places gates directly through corn hedges, uncleared junk heaps, and power sockets.
+- **Fix:** Block `CustomOf(Map)` obstacles (`Quirk::Maze` hedge segments, `Quirk::Cord` sockets, `Quirk::Beam` lighthouse radius, and optionally `Quirk::Junk` heaps) inside `Terrain::Feel()` (and include `CustomOf(Map)` in `Print(Map)`).
+
+---
+
+## 11. `Match::Sell()` uses stale credit limit (`500`) instead of `700` for Clamantha `Better credit`
 
 - **Where:** `Game/Source/WipeoutBuggy/TideTowers.cpp:202, 258`
 - **Severity:** Medium-High (player locked out of selling towers while legitimately using Clamantha's credit)
 - **How to trigger:**
-  1. Upgrade Clamantha to path B step 4 (`Better credit`: "You may go 700 XP below zero", `Credit()` at line `202` returns `700`) or ascend her to `Central Bank`.
+  1. Upgrade Clamantha to path B step 4 (`Better credit`: `"You may go 700 XP below zero"`, `Credit()` at line `202` returns `700`) or ascend her to `Central Bank`.
   2. Spend down to between `-501` and `-700` XP.
-  3. Try to sell any cheap tower whose 75% refund leaves `Coins + Refund < -500`. `Sell()` line `258` still hardcodes `500`, so the sale is wrongly rejected even though `Credit()` allows `-700` and Clamantha is still standing.
+  3. Try to sell any cheap tower whose 75% refund leaves `Coins + Refund < -500`. `Sell()` line `258` still hardcodes `500`, wrongly rejecting the sale even though Clamantha remains standing and `Credit()` permits `-700`.
 - **Fix:**
 
 ```diff
@@ -220,15 +329,15 @@ Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
 
 ---
 
-## 8. Pinchy's `Clean clip` (L6-0) fails to execute `Pots and pans` and `Helmets`-cursed surfers
+## 12. Pinchy's `Clean clip` (L6-0) fails to execute `Pots and pans` and `Helmets`-cursed surfers
 
 - **Where:** `Game/Source/WipeoutBuggy/TideTalents.cpp:455-456` vs `Game/Source/WipeoutBuggy/TideAttack.cpp:142-143, 376-377`
-- **Severity:** Medium-High (execute talent silently leaves enemies alive when it says "finish surfers under a quarter health")
+- **Severity:** Medium-High (execute talent silently leaves enemies alive despite saying `"finish surfers under a quarter health"`)
 - **How to trigger:**
   1. Play Pinchy with `Clean clip` (`Talent[1] == 0`).
-  2. Land a big pinch on a `Pots and pans` surfer (tough against `Spine`: `0.35x` damage) or any surfer under `Helmets` curse (`0.6x` / `0.4x` / `0.25x` `Spine`) below 25% HP.
-  3. Line `456` calls `Hurt(&T, First, Spine, First.Health + 1.f)`. After `Spine` resistance (down to `0.35 * 0.25 = 8.75%`), `First` survives instead of being finished.
-- **Fix:** Pass `Direct = true` with sufficient damage (or scale past resistances as `Bermuda Plughole` does in `TideLegends.cpp:511`):
+  2. Land a big pinch on a `Pots and pans` surfer (`0.35x` Spine resistance) or any surfer under `Helmets` curse (`0.6x` / `0.4x` / `0.25x` Spine) below 25% HP.
+  3. Line `456` calls `Hurt(&T, First, Spine, First.Health + 1.f)`. After Spine resistance (down to `8.75%`), `First` survives.
+- **Fix:**
 
 ```diff
 --- a/Game/Source/WipeoutBuggy/TideTalents.cpp
@@ -244,63 +353,123 @@ Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
 
 ---
 
-## 9. Hero pathfinding cache stays stale after editing a custom island's water/coastline/stands (and never tracks broken ice floes)
+## 13. Hero pathfinding cache stays stale after editing a custom island's water/coastline/stands (and ignores broken ice floes)
 
 - **Where:** `Game/Source/WipeoutBuggy/TideHeroes.cpp:85-104, 132, 179-203`
-- **Severity:** Medium-High (car drives through newly added ponds/stands or refuses to cross newly added dry land; on Floes islands, route grid ignores floes)
+- **Severity:** Medium-High (car drives through newly drawn ponds/stands or refuses to cross dry land)
 - **How to trigger:**
-  1. Edit a custom (`Homemade`) island in the island maker: add or move ponds, stands, or reshape the coast without changing road waypoints, then play it.
-  2. `SameRoads()` (`TideHeroes.cpp:85-98`) only checks `M.Map` and `M.Roads` node coordinates — it does **not** check `Tide::Drawings` (or `Tide::Grounds`), `Pools`, or `Stands`.
-  3. `CachedOpen` and `CachedOpen10` reuse the previous solid grid, routing the hero across newly drawn water/stands or blocking dry land.
-- **Fix:** Include `M.Map == Homemade ? Tide::Grounds : 0` (and for `Quirk::Floes`, `M.Odd.Broken`) in the cache key alongside `KnownMap` and `Known`.
+  1. Edit a custom (`Homemade`) island in the Island Maker: add/move ponds or change `Shore` without moving road corners, then play it.
+  2. `SameRoads()` (`TideHeroes.cpp:85-98`) only checks `M.Map` and `M.Roads` node coordinates — never `Tide::Grounds`, `Pools`, or `Stands`.
+  3. `CachedOpen` and `CachedOpen10` reuse the old solid grid, routing the hero across new water or blocking newly open ground.
+- **Fix:** Include `M.Map == Homemade ? Tide::Grounds : 0` (and `M.Odd.Broken` on `Quirk::Floes`) in the cache key checked by `SameRoads()`.
 
 ---
 
-## 10. Turntable rotation never refreshes tower auras/discounts (`Support()`) after moving towers
+## 14. Turntable rotation never refreshes tower auras/discounts (`Support()`) after moving towers
 
 - **Where:** `Game/Source/WipeoutBuggy/TideQuirks.cpp:236-268`
-- **Severity:** Medium (stale Max Volume / Lighthouse / Clamantha coupon buffs between waves after the turntable spins)
+- **Severity:** Medium (stale Clamantha upgrade discounts and Max Volume / Lighthouse / Hero auras between waves)
 - **How to trigger:**
-  1. Play a Turntable island (`Quirk::Turntable`) with a Clamantha (path A step 4 `Coupons`) or Max Volume / Lighthouse on or next to the turntable.
-  2. Clear a wave: `OddEvening()` queues `Odd.Owes += Quarter` (`:273`). Between waves (`Phase::Ready`), `OddStep()` rotates every tower on the disc by 90 degrees (`:250`) and stops (`:244`), **without ever calling `Support()`**.
-  3. While upgrading towers between waves, towers that rotated into Clamantha's range do not receive the 15% upgrade discount (`Cheap`), while towers that rotated out keep the old discount until something else triggers `Support()`. Max Volume / Lighthouse / Hero auras are also stale on the UI range preview until the next wave starts.
-- **Fix:** Call `Support()` when the turntable finishes a rotation (`if (Odd.Owes == 0)` at `TideQuirks.cpp:244`, or periodically while rotating if `State == Phase::Ready`).
+  1. Play **Carousel** (`Quirk::Turntable`) with Clamantha (`Coupons`) or Max Volume / Lighthouse on or next to the turntable.
+  2. Clear a wave: `OddEvening()` adds `Odd.Owes += Quarter` (`:273`). Between waves (`Phase::Ready`), `OddStep()` rotates every tower on the disc by 90 degrees (`:250`) and stops (`:244`) **without calling `Support()`**.
+  3. Towers that rotated into Clamantha's range do not get the 15% upgrade discount (`Cheap`) between waves, while towers that rotated out keep the old discount until something else triggers `Support()`. Max Volume / Lighthouse / Hero range previews are also stale until the next wave starts.
+- **Fix:** Call `Support()` when `Odd.Owes` reaches `0` at `TideQuirks.cpp:244`:
+
+```diff
+--- a/Game/Source/WipeoutBuggy/TideQuirks.cpp
++++ b/Game/Source/WipeoutBuggy/TideQuirks.cpp
+@@ -241,7 +241,8 @@ namespace Tide
+ 		Odd.Pace += std::clamp(Want-Odd.Pace, -3*Dt, 1.2f*Dt);
+ 		const float By = std::min(Odd.Owes, std::max(.05f,Odd.Pace)*Dt);
+ 		Odd.Owes -= By; Odd.Angle += By;
+-		if (Odd.Owes < 1e-4f) { Odd.Owes = 0; Odd.Pace = 0; }
++		const bool bDone = Odd.Owes < 1e-4f;
++		if (bDone) { Odd.Owes = 0; Odd.Pace = 0; }
+ 		if (Odd.Angle > Circle) Odd.Angle -= Circle;
+@@ -255,6 +256,7 @@ namespace Tide
+ 		for (Parcel& X : Parcels) if (Distance(X.Pos,Mid) < R) X.Pos = Round(X.Pos,Mid,By);
+ 		if (Gnome.Is == Angler::Sitting && Distance(Gnome.Pos,Mid) < R) Gnome.Pos = Round(Gnome.Pos,Mid,By);
++		if (bDone) Support();
+```
 
 ---
 
-## 11. `Quirk::Floes` deletes towers on a breaking floe without updating `FTideBoard::Selected` (and strands the hero car on open water)
+## 15. `Quirk::Floes` deletes towers on a breaking floe without updating `FTideBoard::Selected` (and strands the hero on open water)
 
 - **Where:** `Game/Source/WipeoutBuggy/TideQuirks.cpp:275-290` and `Game/Source/WipeoutBuggy/TideBoard.cpp:572-598`
-- **Severity:** Medium (selection jumps to the wrong tower or becomes invalid; hero parked on a floe is left on open water)
+- **Severity:** Medium (selection jumps to wrong tower or goes out of bounds; hero parked on a floe is left sitting on open water)
 - **How to trigger:**
-  1. On a Floes island, select a tower on a floe (or any tower with a higher index than a tower on the floe that breaks at Wave 4, 9, or 14).
-  2. Clear that wave: `OddEvening()` erases the floe's towers from `Game.Towers`. `FTideBoard::Step()` never clears or adjusts `Selected`, so `Selected` either points to a different tower or becomes out of bounds (`Selected >= Game.Towers.size()`).
-  3. Also, if the hero car is parked on the breaking floe, line `281` skips `Star >= 0`, leaving the hero sitting in open water after `Odd.Broken` increments.
-- **Fix:** In `FTideBoard::Step()`, validate/reset `Selected` if `Game.Towers` shrank (or track selection by `Structure::Id`). For a hero on a breaking floe, relocate the hero back to `Door()` (or nearest dry land) just as `Gnome` is returned to hand at line `288`.
+  1. On **Iceberg** (`Quirk::Floes`), select a tower on the floe that breaks at Wave 4, 9, or 14 (or any tower with a higher index in `Towers`).
+  2. Clear the wave: `OddEvening()` erases the floe's towers (`TideQuirks.cpp:285`). `FTideBoard::Step()` never clears or adjusts `Selected`, so `Selected` silently shifts to a different tower or points past `Game.Towers.size()`.
+  3. If the hero car was parked on the breaking floe, line `281` skips `Star >= 0`, leaving the hero parked on open sea.
+- **Fix:** In `FTideBoard::Step()`, validate/clear `Selected` (and `bMerge`) when `Game.Towers` count changes across `Game.Advance()`; in `TideQuirks.cpp:288`, relocate a hero standing on the broken floe back to `Door()` (just as `Gnome` is returned to hand).
 
 ---
 
-## 12. `Starter kit` (`Gain::Head`) ignores `Structure::Roof` upgrade caps on custom islands
+## 16. Stationary `Stays` hazards (Sandcastles / Goose eggs) can be kicked, signed, dragged, jumped, or looped — and push abilities bypass Endless anti-stall
 
-- **Where:** `Game/Source/WipeoutBuggy/TideDefense.cpp:151-152`
-- **Severity:** Medium (bypasses custom-island upgrade limits)
+- **Where:** `Game/Source/WipeoutBuggy/TideAttack.cpp:992, 1005, 1011, 1018`, `Game/Source/WipeoutBuggy/TideLegends.cpp:465, 499`, `Game/Source/WipeoutBuggy/TideEvents.cpp:109, 168`, `Game/Source/WipeoutBuggy/TideMoreIslands.cpp:153`
+- **Severity:** Medium (stationary hazards teleport/slide/convert; active push abilities can stall Endless past `bMarch`)
 - **How to trigger:**
-  1. Play a custom island with a tower upgrade cap (`Roof < StartSteps`) while owning the `Starter kit` workshop upgrade (or check if `Shop` is disabled on `Homemade` — **Note:** `TideBoard.cpp:472` zeroes `Carry` on `Homemade`, but `Game.Tune.Shop = Improved()` at line `476` is **not** zeroed on `Homemade`!).
-  2. Wait — this also means **workshop upgrades (`Tune.Shop`) leak onto custom (`Homemade`) islands** despite the comment at `TideBoard.cpp:470`: `"An island somebody drew is the same for everybody: its own level, and no souvenirs or workshop."`
-  3. When `StartSteps > T.Roof`, lines `151-152` set `T.A = T.B = StartSteps` without clamping to `T.Roof`.
+  1. `Golden Boot` (`TideAttack.cpp:1005`) lacks `!Top->Is(Stays)` and can kick a Sandcastle or Goose egg to `Along = 0` (putting it behind `Shoreline` if `Ashore` resets, or across the whole map).
+  2. `Transfer of the Century` (`TideAttack.cpp:1018`) lacks `!Top->Is(Stays)` and can sign a Sandcastle or Goose egg onto the player's team.
+  3. `Main Attraction` (`TideLegends.cpp:465`), `Bermuda Plughole` (`TideLegends.cpp:499`), `Shortcut` (`TideEvents.cpp:109`), moving events (`TideEvents.cpp:168`), and `Roundabout` (`TideMoreIslands.cpp:153`) all omit `!U.Is(Stays)`, dragging/teleporting stationary Sandcastles and Goose eggs.
+  4. `Royal Flush` (`TideAttack.cpp:992`), `Golden Boot` (`:1005`), and `The Big Hunk` (`:1011`) run inside `Match::Use()` outside `Match::Step()`'s `Were[I]` rollback check (`TideDefense.cpp:391-396`), bypassing both `U.Mood()` diminishing returns and Endless `bMarch` anti-stall.
+- **Fix:** Exclude `Is(Stays)` from target selection / movement in each site above, and respect `U.Mood()` and Endless `U.Stuck > 9.5f` when pushing inside `Match::Use()`.
+
+---
+
+## 17. Beach Bag `Ice bucket` bypasses `Hold()` (freezing unholdable `Tire roller`s, `Chain`s, friendly converted surfers, and ignoring `Strong coffee`)
+
+- **Where:** `Game/Source/WipeoutBuggy/TideBag.cpp:48`
+- **Severity:** Medium (Beach Bag helper breaks enemy immunities, freezes friendly converted surfers, and ignores Endless curse)
+- **How to trigger:**
+  1. Use **Ice bucket** (`Helper::Bucket`) while `Tire roller` ("nobody can hold him"), linked `Chain` surfers ("nobody can push or stop them"), `Down` twins, `Under`ground sharks, or Shirt-converted friendly surfers (`Side > 0`) are on the map, or under the `Strong coffee` curse (`Curse::Coffee`).
+  2. Line `48` writes `U.Held = std::max(U.Held, ...)` directly instead of calling `Hold(U, ...)` and only checks `U.Health > 0 && U.Ashore` (not `!U.Away()`), bypassing every immunity and curse check.
 - **Fix:**
-  1. Clamp `T.A` and `T.B` to `std::min(StartSteps, T.Roof)` in `TideDefense.cpp:151-152`.
-  2. In `TideBoard.cpp:476`, set `Game.Tune.Shop = Which == Tide::Homemade ? 0u : Improved();` (confirming against `Shared()` in `TideBoard.h`).
+
+```diff
+--- a/Game/Source/WipeoutBuggy/TideBag.cpp
++++ b/Game/Source/WipeoutBuggy/TideBag.cpp
+@@ -45,7 +45,7 @@ namespace Tide
+ 			// Somebody has to have sent it. Who did counts its wipeouts.
+ 			for (int I = 0; I < int(Roads.size()); ++I) Lay(Towers.front(),Item::Bus,I,Roads[size_t(I)].Length-15,5,95,40+9.f*float(Wave),430,1000,Steps);
+ 			break;
+-		case Helper::Bucket: for (auto& U : Pack) if (U.Health > 0 && U.Ashore) { U.Held = std::max(U.Held,U.Boss() ? 1.2f : 4.f); U.Iced = std::max(U.Iced,1); } break;
++		case Helper::Bucket: for (auto& U : Pack) if (!U.Away()) { Hold(U, U.Boss() ? 1.2f : 4.f); if (U.Held > 0) U.Iced = std::max(U.Iced,1); } break;
+ 		case Helper::Sand: Bags = Sandbags; break;
+```
 
 ---
 
-## 13. `Wave == Last()` prevents winning if `Wave` ever exceeds `Last()`
+## 18. `Melon dad` and Boss of the Week `Gulp()` bypass Beach Bag sandbags (`Bags`)
+
+- **Where:** `Game/Source/WipeoutBuggy/TideRiders.cpp:430`, `Game/Source/WipeoutBuggy/TideWeek.cpp:248` (compare `Game/Source/WipeoutBuggy/TideDefense.cpp:406-408`)
+- **Severity:** Medium (paid Sandbags fail to absorb Melon dad throws or Giant boss sips)
+- **How to trigger:**
+  1. Activate Sandbags from the Beach Bag (`Game.Bags > 0`).
+  2. Let a `Melon dad` throw a melon (`TideRiders.cpp:430`) or let a Boss of the Week drink from the tank (`TideWeek.cpp:248`).
+  3. Both subtract directly from `Life` without decrementing `Bags`.
+- **Fix:** Deduct `const int Caught = std::min(Bags, Takes); Bags -= Caught;` before subtracting `Takes - Caught` from `Life` (matching `TideDefense.cpp:406-408`).
+
+---
+
+## 19. Single-target / all-target abilities waste their full cooldown when fired before any surfer crosses `Shoreline`
+
+- **Where:** `Game/Source/WipeoutBuggy/TideAttack.cpp:935-1029`
+- **Severity:** Medium (player loses a 20–45s cooldown for zero effect)
+- **How to trigger:**
+  1. Press Send Wave, then immediately trigger a tower ability (`Absolute Zero`, `Mega Battery`, `Golden Boot`, `Please Sit Down`, `Transfer of the Century`, `Hostile Takeover`, `Blockbuster`) during the first second before any surfer reaches `Shoreline` (`130.f`).
+  2. `All` is empty / `Top == nullptr`, yet `Match::Use()` has already assigned `T.Special = Cool(...)` and returns `true`.
+- **Fix:** Validate `!All.empty()` / `Top != nullptr` before committing cooldown and returning `true` for abilities that require a target.
+
+---
+
+## 20. `Wave == Last()` prevents winning if `Wave` ever exceeds `Last()`
 
 - **Where:** `Game/Source/WipeoutBuggy/TideDefense.cpp:444`
-- **Severity:** Medium (non-Endless match can become unwinnable if `Wave > Last()`)
-- **How to trigger:**
-  1. In a non-Endless match, if `Wave` exceeds `Last()` (e.g. via F1 `Skip` or custom island start wave > last wave), line `444` checks `Wave == Last() && !Endless ? Phase::Won : Phase::Ready`.
-  2. Because `Wave > Last()`, the match stays in `Phase::Ready` forever and never enters `Phase::Won`.
+- **Severity:** Medium (non-Endless match cannot finish if `Wave > Last()`)
+- **How to trigger:** If `Wave` ever exceeds `Last()` in a non-Endless match (e.g. via F1 `Skip`), line `444` evaluates `Wave == Last() && !Endless` as `false` and loops in `Phase::Ready` forever.
 - **Fix:**
 
 ```diff
@@ -317,76 +486,105 @@ Findings below are ordered **worst first** (Critical / High -> Medium -> Low).
 
 ---
 
-## 14. `Golden Boot`, `Transfer of the Century`, `Main Attraction`, and `Bermuda Plughole` act on stationary `Stays` units (Sandcastles / Goose eggs), and abilities bypass Endless anti-stall
+## 21. `Starter kit` (`Gain::Head`) ignores `Structure::Roof` upgrade caps
 
-- **Where:** `Game/Source/WipeoutBuggy/TideAttack.cpp:992, 1005, 1011, 1018`, `Game/Source/WipeoutBuggy/TideLegends.cpp:465, 499`
-- **Severity:** Medium (breaks stationary hazards; lets active push abilities stall Endless indefinitely)
-- **How to trigger:**
-  1. `Golden Boot` (`TideAttack.cpp:1005`) does not check `!Top->Is(Stays)`, so it can kick a Sandcastle or Goose egg to `Along = 0` (putting it behind `Shoreline` where it becomes permanently untargetable and still hatches!).
-  2. `Transfer of the Century` (`TideAttack.cpp:1018`) does not check `!Top->Is(Stays)`, so it can sign a Sandcastle or Goose egg onto your team.
-  3. `Main Attraction` (`TideLegends.cpp:465`) and `Bermuda Plughole` (`TideLegends.cpp:499`) pull units toward `AnchorAlong` without checking `!Target->Is(Stays)`, dragging Goose eggs (and for Whirlpool, Sandcastles) along the road.
-  4. `Royal Flush` (`:992`), `Golden Boot` (`:1005`), and `The Big Hunk` (`:1011`) run inside `Match::Use()` outside `Match::Step()`'s `Were[I]` rollback check (`TideDefense.cpp:391-396`), bypassing both `U.Mood()` diminishing returns and Endless `bMarch` anti-stall.
-- **Fix:** Exclude `Is(Stays)` from target selection / pull in those four places, and apply `U.Mood()` / `!bMarch` when pushing inside `Match::Use()`.
+- **Where:** `Game/Source/WipeoutBuggy/TideDefense.cpp:151-152`
+- **Severity:** Medium (bypasses `Rule().Roof` whenever workshop upgrades are active, e.g. via F1 `Benchful == 1` or any future roofed special rule)
+- **How to trigger:** Enable workshop upgrades (`Gain::Head` on a tower) in a match whose `Rule().Roof` is `0` (e.g. custom island with F1 `"The workshop" = "Everything"`). Lines `151-152` set `T.A = T.B = StartSteps` without clamping to `T.Roof`.
+- **Fix:**
 
----
-
-## 15. `Melon dad` and Boss of the Week `Gulp()` bypass Beach Bag sandbags (`Bags`)
-
-- **Where:** `Game/Source/WipeoutBuggy/TideRiders.cpp:430`, `Game/Source/WipeoutBuggy/TideWeek.cpp:248` (compare `Game/Source/WipeoutBuggy/TideDefense.cpp:406-408`)
-- **Severity:** Medium (paid Beach Bag sandbags do nothing against Melon dad throws or Giant boss sips)
-- **How to trigger:**
-  1. Bring Sandbags from the Beach Bag (`Game.Bags > 0`).
-  2. Let a Melon dad throw a melon at the tank (`TideRiders.cpp:430`) or let a Boss of the Week reach the tank and sip (`TideWeek.cpp:248`).
-  3. Both subtract directly from `Life` without decrementing `Bags`.
-- **Fix:** Deduct `const int Caught = std::min(Bags, Takes); Bags -= Caught;` before subtracting `Takes - Caught` from `Life` (matching `TideDefense.cpp:406-408`).
+```diff
+--- a/Game/Source/WipeoutBuggy/TideDefense.cpp
++++ b/Game/Source/WipeoutBuggy/TideDefense.cpp
+@@ -148,8 +148,8 @@ namespace Tide
+ 		// The workshop: a few extra steps from the start, free.
+ 		if (Has(Tune.Shop, Type, Gain::Head))
+ 		{
+-			T.A = StartSteps;
+-			T.B = StartSteps;
++			T.A = std::min(StartSteps, T.Roof);
++			T.B = std::min(StartSteps, T.Roof);
+ 		}
+```
 
 ---
 
-## 16. Single-target / all-target abilities waste their full cooldown when fired before any surfer crosses `Shoreline`
+## 22. Free Play (`bPlayful` / `bPretend`) still overwrites permanent race records (`Fastest`, `Shiny`)
 
-- **Where:** `Game/Source/WipeoutBuggy/TideAttack.cpp:935-1029`
-- **Severity:** Medium (player loses a 20–45s cooldown for zero effect)
+- **Where:** `Game/Source/WipeoutBuggy/TideRaceShow.cpp:88-95`
+- **Severity:** Medium (Free Play — `"Try what you like. Nothing counts here"` — writes permanent profile records)
 - **How to trigger:**
-  1. Press Send Wave, then immediately click a tower ability (`Absolute Zero`, `Mega Battery`, `Golden Boot`, `Please Sit Down`, `Transfer of the Century`, `Hostile Takeover`, `Blockbuster`) during the first second before the leading surfer crosses `Shoreline` (`130.f`).
-  2. `All` is empty / `Top == nullptr`, yet `Match::Use()` has already set `T.Special = Cool(...)` and returns `true`, eating the entire cooldown with no effect.
-- **Fix:** Check `All.empty()` / `!Top` before committing cooldown and returning `true` for abilities that require at least one target.
+  1. Start Free Play (`StartFree()`, `TideClub.cpp:178-184`, sets `bPlayful = bPretend = true`) or use F1 cheats (setting `bPretend = true` or raising `Tune.Parole`).
+  2. Complete a between-wave race: `RaceStep()` (`TideRaceShow.cpp:88`) only checks `if (R.Took > 0 && !bRobot)`, ignoring `bPretend` and `bPlayful`, and writes `Fastest[Map][K]`, `Shiny[Map][K]`, and `Write()` to the permanent profile.
+- **Fix:**
+
+```diff
+--- a/Game/Source/WipeoutBuggy/TideRaceShow.cpp
++++ b/Game/Source/WipeoutBuggy/TideRaceShow.cpp
+@@ -85,7 +85,7 @@ void FTideBoard::RaceStep(SMenuScreens& M, float Dt)
+ 	Play(M,R.Last == Tide::Medal::None ? TEXT("race_finish_lose") : TEXT("race_finish_win"),0,.8f);
+ 	const int Map = Game.Map, K = FMath::Clamp(R.Which,0,Tide::CoursesEach-1);
+-	if (R.Took > 0 && !bRobot)
++	if (R.Took > 0 && !bRobot && !bPretend && !bPlayful)
+ 	{
+ 		const int Time = FMath::RoundToInt(R.Took*100);
+```
 
 ---
 
-## 17. Captain Crumbs's `All you can eat` (L9-0) ignores `More.bNoCrates`, and Kevin's `Promoted!` leaves auras stale between waves
+## 23. `DealBargain()` checks `Rule().Lives` instead of `Rule().Lives == 1`, excluding life prizes on custom islands
+
+- **Where:** `Game/Source/WipeoutBuggy/TideCurses.cpp:70` (compare `Game/Source/WipeoutBuggy/TideRules.cpp:82`)
+- **Severity:** Low-Medium (inconsistent rule logic)
+- **How to trigger:** Enter Endless on any custom island (`TideMakerPlay.cpp:195` sets `T.Lives = Now.Get(Dial::Lives)`, which is always `>= 1`, e.g. `20` or `100`). `Deal()` (`TideRules.cpp:82`) only excludes `Prize::Lives` and `Prize::Breath` when `Rule().Lives == 1`, whereas `DealBargain()` (`TideCurses.cpp:70`) checks `&& Rule().Lives`, banning both prizes on every custom island regardless of life count.
+- **Fix:** Change `&& Rule().Lives` to `&& Rule().Lives == 1` at `TideCurses.cpp:70`.
+
+---
+
+## 24. Captain Crumbs's `All you can eat` (L9-0) ignores `More.bNoCrates`, and Kevin's `Promoted!` leaves auras stale between waves
 
 - **Where:** `Game/Source/WipeoutBuggy/TideTalents.cpp:594, 800-805`
 - **Severity:** Low-Medium
 - **How to trigger:**
-  1. **Crumbs (`:594`):** In a mode/rule with `More.bNoCrates == true`, casting `Snack time` with `All you can eat` still drops a crate because line `594` skips the `More.bNoCrates` check.
-  2. **Kevin (`:800-805`):** With `Promoted!`, `TalentEvening()` rotates `T.Role` to a new hero at the end of a wave, but never calls `Support()`. Any aura from the newly copied hero (Nana, DJ Coconut, Auntie Gravity) and range preview stay stuck on the previous hero until the next build/upgrade or 0.2s into the next wave.
-- **Fix:** Guard `:594` with `if (!More.bNoCrates)` and call `Support()` after rotating `T.Role` at `:804`.
+  1. **Crumbs (`:594`):** In any mode/rule setting `More.bNoCrates = true`, casting `Snack time` with `All you can eat` still drops a crate.
+  2. **Kevin (`:800-805`):** With `Promoted!`, `TalentEvening()` rotates `T.Role` at wave end without calling `Support()`, leaving the newly copied hero's aura (Nana, DJ Coconut, Auntie Gravity) and range preview stale until the next build/upgrade or 0.2s into the next wave.
+- **Fix:** Guard `:594` with `if (!More.bNoCrates)` and call `Support()` at `:804`.
 
 ---
 
-## 18. Brittle `Felled` boss wall length check wipes all Boss of the Week trophies if another Giant is ever added
+## 25. Forward-compatibility save hazards: brittle `Felled` length check and `Shop` JSON `double` bit-width ceiling
 
-- **Where:** `Game/Source/WipeoutBuggy/TideWeekShow.cpp:97-98`
-- **Severity:** Low-Medium (forward-compatibility save loss)
-- **How to trigger:**
-  1. If `Tide::Giants` is ever increased from `10`, existing saves have `Wall.Len() == 20 != 2 * Tide::Giants`.
-  2. Lines `97-98` require exact equality (`Wall.Len() == 2 * Tide::Giants`), silently discarding all existing `Felled` records instead of reading `FMath::Min(Wall.Len(), 2 * Tide::Giants)`.
-- **Fix:** Read up to `FMath::Min(Wall.Len(), 2 * Tide::Giants)` instead of requiring exact equality.
+- **Where:** `Game/Source/WipeoutBuggy/TideWeekShow.cpp:97-98`, `Game/Source/WipeoutBuggy/TideBoard.cpp:50, 117`
+- **Severity:** Low-Medium (silent profile data loss on future content updates)
+- **Details:**
+  1. `TideWeekShow.cpp:97-98`: `RecallShows()` requires exact length `Wall.Len() == 2 * Tide::Giants`. Adding an 11th Giant boss in a future update will silently wipe every player's `Felled` boss wall to 0 on load. Fix: iterate up to `FMath::Min(Wall.Len(), 2 * Tide::Giants)`.
+  2. `TideBoard.cpp:50, 117`: `Shop` is a 64-bit bitmask (`unsigned long long`) serialized as a JSON `double` (53 exact integer bits). With `15` tower kinds + `CarBench` + `TankBench` = `17` benches x 3 gains = **51 bits** already in use, adding **one** more tower kind (`18 * 3 = 54` bits) will silently corrupt low bits of `Shop` on save/load. Fix: serialize `Shop` as a hex/decimal string (with numeric fallback on load).
 
 ---
 
-## 19. Partial Junk-clearing progress (`Odd.Work[8]`) is dropped on save/resume, and `Quirk::Junk` lacks a bounds guard for `> 8` heaps
+## 26. Partial Junk-clearing progress (`Odd.Work[8]`) is dropped on save/resume, and `Quirk::Junk` lacks a `< 8` bounds guard
 
 - **Where:** `Game/Source/WipeoutBuggy/TideBoard.cpp:182, 208`, `Game/Source/WipeoutBuggy/TideQuirks.h:54`, `Game/Source/WipeoutBuggy/TideQuirks.cpp:218-221`
-- **Severity:** Low-Medium (lost clearing progress on shelve/resume; latent OOB write if a map ever defines `> 8` heaps)
+- **Severity:** Low-Medium
 - **How to trigger:**
-  1. On a `Quirk::Junk` island, partially clear a junk heap during a wave (e.g. 18s of the 20s needed), finish the wave, leave, and resume. `Odd.Work` is not serialized in `KeepMore()` (`#odd=`), so clearing progress resets to `0`.
-  2. `Odd.Work` is fixed at 8 elements (`float Work[8]`), while `TideQuirks.cpp:218` loops up to `C.Where.size()` with no `< 8` check (and `Odd.Tidy` is masked to `& 255u` at `TideBoard.cpp:208`).
+  1. On **Spring Cleaning** (`Quirk::Junk`), partially clear a heap (e.g. 18s of 20s), finish the wave, leave, and resume. `Odd.Work` is not serialized in `#odd=`, resetting clearing progress to `0`.
+  2. `Odd.Work` has fixed size `8` (and `Odd.Tidy` is masked to `& 255u` at `TideBoard.cpp:208`), while `TideQuirks.cpp:218` loops over all `C.Where.size()` entries with no `< 8` guard (safe on Spring Cleaning's 6 heaps today, OOB write if a map ever adds `> 8` heaps).
 
 ---
 
-## 20. Dead duplicate helper `Match::Move()` in `TideAttack.cpp`
+## 27. `Robot::Act()` checks `Charge == 30` instead of `Charge >= SeaAt()`, disabling Backwash after `Prize::Sea`
 
-- **Where:** `Game/Source/WipeoutBuggy/TideAttack.cpp:734-787`
-- **Severity:** Low (maintainability hazard; diverges silently from `Match::StepThings()`)
-- **Details:** `Match::Move()` duplicates `Match::StepThings()` and is never called from `Match::Step()`. Future bug fixes applied to one can miss the other.
+- **Where:** `Game/Source/WipeoutBuggy/TideRobot.cpp:86`
+- **Severity:** Low (Island Maker difficulty-grading robot stops using Backwash once it picks `Spring tide`)
+- **How to trigger:** When the Island Maker's `Verdict` robot picks `Prize::Sea` (`SeaAt() == 20`), `Game.Charge` caps at `20` and never equals `30`, so line `86` (`Game.Charge == 30`) never fires `Game.Ring()` again.
+- **Fix:** Change `Game.Charge == 30` to `Game.Charge >= Game.SeaAt()`.
+
+---
+
+## 28. Minor edge cases & maintenance items
+
+- **`Mend()` troop caps (`Game/Source/WipeoutBuggy/TideMaker.cpp:181`):** `std::clamp(T.Many, 1, std::max(1, std::min(MostInTroop, Room)))` still grants `1` per subsequent troop even after `Room` reaches `0`, allowing up to `MostChiefs + 3 = 9` bosses or `MostInWave + 1 = 151` riders in one hand-made wave.
+- **`LineUp()` mutates state before `Draw()` check (`Game/Source/WipeoutBuggy/TideRace.cpp:127-140`):** Overwrites `Race.Which`, `Race.Track`, `Race.Ghost`, and `Race.Quickest` before `if (bHit && !Draw(C, Ground, &Shut)) return false;`.
+- **Unbounded static caches (`Game/Source/WipeoutBuggy/TideCourses.cpp:399, 407`):** `TerrainOn()` and `CoursesOn()` cache every edited custom island hash forever without eviction.
+- **`Spoils::Sea` offered when `More.bNoSea` (`Game/Source/WipeoutBuggy/TideRace.cpp:112`):** `Kindle()` skips `Spoils::Purse` when `Pay() <= 0`, but does not skip `Spoils::Sea` when `More.bNoSea` is set.
+- **Dead duplicate `Match::Move()` (`Game/Source/WipeoutBuggy/TideAttack.cpp:734-787`):** Uncalled duplicate of `Match::StepThings()` that can drift silently as fixes land in `StepThings()`.
