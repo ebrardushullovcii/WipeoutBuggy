@@ -71,7 +71,7 @@ void ATideCrew::MergeTrick(const Tide::Effect& E)
 		for (const FVector& V : Them) { Plays.Add(Lies(TEXT("SurferFoam"), TEXT("Idle"), V, 460.f, 1.2f, .35f + .02f * i)); AFxStrips::Play(this, FStrip("Bubble", V + Up * 300., 2.2f).Later(.4f + .03f * i++)); }
 		break;
 	case 2: // Eel of Fortune: lightning for everyone who is wet
-		for (const FVector& V : Them) { const float Wait = .04f * i++; Plays.Add(FTideRay{ Head, V + Up * 200., FLinearColor(.25f, 1.f, .35f), Wait, .35f, 60.f, true }); AFxStrips::Play(this, FStrip("Shock_Ball", V + Up * 180., 1.2f).Later(Wait)); }
+		for (const FVector& V : Them) { const float Wait = .04f * i++; Plays.Add(FTideRay{ Head, V + Up * 200., FLinearColor(.06f, .85f, .14f), Wait, .35f, 34.f, true }); AFxStrips::Play(this, FStrip("Shock_Ball", V + Up * 180., 1.2f).Later(Wait)); }
 		break;
 	case 3: // Dunk Tank: a bucket as big as a house tips over, and they stand in it
 	{

@@ -176,7 +176,7 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	// A lamp at the front of the stage for every step it has made, to the left for the first path and to the right for the second. The newest one blinks.
 	if (bStages && !bFromTheCar) for (int32 Side = 0; Side < 2; ++Side) for (int32 i = 0; i < FMath::Min(Steps[Side], 6); ++i)
 	{
-		const float A = FMath::DegreesToRadians(32.f + i * 17.f), Big = i + 1 == Steps[Side] ? 1.75f + .2f * FMath::Sin(Clock * 3.f) + 1.2f * Pop : 1.55f; // beside the number, not behind it
+		const float Freed = 1.f - FMath::Min(Flags, 1.f), A = FMath::DegreesToRadians(32.f + i * (17.f + 5.f * Freed)), More = 1.f + .25f * Freed, Big = More * (i + 1 == Steps[Side] ? 1.75f + .2f * FMath::Sin(Clock * 3.f) + 1.2f * Pop : 1.55f); // beside the number, not behind it
 		const FVector At = Foot + FVector(-FMath::Cos(A), (Side ? 1.f : -1.f) * FMath::Sin(A), 0) * (Wide * .455f) + FVector(0, 0, 140.f);
 		Pool(EShape::Sphere, TideInk).Add(FTransform(FQuat::Identity, At - FVector(-12.f, 0, 22.f), FVector(Big * 1.28f, Big * 1.28f, Big)));
 		Pool(EShape::Sphere, i + 1 > 5 ? TideGold : TideCream, .8f).Add(FTransform(FQuat::Identity, At, FVector(Big)));

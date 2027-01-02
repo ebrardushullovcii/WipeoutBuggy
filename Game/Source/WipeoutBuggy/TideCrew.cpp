@@ -406,7 +406,7 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 		const FCarModel& Model = FCarModel::Of(TideHeroCars[Who]);
 		const FTransform Hull = Car->GetActorTransform();
 		for (int32 i = 0; i < Model.JetCount(); ++i)
-			ABuggyPawn::Jet(this, Hull.TransformPosition(Model.PipeAt(i)), Hull.GetRotation().RotateVector(Model.FlameWay * Model.PipeSide(i)).GetSafeNormal(), float(Clock) + i * .13f, .35f, Big * Model.FlameSize * 1.2f);
+			ABuggyPawn::Jet(this, Hull.TransformPosition(Model.PipeAt(i)), Hull.GetRotation().RotateVector(Model.FlameWay * Model.PipeSide(i)).GetSafeNormal(), float(Clock) + i * .13f, .25f, Big * Model.FlameSize * 1.6f, 1.5f);
 	}
 	// Their own colour on the ground under them, so that nobody has to look for a small car among big towers.
 	if (HeroGround > 0.f && Down < .5f) Fx.Disc(FVector(Where.X, Where.Y, Shown.Ground) + TideUp * 60., 270.f * Big, TideHeroColors[Who], HeroGround);
@@ -1278,6 +1278,12 @@ void ATideCrew::DrawTracers(float Dt)
 	}
 }
 
+float ATideCrew::Crest(const FSurfer& S, bool bBoss) const
+{
+	FTransform Hat;
+	return S.Size * (bBoss && Round->Surfers->Hat(S, Hat) ? FMath::Clamp(float(Hat.GetLocation().Z), 560.f, 1500.f) : 185.f);
+}
+
 void ATideCrew::DrawStates(float Dt)
 {
 	AFxField& Fx = *Round->Effects;
@@ -1292,7 +1298,7 @@ void ATideCrew::DrawStates(float Dt)
 		FRiderShown* R = Riders.Find(U.Id);
 		const FSurfer* S = R ? SurferOf(*R) : nullptr;
 		if (!S) continue;
-		const float Big = S->Size, Tall = 185.f * Big; // everybody is modelled 1.8 m tall
+		const float Tall = Crest(*S, U.Boss()), Big = Tall / 185.f; // everybody but the bosses is modelled 1.8 m tall
 		if (U.Plan)
 		{
 			const float Left = FMath::Clamp(U.Wind / FMath::Max(U.WindFull, .1f), 0.f, 1.f), Wide = U.MarkWide * Unit;
@@ -1314,20 +1320,20 @@ void ATideCrew::DrawStates(float Dt)
 			// Angry for the rest of the way: a red glow that beats under it, steam over its head, and smoke and sparks out of both sides.
 			const FLinearColor Angry(1.f, .1f, .015f);
 			const float Beat = FMath::Square(FMath::Abs(FMath::Sin(Now * 4.f)));
-			Signs.Put("Fury", FTransform(FPropArt::Facing(S->Yaw), Head + FVector(-120., 0., 60.), FVector(Big * 2.f)), "Fury_Steam", FMath::Fmod(Now, 1.03f), nullptr);
-			Fx.Disc(S->Pos + TideUp * 22., 150.f * Big * (1.f + .12f * Beat), Angry, .35f + .35f * Beat);
-			if (FMath::FloorToInt(Now * 5.f) != FMath::FloorToInt((Now - Dt) * 5.f))
+			Signs.Put("Fury", FTransform(FPropArt::Facing(S->Yaw), Head + FVector(-120., 0., 60.), FVector(FMath::Min(Big, 9.f))), "Fury_Steam", FMath::Fmod(Now, 1.03f), nullptr);
+			Fx.Disc(S->Pos + TideUp * 22., FMath::Clamp(125.f * Big, 700.f, 1300.f) * (1.f + .12f * Beat), Angry, .35f + .35f * Beat);
+			if (FMath::FloorToInt(Now * 4.f) != FMath::FloorToInt((Now - Dt) * 4.f))
 			{
-				const float Side = FMath::FloorToInt(Now * 5.f) % 2 ? 1.f : -1.f;
-				const FVector Ear = Head + FRotator(0, S->Yaw + 90.f * Side, 0).Vector() * (60.f * Big);
-				AFxStrips::Play(this, FStrip("Smoke_Puff", Ear, .34f * Big, "DarkSmoke").Moving(FVector(0., Side * 120., 420.)));
-				AFxStrips::Play(this, FStrip("Embers", Ear, .4f * Big).Tinted(Angry));
+				const float Side = FMath::FloorToInt(Now * 4.f) % 2 ? 1.f : -1.f;
+				const FVector Ear = Head + FRotator(0, S->Yaw + 90.f * Side, 0).Vector() * (35.f * Big) - TideUp * (25. * Big);
+				AFxStrips::Play(this, FStrip("Smoke_Puff", Ear, 1.7f, "DarkSmoke").Moving(FVector(0., Side * 120., 420.)));
+				AFxStrips::Play(this, FStrip("Embers", Ear, 2.8f).Tinted(Angry));
 			}
 		}
 		if (U.Floats) Marks.Ring(Middle, 46.f * Big, S->Yaw);
 		if (U.Armour > 0.f && !U.Boss()) Marks.Plate(S->Pos + TideUp * (Tall * .5), S->Yaw, Big * .8f);
 		if (U.Held > 0.f && U.Iced > 0) Signs.Put("IceBlock", FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(Big * (U.Boss() ? .8f : 1.f))), "Ice_Grow", .4f, &States[Nth++]);
-		else if ((U.Held > 0.f && U.Down <= 0.f) || (U.Boss() && U.Soft > 0.f && !U.Plan)) Signs.Put("DizzyRing", FTransform(FQuat::Identity, Head + TideUp * 12. * Big, FVector(Big)), "Dizzy_Loop", Now + U.Id * .37f, &States[Nth++]);
+		else if ((U.Held > 0.f && U.Down <= 0.f) || (U.Boss() && U.Soft > 0.f && !U.Plan)) Signs.Put("DizzyRing", FTransform(FQuat::Identity, Head + TideUp * 12. * FMath::Min(Big, 8.f), FVector(FMath::Min(Big, 8.f))), "Dizzy_Loop", Now + U.Id * .37f, &States[Nth++]);
 		if (U.Hot > 0.f)
 		{
 			if (int32(Turn + U.Id) % 3 == 0) Fx.Puff(Middle + FVector(FMath::FRandRange(-30.f, 30.f), FMath::FRandRange(-30.f, 30.f), 20.f) * Big, FMath::FRandRange(22.f, 34.f) * Big / ShowSize, FMath::RandBool() ? FLinearColor(1.f, .3f, .02f) : FLinearColor(1.f, .7f, .08f), .38f, .85f, 2.2f, TideUp * 420.);

@@ -102,7 +102,7 @@ bool ATideCrew::Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float 
 			const FLinearColor Angry(1.f, .12f, .02f);
 			AFxStrips::Play(this, FStrip("Shock_Ring", S.Pos + FVector(0, 0, 40.f), 1.3f).Tinted(Angry));
 			AFxStrips::Play(this, FStrip("Shock_Ring", S.Pos + FVector(0, 0, 40.f), .8f).Tinted(Angry).Later(.15f));
-			AFxStrips::Play(this, FStrip("Spark_Burst", S.Pos + FVector(0, 0, 170.f * S.Size), 3.2f).Tinted(Angry));
+			AFxStrips::Play(this, FStrip("Spark_Burst", S.Pos + FVector(0, 0, Crest(S, true) * .9f), 4.5f).Tinted(Angry));
 			Round->Effects->Ring(S.Pos + FVector(0, 0, 30.f), 2200.f, Angry, .6f);
 			R.Stagger = 1.f; R.StaggerRest = 4.f; R.Taken = 0.f;
 			Rumble = FMath::Max(Rumble, .6f);
@@ -114,7 +114,7 @@ bool ATideCrew::Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float 
 	if (bFlinch && R.Taken > .035f && R.StaggerRest <= 0.f && !U.Plan && U.Under <= 0.f && !U.bHooked && Dt > 0.f)
 	{
 		R.Stagger = 1.f; R.StaggerRest = 4.f; R.Taken = 0.f;
-		const FVector Chest = S.Pos + FVector(0, 0, 130.f * S.Size);
+		const FVector Chest = S.Pos + FVector(0, 0, Crest(S, true) * .7f);
 		AFxStrips::Play(this, FStrip("Spark_Burst", Chest, 2.8f, "Gold"));
 		AFxStrips::Play(this, FStrip("Foam_Pop", S.Pos, 1.8f));
 		FTidePlay Star; Star.Piece = "Slap_Star"; Star.Clip = "Slap_Hit"; Star.Tall = 900.f; Star.From = Star.To = Chest + FVector(-300., 0., 100.); Star.Flight = 0.f; Star.Stay = .5f; Star.Yaw = 180.f;

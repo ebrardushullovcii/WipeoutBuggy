@@ -131,6 +131,8 @@ private:
 		bool bFurious = false;
 	};
 	FSurfer* SurferOf(FRiderShown& R) const;
+	/** How high its head is above the ground. Bosses are everything from a van to a king on a wave, so it's where they would wear a party hat. */
+	float Crest(const FSurfer& S, bool bBoss) const;
 	void MakeRoads();
 	void SetTowers();
 	ATowerActor* Raise(FName Name, const FVector& Where, int32 A, int32 B);
