@@ -8,6 +8,8 @@
 #include "InputKeyEventArgs.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
+#include "PadRumble.h"
 #include "TunePanel.h"
 
 ATripController::ATripController()
@@ -22,20 +24,32 @@ void ATripController::BeginPlay()
 	if (!IsLocalController()) return;
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
 	{
-		if (bPadNow && L.Impact > 3.f) PlayDynamicForceFeedback(FMath::Clamp(L.Impact / 16.f, .1f, 1.f) * FGameSettings::Live.Vibration, .16f, true, true, true, true);
+		if (L.Impact > 3.f) PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Landing, FMath::Clamp(L.Impact / 16.f, .15f, 1.f));
+	});
+	// A pad that runs out of battery stops the trip, like a round.
+	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
+	{
+		if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Held.UsingPad(Device)) { PadRumble::Stop(this); PauseAway(); }
 	});
 	if (FApp::IsUnattended() || !FSlateApplication::IsInitialized()) return;
 	// Nobody should lose a trip to a doorbell: it waits when its window goes away.
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive)
 	{
-		ARoadTrip* Trip = bActive ? nullptr : ARoadTrip::In(GetWorld());
-		if (Trip && !Trip->Test && Trip->Loot() && !Trip->Pages.WantsMouse(*Trip) && !Trip->Journey.IsBetween()) Trip->PauseTrip();
+		if (!bActive) PauseAway();
 	});
+}
+
+void ATripController::PauseAway()
+{
+	ARoadTrip* Trip = ARoadTrip::In(GetWorld());
+	if (Trip && !Trip->Test && Trip->Loot() && !Trip->Pages.WantsMouse(*Trip) && !Trip->Journey.IsBetween()) Trip->PauseTrip();
 }
 
 void ATripController::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
+	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
+	PadRumble::Stop(this);
 	Super::EndPlay(Reason);
 }
 
@@ -43,11 +57,10 @@ bool ATripController::InputKey(const FInputKeyEventArgs& Args)
 {
 	const FKey& K = Args.Key;
 	const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
-	if (bDown) bPadNow = K.IsGamepadKey();
-	else if (K.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > .4f) bPadNow = true;
+	Held.NoteInput(Args, bPadNow);
 	if (K == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (K == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	ARoadTrip* Trip = ARoadTrip::In(GetWorld());
-	if (!Trip || !Trip->Loot()) return Super::InputKey(Args);
+	if (!Trip || !Trip->Loot() || Trip->bSettling) return Super::InputKey(Args);
 	const bool bPage = Trip->Pages.WantsMouse(*Trip);
 	if (Held.Eats(Args, bPage, false)) return true;
 	if (Trip->Pages.Settings.Input(K, Args.Event)) return K.IsAxis1D() || K.IsAxis2D() ? Super::InputKey(Args) : true;
@@ -71,11 +84,16 @@ void ATripController::PlayerTick(float Dt)
 	if (!Trip || !Car) return;
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	const bool bTune = Tune && Tune->IsOpen(), bPage = Trip->Pages.WantsMouse(*Trip), bMouse = bTune || bPage;
-	if (Trip->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
+	PadRumble::Tick(FApp::GetDeltaTime());
+	if (Trip->News.CarHit > SeenHit && !bPage) PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Hit);
 	SeenHit = Trip->News.CarHit;
+	BoostRest = FMath::Max(BoostRest - float(FApp::GetDeltaTime()), 0.f);
+	const bool bBoost = !bPage && Car->GetState().bBoosting;
+	if (bBoost && !bBoostWas && BoostRest <= 0.f) { PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Boost); BoostRest = .4f; }
+	bBoostWas = bBoost;
 	if (const float Want = FGameSettings::Live.Speed * Trip->Pace(); SeenSpeed != Want) { SeenSpeed = Want; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
 	// Whatever is still held when a page goes away drives on right away. A level comes every few seconds, so this is felt all the time.
-	if (bPage != bPageWas) { bPageWas = bPage; Car->ForgetKeys(); FlushPressedKeys(); }
+	if (bPage != bPageWas) { bPageWas = bPage; if (bPage) PadRumble::Stop(this); Car->ForgetKeys(); FlushPressedKeys(); }
 	const FBuggyInput Still = Held.Step(*this, bPage, false);
 	Car->KeepHolding(Still);
 

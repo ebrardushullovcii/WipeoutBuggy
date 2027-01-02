@@ -1,4 +1,5 @@
 #include "TideBoard.h"
+#include "TideArt.h"
 #include "TideLegends.h"
 #include "TideTalents.h"
 #include "TideCareer.h"
@@ -402,6 +403,15 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 	}
 }
 
+void FTideBoard::Fetch() const
+{
+	Sign::PictureStart(TEXT("tank-face-calm"));
+	if (const int H = Game.Hired(); H >= 0) Sign::PictureStart(TideArt::ArtOf(Game.Towers[H]));
+	for (int I = 0; I < Tide::Kinds; ++I) if (Open(I) || Tide::Arrives[FMath::Min(Crew,int(Tide::Kinds)-1)] == I) Sign::PictureStart(TideArt::Art(I));
+	for (int Number = 1; Number <= 3; ++Number) for (const auto& G : Tide::WaveAt(Number,Game.Map).Coming) Sign::PictureStart(TideArt::RiderArt(G.Type));
+	if (const int Big = Game.Ahead()) { const auto& Then = Tide::WaveAt(Big,Game.Map); Sign::PictureStart(TideArt::RiderArt(Then.Boss >= 0 ? Then.Boss : Then.Lead)); }
+}
+
 void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int Carry)
 {
 	Seed = Luck ? Luck : unsigned(FMath::RandRange(1,1000000));
@@ -414,6 +424,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Game.Begin(Which,Difficulty,Rule,Seed);
 	Hide();
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
+	Fetch();
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
 	Lost.Reset(); bHelped = bPretend = bPlayful = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
 	FMemory::Memzero(Leaks);
@@ -616,11 +627,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	}
 	if (bMerge)
 	{
-		const Tide::Match Was = Game;
-		const int I = Game.Fuse(Selected,Here);
-		if (I < 0) { Refuse(!Game.Afford(Game.Glue()) ? FString::Printf(TEXT("Merging costs %d XP"),Game.Glue()) : FString(TEXT("Pick a glowing partner"))); return; }
-		Remember(Was); Selected = I; bMerge = false; Glued |= 1u << Game.Towers[I].Merge;
-		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); Keep();
+		FuseWith(Here);
 	}
 	// A crate beside a tower: whoever is closer to the click gets it.
 	else if (const Tide::Parcel* Box = Crate(Cursor); Box && Tool < 0 && (Here < 0 || Tide::Distance(Box->Pos,Cursor) < Tide::Distance(Game.Towers[Here].Pos,Cursor))) Send(M,Box->Pos);
@@ -672,13 +679,45 @@ void FTideBoard::Backwash()
 	else Refuse(FString::Printf(TEXT("Wash out %d surfers, then send the sea back!"),Game.SeaAt()));
 }
 
+TArray<int> FTideBoard::Partners() const
+{
+	TArray<int> All;
+	if (!Game.Valid(Selected)) return All;
+	const auto Far = [this](int I) { return Tide::Distance(Game.Towers[I].Pos,Game.Towers[Selected].Pos); };
+	for (int I = 0; I < int(Game.Towers.size()); ++I)
+	{
+		const int Recipe = Game.RecipeFor(Selected,I);
+		if (Recipe < 0) continue;
+		const int Same = All.IndexOfByPredicate([this,Recipe](int J) { return Game.RecipeFor(Selected,J) == Recipe; });
+		if (Same == INDEX_NONE) All.Add(I); else if (Far(I) < Far(All[Same])) All[Same] = I;
+	}
+	return All;
+}
+
+void FTideBoard::FuseWith(int Partner)
+{
+	const Tide::Match Was = Game;
+	const int I = Game.Fuse(Selected,Partner);
+	if (I < 0) { Refuse(!Game.Afford(Game.Glue()) ? FString::Printf(TEXT("Merging costs %d XP"),Game.Glue()) : FString(TEXT("Pick one of its partners"))); return; }
+	Remember(Was); Selected = I; bMerge = false; Glued |= 1u << Game.Towers[I].Merge;
+	Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); Keep();
+}
+
 void FTideBoard::Merge()
 {
 	if (bMerge) { bMerge = false; return; }
 	if (!Game.Valid(Selected)) return;
 	for (int I = 0; I < int(Game.Towers.size()); ++I) if (Game.RecipeFor(Selected,I) >= 0)
 	{
-		bMerge = true; Tell(TEXT("Pick a glowing partner")); return;
+		bMerge = true; Tell(TEXT("Together they become something new"));
+		Sign::PictureStart(TideArt::ArtOf(Game.Towers[Selected]));
+		for (const int J : Partners())
+		{
+			Tide::Structure Both = Game.Towers[Selected];
+			Both.Merge = Game.RecipeFor(Selected,J);
+			Sign::PictureStart(TideArt::ArtOf(Game.Towers[J])); Sign::PictureStart(TideArt::ArtOf(Both));
+		}
+		return;
 	}
 	Refuse(FString::Printf(TEXT("Both towers need %d upgrades and to stand close together"),Tide::MergeNeeds));
 }
@@ -717,8 +756,8 @@ void FTideBoard::Launch(SMenuScreens& M)
 
 void FTideBoard::Back(SMenuScreens& M)
 {
-	if (bRules) { bRules = false; M.Spots.Focus("Rules"); return; }
-	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; return; }
+	if (bRules) { bRules = false; M.PageAt = M.Now; M.Spots.Focus("Rules"); return; }
+	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; M.PageAt = M.Now; return; }
 	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Game.Gnome.Is == Tide::Angler::InHand) { Game.Gnome = Tide::Angler(); return; }
@@ -758,7 +797,13 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 	if (bSetup || Game.Finished()) return false;
 	if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown) { Wheel += Key == EKeys::MouseScrollUp ? 1 : -1; WheelAt = M.MouseAt; return true; }
 	if (Key == EKeys::SpaceBar || Key == EKeys::Gamepad_Special_Right) Launch(M);
-	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom) { bStick = true; Place(M); }
+	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom)
+	{
+		// With the merge open it takes the one that is shown first, or the partner the cursor is on.
+		const TArray<int> With = bMerge ? Partners() : TArray<int>();
+		if (With.Num() && Game.RecipeFor(Selected,Game.Find(Cursor)) < 0) { FuseWith(With[0]); return true; }
+		bStick = true; Place(M);
+	}
 	// Like in today's rounds: with a tower chosen they buy its next step, else they go through the tray.
 	else if (Selected >= 0 && (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder)) Buy(M,0);
 	else if (Selected >= 0 && (Key == EKeys::E || Key == EKeys::Gamepad_RightShoulder)) Buy(M,1);

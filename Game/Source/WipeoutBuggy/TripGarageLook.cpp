@@ -58,7 +58,7 @@ FString TripGarage::PictureOf(FName Land)
 
 FString TripGarage::CarPicture(FName Car) { return Car == "Buggy" ? FString(TEXT("buggy")) : TEXT("car-") + FLootScreen::Icon(Car); }
 
-float FTripPages::In(float After, float Long) const { return FGameSettings::Live.bCalm ? 1.f : EaseOut(FMath::Clamp((float(Now - TurnedAt) - After) / Long, 0.f, 1.f)); }
+float FTripPages::In(float After, float Long) const { return MenuKit::Come(float(Now - TurnedAt), After, Long, FGameSettings::Live.bCalm); }
 
 int32 FTripPages::FirstShown(int32 Row, int32 Rows, int32 Whole)
 {
