@@ -134,7 +134,7 @@ namespace Tide
 		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 8, 0, 100, 1.2f, 0, .5f },
 		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 5.5f, 0, 170, 0, 170, 0 },
 		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune", "Spins its wheel and shocks every wet surfer on the island.", 7, Anywhere, 75, .3f, 0, 0 },
-		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 5.5f, 120, 105, 1.6f, 0, 0 },
+		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 4.5f, 155, 175, 2.2f, 0, 0 },
 		{ Ice, Fan, "Snow Globe", "snow-globe", "Traps a group in a giant snow globe and shakes it.", 6, 110, 110, 2.4f, 0, 0 },
 		{ Ice, Zap, "Frankenfridge", "frankenfridge", "Its snowmen come alive and march up the path hugging surfers.", 6.5f, 0, 20, .7f, 0, 0 },
 		{ Ice, Decoy, "Free Samples", "free-samples", "Stuck to a giant ice cream by their tongues. They take more damage.", 7, 125, 40, 3, 0, 0 },
