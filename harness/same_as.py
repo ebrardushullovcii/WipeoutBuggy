@@ -24,6 +24,14 @@ def play(program, repo, job, seed, maps, folder):
     return json.loads(file.read_text()) if done.returncode == 0 and file.exists() else {"error": f"exit {done.returncode}: {done.stderr[-300:]}"}
 
 
+def race(program, repo, job, seed, maps, folder):
+    folder.mkdir(parents=True)
+    env = {**os.environ, "HARNESS_SAVED": str(folder), "HARNESS_SECONDS": "900", "HARNESS_LOG": "1", "HARNESS_SEEDS": str(seed), "HARNESS_AT_ONCE": "1", "HARNESS_CHECKSUM": "30"}
+    done = subprocess.run([str(program), str(repo), str(maps), job["race"], *job["switches"].split(), "-RaceTag=race"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    sums = folder / str(seed) / "checksums.json"
+    return {"checksums": json.loads(sums.read_text())} if sums.exists() else {"error": f"exit {done.returncode}: {done.stderr[-300:]}"}
+
+
 def differs(a, b):
     """Nothing when both are the same, otherwise where they part."""
     for one in (a, b):
@@ -55,12 +63,12 @@ def main():
 
         def one(i):
             _, job, seed = runs[i]
-            return [play(p, r, job, seed, want.maps.resolve(), Path(tmp, str(i), n)) for n, r, p in both]
+            return [(race if "race" in job else play)(p, r, job, seed, want.maps.resolve(), Path(tmp, str(i), n)) for n, r, p in both]
         bad = 0
         for (name, job, seed), (a, b) in zip(runs, pool.map(one, range(len(runs)))):
             why = differs(a, b)
             bad += bool(why)
-            print(f"{'DIFF' if why else 'same'}  {name}, {job['name']}, seed {seed}: {why or str(len(a['checksums'])) + ' checksums, ' + str(a.get('kills')) + ' beaten'}", flush=True)
+            print(f"{'DIFF' if why else 'same'}  {name}, {job['name']}, seed {seed}: {why or str(len(a['checksums'])) + ' checksums' + (f", {a['kills']} beaten" if 'kills' in a else '')}", flush=True)
     print(f"{len(runs) - bad} of {len(runs)} the same")
     return bool(bad)
 
