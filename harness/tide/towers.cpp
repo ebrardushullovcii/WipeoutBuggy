@@ -112,6 +112,10 @@ namespace
 	/** Every island's waves, up to the last one of Storm, and the king's own. */
 	void Waves()
 	{
+		Match Early; Early.Begin(0,1);
+		Early.Wave = 5; Want(Early.Ahead() == 10, "the first boss is announced");
+		Early.Wave = 25; Want(Early.Ahead() == 29, "the big kite wave is announced");
+		Early.Wave = 29; Want(Early.Ahead() == 0, "nothing is announced after the last wave");
 		for (int I = 0; I <= Throne; ++I) for (int N = 1; N <= WavesOn(I,Levels-1)+25; ++N)
 		{
 			const Set& S = WaveAt(N,I);
@@ -305,6 +309,61 @@ namespace
 			const bool bBlind = G.Blind() == R;
 			for (int S = 0; S < 900 && G.State == Phase::Running; ++S) { G.Life = 20; G.Advance(.1); }
 			if (bBlind != (G.Towers[0].Dealt <= 0)) { Want(false,std::string(Kits[K].Name) + (bBlind ? " can hit " : " can't hit ") + Visitors[R].Name); }
+		}
+		{
+			// A Lifeguard helicopter carrying a hidden surfer back to the start ruins its cardboard box so towers can hit it.
+			Match G; G.Begin(0,1); G.Coins = 20000;
+			const int A = G.Build(Guard,{ 462,350 }), B = G.Build(Zap,{ 618,350 });
+			for (int I = 0; I < Steps; ++I) G.Upgrade(A,1);
+			for (int I = 0; I < 3; ++I) G.Upgrade(B,0);
+			G.Skip(11); G.Only(Sneak,1);
+			for (int S = 0; S < 1200 && G.State == Phase::Running; ++S) G.Advance(.1);
+			Want(G.State == Phase::Ready && G.Popped == 1 && G.Life == G.Full, "rescue reveals hidden surfers instead of looping them unseen");
+		}
+		{
+			// Stationary Stays units (Sandcastle) must not participate in Elbow, and Mood()==0 surfers must not be pushed backward.
+			const auto Make = [](const Match& M, int Type, unsigned Id, float Along)
+			{
+				Unit U; U.Type = Type; U.Id = Id; U.Way = 0; U.Along = Along; U.Health = U.Max = 100;
+				U.Trick = 5.f; U.Own = 1.f; U.Pos = M.Roads[0].At(Along); U.Ashore = true; return U;
+			};
+			Match G; G.Begin(8,2,0,1); G.Tune.Invincible = true; G.Send(); G.Sent = G.Total();
+			G.Pack = { Make(G,Castle,1,300), Make(G,Heavy,2,295) };
+			G.Advance(.05);
+			Want(G.Pack[0].Along == 300.f && G.Pack[1].Along > 295.f, "stationary sandcastles do not elbow surfers backward");
+			Match H; H.Begin(8,2,0,1); H.Tune.Invincible = true; H.Send(); H.Sent = H.Total();
+			H.Pack = { Make(H,Van,1,300), Make(H,Heavy,2,295) };
+			H.Pack[1].Stuck = 9.f; H.Pack[1].Held = 1.f;
+			H.Advance(.05);
+			Want(H.Pack[1].Along >= 295.f, "stuck surfers are not pushed backward by Elbow");
+		}
+		{
+			// Special delivery boxes ordinary surfers from wave 1, so Blind() must warn when no tower sees into boxes.
+			Match G; G.Begin(0,1,6,1); G.Coins = 9000; unsigned Dice = 7;
+			Want(G.Build(Cannon,Best(G,Kits[Cannon].Reach,Dice)) >= 0 && G.Blind() == Sneak, "Special delivery warns when no tower sees into boxes");
+			Want(G.Build(Light,Best(G,Kits[Light].Reach,Dice)) >= 0 && G.Blind() < 0, "Special delivery warning clears once a Lighthouse is built");
+		}
+		{
+			// No breaks must keep chaining even when a wave clears quickly, and must not wipe tower sleep/ramp mid-fight on overlap.
+			Match G; G.Begin(0,1,3,1); G.Coins = 9000; unsigned Dice = 9;
+			Want(G.Build(Cannon,Best(G,Kits[Cannon].Reach,Dice)) >= 0, "No breaks test tower built");
+			G.Send(); G.Sent = G.Total();
+			G.Advance(.05);
+			Want(G.State == Phase::Running && G.Wave == 2, "No breaks chains immediately when a wave clears quickly");
+			Match H; H.Begin(0,1,3,1); H.Coins = 9000;
+			Want(H.Build(Cannon,Best(H,Kits[Cannon].Reach,Dice)) >= 0, "No breaks overlap test tower built");
+			H.Send(); H.Sent = H.Total(); H.WaveAge = 6.f;
+			Unit U; U.Type = Heavy; U.Id = 1; U.Way = 0; U.Along = 200; U.Health = U.Max = 1000; U.Trick = 5; U.Own = 1; U.Pos = H.Roads[0].At(200); U.Ashore = true;
+			H.Pack = { U };
+			H.Towers[0].Asleep = 3.f; H.Towers[0].Ramp = 4.f;
+			H.Advance(.05);
+			Want(H.Wave == 2 && H.Towers[0].Asleep > 2.f && H.Towers[0].Ramp > 3.f, "No breaks preserves tower sleep and ramp when waves overlap");
+		}
+		{
+			// Winning-wave payout must update Book.Richest immediately (single 60Hz frame, as FTideBoard stops calling Advance on Phase::Won).
+			Match G; G.Begin(2,0,0,1); G.Skip(G.Last()); G.Send(); G.Sent = G.Total(); G.Coins = 1450; G.Book.Richest = 1450;
+			G.Advance(1./60.);
+			Want(G.State == Phase::Won && G.Coins >= 1500 && Judge(Jobs[2][3], G).Done, "winning wave payout counts toward Rich island jobs");
 		}
 		// Every rider alone against a mixed team. Nobody may get stuck or be impossible.
 		for (int R = 0; R < Riders; ++R) if (R != Castle && R != Egg)
@@ -612,12 +671,14 @@ namespace
 				if (Star < Heroes && G.Hired() < 0) { const int I = G.Hire(Star,Best(G,Cast[Star].Reach,P.Dice)); if (I >= 0) P.Plan.resize(std::max(P.Plan.size(),size_t(G.Towers[I].Id)+1)); }
 				P.Shop(G);
 				G.Send();
-				for (int F = 0; G.State == Phase::Running; ++F)
+				int LastWave = G.Wave, Since = 0;
+				for (int F = 0; G.State == Phase::Running; ++F, ++Since)
 				{
 					G.Advance(1/20.);
+					if (G.Wave != LastWave) { LastWave = G.Wave; Since = 0; }
 					if (F%10 == 0) Drive(G);
 					if (Rule == 3 && F%60 == 0) P.Shop(G);
-					if (F > 20*900) { std::printf("stuck in game %d, wave %d\n",J,G.Wave); std::fflush(stdout); std::_Exit(1); }
+					if (Since > 20*900) { std::printf("stuck in game %d, wave %d\n",J,G.Wave); std::fflush(stdout); std::_Exit(1); }
 				}
 			}
 			Won[J] = G.State == Phase::Won; Wave[J] = G.Wave; Kit[J] = P.Kit;

@@ -281,8 +281,9 @@ void FTimerManager::ClearAllTimersForObject(const void*) { HarnessFail("ClearAll
 void FTimerManager::Tick(double Dt)
 {
 	Now += Dt; const uint64 Last = NextTimer; std::vector<std::pair<double, uint64>> Due; for (const FOne& O : L) if (O.Id && O.At <= Now) Due.push_back({ O.At, O.Id }); std::sort(Due.begin(), Due.end());
-	for (const auto& [At, Id] : Due)
+	for (const auto& Entry : Due)
 	{
+		const uint64 Id = Entry.second;
 		const auto Find = [&]() -> FOne* { for (FOne& O : L) if (O.Id == Id) return &O; return nullptr; }; FOne* O = Find(); if (!O || Id > Last) continue; const FTimerDelegate D = O->D; if (!D.IsBound()) { O->Id = 0; continue; }
 		if (!O->bLoop) { O->Id = 0; D.Execute(); continue; } const int Times = 1 + int((Now - O->At) / O->Rate); for (int i = 0; i < Times; ++i) { D.Execute(); O = Find(); if (!O) break; O->At += O->Rate; }
 	}

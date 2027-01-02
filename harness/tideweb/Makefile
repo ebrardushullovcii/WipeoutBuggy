@@ -11,9 +11,10 @@ TIDE := $(filter-out $(GAME)/MenuTide.cpp $(REAL),$(wildcard $(GAME)/Tide*.cpp))
 NEED := $(filter-out $(REAL),$(wildcard $(GAME)/Tide*)) $(GAME)/TowerSigns.h $(GAME)/TowerSignsDraw.cpp $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
 OBJ  := $(patsubst $(GAME)/%.cpp,$(B)/%.o,$(TIDE)) $(B)/TideWeb.o $(patsubst $(H)/engine/%.cpp,$(B)/engine/%.o,$(wildcard $(H)/engine/*.cpp))
 
+STACK_FLAG := $(shell em++ --version 2>/dev/null | grep -qE '3\.1\.([0-9]|[12][0-6])([^0-9]|$$)' && echo -sTOTAL_STACK=1MB || echo -sSTACK_SIZE=1MB)
 out/tide.js: $(OBJ)
 	@mkdir -p out
-	em++ -O2 $(OBJ) -o $@ -sUSE_ZLIB=1 -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB -sMODULARIZE -sEXPORT_NAME=Tide -sERROR_ON_UNDEFINED_SYMBOLS=1 -sEXPORTED_FUNCTIONS=_malloc,_free -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPF32,HEAP32,UTF8ToString,stringToNewUTF8,getValue -sENVIRONMENT=web -sINCOMING_MODULE_JS_API=wasmBinary,print,printErr --no-entry
+	em++ -O2 $(OBJ) -o $@ -sUSE_ZLIB=1 -sALLOW_MEMORY_GROWTH $(STACK_FLAG) -sMODULARIZE -sEXPORT_NAME=Tide -sERROR_ON_UNDEFINED_SYMBOLS=1 -sEXPORTED_FUNCTIONS=_malloc,_free -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPF32,HEAP32,UTF8ToString,lengthBytesUTF8,stringToUTF8,getValue -sENVIRONMENT=web -sINCOMING_MODULE_JS_API=wasmBinary,print,printErr --no-entry
 $(B)/inc/stamp: $(H)/engine/generate.py
 	@mkdir -p $(@D); python3 $(H)/engine/generate.py $(GAME) $(B) >/dev/null; touch $@
 $(B)/src/stamp: $(NEED) $(wildcard shim/*) $(GAME)/SignKit.h

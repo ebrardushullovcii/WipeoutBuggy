@@ -3,10 +3,7 @@
 #include "TideArt.h"
 #include "TunePanel.h"
 
-using namespace Sign;
-using namespace TideArt;
-
-namespace
+namespace TideSchoolLocal
 {
 	enum ELesson { Put, Arrivals, Tapped, Better, Car, Steering, Signs, Flood, Trick, Glue, Box, Saving, Lessons };
 	struct FLesson { const TCHAR* Title; const TCHAR* Line; float For; };
@@ -30,6 +27,7 @@ namespace
 
 void FTideBoard::Learn(float Dt)
 {
+	using namespace TideSchoolLocal;
 	const auto Knows = [this](int L) { return (Learned >> L & 1) != 0; };
 	const auto Done = [this](int L) { if (!(Learned >> L & 1)) { Learned |= 1 << L; if (Lesson == L) { Lesson = -1; Breath = 2.5f; } Write(); } };
 	Breath -= Dt;
@@ -96,8 +94,11 @@ void FTideBoard::Learn(float Dt)
 	}
 }
 
-bool FTideBoard::Teach(SMenuScreens& M, FPainter& P, FVector2f At)
+bool FTideBoard::Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At)
 {
+	using namespace Sign;
+	using namespace TideArt;
+	using namespace TideSchoolLocal;
 	if (Lesson < 0 || Toast > 0 || Entering > 0 || Falling > 0) return false;
 	for (const auto& U : Game.Pack) if (U.Boss() && U.Plan > 0 && U.Wind > 0) return false; // what a boss is up to matters more
 	const FLesson& L = School[Lesson];
@@ -137,5 +138,5 @@ bool FTideBoard::Teach(SMenuScreens& M, FPainter& P, FVector2f At)
 void FTideBoard::SchoolTuning(FTunePage& P)
 {
 	P.Action(TEXT("Explain everything again"), [] { if (auto* B = Live) { B->Learned = 0; for (float& H : B->Lasts) H = 0; B->Write(); } });
-	P.Action(TEXT("I know all of it"), [] { if (auto* B = Live) { B->Learned = All; B->Write(); } });
+	P.Action(TEXT("I know all of it"), [] { if (auto* B = Live) { B->Learned = TideSchoolLocal::All; B->Write(); } });
 }

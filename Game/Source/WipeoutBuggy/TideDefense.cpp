@@ -2,6 +2,7 @@
 #include "TideCareer.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace Tide
 {
@@ -21,6 +22,19 @@ namespace Tide
 		Bend(Seed);
 		if (Has(Tune.Shop,TankBench,Gain::Lives) && !Rule().Lives) Life = Full += 3;
 		if (Has(Tune.Shop,TankBench,Gain::Purse)) Coins += 60;
+	}
+	int Match::Ahead() const
+	{
+		const int Now = Wave + (State == Phase::Ready ? 1 : 0);
+		for (int W = Now+1; W <= Now+4 && (W <= Last() || Endless); ++W)
+		{
+			const Set& S = WaveAt(W,Map);
+			if (S.Boss >= 0) return W;
+			float High = 0, All = 0;
+			for (const auto& K : S.Coming) { const float H = float(K.Count)*Visitors[K.Type].Health; All += H; High += Visitors[K.Type].Is(Flies) ? H : 0; }
+			if (High > All*.6f) return W;
+		}
+		return 0;
 	}
 	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
 	int Match::Dry() const
@@ -58,6 +72,7 @@ namespace Tide
 	}
 	Site Match::Ground(Point P) const
 	{
+		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return Site::Beach;
 		if (Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) return Site::Beach;
 		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
@@ -74,10 +89,12 @@ namespace Tide
 	}
 	bool Match::Free(int Which) const
 	{
-		return Ground(Islands[Map].Squares[size_t(Which)].At) == Site::Clear;
+		const auto& All = Islands[Map].Squares;
+		return Which >= 0 && Which < int(All.size()) && Ground(All[size_t(Which)].At) == Site::Clear;
 	}
 	Point Match::Snap(Point P) const
 	{
+		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return P;
 		// Nobody can stand so close that the square is lost, because two towers need more room than this.
 		const auto& All = Islands[Map].Squares;
 		for (size_t I = 0; I < All.size(); ++I) if (Distance(P,All[I].At) < 60 && Free(int(I))) return All[I].At;
@@ -118,7 +135,33 @@ namespace Tide
 		if (Has(Tune.Shop,Type,Gain::Head) || Won(Prize::Starter)) T.A = T.B = 1;
 		Towers.insert(Towers.begin()+At,T);
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
-		if (H >= 0 && Distance(Towers.back().Pos,P) < DriveWide+22) Go(Towers.back().bDrives ? Towers.back().Goto : Towers.back().Pos);
+		if (H >= 0)
+		{
+			const Point CarPos = Towers.back().Pos;
+			const Point Home = Door();
+			const auto ToDoor = Route(CarPos, Home);
+			if (ToDoor.empty() || Distance(ToDoor.back(), Home) > DriveWide + 24)
+			{
+				const auto Escape = Route(Home, CarPos);
+				Towers.back().Pos = (!Escape.empty() && Rolls(Escape.back())) ? Escape.back() : Home;
+				Towers.back().Goto = Towers.back().Pos;
+				Towers.back().bDrives = false;
+				Towers.back().Turns.clear();
+			}
+			else if (Distance(CarPos, P) < DriveWide + 22)
+				Go(Towers.back().bDrives ? Towers.back().Goto : CarPos);
+		}
+		for (Parcel& X : Parcels)
+		{
+			const Point FromCar = H >= 0 ? Towers.back().Pos : Door();
+			const auto Way = Route(FromCar, X.Pos);
+			if (!Rolls(X.Pos) || Way.empty() || Distance(Way.back(), X.Pos) > DriveWide + 20)
+			{
+				if (!Way.empty() && Rolls(Way.back())) X.Pos = Way.back();
+				else if (const auto Escape = Route(Door(), X.Pos); !Escape.empty() && Rolls(Escape.back())) X.Pos = Escape.back();
+				else X.Pos = Door();
+			}
+		}
 		Support();
 		EffectAt(Cue::Build,P,P,Type,.38f);
 		return At;
@@ -182,7 +225,7 @@ namespace Tide
 	{
 		constexpr float Most = 62, Edge = 34;
 		Queue.clear();
-		for (Unit& U : Pack) if (U.Health > 0) Queue.push_back(&U);
+		for (Unit& U : Pack) if (U.Health > 0 && !U.Is(Stays)) Queue.push_back(&U);
 		std::sort(Queue.begin(), Queue.end(), [](const Unit* A, const Unit* B)
 		{
 			return A->Way != B->Way ? A->Way < B->Way : A->Along != B->Along ? A->Along < B->Along : A < B;
@@ -198,7 +241,7 @@ namespace Tide
 				if (D >= Room) continue;
 				const float Push = std::min(70.f, (Room-D)*5) * Dt;
 				const float X = D < 1 ? .8f : A/D, Y = D < 1 ? (J%2 ? .6f : -.6f) : L/D;
-				if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X*Push); Back.Lane = std::clamp(Back.Lane - Y*Push, -Edge, Edge); }
+				if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X*Push*Back.Mood()); Back.Lane = std::clamp(Back.Lane - Y*Push, -Edge, Edge); }
 				if (!Front.Boss()) { Front.Along += X*Push; Front.Lane = std::clamp(Front.Lane + Y*Push, -Edge, Edge); }
 			}
 	}
@@ -219,6 +262,7 @@ namespace Tide
 
 	void Match::Advance(double Seconds)
 	{
+		if (!std::isfinite(Seconds) || Seconds <= 0) return;
 		constexpr double Tick = 1.0 / 60.0;
 		Leftover += Seconds;
 		while (Leftover + 1.e-9 >= Tick)
@@ -266,7 +310,9 @@ namespace Tide
 			{
 				U.Washed = true;
 				U.Wet = 5.f; U.Shown = 1.e6f;
+				const float WasGrip = Grip; Grip = 4;
 				Hurt(nullptr,U,Water,42.f + 9*Wave);
+				Grip = WasGrip;
 				U.Along = std::max(0.f, U.Along - (U.Boss() ? 45.f : 225.f));
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
 			}
@@ -294,9 +340,11 @@ namespace Tide
 			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }
 			else if (U.Along >= Roads[U.Way].Length && !Rescue(U))
 			{
-				if (!Tune.Invincible) Life = std::max(0,Life-Visitors[U.Type].Leak);
-				Book.Leaked += Visitors[U.Type].Leak;
-				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f);
+				// Every hit on a boss counts: he takes only as many lives as he has health left.
+				const int Takes = U.Boss() ? std::max(1,int(std::ceil(float(Visitors[U.Type].Leak) * U.Health / U.Max))) : Visitors[U.Type].Leak;
+				if (!Tune.Invincible) Life = std::max(0,Life-Takes);
+				Book.Leaked += Takes;
+				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f,float(Takes));
 				U.Lost = 2;
 			}
 		}
@@ -313,19 +361,21 @@ namespace Tide
 		if (Life <= 0) { State = Phase::Lost; return; }
 		if (Sent < Total()) return;
 		// Without breaks the next wave comes while the last one is still walking.
-		const bool bOn = Rule().Nonstop && Special.Count == 0 && WaveAge > Calm+5 && (Wave < Last() || Endless);
+		const bool bKeep = Rule().Nonstop && Special.Count == 0 && (Wave < Last() || Endless);
+		const bool bOn = bKeep && WaveAge > Calm+5;
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
-		if (Won(Prize::Piggy) && Pay() > 0) Saved += std::min(80, Coins*6/100);
+		if (Won(Prize::Piggy) && Pay() > 0 && Coins > 0) Saved += std::min(80, Coins*6/100);
 		if (Won(Prize::Breath) && Book.Leaked == LostBefore) Life = std::min(Full, Life+1);
 		Saved += Evening();
 		Coins += Saved;
+		Book.Richest = std::max(Book.Richest, Coins);
 		Special.Count = 0;
 		if (Pack.empty()) Surge = -1;
-		Act.Age = -1;
+		if (Act.On()) { Act.Age = -1; Act.Leaps.clear(); Support(); }
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
 		Deal();
-		if (bOn) Send();
+		if (bKeep) Send();
 	}
 }

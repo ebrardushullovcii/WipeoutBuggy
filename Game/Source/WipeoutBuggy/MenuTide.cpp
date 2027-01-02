@@ -268,6 +268,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		const Tide::Match& G = D->Game;
 		if (G.Choosing()) { if (D->Dealt > .6f) Press(G.Wave % 2 ? EKeys::Two : EKeys::Enter); return; } // with a digit, or the card that has the focus
 		if (D->Speed < 3) { Press(EKeys::Tab); return; }
+		if (D->bPaused) { Press(EKeys::SpaceBar); return; } // a second space stopped the clock
 		const int Now = G.Built(), Want = !bWin ? 1 : G.Wave < 3 ? 3 : G.Wave < 6 ? 5 : G.Wave < 10 ? 7 : 10;
 		if (Now < Want)
 		{
@@ -353,10 +354,10 @@ void AMenuTest::FillTideGame(bool bWin)
 		if (FTideBoard* D = Board(); D && FPlatformTime::Seconds() - Told > 5)
 		{
 			Told = FPlatformTime::Seconds();
-			UE_LOG(LogTemp, Display, TEXT("TIDE: wave %d, state %d, %d towers, %d XP, %d lives, tool %d, chosen %d, page %d, cursor %.0f %.0f, card %d, asking %d"), D->Game.Wave, int(D->Game.State), int(D->Game.Towers.size()), int(D->Game.Coins), int(D->Game.Life), D->Tool, D->Selected, D->Page, D->Cursor.X, D->Cursor.Y, D->Card, int(Menu->bAsking));
+			UE_LOG(LogTemp, Display, TEXT("TIDE: wave %d, state %d, %d towers, %d XP, %d lives, tool %d, chosen %d, page %d, cursor %.0f %.0f, card %d, asking %d, paused %d"), D->Game.Wave, int(D->Game.State), int(D->Game.Towers.size()), int(D->Game.Coins), int(D->Game.Life), D->Tool, D->Selected, D->Page, D->Cursor.X, D->Cursor.Y, D->Card, int(Menu->bAsking), int(D->bPaused));
 		}
 		// Through the board's own clock, so that it notices the end of a wave and of the game.
-		if (FTideBoard* D = Board(); D && !D->bSetup && Rush > 0 && D->Speed >= 3) D->Speed = 3 * Rush;
+		if (FTideBoard* D = Board(); D && !D->bSetup && Rush > 0 && D->Speed >= 3) D->Speed = FMath::Max(1, FMath::RoundToInt32(3.f * Rush));
 	};
 	if (bWin)
 	{

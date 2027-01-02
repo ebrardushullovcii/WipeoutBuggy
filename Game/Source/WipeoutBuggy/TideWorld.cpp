@@ -33,11 +33,9 @@
 #define TIDE_CREW 0
 #endif
 
-using namespace Sign;
-
 bool Tide::InLevel(const UWorld* World) { return World && ADriveMap::NameOf(World) == Level; }
 
-namespace
+namespace TideWorldLocal
 {
 	/** Where somebody was before, so that leaving leads back there. */
 	FName CameFrom;
@@ -99,8 +97,9 @@ struct FTideSight : FTideEye
 		return Tide::Board(At3(Below));
 	}
 
-	virtual void Over(const FTideBoard& B, const FPainter& P) const override
+	virtual void Over(const FTideBoard& B, const Sign::FPainter& P) const override
 	{
+		using namespace Sign;
 		const Tide::Match& G = B.Game;
 		// How far it reaches, laid over hills and cliffs.
 		const Tide::Point C = B.Aimed();
@@ -109,7 +108,7 @@ struct FTideSight : FTideEye
 		{
 			const Tide::Point Mid = bHold ? C : G.Towers[B.Selected].Pos;
 			const float R = !bHold ? G.Towers[B.Selected].Reach() : B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach;
-			const FLinearColor Color = !bHold ? Mustard : G.Ground(C) == Tide::Site::Clear ? Hex(0x53FFCE) : Red;
+			const FLinearColor Color = !bHold ? Mustard : G.Ground(C) == Tide::Site::Clear ? Sign::Hex(0x53FFCE) : Sign::Red;
 			TArray<FVector2f> Rim;
 			for (int I = 0; I <= 96; ++I) { const float A = I * PI / 48; Rim.Add(Spot({ Mid.X + FMath::Cos(A) * R, Mid.Y + FMath::Sin(A) * R }, 40)); }
 			if (R < 1500) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Rim, Color, 4); }
@@ -140,30 +139,34 @@ struct FTideSight : FTideEye
 			const float Share = 1 - FMath::Clamp(U.Wind / FMath::Max(U.WindFull, .1f), 0.f, 1.f);
 			const auto Round = [&](float R) { TArray<FVector2f> Line; for (int I = 0; I <= 48; ++I) { const float A = I * PI / 24; Line.Add(Spot({ U.Mark.X + FMath::Cos(A) * R, U.Mark.Y + FMath::Sin(A) * R }, 40)); } return Line; };
 			const TArray<FVector2f> Edge = Round(U.MarkWide);
-			P.Shape(Edge, Red.CopyWithNewOpacity(.16f));
-			P.Shape(Round(U.MarkWide * Share), Red.CopyWithNewOpacity(.3f));
-			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 10); P.Line(Edge, Red, 6);
+			P.Shape(Edge, Sign::Red.CopyWithNewOpacity(.16f));
+			P.Shape(Round(U.MarkWide * Share), Sign::Red.CopyWithNewOpacity(.3f));
+			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 10); P.Line(Edge, Sign::Red, 6);
 		}
 		// Who to beat first is hard to see in a crowd. One face for several of a kind who walk together.
 		if (ATideWorld::bTrouble)
 		{
-			TArray<TPair<int, FVector2f>> Shown;
-			TArray<const Tide::Unit*> First;
-			for (const auto& U : G.Pack) First.Add(&U);
+			TArray<TPair<int, FVector2f>, TInlineAllocator<8>> Shown;
+			TArray<const Tide::Unit*, TInlineAllocator<32>> First;
+			for (const auto& U : G.Pack)
+			{
+				if (!U.Ashore || U.Under > 0 || U.Health <= 0) continue;
+				if (U.Type != Tide::Heavy && U.Type != Tide::Leader && U.Type != Tide::Mum && U.Type != Tide::Lullaby && U.Type != Tide::Builder && U.Type != Tide::Melon && U.Type != Tide::Hunter && U.Type != Tide::Hitcher) continue;
+				First.Add(&U);
+			}
 			First.Sort([](const Tide::Unit& One, const Tide::Unit& Two) { return One.Along > Two.Along; }); // whoever is closest to the tank matters most
 			for (const Tide::Unit* One : First)
 			{
+				if (Shown.Num() >= 5) break;
 				const Tide::Unit& U = *One;
-				if (!U.Ashore || U.Under > 0 || U.Health <= 0 || Shown.Num() >= 5) continue;
-				if (U.Type != Tide::Heavy && U.Type != Tide::Leader && U.Type != Tide::Mum && U.Type != Tide::Lullaby && U.Type != Tide::Builder && U.Type != Tide::Melon && U.Type != Tide::Hunter && U.Type != Tide::Hitcher) continue;
 				const FVector2f Mid = Spot(U.Pos, 900) - FVector2f(0, 20);
 				bool bAlone = Mid.Y > 120;
 				for (const auto& O : Shown) bAlone &= FVector2f::Distance(O.Value, Mid) > (O.Key == U.Type ? 220.f : 52.f);
 				if (!bAlone) continue;
 				Shown.Add({ U.Type, Mid });
 				constexpr float R = 23;
-				P.Shape({ Mid + FVector2f(-10, R - 3), Mid + FVector2f(10, R - 3), Mid + FVector2f(0, R + 12) }, Red);
-				P.Circle(Mid, R + 1, Navy, 3, Red);
+				P.Shape({ Mid + FVector2f(-10, R - 3), Mid + FVector2f(10, R - 3), Mid + FVector2f(0, R + 12) }, Sign::Red);
+				P.Circle(Mid, R + 1, Navy, 3, Sign::Red);
 				P.Image(TideArt::RiderArt(U.Type), Mid - FVector2f(R, R) * .88f, FVector2f(R, R) * 1.76f);
 			}
 		}
@@ -173,18 +176,18 @@ struct FTideSight : FTideEye
 			const float Jump = U.Plan ? FMath::Abs(FMath::Sin(U.Age * 9)) : 0.f, R = 27 + 7 * Jump;
 			FVector2f Mid = Spot(U.Pos, 2100) - FVector2f(0, 22 + 10 * Jump);
 			Mid.Y = FMath::Max(Mid.Y, 162.f); // below the bar at the top
-			const FLinearColor Rim = U.Plan ? Red : U.Soft > 0 ? Mustard : Cream;
+			const FLinearColor Rim = U.Plan ? Sign::Red : U.Soft > 0 ? Mustard : Cream;
 			P.Shape({ Mid + FVector2f(-13, R - 4), Mid + FVector2f(13, R - 4), Mid + FVector2f(0, R + 17) }, Rim);
 			P.Circle(Mid, R + 2, Navy, 5, Rim);
 			P.Image(TideArt::RiderArt(U.Type), Mid - FVector2f(R, R) * .88f, FVector2f(R, R) * 1.76f);
-			if (U.Plan) P.Text(TEXT("!"), Mid + FVector2f(R + 9, -R - 16), EFont::Black, 48, Red, EAlign::Center, 6);
+			if (U.Plan) P.Text(TEXT("!"), Mid + FVector2f(R + 9, -R - 16), EFont::Black, 48, Sign::Red, EAlign::Center, 6);
 		}
 		for (const auto& X : G.Effects)
 		{
 			const float U = 1 - X.Life / X.Total;
 			const FVector2f At = Spot(X.To, 300);
 			if (X.What == Tide::Cue::Pop) P.Text(FString::Printf(TEXT("+%d"), Tide::Visitors[X.Type].Bounty), At - FVector2f(0, 44 * U), EFont::Black, 25, Mustard.CopyWithNewOpacity(1 - U * U), EAlign::Center, 3);
-			else if (X.What == Tide::Cue::Leak) P.Text(FString::Printf(TEXT("-%d"), Tide::Visitors[X.Type].Leak), At - FVector2f(0, 60 + 40 * U), EFont::Black, 44, Red.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
+			else if (X.What == Tide::Cue::Leak) P.Text(FString::Printf(TEXT("-%d"), int(X.Size)), At - FVector2f(0, 60 + 40 * U), EFont::Black, 44, Sign::Red.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
 			else if (X.What == Tide::Cue::Save) P.Text(TEXT("Saved!"), At - FVector2f(0, 60 + 45 * U), EFont::Black, 29, Cream.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
 		}
 	}
@@ -283,24 +286,39 @@ void ATideWorld::Tick(float Dt)
 	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound()) Crew = GetWorld()->SpawnActor<ATideCrew>();
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
-		if (ShownGame != FTideBoard::Games) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
-		// After the last hit the game stands still, but whoever flies through the air has to land.
-		C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
-		ShownTime = B->Game.Time;
-		const Tide::Point At = B->Aimed();
-		const bool bShows = !B->bSetup && B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
-		C->Ghost(bShows ? B->Tool : -1, At, bShows && B->Game.Ground(At) == Tide::Site::Clear);
+		if (B->bSetup)
+		{
+			if (C->Stage()) C->Clear();
+			ShownGame = FTideBoard::Games;
+		}
+		else
+		{
+			if (ShownGame != FTideBoard::Games || !C->Stage()) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+			// After the last hit the game stands still, but whoever flies through the air has to land.
+			C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
+			ShownTime = B->Game.Time;
+			const Tide::Point At = B->Aimed();
+			const bool bShows = B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
+			C->Ghost(bShows ? B->Tool : -1, At, bShows && B->Game.Ground(At) == Tide::Site::Clear);
+		}
 	}
 #endif
 #if TIDE_LAND
 	if (ATideLand* L = Cast<ATideLand>(Land))
 	{
 		// Nothing grows through a tower.
-		TMap<unsigned, FVector2D> Now;
-		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y)); // a car needs no foundation
-		for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
-		for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
-		Stood = MoveTemp(Now);
+		int32 Count = 0;
+		bool bSame = true;
+		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) { ++Count; if (!Stood.Contains(T.Id)) bSame = false; }
+		if (!bSame || Count != Stood.Num())
+		{
+			TMap<unsigned, FVector2D> Now;
+			Now.Reserve(Count);
+			if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y)); // a car needs no foundation
+			for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
+			for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
+			Stood = MoveTemp(Now);
+		}
 	}
 #endif
 	Approach(*B);
@@ -347,7 +365,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		if (bFirst) Eye->SetActorLocation(Stand);
 		Eye->SetActorRotation(Turn);
 		Eye->GetCameraComponent()->SetAspectRatio(Wide / Tall); // the height is kept, and without this it's worked out for 16:9
-		Eye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(H)));
+		Eye->GetCameraComponent()->SetFieldOfView(float(FMath::RadiansToDegrees(2 * FMath::Atan(H))));
 	}
 	Steady = FMath::VInterpTo(bFirst ? Stand : Steady, Stand + Aside, Dt, 7.f);
 	// At the end it goes to the tank, watches, and comes back when the page is there.
@@ -390,7 +408,7 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 	ATideCrew* Hands = Cast<ATideCrew>(Crew);
 	if (Hands) Hands->Down = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
 	FVector Car; float Yaw = 0, Speed = 0;
-	if (!Hands || !Hands->Car(Car, Yaw, Speed)) { Down = 0.f; Framed = FVector4f(0, 0, 0, 0); return; }
+	if (!Hands || !Hands->Car(Car, Yaw, Speed)) { Down = 0.f; if (Hands) Hands->Down = 0.f; Framed = FVector4f(0, 0, 0, 0); return; }
 	if (Was <= 0.f) { Swing = Yaw; Wider = 0; Behind = Car; }
 	// It swings round a little later than the car, so that a turn is something to see.
 	Swing += FMath::FindDeltaAngleDegrees(Swing, Yaw) * (1.f - FMath::Exp(-4.2f * Dt));
@@ -403,7 +421,7 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 	// And never in a rock or a house: it comes closer at once and goes back slowly.
 	{
 		FCollisionQueryParams Skips(SCENE_QUERY_STAT(TideBoom), false, this);
-		for (TActorIterator<ATowerActor> It(GetWorld()); It; ++It) Skips.AddIgnoredActor(*It);
+		if (const ARoundGame* Stage = Hands->Stage()) for (const ATowerActor* T : Stage->AllTowers()) if (T) Skips.AddIgnoredActor(T);
 		FHitResult Hit;
 		const FVector Lens = Behind + FVector(0, 0, 420.);
 		const float Open = GetWorld()->SweepSingleByChannel(Hit, Lens, At, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(90.f), Skips) ? FMath::Max(Hit.Time, .22f) : 1.f;
@@ -458,12 +476,14 @@ void ATideWorld::Pass(const FTideBoard& B, float Dt, bool bNew)
 
 void ATideWorld::Shine(bool bNew)
 {
-	const TActorIterator<ADirectionalLight> Sun(GetWorld());
-	const TActorIterator<ASkyLight> Sky(GetWorld());
-	if (!Sun) return;
-	if (bNew) { OwnSun = Sun->GetActorRotation(); OwnLight = FVector2f(Sun->GetLightComponent()->Intensity, Sky ? Sky->GetLightComponent()->Intensity : 1.f); }
 	const FVector4f Want(SunHigh, SunTurn, SunPart, SkyPart);
 	if (!bNew && Want == Lit) return;
+	ADirectionalLight* Sun = SunLight.Get();
+	if (!Sun) { if (const TActorIterator<ADirectionalLight> It(GetWorld()); It) SunLight = Sun = *It; }
+	if (!Sun) return;
+	ASkyLight* Sky = SkyLight.Get();
+	if (!Sky) { if (const TActorIterator<ASkyLight> It(GetWorld()); It) SkyLight = Sky = *It; }
+	if (bNew) { OwnSun = Sun->GetActorRotation(); OwnLight = FVector2f(Sun->GetLightComponent()->Intensity, Sky ? Sky->GetLightComponent()->Intensity : 1.f); }
 	Lit = Want;
 	Sun->SetActorRotation(FRotator(FMath::Min((SunHigh > 0 ? -SunHigh : OwnSun.Pitch) - DayPart * 12.f + Hour * 22.f, -14.f), OwnSun.Yaw + SunTurn + Hour * 38.f, 0));
 	Sun->GetLightComponent()->SetIntensity(OwnLight.X * SunPart);
@@ -529,3 +549,6 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	ATideCrew::Tuning(P);
 #endif
 });
+
+#undef TIDE_LAND
+#undef TIDE_CREW

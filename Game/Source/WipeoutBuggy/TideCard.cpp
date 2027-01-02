@@ -106,10 +106,10 @@ void FTideBoard::Explain(const FPainter& P, int Type, FVector2f Foot, bool bLeft
 		const FVector2f A = At+FVector2f(22+Row%2*244,126+Row/2*28);
 		if (bFights || Row == Tide::BarReach) Meter(P,A,232,Row,V,V);
 	}
-	if (!bFights) Fitted(P,Type == Tide::Bank ? TEXT("Never attacks. Build her early.") : TEXT("Never attacks. Put him between strong towers."),At+FVector2f(22,125),470,EFont::ExtraBold,22,Mustard,EAlign::Left);
+	if (!bFights) Fitted(P,Type == Tide::Bank ? TEXT("Doesn't attack at first. Build her early.") : TEXT("Never attacks. Put him between strong towers."),At+FVector2f(22,125),470,EFont::ExtraBold,22,Mustard,EAlign::Left);
 	else if (Tide::Rate(Plain,Tide::BarFlyers) <= 0) Fitted(P,TEXT("Can't hit flyers"),At+FVector2f(112,153),144,EFont::ExtraBold,18,Hex(0xFF9C86),EAlign::Left);
 	P.Fill(At+FVector2f(20,190),{Wide-40,3},NavyLight);
-	P.Text(TEXT("Later you pick a side"),At+FVector2f(22,198),EFont::ExtraBold,20,Foam);
+	P.Text(TEXT("Later you pick a path"),At+FVector2f(22,198),EFont::ExtraBold,20,Foam);
 	for (int Side = 0; Side < 2; ++Side)
 	{
 		const FVector2f A = At+FVector2f(22,228+Side*42);
@@ -181,7 +181,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 			Game.Gnome = Tide::Angler();
 			if (bPut) return;
 			Game.Gnome.Is = Tide::Angler::InHand; Game.Gnome.Pos = Cursor;
-			Tell(TEXT("Put him beside the path. He does nothing at all"));
+			Tell(TEXT("Put him beside the road. He does nothing at all"));
 		},true);
 	}
 	if (bMore)
@@ -204,7 +204,13 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	Rim = 1070-Lines*(High+7);
 	// In the hand it keeps its card until it is over the island, where the ground is what counts.
 	const bool bAim = Tool >= 0 && Cursor.X > 60 && Cursor.Y < 975 && Shown < 0;
-	if (Shown >= 0) { const FVector2f At = Cell(Shown); Explain(P,Kinds[Shown],{FMath::Clamp(At.X+Wide*.5f,280.f,M.W-280.f),Rim-12},false); bCovered = true; }
+	if (Shown >= 0)
+	{
+		float Mid = FMath::Clamp(Cell(Shown).X+Wide*.5f,280.f,M.W-280.f);
+		// Next to the chosen tower's card, never half behind it, so that the two can be compared.
+		if (Selected >= 0 && CardEnd.Y > Rim-334 && Mid+260 > CardEnd.X-575 && Mid-260 < CardEnd.X) Mid = CardEnd.X+272 < M.W ? CardEnd.X+272 : CardEnd.X-575-272;
+		Explain(P,Kinds[Shown],{Mid,Rim-12},false); bCovered = true;
+	}
 	else if (bAim) Traffic(P);
 }
 
@@ -217,7 +223,7 @@ FString FTideBoard::Gives(int Kind)
 	case Tide::ForStrong: return FString::Printf(TEXT("%d%% more damage to the strong"),N);
 	case Tide::ForSlow: return TEXT("Everybody it hits slows down");
 	case Tide::ForFlyers: return FString::Printf(TEXT("%d%% more damage to flyers"),N);
-	case Tide::ForFar: return FString::Printf(TEXT("%d%% more range"),N);
+	case Tide::ForFar: return FString::Printf(TEXT("%d%% more reach"),N);
 	default: return FString::Printf(TEXT("%d%% more XP from its surfers"),N);
 	}
 }
@@ -314,8 +320,8 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	{
 		const Tide::Hero& H = Tide::Cast[T.Star];
 		P.Standing(UTF8_TO_TCHAR(H.Art),At+FVector2f(16,Down),{120,112});
-		P.Text(T.Needs() ? FString::Printf(TEXT("Level %d"),T.Level) : FString::Printf(TEXT("Level %d, the best there is"),T.Level),At+FVector2f(148,Down),EFont::ExtraBold,25,Cream);
-		P.Bar(At+FVector2f(300,Down+7),{250,18},T.Needs() ? float(T.Learned)/T.Needs() : 1.f,Mustard);
+		P.Text(T.Needs() ? FString::Printf(TEXT("Level %d"),T.Level) : FString::Printf(TEXT("Level %d, the top"),T.Level),At+FVector2f(148,Down),EFont::ExtraBold,25,Cream);
+		if (T.Needs()) P.Bar(At+FVector2f(300,Down+7),{250,18},float(T.Learned)/T.Needs(),Mustard);
 		P.Wrapped(UTF8_TO_TCHAR(H.Line),At+FVector2f(148,Down+36),402,EFont::Bold,23,Cream,1.08f);
 		for (int Slot = 0; Slot < 2; ++Slot)
 		{
@@ -361,7 +367,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			Mark(P,G.Sign[Way],A+FVector2f(232,27),19);
 			if (G.Also[Way] >= 0) Mark(P,G.Also[Way],A+FVector2f(241,62),12);
 			P.Fill(A+FVector2f(3,82),{255,27},Ink);
-			Fitted(P,O.Locked ? FString(TEXT("Only one side goes past 2")) : FString::Printf(TEXT("%s  %d of %d"),UTF8_TO_TCHAR((Way ? Tide::Kits[W.Type].Right : Tide::Kits[W.Type].Left)),Step,Tide::Steps),A+FVector2f(130,85),240,EFont::Black,18,O.Locked ? Hex(0xFF9C86) : Foam);
+			Fitted(P,O.Locked ? FString(TEXT("Only one path goes past 2")) : FString::Printf(TEXT("%s  %d of %d"),UTF8_TO_TCHAR((Way ? Tide::Kits[W.Type].Right : Tide::Kits[W.Type].Left)),Step,Tide::Steps),A+FVector2f(130,85),240,EFont::Black,18,O.Locked ? Hex(0xFF9C86) : Foam);
 			const Tide::Rung& Rung = Tide::Rungs[W.Type][Way][Step-1];
 			Fitted(P,UTF8_TO_TCHAR(Rung.Name),A+FVector2f(12,112),238,EFont::Sign,24,Mustard,EAlign::Left);
 			const FString What = Short(UTF8_TO_TCHAR(Rung.Line));
@@ -389,7 +395,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 				P.Text(FString::FromInt(N),Dot+FVector2f(19,4),EFont::Black,20,bShut ? Hex(0x5B7288) : Cream,EAlign::Center);
 				if (bPlanned && N == T.Goal[Path]) P.Star(Dot+FVector2f(35,2),11,Mustard);
 				if (P.bPad && N == Tide::Steps && T.Next(Path).Price && Path == (T.Goal[1] > T.Goal[0] ? 1 : T.Goal[0] ? 0 : T.Lead())) P.Key(FGameSettings::Get().Hint(EAct::Goal),Dot+FVector2f(18,-30),.7f);
-				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Tell(TEXT("Only one side can go past two")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
+				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Tell(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
 			}
 		}
 		Down += 392;
@@ -426,7 +432,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	}
 	static const TCHAR* Aims[] = { TEXT("Aims at the first"), TEXT("Aims at the last"), TEXT("Aims at the strongest"), TEXT("Aims at the closest") };
 	const FKeyName AimKey{ TEXT("T"), TEXT("RS") };
-	const bool bAims = !bHero || T.Star >= 0;
+	const bool bAims = T.Star >= 0 || T.Merge >= 0 || (T.Type != Tide::Volume && (T.Type != Tide::Bank || T.B > 0)); // nobody to aim at otherwise
 	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{280,54},Aims[int(T.Prefer)],22,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);
 	if (bHero) Fitted(P,TEXT("Right click: drive there"),At+FVector2f(433,Down+16),236,EFont::ExtraBold,20,Cream);
 	else if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(312,Down+2),{241,54},FString::Printf(TEXT("Sell  +%d XP"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);
@@ -441,7 +447,23 @@ void FTideBoard::Wave(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size
 	Fitted(P,bReady ? FString::Printf(TEXT("Wave %d brings"),Game.Wave+1) : Game.Wave > Game.Last() ? FString::Printf(TEXT("Wave %d"),Game.Wave) : FString::Printf(TEXT("Wave %d of %d"),Game.Wave,Game.Last()),At+FVector2f(18,11),170,EFont::Sign,24,Mustard,EAlign::Left);
 	Fitted(P,UTF8_TO_TCHAR(Set.Name),At+FVector2f(18,46),170,EFont::ExtraBold,20,Cream,EAlign::Left);
 	const int N = FMath::Min(int(Set.Coming.size()),5);
-	const float Gap = FMath::Min(116.f,(Size.X-218)/FMath::Max(N,1));
+	const int Big = Game.Ahead();
+	const float Room = Big ? 138.f : 0.f;
+	const float Gap = FMath::Min(116.f,(Size.X-218-Room)/FMath::Max(N,1));
+	if (Big)
+	{
+		// What is worth preparing for, a few waves before it's there.
+		const auto& Then = Tide::WaveAt(Big,Game.Map);
+		const int Who = Then.Boss >= 0 ? Then.Boss : Then.Lead, In = Big-Game.Wave;
+		const FVector2f A = At+FVector2f(Size.X-Room,8);
+		P.Fill(A-FVector2f(6,-4),{3,Size.Y-24},Cream.CopyWithNewOpacity(.35f),1);
+		if (M.On("Soon")) P.Fill(A,{Room-10,Size.Y-12},NavyLight,10);
+		P.Image(RiderArt(Who),A+FVector2f(2,4),{54,54});
+		P.Text(FString::Printf(TEXT("In %d"),In),A+FVector2f(64,8),EFont::Black,25,Mustard);
+		P.Text(In == 1 ? TEXT("wave") : TEXT("waves"),A+FVector2f(64,38),EFont::ExtraBold,19,Cream);
+		Mark(P,Beats(Who),A+FVector2f(12,54),12);
+		M.Add("Soon",A,{Room-10,Size.Y-10},[this,Who] { const bool bUp = Card == Who; Seen(); if (!bUp) { Card = Who; CardLeft = 9; } },false);
+	}
 	for (int I = 0; I < N; ++I)
 	{
 		const int Who = Set.Coming[I].Type;

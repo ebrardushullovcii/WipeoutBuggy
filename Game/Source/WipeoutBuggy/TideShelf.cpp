@@ -99,13 +99,13 @@ void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
 	const Tide::Island& Isle = Tide::Islands[D.Map];
 	const Tide::Twist& Rule = Tide::Twists[D.Play];
 	P.Text(TEXT("Game of the day"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	P.Text(TEXT("The same for everybody, without souvenirs. Tomorrow there's another one."),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
+	P.Text(TEXT("The same for everybody, without souvenirs or the workshop. Tomorrow brings another."),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
 	P.Plate(EPlate::Navy,{X+194,196},{748,560});
 	Little(P,D.Map,{X+218,220},2.2f);
 	P.Plate(EPlate::Navy,{X+970,196},{756,560});
 	const float Mid = X+1348;
 	Snug(P,UTF8_TO_TCHAR(Isle.Name),{Mid,226},690,EFont::Sign,52,Mustard);
-	P.Text(FString::Printf(TEXT("%s: %d waves, %d lives"),Grade[D.Level],Tide::Grades[D.Level].Waves,Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
+	P.Text(FString::Printf(TEXT("%s: %d waves, %d %s"),Grade[D.Level],Tide::WavesOn(D.Map,D.Level),Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives,Rule.Lives == 1 ? TEXT("life") : TEXT("lives")),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
 	P.Fill({X+1010,364},{676,4},Hex(0x0E1B28,.6f));
 	Snug(P,UTF8_TO_TCHAR(Rule.Name),{Mid,390},690,EFont::Sign,40,Cream);
 	P.Wrapped(UTF8_TO_TCHAR(Rule.Line),{X+1010,452},676,EFont::Bold,31,Cream,1.1f,EAlign::Center);
@@ -166,9 +166,12 @@ double FTideBoard::Slowed() const
 void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 {
 	// Low, because they come from the top, and never over the towers' cards. A big sign with their name while they come out of the sea, and big words when they fall.
-	// With a low tower's card in the way it is smaller and stands next to the card.
-	const bool bAside = !bWheel && Selected >= 0 && CardEnd.Y > Floor-170 && CardEnd.X > Mid-410 && CardEnd.X-575 < Mid+410;
-	if (bAside) Mid = CardEnd.X-287 < Mid ? FMath::Max(Mid,CardEnd.X+255) : FMath::Min(Mid,CardEnd.X-575-255);
+	// With a low tower's card in the way it is smaller and stands next to the card. While somebody reads about a tower in the tray it is smaller too, and above that.
+	const bool bTray = bCovered && !bWheel;
+	if (bTray) Floor -= 334;
+	const bool bBeside = !bWheel && Selected >= 0 && CardEnd.Y > Floor-170 && CardEnd.X > Mid-410 && CardEnd.X-575 < Mid+410;
+	const bool bAside = bBeside || bTray;
+	if (bBeside) Mid = CardEnd.X-287 < Mid ? FMath::Max(Mid,CardEnd.X+255) : FMath::Min(Mid,CardEnd.X-575-255);
 	if (Entering > 0)
 	{
 		const Tide::Visitor& V = Tide::Visitors[Guest];
@@ -190,8 +193,14 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 	{
 		// What a boss is up to and what helps, for as long as it can still be stopped. Then whether it worked.
 		const float Size = bWheel || bAside ? .72f : 1.f;
+		// With two of them at it, the one who can be stopped, and of those the one who is nearly done.
+		const Tide::Unit* Urgent = nullptr;
+		const auto Stops = [](const Tide::Unit& U) { return U.GritFull < 1.e8f; };
 		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && U.Plan > 0 && U.Wind > 0)
+			if (!Urgent || (Stops(U) != Stops(*Urgent) ? Stops(U) : U.Wind < Urgent->Wind)) Urgent = &U;
+		if (Urgent)
 		{
+			const Tide::Unit& U = *Urgent;
 			const Tide::Stunt& S = Tide::Stunts[U.Plan];
 			const float In = FMath::Min(1.f,(U.WindFull-U.Wind)*7);
 			const FVector2f Box(FVector2f(620,92)*Size), At(Mid-Box.X*.5f,Floor-Box.Y-12+40*(1-In));
@@ -232,7 +241,7 @@ void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 {
 	const float Mid = M.W*.5f;
 	P.Fill({0,0},{M.W,M.H},Hex(0x0A1E33,.62f*FMath::Min(1.f,Dealt*4)));
-	P.Text(FString::Printf(TEXT("%d waves held!"),Game.Wave),{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
+	P.Text(FString::Printf(TEXT("%d waves held!"),Game.State == Tide::Phase::Running ? Game.Wave-1 : Game.Wave),{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
 	P.Text(TEXT("Pick a prize. It stays with you for the rest of this game."),{Mid,262},EFont::ExtraBold,34,Cream,EAlign::Center,5);
 	for (int I = 0; I < 3; ++I)
 	{

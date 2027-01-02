@@ -236,6 +236,7 @@ bool FTideBoard::Resume()
 		const auto L = [&Count](int I) { return FCString::Atoi(*Count[I]); };
 		Game.Book = { L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),unsigned(FCString::Atoi64(*Count[10])),float(L(11)) };
 	}
+	Game.Support(); // coupons and sight of the towers that came back
 	Game.Deal(); // left while choosing
 	return true;
 }
@@ -390,11 +391,11 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 		{
 			Say({ TEXT("loot_open"), 2, .8f }); Say({ TEXT("xp_large"), 3, .6f });
 			bUnpacked = true;
-			Tell(E.Type == int(Tide::Treat::Coins) ? FString::Printf(TEXT("In the crate: %d XP"),int(E.Size)) : E.Type == int(Tide::Treat::Hurry) ? FString::Printf(TEXT("In the crate: every tower is twice as fast for %d seconds"),int(E.Size)) : FString(TEXT("In the crate: a third of the Backwash")));
+			Tell(E.Type == int(Tide::Treat::Coins) ? FString::Printf(TEXT("In the crate: %d XP"),int(E.Size)) : E.Type == int(Tide::Treat::Hurry) ? FString::Printf(TEXT("In the crate: every tower is twice as fast for %d seconds"),int(E.Size)) : FString::Printf(TEXT("In the crate: +%d for the Backwash"),int(E.Size)));
 		}
 		else if (E.What == Tide::Cue::Doze) Say(E.Type == Tide::Lullaby ? FClip{ TEXT("lullaby_sleeps"), 3, .5f } : FClip{ TEXT("tower_knocked"), 4, .4f });
 		else if (E.What == Tide::Cue::Save) Say({ TEXT("lifeguard_rescue"), 1, .5f });
-		else if (E.What == Tide::Cue::Leak && E.Type >= 0 && E.Type < Tide::Riders && (Leaks[E.Type] += Tide::Visitors[E.Type].Leak) >= 0) Say({ TEXT("tank_hit"), 6, .7f });
+		else if (E.What == Tide::Cue::Leak && E.Type >= 0 && E.Type < Tide::Riders && (Leaks[E.Type] += int(E.Size)) >= 0) Say({ TEXT("tank_hit"), 6, .7f });
 		else if (E.What == Tide::Cue::Merge && E.Total > .6f) Say({ TEXT("towers_merge"), 1, .8f });
 		else if (E.What == Tide::Cue::Horn && E.Type == 0 && E.Total == .7f) Say({ TEXT("tsunami_wave"), 8, .8f });
 		else if (E.What == Tide::Cue::Horn && E.Type == Tide::Van) Say({ TEXT("van_horn"), 3, .5f });
@@ -600,7 +601,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	if (Game.Gnome.Is == Tide::Angler::InHand)
 	{
 		const Tide::Match Was = Game;
-		if (!Game.Seat(Cursor)) { Tell(TEXT("Pick open ground beside the path")); return; }
+		if (!Game.Seat(Cursor)) { Tell(TEXT("Pick open ground beside the road")); return; }
 		Remember(Was); Undone.Last().Gnome = Tide::Angler();
 		Play(M,TEXT("tower_build"),3,.7f); Tell(TEXT("He sits. He does nothing. Nothing whatsoever")); Keep();
 		return;
@@ -620,7 +621,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	{
 		const Tide::Match Was = Game;
 		const int I = Game.Build(Tool,Cursor);
-		if (I < 0) { Tell(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : TEXT("Pick open ground beside the path")); return; }
+		if (I < 0) { Tell(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : TEXT("Pick open ground beside the road")); return; }
 		Remember(Was);
 		Tool = -1; Play(M,TEXT("tower_build"),3,.7f); Keep();
 	}
@@ -653,7 +654,7 @@ void FTideBoard::Buy(SMenuScreens& M, int Path)
 	if (Game.Upgrade(Selected,Path)) { Remember(Was); Play(M,TEXT("tower_upgrade"),3,.6f); Keep(); return; }
 	if (!Game.Valid(Selected)) return;
 	const Tide::Offer O = Game.Towers[Selected].Next(Path);
-	Tell(O.Locked ? TEXT("Only one side can go past two") : O.Price ? TEXT("Need more XP") : TEXT("Fully upgraded"));
+	Tell(O.Locked ? TEXT("Only one path goes past 2") : O.Price ? TEXT("Need more XP") : TEXT("Fully upgraded"));
 }
 
 void FTideBoard::Merge()
@@ -676,7 +677,8 @@ void FTideBoard::Sell()
 
 void FTideBoard::Launch(SMenuScreens& M)
 {
-	if (Game.State == Tide::Phase::Running) bPaused = !bPaused;
+	// A second tap right after sending a wave is a slip, not a pause.
+	if (Game.State == Tide::Phase::Running) { if (bPaused || Game.WaveAge > .4f) bPaused = !bPaused; }
 	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); /* in the real world each boss brings a sound of their own */ }
 }
 
@@ -782,7 +784,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Action(TEXT("Explain every surfer again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
 	P.Action(TEXT("Drop a crate from the sky"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Drop(); });
-	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = B->Game.SeaAt(); });
+	P.Action(TEXT("Fill the Backwash meter"),[] { if (auto* B = Live) B->Game.Charge = B->Game.SeaAt(); });
 	Percent(TEXT("How near the camera goes when a boss comes or falls"),"TideLeans",Leans);
 	P.Switch(TEXT("Slow motion when a boss comes or falls"),"TideSlows",[] { return bSlows; },[](bool V) { bSlows = V; }).Starts(1);
 	P.Action(TEXT("Let the next boss in"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { static int Next = Tide::Van; B->Greeted = 0; B->Game.Only(Next,1); if (++Next >= Tide::Riders) Next = Tide::Van; } });
