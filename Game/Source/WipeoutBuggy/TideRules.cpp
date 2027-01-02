@@ -47,7 +47,7 @@ namespace Tide
 		{ "Snow plough", "part-armor", "Your car hits twice as hard, and boost fills twice as fast." },
 		{ "Tip jar", "xp-star", "12% more XP for everything." },
 		{ "Spare tank", "big-tank", "Six more lives." },
-		{ "Cold feet", "frost-exhaust", "Whoever is slowed stays slow half as long again." },
+		{ "Cold feet", "frost-exhaust", "Slows last half as long again and slow 12% more." },
 		{ "Spring tide", "tsunami", "The Backwash is ready after 20 surfers instead of 30." },
 		{ "Air mail", "chest", "Two crates in every wave instead of one." },
 		{ "Giant slayer", "crown", "Every tower hits bosses and big ones 25% harder." },

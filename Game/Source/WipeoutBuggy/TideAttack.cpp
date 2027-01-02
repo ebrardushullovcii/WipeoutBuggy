@@ -217,7 +217,7 @@ namespace Tide
 	void Match::Chill(Unit& U, float Seconds, float By)
 	{
 		if (U.Boss()) By *= .4f;
-		if (Won(Prize::Frost)) Seconds *= 1.5f;
+		if (Won(Prize::Frost)) { Seconds *= 1.5f; By = std::min(.75f, By + .12f); }
 		if (U.Slow <= 0 || By >= U.SlowBy) U.SlowBy = By;
 		U.Slow = std::max(U.Slow, Seconds);
 	}
