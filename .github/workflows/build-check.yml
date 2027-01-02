@@ -31,6 +31,7 @@ env:
     /data/**
     /sim/**
     /harness/**
+    /stores/**
   ART: |
     /art/map-coast/map-coast.blend
     /art/plants/*.blend
