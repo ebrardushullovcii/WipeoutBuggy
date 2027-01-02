@@ -309,12 +309,13 @@ struct FTripDares : FTripExtra
 		for (const FDataRow& R : FGameData::Get().TripTable(TEXT("weapons")).Rows)
 			if (const FName N(*R.Cells[0]); R.Text("Kind") != TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(N) && !Load.WeaponLevel(N) && Allows(N)) Can.Add(N);
 		const TArray<FCarried> Were = Load.Weapons;
-		for (const FCarried& C : Were) Load.Give(C.Name, 0);
-		for (const FCarried& C : Were)
+		const int32 Swaps = FMath::Min(Were.Num(), Can.Num());
+		if (!Swaps) return;
+		for (int32 k = 0; k < Swaps; ++k) Load.Give(Were[k].Name, 0);
+		for (int32 k = 0; k < Swaps; ++k)
 		{
-			if (Can.IsEmpty()) break;
 			const int32 i = Trip.Meta.Dice.RandHelper(Can.Num());
-			Load.Give(Can[i], FMath::Clamp(C.Level, 1, FLoadout::MostWeaponLevel(Can[i]))); Can.RemoveAtSwap(i);
+			Load.Give(Can[i], FMath::Clamp(Were[k].Level, 1, FLoadout::MostWeaponLevel(Can[i]))); Can.RemoveAtSwap(i);
 		}
 		Trip.Weapons->Refresh();
 		Trip.Say(TEXT("New weapons!"), true);
