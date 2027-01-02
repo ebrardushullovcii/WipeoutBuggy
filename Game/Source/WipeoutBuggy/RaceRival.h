@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include "CoreMinimal.h"
 #include "BuggySim.h"
 #include "GameFramework/Actor.h"
@@ -70,7 +71,7 @@ public:
 
 	// ---- For online races, see RaceNet.h
 	/** Another game decides about this one, and here it only follows. */
-	bool bMirror = false;
+	std::atomic<bool> bMirror{ false };
 	void StartTape();
 	bool LastMoment(struct FCarMoment& Out) const;
 	/** What its own game says about it. bFresh: it was put somewhere else. */

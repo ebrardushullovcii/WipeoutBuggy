@@ -104,6 +104,9 @@ void ARaceDirector::BeginPlay()
 	BoxFrames->SetStaticMesh(Meshes["ItemBox_Frame"]);
 	BoxPanels->SetStaticMesh(Meshes["ItemBox_Panels"]);
 	BoxMarks->SetStaticMesh(Meshes["ItemBox_Question"]);
+	// Before anything is put onto the road, because the rules decide what.
+	Net = FRaceNet::Now();
+	if (Net) { Give(Net->GetSetup()); Net->Enter(*this); }
 	if (!bSetup || Setup.Rules().Items != "None") for (const FVector& P : Track->Boxes)
 	{
 		const FTrackSpot Spot = Track->Find(P);
@@ -145,8 +148,6 @@ void ARaceDirector::BeginPlay()
 
 	// ---- Everyone
 	const FRaceData& Data = FRaceData::Get();
-	Net = FRaceNet::Now();
-	if (Net) { Give(Net->GetSetup()); Net->Enter(*this); }
 	const int32 OnGrid = Net ? Net->RivalsNow() : bSetup ? Setup.Rivals : FRaceMoment::GridRivals(Track->TrackName, RivalCount);
 	for (const FRaceRivalRow& Row : Data.Rivals)
 	{
@@ -872,6 +873,8 @@ void ARaceDirector::EndRace()
 	if (PlayerId < 0) return;
 	const FRacer& Me = Racers[PlayerId];
 	Rank(0.f);
+	// The others drive on, and this car isn't in their way.
+	if (Net && !Me.bFinished) { Net->Ghost(Racers[PlayerId], true); if (Me.Car) Me.Car->bHold = true; }
 	const int32 Place = Me.Place;
 	Final = GetOrder();
 	Sound->Finish(Place == 1 && Me.bFinished);
@@ -1688,6 +1691,7 @@ void ARaceDirector::Looted(FRaceThing& T, int32 Loot)
 	const FRacer& Goal = Racers[T.Target];
 	T.Victims = Loot;
 	T.Stage = 1;
+	T.bLooted = true;
 	if (Me.bAway) return;
 	++Me.Hits;
 	if (Me.bPlayer) Award("Gull", Loot ? FString::Printf(TEXT("%s's %s"), *NameOf(Goal.Id), *FRaceData::Get().Items[Loot].Title.ToLower()) : NameOf(Goal.Id) + TEXT("'s boost"));

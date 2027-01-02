@@ -45,7 +45,7 @@ namespace
 	{
 		IEOSPlatformHandlePtr Platform;
 		EOS_ProductUserId Me = nullptr;
-		bool bAsked = false;
+		bool bAsked = false, bAgain = false;
 		double AgainAt = 0.;
 		/** Whether somebody may talk to us now. */
 		bool bOpen = false;
@@ -59,6 +59,7 @@ namespace
 
 		void Begin()
 		{
+			if (bAgain && Me && FPlatformTime::Seconds() >= AgainAt) { bAgain = false; SignIn(); return; }
 			if (bAsked || FPlatformTime::Seconds() < AgainAt) return;
 			bAsked = true;
 			IEOSSDKManager* Sdk = IEOSSDKManager::Get();
@@ -109,7 +110,17 @@ namespace
 			EOS_Connect_Login(Connect(), &O, TAnswer<FInfo>::Make([this](const FInfo& I)
 			{
 				if (I.ResultCode == EOS_EResult::EOS_Success) { In(I.LocalUserId); return; }
-				if (I.ResultCode != EOS_EResult::EOS_InvalidUser) { Me = nullptr; Later(Words(I.ResultCode)); return; }
+				if (I.ResultCode != EOS_EResult::EOS_InvalidUser) 
+				{
+					// The old ticket is good for a few more minutes, so a race goes on, and it tries again.
+					if (Me && EOS_Connect_GetLoginStatus(Connect(), Me) == EOS_ELoginStatus::EOS_LS_LoggedIn)
+					{
+						UE_LOG(LogRaceEpic, Warning, TEXT("Not signed in again at Epic yet: %s"), *Words(I.ResultCode));
+						bAgain = true; AgainAt = FPlatformTime::Seconds() + 20.;
+						return;
+					}
+					Me = nullptr; Later(Words(I.ResultCode)); return;
+				}
 				// The first time on this device.
 				EOS_Connect_CreateUserOptions New = {};
 				New.ApiVersion = EOS_CONNECT_CREATEUSER_API_LATEST; New.ContinuanceToken = I.ContinuanceToken;
@@ -138,6 +149,7 @@ namespace
 
 	void LeaveLobby(const FString& Id)
 	{
+		if (Id.IsEmpty() || !FEpic::Get().IsIn()) return;
 		const FTCHARToUTF8 Text(*Id);
 		EOS_Lobby_LeaveLobbyOptions O = { EOS_LOBBY_LEAVELOBBY_API_LATEST, FEpic::Get().Me, Text.Get() };
 		using FInfo = EOS_Lobby_LeaveLobbyCallbackInfo;
@@ -164,20 +176,27 @@ FRaceEpicLink::~FRaceEpicLink() { Stop(); }
 void FRaceEpicLink::Stop()
 {
 	++Try;
-	if (!Lobby.IsEmpty() && FEpic::Get().IsIn()) LeaveLobby(Lobby);
+	LeaveLobby(Lobby);
 	FEpic::Get().bOpen = false;
+	if (!bHome && FEpic::Get().IsIn())
+	{
+		// Nobody from this race gets through to the next one.
+		const EOS_P2P_SocketId S = Channel();
+		EOS_P2P_CloseConnectionsOptions O = { EOS_P2P_CLOSECONNECTIONS_API_LATEST, FEpic::Get().Me, &S };
+		EOS_P2P_CloseConnections(FEpic::Get().P2P(), &O);
+	}
 	Home.Stop();
 	bHome = true;
 	Is = EState::Off;
 	Lobby.Reset(); MyCode.Reset(); Members.Reset(); Found.Reset(); Wrong.Reset();
-	SearchAt = 0.;
+	SearchAt = DoneBy = FoundAt = 0.;
 	Want = EWant::Nothing;
 }
 
 void FRaceEpicLink::Host()
 {
 	Stop();
-	if (FEpic::Get().IsTrying()) { bHome = false; Want = EWant::Host; WaitTo = Now() + 6.; return; }
+	if (FEpic::Get().IsTrying()) { bHome = false; Is = EState::Looking; Want = EWant::Host; WaitTo = Now() + 6.; return; }
 	Home.Host(); // also over Epic, so that the race shows up in the list of whoever is at home
 	if (FEpic::Get().IsIn()) OpenLobby();
 }
@@ -186,7 +205,10 @@ void FRaceEpicLink::OpenLobby()
 {
 	FEpic& E = FEpic::Get();
 	bHome = false;
+	Is = EState::Looking;
+	DoneBy = Now() + 20.;
 	MyCode = Home.GetCode();
+	Home.bOnline = true;
 	if (MyCode.IsEmpty()) MyCode = FRaceHomeLink::NewCode(int32(FPlatformTime::Cycles()));
 	EOS_Lobby_CreateLobbyOptions O = {};
 	O.ApiVersion = EOS_LOBBY_CREATELOBBY_API_LATEST;
@@ -195,7 +217,7 @@ void FRaceEpicLink::OpenLobby()
 	using FInfo = EOS_Lobby_CreateLobbyCallbackInfo;
 	EOS_Lobby_CreateLobby(E.Lobbies(), &O, TAnswer<FInfo>::Make([Weak = AsWeak(), Mine = Try](const FInfo& I)
 	{
-		const FString Id = UTF8_TO_TCHAR(I.LobbyId);
+		const FString Id = I.LobbyId ? FString(UTF8_TO_TCHAR(I.LobbyId)) : FString();
 		const TSharedPtr<FRaceEpicLink> Link = Weak.Pin();
 		if (!Link || Link->Try != Mine) { if (I.ResultCode == EOS_EResult::EOS_Success) LeaveLobby(Id); return; }
 		if (I.ResultCode != EOS_EResult::EOS_Success) { UE_LOG(LogRaceEpic, Warning, TEXT("No lobby: %s"), *Words(I.ResultCode)); Link->Fail(TEXT("Epic can't open a race right now. Try again in a moment.")); return; }
@@ -229,7 +251,8 @@ void FRaceEpicLink::OpenLobby()
 void FRaceEpicLink::Join(const FString& Code)
 {
 	// An address is always the home network, and so is everything as long as nobody is signed in.
-	const bool bAddress = Code.Contains(TEXT("."));
+	// A race in the list at home that nobody opened at Epic is only there.
+	const bool bAddress = Code.Contains(TEXT(".")) || Home.Nearby().ContainsByPredicate([&](const FOpenRace& R) { return R.Code == Code.ToUpper() && !R.bOnline; });
 	if (!bAddress && FEpic::Get().IsTrying()) { Stop(); bHome = false; MyCode = Code.ToUpper(); Is = EState::Looking; Want = EWant::Join; WaitTo = Now() + 6.; return; }
 	if (bAddress || !FEpic::Get().IsIn())
 	{
@@ -253,7 +276,7 @@ void FRaceEpicLink::Search()
 	EOS_Lobby_CreateLobbySearchOptions O = { EOS_LOBBY_CREATELOBBYSEARCH_API_LATEST, 1 };
 	if (EOS_Lobby_CreateLobbySearch(E.Lobbies(), &O, &Find) != EOS_EResult::EOS_Success) return;
 	const FTCHARToUTF8 Code(*MyCode);
-	const EOS_Lobby_AttributeData Signs[] = { Says(EOS_LOBBY_SEARCH_BUCKET_ID, Bucket), Says(CodeKey, Code.Get()) };
+	const EOS_Lobby_AttributeData Signs[] = { Says(EOS_LOBBY_SEARCH_BUCKET_ID, Bucket), Says(CodeKey, Code.Get()), Says(VersionKey, int64(FRaceNet::Version)) };
 	for (const EOS_Lobby_AttributeData& A : Signs)
 	{
 		EOS_LobbySearch_SetParameterOptions P = { EOS_LOBBYSEARCH_SETPARAMETER_API_LATEST, &A, EOS_EComparisonOp::EOS_CO_EQUAL };
@@ -276,7 +299,7 @@ void FRaceEpicLink::Search()
 		using FIn = EOS_Lobby_JoinLobbyCallbackInfo;
 		EOS_Lobby_JoinLobby(E.Lobbies(), &J, TAnswer<FIn>::Make([Weak, Mine](const FIn& In)
 		{
-			const FString Id = UTF8_TO_TCHAR(In.LobbyId);
+			const FString Id = In.LobbyId ? FString(UTF8_TO_TCHAR(In.LobbyId)) : FString();
 			const TSharedPtr<FRaceEpicLink> Link = Weak.Pin();
 			if (!Link || Link->Try != Mine) { if (In.ResultCode == EOS_EResult::EOS_Success) LeaveLobby(Id); return; }
 			if (In.ResultCode == EOS_EResult::EOS_Success) { Link->Enter(Id); return; }
@@ -296,7 +319,7 @@ void FRaceEpicLink::Enter(const FString& Id)
 	EOS_HLobbyDetails Details = nullptr;
 	if (EOS_Lobby_CopyLobbyDetailsHandle(E.Lobbies(), &O, &Details) != EOS_EResult::EOS_Success) { Fail(TEXT("That race can't be joined right now.")); return; }
 	EOS_LobbyDetails_GetLobbyOwnerOptions Who = { EOS_LOBBYDETAILS_GETLOBBYOWNER_API_LATEST };
-	if (const FString Owner = Number(EOS_LobbyDetails_GetLobbyOwner(Details, &Who)); !Owner.IsEmpty()) Members.Add(Owner);
+	if (const FString Owner = Number(EOS_LobbyDetails_GetLobbyOwner(Details, &Who)); !Owner.IsEmpty() && Owner != Number(E.Me)) Members.Add(Owner);
 	EOS_LobbyDetails_GetMemberCountOptions Many = { EOS_LOBBYDETAILS_GETMEMBERCOUNT_API_LATEST };
 	for (uint32 i = 0, N = EOS_LobbyDetails_GetMemberCount(Details, &Many); i < N; ++i)
 	{
@@ -313,7 +336,8 @@ void FRaceEpicLink::Enter(const FString& Id)
 FString FRaceEpicLink::HostAddress() const
 {
 	if (bHome) return Home.HostAddress();
-	if (!Found.IsEmpty() || Members.IsEmpty()) return Found;
+	// Whoever answered, as long as they go on answering.
+	if (Members.IsEmpty() || (!Found.IsEmpty() && Now() - FoundAt < 2.)) return Found;
 	// The owner gets a little longer, because the first packets also have to find their way through two routers.
 	const int32 Turn = FMath::Max(int32((Now() - Since) / 1.2) - 2, 0);
 	return Members[Turn % Members.Num()];
@@ -345,7 +369,9 @@ void FRaceEpicLink::Tick()
 	if (bHome) return;
 	// At home nobody talks over this socket, but it still answers whoever is looking around.
 	FString From; TArray<uint8> Bytes;
-	if (Home.State() == EState::Open) for (int32 i = 0; i < 20 && Home.Receive(From, Bytes); ++i) {}
+	if (Home.State() == EState::Open) for (int32 i = 0; i < 20 && Home.Receive(From, Bytes); ++i)
+		if (FRaceNet::IsHello(Bytes)) Home.Send(From, FRaceNet::No(TEXT("This race needs the internet. Is this device online?")));
+	if (Is == EState::Looking && DoneBy > 0. && Now() > DoneBy) { Fail(TEXT("Epic doesn't answer right now. Try again in a moment.")); return; }
 	if (Is == EState::Looking && Lobby.IsEmpty() && Now() >= SearchAt) Search();
 }
 
@@ -377,7 +403,7 @@ bool FRaceEpicLink::Receive(FString& From, TArray<uint8>& Bytes)
 	if (EOS_P2P_ReceivePacket(E.P2P(), &O, &Who, &S, &Part, Bytes.GetData(), &Got) != EOS_EResult::EOS_Success) { Bytes.Reset(); return false; }
 	Bytes.SetNum(int32(Got));
 	From = Number(Who);
-	if (Found.IsEmpty() && Members.Contains(From)) Found = From;
+	if (Members.Contains(From) && (Found.IsEmpty() || Found == From || Now() - FoundAt >= 2.)) { Found = From; FoundAt = Now(); }
 	return true;
 }
 #endif

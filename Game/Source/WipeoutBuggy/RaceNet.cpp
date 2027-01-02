@@ -8,15 +8,18 @@
 #include "RaceRival.h"
 #include "BuggyPawn.h"
 #include "ShaderPrep.h"
+#include "Misc/CoreDelegates.h"
 #include <random>
 
 namespace
 {
 	constexpr uint8 Magic = 0xB6;
 	enum EKind : uint8 { KHello = 1, KNo, KData };
-	/** Everything about times goes as tenths of a millisecond, in 32 bits. It starts over after five days. */
-	uint32 Tenths(double Seconds) { return uint32(uint64(FMath::Max(Seconds, 0.) * 10000.)); }
+	/** Everything about times goes as tenths of a millisecond, in 32 bits. It starts over after five days, and a computer can be on for longer. So only the distance between two times means something. */
+	uint32 Tenths(double Seconds) { return uint32(uint64(int64(FMath::FloorToDouble(Seconds * 10000.)))); }
 	double Since32(uint32 Now, uint32 Then) { return int32(Now - Then) * 0.0001; }
+	/** The same distance without the rounds of five days that may be in it. */
+	double Fold(double Seconds) { constexpr double Round = 429496.7296; return Seconds - Round * FMath::FloorToDouble(Seconds / Round + 0.5); }
 	/** The race's clock begins below zero. */
 	constexpr double Bias = 1000.;
 	enum EFlag : uint32 { FBoost = 1, FDrift = 2, FDown = 4, FFall = 8, FGhost = 16, FMercy = 32, FHold = 64, FSpin = 128 };
@@ -54,7 +57,16 @@ namespace
 	void Write(FRaceWriter& W, const FRaceSetup& S) { W.Text(S.ToText(), 200); }
 }
 
-FRaceNet& FRaceNet::Get() { static FRaceNet One; return One; }
+FRaceNet& FRaceNet::Get()
+{
+	// Never destroyed, and it leaves before the engine closes the network.
+	static FRaceNet& One = *new FRaceNet;
+	static const FDelegateHandle AtTheEnd = FCoreDelegates::OnPreExit.AddLambda([] { One.Leave(); });
+	return One;
+}
+
+TArray<uint8> FRaceNet::No(const FString& Why) { FRaceWriter W; W.U8(Magic); W.U8(Version); W.U8(KNo); W.Text(Why, 80); return W.B; }
+bool FRaceNet::IsHello(const TArray<uint8>& B) { return B.Num() > 3 && B[0] == Magic && B[2] == KHello; }
 
 FRaceSetup FRaceNet::Usual() { FRaceSetup S; S.Rivals = 4; S.Seed = 1; S.bFullCar = true; return S; }
 
@@ -89,21 +101,28 @@ void FRaceNet::Reset()
 {
 	if (Link) Link->Stop();
 	Link.Reset();
-	People.Reset(); Talks.Reset(); Roster.Reset();
+	People.Reset(); Talks.Reset(); Roster.Reset(); Back.Reset(); Pending.Reset();
 	Me = -1; HostSlot = 0; Thrown = 0;
 	Code.Reset();
 	Session = Hello = 0;
-	GoAt = Ahead = Later = 0.;
-	bClock = bLater = bOthersRace = false;
+	GoAt = Ahead = Later = NextGo = AgainAt = 0.;
+	bClock = bLater = bRaceOn = bGo = bNextGo = false;
+	bAdrift = true;
 	State = EState::Off;
 	if (Ticker.IsValid()) { FTSTicker::GetCoreTicker().RemoveTicker(Ticker); Ticker.Reset(); }
 }
 
-void FRaceNet::Fail(const FString& Why) { Reset(); Problem = Why; }
+void FRaceNet::Fail(const FString& Why)
+{
+	bStranded = State == EState::Loading || State == EState::Racing;
+	Reset();
+	Problem = Why;
+}
 
 void FRaceNet::Begin(TSharedRef<IRaceLink> Over, const FRacePerson& Who)
 {
 	Leave();
+	bStranded = false;
 	Problem.Reset();
 	Counts = FCount();
 	Link = Over;
@@ -137,11 +156,9 @@ void FRaceNet::Leave(const FString& Why)
 	{
 		// Three times, because nobody is left to ask whether it came through.
 		TellAll(News(ENews::Bye));
-		for (int32 i = 0; i < 3; ++i) Speak(false);
-		if (Link) Link->Tick();
+		Flush();
 	}
-	Reset();
-	Problem = Why;
+	if (Why.IsEmpty()) Reset(); else Fail(Why);
 }
 
 void FRaceNet::SetReady(bool bReady)
@@ -171,10 +188,10 @@ void FRaceNet::ChangeSetup(const FRaceSetup& Race)
 
 void FRaceNet::Remove(int32 Slot)
 {
-	if (!IsHost() || Slot == Me || !Person(Slot)) return;
+	if (!IsHost() || State != EState::Lobby || Slot == Me || !Person(Slot)) return;
 	FRaceWriter W = News(ENews::Out); W.U8(Slot); TellAll(W);
-	Speak(false);
-	Lost(Slot, true);
+	Flush();
+	Lost(Slot);
 }
 
 bool FRaceNet::Start()
@@ -197,31 +214,37 @@ void FRaceNet::LoadRace(FRaceReader& In)
 	for (int32 i = FMath::Min(int32(In.U8()), Most); i > 0 && !In.bBad; --i) Roster.AddUnique(In.U8());
 	if (In.bBad) return;
 	Roster.Sort();
+	Back.Reset();
+	bRaceOn = true;
+	Setup.bLong = Setup.bLong && FRaceFeel::HasLong(Setup.Course);
 	for (FRacePerson& P : People) P.bLoaded = P.bReady = false;
 	if (!Roster.Contains(Me)) return; // came in later and waits for the next one
 	RivalCount = FMath::Clamp(Setup.Rivals, 0, Most - Roster.Num());
-	GoAt = 0.;
-	bLater = false;
+	bGo = bNextGo = bLater = false;
 	State = EState::Loading;
 	Since = Link->Now();
 	Busy();
-	if (Open) Open(FRaceData::Get().Track(Setup.Course).LevelOf(Setup.bLong));
+	Pending = FRaceData::Get().Track(Setup.Course).LevelOf(Setup.bLong);
+	if (Open) Open(Pending);
 }
 
 void FRaceNet::Busy()
 {
 	if (State == EState::Off || Me < 0) return;
 	TellAll(News(ENews::Busy));
-	for (int32 i = 0; i < 3; ++i) Speak(false);
-	if (Link) Link->Tick();
+	Flush();
 }
 
 void FRaceNet::BackToLobby()
 {
 	if (State != EState::Racing && State != EState::Loading) return;
 	State = EState::Lobby;
-	GoAt = 0.;
-	if (IsHost()) TellPeople();
+	bGo = bNextGo = false;
+	Pending.Reset();
+	if (IsHost()) { bRaceOn = false; TellPeople(); return; }
+	if (!bRaceOn || IsOut(Me)) return;
+	Back.Add(Me);
+	TellAll(News(ENews::Back));
 }
 
 float FRaceNet::PingOf(int32 Slot) const { const FTalk* T = Talks.Find(Slot); return T && T->Trip >= 0. ? float(T->Trip * 1000.) : -1.f; }
@@ -248,7 +271,8 @@ void FRaceNet::TellAll(const FRaceWriter& W) { for (const FRacePerson& P : Peopl
 
 void FRaceNet::WritePeople(FRaceWriter& W) const
 {
-	W.U8(State == EState::Loading || State == EState::Racing);
+	W.U8(bRaceOn);
+	if (bRaceOn) { W.U8(Roster.Num()); for (const int32 Slot : Roster) W.U8(Slot | (Back.Contains(Slot) ? 128 : 0)); }
 	W.U8(People.Num());
 	for (const FRacePerson& P : People) Write(W, P);
 }
@@ -265,11 +289,11 @@ void FRaceNet::NameApart()
 
 void FRaceNet::TellPeople() { NameApart(); FRaceWriter W = News(ENews::People); WritePeople(W); TellAll(W); }
 
-void FRaceNet::Post(int32 Slot, FTalk& T, const TArray<uint8>& Cars)
+int32 FRaceNet::Post(int32 Slot, FTalk& T, const TArray<uint8>& Cars, int32 First)
 {
 	const FRacePerson* To = Person(Slot);
 	const FRacePerson* Self = Person(Me);
-	if (!To || !Self || To->Address.IsEmpty()) return;
+	if (!To || !Self || To->Address.IsEmpty()) return T.Out.Num();
 	const double Time = Link->Now();
 	FRaceWriter W;
 	W.U8(Magic); W.U8(Version); W.U8(KData);
@@ -283,8 +307,9 @@ void FRaceNet::Post(int32 Slot, FTalk& T, const TArray<uint8>& Cars)
 	const int32 At = W.B.Num();
 	W.U8(0);
 	int32 N = 0;
-	for (const FTalk::FNews& M : T.Out)
+	for (int32 i = First; i < T.Out.Num(); ++i)
 	{
+		const FTalk::FNews& M = T.Out[i];
 		if (W.B.Num() + M.Bytes.Num() + 4 + Cars.Num() > IRaceLink::MostBytes || N >= 60) break;
 		W.U16(M.Id); W.U16(M.Bytes.Num() | (M.bMore ? 0x8000 : 0)); W.B.Append(M.Bytes);
 		++N;
@@ -294,13 +319,26 @@ void FRaceNet::Post(int32 Slot, FTalk& T, const TArray<uint8>& Cars)
 	T.SentAt = Time;
 	++Counts.PacketsOut; Counts.BytesOut += W.B.Num();
 	Link->Send(To->Address, W.B);
+	return First + N;
+}
+
+void FRaceNet::Flush()
+{
+	if (!Link) return;
+	static const TArray<uint8> Nothing;
+	// Three times, because nobody is there afterwards to say it again.
+	for (int32 i = 0; i < 3; ++i) for (TPair<int32, FTalk>& T : Talks)
+	{
+		int32 At = 0;
+		for (int32 n = 0; n < 12; ++n) { At = Post(T.Key, T.Value, Nothing, At); if (At >= T.Value.Out.Num()) break; }
+	}
+	Link->Tick();
 }
 
 void FRaceNet::Speak(bool bCars)
 {
-	static const TArray<uint8> Nothing;
 	FRaceWriter Cars;
-	if (ARaceDirector* Race = bCars ? Racing.Get() : nullptr; Race && GoAt > 0. && bLater)
+	if (ARaceDirector* Race = bCars ? Racing.Get() : nullptr; Race && bGo && bLater)
 	{
 		const double Time = Link->Now();
 		const bool bRivals = Time >= NextRivals;
@@ -326,11 +364,11 @@ void FRaceNet::Hear(const FString& From, const TArray<uint8>& Bytes)
 	if (Theirs != Version)
 	{
 		// Somebody with another version of the game: say so, in the only part that never changes.
-		if (Kind == KHello && IsHost()) { FRaceWriter W; W.U8(Magic); W.U8(Version); W.U8(KNo); W.Text(TEXT("You and the host have different versions of the game."), 80); Link->Send(From, W.B); }
+		if (Kind == KHello && IsHost()) Link->Send(From, No(TEXT("You and the host have different versions of the game.")));
 		if (Kind == KNo && State == EState::Joining) Fail(TEXT("You and the host have different versions of the game."));
 		return;
 	}
-	if (Kind == KHello) { HearHello(From, In); return; }
+	if (Kind == KHello) { if (IsHost() && Session) HearHello(From, In); return; }
 	if (Kind == KNo) { if (State == EState::Joining && From == Link->HostAddress()) { const FString Why = In.Text(80); Fail(Why); } return; }
 	if (Kind != KData) return;
 
@@ -340,11 +378,14 @@ void FRaceNet::Hear(const FString& From, const TArray<uint8>& Bytes)
 	{
 		// The first word from the host. Everything else follows from the welcome inside.
 		if (From != Link->HostAddress() || Slot < 0 || Slot >= Most) return;
-		if (!Talks.Contains(Slot)) { Session = Which; HostSlot = Slot; FRacePerson H; H.Slot = Slot; H.Address = From; H.Key = Key; People = { H }; Talks.Add(Slot).Heard = Link->Now(); }
+		// If they have opened another race since, that one counts.
+		if (Which != Session || !Talks.Contains(Slot)) { Talks.Reset(); Session = Which; HostSlot = Slot; FRacePerson H; H.Slot = Slot; H.Address = From; H.Key = Key; People = { H }; Talks.Add(Slot).Heard = Link->Now(); }
 	}
 	FRacePerson* Who = People.FindByPredicate([Slot](const FRacePerson& P) { return P.Slot == Slot; });
 	FTalk* T = Talks.Find(Slot);
 	if (Which != Session || !Who || !T || Who->Key != Key) { ++Counts.Refused; return; }
+	// Nobody speaks for somebody else.
+	if (From != Who->Address && People.ContainsByPredicate([&](const FRacePerson& O) { return O.Slot != Slot && O.Address == From; })) { ++Counts.Refused; return; }
 	// People's addresses can look different from here than from the host.
 	Who->Address = From;
 
@@ -364,10 +405,10 @@ void FRaceNet::Hear(const FString& From, const TArray<uint8>& Bytes)
 		{
 			// The quickest round trips of the last seconds say the most about the clocks, because nothing stood in their way.
 			const double Trip = FMath::Max(Since32(Tenths(Time), Echo) - Held, 0.);
-			const double Theirs2 = Sent * 0.0001, Mine2 = Tenths(Time) * 0.0001;
 			if (Trip < 5.)
 			{
-				T->Pings.Add({ Time, Trip, Theirs2 + Trip * 0.5 - Mine2 });
+				const double Is = Since32(Sent, Tenths(Time)) + Trip * 0.5;
+				T->Pings.Add({ Time, Trip, T->Trip < 0. ? Is : T->Ahead + Fold(Is - T->Ahead) });
 				T->Trip = T->Trip < 0. ? Trip : FMath::Lerp(T->Trip, Trip, 0.05);
 				T->Pings.RemoveAll([Time](const FTalk::FPing& P) { return Time - P.At > 4.; });
 				TArray<FTalk::FPing> Best = T->Pings;
@@ -387,9 +428,10 @@ void FRaceNet::Hear(const FString& From, const TArray<uint8>& Bytes)
 		In.At += Long;
 		if (Id != T->NextIn) continue;
 		++T->NextIn;
-		T->Part.Append(Piece, Long);
-		if (T->Part.Num() > 16000) { T->Part.Reset(); return; }
+		if (!T->bSkip) T->Part.Append(Piece, Long);
+		if (T->Part.Num() > 16000) { T->Part.Reset(); T->bSkip = true; }
 		if (Packed & 0x8000) continue;
+		if (T->bSkip) { T->bSkip = false; continue; }
 		const TArray<uint8> Whole = MoveTemp(T->Part);
 		T->Part.Reset();
 		FRaceReader One(Whole);
@@ -405,16 +447,19 @@ void FRaceNet::HearHello(const FString& From, FRaceReader& In)
 	const uint32 Which = In.U32();
 	FRacePerson P;
 	Read(In, P);
-	if (In.bBad || !IsHost() || Session == 0) return;
+	if (In.bBad || Which == 0) return;
 	if (People.ContainsByPredicate([&](const FRacePerson& O) { return O.Key == Which; })) return; // knows already, the answer is on its way
-	const auto No = [&](const TCHAR* Why) { FRaceWriter W; W.U8(Magic); W.U8(Version); W.U8(KNo); W.Text(Why, 80); Link->Send(From, W.B); };
-	if (People.Num() >= Most) { No(TEXT("That race is full.")); return; }
+	// The same one again with a new start: the one from before is gone.
+	if (const FRacePerson* Before = People.FindByPredicate([&](const FRacePerson& O) { return O.Slot != Me && O.Address == From; })) Lost(Before->Slot);
+	// A place from a race that still runs belongs to the car in it.
 	P.Slot = 0;
-	while (Person(P.Slot)) ++P.Slot;
+	while (Person(P.Slot) || (bRaceOn && Roster.Contains(P.Slot))) ++P.Slot;
+	if (P.Slot >= Most) { Link->Send(From, No(People.Num() >= Most ? TEXT("That race is full.") : TEXT("Every place is taken until this race is over. Try again then."))); return; }
 	P.Address = From;
 	P.Key = Which;
 	P.bReady = false;
 	People.Add(P);
+	People.Sort([](const FRacePerson& A, const FRacePerson& B) { return A.Slot < B.Slot; });
 	Talks.Add(P.Slot).Heard = Link->Now();
 	FRaceWriter W = News(ENews::Welcome);
 	W.U8(P.Slot);
@@ -426,7 +471,18 @@ void FRaceNet::HearHello(const FString& From, FRaceReader& In)
 	TellPeople();
 }
 
-void FRaceNet::Lost(int32 Slot, bool bSaid)
+int32 FRaceNet::NextHost() const
+{
+	int32 Best = -1;
+	for (const bool bDrives : { true, false })
+	{
+		for (const FRacePerson& P : People) if (!bDrives || (bRaceOn && !IsOut(P.Slot))) Best = Best < 0 ? P.Slot : FMath::Min(Best, P.Slot);
+		if (Best >= 0) break;
+	}
+	return Best;
+}
+
+void FRaceNet::Lost(int32 Slot)
 {
 	if (!Person(Slot) || Slot == Me) return;
 	const bool bWasHost = Slot == HostSlot;
@@ -435,14 +491,19 @@ void FRaceNet::Lost(int32 Slot, bool bSaid)
 	if (State == EState::Joining || (bWasHost && People.IsEmpty())) { Fail(TEXT("The host is gone.")); return; }
 	if (bWasHost)
 	{
-		// Whoever came first is the next host. Everybody knows who that is without asking.
-		HostSlot = 255;
-		for (const FRacePerson& P : People) HostSlot = FMath::Min(HostSlot, P.Slot);
-		// From here on the clocks follow the new one, and GO moves along so that nothing jumps.
-		if (const FTalk* T = Talks.Find(HostSlot)) { GoAt += GoAt > 0. ? T->Ahead - Ahead : 0.; Ahead = T->Ahead; }
-		else if (IsHost()) { GoAt -= GoAt > 0. ? Ahead : 0.; Ahead = 0.; }
-		if (IsHost()) { Link->TakeOver(Code); for (FRacePerson& P : People) if (P.Slot == Me) P.bReady = false; }
+		HostSlot = NextHost();
+		// From here on the clocks follow the new one, and GO moves along so that nothing jumps. See Tick for the others.
+		bAdrift = !IsHost(); bNextGo = bClock = false;
+		if (IsHost())
+		{
+			GoAt -= Ahead; Ahead = 0.;
+			Link->TakeOver(Code);
+			for (FRacePerson& P : People) if (P.Slot == Me) P.bReady = false;
+			AgainAt = Link->Now() + 2.;
+			TellGo();
+		}
 	}
+	if (bRaceOn && !People.ContainsByPredicate([this](const FRacePerson& P) { return !IsOut(P.Slot); })) bRaceOn = false;
 	if (ARaceDirector* Race = Racing.Get()) TakeOver(*Race, Slot);
 	if (IsHost()) TellPeople();
 }
@@ -476,18 +537,33 @@ void FRaceNet::Tick()
 	Listen();
 	if (State == EState::Off) return;
 	// Somebody who loads a level may say nothing for a while.
-	const double Patience = State == EState::Loading || (State == EState::Racing && GoAt <= 0.) ? 90. : FMath::Max(Silence, 1.f);
+	const double Patience = State == EState::Loading || (State == EState::Racing && !bGo) ? 90. : FMath::Max(Silence, 1.f);
 	TArray<int32> Gone;
 	for (const TPair<int32, FTalk>& T : Talks) if (Time - T.Value.Heard > (T.Value.BusyAt > 0. ? 90. : Patience)) Gone.Add(T.Key);
-	for (const int32 Slot : Gone) { Lost(Slot, false); if (State == EState::Off) return; }
+	for (const int32 Slot : Gone) { Lost(Slot); if (State == EState::Off) return; }
 	if (const FTalk* T = Talks.Find(HostSlot); T && T->Trip >= 0.)
 	{
+		if (bAdrift)
+		{
+			if (bNextGo) { GoAt = NextGo; bGo = true; } else GoAt += T->Ahead - Ahead;
+			Ahead = T->Ahead;
+			bAdrift = bNextGo = false;
+		}
 		// The clock must not twitch with every packet, so it follows slowly once it runs.
 		if (!bClock || FMath::Abs(T->Ahead - Ahead) > 0.1) { Ahead = T->Ahead; bClock = T->Pings.Num() > 3; } else Ahead += (T->Ahead - Ahead) * 0.02;
 	}
-	else if (IsHost()) Ahead = 0.;
+	else if (IsHost()) { Ahead = 0.; bAdrift = false; }
+	if (AgainAt > 0. && Time >= AgainAt) { AgainAt = 0.; if (IsHost()) { TellPeople(); TellGo(); } }
 	if (!Racing.IsValid() && Time >= NextCars) { NextCars = Time + 0.1; Speak(false); }
 }
+
+void FRaceNet::TellGo()
+{
+	if (!bGo || !IsHost()) return;
+	FRaceWriter W = News(ENews::Go); W.U32(Tenths(GoAt)); TellAll(W);
+}
+
+double FRaceNet::RaceTime() const { return Fold(Shared() - GoAt); }
 
 // ---------------------------------------------------------------- news
 
@@ -501,12 +577,15 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 	{
 		TArray<FRacePerson> Now;
 		const bool bRace = In.U8() != 0;
-		for (int32 N = In.U8(); N > 0 && !In.bBad; --N) { FRacePerson P; Read(In, P); Now.Add(P); }
+		TArray<int32> Start, Home;
+		if (bRace) for (int32 N = In.U8(); N > 0 && !In.bBad; --N) { const int32 S = In.U8(); Start.AddUnique(S & 127); if (S & 128) Home.AddUnique(S & 127); }
+		for (int32 N = In.U8(); N > 0 && !In.bBad; --N) { FRacePerson P; Read(In, P); if (Now.Num() < Most) Now.Add(P); else In.bBad = true; }
 		if (In.bBad) return;
-		bOthersRace = bRace;
+		bRaceOn = bRace;
+		if (bRace) { Roster = Start; Back = Home; if (State == EState::Lobby && !IsOut(Me)) Back.Add(Me); }
 		TArray<int32> Left;
 		for (const FRacePerson& P : People) if (P.Slot != Me && !Now.ContainsByPredicate([&](const FRacePerson& O) { return O.Slot == P.Slot && O.Key == P.Key; })) Left.Add(P.Slot);
-		for (const int32 Slot : Left) if (Slot != From) Lost(Slot, true);
+		for (const int32 Slot : Left) if (Slot != From) Lost(Slot);
 		for (FRacePerson& P : Now)
 		{
 			FRacePerson* Old = People.FindByPredicate([&](const FRacePerson& O) { return O.Slot == P.Slot; });
@@ -538,7 +617,7 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 		return;
 	}
 	case ENews::People: if (bFromHost) TakePeople(); return;
-	case ENews::Ready: if (IsHost() && Who) { Who->bReady = In.U8() != 0; TellPeople(); } return;
+	case ENews::Ready: if (IsHost() && Who && State == EState::Lobby) { const bool bIs = In.U8() != 0; if (In.bBad || Who->bReady == bIs) return; Who->bReady = bIs; TellPeople(); } return;
 	case ENews::Dress:
 		if (IsHost() && Who && State == EState::Lobby)
 		{
@@ -546,21 +625,24 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 			if (!In.bBad) { Who->Name = P.Name; Who->Car = P.Car; Who->Driver = P.Driver; Who->Levels = P.Levels; TellPeople(); }
 		}
 		return;
-	case ENews::Setup: if (bFromHost) HearSetup(In); return;
+	case ENews::Setup: if (bFromHost && State == EState::Lobby) HearSetup(In); return;
 	case ENews::Load: if (bFromHost) LoadRace(In); return;
 	case ENews::Loaded: if (Who) Who->bLoaded = true; return;
 	case ENews::Go:
 	{
 		const double At = In.U32() * 0.0001;
-		if (bFromHost && !In.bBad && State == EState::Racing) GoAt = At;
+		if (!bFromHost || In.bBad || (State != EState::Racing && State != EState::Loading)) return;
+		// On a clock we don't know yet it says nothing.
+		if (bAdrift) { NextGo = At; bNextGo = true; } else { GoAt = At; bGo = true; }
 		return;
 	}
-	case ENews::Bye: Lost(From, true); return;
+	case ENews::Bye: Lost(From); return;
+	case ENews::Back: if (bRaceOn && !IsOut(From)) Back.Add(From); return;
 	case ENews::Out:
 	{
 		const int32 Slot = In.U8();
 		if (!bFromHost) return;
-		if (Slot == Me) Fail(TEXT("The host has taken you out of the race.")); else Lost(Slot, true);
+		if (Slot == Me) Fail(TEXT("The host has taken you out of the race.")); else Lost(Slot);
 		return;
 	}
 	case ENews::Busy: if (FTalk* T = Talks.Find(From)) T->BusyAt = Link->Now(); return;
@@ -576,7 +658,8 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 		FRacer* By = Racer(In.U8()); FRacer* To = Racer(In.U8());
 		float Damage = 20.f, Spin = 1.1f; FVector Push(0, 0, 50), Point; FName Points = "Stomp";
 		if (What == ENews::Ram) { Damage = FMath::Clamp(In.F32(), 0.f, 200.f); Spin = FMath::Clamp(In.F32(), 0.f, 2.f); Push = In.Vector(10.).GetClampedToMaxSize(2000.); Points = In.Name(); Point = In.Place(); }
-		if (In.bBad || !By || !To || OwnerOf(*By) != From || OwnerOf(*To) != Me) { ++Counts.Refused; return; }
+		// Cars that touch are close, even with a slow connection between them.
+		if (In.bBad || !By || !To || By == To || OwnerOf(*By) != From || OwnerOf(*To) != Me || FVector::DistSquared(By->Pos, To->Pos) > FMath::Square(3000.)) { ++Counts.Refused; return; }
 		++Counts.RamsHeard;
 		if (What == ENews::Stomp && !To->IsHuman()) Damage = 200.f;
 		if (What == ENews::Ram && To->bPlayer) Damage *= Race->Bonuses.RamTaken;
@@ -599,7 +682,8 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 	{
 		FRaceThing T;
 		T.Id = int32(In.U32()); T.Kind = ERaceItem(In.U8()); T.Owner = In.U8(); T.Target = In.I8(); T.Cut = In.I8();
-		T.From = In.Place(); T.To = In.Place(); T.Pos = In.Place(); T.S = In.F32(); T.U = In.F32(); T.Life = FMath::Clamp(In.F32(), 0.f, 200.f);
+		T.From = In.Place(); T.To = In.Place(); T.Pos = In.Place(); T.S = In.F32(); T.U = In.F32(); T.Life = FMath::Clamp(In.F32(), 0.05f, 200.f);
+		T.S = FMath::Clamp(T.S, -1000.f, 100000.f); T.U = FMath::Clamp(T.U, -500.f, 500.f);
 		const float When = In.F32();
 		FRacer* By = Racer(T.Owner);
 		if (In.bBad || !By || OwnerOf(*By) != From || T.Kind <= ERaceItem::None || T.Kind > ERaceItem::Gull || (T.Target >= 0 && !Racer(T.Target)) || Race->Things.Num() > 200) { ++Counts.Refused; return; }
@@ -627,22 +711,24 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 	case ENews::Gone:
 	{
 		const int32 Id = int32(In.U32());
+		if (In.bBad) return;
 		if (FRaceThing* T = Race->Things.FindByPredicate([Id](const FRaceThing& X) { return X.Id == Id; }); T && T->Kind == ERaceItem::Banana) Race->Slipped(*T);
 		return;
 	}
 	case ENews::Loot:
 	{
 		const int32 Id = int32(In.U32()); const int32 Loot = FMath::Clamp(int32(In.U8()), 0, 4);
-		if (FRaceThing* T = Race->Things.FindByPredicate([Id](const FRaceThing& X) { return X.Id == Id; }); T && T->Kind == ERaceItem::Gull && Racer(T->Target) && OwnerOf(*Racer(T->Target)) == From) Race->Looted(*T, Loot);
+		if (In.bBad) return;
+		if (FRaceThing* T = Race->Things.FindByPredicate([Id](const FRaceThing& X) { return X.Id == Id; }); T && T->Kind == ERaceItem::Gull && !T->bLooted && Racer(T->Target) && OwnerOf(*Racer(T->Target)) == From) Race->Looted(*T, Loot);
 		return;
 	}
 	case ENews::Finish:
 	{
 		FRacer* X = Racer(In.U8()); const float Time = In.F32();
-		if (In.bBad || !X || OwnerOf(*X) != From || X->bFinished) { ++Counts.Refused; return; }
+		if (In.bBad || !X || OwnerOf(*X) != From || X->bFinished || X->bGone || Race->Clock < 1.f) { ++Counts.Refused; return; }
 		X->bFinished = true;
 		X->Time = FMath::Clamp(Time, 1.f, Race->Clock + 1.f);
-		if (Race->FirstFinish < 0.f) Race->FirstFinish = Race->Clock;
+		if (Race->FirstFinish < 0.f) Race->FirstFinish = X->Time;
 		if (X->Rival) X->Rival->SetGhost(true);
 		return;
 	}
@@ -662,6 +748,7 @@ void FRaceNet::Enter(ARaceDirector& Race)
 {
 	Racing = &Race;
 	State = EState::Racing;
+	Pending.Reset();
 	Thrown = 0;
 	bLater = false;
 }
@@ -715,7 +802,7 @@ void FRaceNet::FillGrid(ARaceDirector& Race)
 		X.bAway = true;
 		Race.Rivals.Add(A);
 		A->OnTouch.BindUObject(&Race, &ARaceDirector::Touch);
-		if (P == &Gone) { X.bLeft = true; X.bAway = A->bMirror = !IsHost(); }
+		if (P == &Gone) { X.bLeft = true; X.bAway = !IsHost(); A->bMirror = X.bAway; }
 	}
 }
 
@@ -732,14 +819,15 @@ void FRaceNet::Before(ARaceDirector& Race, float& Dt)
 	FRacePerson* Self = People.FindByPredicate([this](const FRacePerson& P) { return P.Slot == Me; });
 	if (Self && !Self->bLoaded && !FShaderPrep::HoldsRace()) { Self->bLoaded = true; TellAll(News(ENews::Loaded)); }
 	const double Count = R(TEXT("CountSeconds")) + 0.7;
-	if (GoAt <= 0. && IsHost() && EverybodyLoaded())
+	if (!bGo && IsHost() && EverybodyLoaded())
 	{
 		GoAt = Link->Now() + Count + 0.3;
-		FRaceWriter W = News(ENews::Go); W.U32(Tenths(GoAt)); TellAll(W);
+		bGo = true;
+		TellGo();
 	}
-	if (GoAt <= 0.) return;
+	if (!bGo) return;
 	// Dt is still to be added to the race's clock, and the real time has already passed.
-	const double Wrong = Shared() - GoAt - (Race.Clock + Race.BeatLeft + Dt);
+	const double Wrong = RaceTime() - (Race.Clock + Race.BeatLeft + Dt);
 	if (FMath::Abs(Wrong) > 0.25) Race.Clock += float(Wrong);
 	else Dt += float(FMath::Clamp(Wrong * 0.1, -0.2 * Dt, 0.2 * Dt));
 }
@@ -749,10 +837,10 @@ void FRaceNet::After(ARaceDirector& Race)
 	if (State != EState::Racing || Racing.Get() != &Race || !Link) return;
 	// The physics has a clock of its own. It ran up to the last picture, and this one's seconds come after that.
 	FCarMoment Last;
-	if (GoAt > 0.) for (const FRacer& X : Race.Racers)
+	if (bGo) for (const FRacer& X : Race.Racers)
 	{
 		if (!(X.bPlayer ? X.Car->LastMoment(Last) : X.Rival->LastMoment(Last))) continue;
-		const double Is = Shared() - GoAt - Race.GetWorld()->GetDeltaSeconds() - Last.T;
+		const double Is = RaceTime() - Race.GetWorld()->GetDeltaSeconds() - Last.T;
 		if (!bLater || FMath::Abs(Is - Later) > 0.05) { Later = Is; bLater = true; } else Later += (Is - Later) * 0.05;
 		break;
 	}
@@ -772,6 +860,8 @@ int32 FRaceNet::Focus(const ARaceDirector& Race) const
 
 bool FRaceNet::AnyoneDriving(const ARaceDirector& Race) const
 {
+	// Whoever takes too long after the first one is out of time in their own game, so nobody waits for them.
+	if (Race.FirstFinish >= 0.f && Race.Clock - Race.FirstFinish > R(TEXT("GiveUpSeconds"))) return false;
 	return Race.Clock < ARaceDirector::MostSeconds && Race.Racers.ContainsByPredicate([](const FRacer& X) { return X.IsHuman() && !X.bFinished && !X.bGone; });
 }
 
@@ -812,7 +902,7 @@ void FRaceNet::WriteCars(ARaceDirector& Race, FRaceWriter& W, bool bRivals)
 void FRaceNet::HearCars(int32 From, FRaceReader& In)
 {
 	ARaceDirector* Race = Racing.Get();
-	if (!Race || GoAt <= 0. || !bLater) return;
+	if (!Race || !bGo || !bLater) return;
 	int32 N = In.U8();
 	const double Base = In.U32() * 0.0001 - Bias;
 	for (; N > 0 && !In.bBad; --N)

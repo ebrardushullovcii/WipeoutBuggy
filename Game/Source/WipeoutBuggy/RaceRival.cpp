@@ -162,6 +162,7 @@ void ARaceRival::EndPlay(const EEndPlayReason::Type Reason)
 		Sim.Self = nullptr;
 		Sim.Others.Reset();
 	}
+	if (ABuggyPawn* Look = CarLook.Get(); IsValid(Look)) Look->Destroy();
 	Super::EndPlay(Reason);
 }
 

@@ -49,6 +49,8 @@ struct FRaceThing
 	FVector From = FVector::ZeroVector, To = FVector::ZeroVector, Pos = FVector::ZeroVector;
 	float Age = 0.f, Life = 1.f, S = 0.f, U = 0.f;
 	TSet<int32> Hit;
+	/** A gull: their game has said what it got, which happens once. */
+	bool bLooted = false;
 	USceneComponent* Look = nullptr;
 };
 
