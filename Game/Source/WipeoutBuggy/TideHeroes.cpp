@@ -264,7 +264,7 @@ namespace Tide
 			// It turns like a car that slides: quickly, and slower while it still points somewhere else.
 			const float Most = 7.5f*Dt;
 			T.Heading += std::clamp(Off,-Most,Most);
-			const float Want = DriveFast * std::clamp(Left/(Ends ? 90.f : 60.f),Ends ? .18f : .5f,1.f) * std::max(.12f,std::cos(std::min(1.5f,std::abs(Off))));
+			const float Want = DriveFast * (1-.16f*float(T.Riding)) * std::clamp(Left/(Ends ? 90.f : 60.f),Ends ? .18f : .5f,1.f) * std::max(.12f,std::cos(std::min(1.5f,std::abs(Off))));
 			T.Pace += std::clamp(Want-T.Pace,-1500*Dt,780*Dt);
 			if (Ends && Left <= std::max(5.f,T.Pace*Dt)) { T.Pos = T.Goto; T.bDrives = false; T.Pace = 0; }
 			else
