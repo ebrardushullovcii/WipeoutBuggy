@@ -109,7 +109,7 @@ struct FTideSight : FTideEye
 		if (ATideWorld::bRings && !G.Finished() && (bHold || G.Valid(B.Selected)))
 		{
 			const Tide::Point Mid = bHold ? C : G.Towers[B.Selected].Pos;
-			const float R = !bHold ? G.Towers[B.Selected].Reach() : B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach;
+			const float R = !bHold ? G.Towers[B.Selected].Reach() : (B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach) * G.View(C);
 			const FLinearColor Color = !bHold ? Mustard : G.Ground(C) == Tide::Site::Clear ? Sign::Hex(0x53FFCE) : Sign::Red;
 			TArray<FVector2f> Rim;
 			for (int I = 0; I <= 96; ++I) { const float A = I * PI / 48; Rim.Add(Spot({ Mid.X + FMath::Cos(A) * R, Mid.Y + FMath::Sin(A) * R }, 40)); }

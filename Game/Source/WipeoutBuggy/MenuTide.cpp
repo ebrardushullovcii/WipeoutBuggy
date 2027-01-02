@@ -66,7 +66,8 @@ namespace
 	/** Each island sounds like the map it looks like. Turned ones start with that map's second song, so no two sound the same. */
 	struct FTune { FName Place; bool bTurned; };
 	const FTune Tunes_[Tide::Maps] = { { "Coast", false }, { "Ship", false }, { "Corn", false }, { "Redwater", false }, { "Airport", false }, { "Coast", true }, { "Dam", true },
-		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true }, { "Corn", true } };
+		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true },
+		{ "Ship", false }, { "Coast", false }, { "Airport", false }, { "Dam", true }, { "Corn", false }, { "Dam", false }, { "Ski", true }, { "Corn", true } };
 	USoundWave* Tone(FName Name) { return LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name.ToString(), *Name.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet); }
 	void Silence() { for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } if (Sea_) { Sea_->Stop(); Sea_.Reset(); } }
 }
@@ -604,6 +605,48 @@ bool AMenuTest::FillTideMoments()
 			{ TEXT("placing"), 1.f, [Board] { if (auto* D = Board()) { D->FreshFor = 0; D->Tool = -1; D->Pick(Tide::Cannon); D->Cursor = { 760, 372 }; } }, [Board] { return Board() && Board()->Tool == 0; } },
 			{ TEXT("undo"), 1.f, [this, Board] { if (auto* D = Board()) { D->Place(*Menu); if (D->Game.Built() != 1) D->Game.Coins = 0; else Press(EKeys::Z); } }, [Board] { return Board() && Board()->Game.Built() == 0 && Board()->Tool < 0 && Board()->Game.Coins >= 200; } }
 		};
+		return true;
+	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("TideRules")))
+	{
+		// The islands with a rule of their own: as they lie there, with a tower in hand, and in a fight. -TideFrom and -TideTo take only some.
+		int32 From = 0, To = Tide::Maps - 1;
+		FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
+		FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
+		FTideBoard::bAll = true;
+		for (int32 I = From; I <= To; ++I) if (Tide::CustomOf(I).What != Tide::Quirk::None)
+		{
+			const Tide::Custom& C = Tide::CustomOf(I);
+			// Towers where the rule says something
+			const auto Special = [Board, &C]
+			{
+				FTideBoard* D = Board(); if (!D) return;
+				D->Game.Coins = 100000;
+				if (C.What == Tide::Quirk::Turntable) for (const Tide::Point& P : { Tide::Point{ 90, 0 }, Tide::Point{ -70, 60 }, Tide::Point{ -20, -85 } }) D->Game.Build(Tide::Cannon, C.Where[0].At + P);
+				if (C.What == Tide::Quirk::Floes) for (size_t K = 0; K < C.Where.size(); K += 2) D->Game.Build(Tide::Zap, C.Where[K].At);
+				if (C.What == Tide::Quirk::Cord) for (const Tide::Point& P : { Tide::Point{ 700, 380 }, Tide::Point{ 690, 260 }, Tide::Point{ 700, 660 }, Tide::Point{ 1010, 500 }, Tide::Point{ 1020, 680 } }) D->Game.Build(Tide::Cannon, P);
+			};
+			const auto Hold_ = [Board, &C]
+			{
+				FTideBoard* D = Board(); if (!D) return;
+				D->Game.Coins = 5000; D->Selected = -1; D->Pick(Tide::Cannon);
+				float Best = 1e9f; const Tide::Point Mid = C.What == Tide::Quirk::Turntable ? C.Where[0].At + Tide::Point{ 60, 80 } : C.What == Tide::Quirk::Lookout ? Tide::Point{ 1000, 560 } : Tide::Point{ 740, 480 };
+				for (float X = 120; X < 1380; X += 10) for (float Y = 180; Y < 910; Y += 10) if (const Tide::Point P{ X, Y }; Tide::Distance(P, Mid) < Best && D->Game.Ground(P) == Tide::Site::Clear) { Best = Tide::Distance(P, Mid); D->Cursor = P; }
+			};
+			const auto Tidies = [Board, &C] { if (FTideBoard* D = Board(); D && C.What == Tide::Quirk::Junk) for (int K = 0; K < 12; ++K) if (D->Game.Go(C.Where[1].At + Tide::Point{ 84 * FMath::Cos(K * .5236f), 84 * FMath::Sin(K * .5236f) })) break; };
+			Stops.Append({
+				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Shelf = I / FTideBoard::PerPage; D->Settings.Invincible = true; } }, Yes, false },
+				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("special"), .5f, Special, Yes, false },
+				{ TEXT("crew"), 1.5f, Crew(9, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
+				{ FString::Printf(TEXT("rule_%d_lies"), I), 2.f, [] {}, Yes },
+				{ FString::Printf(TEXT("rule_%d_builds"), I), 2.f, Hold_, Yes },
+				{ TEXT("send"), 1.f, [this, Board, Tidies] { if (auto* D = Board()) D->Tool = -1; Press(EKeys::SpaceBar); Tidies(); }, Yes, false },
+				{ TEXT("on"), .5f, On(12), Yes, false },
+				{ FString::Printf(TEXT("rule_%d_fights"), I), 2.f, [] {}, Yes }
+			});
+		}
 		return true;
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("TideEvents")))

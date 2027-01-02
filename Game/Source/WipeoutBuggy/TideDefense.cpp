@@ -76,12 +76,12 @@ namespace Tide
 	Site Match::Ground(Point P) const
 	{
 		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return Site::Beach;
-		if (Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) return Site::Beach;
+		if ((Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) && !Afloat(P)) return Site::Beach;
 		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
 		if (!More.Pads.empty() && std::none_of(More.Pads.begin(), More.Pads.end(), [P](Point A) { return Distance(P,A) < 1; })) return Site::Occupied;
 		for (const Pool& W : Islands[Map].Stands) if (Distance(P,W.At) < W.Radius + 30) return Site::Occupied;
-		for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < (T.Merge >= 0 ? 120 : 97)) return Site::Occupied; // a merged one is bigger
+		for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < (T.Merge >= 0 ? 120 : 97) - (Odd.bTrust ? 3 : 0)) return Site::Occupied; // a merged one is bigger
 		if (Gnome.Is == Angler::Sitting && Distance(P,Gnome.Pos) < 70) return Site::Occupied;
 		return OddGround(P);
 	}

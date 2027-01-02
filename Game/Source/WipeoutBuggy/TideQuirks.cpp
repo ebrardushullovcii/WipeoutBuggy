@@ -89,6 +89,20 @@ namespace Tide
 		if (Act.On() && Events[Map].What == Happens::HappyHour) return C.Much;
 		return Along >= Roads[size_t(Way)].Length*C.From ? C.Much : C.Less;
 	}
+	bool Match::Afloat(Point P) const
+	{
+		const Custom& C = CustomOf(Map);
+		if (C.What != Quirk::Floes) return false;
+		for (size_t I = size_t(Odd.Broken); I < C.Where.size(); ++I) if (Distance(P,C.Where[I].At) <= C.Where[I].Radius-40) return true;
+		return false;
+	}
+	int Match::Breaks(int Number) const
+	{
+		const Custom& C = CustomOf(Map);
+		if (C.What != Quirk::Floes || Number < FloeFirst || (Number-FloeFirst)%FloeEvery) return -1;
+		const int I = (Number-FloeFirst)/FloeEvery;
+		return I >= Odd.Broken && I < int(C.Where.size()) ? I : -1;
+	}
 	bool Match::Plugged(Point P) const
 	{
 		const Custom& C = CustomOf(Map);
@@ -123,9 +137,13 @@ namespace Tide
 	Site Match::OddGround(Point P) const
 	{
 		const Custom& C = CustomOf(Map);
+		if (Odd.bTrust) return Site::Clear;
 		switch (C.What)
 		{
 		case Quirk::Turntable: return std::abs(Distance(P,C.Where[0].At) - C.Where[0].Radius) < Rim ? Site::Occupied : Site::Clear;
+		case Quirk::Junk:
+			for (size_t I = 0; I < C.Where.size(); ++I) if (!(Odd.Tidy >> I & 1) && Distance(P,C.Where[I].At) < C.Where[I].Radius+30) return Site::Junk;
+			return Site::Clear;
 		case Quirk::Cord:
 			for (const Pool& S : C.Where) if (Distance(P,S.At) < SocketRoom) return Site::Occupied;
 			return Plugged(P) ? Site::Clear : Site::Loose;
@@ -136,6 +154,18 @@ namespace Tide
 	void Match::OddStep(float Dt)
 	{
 		const Custom& C = CustomOf(Map);
+		if (C.What == Quirk::Junk && State == Phase::Running)
+		{
+			// One heap at a time, the nearest. It takes a wave, because nobody tidies up while nothing else is going on.
+			const int H = Hired();
+			if (H < 0) return;
+			int Best = -1; float Near = TidyNear;
+			for (size_t I = 0; I < C.Where.size(); ++I) if (!(Odd.Tidy >> I & 1)) if (const float D = Distance(Towers[size_t(H)].Pos,C.Where[I].At); D < Near) { Near = D; Best = int(I); }
+			if (Best < 0) return;
+			Odd.Work[Best] += Dt/TidyTakes;
+			if (Odd.Work[Best] >= 1) { Odd.Work[Best] = 1; Odd.Tidy |= 1u << Best; Coins += int(TidyPays*Pay()); }
+			return;
+		}
 		if (C.What != Quirk::Turntable || Odd.Owes <= 0) return;
 		const Point Mid = C.Where[0].At; const float R = C.Where[0].Radius;
 		const bool bRide = Act.On() && Events[Map].What == Happens::FreeRide;
@@ -172,7 +202,22 @@ namespace Tide
 	/** After every wave. */
 	void Match::OddEvening()
 	{
-		if (CustomOf(Map).What == Quirk::Turntable) Odd.Owes += Quarter;
+		const Custom& C = CustomOf(Map);
+		if (C.What == Quirk::Turntable) Odd.Owes += Quarter;
+		if (const int I = Breaks(Wave); I >= 0)
+		{
+			// Whoever stood on it is paid back to the last XP.
+			Odd.Broken = I+1;
+			for (size_t T = Towers.size(); T-- > 0;)
+			{
+				if (Towers[T].Star >= 0 || Distance(Towers[T].Pos,C.Where[size_t(I)].At) > C.Where[size_t(I)].Radius) continue;
+				Coins += Towers[T].Paid;
+				const unsigned Id = Towers[T].Id;
+				Things.erase(std::remove_if(Things.begin(), Things.end(), [Id](const Thing& X) { return X.Owner == Id; }), Things.end());
+				Towers.erase(Towers.begin()+std::ptrdiff_t(T));
+			}
+			Support();
+		}
 	}
 	bool Match::OddEvent(const Event& E)
 	{
@@ -185,6 +230,24 @@ namespace Tide
 			{
 				std::vector<int> Links; Cables(&Links);
 				for (size_t I = 0; I < Towers.size(); ++I) if (Towers[I].Star < 0 && !Towers[I].Steady && Links[I] > SafeLinks) Towers[I].Asleep = std::max(Towers[I].Asleep, E.Lasts);
+			}
+			break;
+		case Happens::FleaMarket:
+			// Everybody has to look at every stall, once.
+			for (unsigned S = 0; S < 3; ++S) for (Unit& U : Pack)
+			{
+				if (U.Boss() || U.Away() || U.Is(Flies) || std::abs(U.Along - Roads[size_t(U.Way)].Length*Stalls[S]) > 26) continue;
+				const unsigned Key = (S+1) << 29 ^ U.Id;
+				if (std::find(Act.Done.begin(), Act.Done.end(), Key) != Act.Done.end()) continue;
+				Act.Done.push_back(Key); Hold(U, 1.3f);
+			}
+			break;
+		case Happens::BlackIce:
+			// They slide along, and whoever gets slowed down falls on their nose.
+			for (Unit& U : Pack)
+			{
+				if (U.Boss() || U.Away() || U.Is(Flies) || U.Slow <= 0 || std::find(Act.Done.begin(), Act.Done.end(), U.Id) != Act.Done.end()) continue;
+				Act.Done.push_back(U.Id); Hold(U, 1.6f);
 			}
 			break;
 		case Happens::HappyHour: case Happens::LowCloud: break;

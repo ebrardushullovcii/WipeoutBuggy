@@ -91,6 +91,30 @@ namespace TideGround
 		return T;
 	}
 
+	static FTheme SpringCleaning()
+	{
+		FTheme T = Coast(); T.Mood = Fairday;
+		T.LawnA = 0x74b04a; T.LawnB = 0xc8e070; T.Shade = 0x3f9464; T.TrailA = 0xb89a80; T.TrailB = 0xdcc4a4; T.MudA = 0x74583e; T.MudB = 0x9c7c58; T.RockA = 0x6e6e74; T.RockB = 0xc8c0ae;
+		T.Trees = { { TEXT("Maps/Dam/Plants/Birch_##_LOD0"), 3, .7f, 1.f, 10 }, { TEXT("Maps/Airport/Plants/Blossom_##_LOD0"), 3, .8f, 1.1f, 10 } };
+		T.Flowers = { { TEXT("Maps/Airport/Plants/Tulip_##_LOD0"), 6, 1.2f, 1.9f, 3 } };
+		T.Homes = { { { DAM("Boat_House") }, .7f, 10, 8, 180 }, { { RED("Drum_beach_hut_0") }, 1.9f, 10, 4, 0 }, { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { RED("Drum_beach_hut_2") }, 1.9f, 10, 4, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 } };
+		T.Marks = { { { RED("Express_ferry") }, { -60, 560 }, 15, .9f, 150, 12, EWhere::Water }, { { RED("Fishing_boat_Hope") }, { 1520, 620 }, 170, 1.2f, 70, 7, EWhere::Water }, { { RED("Fishing_boat_Hope") }, { 560, 1020 }, 80, 1.f, 70, 7, EWhere::Water }, { { DAM("Stranded_barge") }, { 1510, 930 }, 200, .6f, 120, 12, EWhere::Water },
+			{ { RED("Bathtub") }, { 120, 420 }, 40, 2.f, 5, 4 }, { { DAM("Giant_plug_painted") }, { 1350, 640 }, 200, .6f, 10, 5 } };
+		T.Finds = { { { DAM("Drum_lost_suitcase") }, 1.7f, 9, 2.4f, EWhere::Rim }, { { DAM("Drum_lost_boot") }, 1.7f, 6, 2.4f, EWhere::Rim }, { { DAM("Drum_lost_glasses") }, 1.7f, 4, 2.4f, EWhere::Sand }, { { RED("Rain_barrels") }, 1.3f, 7, 3, EWhere::Meadow }, { { RED("Rowing_boat_#") }, 1.5f, 7, 4, EWhere::Sand }, { { RED("Drum_buoy_#") }, 1.4f, 7, 4, EWhere::Water }, { { DAM("Drum_lost_duck") }, 1.6f, 3, 3, EWhere::Water } };
+		return T;
+	}
+	static FTheme Iceberg()
+	{
+		FTheme T = Snow();
+		// Bare blue ice all over, and no firs
+		T.LawnA = 0xc2e2f4; T.LawnB = 0xeef8fe; T.Shade = 0x86bfe4; T.SandA = 0x9fd2ec; T.SandB = 0xc8e8f6; T.WetA = 0x6fb4dc; T.WetB = 0x86c4e6; T.DeepC = 0x3f8cc0; T.TrailA = 0x8fb4da; T.TrailB = 0xb4d0ec; T.MudA = 0x5f8cc4; T.MudB = 0x7ca6d6; T.RockA = 0x2f7fb8; T.RockB = 0xb8e4f6;
+		T.Trees = {}; T.Bushes = { { SKI("Snow_heap_#"), 3, .5f, 1.f, 5 } }; T.Cover = {}; T.Groves = 8; T.Blades = 0;
+		T.Stacks = {}; T.Homes = {};
+		T.Marks = { { { SKI("Frozen_bar") }, { 740, 410 }, 180, 1.3f, 10, 5 }, { { SKI("Mountains_2") }, { 1640, 120 }, 30, .05f, 300, 20, EWhere::Water }, { { SHIP("Wreck_2") }, { 60, 900 }, 250, .2f, 700, 12, EWhere::Water }, { { RED("Submarine_Optimist") }, { 760, 1020 }, 80, .6f, 260, 10, EWhere::Water }, { { SKI("Snowman_body"), SKI("Snowman_head_float"), SKI("Snowman_things") }, { 620, 680 }, 180, .3f, 40, 6 } };
+		T.Finds = { { { SKI("Snowballs") }, 1.2f, 8, 3, EWhere::Rim }, { { SKI("Surfer_in_the_snow") }, 1.5f, 3, 3, EWhere::Rim }, { { SKI("Sledge") }, 1.7f, 5, 3, EWhere::Meadow }, { { SKI("Hockey_goal") }, 1.6f, 3, 3, EWhere::Meadow }, { { RED("Deck_chairs") }, 1.2f, 4, 3.6f, EWhere::Rim }, { { SKI("Snow_heap_#") }, 1.8f, 16, 6, EWhere::Water }, { { RED("Rubber_duck") }, 1.f, 3, 6, EWhere::Water } };
+		return T;
+	}
+
 	FTheme FarTheme(int Slot)
 	{
 		switch (Tide::Far(Slot))
@@ -99,6 +123,8 @@ namespace TideGround
 		case Tide::Far::Stones: return SteppingStones();
 		case Tide::Far::GoldMile: return GoldMile();
 		case Tide::Far::Cord: return ExtensionCord();
+		case Tide::Far::Spring: return SpringCleaning();
+		case Tide::Far::Iceberg: return Iceberg();
 		default: return Lookout();
 		}
 	}

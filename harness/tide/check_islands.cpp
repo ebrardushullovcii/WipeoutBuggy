@@ -195,7 +195,7 @@ namespace
 	{
 		Want(Throne == Maps - 1, "Throne is the last island (Maps - 1)");
 		Want(std::strcmp(Islands[Throne].Name, "The King's Stage") == 0, "The King's Stage is at index Throne");
-		Want(Islands[Throne].Opens == Throne, "The King's Stage opens after winning all regular islands");
+		Want(Islands[Throne].Opens == ThroneAfter && ThroneAfter <= Throne, "The King's Stage asks for a fixed number of wins");
 		for (int L = 0; L < Levels; ++L)
 			Want(WavesOn(Throne, L) == 30, "Throne always has 30 waves");
 		Want(WaveAt(30, Throne).Boss == King, "Surfer king comes on wave 30 of Throne");
@@ -226,7 +226,7 @@ namespace
 			Want(G.Ground(G.Door()) == Site::Clear, Name + " has clear car Door");
 			Want(G.Ground(G.Nook()) == Site::Clear && G.From(G.Nook()) > 100.f, Name + " has clear Gnorman Nook");
 			for (int Q = 0; Q < int(Islands[M].Squares.size()); ++Q)
-				Want(G.Free(Q), Name + " square " + std::to_string(Q) + " is clear");
+				Want(G.Free(Q) || G.Ground(Islands[M].Squares[size_t(Q)].At) == Site::Junk, Name + " square " + std::to_string(Q) + " is clear");
 			float Steep = 0.f;
 			for (size_t R = 0; R < S.Climb.size(); ++R)
 				for (size_t K = 1; K < S.Climb[R].size(); ++K)

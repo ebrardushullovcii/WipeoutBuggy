@@ -11,13 +11,13 @@
 
 namespace Tide
 {
-	constexpr int FarMaps = 5, FarFirst = 12 + ExtraMaps;
+	constexpr int FarMaps = 7, FarFirst = 12 + ExtraMaps;
 	static_assert(FarFirst + FarMaps == Throne, "Maps in TideIslands.h has to count every island");
 	/** One row for each of them in every table of islands. */
-#define FAR_ISLANDS(Row) Row(0), Row(1), Row(2), Row(3), Row(4),
+#define FAR_ISLANDS(Row) Row(0), Row(1), Row(2), Row(3), Row(4), Row(5), Row(6),
 #define FAR_JOBS(Slot) { FarJob(Slot, 0), FarJob(Slot, 1), FarJob(Slot, 2), FarJob(Slot, 3) }
 
-	enum class Far { Carousel, Stones, GoldMile, Cord, Lookout };
+	enum class Far { Carousel, Stones, GoldMile, Cord, Lookout, Spring, Iceberg };
 	Island FarIsland(int Slot);
 	Event FarEvent(int Slot);
 	Relief FarRelief(int Slot);

@@ -334,6 +334,7 @@ void ATideLand::BuildStage()
 float ATideLand::Stand(FVector2D Board) const
 {
 	if (const double Jump = ATideIslandShow::Leap(*this, { float(Board.X), float(Board.Y) }); Jump != 0.) return Jump;
+	if (const float Up = ATideIslandShow::Raised(*this, { float(Board.X), float(Board.Y) }); Up > -1.e5f) return Up;
 	float Top = Height(Board);
 	if (!Hilly()) return Top;
 	// Surfers and the tank are always on the road, and that's smooth.

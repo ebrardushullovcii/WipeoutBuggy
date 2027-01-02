@@ -1238,6 +1238,18 @@ namespace
 			if (Skill == 4) { Act4(); return; }
 			if (Skill == 0) return;
 			if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
+			// Junk goes first, one heap after another, and then the car drives back to where it stood.
+			if (const Custom& C = CustomOf(Game.Map); C.What == Quirk::Junk && Game.Hired() >= 0)
+			{
+				const Structure& Car = Game.Towers[size_t(Game.Hired())];
+				if (Game.Wave <= 1 && Base.X < 0) Base = Car.Pos;
+				int Next = -1; float Near = 1e9f; bool bAt = false;
+				for (size_t I = 0; I < C.Where.size(); ++I) if (!(Game.Odd.Tidy >> I & 1)) { const float D = Distance(Car.Pos,C.Where[I].At); bAt |= D < TidyNear-5; if (D < Near) { Near = D; Next = int(I); } }
+				if (bAt) return Abilities();
+				if (Next >= 0 && !Car.bDrives) for (int K = 0; K < 12; ++K) { const float A = float(K)*.5236f; if (Game.Go(C.Where[size_t(Next)].At + Point{ std::cos(A)*84, std::sin(A)*84 })) break; }
+				if (Next < 0 && !bHome && !Car.bDrives) { bHome = true; Game.Go(Base); }
+				if (Next >= 0) return Abilities();
+			}
 			// Skill 2 drives aggressively unless it took a parked-aura talent.
 			if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
 			{
@@ -1256,6 +1268,12 @@ namespace
 					if (N > 0) { const Point Mid = Sum * (1.f / float(N)); if (Distance(Car.Pos, Mid) > 105.f) Game.Go(Mid); }
 				}
 			}
+			Abilities();
+		}
+		Point Base{ -1, -1 };
+		bool bHome = false;
+		void Abilities()
+		{
 			for (int I = 0; I < int(Game.Towers.size()); ++I) for (int Slot = 0; Slot < 2; ++Slot)
 			{
 				const Structure& T = Game.Towers[I];

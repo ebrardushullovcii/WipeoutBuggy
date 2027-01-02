@@ -267,7 +267,7 @@ void FTideBoard::Traffic(const FPainter& P) const
 {
 	if (!Eye || Game.Ground(Aimed()) != Tide::Site::Clear) return;
 	const Tide::Point To = Aimed();
-	const float Reach = Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach;
+	const float Reach = (Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach)*Game.View(Aimed());
 	float In = 0, Bend = 1;
 	for (const Tide::Trail& R : Game.Roads) for (float S = 0; S < R.Length; S += 20) In += Tide::Distance(To,R.At(S)) <= Reach ? 20 : 0;
 	Bend = Reach*3.2f; // about what a bend gives

@@ -262,7 +262,7 @@ namespace Tide
 		float Time = -1;
 		int Again = 0;
 	};
-	enum class Site { Clear, Beach, Road, Occupied, Water, Loose /* no cable goes that far */ };
+	enum class Site { Clear, Beach, Road, Occupied, Water, Loose /* no cable goes that far */, Junk /* the driver has to clear it first */ };
 	class Match
 	{
 	public:
@@ -315,6 +315,10 @@ namespace Tide
 		/** How much farther a tower sees from there, and how much more a surfer pays there. */
 		float View(Point P) const;
 		float Worth(int Way, float Along) const;
+		/** On a floe that is still there, far enough from its edge for a tower. */
+		bool Afloat(Point P) const;
+		/** The floe that drifts away after the wave with this number, or -1. */
+		int Breaks(int Number) const;
 		/** Whether a cable goes that far. */
 		bool Plugged(Point P) const;
 		/** For every tower where its power comes from: another tower, -1 and below for a socket, -1000 for nowhere. Links counts the cables to the socket. */
