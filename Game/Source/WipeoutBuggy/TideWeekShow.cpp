@@ -259,27 +259,31 @@ void FTideBoard::ShowHud(SMenuScreens& M, FPainter& P, float X)
 		for (int I = 0; I < Tide::GiantTiers; ++I) P.Circle(At+FVector2f(312+I*29,29),10,I < C.Beaten ? Mustard : Hex(0x0E1B28),3,I < C.Beaten ? Ink : Hex(0x5B7288));
 		return;
 	}
+	// Who he is stands on the sign at the left, so that his bar stays slim: at the far end of the island he walks right below it.
+	P.Plate(EPlate::Navy,At,{450,58});
+	P.Image(RiderArt(C.Boss),At+FVector2f(10,4),{50,50});
+	Fitted(P,UTF8_TO_TCHAR(Tide::Colossi[C.Boss-Tide::Van].Name),At+FVector2f(70,6),366,EFont::Sign,25,Cream,EAlign::Left);
+	P.Text(FString::Printf(TEXT("Tier %d of %d"),U->Titan,Tide::GiantTiers),At+FVector2f(70,31),EFont::ExtraBold,20,Mustard);
+	P.Text(FString::Printf(TEXT("Drinks %d at the tank"),Game.Thirst(*U)),At+FVector2f(434,31),EFont::ExtraBold,20,Cream,EAlign::Right);
 	// His bar, with a swim ring wherever one still holds.
-	const float Long = bWheel ? 620.f : 760.f, L = (bLow ? M.W*.5f : X+750)-Long*.5f, Share = FMath::Clamp(U->Health/U->Max,0.f,1.f);
-	P.Text(UTF8_TO_TCHAR(Tide::Colossi[C.Boss-Tide::Van].Name),{L+4,110},EFont::Sign,32,Cream,EAlign::Left,5);
-	P.Text(FString::Printf(TEXT("Tier %d of %d"),U->Titan,Tide::GiantTiers),{L+Long-4,110},EFont::Sign,32,Mustard,EAlign::Right,5);
-	P.Bar({L,150},{Long,30},Share,U->Soft > 0 ? Mustard : Red,10);
+	const float Long = bWheel || !bLow ? 620.f : 760.f, L = FMath::Max((bLow ? M.W*.5f : X+750)-Long*.5f,At.X+474), Share = FMath::Clamp(U->Health/U->Max,0.f,1.f);
+	P.Bar({L,126},{Long,26},Share,U->Soft > 0 ? Mustard : Red,10);
 	for (int I = 1; I <= Tide::GiantRings; ++I)
 	{
-		const FVector2f At_(L+Long*(1-.25f*float(I)),165);
+		const FVector2f At_(L+Long*(1-.25f*float(I)),139);
 		if (U->Stage >= I) { P.Circle(At_,8,Hex(0x0E1B28,.5f)); continue; }
 		const float Near = FMath::Clamp(1-(Share-(1-.25f*float(I)))*12,0.f,1.f), R = 21*(1+.12f*Near*FMath::Sin(Game.Time*14));
 		P.Circle(At_,R,Cream,4,Ink);
 		for (int K = 0; K < 4; ++K) P.Circle(At_+FVector2f(FMath::Cos(K*HALF_PI+.6f),FMath::Sin(K*HALF_PI+.6f))*R*.68f,R*.25f,Red);
 		P.Circle(At_,R*.38f,Hex(0x1D3349));
 	}
-	if (U->Plan > 0 && U->GritFull > 0 && U->GritFull < 1e8f) P.Bar({L+Long*.19f,188},{Long*.62f,12},FMath::Clamp(U->Grit/U->GritFull,0.f,1.f),Mustard,6);
+	if (U->Plan > 0 && U->GritFull > 0 && U->GritFull < 1e8f) P.Bar({L+Long*.19f,164},{Long*.62f,12},FMath::Clamp(U->Grit/U->GritFull,0.f,1.f),Mustard,6);
 	else
 	{
 		static const TCHAR* const Kinds_[] = { TEXT("water"), TEXT("cold"), TEXT("wind"), TEXT("lightning"), TEXT("heavy hits"), TEXT("spikes"), TEXT("heat") };
-		FString Line = FString::Printf(TEXT("He'd drink %d at the tank"),Game.Thirst(*U));
-		for (int B = 0; B < 7; ++B) if (C.Used >> B & 1) Line += FString::Printf(TEXT(".  He's used to %s"),Kinds_[B]);
-		P.Text(Line,{L+Long*.5f,190},EFont::ExtraBold,25,Cream,EAlign::Center,5);
+		FString Line;
+		for (int B = 0; B < 7; ++B) if (C.Used >> B & 1) Line += (Line.IsEmpty() ? TEXT("He's used to ") : TEXT(" and ")) + FString(Kinds_[B]);
+		if (!Line.IsEmpty()) P.Text(Line,{L+Long*.5f,164},EFont::ExtraBold,23,Cream,EAlign::Center,5);
 	}
 }
 
