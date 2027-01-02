@@ -128,7 +128,11 @@ void FTripMeta::AddUp(ARoadTrip& Trip)
 	Sums.Reset();
 	const auto Put = [this](FName Stat, float V) { if (!Stat.IsNone() && Stat != "None") Sums.FindOrAdd(Stat) += V; };
 	for (const TArray<FTripHas>* List : { &Souvenirs, &Rules, &TuneUps })
-		for (const FTripHas& H : *List) if (const FTripPart* P = TripCards::Find(H.Name)) { Put(P->Stat, P->Value * H.Count); Put(P->Stat2, P->Value2 * H.Count); }
+		for (const FTripHas& H : *List) if (const FTripPart* P = TripCards::Find(H.Name))
+		{
+			Put(P->Stat, (P->Stat == "CarSize" && P->Value > 1.f ? P->Value - 1.f : P->Value) * H.Count);
+			Put(P->Stat2, (P->Stat2 == "CarSize" && P->Value2 > 1.f ? P->Value2 - 1.f : P->Value2) * H.Count);
+		}
 	for (const TPair<FName, float>& X : Shop) Put(X.Key, X.Value);
 	const float Grown = PerLevel * (Trip.Rank - 1);
 	Put(CarStat, MostOfIt < 0.f ? FMath::Max(Grown, MostOfIt) : FMath::Min(Grown, MostOfIt));

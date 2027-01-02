@@ -547,7 +547,7 @@ void FTripCarRules::Stats(const ARoadTrip& Trip, TFunctionRef<void(FName, float)
 		if (!R.bBig) { if (R.Car == "Dragster" && R.C > 0.f) Put("Damage", .35f * P); continue; }
 		if (R.Car == "Buggy" && R.N) Put("FireRate", .8f * P);
 		else if (R.Car == "Motorcycle" && R.N) Put("DamageTaken", -.3f * FMath::Min(P, 2.f));
-		else if (R.Car == "MonsterTruck" && R.N) { Put("CarSize", const_cast<ARoadTrip&>(Trip).Upgrades().Rule("WideLoad") ? .06f * R.N : 1.f + .09f * R.N); Put("Ram", .16f * R.N * P); Put("DamageTaken", -.025f * R.N); }
+		else if (R.Car == "MonsterTruck" && R.N) { Put("CarSize", (const_cast<ARoadTrip&>(Trip).Upgrades().Rule("WideLoad") ? .06f : .09f) * R.N); Put("Ram", .16f * R.N * P); Put("DamageTaken", -.025f * R.N); }
 		else if (R.Car == "IceCreamTruck" && R.N == 0) Put("Area", .35f * P);
 		else if (R.Car == "Dragster" && R.N) Put("FireRate", .05f * R.N * P);
 		else if (R.Car == "StretchLimo" && R.N) { Put("Damage", .035f * R.N * P); Put("XpGain", .015f * R.N * P); }

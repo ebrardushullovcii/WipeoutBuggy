@@ -115,7 +115,6 @@ void FLoadout::AddUp()
 		else if (Stat == "SnackHeal") Power.SnackHeal = V;
 	};
 	if (!GiftStat.IsNone()) Add(GiftStat, Gift);
-	for (const TPair<FName, float>& B : AFinds::Blessings) Add(B.Key, B.Value);
 	for (const FCarried& C : Effects)
 	{
 		const FEffectInfo* E = Effect(C.Name);
@@ -123,6 +122,13 @@ void FLoadout::AddUp()
 		const int32 i = FMath::Clamp(C.Level - 1, 0, 2);
 		Add(E->Stat, E->Level[i]);
 		if (E->Stat2 != "None" && !E->Stat2.IsNone()) Add(E->Stat2, E->Level2[i]);
+	}
+	// Road Trip blessings for CritDamage and CarSize are additive deltas; ordinary rounds never put either stat in AFinds::Blessings.
+	for (const TPair<FName, float>& B : AFinds::Blessings)
+	{
+		if (B.Key == "CritDamage") Power.CritDamage = FMath::Max(Power.CritDamage + B.Value, 1.f);
+		else if (B.Key == "CarSize") Power.CarSize = FMath::Max(Power.CarSize + B.Value, 0.35f);
+		else Add(B.Key, B.Value);
 	}
 	Evolve();
 }
