@@ -90,7 +90,7 @@ void ARoadTrip::BeginPlay()
 	}
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->bDisableWorldRendering = false;
 	AddTickPrerequisiteActor(Buggy);
-	FGameData::Reload();
+	FGameData::Reload(); TripTables::Forget();
 	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
 	Dice.Initialize(RoundSeed);

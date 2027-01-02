@@ -82,24 +82,11 @@ public:
 		if (R.Pages.IsOpen() || IsStopped(R) || bPicks)
 		{
 			Spots.Begin();
-			if (R.Pages.Settings.IsOpen()) R.Pages.Settings.Paint(P, W, H, S.Dt);
-			else if (R.Pages.IsOpen()) R.Pages.Paint(P, R, W, H);
-			else if (IsStopped(R)) R.Pages.Stop(P, R, W, H);
-			else
-			{
-				R.Pages.Deck.Paint(P, R, Spots, W, H, S.Dt);
-				{
-					// In a column beside the slots, clear of the third card.
-					const FPainter Q = P.Group({ 0, 0 }, { W, H }, .62f, 0.f, { 0, 0 });
-					Stunts(Q, R, (H - 28.f - 178.f + 27.f) / .62f, 1.f, (W - 28.f - 516.f - 40.f) / .62f);
-					P.Layer = Q.Layer;
-				}
-				// The keys move the card, and the mouse may also be on one of the buttons.
-				const FName Card(*FString::Printf(TEXT("Card%d"), R.SelectedCard));
-				if (Card != CardWas || Spots.Current.ToString().StartsWith(TEXT("Card"))) Spots.Focus(CardWas = Card);
-			}
-			Spots.End();
-			if (!R.Pages.Settings.IsOpen()) Spots.DrawDuck(P, S.Dt, FGameSettings::Live.bCalm ? 0. : S.Now);
+			// The pages are as wide as a 16:9 screen. On a narrower one, such as a laptop's, they get smaller instead of losing their edges.
+			const float K = R.Pages.Smaller = FMath::Min(1.f, W / 1840.f);
+			FPainter Page = K < 1.f ? P.Group({ 0, 0 }, { W / K, H / K }, K, 0.f, { 0, 0 }) : P;
+			PaintPages(Page, R, W / K, H / K);
+			P.Layer = Page.Layer;
 		}
 		else if (R.Journey.IsBetween()) R.Pages.Between(P, R, W, H);
 		else
@@ -129,6 +116,31 @@ private:
 	float FrameTime = .016f, ShownLevel = 0.f, ForecastLeft = 0.f, ForecastQuiet = 0.f;
 	bool bBorderWas = false;
 	mutable FName CardWas;
+
+	/** The garage, the pause, the end and the cards. */
+	void PaintPages(FPainter& P, ARoadTrip& R, float W, float H) const
+	{
+		FSpots& Spots = R.Pages.Spots;
+		const SRoundScreens& S = *Signs;
+		if (R.Pages.Settings.IsOpen()) R.Pages.Settings.Paint(P, W, H, S.Dt);
+		else if (R.Pages.IsOpen()) R.Pages.Paint(P, R, W, H);
+		else if (IsStopped(R)) R.Pages.Stop(P, R, W, H);
+		else
+		{
+			R.Pages.Deck.Paint(P, R, Spots, W, H, S.Dt);
+			{
+				// In a column beside the slots, clear of the third card.
+				const FPainter Q = P.Group({ 0, 0 }, { W, H }, .62f, 0.f, { 0, 0 });
+				Stunts(Q, R, (H - 28.f - 178.f + 27.f) / .62f, 1.f, (W - 28.f - 516.f - 40.f) / .62f);
+				P.Layer = Q.Layer;
+			}
+			// The keys move the card, and the mouse may also be on one of the buttons.
+			const FName Card(*FString::Printf(TEXT("Card%d"), R.SelectedCard));
+			if (Card != CardWas || Spots.Current.ToString().StartsWith(TEXT("Card"))) Spots.Focus(CardWas = Card);
+		}
+		Spots.End();
+		if (!R.Pages.Settings.IsOpen()) Spots.DrawDuck(P, S.Dt, FGameSettings::Live.bCalm ? 0. : S.Now);
+	}
 
 	bool IsReady() const { return Trip.IsValid() && Trip->Land && Trip->Car() && Trip->Loot() && Trip->Arms(); }
 	static bool IsStopped(const ARoadTrip& R) { return FTripPages::IsStopped(R); }
