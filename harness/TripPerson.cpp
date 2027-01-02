@@ -78,67 +78,91 @@ namespace TripPersonLocal
 			/*CardNoise*/ 3.8f, /*FunBias*/ 1.5f, /*EvolveWeight*/ 1.2f,
 			/*SetWeight*/ 0.2f, /*GoesWithWeight*/ 0.6f, /*NewToyBonus*/ 4.2f,
 			/*RiskyRulePenalty*/ -2.8f, /*RerollFloor*/ -99.f,
-			/*SpecialForgetMin*/ 70.f, /*SpecialForgetMax*/ 180.f,
-			/*SpecialUseChance*/ 0.15f, /*SpecialPanicHp*/ 0.40f
+			/*SpecialForgetMin*/ 65.f, /*SpecialForgetMax*/ 160.f,
+			/*SpecialUseChance*/ 0.18f, /*SpecialPanicHp*/ 0.42f
 		};
 		static const FProfile Regular = {
-			/*SightMetres*/ 54.f, /*EdgeMargin*/ 0.92f,
-			/*ReactMin*/ 0.33f, /*ReactMax*/ 0.41f,
-			/*DwellMin*/ 1.00f, /*DwellMax*/ 1.50f, /*SwitchPause*/ 0.20f,
-			/*InterruptDist*/ 16.f, /*InterruptDeg*/ 30.f,
-			/*FullTurnDeg*/ 24.f, /*DeadzoneDeg*/ 12.f,
-			/*TapOn*/ 0.13f, /*TapOff*/ 0.10f, /*MinHold*/ 0.12f,
-			/*LiftGasChance*/ 0.10f, /*UnstickDelay*/ 1.40f,
-			/*WrongWayChance*/ 0.11f, /*OverHoldRate*/ 0.25f, /*MarginErrorCm*/ 190.f,
-			/*OpenBossNotice*/ 0.65f, /*BoostThreshold*/ 0.60f,
+			/*SightMetres*/ 52.f, /*EdgeMargin*/ 0.90f,
+			/*ReactMin*/ 0.34f, /*ReactMax*/ 0.43f,
+			/*DwellMin*/ 1.15f, /*DwellMax*/ 1.75f, /*SwitchPause*/ 0.22f,
+			/*InterruptDist*/ 15.f, /*InterruptDeg*/ 28.f,
+			/*FullTurnDeg*/ 25.f, /*DeadzoneDeg*/ 13.f,
+			/*TapOn*/ 0.14f, /*TapOff*/ 0.11f, /*MinHold*/ 0.13f,
+			/*LiftGasChance*/ 0.14f, /*UnstickDelay*/ 1.55f,
+			/*WrongWayChance*/ 0.13f, /*OverHoldRate*/ 0.30f, /*MarginErrorCm*/ 210.f,
+			/*OpenBossNotice*/ 0.58f, /*BoostThreshold*/ 0.64f,
 			/*bSmartBoost*/ false, /*bUsesDrift*/ false,
-			/*RepairHealth*/ 0.45f, /*ExitNotice*/ 0.72f, /*JobInterest*/ 0.45f,
-			/*CardNoise*/ 2.2f, /*FunBias*/ 1.1f, /*EvolveWeight*/ 5.5f,
-			/*SetWeight*/ 1.6f, /*GoesWithWeight*/ 3.0f, /*NewToyBonus*/ 3.2f,
-			/*RiskyRulePenalty*/ 0.2f, /*RerollFloor*/ 2.6f,
-			/*SpecialForgetMin*/ 30.f, /*SpecialForgetMax*/ 80.f,
-			/*SpecialUseChance*/ 0.40f, /*SpecialPanicHp*/ 0.52f
+			/*RepairHealth*/ 0.42f, /*ExitNotice*/ 0.68f, /*JobInterest*/ 0.40f,
+			/*CardNoise*/ 2.6f, /*FunBias*/ 1.25f, /*EvolveWeight*/ 2.8f,
+			/*SetWeight*/ 0.6f, /*GoesWithWeight*/ 1.2f, /*NewToyBonus*/ 3.5f,
+			/*RiskyRulePenalty*/ -0.4f, /*RerollFloor*/ 1.2f,
+			/*SpecialForgetMin*/ 55.f, /*SpecialForgetMax*/ 125.f,
+			/*SpecialUseChance*/ 0.25f, /*SpecialPanicHp*/ 0.46f
 		};
 		static const FProfile Fan = {
-			/*SightMetres*/ 64.f, /*EdgeMargin*/ 1.00f,
-			/*ReactMin*/ 0.25f, /*ReactMax*/ 0.30f,
-			/*DwellMin*/ 0.60f, /*DwellMax*/ 0.90f, /*SwitchPause*/ 0.13f,
-			/*InterruptDist*/ 23.f, /*InterruptDeg*/ 42.f,
-			/*FullTurnDeg*/ 20.f, /*DeadzoneDeg*/ 8.f,
-			/*TapOn*/ 0.09f, /*TapOff*/ 0.08f, /*MinHold*/ 0.08f,
-			/*LiftGasChance*/ 0.02f, /*UnstickDelay*/ 0.95f,
-			/*WrongWayChance*/ 0.05f, /*OverHoldRate*/ 0.09f, /*MarginErrorCm*/ 85.f,
-			/*OpenBossNotice*/ 0.90f, /*BoostThreshold*/ 0.58f,
+			/*SightMetres*/ 62.f, /*EdgeMargin*/ 0.98f,
+			/*ReactMin*/ 0.25f, /*ReactMax*/ 0.31f,
+			/*DwellMin*/ 0.65f, /*DwellMax*/ 1.00f, /*SwitchPause*/ 0.14f,
+			/*InterruptDist*/ 22.f, /*InterruptDeg*/ 40.f,
+			/*FullTurnDeg*/ 21.f, /*DeadzoneDeg*/ 9.f,
+			/*TapOn*/ 0.10f, /*TapOff*/ 0.08f, /*MinHold*/ 0.09f,
+			/*LiftGasChance*/ 0.03f, /*UnstickDelay*/ 1.05f,
+			/*WrongWayChance*/ 0.06f, /*OverHoldRate*/ 0.11f, /*MarginErrorCm*/ 100.f,
+			/*OpenBossNotice*/ 0.86f, /*BoostThreshold*/ 0.58f,
 			/*bSmartBoost*/ true, /*bUsesDrift*/ true,
-			/*RepairHealth*/ 0.55f, /*ExitNotice*/ 0.90f, /*JobInterest*/ 0.65f,
-			/*CardNoise*/ 1.2f, /*FunBias*/ 0.85f, /*EvolveWeight*/ 8.5f,
-			/*SetWeight*/ 3.2f, /*GoesWithWeight*/ 4.8f, /*NewToyBonus*/ 2.0f,
-			/*RiskyRulePenalty*/ 2.8f, /*RerollFloor*/ 4.0f,
-			/*SpecialForgetMin*/ 12.f, /*SpecialForgetMax*/ 30.f,
-			/*SpecialUseChance*/ 0.72f, /*SpecialPanicHp*/ 0.62f
+			/*RepairHealth*/ 0.55f, /*ExitNotice*/ 0.88f, /*JobInterest*/ 0.62f,
+			/*CardNoise*/ 1.4f, /*FunBias*/ 0.90f, /*EvolveWeight*/ 7.5f,
+			/*SetWeight*/ 2.8f, /*GoesWithWeight*/ 4.2f, /*NewToyBonus*/ 2.2f,
+			/*RiskyRulePenalty*/ 2.4f, /*RerollFloor*/ 3.6f,
+			/*SpecialForgetMin*/ 25.f, /*SpecialForgetMax*/ 65.f,
+			/*SpecialUseChance*/ 0.52f, /*SpecialPanicHp*/ 0.56f
 		};
 		return Kind == EPersonKind::Evening ? Evening : Kind == EPersonKind::Fan ? Fan : Regular;
 	}
 
-	bool SeePlace(ARoadTrip& Trip, const FVector& Place, double MaxMetres, double EdgeMargin)
+	struct FCamView
 	{
+		bool bValid = false;
+		FVector CarPos = FVector::ZeroVector;
+		FVector CamPos = FVector::ZeroVector;
+		FQuat CamQuat = FQuat::Identity;
+		double Wide = 1.0;
+		double WideZ = 0.5625;
+	};
+
+	FCamView CaptureCam(ARoadTrip& Trip, double EdgeMargin)
+	{
+		FCamView V;
 		const ABuggyPawn* Car = Trip.Car();
-		if (!Car) return false;
-		if (FVector::Dist2D(Place, Car->GetActorLocation()) > MaxMetres * 100.) return false;
+		if (!Car) return V;
 		const UWorld* W = Trip.GetWorld();
 		const APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
 		const APlayerCameraManager* Eye = PC ? PC->PlayerCameraManager : nullptr;
-		if (!Eye) return false;
-		const FVector To = Eye->GetCameraRotation().UnrotateVector(Place + FVector(0, 0, 150) - Eye->GetCameraLocation());
-		const double Wide = FMath::Tan(FMath::DegreesToRadians(Car->CameraFov() * .5)) * EdgeMargin;
-		return To.X > 50. && FMath::Abs(To.Y) < To.X * Wide && FMath::Abs(To.Z) < To.X * Wide * 9. / 16.;
+		if (!Eye) return V;
+		V.bValid = true;
+		V.CarPos = Car->GetActorLocation();
+		V.CamPos = Eye->GetCameraLocation();
+		V.CamQuat = Eye->GetCameraRotation().Quaternion();
+		V.Wide = FMath::Tan(FMath::DegreesToRadians(Car->CameraFov() * .5)) * EdgeMargin;
+		V.WideZ = V.Wide * 9. / 16.;
+		return V;
 	}
 
-	bool SeeDanger(ARoadTrip& Trip, const FTripDanger& D, const FVector2f& CarPos, double CarZ, double Clock, const FProfile& P)
+	bool SeePlace(const FCamView& V, const FVector& Place, double MaxMetres)
+	{
+		if (!V.bValid) return false;
+		const double MaxCm = MaxMetres * 100.;
+		const double Dx = Place.X - V.CarPos.X, Dy = Place.Y - V.CarPos.Y;
+		if (Dx * Dx + Dy * Dy > MaxCm * MaxCm) return false;
+		const FVector To = V.CamQuat.UnrotateVector(Place + FVector(0, 0, 150) - V.CamPos);
+		return To.X > 50. && FMath::Abs(To.Y) < To.X * V.Wide && FMath::Abs(To.Z) < To.X * V.WideZ;
+	}
+
+	bool SeeDanger(const FCamView& V, const FTripDanger& D, const FVector2f& CarPos, double CarZ, double Clock, const FProfile& P)
 	{
 		const auto Check = [&](const FVector2f& Pt)
 		{
-			return SeePlace(Trip, FVector(Pt.X, Pt.Y, CarZ), P.SightMetres, P.EdgeMargin);
+			return SeePlace(V, FVector(Pt.X, Pt.Y, CarZ), P.SightMetres);
 		};
 		if (Check(D.At)) return true;
 		if (D.Kind == FTripDanger::EKind::Lane)
@@ -496,11 +520,13 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 		}
 		Impl->LastHealth = Trip.Health;
 
+		const FCamView Cam = CaptureCam(Trip, P.EdgeMargin);
+
 		// Visible dangers only (must pass camera frustum check).
 		for (const FTripDanger& D : Trip.Enemies().Dangers)
 		{
 			if (D.bDone || D.bToy || Clock > D.Ends) continue;
-			const bool bVisible = SeeDanger(Trip, D, Pos, At.Z, Clock, P);
+			const bool bVisible = SeeDanger(Cam, D, Pos, At.Z, Clock, P);
 			if (bVisible)
 			{
 				Snap.Dangers.push_back(D);
@@ -517,12 +543,13 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 		std::vector<FDistFoe> Seen;
 		Seen.reserve(64);
 		const float FoeSightCm = FMath::Min(P.SightMetres, 36.f) * 100.f;
+		const double FoeSightM = FMath::Min<double>(P.SightMetres, 36.);
 		Trip.Crowd()->Near(Pos, FoeSightCm, [&](const FSurfer& X)
 		{
 			if (X.bDead || X.bUnder) return;
 			const float D2 = FVector2f::DistSquared(Pos, X.Flat());
 			if (D2 < 1000.f * 1000.f) ++Snap.CloseCrowd;
-			if (!SeePlace(Trip, X.Pos, FMath::Min<double>(P.SightMetres, 36.), P.EdgeMargin)) return;
+			if (!SeePlace(Cam, X.Pos, FoeSightM)) return;
 			const bool bChain = X.Info->Name == "ChainSurfer";
 			if (bChain && D2 < 1800.f * 1800.f) Snap.bChainAhead = true;
 			FSeenFoe F;
@@ -543,7 +570,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 		// Open boss (must be in camera picture).
 		if (const FTripBoss* Open = Trip.Enemies().OpenBoss())
 		{
-			if (const FSurfer* BX = Trip.Crowd()->Find(Open->Id); BX && !BX->bUnder && SeePlace(Trip, BX->Pos, P.SightMetres, P.EdgeMargin))
+			if (const FSurfer* BX = Trip.Crowd()->Find(Open->Id); BX && !BX->bUnder && SeePlace(Cam, BX->Pos, P.SightMetres))
 			{
 				Snap.bOpenBossInView = true;
 				Snap.bBossKneeling = Open->bKneels;
@@ -554,7 +581,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 		}
 		else if (const FSurfer* BX = Trip.BossId ? Trip.Crowd()->Find(Trip.BossId) : nullptr)
 		{
-			if (!BX->bUnder && SeePlace(Trip, BX->Pos, P.SightMetres, P.EdgeMargin))
+			if (!BX->bUnder && SeePlace(Cam, BX->Pos, P.SightMetres))
 			{
 				Snap.bBossInView = true;
 				Snap.BossPos = BX->Flat();
@@ -565,16 +592,17 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 		float BestChest = 1e18f;
 		for (const FChest& B : Trip.Loot()->Chests())
 		{
-			if (!SeePlace(Trip, B.At, P.SightMetres, P.EdgeMargin)) continue;
+			if (!SeePlace(Cam, B.At, P.SightMetres)) continue;
 			const float D2 = FVector2f::DistSquared(Pos, FVector2f(B.At.X, B.At.Y));
 			if (D2 < BestChest) { BestChest = D2; Snap.bHasChest = true; Snap.ChestPos = FVector2f(B.At.X, B.At.Y); }
 		}
 
 		// Brightest visible star cluster (a real player looks at a pile of stars on screen).
 		float BestStarD2 = 1e18f;
+		const double StarSightM = FMath::Min<double>(P.SightMetres, 32.);
 		for (const FXpDrop& D : Trip.Stars())
 		{
-			if (!SeePlace(Trip, D.At, FMath::Min<double>(P.SightMetres, 32.), P.EdgeMargin)) continue;
+			if (!SeePlace(Cam, D.At, StarSightM)) continue;
 			++Snap.StarCount;
 			const float D2 = FVector2f::DistSquared(Pos, FVector2f(D.At.X, D.At.Y));
 			if (D2 < BestStarD2 && D2 > 120.f * 120.f) { BestStarD2 = D2; Snap.bHasStar = true; Snap.StarPos = FVector2f(D.At.X, D.At.Y); }
@@ -591,7 +619,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 		{
 			const TArray<FTripExit>& Out = Trip.Journey.Exits;
 			const FTripExit& Pick = (HpShare < P.RepairHealth && Out.Last().Perk == ETripPerk::Repair) ? Out.Last() : Out[0];
-			if (SeePlace(Trip, Pick.At, 140., P.EdgeMargin) || Trip.Journey.OpenFor > 2.5f)
+			if (SeePlace(Cam, Pick.At, 140.) || Trip.Journey.OpenFor > 2.5f)
 			{
 				Snap.bHasExit = true;
 				Snap.ExitPos = FVector2f(Pick.At.X, Pick.At.Y);
@@ -600,7 +628,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 		if (Trip.Jobs.Places.Num())
 		{
 			const FVector& Jp = Trip.Jobs.Places[0];
-			if (Trip.Jobs.IsRunning() || SeePlace(Trip, Jp, P.SightMetres, P.EdgeMargin))
+			if (Trip.Jobs.IsRunning() || SeePlace(Cam, Jp, P.SightMetres))
 			{
 				Snap.bHasJob = true;
 				Snap.JobPos = FVector2f(Jp.X, Jp.Y);
@@ -852,33 +880,28 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 	float DesiredDeltaDeg = 0.f;
 	if (Impl->Focus == EFocus::Dodge && UrgentDanger)
 	{
-		if (Impl->Kind == EPersonKind::Evening)
+		if (Impl->Kind != EPersonKind::Fan)
 		{
-			// A first-evening player doesn't solve multi-danger trajectories: they simply swerve away from the ONE glowing spot they noticed.
+			// First-evening and regular players don't solve multi-danger trajectories: they swerve away from the ONE danger they noticed.
 			const float DangerDeg = AngleDeltaDeg(Eye.CarYaw, DirToDeg(UrgentDanger->At - Eye.CarPos));
-			DesiredDeltaDeg = DangerDeg >= 0.f ? -52.f : 52.f;
+			DesiredDeltaDeg = DangerDeg >= 0.f ? -50.f : 50.f;
 		}
 		else
 		{
-			// Regular checks 3 coarse directions up to 15 m; Fan checks 5 directions up to 24 m (still delayed & camera-only).
+			// A genre fan glances left/straight/right up to 20 m (still delayed, camera-only, and keyboard-steered).
 			float BestWorth = -1e9f;
 			float BestDeg = 0.f;
 			const float EffMargin = FMath::Max(40.f, 220.f - P.MarginErrorCm);
-			const bool bFan = Impl->Kind == EPersonKind::Fan;
-			const std::initializer_list<float> Cands = bFan ? std::initializer_list<float>{ -55.f, -30.f, 0.f, 30.f, 55.f } : std::initializer_list<float>{ -45.f, 0.f, 45.f };
-			for (const float CandDeg : Cands)
+			for (const float CandDeg : { -48.f, 0.f, 48.f })
 			{
 				const float A = FMath::DegreesToRadians(Eye.CarYaw + CandDeg);
 				const FVector2f F(std::cos(A), std::sin(A));
 				float Worth = -0.02f * FMath::Abs(CandDeg);
 				for (const FTripDanger& D : Eye.Dangers)
 				{
-					for (const float M : { 0.f, 7.f, 15.f, 24.f })
-					{
-						if (!bFan && M > 15.f) break;
+					for (const float M : { 0.f, 8.f, 18.f })
 						if (D.Reaches(Eye.CarPos + F * (M * 100.f), Eye.Clock + double(M / FMath::Max(Eye.Pace, 6.f)), 0.55f, EffMargin))
 							Worth -= 8.f;
-					}
 				}
 				for (const FSeenFoe& Foe : Eye.Foes)
 				{
@@ -899,7 +922,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 		const float DistM = To.Size() * 0.01f;
 		const float BaseDeg = AngleDeltaDeg(Eye.CarYaw, DirToDeg(To));
 		// First-evening players often drive straight too close to a boss instead of kiting at arm's length.
-		const float KiteDist = Impl->Kind == EPersonKind::Evening ? 10.f : Impl->Kind == EPersonKind::Regular ? 16.f : 20.f;
+		const float KiteDist = Impl->Kind == EPersonKind::Evening ? 10.f : Impl->Kind == EPersonKind::Regular ? 15.f : 20.f;
 		DesiredDeltaDeg = DistM > KiteDist ? BaseDeg : AngleDeltaDeg(Eye.CarYaw, DirToDeg(To) + 58.f);
 	}
 	else if (Impl->Focus == EFocus::Cruise)
@@ -925,13 +948,27 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 				}
 			}
 		}
+		else if (Impl->Kind == EPersonKind::Regular)
+		{
+			// A regular player cruises forward and only swerves around big surfers or bosses directly ahead (not a 64-foe repulsion solver).
+			DesiredDeltaDeg = Impl->WanderYaw;
+			for (const FSeenFoe& Foe : Eye.Foes)
+			{
+				if (!Foe.bBig) continue;
+				const FVector2f To = Foe.Pos - Eye.CarPos;
+				const float L = To.Size();
+				if (L > 100.f && L < 1500.f)
+				{
+					const float Off = AngleDeltaDeg(Eye.CarYaw, DirToDeg(To));
+					if (FMath::Abs(Off) < 26.f) { DesiredDeltaDeg = Off >= 0.f ? -42.f : 42.f; break; }
+				}
+			}
+		}
 		else
 		{
 			float BestWorth = -1e9f;
 			float BestDeg = Impl->WanderYaw;
-			const bool bFan = Impl->Kind == EPersonKind::Fan;
-			const std::initializer_list<float> Cands = bFan ? std::initializer_list<float>{ -42.f, -20.f, 0.f, 20.f, 42.f } : std::initializer_list<float>{ -34.f, 0.f, 34.f };
-			for (const float CandDeg : Cands)
+			for (const float CandDeg : { -38.f, 0.f, 38.f })
 			{
 				const float A = FMath::DegreesToRadians(Eye.CarYaw + CandDeg);
 				const FVector2f F(std::cos(A), std::sin(A));
@@ -948,8 +985,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 						else ++Small;
 					}
 				}
-				const int32 Wall = bFan ? 6 : 9;
-				Worth += 0.35f * float(FMath::Min(Small, 5)) - 0.55f * float(FMath::Max(Small - Wall, 0)) - (bFan ? 2.6f : 1.6f) * float(Big);
+				Worth += 0.35f * float(FMath::Min(Small, 5)) - 0.55f * float(FMath::Max(Small - 6, 0)) - 2.6f * float(Big);
 				if (Worth > BestWorth) { BestWorth = Worth; BestDeg = CandDeg; }
 			}
 			DesiredDeltaDeg = BestDeg;
@@ -1027,8 +1063,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 	}
 	else
 	{
-		// First-evening & regular players mostly mash boost when the bar looks full, or briefly in panic.
-		const bool bPanicBoost = Eye.bJustHurt && Eye.Boost > 0.25f && Impl->Kind == EPersonKind::Regular;
-		In.bBoost = bPanicBoost || Eye.Boost > P.BoostThreshold || (Eye.bBoosting && Eye.Boost > 0.18f);
+		// First-evening & regular players mostly mash boost when the bar looks full.
+		In.bBoost = Eye.Boost > P.BoostThreshold || (Eye.bBoosting && Eye.Boost > 0.18f);
 	}
 }
