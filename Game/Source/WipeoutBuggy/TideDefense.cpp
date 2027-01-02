@@ -355,7 +355,7 @@ namespace Tide
 		Were.clear();
 		for (const Unit& U : Pack) Were.push_back(U.Along);
 		for (auto& T : Towers) Work(T,Dt);
-		for (Thing& X : Things) Move(X,Dt);
+		StepThings(Dt);
 		Things.erase(std::remove_if(Things.begin(),Things.end(),[](const Thing& X){ return X.Life <= 0 || X.Uses <= 0; }),Things.end());
 		for (size_t I = 0; I < Pack.size(); ++I)
 			if (Unit& U = Pack[I]; U.Along < Were[I])

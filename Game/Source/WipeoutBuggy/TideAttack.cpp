@@ -706,7 +706,6 @@ namespace Tide
 	{
 		X.Life -= Dt;
 		if (X.Pace > 0) { X.Along -= X.Pace*Dt; if (X.Along <= 0) { X.Life = 0; return; } X.Pos = Roads[X.Way].At(X.Along); }
-		Structure* T = Owner(X.Owner);
 		if (X.What == Item::Butter) return; // Live knows who slips on it
 		if (X.What == Item::Swell)
 		{
@@ -717,6 +716,7 @@ namespace Tide
 			if ((X.Beat -= Dt) <= 0) { X.Beat = .45f; Daze(X.Pos,King,X.Size,2.6f,1); }
 			return;
 		}
+		Structure* T = Owner(X.Owner);
 		if (!T) { X.Life = 0; return; }
 		if (X.What == Item::Cloud)
 		{
@@ -753,6 +753,96 @@ namespace Tide
 			case Item::Wave: U.Wet = 4; U.Shown = 1.e6f; Hurt(T,U,Water,X.Hit); Push(U,X.Rank >= 5 ? 55.f : 26.f,X.Rank >= 5); break;
 			case Item::Bus: Hurt(T,U,Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); break;
 			default: break;
+			}
+		}
+	}
+
+	void Match::StepThings(float Dt)
+	{
+		if (Things.empty()) return;
+		struct ActiveUnit { float Along; Unit* Ptr; };
+		const size_t RoadCount = Roads.size();
+		thread_local std::vector<std::vector<ActiveUnit>> ByWay;
+		thread_local std::vector<float> WayMin, WayMax;
+		if (ByWay.size() < RoadCount) ByWay.resize(RoadCount);
+		WayMin.assign(RoadCount, 1.e9f);
+		WayMax.assign(RoadCount, -1.e9f);
+		for (size_t W = 0; W < RoadCount; ++W) ByWay[W].clear();
+		for (Unit& U : Pack)
+		{
+			if (U.Health <= 0 || U.Down > 0 || U.Side > 0 || !U.Ashore || U.Rides > 0 || std::abs(U.Stray.X)+std::abs(U.Stray.Y) > 30) continue;
+			const size_t W = size_t(U.Way);
+			ByWay[W].push_back({ U.Along, &U });
+			if (U.Along < WayMin[W]) WayMin[W] = U.Along;
+			if (U.Along > WayMax[W]) WayMax[W] = U.Along;
+		}
+		unsigned LastOwnerId = 0;
+		Structure* LastOwner = nullptr;
+		const auto FindOwner = [&](unsigned Id) -> Structure*
+		{
+			if (Id == LastOwnerId && Id != 0) return LastOwner;
+			LastOwnerId = Id;
+			LastOwner = Owner(Id);
+			return LastOwner;
+		};
+		for (Thing& X : Things)
+		{
+			X.Life -= Dt;
+			if (X.Pace > 0) { X.Along -= X.Pace*Dt; if (X.Along <= 0) { X.Life = 0; continue; } X.Pos = Roads[X.Way].At(X.Along); }
+			if (X.What == Item::Butter) continue;
+			if (X.What == Item::Swell)
+			{
+				X.Along += 230*Dt;
+				if (X.Along >= Roads[X.Way].Length-40) { X.Life = 0; continue; }
+				X.Pos = Roads[X.Way].At(X.Along);
+				if ((X.Beat -= Dt) <= 0) { X.Beat = .45f; Daze(X.Pos,King,X.Size,2.6f,1); }
+				continue;
+			}
+			Structure* T = FindOwner(X.Owner);
+			if (!T) { X.Life = 0; continue; }
+			if (X.What == Item::Cloud)
+			{
+				if ((X.Beat -= Dt) > 0) continue;
+				X.Beat = .75f;
+				int N = 0;
+				for (Unit* U : Near(X.Pos,X.Size)) { if (++N > 4) break; Hurt(T,*U,Shock,X.Hit); EffectAt(Cue::Shot,X.Pos,U->Pos,Zap,.15f); }
+				continue;
+			}
+			if (X.Uses <= 0) continue;
+			const size_t W = size_t(X.Way);
+			auto& List = ByWay[W];
+			if (List.empty()) continue;
+			const float Wide = X.Pace > 0 ? 9.f + X.Pace*Dt : 13.f;
+			if (X.Along + Wide < WayMin[W] || X.Along - Wide > WayMax[W]) continue;
+			const bool bSpiny = X.What == Item::Urchin || X.What == Item::Sister;
+			for (ActiveUnit& AU : List)
+			{
+				if (X.Uses <= 0) break;
+				if (std::fabs(AU.Along - X.Along) > Wide) continue;
+				Unit& U = *AU.Ptr;
+				if (U.Struck == X.Id || U.Health <= 0 || U.Down > 0 || U.Side > 0 || !U.Ashore || U.Rides > 0) continue;
+				if (U.Under > 0 && !bSpiny) continue;
+				if (U.Aloft() && X.What != Item::Tornado && X.What != Item::Wave) continue;
+				U.Struck = X.Id; --X.Uses;
+				switch (X.What)
+				{
+				case Item::Urchin: case Item::Sister:
+				{
+					const int B = X.Rank%16;
+					if (B >= 5) { U.Armour = 0; }
+					Hurt(T,U,Spine,X.Hit*(B >= 5 && (U.Is(Large) || U.Boss()) ? 2.f : 1.f));
+					if (B >= 2) Chill(U,3,.4f);
+					if (B >= 4) X.Hit *= 1.07f;
+					if (X.What == Item::Urchin && X.Rank >= 48) for (Unit* F : Near(X.Pos,52)) if (F != &U) { Hurt(T,*F,Spine,X.Hit*.5f); break; }
+					break;
+				}
+				case Item::Snowman: Hold(U,1.5f,X.Rank >= 5); Hurt(T,U,Cold,X.Hit); break;
+				case Item::Fridge: Hold(U,Recipes[5].Hold,true); Chill(U,3,.4f); Hurt(T,U,Cold,X.Hit); break;
+				case Item::Tornado: if (U.Is(Flies)) U.Low = 3; U.Shown = 1.e6f; Hurt(T,U,Wind,X.Hit); Push(U,75,X.Rank >= 5); AU.Along = U.Along; if (U.Along < WayMin[W]) WayMin[W] = U.Along; if (U.Along > WayMax[W]) WayMax[W] = U.Along; break;
+				case Item::Wave: U.Wet = 4; U.Shown = 1.e6f; Hurt(T,U,Water,X.Hit); Push(U,X.Rank >= 5 ? 55.f : 26.f,X.Rank >= 5); AU.Along = U.Along; if (U.Along < WayMin[W]) WayMin[W] = U.Along; if (U.Along > WayMax[W]) WayMax[W] = U.Along; break;
+				case Item::Bus: Hurt(T,U,Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); AU.Along = U.Along; if (U.Along < WayMin[W]) WayMin[W] = U.Along; if (U.Along > WayMax[W]) WayMax[W] = U.Along; break;
+				default: break;
+				}
 			}
 		}
 	}

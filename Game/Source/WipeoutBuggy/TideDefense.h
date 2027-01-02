@@ -441,6 +441,7 @@ namespace Tide
 		bool Fire(Structure& T, Arm& W);
 		void Perform(Structure& T);
 		void Move(Thing& X, float Dt);
+		void StepThings(float Dt);
 		int Evening();
 		Structure* Owner(unsigned Id);
 		float Might(const Structure& T, const Arm& W) const;
