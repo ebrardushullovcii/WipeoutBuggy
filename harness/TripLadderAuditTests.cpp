@@ -60,12 +60,18 @@ static FTripMore LadderAudit("ladderaudit", [](FTripCheck& Say)
 		const float GrownAlone = T->Arms()->Load.Power.CarSize;
 		Say(FMath::IsNearlyEqual(GrownAlone, 1.45f, 0.01f), "MonsterTruck step 10 at N=5 reaches 1.45x CarSize (" + std::to_string(GrownAlone) + ")");
 
-		// Adding GiantMode level 1 (1.25x) should not shrink an already larger 1.45x MonsterTruck.
+		// Adding GiantMode level 1 (1.25x) must not shrink an already larger 1.45x MonsterTruck (stacks to 1.55x).
 		T->Arms()->Load.Give("GiantMode", 1);
 		T->Meta.Refresh(*T);
 		const float WithGiant = T->Arms()->Load.Power.CarSize;
 		std::printf("      MonsterTruck N=5 + GiantMode lv1 CarSize = %.2f (was %.2f)\n", WithGiant, GrownAlone);
-		Say(WithGiant >= 1.25f, "MonsterTruck N=5 + GiantMode lv1 CarSize measured (" + std::to_string(WithGiant) + ")");
+		Say(WithGiant > GrownAlone && FMath::IsNearlyEqual(WithGiant, 1.55f, 0.01f), "MonsterTruck N=5 + GiantMode lv1 grows to 1.55x (" + std::to_string(WithGiant) + ")");
+
+		// Adding WideLoad (1.45x) with GiantMode lv1 + MonsterTruck N=5 keeps WideLoad's 1.45x base + 0.30x = 1.75x.
+		T->Meta.Give(*T, "WideLoad");
+		T->Meta.Refresh(*T);
+		const float WithWide = T->Arms()->Load.Power.CarSize;
+		Say(FMath::IsNearlyEqual(WithWide, 1.75f, 0.01f), "MonsterTruck N=5 + GiantMode lv1 + WideLoad reaches 1.75x (" + std::to_string(WithWide) + ")");
 	}
 
 	// 3. LostLuggage step 10 (Wrong label) swaps borrowed step-5 rule after 30s and applies it in FTripCarRules::On.

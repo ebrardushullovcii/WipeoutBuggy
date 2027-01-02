@@ -136,6 +136,8 @@ void FTripMeta::AddUp(ARoadTrip& Trip)
 	TripExtras::Stats(Trip, Put);
 	AFinds::Blessings = Sums;
 	Trip.Weapons->Load.Recount();
+	if (const float Big = Sums.FindRef("CarSize"); Big > Trip.Weapons->Load.Power.CarSize) Trip.Weapons->Load.Power.CarSize = Big;
+	if (const float More = Sums.FindRef("CarSizeMore"); More > 0.f) Trip.Weapons->Load.Power.CarSize += Trip.Weapons->Load.Power.CarSize > 1.01f ? More * (2.f / 3.f) : More;
 	// Only what sits on the car needs a new look, and Refresh looks for it all again.
 	if (Trip.Buggy) { SizeNow = -1.f; Trip.Weapons->RefreshBoost(); }
 	TuneCar(Trip);
