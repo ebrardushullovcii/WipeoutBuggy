@@ -212,6 +212,16 @@ void ADamFinale::Tick(float Dt)
 	const FFinalePlan& Plan = FFinalePlan::Get();
 	if (!Plan.IsReady()) return;
 	if (bShotDone) ForgetShot();
+	if (bHolds)
+	{
+		const ARoundController* PC = Player();
+		const FGameSettings& Set = FGameSettings::Get();
+		bool bOn = false;
+		for (const FKey& K : { Set.KeyOf(EAct::Accept, false), Set.KeyOf(EAct::Accept, true), Set.KeyOf(EAct::Back, true), EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::LeftMouseButton, EKeys::Gamepad_Special_Right })
+			bOn |= K.IsValid() && PC->WasInputKeyJustPressed(K);
+		if (bOn && !PC->WindowAway()) LetGo();
+		return; // the press that goes on must not skip as well
+	}
 	// The normal pause menu no longer opens once the fight is over. Hold both the
 	// real-time clock and the input here while a report or another window is in front.
 	if (Now != EFinaleAct::None && (GetWorld()->IsPaused() || Player()->WindowAway() || (Menu() && Menu()->Current() == EMenu::Pause))) return;

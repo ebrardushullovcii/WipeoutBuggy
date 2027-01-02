@@ -10,6 +10,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "DamFinale.h"
 #include "GameSettings.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "InputKeyEventArgs.h"
@@ -110,6 +111,10 @@ void ARoundController::PauseForWindow(const TCHAR* Why)
 {
 	ReleaseControls();
 	if (!Menus || Menus->IsOpen()) return;
+#if !PLATFORM_IOS // there the whole app stands still
+	// After the last hit there is no pause menu, so the ending waits by itself.
+	if (ADamFinale* Finale = ADamFinale::Get(GetWorld())) Finale->Hold();
+#endif
 	Menus->PauseGame();
 	// The PC's tests of Alt+Tab look for this line.
 	if (Menus->IsOpen()) UE_LOG(LogTemp, Display, TEXT("Round paused: the window %s"), Why);

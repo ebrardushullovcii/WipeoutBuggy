@@ -96,6 +96,9 @@ public:
 	int32 Choice() const { return Chosen; }
 	/** 0 endless, 1 garage, 2 main menu. */
 	void Press(int32 Button);
+	/** The window is gone: the whole world waits, and goes on with the next press once it is back. Not on the page with the results, where nothing runs. */
+	void Hold();
+	bool Holds() const { return bHolds; }
 
 	// ---- for the F1 menu
 	void TryFall(int32 Stage);
@@ -214,6 +217,8 @@ private:
 	// The endings
 	EFinaleAct Now = EFinaleAct::None;
 	float EndT = 0.f, RealT = 0.f, CardAt = -1.f, SkipHeld = 0.f, Slide = 0.f, SlideSpeed = 0.f, Flip = 0.f, FlipSpeed = 0.f, UsualSound = .4f, UsualSpeed = 1.f;
+	void LetGo();
+	bool bHolds = false;
 	bool bSkipReleased = false, bWonBefore = false, bSeated = false, bCleared = false, bSlow = false, bPaid = false, bOver = false, bLoneCard = false, bShotDone = false;
 	int32 BankBefore = 0, PaidRound = -1, Chosen = 0;
 	TArray<bool> GotRing, GotLift;

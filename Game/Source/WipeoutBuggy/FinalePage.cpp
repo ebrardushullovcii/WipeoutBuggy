@@ -38,6 +38,7 @@ static FTunePageMaker Page(TEXT("Dam finale"), 42, [](FTunePage& P, UTunePanel& 
 	P.Action(TEXT("Burst the dam"), Do([](ADamFinale& F) { F.TryBurst(); }));
 	P.Action(TEXT("Open the Plughole"), Do([](ADamFinale& F) { F.TryPlughole(); }));
 	P.Action(TEXT("Take a postcard now, or put it away"), Do([](ADamFinale& F) { F.TryCard(); }));
+	P.Action(TEXT("Pause the ending, as when another window comes to the front"), Do([](ADamFinale& F) { F.Hold(); }), [Me] { const ADamFinale* F = ADamFinale::Get(Me->World()); return FString(F && F->Holds() ? TEXT("paused") : TEXT("")); });
 	P.Action(TEXT("Leave the unfinished ending under Continue"), Do([](ADamFinale& F) { F.WaitOnTitle(); }),
 		[Me] { const ADamFinale* F = ADamFinale::Get(Me->World()); return FString(F && F->CanWaitOnTitle() ? TEXT("ready") : TEXT("during a win")); });
 	// ---- what belongs to it

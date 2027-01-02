@@ -66,6 +66,16 @@ int32 SFinaleScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 		P.Layer = D.Layer;
 	}
 	if (F->ShowsCard()) Card(P, Size);
+	if (F->Holds())
+	{
+		P.Layer += 1;
+		P.Fill({ 0, 0 }, Size, FLinearColor(.02f, .05f, .12f, .55f));
+		const FPainter D = P.Group(In.At, { 1920, 1080 }, In.Scale, 0.f, { 0, 0 });
+		D.Text(TEXT("Paused"), { 960, 420 }, EFont::Sign, 110, Cream, EAlign::Center, 8.f);
+		const float W = D.Key(FGameSettings::Get().Hint(EAct::Accept), { 840, 592 }, .9f);
+		D.Text(TEXT("Go on"), { 856.f + W, 600 }, EFont::Bold, 34, Cream, EAlign::Left, 4.f);
+		P.Layer = D.Layer;
+	}
 	return P.Layer + 1;
 }
 

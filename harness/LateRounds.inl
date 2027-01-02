@@ -71,11 +71,23 @@
 		M->Watch(.016f);
 		F->Player()->bWatchesWindow = true;
 		const float Time = F->EndSeconds();
+		ARoundController* PC = F->Player();
+		const auto Key = [PC](FKey K, EInputEvent E) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, E, E == IE_Pressed ? 1.f : 0.f)); };
+		F->bWonBefore = true; // then one press skips, and the one that goes on must not
 		{
 			const TGuardValue<bool> Slate(FSlateApplication::bInitialized_, true), Away(FSlateApplication::bActive_, false);
+			PC->PauseForWindow(TEXT("lost the front"));
 			for (int i = 0; i < 20; ++i) F->Tick(.05f);
 		}
 		Expect(F->EndSeconds() == Time, "waits when the window is away");
+		Expect(F->Holds() && R->GetWorld()->IsPaused(), "the whole world waits with it");
+		for (int i = 0; i < 20; ++i) F->Tick(.05f);
+		Expect(F->Holds() && F->EndSeconds() == Time, "coming back alone doesn't start it");
+		Key(EKeys::SpaceBar, IE_Pressed);
+		F->Tick(.05f);
+		Expect(!F->Holds() && !R->GetWorld()->IsPaused() && F->EndSeconds() == Time, "a press goes on and skips nothing");
+		PC->FlushPressedKeys();
+		F->bWonBefore = false;
 		{
 			const TGuardValue<bool> Paused(R->GetWorld()->bPaused_, true);
 			F->Tick(.05f);

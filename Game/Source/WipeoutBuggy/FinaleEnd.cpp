@@ -98,6 +98,7 @@ void ADamFinale::Finish(bool bToStart)
 	const bool bWasOn = Now != EFinaleAct::None;
 	Speed(1.f);
 	LeaveSeat();
+	if (Round) LetGo();
 	Now = EFinaleAct::None;
 	bOver = true; bLoneCard = false; CardAt = -1.f;
 	Picture = Soft = nullptr;
@@ -151,6 +152,23 @@ bool ADamFinale::CanSkip() const
 {
 	if (Now == EFinaleAct::Lose) return !ShowsCard() && EndT > .5f;
 	return Now == EFinaleAct::Win && !ShowsCard() && EndT < FFinalePlan::Get().Rule("PhotoAt") - .2f && EndT > (bWonBefore ? .5f : FFinalePlan::Get().Rule("ClearAt"));
+}
+
+void ADamFinale::Hold()
+{
+	if (bHolds || Now == EFinaleAct::None || (Menu() && Menu()->IsOpen()) || ResultSeconds() >= 0.f) return;
+	bHolds = true;
+	UGameplayStatics::SetGamePaused(this, true);
+	UE_LOG(LogTemp, Display, TEXT("Finale paused at second %.1f"), EndT);
+}
+
+void ADamFinale::LetGo()
+{
+	if (!bHolds) return;
+	bHolds = bSkipReleased = false;
+	SkipHeld = 0.f;
+	Round->GoOn(); // stays paused if a page is open
+	UE_LOG(LogTemp, Display, TEXT("Finale goes on at second %.1f"), EndT);
 }
 
 void ADamFinale::Keys(float Dt)
