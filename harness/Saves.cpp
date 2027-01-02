@@ -97,6 +97,16 @@
 #include <unistd.h>
 #include <vector>
 
+#if defined(__clang__)
+extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
+#endif
+static void FlushCoverage()
+{
+#if defined(__clang__)
+	if (__llvm_profile_write_file) __llvm_profile_write_file();
+#endif
+}
+
 namespace
 {
 	namespace fs = std::filesystem;
@@ -5505,9 +5515,9 @@ namespace
 		};
 
 		pid_t PidA = fork();
-		if (PidA == 0) _exit(RunWaves(DirA, false, OutA));
+		if (PidA == 0) { const int Rc = RunWaves(DirA, false, OutA); FlushCoverage(); _exit(Rc); }
 		pid_t PidB = fork();
-		if (PidB == 0) _exit(RunWaves(DirB, true, OutB));
+		if (PidB == 0) { const int Rc = RunWaves(DirB, true, OutB); FlushCoverage(); _exit(Rc); }
 		int StA = 0, StB = 0;
 		waitpid(PidA, &StA, 0);
 		waitpid(PidB, &StB, 0);
@@ -5892,7 +5902,7 @@ namespace
 		FSaveWriter::Get().WaitAtMost(0.1);
 		Expect(Clock() - From < 1.0, "a crash doesn't wait forever");
 		FSafeFile::PretendSlow() = 0.f;
-		_exit(Failures.empty() ? 0 : 1);
+		{ FlushCoverage(); _exit(Failures.empty() ? 0 : 1); }
 	}
 
 	/** The XP of the round in a save file's text, or -1 when the text isn't whole. */
@@ -6212,7 +6222,7 @@ namespace
 			for (const std::string& F : Failures) Msg += F + "\n";
 			if (!Msg.empty()) { const ssize_t Ign = write(Pipe[1], Msg.data(), Msg.size()); (void)Ign; }
 			close(Pipe[1]);
-			_exit(Failures.empty() ? 0 : 1);
+			{ FlushCoverage(); _exit(Failures.empty() ? 0 : 1); }
 		}
 		close(Pipe[1]);
 		std::string Out;
