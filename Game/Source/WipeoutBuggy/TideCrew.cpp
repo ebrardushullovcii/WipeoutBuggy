@@ -208,7 +208,7 @@ void ATideCrew::Enlarge(ATowerActor& T, float Recoil, float Big)
 	static const FName Merged("TideMerged");
 	static const FName Packed("TidePacked");
 	// Every step makes it bigger, so an old hand towers over a beginner.
-	const FVector Size = FVector(1.f - .05f * Recoil, 1.f - .05f * Recoil, 1.f + .11f * Recoil) * Big * (TowerSize * (T.ActorHasTag(Merged) ? MergedSize : (.85f + .05f * FMath::Min(FMath::Max(T.Tier[0], T.Tier[1]), 6))) * (T.ActorHasTag(Packed) ? .45f : 1.f));
+	const FVector Size = FVector(1.f - .05f * Recoil, 1.f - .05f * Recoil, 1.f + .11f * Recoil) * Big * (TowerSize * FTideMarks::Room() * (T.ActorHasTag(Merged) ? MergedSize : (.85f + .05f * FMath::Min(FMath::Max(T.Tier[0], T.Tier[1]), 6))) * (T.ActorHasTag(Packed) ? .45f : 1.f));
 	if (T.Foot.GetScale3D().Equals(Size)) return;
 	T.SetActorScale3D(Size);
 	T.Foot.SetScale3D(Size);
@@ -400,9 +400,14 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 			Fx.Puff(Where - Forward * 150.f * Big + Shown.Slope.GetRightVector() * (Left * 85.f * Big) + TideUp * 30., FMath::FRandRange(40.f, 75.f) * Big * FMath::Lerp(1.f, .5f, Down), FMath::Lerp(FLinearColor(.86f, .7f, .47f), FLinearColor(.55f, .34f, .17f), Down), FMath::FRandRange(.45f, .8f), .5f, .05f * (1.f - Down), -Forward * 260.f + TideUp * FMath::FRandRange(140., 330.));
 		}
 	}
-	// The boost burns behind both rear wheels.
-	if (S.bWheel && S.bBoost && S.Fuel > 0.f && Dt > 0.f) for (const float Left : { -1.f, 1.f })
-		Fx.Puff(Where - Forward * 210.f * Big + Shown.Slope.GetRightVector() * (Left * 45.f * Big) + TideUp * 80. * Big, FMath::FRandRange(20.f, 34.f) * Big, FMath::RandBool() ? FLinearColor(1.f, .42f, .04f) : FLinearColor(.12f, .5f, 1.f), .2f, .8f, .5f, -Forward * 900.f);
+	// The boost burns out of its own pipes, like in a round.
+	if (S.bWheel && S.bBoost && S.Fuel > 0.f && Dt > 0.f)
+	{
+		const FCarModel& Model = FCarModel::Of(TideHeroCars[Who]);
+		const FTransform Hull = Car->GetActorTransform();
+		for (int32 i = 0; i < Model.JetCount(); ++i)
+			ABuggyPawn::Jet(this, Hull.TransformPosition(Model.PipeAt(i)), Hull.GetRotation().RotateVector(Model.FlameWay * Model.PipeSide(i)).GetSafeNormal(), float(Clock) + i * .13f, .35f, Big * Model.FlameSize * 1.2f);
+	}
 	// Their own colour on the ground under them, so that nobody has to look for a small car among big towers.
 	if (HeroGround > 0.f && Down < .5f) Fx.Disc(FVector(Where.X, Where.Y, Shown.Ground) + TideUp * 60., 270.f * Big, TideHeroColors[Who], HeroGround);
 	if (S.bDrives) Fx.Disc(At(S.Goto) + TideUp * 25., 210.f + 40.f * FMath::Sin(float(Clock) * 9.f), TideHeroColors[Who], .55f);
@@ -832,6 +837,7 @@ void ATideCrew::ShowCues(float Dt)
 				// The big trick of a merged tower: its color lights up the sky and runs out over the road as far as it works.
 				const FLinearColor C = FTideMarks::Merged[FMath::Clamp(E.Type, 0, Tide::Merges - 1)];
 				Beacons.Add({ At(E.From), 0.f, 1.1f, 700.f, C });
+				MergeTrick(E);
 				AFxStrips::Play(this, FStrip("Shock_Ring", At(E.To) + TideUp * 30., 1.5f).Tinted(C));
 				for (int32 i = 0; i < 3; ++i) Laters.Add({ i * .13f, [this, C, Where = At(E.To), Far = FMath::Min(E.Size, 240.f) * Unit, i] { Round->Effects->Ring(Where + TideUp * 40., Far * (1.f - i * .2f), C, .6f); } });
 				Rumble = FMath::Max(Rumble, .45f);
@@ -1192,6 +1198,11 @@ void ATideCrew::DrawStages(float Dt)
 	Marks.bFromTheCar = Down > .5f;
 	Marks.bLegendHeads = bLegendShow;
 	Marks.Begin();
+	{
+		int32 Many = 0;
+		for (const Tide::Structure& S : Match->Towers) Many += S.Star < 0;
+		Marks.Count(Many, Dt);
+	}
 	for (const Tide::Structure& S : Match->Towers)
 	{
 		FTowerShown* Shown = S.Star < 0 ? Towers.Find(S.Id) : nullptr;
@@ -1220,9 +1231,11 @@ void ATideCrew::Trace(const Tide::Effect& E)
 		Shown->Traced = .07f;
 		FTracer T;
 		T.Type = E.Type; T.Step = FMath::Max(S.A, S.B);
-		T.From = At(E.From) + TideUp * (1350. * TowerSize); T.To = At(E.To) + TideUp * 200.;
+		T.From = At(E.From) + TideUp * (1350. * TowerSize * Marks.Room()); T.To = At(E.To) + TideUp * 200.;
 		T.Flight = E.Type == Tide::Zap || E.Type == Tide::Light ? .16f : .24f;
 		Tracers.Add(T);
+		// A flash where it leaves the tower, so the eye finds whose shot it was.
+		if (Shown->Recoil > .7f) AFxStrips::Play(this, FStrip("Spark_Burst", T.From, (.9f + .15f * T.Step) * TracerSize).Tinted(FTideMarks::Glow(FTideMarks::Towers[T.Type])).Lasting(.2f));
 		return;
 	}
 }
@@ -1564,6 +1577,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Legendary towers, times the size of the others"), TEXT("x"), "TideLegendSize", .05, .5, 2.5, 2, [] { return double(LegendSize); }, [](double V) { LegendSize = float(V); }).Starts(1.28);
 	P.Switch(TEXT("Legendary towers: somebody on top, and their own big tricks"), "TideLegendShow", [] { return bLegendShow; }, [](bool b) { bLegendShow = b; }).Starts(1);
 	P.Number(TEXT("Whoever stands on a legendary tower"), TEXT("x"), "TideLegendMascot", .05, .3, 2, 2, [] { return double(LegendMascot); }, [](double V) { LegendMascot = float(V); }).Starts(1);
+	P.Number(TEXT("With many towers: how much smaller they and their flags get"), TEXT("%"), "TideRoom", 10, 0, 200, 0, [] { return double(FTideMarks::Thins * 100.f); }, [](double V) { FTideMarks::Thins = float(V) / 100.f; }).Starts(100);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);
 	FTideMarks::Tuning(P);
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);

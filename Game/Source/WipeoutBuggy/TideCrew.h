@@ -154,6 +154,8 @@ private:
 	FTidePlays Plays;
 	/** Legendary towers, see TideLegendShow.cpp. */
 	void DrawLegend(const Tide::Structure& S, FTowerShown& Shown, const FVector& Foot, double Top);
+	/** What a merged tower's big trick looks like where it hits. See TideMergeShow.cpp. */
+	void MergeTrick(const Tide::Effect& E);
 	void LegendTrick(const Tide::Structure& S, FTowerShown& Shown);
 	bool LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowerShown& Shown);
 	void DrawParade();

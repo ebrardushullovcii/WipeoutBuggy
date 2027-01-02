@@ -122,12 +122,19 @@ void FTideMarks::End()
 	for (const FDyed& D : All) if (UMaterialInstanceDynamic* M = D.Paint.Get()) M->SetVectorParameterValue(D.Name, Mix(D));
 }
 
+void FTideMarks::Count(int32 Many, float Dt)
+{
+	const float Full = FMath::Clamp((Many - 8) / 10.f, 0.f, 1.f) * Thins, Want = 1.f - .2f * Full;
+	Roomy = FMath::Abs(Roomy - Want) < .004f ? Want : FMath::FInterpTo(Roomy, Want, Dt, 3.f);
+	Flags = FMath::FInterpTo(Flags, FMath::Max(1.f - .6f * Full, 0.f), Dt, 3.f);
+}
+
 void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop)
 {
 	const bool bMerged = S.Merge >= 0;
 	const FLinearColor Color = Of(S), Second = bMerged ? Towers[FMath::Clamp(S.Mate.Type, 0, Tide::Kinds - 1)] : Color;
 	const int32 Most = bMerged ? FMath::Max(FMath::Max(S.A, S.B), FMath::Max(S.Mate.A, S.Mate.B)) : FMath::Max(S.A, S.B);
-	const float Wide = (bMerged ? 1340.f : S.bLegend ? 1480.f : 1130.f) * (1.f + .12f * Pop);
+	const float Wide = (bMerged ? 1340.f : S.bLegend ? 1480.f : 1130.f) * (1.f + .12f * Pop) * Roomy;
 	const auto Drum = [&](const FLinearColor& C, float Across, float From, float To, float Glow = 0.f)
 	{
 		Pool(EShape::Cylinder, C, Glow).Add(FTransform(FQuat::Identity, Foot + FVector(0, 0, (From + To) * .5f), FVector(Across / 100.f, Across / 100.f, (To - From) / 100.f)));
@@ -176,8 +183,8 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	}
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		if (Steps[Side] < 1 || bFromTheCar) continue; // from the road they would only be in the way
-		const float Left = Side ? 1.f : -1.f, High = Steps[Side] < 3 ? 560.f + 170.f * Steps[Side] : 900.f + 130.f * FMath::Min(Steps[Side], 6);
+		if (Steps[Side] < 1 || bFromTheCar || (Flags < .5f && Pop < .05f)) continue; // from the road they would only be in the way
+		const float Left = Side ? 1.f : -1.f, Cut = Pop < .05f ? Flags : 1.f, High = (Steps[Side] < 3 ? 560.f + 170.f * Steps[Side] : 900.f + 130.f * FMath::Min(Steps[Side], 6)) * (.4f + .6f * Cut);
 		const FVector At = Foot + FVector(-Wide * .1f, 0, 0) + FVector(0, Left * Wide * .46f, 0);
 		Pool(EShape::Cylinder, TideCream).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High * .5f), FVector(.34f, .34f, High / 100.f)));
 		Pool(EShape::Sphere, TideGold, .25f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High + 30.f), FVector(.85f)));
@@ -186,7 +193,7 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 		for (int32 i = 0; i < FMath::Min(Steps[Side], 3); ++i)
 		{
 			const float Sway = 26.f * FMath::Sin(Clock * 5.f - i * 1.1f + S.Id) * (i + 1) / 3.f;
-			Pool(EShape::Cube, Cloth).Add(FTransform(FRotator(0, Sway * .6f, 0), At + FVector(Sway, Left * (110.f + i * 190.f), High - 200.f), FVector(.14f, 2.05f, 3.7f - i * .55f)));
+			Pool(EShape::Cube, Cloth).Add(FTransform(FRotator(0, Sway * .6f, 0), At + FVector(Sway, Left * (110.f + i * 190.f) * Cut, High - 200.f * Cut), FVector(.14f, 2.05f * Cut, (3.7f - i * .55f) * Cut)));
 		}
 	}
 	if (Most < 6) return;

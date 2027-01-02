@@ -40,6 +40,10 @@ public:
 	bool bFromTheCar = false;
 	/** Somebody of their own stands on legendary towers, so they wear no crown. */
 	bool bLegendHeads = false;
+	/** Twenty towers side by side hide the road, so from eight on all of them get a little smaller, and the flags more than that. 1 is full size. */
+	static inline float Thins = 1.f;
+	void Count(int32 Towers_, float Dt);
+	static float Room() { return Roomy; }
 	void Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop);
 	/** Something is about to land: a red exclamation mark as high as a tower, and a ring that closes until it does. Left is 1 at first and 0 when it lands. */
 	void Bang(const FVector& Over, float Size, float Left, float Clock);
@@ -96,4 +100,7 @@ private:
 	TArray<FDyed> All;
 	TWeakObjectPtr<AActor> Owner;
 	float WasStrong = -1.f, WasBright = -1.f, WasLifted = -1.f;
+	/** How big everything is with so many towers, and how big the flags. */
+	static inline float Roomy = 1.f;
+	float Flags = 1.f;
 };
