@@ -21,8 +21,8 @@ struct FFightBeat
 	/** How often a second. 0 is once per picture. */
 	inline static float PerSecond = 60.f;
 
-	/** How long the surfers and towers have to think for now, in seconds. 0 means not in this picture. */
-	float Take(float Dt);
+	/** How long the surfers and towers have to think for now, in seconds. 0 means not in this picture. RealDt is undilated display frame time (<= 0 falls back to Dt). */
+	float Take(float Dt, float RealDt = 0.f);
 	/**
 	 * This one is about to move for so many seconds. Call it where Was is set.
 	 * Next: when it moves again, for whoever skips some steps. Dt then has to be everything since the last time. 0 is with the next step.
@@ -44,7 +44,7 @@ struct FFightBeat
 private:
 	friend class FRoundSave;
 	/** Seconds that nobody has thought about yet, and the time of the last step. */
-	float Left = 0.f;
+	float Left = 0.f, RealLeft = 0.f, SimStep = 1.f / 60.f;
 	double At = 0.0;
 	float Usual = 1.f / 60.f;
 	uint32 Steps = 0;

@@ -77,7 +77,7 @@ FBuildUndo::FBefore FBuildUndo::Before(ARoundGame& R, EAction Action, ATowerActo
 		FPartBefore& B = S->Parts.AddDefaulted_GetRef();
 		B.Site = int32(Part->Site - R.Map().Sites.GetData());
 		B.Type = Part->Info->Name; B.Square = *Part->Site;
-		B.Stand = Pair ? Pair->HomeOf(*Part) : Part->GetActorTransform();
+		B.Stand = Pair ? Pair->HomeOf(*Part) : R.Stand(B.Site, B.Type);
 		B.PaidAdjustment = Ledger ? Ledger->AddedWorth(*Part) : 0;
 		B.Lead = AEndless::LeadOf(&R, *Part);
 		for (int32 P : { 0, 1 }) { B.Tier[P] = Part->Tier[P]; B.Goal[P] = Part->Goals[P]; }

@@ -157,7 +157,7 @@ void SRoundScreens::Opened()
 	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = bViewHeld = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = bPhoneAll = false;
 	RepeatKey = FKey(); bRepeated = false;
-	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
+	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = bMouse = false;
 	PanBy = FVector2f::ZeroVector;
 	bFollow = false;
 	ResetBuildView();
@@ -3594,6 +3594,7 @@ void SRoundScreens::Click()
 bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
+	if (K.IsGamepadKey()) bMouse = false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
 	if (K == EKeys::Gamepad_Special_Left && Round->IsBuilding()) bViewHeld = true;
 	if (Round->IsBuilding() && !Round->IsPaused() && !Selling() && Purchases.Available() &&

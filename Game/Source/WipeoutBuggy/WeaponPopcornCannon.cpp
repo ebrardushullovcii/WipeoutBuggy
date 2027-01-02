@@ -177,8 +177,9 @@ private:
 	void DropTub(const FShot& W)
 	{
 		const FVector Origin = CarAt(), Forward = Ahead();
+		const FVector GroundOrigin(Origin.X, Origin.Y, Floor(FVector2f(Origin.X, Origin.Y), Origin.Z));
 		TArray<FSurfer*> Front, Back;
-		for (FSurfer* O : Near(Origin, W.Reach, W))
+		for (FSurfer* O : Near(GroundOrigin, W.Reach, W))
 		{
 			if (Crowd().InAir(*O)) continue;
 			(FVector::DotProduct(O->Pos - Origin, Forward) > 0. ? Front : Back).Add(O);

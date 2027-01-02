@@ -151,8 +151,8 @@ private:
 	FName Map;
 	FVector PlayMin = FVector::ZeroVector, PlayMax = FVector::ZeroVector;
 	FVector Eye = FVector::ZeroVector, Look = FVector::ForwardVector;
-	double Level = -5000.;
-	float Time = 0.f, WindYaw = 0.f, NextRound = 0.f;
+	double Level = -5000., Time = 0.0, NextRound = 0.0;
+	float WindYaw = 0.f;
 	int32 Next = 0;
 	/** Traces so far in this frame. */
 	mutable int32 Traces = 0;
@@ -163,7 +163,7 @@ private:
 	TWeakObjectPtr<ARoundGame> Round;
 	TWeakObjectPtr<APawn> TickPrereqPawn;
 	TArray<TWeakObjectPtr<APawn>> CachedPawns;
-	float PawnRefreshAt = -1.f;
+	double PawnRefreshAt = -1.0;
 	FRandomStream Dice;
 };
 
