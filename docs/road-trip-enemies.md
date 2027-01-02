@@ -103,7 +103,7 @@ His health adjusts to what your weapons really do to him, within limits, so a we
 
 ### The second half
 
-At half his health every boss changes the fight once, and each in his own way. The answer is always a way to drive, and it wears him out like one of his big moves. What doesn't get answered ends by itself and comes again later. [trip_second_half.csv](../data/trip_second_half.csv) has the numbers, and `TripSecondHalf.cpp` the rest.
+At half his health every boss changes the fight once, and each in his own way. The answer is always a way to drive, and it wears him out like one of his big moves. What doesn't get answered ends by itself and comes again later. [trip_second_half.csv](../data/trip_second_half.csv) has the numbers, and `TripSecondHalf.cpp` and `TripSecondHalfNew.cpp` the rest.
 
 | Boss | What changes | The answer |
 |---|---|---|
@@ -117,6 +117,9 @@ At half his health every boss changes the fight once, and each in his own way. T
 | Cuckoo Klaus | Turns time back once, then winds himself up | Drive round him, ahead of the hand |
 | Planet Gouda | A ring around him, and two cheese pads outside | Hit a pad and land on him |
 | Surfer king | Waves from everywhere, three times | Be in the calm spot when they break, at least twice |
+| Rigged Rita | Stands still and rattles, while her claw tries its luck | Race past her left side, then her right side, then her left again: tilt |
+| Red Light Fred | A driving test: a light over the car, green and red in turns | Only the way driven at green counts. Brake at red, or some of it is gone |
+| Lefty | A loose thread hangs out of him | Catch its end and keep driving until he comes undone |
 
 `harness/build/play tripmore . secondhalf` drives every answer, and `secondhalf_measure` compares fights with and without (`TRIP_MEASURE_LEVEL`, `TRIP_MEASURE_SEEDS`, `TRIP_MEASURE_WHO`). `play tripmore . folk` and `captain` do the same for the four above and for the captain's own moves.
 

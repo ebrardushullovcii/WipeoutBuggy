@@ -30,6 +30,9 @@ inline bool BossAnswer(ARoadTrip& Trip, FVector2f& To)
 		if (Who == "SurfVan") { if (!H.bRampOpen) continue; To = Through(H.Spot[0], H.Dir[0], 1300.f); return true; }
 		if (Who == "SharkRider" || Who == "BigBrenda") { if (Nearest()) return true; continue; }
 		if (!H.State) continue;
+		if (Who == "RiggedRita") { if (Nearest()) { const FVector2f Way = (To - Car).GetSafeNormal(); To += Way * 200.f; return true; } continue; }
+		if (Who == "Lefty" && Nearest()) return true;
+		if (Who == "Lefty" || Who == "RedLightFred") { To = Him + (Out + FVector2f(-Out.Y, Out.X) * .9f).GetSafeNormal() * 1700.f; return true; }
 		if (Who == "KiteCaptain" || Who == "PlanetGouda") { if (Nearest()) return true; continue; }
 		if (Who == "SurferKing") { if (H.Fuse[0] <= 0.f) continue; To = H.Spot[0]; return true; }
 		if (Who == "CuckooKlaus") { const FVector2f Round = FVector2f(-Out.Y, Out.X) * B.Spin; To = Him + (Out + Round * .9f).GetSafeNormal() * 1500.f; return true; }
@@ -151,6 +154,8 @@ struct FTripBot
 			}
 		}
 		In.Steer = FMath::Clamp(Steer, -1.f, 1.f);
+		// Red is red.
+		if (Who == "good") for (const FTripDanger& D : Trip.Enemies().Dangers) if (D.bStill) { In.Throttle = Pace > 2.5f ? -1.f : 0.f; return; }
 		// Going somewhere exact takes a tighter turn.
 		if (bAnswer && FMath::Abs(Steer) > .6f && Pace > 9.f) { In.Throttle = 0.f; return; }
 		if (bRush) { In.bBoost = true; return; }

@@ -9,3 +9,6 @@ ExcessBaggage,0.5,lost control,Knock his suitcases back at him,BaggageBurst,Bagg
 CuckooKlaus,0.5,five to twelve,Drive around him ahead of the hand,KlausMidnight,KlausCuckoo,1.4,10,10,0.5,14,0.1
 PlanetGouda,0.5,cheese moon,Hit a cheese pad and land on him,GoudaRing,GoudaBounce,1.35,9,9,6.5,7,13.5
 SurferKing,0.5,royal break,Stay in the calm spot three times,KingTantrum,KingWaveBreaks,1.6,14,9,6.5,12,0
+RiggedRita,0.5,shake the machine,Race past her left side and then past her right side,CaptainSwitch,GoudaBounce,1.35,10,8,3.4,17,0
+RedLightFred,0.5,driving test,Drive while it's green and brake at red,KlausCuckoo,Arrive,1.5,10,9,5.6,24,80
+Lefty,0.5,a loose thread,Catch the end of his thread and drive on,SaucerHop,GoudaBounce,1.35,10,8,3.8,16,70
