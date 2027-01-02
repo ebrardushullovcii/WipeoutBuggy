@@ -6389,9 +6389,12 @@ namespace
 		Surp->Little.Each([&](const FLittleDustins::FOne& O) { LittleGroundZ = O.At.Z; });
 		Expect(LittleGroundZ > -1e8, "dustin_tide: Little Dustin is waiting");
 
-		// Water rises +6 m above both (Coast storm tide).
+		// Water rises +6 m above both (Coast storm tide) via AMovingWater so its tick doesn't overwrite Map->WaterLevel.
+		AMovingWater* Water = AMovingWater::Get(World);
+		Expect(Water != nullptr, "dustin_tide: AMovingWater present");
+		if (!Water) return;
 		const float HighWater = float(FMath::Max(DustinGroundZ, LittleGroundZ) + 600.);
-		Map->WaterLevel = HighWater;
+		Water->SetHand(HighWater / 100.f);
 		StepWorld(World, 0.15f);
 		Expect(Surp->Dustin.Where().Z >= HighWater - 1.f, "dustin_tide: Dustin floats on rising water");
 		double LittleHighZ = -1e9;
@@ -6399,8 +6402,9 @@ namespace
 		Expect(LittleHighZ >= HighWater - 1.f, "dustin_tide: Little Dustin floats on rising water");
 
 		// Water recedes back to normal low level: both must settle back onto dry ground, not stay stranded 6 m in the air.
-		Map->WaterLevel = LowWater;
+		Water->SetHand(LowWater / 100.f);
 		StepWorld(World, 0.25f);
+		Water->LetGo();
 		const double DustinAfterZ = Surp->Dustin.Where().Z;
 		double LittleAfterZ = -1e9;
 		Surp->Little.Each([&](const FLittleDustins::FOne& O) { LittleAfterZ = O.At.Z; });
@@ -6442,20 +6446,21 @@ namespace
 		PC->FlushPressedKeys();
 		Finale->TryWin(JumpAt + 0.15f);
 		StepWorld(World, 0.35f);
-		const float BasePitch = Seat->GetComponentRotation().Pitch;
+		const FVector BaseUp = Seat->GetUpVector();
 
-		// 2. Same jump while holding default gamepad Go trigger (Gamepad_RightTrigger).
+		// 2. Same jump while holding default gamepad Go trigger (Gamepad_RightTriggerAxis).
 		PC->FlushPressedKeys();
 		Finale->TryWin(JumpAt + 0.15f);
-		PC->InputKey(FInputKeyEventArgs::CreateSimulated(Set.KeyOf(EAct::Go, true), IE_Pressed, 1.f));
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightTriggerAxis, IE_Pressed, 1.f));
 		StepWorld(World, 0.35f);
-		const float PadPitch = Seat->GetComponentRotation().Pitch;
+		const FVector PadUp = Seat->GetUpVector();
 		PC->FlushPressedKeys();
-		const float PitchDiff = FMath::Abs(FMath::FindDeltaAngleDegrees(BasePitch, PadPitch));
-		Expect(PitchDiff > 25.f, "finale_ride: holding gamepad Go trigger did not flip board during Dam Finale jump (diff=" + std::to_string(PitchDiff) + " deg)");
+		const float FlipAngle = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float(FVector::DotProduct(BaseUp, PadUp)), -1.f, 1.f)));
+		Expect(FlipAngle > 60.f, "finale_ride: holding gamepad Go trigger did not flip board during Dam Finale jump (angle=" + std::to_string(FlipAngle) + " deg)");
 
 		// 3. Rebound mouse Right steering during the water ride (before JumpAt).
-		Set.Bind(EAct::Right, FGameSettings::Mouse, EKeys::LeftMouseButton);
+		Set.Bind(EAct::Right, FGameSettings::Mouse, EKeys::ThumbMouseButton);
+		Expect(Set.KeyOf(EAct::Right, FGameSettings::Mouse) == EKeys::ThumbMouseButton, "finale_ride: bound ThumbMouseButton to Right");
 		PC->FlushPressedKeys();
 		Finale->TryWin(ClearAt + 1.0f);
 		StepWorld(World, 0.4f);
@@ -6463,7 +6468,7 @@ namespace
 
 		PC->FlushPressedKeys();
 		Finale->TryWin(ClearAt + 1.0f);
-		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, IE_Pressed, 1.f));
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::ThumbMouseButton, IE_Pressed, 1.f));
 		StepWorld(World, 0.4f);
 		const FVector MouseAt = Seat->GetComponentLocation();
 		PC->FlushPressedKeys();

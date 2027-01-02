@@ -208,6 +208,12 @@ public:
 		}
 		if (Fall > 0.f) return;
 
+		for (auto It = Stuck.CreateIterator(); It; ++It)
+		{
+			const FSurfer* S = Crowd().Find(It->Key);
+			if (!S || S->bDead || S->Mood != ESurferMood::Held) It.RemoveCurrent();
+		}
+
 		for (FSurfer* S : Crowd().Gather(Head, R * .8f + 120.f))
 		{
 			if (!IsLight(*S)) continue;

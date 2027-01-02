@@ -397,7 +397,14 @@ void ADamFinale::RideOn(float Dt)
 	// ---- your keys still work
 	const FGameSettings& Set = FGameSettings::Get();
 	const auto Down = [PC](const FKey& K) { return PC->IsInputKeyDown(K) ? 1.f : 0.f; };
-	const auto Held = [PC](const FKey& K) { return K.IsValid() ? FMath::Max(PC->IsInputKeyDown(K) ? 1.f : 0.f, PC->GetInputAnalogKeyState(K)) : 0.f; };
+	const auto Held = [PC](const FKey& K)
+	{
+		if (!K.IsValid()) return 0.f;
+		float V = FMath::Max(PC->IsInputKeyDown(K) ? 1.f : 0.f, PC->GetInputAnalogKeyState(K));
+		if (K == EKeys::Gamepad_RightTrigger) V = FMath::Max(V, PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis));
+		else if (K == EKeys::Gamepad_LeftTrigger) V = FMath::Max(V, PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis));
+		return V;
+	};
 	const auto Act = [&](EAct A) { return FMath::Max3(Held(Set.KeyOf(A, false)), Held(Set.KeyOf(A, true)), Held(Set.KeyOf(A, FGameSettings::Mouse))); };
 	const float Stick = PC->GetInputAnalogKeyState(Set.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX), StickUp = PC->GetInputAnalogKeyState(Set.RightSteer() ? EKeys::Gamepad_RightY : EKeys::Gamepad_LeftY);
 	const float Side = FMath::Clamp(Act(EAct::Right) - Act(EAct::Left) + Down(EKeys::Right) - Down(EKeys::Left) + (FMath::Abs(Stick) > .15f ? Stick : 0.f), -1.f, 1.f);
