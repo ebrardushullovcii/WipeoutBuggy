@@ -1,4 +1,4 @@
-// Goes from one way to play into another in one process, like somebody who never closes the game: play modes <repo> <maps> [round | race | statics | tide | trip]
+// Goes from one way to play into another in one process, like somebody who never closes the game: play modes <repo> <maps> [round | race | statics | tide | trip | files | curtain]
 // A round and a race have to play the very same after Road Trip and Tower Defense as before them, and nothing that belongs to the whole game may still be changed.
 #include <iterator>
 #include <fstream>
@@ -32,6 +32,7 @@
 
 void CloseLevel();
 std::string HashRaceWorld(UWorld* W);
+TSharedRef<SWidget> TripScreen(ATripHud* Hud);
 
 namespace
 {
@@ -193,6 +194,27 @@ namespace
 		}
 		std::printf("      %s left %d changed. Caches and things the next level sets itself are fine, settings of the whole game are not\n", Who, Count);
 	}
+
+	/** -Settle says that somebody plays. Then a trip waits behind its loading screen, and nothing moves and no key counts until it goes. */
+	void Curtain()
+	{
+		UWorld* W = Go(TEXT("Blank"), TEXT("-TripSeed=1 -Settle"), 1); ARoadTrip* T = W ? ARoadTrip::In(W) : nullptr; ABuggyPawn* Car = T ? T->Car() : nullptr;
+		if (!Car) { Say(false, "a trip opens"); return; }
+		APlayerController* C = W->GetFirstPlayerController(); ATripHud* Hud = W->SpawnActor<ATripHud>(); Hud->SetOwner(C);
+		const TSharedRef<SWidget> Screen = TripScreen(Hud); const FGeometry Geo = FGeometry::MakeRoot({ 1920, 1080 }, FSlateLayoutTransform(1.f));
+		const auto Step = [&] { W->Step(1.f / 60.f); FSlateWindowElementList List; Screen->Tick(Geo, FApp::Now_, 1.f / 60.f); Screen->OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1920, 1080), List, 0, FWidgetStyle(), true); };
+		Step(); Say(T->bSettling, "a trip starts behind its loading screen");
+		const float Clock = T->News.RoundSeconds; const FVector At = Car->GetActorLocation();
+		C->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W, IE_Pressed, 1.f));
+		C->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f));
+		for (int i = 0; i < 10; ++i) Step();
+		Say(T->bSettling && T->News.RoundSeconds == Clock && FVector::Dist2D(At, Car->GetActorLocation()) < 50. && !T->Pages.WantsMouse(*T), "nothing moves and no key counts behind it");
+		const double Until = FPlatformTime::Seconds() + 8.;
+		while (T->bSettling && FPlatformTime::Seconds() < Until) { Step(); usleep(4000); }
+		Say(!T->bSettling, "it goes by itself");
+		for (int i = 0; i < 60; ++i) Step();
+		Say(T->News.RoundSeconds > Clock + .5f, "and then the trip runs");
+	}
 }
 
 int TestModes(const std::string& InRepo, const std::string& InMaps, const std::string& Only)
@@ -202,6 +224,7 @@ int TestModes(const std::string& InRepo, const std::string& InMaps, const std::s
 	FHarnessFiles::Saved = "/tmp/modes/" + std::to_string(getpid()) + "/";
 	FStage::Wake(Repo);
 	FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str())));
+	if (Only == "curtain") { Curtain(); std::printf("%d failed\n", Failed); return Failed ? 1 : 0; } // on its own, because only the first level of a run can say that somebody plays
 	if (Runs("tide")) Say(Defense(40), "tower defense plays in its own level, with its towers, crowd and car");
 	if (Runs("trip")) Say(Trip(60), "a road trip plays");
 	if (Runs("round"))

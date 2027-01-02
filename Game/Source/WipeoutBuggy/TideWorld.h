@@ -67,7 +67,9 @@ public:
 	static inline bool bFaces = true;
 	/** Small faces over the surfers who do more than walk: who makes the others faster, heals them, or goes for a tower, the tank or the car. */
 	static inline bool bTrouble = true;
-	static inline float Shakes = 1.f;
+	static inline float Shakes = 1.f, PadShakes = 1.f;
+	/** How hard it shook when the pad was last told. */
+	float Felt = 0.f;
 	/** The camera behind the driver's car: how far behind and above in metres, and how wide it sees. */
 	static inline float BehindBy = 29.f, AboveBy = 18.f, WheelFov = 74.f;
 	/** A low sun makes long shadows, and those make everything look solid. Degrees above the sea, 0 keeps the map's own, and degrees to turn it. Then how bright it and the sky are. */
