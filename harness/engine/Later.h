@@ -24,7 +24,8 @@ struct FCrc { static uint32 MemCrc32(const void* Data, int32 Len, uint32 Crc = 0
 // ---- threads and loading: everything is already there, and nothing waits
 enum class EAsyncExecution { TaskGraph, TaskGraphMainThread, Thread, ThreadPool, LargeThreadPool };
 template <class T> struct TSharedFuture { TSharedPtr<T> V; bool IsValid() const { return V.IsValid(); } bool IsReady() const { return true; } const T& Get() const { return *V; } void Wait() const {} };
-template <class T> struct TFuture { TSharedPtr<T> V; bool IsValid() const { return V.IsValid(); } bool IsReady() const { return true; } T Get() { return *V; } TSharedFuture<T> Share() { return TSharedFuture<T>{V}; } operator TSharedFuture<T>() { return TSharedFuture<T>{V}; } void Wait() const {} };
+template <class T> struct TFuture { TSharedPtr<T> V; T Consume() { T Out = *V; V.Reset(); return Out; } bool IsValid() const { return V.IsValid(); } bool IsReady() const { return true; } T Get() { return *V; } TSharedFuture<T> Share() { return TSharedFuture<T>{V}; } operator TSharedFuture<T>() { return TSharedFuture<T>{V}; } void Wait() const {} };
+template <class T> struct TPromise { TSharedPtr<T> V; TFuture<T> GetFuture() { return TFuture<T>{V}; } }; template <class T, class U> TPromise<T> MakeFulfilledPromise(U&& X) { return TPromise<T>{MakeShared<T>(Forward<U>(X))}; }
 template <> struct TFuture<void> { std::shared_ptr<std::shared_future<void>> On_; bool IsValid() const { return true; } bool IsReady() const { return !On_ || On_->wait_for(std::chrono::seconds(0)) == std::future_status::ready; } void Get() { Wait(); } void Wait() const { if (On_) On_->wait(); } bool WaitFor(const FTimespan& T) const { return !On_ || On_->wait_for(std::chrono::duration<double>(T.GetTotalSeconds())) == std::future_status::ready; } };
 /** Runs it right here, except in the save tests, which want a real thread beside the game. */
 struct FHarnessThreads { static inline bool bReal = false; };

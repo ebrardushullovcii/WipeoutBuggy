@@ -292,7 +292,7 @@ void FTideSound::Hear(FTideBoard& B, SMenuScreens& M, const Tide::Effect& E)
 		else Usual(M, E.Size > 1.5f ? FliesOff : E.Size > .5f ? GetsOff : GetsOn);
 		break;
 	case Cue::Splash: if (E.Total > 1) Loudly(M, BellyFlop, 1); else Low(M, Spray); break; // whoever Gnorman throws back, or a driver's talent
-	case Cue::Build: case Cue::Hook: break; // the button that did it, and Gnorman in TideCrew.cpp
+	case Cue::Build: case Cue::Hook: case Cue::Cheered: break; // the button that did it, Gnorman in TideCrew.cpp, and a ring in TideBoard.cpp
 	}
 }
 
