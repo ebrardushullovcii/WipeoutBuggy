@@ -9,7 +9,7 @@
 **What is solid:** everything bigger than the car that stands on the land has circles in its island's `Stands`, where nobody builds or drives. Starting the game with `-TideSizes` and `-TideLand=0+1+2…` writes the place and size of every big thing into the log. Add the circles when you add or move a landmark, and `harness/tide/towers.cpp` checks that they leave the roads, the special squares and the best place for the first tower free, and that the driver gets everywhere. Plants, animals, hay bales and rocks in the cliffs stay soft.
 
 ```
-c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves,Legends,Talents,MoreIslands,Curses}.cpp -o /tmp/shape && /tmp/shape /tmp
+c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash harness/tide/rules.sh) -o /tmp/shape && /tmp/shape /tmp
 ```
 
 **Looks:** every island has its own table in `TideLooks.cpp`: light and sky, colours of meadow, sand, road and cliffs, plants, houses, landmarks, gates across the road, fields, what lies around, and the wood of its bridges. Changing one changes nothing in the rules. `-TideLand=0 -TideShots=view` takes a picture from the game's camera, `-TideHour=1` shows the last wave's light, and `-TideModels=Props/TireLoose+Props/DiscoBall` puts any models side by side with their sizes.
@@ -130,7 +130,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Sourc
 - **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `tune` finds how much health an island needs, so that the middle bot wins 60 of 100 on Medium. `spots` says how much room each island has, `reach` how far each wave comes along the road (its last number 3 is a bot with only four towers at the entrance), `few` how often so many towers win, `same` how often one kind of tower wins alone, `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
 
 ```sh
-c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves,Legends,Talents,MoreIslands,Curses}.cpp -o /tmp/tide
+c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp $(bash harness/tide/rules.sh) -o /tmp/tide
 /tmp/tide 40
 /tmp/tide scene 4 1 20 12 8119 | python3 harness/tide/draw.py island.png
 ```

@@ -25,7 +25,8 @@ namespace Tide
 		/** While it lasts: how fast everybody walks and how far towers see. */
 		float Pace = 1, Reach = 1;
 	};
-	extern const Event Events[Maps];
+	extern const Event (&Events)[Places];
+	Event& DrawnEvent();
 
 	/** The one that is going on. */
 	struct Happening

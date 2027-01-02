@@ -85,9 +85,14 @@ namespace Tide
 		int Purse[Levels] = { 0, 0, 0, 0 }; // All the XP there is, when it isn't zero.
 		unsigned Banned = 0;             // One bit for each kind of tower.
 		bool Nonstop = false, Boxes = false, Dip = false, Parade = false, Pure = false;
+		/** For islands a player drew: the XP at the start when it isn't the level's own, the highest step a tower gets to, and nobody merges. */
+		int Coins = -1, Roof = Steps;
+		bool Apart = false;
 	};
 	constexpr int Twisted = 13;
-	extern const Twist Twists[Twisted];
+	/** The one after the last is what a player has set for an island of their own. */
+	extern const Twist (&Twists)[Twisted+1];
+	Twist& DrawnRule();
 	// Small things from earlier trips. Each comes with enough stars and then helps in every game.
 	enum class Gift { Clover, Duck, Socks, HotDog, Trophy, Stopwatch, Fish, Tire, Hourglass, Sandcastle, FlipFlop, Ring };
 	struct Souvenir { const char *Name, *Art, *Line; int Stars; };
@@ -126,7 +131,7 @@ namespace Tide
 	struct Structure : Arm
 	{
 		Point Pos;
-		int Paid = 0, Merge = -1;
+		int Paid = 0, Merge = -1, Roof = Steps;
 		bool bLegend = false;
 		Arm Mate;
 		Aim Prefer = Aim::First;
@@ -529,12 +534,66 @@ namespace Tide
 		void SupportLegends();
 		int EveningLegends();
 		void Move(Thing& X, float Dt);
+		void StepThings(float Dt);
 		int Evening();
 		Structure* Owner(unsigned Id);
 		float Might(const Structure& T, const Arm& W) const;
 		bool Can(const Structure& T, const Arm& W, const Unit& U) const;
-		std::vector<Unit*> Pick(const Structure& T, const Arm& W, float Reach, int Count);
-		std::vector<Unit*> Near(Point C, float R);
+		struct UnitList
+		{
+			static constexpr size_t Inline = 64;
+			Unit* Stack[Inline];
+			std::vector<Unit*> Extra;
+			size_t Count = 0;
+			void push_back(Unit* U)
+			{
+				if (Extra.empty())
+				{
+					if (Count < Inline) { Stack[Count++] = U; return; }
+					Extra.reserve(Inline * 2);
+					Extra.assign(Stack, Stack + Inline);
+				}
+				Extra.push_back(U);
+				Count = Extra.size();
+			}
+			bool empty() const { return Count == 0; }
+			size_t size() const { return Count; }
+			Unit* front() const { return data()[0]; }
+			Unit* back() const { return data()[Count - 1]; }
+			void pop_back() { if (Count > 0) resize(Count - 1); }
+			Unit** data() { return Extra.empty() ? Stack : Extra.data(); }
+			Unit* const* data() const { return Extra.empty() ? Stack : Extra.data(); }
+			Unit** begin() { return data(); }
+			Unit** end() { return data() + Count; }
+			Unit* const* begin() const { return data(); }
+			Unit* const* end() const { return data() + Count; }
+			Unit*& operator[](size_t I) { return data()[I]; }
+			Unit* operator[](size_t I) const { return data()[I]; }
+			void resize(size_t N)
+			{
+				if (N < Count)
+				{
+					if (!Extra.empty()) Extra.resize(N);
+					Count = N;
+				}
+			}
+			void erase(Unit** First, Unit** Last)
+			{
+				if (Last == end()) resize(size_t(First - data()));
+				else
+				{
+					Unit** OutIt = First;
+					for (Unit** It = Last; It != end(); ++It) *OutIt++ = *It;
+					resize(size_t(OutIt - data()));
+				}
+			}
+			operator std::vector<Unit*>() const
+			{
+				return Extra.empty() ? std::vector<Unit*>(Stack, Stack + Count) : Extra;
+			}
+		};
+		UnitList Pick(const Structure& T, const Arm& W, float Reach, int Count);
+		UnitList Near(Point C, float R);
 		bool Spot(const Structure& T, float Reach, int& Way, float& Along);
 		void Lay(Structure& T, Item What, int Way, float Along, float Lasts, float Size, float Hit, float Pace = 0, int Uses = 1000, int Rank = 0);
 		void Hurt(Structure* T, Unit& U, int Harm, float Power, bool Quiet = false);

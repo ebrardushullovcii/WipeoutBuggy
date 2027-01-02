@@ -7,9 +7,9 @@ namespace Tide
 {
 	const HelperInfo Bag[Helpers] = {
 		{ "Picnic", "snacks", "XP for a whole wave, right now." },
-		{ "Fizzy drinks", "cup-holder", "All towers work twice as fast for 12 seconds." },
-		{ "Night bus", "express-lane", "A double-decker drives down every road, against the surfers." },
-		{ "Ice bucket", "cool-box", "Everybody on the island freezes for 4 seconds." },
+		{ "Fizzy drinks", "cocktail-glass", "All towers work twice as fast for 12 seconds." },
+		{ "Night bus", "norbert-a6", "A double-decker drives down every road, against the surfers." },
+		{ "Ice bucket", "brain-freeze", "Everybody on the island freezes for 4 seconds." },
 		{ "Sandbags", "king-of-the-sandcastle", "The tank loses nothing for the next 5 lives." },
 		{ "Full moon", "tsunami", "The Backwash is ready at once." }
 	};

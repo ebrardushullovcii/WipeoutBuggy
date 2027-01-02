@@ -456,6 +456,7 @@ bool AMenuTest::FillTideLegends()
 		for (int& One : G.Three) One = -1; // no prizes now
 		G.Support(); D->Settings.Health = 6; D->Settings.Invincible = true; D->Selected = -1;
 	};
+	const auto Tap = [this](FName Id) { Then([this, Id] { Menu->MouseMoved(Menu->Spots.MiddleOf(Id) * Player->ViewScale() * Menu->Fit); }); Press(EKeys::LeftMouseButton); };
 	const auto Chosen = [Board] { const FTideBoard* D = Board(); return D && D->Game.Valid(D->Selected) ? &D->Game.Towers[D->Selected] : nullptr; };
 	Stops = {
 		{ TEXT("start"), 1.5f, Go("StartTide"), Yes, false },
@@ -478,13 +479,13 @@ bool AMenuTest::FillTideLegends()
 		{ TEXT("learned"), 2.f, [this] { Press(EKeys::Two); }, [Board] { return Board() && Board()->Game.TalentChoice(0) == 1 && Board()->Game.TalentWaiting() == 1; } },
 		{ TEXT("driver"), 2.f, [this, Board] { Press(EKeys::One); Then([Board] { if (auto* D = Board()) D->Selected = D->Game.Hired(); }); }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Nothing && Board()->Selected >= 0; } },
 		// The beach bag: open, a picnic out of it, and the same game again after a break.
-		{ TEXT("bag"), 2.f, [Board] { if (auto* D = Board()) { D->Selected = -1; for (int& Has : D->Bag) Has = 2; D->bBag = true; } }, [Board] { return Board() && Board()->InBag() == 12 && Board()->bBag; } },
+		{ TEXT("bag"), 2.f, [this, Board] { if (auto* D = Board()) { D->Selected = -1; for (int& Has : D->Bag) Has = 2; } Press(EKeys::V); }, [Board] { return Board() && Board()->InBag() == 12 && Board()->bBag; } },
 		{ TEXT("picnic"), 1.5f, [this] { Point("Helper0"); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Bag[0] == 1 && Board()->Game.Helped == 1 && Board()->Game.Coins > 300; } },
 		{ TEXT("sand"), 1.5f, [this, Board] { if (auto* D = Board()) { D->UseHelper(*Menu, 4); D->Keep(); D->Resume(); } }, [Board] { return Board() && Board()->Game.Helped == 2 && Board()->Game.Bags == Tide::Sandbags; } },
 		// Free play: every tower is there, a boss comes, and his wave ends by hand.
 		{ TEXT("free"), 2.f, [Board] { if (auto* D = Board()) { D->StartFree(); D->Crew = 1; D->Guinea = Tide::King; } }, [Board] { return Board() && Board()->bPlayful && Board()->Open(Tide::Bank) && Board()->Game.Coins == 99999; } },
-		{ TEXT("king"), 4.f, [this] { Point("FreeWave3"); Press(EKeys::Enter); Then([this] { Point("FreeSend"); }); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Game.Tries() && Board()->Game.Wave == 11; } },
-		{ TEXT("stopped"), 1.5f, [this, Board] { Point("FreeStop"); Press(EKeys::Enter); if (auto* D = Board()) D->Crew = Tide::Kinds; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Ready && Board()->Game.Wave == 10; } },
+		{ TEXT("king"), 4.f, [Tap] { Tap("FreeWave3"); Tap("FreeSend"); }, [Board] { return Board() && Board()->Game.Tries() && Board()->Game.Wave == 11; } },
+		{ TEXT("stopped"), 1.5f, [Tap, Board] { Tap("FreeStop"); if (auto* D = Board()) D->Crew = Tide::Kinds; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Ready && Board()->Game.Wave == 10; } },
 		{ TEXT("unknown"), 1.f, [Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Bank; } }, Yes }
 	};
 	// -TideLate: only the drivers and their talents, without the legends.
