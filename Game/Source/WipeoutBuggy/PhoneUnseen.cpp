@@ -1,12 +1,11 @@
 #include "PhoneUnseen.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
-#include "Fingers.h"
 #include "Kismet/GameplayStatics.h"
 #include "MenuScreens.h"
 #include "Misc/CommandLine.h"
-#include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
+#include "Phone.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TuneMenu.h"
@@ -28,17 +27,7 @@ namespace PhoneUnseenLocal
 		if (FParse::Param(Cmd, TEXT("NoPhoneUnseenOcclude"))) FPhoneUnseen::bHeightOcclude = false;
 		if (FParse::Param(Cmd, TEXT("NoPhoneUnseenRate"))) FPhoneUnseen::bDistantRate = false;
 		if (FParse::Param(Cmd, TEXT("NoPhoneUnseenSound"))) FPhoneUnseen::bSoundCull = false;
-		if (FParse::Param(Cmd, TEXT("NoPhoneUnseen"))) return false;
-		int32 Val = -1;
-		if (FParse::Value(Cmd, TEXT("PhoneUnseen="), Val)) return Val > 0;
-		if (FParse::Param(Cmd, TEXT("PhoneUnseen"))) return true;
-		bool bIni = false;
-		if (GConfig && GConfig->GetBool(TEXT("WipeoutBuggy.Picture"), TEXT("PhoneUnseen"), bIni, GGameIni)) return bIni;
-#if PLATFORM_IOS
-		return true;
-#else
-		return false;
-#endif
+		return Phone::WantSwitch(TEXT("PhoneUnseen"), TEXT("PhoneUnseen"), TEXT("NoPhoneUnseen"), TEXT("PhoneUnseen="));
 	}
 
 	static struct FPreLoadHook
@@ -110,7 +99,7 @@ namespace PhoneUnseenLocal
 			[](double V) { FPhoneUnseen::OccludeMarginCm = FMath::Clamp(float(V), 40.f, 300.f); })
 			.Starts(140.0).EveryCar();
 		P.Action(TEXT("Skipped right now"), nullptr, [] { return FPhoneUnseen::Summary(); });
-	}, [](UWorld*) { return FPhoneUnseen::PlatformDefault() || Fingers::Has() || FPhoneUnseen::Mode > 0; });
+	}, [](UWorld*) { return Phone::ShowTools() || FPhoneUnseen::PlatformDefault() || FPhoneUnseen::Mode > 0; });
 }
 
 bool FPhoneUnseen::PlatformDefault()

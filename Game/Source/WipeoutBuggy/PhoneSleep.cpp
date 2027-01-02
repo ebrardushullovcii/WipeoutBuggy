@@ -1,10 +1,7 @@
 #include "PhoneSleep.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
-#include "Fingers.h"
-#include "Misc/CommandLine.h"
-#include "Misc/ConfigCacheIni.h"
-#include "Misc/Parse.h"
+#include "Phone.h"
 #include "PhoneCores.h"
 #include "TuneMenu.h"
 #include "UObject/UObjectGlobals.h"
@@ -13,18 +10,7 @@ namespace PhoneSleepLocal
 {
 	static bool ReadDefault()
 	{
-		const TCHAR* Cmd = FCommandLine::Get();
-		if (FParse::Param(Cmd, TEXT("NoPhoneSleep"))) return false;
-		int32 Val = -1;
-		if (FParse::Value(Cmd, TEXT("PhoneSleep="), Val)) return Val > 0;
-		if (FParse::Param(Cmd, TEXT("PhoneSleep"))) return true;
-		bool bIni = false;
-		if (GConfig && GConfig->GetBool(TEXT("WipeoutBuggy.Picture"), TEXT("PhoneSleep"), bIni, GGameIni)) return bIni;
-#if PLATFORM_IOS
-		return true;
-#else
-		return false;
-#endif
+		return Phone::WantSwitch(TEXT("PhoneSleep"), TEXT("PhoneSleep"), TEXT("NoPhoneSleep"), TEXT("PhoneSleep="));
 	}
 
 	/** Reset cached default on map load so command-line changes in tests/harness always take effect. */
@@ -98,7 +84,7 @@ namespace PhoneSleepLocal
 			[] { return double(FPhoneSleep::WeatherLightHz); },
 			[](double V) { FPhoneSleep::WeatherLightHz = float(V); })
 			.Starts(5.0).EveryCar();
-	}, [](UWorld*) { return FPhoneSleep::PlatformDefault() || Fingers::Has() || FPhoneSleep::Mode > 0; });
+	}, [](UWorld*) { return Phone::ShowTools() || FPhoneSleep::PlatformDefault() || FPhoneSleep::Mode > 0; });
 }
 
 bool FPhoneSleep::PlatformDefault()

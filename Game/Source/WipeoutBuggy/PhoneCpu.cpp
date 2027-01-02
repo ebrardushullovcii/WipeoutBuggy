@@ -1,10 +1,7 @@
 #include "PhoneCpu.h"
 #include "Engine/World.h"
-#include "Fingers.h"
 #include "HAL/IConsoleManager.h"
-#include "Misc/CommandLine.h"
-#include "Misc/ConfigCacheIni.h"
-#include "Misc/Parse.h"
+#include "Phone.h"
 #include "RoundGame.h"
 #include "TowerArt.h"
 #include "TuneMenu.h"
@@ -15,14 +12,7 @@ namespace PhoneCpuLocal
 {
 	static bool ReadDefault()
 	{
-		const TCHAR* Cmd = FCommandLine::Get();
-		if (FParse::Param(Cmd, TEXT("NoLightCpu"))) return false;
-		int32 Val = -1;
-		if (FParse::Value(Cmd, TEXT("LightCpu="), Val)) return Val > 0;
-		if (FParse::Param(Cmd, TEXT("LightCpu"))) return true;
-		bool bIni = false;
-		if (GConfig && GConfig->GetBool(TEXT("WipeoutBuggy.Picture"), TEXT("LightCpu"), bIni, GGameIni)) return bIni;
-		return false;
+		return Phone::WantSwitch(TEXT("LightCpu"), TEXT("LightCpu"), TEXT("NoLightCpu"), TEXT("LightCpu="), false);
 	}
 
 	/** Reset cached default on map load so command-line changes in tests/harness always take effect. */
@@ -69,7 +59,7 @@ namespace PhoneCpuLocal
 			[] { return FPhoneCpu::bShareTowerCells; },
 			[](bool b) { FPhoneCpu::bShareTowerCells = b; RebuildTowerPools(); })
 			.Starts(1.0).EveryCar();
-	}, [](UWorld*) { return FPhoneCpu::PlatformDefault() || Fingers::Has() || FPhoneCpu::Mode > 0; });
+	}, [](UWorld*) { return Phone::ShowTools() || FPhoneCpu::PlatformDefault() || FPhoneCpu::Mode > 0; });
 }
 
 bool FPhoneCpu::PlatformDefault()

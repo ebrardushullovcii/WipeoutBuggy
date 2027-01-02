@@ -23,12 +23,9 @@ namespace Fingers
 
 	bool Has()
 	{
-#if PLATFORM_IOS
-		return true;
-#else
+		if (Phone::Is()) return true;
 		static const bool bFake = FParse::Param(FCommandLine::Get(), TEXT("faketouches"));
 		return bFake;
-#endif
 	}
 
 	bool Used() { return Has() && !bPadLast; }

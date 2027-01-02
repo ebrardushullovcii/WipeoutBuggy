@@ -1,6 +1,11 @@
 #include "Phone.h"
+#include "Fingers.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
+#include "PhoneHeat.h"
 #include "TunePanel.h"
 #include <atomic>
 #if PLATFORM_IOS
@@ -12,6 +17,23 @@
 
 namespace Phone
 {
+	bool WantSwitch(const TCHAR* IniKey, const TCHAR* OnFlag, const TCHAR* OffFlag, const TCHAR* ValueFlag, bool bDefaultOnPhone)
+	{
+		const TCHAR* Cmd = FCommandLine::Get();
+		if (OffFlag && FParse::Param(Cmd, OffFlag)) return false;
+		int32 Val = -1;
+		if (ValueFlag && FParse::Value(Cmd, ValueFlag, Val)) return Val > 0;
+		if (OnFlag && FParse::Param(Cmd, OnFlag)) return true;
+		bool bIni = false;
+		if (IniKey && GConfig && GConfig->GetBool(TEXT("WipeoutBuggy.Picture"), IniKey, bIni, GGameIni)) return bIni;
+		return bDefaultOnPhone && Is();
+	}
+
+	bool ShowTools()
+	{
+		return Is() || FPhoneHeat::On() || Fingers::Has();
+	}
+
 	bool bMayShake = true;
 	/** -1 asks the phone. */
 	static std::atomic<int32> Pretend{ -1 };
@@ -169,5 +191,5 @@ namespace Phone
 		for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Taps)); ++i)
 			P.Action(*FString::Printf(TEXT("Feel a tap: %s"), Taps[i]), [i] { Tap(ETap(i)); }, [] { return FString(); });
 		P.Action(TEXT("Feel a rumble for a second"), [] { Shake(.7f, .2f, 1.f); }, [] { return FString(); });
-	});
+	}, [](UWorld*) { return ShowTools(); });
 }

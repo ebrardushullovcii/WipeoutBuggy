@@ -5,6 +5,13 @@
 /** What only an iPhone can tell or do. On every other computer the questions answer "all is well" and the rest does nothing, so nobody has to ask for the platform first. */
 namespace Phone
 {
+	/** True on an iPhone/iPad, false on PC/Mac. The single place to ask "is this a phone?". */
+	inline constexpr bool Is() { return bool(PLATFORM_IOS); }
+	/** Shared default check for phone-only feature blocks: CLI (-No* / -*=0/1 / -*) > IOSGame.ini > Is(). */
+	bool WantSwitch(const TCHAR* IniKey, const TCHAR* OnFlag, const TCHAR* OffFlag, const TCHAR* ValueFlag, bool bDefaultOnPhone = true);
+	/** True when phone-only F1 test pages should be shown (on an iPhone, or on PC with -PhoneHeat or -faketouches). */
+	bool ShowTools();
+
 	/** Apple's own four steps. From Hot on, iOS slows the chip down by itself, so get lighter at Warm already. */
 	enum class EHeat : uint8 { Cool, Warm, Hot, Critical };
 	/** Any thread, as often as you like: it looks once a second. F1 > Phone can pretend another one, also on the PC. */

@@ -385,12 +385,9 @@ namespace PhoneHeatLocal
 
 bool FPhoneHeat::On()
 {
-#if PLATFORM_IOS
-	return true;
-#else
+	if (Phone::Is()) return true;
 	static const bool bTry = FParse::Param(FCommandLine::Get(), TEXT("PhoneHeat"));
 	return bTry;
-#endif
 }
 
 void FPhoneHeat::Choose(EWant To, bool bApplyPreset)

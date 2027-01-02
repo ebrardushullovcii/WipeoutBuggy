@@ -1,4 +1,5 @@
 #include "PhoneApp.h"
+#include "Phone.h"
 #include "PhoneQuickStart.h"
 #include "Dom/JsonObject.h"
 #include "Fingers.h"
@@ -453,7 +454,7 @@ namespace FPhoneApp
 		{
 			FBootInit()
 			{
-				FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { Init(); });
+				FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { if (Phone::Is() || Fingers::Has()) Init(); });
 			}
 		} BootInitInstance;
 
@@ -509,6 +510,6 @@ namespace FPhoneApp
 				NoteOrientationChanged();
 				Me->Say(FString::Printf(TEXT("Flip #%d absorbed"), OrientationEpoch()), 2.f);
 			});
-		});
+		}, [](UWorld*) { return Phone::ShowTools(); });
 	}
 }

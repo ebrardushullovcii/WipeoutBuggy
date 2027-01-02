@@ -1,11 +1,9 @@
 #include "PhonePace.h"
 #include "Engine/World.h"
-#include "Fingers.h"
 #include "GameFramework/WorldSettings.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
-#include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
 #include "Phone.h"
 #include "TuneMenu.h"
@@ -28,15 +26,8 @@ namespace PhonePaceLocal
 		if (FParse::Param(Cmd, TEXT("NoPace")) || FParse::Param(Cmd, TEXT("NoPhonePace"))) return false;
 		int32 Val = -1;
 		if (FParse::Value(Cmd, TEXT("Pace="), Val)) return Val > 0;
-		if (FParse::Value(Cmd, TEXT("PhonePace="), Val)) return Val > 0;
-		if (FParse::Param(Cmd, TEXT("Pace")) || FParse::Param(Cmd, TEXT("PhonePace"))) return true;
-		bool bIni = false;
-		if (GConfig && GConfig->GetBool(TEXT("WipeoutBuggy.Picture"), TEXT("PhonePace"), bIni, GGameIni)) return bIni;
-#if PLATFORM_IOS
-		return true;
-#else
-		return false;
-#endif
+		if (FParse::Param(Cmd, TEXT("Pace"))) return true;
+		return Phone::WantSwitch(TEXT("PhonePace"), TEXT("PhonePace"), nullptr, TEXT("PhonePace="));
 	}
 
 	static bool ReadWildBetween()
@@ -87,7 +78,7 @@ namespace PhonePaceLocal
 			[] { return FPhonePace::bSkipBetweenWorld; },
 			[](bool b) { FPhonePace::bSkipBetweenWorld = b; })
 			.Starts(1.0).EveryCar();
-	}, [](UWorld*) { return FPhonePace::PlatformDefault() || Fingers::Has() || FPhonePace::Mode > 0 || FPhonePace::IsPacing(); });
+	}, [](UWorld*) { return Phone::ShowTools() || FPhonePace::PlatformDefault() || FPhonePace::Mode > 0 || FPhonePace::IsPacing(); });
 }
 
 bool FPhonePace::PlatformDefault()

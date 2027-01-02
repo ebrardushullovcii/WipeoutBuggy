@@ -1,16 +1,15 @@
 #include "PhoneQuickStart.h"
-#include "Fingers.h"
 #include "HAL/PlatformMemory.h"
 #include "HAL/PlatformTime.h"
 #include "LoadBook.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
-#include "Misc/ConfigCacheIni.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Phone.h"
 #include "RoundArt.h"
 #include "ShaderPrep.h"
 #include "TowerActor.h"
@@ -147,17 +146,7 @@ namespace PhoneQuickStartLocal
 		if (FParse::Param(Cmd, TEXT("NoQuickMemory"))) FPhoneQuickStart::bKeepMemory = false;
 		if (FParse::Param(Cmd, TEXT("NoQuickGarage"))) FPhoneQuickStart::bFastGarage = false;
 		if (FParse::Param(Cmd, TEXT("NoQuickShaders"))) FPhoneQuickStart::bFastShaders = false;
-		if (FParse::Param(Cmd, TEXT("NoPhoneQuickStart"))) return false;
-		int32 Val = -1;
-		if (FParse::Value(Cmd, TEXT("PhoneQuickStart="), Val)) return Val > 0;
-		if (FParse::Param(Cmd, TEXT("PhoneQuickStart"))) return true;
-		bool bIni = false;
-		if (GConfig && GConfig->GetBool(TEXT("WipeoutBuggy.Picture"), TEXT("QuickStart"), bIni, GGameIni)) return bIni;
-#if PLATFORM_IOS
-		return true;
-#else
-		return false;
-#endif
+		return Phone::WantSwitch(TEXT("QuickStart"), TEXT("PhoneQuickStart"), TEXT("NoPhoneQuickStart"), TEXT("PhoneQuickStart="));
 	}
 
 	static void OnPreLoadMap(const FString&)
@@ -345,7 +334,7 @@ namespace PhoneQuickStartLocal
 			FPhoneQuickStart::ReleaseMemoryCache(TEXT("F1 manual clear"));
 			Me->Say(TEXT("Cleared cached maps, portraits, and extra crowds"), 2.f);
 		}, [] { return FString::Printf(TEXT("%d maps cached"), FPhoneQuickStart::ResidentMapCount()); });
-	}, [](UWorld*) { return FPhoneQuickStart::PlatformDefault() || Fingers::Has() || FPhoneQuickStart::Mode > 0; });
+	}, [](UWorld*) { return Phone::ShowTools() || FPhoneQuickStart::PlatformDefault() || FPhoneQuickStart::Mode > 0; });
 }
 
 bool FPhoneQuickStart::PlatformDefault()
