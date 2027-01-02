@@ -1,0 +1,13 @@
+Name,Title,Answer,Icon,Lead,LeadCount,Escort,EscortCount,Support,SupportCount,Range,Cooldown,BonusXp,Color
+ShieldWall,Shield Wall,Flank behind the shields to hit the throwers,enemy-tough,SurferKitchen,4,MelonDad,3,Surfer,4,26,2.2,18,E67E22
+DrumLine,Marching Band,Ram the drummer first to silence the beat,enemy-leader,SurferLeader,1,CarHunter,5,Surfer,8,18,3.0,18,E030B8
+MapDivers,Lost Expedition,Chase down the scout with the map to scatter the kites,enemy-beachcomber,Beachcomber,1,KiteSurfer,5,SmallSurfer,4,34,2.0,20,F1C40F
+TugOfWar,Tug of War,Boost straight through the middle of the rope,enemy-chain,TowerBreaker,2,ChainSurfer,8,Surfer,4,24,2.5,20,2ECC71
+HelmetBus,School Escort,Swing wide and ram the worried moms first,enemy-mum,WorriedMum,2,CrowdCarrier,1,SmallSurfer,10,22,2.6,18,F39C12
+BowlingAlley,Pin Setters,Ram the tire rollers straight back through their pack,enemy-tire-roller,TireRoller,2,SurferNoodles,8,RubberSurfer,4,28,2.4,18,3498DB
+BullRing,Matador Squad,Bait the bulls and sidestep late into their crew,enemy-breaker,TowerBreaker,2,RubberSurfer,6,Sneak,4,26,2.2,20,E74C3C
+AnchorTrap,Net Cast,Drift or boost to fling hitchhikers back at the throwers,enemy-hitchhiker,Hitchhiker,4,MelonDad,3,Surfer,4,24,2.3,18,9B59B6
+BoxAmbush,Delivery Convoy,Keep speed up and sweep wide around the box ring,enemy-sneak,Sneak,6,CarHunter,6,SmallSurfer,4,22,2.0,18,D35400
+PinballPack,Bumper Crew,Boost straight into the rubber ring to crack the carrier,enemy-rubber,RubberSurfer,8,CrowdCarrier,1,SurferNoodles,4,22,2.5,20,1ABC9C
+PincerFlock,Goose Vise,Cut hard through one wing instead of holding the middle,enemy-hunter,CarHunter,8,KiteSurfer,3,Surfer,4,28,2.1,18,2980B9
+BeachBully,VIP Parade,Circle past the guards and ram the beachcomber,enemy-carrier,Beachcomber,1,SurferKitchen,4,WorriedMum,2,24,2.8,24,F4D03F

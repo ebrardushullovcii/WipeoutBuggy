@@ -107,3 +107,4 @@ FTripExtra& TheTripLaps();    // TripLaps.cpp: the shape of the endless part
 FTripExtra& TheTripSecrets(); // TripSecrets.cpp: one in every land
 FTripExtra& TheTripDeals();   // TripDeals.cpp: risks at the roadside
 FTripExtra& TheTripCurios();  // TripCurios.cpp: what souvenirs do that is more than a number
+FTripExtra& TheTripSquads();  // TripSquads.cpp: twelve mixed enemy squads with driving answers

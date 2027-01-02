@@ -22,6 +22,7 @@
 #include "SafeFile.h"
 #include "SoundBoard.h"
 #include "TripGround.h"
+#include "TripSquads.h"
 #include "WeaponShow.h"
 #include "TripSettings.h"
 #include "TripFilm.h"
@@ -410,7 +411,14 @@ void ARoadTrip::PlainForBoss()
 float ARoadTrip::WeaponMore(const FSurfer& S, FName Weapon) const
 {
 	const FVector2f W = Worth(Weapon);
-	return (S.Info->bBoss ? W.Y : W.X) * Meta.WeaponMore(*this, S, Weapon);
+	return (S.Info->bBoss ? W.Y : W.X) * Meta.WeaponMore(*this, S, Weapon) * TripSquads::WeaponScale(*this, S, Weapon);
+}
+
+void ARoadTrip::WentDown(const FSurfer& S, const FDamageFrom& From)
+{
+	Meta.Sets.Beaten(*this, S);
+	Meta.WentDown(*this, S, From);
+	TripSquads::WentDown(*this, S, From);
 }
 
 float ARoadTrip::ReachOf(FName Pattern, float Reach) const
