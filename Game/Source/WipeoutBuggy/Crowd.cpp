@@ -589,6 +589,7 @@ void ACrowd::MeasureAgain()
 void ACrowd::Clear()
 {
 	ForgetStep();
+	FHeightOccluder::Reset();
 	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
@@ -609,6 +610,7 @@ void ACrowd::Clear()
 void ACrowd::RestoreSurfers(TArray<FSurfer>&& Kept)
 {
 	ForgetStep();
+	FHeightOccluder::Reset();
 	Surfers = MoveTemp(Kept);
 	AliveCount = 0;
 	IdIndex.Reset();
@@ -2736,6 +2738,7 @@ void ACrowd::Draw(float Dt)
 			}
 		}
 		if (bPhoneOcc && !S.bDead && !S.Info->bBoss && !S.Info->bFlies && !bHasSpecialJob && !bHasMapTrickSerial
+			&& S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held
 			&& FHeightOccluder::IsSurferHidden(GetWorld(), S.Id, Now))
 		{
 			S.ClipBlend = 1.f;

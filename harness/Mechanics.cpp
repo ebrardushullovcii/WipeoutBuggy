@@ -43,6 +43,7 @@
 #include "Moments.h"
 #include "NewCars.h"
 #include "NewCarLooks.h"
+#include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneSleep.h"
 #include "PhoneUnseen.h"
@@ -5919,6 +5920,108 @@ namespace
 		FPhoneCpu::Refresh();
 	}
 
+	static void TestPhoneHeightOccluderFlyAndClear()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 74);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_height_occluder_fly_and_clear: Coast failed to open"); return; }
+
+		ACrowd& C = *Round->Crowd();
+		if (!C.Grid.IsLoaded()) { Expect(false, "phone_height_occluder_fly_and_clear: WalkGrid not loaded"); return; }
+		const int32 SurferKind = C.KindOf("Surfer");
+		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+
+		UStaticMesh* DummyMesh = NewObject<UStaticMesh>(&C);
+		for (int32 L = 0; L < 4; ++L)
+		{
+			if (!C.Kinds[SurferKind].Looks[0].Pools[L].Mesh)
+			{
+				C.Kinds[SurferKind].Looks[0].Pools[L].Mesh = FInstancePool::Make(&C, DummyMesh, 9, L < 3, L < 2, 8);
+				C.Meshes.Add(C.Kinds[SurferKind].Looks[0].Pools[L].Mesh);
+			}
+		}
+		C.BindAllCrowdPools();
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> OccGuard(FPhoneUnseen::bHeightOcclude, true);
+		const TGuardValue<bool> RateGuard(FPhoneUnseen::bDistantRate, false);
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 0);
+		const TGuardValue<bool> CutGuard(FViewCull::bCutSafe, false);
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+
+		const FViewCull& View = FViewCull::Current(W);
+		const FVector Eye = View.Eye;
+		const FVector Fwd = View.Forward;
+		const FVector Target = Eye + Fwd * 4000.0;
+		const int32 GW = C.Grid.Width();
+		const int32 GH = C.Grid.Height();
+		const float Cell = C.Grid.CellSize();
+		const float X0 = C.Grid.OriginX();
+		const float Y0 = C.Grid.OriginY();
+
+		// Build a 12 m ridge halfway between Eye and Target so the grounded surfer is genuinely terrain-occluded.
+		for (int32 s = 0; s < 16; ++s)
+		{
+			const double T = 0.25 + 0.50 * (double(s) / 15.0);
+			const FVector P = Eye + (Target - Eye) * T;
+			const int32 GX = FMath::FloorToInt((float(P.X) - X0) / Cell);
+			const int32 GY = FMath::FloorToInt((-float(P.Y) - Y0) / Cell);
+			for (int32 dy = -3; dy <= 3; ++dy)
+				for (int32 dx = -3; dx <= 3; ++dx)
+					if (GX + dx >= 0 && GX + dx < GW && GY + dy >= 0 && GY + dy < GH)
+						C.Grid.Fine.Z[(GY + dy) * GW + (GX + dx)] = int16(FMath::Clamp(Eye.Z + 1200.0, -30000.0, 30000.0));
+		}
+
+		C.Clear();
+		C.Now = 100.0;
+		FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z - 100.0);
+		S.Model = 0;
+		const int32 SavedId = S.Id;
+
+		++GFrameCounter;
+		FHeightOccluder::BeginCrowdFrame(W, C, Eye, Fwd, false);
+		Expect(FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: expected grounded surfer behind ridge to be occluded");
+
+		// A: Launch surfer high into the air (Mood=Fly): must become visible immediately on both Fast and Serial draw paths.
+		S.Mood = ESurferMood::Fly;
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z + 1500.0);
+		for (const bool bFast : { true, false })
+		{
+			const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, bFast);
+			++GFrameCounter;
+			C.Draw(1.f / 60.f);
+			int32 Shown = 0;
+			for (int32 L = 0; L < 4; ++L)
+			{
+				const FInstancePool& Pool = C.Kinds[SurferKind].Looks[0].Pools[L];
+				if (Pool.Mesh && Pool.Mesh->IsVisible()) Shown += Pool.Shown;
+			}
+			Expect(Shown == 1,
+				std::string("phone_height_occluder_fly_and_clear [") + (bFast ? "fast" : "serial") + "]: airborne surfer stayed hidden behind stale ridge cache");
+		}
+		Expect(!FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: BeginCrowdFrame left stale hidden flag on Fly surfer");
+
+		// B: Re-occlude at Now=100.0, then Clear() (same-map restart rewinding Now to 0.0 and reusing Id=1): must not stay hidden!
+		S.Mood = ESurferMood::Walk;
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z - 100.0);
+		++GFrameCounter;
+		FHeightOccluder::BeginCrowdFrame(W, C, Eye, Fwd, false);
+		Expect(FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: expected re-grounded surfer to be occluded before Clear");
+
+		C.Clear();
+		Expect(!FHeightOccluder::IsSurferHidden(W, SavedId, 0.5),
+			"phone_height_occluder_fly_and_clear: Crowd::Clear() left stale ValidUntil=100.5 occlusion entry after restart");
+
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -6061,6 +6164,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "phone_sleep_storm_grid_fires", TestPhoneSleepStormGridFires },
 		{ "phone_physics_bounds_cull", TestPhonePhysicsBoundsCull },
 		{ "phone_static_tower_solids_sync", TestPhoneStaticTowerSolidsSync },
+		{ "phone_height_occluder_fly_and_clear", TestPhoneHeightOccluderFlyAndClear },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

@@ -698,6 +698,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			}
 		}
 		if (bPhoneOcc && !S.bDead && !S.Info->bBoss && !bNeedsSpecialPos && !S.Info->bFlies && !bHasMapTrick
+			&& S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held
 			&& FHeightOccluder::IsSurferHidden(Crowd.GetWorld(), S.Id, CrowdNow))
 		{
 			S.ClipBlend = 1.f;
