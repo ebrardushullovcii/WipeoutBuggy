@@ -190,7 +190,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 				// What to do in one line, and below it how hard it has to be: a sentence over two lines runs into the next job.
 				Tide::Job What = J; What.Level = 0;
 				const float Wide = bDone ? 456 : 392;
-				const bool bTwo = J.Level > 0 && Each >= 44;
+				const bool bTwo = J.Level > 0 && Each >= 40;
 				MenuKit::Fitted(R,TideClubLocal::Words(Tide::Asks(bTwo ? What : J)),A+FVector2f(40,Each*.5f-(bTwo ? 22 : 16)),Wide,EFont::Bold,25,bDone ? Green : Cream);
 				if (bTwo) R.Text(J.Level == 1 ? TEXT("Medium or up") : J.Level == 2 ? TEXT("Hard or Storm") : TEXT("Only in a Storm"),A+FVector2f(40,Each*.5f+4),EFont::Bold,19,Hex(0x9FB2C0));
 				if (!bDone) { R.Text(FString::FromInt(Tide::ShellsJob),A+FVector2f(462,Each*.5f-17),EFont::Black,26,Mustard,EAlign::Right); TideClubLocal::Shell(R,A+FVector2f(479,Each*.5f),12); }

@@ -23,12 +23,11 @@ namespace
 		return Out;
 	}
 
-	/** How stunts, souvenirs, rules, challenges and starts can be tried out. */
-	FTunePageMaker UpgradePage(TEXT("Survival upgrades"), 46, [](FTunePage& P, UTunePanel& Panel)
+	ARoadTrip* TripOf(UTunePanel* Me) { return ARoadTrip::In(Me->World()); }
+
+	void FillUpgradeCards(FTunePage& P, UTunePanel* Me)
 	{
-		P.Group = ETuneGroup::Modes;
-		UTunePanel* Me = &Panel;
-		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
+		const auto Trip = [Me] { return TripOf(Me); };
 		// Left and right go through the list, and Enter puts one more on the car.
 		const auto Give = [&](const TCHAR* Line, ETripCard Kind, int32 Slot)
 		{
@@ -37,8 +36,8 @@ namespace
 				TArray<FString> Out;
 				for (const FTripPart* X : Of(Kind))
 				{
-					const ARoadTrip* T = Trip();
-					const FTripMeta* M = T ? &Trip()->Upgrades() : nullptr;
+					ARoadTrip* T = Trip();
+					const FTripMeta* M = T ? &T->Upgrades() : nullptr;
 					const int32 Has = !M ? 0 : Kind == ETripCard::Stunt ? M->Stunt(X->Name) : Kind == ETripCard::Souvenir ? M->Souvenir(X->Name) : Kind == ETripCard::Rule ? int32(M->Rule(X->Name)) : TripCards::Count(M->TuneUps, X->Name);
 					Out.Add(X->Title + (Has ? FString::Printf(TEXT(" (has %d)"), Has) : FString()));
 				}
@@ -57,7 +56,7 @@ namespace
 		P.Choice(TEXT("One more of this set, just to try it (Enter)"), NAME_None, [Trip]
 		{
 			TArray<FString> Out;
-			for (const FTripSet& S : FTripSets::All()) { const ARoadTrip* T = Trip(); Out.Add(S.Title + FString::Printf(TEXT(" (%d)"), T ? Trip()->Upgrades().Sets.Has(S.Name) : 0)); }
+			for (const FTripSet& S : FTripSets::All()) { ARoadTrip* T = Trip(); Out.Add(S.Title + FString::Printf(TEXT(" (%d)"), T ? T->Upgrades().Sets.Has(S.Name) : 0)); }
 			return Out;
 		}, [] { return PickSet; }, [](int32 I) { PickSet = I; }).OnEnter([] { const auto& All = FTripSets::All(); if (All.IsValidIndex(PickSet)) ++FTripSets::Extra.FindOrAdd(All[PickSet].Name); }).When(OnTrip);
 		P.Action(TEXT("Only what the car really has counts again"), [] { FTripSets::Extra.Reset(); }).When(OnTrip);
@@ -70,12 +69,16 @@ namespace
 			TArray<FString> Out;
 			TripTables::Read(TEXT("trip_specials.csv"), [&Out](const FDataRow& R) { Out.Add(R.Text("DisplayName")); });
 			return Out;
-		}, [Trip] { int32 N = 0, At = 0; const ARoadTrip* T = Trip(); TripTables::Read(TEXT("trip_specials.csv"), [&](const FDataRow& R) { if (T && FName(*R.Cells[0]) == Trip()->Upgrades().Special.Who) At = N; ++N; }); return At; },
+		}, [Trip] { int32 N = 0, At = 0; ARoadTrip* T = Trip(); TripTables::Read(TEXT("trip_specials.csv"), [&](const FDataRow& R) { if (T && FName(*R.Cells[0]) == T->Upgrades().Special.Who) At = N; ++N; }); return At; },
 			[Trip](int32 I) { int32 N = 0; TripTables::Read(TEXT("trip_specials.csv"), [&](const FDataRow& R) { if (ARoadTrip* T = Trip(); T && N++ == I) { T->Upgrades().Special.Start(FName(*R.Cells[0])); T->Upgrades().Special.Charge = 1.f; } }); }).When(OnTrip);
 		P.Switch(TEXT("Weapons go on in gold after their last level"), "TripGold", [] { return bGold; }, [](bool b) { bGold = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("How often a card is gold"), TEXT("x"), "TripGoldShare", .05, 0, 1, 2, [] { return GoldShare; }, [](double V) { GoldShare = float(V); }).Starts(.4).EveryCar();
 		P.Number(TEXT("What a gold card is worth"), TEXT("x"), "TripGoldWorth", .1, 0, 10, 1, [] { return GoldWorth; }, [](double V) { GoldWorth = float(V); }).Starts(1).EveryCar();
 		P.Action(TEXT("One gold level for every weapon"), [Trip] { if (ARoadTrip* T = Trip()) for (const FCarried& C : TArray<FCarried>(T->Arms()->Load.Weapons)) T->Upgrades().GiveGold(*T, C.Name); }).When(OnTrip);
+	}
+
+	void FillUpgradeFeel(FTunePage& P)
+	{
 		P.Number(TEXT("Shots that go for the boss first"), TEXT("x"), "TripBossFirst", .1, 0, 1, 1, [] { return BossFirst; }, [](double V) { BossFirst = float(V); }).Starts(.5).EveryCar();
 		P.Number(TEXT("Weapons find a boss in front within"), TEXT("m"), "TripBossSight", 4, 0, 120, 0, [] { return BossSight; }, [](double V) { BossSight = float(V); }).Starts(48).EveryCar();
 		P.Switch(TEXT("Weapons are balanced for a trip"), "TripWeaponTable", [] { return bWeaponTable; }, [](bool b) { bWeaponTable = b; }).Starts(1).EveryCar();
@@ -108,6 +111,11 @@ namespace
 			[] { return Prizes; }, [](double V) { Prizes = int32(V); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Clock and level always on the screen"), "TripClock",
 			[] { return bClock; }, [](bool b) { bClock = b; }).Starts(1).EveryCar();
+	}
+
+	void FillUpgradeGarage(FTunePage& P, UTunePanel* Me)
+	{
+		const auto Trip = [Me] { return TripOf(Me); };
 		P.Switch(TEXT("Tips for somebody new: the star, the trick, each stunt"), "TripTips",
 			[] { return FTripTips::bOn; }, [](bool b) { FTripTips::bOn = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Show the next tip for 8 seconds"), [Me] { FTripTips::ShowNext(); Me->Say(TEXT("It's at the bottom of the screen")); }).When(OnTrip);
@@ -136,6 +144,11 @@ namespace
 		}, [] { return PickGoal; }, [](int32 I) { PickGoal = I; })
 			.OnEnter([] { TArray<FTripGoal> All = FTripBook::Get().Goals(); All.RemoveAll([](const FTripGoal& G) { return G.bDone; }); if (All.IsValidIndex(PickGoal)) FTripBook::Get().Meet(All[PickGoal].Name); });
 		P.Action(TEXT("All cards that stay at home come along again"), [] { FTripBook::Get().AllAlong(); }, [] { return FString::Printf(TEXT("%d at home"), FTripBook::Get().AtHome()); }).Live();
+	}
+
+	void FillUpgradeShop(FTunePage& P, UTunePanel* Me)
+	{
+		const auto Trip = [Me] { return TripOf(Me); };
 		P.Switch(TEXT("What was bought in the shop counts, from the next trip on"), "TripShop", [] { return bShop; }, [](bool b) { bShop = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Shop prices"), TEXT("x"), "TripPrices", .1, .1, 10, 1,
 			[] { return Prices; }, [](double V) { Prices = float(V); }).Starts(1).EveryCar();
@@ -159,5 +172,15 @@ namespace
 			if (Now - Asked < 3.) { FTripBook::Get().Forget(); Me->Say(TEXT("Forgotten")); Asked = -10.; }
 			else { Asked = Now; Me->Say(TEXT("Enter again to forget them all")); }
 		});
+	}
+
+	/** How stunts, souvenirs, rules, challenges and starts can be tried out. */
+	FTunePageMaker UpgradePage(TEXT("Survival upgrades"), 46, [](FTunePage& P, UTunePanel& Panel)
+	{
+		P.Group = ETuneGroup::Modes;
+		FillUpgradeCards(P, &Panel);
+		FillUpgradeFeel(P);
+		FillUpgradeGarage(P, &Panel);
+		FillUpgradeShop(P, &Panel);
 	}, ShowTrip);
 }

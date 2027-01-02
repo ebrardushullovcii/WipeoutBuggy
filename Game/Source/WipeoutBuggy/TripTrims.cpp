@@ -468,7 +468,6 @@ struct FTripTrims : FTripExtra
 			return true;
 		}
 		virtual FString Line() const override { return FString::Printf(TEXT("%d of %d. They only look good"), Owned(), All().Num()); }
-		virtual bool CanDriveOff(int32) const override { return false; }
 	} Shelf;
 	virtual FTripTilePage* Page(ETripShelf Of) override { return Of == ETripShelf::Trims && All().Num() ? &Shelf : nullptr; }
 };

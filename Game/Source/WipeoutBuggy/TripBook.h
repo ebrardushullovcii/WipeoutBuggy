@@ -177,6 +177,7 @@ public:
 	void AllAlong() { Home.Reset(); Save(); }
 	/** Any number that a piece of the mode wants to keep between trips. Put the piece in front: "Ladder.Buggy". */
 	float Note(FName Key) const { return Notes.FindRef(Key); }
+	const TMap<FName, float>& AllNotes() const { return Notes; }
 	/** Takes away every number that Old says yes to. */
 	void Prune(TFunctionRef<bool(FName)> Old) { for (auto It = Notes.CreateIterator(); It; ++It) if (Old(It.Key())) It.RemoveCurrent(); Save(); }
 	void SetNote(FName Key, float Value) { if (Value == 0.f) Notes.Remove(Key); else Notes.FindOrAdd(Key) = Value; Save(); }
@@ -201,6 +202,7 @@ public:
 
 private:
 	FTripBook();
+	FString WriteJson(const TSharedRef<class FJsonObject>& Root) const;
 	void Save() const;
 	float NowOf(const struct FTripGoalInfo& G) const;
 	FTripGoal Show(const FTripGoalInfo& G) const;

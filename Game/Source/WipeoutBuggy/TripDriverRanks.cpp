@@ -32,14 +32,16 @@ namespace
 FString TripDriverRanks::SecondTitle(FName Driver) { const FTripStep* S = TripLadders::Find(Driver, 7); return S ? S->Title : FString(); }
 bool TripDriverRanks::HasSecond(FName Driver) { return TripLadders::Rank(Driver) >= 7 && TripLadders::Picked(TEXT("Special"), Driver) > 0; }
 int32 TripDriverRanks::Seconds() { return Used; }
-void TripDriverRanks::Leave() { Runs = FName(); Left = 0.f; }
+void TripDriverRanks::Leave() { Runs = FName(); Left = Every = Turned = 0.f; Used = Count = Steps = 0; Spot = FVector2f::ZeroVector; }
 
 void TripDriverRanks::Start(ARoadTrip& Trip, int32 Rank)
 {
 	Leave();
 	Steps = Rank; Used = 0; Coin.Initialize(Trip.Seed() * 17 + 5);
 	FTripSpecial& Special = Trip.Upgrades().Special;
-	if (const FTripStep* S = HasSecond(Special.Who) ? TripLadders::Find(Special.Who, 7) : nullptr) { Special.Title = S->Title; Special.What = S->Words; }
+	if (const FTripStep* S = HasSecond(Special.Who) ? TripLadders::Find(Special.Who, 7) : nullptr) { Special.Title = S->Title; Special.What = S->Words;
+		// The garage says that it's one to choose. On the road it is the one.
+		int32 Colon; if (Special.What.StartsWith(TEXT("A second special to choose: ")) && Special.What.FindChar(TEXT(':'), Colon)) { Special.What = Special.What.Mid(Colon + 2); Special.What = Special.What.Left(1).ToUpper() + Special.What.Mid(1); } }
 }
 
 void TripDriverRanks::Better(ARoadTrip& Trip, FTripSpecial& Special)

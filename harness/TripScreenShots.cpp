@@ -4,6 +4,7 @@
 #include "TripOwnRoute.h"
 #include "TripFreight.h"
 #include "Stage.h"
+#include "TripPacking.h"
 #include "TripBot.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -198,6 +199,13 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 		FTripBook::Get().OpenAll(); TripOwnRoute::Set(0, Map); T->Pages.TurnTo(FTripPages::Routes); T->Pages.Selected = TripRoutes::All().Num(); Save(*Screen, "own-tile");
 		const auto Desk = [&](const char* Name, int32 Slot, const TCHAR* Spot, const FVector2D& Sheet = FVector2D(1920, 1080)) { T->Pages.Desk.Open(T->Pages.Spots); T->Pages.Desk.Slot = Slot; Save(*Screen, Name, "drive", Sheet); T->Pages.Spots.Focus(Spot); Save(*Screen, Name, "drive", Sheet); };
 		Desk("own-map", 2, TEXT("Pick4")); Desk("own-good", 6, TEXT("Pick2")); Desk("own-bad", 7, TEXT("Pick6")); Desk("own-square", 2, TEXT("Pick4"), FVector2D(1440, 1080)); Desk("own-square-good", 6, TEXT("Pick2"), FVector2D(1440, 1080)); Desk("own-wide", 5, TEXT("Stop5"), FVector2D(2560, 1080)); T->Pages.Desk.Close();
+	}
+	{
+		// The packing of somebody who has opened everything, and the pause of a trip that has only just begun.
+		const FString Kept = FTripBook::Get().Text(); FTripBook::Get().OpenAll(); for (const FName N : { FName("SharkPack"), FName("UFO") }) TripPacking::Pin(N, ETripCard::Weapon, true); FTripBook::Get().LeaveHome("CoconutMortar", true);
+		T->Pages.TurnTo(FTripPages::Home); T->Pages.Selected = 1; Save(*Screen, "packing");
+		const auto Gifts = T->Meta.Souvenirs, Rules = T->Meta.Rules; T->Meta.Souvenirs.Reset(); T->Meta.Rules.Reset(); TheTripPacking().Start(*T); T->Pages.bOpen = false; T->bPauseTrip = true; Save(*Screen, "pause-trunk");
+		T->bPauseTrip = false; T->Pages.bOpen = true; T->Meta.Souvenirs = Gifts; T->Meta.Rules = Rules; TheTripPacking().Leave(); FTripBook::Get().Forget(); FTripBook::Get().Read(Kept);
 	}
 	// A trip that was left waits in front of the garage.
 	{ const float Was = T->News.RoundSeconds; T->News.RoundSeconds = FMath::Max(Was, 754.f); FTripSave::Keep(*T); T->News.RoundSeconds = Was; T->Pages.bWaiting = true; T->Pages.Spots.Focus("GoOn"); Save(*Screen, "waiting"); T->Pages.bWaiting = false; }

@@ -168,9 +168,11 @@ void FTripWalk::Step(ARoadTrip& Trip, float Dt)
 			// A page's pictures come in the background, which takes a while on a slow computer.
 			if (Trip.Pages.IsOpen() && IsAsyncLoading() && Age < S.Seconds + 60.f) return;
 			Failed += !bGood;
+#if !NO_LOGGING
 			const FVector P = Trip.Car()->GetActorLocation();
 			UE_LOG(LogTemp, Display, TEXT("MENU: trip %-20s %s   land %d, %.0f s, level %d, %d here, %.0f km/h, %.1f m above the ground"), *S.Name, bGood ? TEXT("ok") : TEXT("FAILED"), Trip.ZoneIndex, Trip.News.RoundSeconds,
 				Trip.Rank, Trip.Crowd()->Alive(), Trip.Car()->GetState().Velocity.Size() * .036, (P.Z - Trip.FloorAt(FVector2f(P.X, P.Y))) * .01);
+#endif
 			if (S.bShot && FApp::CanEverRender()) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("MenuTests/%s_%02d_%s.png"), *Tag, At + 3, *S.Name), true, false);
 			bShot = true;
 			return; // the picture is taken at the end of this frame

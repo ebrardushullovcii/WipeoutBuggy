@@ -11,3 +11,6 @@ ShipWrecks,Ship,Maps/Ship/Meshes/Wreck_1+Maps/Ship/Meshes/Wreck_3+Maps/Ship/Mesh
 CornLand,Corn,Maps/Corn/Meshes/Far_land,0,0,1,-9,0
 AirportLand,Airport,Maps/Airport/Meshes/Far_land,0,0,1,-8,0
 SkiMountains,Ski,Maps/Ski/Meshes/Mountains_1+Maps/Ski/Meshes/Mountains_2+Maps/Ski/Meshes/Mountains_3+Maps/Ski/Meshes/Mountains_4,0,0,1,-14,0
+ParkRides,Park,Trip/Park/Coaster_frame+Trip/Park/BigTop+Trip/Park/Coaster_frame,9,900,3.6,-8,0
+CitySkyline,City,Trip/City/Sky_coral+Trip/City/Sky_mint+Trip/City/Sky_violet,24,820,2.6,-10,0
+NapPillows,Nap,Trip/Nap/Pillows+Trip/Nap/Teddy+Trip/Nap/BedLamp,10,880,3.4,-12,0

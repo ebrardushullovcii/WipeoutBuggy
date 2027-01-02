@@ -97,6 +97,8 @@ struct FTripDetours : FTripExtra
 
 	static bool Has(const TCHAR* Feature) { return TripSettings::bChallenges && FTripBook::Get().IsOpen("Feature", FName(Feature)); }
 
+	virtual void Leave() override { *this = FTripDetours(); }
+
 	virtual void Start(ARoadTrip& Trip) override
 	{
 		*this = FTripDetours();
