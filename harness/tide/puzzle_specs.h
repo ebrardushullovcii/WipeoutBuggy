@@ -68,10 +68,10 @@ namespace
 		{ "Everybody different", "Union rules: the second of a kind works half as fast.", "No two of a kind.", 0, K({ Cannon, Zap, Ramp, Ice }), 640, 3, 0, { { { Surfer, 18, .8f }, { Heavy, 2, 3, 6 } } }, 4, 0, false, false, { { Curse::Union, 3 } } },
 		{ "Pea soup", "Sea fog. Nobody sees a third of what they should.", "Closer to the road.", 1, K({ Cannon, Ramp, Light }), 480, 4, 0, { { { Surfer, 14, .9f } } }, 4, 0, false, false, { { Curse::Fog, 3 } } },
 		{ "Raincoats", "They read the weather forecast: water does very little.", "Use the towers that don't need it.", 0, K({ Cannon, Ice, Crab, Ramp }), 560, 3, 0, { { { Surfer, 14, .9f } } }, 4, 0, false, false, { { Curse::Raincoats, 3 } } },
-		{ "Good glue", "Swim rings that hold for two thirds of the road.", "Wait for them near the end.", 2, K({ Ramp, Zap, Cannon }), 460, 4, 0, { { { Surfer, 12, 1 } } }, 4, 0, false, false, { { Curse::Rings, 3 } } },
+		{ "Good glue", "Swim rings that hold for two thirds of the road.", "Wait for them near the end.", 2, K({ Ramp, Zap, Cannon }), 460, 3, 0, { { { Surfer, 12, 1 } } }, 4, 0, false, false, { { Curse::Rings, 3 } } },
 		{ "Strong coffee", "Nobody can be slowed down today.", "Then hit harder.", 1, K({ Ice, Crab, Ramp, Decoy }), 540, 3, 0, { { { Surfer, 10, 1 }, { Heavy, 2, 3, 4 } } }, 4, 0, false, false, { { Curse::Coffee, 3 } } },
 		// Several waves, and one crew for all of them.
-		{ "Sink and air", "First pans, then kites. One crew for both.", "Something has to work against both.", 0, K({ Zap, Light, Fan, Ramp }), 680, 3, 0, { { { Pans, 4, 3 } }, { { Kite, 7, 1.5f } } } },
+		{ "Sink and air", "First pans, then kites. One crew for both.", "Something has to work against both.", 0, K({ Light, Fan, Ramp }), 680, 4, 0, { { { Pans, 4, 3 } }, { { Kite, 7, 1.5f } } } },
 		{ "Rubber and rope", "Rubber rings first, then a chain.", "What one tower can't hurt, the other one can.", 1, K({ Zap, Urchin, Ramp, Ice }), 620, 3, K({ Zap, Urchin }), { { { Rubber, 9, 1.1f } }, { { Chain, 9, .8f } } } },
 		{ "No lightning", "Two boxes of pots and pans, and a crowd behind them.", "Heat for the metal, and something wide for the crowd.", 2, K({ Cannon, Light, Ramp }), 760, 4, K({ Light }), { { { Pans, 4, 3 } }, { { Surfer, 16, .8f } } } },
 		{ "Moving house", "Boxes, then breakers, then nippers.", "See, smash, soak.", 0, K({ Light, Ramp, Cannon }), 900, 4, K({ Light }), { { { Sneak, 7, 1.5f } }, { { Heavy, 4, 2.4f } }, { { Kid, 16, .5f } } } },

@@ -37,9 +37,10 @@ bool AMenuTest::FillTideModes()
 		const auto Tour = [Board](TFunction<void(FTideBoard&)> Do) { return TFunction<void()>([Board, Do] { if (auto* D = Board()) Do(*D); }); };
 		const auto At = [Board](FStage Now) { return [Board, Now] { return Board() && Board()->bOnTour && Board()->Tour.Now == Now; }; };
 		Stops = {
+			{ TEXT("doors"), 1.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes, false }, // whoever has never played sees only the islands
 			{ TEXT("who"), 3.f, Go("Journey"), [Board] { return Board() && Board()->View == FTideBoard::EView::Journey && !Board()->bOnTour; } },
 			{ TEXT("map"), 3.f, Go("SetOut"), At(FStage::Map) },
-			{ TEXT("halfway"), 3.f, Tour([](FTideBoard& D) { D.Tour = Tide::SetOut(7, 0, 1); for (int I = 0; I < 3; ++I) { int L = 0; while (!(D.Tour.Open() >> L & 1)) ++L; D.Tour.Path.push_back(L); ++D.Tour.Done; } D.Tour.Level = 8; D.Tour.Lives = 14; D.Tour.Cash = 130; D.Tour.Taken = 0x8A51; }), At(FStage::Map) },
+			{ TEXT("halfway"), 3.f, Tour([](FTideBoard& D) { D.Tour = Tide::SetOut(7, 0, 1); for (int I = 0; I < 3; ++I) { int L = 0; while (!(D.Tour.Open() >> L & 1)) ++L; D.Tour.Path.push_back(L); ++D.Tour.Done; } D.Tour.Level = 8; D.Tour.Lives = 14; D.Tour.Talents[0] = D.Tour.Talents[1] = 1; D.Tour.Cash = 130; D.Tour.Taken = 0x8A51; }), At(FStage::Map) },
 			{ TEXT("way"), 3.f, [this, Board] { if (auto* D = Board()) { int L = 0; while (!(D->Tour.Open() >> L & 1)) ++L; D->GoTo(*Menu, L); } }, At(FStage::Visit) },
 			{ TEXT("event"), 3.f, Tour([](FTideBoard& D) { D.Tour.Try = 2; D.Tour.Answered = -1; }), At(FStage::Visit) },
 			{ TEXT("answered"), 3.f, Go("Way0"), [Board] { return Board() && Board()->Tour.Answered == 0; } },
@@ -55,6 +56,7 @@ bool AMenuTest::FillTideModes()
 	if (Name == TEXT("tidepuzzles"))
 	{
 		Stops = {
+			{ TEXT("doors"), 1.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes, false }, // whoever has never played sees only the islands
 			{ TEXT("list"), 3.f, Go("Puzzles"), [Board] { return Board() && Board()->View == FTideBoard::EView::Puzzles; } },
 			{ TEXT("one"), 600.f, [this, Board, Calm] { *Calm = 0; if (auto* D = Board()) { D->bAll = true; D->StartPuzzle(*Menu, 17); } }, [Board, Ready] { return Board() && Board()->Riddle == 17 && Ready(); }, true, true },
 			{ TEXT("built"), 200.f, [Board] { if (auto* D = Board()) { D->Tried = Tide::Puzzles[17].Best; D->PlanPuzzle(); D->bHint = true; } }, [Board, Ready] { return Board() && Board()->Game.Built() > 0 && Ready(); }, true, true },

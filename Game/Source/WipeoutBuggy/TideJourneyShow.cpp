@@ -104,9 +104,13 @@ namespace TideJourneyLocal
 		}
 	}
 	/** Small signs in a row with everything that just came. */
-	void Came(const FPainter& P, const Tide::Journey& J, FVector2f At, float Wide)
+	void Came(const FPainter& P, const Tide::Journey& J, FVector2f At, float Wide, bool bMiddle = false)
 	{
+		// One row stands in the middle, like the words above it.
+		float All = -14;
+		for (const Tide::Outcome& E : J.Brought) All += MenuKit::TagWidth(Words(E,true),true,28)+14;
 		FVector2f A = At;
+		if (bMiddle && All < Wide) A.X += (Wide-All)*.5f;
 		for (const Tide::Outcome& E : J.Brought)
 		{
 			const FString W = Words(E,true), Icon = E.What == Tide::Deed::Prize || E.What == Tide::Deed::Lose ? Said(Tide::Rewards[E.Much].Art) : E.What == Tide::Deed::Hex ? Said(Tide::Hexes[E.Much].Art) : FString(ArtOf(E));
@@ -460,7 +464,7 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 		P.Plate(Tour.bWell ? EPlate::Teal : EPlate::Red,A,{Size.X,Size.Y-294});
 		MenuKit::Fitted(P,Tour.bWell ? TEXT("That went well") : TEXT("Oh dear"),A+FVector2f(Size.X*.5f,44),Size.X-100,EFont::Sign,54,Tour.bWell ? Mustard : Cream,EAlign::Center);
 		P.Wrapped(Said(Tour.bWell ? R->Well : R->Oops),A+FVector2f(70,128),Size.X-140,EFont::Bold,36,Cream,1.15f,EAlign::Center);
-		Came(P,Tour,A+FVector2f(70,148+42.f*float(LineCount(Said(Tour.bWell ? R->Well : R->Oops),Size.X-140,Font(EFont::Bold,36)))),Size.X-140);
+		Came(P,Tour,A+FVector2f(70,148+42.f*float(LineCount(Said(Tour.bWell ? R->Well : R->Oops),Size.X-140,Font(EFont::Bold,36)))),Size.X-140,true);
 		return;
 	}
 	for (int I = 0; I < 2; ++I)

@@ -222,8 +222,13 @@ namespace
 			if (!In || Old.empty()) return false;
 			Tries = 1;
 		}
+		// After half its time it takes what is good enough, and at the end the best it has seen.
+		const double Budget = std::getenv("SECONDS_EACH") ? std::atof(std::getenv("SECONDS_EACH")) : 150;
 		for (int Try = 0; Try < Tries; ++Try)
 		{
+			const double Spent = Seconds() - Began;
+			if (Top > -1e8 && Spent > Budget) break;
+			const bool bLate = Try >= Tries*3/4 || Spent > Budget*.5;
 			Puzzle P{ S.Name, S.Ask, S.Hint, S.Map, S.Roof(), Have, S.Start(), 0, 0, 1, S.Shift, Old.empty() ? PadsFor(S,D) : Old, S.Waves, S.Hexes };
 			if (S.Must && Since >= 3)
 			{
@@ -281,8 +286,8 @@ namespace
 			const double Theme = double(Themed)/double(Kept.size());
 			int Held = 0; for (const Answer& A : Hurry) Held += T.Holds(A,P.Health);
 			const double Score = Theme*3 - Held*.6 + double(D()%100)*.0005;
-			if (S.Must && Theme < .6) { ++Since; if (Try < Tries*3/4) continue; }
-			if (Held > 0 && Try < Tries*3/4) continue;
+			if (S.Must && Theme < .6) { ++Since; if (!bLate) continue; }
+			if (Held > 0 && !bLate) continue;
 			if (Score <= Top) continue;
 			// Good enough to be played in full.
 			long Crews = 0; Each(P,All,[&](const Answer&, int){ ++Crews; });
