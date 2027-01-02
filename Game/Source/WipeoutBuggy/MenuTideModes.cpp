@@ -1,4 +1,4 @@
-// Tests and pictures of the bigger ways to play: -MenuTest=tidecurses, tidebreach, tidepuzzles and tidejourney. Like tideisles they need the real level: open /Game/Maps/Tide.
+// Tests and pictures of the bigger ways to play: -MenuTest=tidecurses, tidebreach, tidedoors, tidepuzzles and tidejourney. Like tideisles they need the real level: open /Game/Maps/Tide.
 #include "MenuTest.h"
 #include "RoundController.h"
 #include "TideBoard.h"
@@ -41,7 +41,13 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("send"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, false, true },
 			{ TEXT("breach"), .8f, [Board] { if (auto* D = Board()) { D->Game.Charge = D->Game.SeaAt(); D->Game.Life -= D->Game.Full / 3; } }, [Board] { return Board() && Board()->Breached == Board()->Game.Wave; } },
 			{ TEXT("waits"), 3.f, [this, Board] { if (auto* D = Board()) D->bSetup = true; Menu->Spots.Focus("Continue"); }, Big(false) },
-			{ TEXT("elsewhere"), 3.f, [this] { Point("Island1"); Press(EKeys::LeftMouseButton); }, Big(true) },
+			{ TEXT("elsewhere"), 3.f, [this] { Menu->Spots.Focus("StartTide"); if (auto* D = FTideBoard::Live) { D->PickedOver = D->Kept; D->Island = 1; } }, Big(true) }
+		};
+		return true;
+	}
+	if (Name == TEXT("tidedoors"))
+	{
+		Stops = {
 			// The doors somebody sees after the first game, and after the first win.
 			{ TEXT("few"), 2.f, [Board] { FTideBoard::bAll = false; FTideBoard::bFew = true; if (auto* D = Board()) { for (auto& Row : D->Best) for (auto& One : Row) One = 0; D->Farthest[0][0] = 6; } }, Yes },
 			{ TEXT("more"), 2.f, [Board] { if (auto* D = Board()) D->Best[0][0] = 2; }, Yes }
