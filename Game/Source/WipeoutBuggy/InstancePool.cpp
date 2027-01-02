@@ -402,6 +402,7 @@ void FInstancePool::End()
 	{
 		Mesh->BatchUpdateInstancesTransforms(0, Now, !bFastBounds, bMarkDirty, true);
 	}
+	Now.SetNum(Used, EAllowShrinking::No);
 	FSpeedLab::CurInstancesUploaded += Touch;
 	++FSpeedLab::CurPoolsChanged;
 	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
