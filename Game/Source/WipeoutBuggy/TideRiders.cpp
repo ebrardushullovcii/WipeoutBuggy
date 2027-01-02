@@ -19,7 +19,7 @@ namespace Tide
 		{ "Pots and pans", "tough", 170, 72, 9, 3, Armoured, Shock|Heat, Spine, 11, "Kitchen armour all over. Metal loves lightning and gets hot." },
 		{ "Cardboard sneak", "sneak", 48, 82, 5, 2, Hides, Water, 0, 0, "Towers don't see him in his box. Water and wind ruin it, a lighthouse sees through it." },
 		{ "Get-along twins", "twins", 58, 90, 3, 1, 0, 0, 0, 0, "Beat both within a few seconds, or one wakes the other." },
-		{ "Balloon seller", "balloon-seller", 100, 60, 7, 3, Flies, Spine, 0, 0, "Eight balloons, and no hit pops more than one. Use quick hits." },
+		{ "Balloon seller", "balloon-seller", 100, 60, 7, 3, Flies, Spine, 0, 0, "A bunch of balloons, and a hit pops only one. Two, once a fan has him down." },
 		{ "Tire roller", "tire-roller", 62, 168, 6, 2, 0, Wind|Cold, 0, 0, "Very fast, and nobody can hold him. A push sends him far back." },
 		{ "Lullaby singer", "lullaby", 84, 78, 6, 2, 0, 0, 0, 0, "Sings towers to sleep. Next to Max Volume they stay awake." },
 		{ "Castle builder", "builder", 92, 74, 7, 2, 0, 0, 0, 0, "Leaves sandcastles full of nippers. Water washes them away." },
@@ -412,7 +412,7 @@ namespace Tide
 			if (!Tune.Invincible) Life = std::max(0,Life-1);
 			++Book.Leaked;
 			EffectAt(Cue::Shot,U.Pos,Roads[U.Way].Nodes.back(),Ramp,.6f);
-			EffectAt(Cue::Leak,Roads[U.Way].Nodes.back(),Roads[U.Way].Nodes.back(),U.Type,.6f);
+			EffectAt(Cue::Leak,Roads[U.Way].Nodes.back(),Roads[U.Way].Nodes.back(),U.Type,.6f,1);
 			break;
 		default: if (U.Boss()) Scheme(U); break;
 		}

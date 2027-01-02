@@ -158,7 +158,7 @@ namespace Tide
 		const float Meant = Power;
 		if (U.Type == Gouda && U.Ring > 0) { if (!Quiet) --U.Ring; Power *= .12f; }
 		if (U.Floats) Power *= Tune.Through;
-		if (U.Type == Balloon) Power = std::min(Power, U.Max/8);
+		if (U.Type == Balloon) Power = std::min(Power, U.Max/(U.Low > 0 ? 3 : 6)); // two at a time once he is down
 		const float Took = std::min(U.Health, Power);
 		U.Health -= Power;
 		if (Won(Prize::Straw) && !U.Boss() && !U.Floats && U.Health > 0 && U.Health < U.Max*.125f) U.Health = 0;

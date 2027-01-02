@@ -344,7 +344,7 @@ void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 		if (FX.What == Tide::Cue::Save) { P.Circle(B-FVector2f(0,95*U),25,Red.CopyWithNewOpacity(1-U*U),4,Cream); P.Text(TEXT("Saved!"),B-FVector2f(0,85+45*U),EFont::Black,29,Cream.CopyWithNewOpacity(1-U),EAlign::Center,4); continue; }
 		if (FX.What == Tide::Cue::Leak)
 		{
-			P.Text(FString::Printf(TEXT("-%d"),Tide::Visitors[FX.Type].Leak),B-FVector2f(0,70+40*U),EFont::Black,44,Red.CopyWithNewOpacity(1-U),EAlign::Center,4);
+			P.Text(FString::Printf(TEXT("-%d"),int(FX.Size)),B-FVector2f(0,70+40*U),EFont::Black,44,Red.CopyWithNewOpacity(1-U),EAlign::Center,4);
 			for (int J = 0; J < 9; ++J) P.Circle(B+FVector2f(FMath::Cos(J*.698f)*90*U,FMath::Sin(J*.698f)*60*U+90*U*U-40*U),11*(1-U),Foam);
 		}
 		const float R = FX.What==Tide::Cue::Merge ? 132 : 51;

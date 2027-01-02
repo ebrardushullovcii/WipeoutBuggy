@@ -340,9 +340,11 @@ namespace Tide
 			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }
 			else if (U.Along >= Roads[U.Way].Length && !Rescue(U))
 			{
-				if (!Tune.Invincible) Life = std::max(0,Life-Visitors[U.Type].Leak);
-				Book.Leaked += Visitors[U.Type].Leak;
-				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f);
+				// Every hit on a boss counts: he takes only as many lives as he has health left.
+				const int Takes = U.Boss() ? std::max(1,int(std::ceil(float(Visitors[U.Type].Leak) * U.Health / U.Max))) : Visitors[U.Type].Leak;
+				if (!Tune.Invincible) Life = std::max(0,Life-Takes);
+				Book.Leaked += Takes;
+				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f,float(Takes));
 				U.Lost = 2;
 			}
 		}

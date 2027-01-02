@@ -394,7 +394,7 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 		}
 		else if (E.What == Tide::Cue::Doze) Say(E.Type == Tide::Lullaby ? FClip{ TEXT("lullaby_sleeps"), 3, .5f } : FClip{ TEXT("tower_knocked"), 4, .4f });
 		else if (E.What == Tide::Cue::Save) Say({ TEXT("lifeguard_rescue"), 1, .5f });
-		else if (E.What == Tide::Cue::Leak && E.Type >= 0 && E.Type < Tide::Riders && (Leaks[E.Type] += Tide::Visitors[E.Type].Leak) >= 0) Say({ TEXT("tank_hit"), 6, .7f });
+		else if (E.What == Tide::Cue::Leak && E.Type >= 0 && E.Type < Tide::Riders && (Leaks[E.Type] += int(E.Size)) >= 0) Say({ TEXT("tank_hit"), 6, .7f });
 		else if (E.What == Tide::Cue::Merge && E.Total > .6f) Say({ TEXT("towers_merge"), 1, .8f });
 		else if (E.What == Tide::Cue::Horn && E.Type == 0 && E.Total == .7f) Say({ TEXT("tsunami_wave"), 8, .8f });
 		else if (E.What == Tide::Cue::Horn && E.Type == Tide::Van) Say({ TEXT("van_horn"), 3, .5f });

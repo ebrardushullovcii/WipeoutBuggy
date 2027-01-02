@@ -91,7 +91,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 		const auto Bar = [&](const TCHAR* Word, float Share, float Y) { P.Text(Word, { R, Y }, EFont::ExtraBold, 27, Cream); P.Bar({ R + 130, Y + 6 }, { 320, 22 }, FMath::Clamp(Share, .03f, 1.f), Teal); };
 		Bar(TEXT("Health"), V.Is(Tide::Chief) ? V.Health / 2200 : V.Health / 170, At.Y + 156);
 		Bar(TEXT("Pace"), V.Pace / 168, At.Y + 200);
-		P.Text(FString::Printf(TEXT("Costs %d %s, brings %d XP"), V.Leak, V.Leak == 1 ? TEXT("life") : TEXT("lives"), V.Bounty), { R, At.Y + 250 }, EFont::ExtraBold, 27, Cream);
+		P.Text(FString::Printf(TEXT("Costs %s%d %s, brings %d XP"), V.Is(Tide::Chief) ? TEXT("up to ") : TEXT(""), V.Leak, V.Leak == 1 ? TEXT("life") : TEXT("lives"), V.Bounty), { R, At.Y + 250 }, EFont::ExtraBold, 27, Cream);
 		P.Text(FString::Printf(TEXT("Beaten so far: %s"), *FText::AsNumber(Toll[Who]).ToString()), { R, At.Y + 296 }, EFont::Black, 29, Mustard);
 		P.Fill({ Left, At.Y + 400 }, { Size.X - 68, 4 }, Sign::Hex(0x0E1B28, .6f));
 		P.Wrapped(UTF8_TO_TCHAR(V.Tip), { Left, At.Y + 428 }, Size.X - 68, EFont::Bold, 35, Cream, 1.15f);

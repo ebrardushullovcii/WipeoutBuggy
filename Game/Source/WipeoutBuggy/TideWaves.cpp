@@ -42,7 +42,7 @@ namespace Tide
 				{ "Hand in hand", { { Chain, 14, .8f }, { Kite, 20, .7f, 3 }, { Balloon, 1, 1, 8 }, { Kid, 12, .5f, 6 } } },
 				{ "They want your driver", { { Hunter, 8, 1.8f }, { Heavy, 18, .8f, 4 }, { Pans, 5, 2.2f, 6 } } },
 				{ "Dad's got a melon", { { Melon, 4, 3.4f, 2 }, { Noodles, 20, .7f } } },
-				{ "Wind force nine", { { Kite, 20, .7f }, { Balloon, 3, 3.5f, 3 } } },
+				{ "Wind force nine", { { Kite, 20, .7f }, { Balloon, 2, 4.f, 3 } } },
 				{ "Third boss", { { Heavy, 12, 1.f }, { Local, 1, 1, 5 }, { Mum, 3, 4.f, 9 } } },
 				{ "Beach party", { { Surfer, 40, .4f } } },
 				{ "Lost luggage", { { Carrier, 20, .8f }, { Comber, 5, 2.4f, 2 } } },

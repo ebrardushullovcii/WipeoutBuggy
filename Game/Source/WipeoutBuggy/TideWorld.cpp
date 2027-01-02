@@ -187,7 +187,7 @@ struct FTideSight : FTideEye
 			const float U = 1 - X.Life / X.Total;
 			const FVector2f At = Spot(X.To, 300);
 			if (X.What == Tide::Cue::Pop) P.Text(FString::Printf(TEXT("+%d"), Tide::Visitors[X.Type].Bounty), At - FVector2f(0, 44 * U), EFont::Black, 25, Mustard.CopyWithNewOpacity(1 - U * U), EAlign::Center, 3);
-			else if (X.What == Tide::Cue::Leak) P.Text(FString::Printf(TEXT("-%d"), Tide::Visitors[X.Type].Leak), At - FVector2f(0, 60 + 40 * U), EFont::Black, 44, Sign::Red.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
+			else if (X.What == Tide::Cue::Leak) P.Text(FString::Printf(TEXT("-%d"), int(X.Size)), At - FVector2f(0, 60 + 40 * U), EFont::Black, 44, Sign::Red.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
 			else if (X.What == Tide::Cue::Save) P.Text(TEXT("Saved!"), At - FVector2f(0, 60 + 45 * U), EFont::Black, 29, Cream.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
 		}
 	}
