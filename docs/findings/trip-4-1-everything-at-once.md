@@ -43,9 +43,10 @@
 | Batch 1 | `1..16` | 16 | 0 | First 16 trips + 16 post-trip `Coast` + `SaltRush` exact-digit checks clean (`3f0e7caf8`) |
 | Batch 2 | `17..64` | 48 | 0 | 48/48 clean in 7m50s under ASan+UBSan (`64/64` cumulative, 0 failed) |
 | Batch 3 | `65..112` | 48 | 0 | 48/48 clean in 8m18s under ASan+UBSan (`112/112` cumulative, 0 failed) |
-| Batch 4 | `113..152` | 40 | *running* | In progress |
+| Batch 4 | `113..152` | 40 | 0 | 40/40 clean in 6m29s under ASan+UBSan (`152/152` cumulative, 0 failed) |
+| Batch 5 | `153..200` | 48 | *running* | In progress |
 
 ## What Remains Unproven (WIP)
 
-- Batches `113..1000` (1,000-trip sanitizer target in progress; `112/1000` complete with 0 failures).
+- Batches `153..1000` (1,000-trip sanitizer target in progress; `152/1000` complete with 0 failures).
 - Final `tripkeys`, `foes`, `tripmore`, `names.py`, `trip_tables.py` pass after all 1,000 trips complete.
