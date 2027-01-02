@@ -90,6 +90,7 @@ struct FTripCurios : FTripExtra
 	float SpeedWas = 0.f, BoostTime = 0.f, StillSec = 0.f, FastHeld = 0.f;
 	float PicnicTick = 0.f, SockTick = 0.f, AirTick = 0.f, TurboTick = 0.f;
 	float DashCd = 0.f, BallCd = 0.f, ChickenCd = 0.f, BatteryCd = 0.f, HornCd = 0.f, BellCd = 0.f;
+	float KazooCd = 0.f, MarshCd = 0.f, PinataCd = 0.f;
 	bool bBoostWas = false, bFirstMotion = true;
 
 	// ---- lasting state (persisted in TripSave)
@@ -113,6 +114,7 @@ struct FTripCurios : FTripExtra
 		SpeedWas = BoostTime = StillSec = FastHeld = 0.f;
 		PicnicTick = SockTick = AirTick = TurboTick = 0.f;
 		DashCd = BallCd = ChickenCd = BatteryCd = HornCd = BellCd = 0.f;
+		KazooCd = MarshCd = PinataCd = 0.f;
 		bBoostWas = false;
 		bFirstMotion = true;
 		ShaveCarry = StarCarry = KillCarry = PinataCarry = RamBurst = 0;
@@ -212,6 +214,9 @@ struct FTripCurios : FTripExtra
 		BatteryCd = FMath::Max(BatteryCd - Dt, 0.f);
 		HornCd = FMath::Max(HornCd - Dt, 0.f);
 		BellCd = FMath::Max(BellCd - Dt, 0.f);
+		KazooCd = FMath::Max(KazooCd - Dt, 0.f);
+		MarshCd = FMath::Max(MarshCd - Dt, 0.f);
+		PinataCd = FMath::Max(PinataCd - Dt, 0.f);
 		CallLeft = FMath::Max(CallLeft - Dt, 0.f);
 
 		const float SpeedDrop = bFirstMotion ? 0.f : (SpeedWas - Moves.Speed);
@@ -381,11 +386,12 @@ struct FTripCurios : FTripExtra
 		{
 			StarCarry += Moves.Stars;
 			const int32 Need = FMath::Max(25 - 3 * (N - 1), 14);
-			if (StarCarry >= Need)
+			if (StarCarry >= Need && KazooCd <= 0.f)
 			{
-				StarCarry -= Need;
+				StarCarry = 0;
+				KazooCd = 4.f;
 				const FVector AheadAt = CurioGround(Trip, C + Way * 520.f, 60.f);
-				CurioBang(Trip, AheadAt, 8.f + StackScale(N), 20.f * StackScale(N), .24f * StackScale(N), CurioPink, 620.f, "Kazoo");
+				CurioBang(Trip, AheadAt, 7.5f + StackScale(N), 16.f * StackScale(N), .16f * StackScale(N), CurioPink, 620.f, "Kazoo");
 				for (FSurfer* S : Crowd.Gather(C + Way * 520.f, (8.f + StackScale(N)) * 100.f))
 				{
 					if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Now + 1.8); S->StopClip = ESurferClip::Cheer; }
@@ -500,9 +506,10 @@ struct FTripCurios : FTripExtra
 		{
 			KillCarry += Moves.Kills;
 			const int32 Need = FMath::Max(40 - 5 * (N - 1), 20);
-			if (KillCarry >= Need)
+			if (KillCarry >= Need && MarshCd <= 0.f)
 			{
-				KillCarry -= Need;
+				KillCarry = 0;
+				MarshCd = FMath::Max(4.0f - .4f * float(N - 1), 2.2f);
 				const FVector2f Target2D = C + Way * 1350.f;
 				const FVector LandAt = CurioGround(Trip, Target2D, 35.f);
 				FFxShot Shot;
@@ -517,9 +524,9 @@ struct FTripCurios : FTripExtra
 				L.Of = "CampfireMarshmallow";
 				L.Wait = .42f;
 				L.At = Target2D;
-				L.Metres = 7.5f + 1.5f * StackScale(N);
-				L.Flat = 32.f * StackScale(N) * TripCurios::Power;
-				L.Share = .36f * StackScale(N) * TripCurios::Power;
+				L.Metres = 6.5f + StackScale(N);
+				L.Flat = 22.f * StackScale(N) * TripCurios::Power;
+				L.Share = .20f * StackScale(N) * TripCurios::Power;
 				L.Color = CurioFire;
 				L.bFalls = false;
 				L.Look = EFxLook::Heat;
@@ -539,9 +546,9 @@ struct FTripCurios : FTripExtra
 			{
 				RamBurst = 0;
 				RamBurstAge = 0.f;
-				HornCd = 2.5f;
-				CurioBang(Trip, At, 9.5f + 1.5f * StackScale(N), 32.f * StackScale(N), .35f * StackScale(N), CurioRed, 920.f, "SqueakyHorn");
-				Trip.HealCar(Trip.CarMax() * FMath::Min(.02f * StackScale(N, .4f, 2.5f), .05f) * TripCurios::Power);
+				HornCd = 3.5f;
+				CurioBang(Trip, At, 8.5f + StackScale(N), 22.f * StackScale(N), .22f * StackScale(N), CurioRed, 920.f, "SqueakyHorn");
+				Trip.HealCar(Trip.CarMax() * FMath::Min(.015f * StackScale(N, .4f, 2.5f), .04f) * TripCurios::Power);
 				Trip.Noise("VanHorn", At, .9f, 1.35f);
 				Note("SqueakyHorn", TEXT("Clown horn! Honk wave"), CurioRed);
 			}
@@ -552,13 +559,13 @@ struct FTripCurios : FTripExtra
 		{
 			if (Moves.bAir && (AirTick -= Dt) <= 0.f)
 			{
-				AirTick = .45f;
-				TArray<FSurfer*> Below = Crowd.Gather(C, 2200.f);
+				AirTick = .80f;
+				TArray<FSurfer*> Below = Crowd.Gather(C, 2000.f);
 				Below.RemoveAll([](const FSurfer* S) { return !S || S->bDead; });
 				if (Below.Num() > 0)
 				{
 					Below.Sort([](const FSurfer& A, const FSurfer& B) { return A.Health > B.Health; });
-					const int32 Darts = FMath::Min(1 + N, 4);
+					const int32 Darts = FMath::Min(N, 3);
 					for (int32 i = 0; i < Darts; ++i)
 					{
 						FSurfer& Target = *Below[i % Below.Num()];
@@ -570,7 +577,8 @@ struct FTripCurios : FTripExtra
 						Shot.Size = 60.f;
 						Shot.Look = EFxLook::Snow;
 						Fx.Throw(Shot);
-						CurioHit(Trip, Target, 24.f * StackScale(N), .30f * StackScale(N), FVector(0., 0., 420.), "PaperAirplane");
+						const float Share = Target.Info->bBoss ? .08f : .14f * StackScale(N);
+						CurioHit(Trip, Target, 16.f * StackScale(N), Share, FVector(0., 0., 420.), "PaperAirplane");
 					}
 					Trip.Noise("BoardThrow", At, .75f, 1.25f);
 					Note("PaperAirplane", TEXT("Paper airplane dive!"), CurioIce);
@@ -591,12 +599,12 @@ struct FTripCurios : FTripExtra
 				{
 					bHasOmen = false;
 					OmenLeft = 0.f;
-					CurioBang(Trip, OmenPos, 13.f + 2.f * StackScale(N), 55.f * StackScale(N), .55f * StackScale(N), CurioViolet, 1000.f, "CrystalBall");
-					Car.AddBoost(.35f);
+					CurioBang(Trip, OmenPos, 11.f + 1.5f * StackScale(N), 36.f * StackScale(N), .34f * StackScale(N), CurioViolet, 1000.f, "CrystalBall");
+					Car.AddBoost(.30f);
 					for (int32 i = 0; i < 6; ++i)
 					{
 						const float A = i * UE_TWO_PI / 6.f;
-						Trip.DropXp(CurioGround(Trip, OmenAt + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 320.f, 55.f), FMath::Max(3.f, Trip.Need() * .035f));
+						Trip.DropXp(CurioGround(Trip, OmenAt + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 320.f, 55.f), FMath::Max(3.f, Trip.Need() * .03f));
 					}
 					Fx.Burst(OmenPos + FVector(0., 0., 120.), 20, 1.3f, CurioViolet, CurioGold, .9f);
 					Trip.Noise2D("LootRare");
@@ -630,9 +638,10 @@ struct FTripCurios : FTripExtra
 		{
 			PinataCarry += Moves.Kills;
 			const int32 Need = FMath::Max(150 - 20 * (N - 1), 80);
-			if (PinataCarry >= Need)
+			if (PinataCarry >= Need && PinataCd <= 0.f)
 			{
-				PinataCarry -= Need;
+				PinataCarry = 0;
+				PinataCd = 7.f;
 				BurstPinata(Trip, N, At, Way);
 			}
 		}
