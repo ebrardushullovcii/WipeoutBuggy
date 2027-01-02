@@ -6392,6 +6392,7 @@ namespace
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
 		ARoundGame* R = PC ? PC->GetRound() : nullptr;
 		if (!PC || !R || !PC->Touch || !PC->Panel) { Expect(false, "opened phone round controller"); return; }
+		PC->Panel->Round = R;
 		Expect(Fingers::Has(), "-faketouches must enable Fingers::Has()");
 
 		// 1. Finger 0 starts in Build mode and its Ended is dropped by iOS. Leaving and re-entering Build must clear BuildFingers so finger 1 doesn't pinch-zoom.
@@ -6426,6 +6427,7 @@ namespace
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
 		ARoundGame* R = PC ? PC->GetRound() : nullptr;
 		if (!PC || !R || !PC->Touch || !PC->Panel) { Expect(false, "opened phone round controller"); return; }
+		PC->Panel->Round = R;
 		Expect(Fingers::InBezel(FVector2f(20.f, 540.f), 1920), "left cutout edge must be recognized as bezel");
 		Expect(Fingers::InBezel(FVector2f(1900.f, 540.f), 1920), "right cutout edge must be recognized as bezel");
 		Expect(!Fingers::InBezel(FVector2f(960.f, 540.f), 1920), "center of screen must not be bezel");
@@ -6458,7 +6460,8 @@ namespace
 		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
 		ARoundGame* R = PC ? PC->GetRound() : nullptr;
-		if (!PC || !R || !PC->Touch) { Expect(false, "opened phone round controller"); return; }
+		if (!PC || !R || !PC->Touch || !PC->Panel) { Expect(false, "opened phone round controller"); return; }
+		PC->Panel->Round = R;
 
 		// Floating stick so From tracks the landing point; test near-center flip (< JumpLimit).
 		FGameSettings::Get().Set("tstick", 1, W, false);
