@@ -1,4 +1,5 @@
 #include "CoreMinimal.h"
+#include "SpeedSwitches.h"
 
 // For measuring only, and not in the players' version: takes console commands while the iPhone app runs, so one start is enough to compare many settings.
 // Put them into Saved/lab.txt, one per line. The game runs them within a quarter of a second, takes the file away and writes "PhoneLab: ..." into the log.
@@ -79,6 +80,14 @@ namespace PhoneLab
 				AWorldSettings* Its = World ? World->GetWorldSettings() : nullptr;
 				if (Its) { Its->MinGlobalTimeDilation = 1e-6f; Its->SetTimeDilation(FCString::Atoi(*Name) ? 1e-5f : 1.f); }
 				UE_LOG(LogTemp, Display, TEXT("PhoneLab: Freeze %s: %s"), *Name, Its ? TEXT("done") : TEXT("UNKNOWN"));
+			}
+			// "Switch PhoneSpendPack 2": one of the speed switches, live, so a frozen moment can be taken with and without it.
+			else if (Line.TrimStartAndEnd().Split(TEXT("Switch "), nullptr, &Name))
+			{
+				FString Key, Value; bool bDone = false;
+				if (Name.Split(TEXT(" "), &Key, &Value))
+					for (const FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == FName(*Key) && Sw.Apply) { Sw.Apply(FCString::Atof(*Value)); bDone = true; break; }
+				UE_LOG(LogTemp, Display, TEXT("PhoneLab: Switch %s: %s"), *Name, bDone ? TEXT("done") : TEXT("UNKNOWN"));
 			}
 			else if (Line.TrimStartAndEnd().Split(TEXT("Near "), nullptr, &Name)) { UE_LOG(LogTemp, Display, TEXT("PhoneLab: Near %s: %s"), *Name, Near(World, FCString::Atod(*Name)) ? TEXT("done") : TEXT("UNKNOWN")); }
 			else if (const FString Command = Line.TrimStartAndEnd(); !Command.IsEmpty())
