@@ -43,6 +43,7 @@ The crowd comes in groups of the same people in the same clothes: surfers in a b
 | Last Call | `Landing`: a plane lands across your way and loses luggage | Off the runway |
 | Powder Pass | `Avalanche`: comes from behind, faster than a car without boost | Boost ahead, or out to the side |
 | Cheddar Moon | `Meteors`: a stone, then the ring around its crater | Away from where you were going |
+| Lunatic Park | `LooseWheel`: the Ferris wheel rolls across the land. `Fireworks`: 26 rockets come down where you're going | Let the wheel pass. Stay off the circles |
 
 The crowd also wears what people wear in that land, with the clothes the maps already have. The code is in `TripLands.cpp`.
 
@@ -83,13 +84,14 @@ The first comes after three minutes and the last one, the king, when it's time t
 | `Carousel` | Three arms turn around him | Drive round with them, or stay away |
 | `Clock` | One hand turns around him | Stay ahead of it |
 | `Ripples` | Ring after ring | Wait for a ring to pass, then follow it in |
+| `Claw` | Rigged Rita's claw hangs over the car and then drops | Turn off when it stops following |
 | `Arena` | The king's ropes | Nobody leaves until one of them has won |
 
 Every move shows on the ground before it hits. Between moves a boss stays in front of the car, and if the car passes him he leaps ahead again. Fewer people press the car during a fight.
 
 His health adjusts to what your weapons really do to him, within limits, so a weak car gets there and a strong car still sees the fight. Better weapons always win faster. Nothing beats him by itself. **The king kneels at the end and has to be finished with the car.**
 
-`harness/build/play bosses . player 1` fights all ten and prints how long each took, how much he was in the picture, and what it cost.
+`harness/build/play bosses . player 1` fights all of them and prints how long each took, how much he was in the picture, and what it cost.
 
 ## Endless
 

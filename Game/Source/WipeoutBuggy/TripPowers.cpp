@@ -171,7 +171,22 @@ void ARoadTrip::ChangeLand(float Dt)
 			Effects->Splash(FVector(Back.X, Back.Y, FloorAt(Back)), .48f, EFxLook::Heat);
 			TraitTime = .25f;
 		}
+		// In the city every car you kick out of the way sets off all your weapons.
+		else if (Zone.Name == "City" && Toys.Kicked && TraitTime <= 0.f)
+		{
+			Weapons->FireNow(); TraitTime = .2f;
+		}
+		// Yawning is catching. In bed everybody around the car stops for a moment now and then.
+		else if (Zone.Name == "Nap" && TraitTime <= 0.f)
+		{
+			const FVector2f Here = Ahead(0.f);
+			int32 Tired = 0;
+			for (FSurfer* S : Surfers->Gather(Here, 1900.f)) if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Surfers->Clock() + 1.7); S->StopClip = ESurferClip::Idle; ++Tired; }
+			TraitTime = Tired ? 9.f : 1.f;
+			if (Tired) Effects->Ring(FVector(Here.X, Here.Y, FloorAt(Here) + 50.f), 1900.f, FLinearColor(.75f, .68f, 1.f), .7f);
+		}
 	}
+	Toys.Kicked = 0;
 	bWasBoosting = State.bBoosting;
 	Buggy->SetPlace(Forces);
 	Buggy->SetThrough(Through);

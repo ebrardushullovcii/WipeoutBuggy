@@ -182,10 +182,10 @@ namespace
 			// Step 2: boost through bridge P[2].
 			if (!TripSecrets::Current().bSolved) Total += DriveTo(Say, T, S.Points[2], 35.f, 8.f, true);
 		}
-		else if (ZoneName == "Corn" || ZoneName == "Park")
+		else if (ZoneName == "Corn" || ZoneName == "Park" || ZoneName == "Nap")
 		{
-			// Drive to crop circle and orbit twice around P[0]. The park's bumpers stand in a ring, so there it's the same way, only tighter.
-			const double Ring = ZoneName == "Park" ? 14. : 16.;
+			// Drive to crop circle and orbit twice around P[0]. The park's bumpers stand in a ring, and so do most sheep, so there it's the same way, only tighter.
+			const double Ring = ZoneName == "Park" ? 14. : ZoneName == "Nap" ? 11. : 16.;
 			const FVector Rim(S.Points[0].X + 1800., S.Points[0].Y, S.Points[0].Z);
 			Total += DriveTo(Say, T, Rim, 45.f, 10.f);
 			for (float W = 0.f; W < 45.f && !TripSecrets::Current().bSolved; W += Dt)
@@ -202,6 +202,14 @@ namespace
 				In.Steer = FMath::Clamp(Err / 22.f, -1.f, 1.f);
 				StepOne(Say, T, Dt); Total += Dt;
 			}
+		}
+		else if (ZoneName == "City")
+		{
+			// Between two rows of parked cars and out on the other side, then the next two rows.
+			const double Rows[] = { -850., -2550., 2550., 850., -850., -2550. };
+			for (int32 i = 0; i < 6 && !TripSecrets::Current().bSolved; ++i)
+				for (const double Side : { i % 2 ? 1. : -1., i % 2 ? -1. : 1. })
+					if (!TripSecrets::Current().bSolved) Total += DriveTo(Say, T, FVector(S.Points[0].X + Side * 3500., S.Points[0].Y + Rows[i], S.Points[0].Z), 30.f, 6.f);
 		}
 		else if (ZoneName == "Airport")
 		{

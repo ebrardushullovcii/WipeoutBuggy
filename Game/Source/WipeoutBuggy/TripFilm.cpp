@@ -54,6 +54,7 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		FParse::Value(Line, TEXT("ShowsOf="), Film->PlacesOf);
 		Film->bLate = FParse::Param(Line, TEXT("ShowsLate"));
 		Film->bStill = FParse::Param(Line, TEXT("ShowsStill"));
+		Film->bBosses = FParse::Param(Line, TEXT("ShowsBosses"));
 		FTripTips::bOn = false;
 		TripSettings::ShowEvery = 0.f;
 		TripSettings::BossPeriod = 1e6f;
@@ -303,6 +304,31 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 	Driver.Drive(Trip, Dt);
 	bool bSoon = false;
 	const auto Due = [&](float Seconds) { bSoon |= ActTime > Seconds - .6f && ActTime < Seconds + .15f; return Was < Seconds && ActTime >= Seconds; };
+	if (bBosses)
+	{
+		// He comes, does what only he does, and that's it.
+		FTripFoes& Foes = Trip.Enemies();
+		const double Watch = Trip.Crowd()->Clock();
+		if (Due(1.5f)) for (FTripBossInfo& B : Foes.Bosses) if (B.Land == Lands[Act].Name)
+		{
+			if (B.Acts.Num() && B.Acts[0].Num()) { const FName First = B.Acts[0][0]; B.Acts = { { First } }; }
+			Trip.CallBoss(B.Name);
+			break;
+		}
+		for (const float Look : { 3.2f, 4.2f, 6.f }) if (Due(Look)) Shoot(FString::Printf(TEXT("e-boss-%d"), FMath::RoundToInt(Look)));
+		for (const FTripDanger& D : Foes.Dangers) if (D.Born > SeenDanger && !D.By.IsNone())
+		{
+			// Halfway, just before it lands, and right after.
+			const float Share = D.Share(Watch);
+			bSoon |= Share > .2f;
+			if (Share > .55f && ActShots % 3 == 1) { ++ActShots; Shoot(FString::Printf(TEXT("f-move-%d"), ActShots)); }
+			if (Share > .96f && ActShots % 3 == 2) { ++ActShots; Shoot(FString::Printf(TEXT("f-move-%d"), ActShots)); SeenDanger = Watch; NextShot = ActTime + .35f; }
+		}
+		if (ActShots % 3 == 0) { bSoon = true; if (ActTime > NextShot) { ++ActShots; Shoot(FString::Printf(TEXT("f-move-%d"), ActShots)); } }
+		if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
+		if (ActShots >= 7 || ActTime > 60.f) { ++Act; ActShots = 0; }
+		return;
+	}
 	if (Due(1.f)) Shoot(TEXT("a-start"));
 	if (Due(9.f)) Shoot(TEXT("b-crowd"));
 	for (int32 i = 0; i < Own.Num(); ++i)

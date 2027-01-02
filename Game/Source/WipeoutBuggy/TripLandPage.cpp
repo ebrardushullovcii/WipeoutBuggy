@@ -56,7 +56,9 @@ namespace
 		static const TPair<const TCHAR*, const TCHAR*> Shows[] = { { TEXT("TidalWave"), TEXT("Now: tidal wave") }, { TEXT("CheeseRain"), TEXT("Now: popcorn from space") }, { TEXT("WhyLever"), TEXT("Now: everybody floats") },
 			{ TEXT("FlashFlood"), TEXT("Now: flash flood") }, { TEXT("Geysers"), TEXT("Now: geysers") }, { TEXT("DuckFlood"), TEXT("Now: the sluice and its ducks") }, { TEXT("IceCube"), TEXT("Now: the ice cube") },
 			{ TEXT("Combine"), TEXT("Now: the combine") }, { TEXT("Flight9"), TEXT("Now: Flight 9 lands") }, { TEXT("Avalanche"), TEXT("Now: avalanche") }, { TEXT("SnowHead"), TEXT("Now: the snowman's head") },
-			{ TEXT("LooseWheel"), TEXT("Now: the loose Ferris wheel") }, { TEXT("Fireworks"), TEXT("Now: the grand finale of the fireworks") } };
+			{ TEXT("LooseWheel"), TEXT("Now: the loose Ferris wheel") }, { TEXT("Fireworks"), TEXT("Now: the grand finale of the fireworks") },
+			{ TEXT("GreenLight"), TEXT("Now: the light turns green") }, { TEXT("Sweeper"), TEXT("Now: the street sweeper") },
+			{ TEXT("RollOver"), TEXT("Now: somebody turns over in bed") }, { TEXT("CatPaw"), TEXT("Now: the cat's paw") } };
 		for (const auto& Show : Shows)
 		{
 			const FName Which(Show.Key);

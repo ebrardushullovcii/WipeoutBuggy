@@ -81,3 +81,17 @@ class Boss:
         bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in s.parts + [s.A]]; Path(to).parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.export_scene.gltf(filepath=str(to), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_skins=True, export_yup=True, export_image_format='AUTO')
         return {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in s.parts}
+
+
+def show(build, name, args):
+    """What every boss's file does by itself: builds ../bosses/<name>.glb, or takes pictures with look out.jpg Clip:frame[:step] ..."""
+    b = build()
+    if args[1:2] != ['look']: print(b.save(HERE.parent / 'bosses' / f'{name}.glb')); return
+    from PIL import Image
+    keep = list(b.parts) + [b.A]; shots = []; own = Path(f'/tmp/look-{__import__("os").getpid()}'); own.mkdir(exist_ok=True)
+    for o in keep: bpy.context.scene.collection.objects.unlink(o)  # studio() clears the scene, so the boss waits outside of it
+    studio(True, keep)
+    for o in keep: bpy.context.scene.collection.objects.link(o)
+    for i, want in enumerate(args[3:]):
+        clip, f, *st = want.split(':'); b.use(clip, int(f), int(st[0]) if st else 0); shoot(str(own / f'{i}.jpg'), (-12 if i % 2 == 0 else 15, -24, 8), (0, 0, 6.2), 46, (480, 480)); shots.append(Image.open(own / f'{i}.jpg'))
+    n = min(4, len(shots)); out = Image.new('RGB', (480 * n, 480 * ((len(shots) + n - 1) // n))); [out.paste(s, (480 * (i % n), 480 * (i // n))) for i, s in enumerate(shots)]; out.save(args[2], quality=88)
