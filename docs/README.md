@@ -15,6 +15,7 @@
 | [rules-and-traps.md](rules-and-traps.md) | Design rules with their reasons, dead ends, traps and known gaps in the code |
 | [moments.md](moments.md) | Open any moment of a round in the real game and photograph it. Built by agents on 23 December, not compiled yet |
 | [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
+| [release.md](release.md) | Releasing on Steam and the App Store: how the copy for Steam is made, whose rights are in the game, and drafts of both store pages, the privacy policy and the list of pictures and trailers |
 | [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
@@ -94,6 +95,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [numbers-13.md](numbers-13.md) | How hard version 13 is: more and weaker surfers, waves without steps, what players own on each map, chests, and every count before and after. 27 December |
 | [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
+| [phone-sleep.md](phone-sleep.md) | iPhone CPU sleep, frugal E-cores, hidden-power fixes, tick audit, and installed-engine iOS PGO workflow (`ios/sleep`) |
 | [real-game-scenes.md](real-game-scenes.md) | Scenes the real game and the harness play the same way, with the harness's numbers: ten weapons, all towers, a boss wave and a wave of special enemies. For the PC to play and compare |
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
 | [bouncing.md](bouncing.md) | Why a new car bounced after every landing on the spot, what stops it, and what stays as lively as it was |
@@ -185,6 +187,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
 | [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |
 | [findings/inside-out.md](findings/inside-out.md) | Pieces whose closed shape is inside out stop nothing from outside and show their inner walls: the three that were, all repaired, and how to repair another one |
+| [findings/race-fairness.md](findings/race-fairness.md) | How often a new and a fully upgraded buggy win on the seven long tracks, 2 January, and what upgrades bring on each |
 | [findings/races.md](findings/races.md) | Races audit across all 7 tracks and 16 cars (769 harness races): win-rate tables, overhanging boardwalk traps, car balance, obstacles and repro commands |
 | [findings/endless-long.md](findings/endless-long.md) | Endless mode past 150 waves across all 8 maps: wave-start freezes, `int32`/`float` overflows (`+inf`/`-nan`), unbounded containers, and per-map measurements |
 | [findings/object-lifetime.md](findings/object-lifetime.md) | Object lifetime audit of `Game/Source/WipeoutBuggy`: raw `UObject*`, timers/lambdas, delegates, and cross-level cleanup (fixed, deferred, and doubtful findings) |
@@ -211,3 +214,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, the race and driving fixes, and seeded scenarios |
 | [findings/long-play.md](findings/long-play.md) | Multi-hour soak testing in the harness (`harness/LongPlay.cpp`): 6 h continuous endless and 12 h single-process multi-map/race curves, cross-mode static merge-effect leaks, `float` clock drift/freeze rates (`WallOfSound::Song`, `Wildlife`, `Birds`, `ArtClock`, etc.) with exact files/lines and repeat commands |
 | [findings/maps-races-endless-cpu.md](findings/maps-races-endless-cpu.md) | Where the processor time goes on the other seven maps, the seven races, the final bosses and in endless waves 30 to 60, and what came of the two speed-ups: the walking grid is in, the corn field is out |
+| [findings/memory-checks.md](findings/memory-checks.md) | `SAN=address,undefined` sweep across defense maps, all 7 races, endless past wave 60, core suites and random player: 0 ASan errors, 2 high-seed signed-overflow findings, harness stand-in notes and coverage |

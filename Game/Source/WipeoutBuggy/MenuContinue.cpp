@@ -8,7 +8,10 @@
 #include "Engine/World.h"
 #include "GameData.h"
 #include "FirstHour.h"
+#include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "PhoneApp.h"
+#include "RaceData.h"
 #include "RoundController.h"
 #include "RoundSave.h"
 #include "SaveWriter.h"
@@ -20,24 +23,51 @@ using namespace Sign;
 
 namespace
 {
-	/** What waits: "Sunbreak Cay, wave 9", or "Tutorial, wave 3", also for one from before it was called that. */
+	/** What waits: "Sunbreak Cay, wave 9", "Tutorial, wave 3", or an interrupted race ("Salt Rush, race"). */
 	bool TutorialWaits() { return FRoundSave::Get().Word(TEXT("mode")) == FFirstHour::Waves(); }
-	FString WhatWaits() { return (TutorialWaits() ? FString(TEXT("Tutorial")) : SMenuScreens::MapTitle(FRoundSave::Get().Word(TEXT("map"))) + TEXT(", ") + FGameData::Get().LevelName(FRoundSave::Get().Word(TEXT("difficulty")))) + TEXT(", ") + FRoundSave::Get().Line(); }
+	FString SavedRoundWaits()
+	{
+		return (TutorialWaits() ? FString(TEXT("Tutorial")) : SMenuScreens::MapTitle(FRoundSave::Get().Word(TEXT("map"))) + TEXT(", ") + FGameData::Get().LevelName(FRoundSave::Get().Word(TEXT("difficulty")))) + TEXT(", ") + FRoundSave::Get().Line();
+	}
+	FString WhatWaits(const UProfile& Me)
+	{
+		if (FRaceResume::Get().Has(Me))
+		{
+			const FRaceTrackRow& Track = FRaceData::Get().Track(FRaceResume::Get().Pending());
+			return (Track.Title.IsEmpty() ? Track.Name.ToString() : Track.Title) + TEXT(", race");
+		}
+		return SavedRoundWaits();
+	}
 }
 
+bool SMenuScreens::HasContinue() const { return FRaceResume::Get().Has(Me()) || FRoundSave::Get().Has(Me()); }
 bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*Round, Me()); }
 
-/** The title's first two planks while a round is waiting. Returns the next y. */
+/** The title's first two planks while a round or interrupted race is waiting. Returns the next y. */
 float SMenuScreens::ContinuePlanks(FPainter& P, float Y)
 {
-	Y = Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits());
+	Y = Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
 	return Plank(P, "Play", 58, Y, WaitingWide, TEXT("Play"), [this] { Play(); });
 }
 
 void SMenuScreens::Continue()
 {
+	if (!Round || bGoing) return;
+	// An interrupted race returns straight to the start of that race, leaving any saved defense round intact underneath.
+	if (FRaceResume::Get().Has(Me()))
+	{
+		const FName RaceName = FRaceResume::Get().Pending();
+		const FRaceTrackRow& Track = FRaceData::Get().Track(RaceName);
+		if (Owner.IsValid() && !Track.Level().IsEmpty())
+		{
+			Sound(TEXT("ui_click"), 3);
+			bGoing = true; GoAt = Now; // without the time, the title thinks it drove off long ago and opens the map for a moment
+			UGameplayStatics::OpenLevel(Owner.Get(), FName(*Track.Level()));
+			return;
+		}
+	}
 	FRoundSave& Saved = FRoundSave::Get();
-	if (!Round || bGoing || !Saved.Has(Me())) return;
+	if (!Saved.Has(Me())) return;
 	const FName Where = Saved.Word(TEXT("map"));
 	Sound(TEXT("ui_click"), 3);
 	if (Where != Round->MapName())
@@ -99,7 +129,7 @@ void SMenuScreens::AskToReplace(bool bIncompatible)
 	const int32 Worth = Saved.Worth(Me());
 	FAsk Q;
 	Q.Title = bIncompatible ? TEXT("This save doesn't fit this version") : TEXT("Another round is waiting!");
-	Q.Text = bIncompatible ? FString(TEXT("Keep the save for another version or give up the round?")) : WhatWaits() + TEXT(". There is room for one.");
+	Q.Text = bIncompatible ? FString(TEXT("Keep the save for another version or give up the round?")) : SavedRoundWaits() + TEXT(". There is room for one.");
 	Q.Lose = TEXT("That round: its towers, its weapons and its XP.");
 	Q.Keep = Worth ? Number(Worth) + TEXT(" garage points for its waves.") : FString(TEXT("Everything in your garage."));
 	if (Saved.IsFinish(Me())) { Q.Lose = TEXT("The rest of the ending."); Q.Keep = TEXT("Your win, stars and garage points."); }

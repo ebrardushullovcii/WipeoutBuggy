@@ -26,11 +26,57 @@ namespace LegacyPad
 		float Axes[6] = {};
 	};
 
+	inline bool IsDualSense(uint32 Vendor, uint32 Product)
+	{
+		return Vendor == 0x054c && (Product == 0x0ce6 || Product == 0x0df2);
+	}
+
 	inline EPadStyle Detect(uint32 Vendor, uint32 Product)
 	{
 		if (Vendor == 0x054c && (Product == 0x05c4 || Product == 0x09cc || Product == 0x0ba0 || Product == 0x0ce6 || Product == 0x0df2)) return EPadStyle::PlayStation;
 		if (Vendor == 0x057e && Product == 0x2009) return EPadStyle::Switch;
 		return EPadStyle::Positions;
+	}
+
+	// Windows Bluetooth HID paths carry the HID service GUID {00001124-...}, "bth", or "_vid&0002".
+	// Sending a Bluetooth 0x31 output report switches DualSense out of basic 0x01 mode and breaks DirectInput,
+	// so direct HID rumble is strictly USB-only.
+	inline bool IsBluetoothHidPath(const TCHAR* Path)
+	{
+		if (!Path || !*Path) return true;
+		return FCString::Stristr(Path, TEXT("{00001124-")) != nullptr
+			|| FCString::Stristr(Path, TEXT("bth")) != nullptr
+			|| FCString::Stristr(Path, TEXT("_vid&0002")) != nullptr;
+	}
+
+	// Build a DualSense USB HID Output Report 0x02 (hid-playstation.c: dualsense_output_report_usb).
+	// Windows HidP_GetCaps reports OutputReportByteLength of 48 or 64 bytes for USB DualSense.
+	// Byte 0: Report ID 0x02
+	// Byte 1: valid_flag0 = 0x03 (compatible vibration | haptics select)
+	// Byte 2: valid_flag1 = 0x00 (leave LEDs, lightbar and mute LED untouched)
+	// Byte 3: motor_right (0..255, light / high-frequency)
+	// Byte 4: motor_left  (0..255, heavy / low-frequency)
+	inline int32 BuildDualSenseUsbRumble(uint8* Out, int32 Size, float Left, float Right)
+	{
+		if (!Out || Size < 48 || Size > 64) return 0;
+		FMemory::Memzero(Out, Size);
+		Out[0] = 0x02;
+		Out[1] = 0x03;
+		Out[2] = 0x00;
+		Out[3] = static_cast<uint8>(FMath::Clamp(FMath::RoundToInt(FMath::Clamp(Right, 0.f, 1.f) * 255.f), 0, 255));
+		Out[4] = static_cast<uint8>(FMath::Clamp(FMath::RoundToInt(FMath::Clamp(Left, 0.f, 1.f) * 255.f), 0, 255));
+		return Size;
+	}
+
+	inline bool bUsbDualSenseRumble = false;
+	inline bool bBluetoothDualSense = false;
+
+	inline bool NeedsCableForRumble() { return bBluetoothDualSense && !bUsbDualSenseRumble; }
+	inline const TCHAR* RumbleModeLabel()
+	{
+		return bUsbDualSenseRumble ? TEXT("DualSense USB (HID)")
+			: bBluetoothDualSense ? TEXT("DualSense Bluetooth (cable needed)")
+			: TEXT("Standard gamepad");
 	}
 
 	inline FState Translate(const FReading& R, EPadStyle Kind)
@@ -73,8 +119,33 @@ namespace LegacyPad
 		return S;
 	}
 
+	// After a device-change event, Windows HID/Bluetooth may take a moment to expose a waking pad.
+	// Scan right away, then retry at 0.5, 1.5 and 4 s while no pad is open, then stay quiet.
+	struct FScanRetry
+	{
+		static constexpr int32 Tries = 4;
+		static constexpr double Delays[Tries] = { 0.0, 0.5, 1.5, 4.0 };
+		double Since = 0.0;
+		int32 Step = Tries;
+
+		void Arm(double Now) { Since = Now; Step = 0; }
+		void Clear() { Step = Tries; }
+		bool Pending() const { return Step < Tries; }
+		bool Consume(double Now)
+		{
+			if (Step >= Tries || Now < Since + Delays[Step]) return false;
+			++Step;
+			return true;
+		}
+	};
+
 #if PLATFORM_WINDOWS && !defined(WB_HARNESS)
 	void Tick();
 	void Shutdown();
+	void Rumble(float Left, float Right, float Seconds);
+	void StopRumble();
+#else
+	inline void Rumble(float, float, float) {}
+	inline void StopRumble() {}
 #endif
 }

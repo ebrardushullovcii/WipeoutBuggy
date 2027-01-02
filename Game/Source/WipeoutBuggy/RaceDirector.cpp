@@ -32,7 +32,10 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "PhoneHeat.h"
 #include "PlayLog.h"
+#include "PadRumble.h"
+#include "RaceController.h"
 #include "Profile.h"
 #include "PuffField.h"
 #include "RaceBelts.h"
@@ -68,8 +71,10 @@ ARaceDirector::ARaceDirector()
 	auto Many = [this](const TCHAR* Name)
 	{
 		auto* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
+		C->bDisableCollision = true;
 		C->SetupAttachment(RootComponent);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
 		C->SetCanEverAffectNavigation(false);
 		return C;
 	};
@@ -415,10 +420,10 @@ void ARaceDirector::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	FRaceMarks::Tick();
-	// Use the previous frame's positions, once per frame even when several race beats are due.
-	if (Track && Track->TrackName == "DownTheDrain" && !GetWorld()->IsPaused()) FDrainFlood::Tick(*this, Dt);
 	if (Phase == ERacePhase::Count && FShaderPrep::HoldsRace()) return; // the countdown starts once the screen shows the race
 	Dt = FMath::Min(Dt, 0.05f); // the most the cars themselves move in one picture (MaxPhysicsDeltaTime), so the race never runs ahead of them
+	// Use the previous frame's positions, once per frame even when several race beats are due.
+	if (Track && Track->TrackName == "DownTheDrain" && !GetWorld()->IsPaused()) FDrainFlood::Tick(*this, Dt);
 	ScoreAge += Dt; CallAge += Dt; PlaceAge += Dt; HurtAge += Dt; UsedAge += Dt;
 	for (FRaceFeed& F : Feed) F.Age += Dt;
 	Feed.RemoveAll([](const FRaceFeed& F) { return F.Age > 3.5f; });
@@ -565,7 +570,7 @@ void ARaceDirector::PlayerKeys(float Dt)
 			if (const FKey K = FGameSettings::Get().KeyOf(A,D); K.IsValid() && PC->WasInputKeyJustPressed(K)) return true;
 		return false;
 	};
-	if (Pressed(EAct::RaceAgain) && Clock > -2.f)
+	if (Phase != ERacePhase::Done && Pressed(EAct::RaceAgain) && Clock > -2.f)
 	{
 		// Once the race is on, better ask first.
 		ARaceController* C = Phase == ERacePhase::Race ? Cast<ARaceController>(Me.Car->GetController()) : nullptr;
@@ -756,6 +761,9 @@ void ARaceDirector::StartFall(FRacer& X, const TCHAR* Why, ERaceRecovery Cause)
 	else if (X.Rival && X.HitAge < 3.f) Bang(X, TEXT("off"));
 	if (X.Pos.Z < SeaZ + 250.f) Splash(FVector(X.Pos.X, X.Pos.Y, SeaZ + 10.f), 1.3f, Foam, 34);
 	else Bits(X.Pos, 1.f, Dust, 14, 300.f);
+	if (X.bPlayer && Cause != ERaceRecovery::Asked && X.Car)
+		if (ARaceController* PC = Cast<ARaceController>(X.Car->GetController()))
+			PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Crash, 0.75f);
 	if (X.HitBy == PlayerId && PlayerId >= 0 && !X.bPlayer && X.HitAge < 3.f) { Award("Shove", NameOf(X.Id) + TEXT(" is gone")); X.HitBy = -1; }
 }
 
@@ -1028,7 +1036,19 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 	++Victims;
 	const bool bOut = V.Health <= 0.f;
 	if (bOut) WipeOut(V, Push);
-	else V.Knock(Push, SpinSeconds, Side);
+	else
+	{
+		V.Knock(Push, SpinSeconds, Side);
+		if (V.bPlayer && V.Car)
+			if (ARaceController* PC = Cast<ARaceController>(V.Car->GetController()))
+			{
+				const bool bItem = Points == "Balloon" || Points == "Banana" || Points == "Wave" || Points == "Bridge";
+				PadRumble::Pulse(PC, PC->UsingGamepad(), bItem ? PadRumble::EKind::ItemHit : PadRumble::EKind::Hit);
+			}
+	}
+	if (By == PlayerId && PlayerId >= 0 && !V.bPlayer && Racers[PlayerId].Car)
+		if (ARaceController* PC = Cast<ARaceController>(Racers[PlayerId].Car->GetController()))
+			PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Hit, bOut ? 0.9f : 0.75f);
 	if (By == PlayerId && PlayerId >= 0 && !V.bPlayer && Points != NAME_None)
 	{
 		Award(Points, bOut ? NameOf(V.Id) + TEXT(" wiped out") : NameOf(V.Id));
@@ -1048,6 +1068,7 @@ void ARaceDirector::WipeOut(FRacer& X, const FVector& Push)
 	else
 	{
 		X.Knock(Push * 0.5f + FVector(0, 0, 560), 1.6f, 1.f);
+		if (X.Car) if (ARaceController* PC = Cast<ARaceController>(X.Car->GetController())) PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Crash);
 		Call = TEXT("WIPEOUT!"); CallSub = TEXT("Shake it off"); CallAge = 0.f;
 	}
 	Splash(X.Pos, 1.2f, HasSea() ? Foam : Dust, 30);
@@ -1164,6 +1185,8 @@ UStaticMeshComponent* ARaceDirector::TakeProp(UStaticMesh* Mesh)
 		C->SetupAttachment(RootComponent);
 		C->RegisterComponent();
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		Props.Add(C);
 	}
 	C->SetStaticMesh(Mesh);
@@ -1179,6 +1202,8 @@ USkeletalMeshComponent* ARaceDirector::TakeGull()
 	G->SetupAttachment(RootComponent);
 	G->RegisterComponent();
 	G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	G->SetGenerateOverlapEvents(false);
+	G->SetCanEverAffectNavigation(false);
 	G->SetSkeletalMeshAsset(Load<USkeletalMesh>(TEXT("/Game/Art/Race/Seagull/Gull.Gull")));
 	Gulls.Add(G);
 	return G;
@@ -1628,7 +1653,7 @@ void ARaceDirector::Splash(const FVector& At, float Size, const FLinearColor& Co
 		const FVector Out = FMath::VRand().GetSafeNormal2D();
 		P.Pos = At + Out * 40.f * Size;
 		P.Vel = Out * FMath::FRandRange(150.f, 620.f) * Size + FVector(0, 0, FMath::FRandRange(200.f, 950.f) * Size);
-		P.Size = FMath::FRandRange(12.f, 46.f) * Size;
+		P.Size = FMath::FRandRange(12.f, 46.f) * Size * (FPhoneLook::bSolidDust ? 0.5f : 1.f); // up close on a phone they were big balls
 		P.Grow = 0.6f;
 		P.Life = FMath::FRandRange(0.5f, 1.1f);
 		P.Gravity = 1300.f;
@@ -1646,7 +1671,7 @@ void ARaceDirector::Bits(const FVector& At, float Size, const FLinearColor& Colo
 		FPuff P;
 		P.Pos = At + FMath::VRand() * 50.f * Size;
 		P.Vel = FMath::VRand() * FMath::FRandRange(200.f, 650.f) * Size + FVector(0, 0, FMath::FRandRange(0.4f, 1.3f) * Up);
-		P.Size = FMath::FRandRange(8.f, 26.f) * Size;
+		P.Size = FMath::FRandRange(8.f, 26.f) * Size * (FPhoneLook::bSolidDust ? 0.5f : 1.f);
 		P.Grow = 0.8f;
 		P.Life = FMath::FRandRange(0.5f, 1.2f);
 		P.Gravity = 1100.f;
@@ -1676,7 +1701,8 @@ void ARaceDirector::MakeEffects(float Dt)
 			P.Vel = S.Velocity * 0.2f + FMath::VRand() * 90.f + FVector(0, 0, 90);
 			P.Size = FMath::FRandRange(14.f, 30.f); P.Grow = 3.4f; P.Solid = 0.5f; P.Life = FMath::FRandRange(0.35f, 0.8f); P.Gravity = -50.f; P.Drag = 2.4f;
 			P.Color = S.Ground == EBuggyGround::Grass ? FLinearColor(0.3f, 0.45f, 0.1f) : Dust;
-			Puffs->Add(P);
+			if (FPhoneLook::bSolidDust) { P.Size *= 1.8f; FPhoneDust::Crumbs(*Puffs, P); } // on snow they were orange
+			else Puffs->Add(P);
 		}
 		// About to go for the player: sparks fly in front, or the brakes glow at the back.
 		if (X.Brain.Hunt.IsWarning() && FMath::FRand() < Dt * 70.f)

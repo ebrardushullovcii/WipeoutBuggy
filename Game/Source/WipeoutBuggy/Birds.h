@@ -38,7 +38,7 @@ public:
 private:
 	enum class EMood : uint8 { Circle, Land, Sit, Burst };
 	struct FPerch { FVector At; int32 Group = 0; bool bWater = false; int32 By = -1; bool bSways = false; };
-	struct FFlock { FVector Middle; float Radius = 2000.f, Turn = 1.f, Clock = 0.f; TArray<int32> Perches; };
+	struct FFlock { FVector Middle; float Radius = 2000.f, Turn = 1.f; double Clock = 0.0; TArray<int32> Perches; };
 	struct FBird
 	{
 		EMood Mood = EMood::Circle;
@@ -53,8 +53,10 @@ private:
 	/** Whether somebody could sit there now. Places on the water and on ships only count while it stands as it did at the start. */
 	bool Dry(const FPerch& P) const;
 	float Began = 0.f;
+	struct FGroupState { int32 Shown = 0, Peak = 0; float Quiet = 0.f; double LastUsed = -1.e9; };
 	void Fly(FBird& B, const FVector& Want, float Speed, float Agile, float Dt);
 	void Leave(FBird& B, const FVector& From);
+	static void SyncGroup(UInstancedStaticMeshComponent* Comp, TArray<FTransform>& Transforms, const TArray<float>& CustomData, FGroupState& State, int32 MaxBirds, float Dt);
 
 	TArray<FPerch> Perches;
 	TArray<FFlock> Flocks;
@@ -63,9 +65,10 @@ private:
 	TArray<float> FlyDataBuf, SitDataBuf;
 	TArray<TWeakObjectPtr<APawn>> CachedPawns;
 	TWeakObjectPtr<APawn> TickPrereqPawn;
-	float PawnRefreshAt = -10.f;
-	bool bFlyAllCulled = false, bSitAllCulled = false;
+	double PawnRefreshAt = -10.0;
+	FGroupState FlyState, SitState;
 	UPROPERTY() TObjectPtr<ASea> Sea;
-	float Time = 0.f;
+	double Time = 0.0;
+	float PhoneDt = 0.f;
 	FRandomStream Dice;
 };

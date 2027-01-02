@@ -1,5 +1,7 @@
 // The pause menu and the end of a round. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "Fingers.h"
+#include "PhoneHeat.h"
 #include "CalmScreen.h"
 #include "Arsenal.h"
 #include "LootField.h"
@@ -34,8 +36,8 @@ void SMenuScreens::PauseGame(bool bGone)
 	if (!bGone) return;
 	FAsk Q;
 	Q.Title = TEXT("Your gamepad is gone!");
-	Q.Text = TEXT("Plug it back in and press any button. Or go on with mouse and keyboard.");
-	Q.No = TEXT("Use the keyboard"); Q.NoKey = TEXT("Enter"); Q.NoPad = TEXT("A"); Q.bPad = true;
+	Q.Text = Fingers::Has() ? TEXT("Turn it back on and press any button. Or go on with your fingers.") : TEXT("Plug it back in and press any button. Or go on with mouse and keyboard.");
+	Q.No = Fingers::Has() ? TEXT("Use my fingers") : TEXT("Use the keyboard"); Q.NoKey = TEXT("Enter"); Q.NoPad = TEXT("A"); Q.bPad = true;
 	Q.OnNo = [this] { Resume(); };
 	Ask(MoveTemp(Q));
 }
@@ -115,15 +117,18 @@ void SMenuScreens::Pause(FPainter& P)
 	const bool bExtra = Round->IsEndless();
 	const int32 Worth = bExtra ? UProfile::PointsForExtra(Round->ExtraCleared(), Round->DifficultyName()) : Round->Wave() > 0 ? Me().WouldPay(UProfile::Read(*Round, Round->MapName())) : 0, Done = bExtra ? Round->ExtraCleared() : UProfile::Read(*Round, Round->MapName()).Cleared;
 	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth && !Done ? Number(Worth) + TEXT(" garage points.") : Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
+	const bool bTouch = Fingers::Used();
+	if (bTouch) Grid = FGrid{ { 14, 128 }, 640, 106, 0 };
 	float Y = 234;
 	Y = Plank(P, "Resume", 58, Y, 430, bWasBuilding ? TEXT("Keep building") : TEXT("Keep driving"), [this] { Resume(); }, true, EPlate::Mustard, FString(), nullptr, 360);
 	if (!Round->IsPicking()) Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : *(P.bPad ? Build.Pad : Build.Key) ? &Build : nullptr);
 	Y = Plank(P, "Book", 58, Y, 430, TEXT("All upgrades"), [this] { OpenBook(); });
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
-	Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
+	if (bTouch && FPhoneHeat::On()) Y = Plank(P, "Picture", 58, Y, 430, TEXT("Picture"), [this] { OpenSettings(3); });
+	if (!bTouch) Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
 	// Only once there was such a chest. Enter goes through the three and back to asking.
 	if (ALootField* Chests = Round->Loot(); Chests && !bTutorial && (Chests->FullOnes > 0 || Chests->Always != EFullPrize::None))
-		Y = Plank(P, "FullChests", 58, Y, 430, FString(TEXT("Full chests: ")) + ALootField::NameOf(Chests->Always), [this, Chests] { Sound(TEXT("ui_click"), 3); Chests->Always = EFullPrize((int32(Chests->Always) + 1) % 4); }, false, Chests->Always == EFullPrize::None ? EPlate::Navy : EPlate::Teal);
+		Y = Plank(P, "FullChests", 58, Y, 430, bTouch ? FString(TEXT("Full chests")) : FString(TEXT("Full chests: ")) + ALootField::NameOf(Chests->Always), [this, Chests] { Sound(TEXT("ui_click"), 3); Chests->Always = EFullPrize((int32(Chests->Always) + 1) % 4); }, false, Chests->Always == EFullPrize::None ? EPlate::Navy : EPlate::Teal, bTouch ? FString(ALootField::NameOf(Chests->Always)) : FString());
 	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays, bTutorial]
 	{
 		FAsk Q;
@@ -165,10 +170,12 @@ void SMenuScreens::Pause(FPainter& P)
 		Ask(MoveTemp(Q));
 	});
 
+	Grid.Reset();
+	if (bTouch && Fingers::MayF1()) Button(P, "F1", EPlate::Teal, { W - 214, 14 }, { 200, 92 }, TEXT("F1 menu"), 32, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
 	// Beside it: how to drive. The keys are the player's own.
-	const FVector2f At(548, 186), Size(W - 582, H - 230);
+	const FVector2f At(bTouch ? 690.f : 548.f, bTouch ? 128.f : 186.f), Size(W - At.X - (bTouch ? 14.f : 34.f), bTouch ? H - 142.f : H - 230);
 	P.Plate(EPlate::Rivets, At, Size);
-	P.Text(TEXT("How to drive this thing"), At + FVector2f(46, 34), EFont::Sign, 34, Mustard);
+	if (!bTouch) P.Text(TEXT("How to drive this thing"), At + FVector2f(46, 34), EFont::Sign, 34, Mustard);
 	const FGameSettings& S = FGameSettings::Get();
 	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
 	TArray<FLine, TInlineAllocator<13>> Lines = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
@@ -177,7 +184,7 @@ void SMenuScreens::Pause(FPainter& P)
 	if (FCalmScreen::IsOn() && *(P.bPad ? Every.Pad : Every.Key)) Lines.Add({ {}, TEXT("Hold: show every sign") }); // the only line whose key isn't in the settings
 	const float High = FMath::Min(56.f, 326.f / ((Lines.Num() + 1) / 2)); // above "Good to know"
 	const float Col = (Size.X - 132) * .5f;
-	for (int32 i = 0; i < Lines.Num(); ++i)
+	if (!bTouch) for (int32 i = 0; i < Lines.Num(); ++i)
 	{
 		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 98 + (i / 2) * High);
 		float X = Lines[i].Acts.Num() ? 0.f : P.Key(Every, R + FVector2f(0, 6)) + 10;
@@ -199,12 +206,26 @@ void SMenuScreens::Pause(FPainter& P)
 			Rows.Add({ SRoundScreens::EnemyIcon(Boss->Key), FString::Printf(TEXT("%s in wave %d. "), *FGameData::Get().Enemy(Boss->Key).DisplayName, Boss->Value) + FGameData::Get().Table("boss_tips").Get(Boss->Key).Text("Tip"), {} });
 		if (const FString Told = SRoundScreens::StoryWords(*Round); !Told.IsEmpty()) Rows.Add({ TEXT("tank-face-calm"), TEXT("Last wave: ") + Told, {} });
 	}
-	P.Text(Rows.Num() ? TEXT("What's coming") : TEXT("Good to know"), At + FVector2f(46, 440), EFont::Sign, 34, Mustard);
+	P.Text(Rows.Num() ? TEXT("What's coming") : TEXT("Good to know"), At + FVector2f(46, bTouch ? 30 : 440), EFont::Sign, bTouch ? 42 : 34, Mustard);
 	const FString RepairTip = FString::Printf(TEXT("The tank's garage fixes your car. Wait %d s between visits."), FMath::RoundToInt(Round->Rule("RepairCooldown")));
 	const TPair<const TCHAR*, const TCHAR*> Tips[] = { { TEXT("air-time"), TEXT("Land a trick to fill your boost. Bigger tricks fill more.") }, { TEXT("driver-tina-torque"), *RepairTip }, { TEXT("garage-bolt"), FTutorial::Is(Round) ? TEXT("Losing costs nothing here. The maps wait in the main menu.") : TEXT("Every cleared wave pays garage points, even when you lose.") } };
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector2f T = At + FVector2f(46, 500 + i * 104);
+		if (bTouch)
+		{
+			// Three tall fields, so the words can stay big.
+			const bool bCarries = Round->Arms() && Round->Arms()->Load.Weapons.Num();
+			const float Tall = (Size.Y - (bCarries ? 214.f : 116.f)) / 3.f;
+			if (bCarries && !i) PhoneCarries(P, At + FVector2f(24, Size.Y - 112.f), Size.X - 48.f);
+			const FVector2f F = At + FVector2f(24, 100 + i * Tall), Box(Size.X - 48, Tall - 14);
+			P.Fill(F, Box, NavyLight, 12);
+			const bool bRow = Rows.IsValidIndex(i);
+			P.Image(bRow ? Rows[i].Icon : FString(Tips[i].Key), F + FVector2f(14, 14), { 84, 84 });
+			const float Down = P.Wrapped(bRow ? Rows[i].Text : FString(Tips[i].Value), F + FVector2f(114, 14), Box.X - 134, EFont::Bold, 31, Cream, 1.14f);
+			if (bRow && Rows[i].Coming.Num() && Down < Tall - 90.f) SRoundScreens::Chips(P, F + FVector2f(114, Tall - 14 - 66), Rows[i].Coming, 52.f, 32.f, 22.f);
+			continue;
+		}
 		P.Fill(T, { Size.X - 92, 90 }, NavyLight, 12);
 		if (!Rows.IsValidIndex(i))
 		{
@@ -232,11 +253,30 @@ void SMenuScreens::Result(FPainter& P)
 	Button(P, "Home", EPlate::Cream, At, { 296, 66 }, TEXT("Main menu"), 26, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, &KeyHome, true, true);
 }
 
+/** What the car carries, in one row: the weapons, the effects, and how far each is. */
+void SMenuScreens::PhoneCarries(FPainter& P, FVector2f At, float Wide, FName Star)
+{
+	const FLoadout& Load = Round->Arms()->Load;
+	const float Cell = Wide / 12.f, Box = Cell - 8.f;
+	for (int32 i = 0; i < 12; ++i)
+	{
+		const TArray<FCarried>& Of = i < 6 ? Load.Weapons : Load.Effects;
+		const FVector2f A = At + FVector2f(i * Cell + (i < 6 ? 0.f : 8.f), 0);
+		const bool bStar = !Star.IsNone() && Of.IsValidIndex(i % 6) && Of[i % 6].Name == Star;
+		P.Outlined(A, { Box, 92 }, Ink, 10, bStar ? 4.f : 0.f, bStar ? Mustard : Ink);
+		if (!Of.IsValidIndex(i % 6)) continue;
+		const FCarried& C = Of[i % 6];
+		const float S = FMath::Min(Box - 6.f, 62.f);
+		P.Image(FLootScreen::Icon(C.Name), A + FVector2f((Box - S) * .5f, 2), { S, S });
+		P.Text(FString::FromInt(C.Level), A + FVector2f(Box * .5f, 58), EFont::Black, 28, C.bEvolved ? Mustard : Cream, EAlign::Center, 3);
+	}
+}
+
 /** The six weapons and effects you ended up with, and which weapon did the most. */
 void SMenuScreens::Found(FPainter& P, FVector2f At, bool bBelow)
 {
 	const AArsenal* Arms = Round->Arms();
-	if (!Arms) return;
+	if (!Arms || (Fingers::Used() && !bBelow)) return; // no room for it on a phone
 	FLootScreen::Slots(P, *Round, At.X + 544.f, At.Y + 206.f, Now);
 	float Sum = 0.f, Most = 0.f; FName Best;
 	for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most && Arms->Load.Weapon(D.Key)) { Most = D.Value; Best = D.Key; } } // ramming counts for the total, but isn't a weapon
@@ -435,6 +475,7 @@ FString SMenuScreens::OpensText(FName Unlock, bool bInSentence) const
 void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Has, int32 Had, float T) const
 {
 	static const TCHAR* Names[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Endless") };
+	const float NamePx = Fingers::Used() ? FMath::Max(Size * .36f, 25.f) : Size * .36f;
 	int32 New = 0;
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -445,12 +486,12 @@ void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Ha
 		if (bNew)
 		{
 			const float N = T - .45f * New++;
-			if (N <= 0.f) { P.Text(Names[i], C + FVector2f(0, Size * .62f), EFont::ExtraBold, Size * .36f, Hex(0xFBF0D0, .6f), EAlign::Center); continue; }
+			if (N <= 0.f) { P.Text(Names[i], C + FVector2f(0, Size * .62f), EFont::ExtraBold, NamePx, Hex(0xFBF0D0, .6f), EAlign::Center); continue; }
 			K = FGameSettings::Live.bCalm ? 1.f : 1.f + 1.4f * FMath::Square(1.f - FMath::Min(N / .22f, 1.f)); Turn = (1.f - FMath::Min(N / .3f, 1.f)) * 90.f;
 			if (LastStar < New) { LastStar = New; SMenuScreens* My = const_cast<SMenuScreens*>(this); My->Sound(TEXT("pick_difficulty"), 3, FMath::Min(New, 3)); My->Confetti({ W * .5f, H * .3f }, 18); }
 		}
 		if (bHas) P.Star(C, Size * .5f * K, Mustard, Turn);
-		P.Text(Names[i], C + FVector2f(0, Size * .62f), EFont::ExtraBold, Size * .36f, bHas ? Cream : Hex(0xFBF0D0, .6f), EAlign::Center);
+		P.Text(Names[i], C + FVector2f(0, Size * .62f), EFont::ExtraBold, NamePx, bHas ? Cream : Hex(0xFBF0D0, .6f), EAlign::Center);
 	}
 }
 

@@ -117,6 +117,8 @@ namespace NewCarLooks
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetStaticMesh(Mesh);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		C->SetupAttachment(On);
 		C->RegisterComponent();
 		return C;
@@ -158,7 +160,7 @@ FNewCarLooks::~FNewCarLooks()
 void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car, bool bPortrait)
 {
 	Mine.Reset();
-	if (!bPortrait) { FNewCarMoves::Forget(); FNewCarMoves::Get().Bag = 0.f; }
+	if (!bPortrait) { FNewCarMoves::Forget(); FNewCarMoves::Get().Bag = 0.f; FHomeMoves::Get() = FHomeMoves(); FTruckMoves::Get() = FTruckMoves(); }
 	const FCarModel& Model = Car.Model();
 	const NewCarLooks::FPlain& Plain = NewCarLooks::Plain(Model.Name);
 	if (Plain.Body.IsEmpty()) return;
@@ -278,7 +280,7 @@ void FNewCarLooks::Move(ABuggyPawn& Pawn, float Dt, const float (&Up)[4], const 
 	const FBuggyState& B = Pawn.GetState();
 	const FCarModel& Model = Pawn.Model();
 	Clock = FMath::Fmod(Clock + Dt, 3600.f);
-	Spun = FMath::Fmod(Spun + Dt * (4.f + 9.f * FMath::Abs(Pawn.GetInput().Throttle) + (B.bBoosting ? 8.f : 0.f)), 2.f * PI);
+	Spun = FMath::Fmod(Spun + Dt * (4.f + 9.f * FMath::Abs(Pawn.AppliedInput().Throttle) + (B.bBoosting ? 8.f : 0.f)), 2.f * PI);
 	for (int32 i = 0; i < 4; ++i)
 		if (Wheel[i].IsValid())
 		{
@@ -441,7 +443,7 @@ void FNewCarLooks::MoveDragster(ABuggyPawn& Pawn, float Dt)
 	// All limits are from pose() in art/dragster/source/place.py. Inside them nothing touches.
 	const FNewCarMoves& M = FNewCarMoves::Get();
 	const FBuggyState& B = Pawn.GetState();
-	const float Wild = FNewCarTry::Wild, Gas = FMath::Abs(Pawn.GetInput().Throttle), Speed = FMath::Min(FMath::Abs(B.ForwardSpeed) / 2000.f, 1.f);
+	const float Wild = FNewCarTry::Wild, Gas = FMath::Abs(Pawn.AppliedInput().Throttle), Speed = FMath::Min(FMath::Abs(B.ForwardSpeed) / 2000.f, 1.f);
 	const bool bRoars = B.bBoosting || M.bInsideOut;
 
 	// ---- the umbrella pops open in a tenth of a second, and only an open one turns inside out. Closing takes longer, the other way around

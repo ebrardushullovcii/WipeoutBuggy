@@ -78,6 +78,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `finale_tracks`, `finale_ride`, `finale_king_path` | One moment of the wave's and the lake's way in the endings, of the last ride, and of the king's way down |
 | `finale_things`, `finale_seats`, `finale_cars` | One ring or passenger of the last ride, one seat on the golden board, and how high one car stands on it |
 | `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
+| `reach-*.bin.gz` | Where a brand new car gets to on each map, and where a chest is easy to fetch. Measured by the real game, see [Car ground](#car-ground) |
 | `corn-cells.bin.gz` | Where corn grows, in squares of 3 m. Made by `art/map-corn`, see [map-tricks.md](../docs/map-tricks.md#corn) |
 
 ## How the numbers combine
@@ -600,6 +601,20 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `RepoCount`, `RepoTaken`, `RepoSeconds` | Repo men: how many lose their gear, how much more damage they take, and for how long |
 | `TakeEvery`, `TakeShare`, `TakeBossShare` | Hostile Takeover: how often, and which share of the full health, from a boss less |
 | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
+
+## Car ground
+
+**Chests that enemies lose land only here.** The walking grids below know where surfers get to, and they also come up gangways and over railings where no car ever drives. One file per map. The game measures them with its own collision, so nothing is drawn by hand. Measure a map again whenever it changes:
+
+`/Game/Maps/Ship -game -RoundTest=idle -Waves=Normal -nullrhi -ReachTest -ReachOut=<folder>`, then copy `reach-ship.bin.gz` from there to `data`. The log also says how many of 100 chests lie well, and `-ReachDrive=12` lets a brand new buggy fetch twelve of them without a boost.
+
+Gzipped, little-endian, no padding. **Header, 28 bytes:** the letters `WBCG`, then int32 each: version (1), width, height, cell size in cm (200), x0 and y0 in cm. Then one byte per square, and then one uint16 per square with the metres to drive from the tank, 65535 for none. The bits of the byte:
+
+- **1:** a car gets here somehow, also steeply or through a narrow gap. Stars that lie farther away from this than a car reaches move closer.
+- **4:** a brand new car gets here easily and back: nothing steeper than 1 in 2, nothing in the way from a kerb to the roof, and at least some six metres of room on the whole way. The gangways on which surfers land don't count, and on the ship neither does anything within 36 m of its outer edge: that's the walk and the nets outside of the railing, where a car gets to through the openings but nobody fights.
+- **2:** a chest may lie here. Five metres around it are just as easy, without an edge, and it's 25 m from the border.
+
+These axes are the game's own, so Y points the other way than in the `map_*.csv` files.
 
 ## Walking grids
 

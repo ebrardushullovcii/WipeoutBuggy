@@ -84,6 +84,8 @@ namespace SignRoom
 		/** The sheet, and how big signs are on it. Few signs are smaller, and so is the room they need in the corners. */
 		float Wide = 1920.f, High = 1080.f, K = 1.f;
 		bool bFew = false;
+		/** What a phone's round corners and its camera take at the left and right edge, in units of the sheet. */
+		float SafeLeft = 0.f, SafeRight = 0.f;
 		/** The signs at the top middle: half their width, and their lower edge. */
 		FVector2f Top = FVector2f(0.f, 0.f);
 		/** Words at the left edge: how far to the right they reach, or 0. And the sign of a weapon that learned its trick, above the slots: how wide. */
@@ -112,7 +114,7 @@ namespace SignRoom
 		/** Where the arrow for this direction would like to be: at the edge, clear of the corners. */
 		FVector2f Want(float Degrees) const
 		{
-			const float A = FMath::DegreesToRadians(Degrees), Dx = FMath::Sin(A), Dy = -FMath::Cos(A), X0 = Wide * .5f, Y0 = High * .5f, L = 104.f * K, R = Wide - 104.f * K, Tp = Upper(), B = High - 104.f * K;
+			const float A = FMath::DegreesToRadians(Degrees), Dx = FMath::Sin(A), Dy = -FMath::Cos(A), X0 = Wide * .5f, Y0 = High * .5f, L = SafeLeft + 104.f * K, R = Wide - SafeRight - 104.f * K, Tp = Upper(), B = High - 104.f * K;
 			float T = 1e9f;
 			if (Dx > 0) T = FMath::Min(T, (R - X0) / Dx);
 			if (Dx < 0) T = FMath::Min(T, (L - X0) / Dx);
@@ -189,7 +191,10 @@ namespace SignRoom
 		bool Put(float Degrees, float Half, float Above, float Below, FVector2f& Out, bool bKeepSide = false)
 		{
 			TArray<FBox2f> No = Taken(Half, Above, Below);
+			// Words can be wider than their arrow. Then they say how close to the edge it may come, or their first letter is cut off there.
+			const float Reach = FMath::Max(104.f * K, Half + 6.f * K), L = SafeLeft + Reach, R = Wide - SafeRight - Reach;
 			Out = Want(Degrees);
+			Out.X = FMath::Clamp(Out.X, L, R);
 			// Straight up or down means no side preference. Keep it centred
 			// even with the top sign or another arrow in the way.
 			if (bKeepSide && (Degrees == 180.f || Degrees == 0.f))
@@ -214,8 +219,8 @@ namespace SignRoom
 				FVector2f Found;
 				const float Mid = Wide * .5f;
 				const bool bLeft = Degrees > 180.f;
-				const FBox2f Screen(FVector2f(bKeepSide && !bLeft ? Mid + Half : 104.f * K, 290.f * K),
-					FVector2f(bKeepSide && bLeft ? Mid - Half : Wide - 104.f * K, High - 104.f * K));
+				const FBox2f Screen(FVector2f(bKeepSide && !bLeft ? Mid + Half : L, 290.f * K),
+					FVector2f(bKeepSide && bLeft ? Mid - Half : R, High - 104.f * K));
 				if (Nearest(Out, Screen, No, Found)) Out = Found;
 				else if (Drawn && !bKeepSide) return false;
 				else if (Nearest(Out, Screen, Taken(Half, Above, Below, false), Found)) Out = Found;

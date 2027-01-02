@@ -1,4 +1,8 @@
 #include "InTheWay.h"
+#include "PhonePace.h"
+#include "PhoneSleep.h"
+#include "PhoneUnseen.h"
+#include "ViewCull.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -6,10 +10,12 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "Materials/Material.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
+#include "TreeFade.h"
 #include "UObject/UObjectIterator.h"
 
 namespace
@@ -99,6 +105,28 @@ void UInTheWay::OnWorldBeginPlay(UWorld& World)
 	Mark();
 }
 
+void UInTheWay::Signs(const UWorld* World, const FVector& Eye, const FVector& Car, float Side, TSet<UStaticMeshComponent*>& Out)
+{
+	const UInTheWay* Me = bPieces && World ? World->GetSubsystem<UInTheWay>() : nullptr;
+	if (!Me) return;
+	const FVector Across = ((Car - Eye).GetSafeNormal2D() ^ FVector::UpVector) * Side;
+	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Held : Me->Pieces)
+	{
+		UInstancedStaticMeshComponent* C = Held.Get();
+		FTransform At;
+		if (!C || !C->GetStaticMesh() || FVector::DistSquared(C->Bounds.Origin, Eye) > FMath::Square(C->Bounds.SphereRadius + 2500.) || !C->GetStaticMesh()->GetName().Contains(TEXT("sign")) || !C->GetInstanceTransform(0, At, true)) continue;
+		const FBox Box = C->GetStaticMesh()->GetBoundingBox();
+		const FVector From = At.InverseTransformPosition(Eye);
+		for (const float S : { 0.f, -1.f, 1.f })
+		{
+			const FVector To = At.InverseTransformPosition(Car + Across * S);
+			if (!Box.IsInsideOrOn(From) && !FMath::LineBoxIntersection(Box, From, To, To - From)) continue;
+			Out.Add(C);
+			break;
+		}
+	}
+}
+
 void UInTheWay::Mark()
 {
 	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Held : Pieces)
@@ -113,12 +141,15 @@ void UInTheWay::Mark()
 			C->SetCollisionObjectType(ECC_WorldDynamic);
 			C->SetCollisionResponseToAllChannels(ECR_Ignore);
 			C->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+			// Map pieces without a wall start with this set, and then no look ever finds them, whatever is switched on below.
+			C->bDisableCollision = false;
 			C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		}
 		else
 		{
 			C->ComponentTags.Remove(Fades); C->ComponentTags.Remove(Light);
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->bDisableCollision = true;
 		}
 	}
 }
@@ -126,6 +157,28 @@ void UInTheWay::Mark()
 void UInTheWay::Apply()
 {
 	for (TObjectIterator<UInTheWay> It; It; ++It) if (It->GetWorld() && It->GetWorld()->IsGameWorld()) It->Mark();
+}
+
+bool UInTheWay::CountFindable(const UWorld* World, int32& OutTotal, int32& OutFindable)
+{
+	OutTotal = OutFindable = 0;
+	const UInTheWay* Me = bPieces && World ? World->GetSubsystem<UInTheWay>() : nullptr;
+	if (!Me) return false;
+	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Held : Me->Pieces)
+	{
+		UInstancedStaticMeshComponent* C = Held.Get();
+		if (!C || !C->GetStaticMesh()) continue;
+		++OutTotal;
+		if (C->bDisableCollision || C->GetCollisionEnabled() != ECollisionEnabled::QueryOnly) continue;
+#if !defined(WB_HARNESS)
+		const UBodySetup* Setup = C->GetBodySetup();
+		const FBodyInstance* Body = C->GetBodyInstance(NAME_None, true, 0);
+		if (!C->IsPhysicsStateCreated() || !Setup || Setup->bNeverNeedsCookedCollisionData || !Body || !Body->IsValidBodyInstance() || Body->GetResponseToChannel(ECC_Camera) != ECR_Block)
+			continue;
+#endif
+		++OutFindable;
+	}
+	return true;
 }
 
 void UInTheWay::LookPast(const UWorld* World, FCollisionQueryParams& Q)
@@ -136,6 +189,9 @@ void UInTheWay::LookPast(const UWorld* World, FCollisionQueryParams& Q)
 
 void UInTheWay::Tick(float Dt)
 {
+	if (FPhoneUnseen::IsWorldCovered(GetWorld()) || FPhoneSleep::IsWorldCovered(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	const double Began = FPlatformTime::Seconds();
 	// A pause menu shows the picture as it was. While the player builds, every tower comes back.
 	if (GetWorld()->IsPaused() && !(Round.IsValid() && Round->IsBuilding())) return;
@@ -151,6 +207,7 @@ void UInTheWay::Follow(float Dt)
 	const ABuggyPawn* Car = Round.IsValid() ? Round->Car() : nullptr;
 	const float Least = FMath::Clamp(Car && Car->View.bAiming ? FMath::Max(TowerSeen, SeenAiming) : TowerSeen, 0.05f, 1.f);
 	const bool bBuilds = Round.IsValid() && Round->IsBuilding();
+	if (bBuilds) FTreeFade::HoldSolid(GetWorld(), Dt);
 	for (int32 i = Small.Num() - 1; i >= 0; --i)
 	{
 		FSmall& S = Small[i];
@@ -172,8 +229,13 @@ void UInTheWay::Follow(float Dt)
 
 void UInTheWay::Look(float Dt)
 {
-	if ((Wait -= Dt) > 0.f) return;
-	Wait = 0.05f;
+	const float ArrowStep = FPhoneSleep::ArrowStep();
+	const bool bCamCut = ArrowStep > 0.f && FViewCull::Current(GetWorld()).bCameraCut;
+	if (!bCamCut && (Wait -= Dt) > 0.f) return;
+	// Look immediately on camera cut, stay at 20 Hz while anything is already fading or driving fast (> 12 m/s), and drop to 10 Hz when cruising slowly with a clear view.
+	const ABuggyPawn* FastCar = Round.IsValid() ? Round->Car() : nullptr;
+	const bool bFastDrive = !Small.IsEmpty() || (FastCar && FastCar->GetState().Velocity.SizeSquared2D() > 1200.0 * 1200.0);
+	Wait = (ArrowStep > 0.f && !bFastDrive) ? FMath::Max(0.05f, ArrowStep) : 0.05f;
 	if (!bTowers && !bFade) return;
 	if (!Round.IsValid())
 	{

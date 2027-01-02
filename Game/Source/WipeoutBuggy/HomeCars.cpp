@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -99,7 +100,7 @@ void FHomeCars::Advance(ARoundGame& Round, ABuggyPawn& Car, float Dt)
 	const float Speed = Car.GetState().Velocity.Size2D() / 100.f;
 	for (ATowerActor* T : Round.AllTowers())
 	{
-		if (T->IsKnockedOut() || Away(*T, At) > Reach) continue;
+		if (T->IsKnockedOut() || MergedTowers::Whole(Round, *T) || Away(*T, At) > Reach) continue;
 		const FVector Foot = T->GetActorLocation();
 		if (Name == Cat)
 		{
@@ -129,14 +130,20 @@ void FHomeCars::Advance(ARoundGame& Round, ABuggyPawn& Car, float Dt)
 		{
 			// ---- encore: one more, all together
 			T->FireNow();
+			if (MergedTowers::IsMerged(*T)) if (FMergedAct* M = static_cast<FMergedAct*>(T->Character()))
+				for (int32 i : { 0, 1 }) if (ATowerActor* P = M->Part(i); P && !P->IsKnockedOut()) P->FireNow();
 			Round.Fx()->Ring(Foot, 460.f, Brass, .4f);
 			Round.Noise("PianoEncore", Foot, .7f, 1.f + .12f * (T->GetUniqueID() % 5));
 		}
 		else if (Name == Luggage)
 		{
 			// ---- lost and found: something useful falls out for everybody it races past
-			if (Speed < 9.f || T->BarSize() <= 0.f) continue;
-			T->Feed(T->BarSize() * Value);
+			if (Speed < 9.f) continue;
+			ATowerActor* Fed = T->BarSize() > 0.f ? T : nullptr;
+			if (!Fed && MergedTowers::IsMerged(*T)) if (FMergedAct* M = static_cast<FMergedAct*>(T->Character()))
+				for (int32 i : { 0, 1 }) if (ATowerActor* P = M->Part(i); P && !P->IsKnockedOut() && P->BarSize() > 0.f) { Fed = P; break; }
+			if (!Fed) continue;
+			Fed->Feed(Fed->BarSize() * Value);
 			Round.Fx()->Burst(Foot + FVector(0, 0, 160), 8, .7f, Label, Butter);
 			Round.Noise("LuggageDrops", Foot);
 		}

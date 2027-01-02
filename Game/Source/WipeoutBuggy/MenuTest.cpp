@@ -105,6 +105,11 @@ void AMenuTest::Fill()
 	if (Name == TEXT("presses")) { FillPresses(); return; }
 	if (Name == TEXT("newcomer")) { FillNewcomer(); return; }
 	if (Name == TEXT("gate")) { FillGate(); return; }
+	if (Name == TEXT("auto")) { FillAuto(); return; }
+	if (Name == TEXT("picture")) { FillPicture(); return; }
+	if (Name == TEXT("phonedrive")) { FillPhoneDrive(); return; }
+	if (Name == TEXT("phonetexts")) { FillPhoneTexts(); return; }
+	if (Name == TEXT("phoneedges")) { FillPhoneEdges(); return; }
 	if (Name == TEXT("views")) { FillViews(); return; }
 	if (Name == TEXT("boost")) { FillBoost(); return; }
 	if (Name == TEXT("fire")) { FillFire(); return; }
@@ -112,6 +117,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("crowded")) { FillCrowded(); return; }
 	if (Name == TEXT("bossway")) { FillBossWay(); return; }
 	if (Name == TEXT("towerwindow")) { FillTowerWindow(); return; }
+	if (Name == TEXT("flashes")) { FillFlashes(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
 	if (Name == TEXT("mergeonce")) { FillMergeOnce(); return; }
 	if (Name == TEXT("clothes")) { FillClothes(); return; }
@@ -1717,6 +1723,15 @@ void AMenuTest::FillRest()
 		// A driver won on the way would come first on every screen after the round, so they count as met.
 		const auto Known = [this] { while (Me().NewDrivers().Num()) Me().Met(Me().NewDrivers()[0]); };
 		Stops.Add({ TEXT("start"), 3.f, [this] { ARoundGame::Mode = "Normal"; /* the short test list has no king in its last wave */ Me().Unlock("Map", "Dam"); Menu->Pick.Map = "Dam"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this, Dam] { return Dam() && !Menu->IsOpen() && Round->HasSetup() && Round->MapName() == "Dam"; } });
+		// With -FinaleLose only his victory: a round that is lost right away. Pictures of him, and of the dam from below before his postcard comes.
+		if (FParse::Param(FCommandLine::Get(), TEXT("FinaleLose")))
+		{
+			const auto After = [Say](float Second) { return Say(TEXT("he wins"), [Second](ADamFinale& F) { return F.Act() == EFinaleAct::Lose && !F.ShowsCard() && F.EndSeconds() > Second; }); };
+			Stops.Add({ TEXT("lose"), .1f, [Dam] { if (Dam()) Dam()->TryLose(0.f); }, nullptr, false });
+			for (const float Second : { 3.5f, 7.7f, 8.5f }) Stops.Add({ FString::Printf(TEXT("lose_%.0f"), Second * 10.f), 60.f, nullptr, After(Second), true, true });
+			Stops.Add({ TEXT("his_card"), 60.f, Known, Say(TEXT("his postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
+			return;
+		}
 		Stops.Add({ TEXT("fall"), 1.f, [this, Dam] { Round->bEndlessHealth = true; if (Dam()) Dam()->TryFall(3); }, nullptr, false });
 		Watch(TEXT("fall"), 4, 4.f, Any);
 		Stops.Add({ TEXT("last"), 1.f, [Dam] { if (Dam()) Dam()->TryLastWave(); }, nullptr, false });

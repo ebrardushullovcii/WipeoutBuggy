@@ -278,6 +278,11 @@ struct FSurfer
 	double FlashRest = 0;
 	/** Which sort of enemy it is, and which of that kind's looks it has. */
 	int32 Kind = 0, Model = 0;
+	/** Phone CPU: last LOD bucket drawn into (-1 = culled/unseen, 0..1 = 60 Hz near, 2..3 = 20 Hz far). */
+	int8 DrawLod = -1;
+	/** Phone CPU: cached blob shadow position and opacity for held 20 Hz far surfers so StandInBlobs never flickers. */
+	FVector3f HeldBlobPos = FVector3f::ZeroVector;
+	float HeldBlobAlpha = 0.f;
 	/** How high a flyer hangs right now, in cm. Anything that knocks it down keeps it low until DownUntil. */
 	float Lift = 0.f;
 	double DownUntil = 0, GoneAt = 0;
@@ -300,6 +305,9 @@ public:
 	ACrowd();
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound, const FRoadMap* InMap);
+	/** Builds crowd ISM pools and enemy visual subsystems once (deferred on phone Title startup until play begins). */
+	void EnsureArtReady();
+	bool bArtReady = false;
 	void Clear();
 	/** Restores a set of surfers after Clear()/SendHome() and rebuilds AliveCount, IdIndex, Bosses and spatial cells. */
 	void RestoreSurfers(TArray<FSurfer>&& Kept);
@@ -308,13 +316,13 @@ public:
 	/** Re-syncs sparse active-pool tracking when CrowdActivePools is toggled live in F1. */
 	void SyncActivePools();
 	/** Begins active crowd pools (or all pools when bActivePools is off). */
-	void BeginCrowdDrawPools();
+	void BeginCrowdDrawPools(bool bHoldFar = false);
 	/** Ends active crowd pools and retires newly dormant ones (or all pools when bActivePools is off). */
-	void EndCrowdDrawPools();
+	void EndCrowdDrawPools(bool bHoldFar = false);
 
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
 	/** The clock runs in every picture, also when nobody moves in it. */
-	void PassTime(float Dt) { Now += Dt; }
+	void PassTime(double Dt) { Now += Dt; }
 	FCrowdWorkers Workers;
 	/** Moves everyone. Called by the round, so pausing stops them. Dt may be more than one picture, see FightBeat.h. */
 	void Advance(float Dt);
@@ -323,6 +331,8 @@ public:
 	void ForgetStep() { SpacingWork = {}; }
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
+	/** Lightweight 120 Hz in-between smoothing: glides active near/mid instance pools without running full Draw(). */
+	void GlideBetween(float Share);
 	/**
 	 * For tests: draws the same crowd the slow way (ACrowd::Draw) and the fast way (CrowdFast.cpp), and shows every pool after each one. The surfers are put back as they were in between,
 	 * so both start from the same crowd, and the fast switch is left as it was. Pools are counted in the order of ForEachCrowdPool. See harness/CrowdBothWays.cpp.
@@ -844,6 +854,8 @@ private:
 	TArray<FVector2f> AwayScratch;
 	TArray<uint8> SerialScratch;
 	TArray<FCrowdFast::FDrawPrep> DrawScratch;
+	TArray<int32> AllureOverScratch;
+	TArray<FSurfer*> AllureNearbyScratch, TrickCloseScratch;
 	double Now = 0;
 	int32 NextId = 1, AliveCount = 0, Swinging = 0;
 	FRandomStream Dice;

@@ -19,6 +19,8 @@ public:
 
 	/** Which of the three buttons under the results lies here, or INDEX_NONE. Both in pixels of the window. */
 	static int32 ButtonAt(FVector2f Mouse, FVector2f Window);
+	/** On the button for skipping, which only a phone has. */
+	static bool SkipAt(FVector2f Finger, FVector2f Window);
 
 private:
 	void Arrow(const Sign::FPainter& P, FVector2f Size) const;

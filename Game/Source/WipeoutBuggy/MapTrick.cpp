@@ -1,5 +1,8 @@
 // The shared part of all maps' tricks: the clock of the big event, plain shapes, and handing the car its forces. The guide is docs/map-tricks.md.
 #include "MapTrick.h"
+#include "Kismet/GameplayStatics.h"
+#include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "FrameCost.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -148,6 +151,17 @@ void FMapTrick::Place(UStaticMeshComponent* Solid, const FTransform& At, bool bT
 {
 	if (!Solid) return;
 	const bool bWas = Solid->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+	if (bThere && FPhoneCpu::Physics())
+	{
+		if (const APawn* Car = UGameplayStatics::GetPlayerPawn(Solid->GetWorld(), 0))
+		{
+			const FBoxSphereBounds WorldBounds = Solid->GetStaticMesh()
+				? Solid->GetStaticMesh()->GetBounds().TransformBy(At)
+				: FBoxSphereBounds(At.GetLocation(), FVector::ZeroVector, Solid->Bounds.SphereRadius);
+			const double MaxD = (bWas ? 5500.0 : 4500.0) + WorldBounds.SphereRadius;
+			if (FVector::DistSquared(Car->GetActorLocation(), WorldBounds.Origin) > MaxD * MaxD) bThere = false;
+		}
+	}
 	if (!bThere && !bWas) return;
 	// It moves like something solid while it is there, and only jumps to where it appears.
 	if (bThere) Solid->SetWorldLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, bWas ? ETeleportType::None : ETeleportType::TeleportPhysics);
@@ -253,6 +267,7 @@ void AMapTricks::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::MapExtras);
 	Super::Tick(Dt);
 	if (!Trick) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }
 	if (!Round || !Round->Crowd() || !Round->Crowd()->Grid.IsLoaded()) return;
 	if (!bBegun) { bBegun = true; Trick->Begin(); FMapTrick::Live = Trick.Get(); }

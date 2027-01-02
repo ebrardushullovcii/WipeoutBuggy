@@ -1,5 +1,7 @@
 // Writes down the rounds a person plays. See PlayLog.h and docs/play-log.md.
 #include "PlayLog.h"
+#include "Phone.h"
+#include "PhoneSleep.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
@@ -80,19 +82,30 @@ TSharedPtr<FJsonObject> UPlayLog::Stamp()
 	return nullptr;
 }
 
-bool UPlayLog::ForFriends()
+namespace PlayLines
 {
-	static const bool bFriends = []
+	/** A copy for others carries a marker beside the real executable, including when it is launched directly, and the same word in its stamp. */
+	static bool IsCopy(const TCHAR* Marker, const TCHAR* Word)
 	{
 #if PLATFORM_WINDOWS
-		// The marker travels beside the real executable, including when it is launched directly.
-		if (FPaths::FileExists(FPaths::Combine(FPlatformProcess::BaseDir(), TEXT("WipeoutBuggy.friends")))) return true;
+		if (FPaths::FileExists(FPaths::Combine(FPlatformProcess::BaseDir(), Marker))) return true;
 #endif
 		bool bYes = false;
-		if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetBoolField(TEXT("for_friends"), bYes);
+		if (const TSharedPtr<FJsonObject> O = UPlayLog::Stamp()) O->TryGetBoolField(Word, bYes);
 		return bYes;
-	}();
+	}
+}
+
+bool UPlayLog::ForFriends()
+{
+	static const bool bFriends = PlayLines::IsCopy(TEXT("WipeoutBuggy.friends"), TEXT("for_friends"));
 	return bFriends;
+}
+
+bool UPlayLog::ForStore()
+{
+	static const bool bStore = Phone::FromAppStore() || PlayLines::IsCopy(TEXT("WipeoutBuggy.store"), TEXT("for_store"));
+	return bStore;
 }
 
 FString UPlayLog::GameVersion()
@@ -113,6 +126,10 @@ void UPlayLog::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	bRobot = FSafeFile::IsTest();
 	bLogs = !bRobot || FParse::Param(FCommandLine::Get(), TEXT("PlayLog"));
+#if PLATFORM_IOS && UE_BUILD_SHIPPING
+	// 15-hidden-power.md: avoid continuous play-log file writes on iPhone Shipping builds unless explicitly asked.
+	if (!FParse::Param(FCommandLine::Get(), TEXT("PlayLog"))) bLogs = false;
+#endif
 	if (IsRunningCommandlet() || !bLogs) return;
 	Last = FPlatformTime::Seconds();
 	Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UPlayLog::Tick));
@@ -129,8 +146,9 @@ void UPlayLog::Deinitialize()
 bool UPlayLog::Tick(float)
 {
 	using namespace PlayLines;
-	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double T = FPlatformTime::Seconds();
+	if (FPhoneSleep::SleepIdle() && !bOpen && T < NextIdlePoll) return true;
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const float Real = FMath::Min(float(T - Last), 1.f);
 	Last = T;
 	UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
@@ -163,7 +181,7 @@ bool UPlayLog::Tick(float)
 		if (Spots.Num() >= 60) Spots.RemoveAt(0);
 		Spots.Add(MoveTemp(S));
 	}
-	if (!bPlays) return true;
+	if (!bPlays) { if (FPhoneSleep::SleepIdle() && !bOpen) NextIdlePoll = T + 0.25; return true; }
 	if (!bOpen) { if (R->IsOver()) return true; Begin(*R, *Car); }
 	EveryFrame(*R, *Car, Real);
 	if (T < NextLook) return true;

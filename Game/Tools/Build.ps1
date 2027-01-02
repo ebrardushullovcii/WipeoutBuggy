@@ -139,6 +139,7 @@ if ($Package -or $Swap) {
   }
   $waiting = Read-Json (Join-Path $new 'version.json')
   if ($waiting.for_friends -or (Test-Path -LiteralPath "$new\Windows\WipeoutBuggy\Binaries\Win64\WipeoutBuggy.friends")) { throw 'A friends copy cannot replace the desktop.' }
+  if ($waiting.for_store -or (Test-Path -LiteralPath "$new\Windows\WipeoutBuggy\Binaries\Win64\WipeoutBuggy.store")) { throw 'A store copy cannot replace the desktop.' }
   if ($waiting.desktop_shipping) {
     $proof = Read-Json (Join-Path $new 'check.json')
     if (!$proof.passed -or !$proof.desktop_verified -or $proof.version -ne $waiting.version) { throw 'This Shipping build needs its matching desktop check.' }

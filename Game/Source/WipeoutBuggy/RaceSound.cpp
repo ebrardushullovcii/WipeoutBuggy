@@ -1,4 +1,5 @@
 #include "RaceSound.h"
+#include "PhoneSleep.h"
 #include "MapMusic.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
@@ -97,8 +98,8 @@ void URaceSound::Rewind()
 	for (const FName N : { FName("race_countdown"), FName("race_final"), FName("race_finish_win"), FName("race_finish_lose") }) Hush(N, 0.1f);
 	for (const FName N : { FName("music_race"), FName("race_final_loop") }) { Loop(N, 0.f, 1.f, 100.f); }
 	for (const FName& N : FMapMusic::Titles()) Loop(N, 0.f, 1.f, 100.f);
-	Final = DoneFor = -1.f; FinalPitch = 1.f;
-	LastPlace = 8; PlaceAt = -10.f;
+	Final = DoneFor = -1.f; FinalPitch = 1.f; LastClock = -10.f;
+	LastPlace = 8; PlaceAt = -10.f; RaceFollowAccum = 0.f;
 	bCounted = bMusic = false;
 	for (float& P : Passed) P = -10.f; // the race clock starts again, so an old pass must not keep a rival silent
 }
@@ -122,9 +123,22 @@ void URaceSound::Finish(bool bWon)
 void URaceSound::FollowRace(float Dt)
 {
 	if (!Race || !Race->GetTrack() || All.IsEmpty()) return;
-	const float Clock = Race->GetClock();
 	const ERacePhase Phase = Race->GetPhase();
 	const FRacer* Me = Race->GetPlayer();
+	const float SoundStep = FPhoneSleep::SoundStep();
+	const bool bNearFinalCue = (Phase == ERacePhase::Race && Final < 0.f && Me && !Me->bFinished && (Race->GetTrack()->Length - Me->Spot.S) < 310.f);
+	if (SoundStep > 0.f && Phase != ERacePhase::Count && !bNearFinalCue)
+	{
+		RaceFollowAccum += Dt;
+		if (RaceFollowAccum < SoundStep) return;
+		Dt = RaceFollowAccum;
+		RaceFollowAccum = 0.f;
+	}
+	else
+	{
+		RaceFollowAccum = 0.f;
+	}
+	const float Clock = Race->GetClock();
 
 	// ---- The start. The music comes in on the same beat as GO, three seconds into the countdown.
 	if (Phase == ERacePhase::Count && !bCounted && Clock >= -3.f) { bCounted = true; Say("race_countdown"); }
@@ -139,8 +153,10 @@ void URaceSound::FollowRace(float Dt)
 	{
 		const float Left = Race->GetTrack()->Length - Me->Spot.S;
 		const float Bar = 4.f / 3.f;
-		if (Final < 0.f && Left < 300.f && Left > 30.f && FMath::Fmod(Clock, Bar) < Dt * 1.5f) { Final = 0.f; Say("race_final"); }
+		const bool bBar = Clock >= 0.f && (LastClock < 0.f || FMath::FloorToInt(Clock / Bar) > FMath::FloorToInt(LastClock / Bar));
+		if (Final < 0.f && Left < 300.f && Left > 30.f && bBar) { Final = 0.f; Say("race_final"); }
 	}
+	if (Dt > 0.f) LastClock = Clock;
 	if (Final >= 0.f && Phase == ERacePhase::Race) { Final += Dt; FinalPitch = FMath::Min(FinalPitch + Dt * 0.015f, 1.03f); }
 	if (DoneFor >= 0.f) DoneFor += Dt;
 	const bool bRace = Phase == ERacePhase::Race && bMusic;

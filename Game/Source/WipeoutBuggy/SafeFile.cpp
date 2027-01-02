@@ -14,6 +14,11 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 
+const TCHAR* FSafeFile::ProfileName()
+{
+	return UPlayLog::ForStore() ? TEXT("WipeoutBuggyStore") : UPlayLog::ForFriends() ? TEXT("WipeoutBuggyFriends") : TEXT("WipeoutBuggy");
+}
+
 FString FSafeFile::Folder()
 {
 	FString Given;
@@ -21,7 +26,7 @@ FString FSafeFile::Folder()
 	// Best times and F1 values ask for this folder without asking whether they may write. So a run that isn't a player's never even gets to know where the real save is.
 	if (IsTest()) return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("NoPlayer"));
 	// The desktop has always used this profile, even in Development. Never migrate or mirror it.
-	return FPaths::Combine(FPlatformProcess::UserSettingsDir(), UPlayLog::ForFriends() ? TEXT("WipeoutBuggyFriends") : TEXT("WipeoutBuggy"), TEXT("Saved"));
+	return FPaths::Combine(FPlatformProcess::UserSettingsDir(), ProfileName(), TEXT("Saved"));
 }
 
 bool FSafeFile::IsTest()
@@ -35,7 +40,7 @@ bool FSafeFile::IsTest()
 	if (IsRunningCommandlet() || FCString::Stristr(Line, TEXT("Test="))) return true;
 	// These also start on their own in a normal window, without a Test= argument.
 	// MapTour and RaceTrip award wins to get through the menus.
-	for (const TCHAR* Switch : { TEXT("MapTour"), TEXT("RaceTrip"), TEXT("RaceLook"), TEXT("LevelChangeTest"),
+	for (const TCHAR* Switch : { TEXT("MapTour"), TEXT("RaceTrip"), TEXT("FingerTrip"), TEXT("RaceLook"), TEXT("LevelChangeTest"),
 		TEXT("SettingsTest"), TEXT("HiddenTest"), TEXT("MoveBoxes") })
 		if (FParse::Param(Line, Switch)) return true;
 	return FParse::Value(Line, TEXT("MoveBoxes="), Test);

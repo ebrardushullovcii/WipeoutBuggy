@@ -43,11 +43,18 @@ void ATankActor::BeginPlay()
 		FString Up;
 		if (O->TryGetStringField(TEXT("parent"), Up)) P.Parent = Pieces.IndexOfByPredicate([&Up](const FPiece& Piece) { return Piece.Name == Up; });
 		USceneComponent* C;
-		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Tank/%s.%s"), *P.Name, *P.Name)).TryLoad()))
+		UStaticMesh* M = nullptr;
+#if PLATFORM_IOS
+		M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/One/Tank/%s.%s"), *P.Name, *P.Name)).TryLoad());
+#endif
+		if (!M) M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Tank/%s.%s"), *P.Name, *P.Name)).TryLoad());
+		if (M)
 		{
 			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
 			S->SetStaticMesh(M);
 			S->SetCollisionEnabled(ECollisionEnabled::NoCollision); // the map's own tank is still there to drive against, only unseen
+			S->SetGenerateOverlapEvents(false);
+			S->SetCanEverAffectNavigation(false);
 			S->bReceivesDecals = false;
 			S->bAffectDynamicIndirectLighting = false;
 			S->bAffectDistanceFieldLighting = false;
@@ -134,7 +141,7 @@ void ATankActor::SyncMobility()
 
 int32 ATankActor::Piece(const TCHAR* Ending) const { return Pieces.IndexOfByPredicate([Ending](const FPiece& P) { return P.Name.EndsWith(Ending); }); }
 
-void ATankActor::Reset() { Look = 0; Level = 1.f; bWorking = false; Wobble = 0.f; bVisualsInit = false; bWasBusy = false; bWasBlinking = false; bTankCulled = false; LastColScaleZ = -1.f; LastDial = 1e9f; LastDoor[0] = LastDoor[1] = -1.f; Show(); }
+void ATankActor::Reset() { Look = 0; Level = 1.f; Clock = 0.0; bWorking = false; Wobble = 0.f; bVisualsInit = false; bWasBusy = false; bWasBlinking = false; bTankCulled = false; LastColScaleZ = -1.f; LastDial = 1e9f; LastDoor[0] = LastDoor[1] = -1.f; Show(); }
 void ATankActor::SetLook(int32 State) { if (State == Look) return; Look = State; Wobble = 1.f; Show(); }
 
 void ATankActor::Show()
@@ -185,15 +192,15 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 	}
 	bVisualsInit = true;
 
-	const float Surface = FMath::Lerp(12.6f, 19.7f, FMath::Clamp(Level, 0.f, 1.f)), Slosh = FMath::Sin(Clock * 7.f) * Wobble * 25.f;
-	Place(Wave, FVector(0, 0, Surface * 100.f - (Wave != INDEX_NONE ? Pieces[Wave].Pivot.Z : 0.f) + Slosh), FRotator(FMath::Sin(Clock * 5.f) * Wobble * 2.f, Clock * -16.f, 0));
+	const float Surface = FMath::Lerp(12.6f, 19.7f, FMath::Clamp(Level, 0.f, 1.f)), Slosh = float(FMath::Sin(Clock * 7.0)) * Wobble * 25.f;
+	Place(Wave, FVector(0, 0, Surface * 100.f - (Wave != INDEX_NONE ? Pieces[Wave].Pivot.Z : 0.f) + Slosh), FRotator(float(FMath::Sin(Clock * 5.0)) * Wobble * 2.f, float(FMath::Fmod(Clock * -16.0, 360.0)), 0));
 	const float ColScaleZ = FMath::Max((Surface - 11.1f) / 8.6f, 0.02f);
 	if (FMath::Abs(ColScaleZ - LastColScaleZ) > 0.0005f)
 	{
 		LastColScaleZ = ColScaleZ;
 		Place(Column, FVector::ZeroVector, FRotator::ZeroRotator, FVector(1, 1, ColScaleZ));
 	}
-	const float Dial = FMath::DegreesToRadians(FMath::Lerp(-125.f, 107.5f, Level) + FMath::Sin(Clock * 23.f) * Wobble * 6.f);
+	const float Dial = FMath::DegreesToRadians(FMath::Lerp(-125.f, 107.5f, Level) + float(FMath::Sin(Clock * 23.0)) * Wobble * 6.f);
 	if (FMath::Abs(Dial - LastDial) > 0.001f)
 	{
 		LastDial = Dial;
@@ -201,9 +208,9 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 		if (NeedleL != INDEX_NONE) Pieces[NeedleL].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, -Dial));
 	}
 
-	Place(Goggles, FVector(0, 0, FMath::Sin(Clock * (Look == 2 ? 17.f : 1.7f)) * (Look == 2 ? 5.f : 8.f)), FRotator(0, Face, FMath::Sin(Clock * 31.f) * Wobble * 2.f));
+	Place(Goggles, FVector(0, 0, float(FMath::Sin(Clock * (Look == 2 ? 17.0 : 1.7))) * (Look == 2 ? 5.f : 8.f)), FRotator(0, Face, float(FMath::Sin(Clock * 31.0)) * Wobble * 2.f));
 	const float Side = FMath::Clamp(FMath::FindDeltaAngleDegrees(Face, Want), -18.f, 18.f);
-	for (const int32 E : Eyes) Place(E, FVector::ZeroVector, FRotator(0, Side + FMath::Sin(Clock * .9f) * 4.f, 0));
+	for (const int32 E : Eyes) Place(E, FVector::ZeroVector, FRotator(0, Side + float(FMath::Sin(Clock * .9)) * 4.f, 0));
 	if (Blink != INDEX_NONE && bBlinkNow != bWasBlinking) { bWasBlinking = bBlinkNow; Pieces[Blink].Part->SetVisibility(bBlinkNow); }
 
 	for (int32 i = 0; i < 2; ++i) if (FMath::Abs(Gates.Now[i] - LastDoor[i]) > 0.0005f)
@@ -216,12 +223,12 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 	if (bBusyNow || bWasBusy)
 	{
 		bWasBusy = bBusyNow;
-		for (int32 i = 0; i < 2; ++i) Place(Brushes[i], FVector::ZeroVector, FRotator(0, Clock * (i ? -520.f : 520.f) * (Busy > .05f ? 1.f : 0.f), 0));
+		for (int32 i = 0; i < 2; ++i) Place(Brushes[i], FVector::ZeroVector, FRotator(0, float(FMath::Fmod(Clock * (i ? -520.0 : 520.0), 360.0)) * (Busy > .05f ? 1.f : 0.f), 0));
 		for (int32 k = 0; k < Arms.Num(); ++k)
 		{
 			const FPiece& P = Pieces[Arms[k]];
 			const int32 Joint = P.Name.Right(1)[0] - '1'; const float Way = P.Name.Contains(TEXT("Left")) ? 1.f : -1.f;
-			const float Swing = Busy * FMath::Sin(Clock * (5.f + Joint) + Joint * 1.4f + Way);
+			const float Swing = Busy * float(FMath::Sin(Clock * double(5 + Joint) + Joint * 1.4 + Way));
 			Place(Arms[k], FVector::ZeroVector, Joint == 0 ? FRotator(0, Swing * 28.f * Way, 0) : FRotator(Swing * 13.f, 0, 0));
 		}
 	}

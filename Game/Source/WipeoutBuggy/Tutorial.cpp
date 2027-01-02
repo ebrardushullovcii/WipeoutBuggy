@@ -1,5 +1,6 @@
 // The tutorial's words, and which of them is on the screen when. See Tutorial.h.
 #include "Tutorial.h"
+#include "Fingers.h"
 #include "BuggyPawn.h"
 #include "ClamAct.h"
 #include "FirstHour.h"
@@ -23,8 +24,8 @@ const TCHAR* FTutorial::Text(ETip Tip)
 	case ETip::Build: return TEXT("Pause to build a tower beside the road.");
 	case ETip::Upgrade: return TEXT("Select your tower. Upgrade either path.");                // how an upgrade is paid isn't said
 	case ETip::Boost: return TEXT("Boost! Drift or land a trick to earn more.");        // how the boost fills
-	case ETip::Flip: return TEXT("Jump and hold this in the air to flip.");
-	case ETip::Goal: return TEXT("Set goals on both paths. Towers use their own XP first.");     // the panel says which button
+	case ETip::Flip: if (Fingers::Used()) return TEXT("Jump and push the stick up or down to flip."); return TEXT("Jump and hold this in the air to flip.");
+	case ETip::Goal: if (Fingers::Has()) return TEXT("Tap your tower. It can upgrade itself."); return TEXT("Set goals on both paths. Towers use their own XP first.");     // the panel says which button
 	case ETip::Last: return TEXT("Last wave! Keep them away from the tank.");
 	case ETip::Start: return TEXT("Start wave 1. Guard the tank above the garage!");
 	default: return TEXT("");
@@ -38,7 +39,7 @@ bool FTutorial::Button(ETip Tip, EAct& Out)
 	case ETip::Build: case ETip::Upgrade: case ETip::Goal: Out = EAct::Build; return true;
 	case ETip::Start: Out = EAct::Wave; return true;
 	case ETip::Boost: Out = EAct::Boost; return true;
-	case ETip::Flip: Out = EAct::Go; return true;
+	case ETip::Flip: if (Fingers::Used()) return false; Out = EAct::Go; return true;
 	default: return false;
 	}
 }

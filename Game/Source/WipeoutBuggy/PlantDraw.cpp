@@ -1,4 +1,5 @@
 #include "PlantDraw.h"
+#include "TreeFade.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -29,10 +30,13 @@ namespace PlantDraw
 		const FStaticMeshRenderData* Data = C.GetStaticMesh()->GetRenderData();
 		if (!Tree || !Plant || !Data) return;
 		TSet<int32> Near;
+		static const int32 LastFading = FTreeFade::IsThere() ? 1 : 0;
 		for (int32 L = 0; L < Data->LODResources.Num(); ++L)
 			for (const FStaticMeshSection& S : Data->LODResources[L].Sections)
 			{
-				if (L == 0) { Near.Add(S.MaterialIndex); continue; }
+				// Keep LOD0 and LOD1 on M_Plant_Tree so medium bushes between camera and car stay faded; far LOD2+ stays solid M_Plant.
+				// Without the fading only LOD0 needs it, and solid is cheaper.
+				if (L <= LastFading) { Near.Add(S.MaterialIndex); continue; }
 				if (Near.Contains(S.MaterialIndex)) continue;
 				const UMaterialInterface* Now = C.GetMaterial(S.MaterialIndex);
 				if (Now && Now->GetMaterial() == (bSolid ? Tree : Plant)) C.SetMaterial(S.MaterialIndex, bSolid ? Plant : Tree);
@@ -49,8 +53,9 @@ namespace PlantDraw
 		C->SetStaticMesh(Old.GetStaticMesh());
 		for (int32 i = 0; i < Old.OverrideMaterials.Num(); ++i) if (Old.OverrideMaterials[i]) C->SetMaterial(i, Old.OverrideMaterials[i]);
 		C->BodyInstance.CopyBodyInstancePropertiesFrom(&Old.BodyInstance);
-		C->SetCanEverAffectNavigation(Old.CanEverAffectNavigation());
-		C->SetGenerateOverlapEvents(Old.GetGenerateOverlapEvents());
+		if (Old.GetCollisionEnabled() == ECollisionEnabled::NoCollision) C->bDisableCollision = true;
+		C->SetCanEverAffectNavigation(false);
+		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(Old.CastShadow);
 		C->bReceivesDecals = Old.bReceivesDecals;
 		C->bAffectDynamicIndirectLighting = Old.bAffectDynamicIndirectLighting;

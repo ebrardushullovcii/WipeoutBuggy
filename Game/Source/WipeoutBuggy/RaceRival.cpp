@@ -1,6 +1,7 @@
 #include "RaceRival.h"
 #include "RaceFeel.h"
 #include "BuggyPawn.h"
+#include "MapActors.h"
 #include "PutBack.h"
 #include "SeeCar.h"
 #include "FrameCost.h"
@@ -44,6 +45,8 @@ ARaceRival::ARaceRival()
 	Hull->BodyInstance.InertiaTensorScale = FVector(1.6f, 1.4f, 1.2f);
 	Hull->BodyInstance.bUseCCD = true;
 	Hull->SetNotifyRigidBodyCollision(true);
+	Hull->SetGenerateOverlapEvents(false);
+	Hull->SetCanEverAffectNavigation(false);
 
 	Top = CreateDefaultSubobject<UCapsuleComponent>("Top");
 	Top->SetupAttachment(Hull);
@@ -51,23 +54,35 @@ ARaceRival::ARaceRival()
 	Top->SetRelativeLocation(FVector(-10, 0, 60));
 	Top->SetCollisionProfileName("Vehicle");
 	Top->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	Top->SetGenerateOverlapEvents(false);
+	Top->SetCanEverAffectNavigation(false);
 
 	Body = CreateDefaultSubobject<UStaticMeshComponent>("Body");
 	Body->SetupAttachment(Hull);
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Body->SetGenerateOverlapEvents(false);
+	Body->SetCanEverAffectNavigation(false);
 	Rider = CreateDefaultSubobject<USkeletalMeshComponent>("Rider");
 	Rider->SetupAttachment(Body);
 	Rider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Rider->SetGenerateOverlapEvents(false);
+	Rider->SetCanEverAffectNavigation(false);
+	Rider->bUseAttachParentBound = true;
 	Rider->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	Rider->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	Prop = CreateDefaultSubobject<UStaticMeshComponent>("Prop");
 	Prop->SetupAttachment(Body);
 	Prop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Prop->SetGenerateOverlapEvents(false);
+	Prop->SetCanEverAffectNavigation(false);
+	Prop->bUseAttachParentBound = true;
 	for (int32 i = 0; i < 4; ++i)
 	{
 		Wheels[i] = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Wheel%d"), i));
 		Wheels[i]->SetupAttachment(Hull);
 		Wheels[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Wheels[i]->SetGenerateOverlapEvents(false);
+		Wheels[i]->SetCanEverAffectNavigation(false);
 	}
 }
 
@@ -117,7 +132,7 @@ void ARaceRival::Setup(const FRaceRivalRow& Who, const FRaceType& What)
 	for (float& R : Sim.Radii) R = B.PhysRadius;
 	Sim.World = GetWorld();
 	Sim.Self = this;
-	Sim.WaterLevel = 2.f;
+	Sim.WaterLevel = float(ADriveMap::WaterAt(GetWorld()));
 	Sim.State.Boost = 0.4f;
 	bReady = true;
 }

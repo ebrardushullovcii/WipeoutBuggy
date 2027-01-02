@@ -102,6 +102,10 @@ namespace ArsenalPage
 		P.Action(TEXT("A chest right in front of the car"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the map"), R ? R->Loot()->Chests().Num() : 0); });
 		P.Action(TEXT("A golden chest, like after a good jump"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(true); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d golden spots"), R ? R->Loot()->GoldSpots() : 0); });
 		P.Action(TEXT("A chest on every loot spot"), [G] { if (ARoundGame* R = G()) R->Loot()->DropEverywhere(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d spots"), R ? R->Loot()->Spots() : 0); });
+		P.Action(TEXT("Somebody is beaten at each landing and loses a chest: it jumps to where you get it"), [G]
+		{
+			if (ARoundGame* R = G()) for (const FRoad& Road : R->Map().Roads) if (Road.Points.Num()) R->Loot()->Drop(FVector(Road.Points[0].X, Road.Points[0].Y, R->Arms()->Floor(Road.Points[0], R->Crowd()->Grid.HeightAt(Road.Points[0]) + 200.f, true)), false);
+		});
 		P.Switch(TEXT("A chest an enemy loses lands where a car can fetch it"), "ChestLand", [] { return ALootField::bLand; }, [](bool b) { ALootField::bLand = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Such a chest stays this far from the border"), TEXT("m"), "ChestFromBorder", 5, 0, 80, 0, [] { return ALootField::FromBorder; }, [](double V) { ALootField::FromBorder = float(V); }).Starts(25).EveryCar();
 		P.Action(TEXT("Three chests on the same spot, they should land side by side"), [G] { if (ARoundGame* R = G()) R->Loot()->DropTogether(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%.1f m between the closest two"), R ? R->Loot()->Closest() : 0.f); });
@@ -184,6 +188,7 @@ namespace ArsenalPage
 		P.Number(TEXT("A marked enemy's chest stays for"), TEXT("s"), "CarrierSeconds", 5, 5, 300, 0, [] { return ALootField::CarrierSeconds(); }, [](double V) { ALootField::CarrierStay = float(V); }).Starts(FGameData::Get().Rule("CarrierSeconds")).EveryCar();
 		P.Number(TEXT("Map chests per wave after the share"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Chests stay for, 0 is the usual time"), TEXT("s"), "ChestStay", 15, 0, 300, 0, [] { return ALootField::StaySeconds; }, [](double V) { ALootField::StaySeconds = V; }).Starts(0);
+		P.Number(TEXT("Cards in a chest"), TEXT(""), "ChestCards", 1, 1, 4, 0, [] { return double(ALootField::Cards > 0 ? ALootField::Cards : FMath::RoundToInt(FGameData::Get().Rule("LootChoices"))); }, [](double V) { ALootField::Cards = FMath::RoundToInt(V); }).Starts(3);
 		P.Number(TEXT("Extra luck in golden chests"), TEXT("%"), "GoldLuck", 20, 0, 400, 0, [] { return ALootField::GoldLuck * 100.0; }, [](double V) { ALootField::GoldLuck = V / 100.0; }).Starts(120);
 		P.Number(TEXT("Damage of all weapons"), TEXT("%"), "WeaponDamage", 10, 0, 1000, 0, [] { return AArsenal::DamageScale * 100.0; }, [](double V) { AArsenal::DamageScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How fast all weapons fire"), TEXT("%"), "WeaponRate", 10, 10, 500, 0, [] { return AArsenal::RateScale * 100.0; }, [](double V) { AArsenal::RateScale = V / 100.0; }).Starts(100);

@@ -1,4 +1,15 @@
 #include "GameSettings.h"
+#include "Phone.h"
+#include "PhoneApp.h"
+#include "PhoneHeat.h"
+#if __has_include("PhonePicture.h")
+#include "PhonePicture.h"
+#define PHONE_PICTURE 1
+#else
+#define PHONE_PICTURE 0
+#endif
+#include "LootScreen.h"
+#include "Fingers.h"
 #include "RoundGame.h"
 #include "AudioDevice.h"
 #include "Dom/JsonObject.h"
@@ -103,6 +114,49 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "voice", TEXT("Your driver's voice"), TEXT("How loud your driver is."), 0, 100, 10, 80, TEXT("%") },
 			{ "bgs", TEXT("Sound in the background"), TEXT("Keep playing sound when you switch to another program."), 0, 1, 1, 0, TEXT(""), OnOff } } } };
 
+	// Only a phone has these two, and there they stand for the picture quality, the render size and the frame limit.
+	if (FPhoneHeat::On()) for (FSettingPage& P : All) if (!FCString::Strcmp(P.Name, TEXT("Picture")))
+	{
+		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("How rich the picture is. It gets simpler by itself when the phone is warm."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Save battery") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") }, { 3, TEXT("My own") } } }, 0);
+		TArray<TPair<int32, FString>> PaceOpts = { { 0, TEXT("Automatic") }, { 2, TEXT("30") }, { 1, TEXT("60") } };
+		if (FPhoneHeat::MostFrames() >= 120) PaceOpts.Add({ 3, TEXT("120") });
+		P.Rows.Insert({ "pace", TEXT("Frames per second"), TEXT("How smooth everything moves."), 0, 3, 1, 1, TEXT(""), MoveTemp(PaceOpts) }, 1);
+		// The single things. A preset sets all of them, and whoever changes one has a picture of their own. What the steps do is in PhonePicture.cpp.
+		const TArray<TPair<int32, FString>> Much = { { 0, TEXT("Few") }, { 1, TEXT("Normal") }, { 2, TEXT("Many") } };
+		const FSettingRow Single[] = {
+			{ "pic_sharp", TEXT("Sharpness"), TEXT("How many dots the world is drawn with."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Full") } } },
+			{ "pic_far", TEXT("Far away"), TEXT("How far off things keep their details."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Near") }, { 1, TEXT("Medium") }, { 2, TEXT("Far") }, { 3, TEXT("Very far") } } },
+			{ "pic_plants", TEXT("Plants"), TEXT("Grass, flowers and bushes."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Few") }, { 1, TEXT("Some") }, { 2, TEXT("Many") } } },
+			{ "pic_shadows", TEXT("Shadows"), TEXT("How far from you the sun throws them."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Off") }, { 1, TEXT("Near") }, { 2, TEXT("Far") } } },
+			{ "pic_effects", TEXT("Effects"), TEXT("Foam, splashes and dust."), 0, 2, 1, 1, TEXT(""), Much },
+			{ "pic_crowd", TEXT("Surfers"), TEXT("How many can be there at once. The others wait on the ship."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Fewer") }, { 1, TEXT("Normal") }, { 2, TEXT("More") } } },
+			{ "pic_blur", TEXT("Speed lines"), TEXT("The streaks at the edges while you boost."), 0, 2, 1, 2, TEXT(""), { { 0, TEXT("Off") }, { 1, TEXT("A little") }, { 2, TEXT("Full") } } },
+			{ "pic_boost", TEXT("Keep details while boosting"), TEXT("Off: a bit simpler during a boost, so it stays smooth."), 0, 1, 1, 0, TEXT(""), OnOff } };
+		for (int32 i = 0; i < UE_ARRAY_COUNT(Single); ++i) P.Rows.Insert(Single[i], 2 + i);
+#if PHONE_PICTURE
+		for (const TPair<FName, int32>& One : FPhonePicture::Preset(1)) for (FSettingRow& R : P.Rows) if (R.Key == One.Key) R.Default = One.Value;
+#endif
+	}
+
+	if (Fingers::Has()) All[0].Rows.Insert({ "cards", TEXT("Cards in chests"), TEXT("Full cards say everything. Small ones have bigger letters and fewer signs."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full cards") }, { 1, TEXT("Small cards") } } }, 0);
+	if (Fingers::Has())
+	{
+		// For driving with fingers. It comes last, so the other pages keep their numbers, and on a phone it stands where the keys are on a PC.
+		FSettingPage Touch{ TEXT("Touch"), {
+			{ "tsize", TEXT("Size of the buttons"), TEXT("How big the round buttons are while driving."), 70, 130, 5, 100, TEXT("%") },
+			{ "tsee", TEXT("How solid they are"), TEXT("Less lets you see more of the road through them."), 30, 100, 5, 100, TEXT("%") },
+			{ "tstick", TEXT("Steering stick"), TEXT("In one place, or wherever your thumb lands."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Stays in one place") }, { 1, TEXT("Appears under your thumb") } } },
+			{ "tsteer", TEXT("Steering strength"), TEXT("More: a short way with the thumb already steers all the way."), 60, 160, 10, 100, TEXT("%") },
+			{ "tleft", TEXT("Left-handed"), TEXT("Steer with the right thumb. The buttons are on the left then."), 0, 1, 1, 0, TEXT(""), OnOff },
+			{ "tbuzz", TEXT("Vibration"), TEXT("A short tap in the hand for buttons, landings, hits and chests."), 0, 1, 1, 1, TEXT(""), OnOff } } };
+		// Two that no page shows: the steps new towers start with, left path times ten plus right path, and whether the hint about it was seen.
+		Touch.Rows.Add({ "autonew", TEXT(""), TEXT(""), 0, 66, 1, 0, TEXT("") });
+		Touch.Rows.Add({ "autoseen", TEXT(""), TEXT(""), 0, 1, 1, 0, TEXT("") });
+		for (FSettingPage& One : All) for (FSettingRow& R : One.Rows) if (R.Key == "goalwallet") { R.Label = TEXT("Auto-upgrades are paid with"); R.What = TEXT("Towers that upgrade themselves use their own XP first. May they use yours too?"); R.Options = { { 0, TEXT("Tower's own XP only") }, { 1, TEXT("May use my XP too") } }; }
+		// Where each button was dragged to, away from its usual place. Kept like all others, but never shown as a line.
+		for (int32 i = 0; i < Fingers::Movable; ++i) for (int32 Axis = 0; Axis < 2; ++Axis) Touch.Rows.Add({ Fingers::PlaceKey(i, Axis), TEXT(""), TEXT(""), -2400, 2400, 1, 0, TEXT("") });
+		All.Add(MoveTemp(Touch));
+	}
 	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) Values.Add(R.Key, R.Default);
 	DefaultKeys();
 
@@ -204,7 +258,7 @@ void FGameSettings::Save()
 	Raw->SetObjectField(TEXT("shortcuts"), Extra);
 	Raw->SetObjectField(TEXT("values"), V);
 	Raw->SetObjectField(TEXT("buttons"), B);
-	Raw->SetBoolField(TEXT("ownPicture"), bPicture);
+	Raw->SetBoolField(TEXT("ownPicture"), FPhoneHeat::On() ? false : bPicture);
 	bUnsaved = !File.Save(Raw.ToSharedRef());
 }
 
@@ -221,9 +275,10 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 {
 	if (Num(Key) == To) return;
 	Values.Add(Key, To);
+	if (IsPhonePicture(Key)) Values.Add("heat", 3); // one thing by hand, and the picture is the player's own
 	if (Key == "dead") ++KeyChanges; // part of how the stick is mapped
 	const FSettingPage* Picture = All.FindByPredicate([](const FSettingPage& P) { return FCString::Strcmp(P.Name, TEXT("Picture")) == 0; });
-	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr";
+	const bool bScreen = !FPhoneHeat::On() && Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr" && Key != "pace" && Key != "heat" && !IsPhonePicture(Key);
 	if (bScreen) { bPicture = true; ApplyPicture(true, Key == "mode" || Key == "res"); }
 	Apply(World);
 	if (bKeep) Save();
@@ -312,7 +367,7 @@ void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
 	{
 		if (FCString::Strcmp(P.Name, Page) != 0) continue;
 		for (const FSettingRow& R : P.Rows) Values[R.Key] = R.Default;
-		if (FCString::Strcmp(Page, TEXT("Picture")) == 0) { bPicture = true; ApplyPicture(); }
+		if (FCString::Strcmp(Page, TEXT("Picture")) == 0 && !FPhoneHeat::On()) { bPicture = true; ApplyPicture(); }
 	}
 	Apply(World);
 	Save();
@@ -371,11 +426,24 @@ void FGameSettings::Start(UWorld* World)
 {
 	FirstQuality();
 	// A computer that got its quality at the first start gets it again at every start, because Unreal doesn't save Fast. Its screen is only touched once the player changed the picture.
-	if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture, !bStarted && !FParse::Param(FCommandLine::Get(), TEXT("windowed")));
+	if (FPhoneHeat::On())
+	{
+		// Clean up ownPicture=true left by 0.42 when changing "Battery and heat" on the phone.
+		if (bPicture)
+		{
+			bPicture = false;
+			if (!FSafeFile::IsTest()) Save();
+		}
+	}
+	else if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed()))
+	{
+		ApplyPicture(bPicture, !bStarted && !FParse::Param(FCommandLine::Get(), TEXT("windowed")));
+	}
 	// Unreal already opened the requested rescue window. Don't undo it with Settings.json.
 	if (!bStarted && FParse::Param(FCommandLine::Get(), TEXT("windowed"))) ReadWindow();
 	bStarted = true;
 	Apply(World);
+	FPhonePicture::Apply(); // this level has plants and things of its own, which never heard of the picture chosen in the last one
 }
 
 void FGameSettings::ApplyPicture(bool bScreen, bool bWindow)
@@ -410,6 +478,26 @@ void FGameSettings::ApplyPicture(bool bScreen, bool bWindow)
 
 void FGameSettings::Apply(UWorld* World)
 {
+	if (FPhoneHeat::On())
+	{
+		FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2)), Num("heat") < 3); // the player's own picture starts from the best one, and its lines follow below
+		FPhoneHeat::Choose(FPhoneHeat::EPace(FMath::Clamp(Num("pace"), 0, 3)));
+	}
+#if PHONE_PICTURE
+	if (FPhoneHeat::On())
+	{
+		if (Num("heat") < 3) for (const TPair<FName, int32>& One : FPhonePicture::Preset(Num("heat"))) Values.Add(One.Key, One.Value);
+		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) if (IsPhonePicture(R.Key)) FPhonePicture::Set(R.Key, Num(R.Key));
+#if !UE_BUILD_SHIPPING
+		// For tests and measurements: what -PhoneWant= and -PhonePic= ask for counts more than the saved settings, which stay as they are.
+		static const int32 Asked = [] { int32 N = -1; FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), N); return FMath::Min(N, 2); }();
+		if (Asked >= 0) for (const TPair<FName, int32>& One : FPhonePicture::Preset(Asked)) FPhonePicture::Set(One.Key, One.Value);
+		static const bool bTest = FCString::Stristr(FCommandLine::Get(), TEXT("MenuTest=picture")) != nullptr;
+		if (!bTest) FPhonePicture::FromCommandLine();
+#endif
+	}
+#endif
+	if (Fingers::Has()) FLootScreen::bSmallCards = Num("cards") != 0;
 	Live.Shake = Num("shake") / 100.f;
 	Live.bLevel = Num("level") != 0;
 	Live.bCalm = Num("calm") != 0;
@@ -497,4 +585,11 @@ FString FGameSettings::Label(const FKey& K)
 }
 
 void FGameSettings::Labels() { for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Shown[a][p] = Label(Keys[a][p]); }
+bool FGameSettings::HiddenOnPhone(FName Row)
+{
+	if (Row == "vib" && FPhoneApp::HasPad()) return false;
+	static const TSet<FName> No = { "signs", "hud", "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym", "qual", "rend", "fps" };
+	return No.Contains(Row) || Row == "autonew" || Row == "autoseen" || Row.ToString().StartsWith(TEXT("tplace"));
+}
+
 FKeyName FGameSettings::Hint(EAct A) const { return { *Shown[(int32)A][0], *Shown[(int32)A][1] }; }

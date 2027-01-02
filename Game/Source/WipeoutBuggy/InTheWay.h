@@ -37,8 +37,12 @@ public:
 	static bool IsLight(const UPrimitiveComponent* C) { return C && C->ComponentHasTag(Light); }
 	/** For a look that should pass these pieces as if they weren't there. */
 	static void LookPast(const UWorld* World, FCollisionQueryParams& Q);
+	/** Signs of the map between the lens and the car, found by their size and place. On an iPhone one covered the whole car, although the looks for walls should have found it. Arches stay out: one drives through those. */
+	static void Signs(const UWorld* World, const FVector& Eye, const FVector& Car, float Side, TSet<class UStaticMeshComponent*>& Out);
 	/** After the F1 switch for the map pieces changed. */
 	static void Apply();
+	/** Counts how many of this map's big wall-less pieces have a live camera-findable physics body. False while bPieces is off or the subsystem isn't ready. */
+	static bool CountFindable(const UWorld* World, int32& OutTotal, int32& OutFindable);
 
 	// ---- for the F1 menu
 	static inline bool bTowers = true;

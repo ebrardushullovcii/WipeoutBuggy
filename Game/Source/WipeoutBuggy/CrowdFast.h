@@ -43,11 +43,13 @@ struct FCrowdFast
 		FTransform Tf, Was;
 		float Data[9];
 		float Keep = 1.f;
+		float LiftZ = 0.f;
 		int32 Model = 0, Lod = 0;
 		bool bSkip = true;
 		bool bFront = true;
 		bool bFixup = false;
 		bool bSpecialJob = false;
+		bool bHeldBlob = false;
 	};
 
 	/** Diagnostic counters: how many surfers entered StepCrowd vs fell back to serial Move() (and specifically height misses). */

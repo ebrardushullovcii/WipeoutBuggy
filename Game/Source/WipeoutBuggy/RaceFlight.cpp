@@ -1,4 +1,5 @@
 #include "RaceFlight.h"
+#include "Fingers.h"
 #include "InTheWay.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
@@ -10,6 +11,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
 #include "InputCoreTypes.h"
+#include "PhoneHeat.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceSettings.h"
@@ -276,7 +278,8 @@ bool ARaceFlight::Paint(const Sign::FPainter& P, const UWorld* World, float W, f
 		C.Text(F->Race->Course().Title, { 0, 0 }, EFont::Sign, 92, Mustard, EAlign::Left, 9, 6);
 		const FKeyName Skip = FGameSettings::Get().Hint(EAct::Accept);
 		const float X = 70.f + P.Key(Skip, { 70, H - 106 }) + 16.f;
-		P.Text(TEXT("Straight to the start"), { X, H - 104 }, EFont::Bold, 32, Cream, EAlign::Left, 4);
+		const bool bTap = Fingers::Used();
+		P.Text(bTap ? TEXT("Tap to skip") : TEXT("Straight to the start"), { X, H - (bTap ? 116 : 104) }, EFont::Bold, bTap ? 50 : 32, Cream, EAlign::Left, 4);
 		P.Layer = FMath::Max(P.Layer, C.Layer) + 1;
 		return true;
 	}
@@ -305,4 +308,5 @@ static FTunePageMaker RaceExtras(TEXT("Race extras"), 39, [](FTunePage& P, UTune
 	P.Number(TEXT("How high"), TEXT("m"), "RaceCircleHigh", 0.2, 0.6, 15, 1, [] { return (double)ARaceFlight::Height; }, [](double V) { ARaceFlight::Height = V; }).Starts(2.2).EveryCar();
 	P.Action(TEXT("Circle whoever leads, and back"), [Me] { if (ARaceFlight* F = ARaceFlight::Of(Me->World())) F->CircleLeader(); });
 	P.Action(TEXT("Pause and open the settings"), [Me] { if (UWorld* W = Me->World()) FRaceSettings::OpenNow(Cast<ARaceController>(W->GetFirstPlayerController())); });
+	if (FPhoneHeat::On()) P.Action(TEXT("Pause and open the picture page"), [Me] { if (UWorld* W = Me->World()) FRaceSettings::OpenNow(Cast<ARaceController>(W->GetFirstPlayerController()), FFingerSettings::PicturePage); });
 }, [](UWorld* W) { return ARaceFlight::Of(W) != nullptr; });

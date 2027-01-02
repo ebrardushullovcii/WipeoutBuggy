@@ -22,6 +22,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fingers.h"
 #include "Finds.h"
 #include "FirstHour.h"
 #include "GameFirst.h"
@@ -43,6 +44,7 @@
 #include "Moments.h"
 #include "MovingWater.h"
 #include "Nonstop.h"
+#include "PhoneApp.h"
 #include "Profile.h"
 #include "PipeDreamShows.h"
 #include "RaceCartWheel.h"
@@ -59,6 +61,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "RoundScreens.h"
 #include "SafeFile.h"
 #include "SaveWriter.h"
 #include "Serialization/JsonSerializer.h"
@@ -74,6 +77,7 @@
 #include "TowerSquares.h"
 #include "Endless.h"
 #include "TowerSale.h"
+#include "TouchControls.h"
 #include "RoundTest.h"
 #include "TunePanel.h"
 #include "Tutorial.h"
@@ -1796,6 +1800,34 @@ namespace
 		for (FTunePage& Page : Q->Pages) for (FTuneLine& L : Page.Lines) if (const double* W = Want.Find(L.Key); W && L.Get && FMath::Abs(L.Get() - *W) > L.Tiny + 1e-6 * FMath::Abs(*W))
 			if (++Wrong <= 12) Bad += " " + ToUtf8(*L.Key.ToString()) + " (" + std::to_string(L.Get()) + " instead of " + std::to_string(*W) + ")";
 		Expect(Wrong == 0, std::to_string(Wrong) + " lines came back changed:" + Bad);
+	}
+
+	/** Playground jump records are saved as OnlyShown lines and must survive restart without being clamped to 0. */
+	static void TestTunePanelJumpRecordsSurviveRestart(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_records") + "/DrivingTune.json";
+		const auto Find = [](UTunePanel* Panel, FName Key) -> FTuneLine*
+		{
+			for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == Key) return &L;
+			return nullptr;
+		};
+		UTunePanel* P = NewTunePanel(Repo, File);
+		FTuneLine* Len = Find(P, "RecordLength");
+		FTuneLine* Air = Find(P, "RecordAir");
+		Expect(Len && Len->Set && Len->Get && Air && Air->Set && Air->Get, "Playground record lines exist");
+		if (!Len || !Air) return;
+		Len->Set(64.5);
+		Air->Set(3.2);
+		P->Save();
+		Len->Set(0.0);
+		Air->Set(0.0);
+		P->Deinitialize();
+		UTunePanel* Q = NewTunePanel(Repo, File);
+		FTuneLine* Len2 = Find(Q, "RecordLength");
+		FTuneLine* Air2 = Find(Q, "RecordAir");
+		Expect(Len2 && FMath::IsNearlyEqual(Len2->Get(), 64.5, 0.1), "RecordLength survived restart");
+		Expect(Air2 && FMath::IsNearlyEqual(Air2->Get(), 3.2, 0.1), "RecordAir survived restart");
+		Q->Deinitialize();
 	}
 
 	/**
@@ -4031,6 +4063,23 @@ namespace
 		auto* Next = NewProfile(Repo, Dir);
 		Expect(Next->RaceTime(Other) == 64.f, "the other route keeps its own time");
 		Expect(Next->Points() == 302 && Next->HasWonRace(Race) && Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
+
+		// Practice from a report never touches the race that waits under Continue.
+		const FName Waits = Race == FName("SaltRush") ? FName("PipeDream") : FName("SaltRush");
+		FRaceResume::Get().Reset();
+		FRaceResume::Get().Keep(Waits);
+		PC->bWatchesWindow = true; PC->bRecordedRaceResume = false;
+		D->bFromMoment = true; D->Phase = ERacePhase::Race;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Waits, "practice doesn't take the place of a waiting race");
+		D->Phase = ERacePhase::Done;
+		W->Step(.05f);
+		PC->PhoneSaves(); PC->ForgetResume();
+		Expect(FRaceResume::Get().Pending() == Waits, "the end of practice doesn't forget a waiting race");
+		D->bFromMoment = false; D->Phase = ERacePhase::Count; D->Clock = -5.f;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Race, "a real race waits under Continue from its start");
+		FRaceResume::Get().Clear();
 	}
 
 
@@ -5881,6 +5930,7 @@ namespace
 		Quick(1002); FCoreDelegates::OnPreExit.Broadcast(); Expect(Written() == 1002, "closing the game waits");
 		Quick(1003); FCoreDelegates::OnHandleSystemError.Broadcast(); Expect(Written() == 1003, "a crash waits");
 		Quick(1004); FCoreDelegates::GetApplicationWillTerminateDelegate().Broadcast(); Expect(Written() == 1004, "being told to end waits");
+		Quick(1008); FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Broadcast(); Expect(Written() == 1008, "entering background waits");
 		FSaveWriter::bBeside = false;
 		R->Xp = 1005; S.Keep(*R, *P); Expect(!FSaveWriter::Get().IsBusy() && Written() == 1005, "switched off, it writes right away");
 		FSaveWriter::bBeside = true;
@@ -6249,6 +6299,271 @@ namespace
 #include "ContinueMinute.inl"
 #include "CheckpointWork.inl"
 #include "ExchangeRound.inl"
+
+	/** Going on with a race: the title stays until the race is there, instead of opening the map for a moment. */
+	static void TestContinueRaceStaysOnTitle(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("continue_race"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		Menu->Open(EMenu::Title);
+		FRaceResume::Get().Reset();
+		FRaceResume::Get().Keep(FName("SaltRush"));
+		Expect(FRaceResume::Get().Has(*P), "a race waits");
+		Menu->Now = 100.; Menu->GoAt = 0.;
+		Menu->Continue();
+		Expect(Menu->bGoing && Menu->GoAt == Menu->Now, "the way into the waiting race starts now, so the title doesn't open the map first");
+		FRaceResume::Get().Clear();
+	}
+
+	static void TestPhoneGoodApp(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("phone_good_app");
+		UProfile* P = NewProfile(Repo, Dir);
+		Expect(P != nullptr, "profile missing");
+
+		// 1. FRaceResume persists to Race.json, survives reload (Jetsam kill), clears cleanly, and respects StartFresh.
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "fresh profile should have no pending race");
+		FRaceResume::Get().Keep(FName("SaltRush"));
+		Expect(FRaceResume::Get().Pending() == FName("SaltRush"), "kept race missing in memory");
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending() == FName("SaltRush"), "kept race did not survive reload from Race.json");
+		FRaceResume::Get().Clear();
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "cleared race resurrected from backup");
+		FRaceResume::Get().Keep(FName("SaltRush"));
+		P->StartFresh();
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "StartFresh did not clear pending race");
+
+		// 2. Other-app music ducks game music cleanly to 0 while leaving effects untouched.
+		FPhoneApp::bPretendOtherMusic = false;
+		Expect(FPhoneApp::MusicScale() == 1.f, "music scale should be 1 normally");
+		FPhoneApp::bPretendOtherMusic = true;
+		Expect(FPhoneApp::MusicScale() == 0.f && FPhoneApp::IsOtherMusicPlaying(), "other-app music should mute game music");
+		FPhoneApp::bPretendOtherMusic = false;
+		Expect(FPhoneApp::MusicScale() == 1.f, "music scale should return to 1");
+
+		// 3. Low-memory warning proactively invokes save hook and increments warning counter.
+		// Deferred teardown of an older menu/controller must not wipe out the newer map's save hook.
+		int32 SavedA = 0, SavedB = 0;
+		const int32 WarnBefore = FPhoneApp::MemoryWarningCount();
+		const uint64 TokA = FPhoneApp::SetSaveHook([&SavedA] { ++SavedA; });
+		const uint64 TokB = FPhoneApp::SetSaveHook([&SavedB] { ++SavedB; });
+		FPhoneApp::ClearSaveHook(TokA);
+		FPhoneApp::HandleMemoryWarning(nullptr);
+		Expect(SavedA == 0 && SavedB == 1 && FPhoneApp::MemoryWarningCount() == WarnBefore + 1, "stale ClearSaveHook must not wipe active controller save hook");
+		FPhoneApp::ClearSaveHook(TokB);
+		FApp::Now_ += 3.0;
+		FPhoneApp::HandleMemoryWarning(nullptr);
+		Expect(SavedB == 1 && FPhoneApp::MemoryWarningCount() == WarnBefore + 2, "matching ClearSaveHook must clear the active save hook");
+
+		// 4. Orientation flip epoch advances and PS5 pretend toggle switches pad state & PlayStation style.
+		const int32 OrientBefore = FPhoneApp::OrientationEpoch();
+		FPhoneApp::NoteOrientationChanged();
+		Expect(FPhoneApp::OrientationEpoch() == OrientBefore + 1, "orientation epoch did not advance");
+		FPhoneApp::PretendPad = 1;
+		FPhoneApp::SyncPadStyle();
+		Expect(FPhoneApp::HasPad() && FGameSettings::ActiveStyle == EPadStyle::PlayStation, "PS5 pretend did not set pad & PlayStation style");
+		Expect(!FGameSettings::HiddenOnPhone("vib"), "Vibration row shows on phone when a controller is connected");
+		FPhoneApp::PretendPad = 0;
+		Expect(!FPhoneApp::HasPad() && FGameSettings::HiddenOnPhone("vib"), "pad disconnect pretend clears HasPad and hides Vibration row");
+		FPhoneApp::PretendPad = -1;
+	}
+
+	/** Holding 3 fingers to open F1 and lifting them over the F1 panel must not deadlock touch input. */
+	static void TestPhoneThreeFingerF1(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("phone_three_f1");
+		UTunePanel* Tune = NewTunePanel(Repo, Dir + "/DrivingTune.json");
+		APlayerController* PC = NewObject<APlayerController>();
+		Fingers::Reset();
+		Expect(!Fingers::Three(*PC, 0, ETouchType::Began), "1 finger should not trigger 3-finger gesture");
+		Expect(!Fingers::Three(*PC, 1, ETouchType::Began), "2 fingers should not trigger 3-finger gesture");
+		Expect(Fingers::Three(*PC, 2, ETouchType::Began), "3 fingers landing together should arm F1 gesture");
+		FApp::Now_ += 1.2;
+		Expect(Fingers::Three(*PC, 2, ETouchType::Moved), "3-finger hold triggers F1 on that event");
+		// Even if F1 opened under the fingers and Ended never arrived for 0/1/2, the next touch must NOT be trapped.
+		Expect(!Fingers::Three(*PC, 0, ETouchType::Began), "single touch after 3-finger F1 open must not be deadlocked");
+		Expect(!Fingers::Three(*PC, 0, ETouchType::Ended), "lifting single touch must stay clear");
+
+		// A copy from the App Store has no F1: three fingers do nothing and block nothing, and neither does a button.
+		{
+			const TGuardValue<bool> Store(UTunePanel::KeysOn(), false);
+			Fingers::Reset();
+			for (int32 i = 0; i < 3; ++i) Expect(!Fingers::Three(*PC, i, ETouchType::Began), "three fingers mean nothing in a store copy");
+			FApp::Now_ += 1.2;
+			Expect(!Fingers::Three(*PC, 2, ETouchType::Moved), "holding them doesn't either");
+			Fingers::OpenF1(PC);
+			Expect(!UTunePanel::KeysOn() && !Tune->IsOpen(), "no button opens F1 in a store copy");
+			Fingers::Reset();
+		}
+		Expect(Fingers::MayF1(), "the owner's copy keeps F1");
+
+		// Lifting a finger over F1 that F1 did not capture must not be swallowed (game needs ETouchType::Ended).
+		Tune->bOpen = true;
+		Tune->Page = 0;
+		SAssignNew(Tune->Panel, STuneView, Tune);
+		Tune->Panel->Spots.Add({ ETunePart::Panel, 0, FVector2f(-10.f, -10.f), FVector2f(200.f, 200.f) });
+		Tune->Hand.Index = INDEX_NONE;
+		Expect(Tune->Finger(ETouchType::Moved, 1, FVector2D::ZeroVector), "unowned Moved over F1 panel stays absorbed");
+		Expect(!Tune->Finger(ETouchType::Ended, 1, FVector2D::ZeroVector), "unowned Ended over F1 panel must not be swallowed");
+	}
+
+	/** A dropped Ended event on a modal or in Build mode must not permanently lock out taps or stick pinch-zoom. */
+	static void TestPhoneStuckPageFinger(const std::string&)
+	{
+		const std::string Dir = TempDir("phone_stuck_finger");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -faketouches -ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (!PC || !R || !PC->Touch || !PC->Panel) { Expect(false, "opened phone round controller"); return; }
+		PC->Panel->Round = R;
+		Expect(Fingers::Has(), "-faketouches must enable Fingers::Has()");
+
+		// 1. Finger 0 starts in Build mode and its Ended is dropped by iOS. Leaving and re-entering Build must clear BuildFingers so finger 1 doesn't pinch-zoom.
+		R->SetBuilding(true);
+		PC->PlayerTick(0.016f);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Began, FVector2D(960., 540.), 1.f, 1);
+		Expect(PC->BuildFingers.Num() == 1, "finger 0 recorded in BuildFingers");
+		R->SetBuilding(false);
+		PC->PlayerTick(0.016f);
+		Expect(PC->BuildFingers.IsEmpty() && !PC->bPinch, "leaving Build mode must clear stale BuildFingers");
+		R->SetBuilding(true);
+		PC->PlayerTick(0.016f);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(960., 540.), 1.f, 2);
+		Expect(PC->BuildFingers.Num() == 1 && !PC->bPinch, "fresh single finger after stale Build touch must not trigger pinch-zoom");
+		R->SetBuilding(false);
+		PC->PlayerTick(0.016f);
+
+		// 2. Stale PageFinger from a dropped modal Ended must clear once no modal is open.
+		PC->PageFinger = 0;
+		PC->PlayerTick(0.016f);
+		Expect(PC->PageFinger == INDEX_NONE, "PageFinger must clear once modal closes");
+	}
+
+	/** A palm resting on the cutout/bezel side margin must not steal PageFinger on modals or trigger pinch-zoom in Build mode. */
+	static void TestPhoneBezelPalmRejection(const std::string&)
+	{
+		const std::string Dir = TempDir("phone_bezel_palm");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -faketouches -ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (!PC || !R || !PC->Touch || !PC->Panel) { Expect(false, "opened phone round controller"); return; }
+		PC->Panel->Round = R;
+		Expect(Fingers::InBezel(FVector2f(20.f, 540.f), 1920), "left cutout edge must be recognized as bezel");
+		Expect(Fingers::InBezel(FVector2f(1900.f, 540.f), 1920), "right cutout edge must be recognized as bezel");
+		Expect(!Fingers::InBezel(FVector2f(960.f, 540.f), 1920), "center of screen must not be bezel");
+
+		// 1. Build mode: palm on left cutout + thumb in middle must stay a 1-finger action, never pinch-zoom.
+		R->SetBuilding(true);
+		PC->PlayerTick(0.016f);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Began, FVector2D(20., 540.), 1.f, 1);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(960., 540.), 1.f, 2);
+		Expect(PC->BuildFingers.Num() == 1 && PC->BuildFingers.Contains(1) && !PC->bPinch, "bezel palm must not enter BuildFingers or trigger pinch");
+		R->SetBuilding(false);
+		PC->PlayerTick(0.016f);
+
+		// 2. Modal / ending page: palm on right bezel must not steal PageFinger from the player's thumb.
+		R->Phase = ERoundPhase::Won;
+		PC->Touch->Show(STouchControls::EMode::Off);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Began, FVector2D(1900., 540.), 1.f, 3);
+		Expect(PC->PageFinger == INDEX_NONE, "bezel palm must not claim PageFinger");
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(960., 540.), 1.f, 4);
+		Expect(PC->PageFinger == 1, "thumb tap inside UI sheet must claim PageFinger even while palm touches bezel");
+	}
+
+	/** Flipping the phone 180 degrees while a thumb is near center must rebase look, floating stick, and multi-finger build without snapping. */
+	static void TestPhoneFlip180NoSnap(const std::string&)
+	{
+		const std::string Dir = TempDir("phone_flip_180");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -faketouches -ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (!PC || !R || !PC->Touch || !PC->Panel) { Expect(false, "opened phone round controller"); return; }
+		PC->Panel->Round = R;
+
+		// Floating stick so From tracks the landing point; test near-center flip (< JumpLimit).
+		FGameSettings::Get().Set("tstick", 1, W, false);
+		STouchControls& T = *PC->Touch;
+		T.W = 1920.f; T.H = 1080.f; T.Scale = 1.f;
+		T.Show(STouchControls::EMode::Drive);
+		Expect(T.Finger(0, ETouchType::Began, FVector2f(900.f, 500.f)), "look finger accepted");
+		Expect(T.Finger(1, ETouchType::Began, FVector2f(760.f, 620.f)), "floating stick finger accepted");
+		FPhoneApp::NoteOrientationChanged();
+		// First Moved arrives BEFORE Tick() runs, with delta < JumpLimit (480 px).
+		T.Finger(0, ETouchType::Moved, FVector2f(1020.f, 580.f));
+		T.Finger(1, ETouchType::Moved, FVector2f(660.f, 540.f));
+		Expect(T.TakeLook().IsNearlyZero(), "180-degree flip must not whip camera on near-center Look finger");
+		Expect(FMath::Abs(T.Drive().Steer) < 0.01f, "180-degree flip must not steer backward on near-center floating stick");
+		// Normal drag after rebase still works.
+		T.Finger(0, ETouchType::Moved, FVector2f(1080.f, 580.f));
+		Expect(T.TakeLook().X > 10.f, "look drag after 180-degree flip still turns camera");
+		T.LetGo();
+
+		// A throw that is being aimed starts over from here. Letting go must not take it back.
+		STouchControls::FFinger Aims; Aims.What = STouchControls::FFinger::Press; Aims.Act = EAct::Item1; Aims.From = FVector2f(1500.f, 700.f); Aims.At = FVector2f(1400.f, 600.f); Aims.bAway = true;
+		T.Down.Add(5, Aims);
+		FPhoneApp::NoteOrientationChanged();
+		T.Finger(5, ETouchType::Moved, FVector2f(520.f, 480.f));
+		Expect(T.Down.Contains(5) && !T.Down[5].bAway, "180-degree flip must not turn an aimed throw into a cancelled one");
+		T.Down.Remove(5);
+
+		// The stick that stays in its place, which is the default: the old thumb lets go of it, and a new one steers.
+		FGameSettings::Get().Set("tstick", 0, W, false);
+		const FVector2f Home = T.StickHome();
+		T.Finger(0, ETouchType::Began, Home + FVector2f(60.f, 0.f));
+		FPhoneApp::NoteOrientationChanged();
+		T.Finger(0, ETouchType::Moved, FVector2f(1920.f, 1080.f) - Home);
+		Expect(FMath::Abs(T.Drive().Steer) < 0.01f, "180-degree flip must not leave a thumb steering at full on the fixed stick");
+		T.Finger(1, ETouchType::Began, Home + FVector2f(100.f, 0.f));
+		Expect(T.Drive().Steer > 0.3f, "a new thumb steers right after the flip");
+		T.LetGo();
+
+		// Build mode 2-finger flip: both fingers must be marked for rebase and absorb their first post-flip Moved.
+		R->SetBuilding(true);
+		PC->PlayerTick(0.016f);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Began, FVector2D(820., 500.), 1.f, 10);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(1100., 500.), 1.f, 11);
+		Expect(PC->bPinch && PC->BuildFingers.Num() == 2, "two fingers in Build start pinch");
+		const float DistBefore = PC->SkyDistance;
+		FPhoneApp::NoteOrientationChanged();
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Moved, FVector2D(1100., 580.), 1.f, 12);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Moved, FVector2D(820., 580.), 1.f, 13);
+		Expect(PC->RebaseBuild.IsEmpty(), "both Build fingers consumed their rebase after 180-degree flip");
+		Expect(FMath::Abs(PC->SkyDistance - DistBefore) < 1.f, "2-finger 180-degree flip must not jump Build zoom");
+	}
+
+	/** Turning off gamepad rumble (vib) while a PS5 controller is connected must not permanently silence phone touch haptics (tbuzz) after disconnect. */
+	static void TestPhoneHapticsIgnoreGamepadVib(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("phone_haptics_vib");
+		SetCmd(Repo, Dir, "-faketouches");
+		Expect(Fingers::Has(), "-faketouches must enable Fingers::Has()");
+		FGameSettings& Set = FGameSettings::Get();
+		Set.Set("tbuzz", 1, nullptr, false);
+		Set.Set("vib", 0, nullptr, false);
+		Expect(FGameSettings::Live.Vibration < 0.01f, "gamepad vibration slider set to 0");
+		Expect(Fingers::CanBuzz(), "phone touch haptics must still fire when tbuzz is on and gamepad vib is 0");
+		Set.Set("tbuzz", 0, nullptr, false);
+		Set.Set("vib", 100, nullptr, false);
+		Expect(!Fingers::CanBuzz(), "phone touch haptics must stop when tbuzz is off");
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6335,6 +6650,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "after_win_resume", true, TestEndSequence, "Dam" },
 		{ "after_win_focus", true, TestEndFocus, "Dam" },
 		{ "after_win_replay", true, TestWinTwice, "Dam" },
+		{ "after_win_fingers", true, TestEndFingers, "Dam" },
 		{ "after_win_disk", true, TestEndDiskFailure, "Dam" },
 		{ "after_loss_close", true, TestEndingLoss, "Dam" },
 		{ "instant_finish", true, TestInstantFinish, "Dam" },
@@ -6396,6 +6712,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "healthy_large_round_loads_whole", true, TestHealthyLargeRoundLoadsWhole },
 		{ "tunepanel_reset_is_exact", false, TestTunePanelResetIsExact },
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
+		{ "tunepanel_jump_records_survive_restart", false, TestTunePanelJumpRecordsSurviveRestart },
 		{ "tunepanel_game_first_on_two_pages", false, TestTunePanelGameFirstOnTwoPages },
 		{ "tunepanel_groups_keep_everything", false, TestTunePanelGroupsKeepEverything },
 		{ "robot_round_plays_without_cheats", true, TestRobotRoundPlaysWithoutCheats },
@@ -6503,6 +6820,13 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "random_building_more", true, [](const std::string&) { const char *Many = std::getenv("HARNESS_BUILDING_SEEDS"), *From = std::getenv("HARNESS_BUILDING_FROM"); const int32 First = From ? std::atoi(From) : 100; for (int32 i = 0; Many && i < std::atoi(Many) && Failures.empty(); ++i) for (const char* Map : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" }) if (Failures.empty() && fs::exists(MapsFolder + "/" + Map + ".bin")) PlayRandomBuilding(Map, First + i); } },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
+		{ "continue_race_title", true, TestContinueRaceStaysOnTitle },
+		{ "phone_good_app", false, TestPhoneGoodApp },
+		{ "phone_three_finger_f1", false, TestPhoneThreeFingerF1 },
+		{ "phone_stuck_page_finger", true, TestPhoneStuckPageFinger },
+		{ "phone_bezel_palm_rejection", true, TestPhoneBezelPalmRejection },
+		{ "phone_flip_180_no_snap", true, TestPhoneFlip180NoSnap },
+		{ "phone_haptics_ignore_gamepad_vib", false, TestPhoneHapticsIgnoreGamepadVib },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

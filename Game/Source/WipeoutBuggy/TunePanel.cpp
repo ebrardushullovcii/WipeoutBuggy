@@ -1,4 +1,6 @@
 #include "TunePanel.h"
+#include "Fingers.h"
+#include "PhoneSleep.h"
 #include "FrameCost.h"
 #include "GameSettings.h"
 #include "BuggyPawn.h"
@@ -15,6 +17,7 @@
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
 #include "SafeFile.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -67,13 +70,14 @@ public:
 		return bPlain && Owner->Key(E.GetKey(), E.IsRepeat());
 	}
 	virtual bool HandleKeyUpEvent(FSlateApplication&, const FKeyEvent& E) override { return Captured.Remove(E.GetKey()) != 0; }
-	virtual bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
-	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
-	virtual bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseUp(E.GetEffectingButton()); }
-	virtual bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseMove(E.GetScreenSpacePosition()); }
+	virtual bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& E) override { if (IsFinger(E)) return Owner->Finger(ETouchType::Began, E.GetPointerIndex(), E.GetScreenSpacePosition()); return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
+	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication&, const FPointerEvent& E) override { if (IsFinger(E)) return Owner->Finger(ETouchType::Began, E.GetPointerIndex(), E.GetScreenSpacePosition()); return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
+	virtual bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& E) override { if (IsFinger(E)) return Owner->Finger(ETouchType::Ended, E.GetPointerIndex(), E.GetScreenSpacePosition()); return Owner.IsValid() && Owner->MouseUp(E.GetEffectingButton()); }
+	virtual bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& E) override { if (IsFinger(E)) return Owner->Finger(ETouchType::Moved, E.GetPointerIndex(), E.GetScreenSpacePosition()); return Owner.IsValid() && Owner->MouseMove(E.GetScreenSpacePosition()); }
 	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication&, const FPointerEvent& E, const FPointerEvent*) override { return Owner.IsValid() && Owner->Wheel(E.GetScreenSpacePosition(), E.GetWheelDelta()); }
 
 private:
+	bool IsFinger(const FPointerEvent& E) const { return E.IsTouchEvent() && Fingers::Has() && UTunePanel::bGroups && Owner.IsValid(); }
 	TWeakObjectPtr<UTunePanel> Owner;
 	TArray<FKey> Captured;
 };
@@ -114,7 +118,7 @@ FTuneLine& FTunePage::Number(const TCHAR* LineName, const TCHAR* Unit, FName Key
 	const int32 At = Lines.AddDefaulted();
 	FTuneLine& L = Lines[At];
 	L.Name = LineName; L.Key = Key; L.Get = Get; L.Tiny = Step * 0.05;
-	if (Set) { L.Set = [Apply = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Apply(V); }; if (Panel && !Key.IsNone()) Panel->LineBounds.Add(Key, { FMath::Min(Least, Most), FMath::Max(Least, Most) }); }
+	if (Set) { L.Set = [Apply = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Apply(V); }; if (Panel && !Key.IsNone() && Least != Most) Panel->LineBounds.Add(Key, { FMath::Min(Least, Most), FMath::Max(Least, Most) }); }
 	L.Text = [Get, Digits, U = FString(Unit)] { return AsText(Get(), Digits, U); };
 	L.Change = [this, At, Step, Least, Most](int32 Way)
 	{
@@ -369,10 +373,16 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 	if (!bGuest) Load();
 	Keys = MakeShared<FTuneKeys>(this);
 	FSlateApplication::Get().RegisterInputPreProcessor(Keys);
+	Deactivates = FCoreDelegates::ApplicationWillDeactivateDelegate.AddWeakLambda(this, [this]
+	{
+		Hand = {};
+		if (Panel) { Panel->Held = Panel->Under = {}; Panel->Flow = Panel->FlowNext = 0.f; }
+	});
 }
 
 void UTunePanel::Deinitialize()
 {
+	if (Deactivates.IsValid()) { FCoreDelegates::ApplicationWillDeactivateDelegate.Remove(Deactivates); Deactivates.Reset(); }
 	if (Keys && FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(Keys);
 	if (Ticker.IsValid()) FTSTicker::GetCoreTicker().RemoveTicker(Ticker);
 	Keys.Reset(); Panel.Reset(); Note.Reset(); Frames.Reset(); Pages.Reset();
@@ -382,11 +392,19 @@ void UTunePanel::Deinitialize()
 
 bool UTunePanel::Tick(float)
 {
-	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double Now = FPlatformTime::Seconds();
+	if (FPhoneSleep::SleepIdle() && !bOpen && !Note && Frames.IsEmpty())
+	{
+		if (Now < NextIdleTick) return true;
+		NextIdleTick = Now + 0.25;
+		Last = Now;
+		return true;
+	}
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const float Dt = FMath::Min(float(Now - Last), 0.1f);
 	Last = Now;
 	for (const TFunction<void(float)>& F : Frames) F(Dt);
+	if (bOpen) RollOn(Dt);
 	if (Note && Now > NoteUntil)
 	{
 		if (UGameViewportClient* View = GetGameInstance()->GetGameViewportClient()) View->RemoveViewportWidgetContent(Note.ToSharedRef());
@@ -461,7 +479,7 @@ void UTunePanel::Reset(FTuneLine& L) { if (!L.Key.IsNone() && L.Set && L.Default
 
 bool& UTunePanel::KeysOn()
 {
-	static bool bOn = !UPlayLog::ForFriends() || FParse::Param(FCommandLine::Get(), TEXT("F1"));
+	static bool bOn = !UPlayLog::ForOthers() || FParse::Param(FCommandLine::Get(), TEXT("F1"));
 	return bOn;
 }
 
@@ -977,6 +995,8 @@ void UTunePanel::Say(const FString& What, float Seconds)
 void UTunePanel::Open(bool bOn)
 {
 	if (!bOn && bUnsaved) { bUnsaved = false; Save(); }
+	Hand = {};
+	if (Panel) { Panel->Held = Panel->Under = {}; Panel->Flow = Panel->FlowNext = 0.f; }
 	bOpen = bOn;
 	StopSearch();
 	if (bOn && !ShownPages().Contains(Page)) { Page = ShownPages().Num() ? ShownPages()[0] : 0; Picked = 0; }

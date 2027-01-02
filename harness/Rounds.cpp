@@ -24,6 +24,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Moments.h"
+#include "PhonePace.h"
 #include "PlayLog.h"
 #include "Birds.h"
 #include "Leaves.h"
@@ -52,6 +53,8 @@
 #include <fstream>
 #include "TowerSquares.h"
 #include "StepCost.h"
+#include "KickerAct.h"
+#include "ThumbDriver.h"
 #include <map>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -96,6 +99,15 @@ namespace
 		std::map<std::pair<int32, int32>, std::map<int32, int32>> Beat; TMap<FName, int32> CarBeat;
 		/** Rolls for new cards and throws one out, as a player can. Off unless the job says so, so older counts can be repeated. */
 		bool bRerolls = false; bool bNoLoot = false, bBare = false; bool UseItem[AItemThrower::Slots] = { false, false }; float ItemHold = 0.f;
+		FThumbDriver Thumb;
+		bool bFlipJumps = false;
+		int32 WaterFalls = 0, OutOfMapCount = 0, StuckRecoveries = 0, SeenTroubles = 0;
+		int32 TowerHits = 0, NonRampTowerHits = 0, RampTowerContacts = 0;
+		TMap<const AActor*, double> LastTowerHit;
+		int32 PrevRampSide = 0, RampJumpsAtStart = 0, RampAttempts = 0, RampMisses = 0;
+		bool bInAirJump = false, bFlippedThisJump = false;
+		float MaxAirThisJump = 0.f;
+		int32 AirJumps = 0, BigAirJumps = 0, FlipsAttempted = 0;
 
 		TSet<FString> AssetWarnings;
 		void Note(const FString& S) { Notes.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d, %.0f s: %s"), Game->Wave(), Game->News.RoundSeconds, *S))); }
@@ -605,6 +617,45 @@ namespace
 			if (const FString Name = Text(Part(Job, TEXT("state")), TEXT("car")); !Name.IsEmpty() && Car->Model().Name != FName(*Name)) Note(Name + TEXT(" isn't in the game's code yet, so this was the ") + Car->Model().Name.ToString());
 			Player = W->SpawnActor<ARoundTest>(); Player->Begin(Text(Job, TEXT("style")).IsEmpty() ? FString(TEXT("mixed")) : Text(Job, TEXT("style"))); Player->Round = Game; Player->Car = Car;
 			Player->Index = 0; Player->StartRound(); Become(Part(Job, TEXT("player"))); Game->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return Pick(Offers); };
+			bFlipJumps = Yes(Job, TEXT("flip_jumps"));
+			if (const FString ThumbMode = Text(Job, TEXT("thumbs")); !ThumbMode.IsEmpty() && ThumbMode != TEXT("off"))
+			{
+				FThumbProfile Prof = FThumbProfile::Preset(ThumbMode);
+				if (const FJson Cfg = Part(Job, TEXT("thumb_cfg")))
+				{
+					Prof.ReactionSec = float(Num(Cfg, TEXT("reaction_sec"), Prof.ReactionSec));
+					Prof.SteerNoisePx = float(Num(Cfg, TEXT("steer_noise_px"), Prof.SteerNoisePx));
+					Prof.SteerAngleDeg = float(Num(Cfg, TEXT("steer_angle_deg"), Prof.SteerAngleDeg));
+					Prof.SlideSpeedPx = float(Num(Cfg, TEXT("slide_speed_px"), Prof.SlideSpeedPx));
+					Prof.LiftRate = float(Num(Cfg, TEXT("lift_rate"), Prof.LiftRate));
+					Prof.LiftSec = float(Num(Cfg, TEXT("lift_sec"), Prof.LiftSec));
+					Prof.SlideOffProb = float(Num(Cfg, TEXT("slide_off_prob"), Prof.SlideOffProb));
+					Prof.RelandErrPx = float(Num(Cfg, TEXT("reland_err_px"), Prof.RelandErrPx));
+					Prof.BtnSwitchSec = float(Num(Cfg, TEXT("btn_switch_sec"), Prof.BtnSwitchSec));
+					Prof.BtnMissProb = float(Num(Cfg, TEXT("btn_miss_prob"), Prof.BtnMissProb));
+					Prof.FlipReactExtraSec = float(Num(Cfg, TEXT("flip_react_extra_sec"), Prof.FlipReactExtraSec));
+				}
+				Thumb.Init(Seed, Prof, const_cast<ARoundController*>(C));
+				Car->bAutoDrive = false;
+			}
+			if (Car && Car->Hull)
+			{
+				Car->Hull->OnComponentHit.L.push_back({ Car, Car, [this](UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, FVector, const FHitResult&)
+				{
+					if (const ATowerActor* HitTower = Cast<ATowerActor>(Other))
+					{
+						const double NowSec = Game ? Game->News.RoundSeconds : 0.0;
+						double& Last = LastTowerHit.FindOrAdd(HitTower, -10.0);
+						if (NowSec - Last >= 0.5)
+						{
+							Last = NowSec;
+							++TowerHits;
+							if (HitTower->Info && HitTower->Info->Name == "RampTower") ++RampTowerContacts;
+							else ++NonRampTowerHits;
+						}
+					}
+				} });
+			}
 			bNoLoot = Yes(Job, TEXT("no_loot"));
 			if (bNoLoot) Game->Loot()->Clear();
 			for (const auto& X : Parts(Job, TEXT("first"))) Do(X->AsObject());
@@ -754,7 +805,45 @@ namespace
 		void Watch(float Dt)
 		{
 			if (bNoLoot) { Game->Loot()->Plan.Reset(); Game->Loot()->Boxes.Reset(); }
-			ThrowItems(Dt);
+			if (bFlipJumps && Car && Car->GetState().GroundedWheels == 0 && Car->GetState().AirTime > 0.12f && Car->FlipTimeLeft() > 0.65f) Car->AutoInput.Throttle = 1.f;
+			if (Thumb.bActive)
+			{
+				Car->bAutoDrive = false;
+				ARoundController* Ctrl = Cast<ARoundController>(FStage::World ? FStage::World->GetFirstPlayerController() : nullptr);
+				Thumb.Step(Dt, Game->News.RoundSeconds, Car->AutoInput, Ctrl, Game, Car, UseItem);
+			}
+			else ThrowItems(Dt);
+			if (Car)
+			{
+				WaterFalls = FMath::Max(WaterFalls, Car->Dips);
+				if (Car->Troubles.Num() < SeenTroubles) SeenTroubles = Car->Troubles.Num();
+				for (; SeenTroubles < Car->Troubles.Num(); ++SeenTroubles)
+				{
+					const FString& Tr = Car->Troubles[SeenTroubles];
+					if (Tr.StartsWith(TEXT("left the map"))) ++OutOfMapCount;
+					else if (Tr.StartsWith(TEXT("stuck")) || Tr.StartsWith(TEXT("on its roof"))) ++StuckRecoveries;
+				}
+				const FBuggyState& Bs = Car->GetState();
+				if (Bs.GroundedWheels == 0)
+				{
+					bInAirJump = true;
+					MaxAirThisJump = FMath::Max(MaxAirThisJump, Bs.AirTime);
+					if (Bs.AirTime > 0.12f && FMath::Abs(Car->Used.Throttle) >= 0.35f) bFlippedThisJump = true;
+				}
+				else if (bInAirJump)
+				{
+					if (MaxAirThisJump > 0.35f) ++AirJumps;
+					if (MaxAirThisJump >= 1.2f) ++BigAirJumps;
+					if (bFlippedThisJump && MaxAirThisJump >= 1.0f) ++FlipsAttempted;
+					bInAirJump = false; bFlippedThisJump = false; MaxAirThisJump = 0.f;
+				}
+			}
+			if (Player)
+			{
+				if (Player->RampSide != 0 && PrevRampSide == 0) { ++RampAttempts; RampJumpsAtStart = FKicker::Jumps; }
+				else if (Player->RampSide == 0 && PrevRampSide != 0 && FKicker::Jumps == RampJumpsAtStart) ++RampMisses;
+				PrevRampSide = Player->RampSide;
+			}
 			const bool bFights = Game->Phase == ERoundPhase::Fighting, bReady = Game->Phase == ERoundPhase::Ready; LeastCar = FMath::Min(LeastCar, Game->Health / FMath::Max(Game->MaxHealth, 1.f));
 			Shop(); if (Game->Wave() > 0) Stood[Game->Wave()] = Count();
 			if (bFights)
@@ -928,8 +1017,8 @@ namespace
 				Cost.Begin();
 				W->Step(Dt);
 				if (FStage::bQuit) break;
-				Cost.End(StepNo + 1, *Game);
-				Watch(W->DeltaTimeSeconds);
+				Cost.End(StepNo + 1, *Game, FPhonePace::IsBetween());
+				if (!FPhonePace::IsBetween()) Watch(FPhonePace::IsPacing() ? FPhonePace::StepDt() : W->DeltaTimeSeconds);
 				++StepNo;
 				if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) SampleChecksum(StepNo);
 				if (bJourney) Menus(W->DeltaTimeSeconds);
@@ -962,6 +1051,27 @@ namespace
 				All->SetNumberField(TEXT("pair_from"), PairFrom); All->SetNumberField(TEXT("merged_in"), MergedIn); if (MergedIn) All->SetStringField(TEXT("merged_into"), MergedInto.ToString());
 				All->SetNumberField(TEXT("least_car"), R1(LeastCar * 100)); All->SetNumberField(TEXT("xp_left"), Game->Xp); All->SetNumberField(TEXT("xp_earned"), R1(Game->News.XpEarned)); All->SetNumberField(TEXT("extra_waves"), Game->ExtraCleared());
 				if (Game->Items()) { All->SetNumberField(TEXT("items_thrown"), Game->Items()->Thrown); All->SetNumberField(TEXT("item_hits"), Game->News.ItemHits); }
+				All->SetNumberField(TEXT("water_falls"), WaterFalls);
+				All->SetNumberField(TEXT("out_of_map"), OutOfMapCount);
+				All->SetNumberField(TEXT("stuck_recoveries"), StuckRecoveries);
+				All->SetNumberField(TEXT("tower_hits"), TowerHits);
+				All->SetNumberField(TEXT("non_ramp_tower_hits"), NonRampTowerHits);
+				All->SetNumberField(TEXT("ramp_tower_contacts"), RampTowerContacts);
+				All->SetNumberField(TEXT("ramp_attempts"), RampAttempts);
+				All->SetNumberField(TEXT("ramp_misses"), RampMisses);
+				All->SetNumberField(TEXT("air_jumps"), AirJumps);
+				All->SetNumberField(TEXT("big_air_jumps"), BigAirJumps);
+				All->SetNumberField(TEXT("flips_attempted"), FlipsAttempted);
+				if (Thumb.bActive)
+				{
+					All->SetNumberField(TEXT("thumb_lifts"), Thumb.Lifts);
+					All->SetNumberField(TEXT("thumb_slide_offs"), Thumb.SlideOffs);
+					All->SetNumberField(TEXT("thumb_reland_misses"), Thumb.RelandMisses);
+					All->SetNumberField(TEXT("thumb_btn_misses"), Thumb.BtnMisses);
+					All->SetNumberField(TEXT("thumb_btn_switches"), Thumb.BtnSwitches);
+					All->SetNumberField(TEXT("thumb_blocked_boost_drift_s"), R1(Thumb.BlockedBoostWhileDriftSec));
+					All->SetNumberField(TEXT("thumb_blocked_drive_item_s"), R1(Thumb.BlockedDriveWhileItemSec));
+				}
 				// What the game's own log wrote about every wave, and what happened in it.
 				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); FList At; for (const int32 N : Fell[int32(Num(O, TEXT("wave"), 0))]) At.Add(MakeShared<FJsonValueNumber>(N)); O->SetArrayField(TEXT("fell_at"), At); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }
 				if (Yes(Job, TEXT("moments")) || Moments.Num()) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(Saved / TEXT("RoundTests/shots/*.json")), true, false); Files.Sort(); for (const FString& F : Files) if (const FJson M = FMoments::Read(Saved / TEXT("RoundTests/shots") / F)) Moments.Add(MakeShared<FJsonValueObject>(M)); All->SetArrayField(TEXT("moments"), Moments); }
