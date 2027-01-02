@@ -19,7 +19,7 @@ namespace Tide
 		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the path. Armour doesn't help.", 75, 170, 1.6f, 18, Spine, false },
 		{ "Sublet", "sublet", "Property", "Always moving", "Pinches whoever has the most health.", 115, 210, 1.4f, 36, Blow, false, Aim::Strong },
 		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 100, 210, 2.5f, 11, Blow, false },
-		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back up the path.", 100, 185, 2.5f, 14, Blow, false },
+		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back down the path.", 100, 185, 2.5f, 14, Blow, false },
 		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 165, 170, 2.4f, 0, Blow, true, Aim::Strong },
 		{ "Hero", "hero", "", "", "Gets better by itself after every wave.", 0, 200, 1, 10, 0, true }
 	};
@@ -69,12 +69,12 @@ namespace Tide
 			{ { "Brighter bulb", "Burns hotter" }, { "Follow spot", "A second beam" }, { "Magnifying glass", "Gets hotter the longer it stays on one" },
 			  { "Sunburn", "Burning surfers set fire to each other" }, { "Second eye", "Four beams" }, { "High Noon", "A small sun. Everyone in reach burns" } },
 			{ { "Binoculars", "Towers nearby reach farther" }, { "Signal flags", "Towers nearby see hidden surfers" }, { "Caught in the light", "Lit surfers take more damage from everything" },
-			  { "High beams", "Lights up a whole group" }, { "Foghorn", "Ability: towers nearby fire at double speed", 35 }, { "All-Seeing Eye", "Every tower reaches farther and sees everything" } } },
+			  { "High beams", "Lights up a whole group" }, { "Foghorn", "Ability: towers nearby fire at double speed", 35 }, { "All-Seeing Eye", "Every tower reaches farther and sees hidden surfers" } } },
 		{ // Lifeguard
 			{ { "Double shift", "A third lifeguard" }, { "Tough swim caps", "They hold on longer" }, { "Muscle Beach", "Strong enough for the big ones" },
 			  { "Belly flop", "Every tackle splashes everyone around" }, { "Beach closed", "Six lifeguards who go farther" }, { "The Big Hunk", "Ability: carry off an armful and wrestle a boss", 35 } },
 			{ { "First aid kit", "Patches up the tank more after each wave" }, { "On your marks", "Quicker, and farther" }, { "Rescue rings", "Big rings that stop a group" },
-			  { "Life jackets", "Towers nearby can't be put out of action" }, { "Rescue helicopter", "Drops rings anywhere on the island" }, { "Nobody Gets Left Behind", "Carries the first eight who reach the tank back to the start, every wave" } } },
+			  { "Life jackets", "Towers nearby can't be put out of action" }, { "Rescue helicopter", "Drops rings anywhere on the island" }, { "Nobody Gets Left Behind", "Saves the first eight surfers at the tank each wave (no bosses)" } } },
 		{ // Max Volume
 			{ { "Deep breath", "Towers nearby hit 22% harder" }, { "The long cable", "28% harder, and he reaches farther" }, { "Power suit", "Towers nearby hit 40% harder" },
 			  { "Group hug", "Towers nearby hit 52% harder" }, { "Bestseller", "Towers nearby hit 66% harder" }, { "Maximum Volume", "85% harder. Ability: more than twice as hard for a while", 30 } },
@@ -102,7 +102,7 @@ namespace Tide
 			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every path", 35 } } },
 		{ // Clamantha
 			{ { "Long gloves", "Pays 26 XP after every wave" }, { "Bigger vault", "Pays 30 XP, plus up to 45 the later it gets" }, { "Gold card", "Pays 44 XP plus the extra" },
-			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is in trouble" }, { "Dividend Day", "Every wave one tower gets its next upgrade for free" } },
+			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is under half" }, { "Dividend Day", "Every wave one upgrade up to 700 XP is free" } },
 			{ { "Small print", "Her shell snaps at surfers" }, { "Credit", "You may go 150 XP below zero" }, { "The loan shark", "He bites the strongest surfer" },
 			  { "Better credit", "You may go 500 XP below zero" }, { "Repo men", "Takes the armour off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest surfer, a tenth of a boss", 20 } } }
 	};
