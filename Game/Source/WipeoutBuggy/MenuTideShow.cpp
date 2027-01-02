@@ -272,7 +272,7 @@ namespace MenuTideShowLocal
 				Tide::Match& G = D->Game;
 				G.Towers.clear(); G.Pack.clear(); G.Things.clear(); G.Effects.clear(); G.Skip(9); G.Only(Tide::Surfer, Tide::Kinds + 1); G.Send();
 				for (int I = 0; I < 900 && int(G.Pack.size()) <= Tide::Kinds; ++I) { G.Advance(.1); for (Tide::Unit& U : G.Pack) U.Along = FMath::Min(U.Along, G.Road.Length * .5f); }
-				for (int K = 0; K < int(G.Pack.size()); ++K) { Tide::Unit& U = G.Pack[K]; U.Along = U.Far = G.Road.Length * (.94f - .055f * K); U.Ashore = true; U.Max = U.Health = 1.e7f; }
+				for (int K = 0; K < int(G.Pack.size()); ++K) { Tide::Unit& U = G.Pack[K]; U.Along = U.Far = G.Road.Length * (.86f - .05f * K); U.Ashore = true; U.Max = U.Health = 1.e7f; }
 				D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0;
 				G.Advance(.05);
 			}, Yes, false);

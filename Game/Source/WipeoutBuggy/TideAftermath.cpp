@@ -19,20 +19,20 @@ namespace TideAftermathLocal
 	/** In the order of Tide::Kind, then the drivers. */
 	const FLeft Left[Tide::Kinds + 1] = {
 		{ TEXT("Drops"), TEXT("Still"), 1.1f, .6f, true },
-		{ TEXT("IceBlock"), TEXT("Ice_Grow"), .75f, .2f, false, true },     // ice up to the knees
+		{ TEXT("IceBlock"), TEXT("Ice_Grow"), 1.f, .3f, false, true },     // ice up to the knees
 		{ TEXT("DizzyWind"), TEXT("Wind_Blow"), 1.35f, .5f },               // a wind of their own
-		{ TEXT("Bolt_1"), TEXT("Bolt_Crackle"), 1.5f, .8f },
-		{ TEXT("BounceFlash"), TEXT("Flash_Pop"), 1.2f, .7f },              // a flash in the face
+		{ TEXT("Bolt_1"), TEXT("Bolt_Crackle"), .75f, .9f },
+		{ TEXT("Movie_Tub"), TEXT("Tub_Wait"), .7f, 1.15f },                // a tub of popcorn on the head
 		{ TEXT("Bubble"), TEXT("Bubble_Float"), .95f, .9f, true },          // the head in a bubble
 		{ TEXT("Coconut_Halves"), TEXT("Still"), .9f, 1.1f },               // that was a coconut
 		{ TEXT("Flame_Orange"), TEXT("Flame_Dance"), .75f, 1.25f, false, false, true }, // hair on fire
 		{ TEXT("Slap_Star"), TEXT("Slap_Hit"), 1.1f, .8f },
-		{ TEXT("HotEar"), TEXT("HotEar_Idle"), .6f, .95f },                 // red-hot ears, one on each side
+		{ TEXT("HotEar"), TEXT("HotEar_Idle"), .8f, .95f },                 // red-hot ears, one on each side
 		{ TEXT("Urchin_Small"), TEXT("Urchin_Sleep"), .7f, 1.25f },         // one came along
 		{ TEXT("Crab"), TEXT("Crab_Pinch"), .8f, 1.2f },                    // one that won't let go
 		{ TEXT("Shirt_Shrunk"), TEXT("Still"), .8f, .6f },
-		{ TEXT("Bonk"), TEXT("Bonk_Bounce"), .8f, 1.35f },
-		{ TEXT("Coupon"), TEXT("Still"), .7f, 1.3f },
+		{ TEXT("Find_Sign"), TEXT("Point"), 1.1f, 1.3f },                     // took the sign along
+		{ TEXT("Coupon"), TEXT("Still"), 1.f, 1.4f },
 		{ TEXT("Slap_Star"), TEXT("Slap_Hit"), 1.1f, .8f } };
 	/** Once a surfer shows one of them it stays at least this long, or whoever three towers hit at once would flicker. */
 	constexpr float AtLeast = .8f;
@@ -86,7 +86,7 @@ void ATideCrew::DrawAftermath(float Dt)
 		const FVector Head = Round->Surfers->Hat(*S, Hat) ? S->Pos + FRotator(0, S->Yaw - 90.f, 0).RotateVector(Hat.GetLocation() * S->Size) : S->Pos + Up * (Tall * .8f);
 		const FVector Where = L.At > 1.f ? Head + Up * (Tall * .8f * (L.At - 1.f)) : FMath::Lerp(S->Pos, Head, double(L.At));
 		if (R->Left == Tide::Volume) for (const float Way : { -1.f, 1.f }) Plays.PutIn(L.Piece, Where + Side * (Way * Tall * .3f), S->Yaw + 90.f * Way, Tall * L.Long * Big, L.Clip, Time);
-		else Plays.PutIn(L.Piece, Where, Faces, Tall * L.Long * Big, L.Clip, R->Left == Tide::Guard || R->Left == Tide::Kinds || R->Left == Tide::Decoy ? FMath::Fmod(Time, .45f) : bIce ? .4f : Time);
+		else Plays.PutIn(L.Piece, Where, Faces, Tall * L.Long * Big, L.Clip, R->Left == Tide::Guard || R->Left == Tide::Kinds ? .14f : bIce ? .4f : Time);
 		if (L.bSmokes && Smokes < 12 && FMath::FloorToInt(Time * 5.f) != FMath::FloorToInt((Time - Dt) * 5.f))
 		{
 			++Smokes;
