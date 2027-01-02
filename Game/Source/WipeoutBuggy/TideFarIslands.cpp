@@ -1,0 +1,171 @@
+// The islands with a rule of their own: where the road goes, who comes and what happens. See TideFarIslands.h.
+#include "TideFarIslands.h"
+#include "TideDefense.h"
+#include <algorithm>
+
+namespace Tide
+{
+	namespace TideFarIslandsLocal
+	{
+		constexpr Look Fair{ 0x1287B5, 0x74DCE0, 0xFBE0B4, 0x93CF6E, 0xC9A07C, Plant::Palm };
+		constexpr Look OpenSea{ 0x0B5F94, 0x4FB7CF, 0xE9DDBE, 0x9DB59A, 0xB99C78, Plant::Palm };
+		constexpr Look Boulevard{ 0x0C7FA6, 0x69D6D8, 0xFCE6B8, 0x86C98C, 0xE2B84C, Plant::Palm };
+		constexpr Look Works{ 0x2B6F86, 0x86BDC0, 0xD9CDB0, 0xA8B98A, 0x8D8F93, Plant::Fir };
+		constexpr Look Vines{ 0x1A7C96, 0x80CFCB, 0xF4DDAE, 0xB6C25A, 0xC48A58, Plant::Palm };
+	}
+	using namespace TideFarIslandsLocal;
+
+	Island FarIsland(int Slot)
+	{
+		switch (Far(Slot))
+		{
+		case Far::Carousel:
+			// Round the turntable on all four sides, each at another time: fresh at the top, tired on the right and below, and nearly home on the left.
+			return { "Carousel", "The middle turns. So does everything you put on it.", Tier::Medium, 2, Fair,
+				{ { {42,255}, {230,255}, {470,275}, {740,290}, {960,235}, {1180,225}, {1300,360}, {1220,500}, {1030,540}, {1060,690}, {1210,790}, {1080,880}, {860,830}, {620,830}, {420,870}, {230,800}, {220,610}, {395,545} } },
+				{}, Split::Turns, {}, .92f, 1, {},
+				{ { {330,390}, 1 }, { {600,165}, 4 }, { {1130,360}, 0 }, { {1330,640}, 6 }, { {930,710}, 2 }, { {520,730}, 3 }, { {330,710}, 0 } },
+				{} };
+		case Far::Stones:
+			return { "Stepping Stones", "Small rocks in a big sea. Each one holds one tower.", Tier::Medium, 2, OpenSea,
+				{ { {42,300}, {220,290}, {400,210}, {600,250}, {620,430}, {450,520}, {260,600}, {290,790}, {500,850}, {700,770}, {780,590}, {860,380}, {1030,230}, {1230,290}, {1260,470}, {1120,590}, {1030,730}, {1150,850}, {1310,790} } },
+				{}, Split::Turns, {}, 1.f, 1,
+				{ { {130,300}, {180,295}, 74 }, { {600,300}, {620,400}, 60 }, { {265,640}, {275,740}, 60 }, { {1310,790}, {1311,790}, 96 },
+				  // the rocks
+				  { {1064,446}, {1065,446}, 62 }, { {410,356}, {411,356}, 62 }, { {470,698}, {471,698}, 62 }, { {1204,664}, {1205,664}, 62 }, { {692,548}, {693,548}, 62 }, { {604,656}, {605,656}, 62 }, { {752,374}, {753,374}, 62 }, { {286,446}, {287,446}, 62 }, { {930,594}, {931,594}, 62 }, { {166,690}, {167,690}, 62 }, { {1190,178}, {1191,178}, 62 }, { {1060,900}, {1061,900}, 62 }, { {880,715}, {881,715}, 62 }, { {872,204}, {873,204}, 62 }, { {1344,386}, {1345,386}, 62 }, { {620,908}, {621,908}, 62 }, { {128,520}, {129,520}, 62 }, { {1344,560}, {1345,560}, 62 } },
+				{ { {1064,446}, 1 }, { {410,356}, 0 }, { {470,698}, 2 }, { {1204,664}, 6 }, { {692,548}, 0 }, { {752,374}, 3 }, { {930,594}, 4 }, { {880,715}, 5 } }, {} };
+		case Far::GoldMile:
+			return { "Gold Mile", "They keep their wallets shut until the very last street.", Tier::Medium, 2, Boulevard,
+				{ { {1440,845}, {1230,850}, {980,820}, {720,850}, {460,850}, {240,800}, {190,620}, {240,420}, {260,250}, {480,225}, {740,240}, {1000,215}, {1210,260}, {1290,400}, {1200,530}, {1000,535}, {720,535}, {450,535} } },
+				{}, Split::Turns, {}, 1.35f, 1, {},
+				{ { {360,380}, 2 }, { {620,385}, 1 }, { {880,380}, 0 }, { {1090,390}, 6 }, { {1100,690}, 4 }, { {840,690}, 3 }, { {580,690}, 1 } },
+				{} };
+		case Far::Cord:
+			return { "Extension Cord", "Two sockets for a whole island. Somebody has to start.", Tier::Hard, 4, Works,
+				{ { {42,800}, {220,810}, {270,640}, {250,420}, {330,250}, {500,240}, {560,420}, {540,650}, {620,830}, {800,850}, {860,660}, {840,420}, {920,250}, {1110,235}, {1190,400}, {1170,600}, {1240,760} } },
+				{}, Split::Turns, {}, 1.22f, 1, {},
+				{ { {400,400}, 0 }, { {400,720}, 6 }, { {700,300}, 4 }, { {700,700}, 1 }, { {1010,420}, 3 }, { {1020,760}, 2 }, { {1310,330}, 0 } },
+				{} };
+		default:
+			return { "Lookout", "Two hills with a view. The best seats see it all.", Tier::Hard, 4, Vines,
+				{ { {42,330}, {210,250}, {430,225}, {620,290}, {690,450}, {690,640}, {760,810}, {960,865}, {1170,830}, {1290,670}, {1300,450}, {1210,270}, {1010,225}, {880,330} } },
+				{}, Split::Turns, {}, 1.15f, 1, {},
+				{ { {420,520}, 1 }, { {540,400}, 0 }, { {560,640}, 2 }, { {1000,560}, 1 }, { {820,620}, 6 }, { {1140,690}, 3 }, { {1160,420}, 0 } },
+				{} };
+		}
+	}
+
+	Event FarEvent(int Slot)
+	{
+		switch (Far(Slot))
+		{
+		case Far::Carousel:
+			return { Happens::FreeRide, "Free rides", "Free rides today! The turntable goes all the way round.", "Everything on it gets a turn on every side.", 3, 4, 12, 12 };
+		case Far::Stones:
+			return { Happens::Whale, "The whale", "A whale is on its way. It jumps right over the road!", "It throws them far back. Catch them when they come again.", 3, 4, 20, 7,
+				{ {1480,60}, {1240,290}, {950,520}, {700,770}, {420,1010}, {300,1120} }, 260, 92, 0, false, .3f, 260, 0 };
+		case Far::GoldMile:
+			return { Happens::HappyHour, "Happy hour", "Happy hour! Surfers pay the gold price everywhere.", "Keep your abilities for it.", 3, 4, 10, 14 };
+		case Far::Cord:
+			return { Happens::PowerCut, "Power cut", "The power will fail. Towers far from a socket go dark!", "Two cables from a socket are always safe.", 3, 4, 12, 8 };
+		default:
+			return { Happens::LowCloud, "Low clouds", "Clouds are coming in. Up there nobody will see far!", "The towers at the bottom don't mind.", 3, 4, 9, 15 };
+		}
+	}
+
+	Custom FarCustom(int Slot)
+	{
+		switch (Far(Slot))
+		{
+		case Far::Carousel: return { Quirk::Turntable, "After every wave, the turntable moves on by a quarter.", { { {740,560}, 180 } } };
+		case Far::Stones: return { Quirk::Rocks, "Every rock has room for one tower." };
+		case Far::GoldMile: return { Quirk::Gold, "On gold, surfers pay triple. Before it, only half.", {}, .5f, 3, .76f };
+		case Far::Cord: return { Quirk::Cord, "Build near a socket, or near a tower with power.", { { {695,520}, 190 }, { {1330,540}, 190 } } };
+		default: return { Quirk::Lookout, "The higher a tower stands, the farther it sees.", {}, .84f, 1.36f };
+		}
+	}
+
+	Relief FarRelief(int Slot)
+	{
+		switch (Far(Slot))
+		{
+		case Far::Carousel: // a flat fairground, a little higher at the back
+			return { { { 0, 6, 11, 12, 15, 15, 12, 9, 7, 5, 4, 3, 3, 3, 3, 4, 6, 7 } },
+				{ { {740,560}, 7 }, { {640,500}, 7 }, { {840,500}, 7 }, { {640,620}, 7 }, { {840,620}, 7 }, { {740,440}, 7 }, { {740,680}, 7 }, { {870,560}, 7 }, { {610,560}, 7 },
+				  { {130,160}, 13 }, { {420,140}, 18 }, { {740,135}, 20 }, { {1050,125}, 20 }, { {1320,180}, 17 }, { {1370,520}, 9 }, { {1350,860}, 4 }, { {740,940}, 2 }, { {140,440}, 9 } }, 5 };
+		case Far::Stones:
+			return { { { 0, 4, 7, 6, 5, 4, 4, 3, 3, 3, 4, 6, 8, 8, 6, 5, 4, 4, 5 } }, { { {740,150}, 6 }, { {740,930}, 2 } }, 6 };
+		case Far::GoldMile: // a street on a hillside: the lowest at the front, the gold in the middle
+			return { { { 0, 3, 3, 3, 3, 4, 6, 10, 15, 17, 17, 16, 14, 11, 9, 8.5f, 8.5f, 9 } },
+				{ { {130,160}, 19 }, { {400,130}, 23 }, { {740,135}, 25 }, { {1050,120}, 24 }, { {1330,190}, 20 }, { {620,385}, 13 }, { {1000,390}, 13 }, { {620,695}, 5 }, { {1000,695}, 5 }, { {1350,650}, 7 }, { {740,945}, 2 } }, 8 };
+		case Far::Cord: // a big dam at the back and the works below it
+			return { { { 0, 3, 7, 12, 18, 18, 13, 7, 3, 3, 7, 13, 18, 18, 14, 9, 6 } },
+				{ { {140,300}, 17 }, { {420,140}, 24 }, { {700,150}, 27 }, { {1020,130}, 25 }, { {1320,220}, 20 }, { {410,520}, 11 }, { {700,520}, 11 }, { {1010,520}, 11 }, { {410,800}, 4 }, { {1020,820}, 4 }, { {1350,620}, 9 }, { {140,620}, 7 } }, 7 };
+		default: // two hills, and the second one is the better seat
+			return { { { 0, 9, 14, 13, 11, 7, 3, 3, 4, 7, 12, 18, 20, 21 } },
+				{ { {380,470}, 24 }, { {440,560}, 20 }, { {300,540}, 20 }, { {420,720}, 9 }, { {250,760}, 6 }, { {1000,560}, 32 }, { {950,600}, 27 }, { {1070,610}, 27 }, { {1000,720}, 12 }, { {860,740}, 5 },
+				  { {130,160}, 14 }, { {420,130}, 18 }, { {740,140}, 22 }, { {1040,120}, 24 }, { {1340,180}, 20 }, { {1365,560}, 11 }, { {480,930}, 2 }, { {1040,950}, 2 }, { {120,560}, 9 } }, 5 };
+		}
+	}
+
+	std::vector<Set> FarWaves(int Slot)
+	{
+		switch (Far(Slot))
+		{
+		case Far::Carousel: return {
+			{ "Two tickets, please", { { Twins, 18, .6f }, { Kid, 14, .6f, 2 } } },
+			{ "Candy floss", { { Kid, 34, .35f }, { Mum, 3, 3.5f, 2 } } },
+			{ "Balloon seller", { { Balloon, 6, 1.9f }, { Kid, 16, .6f, 1 } } },
+			{ "Bumper cars", { { Roller, 14, .9f }, { Rubber, 24, .5f, 2 } } },
+			{ "Queue for the big ride", { { Chain, 34, .45f }, { Carrier, 8, 1.6f, 2 } } },
+			{ "Closing time at the fair", { { Mum, 7, 2.f }, { Balloon, 7, 1.9f, 1 }, { Twins, 30, .4f, 3 } } } };
+		case Far::Stones: return {
+			{ "Man overboard", { { Rubber, 20, .6f }, { Surfer, 12, .7f, 2 } } },
+			{ "Seagull weather", { { Kite, 9, 1.1f }, { Comber, 4, 2.6f, 2 }, { Rubber, 10, .9f, 1 } } },
+			{ "Ropes and hooks", { { Chain, 26, .5f }, { Hitcher, 6, 2.f, 2 } } },
+			{ "Shipwreck", { { Carrier, 14, 1.f }, { Pans, 8, 1.8f, 2 } } },
+			{ "High seas", { { Kite, 30, .45f }, { Rubber, 26, .5f, 2 } } },
+			{ "All the way across", { { Heavy, 20, .9f }, { Chain, 30, .45f, 2 }, { Kite, 20, .6f, 4 } } } };
+		case Far::GoldMile: return {
+			{ "Window shopping", { { Surfer, 20, .6f }, { Mum, 2, 5.f, 2 } } },
+			{ "Pocket money", { { Kid, 40, .3f }, { Comber, 3, 3.f, 3 } } },
+			{ "Wallets out", { { Comber, 8, 1.7f }, { Surfer, 20, .6f, 2 } } },
+			{ "Personal shoppers", { { Carrier, 16, .9f }, { Leader, 5, 2.6f, 1 } } },
+			{ "The big sale", { { Twins, 40, .35f }, { Comber, 6, 2.2f, 2 } } },
+			{ "Last shopping day", { { Comber, 8, 1.8f }, { Carrier, 16, 1.f, 1 }, { Surfer, 44, .3f, 3 } } } };
+		case Far::Cord: return {
+			{ "Night shift", { { Heavy, 12, 1.f }, { Lullaby, 3, 4.f, 2 } } },
+			{ "Spare parts", { { Pans, 6, 1.9f }, { Roller, 5, 1.8f, 2 } } },
+			{ "Somebody tripped", { { Chain, 24, .55f }, { Builder, 4, 3.f, 2 } } },
+			{ "Meter readers", { { Sneak, 22, .6f }, { Leader, 4, 3.f, 1 } } },
+			{ "Overtime pay", { { Heavy, 20, .8f }, { Builder, 7, 2.2f, 2 } } },
+			{ "Short circuit", { { Sneak, 26, .5f }, { Pans, 12, 1.3f, 1 }, { Lullaby, 6, 2.6f, 2 } } } };
+		default: return {
+			{ "Hiking club", { { Carrier, 8, 1.4f }, { Surfer, 14, .7f, 2 } } },
+			{ "Paragliders", { { Kite, 9, 1.2f }, { Carrier, 7, 1.5f, 2 } } },
+			{ "Cheese and grapes", { { Melon, 5, 2.4f }, { Kid, 16, .6f, 2 } } },
+			{ "Mountain bikes", { { Roller, 18, .7f }, { Leader, 5, 2.6f, 1 } } },
+			{ "Hot-air morning", { { Balloon, 7, 2.f }, { Kite, 10, 1.2f, 2 }, { Heavy, 10, 1.2f, 1 } } },
+			{ "Grape harvest", { { Melon, 9, 1.7f }, { Carrier, 14, 1.1f, 1 }, { Kite, 26, .5f, 3 } } } };
+		}
+	}
+
+	void FarBosses(int Slot, int (&Out)[3])
+	{
+		static constexpr int All[FarMaps][3] = { { Captain, Brenda, Baggage }, { Shark, Captain, Giant }, { Van, Baggage, Thermidor }, { Giant, Klaus, Gouda }, { Captain, Gouda, Klaus } };
+		const int I = std::clamp(Slot, 0, FarMaps-1);
+		for (int N = 0; N < 3; ++N) Out[N] = All[I][N];
+	}
+
+	Job FarJob(int Slot, int Which)
+	{
+		static const Job All[FarMaps][JobsEach] = {
+			{ { "One for each horse", Task::Few, 6, 1 }, { "Dizzy drivers", Task::Ram, 200, 1 }, { "Hold on tight", Task::Dry, 0, 1 }, { "Another round", Task::Wave, 45, 1 } },
+			{ { "Dry feet", Task::Dry, 0, 1 }, { "Five rocks will do", Task::Few, 5, 1 }, { "Rock glue", Task::Merge, 3, 1 }, { "Bridge toll", Task::Ram, 200, 1 } },
+			{ { "Full wallet", Task::Rich, 4000, 1 }, { "Window shopper", Task::Kinds, 3, 1 }, { "Not one got home", Task::Dry, 0, 1 }, { "Millionaire", Task::Rich, 8000, 2 } },
+			{ { "Short cables", Task::Few, 5, 1 }, { "Low power", Task::Small, 0, 1 }, { "No hands", Task::Hands, 0, 1 }, { "Fully charged", Task::Merge, 4, 2 } },
+			{ { "Best seats", Task::Few, 4, 1 }, { "Room service", Task::Crates, 24, 1 }, { "View from the top", Task::Dry, 0, 2 }, { "Cellar key", Task::Topple, 3, 1 } }
+		};
+		return All[size_t(std::clamp(Slot, 0, FarMaps-1))][size_t(std::clamp(Which, 0, JobsEach-1))];
+	}
+}

@@ -54,7 +54,7 @@ int main(int argc, char** argv)
 		std::printf("%-16s top %4.1f  steepest %.2f  road hidden %4.1f%%  places hidden %4.1f%%  starts",Islands[M].Name,Top,Steep,Dark*100.f/All,Lost*100.f/std::max(Open,1));
 		for (const Trail& R : S.Roads) std::printf(" %.0f",Inland(M,R.Nodes.front()));
 		float Gap = 1e9f;
-		for (const auto& Q : Islands[M].Squares) { if (G.Ground(Q.At) != Site::Clear) std::printf("  square %.0f %.0f is taken",Q.At.X,Q.At.Y); for (const auto& O : Islands[M].Squares) if (&O != &Q) Gap = std::min(Gap,Distance(O.At,Q.At)); }
+		for (const auto& Q : Islands[M].Squares) { if (const Site Is = G.Ground(Q.At); Is != Site::Clear && Is != Site::Loose) std::printf("  square %.0f %.0f is taken",Q.At.X,Q.At.Y); for (const auto& O : Islands[M].Squares) if (&O != &Q) Gap = std::min(Gap,Distance(O.At,Q.At)); }
 		std::printf("  squares %d, closest %.0f\n",int(Islands[M].Squares.size()),Gap);
 	}
 }

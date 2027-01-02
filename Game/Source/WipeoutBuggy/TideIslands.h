@@ -67,7 +67,7 @@ namespace Tide
 		/** Something big stands there, and nobody builds or drives on it. */
 		std::vector<Pool> Stands = {};
 	};
-	constexpr int Maps = 14;
+	constexpr int Maps = 19;
 	extern const Island Islands[Maps];
 	/** How far a place is inside the island's shore, negative in the sea. */
 	float Inland(int Map, Point P);

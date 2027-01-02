@@ -17,6 +17,25 @@
 namespace
 {
 	using namespace Tide;
+	/** What share of the game a tower built at P sees that bit of road, with this reach on flat ground. Turntables and hills count. */
+	struct Sight
+	{
+		std::vector<Point> At; float Reach;
+		Sight(const Match& G, Point P, float R) : At(Stations(G.Map,P)), Reach(R * G.View(P)) {}
+		float Sees(Point Road, float Share = 1) const
+		{
+			if (At.size() == 1) return Distance(At[0],Road) < Reach*Share ? 1.f : 0.f;
+			int N = 0; for (const Point& A : At) N += Distance(A,Road) < Reach*Share;
+			return float(N) / float(At.size());
+		}
+	};
+	/** On an island of rocks: the middle of every rock a tower still fits on. */
+	std::vector<Point> Rocks(const Match& G)
+	{
+		std::vector<Point> Out;
+		if (CustomOf(G.Map).What == Quirk::Rocks) for (const Strip& S : Islands[G.Map].Land) if (const Point P = G.Snap(S.A); G.Ground(P) == Site::Clear) Out.push_back(P);
+		return Out;
+	}
 	/** The best of a few random places: near as much road as it gets, on whichever road has the least cover so far. */
 	Point Spot(const Match& Game, std::mt19937& Dice, int Trials, float Reach)
 	{
@@ -29,13 +48,16 @@ namespace
 		}
 		Point Best;
 		float Top = -1;
+		const std::vector<Point> Bare = Rocks(Game);
 		for (int N = 0; N < Trials; ++N)
 		{
-			const Point P{ 128.f + Dice()%1225, 178.f + Dice()%735 };
+			Point P{ 128.f + Dice()%1225, 178.f + Dice()%735 };
+			if (!Bare.empty()) P = Bare[Dice() % Bare.size()];
 			if (Game.Ground(P) != Site::Clear) continue;
 			float Score = 0;
+			const Sight See(Game,P,Reach);
 			for (size_t I = 0; I < Need.size(); ++I)
-				for (float S = 0; S < Game.Roads[I].Length; S += 30) if (Distance(P,Game.Roads[I].At(S)) < Reach*.95f) Score += Need[I];
+				for (float S = 0; S < Game.Roads[I].Length; S += 30) Score += Need[I] * See.Sees(Game.Roads[I].At(S),.95f);
 			if (Score > Top) { Top = Score; Best = P; }
 		}
 		return Best;
@@ -177,6 +199,7 @@ namespace
 			for (int Q = 0; Q < int(Islands[Game.Map].Squares.size()); ++Q)
 				if (Game.Free(Q) && Game.Ground(Islands[Game.Map].Squares[size_t(Q)].At) == Site::Clear)
 					Cands.push_back(Islands[Game.Map].Squares[size_t(Q)].At);
+			for (const Point& P : Rocks(Game)) Cands.push_back(P);
 			// Deterministic coarse grid covering the whole island.
 			for (float X = 148.f; X <= 1340.f; X += 52.f)
 				for (float Y = 192.f; Y <= 896.f; Y += 52.f)
@@ -261,6 +284,7 @@ namespace
 				}
 
 				const float EffReach = BaseReach * (SqKind == ForFar ? 1.25f : 1.f);
+				const Sight See(Game, P, EffReach);
 				float RoadScore = 0.f;
 				int RoadsSeen = 0;
 				const Island& Isl = Islands[Game.Map];
@@ -272,12 +296,13 @@ namespace
 					const LoopSpan Span = bRing ? RingSpan(R) : LoopSpan{};
 					for (float S = 0.f; S < R.Length; S += 40.f)
 					{
-						if (Distance(P, R.At(S)) >= EffReach * .94f) continue;
+						const float Seen = See.Sees(R.At(S), .94f);
+						if (Seen <= 0) continue;
 						const float Share = S / std::max(1.f, R.Length);
 						float Zone = Share < .27f ? .28f : Share < .33f ? 1.15f : Share <= .84f ? 1.75f : Share <= .95f ? 1.25f : .75f;
 						if (Isl.Fast.Pace > 1.05f && Share >= Isl.Fast.From - .15f && Share <= Isl.Fast.From + .12f) Zone *= 1.22f;
 						if (bRing && std::abs(S - Span.Exit) < 180.f) Zone *= 1.15f;
-						One += Zone;
+						One += Zone * Seen;
 					}
 					if (One > 0.f) { ++RoadsSeen; RoadScore += One * Need[I]; }
 				}
@@ -1031,7 +1056,7 @@ namespace
 					if (Game.Hire(Star,Skill ? Place(Cast[Star].Reach) : Game.Door()) < 0) return;
 					continue;
 				}
-				if (Count < Most)
+				if (Count < Most && (CustomOf(Game.Map).What != Quirk::Rocks || !Rocks(Game).empty()))
 				{
 					const int Type = Choose();
 					if (!Game.Afford(Kits[Type].Cost)) return;

@@ -4,6 +4,7 @@
 // The overhead board and the balance player call the same operations in 1920 by 1080 design pixels.
 #include "TideIslands.h"
 #include "TideEvents.h"
+#include "TideQuirks.h"
 #include <vector>
 
 namespace Tide
@@ -257,7 +258,7 @@ namespace Tide
 		float Time = -1;
 		int Again = 0;
 	};
-	enum class Site { Clear, Beach, Road, Occupied, Water };
+	enum class Site { Clear, Beach, Road, Occupied, Water, Loose /* no cable goes that far */ };
 	class Match
 	{
 	public:
@@ -290,6 +291,15 @@ namespace Tide
 		int Chosen(int Number) const;
 		/** Starts it right now. */
 		void Stir();
+		// TideQuirks.cpp: the rule some islands have of their own.
+		Oddity Odd;
+		/** How much farther a tower sees from there, and how much more a surfer pays there. */
+		float View(Point P) const;
+		float Worth(int Way, float Along) const;
+		/** Whether a cable goes that far. */
+		bool Plugged(Point P) const;
+		/** For every tower where its power comes from: another tower, -1 and below for a socket, -1000 for nowhere. Links counts the cables to the socket. */
+		std::vector<int> Cables(std::vector<int>* Links = nullptr) const;
 		const Twist& Rule() const { return Twists[Play]; }
 		/** The prizes taken so far, one bit each, and the three to pick from right now, or -1. */
 		unsigned Taken = 0;
@@ -413,6 +423,10 @@ namespace Tide
 		void Release();
 		bool bActed = false;
 		void Happen(float Dt);
+		Site OddGround(Point P) const;
+		void OddStep(float Dt);
+		void OddEvening();
+		bool OddEvent(const Event& E);
 		float Gust(float Along, int Which) const;
 		void Elbow(float Dt);
 		void Settle(Unit& U, float From, float Dt);
