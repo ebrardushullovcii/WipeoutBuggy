@@ -20,7 +20,9 @@ public:
 	static TSharedRef<IRaceLink> Make();
 	virtual FString Name() const = 0;
 	/** Seconds, always going up, from any start. Every game has its own. */
-	virtual double Now() const { return FPlatformTime::Seconds(); }
+	virtual double Now() const { return Clock ? Clock() : FPlatformTime::Seconds(); }
+	/** Tests only: another time than the real one, for computers that are too slow for it. */
+	static inline TFunction<double()> Clock;
 	/** Opens a race that others can join. Once it's open, GetCode is what friends type in. */
 	virtual void Host() = 0;
 	/** Looks for a race with this code. Once it's open, HostAddress is who to talk to. */

@@ -156,6 +156,7 @@ private:
 	void Reset();
 	/** The host decides about the longer course for everybody. */
 	static FRaceSetup Settled(FRaceSetup Race);
+	friend struct FTogetherTest;
 	/** False, and out of the race, if this version doesn't know what the host has chosen. */
 	bool HearSetup(FRaceReader& In);
 	/** The car somebody drives in this race. */

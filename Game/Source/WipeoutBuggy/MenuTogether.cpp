@@ -265,23 +265,23 @@ void SMenuScreens::Lobby(FPainter& P)
 
 	P.Plate(EPlate::Rivets, { X1, Top }, { Right, 840 });
 	const bool bAddress = Net.GetCode().Contains(TEXT("."));
-	P.Text(bAddress ? TEXT("Joined at") : TEXT("The code for friends"), { X1 + Right * .5f, Top + 28 }, EFont::ExtraBold, 28, Cream, EAlign::Center);
-	P.Text(Net.GetCode(), { X1 + Right * .5f, Top + 54 }, EFont::Sign, bAddress ? 46.f : 92.f, Mustard, EAlign::Center);
-	float Y = Top + 196;
+	P.Text(bAddress ? TEXT("Joined at") : TEXT("The code for friends"), { X1 + Right * .5f, Top + 24 }, EFont::ExtraBold, 28, Cream, EAlign::Center);
+	P.Text(Net.GetCode(), { X1 + Right * .5f, Top + (bAddress ? 70 : 48) }, EFont::Sign, bAddress ? 46.f : 88.f, Mustard, EAlign::Center);
+	float Y = Top + 168;
 	const auto Row = [&](FName Id, const TCHAR* What, const FString& Is, TFunction<void(FRaceSetup&)> Change)
 	{
-		const FVector2f At(X1 + 34, Y), Size(Right - 68, 84);
+		const FVector2f At(X1 + 34, Y), Size(Right - 68, 76);
 		if (bHost && On(Id)) P.FocusRing(At, Size);
 		P.Fill(At, Size, bHost ? NavyLight : Ink, 14);
-		P.Text(What, At + FVector2f(22, 24), EFont::Bold, 28);
-		Short(P, Is, At + FVector2f(Size.X - (bHost ? 54 : 22), 22), Size.X * .58f, EFont::Black, 32, Mustard, EAlign::Right);
+		P.Text(What, At + FVector2f(22, 20), EFont::Bold, 28);
+		Short(P, Is, At + FVector2f(Size.X - (bHost ? 54 : 22), 18), Size.X * .58f, EFont::Black, 32, Mustard, EAlign::Right);
 		if (bHost)
 		{
-			const FVector2f A = At + FVector2f(Size.X - 38, 28);
+			const FVector2f A = At + FVector2f(Size.X - 38, 24);
 			P.Shape({ A, A + FVector2f(18, 14), A + FVector2f(0, 28) }, Mustard);
 			Add(Id, At, Size, [this, Change] { FRaceSetup S = FRaceNet::Get().GetSetup(); Change(S); FRaceNet::Get().ChangeSetup(S); if (Friends) Friends->Setup = S; Sound(TEXT("ui_click"), 3); }, true);
 		}
-		Y += 96;
+		Y += 85;
 	};
 	Row("Course", TEXT("Course"), FRaceData::Get().Track(Set.Course).Title, [this](FRaceSetup& S)
 	{
@@ -309,7 +309,7 @@ void SMenuScreens::Lobby(FPainter& P)
 	else if (People.Num() < 2) Says = TEXT("Waiting for the first friend.");
 	else if (bHost) Says = Waiting == 0 ? FString(TEXT("Everybody is ready.")) : Waiting == 1 ? FString::Printf(TEXT("Waiting for %s."), *For) : FString::Printf(TEXT("%d aren't ready yet."), Waiting);
 	else Says = Self && Self->bReady ? TEXT("The host starts the race.") : TEXT("Tell the host that you're ready.");
-	P.Wrapped(Says, { X1 + Right * .5f, Y + 14 }, Right - 90, EFont::Bold, 30, Cream, 1.2f, EAlign::Center);
+	P.Wrapped(Says, { X1 + 45, Y + 8 }, Right - 90, EFont::Bold, 30, Cream, 1.2f, EAlign::Center);
 
 	Button(P, "Dress", EPlate::Teal, { X1 + 34, Top + 592 }, { Right - 68, 92 }, TEXT("Driver and car"), 36, [this]
 	{

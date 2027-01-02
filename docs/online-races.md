@@ -70,13 +70,15 @@ A car is about four metres long, so up to Europe nobody sees any of it. Across t
 
 In every one of these races all players saw the same order and the same times at the end.
 
-@@REAL@@
+Unsteady hands make no difference: robots that steer like somebody on a keyboard, all the way or not at all, with a wrong tap now and then, gave the same numbers as the smooth ones. When one connection is cut for three seconds, the cars jump once when it's back, and the race still ends the same for both.
+
+**In the real game** two copies on one computer went through the menus into the lobby and drove two whole races in a row, and three copies drove one. Every copy had the same order and the same times, to the hundredth. Every ram arrived. When one copy was killed right after the start, the other took over as host and a Tank Chaser drove the car on. All of this ran in the cloud, in the editor build, slower than real time. **Nobody has held a controller yet,** and it hasn't run on Windows, a Mac or a phone.
 
 ## Trying it
 
 - **Two people at home:** both start the game and choose **Race with friends**. Windows asks once whether the game may use the network, and both have to say yes.
 - **Alone on one PC:** start the game twice. The F1 page **Race with friends** then makes the connection as bad as you like.
-- **The real game by itself:** start it once with `-Together=host` and once more with `-Together=join`, both with `-TogetherPeople=2 -TogetherOut=<folder>` and a `-ProfileDir` of their own. It goes through the menus, races, takes pictures, and writes `together.txt`. `-TogetherRaces=2` races twice, `-TogetherLeave=30` leaves after half a minute, and `-TogetherCut=30` stops dead.
+- **The real game by itself:** start it once with `-Together=host` and once more with `-Together=join`, both with `-TogetherPeople=2 -TogetherOut=<folder>` and a `-ProfileDir` of their own. It goes through the menus, races, takes pictures, and writes `together.txt`. `-TogetherRaces=2` races twice, `-TogetherPace=<folder>` lets a slow computer take its time, `-TogetherLeave=30` leaves after half a minute, and `-TogetherCut=30` stops dead.
 - **In the harness:** `build/play net . maps SaltRush players=4 rivals=4 delay=50 uneven=10 lost=0.01`. With `home` instead of the course it tries the real home network. `online_races.py` runs many and measures.
 
 ## What's missing
