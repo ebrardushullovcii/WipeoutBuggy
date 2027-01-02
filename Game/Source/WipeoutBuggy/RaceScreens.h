@@ -51,6 +51,8 @@ public:
 	void ForgetClub() { ClubSheet = 0; }
 
 	void Paused(bool bAskAgain = false) { PausePage(bAskAgain ? EAsk::Again : EAsk::Nothing); }
+	/** Gamepad drift labels shown on "How to race", matching ABuggyPawn::MapKeys. */
+	static TArray<FString> DriftPadLabels();
 
 private:
 	/** Streaks that run from the middle of the picture to its edges while it goes fast. Under every sign. */

@@ -31,6 +31,7 @@
 #include "BuggySim.h"
 #include "CalmScreen.h"
 #include "Engine/GameInstance.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -57,14 +58,25 @@
 #include "PuffField.h"
 #include "Problems.h"
 #include "Sea.h"
+#include "DrainFlood.h"
+#include "DriveCamera.h"
+#include "EngineSound.h"
 #include "FadingAir.h"
+#include "HomeCars.h"
+#include "NewCarLooks.h"
+#include "PipeDreamShows.h"
+#include "PuffField.h"
 #include "RaceBelts.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceLean.h"
 #include "RaceRival.h"
+#include "RaceRunUp.h"
+#include "RaceScreens.h"
+#include "RaceSound.h"
 #include "RaceTrack.h"
+#include "Trucks.h"
 #include "PropArt.h"
 #include "MenuScreens.h"
 #include "RoundController.h"
@@ -97,6 +109,12 @@
 #include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
+#include "DamFinale.h"
+#include "Items.h"
+#include "PuffField.h"
+#include "RoundClock.h"
+#include "Surprises.h"
+#include "TunePanel.h"
 #include "WhistlerAct.h"
 #include <set>
 #include <array>
@@ -6097,6 +6115,353 @@ namespace
 		Expect(Round->Health <= 0.f, "brigade_wrecked: FireBrigade healed wrecked car after round ended");
 	}
 
+	static void TestRaceAutoGasRunUpAndEngine()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 901, "race_autogas");
+		if (!Round || !Car) return;
+		const bool bWasAutoGas = FGameSettings::Live.bAutoGas;
+		FGameSettings::Live.bAutoGas = true;
+		Car->bAutoDrive = false;
+		Car->bHold = Car->bHeld = Car->bWrecked = Car->bWaits = false;
+		Car->Wanted = FBuggyInput();
+		Car->StillHeld = FBuggyInput();
+		Car->ReadInput(1.f / 60.f);
+		Car->MakeNoise(1.f / 60.f);
+		Expect(Car->Sound && Car->Sound->Load.load() > 0.5f, "AutoGas must drive engine Load above 0.5, got " + std::to_string(Car->Sound ? Car->Sound->Load.load() : -1.f));
+
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 400.f;
+		Track->Lips.Add(200.f); Track->Gaps.Add(24.f);
+		for (int32 i = 0; i <= 200; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		Track->FinishSpawning(FTransform::Identity);
+
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		D->Track = Track;
+		D->Phase = ERacePhase::Race;
+		D->PlayerId = 0;
+		D->Racers.SetNum(1);
+		FRacer& Me = D->Racers[0];
+		Me.Id = 0; Me.bPlayer = true; Me.Car = Car;
+		Me.Spot.S = 180.f; Me.Spot.Cut = -1;
+		Me.Vel = FVector(800.0, 0.0, 0.0);
+		Car->State.GroundedWheels = 4;
+		Car->State.bSpinning = false;
+		Car->Hull->SetPhysicsLinearVelocity(FVector(800.0, 0.0, 0.0));
+		FRaceRunUp::Push(*D, 1.f / 60.f);
+		const double AfterX = Car->Hull->Rigid ? Car->Hull->Rigid->V.X : Car->Hull->GetPhysicsLinearVelocity().X;
+		FGameSettings::Live.bAutoGas = bWasAutoGas;
+		Expect(AfterX > 805.0, "AutoGas must still receive RaceRunUp jump push, got Vx=" + std::to_string(AfterX));
+	}
+
+	static void TestRaceModalEatsKeysAndBlocksRestart()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 902, "race_modal_keys");
+		if (!Round || !Car) return;
+		ARaceController* PC = World->SpawnActor<ARaceController>();
+		World->Player_ = PC;
+		World->GameViewport_ = NewObject<UGameViewportClient>(World);
+		PC->Possess(Car);
+
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 400.f;
+		for (int32 i = 0; i <= 200; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		for (int32 i = 0; i < 8; ++i) Track->Grid.Add(FTransform(FQuat::Identity, FVector(1000.f * i, 0.f, 4000.f)));
+		Track->FinishSpawning(FTransform::Identity);
+
+		ARaceGameMode* GM = World->SpawnActor<ARaceGameMode>();
+		World->Mode_ = GM;
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		GM->Director = D;
+		D->Track = Track;
+		D->PlayerId = 0;
+		D->Racers.SetNum(1);
+		D->Racers[0].Id = 0; D->Racers[0].bPlayer = true; D->Racers[0].Car = Car;
+		D->Racers[0].Row.Grid = 8;
+		D->Phase = ERacePhase::Done;
+		D->Clock = 100.f;
+		D->DoneAge = 1.0f;
+		D->Runs = 1;
+		PC->Panel->Owner = PC;
+		PC->Panel->Race = D;
+		PC->Panel->Me = &D->Racers[0];
+
+		const auto PressKey = [PC](FKey K) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f)); };
+
+		// 1. During the 2.3 s result lockout, BackSpace (RaceAgain) must not restart over the result screen, and C must not switch camera.
+		const int32 CamBefore = FGameSettings::Get().Num("cam");
+		PressKey(EKeys::BackSpace);
+		D->PlayerKeys(1.f / 60.f);
+		Expect(D->Phase == ERacePhase::Done && D->Runs == 1, "BackSpace during result lockout restarted the race");
+		PressKey(EKeys::C);
+		Expect(FGameSettings::Get().Num("cam") == CamBefore, "Camera key changed camera setting after race finished");
+
+		// 2. Once result screen is modal (> 2.3 s), unhandled keys like BackSpace / R must be consumed and not leak to PlayerInput or PlayerKeys.
+		D->Phase = ERacePhase::Done;
+		D->DoneAge = 3.0f;
+		const int32 RunsBeforeModal = D->Runs;
+		PC->Fresh_.Reset(); PC->Down_.Reset();
+		Expect(PC->Panel->IsModal(), "Result screen should be modal at DoneAge=3.0s");
+		PressKey(EKeys::BackSpace);
+		Expect(!PC->WasInputKeyJustPressed(EKeys::BackSpace), "Modal result screen leaked BackSpace to Super::InputKey");
+		D->PlayerKeys(1.f / 60.f);
+		Expect(D->Phase == ERacePhase::Done && D->Runs == RunsBeforeModal, "BackSpace on modal result screen restarted the race");
+
+		// 3. While paused (modal pause menu), unhandled driving keys must not leak to Super::InputKey.
+		D->Phase = ERacePhase::Race;
+		PC->Stop(true);
+		PC->Fresh_.Reset(); PC->Down_.Reset();
+		Expect(PC->Panel->IsModal(), "Pause menu should be modal");
+		PressKey(EKeys::R);
+		PressKey(EKeys::E);
+		Expect(!PC->WasInputKeyJustPressed(EKeys::R) && !PC->WasInputKeyJustPressed(EKeys::E), "Modal pause screen leaked driving keys to Super::InputKey");
+	}
+
+	static void TestRaceFinalMusicHighFps()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 903, "race_final_fps");
+		if (!Round || !Car) return;
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 2500.f;
+		for (int32 i = 0; i <= 10; ++i)
+		{
+			Track->Points.Add(FVector(25000.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		Track->FinishSpawning(FTransform::Identity);
+
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		D->Track = Track;
+		D->PlayerId = 0;
+		D->Racers.SetNum(1);
+		D->Racers[0].Id = 0; D->Racers[0].bPlayer = true; D->Racers[0].Car = Car;
+		D->Racers[0].Spot.S = 2300.f; // 200 m from finish (inside final 300 m)
+		D->Phase = ERacePhase::Race;
+
+		const auto RunAtFps = [&](int32 Fps, int32 WarmupSeconds)
+		{
+			URaceSound* Sound = NewObject<URaceSound>(D);
+			Sound->Begin(D);
+			if (Sound->All.IsEmpty()) Sound->All.Add("race_final");
+			Sound->Rewind();
+			// Advance the 60 Hz race clock the exact same way ARaceDirector::StepRace does from -3.7 s.
+			D->Clock = -3.7f;
+			for (int32 i = 0; i < (WarmupSeconds + 4) * 60; ++i) D->Clock += 1.f / 60.f;
+			// Prime LastClock before entering the final 300 m, then cross into it and step 5 seconds (3+ bars) at target FPS.
+			const float Dt = 1.f / float(Fps);
+			float BeatLeft = 0.f;
+			D->Racers[0].Spot.S = 2000.f;
+			Sound->FollowRace(Dt);
+			D->Racers[0].Spot.S = 2300.f;
+			for (int32 f = 0; f < Fps * 5; ++f)
+			{
+				BeatLeft += Dt;
+				while (BeatLeft >= (1.f / 60.f) - 1e-5f)
+				{
+					BeatLeft = FMath::Max(BeatLeft - (1.f / 60.f), 0.f);
+					D->Clock += 1.f / 60.f;
+				}
+				Sound->FollowRace(Dt);
+			}
+			Expect(Sound->Final >= 0.f, "race_final failed to trigger at " + std::to_string(Fps) + " FPS after " + std::to_string(WarmupSeconds) + " s (Clock=" + std::to_string(D->Clock) + ")");
+		};
+		RunAtFps(240, 120);
+		RunAtFps(144, 120);
+		RunAtFps(120, 124);
+	}
+
+	static void TestPipeDreamShowsSurviveHitch()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 904, "pipedream_hitch");
+		if (!Round || !Car) return;
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "PipeDream"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 2400.f;
+		for (int32 i = 0; i <= 10; ++i)
+		{
+			Track->Points.Add(FVector(24000.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		Track->FinishSpawning(FTransform::Identity);
+		ARaceGameMode* GM = World->SpawnActor<ARaceGameMode>();
+		World->Mode_ = GM;
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		GM->Director = D;
+		D->Track = Track;
+		D->Phase = ERacePhase::Race;
+		D->Runs = 1;
+		D->Clock = 40.f;
+		D->PlayerId = 0;
+		D->Racers.SetNum(1);
+		D->Racers[0].Id = 0; D->Racers[0].bPlayer = true; D->Racers[0].Car = Car;
+		D->Racers[0].Spot.S = 2000.f;
+
+		APipeDreamShows* Show = World->SpawnActor<APipeDreamShows>();
+		Show->Race = D; Show->Track = Track;
+		Show->Clock = Show->Was = 40.f;
+		// Establish one normal frame first so RunWas matches D->Runs.
+		D->Clock += 1.f / 60.f;
+		Show->Tick(1.f / 60.f);
+		Show->TubAt = 30.f; Show->SneakAt = 25.f; Show->TornAt = 35.f; Show->bPlayerTore = true;
+
+		// Single 0.7 s frame hitch: ARaceDirector clamps its clock step to 0.05 s, while Tick receives 0.7 s.
+		D->Clock += 0.05f;
+		Show->Tick(0.7f);
+		Expect(Show->TubAt == 30.f && Show->SneakAt == 25.f && Show->TornAt == 35.f && Show->bPlayerTore,
+			"PipeDreamShows falsely reset mid-race after a 0.7 s frame hitch");
+
+		// A genuine race restart must still reset all shows.
+		++D->Runs;
+		D->Clock = -3.7f;
+		Show->Tick(1.f / 60.f);
+		Expect(Show->TubAt <= APipeDreamShows::Never && Show->TornAt <= APipeDreamShows::Never && !Show->bPlayerTore,
+			"PipeDreamShows failed to reset after a real race restart");
+	}
+
+	static void TestDrainFloodClampsHitchDt()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 905, "drain_hitch");
+		if (!Round || !Car) return;
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "DownTheDrain"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 400.f;
+		for (int32 i = 0; i <= 200; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		AStaticMeshActor* ArchActor = World->SpawnActor<AStaticMeshActor>(FVector(10000.f, 0.f, 4000.f), FRotator::ZeroRotator);
+		Track->Spans.Add(ArchActor);
+		Track->FinishSpawning(FTransform::Identity);
+
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		D->Track = Track;
+		D->Phase = ERacePhase::Race;
+		D->Clock = 10.f;
+		D->PlayerId = 0;
+		D->Sound = NewObject<URaceSound>(D);
+		D->Puffs = NewObject<UPuffField>(D);
+		D->Racers.SetNum(1);
+		D->Racers[0].Id = 0; D->Racers[0].bPlayer = true; D->Racers[0].Car = Car;
+		Car->SetActorLocation(FVector(10000.f, 0.f, 4000.f));
+		D->Racers[0].Pos = FVector(10000.f, 0.f, 4000.f);
+		D->Racers[0].Spot.S = 100.f;
+		D->Racers[0].Spot.Dir = FVector::ForwardVector;
+
+		FDrainFlood::Clear();
+		FDrainFlood::Tick(*D, 0.01f); // moor ArchActor at S=100 m
+		FDrainFlood::bLoose = true;
+		const double Before = FDrainFlood::At;
+		D->Tick(1.0f);
+		const double Moved = FDrainFlood::At - Before;
+		FDrainFlood::Clear();
+		Expect(Moved < 3.0, "DownTheDrain floating finish arch jumped " + std::to_string(Moved) + " m on a 1.0 s frame hitch");
+	}
+
+	static void TestRivalUsesMapWaterLevel()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 906, "rival_water");
+		if (!Round || !Car) return;
+		ADriveMap* Map = nullptr;
+		for (TActorIterator<ADriveMap> It(World); It; ++It) { Map = *It; break; }
+		Expect(Map != nullptr, "Coast has ADriveMap");
+		if (!Map) return;
+
+		const FRaceData& Data = FRaceData::Get();
+		const FRaceRivalRow& Row = Data.Rivals[0];
+		const FRaceType& Type = Data.Types.FindChecked(Row.Type);
+
+		Map->WaterLevel = -5000.f;
+		ARaceRival* DryRival = World->SpawnActor<ARaceRival>();
+		DryRival->Setup(Row, Type);
+		Expect(FMath::IsNearlyEqual(DryRival->Sim.WaterLevel, -5000.f, 0.1f),
+			"Dry-track rival hardcoded Sim.WaterLevel=" + std::to_string(DryRival->Sim.WaterLevel) + " instead of -5000");
+
+		Map->WaterLevel = 350.f;
+		ARaceRival* HighRival = World->SpawnActor<ARaceRival>();
+		HighRival->Setup(Row, Type);
+		Expect(FMath::IsNearlyEqual(HighRival->Sim.WaterLevel, 350.f, 0.1f),
+			"High-water rival ignored Map->WaterLevel=350, got " + std::to_string(HighRival->Sim.WaterLevel));
+	}
+
+	static void TestFreeLookClampsPitchBeforeGlide()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 907, "freelook_pitch");
+		if (!Round || !Car) return;
+		const int32 WasCam = FGameSettings::Live.Camera;
+		const double WasDelta = FApp::Delta_;
+		FGameSettings::Live.Camera = (int32)EDriveCamera::Look;
+		FApp::Delta_ = 1.0 / 60.0;
+
+		FDriveCamera::FUsual Usual;
+		const float Usually = FMath::RadiansToDegrees(FMath::Atan2(Usual.Height - 70.f, FMath::Max(Usual.Distance, 1.f)));
+		const float MinUp = FMath::Min(4.f - Usually, 0.f), MaxUp = FMath::Max(70.f - Usually, 0.f);
+		float WorstLow = 0.f, WorstHigh = 0.f;
+		Car->View.Move(*Car, Usual, true, 1.f / 60.f, [](float) { return 1.f; });
+
+		for (int32 i = 0; i < 90; ++i)
+		{
+			Car->View.Stick = FVector2f(0.f, 1.f);
+			Car->View.Mouse = i == 45 ? FVector2f(0.f, 500.f) : FVector2f::ZeroVector;
+			Car->View.Move(*Car, Usual, false, 1.f / 60.f, [](float) { return 1.f; });
+			WorstLow = FMath::Min(WorstLow, Car->View.Tilted());
+		}
+		for (int32 i = 0; i < 120; ++i)
+		{
+			Car->View.Stick = FVector2f(0.f, -1.f);
+			Car->View.Mouse = i == 60 ? FVector2f(0.f, -500.f) : FVector2f::ZeroVector;
+			Car->View.Move(*Car, Usual, false, 1.f / 60.f, [](float) { return 1.f; });
+			WorstHigh = FMath::Max(WorstHigh, Car->View.Tilted());
+		}
+		FGameSettings::Live.Camera = WasCam;
+		FApp::Delta_ = WasDelta;
+		Expect(WorstLow >= MinUp - 0.01f, "Free look dipped below MinUp (" + std::to_string(WorstLow) + " < " + std::to_string(MinUp) + ")");
+		Expect(WorstHigh <= MaxUp + 0.01f, "Free look rose above MaxUp (" + std::to_string(WorstHigh) + " > " + std::to_string(MaxUp) + ")");
+	}
+
+	static void TestCarLooksResetHomeAndTruckMoves()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 908, "car_moves_reset");
+		if (!Round || !Car) return;
+		FHomeMoves::Get().Act = 1.f;
+		FTruckMoves::Get().Hammer = 0.5f;
+		FTruckMoves::Get().Scoop = 0.15f;
+		Car->DriveThis("LostLuggage");
+		Expect(FHomeMoves::Get().Act == 0.f && FTruckMoves::Get().Hammer < 0.f && FTruckMoves::Get().Scoop >= 99.f,
+			"Switching to a race/car left stale round trick state in FHomeMoves or FTruckMoves");
+	}
+
+	static void TestBuggyResetStateClearsNowhereAndBoostKick()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 909, "buggy_reset_state");
+		if (!Round || !Car) return;
+		const FVector At = Car->GetActorLocation();
+		Car->GotNowhere.Reset();
+		for (int32 i = 0; i < 22; ++i) Car->GotNowhere.Tick(At, 0.1f, true, 10.f);
+		Car->BoostKick = 1.f;
+		Car->KickLeft = 0.4f;
+		Car->BoostRest = 0.f;
+		Car->ResetState();
+		const bool bImmediateNowhere = Car->GotNowhere.Tick(At, 0.4f, true, 10.f);
+		Expect(!bImmediateNowhere, "ResetState did not clear GotNowhere timer");
+		Expect(Car->BoostKick == 0.f && Car->KickLeft == 0.f && Car->BoostRest >= 3.f,
+			"ResetState left stale BoostKick/KickLeft/BoostRest values");
+	}
+
 	static void TestMenuSpotStep()
 	{
 		struct FBox { const char* Id; float X, Y, W, H; };
@@ -6646,6 +7011,386 @@ namespace
 		}
 	}
 
+	/** Deep endless waves must not overflow multipliers/counts into Inf/NaN/negative or flood Queue, and NaN/Inf damage must never make surfers immortal. */
+	static void TestEndlessDeepWaveOverflowAndNaN()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 701, "endless_deep_wave");
+		if (!Round || !Car) return;
+		const FGameData& D = FGameData::Get();
+		const TArray<FWaveInfo> Usual = D.Waves("Normal", "Coast");
+		const FWaveInfo Deep = D.EndlessWave(Usual, 600, "Coast");
+		Expect(FMath::IsFinite(Deep.HealthMultiplier) && Deep.HealthMultiplier > 0.f, "EndlessWave(600) HealthMultiplier must stay finite and positive");
+		Expect(FMath::IsFinite(Deep.DamageMultiplier) && Deep.DamageMultiplier > 0.f, "EndlessWave(600) DamageMultiplier must stay finite and positive");
+		for (const FWaveGroup& G : Deep.Groups)
+		{
+			Expect(G.Count >= 1 && G.Count <= 1000000, "EndlessWave(600) group Count must stay positive and capped");
+		}
+		// FNewerEnemies::Health also computes pow(EndlessHealthGrowth, Extra).
+		Round->bEndless = true;
+		Round->WaveNow = Round->WaveCount() + 600;
+		const float LeaderHp = Round->Crowd()->Newer.Health("SurferLeader", 1.f);
+		Expect(FMath::IsFinite(LeaderHp) && LeaderHp > 0.f, "FNewerEnemies::Health must stay finite in deep endless");
+
+		// Crowd::Spawn with Inf HealthScale and Hurt with NaN/Inf must keep surfer health finite.
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, 10.f, 0.f, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity());
+		Expect(FMath::IsFinite(S.Health) && FMath::IsFinite(S.MaxHealth) && S.Health > 0.f, "Crowd::Spawn must clamp non-finite health");
+		Expect(FMath::IsFinite(S.Hits), "Crowd::Spawn must clamp non-finite Hits");
+		const float BeforeHp = S.Health;
+		Round->Crowd()->Hurt(S, std::numeric_limits<float>::quiet_NaN(), FDamageFrom{});
+		Expect(FMath::IsFinite(S.Health) && S.Health == BeforeHp, "Crowd::Hurt(NaN) must not corrupt surfer health");
+		Round->Crowd()->Hurt(S, std::numeric_limits<float>::infinity(), FDamageFrom{});
+		Expect(FMath::IsFinite(S.Health) && S.Health == BeforeHp, "Crowd::Hurt(Inf) must not corrupt surfer health");
+
+		// Huge group count in StartWave must not create hundreds of thousands of FGroup entries or overflow WaveSize.
+		Round->Restart();
+		Round->bEndless = true;
+		FWaveInfo Huge = Usual.Last();
+		Huge.Number = Usual.Num() + 1;
+		Huge.Groups.Reset();
+		Huge.Groups.Add({ "Surfer", 500000, 1, 1, 0.f, 10.f });
+		Round->Waves.Reset();
+		Round->Waves.Add(Huge);
+		Round->WaveNow = 0;
+		Round->StartWave();
+		Expect(Round->Queue.Num() > 0 && Round->Queue.Num() <= 512, "StartWave must cap FGroup entries for huge endless waves");
+		Expect(Round->WaveSize >= 500000, "StartWave WaveSize must stay positive without overflow");
+		(void)World;
+	}
+
+	/** FFightBeat must track real wall-clock frame rate, not time-dilated Dt: 60 fps slow-mo stays unglided (every frame), and 120 fps fast-forward stays gliding (60 Hz). */
+	static void TestFightBeatSlowMoAt60Hz()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 702, "fight_beat_slowmo");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		Round->Beat.Reset();
+		const double SavedDelta = FApp::Delta_;
+
+		// 60 fps real display, 0.25x aiming slow-mo -> Dt = 1/240s, RealDt = 1/60s.
+		FApp::Delta_ = 1.0 / 60.0;
+		const uint32 Before60 = Round->Beat.StepCount();
+		for (int32 i = 0; i < 30; ++i) Round->Tick((1.f / 60.f) * 0.25f);
+		const uint32 Steps60 = Round->Beat.StepCount() - Before60;
+		Expect(!Round->Beat.IsGliding(), "60 fps during 0.25x slow-mo must not trip FightBeat gliding");
+		Expect(Steps60 == 30, "60 fps during 0.25x slow-mo must step every frame, not skip 3 of 4 frames");
+
+		// 120 fps real display, 2.0x game speed -> Dt = 1/60s, RealDt = 1/120s.
+		Round->Beat.Reset();
+		FApp::Delta_ = 1.0 / 120.0;
+		for (int32 i = 0; i < 20; ++i) Round->Tick((1.f / 120.f) * 2.f); // warm up EMA
+		const uint32 Before120 = Round->Beat.StepCount();
+		for (int32 i = 0; i < 30; ++i) Round->Tick((1.f / 120.f) * 2.f);
+		const uint32 Steps120 = Round->Beat.StepCount() - Before120;
+		Expect(Round->Beat.IsGliding(), "120 fps at 2x speed must still glide at 60 Hz");
+		Expect(Steps120 <= 18, "120 fps at 2x speed must step ~15 times in 30 frames, not 30 times");
+
+		FApp::Delta_ = SavedDelta;
+		(void)World;
+	}
+
+	/** Closing a loot picker after round end must never let RunawayChest re-open pick #2, and winning on the same frame a chest opens must leave loot closed and unpaused. */
+	static void TestSameFrameWinAndRunawayChestCleanup()
+	{
+		// Part A: RunawayChest with Owed > 0 must not re-open when Close() runs after round is over.
+		{
+			ARoundGame* Round = nullptr;
+			ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 703, "runaway_after_end");
+			if (!Round || !Car) return;
+			ASurprises* Surp = ASurprises::Of(Round);
+			Expect(Surp != nullptr, "ASurprises missing");
+			if (!Surp) return;
+			Round->StartWave();
+			Round->Loot()->Decide = nullptr;
+			Surp->Chest.State = FRunawayChest::EState::Lies;
+			Surp->Chest.Owed = 2;
+			Surp->Chest.OpenNext(*Round);
+			Expect(Round->Loot()->IsPicking() && Surp->Chest.Owed == 1, "RunawayChest pick #1 should be open with 1 owed");
+			Round->Lose(false);
+			Round->Loot()->Close();
+			Expect(!Round->Loot()->IsPicking(), "Loot picker must stay closed after round ends even when RunawayChest owed another pick");
+			Expect(Surp->Chest.Owed == 0, "RunawayChest must clear Owed picks once round is over");
+			Expect(!World->IsPaused(), "World must not be re-paused by RunawayChest after round ends");
+		}
+		// Part B: Same-frame chest touch + last surfer dead (Win) must close the chest picker cleanly.
+		{
+			ARoundGame* Round = nullptr;
+			ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 704, "same_frame_win_chest");
+			if (!Round || !Car) return;
+			Round->Waves.SetNum(1);
+			Round->WaveNow = 0;
+			Round->StartWave();
+			Round->Queue.Reset();
+			Round->Crowd()->Clear();
+			Round->Loot()->Decide = nullptr;
+			// Place a landed chest directly on the car so Chests->Advance() opens it in the same Fight() tick that CheckEnd() wins.
+			Round->Loot()->Drop(Car->GetActorLocation(), false);
+			Expect(Round->Loot()->Boxes.Num() == 1, "Chest should have spawned");
+			if (Round->Loot()->Boxes.Num() == 1)
+			{
+				Round->Loot()->Boxes[0].bLanded = true;
+				Round->Loot()->Boxes[0].Born = Round->Crowd()->Clock() - 2.0;
+				Round->Loot()->Boxes[0].At = Car->GetActorLocation();
+				Round->Loot()->Boxes[0].Floor = Car->GetActorLocation().Z;
+			}
+			Round->Fight(1.f / 60.f);
+			Expect(Round->GetPhase() == ERoundPhase::Won, "Round should win when queue and crowd are empty");
+			Expect(!Round->Loot()->IsPicking() && !Round->bLooting, "Same-frame Win + chest touch must not leave loot picker or bLooting stuck open");
+			Expect(!World->IsPaused(), "Same-frame Win + chest touch must not leave world paused");
+		}
+	}
+
+	/** If tank dies inside Surfers->Advance during Fight(), stale bRunning must not let Garage() grab/repair the car on that same dead frame. */
+	static void TestStaleRunningAfterMidFightLoss()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 705, "stale_running_loss");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		Round->Queue.Reset();
+		// Put damaged car directly inside the tank garage.
+		const FVector2f TankAt = Round->Map().Tank;
+		const double TankZ = Round->Tank() ? Round->Tank()->GetActorLocation().Z : double(Round->Crowd()->Ground(TankAt, 0.f));
+		Car->SetActorLocation(FVector(TankAt.X, TankAt.Y, TankZ + 20.0));
+		Car->ResetState(false);
+		Round->Health = Round->MaxHealth * 0.4f;
+		Round->RepairReady = -1.0;
+		Round->TankHealth = 1.f;
+		// Spawn a surfer already swinging at the tank, one frame before impact.
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, Round->Map().Roads[0].Length() - 1.f, 0.f, 1.f, 10.f);
+		S.Pos = FVector(TankAt.X, TankAt.Y + 400.f, TankZ);
+		Round->Crowd()->SetMood(S, ESurferMood::HitTank);
+		S.bSwinging = true;
+		S.bSwingAtCar = false;
+		const float Lands = FMath::Min(Round->Crowd()->Kind(S).Lands, S.Info->AttackSeconds * 0.6f);
+		S.SwingTime = Lands - 0.005f;
+		Round->Beat.Reset();
+		Round->Fight(1.f / 60.f);
+		Expect(Round->GetPhase() == ERoundPhase::Lost, "Tank-killing blow inside Surfers->Advance must lose the round");
+		Expect(!Round->bInGarage && Car->IsFree(), "Stale bRunning after mid-Fight Lose() must not let Garage() hold the car");
+		(void)World;
+	}
+
+	/** Restart resets bCrowned; CarLanded after IsOver() is ignored; Haunt does not drift while paused. */
+	static void TestRoundRestartCarLandedAndPausedHaunt()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 706, "restart_land_haunt");
+		if (!Round || !Car) return;
+		Round->bCrowned = true;
+		Round->Restart();
+		Expect(!Round->bCrowned, "ARoundGame::Restart must reset bCrowned");
+
+		// CarLanded after round is over must not increment Landings or keep LaunchedBy.
+		Round->Lose(false);
+		Round->LaunchedBy = 0;
+		const int32 LandingsBefore = Round->News.Landings;
+		FBuggyLanding Landing;
+		Landing.AirTime = 1.5f;
+		Round->CarLanded(Landing, 10.f);
+		Expect(Round->News.Landings == LandingsBefore && Round->LaunchedBy == INDEX_NONE, "CarLanded after IsOver() must not mutate News or trigger launch blast");
+
+		// Tick while paused must not drift Haunt toward a moved car.
+		Round->Restart();
+		Round->Tick(1.f / 60.f);
+		const FVector2f HauntBefore = Round->Haunt;
+		UGameplayStatics::SetGamePaused(World, true);
+		Car->SetActorLocation(Car->GetActorLocation() + FVector(15000.0, 15000.0, 0.0));
+		Round->Tick(1.f);
+		Expect(FVector2f::Distance(Round->Haunt, HauntBefore) < 0.01f, "Haunt must not drift while the world is paused");
+		UGameplayStatics::SetGamePaused(World, false);
+	}
+
+	/** Opening a non-Pause menu while paused during ADamFinale must call Finish(false) instead of trapping Round->bQuiet forever, and AimItem cancel must not wipe finale slow-mo. */
+	static void TestDamFinaleExitsOnMenuWhilePaused()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 707, "dam_finale_menu_pause");
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC != nullptr, "RoundController missing");
+		if (!PC) return;
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		ADamFinale* Finale = World->SpawnActor<ADamFinale>();
+		Expect(Finale != nullptr && Menus != nullptr, "ADamFinale or SMenuScreens missing");
+		if (!Finale || !Menus) return;
+		Finale->FindAll();
+		Finale->Serial = Round->Serial;
+		Finale->Begin(EFinaleAct::Win);
+		Round->bQuiet = true;
+		Expect(Finale->Now == EFinaleAct::Win, "Finale should be active in Win");
+
+		// Pause menu keeps finale paused without cancelling it.
+		Menus->Open(EMenu::Pause);
+		UGameplayStatics::SetGamePaused(World, true);
+		Finale->Tick(1.f / 60.f);
+		Expect(Finale->Now == EFinaleAct::Win, "Pause menu should hold DamFinale paused, not cancel it");
+
+		// Leaving to Title/Garage while paused must exit the finale cleanly and clear bQuiet.
+		Menus->Open(EMenu::Title);
+		UGameplayStatics::SetGamePaused(World, true);
+		Finale->Tick(1.f / 60.f);
+		Expect(Finale->Now == EFinaleAct::None && !Round->bQuiet, "Opening Title while paused must finish DamFinale and clear Round->bQuiet");
+		UGameplayStatics::SetGamePaused(World, false);
+
+		// Speed(1.f) must restore live FGameSettings::Live.Speed * TimeScale, not stale UsualSpeed.
+		const float SavedLive = FGameSettings::Live.Speed;
+		FGameSettings::Live.Speed = 1.f;
+		Finale->Begin(EFinaleAct::Win);
+		FGameSettings::Live.Speed = 1.5f;
+		Finale->Speed(1.f);
+		Expect(FMath::Abs(UGameplayStatics::GetGlobalTimeDilation(World) - 1.5f * UTunePanel::TimeScale) < 0.01f, "ADamFinale::Speed(1.f) must restore current Live.Speed");
+		Finale->Finish(false);
+		FGameSettings::Live.Speed = SavedLive;
+	}
+
+	/** Long-session double clocks (RoundClock::SendHome, ATankActor::Clock), positive XP star scale near pickup, and dead boss/leader map pruning. */
+	static void TestLongSessionClocksAndCleanup()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 708, "long_session_clocks");
+		if (!Round || !Car) return;
+		// 1. RoundClock::SendHome must preserve double clock precision past 2^23 seconds.
+		Round->Crowd()->Now = 10000000.25;
+		RoundClock::SendHome(*Round->Crowd());
+		Expect(FMath::Abs(Round->Crowd()->Clock() - 10000000.25) < 0.01, "RoundClock::SendHome must not truncate double clock through float");
+
+		// 2. ATankActor::Clock must stay double precision and reset in Reset().
+		ATankActor* Tank = Round->Tank();
+		Expect(Tank != nullptr, "WaterTank missing");
+		if (Tank)
+		{
+			Tank->Clock = 10000000.0;
+			Tank->Clock += 0.016f;
+			Expect(Tank->Clock > 10000000.005, "ATankActor::Clock must keep double precision in long sessions");
+			Tank->Reset();
+			Expect(Tank->Clock == 0.0, "ATankActor::Reset must reset Clock");
+		}
+
+		// 3. XP star scale must stay positive when D.Fly is near 1.0 (before fix: 1.6 - 0.95*2 = -0.3).
+		Round->Drops.Reset();
+		FXpDrop Drop;
+		Drop.At = Car->GetActorLocation() + FVector(0, 0, 100);
+		Drop.Xp = 5.f;
+		Drop.Fly = 0.95f;
+		Round->Drops.Add(Drop);
+		if (!Round->Fx()->StarsSmall.Mesh) Round->Fx()->StarsSmall.Mesh = NewObject<UInstancedStaticMeshComponent>(Round->Fx());
+		Round->Fx()->StarsSmall.Begin();
+		const bool bSavedCull = FViewCull::bFxCull;
+		FViewCull::bFxCull = false;
+		Round->DrawWater();
+		FViewCull::bFxCull = bSavedCull;
+		Expect(Round->Fx()->StarsSmall.Now.Num() > 0, "DrawWater should emit XP star");
+		if (Round->Fx()->StarsSmall.Now.Num() > 0)
+		{
+			const FVector Scale = Round->Fx()->StarsSmall.Now[0].GetScale3D();
+			Expect(Scale.X > 0.f && Scale.Y > 0.f && Scale.Z > 0.f, "Flying XP star scale must stay positive near pickup");
+		}
+
+		// 4. Dead boss removed from Surfers must also be pruned from ACrowd::Pieces.
+		Round->Crowd()->Clear();
+		FSurfer& Boss = Round->Crowd()->Spawn("SharkRider", 0, 10.f, 0.f, 1.f, 1.f);
+		const int32 BossId = Boss.Id;
+		Round->Crowd()->Pieces.FindOrAdd(BossId);
+		Expect(Round->Crowd()->Pieces.Contains(BossId), "Boss entry should exist in Pieces");
+		Round->Crowd()->Hurt(Boss, Boss.MaxHealth * 10.f, FDamageFrom{});
+		Round->Crowd()->PassTime(30.0);
+		Round->Crowd()->Advance(0.05f);
+		Expect(!Round->Crowd()->Pieces.Contains(BossId), "Removed dead boss must be pruned from ACrowd::Pieces");
+
+		// 5. FNewerEnemies::Robbed must prune dead surfer IDs on its periodic sweep.
+		Round->Crowd()->Newer.Robbed.Add(999999);
+		Round->Crowd()->Newer.NextLook = 0.0;
+		Round->Crowd()->Newer.Advance(0.05f);
+		Expect(!Round->Crowd()->Newer.Robbed.Contains(999999), "FNewerEnemies::Robbed must prune dead surfer IDs");
+		(void)World;
+	}
+
+	/** Two Lord Thermidors ringing their bell on the same step or sequentially must both spawn waiters without cancelling each other's waiter lure. */
+	static void TestTwoThermidorsKeepBothWaiterCalls()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 709, "two_thermidors");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		Round->Queue.Reset();
+		Round->Crowd()->Clear();
+		FSurfer& A = Round->Crowd()->Spawn("LordThermidor", 0, 15.f, 0.f, 1.f, 1.f);
+		const int32 IdA = A.Id;
+		FSurfer& B = Round->Crowd()->Spawn("LordThermidor", 0, 35.f, 0.f, 1.f, 1.f);
+		const int32 IdB = B.Id;
+		FFreshBosses& Fresh = Round->Crowd()->Fresh;
+		FFreshBosses::FMind& MA = Fresh.Meet(*Round->Crowd()->Find(IdA, true));
+		FFreshBosses::FMind& MB = Fresh.Meet(*Round->Crowd()->Find(IdB, true));
+		MA.bArrived = MB.bArrived = true;
+		MA.Stage = MB.Stage = 1;
+		// Put both into Ring right before frame 45 (44 / 30 = 1.4666s).
+		Fresh.Do(*Round->Crowd()->Find(IdA, true), MA, "Ring");
+		Fresh.Do(*Round->Crowd()->Find(IdB, true), MB, "Ring");
+		MA.Was = MB.Was = 43.f / 30.f;
+		MA.Time = MB.Time = 43.5f / 30.f;
+		Round->Crowd()->Advance(0.05f);
+		Round->Crowd()->Advance(0.05f);
+		int32 LuredWaiters = 0;
+		TSet<int32> DistinctLures;
+		for (const FSurfer& S : Round->Crowd()->Surfers)
+		{
+			if (!S.bDead && !S.Info->bBoss && S.Lure != 0) { ++LuredWaiters; DistinctLures.Add(S.Lure); }
+		}
+		Expect(LuredWaiters >= 10 && DistinctLures.Num() == 2, "Two Lord Thermidors ringing together must both spawn waiters with independent lures");
+		(void)World;
+	}
+
+	/** Thundercloud reaction puff emission must be time-based, not frame-count-based (same rate at 60 fps and 240 fps). */
+	static void TestThundercloudPuffCadenceFpsIndependent()
+	{
+		const auto RunAtFps = [](int32 Fps, const char* Tag) -> int32
+		{
+			ARoundGame* Round = nullptr;
+			ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 710, Tag);
+			if (!Round || !Car) return -1;
+			AEndless* End = AEndless::Of(Round);
+			if (!End || !Round->Fx() || !Round->Fx()->Puffs) return -1;
+			Round->StartWave();
+			Round->Queue.Reset();
+			Round->Crowd()->Clear();
+			Round->Fx()->Puffs->Puffs.Reset();
+			AEndless::FShow Show;
+			Show.Kind = EReaction::Thundercloud;
+			Show.At = Car->GetActorLocation();
+			Show.Life = 2.f;
+			Show.Next = 10.f; // no lightning strikes, only cloud puffs
+			End->Shows.Add(Show);
+			const float Dt = 1.f / float(Fps);
+			int32 Added = 0;
+			for (int32 i = 0; i < Fps; ++i)
+			{
+				Round->Fx()->Puffs->Puffs.Reset();
+				End->Advance(Dt);
+				Added += Round->Fx()->Puffs->Puffs.Num();
+			}
+			(void)World;
+			return Added;
+		};
+		const int32 Puffs60 = RunAtFps(60, "thunder_60");
+		const int32 Puffs240 = RunAtFps(240, "thunder_240");
+		Expect(Puffs60 > 0 && Puffs240 > 0 && Puffs240 <= Puffs60 + 5,
+			"Thundercloud puff count over 1s at 240 fps must match 60 fps (got " + std::to_string(Puffs60) + " vs " + std::to_string(Puffs240) + ")");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -6817,6 +7562,24 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "birds_fast_turn_and_late_draws", TestBirdsFastTurnAndLateDraws },
 		{ "phone_shadows_survive_changes", TestPhoneShadowsSurviveChanges },
 		{ "empty_pools_and_corn_start_hidden", TestEmptyPoolsAndCornStartHidden },
+		{ "endless_deep_wave_overflow_and_nan", TestEndlessDeepWaveOverflowAndNaN },
+		{ "fight_beat_slowmo_at_60hz", TestFightBeatSlowMoAt60Hz },
+		{ "same_frame_win_and_runaway_chest_cleanup", TestSameFrameWinAndRunawayChestCleanup },
+		{ "stale_running_after_mid_fight_loss", TestStaleRunningAfterMidFightLoss },
+		{ "round_restart_carlanded_and_paused_haunt", TestRoundRestartCarLandedAndPausedHaunt },
+		{ "dam_finale_exits_on_menu_while_paused", TestDamFinaleExitsOnMenuWhilePaused },
+		{ "long_session_clocks_and_cleanup", TestLongSessionClocksAndCleanup },
+		{ "two_thermidors_keep_both_waiter_calls", TestTwoThermidorsKeepBothWaiterCalls },
+		{ "thundercloud_puff_cadence_fps_independent", TestThundercloudPuffCadenceFpsIndependent },
+		{ "race_autogas_runup_and_engine", TestRaceAutoGasRunUpAndEngine },
+		{ "race_modal_eats_keys_and_blocks_restart", TestRaceModalEatsKeysAndBlocksRestart },
+		{ "race_final_music_high_fps", TestRaceFinalMusicHighFps },
+		{ "pipedream_shows_survive_hitch", TestPipeDreamShowsSurviveHitch },
+		{ "drain_flood_clamps_hitch_dt", TestDrainFloodClampsHitchDt },
+		{ "rival_uses_map_water_level", TestRivalUsesMapWaterLevel },
+		{ "free_look_clamps_pitch_before_glide", TestFreeLookClampsPitchBeforeGlide },
+		{ "car_looks_reset_home_and_truck_moves", TestCarLooksResetHomeAndTruckMoves },
+		{ "buggy_reset_state_clears_nowhere_and_boost_kick", TestBuggyResetStateClearsNowhereAndBoostKick },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
