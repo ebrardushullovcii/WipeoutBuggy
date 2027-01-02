@@ -8,6 +8,7 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 #include "SmallSurprises.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
 
 namespace TripWork
@@ -99,7 +100,7 @@ float FTripFoes::Spare(const ARoadTrip& Trip, float Damage)
 {
 	const double Clock = Trip.Surfers->Clock();
 	// The king's fight is three times as long as the others.
-	const float Full = (KingsCourt() ? .2f : .3f) * FMath::Pow(1.15f, Late(Trip));
+	const float Full = (KingsCourt() ? .2f : .3f) * TripLaps::HitScale(Late(Trip));
 	Leeway = FMath::Min(Full, Leeway + float(Clock - LeewayAt) * Full / 14.f);
 	LeewayAt = Clock;
 	Damage = FMath::Min(Damage, FMath::Max(Leeway, .02f) * Trip.MaxHealth);
@@ -494,7 +495,8 @@ void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
 		if (!Times) return false;
 		float& In = CurseIn.FindOrAdd(What);
 		if ((In -= Dt) > 0.f) return false;
-		In = Every / (Times * (1.f + .08f * Late(Trip))) * Trip.Dice.FRandRange(.8f, 1.2f);
+		const float Pace = TripLaps::bEnabled ? FMath::Min(float(Times), 1.f + .25f * float(FMath::Max(TripLaps::LapNow() - 1, 0))) * (1.f + .025f * Late(Trip)) : float(Times) * (1.f + .08f * Late(Trip));
+		In = Every / Pace * Trip.Dice.FRandRange(.8f, 1.2f);
 		return true;
 	};
 	const float A = Trip.Dice.FRand() * UE_TWO_PI, Warn = FMath::Max(1.f - .03f * Late(Trip), .7f) * TripSettings::Warning;
@@ -541,7 +543,7 @@ void FTripFoes::Sent(ARoadTrip& Trip, FSurfer& S)
 	}
 }
 
-float FTripFoes::LateHits(const ARoadTrip& Trip) const { return FMath::Pow(1.15f, Late(Trip)) * (1.f + TripSettings::Bite * FMath::Max(Trip.Heat() - 4.f, 0.f)); }
+float FTripFoes::LateHits(const ARoadTrip& Trip) const { return TripLaps::HitScale(Late(Trip)) * (1.f + TripSettings::Bite * FMath::Max(Trip.Heat() - 4.f, 0.f)); }
 
 void FTripFoes::Gone(ARoadTrip& Trip, const FTripMind& M, const FSurfer* S)
 {

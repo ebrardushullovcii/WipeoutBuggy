@@ -28,6 +28,7 @@
 #include "TripSave.h"
 #include "TripTables.h"
 #include "TripDares.h"
+#include "TripLaps.h"
 #include "TripTest.h"
 #include "TripWalk.h"
 #include "TunePanel.h"
@@ -342,6 +343,7 @@ void ARoadTrip::TravelStep(float Dt)
 	if (Moment.HoldLeft > 0.f || (BossId && TripSettings::bBossShow && !Surfers->Find(BossId))) return; // the cards wait until the boss is really gone
 	Chests->Advance(Dt);
 	if (Chests->IsPicking()) Show(ETripPick::Chest);
+	if (!Chests->IsPicking() && TripLaps::OwesPrize()) { Chests->Open(); Show(ETripPick::Lap); }
 	if (!Chests->IsPicking() && Meta.OwesRule()) OfferRule();
 	if (!Chests->IsPicking() && Xp >= Need()) OfferLevel();
 }

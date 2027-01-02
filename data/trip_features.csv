@@ -10,3 +10,11 @@ Borrow,Borrowed rule,Put the step 5 rule of a car that has climbed to the top on
 Passenger,Back seat,A driver who has climbed to the top rides along and brings a souvenir
 Fleet,The whole fleet,Every car at step 10 makes weapons 1% stronger in all of them
 Carpool,Carpool,The specials of all drivers are ready 10% sooner
+LapTurbo,Overtime engine,Start endless lap 1 with 10 seconds of free boost
+LapChoice4,Wider prize rack,Endless lap prize choices offer four great prizes instead of three
+LapSpare,Pit crew patch,Finishing an endless lap patches half the car and drops a golden chest
+LapBounty,Overtime tip jar,Finishing an endless lap pays a sack of gas money
+LapHeadStart,Early charge,Start endless lap 1 with a full driver special and full boost
+LapVeto,Toss a lap prize,Every new endless lap gives an extra swap and toss
+LapTwinBounty,Double trouble pay,Beating both bosses of a pair drops a golden chest and fills your boost
+LapSouvenir,Trophy shelf,Every endless lap trophy in the album gives +2% boss damage

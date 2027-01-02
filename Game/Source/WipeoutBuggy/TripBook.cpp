@@ -8,6 +8,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "TripCards.h"
 #include "TripDares.h"
+#include "TripLaps.h"
 #include "TripRoute.h"
 #include "TripShop.h"
 #include "TripSets.h"
@@ -92,7 +93,7 @@ namespace
 	FString NameOf(FName Kind, FName Name)
 	{
 		if (Kind == "Feature") return TripFeature(Name, false);
-		if (FString Title, What; Kind == "Trophy" && TripDares::Trophy(Name, Title, What)) return Title;
+		if (FString Title, What; Kind == "Trophy" && (TripDares::Trophy(Name, Title, What) || TripLaps::Trophy(Name, Title, What))) return Title;
 		if (Kind == "Target") { const FDataRow* R = FGameData::Get().Table(TEXT("enemies")).Find(Name); return R ? R->Text("DisplayName") : Name.ToString(); }
 		if (Kind == "Local" || Kind == "Ware")
 		{
@@ -186,7 +187,7 @@ FTripBook& FTripBook::Get()
 
 FTripBook::FTripBook() { Read(FSafeFile::MakeText(Loaded())); }
 
-void FTripBook::Reload() { bInfos = false; TripShop::Reload(); TripCards::Reload(); TripRoutes::Reload(); }
+void FTripBook::Reload() { bInfos = false; TripShop::Reload(); TripCards::Reload(); TripRoutes::Reload(); TripLaps::Reload(); }
 
 FString FTripBook::Text() const
 {
@@ -612,6 +613,7 @@ TArray<FTripRecord> FTripBook::Records() const
 	Add(TEXT("Most circles"), "Doughnuts", Whole);
 	Add(TEXT("Most souvenirs"), "Souvenirs", Whole);
 	Add(TEXT("Most jobs in one trip"), "Jobs", Whole);
+	Add(TEXT("Best endless lap"), "BestLap", Whole);
 	if (const float Trips = Totals.FindRef("Trips"); Trips > 0.f) Out.Add({ TEXT("Trips"), FString::Printf(TEXT("%d, %d finished"), FMath::RoundToInt(Trips), FMath::RoundToInt(Totals.FindRef("Wins"))), false });
 	FName Best; float Most = 0.f;
 	for (const TPair<FName, float>& P : CarBest) if (P.Value > Most) { Most = P.Value; Best = P.Key; }
