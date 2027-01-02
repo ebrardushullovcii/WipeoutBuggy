@@ -587,7 +587,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double CrowdNow = Crowd.Now;
 	// How icy the frozen and the cold ones look. Asked once, not for everybody.
 	const bool bNoHitFlash = FGameSettings::Live.bCalm;
-	const float IceFrozen = FClearFight::Frozen(), IceCold = FClearFight::Chilled();
+	const float IceFrozen = FClearFight::Frozen(), IceCold = FClearFight::Chilled() * FCrowdClothes::ColdLook();
 	static const FQuat ArtQ(FRotator(0, -90, 0));
 	static const FQuat ArtInv = ArtQ.Inverse();
 
@@ -715,7 +715,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[3] = S.WasFrame;
 		P.Data[4] = bNoHitFlash ? 0.f : S.Flash;
 		P.Data[5] = Ice;
-		P.Data[6] = CrowdNow < S.WetUntil ? FCrowdClothes::WetLook() : 0.f;
+		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
 		P.Data[7] = Lod < 2 || bNeedsSpecialPos ? Crowd.FaceOf(S) : 0.f;
 		P.Data[8] = Fade;
 		P.Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt);
