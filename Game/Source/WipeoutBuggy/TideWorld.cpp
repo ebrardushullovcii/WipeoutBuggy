@@ -560,6 +560,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		FVector Chase;
 		if (Shows && Race->Busy() && Down <= 0.f) Shows->Veil(Race->Sees(Chase) ? &Chase : nullptr, Dt, .6);
 	}
+	if (ATideCrew* Shows = Cast<ATideCrew>(Crew); Shows && Down <= 0.f && !bPicking && !(Race && Race->Busy())) Shows->LookOver(Eye->GetActorLocation(), Dt);
 #endif
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }

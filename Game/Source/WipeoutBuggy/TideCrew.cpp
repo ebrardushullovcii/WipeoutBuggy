@@ -1724,6 +1724,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Switch(TEXT("Legendary towers: somebody on top, and their own big tricks"), "TideLegendShow", [] { return bLegendShow; }, [](bool b) { bLegendShow = b; }).Starts(1);
 	P.Number(TEXT("Whoever stands on a legendary tower"), TEXT("x"), "TideLegendMascot", .05, .3, 2, 2, [] { return double(LegendMascot); }, [](double V) { LegendMascot = float(V); }).Starts(1);
 	P.Switch(TEXT("Wide towers stand a little back from the road"), "TideStepAside", [] { return bStepAside; }, [](bool b) { bStepAside = b; }).Starts(1);
+	P.Number(TEXT("Towers in front of a tank in danger: how solid they stay"), TEXT("%"), "TideTankView", 5, 5, 100, 0, [] { return double(TankView) * 100.; }, [](double V) { TankView = float(V / 100.); }).Starts(35);
 	P.Switch(TEXT("A small thing for each path on the towers' stages"), "TideKeepsakes", [] { return bKeepsakes; }, [](bool b) { bKeepsakes = b; }).Starts(1);
 	P.Number(TEXT("How blue slowed surfers turn"), TEXT("x"), "TideColdLook", .1, 0, 1, 1, [] { return double(FCrowdClothes::ColdOnBoard); }, [](double V) { FCrowdClothes::ColdOnBoard = float(V); }).Starts(.2);
 	P.Switch(TEXT("A driver's talent shows when it works"), "TideTalentWork", [] { return bTalentWork; }, [](bool b) { bTalentWork = b; }).Starts(1);

@@ -68,7 +68,7 @@ public:
 	float Rumble = 0.f;
 	/** The driver's car, for the camera behind it: where, which way, how fast in cm/s. False without one. */
 	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. Slim is how near to the line of sight they have to be: the real car of a race is smaller and passes them closely. */
-	void Veil(const FVector* From, float Dt, double Slim = 1.);
+	void Veil(const FVector* From, float Dt, double Slim = 1.); void LookOver(const FVector& From, float Dt); /* the same from above: towers that hide a tank, while somebody is close to it */
 	bool Car(FVector& At, float& Yaw, float& Speed) const;
 	/** The real car of a race is out there, so the one from the board stays out of the picture. And which car and driver somebody is. See TideRaceWorld.h. */
 	static inline bool bHeroAway = false;
@@ -89,7 +89,7 @@ public:
 	struct FTalentFace { Tide::Point Where; int32 Driver = 0; float Share = 0.f; FLinearColor Color; };
 	static inline TArray<FTalentFace> TalentFaces;
 	/** Wide towers stand a little back from the road. */
-	static inline bool bStepAside = true;
+	static inline bool bStepAside = true; static inline float TankView = .35f; /* how solid a tower in front of a tank stays; 1: always solid */ double TankBusy[2] = { -10., -10. };
 	/** One small thing for each path, until the tower itself shows it. See TideKeepsake.cpp. */
 	static inline bool bKeepsakes = true;
 	/** Somebody of their own on top of every legendary tower, and a big trick that nothing else does. */
@@ -140,7 +140,7 @@ private:
 		/** How far it stands back from the road, and for which of its looks that was worked out. See StepAside. */
 		FVector Place = FVector::ZeroVector, Aside = FVector::ZeroVector, AsideTo = FVector::ZeroVector;
 		int32 AsideLooks = -1, Level = -1;
-		float AsideWait = 0.f;
+		float AsideWait = 0.f, Peak = 1500.f; // and how high it is, in cm
 		bool bAsideNew = true;
 		/** When a legend did its big trick, in which picture, and how many of its hits have been shown. */
 		double Tricked = -100.;

@@ -2,6 +2,7 @@
 // Only the picture moves: what it reaches, and where a click finds it, stays where the match has it.
 #include "TideCrew.h"
 #include "TideMarks.h"
+#include "TankActor.h"
 #include "TowerActor.h"
 
 namespace TideAsideLocal
@@ -18,10 +19,12 @@ void ATideCrew::StepAside(const Tide::Structure& S, FTowerShown& Shown, const AT
 	{
 		// Everything that shows, as points on the board around its middle.
 		TArray<Tide::Point> Outline;
+		Shown.Peak = 300.f;
 		const FVector Middle = Shown.Merge >= 0 ? Shown.Stand : T.GetActorLocation();
 		const auto Add = [&](const FBox& Box)
 		{
 			if (!Box.IsValid || Box.GetExtent().Size2D() > 2500.) return;
+			Shown.Peak = FMath::Clamp(float(Box.Max.Z - Middle.Z), Shown.Peak, 5000.f);
 			for (int32 i = 0; i < 9; ++i) if (i != 4)
 			{
 				const FVector P = Box.GetCenter() + FVector(i % 3 - 1, i / 3 - 1, 0) * Box.GetExtent() - Middle;
@@ -50,4 +53,34 @@ void ATideCrew::StepAside(const Tide::Structure& S, FTowerShown& Shown, const AT
 	}
 	Shown.Aside = Shown.bAsideNew ? Shown.AsideTo : FMath::VInterpTo(Shown.Aside, Shown.AsideTo, Dt, 4.f);
 	if (!Shown.AsideTo.IsZero() || Shown.AsideWait <= 0.f) Shown.bAsideNew = false;
+}
+
+void ATideCrew::LookOver(const FVector& From, float Dt)
+{
+	const auto All = Tanks();
+	const double Now = GetWorld()->GetTimeSeconds();
+	TArray<FVector, TInlineAllocator<2>> Busy;
+	for (int32 I = 0; I < All.Num() && I < 2; ++I)
+	{
+		const FVector Tank = All[I]->GetActorLocation();
+		if (Match && Match->State == Tide::Phase::Running)
+			for (const Tide::Unit& U : Match->Pack) if (!U.Away() && FVector::Dist2D(At(U.Pos), Tank) < 260. * Unit) { TankBusy[I] = Now; break; }
+		// A moment longer, so that nothing flickers between two of them.
+		if (TankView < 1.f && Now - TankBusy[I] < 1.5 && Now >= TankBusy[I]) Busy.Add(Tank + FVector(0, 0, 1700. * TankSize));
+	}
+	for (auto& Pair : Towers) for (ATowerActor* T : { Pair.Value.Actor.Get(), Pair.Value.Halves[0].Get(), Pair.Value.Halves[1].Get() })
+	{
+		if (!T) continue;
+		float Want = 1.f;
+		const FVector Foot = T->GetActorLocation();
+		for (const FVector& Tank : Busy)
+		{
+			// Only what stands between the camera and the tank, not what stands beside or behind it.
+			const FVector Front = Tank + (From - Tank).GetSafeNormal() * 900.;
+			FVector OnTower, OnLook;
+			FMath::SegmentDistToSegmentSafe(Foot, Foot + FVector(0, 0, FMath::Max(Pair.Value.Peak - 250.f, 50.f)), From, Front, OnTower, OnLook);
+			if (FVector::Dist(OnTower, OnLook) < 650.) Want = TankView;
+		}
+		if (!FMath::IsNearlyEqual(T->ViewSeen, Want, .004f)) T->ShowSeen(FMath::FInterpConstantTo(T->ViewSeen, Want, Dt, 3.f));
+	}
 }

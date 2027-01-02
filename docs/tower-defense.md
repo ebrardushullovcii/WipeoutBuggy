@@ -88,7 +88,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 
 **One small thing for each path** (`TideKeepsake.cpp`) stands on the stage of the eight towers whose first two steps change little: left for the first path, right for the second. A sign or a boot for Sublet, a flexing lifeguard or a lifebuoy, a class of urchins or Big Sister, rolled shirts or a gold crown, a flamingo to look at or a bus, and so on for the whirlpool, the ramp and Max Volume. It gets bigger with the second step and goes with the third, when the tower itself shows it. F1: "A small thing for each path on the towers' stages".
 
-**A wide tower stands a little back from the road** (`TideAside.cpp`), by up to 2.9 m and with its stage, if it would lean over the surfers otherwise. Only the picture moves: what it reaches stays where the match has it. F1: "Wide towers stand a little back from the road".
+**A wide tower stands a little back from the road** (`TideAside.cpp`), by up to 2.9 m and with its stage, if it would lean over the surfers otherwise. Only the picture moves: what it reaches stays where the match has it. F1: "Wide towers stand a little back from the road". While surfers are close to a tank, every tower that hides it from the camera turns see-through (F1: "Towers in front of a tank in danger: how solid they stay").
 
 **Drivers show how good they are** (`TideRankShow.cpp`). From level 6 on a ring of lamps turns around the car, one for each level, and at level 12 all of them are gold, a crown floats above and gold dust follows. F1: "Lamps and a crown for drivers of level 6 and 12". A boss that loses a quarter of its health bursts loose in smoke and sparks, is furious from half of it on, and burns in its last quarter.
 
