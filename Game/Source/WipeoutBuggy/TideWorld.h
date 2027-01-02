@@ -98,7 +98,7 @@ private:
 	UPROPERTY() TObjectPtr<AActor> Crew;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;
 	TSharedPtr<struct FTideSight> Sight;
-	int32 Shown = -1;
+	int32 Shown = -1, ShownDrawing = -1;
 	/** The towers the low plants have made room for. */
 	TMap<unsigned, FVector2D> Stood;
 	uint32 ShownGame = 0;

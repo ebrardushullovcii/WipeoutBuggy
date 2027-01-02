@@ -22,6 +22,7 @@
 #include "UObject/ConstructorHelpers.h"
 #if __has_include("TideLand.h")
 #include "TideLand.h"
+#include "TideMaker.h"
 #define TIDE_LAND 1
 #else
 #define TIDE_LAND 0
@@ -271,9 +272,9 @@ void ATideWorld::Tick(float Dt)
 	FTideBoard* B = FTideBoard::Live;
 	if (!B) return;
 	const int32 Which = B->bSetup ? B->Island : B->Game.Map;
-	if (Which != Shown)
+	if (Which != Shown || (Which == Tide::Homemade && ShownDrawing != Tide::Drawings))
 	{
-		Shown = Which; Stood.Reset();
+		Shown = Which; ShownDrawing = Tide::Drawings; Stood.Reset();
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif

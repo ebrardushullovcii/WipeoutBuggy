@@ -26,9 +26,9 @@ struct FTideBoard
 {
 	Tide::Match Game;
 	FSafeFile Scores{ TEXT("Tide"), FSafeFile::IsTest() };
-	int Best[Tide::Maps][Tide::Levels] = {};
+	int Best[Tide::Places][Tide::Levels] = {};
 	/** The last wave anybody saw there. */
-	int Farthest[Tide::Maps][Tide::Levels] = {};
+	int Farthest[Tide::Places][Tide::Levels] = {};
 	static constexpr int PerPage = 6;
 	int Shelf = 0;
 	TArray<FVector2f> Plants;
@@ -243,7 +243,7 @@ struct FTideBoard
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;
 	// TideClub.cpp: jobs, shells and the workshop.
-	uint32 JobsDone[Tide::Maps] = {};
+	uint32 JobsDone[Tide::Places] = {};
 	uint32 NewJobs = 0;
 	unsigned long long Shop = 0;
 	int Gifted = 0, Bench = 0;
@@ -326,7 +326,7 @@ struct FTideBoard
 	FString Advice() const;
 	int Twist = 0;
 	bool bRules = false;
-	uint32 Medals[Tide::Maps] = {};
+	uint32 Medals[Tide::Places] = {};
 	unsigned Seed = 77;
 	void Rules(SMenuScreens& M, Sign::FPainter& P, float X);
 	/** Special rules open on an island once it was won. */
