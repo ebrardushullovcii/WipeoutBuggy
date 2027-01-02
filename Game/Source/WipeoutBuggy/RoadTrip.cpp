@@ -97,6 +97,7 @@ void ARoadTrip::BeginPlay()
 	}
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->bDisableWorldRendering = false;
 	AddTickPrerequisiteActor(Buggy);
+	FGameData::bTripArms = true; // before the arsenal reads its list
 	FGameData::Reload(); TripTables::Forget();
 	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FTripBook::Get().Loan.Seed ? FTripBook::Get().Loan.Seed : FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
@@ -190,6 +191,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	Ground.Reset();
 	Meta.Leave();
 	FWeaponShow::CalmWithin = FWeaponShow::MostOfView = 0.f; // a race and Tower Defense never set them
+	FGameData::bTripArms = false;
 	Super::EndPlay(Reason);
 }
 
