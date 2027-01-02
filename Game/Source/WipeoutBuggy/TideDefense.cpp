@@ -322,6 +322,7 @@ namespace Tide
 		if (Won(Prize::Breath) && Book.Leaked == LostBefore) Life = std::min(Full, Life+1);
 		Saved += Evening();
 		Coins += Saved;
+		Book.Richest = std::max(Book.Richest, Coins);
 		Special.Count = 0;
 		if (Pack.empty()) Surge = -1;
 		if (Act.On()) { Act.Age = -1; Act.Leaps.clear(); Support(); }
