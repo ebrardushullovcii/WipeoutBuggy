@@ -1,0 +1,93 @@
+// The title, the page "Where to?" and every page of Tower Defense around the fight as web pages, to look at them without Unreal: play menushots <repo> <out folder> [only these],
+// or harness/menu_shots.py for pictures. Road Trip's pages are in TripScreenShots.cpp.
+#include "Stage.h"
+#include "EngineUtils.h"
+#include "FirstHour.h"
+#include "GameModes.h"
+#include "MenuScreens.h"
+#include "Profile.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "SignKit.h"
+#include "TideBoard.h"
+#include <filesystem>
+#include <fstream>
+#include <unistd.h>
+
+int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::string& Only)
+{
+	namespace fs = std::filesystem; fs::create_directories(Out);
+	const std::string Art = fs::absolute(Repo).string() + "/art/";
+	const auto Look = [](const fs::path& P, const std::string& Front)
+	{
+		if (!fs::exists(P)) return;
+		for (const auto& F : fs::directory_iterator(P))
+		{
+			if (F.path().extension() != ".png") continue;
+			std::ifstream In(F.path(), std::ios::binary); unsigned char H[24]; In.read((char*)H, 24);
+			FSlateTape::Pictures[Front + F.path().stem().string()] = { fs::absolute(F.path()).string(), H[18] * 256 + H[19], H[22] * 256 + H[23] };
+		}
+	};
+	for (const char* D : { "screens/img/props", "screens/img/icons", "screens/unreal", "screens/unreal/icons", "screens/unreal/towers" }) Look(Art + D, "");
+	Look(Art + "screens/img/drivers", "driver-"); Look(Art + "screens/cars", "car-");
+	// Photos: the list beside this run says which file each one is and how big, since a jpg doesn't say it so easily.
+	{ std::ifstream In(Out + "/photos.txt"); std::string Name, File; int W, H; while (In >> Name >> File >> W >> H) FSlateTape::Pictures[Name] = { File, W, H }; }
+	{ std::ifstream In(Out + "/widths.txt"); for (int i = 0; i < 4; ++i) { for (float& W : FSlateTape::Wide[i]) In >> W; In >> FSlateTape::Up[i] >> FSlateTape::Down[i]; } }
+	FHarnessFiles::Saved = "/tmp/menus/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo);
+	for (const char* F : { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }) FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + F + ".ttf", "");
+	if (!FStage::LoadMap(Repo + "/harness/maps", TEXT("Coast"))) return 1;
+	UWorld* W = FStage::Open(TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1"), 1);
+	ARoundGame* G = nullptr; for (TActorIterator<ARoundGame> It(W); It; ++It) G = *It;
+	APlayerController* C = W->GetFirstPlayerController(); C->GetLocalPlayer()->ViewportClient = NewObject<UGameViewportClient>(W);
+	ARoundController* PC = Cast<ARoundController>(C); if (!G || !PC) return 1;
+	const TSharedRef<SMenuScreens> Menu = SNew(SMenuScreens, PC); PC->Menus = Menu; G->bQuiet = false;
+	// Every button has to be within reach of arrows and a stick, from wherever the page starts.
+	int Lost = 0, Walked = 0;
+	const auto Walk = [&](const std::string& Name)
+	{
+		Sign::FSpots Spots = Menu->Spots; if (!Spots.All.Num()) return;
+		if (!Spots.Get()) Spots.Current = Spots.All[0].Id;
+		TArray<FName> Seen = { Spots.Current };
+		for (int i = 0; i < Seen.Num(); ++i) for (const FVector2f D : { FVector2f(1, 0), FVector2f(-1, 0), FVector2f(0, 1), FVector2f(0, -1) }) { Spots.Current = Seen[i]; Spots.Step(D); Seen.AddUnique(Spots.Current); }
+		for (const auto& S : Spots.All) if (++Walked; !Seen.Contains(S.Id)) { ++Lost; printf("out of reach on %s: %s\n", Name.c_str(), TCHAR_TO_UTF8(*S.Id.ToString())); }
+	};
+	const auto Save = [&](const std::string& Name, float Seconds = 2.f, FVector2D Sheet = FVector2D(1920, 1080))
+	{
+		if (!Only.empty() && Name.find(Only) == std::string::npos) return;
+		FSlateTape Tape; FSlateTape::On = &Tape; const FGeometry Geo = FGeometry::MakeRoot(FVector2f(Sheet), FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
+		for (int i = 0; i < int(Seconds * 60); ++i) { FApp::Now_ += 1. / 60.; Menu->Tick(Geo, FApp::Now_, 1.f / 60.f); Tape.Items.clear(); Menu->OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, Sheet.X, Sheet.Y), List, 0, FWidgetStyle(), true); }
+		Walk(Name);
+		std::ofstream F(Out + "/" + Name + ".html"); F << "<meta charset=utf-8><style>body{margin:0}"; const char* Faces[] = { "Sign", "BowlbyOne-Regular", "Bold", "BarlowSemiCondensed-Bold", "ExtraBold", "BarlowSemiCondensed-ExtraBold", "Black", "BarlowSemiCondensed-Black" };
+		for (int i = 0; i < 8; i += 2) F << "@font-face{font-family:" << Faces[i] << ";src:url(" << Art << "screens/fonts/" << Faces[i + 1] << ".ttf)}";
+		F << "</style>" << Tape.Page(std::string(), int(Sheet.X)); FSlateTape::On = nullptr;
+	};
+	const auto Sizes = [&](const std::string& Name) { Save(Name); Save("laptop-" + Name, 1.f, { 1728, 1080 }); Save("square-" + Name, 1.f, { 1440, 1080 }); Save("wide-" + Name, 1.f, { 2560, 1080 }); };
+
+	Menu->Open(EMenu::Title); Save("title-first", 3.f);
+	Menu->Me().SkipTutorial(); Menu->Me().SetPoints(1640); Menu->Me().Played = 9;
+	Menu->Open(EMenu::Title); Save("title", 3.f); Menu->Spots.Focus("Modes"); Save("title-ways", 1.f);
+	Menu->Open(EMenu::Modes); Sizes("way"); Save("phone-way", 1.f, { 1820, 840 });
+	for (const char* Name : { "Maps", "TowerDefense" }) { Menu->Spots.Focus(Name); Save(std::string("way-") + Name, 1.f); }
+	Save("way-moving", .5f);
+	// On the way: the postcard grows, and then the level loads. Stopped just before that.
+	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Open(EMenu::Modes); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Focus(Name); Menu->Spots.Act(); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
+
+	Menu->Open(EMenu::Defense); FTideBoard& B = *Menu->Defense;
+	Sizes("tide-new");
+	for (int i = 0; i < 7; ++i) { B.Best[i][0] = 3; B.Best[i][1] = i % 3 + 1; B.Farthest[i][1] = 20; } B.Best[0][2] = 2; B.Gifted = 30; B.JobsDone[1] = 5; B.Medals[0] = 22; B.Toll[0] = 400; B.Toll[1] = 90; B.Toll[3] = 20; B.Crew = Tide::Kinds;
+	B.Island = 1; B.Level = 1;
+	Sizes("tide-islands");
+	Menu->PageAt = Menu->Now; Save("tide-islands-arriving", .2f);
+	using EView = FTideBoard::EView;
+	for (const auto& [View, Name] : { std::pair<EView, const char*>{ EView::Workshop, "tide-workshop" }, { EView::Souvenirs, "tide-souvenirs" }, { EView::Today, "tide-today" }, { EView::Book, "tide-book" } }) { B.View = View; Menu->PageAt = Menu->Now; Save(Name); }
+	for (int i = 1; i < 5; ++i) { B.View = EView::Book; B.Chapter = i; B.Entry = 1; Save("tide-book-" + std::to_string(i)); }
+	B.View = EView::Islands; B.Island = 0; B.bRules = true; Save("tide-rules"); B.bRules = false;
+	B.bPretend = true; B.Begin(0, 1); Save("tide-game"); B.Game.Coins = 90000; for (const auto& [K, At, N] : { std::tuple<int, Tide::Point, int>{ 0, { 700, 330 }, 812 }, { 1, { 520, 620 }, 377 }, { 3, { 940, 560 }, 291 } }) if (B.Game.Build(K, At)) B.Game.Towers.back().Kills = N; B.NewJobs = 5; B.ShellsBefore = B.ShellsEarned() - 4; B.Game.Wave = 20; B.Game.Popped = 1480; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("tide-won", 3.f);
+	B.Begin(0, 1); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-lost", 3.f);
+	// After the last wave: three bargains, a fight with a row of curses, and what it was worth.
+	B.Begin(1, 1); B.bPretend = true; B.Game.Skip(B.Game.Last() + 1); B.Game.Wave = B.Game.Last(); B.Game.State = Tide::Phase::Won; B.Game.GoOn(); B.Ended = 0; Save("tide-bargains");
+	B.Game.Take(1); for (const auto& [C, Rank] : { std::pair<Tide::Curse, int>{ Tide::Curse::Union, 3 }, { Tide::Curse::Kites, 2 }, { Tide::Curse::Boxes, 1 }, { Tide::Curse::Rings, 2 } }) B.Game.Hex(C, Rank);
+	B.Game.Wave += 23; B.Game.More.Bargains = 5; B.Game.More.Carried = 90; Save("tide-cursed"); B.Game.Popped = 9120; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-endless-over", 3.f);
+	printf("%d of %d buttons out of reach\n", Lost, Walked);
+	return Lost ? 1 : 0;
+}

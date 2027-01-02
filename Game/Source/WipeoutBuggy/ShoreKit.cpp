@@ -343,6 +343,8 @@ UStaticMeshComponent* FShoreAct::Put(USceneComponent* On, const TCHAR* Shape, co
 		S->SetMaterial(0, M);
 	}
 	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	S->SetGenerateOverlapEvents(false);
+	S->SetCanEverAffectNavigation(false);
 	S->SetMobility(EComponentMobility::Movable);
 	S->SetupAttachment(On);
 	S->SetRelativeTransform(FTransform(Turned.Quaternion(), At, Size / 100.));
@@ -354,6 +356,9 @@ UStaticMeshComponent* FShoreAct::Put(USceneComponent* On, const TCHAR* Shape, co
 UTextRenderComponent* FShoreAct::Write(USceneComponent* On, const TCHAR* Text, const FVector& At, float Size, const FColor& Color, float Yaw)
 {
 	UTextRenderComponent* W = NewObject<UTextRenderComponent>(&T);
+	W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	W->SetGenerateOverlapEvents(false);
+	W->SetCanEverAffectNavigation(false);
 	W->SetMobility(EComponentMobility::Movable);
 	W->SetupAttachment(On);
 	W->SetHorizontalAlignment(EHTA_Center);
@@ -373,8 +378,8 @@ void FShoreAct::Eyes(USceneComponent* On, const FVector& At, float Apart, float 
 {
 	for (const float X : { -Apart, Apart })
 	{
-		Put(On, TEXT("Sphere"), FLinearColor(0.92f, 0.9f, 0.84f), At + FVector(X, 0, 0), FVector(Size, Size * 0.7f, Size * 1.1f));
-		Put(On, TEXT("Sphere"), FLinearColor(0.015f, 0.015f, 0.02f), At + FVector(X * 0.94f, Size * 0.3f, -Size * 0.05f), FVector(Size * 0.42f, Size * 0.3f, Size * 0.5f));
+		if (UStaticMeshComponent* White = Put(On, TEXT("Sphere"), FLinearColor(0.92f, 0.9f, 0.84f), At + FVector(X, 0, 0), FVector(Size, Size * 0.7f, Size * 1.1f))) White->bUseAttachParentBound = Cast<UStaticMeshComponent>(On) != nullptr;
+		if (UStaticMeshComponent* Pupil = Put(On, TEXT("Sphere"), FLinearColor(0.015f, 0.015f, 0.02f), At + FVector(X * 0.94f, Size * 0.3f, -Size * 0.05f), FVector(Size * 0.42f, Size * 0.3f, Size * 0.5f))) Pupil->bUseAttachParentBound = Cast<UStaticMeshComponent>(On) != nullptr;
 	}
 }
 

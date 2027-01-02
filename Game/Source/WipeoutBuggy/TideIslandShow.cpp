@@ -8,11 +8,13 @@
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 #include "RoundGame.h"
+#include "SoundBoard.h"
 #include "TideBoard.h"
 #include "TideCrew.h"
 #include "TideLand.h"
 #include "TideMoreIslands.h"
 #include "TideShape.h"
+#include "TideSound.h"
 #include "TunePanel.h"
 
 using Tide::Happens;
@@ -42,7 +44,7 @@ ATideIslandShow::ATideIslandShow()
 
 ATideLand* ATideIslandShow::Land() const { return Cast<ATideLand>(GetOwner()); }
 FVector ATideIslandShow::Place(Tide::Point P, float Up) const { return FVector(ATideLand::ToWorld({ P.X, P.Y }), FMath::Max(Land()->Height({ P.X, P.Y }), ATideLand::Level) + Up * 100.f); }
-void ATideIslandShow::Noise(FName Sound, float Volume, float Pitch) { if (Round.IsValid() && Volume > 0.f) Round->Noise2D(Sound, Volume); }
+void ATideIslandShow::Noise(FName Sound, float Volume, float Pitch) { if (FTideSound::Ears && Volume > 0.f) FTideSound::Ears->Play(Sound, nullptr, Volume * FTideSound::Islands, Pitch); }
 
 void ATideIslandShow::Piece(FName Key, const TCHAR* Name, const FVector& At, const FRotator& Turn, const FVector& Size)
 {
@@ -215,6 +217,7 @@ void ATideIslandShow::Tick(float Dt)
 	}
 	// Without a game, for pictures of the islands
 	else if (Land() && Land()->Which() >= 0 && Tide::Events[Land()->Which()].What == Happens::Flood) River(Land()->Which(), 0.f, Dt);
+	Quirks(B, Dt);
 	for (auto& P : Pieces) if (P.Value.Mesh && P.Value.Seen != Frame) P.Value.Mesh->SetVisibility(false);
 	if (Giant && GiantSeen != Frame) Giant->SetVisibility(false);
 	for (auto& W : Streams) if (W.Value.Mesh && W.Value.Seen != Frame) W.Value.Mesh->SetVisibility(false);
@@ -501,13 +504,13 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		if (bBeat) { Beat = .5f; Noise("SpeakerBeat", .5f); Fx->Confetti(Place({ Any(300, 1180), Any(250, 850) }, 9.f), 12); }
 		break;
 	}
-	default: break;
+	default: QuirkEvent(B, Dt); break;
 	}
 }
 
 static FTunePageMaker TideShowPage(TEXT("Tower Defense: what the islands do"), 75, [](FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Number(TEXT("The island's own event: 0 never, 1 now and then, 2 in every wave"), TEXT(""), "TideEvents", 1, 0, 2, 0, [] { return double(FTideBoard::Settings.Events); }, [](double V) { FTideBoard::Settings.Events = FMath::RoundToInt32(V); }).Starts(1);
 	P.Action(TEXT("Let it happen right now, in the middle of a wave"), [] { if (auto* B = FTideBoard::Live; B && !B->bSetup && B->Game.State == Tide::Phase::Running) B->Game.Stir(); });
 	P.Number(TEXT("How big it looks"), TEXT("%"), "TideEventSize", 10, 30, 250, 0, [] { return ATideIslandShow::Big * 100.; }, [](double V) { ATideIslandShow::Big = float(V * .01); }).Starts(100);

@@ -3,7 +3,11 @@
 // Everything a match knows lives here. It uses no world time, level, pawn, profile or driving tables.
 // The overhead board and the balance player call the same operations in 1920 by 1080 design pixels.
 #include "TideIslands.h"
+#include "TideBag.h"
 #include "TideEvents.h"
+#include "TideQuirks.h"
+#include "TideWeek.h"
+#include "TideExtras.h"
 #include <vector>
 
 namespace Tide
@@ -82,9 +86,14 @@ namespace Tide
 		int Purse[Levels] = { 0, 0, 0, 0 }; // All the XP there is, when it isn't zero.
 		unsigned Banned = 0;             // One bit for each kind of tower.
 		bool Nonstop = false, Boxes = false, Dip = false, Parade = false, Pure = false;
+		/** For islands a player drew: the XP at the start when it isn't the level's own, the highest step a tower gets to, and nobody merges. */
+		int Coins = -1, Roof = Steps;
+		bool Apart = false;
 	};
 	constexpr int Twisted = 13;
-	extern const Twist Twists[Twisted];
+	/** The one after the last is what a player has set for an island of their own. */
+	extern const Twist (&Twists)[Twisted+1];
+	Twist& DrawnRule();
 	// Small things from earlier trips. Each comes with enough stars and then helps in every game.
 	enum class Gift { Clover, Duck, Socks, HotDog, Trophy, Stopwatch, Fish, Tire, Hourglass, Sandcastle, FlipFlop, Ring };
 	struct Souvenir { const char *Name, *Art, *Line; int Stars; };
@@ -94,6 +103,8 @@ namespace Tide
 	enum class Prize { Arms, Overtime, Heavy, Bumper, Tips, Lives, Frost, Sea, Crates, Bosses, Glue, Sale, Domino, Lonely, Neighbours, Starter, Piggy, Breath, Straw, Ice, Pit, Applause, Echo, Wanted };
 	struct Reward { const char *Name, *Art, *Line; };
 	constexpr int Prizes = 24, PrizeEvery = 5;
+	/** When all prizes are taken, a bargain brings XP instead. Then Three says Prizes. */
+	constexpr int BagOfXp = 1500;
 	/** How close towers stand to count as neighbours, and how near the driver's car helps. */
 	constexpr float NextDoor = 175, PitReach = 210;
 	extern const Reward Rewards[Prizes];
@@ -121,7 +132,7 @@ namespace Tide
 	struct Structure : Arm
 	{
 		Point Pos;
-		int Paid = 0, Merge = -1;
+		int Paid = 0, Merge = -1, Roof = Steps;
 		bool bLegend = false;
 		Arm Mate;
 		Aim Prefer = Aim::First;
@@ -210,6 +221,8 @@ namespace Tide
 		/** How far somebody has left the road, and seconds on the driver's car. */
 		Point Stray;
 		float Rides = 0, Shakes = 0;
+		/** The boss of the week: which tier he is, or 0 for everybody else. */
+		int Titan = 0;
 		bool Is(int What) const { return Visitors[Type].Is(What); }
 		bool Boss() const { return Is(Chief); }
 		bool Away() const { return !Ashore || Health <= 0 || Down > 0 || Under > 0 || Side > 0 || Rides > 0; }
@@ -238,9 +251,9 @@ namespace Tide
 	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board, Hook, Splash };
 	/** A hero's car: pixels a second at full speed, and how far from its middle it hits people. */
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
-	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
+	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; /* the board has played it */ bool bHeard = false; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; };
+	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; /* how tough the boss of the week is, and how much he drinks */ float Giant = 1, Thirst = 1; };
 	/** What happened in this game so far, for the jobs and the last page. */
 	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; };
 	/** Gnorman the garden gnome sits there and does nothing at all, until a boss walks past. Then he throws them back into the sea. He hides on one island, and belongs to whoever finds him. */
@@ -257,7 +270,7 @@ namespace Tide
 		float Time = -1;
 		int Again = 0;
 	};
-	enum class Site { Clear, Beach, Road, Occupied, Water };
+	enum class Site { Clear, Beach, Road, Occupied, Water, Loose /* no cable goes that far */, Junk /* the driver has to clear it first */ };
 	class Match
 	{
 	public:
@@ -274,6 +287,8 @@ namespace Tide
 		std::vector<Thing> Things;
 		std::vector<Parcel> Parcels;
 		Rules Tune;
+		/** What a special way to play changes. Neutral in a usual game. */
+		Extras More;
 		Ledger Book;
 		Phase State = Phase::Ready;
 		int Map = 0, Level = 1, Wave = 0, Life = TankLife, Coins = 240, Popped = 0, Saved = 0, Charge = 0, Sent = 0;
@@ -282,6 +297,19 @@ namespace Tide
 		int Play = 0;
 		unsigned Banned = 0;
 		void Begin(int Which, int Difficulty, int Special = 0, unsigned Seed = 77);
+		/** That wave of this game, and how deep into a usual game this one would be. */
+		const Set& Ordered(int Number) const;
+		int Deep() const { return Wave + More.Shift; }
+		// TideCurses.cpp
+		/** One step stronger, or exactly this strong. */
+		void Hex(Curse C, int Rank = -1);
+		/** Goes on after the last wave: every fifth one brings three bargains, a prize with a curse each. */
+		void GoOn();
+		bool Bargaining() const { return More.Offered[0] >= 0; }
+		/** How much steeper it gets after the last wave. */
+		float Steep() const;
+		/** Points for what was held after the last wave, the same for the same skill on every level. */
+		int Score() const;
 		// TideEvents.cpp: what the island does by itself.
 		Happening Act;
 		/** Whether that wave brings it, the seconds until it starts or -1, and the road that wave gets for it. */
@@ -290,7 +318,36 @@ namespace Tide
 		int Chosen(int Number) const;
 		/** Starts it right now. */
 		void Stir();
+		// TideQuirks.cpp: the rule some islands have of their own.
+		Oddity Odd;
+		/** How much farther a tower sees from there, and how much more a surfer pays there. */
+		float View(Point P) const;
+		float Worth(int Way, float Along) const;
+		/** On a floe that is still there, far enough from its edge for a tower. */
+		bool Afloat(Point P) const;
+		/** The floe that drifts away after the wave with this number, or -1. */
+		int Breaks(int Number) const;
+		/** In the lighthouse's beam, or behind a hedge from there. Flat corn hides nobody. */
+		bool Lit(Point P) const;
+		bool Hidden(Point From, Point To) const;
+		/** The tower that is half price before and during the wave with this number, or -1. */
+		int Bargain(int Number) const;
+		bool Halved(int Type) const;
+		/** Whether a cable goes that far. */
+		bool Plugged(Point P) const;
+		/** For every tower where its power comes from: another tower, -1 and below for a socket, -1000 for nowhere. Links counts the cables to the socket. */
+		std::vector<int> Cables(std::vector<int>* Links = nullptr) const;
 		const Twist& Rule() const { return Twists[Play]; }
+		// TideWeek.cpp: the boss of the week and the time trials. Right after Begin.
+		Contest Fair;
+		void Enter(const Contest& C);
+		/** In a trial: sends the next wave while the last one is still walking, once all of it is there. */
+		bool CanHurry() const;
+		bool Hurry();
+		/** The clock with the fine for every life lost, in seconds. */
+		float TrialTime() const;
+		/** How many lives he would drink if he were at the tank now. */
+		int Thirst(const Unit& U) const;
 		/** The prizes taken so far, one bit each, and the three to pick from right now, or -1. */
 		unsigned Taken = 0;
 		int Three[3] = { -1, -1, -1 };
@@ -312,12 +369,18 @@ namespace Tide
 		bool Owns(Gift G) const { return (Tune.Gifts >> int(G) & 1) != 0; }
 		/** Somebody in the next wave whom no tower here can hit yet, or -1. */
 		int Blind() const;
+		/** TideBag.cpp: how many helpers from the bag this game has had, and the lives the sandbags still catch. */
+		int Helped = 0, Bags = 0;
+		bool CanHelp(Helper What) const;
+		bool Help(Helper What);
+		/** The XP in a picnic right now. */
+		int Lunch() const;
 		/** The life ring has been used. */
 		bool Spent = false;
 		bool Allows(int Type) const { return !(Banned >> Type & 1); }
 		bool Crowded() const { return Rule().Most && int(Towers.size()) - (Hired() >= 0 ? 1 : 0) >= Rule().Most; }
 		/** What 1 XP is worth in this game. */
-		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay * (Won(Prize::Tips) ? 1.12f : 1.f); }
+		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay * More.Pay * (Won(Prize::Tips) ? 1.12f : 1.f); }
 		bool Send();
 		void Advance(double Seconds);
 		Site Ground(Point P) const;
@@ -388,22 +451,33 @@ namespace Tide
 		int Ahead() const;
 		int Total() const { return Next().Count; }
 		/** The wave that wins the game. */
-		int Last() const { return WavesOn(Map,Level); }
+		int Last() const { return Fair.Waves ? int(Fair.Waves->size()) : More.Waves.empty() ? WavesOn(Map,Level) : int(More.Waves.size()); }
 		/** On an island with a tide: the road this wave takes, or the next one between waves. Else -1. */
 		int Dry() const;
 		/** Distance to the nearest road. */
 		float From(Point P) const;
+		/** Whether P is within Margin of any tank at the end of a road. */
+		bool NearTank(Point P, float Margin) const;
 		float PaceAt(float Along, int Which = 0) const;
 		bool Valid(int I) const { return I >= 0 && I < int(Towers.size()); }
 		void Skip(int Number);
 		/** F1 and tests: start a wave with this many of one rider only. */
 		void Only(int Type, int Count);
+		/** These are the ones of Only, and no usual wave. */
+		bool Tries() const { return State == Phase::Running && Special.Count > 0; }
 		/** Riders of that one kind, when a wave was started that way. */
 		Set Special;
 	private:
 		friend void ExtraStir(Match& G);
 		friend bool HandleExtraEvent(Match& G, const Event& E, float Dt, std::vector<float>& StepStart);
 		void Bend(unsigned Seed);
+		// TideCurses.cpp
+		bool DealBargain();
+		int Swapped(int Type);
+		float Shrugs(int What) const;
+		void Sulk();
+		void Jam();
+		int Rent() const;
 		float Calm = 0;
 		double Leftover = 0;
 		std::vector<int> Out;
@@ -414,6 +488,10 @@ namespace Tide
 		void Release();
 		bool bActed = false;
 		void Happen(float Dt);
+		Site OddGround(Point P) const;
+		void OddStep(float Dt);
+		void OddEvening();
+		bool OddEvent(const Event& E);
 		float Gust(float Along, int Which) const;
 		void Elbow(float Dt);
 		void Settle(Unit& U, float From, float Dt);
@@ -470,6 +548,15 @@ namespace Tide
 		void TalentSupport();
 		void TalentHurt(Structure* T, Unit& U, int What, float& Power);
 		void TalentEvening(Structure& T);
+		// TideWeek.cpp
+		float Follows() const;
+		void Rise(Unit& U);
+		float Thick(Unit& U, int What, float Power);
+		void Burst(Unit& U);
+		void Loom(Unit& U, float Dt);
+		void Mend(Unit* U, float Share);
+		bool Gulp(Unit& U);
+		void Bow(Unit& U);
 		// TideAttack.cpp
 		void Work(Structure& T, float Dt);
 		bool Fire(Structure& T, Arm& W);
@@ -478,12 +565,66 @@ namespace Tide
 		void SupportLegends();
 		int EveningLegends();
 		void Move(Thing& X, float Dt);
+		void StepThings(float Dt);
 		int Evening();
 		Structure* Owner(unsigned Id);
 		float Might(const Structure& T, const Arm& W) const;
 		bool Can(const Structure& T, const Arm& W, const Unit& U) const;
-		std::vector<Unit*> Pick(const Structure& T, const Arm& W, float Reach, int Count);
-		std::vector<Unit*> Near(Point C, float R);
+		struct UnitList
+		{
+			static constexpr size_t Inline = 64;
+			Unit* Stack[Inline];
+			std::vector<Unit*> Extra;
+			size_t Count = 0;
+			void push_back(Unit* U)
+			{
+				if (Extra.empty())
+				{
+					if (Count < Inline) { Stack[Count++] = U; return; }
+					Extra.reserve(Inline * 2);
+					Extra.assign(Stack, Stack + Inline);
+				}
+				Extra.push_back(U);
+				Count = Extra.size();
+			}
+			bool empty() const { return Count == 0; }
+			size_t size() const { return Count; }
+			Unit* front() const { return data()[0]; }
+			Unit* back() const { return data()[Count - 1]; }
+			void pop_back() { if (Count > 0) resize(Count - 1); }
+			Unit** data() { return Extra.empty() ? Stack : Extra.data(); }
+			Unit* const* data() const { return Extra.empty() ? Stack : Extra.data(); }
+			Unit** begin() { return data(); }
+			Unit** end() { return data() + Count; }
+			Unit* const* begin() const { return data(); }
+			Unit* const* end() const { return data() + Count; }
+			Unit*& operator[](size_t I) { return data()[I]; }
+			Unit* operator[](size_t I) const { return data()[I]; }
+			void resize(size_t N)
+			{
+				if (N < Count)
+				{
+					if (!Extra.empty()) Extra.resize(N);
+					Count = N;
+				}
+			}
+			void erase(Unit** First, Unit** Last)
+			{
+				if (Last == end()) resize(size_t(First - data()));
+				else
+				{
+					Unit** OutIt = First;
+					for (Unit** It = Last; It != end(); ++It) *OutIt++ = *It;
+					resize(size_t(OutIt - data()));
+				}
+			}
+			operator std::vector<Unit*>() const
+			{
+				return Extra.empty() ? std::vector<Unit*>(Stack, Stack + Count) : Extra;
+			}
+		};
+		UnitList Pick(const Structure& T, const Arm& W, float Reach, int Count);
+		UnitList Near(Point C, float R);
 		bool Spot(const Structure& T, float Reach, int& Way, float& Along);
 		void Lay(Structure& T, Item What, int Way, float Along, float Lasts, float Size, float Hit, float Pace = 0, int Uses = 1000, int Rank = 0);
 		void Hurt(Structure* T, Unit& U, int Harm, float Power, bool Quiet = false);

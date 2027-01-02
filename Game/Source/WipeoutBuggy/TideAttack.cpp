@@ -37,11 +37,6 @@ namespace Tide
 			if (T.bLegend) I *= LegendPace(W.Type);
 			return I / (T.Fast * (T.Hurry > 0 ? 2.f : 1.f));
 		}
-		inline float DistSq(Point A, Point B)
-		{
-			const float X = A.X - B.X, Y = A.Y - B.Y;
-			return X * X + Y * Y;
-		}
 		size_t CountNear(const std::vector<Unit>& All, Point C, float R)
 		{
 			size_t N = 0;
@@ -73,21 +68,23 @@ namespace Tide
 	{
 		return !U.Away() && (!U.Aloft() || Kits[W.Type].Air || T.High);
 	}
-	std::vector<Unit*> Match::Near(Point C, float R)
+	Match::UnitList Match::Near(Point C, float R)
 	{
-		std::vector<Unit*> Found;
+		UnitList Found;
 		const float R2 = R * R;
 		for (Unit& U : Pack) if (!U.Away() && DistSq(C,U.Pos) <= R2) Found.push_back(&U);
 		return Found;
 	}
-	std::vector<Unit*> Match::Pick(const Structure& T, const Arm& W, float Reach, int Count)
+	Match::UnitList Match::Pick(const Structure& T, const Arm& W, float Reach, int Count)
 	{
-		std::vector<Unit*> Found;
+		UnitList Found;
 		const bool bSight = T.Sight || W.Type == Light;
 		const float Sky = W.Type == Fan && W.B >= 3 ? Reach*1.8f : Reach;
 		const float Reach2 = Reach * Reach, Sky2 = Sky * Sky;
+		const bool bMaze = CustomOf(Map).What == Quirk::Maze;
 		for (Unit& U : Pack)
-			if (Can(T,W,U) && (!U.Unseen() || bSight) && DistSq(T.Pos,U.Pos) <= (U.Aloft() ? Sky2 : Reach2)) Found.push_back(&U);
+			if (Can(T,W,U) && (!U.Unseen() || bSight) && DistSq(T.Pos,U.Pos) <= (U.Aloft() ? Sky2 : Reach2) && !(bMaze && !U.Aloft() && Hidden(T.Pos,U.Pos))) Found.push_back(&U);
+		if (Found.size() <= 1) return Found;
 		const auto Left = [this](const Unit* U) { return Roads[U->Way].Length - U->Along; };
 		const auto Before = [&](const Unit* L, const Unit* R)
 		{
@@ -110,15 +107,20 @@ namespace Tide
 	bool Match::Spot(const Structure& T, float Reach, int& Way, float& Along)
 	{
 		int Seen = 0;
+		const float ReachSq = Reach * Reach + 1e-2f;
+		constexpr float FreeSq = 25.f * 25.f + 1e-2f;
 		for (int R = 0; R < int(Roads.size()); ++R)
 		{
 			if (Dry() >= 0 && R != Dry()) continue;
-			for (float S = 30; S < Roads[R].Length-40; S += 27)
+			const Trail& RoadRef = Roads[R];
+			const bool bCached = !RoadRef.Spots.empty();
+			size_t Idx = 0;
+			for (float S = 30; S < RoadRef.Length-40; S += 27, ++Idx)
 			{
-				const Point P = Roads[R].At(S);
-				if (Distance(P,T.Pos) > Reach) continue;
+				const Point P = bCached && Idx < RoadRef.Spots.size() ? RoadRef.Spots[Idx] : RoadRef.At(S);
+				if (DistSq(P,T.Pos) > ReachSq || Distance(P,T.Pos) > Reach || Hidden(T.Pos,P)) continue;
 				bool bFree = true;
-				for (const Thing& X : Things) if (X.Pace == 0 && Distance(X.Pos,P) < 25) { bFree = false; break; }
+				for (const Thing& X : Things) if (X.Pace == 0 && DistSq(X.Pos,P) < FreeSq && Distance(X.Pos,P) < 25) { bFree = false; break; }
 				if (bFree && Roll() * float(++Seen) < 1) { Way = R; Along = S; }
 			}
 		}
@@ -139,6 +141,7 @@ namespace Tide
 		const Visitor& V = Visitors[U.Type];
 		if (V.Weak & What) Power *= 1.6f;
 		if (V.Tough & What) Power *= .35f;
+		if (More.bCursed) Power *= Shrugs(What);
 		if (T && Won(Prize::Bosses) && (U.Boss() || U.Is(Large))) Power *= 1.25f;
 		if (T && T->Under)
 		{
@@ -164,6 +167,7 @@ namespace Tide
 		const float Meant = Power;
 		if (U.Type == Gouda && U.Ring > 0) { if (!Quiet) --U.Ring; Power *= .12f; }
 		if (U.Floats) Power *= Tune.Through;
+		if (U.Titan) Power = Thick(U,What,Power);
 		if (U.Type == Balloon) Power = std::min(Power, U.Max/(U.Low > 0 ? 3 : 6)); // two at a time once he is down
 		const float Took = std::min(U.Health, Power);
 		U.Health -= Power;
@@ -199,6 +203,7 @@ namespace Tide
 		if (U.Type == Roller || U.Linked || U.Is(Stays)) return;
 		if (U.Boss()) Seconds *= .2f;
 		else if (U.Is(Large) && !Strong) Seconds *= .4f;
+		if (More.Rank(Curse::Coffee)) Seconds *= 1 - .28f*float(More.Rank(Curse::Coffee));
 		Seconds /= 1 + U.Tired;
 		U.Tired += Seconds * .55f;
 		U.Held = std::max(U.Held, Seconds);
@@ -214,6 +219,7 @@ namespace Tide
 		}
 		if (U.Boss()) Far *= .15f;
 		else if (U.Is(Large) && !Strong) Far *= .35f;
+		if (More.Rank(Curse::Coffee)) Far *= 1 - .28f*float(More.Rank(Curse::Coffee));
 		if (U.Type == Roller) Far *= 1.8f;
 		Far /= 1 + U.Tired;
 		U.Tired += Far / 260;
@@ -223,7 +229,8 @@ namespace Tide
 	void Match::Chill(Unit& U, float Seconds, float By)
 	{
 		if (U.Boss()) By *= .4f;
-		if (Won(Prize::Frost)) Seconds *= 1.5f;
+		if (More.Rank(Curse::Coffee)) By *= 1 - .28f*float(More.Rank(Curse::Coffee));
+		if (Won(Prize::Frost)) { Seconds *= 1.5f; By = std::min(.75f, By + .12f); }
 		if (U.Slow <= 0 || By >= U.SlowBy) U.SlowBy = By;
 		U.Slow = std::max(U.Slow, Seconds);
 	}
@@ -242,7 +249,7 @@ namespace Tide
 	void Match::Support()
 	{
 		SyncExtraRoad(*this);
-		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
+		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; T.Far *= View(T.Pos); if (Halved(T.Type)) T.Cheap *= .5f; }
 		for (auto& T : Towers) if (T.Star < 0)
 		{
 			// What the workshop did for this kind, and for its partner after merging.
@@ -257,7 +264,7 @@ namespace Tide
 		{
 			const int N = Beside(T);
 			if (!N && Won(Prize::Lonely)) T.Strong *= 1.35f;
-			if (N && Won(Prize::Neighbours)) T.Strong *= 1 + .05f*float(std::min(4,N));
+			if (N && Won(Prize::Neighbours)) T.Strong *= 1 + .08f*float(std::min(4,N));
 		}
 		const size_t Count = Towers.size();
 		thread_local std::vector<float> FastBuf, StrongBuf, FarBuf;
@@ -318,11 +325,12 @@ namespace Tide
 		}
 		if (Legends) SupportLegends();
 		if (bAnyTalent) TalentSupport();
+		if (More.bCursed) Jam();
 	}
 
 	void Match::Work(Structure& T, float Dt)
 	{
-		const float Rest = Owns(Gift::Hourglass) ? Dt*1.12f : Dt;
+		const float Rest = (Owns(Gift::Hourglass) ? Dt*1.12f : Dt) / (1 + .5f*float(More.Rank(Curse::Strike)));
 		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Rest); T.Again = std::max(0.f, T.Again-Rest); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
 		if ((T.Asleep -= Owns(Gift::Stopwatch) ? Dt*1.5f : Dt) > 0) return;
 		T.bPacked = false;
@@ -357,7 +365,13 @@ namespace Tide
 		if (W.Type == Volume || (W.Type == Bank && B == 0)) return false;
 		const auto Shoot = [&](Point To, float Seconds = .23f) { EffectAt(Cue::Shot,T.Pos,To,W.Type,Seconds); };
 		const auto Blast = [&](Point At, float R) { EffectAt(Cue::Blast,At,At,W.Type,.3f,R); };
-		const auto Group = [&](Point C, float R) { auto G = Near(C,R); G.erase(std::remove_if(G.begin(),G.end(),[&](Unit* U){ return !Can(T,W,*U); }),G.end()); return G; };
+		const auto Group = [&](Point C, float R)
+		{
+			UnitList G;
+			const float R2 = R * R;
+			for (Unit& U : Pack) if (Can(T,W,U) && DistSq(C,U.Pos) <= R2) G.push_back(&U);
+			return G;
+		};
 		const auto Drain = [&](Unit& U)
 		{
 			if (U.Boss() || U.Health <= 0 || U.Health > U.Max * (B >= 4 ? .3f : .2f)) return;
@@ -421,10 +435,12 @@ namespace Tide
 				}
 				break;
 			}
-			std::vector<Unit*> Marks = { &First };
-			if (A >= 3) for (Unit* U : Aimed) if (Distance(U->Pos,First.Pos) > 120) { Marks.push_back(U); break; }
-			for (Unit* M : Marks)
+			Unit* Marks[2] = { &First, nullptr };
+			int MarkN = 1;
+			if (A >= 3) for (Unit* U : Aimed) if (Distance(U->Pos,First.Pos) > 120) { Marks[MarkN++] = U; break; }
+			for (int MI = 0; MI < MarkN; ++MI)
 			{
+				Unit* M = Marks[MI];
 				const Point C = M->Pos;
 				const float R = 58.f + (A >= 1 ? 26.f : 0.f);
 				Shoot(C); Blast(C,R);
@@ -494,18 +510,18 @@ namespace Tide
 			}
 			else
 			{
-				std::vector<Unit*> Hit;
+				Unit* Hit[6]; int HitN = 0;
 				Unit* Now = &First; Point From = T.Pos; float Power = P;
 				for (int I = 0; Now && I < (A >= 2 ? 6 : 3); ++I)
 				{
 					EffectAt(Cue::Shot,From,Now->Pos,Zap,.18f);
-					Hit.push_back(Now); From = Now->Pos;
+					Hit[HitN++] = Now; From = Now->Pos;
 					const bool bWet = Now->Wet > 0;
 					Hurt(&T,*Now,Shock,Power*(A >= 1 ? 1.3f : 1.f));
 					if (B >= 2) Hold(*Now,.3f);
 					if (A >= 3 && bWet) for (Unit* U : Group(From,66)) if (U != Now) Hurt(&T,*U,Shock,P*.45f);
 					Power *= .88f; Now = nullptr; float Best = 135;
-					for (Unit* U : Group(From,135)) if (Distance(From,U->Pos) < Best && std::find(Hit.begin(),Hit.end(),U) == Hit.end()) { Best = Distance(From,U->Pos); Now = U; }
+					for (Unit* U : Group(From,135)) if (Distance(From,U->Pos) < Best && std::find(Hit,Hit+HitN,U) == Hit+HitN) { Best = Distance(From,U->Pos); Now = U; }
 				}
 			}
 			if (A >= 4)
@@ -540,14 +556,14 @@ namespace Tide
 		}
 		case Whirlpool:
 		{
-			std::vector<Point> Pools;
+			Point Pools[3]; int PoolN = 0;
 			for (Unit* M : Aimed)
 			{
 				bool bFar = true;
-				for (Point C : Pools) if (Distance(C,M->Pos) < 95) bFar = false;
+				for (int Was = 0; Was < PoolN; ++Was) if (Distance(Pools[Was],M->Pos) < 95) bFar = false;
 				if (!bFar) continue;
 				const Point C = M->Pos; const int Way = M->Way; const float At = M->Along;
-				Pools.push_back(C);
+				Pools[PoolN++] = C;
 				const float R = A >= 1 ? 105.f : 80.f;
 				EffectAt(Cue::Blast,C,C,Whirlpool,.8f,R);
 				auto In = Group(C,R);
@@ -562,7 +578,7 @@ namespace Tide
 					Hurt(&T,*U,Water,P*(B >= 1 ? 1.5f : 1.f) + (A >= 4 ? P*.3f*std::min(8.f,float(In.size()-1)) : 0.f));
 					if (B >= 3) Drain(*U);
 				}
-				if (Pools.size() >= (A >= 3 ? 3u : 1u)) break;
+				if (PoolN >= (A >= 3 ? 3 : 1)) break;
 			}
 			if (B >= 4)
 			{
@@ -634,16 +650,16 @@ namespace Tide
 		}
 		case Crab:
 		{
-			std::vector<Unit*> Marks;
+			Unit* Marks[4]; int MarkN = 0;
 			if (B >= 6)
 			{
 				Unit* Best = &First; size_t Most = 0;
 				for (Unit* U : Group(T.Pos,Reach)) if (const size_t N = CountNear(Pack,U->Pos,85); N > Most) { Most = N; Best = U; }
-				Marks.push_back(Best);
+				Marks[MarkN++] = Best;
 			}
-			else Marks.push_back(&First);
-			for (Unit* U : Aimed) if (int(Marks.size()) < (B >= 5 ? 4 : 1) && U != Marks[0]) Marks.push_back(U);
-			for (size_t I = 0; I < Marks.size(); ++I)
+			else Marks[MarkN++] = &First;
+			for (Unit* U : Aimed) if (MarkN < (B >= 5 ? 4 : 1) && U != Marks[0]) Marks[MarkN++] = U;
+			for (int I = 0; I < MarkN; ++I)
 			{
 				Unit& U = *Marks[I];
 				const Point C = U.Pos; const float At = U.Along; const int Way = U.Way;
@@ -721,7 +737,6 @@ namespace Tide
 	{
 		X.Life -= Dt;
 		if (X.Pace > 0) { X.Along -= X.Pace*Dt; if (X.Along <= 0) { X.Life = 0; return; } X.Pos = Roads[X.Way].At(X.Along); }
-		Structure* T = Owner(X.Owner);
 		if (X.What == Item::Butter) return; // Live knows who slips on it
 		if (X.What == Item::Swell)
 		{
@@ -732,6 +747,7 @@ namespace Tide
 			if ((X.Beat -= Dt) <= 0) { X.Beat = .45f; Daze(X.Pos,King,X.Size,2.6f,1); }
 			return;
 		}
+		Structure* T = Owner(X.Owner);
 		if (!T) { X.Life = 0; return; }
 		if (X.What == Item::Cloud)
 		{
@@ -772,13 +788,103 @@ namespace Tide
 		}
 	}
 
+	void Match::StepThings(float Dt)
+	{
+		if (Things.empty()) return;
+		struct ActiveUnit { float Along; Unit* Ptr; };
+		const size_t RoadCount = Roads.size();
+		thread_local std::vector<std::vector<ActiveUnit>> ByWay;
+		thread_local std::vector<float> WayMin, WayMax;
+		if (ByWay.size() < RoadCount) ByWay.resize(RoadCount);
+		WayMin.assign(RoadCount, 1.e9f);
+		WayMax.assign(RoadCount, -1.e9f);
+		for (size_t W = 0; W < RoadCount; ++W) ByWay[W].clear();
+		for (Unit& U : Pack)
+		{
+			if (U.Health <= 0 || U.Down > 0 || U.Side > 0 || !U.Ashore || U.Rides > 0 || std::abs(U.Stray.X)+std::abs(U.Stray.Y) > 30) continue;
+			const size_t W = size_t(U.Way);
+			ByWay[W].push_back({ U.Along, &U });
+			if (U.Along < WayMin[W]) WayMin[W] = U.Along;
+			if (U.Along > WayMax[W]) WayMax[W] = U.Along;
+		}
+		unsigned LastOwnerId = 0;
+		Structure* LastOwner = nullptr;
+		const auto FindOwner = [&](unsigned Id) -> Structure*
+		{
+			if (Id == LastOwnerId && Id != 0) return LastOwner;
+			LastOwnerId = Id;
+			LastOwner = Owner(Id);
+			return LastOwner;
+		};
+		for (Thing& X : Things)
+		{
+			X.Life -= Dt;
+			if (X.Pace > 0) { X.Along -= X.Pace*Dt; if (X.Along <= 0) { X.Life = 0; continue; } X.Pos = Roads[X.Way].At(X.Along); }
+			if (X.What == Item::Butter) continue;
+			if (X.What == Item::Swell)
+			{
+				X.Along += 230*Dt;
+				if (X.Along >= Roads[X.Way].Length-40) { X.Life = 0; continue; }
+				X.Pos = Roads[X.Way].At(X.Along);
+				if ((X.Beat -= Dt) <= 0) { X.Beat = .45f; Daze(X.Pos,King,X.Size,2.6f,1); }
+				continue;
+			}
+			Structure* T = FindOwner(X.Owner);
+			if (!T) { X.Life = 0; continue; }
+			if (X.What == Item::Cloud)
+			{
+				if ((X.Beat -= Dt) > 0) continue;
+				X.Beat = .75f;
+				int N = 0;
+				for (Unit* U : Near(X.Pos,X.Size)) { if (++N > 4) break; Hurt(T,*U,Shock,X.Hit); EffectAt(Cue::Shot,X.Pos,U->Pos,Zap,.15f); }
+				continue;
+			}
+			if (X.Uses <= 0) continue;
+			const size_t W = size_t(X.Way);
+			auto& List = ByWay[W];
+			if (List.empty()) continue;
+			const float Wide = X.Pace > 0 ? 9.f + X.Pace*Dt : 13.f;
+			if (X.Along + Wide < WayMin[W] || X.Along - Wide > WayMax[W]) continue;
+			const bool bSpiny = X.What == Item::Urchin || X.What == Item::Sister;
+			for (ActiveUnit& AU : List)
+			{
+				if (X.Uses <= 0) break;
+				if (std::fabs(AU.Along - X.Along) > Wide) continue;
+				Unit& U = *AU.Ptr;
+				if (U.Struck == X.Id || U.Health <= 0 || U.Down > 0 || U.Side > 0 || !U.Ashore || U.Rides > 0) continue;
+				if (U.Under > 0 && !bSpiny) continue;
+				if (U.Aloft() && X.What != Item::Tornado && X.What != Item::Wave) continue;
+				U.Struck = X.Id; --X.Uses;
+				switch (X.What)
+				{
+				case Item::Urchin: case Item::Sister:
+				{
+					const int B = X.Rank%16;
+					if (B >= 5) { U.Armour = 0; }
+					Hurt(T,U,Spine,X.Hit*(B >= 5 && (U.Is(Large) || U.Boss()) ? 2.f : 1.f));
+					if (B >= 2) Chill(U,3,.4f);
+					if (B >= 4) X.Hit *= 1.07f;
+					if (X.What == Item::Urchin && X.Rank >= 48) for (Unit* F : Near(X.Pos,52)) if (F != &U) { Hurt(T,*F,Spine,X.Hit*.5f); break; }
+					break;
+				}
+				case Item::Snowman: Hold(U,1.5f,X.Rank >= 5); Hurt(T,U,Cold,X.Hit); break;
+				case Item::Fridge: Hold(U,Recipes[5].Hold,true); Chill(U,3,.4f); Hurt(T,U,Cold,X.Hit); break;
+				case Item::Tornado: if (U.Is(Flies)) U.Low = 3; U.Shown = 1.e6f; Hurt(T,U,Wind,X.Hit); Push(U,75,X.Rank >= 5); AU.Along = U.Along; if (U.Along < WayMin[W]) WayMin[W] = U.Along; if (U.Along > WayMax[W]) WayMax[W] = U.Along; break;
+				case Item::Wave: U.Wet = 4; U.Shown = 1.e6f; Hurt(T,U,Water,X.Hit); Push(U,X.Rank >= 5 ? 55.f : 26.f,X.Rank >= 5); AU.Along = U.Along; if (U.Along < WayMin[W]) WayMin[W] = U.Along; if (U.Along > WayMax[W]) WayMax[W] = U.Along; break;
+				case Item::Bus: Hurt(T,U,Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); AU.Along = U.Along; if (U.Along < WayMin[W]) WayMin[W] = U.Along; if (U.Along > WayMax[W]) WayMax[W] = U.Along; break;
+				default: break;
+				}
+			}
+		}
+	}
+
 	// A merge plays both towers and has one trick that neither had.
 	void Match::Perform(Structure& T)
 	{
 		const Recipe& R = Recipes[T.Merge];
 		const float M = std::max(Might(T,T), Might(T,T.Mate)), Hit = R.Hit*M;
 		Point C = T.Pos;
-		std::vector<Unit*> In;
+		UnitList In;
 		if (R.Radius <= 0 || R.Radius >= Anywhere) In = Near(T.Pos,R.Radius > 0 ? Anywhere : T.Reach());
 		else
 		{
@@ -825,7 +931,7 @@ namespace Tide
 		if (T.Merge == 13) for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= T.Reach()) F.Hurry = std::max(F.Hurry,2.f);
 	}
 
-	void Match::Clap() { if (Won(Prize::Applause)) for (auto& F : Towers) F.Hurry = std::max(F.Hurry,4.f); }
+	void Match::Clap() { if (Won(Prize::Applause)) for (auto& F : Towers) F.Hurry = std::max(F.Hurry,7.f); }
 	bool Match::Use(int Index, int Slot)
 	{
 		if (State != Phase::Running || !Ability(Index,Slot) || (Slot ? Towers[Index].Again : Towers[Index].Ready) > 0 || Towers[Index].Asleep > 0) return false;
@@ -920,7 +1026,7 @@ namespace Tide
 		}
 		Grip = WasGrip;
 		const bool bQuicker = Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready));
-		T.Ready = bQuicker ? Cool*.8f : Cool;
+		T.Ready = bQuicker ? Cool*.65f : Cool;
 		Clap();
 		return true;
 	}
@@ -939,12 +1045,16 @@ namespace Tide
 				if (W->Type == Guard && !Rule().Pure) Life = std::min(Full, Life + 1 + (W->B >= 1 ? 1 : 0) + (W->B >= 4 ? 1 : 0));
 				if (W->Type == Bank)
 				{
-					Paid += int((float(Rent(W->A)) + (W->A >= 2 ? std::min(45.f, float(Wave)*1.1f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay());
+					Paid += int((float(Tide::Rent(W->A)) + (W->A >= 2 ? std::min(45.f, float(Deep())*1.1f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay());
 					bGift |= W->A >= 6;
 				}
 			}
-			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); if (bAnyTalent) TalentEvening(T); }
-			if (bQuiet) { T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0; }
+			if (T.Star >= 0) { Teach(T,40+5*Deep()); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); if (bAnyTalent) TalentEvening(T); }
+			if (bQuiet)
+			{
+				T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0;
+				if (T.Star < 0 && (Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready)))) T.Ready = 0;
+			}
 		}
 		if (bGift)
 		{

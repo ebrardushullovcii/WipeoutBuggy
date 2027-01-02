@@ -70,6 +70,7 @@ for (const [n, r, a] of [
 	['dangers', N, [N]],
 	['land', N, [N, N, N]],
 	['humps', N, [N, N, N]],
+	['roads', N, [N, N, N]],
 	['sights', N, [N]],
 	['fell', N, [N]],
 	['text', 'string', []],
@@ -85,7 +86,7 @@ for (const [n, r, a] of [
 	['send', null, ['string']],
 	['keep', 'string', ['string', N]],
 	['told', 'string', ['string']],
-	['picture', null, ['string', 'number', 'number']], ['font', null, ['number', 'number', 'number', 'number']], ['screen', 'string', ['number', 'number', 'number']], ['press', null, ['string', 'number', 'number']], ['mouse', null, ['number', 'number']], ['own_keys', null, ['number']], ['state', 'number', []],
+	['picture', null, ['string', 'number', 'number']], ['font', null, ['number', 'number', 'number', 'number']], ['screen', 'string', ['number', 'number', 'number']], ['press', null, ['string', 'number', 'number']], ['mouse', null, ['number', 'number']], ['own_keys', null, ['number']], ['front', null, []], ['state', 'number', []],
 ]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
 const land = makeLand(scene, await get('scenery.bin'), await get('scenery.json', 'json'), game, trip), follow = land.follow;
 // ---- numbers above whoever gets hit, and arrows at the edge for a boss, a prize or a chest that is out of sight
@@ -130,7 +131,7 @@ const COIN = '<i class="coin"></i>', bank = () => { home.text = trip.keep('', 0)
 const saveBook = () => { keep('book', trip.keep('', 0)); keep('tips', trip.told('')); };
 addEventListener('visibilitychange', () => document.hidden && keep('tips', trip.told('')));
 function again() { seed = 1 + Math.floor(Math.random() * 9999); start(); going = true; sound.start(); }
-function drive() { trip.keep(home.text, 0); start(); going = true; $('wait').hidden = true; document.body.classList.remove('home'); sound.start(); }
+function drive() { trip.keep(home.text, 0); if (real) trip.front(); /* the game has its own start page */ start(); going = true; $('wait').hidden = true; document.body.classList.remove('home'); sound.start(); }
 // A trip that stands still behind the title. It doesn't count as one.
 function behind() { home.text = trip.keep('', 0); start(); follow(0, 0, true); trip.keep(home.text, 0); frame(.001, [0, 0, 0, 0]); }
 function home(page) {
@@ -140,13 +141,14 @@ function home(page) {
 	const sale = (c, kind) => { const w = kind === 'Car' && B.shop.find(w => w.key === 'Car.' + c.name); return w ? `<button class="go two buy ${w.can ? '' : 'poor'}" data-buy="${w.key}">Or buy it: ${COIN}${w.price.toLocaleString('en')}</button>` : ''; };
 	const pick = (kind, list, pre) => { const on = list.find(c => c.name === home[kind]) || list.find(c => c.on) || list[0]; return on ? `<section class="pick"><h2>${kind === 'Weapon' ? 'First weapon' : kind}</h2><div class="strip">${list.map(c => `<button class="tile ${c.on ? 'on' : ''} ${c.open ? '' : 'shut'} ${c === on ? 'seen' : ''}" data-pick="${kind}" data-name="${c.name}" title="${esc(c.title)}">${icon(pre + c.name) || (c.name === 'Buggy' ? icon('Logo') : pre ? `<em>${esc(c.title)}</em>` : '<em>The car\'s own</em>')}${c.open ? '' : '<b class="lock">🔒</b>'}</button>`).join('')}</div><p><b>${esc(on.title)}.</b> ${esc(on.open ? on.what : on.how)}${on.open ? '' : ` <small>${num(on.now)} of ${num(on.need)}</small>${tick(on.now, on.need)}${sale(on, kind)}`}</p></section>` : ''; };
 	const done = B.goals.filter(g => g.done).length, near = B.goals.find(g => !g.done);
+	if (real) page = 'drive';
 	$('wait').className = 'home'; $('wait').hidden = false; $('wait').innerHTML = `<header>${icon('Logo').replace('<img', '<img class="logo"')}<div><h1>Road Trip</h1><p>The land never ends, and neither does the crowd.</p></div></header>
-		<nav>${[['drive', 'How to play'], ['garage', 'Garage'], ['shop', 'Shop'], ['goals', `Challenges ${done}/${B.goals.length}`]].map(([k, n]) => `<button class="tab ${k === page ? 'on' : ''}" data-page="${k}">${n}</button>`).join('')}<span class="purse">${COIN}${Math.floor(B.money).toLocaleString('en')}</span></nav>
+		<nav ${real ? 'hidden' : ''}>${[['drive', 'How to play'], ['garage', 'Garage'], ['shop', 'Shop'], ['goals', `Challenges ${done}/${B.goals.length}`]].map(([k, n]) => `<button class="tab ${k === page ? 'on' : ''}" data-page="${k}">${n}</button>`).join('')}<span class="purse">${COIN}${Math.floor(B.money).toLocaleString('en')}</span></nav>
 		<main>${page === 'garage' ? pick('Car', B.cars, 'Car') + pick('Driver', B.drivers, 'Driver') + (B.weapons.length > 1 ? pick('Weapon', B.weapons, '') : '')
 		: page === 'shop' ? `<p class="dim">Coins from the road pay for this. It stays for every trip, and you can always get your money back.</p><div class="wares">${B.shop.filter(w => w.kind !== 'Car').map(ware).join('')}</div>${B.shop.some(w => w.kind !== 'Car' && w.level) ? '<button class="go two" data-act="refund">Give it all back</button>' : ''}`
 		: page === 'goals' ? `<div class="recs">${B.records.map(r => `<div><b>${esc(r[1])}</b>${esc(r[0])}</div>`).join('')}</div><div class="goals">${B.goals.map(goal).join('')}</div>`
-		: `<div class="how"><div><b>Drive</b>${touch ? 'Hold the left side and push where you want to go. Boost, drift and your car\'s own trick are on the right.' : '<kbd>W A S D</kbd> or arrows. <kbd>Shift</kbd> boosts, <kbd>Space</kbd> drifts, <kbd>F</kbd> does the car\'s trick. A gamepad works too.'}</div><div><b>Hit them</b>Fast hits knock surfers out. Slow and stuck is how they get you. Weapons fire by themselves.</div><div><b>Grab stars and coins</b>Stars fill the bar on top, and each level you pick an upgrade. Coins buy better cars and parts for the next trip.</div><div><b>Watch the ground</b>Red shapes show where something is about to hit. Get out before they fill up.</div><div><b>Win</b>Beat six bosses in 20 minutes. After that you can keep going for as long as you last.</div></div>${near ? `<p class="dim">Next to reach</p><div class="goals">${goal(near)}</div>` : ''}`}</main>
-		<footer><button class="go" data-act="drive">Drive <small class="nokey">Enter</small></button>${quiet()}</footer>`;
+		: `<div class="how"><div><b>Drive</b>${touch ? 'Hold the left side and push where you want to go. Boost, drift and your car\'s own trick are on the right.' : '<kbd>W A S D</kbd> or arrows. <kbd>Shift</kbd> boosts, <kbd>Space</kbd> drifts, <kbd>F</kbd> does the car\'s trick. A gamepad works too.'}</div><div><b>Hit them</b>Fast hits knock surfers out. Slow and stuck is how they get you. Weapons fire by themselves.</div><div><b>Grab stars and coins</b>Stars fill the bar on top, and each level you pick an upgrade. Coins buy better cars and parts for the next trip.</div><div><b>Watch the ground</b>Red shapes show where something is about to hit. Get out before they fill up.</div><div><b>Win</b>Six stretches, six bosses, about 20 minutes. After each boss two exits open: pick where the road goes. After the king you can keep going for as long as you last.</div>${near ? `<div><b>Next to reach: ${esc(near.title)}</b>${esc(near.what)}</div>` : ''}</div>`}</main>
+		<footer><button class="go" data-act="drive">${real ? 'Play' : 'Drive'} <small class="nokey">Enter</small></button>${quiet()}</footer>`;
 	document.querySelectorAll('.strip').forEach(e => { const x = e.querySelector('.seen'); if (x) e.scrollLeft = x.offsetLeft - e.clientWidth / 2; });
 }
 const ware = w => `<button class="ware ${w.can ? 'can' : ''} ${w.level >= w.most ? 'full' : ''}" data-buy="${w.key}"><i class="face">${icon('Shop' + w.key.split('.')[0]) || WARE[w.key] || '🔧'}</i><b>${esc(w.title)}</b><span>${esc(w.what)}</span><em>${'●'.repeat(w.level)}${'○'.repeat(Math.max(0, w.most - w.level))}</em><u>${w.level >= w.most ? 'Full' : `${COIN}${w.price.toLocaleString('en')}`}</u></button>`;
@@ -209,7 +211,7 @@ function input() {
 const O = new THREE.Object3D(), C = new THREE.Color(), sound = new Sound(trip, game, get);
 O.rotation.order = 'YXZ';
 function show(dt) {
-	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 28); follow(H[7], H[8], Q.has('film'));
+	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 28); if (T.moves !== show.moves) { if (show.moves !== undefined) land.clear(); show.moves = T.moves; } /* another land lies there now */ follow(H[7], H[8], Q.has('film') || !land.tiles.size);
 	place(camera, H, 0); turn(camera, H, 3); camera.fov = 2 * Math.atan(Math.tan(H[14] * Math.PI / 360) * 9 / 16) * 180 / Math.PI; camera.updateProjectionMatrix();
 	place(car, H, 7); turn(car, H, 10); car.scale.setScalar(H[15] || 1); for (const w of wheels) { const a = 16 + w.userData.i * 3; w.position.y = w.userData.y + H[a] / 100; w.rotation.y = -H[a + 1] * Math.PI / 180; w.rotation.x = (w.rotation.x + H[a + 2] * dt) % (2 * Math.PI); }
 	sun.position.copy(car.position).add(new THREE.Vector3(-38, 70, 30)); sun.target.position.copy(car.position);
@@ -230,18 +232,20 @@ function show(dt) {
 	}
 	for (const [s, v] of c) { s.count = v; s.instanceMatrix.needsUpdate = true; if (s.instanceColor) s.instanceColor.needsUpdate = true; }
 	// whatever the game draws itself
-	const [G, gn] = list(trip.things, 18), t = { Sphere: 0, Cylinder: 0, Plane: 0 }; while (names.length < trip.names()) names.push(trip.name(names.length)); actors.begin(camera.position);
+	const [G, gn] = list(trip.things, 18), t = { Sphere: 0, Cylinder: 0, Plane: 0 }; while (names.length < trip.names()) names.push(dressed(trip.name(names.length))); actors.begin(camera.position); land.prop.begin();
 	for (let i = 0; i < gn; ++i) {
-		const a = i * 18, name = names[G[a]], plain = PLAIN[name], known = !plain && actors.has(name); if (!plain && !known) { if (!missing.has(name)) missing.add(name); continue; } if (plain && t[name] >= plain.instanceMatrix.count) continue;
+		const a = i * 18, name = names[G[a]], plain = PLAIN[name], known = !plain && actors.has(name); if (!plain && !known && land.prop.has(name)) { place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); land.prop.add(name, O); continue; } if (!plain && !known) { if (!missing.has(name)) missing.add(name); continue; } if (plain && t[name] >= plain.instanceMatrix.count) continue;
 		place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); if (known) { actors.add(name, O, G, a + 11); continue; }
 		const n = t[name]++, bright = name === 'Cylinder' ? 1 + Math.min(1, G[a + 15] * .12) : 1, clear = G[a + 14] > 0; if (name === 'Sphere') { O.quaternion.copy(camera.quaternion); O.scale.setScalar(Math.max(O.scale.x, O.scale.z)); O.position.lerp(camera.position, Math.min(.5, .6 * O.scale.x / Math.max(1, O.position.distanceTo(camera.position)))); }
 		O.updateMatrix(); plain.setMatrixAt(n, O.matrix); if (clear) C.setRGB(Math.min(1, G[a + 11] * bright), Math.min(1, G[a + 12] * bright), Math.min(1, G[a + 13] * bright)); else C.set(name === 'Plane' ? 0x221a30 : 0xfff3dc); plain.setColorAt(n, C); plain.solid.setX(n, clear ? G[a + 14] * (name === 'Sphere' ? .7 : 1) : name === 'Plane' ? .16 : .6);
 	}
-	for (const n in PLAIN) { const p = PLAIN[n]; p.count = t[n]; p.instanceMatrix.needsUpdate = p.instanceColor.needsUpdate = p.solid.needsUpdate = true; } actors.end();
+	for (const n in PLAIN) { const p = PLAIN[n]; p.count = t[n]; p.instanceMatrix.needsUpdate = p.instanceColor.needsUpdate = p.solid.needsUpdate = true; } actors.end(); land.prop.end();
 	if (sound.ctx) { const r = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion); sound.frame(trip.sounds(), [H[0], H[1], H[2]], [-r.z, r.x, r.y]); }
 	renderer.render(scene, camera);
 }
 
+/** The clothes of a land aren't on the page, so its people wear the beach's. */
+function dressed(n) { const m = /^(.+?)(Ski|Ship|Airport|Moon|Dam|Corn|Redwater|Desert|Canyon)_(\d)$/.exec(n); return m && !actors.has(n) ? [`${m[1]}_${m[3]}`, `Kip_${m[3]}`].find(x => actors.has(x)) || n : n; }
 const two = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); let deck = '', kit = '', ended = 0, trail = 1, best = null;
 const icon = n => icons[n] ? `<img src="${icons[n]}" alt="">` : '', put = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; }, wide = (id, v) => { $(id).style.width = Math.max(0, Math.min(100, 100 * v)).toFixed(1) + '%'; };
 const power = () => { const d = (T.dealt || []).slice(0, 6), all = (T.dealt || []).reduce((s, x) => s + x[2], 0); return d.length ? `<div id="dealt">${d.map(x => `<span>${icon(x[0])}</span><span>${esc(x[1])}</span><div class="bar"><i style="width:${(100 * x[2] / d[0][2]).toFixed(0)}%"></i></div><b>${Math.round(100 * x[2] / all)}%</b>`).join('')}</div>` : ''; };
@@ -293,14 +297,16 @@ if (keep('mute')) sound.level = 0; if (real ? keep('numbers') !== 'on' : keep('n
 trip.told(keep('tips') || ''); trip.keep(keep('book') || '', 0); home.text = trip.keep('', 0);
 start(); if (!Q.has('film')) trip.keep(home.text, 0); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = true; await actors.ready();
 function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) { if (real) { saveBook(); const to = trip.state(); document.body.style.cursor = ''; real.was = false; renderer.setPixelRatio(fine); if (to & 4) again(); else { behind(); home(); } } return false; } T = JSON.parse(trip.text()); hud(dt); show(dt); return true; }
-if (Q.has('film')) { going = true; window.film = { scene, car, THREE, step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
+if (Q.has('film')) { going = true; window.film = { scene, car, THREE, show_car, step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
 else {
 	// Nothing moves until the first key or tap: a page inside another one gets no keys before that, and no sound either.
 	going = robot; if (!going) { behind(); home(); }
 	const turntable = dt => { // the car turns slowly behind the title
 		turntable.a = (turntable.a || .6) + dt * .35; const p = car.position, wide = innerWidth > innerHeight * 1.2; camera.position.set(p.x + Math.sin(turntable.a) * 8.6, p.y + 2.8, p.z + Math.cos(turntable.a) * 8.6); camera.lookAt(p.x, p.y + .6, p.z); camera.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * .27 : 0, wide ? 0 : -innerHeight * .2, innerWidth, innerHeight); renderer.render(scene, camera); camera.clearViewOffset(); };
 	let last = 0, slow = 0, coarser = false; requestAnimationFrame(function loop(t) {
-		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; if (coarser) { coarser = false; renderer.setPixelRatio(fine); } const inp = input(); if (going) frame(dt, inp); else turntable(dt); requestAnimationFrame(loop);
+		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; requestAnimationFrame(loop); if (coarser) { coarser = false; renderer.setPixelRatio(fine); } const inp = input();
+		try { if (going) frame(dt, inp); else turntable(dt); loop.bad = 0; } // one bad picture mustn't stop the trip
+		catch (e) { console.error(e); if (++loop.bad === 30) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:1em;bottom:1em;z-index:99;background:#14253c;color:#fff;padding:.6em .9em;border-radius:.4em;font:16px sans-serif'; d.textContent = 'The game got stuck: ' + String(e.message || e).slice(0, 160) + '. Reload the page to drive on.'; document.body.append(d); } }
 		// Fewer pixels when the device can't keep up, step by step, and quickly when it is far off.
 		if (going && !document.hidden && !real?.was) { slow = Math.max(-60, slow + (real > .045 ? 3 : real > .021 ? 1 : -1)); if (slow > 45 && fine > .7) { fine *= .84; coarser = true; if (fine < .9) actors.rough = 2.4; slow = 0; } }
 	});

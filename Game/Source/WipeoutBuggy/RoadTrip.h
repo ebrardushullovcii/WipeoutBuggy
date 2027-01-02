@@ -7,8 +7,13 @@
 #include "RoundGame.h"
 #include "TripFoes.h"
 #include "TripMeta.h"
+#include "TripSettings.h"
 #include "HeldKeys.h"
+#include "TripJobs.h"
+#include "TripRoute.h"
 #include "TripScreens.h"
+#include "TripExits.h"
+#include "TripShows.h"
 #include "RoadTrip.generated.h"
 
 class FEndlessLand;
@@ -43,10 +48,12 @@ public:
 private:
 	FMenuPointer Pointer;
 	FHeldKeys Held;
-	FDelegateHandle WindowFocus;
+	FDelegateHandle WindowFocus, Pads;
+	/** Nobody is there to drive: the window or the pad went away. */
+	void PauseAway();
 	FVector2f Looked = FVector2f::ZeroVector;
-	bool bPadNow = false, bMouseFree = false, bPageWas = false, bStickFree = false;
-	float StepWait = 0.f, SeenSpeed = -1.f;
+	bool bPadNow = false, bMouseFree = false, bPageWas = false, bStickFree = false, bBoostWas = false;
+	float StepWait = 0.f, BoostRest = 0.f, SeenSpeed = -1.f;
 	double SeenHit = -100;
 };
 
@@ -73,6 +80,22 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	/** Also remembers from where, so that the screen can show the side a hit came from. */
 	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
+	virtual float CalmAround() const override;
+	virtual float CalmLeast() const override;
+	virtual float MostOfView() const override;
+	virtual float BossFirst() const override { return BossId ? TripSettings::BossFirst : 0.f; }
+	virtual float ReachOf(FName Pattern, float Reach) const override;
+	virtual float WeaponMore(const FSurfer& S, FName Weapon) const override;
+	/** data/trip_weapons.csv: what a weapon's hits are worth in a trip, and a boss. */
+	static FVector2f Worth(FName Weapon);
+	/** How much faster a car's first weapon fires while it's still small. Gone at level 5. */
+	static float FirstHelp(FName Weapon, int32 Level);
+	/** With a boss in reach, weapons whose trick does nothing to him go for him the way they did before it. */
+	void PlainForBoss();
+	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) override;
+	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) override { Meta.Sets.Beaten(*this, S); Meta.WentDown(*this, S, From); }
+	/** Repairs in a trip. A dare can make them smaller. */
+	void HealCar(float By) { ARoundGame::HealCar(By * FMath::Max(1.f + Meta.Sum("Repairs"), 0.f)); }
 	static bool StartTrip(UWorld* World);
 	static ARoadTrip* In(UWorld* World);
 	void SkipToBoss();
@@ -81,19 +104,36 @@ public:
 	void OfferRule();
 	FTripMeta& Upgrades() { return Meta; }
 	FTripPages& Screens() { return Pages; }
+	/** The route, its stretches and the exits. */
+	FTripJourney Journey;
+	/** What there is to do on the way. */
+	FTripJobs Jobs;
 	void GiveLevel();
 	void SendPrize();
 	void CrossRoad();
 	/** 0 a row that rides across, 1 a wall, 2 two packs. */
 	void CrossKind(int32 Kind);
 	FTripFoes& Enemies() { return Foes; }
+	/** The two gates to the next lands. */
+	FTripExits Exits;
+	/** What the lands do to everybody. */
+	FTripShows Shows;
+	/** On to another land, with the car at its start. Whoever is around stays where he is, so do it while nobody matters. */
 	void Visit(int32 Zone);
+	/** The crowd puts on what people wear in this land. */
+	void Dress();
 	/** F1: whether this trip has been to that kind of land. */
 	FString StopLabel(int32 Zone) const;
 	float FloorAt(const FVector2f& At) const;
 	void PayStop(FName Prize, const FString& Where);
 	/** F1: puts the car in front of the nearest sight that still has its prize, and the scenery down again with new numbers. */
 	void VisitSight();
+	/** Puts the car in front of the nearest small place of this kind, a line's Place in data/trip_places.csv. False if none is near. */
+	bool VisitPlace(int32 Kind);
+	void NextPlace();
+	/** The kind that F1 went to last. */
+	FString PlaceName() const;
+	int32 PlaceSeen = INDEX_NONE;
 	void Replant();
 	/** Whose prize is taken. */
 	TSet<FIntPoint> DoneStops;
@@ -119,11 +159,28 @@ private:
 	friend class FTripWalk;
 	friend struct FTripFoes;
 	friend struct FTripMeta;
+	friend struct FTripJourney;
+	friend struct FTripJobs;
 	friend struct FTripStunts;
+	friend struct FTripSets;
+	friend struct FTripSpecial;
 	friend struct FTripMoney;
 	friend struct FTripPages;
 	friend struct FTripDeck;
 	friend class FTripTips;
+	friend class FTripExits;
+	friend class FTripShows;
+	friend struct FTripSave;
+	friend struct FTripLadders;
+	friend struct FTripDares;
+	friend struct FTripDaily;
+	friend struct FTripDetours;
+	friend struct FTripLaps;
+	friend struct FTripSecrets;
+	friend struct FTripDeals;
+	friend struct FTripCurios;
+	friend struct FTripCurios2;
+	friend struct FTripDriverRanks;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
@@ -133,6 +190,7 @@ private:
 	TSharedPtr<FTripTest> Test;
 	TSharedPtr<FTripWalk> Walk;
 	TSharedPtr<FTripFilm> Film;
+	int32 Moves = 0;
 	int32 ZoneIndex = 0, SeenZones = 0, Rank = 1, BossCount = 0, BossId = 0;
 	int32 Chain = 0, WasRammed = 0, Collected = 0, Record = 0, HuntId = 0;
 	float AddTime = 0.f, NextRow = 24.f, NextPrize = 12.f, LastBoss = 0.f;
@@ -151,12 +209,43 @@ private:
 	/** Two weapons have just become this one. It shows off as soon as the cards are gone. */
 	FName Merged;
 	void MergeLands();
+	void LeaveLand(int32& Left, int32& LeftGold);
 	static constexpr float SlowPace = .3f;
 	void BossLands(FSurfer& S, const FString& Line);
 	void BossFalls(const FString& Name, const FString& Line);
 	void MomentStep(float Dt);
 	void MomentDraw() const;
+	/** A pool of light under the car, brighter the more people are around it, so one look finds it. In TripFeel.cpp. */
+	void CarLightDraw(float Dt);
+	float CarCrowd = 0.f;
+	/** Tilts the camera up when a boss ahead is so tall that the picture or his own health bar would cut off his head. */
+	void FaceBoss(float Dt);
+	/** The land whose music plays: it changes once the car has really arrived, and coming back brings that land's other song. */
+	virtual FName SoundPlace() const override;
+	virtual int32 SongTurn() const override { return SongVisits.IsValidIndex(SongZone) ? SongVisits[SongZone] : 1; }
+	int32 SongZone = 0;
+	float SongHere = 0.f;
+	TArray<int32> SongVisits;
+	/** Until the driver says something about the end, in seconds. The world stands still by then. */
+	float LastWords = 0.f;
+	void Quiet(float RealDt);
+	/** Hits, streaks, stars and the breath after the cards. In TripFeel.cpp. */
+	struct FTripFeel
+	{
+		FString Call;
+		int32 Step = 0, Hits = 0, Paid = 0, Note = 0;
+		float KickWait = 0.f, CallLeft = 0.f;
+		double StarAt = -10., SafeUntil = -1.;
+	} Feel;
+	void FeelRams(int32 Many, float Dt);
+	virtual void HearStar() override;
+	void Breathe();
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
+	/** Somebody really drives this one, and whoever starts over or takes another car gives it up instead of leaving it for later. */
+	bool bBegan = false, bGivesUp = false;
+	FDelegateHandle Closing;
+	/** The level is about to go: what isn't over waits for the player. */
+	void Close();
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;
 	float TravelXp = 0.f, NextForecast = 0.f;

@@ -61,6 +61,8 @@ APipeDreamShows::APipeDreamShows()
 	Booth->SetMobility(EComponentMobility::Movable);
 	Booth->SetCollisionProfileName("BlockAll");
 	Booth->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Booth->SetGenerateOverlapEvents(false);
+	Booth->SetCanEverAffectNavigation(false);
 }
 
 APipeDreamShows* APipeDreamShows::Get(const UWorld* World)

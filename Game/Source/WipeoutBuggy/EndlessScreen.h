@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Endless.h"
+#include "PhoneSheet.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -63,6 +64,11 @@ private:
 	TSharedPtr<IInputProcessor> Keys;
 	ARoundGame* Round = nullptr;
 	Sign::FSpots Spots;
+	/** On a phone: the open page, and the sign that opens it, which is a button there. */
+	mutable FPhoneSheet Sheet;
+	mutable FGeometry SignGeo;
+	mutable FBox2f SignBox = FBox2f(ForceInit);
+	mutable double SignSeen = -1.;
 	bool bOpen = false, bTowers = false, bPad = false, bMoving = false, bSure = false;
 	/** What is about to be replaced, and the chosen tower. */
 	FName Picked;

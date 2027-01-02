@@ -1,11 +1,17 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "GameModes.h"
+#include "PhoneApp.h"
+#include "PhoneQuickStart.h"
+#include "Algo/Find.h"
 #include "DriverVoice.h"
+#include "Fingers.h"
 #include "NewCars.h"
 #include "BuildRules.h"
 #include "FirstHour.h"
 #include "FlyerFacts.h"
 #include "LootScreen.h"
+#include "PhoneSheet.h"
 #include "MapActors.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -55,7 +61,7 @@ namespace
 		return Known.Add(M.Name, FPackageName::DoesPackageExist(FString(TEXT("/Game/Art/Screens/")) + M.Small));
 	}
 	/** A map by the name on its card. */
-	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
+	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; for (const FModeInfo& M : FGameModes::All()) if (M.Level == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
 	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("A flood of surfers. Any car will do."), TEXT("Best with an upgraded car.") };
 
@@ -204,13 +210,17 @@ void SMenuScreens::Shell(FPainter& P)
 	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
 	const FKeyName KeyRight = FGameSettings::Get().Hint(EAct::Next);
 	const bool bShop = Page == EMenu::Ride || Page == EMenu::Garage;
+	const bool bTouch = Fingers::Used(); // bigger to hit
 	const bool bHome = Page == EMenu::Map || (Page == EMenu::Garage && Racing.IsNone() && GarageFrom == EMenu::Title);
-	Button(P, "Home", EPlate::Cream, { 30, 30 }, { 270, 66 }, bHome ? TEXT("Main menu") : TEXT("Back"), 26, [this] { BackOne(); }, &KeyBack, true, true);
+	Button(P, "Home", EPlate::Cream, { 30, bTouch ? 14.f : 30.f }, { 270, bTouch ? 90.f : 66.f }, bHome ? TEXT("Main menu") : TEXT("Back"), 26, [this] { BackOne(); }, &KeyBack, true, true);
 	if (!bShop)
 	{
 		const FString Where = Page == EMenu::Towers ? FString(TEXT("Towers for ")) + TitleOf(Pick.Map) : Page == EMenu::Hard ? TitleOf(Pick.Map) : FString(TEXT("Choose a map"));
-		Fitted(P, Where, { W * .5f, 24 }, W - 690, EFont::Sign, 52, Mustard, EAlign::Center, 6);
-		if (Page != EMenu::Hard) Button(P, "Garage", EPlate::Navy, { W - 300, 30 }, { 270, 66 }, TEXT("Garage"), 30, [this] { GarageDoor(); }, nullptr, true);
+		const bool bTowers = bTouch && Page == EMenu::Map && Me().CanUse("Map", Maps[ShownMap].Name) && ShownRace.IsNone();
+		if (bTowers) Button(P, "MyTowers", EPlate::Navy, { W - 588, 14 }, { 274, 90 }, TEXT("Towers"), 30, [this] { PickMap(Maps[ShownMap].Name); Keep(); Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); }, nullptr, true);
+		if (bTouch && Page == EMenu::Map) Fitted(P, Where, { 310, 24 }, W - 920, EFont::Sign, 50, Mustard, EAlign::Left, 6);
+		else Fitted(P, Where, { W * .5f, 24 }, W - 690, EFont::Sign, 52, Mustard, EAlign::Center, 6);
+		if (Page != EMenu::Hard) Button(P, "Garage", EPlate::Navy, { W - 300, bTouch ? 14.f : 30.f }, { 270, bTouch ? 90.f : 66.f }, TEXT("Garage"), 30, [this] { GarageDoor(); }, nullptr, true);
 		return;
 	}
 	const FString N = Number(FMath::RoundToInt(ShownPoints));
@@ -220,8 +230,8 @@ void SMenuScreens::Shell(FPainter& P)
 	Bolt(P, At + FVector2f(16, 10), 62);
 	P.Text(N, At + FVector2f(90, 10), EFont::Black, 52);
 	P.Text(TEXT("garage"), At + FVector2f(102 + NW, 14), EFont::ExtraBold, 24); P.Text(TEXT("points"), At + FVector2f(102 + NW, 38), EFont::ExtraBold, 24);
-	P.Text(Racing.IsNone() ? TEXT("Garage") : TEXT("Race garage"), { W * .5f, 22 }, EFont::Sign, 52, Mustard, EAlign::Center, 6);
-	if (Page == EMenu::Ride) Button(P, "Parts", EPlate::Teal, { 322, 30 }, { 318, 66 }, TEXT("Upgrades"), 30, [this] { GarageDoor(); }, &KeyRight, true);
+	if (!bTouch || Page != EMenu::Ride) P.Text(Racing.IsNone() ? TEXT("Garage") : TEXT("Race garage"), { W * .5f, 22 }, EFont::Sign, 52, Mustard, EAlign::Center, 6);
+	if (Page == EMenu::Ride) Button(P, "Parts", EPlate::Teal, { 322, bTouch ? 14.f : 30.f }, { 318, bTouch ? 90.f : 66.f }, TEXT("Upgrades"), 30, [this] { GarageDoor(); }, &KeyRight, true);
 }
 
 void SMenuScreens::GarageDoor()
@@ -244,6 +254,7 @@ void SMenuScreens::PickMap(FName Map)
 {
 	Pick.Map = Map;
 	Pick.Towers = Me().TowersFor(Map);
+	FPhoneQuickStart::PrewarmMap(Map, Pick.Car, Pick.Towers);
 }
 
 void SMenuScreens::Next()
@@ -290,16 +301,19 @@ void SMenuScreens::Arrive()
 float SMenuScreens::Washed() const
 {
 	if (bArriving || (Settle.IsUp() && !CoversWorld())) return 1.f;
-	if (!LeaveTo.IsNone()) return FMath::Clamp(float(Now - LeftAt) / .45f, 0.f, 1.f);
-	return ArrivedAt > 0 ? 1.f - FMath::Clamp((float(Now - ArrivedAt) - .35f) / .55f, 0.f, 1.f) : 0.f;
+	const bool bFast = FPhoneQuickStart::FastSettle();
+	if (!LeaveTo.IsNone()) return FMath::Clamp(float(Now - LeftAt) / (bFast ? FMath::Max(FPhoneQuickStart::LeaveWashSec, 0.08f) : .45f), 0.f, 1.f);
+	const float Hold = bFast ? FPhoneQuickStart::RevealHoldSec : .35f;
+	const float Fade = bFast ? FMath::Max(FPhoneQuickStart::RevealFadeSec, 0.05f) : .55f;
+	return ArrivedAt > 0 ? 1.f - FMath::Clamp((float(Now - ArrivedAt) - Hold) / Fade, 0.f, 1.f) : 0.f;
 }
 
 void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 {
 	if (T <= 0.f) return;
 	const float Y = FMath::Lerp(H * 1.05f, -60.f, T * T * (3.f - 2.f * T));
-	P.Fill({ 0, Y - 44 }, { W, 60 }, Cream);
-	P.Fill({ 0, Y }, { W, H - Y + 10 }, Water);
+	P.Fill({ -SheetRim.Left, Y - 44 }, { W + SheetRim.Left + SheetRim.Right, 60 }, Cream);
+	P.Fill({ -SheetRim.Left, Y }, { W + SheetRim.Left + SheetRim.Right, H - Y + 10 + SheetRim.Bottom }, Water);
 	if (To.IsNone()) return;
 	const FPainter Q = P.Faded(FMath::Clamp(T * 4.f - 3.f, 0.f, 1.f));
 	Q.Text(TEXT("Next stop"), { W * .5f, H * .5f - 130 }, EFont::Bold, 40, Cream, EAlign::Center, 4);
@@ -309,6 +323,7 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 
 void SMenuScreens::BeginDefense()
 {
+	FRaceResume::Get().Clear();
 	const bool bTutorial = FFirstHour::bTutorialNext;
 	// The tutorial never changes what the player has picked for the maps.
 	if (!bTutorial)
@@ -318,7 +333,9 @@ void SMenuScreens::BeginDefense()
 		Pick.Towers = Me().Loadout().Towers;
 	}
 	const FMenuPick Go = bTutorial ? FTutorial::Pick() : Pick;
-	if (Go.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Go.Map))
+	const bool bSameMap = !(Go.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Go.Map));
+	FPhoneQuickStart::NotePlayPressed(Go.Map, bSameMap);
+	if (!bSameMap)
 	{
 		// Another map is another level. The choice is saved, so it's still known over there. See Watch.
 		if (LeaveTo.IsNone()) { LeaveTo = Go.Map; LeftAt = Now; Sound(TEXT("ui_click"), 3); }
@@ -340,6 +357,28 @@ void SMenuScreens::BeginDefense()
 
 // ---------------------------------------------------------------- map
 
+int32 SMenuScreens::DriverCount() { return UE_ARRAY_COUNT(Drivers); }
+int32 SMenuScreens::CarCount() { return UE_ARRAY_COUNT(Cars); }
+int32 SMenuScreens::MapCount() { return UE_ARRAY_COUNT(Maps); }
+
+/** What all the stars together open next. */
+FString SMenuScreens::StarsSay()
+{
+	const FDataRow* Next = Me().NextForStars();
+	const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
+	// The early gift also comes after a loss, even on the first full round.
+	const bool bGift = Next && !Me().EarlyGift().IsNone();
+	FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars());
+	if (Next)
+	{
+		const FString Reward = Next->Name("Kind") == "TowerSpot" ? FString(TEXT("another tower slot")) : OpensText(FName(*Next->Cells[0]), true);
+		if (bGift) Text = TEXT("Win or lose, you get ") + Reward;
+		else Text += Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *Reward) : TEXT("Next round: ") + Reward;
+	}
+	else if (Me().Stars() == UProfile::MostStars()) Text += TEXT("That's all of them!");
+	return Text;
+}
+
 void SMenuScreens::Map(FPainter& P)
 {
 	const TArray<int32> Tiles = MapTiles();
@@ -352,6 +391,8 @@ void SMenuScreens::Map(FPainter& P)
 	const bool bRace = !ShownRace.IsNone();
 	const FMapCard& M = Maps[ShownMap];
 	const bool bOpen = Me().CanUse("Map", M.Name), bSoon = !bOpen && Me().Owns("Map", M.Name);
+	static FName LastPrewarmedMap = NAME_None;
+	if (!bRace && bOpen && LastPrewarmedMap != M.Name) { LastPrewarmedMap = M.Name; FPhoneQuickStart::PrewarmMap(M.Name, Pick.Car, Me().TowersFor(M.Name)); }
 	const bool bBig = M.Big && HasPicture(M);
 	if (bRace) RaceBackdrop(P); else Backdrop(P, bBig ? M.Big : TEXT("race-map"), !bBig, bBig ? 0.f : .3f);
 
@@ -438,18 +479,7 @@ void SMenuScreens::Map(FPainter& P)
 		Fitted(P, bEndless ? FString::Printf(TEXT("Endless best: %d extra waves"), Me().BestExtra(M.Name)) : FString(TEXT("Endless: clear 5 extra waves")), { In.X + 60, Y - 4 }, 434, EFont::ExtraBold, 26, Cream);
 		// What all the stars together open next.
 		{
-			const FDataRow* Next = Me().NextForStars();
-			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
-			// The early gift also comes after a loss, even on the first full round.
-			const bool bGift = Next && !Me().EarlyGift().IsNone();
-			FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars());
-			if (Next)
-			{
-				const FString Reward = Next->Name("Kind") == "TowerSpot" ? FString(TEXT("another tower slot")) : OpensText(FName(*Next->Cells[0]), true);
-				if (bGift) Text = TEXT("Win or lose, you get ") + Reward;
-				else Text += Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *Reward) : TEXT("Next round: ") + Reward;
-			}
-			else if (Me().Stars() == UProfile::MostStars()) Text += TEXT("That's all of them!");
+			const FString Text = StarsSay();
 			const FVector2f Award(W - 590, At.Y + High + 12);
 			P.Plate(EPlate::Navy, Award, { 560, 82 });
 			P.Star(Award + FVector2f(44, 41), 24, Mustard);
@@ -481,6 +511,382 @@ void SMenuScreens::Map(FPainter& P)
 	Shell(P);
 }
 
+// ---------------------------------------------------------------- the map page and the towers on a phone
+
+/** Cards that move along with a finger, and beside them one sign with everything about the map and its three buttons. */
+void SMenuScreens::PhoneMap(FPainter& P)
+{
+	const TArray<int32> Tiles = MapTiles();
+	if (!bPointing)
+	{
+		for (const int32 i : Tiles) if (On(SpotId(TEXT("Map"), i))) { ShownMap = i; ShownRace = NAME_None; }
+		for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (On(RaceSpot(T.Name))) ShownRace = T.Name;
+	}
+	TArray<FName> Names;
+	for (const int32 i : Tiles) Names.Add(Maps[i].Name);
+	const TArray<FName> Races = RacesUnder(Names);
+	if (!Races.Contains(ShownRace)) ShownRace = NAME_None;
+	const bool bRace = !ShownRace.IsNone();
+	const FMapCard& M = Maps[ShownMap];
+	const bool bOpen = Me().CanUse("Map", M.Name), bBig = M.Big && HasPicture(M);
+	static FName LastPhonePrewarmedMap = NAME_None;
+	if (!bRace && bOpen && LastPhonePrewarmedMap != M.Name) { LastPhonePrewarmedMap = M.Name; FPhoneQuickStart::PrewarmMap(M.Name, Pick.Car, Me().TowersFor(M.Name)); }
+	if (bRace) RaceBackdrop(P); else Backdrop(P, bBig ? M.Big : TEXT("race-map"), !bBig, bBig ? 0.f : .3f);
+
+	constexpr float Big = 1.22f, Pitch = 312.f;
+	const FVector2f Card = FVector2f(240, 206) * Big;
+	const float InfoX = W - 600.f, Room = InfoX - 24.f, Most = FMath::Max(Races.Num() * Pitch - Room, 0.f);
+	if (bFollow)
+	{
+		bFollow = false;
+		const int32 Up = bRace ? Races.Find(ShownRace) : Tiles.Find(ShownMap);
+		if (Up != INDEX_NONE) MapScroll = FMath::Clamp(MapScroll, (Up + 1) * Pitch - Room, Up * Pitch);
+	}
+	MapScroll = FMath::Clamp(MapScroll, 0.f, Most);
+	MapRow.Reset();
+	for (int32 n = 0; n < Races.Num(); ++n) MapRow.Add({ Tiles.IsValidIndex(n) ? SpotId(TEXT("Map"), Tiles[n]) : NAME_None, Races[n].IsNone() ? NAME_None : RaceSpot(Races[n]) });
+	const float MapY = 172.f, RaceY = H - Card.Y - 24.f;
+	for (int32 n = 0; n < Races.Num(); ++n)
+	{
+		const float X = 14.f + n * Pitch - MapScroll;
+		if (X < -SheetRim.Left - Card.X || X > Room + 20.f) continue;
+		if (Tiles.IsValidIndex(n))
+		{
+			const int32 i = Tiles[n];
+			const FMapCard& C = Maps[i];
+			const bool bHere = !bRace && i == ShownMap, bLocked = !Me().CanUse("Map", C.Name);
+			const FName Id = SpotId(TEXT("Map"), i);
+			const FPainter Q = P.Group({ X, MapY }, { 240, 206 }, Big, 0.f, { 0, 0 });
+			if (On(Id)) Q.FocusRing({ 0, 0 }, { 240, 206 });
+			Q.Plate(bHere ? EPlate::Mustard : EPlate::Cream, { 0, 0 }, { 240, 206 });
+			Q.Outlined({ 12, 12 }, { 216, 134 }, Hex(0x5D7387), 9, 3);
+			if (C.Small && HasPicture(C)) Q.Image(C.Small, { 12, 12 }, { 216, 134 }, bLocked ? FLinearColor(.35f, .37f, .42f) : FLinearColor::White);
+			if (bLocked) Lock(Q, { 120, 79 }, 66);
+			FString Title = C.Title;
+			if (Measure(Title, Font(EFont::Sign, 24)).X > 297.f) Title.Split(TEXT(" "), &Title, nullptr, ESearchCase::CaseSensitive, ESearchDir::FromEnd);
+			Fitted(Q, Title, { 120, 156 }, 208, EFont::Sign, 26, Ink, EAlign::Center);
+			P.Layer = Q.Layer;
+			Add(Id, { X, MapY }, Card, [this, i] { ShownMap = i; ShownRace = NAME_None; Next(); }, true);
+		}
+		if (!Races[n].IsNone() && !(bRace && X + Card.X > InfoX)) // beside an open race its button needs that place
+		{
+			FPainter Q = P.Group({ X, RaceY }, { 240, 206 }, Big, 0.f, { 0, 0 });
+			const bool bWas = bUnder;
+			bUnder = true; // only its picture: the place to press is as big as it looks
+			RaceCard(Q, Races[n], { 0, 0 }, 0.f);
+			bUnder = bWas;
+			P.Layer = Q.Layer;
+			Add(RaceSpot(Races[n]), { X, RaceY }, Card, [this, Race = Races[n]] { if (ShownRace == Race) { PickRace(Race); return; } ShownRace = Race; if (!WhyClosed(Race).IsEmpty()) Shake("Info"); else Hop(); }, true);
+		}
+	}
+	// More to the right or to the left: said with an arrow, which also brings it.
+	if (MapScroll < Most - 20.f) PhoneMore(P, "MoreRight", { Room - 92, (MapY + RaceY + Card.Y) * .5f - 62 }, { 84, 124 }, 0, MapScroll, Pitch * 2.f);
+	if (MapScroll > 20.f) PhoneMore(P, "MoreLeft", { 8, (MapY + RaceY + Card.Y) * .5f - 62 }, { 84, 124 }, 2, MapScroll, -Pitch * 2.f);
+	P.Text(TEXT("Maps"), { 20, MapY - 50 }, EFont::Sign, 34, Cream, EAlign::Left, 5);
+	{
+		const float X = 20.f + Measure(TEXT("Maps"), Font(EFont::Sign, 34)).X + 60.f;
+		P.Star({ X, MapY - 28 }, 20, Mustard);
+		Fitted(P, StarsSay(), { X + 30, MapY - 46 }, Room - X - 40.f, EFont::ExtraBold, 30, Cream, EAlign::Left, 5);
+	}
+	P.Text(TEXT("Races"), { MapScroll > 20.f ? 112.f : 20.f, RaceY - 50 }, // beside the arrow to the left, when there is one
+		 EFont::Sign, 34, Cream, EAlign::Left, 5);
+	if (bRace) { RaceInfo(P); Shell(P); return; }
+
+	const FVector2f At(InfoX + ShakeOf("Info"), 122), Size(590, H - 146), In = At + FVector2f(30, 18);
+	constexpr float Wide = 530.f;
+	P.Plate(EPlate::Rivets, At, Size);
+	Fitted(P, M.Title, In, Wide, EFont::Sign, 54, Mustard);
+	float Y = In.Y + 72;
+	// Below it stand the facts and the three difficulties, or why it's still locked.
+	Y += PhoneText(P, M.Text, { In.X, Y }, Wide, At.Y + Size.Y - 18.f - 3 * 118.f - 130.f - Y, 29, Cream, 1.13f) + 6; // with room for the bosses
+	if (!bOpen)
+	{
+		const bool bSoon = Me().Owns("Map", M.Name);
+		const FName To = M.Name, From2 = UProfile::RaceFrom(To);
+		const FString First = From2.IsNone() ? FString() : MapInWords(From2);
+		const FString Why = bSoon ? FString(TEXT("The road there is open. The map is coming soon.")) : From2.IsNone() ? FString(TEXT("Win the earlier maps and races to open the road here."))
+			: Me().IsRaceOpen(To) ? FString::Printf(TEXT("Win the race from %s to open this map."), *First)
+			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s, then win the race from there."), *First) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *First);
+		Lock(P, { In.X + 32, Y + 44 }, 60);
+		PhoneText(P, Why, { In.X + 78, Y + 12 }, Wide - 78, At.Y + Size.Y - 150.f - Y - 12.f, 32, Mustard, 1.16f);
+		if (!bSoon && !From2.IsNone() && Me().IsRaceOpen(To) && FMenuHooks::Races(To)) Button(P, "Go", EPlate::Red, { In.X, At.Y + Size.Y - 134 }, { Wide, 110 }, TEXT("Go race for it"), 42, [this, To] { PickRace(RaceTo(To)); });
+		Shell(P);
+		return;
+	}
+	const FName List = ARoundGame::WaveList(M.Name);
+	FString Facts = FString::Printf(TEXT("%d waves"), FGameData::Get().Waves(List, M.Name).Num());
+	{
+		int32 Roads = 0;
+		for (const FDataRow& R : FGameData::Get().Table("map_roads").Rows) Roads += R.Name("Map") == M.Name;
+		Facts += FString::Printf(TEXT("  ·  %d %s"), Roads, Roads == 1 ? TEXT("road") : TEXT("roads"));
+	}
+	// The bosses have a line of their own, as wide as the sign: beside the button it would get too small to read.
+	FString Bosses;
+	if (SRoundScreens::bBossShown) for (const TPair<FName, int32>& B : SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name))) Bosses += (Bosses.IsEmpty() ? TEXT("") : TEXT("  ·  ")) + FString::Printf(TEXT("%s in %d"), *FGameData::Get().Enemy(B.Key).DisplayName, B.Value);
+	if (!Bosses.IsEmpty()) Fitted(P, Bosses, { In.X, Y + 85 }, Wide, EFont::ExtraBold, 29, Mustard);
+	// How the three difficulties differ, number by number.
+	constexpr float CompareWide = 176.f;
+	Button(P, "Compare", EPlate::Teal, { In.X + Wide - CompareWide + 8, Y - 2 }, { CompareWide, 84 }, TEXT("Compare"), 29, [this] { PickMap(Maps[ShownMap].Name); Sound(TEXT("ui_click"), 3); Open(EMenu::Hard); }, nullptr, true);
+	Fitted(P, Facts, { In.X, Y }, Wide - CompareWide - 8, EFont::ExtraBold, 29, Mustard);
+	const bool bEndless = (Me().StarsOn(M.Name) & 8) != 0;
+	P.Star({ In.X + 18, Y + 62 }, 18, bEndless ? Mustard : Ink);
+	Fitted(P, bEndless ? FString::Printf(TEXT("Endless best: %d extra waves"), Me().BestExtra(M.Name)) : FString(TEXT("Endless: clear 5 extra waves")), { In.X + 48, Y + 44 }, Wide - 48 - CompareWide - 8, EFont::ExtraBold, 28, Cream);
+	constexpr float RowHigh = 106.f, RowStep = 118.f;
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FName Id = SpotId(TEXT("Hard"), i);
+		const FVector2f Row(In.X - 8, At.Y + Size.Y - 18 - (3 - i) * RowStep), Box(Wide + 16, RowHigh);
+		const bool bLast = Id == LastLevel(), bWon = (Me().StarsOn(M.Name) >> i) & 1;
+		if (On(Id)) P.FocusRing(Row, Box);
+		P.Plate(bLast ? EPlate::Teal : EPlate::Cream, Row, Box);
+		const FLinearColor Color = bLast ? Cream : Ink;
+		P.Star(Row + FVector2f(56, RowHigh * .5f), 34, Ink);
+		if (bWon) P.Star(Row + FVector2f(56, RowHigh * .5f), 28, Mustard);
+		P.Text(FGameData::Get().LevelName(Difficulties[i]), Row + FVector2f(108, 4), EFont::Sign, 42, Color);
+		Fitted(P, HowHardText[i], Row + FVector2f(108, 60), Box.X - 128, EFont::Bold, 28, Color);
+		Add(Id, Row, Box, [this, i] { ChooseLevel(i); }, true);
+	}
+	Shell(P);
+}
+
+/** Drivers on the left, cars on the right, and above both what the one that was touched last can do. */
+void SMenuScreens::PhoneRide(FPainter& P)
+{
+	const int32 Crew = UE_ARRAY_COUNT(Drivers);
+	for (int32 i = 0; i < Crew; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
+	const TArray<int32> Tiles = CarTiles(Me());
+	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
+	Backdrop(P, TEXT("title"), true, .3f);
+	const float Half = (W - 44.f) * .5f, Top = 118.f;
+
+	// Who
+	{
+		const FName Name = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
+		const FFace* D = Algo::FindBy(Drivers, Name, &FFace::Name);
+		const bool bUse = Me().CanUse("Driver", Name), bInGame = UProfile::InGame("Driver", Name);
+		const FVector2f At(14 + (bCarInfo ? 0.f : ShakeOf("Info")), Top), Size(Half, 196);
+		P.Plate(EPlate::Navy, At, Size);
+		if (D) P.Image(D->Icon, At + FVector2f(14, 12), { 158, 158 }, bUse ? FLinearColor::White : Shadow);
+		const float X = 190.f, Room = Size.X - X - 24.f;
+		Fitted(P, FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(X, 12), Room, EFont::Sign, 44, Mustard);
+		// One line, or two when one would get too small to read. The professor's is the longest.
+		const FString Gives = Racing.IsNone() ? FGameData::Get().Table("drivers").Get(Name).Text("What") : FRaceBonuses::DriverText(Name);
+		if (Measure(Gives, Font(EFont::ExtraBold, 31)).X <= Room * 1.2f) Fitted(P, Gives, At + FVector2f(X, 74), Room, EFont::ExtraBold, 31, Cream);
+		else PhoneText(P, Gives, At + FVector2f(X, 63), Room, 51, 31, Cream, 1.02f);
+		const FString More = bUse ? FString(D ? D->Who : TEXT("")) : !bInGame ? FString(TEXT("Coming soon")) : !FChallenges::IsKnown(Name, Me()) ? FString::Printf(TEXT("Waits for you here: %s"), *FChallenges::MapOf(Name)) : FChallenges::Text(Name) + TEXT(" ") + FChallenges::Progress(Name, Me());
+		PhoneText(P, More, At + FVector2f(X, 112), Room, Size.Y - 112.f - 12.f, 29, bUse ? Cream : Mustard, 1.08f);
+	}
+	const float DTop = Top + 210.f, DX = (Half + 12.f) / 5.f, DY = (H - 10.f - DTop + 12.f) / 3.f;
+	for (int32 i = 0; i < Crew; ++i)
+	{
+		const FFace& D = Drivers[i];
+		const FName Id = SpotId(TEXT("Driver"), i);
+		const FVector2f C(14 + i % 5 * DX, DTop + i / 5 * DY), Size(DX - 12, DY - 12);
+		const bool bMine = Pick.Driver == D.Name, bUse = Me().CanUse("Driver", D.Name);
+		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
+		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
+		const float S = FMath::Min(Size.X, Size.Y) - 10.f;
+		P.Image(D.Icon, C + (Size - FVector2f(S, S)) * .5f, { S, S }, bUse ? FLinearColor::White : Shadow);
+		if (!bUse) Lock(P, C + Size - FVector2f(26, 26), 46);
+		if (bMine) P.Piece(TEXT("check"), C + FVector2f(Size.X - 42, 4), { 38, 38 });
+		Add(Id, C, Size, [this, i, bUse] { if (!bUse) { Shake("Info"); return; } if (Pick.Driver == Drivers[i].Name) return; Pick.Driver = Drivers[i].Name; Keep(); if (!UDriverVoice::Hello(Owner.Get(), Pick.Driver)) Sound(TEXT("pick_driver"), 10, i % 10 + 1); }, true);
+	}
+
+	// What they drive
+	const float RX = 30.f + Half;
+	int32 Driving = 0;
+	for (const int32 i : Tiles) if (Cars[i].Name == Pick.Car) Driving = i;
+	{
+		const int32 Car = bCarInfo ? ShownCar : Driving;
+		const FCarFace& K = Cars[Car];
+		const FVector2f At(RX + (bCarInfo ? ShakeOf("Info") : 0.f), Top), Size(Half, 296), In = At + FVector2f(26, 0);
+		const float Room = Size.X - 52.f;
+		const bool bUse = Me().CanUse("Car", K.Name);
+		P.Plate(EPlate::Navy, At, Size);
+		const int32 Cost = UProfile::PriceOf(K.Name), Missing = Cost - Me().Points();
+		const FString State = bUse ? Car == Driving ? FString(TEXT("You drive it")) : FString(TEXT("Yours")) : !UProfile::InGame("Car", K.Name) ? FString(TEXT("Soon")) : Missing > 0 ? FString::Printf(TEXT("%s more points"), *Number(Missing)) : FString::Printf(TEXT("%s points"), *Number(Cost));
+		const float SW = P.Text(State, In + FVector2f(Room, 20), EFont::ExtraBold, 30, Cream, EAlign::Right);
+		Fitted(P, K.Title, In + FVector2f(0, 10), Room - SW - 24, EFont::Sign, 44, Mustard);
+		if (Racing.IsNone())
+		{
+			const FCarWords Says = WordsOfCar(K.Name);
+			Fitted(P, K.Feel, In + FVector2f(0, 72), Room, EFont::ExtraBold, 31, Cream);
+			const FString Trick = Says.Trick.IsEmpty() ? FString() : Says.Trick + TEXT(": ") + Says.What;
+			PhoneText(P, Trick, In + FVector2f(0, 113), Room, 69, 29, Mustard, 1.08f);
+			Fitted(P, GroundInShort(Says.Ground), In + FVector2f(0, 182), Room, EFont::Bold, 28, Cream);
+			Fitted(P, Says.Towers, In + FVector2f(0, 217), Room, EFont::Bold, 28, Cream);
+			const FName FirstWeapon = FGameData::Get().Table("cars").Get(K.Name).Name("StartingWeapon");
+			P.Image(FLootScreen::Icon(FirstWeapon), In + FVector2f(-2, 250), { 38, 38 });
+			Fitted(P, FString(TEXT("Starts with: ")) + FGameData::Get().Table("weapons").Get(FirstWeapon).Text("DisplayName"), In + FVector2f(44, 252), Room - 44, EFont::Bold, 28, Cream);
+		}
+		else
+		{
+			const FMenuRaceCar R = RaceCarFor(K.Name);
+			Fitted(P, FString::Printf(TEXT("Top speed %.0f km/h"), R.Top), In + FVector2f(0, 74), Room, EFont::Sign, 35, Cream);
+			Fitted(P, FString::Printf(TEXT("Boost %.0f km/h for %.1f s"), R.Boost, R.Seconds), In + FVector2f(0, 128), Room, EFont::ExtraBold, 31, Cream);
+			Fitted(P, FString::Printf(TEXT("Health %.0f. A ram does %.1f, and you take %.0f%%"), R.Health, R.Bonuses.Ram, R.HitTaken() * 100.f), In + FVector2f(0, 172), Room, EFont::Bold, 29, Cream);
+			Fitted(P, FRaceData::Get().Track(Racing).Title, In + FVector2f(0, 214), Room, EFont::Bold, 29, Mustard);
+		}
+	}
+	const float CTop = Top + 308.f, Low = H - 116.f;
+	const int32 Across = 6, Lines = FMath::Max((Tiles.Num() + Across - 1) / Across, 1);
+	const float CX = (Half + 10.f) / Across, CY = (Low - CTop) / Lines;
+	for (int32 Tile = 0; Tile < Tiles.Num(); ++Tile)
+	{
+		const int32 i = Tiles[Tile];
+		const FCarFace& K = Cars[i];
+		const FName Id = SpotId(TEXT("Car"), i);
+		const FVector2f C(RX + Tile % Across * CX, CTop + Tile / Across * CY), Size(CX - 10, CY - 10);
+		const bool bMine = Pick.Car == K.Name, bUse = Me().CanUse("Car", K.Name), bSale = !bUse && UProfile::InGame("Car", K.Name);
+		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
+		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
+		const float S = FMath::Min(Size.X - 8.f, Size.Y - (bSale ? 26.f : 6.f));
+		P.Image(K.Icon, C + FVector2f((Size.X - S) * .5f, 2), { S, i ? S : S * .86f }, bUse || bSale ? FLinearColor::White : Shadow);
+		if (bSale)
+		{
+			const bool bCan = Me().Points() >= UProfile::PriceOf(K.Name);
+			P.Outlined(C + FVector2f(6, Size.Y - 34), { Size.X - 12, 30 }, bCan ? Mustard : Hex(0x46586A), 9, 3);
+			Fitted(P, Number(UProfile::PriceOf(K.Name)), C + FVector2f(Size.X * .5f, Size.Y - 36), Size.X - 20, EFont::Black, 26, bCan ? Ink : Cream, EAlign::Center);
+		}
+		else if (!bUse) Lock(P, C + Size - FVector2f(24, 24), 42);
+		if (bMine) P.Piece(TEXT("check"), C + FVector2f(Size.X - 38, 3), { 34, 34 });
+		Add(Id, C, Size, [this, i, bUse, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (Pick.Car == Cars[i].Name) return; Pick.Car = Cars[i].Name; Keep(); Sound(TEXT("pick_car"), 10, i % 10 + 1); }, true);
+	}
+	Button(P, "Go", Racing.IsNone() ? EPlate::Mustard : EPlate::Red, { RX, H - 112 }, { Half, 102 }, Racing.IsNone() ? FString(TEXT("Done")) : FString(TEXT("Race with the ")) + Cars[Driving].Title + TEXT("!"), 42, [this] { Next(); }, nullptr, true);
+	Shell(P);
+}
+
+/** The car on the left, its four parts on the right. The whole sign of a part is its button. */
+void SMenuScreens::PhoneGarage(FPainter& P)
+{
+	Backdrop(P, TEXT("title"), true, .3f);
+	constexpr float Left = 540.f, Top = 118.f;
+	const FVector2f Feet(14 + Left * .5f, H - 60.f), Space(Left + 30.f, 440);
+	if (!TitleCar.DrawPair(P, Feet, Space, true, true))
+		for (const FCarFace& K : Cars) if (K.Name == Pick.Car) P.Image(K.Icon, Feet - FVector2f(220, 430), { 440, 440 });
+	for (const FCarFace& K : Cars)
+	{
+		if (K.Name != Pick.Car) continue;
+		const FCarWords Details = WordsOfCar(K.Name);
+		Fitted(P, K.Title, { 14 + Left * .5f, Top }, Left - 20, EFont::Sign, 54, Mustard, EAlign::Center, 6);
+		if (!Details.Trick.IsEmpty()) Fitted(P, TEXT("Trick: ") + Details.Trick, { 14 + Left * .5f, Top + 78 }, Left - 20, EFont::ExtraBold, 32, Cream, EAlign::Center, 4);
+		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { 14 + Left * .5f, Top + 120 }, Left - 20, EFont::ExtraBold, 29, Mustard, EAlign::Center, 4);
+	}
+	const float X0 = Left + 34.f, Wide = (W - X0 - 14.f - 14.f) * .5f, High = 238.f;
+	const FMenuRaceCar BeforeUpgrade = Racing.IsNone() ? FMenuRaceCar{} : RaceCarFor(Pick.Car);
+	for (int32 n = 0; n < 4; ++n)
+	{
+		const FPartCard& C = PartCards[n];
+		const int32 Level = Me().Level(Pick.Car, C.Name);
+		const FGarageOffer O = Me().Offer(Pick.Car, C.Name);
+		const bool bFull = !O.Level, bCan = !bFull && O.Cost <= Me().Points();
+		const FVector2f Home(X0 + n % 2 * (Wide + 14.f), Top + n / 2 * (High + 12.f)), At = Home + FVector2f(ShakeOf(C.Name), 0), Size(Wide, High);
+		if (On(C.Name)) P.FocusRing(At, Size);
+		P.Plate(EPlate::Navy, At, Size);
+		P.Image(C.Icon, At + FVector2f(16, 10), { 72, 72 });
+		P.Text(FSpelled::Of(C.Name), At + FVector2f(98, 22), EFont::Sign, 34);
+		P.Text(FString::Printf(TEXT("%d/%d"), Level, UProfile::MostLevels), At + FVector2f(Wide - 24, 20), EFont::Black, 36, Cream, EAlign::Right);
+		FString Says = bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What);
+		if (!Racing.IsNone() && !bFull)
+		{
+			Says = BeforeUpgrade.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
+			if (Says.IsEmpty()) Says = TEXT("In rounds: ") + Small(O.What);
+		}
+		PhoneText(P, Says, At + FVector2f(24, 84), Wide - 48, 65, 30, bFull ? Cream : Mustard, 1.05f);
+		const float Bar = (Wide - 48.f) / UProfile::MostLevels;
+		for (int32 i = 0; i < UProfile::MostLevels; ++i) P.Fill(At + FVector2f(24 + i * Bar, 154), { Bar - 5, 14 }, i < Level ? Cream : i == Level ? Mustard : Ink, 4);
+		P.Outlined(At + FVector2f(20, 176), { Wide - 40, 50 }, bFull ? Teal : bCan ? Mustard : Hex(0x46586A), 11);
+		const FLinearColor T = bFull || !bCan ? Cream : Ink;
+		if (bFull) P.Text(TEXT("As good as it gets"), At + FVector2f(Wide * .5f, 180), EFont::Sign, 30, T, EAlign::Center);
+		else
+		{
+			const float CW = P.Text(Number(O.Cost), At + FVector2f(Wide - 36, 178), EFont::Black, 38, T, EAlign::Right);
+			Bolt(P, At + FVector2f(Wide - 80 - CW, 182), 38);
+			Fitted(P, bCan ? FString(TEXT("Upgrade")) : FString::Printf(TEXT("Need %s more"), *Number(O.Cost - Me().Points())), At + FVector2f(38, 180), Wide - 134 - CW, EFont::Sign, 30, T);
+		}
+		Add(C.Name, Home, Size, [this, Part = C.Name, Middle = At + Size * .5f] { BuyPart(Part, Middle); }, true);
+	}
+	const float LowY = Top + 2 * (High + 12.f);
+	HatSign(P, { X0, LowY });
+	const float BX = X0 + 438.f, BWide = W - 14.f - BX;
+	Button(P, "Crew", EPlate::Teal, { BX, LowY }, { BWide, 88 }, TEXT("Change car & driver"), 36, [this] { GarageDoor(); }, nullptr, true);
+	const TCHAR* Done = !Racing.IsNone() ? TEXT("Back to race") : GarageFrom == EMenu::Map ? TEXT("Back to maps") : GarageFrom == EMenu::Towers ? TEXT("Back to towers") : TEXT("Done");
+	Button(P, "Go", EPlate::Mustard, { BX, LowY + 98 }, { BWide, 88 }, Done, 38, [this] { BackOne(); }, nullptr, true);
+	Shell(P);
+}
+
+void SMenuScreens::PhoneTowers(FPainter& P)
+{
+	Backdrop(P, TEXT("drive-jump"), true);
+	const int32 Most = UProfile::MostTowerSpots(), Room = Me().TowerSpots();
+	Pick.Towers.RemoveAll([this](FName Type) { return !Me().CanUse("Tower", Type); });
+	if (Pick.Towers.Num() > Room) Pick.Towers.SetNum(Room);
+	const bool bNone = Pick.Towers.IsEmpty();
+
+	// What comes along, and the button that starts.
+	const float GoWide = 430.f, Row = W - 28.f - GoWide - 20.f, Step = FMath::Min(Row / Most, 210.f), Wide = Step - 12.f, Top = 122.f, High = 176.f;
+	for (int32 i = 0; i < Most; ++i)
+	{
+		const FVector2f At(14 + i * Step, Top);
+		const FTowerFace* T = Pick.Towers.IsValidIndex(i) ? FaceOf(Pick.Towers[i]) : nullptr;
+		const int32 Stars = UProfile::StarsForSpot(i + 1);
+		P.Fill(At, { Wide, High }, Hex(0x0E1B28, T ? .45f : .3f), 16);
+		if (T)
+		{
+			const FVector2f S = PictureSize(T->Picture);
+			const FVector2f K = S * FMath::Min(Wide / FMath::Max(S.X, 1.f), 128.f / FMath::Max(S.Y, 1.f));
+			P.Image(T->Picture, At + FVector2f((Wide - K.X) * .5f, 132 - K.Y), K);
+		}
+		else if (i < Room) P.Text(TEXT("?"), At + FVector2f(Wide * .5f, 14), EFont::Sign, 76, Cream, EAlign::Center);
+		else Lock(P, At + FVector2f(Wide * .5f, 68), 58);
+		const FString Says = T ? FString(T->Title) : i < Room ? FString(TEXT("Free")) : Stars > 0 && Me().Stars() >= Stars ? FString(TEXT("Next round")) : FString::Printf(TEXT("%d %s"), Stars, Stars == 1 ? TEXT("star") : TEXT("stars"));
+		Fitted(P, Says, At + FVector2f(Wide * .5f, 134), Wide - 12, EFont::ExtraBold, 28, T || i < Room ? Cream : Mustard, EAlign::Center);
+	}
+	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 14 - GoWide, Top + 14 }, { GoWide, 122 }, bNone ? FString(TEXT("Pick a tower")) : FString::Printf(TEXT("Start on %s!"), *FGameData::Get().LevelName(Pick.Difficulty)), 42, [this] { Next(); }, nullptr, true);
+
+	// One line about the tower that was touched last.
+	const int32 Count = UE_ARRAY_COUNT(TowerFaces);
+	FString Line = Pick.Towers.Num() >= Room ? FString(TEXT("Tap one of yours to swap it")) : FString::Printf(TEXT("%d free. Tap a tower to bring it"), Room - Pick.Towers.Num());
+	for (int32 i = 0; i < Count; ++i) if (On(SpotId(TEXT("Tower"), i))) Line = FString(TowerFaces[i].Title) + TEXT(": ") + TowerFaces[i].Role;
+	const bool bKites = FFlyerFacts::bSymbol;
+	Fitted(P, Line, { 20, Top + High + 12 }, W - (bKites ? 300.f : 40.f), EFont::ExtraBold, 34, Mustard, EAlign::Left, 5);
+	if (bKites)
+	{
+		FFlyerFacts::Kite(P, { W - 214, Top + High + 34 }, 22);
+		P.Text(TEXT("Hits flyers"), { W - 180, Top + High + 16 }, EFont::ExtraBold, 29, Cream, EAlign::Left, 4);
+	}
+
+	const int32 Across = (Count + 1) / 2;
+	const float TileTop = Top + High + 66.f, CellX = (W - 28.f) / Across, CellY = (H - TileTop - 10.f) / 2.f;
+	for (int32 i = 0; i < Count; ++i)
+	{
+		const FTowerFace& T = TowerFaces[i];
+		const FName Id = SpotId(TEXT("Tower"), i);
+		const bool bUse = Me().CanUse("Tower", T.Name), bIn = Pick.Towers.Contains(T.Name);
+		const FVector2f Home(14 + i % Across * CellX, TileTop + i / Across * CellY), At = Home + FVector2f(ShakeOf(Id), 0), Size(CellX - 12, CellY - 12);
+		if (On(Id)) P.FocusRing(At, Size);
+		P.Plate(bIn ? EPlate::Teal : EPlate::Navy, At, Size);
+		const FVector2f S = PictureSize(T.Picture);
+		const float Tall = Size.Y - 78.f, K = FMath::Min((Size.X - 24.f) / FMath::Max(S.X, 1.f), Tall / FMath::Max(S.Y, 1.f));
+		P.Image(T.Picture, At + FVector2f((Size.X - S.X * K) * .5f, 10 + (Tall - S.Y * K) * .5f), S * K, bUse ? FLinearColor::White : Shadow);
+		if (!bUse) Lock(P, At + FVector2f(Size.X * .5f, 10 + Tall * .5f), 60);
+		else if (FFlyerFacts::bSymbol && FFlyerFacts::Always(T.Name)) FFlyerFacts::Kite(P, At + FVector2f(28, 32), 26);
+		const int32 Need = UProfile::StarsForTower(T.Name);
+		const FString When = bUse ? FString() : !UProfile::InGame("Tower", T.Name) ? FString(TEXT("Soon")) : Need <= Me().Stars() ? FString(TEXT("Earned")) : FString::Printf(TEXT("%d %s"), Need, Need == 1 ? TEXT("star") : TEXT("stars"));
+		Fitted(P, T.Title, At + FVector2f(Size.X * .5f, Size.Y - (bUse ? 52 : 68)), Size.X - 20, EFont::ExtraBold, 29, Cream, EAlign::Center);
+		if (!bUse) Fitted(P, When, At + FVector2f(Size.X * .5f, Size.Y - 38), Size.X - 20, EFont::ExtraBold, 26, Mustard, EAlign::Center);
+		if (bIn) P.Piece(TEXT("check"), At + FVector2f(Size.X - 50, 4), { 46, 46 });
+		Add(Id, Home, Size, [this, Id, bUse, Room, Name = T.Name]
+		{
+			if (!bUse) { Shake(Id); return; }
+			if (Pick.Towers.Contains(Name)) { Pick.Towers.Remove(Name); Sound(TEXT("ui_back"), 2); }
+			else if (Pick.Towers.Num() < Room) { Pick.Towers.Add(Name); Sound(TEXT("ui_click"), 3); }
+			else Shake(Id);
+		}, true);
+	}
+	Shell(P);
+}
+
 // ---------------------------------------------------------------- difficulty
 
 FName SMenuScreens::LastLevel() const
@@ -498,6 +904,8 @@ void SMenuScreens::ChooseLevel(int32 Which)
 	Pick.Difficulty = Difficulties[Which];
 	Sound(TEXT("pick_difficulty"), 3, Which + 1);
 	Keep();
+	// A finger that picks how hard wants to play. Towers, car and driver are the last ones, and each has its button on the map page.
+	if (Fingers::Used() && Pick.Towers.Num() && Pick.Towers.Num() <= Me().TowerSpots()) { StartRound(); return; }
 	Open(EMenu::Towers);
 }
 
@@ -548,7 +956,8 @@ void SMenuScreens::HowHard(FPainter& P)
 	const FMapCard* M = &Maps[0];
 	for (const FMapCard& C : Maps) if (C.Name == Pick.Map) M = &C;
 	Backdrop(P, M->Big ? M->Big : TEXT("race-map"), true, .35f);
-	P.Text(TEXT("How hard?"), { W * .5f, 116 }, EFont::Sign, 62, Mustard, EAlign::Center, 6, 5);
+	const bool bTouch = Fingers::Used(); // a phone has the room only for one title, and a tap on a card starts
+	if (!bTouch) P.Text(TEXT("How hard?"), { W * .5f, 116 }, EFont::Sign, 62, Mustard, EAlign::Center, 6, 5);
 	const FVector2f Size(540, 690);
 	const auto Compared = [](float V) { const int32 By = FMath::RoundToInt((V - 1.f) * 100.f); return By ? FString::Printf(TEXT("%s%d%%"), By > 0 ? TEXT("+") : TEXT("-"), FMath::Abs(By)) : FString(TEXT("Normal")); };
 	// Medium is what the other two are compared with, so the numbers in its row can be anything.
@@ -559,7 +968,7 @@ void SMenuScreens::HowHard(FPainter& P)
 		const FDifficultyInfo* Info = FGameData::Get().Difficulties.Find(Difficulties[i]);
 		if (!Info) continue;
 		const FName Id = SpotId(TEXT("Hard"), i);
-		const FVector2f At((W - 3 * Size.X - 2 * 34) * .5f + i * (Size.X + 34), 226);
+		const FVector2f At((W - 3 * Size.X - 2 * 34) * .5f + i * (Size.X + 34), bTouch ? 146.f : 226.f);
 		const bool bOn = On(Id);
 		const FPainter Q = P.Group(At, Size, bOn ? 1.03f : 1.f);
 		if (bOn) Q.FocusRing({ 0, 0 }, Size);
@@ -587,6 +996,7 @@ void SMenuScreens::HowHard(FPainter& P)
 		P.Layer = Q.Layer;
 		Add(Id, At, Size, [this, i] { ChooseLevel(i); }, false, .93f); // clear of the title
 	}
+	if (bTouch) { P.Text(TEXT("Tap one to play it"), { W * .5f, 872 }, EFont::ExtraBold, 38, Cream, EAlign::Center, 5); Shell(P); return; }
 	const FString Hint = TEXT("Choose towers");
 	const FKeyName Go = FGameSettings::Get().Hint(EAct::Accept);
 	const float KW = FPainter::KeyWidth(Go, P.bPad), TW = Measure(Hint, Font(EFont::ExtraBold, 28)).X, X = (W - KW - 16 - TW) * .5f;

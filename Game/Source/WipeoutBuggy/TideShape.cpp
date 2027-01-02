@@ -1,5 +1,6 @@
 // The overhead game's islands from the side: hills, terraces, bridges.
 #include "TideShape.h"
+#include "TideFarIslands.h"
 #include "TideMoreIslands.h"
 #include <algorithm>
 #include <cmath>
@@ -8,7 +9,7 @@
 namespace Tide
 {
 	// Low in front and high at the back, so nothing hides the road from the player. harness/tide/shape.cpp draws them and measures what is hidden.
-	const Relief Reliefs[Maps] = {
+	static Relief EveryRelief[Places] = {
 		// Sunscreen Bay
 		{ { { 0, 9, 14, 26, 15, 14, 5, 5, 15, 18 } },
 			{ { { 130, 170 }, 17 }, { { 330, 85 }, 25 }, { { 560, 70 }, 32 }, { { 760, 60 }, 35 }, { { 1000, 75 }, 32 }, { { 1180, 110 }, 27 }, { { 1330, 170 }, 24 }, { { 1060, 330 }, 21 }, { { 150, 600 }, 10 }, { { 130, 800 }, 6 }, { { 1330, 640 }, 11 }, { { 1340, 860 }, 5 } } },
@@ -47,10 +48,15 @@ namespace Tide
 			{ { { 180, 180 }, 15 }, { { 430, 130 }, 24 }, { { 700, 130 }, 28 }, { { 960, 150 }, 26 }, { { 1220, 130 }, 19 }, { { 900, 360 }, 21 }, { { 1290, 480 }, 12 }, { { 560, 640 }, 12 }, { { 620, 820 }, 5 }, { { 200, 560 }, 10 }, { { 1000, 700 }, 11 }, { { 480, 400 }, 17 }, { { 1300, 660 }, 7 } } },
 		ExtraRelief(0),
 		ExtraRelief(1),
+		ExtraRelief(2),
+		FAR_ISLANDS(FarRelief)
 		// The King's Stage: everybody meets at the foot of the hill and passes his stage at the top
 		{ { { 0, 3, 4, 5, 7, 10, 12, 13, 15, 17, 18, 17, 17, 18, 20, 21 }, { 0, 3, 4, 5, 7, 10, 12, 13, 15, 17, 18, 17, 17, 18, 20, 21 }, { 0, 4, 7, 10, 12, 13, 15, 17, 18, 17, 17, 18, 20, 21 } },
-			{ { { 740, 215 }, 20 }, { { 620, 200 }, 21 }, { { 880, 190 }, 20 }, { { 740, 110 }, 21 }, { { 480, 120 }, 23 }, { { 1000, 130 }, 22 }, { { 240, 210 }, 22 }, { { 1240, 220 }, 20 }, { { 1340, 440 }, 14 }, { { 160, 440 }, 15 }, { { 400, 640 }, 9 }, { { 530, 640 }, 9 }, { { 610, 590 }, 10 }, { { 1000, 690 }, 7 }, { { 900, 440 }, 16 }, { { 480, 930 }, 2.5f }, { { 1000, 930 }, 2.5f } } }
+			{ { { 740, 215 }, 20 }, { { 620, 200 }, 21 }, { { 880, 190 }, 20 }, { { 740, 110 }, 21 }, { { 480, 120 }, 23 }, { { 1000, 130 }, 22 }, { { 240, 210 }, 22 }, { { 1240, 220 }, 20 }, { { 1340, 440 }, 14 }, { { 160, 440 }, 15 }, { { 400, 640 }, 9 }, { { 530, 640 }, 9 }, { { 610, 590 }, 10 }, { { 1000, 690 }, 7 }, { { 900, 440 }, 16 }, { { 480, 930 }, 2.5f }, { { 1000, 930 }, 2.5f } } },
+		{ { { 0, 4, 8 } }, { { { 740, 110 }, 16 } } } // the island a player draws
 	};
+	const Relief (&Reliefs)[Places] = EveryRelief;
+	Relief& DrawnRelief() { return EveryRelief[Homemade]; }
 
 	float ToPool(int Map, Point P)
 	{

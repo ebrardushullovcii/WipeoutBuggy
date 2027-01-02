@@ -25,6 +25,9 @@ TArray<FLandZone> FEndlessLand::ReadZones(bool bPair)
 		Z.Pool = R.Num("Pool"); Z.PoolGrip = R.Num("PoolGrip"); Z.Water = Color(R.Text("Water"));
 		static const FName Patterns[] = { "Plain", "Strata", "Planks", "Airfield", "Fields", "Pistes" };
 		for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Patterns)); ++i) if (R.Name("Pattern") == Patterns[i]) Z.Pattern = ELandPattern(i);
+		TArray<FString> Fits;
+		R.Text("Fits").ParseIntoArray(Fits, TEXT("|"));
+		for (const FString& F : Fits) Z.Fits.Add(FName(*F));
 		Z.Surface = R.Int("Surface"); Z.AirGravity = R.Num("AirGravity"); Z.Grip = R.Num("Grip");
 	});
 	return Result;

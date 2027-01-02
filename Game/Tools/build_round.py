@@ -528,12 +528,34 @@ def make_title_car():
     os.makedirs(DATA, exist_ok=True); shutil.copyfile(os.path.join(folder, 'title-alive.json'), os.path.join(DATA, 'title-alive.json')); say('title car', len(names))
 
 
+def make_trip_models():
+    """For models that were imported before a Road Trip used them. See trip_models."""
+    n = 0
+    for full in sorted(TRIP_MODELS):
+        mesh = EAL.load_asset(full) if EAL.does_asset_exist(full) else None
+        if not isinstance(mesh, ue.StaticMesh): continue
+        s = SM.get_nanite_settings(mesh)
+        if not s.get_editor_property('enabled') or s.get_editor_property('fallback_target') == ue.NaniteFallbackTarget.PERCENT_TRIANGLES and s.get_editor_property('fallback_percent_triangles') > .99: continue
+        before = mesh.get_num_triangles(0); nanite(mesh, True, True); EAL.save_loaded_asset(mesh); n += 1
+        say('letters kept', full, before, 'to', mesh.get_num_triangles(0))
+    say('models of a Road Trip with all their letters', n)
+
+
+def make_trip_pictures():
+    """A Road Trip's lands, for the moment between two of them. Taken in the game with -TripPlaces and -Postcards."""
+    files = sorted(glob.glob(os.path.join(ART, 'road-trip', 'lands', 'trip-*.jpg')))
+    for f in files: texture(f, '/Game/Art/Screens', 'photo')
+    say('pictures of the lands', len(files))
+
+
 def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
     # The menus' full pictures.
     for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'attack', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage', 'build-clean-5', 'late']:
         texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
+    # The postcards of the ways to play (way-*), and of Tower Defense's islands (place-*).
+    for f in sorted(glob.glob(f'{img}/ways/*.jpg') + glob.glob(f'{img}/islands/*.jpg')): texture(os.path.normpath(f), dest, 'photo'); n += 1
     texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
     # The other maps, for their cards
     for name, f in (('map-redwater', 'map-redwater/renders/look-harbour.png'), ('map-dam', 'map-dam/renders/look-01-town-and-dam.jpg'),
@@ -561,7 +583,7 @@ def make_screens():
             if not os.path.exists(f): f = f'{ART}/{car}/renders/{shot}.png'
             if not os.path.exists(f): continue
             shutil.copy(f, os.path.join(CACHE, 'photos', f'{name}{car}.png')); texture(os.path.join(CACHE, 'photos', f'{name}{car}.png'), dest, 'photo'); n += 1
-    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + glob.glob(ART + '/tank-hats/icons/*.png') + [ART + '/finds/icons/dustin.png'] + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png']:
+    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + glob.glob(ART + '/tank-hats/icons/*.png') + [ART + '/finds/icons/dustin.png'] + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/props/qbox.png']:
         if any(k in os.path.basename(f) for k in ('race',)) or os.path.basename(f) == 'logo.png': continue
         texture(os.path.normpath(f), dest, 'ui'); n += 1
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
@@ -593,7 +615,7 @@ def make_sounds():
     say('sounds', len(files), 'files,', len(todo), 'new')
 
 
-ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('sounds', make_sounds))
+ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('trip_pictures', make_trip_pictures), ('trip_models', make_trip_models), ('sounds', make_sounds))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf8').read(), 'build_weapons.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))

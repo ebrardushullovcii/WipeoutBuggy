@@ -12,9 +12,9 @@
 namespace Tide
 {
 	/** Number of extra regular islands inserted ahead of The King's Stage. */
-	constexpr int ExtraMaps = 2;
+	constexpr int ExtraMaps = 3;
 
-	/** Island 14+ definitions (Slot 0 = Roundabout, Slot 1 = Shifting Sands). */
+	/** Island 14+ definitions (Slot 0 = Roundabout, Slot 1 = Shifting Sands, Slot 2 = Twin Tanks). */
 	Island ExtraIsland(int Slot);
 	Event ExtraEvent(int Slot);
 	Relief ExtraRelief(int Slot);

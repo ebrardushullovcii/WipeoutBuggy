@@ -17,6 +17,25 @@
 namespace
 {
 	using namespace Tide;
+	/** What share of the game a tower built at P sees that bit of road, with this reach on flat ground. Turntables and hills count. */
+	struct Sight
+	{
+		int Map; std::vector<Point> At; float Reach;
+		Sight(const Match& G, Point P, float R) : Map(G.Map), At(Stations(G.Map,P)), Reach(R * G.View(P)) {}
+		float Sees(Point Road, float Share = 1) const
+		{
+			if (At.size() == 1) return Distance(At[0],Road) < Reach*Share && !Hedged(Map,At[0],Road) ? 1.f : 0.f;
+			int N = 0; for (const Point& A : At) N += Distance(A,Road) < Reach*Share;
+			return float(N) / float(At.size());
+		}
+	};
+	/** On an island of rocks: the middle of every rock a tower still fits on. */
+	std::vector<Point> Rocks(const Match& G)
+	{
+		std::vector<Point> Out;
+		if (CustomOf(G.Map).What == Quirk::Rocks) for (const Strip& S : Islands[G.Map].Land) if (const Point P = G.Snap(S.A); G.Ground(P) == Site::Clear) Out.push_back(P);
+		return Out;
+	}
 	/** The best of a few random places: near as much road as it gets, on whichever road has the least cover so far. */
 	Point Spot(const Match& Game, std::mt19937& Dice, int Trials, float Reach)
 	{
@@ -31,13 +50,16 @@ namespace
 		}
 		Point Best;
 		float Top = -1;
+		const std::vector<Point> Bare = Rocks(Game);
 		for (int N = 0; N < Trials; ++N)
 		{
-			const Point P{ 128.f + Dice()%1225, 178.f + Dice()%735 };
+			Point P{ 128.f + Dice()%1225, 178.f + Dice()%735 };
+			if (!Bare.empty()) P = Bare[Dice() % Bare.size()];
 			if (Game.Ground(P) != Site::Clear) continue;
 			float Score = 0;
+			const Sight See(Game,P,Reach);
 			for (size_t I = 0; I < Need.size(); ++I)
-				for (float S = 0; S < Roads[I].Length; S += 30) if (Distance(P,Roads[I].At(S)) < Reach*.95f) Score += Need[I];
+				for (float S = 0; S < Roads[I].Length; S += 30) Score += Need[I] * See.Sees(Roads[I].At(S),.95f);
 			if (Score > Top) { Top = Score; Best = P; }
 		}
 		return Best;
@@ -49,6 +71,7 @@ namespace
 	{
 		int Must = -1, Side = -1, Never = -1, Star = -1; // One more of this tower, always along this path. None of that one. This hero.
 		int Pair = -1; bool bFuse = true, bGnome = false; // Both towers of this recipe side by side, merged or left as they are.
+		int Tier = -1, Gift = 0; // This talent at this level, always. -2 takes none at all.
 	};
 	/** Five players. 0 builds anywhere and upgrades anything. 1 looks for good places and sticks to a path. 2 also mixes its towers, finishes paths, merges and sets off abilities when it pays. 3 plays like 2, but only ever has four towers beside the first quarter of the road. 4 plays like a good human: reads upcoming waves, places on strong squares past the swim-ring zone, saves for big steps and merges, covers flyers/hidden/sleepers, and drives the car purposefully. */
 	struct Player
@@ -178,6 +201,7 @@ namespace
 			for (int Q = 0; Q < int(Islands[Game.Map].Squares.size()); ++Q)
 				if (Game.Free(Q) && Game.Ground(Islands[Game.Map].Squares[size_t(Q)].At) == Site::Clear)
 					Cands.push_back(Islands[Game.Map].Squares[size_t(Q)].At);
+			for (const Point& P : Rocks(Game)) Cands.push_back(P);
 			// Deterministic coarse grid covering the whole island.
 			for (float X = 148.f; X <= 1340.f; X += 52.f)
 				for (float Y = 192.f; Y <= 896.f; Y += 52.f)
@@ -264,6 +288,7 @@ namespace
 				}
 
 				const float EffReach = BaseReach * (SqKind == ForFar ? 1.25f : 1.f);
+				const Sight See(Game, P, EffReach);
 				float RoadScore = 0.f;
 				int RoadsSeen = 0;
 				const Island& Isl = Islands[Game.Map];
@@ -275,12 +300,13 @@ namespace
 					const LoopSpan Span = bRing ? RingSpan(R) : LoopSpan{};
 					for (float S = 0.f; S < R.Length; S += 40.f)
 					{
-						if (Distance(P, R.At(S)) >= EffReach * .94f) continue;
+						const float Seen = See.Sees(R.At(S), .94f);
+						if (Seen <= 0) continue;
 						const float Share = S / std::max(1.f, R.Length);
 						float Zone = Share < .27f ? .28f : Share < .33f ? 1.15f : Share <= .84f ? 1.75f : Share <= .95f ? 1.25f : .75f;
 						if (Isl.Fast.Pace > 1.05f && Share >= Isl.Fast.From - .15f && Share <= Isl.Fast.From + .12f) Zone *= 1.22f;
 						if (bRing && std::abs(S - Span.Exit) < 180.f) Zone *= 1.15f;
-						One += Zone;
+						One += Zone * Seen;
 					}
 					if (One > 0.f) { ++RoadsSeen; RoadScore += One * Need[I]; }
 				}
@@ -993,23 +1019,27 @@ namespace
 		int Choose()
 		{
 			if (Same >= 0) return Same;
+			if (Game.Banned) for (int I = 0; I < 200; ++I) if (const int Type = int(Dice()%Kinds); Game.Allows(Type) && (Type != Bank || Game.Wave < 9)) return Type;
 			const int Count = int(Game.Towers.size());
 			// Water and lightning first: they hit everything. A lighthouse soon, for whoever hides.
 			const int First[] = { Cannon, Zap, Ice, Light };
 			// The driver is one of the towers, so the first four are the second to the fifth.
 			if (const int Own = Count - 1; Do.Must >= 0 && Own == 4) return Do.Must;
 			else if (Do.Pair >= 0 && (Own == 4 || Own == 5)) return Own == 4 ? Recipes[Do.Pair].A : Recipes[Do.Pair].B;
-			if ((Skill >= 2 ? Count < 4 : Count < 2) && First[Count] != Do.Never) return First[Count];
+			if ((Skill >= 2 ? Count < 4 : Count < 2) && First[Count] != Do.Never && Game.Allows(First[Count])) return First[Count];
 			for (int I = 0; I < 9; ++I)
 			{
 				const int Type = int(Dice()%Kinds);
-				if (Type == Do.Never) continue;
+				if (Type == Do.Never || !Game.Allows(Type)) continue;
 				int Alike = 0;
 				for (const auto& T : Game.Towers) Alike += T.Has(Type);
 				if (Alike >= (Skill >= 2 && (Type == Bank || Type == Volume) ? 1 : 2) || (Type == Bank && (Skill < 2 || Game.Wave > Game.Last()/2)) || (Type == Volume && Count < 5)) continue;
 				return Type;
 			}
-			return Do.Never == Cannon ? Zap : Cannon;
+			const int Plain = Do.Never == Cannon ? Zap : Cannon;
+			if (Game.Allows(Plain)) return Plain;
+			for (int K = 0; K < Kinds; ++K) if (K != Bank && K != Volume && Game.Allows(K)) return K;
+			return Plain;
 		}
 		bool Fuses(int A, int B) const
 		{
@@ -1034,7 +1064,7 @@ namespace
 					if (Game.Hire(Star,Skill ? Place(Cast[Star].Reach) : Game.Door()) < 0) return;
 					continue;
 				}
-				if (Count < Most)
+				if (Count < Most && (CustomOf(Game.Map).What != Quirk::Rocks || !Rocks(Game).empty()))
 				{
 					const int Type = Choose();
 					if (!Game.Afford(Kits[Type].Cost)) return;
@@ -1158,17 +1188,15 @@ namespace
 				// Choice 0 = driving / crates (Crumbs: crates); Choice 1 = parked aura (Crumbs: ramming).
 				if (Car.Star == 2)
 				{
-					Bias0 += bMultiRoad ? .25f : -.10f;
-					Bias0 += (Skill == 1) ? .15f : -.15f;
+					Bias0 += bMultiRoad ? .18f : -.12f;
 				}
 				else
 				{
-					Bias0 += (Skill == 2 ? .22f : Skill == 1 ? -.18f : 0.f);
-					Bias0 += bMultiRoad ? .20f : -.10f;
-					Bias0 += (NearTowers >= 3) ? -.25f : .15f;
-					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .20f; // Lab assistant wets for Zap
-					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .20f; // Cool head amps Ice
-					if (Car.Star == 7 && F.FlySoon && AirTowers < 2) Bias0 += .20f; // Orbit drive grounds flyers
+					Bias0 += bMultiRoad ? .15f : -.10f;
+					Bias0 += (NearTowers >= 2) ? -.18f : .12f;
+					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .15f; // Lab assistant wets for Zap
+					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .15f; // Cool head amps Ice
+					if (Car.Star == 7 && F.FlySoon && AirTowers < 2) Bias0 += .15f; // Orbit drive grounds flyers
 				}
 			}
 			else if (Tier == 1)
@@ -1210,7 +1238,7 @@ namespace
 			static const bool bNoTalents = std::getenv("TIDE_NO_TALENTS") != nullptr;
 			if (bNoTalents) return;
 			for (int Tier = Game.TalentWaiting(); Tier >= 0; Tier = Game.TalentWaiting())
-				if (!Game.PickTalent(Tier, ChooseTalent(Tier))) break;
+				if (Do.Tier == -2 || !Game.PickTalent(Tier, Do.Tier == Tier ? Do.Gift : ChooseTalent(Tier))) break;
 		}
 		void Act()
 		{
@@ -1218,6 +1246,18 @@ namespace
 			if (Skill == 4) { Act4(); return; }
 			if (Skill == 0) return;
 			if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
+			// Junk goes first, one heap after another, and then the car drives back to where it stood.
+			if (const Custom& C = CustomOf(Game.Map); C.What == Quirk::Junk && Game.Hired() >= 0)
+			{
+				const Structure& Car = Game.Towers[size_t(Game.Hired())];
+				if (Game.Wave <= 1 && Base.X < 0) Base = Car.Pos;
+				int Next = -1; float Near = 1e9f; bool bAt = false;
+				for (size_t I = 0; I < C.Where.size(); ++I) if (!(Game.Odd.Tidy >> I & 1)) { const float D = Distance(Car.Pos,C.Where[I].At); bAt |= D < TidyNear-5; if (D < Near) { Near = D; Next = int(I); } }
+				if (bAt) return Abilities();
+				if (Next >= 0 && !Car.bDrives) for (int K = 0; K < 12; ++K) { const float A = float(K)*.5236f; if (Game.Go(C.Where[size_t(Next)].At + Point{ std::cos(A)*84, std::sin(A)*84 })) break; }
+				if (Next < 0 && !bHome && !Car.bDrives) { bHome = true; Game.Go(Base); }
+				if (Next >= 0) return Abilities();
+			}
 			// Skill 2 drives aggressively unless it took a parked-aura talent.
 			if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
 			{
@@ -1236,6 +1276,12 @@ namespace
 					if (N > 0) { const Point Mid = Sum * (1.f / float(N)); if (Distance(Car.Pos, Mid) > 105.f) Game.Go(Mid); }
 				}
 			}
+			Abilities();
+		}
+		Point Base{ -1, -1 };
+		bool bHome = false;
+		void Abilities()
+		{
 			for (int I = 0; I < int(Game.Towers.size()); ++I) for (int Slot = 0; Slot < 2; ++Slot)
 			{
 				const Structure& T = Game.Towers[I];
@@ -1450,7 +1496,7 @@ int main(int argc, char** argv)
 	}
 	if (Mode == "worth")
 	{
-		// worth SEEDS LEVEL HEALTH [PART]: what each tower, path, merge and hero is worth. The same games again and again, each time with one thing that must or may not be built.
+		// worth SEEDS LEVEL HEALTH [PART]: what each tower, path, merge, hero and talent is worth. The same games again and again, each time with one thing that must or may not be built.
 		// Health should bring the plain game close to half won: that's where a difference shows best.
 		const int Runs = argc > 2 ? std::atoi(argv[2]) : 68, Level = argc > 3 ? std::atoi(argv[3]) : 1;
 		const float Health = argc > 4 ? float(std::atof(argv[4])) : 1.f;
@@ -1465,6 +1511,11 @@ int main(int argc, char** argv)
 		if (Has("never")) for (int K = 0; K < Kinds; ++K) { D = {}; D.Never = K; All.emplace_back(std::string("never ") + Kits[K].Name, D); }
 		if (Has("pairs")) for (int K = 0; K < Merges; ++K) for (int P = 0; P < 2; ++P) { D = {}; D.Pair = K; D.bFuse = P == 0; All.emplace_back(std::string(P ? "apart " : "merged ") + Recipes[K].Name, D); }
 		if (Has("heroes")) for (int K = 0; K < Heroes; ++K) { D = {}; D.Star = K; All.emplace_back(std::string("hero ") + Cast[K].Name, D); }
+		if (Has("talents")) for (int K = 0; K < Heroes; ++K)
+		{
+			D = {}; D.Star = K; D.Tier = -2; All.emplace_back(std::string(Cast[K].Name) + ", no talents", D);
+			for (int I = 0; I < TalentTiers*TalentChoices; ++I) { D.Tier = I/TalentChoices; D.Gift = I%TalentChoices; All.emplace_back(std::string(Cast[K].Name) + " " + std::to_string(TalentLevels[D.Tier]) + " " + Talents[K][D.Tier][D.Gift].Name, D); }
+		}
 		if (Has("gnome")) { D = {}; D.bGnome = true; All.emplace_back("Gnorman", D); }
 		// Any words after that take only what has one of them in its name, next to the plain game.
 		std::vector<Try*> Use;

@@ -1,4 +1,5 @@
 #include "TripScreens.h"
+#include "DriverVoice.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Challenges.h"
@@ -6,27 +7,62 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootScreen.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "TripBook.h"
+#include "TripAlbum.h"
+#include "TripDares.h"
+#include "TripExtras.h"
+#include "TripSets.h"
 #include "TripSettings.h"
+#include "TripShop.h"
 #include "TripSigns.h"
+#include "TripTables.h"
+#include "TripGarageLook.h"
 
 using namespace TripSigns;
 
+namespace TripGarage
+{
+	const FPageInfo Pages[] =
+	{
+		{ TEXT("Route"), TEXT("Where are we going?"), 0, TEXT("Route"), nullptr, TEXT("secret-map") }, { TEXT("Car"), TEXT("Pick a car"), 0, TEXT("Car"), nullptr, TEXT("buggy") },
+		{ TEXT("Driver"), TEXT("Who drives?"), 0, TEXT("Driver"), nullptr, TEXT("driver-nitro") }, { TEXT("Weapon"), TEXT("What's on the roof?"), 0, TEXT("Weapon"), nullptr, TEXT("roof-rack") },
+		{ TEXT("Badge"), TEXT("One card of a set from the start"), 0, TEXT("Badge"), TEXT("Badges"), TEXT("nitro-sticker") }, { TEXT("Dares"), TEXT("Odd trips"), 0, TEXT("Dare"), TEXT("Dares"), TEXT("dead-end") },
+		{ TEXT("Today"), TEXT("New every day"), 0, TEXT("Day"), TEXT("Daily"), TEXT("fortune-cookie") },
+		{ TEXT("Shop"), TEXT("It stays on every car"), 1, TEXT("Ware"), nullptr, TEXT("shop-toolbox") }, { TEXT("Ranks"), TEXT("Driving makes them better"), 1, TEXT("Rank"), nullptr, TEXT("racing-stripes") },
+		{ TEXT("Leave at home"), TEXT("Cards you don't want to see"), 1, TEXT("Home"), TEXT("Home"), TEXT("lost-sock") },
+		{ TEXT("Challenges"), TEXT("Each opens something"), 2, TEXT("Goal"), nullptr, TEXT("bumper-sticker") }, { TEXT("Album"), TEXT("Everything there is to find"), 2, TEXT("Card"), nullptr, TEXT("dash-cam") },
+		{ TEXT("Secrets"), TEXT("One in every land"), 2, TEXT("Secret"), nullptr, TEXT("crystal-ball") }, { TEXT("Records"), TEXT("Your best so far"), 2, TEXT("Record"), nullptr, TEXT("paper-crown") }
+	};
+	static_assert(UE_ARRAY_COUNT(Pages) == FTripPages::Count);
+	const TCHAR* const GoalFilters[7] = { TEXT("All"), TEXT("Still open"), TEXT("Done"), TEXT("New cards"), TEXT("In the garage"), TEXT("Stronger"), TEXT("Gas money") };
+}
+
 namespace
 {
-	const TCHAR* PageNames[] = { TEXT("Cars"), TEXT("Drivers"), TEXT("First weapon"), TEXT("Shop"), TEXT("Challenges"), TEXT("Records") };
+	/** What only makes something better that is there already. */
+	bool bBetter(FName Kind) { return Kind == "Skill" || Kind == "Skill3" || Kind == "Target" || Kind == "Local"; }
 
-	/** 1.6 seconds, but 12,000 metres. */
-	FString Tally(float V, bool bSmall) { return bSmall ? FString::Printf(TEXT("%.1f"), V) : Number(FMath::FloorToInt(V)); }
+}
 
-	void Hints(const FPainter& P, const FString& Line, float W, float Y) { P.Text(Line, { W * .5f, Y }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4); }
+namespace TripGarage
+{
+	TArray<FTripGoal> GoalsIn(int32 Filter)
+	{
+		TArray<FTripGoal> Out = FTripBook::Get().Goals();
+		if (Filter > 0) Out.RemoveAll([Filter](const FTripGoal& G) { return !(Filter == 1 ? !G.bDone : Filter == 2 ? G.bDone : Filter == 3 ? G.Kind == "Card" : Filter == 5 ? bBetter(G.Kind) : Filter == 6 ? G.Kind == "Money" : G.Kind != "Card" && G.Kind != "Money" && !bBetter(G.Kind)); });
+		return Out;
+	}
 }
 
 // ---------------------------------------------------------------- the garage
 
 void FTripPages::Open(ARoadTrip& Trip, EPage At)
 {
-	bOpen = true; Page = At; Selected = 0;
+	bOpen = bKeys = true; Page = At; Selected = 0; Filter = 0;
+	TripDares::Want(NAME_None); // the garage shows what was picked, and "once more" remembers the dare by itself
+	bWaiting = At == Routes && Trip.News.RoundSeconds <= 0.f && FTripSave::Has();
+	if (bWaiting) Spots.Focus("GoOn");
 	Turn(0);
 	UGameplayStatics::SetGamePaused(&Trip, true);
 }
@@ -34,42 +70,107 @@ void FTripPages::Open(ARoadTrip& Trip, EPage At)
 int32 FTripPages::Many() const
 {
 	const FTripBook& Book = FTripBook::Get();
+	if (const FTripTilePage* Tiles = TilesOf(Page)) return Tiles->Tiles(Filter).Num();
 	switch (Page)
 	{
+	case Routes: return TripRoutes::All().Num() + 1 + TripRoutes::Levels().Num();
 	case Cars: return Book.Cars().Num();
 	case Drivers: return Book.Drivers().Num();
 	case Weapons: return Book.Weapons().Num();
-	case Shop: return Book.Shop().Num();
-	case Goals: return Book.Goals().Num();
-	case Records: case Count: break;
+	case Badges: return Book.Badges().Num();
+	case Goals: return TripGarage::GoalsIn(Filter).Num();
+	default: break;
 	}
 	return 0;
 }
 
-int32 FTripPages::Columns() const { return Page == Goals ? 2 : Page == Shop ? 3 : Page == Weapons ? 7 : 5; }
+int32 FTripPages::Columns() const
+{
+	if (Page == Goals) return 2;
+	if (Page == Routes) return 5;
+	const FTripTilePage* Tiles = TilesOf(Page);
+	const int32 Usual = Tiles ? FMath::Max(Tiles->Columns(), 1) : Page == Weapons ? 7 : 5;
+	// So many on a usual screen, and more of them instead of larger ones where there is room.
+	return FMath::Max(Usual, FMath::FloorToInt(ShelfWide * Usual / 1262.f + .02f));
+}
 
 void FTripPages::Turn(int32 Way)
 {
-	Page = EPage((int32(Page) + Way + int32(Count)) % int32(Count));
-	Selected = 0;
+	int32 To = Page;
+	for (int32 i = 0; i < Count && Way; ++i) { To = (To + (Way > 0 ? 1 : -1) + int32(Count)) % int32(Count); if (Exists(EPage(To))) break; }
+	TurnTo(EPage(To));
+}
+
+FTripTilePage* FTripPages::TilesOf(EPage Of)
+{
+	switch (Of)
+	{
+	case Shop: return &TripShop::Page();
+	case Home: return &TripAlbum::Home();
+	case Album: return &TripAlbum::Album();
+	case Dares: return TripExtras::Page(ETripShelf::Dares);
+	case Daily: return TripExtras::Page(ETripShelf::Daily);
+	case Ranks: return TripExtras::Page(ETripShelf::Ranks);
+	case Secrets: return TripExtras::Page(ETripShelf::Secrets);
+	default: return nullptr;
+	}
+}
+
+bool FTripPages::Exists(EPage Of)
+{
+	if (Of != Dares && Of != Daily && Of != Ranks && Of != Secrets) return true;
+	const FTripTilePage* Tiles = TilesOf(Of);
+	return Tiles && Tiles->Tiles(0).Num() > 0;
+}
+
+int32 FTripPages::NewOn(EPage Of) { return FTripBook::Get().News(TripGarage::Pages[Of].Kind) + FTripBook::Get().IsNew("Feature", TripGarage::Pages[Of].Feature ? FName(TripGarage::Pages[Of].Feature) : NAME_None); }
+
+bool FTripPages::IsLocked(EPage Of, FTripGoal& How, FString& What)
+{
+	const TCHAR* Feature = TripGarage::Pages[Of].Feature;
+	if (!Feature || !FTripBook::Get().HowToOpen("Feature", Feature, How)) return false;
+	TripTables::Read(TEXT("trip_features.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == FName(Feature)) What = R.Text("What"); });
+	return true;
+}
+
+void FTripPages::TurnTo(EPage To)
+{
+	Page = To; LastIn[TripGarage::Pages[To].Part] = To; TurnedAt = Now;
+	Selected = 0; Filter = 0; FirstRow = 0;
+	if (const TCHAR* Feature = TripGarage::Pages[To].Feature) FTripBook::Get().Seen("Feature", Feature);
 	const FTripBook& Book = FTripBook::Get();
-	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : TArray<FTripChoice>();
+	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : Page == Badges ? Book.Badges() : TArray<FTripChoice>();
 	for (int32 i = 0; i < All.Num(); ++i) if (All[i].bPicked) Selected = i;
+	if (Page == Routes) for (int32 i = 0; i < TripRoutes::All().Num(); ++i) if (TripRoutes::All()[i].Name == Book.Route()) Selected = i;
 }
 
 void FTripPages::Drive(ARoadTrip& Trip)
 {
 	const FTripBook& Book = FTripBook::Get();
 	bOpen = false;
+	if (!TripDares::Running().IsNone()) { TripDares::Want(NAME_None); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; } // an ordinary trip again
+	TripDares::Want(NAME_None);
 	const FName Gun = Book.Weapon();
 	// The trip behind the garage hasn't begun and is the right one already.
-	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
+	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Trip.Journey.Route.Name == Book.Route() && Trip.Journey.Level.Name == Book.Hardness() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
+	Trip.bGivesUp = true;
 	Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld());
 }
 
 bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 {
 	if (!bOpen) return false;
+	FTripGoal Locked; FString LockedWhat;
+	const bool bLocked = IsLocked(Page, Locked, LockedWhat);
+	if (bWaiting)
+	{
+		const bool bLeft = Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left, bRight = Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right;
+		if (bLeft || bRight) { Spots.Step(FVector2f(bLeft ? -1.f : 1.f, 0.f)); TripSigns::Say(&Trip, TEXT("ui_hop"), 6); }
+		else if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom) Spots.Act();
+		else if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right) { TripSigns::Say(&Trip, TEXT("ui_back"), 2); Leave(Trip); }
+		return true;
+	}
+	if (Key != EKeys::MouseScrollUp && Key != EKeys::MouseScrollDown && Key != EKeys::Enter && Key != EKeys::Escape && Key != EKeys::SpaceBar) bKeys = true;
 	const int32 N = Many(), Wide = Columns(), WasPage = Page, WasSelected = Selected;
 	if (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder) Turn(-1);
 	else if (Key == EKeys::E || Key == EKeys::Tab || Key == EKeys::Gamepad_RightShoulder) Turn(1);
@@ -77,24 +178,39 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if (Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right) Selected = N ? (Selected + 1) % N : 0;
 	else if (Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up) { if (Selected >= Wide) Selected -= Wide; }
 	else if (Key == EKeys::Down || Key == EKeys::S || Key == EKeys::Gamepad_DPad_Down) { if (Selected + Wide < N) Selected += Wide; else if (N && Selected / Wide < (N - 1) / Wide) Selected = N - 1; }
-	else if (Page == Shop && (Key == EKeys::F || Key == EKeys::Gamepad_FaceButton_Left)) { if (FTripBook::Get().Refund()) Trip.Noise2D("XpPickup"); }
+	else if ((Key == EKeys::F || Key == EKeys::Gamepad_FaceButton_Left) && (Page == Goals || TilesOf(Page)))
+	{
+		const int32 Many = Page == Goals ? int32(UE_ARRAY_COUNT(TripGarage::GoalFilters)) : TilesOf(Page)->Filters().Num();
+		if (Many > 1) { Filter = (Filter + 1) % Many; Selected = 0; Trip.Noise2D("Click"); }
+	}
+	else if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown)
+	{
+		// A row further, and the same place in it.
+		if (Key == EKeys::MouseScrollUp ? Selected >= Wide : Selected + Wide < N) { const int32 By = Key == EKeys::MouseScrollUp ? -1 : 1; Selected += By * Wide; FirstRow = FMath::Max(FirstRow + By, 0); }
+	}
 	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom)
 	{
 		FTripBook& Book = FTripBook::Get();
-		if (Page == Shop)
+		if (bLocked) { Trip.Noise2D("Denied"); return true; }
+		if (FTripTilePage* Tiles = TilesOf(Page))
 		{
-			const TArray<FTripWare> Wares = Book.Shop();
-			if (Wares.IsValidIndex(Selected) && Book.Buy(Wares[Selected].Key)) Trip.Noise2D("XpLarge");
-			else Trip.Noise2D("Denied");
-			Selected = FMath::Clamp(Selected, 0, FMath::Max(Many() - 1, 0));
+			const TArray<FTripTile> All = Tiles->Tiles(Filter);
+			if (All.IsValidIndex(Selected) && !Tiles->Verb(All[Selected]).IsEmpty()) Trip.Noise2D(Tiles->Take(Trip, All[Selected]) ? "Trick" : "Denied");
 			return true;
 		}
-		const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : TArray<FTripChoice>();
+		if (Page == Routes) { TakeRoute(Trip); return true; }
+		const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : Page == Badges ? Book.Badges() : TArray<FTripChoice>();
 		if (All.IsValidIndex(Selected) && !All[Selected].bPicked)
 		{
 			// A locked car that can be paid for is bought first.
 			if (Page == Cars && !All[Selected].bOpen && !Book.Buy(FName(*(TEXT("Car.") + All[Selected].Name.ToString())))) { Trip.Noise2D("Denied"); return true; }
-			if (Book.Pick(Page == Cars ? "Car" : Page == Drivers ? "Driver" : "Weapon", All[Selected].Name)) Trip.Noise2D("Trick");
+			if (Book.Pick(Page == Cars ? "Car" : Page == Drivers ? "Driver" : Page == Badges ? "Badge" : "Weapon", All[Selected].Name))
+			{
+				// Cars and drivers say hello, like in the main game's garage.
+				if (Page == Cars) TripSigns::Say(&Trip, *FString::Printf(TEXT("pick_car_%02d"), Selected % 10 + 1));
+				else if (Page != Drivers) Trip.Noise2D("Trick");
+				else if (!UDriverVoice::Hello(&Trip, All[Selected].Name)) TripSigns::Say(&Trip, *FString::Printf(TEXT("pick_driver_%02d"), Selected % 10 + 1));
+			}
 		}
 		else Drive(Trip);
 	}
@@ -102,8 +218,14 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
 	{
 		bOpen = false;
+		if (!Trip.IsOver() && !Trip.bAtFinish) TripDares::Restore(); // the dare on the road goes on
 		// Back to the page it came from. In front of a new trip there is none, so that's the title.
-		if (Trip.News.RoundSeconds > 0.f) return true;
+		if (Trip.News.RoundSeconds > 0.f)
+		{
+			if (!IsStopped(Trip) && !Trip.IsPicking() && !Trip.Journey.IsBetween() && !Settings.IsOpen())
+				UGameplayStatics::SetGamePaused(&Trip, false);
+			return true;
+		}
 		Trip.bStopping = true;
 		UGameplayStatics::SetGamePaused(&Trip, false);
 		UGameplayStatics::OpenLevel(&Trip, TEXT("/Game/Maps/Coast"));
@@ -115,132 +237,19 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 
 void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 {
-	const FTripBook& Book = FTripBook::Get();
-	const float Mid = W * .5f, Left = Mid - 900.f, Top = 218.f;
-	ARoadTrip* T = &Trip;
-	// A click picks what it's on, and once more takes it, like Enter.
-	const auto Tile = [this, T](int32 i, FVector2f At, FVector2f Size) { Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; Press(*T, EKeys::Enter); }, true }); };
-	P.Fill({ 0, 0 }, { W, H }, Ink.CopyWithNewOpacity(.9f));
-	P.Text(TEXT("PACK FOR THE ROAD TRIP"), { Mid, 22 }, EFont::Sign, 62, Mustard, EAlign::Center, 6, 4);
-	for (int32 i = 0; i < Count; ++i)
+	if (bWaiting) { PaintWaiting(P, Trip, W, H); return; }
+	PaintFrame(P, Trip, W, H);
+	FString GoodFor;
+	if (FTripGoal How; IsLocked(Page, How, GoodFor)) PaintLocked(P, How, GoodFor, W, H);
+	else if (const FTripTilePage* Tiles = TilesOf(Page))
 	{
-		const FVector2f At(Mid + (i - Count * .5f) * 262.f + 8.f, 118.f);
-		P.Plate(i == Page ? EPlate::Mustard : EPlate::Navy, At, { 246, 66 });
-		P.Text(PageNames[i], At + FVector2f(123, 16), EFont::Sign, 26, i == Page ? Ink : Cream, EAlign::Center);
-		Spots.Add({ FName(*FString::Printf(TEXT("Tab%d"), i)), At, { 246, 66 }, [this, i] { Turn(i - int32(Page)); }, true });
+		PaintTiles(P, Trip, *Tiles, W, H);
+		// Whatever stands on the big sign has been seen.
+		if (const TArray<FTripTile> All = Tiles->Tiles(Filter); All.IsValidIndex(Selected) && All[Selected].bNew) for (const TCHAR* Kind : { TripGarage::Pages[Page].Kind, TEXT("Card"), TEXT("Car"), TEXT("Driver") }) { FString Front, Car; FTripBook::Get().Seen(Kind, Page == Shop && All[Selected].Name.ToString().Split(TEXT("."), &Front, &Car) && Front != TEXT("Car") ? FName(*Front) : All[Selected].Name); }
 	}
-	P.Text(P.bPad ? TEXT("LB") : TEXT("Q"), { Mid - Count * 131.f - 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
-	P.Text(P.bPad ? TEXT("RB") : TEXT("E"), { Mid + Count * 131.f + 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
-
-	P.Text(Number(Book.Money()) + TEXT(" gas money"), { Left + 1800.f, 40 }, EFont::Sign, 32, Mustard, EAlign::Right, 4);
-	const int32 Wide = Columns();
-	if (Page == Shop)
-	{
-		const TArray<FTripWare> All = Book.Shop();
-		const int32 Rows = 6, First = FMath::Clamp(Selected / Wide - Rows / 2, 0, FMath::Max(0, (All.Num() + Wide - 1) / Wide - Rows));
-		for (int32 i = First * Wide; i < FMath::Min(All.Num(), (First + Rows) * Wide); ++i)
-		{
-			const FTripWare& G = All[i];
-			const FVector2f At(Left + (i % Wide) * 607.f, Top + (i / Wide - First) * 122.f), Size(586, 110);
-			P.Plate(G.IsFull() ? EPlate::Teal : EPlate::Navy, At, Size);
-			if (i == Selected) P.FocusRing(At, Size);
-			Tile(i, At, Size);
-			// Cars have their picture from the garage, and everything else one of its own.
-			const FString Key = G.Key.ToString(), Icon = G.Kind == "Car" ? TEXT("car-") + FLootScreen::Icon(FName(*Key.RightChop(4))) : TEXT("shop-") + FLootScreen::Icon(G.Kind == "Tuning" ? FName("Tuning") : G.Key);
-			const float In = HasPicture(Icon) ? 112.f : 24.f, Wide1 = G.Kind == "Car" ? 430.f - In : 440.f - In;
-			if (In > 24.f) { if (G.Kind == "Car") P.Standing(Icon, At + FVector2f(12, 14), { 92, 82 }, FLinearColor::White); else P.Image(Icon, At + FVector2f(14, 11), { 88, 88 }); }
-			P.Text(G.Title, At + FVector2f(In, 12), EFont::Sign, Fit(G.Title, EFont::Sign, 26, Wide1), Mustard);
-			Block(P, G.What, At + FVector2f(In, 48), { Wide1, 56 }, EFont::Bold, 20, Cream, EAlign::Left);
-			if (G.Kind != "Car") Dots(P, At + FVector2f(562.f - (G.Most - 1) * 19.f - 8.f, 30), G.Level, G.Most);
-			P.Text(G.IsFull() ? FString(TEXT("Full")) : Number(G.Price), At + FVector2f(562, 56), EFont::Sign, 30, G.IsFull() ? Cream : G.bCanBuy ? Green : Foam.CopyWithNewOpacity(.55f), EAlign::Right);
-		}
-		Hints(P, P.bPad ? TEXT("A  Buy      X  Give all upgrades back      Y  Drive      B  Back") : TEXT("Enter  Buy      F  Give all upgrades back      Space  Drive      Esc  Back"), W, H - 72.f);
-		return;
-	}
-	if (Page == Goals)
-	{
-		const TArray<FTripGoal> All = Book.Goals();
-		int32 Done = 0;
-		for (const FTripGoal& G : All) Done += G.bDone;
-		const int32 Rows = 6, First = FMath::Clamp(Selected / Wide - Rows / 2, 0, FMath::Max(0, (All.Num() + Wide - 1) / Wide - Rows));
-		for (int32 i = First * Wide; i < FMath::Min(All.Num(), (First + Rows) * Wide); ++i)
-		{
-			const FTripGoal& G = All[i];
-			const FVector2f At(Left + (i % Wide) * 910.f, Top + (i / Wide - First) * 122.f), Size(890, 110);
-			P.Plate(G.bDone ? EPlate::Teal : EPlate::Navy, At, Size);
-			if (i == Selected) P.FocusRing(At, Size);
-			P.Text(G.Title, At + FVector2f(26, 12), EFont::Sign, Fit(G.Title, EFont::Sign, 29, 380.f), Mustard);
-			P.Text(G.Opens, At + FVector2f(864, 16), EFont::ExtraBold, Fit(G.Opens, EFont::ExtraBold, 22, 430.f), Foam, EAlign::Right);
-			P.Text(G.What, At + FVector2f(26, 56), EFont::Bold, Fit(G.What, EFont::Bold, 23, G.bDone ? 760.f : 560.f), Cream);
-			if (G.bDone) P.Piece(TEXT("check"), At + FVector2f(806, 50), { 44, 44 });
-			else
-			{
-				P.Bar(At + FVector2f(620, 52), { 244, 22 }, G.Now / FMath::Max(G.Need, .001f), Mustard, 8, true);
-				P.Text(FString::Printf(TEXT("%s / %s"), *Tally(G.Now, FMath::Frac(G.Need) > .01f), *Tally(G.Need, FMath::Frac(G.Need) > .01f)), At + FVector2f(742, 76), EFont::Bold, 19, Cream, EAlign::Center);
-			}
-		}
-		P.Text(FString::Printf(TEXT("%d of %d done"), Done, All.Num()), { Mid, H - 118.f }, EFont::Sign, 30, Mustard, EAlign::Center, 4);
-		Hints(P, P.bPad ? TEXT("D-pad  Browse      A  Drive      B  Back") : TEXT("Arrows  Browse      Enter  Drive      Esc  Back"), W, H - 64.f);
-		return;
-	}
-	if (Page == Records)
-	{
-		const TArray<FTripRecord> All = Book.Records();
-		for (int32 i = 0; i < All.Num(); ++i)
-		{
-			const FVector2f At(Left + (i % 2) * 910.f, Top + (i / 2) * 84.f);
-			P.Plate(EPlate::Navy, At, { 890, 74 });
-			P.Text(All[i].Title, At + FVector2f(28, 19), EFont::Bold, Fit(All[i].Title, EFont::Bold, 28, 500.f), Cream);
-			P.Text(All[i].Value, At + FVector2f(862, 17), EFont::Sign, Fit(All[i].Value, EFont::Sign, 32, 320.f), All[i].bNew ? Green : Mustard, EAlign::Right);
-		}
-		Hints(P, P.bPad ? TEXT("A  Drive      B  Back") : TEXT("Enter  Drive      Esc  Back"), W, H - 64.f);
-		return;
-	}
-
-	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Book.Weapons();
-	const float Grid = 1260.f, Space = 14.f, TileW = (Grid - Space * (Wide - 1)) / Wide, High = Page == Weapons ? 162.f : 226.f;
-	const int32 Rows = FMath::FloorToInt((H - Top - 130.f) / (High + Space)), First = FMath::Clamp(Selected / Wide - Rows / 2, 0, FMath::Max(0, (All.Num() + Wide - 1) / Wide - Rows));
-	const auto Face = [this](const FPainter& Q, const FTripChoice& C, FVector2f At, FVector2f Box)
-	{
-		const FLinearColor Tint = C.bOpen ? FLinearColor::White : FLinearColor(.16f, .18f, .2f, .8f);
-		if (Page == Cars) { Q.Standing(C.Name == "Buggy" ? FString(TEXT("buggy")) : TEXT("car-") + FLootScreen::Icon(C.Name), At, Box, Tint); return; }
-		const float S = FMath::Min(Box.X, Box.Y);
-		const FVector2f Corner = At + (Box - FVector2f(S, S)) * .5f;
-		if (C.Name.IsNone()) Q.Star(Corner + FVector2f(S, S) * .5f, S * .4f, Mustard);
-		else Q.Image(Page == Drivers ? FChallenges::Icon(C.Name) : FLootScreen::Icon(C.Name), Corner, { S, S }, Tint);
-	};
-	for (int32 i = First * Wide; i < FMath::Min(All.Num(), (First + Rows) * Wide); ++i)
-	{
-		const FTripChoice& C = All[i];
-		const FVector2f At(Left + (i % Wide) * (TileW + Space), Top + (i / Wide - First) * (High + Space)), Size(TileW, High);
-		P.Plate(C.bPicked ? EPlate::Teal : EPlate::Navy, At, Size);
-		if (i == Selected) P.FocusRing(At, Size);
-		Tile(i, At, Size);
-		Face(P, C, At + FVector2f(16, 12), { TileW - 32, High - 62 });
-		P.Text(C.Title, At + FVector2f(TileW * .5f, High - 42), EFont::ExtraBold, Fit(C.Title, EFont::ExtraBold, 22, TileW - 24), C.bOpen ? Cream : Foam.CopyWithNewOpacity(.6f), EAlign::Center);
-		if (!C.bOpen) P.Image(TEXT("lock"), At + FVector2f(TileW * .5f - 36, High * .5f - 60), { 72, 72 });
-		if (C.bPicked) P.Piece(TEXT("check"), At + FVector2f(TileW - 46, 8), { 38, 38 });
-	}
-	if (!All.IsValidIndex(Selected)) return;
-	const FTripChoice& C = All[Selected];
-	const FVector2f Side(Left + Grid + 24.f, Top);
-	const float Room = 1800.f - Grid - 24.f, Tall = H - Top - 130.f;
-	P.Plate(EPlate::Cream, Side, { Room, Tall });
-	Face(P, C, Side + FVector2f(30, 28), { Room - 60, 250 });
-	P.Text(C.Title, Side + FVector2f(Room * .5f, 292), EFont::Sign, Fit(C.Title, EFont::Sign, 44, Room - 60), Navy, EAlign::Center);
-	Block(P, C.What, Side + FVector2f(34, 362), { Room - 68, C.bOpen ? Tall - 400.f : 150.f }, EFont::Bold, 26, Ink, EAlign::Center);
-	if (!C.bOpen)
-	{
-		P.Text(TEXT("Locked"), Side + FVector2f(Room * .5f, 524), EFont::Sign, 30, DarkRed, EAlign::Center);
-		Block(P, C.How, Side + FVector2f(34, 566), { Room - 68, 62.f }, EFont::ExtraBold, 24, Ink, EAlign::Center);
-		if (Page == Cars)
-		{
-			const TArray<FTripWare> Wares = Book.Shop();
-			const FName Key(*(TEXT("Car.") + C.Name.ToString()));
-			if (const FTripWare* Ware = Wares.FindByPredicate([Key](const FTripWare& X) { return X.Key == Key; }))
-				P.Text(FString::Printf(TEXT("or buy it for %s"), *Number(Ware->Price)), Side + FVector2f(Room * .5f, 628), EFont::ExtraBold, 24, Ware->bCanBuy ? Teal : DarkRed, EAlign::Center);
-		}
-		P.Bar(Side + FVector2f(50, Tall - 60), { Room - 100, 26 }, C.Now / FMath::Max(C.Need, .001f), Mustard, 8, true);
-	}
-	Hints(P, C.bPicked ? (P.bPad ? TEXT("A  Drive      D-pad  Browse      B  Back") : TEXT("Enter  Drive      Arrows  Browse      Esc  Back")) : C.bOpen ? (P.bPad ? TEXT("A  Pick      Y  Drive      B  Back") : TEXT("Enter  Pick      Space  Drive      Esc  Back")) : (P.bPad ? TEXT("Y  Drive      B  Back") : TEXT("Space  Drive      Esc  Back")), W, H - 72.f);
+	else if (Page == Routes) PaintRoutes(P, Trip, W, H);
+	else if (Page == Goals) PaintGoals(P, Trip, W, H);
+	else if (Page == Records) PaintRecords(P, Trip, W, H);
+	else PaintChoices(P, Trip, W, H);
+	PaintDrive(P, Trip, W, H);
 }

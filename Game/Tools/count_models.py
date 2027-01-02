@@ -280,6 +280,8 @@ def count_ui_screens(art_dir):
             p = os.path.join(art_dir, car, 'renders', shot + '.png')
             if os.path.exists(p):
                 photos.append(p)
+    photos += sorted(glob.glob(os.path.join(art_dir, 'screens', 'ways', '*.jpg')) + glob.glob(os.path.join(art_dir, 'screens', 'islands', '*.jpg')))
+    photos += sorted(glob.glob(os.path.join(art_dir, 'road-trip', 'lands', 'trip-*.jpg')))
     title_car = os.path.join(img_root, 'img', 'props', 'title-car.png')
     if os.path.exists(title_car):
         uis.append(title_car)
@@ -290,6 +292,7 @@ def count_ui_screens(art_dir):
         + [
             os.path.join(img_root, 'img', 'props', 'buggy.png'),
             os.path.join(img_root, 'img', 'props', 'tank-3.png'),
+            os.path.join(img_root, 'img', 'props', 'qbox.png'),
             os.path.join(img_root, 'img', 'bg', 'build-clean-5.jpg'),
             os.path.join(img_root, 'img', 'bg', 'late.jpg'),
         ]

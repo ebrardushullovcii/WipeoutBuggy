@@ -2,7 +2,8 @@
 # Runs all persistent Tower Defense tests in one command (target: under 2 minutes):
 #   1. harness/tide/towers.cpp     - rules, towers, upgrades, merges, abilities, heroes, riders, islands
 #   2. harness/tide/stay.cpp       - career, all 24 prizes, undo after each action, merge + saved goals, leave/return mid-wave
-#   3. harness/tide/board_stay.cpp - real FTideBoard JSON career save/load, TakePrize, Undo, SaveUp+merge, Keep/Resume/TryAgain
+#   3. harness/tide/weekly.cpp     - the boss of the week and the time trials: calendar, drinking, rings, clock
+#   4. harness/tide/board_stay.cpp - real FTideBoard JSON career save/load, TakePrize, Undo, SaveUp+merge, Keep/Resume/TryAgain
 #
 # Usage:
 #   bash harness/tide/run-tests.sh
@@ -27,15 +28,17 @@ fi
 
 echo "==> [1/3] Building pure C++20 rules + towers + stay ($JOBS jobs)..."
 # The rules are all files that need nothing of Unreal, so a new one is in by itself.
-PURE_SRCS=($(grep -LE '#include "([A-SU-Z]|Tide(Board|Art|World|Crew|Marks|Land|Looks|IslandShow|Lens)\.h|Tune|Tower)' "$S"/Tide*.cpp | sed 's|.*/Tide||; s|\.cpp$||'))
+PURE_SRCS=($(bash "$(dirname "$0")/rules.sh" | sed 's|.*/Tide||; s|\.cpp$||'))
+# A changed header changes every file, so that no old number stays behind in one of them.
+PURE_NEW="$(ls -t "$S"/Tide*.h | head -1)"
 build_pure_list() {
 	for f in "${PURE_SRCS[@]}"; do
-		if [ ! -f "$B/pure/Tide$f.o" ] || [ "$S/Tide$f.cpp" -nt "$B/pure/Tide$f.o" ] || [ "$S/TideDefense.h" -nt "$B/pure/Tide$f.o" ] || [ "$S/TideCareer.h" -nt "$B/pure/Tide$f.o" ]; then
+		if [ ! -f "$B/pure/Tide$f.o" ] || [ "$S/Tide$f.cpp" -nt "$B/pure/Tide$f.o" ] || [ "$PURE_NEW" -nt "$B/pure/Tide$f.o" ]; then
 			printf '%s\n%s\n' "$S/Tide$f.cpp" "$B/pure/Tide$f.o"
 		fi
 	done
-	for f in towers stay; do
-		if [ ! -f "$B/pure/$f.o" ] || [ "$H/tide/$f.cpp" -nt "$B/pure/$f.o" ] || [ "$S/TideDefense.h" -nt "$B/pure/$f.o" ] || [ "$S/TideCareer.h" -nt "$B/pure/$f.o" ]; then
+	for f in towers stay weekly; do
+		if [ ! -f "$B/pure/$f.o" ] || [ "$H/tide/$f.cpp" -nt "$B/pure/$f.o" ] || [ "$PURE_NEW" -nt "$B/pure/$f.o" ]; then
 			printf '%s\n%s\n' "$H/tide/$f.cpp" "$B/pure/$f.o"
 		fi
 	done
@@ -46,6 +49,7 @@ CORE_OBJS=()
 for f in "${PURE_SRCS[@]}"; do CORE_OBJS+=("$B/pure/Tide$f.o"); done
 g++ $PURE_FLAGS "$B/pure/towers.o" "${CORE_OBJS[@]}" -o "$B/towers"
 g++ $PURE_FLAGS "$B/pure/stay.o" "${CORE_OBJS[@]}" -o "$B/stay"
+g++ $PURE_FLAGS "$B/pure/weekly.o" "${CORE_OBJS[@]}" -o "$B/weekly"
 
 echo "==> [2/3] Building native FTideBoard integration test (board_stay)..."
 if [ ! -f "$B/board/inc/stamp" ] || [ "$H/engine/generate.py" -nt "$B/board/inc/stamp" ]; then
@@ -62,6 +66,7 @@ for f in "$S"/Tide* "$S/TowerSigns.h" "$S/TowerSignsDraw.cpp" "$S/GameModes.h" "
 	esac
 	ln -sf "$f" "$B/board/src/$base"
 done
+ln -sf "$S/MenuKit.h" "$S/MenuKit.cpp" "$B/board/src/"
 for f in "$H/tideweb/shim/"*; do
 	ln -sf "$f" "$B/board/src/$(basename "$f")"
 done
@@ -73,10 +78,10 @@ done
 
 CXX_BOARD="${CXX_BOARD:-clang++}"
 BOARD_FLAGS="-std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem $H/engine -isystem $B/board/inc -I$B/board/src"
-BOARD_TIDE=("${PURE_SRCS[@]/#/Tide}" TideBoard TideBook TideCard TideClub TidePaint TideSchool TideShelf TideWheel TowerSignsDraw)
+BOARD_TIDE=("${PURE_SRCS[@]/#/Tide}" TideBoard TideBook TideCard TideClub TideCurseShow TideIslesPage TidePages TidePaint MenuKit TideSchool TideShelf TideSound TideWeekShow TideWheel TowerSignsDraw)
 
 # A changed header changes everything that was built with it, the test itself as well.
-HEAD_NEW="$(ls -t "$S"/Tide*.h "$S/SignKit.h" | head -1)"
+HEAD_NEW="$(ls -t "$S"/Tide*.h "$S/SignKit.h" "$S/MenuKit.h" | head -1)"
 
 build_engine_list() {
 	for src in "$H"/engine/*.cpp; do
@@ -115,6 +120,9 @@ printf '%s\n' "$TOWERS_OUT" | tail -n 1 | grep -qx "all checks passed"
 
 echo "--- stay ---"
 "$B/stay"
+
+echo "--- weekly ---"
+"$B/weekly"
 
 echo "--- board_stay ---"
 "$B/board_stay"

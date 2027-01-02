@@ -57,26 +57,79 @@ namespace Tide
 	namespace
 	{
 		constexpr int RouteCell = 20, RouteW = 96, RouteH = 54;
+		constexpr int FineCell = 10, FineW = 192, FineH = 108;
 		inline Point RouteMid(int I) { return Point{ (I % RouteW + .5f) * RouteCell, (I / RouteW + .5f) * RouteCell }; }
+		inline float PtDistSq(Point A, Point B) { const float X = A.X - B.X, Y = A.Y - B.Y; return X * X + Y * Y; }
 
+		/** How far from the middle of a road over water the car still drives. Between a bridge and a rock close to it, it makes the jump. */
+		inline float Edge(int Map, float In, float Usual) { return In > -22 && CustomOf(Map).What == Quirk::Rocks ? 50 : Usual; }
 		inline bool RouteDry(const Match& M, Point P)
 		{
-			if (Distance(P,M.Road.Nodes.back()) < 104) return false;
-			bool bWet = Inland(M.Map,P) < 14;
-			for (const Pool& X : Islands[M.Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+18;
-			for (const Pool& X : Islands[M.Map].Stands) if (Distance(P,X.At) < X.Radius+18) return false;
-			return !bWet || (Inland(M.Map,P) >= -110 && M.From(P) <= 24); // over the bridges and out on the piers is fine
+			if (M.NearTank(P, 104.f)) return false;
+			const float In = Inland(M.Map, P);
+			bool bWet = In < 14;
+			if (!bWet)
+				for (const Pool& X : Islands[M.Map].Pools)
+				{
+					const float R = X.Radius + 18.f;
+					if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) { bWet = true; break; }
+				}
+			for (const Pool& X : Islands[M.Map].Stands)
+			{
+				const float R = X.Radius + 18.f;
+				if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) return false;
+			}
+			return !bWet || (In >= -110 && M.From(P) <= Edge(M.Map,In,24)); // over the bridges and out on the piers is fine
 		}
 
-		void BuildOpen(const Match& M, std::vector<char>& Open)
+		bool SameRoads(const Match& M, int& KnownMap, std::vector<float>& Known)
 		{
-			// Where land and road corridors are only changes with the roads, so both squares grids are kept until then.
-			thread_local std::vector<float> Known, Here;
-			thread_local std::vector<char> Solid, OnRoad;
-			Here.clear();
-			Here.push_back(float(M.Map));
-			for (const Trail& R : M.Roads) for (const Point& N : R.Nodes) { Here.push_back(N.X); Here.push_back(N.Y); }
-			if (Here != Known)
+			if (KnownMap != M.Map) return false;
+			size_t Pos = 0;
+			for (const Trail& R : M.Roads)
+				for (const Point& N : R.Nodes)
+				{
+					if (Pos + 2 > Known.size() || Known[Pos] != N.X || Known[Pos + 1] != N.Y) return false;
+					Pos += 2;
+				}
+			return Pos == Known.size();
+		}
+
+		void SaveRoads(const Match& M, int& KnownMap, std::vector<float>& Known)
+		{
+			KnownMap = M.Map;
+			Known.clear();
+			for (const Trail& R : M.Roads)
+				for (const Point& N : R.Nodes) { Known.push_back(N.X); Known.push_back(N.Y); }
+		}
+
+		bool SameTowers(const Match& M, std::vector<Point>& Cached)
+		{
+			size_t Pos = 0;
+			for (const auto& T : M.Towers)
+			{
+				if (T.Star >= 0) continue;
+				if (Pos >= Cached.size() || Cached[Pos].X != T.Pos.X || Cached[Pos].Y != T.Pos.Y) return false;
+				++Pos;
+			}
+			return Pos == Cached.size();
+		}
+
+		void SaveTowers(const Match& M, std::vector<Point>& Cached)
+		{
+			Cached.clear();
+			for (const auto& T : M.Towers) if (T.Star < 0) Cached.push_back(T.Pos);
+		}
+
+		const std::vector<char>& CachedOpen(const Match& M)
+		{
+			// Where land and road corridors are only changes with the roads; tower blocks only change when towers change.
+			thread_local int KnownMap = -1;
+			thread_local std::vector<float> Known;
+			thread_local std::vector<char> Solid, OnRoad, Open;
+			thread_local std::vector<Point> OpenTowers;
+			bool bRebuild = false;
+			if (!SameRoads(M, KnownMap, Known))
 			{
 				Solid.assign(RouteW * RouteH, 0);
 				OnRoad.assign(RouteW * RouteH, 0);
@@ -85,29 +138,95 @@ namespace Tide
 					const Point P = RouteMid(I);
 					if (RouteDry(M, P)) { Solid[size_t(I)] = 1; OnRoad[size_t(I)] = M.From(P) < 20 ? 1 : 0; }
 				}
-				Known = Here;
+				SaveRoads(M, KnownMap, Known);
+				bRebuild = true;
 			}
-			Open = Solid;
-			constexpr float Outer = DriveWide + 16, Inner = DriveWide + 6, OuterSq = Outer * Outer;
-			for (const auto& T : M.Towers)
+			if (!bRebuild && !SameTowers(M, OpenTowers)) bRebuild = true;
+			if (bRebuild)
 			{
-				if (T.Star >= 0) continue;
-				const int X0 = std::max(0, int(std::floor((T.Pos.X - Outer) / RouteCell)) - 1);
-				const int X1 = std::min(RouteW - 1, int(std::floor((T.Pos.X + Outer) / RouteCell)) + 1);
-				const int Y0 = std::max(0, int(std::floor((T.Pos.Y - Outer) / RouteCell)) - 1);
-				const int Y1 = std::min(RouteH - 1, int(std::floor((T.Pos.Y + Outer) / RouteCell)) + 1);
-				for (int Y = Y0; Y <= Y1; ++Y) for (int X = X0; X <= X1; ++X)
+				Open = Solid;
+				constexpr float Outer = DriveWide + 16, Inner = DriveWide + 6, OuterSq = Outer * Outer;
+				for (const auto& T : M.Towers)
 				{
-					const int I = Y * RouteW + X;
-					if (!Open[size_t(I)]) continue;
-					const Point P = RouteMid(I);
-					const float Dx = P.X - T.Pos.X, Dy = P.Y - T.Pos.Y, D2 = Dx * Dx + Dy * Dy;
-					if (D2 >= OuterSq) continue;
-					const float D = std::sqrt(D2);
-					if (D < Inner || (D < Outer && !OnRoad[size_t(I)])) Open[size_t(I)] = 0;
+					if (T.Star >= 0) continue;
+					const int X0 = std::max(0, int(std::floor((T.Pos.X - Outer) / RouteCell)) - 1);
+					const int X1 = std::min(RouteW - 1, int(std::floor((T.Pos.X + Outer) / RouteCell)) + 1);
+					const int Y0 = std::max(0, int(std::floor((T.Pos.Y - Outer) / RouteCell)) - 1);
+					const int Y1 = std::min(RouteH - 1, int(std::floor((T.Pos.Y + Outer) / RouteCell)) + 1);
+					for (int Y = Y0; Y <= Y1; ++Y) for (int X = X0; X <= X1; ++X)
+					{
+						const int I = Y * RouteW + X;
+						if (!Open[size_t(I)]) continue;
+						const Point P = RouteMid(I);
+						const float D2 = PtDistSq(P, T.Pos);
+						if (D2 >= OuterSq) continue;
+						const float D = std::sqrt(D2);
+						if (D < Inner || (D < Outer && !OnRoad[size_t(I)])) Open[size_t(I)] = 0;
+					}
 				}
+				SaveTowers(M, OpenTowers);
 			}
+			return Open;
 		}
+
+		const std::vector<char>& CachedOpen10(const Match& M)
+		{
+			thread_local int KnownMap10 = -1;
+			thread_local std::vector<float> Known10;
+			thread_local std::vector<char> Solid10, Open10;
+			thread_local std::vector<Point> OpenTowers10;
+			bool bRebuild = false;
+			if (!SameRoads(M, KnownMap10, Known10))
+			{
+				Solid10.assign(size_t(FineW * FineH), 0);
+				for (int I = 0; I < FineW * FineH; ++I)
+				{
+					const Point P{ (I % FineW + .5f) * float(FineCell), (I / FineW + .5f) * float(FineCell) };
+					if (M.NearTank(P, 88.f)) continue;
+					bool bWet = Inland(M.Map, P) < 4;
+					for (const Pool& X : Islands[M.Map].Pools)
+					{
+						const float R = X.Radius + 4.f;
+						if (!bWet && PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) bWet = true;
+					}
+					bool bStand = false;
+					for (const Pool& X : Islands[M.Map].Stands)
+					{
+						const float R = X.Radius + 4.f;
+						if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) { bStand = true; break; }
+					}
+					if (bStand || (bWet && (M.From(P) > 30 || Inland(M.Map, P) < -120))) continue;
+					Solid10[size_t(I)] = 1;
+				}
+				SaveRoads(M, KnownMap10, Known10);
+				bRebuild = true;
+			}
+			if (!bRebuild && !SameTowers(M, OpenTowers10)) bRebuild = true;
+			if (bRebuild)
+			{
+				Open10 = Solid10;
+				constexpr float ClearR = DriveWide, ClearSq = ClearR * ClearR;
+				for (const auto& T : M.Towers)
+				{
+					if (T.Star >= 0) continue;
+					const int X0 = std::max(0, int(std::floor((T.Pos.X - ClearR) / FineCell)) - 1);
+					const int X1 = std::min(FineW - 1, int(std::floor((T.Pos.X + ClearR) / FineCell)) + 1);
+					const int Y0 = std::max(0, int(std::floor((T.Pos.Y - ClearR) / FineCell)) - 1);
+					const int Y1 = std::min(FineH - 1, int(std::floor((T.Pos.Y + ClearR) / FineCell)) + 1);
+					for (int Y = Y0; Y <= Y1; ++Y) for (int X = X0; X <= X1; ++X)
+					{
+						const int I = Y * FineW + X;
+						if (!Open10[size_t(I)]) continue;
+						const Point P{ (X + .5f) * float(FineCell), (Y + .5f) * float(FineCell) };
+						if (PtDistSq(P, T.Pos) < ClearSq) Open10[size_t(I)] = 0;
+					}
+				}
+				SaveTowers(M, OpenTowers10);
+			}
+			return Open10;
+		}
+
+		void BuildOpen(const Match& M, std::vector<char>& Open) { Open = CachedOpen(M); }
 
 		int ClosestOpen(const std::vector<char>& Open, Point At)
 		{
@@ -116,7 +235,7 @@ namespace Tide
 			{
 				if (!Open[size_t(I)]) continue;
 				const Point P = RouteMid(I);
-				const float Dx = P.X - At.X, Dy = P.Y - At.Y, D2 = Dx * Dx + Dy * Dy;
+				const float D2 = PtDistSq(P, At);
 				if (D2 < CloseSq) { CloseSq = D2; First = I; }
 			}
 			return First;
@@ -125,142 +244,186 @@ namespace Tide
 	std::vector<Point> Match::Route(Point From, Point To) const
 	{
 		// A net of small squares over the board, the closest free one to either end, and a search from the start outwards.
-		constexpr int Cell = 20, W = 96, H = 54;
-		const auto Dry = [this](Point P)
-		{
-			if (Distance(P,Road.Nodes.back()) < 104) return false;
-			bool bWet = Inland(Map,P) < 14;
-			for (const Pool& X : Islands[Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+18;
-			for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+18) return false;
-			return !bWet || (Inland(Map,P) >= -110 && this->From(P) <= 24); // over the bridges and out on the piers is fine
-		};
+		const auto Dry = [this](Point P) { return RouteDry(*this, P); };
 		const auto Past = [this](Point P)
 		{
 			// No tower can close a road: there the car may pass closer. How far the road is takes long to find out, so only where a tower is that near.
-			float Near = 1e9f;
-			for (const auto& T : Towers) if (T.Star < 0) Near = std::min(Near,Distance(P,T.Pos));
-			return Near >= DriveWide+16 || (Near >= DriveWide+6 && this->From(P) < 20);
+			float NearSq = 1e18f;
+			for (const auto& T : Towers) if (T.Star < 0) NearSq = std::min(NearSq, PtDistSq(P, T.Pos));
+			constexpr float Outer = DriveWide + 16, Inner = DriveWide + 6;
+			if (NearSq >= Outer * Outer) return true;
+			const float Near = std::sqrt(NearSq);
+			return Near >= Outer || (Near >= Inner && this->From(P) < 20);
 		};
-		const auto Free = [&](Point P) { return Dry(P) && Past(P); };
-		const auto Mid = [](int I) { return Point{ (I%W+.5f)*Cell, (I/W+.5f)*Cell }; };
-		// Where land is only changes with the roads, so the squares are kept until then.
-		thread_local std::vector<float> Known;
-		thread_local std::vector<char> Solid;
-		std::vector<float> Here{ float(Map) };
-		for (const Trail& R : Roads) for (const Point& N : R.Nodes) { Here.push_back(N.X); Here.push_back(N.Y); }
-		if (Here != Known)
-		{
-			Solid.assign(W*H,0);
-			for (int I = 0; I < W*H; ++I) Solid[size_t(I)] = Dry(Mid(I));
-			Known = std::move(Here);
-		}
-		const auto Search = [&](int GridCell, bool bDiagMid, auto&& OpenCell, auto&& Passable, float& OutLeft) -> std::vector<Point>
+		const auto Free = [&](Point P) { return Past(P) && Dry(P); };
+		const auto Search = [&](int GridCell, bool bDiagMid, const std::vector<char>& Open, auto&& Passable, float& OutLeft) -> std::vector<Point>
 		{
 			const int GW = 1920 / GridCell, GH = 1080 / GridCell;
-			const auto MidAt = [GridCell, GW](int I) { return Point{ (I%GW+.5f)*float(GridCell), (I/GW+.5f)*float(GridCell) }; };
-			std::vector<char> Open(size_t(GW*GH));
-			int First = -1; float Close = 1e9f;
-			for (int I = 0; I < GW*GH; ++I) if ((Open[size_t(I)] = OpenCell(I, MidAt(I)))) if (const float D = Distance(MidAt(I),From); D < Close) { Close = D; First = I; }
-			if (First < 0) { OutLeft = 1e9f; return {}; }
-			const auto Sees = [&](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int K = 1; K <= N; ++K) if (!Passable(A + (B-A)*(float(K)/N))) return false; return true; };
-			const auto CanSeed = [&](Point B) { const int N = std::max(2,int(Distance(From,B)/4)); for (int K = 1; K <= N; ++K) if (!Passable(From + (B-From)*(float(K)/N))) return false; return true; };
-			std::vector<float> Cost(size_t(GW*GH),1e9f);
-			std::vector<int> Back(size_t(GW*GH),-1);
-			const auto HEst = [GridCell, To](Point P) { return Distance(P,To) / float(GridCell) * .99f; };
-			std::vector<std::pair<float,int>> Heap;
+			const auto MidAt = [GridCell, GW](int I) { return Point{ (I % GW + .5f) * float(GridCell), (I / GW + .5f) * float(GridCell) }; };
+			const auto Sees = [&](Point A, Point B)
+			{
+				const int N = std::max(1, int(Distance(A, B) / 8));
+				const Point Delta = B - A;
+				if (N >= 2 && !Passable(A + Delta * (float(N / 2) / N))) return false;
+				if (N >= 4)
+				{
+					if (!Passable(A + Delta * (float(N / 4) / N))) return false;
+					if (!Passable(A + Delta * (float((3 * N) / 4) / N))) return false;
+				}
+				for (int K = 1; K <= N; ++K)
+				{
+					if ((N >= 2 && K == N / 2) || (N >= 4 && (K == N / 4 || K == (3 * N) / 4))) continue;
+					if (!Passable(A + Delta * (float(K) / N))) return false;
+				}
+				return true;
+			};
+			const auto CanSeed = [&](Point B) { const int N = std::max(2, int(Distance(From, B) / 4)); for (int K = 1; K <= N; ++K) if (!Passable(From + (B - From) * (float(K) / N))) return false; return true; };
+			thread_local std::vector<float> Cost, DistTo;
+			thread_local std::vector<int> Back;
+			thread_local std::vector<uint32_t> Stamp;
+			thread_local uint32_t Gen = 0;
+			thread_local std::vector<std::pair<float, int>> Heap;
+			thread_local std::vector<Point> Net;
+			const size_t TotalCells = size_t(GW * GH);
+			if (Stamp.size() < TotalCells)
+			{
+				Cost.resize(TotalCells);
+				DistTo.resize(TotalCells);
+				Back.resize(TotalCells);
+				Stamp.assign(TotalCells, 0);
+			}
+			if (++Gen == 0) { Stamp.assign(Stamp.size(), 0); Gen = 1; }
+			Heap.clear();
+			const float CellF = float(GridCell);
+			const float InvCell = 1.f / CellF;
 			int Last = -1; float Left = 1e9f;
-			const float SeedRange = float(GridCell) * 2.f;
-			const int SX = int(std::floor(From.X / float(GridCell))), SY = int(std::floor(From.Y / float(GridCell)));
+			const float SeedRange = CellF * 2.f;
+			const int SX = int(std::floor(From.X * InvCell)), SY = int(std::floor(From.Y * InvCell));
 			for (int Y = std::max(0, SY - 2); Y <= std::min(GH - 1, SY + 2); ++Y)
 				for (int X = std::max(0, SX - 2); X <= std::min(GW - 1, SX + 2); ++X)
 				{
-					const int I = Y*GW + X;
+					const int I = Y * GW + X;
 					if (!Open[size_t(I)]) continue;
-					const Point M = MidAt(I);
-					const float D = Distance(M,From);
+					const Point M{ (X + .5f) * CellF, (Y + .5f) * CellF };
+					const float D = Distance(M, From);
 					if (D <= SeedRange && CanSeed(M))
 					{
-						const float G0 = D / float(GridCell);
+						const float G0 = D / CellF;
+						Stamp[size_t(I)] = Gen;
 						Cost[size_t(I)] = G0;
-						Heap.push_back({ G0 + HEst(M), I });
-						if (const float ToD = Distance(M,To); ToD < Left) { Left = ToD; Last = I; }
+						Back[size_t(I)] = -1;
+						const float ToD = Distance(M, To);
+						DistTo[size_t(I)] = ToD;
+						Heap.push_back({ G0 + ToD / CellF * .99f, I });
+						if (ToD < Left) { Left = ToD; Last = I; }
 					}
 				}
 			if (Heap.empty())
 			{
+				int First = -1; float Close = 1e9f, CloseSq = 1e18f;
+				for (int I = 0; I < GW * GH; ++I)
+				{
+					if (!Open[size_t(I)]) continue;
+					const Point M = MidAt(I);
+					const float D2 = PtDistSq(M, From);
+					if (D2 <= CloseSq + 1e-1f)
+					{
+						const float D = std::sqrt(D2);
+						if (D < Close) { Close = D; CloseSq = D * D; First = I; }
+					}
+				}
+				if (First < 0) { OutLeft = 1e9f; return {}; }
+				Stamp[size_t(First)] = Gen;
 				Cost[size_t(First)] = 0;
-				Heap.push_back({ HEst(MidAt(First)), First });
-				Last = First; Left = Distance(MidAt(First),To);
+				Back[size_t(First)] = -1;
+				const float ToD = Distance(MidAt(First), To);
+				DistTo[size_t(First)] = ToD;
+				Heap.push_back({ ToD / CellF * .99f, First });
+				Last = First; Left = ToD;
 			}
-			std::make_heap(Heap.begin(),Heap.end(),std::greater<>());
+			std::make_heap(Heap.begin(), Heap.end(), std::greater<>());
 			while (!Heap.empty())
 			{
-				std::pop_heap(Heap.begin(),Heap.end(),std::greater<>());
-				const auto [F,I] = Heap.back(); Heap.pop_back();
+				std::pop_heap(Heap.begin(), Heap.end(), std::greater<>());
+				const auto [F, I] = Heap.back(); Heap.pop_back();
 				const float C = Cost[size_t(I)];
-				if (F > C + HEst(MidAt(I)) + 1e-3f) continue;
-				if (const float D = Distance(MidAt(I),To); D < Left) { Left = D; Last = I; if (Left <= float(GridCell) * .75f) break; }
-				for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
+				const float ToD = DistTo[size_t(I)];
+				if (F > C + ToD / CellF * .99f + 1e-3f) continue;
+				if (ToD < Left) { Left = ToD; Last = I; if (Left <= CellF * .75f) break; }
+				const int CX = I % GW, CY = I / GW;
+				const Point MI{ (CX + .5f) * CellF, (CY + .5f) * CellF };
+				for (int Y = -1; Y <= 1; ++Y)
 				{
-					const int A = I%GW+X, B = I/GW+Y, J = B*GW+A;
-					if ((!X && !Y) || A < 0 || B < 0 || A >= GW || B >= GH || !Open[size_t(J)]) continue;
-					if (X && Y && (!Open[size_t(I+X)] || !Open[size_t(I+Y*GW)]) && (!bDiagMid || !Passable((MidAt(I)+MidAt(J))*.5f))) continue;
-					const float N = C + (X && Y ? 1.4142136f : 1.f);
-					if (N < Cost[size_t(J)]) { Cost[size_t(J)] = N; Back[size_t(J)] = I; Heap.push_back({ N + HEst(MidAt(J)),J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
+					const int B = CY + Y;
+					if (B < 0 || B >= GH) continue;
+					for (int X = -1; X <= 1; ++X)
+					{
+						const int A = CX + X;
+						if ((!X && !Y) || A < 0 || A >= GW) continue;
+						const int J = B * GW + A;
+						if (!Open[size_t(J)]) continue;
+						const Point MJ{ (A + .5f) * CellF, (B + .5f) * CellF };
+						if (X && Y && (!Open[size_t(I + X)] || !Open[size_t(I + Y * GW)]) && (!bDiagMid || !Passable((MI + MJ) * .5f))) continue;
+						const float N = C + (X && Y ? 1.4142136f : 1.f);
+						const bool bFresh = Stamp[size_t(J)] != Gen;
+						if (bFresh || N < Cost[size_t(J)])
+						{
+							if (bFresh)
+							{
+								Stamp[size_t(J)] = Gen;
+								DistTo[size_t(J)] = Distance(MJ, To);
+							}
+							Cost[size_t(J)] = N;
+							Back[size_t(J)] = I;
+							Heap.push_back({ N + DistTo[size_t(J)] / CellF * .99f, J });
+							std::push_heap(Heap.begin(), Heap.end(), std::greater<>());
+						}
+					}
 				}
 			}
 			OutLeft = Left;
-			std::vector<Point> Net;
+			Net.clear();
 			for (int I = Last; I >= 0; I = Back[size_t(I)]) Net.push_back(MidAt(I));
-			std::reverse(Net.begin(),Net.end());
+			std::reverse(Net.begin(), Net.end());
 			Net.push_back(Left < float(GridCell) && Passable(To) ? To : MidAt(Last));
 			// Only the corners stay: from each place straight to the furthest one that can be seen.
 			std::vector<Point> Way;
 			Point Now = From;
 			for (size_t I = 0; I < Net.size();)
 			{
-				size_t J = Net.size()-1;
-				while (J > I && !Sees(Now,Net[J])) --J;
-				Way.push_back(Net[J]); Now = Net[J]; I = J+1;
+				size_t J = Net.size() - 1;
+				while (J > I && !Sees(Now, Net[J])) --J;
+				Way.push_back(Net[J]); Now = Net[J]; I = J + 1;
 			}
 			return Way;
 		};
 		float BestLeft = 1e9f;
-		std::vector<Point> Way = Search(Cell, false, [&](int I, Point M) { return Solid[size_t(I)] && Past(M); }, Free, BestLeft);
+		std::vector<Point> Way = Search(RouteCell, false, CachedOpen(*this), Free, BestLeft);
 		if (Way.empty() || (Distance(Way.back(), To) > DriveWide + 12.f && (Rolls(To) || Distance(Way.back(), From) < 40.f)))
 		{
 			// Manual Steer() uses Rolls() clearance and continuous steps, which can enter gaps narrower than Cell=20;
 			// fall back to Rolls() on a cached Cell=10 grid so a car in a narrow corridor can always route back out.
-			constexpr int Fine = 10, FW = 1920 / Fine, FH = 1080 / Fine;
-			thread_local std::vector<float> Known10;
-			thread_local std::vector<char> Solid10;
-			if (Known != Known10)
-			{
-				Solid10.assign(size_t(FW*FH), 0);
-				for (int I = 0; I < FW*FH; ++I)
-				{
-					const Point M{ (I%FW+.5f)*float(Fine), (I/FW+.5f)*float(Fine) };
-					if (Distance(M,Road.Nodes.back()) < 88) continue;
-					bool bWet = Inland(Map,M) < 4;
-					for (const Pool& X : Islands[Map].Pools) bWet = bWet || Distance(M,X.At) < X.Radius+4;
-					bool bStand = false;
-					for (const Pool& X : Islands[Map].Stands) if (Distance(M,X.At) < X.Radius+4) { bStand = true; break; }
-					if (bStand || (bWet && (this->From(M) > 30 || Inland(Map,M) < -120))) continue;
-					Solid10[size_t(I)] = 1;
-				}
-				Known10 = Known;
-			}
-			const auto Clears = [this](Point P) { for (const auto& F : Towers) if (F.Star < 0 && Distance(P,F.Pos) < DriveWide) return false; return true; };
+			const auto Clears = [this](Point P) { for (const auto& F : Towers) if (F.Star < 0 && PtDistSq(P, F.Pos) < DriveWide * DriveWide) return false; return true; };
 			const auto CanSqueeze = [this, &Clears](Point P)
 			{
-				if (Distance(P,Road.Nodes.back()) < 88 || !Clears(P)) return false;
-				bool bWet = Inland(Map,P) < 4;
-				for (const Pool& X : Islands[Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+4;
-				for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+4) return false;
-				return !bWet || (this->From(P) <= 30 && Inland(Map,P) >= -120);
+				if (NearTank(P, 88.f) || !Clears(P)) return false;
+				const float In = Inland(Map, P);
+				bool bWet = In < 4;
+				if (!bWet)
+					for (const Pool& X : Islands[Map].Pools)
+					{
+						const float R = X.Radius + 4.f;
+						if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) { bWet = true; break; }
+					}
+				for (const Pool& X : Islands[Map].Stands)
+				{
+					const float R = X.Radius + 4.f;
+					if (PtDistSq(P, X.At) <= R * R + 1e-2f && Distance(P, X.At) < R) return false;
+				}
+				return !bWet || (In >= -120 && this->From(P) <= Edge(Map,In,30));
 			};
 			float AltLeft = 1e9f;
-			std::vector<Point> Alt = Search(Fine, true, [&](int I, Point M) { return Solid10[size_t(I)] && Clears(M); }, CanSqueeze, AltLeft);
+			std::vector<Point> Alt = Search(FineCell, true, CachedOpen10(*this), CanSqueeze, AltLeft);
 			if (!Alt.empty() && (Way.empty() || Distance(Alt.back(), To) < Distance(Way.back(), To))) return Alt;
 		}
 		return Way;
@@ -268,7 +431,7 @@ namespace Tide
 	bool Match::Go(Point P)
 	{
 		const int I = Hired();
-		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return false;
+		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || (Inland(Map,P) < 20 && !(CustomOf(Map).What == Quirk::Rocks && From(P) < 30))) return false; // between rocks the bridges are all there is
 		Structure& T = Towers[size_t(I)];
 		T.Turns = Route(T.Pos,P);
 		if (T.Turns.empty()) return false;
@@ -289,12 +452,23 @@ namespace Tide
 	}
 	bool Match::Rolls(Point P) const
 	{
-		if (Distance(P,Road.Nodes.back()) < 92) return false;
-		bool bWet = Inland(Map,P) < 8;
-		for (const Pool& W : Islands[Map].Pools) bWet = bWet || Distance(P,W.At) < W.Radius+8;
-		for (const Pool& W : Islands[Map].Stands) if (Distance(P,W.At) < W.Radius+8) return false;
-		if (bWet && (this->From(P) > 30 || Inland(Map,P) < -120)) return false; // the bridges and piers can be driven on
-		for (const auto& F : Towers) if (F.Star < 0 && Distance(P,F.Pos) < DriveWide+2) return false;
+		if (NearTank(P, 92.f)) return false;
+		const float In = Inland(Map, P);
+		bool bWet = In < 8;
+		if (!bWet)
+			for (const Pool& W : Islands[Map].Pools)
+			{
+				const float R = W.Radius + 8.f;
+				if (PtDistSq(P, W.At) <= R * R + 1e-2f && Distance(P, W.At) < R) { bWet = true; break; }
+			}
+		for (const Pool& W : Islands[Map].Stands)
+		{
+			const float R = W.Radius + 8.f;
+			if (PtDistSq(P, W.At) <= R * R + 1e-2f && Distance(P, W.At) < R) return false;
+		}
+		if (bWet && (In < -120 || this->From(P) > Edge(Map,In,30))) return false; // the bridges and piers can be driven on
+		constexpr float CarR = DriveWide + 2.f, CarSq = CarR * CarR;
+		for (const auto& F : Towers) if (F.Star < 0 && PtDistSq(P, F.Pos) < CarSq) return false;
 		return true;
 	}
 	bool Match::Drop()
@@ -349,7 +523,7 @@ namespace Tide
 		for (int I = 0; I < 60; ++I)
 		{
 			const Point P{ 110 + Lucky()*1260, 190 + Lucky()*710 };
-			if (Inland(Map,P) < 40 || !Rolls(P) || Distance(P,From) < 330) continue;
+			if ((Inland(Map,P) < 40 && !(CustomOf(Map).What == Quirk::Rocks && this->From(P) < 22)) || !Rolls(P) || Distance(P,From) < 330) continue;
 			if (!Reaches(P)) continue;
 			const float L = Lucky();
 			const Treat What = L < (Pay() > 0 ? .5f : 0.f) ? Treat::Coins : L < .78f ? Treat::Hurry : Treat::Sea;
@@ -372,11 +546,11 @@ namespace Tide
 			if (!X.Landed() || H < 0 || Distance(X.Pos,Towers[size_t(H)].Pos) > (bAnyTalent ? TalentCrateReach(Towers[size_t(H)]) : DriveWide+24)) continue;
 			X.Left = 0;
 			float Much = 0;
-			const float More = Tune.Parcels * (Has(Tune.Shop,CarBench,Gain::Crates) ? 1.5f : 1.f);
+			const float Plenty = Tune.Parcels * (Has(Tune.Shop,CarBench,Gain::Crates) ? 1.5f : 1.f);
 			++Book.Crates;
-			if (X.What == Treat::Coins) { Much = std::round((35 + 4*Wave) * Pay() * More); Coins += int(Much); }
-			else if (X.What == Treat::Hurry) { Much = 8*More; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
-			else { Much = std::round(10*More); Charge = std::min(SeaAt(),Charge+int(Much)); }
+			if (X.What == Treat::Coins) { Much = std::round((35 + 4*Deep()) * Pay() * Plenty); Coins += int(Much); }
+			else if (X.What == Treat::Hurry) { Much = 8*Plenty; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
+			else { Much = std::round(10*Plenty); Charge = std::min(SeaAt(),Charge+int(Much)); }
 			EffectAt(Cue::Opened,X.Pos,X.Pos,int(X.What),.8f,Much);
 			if (bAnyTalent) TalentCrate(Towers[size_t(H)],X);
 		}

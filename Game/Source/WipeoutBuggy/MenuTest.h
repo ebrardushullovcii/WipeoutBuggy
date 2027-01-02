@@ -91,6 +91,11 @@ private:
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
 	void FillTideTrip();
+	/** In MenuTideModes.cpp: the bargains after the last wave, the puzzles and the journey. */
+	bool FillTideModes();
+	/** In MenuTideWeek.cpp. */
+	void FillTideWeek();
+	void FillTideMenus(); void WaitForPictures(int32 Count = MAX_int32);
 	void InTheLevel();
 	FVector2f Aimed(float X, float Y) const;
 	void FillScreenWalk();
@@ -109,6 +114,12 @@ private:
 	void FillDeparture();
 	/** In MenuGate.cpp. */
 	void FillGate();
+	/** In MenuAuto.cpp. */
+	void FillAuto();
+	void FillPicture();
+	void FillPhoneDrive();
+	void FillPhoneTexts();
+	void FillPhoneEdges();
 	/** In MenuViews.cpp. */
 	void FillViews();
 	/** In MenuThrows.cpp. */

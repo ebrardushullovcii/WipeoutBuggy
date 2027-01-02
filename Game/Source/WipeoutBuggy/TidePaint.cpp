@@ -266,7 +266,7 @@ void FTideBoard::Board(const FPainter& P) const
 	if (Preview || Game.Valid(Selected))
 	{
 		const FVector2f At = Preview ? V(Cursor) : V(Game.Towers[Selected].Pos);
-		const float R = Preview ? (Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach) : Game.Towers[Selected].Reach();
+		const float R = Preview ? (Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach)*Game.View(Game.Snap(Cursor)) : Game.Towers[Selected].Reach();
 		const bool Valid = !Preview || Game.Ground(Game.Snap(Cursor)) == Tide::Site::Clear;
 		P.Circle(At,R,Valid ? Hex(0x0C939B,.18f) : Hex(0xE03910,.18f));
 		Ring(P,At,R,Valid ? Cream : Red,4);
@@ -486,177 +486,16 @@ void FTideBoard::Riders(const FPainter& Sheet) const
 	}
 }
 
-void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
-{
-	const Tide::Island& Isle = Tide::Islands[Which];
-	P.Fill(At,FVector2f(318,226)*Size,Hex(Isle.Paint.Sea),16);
-	std::vector<Tide::Trail> Paths(Isle.Roads.size());
-	for (int R = 0; R < int(Paths.size()); ++R) Paths[R].Layout(Which,R);
-	const float Z = .215f*Size;
-	const FVector2f Move = At+FVector2f(7,41-.215f*177)*Size;
-	Ground(P,Isle,6,Hex(Isle.Paint.Sand),Z,Move); Ground(P,Isle,-22,Hex(Isle.Paint.Lawn),Z,Move);
-	for (const Tide::Pool& W : Isle.Pools) P.Circle(Move+V(W.At)*Z,W.Radius*Z,Hex(Isle.Paint.Shore));
-	Ways(P,Paths,18*Size,[](int) { return Ink; },Z,Move);
-	Ways(P,Paths,12*Size,[&](int) { return Hex(Isle.Paint.Sand); },Z,Move);
-	P.Circle(Move+V(Paths[0].Nodes.back())*Z,13*Size,Teal,3,Ink);
-}
-
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 {
-	// In its own level the island that was picked is right there, behind the names. Other pages lie over it.
-	const bool bLive = Eye && !bRules && View == EView::Islands;
-	if (!Eye) M.Backdrop(P,TEXT("overview"),true,.42f);
-	else if (!bLive) P.Fill({0,0},{M.W,M.H},Hex(0x0E1B28,.72f));
-	else { P.Fill({0,0},{M.W,112},Hex(0x0E1B28,.5f)); P.Fill({0,640},{M.W,M.H-640},Hex(0x0E1B28,.62f)); }
 	if (bRules) { Rules(M,P,X); return; }
 	if (View == EView::Souvenirs) { ShowShelf(M,P,X); return; }
 	if (View == EView::Book) { ShowBook(M,P,X); return; }
 	if (View == EView::Workshop) { ShowShop(M,P,X); return; }
-	if (View == EView::Today) { ShowDay(M,P,X); return; }
+	if (View == EView::Today) { ShowEvents(M,P,X); return; }
 	if (Usual >= 0) { Island = Usual; Level = UsualLevel; Usual = -1; }
 	if (!Unlocked(Island)) Island = 0;
-	P.Text(TEXT("Tower Defense"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	const int Won = Wins(), Pages = (Tide::Throne + PerPage - 1) / PerPage; // the king's own island has its own sign
-	static const uint32 Badge[] = { 0x6CC24A, 0x2B86DC, 0xF24A22, 0x9B6BEB };
-	for (int K = 0; K < PerPage; ++K)
-	{
-		const int I = Shelf*PerPage + K;
-		if (I >= Tide::Throne) break;
-		const Tide::Island& Isle = Tide::Islands[I];
-		const FVector2f At = bLive ? FVector2f(X+104+286*K,696) : FVector2f(X+114+572*(K%3),150+290*(K/3)), Size = bLive ? FVector2f(274,112) : FVector2f(544,262);
-		const FName Id(*FString::Printf(TEXT("Island%d"),I));
-		const bool Yes = Unlocked(I), Picked = Island == I;
-		if (M.On(Id)) P.FocusRing(At,Size);
-		P.Plate(Picked ? EPlate::Mustard : EPlate::Navy,At,Size);
-		if (bLive)
-		{
-			const FLinearColor Text = Picked ? Ink : Cream;
-			Fitted(P,UTF8_TO_TCHAR(Isle.Name),{At.X+137,At.Y+13},244,EFont::Sign,28,Text);
-			P.Fill({At.X+18,At.Y+62},{108,34},Hex(Badge[int(Isle.Hardness)]),17);
-			P.Text(Tiers[int(Isle.Hardness)],{At.X+72,At.Y+64},EFont::ExtraBold,22,Ink,EAlign::Center);
-			if (Yes) for (int S = 0; S < 3; ++S) P.Star({At.X+162+S*38,At.Y+79},16,S < Best[I][Level] ? (Picked ? Cream : Mustard) : Hex(0x0E1B28,Picked ? .28f : .75f));
-			else { M.Lock(P,{At.X+139,At.Y+79},17); P.Text(FString::Printf(TEXT("Win %d more"),Isle.Opens-Won),{At.X+156,At.Y+65},EFont::Bold,21,Text); }
-			M.Add(Id,At,Size,[this,I,&M,Yes,Id] { if (Yes) { Island = I; M.Sound(TEXT("ui_click"),3); } else M.Shake(Id); },true);
-			continue;
-		}
-		const FVector2f Map = At+FVector2f(18,18), Wide(318,226);
-		Little(P,I,Map);
-		const FLinearColor C = Picked ? Ink : Cream;
-		const float Right = At.X+440;
-		TArray<FString> Words;
-		FString(UTF8_TO_TCHAR(Isle.Name)).ParseIntoArray(Words,TEXT(" "));
-		for (int W = 0; W < Words.Num(); ++W) Fitted(P,Words[W],{Right,At.Y+(Words.Num() > 1 ? 26.f : 44.f)+W*34},176,EFont::Sign,30,C);
-		P.Fill({Right-70,At.Y+116},{140,36},Hex(Badge[int(Isle.Hardness)]),18);
-		P.Text(Tiers[int(Isle.Hardness)],{Right,At.Y+118},EFont::ExtraBold,24,Ink,EAlign::Center);
-		if (Yes) for (int S = 0; S < 3; ++S) P.Star({Right-46+S*46,At.Y+202},18,S < Best[I][Level] ? (Picked ? Cream : Mustard) : Hex(0x0E1B28,Picked ? .28f : .75f));
-		else
-		{
-			P.Fill(Map,Wide,Hex(0x0E1B28,.6f),16);
-			M.Lock(P,Map+Wide*.5f,52);
-			P.Wrapped(FString::Printf(TEXT("Win on %d more"),Isle.Opens-Won),{At.X+346,At.Y+166},188,EFont::Bold,24,C,1.1f,EAlign::Center);
-		}
-		M.Add(Id,At,Size,[this,I,&M,Yes,Id] { if (Yes) { Island = I; M.Sound(TEXT("ui_click"),3); } else M.Shake(Id); },true);
-	}
-	for (int Way = -1; Way <= 1; Way += 2)
-	{
-		const int To = Shelf + Way;
-		if (To < 0 || To >= Pages) continue;
-		M.Button(P,Way<0?"ShelfBack":"ShelfNext",EPlate::Teal,{Way<0?X+20:X+1826,bLive?710.f:384.f},{74,84},Way<0?TEXT("<"):TEXT(">"),40,[this,To] { Shelf = To; },nullptr,true);
-	}
-	FString Line = FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)) + TEXT(":  ") + UTF8_TO_TCHAR(Tide::Islands[Island].Line);
-	if (Farthest[Island][Level] > 0) Line += FString::Printf(TEXT("  Farthest: wave %d."),Farthest[Island][Level]);
-	P.Text(Line,{X+960,bLive?649.f:732.f},EFont::ExtraBold,bLive?28.f:31.f,Cream,EAlign::Center,4);
-	for (int D = 0; D < Tide::Levels; ++D)
-	{
-		const bool bDares = Dares(Island,D);
-		if (!bDares && Level == D) Level = 2;
-		const FVector2f At(X+217+D*377,bLive?819.f:790.f), Size(354,92);
-		const FName Id(*FString::Printf(TEXT("Level%d"),D));
-		if (M.On(Id)) P.FocusRing(At,Size);
-		P.Plate(!bDares ? EPlate::Off : D==Level?EPlate::Teal:EPlate::Cream,At,Size);
-		const FLinearColor C = D==Level || !bDares ? Cream : Ink;
-		P.Text(Titles[D],At+FVector2f(177,8),EFont::Sign,33,C,EAlign::Center);
-		P.Text(!bDares ? FString(TEXT("Win here on Hard")) : FString::Printf(TEXT("%d waves, %d lives"),Tide::WavesOn(Island,D),Tide::Grades[D].Lives),At+FVector2f(177,54),EFont::ExtraBold,24,C,EAlign::Center);
-		M.Add(Id,At,Size,[this,D,&M,bDares,Id] { if (!bDares) { M.Shake(Id); return; } Level = D; M.Sound(TEXT("ui_click"),3); },true);
-	}
-	M.Button(P,"StartTide",EPlate::Mustard,{X+674,921},{572,111},TEXT("Defend the tank"),42,[this,&M] { Day = -1; Begin(Island,Level,Twist); M.Sound(TEXT("ui_click"),3); },nullptr,true);
-	if (const FString Old = Waiting(); !Old.IsEmpty())
-	{
-		const FVector2f At(X+114,925), Size(520,103);
-		if (M.On("Continue")) P.FocusRing(At,Size);
-		P.Plate(EPlate::Teal,At,Size);
-		P.Text(TEXT("Continue"),At+FVector2f(260,12),EFont::Sign,35,Cream,EAlign::Center);
-		Fitted(P,Old,At+FVector2f(260,58),470,EFont::ExtraBold,26,Cream);
-		M.Add("Continue",At,Size,[this,&M] { M.Sound(TEXT("ui_click"),3); if (!Resume()) M.Shake("Continue"); },true);
-	}
-	{
-		const bool bOpen = Bendable(Island);
-		if (!bOpen) Twist = 0;
-		const FVector2f At(X+1286,925), Size(520,103);
-		if (M.On("Rules")) P.FocusRing(At,Size);
-		P.Plate(!bOpen ? EPlate::Off : Twist ? EPlate::Mustard : EPlate::Navy,At,Size);
-		const FLinearColor C = bOpen && Twist ? Ink : Cream;
-		P.Text(bOpen && Twist ? FString(UTF8_TO_TCHAR(Tide::Twists[Twist].Name)) : FString(TEXT("Special rules")),At+FVector2f(260,12),EFont::Sign,35,C,EAlign::Center);
-		int Has = 0;
-		for (int I = 1; I < Tide::Twisted; ++I) Has += (Medals[Island] >> I) & 1;
-		Fitted(P,bOpen ? FString::Printf(TEXT("%d of %d medals here"),Has,Tide::Twisted-1) : FString(TEXT("Win here once to open them")),At+FVector2f(260,58),470,EFont::ExtraBold,26,C);
-		M.Add("Rules",At,Size,[this,&M,bOpen] { if (!bOpen) { M.Shake("Rules"); return; } bRules = true; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(FName(*FString::Printf(TEXT("Rule%d"),Twist))); },true);
-	}
-	if (bLive) ShowJobs(M,P,{X+1330,128},false);
-	if (bLive)
-	{
-		// Where all of this leads: the king waits behind the twelve islands.
-		const FVector2f At(X+33,128);
-		const int Need = Tide::Throne;
-		const bool bKing = Unlocked(Tide::Throne), bHere = Island == Tide::Throne, bBowed = Best[Tide::Throne][0]+Best[Tide::Throne][1]+Best[Tide::Throne][2]+Best[Tide::Throne][3] > 0;
-		const FVector2f Size(390,132);
-		const FLinearColor C = bHere ? Ink : Cream;
-		if (M.On("King")) P.FocusRing(At,Size);
-		P.Plate(bHere ? EPlate::Mustard : EPlate::Navy,At,Size);
-		P.Standing(TEXT("enemy-boss-surfer-king"),At+FVector2f(12,8),{112,114},bKing ? FLinearColor::White : FLinearColor(.06f,.1f,.16f));
-		Fitted(P,bBowed || bHere ? FString(UTF8_TO_TCHAR(Tide::Islands[Tide::Throne].Name)) : FString(bKing ? TEXT("The king is waiting") : TEXT("The king's island")),At+FVector2f(134,16),236,EFont::Sign,24,bHere ? Ink : Mustard,EAlign::Left);
-		if (bKing)
-		{
-			P.Text(bBowed ? TEXT("He bowed out here") : TEXT("All his bosses, one by one"),At+FVector2f(134,52),EFont::ExtraBold,bBowed ? 23 : 19,C);
-			for (int S = 0; S < 3; ++S) P.Star(At+FVector2f(152+S*40,102),16,S < Best[Tide::Throne][Level] ? (bHere ? Cream : Mustard) : Hex(0x0E1B28,bHere ? .28f : .75f));
-		}
-		else
-		{
-			P.Text(FString::Printf(TEXT("%d of %d islands won"),FMath::Min(Won,Need),Need),At+FVector2f(134,52),EFont::ExtraBold,23,C);
-			P.Bar(At+FVector2f(134,90),{234,20},float(FMath::Min(Won,Need))/Need,Teal);
-		}
-		M.Add("King",At,Size,[this,&M,bKing] { if (!bKing) { M.Shake("King"); return; } Island = Tide::Throne; M.Sound(TEXT("ui_click"),3); },true);
-		M.Button(P,"Book",EPlate::Navy,At+FVector2f(0,144),{390,71},TEXT("The book"),29,[this,&M] { View = EView::Book; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("Page0"); },nullptr,true);
-	}
-	Doors(M,P,X);
-	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
-}
-
-void FTideBoard::Rules(SMenuScreens& M, FPainter& P, float X)
-{
-	P.Text(TEXT("Special rules"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	P.Text(FString::Printf(TEXT("Each one has its own medal on %s"),UTF8_TO_TCHAR(Tide::Islands[Island].Name)),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
-	for (int I = 0; I < Tide::Twisted; ++I)
-	{
-		// The usual game is one wide button below the twelve.
-		const int K = I - 1;
-		const FVector2f At = I ? FVector2f(X+114+572*(K%3),188+183*(K/3)) : FVector2f(X+674,930), Size = I ? FVector2f(544,166) : FVector2f(572,100);
-		const FName Id(*FString::Printf(TEXT("Rule%d"),I));
-		if (M.On(Id)) P.FocusRing(At,Size);
-		P.Plate(Twist == I ? EPlate::Mustard : I ? EPlate::Navy : EPlate::Cream,At,Size);
-		const FLinearColor C = Twist == I || !I ? Ink : Cream;
-		if (I)
-		{
-			const bool bHas = (Medals[Island] >> I) & 1;
-			P.Circle(At+FVector2f(70,83),42,bHas ? Mustard : Hex(0x0E1B28,.7f),5,bHas ? Ink : Hex(0x5B7288));
-			P.Star(At+FVector2f(70,83),25,bHas ? Cream : Hex(0x5B7288));
-			Fitted(P,UTF8_TO_TCHAR(Tide::Twists[I].Name),At+FVector2f(134,22),385,EFont::Sign,33,C,EAlign::Left);
-			P.Wrapped(UTF8_TO_TCHAR(Tide::Twists[I].Line),At+FVector2f(134,70),385,EFont::Bold,26,C,1.08f);
-		}
-		else P.Text(TEXT("The usual game"),At+FVector2f(286,26),EFont::Sign,36,C,EAlign::Center);
-		M.Add(Id,At,Size,[this,&M,I] { Twist = I; bRules = false; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("StartTide"); },true);
-	}
-	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
+	ShowIslands(M,P);
 }
 
 void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
@@ -747,7 +586,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Board(Scene);
 		P.Layer = Scene.Layer;
 	}
-	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else Talents(M,P); return; }
+	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else if (Now == EAsk::Bargain) Bargains(M,P); else Talents(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;
@@ -775,7 +614,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		M.Button(P,"Undo",EPlate::Navy,{(bLow ? 20.f : X+26),112},{196,58},TEXT("Undo"),25,[this,&M] { Undo(M); },bTouch ? nullptr : &Back_,true);
 	}
 	const bool Ready = Game.State == Tide::Phase::Ready;
-	const FString Go = Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
+	const bool bHurries = !bPaused && Game.CanHurry();
+	const FString Go = bHurries ? FString::Printf(TEXT("Send wave %d now"),Game.Wave+1) : Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
 	// The very first steps come before anything else there is to say, with a ring around what to press.
 	const int First = Game.Wave || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
 	const float Beat = 5*float(FMath::Sin(M.Now*5));
@@ -786,7 +626,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	// In the real level this line only comes when there is something to say, just above the towers.
 	bool bBoss = false;
 	for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;
-	const float News = bBoss ? 204.f : 134.f; // under the bar of a boss
+	const float News = Game.Fair.Id ? 244.f : bBoss ? 204.f : 134.f; // under the bar of a boss
 	// A low tower's card would lie over half of it, so then it goes up there.
 	const float LX = bLow ? M.W*.5f-509 : X+25;
 	const bool bUnder = bLow && Selected >= 0 && CardEnd.Y > Rim-98 && CardEnd.X > LX && CardEnd.X-575 < LX+1018;
@@ -867,20 +707,20 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		}
 		// Several of them share one row, so that they never cover the road.
 		int Bosses = 0, Nth = 0;
-		for (const auto& U : Game.Pack) Bosses += U.Boss() && U.Health > 0;
+		for (const auto& U : Game.Pack) Bosses += U.Boss() && U.Health > 0 && !U.Titan;
 		Bosses = FMath::Min(Bosses,3);
 		const float Long = Bosses < 2 ? 640.f : Bosses < 3 ? 440.f : 320.f, From = (bLow ? M.W*.5f : X+750) - (Bosses*Long + (Bosses-1)*28)*.5f;
-		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && Nth < Bosses)
+		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && !U.Titan && Nth < Bosses)
 		{
 			const float L = From + Nth++*(Long+28);
 			P.Bar({L,148},{Long,22},U.Health/U.Max,U.Soft > 0 ? Mustard : Red,8);
 			P.Text(UTF8_TO_TCHAR(Tide::Visitors[U.Type].Name),{L+Long*.5f,112},EFont::Sign,Bosses < 2 ? 30 : 26,Cream,EAlign::Center,5);
 			// Empty this one in time, and the move they are winding up for is off.
-			if (U.Plan > 0 && U.GritFull > 0 && U.GritFull < 1e8f) P.Bar({L+Long*.19f,174},{Long*.62f,14},FMath::Clamp(U.Grit/U.GritFull,0.f,1.f),Mustard,6);
+			if (U.Plan > 0 && U.GritFull > 0 && U.GritFull < 1e8f) P.Bar({L+Long*.19f,174},{Long*.62f,14},FMath::Clamp(U.Grit/U.GritFull,0.f,1.f),WaterLight,6);
 		}
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
 		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
-		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { if (!Game.Ring()) Tell(FString::Printf(TEXT("Wash out %d surfers, then send the sea back!"),Game.SeaAt())); },nullptr,true);
+		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { Backwash(); },nullptr,true);
 		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		// What was won so far. Pointing at one says what it does.
 		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
@@ -895,8 +735,9 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 				P.Text(Line,{(bLow ? 44.f : X+50),At.Y+74},EFont::Bold,25,Cream);
 			}
 		}
+		CurseHud(M,P,X);
 		Warn(M,P,X); ShowRing(P,X);
-		if (bLow) JobHud(M,P);
+		if (Event.On()) ShowHud(M,P,X); else if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
 		return;
@@ -912,54 +753,5 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		const FVector2f At(M.W*.5f+Side*(M.W*.5f-(260+520*Wild)*(1-FMath::Exp(-1.8f*Age)))+24*FMath::Sin(Age*3+I), 1080-(900+float(I*53%100)*3)*(1-FMath::Exp(-2.4f*Age))+95*Age*Age*(.5f+Wild*.5f));
 		P.Group(At,{16,10},1,Age*260*Side+I*40.f,{.5f,.5f}).Fill({0,0},{16,10.f*FMath::Abs(FMath::Cos(Age*5+I))+1},Hex(Papers[I%5],FMath::Clamp(6-Age,0.f,1.f)),2);
 	}
-	P.Plate(EPlate::Rivets,{X+439,109},{1042,724});
-	P.Text(Won ? (Island == Tide::Throne ? TEXT("The king bows out!") : TEXT("Tank you very much!")) : TEXT("The tank went surfing!"),{X+960,146},EFont::Sign,58,Mustard,EAlign::Center);
-	P.Text(FString::Printf(TEXT("Wave %d     %s wipeout%s     %d %s left"),Game.Wave,*Number(Game.Popped),Game.Popped == 1 ? TEXT("") : TEXT("s"),Game.Life,Game.Life == 1 ? TEXT("life") : TEXT("lives")),{X+960,238},EFont::ExtraBold,31,Cream,EAlign::Center);
-	// The three who did the most, the best one in the middle.
-	TArray<int> Top;
-	for (int I = 0; I < int(Game.Towers.size()); ++I) if (Game.Towers[I].Kills > 0) Top.Add(I);
-	Top.StableSort([this](int A, int B) { return Game.Towers[A].Kills > Game.Towers[B].Kills; });
-	for (int I = 0; I < Top.Num() && I < 3; ++I)
-	{
-		const auto& A = Game.Towers[Top[I]];
-		const float Grow = I ? 1.f : 1.14f;
-		const FVector2f C(X+960+(I == 0 ? 0.f : I == 1 ? -240.f : 240.f),370);
-		P.Circle(C+FVector2f(0,26),46*Grow,I ? Teal : Mustard,4,Ink);
-		P.Standing(ArtOf(A),C-FVector2f(62,72)*Grow,FVector2f(124,124)*Grow);
-		P.Text(FString::Printf(TEXT("%s wipeout%s"),*Number(A.Kills),A.Kills == 1 ? TEXT("") : TEXT("s")),C+FVector2f(0,74),EFont::ExtraBold,25,Cream,EAlign::Center);
-	}
-	if (Won)
-	{
-		if (Game.Play)
-		{
-			P.Circle({X+960,508},38,Mustard,5,Ink); P.Star({X+960,508},24,Cream);
-			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1012,490},EFont::Sign,31,Mustard);
-		}
-		else for (int I=0; I<3; ++I)
-		{
-			// One after another, each a little too big first.
-			const float U = FMath::Clamp((Ended-.35f-I*.3f)/.35f,0.f,1.f);
-			P.Star({X+864+I*96,515},35,Ink);
-			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,515},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
-		}
-		P.Text(WonLine(),{X+960,550},EFont::Bold,29,Cream,EAlign::Center);
-	}
-	else { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
-	if (Ended < (Won ? 1.2f : .8f)) return;
-	const int After = Won ? Following() : -1;
-	if (After >= 0)
-	{
-		// A win leads on: to the next island of this difficulty, with its jobs in view before it starts.
-		M.Button(P,"Onward",EPlate::Mustard,{X+505,614},{910,82},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[After].Name)),38,[this,&M,After] { Island = After; Shelf = After < Tide::Throne ? After/PerPage : Shelf; bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
-		EndShells(M,P,X);
-		M.Button(P,"Endless",EPlate::Cream,{X+505,714},{294,90},TEXT("Keep going"),28,[this,&M] { GoOn(M); },nullptr,true);
-		M.Button(P,"Again",EPlate::Cream,{X+813,714},{294,90},TEXT("Play again"),28,[this,&M] { Begin(Island,Level,Game.Play); },nullptr,true);
-		M.Button(P,"Islands",EPlate::Teal,{X+1121,714},{294,90},TEXT("Pick an island"),28,[this,&M] { bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
-		return;
-	}
-	if (Won) M.Button(P,"Endless",EPlate::Cream,{X+505,612},{910,76},TEXT("Keep going, for as long as it holds"),30,[this,&M] { GoOn(M); },nullptr,true);
-	else if (Lost.Len()) M.Button(P,"Retry",EPlate::Cream,{X+505,612},{910,76},TEXT("Try that wave again, for one star at most"),30,[this,&M] { TryAgain(M); },nullptr,true);
-	EndShells(M,P,X);
-	M.Button(P,"Again",EPlate::Mustard,{X+505,714},{438,90},TEXT("Play again"),36,[this,&M] { if (Day >= 0) StartDay(M); else Begin(Island,Level,Game.Play); },nullptr,true);
-	M.Button(P,"Islands",EPlate::Teal,{X+977,714},{438,90},TEXT("Pick an island"),34,[this,&M] { bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
+	ShowEnd(M,P,X);
 }

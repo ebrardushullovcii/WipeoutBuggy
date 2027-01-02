@@ -18,14 +18,26 @@ namespace TripSigns
 {
 	using namespace Sign;
 
+	/** The special is on the mouse like a round's throws, and its keyboard key is only for whoever has changed that. */
+	inline FKeyName KeyFor(EAct Act)
+	{
+		const FKeyName Key = FGameSettings::Get().Hint(Act);
+		const FKey Mouse = FGameSettings::Get().KeyOf(Act, FGameSettings::Mouse);
+		return Mouse == EKeys::LeftMouseButton ? FKeyName{ TEXT("Click"), Key.Pad } : Mouse == EKeys::RightMouseButton ? FKeyName{ TEXT("Right click"), Key.Pad } : Key;
+	}
+
 	/** As large as it fits, and never larger than Px. */
 	inline float Fit(const FString& S, EFont Face, float Px, float Width) { return FMath::Min(Px, Px * Width / FMath::Max(1.f, Measure(S, Font(Face, Px)).X)); }
 
 	/** Wrapped text that gets smaller before it runs out of its box. */
+	/** As big as it fits, and a new line in the text starts a paragraph. */
 	inline void Block(const FPainter& P, const FString& S, FVector2f At, FVector2f Box, EFont Face, float Px, const FLinearColor& Color, EAlign Align)
 	{
-		while (Px > 15.f && LineCount(S, Box.X, Font(Face, Px)) * Px * 1.2f > Box.Y) Px -= 1.f;
-		P.Wrapped(S, At, Box.X, Face, Px, Color, 1.2f, Align);
+		TArray<FString> Parts;
+		S.ParseIntoArray(Parts, TEXT("\n"));
+		const auto High = [&](float Size) { float H = 0.f; for (const FString& Part : Parts) H += LineCount(Part, Box.X, Font(Face, Size)) * Size * 1.2f; return H + FMath::Max(Parts.Num() - 1, 0) * Size * .45f; };
+		while (Px > 15.f && High(Px) > Box.Y) Px -= 1.f;
+		for (const FString& Part : Parts) At.Y += P.Wrapped(Part, At, Box.X, Face, Px, Color, 1.2f, Align) + Px * .45f;
 	}
 
 	inline FString Watch(float Seconds)
@@ -42,8 +54,10 @@ namespace TripSigns
 		case ETripCard::Effect: return Teal;
 		case ETripCard::Stunt: return Hex(0xD9620F);
 		case ETripCard::Rule: return DarkRed;
+		case ETripCard::Gold: return Hex(0xD89A12);
 		case ETripCard::Souvenir: case ETripCard::Merge: return Hex(0x7A3FC0);
 		case ETripCard::TuneUp: case ETripCard::Keep: return NavyLight;
+		case ETripCard::Lap: return Hex(0xC88A14);
 		}
 		return Navy;
 	}
@@ -54,6 +68,14 @@ namespace TripSigns
 		if (const FString Icon = FLootScreen::Icon(Name); !Name.IsNone() && HasPicture(Icon)) { P.Image(Icon, Mid - FVector2f(Size, Size) * .5f, { Size, Size }); return; }
 		P.Circle(Mid, Size * .46f, KindColor(Kind), Size * .035f, Ink);
 		P.Star(Mid, Size * .28f, Kind == ETripCard::Keep ? Cream : Mustard);
+	}
+
+	/** Gas money: a coin with a can of gas on it. */
+	inline void Gas(const FPainter& P, FVector2f Mid, float R)
+	{
+		P.Circle(Mid, R, Hex(0xC9820C), R * .13f, Ink);
+		P.Circle(Mid, R * .8f, Mustard);
+		P.Standing(TEXT("jerry-can"), Mid - FVector2f(R, R) * .62f, { R * 1.24f, R * 1.24f });
 	}
 
 	/** Small round lights: this many of so many. */

@@ -5,7 +5,7 @@
 
 namespace Tide
 {
-	enum class Happens { Nothing, BigWave, Ring, Flood, Sandstorm, Plane, Ferry, KingTide, Avalanche, Castle, DamOpens, Shortcut, Winds, Roundabout, ShiftRoad, Encore };
+	enum class Happens { Nothing, BigWave, Ring, Flood, Sandstorm, Plane, Ferry, KingTide, Avalanche, Castle, DamOpens, Shortcut, Winds, Roundabout, Encore, FreeRide, Whale, HappyHour, PowerCut, LowCloud, FleaMarket, BlackIce, FullBeam, Closing, Saucer, ShiftRoad, SplitRush };
 	struct Event
 	{
 		Happens What = Happens::Nothing;
@@ -25,7 +25,8 @@ namespace Tide
 		/** While it lasts: how fast everybody walks and how far towers see. */
 		float Pace = 1, Reach = 1;
 	};
-	extern const Event Events[Maps];
+	extern const Event (&Events)[Places];
+	Event& DrawnEvent();
 
 	/** The one that is going on. */
 	struct Happening

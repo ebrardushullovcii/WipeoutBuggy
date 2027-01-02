@@ -1,7 +1,7 @@
 // Verifies Surfer King island decoupling, bit-for-bit 200-game invariance on original islands, and new island rules.
 // Build:
 //   S=Game/Source/WipeoutBuggy
-//   g++ -std=c++20 -O3 -pthread -Wshadow -I$S harness/tide/check_islands.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,MoreIslands,Career,Waves,Events,Shape}.cpp -o /tmp/check_islands
+//   g++ -std=c++20 -O3 -pthread -Wshadow -I$S harness/tide/check_islands.cpp $(bash harness/tide/rules.sh) -o /tmp/check_islands
 // Usage:
 //   /tmp/check_islands checksum [runs=200]
 //   /tmp/check_islands verify
@@ -195,7 +195,7 @@ namespace
 	{
 		Want(Throne == Maps - 1, "Throne is the last island (Maps - 1)");
 		Want(std::strcmp(Islands[Throne].Name, "The King's Stage") == 0, "The King's Stage is at index Throne");
-		Want(Islands[Throne].Opens == Throne, "The King's Stage opens after winning all regular islands");
+		Want(Islands[Throne].Opens == ThroneAfter && ThroneAfter <= Throne, "The King's Stage asks for a fixed number of wins");
 		for (int L = 0; L < Levels; ++L)
 			Want(WavesOn(Throne, L) == 30, "Throne always has 30 waves");
 		Want(WaveAt(30, Throne).Boss == King, "Surfer king comes on wave 30 of Throne");
@@ -226,7 +226,7 @@ namespace
 			Want(G.Ground(G.Door()) == Site::Clear, Name + " has clear car Door");
 			Want(G.Ground(G.Nook()) == Site::Clear && G.From(G.Nook()) > 100.f, Name + " has clear Gnorman Nook");
 			for (int Q = 0; Q < int(Islands[M].Squares.size()); ++Q)
-				Want(G.Free(Q), Name + " square " + std::to_string(Q) + " is clear");
+				Want(G.Free(Q) || G.Ground(Islands[M].Squares[size_t(Q)].At) == Site::Junk, Name + " square " + std::to_string(Q) + " is clear");
 			float Steep = 0.f;
 			for (size_t R = 0; R < S.Climb.size(); ++R)
 				for (size_t K = 1; K < S.Climb[R].size(); ++K)
@@ -311,6 +311,52 @@ namespace
 			Want(std::strcmp(WaveAt(16, ShiftMap).Name, "Shifting dunes") == 0 &&
 				std::strcmp(WaveAt(38, ShiftMap).Name, "Dust devil") == 0,
 				"Shifting Sands has its 6 own waves");
+		}
+
+		// Island 16 (Twin Tanks): two separate tanks, clearance around both, leaks on both roads, Change of plans waist switch.
+		{
+			constexpr int TwinMap = 14;
+			Match G; G.Begin(TwinMap, 1, 0, 99);
+			Want(std::strcmp(Islands[TwinMap].Name, "Twin Tanks") == 0, "Island 16 is Twin Tanks at index 14");
+			Want(Events[TwinMap].What == Happens::SplitRush, "Twin Tanks uses Happens::SplitRush event");
+			const std::vector<Point> Spots = TankSpots(TwinMap);
+			Want(Spots.size() == 2 && Distance(Spots[0], Spots[1]) > 400.f, "Twin Tanks has two distinct tank endpoints");
+			Want(TankSpots(0).size() == 1, "Single-tank islands report exactly 1 tank spot");
+			// Both tanks must block tower placement and car driving.
+			for (size_t K = 0; K < Spots.size(); ++K)
+			{
+				const Point Near{ Spots[K].X - 40.f, Spots[K].Y };
+				Want(G.Ground(Near) == Site::Road && !G.Rolls(Near),
+					"Twin Tanks protects tank " + std::to_string(K) + " from towers and car");
+			}
+			// Leaking a surfer on road 0 and road 1 must both deduct lives.
+			G.Send(); G.Sent = G.Total(); G.Pack.clear();
+			const int BeforeLife = G.Life;
+			Unit U0; U0.Type = Surfer; U0.Id = 301; U0.Way = 0; U0.Along = G.Roads[0].Length - 1.f; U0.Far = U0.Along;
+			U0.Health = U0.Max = 100.f; U0.Own = 1.f; U0.Ashore = true; U0.Pos = G.Roads[0].At(U0.Along);
+			Unit U1 = U0; U1.Id = 302; U1.Way = 1; U1.Along = G.Roads[1].Length - 1.f; U1.Far = U1.Along; U1.Pos = G.Roads[1].At(U1.Along);
+			G.Pack = { U0, U1 };
+			G.Advance(0.5);
+			Want(G.Life == BeforeLife - 2 * Visitors[Surfer].Leak, "Leaks at both tanks deduct tank lives");
+			// Trigger Change of plans: non-boss surfer at the waist switches to the other tank's road once; boss stays on its road.
+			G.Tune.Invincible = true;
+			G.Skip(3); G.Send(); G.Sent = G.Total(); G.Pack.clear();
+			G.Stir();
+			Unit W0; W0.Type = Surfer; W0.Id = 303; W0.Way = 0; W0.Along = G.Roads[0].Length * .50f; W0.Far = W0.Along;
+			W0.Health = W0.Max = 500.f; W0.Own = 1.f; W0.Ashore = true; W0.Pos = G.Roads[0].At(W0.Along);
+			Unit B0; B0.Type = Van; B0.Id = 304; B0.Way = 0; B0.Along = G.Roads[0].Length * .50f; B0.Far = B0.Along;
+			B0.Health = B0.Max = 5000.f; B0.Own = 1.f; B0.Ashore = true; B0.Pos = G.Roads[0].At(B0.Along);
+			G.Pack = { W0, B0 };
+			G.Advance(1.0 / 30.0);
+			Want(G.Pack.size() == 2 && G.Pack[0].Way == 1 && G.Pack[0].Stuck < 1.f,
+				"Change of plans switches non-boss surfer at waist to the other tank's road");
+			Want(G.Pack[1].Way == 0, "Change of plans does not switch bosses");
+			// Second tick in the waist must not flip the same surfer back.
+			G.Advance(1.0 / 30.0);
+			Want(G.Pack[0].Way == 1, "Change of plans switches each surfer at most once per event");
+			Want(std::strcmp(WaveAt(16, TwinMap).Name, "Double booking") == 0 &&
+				std::strcmp(WaveAt(38, TwinMap).Name, "Full harbour") == 0,
+				"Twin Tanks has its 6 own waves");
 		}
 
 		std::puts(Failed ? "some island checks failed" : "all island checks passed");

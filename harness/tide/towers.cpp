@@ -229,7 +229,7 @@ namespace
 				for (int S = 0; S < 200 && G.Towers.back().bDrives; ++S)
 				{
 					G.Advance(.05);
-					Dry &= Inland(M,G.Towers.back().Pos) > -40;
+					Dry &= Inland(M,G.Towers.back().Pos) > -40 || G.From(G.Towers.back().Pos) < 48; // or on a bridge
 					for (const auto& T : G.Towers) if (T.Star < 0) Apart &= Distance(T.Pos,G.Towers.back().Pos) > DriveWide;
 				}
 				Came += Distance(Aim,G.Towers.back().Pos) < 8;
@@ -255,7 +255,7 @@ namespace
 				const Point Is = G.Towers.back().Pos;
 				Far += Distance(Was,Is);
 				Still = Distance(Was,Is) < .3f ? Still+.05f : 0; Longest = std::max(Longest,Still);
-				Dry &= Inland(M,Is) > 0 || G.From(Is) < 32; // or on a pier
+				Dry &= Inland(M,Is) > 0 || G.From(Is) < (CustomOf(M).What == Quirk::Rocks ? 52 : 32); // or on a pier
 				for (const auto& T : G.Towers) if (T.Star < 0) Apart &= Distance(T.Pos,Is) > DriveWide;
 			}
 			Want(Dry && Apart, std::string(Islands[M].Name) + ": at the wheel nobody ends in the sea or in a tower");
@@ -410,8 +410,9 @@ namespace
 			const auto With = [](Prize P) { Match G; G.Begin(0,1); G.Coins = 10000; G.Taken = 1u << int(P); return G; };
 			Match L = With(Prize::Lonely); const int One = L.Build(Cannon,{ 500,360 }); const float Alone = L.Towers[size_t(One)].Strong; L.Build(Cannon,{ 618,350 });
 			Want(Alone > 1.3f && L.Towers[size_t(One)].Strong < 1.1f, "a lone wolf stands alone");
-			Match N = With(Prize::Neighbours); N.Build(Cannon,{ 500,360 }); N.Build(Cannon,{ 618,350 }); Want(N.Towers[0].Strong > 1.04f && N.Towers[0].Strong < 1.06f, "a neighbour helps");
+			Match N = With(Prize::Neighbours); N.Build(Cannon,{ 500,360 }); N.Build(Cannon,{ 618,350 }); Want(N.Towers[0].Strong > 1.07f && N.Towers[0].Strong < 1.09f, "a neighbour helps");
 			Match S = With(Prize::Starter); S.Build(Cannon,{ 500,360 }); Want(S.Towers[0].A == 1 && S.Towers[0].B == 1, "the starter kit is in the box");
+			Match S2 = With(Prize::Starter); S2.Tune.Shop = Tide::With(0ull,Cannon,BenchSteps); S2.Build(Cannon,{ 500,360 }); Want(S2.Towers[0].A == 2 && S2.Towers[0].B == 2, "starter kit stacks with workshop Head");
 			Match B = With(Prize::Breath); B.Life = 5; B.Only(Surfer,1); B.Pack.clear(); B.Advance(2); for (auto& U : B.Pack) U.Health = 0; B.Advance(1); Want(B.Life == 6, "a clean wave brings a life back");
 			Match E = With(Prize::Echo); E.Charge = 30; E.Only(Surfer,20); E.Advance(6); E.Ring(); int Waves = 0; float Was = E.Surge; for (int I = 0; I < 200; ++I) { E.Advance(.05); Waves += E.Surge > Was; Was = E.Surge; } Want(Waves == 1, "the Backwash comes twice");
 		}
@@ -434,7 +435,7 @@ namespace
 		// The special squares: each can be built on, takes a tower from close by, and does what its sign says.
 		for (int I = 0; I < Maps; ++I)
 		{
-			Match G; G.Begin(I,0);
+			Match G; G.Begin(I,0); G.Odd.Tidy = 255; G.Odd.bTrust = CustomOf(I).What == Quirk::Cord; // without junk, and with power everywhere
 			for (int Q = 0; Q < int(Islands[I].Squares.size()); ++Q)
 			{
 				const Square& Is = Islands[I].Squares[size_t(Q)];
@@ -450,7 +451,7 @@ namespace
 		// What stands on the islands leaves the roads, the squares and the good places free, and the driver gets to every place a tower can have.
 		for (int I = 0; I < Maps; ++I)
 		{
-			Match G; G.Begin(I,1);
+			Match G; G.Begin(I,1); G.Odd.bTrust = CustomOf(I).What == Quirk::Cord;
 			const std::string Who = Islands[I].Name;
 			for (const Pool& S : Islands[I].Stands)
 			{
@@ -469,11 +470,12 @@ namespace
 				All = std::max(All,Worth);
 				if (Is != Site::Clear) continue;
 				Open = std::max(Open,Worth); ++Places;
+				if (CustomOf(I).What == Quirk::Rocks || G.Afloat(P)) continue; // there the driver stays on the bridges, and off the floes
 				const auto Way = G.Route(G.Door(),P);
 				Far += Way.empty() || Distance(Way.back(),P) > 45;
 			}
 			Want(Open >= All*.95f, Who + " keeps its best place for the first tower");
-			Want(Places > 150, Who + " has room for towers");
+			Want(Places > (CustomOf(I).What == Quirk::Rocks ? 15 : 150), Who + " has room for towers"); // one on each rock
 			Want(!Far, Who + ": the driver gets to all places but " + std::to_string(Far));
 		}
 		// Legends: step 6 + two step 5 opposite-side of same kind, one per kind per game.

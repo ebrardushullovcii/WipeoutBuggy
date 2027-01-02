@@ -1,7 +1,9 @@
 #include "SeeCar.h"
+#include "WeaponShow.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Engine/World.h"
+#include "LensRoom.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
@@ -98,9 +100,11 @@ float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wi
 		FBody Body;
 		if (View.bAny) { Body = BodyOf(S); Body.At += Foot - S.Pos; }
 		const FVector ToCar = FVector(View.Way.X, View.Way.Y, 0.) * View.Until + FVector(0, 0, View.Drop);
-		const bool bInside = View.bAny && FreeOf(Body, View.Eye, View.Eye + FVector(0, 0, 1), 40.f) < 1.f;
+		const bool bInside = View.bAny && FreeOf(Body, View.Eye, View.Eye + FVector(0, 0, 1), BossLens) < 1.f;
 		const bool bBetween = View.bCar && (FreeOf(Body, View.Eye, View.Eye + ToCar, 0.f) < 1.f || EdgeCovers(View, S, Foot, ToCar));
-		S.ViewHold = bInside ? FMath::Max(S.ViewHold + Dt, BossWait + 0.01f) : bBetween ? S.ViewHold + Dt : FMath::Max(FMath::Min(S.ViewHold, BossWait + 0.4f) - Dt, 0.f);
+		// Road Trip: one who is right in front of the lens fills the whole picture, with surfers all around the car. He goes four times as soon.
+		const bool bFills = bBetween && FWeaponShow::MostOfView > 0.f && FVector::DistSquared2D(Body.At, View.Eye) < FMath::Square(FMath::Max(Body.Long, Body.Wide) * 2.);
+		S.ViewHold = bInside ? FMath::Max(S.ViewHold + Dt, BossWait + 0.01f) : bBetween ? S.ViewHold + (bFills ? Dt * 4.f : Dt) : FMath::Max(FMath::Min(S.ViewHold, BossWait + 0.4f) - Dt, 0.f);
 		const float Goal = S.ViewHold > BossWait && !bOnlyCounts ? 0.f : 1.f;
 		S.ViewSize = FMath::FInterpConstantTo(S.ViewSize, Goal, Dt, 7.f);
 		return S.ViewSize;
@@ -109,10 +113,21 @@ float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wi
 	// With what they hold: a board beside them, and noodles or a flag above.
 	const float Broad = FMath::Max(Wide, 1.f);
 	if (View.bAny && Hides(View, Foot, 75.f * Broad * S.Size, 300.f * FMath::Min(Broad, 2.f) * S.Size)) S.ViewHold = 0.4f; else S.ViewHold -= Dt;
-	const float Least = FMath::Clamp(Small, 0.f, 1.f), To = S.ViewHold > 0.f && !bOnlyCounts ? Least : 1.f;
+	const float Least = FMath::Clamp(Small, 0.f, 1.f);
+	float To = S.ViewHold > 0.f && !bOnlyCounts ? Least : 1.f;
+	// Road Trip: nobody fills the picture because they fly or run past right in front of the lens.
+	if (To >= 1.f && FWeaponShow::MostOfView > 0.f && View.bAny && FVector::DistSquared(Foot, View.Eye) < FMath::Square(1200.))
+		To = FMath::Max(FMath::Sqrt(FWeaponShow::Fits(Foot + FVector(0, 0, 90.f * S.Size), FVector(45.f * Broad, 45.f * Broad, 90.f) * S.Size)), Least);
 	S.ViewSize = FMath::FInterpTo(S.ViewSize, To, Dt, To < S.ViewSize ? 12.f : 4.f);
 	if (FMath::Abs(S.ViewSize - To) < 0.01f) S.ViewSize = To;
 	return S.ViewSize;
+}
+
+float FSeeCar::Fit(const FView& View, const FSurfer& S, const FVector& Foot)
+{
+	if (!View.bAny || !S.Info->bBoss || FLensRoom::Most <= 0.f) return 1.f;
+	const FBody B = BodyOf(S, 1.f); // with all that sticks out, such as the captain's kite
+	return FMath::Max(FLensRoom::Fit(B.At + Foot - S.Pos + FVector(0, 0, B.Tall * 0.5f), FVector(B.Long, B.Wide, B.Tall * 0.5f), FLensRoom::Giants), 0.45f);
 }
 
 void FSeeCar::Apply(const FSurfer& S, float Keep, FTransform& At, FTransform& Was, float& Fade)
