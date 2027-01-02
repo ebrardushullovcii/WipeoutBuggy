@@ -128,6 +128,7 @@ bool ATideCrew::Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float 
 	const float Rocks = R.Stagger * FMath::Sin(R.Stagger * 26.f);
 	S.Pos += FRotator(0, S.Yaw + 90.f, 0).Vector() * (Rocks * 90.f);
 	S.Tilt = Rocks * 9.f;
+	if (!R.Move.IsNone()) return true; // it's in one of its own movements, see BossMove
 	if (const ESurferClip Clip = Crowd.Has(S, ESurferClip::Hit) ? ESurferClip::Hit : ESurferClip::Dazed; Crowd.Has(S, Clip)) { Crowd.Play(S, Clip, 1.2f); return true; }
 	return false;
 }

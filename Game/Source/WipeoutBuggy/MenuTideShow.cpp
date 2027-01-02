@@ -122,7 +122,7 @@ namespace MenuTideShowLocal
 			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; // no entrance
 			G.Advance(1.1); // some seconds of waiting are only a few pictures here
 			// The hen only flaps when something holds somebody up.
-			for (Tide::Unit& U : G.Pack) if (U.Type == Tide::Brenda && Did == 2) { U.Plan = Tide::Flap; U.Wind = U.WindFull = 1.9f; U.Mark = U.Pos; U.MarkWide = 250; }
+			for (Tide::Unit& U : G.Pack) if (U.Type == Tide::Brenda && Did == 2) { U.Plan = Tide::Flap; U.Wind = U.WindFull = 1.9f; U.Mark = U.Pos; U.MarkWide = 250; U.Grit = U.GritFull = 1e9f; }
 		}); };
 		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
 			if (const FString Which = FString::Printf(TEXT("boss%d_%d"), K - Tide::Van, Did); Picked(Which)) Add(Which, 1.5f, Boss(K, Did == 0 && K == Tide::Klaus ? 2 : Did), Yes);

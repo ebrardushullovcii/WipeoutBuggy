@@ -102,7 +102,7 @@ namespace Tide
 		{
 			{
 				{ "Scarecrow sprint", "air-time", "Ramming startles nearby surfers back and pops swim rings." },
-				{ "Lookout post", "show-off", "Without driving: spots hidden boxes for nearby towers and shoots far." }
+				{ "Lookout post", "show-off", "Without driving: spots hidden boxes for nearby towers, shoots far." }
 			},
 			{
 				{ "Jump scare", "bounce", "Startled surfers drop armour and weaken; third shot holds." },
