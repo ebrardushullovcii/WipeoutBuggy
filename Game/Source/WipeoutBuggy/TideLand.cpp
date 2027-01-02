@@ -617,12 +617,13 @@ void ATideLand::Solid(UStaticMeshComponent& C)
 
 UStaticMesh* ATideLand::Model(const FString& Name)
 {
-	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/"));
-	if (!bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
+	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/")), bLotion = Name == TEXT("Lotion/0");
+	if (!bLotion && !bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
 	if (const TObjectPtr<UStaticMesh>* Is = Cuts.Find(Name)) return *Is;
 	const auto Cut = [&](UStaticMesh* Made) { Harden(Made); return Cuts.Add(Name, Made); };
 	if (bFloe) return Cut(CutStone(this, EStone::Floe, FCString::Atoi(*Name.RightChop(5)), 0x7fb8dc, 0xe2f2ff, 0xf6fbff));
 	const FTheme& L = Theme(Map);
+	if (bLotion) return Cut(CutStone(this, EStone::Lotion, 0, 0, 0, 0));
 	if (bPlinth) return Cut(CutStone(this, EStone::Plinth, FCString::Atoi(*Name.RightChop(7)), L.RockA, L.RockB, L.StoneTop));
 	return Cut(CutStone(this, L.Stone, FCString::Atoi(*Name.RightChop(bWall ? 5 : 6)), L.RockA, L.RockB, L.StoneTop, bWall));
 }
@@ -991,7 +992,7 @@ void ATideLand::Landmarks()
 	// Many of these were made where they stand on their own map. Here the middle of the first part goes to the place, and its lowest point onto the ground.
 	const auto Lay = [&](const TArray<const TCHAR*>& Parts, FVector2D P, float Yaw, float Size, float Z)
 	{
-		const UStaticMesh* First = Cast<UStaticMesh>(Asset(Parts[0])); if (!First) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), Parts[0]); return; }
+		const UStaticMesh* First = Model(Parts[0]); if (!First) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), Parts[0]); return; }
 		const FBox B = First->GetBoundingBox(); const FVector2D Off = FVector2D(B.GetCenter()).GetRotated(Yaw) * Size;
 		for (const TCHAR* Part : Parts) Put(Part, P - Off, Yaw, Size, 0.f, false, Z - B.Min.Z * Size);
 	};

@@ -102,6 +102,65 @@ namespace TideStonesLocal
 			for (const FFace& F : Plain) Show(Away, F, true);
 		}
 	};
+
+	/** A bottle of sunscreen, 3 m high and leaning a little. Around is how many corners it has on the way round. */
+	void Lotion(FPicture& On, int32 Round)
+	{
+		const auto Ink = [](uint32 C) { return FLinearColor(FLinearColor(FColor((C >> 16) & 255, (C >> 8) & 255, C & 255)).ToFColor(false)); }; // as deep as the rocks
+		const FQuat Lean = FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(30.)) * FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(-12.));
+		const auto Tri = [&](const FVector (&P)[3], const FVector (&N)[3], const FLinearColor& C, bool bLeans)
+		{
+			uint32 V[3]; for (int32 I = 0; I < 3; ++I) V[I] = On.Corner(bLeans ? Lean.RotateVector(P[I]) : P[I], bLeans ? Lean.RotateVector(N[I]) : N[I], C);
+			const bool bTurned = (((P[1] - P[0]) ^ (P[2] - P[0])) | (N[0] + N[1] + N[2])) > 0;
+			On.Mesh.Triangles[0].Append({ V[0], V[bTurned ? 2 : 1], V[bTurned ? 1 : 2] });
+		};
+		struct FRing { double Z, Wide, Deep; };
+		const auto Edge = [](double A, double Wide, double Deep, double Square) { const double X = FMath::Cos(A), Y = FMath::Sin(A), R = FMath::Pow(FMath::Pow(FMath::Abs(X), Square) + FMath::Pow(FMath::Abs(Y), Square), -1. / Square); return FVector(X * R * Wide, Y * R * Deep, 0); };
+		// A shell around the middle, closed at the top
+		const auto Turned = [&](TConstArrayView<FRing> R, double Square, const FLinearColor& C, const FVector& Foot, bool bLeans)
+		{
+			const auto At = [&](int32 I, int32 K) { return Foot + Edge(2. * PI * K / Round, R[I].Wide, R[I].Deep, Square) + FVector(0, 0, R[I].Z); };
+			const auto Out = [&](int32 I, int32 K) { const FVector Side = At(I, K + 1) - At(I, K - 1), Up = At(FMath::Min(I + 1, R.Num() - 1), K) - At(FMath::Max(I - 1, 0), K); return (Side ^ Up).GetSafeNormal(); };
+			for (int32 K = 0; K < Round; ++K)
+			{
+				for (int32 I = 0; I + 1 < R.Num(); ++I)
+				{
+					Tri({ At(I, K), At(I, K + 1), At(I + 1, K + 1) }, { Out(I, K), Out(I, K + 1), Out(I + 1, K + 1) }, C, bLeans);
+					Tri({ At(I, K), At(I + 1, K + 1), At(I + 1, K) }, { Out(I, K), Out(I + 1, K + 1), Out(I + 1, K) }, C, bLeans);
+				}
+				const int32 Top = R.Num() - 1; const FVector Up = FVector::UpVector; Tri({ Foot + FVector(0, 0, R[Top].Z), At(Top, K), At(Top, K + 1) }, { Up, Up, Up }, C, bLeans);
+			}
+		};
+		const FLinearColor Orange = Ink(0xffa02c), White = Ink(0xfffaf0), Sunny = Ink(0xffe04a), Teal = Ink(0x40c8c0), Cream = Ink(0xfff2d8);
+		Turned({ { -60, 66, 38 }, { -8, 70, 41 }, { 90, 70, 41 }, { 178, 69, 40 }, { 196, 63, 37 }, { 208, 50, 32 }, { 214, 36, 28 }, { 217, 30, 26 } }, 3.2, Orange, FVector::ZeroVector, true);
+		Turned({ { 214, 37, 31 }, { 258, 33, 28 }, { 266, 30, 25 }, { 270, 24, 20 } }, 2.4, White, FVector::ZeroVector, true);
+		// The label on both sides: a cream sheet with a sun and two waves
+		for (const double Side : { -1., 1. })
+		{
+			const auto On2 = [&](double X, double Z, double Above) { return FVector(X, Side * (41. * FMath::Pow(1. - FMath::Pow(FMath::Abs(X) / 70., 3.2), 1. / 3.2) + Above), Z); };
+			const FVector N(0, Side, 0);
+			const auto Sheet = [&](TFunctionRef<double(double)> From, TFunctionRef<double(double)> To, double Above, const FLinearColor& C)
+			{
+				for (int32 K = 0; K < 12; ++K)
+				{
+					const double A = -54. + 9. * K, B = A + 9.; const FVector P[4] = { On2(A, From(A), Above), On2(B, From(B), Above), On2(B, To(B), Above), On2(A, To(A), Above) };
+					Tri({ P[0], P[1], P[2] }, { N, N, N }, C, true); Tri({ P[0], P[2], P[3] }, { N, N, N }, C, true);
+				}
+			};
+			Sheet([](double) { return 22.; }, [](double) { return 166.; }, 1.2, Cream);
+			Sheet([](double) { return 22.; }, [](double X) { return 50. + 5. * FMath::Sin(X * .14); }, 2.2, Teal);
+			Sheet([](double X) { return 56. + 5. * FMath::Sin(X * .14); }, [](double X) { return 64. + 5. * FMath::Sin(X * .14); }, 2.2, Orange);
+			for (int32 K = 0; K < 24; ++K)
+			{
+				const auto Spot = [&](double A, double R) { return On2(FMath::Cos(A) * R, 114. + FMath::Sin(A) * R, 2.6); };
+				const double A = 2. * PI * K / 24., B = A + 2. * PI / 24.;
+				Tri({ Spot(0, 0), Spot(A, 24), Spot(B, 24) }, { N, N, N }, Sunny, true);
+				if (K % 2 == 0) Tri({ Spot(A - .02, 29), Spot(B + .02, 29), Spot((A + B) * .5, 44) }, { N, N, N }, Orange, true);
+			}
+		}
+		// A dollop that came out
+		Turned({ { -12, 50, 50 }, { 4, 54, 54 }, { 16, 46, 46 }, { 20, 34, 34 }, { 30, 37, 37 }, { 40, 28, 28 }, { 43, 18, 18 }, { 52, 19, 19 }, { 62, 9, 9 }, { 72, 2, 2 } }, 2., White, FVector(104, 52, 0), false);
+	}
 }
 using namespace TideStonesLocal;
 
@@ -112,8 +171,13 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 	FRandomStream& Dice = B.Dice; const auto Any = [&Dice](double A, double C) { return double(Dice.FRandRange(float(A), float(C))); };
 	const auto Around = [](double Degrees, double Up) { const double A = FMath::DegreesToRadians(Degrees); return FVector(FMath::Cos(A), FMath::Sin(A), Up).GetSafeNormal(); };
 	TArray<FCut> Cuts;
+	if (Kind == EStone::Lotion)
+	{
+		Lotion(B.Close, 32); Lotion(B.Away, 16);
+		TArray<FVector>& Hull = B.Hulls.AddDefaulted_GetRef(); for (int32 I = 0; I < 8; ++I) Hull.Add(FVector((I & 1 ? 66 : -66) - (I & 4 ? 50 : 0), (I & 2 ? 40 : -40) - (I & 4 ? 125 : 0), I & 4 ? 215 : -40));
+	}
 	// A piece of cliff, three metres wide, that looks towards +X and leans back with the slope behind it
-	if (bWall)
+	else if (bWall)
 	{
 		if (Kind == EStone::Slab)
 			for (int32 I = 0; I < 3; ++I) for (int32 K = 0; K < 2; ++K)
