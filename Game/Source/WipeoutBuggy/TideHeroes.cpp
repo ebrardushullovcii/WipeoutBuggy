@@ -6,8 +6,8 @@
 namespace Tide
 {
 	const Hero Cast[Heroes] = {
-		{ "Nana Nitro", "driver-nana-nitro", "Swings her handbag at everyone close by. Towers near her hit harder.", 280, 185, 1.1f, 19, Blow, true,
-			{ "Full throttle", "Every tower works at double speed for 6 seconds", 45 }, { "What's in that bag?", "Knocks down everyone on the island, hardest the strongest", 60 } },
+		{ "Nana Nitro", "driver-nana-nitro", "Swings her handbag at everyone close by. Towers near her hit harder.", 280, 185, 1.1f, 18, Blow, true,
+			{ "Full throttle", "Every tower works at double speed for 6 seconds", 58 }, { "What's in that bag?", "Knocks down everyone on the island, hardest the strongest", 60 } },
 		{ "DJ Coconut", "driver-dj-coconut", "Throws coconuts to the beat. Towers near him work faster.", 250, 215, .55f, 20, Blow, true,
 			{ "Drop the beat", "Everyone in reach has to dance", 35 }, { "Encore", "Every other tower's ability is ready again", 90 } },
 		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 230, 1, 5, Wind, true,
