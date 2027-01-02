@@ -1018,17 +1018,15 @@ namespace
 				// Choice 0 = driving / crates (Crumbs: crates); Choice 1 = parked aura (Crumbs: ramming).
 				if (Car.Star == 2)
 				{
-					Bias0 += bMultiRoad ? .25f : -.10f;
-					Bias0 += (Skill == 1) ? .15f : -.15f;
+					Bias0 += bMultiRoad ? .18f : -.12f;
 				}
 				else
 				{
-					Bias0 += (Skill == 2 ? .22f : Skill == 1 ? -.18f : 0.f);
-					Bias0 += bMultiRoad ? .20f : -.10f;
-					Bias0 += (NearTowers >= 3) ? -.25f : .15f;
-					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .20f; // Lab assistant wets for Zap
-					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .20f; // Cool head amps Ice
-					if (Car.Star == 7 && F.FlySoon && AirTowers < 2) Bias0 += .20f; // Orbit drive grounds flyers
+					Bias0 += bMultiRoad ? .15f : -.10f;
+					Bias0 += (NearTowers >= 2) ? -.18f : .12f;
+					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .15f; // Lab assistant wets for Zap
+					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .15f; // Cool head amps Ice
+					if (Car.Star == 7 && F.FlySoon && AirTowers < 2) Bias0 += .15f; // Orbit drive grounds flyers
 				}
 			}
 			else if (Tier == 1)

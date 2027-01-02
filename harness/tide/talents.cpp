@@ -882,15 +882,14 @@ namespace
 			const bool bActiveL3 = (Car.Star == 2) ? (Car.Talent[0] == 1) : (Car.Talent[0] == 0);
 			if (Tier == 0)
 			{
-				if (Car.Star == 2) { Bias0 += bMultiRoad ? .25f : -.10f; Bias0 += (Skill == 1) ? .15f : -.15f; }
+				if (Car.Star == 2) { Bias0 += bMultiRoad ? .18f : -.12f; }
 				else
 				{
-					Bias0 += (Skill == 2 ? .22f : Skill == 1 ? -.18f : 0.f);
-					Bias0 += bMultiRoad ? .20f : -.10f;
-					Bias0 += (NearTowers >= 3) ? -.25f : .15f;
-					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .20f;
-					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .20f;
-					if (Car.Star == 7 && FlySoon && AirTowers < 2) Bias0 += .20f;
+					Bias0 += bMultiRoad ? .15f : -.10f;
+					Bias0 += (NearTowers >= 2) ? -.18f : .12f;
+					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .15f;
+					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .15f;
+					if (Car.Star == 7 && FlySoon && AirTowers < 2) Bias0 += .15f;
 				}
 			}
 			else if (Tier == 1)
