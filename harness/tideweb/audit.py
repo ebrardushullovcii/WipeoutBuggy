@@ -309,7 +309,7 @@ def audit_viewport(pw, html_path, vp_name, w, h, is_mobile, dpr, out_root, play_
         saw_prize = False
         saw_boss = False
         merged = False
-        for w in range(1, 26):
+        for w in range(1, 45):
             # Handle prize picker BEFORE sending wave!
             if page.evaluate("() => tide.spotOf('Prize0')[0] >= 0"):
                 if not saw_prize:
@@ -352,11 +352,12 @@ def audit_viewport(pw, html_path, vp_name, w, h, is_mobile, dpr, out_root, play_
                             break
                     click_button(page, is_mobile, "BuyA")
                     click_button(page, is_mobile, "Clear")
+            click_button(page, is_mobile, "Clear")
             click_button(page, is_mobile, "Send")
             for tick in range(250):
                 fast_step(page, 60, True)
                 st = page.evaluate("() => tide.state()")
-                if w == 10 and not saw_boss and st["pack"] > 0 and tick == 2:
+                if st["wave"] == 10 and not saw_boss and st["pack"] > 0 and tick == 2:
                     saw_boss = True
                     report["screens"]["boss_wave10"] = {
                         "frame": inspect_frame(page, "11-boss-wave10", out_dir),
