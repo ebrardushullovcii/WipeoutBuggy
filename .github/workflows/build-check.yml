@@ -366,66 +366,74 @@ jobs:
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
 
-      - name: Temporary paired counts for Endless reactions and three merges baseline
+      - name: Temporary paired counts for Endless reactions (uncapped 4x HP)
         run: |
-          python3 harness/towers_together.py --suite reactions --fps 120 --json /tmp/reactions.json
           python3 - <<'PY'
-          import sys, json, concurrent.futures
+          import sys, concurrent.futures
           from pathlib import Path
+          from collections import defaultdict
           sys.path.insert(0, "harness")
-          import harness, towers_together as tt
+          import harness, scenario, towers_together as tt
           towers, price_fn, merged_raw, merge_xp, diffs, _ = tt.load_tables()
           maps_dir = harness.maps()
-          cache = Path("/tmp/bench_cache"); cache.mkdir(parents=True, exist_ok=True)
+          cache = Path("/tmp/bench_rx"); cache.mkdir(parents=True, exist_ok=True)
           fp = tt.data_fingerprint()
+          def build_endless_duel(name, specs, mpair, on, seed):
+              d = diffs["Medium"]
+              eh = round(float(d["EnemyHealth"]) * 4.0, 3)
+              bh = round(float(d["BossHealth"]) * 3.0, 3)
+              lines = [
+                  f"name: {name}", "map: Coast", "difficulty: Medium", "fps: 120",
+                  "waves: 6-6", "player: idle", "xp: 0", "drop: SquirtGun", "place: 32 96 0",
+                  "seconds: 45", "rounds: 1", f"seed: {seed}", "set: rules.NonstopFirstSeconds = 0.5",
+                  "wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1",
+              ]
+              if on: lines.append("f1: Reactions in normal waves too = 1")
+              for i in range(4):
+                  t = round(0.5 + i * 9.0, 2)
+                  lines.append(f"in wave 6 after {t}: enemies 10 SurferNoodles on road 1 at 212 health {eh}")
+                  lines.append(f"in wave 6 after {round(t + 1.0, 2)}: enemies 3 SurferKitchen on road 1 at 212 health {eh}")
+                  lines.append(f"in wave 6 after {round(t + 2.0, 2)}: enemies 8 RubberSurfer on road 1 at 212 health {eh}")
+                  lines.append(f"in wave 6 after {round(t + 3.0, 2)}: enemies 8 KiteSurfer on road 1 at 212 health {eh}")
+                  lines.append(f"in wave 6 after {round(t + 4.0, 2)}: enemies 2 TowerBreaker on road 1 at 212 health {eh}")
+              lines.append(f"in wave 6 after 5.0: enemies 1 SurfVan on road 1 at 212 health {bh}")
+              lines.append(f"in wave 6 after 22.0: enemies 1 SurfVan on road 1 at 212 health {bh}")
+              for kind, (a, b), sq in specs: lines.append(f"tower: {kind} {a}/{b} on square {sq}")
+              if mpair: lines.append(f"merge: {mpair[0]} and {mpair[1]}")
+              return scenario.parse("\n".join(lines), name)["jobs"][0]
+          pairs = [
+              ("UrchinNursery(Bonked)+WaterCannon(Wet)", [("WaterCannon",(6,0),11), ("UrchinNursery",(6,0),9)], None),
+              ("HermitCrab(Bonked)+WaterCannon(Wet)",    [("WaterCannon",(6,0),11), ("HermitCrab",(6,0),9)], None),
+              ("ShirtCannon(Zappy)+WaterCannon(Wet)",    [("WaterCannon",(6,0),11), ("ShirtCannon",(6,0),9)], None),
+              ("Signpost(Floaty)+WaterCannon(Wet)",      [("WaterCannon",(6,0),11), ("Signpost",(0,6),9)], None),
+              ("Bank60(Cold)+WaterCannon(Wet)",          [("WaterCannon",(6,0),11), ("Bank",(6,0),9)], None),
+              ("Bank06(Cold)+WaterCannon(Wet)",          [("WaterCannon",(6,0),11), ("Bank",(0,6),9)], None),
+              ("SlushieMachine(Wet+Cold)+Lighthouse",    [("WaterCannon",(6,0),11), ("Freezer",(6,0),9), ("Lighthouse",(0,6),10)], (1,2)),
+              ("BadHairDay(Floaty+Zappy)+WaterCannon",   [("GiantFan",(6,0),11), ("LightningTower",(6,0),9), ("WaterCannon",(6,0),10)], (1,2)),
+          ]
           tasks = []
-          def add(key, meta, job, xp):
-              tasks.append((key, {**meta, "_xp": xp}, job, 1, tt.cache_path(cache, fp, key, job, 1), maps_dir))
-          # Extra reaction pairs: Bank 0/6 (LoanShark) + WaterCannon, and SlushieMachine (merged) OFF vs ON
-          for lbl, specs, mpair in [
-              ("Bank06+WaterCannon", [("WaterCannon",(6,0),11), ("Bank",(0,6),9)], None),
-              ("Merged_Slushie+Lighthouse", [("WaterCannon",(6,0),11), ("Freezer",(6,0),9), ("Lighthouse",(0,6),10)], (1,2)),
-              ("Merged_BadHair+WaterCannon", [("GiantFan",(6,0),11), ("LightningTower",(6,0),9), ("WaterCannon",(6,0),10)], (1,2)),
-          ]:
-              for on in (False, True):
-                  job = tt.build_mixed_duel_job(f"rx_{lbl}_{on}", specs, mpair, 120, "Medium", diffs, reactions_on=on)
-                  xp = sum(price_fn(t, *b) for t, b, _ in specs) + (merge_xp if mpair else 0)
-                  add(f"rx_{lbl}_{on}", {"suite": "reactions", "label": lbl, "reactions_on": on}, job, xp)
-          # Baseline paired counts for BadHairDay, SnowGlobe, SlushieMachine, and FlumeOfDoom
-          for row in merged_raw:
-              mname = row["Name"]
-              if mname not in ("BadHairDay", "SnowGlobe", "SlushieMachine", "FlumeOfDoom"):
-                  continue
-              t1, t2 = row["Tower1"], row["Tower2"]
-              for mode, tier in [("duel_A", (6,2)), ("duel_B", (2,6))]:
-                  for is_m in (False, True):
-                      job = tt.build_mixed_duel_job(f"m_{mode}_{mname}_{is_m}", [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, 120, "Medium", diffs)
-                      xp = price_fn(t1,*tier) + price_fn(t2,*tier) + (merge_xp if is_m else 0)
-                      add(f"m_{mode}_{mname}_{is_m}", {"suite":"merged","mode":mode,"merge_name":mname,"merged":is_m}, job, xp)
-              for is_m in (False, True):
-                  job = tt.build_boss_ko_job(f"m_bko_{mname}_{is_m}", [(t1,(6,2),11),(t2,(6,2),9)], (1,2) if is_m else None, 120, "Medium", diffs)
-                  xp = price_fn(t1,6,2) + price_fn(t2,6,2) + (merge_xp if is_m else 0)
-                  add(f"m_bko_{mname}_{is_m}", {"suite":"merged","mode":"boss_ko","merge_name":mname,"merged":is_m}, job, xp)
-              for is_m in (False, True):
-                  job = tt.build_real_waves_job(f"m_real_{mname}_{is_m}", [(t1,(6,2),12),(t2,(6,2),14)], (1,2) if is_m else None, 120, "Medium", wave_spec="all")
-                  xp = price_fn(t1,6,2) + price_fn(t2,6,2) + (merge_xp if is_m else 0)
-                  add(f"m_real_{mname}_{is_m}", {"suite":"merged","mode":"real","real_all":True,"merge_name":mname,"merged":is_m}, job, xp)
-          rows = []
+          for lbl, specs, mpair in pairs:
+              for seed in (1, 2, 3):
+                  for on in (False, True):
+                      key = f"erx_{lbl}_{seed}_{on}"
+                      job = build_endless_duel(key, specs, mpair, on, seed)
+                      xp = sum(price_fn(t, *b) for t, b, _ in specs) + (merge_xp if mpair else 0)
+                      tasks.append((key, {"label": lbl, "on": on, "seed": seed, "_xp": xp}, job, seed, tt.cache_path(cache, fp, key, job, seed), maps_dir))
+          by = defaultdict(lambda: {False: [], True: []})
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
               for key, meta, res, _ in ex.map(tt.run_single, tasks):
                   xp = meta.pop("_xp")
-                  rows.append(tt.extract_metrics(meta, res, xp))
-          tt.print_summary(rows, {"commit": "head", "fps": 120, "map": "Coast", "difficulty": "Medium", "seed": 1})
-          print("\n### MERGE VALUE RATIOS (Mrg/XP / Unm/XP)")
-          from collections import defaultdict
-          by = defaultdict(dict)
-          for r in rows:
-              if r["suite"] == "merged":
-                  by[(r["mode"], r["merge_name"])][r["merged"]] = r
-          for (mode, mname), d in sorted(by.items()):
-              u, m = d[False], d[True]
-              ratio = m["dmg_per_xp"] / u["dmg_per_xp"] if u["dmg_per_xp"] > 0 else 0
-              print(f"  {mode:8s} {mname:16s} UnmDmg={u['tower_damage']:8.1f} MrgDmg={m['tower_damage']:8.1f} Unm/XP={u['dmg_per_xp']:6.3f} Mrg/XP={m['dmg_per_xp']:6.3f} Ratio={ratio:.3f} UnmW={u['wave']} MrgW={m['wave']} UnmK={u['kills']} MrgK={m['kills']}")
+                  m = tt.extract_metrics(meta, res, xp)
+                  by[meta["label"]][meta["on"]].append(m)
+          print("\n### UNCAPPED 4x-HP ENDLESS REACTIONS (3 seeds paired, OFF vs ON)")
+          for lbl, _, _ in pairs:
+              off, on = by[lbl][False], by[lbl][True]
+              od = sum(x["tower_damage"] for x in off) / len(off)
+              nd = sum(x["tower_damage"] for x in on) / len(on)
+              ok = sum(x["kills"] for x in off) / len(off)
+              nk = sum(x["kills"] for x in on) / len(on)
+              pct = (nd - od) / od * 100.0 if od > 0 else 0.0
+              print(f"  {lbl:42s} Off={od:8.1f} ({ok:5.1f}k) -> On={nd:8.1f} ({nk:5.1f}k)  Delta={pct:+6.1f}%")
           PY
 
       - name: Compare evolved weapons with and without their bonuses
