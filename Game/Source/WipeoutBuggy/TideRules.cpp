@@ -13,13 +13,13 @@ namespace Tide
 	const Twist Twists[Twisted] = {
 		{ .Name = "Just play", .Line = "The usual rules." },
 		{ .Name = "Pay cut", .Line = "Everything earns a fifth less XP.", .Pay = .8f },
-		{ .Name = "Piggy bank", .Line = "You get all your XP at the start. There won't be more.", .Purse = { 3600, 7000, 13000, 20000 }, .Banned = 1u << Bank },
+		{ .Name = "Piggy bank", .Line = "You get all your XP at the start. There won't be more.", .Purse = { 3400, 6000, 10700, 16000 }, .Banned = 1u << Bank },
 		{ .Name = "No breaks", .Line = "The next wave comes before you've beaten the last one.", .Nonstop = true },
 		{ .Name = "Big trouble", .Line = "Big ones and bosses have 45% more health.", .Large = 1.45f },
 		{ .Name = "Hot sand", .Line = "Everybody runs 30% faster.", .Pace = 1.3f },
 		{ .Name = "Special delivery", .Line = "Every fifth surfer hides in a cardboard box.", .Boxes = true },
 		{ .Name = "Boss parade", .Line = "Every fifth wave brings a boss along.", .Parade = true },
-		{ .Name = "Small crew", .Line = "Eight towers at most. Merging makes room.", .Most = 8 },
+		{ .Name = "Small crew", .Line = "Six towers at most. Merging makes room.", .Most = 6 },
 		{ .Name = "Wind and water", .Line = "Only water cannon, freezer, fan, whirlpool and ramp.", .Banned = Without({ Cannon, Ice, Fan, Whirlpool, Ramp }) },
 		{ .Name = "Locals only", .Line = "Only the locals, and a fan against the kites.", .Banned = Without({ Fan, Volume, Urchin, Crab, Shirt, Signpost, Bank }) },
 		{ .Name = "Lucky dip", .Line = "Six towers, different ones every time.", .Dip = true },
@@ -142,7 +142,7 @@ namespace Tide
 		Dice = Luck * 2654435761u; Dice ^= Dice >> 16; Dice *= 2246822519u; Dice ^= Dice >> 13;
 		Banned = R.Banned;
 		if (R.Lives) Life = Full = R.Lives;
-		if (R.Purse[Level]) Coins = R.Purse[Level];
+		if (R.Purse[Level]) Coins = R.Purse[Level] * WavesOn(Map,Level) / Grades[Level].Waves;
 		if (Owns(Gift::Clover)) Coins += 30;
 		if (Owns(Gift::Duck) && !R.Lives) Life = Full += 2;
 		if (Owns(Gift::Fish)) Charge = 15;

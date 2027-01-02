@@ -299,6 +299,7 @@ namespace Tide
 		int Prized() const { int N = 0; for (int I = 0; I < Prizes; ++I) N += Taken >> I & 1; return N; }
 		/** Puts three on the table when one is owed. The same three for everybody in the same game. */
 		bool Deal(bool bGift = false);
+		void Support(); // what towers give each other
 		bool Take(int Which);
 		/** What the Backwash and merging need in this game. */
 		int SeaAt() const;
@@ -436,7 +437,6 @@ namespace Tide
 		void Teach(Structure& T, int Points);
 		float Feast = 0;
 		// TideAttack.cpp
-		void Support();
 		void Work(Structure& T, float Dt);
 		bool Fire(Structure& T, Arm& W);
 		void Perform(Structure& T);

@@ -105,7 +105,7 @@ void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
 	P.Plate(EPlate::Navy,{X+970,196},{756,560});
 	const float Mid = X+1348;
 	Snug(P,UTF8_TO_TCHAR(Isle.Name),{Mid,226},690,EFont::Sign,52,Mustard);
-	P.Text(FString::Printf(TEXT("%s: %d waves, %d %s"),Grade[D.Level],Tide::Grades[D.Level].Waves,Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives,Rule.Lives == 1 ? TEXT("life") : TEXT("lives")),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
+	P.Text(FString::Printf(TEXT("%s: %d waves, %d %s"),Grade[D.Level],Tide::WavesOn(D.Map,D.Level),Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives,Rule.Lives == 1 ? TEXT("life") : TEXT("lives")),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
 	P.Fill({X+1010,364},{676,4},Hex(0x0E1B28,.6f));
 	Snug(P,UTF8_TO_TCHAR(Rule.Name),{Mid,390},690,EFont::Sign,40,Cream);
 	P.Wrapped(UTF8_TO_TCHAR(Rule.Line),{X+1010,452},676,EFont::Bold,31,Cream,1.1f,EAlign::Center);
@@ -241,7 +241,7 @@ void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 {
 	const float Mid = M.W*.5f;
 	P.Fill({0,0},{M.W,M.H},Hex(0x0A1E33,.62f*FMath::Min(1.f,Dealt*4)));
-	P.Text(FString::Printf(TEXT("%d waves held!"),Game.Wave),{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
+	P.Text(FString::Printf(TEXT("%d waves held!"),Game.State == Tide::Phase::Running ? Game.Wave-1 : Game.Wave),{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
 	P.Text(TEXT("Pick a prize. It stays with you for the rest of this game."),{Mid,262},EFont::ExtraBold,34,Cream,EAlign::Center,5);
 	for (int I = 0; I < 3; ++I)
 	{

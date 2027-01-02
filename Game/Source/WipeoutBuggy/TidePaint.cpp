@@ -689,7 +689,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		More();
 		return;
 	}
-	P.Text(Game.Rule().Most ? FString::Printf(TEXT("Crew  %d / %d"),int(Game.Towers.size()),Game.Rule().Most) : FString(TEXT("Towers")),{Left+210,39},EFont::Sign,45,Mustard,EAlign::Center);
+	P.Text(Game.Rule().Most ? FString::Printf(TEXT("Crew  %d / %d"),Game.Built(),Game.Rule().Most) : FString(TEXT("Towers")),{Left+210,39},EFont::Sign,45,Mustard,EAlign::Center);
 	int Hovered = -1;
 	for (int J=0; J<8; ++J)
 	{
