@@ -76,19 +76,26 @@ namespace Tide
 	// A few times a second: who is near whom.
 	void Match::Mingle()
 	{
-		std::vector<const Unit*> Loud, Chains;
+		thread_local std::vector<const Unit*> Loud, Chains;
+		Loud.clear(); Chains.clear();
+		bool bHasButter = false;
+		for (const Thing& X : Things) if (X.What == Item::Butter) { bHasButter = true; break; }
 		for (const Unit& U : Pack)
 		{
 			if (U.Away()) continue;
 			if (U.Type == Leader) Loud.push_back(&U);
 			if (U.Type == Chain) Chains.push_back(&U);
 		}
+		constexpr float LoudSq = 146.f * 146.f + 1e-2f;
 		for (Unit& U : Pack)
 		{
 			U.Spur = 1; U.Linked = false;
-			for (const Thing& X : Things) if (X.What == Item::Butter && X.Way == U.Way && !U.Boss() && !U.Aloft() && std::fabs(X.Along-U.Along) < X.Size) U.Spur = 1.45f;
-			if (U.Type != Leader) for (const Unit* L : Loud) if (Distance(L->Pos,U.Pos) < 146) { U.Spur = std::max(U.Spur,1.33f); break; }
-			if (U.Type == Chain) for (const Unit* C : Chains) if (C != &U && C->Way == U.Way && std::fabs(C->Along-U.Along) < 75) { U.Linked = true; break; }
+			if (bHasButter && !U.Boss() && !U.Aloft())
+				for (const Thing& X : Things) if (X.What == Item::Butter && X.Way == U.Way && std::fabs(X.Along-U.Along) < X.Size) U.Spur = 1.45f;
+			if (U.Type != Leader && !Loud.empty())
+				for (const Unit* L : Loud) if (DistSq(L->Pos,U.Pos) <= LoudSq && Distance(L->Pos,U.Pos) < 146) { U.Spur = std::max(U.Spur,1.33f); break; }
+			if (U.Type == Chain && !Chains.empty())
+				for (const Unit* C : Chains) if (C != &U && C->Way == U.Way && std::fabs(C->Along-U.Along) < 75) { U.Linked = true; break; }
 		}
 	}
 
