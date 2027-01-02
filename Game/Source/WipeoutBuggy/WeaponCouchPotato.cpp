@@ -48,7 +48,7 @@ public:
 		{
 			FSeat& S = Seats[k];
 			S.Kick = FMath::Max(S.Kick - Dt * 6.f, 0.f);
-			const FVector Goal = CarAt() + Side * (k % 2 ? 1. : -1.) * 430. - Ahead() * (k < 2 ? 60. : 520.);
+			const FVector Goal = CarAt() + Side * (k % 2 ? 1. : -1.) * 470. - Ahead() * (k < 2 ? 60. : 520.);
 			S.At = S.At.IsZero() || FVector::Dist(S.At, Goal) > 2500. ? Goal : FMath::VInterpTo(S.At, Goal, Dt, 14.f);
 			S.At.Z = Grounded(S.At).Z;
 		}
@@ -89,8 +89,8 @@ public:
 			FSeat& S = Seats[k];
 			if (S.At.IsZero()) continue;
 			const float Out = k % 2 ? 90.f : -90.f, Bob = 9.f * FMath::Sin(Clock() * 3.f + k * 2.f);
-			Put("Sofa", FTransform(FPropArt::Facing(CarYaw + Out) * FQuat(FVector::ForwardVector, 0.14f * S.Kick), S.At + Skyward(78.f + Bob), FVector(0.58f * W.Look)), NAME_None, 0.f, &S.Memo);
-			Put("HotEar", FTransform(FPropArt::Facing(S.Kick > 0.f ? S.Yaw : CarYaw + Out), S.At + Skyward(88.f + Bob + 30.f * S.Kick), FVector(0.55f * W.Look)), "HotEar_Idle", FMath::Fmod(Clock() + k, Idle), &S.Ear);
+			Put("Sofa", FTransform(FPropArt::Facing(CarYaw + Out) * FQuat(FVector::ForwardVector, 0.14f * S.Kick), S.At + Skyward(92.f + Bob), FVector(0.78f * W.Look)), NAME_None, 0.f, &S.Memo);
+			Put("HotEar", FTransform(FPropArt::Facing(S.Kick > 0.f ? S.Yaw : CarYaw + Out), S.At + Skyward(105.f + Bob + 30.f * S.Kick), FVector(0.55f * W.Look)), "HotEar_Idle", FMath::Fmod(Clock() + k, Idle), &S.Ear);
 			Fx().Disc(Grounded(S.At, 11.f), 130.f, Sun, 0.25f);
 		}
 		for (FCorn& C : Corn)

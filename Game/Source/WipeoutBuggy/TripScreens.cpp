@@ -347,6 +347,13 @@ void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 		if (C.bPicked) P.Piece(TEXT("check"), At + FVector2f(TileW - 46, 8), { 38, 38 });
 		else if (Book.IsNew(PageInfos[Page].Kind, C.Name)) P.Circle(At + FVector2f(TileW - 24, 24), 11.f, Red, 3.f, Cream);
 	}
+	// More of them above or below, like in the album.
+	if (const int32 Lines = (All.Num() + Wide - 1) / Wide; Lines > Rows)
+	{
+		const float Long = Rows * (High + Space) - Space, Part = Long / Lines;
+		P.Fill({ Left - 18.f, Top }, { 7.f, Long }, Ink.CopyWithNewOpacity(.6f), 3.5f);
+		P.Fill({ Left - 18.f, Top + First * Part }, { 7.f, Rows * Part }, Mustard, 3.5f);
+	}
 	// What is the closest to being done, so there is always a reason for one more.
 	const TArray<FTripGoal> Next = Book.Next(3);
 	for (int32 i = 0; i < Next.Num(); ++i)

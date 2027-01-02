@@ -107,7 +107,7 @@ protected:
 		const FTransform Cam = Car()->CameraPlace();
 		const FVector To = At - Cam.GetLocation();
 		const double Ahead2 = To | Cam.GetRotation().GetForwardVector();
-		return Ahead2 > 1100. && FMath::Abs(To | Cam.GetRotation().GetRightVector()) < Ahead2 * 0.65 && Ahead2 < 5500.;
+		return Ahead2 > 1100. && FMath::Abs(To | Cam.GetRotation().GetRightVector()) < Ahead2 * 0.5 && Ahead2 < 5500.;
 	}
 	/** The toughest in reach, a boss first. Taken says who doesn't count. */
 	FSurfer* Toughest(const FVector2f& At, float Range, const FShot& W, TFunctionRef<bool(const FSurfer&)> Taken) const
