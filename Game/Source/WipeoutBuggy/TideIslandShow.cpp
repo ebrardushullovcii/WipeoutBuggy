@@ -245,7 +245,6 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 	}
 	if (E.What == Happens::Flood) River(G.Map, G.Act.On() && G.Act.Age < E.Lasts - 1.5f ? 1.f : bComing ? .35f : 0.f, Dt);
 	// Things that stand there beforehand
-	const Tide::Point End = G.Road.Nodes.back();
 	if (E.What == Happens::Ring && !G.Act.On())
 	{
 		const Tide::Point P = G.Road.At(G.Road.Length - 130);
@@ -494,7 +493,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 static FTunePageMaker TideShowPage(TEXT("Tower Defense: what the islands do"), 75, [](FTunePage& P, UTunePanel&)
 {
 	P.Group = ETuneGroup::Rounds;
-	P.Number(TEXT("The island's own event: 0 never, 1 now and then, 2 in every wave"), TEXT(""), "TideEvents", 1, 0, 2, 0, [] { return double(FTideBoard::Settings.Events); }, [](double V) { FTideBoard::Settings.Events = FMath::RoundToInt(V); }).Starts(1);
+	P.Number(TEXT("The island's own event: 0 never, 1 now and then, 2 in every wave"), TEXT(""), "TideEvents", 1, 0, 2, 0, [] { return double(FTideBoard::Settings.Events); }, [](double V) { FTideBoard::Settings.Events = FMath::RoundToInt32(V); }).Starts(1);
 	P.Action(TEXT("Let it happen right now, in the middle of a wave"), [] { if (auto* B = FTideBoard::Live; B && !B->bSetup && B->Game.State == Tide::Phase::Running) B->Game.Stir(); });
 	P.Number(TEXT("How big it looks"), TEXT("%"), "TideEventSize", 10, 30, 250, 0, [] { return ATideIslandShow::Big * 100.; }, [](double V) { ATideIslandShow::Big = float(V * .01); }).Starts(100);
 	P.Number(TEXT("Water on flooded roads: how high it stands"), TEXT("cm"), "TideWaterDepth", 4, 4, 120, 0, [] { return double(ATideIslandShow::Depth); }, [](double V) { ATideIslandShow::Depth = float(V); }).Starts(34);
