@@ -69,6 +69,7 @@ namespace Tide
 	};
 	bool Match::Deal(bool bGift)
 	{
+		if (More.bNoPrizes && !bGift) return false;
 		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
 		const auto Bad = [this](int I)
 		{
@@ -94,6 +95,8 @@ namespace Tide
 	{
 		if (!Choosing() || Which < 0 || Which > 2) return false;
 		const Prize P = Prize(Three[Which]);
+		if (Bargaining()) { Hex(Curse(More.Offered[Which])); ++More.Bargains; for (int& I : More.Offered) I = -1; }
+		if (int(P) >= Prizes) { Coins += int(BagOfXp * std::max(.2f,Pay())); for (int& I : Three) I = -1; return true; }
 		Taken |= 1u << int(P);
 		for (int& I : Three) I = -1;
 		if (P == Prize::Lives) { Full += 6; Life += 6; }
@@ -132,7 +135,8 @@ namespace Tide
 		for (const Group& G : Next().Groups)
 		{
 			if (!bHigh && Visitors[G.Type].Is(Flies)) return G.Type;
-			if (!bSight && (Visitors[G.Type].Is(Hides) || (Rule().Boxes && !Visitors[G.Type].Is(Chief | Stays))))
+			if (!bHigh && More.Rank(Curse::Kites)) return Kite;
+			if (!bSight && (Visitors[G.Type].Is(Hides) || ((Rule().Boxes || More.Rank(Curse::Boxes)) && !Visitors[G.Type].Is(Chief | Stays))))
 				return Visitors[G.Type].Is(Hides) ? G.Type : Sneak;
 		}
 		return -1;

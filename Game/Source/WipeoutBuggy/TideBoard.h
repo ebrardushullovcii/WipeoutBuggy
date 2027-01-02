@@ -156,8 +156,8 @@ struct FTideBoard
 	void TakePrize(SMenuScreens& M, int Which);
 	float Dealt = 0;
 	/** What lies on the table now. The driver's talents wait until the wave is over and the prize is taken. */
-	enum class EAsk : uint8 { Nothing, Prize, Talent };
-	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
+	enum class EAsk : uint8 { Nothing, Prize, Talent, Bargain };
+	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Bargaining() ? EAsk::Bargain : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
 	EAsk Asked = EAsk::Nothing;
 	void Talents(SMenuScreens& M, Sign::FPainter& P);
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
@@ -243,7 +243,7 @@ struct FTideBoard
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
-	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book };
+	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Puzzles, Journey };
 	EView View = EView::Islands;
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;

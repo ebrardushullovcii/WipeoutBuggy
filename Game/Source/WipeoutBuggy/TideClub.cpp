@@ -139,7 +139,7 @@ void FTideBoard::BagHud(SMenuScreens& M, Sign::FPainter& P)
 {
 	using namespace Sign;
 	using namespace TideArt;
-	if (Day >= 0 || Game.Play || bWheel || bPlayful || (!InBag() && !Game.Helped)) { bBag = false; return; }
+	if (Day >= 0 || Game.Play || Game.More.bNoBag || bWheel || bPlayful || (!InBag() && !Game.Helped)) { bBag = false; return; }
 	const FVector2f At(Undone.Num() && Game.State == Tide::Phase::Ready ? 408.f : 204.f, 112);
 	const int Left = Tide::MostHelp - Game.Helped;
 	M.Button(P, "Bag", bBag ? EPlate::Mustard : Left > 0 ? EPlate::Navy : EPlate::Off, At, { 150, 58 }, FString::Printf(TEXT("Bag  %d"), InBag()), 24, [this] { bBag = !bBag; bJobs = false; }, nullptr, true);

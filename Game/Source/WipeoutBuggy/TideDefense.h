@@ -5,6 +5,7 @@
 #include "TideIslands.h"
 #include "TideBag.h"
 #include "TideEvents.h"
+#include "TideExtras.h"
 #include <vector>
 
 namespace Tide
@@ -95,6 +96,8 @@ namespace Tide
 	enum class Prize { Arms, Overtime, Heavy, Bumper, Tips, Lives, Frost, Sea, Crates, Bosses, Glue, Sale, Domino, Lonely, Neighbours, Starter, Piggy, Breath, Straw, Ice, Pit, Applause, Echo, Wanted };
 	struct Reward { const char *Name, *Art, *Line; };
 	constexpr int Prizes = 24, PrizeEvery = 5;
+	/** When all prizes are taken, a bargain brings XP instead. Then Three says Prizes. */
+	constexpr int BagOfXp = 1500;
 	/** How close towers stand to count as neighbours, and how near the driver's car helps. */
 	constexpr float NextDoor = 175, PitReach = 210;
 	extern const Reward Rewards[Prizes];
@@ -275,6 +278,8 @@ namespace Tide
 		std::vector<Thing> Things;
 		std::vector<Parcel> Parcels;
 		Rules Tune;
+		/** What a special way to play changes. Neutral in a usual game. */
+		Extras More;
 		Ledger Book;
 		Phase State = Phase::Ready;
 		int Map = 0, Level = 1, Wave = 0, Life = TankLife, Coins = 240, Popped = 0, Saved = 0, Charge = 0, Sent = 0;
@@ -283,6 +288,19 @@ namespace Tide
 		int Play = 0;
 		unsigned Banned = 0;
 		void Begin(int Which, int Difficulty, int Special = 0, unsigned Seed = 77);
+		/** That wave of this game, and how deep into a usual game this one would be. */
+		const Set& Ordered(int Number) const;
+		int Deep() const { return Wave + More.Shift; }
+		// TideCurses.cpp
+		/** One step stronger, or exactly this strong. */
+		void Hex(Curse C, int Rank = -1);
+		/** Goes on after the last wave: every fifth one brings three bargains, a prize with a curse each. */
+		void GoOn();
+		bool Bargaining() const { return More.Offered[0] >= 0; }
+		/** How much steeper it gets after the last wave. */
+		float Steep() const;
+		/** Points for what was held after the last wave, the same for the same skill on every level. */
+		int Score() const;
 		// TideEvents.cpp: what the island does by itself.
 		Happening Act;
 		/** Whether that wave brings it, the seconds until it starts or -1, and the road that wave gets for it. */
@@ -324,7 +342,7 @@ namespace Tide
 		bool Allows(int Type) const { return !(Banned >> Type & 1); }
 		bool Crowded() const { return Rule().Most && int(Towers.size()) - (Hired() >= 0 ? 1 : 0) >= Rule().Most; }
 		/** What 1 XP is worth in this game. */
-		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay * (Won(Prize::Tips) ? 1.12f : 1.f); }
+		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay * More.Pay * (Won(Prize::Tips) ? 1.12f : 1.f); }
 		bool Send();
 		void Advance(double Seconds);
 		Site Ground(Point P) const;
@@ -395,7 +413,7 @@ namespace Tide
 		int Ahead() const;
 		int Total() const { return Next().Count; }
 		/** The wave that wins the game. */
-		int Last() const { return WavesOn(Map,Level); }
+		int Last() const { return More.Waves.empty() ? WavesOn(Map,Level) : int(More.Waves.size()); }
 		/** On an island with a tide: the road this wave takes, or the next one between waves. Else -1. */
 		int Dry() const;
 		/** Distance to the nearest road. */
@@ -412,6 +430,13 @@ namespace Tide
 	private:
 		friend bool HandleExtraEvent(Match& G, const Event& E, float Dt, std::vector<float>& StepStart);
 		void Bend(unsigned Seed);
+		// TideCurses.cpp
+		bool DealBargain();
+		int Swapped(int Type);
+		float Shrugs(int What) const;
+		void Sulk();
+		void Jam();
+		int Rent() const;
 		float Calm = 0;
 		double Leftover = 0;
 		std::vector<int> Out;

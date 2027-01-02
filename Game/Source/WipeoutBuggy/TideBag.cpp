@@ -20,7 +20,7 @@ namespace Tide
 	}
 	bool Match::CanHelp(Helper What) const
 	{
-		if (Play || Finished() || Helped >= MostHelp) return false;
+		if (Play || More.bNoBag || Finished() || Helped >= MostHelp) return false;
 		switch (What)
 		{
 		case Helper::Picnic: return Pay() > 0;
@@ -28,7 +28,7 @@ namespace Tide
 		case Helper::Bus: return State == Phase::Running && !Pack.empty() && !Towers.empty();
 		case Helper::Bucket: return State == Phase::Running && !Pack.empty();
 		case Helper::Sand: return Bags <= 0;
-		case Helper::Moon: return Charge < SeaAt() && Surge < 0;
+		case Helper::Moon: return !More.bNoSea && Charge < SeaAt() && Surge < 0;
 		}
 		return false;
 	}

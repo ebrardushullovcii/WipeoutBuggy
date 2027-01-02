@@ -516,11 +516,11 @@ namespace Tide
 			if (!X.Landed() || H < 0 || Distance(X.Pos,Towers[size_t(H)].Pos) > (bAnyTalent ? TalentCrateReach(Towers[size_t(H)]) : DriveWide+24)) continue;
 			X.Left = 0;
 			float Much = 0;
-			const float More = Tune.Parcels * (Has(Tune.Shop,CarBench,Gain::Crates) ? 1.5f : 1.f);
+			const float Plenty = Tune.Parcels * (Has(Tune.Shop,CarBench,Gain::Crates) ? 1.5f : 1.f);
 			++Book.Crates;
-			if (X.What == Treat::Coins) { Much = std::round((35 + 4*Wave) * Pay() * More); Coins += int(Much); }
-			else if (X.What == Treat::Hurry) { Much = 8*More; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
-			else { Much = std::round(10*More); Charge = std::min(SeaAt(),Charge+int(Much)); }
+			if (X.What == Treat::Coins) { Much = std::round((35 + 4*Deep()) * Pay() * Plenty); Coins += int(Much); }
+			else if (X.What == Treat::Hurry) { Much = 8*Plenty; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
+			else { Much = std::round(10*Plenty); Charge = std::min(SeaAt(),Charge+int(Much)); }
 			EffectAt(Cue::Opened,X.Pos,X.Pos,int(X.What),.8f,Much);
 			if (bAnyTalent) TalentCrate(Towers[size_t(H)],X);
 		}

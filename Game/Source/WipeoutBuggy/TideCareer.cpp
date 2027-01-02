@@ -100,7 +100,7 @@ namespace Tide
 		}
 		return "";
 	}
-	int Match::SeaAt() const { return (Won(Prize::Sea) ? 20 : 30) - (Has(Tune.Shop,TankBench,Sea) ? 4 : 0); }
+	int Match::SeaAt() const { return (Won(Prize::Sea) ? 20 : 30) - (Has(Tune.Shop,TankBench,Sea) ? 4 : 0) + 8*More.Rank(Curse::Strike); }
 	int Match::Cost(int Type) const
 	{
 		int C = Kits[Type].Cost;
