@@ -158,7 +158,7 @@ void ATideCrew::Clear()
 		Round->Waters.Reset(); Round->Tornadoes.Reset(); Round->Jets.Reset(); Round->Snow.Reset(); Round->Drops.Reset();
 		Round = nullptr;
 	}
-	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Tracers.Reset(); Memos.Reset(); States.Reset(); Rumble = 0.f; Down = 0.f; Flood = -1.f; bEnded = false;
+	Towers.Reset(); FreeSites.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Tracers.Reset(); Memos.Reset(); States.Reset(); Rumble = 0.f; Down = 0.f; Flood = -1.f; bEnded = false;
 	Match = nullptr; Clock = 0; Heard = -1; Turn = 0;
 	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; FTowerSkin::bEnabled = bWasSkins; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; FGlare::StageSpot = 1.f; }
 }
@@ -178,9 +178,13 @@ FSurfer* ATideCrew::SurferOf(FRiderShown& R) const { return Round->Surfers->Find
 ATowerActor* ATideCrew::Raise(FName Name, const FVector& Where, int32 A, int32 B)
 {
 	const FTowerInfo* Info = FGameData::Get().Tower(Name);
-	const int32 Site = Info ? Round->Roads.AddSite(Where, TideFacing, 0.f) : INDEX_NONE;
+	if (!Info) return nullptr;
+	int32 Site = INDEX_NONE;
+	if (!FreeSites.IsEmpty()) { Site = FreeSites.Pop(); Round->Roads.ReuseSite(Site, Where, TideFacing, 0.f); }
+	else Site = Round->Roads.AddSite(Where, TideFacing, 0.f);
 	if (Site == INDEX_NONE) return nullptr;
 	ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(Where, FRotator(0, TideFacing, 0));
+	if (!T) { FreeSites.Add(Site); return nullptr; }
 	T->Build(Round, Name, &Round->Roads.Sites[Site], Round->Towers.Num());
 	Round->Towers.Add(T);
 	T->Squash = 0.f;
@@ -227,6 +231,13 @@ void ATideCrew::Fell(ATowerActor* T)
 		Round->Surfers->ForgetTower(Index);
 		if (Round->Weapons) Round->Weapons->ForgetTower(Index);
 	}
+	if (const FTowerSite* Site = T->Site; Site && Round->Roads.Sites.Num())
+	{
+		const ptrdiff_t Offset = Site - Round->Roads.Sites.GetData();
+		if (Offset >= 0 && Offset < Round->Roads.Sites.Num()
+			&& !Round->Towers.ContainsByPredicate([Site](const ATowerActor* O) { return O && O->Site == Site; }))
+			FreeSites.AddUnique(int32(Offset));
+	}
 	T->Destroy();
 }
 
@@ -259,11 +270,13 @@ void ATideCrew::SetTowers()
 				Fell(T);
 				const FVector Beside(0, 900, 0);
 				ATowerActor* One = Raise(Name, Where - Beside, S.A, S.B);
-				ATowerActor* Two = Raise(FName(TideTowerNames[S.Mate.Type]), Where + Beside, S.Mate.A, S.Mate.B);
+				ATowerActor* Two = One ? Raise(FName(TideTowerNames[S.Mate.Type]), Where + Beside, S.Mate.A, S.Mate.B) : nullptr;
+				T = One && Two ? MergedTowers::Merge(*Round, *One, *Two, true) : nullptr;
+				if (!T) { Fell(One); Fell(Two); Shown.Actor.Reset(); Shown.Halves[0].Reset(); Shown.Halves[1].Reset(); Shown.Merge = -1; continue; }
 				Shown.Merge = S.Merge; Shown.Halves[0] = One; Shown.Halves[1] = Two; Shown.Special = S.Special;
-				Shown.Actor = T = One && Two ? MergedTowers::Merge(*Round, *One, *Two, true) : nullptr;
+				Shown.Actor = T;
 				Shown.Stand = Where;
-				if (T) { T->Cooldown = 1.e6f; T->Tags.AddUnique("TideMerged"); }
+				T->Cooldown = 1.e6f; T->Tags.AddUnique("TideMerged");
 			}
 		}
 		else if (!T)
@@ -1077,8 +1090,7 @@ void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
 		{
 			GhostSite = FTowerSite(); GhostSite.Where = Here; GhostSite.Yaw = TideFacing; GhostSite.bAdded = true;
 			ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(Here, FRotator(0, TideFacing, 0));
-			T->Build(Round, FName(TideTowerNames[Tool]), &GhostSite, INDEX_NONE);
-			Ghostly = T;
+			if (T) { T->Build(Round, FName(TideTowerNames[Tool]), &GhostSite, INDEX_NONE); Ghostly = T; }
 		}
 		else Ghostly = FShownCar::Make(GetWorld(), TideHeroCars[Tool - Tide::Kinds], TideHeroNames[Tool - Tide::Kinds], FTransform(FRotator(0, 180, 0), Here, FVector(CarSize * TideCarFit(Tool - Tide::Kinds))));
 		bGhostGood = !bGood;

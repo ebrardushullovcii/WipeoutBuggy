@@ -167,6 +167,7 @@ private:
 	/** Shots and splashes ask the world how high the ground is. This is what they find when the island itself has nothing to feel. */
 	UPROPERTY() TObjectPtr<UBoxComponent> Floor;
 	TMap<unsigned, FTowerShown> Towers;
+	TArray<int32> FreeSites;
 	TMap<unsigned, FRiderShown> Riders;
 	UPROPERTY() TObjectPtr<AActor> Ghostly;
 	FTowerSite GhostSite;
