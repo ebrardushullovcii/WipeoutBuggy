@@ -1,5 +1,8 @@
 #include "TideWorld.h"
 #include "KeptJson.h"
+#include "TideRace.h"
+#include "Async/Async.h"
+#include <atomic>
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -337,6 +340,10 @@ void ATideWorld::Tick(float Dt)
 	if ((Which != Shown || bNewGround) && !bLater)
 	{
 		Shown = Which; ShownGround = Tide::Grounds; Stood.Reset();
+		// Finding its race courses takes a while, so that happens while the player still looks at it. A drawn one may change any moment.
+		static std::atomic<int32> Wanted = -1;
+		Wanted = Which;
+		if (Which != Tide::Homemade) Async(EAsyncExecution::ThreadPool, [Which] { if (Wanted == Which) Tide::CoursesOn(Which); });
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
@@ -508,7 +515,13 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	Eye->SetActorLocation(Seen + Off);
 	Follow(!bPicking && FTideBoard::Live && FTideBoard::Live->bWheel, Dt);
 #if TIDE_CREW
-	if (Race) { Race->Crew = Cast<ATideCrew>(Crew); Race->See(*Eye, Dt); }
+	if (Race)
+	{
+		ATideCrew* Shows = Cast<ATideCrew>(Crew);
+		Race->Crew = Shows; Race->See(*Eye, Dt);
+		FVector Chase;
+		if (Shows && Race->Busy() && Down <= 0.f) Shows->Veil(Race->Sees(Chase) ? &Chase : nullptr, Dt, .6);
+	}
 #endif
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
@@ -613,6 +626,8 @@ void ATideWorld::Rings(const FTideBoard& B)
 	struct FDisc { Tide::Point At; float Radius; FLinearColor Color; float Alpha; };
 	TArray<FDisc, TInlineAllocator<8>> Want;
 	const Tide::Match& G = B.Game;
+	// The only places to build on.
+	if (!B.bSetup && !G.Finished()) for (const Tide::Point A : G.More.Pads) Want.Add({ A, 44, FLinearColor(1, .9f, .6f), G.Ground(A) == Tide::Site::Clear ? .7f : .25f });
 	if (bRings && !B.bSetup && !G.Finished())
 	{
 		const Tide::Point C = B.Aimed();

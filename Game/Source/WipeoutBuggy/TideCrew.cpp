@@ -75,6 +75,9 @@ ATideCrew::ATideCrew()
 
 void ATideCrew::ArtOf(TArray<FString>& Things)
 {
+	// First what the page shows and plays the moment a match begins. A single small file that comes then waits for everything else on its way.
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Screens"))) if (Name.EndsWith(TEXT("-0")) || Name.StartsWith(TEXT("tank-face-")) || Name.StartsWith(TEXT("enemy-")) || Name.StartsWith(TEXT("driver-"))) Things.Add(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name));
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Sound"))) if (Name.StartsWith(TEXT("ui_"))) Things.Add(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name, *Name));
 	for (const TCHAR* Kind : TideTowerNames) ATowerActor::ArtOf(Kind, Things);
 	// Joined towers come step by step, see AskNext.
 	Things.RemoveAll([](const FString& T) { return T.Contains(TEXT("/TowerSkins/")); });
@@ -465,7 +468,7 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	if (S.bDrives) Fx.Disc(At(S.Goto) + TideUp * 25., 210.f + 40.f * FMath::Sin(float(Clock) * 9.f), TideHeroColors[Who], .55f);
 }
 
-void ATideCrew::Veil(const FVector* From, float Dt)
+void ATideCrew::Veil(const FVector* From, float Dt, double Slim)
 {
 	FVector To = FVector::ZeroVector; float Yaw = 0, Speed = 0;
 	const bool bLooks = From && Car(To, Yaw, Speed);
@@ -480,7 +483,7 @@ void ATideCrew::Veil(const FVector* From, float Dt)
 			const Tide::Structure* const Last = Who ? Who + Match->Towers.size() : nullptr;
 			while (Who != Last && Who->Id != Pair.Key) ++Who;
 			const bool bBig = Who != Last && (Who->Merge >= 0 || Who->bLegend || FMath::Max(Who->A, Who->B) > 4);
-			const double Wide = bBig ? 1000. : 700.;
+			const double Wide = (bBig ? 1000. : 700.) * Slim;
 			const FVector Foot(FVector2D(T->GetActorLocation()), 0), A(FVector2D(*From), 0), B(FVector2D(To), 0);
 			if (FVector::Dist(Foot, A) < Wide * 1.35) Want = .03f;
 			else if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < Wide) Want = .25f;
@@ -669,6 +672,7 @@ void ATideCrew::SetRiders(float Dt)
 		if (U.Held <= 0) S.FrozenUntil = 0;
 		else if (bIce) S.FrozenUntil = Now + U.Held;
 
+		Aftermath(R, S, Dt);
 		const bool bFlinches = Flinches(U, R, S, Dt);
 		if (R.Hop > 0.f) Crowd.Play(S, ESurferClip::Spun);
 		else if (bIce) { Crowd.Play(S, ESurferClip::Run); S.ClipRate = 0.f; }
@@ -943,6 +947,7 @@ void ATideCrew::ShowCues(float Dt)
 		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
 		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
 		case Tide::Cue::Opened:
+			if (E.Type < 0 && Match->Race.bTowed) break; // a race gate bursts by itself, and a pillar of light would hide the real car behind it
 			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(1.f, .8f, .3f) });
 			Fx.Confetti(At(E.To) + TideUp * 500., 34);
 			AFxStrips::Play(this, FStrip("Spark_Burst", At(E.To) + TideUp * 300., 1.8f, "Gold"));
@@ -1649,6 +1654,7 @@ void ATideCrew::Draw(float Dt)
 	DrawThings();
 	DrawCrates();
 	DrawStates(Dt);
+	DrawAftermath(Dt);
 	DrawTracers(Dt);
 	DrawParade();
 	Plays.Draw(*Round->Effects, Dt, Share(), float(Clock));
@@ -1691,6 +1697,10 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Switch(TEXT("Stars and a pop for everybody beaten"), "TidePopsShow", [] { return bPopsShow; }, [](bool b) { bPopsShow = b; }).Starts(1);
 	P.Switch(TEXT("Light and rings for abilities, heroes and bosses"), "TideTricksShow", [] { return bTricksShow; }, [](bool b) { bTricksShow = b; }).Starts(1);
 	P.Switch(TEXT("Surfers flinch in the way of the tower that hits them, and bosses stagger"), "TideFlinch", [] { return bFlinch; }, [](bool b) { bFlinch = b; }).Starts(1);
+	P.Switch(TEXT("A hit leaves something on surfers, so you see which tower it was"), "TideAftermath", [] { return bAftermath; }, [](bool b) { bAftermath = b; }).Starts(1);
+	P.Number(TEXT("For how long"), TEXT("s"), "TideAftermathSeconds", .1, .2, 5, 1, [] { return double(AftermathSeconds); }, [](double V) { AftermathSeconds = float(V); }).Starts(1.3);
+	P.Number(TEXT("How big that is"), TEXT("x"), "TideAftermathSize", .1, .2, 3, 1, [] { return double(AftermathSize); }, [](double V) { AftermathSize = float(V); }).Starts(1);
+	P.Switch(TEXT("Bosses burst at every quarter of their health"), "TideBossActs", [] { return bBossActs; }, [](bool b) { bBossActs = b; }).Starts(1);
 	P.Number(TEXT("Beaten surfers go the way their tower sends them"), TEXT("%"), "TideWipeStyle", 10, 0, 200, 0, [] { return double(WipeStyle) * 100.; }, [](double V) { WipeStyle = float(V * .01); }).Starts(100);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);
 	P.Switch(TEXT("Towers shoot in 3D"), "TideShots", [] { return bTowerShots; }, [](bool b) { bTowerShots = b; }).Starts(1);

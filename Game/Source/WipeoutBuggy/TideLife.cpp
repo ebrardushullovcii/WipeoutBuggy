@@ -177,7 +177,7 @@ void ATideLife::Again()
 
 static FTunePageMaker TideLifePage(TEXT("Tower Defense: life around the islands"), 75, [](FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Number(TEXT("Boats, planes and whatever else goes around an island"), TEXT("%"), "TideBoats", 50, 0, 300, 0, [] { return ATideLife::Boats * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Boats) { ATideLife::Boats = New; ATideLife::Again(); } }).Starts(100);
 	P.Number(TEXT("Gulls along the shore"), TEXT("%"), "TideGulls", 20, 0, 300, 0, [] { return ATideLife::Gulls * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Gulls) { ATideLife::Gulls = New; ATideLife::Again(); } }).Starts(100);
 	P.Number(TEXT("Clouds and far islands on the horizon"), TEXT("%"), "TideHorizon", 25, 0, 300, 0, [] { return ATideLife::Horizon * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Horizon) { ATideLife::Horizon = New; ATideLife::Again(); } }).Starts(100);

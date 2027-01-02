@@ -67,8 +67,8 @@ public:
 	/** 0 to 1, for the camera: how much the ground shakes right now. */
 	float Rumble = 0.f;
 	/** The driver's car, for the camera behind it: where, which way, how fast in cm/s. False without one. */
-	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. */
-	void Veil(const FVector* From, float Dt);
+	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. Slim is how near to the line of sight they have to be: the real car of a race is smaller and passes them closely. */
+	void Veil(const FVector* From, float Dt, double Slim = 1.);
 	bool Car(FVector& At, float& Yaw, float& Speed) const;
 	/** The real car of a race is out there, so the one from the board stays out of the picture. And which car and driver somebody is. See TideRaceWorld.h. */
 	static inline bool bHeroAway = false;
@@ -88,6 +88,11 @@ public:
 	static inline float LegendMascot = 1.f;
 	/** Everybody flinches in the way of the tower that hits them, and bosses stagger. */
 	static inline bool bFlinch = true;
+	/** What a hit leaves on a surfer for a moment. See TideAftermath.cpp. */
+	static inline bool bAftermath = true;
+	static inline float AftermathSeconds = 1.3f, AftermathSize = 1.f;
+	/** Bosses burst each time another quarter of their health is gone. */
+	static inline bool bBossActs = true;
 	/** How much the beaten fly off in the way of the tower that got them, 0 to 1 and more. */
 	static inline float WipeStyle = 1.f;
 	/** What a driver has learned rides along on, behind and above the car, this many times as big. */
@@ -150,6 +155,9 @@ private:
 		bool bFurious = false;
 		/** How many quarters of its health a boss had lost in the last picture. */
 		int32 Act = -1;
+		/** Which kind of tower left something on them, for how long already, and how much of it is there. */
+		int32 Left = -1;
+		float LeftFor = 0.f, LeftShare = 0.f;
 	};
 	FSurfer* SurferOf(FRiderShown& R) const;
 	/** How high its head is above the ground. Bosses are everything from a van to a king on a wave, so it's where they would wear a party hat. */
@@ -190,6 +198,9 @@ private:
 	/** See TideTalentShow.cpp. */
 	void DrawTalents(const Tide::Structure& S, FTowerShown& Shown);
 	void Feel(const Tide::Effect& E);
+	void NeedAftermath();
+	void Aftermath(FRiderShown& R, FSurfer& S, float Dt);
+	void DrawAftermath(float Dt);
 	bool Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float Dt);
 	void Flavour(FSurfer& S, const FRiderShown& R, const FVector2f& Dir, const FRandomStream& Luck);
 	uint64 Flavoured = 0;

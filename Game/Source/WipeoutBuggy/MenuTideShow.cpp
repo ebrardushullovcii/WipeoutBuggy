@@ -54,7 +54,7 @@ namespace MenuTideShowLocal
 			}
 			D->Selected = D->Tool = -1; D->Card = -1;
 		}); };
-		const struct { const TCHAR* Name; int A, B; bool bMerged; int First = 0; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left1"), 1, 0, false }, { TEXT("right1"), 0, 1, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged3b"), 3, 0, true, 7 }, { TEXT("merged6"), 6, 2, true }, { TEXT("merged6b"), 6, 2, true, 7 } };
+		const struct { const TCHAR* Name; int A, B; bool bMerged; int First = 0; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left1"), 1, 0, false }, { TEXT("right1"), 0, 1, false }, { TEXT("left2"), 2, 0, false }, { TEXT("right2"), 0, 2, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged3b"), 3, 0, true, 7 }, { TEXT("merged6"), 6, 2, true }, { TEXT("merged6b"), 6, 2, true, 7 } };
 		for (const auto& X : Shows) if (Picked(X.Name)) { Add(TEXT("put"), 1.f, Row(X.A, X.B, X.bMerged, X.First), Yes, false); Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true); Add(X.Name, 1.5f, nullptr, Yes); }
 		// Every single step of both sides, for a look at whether each one shows.
 		if (Only.Contains(TEXT("steps"))) for (int Side = 0; Side < 2; ++Side) for (int Step = 1; Step <= 6; ++Step)
@@ -261,6 +261,37 @@ namespace MenuTideShowLocal
 			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
 			Add(TEXT("ranks_a"), .4f, nullptr, Yes);
 			Add(TEXT("ranks_b"), .25f, [Board] { if (FTideBoard* D = Board()) for (Tide::Structure& T : D->Game.Towers) if (T.Star >= 0 && T.Level < 12) T.Level = T.Level == 5 ? 6 : 12; }, Yes);
+		}
+		if (Picked(TEXT("after")))
+		{
+			// One surfer for each kind of tower, and a driver, all hit at the same moment. From the sea on: the first tower of the shelf first.
+			Add(TEXT("put"), .5f, [Board]
+			{
+				FTideBoard* D = Board();
+				if (!D) return;
+				Tide::Match& G = D->Game;
+				G.Towers.clear(); G.Pack.clear(); G.Things.clear(); G.Effects.clear(); G.Skip(9); G.Only(Tide::Surfer, Tide::Kinds + 1); G.Send();
+				for (int I = 0; I < 900 && int(G.Pack.size()) <= Tide::Kinds; ++I) { G.Advance(.1); for (Tide::Unit& U : G.Pack) U.Along = FMath::Min(U.Along, G.Road.Length * .5f); }
+				for (int K = 0; K < int(G.Pack.size()); ++K) { Tide::Unit& U = G.Pack[K]; U.Along = U.Far = G.Road.Length * (.86f - .05f * K); U.Ashore = true; U.Max = U.Health = 1.e7f; }
+				D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0;
+				G.Advance(.05);
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			const auto Hit = [Board] { if (FTideBoard* D = Board()) for (int K = 0; K < int(D->Game.Pack.size()); ++K) { const Tide::Point P = D->Game.Pack[K].Pos; D->Game.Effects.push_back({ Tide::Cue::Shot, { P.X, P.Y - 120.f }, P, FMath::Min(K, int(Tide::Kinds)), .42f, .4f, 0 }); } };
+			Add(TEXT("after_a"), .35f, Hit, Yes); Add(TEXT("after_b"), .5f, Hit, Yes);
+			// The same with a packed road, each of them hit by another tower.
+			Add(TEXT("put"), .5f, [Board]
+			{
+				FTideBoard* D = Board();
+				if (!D) return;
+				Tide::Match& G = D->Game;
+				G.Pack.clear(); G.Effects.clear(); G.Skip(9); G.Only(Tide::Surfer, 80); G.Send();
+				for (int I = 0; I < 2000 && int(G.Pack.size()) < 80; ++I) { G.Advance(.1); for (Tide::Unit& U : G.Pack) U.Along = FMath::Min(U.Along, G.Road.Length * .5f); }
+				for (int K = 0; K < int(G.Pack.size()); ++K) { Tide::Unit& U = G.Pack[K]; U.Along = U.Far = G.Road.Length * (.86f - .0085f * K); U.Ashore = true; U.Max = U.Health = 1.e7f; }
+				G.Advance(.05);
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			Add(TEXT("after_crowd"), .4f, [Board] { if (FTideBoard* D = Board()) for (int K = 0; K < int(D->Game.Pack.size()); ++K) { const Tide::Point P = D->Game.Pack[K].Pos; D->Game.Effects.push_back({ Tide::Cue::Shot, { P.X, P.Y - 60.f }, P, K * 7 % (Tide::Kinds + 1), .42f, .4f, 0 }); } }, Yes);
 		}
 		for (const int Kind : { int(Tide::Van), int(Tide::Shark), int(Tide::Brenda), int(Tide::King) }) if (const FString Name = FString::Printf(TEXT("fury%d"), Kind - Tide::Van); Picked(Name))
 		{
