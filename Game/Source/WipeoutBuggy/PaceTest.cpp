@@ -133,7 +133,7 @@ namespace PaceTestLocal
 		Stamp(4);
 		for (int32 i = 0; i < 5; ++i) { P.Stage[i] = float(StageMs[i]); StageMs[i] = 0; }
 		ClocksWere.SetNumZeroed(FPaceTest::Clocks.Num());
-		for (int32 i = 0; i < FPaceTest::Clocks.Num(); ++i) { const double Now = *FPaceTest::Clocks[i].Value; P.Mode.Add(float(Now - ClocksWere[i])); ClocksWere[i] = Now; }
+		for (int32 i = 0; i < FPaceTest::Clocks.Num(); ++i) { const double Sum = *FPaceTest::Clocks[i].Value; P.Mode.Add(float(Sum - ClocksWere[i])); ClocksWere[i] = Sum; }
 		const bool bDone = Seen.Num() >= Want;
 		// Looking through the world takes long, so the pictures around it don't count.
 		if (Seen.Num() % FMath::Max(Want / 5, 1) == 0) { ++Looks; Counts.Add(FSpeedCount::Now(World.Get(), &Owners)); Skip = Rest; }
