@@ -8,7 +8,7 @@ The owner decided on 2 January 2027 that races leave the main game and become a 
 
 | Part | How it works |
 |---|---|
-| **Cups** | Three to seven races in a row against the same seven rivals. Places bring 10, 8, 6, 5, 4, 3, 2 and 1 points. The best three get a trophy, one for each of the three classes. Two races of a cup may be driven again. A cup waits in the save for as long as you like |
+| **Cups** | Three to seven races in a row against the same seven rivals. Places bring 10, 8, 6, 5, 4, 3, 2 and 1 points. The best three get a trophy, one for each of the three classes. A cup has two second tries: driving a race again costs one, and so does leaving it through the menu after GO. With none left, leaving counts as last place. A crash or a closed game costs nothing. A cup waits in the save for as long as you like |
 | **Time trials** | Alone, in a fully upgraded car, with the ghost of your best time. Medals on the longer courses |
 | **Duels** | The seven rivals one by one, each on their own course. Beating one opens the next |
 | **Race of the day** | The same course, rules and rivals for everybody, by the date on your own clock. The first finish of the day pays more |

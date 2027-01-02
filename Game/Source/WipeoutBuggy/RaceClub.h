@@ -85,7 +85,8 @@ struct FRaceClub
 	static inline float ClassPace = 1.f, MedalTime = 1.f;
 	/** Days from today, to look at other races of the day. */
 	static inline int32 DayOff = 0;
-	static constexpr int32 MostAgain = 2;
+	/** How many second tries a new cup has. */
+	static inline int32 MostAgain = 2;
 	/** The car of this race has something from the garage on it. A cup without any of that leaves a footprint. */
 	static inline bool bShoes = false;
 
@@ -121,6 +122,8 @@ struct FRaceClub
 	static FStart CupRace(const FRaceCupRun& Run);
 	/** The last race of the cup or the one that's on is driven once more, if there is one left to spare. */
 	static bool DriveAgain(UProfile& P, bool bFinished);
+	/** Leaving a race of the cup through the menu costs a second try, or it would be one for free. With none left the race counts, with the player in last place. Order is who is where right now. Saves. */
+	static void LeaveRace(UProfile& P, const TArray<FName>& Order);
 	/** After the last race: the trophy and its points, once. Empty when there is nothing to take. Saves. */
 	struct FPrize { FName Cup, Class; int32 Place = 0, Points = 0, Trophy = 0; bool bBetter = false; TArray<FRaceStanding> Table; };
 	static TOptional<FPrize> TakePrize(UProfile& P);

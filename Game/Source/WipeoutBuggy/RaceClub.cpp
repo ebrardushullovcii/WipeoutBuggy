@@ -173,7 +173,7 @@ FRaceCupRun FRaceClub::Run(const UProfile& P)
 	double Done = 0., Again = 0.;
 	O->TryGetNumberField(TEXT("done"), Done); O->TryGetNumberField(TEXT("again"), Again);
 	Run.Done = FMath::Clamp(FMath::RoundToInt(Done), 0, Cup->Legs.Num());
-	Run.Again = FMath::Clamp(FMath::RoundToInt(Again), 0, MostAgain);
+	Run.Again = FMath::Clamp(FMath::RoundToInt(Again), 0, 9);
 	TArray<FName> Everybody = { You };
 	for (const FRaceRivalRow& R : FRaceData::Get().Rivals) Everybody.Add(R.Name);
 	for (const FName Who : Everybody)
@@ -245,6 +245,23 @@ FRaceClub::FStart FRaceClub::CupRace(const FRaceCupRun& Run)
 	S.For = ERaceFor::Cup; S.Name = C->Name;
 	S.Setup.Course = C->Legs[Run.Done].Course; S.Setup.Rule = C->Legs[Run.Done].Rule; S.Setup.Class = Run.Class;
 	return S;
+}
+
+void FRaceClub::LeaveRace(UProfile& P, const TArray<FName>& Order)
+{
+	FRaceCupRun Cup = Run(P);
+	if (!Cup.IsOn() || Cup.IsOver()) return;
+	if (Cup.Again > 0) --Cup.Again;
+	else
+	{
+		int32 Place = 0;
+		for (const FName Who : Order) if (Who != You) Cup.Places.FindOrAdd(Who).Add(++Place);
+		Cup.Places.FindOrAdd(You).Add(Place + 1);
+		++Cup.Done;
+		if (bShoes) SetMark(P, TEXT("shoes"), 1);
+	}
+	KeepRun(P, Cup);
+	P.Keep();
 }
 
 bool FRaceClub::DriveAgain(UProfile& P, bool bFinished)

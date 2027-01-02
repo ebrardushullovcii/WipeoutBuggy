@@ -30,6 +30,7 @@ namespace
 		P.Switch(TEXT("Ghost of your best time trial"), "RaceClubGhost", [] { return FRaceClub::bGhost; }, [](bool b) { FRaceClub::bGhost = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("How fast the rivals are at the club"), TEXT("%"), "RaceClubPace", 1, 80, 120, 0, [] { return FRaceClub::ClassPace * 100.; }, [](double V) { FRaceClub::ClassPace = float(V / 100.); }).Starts(100).EveryCar();
 		P.Number(TEXT("Times for the medals"), TEXT("%"), "RaceClubMedals", 1, 80, 150, 0, [] { return FRaceClub::MedalTime * 100.; }, [](double V) { FRaceClub::MedalTime = float(V / 100.); }).Starts(100).EveryCar();
+		P.Number(TEXT("Second tries in a new cup"), TEXT(""), "RaceClubTries", 1, 0, 9, 0, [] { return double(FRaceClub::MostAgain); }, [](double V) { FRaceClub::MostAgain = FMath::RoundToInt(V); }).Starts(2).EveryCar();
 		P.Number(TEXT("Race of the day: days from today"), TEXT(""), "RaceClubDay", 1, -30, 30, 0, [] { return double(FRaceClub::DayOff); }, [](double V) { FRaceClub::DayOff = FMath::RoundToInt(V); }).Starts(0).EveryCar();
 		P.Switch(TEXT("The welcome comes at the next visit"), NAME_None, [Me] { const UProfile* Who = Mine(Me); return Who && !FRaceClub::Mark(*Who, TEXT("met")); }, [Me](bool b) { if (UProfile* Who = Mine(Me)) { FRaceClub::SetMark(*Who, TEXT("met"), b ? 0 : 1); Who->Keep(); } });
 		P.Choice(TEXT("Try a race: course"), NAME_None, [] { return Titles(FRaceData::Get().Tracks); }, [] { return Find(FRaceData::Get().Tracks, Try.Course); }, [](int32 I) { Try.Course = FRaceData::Get().Tracks[I].Name; });
