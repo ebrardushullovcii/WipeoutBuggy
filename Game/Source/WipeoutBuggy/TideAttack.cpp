@@ -243,7 +243,8 @@ namespace Tide
 			if (BoughtGain(Gain::Far)) T.Far *= 1.08f;
 			if (BoughtGain(Gain::Strong)) T.Strong *= 1.08f;
 			if (BoughtGain(Gain::Fast)) T.Fast *= 1.08f;
-			if (BoughtGain(Gain::Cheap)) T.Cheap *= .9f;
+			const int Cheaper = std::max(Times(Tune.Shop,T.Type,Gain::Cheap), T.Merge >= 0 ? Times(Tune.Shop,T.Mate.Type,Gain::Cheap) : 0);
+			for (int N = 0; N < Cheaper; ++N) T.Cheap *= .9f;
 		}
 		if (Won(Prize::Lonely) || Won(Prize::Neighbours)) for (auto& T : Towers) if (T.Star < 0)
 		{
