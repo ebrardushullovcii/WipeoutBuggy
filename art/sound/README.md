@@ -2288,7 +2288,7 @@ The speeds and distances are proposals.
 | `music_moon_b_own_3_tune` | The moon's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
 | `music_moon_b_own_4_wild` | The moon's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
 | `music_moon_b_own_5_boss` | The moon's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -23.3 | 160, E minor | Like music_battle_5_boss |
-| `music_title_own` | The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a clarinet. | yes | 60.0 s | -19.0 | 128, G major | Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title |
+| `music_title_own` | The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a guitar. | yes | 60.0 s | -19.0 | 128, G major | Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title |
 
 ## Make them again
 

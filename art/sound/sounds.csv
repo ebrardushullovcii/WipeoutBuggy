@@ -1482,4 +1482,4 @@ music_moon_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The moon's se
 music_moon_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The moon's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
 music_moon_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The moon's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
 music_moon_b_own_5_boss,music,1,True,72.0,-23.3,1,0,0,True,Music,"The moon's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
-music_title_own,music,1,True,60.0,-19.0,1,0,0,True,Music,"The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a clarinet.","Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title",,0
+music_title_own,music,1,True,60.0,-19.0,1,0,0,True,Music,"The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a guitar.","Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title",,0
