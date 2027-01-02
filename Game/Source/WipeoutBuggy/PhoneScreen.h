@@ -15,8 +15,8 @@
  */
 struct FPhoneScreen
 {
-	/** How the screen is asked for more than 60. Apple names 80 to 120 for fast games. Exactly 120 is the same as the old way of asking. */
-	enum class EAsk : int32 { From80, Exactly };
+	/** How the screen is asked for more than 60. Apple names 80 to 120 for fast games; Plain leaves the range unset so only Unreal's own rate applies. */
+	enum class EAsk : int32 { From80, Exactly, Plain };
 	static inline EAsk Ask = EAsk::From80;
 	/** Pictures a second from the screen over the last half second. 0 while it isn't known. */
 	static double Hz();
@@ -49,4 +49,20 @@ struct FPhoneScreen
 	/** How many pictures may wait for the screen, 2 or 3. 0 isn't known. */
 	static int32 Waiting();
 	static void SetWaiting(int32 Num);
+	/** Skip the extra post-present frame-pacer wait at 120 so the present commits at once and Metal's swapchain paces directly. */
+	static bool NoDoubleWait();
+	static void SetNoDoubleWait(bool bOn);
+	/** Keep a main-thread scene display link in common run-loop modes while 120 is wanted, and report its own measured Hz. */
+	static bool MainLink();
+	static void SetMainLink(bool bOn);
+	static double MainHz();
+	/** Toggle CAMetalLayer.framebufferOnly so Core Animation can use its direct display path. */
+	static bool DirectLayer();
+	static void SetDirectLayer(bool bOn);
+	/** Readback of the Metal layer's live properties (waiting drawables, framebufferOnly, drawsAsynchronously, screen max Hz). */
+	static FString LayerInfo();
+	/** Readback of the legacy preferredFramesPerSecond on the pacer link (-1 if never asked). */
+	static int32 OldNumber();
+	/** Sync any secondary main-thread display link after F1 changes the asking mode. */
+	static void SyncDisplay();
 };

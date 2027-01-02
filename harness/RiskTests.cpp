@@ -53,6 +53,7 @@
 #include "Problems.h"
 #include "OneGame.h"
 #include "PhoneHeat.h"
+#include "PhoneScreen.h"
 #include "PhonePicture.h"
 #include "Profile.h"
 #include "PuffField.h"
@@ -6862,6 +6863,44 @@ namespace
 		Expect(World2 != nullptr && FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive map reload");
 	}
 
+	static void TestPhoneReal120Switches()
+	{
+		Expect(FPhoneScreen::Ask == FPhoneScreen::EAsk::From80, "real120: Ask must default to From80");
+		Expect(!FPhoneScreen::NoDoubleWait(), "real120: NoDoubleWait must default OFF");
+		Expect(!FPhoneScreen::MainLink(), "real120: MainLink must default OFF");
+		Expect(!FPhoneScreen::DirectLayer(), "real120: DirectLayer must default OFF");
+		Expect(FPhoneScreen::Waiting() == 3, "real120: Waiting must default to 3");
+
+		FPhoneScreen::Ask = FPhoneScreen::EAsk::Plain;
+		FPhoneScreen::SetNoDoubleWait(true);
+		FPhoneScreen::SetMainLink(true);
+		FPhoneScreen::SetDirectLayer(true);
+		FPhoneScreen::SetWaiting(2);
+		Expect(FPhoneScreen::Ask == FPhoneScreen::EAsk::Plain, "real120: Ask Plain failed");
+		Expect(FPhoneScreen::NoDoubleWait(), "real120: NoDoubleWait toggle ON failed");
+		Expect(FPhoneScreen::MainLink(), "real120: MainLink toggle ON failed");
+		Expect(FPhoneScreen::DirectLayer(), "real120: DirectLayer toggle ON failed");
+		Expect(FPhoneScreen::Waiting() == 2, "real120: Waiting=2 failed");
+		Expect(FPhoneScreen::LayerInfo().Contains(TEXT("waiting 2")), "real120: LayerInfo missing waiting 2");
+		Expect(FPhoneScreen::LayerInfo().Contains(TEXT("fbOnly on")), "real120: LayerInfo missing fbOnly on");
+
+		// Verify Tick() Hz measurement distinguishes 120 Hz from 60 Hz cleanly.
+		FPhoneScreen::Fresh();
+		for (int32 i = 0; i < 24; ++i) FPhoneScreen::Tick(100.0 + double(i) / 120.0);
+		Expect(FMath::Abs(FPhoneScreen::Hz() - 120.0) < 2.0, "real120: 120 Hz ticks must measure ~120 Hz");
+
+		FPhoneScreen::Fresh();
+		for (int32 i = 0; i < 24; ++i) FPhoneScreen::Tick(200.0 + double(i) / 60.0);
+		Expect(FMath::Abs(FPhoneScreen::Hz() - 60.0) < 2.0, "real120: 60 Hz ticks must measure ~60 Hz");
+
+		// Reset cleanly.
+		FPhoneScreen::Ask = FPhoneScreen::EAsk::From80;
+		FPhoneScreen::SetNoDoubleWait(false);
+		FPhoneScreen::SetMainLink(false);
+		FPhoneScreen::SetDirectLayer(false);
+		FPhoneScreen::SetWaiting(3);
+	}
+
 	static void TestBirdsFastTurnAndLateDraws()
 	{
 		ARoundGame* Round = nullptr;
@@ -7575,6 +7614,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "birds_phone_no_shadow_and_no_parked", TestBirdsPhoneNoShadowAndNoParked },
 		{ "birds_fast_turn_and_late_draws", TestBirdsFastTurnAndLateDraws },
 		{ "phone_shadows_survive_changes", TestPhoneShadowsSurviveChanges },
+		{ "phone_real_120_switches", TestPhoneReal120Switches },
 		{ "empty_pools_and_corn_start_hidden", TestEmptyPoolsAndCornStartHidden },
 		{ "endless_deep_wave_overflow_and_nan", TestEndlessDeepWaveOverflowAndNaN },
 		{ "fight_beat_slowmo_at_60hz", TestFightBeatSlowMoAt60Hz },

@@ -54,8 +54,19 @@ namespace PhoneScreenLocal
 	static struct FSeen { FString Why; double Hz = 0.; float Rate = 0.f, Made = 0.f; int32 Missed = 0; FMs Ms = FMs(); } Seen;
 	/** What came of 120 the last time it was asked for. */
 	static struct FTry { FString End = TEXT("not tried yet"); double At = 0., Hz = 0.; float Rate = 0.f; int32 Missed = 0; FMs Ms = FMs(); } LastTry;
-	/** The same for each way of asking, with 2 and with 3 waiting pictures. Below 0 wasn't tried. */
-	static float Brought[2][2] = { { -1.f, -1.f }, { -1.f, -1.f } };
+	/** The same for each way of asking (80..120, exact 120, plain), with 2 and with 3 waiting pictures. Below 0 wasn't tried. */
+	static float Brought[3][2] = { { -1.f, -1.f }, { -1.f, -1.f }, { -1.f, -1.f } };
+	/** Present-pacing CVar helper (ios.PresentPacing). */
+	static bool PresentPacing()
+	{
+		static IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("ios.PresentPacing"));
+		return Var && Var->GetInt() != 0;
+	}
+	static void SetPresentPacing(bool bOn)
+	{
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("ios.PresentPacing")))
+			Var->Set(bOn ? 1 : 0, ECVF_SetByCode);
+	}
 	/** Times of the three, summed up since this try began. */
 	static FMs TrySum = FMs();
 	static int32 TryLooks = 0;
@@ -100,7 +111,7 @@ namespace PhoneScreenLocal
 	{
 		LastTry.End = End; LastTry.At = FPlatformTime::Seconds(); LastTry.Hz = FPhoneScreen::Hz(); LastTry.Rate = Rate; LastTry.Missed = Missed;
 		LastTry.Ms = TrySum.Over(TryLooks);
-		Brought[FMath::Clamp(int32(FPhoneScreen::Ask), 0, 1)][FPhoneScreen::Waiting() == 2 ? 0 : 1] = Rate;
+		Brought[FMath::Clamp(int32(FPhoneScreen::Ask), 0, 2)][FPhoneScreen::Waiting() == 2 ? 0 : 1] = Rate;
 	}
 
 	static void Fail(ESays Who)
@@ -119,6 +130,12 @@ namespace PhoneScreenLocal
 	{
 		FCoreDelegates::ApplicationHasReactivatedDelegate.AddLambda([] { bAgain = true; });
 		FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { bAgain = true; });
+		const TCHAR* const Cmd = FCommandLine::Get();
+		if (FParse::Param(Cmd, TEXT("ScreenAskPlain"))) FPhoneScreen::Ask = FPhoneScreen::EAsk::Plain;
+		if (FParse::Param(Cmd, TEXT("ScreenNoDoubleWait"))) FPhoneScreen::SetNoDoubleWait(true);
+		if (FParse::Param(Cmd, TEXT("ScreenMainLink"))) FPhoneScreen::SetMainLink(true);
+		if (FParse::Param(Cmd, TEXT("ScreenDirectLayer"))) FPhoneScreen::SetDirectLayer(true);
+		if (FParse::Param(Cmd, TEXT("ScreenPresentPacing"))) SetPresentPacing(true);
 	});
 #endif
 
@@ -135,7 +152,12 @@ namespace PhoneScreenLocal
 		P.Action(TEXT("Last try of 120"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.0f s ago, %s"), FPlatformTime::Seconds() - LastTry.At, *LastTry.End) : LastTry.End; }).OnlyShown();
 		P.Action(TEXT("Last try: screen gave, game made, missed"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.1f, %.0f, %d"), LastTry.Hz, LastTry.Rate, LastTry.Missed) : FString(TEXT("?")); }).OnlyShown();
 		P.Action(TEXT("Last try: ms for game, drawing, graphics"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.1f, %.1f, %.1f"), LastTry.Ms.X, LastTry.Ms.Y, LastTry.Ms.Z) : FString(TEXT("?")); }).OnlyShown();
-		P.Action(TEXT("The display link says"), [] {}, [] { return S::Link(); }).OnlyShown();
+		P.Action(TEXT("The display link says"), [] {}, []
+		{
+			const FString Base = S::Link();
+			return S::MainLink() ? FString::Printf(TEXT("%s, main %.1f"), *Base, S::MainHz()) : Base;
+		}).OnlyShown();
+		P.Action(TEXT("The Metal layer"), [] {}, [] { return S::LayerInfo(); }).OnlyShown();
 		P.Action(TEXT("Right now: screen, game"), [] {}, [] { return FString::Printf(TEXT("%.1f, %.0f"), S::Hz(), Rate); }).OnlyShown();
 		P.Action(TEXT("The phone"), [] {}, []
 		{
@@ -147,18 +169,34 @@ namespace PhoneScreenLocal
 		{
 			static IConsoleVariable* const Sync = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync"));
 			static IConsoleVariable* const Step = IConsoleManager::Get().FindConsoleVariable(TEXT("rhi.SyncInterval"));
-			return FString::Printf(TEXT("%d, %d, %d"), Sync ? Sync->GetInt() : -1, Step ? Step->GetInt() : -1, Phone::Pace());
+			static IConsoleVariable* const MaxFps = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"));
+			static IConsoleVariable* const PresPace = IConsoleManager::Get().FindConsoleVariable(TEXT("ios.PresentPacing"));
+			static IConsoleVariable* const GtSync = IConsoleManager::Get().FindConsoleVariable(TEXT("r.GTSyncType"));
+			static IConsoleVariable* const Lag = IConsoleManager::Get().FindConsoleVariable(TEXT("r.OneFrameThreadLag"));
+			return FString::Printf(TEXT("%d, %d, %d (max %.0f, pp %d, gt %d, lag %d)"),
+				Sync ? Sync->GetInt() : -1, Step ? Step->GetInt() : -1, Phone::Pace(),
+				MaxFps ? MaxFps->GetFloat() : -1.f, PresPace ? PresPace->GetInt() : -1,
+				GtSync ? GtSync->GetInt() : -1, Lag ? Lag->GetInt() : -1);
 		}).OnlyShown();
 		P.Action(TEXT("Try 120 again now"), [] { S::TryAgain(); });
-		for (int32 i = 0; i < 2; ++i)
-			P.Action(i == 0 ? TEXT("80 to 120 brought, with 2 and 3 waiting") : TEXT("Exactly 120 brought, with 2 and 3 waiting"), [] {}, [i]
+		static const TCHAR* const BroughtLabels[3] = {
+			TEXT("80 to 120 brought, with 2 and 3 waiting"),
+			TEXT("Exactly 120 brought, with 2 and 3 waiting"),
+			TEXT("Unreal's own brought, with 2 and 3 waiting")
+		};
+		for (int32 i = 0; i < 3; ++i)
+			P.Action(BroughtLabels[i], [] {}, [i]
 			{
 				const auto Say = [](float Of) { return Of < 0.f ? FString(TEXT("?")) : FString::Printf(TEXT("%.0f"), Of); };
 				return Say(Brought[i][0]) + TEXT(", ") + Say(Brought[i][1]);
 			}).OnlyShown();
-		P.Choice(TEXT("How the screen is asked for 120"), "ScreenAsk", [] { return TArray<FString>{ TEXT("80 to 120"), TEXT("Exactly 120") }; }, [] { return int32(S::Ask); }, [](int32 I) { S::Ask = S::EAsk(FMath::Clamp(I, 0, 1)); S::TryAgain(); });
+		P.Choice(TEXT("How the screen is asked for 120"), "ScreenAsk", [] { return TArray<FString>{ TEXT("80 to 120"), TEXT("Exactly 120"), TEXT("Unreal's own (no range)") }; }, [] { return int32(S::Ask); }, [](int32 I) { S::Ask = S::EAsk(FMath::Clamp(I, 0, 2)); S::SyncDisplay(); S::TryAgain(); }).Starts(0.0);
 		P.Choice(TEXT("Pictures that may wait for the screen"), "ScreenWaiting", [] { return TArray<FString>{ TEXT("2"), TEXT("3") }; }, [] { return S::Waiting() == 2 ? 0 : 1; }, [](int32 I) { S::SetWaiting(I == 0 ? 2 : 3); S::TryAgain(); }).Starts(1.0);
-		P.Switch(TEXT("Make up pictures even when the screen only gives 60"), "ScreenAnyway", [] { return bAnyway; }, [](bool b) { bAnyway = b; S::TryAgain(); });
+		P.Switch(TEXT("Skip double-wait at 120 (Metal paces directly)"), "ScreenNoDoubleWait", [] { return S::NoDoubleWait(); }, [](bool b) { S::SetNoDoubleWait(b); S::TryAgain(); }).Starts(0.0);
+		P.Switch(TEXT("Present with minimum duration (ios.PresentPacing)"), "ScreenPresentPacing", [] { return PresentPacing(); }, [](bool b) { SetPresentPacing(b); S::TryAgain(); }).Starts(0.0);
+		P.Switch(TEXT("Main-thread ProMotion link (common modes)"), "ScreenMainLink", [] { return S::MainLink(); }, [](bool b) { S::SetMainLink(b); S::TryAgain(); }).Starts(0.0);
+		P.Switch(TEXT("Direct Metal layer (framebufferOnly)"), "ScreenDirectLayer", [] { return S::DirectLayer(); }, [](bool b) { S::SetDirectLayer(b); S::TryAgain(); }).Starts(0.0);
+		P.Switch(TEXT("Make up pictures even when the screen only gives 60"), "ScreenAnyway", [] { return bAnyway; }, [](bool b) { bAnyway = b; S::TryAgain(); }).Starts(0.0);
 	}, [](UWorld*) { return FPhoneHeat::On(); });
 }
 
@@ -294,9 +332,30 @@ FString FPhoneScreen::Counter(float FrameTime)
 }
 
 #if !PLATFORM_IOS || defined(WB_HARNESS)
+namespace PhoneScreenStub
+{
+	static int32 StubWaiting = 3;
+	static bool bStubNoDoubleWait = false;
+	static bool bStubMainLink = false;
+	static bool bStubDirectLayer = false;
+}
 FString FPhoneScreen::Asked() { return TEXT("nothing, this isn't an iPhone"); }
 FString FPhoneScreen::Link() { return TEXT("?"); }
 void FPhoneScreen::Wish(int32) {}
-int32 FPhoneScreen::Waiting() { return 0; }
-void FPhoneScreen::SetWaiting(int32) {}
+int32 FPhoneScreen::Waiting() { return PhoneScreenStub::StubWaiting; }
+void FPhoneScreen::SetWaiting(int32 Num) { PhoneScreenStub::StubWaiting = FMath::Clamp(Num, 2, 3); }
+bool FPhoneScreen::NoDoubleWait() { return PhoneScreenStub::bStubNoDoubleWait; }
+void FPhoneScreen::SetNoDoubleWait(bool bOn) { PhoneScreenStub::bStubNoDoubleWait = bOn; }
+bool FPhoneScreen::MainLink() { return PhoneScreenStub::bStubMainLink; }
+void FPhoneScreen::SetMainLink(bool bOn) { PhoneScreenStub::bStubMainLink = bOn; }
+double FPhoneScreen::MainHz() { return 0.; }
+bool FPhoneScreen::DirectLayer() { return PhoneScreenStub::bStubDirectLayer; }
+void FPhoneScreen::SetDirectLayer(bool bOn) { PhoneScreenStub::bStubDirectLayer = bOn; }
+FString FPhoneScreen::LayerInfo()
+{
+	return FString::Printf(TEXT("waiting %d, fbOnly %s, desktop"),
+		PhoneScreenStub::StubWaiting, PhoneScreenStub::bStubDirectLayer ? TEXT("on") : TEXT("off"));
+}
+int32 FPhoneScreen::OldNumber() { return -1; }
+void FPhoneScreen::SyncDisplay() {}
 #endif
