@@ -215,6 +215,34 @@ FVector ALootField::Landing(const FVector& Where) const
 	return FVector(Near.X, Near.Y, Round->Arms()->Floor(Near, Grid.HeightAt(Near) + 100.f, true));
 }
 
+float ALootField::HopPeak(const FVector& From, const FVector& To, bool* bFree) const
+{
+	const double Far = FVector::Dist2D(From, To);
+	// A few metres are only a hop. A long one stays low enough to be seen from the car on its whole way.
+	const float Low = Far < FChest::BigHop ? 90.f + float(Far) * .09f : FMath::Min(200.f + float(Far) * .15f, HopHigh * 100.f);
+	if (bFree) *bFree = true;
+	FCollisionQueryParams Ask(SCENE_QUERY_STAT(LootHop), false);
+	if (Round && Round->Car()) Ask.AddIgnoredActor(Round->Car());
+	FChest Try; Try.From = From; Try.At = To; Try.Hops = 1.f;
+	constexpr int32 Parts = 12;
+	constexpr double Ends = .07; // it stands on the ground there
+	for (float High = Low; High < 4500.f; High = High * 1.3f + 60.f)
+	{
+		Try.Peak = High;
+		bool bHits = false;
+		for (int32 i = 0; i < Parts && !bHits; ++i)
+		{
+			const auto At = [&](int32 k) { return Try.OnArc(Ends + (1. - 2. * Ends) * k / Parts) + FVector(0, 0, 110); };
+			FHitResult Hit;
+			// Whoever was beaten inside of something only has to get out of it.
+			bHits = GetWorld()->SweepSingleByChannel(Hit, At(i), At(i + 1), FQuat::Identity, ECC_Vehicle, FCollisionShape::MakeSphere(70.f), Ask) && !(Hit.bStartPenetrating && i < 2);
+		}
+		if (!bHits) return High;
+	}
+	if (bFree) *bFree = false;
+	return FMath::Max(Low, 2300.f);
+}
+
 void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay, bool bQuiet)
 {
 	// First, for the same reason as in PlanWave(): a chest born right after the clock started again was moved back with the old ones, and left at once.
@@ -228,7 +256,13 @@ void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay, bool b
 	C.bGold = Hard.IsValidIndex(Place) && Hard[Place];
 	C.Stay = StaySeconds > 0.f ? StaySeconds : CustomStay > 0.f ? CustomStay : Round->Rule("ChestSeconds");
 	// Far from its owner it has to be seen going there, or it looks lost.
-	if (const double Far = FVector::Dist2D(Where, At); !bJump && Far > 300.) { C.From = Where; C.Hops = FMath::Clamp(0.8f + float(Far) / 5000.f, FallSeconds, 1.9f); }
+	if (const double Far = FVector::Dist2D(Where, At); !bJump && Far > 300.)
+	{
+		// Whoever went down in the sea loses it at the surface.
+		C.From = FVector(Where.X, Where.Y, FMath::Max(Where.Z, ADriveMap::WaterAt(GetWorld())));
+		C.Peak = HopPeak(C.From, C.At);
+		C.Hops = Far < FChest::BigHop ? 0.45f + float(Far) / 2500.f : FMath::Clamp(0.8f + float(Far) / 5000.f, FallSeconds, 1.9f);
+	}
 	C.Until = C.Born + C.InAir() + C.Stay;
 	if (const ABuggyPawn* Car = Round->Car()) C.Yaw = (Car->GetActorLocation() - At).Rotation().Yaw;
 	Boxes.Add(C);
@@ -588,24 +622,19 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 	for (FChest& B : Boxes)
 	{
 		// Cull off-screen chests (including their tall light pillar) before RestOnSlope queries and FX submission.
-		if (View && !View->InFrustum(B.At + FVector(0.0, 0.0, 2600.0), 3800.f)) continue;
+		// One that jumps, and its trail, can be in the picture long before the place where it lands.
+		const double Far = B.HopFar();
+		const bool bArc = B.Hops > 0.f && T - B.Born < B.Hops + FMath::Max(HopTrail, 0.f);
+		if (View && !View->InFrustum(B.At + FVector(0.0, 0.0, 2600.0), 3800.f) && !(bArc && View->InFrustum((B.From + B.At) * .5 + FVector(0, 0, B.Peak * .5), float(Far) * .5f + B.Peak + 300.f))) continue;
 		const float Age = float(T - B.Born), Left = float(B.Until - T), Gone = B.bLeaving ? float(T - B.Until) / LeaveSeconds : 0.f;
 		float Z = 0.f, Wide = 1.f, High = 1.f;
 		FName Clip = "Loot_Idle"; float Time = Age;
 		FVector Aside = FVector::ZeroVector;
 		if (!B.bLanded && B.Hops > 0.f)
 		{
-			// In one big jump from its owner to where it lies, with a trail.
-			const float A = FMath::Min(Age / B.Hops, 1.f);
-			const double Far = FVector::Dist2D(B.From, B.At);
-			Aside = (B.From - B.At) * (1.f - A);
-			Z = (700.f + float(FMath::Min(Far, 9000.)) * .28f) * 4.f * A * (1.f - A);
+			// In one jump from its owner to where it lies.
+			Aside = B.Flying(T) - B.At;
 			High = 1.15f; Wide = 0.95f;
-			for (int32 k = 1; k <= 4; ++k)
-			{
-				const float Q = A - k * .045f;
-				if (Q > 0.f) Fx->Star(FMath::Lerp(B.From, B.At, Q) + FVector(0, 0, 120. + (700. + FMath::Min(Far, 9000.) * .28) * 4. * Q * (1. - Q)), float(T) * 200.f + k * 70.f, 3.4f - k * .6f, true);
-			}
 		}
 		else if (!B.bLanded) { const float A = FMath::Min(Age / FallSeconds, 1.f); Z = FallFrom * (1.f - A * A); High = 1.25f; Wide = 0.9f; }
 		else if (B.bLeaving) { Z = 420.f * FMath::Sin(Gone * PI) ; Wide = High = FMath::Max(1.f - Gone * Gone, 0.02f); }
@@ -620,6 +649,25 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 				const double Pace = Left < 4.f ? 11.0 : 7.0;
 				const float H = float(FMath::Abs(FMath::Sin(T * Pace)));
 				Z = 45.f * H; High *= 0.9f + 0.18f * H; Time *= 2.5f;
+			}
+		}
+		if (bArc && HopTrail > 0.f && Far >= FChest::BigHop)
+		{
+			// The way it took stays there as an arc for a moment: this is where it came from, and that is where it went.
+			const double Now1 = FMath::Min(double(Age) / B.Hops, 1.);
+			const float Stays = Age <= B.Hops ? 1.f : 1.f - (Age - B.Hops) / HopTrail;
+			const FVector Car = Round->Car() ? Round->Car()->GetActorLocation() : B.At, Up(0, 0, 110);
+			const FLinearColor Tone = (FCalmScreen::bGoldChests || B.bGold) ? LootGold : LootPurple;
+			const int32 Parts = FMath::Clamp(FMath::RoundToInt(Far / 300.), 8, 26);
+			for (int32 k = 0; k < Parts; ++k)
+			{
+				const double Q = double(k) / Parts, End = FMath::Min(double(k + 1) / Parts, Now1);
+				if (End <= Q) break;
+				const FVector P = B.OnArc(Q) + Up;
+				// As thick in the picture from far away as from close by, and thinner toward where it began.
+				const float Thick = FMath::Clamp(float(FVector::Dist(P, Car)) / 75.f, 32.f, 190.f) * Stays * (.35f + .65f * float(Q));
+				Fx->Beam(P, B.OnArc(End) + Up, Thick, Tone, 2.f);
+				if (k % 3 == 1) Fx->Star(P, float(FMath::Fmod(T * 200.0 + k * 70.0, 360.0)), FMath::Clamp(Thick / 18.f, 1.2f, 8.f), true);
 			}
 		}
 		const float Size = (B.bGold ? 2.2f : 1.7f) * FPhoneLook::Loot;

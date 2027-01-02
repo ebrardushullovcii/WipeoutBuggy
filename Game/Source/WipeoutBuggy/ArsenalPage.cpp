@@ -108,6 +108,9 @@ namespace ArsenalPage
 		});
 		P.Switch(TEXT("A chest an enemy loses lands where a car can fetch it"), "ChestLand", [] { return ALootField::bLand; }, [](bool b) { ALootField::bLand = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Such a chest stays this far from the border"), TEXT("m"), "ChestFromBorder", 5, 0, 80, 0, [] { return ALootField::FromBorder; }, [](double V) { ALootField::FromBorder = float(V); }).Starts(25).EveryCar();
+		P.Number(TEXT("A lost chest jumps this high, and higher only over something in its way"), TEXT("m"), "ChestHopHigh", 1, 3, 30, 0, [] { return ALootField::HopHigh; }, [](double V) { ALootField::HopHigh = float(V); }).Starts(8).EveryCar();
+		P.Switch(TEXT("Its sign travels along on a long jump"), "ChestHopSign", [] { return ALootField::bHopSign; }, [](bool b) { ALootField::bHopSign = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Its trail stays after the landing, 0 is no trail"), TEXT("s"), "ChestHopTrail", .25, 0, 5, 2, [] { return ALootField::HopTrail; }, [](double V) { ALootField::HopTrail = float(V); }).Starts(1).EveryCar();
 		P.Action(TEXT("Three chests on the same spot, they should land side by side"), [G] { if (ARoundGame* R = G()) R->Loot()->DropTogether(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%.1f m between the closest two"), R ? R->Loot()->Closest() : 0.f); });
 		P.Choice(TEXT("Six weapons at the top level (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("The first six"), TEXT("Things that fall and burn"), TEXT("The party"), TEXT("Two super weapons and friends"), TEXT("The steady ones") }; }, [] { return Mix; }, [](int32 I) { Mix = I; })
 			.OnEnter([G]

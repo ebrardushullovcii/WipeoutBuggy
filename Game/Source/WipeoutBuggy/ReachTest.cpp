@@ -293,6 +293,7 @@ namespace
 			static const TCHAR* const Names[] = { TEXT("on their way"), TEXT("pushed back"), TEXT("thrown or flying"), TEXT("held at the landing") };
 			for (int32 Kind = 0; Kind < 4; ++Kind)
 			{
+				int32 Hops = 0, Higher = 0, Blocked = 0; float Top = 0.f; FVector TopFrom = FVector::ZeroVector, TopTo = TopFrom;
 				int32 Out = 0, Never = 0, Still = 0, Awkward = 0, Moved = 0, Stars = 0; double Most = 0.; constexpr int32 N = 2000;
 				for (int32 n = 0; n < N; ++n)
 				{
@@ -312,9 +313,19 @@ namespace
 					Still += !Reached(To, FCarGround::Main) || !Loot.Ground().IsOpen(FVector2f(To.X, To.Y));
 					const double Far = FVector::Dist2D(Where, To); Moved += Far > 100.; Most = FMath::Max(Most, Far);
 					Stars += !Reached(Where, FCarGround::Drives);
+					if (Far > 300.)
+					{
+						bool bFree = true;
+						const FVector Start(Where.X, Where.Y, FMath::Max(Where.Z, double(WaterNow)));
+						const float Peak = Loot.HopPeak(Start, To, &bFree), Usual = Far < FChest::BigHop ? 90.f + float(Far) * .09f : FMath::Min(200.f + float(Far) * .15f, ALootField::HopHigh * 100.f);
+						++Hops; Blocked += !bFree; Higher += bFree && Peak > Usual + 1.f;
+						if (bFree && Peak > Top) { Top = Peak; TopFrom = Start; TopTo = To; }
+					}
 				}
 				UE_LOG(LogTemp, Display, TEXT("REACH: %s in wave %d, %s: of 100 chests %.1f lay outside of the open ground (%.1f where no car gets at all), %.1f more were tight or close to an edge. Now %.1f don't lie well, %.1f move, at most %.0f m. Of 100 stars %.1f are out of reach"),
 					*ADriveMap::NameOf(World).ToString(), Wave, Names[Kind], Out * 100.f / N, Never * 100.f / N, Awkward * 100.f / N, Still * 100.f / N, Moved * 100.f / N, Most / 100., Stars * 100.f / N);
+				UE_LOG(LogTemp, Display, TEXT("REACH: %s in wave %d, %s: %d of them jump, %d higher than usual because something is in the way, at most %.0f m (from %.0f %.0f to %.0f %.0f), %d find no free way"),
+					*ADriveMap::NameOf(World).ToString(), Wave, Names[Kind], Hops, Higher, Top / 100.f, TopFrom.X / 100., TopFrom.Y / 100., TopTo.X / 100., TopTo.Y / 100., Blocked);
 			}
 		}
 

@@ -100,6 +100,11 @@ namespace
 		Loot.Clear();
 		for (int32 i = 0; i < 6; ++i) Loot.Drop(FVector(Landing.X, Landing.Y, 300.), false);
 		for (const FChest& C : Loot.Chests()) Expect(Ground.IsGood(FVector2f(C.At.X, C.At.Y)), "each of a boss's chests lies well");
+		// It jumps from where it was lost to where it lies, and only a long way is an event.
+		FChest Hop; Hop.From = FVector(0, 0, 100); Hop.At = FVector(6000, 0, 900); Hop.Hops = 2.f; Hop.Peak = 800.f; Hop.Born = 10.;
+		Expect(Hop.Flying(10.).Equals(Hop.From) && Hop.Flying(12.).Equals(Hop.At) && FMath::Abs(Hop.Flying(11.).Z - 1300.) < 1. && Hop.IsBigHop(), "a long jump goes from its owner to its place, over the middle");
+		Hop.At = FVector(800, 0, 100);
+		Expect(!Hop.IsBigHop() && Loot.HopPeak(Here, Here + FVector(600, 0, 0)) >= 90.f, "a few metres are only a hop");
 		Expect(Loot.Chests().Num() == 6 && Loot.Closest() >= 4.4f, "and none on top of another one: " + std::to_string(Loot.Closest()) + " m");
 		Loot.Clear();
 	}

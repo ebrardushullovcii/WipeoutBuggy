@@ -1457,19 +1457,23 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 	const EdgeGuide::FView Camera{ L.Matrix, Eye, Round->Car()->GetActorLocation(), 0. };
 	TArray<const FChest*> Order;
 	for (const FChest& Box : Round->Loot()->Chests()) Order.Add(&Box);
+	const double Clock1 = Round->Crowd()->Clock();
 	Order.StableSort([&Eye](const FChest& A, const FChest& B) { return FVector::DistSquared(A.At, Eye) < FVector::DistSquared(B.At, Eye); });
 	for (const FChest* Box : Order)
 	{
 		const FChest& C = *Box;
 		FVector2f S;
-		if (C.bLeaving || !C.bLanded) continue;
-		const auto Body = EdgeGuide::Chest(C.At, C.bGold);
+		// On a long jump the sign travels along, so the eye follows it to where it lands.
+		const bool bFlies = !C.bLanded && ALootField::bHopSign && C.IsBigHop();
+		if (C.bLeaving || (!C.bLanded && !bFlies)) continue;
+		const FVector Is = C.Flying(Clock1);
+		const auto Body = EdgeGuide::Chest(Is, C.bGold);
 		if (!L.bOk || !Camera.InPicture(Body)) continue;
-		if (!Project(C.At + FVector(0, 0, 330), S) || S.Y < 0.f || S.Y > H || S.X < 0.f || S.X > W)
+		if (!Project(Is + FVector(0, 0, 330), S) || S.Y < 0.f || S.Y > H || S.X < 0.f || S.X > W)
 		{
-			if (!Project(C.At + FVector(0, 0, Body.Tall * .5f), S)) continue;
+			if (!Project(Is + FVector(0, 0, Body.Tall * .5f), S)) continue;
 		}
-		const float Left = Round->Loot()->SecondsLeft(C), Size = FMath::Clamp(60.f * 6000.f / FMath::Max(float(FVector::Dist(C.At, Eye)), 1.f), 44.f, 74.f) * (FCalmScreen::IsOn() ? .8f : 1.f);
+		const float Left = FMath::Min(Round->Loot()->SecondsLeft(C), C.Stay), Size = FMath::Clamp(60.f * 6000.f / FMath::Max(float(FVector::Dist(Is, Eye)), 1.f), 44.f, 74.f) * (FCalmScreen::IsOn() ? .8f : 1.f);
 		const bool bHurry = Left < 10.f;
 		const float Hop = bHurry ? FMath::Abs(FMath::Sin(Now * 7.0)) * 10.f : 3.f * FMath::Sin(Now * 3.0);
 		// Under the signs at the top, not on them.
@@ -1478,7 +1482,7 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 		if (FVector2f Free; Room.Tag(S, FMath::Max(Size * .5f + 4.f, Measure(Says, Font(EFont::Black, 28)).X * .5f + 6.f), Size * .5f + 14.f, Size * .5f + 36.f, Free, true))
 		{
 			// To another place beside a sign it glides.
-			S = Glided({ 0, EdgeGuide::PlaceId(C.At) }, Free, Size * .5f + 4.f, Size * .5f + 14.f, Size * .5f + 36.f);
+			S = bFlies ? Free : Glided({ 0, EdgeGuide::PlaceId(C.At) }, Free, Size * .5f + 4.f, Size * .5f + 14.f, Size * .5f + 36.f);
 		}
 		else
 		{

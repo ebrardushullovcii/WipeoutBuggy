@@ -26,8 +26,18 @@ struct FChest
 	/** Where its owner was beaten. It jumps from there to where a car can fetch it, in so many seconds. Zero falls from the sky. */
 	FVector From = FVector::ZeroVector;
 	float Hops = 0.f;
+	/** How high it jumps over the straight line, in cm. */
+	float Peak = 0.f;
 	/** How long it is in the air. */
 	float InAir() const;
+	/** A jump this far is an event, with a trail and a sign. A shorter one is only a hop. */
+	static constexpr double BigHop = 1000.;
+	double HopFar() const { return Hops > 0.f ? FVector::Dist2D(From, At) : 0.; }
+	bool IsBigHop() const { return HopFar() >= BigHop; }
+	/** On its jump, after this share of it. */
+	FVector OnArc(double A) const { return FMath::Lerp(From, At, A) + FVector(0, 0, Peak * 4. * A * (1. - A)); }
+	/** Where it is right now while it jumps, and where it lies otherwise. */
+	FVector Flying(double Clock) const { return bLanded || Hops <= 0.f ? At : OnArc(FMath::Clamp((Clock - Born) / Hops, 0., 1.)); }
 	FPropMemo Memo;
 };
 
@@ -161,6 +171,11 @@ public:
 	void ReadPlaces();
 	/** F1: a chest that somebody lost lands where a car can fetch it, and at least this many metres from the border. */
 	static inline bool bLand = true;
+	/** F1: how high a lost chest jumps when nothing is in the way, in metres, whether its sign travels along, and how long its trail stays after it has landed. */
+	static inline float HopHigh = 8.f, HopTrail = 1.f;
+	static inline bool bHopSign = true;
+	/** How high it has to jump from here to there without going through a railing, a wall, a rock or a tower, in cm. bFree: whether it gets there that way. */
+	float HopPeak(const FVector& From, const FVector& To, bool* bFree = nullptr) const;
 	static inline float FromBorder = 25.f;
 	/** Where a brand new car gets to and back. */
 	const FCarGround& Ground() const { LookAtWater(); return CarGround; }
