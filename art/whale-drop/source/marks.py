@@ -1,5 +1,6 @@
 """Flat artwork, plain Python with Pillow and NumPy. The whale points to the top of every picture. The ring's outer edge is the hit radius, 1024 px = 17.28 m at 8 m."""
 import os, math, numpy as np; from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(H); T = np.load(R + '/work/outline.npz')['t']; N = 2048; K = N / 17.28; C = N / 2; OUT = R + '/decals'; os.makedirs(OUT, exist_ok=True)
 NAVY, CORAL, CREAM, GOLD = (22, 34, 66), (255, 82, 48), (255, 240, 210), (255, 198, 43)
 def shape(p, n):
@@ -17,7 +18,7 @@ im = new(); lay(im, soft(top, 7), NAVY, 175); save(im, 'whale-shadow')
 # ring
 im = new(); d = ImageDraw.Draw(im); r1 = 8 * K; r0 = r1 * .885; box = lambda r: (C - r, C - r, C + r, C + r); d.ellipse(box(r1), fill=NAVY + (255,)); n = 20
 for i in range(n): d.pieslice(box(r1 - 12), i * 360 / n, (i + 1) * 360 / n, fill=(CORAL if i % 2 else CREAM) + (255,))
-hole = Image.new('L', (N, N), 0); q = ImageDraw.Draw(hole); d.ellipse(box(r0 + 12), fill=NAVY + (255,)); q.ellipse(box(r0), fill=255); im.putalpha(ImageChops.subtract(im.getchannel('A'), hole)); f = ImageFont.truetype('C:/Windows/Fonts/ariblk.ttf', 132)
+hole = Image.new('L', (N, N), 0); q = ImageDraw.Draw(hole); d.ellipse(box(r0 + 12), fill=NAVY + (255,)); q.ellipse(box(r0), fill=255); im.putalpha(ImageChops.subtract(im.getchannel('A'), hole)); f = face('Archivo Black', 132)
 for k in range(4):       # LOOK UP! four times, readable from the outside, arrows in between
     a0 = 45 + 90 * k; s = 'LOOK UP!'; w = [f.getlength(c) for c in s]; rt = r0 - 105; ang = a0 - math.degrees(sum(w) / rt) / 2
     for c, v in zip(s, w):

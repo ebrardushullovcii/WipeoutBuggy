@@ -127,7 +127,7 @@ Unreal import, collision shapes and distance versions are not done. Steering doe
 Run from `source`. `run.sh` keeps Blender at low priority. On Windows, use `blender -b --factory-startup -t 3 --python-exit-code 1 -P script.py -- args` instead.
 
 ```sh
-python maps.py                                   # decals, only for new art: Pillow and macOS fonts
+python maps.py                                   # decals, only for new art: Pillow
 GPU=1 ./run.sh look.py hero face                 # quick look without baking
 GPU=1 ./run.sh package.py                        # bakes, then writes the .blend and .glb
 ./run.sh test.py wheels                          # also drivers and garage

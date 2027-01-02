@@ -71,7 +71,7 @@ Everything near the ground stays within 4.0 m of the center, so two towers can s
 
 ## Rebuild
 
-Run from `source` with Blender 5.3. `paint.py` needs Pillow, NumPy and the Windows fonts, but both maps are already here.
+Run from `source` with Blender 5.3. `paint.py` needs Pillow and NumPy, but both maps are already here.
 
 ```sh
 python paint.py

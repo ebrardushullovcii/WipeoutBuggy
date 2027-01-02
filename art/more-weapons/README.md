@@ -280,4 +280,4 @@ To rebuild from the scripts, from `source/`, with Blender 5.3.1:
 ./run.sh vehicles.py            # hubs, exhausts and headlights on buggy, motorcycle and Cannonball
 ```
 
-`run.sh` runs at low priority with three threads, and queues in a shared line for heavy jobs if the machine has one. On Windows use `blender -b --factory-startup -t 3 -P script.py -- args`. `paint.py`, `paint_b.py`, `paint_c.py` and `paint_d.py` redraw the maps and need Pillow, NumPy and Mac fonts, but the finished maps are included. Pictures read the sibling art folders and never write to them. On 16 GB, render one picture at a time.
+`run.sh` runs at low priority with three threads, and queues in a shared line for heavy jobs if the machine has one. On Windows use `blender -b --factory-startup -t 3 -P script.py -- args`. `paint.py`, `paint_b.py`, `paint_c.py` and `paint_d.py` redraw the maps and need Pillow and NumPy, but the finished maps are included. Pictures read the sibling art folders and never write to them. On 16 GB, render one picture at a time.

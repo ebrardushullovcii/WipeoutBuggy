@@ -128,7 +128,7 @@ Below 3 m everything stays within {low:g} m of the middle. High up, the widest p
 
 ## Rebuild
 
-From `source`, with Blender 5.3.1 and Python with Pillow and NumPy (macOS fonts):
+From `source`, with Blender 5.3.1 and Python with Pillow and NumPy (fonts: `art/lettering.py`):
 
 ```sh
 python paint.py

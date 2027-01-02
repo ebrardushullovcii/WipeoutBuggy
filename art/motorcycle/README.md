@@ -42,7 +42,7 @@ For new drivers start at the saddle near (0, 0.14, 0.905), grip centres (±0.290
 
 Blender 5.3.1 reimported the GLB. The contact check samples both holds and both complete loops against the original skinned drivers, including the duplicate endpoints. Across 102 samples it found both grips, both footboards and the seat in contact, with zero measured vertex drift at the loop seam. Contact includes intentional overlap at the grip, saddle and sole surfaces. The tire test samples 32 configurations across −25 to +40 mm travel, front steering at −18°, 0° and +18°, and two tread angles. It checks the outer tire surfaces against adjacent body and suspension parts. These are discrete geometry checks. Unreal import, physics, IK and gameplay effects remain untested.
 
-Run from this folder with Blender on PATH. The scripts use the included maps. The optional paint generator needs Python, Pillow, NumPy and the Windows Arial and Impact fonts. Rendering uses Cycles with OptiX on the Windows workstation.
+Run from this folder with Blender on PATH. The scripts use the included maps. The optional paint generator needs Python, Pillow and NumPy. Rendering uses Cycles with OptiX on the Windows workstation.
 
 ```powershell
 $env:EXPORT = "1"

@@ -132,7 +132,7 @@ The game makes lighter versions for further away by itself, see [docs/speed-mode
 Run from `source`. `run.sh` keeps Blender at low priority. On Windows, use `blender -b --factory-startup -t 3 --python-exit-code 1 -P script.py -- args` instead.
 
 ```sh
-python maps.py                                   # decals and waffle, only for new art: Pillow, NumPy and macOS fonts
+python maps.py                                   # decals and waffle, only for new art: Pillow and NumPy
 ./run.sh look.py build                           # the model without baking, in work/raw.blend
 GPU=1 ./run.sh look.py hero                      # one quick picture of it
 GPU=1 ./run.sh package.py                        # bakes, then writes the .blend and .glb

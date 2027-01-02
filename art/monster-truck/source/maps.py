@@ -1,13 +1,13 @@
-"""Draws the truck's decals. Plain Python with Pillow and macOS fonts. The PNGs are committed, so only needed for new art."""
+"""Draws the truck's decals. Plain Python with Pillow. The PNGs are committed, so only needed for new art."""
 import os, math, random
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 H = os.path.dirname(os.path.abspath(__file__)); O = H + '/maps/'; os.makedirs(O, exist_ok=True)
-FD = '/System/Library/Fonts/Supplemental/'
 TEAL, DEEP, CREAM, CORAL, YEL, NAVY = '#12b3b4', '#0c4f8c', '#fff0d2', '#ff5230', '#ffb21f', '#14233b'
 SS = 2
 
 
-def font(n, s): return ImageFont.truetype(FD + n + '.ttf', int(s * SS))
+def font(n, s): return face(n, int(s * SS))
 def new(w, h, bg=None): im = Image.new('RGBA', (w * SS, h * SS), bg or (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
 def S(p): return [(x * SS, y * SS) for x, y in p]
 def save(im, n): im.resize((im.width // SS, im.height // SS), Image.LANCZOS).save(O + n + '.png')
@@ -19,7 +19,7 @@ def text(d, x, y, s, f, size, c, stroke=0, sc=None, anchor='mm'):
 
 def fit(im, box, s, f, c, stroke=0, sc=None, slant=0):
     """Text stretched to fill a box."""
-    ft = ImageFont.truetype(FD + f + '.ttf', 400); l, t, r, b = ft.getbbox(s, stroke_width=stroke * 4)
+    ft = face(f, 400); l, t, r, b = ft.getbbox(s, stroke_width=stroke * 4)
     q = Image.new('RGBA', (r - l + 8, b - t + 8), (0, 0, 0, 0)); ImageDraw.Draw(q).text((4 - l, 4 - t), s, c, ft, stroke_width=stroke * 4, stroke_fill=sc)
     if slant: k = abs(slant) * q.height; q = q.transform((int(q.width + k), q.height), Image.AFFINE, (1, slant, -k if slant > 0 else 0, 0, 1, 0), Image.BICUBIC)
     x0, y0, x1, y1 = [int(a * SS) for a in box]; q = q.resize((x1 - x0, y1 - y0), Image.LANCZOS); im.alpha_composite(q, (x0, y0))
@@ -37,8 +37,8 @@ def cat(P, n=14, closed=True):
 def roundel(im, cx, cy, r):
     d = ImageDraw.Draw(im)
     for k, c in ((1, NAVY), (.95, CREAM), (.86, CORAL), (.82, CREAM)): d.ellipse(S([(cx - r * k, cy - r * k), (cx + r * k, cy + r * k)]), c)
-    fit(im, (cx - r * .60, cy - r * .56, cx + r * .60, cy + r * .28), '10', 'Impact', NAVY, slant=.0)
-    fit(im, (cx - r * .42, cy + r * .37, cx + r * .42, cy + r * .60), 'TONS', 'Arial Black', CORAL)
+    fit(im, (cx - r * .60, cy - r * .56, cx + r * .60, cy + r * .28), '10', 'Anton', NAVY, slant=.0)
+    fit(im, (cx - r * .42, cy + r * .37, cx + r * .42, cy + r * .60), 'TONS', 'Archivo Black', CORAL)
 
 
 def splash_line(x0, x1, y, rnd, amp, step):
@@ -88,13 +88,13 @@ def nose():
 
 def tailgate():
     im, d = new(1200, 420); d.rounded_rectangle(S([(8, 8), (1192, 412)]), 40 * SS, CREAM); d.rounded_rectangle(S([(22, 22), (1178, 398)]), 30 * SS, CORAL)
-    fit(im, (62, 60, 1138, 268), 'CANNONBALL', 'Impact', CREAM, 6, NAVY)
-    fit(im, (90, 306, 1110, 352), 'NO RUNNING  ·  NO DIVING  ·  NO MERCY', 'Arial Black', CREAM); save(im, 'tailgate')
+    fit(im, (62, 60, 1138, 268), 'CANNONBALL', 'Anton', CREAM, 6, NAVY)
+    fit(im, (90, 306, 1110, 352), 'NO RUNNING  ·  NO DIVING  ·  NO MERCY', 'Archivo Black', CREAM); save(im, 'tailgate')
 
 
 def weight():
     im, d = new(700, 600)
-    fit(im, (70, 60, 430, 470), '10', 'Impact', CREAM); fit(im, (460, 170, 640, 470), 'T', 'Impact', CREAM); save(im, 'weight')
+    fit(im, (70, 60, 430, 470), '10', 'Anton', CREAM); fit(im, (460, 170, 640, 470), 'T', 'Anton', CREAM); save(im, 'weight')
 
 
 def skid():
@@ -104,13 +104,13 @@ def skid():
         for y0 in (0, Hh - 110):
             d.polygon(S([(i * 110, y0), (i * 110 + 55, y0), (i * 110 - 55, y0 + 110), (i * 110 - 110, y0 + 110)]), NAVY)
     d.rectangle(S([(0, 110), (W, 126)]), CREAM); d.rectangle(S([(0, Hh - 126), (W, Hh - 110)]), CREAM)
-    fit(im, (60, 190, 820, 590), 'HEADS', 'Impact', CREAM, 6, NAVY); fit(im, (190, 660, 690, 1060), 'UP!', 'Impact', CREAM, 6, NAVY)
+    fit(im, (60, 190, 820, 590), 'HEADS', 'Anton', CREAM, 6, NAVY); fit(im, (190, 660, 690, 1060), 'UP!', 'Anton', CREAM, 6, NAVY)
     r = 95
-    for x in (250, 440, 630): d.ellipse(S([(x - r, 1230 - r), (x + r, 1230 + r)]), NAVY); d.ellipse(S([(x - r + 16, 1230 - r + 16), (x + r - 16, 1230 + r - 16)]), CREAM); fit(im, (x - 55, 1185, x + 55, 1278), '10', 'Impact', CORAL)
+    for x in (250, 440, 630): d.ellipse(S([(x - r, 1230 - r), (x + r, 1230 + r)]), NAVY); d.ellipse(S([(x - r + 16, 1230 - r + 16), (x + r - 16, 1230 + r - 16)]), CREAM); fit(im, (x - 55, 1185, x + 55, 1278), '10', 'Anton', CORAL)
     save(im, 'skid')
 
 
-def ring_text(im, s, r, c, size, start, f='Arial Black', squeeze=1.0):
+def ring_text(im, s, r, c, size, start, f='Archivo Black', squeeze=1.0):
     ft = font(f, size); a = start; W = im.width / 2
     for ch in s:
         w = ft.getlength(ch) * squeeze; a += w / 2 / (r * SS)
@@ -119,7 +119,7 @@ def ring_text(im, s, r, c, size, start, f='Arial Black', squeeze=1.0):
     return a
 
 
-def arc_len(s, r, size, f='Arial Black'): return font(f, size).getlength(s) / (r * SS)
+def arc_len(s, r, size, f='Archivo Black'): return font(f, size).getlength(s) / (r * SS)
 
 
 def sidewall():
@@ -147,7 +147,7 @@ def emblem():
 
 def plate():
     im, d = new(600, 260); d.rounded_rectangle(S([(2, 2), (598, 258)]), 26 * SS, NAVY); d.rounded_rectangle(S([(12, 12), (588, 248)]), 20 * SS, CREAM); d.rectangle(S([(12, 34), (588, 74)]), TEAL)
-    text(d, 300, 54, 'DEEP END  ·  3 M', 'Arial Black', 27, CREAM); fit(im, (50, 96, 550, 224), 'KA-THUD', 'Impact', NAVY); save(im, 'plate')
+    text(d, 300, 54, 'DEEP END  ·  3 M', 'Archivo Black', 27, CREAM); fit(im, (50, 96, 550, 224), 'KA-THUD', 'Anton', NAVY); save(im, 'plate')
 
 
 def gauges():
@@ -157,7 +157,7 @@ def gauges():
         for k in range(11):
             t = math.radians(-130 + 26 * k); r0 = 78 if k % 2 else 68
             d.line(S([(c + math.sin(t) * r0, 128 - math.cos(t) * r0), (c + math.sin(t) * 98, 128 - math.cos(t) * 98)]), CORAL if k > 7 else CREAM, 7 * SS)
-        t = math.radians(a); d.line(S([(c, 128), (c + math.sin(t) * 82, 128 - math.cos(t) * 82)]), YEL, 11 * SS); d.ellipse(S([(c - 15, 113), (c + 15, 143)]), YEL); text(d, c, 188, lab, 'Arial Black', 30, CREAM)
+        t = math.radians(a); d.line(S([(c, 128), (c + math.sin(t) * 82, 128 - math.cos(t) * 82)]), YEL, 11 * SS); d.ellipse(S([(c - 15, 113), (c + 15, 143)]), YEL); text(d, c, 188, lab, 'Archivo Black', 30, CREAM)
     save(im, 'gauges')
     for i in range(4): Image.open(O + 'gauges.png').crop((256 * i, 0, 256 * i + 256, 256)).save(O + 'gauge%d.png' % i)
 

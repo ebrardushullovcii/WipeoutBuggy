@@ -9,7 +9,7 @@ t=open(ART_:=st.ART+'/lightning-tower/source/stage.py').read();ART=st.ART
 t=t[t.index('with bpy.data.libraries.load(ART+'):t.index('def tower(')];a=t.index("p=bpy.context.preferences");b=t.index("s.cycles.device='GPU'");t=t[:a]+t[b:].split('\n',1)[1]
 exec(compile(t,'beach','exec'));g=st.model();st.gpu(s,SPP);random.seed(43)
 def num(x,y,txt,size=2.3):
- c=bpy.data.curves.new('n','FONT');c.body=txt;c.font=bpy.data.fonts.load('/System/Library/Fonts/Supplemental/Arial Black.ttf',check_existing=True);c.size=size;c.extrude=.12;c.bevel_depth=.05;c.align_x='CENTER';o=bpy.data.objects.new('n',c);s.collection.objects.link(o);o.location=(x,y,.04);o.rotation_euler=(radians(80),0,0);c.materials.append(bpy.data.materials.get('Navy') or bpy.data.materials[col('Navy','203648')])
+ c=bpy.data.curves.new('n','FONT');c.body=txt;c.font=bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','screens','fonts','ArchivoBlack-Regular.ttf'),check_existing=True);c.size=size;c.extrude=.12;c.bevel_depth=.05;c.align_x='CENTER';o=bpy.data.objects.new('n',c);s.collection.objects.link(o);o.location=(x,y,.04);o.rotation_euler=(radians(80),0,0);c.materials.append(bpy.data.materials.get('Navy') or bpy.data.materials[col('Navy','203648')])
 def cam(name,loc,tgt,lens,h,follow=False):
  if follow:stage.rotation_euler.z=atan2(loc[0],-loc[1])
  st.shoot(OUT+name+'.png',loc,tgt,lens,(WID,int(WID*h)),s)

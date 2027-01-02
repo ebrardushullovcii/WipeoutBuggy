@@ -1,12 +1,13 @@
 """Paints Whistler's color map and roughness/metal map. Same recipe as Kicker's cloth: matte, worn, painted by hand.
-python paint.py   Needs Pillow, NumPy and the macOS font Arial Black."""
+python paint.py   Needs Pillow, NumPy and the open font in ../../screens/fonts."""
 from PIL import Image,ImageDraw,ImageFont
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random,os,sys
 from math import *
 from multiprocessing import Pool
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.dont_write_bytecode=True
 from tiles import *
-S=684;HERE=os.path.dirname(os.path.abspath(__file__));F='/System/Library/Fonts/Supplemental/'
+S=684;HERE=os.path.dirname(os.path.abspath(__file__))
 pal=dict(skin='9b6a55',skindark='5f3c33',tusk='f1e2bd',cream='f3e6c4',red='d8342a',reddark='8f1f22',navy='203648',rub='17222d',steel='93a7a8',gold='e0a01c',orange='f07a22',teal='16918f',yellow='eab60c',white='fdf8ee',pink='d98480',
  timber='efe3c6',wood='a86238',rope='dcb274',suit='d8342a',towel='17828a',mouth='4a1319',beacon='4fd0ff',halo='ffd45a',slate='a56a45',belly='f8e3bd',shorts='e8301f',emblem='f3e6c4',sign='d8342a',norun='f3e6c4',closed='d8342a',taxi='eab60c',bus='17828a',plaster='e9b58c',hazard='f3e6c4',check='eab60c',tank='f3e6c4')
 rough=dict(tusk=135,white=70,steel=120,gold=95,navy=170,rub=195,slate=150,belly=165,skin=190,skindark=190,mouth=150,beacon=120,halo=120)
@@ -17,7 +18,7 @@ def paint(i):
  noise=lambda w,h:np.array(Image.fromarray(rs.normal(size=(h,w)).astype('f')).resize((S,S),Image.Resampling.BICUBIC))
  Y,X=np.indices((S,S))/S;im=Image.new('RGB',(S*2,S*2),C(name));d=ImageDraw.Draw(im);K=S*2/1000
  def text(x,y,t,w,h,c):
-  f=ImageFont.truetype(F+'Arial Black.ttf',300);l,tt,r,b=f.getbbox(t);g=Image.new('L',(r-l,b-tt));ImageDraw.Draw(g).text((-l,-tt),t,font=f,fill=255);w,h=int(w*K),int(h*K);im.paste(C(c),(int(x*K-w/2),int(y*K-h/2),int(x*K-w/2)+w,int(y*K-h/2)+h),g.resize((w,h),Image.Resampling.LANCZOS))
+  f=face('Archivo Black',300);l,tt,r,b=f.getbbox(t);g=Image.new('L',(r-l,b-tt));ImageDraw.Draw(g).text((-l,-tt),t,font=f,fill=255);w,h=int(w*K),int(h*K);im.paste(C(c),(int(x*K-w/2),int(y*K-h/2),int(x*K-w/2)+w,int(y*K-h/2)+h),g.resize((w,h),Image.Resampling.LANCZOS))
  def oval(x,y,r,c):d.ellipse([k*K for k in(x-r,y-r,x+r,y+r)],C(c))
  def poly(p,c):d.polygon([(a*K,b*K) for a,b in p],C(c))
  def rr(a,b,c,e,r,col):d.rounded_rectangle([k*K for k in(a,b,c,e)],r*K,fill=C(col))

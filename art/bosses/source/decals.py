@@ -1,11 +1,11 @@
 """Flat artwork projected onto the bosses. Run with Python + Pillow + NumPy."""
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np, random, os, sys
 from math import *
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'maps'); os.makedirs(OUT, exist_ok=True)
 NAVY, CREAM, RED, GOLD, SEA, PINK, DARK = '#0f2036', '#fff0cf', '#ee3a22', '#ffb41c', '#0fb8b4', '#ff3f8e', '#28111a'
-FONT = 'C:/Windows/Fonts/' if os.name == 'nt' else '/System/Library/Fonts/Supplemental/'
-FACES = dict(black='ariblk.ttf', impact='impact.ttf', hand='comicbd.ttf', brush='segoeprb.ttf') if os.name == 'nt' else dict(black='Arial Black.ttf', impact='Impact.ttf', hand='Comic Sans MS Bold.ttf', brush='Bradley Hand Bold.ttf')
+FACES = dict(black='Archivo Black', impact='Anton', hand='Comic Neue', brush='Caveat Brush')
 S = 2
 ONLY = sys.argv[1:]  # optional image names, to repaint just those
 
@@ -19,13 +19,15 @@ class Art:
     def oval(s, x, y, a, b, c): s.d.ellipse(((x - a) * S, (y - b) * S, (x + a) * S, (y + b) * S), c)
     def line(s, p, c, w): s.d.line([(x * S, y * S) for x, y in p], c, max(1, round(w * S)), 'curve')
 
-    def text(s, x, y, size, t, c, face='black', rot=0, stroke=0, sc=None, sx=1, layers=None):
-        f = ImageFont.truetype(FONT + FACES[face], round(size * S))
+    def text(s, x, y, size, t, c, style='black', rot=0, stroke=0, sc=None, sx=1, layers=None):
+        f = face(FACES[style], round(size * S))
+        if style == 'impact': sx *= 1.19         # Anton is narrower than the room these signs have
+        fat = round(size * S * .022) if style == 'hand' else 0      # a thick felt pen
         W = round((f.getlength(t) + 8 * size)); H = round(size * S * 3)
         lay = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(lay)
         for dx, dy, st, col in (layers or [(0, 0, stroke, sc)] if (layers or stroke) else []):
             d.text((W / 2 + dx * S, H / 2 + dy * S), t, col, f, 'mm', stroke_width=round(st * S), stroke_fill=col)
-        d.text((W / 2, H / 2), t, c, f, 'mm')
+        d.text((W / 2, H / 2), t, c, f, 'mm', stroke_width=fat, stroke_fill=c)
         if sx != 1: lay = lay.resize((round(W * sx), H), Image.LANCZOS)
         if rot: lay = lay.rotate(rot, Image.BICUBIC, expand=True)
         s.im.alpha_composite(lay, (max(0, round(x * S - lay.width / 2)), max(0, round(y * S - lay.height / 2)))) if x * S - lay.width / 2 >= 0 and y * S - lay.height / 2 >= 0 else s.im.paste(lay, (round(x * S - lay.width / 2), round(y * S - lay.height / 2)), lay)

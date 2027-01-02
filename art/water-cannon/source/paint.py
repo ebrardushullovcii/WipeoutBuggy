@@ -1,4 +1,5 @@
 from PIL import Image,ImageDraw,ImageFont
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,math,random
 from math import *
 R=random.Random(11);np.random.seed(131)
@@ -10,8 +11,8 @@ def C(i):return '#'+pal[i] if type(i)==int else '#'+i
 def noise(w,h):
  return np.array(Image.fromarray(np.random.normal(size=(h,w)).astype('f')).resize((S,S),Image.Resampling.BICUBIC))
 Y,X=np.indices((S,S))/S
-def text(x,y,txt,w,h,c,ft='Arial Black'):
- f=ImageFont.truetype('/System/Library/Fonts/Supplemental/'+ft+'.ttf',242)
+def text(x,y,txt,w,h,c,ft='Archivo Black'):
+ f=face(ft,242)
  l,t,r,b=f.getbbox(txt);img=Image.new('L',(r-l,b-t));ImageDraw.Draw(img).text((-l,-t),txt,font=f,fill=255)
  im.paste(C(c),(int(x-w/2),int(y-h/2),int(x-w/2)+w,int(y-h/2)+h),img.resize((w,h),Image.Resampling.LANCZOS))
 def oval(x,y,r,c): d.ellipse((x-r,y-r,x+r,y+r),C(c))
@@ -39,7 +40,7 @@ for i,p in enumerate(pal):
  if i==13:
   for a,b,c in [(10,4,3),(24,5,4),(43,11,0)]:d.rounded_rectangle((a,a,1024-a,1024-a),100-a,fill=C(c))
   text(512,425,'01',721,555,3)
-  text(516,828,'R I P T I D E',751,115,3,'DIN Alternate Bold')
+  text(516,828,'R I P T I D E',751,115,3,'Barlow')
   for x in [90,934]:
    for y in [90,934]:oval(x,y,20,4);oval(x,y,14,6)
  if i==14:
@@ -49,14 +50,14 @@ for i,p in enumerate(pal):
    a=radians(135+270*j/40);c=4 if j<32 else 2
    d.line([(512+r*cos(a),512+r*sin(a)) for r in (340 if j%4==0 else 382,425)],C(c),14 if j%4 else 23)
   d.arc((198,198,826,826),265,334,C(0),35);d.arc((198,198,826,826),339,405,C(2),35)
-  text(512,720,'PSI',226,94,4,'DIN Alternate Bold')
+  text(512,720,'PSI',226,94,4,'Barlow')
   poly([(404,587),(545,559),(810,266),(475,453)],2);oval(512,512,66,4);oval(512,512,28,7)
  if i==15:
   for y,h in [(62,84),(854,90)]:
    for x in range(-250,1192,156):poly([(x,y),(x+h,y+h),(x+h+87,y+h),(x+87,y)],12)
   text(512,324,'DANGER',915,190,12)
-  text(512,596,'HIGH PRESSURE',910,160,3,'DIN Condensed Bold')
-  text(512,761,'KEEP CLEAR',620,79,3,'DIN Alternate Bold')
+  text(512,596,'HIGH PRESSURE',910,160,3,'Barlow Condensed')
+  text(512,761,'KEEP CLEAR',620,79,3,'Barlow')
  n=noise(9,9);f=noise(70,70);g=noise(420,420);fine=noise(1024,1024);s=noise(225,8)
  edges=np.minimum(Y,1-Y);edge=np.exp(-edges*24);drip=np.clip((s*.51+noise(60,3)*.48+f*.1+.2)*np.exp(-Y*3),0,1)
  mass=n*.036+f*.029+g*.035+fine*.029+.026*s

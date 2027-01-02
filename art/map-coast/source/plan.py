@@ -1,5 +1,6 @@
 """Graphic key over Blender's orthographic camera plate."""
 import numpy as np, json,os
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 from PIL import Image,ImageFont,ImageDraw
 from pathlib import Path
 layout=json.load(open('work/layout.json',encoding='utf8'))
@@ -18,7 +19,7 @@ def dot(q,r,c,ed=None,w=1):
 def box(x,y,w,h,r,c,edge=None,d=1):
  p.rounded_rectangle([pt((x,y)),pt((x+w,y+h))],r*K,c,edge,round(d*K))
 def text(q,label,sz,c=milk,anchor='lm',stroke=0):
- f=ImageFont.truetype(next(f for f in ('/System/Library/Fonts/Supplemental/Arial Black.ttf','C:/Windows/Fonts/ariblk.ttf') if os.path.exists(f)),sz*K)
+ f=face('Archivo Black',sz*K)
  p.text(pt(q),label,font=f,anchor=anchor,fill=c,stroke_width=round(stroke*K),stroke_fill=ink)
 def poly(q,c):p.polygon([pt(t) for t in q],c)
 def arrow(m,v,size=1):

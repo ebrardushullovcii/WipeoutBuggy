@@ -1,5 +1,6 @@
 from colors import *
 from PIL import Image,ImageDraw,ImageFont
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random,os
 from math import *
 os.makedirs('source/maps',exist_ok=True)
@@ -18,8 +19,8 @@ def stamp(n,rough=.45,metal=0,img=None,noise=4):
  a+=noise*(field(1)+field(9)*.65+field(45)*.62)[:,:,None]
  a=np.pad(a,((pad,pad),(pad,pad),(0,0)),mode='edge')
  atlas.paste(Image.fromarray(np.uint8(a.clip(0,255))),(x,y));orm.paste((255,round(rough*255),round(metal*255)),(x,y,x+w,y+h))
-def txt(x,y,size,label,c,font='Arial Black'):
- d.text((x,y),label,c,font=ImageFont.truetype('/System/Library/Fonts/Supplemental/'+font+'.ttf',size),anchor='mm')
+def txt(x,y,size,label,c,font='Archivo Black'):
+ d.text((x,y),label,c,font=face(font,size),anchor='mm')
 def ell(x,y,a,b,c):d.ellipse((x-a,y-b,x+a,y+b),c)
 def curve(*p):
  return [tuple(sum(comb(len(p)-1,j)*t**j*(1-t)**(len(p)-1-j)*v for j,v in enumerate(q)) for q in zip(*p)) for t in np.linspace(0,1,64)]
@@ -83,13 +84,13 @@ for K,team in enumerate(teams):
     for t,c in [(80,B),(15,W),(0,C),(-35,A)]:d.polygon([(x-256,100+t),(x,281+t),(x+256,100+t),(x+256,-190),(x-256,-190)],c)
   for x in (0,512,1024):
    for r,c in [(106,N),(98,W),(88,B if K!=2 else A)]:ell(x,256,r,r,c)
-   txt(x,244,103,num,W,'Impact')
+   txt(x,244,103,num,W,'Anton')
   stamp('shirt',.59,noise=6)
   for n,base,txtcol in [('badge',A,W),('plate',W,N)]:
    start(base)
    for r,c in [(252,N),(235,W),(221,N),(211,base)]:ell(512,256,r*2,r,c)
    temp=pic.resize((512,512));pic=temp;d=ImageDraw.Draw(pic)
-   txt(256,227,266,num,txtcol,'Impact');txt(256,384,34,['R I P','F L Y','T U G'][K],txtcol);stamp(n,.32)
+   txt(256,227,266,num,txtcol,'Anton');txt(256,384,34,['R I P','F L Y','T U G'][K],txtcol);stamp(n,.32)
   start(mix(A,W,.21),mix(A,N,.29))
   if K==0:
    for h,c in [(113,N),(102,W),(78,B),(9,C)]:d.rectangle((0,256-h,1024,256+h),c)

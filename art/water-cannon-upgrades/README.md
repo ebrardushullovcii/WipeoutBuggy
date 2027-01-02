@@ -63,7 +63,7 @@ Aim through the shared tilt node, including on the stock gun. Keep the barrels, 
 
 ## Rebuild and checks
 
-Run from `source` with Blender 5.3.1 and the original adjacent water-cannon folder. The shots additionally read hero-buggy and surfers. Rendering uses Metal on the Mac and Arial Black for lineup numbers.
+Run from `source` with Blender 5.3.1 and the original adjacent water-cannon folder. The shots additionally read hero-buggy and surfers. Rendering uses Metal on the Mac.
 
 ```sh
 blender -b -t 3 --python-exit-code 1 -P build.py -- save

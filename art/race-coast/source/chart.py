@@ -1,5 +1,6 @@
 """Route key over the orthographic plate. Use after rendering overview."""
 from PIL import Image,ImageDraw,ImageFont
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 from pathlib import Path
 import os
 from route import *
@@ -10,7 +11,6 @@ assert im.size==(1600,1000)
 S=3
 layer=Image.new('RGBA',(1600*S,1000*S))
 pen=ImageDraw.Draw(layer)
-font=os.getenv('LABEL_FONT','C:/Windows/Fonts/ariblk.ttf')
 ink='#0c3045';cream='#fff6d8';orange='#ff5325';mint='#18e3ce';gold='#ffbc1e'
 def pt(q):return tuple(round(float(v)*S) for v in q)
 def dot(q,r,color,edge=None,w=1):
@@ -18,7 +18,7 @@ def dot(q,r,color,edge=None,w=1):
 def line2(p,q,c,w):pen.line((pt(p),pt(q)),fill=c,width=w*S)
 def poly(pts,c):pen.polygon([pt(p) for p in pts],c)
 def label(q,txt,size,color,stroke=0,edge=ink,anchor='mm'):
- pen.text(pt(q),txt,font=ImageFont.truetype(font,size*S),anchor=anchor,fill=color,stroke_width=stroke*S,stroke_fill=edge)
+ pen.text(pt(q),txt,font=face('Archivo Black',size*S),anchor=anchor,fill=color,stroke_width=stroke*S,stroke_fill=edge)
 def box(x,y,w,h,r,c):pen.rounded_rectangle([pt((x,y)),pt((x+w,y+h))],r*S,c)
 def project(p):
  a=np.array([61,-386,1240],float);a/=np.linalg.norm(a)

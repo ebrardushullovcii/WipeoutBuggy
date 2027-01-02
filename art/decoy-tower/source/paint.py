@@ -1,5 +1,6 @@
-# Paints Phony_Paint.png and Phony_ORM.png. Pillow + NumPy + macOS fonts. Same worn enamel recipe as the other towers, on very cheap plywood.
+# Paints Phony_Paint.png and Phony_ORM.png. Pillow + NumPy, fonts from art/lettering.py. Same worn enamel recipe as the other towers, on very cheap plywood.
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random,os
 from math import *
 from sheet import *
@@ -9,12 +10,11 @@ HEX=dict(aqua='109d9e',orange='ff9324',red='f04b26',ivory='fff0c6',blue='203648'
  fur='ff5da4',curtain='e81f72',glow='ffd76a',mouth='4a1226',water='2cb4e8',leaf='4f9a2f',scorch='3a3431',deep='a5104c')
 C=lambda n:'#'+HEX.get(n,n)
 rgb=lambda n:tuple(int(HEX.get(n,n)[i:i+2],16) for i in(0,2,4))
-FD='/System/Library/Fonts/Supplemental/'
 def noise(w,h,W,H):return np.asarray(Image.fromarray(np.random.normal(size=(h,w)).astype('f')).resize((W,H),Image.Resampling.BICUBIC))
 class Pen:
  def __init__(s,w,h,c,k=1):s.W,s.H,s.k=w,h,k;s.im=Image.new('RGB',(w,h),C(c));s.d=ImageDraw.Draw(s.im)
- def text(s,x,y,t,w,h,c,ft='Arial Black.ttf',rot=0,idx=0):
-  f=ImageFont.truetype(ft if '/' in ft else FD+ft,240,index=idx);l,a,r,b=f.getbbox(t);m=Image.new('L',(r-l+8,b-a+8));ImageDraw.Draw(m).text((4-l,4-a),t,font=f,fill=255)
+ def text(s,x,y,t,w,h,c,ft='Archivo Black',rot=0):
+  f=face(ft,240);l,a,r,b=f.getbbox(t);m=Image.new('L',(r-l+8,b-a+8));ImageDraw.Draw(m).text((4-l,4-a),t,font=f,fill=255)
   m=m.resize((max(1,int(w)),max(1,int(h))),Image.Resampling.LANCZOS)
   if rot:m=m.rotate(rot,expand=True,resample=Image.Resampling.BICUBIC)
   s.im.paste(C(c),(int(x-m.width/2),int(y-m.height/2)),m)
@@ -92,7 +92,7 @@ p.star(X(2.18),Y(4.35),24,'blue')   # beauty spot
 for x,z,l,c in((-2.9,6.2,.55,'orange'),(-1.1,6.2,.3,'orange'),(3.4,6.2,.8,'orange'),(5.2,6.2,.4,'orange'),(-4.4,6.2,.34,'orange'),(-.75,7.42,.0,'yellow'),(-2.25,7.44,.62,'yellow'),(2.0,7.4,.42,'yellow'),(-5.4,8.42,.5,'red'),(4.35,8.42,.66,'red'),(3.6,3.45,.2,'ivory')):
  if l:drip(x,z,l,c,R.randint(8,13))
 # the back: nobody was supposed to see this
-def spray(x,z,t,w,h,c,rot=0,ft='Impact.ttf'):
+def spray(x,z,t,w,h,c,rot=0,ft='Anton'):
  x=(x+pi*RM)%(2*pi*RM)-pi*RM;p.text(X(x)%W,Y(z),t,w*PX,h*PZ,c,ft,rot)
 BK=pi*RM
 spray(BK-2.35,8.9,'NOTHING',2.9,.62,'blue',3);spray(BK-2.35,8.1,'TO SEE HERE',2.9,.55,'blue',3)
@@ -147,18 +147,18 @@ def tile(n):
   for _ in range(900):
    a=R.uniform(0,tau);r=R.uniform(20,360);p.line([(256+r*cos(a),256+r*sin(a)),(256+(r+50)*cos(a),256+(r+50)*sin(a))],R.choice(['2b2624','4a423d','55493f','1f1b1a','6b5a4a']),R.randint(3,11))
  if n=='premiere':
-  frame(p,[(0,1,'gold'),(14,26,'deep'),(24,20,'ivory')]);p.text(512,170,'WORLD PREMIERE',900,190,'curtain','Impact.ttf');p.text(512,372,'STARRING: ME',760,150,'blue','Impact.ttf')
+  frame(p,[(0,1,'gold'),(14,26,'deep'),(24,20,'ivory')]);p.text(512,170,'WORLD PREMIERE',900,190,'curtain','Anton');p.text(512,372,'STARRING: ME',760,150,'blue','Anton')
   for x in(72,952):p.star(x,372,50,'gold')
  if n=='real':
   p=Pen(w,h,'card')
   for y in range(0,h,16):p.line([(0,y),(w,y)],'b57f48',5)
-  p.text(500,150,'TOTALLY THE',860,190,'blue','Chalkboard.ttc',2,1);p.text(512,365,'REAL TANK',930,210,'red','Chalkboard.ttc',-2,1)
+  p.text(500,150,'TOTALLY THE',860,190,'blue','Comic Neue',2);p.text(512,365,'REAL TANK',930,210,'red','Comic Neue',-2)
  if n=='souvenirs':
-  frame(p,[(0,1,'blue'),(12,30,'ivory'),(28,24,'pink')]);p.text(512,195,'SOUVENIRS',900,240,'ivory');p.text(512,410,'EVERYTHING IS ME',720,100,'ffe07a','DIN Condensed Bold.ttf')
+  frame(p,[(0,1,'blue'),(12,30,'ivory'),(28,24,'pink')]);p.text(512,195,'SOUVENIRS',900,240,'ivory');p.text(512,410,'EVERYTHING IS ME',720,100,'ffe07a','Barlow Condensed')
  if n=='tons':
-  p=Pen(w,h,'iron');p.text(512,256,'10 TONS',930,330,'ivory','Impact.ttf')
+  p=Pen(w,h,'iron');p.text(512,256,'10 TONS',930,330,'ivory','Anton')
  if n=='plate':
-  frame(p,[(4,50,'blue'),(12,44,'ivory'),(21,38,'pink')]);p.text(256,205,'05',360,262,'ivory');p.text(256,404,'BIG PHONY',408,74,'ffe07a','DIN Condensed Bold.ttf')
+  frame(p,[(4,50,'blue'),(12,44,'ivory'),(21,38,'pink')]);p.text(256,205,'05',360,262,'ivory');p.text(256,404,'BIG PHONY',408,74,'ffe07a','Barlow Condensed')
   for x in(46,466):
    for y in(46,466):p.oval(x,y,10,'blue');p.oval(x,y,7,'steel')
  if n=='badge':       # the wrench sign of the real tank, painted from memory
@@ -197,7 +197,7 @@ def tile(n):
   p=Pen(w,h,'ivory')
   for i in range(8):p.d.rectangle((i*64,0,i*64+22,h),C('8fc7d6'));p.d.rectangle((i*64+30,0,i*64+34,h),C('red'))
  if n=='photo':        # his autograph, larger than the photo
-  p=Pen(w,h,'ivory');p.rr(26,26,486,486,6,'pink');p.star(256,240,205,'ffe07a');im=Image.fromarray(np.clip(art,0,255).astype('uint8')).crop((int(X(-3.1)),0,int(X(3.1)),H)).resize((250,316));p.im.paste(im,(131,78));[(p.oval(196+120*k,168,25,'ivory'),p.oval(200+120*k,168,13,'109d9e'),p.oval(200+120*k,168,7,'rub'),p.poly([(168+120*k,166),(168+120*k,140),(224+120*k,140),(224+120*k,158)],'orange')) for k in(0,1)];p.d.chord((216,262,296,344),0,180,C('ivory'),C('red'),9);p.oval(256,250,17,'yellow');p.text(256,432,'Big Phony',410,118,'blue','Brush Script.ttf',8)
+  p=Pen(w,h,'ivory');p.rr(26,26,486,486,6,'pink');p.star(256,240,205,'ffe07a');im=Image.fromarray(np.clip(art,0,255).astype('uint8')).crop((int(X(-3.1)),0,int(X(3.1)),H)).resize((250,316));p.im.paste(im,(131,78));[(p.oval(196+120*k,168,25,'ivory'),p.oval(200+120*k,168,13,'109d9e'),p.oval(200+120*k,168,7,'rub'),p.poly([(168+120*k,166),(168+120*k,140),(224+120*k,140),(224+120*k,158)],'orange')) for k in(0,1)];p.d.chord((216,262,296,344),0,180,C('ivory'),C('red'),9);p.oval(256,250,17,'yellow');p.text(256,432,'Big Phony',410,118,'blue','Playball',8)
  return np.asarray(p.im).astype('f')
 for n in NAMES:
  if n=='mural':continue

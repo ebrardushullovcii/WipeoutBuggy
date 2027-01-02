@@ -1,5 +1,6 @@
 # Paints the shared colour + ORM atlas and the tiling water map. Needs Pillow and NumPy.
 import os,random
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 from math import *
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
@@ -22,8 +23,8 @@ def stamp(n,rough=.35,metal=0,noise=3.0,brush=0):
  a=a*(1+.0075*noise*f[:,:,None])
  atlas.paste(Image.fromarray(np.uint8(a.clip(0,255))),(x,y))
  r=(rough+.022*field(w,h,9)+.03*field(w,h,40)).clip(.04,1);o=np.zeros((h,w,3),np.uint8);o[...,0]=255;o[...,1]=np.uint8(r*255);o[...,2]=round(metal*255);orm.paste(Image.fromarray(o),(x,y))
-def font(s,f='Arial Black'):return ImageFont.truetype('/System/Library/Fonts/Supplemental/'+f+'.ttf',int(s*Z))
-def txt(x,y,s,t,c,f='Arial Black',o=0,oc='0b1b30'):d.text((x*Z,y*Z),t,hx(c),font=font(s,f),anchor='mm',stroke_width=int(o*Z),stroke_fill=hx(oc))
+def font(s,f='Archivo Black'):return face(f,int(s*Z))
+def txt(x,y,s,t,c,f='Archivo Black',o=0,oc='0b1b30'):d.text((x*Z,y*Z),t,hx(c),font=font(s,f),anchor='mm',stroke_width=int(o*Z),stroke_fill=hx(oc))
 def ell(x,y,a,b,c):d.ellipse(((x-a)*Z,(y-b)*Z,(x+a)*Z,(y+b)*Z),hx(c) if type(c)==str else c)
 def poly(p,c):d.polygon([(x*Z,y*Z) for x,y in p],hx(c) if type(c)==str else c)
 def line(p,c,w):
@@ -103,10 +104,10 @@ poly(M,'3a0a1c');poly(bez((158,196),(210,232),(302,232),(354,196))+bez((354,196)
 stamp('wave',.14,0,1)
 # ---- lettering and plates
 canvas('chum','fff4d8');d.rectangle((0,0,W,16*Z),hx('f8413a'));d.rectangle((0,176*Z,W,H),hx('f8413a'))
-big=im.copy();im=Image.new('RGB',(256*Z,H),hx('fff4d8'));d=ImageDraw.Draw(im);d.rectangle((0,0,W,16*Z),hx('f8413a'));d.rectangle((0,176*Z,W,H),hx('f8413a'));txt(128,96,112,'CHUM','0b1b30','Impact');one=Image.new('RGB',(128*Z,H),hx('fff4d8'));o_=ImageDraw.Draw(one);o_.rectangle((0,0,W,16*Z),hx('f8413a'));o_.rectangle((0,176*Z,W,H),hx('f8413a'));one.paste(im.resize((116*Z,H)),(6*Z,0));im=big
+big=im.copy();im=Image.new('RGB',(256*Z,H),hx('fff4d8'));d=ImageDraw.Draw(im);d.rectangle((0,0,W,16*Z),hx('f8413a'));d.rectangle((0,176*Z,W,H),hx('f8413a'));txt(128,96,112,'CHUM','0b1b30','Anton');one=Image.new('RGB',(128*Z,H),hx('fff4d8'));o_=ImageDraw.Draw(one);o_.rectangle((0,0,W,16*Z),hx('f8413a'));o_.rectangle((0,176*Z,W,H),hx('f8413a'));one.paste(im.resize((116*Z,H)),(6*Z,0));im=big
 for q in range(4):im.paste(one,(q*128*Z,0))
 stamp('chum',.5,0,5)
-canvas('plate','0f9d92');d.rectangle((8*Z,8*Z,W-8*Z,H-8*Z),outline=hx('fff4d8'),width=6*Z);txt(256,62,58,'QUACK SNACKS','fff4d8','Impact');stamp('plate',.4)
+canvas('plate','0f9d92');d.rectangle((8*Z,8*Z,W-8*Z,H-8*Z),outline=hx('fff4d8'),width=6*Z);txt(256,62,58,'QUACK SNACKS','fff4d8','Anton');stamp('plate',.4)
 canvas('eye','fffdf4');eye(160,160,150);d=ImageDraw.Draw(im)
 canvas('eye','fffdf4')
 for n_,yy in(('eye',0),('eyemad',0)):
@@ -118,8 +119,8 @@ for n_,yy in(('eye',0),('eyemad',0)):
   t=random.uniform(0,tau);a,b=r*.62,r*random.uniform(.75,.97);line([(160+a*cos(t),160+a*sin(t)),(160+b*cos(t),160+b*sin(t))],random.choice(['0a7f80','7df5e2']),1.6)
  d.ellipse(((160-r)*Z,(160-r)*Z,(160+r)*Z,(160+r)*Z),outline=hx('052b38'),width=7*Z)
  ell(160,160,r*.62,r*.66,'0a0a18');ell(160-r*.34,160-r*.38,r*.27,r*.27,'ffffff');ell(160+r*.3,160+r*.34,r*.12,r*.12,'c8f6ff');stamp(n_,.12,0,.6)
-canvas('five','0b1b30');ell(160,160,150,150,'fff4d8');ell(160,160,136,136,'0b1b30');ell(160,160,126,126,'ff9a1f');txt(160,150,150,'05','fff4d8','Impact',9);stamp('five',.36)
-canvas('question','0b1b30');ell(160,160,150,150,'fff4d8');ell(160,160,132,132,'f8413a');txt(160,150,220,'?','fff4d8','Arial Black',8);stamp('question',.34)
+canvas('five','0b1b30');ell(160,160,150,150,'fff4d8');ell(160,160,136,136,'0b1b30');ell(160,160,126,126,'ff9a1f');txt(160,150,150,'05','fff4d8','Anton',9);stamp('five',.36)
+canvas('question','0b1b30');ell(160,160,150,150,'fff4d8');ell(160,160,132,132,'f8413a');txt(160,150,220,'?','fff4d8','Archivo Black',8);stamp('question',.34)
 canvas('star','f8413a');P=[(160+(140 if i%2==0 else 62)*sin(i*pi/5),168-(140 if i%2==0 else 62)*cos(i*pi/5)) for i in range(10)];poly([(160+(x-160)*1.13,168+(y-168)*1.13) for x,y in P],'0b1b30');poly(P,'ffd63c');stamp('star',.35)
 # ---- dials for the effect icons
 canvas('dial','0b1b30');ell(192,192,188,188,'fff4d8');ell(192,192,170,170,'0b1b30')

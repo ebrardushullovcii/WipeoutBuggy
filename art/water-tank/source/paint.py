@@ -1,6 +1,7 @@
 # Paints the three texture sheets: Enamel (surfaces), Signs (graphics) and Water, plus the shared roughness/metal maps.
 # Swatch treatment follows the water cannon's paint.py so both share the same sunburnt finish.
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random,os
 from math import *
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -11,11 +12,10 @@ HEX=dict(aqua='109d9e',orange='ff9324',red='f04b26',ivory='fff0c6',blue='203648'
 C=lambda n:'#'+HEX.get(n,n)
 Y,X=np.indices((S,S))/S
 def noise(w,h):return np.array(Image.fromarray(np.random.normal(size=(h,w)).astype('f')).resize((S,S),Image.Resampling.BICUBIC))
-FD='/System/Library/Fonts/Supplemental/'
 class Pen:
  def __init__(s,c):s.im=Image.new('RGB',(S,S),C(c));s.d=ImageDraw.Draw(s.im)
- def text(s,x,y,t,w,h,c,ft='Arial Black',rot=0):
-  f=ImageFont.truetype(FD+ft+'.ttf',242);l,a,r,b=f.getbbox(t);m=Image.new('L',(r-l,b-a));ImageDraw.Draw(m).text((-l,-a),t,font=f,fill=255)
+ def text(s,x,y,t,w,h,c,ft='Archivo Black',rot=0):
+  f=face(ft,242);l,a,r,b=f.getbbox(t);m=Image.new('L',(r-l,b-a));ImageDraw.Draw(m).text((-l,-a),t,font=f,fill=255)
   m=m.resize((int(w),int(h)),Image.Resampling.LANCZOS)
   if rot:m=m.rotate(rot,expand=True,resample=Image.Resampling.BICUBIC)
   s.im.paste(C(c),(int(x-m.width/2),int(y-m.height/2)),m)
@@ -73,11 +73,11 @@ def sign(n):
   for a0,a1,c in [(135,195,'red'),(195,270,'yellow'),(270,405,'aqua')]:p.d.arc((130,130,894,894),a0,a1,C(c),70)
   for j in range(28):
    a=radians(135+270*j/27);p.d.line([(512+r*cos(a),512+r*sin(a)) for r in (300 if j%9==0 else 330,388)],C('blue'),15 if j%9 else 24)
-  p.text(512,730,'WATER',330,86,'blue','DIN Alternate Bold')
+  p.text(512,730,'WATER',330,86,'blue','Barlow')
  if n=='danger':
   for y,h in [(62,84),(878,90)]:
    for x in range(-250,1192,156):p.poly([(x,y),(x+h,y+h),(x+h+87,y+h),(x+87,y)],'yellow')
-  p.text(512,322,'NO SURFING',930,185,'yellow');p.text(512,575,'THIS MEANS YOU',900,150,'ivory','DIN Condensed Bold');p.text(512,755,'- THE TANK',560,96,'ivory','DIN Alternate Bold')
+  p.text(512,322,'NO SURFING',930,185,'yellow');p.text(512,575,'THIS MEANS YOU',900,150,'ivory','Barlow Condensed');p.text(512,755,'- THE TANK',560,96,'ivory','Barlow')
  if n=='logo':logo(p,512,512,500)
  if n=='wrench':
   p=Pen('blue')
@@ -126,7 +126,7 @@ def sign(n):
    a=tau*k/72;p.d.line((512+260*cos(a),512+260*sin(a),512+470*cos(a),512+470*sin(a)),'#0a7f8c' if k%2 else '#5ff2dd',7)
   p.d.ellipse((8,8,1016,1016),outline=C('blue'),width=64)
  if n=='drive':
-  frame((('blue',0,10),('ivory',22,60),('blue',46,46)));p.text(512,330,'DRIVE THRU',880,250,'yellow');p.text(512,700,'CAR WASH + REPAIRS',880,190,'ivory','DIN Condensed Bold')
+  frame((('blue',0,10),('ivory',22,60),('blue',46,46)));p.text(512,330,'DRIVE THRU',880,250,'yellow');p.text(512,700,'CAR WASH + REPAIRS',880,190,'ivory','Barlow Condensed')
  if n=='clear':
   frame((('blue',0,10),('yellow',22,60),('blue',50,46)));p.text(512,320,'SURFERS',860,210,'ivory');p.text(512,665,'KEEP OUT',860,290,'yellow')
  if n=='duckeye':

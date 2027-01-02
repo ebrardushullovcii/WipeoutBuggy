@@ -1,10 +1,11 @@
 from PIL import Image,ImageDraw,ImageFont,ImageOps
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random,math
 from math import *
 random.seed(27)
 rng=np.random.default_rng(81)
-font=lambda name,size:ImageFont.truetype('/System/Library/Fonts/Supplemental/'+name+'.ttf',size)
-bold='Arial Black'; narrow='DIN Condensed Bold'; script='Brush Script'
+font=face
+bold='Archivo Black'; narrow='Barlow Condensed'
 ink='#102337'; vanilla='#fff1ce'; aqua='#00bdb9'; teal='#00858c'; fire='#fa5123'; gold='#ffb818'
 def tile(size,c):
  global I,D
@@ -24,7 +25,7 @@ def save(name,n=1,dirt=0,wear=0):
   m=np.clip(noise(w,h,2)+.5*coarse+fine*.45+med*.65-3.15,0,1)*wear
   a+=(np.array([255,232,187])-a)*m[:,:,None]
  Image.fromarray(np.clip(a,0,255).astype('uint8')).save('maps/'+name+'.png')
-def word(p,t,f,sz,c,**kw):D.text(p,t,font=font(f,sz),anchor='mm',fill=c,**kw)
+def word(p,t,f,sz,c,**kw):D.text((p[0],p[1]-(sz*.1 if f==narrow else 0)),t,font=font(f,sz),anchor='mm',fill=c,**kw)
 def circle(x,y,r,c):D.ellipse((x-r,y-r,x+r,y+r),fill=c)
 def slash(box,t,sz,c,stroke=0,bg=ink):
  x,y,w,h=box

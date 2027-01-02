@@ -103,7 +103,7 @@ Full model / lighter / lightest. The base tower has {t('S0L0')}.
 
 ## Rebuild
 
-From `source`, with Blender 5.3 and Python with Pillow and NumPy. The signs use Arial Black and Bahnschrift from Windows.
+From `source`, with Blender 5.3 and Python with Pillow and NumPy. The signs use the open fonts in `art/lettering.py`.
 
 ```sh
 python paint.py                                   # both maps

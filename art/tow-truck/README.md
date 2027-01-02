@@ -179,7 +179,7 @@ All of them ran on the GLB after importing it into Blender 5.3 again. After cran
 Run from `source`, or `blender -b --factory-startup --python-exit-code 1 -P script.py -- args`. On the shared PC, put the line for heavy jobs in front.
 
 ```sh
-python maps.py                                   # decals, only for new art: Pillow and Windows fonts
+python maps.py                                   # decals, only for new art: Pillow
 ./run.sh look.py nana kennel hero chase          # builds without baking, for a quick look. view.py renders more of it
 ./run.sh package.py                              # bakes, then writes the .blend and .glb, about 5 minutes
 ./run.sh respot.py                               # new weapon or chain places without a new bake

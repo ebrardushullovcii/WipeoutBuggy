@@ -139,7 +139,7 @@ Everybody faces the middle. **The hands of neighbours meet at half their distanc
 From `source/`, with Blender 5.3.1. GLBs are not in git.
 
 ```sh
-python paint.py                    # the pictures, needs Pillow, NumPy and Mac fonts
+python paint.py                    # the pictures, needs Pillow and NumPy
 ./run.sh build.py rubber           # or leader, chain, tough coast, tough desert: .blend and .glb
 ./run.sh chest.py                  # leader-chest
 ./run.sh check.py rubber           # or leader, chain, tough-coast, tough-desert, leader-chest

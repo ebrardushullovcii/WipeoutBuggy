@@ -71,7 +71,7 @@ if view in ('flood','pressure'):
  B['Backdrop'].location=(0,100,49);B['Backdrop'].scale=(10,1,7)
  B['Sky • clouds'].location=(0,54,13);B['Sky • clouds'].scale=(4,1,3.4)
  B['Surf bounce'].location=(-11,-22,26);B['Surf bounce'].data.energy=8400;B['Edge'].location=(6,12,26);B['Edge'].data.energy=8950
- font=bpy.data.fonts.load('/System/Library/Fonts/Supplemental/Arial Black.ttf')
+ font=bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','screens','fonts','ArchivoBlack-Regular.ttf'))
  navy=col('Depth','203648')
  for i,x in enumerate(([-32.5,-21.49,-10.42,1.13,14.02,31.59] if view=='flood' else [-29.23,-17.98,-6.81,4.69,16.36,29.46])):
   t=i+1

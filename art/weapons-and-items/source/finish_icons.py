@@ -1,5 +1,6 @@
 # trim, fit, outline, and tile. Pillow + NumPy.
 import os,numpy as np;from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));N=['personal-wave','shark-pack','beach-ball','coconut-mortar','rubber-duck-army','boomerang-surfboard','water-balloon','banana-board','mini-wave','seagull-thief','more-at-once','bigger-area','faster-firing','speed-is-power','air-time','giant-mode'];os.makedirs(R+'/icons',exist_ok=True);out={}
 def grow(a,r):
  # round dilation, supersampled by blur + threshold
@@ -20,7 +21,7 @@ for n in N:
  A=grow(al,17);N1=grow(al,11)[...,None];res=rgb*al[...,None]+(navy*N1+white*(1-N1))*(1-al[...,None]);F=np.dstack([res,np.maximum(A,al)]);out[n]=Image.fromarray(np.uint8(F.clip(0,1)*255),'RGBA');out[n].save(R+'/icons/'+n+'.png')
 W=Image.new('RGB',(1600,1000),'#173a52');d=ImageDraw.Draw(W)
 for y in range(1000):t=y/999;d.line((0,y,1600,y),tuple(round(a*(1-t)+b*t) for a,b in zip((30,92,112),(16,40,66))))
-F=lambda s:ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Black.ttf',s);cards=[(38,120,128),(226,96,40)]
+F=lambda s:face('Archivo Black',s);cards=[(38,120,128),(226,96,40)]
 G=[('WEAPONS',N[:6],(24,132,126)),('RACE ITEMS',N[6:10],(226,104,36)),('EFFECTS',N[10:],(94,66,168))]
 def cell(n,x,y,s,c):
  d.rounded_rectangle((x,y,x+s,y+s),22,c,(255,244,216),4);i=out.get(n)

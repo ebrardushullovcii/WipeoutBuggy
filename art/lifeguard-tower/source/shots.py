@@ -50,7 +50,7 @@ def guy(kind,x,y,turn,clip=None,t=0,z=0,cap=False,flt=None):
  start();posed(kind,O,0,clip=clip,t=t,cap=cap,flt=(kind=='guard') if flt is None else flt,fine=1.);o=done('Guy',O);P.pop('Guy');bpy.context.scene.collection.objects.unlink(o) if o.name in bpy.context.scene.collection.objects else None
  if o.name not in s.collection.objects:s.collection.objects.link(o)
  o.location=(x,y,z);o.rotation_euler.z=radians(turn);return o
-font=lambda:bpy.data.fonts.load(next(f for f in('/System/Library/Fonts/Supplemental/Arial Black.ttf','C:/Windows/Fonts/ariblk.ttf') if os.path.exists(f)))
+font=lambda:bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','screens','fonts','ArchivoBlack-Regular.ttf'))
 def wide():beach(30,95,500,(40,-24,8),60);backdrop(130,60,(10,1,8),110,24,(6,1,5));lights((.70,-.34,.5),((-18,-30,30),14000,16),((12,18,30),12000,14))
 if W=='hero':
  beach(10.5);lights((.768,-.295,.612),((-8,-10,16),2700,9),((3,8,19),4000,8));backdrop();palm(-15.5,7.5,10.6,2.4);palm(16.8,8,8.6,-1.6);rocks(-15.5,8);rocks(16.8,8)

@@ -3,7 +3,7 @@ exec(open('stage.py').read())
 path_=os.getenv('P','storm');gap=9.7
 bloom();beach(26,75,500,(34,-20,8),200,60);backdrop(120,60,(9,1,8),100,22,(5,1,5))
 lights((.70,-.34,.5),((-16,-26,26),9000,14),((10,16,26),9000,12))
-num=bpy.data.fonts.load('C:/Windows/Fonts/ariblk.ttf')
+num=bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','screens','fonts','ArchivoBlack-Regular.ttf'))
 nm=[col('Navy','203648')]
 for i in range(6):
  x=(i-2.5)*gap;t=i+1

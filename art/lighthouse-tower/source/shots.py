@@ -11,7 +11,7 @@ import tiers,moves,towers
 bpy.ops.wm.read_factory_settings(use_empty=True);exec(open('stage.py',encoding='utf8').read())
 def tower(mix,x=0,y=0,yaw=0,pose='rest',**k):return towers.tower(s.collection,mix,Matrix.Translation((x,y,0))@Matrix.Rotation(radians(yaw),4,'Z'),pose,**k)
 def label(t,x,y,size=2.3):
- c=bpy.data.curves.new('Number','FONT');c.body=t;c.font=bpy.data.fonts.load('C:/Windows/Fonts/ariblk.ttf',check_existing=True);c.size=size;c.extrude=.12;c.bevel_depth=.05;c.align_x='CENTER';o=B.new('Number',c);s.collection.objects.link(o);o.location=(x,y,.04);o.rotation_euler=(radians(80),0,0);c.materials.append(bpy.data.materials.get('Navy') or bpy.data.materials[col('Navy','203648')])
+ c=bpy.data.curves.new('Number','FONT');c.body=t;c.font=bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','screens','fonts','ArchivoBlack-Regular.ttf'),check_existing=True);c.size=size;c.extrude=.12;c.bevel_depth=.05;c.align_x='CENTER';o=B.new('Number',c);s.collection.objects.link(o);o.location=(x,y,.04);o.rotation_euler=(radians(80),0,0);c.materials.append(bpy.data.materials.get('Navy') or bpy.data.materials[col('Navy','203648')])
 W_=ONE[0]
 if W_=='hero':
  bloom();beach();lights();backdrop();palm(-14.6,4.93,10.34,2.74);palm(14.6,4.93,8.169,-1.771);rocks(-14.5);rocks(14.6)

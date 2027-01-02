@@ -51,7 +51,7 @@ if W=='hero':
  m=put(0,0,O,0);m['KK_Head'].rotation_quaternion=moves.rot(*map(float,os.getenv('HEAD','17,0,-30').split(',')));m['KK_Jaw'].rotation_quaternion=moves.rot(float(os.getenv('JAW','10')));root.location=(-9.6,-7.2,0);root.rotation_euler.z=radians(24);shoot(W,(-13.8,-29.5,2.9),(-.75,-.4,7.85),33)
 if W.startswith('path'):
  S=W=='path-stunt';gap=17.5;beach(30,95,500,(40,-24,8),60);backdrop(130,60,(10,1,8),110,24,(6,1,5));lights((.70,-.34,.5),((-18,-30,30),14000,16),((12,18,30),12000,14))
- FONT=bpy.data.fonts.load(next(f for f in('/System/Library/Fonts/Supplemental/Arial Black.ttf','C:/Windows/Fonts/ariblk.ttf') if os.path.exists(f)));navy_=plain('Navy','203648');red_=plain('Coral','f04b26')
+ FONT=bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','screens','fonts','ArchivoBlack-Regular.ttf'));navy_=plain('Navy','203648');red_=plain('Coral','f04b26')
  N=['Springy ramp','Score cards','Ring of fire','Ooooh!','Stunt team','Perfect Ten'] if S else ['Better aim','Heavy coconuts','Bowling kick','One-two','Heavy bowling','Golden Boot']
  for i in range(6):
   x=(i-2.5)*gap;m=put(i+1 if S else 0,0 if S else i+1,V((x,0,0)),-x*.30);moves.apply(m,'idle',(i*.5)%3);words(str(i+1),(x*.835,-24.5,.25),2.5,red_ if i in(2,5) else navy_);words(N[i],(x*.80,-30.5,.25),1.35,red_ if i in(2,5) else navy_)
@@ -61,6 +61,6 @@ if W.startswith('path'):
 if W=='moves':
  L=[(0,0,'shoot',.45,'Reload'),(0,0,'score',.7,'Score'),(0,0,'cover_eyes',1.1,'Bad landing'),(0,3,'kick',.36,'Kick'),(0,4,'one_two',.62,'One-two'),(0,0,'knocked_out',1.,'Knocked out')];gap=17.5
  beach(30,95,500,(40,-24,8),60);backdrop(130,60,(10,1,8),110,24,(6,1,5));lights((.70,-.34,.5),((-18,-30,30),14000,16),((12,18,30),12000,14));navy_=plain('Navy','203648')
- FONT=bpy.data.fonts.load(next(f for f in('/System/Library/Fonts/Supplemental/Arial Black.ttf','C:/Windows/Fonts/ariblk.ttf') if os.path.exists(f)));car.hide_render=True
+ FONT=bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','screens','fonts','ArchivoBlack-Regular.ttf'));car.hide_render=True
  for i,(a,b,mv,t,txt) in enumerate(L):x=(i-2.5)*gap;m=put(a,b,V((x,0,0)),-x*.30,(mv,t),6 if mv=='score' else None);words(txt,(x*.82,-26.5,.25),1.5,navy_)
  s.render.resolution_x=2000;s.render.resolution_y=700;shoot(W,(0,-148,26),(0,0,6.6),50,False,0)

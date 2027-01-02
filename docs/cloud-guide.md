@@ -65,7 +65,7 @@ Tested on 23 December 2026 with Python 3.13.
 2. EEVEE and Workbench crash until you run `apt-get update` and `apt-get install libegl1 libgl1-mesa-dri mesa-vulkan-drivers libvulkan1`. After that they work, slowly.
 3. Some scripts need `openvdb`. After importing `bpy`, add `site-packages/bpy/5.3/python/lib/python3.13/site-packages` to `sys.path`.
 4. Use the `OPENIMAGEDENOISE` denoiser. `OPTIX` as denoiser and `METAL` as device raise errors. `OPTIX` as device is fine, Cycles then uses the processor.
-5. Arial Black, Bahnschrift and Impact are missing. Use the game's own font.
+5. Arial Black, Bahnschrift and Impact are missing, and may not be used: the game gets sold. Use the game's own font, or an open one from `art/lettering.py`.
 6. Bake the textures and save the model in the same run. The UV layout can differ between computers.
 7. **Render one picture at a time.** 1600 × 1000 takes 130 to 150 seconds on 4 cores, and the coast scene needs about 3.6 GB of memory.
 8. Ready to reuse, in `art/super-weapons-cloud/alien-abduction/source`: `stage.py` puts a model on the coast, `studio.py` makes plain close-ups.

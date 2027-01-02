@@ -1,11 +1,12 @@
 """Flat artwork for the shark rider: the blanket's four opinions, the hat's star and a knitted pattern. Pillow only."""
 import os; from PIL import Image, ImageDraw, ImageFont, ImageFilter
-M = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'maps'); FONT = os.environ.get('LABEL_FONT', 'C:/Windows/Fonts/ariblk.ttf')
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
+M = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'maps')
 CREAM, NAVY, CORAL, GOLD = (255, 240, 210, 255), (18, 32, 56, 255), (255, 82, 48, 255), (255, 198, 43, 255)
 def text(name, word, col=CREAM, tilt=0, strike=False, w=1024, h=512, extra=None):
     im = Image.new('RGBA', (w * 2, h * 2), (0, 0, 0, 0)); s = 900
     while True:
-        f = ImageFont.truetype(FONT, s); b = ImageDraw.Draw(im).textbbox((0, 0), word, font=f, stroke_width=26)
+        f = face('Archivo Black', s); b = ImageDraw.Draw(im).textbbox((0, 0), word, font=f, stroke_width=26)
         if b[2] - b[0] < w * 2 - 60 and b[3] - b[1] < h * 2 - 60: break
         s -= 10
     d = ImageDraw.Draw(im); d.text((w, h), word, font=f, fill=col, anchor='mm', stroke_width=26, stroke_fill=NAVY)

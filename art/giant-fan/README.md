@@ -94,7 +94,7 @@ Five: `Gusto_Enamel` (4K paint, 2K roughness and metal), `Gusto_Signs` (2K) and 
 
 ## Rebuild
 
-From `source`, on Windows with Blender 5.3 and Python with Pillow and NumPy (the signs use Arial Black and Bahnschrift):
+From `source`, on Windows with Blender 5.3 and Python with Pillow and NumPy (the signs use the open fonts in `art/lettering.py`):
 
 ```sh
 blender -b --factory-startup -P extract.py     # borrow the water cannon's paint

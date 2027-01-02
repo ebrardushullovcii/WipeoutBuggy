@@ -1,4 +1,5 @@
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np, random, os
 from math import *
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -26,8 +27,8 @@ def oval(x,y,a,b,c):d.ellipse((x-a,y-b,x+a,y+b),c)
 def poly(points,c):d.polygon(points,c)
 def curve(p,n=40):
  return [tuple(sum(comb(len(p)-1,j)*t**j*(1-t)**(len(p)-1-j)*v for j,v in enumerate(q)) for q in zip(*p)) for t in np.linspace(0,1,n)]
-def text(x,y,size,string,c,face='Arial Black'):
- d.text((x,y),string,fill=c,font=ImageFont.truetype('/System/Library/Fonts/Supplemental/'+face+'.ttf',size),anchor='mm')
+def text(x,y,size,string,c,style='Archivo Black'):
+ d.text((x,y),string,fill=c,font=face(style,size),anchor='mm')
 def bolt(x,y,r,c):
  poly([(x+r*u,y+r*v) for u,v in [(-.1,-.9),(.65,-.9),(.12,-.18),(.64,-.18),(-.48,1.04),(-.17,.14),(-.63,.14)]],c)
 def bloom(x,y,r,c,f):
@@ -50,7 +51,7 @@ for i,c in [(0,ivory),(24,navy),(44,sea)]:
  poly(curve([(112+i*.6,626+i),(342,650+i),(358,353+i),(498-i,586+i)])+curve([(498-i,586+i),(374,510+i),(335,725),(501-i,670)])+curve([(501-i,670),(435,844-i),(150+i,855-i),(112+i*.6,626+i)]),c)
 bolt(292,660,97,ivory)
 for x,y,r in [(161,540,17),(218,508,10),(448,634,18)]:oval(x,y,r,r,ivory)
-text(320,1014,98,'RIPTIDE',navy,'Impact');text(320,1095,38,'S U R F   C O.',ivory)
+text(320,1014,98,'RIPTIDE',navy,'Anton');text(320,1095,38,'S U R F   C O.',ivory)
 for j in range(11):bloom(random.randrange(640),random.randrange(1630,2010),random.randrange(21,77),'#b83428',yellow)
 for i in range(148):
  x=random.randrange(640);y=random.randrange(2048);dx=random.uniform(-90,90);dy=random.uniform(10,155)

@@ -170,7 +170,7 @@ LOD1 is meant for about 60 m and more, LOD2 for about 150 m. The parts have the 
 
 ## Rebuild
 
-From `source`, with Blender 5.3. `paint.py` needs Pillow, NumPy and the macOS font Arial Black, `drive.py` also SciPy and Numba.
+From `source`, with Blender 5.3. `paint.py` needs Pillow and NumPy, `drive.py` also SciPy and Numba.
 
 ```sh
 python paint.py                              # both maps. They aren't in Git, the .blend has them packed

@@ -1,5 +1,6 @@
 """The plan from above, drawn straight from the map's own ground and solids: renders/plan.png, and renders/stages.png with the lake at every stage."""
 import json,sys
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));import lettering
 from math import *
 from pathlib import Path
 import numpy as np
@@ -8,7 +9,6 @@ from PIL import Image,ImageDraw,ImageFont
 from scipy.ndimage import gaussian_filter,map_coordinates
 import parts
 plan=json.loads(Path('work/map.json').read_text());m=np.load('work/map.npz');X0,X1,Y0,Y1=plan['extent'];S=2
-FONT='/System/Library/Fonts/Supplemental/Arial Bold.ttf'
 rgb=lambda h:np.array(list(bytes.fromhex(h.strip('#'))))/255.
 ny,nx=(Y1-Y0)*S+1,(X1-X0)*S+1;v,u=np.mgrid[0:ny,0:nx]/S
 Z=map_coordinates(m['z'].astype(float),[v,u],order=1);C=np.stack([map_coordinates(m['rgb'][...,k],[v,u],order=1) for k in range(3)],-1)
@@ -35,7 +35,7 @@ def scene(L):
  out=C*light[...,None];d=np.clip(L-Z,0,40);w=(d>0)[...,None]
  deep=np.array([.55,.93,.88])*np.exp(-d/2.2)[...,None]+np.array([.05,.42,.68])*(1-np.exp(-d/2.2))[...,None];a=(1-np.exp(-d/1.7))[...,None]*.92
  out=np.where(w,out*(1-a)+deep*a,out);out=np.where(((d>0)&(d<.35))[...,None],.35*out+.65,out);return Image.fromarray((np.clip(out[::-1],0,1)*255).astype('u1'))
-ink,cream,gold,mint,orange='#15283b','#ffefd4','#ffc33e','#41edd5','#ff7842';face=lambda n:ImageFont.truetype(FONT,n)
+ink,cream,gold,mint,orange='#15283b','#ffefd4','#ffc33e','#41edd5','#ff7842';face=lambda n:lettering.face('Barlow',n)
 def draw(L,k,full=True):
  im=scene(L);top=110 if full else 0;W,H=im.size;out=Image.new('RGB',(W,H+(190 if full else 0)),ink);out.paste(im,(0,top));p=ImageDraw.Draw(out)
  xy=lambda q:np.array([(q[0]-X0)*S,top+(Y1-q[1])*S]);T=lambda a,s,n,c=cream,an='mm':p.text(tuple(map(float,a)),s,font=face(n),fill=c,anchor=an)

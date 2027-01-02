@@ -1,5 +1,6 @@
-# Paints Glare's color map (4096) and roughness/metal map (2048): 6 x 6 tiles, the enamel recipe of the water cannon. Needs Pillow, NumPy and the Windows fonts.
+# Paints Glare's color map (4096) and roughness/metal map (2048): 6 x 6 tiles, the enamel recipe of the water cannon. Needs Pillow and NumPy.
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random,os
 from math import *
 from colors import NAMES,GRID as N,PAL,GLOW
@@ -11,12 +12,11 @@ half='plate08 days count isaw coin star'.split()                                
 C=lambda c:'#'+PAL.get(c,c)
 noise=lambda w,h:np.array(Image.fromarray(np.random.normal(size=(h,w)).astype('f')).resize((S,S),Image.Resampling.BICUBIC))
 Y,X=np.indices((S,S))/S
-def text(x,y,t,w,h,c,ft='ariblk',var=None):
- f=ImageFont.truetype('C:/Windows/Fonts/'+ft+'.ttf',240)
- if var:f.set_variation_by_axes(var)
+def text(x,y,t,w,h,c,ft='Archivo Black'):
+ f=face(ft,240)
  l,tt,r,b=f.getbbox(t);g=Image.new('L',(r-l,b-tt));ImageDraw.Draw(g).text((-l,-tt),t,font=f,fill=255)
  w,h=int(w*K),int(h*K);x0,y0=int(x*K-w/2),int(y*K-h/2);im.paste(C(c),(x0,y0,x0+w,y0+h),g.resize((w,h),Image.Resampling.LANCZOS))
-bahn=dict(ft='bahnschrift',var=[700,88])
+bahn=dict(ft='Barlow')
 def oval(x,y,r,c,ry=None):ry=ry or r;d.ellipse([k*K for k in(x-r,y-ry,x+r,y+ry)],C(c))
 def poly(p,c):d.polygon([(a*K,b*K) for a,b in p],C(c))
 def rr(a,b,c,e,r,col):d.rounded_rectangle([k*K for k in(a,b,c,e)],r*K,fill=C(col))
@@ -55,7 +55,7 @@ def draw(name):
    x,y=R.uniform(80,944),R.uniform(80,944);r=R.uniform(48,120);pts=[(x+cos(t)*r*q,y+sin(t)*r*q*.8) for t,q in[(tau*i/15,R.uniform(.62,1.15)) for i in range(15)]]
    poly([(a+9,b+13) for a,b in pts],'a81d14');poly(pts,'ffe3c8');poly([(x+(a-x)*.86,y+(b-y)*.86) for a,b in pts],'ff9d86')
  if name=='plate08':
-  frame((10,4,'rub'),(24,5,'cream'),(43,11,'navy'));text(512,372,'08',760,500,'cream');text(512,738,'GLARE',790,176,'sun','bahnschrift',[700,100]);text(512,896,'SINCE 1887',520,68,'cream',**bahn);screws()
+  frame((10,4,'rub'),(24,5,'cream'),(43,11,'navy'));text(512,372,'08',760,500,'cream');text(512,738,'GLARE',790,176,'sun','Barlow');text(512,896,'SINCE 1887',520,68,'cream',**bahn);screws()
  if name=='days':
   frame((10,4,'rub'),(24,5,'cream'),(43,11,'navy'));text(512,190,'DAYS SINCE',800,150,'sun');text(512,372,'LAST BLINK',800,150,'cream');rr(120,500,904,850,30,'rub');text(512,918,'KEEP IT THAT WAY',500,52,'cream',**bahn);screws()
  if name=='count':

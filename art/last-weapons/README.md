@@ -214,4 +214,4 @@ Git ignores GLB files. To write them again, run `package.py` for the weapon, fro
 ./run.sh shot.py sunscreen-slick scene && ./run.sh draft.py sunscreen-slick 85 16
 ```
 
-`run.sh` queues in a shared line for heavy jobs if the machine has one. On Windows use `blender -b --factory-startup -P script.py -- args`. `paint.py` redraws the maps and needs Pillow, NumPy and Mac fonts, but the finished maps are included. `places.py` reads the shapes that `more-weapons/source/places.py` leaves in its `work` folder, so run that first. Pictures read the sibling art folders and never write to them.
+`run.sh` queues in a shared line for heavy jobs if the machine has one. On Windows use `blender -b --factory-startup -P script.py -- args`. `paint.py` redraws the maps and needs Pillow and NumPy, but the finished maps are included. `places.py` reads the shapes that `more-weapons/source/places.py` leaves in its `work` folder, so run that first. Pictures read the sibling art folders and never write to them.

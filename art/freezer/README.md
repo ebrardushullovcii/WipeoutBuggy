@@ -63,7 +63,7 @@ The penguin, fridge, beanie, beak, globe, moons, crown, mortar, beam cage, wheel
 
 ## Rebuild
 
-Run from this directory in a POSIX shell (Git Bash on Windows) with Blender 5.3.1 on the path as `blender`. `paint.py` needs NumPy, Pillow and the stock Windows or macOS fonts, and writes both maps to `work`. The shots read the neighboring hero-buggy and surfers assets, and use OptiX on Windows or Metal on the Mac.
+Run from this directory in a POSIX shell (Git Bash on Windows) with Blender 5.3.1 on the path as `blender`. `paint.py` needs NumPy and Pillow, and writes both maps to `work`. The shots read the neighboring hero-buggy and surfers assets, and use OptiX on Windows or Metal on the Mac.
 
 ```sh
 mkdir -p work && (cd source && python3 paint.py)

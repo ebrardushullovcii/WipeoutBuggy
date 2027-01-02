@@ -13,7 +13,7 @@ import build
 build.show('base')
 for o in build.lib.PARTS.values():o.hide_render=True
 def label(t,loc,size,mat):
-    c=bpy.data.curves.new('Label','FONT');c.body=t;c.font=bpy.data.fonts.load('C:/Windows/Fonts/ariblk.ttf');c.size=size;c.align_x='CENTER';c.extrude=.06;c.bevel_depth=.02
+    c=bpy.data.curves.new('Label','FONT');c.body=t;c.font=bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','screens','fonts','ArchivoBlack-Regular.ttf'));c.size=size;c.align_x='CENTER';c.extrude=.06;c.bevel_depth=.02
     o=B.new('Label',c);o.location=loc;o.rotation_euler=(radians(62),0,0);c.materials.append(bpy.data.materials[mat]);S.s.collection.objects.link(o)
 if shot=='hero':
     build.place('base',(0,0,0),0,-14,7,14)

@@ -13,4 +13,4 @@ The Blender masters contain the individual painted textures and procedural surfa
 
 ## Optional rebuild
 
-The finished assets are self-contained. To regenerate them from source, run `source/rebuild.zsh` with Blender 5.3.1 on PATH and Python 3 with Pillow and NumPy. It overwrites both masters and exports. The default uses the supplied paintings. Set `REPAINT=1` to redraw them with the macOS Arial Black and Impact fonts. Set `STILLS=1` to also render the five images with the sibling astra-buggy Blender scene. The scripts open that scene read-only.
+The finished assets are self-contained. To regenerate them from source, run `source/rebuild.zsh` with Blender 5.3.1 on PATH and Python 3 with Pillow and NumPy. It overwrites both masters and exports. The default uses the supplied paintings. Set `REPAINT=1` to redraw them with the open fonts in `art/lettering.py` and Impact fonts. Set `STILLS=1` to also render the five images with the sibling astra-buggy Blender scene. The scripts open that scene read-only.

@@ -1,13 +1,14 @@
-"""Draws the truck's decals. Plain Python with Pillow and Windows fonts (Impact, Arial Black). The PNGs are committed, so only needed for new art."""
+"""Draws the truck's decals. Plain Python with Pillow and the open fonts in ../../screens/fonts. The PNGs are committed, so only needed for new art."""
 import os, math, random
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 from PIL import Image, ImageDraw, ImageFont
 H = os.path.dirname(os.path.abspath(__file__)); O = H + '/maps/'; os.makedirs(O, exist_ok=True)
-FD = os.environ.get('FONTS', os.path.join(os.environ.get('WINDIR', ''), 'Fonts')) + '/'; IMP, BLK = 'impact.ttf', 'ariblk.ttf'
+IMP, BLK = 'Anton', 'Archivo Black'
 BLUE, DEEP, CREAM, CORAL, YEL, NAVY, BROWN = '#2b55d6', '#16307f', '#fff0d2', '#ff5230', '#ffb21f', '#14233b', '#8a4a26'
 SS = 2
 
 
-def font(n, s): return ImageFont.truetype(FD + n, int(s * SS))
+def font(n, s): return face(n, int(s * SS))
 def new(w, h, bg=None): im = Image.new('RGBA', (w * SS, h * SS), bg or (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
 def S(p): return [(x * SS, y * SS) for x, y in p]
 def save(im, n): im.resize((im.width // SS, im.height // SS), Image.LANCZOS).save(O + n + '.png')
@@ -15,7 +16,7 @@ def save(im, n): im.resize((im.width // SS, im.height // SS), Image.LANCZOS).sav
 
 def fit(im, box, s, f, c, stroke=0, sc=None, slant=0):
     """Text stretched to fill a box."""
-    ft = ImageFont.truetype(FD + f, 400); l, t, r, b = ft.getbbox(s, stroke_width=stroke * 4)
+    ft = face(f, 400); l, t, r, b = ft.getbbox(s, stroke_width=stroke * 4)
     q = Image.new('RGBA', (int(r - l + 8), int(b - t + 8)), (0, 0, 0, 0)); ImageDraw.Draw(q).text((4 - l, 4 - t), s, c, ft, stroke_width=stroke * 4, stroke_fill=sc)
     if slant: k = abs(slant) * q.height; q = q.transform((int(q.width + k), q.height), Image.AFFINE, (1, slant, -k if slant > 0 else 0, 0, 1, 0), Image.BICUBIC)
     x0, y0, x1, y1 = [int(a * SS) for a in box]; q = q.resize((x1 - x0, y1 - y0), Image.LANCZOS); im.alpha_composite(q, (x0, y0))

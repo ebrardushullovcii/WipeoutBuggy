@@ -126,7 +126,7 @@ For collision, one capsule or cylinder with a 3.4 m radius for the body is enoug
 
 ## Rebuild
 
-From `source`, with Blender 5.3.1 and Python with Pillow and NumPy (macOS fonts):
+From `source`, with Blender 5.3.1 and Python with Pillow and NumPy (fonts: `art/lettering.py`):
 
 ```sh
 python paint.py

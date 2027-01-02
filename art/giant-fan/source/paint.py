@@ -1,13 +1,14 @@
 """Paint Gusto's atlases. Swatches 0-10 come straight from the approved water cannon so the towers match;
-11-15 and the whole sign atlas are Gusto's own. Fonts: Arial Black and Bahnschrift from Windows."""
+11-15 and the whole sign atlas are Gusto's own. Fonts: Archivo Black and Barlow, see ../../lettering.py."""
 from PIL import Image,ImageDraw,ImageFont
 import numpy as np,random,os
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 from math import *
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 R=random.Random(3);np.random.seed(303);S=1024
 aqua,orange,red,ivory,navy,black,steel,gold,wood,rope,deep='#109d9e #ff9324 #f04b26 #fff0c6 #203648 #101c29 #9fb7b9 #d89340 #ab5830 #e4b977 #155668'.split()
 yellow,sky,pale='#ffbc31','#8fdcea','#e9fbf6'
-F={'black':'C:/Windows/Fonts/ariblk.ttf','din':'C:/Windows/Fonts/bahnschrift.ttf'}
+F={'black':'Archivo Black','din':'Barlow'}
 yy,xx=np.indices((S,S))/S
 def noise(w,h):
     return np.array(Image.fromarray(np.random.normal(size=(h,w)).astype('f')).resize((S,S),Image.Resampling.BICUBIC))
@@ -15,8 +16,7 @@ def new(c):
     global im,d
     im=Image.new('RGB',(S,S),c);d=ImageDraw.Draw(im);return im
 def text(x,y,t,w,h,c,ft='black',rot=0):
-    f=ImageFont.truetype(F[ft],260)
-    if ft=='din':f.set_variation_by_axes([700,85])
+    f=face(F[ft],260)
     l,tp,r,b=f.getbbox(t);g=Image.new('L',(r-l,b-tp));ImageDraw.Draw(g).text((-l,-tp),t,font=f,fill=255)
     g=g.resize((int(w),int(h)),Image.Resampling.LANCZOS)
     if rot:g=g.rotate(rot,expand=True,resample=Image.Resampling.BICUBIC)

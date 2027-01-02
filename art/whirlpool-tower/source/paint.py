@@ -1,5 +1,6 @@
-# Paints Gurgle_Paint.png and Gurgle_ORM.png. Pillow + NumPy + macOS fonts. Fine old porcelain: hairline cracks and rubbed gold, but spotless.
+# Paints Gurgle_Paint.png and Gurgle_ORM.png. Pillow + NumPy, fonts from art/lettering.py. Fine old porcelain: hairline cracks and rubbed gold, but spotless.
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random,os
 from math import *
 from sheet import *
@@ -9,13 +10,12 @@ HEX=dict(porc='f4f0e6',porc2='e3e6ea',gold='eeb038',brass='d9973a',purple='6a2fb
  spill='5fd4f2',glow='ffe08a',paper='fbf8f0',napkin='f7f3ea',ermine='faf6ec',tongue='e2608f',iris='2f7fd0',marble='f2ead8',sail='fff3d2',wood='7a4fb0',fish='ff8a3a',mat='6a2fb0',pink='ff6fa8',deep='2c1456',water='1f9fe0',lav='b99be6')
 C=lambda n:'#'+HEX.get(n,n)
 rgb=lambda n:tuple(int(HEX.get(n,n)[i:i+2],16) for i in(0,2,4))
-FD='/System/Library/Fonts/Supplemental/'
 FLAT={'whirl','porc','porc2','bowl','cistern','iris','spiral','hole','crest','foam','spill','mouth'};CHIP=dict(gold=(190,150,90),brass=(170,120,70),steel=(90,105,112),iron=(120,135,142),chrome=(150,165,172))
 def noise(w,h,W,H):return np.asarray(Image.fromarray(np.random.normal(size=(h,w)).astype('f')).resize((W,H),Image.Resampling.BICUBIC))
 class Pen:
  def __init__(s,w,h,c,k=1):s.W,s.H,s.k=w,h,k;s.im=Image.new('RGB',(w,h),C(c));s.d=ImageDraw.Draw(s.im)
- def text(s,x,y,t,w,h,c,ft='Arial Black.ttf',rot=0,idx=0):
-  f=ImageFont.truetype(ft if '/' in ft else FD+ft,240,index=idx);l,a,r,b=f.getbbox(t);m=Image.new('L',(r-l+8,b-a+8));ImageDraw.Draw(m).text((4-l,4-a),t,font=f,fill=255)
+ def text(s,x,y,t,w,h,c,ft='Archivo Black',rot=0):
+  f=face(ft,240);l,a,r,b=f.getbbox(t);m=Image.new('L',(r-l+8,b-a+8));ImageDraw.Draw(m).text((4-l,4-a),t,font=f,fill=255)
   m=m.resize((max(1,int(w)),max(1,int(h))),Image.Resampling.LANCZOS)
   if rot:m=m.rotate(rot,expand=True,resample=Image.Resampling.BICUBIC)
   s.im.paste(C(c),(int(x-m.width/2),int(y-m.height/2)),m)
@@ -81,11 +81,11 @@ def tile(n):
   p.d.rectangle((18,18,w-18,h-18),C('gold'));p.d.rectangle((36,36,w-36,h-36),C('velvet'));p.d.rectangle((58,58,w-58,h-58),C('gold'));p.d.rectangle((66,66,w-66,h-66),C('purple'))
   for sx in(-1,1):
    for sy in(-1,1):scroll(p,w/2+sx*330,h/2+sy*190,92,sx,'lav',9)
-  p.oval(w/2,h/2,236,'gold');p.oval(w/2,h/2,222,'ivory');p.text(w/2,h/2+26,'G',250,290,'purple','Snell' if 0 else 'SnellRoundhand.ttc',0,2);crown(p,w/2,h/2-236,66)
+  p.oval(w/2,h/2,236,'gold');p.oval(w/2,h/2,222,'ivory');p.text(w/2,h/2+26,'G',250,290,'purple','Playball');crown(p,w/2,h/2-236,66)
  if n=='crest':p.oval(w/2,h/2,370,'gold');p.oval(w/2,h/2,350,'purple');p.oval(w/2,h/2,300,'ivory');plunger(p,w/2-8,h*.56,400,.62,1.7);plunger(p,w/2+8,h*.56,400,-.62,1.7);crown(p,w/2,h*.34,110)
  if n=='plate':
   for a,r,c in((6,74,'navy'),(18,66,'gold'),(36,56,'purple')):p.rr(a,a,w-a,h-a,r,c)
-  p.text(w/2,h*.40,'06',540,390,'ivory');p.text(w/2,h*.79,'GURGLE',560,112,'glow','DIN Condensed Bold.ttf')
+  p.text(w/2,h*.40,'06',540,390,'ivory');p.text(w/2,h*.79,'GURGLE',560,112,'glow','Barlow Condensed')
   for x in(70,w-70):
    for y in(70,h-70):p.oval(x,y,15,'navy');p.oval(x,y,10,'gold')
  if n=='porc' or n=='porc2':pass
@@ -110,7 +110,7 @@ def tile(n):
   for i in range(0,512,64):p.d.rectangle((i,0,i+31,h),C('e4d8f6'))
   ov=Image.new('RGB',(w,h),C('c7aeea'));m=Image.new('L',(w,h),0);dd=ImageDraw.Draw(m)
   for i in range(0,512,64):dd.rectangle((0,i,w,i+31),fill=120)
-  p.im.paste(ov,(0,0),m);p.d=ImageDraw.Draw(p.im);p.oval(256,256,120,'ivory');p.text(256,266,'G',128,150,'purple','SnellRoundhand.ttc',0,2)
+  p.im.paste(ov,(0,0),m);p.d=ImageDraw.Draw(p.im);p.oval(256,256,120,'ivory');p.text(256,266,'G',128,150,'purple','Playball')
  if n=='ermine':
   for i in range(4):
    for j in range(4):
@@ -128,9 +128,9 @@ def tile(n):
   for r,c in((254,'navy'),(236,'gold'),(214,'ivory')):p.oval(256,256,r,c)
   for a0,a1,c in((150,250,'teal'),(250,320,'glow'),(320,392,'red')):p.d.arc((70,70,442,442),a0,a1,C(c),36)
   for j in range(17):a=radians(150+242*j/16);p.line([(256+r*cos(a),256+r*sin(a)) for r in((150 if j%4 else 128),182)],'navy',9)
-  p.text(256,372,'THIRST',150,44,'navy','DIN Condensed Bold.ttf');a=radians(372);p.poly([(256+170*cos(a),256+170*sin(a)),(256+22*cos(a+1.57),256+22*sin(a+1.57)),(256-60*cos(a),256-60*sin(a)),(256-22*cos(a+1.57),256-22*sin(a+1.57))],'red');p.oval(256,256,30,'navy')
+  p.text(256,372,'THIRST',150,44,'navy','Barlow Condensed');a=radians(372);p.poly([(256+170*cos(a),256+170*sin(a)),(256+22*cos(a+1.57),256+22*sin(a+1.57)),(256-60*cos(a),256-60*sin(a)),(256-22*cos(a+1.57),256-22*sin(a+1.57))],'red');p.oval(256,256,30,'navy')
  if n=='flush':
-  p.rr(8,8,w-8,h-8,50,'gold');p.rr(24,24,w-24,h-24,40,'ivory');p.text(256,135,'PLEASE',330,84,'purple','DIN Condensed Bold.ttf');p.text(256,262,'FLUSH',400,130,'navy','Impact.ttf');p.text(256,402,'TWICE',400,130,'red','Impact.ttf')
+  p.rr(8,8,w-8,h-8,50,'gold');p.rr(24,24,w-24,h-24,40,'ivory');p.text(256,135,'PLEASE',330,84,'purple','Barlow Condensed');p.text(256,262,'FLUSH',400,130,'navy','Anton');p.text(256,402,'TWICE',400,130,'red','Anton')
  if n.startswith('card'):
   k=n[4:];p.d.rectangle((0,0,w,h),C('ivory'));p.d.rectangle((14,14,w-14,h-14),outline=C('gold'),width=12);p.d.rectangle((34,34,w-34,h-34),outline=C('purple'),width=5)
   for s in(0,1):
@@ -158,7 +158,7 @@ def tile(n):
   for x in range(-512,560,128):p.poly([(x,h),(x+64,h),(x+64+h,0),(x+h,0)],'navy')
  if n=='mat':
   for r,c in((238,'gold'),(222,'purple')):p.rr(256-r,256-r,256+r,256+r,60,c)
-  crown(p,256,190,70);p.text(256,340,'WIPE YOUR FEET',360,64,'ivory','DIN Condensed Bold.ttf')
+  crown(p,256,190,70);p.text(256,340,'WIPE YOUR FEET',360,64,'ivory','Barlow Condensed')
  return np.asarray(p.im).astype('f')
 A=Image.new('RGB',(SIZE,SIZE));O=Image.new('RGB',(SIZE,SIZE))
 ROUGH=dict(porc=62,porc2=66,bowl=62,cistern=95,gold=88,brass=96,purple=112,velvet=215,navy=120,teal=105,orange=108,red=105,ivory=105,steel=92,chrome=60,iron=135,rub=170,mouth=140,hole=120,foam=190,spill=55,glow=120,paper=225,napkin=215,ermine=225,tongue=110,iris=45,spiral=60,gauge=75,plate=95,crest=90,marble=80,whirl=60,sail=200,mat=225,fish=105)

@@ -74,7 +74,7 @@ Narrowest width is 6.82 m and lowest headroom is 5.43 m. The test ignores the lo
 
 ## Rebuild
 
-Run from this folder. `paint.py` needs Python with Pillow and NumPy plus the macOS fonts. The shots also read the sibling art folders.
+Run from this folder. `paint.py` needs Python with Pillow and NumPy. The shots also read the sibling art folders.
 
 ```sh
 python3 source/paint.py

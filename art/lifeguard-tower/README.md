@@ -238,7 +238,7 @@ The two lighter versions have the same part names with `_LOD1` or `_LOD2` at the
 
 ## Rebuild
 
-From `source`, with Blender 5.3. `paint.py` needs Pillow, NumPy and the macOS font Arial Black, `hull.py` NumPy.
+From `source`, with Blender 5.3. `paint.py` needs Pillow and NumPy, `hull.py` NumPy.
 
 ```sh
 python paint.py                              # both maps. They aren't in Git, the .blend files have them packed

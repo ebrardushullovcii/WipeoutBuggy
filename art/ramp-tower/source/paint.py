@@ -1,12 +1,13 @@
 """Paints Kicker's color map and roughness/metal map. Same enamel recipe as the other towers.
-python paint.py   Needs Pillow, NumPy and the macOS font Arial Black. Tiles are painted side by side on 4 cores."""
+python paint.py   Needs Pillow, NumPy and the open font in ../../screens/fonts. Tiles are painted side by side on 4 cores."""
 from PIL import Image,ImageDraw,ImageFont
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random,os,sys
 from math import *
 from multiprocessing import Pool
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.dont_write_bytecode=True
 from tiles import *
-S=684;HERE=os.path.dirname(os.path.abspath(__file__));F='/System/Library/Fonts/Supplemental/'
+S=684;HERE=os.path.dirname(os.path.abspath(__file__))
 pal=dict(fur='c67a40',furdark='6f3a20',cream='fff0c6',lime='86c21c',limedark='4d8420',navy='203648',rub='141f2b',steel='9fb7b9',gold='f2a600',orange='ff8420',red='f04b26',teal='109d9e',
  blue='2b7fd0',yellow='f2c400',white='fffaf0',pink='f08a86',wood='ab5830',rope='e4b977',coconut='6b4128',mouth='5a1420',flame='ff9a1a',glow='b6ff2a',deck='8ccb12',mat='17697a',
  sign='203648',badge='ff8420',coach='8ccb12',oooh='f04b26',digits='fff0c6',watch='fff0c6',star='f04b26',leg='86b929',spark='fff6d8',belt='f0a91c',plum='6d3f9c',cloth='86b929')
@@ -17,8 +18,8 @@ def paint(i):
  name=NAMES[i];R=random.Random(23+i);rs=np.random.RandomState(207+i);C=lambda c:'#'+pal.get(c,c)
  noise=lambda w,h:np.array(Image.fromarray(rs.normal(size=(h,w)).astype('f')).resize((S,S),Image.Resampling.BICUBIC))
  Y,X=np.indices((S,S))/S;im=Image.new('RGB',(S*2,S*2),C(name));d=ImageDraw.Draw(im);K=S*2/1000
- def text(x,y,t,w,h,c,ft='Arial Black'):
-  f=ImageFont.truetype(F+ft+'.ttf',300);l,tt,r,b=f.getbbox(t);g=Image.new('L',(r-l,b-tt));ImageDraw.Draw(g).text((-l,-tt),t,font=f,fill=255)
+ def text(x,y,t,w,h,c,ft='Archivo Black'):
+  f=face(ft,300);l,tt,r,b=f.getbbox(t);g=Image.new('L',(r-l,b-tt));ImageDraw.Draw(g).text((-l,-tt),t,font=f,fill=255)
   w,h=int(w*K),int(h*K);im.paste(C(c),(int(x*K-w/2),int(y*K-h/2),int(x*K-w/2)+w,int(y*K-h/2)+h),g.resize((w,h),Image.Resampling.LANCZOS))
  def oval(x,y,r,c):d.ellipse([k*K for k in(x-r,y-r,x+r,y+r)],C(c))
  def poly(p,c):d.polygon([(a*K,b*K) for a,b in p],C(c))

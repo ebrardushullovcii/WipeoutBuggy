@@ -1,13 +1,13 @@
 """Add a key to the untouched orthographic render, and make a driver contact sheet."""
 from PIL import Image,ImageDraw,ImageFont
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));import lettering
 import numpy as np
 from pathlib import Path
 import os,json
 root=Path('renders')
 plan=json.loads(Path('work/map.json').read_text(encoding='utf8'));PX=1722/760
-font=os.getenv('LABEL_FONT','C:/Windows/Fonts/arialbd.ttf')
 ink='#15283b';cream='#ffefd4';gold='#ffc33e';mint='#41edd5';orange='#ff7842';pink='#bc2f23'
-def face(n):return ImageFont.truetype(font,n)
+def face(n):return lettering.face('Barlow',n)
 scene=Image.open(os.getenv('PLATE','work/plan.png')).convert('RGB')
 W,H=scene.size
 assert (W,H)==(1722,1290)

@@ -1,5 +1,6 @@
-# Paints the shared colour + ORM atlas and the three bed sheets. Needs Pillow, NumPy and the Mac fonts; the finished maps are committed.
+# Paints the shared colour + ORM atlas and the three bed sheets. Needs Pillow and NumPy; the finished maps are committed.
 import os,random
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 from math import *
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
@@ -20,9 +21,9 @@ def stamp(n,rough=.35,metal=0,noise=3.0,brush=0):
  if brush:f=f+brush*field(w,h,2,14)
  a=a*(1+.0075*noise*f[:,:,None]);atlas.paste(Image.fromarray(np.uint8(a.clip(0,255))),(x,y))
  r=(rough+.022*field(w,h,9)+.03*field(w,h,40)).clip(.04,1);o=np.zeros((h,w,3),np.uint8);o[...,0]=255;o[...,1]=np.uint8(r*255);o[...,2]=round(metal*255);orm.paste(Image.fromarray(o),(x,y))
-def font(s,f='Arial Black'):return ImageFont.truetype('/System/Library/Fonts/Supplemental/'+f+'.ttf',int(s*Z))
-def txt(x,y,s,t,c,f='Impact',o=0,oc='0b1b30'):d.text((x*Z,y*Z),t,hx(c),font=font(s,f),anchor='mm',stroke_width=int(o*Z),stroke_fill=hx(oc))
-def turned(x,y,s,t,c,a,f='Impact'):
+def font(s,f='Archivo Black'):return face(f,int(s*Z))
+def txt(x,y,s,t,c,f='Anton',o=0,oc='0b1b30'):d.text((x*Z,y*Z),t,hx(c),font=font(s,f),anchor='mm',stroke_width=int(o*Z),stroke_fill=hx(oc))
+def turned(x,y,s,t,c,a,f='Anton'):
  # lettering turned by a degrees around its centre
  g=Image.new('L',(W,H),0);ImageDraw.Draw(g).text((W/2,H/2),t,255,font=font(s,f),anchor='mm');g=g.rotate(a,Image.Resampling.BICUBIC);im.paste(Image.new('RGB',(W,H),hx(c)),(int(x*Z-W/2),int(y*Z-H/2)),g)
 def ell(x,y,a,b,c):d.ellipse(((x-a)*Z,(y-b)*Z,(x+a)*Z,(y+b)*Z),hx(c))
@@ -109,7 +110,7 @@ for i in range(6):
 [ell(x,y,30,16,'a8623a') for x,y in((390,210),)];ell(390,210,22,10,'8a4424');stamp('boardcover',.75,0,3)
 canvas('boo','bcd8ea','ffffff');txt(256,150,250,'BOO!','0b1b30');stamp('boo',.6,0,1)
 canvas('wash','fffdf4');d.rounded_rectangle((6*Z,6*Z,250*Z,250*Z),14*Z,outline=hx('c23a34'),width=6*Z);txt(128,42,42,'WASH AT','0b1b30')
-line([(44,92),(62,178),(194,178),(212,92)],'0b1b30',10);line(bez((50,104),(80,84),(104,104),(128,122),(152,104),(176,84),(206,104)),'0b1b30',8);txt(128,146,50,'40°','c23a34','Arial Black');txt(128,214,24,'DO NOT TUMBLE HAUNT','0b1b30');stamp('wash',.8,0,2)
+line([(44,92),(62,178),(194,178),(212,92)],'0b1b30',10);line(bez((50,104),(80,84),(104,104),(128,122),(152,104),(176,84),(206,104)),'0b1b30',8);txt(128,146,50,'40°','c23a34','Archivo Black');txt(128,214,24,'DO NOT TUMBLE HAUNT','0b1b30');stamp('wash',.8,0,2)
 canvas('basket','c78d3e')
 for j in range(11):
  for i in range(22):x,y=i*24+(12 if j%2 else 0),j*24;d.rounded_rectangle(((x-11)*Z,(y+2)*Z,(x+11)*Z,(y+21)*Z),7*Z,hx(mix('b06a22','f2bc62',((i*5+j*3)%7)/7)));line([(x-9,y+20),(x+9,y+20)],'6a3a10',2.4)

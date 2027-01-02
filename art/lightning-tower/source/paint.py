@@ -1,5 +1,6 @@
-# Livewire 04 atlas: 5x5 tiles, same enamel recipe as the water cannon. Needs Pillow + NumPy and the stock Windows fonts.
+# Livewire 04 atlas: 5x5 tiles, same enamel recipe as the water cannon. Needs Pillow + NumPy, fonts from art/lettering.py.
 from PIL import Image,ImageDraw,ImageFont
+import sys,os;sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));from lettering import face
 import numpy as np,random
 from math import *
 R=random.Random(23);np.random.seed(207)
@@ -14,10 +15,8 @@ C=lambda c:'#'+pal.get(c,c)
 def noise(w,h):return np.array(Image.fromarray(np.random.normal(size=(h,w)).astype('f')).resize((S,S),Image.Resampling.BICUBIC))
 Y,X=np.indices((S,S))/S
 K=S/1024
-def font(ft):return ImageFont.truetype('C:/Windows/Fonts/'+ft+'.ttf',240)
-def text(x,y,t,w,h,c,ft='ariblk',var=None):
- f=font(ft)
- if var:f.set_variation_by_axes(var)
+def text(x,y,t,w,h,c,ft='Archivo Black'):
+ f=face(ft,240)
  l,tt,r,b=f.getbbox(t);g=Image.new('L',(r-l,b-tt));ImageDraw.Draw(g).text((-l,-tt),t,font=f,fill=255)
  w,h=int(w*K),int(h*K);im.paste(C(c),(int(x*K-w/2),int(y*K-h/2),int(x*K-w/2)+w,int(y*K-h/2)+h),g.resize((w,h),Image.Resampling.LANCZOS))
 def oval(x,y,r,c):d.ellipse([k*K for k in(x-r,y-r,x+r,y+r)],C(c))
@@ -46,7 +45,7 @@ for i,name in enumerate(names):
   bolt(512,512,368,'blue');bolt(500,506,318,'yellow')
  if name=='sign':
   for a,b,c in[(10,4,'blue'),(24,5,'ivory'),(43,11,'violet')]:rr(a,a,1024-a,1024-a,100-a,c)
-  text(512,410,'04',735,540,'ivory');text(512,808,'LIVEWIRE',800,132,'yellow','bahnschrift',[700,100])
+  text(512,410,'04',735,540,'ivory');text(512,808,'LIVEWIRE',800,132,'yellow','Barlow')
   for x in[90,934]:
    for y in[90,934]:oval(x,y,20,'blue');oval(x,y,14,'steel')
  if name=='dial':
@@ -55,7 +54,7 @@ for i,name in enumerate(names):
   d.arc(bb,150,285,C('aqua'),int(52*K));d.arc(bb,288,340,C('yellow'),int(52*K));d.arc(bb,343,392,C('red'),int(52*K))
   for j in range(33):
    a=radians(150+242*j/32);line([(512+r*cos(a),512+r*sin(a)) for r in((362 if j%4==0 else 392),428)],'blue' if j<25 else 'red',22 if j%4==0 else 12)
-  text(512,742,'VOLTS',300,84,'blue','bahnschrift',[700,100])
+  text(512,742,'VOLTS',300,84,'blue','Barlow')
   a=radians(384);u=(cos(a),sin(a));v=(-u[1],u[0])
   poly([(512+u[0]*f+v[0]*g,512+u[1]*f+v[1]*g) for f,g in[(-120,34),(360,0),(-120,-34)]],'red');oval(512,512,66,'blue');oval(512,512,28,'gold')
  if name=='danger':
@@ -63,13 +62,13 @@ for i,name in enumerate(names):
    for x in range(-250,1192,156):poly([(x,y),(x+h,y+h),(x+h+87,y+h),(x+87,y)],'yellow')
   text(512,262,'DANGER',900,190,'yellow')
   bolt(180,630,235,'yellow');bolt(844,630,235,'yellow')
-  text(512,520,'HIGH',400,150,'ivory','bahnschrift',[700,75]);text(512,700,'VOLTAGE',470,140,'ivory','bahnschrift',[700,75]);text(512,846,'NO WET FEET',500,66,'ivory','bahnschrift',[700,90])
+  text(512,520,'HIGH',400,150,'ivory','Barlow Condensed');text(512,700,'VOLTAGE',470,140,'ivory','Barlow Condensed');text(512,846,'NO WET FEET',500,66,'ivory','Barlow')
  if name=='carsign':
   for a,b,c in[(10,4,'blue'),(24,5,'ivory'),(43,11,'aqua')]:rr(a,a,1024-a,1024-a,100-a,c)
   poly([(150,640),(170,540),(330,500),(420,390),(640,390),(730,500),(860,540),(884,640)],'ivory')
   poly([(388,500),(450,425),(520,425),(520,500)],'aqua');poly([(550,500),(550,425),(620,425),(668,500)],'aqua')
   for x in[312,718]:oval(x,650,108,'aqua');oval(x,650,92,'blue');oval(x,650,42,'ivory')
-  bolt(512,215,150,'blue');bolt(505,211,126,'yellow');text(512,862,'DRIVE-BY CHARGE',780,84,'yellow','bahnschrift',[700,80])
+  bolt(512,215,150,'blue');bolt(505,211,126,'yellow');text(512,862,'DRIVE-BY CHARGE',780,84,'yellow','Barlow Condensed')
  if name=='cell':
   d.rectangle([0,0,S,S],C('yellow'))
   rr(0,0,1024,150,0,'blue');rr(0,874,1024,1024,0,'blue')
