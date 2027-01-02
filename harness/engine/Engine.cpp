@@ -142,6 +142,21 @@ void UPrimitiveComponent::SetCollisionProfileName(FName N, bool)
 bool IsOnlyForTheEyes_(const TCHAR* Task) { return std::u16string_view(Task) == u"Ripples"; }
 const FSolid* UPrimitiveComponent::Solid() const { if (bSolidStale_) { bSolidStale_ = false; auto* S = new FSolid(); MakeSolid_(*S); S->Finish(); delete Solid_; Solid_ = S; if (S->Empty()) { delete S; Solid_ = nullptr; } } return Solid_; }
 static bool bByPhysics = false;
+void USceneComponent::CountPhysMoves_() const
+{
+	if (bByPhysics || !FHarnessCounters::bActive.load(std::memory_order_relaxed)) return;
+	auto Check = [](const USceneComponent* C, auto& Self, bool bRoot) -> void
+	{
+		if (!bRoot && C->bAbsL_ && C->bAbsR_ && C->bAbsS_) return;
+		if (const auto* P = Cast<UPrimitiveComponent>(C))
+		{
+			if (!P->Rigid && !P->bDisableCollision && P->GetCollisionEnabled() != ECollisionEnabled::NoCollision)
+				FHarnessCounters::PhysMoves.fetch_add(1, std::memory_order_relaxed);
+		}
+		for (const auto& K : C->Kids_) if (K) Self(K.Get(), Self, false);
+	};
+	Check(this, Check, true);
+}
 void UPrimitiveComponent::Moved_(ETeleportType)
 {
 	if (Rigid && !bByPhysics) { const FTransform& X = GetComponentTransform(); Rigid->GivePlace(X.T, X.R); }
@@ -281,8 +296,9 @@ void FTimerManager::ClearAllTimersForObject(const void*) { HarnessFail("ClearAll
 void FTimerManager::Tick(double Dt)
 {
 	Now += Dt; const uint64 Last = NextTimer; std::vector<std::pair<double, uint64>> Due; for (const FOne& O : L) if (O.Id && O.At <= Now) Due.push_back({ O.At, O.Id }); std::sort(Due.begin(), Due.end());
-	for (const auto& [At, Id] : Due)
+	for (const auto& Entry : Due)
 	{
+		const uint64 Id = Entry.second;
 		const auto Find = [&]() -> FOne* { for (FOne& O : L) if (O.Id == Id) return &O; return nullptr; }; FOne* O = Find(); if (!O || Id > Last) continue; const FTimerDelegate D = O->D; if (!D.IsBound()) { O->Id = 0; continue; }
 		if (!O->bLoop) { O->Id = 0; D.Execute(); continue; } const int Times = 1 + int((Now - O->At) / O->Rate); for (int i = 0; i < Times; ++i) { D.Execute(); O = Find(); if (!O) break; O->At += O->Rate; }
 	}

@@ -291,10 +291,11 @@ struct FTripRecipes : FTripExtra
 
 	// ---------------------------------------------------------------- the trip
 
+	/** Also on a dare, a vacation or the trip of the day: knowing one makes no car stronger. */
 	void Discover(ARoadTrip& Trip, const TripRecipes::FRow& R)
 	{
 		FTripBook& Book = FTripBook::Get();
-		if (Book.Loan.bFair || TripRecipes::Known(R.Name) || TripRecipes::Try == R.Name) return;
+		if (TripRecipes::Known(R.Name) || TripRecipes::Try == R.Name) return;
 		Book.SetNote(Note(R.Name), 1.f);
 		Book.SetNote("Scrap.News", Book.Note("Scrap.News") + 1.f);
 		Trip.Meta.Count("Recipes", 1.f);
@@ -384,7 +385,7 @@ namespace
 	FTunePageMaker RecipePage(TEXT("Road Trip recipes"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		using namespace TripRecipes;
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		P.Switch(TEXT("Recipes: two things that do something together"), "TripRecipes", [] { return bOn; }, [](bool b) { bOn = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("How hard recipes hit"), TEXT("x"), "TripRecipePower", .1, 0, 5, 1, [] { return Power; }, [](double V) { Power = float(V); }).Starts(1).EveryCar();

@@ -30,7 +30,8 @@ namespace
 			{ "Deals", [](float X) { TripDeals::bOn = X > 0; } }, { "DealFirst", [](float X) { TripDeals::First = X; } }, { "DealGap", [](float X) { TripDeals::Gap = X; } }, { "DealReward", [](float X) { TripDeals::RewardScale = X; } }, { "DealRisk", [](float X) { TripDeals::RiskScale = X; } },
 			{ "CarStep", [](float X) { TripLadders::ForcedCar = int32(X); } }, { "DriverStep", [](float X) { TripLadders::ForcedDriver = int32(X); } }, { "RulePower", [](float X) { TripLadders::RulePower = X; } }, { "MileRate", [](float X) { TripLadders::MileRate = X; } },
 			{ "LapsOn", [](float X) { TripLaps::bEnabled = X > 0; } }, { "LapMinutes", [](float X) { TripLaps::LapMinutes = X; } }, { "LapBite", [](float X) { TripLaps::LapBite = X; } },
-			{ "Challenges", [](float X) { bChallenges = X > 0; } }, { "RamPower", [](float X) { RamPower = X; } }, { "RamDents", [](float X) { RamDents = X; } }, { "StuntPower", [](float X) { StuntPower = X; } }, { "StuntShare", [](float X) { StuntShare = X; } }, { "Rolls", [](float X) { Rolls = int32(X); } }, { "Prizes", [](float X) { Prizes = int32(X); } } };
+			{ "Challenges", [](float X) { bChallenges = X > 0; } }, { "RamPower", [](float X) { RamPower = X; } }, { "RamDents", [](float X) { RamDents = X; } }, { "StuntPower", [](float X) { StuntPower = X; } }, { "StuntShare", [](float X) { StuntShare = X; } }, { "Rolls", [](float X) { Rolls = int32(X); } }, { "Prizes", [](float X) { Prizes = int32(X); } },
+			{ "SecondHalf", [](float X) { bBossSecondHalf = X > 0; } }, { "SecondHalfWarn", [](float X) { SecondHalfWarn = X; } }, { "SecondHalfPower", [](float X) { SecondHalfPower = X; } } };
 		const auto It = All.find(Name); if (It == All.end()) return false; It->second(V); return true;
 	}
 
@@ -40,7 +41,7 @@ namespace
 		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
 		FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str()))); // the shop is asked before the level opens
 		if (std::getenv("TRIP_SHOP")) FTripBook::Get().BuyAll();
-		if (std::getenv("TRIP_ROUTE")) for (const TCHAR* L : { TEXT("Coast"), TEXT("Moon"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski") }) FTripBook::Get().Totals.FindOrAdd(FName(*(FString(TEXT("Land@")) + L))) += 1.f; // any route, also the locked ones
+		if (std::getenv("TRIP_ROUTE")) for (const FName L : TripTables::Lands()) FTripBook::Get().Totals.FindOrAdd(FName(*(TEXT("Land@") + L.ToString()))) += 1.f; // any route, also the locked ones
 		if (std::getenv("TRIP_CAR")) TripSettings::bChallenges = false; // every car is open
 		for (const auto& [Kind, Env] : { std::pair{ "Level", "TRIP_LEVEL" }, { "Route", "TRIP_ROUTE" }, { "Car", "TRIP_CAR" } }) if (const char* Is = std::getenv(Env)) if (!FTripBook::Get().Pick(FName(Kind), FName(Is))) { std::printf("No %s called %s\n", Kind, Is); return 1; }
 		const char* Dare = std::getenv("TRIP_DARE"); if (Dare) TripDares::Want(FName(Dare));
@@ -92,6 +93,7 @@ namespace
 		const double S = FMath::Max(T->News.RoundSeconds, .1f);
 		// Every fight: who, seconds, rams, what the rams took, what the weapons took, what was left at the last look, and how close his health was to its limit.
 		std::string Each; for (const auto& F : Fights) Each += (Each.empty() ? "" : ",") + F.second;
+		std::string Went; for (const auto& P : TheTripCarRules().Went) Went += (Went.empty() ? "\"" : ",\"") + ToUtf8(*P.Key.ToString()) + "\":" + std::to_string(P.Value); // how often the car's own rules did something
 		std::string PersonJson;
 		if (bPerson)
 		{
@@ -102,8 +104,8 @@ namespace
 			PersonJson = PBuf;
 		}
 		TripDeals::FOfferState DealSum; TripDeals::State(DealSum);
-		std::printf("{\"lands\":\"%s\",\"stay\":%.0f,\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"lap\":%d,\"lapDone\":%d,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"jobs\":%d,\"jobsFailed\":%d,\"dealsTaken\":%d,\"dealsSkipped\":%d,\"bossSeconds\":[%s],\"bossSeen\":%.2f,\"fights\":[%s],\"by\":{%s},\"dealt\":{%s},\"work\":[%s],\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]%s}\n",
-			Lands.c_str(), Longest, Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", TripLaps::LapNow(), TripLaps::CompletedNow(), T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, T->Jobs.Done, T->Jobs.Failed, DealSum.Taken, DealSum.Skipped, Bosses.c_str(), BossTime > 0 ? BossSeen / BossTime : 0., Each.c_str(), By.c_str(), Done.c_str(), Work.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str(), PersonJson.c_str());
+		std::printf("{\"went\":{%s},\"lands\":\"%s\",\"stay\":%.0f,\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"lap\":%d,\"lapDone\":%d,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"jobs\":%d,\"jobsFailed\":%d,\"dealsTaken\":%d,\"dealsSkipped\":%d,\"bossSeconds\":[%s],\"bossSeen\":%.2f,\"fights\":[%s],\"by\":{%s},\"dealt\":{%s},\"work\":[%s],\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]%s}\n",
+			Went.c_str(), Lands.c_str(), Longest, Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", TripLaps::LapNow(), TripLaps::CompletedNow(), T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, T->Jobs.Done, T->Jobs.Failed, DealSum.Taken, DealSum.Skipped, Bosses.c_str(), BossTime > 0 ? BossSeen / BossTime : 0., Each.c_str(), By.c_str(), Done.c_str(), Work.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str(), PersonJson.c_str());
 		std::fflush(stdout); return 0;
 	}
 }

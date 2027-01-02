@@ -1400,6 +1400,82 @@ music_moon_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The moon's second
 music_moon_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The moon's second piece, layer 3: the tune on a bleeping keyboard, a theremin in the chorus.",Like music_battle_3_tune,,0
 music_moon_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The moon's second piece, layer 4: fast bleeps, organ, rolling toms.",Like music_battle_4_wild,,0
 music_moon_b_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The moon's second piece, extra layer while a boss is there: a growling bass, giant drums, an alarm, a theremin and the stomach.",Like music_battle_5_boss,,0
+music_tide_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 1: a toy march with a tuba, an accordion, a small drum and hammers.",Same rules as music_battle_1_groove,,0
+music_tide_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 2: a parade with bells, trombones and claps.",Same rules as music_battle_2_drive,,0
+music_tide_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 3: the tune on a trumpet, with a recorder and somebody whistling.",Same rules as music_battle_3_tune,,0
+music_tide_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 4: a fast marimba, trumpets, more hammers.",Same rules as music_battle_4_wild,,0
+music_tide_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, extra layer while a boss is there: tubas, kettle drums, an anvil and a choir of guards.",Same rules as music_battle_5_boss,,0
+music_tide_b_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer.",Same rules as music_battle_1_groove,,0
+music_tide_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 2: four on the floor, a chopping guitar and trombones.",Same rules as music_battle_2_drive,,0
+music_tide_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 3: the tune on two trombones.",Same rules as music_battle_3_tune,,0
+music_tide_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 4: a fast organ, trumpets and a cowbell.",Same rules as music_battle_4_wild,,0
+music_tide_b_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, extra layer while a boss is there: a low trombone that slides, a fiddle and a crew that shouts.",Same rules as music_battle_5_boss,,0
+music_tide_king_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, layer 1: a tango with castanets, short fiddles and an accordion.",Same rules as music_battle_1_groove,,0
+music_tide_king_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, layer 2: snare, kettle drums and trumpets.",Same rules as music_battle_2_drive,,0
+music_tide_king_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, layer 3: the tune on an accordion, with a fiddle and a trumpet.",Same rules as music_battle_3_tune,,0
+music_tide_king_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, layer 4: fast fiddles, a marimba and castanets.",Same rules as music_battle_4_wild,,0
+music_tide_king_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, extra layer while a boss is there: trumpets, trombones and a court that has to sing.",Same rules as music_battle_5_boss,,0
+music_trip_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip, windows down, layer 1: a running bass, a palm on the strings, a shaker and a car horn in the breaks.",Same rules as music_battle_1_groove,,0
+music_trip_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip, windows down, layer 2: road rock with ringing guitars.",Same rules as music_battle_2_drive,,0
+music_trip_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip, windows down, layer 3: the tune on a bottle neck guitar, with a harmonica.",Same rules as music_battle_3_tune,,0
+music_trip_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip, windows down, layer 4: an organ, a banjo and fast picking.",Same rules as music_battle_4_wild,,0
+music_trip_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip, windows down, extra layer while a boss is there: a truck's horn, trombones and a ratchet.",Same rules as music_battle_5_boss,,0
+music_trip_b_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip, the night shift, layer 1: disco with a rubber bass, an electric piano and hand drums.",Same rules as music_battle_1_groove,,0
+music_trip_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip, the night shift, layer 2: a funk guitar, claps and a fiddle section.",Same rules as music_battle_2_drive,,0
+music_trip_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip, the night shift, layer 3: the tune on a guitar and a vibraphone, and a voice in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip, the night shift, layer 4: a clavinet, trumpets and fast picking.",Same rules as music_battle_4_wild,,0
+music_trip_b_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip, the night shift, extra layer while a boss is there: low trumpets, a siren and kettle drums.",Same rules as music_battle_5_boss,,0
+music_trip_last_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, layer 1: a tunnel: two notes, kettle drums and a rubber bass.",Same rules as music_battle_1_groove,,0
+music_trip_last_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, layer 2: half as fast, with two loud guitars.",Same rules as music_battle_2_drive,,0
+music_trip_last_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, layer 3: the tune on a guitar with a trombone, a trumpet and a theremin in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_last_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, layer 4: an organ, trumpets and rolling toms.",Same rules as music_battle_4_wild,,0
+music_trip_last_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, extra layer while a boss is there: trumpets, trombones, an anvil and a choir.",Same rules as music_battle_5_boss,,0
+music_trip_coast_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, layer 1: a ukulele, a shaker and hand drums.",Same rules as music_battle_1_groove,,0
+music_trip_coast_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, layer 2: a surf beat with claves.",Same rules as music_battle_2_drive,,0
+music_trip_coast_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, layer 3: the tune on a steel pan, with a flute.",Same rules as music_battle_3_tune,,0
+music_trip_coast_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, layer 4: a marimba and trumpets.",Same rules as music_battle_4_wild,,0
+music_trip_coast_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, extra layer while a boss is there: shell horns and trombones.",Same rules as music_battle_5_boss,,0
+music_trip_redwater_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, layer 1: a galloping bass, coconut hooves and a jaw harp.",Same rules as music_battle_1_groove,,0
+music_trip_redwater_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, layer 2: drums like a train and ringing chords.",Same rules as music_battle_2_drive,,0
+music_trip_redwater_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, layer 3: the tune on a guitar with somebody whistling, a trumpet in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_redwater_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, layer 4: a banjo, a marimba and castanets.",Same rules as music_battle_4_wild,,0
+music_trip_redwater_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, extra layer while a boss is there: trombones, trumpets and a low choir.",Same rules as music_battle_5_boss,,0
+music_trip_dam_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Spillway, layer 1: a harpsichord made of guitar strings, kettle drums and falling drops.",Same rules as music_battle_1_groove,,0
+music_trip_dam_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Spillway, layer 2: a proud beat with recorders.",Same rules as music_battle_2_drive,,0
+music_trip_dam_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Spillway, layer 3: the tune on the harpsichord, two recorders in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_dam_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Spillway, layer 4: a fast harpsichord and an organ.",Same rules as music_battle_4_wild,,0
+music_trip_dam_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Spillway, extra layer while a boss is there: trumpets, kettle drums and a choir.",Same rules as music_battle_5_boss,,0
+music_trip_ship_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for All Aboard, layer 1: steel pans, hand drums, a gourd and the ship's horn.",Same rules as music_battle_1_groove,,0
+music_trip_ship_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for All Aboard, layer 2: timbales and short trumpets.",Same rules as music_battle_2_drive,,0
+music_trip_ship_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for All Aboard, layer 3: the tune on a trumpet behind a plunger, open in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_ship_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for All Aboard, layer 4: fast steel pans and a cowbell.",Same rules as music_battle_4_wild,,0
+music_trip_ship_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for All Aboard, extra layer while a boss is there: the ship's horn, its bell and its crew.",Same rules as music_battle_5_boss,,0
+music_trip_corn_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Popcorn County, layer 1: a jug, a banjo, a washboard and the animals.",Same rules as music_battle_1_groove,,0
+music_trip_corn_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Popcorn County, layer 2: brushes like a late train, a fiddle and claps.",Same rules as music_battle_2_drive,,0
+music_trip_corn_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Popcorn County, layer 3: the tune on banjo and fiddle, a harmonica in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_corn_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Popcorn County, layer 4: a banjo and a fiddle at full speed.",Same rules as music_battle_4_wild,,0
+music_trip_corn_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Popcorn County, extra layer while a boss is there: a tuba, trombones and a fiddle drone.",Same rules as music_battle_5_boss,,0
+music_trip_airport_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Last Call, layer 1: a nylon guitar, an electric piano and the gate chime.",Same rules as music_battle_1_groove,,0
+music_trip_airport_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Last Call, layer 2: a light beat with passport stamps.",Same rules as music_battle_2_drive,,0
+music_trip_airport_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Last Call, layer 3: the tune on a flute, a voice in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_airport_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Last Call, layer 4: a vibraphone and an organ.",Same rules as music_battle_4_wild,,0
+music_trip_airport_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Last Call, extra layer while a boss is there: low trumpets, kettle drums and a jet.",Same rules as music_battle_5_boss,,0
+music_trip_ski_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Powder Pass, layer 1: a tuba, an accordion, sleigh bells and a yodel.",Same rules as music_battle_1_groove,,0
+music_trip_ski_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Powder Pass, layer 2: four on the floor, slapped leather trousers and cow bells.",Same rules as music_battle_2_drive,,0
+music_trip_ski_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Powder Pass, layer 3: the tune on an accordion with a glockenspiel.",Same rules as music_battle_3_tune,,0
+music_trip_ski_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Powder Pass, layer 4: a fast accordion and trumpets.",Same rules as music_battle_4_wild,,0
+music_trip_ski_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Powder Pass, extra layer while a boss is there: alphorns, kettle drums and a cuckoo clock.",Same rules as music_battle_5_boss,,0
+music_trip_moon_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, layer 1: a rubber bass, soft bleeps and long jumps.",Same rules as music_battle_1_groove,,0
+music_trip_moon_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, layer 2: half as fast, with a choir.",Same rules as music_battle_2_drive,,0
+music_trip_moon_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, layer 3: the tune on a theremin, a vibraphone in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_moon_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, layer 4: bleeps, an organ and toms.",Same rules as music_battle_4_wild,,0
+music_trip_moon_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, extra layer while a boss is there: trombones, trumpets and a theremin.",Same rules as music_battle_5_boss,,0
+music_tide_build,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, between the waves: marimba, electric piano and a hammer in no hurry.","24 slow bars, like music_build",,0
+music_trip_garage,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip, the garage: a lazy funk from a radio, and somebody under the car.","24 slow bars, like music_build",,0
+music_tide_win,music,1,False,8.07,-17.0,1,0,0,True,Music,"Tower Defense, all waves cleared.",Instead of music_win,,0
+music_tide_lose,music,1,False,6.01,-19.0,1,0,0,True,Music,"Tower Defense, the tank is empty.",Instead of music_lose,,0
+music_trip_win,music,1,False,8.08,-17.0,1,0,0,True,Music,"Road Trip, the trip is won.",Instead of music_win,,0
+music_trip_lose,music,1,False,5.18,-19.0,1,0,0,True,Music,"Road Trip, the car gives up.",Instead of music_lose,,0
 music_build,music,1,True,72.0,-25.0,1,0,0,True,Music,The building view and the time between waves.,"24 slow bars, exactly as long as the battle layers, on the same beat and scale",,0
 music_title,music,1,True,60.0,-19.0,1,0,0,True,Music,"The title screen, the garage and picking a map.","32 bars. Starts light and grows, so it can begin at any time",,0
 music_title_new,music,1,True,60.0,-19.0,1,0,0,True,Music,"The new song for the title screen, the garage and picking a map.",Made with Google's Flow Music. Plays instead of music_title,,0

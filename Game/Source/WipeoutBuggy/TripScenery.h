@@ -20,7 +20,7 @@ struct FLandModel
 		/** As tall as a skyscraper, one or two in every view: you always know where you are and how far you have come. */
 		Giant
 	};
-	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road };
+	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road, Plaza, Lawn };
 	FName Name, Prize;
 	FString DisplayName;
 	int32 Zone = 0;

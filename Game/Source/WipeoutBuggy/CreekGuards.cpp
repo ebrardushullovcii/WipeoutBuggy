@@ -1,4 +1,5 @@
 #include "CreekGuards.h"
+#include "PhoneCpu.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -38,6 +39,11 @@ void ACreekGuards::AddWall(const FVector& Middle, const FVector& Half, const FQu
 {
 	UBoxComponent* Wall = NewObject<UBoxComponent>(this);
 	Wall->SetBoxExtent(Half * 100.);
+	if (FPhoneCpu::Physics())
+	{
+		if (RootComponent) RootComponent->SetMobility(EComponentMobility::Static);
+		Wall->SetMobility(EComponentMobility::Static);
+	}
 	Wall->SetupAttachment(RootComponent);
 	Wall->SetRelativeLocationAndRotation(Middle * 100., Turn);
 	Wall->SetCollisionObjectType(ECC_WorldStatic);

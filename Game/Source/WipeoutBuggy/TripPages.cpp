@@ -12,7 +12,7 @@ namespace
 
 	FTunePageMaker TripPage(TEXT("Road Trip"), 44, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		P.Action(TEXT("Start a fresh trip"), [Me]
 		{
@@ -72,7 +72,7 @@ namespace
 
 	FTunePageMaker TripPlaces(TEXT("Road Trip stops"), 45, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Zones = FEndlessLand::ReadZones(false);
 		for (int32 i = 0; i < Zones.Num(); ++i)

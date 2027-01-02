@@ -435,7 +435,7 @@ namespace
 
 	FTunePageMaker ScrapbookTunePage(TEXT("Road Trip scrapbook"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		P.Switch(TEXT("License plates on the cars"), "TripPlates", [] { return bPlates; }, [](bool b) { bPlates = b; }).Starts(1).EveryCar();

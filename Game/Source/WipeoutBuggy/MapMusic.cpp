@@ -1,5 +1,6 @@
 // The music and the background of every map. All files come from art/sound. The import only takes sounds whose full name stands in the code in quotes, so every name is written out here.
 #include "MapMusic.h"
+#include "ModeMusic.h"
 #include "Misc/PackageName.h"
 #include "TunePanel.h"
 
@@ -78,12 +79,13 @@ int32 FMapMusic::PieceFor(FName Map, int32 Wave, bool bLast)
 
 int32 FMapMusic::Instead(FName Map, int32 Piece)
 {
+	if (FModeMusic::IsPiece(Piece)) return FModeMusic::Instead(Piece);
 	for (const FSong& S : Songs) if (S.New == Piece) return S.Old;
 	for (const FPlace& B : Before) if (B.Map == Map) for (const FPlace& P : Places) if (P.Map == Map) return Piece == P.First ? B.First : Piece == P.Second ? B.Second : 0;
 	return 0;
 }
 
-FName FMapMusic::Layer(int32 Piece, int32 Which) { return Music[FMath::Clamp(Piece, 0, Pieces - 1)][FMath::Clamp(Which, 0, Layers - 1)]; }
+FName FMapMusic::Layer(int32 Piece, int32 Which) { return FModeMusic::IsPiece(Piece) ? FModeMusic::Layer(Piece, Which) : Music[FMath::Clamp(Piece, 0, Pieces - 1)][FMath::Clamp(Which, 0, Layers - 1)]; }
 
 const TArray<FName>& FMapMusic::Titles()
 {
@@ -93,8 +95,12 @@ const TArray<FName>& FMapMusic::Titles()
 
 FName FMapMusic::Title()
 {
+#if PLATFORM_IOS
+	return Titles()[1];
+#else
 	static const bool bThere = FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + Titles()[1].ToString());
 	return Titles()[bThere];
+#endif
 }
 
 FName FMapMusic::Surroundings(FName Map) { return OnlySurroundings > 0 && AllSurroundings().IsValidIndex(OnlySurroundings - 1) ? AllSurroundings()[OnlySurroundings - 1] : PlaceOf(Map).Around; }
@@ -107,6 +113,7 @@ const TArray<FName>& FMapMusic::AllSurroundings()
 
 bool FMapMusic::IsFor(FName Sound, FName Map)
 {
+	if (FModeMusic::Has(Sound)) return false; // the modes bring theirs when they want to hear them
 	// Called for every row of the sound catalogue, most of which have no map restriction.
 	static const TMap<FName, int32> ByLayer = []
 	{
@@ -127,10 +134,22 @@ namespace
 {
 	static FTunePageMaker Lines(TEXT("Sound"), 51, [](FTunePage& P, UTunePanel&)
 	{
+#if PLATFORM_IOS
+		// Phone builds omit the 15 replaced old pieces, so only list the 16 active pieces (Moon's 1st piece + 15 new songs).
+		static const int32 PhonePieces[] = { 0, 19, 20, 21, 22, 23, 24, 17, 18, 25, 26, 27, 28, 29, 30, 15, 31 };
+		P.Choice(TEXT("Battle music"), "MapMusicPhone", [] { return TArray<FString>{ TEXT("This map's own"),
+			TEXT("The coast"), TEXT("The coast, second piece"), TEXT("Redwater"), TEXT("Redwater, second piece"),
+			TEXT("The dam"), TEXT("The dam, second piece"), TEXT("The ship"), TEXT("The ship, second piece"),
+			TEXT("Corn field"), TEXT("Corn field, second piece"), TEXT("Airport"), TEXT("Airport, second piece"),
+			TEXT("Ski valley"), TEXT("Ski valley, second piece"), TEXT("Moon"), TEXT("Moon, second piece") }; },
+			[] { for (int32 i = 0; i < int32(UE_ARRAY_COUNT(PhonePieces)); ++i) if (PhonePieces[i] == FMapMusic::OnlyPiece) return i; return 0; },
+			[](int32 I) { FMapMusic::OnlyPiece = PhonePieces[FMath::Clamp(I, 0, int32(UE_ARRAY_COUNT(PhonePieces)) - 1)]; }).Starts(0);
+#else
 		P.Choice(TEXT("Battle music"), "MapMusic", [] { return TArray<FString>{ TEXT("This map's own"), TEXT("The coast"), TEXT("The coast, second piece"), TEXT("Redwater"), TEXT("Redwater, second piece"), TEXT("The dam"), TEXT("The dam, second piece"),
 			TEXT("The ship"), TEXT("The ship, second piece"), TEXT("Corn field"), TEXT("Corn field, second piece"), TEXT("Airport"), TEXT("Airport, second piece"), TEXT("Ski valley"), TEXT("Ski valley, second piece"), TEXT("Moon"), TEXT("Moon, second piece"), TEXT("The ship, new song"), TEXT("The ship, new second song"), TEXT("The coast, new song"), TEXT("The coast, new second song"),
 			TEXT("Redwater, new song"), TEXT("Redwater, new second song"), TEXT("The dam, new song"), TEXT("The dam, new second song"), TEXT("Corn field, new song"), TEXT("Corn field, new second song"), TEXT("Airport, new song"), TEXT("Airport, new second song"), TEXT("Ski valley, new song"), TEXT("Ski valley, new second song"), TEXT("Moon, new second song") }; },
 			[] { return FMapMusic::OnlyPiece; }, [](int32 I) { FMapMusic::OnlyPiece = I; }).Starts(0);
+#endif
 		P.Switch(TEXT("Another piece of music in every second wave"), "MapMusicSecond", [] { return FMapMusic::bSecondPiece; }, [](bool b) { FMapMusic::bSecondPiece = b; }).Starts(1);
 		P.Choice(TEXT("Background"), "MapSurroundings", [] { return TArray<FString>{ TEXT("This place's own"), TEXT("Beach"), TEXT("Desert wind"), TEXT("Cold lake"), TEXT("Corn field"), TEXT("Airport"), TEXT("Mountains"), TEXT("Moon") }; },
 			[] { return FMapMusic::OnlySurroundings; }, [](int32 I) { FMapMusic::OnlySurroundings = I; }).Starts(0);

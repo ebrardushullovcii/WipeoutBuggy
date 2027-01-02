@@ -17,6 +17,7 @@
 #include "TripCards.h"
 #include "TripExtras.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripSigns.h"
 #include "TripTables.h"
 #include "TunePanel.h"
@@ -231,7 +232,7 @@ struct FTripDeals : FTripExtra
 		const float AheadDist = bRightAhead ? 26.f : TripDeals::Ahead;
 		const float SideDist = bRightAhead ? 0.f : SideSign * TripDeals::Side * DealDice.FRandRange(.82f, 1.18f);
 		OfferSpot = DealGroundSpot(Trip, Trip.Ahead(AheadDist, SideDist));
-		Trip.Noise2D("XpPickup");
+		Trip.Noise2D("TripDealOffer");
 		return true;
 	}
 
@@ -277,7 +278,7 @@ struct FTripDeals : FTripExtra
 		Trip.Weapons->Refresh();
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0., 0., 180.), 42);
 		Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 1400.f, Info.Color, .6f);
-		Trip.Noise2D("LootEpic");
+		Trip.Noise2D("TripDealCurse");
 		Trip.Say(Info.Title + TEXT("   /   ") + Info.Cost, true);
 	}
 
@@ -297,7 +298,7 @@ struct FTripDeals : FTripExtra
 		Trip.Meta.Count("DealBlood", 1.f);
 		Trip.Effects->Confetti(DropAt + FVector(0., 0., 180.), 36);
 		Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 1400.f, Info.Color, .6f);
-		Trip.Noise2D("LootOpen");
+		Trip.Noise2D("TripDealBlood");
 		Trip.Say(Info.Title + TEXT("   /   Golden chest ahead"), true);
 	}
 
@@ -323,7 +324,7 @@ struct FTripDeals : FTripExtra
 		BetFull = BetLeft = FMath::Max(Info.Duration + (bGrace ? 6.f : 0.f), 10.f);
 		SpawnBetElite(Trip, Info.ParamC * FMath::Max(TripDeals::RiskScale, .5f));
 		Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 1400.f, Info.Color, .6f);
-		Trip.Noise2D("LastRush");
+		Trip.Noise2D("TripDealBet");
 		Trip.Say(Info.Title + TEXT("   /   Beat the marked elite in time"), true);
 	}
 
@@ -336,7 +337,7 @@ struct FTripDeals : FTripExtra
 		if (!Trip.BossId) { Trip.BossId = Boss.Id; Trip.LastBoss = Trip.News.RoundSeconds; }
 		bEarlyBossPending = true;
 		Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 1500.f, Info.Color, .6f);
-		Trip.Noise2D("LastRush");
+		TripSound::Comes(Trip, Boss.Info->Name);
 		Trip.Say(Info.Title + TEXT("   /   Beat him for double his prize"), true);
 	}
 
@@ -349,7 +350,7 @@ struct FTripDeals : FTripExtra
 		Trip.TakeStars(float(NeedNow) * FMath::Max(TripDeals::RewardScale, .5f), 0);
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0., 0., 180.), 36);
 		Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 1400.f, Info.Color, .6f);
-		Trip.Noise2D("LootRare");
+		Trip.Noise2D("TripDealSwap");
 		Trip.Say(Info.Title + TEXT("   /   ") + Info.Get, true);
 	}
 
@@ -364,7 +365,7 @@ struct FTripDeals : FTripExtra
 			Trip.Foes.SendGroup(Trip, "Surfer", Trip.Ahead(34.f, 16.f), 10, true);
 		}
 		Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 1500.f, Info.Color, .6f);
-		Trip.Noise2D("WaveStart");
+		Trip.Noise2D("TripDealRush");
 		Trip.Say(Info.Title + TEXT("   /   Survive for a bonus chest"), true);
 	}
 
@@ -409,7 +410,7 @@ struct FTripDeals : FTripExtra
 			Trip.HealCar(Trip.MaxHealth * .25f * TripDeals::RewardScale);
 			Trip.Effects->Confetti(CarAt + FVector(0., 0., 200.), 48);
 			Trip.Effects->Ring(CarAt, 1600.f, FLinearColor(1.f, .78f, .1f), .6f);
-			Trip.Noise2D("XpLarge");
+			Trip.Noise2D("TripDealWon");
 			Trip.Say(TEXT("Bet won!   /   Triple gas and a chest"), true);
 		}
 		else
@@ -417,7 +418,7 @@ struct FTripDeals : FTripExtra
 			if (Trip.Surfers->Alive() + 12 <= TripSettings::Limit)
 				Trip.Foes.SendGroup(Trip, "Surfer", Trip.Ahead(26.f, 0.f), 12, true);
 			Trip.HurtCar(Trip.MaxHealth * .10f * TripDeals::RiskScale, TEXT("Deal"), nullptr);
-			Trip.Noise2D("Denied");
+			Trip.Noise2D("TripDealLost");
 			Trip.Say(TEXT("Bet lost   /   The crowd collects"), true);
 		}
 	}
@@ -439,7 +440,7 @@ struct FTripDeals : FTripExtra
 		Trip.HealCar(Trip.MaxHealth * HealShare);
 		Trip.Meta.Count("DealBossesWon", 1.f);
 		Trip.Effects->Confetti(CarAt + FVector(0., 0., 220.), 64);
-		Trip.Noise2D("XpLarge");
+		Trip.Noise2D("TripDealWon");
 		Trip.Say(TEXT("Double boss prize!   /   Extra rule and golden chest"), true);
 	}
 
@@ -535,7 +536,7 @@ struct FTripDeals : FTripExtra
 				Trip.HealCar(Trip.MaxHealth * .20f * TripDeals::RewardScale);
 				Trip.Meta.Money.Burst(Trip, CarAt + Trip.Buggy->GetActorForwardVector() * 1400., FMath::RoundToInt(12.f * TripDeals::RewardScale), 7.f);
 				Trip.Effects->Confetti(CarAt + FVector(0., 0., 200.), 42);
-				Trip.Noise2D("XpLarge");
+				Trip.Noise2D("TripDealWon");
 				Trip.Say(TEXT("Survived double trouble!   /   Bonus chest and repairs"), true);
 			}
 		}
@@ -806,7 +807,7 @@ namespace
 {
 	FTunePageMaker DealsPage(TEXT("Road Trip deals"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		P.Switch(TEXT("Deals at the roadside"), "TripDeals", [] { return TripDeals::bOn; }, [](bool b) { TripDeals::bOn = b; }).Starts(1).EveryCar();

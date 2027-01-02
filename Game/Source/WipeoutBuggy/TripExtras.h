@@ -26,6 +26,8 @@ struct FTripTile
 	bool bOpen = true, bHidden = false, bPicked = false, bNew = false, bCar = false;
 	/** Open, but not to be had right now: it costs too much. */
 	bool bFaint = false;
+	/** The picture lies on a disc in Color, and Note is a price in gas money. */
+	bool bDisc = false, bCosts = false;
 };
 
 /** A page of the garage that is made of tiles. Whoever has one only says what is on it, and TripTiles.cpp draws it and reads the keys. */
@@ -43,10 +45,14 @@ struct FTripTilePage
 	virtual int32 Columns() const { return 6; }
 	/** One line below the tiles: "112 of 214 found". */
 	virtual FString Line() const { return FString(); }
+	/** False when the key for a new trip should do the same as Enter here. */
+	virtual bool CanDriveOff(int32 Filter) const { return true; }
+	/** For a page that draws its left side itself, such as a map: everything in this box, and Spot for each of Tiles that can be clicked. False leaves it to the tiles. */
+	virtual bool Draw(const Sign::FPainter& P, int32 Filter, int32 Selected, FVector2f At, FVector2f Size, TFunctionRef<void(int32, FVector2f, FVector2f)> Spot) const { return false; }
 };
 
 /** The page of an extra, by its place in the garage. Each name is one of FTripPages::EPage. */
-enum class ETripShelf : uint8 { None, Dares, Daily, Ranks, Secrets, Scrapbook };
+enum class ETripShelf : uint8 { None, Dares, Daily, Vacation, Ranks, Secrets, Scrapbook };
 
 /**
  * A piece of Road Trip with a file of its own, such as the dares or the ladders of the cars. The trip calls all of them at the same moments, so none has to touch the others.
@@ -110,6 +116,7 @@ FTripExtra& TheTripLadders(); // TripLadders.cpp: every car and driver grows wit
 FTripExtra& TheTripDares();   // TripDares.cpp: odd trips and things that make one harder for more pay
 FTripExtra& TheTripDaily();   // TripDaily.cpp: the trip of the day
 FTripExtra& TheTripDetours(); // TripDetours.cpp: harder and harder after a win on hard
+FTripExtra& TheTripVacation(); // TripVacation.cpp: seven stops with a map
 FTripExtra& TheTripLaps();    // TripLaps.cpp: the shape of the endless part
 FTripExtra& TheTripSecrets(); // TripSecrets.cpp: one in every land
 FTripExtra& TheTripDeals();   // TripDeals.cpp: risks at the roadside

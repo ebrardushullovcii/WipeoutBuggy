@@ -102,3 +102,24 @@ Meadow,Airport,,Tuft,Maps/Airport/Plants/Meadow_00_LOD0,1.3,0,0,0,10,Verge,,0
 MeadowB,Airport,,Tuft,Maps/Airport/Plants/Meadow_02_LOD0,1.3,0,0,0,8,Verge,,0
 Tulip,Airport,,Tuft,Maps/Airport/Plants/Tulip_01_LOD0,1.3,0,0,0,6,Verge,,0
 Azalea,Airport,,Tuft,Maps/Airport/Plants/Azalea_00_LOD0,1.1,0,0,0,2,Verge,,0
+DropTower,Park,the Second Thoughts,Sight,Trip/Park/DropTower_frame+DropTower_seats,1.35,0.3,7,58,0,Any,Chest,0
+Carousel,Park,the Merry-Go-Nowhere,Sight,Trip/Park/Carousel_base+Carousel_ride,1.5,0.3,14,22,0,Any,Repair,0
+BigTop,Park,the Little Big Top,Sight,Trip/Park/BigTop,1.25,0.3,18,24,0,Any,Boost,0
+SeaSick,Park,the Sea Sick,Sight,Trip/Park/SeaSick_frame+SeaSick_ship^15,1.5,0.35,13,20,0,Any,Chest,0
+GiantFerris,Park,,Giant,Trip/Park/Ferris_stand+Ferris_wheel^52,1.45,4.5,26,150,0,Any,,0
+GiantCoaster,Park,,Giant,Trip/Park/Coaster_frame+Coaster_train^34,1.25,3.2,16,90,0,Any,,0
+ParkTickets,Park,,Big,Trip/Park/TicketBooth,1.25,0.1,4.2,10,0.16,Lawn,,0
+ParkStall,Park,,Big,Trip/Park/GameStall,1.25,0.1,5,8,0.16,Lawn,,0
+ParkLamp,Park,,Small,Trip/Park/Lamp,1.15,0.1,0,0,2.2,Road,,0
+CandyTree,Park,,Small,Trip/Park/CandyTree,1.5,0.15,0,0,4,Lawn,,0.5
+CandyTreeBlue,Park,,Small,Trip/Park/CandyTreeBlue,1.5,0.15,0,0,3,Lawn,,0.5
+Lollipop,Park,,Small,Trip/Park/Lollipop,1.1,0.15,0,0,1.6,Lawn,,0
+Topiary,Park,,Small,Trip/Park/Topiary,1.5,0.1,0,0,1.2,Lawn,,0
+CandyCane,Park,,Small,Trip/Park/CandyCane,1.3,0.1,0,0,1.4,Lawn,,0
+ParkBalloons,Park,,Small,Trip/Park/Balloons,1.3,0.1,0,0,0.8,Lawn,,0
+ParkPinwheel,Park,,Small,Trip/Park/Pinwheel_pole+Pinwheel_wheel^3.3,1.4,0.1,0,0,1.1,Lawn,,0
+ParkTrampoline,Park,,Small,Trip/Park/Trampoline,1,0.05,0,0,0.5,Lawn,,0
+ParkJack,Park,,Small,Trip/Park/Jack_box+Jack_goose,1.1,0.05,0,0,0.45,Lawn,,0
+ParkGrass,Park,,Tuft,Trip/Park/Grass,1.5,0,0,0,18,Lawn,,0
+ParkFlower,Park,,Tuft,Trip/Park/NightFlower,1.6,0,0,0,8,Lawn,,0
+ParkSpilled,Park,,Tuft,Trip/Park/Spilled,1.2,0,0,0,2,Any,,0

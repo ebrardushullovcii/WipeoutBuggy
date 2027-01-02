@@ -17,6 +17,16 @@ struct FLandFall
 	float Size = 1.f;
 };
 
+/** Something that reacts to the car, see TripToys.h: on a tile, a sight (Of = 1) or a giant (Of = 2). */
+struct FLandToy
+{
+	FIntPoint Tile = FIntPoint(0, 0);
+	int32 Slot = 0, Model = 0, Of = 0;
+	FVector At = FVector::ZeroVector;
+	float Yaw = 0.f, Scale = 1.f;
+	bool operator==(const FLandToy& O) const { return Tile == O.Tile && Slot == O.Slot && Of == O.Of && Model == O.Model; }
+};
+
 /** The worker only knows the formula. Components, collision and scenery stay on the game thread. */
 class FTripGround
 {
@@ -50,6 +60,12 @@ public:
 	virtual void AllSights(TArray<TPair<FIntPoint, FLandThing>>& Out) const = 0;
 	/** Nothing stands in these circles, whose Z is their radius in cm, until the next call or the next land. */
 	virtual void MakeRoom(const TArray<FVector>& Circles) = 0;
+	/** The models that move by themselves (1) or react to the car (2). Those don't topple when it touches them. One number for each of FLandScenery::Models. */
+	virtual void SetToys(const TArray<uint8>& Models) = 0;
+	/** All of those around a place. */
+	virtual void ToysNear(const FVector& At, float Radius, TArray<FLandToy>& Out) const = 0;
+	/** Moves one piece of a toy, or all of them with -1, away from where it stands: in its own metres and axes, about the piece's own origin. */
+	virtual void Pose(const FLandToy& Toy, int32 Part, const FTransform& Move) = 0;
 	/** Puts the scenery down again, after F1 changed how much of it there is. */
 	virtual void Replant() = 0;
 };

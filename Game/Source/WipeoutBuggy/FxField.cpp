@@ -1,4 +1,10 @@
 #include "FxField.h"
+#include "Crowd.h"
+#include "EngineUtils.h"
+#include "PhoneCpu.h"
+#include "PhoneHeat.h"
+#include "PhoneUnseen.h"
+#include "LensRoom.h"
 #include "LightShapes.h"
 #include "DrivingEffects.h"
 #include "SpeedSwitches.h"
@@ -100,7 +106,8 @@ void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVecto
 		const FWeaponShow::FScope Done(FWeaponShow::Of, 1.f); // the strips are smaller already
 		if (StripFx::Splash(this, At, Power, Look, Drift, KnownGroundZ)) return;
 	}
-	const int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
+	int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
+	if (FPhoneCpu::Instances()) N = FMath::Max(N / 2, 2);
 	const FLinearColor C = Tint(Look);
 	for (int32 i = 0; i < N; ++i)
 	{
@@ -122,7 +129,8 @@ void AFxField::Foam(const FVector& At, float Power)
 {
 	Recent += 1.f;
 	Power *= FWeaponShow::Part(0.35f) * FClearFight::Splash(Recent) * FWeaponShow::NearMine(At);
-	const int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
+	int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
+	if (FPhoneCpu::Instances()) N = FMath::Max(N / 2, 2);
 	MeterBits(At, N, 29.f * (0.6f + 0.5f * Power), 0.5f);
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 300.f)) return;
 	for (int32 i = 0; i < N; ++i)
@@ -157,6 +165,7 @@ void AFxField::Burst(const FVector& At, int32 Count, float Power, const FLinearC
 {
 	Count = Fewer(Count); Power *= FWeaponShow::Part(0.55f);
 	if (const float Calm = FWeaponShow::NearMine(At); Calm < 1.f) { Count = FMath::Max(FMath::RoundToInt(Count * Calm), 1); Power *= 0.5f + 0.5f * Calm; }
+	if (FPhoneCpu::Instances()) Count = FMath::Max(Count / 2, FMath::Min(Count, 2));
 	MeterBits(At, Count, 29.f * (0.6f + 0.5f * Power), 0.55f);
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 350.f)) return;
 	for (int32 i = 0; i < Count; ++i)
@@ -208,13 +217,23 @@ void AFxField::Advance(float Dt)
 	{
 		FFxShot& S = Shots[i];
 		S.Time += Dt;
-		if (S.Follow) S.To = S.Follow();
+		if (S.bHasTowerFlight && S.FiredBy) S.TowerFlight.Follow(*S.FiredBy, S.Look == EFxLook::Snow, S.To);
+		else if (S.Follow) S.To = S.Follow();
 		if (S.Time >= S.Flight) { ScratchLanded.Add(MoveTemp(S)); Shots.RemoveAtSwap(i, EAllowShrinking::No); }
 	}
 	for (int32 i = 0; i < ScratchLanded.Num(); ++i)
 	{
 		FFxShot& LandedShot = ScratchLanded[i];
-		if (LandedShot.Land) { const FWeaponShow::FScope Mine(LandedShot.Of, LandedShot.Show); LandedShot.Land(LandedShot.To); }
+		if (LandedShot.bHasTowerFlight && LandedShot.FiredBy)
+		{
+			const FWeaponShow::FScope Mine(LandedShot.Of, LandedShot.Show);
+			LandedShot.TowerFlight.Land(*LandedShot.FiredBy, LandedShot.Look == EFxLook::Snow, LandedShot.To);
+		}
+		else if (LandedShot.Land)
+		{
+			const FWeaponShow::FScope Mine(LandedShot.Of, LandedShot.Show);
+			LandedShot.Land(LandedShot.To);
+		}
 	}
 	ScratchLanded.Reset();
 	Puffs->Advance(Dt);
@@ -245,7 +264,7 @@ void AFxField::Beam(const FVector& From, const FVector& To, float Width, const F
 	const FVector D = To - From;
 	const float L = D.Size();
 	if (L < 1.f) return;
-	Width *= FWeaponShow::Part(0.55f) * UPuffField::Bigger;
+	Width = FLensRoom::Beam(From, To, Width * FWeaponShow::Part(0.55f) * UPuffField::Bigger);
 	const FVector MidPt = From + D * 0.5;
 	if (FWeaponShow::bReach) FWeaponShow::Seen(MidPt, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(MidPt, L * 0.5f + Width)) return;
@@ -257,7 +276,7 @@ void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, co
 	const FVector D = To - From;
 	const float L = D.Size();
 	if (L < 1.f) return;
-	Width *= FWeaponShow::Part(0.55f) * UPuffField::Bigger;
+	Width = FLensRoom::Beam(From, To, Width * FWeaponShow::Part(0.55f) * UPuffField::Bigger);
 	const FVector MidPt = From + D * 0.5;
 	if (FWeaponShow::bReach) FWeaponShow::Seen(MidPt, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(MidPt, L * 0.5f + Width)) return;
@@ -297,6 +316,8 @@ void AFxField::Cloud(const FVector& At, float Big)
 void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin)
 {
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(At + FVector(0, 0, Height * 0.5f), FMath::Max(Radius * 1.5f, Height * 0.6f), Height)) return;
+	// Its top is 1.7 times as wide as it hits.
+	if (const float Fits = FLensRoom::Fit(At + FVector(0, 0, Height * 0.5f), FVector(Radius * 1.5f, Radius * 1.5f, Height * 0.5f)); Fits < 1.f) { Radius *= Fits; Height *= Fits; }
 	if (bLightTornado)
 	{
 		// One closed shape, so there's never more than one layer of it to draw. Its ridges seem to climb as it turns.
@@ -318,7 +339,9 @@ void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin
 void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge)
 {
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, 160.f * Size)) return;
-	(bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(Yaw), At, FVector(Size)));
+	// Quantizing idle spin yaw on phones lets grounded XP star pools sleep 2 of every 3 frames while magnetized stars glide smoothly.
+	const float DrawnYaw = FPhoneCpu::Instances() ? FMath::FloorToFloat(Yaw / 15.f) * 15.f : Yaw;
+	(bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(DrawnYaw), At, FVector(Size * FPhoneLook::Loot)));
 }
 
 void AFxField::Snowman(const FVector& At, float Yaw, float Size)
@@ -350,7 +373,7 @@ void AFxField::Band(const FVector& From, const FVector& To, const FVector& Side,
 	Bands.Add(FTransform(FRotationMatrix::MakeFromXY(D, Side).ToQuat(), Mid + FVector(0, 0, 14), FVector(L / 100., Width / 100., 1.)), { Color.R, Color.G, Color.B, .6f, Alpha });
 }
 
-void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon, const FQuat& Lies)
+void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon, const FQuat& Lies, bool bWarns)
 {
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, Radius + 100.f)) return;
@@ -362,6 +385,25 @@ void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Col
 			Mark.bCovered = true;
 			Alpha = FMath::Min(Alpha, .12f);
 		}
+	if (FPhoneLook::bDotRings && !bWarns && Radius > 220.f) // small ones too: a dozen hits in a row piled up into one brown plate
+	{
+		if (!Ground.IsValid()) if (const TActorIterator<ACrowd> It(GetWorld()); It) Ground = *It;
+		if (ACrowd* Floor = Ground.Get())
+		{
+			// As bright as the line around a disc, which is four times as strong as what's inside.
+			const float Out = FMath::Min(Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) * 3.5f, 0.9f), Dot = FMath::Clamp(Radius * 0.022f, 12.f, 40.f) / 50.f;
+			if (Out < 0.03f) return;
+			const int32 Count = FMath::Clamp(FMath::RoundToInt(UE_TWO_PI * Radius / 190.f), 10, 64);
+			for (int32 i = 0; i < Count; ++i)
+			{
+				float Sin, Cos;
+				FMath::SinCos(&Sin, &Cos, UE_TWO_PI * i / Count);
+				const FVector2f P(float(At.X) + Cos * Radius, float(At.Y) + Sin * Radius);
+				Discs.Add(FTransform(FQuat::Identity, FVector(P.X, P.Y, Floor->Ground(P, float(At.Z) + 600.f) + 16.f), FVector(Dot, Dot, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Out });
+			}
+			return;
+		}
+	}
 	Discs.Add(FTransform(Lies, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) });
 }
 
@@ -376,12 +418,15 @@ void AFxField::Draw()
 	// Submit warnings last to the same instance pool, without adding another pass.
 	for (const FWarningDisc& Mark : Warnings)
 		DrawDisc(Mark.At, Mark.Radius, Mark.bCovered ? FLinearColor(1.f, .055f, .018f) : Mark.Color,
-			Mark.bCovered ? .18f + .8f * Mark.Alpha : Mark.Alpha, false);
+			Mark.bCovered ? .18f + .8f * Mark.Alpha : Mark.Alpha, false, FQuat::Identity, true);
 	Warnings.Reset();
+	const bool bPhoneFarFx = FPhoneUnseen::DistantRate() && View.bValid;
 	for (const FFxShot& S : Shots)
 	{
 		const FLinearColor C = Tint(S.Look);
-		for (int32 k = 0; k < FMath::Max(S.Trail, 1); ++k)
+		int32 TrailCount = FMath::Max(S.Trail, 1);
+		if (bPhoneFarFx && TrailCount > 2 && FVector::DistSquared(View.Eye, S.To) > 6000.0 * 6000.0) TrailCount = 2;
+		for (int32 k = 0; k < TrailCount; ++k)
 		{
 			const float A = FMath::Clamp(S.Time / S.Flight - k * 0.055f, 0.f, 1.f);
 			if (k > 0 && A <= 0.f) break;

@@ -21,6 +21,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **They are part of the same game,** like Arena or TFT in League of Legends: they play very differently and may look different, but with the same engine, assets and quality. No shortcuts and no simplified versions.
 - **Tower defense is seen from above in the real 3D world,** with the game's own towers, surfers, plants, water and light. The flat board he saw first was ugly.
+- **Both modes become full modes** (1 January 2027), with their own mechanics, maps and content like the main game, and no small versions in between. The new look of tower defense's first island is right, and he judges the whole mode once it is polished and balanced.
 - **A version for the browser is fine for trying things quickly.** In the end everything belongs in the game.
 
 ### Later maps get a bit harder · 30 December 2026
@@ -380,6 +381,12 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New:** opening it shows the mouse cursor, everything in it can be clicked, and the game keeps running.
 
 ## Decided by agents, not confirmed by the owner
+
+### The menus of Tower Defense and Road Trip · 2 January 2027
+
+- **Play on the title still leads straight to the main game's maps.** "More ways to play" leads to "Where to?", a page with a postcard for each way to play. Both modes are offered to everybody from the start.
+- **Both modes use the main game's signs, colors and plan for a page,** so all three feel like one game. See [mode-menus.md](mode-menus.md).
+- **Free play in Tower Defense has its own sign** beside the start button, once somebody has played a first game.
 
 ### Edge arrows · 29 December 2026
 

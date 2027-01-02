@@ -82,6 +82,8 @@ public:
 	float GetThrough() const { return CornSays; }
 	/** Share of the usual gravity that counts in the air on this map. 1 everywhere but on the moon. */
 	float MapGravity() const { return Sim.Place.AirGravity; }
+	/** Seconds that are left to start a flip in this jump. Below 0 it is too late. */
+	float FlipTimeLeft() const { return Sim.LandsIn() - Sim.FlipNeeds(Tuning()); }
 	/** Moves the car, its speed and the camera along with it, without a cut. For coming back in on the other side of the moon. */
 	void Shift(const FVector& By);
 	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
@@ -216,6 +218,9 @@ public:
 	FBuggyInput AutoInput;
 	/** When true, race AI inputs are latched on the race director's fixed 60 Hz step instead of every render frame. Human input is unaffected. */
 	bool bRaceAutoLatch = false;
+	bool bPaceAutoHold = false;
+	bool bPendingPaceScrape = false;
+	FVector PendingPaceScrapeAway = FVector::ZeroVector;
 	void LatchAutoInput();
 	/** Disable unused overlap checks on buggy components and throttle Driver skeletal anim to 30 Hz (OPT: BuggyClean). */
 	static inline bool bCleanBuggy = true;
@@ -260,7 +265,7 @@ private:
 	void LoadDriver();
 	/** In NewCars.cpp. True when it bounced off instead of sliding along. */
 	bool Bounce(const FVector& Away, const AActor* Off);
-	float BounceRest = 0.f;
+	float BounceRest = 0.f, WallRumbleAt = -10.f;
 	/** The parts that only one of the five newest cars has. Empty for all others. */
 	TSharedPtr<struct FNewCarLooks> NewLooks;
 	bool bFlopSound = false;
@@ -376,4 +381,5 @@ private:
 	TArray<const AActor*> RacersNearby;
 	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
 	TArray<FThinWall> Thin;
+	TSet<UStaticMeshComponent*> FadeInTheWay;
 };

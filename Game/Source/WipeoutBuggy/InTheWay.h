@@ -37,6 +37,8 @@ public:
 	static bool IsLight(const UPrimitiveComponent* C) { return C && C->ComponentHasTag(Light); }
 	/** For a look that should pass these pieces as if they weren't there. */
 	static void LookPast(const UWorld* World, FCollisionQueryParams& Q);
+	/** Signs of the map between the lens and the car, found by their size and place. On an iPhone one covered the whole car, although the looks for walls should have found it. Arches stay out: one drives through those. */
+	static void Signs(const UWorld* World, const FVector& Eye, const FVector& Car, float Side, TSet<class UStaticMeshComponent*>& Out);
 	/** After the F1 switch for the map pieces changed. */
 	static void Apply();
 

@@ -1,4 +1,6 @@
 #include "MergedArt.h"
+#include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "InstancePool.h"
 #include "MergedTowers.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -252,9 +254,17 @@ void FMergedArt::FPool::End(int32 Index)
 			if (FMath::Abs(Data[Idx] - LastData[Idx]) > 0.0005f) { bDataChanged = true; break; }
 		}
 	}
-	if (!bTransformChanged && !bDataChanged && !bHadMotion) return;
+	const bool bSkipPrev = FPhoneCpu::SkipPrevTransforms();
+	if (bSkipPrev && bHasPrev)
+	{
+		bHasPrev = false;
+		Comp->SetHasPerInstancePrevTransforms(false);
+		Comp->PerInstancePrevTransform.Reset();
+		Comp->MarkRenderStateDirty();
+	}
+	if (!bTransformChanged && !bDataChanged && (!bHadMotion || bSkipPrev)) return;
 
-	if (bMoving && !bHasPrev)
+	if (!bSkipPrev && bMoving && !bHasPrev)
 	{
 		bHasPrev = true;
 		Comp->SetHasPerInstancePrevTransforms(true);
@@ -290,7 +300,7 @@ void FMergedArt::FPool::End(int32 Index)
 		Comp->BatchUpdateInstancesTransforms(0, Now, Now, false, false, true);
 		++FSpeedLab::CurPoolsChanged;
 	}
-	bHadMotion = bMoving;
+	bHadMotion = bMoving && !bSkipPrev;
 	Shown = Used;
 	if (bDataChanged) LastData = Data;
 }
@@ -317,7 +327,7 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FName Model, FShown& InSho
 	Comp->bCastContactShadow = false;
 	Comp->bAffectDistanceFieldLighting = false;
 	Comp->bAffectDynamicIndirectLighting = false;
-	if (InPool.bHasPrev) Comp->SetHasPerInstancePrevTransforms(true);
+	if (InPool.bHasPrev && !FPhoneCpu::SkipPrevTransforms()) Comp->SetHasPerInstancePrevTransforms(true);
 	Comp->NumCustomDataFloats = 6;
 	// The graphics card moves the points far away from where the mesh thinks they are.
 	Comp->SetWorldPositionOffsetDisableDistance(0);
@@ -400,7 +410,7 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	if (!M || Fade <= 0.f) return;
 	Need(Model);
 	const float F = Frame(*M, Play.Clip, Play.Time), From = Play.Blend < 1.f ? Frame(*M, Play.Was, Play.WasTime) : F;
-	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
+	const bool bKnown = Memo && Memo->Seen + FPhonePace::FrameGap() >= GFrameCounter;
 	const FTransform Was = bKnown ? Memo->At : At;
 	const float CustomData[6] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
 	const double Dist = FVector::Dist(Eye, At.GetLocation());
@@ -462,7 +472,8 @@ UStaticMeshComponent* FMergedArt::MakeSolid(FName Model, const FTransform& At) c
 	S->SetCastShadow(false);
 	S->SetPhysMaterialOverride(CachedWood.Get());
 	S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
-	S->SetupAttachment(Owner->GetRootComponent());
+	if (FPhoneCpu::Physics()) S->SetMobility(EComponentMobility::Static);
+	else S->SetupAttachment(Owner->GetRootComponent());
 	S->SetWorldTransform(FTransform(At.GetRotation(), At.GetLocation()));
 	S->SetVisibility(false);
 	S->SetHiddenInGame(true);
