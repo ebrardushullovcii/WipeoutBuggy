@@ -92,7 +92,7 @@ def two1(p):
     skank = stabs(p, ((.5, .22), (1.5, .22), (2.5, .22), (3.5, .22)), 12, 3, .8)
     bubble = each(p, ((.25, .5), (.75, .6), (1.25, .5), (1.75, .6), (2.25, .5), (2.75, .6), (3.25, .5), (3.75, .6)), lambda c, b, v: dict(b=b, n=top(c, 3)[1], len=.16, v=v))
     return [p.bass([(0, 0, .9, .15), (2, 7, .8, .2), (3, 12, .8, .2), (4, 10, .8, .2), (6, 7, .8, .2), (7, 3, .7, .3)], 1.5), p.tuned(skank, organ, .4, .35, yard(), .6), p.tuned(bubble, organ, .15, .2, yard(), .6),
-            p.play(grid("....8.......8...", .25, bars=48), lambda e: rim(e["id"], e["v"]), -.3, .5, yard(), 1.0), p.play(grid("7.5.7.5.7.5.7.55", .25, bars=48), lambda e: hat(e["id"], e["v"]), .5, .15, None, 2.0),
+            p.play(grid("....8.......8...", .25, bars=48), lambda e: rim(e["id"], e["v"]), -.3, .5, yard(), 1.0), p.play(grid("....6.......6...", .25, bars=48), lambda e: hat(e["id"], e["v"]), .5, .15, None, 1.0),
             p.play(grid("....|....|9...|....", bars=48), lambda e: kick(e["id"], .5 + .4 * e["v"]), 0, .1, None, .8), *works(p, .8, 4, False),
             p.play(answers(p, ((0, 1), (.5, 0), (.75, 0), (1, 1), (1.5, 0), (2, 0), (2.25, 0), (2.5, 1), (3, 0), (3.5, 1)), ((0, 0), (.25, 0), (.5, 1), (1, 0), (2, 1), (2.5, 1), (2.75, 0), (3, 1))), lambda e: bucket(e["id"], 1, bool(e["w"])), -.25, .4, yard(), 1.6),
             p.tuned([dict(b=e["b"], n=x, len=e["w"], v=.9) for e in answers(p, (), ((1.25, .2), (1.5, .4), (3.25, .2), (3.5, .45))) for x in (75, 78)], organ, .35, .3, yard(), 1.1)]
@@ -100,7 +100,7 @@ def two1(p):
 
 def two2(p):
     guitar = p.bars(lambda l, k, c, o: [] if p.hold(l, k) else [e for q in ((2.5, 3.5) if k % 2 else ()) for e in strum(c, o + q, .16, .85, True, .005, (2, 6), mute=.25)])
-    return [*grooves(p, "9...9...9...9...", "....9.......9..4", "hat", "..9...9...9...9.", ((0, "kick"), (.75, "snare"), (1.5, "kick"), (2, "snare"))), place(amp(chords(p.s, guitar, soft=.2, damp=.16), 1.3), .5, .4, p.sp, .4),
+    return [*grooves(p, "9...9...9...9...", "....9.......9..4", "hat", "..6...6...6...6.", ((0, "kick"), (.75, "snare"), (1.5, "kick"), (2, "snare"))), place(amp(chords(p.s, guitar, soft=.2, damp=.16), 1.3), .5, .4, p.sp, .24),
             p.tuned(p.bars(lambda l, k, c, o: [dict(b=o + q, n=x, len=d, v=.7) for q, d in ((2.5, .2), (3, .2), (3.5, .3)) for x in top(c, 3)] if k % 4 == 1 else []), lambda n, d, v, i: trombone(n, d, v, i, .3), -.45, .35, yard(), .55)]
 
 
