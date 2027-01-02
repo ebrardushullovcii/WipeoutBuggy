@@ -465,7 +465,7 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 		const float Layer = .5f + .5f * FMath::Sin((Up * .01f + .8f * N + .5f * M) * 1.35f);
 		FLinearColor Rock = Mix(Hex(L.RockA), Hex(L.RockB), Layer * .75f + .25f * Smooth(-.6f, .6f, Q));
 		Rock = Rock * (1.f + .1f * Grit); Rock.A = 1.f; // on a wall every point is a metre high, and more would look like combed hair
-		C = Mix(C, Rock, Smooth(.68f, .95f, Steep + .12f * N + .1f * Q) * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
+		C = Mix(C, Rock, Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q) * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
 	}
 	// What somebody mowed, raked or painted into it
 	if (Patterns > 0.f && S.In > -7.f) for (const FDrawn& D : L.Drawn) if (const float How = Pattern(D, (World - ToWorld(D.At)) * .01f); How > 0.f) { FLinearColor Dye = Hex(D.Dye) * (1.f + .22f * Grit + .14f * Tuft); Dye.A = C.A; C = Mix(C, Dye, FMath::Min(How * D.Strong * Patterns, 1.f)); }
@@ -1125,6 +1125,7 @@ void ATideLand::Finish()
 		C->SetStaticMesh(Mesh);
 		C->SetCollisionProfileName(bPlant ? "NoCollision" : "BlockAll");
 		if (Kind.Key.StartsWith(TEXT("Stone/")) || Kind.Key.StartsWith(TEXT("Floe/")) || Kind.Key.StartsWith(TEXT("Wall/")) || Name.StartsWith(TEXT("Tuff")) || Name.StartsWith(TEXT("Shingle")) || Name.StartsWith(TEXT("Red_")) || Name.StartsWith(TEXT("Snow_heap")) || Name.StartsWith(TEXT("Rubber")) || Name.StartsWith(TEXT("Regatta")) || Name.StartsWith(TEXT("Drum_buoy")) || Name.StartsWith(TEXT("Fishing")) || Kind.Key.Contains(TEXT("Maps/"))) C->SetCollisionObjectType(ECC_WorldDynamic); // the sea would paint a white plate around every rock
+		if (Name.StartsWith(TEXT("Corn_"))) C->SetForcedLodModel(1); // its last version is one yellow lump, which is what the camera above would see
 		C->SetCanEverAffectNavigation(false);
 		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(!bCover);
