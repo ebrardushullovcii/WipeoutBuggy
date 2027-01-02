@@ -192,25 +192,91 @@ Note: `TripBot.h:80` prioritizes `Repair` on gate 1 and otherwise steers to gate
 | `Geysers` | Redwater | 12 | **3.3** | **56.8** | 0 | 0% | 0 |
 | `SnowHead` | Ski | 13 | 4.0 | **30.4** | 2 | 15% | 0 |
 
-### 3B. `worker` Driver (In Progress — Adding Job-Seeking Win Rates, `Stars` `%lvl` Payouts, and `TripShows` Car Hits/Damage)
+### 3B. `worker` Driver (13 Trips, 242.3 Minutes, All 9 Routes & All 8 Lands)
 
-*(Will be filled in as soon as the parallel `worker` run finishes.)*
+Land time: `Dam 38.8m`, `Coast 37.2m`, `Airport 35.0m`, `Ship 31.7m`, `Corn 31.7m`, `Ski 30.1m`, `Redwater 24.8m`, `Moon 13.7m`. Average trip money: `646.4`.
+
+#### Jobs (`worker` — 80 offers, 67 started, 33 done, 31 failed, 3 ended on land exit)
+
+| Name | Kind | Prize | Offered | Ignored | Started | Done | Failed | Win% | AvgDur | Actual Measured Payout |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `Spotlight` | Follow | Money | 12 | 1 | 11 | 5 | 6 | 45% | 16.6 s | **`money = 8.5`** (1.3% of trip money!) |
+| `SkidMarks` | Drift | Chest | 9 | 4 | 5 | **5** | 0 | **100%** | **6.5 s** | `3` normal + `2` golden chests |
+| `FreshPaint` | Clean | Chest | 7 | 3 | 4 | 2 | 2 | 50% | 16.0 s | `1` normal + `1` golden chest |
+| `DrivingTest` | Clean | Stars | 6 | 0 | 6 | 2 | 3 | 33% | 12.0 s | `avg 66%` of a level (`xp=13,841`) |
+| `EscapedDucks` | Collect | Chest | 6 | 1 | 5 | 1 | 3 | 20% | 20.2 s | `1` chest |
+| `IceForTheBar` | Deliver | Money | 6 | 1 | 5 | 2 | 3 | 40% | 25.1 s | **`money = 6.4`** (1.0% of trip money!) |
+| `Slalom` | Rings | Chest | 6 | 0 | 6 | 3 | 3 | 50% | 27.4 s | `3` chests |
+| `BowlingNight` | Ram | Chest | 5 | 2 | 3 | 0 | 3 | 0% | — | Avg fail progress 18% (`worker` doesn't ram-hunt) |
+| `LowOrbit` | Air | Stars | 5 | 0 | 5 | 2 | 3 | 40% | 10.4 s | **`avg 27%` of a level** (`xp=232`) |
+| `LostSuitcase` | Deliver | Chest | 4 | 0 | 4 | **4** | 0 | **100%** | 19.6 s | `3` normal + `1` golden chest |
+| `QualifyingLap` | Rings | Stars | 4 | 0 | 4 | 2 | 2 | 50% | 24.6 s | `avg 59%` of a level (`xp=208`) |
+| `LostTourists` | Collect | Repair | 3 | 0 | 3 | 2 | 1 | 67% | 27.4 s | `avgHp = +92` (+1 chest on big job) |
+| `ClearTheRunway` | Ram | Money | 2 | 0 | 2 | 0 | 2 | 0% | — | Avg fail progress 5% |
+| `SnowTires` | Deliver | Chest | 2 | 1 | 1 | 0 | 0 | — | — | Left land |
+| `CheeseSample` | Deliver | Stars | 1 | 0 | 1 | 0 | 0 | — | — | Left land |
+| `MoonRocks` | Collect | Stars | 1 | 0 | 1 | 1 | 0 | 100% | 54.2 s | **`20%` of a level** (`xp=444`) |
+| `RunawayPumpkins` | Collect | Money | 1 | 0 | 1 | 0 | 1 | 0% | — | Avg fail progress 20% |
+| `HotPizza` / `OrbitRun` / `SkiSchool` | — | — | 0 | 0 | 0 | 0 | 0 | — | — | 0 offers in 13 trips |
+
+*`Stars` job payout across all 7 completed `Stars` jobs:* **`avg 46.2%` of one level** (min `3.4%`, max `96.3%` — **never once paid a full level**).
+
+#### Exit Perks (`worker` — 57 exit pairs opened, 55 taken, 2 skipped)
+
+| Perk | Offered | Taken | Actual Measured Payout |
+|---|---:|---:|---|
+| `Chest` | 18 | 6 | `+1` Golden Chest (plus carried-over chests) |
+| `Repair` | 24 | 16 | Full heal (`avgHp = +14.0` restored on take) |
+| `Stars` | 26 | 8 | **`avg 27.4%` of a level** (`min 0.02%`, `max 78.3%`; **`1/4601 XP`** on `CoastRoad` s1 `t=441.7s` and **`1/3834 XP`** on `LastCall` s1 `t=453.4s`!) |
+| `Money` | 15 | 5 | **`avgMoney = 30.9`** over 8 s incl. passive trails (**4.8%** of trip money `646.4`) |
+| `Crowded` | 31 | 20 | **`13,697 XP/min` vs `8,738 XP/min` normal (`+56.7%` real XP/min!)** |
+
+#### Sight Prizes (`worker` — 472 sightings within 350 m, 75 yard entries, 15 completions)
+
+| Prize | SeenNear | Entered | Done | FixMode (`bNeedsFix`) | Avg HP Healed in Yard |
+|---|---:|---:|---:|---:|---:|
+| `Chest` | 165 | 25 | 5 | 7 | `27.4` |
+| `Repair` | 116 | 17 | 4 | 6 | `21.4` |
+| `Stars` | 119 | 18 | 4 | 3 | `21.3` |
+| `Boost` | 72 | 15 | 2 | 5 | `15.1` |
+
+#### Eleven Land Events (`worker` — 174 events fired across 242.3 min, real `Enemies().Hurts` car damage)
+
+| Event | Land | Fired | Rate (/10 m) | Avg Surfer Hits | Zero-Hit Fires | Car Hits | Car Hit % | Avg Car Dmg | Jumped Over |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Avalanche` | Ski | 11 | 3.7 | **344.2** | 1 (9%) | 6 | **55%** | 13.0 | 1 |
+| `TidalWave` | Coast | 24 | 6.5 | **276.1** | 0 (0%) | 13 | **54%** | 12.9 | 0 |
+| `DuckFlood` | Dam | 27 | 7.0 | **207.5** | 1 (4%) | 14 | **52%** | 15.2 | 0 |
+| `CheeseRain` | Moon | 7 | 5.1 | 97.1 | 0 (0%) | 2 | 29% | 6.5 | 0 |
+| `Combine` | Corn | 24 | 7.6 | 92.9 | 1 (4%) | 6 | 25% | 19.9 | 0 |
+| `FlashFlood` | Redwater | 12 | 4.8 | 104.7 | 2 (17%) | 2 | 17% | 20.1 | 2 |
+| `Flight9` | Airport | 27 | 7.7 | **32.0** | **11 (41%)** | 2 | **7%** | 10.2 | 0 |
+| `IceCube` | Ship | 24 | 7.6 | 84.3 | 5 (21%) | **0** | **0%** | 0.0 | 3 |
+| `SnowHead` | Ski | 5 | **1.7** | **46.6** | **2 (40%)** | **0** | **0%** | 0.0 | 0 |
+| `WhyLever` | Moon | 3 | **2.2** | **409.7** | 0 (0%) | 0 (`HurtsCar=0`) | 0% | 0.0 | 0 |
+| `Geysers` | Redwater | 10 | 4.0 | **45.4** | 0 (0%) | 0 (`HurtsCar=0`) | 0% | 0.0 | 0 |
+
+*Combined 33-trip (575.8 min = 9.6 hr) totals across `player` + `worker`:*
+- **232 job offers** (`All`-land 5 jobs = `120 / 232 = 51.7%`; `SkiSchool` = 1 offer total, `HotPizza` = 0 offers total).
+- **134 exit pairs opened** (126 taken, 8 skipped).
+- **1,084 near sight encounters** (164 yard entries, 36 completions).
+- **425 land events fired** (`Flight9` zero-hit rate `24 / 53 = 45.3%`; `SnowHead` rarest in 2-event lands at `18` vs `Avalanche` `26`; `WhyLever` starved `11` vs `CheeseRain` `22` — exact **1:2 ratio**!).
 
 ---
 
 ## 4. Summary of Impossible, Trivial, and Worthless Items (Worst First)
 
 ### Impossible / Broken (Bugs in Live Code)
-1. **`Stars` `"A whole level"` / `"Two levels"` can pay `1 XP` (`TripJobs.cpp:142`, `TripRoute.cpp:243`):**
+1. **`Stars` `"A whole level"` / `"Two levels"` pays `27%` of a level on exits and `46%` on jobs — and literally `1 XP` when near a level-up (`TripJobs.cpp:142`, `TripRoute.cpp:243`):**
    - Both compute `FMath::Max(Trip.Need() - Trip.Xp, 1)` instead of `Trip.Need()`.
-   - Proven live: `TRIP_ROUTE=Sluice TRIP_LEVEL=Medium` seed 1 at `t=644.4 s` (`Stars` exit perk paid **`1.0 XP`** after `Arrive()` swept stars); `TRIP_ROUTE=MoonShot TRIP_LEVEL=Medium` seed 1 at `t=54.7 s` (`LowOrbit` `Stars` job paid **`1.0 XP`**).
+   - Proven live across 15 measured `Stars` payouts in `worker`: `8/8` `Stars` exits averaged **`27.4%` of a level** (never once 100%, with **`1/4601 XP`** on `CoastRoad` seed 1 `t=441.7 s` and **`1/3834 XP`** on `LastCall` seed 1 `t=453.4 s`), and `7/7` `Stars` jobs averaged **`46.2%` of a level** (plus **`1 XP`** on `MoonShot` seed 1 `LowOrbit` in `player`, `t=54.7 s`, and **`1 XP`** on `Sluice` seed 1 exit in `player`, `t=644.4 s`).
    - **Recommended fix:** Use `float(Trip.Need()) * (bBig ? 2.f : 1.f) * Pay` in `TripJobs.cpp:142` and `float(Trip.Need())` in `TripRoute.cpp:243`.
 2. **F1 Setting Key Collision (`TripRouteTune.cpp:49` vs `TripFoesPage.cpp:136`):**
    - Both `"Jobs on the road"` and `"Enemies do their own tricks"` save under `"TripJobs"`.
    - **Recommended fix:** Rename `TripRouteTune.cpp:49` key to `"TripRoadJobs"`.
 3. **Completed Sight Hides Next Undone Sight Arrow (`TripGround.cpp:858-867` + `TripStops.cpp:18-20`):**
    - `NearestSight()` does not skip `DoneStops`, causing `StopStep()` to return early with `StopName` empty while the completed sight remains closest.
-   - **Recommended fix:** Pass `const TSet<FIntPoint>& Skip` (or check `DoneStops`) inside `NearestSight()`, matching `VisitSight()` at `TripStops.cpp:134`.
+   - **Recommended fix:** Filter out `DoneStops` inside `NearestSight()`, matching `VisitSight()` at `TripStops.cpp:134`.
 4. **`WhyLever` Warning Circle 4x Too Small (`TripShows.cpp:127` vs `214`):**
    - Warning disc radius is `15 m` (`S.Half * 0.25`), effect radius is `60 m` (`S.Half`, 16x area).
 5. **4 of 20 Jobs (Including the Only `Air` Job) Never Appear on `CoastRoad`:**
@@ -219,18 +285,18 @@ Note: `TripBot.h:80` prioritizes `Repair` on gate 1 and otherwise steers to gate
    - All 20 existing jobs passed `play jobprove .. 8` (`0 jobs with 0 wins`) with real driving — though `ClearTheRunway` (`Ram`, 30 in 32 s) was by far the hardest (`2/8`, `0/4` on Airport).
 
 ### Trivial
-1. **`SkidMarks` (`Drift`, 6 s in 34 s, `Chest`, `All` lands):** Finishes in **6.0 s flat** (`8/8`, 28 s spare) by holding drift + steer, yet pays a full `Chest` and accounts for ~14% of all job offers.
-2. **All 5 `Collect` jobs (`56–62 s` timers):** Clear in **18.1–28.0 s** (32–45% of timer). `LostTourists` clears in `18.1 s` of `56 s`.
-3. **All 5 `Deliver` jobs (`Seconds=0`, computed `29–37 s`):** Clear in **15.3–17.9 s** (`40/40` wins across all 5 jobs, ~50% of budget).
+1. **`SkidMarks` (`Drift`, 6 s in 34 s, `Chest`, `All` lands):** **`8/8` in `6.0 s` flat** in `jobprove` and **`5/5` (100%) in `6.5 s`** in live `worker` trips (`28 s` spare!) — paying a full `Chest` (or Golden Chest on every 3rd job) while being the 2nd most frequent job in the game (`30/232 = 12.9%` of offers).
+2. **All 5 `Deliver` jobs (`Seconds=0`, computed `29–37 s`):** Clear in **15.3–17.9 s** in `jobprove` (`40/40`), and `LostSuitcase` went `4/4` (`100%`) in live `worker` trips in `19.6 s`.
+3. **All 5 `Collect` jobs (`56–62 s` timers):** Clear in **18.1–28.0 s** (32–45% of timer). `LostTourists` clears in `18.1 s` of `56 s`.
 4. **`Rings` snowball timer (`TripJobs.cpp:187`):** `+5.5 s` per ring on `48 m` spacing (`3.2–4.0 s` drive) makes every ring after ring 1 strictly easier.
 
 ### Worthless / Severely Underwhelming
 1. **`Money` Jobs (`IceForTheBar`, `RunawayPumpkins`, `ClearTheRunway`, `Spotlight`) and `Money` Exit Perk:**
    - Coin burst rings (`R = 4.2–11 m`) leave a dead-center hole wider than base `3.2 m` pickup reach (`TripMoney.cpp:30,47`).
-   - `Money` exit perk median 8 s gain was **`24.9`** (avg `42.5`, including passive trails) vs `616.5` avg trip money (**~4–7%** of one trip), compared to a Golden Chest, Full Repair, or `Crowded` (`+44.8%` XP/min = ~`+9,700` extra XP per 3-min stretch).
+   - Measured live in `worker`: `IceForTheBar` paid **`6.4` gas money (`1.0%` of trip money)**, `Spotlight` paid **`8.5` gas money (`1.3%` of trip money)**, and `Money` exit perk paid **`30.9` (`4.8%` of trip money; median `24.9` in `player`)** — vs a Golden Chest, Full Repair, or `Crowded` (`+44.8%` to `+56.7%` XP/min across a whole stretch!).
    - `ClearTheRunway` combines the **hardest job requirement** (`2/8` in `jobprove`, 30 rams in 32 s) with the **worst prize (`Money`)**.
-2. **`Flight9` Land Event (`Airport`):** **50% zero-hit rate (`13/26`)** because it snaps to the runway strip up to `110 m` away from the car and flies airborne for its first `99 m`.
-3. **`SnowHead` (`Ski`) and `Geysers` (`Redwater`) Land Events:** Lowest surfer impact of all 11 events (`30.4` and `56.8` avg hits vs `253–334` for `DuckFlood`/`Avalanche`/`TidalWave`), AND both suffer from 2nd-event starvation in 2-event lands (`Turn = 0` reset in `NewLand()`, `TripShows.cpp:44`).
+2. **`Flight9` Land Event (`Airport`):** **`24 / 53 = 45.3%` zero-hit rate** across both runs (`32–58` avg surfer hits, only `7%` car hits) because it snaps to the runway strip up to `110 m` away from the car and flies airborne for its first `99 m`.
+3. **`SnowHead` (`Ski`) and `Geysers` (`Redwater`) Land Events:** Lowest surfer impact (`30–47` and `45–57` avg hits vs `208–344` for `DuckFlood`/`TidalWave`/`Avalanche`), `0%` car hits (`SnowHead` `0/5`, `IceCube` `0/24`), and 2nd-event starvation (`Turn = 0` reset in `NewLand()`, `TripShows.cpp:44`, starving `WhyLever` 11 vs `CheeseRain` 22 and `SnowHead` 18 vs `Avalanche` 26).
 4. **Flat Jump-Over XP (`TripShows.cpp:193, 200`):** `5 XP` (wave) and `10 XP` (`IceCube` ramp) are `< 0.1%` of a level past minute 3.
 5. **`Boost` Sight Prize (`TripStops.cpp:55`):** Weakest of the 4 sight prizes (short burst + flat `60 + 20 * WaveNow` blast) vs a Golden Chest (`Chest` sight) or emergency `+50%` + `+35%` healing (`Repair` sight).
 
@@ -238,14 +304,17 @@ Note: `TripBot.h:80` prioritizes `Repair` on gate 1 and otherwise steers to gate
 
 ## 5. Verification & What Stays Unproven
 
-- **Verified on `bb7ded2ac` (with `harness/TripJobAudit.cpp` added, zero gameplay files modified):**
+- **Branch & Commit:** `trip-jobs/10-jobs-exits-sights-vm9` from `bb7ded2ace68c9b8822137da56039981180dfbfd` (zero gameplay files and zero hands-off files modified; only `harness/` audit tooling + compressed telemetry + this report added).
+- **Verified checks:**
   - `./build/play tripkeys ..` -> `0 failed`
   - `./build/play foes ..` -> `0 failed`
   - `python3 names.py` -> empty output (Windows-safe)
-  - `node sim/check-data.mjs` -> 0 mistakes
+  - `node sim/check-data.mjs` -> 0 mistakes (`All tables fit together`)
   - `./build/play jobprove .. 8` -> `0 jobs with 0 wins` across all 20 existing jobs
   - `python3 trip_job_audit.py propose 8` (+ updated `DuneHopper` 9 seeds) -> `0 jobs with 0 wins`, all 10 proposed jobs proven doable on every listed land
-  - `python3 trip_job_audit.py player 2` (20 trips across all 9 routes, 333.5 min) -> saved in `harness/counts/trip/job10-player.jsonl.gz`
-- **Unproven:**
-  - Unreal visual clarity, audio feel, and human player fun/preference for jobs, exit gates, sights, and land events (headless Linux harness loads no meshes/textures/audio).
-  - Exact `player` vs human completion rates on `Drift` / `Air` / `Follow` jobs (the `player` bot never deliberately drifts or hunts humps, which is why real-physics `jobprove` and the job-seeking `worker` bot were also run).
+  - `python3 trip_job_audit.py player 2` (20 trips, 333.5 min) -> saved in `harness/counts/trip/job10-player.jsonl.gz`
+  - `python3 trip_job_audit.py worker` (13 trips across all 9 routes, 242.3 min) -> saved in `harness/counts/trip/job10-worker.jsonl.gz`
+- **What stays unproven:**
+  - Unreal visual clarity, audio feel, and human player preference/fun (headless Linux harness loads no meshes, textures, or audio).
+  - Real human win rates on jobs that bots do not optimize for (`BowlingNight`/`ClearTheRunway` ramming, `IceCube` head-on ramp targeting).
+  - Balance impact of adding the 10 proposed rows to `data/trip_jobs.csv` (left unedited per instructions; once added, verify Medium `CoastRoad` stays near 63% over 200 trips).

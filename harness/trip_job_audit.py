@@ -44,8 +44,9 @@ def run_batch(driver="player", seeds_per_route=2, level="Medium", seconds="1260"
     rows = list(existing)
     workers = min(len(todo), os.cpu_count() or 4)
     with open(out_jsonl, "a") as out, concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        for lines in pool.map(run_route, todo):
-            for line in lines:
+        futs = [pool.submit(run_route, r) for r in todo]
+        for fut in concurrent.futures.as_completed(futs):
+            for line in fut.result():
                 out.write(line + "\n")
                 rows.append(json.loads(line))
             out.flush()
