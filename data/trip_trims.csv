@@ -19,6 +19,8 @@ TopRex,Top,Parking helper,Rex,Rex_Wave,1,15,1,0,4400,,trim-rex,Waves you into sp
 TopOctopus,Top,On vacation,Octopus,Octopus_Read,1,0,1,0,5200,,trim-octopus,Eight arms and not one of them is helping
 TopCrabKing,Top,King Crab,CrabKing,King_Hold,.9,0,1,0,0,,trim-crabking,Only carries winners of a hard trip
 TopCrown,Top,The crown,Hat_Crown,Hat_Bounce,.06,0,1,0,0,,trim-hat-crown,Heavy. Worth it
+TopBoot,Top,Left boot,LeftBoot,Still,.22,28,1,0,0,,freight-boot,For somebody who delivers everything. Except the right one
+TopPhone,Top,Direct line,TelephoneBox,Still,.24,40,1,0,0,,freight-phone-box,Only steady hands get a line this far up
 AirGull,Air,Gull with plans,Gull,Gull_Fly,.8,0,1,0,1000,Fly,trim-gull,Just here for the fries
 AirPurse,Air,Flying purse,Purse,Purse_Fly,.8,-40,1,0,1600,Fly,trim-purse,Nobody knows whose it is. It knows you
 AirDust,Air,Dustin,Dustin,Dustin_Fly,.5,0,1,0,2000,Hover,trim-dustin,Cleans the air behind you. Badly
@@ -32,6 +34,7 @@ AirGeese,Air,Three gulls in a row,Gull,Gull_Fly,.6,0,3,130,6500,Fly,trim-gull,Th
 AirBag,Air,Grandma's big one,HandbagBig,HandbagBig_Fly,.35,-50,1,0,7500,Fly,trim-handbagbig,Empty. Or so she says
 AirWhale,Air,Pocket whale,BouncyWhale,Bouncy_Nap_Loop,.095,-20,1,0,9000,Hover,trim-bouncywhale,Asleep since the last exit
 AirShip,Air,Mum is watching,Mothership,Mothership_Loop,.085,-60,1,0,0,Hover,trim-mothership,Came to see if you are eating well
+AirPiano,Air,Grand entrance,Piano,Still,.45,-20,1,0,0,Hover,freight-piano,Floats. Nobody at the music school has an explanation
 TowCans,Tow,Just married,Coconut_Halves,Still,.5,8,5,65,900,Bump,trim-coconut-halves,Five loud coconuts on a string. Congratulations
 TowFlop,Tow,The left one,FlipFlop_1,Still,2.6,4,1,0,1200,Bump,trim-flipflop-1,The right one is somewhere on the beach
 TowBall,Tow,Beach ball,BeachBall,Still,1.2,60,1,0,1500,Roll,trim-beachball,Follows you everywhere and hits everything
@@ -49,6 +52,7 @@ TowShark,Tow,Good shark,Shark,Shark_Swim,.85,50,1,0,8500,Walk,trim-shark,Found a
 TowDancer,Tow,Synchronised shark,SynchroShark,Shark_Swim,.85,50,1,0,0,Walk,trim-synchroshark,Practices for the finals behind your car
 TowFans,Tow,Fan club,WobblyTower,Tower_Wobble,.55,0,1,0,0,Walk,trim-wobblytower,Crabs who have seen every one of your boss photos
 TowBand,Tow,Encore,Bandleader,Bandleader_Conga,.75,0,1,0,0,Walk,trim-bandleader,Knows one song. You know it too by now
+TowSofa,Tow,The octopus moved in,Sofa,Still,.6,45,1,0,0,Wheels,freight-sofa,He saw everything there is to deliver and stayed
 FallBalls,Fall,Beach party,BeachBall,Still,.6,0,16,0,1000,,trim-beachball,Beach balls for everybody
 FallFlops,Fall,Lost and found,FlipFlop_1,Still,1.6,0,24,0,1300,,trim-flipflop-1,Flip flops. Not one pair among them
 FallSocks,Fall,Laundry day,OddSock,Sock_Flap,.8,0,20,0,1700,,trim-oddsock,"Twenty socks, all different"

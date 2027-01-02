@@ -190,6 +190,7 @@ private:
 	friend struct FTripCurios2;
 	friend struct FTripScrapbook;
 	friend struct FTripTrims;
+	friend struct FTripFreight;
 	friend struct FTripBossPhotos;
 	friend struct FTripRecipes;
 	friend struct FTripOwnRoute;
