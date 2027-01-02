@@ -181,6 +181,38 @@ namespace Tide
 		if (Links) *Links = std::move(Many);
 		return From;
 	}
+	float Match::ForkAt() const
+	{
+		if (CustomOf(Map).What != Quirk::Fork) return 0;
+		// As far as both roads are one and the same. They never change, so it's worked out once.
+		static const float At = [this]
+		{
+			const Trail &A = Roads[0], &B = Roads[1]; size_t I = 1;
+			while (I < A.Nodes.size() && I < B.Nodes.size() && Distance(A.Nodes[I],B.Nodes[I]) < .5f) ++I;
+			return A.Lengths[I-1];
+		}();
+		return At;
+	}
+	int Match::Tanks() const { return CustomOf(Map).What == Quirk::Fork ? 2 : 1; }
+	int Match::Thirsty() const
+	{
+		if (Act.On() && Events[Map].What == Happens::Lemonade) return Act.Road;
+		return Odd.Tilt > .5f ? 0 : Odd.Tilt < -.5f ? 1 : -1;
+	}
+	float Match::Filled(int Way) const
+	{
+		const float All = float(Life) / float(std::max(Full,1));
+		if (CustomOf(Map).What != Quirk::Fork) return All;
+		return std::clamp(All + (Way ? -Odd.Tilt : Odd.Tilt) / float(std::max(Full,1)), 0.f, 1.f);
+	}
+	void Match::Spill(int Way, int Takes)
+	{
+		if (Tune.Invincible) return;
+		Life = std::max(0,Life-Takes);
+		if (CustomOf(Map).What != Quirk::Fork) return;
+		// What one tank no longer has comes out of the other.
+		Odd.Tilt = std::clamp(Odd.Tilt + float(Way ? Takes : -Takes), -float(Life), float(Life)); Odd.Had = Life;
+	}
 	Site Match::OddGround(Point P) const
 	{
 		const Custom& C = CustomOf(Map);
@@ -219,6 +251,21 @@ namespace Tide
 			if (Best < 0) return;
 			Odd.Work[Best] += Dt/TidyTakes;
 			if (Odd.Work[Best] >= 1) { Odd.Work[Best] = 1; Odd.Tidy |= 1u << Best; Coins += int(TidyPays*Pay()); }
+			return;
+		}
+		if (C.What == Quirk::Fork)
+		{
+			// New water always goes into the emptier tank first.
+			if (Life > Odd.Had) Odd.Tilt = Odd.Tilt > 0 ? std::max(0.f, Odd.Tilt - float(Life-Odd.Had)) : std::min(0.f, Odd.Tilt + float(Life-Odd.Had));
+			Odd.Had = Life;
+			const float At = ForkAt();
+			for (Unit& U : Pack)
+			{
+				if (U.Along < At) { U.Way = 0; U.bTurned = false; continue; }
+				if (U.bTurned || U.Away()) continue;
+				U.bTurned = true; U.Way = Thirsty();
+				if (U.Way < 0) { U.Way = Odd.Next; Odd.Next ^= 1; }
+			}
 			return;
 		}
 		if (C.What == Quirk::Beam)
@@ -320,7 +367,7 @@ namespace Tide
 				Act.Done.push_back(U.Id); Hold(U, 1.6f);
 			}
 			break;
-		case Happens::FullBeam: case Happens::Closing: case Happens::Saucer:
+		case Happens::Lemonade: case Happens::FullBeam: case Happens::Closing: case Happens::Saucer:
 		case Happens::HappyHour: case Happens::LowCloud: break;
 		default: return false;
 		}

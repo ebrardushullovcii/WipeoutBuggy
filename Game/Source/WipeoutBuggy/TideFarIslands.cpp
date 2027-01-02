@@ -16,6 +16,7 @@ namespace Tide
 		constexpr Look Night{ 0x14406E, 0x3F86B0, 0xC9BE9C, 0x6E9A70, 0x9C8A74, Plant::Palm };
 		constexpr Look Bay{ 0x1183A8, 0x7AD8DA, 0xFBE3BC, 0xA6CF7A, 0xD89A7C, Plant::Palm };
 		constexpr Look Fields{ 0x2A7FA6, 0x8ACBD0, 0xEED9A4, 0xC9BC4A, 0xB98852, Plant::Palm };
+		constexpr Look Lemons{ 0x0A93B8, 0x6FE0DC, 0xFCEBC4, 0xB9D65C, 0xE6CFA0, Plant::Palm };
 		constexpr Look Vines{ 0x1A7C96, 0x80CFCB, 0xF4DDAE, 0xB6C25A, 0xC48A58, Plant::Palm };
 	}
 	using namespace TideFarIslandsLocal;
@@ -80,6 +81,13 @@ namespace Tide
 				{ { {42,240}, {250,225}, {480,235}, {600,330}, {560,480}, {400,530}, {230,600}, {230,770}, {400,860}, {640,850}, {790,740}, {790,540}, {800,350}, {930,230}, {1140,230}, {1280,350}, {1270,540}, {1150,660}, {1075,785}, {1176,862} } },
 				{}, Split::Turns, {}, .81f, 1, {},
 				{ { {180,400}, 1 }, { {408,346}, 6 }, { {420,690}, 2 }, { {660,660}, 0 }, { {690,420}, 4 }, { {1000,420}, 1 }, { {985,700}, 3 } }, { { {1040,700}, 22 }, { {120,860}, 24 }, { {1365,680}, 46 } } };
+		case Far::Twins:
+			// One road through the lemon trees, a fork in the middle, and a tank at either end. From the terrace between them a tower reaches both.
+			return { "Twin Tanks", "One road, one fork, two tanks. Keep them level.", Tier::Hard, 12, Lemons,
+				{ { {42,300}, {220,290}, {400,220}, {540,310}, {520,480}, {340,540}, {220,650}, {290,810}, {480,860}, {660,790}, {740,640}, {780,430}, {900,260}, {1090,210}, {1270,270}, {1310,420} },
+				  { {42,300}, {220,290}, {400,220}, {540,310}, {520,480}, {340,540}, {220,650}, {290,810}, {480,860}, {660,790}, {740,640}, {930,640}, {980,800}, {1110,880}, {1280,840}, {1320,690} } },
+				{}, Split::Turns, {}, 1, 1, {},
+				{ { {380,390}, 1 }, { {660,420}, 4 }, { {400,690}, 2 }, { {600,640}, 0 }, { {930,450}, 1 }, { {1080,400}, 3 }, { {1120,690}, 0 }, { {830,850}, 6 } }, {} };
 		default:
 			return { "Lookout", "Two hills with a view. The best seats see it all.", Tier::Hard, 10, Vines,
 				{ { {42,330}, {210,250}, {430,225}, {620,290}, {690,450}, {690,640}, {760,810}, {960,865}, {1170,830}, {1290,670}, {1300,450}, {1210,270}, {1010,225}, {880,330} } },
@@ -113,6 +121,8 @@ namespace Tide
 			return { Happens::Closing, "Closing sale", "Closing sale! For a few seconds everything is half price.", "Buy now, while they walk.", 3, 4, 14, 12 };
 		case Far::Maze:
 			return { Happens::Saucer, "Crop circles", "Lights over the corn! Something will press it flat.", "Flat corn hides nobody. Everybody sees everything.", 3, 4, 10, 12 };
+		case Far::Twins:
+			return { Happens::Lemonade, "Lemonade", "Somebody fills one tank with lemonade. The whole wave wants some!", "The sign says which tank. Get that side ready.", 3, 4, 0, 1.e6f };
 		default:
 			return { Happens::LowCloud, "Low clouds", "Clouds are coming in. Up there nobody will see far!", "The towers at the bottom don't mind.", 3, 4, 9, 15 };
 		}
@@ -133,6 +143,7 @@ namespace Tide
 		case Far::Maze: return { Quirk::Maze, "Towers can't see through the corn.", {
 			{ {330,330}, 20 }, { {330,440}, 20 }, { {500,370}, 20 }, { {380,440}, 20 }, { {350,690}, 20 }, { {350,760}, 20 }, { {500,620}, 20 }, { {500,740}, 20 }, { {670,540}, 20 }, { {560,590}, 20 }, { {700,280}, 20 }, { {700,340}, 20 },
 			{ {920,360}, 20 }, { {920,500}, 20 }, { {900,600}, 20 }, { {900,780}, 20 }, { {1060,340}, 20 }, { {1140,340}, 20 }, { {1130,420}, 20 }, { {1060,560}, 20 }, { {980,800}, 20 }, { {960,860}, 20 } } };
+		case Far::Twins: return { Quirk::Fork, "At the fork, surfers go for the fuller tank." };
 		default: return { Quirk::Lookout, "The higher a tower stands, the farther it sees.", {}, .84f, 1.36f };
 		}
 	}
@@ -168,6 +179,10 @@ namespace Tide
 		case Far::Maze: // almost flat, or nobody would get lost
 			return { { { 0, 6, 9, 9, 8, 7, 5, 4, 3, 3, 4, 5, 7, 9, 9, 8, 6, 5, 4, 3 } },
 				{ { {420,400}, 8 }, { {180,400}, 9 }, { {420,690}, 5 }, { {690,420}, 8 }, { {1000,420}, 8 }, { {950,700}, 5 }, { {140,150}, 14 }, { {700,140}, 16 }, { {1050,130}, 16 }, { {1350,180}, 13 }, { {1370,700}, 6 }, { {640,945}, 2 } }, 6 };
+		case Far::Twins: // terraces down to the sea, and one big step between the two tanks
+			return { { { 0, 8, 14, 15, 13, 10, 7, 4, 3, 4, 7, 12, 17, 18, 16, 15 }, { 0, 8, 14, 15, 13, 10, 7, 4, 3, 4, 7, 7, 4, 3, 4, 6 } },
+				{ { {400,390}, 16 }, { {650,420}, 14 }, { {400,690}, 7 }, { {600,620}, 9 }, { {930,450}, 15 }, { {1090,420}, 15 }, { {1100,560}, 11 }, { {1130,690}, 7 }, { {830,860}, 4 },
+				  { {130,160}, 18 }, { {420,110}, 23 }, { {740,140}, 25 }, { {1090,110}, 25 }, { {1360,190}, 20 }, { {1375,560}, 10 }, { {120,500}, 11 }, { {130,880}, 4 }, { {650,945}, 2 }, { {1100,960}, 2 } }, 6 };
 		default: // two hills, and the second one is the better seat
 			return { { { 0, 9, 14, 13, 11, 7, 3, 3, 4, 7, 12, 18, 20, 21 } },
 				{ { {380,470}, 24 }, { {440,560}, 20 }, { {300,540}, 20 }, { {420,720}, 9 }, { {250,760}, 6 }, { {1000,560}, 32 }, { {950,600}, 27 }, { {1070,610}, 27 }, { {1000,720}, 12 }, { {860,740}, 5 },
@@ -242,6 +257,13 @@ namespace Tide
 			{ "Still lost", { { Chain, 30, .45f }, { Hitcher, 5, 2.4f, 2 } } },
 			{ "Pop goes the corn", { { Kid, 44, .28f }, { Balloon, 5, 2.4f, 2 } } },
 			{ "Everybody found the exit", { { Sneak, 24, .6f }, { Heavy, 14, 1.1f, 1 }, { Kite, 16, .8f, 3 } } } };
+		case Far::Twins: return {
+			{ "Left or right", { { Surfer, 18, .6f }, { Kid, 16, .5f, 2 } } },
+			{ "Bitter lemons", { { Heavy, 8, 1.5f }, { Roller, 5, 1.8f, 2 } } },
+			{ "Double booking", { { Twins, 28, .45f }, { Leader, 3, 4.f, 2 } } },
+			{ "Second opinion", { { Carrier, 14, 1.f }, { Sneak, 10, 1.2f, 2 } } },
+			{ "A straw for everybody", { { Kid, 46, .28f }, { Mum, 5, 2.8f, 2 } } },
+			{ "Both at once", { { Roller, 18, .8f }, { Heavy, 14, 1.1f, 1 }, { Twins, 30, .45f, 3 } } } };
 		default: return {
 			{ "Hiking club", { { Carrier, 8, 1.4f }, { Surfer, 14, .7f, 2 } } },
 			{ "Paragliders", { { Kite, 9, 1.2f }, { Carrier, 7, 1.5f, 2 } } },
@@ -254,7 +276,7 @@ namespace Tide
 
 	void FarBosses(int Slot, int (&Out)[3])
 	{
-		static constexpr int All[FarMaps][3] = { { Captain, Brenda, Baggage }, { Shark, Captain, Giant }, { Van, Baggage, Thermidor }, { Giant, Klaus, Gouda }, { Captain, Gouda, Klaus }, { Brenda, Van, Baggage }, { Shark, Klaus, Giant }, { Captain, Klaus, Gouda }, { Van, Brenda, Thermidor }, { Brenda, Giant, Klaus } };
+		static constexpr int All[FarMaps][3] = { { Captain, Brenda, Baggage }, { Shark, Captain, Giant }, { Van, Baggage, Thermidor }, { Giant, Klaus, Gouda }, { Captain, Gouda, Klaus }, { Brenda, Van, Baggage }, { Shark, Klaus, Giant }, { Captain, Klaus, Gouda }, { Van, Brenda, Thermidor }, { Brenda, Giant, Klaus }, { Van, Shark, Thermidor } };
 		const int I = std::clamp(Slot, 0, FarMaps-1);
 		for (int N = 0; N < 3; ++N) Out[N] = All[I][N];
 	}
@@ -271,7 +293,8 @@ namespace Tide
 			{ { "Thin ice", Task::Few, 5, 1 }, { "Cool driver", Task::Ram, 200, 1 }, { "Frozen together", Task::Merge, 3, 1 }, { "Still floating", Task::Wave, 45, 1 } },
 			{ { "Night shift", Task::Hands, 0, 1 }, { "In the spotlight", Task::Few, 5, 1 }, { "Lights out", Task::Dry, 0, 2 }, { "Keeper's helper", Task::Crates, 24, 1 } },
 			{ { "Penny pincher", Task::Rich, 4000, 1 }, { "Brand loyalty", Task::Kinds, 3, 1 }, { "Small change", Task::Small, 0, 1 }, { "Sold out", Task::Wave, 45, 1 } },
-			{ { "No map needed", Task::Dry, 0, 2 }, { "Short cut", Task::Few, 5, 1 }, { "Popcorn", Task::Merge, 4, 1 }, { "Mowing", Task::Ram, 250, 1 } }
+			{ { "No map needed", Task::Dry, 0, 2 }, { "Short cut", Task::Few, 5, 1 }, { "Popcorn", Task::Merge, 4, 1 }, { "Mowing", Task::Ram, 250, 1 } },
+			{ { "Not a drop", Task::Dry, 0, 2 }, { "Split in two", Task::Few, 6, 1 }, { "Lemon squeezer", Task::Ram, 200, 1 }, { "Twice as sour", Task::Merge, 4, 1 } }
 		};
 		return All[size_t(std::clamp(Slot, 0, FarMaps-1))][size_t(std::clamp(Which, 0, JobsEach-1))];
 	}

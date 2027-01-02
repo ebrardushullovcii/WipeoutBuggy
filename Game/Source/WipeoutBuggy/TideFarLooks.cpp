@@ -20,6 +20,8 @@ namespace TideGround
 	const FMood Overtime{ 5.8f, { 1, .8f, .6f }, 1.8f, { .84f, .9f, 1 }, { .3f, .28f, .22f }, { .86f, .78f, .7f }, { .46f, .6f, .74f }, { .1f, .24f, .54f }, .42f, .5f, .0036f, { .78f, .76f, .76f }, .22f, 6600, 0, 1, 0, 12 };
 	const FMood Vineyard{ 6.4f, { 1, .8f, .54f }, 1.75f, { .9f, .92f, 1 }, { .38f, .34f, .14f }, { 1, .82f, .58f }, { .44f, .66f, .88f }, { .06f, .24f, .68f }, .42f, .5f, .0028f, { .88f, .78f, .64f }, .2f, 6700, .01f, 1.03f, 0, 18 };
 
+	const FMood Riviera{ 6.5f, { 1, .86f, .62f }, 1.8f, { .92f, .94f, 1 }, { .36f, .32f, .18f }, { .84f, .9f, .88f }, { .26f, .62f, .9f }, { .03f, .24f, .7f }, .44f, .5f, .0024f, { .74f, .84f, .9f }, .2f, 6700, .03f, 1.04f, 0, -10 };
+
 	static FTheme Carousel()
 	{
 		FTheme T = Lagoon(); T.Mood = Fairday;
@@ -152,6 +154,22 @@ namespace TideGround
 		return T;
 	}
 
+	/** Lemon terraces above a turquoise bay: pale cliffs, stone houses, and somebody who sells what grows here. */
+	static FTheme TwinTanks()
+	{
+		FTheme T = Lagoon(); T.Mood = Riviera;
+		T.LawnA = 0x5fae48; T.LawnB = 0xcfe06a; T.Shade = 0x2f8f74; T.TrailA = 0xe8c07c; T.TrailB = 0xfbe6b4; T.MudA = 0xa8743c; T.MudB = 0xd0a060; T.RockA = 0x9a8674; T.RockB = 0xfff0d4;
+		T.Trees = { { TEXT("Plants/Citrus_##_LOD0"), 3, .7f, 1.05f, 12 }, { TEXT("Plants/Citrus_##_LOD0"), 3, .6f, .9f, 12 }, { TEXT("Plants/Palm_##_LOD0"), 5, .8f, 1.1f, 12 } }; T.Groves = 34;
+		// The lemon groves, in rows. A tower takes their place.
+		const FKind Lemons = { TEXT("Plants/Citrus_##_LOD0"), 3, .85f, 1.1f, 12 };
+		T.Fields = { { Lemons, { 970, 545 }, { 120, 50 }, 50, 50, 4 }, { Lemons, { 115, 590 }, { 50, 150 }, 50, 50 }, { Lemons, { 850, 815 }, { 75, 50 }, 50, 50 }, { Lemons, { 660, 215 }, { 125, 25 }, 50, 50, -8 },
+			{ Lemons, { 1130, 745 }, { 50, 50 }, 50, 50 }, { Lemons, { 400, 690 }, { 60, 50 }, 50, 50, 6 }, { Lemons, { 980, 330 }, { 75, 25 }, 50, 50 }, { Lemons, { 400, 125 }, { 150, 25 }, 50, 50 }, { Lemons, { 1060, 130 }, { 250, 25 }, 50, 50 } };
+		T.Homes = { { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { TEXT("Map/Town_house_1") }, .8f, -604, 7, 0 }, { { RED("Drum_beach_hut_1") }, 1.9f, 10, 4, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 }, { { CORN("Popcorn_kettle") }, .8f, 10, 5, 0 } };
+		T.Marks = { { { DAM("Town_fountain"), DAM("Town_fountain_fish"), DAM("Town_fountain_steps") }, { 1090, 560 }, 180, .45f, 0, 6 }, { { DAM("Gift_Shop") }, { 110, 760 }, 80, .42f, 10, 6 }, { { SHIP("Water_slide") }, { 1520, 560 }, 120, .6f, 120, 9, EWhere::Water }, { { RED("Regatta_boat_5") }, { -50, 480 }, 30, 1.8f, 20, 6, EWhere::Water }, { { RED("Fishing_boat_Hope") }, { 1470, 900 }, 200, 1.1f, 70, 7, EWhere::Water }, { { TEXT("Props/Popcorn_Cart") }, { 1355, 250 }, 180, 4.f, 5, 5 } };
+		T.Finds = { { { SHIP("Flower_box") }, 1.f, 16, 2.4f, EWhere::Rim, true }, { { TEXT("Map/Parasol_1") }, 1.6f, 9, 3.6f, EWhere::Sand }, { { SHIP("Drum_Lounger_a") }, 1.2f, 9, 2.4f, EWhere::Sand }, { { RED("Rain_barrels") }, 1.3f, 5, 3, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { RED("Drum_buoy_#") }, 1.3f, 5, 4, EWhere::Water } };
+		return T;
+	}
+
 	FNook Ready(const char* Name); // TideLooks.cpp
 	/** Flowers in a ring, with something in the middle. */
 	static FNook Flowers(const TCHAR* Flower, float Wide, int32 Many, float Size, const TArray<FPiece>& Middle)
@@ -229,6 +247,11 @@ namespace TideGround
 			T.Drawn = { { EDraw::Ring, { 1230, 640 }, 24, 0xe8d070, .7f }, { EDraw::Spiral, { 230, 560 }, 18, 0xc89a34, .7f } };
 			T.Hamlet = { { { CORN("Farm_1"), CORN("Farm_1_windows") }, .42f, 10, 4.5f, 20 }, { { CORN("Popcorn_silo") }, .36f, 10, 3.5f, 0 }, { { CORN("Farm_0"), CORN("Farm_0_windows") }, .42f, 10, 4.5f, -20 } };
 			T.Scenes = { Ready("Cows"), Ready("Bales"), Ready("Pie"), Ready("GreenPie") }; break;
+		case Tide::Far::Twins:
+			T.Stone = EStone::Slab; T.StoneTop = 0xb4d060; Sea(1.1f, 1.9f, 2.8f); Boats(1, 3, 1); Horizon(T, ESky::Summer, 7, 140, { { { SKI("Mountains_2") }, 1, 600, 1900 } });
+			T.Drawn = { { EDraw::Sun, { 400, 410 }, 24, 0xffe05a, .7f }, { EDraw::Checks, { 1090, 560 }, 26, 0xfff2c8, .55f } };
+			T.Hamlet = { { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 }, { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { TEXT("Map/Town_house_0") }, .5f, -604, 4.5f, 0 } };
+			T.Scenes = { Flowers(Tulip, 2.8f, 14, 1.9f, { { { SHIP("Flower_box") }, 0, 0, 1.3f } }), Ready("Feast"), Ready("Kiosk"), Ready("DeckChairs"), Ready("FlowerBoat") }; break;
 		}
 	}
 
@@ -245,6 +268,7 @@ namespace TideGround
 		case Tide::Far::Beacon: return LighthousePoint();
 		case Tide::Far::Bargain: return BargainBay();
 		case Tide::Far::Maze: return LostInTheCorn();
+		case Tide::Far::Twins: return TwinTanks();
 		default: return Lookout();
 		}
 	}
