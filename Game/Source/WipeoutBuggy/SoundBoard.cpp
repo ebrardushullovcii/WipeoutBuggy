@@ -210,6 +210,7 @@ void USoundBoard::Setup(ARoundGame* InRound)
 
 FName USoundBoard::PlaceName() const
 {
+	if (Round) if (const FName Other = Round->SoundPlace(); !Other.IsNone()) return Other;
 	// A race's level has no map name of its own, so the map would always say Coast there.
 	const ARaceDirector* Race = Cast<ARaceDirector>(Place);
 	return Race && Race->GetTrack() ? Race->GetTrack()->TrackName : ADriveMap::NameOf(Place->GetWorld());
@@ -262,6 +263,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		S.bMusic = Name.StartsWith(TEXT("music")) || Name == TEXT("race_final_loop");
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
+		S.bCrowd = Name.StartsWith(TEXT("surfer_")) || Name.StartsWith(TEXT("small_"));
 		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.IsEmpty()) continue;
@@ -457,7 +459,9 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		return;
 	}
 	const double Now = FSoundFile::Clock();
-	if (Now - S->Started < S->Gap) return;
+	const float Ease = S->bCrowd ? CrowdEase : 0.f;
+	if (Now - S->Started < S->Gap * (1.f + 2.5f * Ease)) return;
+	Volume *= 1.f - .45f * Ease;
 	if (Name == "surfer_bonk" || Name == "tough_hit")
 	{
 		// In a thick crowd they become one long rattle. A skipped one still counts, or the next would come a moment later instead.
@@ -752,19 +756,23 @@ void USoundBoard::Music(float Dt)
 	const float From[4] = { 0.f, .15f, .4f, .75f };
 	const bool bRush = Round->Wave() == Round->WaveCount() && Round->WaveInfo() && Round->WaveInfo()->Rush() && Since > Round->WaveInfo()->Rush()->StartSecond;
 	// Every wave may bring another piece. Its five layers start together from the beginning, and nobody hears the change, because a wave opens without music.
-	const int32 Asked = FMapMusic::PieceFor(Round->MapName(), Round->Wave(), Round->Wave() == Round->WaveCount());
+	const bool bTravels = !Round->SoundPlace().IsNone(); // from land to land without a pause, so one song has to fade into the next
+	const FName Home = bTravels ? Round->SoundPlace() : Round->MapName();
+	if (bTravels && Now - Round->News.CarHit < 4.0) Wild += .3f; // there is no tank to worry about, only the car
+	const int32 Asked = FMapMusic::PieceFor(Home, Round->SongTurn(), !bTravels && Round->Wave() == Round->WaveCount());
 	if (Piece < 0 || (Asked != Piece && (PieceSince != Round->News.WaveStarted || Asked != PieceAsked)))
 	{
 		const int32 Previous = Piece;
 		Piece = Asked;
 		const auto Has = [this](int32 P) { bool b = true; for (int32 i = 0; i < FMapMusic::Layers; ++i) b &= Bring(FMapMusic::Layer(P, i)); return b; };
 		const bool bHas = Has(Asked);
-		for (int32 Try = 0; !Has(Piece) && Try < 3; ++Try) Piece = FMapMusic::Instead(Round->MapName(), Piece); // not imported yet. A new song has the map's earlier piece behind it, and that one the borrowed one
+		for (int32 Try = 0; !Has(Piece) && Try < 3; ++Try) Piece = FMapMusic::Instead(Home, Piece); // not imported yet. A new song has the map's earlier piece behind it, and that one the borrowed one
 		// The PC's tests read this line, so they can tell that every map plays its own music. The end of a layer's name is cut off: music_ship_b_1_groove is music_ship_b.
 		const auto Called = [](int32 P) { return FMapMusic::Layer(P, 0).ToString().LeftChop(9); };
-		UE_LOG(LogTemp, Display, TEXT("Battle music: %s, wave %d: %s%s"), *Round->MapName().ToString(), Round->Wave(), *Called(Piece), bHas ? TEXT("") : *FString::Printf(TEXT(" instead of %s, which isn't imported"), *Called(Asked)));
+		UE_LOG(LogTemp, Display, TEXT("Battle music: %s, wave %d: %s%s"), *Home.ToString(), Round->Wave(), *Called(Piece), bHas ? TEXT("") : *FString::Printf(TEXT(" instead of %s, which isn't imported"), *Called(Asked)));
 		if (Previous >= 0 && Previous != Piece)
 		{
+			if (bTravels) SongSince = Now;
 			for (int32 i = 0; i < FMapMusic::Layers; ++i)
 			{
 				const FName Old = FMapMusic::Layer(Previous, i);
@@ -778,7 +786,7 @@ void USoundBoard::Music(float Dt)
 	for (int32 i = FadingLayers.Num() - 1; i >= 0; --i)
 	{
 		const FName Layer = FadingLayers[i];
-		Loop(Layer, 0.f, Dt, 8.f);
+		Loop(Layer, 0.f, Dt, bTravels ? .5f : 8.f);
 		if (const FSound* S = Find(Layer); !S || S->Level <= 0.f) FadingLayers.RemoveAtSwap(i, 1, EAllowShrinking::No);
 	}
 	// The five layers run side by side, so none of them starts before all are here, and none stops before the round is over. One that isn't wanted is only too quiet to hear.
@@ -793,7 +801,7 @@ void USoundBoard::Music(float Dt)
 		// A new round starts its clock at 0 again. A time from the round before then lies ahead and doesn't count.
 		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now >= LayerOpened[i] && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
-		if (bLayers) Loop(FMapMusic::Layer(Piece, i), Ducked(Level), Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
+		if (bLayers) Loop(FMapMusic::Layer(Piece, i), Ducked(Level), Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? (bTravels && Now - SongSince < 3.0 ? .5f : 8.f) : .33f);
 	}
 	static const FName BuildMusic(TEXT("music_build"));
 	// The boss's layer runs along from the start like the others. It used to begin when the boss came, in the middle of the others' song.

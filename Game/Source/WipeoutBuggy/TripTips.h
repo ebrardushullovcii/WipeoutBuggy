@@ -45,5 +45,7 @@ private:
 	FLine Line;
 	FName Up;
 	float Seen = 0.f, Pause = 1.5f, Example = 0.f;
+	/** How long each has been on the screen in this trip. */
+	TMap<FName, float> Told;
 	int32 Next = 0;
 };

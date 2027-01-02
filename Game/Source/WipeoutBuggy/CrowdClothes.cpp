@@ -9,6 +9,7 @@ namespace
 	/** What stands behind the coast's name of a model, for every map with clothes of its own. */
 	struct FMapClothes { const TCHAR* Map; const TCHAR* Ending; };
 	const FMapClothes Maps[] = { { TEXT("Redwater"), TEXT("Desert") }, { TEXT("Dam"), TEXT("Dam") }, { TEXT("Ship"), TEXT("Ship") }, { TEXT("Corn"), TEXT("Corn") }, { TEXT("Airport"), TEXT("Airport") }, { TEXT("Ski"), TEXT("Ski") }, { TEXT("Moon"), TEXT("Moon") } };
+	FString EndingOf(FName Map) { for (const FMapClothes& M : Maps) if (Map == M.Map) return M.Ending; return FString(); }
 	// Multiple levels, other maps' variants and the pool setup all ask about the same outfit.
 	TMap<FString, bool> CompleteOutfits;
 	FString PackageOf(const FString& Name, int32 Level) { return FString::Printf(TEXT("/Game/Art/Crowd/%s_%d"), *Name, Level); }
@@ -20,8 +21,15 @@ void FCrowdClothes::Begin(FName Map, const TArray<FString>& Looks, const TArray<
 	CompleteOutfits.Reset();
 	Known = TSet<FString>(Looks);
 	BossLooks = TSet<FString>(Bosses);
-	Ending.Reset();
-	for (const FMapClothes& M : Maps) if (Map == M.Map) Ending = M.Ending;
+	Ending = EndingOf(Map);
+	bTravels = Map == "Blank";
+}
+
+void FCrowdClothes::Travel(FName Map)
+{
+	if (!bTravels || Ending == EndingOf(Map)) return;
+	Ending = EndingOf(Map);
+	Change();
 }
 
 FString FCrowdClothes::For(const FString& Name)
@@ -56,6 +64,8 @@ bool FCrowdClothes::IsLeftOut(const FString& Name)
 
 void FCrowdClothes::Keep(UInstancedStaticMeshComponent* Group, const FString& Name, int32 Level)
 {
+	// On a trip it can be any land later.
+	if (Group && bTravels) { Worn.Add({ Group, Name, Level }); return; }
 	// Only on a map with clothes of its own is there anything to change.
 	if (Group && !Ending.IsEmpty() && !Known.Contains(Name + Ending) && FPackageName::DoesPackageExist(PackageOf(Name + Ending, 0)))
 		Worn.Add({ Group, Name, Level });

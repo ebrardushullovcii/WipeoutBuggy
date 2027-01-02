@@ -60,6 +60,8 @@ public:
 	static TArray<FTrim>& Trims();
 	/** How much rarer hits on surfers get while they rain down. The first ones always sound. */
 	static inline float ThinHits = .4f;
+	/** From 0 to 1: the surfers make fewer sounds and quieter ones, so the rest stands out. Only a Road Trip with a crowd around the car turns it up. */
+	static inline float CrowdEase = 0.f;
 	/** The water cannon's flood and the giant fan's storm arrive at full strength and then step back this far, in decibels, because they hide everything else for seconds. */
 	static inline float LongWaves = -3.f;
 	/** First pass of the three-second tank alarm and its quieter repeats. */
@@ -104,7 +106,7 @@ protected:
 	struct FSound
 	{
 		TArray<FSoftObjectPath> Files;
-		bool bLoop = false, bAlways = false, bMusic = false;
+		bool bLoop = false, bAlways = false, bMusic = false, bCrowd = false;
 		int32 Most = 3, Last = -1, Next = -1;
 		float Seconds = 0.f, Gap = 0.f, Pitch = 0.f, LastVol = -1.f, Level = 0.f, LastTone = -1.f;
 		/** Sounds that belong together. GroupGap: how long after any of them this one has to wait. */
@@ -159,7 +161,7 @@ protected:
 	TSet<FName> Missing;
 	/** The piece of battle music that is playing, the one the map asked for last, and the wave it was chosen for. */
 	int32 Piece = -1, PieceAsked = -1;
-	double PieceSince = -1.0;
+	double PieceSince = -1.0, SongSince = -100.0;
 	/** Only layers of previous pieces that have not finished fading yet. */
 	TArray<FName> FadingLayers;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */

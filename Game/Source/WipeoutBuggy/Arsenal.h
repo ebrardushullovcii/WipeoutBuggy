@@ -138,6 +138,8 @@ public:
 	static inline float BallLargest = 5.5f;
 	/** A smaller limit for this drive alone, in metres from the middle. Zero is none. */
 	float BallCap = 0.f;
+	/** How strong a tornado beyond those with a model is drawn. A mode where they all circle the car turns it down, or they hide everything. */
+	float PlainStorms = 1.f;
 	float BallMost() const { return BallCap > 0.f ? FMath::Min(BallCap, BallLargest) : BallLargest; }
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
 	float LookOf(FName Weapon) const;
@@ -237,6 +239,8 @@ private:
 	// ---- shared by all weapons
 	FShot MakeShot(FName Weapon) const;
 	float RateNow() const;
+	/** The same for one weapon, which can be faster than the others in a trip. */
+	float RateOf(FName Weapon) const;
 	void FireElsewhere();
 	void ShowTricks();
 	bool bDrop = false;
@@ -255,7 +259,9 @@ private:
 	FSurfer* Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score);
 	/** How many surfers stand around a point. */
 	int32 Around(const FVector2f& At, float Radius) const;
-	FSurfer* Any(const TArray<FSurfer*>& List) { return List.Num() ? List[Dice.RandRange(0, List.Num() - 1)] : nullptr; }
+	/** Road Trip: the boss, when he's in the list and it's his turn. */
+	FSurfer* BossIn(const TArray<FSurfer*>& List);
+	FSurfer* Any(const TArray<FSurfer*>& List) { if (FSurfer* Boss = BossIn(List)) return Boss; return List.Num() ? List[Dice.RandRange(0, List.Num() - 1)] : nullptr; }
 	/** The surfer with the most others around, as far as a few tries can tell. */
 	FSurfer* Thickest(const FVector2f& At, float Reach, float Blast, const FShot& W, int32 Tries = 8);
 	/** Where a surfer will be after so many seconds. */

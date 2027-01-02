@@ -17,6 +17,8 @@ public:
 	static UStaticMesh* For(UStaticMesh* Mesh);
 	/** A tornado in one piece, for AFxField::Tornado. */
 	static UStaticMesh* Twister();
+	/** A flat piece of ground, 100 by 100 cm, for AFxField::Band. */
+	static UStaticMesh* Band();
 	/** Changes everything that's already there. */
 	static void Set(bool bLight);
 };

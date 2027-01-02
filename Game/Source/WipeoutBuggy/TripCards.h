@@ -16,7 +16,9 @@ enum class ETripCard : uint8
 	/** When nothing else is left to improve, for as long as the trip goes on. */
 	TuneUp,
 	/** Two weapons become one, or stay two. */
-	Merge, Keep
+	Merge, Keep,
+	/** A weapon at its last level goes on in gold, one of several ways at a time. Name is the weapon and Way is how. */
+	Gold
 };
 
 /** One line of data/trip_cards.csv. */
@@ -48,6 +50,8 @@ struct FTripCard
 	bool bHeld = false;
 	/** The weapon it goes with, if any: "Evolves Shark pack". */
 	FString GoesWith;
+	/** Gold only: Heavy, Quick, Wide or Double. */
+	FName Way;
 	/** For weapons and effects only. */
 	FOffer Offer;
 };

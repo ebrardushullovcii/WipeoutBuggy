@@ -34,6 +34,33 @@ struct FWeaponShow
 
 	/** What stays of something that is AtNothing times as big without any show. Above 1 it grows half as fast. */
 	static float Part(float AtNothing) { return Share <= 1.f ? FMath::Lerp(AtNothing, 1.f, FMath::Max(Share, 0.f)) : 1.f + (Share - 1.f) * 0.5f; }
+	/** Road Trip: so many cm around the car everything of the player's stays calm, so the car never disappears in its own effects. 0 in rounds and races. ARoundGame::CalmAround says how far. */
+	static inline float CalmWithin = 0.f, CalmLeast = 0.4f;
+	static inline FVector Car = FVector::ZeroVector;
+	/** What stays of an effect at this place. 1 beyond that distance. */
+	static float Near(const FVector& At) { return CalmWithin <= 0.f ? 1.f : FMath::Lerp(CalmLeast, 1.f, FMath::SmoothStep(CalmWithin * 0.5f, CalmWithin, float(FVector::Dist2D(At, Car)))); }
+	/** The same, but only for what a weapon, a stunt or a set does. The car's own dust and spray stay as they are. */
+	static float NearMine(const FVector& At) { return CalmWithin <= 0.f || Of.IsNone() ? 1.f : Near(At); }
+
+	/** Road Trip: one thing of the player's may fill this share of the picture, then it gets smaller. 0 in rounds and races: no limit. ARoundGame::MostOfView says how much. */
+	static inline float MostOfView = 0.f;
+	/** What stays of something this big so close to the camera. A giant duck flying past the lens would hide the whole fight. Beside the car and beyond it three times as much is fine, and flat things stay. */
+	static float Fits(const FVector& Mid, const FVector& Half)
+	{
+		if (MostOfView <= 0.f || Half.Z < 0.2 * FMath::Max(Half.X, Half.Y)) return 1.f;
+		const float Most = FVector::DistSquared(Mid, Eye) < FVector::DistSquared(Car, Eye) ? MostOfView : MostOfView * 3.f;
+		const float Fills = Covers(Mid, 4. * FMath::Max(Half.X, Half.Y) * Half.Z);
+		return Fills <= Most ? 1.f : FMath::Max(Most / Fills, 0.2f);
+	}
+
+	/** Road Trip: the same for something that hangs on a boss, like a ball that bounces on his head. It stays small enough to see him. Tall is 330 cm for a boss of size 1. */
+	static float Beside(const FVector& Mid, const FVector& Half, const FVector& Boss, double Tall)
+	{
+		const double Big = FMath::Max(Half.X, FMath::Max(Half.Y, Half.Z)), Most = Tall * .25, Up = Mid.Z - Boss.Z;
+		if (MostOfView <= 0.f || Big <= Most || Half.Z < 0.2 * Big || Up < 0. || Up > Tall * 2.5 || FVector::DistSquared2D(Mid, Boss) > FMath::Square(Tall * .8 + Big)) return 1.f;
+		return FMath::Max(float(Most / Big), 0.2f);
+	}
+
 	/** Little extras come with level 3. */
 	static bool Extras() { return Share >= 0.4f; }
 

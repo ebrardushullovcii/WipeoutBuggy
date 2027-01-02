@@ -24,7 +24,9 @@ void FTripStunts::Hit(ARoadTrip& Trip, const FTripMeta& Meta, FSurfer& S, float 
 	if (S.bDead) return;
 	// A share of their health keeps a stunt useful when the crowd gets tougher. Bosses and other big ones only feel a little of it.
 	const float Big = S.Info->bBoss ? .05f : S.MaxHealth > 2000.f ? .5f : 1.f;
-	const float D = (Flat + Share * Big * S.MaxHealth) * (1.f + .5f * Meta.DamageNow()) * TripSettings::StuntPower * (1.f + Meta.Sum("Stunts"));
+	const float More = (1.f + .5f * Meta.DamageNow()) * TripSettings::StuntPower * (1.f + Meta.Sum("Stunts"));
+	// Damage cards make the flat part bigger on a boss, but never his share: his health already follows how strong the car is.
+	const float D = S.Info->bBoss ? Flat * More + FMath::Min(Share * Big * FMath::Min(More, 1.5f), .025f) * S.MaxHealth : (Flat + Share * Big * S.MaxHealth) * More;
 	S.Kick = Kick;
 	Trip.Crowd()->Hurt(S, D, { INDEX_NONE, Of });
 	S.Kick = FVector::ZeroVector;
@@ -47,6 +49,21 @@ int32 FTripStunts::Bang(ARoadTrip& Trip, const FTripMeta& Meta, const FVector& A
 		++N;
 	}
 	Trip.Fx()->Ring(At, Radius, Color, .4f);
+	return N;
+}
+
+int32 FTripStunts::Lane(ARoadTrip& Trip, const FTripMeta& Meta, const FVector2f& From, const FVector2f& Way, float Long, float Wide, float Flat, float Share, FName Of, float Throw) const
+{
+	int32 N = 0;
+	for (FSurfer* S : Trip.Crowd()->Gather(From + Way * Long * .5f, Long * .5f + Wide))
+	{
+		const FVector2f To = S->Flat() - From;
+		const float Ahead = FVector2f::DotProduct(To, Way), Side = To.X * -Way.Y + To.Y * Way.X;
+		if (S->bDead || Ahead < -100.f || Ahead > Long + 100.f || FMath::Abs(Side) > Wide) continue;
+		const FVector2f Out = Way * (Throw * .5f) + FVector2f(-Way.Y, Way.X) * (Side < 0.f ? -Throw : Throw);
+		Hit(Trip, Meta, *S, Flat, Share, Of, FVector(Out.X, Out.Y, Throw * .7f));
+		++N;
+	}
 	return N;
 }
 
@@ -101,7 +118,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			NextSauce = .3f;
 			for (FSurfer* S : Trip.Crowd()->Gather(FVector2f(At.X, At.Y), 500.f + 60.f * N))
 			{
-				S->Burn = FMath::Max(S->Burn, (6.f + (S->Info->bBoss ? .003f : .07f) * S->MaxHealth) * N * (1.f + .5f * Meta.DamageNow()));
+				S->Burn = FMath::Max(S->Burn, (6.f + (S->Info->bBoss ? 0.f : .07f) * S->MaxHealth) * N * (1.f + .5f * Meta.DamageNow()) + (S->Info->bBoss ? .003f * S->MaxHealth : 0.f));
 				S->BurnUntil = FMath::Max(S->BurnUntil, Trip.Crowd()->Clock() + 2.5);
 				S->BurnBy = INDEX_NONE;
 			}
@@ -142,7 +159,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		if (Most)
 		{
 			Ticket = 3.f;
-			Trip.Crowd()->Hurt(*Most, Most->MaxHealth * (Most->Info->bBoss ? .012f : .1f) * N, { INDEX_NONE, "SpeedTicket" });
+			Trip.Crowd()->Hurt(*Most, Most->MaxHealth * (Most->Info->bBoss ? .008f + .004f * N : .1f * N), { INDEX_NONE, "SpeedTicket" });
 			Trip.Fx()->Burst(Most->Pos + FVector(0, 0, 220), 6, .8f, FLinearColor::White, Pink);
 		}
 	}
