@@ -52,6 +52,9 @@ public:
 	/** How much of a belly flop's circle lies under the truck. Below 0 it's TrickValue from data/car_extras.csv. */
 	static inline float BellyShare = -1.f;
 	static float BellyInTable();
+	/** How high the belly flop hops from the ground, in m. 0: it needs a jump first. And how often it comes down at most, below 0 TrickSlams from the table. */
+	static inline float HopHigh = 4.f, SlamsAtMost = -1.f;
+	static float SlamsInTable();
 	void MakeReady() { Rest = 0.f; }
 	/** On to the next part of a wheelie, a hammer throw or a dropped scoop. */
 	void HurryUp();
@@ -63,6 +66,9 @@ public:
 private:
 	void Stop(ARoundGame& Round);
 	float Share(const FSurfer& S) const;
+	/** The belly flop: up towards the best crowd in reach, down, and up again as long as somebody was under it. */
+	void Hop(ARoundGame& Round);
+	void Slam(ARoundGame& Round);
 
 	// ---- in CarTricksMore.cpp
 	void StartWheelie(ARoundGame& Round);
@@ -87,4 +93,9 @@ private:
 	float Every = 16.f, Seconds = 4.f, Radius = 9.f, HealthShare = .4f, BossShare = .03f;
 	float Rest = 0.f, Left = 0.f, Beat = 0.f;
 	bool bOn = false;
+	/** On the way up, about to hop on, for how long it has been going up, and how often it came down. */
+	bool bRising = false, bAgain = false;
+	float Rising = 0.f;
+	/** And how many people are under it, as it comes down. Counted before the landing, because a meteor landing beats them first. */
+	int32 Slams = 0, Below = 0;
 };

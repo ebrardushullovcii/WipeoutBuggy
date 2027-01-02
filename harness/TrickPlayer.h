@@ -18,7 +18,7 @@ struct FTrickPlayer
 		if (!bOn) return;
 		FCarTrick& T = Game.Trick;
 		if (bThrough && !T.IsOn()) { Player.Style.KeepAway = KeepsAway; Player.NextDecision = 0.f; bThrough = false; }
-		if (T.Kind == "BellyFlop") Jump(Game, Car, Player, Dt);
+		if (T.Kind == "BellyFlop" && FCarTrick::HopHigh <= 0.f) Jump(Game, Car, Player, Dt);
 		if (Game.Phase != ERoundPhase::Fighting || !T.Exists() || !Car.IsFree() || Player.Now == TEXT("idle")) return;
 		if (T.IsOn())
 		{
@@ -113,7 +113,7 @@ private:
 		const FBuggyState& B = Car.GetState();
 		const float Radius = Game.Trick.Radius, Speed = B.Velocity.Size2D() / 100.f;
 		const bool bAir = B.GroundedWheels == 0;
-		if (Kind == "BellyFlop" ? !bAir || B.AirTime < .15f : bAir) return false;
+		if (Kind == "BellyFlop" ? bAir ? B.AirTime < .15f : FCarTrick::HopHigh <= 0.f : bAir) return false;
 		if (Kind == "Wheelie" && B.ForwardSpeed < (FCarTrick::WheelieFrom + .5f) * 100.f) return false;
 		// How far, how wide to each side, and whether only ahead. In metres.
 		float Far = Radius, Wide = Radius; bool bAhead = false;
@@ -123,6 +123,7 @@ private:
 		else if (Kind == "RedCarpet") { Wide = 2.5f; bAhead = true; }
 		else if (Kind == "Hairball") { Far = 24.f; Wide = 3.5f; bAhead = true; }
 		else if (Kind == "Wheelie") Far = Wide = 30.f;
+		else if (Kind == "BellyFlop" && !bAir) { Far = 17.f; Wide = 12.f; bAhead = true; }
 		const FVector At = Car.GetActorLocation(), Fwd = Car.GetActorForwardVector();
 		FVector2f Nose = FVector2f(Fwd.X, Fwd.Y).GetSafeNormal();
 		if (Kind == "ParasolBrake" && Speed > 3.f) Nose = FVector2f(B.Velocity.X, B.Velocity.Y).GetSafeNormal();

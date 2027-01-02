@@ -1,5 +1,6 @@
 #include "CarTrick.h"
 #include "FlopCrater.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
@@ -21,7 +22,7 @@ namespace
 void FCarTrick::Reset(FName InCar)
 {
 	Car = InCar;
-	Kind = NAME_None; bOn = false; Rest = Left = Beat = 0.f;
+	Kind = NAME_None; bOn = bRising = bAgain = false; Rest = Left = Beat = 0.f;
 	ForgetMore();
 	New.Reset();
 	for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows)
@@ -41,6 +42,11 @@ float FCarTrick::BellyInTable()
 	for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows) if (R.Name("Trick") == Flop) return R.Num("TrickValue");
 	return 0.f;
 }
+float FCarTrick::SlamsInTable()
+{
+	for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows) if (R.Name("Trick") == Flop) return R.Num("TrickSlams");
+	return 1.f;
+}
 float FCarTrick::Share(const FSurfer& S) const { return S.MaxHealth * (S.Info->bBoss ? BossShare : HealthShare) * PowerScale; }
 
 bool FCarTrick::Press(ARoundGame& Round)
@@ -51,8 +57,9 @@ bool FCarTrick::Press(ARoundGame& Round)
 	if (!Exists() || bOn || !Buggy || !Buggy->IsFree() || Round.IsOver()) return false;
 	const FBuggyState& B = Buggy->GetState();
 	const bool bAir = B.GroundedWheels == 0;
-	// A flop needs height, and a surfboard needs something under it.
-	if (Rest > 0.f || (Kind == Flop ? !bAir || B.AirTime < .15f : bAir) || (Kind == Wheelie && B.ForwardSpeed < WheelieFrom * 100.f) || (New && !New->CanStart(Round))) { ++Refused; Round.Noise2D("TrickNo"); return false; }
+	// A surfboard needs something under it. The monster truck gets its height from its own springs, unless it is up there already.
+	const bool bHigh = bAir && B.AirTime >= .15f;
+	if (Rest > 0.f || (Kind == Flop ? !bHigh && HopHigh <= 0.f : bAir) || (Kind == Wheelie && B.ForwardSpeed < WheelieFrom * 100.f) || (New && !New->CanStart(Round))) { ++Refused; Round.Noise2D("TrickNo"); return false; }
 	bOn = true; ++Used;
 	Left = Kind == Flop ? 3.f : Seconds * LengthScale;
 	Beat = 0.f;
@@ -68,16 +75,53 @@ bool FCarTrick::Press(ARoundGame& Round)
 	else if (New) New->Start(Round);
 	else
 	{
-		// Down, now. A little of the way forward stays.
-		Buggy->Toss(FVector(B.Velocity.X * .55, B.Velocity.Y * .55, -3400.));
-		if (!Round.Detail2D("flop_falls", 1.f)) Round.Noise("WhaleFall", Buggy->GetActorLocation(), .8f, 1.5f);
+		Slams = 0; bAgain = false;
+		if (bHigh) Slam(Round); else Hop(Round);
 	}
 	return true;
 }
 
+void FCarTrick::Hop(ARoundGame& Round)
+{
+	ABuggyPawn* Buggy = Round.Car();
+	const FVector At = Buggy->GetActorLocation(), V = Buggy->GetState().Velocity, Fwd = Buggy->GetActorForwardVector();
+	const FVector2f Me(At.X, At.Y), Nose = FVector2f(Fwd.X, Fwd.Y).GetSafeNormal();
+	const float Up = FMath::Sqrt(2.f * 980.f * FMath::Max(HopHigh, 1.f) * 100.f), Takes = Up / 980.f, Reach = Radius * 100.f;
+	// Towards the most people it hasn't flattened yet, and rather ahead than back: the driver steers by looking somewhere.
+	const TArray<FSurfer*> Near = Round.Crowd()->Gather(Me, 2200.f);
+	FVector2f Goal = Me + FVector2f(V.X, V.Y) * Takes * .6f;
+	float Best = 2.5f;
+	for (int32 i = 0, Step = FMath::Max(1, Near.Num() / 16); i < Near.Num(); i += Step)
+	{
+		if (Near[i]->TrickUse == Used || Near[i]->bDead || FMath::Abs(Near[i]->Pos.Z - At.Z) > 400.) continue;
+		// They walk on while the truck is in the air.
+		const FVector Then = Round.Arms()->Lead(*Near[i], Takes + .15f);
+		const FVector2f To(Then.X, Then.Y);
+		float People = 0.f;
+		for (const FSurfer* S : Near) if (S->TrickUse != Used && !S->bDead && FVector2f::DistSquared(S->Flat(), Near[i]->Flat()) < Reach * Reach) People += S->Info->bBoss ? 6.f : 1.f;
+		const float Good = People * (.7f + .3f * FVector2f::DotProduct((To - Me).GetSafeNormal(), Nose));
+		if (Good > Best) { Best = Good; Goal = To; }
+	}
+	const FVector2f Go = ((Goal - Me) / Takes).GetClampedToMaxSize(2400.f);
+	Buggy->Toss(FVector(Go.X, Go.Y, Up));
+	bRising = true; Rising = 0.f; Left = 3.f; Below = 0;
+	Round.Fx()->Ring(At - FVector(0, 0, 60), 420.f, FLinearColor(1.f, .72f, .35f), .3f);
+	Round.Noise("CastleBoing", At, 1.1f, .7f);
+}
+
+void FCarTrick::Slam(ARoundGame& Round)
+{
+	ABuggyPawn* Buggy = Round.Car();
+	const FVector V = Buggy->GetState().Velocity;
+	bRising = false; Left = 3.f; Below = 0;
+	// Down, now. A little of the way forward stays.
+	Buggy->Toss(FVector(V.X * .55, V.Y * .55, -3400.));
+	if (!Round.Detail2D("flop_falls", 1.f)) Round.Noise("WhaleFall", Buggy->GetActorLocation(), .8f, 1.5f);
+}
+
 void FCarTrick::Stop(ARoundGame& Round)
 {
-	bOn = false;
+	bOn = bRising = bAgain = false;
 	Rest = Every * RestScale;
 	// These look at Left: nothing left means it ran its full time.
 	if (Kind == Wheelie) StopWheelie(Round);
@@ -113,6 +157,20 @@ void FCarTrick::Advance(ARoundGame& Round, float Dt)
 	if (Kind == Hammer) { AdvanceHammerThrow(Round, Dt); return; }
 	if (Kind == Scoop) { AdvanceDroppedScoop(Round, Dt); return; }
 	if (New) { New->Since += Dt; New->Advance(Round, Dt); return; }
+	if (Kind == Flop)
+	{
+		Rising += Dt;
+		if (bAgain) { bAgain = false; Hop(Round); }
+		else if (bRising && Rising > .25f && (Buggy->GetState().Velocity.Z < 120. || Rising > 1.5f)) Slam(Round);
+		else if (!bRising)
+		{
+			const FVector Spot = Buggy->GetActorLocation();
+			int32 N = 0;
+			for (const FSurfer* S : Round.Crowd()->Gather(FVector2f(Spot.X, Spot.Y), Radius * 100.f)) N += !S->bDead && S->TrickUse != Used && !Round.Crowd()->InAir(*S);
+			Below = FMath::Max(Below, N);
+		}
+		return;
+	}
 	if (Kind != Surf) return;
 	const FVector At = Buggy->GetActorLocation();
 	const float Speed = Buggy->GetState().Velocity.Size2D() / 100.f;
@@ -143,13 +201,17 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 {
 	if (New && Round.Car()) New->Landed(Round);
 	if (!bOn || Kind != Flop || !Round.Car()) return;
-	Stop(Round);
+	if (bAgain || (bRising && Rising < .25f)) return; // the wheels are only just leaving the ground
 	const FVector At = Round.Car()->GetActorLocation();
 	const float Reach = Radius * 100.f;
 	ACrowd* C = Round.Crowd();
+	int32 Under = 0;
 	for (FSurfer* S : C->Gather(FVector2f(At.X, At.Y), Reach + 250.f))
 	{
 		if (C->InAir(*S) || FVector2f::Distance(S->Flat(), FVector2f(At.X, At.Y)) > Reach + (S->Info->bBoss ? 250.f : 0.f)) continue;
+		if (S->TrickUse == Used) continue; // a boss, or somebody who came along. Everybody gets it once
+		S->TrickUse = Used;
+		++Under;
 		const FVector2f Out = (S->Flat() - FVector2f(At.X, At.Y)).GetSafeNormal();
 		// Everyone smaller than the truck is beaten right under its belly. The rest get the splash.
 		const bool bUnder = S->Info->bCrushed && !S->Info->bBoss && PowerScale > 0.f && FVector2f::Distance(S->Flat(), FVector2f(At.X, At.Y)) < Reach * (BellyShare < 0.f ? Value : BellyShare);
@@ -162,6 +224,10 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 	if (!Round.Detail("flop_lands", At, .8f)) Round.Noise("WhaleFlop", At, .9f);
 	if (!Crater) Crater = MakeShared<FFlopCrater>();
 	Crater->Land(Round, At, Round.Car()->GetActorRotation().Yaw, Round.Car()->GetSize());
+	// People are bouncy. Solid ground isn't.
+	bRising = false;
+	if (++Slams < FMath::RoundToInt(SlamsAtMost < 0.f ? SlamsInTable() : SlamsAtMost) && FMath::Max(Under, Below) > 2 && HopHigh > 0.f && !Round.IsOver()) { bAgain = true; Left = 3.f; }
+	else Stop(Round);
 }
 
 bool FCarTrick::FlopLandsNow() const { return FFlopCrater::bOn && Crater && Crater->HasModel() && bOn && Kind == Flop; }
@@ -183,6 +249,8 @@ namespace TrickPage
 		P.Number(TEXT("How long tricks last, all but the belly flop"), TEXT("%"), "TrickLength", 10, 20, 500, 0, [] { return FCarTrick::LengthScale * 100.0; }, [](double V) { FCarTrick::LengthScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How hard tricks hit"), TEXT("%"), "TrickPower", 10, 0, 500, 0, [] { return FCarTrick::PowerScale * 100.0; }, [](double V) { FCarTrick::PowerScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Belly flop: how much of its circle beats fresh surfers"), TEXT("%"), "FlopBelly", 5, 0, 100, 0, [] { return FCarTrick::BellyShare < 0.f ? FCarTrick::BellyInTable() * 100.0 : FCarTrick::BellyShare * 100.0; }, [](double V) { FCarTrick::BellyShare = FMath::IsNearlyEqual(V / 100.0, (double)FCarTrick::BellyInTable(), .001) ? -1.f : V / 100.0; }).Starts(FCarTrick::BellyInTable() * 100.0);
+		P.Number(TEXT("Belly flop: how high it hops from the ground, 0 needs a jump"), TEXT("m"), "FlopHop", 0.5, 0, 15, 1, [] { return double(FCarTrick::HopHigh); }, [](double V) { FCarTrick::HopHigh = V; }).Starts(4);
+		P.Number(TEXT("Belly flop: how often it bounces on, with the first time"), TEXT(""), "FlopSlams", 1, 1, 10, 0, [] { return double(FCarTrick::SlamsAtMost < 0.f ? FCarTrick::SlamsInTable() : FCarTrick::SlamsAtMost); }, [](double V) { FCarTrick::SlamsAtMost = FMath::IsNearlyEqual(V, double(FCarTrick::SlamsInTable()), .001) ? -1.f : V; }).Starts(FCarTrick::SlamsInTable());
 		P.Action(TEXT("Ready again, and a crowd ahead"), [R] { if (ARoundGame* G = R()) { G->Trick.MakeReady(); G->DropSurfers(60); } }, [R] { const ARoundGame* G = R(); return G && G->Trick.Exists() ? FString::Printf(TEXT("%s, used %d times"), G->Trick.Title(), G->Trick.Used) : FString(TEXT("This car has none yet")); });
 	}, [](UWorld* W) { return RoundOf(W) != nullptr; });
 }
