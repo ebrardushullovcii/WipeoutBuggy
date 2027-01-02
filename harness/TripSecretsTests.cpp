@@ -326,6 +326,7 @@ static FTripMore SecretsTest("secrets", [](FTripCheck& Say)
 	Book.Forget();
 	Book.Begin();
 	const float OldDensity = TripSettings::Density;
+	const TGuardValue<bool> NoSquads(TripSettings::bSquads, false); // a squad that bounces the car off is not what this is about
 	TripSettings::Density = .15f; // keep test fast and clear while using real car physics
 	T = Say.Open(11);
 	int32 Solved = 0;

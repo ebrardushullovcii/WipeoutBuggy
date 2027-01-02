@@ -1,5 +1,6 @@
 // -Hands=<folder>: somebody plays from outside, with the real mouse and keys, as slowly as they like. The game stands still until <folder>/do comes, does its lines one after the other, writes <folder>/done and waits again.
 // Lines: move X Y (pixels), click [right], press KEY, release KEY, tap KEY, wait SECONDS (of the game), shot FILE, quit. Start it with -benchmark -UseFixedTimeStep -FPS=20.
+
 #include "CoreMinimal.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"

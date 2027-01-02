@@ -11,6 +11,7 @@
 #include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripSound.h"
+#include "TripSquads.h"
 
 namespace TripWork
 {
@@ -75,6 +76,7 @@ FTripMind& FTripFoes::Give(const FSurfer& S, ETripJob Job)
 
 bool FTripFoes::Keeps(const FSurfer& S) const
 {
+	if (TripSquads::Keeps(S)) return true;
 	const FTripMind* M = Minds.Find(S.Id);
 	return M && (M->Job == ETripJob::Link || M->Job == ETripJob::Run || M->Job == ETripJob::Steal || M->State != 0);
 }
@@ -376,7 +378,7 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 			const float Long = Trip.News.RoundSeconds - B.Began - TripSettings::BossTires * FMath::Max(B.Lasts * .5f, 1.f);
 			if (TripSettings::BossTires > 0.f && Long > 0.f)
 			{
-				if (!B.bTired) { B.bTired = true; Trip.Say(S->Info->DisplayName + TEXT(" is running out of breath"), true); }
+				if (!B.bTired) { B.bTired = true; Trip.Say(S->Info->DisplayName + TEXT(" is running out of breath"), true); TripSound::Near(Trip, "TripOutOfBreath", S->Pos); }
 				S->Health = FMath::Max(S->Health - S->MaxHealth * Dt / 50.f, FMath::Min(S->Health, S->MaxHealth * .02f));
 			}
 		}
@@ -415,7 +417,7 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 	if (Around >= 16 && Trip.Buggy->GetState().Velocity.Size2D() < 600. && Trip.News.RoundSeconds - ToldAround > 25.f)
 	{
 		ToldAround = Trip.News.RoundSeconds;
-		Trip.Say(TEXT("Surrounded!   /   Boost to break out"));
+		Trip.Say(TEXT("Surrounded!   /   Boost to break out")); Trip.Noise2D("TripGang");
 	}
 	MoveShow(Trip, Dt);
 	for (int32 i = Blasts.Num() - 1; i >= 0; --i) if (C.Clock() >= Blasts[i].Key)
@@ -645,7 +647,7 @@ void FTripFoes::MoveLines(ARoadTrip& Trip, float Dt)
 				const FBuggyState& Car = Trip.Buggy->GetState();
 				if (Car.bBoosting)
 				{
-					Trip.Say(TEXT("STRIKE!   /   +6 XP"));
+					Trip.Say(TEXT("STRIKE!   /   +6 XP")); Trip.Noise("TripStrike", Trip.Buggy->GetActorLocation());
 					Trip.TakeStars(6, 0);
 					for (const int32 Id : L.Who) if (FSurfer* S = C.Find(Id))
 					{
@@ -675,6 +677,7 @@ void FTripFoes::MoveLines(ARoadTrip& Trip, float Dt)
 
 bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 {
+	if (TripSquads::Move(Trip, S, Dt)) return true;
 	FTripMind* Mind = Minds.Find(S.Id);
 	if (!Mind) return false;
 	FTripMind& M = *Mind;
@@ -730,7 +733,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			if (Far > 38.f || M.Time < M.Next || Clock < NextCharge) { Walk(Trip, S, (Soon(Trip, .8f) - S.Flat()).GetSafeNormal(), Usual, Dt, true); return true; }
 			M.State = 1; M.Time = 0.f; NextCharge = Clock + .9;
 			M.Way = (Soon(Trip, FMath::Min(Far / 20.f + .8f, 2.2f)) - S.Flat()).GetSafeNormal();
-			Lane(Trip, S.Flat(), M.Way, 4600.f, 130.f, .9f, S.Info->Name, S.Id);
+			Lane(Trip, S.Flat(), M.Way, 4600.f, 130.f, .9f, S.Info->Name, S.Id); TripSound::Near(Trip, "TripCharge", S.Pos, .8f, 1.2f);
 			return true;
 		}
 		if (M.State == 1) { Walk(Trip, S, M.Way, 0.f, Dt); if (M.Time > .9f * TripSettings::Warning) { M.State = 2; M.Time = 0.f; } return true; }
@@ -744,7 +747,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			if (Far > 30.f || M.Time < M.Next || Clock < NextCharge) { Walk(Trip, S, (Soon(Trip, .8f) - S.Flat()).GetSafeNormal(), Usual * 1.5f, Dt); return true; }
 			M.State = 1; M.Time = 0.f; NextCharge = Clock + .9;
 			M.Way = (Soon(Trip, FMath::Min(Far / 19.f + .7f, 2.f)) - S.Flat()).GetSafeNormal();
-			Lane(Trip, S.Flat(), M.Way, 3400.f, 170.f, 1.f, S.Info->Name, S.Id);
+			Lane(Trip, S.Flat(), M.Way, 3400.f, 170.f, 1.f, S.Info->Name, S.Id); TripSound::Near(Trip, "TripCharge", S.Pos);
 			return true;
 		}
 		if (M.State == 1) { Walk(Trip, S, M.Way, 0.f, Dt); C.Play(S, ESurferClip::Cheer); if (M.Time > TripSettings::Warning) { M.State = 2; M.Time = 0.f; } return true; }
@@ -785,7 +788,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			Walk(Trip, S, Go.GetSafeNormal(), FMath::Min(Go.Size() * 1.5f, 1850.f * Slow), Dt, true);
 			if ((M.Next -= Dt) <= 0.f && Far < 30.f && Clock > NextDive)
 			{
-				NextDive = Clock + 1.4;
+				NextDive = Clock + 1.4; TripSound::Near(Trip, "TripDive", S.Pos);
 				M.State = 1; M.Time = 0.f; M.Last = S.Pos;
 				M.Aim = Soon(Trip, 1.4f * TripSettings::Warning);
 				Mark(Trip, FTripDanger::EKind::Circle, M.Aim, 270.f, 1.4f, 5.f, "KiteSurfer", S.Id);
@@ -881,7 +884,7 @@ FSurfer& FTripFoes::SendElite(ARoadTrip& Trip, ETripTwist Twist)
 	M.Twist = Twist;
 	M.Next = 2.5f;
 	static const TCHAR* Lines_[] = { TEXT(""), TEXT("he's faster than he looks"), TEXT("he takes a lot, and carries a chest"), TEXT("he's full of kids"), TEXT("everybody near him runs faster"), TEXT("keep changing direction"), TEXT("boost through his shock wave"), TEXT("beat him in the crowd, and then get away"), TEXT("he throws a rope, and a boost tears it") };
-	Trip.Say(FString(TwistName(Twist)) + TEXT(" ") + S.Info->DisplayName.ToLower() + TEXT("   /   ") + Lines_[int32(Twist)]);
+	Trip.Say(FString(TwistName(Twist)) + TEXT(" ") + S.Info->DisplayName.ToLower() + TEXT("   /   ") + Lines_[int32(Twist)]); TripSound::Near(Trip, "TripTough", S.Pos);
 	return S;
 }
 

@@ -1,0 +1,13 @@
+Name,Title,Answer,Icon,Lead,LeadCount,Escort,EscortCount,Support,SupportCount,Range,Cooldown,BonusXp,Color
+ShieldWall,Shield wall,Drive around it. They only look ahead,enemy-tough,SurferKitchen,4,MelonDad,3,Surfer,4,26,2.0,18,E67E22
+DrumLine,Marching band,They're fast while he drums. Ram the drummer,enemy-leader,SurferLeader,1,CarHunter,5,Surfer,9,18,3.0,18,E030B8
+MapDivers,Lost kites,Run down the one with the map,enemy-beachcomber,Beachcomber,1,KiteSurfer,5,SmallSurfer,4,34,2.0,20,F1C40F
+TugOfWar,Tug of war,Boost through the rope,enemy-chain,TowerBreaker,2,ChainSurfer,8,Surfer,4,24,2.5,20,2ECC71
+HelmetBus,School outing,Helmets for everybody. Ram both moms,enemy-mum,WorriedMum,2,CrowdCarrier,1,SmallSurfer,10,22,2.6,18,F39C12
+BowlingAlley,Bowling night,Ram a tire roller back into the pins,enemy-tire-roller,TireRoller,2,SurferNoodles,8,RubberSurfer,4,28,2.4,18,3498DB
+BullRing,Bullfight,Keep their own crew between you and a bull,enemy-breaker,TowerBreaker,2,RubberSurfer,6,Sneak,4,26,2.2,20,E74C3C
+AnchorTrap,Rest stop,Shake one off near the melons,enemy-hitchhiker,Hitchhiker,4,MelonDad,3,Surfer,4,24,2.3,18,9B59B6
+BoxAmbush,Special delivery,Run down three boxes in a row,enemy-sneak,Sneak,6,CarHunter,6,SmallSurfer,4,22,2.0,18,D35400
+PinballPack,Rubber ring,Boost into the ring,enemy-rubber,RubberSurfer,8,CrowdCarrier,1,SurferNoodles,4,22,2.5,20,1ABC9C
+PincerFlock,Goose pincers,Drive through one side before they close,enemy-hunter,CarHunter,8,KiteSurfer,3,Surfer,4,28,2.1,18,2980B9
+BeachBully,Famous guest,His guards look ahead. Come from behind,enemy-carrier,Beachcomber,1,SurferKitchen,4,WorriedMum,2,24,2.8,24,F4D03F

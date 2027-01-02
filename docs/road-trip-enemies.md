@@ -31,6 +31,27 @@ The distance, how many jump at once, how hard and how long they warn you are lin
 
 The crowd comes in groups of the same people in the same clothes: surfers in a bunch, children two by two, noodle surfers in two rows, geese in a wedge. Groups keep room between them, wait about 25 metres away and take turns coming at the car, so there is always a way through and a front you can read. When too many are at the car, the ones further back step out into a group again. Whoever you leave behind forms a new group ahead. How many press the car at once grows with the trip. Dangerous people are bigger and stand on a bright spot. The code is in `TripPacks.cpp`.
 
+## Mixed squads
+
+Twelve squads put three kinds together so that they help each other. Each has one answer by driving, and a sign says what it is. Whoever finds it gets extra stars, and everybody left in the squad is dazed. Weapons only help a little where you can see why: a shield, a box, a helmet, a bubble. Somebody under a beam of light is yours to ram.
+
+| Squad | What they do | The way out |
+|---|---|---|
+| Shield wall | Shields in front, melons from behind | Drive around it. They only look ahead |
+| Marching band | Everybody near the drummer is fast | Ram the drummer |
+| Lost kites | Kites dive where you're going, as long as somebody reads the map | Run down the one with the map |
+| Tug of war | The rope throws you back | Boost through it |
+| School outing | Two moms hand out helmets | Ram both |
+| Bowling night | Two tire rollers in front of eight pins | Ram a roller back into the pins |
+| Bullfight | The bulls charge from their places | Keep their own crew between you and a bull |
+| Rest stop | Hitchhikers slow you down for the melon dads | Let one climb on and shake him off near the melons |
+| Special delivery | Boxes in one row, askew | Run down three in a row |
+| Rubber ring | The ring bounces you off | Boost into it |
+| Goose pincers | Two wings close in | Drive through one side before they close |
+| Famous guest | His guards throw you back | Come from behind |
+
+A squad that loses whoever it needs goes on as everybody else. They come with the minutes in `data/trip_minutes.csv`, their people and signs are in `data/trip_squads.csv`, and the code is in `TripSquads.cpp`. `harness/build/play tripmore . squads` plays each one three times: standing still, driving straight on, and with the answer.
+
 ## What only one land does
 
 | Land | Event | The way out |

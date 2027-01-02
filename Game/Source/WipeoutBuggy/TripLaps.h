@@ -31,8 +31,8 @@ namespace TripLaps
 	inline float LapMinutes = 4.f;
 	/** How much later a minute after the win makes the crowd. Before the win it's .57. */
 	inline float LateHeat = .4f;
-	/** Extra lap danger scaling (default 1). */
-	inline float LapBite = 1.f;
+	/** How much harder every lap is than the one before. */
+	inline float LapBite = .6f;
 	/** Show the lap counter and records board on screen. */
 	inline bool bShowBoard = true;
 

@@ -7,6 +7,7 @@
 #include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripVacation.h"
+#include "TripSquads.h"
 #include "TripTables.h"
 #include "TripTest.h"
 
@@ -123,7 +124,8 @@ void FTripFoes::ReadTables()
 
 float FTripFoes::PaceOf(const FSurfer& S, double Clock) const
 {
-	return Clock < DrumUntil && FVector2f::DistSquared(S.Flat(), Drum) < 1500.f * 1500.f ? 1.45f : 1.f;
+	const float EliteDrum = Clock < DrumUntil && FVector2f::DistSquared(S.Flat(), Drum) < 1500.f * 1500.f ? 1.45f : 1.f;
+	return FMath::Max(EliteDrum, TripSquads::PaceOf(S, Clock));
 }
 
 int32 FTripFoes::Most(FName Who, int32 Minute)
@@ -177,7 +179,9 @@ void FTripFoes::SetTheme(ARoadTrip& Trip, int32 Index)
 
 TConstArrayView<FName> FTripFoes::Events()
 {
-	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Castles", "Balloons", "Lullaby", "Twins", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors" };
+	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Castles", "Balloons", "Lullaby", "Twins", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors",
+		"ShieldWall", "DrumLine", "MapDivers", "TugOfWar", "HelmetBus", "BowlingAlley", "BullRing", "AnchorTrap", "BoxAmbush", "PinballPack", "PincerFlock", "BeachBully" };
+
 	return All;
 }
 
@@ -209,7 +213,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 		if (TripSettings::bGroups) for (int32 i = 0, Rows = 2 + Now / 3; i < Rows && Room(); ++i) SendGroup(Trip, "SmallSurfer", Trip.Ahead(40.f, (i - (Rows - 1) * .5f) * 13.f), 20 + Now, true);
 		else for (int32 i = 0, Many = 40 + 8 * Now; i < Many && Room(); ++i)
 			Trip.Send("SmallSurfer", Trip.Ahead(34.f + Trip.Dice.FRandRange(0.f, 14.f), Trip.Dice.FRandRange(-24.f, 24.f)));
-		Trip.Say(TEXT("School's out!"));
+		Trip.Say(TEXT("School's out!")); Trip.Noise2D("TripGang");
 	}
 	else if (What == "Stampede")
 	{
@@ -243,7 +247,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 			Who.Add(S.Id);
 		}
 		L.Who = MoveTemp(Who);
-		Trip.Say(TEXT("They're holding hands!   /   Boost through or go around"));
+		Trip.Say(TEXT("They're holding hands!   /   Boost through or go around")); Trip.Noise2D("TripGang");
 	}
 	else if (What == "Ring")
 	{
@@ -257,8 +261,9 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 			FSurfer& S = Trip.Send(Row || (Now > 3 && i % 3 == 0) ? "SurferNoodles" : "Surfer", Middle + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (Radius + Row * 260.f));
 			Give(S, ETripJob::Ring).Aim = Middle;
 		}
-		Trip.Say(TEXT("Surrounded!   /   Find the gap"));
+		Trip.Say(TEXT("Surrounded!   /   Find the gap")); Trip.Noise2D("TripGang");
 	}
+	else if (TripSquads::IsSquad(What)) { TripSquads::Send(Trip, What); return true; }
 	else return StartShow(Trip, What);
 	return true;
 }
@@ -287,7 +292,7 @@ void ARoadTrip::CrossKind(int32 Kind)
 			Rider.SoftUntil = Surfers->Clock() + 3.8;
 			Rider.bRodeToCar = true;
 		}
-		Say(TEXT("Crossing wave   /   Aim for the gap or jump it"));
+		Say(TEXT("Crossing wave   /   Aim for the gap or jump it")); Noise2D("TripGang");
 	}
 	else if (Kind == 1)
 	{
@@ -302,7 +307,7 @@ void ARoadTrip::CrossKind(int32 Kind)
 			Linked.StopUntil = Surfers->Clock() + 2.8;
 			Linked.StopClip = ESurferClip::Cheer;
 		}
-		Say(TEXT("Human wall   /   Boost straight through"));
+		Say(TEXT("Human wall   /   Boost straight through")); Noise2D("TripGang");
 	}
 	else
 	{
@@ -318,7 +323,7 @@ void ARoadTrip::CrossKind(int32 Kind)
 			const float R = 7.f * FMath::Sqrt(Dice.FRand()), A = Dice.FRand() * 2.f * UE_PI;
 			Send(i % 9 == 8 && WaveNow > 2 ? "CarHunter" : "Surfer", Ahead(Far + R * FMath::Cos(A), (i % 2 ? 1.f : -1.f) * 17.f + R * FMath::Sin(A)));
 		}
-		Say(TEXT("They're closing in from both sides"));
+		Say(TEXT("They're closing in from both sides")); Noise2D("TripGang");
 	}
 }
 
@@ -395,9 +400,10 @@ void ARoadTrip::Hunt(float Dt)
 	const float Busy = (BossId ? .4f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f) * Journey.CrowdNow() * FMath::Max(1.f + Meta.Sum("Crowd"), .1f)
 		// After a boss there is time to look for the way on. Whoever stays too long gets company.
 		* (Journey.IsOpen() ? FMath::Clamp(.45f + Journey.OpenFor * .02f, .45f, 1.3f) : 1.f);
-	const float Rate = bStress ? 450.f : FMath::Min(TripSettings::MostNew, 8.5f + 7.2f * Minute + .9f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
-	AddTime = FMath::Min(60.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
 	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((75.f + 34.f * Minute + 23.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Crowd : 1.f)));
+	float Rate = bStress ? 450.f : FMath::Min(TripSettings::MostNew, 8.5f + 7.2f * Minute + .9f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
+	if (!bStress && Target > 0) Rate *= FMath::Lerp(FMath::Max(TripSettings::Refill, 1.f), 1.f, FMath::Clamp(Surfers->Alive() * 2.f / Target, 0.f, 1.f));
+	AddTime = FMath::Min(60.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
 	while (AddTime >= 1.f && Surfers->Alive() < Target)
 	{
 		if (Foes.Sends.IsNone()) Foes.Sends = NextHunter();

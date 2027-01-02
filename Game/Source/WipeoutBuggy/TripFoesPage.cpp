@@ -3,12 +3,13 @@
 #include "RoadTrip.h"
 #include "TripFoes.h"
 #include "TripSettings.h"
+#include "TripSquads.h"
 #include "TunePanel.h"
 
 namespace
 {
 	using namespace TripSettings;
-	int32 Chosen[4] = {};
+	int32 Chosen[5] = {};
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTrip(World); }
 
@@ -39,6 +40,12 @@ namespace
 			if (ARoadTrip* T = Trip()) for (const FTripBossInfo& B : T->Enemies().Bosses) Out.Add(B.Name.ToString());
 			return Out;
 		}, [](ARoadTrip& T, int32 I) { if (T.Enemies().Bosses.IsValidIndex(I)) T.CallBoss(T.Enemies().Bosses[I].Name); });
+		Send(TEXT("Send a mixed squad (Enter)"), 4, []
+		{
+			TArray<FString> Out;
+			for (const FTripSquadInfo& Sq : TripSquads::All()) Out.Add(Sq.Title);
+			return Out;
+		}, [](ARoadTrip& T, int32 I) { if (TripSquads::All().IsValidIndex(I)) TripSquads::Send(T, TripSquads::All()[I].Name); });
 		P.Action(TEXT("Beat the boss now"), [Trip] { if (ARoadTrip* T = Trip()) T->BeatBoss(); }, [] { return FString(TEXT("Enter")); }).Live().When(OnTrip);
 		P.Action(TEXT("Send boss to second half now"), [Trip] { if (ARoadTrip* T = Trip()) FTripSecondHalf::TriggerNow(*T); }, [] { return FString(TEXT("Enter")); }).Live().When(OnTrip);
 		P.Switch(TEXT("Bosses change the fight at half health"), "TripBossSecondHalf", [] { return bBossSecondHalf; }, [](bool b) { bBossSecondHalf = b; }).Starts(1).EveryCar();
@@ -74,7 +81,7 @@ namespace
 			[] { return Danger; }, [](double V) { Danger = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How long the ground warns you"), TEXT("x"), "TripWarning", .1, .3, 3, 1,
 			[] { return Warning; }, [](double V) { Warning = float(V); }).Starts(1).EveryCar();
-		P.Number(TEXT("A new level repairs"), TEXT("%"), "TripLevelHeal", 1, 0, 50, 0, [] { return TripSettings::LevelHeal * 100.f; }, [](double V) { TripSettings::LevelHeal = float(V) * .01f; }).Starts(10).EveryCar();
+		P.Number(TEXT("A new level repairs"), TEXT("%"), "TripLevelHeal", 1, 0, 50, 0, [] { return TripSettings::LevelHeal * 100.f; }, [](double V) { TripSettings::LevelHeal = float(V) * .01f; }).Starts(13).EveryCar();
 		P.Number(TEXT("How hard the crowd hits"), TEXT("x"), "TripContact", .05, 0, 5, 2,
 			[] { return Contact; }, [](double V) { Contact = float(V); }).Starts(.85).EveryCar();
 		P.Number(TEXT("How much harder everything hits as the trip goes on"), TEXT("%"), "TripBite", 1, 0, 60, 0,
@@ -141,12 +148,17 @@ namespace
 			[] { return BossAhead; }, [](double V) { BossAhead = float(V); }).Starts(27).EveryCar();
 		P.Number(TEXT("New people per second at most"), TEXT(""), "TripMostNew", 5, 5, 400, 0,
 			[] { return MostNew; }, [](double V) { MostNew = float(V); }).Starts(90).EveryCar();
+		P.Number(TEXT("So many times as many come when the beach is empty"), TEXT("x"), "TripRefill", .25, 1, 6, 2,
+			[] { return Refill; }, [](double V) { Refill = float(V); }).Starts(2.5).EveryCar();
 		P.Switch(TEXT("Every minute has a theme"), "TripThemes", [] { return bThemes; }, [](bool b) { bThemes = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Minutes that belong to the land you're in"), TEXT("%"), "TripLandMinutes", 5, 0, 100, 0,
 			[] { return LandMinutes * 100.f; }, [](double V) { LandMinutes = float(V) * .01f; }).Starts(70).EveryCar();
 		P.Switch(TEXT("The crowd dresses for the land"), "TripLandClothes", [] { return bLandClothes; }, [Trip](bool b) { bLandClothes = b; if (ARoadTrip* T = Trip()) T->Dress(); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Enemies do their own tricks"), "TripJobs", [] { return bJobs; }, [](bool b) { bJobs = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Elites come"), "TripElites", [] { return bElites; }, [](bool b) { bElites = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Mixed squads come"), "TripSquads", [] { return bSquads; }, [](bool b) { bSquads = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("How tough mixed squads are"), TEXT("x"), "TripSquadPower", .1, .3, 3, 1,
+			[] { return SquadPower; }, [](double V) { SquadPower = float(V); }).Starts(1).EveryCar();
 	}
 
 	/** Every enemy, event and boss can be called here, and how hard they are. */

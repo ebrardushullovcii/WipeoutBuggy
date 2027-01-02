@@ -185,7 +185,7 @@ private:
 		S.Signs.Watch(ESign::Item, Stunts);
 		if (R.bBorder != bBorderWas) { bBorderWas = R.bBorder; if (!bBorderWas) ForecastLeft = FMath::Min(ForecastLeft, .5f); else if (R.BossId == 0 && ForecastQuiet <= 0.f) { ForecastLeft = ESign::Stay; ForecastQuiet = 40.f; } } // only where there is something to choose
 		const bool bDrives = !IsStopped(R) && !R.Pages.IsOpen() && !R.Loot()->IsPicking();
-		if (bDrives) { ForecastLeft -= S.Dt; ForecastQuiet -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f && R.BossId == 0); } // nobody reads tips while a boss is after them
+		if (bDrives) { ForecastLeft -= S.Dt; ForecastQuiet -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f && R.BossId == 0 && !R.Jobs.IsRunning() && R.Moment.SignLeft <= 0.f); } // nobody reads tips while a boss is after them, and a job's sign stands in the same place
 		S.Signs.Step(S.Viewer.Get(), S.Dt, bDrives);
 
 		S.MoreArrows.Reset();
@@ -247,6 +247,7 @@ private:
 			On(LowRight, 0.f, 1.f, [&](const FPainter& Q) { Stunts(Q, R, H - Rows - 44.f, Few.Shown(ESign::Item)); });
 			if (!FSpeedLab::bNoNumbers) On(LowRight, 206.f - Rows - (R.Meta.Stunted.Num() ? 104.f : 0.f), 1.f, [&](const FPainter& Q) { S.Evolved(Q); });
 		}
+		CarMark(P, R);
 		Exits(P, R);
 		TripExtras::Paint(P, R, W, H, FMath::Max(S.NoteLow + 12.f, 28.f + 76.f * Few.Room(ESign::Wave) * K));
 		for (const FBox2f& B : TripExtras::Covered()) S.Covers(B.Min, B.Max - B.Min);
@@ -268,6 +269,21 @@ private:
 	}
 
 	/** Over each exit: where it leads and what waits there. At the edge of the picture an arrow of the round's kind takes over. */
+	/** Late in a trip the car's own weapons hide it. This stands over them. */
+	void CarMark(const FPainter& P, const ARoadTrip& R) const
+	{
+		const float Shown = FMath::Clamp((R.CarCrowd - .35f) * 2.5f, 0.f, 1.f) * FMath::Min(TripSettings::CarMark, 1.f);
+		FVector2f At;
+		if (Shown <= .02f || !S().Project(R.Car()->GetActorLocation() + FVector(0, 0, 360), At)) return;
+		const float K = FMath::Max(TripSettings::CarMark, .5f); At.Y += FMath::Sin(S().Now * 5.) * 3.f;
+		const auto Arrow = [&](float Grow, const FLinearColor& Color)
+		{
+			const FVector2f Points[] = { At + FVector2f(-20.f - Grow, -26.f - Grow * .7f) * K, At + FVector2f(20.f + Grow, -26.f - Grow * .7f) * K, At + FVector2f(0.f, Grow * 1.3f) * K };
+			P.Faded(Shown * .9f).Shape(Points, Color);
+		};
+		Arrow(6.f, Ink); Arrow(0.f, Mustard);
+	}
+
 	void Exits(const FPainter& P, const ARoadTrip& R) const
 	{
 		const SRoundScreens& S0 = S();
@@ -443,7 +459,7 @@ private:
 		FString What, Worth;
 		if (R.NoticeLeft > 0.f && IsLanding(R.Notice)) { R.Notice.Split(TEXT("   /   "), &What, &Worth); What += TEXT("!"); }
 		else if (R.Feel.CallLeft > 0.f) { What = R.Feel.Call + TEXT("!"); Worth = R.Chain > 1 ? FString::Printf(TEXT("%d in a row   +%d XP"), R.Chain, R.Feel.Paid) : FString::Printf(TEXT("+%d XP"), R.Feel.Paid); }
-		else if (R.Chain > 1) { What = FString::Printf(TEXT("%d in a row"), R.Chain); Worth = TEXT("Jump and land clean to bank it"); }
+		else if (R.Chain > 1) { What = FString::Printf(TEXT("%d in a row"), R.Chain); Worth = TEXT("Land on your wheels to keep the points"); }
 		else return;
 		const FPainter C = P.Group({ 34, S().H - 446 - 110 }, { 900, 110 }, SRoundScreens::CallSize, -4.f, { 0, 1 }).Faded(FMath::Min(1.f, FMath::Max3(R.NoticeLeft, R.ChainLeft, R.Feel.CallLeft) * 4.f));
 		C.Text(What, { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);

@@ -45,8 +45,8 @@ BaggageDown,Nothing to declare,Beat@ExcessBaggage,Total,2,Ware,MailOrder,None,Fa
 KlausDown,Five to twelve,Beat@CuckooKlaus,Total,1,Ware,Thermos,None,False,False,Beat Cuckoo Klaus
 GoudaDown,Say cheese,Beat@PlanetGouda,Total,1,Ware,GoldPaint,None,False,False,Beat Planet Gouda
 KingDown,Off with the crown,Beat@SurferKing,Total,3,Ware,HouseRules,None,False,False,Beat the Surfer king 3 times
-OwnPlan,Left at the big rock,Level,Trip,26,Ware,RoadMap,None,False,False,Reach level 26
-WideAwake,Wide awake,Level,Trip,46,Ware,Espresso,None,False,False,Reach level 46
+OwnPlan,Left at the big rock,Level,Trip,20,Ware,RoadMap,None,False,False,Reach level 20
+WideAwake,Wide awake,Level,Trip,35,Ware,Espresso,None,False,False,Reach level 35
 BarnDoor,Right through the barn door,Flips,Total,250,Ware,Practice,None,False,False,Land 250 flips
 ReadTheManual,Read the manual,Evolutions,Total,15,Ware,BigGun,None,False,False,Teach weapons their trick 15 times
 NoRoomLeft,No room left,Trips,Total,6,Ware,RoofCargo,None,False,False,Start 6 trips
@@ -196,7 +196,7 @@ OpenLawnSprinkler,Keep off the grass,Kills@Coast,Total,120000,Card,LawnSprinkler
 OpenTrafficCone,Men at work,Jobs,Total,10,Card,TrafficCone,None,False,False,Finish 10 jobs
 OpenHulaHoop,Loop the hoop,AirSeconds,Total,700,Card,HulaHoop,None,False,False,Spend 700 seconds in the air
 OpenTuba,Marching band,Trips,Total,10,Card,Tuba,None,False,False,Go on 10 trips
-OpenFortuneCookie,You will go far,Level,Trip,38,Card,FortuneCookie,None,False,False,Reach level 38 in one trip
+OpenFortuneCookie,You will go far,Level,Trip,29,Card,FortuneCookie,None,False,False,Reach level 29 in one trip
 OpenYoYo,Ups and downs,Flips,Total,600,Card,YoYo,None,False,False,Land 600 flips
 OpenWateringCan,Green thumb,Kills@Corn,Total,30000,Card,WateringCan,None,False,False,"Beat 30,000 surfers in the corn"
 OpenDominoes,One thing leads to another,Rammed,Total,4500,Card,Dominoes,None,False,False,"Ram 4,500 surfers"
@@ -231,7 +231,7 @@ CurioKazoo,Noisy passenger,Stars,Total,80000,Card,Kazoo,None,False,False,"Pick u
 CurioBeachTowel,Wet slap,BoostRammed,Total,6000,Card,BeachTowel,None,False,False,"Ram 6,000 surfers while boosting"
 CurioSpareBattery,Jump start,TopSpeedSeconds,Total,2400,Card,SpareBattery,None,False,False,Drive at top speed for 40 minutes in total
 CurioPlasticFlamingo,Yard ornament,Doughnuts,Total,20,Card,PlasticFlamingo,None,False,False,Drive 20 full circles
-CurioDiscoKeychain,Pocket mirror ball,Level,Trip,34,Card,DiscoKeychain,None,False,False,Reach level 34
+CurioDiscoKeychain,Pocket mirror ball,Level,Trip,26,Card,DiscoKeychain,None,False,False,Reach level 26
 CurioRustyAnchor,Drop the hook,Flips,Total,140,Card,RustyAnchor,None,False,False,Land 140 flips
 CurioMarshmallow,Campfire snacks,Kills,Total,150000,Card,CampfireMarshmallow,None,False,False,"Beat 150,000 surfers"
 CurioSqueakyHorn,Honk if you ram,Rammed,Total,25000,Card,SqueakyHorn,None,False,False,"Ram 25,000 surfers"
