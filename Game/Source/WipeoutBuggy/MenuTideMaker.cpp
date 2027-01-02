@@ -1,12 +1,15 @@
 // -MenuTest=tidemaker in /Game/Maps/Tide: islands that players draw.
 //   -TideShapes         every ready-made island as it stands in the world, one picture each. -TideFrom=2 -TideTo=4 takes only some, and -TideSeed=5 a surprise instead
 //   -TidePages          only the pages of the workbench, one picture each
+//   -TideWhole=1        one whole game on a drawn island with a robot at the towers, in three starts of the game with the same empty -ProfileDir=:
+//                       1 draws it and plays to wave 4, 2 continues and plays until it is over, 3 looks whether the island is still there and has been won
 //   without them        all of it, the way people use it: drawing with the mouse, keys and a gamepad, names, robots, codes, games there and back
 #include "MenuTest.h"
 #include "MenuScreens.h"
 #include "TideBoard.h"
 #include "RoundController.h"
 #include "TideMakerShow.h"
+#include "TideRobot.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "InputCoreTypes.h"
@@ -80,12 +83,13 @@ void AMenuTest::FillTideMaker()
 	};
 	const auto Is = [Maker](TFunction<bool(FTideMaker&)> What) { return TFunction<bool()>([Maker, What] { return Maker() && What(*Maker()); }); };
 	using EPage = FTideMaker::EPage;
+	int32 Start = 0; FParse::Value(FCommandLine::Get(), TEXT("TideWhole="), Start);
 	const TFunction<void()> Calmly = [Calm] { *Calm = 0; };
 	const TArray<Tide::Point> Hand = { { 40, 420 }, { 260, 330 }, { 480, 300 }, { 700, 380 }, { 740, 560 }, { 620, 720 }, { 420, 760 }, { 330, 860 }, { 620, 890 }, { 940, 830 }, { 1090, 640 }, { 1060, 420 }, { 1230, 330 } };
 	Stops.Append({
 		{ TEXT("islands"), 3.f, [Board] { if (auto* B = Board()) B->Farthest[0][1] = 9; }, // somebody who has played before, so everything is there
 			 [Board] { return Board() && Board()->bSetup; } },
-		{ TEXT("door"), 2.f, Tap("Maker"), On(EPage::Bench) },
+		{ TEXT("door"), 2.f, Tap("Maker"), On(Start > 1 ? EPage::Shelf : EPage::Bench) },
 		{ TEXT("ready"), 900.f, Calmly, Ready, false, true },
 	});
 	const auto Playing = [Board] { return Board() && !Board()->bSetup && Board()->Drawn(); };
@@ -114,6 +118,38 @@ void AMenuTest::FillTideMaker()
 			{ TEXT("home"), 1.5f, Tap("ShareWin"), On(EPage::Shelf) },
 			{ TEXT("own_game"), 4.f, Tap("MakerPlay"), Playing },
 			{ TEXT("won"), 600.f, End(true), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0 && Menu->Spots.Is("ShareWin") && Board()->Ended > 3; }, true, true },
+		});
+		return;
+	}
+	if (Start)
+	{
+		const TSharedRef<Tide::Robot> Robot = MakeShared<Tide::Robot>(); Robot->Begin(0, 0, 7);
+		const TSharedRef<double> Next = MakeShared<double>(0), Told = MakeShared<double>(0);
+		const auto Help = [Board, Robot, Next, Told]
+		{
+			const double Now = FPlatformTime::Seconds(); auto& G = Board()->Game;
+			if (Now > *Told) { *Told = Now + 30; UE_LOG(LogTemp, Display, TEXT("MENU: wave %d, %d towers, %d lives, %.0f XP, %d wiped out"), G.Wave, G.Built(), int32(G.Life), double(G.Coins), int32(G.Popped)); }
+			if (Now > *Next) { *Next = Now + 1; Robot->Help(G); }
+		};
+		if (Start == 1) Stops.Append({
+			{ TEXT("drawn"), 1.5f, Drag(Hand), Is([](FTideMaker& T) { return !T.bDown && T.D.Roads.size() == 1 && T.D.Roads[0].size() > 6; }) },
+			{ TEXT("easy"), 1.f, [this, Tap] { Tap("Tab4")(); Point("Dial0"); Press(EKeys::Left); Point("Dial1"); Press(EKeys::Left); Press(EKeys::Left); }, Is([](FTideMaker& T) { return T.D.Get(Tide::Dial::Waves) == 10 && T.D.Get(Tide::Dial::Hard) == 0; }) },
+			{ TEXT("play"), 2.f, Tap("MakerPlay"), Playing },
+			{ TEXT("wave_4"), 3600.f, [Board] { if (auto* B = Board()) B->Speed = 3; }, [Board, Playing, Help] { if (!Playing()) return false; if (Board()->Game.Wave >= 4 && Board()->Game.State == Tide::Phase::Ready) return true; Help(); return false; }, true, true },
+			{ TEXT("left"), 2.f, [this] { Press(EKeys::Escape); Then([this] { if (Menu->bAsking) Menu->Answer(true); }); }, On(EPage::Bench) },
+		});
+		if (Start == 2) Stops.RemoveAll([](const FStop& S) { return S.Name == TEXT("door"); });
+		if (Start == 2) Stops.Append({
+			{ TEXT("waits"), 2.f, [Tap] { Tap("Maker")(); }, [Maker, On] { return On(EPage::Shelf)() && Maker()->Waits() == 5; } },
+			{ TEXT("islands_again"), 1.5f, Keys({ EKeys::Escape }), [Board] { return Board() && Board()->bSetup && Board()->View != FTideBoard::EView::Maker; } },
+			{ TEXT("forgotten"), 0.5f, [Board] { if (auto* B = Board()) B->Maker.Reset(); }, Yes, false }, // as if it had never been opened
+			{ TEXT("continued"), 2.f, Tap("Continue"), [Board, Playing] { return Playing() && Board()->Game.Built() > 1 && Board()->Game.Wave >= 3; } },
+			{ TEXT("over"), 3600.f, [Board] { if (auto* B = Board()) B->Speed = 3; }, [Board, Help] { if (Board()->Game.Finished()) return true; Help(); return false; }, true, true },
+			{ TEXT("won"), 900.f, [] {}, [this, Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Menu->Spots.Is("ShareWin") && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
+			{ TEXT("shared"), 2.f, Keys({ EKeys::Enter }), [On, Is] { return On(EPage::Share)() && Is([](FTideMaker& T) { return T.Mine.Num() == 1 && T.D == T.Mine[0] && T.D.Get(Tide::Dial::Waves) == 10; })(); } },
+		});
+		if (Start == 3) Stops.Append({
+			{ TEXT("still_there"), 2.f, [] {}, [Maker, Is] { return Is([](FTideMaker& T) { return T.Mine.Num() == 1 && T.Mine[0].bProven && T.Mine[0].Roads.size() == 1 && T.Mine[0].Get(Tide::Dial::Waves) == 10; })(); } },
 		});
 		return;
 	}

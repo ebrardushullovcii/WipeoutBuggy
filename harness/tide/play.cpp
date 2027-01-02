@@ -100,7 +100,7 @@ namespace
 			const int LastW = Game.Endless ? First + 2 : std::min(Game.Last(), First + 2);
 			for (int W = First; W <= LastW; ++W)
 			{
-				const Set& S = WaveAt(W, Game.Map);
+				const Set& S = Game.Ordered(W);
 				const bool bNext = (W == First);
 				for (const Group& G : S.Groups)
 				{
@@ -1049,7 +1049,7 @@ namespace
 		void Shop()
 		{
 			if (Skill == 4) { Shop4(); return; }
-			const int Most = Cap ? std::min(Cap,Skill == 3 ? Cap : 4 + Game.Wave / 4) + (Game.Hired() >= 0 ? 1 : 0) : Skill == 3 ? 4 : 4 + Game.Wave / (Skill == 2 ? 4 : 3);
+			const int Most = Cap ? std::min(Cap,Skill == 3 ? Cap : 4 + Game.Wave / 4) + (Game.Hired() >= 0 ? 1 : 0) : Skill == 3 ? 4 : 4 + Game.Deep() / (Skill == 2 ? 4 : 3);
 			for (int I = 0; I < 90; ++I)
 			{
 				const int Count = int(Game.Towers.size());
@@ -1256,7 +1256,9 @@ namespace
 				if (Next >= 0) return Abilities();
 			}
 			// Skill 2 drives aggressively unless it took a parked-aura talent.
-			if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
+			static const bool bRings = std::getenv("TIDE_RINGS") != nullptr; // drives to every ring
+			if (bRings && Game.Hoop.Lit()) { if (const int H = Game.Hired(); H >= 0 && Distance(Game.Towers[size_t(H)].Goto,Game.Hoop.Pos) > 60) Game.Go(Game.Hoop.Pos); }
+			else if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
 			{
 				const Structure& Car = Game.Towers[size_t(H)];
 				const bool bParkTalent = (Car.Star != 2 && Car.Talent[0] == 1);
@@ -1312,6 +1314,23 @@ namespace
 				else if (Skill == 4) At = P.PickPrize4();
 				if (At >= 0) Game.Take(At); else for (int& I : Game.Three) I = -1;
 			}
+			// TIDE_RACES=3 wins every race between the waves with that medal: how much is being good at the wheel worth?
+			static const int Medals = std::getenv("TIDE_RACES") ? std::atoi(std::getenv("TIDE_RACES")) : 0;
+			if (Medals > 0 && Game.Race.Waits())
+				for (int K = 0; K < CoursesEach && Game.Race.Best == Medal::None; ++K)
+				{
+					if (!Game.LineUp((Game.Wave/Derby::Every+K)%CoursesEach)) continue;
+					while (Game.Race.Now == Derby::Stage::Ready) Game.Advance(.1f);
+					const auto Gates = Game.Race.Track.Gates;
+					for (size_t I = 1; I < Gates.size(); ++I)
+					{
+						Game.Tow(Gates[I].At-Gates[I].Ahead()*20,0,0); Game.Advance(.02f);
+						if (I+1 == Gates.size()) Game.Race.Clock = Medals > 2 ? Game.Race.Par[0]*.9f : Game.Race.Par[3-Medals]*.99f;
+						Game.Tow(Gates[I].At+Gates[I].Ahead()*20,0,0); Game.Advance(.02f);
+					}
+					assert(int(Game.Race.Best) == Medals);
+					if (std::getenv("TIDE_DBG")) { const auto& T = Game.Towers[size_t(Game.Hired())]; std::printf("wave %d home %.0f %.0f at %.0f %.0f goes %.0f %.0f %d prize %d coins %d left %d\n",Game.Wave,Game.Race.Home.X,Game.Race.Home.Y,T.Pos.X,T.Pos.Y,T.Goto.X,T.Goto.Y,int(T.bDrives),int(Game.Race.Power),Game.Coins,Game.Race.Left); }
+				}
 			const bool bSent = Game.Send();
 			assert(bSent); (void)bSent;
 			int Frames = 0;

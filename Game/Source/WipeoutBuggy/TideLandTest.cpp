@@ -51,6 +51,7 @@ namespace TideLandTestLocal
 		{ TEXT("north"), { 430, 200 }, -28, 0, 62, 45 },
 		{ TEXT("start"), { 80, 350 }, -30, -30, 85, 45 },
 		{ TEXT("away"), { 740, 500 }, -9, 0, 130, 75 }, // what the driver sees on the horizon
+		{ TEXT("giant"), { 1535, 650 }, -20, 20, 95, 50 }, // the big thing in the water that only this island has
 		{ TEXT("top"), { 740, 545 }, -89.9f, 0, 330, 30 },
 		{ TEXT("bare"), { 900, 545 }, -52, 0, 400, 30 }, // no plants and three times the finds, set while it runs like the F1 menu does
 	};
@@ -110,7 +111,7 @@ namespace TideLandTestLocal
 			UE_LOG(LogTemp, Display, TEXT("Tide: %d.%d %s is %.1f x %.1f x %.1f m, from %.1f %.1f %.1f, %d triangles"), Page, I % 24, *Models[I], Size.X * .01, Size.Y * .01, Size.Z * .01, B.Min.X * .01, B.Min.Y * .01, B.Min.Z * .01, Mesh->GetNumTriangles(0));
 			AActor* A = World->SpawnActor<AActor>(); const FVector C = B.GetCenter(); const int32 K = I % 24;
 			auto* Many = NewObject<UInstancedStaticMeshComponent>(A); A->SetRootComponent(Many); Many->SetMobility(EComponentMobility::Movable); Many->SetStaticMesh(Mesh); Many->SetNumCustomDataFloats(4); Many->RegisterComponent();
-			Many->AddInstance(FTransform::Identity); Many->SetCustomDataValue(0, 2, 1.f, true); // without it the weapons' models are see-through
+			Many->AddInstance(FTransform::Identity); ATideLand::Pose(*Many, 0, FPaths::GetCleanFilename(Models[I])); // without it the weapons' models are see-through
 			A->SetActorScale3D(FVector(Scale));
 			A->SetActorLocation(FVector((3 - K / 6) * 560., (K % 6 - 2.5) * 500., 0) - FVector(C.X, C.Y, B.Min.Z) * Scale);
 			Stand.Add(A);
@@ -133,7 +134,7 @@ namespace TideLandTestLocal
 			Cam->GetCameraComponent()->bConstrainAspectRatio = false;
 			Waited = 0;
 		}
-		// The title pauses the world after a moment, and then every island would keep the first one's rule: its turntable lay on all of them.
+		// The menu pauses the game, and what shows an island's rule has to change with the island all the same.
 		for (TActorIterator<ATideIslandShow> It(World); It; ++It) It->SetTickableWhenPaused(true);
 		if (Player->GetViewTarget() != Cam.Get()) Player->SetViewTarget(Cam.Get());
 		if (UGameViewportClient* View = World->GetGameViewport())

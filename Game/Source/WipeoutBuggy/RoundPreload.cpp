@@ -267,6 +267,14 @@ namespace RoundPreload
 		return Names;
 	}
 
+	bool IsIn(const TCHAR* Folder, const FString& Name)
+	{
+		static TMap<FString, TSet<FString>> Sets;
+		const TSet<FString>* Set = Sets.Find(Folder);
+		if (!Set) Set = &Sets.Add(Folder, TSet<FString>(NamesIn(Folder)));
+		return Set->IsEmpty() ? FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Art/%s/%s"), Folder, *Name)) : Set->Contains(Name);
+	}
+
 	void Warmup(ARoundGame& Round)
 	{
 		if (How != EHow::Everything || FParse::Param(FCommandLine::Get(), TEXT("NoPreload"))) return;

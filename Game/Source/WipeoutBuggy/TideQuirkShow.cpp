@@ -373,15 +373,30 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 			const float Rock = T > 0 ? 5.f * FMath::Min(T, 1.f) * FMath::Sin(T * 1.7f) : I == Next ? .7f * FMath::Sin(Clock * 9.f) : 0.f;
 			Model(FName("Floe", I), Version(Map), FTransform(FRotator(Rock, 0, Rock * .7f), At), [&](FShell& M)
 			{
-				// Broken edges, each one different
-				constexpr int32 N = 15; FVector Rim_[N], In[N], Foot[N]; FRandomStream D(31 + I * 7); const float R = F.Radius * Cm;
-				for (int32 K = 0; K < N; ++K) { const float A = 2 * PI * (K + D.FRandRange(-.25f, .25f)) / N, L = R * D.FRandRange(.93f, 1.08f); const FVector W(FMath::Cos(A), FMath::Sin(A), 0); Rim_[K] = W * L + FVector(0, 0, -26); In[K] = W * L * .87f; Foot[K] = W * L * D.FRandRange(1.f, 1.1f) + FVector(0, 0, -900); }
-				const FLinearColor Snow(.86f, .94f, 1.f), Edge(.5f, .8f, .96f), Deep(.03f, .3f, .55f);
+				// A thick piece of broken ice: snow on top, a bright edge, and sides in rough steps that get darker towards the water
+				constexpr int32 N = 15, Rows = 5; const double Down[Rows] = { -26, -130, -250, -390, -900 };
+				FVector In[N], Side[Rows][N]; FRandomStream D(31 + I * 7); const float R = F.Radius * Cm;
+				for (int32 K = 0; K < N; ++K)
+				{
+					const float A = 2 * PI * (K + D.FRandRange(-.25f, .25f)) / N, L = R * D.FRandRange(.93f, 1.08f); In[K] = FVector(FMath::Cos(A), FMath::Sin(A), 0) * L * .87f;
+					for (int32 Row = 0; Row < Rows; ++Row)
+					{
+						const float Turn = A + (Row ? D.FRandRange(-.1f, .1f) : 0.f), Wide = L * (Row ? D.FRandRange(.95f, 1.07f) : 1.f);
+						Side[Row][K] = FVector(FMath::Cos(Turn) * Wide, FMath::Sin(Turn) * Wide, Down[Row] + (Row && Row < Rows - 1 ? D.FRandRange(-45.f, 45.f) : 0.f));
+					}
+				}
+				const FLinearColor Snow(.86f, .94f, 1.f), Edge(.5f, .8f, .96f), Deep(.05f, .36f, .6f);
 				for (int32 K = 0; K < N; ++K)
 				{
 					const int32 L = (K + 1) % N; Quad(M, FVector::ZeroVector, In[K], In[L], In[L], FVector::UpVector, Snow);
-					Quad(M, In[K], Rim_[K], Rim_[L], In[L], (Rim_[K].GetSafeNormal() + FVector(0, 0, 1.4f)).GetSafeNormal(), Edge);
-					Quad(M, Rim_[K], Foot[K], Foot[L], Rim_[L], (Rim_[K] + Rim_[L]).GetSafeNormal2D(), K % 2 ? Deep : FMath::Lerp(Deep, Edge, .45f));
+					Quad(M, In[K], Side[0][K], Side[0][L], In[L], (Side[0][K].GetSafeNormal() + FVector(0, 0, 1.4f)).GetSafeNormal(), FMath::Lerp(Edge, Snow, .4f));
+					for (int32 Row = 0; Row + 1 < Rows; ++Row)
+					{
+						// Two flat triangles that catch the light differently
+						const FVector A = Side[Row][K], B2 = Side[Row][L], C2 = Side[Row + 1][L], E = Side[Row + 1][K], Away = (A + B2).GetSafeNormal2D(); const FLinearColor Ice = FMath::Lerp(Edge, Deep, FMath::Clamp(Row * .3f + D.FRandRange(-.1f, .14f), 0.f, 1.f));
+						auto Flat = [&](const FVector& X, const FVector& Y, const FVector& Z) { FVector Up2 = FVector::CrossProduct(Y - X, Z - X).GetSafeNormal(); if (FVector::DotProduct(Up2, Away) < 0) Up2 = -Up2; Quad(M, X, Y, Z, Z, Up2, Ice); };
+						if ((K + Row) % 2) { Flat(A, E, C2); Flat(A, C2, B2); } else { Flat(A, E, B2); Flat(B2, E, C2); }
+					}
 				}
 			});
 			if (!Fx) continue;
@@ -397,17 +412,24 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		const Tide::Match& G = B->Game; const float X = FMath::Cos(G.Odd.Ray), Y = FMath::Sin(G.Odd.Ray), Wide = Tide::BeamWide * (G.Act.On() ? 2.2f : 1.f); const Tide::Point M = C.Where[0].At;
 		const FVector Lamp = Place(M, 21.f);
 		float Far = 60.f; while (Far < 700.f && Tide::Inland(Map, { M.X + X * Far, M.Y + Y * Far }) > 10.f) Far += 20.f;
-		// One bright strip, laid over the hills piece by piece, with a brighter middle
+		// A path of light in lanes, so that it follows the hills in both directions. It is strongest in the middle and fades to both sides.
 		const FVector Side = FVector(ATideLand::ToWorld({ -Y, X }) - ATideLand::ToWorld({ 0, 0 }), 0).GetSafeNormal();
-		const auto On = [&](float A) { return Place({ M.X + X * A, M.Y + Y * A }, .7f); };
-		for (float A = 46.f; A < Far; A += 24.f)
+		constexpr int32 Lanes = 9; const float Lane = Wide * 2 / Lanes;
+		for (int32 I = 0; I < Lanes; ++I)
 		{
-			Fx->Band(On(A), On(FMath::Min(A + 24.f, Far)), Side, Wide * 2 * Cm, FLinearColor(1.f, .7f, .14f), 1.5f * Beamed);
-			Fx->Band(On(A) + FVector(0, 0, 12), On(FMath::Min(A + 24.f, Far)) + FVector(0, 0, 12), Side, Wide * .9f * Cm, FLinearColor(1.f, .86f, .36f), 1.2f * Beamed);
+			const float Off = (I - Lanes / 2) * Lane, Mid = 1.f - FMath::Square(FMath::Abs(float(I - Lanes / 2)) / (Lanes / 2 + 1)), Bright = .95f * FMath::Sqrt(Mid) * Beamed;
+			const auto On = [&](float A) { return Place({ M.X + X * A - Y * Off, M.Y + Y * A + X * Off }, .7f); };
+			FVector From = On(46.f);
+			for (float A = 46.f; A < Far; A += 20.f)
+			{
+				// The last part runs out softly.
+				const FVector To = On(FMath::Min(A + 20.f, Far));
+				Fx->Band(From, To, Side, Lane * Cm, FLinearColor(1.f, .8f, .24f), Bright * FMath::Min(1.f, (Far - A) / 80.f + .2f)); From = To;
+			}
 		}
 		// A fan of rays from the lamp to the far end. A cylinder would show its round lid to the camera.
 		const FVector End = Place({ M.X + X * Far * .85f, M.Y + Y * Far * .85f }, 1.f);
-		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .8f, .3f), (.9f - .12f * FMath::Abs(I)) * Beamed);
+		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .84f, .4f), (.42f - .07f * FMath::Abs(I)) * Beamed);
 		Fx->Puff(Lamp, 110.f, FLinearColor(1.f, .92f, .6f), .1f, .6f, 2.5f);
 		break;
 	}
@@ -531,20 +553,28 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		const int32 Many = int32(C.Where.size()) / 2; const float At = A.Age * 1.3f; const int32 I = int32(At) % Many, K = (I + 1) % Many; const float T = FMath::SmoothStep(.55f, 1.f, FMath::Frac(At));
 		const auto Mid = [&](int32 N) { return (C.Where[N * 2].At + C.Where[N * 2 + 1].At) * .5f; }; const Tide::Point P = Mid(I) + (Mid(K) - Mid(I)) * T;
 		const float Off = FMath::Max(0.f, 1.f - A.Age) + FMath::Max(0.f, A.Age - E.Lasts + 1.f); const FVector Ship = Place(P, 20.f + 50.f * Off * Off);
-		Piece("Saucer", TEXT("Maps/Corn/Meshes/UFO"), Ship, FRotator(5.f * FMath::Sin(Clock * 3.f), Clock * 90.f, 0), .32f * Big);
-		Fx->LightBeam(Ship, Place(P, .5f), 900.f, FLinearColor(.35f, 1.f, .6f), 1.6f, .35f);
-		for (int32 N = 0; N < Many; ++N) { const Tide::Point Q = C.Where[N * 2].At, D = C.Where[N * 2 + 1].At - Q; for (float S = 0; S <= 1.f; S += .34f) Fx->Disc(Place(Q + D * S, 1.f), 620.f, FLinearColor(.35f, 1.f, .6f), .4f); }
+		Piece("Saucer", TEXT("Maps/Corn/Meshes/UFO"), Ship, FRotator(5.f * FMath::Sin(Clock * 3.f), Clock * 90.f, 0), .5f * Big);
+		Fx->LightBeam(Ship, Place(P, .5f), 900.f, FLinearColor(.35f, 1.f, .6f), 1.6f, .25f);
 		break;
 	}
 	case Happens::LowCloud:
 	{
 		if (bFirst) Noise("tide_far#5", .9f);
 		const float Thick = FMath::Min3(A.Age * .5f, (E.Lasts - A.Age) * .5f, 1.f) * Clouds;
-		// They hang on the hills and leave the valley free.
-		for (float N = Dt * 60.f * Thick; N > Dice.FRand(); N -= 1.f)
+		// A few small clouds of seven puffs each: they hang on the hills, leave the valley and the road free, and whoever stands or surfs there can still be seen.
+		for (float N = Dt * 7.f * Thick; N > Dice.FRand(); N -= 1.f)
 		{
 			const Tide::Point P{ Any(120, 1380), Any(150, 920) };
-			if (const float Up = Tide::HeightAt(G.Map, P); Up > 12.f) Fx->Puff(Place(P, Any(3, 9)), Any(420, 760), FLinearColor(.92f, .95f, 1.f), 2.6f, .5f, .12f, FVector(Any(-60, 60), Any(160, 420), 0));
+			if (Tide::HeightAt(G.Map, P) <= 12.f) continue;
+			bool bRoad = false;
+			for (const auto& Way : G.Roads) for (const Tide::Point& Q : Way.Spots) if (Tide::Distance(P, Q) < 78.f) { bRoad = true; break; }
+			if (bRoad) continue;
+			const FVector Mid = Place(P, Any(5, 9)), Blown(Any(-30, 30), Any(130, 240), 0);
+			for (int32 I = 0; I < 7; ++I)
+			{
+				const float Out = (I - 3) / 3.f; // flat below, a round back above, the big ones in the middle
+				Fx->Puff(Mid + FVector(Any(-60, 60), Out * 260.f, (1.f - Out * Out) * 50.f), Any(190, 230) * (1.f - .45f * FMath::Abs(Out)), FLinearColor(.86f, .91f, 1.f), 3.f, .5f, .05f, Blown);
+			}
 		}
 		break;
 	}
@@ -555,7 +585,7 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 static FTunePageMaker TideQuirkPage(TEXT("Tower Defense: islands with a rule"), 76, [](FTunePage& P, UTunePanel&)
 {
 	using namespace TideQuirkShowLocal;
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Switch(TEXT("Says the island's rule when a game begins"), "TideRuleTold", [] { return bRule; }, [](bool V) { bRule = V; }).Starts(1);
 	P.Action(TEXT("Carousel: turn a quarter right now"), [] { if (auto* B = FTideBoard::Live; B && !B->bSetup && Tide::CustomOf(B->Game.Map).What == Quirk::Turntable) B->Game.Odd.Owes += PI / 2; });
 	P.Switch(TEXT("Carousel: shows where a tower will stand later"), "TideTurnNext", [] { return bNext; }, [](bool V) { bNext = V; }).Starts(1);

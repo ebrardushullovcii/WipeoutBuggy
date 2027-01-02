@@ -1,4 +1,9 @@
 #include "TideWorld.h"
+#include "KeptJson.h"
+#include "TideRace.h"
+#include "Async/Async.h"
+#include <atomic>
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -34,6 +39,7 @@
 #endif
 #if __has_include("TideCrew.h")
 #include "TideCrew.h"
+#include "TideRaceWorld.h"
 #define TIDE_CREW 1
 #else
 #define TIDE_CREW 0
@@ -266,6 +272,10 @@ void ATideWorld::BeginPlay()
 #if TIDE_LAND
 	Land = GetWorld()->SpawnActor<ATideLand>();
 #endif
+#if TIDE_CREW
+	Race = GetWorld()->SpawnActor<ATideRace>();
+	AddTickPrerequisiteActor(Race);
+#endif
 }
 
 void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
@@ -273,6 +283,39 @@ void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 	if (FTideBoard::Eye == Sight.Get()) FTideBoard::Eye = nullptr;
 	if (FTideSound::Ears == Ears) FTideSound::Ears = nullptr;
 	Super::EndPlay(Reason);
+}
+
+void ATideWorld::Sweep(const std::vector<Tide::Point>& Way)
+{
+#if TIDE_LAND
+	ATideLand* L = Cast<ATideLand>(Land);
+	if (!L) return;
+	for (const FVector2D& P : Swept) L->MakeRoom(P, 450, false);
+	// Around the towers it stays clear, and Tick sees to that once it thinks that none stand there yet.
+	if (!Swept.IsEmpty()) Stood.Reset();
+	Swept.Reset();
+	for (const FAside& A : Cleared) if (UInstancedStaticMeshComponent* C = A.In.Get()) C->UpdateInstanceTransform(A.Index, A.Was, true, true, true);
+	Cleared.Reset();
+	if (Way.empty()) return;
+	TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Kinds(L); // the wood of the bridges is not one of these
+	for (const Tide::Point& P : Way)
+	{
+		const FVector2D At(P.X, P.Y);
+		if (!Swept.IsEmpty() && FVector2D::Distance(Swept.Last(), At) < 45.) continue;
+		Swept.Add(At); L->MakeRoom(At, 450, true, false);
+		const FVector Here = Tide::Place(P, L->Height(At) + 60.);
+		for (UHierarchicalInstancedStaticMeshComponent* C : Kinds)
+		{
+			if (!C->GetStaticMesh() || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+			for (const int32 I : C->GetInstancesOverlappingSphere(Here, 260.f))
+			{
+				FTransform Is; C->GetInstanceTransform(I, Is, true);
+				if (Is.GetMaximumAxisScale() < .01f) continue;
+				Cleared.Add({ C, I, Is }); Is.SetScale3D(FVector(.001f)); C->UpdateInstanceTransform(I, Is, true, true, true);
+			}
+		}
+	}
+#endif
 }
 
 double ATideWorld::Height(Tide::Point At) const
@@ -297,6 +340,10 @@ void ATideWorld::Tick(float Dt)
 	if ((Which != Shown || bNewGround) && !bLater)
 	{
 		Shown = Which; ShownGround = Tide::Grounds; Stood.Reset();
+		// Finding its race courses takes a while, so that happens while the player still looks at it. A drawn one may change any moment.
+		static std::atomic<int32> Wanted = -1;
+		Wanted = Which;
+		if (Which != Tide::Homemade) Async(EAsyncExecution::ThreadPool, [Which] { if (Wanted == Which) Tide::CoursesOn(Which); });
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
@@ -312,17 +359,19 @@ void ATideWorld::Tick(float Dt)
 		TArray<FString> Things;
 		ATideCrew::ArtOf(Things);
 		FRoundArt::Stage(*C->GetRound(), Things);
+		FKeptJson::Ahead({ TEXT("crowd.json"), TEXT("props.json") });
 	}
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
 		if (B->bSetup)
 		{
+			const auto Next = [] { FKeptJson::Ahead({ TEXT("crowd.json"), TEXT("props.json") }); }; // the next match or the next road wants them again
 			// On the workbench somebody walks along the new road, and the tank waits at its end.
 			const Tide::Match* Walk = B->View == FTideBoard::EView::Maker && B->Maker && !bLater ? B->Maker->Walkers() : nullptr;
-			if (!Walk) { if (C->Stage()) C->Clear(); ShownWalk = -1; }
+			if (!Walk) { if (C->Stage()) { C->Clear(); Next(); } ShownWalk = -1; }
 			else
 			{
-				if (ShownWalk != ShownGround || !C->Stage()) { ShownWalk = ShownGround; ShownTime = Walk->Time; C->Clear(); C->Setup(Walk, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+				if (ShownWalk != ShownGround || !C->Stage()) { ShownWalk = ShownGround; ShownTime = Walk->Time; C->Clear(); C->Setup(Walk, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); Next(); }
 				C->Show(Walk->Time - ShownTime);
 				ShownTime = Walk->Time;
 				C->Ghost(-1, {}, false);
@@ -465,6 +514,15 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 #endif
 	Eye->SetActorLocation(Seen + Off);
 	Follow(!bPicking && FTideBoard::Live && FTideBoard::Live->bWheel, Dt);
+#if TIDE_CREW
+	if (Race)
+	{
+		ATideCrew* Shows = Cast<ATideCrew>(Crew);
+		Race->Crew = Shows; Race->See(*Eye, Dt);
+		FVector Chase;
+		if (Shows && Race->Busy() && Down <= 0.f) Shows->Veil(Race->Sees(Chase) ? &Chase : nullptr, Dt, .6);
+	}
+#endif
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
 
@@ -568,6 +626,8 @@ void ATideWorld::Rings(const FTideBoard& B)
 	struct FDisc { Tide::Point At; float Radius; FLinearColor Color; float Alpha; };
 	TArray<FDisc, TInlineAllocator<8>> Want;
 	const Tide::Match& G = B.Game;
+	// The only places to build on.
+	if (!B.bSetup && !G.Finished()) for (const Tide::Point A : G.More.Pads) Want.Add({ A, 44, FLinearColor(1, .9f, .6f), G.Ground(A) == Tide::Site::Clear ? .7f : .25f });
 	if (bRings && !B.bSetup && !G.Finished())
 	{
 		const Tide::Point C = B.Aimed();

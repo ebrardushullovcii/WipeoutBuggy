@@ -58,8 +58,12 @@ public:
 	void End();
 	/** One thing for this one picture. */
 	void Put(FName Piece, const FVector& Foot, float Yaw, float Tall, FName Clip, float Time, FPropMemo* Memo = nullptr, const FVector& Stretch = FVector::OneVector, float Wide = 0.f);
+	/** The same with the middle of the model there, and its longest side this long, for models whose own middle is anywhere. */
+	void PutIn(FName Piece, const FVector& Middle, float Yaw, float Longest, FName Clip, float Time);
 	/** How many times as big a model has to be drawn to be this high, or this wide. */
 	float Fit(FName Piece, float Tall, float Wide = 0.f);
+	/** These come from the disk one after the other while the game goes on, so they're there when somebody needs them. */
+	void Ahead(TConstArrayView<const TCHAR*> Pieces);
 	FPropArt Props;
 	FMergedArt Whole;
 
@@ -68,8 +72,12 @@ private:
 	struct FStill { FInstancePool Pool; };
 	FStill* Still(FName Path);
 	FBox BoxOf(FName Piece);
+	/** It isn't here yet, and comes in the background. */
+	bool Coming(FName Piece);
 	TMap<FName, FBox> Boxes;
 	TSet<FName> Asked;
+	TArray<FName> Later;
+	FName Next;
 	TMap<FName, FString> Paths;
 	TMap<FName, TUniquePtr<FStill>> Stills;
 	TArray<FTidePlay> Plays;

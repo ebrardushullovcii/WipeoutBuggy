@@ -1245,7 +1245,7 @@ brigade_loop,effects,1,True,4.0,-32,1,0,0,False,Super weapons,Fire brigade: a st
 brigade_steam,effects,6,False,0.72,-30,2,250,6,False,Super weapons,Fire brigade: fire meets water. Pshhh.,"On frame 1 of Steam_Puff, about twice a second",,0
 brigade_bucket,effects,4,False,0.76,-27.5,2,400,5,False,Super weapons,"Fire brigade: a full bucket takes off, a bit too proud.",When the bucket appears,,0
 brigade_fill,effects,4,False,0.69,-26,2,400,5,True,Super weapons,"Fire brigade: a bucket goes into the tank. Glug, and a little ding.",When the bucket arrives,,0
-tide_wave_go,effects,7,False,0.89,-17.5,1,500,0,True,Tower Defense,"A wave is coming: two beats on a bucket, and a toy trumpet that isn't afraid of anything.","Instead of wave_start, once a wave",,0
+tide_wave_go,effects,7,False,0.84,-17.5,1,500,0,True,Tower Defense,"A wave is coming: two beats on a bucket, and a toy trumpet that isn't afraid of anything.","Instead of wave_start, once a wave",,0
 tide_wave_done,effects,7,False,1.16,-18.5,1,800,0,True,Tower Defense,"The beach is clear: a small run on the marimba, and a few people who never doubted it.","Instead of wave_clear, once a wave",,0
 tide_wakes,effects,6,False,0.67,-21,1,200,4,False,Tower Defense,"A tower wakes up: a yawn, and it stands straight again.",Instead of tower_repair_done after a lullaby. Several at once are normal,,0
 tide_level,effects,5,False,1.19,-18.5,1,1000,0,True,Tower Defense,"Your hired driver reaches a new level, or somebody new sits down in the workshop.",Instead of loot_rare,,0
@@ -1318,7 +1318,7 @@ tide_floe_crack,effects,3,False,1.47,-18.5,1,1500,0,True,Tower Defense,The red f
 tide_floe_off,effects,3,False,2.08,-18,1,1500,0,True,Tower Defense,"The floe breaks off and sails away with everything you built. It waves, in its way.",Instead of WhaleFall and KingWaveBreaks,,0
 tide_half_price,effects,5,False,0.69,-20.5,1,1500,0,False,Tower Defense,"One kind of tower is half price this wave: a price tag, a stamp, and a small till.","Instead of NorbertBell, once a wave on that island. Five versions, since it comes so often",,0
 tide_ring_bursts,effects,6,False,0.89,-17,1,200,3,True,Tower Defense,One of the rubber rings around the giant bursts. It was under a lot of pressure.,Instead of balloon_pops and strike_sign. Many times a game,,0
-tide_giant_drinks,effects,4,False,1.27,-18,1,500,0,True,Tower Defense,The giant puts his mouth to your tank and drinks. He doesn't use a straw.,Instead of whirlpool_gulp,,0
+tide_giant_drinks,effects,4,False,1.79,-18,1,500,0,True,Tower Defense,The giant puts his mouth to your tank and drinks. He doesn't use a straw.,Instead of whirlpool_gulp,,0
 tide_tier,effects,5,False,1.79,-17,1,2000,0,True,Tower Defense,"A tier of the giant is done, and the next one is bigger. Each of the five is one step higher.","Version 1 is the first tier, version 5 the last one",,0
 tide_medal,effects,3,False,1.84,-17.5,1,3000,0,True,Tower Defense,"A medal for the time trial: it is put around your neck, and it is heavier than it looks.","Version 1 is bronze, 2 silver, 3 gold",,0
 tide_pair,effects,4,False,0.99,-21,1,300,0,False,Tower Defense,"These two towers would fit together: two looks, and a hum that can't wait.",When the merge page opens and there is somebody to merge with,,0
@@ -1482,7 +1482,7 @@ music_tide_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the 
 music_tide_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 3: the tune on a trumpet, with a recorder and somebody whistling.",Same rules as music_battle_3_tune,,0
 music_tide_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 4: a fast marimba, trumpets, more hammers.",Same rules as music_battle_4_wild,,0
 music_tide_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, extra layer while a boss is there: tubas, kettle drums, an anvil and a choir of guards.",Same rules as music_battle_5_boss,,0
-music_tide_b_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer.",Same rules as music_battle_1_groove,,0
+music_tide_b_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer and a solo on beach buckets.",Same rules as music_battle_1_groove,,0
 music_tide_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 2: four on the floor, a chopping guitar and trombones.",Same rules as music_battle_2_drive,,0
 music_tide_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 3: the tune on two trombones.",Same rules as music_battle_3_tune,,0
 music_tide_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 4: a fast organ, trumpets and a cowbell.",Same rules as music_battle_4_wild,,0

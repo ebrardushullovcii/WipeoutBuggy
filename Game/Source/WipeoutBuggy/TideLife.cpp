@@ -29,7 +29,7 @@ void ATideLife::Leave()
 UInstancedStaticMeshComponent* ATideLife::Kind(const FString& Path, int32 Floats)
 {
 	if (const int32* Is = Known.Find(Path)) return Kinds[*Is];
-	UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/%s.%s"), *Path, *FPaths::GetCleanFilename(Path))).TryLoad());
+	UStaticMesh* Mesh = Shape ? (*Shape)(Path) : nullptr;
 	if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Path); return nullptr; }
 	auto* C = NewObject<UInstancedStaticMeshComponent>(this);
 	C->SetupAttachment(RootComponent); C->SetStaticMesh(Mesh); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCanEverAffectNavigation(false);
@@ -76,6 +76,7 @@ void ATideLife::Horizons(int32 Map, TFunctionRef<UStaticMesh*(const FString&)> M
 
 void ATideLife::Settle(const ATideLand& Land, TFunctionRef<bool(FVector2D)> Room, TFunctionRef<UStaticMesh*(const FString&)> Model)
 {
+	TGuardValue<const TFunctionRef<UStaticMesh*(const FString&)>*> Asks(Shape, &Model);
 	Leave(); Horizons(Land.Which(), Model);
 	const FTheme& L = Theme(Land.Which()); FRandomStream Dice(5200 + Land.Which());
 	TArray<float> Near; Near.Init(0.f, Ways);
@@ -176,7 +177,7 @@ void ATideLife::Again()
 
 static FTunePageMaker TideLifePage(TEXT("Tower Defense: life around the islands"), 75, [](FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Number(TEXT("Boats, planes and whatever else goes around an island"), TEXT("%"), "TideBoats", 50, 0, 300, 0, [] { return ATideLife::Boats * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Boats) { ATideLife::Boats = New; ATideLife::Again(); } }).Starts(100);
 	P.Number(TEXT("Gulls along the shore"), TEXT("%"), "TideGulls", 20, 0, 300, 0, [] { return ATideLife::Gulls * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Gulls) { ATideLife::Gulls = New; ATideLife::Again(); } }).Starts(100);
 	P.Number(TEXT("Clouds and far islands on the horizon"), TEXT("%"), "TideHorizon", 25, 0, 300, 0, [] { return ATideLife::Horizon * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Horizon) { ATideLife::Horizon = New; ATideLife::Again(); } }).Starts(100);

@@ -26,8 +26,42 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("bargains"), 400.f, [this] { Point("Endless"); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Asks() == EAsk::Bargain && Board()->Dealt > 1.f; }, true, true },
 			{ TEXT("taken"), 400.f, [this] { Press(EKeys::Two); }, [Board] { return Board() && Board()->Asks() == EAsk::Nothing && Board()->Game.More.AllRanks() == 1; }, true, true },
 			{ TEXT("many"), 60.f, [Board] { if (auto* D = Board()) { for (const auto& C : { TPair<Tide::Curse, int>(Tide::Curse::Union, 3), TPair<Tide::Curse, int>(Tide::Curse::Kites, 2), TPair<Tide::Curse, int>(Tide::Curse::Boxes, 1), TPair<Tide::Curse, int>(Tide::Curse::Rings, 2) }) D->Game.Hex(C.Key, C.Value); D->Game.Wave += 23; if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; D->Game.More.Carried = 90; D->Game.More.Bargains = 5; } }, Yes },
-			{ TEXT("fight"), 400.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
+			{ TEXT("fight"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
 			{ TEXT("over"), 200.f, [Board] { if (auto* D = Board()) { D->Game.Life = 0; D->Game.State = Tide::Phase::Lost; } }, [Board] { return Board() && Board()->Ended > 1.6f; }, true, true }
+		};
+		return true;
+	}
+	if (Name == TEXT("tidejourney"))
+	{
+		using FStage = Tide::Journey::Stage;
+		const auto Tour = [Board](TFunction<void(FTideBoard&)> Do) { return TFunction<void()>([Board, Do] { if (auto* D = Board()) Do(*D); }); };
+		const auto At = [Board](FStage Now) { return [Board, Now] { return Board() && Board()->bOnTour && Board()->Tour.Now == Now; }; };
+		Stops = {
+			{ TEXT("doors"), 4.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes }, // whoever has never played sees only the islands
+			{ TEXT("who"), 9.f, Go("Journey"), [Board] { return Board() && Board()->View == FTideBoard::EView::Journey && !Board()->bOnTour; } },
+			{ TEXT("map"), 9.f, Go("SetOut"), At(FStage::Map) },
+			{ TEXT("halfway"), 9.f, Tour([](FTideBoard& D) { D.Tour = Tide::SetOut(7, 0, 1); for (int I = 0; I < 3; ++I) { int L = 0; while (!(D.Tour.Open() >> L & 1)) ++L; D.Tour.Path.push_back(L); ++D.Tour.Done; } D.Tour.Level = 8; D.Tour.Lives = 14; D.Tour.Talents[0] = D.Tour.Talents[1] = 1; D.Tour.Cash = 130; D.Tour.Taken = 0x8A51; }), At(FStage::Map) },
+			{ TEXT("way"), 9.f, [this, Board] { if (auto* D = Board()) { int L = 0; while (!(D->Tour.Open() >> L & 1)) ++L; D->GoTo(*Menu, L); } }, At(FStage::Visit) },
+			{ TEXT("event"), 9.f, Tour([](FTideBoard& D) { D.Tour.Try = 2; D.Tour.Answered = -1; }), At(FStage::Visit) },
+			{ TEXT("answered"), 9.f, Go("Way0"), [Board] { return Board() && Board()->Tour.Answered == 0; } },
+			{ TEXT("ashore"), 600.f, [this, Calm] { *Calm = 0; Point("TourGo"); Press(EKeys::Enter); }, [Board, Ready] { return Board() && Board()->bTouring && Ready(); }, true, true },
+			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 9, 1, 4, 1.f); if (auto* D = Board()) if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; }, Yes, false },
+			{ TEXT("fight"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
+			{ TEXT("held"), 400.f, Tour([](FTideBoard& D) { D.bPretend = true; D.Game.Wave = D.Game.Last(); D.Game.State = Tide::Phase::Won; D.bFinishNow = true; }), [Board] { return Board() && Board()->Ended > 2.5f; }, true, true },
+			{ TEXT("onward"), 300.f, Go("TourOn"), [Board] { return Board() && Board()->bSetup && Board()->Tour.Done == 4; }, true, true },
+			{ TEXT("home"), 9.f, Tour([](FTideBoard& D) { while (D.Tour.Path.size() < 7) D.Tour.Path.push_back(1); D.Tour.Done = 7; D.Tour.Waves = 68; D.Tour.Popped = 8127; D.Tour.Now = FStage::Won; }), At(FStage::Won) }
+		};
+		return true;
+	}
+	if (Name == TEXT("tidepuzzles"))
+	{
+		Stops = {
+			{ TEXT("doors"), 1.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes, false }, // whoever has never played sees only the islands
+			{ TEXT("list"), 3.f, Go("Puzzles"), [Board] { return Board() && Board()->View == FTideBoard::EView::Puzzles; } },
+			{ TEXT("one"), 600.f, [this, Board, Calm] { *Calm = 0; if (auto* D = Board()) { D->bAll = true; D->StartPuzzle(*Menu, 17); } }, [Board, Ready] { return Board() && Board()->Riddle == 17 && Ready(); }, true, true },
+			{ TEXT("built"), 200.f, [Board] { if (auto* D = Board()) { D->Tried = Tide::Puzzles[17].Best; D->PlanPuzzle(); D->bHint = true; } }, [Board, Ready] { return Board() && Board()->Game.Built() > 0 && Ready(); }, true, true },
+			{ TEXT("runs"), 400.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 6.f; }, true, true },
+			{ TEXT("solved"), 900.f, [Board] { if (auto* D = Board()) D->Speed = 3; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Board()->Ended > 2.5f; }, true, true }
 		};
 		return true;
 	}

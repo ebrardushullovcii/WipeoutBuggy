@@ -30,6 +30,25 @@ FTidePlays::FStill* FTidePlays::Still(FName Path)
 	return S->Pool.Mesh ? S.Get() : nullptr;
 }
 
+bool FTidePlays::Coming(FName Piece)
+{
+	if (Boxes.Contains(Piece)) return false;
+	const FString* Known = Paths.Find(Piece);
+	if (!Known || !Owner.IsValid()) return false;
+	// While it's being read it can be found already, and asking for it then would still wait for the rest of it.
+	if (const UObject* Here = FSoftObjectPath(*Known).ResolveObject(); Here && !Here->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad)) return false;
+	// The first time it comes from the disk in the background and is there a moment later. Waiting for it would hold up the picture.
+	if (Asked.Contains(Piece)) return true;
+	if (!FRoundArt::Soon(Props, Piece, *Known, Owner->GetWorld())) return false;
+	Asked.Add(Piece);
+	return true;
+}
+
+void FTidePlays::Ahead(TConstArrayView<const TCHAR*> Pieces)
+{
+	for (const TCHAR* Piece : Pieces) if (Paths.Contains(Piece)) Later.AddUnique(Piece);
+}
+
 FBox FTidePlays::BoxOf(FName Piece)
 {
 	if (const FBox* B = Boxes.Find(Piece)) return *B;
@@ -46,21 +65,24 @@ float FTidePlays::Fit(FName Piece, float Tall, float Wide)
 
 void FTidePlays::Put(FName Piece, const FVector& Foot, float Yaw, float Tall, FName Clip, float Time, FPropMemo* Memo, const FVector& Stretch, float Wide)
 {
-	if (const FString* Known = Paths.Find(Piece); Known && !Boxes.Contains(Piece) && !FSoftObjectPath(*Known).ResolveObject())
-	{
-		// The first time it comes from the disk in the background and is there a moment later. Waiting for it would hold up the picture.
-		bool bAsked = false;
-		Asked.Add(Piece, &bAsked);
-		if (bAsked || FRoundArt::Soon(Props, Piece, *Known, Owner->GetWorld())) return;
-	}
+	if (Coming(Piece)) return;
 	const FTransform At(FPropArt::Facing(Yaw), Foot, Stretch * Fit(Piece, Tall, Wide));
 	if (Paths.Contains(Piece)) Props.Put(Piece, At, Clip, Time, Memo);
 	else if (FMergedArt::Has(Piece)) { FMergedPlay Play; Play.Clip = Clip; Play.Time = Time; Whole.Put(Piece, At, Play); }
 	else if (FStill* S = Still(Piece)) S->Pool.Add(At);
 }
 
+void FTidePlays::PutIn(FName Piece, const FVector& Middle, float Yaw, float Longest, FName Clip, float Time)
+{
+	if (Coming(Piece)) return;
+	const FBox Box = BoxOf(Piece);
+	const double Size = Longest / FMath::Max(Box.GetSize().GetMax(), 1.);
+	Put(Piece, Middle - FPropArt::Facing(Yaw).RotateVector(Box.GetCenter() * Size), Yaw, float(Box.GetSize().Z * Size), Clip, Time);
+}
+
 void FTidePlays::Draw(AFxField& Fx, float Dt, float Share, float Clock)
 {
+	if (Next.IsNone() || !Coming(Next)) Next = Later.IsEmpty() ? FName() : Later.Pop(EAllowShrinking::No);
 	TArray<TPair<TFunction<void(const FVector&)>, FVector>> Landed;
 	for (int32 i = Plays.Num() - 1; i >= 0; --i)
 	{
@@ -76,7 +98,7 @@ void FTidePlays::Draw(AFxField& Fx, float Dt, float Share, float Clock)
 		// It pops up, squashes where it lands, and shrinks away.
 		float Big = FMath::Min(T / .1f, 1.f) * (P.Stay > 0.f ? FMath::Clamp((P.Stay - After) / .18f, 0.f, 1.f) : 1.f);
 		const float Squash = bThere && P.Flight > 0.f ? FMath::Exp(-After * 9.f) * FMath::Cos(After * 26.f) * .3f : 0.f;
-		if (Big <= .01f) continue;
+		if (Big <= .01f || Coming(P.Piece)) continue;
 		Big *= Share;
 		const float Yaw = P.Yaw.IsSet() ? *P.Yaw : float(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)));
 		const FVector Size = FVector(1.f + .6f * Squash, 1.f + .6f * Squash, 1.f - Squash) * (Big * Fit(P.Piece, P.Tall, P.Wide));
