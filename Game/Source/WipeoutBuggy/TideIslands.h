@@ -69,7 +69,7 @@ namespace Tide
 		/** Something big stands there, and nobody builds or drives on it. */
 		std::vector<Pool> Stands = {};
 	};
-	constexpr int Maps = 14;
+	constexpr int Maps = 24;
 	/** The island a player has drawn comes right after the last one, and TideMaker.cpp fills its place in each table. Nothing that loops over Maps knows about it. */
 	constexpr int Homemade = Maps, Places = Maps + 1;
 	extern const Island (&Islands)[Places];
@@ -102,6 +102,8 @@ namespace Tide
 	constexpr int Written = 50;
 	/** The Surfer king's own island always comes last and has its own thirty waves, on every level. */
 	constexpr int Throne = Maps - 1;
+	/** Wins on other islands until he asks for a fight. It stays the same however many islands there are. */
+	constexpr int ThroneAfter = 13;
 	constexpr bool IsThrone(int Map) { return Map == Throne; }
 	inline int WavesOn(int Map, int Level) { return Map == Homemade ? OwnWaves : IsThrone(Map) ? 30 : Grades[Level].Waves; }
 	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. Bosses are the island's own. */
