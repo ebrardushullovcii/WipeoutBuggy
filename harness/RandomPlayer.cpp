@@ -819,6 +819,7 @@ namespace
 		double LastTotalDamage = 0.0;
 		double LastTankLost = 0.0;
 		double LastCarLost = 0.0;
+		double LastTowerHit = -1.0;
 		double LastMinDistToTank = 1e18;
 		double LastSurferClock = -1.0;
 		double MaxWaveSec = 0.0;
@@ -2839,11 +2840,13 @@ namespace
 					|| (TotalDmg > LastTotalDamage + 0.1)
 					|| (Game->News.TankLost > LastTankLost + 0.01)
 					|| (Game->News.CarLost > LastCarLost + 0.01)
+					|| (Game->News.TowerHit > 0.0 && Game->News.TowerHit != LastTowerHit)
 					|| bCloserToTank;
 				LastKills = Game->News.Kills;
 				LastTotalDamage = TotalDmg;
 				LastTankLost = Game->News.TankLost;
 				LastCarLost = Game->News.CarLost;
+				LastTowerHit = Game->News.TowerHit;
 
 				const int32 Alive = Game->Surfers ? Game->Surfers->Alive() : 0;
 				const int32 Queued = Game->QueueLeft();
@@ -3225,6 +3228,8 @@ namespace
 			S.MapName = FName(*CM->Name);
 			if (!bContinueSaved)
 			{
+				if (!CM->bRace && S.Profile && FRoundSave::Get().Has(*S.Profile))
+					FRoundSave::Get().CashIn(*S.Profile);
 				S.CarName = Cars[S.RandInt(0, Cars.Num() - 1)];
 				S.DriverName = Drivers[S.RandInt(0, Drivers.Num() - 1)];
 				S.Difficulty = Diffs[S.RandInt(0, 2)];
@@ -3322,10 +3327,10 @@ namespace
 								FRoundSave::Get().Keep(*S.Game, *S.Profile);
 								FRoundSave::Get().Finish();
 								FRoundSave::Get().Leave();
-								if (!FRoundSave::Get().bUnsaved && FRoundSave::Get().Has(*S.Profile))
+								if (!FRoundSave::Get().bUnsaved && FRoundSave::Get().Has(*S.Profile) && FRoundSave::Get().Word(TEXT("map")) == S.Game->MapName())
 									SavedRoundMap = NextMap;
 							}
-							else if (FRoundSave::Get().Has(*S.Profile))
+							else if (FRoundSave::Get().Has(*S.Profile) && (FRoundSave::Get().IsOf(*S.Game) || FRoundSave::Get().Word(TEXT("map")) == S.Game->MapName()))
 							{
 								FRoundSave::Get().FlushCheckpoint(*S.Profile);
 								FRoundSave::Get().Leave();

@@ -122,7 +122,7 @@ Coast, Medium, wave 6, 90 seconds. Water Cannon 2/2 on square 11, Lightning Towe
 
 ## What the real game said
 
-The PC's reports, its three tables and what it had to change in the start files are on the branch `real-scenes-results`, in `docs/real-game-scenes/pc-25-december/`. Compared against the harness's numbers of 190ce912:
+Played on the PC on 25 December 2026 (`next` b8c251bb, 64 rounds in four starts) and compared against the harness's numbers of 190ce912:
 
 | | Comparisons | Inside the harness's six seeds |
 |---|---:|---:|

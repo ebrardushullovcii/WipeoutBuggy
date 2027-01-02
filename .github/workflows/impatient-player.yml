@@ -52,6 +52,7 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       wave: ${{ steps.plan.outputs.wave }}
+      target_ref: ${{ steps.plan.outputs.target_ref }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -66,6 +67,7 @@ jobs:
           import json
           cfg = json.load(open("harness/impatient-run.json", encoding="utf-8"))
           print("wave=" + str(cfg.get("wave", 1)))
+          print("target_ref=" + str(cfg.get("target_ref", "")))
           print("shards=" + json.dumps(cfg["shards"], separators=(",", ":")))
           PY
 
@@ -106,10 +108,18 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ needs.tracks.outputs.target_ref || github.sha }}
           persist-credentials: false
           fetch-depth: 2
           sparse-checkout-cone-mode: false
           sparse-checkout: ${{ env.CODE }}
+
+      - name: Overlay impatient player harness files when testing another branch
+        if: needs.tracks.outputs.target_ref != ''
+        run: |
+          echo "Testing target_ref=${{ needs.tracks.outputs.target_ref }} at $(git rev-parse --short HEAD)"
+          git fetch --no-tags --depth=1 origin refs/heads/test/impatient-next
+          git checkout FETCH_HEAD -- harness/RandomPlayer.cpp harness/random_player.py harness/race_track.py harness/test_impatient_player.py harness/impatient-run.json
 
       - name: Key defense maps identically to build-check
         id: def-key
@@ -291,6 +301,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ needs.tracks.outputs.target_ref || github.sha }}
           persist-credentials: false
           fetch-depth: 1
           sparse-checkout-cone-mode: false
@@ -298,6 +309,12 @@ jobs:
             /Game/Config/**
             /data/**
             /harness/**
+
+      - name: Overlay impatient player harness files when testing another branch
+        if: needs.tracks.outputs.target_ref != ''
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/test/impatient-next
+          git checkout FETCH_HEAD -- harness/RandomPlayer.cpp harness/random_player.py harness/race_track.py harness/test_impatient_player.py harness/impatient-run.json
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
