@@ -1,0 +1,71 @@
+Name,Kind,DisplayName,Piece,Clip,Scale,Up,Many,Gap,Price,Move,Icon,What
+TopDuck,Top,Sergeant on deck,Duck,Duck_March,.85,0,1,0,0,,trim-duck,Comes with every car. Salutes at every bump
+TopSock,Top,Lone sock,OddSock,Sock_Flap,1,10,1,0,800,,trim-oddsock,Tells you where the wind comes from. And what you had for lunch
+TopPin,Top,The last pin,Pin,Pin_Wobble,.9,0,1,0,900,,trim-pin,"It never fell over, so it got a better seat"
+TopHotDog,Top,Emergency hot dog,Pickup_HotDog,HotDog_Bob,1,0,1,0,1100,,trim-pickup-hotdog,For very long trips. Gulls think about it all day
+TopNut,Top,Grumpy coconut,Coconut_Bomb,Still,.95,25,1,0,1200,,trim-coconut-bomb,Mad at whoever is behind you
+TopPacifier,Top,Pacifier,Pacifier,Still,.5,40,1,0,1300,,trim-pacifier,Lost by a ghost. He wants it back
+TopUmbrella,Top,Parasol,Guide_Umbrella,Still,.75,80,1,0,1500,,trim-guide-umbrella,Shade for exactly one fly
+TopHardHat,Top,Safety first,Hat_HardHat,Hat_Bounce,.06,3,1,0,1600,,trim-hat-hardhat,Failed every check and still on the job
+TopCowboy,Top,Howdy,Hat_CowboyHat,Hat_Bounce,.075,0,1,0,1800,,trim-hat-cowboyhat,This car ain't big enough for two hats
+TopSix,Top,Tough judge,Charm_ShowOff,ShowOff_Swing,2.6,78,1,0,2000,,trim-charm-showoff,Gives every jump a 6.5
+TopHug,Top,Hugs,Charm_CactusHug,CactusHug_Wave,2.6,80,1,0,2200,,trim-charm-cactushug,Free hugs. One per person is enough
+TopCone,Top,Upside down cone,Hat_IceCreamCone,Hat_Bounce,.05,18,1,0,2400,,trim-hat-icecreamcone,Somebody took the bump too fast
+TopCheese,Top,Slice of moon,Hat_MoonCheese,Hat_Bounce,.05,0,1,0,2700,,trim-hat-mooncheese,Best before the next full moon
+TopCob,Top,Corny lookout,Popcorn_Cob,Cob_Idle,1.2,8,1,0,3000,,trim-popcorn-cob,All ears
+TopUrchin,Top,Sleeping urchin,Urchin_Small,Urchin_Sleep,.9,10,1,0,3400,,trim-urchin-small,Do not wake. Do not touch either
+TopCrab,Top,Crab on duty,Crab,Crab_Hold,1.2,0,1,0,3800,,trim-crab,"Looks left, looks left, looks left"
+TopRex,Top,Parking helper,Rex,Rex_Wave,1,15,1,0,4400,,trim-rex,Waves you into spots that are too small
+TopOctopus,Top,On vacation,Octopus,Octopus_Read,1,0,1,0,5200,,trim-octopus,Eight arms and not one of them is helping
+TopCrabKing,Top,King Crab,CrabKing,King_Hold,.9,0,1,0,0,,trim-crabking,Only carries winners of a hard trip
+TopCrown,Top,The crown,Hat_Crown,Hat_Bounce,.06,0,1,0,0,,trim-hat-crown,Heavy. Worth it
+AirGull,Air,Gull with plans,Gull,Gull_Fly,.8,0,1,0,1000,Fly,trim-gull,Just here for the fries
+AirPurse,Air,Flying purse,Purse,Purse_Fly,.8,-40,1,0,1600,Fly,trim-purse,Nobody knows whose it is. It knows you
+AirDust,Air,Dustin,Dustin,Dustin_Fly,.5,0,1,0,2000,Hover,trim-dustin,Cleans the air behind you. Badly
+AirDog,Air,Sausage dog,HarpoonDog,Dog_Fly,.6,0,1,0,2600,Fly,trim-harpoondog,Chasing the car and has no plan for when he gets it
+AirRobber,Air,Retired robber,Thief,Thief_Fly,.55,0,1,0,3000,Fly,trim-thief,Has given up crime and kept the surfboard
+AirUfo,Air,Backseat driver,UFO,UFO_Hover,.5,0,1,0,3600,Hover,trim-ufo,Knows a shorter way. It is never shorter
+AirCow,Air,Cow in transit,ReturnCow,Cow_Float,.6,0,1,0,4200,Hover,trim-returncow,Was sent back to the wrong planet
+AirCat,Air,Sulking cat,Cat_Body,Cat_Sulk,1.1,-60,1,0,4800,Hover,trim-cat-body,Did not want to come along
+AirGhost,Air,Night shift,IroningBoard,Ironing_Loop,.95,-40,1,0,5500,Hover,trim-ironingboard,Irons your shirts at full speed
+AirGeese,Air,Three gulls in a row,Gull,Gull_Fly,.6,0,3,130,6500,Fly,trim-gull,They take turns with who is in front
+AirBag,Air,Grandma's big one,HandbagBig,HandbagBig_Fly,.35,-50,1,0,7500,Fly,trim-handbagbig,Empty. Or so she says
+AirWhale,Air,Pocket whale,BouncyWhale,Bouncy_Nap_Loop,.095,-20,1,0,9000,Hover,trim-bouncywhale,Asleep since the last exit
+AirShip,Air,Mum is watching,Mothership,Mothership_Loop,.085,-60,1,0,0,Hover,trim-mothership,Came to see if you are eating well
+TowCans,Tow,Just married,Coconut_Halves,Still,.5,8,5,65,900,Bump,trim-coconut-halves,Five loud coconuts on a string. Congratulations
+TowFlop,Tow,The left one,FlipFlop_1,Still,2.6,4,1,0,1200,Bump,trim-flipflop-1,The right one is somewhere on the beach
+TowBall,Tow,Beach ball,BeachBall,Still,1.2,60,1,0,1500,Roll,trim-beachball,Follows you everywhere and hits everything
+TowPopcorn,Tow,Popcorn to go,Popcorn_Cart,Still,1.7,0,1,0,1900,Wheels,trim-popcorn-cart,Loses one in three at every bump
+TowShoes,Tow,Fifty pairs,Shoe_Box,Still,1.7,0,1,0,2200,Bump,trim-shoe-box,None of them fit
+TowDucklings,Tow,Keep up,Duck,Duck_March,.5,0,5,85,2800,Walk,trim-duck,Five ducklings. Please brake for mother
+TowPins,Tow,Six pins,Pin,Pin_Spin,.75,12,6,60,3200,Bump,trim-pin,One strike away from the next exit
+TowEngine,Tow,Small fire engine,Brigade_Engine,Still,3.4,0,1,0,3600,Wheels,trim-brigade-engine,In case the big one is late
+TowRecruits,Tow,New recruits,Recruit,Recruit_March,.6,0,4,100,4200,Walk,trim-recruit,"Left, right, left. Nobody told them how far"
+TowMarble,Tow,The eight ball's cousin,StrikeBall,Ball_Roll,1.3,58,1,0,4800,Roll,trim-strikeball,Rolls behind you and looks worried
+TowTub,Tow,Bath time,BathTub,BathTub_Idle,1.5,0,1,0,5600,Bump,trim-bathtub,Still warm. Please knock
+TowDoctor,Tow,No time to dry,Tub,Tub_Scrub,1.4,22,1,0,6400,Bump,trim-tub,He was in the shower when you left
+TowFlamingos,Tow,Three flamingos,Flamingo,Flamingo_Idle,1.3,12,1,0,7200,Bump,trim-flamingo,They booked first class
+TowShark,Tow,Good shark,Shark,Shark_Swim,.85,50,1,0,8500,Walk,trim-shark,Found at the beach. Follows you home
+TowDancer,Tow,Synchronised shark,SynchroShark,Shark_Swim,.85,50,1,0,0,Walk,trim-synchroshark,Practices for the finals behind your car
+TowFans,Tow,Fan club,WobblyTower,Tower_Wobble,.55,0,1,0,0,Walk,trim-wobblytower,Crabs who have seen every one of your boss photos
+TowBand,Tow,Encore,Bandleader,Bandleader_Conga,.75,0,1,0,0,Walk,trim-bandleader,Knows one song. You know it too by now
+FallBalls,Fall,Beach party,BeachBall,Still,.6,0,16,0,1000,,trim-beachball,Beach balls for everybody
+FallFlops,Fall,Lost and found,FlipFlop_1,Still,1.6,0,24,0,1300,,trim-flipflop-1,Flip flops. Not one pair among them
+FallSocks,Fall,Laundry day,OddSock,Sock_Flap,.8,0,20,0,1700,,trim-oddsock,"Twenty socks, all different"
+FallPins,Fall,Strike,Pin,Pin_Spin,.8,0,20,0,2200,,trim-pin,Pins fly when a boss falls
+FallDogs,Fall,Lunch is on me,Pickup_HotDog,HotDog_Bob,.9,0,16,0,2800,,trim-pickup-hotdog,Hot dogs for all who watched
+FallHats,Fall,Hats off,Hat_SunHat,Hat_Bounce,.05,0,14,0,3600,,trim-hat-sunhat,Everybody throws a sun hat. 3.99 each
+FallDucks,Fall,Ducks away,Duck,Duck_March,.7,0,18,0,4600,,trim-duck,They signed up for this
+FallPurses,Fall,Grandma is proud,Purse,Purse_Fly,.6,0,14,0,5800,,trim-purse,She throws everything she has
+FallCrabs,Fall,Crab weather,Crab,Crab_Cheer,1,0,20,0,7200,,trim-crab,Cloudy with a chance of crabs
+FallCrowns,Fall,Long live you,Hat_Crown,Hat_Bounce,.045,0,16,0,0,,trim-hat-crown,Crowns. The bosses don't need them now
+HornGoose,Horn,Goose,Gull,Gull_Fly,1,0,1,0,800,GooseHonk,trim-gull,Honk
+HornDuck,Horn,Squeak,Duck,Duck_March,1,0,1,0,900,DuckOut,trim-duck,For small cars with big feelings
+HornVan,Horn,Delivery,Shoe_Box,Still,1,0,1,0,1200,VanHorn,trim-shoe-box,Sorry we missed you
+HornLunch,Horn,Lunch break,Pickup_HotDog,HotDog_Bob,1,0,1,0,1600,BumperBell,trim-pickup-hotdog,Everybody drops everything
+HornSwan,Horn,Swan,Flamingo,Flamingo_Idle,1,0,1,0,2000,SwanTakeoff,trim-flamingo,"Beautiful bird, terrible voice"
+HornBus,Horn,Number nine,Kennel,Kennel_Wait,1,0,1,0,2600,trip_bus_horn,trim-kennel,The bus is here. It's you
+HornLight,Horn,Lighthouse,Guide_Umbrella,Still,1,0,1,0,3200,GlareHorn,trim-guide-umbrella,Ships move over too
+HornNight,Horn,Night bus,NightShift,NightShift_Rock,1,0,1,0,4000,trip_night_horn,trim-nightshift,"Last stop, everybody out"
+HornOpera,Horn,High note,DJBooth,DJBooth_Groove,1,0,1,0,5200,PianoHighNote,trim-djbooth,Please hold your glasses
+HornGeese,Horn,All the geese,Thief,Thief_Fly,1,0,1,0,0,trip_geese_honk,trim-thief,"Every goose you ever met, all at once"

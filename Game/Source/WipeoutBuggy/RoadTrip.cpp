@@ -35,6 +35,8 @@
 #include "TripDares.h"
 #include "TripLaps.h"
 #include "TripTest.h"
+#include "TripExtras.h"
+#include "TripTrims.h"
 #include "TripWalk.h"
 #include "TunePanel.h"
 
@@ -278,6 +280,7 @@ void ARoadTrip::Tick(float Dt)
 	Meta.Money.Draw(*this);
 	Meta.Sets.Draw(*this);
 	Meta.Special.Draw(*this);
+	TripExtras::Draw(*this, Safe);
 	{ const FTripTest::FTimed Timed(FTripTest::Shows); Shows.Draw(*this, Dt); }
 	Jobs.Draw(*this);
 	MomentDraw();

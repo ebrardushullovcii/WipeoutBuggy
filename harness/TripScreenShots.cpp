@@ -150,9 +150,16 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 	}
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
-	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "vacations", "shop", "ranks", "home", "goals", "album", "secrets", "scrapbook", "records" }; T->Pages.bOpen = bGarage = true;
+	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "vacations", "shop", "carstuff", "ranks", "home", "goals", "album", "secrets", "scrapbook", "records" }; T->Pages.bOpen = bGarage = true;
 	TripLadders::SetRank("Buggy", 7); TripLadders::SetRank("NanaNitro", 7); TripLadders::SetRank("BigTuna", 3); TripLadders::SetRank("Lawnmower", 10);
 	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Dares) for (int f = 1; f < 4; ++f) { T->Pages.Filter = f; T->Pages.Selected = f == 3 ? 0 : 2; Save(*Screen, f == 1 ? "dares-luggage" : f == 2 ? "dares-trophies" : "dares-detours"); } if (i == FTripPages::Daily) { T->Pages.Selected = 0; Save(*Screen, "daily-today"); T->Pages.Filter = 1; T->Pages.Selected = 6; Save(*Screen, "daily-surprise"); } if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } if (i == FTripPages::Album) { T->Pages.Filter = 10; T->Pages.Selected = 0; Save(*Screen, "album-laps"); } }
+	// Car stuff: something that is worn, something that costs money, and something that has to be won. And the bosses in the scrapbook.
+	{
+		FTripBook& Book = FTripBook::Get(); Book.Meet("LooksPlain"); Book.Pay(4000); for (const TCHAR* N : { TEXT("Trim.Own.TopCob"), TEXT("Trim.On.TopCob"), TEXT("Trim.Own.TowShark"), TEXT("Trim.On.TowShark"), TEXT("Trim.Own.AirGull"), TEXT("Photo.SurfVan.0"), TEXT("Photo.SurfVan.1"), TEXT("Photo.BigBrenda.2") }) Book.SetNote(N, 1.f);
+		T->Pages.TurnTo(FTripPages::Trims); const int At[] = { 13, 5, 16, 3, 9 }; const char* Called[] = { "stuff-antenna", "stuff-air", "stuff-string", "stuff-falls", "stuff-horns" };
+		for (int f = 0; f < 5; ++f) { T->Pages.Filter = f; T->Pages.Selected = At[f]; Save(*Screen, Called[f]); }
+		T->Pages.TurnTo(FTripPages::Scrapbook); T->Pages.Filter = 3; T->Pages.Selected = 1; Save(*Screen, "bosses-has"); T->Pages.Selected = 4; Save(*Screen, "bosses-open");
+	}
 	// An own route: on the page of routes, and on the desk with each of the three things to choose.
 	{
 		FTripOwnMap Map; const int32 Way[] = { 3, 0, 5, 8, 1, 2 }; for (int32 i = 0; i < 6; ++i) Map.Lands[i] = Way[i]; Map.Good = 1; Map.Bad = 2;
