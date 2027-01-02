@@ -5,6 +5,7 @@
 #include "FxField.h"
 #include "FxStrips.h"
 #include "RoundGame.h"
+#include "TideSound.h"
 #include "TideTalents.h"
 #include "TowerActor.h"
 
@@ -69,6 +70,7 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 			// One above every tower it helps, for as long as the car stands there.
 			W.Share = FMath::Clamp(W.Share + (bParked ? Dt * 4.f : Dt * -6.f), 0.f, 1.f);
 			if (W.Share <= 0.f) continue;
+			bool bNew = W.Share <= Dt * 4.f && bParked; // heard once, with the first tower
 			const float Pop = FMath::InterpEaseOut(0.f, 1.f, W.Share, 2.f);
 			for (const Tide::Structure& F : Match->Towers)
 			{
@@ -80,6 +82,7 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 				const double Top = FMath::Clamp(T->VisibleTopZ(), Foot.Z + 800., Foot.Z + 3600.);
 				Round->Effects->Disc(FVector(Foot.X, Foot.Y, Foot.Z + 30.), 640.f * TowerSize * Pop, Own, .5f);
 				const float Beat = float(Clock) * 2.4f + float(F.Id);
+				if (bNew) { bNew = false; FTideSound::Works(FTideSound::EWork::Help); }
 				Plays.PutIn(Thing.Piece, FVector(Foot.X, Foot.Y, Top + (330. + 50. * FMath::Sin(Beat)) * Big), South + 14.f * FMath::Sin(Beat * .5f), Thing.Tall * 1.3f * Big * Pop, Thing.Idle, float(Clock));
 			}
 			continue;
@@ -116,6 +119,8 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 			}
 		}
 		if (W.Age < 0.f) continue;
+		// Something that slams down is heard when it lands.
+		if (W.Age == 0.f && (bHuge || bThrown || Does.When == EWhen::Crate)) FTideSound::Works(bHuge ? FTideSound::EWork::Grow : Does.When != EWhen::Crate ? FTideSound::EWork::Throw : S.Star == 8 ? FTideSound::EWork::Pays : FTideSound::EWork::Crate);
 		// The driver's own color, like the ring under the car: a ray from the car when it leaves, and a disc where it lands.
 		if (W.Age == 0.f && !bHuge) { FTideRay Ray; Ray.From = Here + Up * (200. * Big); Ray.To = W.To + Up * 150.; Ray.Color = Own; Ray.Lasts = Flies; Ray.Width = 130.f * Big; Plays.Add(Ray); }
 		W.Age += Dt;
@@ -133,6 +138,7 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 		if (!W.bLanded && W.Age >= There)
 		{
 			W.bLanded = true;
+			if (!bHuge && !bThrown && Does.When != EWhen::Crate) FTideSound::Works(FTideSound::EWork::Slam);
 			W.Glow = 1.f;
 			AFxStrips::Play(this, FStrip("Shock_Ring", W.To + Up * 40., (bHuge ? 1.5f : .7f) * Big).Tinted(Own));
 			Round->Effects->Ring(W.To + Up * 40., (bHuge ? 2200.f : 800.f) * Big, Own, .45f);

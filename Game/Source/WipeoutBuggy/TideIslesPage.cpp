@@ -158,14 +158,14 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		// Continue is the big one, until somebody picks another island. Then the big sign is for that one, and says what it costs.
 		const bool bElsewhere = PickedOver == Kept && !(Kept.StartsWith(FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name))+TEXT("|")) && Also(TEXT("show")).IsEmpty());
 		const FVector2f Low(W-590,H-134), High(W-590,H-216), Big(560,106), Small(560,72);
-		const auto Sign_ = [&](FName Id, bool bBig, const TCHAR* Says, const FString& Under)
+		const auto Sign_ = [&](FName Id, bool bBig, const TCHAR* Words_, const FString& Under)
 		{
 			const FVector2f Size = bBig ? Big : Small;
 			const FPainter Q = R.Group((bBig ? Low : High)+FVector2f(M.ShakeOf(Id),0),Size,M.On(Id) ? 1.04f : 1.f);
 			if (M.On(Id)) Q.FocusRing({0,0},Size);
 			Q.Plate(bBig ? EPlate::Mustard : EPlate::Cream,{0,0},Size);
-			if (bBig) { Q.Text(Says,{280,8},EFont::Sign,42,Ink,EAlign::Center); MenuKit::Fitted(Q,Under,{280,64},480,EFont::ExtraBold,26,Ink,EAlign::Center); }
-			else MenuKit::Fitted(Q,Says,{280,19},500,EFont::Sign,29,Ink,EAlign::Center);
+			if (bBig) { Q.Text(Words_,{280,8},EFont::Sign,42,Ink,EAlign::Center); MenuKit::Fitted(Q,Under,{280,64},480,EFont::ExtraBold,26,Ink,EAlign::Center); }
+			else MenuKit::Fitted(Q,Words_,{280,19},500,EFont::Sign,29,Ink,EAlign::Center);
 			R.Layer = Q.Layer;
 		};
 		if (bElsewhere) { Sign_("Continue",false,*FString::Printf(TEXT("Continue %s"),*Old),FString()); Sign_("StartTide",true,TEXT("Start here"),FString::Printf(TEXT("ends your game: %s"),*Old)); }
@@ -245,8 +245,8 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		if (Of.To == EView::Today) Q.Standing(TideArt::RiderArt(Tide::GiantOn(ThisWeek()).Boss),{6,-22-Less},{92,104}); // this week's giant looks over the plank
 		else if (Of.To == EView::Maker) { Q.Circle({52,45-Less},31,WaterLight,4,Ink); Q.Circle({52,45-Less},22,Hex(0xF2D08A)); Q.Circle({52,45-Less},15,Green); }
 		else if (Of.Art.IsEmpty()) TideClubLocal::Shell(Q,{52,45-Less},24); else Q.Standing(Of.Art,{20,13-Less},{64,62});
-		MenuKit::Fitted(Q,Of.Title,{100,11-Less},222,EFont::Sign,29,Mustard);
-		MenuKit::Fitted(Q,Of.Under,{100,51-Less*1.3f},222,EFont::ExtraBold,23,Cream);
+		MenuKit::Fitted(Q,Of.Title,{100,11-Less*1.5f},222,EFont::Sign,29,Mustard);
+		MenuKit::Fitted(Q,Of.Under,{100,51-Less*2.3f},222,EFont::ExtraBold,23,Cream);
 		if (Of.bCalls) { Q.Circle({Size.X-8,8},15+1.5f*FMath::Sin(float(FMath::Fmod(M.Now,100.))*4),Red,3,Cream); Q.Text(TEXT("!"),{Size.X-8,-9},EFont::Black,26,Cream,EAlign::Center); }
 		P.Layer = Q.Layer;
 		M.Add(Id,At,Size,[this,&M,To = Of.To,Sits = Of.First] { if (To == EView::Maker) { M.PageAt = M.Now; OpenMaker(M); return; } View = To; M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(Sits); },true);

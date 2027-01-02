@@ -23,7 +23,8 @@ namespace TideSoundLocal
 	/** What TideIslandShow plays. It names events, and these are the sounds behind them, in as many versions as there are. */
 	const FLine Shows[] = { { TEXT("tower_alarm"), 0, 1 }, { TEXT("bubble_blow"), 0, 1 }, { TEXT("van_horn"), 0, 1 }, { TEXT("pinball_bounce"), 0, 1 }, { TEXT("disco_end"), 0, 1 }, { TEXT("tornado_end"), 0, 1 }, { TEXT("tsunami_wave"), 0, 1 }, { TEXT("king_wave"), 0, 1 }, { TEXT("tire_tank"), 0, 1 }, { TEXT("tire_falls"), 0, 1 },
 		{ TEXT("bumper_boing"), 0, 1 }, { TEXT("cannon_flood"), 0, 1 }, { TEXT("tornado_start"), 0, 1 }, { TEXT("kite_captain_switch"), 0, 1 }, { TEXT("swan_honk"), 0, 1 }, { TEXT("wheelie_down"), 0, 1 }, { TEXT("king_wave_break"), 0, 1 }, { TEXT("tsunami_ride"), 0, 1 }, { TEXT("whale_fall"), 0, 1 }, { TEXT("whale_flop"), 0, 1 },
-		{ TEXT("ramp_ooh"), 0, 1 }, { TEXT("ramp_launch"), 0, 1 }, { TEXT("fan_gust"), 0, 1 }, { TEXT("disco_start"), 0, 1 }, { TEXT("speaker_beat"), 0, 1 }, { TEXT("gnorman_too_small"), 0, 1 } };
+		{ TEXT("ramp_ooh"), 0, 1 }, { TEXT("ramp_launch"), 0, 1 }, { TEXT("fan_gust"), 0, 1 }, { TEXT("disco_start"), 0, 1 }, { TEXT("speaker_beat"), 0, 1 }, { TEXT("gnorman_too_small"), 0, 1 },
+		{ TEXT("tide_far"), 0, 1 }, { TEXT("tide_turn_go"), 0, 1 }, { TEXT("tide_turn_stop"), 0, 1 }, { TEXT("tide_tidy"), 0, 1 }, { TEXT("tide_plug"), 0, 1 }, { TEXT("tide_floe_crack"), 0, 1 }, { TEXT("tide_floe_off"), 0, 1 }, { TEXT("tide_half_price"), 0, 1 }, { TEXT("tide_fork"), 0, 1 } };
 
 	// ---------------------------------------------------------------- underneath: shots and whoever falls
 
@@ -99,6 +100,11 @@ namespace TideSoundLocal
 	const FLine Crowd(TEXT("crowd_far"), 1, 2.2f), Masses(TEXT("crowd_big"), 1, 1.6f), Broken(TEXT("tower_down_loop"), 1, .5f), Snores(TEXT("lullaby_snore_loop"), 1, .4f), Rides(TEXT("hitch_ride_loop"), 1, .6f);
 	const FLine Caught(TEXT("bag_lands"), 3, .9f);
 	const FLine Strikes(TEXT("tire_rammed"), 5, .6f), Cheers(TEXT("surfer_voice_cheer"), 6, .8f);
+	/** A driver's talent at work and the steps of a journey, in the order of FTideSound::EWork and EStep. */
+	const FLine Work[] = { { TEXT("tide_talent_throw"), 6, .5f }, { TEXT("tide_talent_slam"), 6, .55f }, { TEXT("tide_talent_crate"), 4, .6f }, { TEXT("tide_talent_grow"), 4, .7f }, { TEXT("tide_talent_help"), 4, .5f }, { TEXT("tide_talent_pays"), 5, .55f } };
+	const FLine Steps_[] = { { TEXT("tide_journey_go"), 3, .9f }, { TEXT("tide_ashore"), 4, .8f }, { TEXT("tide_shop"), 3, .8f }, { TEXT("tide_garage"), 3, .8f }, { TEXT("tide_event"), 4, .8f }, { TEXT("tide_luck"), 4, .9f }, { TEXT("tide_mishap"), 4, .9f }, { TEXT("tide_buys"), 4, .8f }, { TEXT("tide_journey_won"), 1, 1 } };
+	/** In the garage, where the board picks the version: the tank, or the driver. */
+	const FLine Mends(TEXT("tide_mends"), 2, .8f);
 	/** Played by the board itself: the beginning and the end of a wave and of the game. */
 	const FLine Board[] = { { TEXT("tide_wave_go"), 7, 1 }, { TEXT("tide_wave_done"), 7, 1 }, { TEXT("tide_bargain"), 4, 1 }, { TEXT("tide_curse"), 15, 1 }, { TEXT("tide_ring_bursts"), 6, 1 }, { TEXT("tide_giant_drinks"), 4, 1 }, { TEXT("tide_tier"), 5, 1 }, { TEXT("tide_medal"), 3, 1 }, { TEXT("tank_burst"), 1, 1 }, { TEXT("music_tide_win"), 1, 1 }, { TEXT("music_tide_lose"), 1, 1 }, { TEXT("decoy_fireworks"), 4, 1 }, { TEXT("race_crowd_cheer"), 3, 1 }, { TEXT("loot_choose"), 3, 1 }, { TEXT("strike_sign"), 4, 1 }, { TEXT("unlock_new"), 1, 1 } };
 
@@ -118,7 +124,7 @@ namespace TideSoundLocal
 		uint32 Game = ~0u;
 		/** How many quiet sounds began in about the last second, and how long something important goes on. */
 		float Busy = 0, Hush = 0, Quiet = 1;
-		double Now = 0, Talked = -100, Crowned = -100, Woke = -100, Came = -100, Told = -100;
+		double Now = 0, Worked = -100, Talked = -100, Crowned = -100, Woke = -100, Came = -100, Told = -100;
 		int Plans[Riders] = {};
 		TMap<unsigned, FTower> Towers;
 		struct FLater { const FLine* Line; float In; };
@@ -186,6 +192,22 @@ void FTideSound::Say(SMenuScreens& M, int Hero, const TCHAR* What)
 	if (Hero < 0 || Hero >= Tide::Heroes) return;
 	for (const TideSoundLocal::FSpoken& One : TideSoundLocal::Spoken) if (!FCString::Strcmp(One.What, What))
 		if (const float Volume = .9f * Voices * Talk(); Volume > 0) FTideBoard::Play(M, *FString::Printf(TEXT("%s_%s"), TideSoundLocal::People[Hero], What), One.Takes, Volume);
+}
+
+void FTideSound::Works(EWork Kind)
+{
+	using namespace TideSoundLocal;
+	if (!FTideBoard::Live || !Menu || Talents <= 0) return;
+	// A trick is used once in a while and always heard. Of the others one at a time.
+	if (Kind != EWork::Grow) { if (Ear.Now - Ear.Worked < .35) return; Ear.Worked = Ear.Now; }
+	const FLine& L = Work[int(Kind)];
+	Play(*Menu, L, Talents * FTideBoard::Loud * Quiet() * Worn(L, 12));
+}
+
+void FTideSound::Travels(SMenuScreens& M, EStep Step)
+{
+	using namespace TideSoundLocal;
+	Play(M, Steps_[int(Step)], Alerts);
 }
 
 void FTideSound::Built(SMenuScreens& M, int Type)
@@ -399,9 +421,14 @@ const TArray<FTideSound::FMoment>& FTideSound::Moments()
 	Put(TEXT("A wave is over"), { TEXT("tide_wave_done"), 7, .9f });
 	Put(TEXT("A wave starts"), { TEXT("tide_wave_go"), 7, .7f }); Put(TEXT("Endless: a bargain"), { TEXT("tide_bargain"), 4, .9f }); Put(TEXT("Endless: a curse, any of the fifteen"), { TEXT("tide_curse"), 15, 1 });
 	Put(TEXT("Giant: a ring bursts"), { TEXT("tide_ring_bursts"), 6, .9f }); Put(TEXT("Giant: he drinks at the tank"), { TEXT("tide_giant_drinks"), 4, .9f }); Put(TEXT("Giant: a tier is done, any of the five"), { TEXT("tide_tier"), 5, 1 }); Put(TEXT("Time trial: a medal, any of the three"), { TEXT("tide_medal"), 3, 1 });
-	Put(TEXT("Newer islands: something happens, any of the eleven"), { TEXT("tide_far"), 11, .9f }); Put(TEXT("Carousel: it turns"), { TEXT("tide_turn_go"), 3, .7f }); Put(TEXT("Carousel: it stops"), { TEXT("tide_turn_stop"), 3, .7f }); Put(TEXT("Lost property: all clear"), { TEXT("tide_tidy"), 4, .9f }); Put(TEXT("Extension Cord: a tower gets its cable"), { TEXT("tide_plug"), 4, .8f });
+	Put(TEXT("Newer islands: something happens, any of the eleven"), { TEXT("tide_far"), 11, .9f }); Put(TEXT("Twin Tanks: the other tank is the fuller one"), { TEXT("tide_fork"), 4, .7f }); Put(TEXT("Carousel: it turns"), { TEXT("tide_turn_go"), 3, .7f }); Put(TEXT("Carousel: it stops"), { TEXT("tide_turn_stop"), 3, .7f }); Put(TEXT("Lost property: all clear"), { TEXT("tide_tidy"), 4, .9f }); Put(TEXT("Extension Cord: a tower gets its cable"), { TEXT("tide_plug"), 4, .8f });
 	Put(TEXT("Ice: a floe cracks"), { TEXT("tide_floe_crack"), 3, .9f }); Put(TEXT("Ice: a floe sails away"), { TEXT("tide_floe_off"), 3, 1 }); Put(TEXT("Market: half price"), { TEXT("tide_half_price"), 5, .7f }); Put(TEXT("The merge page opens"), Pair);
 	Put(TEXT("A tower gets to step 3"), StepThree); Put(TEXT("A tower gets to step 6"), StepSix); Put(TEXT("Two towers become one"), Fuses);
+	static const TCHAR* const Worked[] = { TEXT("flies at a surfer"), TEXT("slams down at a ram"), TEXT("jumps out of a crate"), TEXT("grows huge with a trick"), TEXT("helps a tower"), TEXT("pays extra") };
+	for (int I = 0; I < int(UE_ARRAY_COUNT(Work)); ++I) Put(Kept(FString::Printf(TEXT("Driver's talent: it %s"), Worked[I])), Work[I]);
+	static const TCHAR* const Way[] = { TEXT("it begins"), TEXT("ashore"), TEXT("the shop"), TEXT("the garage"), TEXT("something happens"), TEXT("that went well"), TEXT("oh dear"), TEXT("something is bought"), TEXT("all of it is won") };
+	for (int I = 0; I < int(UE_ARRAY_COUNT(Steps_)); ++I) Put(Kept(FString::Printf(TEXT("Journey: %s"), Way[I])), Steps_[I]);
+	Put(TEXT("Journey: mended or trained"), Mends);
 	Put(TEXT("The driver gets a level"), LevelUp); Put(TEXT("A tower wakes up"), Awake);
 	for (int I = 1; I < Tide::Moves; ++I) Put(Kept(FString::Printf(TEXT("Boss warns: %s"), UTF8_TO_TCHAR(Tide::Stunts[I].Name))), Warns[I]);
 	for (int I = 1; I < Tide::Moves; ++I) Put(Kept(FString::Printf(TEXT("Boss does it: %s"), UTF8_TO_TCHAR(Tide::Stunts[I].Name))), Lands[I]);
@@ -421,6 +448,7 @@ static FTunePageMaker TideSoundPage(TEXT("Tower Defense: sound"), 74, [](FTunePa
 	Percent(TEXT("Loudness of shots and of surfers who fall"), "TideBelow", FTideSound::Below);
 	Percent(TEXT("How far shots and music step back for it"), "TideDucks", FTideSound::Ducks, 30, 100);
 	Percent(TEXT("Loudness of what towers and drivers say"), "TideVoices", FTideSound::Voices);
+	Percent(TEXT("Loudness of the drivers' talents at work"), "TideTalentsLoud", FTideSound::Talents);
 	Percent(TEXT("Loudness of the crowd, of bosses on their way and of broken towers"), "TideLoops", FTideSound::Loops);
 	Percent(TEXT("Loudness of what the islands do: sirens, big waves, the plane"), "TideIslandsLoud", FTideSound::Islands);
 	P.Number(TEXT("What was heard again and again gets quieter by"), TEXT("%"), "TideTired", 5, 0, 90, 0, [] { return FTideSound::Tired * 100.; }, [](double V) { FTideSound::Tired = float(V * .01); }).Starts(50);

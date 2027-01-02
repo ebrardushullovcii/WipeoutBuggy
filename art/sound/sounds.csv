@@ -1259,11 +1259,28 @@ tide_plug,effects,4,False,0.63,-20.5,1,150,3,False,Tower Defense,"A tower gets i
 tide_floe_crack,effects,3,False,1.47,-18.5,1,1500,0,True,Tower Defense,The red floe has a crack. It won't be here tomorrow.,"Instead of TowerAlarm, one wave ahead",,0
 tide_floe_off,effects,3,False,2.08,-18,1,1500,0,True,Tower Defense,"The floe breaks off and sails away with everything you built. It waves, in its way.",Instead of WhaleFall and KingWaveBreaks,,0
 tide_half_price,effects,5,False,0.69,-20.5,1,1500,0,False,Tower Defense,"One kind of tower is half price this wave: a price tag, a stamp, and a small till.","Instead of NorbertBell, once a wave on that island. Five versions, since it comes so often",,0
-tide_ring_bursts,effects,6,False,0.76,-17,1,200,3,True,Tower Defense,One of the rubber rings around the giant bursts. It was under a lot of pressure.,Instead of balloon_pops and strike_sign. Many times a game,,0
+tide_ring_bursts,effects,6,False,0.79,-17,1,200,3,True,Tower Defense,One of the rubber rings around the giant bursts. It was under a lot of pressure.,Instead of balloon_pops and strike_sign. Many times a game,,0
 tide_giant_drinks,effects,4,False,1.75,-18,1,500,0,True,Tower Defense,The giant puts his mouth to your tank and drinks. He doesn't use a straw.,Instead of whirlpool_gulp,,0
 tide_tier,effects,5,False,1.79,-17,1,2000,0,True,Tower Defense,"A tier of the giant is done, and the next one is bigger. Each of the five is one step higher.","Version 1 is the first tier, version 5 the last one",,0
 tide_medal,effects,3,False,1.84,-17.5,1,3000,0,True,Tower Defense,"A medal for the time trial: it is put around your neck, and it is heavier than it looks.","Version 1 is bronze, 2 silver, 3 gold",,0
 tide_pair,effects,4,False,0.99,-21,1,300,0,False,Tower Defense,"These two towers would fit together: two looks, and a hum that can't wait.",When the merge page opens and there is somebody to merge with,,0
+tide_journey_go,effects,3,False,2.36,-18,1,1500,0,True,Tower Defense,"The journey begins: the ferry blows its horn, the engine wakes up, and a gull comes along without a ticket.","Once a journey, instead of ui_select",,0
+tide_ashore,effects,4,False,1.51,-19,1,1000,0,False,Tower Defense,"The ferry lands: the engine slows down, it bumps into the jetty, and the ramp falls.","Every time an island of the journey begins, instead of ui_select",,0
+tide_shop,effects,3,False,1.03,-19.5,1,800,0,False,Tower Defense,"A shop on the way: the bell over the door, and somebody behind the counter who was asleep until now.","When the road leads to the corner shop, instead of ui_select",,0
+tide_garage,effects,3,False,1.12,-19.5,1,800,0,False,Tower Defense,"The garage on the way: a shutter rattles up, and a wrench falls down.","When the road leads to the garage, instead of ui_select",,0
+tide_event,effects,4,False,1.2,-19.5,1,800,0,False,Tower Defense,"Something happens on the way: a card turns over, and it asks you something.","When the road leads to an event, instead of ui_select",,0
+tide_luck,effects,4,False,1.49,-18.5,1,800,0,False,Tower Defense,"Your answer went well: it falls into place, and somebody is glad for you.","A good end of an event, instead of unlock_new",,0
+tide_mishap,effects,4,False,1.15,-18.5,1,800,0,False,Tower Defense,"Your answer went badly: it slides, it falls over, and it says so.","A bad end of an event, instead of ui_denied",,0
+tide_buys,effects,4,False,0.59,-20,1,250,0,False,Tower Defense,"Something from the shop is yours: a till, a paper bag, and no returns.","In the corner shop of the journey, instead of loot_open",,0
+tide_mends,effects,2,False,1.44,-19,1,500,0,False,Tower Defense,The garage is done with it. Version 1 is for the tank: tape and a fresh bucket of water. Version 2 is for the driver: a whistle and two laps.,"In the garage of the journey, instead of loot_open",Mend,0
+tide_journey_won,effects,1,False,4.28,-16.5,1,4000,0,True,Tower Defense,"The whole journey is won: the king bows, a brass band that missed every rehearsal plays, and all islands cheer.","Once a journey at most, instead of unlock_new",,0
+tide_fork,effects,4,False,0.91,-21,1,2500,0,False,Tower Defense,"Twin Tanks: now the other tank is the fuller one. Water slops from side to side, and the big arrow swings round.","When the crowd changes its mind, at most every 2.5 seconds",,0
+tide_talent_throw,effects,6,False,0.32,-25,1,220,5,False,Tower Defense,A talent flies at a surfer: a small spinning whoosh.,Under the driver's shot,,0
+tide_talent_slam,effects,6,False,0.29,-24,1,250,5,False,Tower Defense,A talent slams down where the car has rammed somebody: a heavy bag with something in it.,Under the ram,,0
+tide_talent_crate,effects,4,False,0.55,-22.5,1,400,3,False,Tower Defense,"A talent jumps out of a crate: a lid, a spring, and two notes.",Under the crate,,0
+tide_talent_grow,effects,4,False,1.65,-20.5,1,800,3,False,Tower Defense,"A talent grows huge above the car and drops: air goes in, and the ground says ouch a second later.","Under the driver's trick. The hit is 1.05 s in, like the picture",,0
+tide_talent_help,effects,4,False,0.73,-25,1,1500,2,False,Tower Defense,"The parked car helps the towers around it: two soft notes, like a hand on a shoulder.",When the car stands still next to a tower,,0
+tide_talent_pays,effects,5,False,0.3,-23.5,1,400,3,False,Tower Defense,A talent pays extra: a few coins on a saucer.,When Kevin's coffee run gets something out of a crate,,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0

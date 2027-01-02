@@ -169,6 +169,14 @@ int TestTideSound(const std::string& Repo)
 		Heard("tank_crack", "little water left", 1, 2); Expect(Q.Loop(TEXT("tank_alarm_loop")) > .5f, "the tank's alarm is silent"); Expect(Q.Loop(TEXT("crowd_far")) > 0, "the crowd is silent");
 		B.bSetup = true; Settle(2); Expect(Q.Loop(TEXT("tank_alarm_loop")) == 0.f && Q.Loop(TEXT("crowd_far")) == 0.f, "a loop goes on after the game");
 	}
+	{
+		// A driver whose talents go off ten times a second doesn't rattle, and each step of a journey has a sound of its own.
+		using EWork = FTideSound::EWork; using EStep = FTideSound::EStep;
+		Fresh(); for (int I = 0; I < 50; ++I) { FTideSound::Works(EWork(I % 2)); Settle(.1f); } Heard("tide_talent_", "talents all the time", 8, 16);
+		Q.Notes.clear(); FTideSound::Works(EWork::Grow); FTideSound::Works(EWork::Pays); Heard("tide_talent_grow", "a trick with a talent", 1, 1);
+		for (const auto& [Step, Name] : { std::pair{ EStep::SetsOut, "tide_journey_go" }, { EStep::Ashore, "tide_ashore" }, { EStep::Shop, "tide_shop" }, { EStep::Garage, "tide_garage" }, { EStep::Event, "tide_event" }, { EStep::Well, "tide_luck" }, { EStep::Badly, "tide_mishap" }, { EStep::Buys, "tide_buys" }, { EStep::Won, "tide_journey_won" } })
+		{ Settle(2); Q.Notes.clear(); FTideSound::Travels(M, Step); Heard(Name, "a step of the journey", 1, 1); }
+	}
 	std::printf(Wrong ? "%d sounds of Tower Defense are wrong\n" : "the sounds of Tower Defense: %d names, all right\n", Wrong ? Wrong : Names);
 	return Wrong ? 1 : 0;
 }

@@ -700,7 +700,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		const float Coming = bLow ? 0.f : FMath::Min(int(Set.Coming.size()),5)*118.f;
 		Fitted(P,Words,{LX+23,LY+6},936-Coming,EFont::Sign,30,Mustard,EAlign::Left);
 		const auto Said = [&P](EAct A) { return FGameSettings::Get().Caption(A,P.bPad); }; // what the player made of the keys
-		const FString Help = First == 1 ? TEXT("Then put it beside the road, where many surfers pass") : First == 2 ? TEXT("Or build one more first, while there is XP left") : Tool >= Tide::Kinds ? FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Line)) : Tool >= 0 ? (bTouch ? TEXT("Beside the road. Tap the card again to put it back") : TEXT("Beside the road. Right click puts it back")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
+		const FString Help = Riddle >= 0 && (First == 1 || Tool >= 0) ? TEXT("Only the shining circles hold a tower") : Riddle >= 0 && First == 2 ? TEXT("Or upgrade a tower. What is left over brings stars") : First == 1 ? TEXT("Then put it beside the road, where many surfers pass") : First == 2 ? TEXT("Or build one more first, while there is XP left") : Tool >= Tide::Kinds ? FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Line)) : Tool >= 0 ? (bTouch ? TEXT("Beside the road. Tap the card again to put it back") : TEXT("Beside the road. Right click puts it back")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
 			bTouch ? TEXT("Tap a tower to upgrade it") : P.bPad ? *FString::Printf(TEXT("%s %s Tower or upgrade   %s Place"),*Said(EAct::Path1),*Said(EAct::Path2),*Said(EAct::Accept)) : *FString::Printf(TEXT("%s to %s Tower   %s %s Upgrade   %s Undo   Space Wave"),*Said(EAct::Slot1),*Said(EAct::Slot10),*Said(EAct::Path1),*Said(EAct::Path2),*Said(EAct::Undo));
 		Fitted(P,Help,{LX+23,LY+43},936-Coming,EFont::ExtraBold,27,Cream,EAlign::Left);
 		for (int I = 0; !bLow && I < int(Set.Coming.size()) && I < 5; ++I)
@@ -733,7 +733,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			const FVector2f At(bLow ? 20.f+Shown/5*104 : X+36+Shown*104,bLow ? Rim-108-Shown%5*100 : 871.f), Size(96,92);
 			const FName Id(*FString::Printf(TEXT("Ability%d"),Shown++));
 			const auto& A = Game.Towers[Pick_];
-			if (M.On(Id)) P.FocusRing(At,Size);
+			if (M.On(Id) || (Can && Flashing(float(M.Now)))) P.FocusRing(At,Size);
 			P.Plate(Can ? EPlate::Mustard : EPlate::Off,At,Size);
 			// A hero's second trick has a picture of its own, or there would be the same face twice.
 			static const TCHAR* Seconds[] = { TEXT("home-run"), TEXT("loud-speakers"), TEXT("seagull-swarm"), TEXT("personal-wave"), TEXT("crab-crew"), TEXT("snow-globe"), TEXT("ghost-army"), TEXT("tsunami") };
@@ -757,7 +757,9 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			if (U.Plan > 0 && U.GritFull > 0 && U.GritFull < 1e8f) P.Bar({L+Long*.19f,174},{Long*.62f,14},FMath::Clamp(U.Grit/U.GritFull,0.f,1.f),WaterLight,6);
 		}
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
-		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
+		if (!Game.Rule().Pure && Game.Charge >= Game.SeaAt() && Flashing(float(M.Now))) P.FocusRing(Sea,SeaBox);
+		if (Riddle >= 0) P.Plate(EPlate::Navy,Sea,SeaBox), Fitted(P,PlacesLeft(),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-20),SeaBox.X-40,EFont::ExtraBold,28,Cream,EAlign::Center);
+		else if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
 		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { Backwash(); },nullptr,true);
 		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		// What was won so far. Pointing at one says what it does.

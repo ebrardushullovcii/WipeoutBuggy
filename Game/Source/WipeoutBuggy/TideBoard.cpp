@@ -431,6 +431,7 @@ void FTideBoard::TryAgain(SMenuScreens& M)
 void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 {
 	if ((BowledFor -= Seconds) <= 0 && Bowled) { if (Bowled >= 5) { Tell(FString::Printf(TEXT("%s%d in one go!"),Bowled >= 12 ? TEXT("Strike!   ") : TEXT(""),Bowled)); Play(M,TEXT("strike_sign"),4,.6f*Loud); } Bowled = 0; }
+	Breaking();
 	// A legend is heard when it does its trick, but not every time.
 	for (const Tide::Structure& T : Game.Towers) if (T.bLegend)
 	{
@@ -759,8 +760,27 @@ void FTideBoard::Buy(SMenuScreens& M, int Path)
 	Refuse(O.Locked ? TEXT("Only one path goes past 2") : O.Price ? TEXT("Need more XP") : TEXT("Fully upgraded"));
 }
 
+void FTideBoard::Breaking()
+{
+	if (Game.State != Tide::Phase::Running || Riddle >= 0) { LifeWas = Game.Life; Breached = 0; return; }
+	LifeWas = FMath::Max(LifeWas,Game.Life);
+	if (Breached == Game.Wave || BreachAt <= 0 || Game.Life <= 0 || float(LifeWas-Game.Life) < BreachAt*float(Game.Full)) return;
+	// Most defeats come from one crowd within ten seconds, and the way out is often still there. So it says which one.
+	Breached = Game.Wave;
+	bool bTrick = false;
+	int Cheapest = MAX_int32;
+	for (int I = 0; I < int(Game.Towers.size()); ++I) for (int Slot = 0; Slot < 2; ++Slot)
+		bTrick |= Game.Ability(I,Slot) && (Slot ? Game.Towers[I].Again : Game.Towers[I].Ready) <= 0;
+	for (int I = 0; I < Tide::Kinds; ++I) if (Open(I)) Cheapest = FMath::Min(Cheapest,Game.Cost(I));
+	const TCHAR* Way = !Game.Rule().Pure && Game.Charge >= Game.SeaAt() ? TEXT("Send the Backwash now!") : bTrick ? TEXT("A trick is ready. Use it now!") : Game.Coins >= Cheapest*2 ? TEXT("You still have XP. Build close to the tank!")
+		: Game.Hired() >= 0 && !bWheel ? TEXT("Drive there and ram them!") : TEXT("Slow them down close to the tank!");
+	Tell(FString(TEXT("They're breaking through!  ")) + Way);
+	Toast = 4;
+}
+
 void FTideBoard::Backwash()
 {
+	if (Riddle >= 0) { Refuse(TEXT("Only your towers count here")); return; }
 	if (Game.Ring()) return;
 	if (Game.Rule().Pure) Refuse(TEXT("One life, and no Backwash")); else if (Game.State != Tide::Phase::Running) Refuse(TEXT("Save it for the wave"));
 	else Refuse(FString::Printf(TEXT("Wash out %d surfers, then send the sea back!"),Game.SeaAt()));
@@ -925,7 +945,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 	}
 	else if (Key == EKeys::Gamepad_FaceButton_Left) SaveUp(M);
 	else if (Key == EKeys::G || Key == EKeys::Gamepad_RightStick_Up) Unleash(M);
-	else if (Key == EKeys::H) { Page = 2; Selected = Tool = -1; }
+	else if (Key == EKeys::H && Riddle < 0) { Page = 2; Selected = Tool = -1; }
 	else if (Key == EKeys::T || Key == EKeys::Gamepad_RightStick_Down) Aim();
 	else if (Key == EKeys::M || Key == EKeys::Gamepad_FaceButton_Top) Merge();
 	else if (Key == EKeys::Delete || Key == EKeys::Gamepad_RightThumbstick) Sell();
@@ -959,6 +979,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	Percent(TEXT("Tower damage"),"TideDamage",Settings.Damage);
 	Percent(TEXT("How much the special squares give"),"TideSquares",Settings.Squares);
 	Percent(TEXT("How hard the driver's car hits"),"TideRam",Settings.Ram);
+	P.Number(TEXT("The way out is shown once a wave took this much life"),TEXT("%"),"TideBreachAt",5,0,100,0,[] { return BreachAt*100.; },[](double V) { BreachAt = float(V*.01); }).Starts(20);
 	Percent(TEXT("How often bosses do their moves"),"TideBoldness",Settings.Boldness);
 	Percent(TEXT("How much the crates from the sky hold"),"TideParcels",Settings.Parcels);
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
