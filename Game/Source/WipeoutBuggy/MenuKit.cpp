@@ -25,6 +25,8 @@ namespace MenuKit
 		Was = Here; Here = Name; Since = Was.IsEmpty() ? -100 : Now;
 	}
 
+	float Pace = 1.f;
+
 	void FScene::Paint(FPainter& P, FVector2f Screen, double Now, bool bBlurred, float Dim, bool bCalm) const
 	{
 		P.Fill({ 0, 0 }, Screen, Navy);
@@ -110,7 +112,7 @@ namespace MenuKit
 		const float Words = Measure(Title, Font(EFont::Sign, Px)).X, Line = Under.IsEmpty() ? 0.f : Measure(Under, Font(EFont::ExtraBold, 27)).X;
 		const FVector2f Size(FMath::Max(Words, Line) + 96.f, Px * 1.36f + (Under.IsEmpty() ? 14.f : 46.f));
 		float Y = 0.f, Angle = 0.f;
-		if (!bCalm) Drop(FMath::Clamp(Age / .75f, 0.f, 1.f), Y, Angle);
+		if (!bCalm) Drop(FMath::Clamp(Age * Pace / .75f, 0.f, 1.f), Y, Angle);
 		const FPainter Q = P.Group({ Mid - Size.X * .5f, 26.f + Y }, Size, 1.f, Angle, { .5f, 0.f });
 		Ropes(Q, 54.f, Size.X - 54.f, -400.f, 8.f);
 		Q.Plate(EPlate::Navy, { 0, 0 }, Size);

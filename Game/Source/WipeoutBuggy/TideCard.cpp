@@ -60,14 +60,14 @@ namespace
 
 bool FTideBoard::Open(int Type) const
 {
-	if (bAll || bPlayful || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
+	if (bAll || bPlayful || Game.Play || Shared() || Type >= Tide::Kinds) return true;
 	for (int I = 0; I < Tide::Kinds; ++I) if (Tide::Arrives[I] == Type) return I < Crew;
 	return true;
 }
 
 void FTideBoard::Meet()
 {
-	if (bAll || bPlayful || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
+	if (bAll || bPlayful || Game.Play || Shared() || Crew >= Tide::Kinds) return;
 	Fresh = Tide::Arrives[Crew++]; FreshFor = 14;
 	Write();
 }
@@ -281,8 +281,60 @@ void FTideBoard::Traffic(const FPainter& P) const
 }
 
 /** Beside the chosen tower: both next steps with their pictures, and how much better each makes it. */
+/** What merging makes of two towers, before anybody pays for it. One row for each kind of partner, so nobody has to find it on the island. */
+void FTideBoard::MergeSheet(SMenuScreens& M, FPainter& P, float Low, float Right)
+{
+	const TArray<int> With = Partners();
+	if (With.IsEmpty()) { bMerge = false; return; }
+	const Tide::Structure& T = Game.Towers[Selected];
+	const int Shown = FMath::Min(With.Num(),3);
+	const float Row = 196;
+	const FVector2f Size(1090,72+Shown*(Row+10)+10);
+	const float Foot = Eye ? Eye->Spot(T.Pos).Y : T.Pos.Y;
+	const FVector2f At(FMath::Max(14.f,(Right-Size.X)*.5f),Foot > Low*.6f ? 192.f : Low-Size.Y-8);
+	CardEnd = At+Size;
+	P.Plate(EPlate::Navy,At,Size);
+	M.Add("CardBack",At,Size,[] {},true);
+	P.Text(TEXT("Merge two into one"),At+FVector2f(26,14),EFont::Sign,33,Mustard);
+	P.Text(TEXT("It keeps the steps of both"),At+FVector2f(Size.X-90,22),EFont::ExtraBold,24,Cream,EAlign::Right);
+	const FVector2f Shut = At+FVector2f(Size.X-70,14);
+	if (M.On("Clear")) P.FocusRing(Shut,{46,44},11);
+	P.Outlined(Shut,{46,44},Cream,10,3); P.Text(TEXT("X"),Shut+FVector2f(23,7),EFont::Black,27,Ink,EAlign::Center);
+	M.Add("Clear",Shut,{46,44},[this] { bMerge = false; },true);
+	const bool bPays = Game.Afford(Game.Glue());
+	for (int I = 0; I < Shown; ++I)
+	{
+		const Tide::Structure& O = Game.Towers[With[I]];
+		const int Kind = Game.RecipeFor(Selected,With[I]);
+		Tide::Structure Both = T;
+		Both.Mate = O; Both.Merge = Kind;
+		if (Both.Type != Tide::Recipes[Kind].A) std::swap(static_cast<Tide::Arm&>(Both),Both.Mate);
+		const FVector2f A = At+FVector2f(18,70+I*(Row+10)), Box(Size.X-36,Row);
+		const FName Id(*FString::Printf(TEXT("Glue%d"),I));
+		P.Outlined(A,Box,NavyLight,14,3,M.On(Id) ? Mustard : Ink);
+		const auto One = [&](const Tide::Structure& S, float X)
+		{
+			P.Standing(ArtOf(S),A+FVector2f(X,18),{112,122});
+			Fitted(P,NameOf(S),A+FVector2f(X+56,150),124,EFont::ExtraBold,20,Cream);
+		};
+		One(T,14); P.Text(TEXT("+"),A+FVector2f(145,58),EFont::Black,46,Mustard,EAlign::Center);
+		One(O,164); P.Text(TEXT("="),A+FVector2f(296,58),EFont::Black,46,Mustard,EAlign::Center);
+		P.Circle(A+FVector2f(402,98),82,Shade(Kind).CopyWithNewOpacity(.45f));
+		P.Standing(ArtOf(Both),A+FVector2f(322,10),{160,176});
+		Fitted(P,UTF8_TO_TCHAR(Tide::Recipes[Kind].Name),A+FVector2f(498,20),270,EFont::Sign,30,Mustard,EAlign::Left);
+		P.Wrapped(UTF8_TO_TCHAR(Tide::Recipes[Kind].Line),A+FVector2f(498,66),270,EFont::Bold,23,Cream,1.08f);
+		for (int N = 0; N < 4; ++N) Meter(P,A+FVector2f(788,16+N*25),250,N,Tide::Rate(T,N),FMath::Max(Tide::Rate(T,N),Tide::Rate(O,N)));
+		const FVector2f Pay = A+FVector2f(788,126), Wide(250,56);
+		if (M.On(Id)) P.FocusRing(Pay,Wide);
+		P.Plate(bPays ? EPlate::Mustard : EPlate::Off,Pay,Wide);
+		Fitted(P,bPays ? FString::Printf(TEXT("Merge  %d XP"),Game.Glue()) : FString::Printf(TEXT("%d XP more"),Game.Glue()-Game.Coins),Pay+FVector2f(125,12),230,EFont::Sign,26,bPays ? Ink : Cream);
+		M.Add(Id,A,Box,[this,Mate = With[I]] { FuseWith(Mate); },true);
+	}
+}
+
 void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 {
+	if (bMerge) { MergeSheet(M,P,Low,Right); return; }
 	const Tide::Structure& T = Game.Towers[Selected];
 	const bool bBoth = T.Merge >= 0, bHero = T.Star >= 0;
 	const Tide::Rung* Power = bHero ? nullptr : Game.Ability(Selected);
@@ -457,10 +509,10 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 		{
 			const FVector2f Side = At+FVector2f(22,Down), Half(190,74);
 			if (M.On("Fuse")) P.FocusRing(Side,Half);
-			const bool bGold = bMerge || bNow;
+			const bool bGold = bNow;
 			P.Plate(bGold ? EPlate::Mustard : EPlate::Off,Side,Half);
-			Fitted(P,bMerge ? FString(TEXT("Cancel merge")) : FString::Printf(TEXT("Merge  %d XP"),Game.Glue()),Side+FVector2f(95,9),166,EFont::Sign,23,bGold ? Ink : Cream);
-			Fitted(P,bMerge ? TEXT("Click a partner") : bNow ? TEXT("Partner is ready") : TEXT("No partner near"),Side+FVector2f(95,42),166,EFont::ExtraBold,20,bGold ? Ink : Cream);
+			Fitted(P,FString::Printf(TEXT("Merge  %d XP"),Game.Glue()),Side+FVector2f(95,9),166,EFont::Sign,23,bGold ? Ink : Cream);
+			Fitted(P,bNow ? TEXT("Partner is ready") : TEXT("No partner near"),Side+FVector2f(95,42),166,EFont::ExtraBold,20,bGold ? Ink : Cream);
 			M.Add("Fuse",Side,Half,[this] { Merge(); },true);
 		}
 		Down += 82;
@@ -469,10 +521,10 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	{
 		const FVector2f Pos = At+FVector2f(22,Down), Box(531,54);
 		if (M.On("Fuse")) P.FocusRing(Pos,Box);
-		const bool bGold = bMerge || bNow;
+		const bool bGold = bNow;
 		P.Plate(bGold ? EPlate::Mustard : EPlate::Off,Pos,Box);
-		Fitted(P,bMerge ? FString(TEXT("Cancel merge")) : FString::Printf(TEXT("Merge  %d XP"),Game.Glue()),Pos+FVector2f(16,13),178,EFont::Sign,22,bGold ? Ink : Cream,EAlign::Left);
-		if (bMerge || bNow) Fitted(P,bMerge ? TEXT("Now click a glowing partner") : TEXT("Its partner is ready beside it"),Pos+FVector2f(204,15),313,EFont::Bold,21,bGold ? Ink : Cream,EAlign::Left);
+		Fitted(P,FString::Printf(TEXT("Merge  %d XP"),Game.Glue()),Pos+FVector2f(16,13),178,EFont::Sign,22,bGold ? Ink : Cream,EAlign::Left);
+		if (bNow) Fitted(P,TEXT("See what they become"),Pos+FVector2f(204,15),313,EFont::Bold,21,bGold ? Ink : Cream,EAlign::Left);
 		else
 		{
 			// Who it merges with, as faces. A list of names would be too small to read.
@@ -536,7 +588,7 @@ void FTideBoard::Wave(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size
 	if (Big)
 	{
 		// What is worth preparing for, a few waves before it's there.
-		const auto& Then = Tide::WaveAt(Big,Game.Map);
+		const auto& Then = Game.Ordered(Big);
 		const int Who = Then.Boss >= 0 ? Then.Boss : Then.Lead, In = Big-Game.Wave;
 		const FVector2f A = At+FVector2f(Size.X-Room,8);
 		P.Fill(A-FVector2f(6,-4),{3,Size.Y-24},Cream.CopyWithNewOpacity(.35f),1);
@@ -604,6 +656,7 @@ void FTideBoard::Tags(const FPainter& P) const
 	Order.StableSort([this](int A, int B) { const auto& L = Game.Towers[A]; const auto& R = Game.Towers[B]; const bool bLeft = L.Merge >= 0 || L.bLegend, bRight = R.Merge >= 0 || R.bLegend; return bLeft != bRight ? bLeft : L.Pos.Y > R.Pos.Y; });
 	TArray<int> Goes; // the two a legend would take
 	if (bGives && Game.Valid(Selected)) for (const int I : Game.LegendSacrifices(Selected)) Goes.Add(I);
+	const bool bCrowd = Game.State == Tide::Phase::Running && int(Game.Towers.size()) > MostTags;
 	for (const int N : Order)
 	{
 		const Tide::Structure& A = Game.Towers[N];
@@ -617,6 +670,8 @@ void FTideBoard::Tags(const FPainter& P) const
 		}
 		const bool bNamed = A.Merge >= 0 || A.bLegend;
 		const FString Words = bNamed ? NameOf(A) : FMath::Max(A.Goal[0],A.Goal[1]) > 0 ? FString::Printf(TEXT("%d > %d"),A.A+A.B,FMath::Max(A.Goal[0],A.A)+FMath::Max(A.Goal[1],A.B)) : FString::FromInt(A.Star >= 0 ? A.Level : A.A+A.B);
+		// Once the island is full, the small signs would hide the road. During a wave only what matters right now keeps one.
+		if (bCrowd && N != Selected && N != Over3D && !(bMerge && Game.RecipeFor(Selected,N) >= 0)) continue;
 		const float Px = bNamed ? 20 : 19, Text = Measure(Words,Font(bNamed ? EFont::Sign : EFont::Black,Px)).X, Wide = Text+(bNamed ? 24 : 42);
 		FVector2f Tag = At+FVector2f(-Wide*.5f,24);
 		// Side by side they would cover each other, so the later one steps down.
