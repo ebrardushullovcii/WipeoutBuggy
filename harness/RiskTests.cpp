@@ -27,6 +27,8 @@
 #include "GameSettings.h"
 #include "BuggySim.h"
 #include "CalmScreen.h"
+#include "DamFinale.h"
+#include "Dustin.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -38,12 +40,16 @@
 #include "GarageDoors.h"
 #include "GarageLight.h"
 #include "GuestQueue.h"
+#include "HomeCars.h"
+#include "LittleDustins.h"
 #include "Loadout.h"
 #include "LootField.h"
 #include "MapActors.h"
+#include "MapTrick.h"
 #include "MergedTowers.h"
 #include "Moments.h"
 #include "MoveBoxes.h"
+#include "MovingWater.h"
 #include "Misc/CommandLine.h"
 #include "Problems.h"
 #include "OneGame.h"
@@ -68,6 +74,7 @@
 #include "SignRoom.h"
 #include "SunShadows.h"
 #include "SpeedSwitches.h"
+#include "Surprises.h"
 #include "TankActor.h"
 #include "WeaponLightningLink.h"
 #include "Newcomers.h"
@@ -6336,6 +6343,336 @@ namespace
 		}
 	}
 
+	static void TestMovingWaterSkipsRace()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 8101, "moving_water_race");
+		if (!World) return;
+		if (AMovingWater* Existing = AMovingWater::Get(World)) Existing->Destroy();
+		Expect(AMovingWater::Get(World) == nullptr, "moving_water_race: cleared initial MovingWater");
+
+		// A race track has an ADriveMap (without a round MapName) plus an ARaceTrack.
+		World->SpawnActor<ARaceTrack>();
+		UWaterStarter* Starter = World->GetSubsystem<UWaterStarter>();
+		Expect(Starter != nullptr, "moving_water_race: UWaterStarter subsystem present");
+		if (!Starter) return;
+		Starter->OnWorldBeginPlay(*World);
+		Expect(AMovingWater::Get(World) == nullptr, "moving_water_race: UWaterStarter spawned AMovingWater on a race track");
+	}
+
+	static void TestDustinDropsAfterTideRecedes()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 8102, "dustin_tide");
+		if (!World || !Round || !Car) return;
+		ADriveMap* Map = nullptr;
+		if (TActorIterator<ADriveMap> It(World); It) Map = *It;
+		ASurprises* Surp = ASurprises::Of(Round);
+		Expect(Map != nullptr && Surp != nullptr, "dustin_tide: map and surprises present");
+		if (!Map || !Surp) return;
+
+		// Keep the wave fighting so Surprises advances every frame, with no enemies interfering.
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+		Round->Crowd()->Spawn("Surfer", 0, 5.f, 0.f, 100.f, 0.f);
+		++Round->WaveSize;
+
+		const float LowWater = Map->WaterLevel;
+		Surp->Dustin.PutAhead(*Round);
+		Surp->Little.PutAhead(*Round);
+		StepWorld(World, 1.0f); // finish falling so both are sitting and reachable
+		Expect(Surp->Dustin.IsWaiting(), "dustin_tide: Dustin is waiting");
+		const double DustinGroundZ = Surp->Dustin.Where().Z;
+		double LittleGroundZ = -1e9;
+		Surp->Little.Each([&](const FLittleDustins::FOne& O) { LittleGroundZ = O.At.Z; });
+		Expect(LittleGroundZ > -1e8, "dustin_tide: Little Dustin is waiting");
+
+		// Water rises +6 m above both (Coast storm tide).
+		const float HighWater = float(FMath::Max(DustinGroundZ, LittleGroundZ) + 600.);
+		Map->WaterLevel = HighWater;
+		StepWorld(World, 0.15f);
+		Expect(Surp->Dustin.Where().Z >= HighWater - 1.f, "dustin_tide: Dustin floats on rising water");
+		double LittleHighZ = -1e9;
+		Surp->Little.Each([&](const FLittleDustins::FOne& O) { LittleHighZ = O.At.Z; });
+		Expect(LittleHighZ >= HighWater - 1.f, "dustin_tide: Little Dustin floats on rising water");
+
+		// Water recedes back to normal low level: both must settle back onto dry ground, not stay stranded 6 m in the air.
+		Map->WaterLevel = LowWater;
+		StepWorld(World, 0.25f);
+		const double DustinAfterZ = Surp->Dustin.Where().Z;
+		double LittleAfterZ = -1e9;
+		Surp->Little.Each([&](const FLittleDustins::FOne& O) { LittleAfterZ = O.At.Z; });
+		Expect(FMath::Abs(DustinAfterZ - DustinGroundZ) < 10., "dustin_tide: Dustin stayed stuck in mid-air after water receded (Z=" + std::to_string(DustinAfterZ) + ", ground=" + std::to_string(DustinGroundZ) + ")");
+		Expect(FMath::Abs(LittleAfterZ - LittleGroundZ) < 10., "dustin_tide: Little Dustin stayed stuck in mid-air after water receded (Z=" + std::to_string(LittleAfterZ) + ", ground=" + std::to_string(LittleGroundZ) + ")");
+
+		// Driving over Dustin at ground level must actually pick him up.
+		const FVector P = Surp->Dustin.Where();
+		Car->PlaceAt(FVector(P.X, P.Y, DustinGroundZ + 60.), FVector(1, 0, 0));
+		StepWorld(World, 0.15f);
+		Expect(Surp->Dustin.IsSucking(), "dustin_tide: car at ground level could not pick up Dustin after water receded");
+	}
+
+	static void TestDamFinaleRideTakesGamepadAndMouse()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 8103, "finale_ride_input");
+		ARoundController* PC = World ? Cast<ARoundController>(World->GetFirstPlayerController()) : nullptr;
+		if (!World || !Round || !Car || !PC) return;
+
+		FGameSettings& Set = FGameSettings::Get();
+		Set.Reset(TEXT("Buttons"), World);
+		ADamFinale* Finale = World->SpawnActor<ADamFinale>();
+		Expect(Finale != nullptr && FFinalePlan::Get().IsReady(), "finale_ride: spawned ADamFinale and loaded plan");
+		if (!Finale || !FFinalePlan::Get().IsReady()) return;
+
+		USceneComponent* Seat = nullptr;
+		for (UActorComponent* C : Finale->GetComponents())
+			if (USceneComponent* SC = Cast<USceneComponent>(C); SC && SC->GetName() == TEXT("Seat")) { Seat = SC; break; }
+		Expect(Seat != nullptr, "finale_ride: Seat component found");
+		if (!Seat) return;
+
+		StepWorld(World, 0.05f); // let FindAll() connect Round and Car
+		const FFinalePlan& Plan = FFinalePlan::Get();
+		const float JumpAt = Plan.Rule("JumpAt");
+		const float ClearAt = Plan.Rule("ClearAt");
+
+		// 1. Baseline jump with no input.
+		PC->FlushPressedKeys();
+		Finale->TryWin(JumpAt + 0.15f);
+		StepWorld(World, 0.35f);
+		const float BasePitch = Seat->GetComponentRotation().Pitch;
+
+		// 2. Same jump while holding default gamepad Go trigger (Gamepad_RightTrigger).
+		PC->FlushPressedKeys();
+		Finale->TryWin(JumpAt + 0.15f);
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(Set.KeyOf(EAct::Go, true), IE_Pressed, 1.f));
+		StepWorld(World, 0.35f);
+		const float PadPitch = Seat->GetComponentRotation().Pitch;
+		PC->FlushPressedKeys();
+		const float PitchDiff = FMath::Abs(FMath::FindDeltaAngleDegrees(BasePitch, PadPitch));
+		Expect(PitchDiff > 25.f, "finale_ride: holding gamepad Go trigger did not flip board during Dam Finale jump (diff=" + std::to_string(PitchDiff) + " deg)");
+
+		// 3. Rebound mouse Right steering during the water ride (before JumpAt).
+		Set.Bind(EAct::Right, FGameSettings::Mouse, EKeys::LeftMouseButton);
+		PC->FlushPressedKeys();
+		Finale->TryWin(ClearAt + 1.0f);
+		StepWorld(World, 0.4f);
+		const FVector BaseAt = Seat->GetComponentLocation();
+
+		PC->FlushPressedKeys();
+		Finale->TryWin(ClearAt + 1.0f);
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, IE_Pressed, 1.f));
+		StepWorld(World, 0.4f);
+		const FVector MouseAt = Seat->GetComponentLocation();
+		PC->FlushPressedKeys();
+		Set.Reset(TEXT("Buttons"), World);
+		const double SlideDist = FVector::Dist2D(BaseAt, MouseAt);
+		Expect(SlideDist > 100., "finale_ride: holding mouse-bound Right did not slide board during Dam Finale ride (dist=" + std::to_string(SlideDist) + " cm)");
+	}
+
+	static void TestSnowmanHeadPrunesDeadStuckSurfers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 8104, "ski_head_prune");
+		if (!World || !Round || !Car) return;
+		ADriveMap* Map = nullptr;
+		if (TActorIterator<ADriveMap> It(World); It) Map = *It;
+		UMapTrickStarter* Starter = World->GetSubsystem<UMapTrickStarter>();
+		Expect(Map != nullptr && Starter != nullptr, "ski_head_prune: map and trick starter present");
+		if (!Map || !Starter) return;
+
+		Map->MapName = "Ski";
+		Starter->OnWorldBeginPlay(*World);
+		AMapTricks* Tricks = AMapTricks::Get(World);
+		Expect(Tricks != nullptr && FMapTrick::Get() != nullptr, "ski_head_prune: FSkiTrick active");
+		if (!Tricks || !FMapTrick::Get()) return;
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+		// Keep one surfer far away so killing the stuck surfers never ends the wave.
+		FSurfer& Anchor = Round->Crowd()->Spawn("Surfer", 0, 5.f, 0.f, 1000.f, 0.f);
+		Anchor.bFree = true;
+		Anchor.Pos = FVector(-29000., -25000., 0.);
+		Anchor.Was = Anchor.Pos;
+		Round->Crowd()->Stop(Anchor, 60.f, false);
+		++Round->WaveSize;
+
+		Tricks->StartEvent();
+		StepWorld(World, 1.5f); // let the head finish falling (Fall 34 / 26 = 1.31s)
+
+		auto FindHead = [&]() -> FVector2f
+		{
+			TArray<FMapLine> Lines;
+			FMapTrick::Get()->Lines(Lines);
+			for (const FMapLine& L : Lines)
+				if (L.Points.Num() >= 2 && L.Width >= 9.f && L.Color.R > 0.9f && L.Color.B < 0.2f)
+					return (L.Points[0] + L.Points[1]) * 0.5f;
+			return FVector2f(1e9f, 1e9f);
+		};
+
+		const FVector2f Head0 = FindHead();
+		Expect(Head0.X < 1e8f, "ski_head_prune: located rolling snowman head");
+		if (Head0.X >= 1e8f) return;
+
+		const FMapNumber* HoldsNum = FMapTables::Number("Ski", "HeadHolds");
+		const int32 Cap = HoldsNum ? FMath::RoundToInt(HoldsNum->Value) : 40;
+		const float GroundZ0 = Round->Crowd()->Grid.HeightAt(Head0);
+		TArray<int32> Batch;
+		for (int32 i = 0; i < Cap; ++i)
+		{
+			FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, 10.f, 0.f, 10.f, 0.f);
+			S.bFree = true;
+			S.Pos = FVector(Head0.X, Head0.Y, GroundZ0);
+			S.Was = S.Pos;
+			S.Vel = FVector::ZeroVector;
+			Round->Crowd()->Stop(S, 30.f, false);
+			Batch.Add(S.Id);
+			++Round->WaveSize;
+		}
+		StepWorld(World, 0.15f);
+
+		int32 HeldCount = 0;
+		for (int32 Id : Batch) if (const FSurfer* S = Round->Crowd()->Find(Id); S && S->Mood == ESurferMood::Held) ++HeldCount;
+		Expect(HeldCount == Cap, "ski_head_prune: head picked up initial Cap surfers (" + std::to_string(HeldCount) + "/" + std::to_string(Cap) + ")");
+
+		// Kill every stuck surfer (simulating towers/weapons killing them while stuck to the head).
+		for (int32 Id : Batch)
+			if (FSurfer* S = Round->Crowd()->Find(Id)) Round->Crowd()->Hurt(*S, 1e9f, { INDEX_NONE, "Test" });
+		StepWorld(World, 0.05f);
+
+		// Spawn a fresh living surfer directly at the rolling head's current position.
+		const FVector2f Head1 = FindHead();
+		Expect(Head1.X < 1e8f, "ski_head_prune: head still rolling");
+		if (Head1.X >= 1e8f) return;
+		FSurfer& Fresh = Round->Crowd()->Spawn("Surfer", 0, 10.f, 0.f, 100.f, 0.f);
+		const int32 FreshId = Fresh.Id;
+		Fresh.bFree = true;
+		Fresh.Pos = FVector(Head1.X, Head1.Y, Round->Crowd()->Grid.HeightAt(Head1));
+		Fresh.Was = Fresh.Pos;
+		Fresh.Vel = FVector::ZeroVector;
+		Round->Crowd()->Stop(Fresh, 30.f, false);
+		++Round->WaveSize;
+
+		StepWorld(World, 0.15f);
+		const FSurfer* FreshAfter = Round->Crowd()->Find(FreshId);
+		Expect(FreshAfter && FreshAfter->Mood == ESurferMood::Held, "ski_head_prune: dead surfers filled HeadHolds permanently and blocked picking up a living surfer");
+	}
+
+	static void TestHomeCarsSkipMergedHalves()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 8105, "home_cars_merged");
+		if (!World || !Round || !Car) return;
+
+		FRoundSetup Setup;
+		Setup.Map = "Coast"; Setup.Difficulty = "Medium"; Setup.Car = "RunawayPiano"; Setup.Driver = "NanaNitro";
+		Setup.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+		Round->UseSetup(Setup);
+		Round->Restart();
+		Car = Round->Car();
+		if (!Car) return;
+		Round->Xp = 50000;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Freezer", SiteA, SiteB);
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "home_cars_merged: linked sites"); return; }
+		ATowerActor* TA = Round->Build(SiteA, "WaterCannon");
+		ATowerActor* TB = Round->Build(SiteB, "Freezer");
+		if (!TA || !TB) { Expect(false, "home_cars_merged: build pair"); return; }
+		while (TA->Tier[0] < 6 && TA->CanUpgrade(0)) TA->Upgrade(0);
+		while (TB->Tier[0] < 6 && TB->CanUpgrade(0)) TB->Upgrade(0);
+		Round->LinkTowers();
+		ATowerActor* Merged = MergedTowers::Merge(*Round, *TA, *TB);
+		if (!Merged) { Expect(false, "home_cars_merged: merge failed"); return; }
+
+		// RunawayPiano's Encore must fire Merged, never the two hidden halves inside it.
+		TA->Cooldown = 5.f; TB->Cooldown = 5.f; Merged->Cooldown = 5.f;
+		Car->PlaceAt(Merged->GetActorLocation() + FVector(200, 0, 100), FVector(1, 0, 0));
+		FHomeCars::Reset();
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		Expect(Merged->Cooldown <= 0.01f, "home_cars_merged: RunawayPiano should fire the merged tower");
+		Expect(TA->Cooldown > 4.f && TB->Cooldown > 4.f, "home_cars_merged: RunawayPiano fired FireNow() on hidden merged halves");
+	}
+
+	static void TestFindsCrownGiftSkipsMergedHalves()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 8106, "finds_crown_merged");
+		if (!World || !Round || !Car) return;
+		AFinds* Finds = AFinds::Of(Round);
+		Expect(Finds != nullptr, "finds_crown_merged: AFinds present");
+		if (!Finds) return;
+
+		Round->Xp = 100000;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Freezer", SiteA, SiteB);
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "finds_crown_merged: linked sites"); return; }
+		ATowerActor* TA = Round->Build(SiteA, "WaterCannon");
+		ATowerActor* TB = Round->Build(SiteB, "Freezer");
+		if (!TA || !TB) { Expect(false, "finds_crown_merged: build pair"); return; }
+		while (TA->Tier[0] < 6 && TA->CanUpgrade(0)) TA->Upgrade(0);
+		while (TB->Tier[0] < 6 && TB->CanUpgrade(0)) TB->Upgrade(0);
+		Round->LinkTowers();
+		ATowerActor* Merged = MergedTowers::Merge(*Round, *TA, *TB);
+		if (!Merged) { Expect(false, "finds_crown_merged: merge failed"); return; }
+		Expect(TA->CanUpgrade(1) && TB->CanUpgrade(1), "finds_crown_merged: hidden halves have unmaxed secondary path");
+
+		// Part A: With only a merged tower on the board, Crown gift must NOT mark hidden halves bFree and must fall back to a chest.
+		Finds->WinCastle();
+		StepWorld(World, 0.1f);
+		Expect(!TA->bFree && !TB->bFree, "finds_crown_merged: PayOut set bFree on hidden merged halves");
+		Expect(!Finds->IsGift(*TA) && !Finds->IsGift(*TB), "finds_crown_merged: PayOut added hidden merged halves to Gift");
+		Expect(Round->Loot()->IsPicking(), "finds_crown_merged: PayOut failed to open fallback chest when only merged halves exist");
+		if (Round->Loot()->IsPicking()) Round->Loot()->Close();
+		Round->SetBuilding(false);
+
+		// Part B: If unmerged towers receive the Crown gift and are then merged, WatchGift must clear their gift and fall back to a chest.
+		int32 SiteC = INDEX_NONE, SiteD = INDEX_NONE;
+		for (int32 i = 0; i < Round->Map().Sites.Num() && SiteC == INDEX_NONE; ++i)
+		{
+			if (Round->TowerAt(i) || !TowerFit::Fits(*Round, Round->Map().Sites[i], "WaterCannon")) continue;
+			for (int32 j = 0; j < Round->Map().Sites.Num(); ++j)
+			{
+				if (j == i || Round->TowerAt(j) || !TowerFit::Fits(*Round, Round->Map().Sites[j], "Freezer")) continue;
+				const FTowerSite& SA = Round->Map().Sites[i], &SB = Round->Map().Sites[j];
+				if ((SA.bAdded || SB.bAdded || (SA.Group && SA.Group == SB.Group)) && FVector::Dist2D(SA.Where, SB.Where) <= 2236.)
+				{
+					SiteC = i; SiteD = j; break;
+				}
+			}
+		}
+		if (SiteC == INDEX_NONE || SiteD == INDEX_NONE) { Expect(false, "finds_crown_merged: second linked pair"); return; }
+		ATowerActor* TC = Round->Build(SiteC, "WaterCannon");
+		ATowerActor* TD = Round->Build(SiteD, "Freezer");
+		if (!TC || !TD) { Expect(false, "finds_crown_merged: build second pair"); return; }
+		while (TC->Tier[0] < 6 && TC->CanUpgrade(0)) TC->Upgrade(0);
+		while (TD->Tier[0] < 6 && TD->CanUpgrade(0)) TD->Upgrade(0);
+		Round->LinkTowers();
+
+		Finds->WinCastle();
+		StepWorld(World, 0.1f);
+		Expect(TC->bFree && TD->bFree && Finds->IsGift(*TC) && Finds->IsGift(*TD), "finds_crown_merged: unmerged towers received Crown gift");
+		Round->SetBuilding(false);
+		ATowerActor* Merged2 = MergedTowers::Merge(*Round, *TC, *TD);
+		if (!Merged2) { Expect(false, "finds_crown_merged: second merge failed"); return; }
+		StepWorld(World, 0.1f);
+		Expect(!TC->bFree && !TD->bFree && !Finds->IsGift(*TC) && !Finds->IsGift(*TD), "finds_crown_merged: WatchGift kept Crown gift on newly merged hidden halves");
+		Expect(Round->Loot()->IsPicking(), "finds_crown_merged: WatchGift failed to fall back to chest after last gift holders merged");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -6502,6 +6839,12 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "forget_tower_fixes_iced_by", TestForgetTowerFixesIcedBy },
 		{ "fire_brigade_does_not_heal_wrecked_car", TestFireBrigadeDoesNotHealWreckedCar },
 		{ "menu_spot_step", TestMenuSpotStep },
+		{ "moving_water_skips_race", TestMovingWaterSkipsRace },
+		{ "dustin_drops_after_tide_recedes", TestDustinDropsAfterTideRecedes },
+		{ "dam_finale_ride_takes_gamepad_and_mouse", TestDamFinaleRideTakesGamepadAndMouse },
+		{ "snowman_head_prunes_dead_stuck_surfers", TestSnowmanHeadPrunesDeadStuckSurfers },
+		{ "home_cars_skip_merged_halves", TestHomeCarsSkipMergedHalves },
+		{ "finds_crown_gift_skips_merged_halves", TestFindsCrownGiftSkipsMergedHalves },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
