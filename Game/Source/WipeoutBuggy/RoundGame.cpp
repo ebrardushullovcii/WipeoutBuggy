@@ -372,7 +372,7 @@ int32 ARoundGame::MainRoad(int32 OfWave) const
 	const bool bSoon = OfWave <= WaveNow + 1;
 	const int32* Before = MainRoads.Find(OfWave - 1);
 	const int32 Last = Before ? *Before : OfWave > From && !bSoon ? MainRoad(OfWave - 1) : INDEX_NONE;
-	FRandomStream Luck(RoundSeed + 77 + OfWave * 131);
+	FRandomStream Luck(int32(uint32(RoundSeed) + 77u + uint32(OfWave) * 131u));
 	int32 Is = Last == INDEX_NONE || Last >= Open ? Luck.RandRange(0, Open - 1) : (Last + Luck.RandRange(1, Open - 1)) % Open;
 	if (bSoon) MainRoads.Add(OfWave, Is);
 	return Is;
