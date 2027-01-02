@@ -222,7 +222,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		{
 			const FVector At = Place(C.Where[S].At, .2f);
 			Model(FName("Socket", int32(S)), Version(Map), FTransform(FRotator(0, 24.f - 50.f * S, 0), At), Socket);
-			if (Fx && bBuilds) Fx->Disc(At + FVector(0, 0, 60), C.Where[S].Radius * Cm, Yellow, .2f);
+			if (Fx && bBuilds) Fx->Disc(At + FVector(0, 0, 320), C.Where[S].Radius * Cm, Yellow, .22f);
 		}
 		if (!bGame) break;
 		const Tide::Match& G = B->Game; std::vector<int> Links; const std::vector<int> From = G.Cables(&Links);
@@ -235,10 +235,10 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 			for (size_t I = 0; I < G.Towers.size(); ++I) if (From[I] != -1000)
 			{
 				const TArray<Tide::Point> Line = Lay(SourceOf(G, From[I]), G.Towers[I].Pos); const FLinearColor Color = bCut && Links[I] > Tide::SafeLinks ? FLinearColor(.08f, .07f, .08f) : FLinearColor(1.f, .22f, .01f);
-				const float Thick = 42.f * Cable; constexpr int32 Sides = 7; const int32 First = M.At.Num();
+				const float Thick = 85.f * Cable; constexpr int32 Sides = 7; const int32 First = M.At.Num();
 				for (int32 K = 0; K < Line.Num(); ++K)
 				{
-					const Tide::Point D = Line[FMath::Min(K + 1, Line.Num() - 1)] - Line[FMath::Max(K - 1, 0)]; const FVector Way = FVector(ATideLand::ToWorld({ D.X, D.Y }) - ATideLand::ToWorld({ 0, 0 }), 0).GetSafeNormal(), Side(-Way.Y, Way.X, 0), Mid = Place(Line[K], .3f);
+					const Tide::Point D = Line[FMath::Min(K + 1, Line.Num() - 1)] - Line[FMath::Max(K - 1, 0)]; const FVector Way = FVector(ATideLand::ToWorld({ D.X, D.Y }) - ATideLand::ToWorld({ 0, 0 }), 0).GetSafeNormal(), Side(-Way.Y, Way.X, 0), Mid = Place(Line[K], .75f);
 					for (int32 S = 0; S < Sides; ++S) { const float A = 2 * PI * S / Sides; const FVector Out = Side * FMath::Cos(A) + FVector::UpVector * FMath::Sin(A); M.At.Add(Mid + Out * Thick); M.Up.Add(Out); M.Dye.Add(Color); }
 				}
 				for (int32 K = 0; K + 1 < Line.Num(); ++K) for (int32 S = 0; S < Sides; ++S) { const int32 A = First + K * Sides + S, D = First + K * Sides + (S + 1) % Sides; M.Faces.Append({ A, D, A + Sides, D, D + Sides, A + Sides }); }
@@ -250,7 +250,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		{
 			const TArray<Tide::Point> Line = Lay(SourceOf(G, From[I]), G.Towers[I].Pos); const float T = FMath::Frac(Clock * .8f - Links[I] * .31f) * (Line.Num() - 1);
 			const Tide::Point P = Line[int32(T)] + (Line[FMath::Min(int32(T) + 1, Line.Num() - 1)] - Line[int32(T)]) * FMath::Frac(T);
-			Fx->Disc(Place(P, .8f), 210.f, Cream, .9f);
+			Fx->Disc(Place(P, 1.8f), 300.f, Cream, .95f);
 		}
 		// The cable that whoever stands here would get
 		if (bBuilds && G.Ground(Aim) == Tide::Site::Clear)
