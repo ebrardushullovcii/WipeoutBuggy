@@ -27,15 +27,13 @@ void FTripSecondHalf::BeginNew(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTr
 		// Everybody knows how to win at these machines. Once from the left, once from the right, and once more.
 		for (int32 i = 0; i < 3; ++i) H.bAlive[i] = true;
 		H.Dir[0] = Aim; H.Beat = 1.2f;
-		Trip.Noise("CaptainSwitch", S.Pos);
 	}
-	else if (S.Info->Name == "RedLightFred") { H.Beat = 2.4f; Trip.Noise("KlausCuckoo", S.Pos); }
+	else if (S.Info->Name == "RedLightFred") H.Beat = 2.4f;
 	else
 	{
 		// The end of the thread lies on the car's way.
 		const FVector2f Motion = Way2(Trip.Car()->GetState().Velocity), Way = Motion.SizeSquared() > 350.f * 350.f ? Motion.GetSafeNormal() : -Aim;
 		H.bAlive[0] = true; H.Spot[0] = Here + Way * 2200.f; H.Beat = 2.f;
-		Trip.Noise("SaucerHop", S.Pos);
 	}
 }
 
@@ -69,7 +67,7 @@ bool FTripSecondHalf::GoNew(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 		if (FVector2f::Distance(Here, H.Spot[Next]) < Row.Radius * 100.f + 120.f && Speed > 400.f)
 		{
 			H.bAlive[Next] = false; Trip.TakeStars(4, 0); Trip.Car()->Shake(.35f);
-			Fx.Burst(S.Pos + FVector(0, 0, 500), 26, 1.3f, FLinearColor(1.f, .35f, .8f), Gold, .7f); Trip.Noise("PinballBonk", S.Pos);
+			Fx.Burst(S.Pos + FVector(0, 0, 500), 26, 1.3f, FLinearColor(1.f, .35f, .8f), Gold, .7f); Trip.Noise(Next == 2 ? "trip_rita_shaken#3" : Next ? "trip_rita_shaken#2" : "trip_rita_shaken#1", S.Pos);
 			if (Next == 2) Won(7, TEXT("TILT!   /   Three prizes at once"));
 			else Trip.Say(Next ? TEXT("Once more!") : TEXT("And now the other side!"), true);
 			return true;
@@ -96,6 +94,7 @@ bool FTripSecondHalf::GoNew(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 				H.Angle = bDrove ? H.Angle * .6f : H.Angle + Goal * .2f;
 				H.Beat = 2.6f; Trip.Say(bDrove ? TEXT("That was red!") : TEXT("Green!   /   Go, go, go!"), true);
 				if (!bDrove) Trip.Car()->AddBoost(.25f);
+				else Trip.Noise("trip_fred_fail", S.Pos);
 			}
 		}
 		else
@@ -104,7 +103,7 @@ bool FTripSecondHalf::GoNew(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 			if (H.Beat <= 0.f)
 			{
 				FTripDanger& D = Foes.Mark(Trip, FTripDanger::EKind::Circle, Here, 560.f, Warn / Scale, HitOf(Row), Boss, S.Id);
-				D.Kick = 400.f; D.bStill = true; H.Fuse[0] = float(D.Lands - D.Born) + .05f; Trip.Noise("CaptainSwitch", S.Pos);
+				D.Kick = 400.f; D.bStill = true; H.Fuse[0] = float(D.Lands - D.Born) + .05f; Trip.Noise("trip_fred_red", S.Pos);
 			}
 		}
 		const FLinearColor Now = H.Fuse[0] > 0.f ? FLinearColor(1.f, .12f, .08f) : FLinearColor(.25f, 1.f, .35f);
@@ -132,7 +131,7 @@ bool FTripSecondHalf::GoNew(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 			if (FVector2f::Distance(Here, H.Spot[0]) < Row.Radius * 100.f + 100.f)
 			{
 				H.bAlive[0] = false; H.ActiveLeft = FMath::Max(H.ActiveLeft, Row.Length * .7f); Trip.TakeStars(3, 0); Trip.Car()->AddBoost(.3f);
-				Trip.Noise("CaptainSwitch", Ground(Here, 0.f)); Trip.Say(TEXT("You've got the thread!   /   Keep driving, he comes undone"), true);
+				Trip.Noise("trip_lefty_caught", Ground(Here, 0.f)); Trip.Say(TEXT("You've got the thread!   /   Keep driving, he comes undone"), true);
 			}
 		}
 		else
@@ -140,7 +139,7 @@ bool FTripSecondHalf::GoNew(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 			H.Angle += Speed * Dt;
 			const FVector Roof = Trip.Car()->GetActorLocation() + FVector(0, 0, 60), Mid = (Foot + Roof) * .5 + FVector(0, 0, 60.f + 30.f * FMath::Sin(H.Angle * .012f));
 			Fx.Beam(Foot, Mid, 18.f, Wool, .95f); Fx.Beam(Mid, Roof, 18.f, Wool, .95f);
-			if (FMath::Frac(H.Angle / 900.f) < Speed * Dt / 900.f) Fx.Burst(S.Pos + FVector(0, 0, 300), 7, .8f, Wool, FLinearColor(1.f, .95f, .8f), .4f);
+			if (FMath::Frac(H.Angle / 900.f) < Speed * Dt / 900.f) { Fx.Burst(S.Pos + FVector(0, 0, 300), 7, .8f, Wool, FLinearColor(1.f, .95f, .8f), .4f); Trip.Noise("trip_lefty_row", S.Pos); }
 			Lights(FMath::Min(H.Angle / Goal, 1.f), Wool);
 			if (H.Angle >= Goal) { Fx.Burst(S.Pos + FVector(0, 0, 300), 45, 1.6f, Wool, FLinearColor(1.f, .95f, .8f), .5f); Won(7, TEXT("Completely unravelled!")); return true; }
 		}

@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1351 effects in 4422 files and 253 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1362 effects in 4445 files and 253 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -2040,6 +2040,8 @@ The speeds and distances are proposals.
 | `trip_claw_drops` **!** | The claw has stopped: clack. Then it falls, and it whistles on the way down. | 3 | no | 0.7 s | -16 | 1 | 600 ms | - | .7 s between the stop and the ground |
 | `trip_claw_lands` **!** | The claw hits the ground and snaps shut around whatever was there. | 3 | no | 0.6 s | -14.5 | 1 | 400 ms | - | When the circle goes off |
 | `trip_claw_bear` | Up it goes again with what it got. It's a bear. It's always a bear. | 4 | no | 1.3 s | -19.5 | 1 | 600 ms | - | Half a second after trip_claw_lands |
+| `trip_rita_shaken` **!** | Somebody rams Rita's machine in the side. Everything in it falls over, and a coin comes out. | 3 | no | 1.0 s | -17 | 1 | 300 ms | ±2% | Three times in her second half: left, right, left. Version 3 is the last |
+| `trip_rita_prizes` **!** | TILT. The machine gives up and gives everything back: three prizes, and one of them squeaks. | 1 | no | 2.2 s | -16 | 1 | 2000 ms | - | When her three sides have been rammed |
 
 ### Road Trip: kite captain
 
@@ -2048,6 +2050,8 @@ The speeds and distances are proposals.
 | `trip_kite_gust` **!** | The kite captain turns on his own wind: the propeller winds up, then it blows for three seconds and everything that is tied down flaps. | 2 | no | 4.3 s | -18 | 1 | 2000 ms | - | 1.3 s of warning, 2.9 s of wind |
 | `trip_kite_hook` **!** | He swings his hook over his head: faster, faster, and there it goes. | 3 | no | 1.6 s | -17 | 1 | 1500 ms | - | 1.15 s of warning, then the throw |
 | `trip_kite_hooked` **!** | The hook has your car. Clank, and the rope goes tight: boost! | 2 | no | 1.0 s | -16.5 | 1 | 1000 ms | - | When the hook catches |
+| `trip_kite_up` **!** | The captain pegs his kite to the ground and goes up, up and away. He has thought of everything except you. | 1 | no | 2.0 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_kite_peg` **!** | One of his pegs is out of the ground, and the line sings. | 3 | no | 0.7 s | -17 | 1 | 300 ms | ±2% | Three times in his second half |
 
 ### Road Trip: Red Light Fred
 
@@ -2058,6 +2062,9 @@ The speeds and distances are proposals.
 | `trip_fred_red` **!** | RED. A relay falls, his buzzer hums, and a clock counts down what you still may drive. At the end it turns green. | 2 | no | 2.5 s | -17 | 1 | 800 ms | - | 2.1 s until he looks. The bell is the green light |
 | `trip_fred_blinks` **!** | He has had enough of this street: all three lights at once, and his bell doesn't stop. | 1 | no | 1.6 s | -16 | 1 | 2000 ms | - | When he changes his moves |
 | `trip_fred_falls` **!** | Fred is beaten: his bulbs pop one after the other, he falls over like a lamp post, and behind him everybody starts to drive. | 1 | no | 3.5 s | -15 | 1 | 3000 ms | - | When he falls |
+| `trip_fred_exam` **!** | Fred takes the driving test himself: a clipboard, a pen that clicks, and a throat that is cleared for a long time. | 1 | no | 2.2 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_fred_fail` **!** | That was red. He writes it down, and he enjoys it. | 3 | no | 1.2 s | -17 | 1 | 800 ms | - | Whoever still drives when the exam's red light ends |
+| `trip_fred_green_wave` **!** | Green, green, green, green: one after the other down the whole street. Fred has to sit down. | 1 | no | 2.5 s | -16 | 1 | 2000 ms | - | When the exam is passed |
 
 ### Road Trip: Lefty
 
@@ -2068,6 +2075,10 @@ The speeds and distances are proposals.
 | `trip_lefty_snap` **!** | He holds on with his toe and stretches ... and stretches ... and lets go. SNAP! | 3 | no | 2.2 s | -16.5 | 1 | 800 ms | - | 1.7 s of stretching, then it snaps |
 | `trip_lefty_hole` **!** | He has found a hole in himself, and somebody is going to pay for it. | 1 | no | 1.9 s | -16 | 1 | 2000 ms | - | When he changes his moves |
 | `trip_lefty_falls` **!** | Lefty is beaten. A thread comes loose, he gets shorter and shorter, and at the end there is a ball of wool and, very far away, the other sock. | 1 | no | 4.2 s | -15 | 1 | 3000 ms | - | When he falls |
+| `trip_lefty_thread` **!** | A loose thread. Lefty hasn't noticed, and now he has. | 1 | no | 1.9 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_lefty_caught` **!** | The end of the thread is on your bumper. It goes tight. | 2 | no | 0.9 s | -17 | 1 | 1000 ms | - | When the car has caught the thread |
+| `trip_lefty_row` | One more row of Lefty is gone: prrrp. | 6 | no | 0.4 s | -23 | 1 | 90 ms | ±2% | Every nine metres with the thread on the car, so it stays small |
+| `trip_lefty_undone` **!** | Completely unravelled. It gets faster and faster, and at the end there is only the toe. | 1 | no | 2.2 s | -16 | 1 | 2000 ms | - | When the whole thread is off |
 
 ### Road Trip: what the new lands do
 

@@ -629,7 +629,7 @@ bool FTripSecondHalf::Go(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss
 			if (const FVector2f Off = H.Spot[i] - Here; !Way.IsZero() && FVector2f::DotProduct(Off, Way) < -1300.f) H.Spot[i] = Here + Way * (3000.f + 1000.f * i) + Perp(Way) * (i % 2 ? 400.f : -400.f);
 			if (FVector2f::Distance(H.Spot[i], Here) < 460.f)
 			{
-				H.bAlive[i] = false; Fx.Burst(Ground(H.Spot[i], 80.f), 24, 1.2f, Accent, FLinearColor::White, .6f); Trip.Noise("CaptainSwitch", Ground(H.Spot[i], 0.f)); Trip.TakeStars(3, 0);
+				H.bAlive[i] = false; Fx.Burst(Ground(H.Spot[i], 80.f), 24, 1.2f, Accent, FLinearColor::White, .6f); Trip.Noise("trip_kite_peg", Ground(H.Spot[i], 0.f)); Trip.TakeStars(3, 0);
 				S.Lift = FMath::Max(S.Lift - 420.f, 500.f);
 				continue;
 			}

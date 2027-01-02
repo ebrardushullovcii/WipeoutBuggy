@@ -1337,6 +1337,17 @@ trip_lefty_leaps,effects,2,False,1.14,-17,1,1500,0,True,Road Trip: Lefty,He coil
 trip_lefty_snap,effects,3,False,2.24,-16.5,1,800,0,True,Road Trip: Lefty,He holds on with his toe and stretches ... and stretches ... and lets go. SNAP!,"1.7 s of stretching, then it snaps",,0
 trip_lefty_hole,effects,1,False,1.87,-16,1,2000,0,True,Road Trip: Lefty,"He has found a hole in himself, and somebody is going to pay for it.",When he changes his moves,,0
 trip_lefty_falls,effects,1,False,4.15,-15,1,3000,0,True,Road Trip: Lefty,"Lefty is beaten. A thread comes loose, he gets shorter and shorter, and at the end there is a ball of wool and, very far away, the other sock.",When he falls,,0
+trip_rita_shaken,effects,3,False,1.01,-17,1,300,2,True,Road Trip: Rigged Rita,"Somebody rams Rita's machine in the side. Everything in it falls over, and a coin comes out.","Three times in her second half: left, right, left. Version 3 is the last",,0
+trip_rita_prizes,effects,1,False,2.19,-16,1,2000,0,True,Road Trip: Rigged Rita,"TILT. The machine gives up and gives everything back: three prizes, and one of them squeaks.",When her three sides have been rammed,,0
+trip_fred_exam,effects,1,False,2.22,-16.5,1,2000,0,True,Road Trip: Red Light Fred,"Fred takes the driving test himself: a clipboard, a pen that clicks, and a throat that is cleared for a long time.",His second half begins,,0
+trip_fred_fail,effects,3,False,1.24,-17,1,800,0,True,Road Trip: Red Light Fred,"That was red. He writes it down, and he enjoys it.",Whoever still drives when the exam's red light ends,,0
+trip_fred_green_wave,effects,1,False,2.54,-16,1,2000,0,True,Road Trip: Red Light Fred,"Green, green, green, green: one after the other down the whole street. Fred has to sit down.",When the exam is passed,,0
+trip_lefty_thread,effects,1,False,1.88,-16.5,1,2000,0,True,Road Trip: Lefty,"A loose thread. Lefty hasn't noticed, and now he has.",His second half begins,,0
+trip_lefty_caught,effects,2,False,0.89,-17,1,1000,0,True,Road Trip: Lefty,The end of the thread is on your bumper. It goes tight.,When the car has caught the thread,,0
+trip_lefty_row,effects,6,False,0.44,-23,1,90,2,False,Road Trip: Lefty,One more row of Lefty is gone: prrrp.,"Every nine metres with the thread on the car, so it stays small",,0
+trip_lefty_undone,effects,1,False,2.24,-16,1,2000,0,True,Road Trip: Lefty,"Completely unravelled. It gets faster and faster, and at the end there is only the toe.",When the whole thread is off,,0
+trip_kite_up,effects,1,False,2.04,-16.5,1,2000,0,True,Road Trip: kite captain,"The captain pegs his kite to the ground and goes up, up and away. He has thought of everything except you.",His second half begins,,0
+trip_kite_peg,effects,3,False,0.74,-17,1,300,2,True,Road Trip: kite captain,"One of his pegs is out of the ground, and the line sings.",Three times in his second half,,0
 trip_wheel_loose,effects,1,False,6.3,-16.5,1,4000,0,True,Road Trip: what the new lands do,"The Ferris wheel comes off its stand: a bolt, a long creak, and then it rolls with everybody still on it.",2D with its sign. 2.8 s later it starts to roll,,0
 trip_light_green,effects,1,False,6.28,-16.5,1,4000,0,True,Road Trip: what the new lands do,"The light is green for the first time since 1987. Ding, a second of disbelief, and then all of them at once.",2D with its sign. They come 3 s later,,0
 trip_sweeper,effects,1,False,6.3,-16.5,1,4000,0,True,Road Trip: what the new lands do,"The street sweeper is here, once a year: a horn, a diesel and two very large brushes.",2D with its sign. It comes 2.8 s later,,0
