@@ -3728,10 +3728,12 @@ namespace
 		Finale->Now = EFinaleAct::None;
 		Finale->Destroy();
 
-		// 6. Race Pause / Result confirms with SpaceBar, and "How to race" lists RB/R1 for drifting while unbound.
+		// 6. Race Pause / Result confirms with SpaceBar, and "How to race" lists RB/R1 (and X if Look behind moves off X) for drifting.
 		S.DefaultKeys();
 		const TArray<FString> DefaultDrifts = SRaceScreens::DriftPadLabels();
-		Expect(DefaultDrifts.Contains(TEXT("RB")) && DefaultDrifts.Contains(TEXT("X")), "How to race shows RB/R1 and X as extra drift buttons by default");
+		Expect(DefaultDrifts.Contains(TEXT("RB")) && !DefaultDrifts.Contains(TEXT("X")), "How to race shows RB/R1 drift by default while X belongs to Look behind");
+		S.Bind(EAct::Behind, true, EKeys::Gamepad_LeftThumbstick);
+		Expect(SRaceScreens::DriftPadLabels().Contains(TEXT("X")), "How to race adds X/Square drift once Look behind is moved off it");
 		S.Bind(EAct::RaceAlt, true, EKeys::Gamepad_RightShoulder);
 		Expect(!SRaceScreens::DriftPadLabels().Contains(TEXT("RB")), "How to race hides RB/R1 drift once another race action takes RB/R1");
 		S.DefaultKeys();
