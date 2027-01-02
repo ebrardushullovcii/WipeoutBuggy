@@ -717,10 +717,10 @@ namespace
 		return Cfg;
 	}
 
-	void AuditJobs(int Games)
+	void AuditJobs(int Games, int MapFrom = 0, int MapTo = Maps - 1)
 	{
 		WarmWaves();
-		std::printf("\n=== ALL 52 ISLAND JOBS (%d games each) ===\n", Games);
+		std::printf("\n=== ISLAND JOBS [%d..%d] (%d games each) ===\n", MapFrom, MapTo, Games);
 		std::printf("%-16s %-22s %-8s L  | PassB1  PassB2 | Tgt0(win)  TgtFull(win) | AvgHas/Need  AvgMin\n",
 			"Island", "Job", "Task");
 		const char* TNames[] = { "Dry", "Few", "Kinds", "NoSea", "Small", "Quick", "Hands", "Ram", "Crates", "Merge", "Topple", "Rich", "Wave" };
@@ -730,7 +730,7 @@ namespace
 
 		// Precompute passive B1 and B2 once per unique (Map, Level) that has at least one job.
 		std::map<std::pair<int,int>, std::array<int, JobsEach>> PassB1Cache, PassB2Cache;
-		for (int M = 0; M < Maps; ++M)
+		for (int M = MapFrom; M <= MapTo && M < Maps; ++M)
 		{
 			std::set<int> Lvls;
 			for (int JIdx = 0; JIdx < JobsEach; ++JIdx) Lvls.insert(Jobs[M][JIdx].Level);
@@ -831,7 +831,7 @@ int main(int argc, char** argv)
 	else if (Mode == "rule-island") AuditRuleIsland(argc > 2 ? std::atoi(argv[2]) : 12, argc > 3 ? std::atoi(argv[3]) : 2, argc > 4 ? std::atoi(argv[4]) : 200, argc > 5 ? std::atoi(argv[5]) : 2);
 	else if (Mode == "daily") AuditDaily(Games);
 	else if (Mode == "piggy") AuditPiggyXP();
-	else if (Mode == "jobs") AuditJobs(Games);
+	else if (Mode == "jobs") AuditJobs(Games, argc > 3 ? std::atoi(argv[3]) : 0, argc > 4 ? std::atoi(argv[4]) : Maps - 1);
 	else if (Mode == "kinds1") AuditKinds1(Games);
 	else
 	{
