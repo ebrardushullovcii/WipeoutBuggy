@@ -1,4 +1,5 @@
 #include "GameData.h"
+#include "PhoneQuickStart.h"
 #include "CarModels.h"
 #include "CarStart.h"
 #include "MergedTowers.h"
@@ -78,6 +79,7 @@ const FGameData& FGameData::Get()
 
 bool FGameData::Reload()
 {
+	if (LoadedData && FPhoneQuickStart::SkipRedundantTableReload()) return true;
 	TUniquePtr<FGameData> Fresh = MakeUnique<FGameData>();
 	const FString From = Folder();
 	if (!Fresh->Load(From)) { UE_LOG(LogTemp, Error, TEXT("Game data: could not read %s"), *From); return false; }

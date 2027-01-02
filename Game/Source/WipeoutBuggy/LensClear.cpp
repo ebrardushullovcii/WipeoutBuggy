@@ -14,7 +14,7 @@ namespace LensClearLocal
 {
 	constexpr double Cell = 1000.;
 	/** So close to the lens is too close, in cm. And it looks so far ahead, in seconds, or a fast camera is through before anything happens. */
-	constexpr double Near = 45., Ahead = 0.1;
+	constexpr double Most = 300., Ahead = 0.1;
 	/** What's lower than this can't fill the picture, and what's bigger is a building, in cm. */
 	constexpr double Low = 90., Big = 1500.;
 
@@ -46,7 +46,7 @@ namespace LensClearLocal
 					const FBox In = Box.TransformBy(T.At);
 					if (In.GetSize().Z < Low || In.GetSize().GetMax() > Big) continue;
 					const int32 Mine = Things.Add(T);
-					const FIntPoint A = CellOf(In.Min.X - Near, In.Min.Y - Near), B = CellOf(In.Max.X + Near, In.Max.Y + Near);
+					const FIntPoint A = CellOf(In.Min.X - Most, In.Min.Y - Most), B = CellOf(In.Max.X + Most, In.Max.Y + Most);
 					for (int32 X = A.X; X <= B.X; ++X) for (int32 Y = A.Y; Y <= B.Y; ++Y) Cells.FindOrAdd(FIntPoint(X, Y)).Add(Mine);
 				}
 			}

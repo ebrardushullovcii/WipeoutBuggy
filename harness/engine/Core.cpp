@@ -1,5 +1,67 @@
 // Names, strings, math, files, JSON and CSV for the harness. See Core.h.
 #include "Files.h"
+#include "HarnessCounters.h"
+#include <cstdlib>
+#include <new>
+
+static inline void TraceAllocSite(std::size_t Size, void* Ret0, void* Frame0)
+{
+	uintptr_t Pc0 = uintptr_t(Ret0), Pc1 = 0, Pc2 = 0;
+	auto ValidFp = [](void** Cur, void** Prev) -> bool
+	{
+		const uintptr_t A = uintptr_t(Cur), B = uintptr_t(Prev);
+		return Cur && (A & 7) == 0 && A > B && (A - B) < (1u << 20);
+	};
+	void** Fp = static_cast<void**>(Frame0);
+	if (Fp && (uintptr_t(Fp) & 7) == 0)
+	{
+		void** Next1 = static_cast<void**>(Fp[0]);
+		if (ValidFp(Next1, Fp))
+		{
+			Pc1 = uintptr_t(Next1[1]);
+			void** Next2 = static_cast<void**>(Next1[0]);
+			if (ValidFp(Next2, Next1)) Pc2 = uintptr_t(Next2[1]);
+		}
+	}
+	FHarnessCounters::RecordAlloc(Pc0, Pc1, Pc2, uint64_t(Size));
+}
+
+void* operator new(std::size_t Size)
+{
+	if (FHarnessCounters::bActive.load(std::memory_order_relaxed))
+	{
+		FHarnessCounters::Allocs.fetch_add(1, std::memory_order_relaxed);
+		FHarnessCounters::AllocBytes.fetch_add(uint64_t(Size), std::memory_order_relaxed);
+		if (FHarnessCounters::bTraceAllocs.load(std::memory_order_relaxed))
+			TraceAllocSite(Size, __builtin_return_address(0), __builtin_frame_address(0));
+	}
+	void* P = std::malloc(Size ? Size : 1);
+	if (!P) std::abort();
+	return P;
+}
+void* operator new(std::size_t Size, const std::nothrow_t&) noexcept
+{
+	if (FHarnessCounters::bActive.load(std::memory_order_relaxed))
+	{
+		FHarnessCounters::Allocs.fetch_add(1, std::memory_order_relaxed);
+		FHarnessCounters::AllocBytes.fetch_add(uint64_t(Size), std::memory_order_relaxed);
+		if (FHarnessCounters::bTraceAllocs.load(std::memory_order_relaxed))
+			TraceAllocSite(Size, __builtin_return_address(0), __builtin_frame_address(0));
+	}
+	return std::malloc(Size ? Size : 1);
+}
+void operator delete(void* P) noexcept
+{
+	if (P && FHarnessCounters::bActive.load(std::memory_order_relaxed))
+		FHarnessCounters::Frees.fetch_add(1, std::memory_order_relaxed);
+	std::free(P);
+}
+void operator delete(void* P, std::size_t) noexcept
+{
+	if (P && FHarnessCounters::bActive.load(std::memory_order_relaxed))
+		FHarnessCounters::Frees.fetch_add(1, std::memory_order_relaxed);
+	std::free(P);
+}
 #include <chrono>
 #include <ctime>
 #include <dirent.h>
@@ -184,3 +246,5 @@ FCsvParser::FCsvParser(FString S)
 	const std::u16string& I = S.S; struct FCell { size_t At; bool bRowEnd; }; std::vector<FCell> C; Text.reserve(I.size() + 8); size_t i = 0; while (i < I.size()) { FCell K{Text.size(), false}; if (I[i] == u'"') { ++i; while (i < I.size()) { if (I[i] == u'"') { if (i + 1 < I.size() && I[i + 1] == u'"') { Text += u'"'; i += 2; continue; } ++i; break; } Text += I[i++]; } } while (i < I.size() && I[i] != u',' && I[i] != u'\n' && I[i] != u'\r') Text += I[i++]; Text += u'\0'; if (i >= I.size()) K.bRowEnd = true; else if (I[i] == u',') { ++i; if (i >= I.size()) { C.push_back(K); K = {Text.size(), true}; Text += u'\0'; } } else { K.bRowEnd = true; if (I[i] == u'\r' && i + 1 < I.size() && I[i + 1] == u'\n') ++i; ++i; } C.push_back(K); }
 	bool bNew = true; for (const FCell& K : C) { if (bNew) Rows.AddDefaulted(); bNew = K.bRowEnd; Rows.Last().Add(Text.data() + K.At); }
 }
+FString FLinearColor::ToString() const { return FString::Printf(TEXT("(R=%f,G=%f,B=%f,A=%f)"), R, G, B, A); }
+FName::FName(const ANSICHAR* S, int32 Number) : FName(*FString(S), Number) {}

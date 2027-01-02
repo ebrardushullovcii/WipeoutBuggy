@@ -1,4 +1,6 @@
 #include "FxStrips.h"
+#include "PhonePace.h"
+#include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
@@ -25,7 +27,6 @@ float AFxStrips::MostCover = 1.5f;
 
 namespace
 {
-	constexpr float TooFar = 14000.f; // cm. A splash is a few pixels there
 	const FViewCull* Picture = nullptr; // this picture's view while the strips are drawn, when what's off to the side is left out
 	constexpr int32 Numbers = 12;     // main color, glow, solid, frame, bright color, shade
 
@@ -130,7 +131,7 @@ bool AFxStrips::On(const UObject* Where)
 bool AFxStrips::Shows(const UObject* Where, const FVector& At, float Spare)
 {
 	const AFxStrips* Me = Get(Where);
-	return Me && Me->bArt && Most > 0 && Me->Covered <= MostCover && FVector::DistSquared(At, Me->Seen.At) <= FMath::Square(TooFar + Spare);
+	return Me && Me->bArt && Most > 0 && Me->Covered <= MostCover && FVector::DistSquared(At, Me->Seen.At) <= FMath::Square(Reach + Spare);
 }
 
 // ---------------------------------------------------------------- starting one
@@ -146,9 +147,9 @@ bool AFxStrips::Make(const FStrip& Strip, FLive& L) const
 	const FStripPaint Plain, &C = P ? *P : Plain;
 	L.Sheet = *I;
 	L.Look = Strip.Look >= 0 ? FMath::Min(Strip.Look, S.Looks - 1) : FMath::RandHelper(S.Looks);
-	L.At = Strip.At; L.Vel = Strip.Vel; L.Way = Strip.Way;
+	L.At = Strip.At; L.Vel = Strip.Vel * Bigger; L.Way = Strip.Way;
 	L.Main = Strip.Color.Get(C.Main); L.Bright = C.Bright; L.Shade = C.Shade; L.Glow = C.Glow;
-	L.Solid = Strip.Solid; L.Size = Strip.Size; L.Grow = Strip.Grow; L.Gravity = Strip.Gravity; L.Drag = Strip.Drag; L.Speed = FMath::Max(Strip.Speed, 0.01f);
+	L.Solid = Strip.Solid; L.Size = Strip.Size * Bigger; L.Grow = Strip.Grow; L.Gravity = Strip.Gravity * Bigger; L.Drag = Strip.Drag; L.Speed = FMath::Max(Strip.Speed, 0.01f);
 	const bool bEven = FMath::Abs(S.Middle(L.Look) - 0.5f) < 0.01f;
 	L.bMirror = Strip.Mirror.IsSet() ? Strip.Mirror.GetValue() : bEven && FMath::RandBool();
 	L.bAnySize = Strip.bAnySize;
@@ -162,7 +163,7 @@ void AFxStrips::Play(const UObject* Where, const FStrip& Strip)
 	AFxStrips* Me = Get(Where);
 	if (!Me || !Me->bArt || Most < 1) return;
 	const FViewCull& View = FViewCull::Current(Me->GetWorld());
-	if (!Strip.bAnySize && (Me->Covered > MostCover || FVector::DistSquared(Strip.At, Me->Seen.At) > FMath::Square(TooFar) || !View.CanSpawnUnseenFx(Strip.At, 400.f))) return;
+	if (!Strip.bAnySize && (Me->Covered > MostCover || FVector::DistSquared(Strip.At, Me->Seen.At) > FMath::Square(Reach) || !View.CanSpawnUnseenFx(Strip.At, 400.f))) return;
 	// One that starts off screen waits there for the camera, but only while there is room: it never pushes out one in the picture.
 	if (!Strip.bAnySize && Me->Live.Num() * 2 >= Most && !View.CanSpawnFx(Strip.At, 400.f)) return;
 	FLive L;
@@ -207,7 +208,7 @@ void AFxStrips::Line(const UObject* Where, const FStrip& Strip, const FVector& T
 	const FVector D = To - Strip.At;
 	if (!I || D.SizeSquared() < 1.f) return;
 	const FStripSheet& S = Me->All[*I];
-	const float Piece = FMath::Max(S.IsTall() ? S.Cell.Y : S.Cell.X, 1.f) * Strip.Size;
+	const float Piece = FMath::Max(S.IsTall() ? S.Cell.Y : S.Cell.X, 1.f) * Strip.Size * Bigger;
 	const int32 N = FMath::Clamp(FMath::RoundToInt(D.Size() / Piece), 1, 24);
 	FStrip P = Strip;
 	// Nothing else stretches them, so they always reach the end.
@@ -326,6 +327,7 @@ void AFxStrips::Show(const FLive& L, float Solid, const FStripEye& Eye)
 	if (Deep < -FMath::Max(W, H)) return; // behind the camera
 	// Off to the side it waits for the camera: not drawn, and it doesn't count as covering the picture.
 	if (Picture && !L.bAnySize && !Picture->InFrustum(L.At, FMath::Max(W, H))) return;
+	if (!L.bAnySize && Deep > 250.f && FPhoneUnseen::DistantRate() && FMath::Max(W, H) < 0.008f * Eye.Tall * Deep) return;
 	if (Deep > 250.f) Covered += FMath::Min(W * H / (4.f * Eye.Wide * Eye.Tall * Deep * Deep), 1.f) * (S.Facing == EStripFacing::Ground ? 0.3f : 1.f);
 
 	FQuad& Q = Quads.AddDefaulted_GetRef();
@@ -343,6 +345,14 @@ void AFxStrips::Tick(float Dt)
 	const FFrameCost::FScope Scope(FFrameCost::Splashes);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoSplashes || !bArt) return;
+	if (FPhoneUnseen::IsWorldCovered(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
+	if (FPhoneUnseen::OffscreenSkip() && Live.IsEmpty() && Now.IsEmpty() && Drawn == 0)
+	{
+		Millis = 0.f;
+		return;
+	}
 	const double Began = FPlatformTime::Seconds();
 	Look(Seen);
 	const FViewCull& View = FViewCull::Current(GetWorld());
@@ -372,9 +382,26 @@ void AFxStrips::Tick(float Dt)
 
 	// Unreal doesn't sort the pieces of one mesh. The far ones go first.
 	Quads.Sort([](const FQuad& A, const FQuad& B) { return A.Far > B.Far; });
-	for (FStripSheet& S : All) S.Pool.Begin();
-	for (const FQuad& Q : Quads) All[Q.Sheet].Pool.Add(Q.Where, MakeArrayView(Q.Data, Numbers));
-	for (FStripSheet& S : All) S.Pool.End();
+	if (FPhoneUnseen::OffscreenSkip())
+	{
+		TBitArray<> Touched(false, All.Num());
+		for (const FQuad& Q : Quads) Touched[Q.Sheet] = true;
+		for (int32 s = 0; s < All.Num(); ++s)
+		{
+			if (Touched[s] || !All[s].Pool.IsDormant()) All[s].Pool.Begin();
+		}
+		for (const FQuad& Q : Quads) All[Q.Sheet].Pool.Add(Q.Where, MakeArrayView(Q.Data, Numbers));
+		for (int32 s = 0; s < All.Num(); ++s)
+		{
+			if (Touched[s] || !All[s].Pool.IsDormant()) All[s].Pool.End();
+		}
+	}
+	else
+	{
+		for (FStripSheet& S : All) S.Pool.Begin();
+		for (const FQuad& Q : Quads) All[Q.Sheet].Pool.Add(Q.Where, MakeArrayView(Q.Data, Numbers));
+		for (FStripSheet& S : All) S.Pool.End();
+	}
 	Drawn = Quads.Num();
 	Millis = float((FPlatformTime::Seconds() - Began) * 1000.0);
 }

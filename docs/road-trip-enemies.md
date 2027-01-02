@@ -1,0 +1,117 @@
+# What you fight in Road Trip
+
+A Road Trip is won after 20 minutes and six bosses. After that it goes on for as long as you last. This page says who comes when, what they do and where to change it.
+
+**The one rule to learn: boost breaks through.** Lines of people holding hands and shock waves on the ground let a boosting car pass. Everything else you drive around.
+
+## The way to the win
+
+Every minute has a theme, such as Fruit day or Rush hour. It says who comes and which events happen. [trip_minutes.csv](../data/trip_minutes.csv) has them all:
+
+- `Land` is the land a theme belongs to. Every land has three of its own, and most minutes of a leg come from there. `Any` fits everywhere.
+- `From` and `To` are the minutes a theme fits into, for a trip of 20 minutes. A longer or shorter trip stretches them.
+- `Mix` is who comes, with a weight. `Crowd` and `Rate` are how many, against the usual.
+- `Events` are names and the second of the minute they start in.
+
+The last six seconds of every minute are quiet. While a boss is here, only events that can share the stage with him happen.
+
+How dangerous everything is follows one curve, `ARoadTrip::Heat`. It climbs quickly for five minutes, then more slowly until the win, and a little quicker again after it. "Time to win" in F1 stretches the curve, the themes and the bosses together.
+
+## The crowd around the car
+
+Ordinary people stop about three metres from the car, so you can always see it. From there a few at a time crouch over a small red ring, jump at the car, hit it once and hop back. A car that keeps moving is much harder to jump at.
+
+- **Standing still in a crowd wrecks a full car in 7 to 9 seconds.** Before 30 December it took over 30 seconds early in a trip, with everybody pressed against the car.
+- **Boost is the way out.** It throws people aside, hardly slows down, and takes a fifth of the damage from jumps and a quarter from ramming. A car boosting out of 70 people is clear after two seconds.
+- **Driving into them knocks them over as before.** They don't back away from a car at speed.
+
+The distance, how many jump at once, how hard and how long they warn you are lines in F1. At a distance of 0 they press against the car as in ordinary rounds. `harness/build/play surround .` measures all this.
+
+## Groups
+
+The crowd comes in groups of the same people in the same clothes: surfers in a bunch, children two by two, noodle surfers in two rows, geese in a wedge. Groups keep room between them, wait about 25 metres away and take turns coming at the car, so there is always a way through and a front you can read. When too many are at the car, the ones further back step out into a group again. Whoever you leave behind forms a new group ahead. How many press the car at once grows with the trip. Dangerous people are bigger and stand on a bright spot. The code is in `TripPacks.cpp`.
+
+## What only one land does
+
+| Land | Event | The way out |
+|---|---|---|
+| Sunburn Beach | `BigWaves`: waves across the whole way | Through the gap |
+| Spillway | `OpenGates`: half the land floods, then the other half | Change sides |
+| Redwater Canyon | `Rockfall` | Keep turning |
+| All Aboard | `Broadside`: rows of cannonballs from the side | Through the gap |
+| Popcorn County | `Popcorn`: the field pops, and each kernel is worth stars | Pick your way through |
+| Last Call | `Landing`: a plane lands across your way and loses luggage | Off the runway |
+| Powder Pass | `Avalanche`: comes from behind, faster than a car without boost | Boost ahead, or out to the side |
+| Cheddar Moon | `Meteors`: a stone, then the ring around its crater | Away from where you were going |
+
+The crowd also wears what people wear in that land, with the clothes the maps already have. The code is in `TripLands.cpp`.
+
+## Who does what
+
+| Who | What they do | What helps |
+|---|---|---|
+| Surfers holding hands | A line that stands across your way | Boost through, or go around |
+| A ring | Closes in around the car | Find the gap |
+| Geese (`CarHunter`) | Dive at the car, bite once and wheel away. In a stampede they run straight through | Leave their lane |
+| Melon dads | Throw melons at where you're going to be | Leave the circles |
+| Tire rollers | Send tires down a lane | Leave the lane |
+| Bulls (`TowerBreaker`) | Aim, then charge in a straight line | Turn late |
+| Kite surfers | Circle overhead and swoop down | Keep turning |
+| Hitchhikers | Jump on and slow the car down | Drift, jump or boost to lose them |
+| Worried moms | Hand out helmets, so everybody around them takes more | Get them first |
+| Cardboard boxes (`Sneak`) | Look like boxes until you're close | Shoot boxes from far away |
+| Thieves | Run off with a prize | Catch them |
+| Elites | One of eight twists: fast, giant, bursting, drumming, throwing, stomping, ticking (blows up after he's beaten) or clinging (holds the car on a rope until it boosts). Each has a light in his own colour over him | Each says what helps when it arrives |
+
+Big and dangerous kinds have a limit on how many can be around, in `FTripFoes::Most`.
+
+## Bosses
+
+The first comes after three minutes and the last one, the king, when it's time to win. The others are spread evenly in between. Whoever lives in the land you're in comes first, otherwise somebody you haven't met.
+
+**A fight is won by ramming.** After a big move a boss is open for about four seconds: he's dazed and a golden spot pulses under him. Drive past him and he stumbles ahead of you once more. Once the car is past him he drops a wave or slam and jumps ahead within half a second, and the camera leans up to six degrees toward him at the edge of the picture. Without rams even the strongest car needs about 75 seconds for him, and every ram shortens that. Weapons hurt him twice as much then, and ramming him takes 8% of his health, or more with boost. It costs the car nothing.
+
+[trip_bosses.csv](../data/trip_bosses.csv) lists his moves: three acts with `/` between them, and moves with `|`. The next act starts at two thirds and at one third of his health, and the car gets a small repair then. Shared moves are Charge, Slam, Rain, Dive, Swoop, Wave, Summon, Drop and Leap. These belong to one boss first, and the king borrows some:
+
+| Move | What it does | The answer |
+|---|---|---|
+| `Donuts` | A ring on the ground, then its middle | Inside first, then out |
+| `Fins`, `Rows` | Lanes side by side | Where the last ones were |
+| `Swing` | Half a circle in front of him, then the other half | Round behind him |
+| `Bombs` | A row across your way | Through the gap |
+| `Pincers` | An X where you're going, then a plus | Turn off early |
+| `Carousel` | Three arms turn around him | Drive round with them, or stay away |
+| `Clock` | One hand turns around him | Stay ahead of it |
+| `Ripples` | Ring after ring | Wait for a ring to pass, then follow it in |
+| `Arena` | The king's ropes | Nobody leaves until one of them has won |
+
+Every move shows on the ground before it hits. Between moves a boss stays in front of the car, and if the car passes him he leaps ahead again. Fewer people press the car during a fight.
+
+His health adjusts to what your weapons really do to him, within limits, so a weak car gets there and a strong car still sees the fight. Better weapons always win faster. Nothing beats him by itself. **The king kneels at the end and has to be finished with the car.**
+
+`harness/build/play bosses . player 1` fights all ten and prints how long each took, how much he was in the picture, and what it cost.
+
+## Endless
+
+After the win a new danger arrives every minute and stays: beach balls from the sky, geese that never stop, one more boss at a time, ground that blows up, big waves, and rings. Their order is different each time. After six minutes they come round again, more often.
+
+Weapons can't remove most of these, and every hit hurts 15% more than a minute before. So a strong car lasts longer, but every trip ends.
+
+## How hard it is
+
+Measured on 1 January with test drivers, who can't enjoy it but are fair judges of numbers. They used the coast road and had bought nothing.
+
+| Level | Driver | Trips | Won |
+|---|---|---|---|
+| Easy | `new` | 16 | 10 |
+| Easy | `player` | 16 | 16 |
+| Medium | `player` | 24 | 12 |
+| Medium | `good` | 24 | 12 |
+| Hard | `player` | 16 | 2 |
+| Hard | `good` | 16 | 4 |
+
+`new` sees no warnings, `player` sees half of them and takes random cards, `good` sees all of them and picks good cards. Eight in ten boss fights took 34 to 68 seconds, half of them over 49, with about three rams each. The king mostly took 68 to 100 seconds. Every trip ended by itself, the longest after 31 minutes. Later that day bosses learned to get ahead of the car sooner. On Medium `player` then won 8 of 16 and `good` 10 of 16, and half of the fights took over 46 seconds. With the stronger first weapons after that, `player` won 6 of 12 and `good` 5 of 12. On the fourth level, Wipeout, `good` won none of 4 without purchases and 3 of 5 with everything from the shop. In whole trips a boss is in the picture of the game's own camera 82% of the time, and in a single fight he's gone for two to three seconds at most on average. Hills and things in the way aren't counted. With only 16 to 24 trips, a win rate can be off by 10 to 12 points either way. `TRIP_LEVEL=Hard` in front of `play trips` or `play builds` chooses the level.
+
+## Trying it out
+
+The F1 page **Road Trip enemies** sends any event, elite or boss, changes the theme, and jumps to the endless part. [harness.md](harness.md#road-trip) says how test drivers play whole trips without Unreal.

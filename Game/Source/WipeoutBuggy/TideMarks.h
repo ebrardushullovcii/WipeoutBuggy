@@ -1,0 +1,96 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "InstancePool.h"
+#include "TideDefense.h"
+#include "UObject/StrongObjectPtr.h"
+
+class AActor;
+class ATowerActor;
+class FTowerArt;
+class FTunePage;
+class UMaterialInstanceDynamic;
+class UMeshComponent;
+
+/**
+ * What lets you tell towers apart from 400 m up, on top of their own models: each kind wears one main color, stands on a round stage of that color,
+ * and gets gold, flags and a crown as it's upgraded. Merged towers have two colors, one from each of the two inside.
+ */
+class FTideMarks
+{
+public:
+	/** One main color for each kind of tower, in the order of Tide::Kind, and for each merged one. */
+	static const FLinearColor Towers[Tide::Kinds], Merged[Tide::Merges];
+	static FLinearColor Of(const Tide::Structure& S) { return S.Merge >= 0 ? Merged[S.Merge] : Towers[FMath::Clamp(S.Type, 0, Tide::Kinds - 1)]; }
+
+	/** What of a merged model is its one big thing: from and to across and everything above a height, in the model's own cm, and how big that is drawn. */
+	struct FBig { float From, To, Over, Size, Down = 0.f; float Middle() const { return From < -5.e5f ? 0.f : (From + To) * .5f; } };
+	static const FBig BigThings[Tide::Merges];
+	static inline bool bOneThing = true;
+	static const FBig& BigOf(int32 Which) { static const FBig Whole = { -1.e6f, 1.e6f, 1.e6f, .7f }; return bOneThing ? BigThings[FMath::Clamp(Which, 0, Tide::Merges - 1)] : Whole; }
+
+	void Setup(AActor* InOwner);
+	void Clear();
+	/** Everything that stands: call Begin, Stage for each tower, End. */
+	void Begin();
+	/** Foot is the ground under it, Top the height of its head, Size how many times its real size it is. Pop is above 0 right after an upgrade. */
+	/** The player is at the wheel: no flags then. */
+	bool bFromTheCar = false;
+	/** Somebody of their own stands on legendary towers, so they wear no crown. */
+	bool bLegendHeads = false;
+	void Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop);
+	/** Something is about to land: a red exclamation mark as high as a tower, and a ring that closes until it does. Left is 1 at first and 0 when it lands. */
+	void Bang(const FVector& Over, float Size, float Left, float Clock);
+	/** What a tower throws, in its color, with a short tail. */
+	void Ball(const FVector& At, const FVector& Back, float Size, const FLinearColor& Color);
+	/** The suitcase a packed tower sits in. */
+	void Suitcase(const FVector& Foot, float Shake);
+	/** A swim ring of red and white beads around somebody's middle. */
+	void Ring(const FVector& Middle, float Radius, float Yaw);
+	/** A steel plate in front of whoever wears armour. */
+	void Plate(const FVector& Chest, float Yaw, float Size);
+	/** A little sun with pointed rays that turn. */
+	void Sun(const FVector& Middle, float Across, float Clock);
+	void End();
+	/** Paints the shared parts of all towers of a kind, whatever new ones have come since the last picture. */
+	void Dye(const FTowerArt& Art);
+	void Dye(ATowerActor& MergedTower, int32 Which);
+
+	/** How high a tower stands on its stage, in cm. */
+	static float Height() { return bStages ? 130.f : 0.f; }
+	static void Tuning(FTunePage& P);
+	static inline float Strong = .74f, Bright = .85f, Lifted = 1.f;
+	static inline bool bStages = true, bCrowns = true;
+
+private:
+	struct FDyed { TWeakObjectPtr<UMaterialInstanceDynamic> Paint; FLinearColor Was, Color; FName Name; };
+	void Dye(UMeshComponent& C, const FLinearColor& Color);
+	/** The copy of a merged tower's paint that can leave things out, see Tools/build_tide.py. The same one if there is none. */
+	UMaterialInterface* Cut(UMaterialInterface* Paint, int32 Which);
+	TMap<TPair<TWeakObjectPtr<UMaterialInterface>, int32>, TStrongObjectPtr<UMaterialInstanceDynamic>> Cuts;
+	bool bWasOne = true;
+	UMaterialInterface* Plain(const FLinearColor& Color, float Glow = 0.f);
+	FLinearColor Mix(const FDyed& D) const;
+	struct FShape { FInstancePool Pool; };
+	enum class EShape : uint8 { Cylinder, Sphere, Cube, Cone };
+	struct FShapeKey
+	{
+		EShape Kind = EShape::Cylinder;
+		uint32 R = 0, G = 0, B = 0, A = 0, Glow = 0;
+		bool operator==(const FShapeKey& O) const { return Kind == O.Kind && R == O.R && G == O.G && B == O.B && A == O.A && Glow == O.Glow; }
+		friend uint32 GetTypeHash(const FShapeKey& K)
+		{
+			uint32 H = HashCombine(GetTypeHash(K.Kind), K.R);
+			H = HashCombine(H, K.G);
+			H = HashCombine(H, K.B);
+			H = HashCombine(H, K.A);
+			return HashCombine(H, K.Glow);
+		}
+	};
+	FInstancePool& Pool(EShape Kind, const FLinearColor& Color, float Glow = 0.f);
+	TMap<FShapeKey, TUniquePtr<FShape>> Shapes;
+	TSet<TWeakObjectPtr<UMeshComponent>> Seen;
+	TMap<TPair<TWeakObjectPtr<UMaterialInterface>, FString>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints;
+	TArray<FDyed> All;
+	TWeakObjectPtr<AActor> Owner;
+	float WasStrong = -1.f, WasBright = -1.f, WasLifted = -1.f;
+};

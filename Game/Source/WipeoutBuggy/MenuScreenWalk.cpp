@@ -77,8 +77,7 @@ void AMenuTest::FillScreenWalk()
 	Both(TEXT("towers"), Click("Hard2"), At(EMenu::Towers));
 	Both(TEXT("full_board"), [this] { Me().UnlockEverything(); Me().SetStars(18); Menu->Open(EMenu::Towers); },At(EMenu::Towers));
 	Both(TEXT("airport"), [this] { Menu->ShowMap("Airport"); Menu->Open(EMenu::Map); },At(EMenu::Map));
-	Both(TEXT("race"), [this] { Menu->ShowMap("Coast"); Menu->Open(EMenu::Map); Press(EKeys::Gamepad_DPad_Down); },[this] { return !Menu->ShownRace.IsNone(); });
-	Both(TEXT("race_car"), [this] { Press(EKeys::Gamepad_FaceButton_Bottom); },At(EMenu::Ride));
+	Both(TEXT("race"), [this] { Menu->Open(EMenu::Title); Menu->PickRace("SaltRush"); },At(EMenu::Ride));
 	Both(TEXT("race_parts"), [this] { Press(EKeys::Gamepad_RightShoulder); },At(EMenu::Garage));
 	Both(TEXT("book"), [this] { Menu->Open(EMenu::Title); Menu->OpenBook(0); },At(EMenu::Book));
 	for (int I=0; I<5; ++I)

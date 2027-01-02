@@ -14,6 +14,7 @@
 // So the lights are also set up again once in the picture of that last swap. The loading screen is still up then, because it waits for
 // this (Settle.cpp): it counts real seconds and this counts the game's, so a fast PC could be ready before. After that this costs nothing.
 #include "FreshShadows.h"
+#include "PhoneQuickStart.h"
 #include "CoreMinimal.h"
 #include "Components/LightComponent.h"
 #include "Engine/World.h"
@@ -69,6 +70,12 @@ namespace FreshShadowsLocal
 
 bool FFreshShadows::StartPending()
 {
+	if (FPhoneQuickStart::FastSettle())
+	{
+		// FreshShadows works around cached Virtual Shadow Maps; mobile CSM redraws shadows every frame and never needs a 1 s wait.
+		static IConsoleVariable* VsmVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.Virtual.Enable"));
+		if (!VsmVar || VsmVar->GetInt() <= 0) return false;
+	}
 	const UWorld* World = GWorld;
 	return bAtStart && World && World->IsGameWorld() && World->HasBegunPlay() && FreshShadowsLocal::Started != World;
 }

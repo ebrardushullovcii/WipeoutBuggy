@@ -1,10 +1,10 @@
-Name,DisplayName,Items,Health,Fight,Tank,OutSeconds,OutFirst,Rivals,Line
-Classic,Classic,All,1,1,0,0,0,7,Item boxes and elbows. First one there wins.
-CleanRace,Clean Hands,None,1,1,0,0,0,7,No item boxes. Nobody can blame a seagull.
-AllBananas,All Bananas,Banana,1,1,0,0,0,7,Every box holds a banana board. Every single one.
-LastOneSwims,Last One Swims,All,1,1,0,25,55,7,Whoever is last when the whistle blows goes for a swim. Then it blows again.
-BottomlessTank,Bottomless Tank,All,1,1,0.12,0,0,7,Boost never runs dry. Neither does theirs.
-HandleWithCare,Handle with Care,All,0.34,1,0,0,0,7,Everybody is made of glass. Yes you too.
-BadMood,Bad Mood,All,1,2.5,0,0,0,7,All seven woke up on the wrong side of the surfboard. Guess whose fault it is.
-Duel,Duel,All,1,1.6,0,0,0,1,One rival. One road. No witnesses.
-AgainstTheClock,Against the Clock,None,1,1,0,0,0,0,You and the road and somebody under a bedsheet.
+Name,DisplayName,Items,Health,Fight,Pace,Tank,OutSeconds,OutFirst,Rivals,Line
+Classic,Classic,All,1,1,1,0,0,0,7,Item boxes and elbows. First one there wins.
+CleanRace,Clean Hands,None,1,1,1,0,0,0,7,No item boxes. Nobody can blame a seagull.
+AllBananas,All Bananas,Banana,1,1,1,0,0,0,7,Every box holds a banana board. Every single one.
+LastOneSwims,Last One Swims,All,1,1,1,0,28,60,7,Whoever is last when the whistle blows goes for a swim. Then it blows again.
+BottomlessTank,Bottomless Tank,All,1,1,1,0.12,0,0,7,Boost never runs dry. Neither does theirs.
+HandleWithCare,Handle with Care,All,0.5,1,1,0,0,0,7,Everybody is made of glass. Yes you too.
+BadMood,Bad Mood,All,1,2.5,1,0,0,0,7,All seven woke up on the wrong side of the surfboard. Guess whose fault it is.
+Duel,Duel,All,1,1.6,1.03,0,0,0,1,One rival. One road. No witnesses.
+AgainstTheClock,Against the Clock,None,1,1,1,0,0,0,0,You and the road and somebody under a bedsheet.

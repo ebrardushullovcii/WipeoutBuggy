@@ -18,6 +18,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 int TestFirstHour(const std::string& Repo, const std::string& Maps);
 int TestProblemZip(const std::string& Place);
 int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::string& Out);
+int DriveRaceClub(const std::string& Repo, const std::string& Maps, const std::string& Player, int Times, const std::vector<std::string>& Setups);
 int TestFlyers(const std::string& Repo, const std::string& Maps);
 int TestLoot(const std::string& Repo, const std::string& Maps);
 int TestChests(const std::string& Repo, const std::string& Maps, const std::vector<std::string>& Args);
@@ -29,6 +30,21 @@ int PlayRandom(const std::string& Repo, const std::string& Maps, const std::stri
 int PlayLongEndless(const std::string& Repo, const std::string& Maps, const std::string& OutFile, double Hours, double Fps);
 int PlayLongRounds(const std::string& Repo, const std::string& Maps, const std::string& OutFile, double Hours, double Fps);
 int PlayLongPrecision(const std::string& Repo, const std::string& Maps, const std::string& OutFile);
+int TestFeel(const std::string& Repo, const std::string& Maps, const std::vector<std::string>& Lines);
+int TestFoes(const std::string& Repo);
+int TestSurround(const std::string& Repo, const std::vector<std::string>& More);
+int TestBosses(const std::string& Repo, const std::vector<std::string>& More);
+int TestTripKeys(const std::string& Repo);
+int TestTideSound(const std::string& Repo);
+int TapeTide(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More);
+int TestModes(const std::string& Repo, const std::string& Maps, const std::string& Only);
+int TestTripMore(const std::string& Repo, const std::string& Only);
+int TestTripFuzz(const std::string& Repo, const std::vector<std::string>& Args);
+int TestLand(const std::string& Repo, int Seeds, double Seconds);
+int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More);
+int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::string& Only = "");
+int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::string& Only);
+int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, double Seconds, const std::vector<std::string>& More);
 std::string HashRaceWorld(UWorld* W);
 int PlayNet(const std::string& Repo, const std::string& Maps, const std::string& Map, const std::vector<std::string>& Args);
 bool RacePays(UWorld* W);
@@ -142,6 +158,7 @@ int main(int N, char** A)
 	if (N == 4 && std::string(A[1]) == "heights") return TestHeights(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "surprises") return TestSurprises(A[2], A[3]);
 	if (N == 5 && std::string(A[1]) == "raceclub") return TestRaceClub(A[2], A[3], A[4]);
+	if (N >= 7 && std::string(A[1]) == "raceclubdrives") return DriveRaceClub(A[2], A[3], A[4], std::atoi(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N == 3 && std::string(A[1]) == "problemzip") return TestProblemZip(A[2]);
 	if (N == 4 && std::string(A[1]) == "firsthour") return TestFirstHour(A[2], A[3]);
 	if (N >= 4 && std::string(A[1]) == "risk")
@@ -161,7 +178,22 @@ int main(int N, char** A)
 	if (N >= 5 && std::string(A[1]) == "long-rounds") return PlayLongRounds(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N == 5 && std::string(A[1]) == "long-precision") return PlayLongPrecision(A[2], A[3], A[4]);
 	if (N >= 5 && std::string(A[1]) == "net") return PlayNet(A[2], A[3], A[4], std::vector<std::string>(A + 5, A + N));
+	if (N >= 4 && std::string(A[1]) == "tripscreens") return DrawTripScreens(A[2], A[3], N > 4 ? A[4] : "");
+	if (N >= 4 && std::string(A[1]) == "menushots") return DrawMenuShots(A[2], A[3], N > 4 ? A[4] : "");
+	if (N >= 5 && std::string(A[1]) == "builds") return PlayBuilds(A[2], A[3], std::atoi(A[4]), N > 5 ? std::atof(A[5]) : 720., std::vector<std::string>(A + std::min(6, N), A + N));
+	if (N >= 3 && std::string(A[1]) == "surround") return TestSurround(A[2], std::vector<std::string>(A + 3, A + N));
+	if (N >= 3 && std::string(A[1]) == "bosses") return TestBosses(A[2], std::vector<std::string>(A + 3, A + N));
+	if (N >= 4 && std::string(A[1]) == "feel") return TestFeel(A[2], A[3], std::vector<std::string>(A + 4, A + N));
+	if (N == 3 && std::string(A[1]) == "foes") return TestFoes(A[2]);
+	if (N == 3 && std::string(A[1]) == "tripkeys") return TestTripKeys(A[2]);
+	if (N == 3 && std::string(A[1]) == "tidesound") return TestTideSound(A[2]);
+	if (N >= 4 && std::string(A[1]) == "tidetape") return TapeTide(A[2], A[3], std::vector<std::string>(A + 4, A + N));
+	if (N >= 4 && std::string(A[1]) == "modes") return TestModes(A[2], A[3], N > 4 ? A[4] : "");
+	if (N >= 3 && std::string(A[1]) == "tripmore") return TestTripMore(A[2], N > 3 ? A[3] : "");
+	if (N >= 3 && std::string(A[1]) == "tripfuzz") return TestTripFuzz(A[2], std::vector<std::string>(A + 3, A + N));
+	if (N >= 3 && std::string(A[1]) == "land") return TestLand(A[2], N > 3 ? std::atoi(A[3]) : 8, N > 4 ? std::atof(A[4]) : 120);
+	if (N >= 6 && std::string(A[1]) == "trips") return PlayTrips(A[2], A[3], std::atoi(A[4]), std::atof(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N >= 4) return PlayGame(N, A);
-	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder> [--case=<name>]              run save-file tests\nplay mechanics <repo> <maps folder> [--case=<name>]          run car-trick, item, map and endless tests\nplay firsthour <repo> <maps folder>                          run the gentler first hour's tests\nplay risk <repo> <maps folder> [--all] [--case=<name>]       run high-risk gameplay tests\nplay long-endless <repo> <maps> <out.jsonl> [hours] [fps]    run continuous endless-mode soak test\nplay long-rounds <repo> <maps> <out.jsonl> [hours] [fps]     run single-process multi-map & race soak test\nplay long-precision <repo> <maps> <out.jsonl>                check float-clock drift and freeze rates\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
+	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder> [--case=<name>]              run save-file tests\nplay mechanics <repo> <maps folder> [--case=<name>]          run car-trick, item, map and endless tests\nplay firsthour <repo> <maps folder>                          run the gentler first hour's tests\nplay risk <repo> <maps folder> [--all] [--case=<name>]       run high-risk gameplay tests\nplay long-endless <repo> <maps> <out.jsonl> [hours] [fps]    run continuous endless-mode soak test\nplay long-rounds <repo> <maps> <out.jsonl> [hours] [fps]     run single-process multi-map & race soak test\nplay long-precision <repo> <maps> <out.jsonl>                check float-clock drift and freeze rates\nplay land <repo> [seeds] [seconds]                           is Road Trip's land safe to drive on\nplay foes <repo>                                             sends everything you fight in Road Trip once\nplay surround <repo> [Name=value]                            what a crowd around a car costs it in Road Trip\nplay tripkeys <repo>                                         presses the keys in Road Trip, its pause and its cards\nplay tripmore <repo> [piece]                                 what there is to do between two trips in Road Trip\nplay tripfuzz <repo> [trips] [first_seed] | --seed=N | --regress  fuzzes Road Trip across every route\nplay trips <repo> <bot> <seeds> <seconds> [Name=value]       Road Trip, one line for each run\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
 	return 1;
 }

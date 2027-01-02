@@ -142,7 +142,14 @@ void FTogetherTest::Step(float Dt)
 		if (Net.GetState() == EState::Off)
 		{
 			if (!Net.GetProblem().IsEmpty()) { Done(false, Net.GetProblem()); return; }
-			if (Menu->Current() != EMenu::Together) { Shot(TEXT("1-title")); if (Waited > 5.f) { Say(TEXT("opening the page")); if (!Pressed(*Menu, "Together")) Menu->OpenTogether(); } return; }
+			if (Menu->Current() != EMenu::Together)
+			{
+				// Title, the Race club, and there the button.
+				if (Menu->Current() == EMenu::Title) { Shot(TEXT("1-title")); if (Waited > 5.f) { Say(TEXT("opening the Race club")); if (!Pressed(*Menu, "Races")) Menu->OpenTogether(); } return; }
+				Shot(TEXT("1b-club"));
+				if (Waited > 7.f) { Say(TEXT("opening the page")); if (!Pressed(*Menu, "Together")) Menu->OpenTogether(); }
+				return;
+			}
 			Shot(TEXT("2-doors"));
 			if (Role == TEXT("host")) { if (Waited > 5.f) { Pressed(*Menu, "Host"); Say(TEXT("opening a race")); } return; }
 			if (Role == TEXT("join")) { if (Pressed(*Menu, "Near0")) Say(TEXT("joining the one nearby")); return; }

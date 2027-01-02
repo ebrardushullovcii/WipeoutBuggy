@@ -23,7 +23,7 @@ for row in csv.DictReader(open(repo / 'data/race_tracks.csv', encoding='utf-8-si
         f = repo / 'art' / pathlib.Path(row['Art']).parent / 'renders' / shot
         if row['Name'] != 'SaltRush' and f.exists(): Image.open(f).convert('RGB').save(pics / f"race-{row['Name'].lower()}.png"); break
 failed = subprocess.run([repo / 'harness/build/play', 'raceclub', repo, maps, out]).returncode
-(out / 'shoot.js').write_text("""const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch();await Promise.all([0,1,2].map(async k=>{const p=await b.newPage({viewport:{width:1920,height:1080}});
+(out / 'shoot.js').write_text("""const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch();await Promise.all([0,1,2].map(async k=>{const p=await b.newPage({viewport:{width:process.env.CLUB_PHONE?2340:1920,height:1080}});
 for(const f of fs.readdirSync(__dirname).filter(f=>f.endsWith('.html')).filter((f,i)=>i%3==k)){await p.goto('file://'+__dirname+'/'+f);await p.evaluate(()=>window.Done);await p.screenshot({path:__dirname+'/'+f.replace('.html','.png')})}}));await b.close()})()""")
 subprocess.run(['node', out / 'shoot.js'], check=True)
 sys.exit(failed)

@@ -6,9 +6,14 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 31 December 2026, with the rule that what is in the game starts on and removing dead F1 switches. Before that, 30 December 2026, with later maps getting harder, sliding round towers and faster, longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 2 January 2027, with races out of the main game. Before that, 31 December 2026, with the rule that what is in the game starts on and removing dead F1 switches. Before that, 30 December 2026, with other game modes, Road Trip, later maps getting harder, sliding round towers and faster, longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### Races leave the main game · 2 January 2027
+
+- **Maps unlock without a race, and you only race in the Race club.** Everything players earned stays. This replaces "only winning the race opens the next map" of 23 December.
+- **Races are a mode of their own,** with cups, time trials, duels and records, like the other game modes. The owner hasn't seen it finished yet. [race-club.md](race-club.md) has all of it.
 
 ### Everything in the game starts on · 31 December 2026
 
@@ -16,6 +21,13 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Removed right away:** old-way toggles and code (pre-version-13 chest spots, new car's old weak boost, borrowed music and old-song switches, old tower-square stones, Bumper car wall-bounce off rivals, missed-plane race payouts, gapped fire trail, old whale drop and old Tsunami Flos, old camera rise for bosses/crowds, pre-balancing numbers toggle, old edge arrows and big middle wave signs, old ground-cut jets and rear wheel dust, old hardcoded weapon cadences and overwritten octopus slaps, old downgrade-able tower stats and float round clock, old placeholder crown/ice pop/bare wave foot/coloured link wires, still-title switch), measured-unhelpful off experiments (`ShipThingsRest`, `TowerShadowRate`, `ViewTowerTwisters`, `SharedHeights`), and eleven decided-out off features (surfer walk trails while building, Norbert's arrow following the car, surfers turning towards the car with the zeroed rules in `data/rules.csv`, wall-free front wheels, Max Volume stacking boosts, Big Phony one-bag map cap, towers seeing hidden Cardboard Sneaks, Hitchhiker hiding the road, Tank Topps forever teammate, races counting against the first-hour reveal cap, and Ski valley sledding only on the six slopes). Saved `DrivingTune.json` entries for removed lines are ignored quietly.
 - **Switched on:** the edge arrow pointing to the runaway chest while it runs (`RunawayArrow`, verified by `-MenuTest=runaway` and harness surprise tests).
 - **Pending one PC measurement (`Game/Tools/measure_off_switches.py`):** the unmeasured speed/look experiments and the three shadow switches (`BoardingPlaneShadow`, `DropShadows`, `LightShadowContact` — kept on if they look better and cost under 0.3 ms, otherwise removed).
+
+### Other game modes · 30 December 2026, 22:15
+
+- **They are part of the same game,** like Arena or TFT in League of Legends: they play very differently and may look different, but with the same engine, assets and quality. No shortcuts and no simplified versions.
+- **Tower defense is seen from above in the real 3D world,** with the game's own towers, surfers, plants, water and light. The flat board he saw first was ugly.
+- **Both modes become full modes** (1 January 2027), with their own mechanics, maps and content like the main game, and no small versions in between. The new look of tower defense's first island is right, and he judges the whole mode once it is polished and balanced.
+- **A version for the browser is fine for trying things quickly.** In the end everything belongs in the game.
 
 ### Later maps get a bit harder · 30 December 2026
 
@@ -33,6 +45,19 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Use the 15° setting in rounds.** When the car hits a tower, tree or wall nearly head-on, the steering chooses which way to slide. At a wider angle the car keeps going along it. In races the steering still chooses at every angle.
 - **The agents kept the existing F1 setting** on Driving. Saved angles still apply to rounds, and 90° restores the earlier handling.
 - In ten Easy rounds each, the Shopping cart on Moon Beach went from two wins to ten and the Stretch limo in Redwater from six to nine. With the earlier setting the simulated driver sometimes circled its own tower for minutes.
+
+### Road Trip, the survivor mode · 30 December 2026
+
+- **It is a mode of the same 3D game, like Arena or URF in League of Legends:** the same engine, car, models and quality, only another way to play. Where it differs from the rounds for no reason, the rounds are right. The browser version is only for quick tries.
+- **No base and no towers.** Only the car, on land that never ends and is different on every trip.
+- **You win after about 20 minutes.** It was 12 minutes at first, which he found too short.
+- **Endless after that, whenever the player wants it.** It keeps getting harder, so no car lasts forever.
+- **Between trips you can buy better cars and small upgrades,** like in Vampire Survivors. Cards, weapons and levels from a trip don't carry over.
+- **The agents chose** six bosses with the king last, one more lasting danger for every minute after the win, all prices, and the challenges that open cars, drivers and first weapons for free.
+- **Full modes, not small versions** (1 January): with their own mechanics, maps and content, like the main game.
+- **The agents chose** (1 January) the nine routes with their rules, two exits after every boss, the jobs, easy, medium, hard and wipeout, and that a trip you leave waits for you. On medium an average driver without anything from the shop should win about half of the trips.
+- **Much more to do and earn outside the trips** (2 January). It comes before other work on the mode. What somebody has already opened or bought stays theirs.
+- **The agents chose** (2 January) the small pool at the start, 157 more challenges, and a shop three times as big with things that change a trip and three things without an end.
 
 ### Faster and longer races · 30 December 2026
 
@@ -210,7 +235,7 @@ This replaces what was decided on 24 December about how fast rivals may be.
    | Drivers | 10 | 10 |
    | Bosses | 5 | 10. New, because of the many maps. [Which five](new-bosses.md) is the agents' suggestion |
 
-3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
+3. **Only after that, more maps:** 7 to 10 in total, about 8. Each new one brings a course for the Race club. Until then the next five are only designed.
 
 **New: how a round should be balanced** (23 and 24 December). What the owner wants, newest first:
 
@@ -336,11 +361,11 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 ### Progress and endless mode · 23 December 2026
 
-- **New: only winning the race opens the next map.** Losing it several times doesn't, and it takes no stars on top.
+- **The first win on a map opens the next one,** on any difficulty and with no stars on top. Until 2 January 2027 a race stood in between.
 - **New: the same rule opens every map.** The dam is a map like any other, with no rule of its own. It's only the last one for now, because more will follow.
 - Every map has four stars: for winning on easy, medium and hard, and for five waves of endless. Stars open the extra towers. Cars cost garage points.
 - **New: somebody who only plays on easy can reach the dam.**
-- **New: every map has endless mode.** After that comes the race to the next map.
+- **New: every map has endless mode.** After that comes the next map.
 - In endless you can replace weapons, but never carry more than usual. A replaced weapon starts at level 1.
 - In endless both paths of a tower can be finished, and mixing weapons and towers sets off silly reactions.
 
@@ -361,6 +386,16 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New:** opening it shows the mouse cursor, everything in it can be clicked, and the game keeps running.
 
 ## Decided by agents, not confirmed by the owner
+
+### The menus of Tower Defense and Road Trip · 2 January 2027
+
+- **Play on the title still leads straight to the main game's maps.** "More ways to play" leads to "Where to?", a page with a postcard for each way to play. Both modes are offered to everybody from the start.
+- **Both modes use the main game's signs, colors and plan for a page,** so all three feel like one game. See [mode-menus.md](mode-menus.md).
+- **Free play in Tower Defense has its own sign** beside the start button, once somebody has played a first game.
+
+### The Race club · 2 January 2027
+
+- **The Race club's content and numbers** (2 January 2027): five cups, seven duels, the race of the day, seven sets of rules for your own race, three classes, medals, stamps and ranks. Opening a map pays 250 points (`NewMap`), which is what the race on the way there used to bring. Courses open with their map. The gate on a map still offers the course behind it. See [race-club.md](race-club.md).
 
 ### Edge arrows · 29 December 2026
 
@@ -409,7 +444,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
 - **Race ram scale** (26 December, implementation choice). A normal ram deals 10 × (garage ram damage / 11) raised to the power 0.6. Damage taken from a ram uses the square root of the garage multiplier. The buggy deals 8.3 new and 13.4 fully upgraded. It takes 112% and 100% respectively. Impact speed and mass still count. The race picker shows the scaled car values before driver bonuses. The Race page in F1 blends both values from the old equal cars at 0% to the full race differences at 100%.
 - **Race driver bonuses** (26 December, implementation choices). Nana and Bella keep their boost bonuses. Tina takes 10% less damage, Crumbs reaches 30% farther for item boxes, Sir Floats ignores one hit per race and Kevin borrows one of those five bonuses once per race. The other drivers can race without a bonus. The picker shows the car's race numbers before the driver's bonus. Challenges still belong to defense rounds.
-- **Races in the menu** (24 December): the owner wants to click a race and just drive it, like a map of its own. How that works is ours: races have their own row below the maps, a race opens with the first win on the map above it and stays open for good, and it asks only for driver and car. F1 can open them all from the start.
+- **Races in the menu** (24 December): the owner wanted to click a race and just drive it. Since 2 January 2027 that happens in the Race club, and a race asks only for driver and car.
 - **The maps propose Medium, and only the tutorial is on Easy** (28 December, replaces "somebody new starts on easy" of 24 December): people went from the tutorial into a whole round on Easy without noticing. A choice you made before still counts, and Easy is one key away. The start button, Continue, the pause page and the result all name the difficulty. Building opens on the closest empty square beside a road where surfers already walk.
 - **Five cars at home on one map** (24 December): the owner asked for five more cars and drivers that suit certain places. Which places, who they are and what they do is ours, see [home-cars.md](home-cars.md). A home car feels less of its map's trouble, or gets more out of its help. It isn't faster there on a plain road, and everywhere else it drives like any other car. Each new driver opens with something you do on that map.
 - **The trucks' chain and music** (25 December): the tow truck's growing chain and the ice cream truck's music were in the simulation and in the garage upgrades, but not in the game. They're in now, with the numbers from the tables, see [trucks.md](trucks.md). One thing is ours: whoever grabs hold of the chain takes the weapon's hit once, when they let go, like the ones the dogs hold. The simulation counts it per second. Towing a tower to another square isn't built, so the tow truck still promises a bonus it doesn't have.

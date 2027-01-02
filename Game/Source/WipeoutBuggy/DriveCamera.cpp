@@ -9,6 +9,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "RaceController.h"
+#include "RoadTrip.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SeeCar.h"
@@ -229,9 +230,9 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 
 	// Only while driving in a round or a race. The garage, menus and the endings have their own ways.
 	const ARoundController* Player = Cast<ARoundController>(Car.GetController());
-	const ARoundGame* Game = Player ? Player->GetRound() : nullptr;
+	const ARoundGame* Game = Player ? Player->GetRound() : ARoadTrip::In(Car.GetWorld());
 	const ADamFinale* Finale = Game ? ADamFinale::Get(Car.GetWorld()) : nullptr;
-	const bool bMay = Game && !Game->IsOver() && Car.IsFree() && !(Player->Menu() && Player->Menu()->IsOpen()) && !(Finale && Finale->Act() != EFinaleAct::None);
+	const bool bMay = Game && !Game->IsOver() && Car.IsFree() && !(Player && Player->Menu() && Player->Menu()->IsOpen()) && !(Finale && Finale->Act() != EFinaleAct::None);
 	const ARaceController* Racer = Cast<ARaceController>(Car.GetController());
 	const bool bRace = Racer && Racer->MayLook() && Car.IsFree();
 	EDriveCamera Which = bMay || bRace ? Now() : EDriveCamera::Behind;
@@ -334,7 +335,7 @@ void FDriveCamera::MakeWay(const ABuggyPawn& Car, const FVector& Aim, bool bCut,
 {
 	const float Real = FMath::Min(float(FApp::GetDeltaTime()), 0.05f);
 	const ARoundController* Player = Cast<ARoundController>(Car.GetController());
-	ARoundGame* Game = Player ? Player->GetRound() : nullptr;
+	ARoundGame* Game = Player ? Player->GetRound() : ARoadTrip::In(Car.GetWorld());
 	ACrowd* Crowd = Game && FSeeCar::bOn && !Game->IsOver() && Car.IsFree() && !bBehind ? Game->Crowd() : nullptr;
 	if (!Crowd || Crowd->BossIndices().IsEmpty()) { WantBossUp = WantBossSide = 0.f; BossPull = 1.f; BossAgain = BossCalm = 0.f; }
 	else if (bCut || (BossAgain -= Real) <= 0.f)

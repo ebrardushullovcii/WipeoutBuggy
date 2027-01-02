@@ -31,6 +31,13 @@ What's decided and what's a suggestion stands at the top of each one.
 | [max-volume.md](max-volume.md) | The support tower |
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
+| [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. |
+| [race-club.md](race-club.md) | Races as a mode of their own: cups, time trials, duels, its tables and code. Decided by the owner, content by agents, 2 January 2027 |
+| [road-trip-state.md](road-trip-state.md) | Where Road Trip stands: what works, how hard it is, what is open and how to check it |
+| [road-trip-garage.md](road-trip-garage.md) | Everything between two Road Trips: challenges, the garage, and how to add a piece of your own |
+| [mode-menus.md](mode-menus.md) | The menus of every way to play: the way in, how a page is laid out, adding a page or a door, and pictures of them without Unreal |
+| [road-trip-enemies.md](road-trip-enemies.md) | What you fight in Road Trip: themes, events, elites, bosses and the endless part, and where to change them |
+| [Testing both new modes on a PC](../Game/Tools/modes-pc/README.md) | Tower Defense and Road Trip on hold: how to run their test in the shared line, and what reading the script showed |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
 | [boss-moves.md](boss-moves.md) | What the five bosses do, and how to give a new boss the same moves |
 | [new-enemies.md](new-enemies.md) | Ten more enemies, with [models](new-enemies/models.md) |
@@ -96,6 +103,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [numbers-13.md](numbers-13.md) | How hard version 13 is: more and weaker surfers, waves without steps, what players own on each map, chests, and every count before and after. 27 December |
 | [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
+| [phone-sleep.md](phone-sleep.md) | iPhone CPU sleep, frugal E-cores, hidden-power fixes, tick audit, and installed-engine iOS PGO workflow (`ios/sleep`) |
 | [real-game-scenes.md](real-game-scenes.md) | Scenes the real game and the harness play the same way, with the harness's numbers: ten weapons, all towers, a boss wave and a wave of special enemies. For the PC to play and compare |
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
 | [bouncing.md](bouncing.md) | Why a new car bounced after every landing on the spot, what stops it, and what stays as lively as it was |
@@ -213,3 +221,21 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, the race and driving fixes, and seeded scenarios |
 | [findings/long-play.md](findings/long-play.md) | Multi-hour soak testing in the harness (`harness/LongPlay.cpp`): 6 h continuous endless and 12 h single-process multi-map/race curves, cross-mode static merge-effect leaks, `float` clock drift/freeze rates (`WallOfSound::Song`, `Wildlife`, `Birds`, `ArtClock`, etc.) with exact files/lines and repeat commands |
 | [findings/maps-races-endless-cpu.md](findings/maps-races-endless-cpu.md) | Where the processor time goes on the other seven maps, the seven races, the final bosses and in endless waves 30 to 60, and what came of the two speed-ups: the walking grid is in, the corn field is out |
+| [findings/tide-01-break-the-rules.md](findings/tide-01-break-the-rules.md) | How the tower defense rules can be broken, and what was fixed |
+| [findings/tide-02-fourth-robot.md](findings/tide-02-fourth-robot.md) | A robot for the tower defense that plays like a good human, and what each wave does on every island |
+| [findings/tide-03-every-upgrade.md](findings/tide-03-every-upgrade.md) | All 180 upgrade steps of the tower defense measured against their texts |
+| [findings/tide-04-merges.md](findings/tide-04-merges.md) | The 14 merges of the tower defense: what each does, and whether it is worth its price |
+| [findings/tide-05-heroes-and-car.md](findings/tide-05-heroes-and-car.md) | The nine drivers of the tower defense: how much each is worth, standing and driving |
+| [findings/tide-06-bosses.md](findings/tide-06-bosses.md) | The ten bosses of the tower defense: which moves can be stopped, and with what |
+| [findings/tide-08-special-rules-and-jobs.md](findings/tide-08-special-rules-and-jobs.md) | How often the special rules, the game of the day and the 52 island jobs of the tower defense are won |
+| [findings/tide-10-browser-by-clicks.md](findings/tide-10-browser-by-clicks.md) | The browser version of the tower defense played by clicks on six screen sizes |
+| [findings/tide-11-every-word.md](findings/tide-11-every-word.md) | The tower defense texts that changed, old and new |
+| [findings/tide-12-faster-rules.md](findings/tide-12-faster-rules.md) | How the rules of the tower defense got up to 18 percent faster without changing a game |
+| [findings/tide-13-windows-review.md](findings/tide-13-windows-review.md) | What Windows would complain about in the tower defense code |
+| [findings/tide-14-unreal-review-by-reading.md](findings/tide-14-unreal-review-by-reading.md) | Bugs found by reading the tower defense code in Unreal |
+| [findings/tide-15-tests-that-stay.md](findings/tide-15-tests-that-stay.md) | The tower defense tests that stay: what `harness/tide/run-tests.sh` covers |
+| [findings/tide-16-colors-for-everybody.md](findings/tide-16-colors-for-everybody.md) | Which colors of the tower defense look the same to color-blind players, and what to do about it |
+| [findings/tide-22-legends.md](findings/tide-22-legends.md) | The fifteen legendary towers: what each costs, does and is worth |
+| [findings/tide-07-prizes-and-workshop.md](findings/tide-07-prizes-and-workshop.md) | What every prize and workshop step is worth, and how long the workshop takes to finish |
+| [findings/tide-21-hero-talents.md](findings/tide-21-hero-talents.md) | The drivers' 54 talents and how each pair was balanced |
+| [findings/tide-25-three-more-islands.md](findings/tide-25-three-more-islands.md) | Three more islands for the tower defense: roads, hills and waves |

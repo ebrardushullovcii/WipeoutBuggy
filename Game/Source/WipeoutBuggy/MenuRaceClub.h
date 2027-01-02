@@ -28,6 +28,8 @@ struct FRaceClubPage
 	TMap<FName, float> Times;
 	TOptional<FRaceClub::FPrize> Won;
 	double WonAt = 0;
+	/** Somebody's first visit: what there is to do here, once. */
+	bool bWelcome = false;
 
 private:
 	void Start(const FRaceStart& Race);
@@ -45,4 +47,6 @@ private:
 	void PaintFree(Sign::FPainter& P);
 	void PaintCard(Sign::FPainter& P);
 	void PaintPrize(Sign::FPainter& P);
+	void PaintWelcome(Sign::FPainter& P);
+	void Welcomed();
 };

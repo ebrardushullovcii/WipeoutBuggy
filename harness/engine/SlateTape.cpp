@@ -67,10 +67,10 @@ void FSlateTape::Blur(uint32 L, const FPaintGeometry&, float Strength) { Items.p
 
 std::vector<FSlateTape::FItem> FSlateTape::InOrder() const { std::vector<FItem> All = Items; std::stable_sort(All.begin(), All.end(), [](const FItem& A, const FItem& B) { return A.Layer < B.Layer; }); return All; }
 
-std::string FSlateTape::Page(const std::string& Behind) const
+std::string FSlateTape::Page(const std::string& Behind, int Wide) const
 {
 	const std::vector<FItem> All = InOrder();
-	std::string Out = "<canvas id=c width=1920 height=1080></canvas><script>const Files={";
+	std::string Out = "<canvas id=c width=" + std::to_string(Wide) + " height=1080></canvas><script>const Files={";
 	std::map<std::string, bool> Used; for (const FItem& I : All) if (I.Js[0] == 'P') Used[I.Js.substr(3, I.Js.find('"', 3) - 3)] = true;
 	for (const auto& [Name, b] : Used) if (const auto Is = Pictures.find(Name); Is != Pictures.end()) Out += "\"" + Name + "\":\"" + Is->second.File + "\",";
 	if (!Behind.empty()) Out += "\"\":\"" + Behind + "\"";
@@ -85,9 +85,9 @@ function L(p,w,k){x.resetTransform();x.strokeStyle=k;x.lineWidth=w;x.lineJoin='r
 const Tri=p=>{x.beginPath();for(let i=0;i<p.length;i+=6){let q=p.slice(i,i+6);if((q[2]-q[0])*(q[5]-q[1])-(q[4]-q[0])*(q[3]-q[1])<0)q=[q[0],q[1],q[4],q[5],q[2],q[3]];x.moveTo(q[0],q[1]);x.lineTo(q[2],q[3]);x.lineTo(q[4],q[5]);x.closePath()}x.fill()};
 function S(p,k){x.resetTransform();x.fillStyle=k;Tri(p)}
 function G(p,a,b,d,e,k,l){x.resetTransform();const g=x.createLinearGradient(a,b,d,e);g.addColorStop(0,k);g.addColorStop(1,l);x.fillStyle=g;Tri(p)}
-function B(s){const d=Object.assign(document.createElement('canvas'),{width:1920,height:1080});d.getContext('2d').drawImage(c,0,0);x.resetTransform();x.filter=`blur(${s}px)`;x.drawImage(d,0,0);x.filter='none'}
+function B(s){const d=Object.assign(document.createElement('canvas'),{width:c.width,height:1080});d.getContext('2d').drawImage(c,0,0);x.resetTransform();x.filter=`blur(${s}px)`;x.drawImage(d,0,0);x.filter='none'}
 async function Draw(){await Promise.all(Face.map(f=>document.fonts.load('20px '+f)));await Promise.all(Object.entries(Files).map(([n,f])=>new Promise(go=>{const i=new Image;i.onload=()=>{I[n]=i;go()};i.onerror=go;i.src=f})));
-if(I['']){const i=I[''],k=Math.max(1920/i.width,1080/i.height);x.drawImage(i,(1920-i.width*k)/2,(1080-i.height*k)/2,i.width*k,i.height*k)}else F([1,0,0,1,0,0],1920,1080,0,'#7fb3a6');
+if(I['']){const i=I[''],k=Math.max(c.width/i.width,1080/i.height);x.drawImage(i,(c.width-i.width*k)/2,(1080-i.height*k)/2,i.width*k,i.height*k)}else F([1,0,0,1,0,0],c.width,1080,0,'#7fb3a6');
 )JS";
 	for (const FItem& I : All) Out += (I.Clip.empty() ? I.Js : I.Clip + (I.Js.find('\n') == std::string::npos ? I.Js : "{" + I.Js + "}") + ")") + ";\n";
 	return Out + "}window.Done=Draw()</script>";

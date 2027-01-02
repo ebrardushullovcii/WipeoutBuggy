@@ -50,6 +50,8 @@ public:
 	float Help = 1.f;
 	/** How fast they go against this car next to the buggy, see FRaceData::CarOf. */
 	float CarPace = 1.f;
+	/** The race club: above 1 more of them attack at once and with shorter breaks, and all of them drive that much faster or slower. */
+	float Mood = 1.f, Faster = 1.f;
 	/** A loss keeps the original finish on the next try. A win counts for this course in any car. */
 	bool bWonCourse = false;
 	float SprintMetres() const;

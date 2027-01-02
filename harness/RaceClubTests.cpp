@@ -22,26 +22,32 @@
 #include "RoundGame.h"
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <unistd.h>
+
+void DrawTogether(SMenuScreens& M, const std::function<void(const char*)>& Save); // RaceNetPlay.cpp
 
 namespace
 {
 	int Bad = 0;
+	/** CLUB_PHONE=1: the menus as an iPhone shows them. */
+	const bool bPhone2 = std::getenv("CLUB_PHONE") != nullptr;
+	const float Wide2 = bPhone2 ? 2340.f : 1920.f;
 	void Check(bool b, const FString& What) { std::printf("%s  %s\n", b ? "ok  " : "BAD ", ToUtf8(*What).c_str()); std::fflush(stdout); if (!b) ++Bad; }
 	std::string Repo2, Maps2, Out2, Art;
 
 	void Save(SWidget& Screen, const std::string& Name, const char* Behind = "")
 	{
 		if (FSlateTape::Pictures.empty()) return;
-		FSlateTape Tape; const FGeometry Geo = FGeometry::MakeRoot(FVector2f(1920, 1080), FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
+		FSlateTape Tape; const FGeometry Geo = FGeometry::MakeRoot(FVector2f(Wide2, 1080), FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
 		FSlateTape::On = &Tape;
-		for (int i = 0; i < 150; ++i) { FApp::Now_ += 1. / 60.; Screen.Tick(Geo, FApp::Now_, 1.f / 60.f); Tape.Items.clear(); Screen.OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1920, 1080), List, 0, FWidgetStyle(), true); }
+		for (int i = 0; i < 150; ++i) { FApp::Now_ += 1. / 60.; Screen.Tick(Geo, FApp::Now_, 1.f / 60.f); Tape.Items.clear(); Screen.OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, Wide2, 1080), List, 0, FWidgetStyle(), true); }
 		std::ofstream F(Out2 + "/" + Name + ".html"); F << "<meta charset=utf-8><style>body{margin:0}"; const char* Faces[] = { "Sign", "BowlbyOne-Regular", "Bold", "BarlowSemiCondensed-Bold", "ExtraBold", "BarlowSemiCondensed-ExtraBold", "Black", "BarlowSemiCondensed-Black" };
 		for (int i = 0; i < 8; i += 2) F << "@font-face{font-family:" << Faces[i] << ";src:url(" << Art << "screens/fonts/" << Faces[i + 1] << ".ttf)}";
-		F << "</style>" << Tape.Page(*Behind ? Art + "screens/img/bg/" + Behind + ".jpg" : std::string()); FSlateTape::On = nullptr;
+		F << "</style>" << Tape.Page(*Behind ? Art + "screens/img/bg/" + Behind + ".jpg" : std::string(), int(Wide2)); FSlateTape::On = nullptr;
 	}
 	/** Screens paint once without a tape too, so that their buttons are there. */
-	void Look(SWidget& Screen) { const FGeometry Geo = FGeometry::MakeRoot(FVector2f(1920, 1080), FSlateLayoutTransform(1.f)); FSlateWindowElementList List; FApp::Now_ += 1. / 60.; Screen.Tick(Geo, FApp::Now_, 1.f / 60.f); Screen.OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1920, 1080), List, 0, FWidgetStyle(), true); }
+	void Look(SWidget& Screen) { const FGeometry Geo = FGeometry::MakeRoot(FVector2f(Wide2, 1080), FSlateLayoutTransform(1.f)); FSlateWindowElementList List; FApp::Now_ += 1. / 60.; Screen.Tick(Geo, FApp::Now_, 1.f / 60.f); Screen.OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, Wide2, 1080), List, 0, FWidgetStyle(), true); }
 
 	void Pictures()
 	{
@@ -59,7 +65,7 @@ namespace
 	UWorld* OpenCoast(SMenuScreens*& Menu, TSharedPtr<SMenuScreens>& Hold)
 	{
 		FStage::LoadMap(Maps2, TEXT("Coast"));
-		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -ProfileDir=%sprofile"), *FString(FHarnessFiles::Saved.c_str())), 1);
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium%s -ProfileDir=%sprofile"), bPhone2 ? TEXT(" -faketouches") : TEXT(""), *FString(FHarnessFiles::Saved.c_str())), 1);
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
 		for (int i = 0; i < 5; ++i) W->Step(1.f / 60.f);
 		if (!PC) return nullptr;
@@ -114,20 +120,36 @@ int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::st
 	}
 
 	UProfile* Me = UProfile::Get(W);
-	Me->FinishRace("SaltRush", "Redwater", true, 3, "SaltRushFast", 123.4f);
+	// ---- the maps, without a race between them
+	const auto Maps3 = [&](const std::string& Name) { M->Open(EMenu::Map); Save(*M, Name); M->Spots.Focus("Map1"); Save(*M, Name + "-next"); };
+	Maps3("80-maps-new");
+	{
+		// A whole win, paid like any other: it opens the next map at once.
+		ARoundGame* R = nullptr; for (TActorIterator<ARoundGame> It(W); It; ++It) R = *It;
+		M->Round = R; M->Pick.Map = "Coast"; M->Pick.Difficulty = "Easy"; M->BeginDefense(); Look(*M);
+		R->WaveNow = R->WaveCount(); R->Phase = ERoundPhase::Won; M->Watch(.01f); for (int i = 0; i < 400 && M->Current() != EMenu::Result; ++i) { while (Me->NewDrivers().Num()) Me->Met(Me->NewDrivers()[0]); if (M->Current() == EMenu::Meet) M->Open(EMenu::Result); M->Watch(.05f); Look(*M); }
+		Check(Me->Owns("Map", "Redwater") && M->Pay.Opened.Contains("Map_Redwater") && M->Current() == EMenu::Result, FString::Printf(TEXT("winning Sunbreak Cay opens Redwater at once, %d points"), M->Pay.Points));
+		Save(*M, "82-result");
+	}
+	Maps3("81-maps-won");
+	Me->Unlock("Map", "Dam"); // Dam: a map that somebody opened with a race, before races left the main game
+	Me->FinishRace("SaltRush", true, 3, "SaltRushFast", 123.4f);
 	const int32 HadPoints = Me->Points(); const float HadTime = Me->RaceTime("SaltRushFast");
-	Check(Me->HasWonRace("SaltRush") && Me->Owns("Map", "Redwater"), TEXT("the old save has a won race and the map behind it"));
+	Check(Me->HasWonRace("SaltRush") && Me->Owns("Map", "Redwater") && Me->Owns("Map", "Dam"), TEXT("the old save has a won race, and maps from a win and from a race"));
 	M->Open(EMenu::Title); Save(*M, "01-title"); Look(*M);
 	M->Spots.Focus("Races"); M->Spots.Act(); Look(*M);
 	Check(M->Current() == EMenu::Races, TEXT("the title's sign leads to the club"));
-	Save(*M, "02-cups");
 	FRaceClubPage& P = *M->ClubPage;
+	Check(P.bWelcome, TEXT("the first visit starts with a welcome")); Save(*M, "02-welcome"); Look(*M); M->Spots.Focus("Thanks"); M->Spots.Act();
+	M->Open(EMenu::Title); M->Open(EMenu::Races); Check(!P.bWelcome, TEXT("and the next one doesn't"));
+	Save(*M, "02-cups");
 	P.Show(FRaceClubPage::Trials); Save(*M, "03-trials"); P.Show(FRaceClubPage::Duels); Save(*M, "04-duels"); P.Show(FRaceClubPage::Daily); Save(*M, "05-daily"); P.Show(FRaceClubPage::Free); Save(*M, "06-free"); P.Show(FRaceClubPage::Card); Save(*M, "07-card");
 	P.Show(FRaceClubPage::Cups); FRaceClubPage::Cup = 0; Look(*M); M->Spots.Focus("Go"); M->Spots.Act(); Look(*M);
 	Check(M->Current() == EMenu::Ride && FRaceClub::Run(*Me).Cup == "SaltyCup", TEXT("starting the cup leads to the cars, and the cup is in the save"));
 	Save(*M, "08-ride");
 	M->BackOne(); Look(*M); Check(M->Current() == EMenu::Races, TEXT("back from the cars is back at the club")); Save(*M, "09-cup-waits");
 
+	if (std::getenv("CLUB_MENUS")) { std::printf(Bad ? "%d BAD\n" : "all good\n", Bad); std::fflush(stdout); _exit(Bad ? 1 : 0); } // only the pictures of the menus
 	// ---- the whole cup
 	Look(*M); M->Spots.Focus("Go"); M->Spots.Act(); Look(*M); FStage::Wanted = NAME_None; M->Spots.Focus("Go"); M->Spots.Act();
 	Check(FStage::Wanted.ToString().Contains(TEXT("SaltRush")) && FRaceClub::Next.IsSet(), TEXT("the menus ask for ") + FStage::Wanted.ToString());
@@ -212,5 +234,30 @@ int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::st
 		const FRaceCupRun Again = FRaceClub::Run(*Me); Check(Again.Done == 2 && Again.Cup == "OddCup" && FRaceClub::Standings(Again)[0].Who == "You", TEXT("a cup in the middle comes back from the save"));
 	}
 	M->Open(EMenu::Races); Save(*M, "70-cup-waits"); M->ClubPage->Show(FRaceClubPage::Trials); Save(*M, "71-trials"); M->ClubPage->Show(FRaceClubPage::Duels); Save(*M, "72-duels"); M->ClubPage->Show(FRaceClubPage::Card); Save(*M, "73-card"); M->Open(EMenu::Title); Save(*M, "74-title");
+	DrawTogether(*M, [&](const char* Name) { Save(*M, Name); });
 	std::printf(Bad ? "%d BAD\n" : "all good\n", Bad); std::fflush(stdout); _exit(Bad ? 1 : 0);
+}
+
+/** One line for every race: play raceclubdrives <repo> <maps> <good|average|careful> <races per setup> <a setup as FRaceSetup::ToText writes it>... Its seed is the first one. */
+int DriveRaceClub(const std::string& Repo, const std::string& Maps, const std::string& Player, int Times, const std::vector<std::string>& Setups)
+{
+	Maps2 = Maps; FHarnessFiles::Saved = "/tmp/raceclub/" + std::to_string(getpid()) + "/";
+	FStage::Wake(Repo);
+	if (!FStage::LoadMap(Maps, TEXT("Coast"))) return 1; // the tables come with the first level
+	FStage::Open(TEXT("-RoundTest=mixed"), 1);
+	for (const std::string& Text : Setups)
+	{
+		FRaceStart S; S.For = ERaceFor::Free;
+		if (!FRaceSetup::FromText(FString(Text.c_str()), S.Setup)) { std::printf("no such race: %s\n", Text.c_str()); return 1; }
+		const int32 First = FMath::Max(S.Setup.Seed, 1);
+		for (int i = 0; i < Times; ++i)
+		{
+			S.Setup.Seed = First + i; FRaceClub::Next = S; FStage::Wanted = S.Setup.Course; UWorld* W = nullptr;
+			ARaceDirector* Race = OpenRace(W, Player.c_str()); if (!Race) return 1;
+			DriveOut(W, Race); const FRacer& Me = *Race->GetPlayer();
+			int32 Gone = 0, Wipe = 0; float Best = 9999.f, Last = 0.f; for (const FRacer& X : Race->GetRacers()) if (!X.bPlayer) { Gone += X.bGone; Wipe += X.Wipeouts; if (X.bFinished && !X.bGone) { Best = FMath::Min(Best, X.Time); Last = FMath::Max(Last, X.Time); } }
+			std::printf("%s,%s,%d,%d,%.1f,%d,%d,%d,%d,%.1f,%.1f,%d,%d,%.2f\n", Text.c_str(), Player.c_str(), S.Setup.Seed, Me.Place, Me.Time, Me.bFinished, Me.bGone, Me.Wipeouts, Me.HitsTaken, Best, Last, Gone, Wipe, FRaceFeel::LongerNow); std::fflush(stdout);
+		}
+	}
+	_exit(0);
 }

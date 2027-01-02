@@ -80,7 +80,7 @@ void AMenuTest::Begin(const FString& InName)
 	FParse::Value(FCommandLine::Get(), TEXT("MenuTag="), Tag);
 	FString Video, FFmpeg;
 	// The riders' film starts with its wave, not with the title.
-	if (Name != TEXT("riders") && FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
+	if (Name != TEXT("riders") && Name != TEXT("tideshow") && FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
 }
 
 void AMenuTest::Press(const FKey& K)
@@ -96,6 +96,8 @@ void AMenuTest::Fill()
 	const auto Is = [this](EMenu P) { return TFunction<bool()>([this, P] { return Menu->Current() == P; }); };
 	const auto Keys = [this](TArray<FKey> K) { return TFunction<void()>([this, K] { for (const FKey& One : K) Press(One); }); };
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("tideshow")) { FillTideShow(); return; }
+	if (Name.StartsWith(TEXT("tide"))) { FillTide(); return; }
 	if (Name == TEXT("controlcheck") || Name == TEXT("control137")) { FillControlCheck(); return; }
 	if (Name == TEXT("buttons") || Name == TEXT("buttonsload")) { FillButtons(); return; }
 	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
@@ -105,6 +107,11 @@ void AMenuTest::Fill()
 	if (Name == TEXT("presses")) { FillPresses(); return; }
 	if (Name == TEXT("newcomer")) { FillNewcomer(); return; }
 	if (Name == TEXT("gate")) { FillGate(); return; }
+	if (Name == TEXT("auto")) { FillAuto(); return; }
+	if (Name == TEXT("picture")) { FillPicture(); return; }
+	if (Name == TEXT("phonedrive")) { FillPhoneDrive(); return; }
+	if (Name == TEXT("phonetexts")) { FillPhoneTexts(); return; }
+	if (Name == TEXT("phoneedges")) { FillPhoneEdges(); return; }
 	if (Name == TEXT("views")) { FillViews(); return; }
 	if (Name == TEXT("boost")) { FillBoost(); return; }
 	if (Name == TEXT("fire")) { FillFire(); return; }
@@ -119,6 +126,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("shipcompany")) { FillShipCompany(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("mappage")) { FillMapPage(); return; }
+	if (Name == TEXT("trip")) { FillTrip(); return; }
 	if (Name == TEXT("runaway")) { FillRunaway(); return; }
 	if (Name == TEXT("drivers"))
 	{
@@ -2179,10 +2187,10 @@ void AMenuTest::FillRest()
 	{
 		const auto Wave = [this] { return TFunction<void()>([this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }); };
 		Stops = {
-			{ TEXT("map_none"), 1.2f, [this] { Me().Unlock("Driver", "Kevin"); /* nobody drives in here, which is just what he waits for */ Me().SetStars(0); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 0 && !Me().IsRaceOpen("Redwater") && !Me().Owns("Tower", "Decoy") && Me().Owns("Tower", "Freezer"); } },
+			{ TEXT("map_none"), 1.2f, [this] { Me().Unlock("Driver", "Kevin"); /* nobody drives in here, which is just what he waits for */ Me().SetStars(0); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 0 && !Me().Owns("Map", "Redwater") && !Me().Owns("Tower", "Decoy") && Me().Owns("Tower", "Freezer"); } },
 			{ TEXT("start"), 1.f, [this] { Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			// A win on medium is worth the easy star too. It opens a race and every tower that needs one or two stars.
-			{ TEXT("won"), 6.f, [this, Finish] { Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Menu->Pay.Stars == 3 && Menu->Pay.StarsBefore == 0 && Menu->Pay.Opened.Num() == 1 + FGameData::Get().Table("unlocks").Rows.FilterByPredicate([](const FDataRow& R) { return R.Name("Kind") == "Tower" && R.Name("Needs") == "Stars" && R.Int("Amount") <= 2; }).Num() && Me().IsRaceOpen("Redwater") && !Me().IsRaceOpen("Dam") && Me().Owns("Tower", "Decoy") && !Me().Owns("Tower", "Lighthouse"); } },
+			// A win on medium is worth the easy star too. It opens the next map and every tower that needs one or two stars.
+			{ TEXT("won"), 6.f, [this, Finish] { Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Menu->Pay.Stars == 3 && Menu->Pay.StarsBefore == 0 && Menu->Pay.Opened.Num() == 1 + FGameData::Get().Table("unlocks").Rows.FilterByPredicate([](const FDataRow& R) { return R.Name("Kind") == "Tower" && R.Name("Needs") == "Stars" && R.Int("Amount") <= 2; }).Num() && Me().Owns("Map", "Redwater") && !Me().Owns("Map", "Dam") && Me().Owns("Tower", "Decoy") && !Me().Owns("Tower", "Lighthouse"); } },
 			{ TEXT("stay"), 1.6f, [this] { KillsWas = Me().Points(); Press(EKeys::Two); }, [this] { return !Menu->IsOpen() && Round->IsEndless() && Round->GetPhase() == ERoundPhase::Ready && Me().Points() == KillsWas; } },
 			{ TEXT("extra_1"), 2.f, [this] { Round->StartWave(); }, [this] { const FWaveInfo* W = Round->WaveInfo(); return W && W->Number == Round->WaveCount() + 1 && W->HealthMultiplier > Round->AllWaves()[Round->WaveCount() - 1].HealthMultiplier * 1.15f; } },
 			{ TEXT("extra_1_done"), 1.5f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->ExtraCleared() == 1 && Round->CanStartWave(); } },
@@ -2192,15 +2200,15 @@ void AMenuTest::FillRest()
 			{ TEXT("end"), 6.f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Menu->Current() == EMenu::Result && Me().Points() == KillsWas + UProfile::PointsForExtra(5, "Medium") && Me().StarsOn("Coast") == 11 && Me().BestExtra("Coast") == 5 && Me().HasWon("Coast", "Medium"); } },
 			{ TEXT("map_three"), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 3; } },
 			{ TEXT("map_dam"), .8f, Keys({ EKeys::Right, EKeys::Right }), [this] { return Menu->ShownMap == 2; } },
-			// One rule for all races: with three stars the coast is still enough, with four it isn't.
+			// One rule for all maps: with three stars the coast is still enough, with four it isn't.
 			// The full list of waves: who waits there, on the map page and on the sign before every wave.
 			{ TEXT("bosses_map"), 1.f, [this] { ARoundGame::Mode = "Normal"; Menu->Open(EMenu::Map); Then([this] { Menu->Spots.Focus("Map0"); }); }, [this] { return SRoundScreens::BossesIn(FGameData::Get().Waves("Normal", "Coast")).Num() == 2; } },
 			{ TEXT("bosses_sign"), 1.4f, [this] { Menu->StartRound(); }, [this] { return Round->WaveCount() > 5; } },
 			{ TEXT("bosses_now"), 1.4f, [this] { Round->SkipTo(8); }, [this] { return Round->WaveInfo() && Round->WaveInfo()->Number == 8; } },
 			{ TEXT("bosses_out"), .5f, [this] { ARoundGame::Mode = "Playtest"; Menu->Open(EMenu::Map); }, Is(EMenu::Map), false },
-			{ TEXT("race_4"), .8f, [this] { UProfile::RaceStars = 4; Menu->Open(EMenu::Map); Press(EKeys::Right); }, [this] { return !Me().IsRaceOpen("Redwater") && Me().StarsToRace("Redwater") == 1; } },
-			{ TEXT("race_3"), .3f, [this] { UProfile::RaceStars = 3; }, [this] { return Me().IsRaceOpen("Redwater"); }, false },
-			{ TEXT("race_data"), .3f, [this] { UProfile::RaceStars = 0; }, [this] { return Me().IsRaceOpen("Redwater") && UProfile::StarsForRace() == 1; }, false },
+			{ TEXT("next_4"), .8f, [this] { UProfile::MapStars = 4; Menu->Open(EMenu::Map); Press(EKeys::Right); }, [this] { return !Me().Owns("Map", "Redwater") && Me().StarsToOpen("Redwater") == 1; } },
+			{ TEXT("next_3"), .3f, [this] { UProfile::MapStars = 3; }, [this] { return Me().Owns("Map", "Redwater"); }, false },
+			{ TEXT("next_data"), .3f, [this] { UProfile::MapStars = 0; }, [this] { return Me().Owns("Map", "Redwater") && UProfile::StarsForMap() == 1; }, false },
 			{ TEXT("towers"), 1.f, [this] { Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
 			{ TEXT("all_stars"), 1.f, [this] { Me().SetStars(14); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 14 && !Me().NextForStars() && Me().Owns("Tower", "Lighthouse") && Me().TowerSpots() == UProfile::MostTowerSpots(); } },
 			// What F1 takes away has to stay away after a restart, so it has to be gone from the file as well.
@@ -2257,46 +2265,32 @@ void AMenuTest::FillRest()
 			{ TEXT("won"), 5.f, [this, Finish] { Then([this] { Menu->Open(EMenu::Towers); Menu->StartRound(); }); Then(Finish(true)); Then([this] { Round->Crowd()->Clear(); }); }, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; } },
 			{ TEXT("won_result"), 4.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); }, Is(EMenu::Result) },
 			{ TEXT("title_again"), 1.2f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) } });
-		// Every map and the race behind it, first as somebody who has only won the coast, then with all of them open
+		// Every map, first as somebody who has only won the coast, then with all of them open
 		for (int32 Turn = 0; Turn < 2; ++Turn)
 			for (int32 i = 0, All = FGameData::Get().Table("maps").Rows.Num(); i < All; ++i)
-				for (const bool bRace : { false, true })
-					Stops.Add({ FString::Printf(TEXT("%s_%d%s"), Turn ? TEXT("open") : TEXT("shut"), i, bRace ? TEXT("_race") : TEXT("")), .9f, [this, Turn, i, bRace]
-					{
-						UProfile::bAllRaces = Turn > 0;
-						if (i == 0 && !bRace) { if (Turn) Me().SetPoints(100000); Menu->Open(EMenu::Map); for (int32 k = 0; k < 12; ++k) Press(EKeys::Left); }
-						else if (bRace) Press(EKeys::Down);
-						else { Press(EKeys::Up); Press(EKeys::Right); }
-					}, {} });
+				Stops.Add({ FString::Printf(TEXT("%s_%d"), Turn ? TEXT("open") : TEXT("shut"), i), .9f, [this, Turn, i]
+				{
+					if (i == 0) { if (Turn) Me().UnlockEverything(); Menu->Open(EMenu::Map); }
+					Menu->Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), i)));
+				}, [this, i] { return Menu->ShownMap == i; } });
 		return;
 	}
 	if (Name == TEXT("races"))
 	{
-		const auto Up = [this](FName Race) { return Menu->Current() == EMenu::Map && Menu->ShownRace == Race; };
 		Stops = {
-			// Somebody new sees that there are races, and what opens the first one.
-			{ TEXT("new"), 1.2f, [this] { Me().SetStars(0); Menu->Open(EMenu::Map); }, [this, Up] { return Up(NAME_None) && Menu->ShownMap == 0 && Menu->MapRow.Num() >= 3; } },
-			{ TEXT("shut"), .8f, Keys({ EKeys::Down }), [this, Up] { return Up("SaltRush") && !Me().CanRace("Redwater"); } },
-			{ TEXT("stays_shut"), .5f, Keys({ EKeys::Enter }), [this, Up] { return Up("SaltRush") && Menu->Racing.IsNone(); }, false },
-			{ TEXT("second_shut"), .8f, Keys({ EKeys::Right }), [this, Up] { return Up("PipeDream") && !Me().CanRace("Dam"); } },
-			// One win opens it. A race needs a driver and a car, but no difficulty and no towers.
-			{ TEXT("open"), .8f, [this] { Me().WinMap("Coast", "Medium"); Press(EKeys::Left); }, [this, Up] { return Up("SaltRush") && Me().CanRace("Redwater") && !Me().Owns("Map", "Redwater"); } },
-			{ TEXT("car"), 1.f, Keys({ EKeys::Enter }), [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; } },
+			// Somebody new: one map, and a win there opens the next. The races have their own sign on the title.
+			{ TEXT("new"), 1.2f, [this] { Me().SetStars(0); Menu->Open(EMenu::Map); }, [this] { return Menu->ShownMap == 0 && !Me().Owns("Map", "Redwater"); } },
+			{ TEXT("shut"), .8f, Keys({ EKeys::Right }), [this] { return Menu->ShownMap == 1; } },
+			{ TEXT("way_there"), .8f, Keys({ EKeys::Enter }), [this] { return Menu->Current() == EMenu::Map && Menu->ShownMap <= 1; }, false },
+			{ TEXT("open"), .8f, [this] { Me().WinMap("Coast", "Medium"); Menu->Pick.Map = "Coast"; Menu->Open(EMenu::Title); }, [this] { return Me().CanUse("Map", "Redwater") && !Me().Owns("Map", "Dam") && Menu->UpNext() == TEXT("New: Redwater"); } },
+			{ TEXT("club"), 1.2f, [this] { Point("Races"); Press(EKeys::Enter); }, Is(EMenu::Races) },
+			{ TEXT("car"), 1.f, [this] { Menu->PickRace("SaltRush"); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; } },
 			{ TEXT("garage"), .8f, Keys({ EKeys::E }), [this] { return Menu->Current() == EMenu::Garage && Menu->Racing == "SaltRush"; } },
 			{ TEXT("car_again"), .5f, Keys({ EKeys::Q }), Is(EMenu::Ride), false },
-			{ TEXT("back"), .5f, Keys({ EKeys::Escape }), [this, Up] { return Up("SaltRush") && Menu->Racing.IsNone(); }, false },
-			{ TEXT("a_map"), .5f, Keys({ EKeys::Up, EKeys::Enter }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is(Menu->LastLevel()) && Menu->Racing.IsNone() && Menu->Pick.Map == "Coast"; }, false },
-			// The locked map's own button leads to the same race.
-			{ TEXT("from_map"), .8f, [this] { Menu->Open(EMenu::Map); Press(EKeys::Right); Point("Go"); Press(EKeys::Enter); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; }, false },
-			// After the map is open the race stays, however the map was opened.
-			{ TEXT("for_good"), .8f, [this] { Me().Unlock("Map", "Redwater"); Me().SetStars(0); Menu->Open(EMenu::Map); }, [this, Up] { return Up("SaltRush") && Me().CanRace("Redwater") && !Me().CanRace("Dam"); } },
-			{ TEXT("all_open"), .8f, [this] { UProfile::bAllRaces = true; Press(EKeys::Right); }, [this, Up] { return Up("PipeDream") && Me().CanRace("Dam"); } },
-			{ TEXT("not_all"), .4f, [this] { UProfile::bAllRaces = false; }, [this] { return !Me().CanRace("Dam"); }, false },
-			{ TEXT("mouse"), .8f, [this] { Then([this] { Menu->MouseMoved(Menu->Spots.MiddleOf("Race_SaltRush") * Player->ViewScale() * Menu->Fit); Menu->Click(); }); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; }, false },
-			// Play says which map comes next, also right after looking at a race, and that map is up behind it.
-			{ TEXT("next_map"), 1.f, [this] { Me().SetPoints(100); Menu->Open(EMenu::Map); Menu->ShownRace = NAME_None; Menu->ShowMap("Redwater"); Menu->Next(); Menu->ChooseLevel(2); Menu->Open(EMenu::Map); Press(EKeys::Down); Then([this] { Press(EKeys::Escape); }); }, [this] { return Menu->Current() == EMenu::Title && Menu->UpNext() == TEXT("Last: Redwater, Hard"); } },
-			{ TEXT("next_opens"), 1.8f, [this] { Point("Play"); Press(EKeys::Enter); }, [this, Up] { return Up(NAME_None) && Menu->ShownMap == 1; }, false },
-			{ TEXT("next_long"), 1.f, [this] { Menu->Open(EMenu::Title); Menu->Pick.Map = "Airport"; }, [this] { return Menu->UpNext() == TEXT("Last: Lost Luggage International, Hard"); } } };
+			{ TEXT("back"), .5f, Keys({ EKeys::Escape }), [this] { return Menu->Current() == EMenu::Races && Menu->Racing.IsNone(); }, false },
+			// Play says which map it opens on.
+			{ TEXT("next_won"), 1.f, [this] { Me().WinMap("Redwater", "Hard"); Me().WinMap("Dam", "Easy"); Menu->Pick.Map = "Redwater"; Menu->Pick.Difficulty = "Hard"; Menu->Open(EMenu::Title); }, [this] { return Menu->UpNext() == TEXT("Last: Redwater, Hard"); } },
+			{ TEXT("next_opens"), 1.8f, [this] { Point("Play"); Press(EKeys::Enter); }, [this] { return Menu->Current() == EMenu::Map && Menu->ShownMap == 1; }, false } };
 		return;
 	}
 	if (Name == TEXT("real"))

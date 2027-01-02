@@ -7,6 +7,7 @@
 #include "CarModels.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "MenuScreens.h"
 #include "RaceDirector.h"
 #include "RaceHomeLink.h"
 #include "RaceNet.h"
@@ -16,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <random>
 #include <sstream>
@@ -257,6 +259,29 @@ static int PlayHome()
 
 /** Races over Epic's service, against a stand-in for it. Only there after `make epic`, see epic/Service.cpp. */
 __attribute__((weak)) int PlayEpic();
+
+/** The pages for racing with friends, with made-up friends, for the pictures of race_club_screens.py. */
+void DrawTogether(SMenuScreens& M, const std::function<void(const char*)>& Save)
+{
+	struct FNoLink : IRaceLink
+	{
+		virtual FString Name() const override { return TEXT("Home network"); }
+		virtual void Host() override {} virtual void Join(const FString&) override {} virtual void Stop() override {}
+		virtual EState State() const override { return EState::Open; }
+		virtual FString GetCode() const override { return TEXT("WXKB"); }
+		virtual FString HostAddress() const override { return FString(); }
+		virtual void Send(const FString&, const TArray<uint8>&) override {}
+		virtual bool Receive(FString&, TArray<uint8>&) override { return false; }
+	};
+	FRaceNet& Net = FRaceNet::Get();
+	M.Open(EMenu::Races); M.OpenTogether(); Save("80-friends");
+	FRacePerson Me; Me.Name = TEXT("Nana Nitro"); Me.Driver = "NanaNitro"; Me.Car = "Buggy"; Me.Levels = FCarModel::Levels(2);
+	Net.Host(MakeShared<FNoLink>(), Me, FRaceNet::Usual()); ++GFrameCounter; Net.Tick();
+	const struct { const char* Who; const char* Name; const char* Car; bool bReady; } Friends[] = { { "BigTuna", "Big Tuna", "MonsterTruck", true }, { "NanaNitro", "Nana Nitro 2", "Buggy", false } };
+	for (const auto& F : Friends) { FRacePerson P = Me; P.Slot = Net.People.Num(); P.Key = uint32(P.Slot); P.Name = F.Name; P.Driver = F.Who; P.Car = F.Car; P.bReady = F.bReady; Net.People.Add(P); Net.Talks.Add(P.Slot).Heard = Net.Link->Now(); Net.Talks[P.Slot].Trip = 0.021 * P.Slot; }
+	Save("81-lobby");
+	Net.Leave(); M.Open(EMenu::Races);
+}
 
 int PlayNet(const std::string& Repo, const std::string& Maps, const std::string& Map, const std::vector<std::string>& Args)
 {

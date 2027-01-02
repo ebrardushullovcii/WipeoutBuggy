@@ -9,7 +9,7 @@ class ARaceController;
 
 /**
  * The settings page inside the race's pause menu. It looks and works like the one in MenuSettings.cpp, with the same rows, file and buttons,
- * but it belongs to SRaceScreens instead of the round's menus. Rows that change nothing in a race stay out.
+ * but it belongs to SRaceScreens, or to FTripPages on a road trip, instead of the round's menus. Rows that change nothing there stay out.
  */
 class FRaceSettings
 {
@@ -20,7 +20,7 @@ public:
 	FRaceSettings& operator=(const FRaceSettings&) = delete;
 
 	bool IsOpen() const { return bOpen; }
-	void Open(ARaceController* InOwner);
+	void Open(APlayerController* InOwner);
 	void Close();
 	/** For the F1 menu: pauses the race and opens the page right away. */
 	static void OpenNow(ARaceController* C);
@@ -78,7 +78,11 @@ private:
 	/** The one on screen, for the F1 menu. */
 	static inline FRaceSettings* One = nullptr;
 
-	TWeakObjectPtr<ARaceController> Owner;
+	TWeakObjectPtr<APlayerController> Owner;
+	/** Whether a race is behind it. Road Trip opens the same page, with everything that changes something there. */
+	bool bRace = true;
+	bool Shows(FName Key) const;
+	bool Shows(EAct A) const;
 	Sign::FSpots Spots;
 	bool bOpen = false, bAsking = false, bUnder = false, bDragging = false, bListening = false;
 	int32 ListenDevice = 0;

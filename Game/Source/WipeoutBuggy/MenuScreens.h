@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Challenges.h"
+#include "Fingers.h"
+#include "PhoneHeat.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
@@ -10,6 +12,8 @@
 #include "SignKit.h"
 #include "TitleCar.h"
 #include "UObject/StrongObjectPtr.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
 #include "Widgets/SLeafWidget.h"
 
 class ARoundController;
@@ -21,7 +25,7 @@ struct FMenuRaceCar;
 /** The page with all upgrades, in MenuBook.cpp. */
 #define WB_UPGRADE_BOOK 1
 
-enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Together, Races };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Together, Modes, Defense, Races };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -43,8 +47,8 @@ class SMenuScreens : public SLeafWidget
 public:
 	/** What a freshly loaded map opens with. A race sets it before it leads back here, and then it's the title again. */
 	static inline EMenu FirstPage = EMenu::Title;
-	/** The race somebody just came from, so its card is up when the map page opens. */
-	static inline FName LastRace;
+	/** For tests on a computer without a graphics card: only the menus are drawn. */
+	static inline bool bBlind = false;
 	/** How long the result is up before it takes a press, as long as a chest: somebody still boosting must not skip it. F1, First hour. */
 	static inline float ResultWait = .95f;
 
@@ -59,15 +63,27 @@ public:
 
 	/** While a menu is open it gets every key, and the round's own signs are hidden. */
 	bool IsOpen() const { return Page != EMenu::None; }
+	/** The tower defense mode's car has the player at the wheel, so keys can be held. */
+	bool AtWheel() const;
+	void Hold(FKey Key, bool bDown);
+	/** Tower Defense in its own level: the page lies over the real island, and the world goes on. */
+	bool ShowsIsland() const;
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Together || Page == EMenu::Races || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Together || Page == EMenu::Modes || Page == EMenu::Races || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
+	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
+	/** True while the loading/settle cover or arrival transition is still up. */
+	bool IsSettling() const { return Settle.IsUp() || bArriving; }
 	EMenu Current() const { return Page; }
+	UWorld* World() const;
 
 	bool Press(const FKey& Key, bool bRepeat = false);
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
-	void MouseUp() { bDragging = false; }
+	void MouseUp();
+	/** A finger, in pixels of the viewport. A tap selects and presses in one go, and what is longer than the page moves along. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
 	void Open(EMenu To);
 	/** Esc or the Menu button while driving or building, a lost gamepad, or another window in front. */
@@ -86,13 +102,15 @@ public:
 	void Arrive();
 	/** A map by the name on its card. */
 	static FString MapTitle(FName Map);
+	/** The race that leads to this map. */
+	static FName RaceTo(FName Map);
+	/** Its big picture, or the one of any late wave. */
+	static const TCHAR* MapPicture(FName Map);
 	/** The same inside a sentence: "the giant dam". */
 	static FString MapInWords(FName Map);
 	/** Whether this race's level is in the game yet. */
 	static bool IsRaceThere(FName Race);
-	/** The race that starts on this map, if this player may drive it already. */
-	static FName NextRace(const UProfile& Who, FName Map);
-	static const TCHAR* RaceTip(FName Destination);
+	static const TCHAR* RaceTip(FName Course);
 	/** The race at this map's gate: the one that starts here. Nothing starts on the last map, so there it's the one that arrives. */
 	static FName RaceAtGate(FName Map);
 	/** What the sign at the open gate says: the race and what happens to the round, or why there is no race. */
@@ -102,8 +120,13 @@ public:
 	void TakeRace();
 	/** The key for it. It is one that does nothing else while driving. */
 	static FKey RaceKey(bool bPad);
-	/** The saved round, see MenuContinue.cpp. */
+	/** The saved round or interrupted race, see MenuContinue.cpp. */
+	bool HasContinue() const;
 	void Continue();
+	/** A call, another app, or the phone goes to sleep: pauses immediately and saves before iOS can suspend/kill. */
+	void PhoneLeaves(bool bGone);
+	/** An iOS memory warning while still in the foreground: flushes saves without pausing gameplay or dropping touches. */
+	void PhoneSaves();
 	void SaveAndLeave(FName ToRace = NAME_None);
 	bool CanWait() const;
 	/** Racing with friends, in MenuTogether.cpp: opens or joins a race, and shows the lobby while there is one. */
@@ -118,6 +141,9 @@ private:
 	friend struct FUpgradeBook;
 	friend struct FRaceClubPage;
 	friend struct FClubShots;
+	friend struct FTideBoard;
+	friend struct FMenuWay;
+	TSharedPtr<struct FTideBoard> Defense;
 	struct FAsk
 	{
 		FString Title, Text, Lose, Keep, Yes, No;
@@ -132,6 +158,44 @@ private:
 		/** Neither button is a no: Esc and B put the question away and decide nothing. */
 		bool bEscCloses = false;
 	};
+
+	// ---- the phone, in MenuPhone.cpp. Each page is painted on a smaller sheet there, so everything on it is bigger.
+	void PhoneSheet(float High, float Least);
+	/** For a page, or for what lies over it. */
+	void PhoneSheetFor(bool bTop);
+	Sign::FPainter PhonePainter(const Sign::FPainter& Whole) const;
+	void PhoneTitle(Sign::FPainter& P);
+	void PhoneMap(Sign::FPainter& P);
+	void PhoneTowers(Sign::FPainter& P);
+	void PhoneSettings(Sign::FPainter& P);
+	/** The same for the picture: presets, the frames per second, and every single thing with all its steps side by side. From the pause it leaves room for the game beside it. */
+	void PhonePicturePage(Sign::FPainter& P);
+	/** Every setting as it was when the page was opened. */
+	TMap<FName, int32> SettingsWere;
+	void PhoneRide(Sign::FPainter& P);
+	FString StarsSay();
+	/** How many there are on the pages. For tests. */
+	static int32 DriverCount();
+	static int32 CarCount();
+	static int32 MapCount();
+	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide, FName Star = NAME_None);
+	void PhoneGarage(Sign::FPainter& P);
+	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
+	void PhoneResult(Sign::FPainter& P);
+	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. Strip: from where and how wide it has a dark strip for itself, so it never lies on something to tap. */
+	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By, FVector2f Strip = FVector2f::ZeroVector);
+	FDelegateHandle Deactivates, Leaves;
+	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
+	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
+	TOptional<FGrid> Grid;
+	FVector2f Whole = FVector2f(1920, 1080), FingerAt = FVector2f::ZeroVector, FingerWas = FVector2f::ZeroVector;
+	/** Around the page, in units of the whole screen. */
+	FMargin Around = FMargin(0.f);
+	bool bFinger = false, bFingerMoved = false;
+	/** What had the ring before the finger came down. Scrolling gives it back. */
+	FName FingerFocus, FingerSlider;
+	/** The same for the settings, upwards. */
+	float RowScroll = 0.f;
 
 	// ---- pieces
 	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false, float Perch = .5f);
@@ -171,6 +235,7 @@ private:
 	void DriverBadge(Sign::FPainter& P);
 	bool IsNew() const;
 	FString UpNext() const;
+	FName NextMap(FName Map) const;
 
 	// ---- before a round
 	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Hard || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
@@ -268,7 +333,7 @@ private:
 	void LeaveSavedRound(FName ToRace);
 
 	// ---- a round that waits
-	float ContinuePlanks(Sign::FPainter& P, float Y);
+	float ContinuePlank(Sign::FPainter& P, float Y);
 	void BeginDefense();
 	void ExplainForfeit(FAsk& Q) const;
 	/** The first tower that comes with the tutorial, as part of a sentence. Empty when this save has had it. */
@@ -328,29 +393,12 @@ private:
 	bool bArriving = false;
 	void ShowMap(FName Map);
 
-	// races, in MenuRaces.cpp. They come from data/race_tracks.csv, and the Race rows of data/unlocks.csv say where each one starts
-	/** The race whose card is up instead of a map, and the one somebody is picking a car for. */
-	FName ShownRace, Racing;
-	TMap<FName, float> RaceTimes;
-	/** The columns of the map page, by the names of their cards. Five fit next to each other. */
-	struct FColumn { FName Map, Race; };
-	TArray<FColumn> MapRow;
-	static constexpr int32 MostColumns = 5;
-	/** How wide a name may be on those cards. They are 240 wide and tilted, and their frame takes 12 on each side. */
+	// races, in MenuRaces.cpp. The courses come from data/race_tracks.csv
+	/** The course that somebody is picking a car for. */
+	FName Racing;
+	/** How wide a name may be on the map cards. They are 240 wide and tilted, and their frame takes 12 on each side. */
 	static constexpr float CardWords = 192.f;
-	int32 FirstColumn = 0;
-	/** Brings the card that's up back into view. */
-	bool bFollow = true;
-	static FName RaceSpot(FName Race);
-	static FName RaceTo(FName Map);
-	static TArray<FName> RacesUnder(const TArray<FName>& Maps);
-	void RaceBackdrop(Sign::FPainter& P) const;
-	void RaceCard(Sign::FPainter& P, FName Race, FVector2f At, float Turn);
-	void RaceInfo(Sign::FPainter& P);
-	bool StepColumn(int32 Way);
 	void PickRace(FName Race);
-	/** Why nobody can drive this race yet, or nothing when they can. */
-	FString WhyClosed(FName Race) const;
 	/** Whether this round is kept for later when somebody leaves right now. */
 	bool KeepsRound() const;
 	void GoRace();
@@ -381,6 +429,7 @@ private:
 	FVector2f MouseAt = FVector2f::ZeroVector;
 	struct FSlider { const FSettingRow* Row; FVector2f At, Size; };
 	TArray<FSlider> Sliders;
+	float SliderBottom = 1e9f;
 	struct FArrow { const FSettingRow* Row; int32 Way; FVector2f At, Size; };
 	TArray<FArrow> Arrows;
 

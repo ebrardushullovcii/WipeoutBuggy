@@ -136,6 +136,8 @@ public:
 	float PlateLane(int32 Bridge) const { return Bridge % 2 ? -4.2f : 4.2f; }
 	/** Who sits in the player's car. */
 	FName GetDriver() const { return Driver; }
+	/** When Kevin drives, which other driver's race bonus he drew for this race. */
+	FName GetRacePick() const { return RacePick; }
 	/** Switches who sits in the player's car and re-applies their race bonus right away. */
 	void SetDriver(FName Who);
 	/** What the tables say about this course: name, texts, places. */
@@ -162,8 +164,6 @@ public:
 	/** The best time on any course, 0 when there is none. For the menus. */
 	static float BestOn(FName Course);
 	static bool WriteBest(FName Course, float SecondsTaken);
-	/** This win opened the next map just now. */
-	bool HasOpenedMap() const { return bOpenedMap; }
 	bool IsNewBest() const { return bNewBest; }
 	float GetScoreAge() const { return ScoreAge; }
 	const TArray<FRaceFeed>& GetFeed() const { return Feed; }
@@ -210,7 +210,7 @@ public:
 	int32 Seed = 0;
 
 	// ---- a race with rules of its own, in RaceClubDirector.cpp
-	/** What this race is when it isn't the one that leads to the next map. Before BeginPlay. */
+	/** What this race is. Without one it's the plain race of its course. Before BeginPlay. */
 	void Give(const FRaceSetup& To);
 	const FRaceSetup* GetSetup() const { return bSetup ? &Setup : nullptr; }
 	/** Seconds until whoever is last has to go, below 0 if that doesn't happen here. */
@@ -366,7 +366,7 @@ private:
 	bool bFirstHitTaken = false;
 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;
-	bool bNewBest = false, bTried = false, bMissed = false, bOpenedMap = false;
+	bool bNewBest = false, bTried = false, bMissed = false;
 	/** Other numbers than a race comes with were used at some point of this one, so its time is no record, even if they were set back before the finish. */
 	bool bOtherNumbers = false;
 	TArray<int32> Final;

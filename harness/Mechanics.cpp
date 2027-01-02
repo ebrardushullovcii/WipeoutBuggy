@@ -37,8 +37,11 @@
 #include "Moments.h"
 #include "NewCars.h"
 #include "NewCarLooks.h"
+#include "PhoneCpu.h"
+#include "PhoneUnseen.h"
 #include "Profile.h"
 #include "SeeCar.h"
+#include "ViewCull.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RouteFinder.h"
@@ -68,10 +71,13 @@
 #include "RaceWatch.h"
 #include "CarModels.h"
 #include "RaceController.h"
+#include "RoundController.h"
+#include "RoundScreens.h"
 #include "RaceDirector.h"
 #include "LensClear.h"
 #include "RaceSettings.h"
 #include "LegacyPad.h"
+#include "PadRumble.h"
 #include "RacePlane.h"
 #include "RaceTrack.h"
 #include "InputKeyEventArgs.h"
@@ -1619,6 +1625,237 @@ namespace
 		C.FullestAtLandings(Full);
 		Expect(Full[0] == 10 && Full[2] == 10 && Full[1] == 0,
 			"a crowd within 75 metres of two landings counts once for each");
+	}
+
+	/** No surfer may ever appear in two visual body pools (e.g. held LOD 2/3 and promoted LOD 1, or LOD + StandInCards) in the same picture. */
+	static void TestSurferInOnePoolOnly()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 909);
+		if (!Round || !Car) return;
+		Round->bEndlessHealth = true;
+		Round->StartWave();
+		Round->SkipQueue();
+		ACrowd& C = *Round->Crowd();
+		C.Clear();
+		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
+		W->Step(1.f / 60.f);
+
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(W, 0);
+		Expect(Cam != nullptr, "surfer_in_one_pool_only: camera manager missing");
+		if (!Cam) return;
+		const FVector Eye = Cam->GetCameraLocation();
+		FVector Fwd = Cam->GetCameraRotation().Vector();
+		Fwd.Z = 0.0;
+		if (!Fwd.Normalize()) Fwd = FVector::ForwardVector;
+		const FVector Right(-Fwd.Y, Fwd.X, 0.0);
+
+		const int32 SurferKind = C.KindOf("Surfer");
+		Expect(SurferKind >= 0 && C.Kinds.IsValidIndex(SurferKind) && !C.Kinds[SurferKind].Looks.IsEmpty(),
+			"surfer_in_one_pool_only: Surfer kind/looks missing");
+		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+
+		// In sparse-checkout harness builds, .uasset files are absent so LOD 1-3 and stand-in pools need synthetic meshes
+		// matching ACrowd::Setup / EnsureStandInPools so every LOD bucket and far-pool hold path is truly exercised.
+		UStaticMesh* DummyMesh = NewObject<UStaticMesh>(&C);
+		{
+			ACrowd::FKind& K = C.Kinds[SurferKind];
+			const uint8 Phase = uint8((SurferKind % 250) + 1);
+			for (ACrowd::FLook& Look : K.Looks)
+			{
+				for (int32 L = 0; L < 4; ++L)
+				{
+					if (!Look.Pools[L].Mesh)
+					{
+						Look.Pools[L].Mesh = FInstancePool::Make(&C, DummyMesh, 9, L < 3, L < 2, 8);
+						C.Meshes.Add(Look.Pools[L].Mesh);
+					}
+				}
+				Look.Pools[2].FarGroup = Phase;
+				Look.Pools[3].FarGroup = Phase;
+			}
+			if (!C.StandInBlobs.Mesh)
+			{
+				C.StandInBlobs.Mesh = FInstancePool::Make(&C, DummyMesh, 4, false, false, 64);
+				C.Meshes.Add(C.StandInBlobs.Mesh);
+			}
+			if (!C.StandInCards.Mesh)
+			{
+				C.StandInCards.Mesh = FInstancePool::Make(&C, DummyMesh, 3, false, false, 64);
+				C.Meshes.Add(C.StandInCards.Mesh);
+			}
+			C.BindAllCrowdPools();
+		}
+		Expect(C.Kinds[SurferKind].Looks[0].Pools[2].Mesh != nullptr && C.Kinds[SurferKind].Looks[0].Pools[1].Mesh != nullptr,
+			"surfer_in_one_pool_only: expected LOD 1 and LOD 2 pools to have meshes");
+
+		// Place 30 well-separated surfers (>= 500 cm apart in XY) across LOD 0, 1, 2, 3, behind camera, and across the LOD 1<->2 boundary.
+		const auto PlaceGrid = [&]()
+		{
+			C.Clear();
+			const double Bands[] = { 800.0, 2200.0, 4200.0, 7200.0, -2500.0 };
+			const int32 PerBand[] = { 6, 6, 6, 6, 4 };
+			for (int32 b = 0; b < 5; ++b)
+			{
+				for (int32 j = 0; j < PerBand[b]; ++j)
+				{
+					const double Lat = (j - (PerBand[b] - 1) * 0.5) * 600.0;
+					const FVector2f XY(float(Eye.X + Fwd.X * Bands[b] + Right.X * Lat), float(Eye.Y + Fwd.Y * Bands[b] + Right.Y * Lat));
+					FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+					S.Pos = S.Was = FVector(XY.X, XY.Y, double(C.Ground(XY, float(Eye.Z))));
+					S.Model = j % C.Kinds[S.Kind].Looks.Num();
+					S.DrawLod = -1;
+				}
+			}
+			// Two boundary walkers (indices 28 and 29) that cross between LOD 1 (< 30 m) and LOD 2 (> 30 m) during the test,
+			// placed laterally clear of the 6-surfer bands ([-1500, +1500]) so distinct surfers stay >= 900 cm apart.
+			for (int32 w = 0; w < 2; ++w)
+			{
+				const double Dist = w == 0 ? 2500.0 : 3500.0;
+				const double Lat = (w == 0 ? -1.0 : 1.0) * 2400.0;
+				const FVector2f XY(float(Eye.X + Fwd.X * Dist + Right.X * Lat), float(Eye.Y + Fwd.Y * Dist + Right.Y * Lat));
+				FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+				S.Pos = S.Was = FVector(XY.X, XY.Y, double(C.Ground(XY, float(Eye.Z))));
+				S.Model = 0;
+				S.DrawLod = -1;
+			}
+		};
+
+		const auto CheckFrame = [&](const char* Label, int32 Frame, int32& MaxFarShown, int32& MaxBlobShown)
+		{
+			struct FEntry { int32 PoolId; FVector Pos; };
+			TArray<FEntry> Live;
+			int32 TotalBodyShown = 0;
+			int32 PoolId = 0;
+
+			for (int32 k = 0; k < C.Kinds.Num(); ++k)
+			{
+				const ACrowd::FKind& K = C.Kinds[k];
+				for (int32 m = 0; m < K.Looks.Num(); ++m)
+				{
+					int32 SurfersOfLook = 0;
+					for (const FSurfer& S : C.Surfers)
+						if (S.Kind == k && FMath::Min(S.Model, K.Looks.Num() - 1) == m) ++SurfersOfLook;
+
+					int32 LookShown = 0;
+					for (int32 L = 0; L < 4; ++L)
+					{
+						const FInstancePool& P = K.Looks[m].Pools[L];
+						const int32 N = (P.Mesh && P.Mesh->IsVisible()) ? P.Shown : 0;
+						LookShown += N;
+						TotalBodyShown += N;
+						if (L >= 2) MaxFarShown = FMath::Max(MaxFarShown, N);
+						for (int32 i = 0; i < N && i < P.Now.Num(); ++i)
+							Live.Add({ PoolId, P.Now[i].GetLocation() });
+						++PoolId;
+					}
+					Expect(LookShown <= SurfersOfLook,
+						std::string("surfer_in_one_pool_only [") + Label + "] frame " + std::to_string(Frame)
+						+ ": look (" + std::to_string(k) + "," + std::to_string(m) + ") drew "
+						+ std::to_string(LookShown) + " instances across LOD 0..3 for only " + std::to_string(SurfersOfLook) + " surfers");
+				}
+			}
+
+			auto CollectPool = [&](const FInstancePool& P)
+			{
+				const int32 N = (P.Mesh && P.Mesh->IsVisible()) ? P.Shown : 0;
+				TotalBodyShown += N;
+				for (int32 i = 0; i < N && i < P.Now.Num(); ++i)
+					Live.Add({ PoolId, P.Now[i].GetLocation() });
+				++PoolId;
+			};
+			CollectPool(C.StandInCards);
+			CollectPool(C.Suit);
+			for (int32 p = 0; p < 3; ++p) for (int32 f = 0; f < 2; ++f) CollectPool(C.PopSuits[p][f]);
+
+			if (C.StandInBlobs.Mesh && C.StandInBlobs.Mesh->IsVisible())
+				MaxBlobShown = FMath::Max(MaxBlobShown, C.StandInBlobs.Shown);
+
+			Expect(TotalBodyShown <= C.Surfers.Num(),
+				std::string("surfer_in_one_pool_only [") + Label + "] frame " + std::to_string(Frame)
+				+ ": total body instances (" + std::to_string(TotalBodyShown) + ") exceeded surfer count (" + std::to_string(C.Surfers.Num()) + ")");
+
+			// Cross-pool duplicate position check: distinct surfers are placed >= 500 cm apart, so any two live instances
+			// from different body pools within 150 cm in XY mean the same surfer was left in two pools on the same picture.
+			for (int32 a = 0; a < Live.Num(); ++a)
+			{
+				for (int32 b = a + 1; b < Live.Num(); ++b)
+				{
+					if (Live[a].PoolId == Live[b].PoolId) continue;
+					const double DistSq2D = FVector::DistSquared2D(Live[a].Pos, Live[b].Pos);
+					if (DistSq2D < 150.0 * 150.0)
+					{
+						Expect(false,
+							std::string("surfer_in_one_pool_only [") + Label + "] frame " + std::to_string(Frame)
+							+ ": duplicate surfer in pools " + std::to_string(Live[a].PoolId) + " and " + std::to_string(Live[b].PoolId)
+							+ " (dist2D=" + std::to_string(FMath::Sqrt(DistSq2D)) + " cm)");
+						return;
+					}
+				}
+			}
+		};
+
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 1);
+		const TGuardValue<bool> CpuInstGuard(FPhoneCpu::bInstances, true);
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 0);
+		const TGuardValue<bool> BlobGuard(FSpeedLab::bStandInCrowdBlobs, false);
+		const TGuardValue<bool> CardGuard(FSpeedLab::bStandInCrowdCards, false);
+		const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, true);
+		FPhoneCpu::Refresh();
+		FPhoneUnseen::Refresh();
+
+		struct FMode { const char* Name; bool bFast; bool bBlobs; bool bCards; int32 Unseen; };
+		const FMode Modes[] = {
+			{ "fast+blobs", true, true, false, 0 },
+			{ "serial+blobs", false, true, false, 0 },
+			{ "fast+plain", true, false, false, 0 },
+			{ "serial+plain", false, false, false, 0 },
+			{ "fast+cards", true, true, true, 0 },
+			{ "serial+cards", false, true, true, 0 },
+			{ "fast+blobs+unseen", true, true, false, 1 },
+			{ "serial+blobs+unseen", false, true, false, 1 },
+		};
+
+		for (const FMode& M : Modes)
+		{
+			FCrowdFast::bEnabled = M.bFast;
+			FSpeedLab::bStandInCrowdBlobs = M.bBlobs;
+			FSpeedLab::bStandInCrowdCards = M.bCards;
+			FPhoneUnseen::Mode = M.Unseen;
+			FPhoneCpu::Refresh();
+			FPhoneUnseen::Refresh();
+			PlaceGrid();
+
+			int32 MaxFarShown = 0, MaxBlobShown = 0;
+			bool bSawHeld = false;
+			for (int32 Frame = 0; Frame < 12; ++Frame)
+			{
+				++GFrameCounter;
+				// Walk the two boundary surfers across the 30 m LOD 1<->2 transition.
+				if (C.Surfers.Num() >= 30)
+				{
+					const double D0 = 2500.0 + Frame * 110.0;
+					const double D1 = 3500.0 - Frame * 110.0;
+					const FVector2f XY0(float(Eye.X + Fwd.X * D0 - Right.X * 2400.0), float(Eye.Y + Fwd.Y * D0 - Right.Y * 2400.0));
+					const FVector2f XY1(float(Eye.X + Fwd.X * D1 + Right.X * 2400.0), float(Eye.Y + Fwd.Y * D1 + Right.Y * 2400.0));
+					C.Surfers[28].Was = C.Surfers[28].Pos;
+					C.Surfers[28].Pos = FVector(XY0.X, XY0.Y, double(C.Ground(XY0, float(Eye.Z))));
+					C.Surfers[29].Was = C.Surfers[29].Pos;
+					C.Surfers[29].Pos = FVector(XY1.X, XY1.Y, double(C.Ground(XY1, float(Eye.Z))));
+				}
+				FViewCull::Current(W);
+				if (C.Kinds[SurferKind].Looks[0].Pools[2].IsFarHeld(true)) bSawHeld = true;
+				C.Draw(1.f / 60.f);
+				CheckFrame(M.Name, Frame, MaxFarShown, MaxBlobShown);
+			}
+			Expect(bSawHeld, std::string("surfer_in_one_pool_only [") + M.Name + "]: never hit a far-held frame");
+			if (!M.bCards)
+				Expect(MaxFarShown > 0, std::string("surfer_in_one_pool_only [") + M.Name + "]: far LOD 2/3 pools were never populated");
+			if (M.bBlobs && !M.bCards)
+				Expect(MaxBlobShown > 0, std::string("surfer_in_one_pool_only [") + M.Name + "]: StandInBlobs pool was never populated");
+		}
+		FPhoneCpu::Refresh();
+		FPhoneUnseen::Refresh();
 	}
 
 	/** A parked, unarmed car on Coast, coming back from building in a live wave. */
@@ -3630,6 +3867,160 @@ namespace
 		FRaceFeel::GiveBack();
 	}
 
+	/** Shared gamepad rumble across rounds & races, F1 tuning, DualSense USB HID report format, and guaranteed motor stop. */
+	static void TestPadRumble()
+	{
+		// 1. DualSense USB vs Bluetooth detection and HID output report 0x02 format.
+		Expect(LegacyPad::IsDualSense(0x054c, 0x0ce6) && LegacyPad::IsDualSense(0x054c, 0x0df2), "recognizes DualSense and DualSense Edge");
+		Expect(!LegacyPad::IsDualSense(0x054c, 0x09cc) && !LegacyPad::IsDualSense(0x057e, 0x2009), "does not send DualSense reports to DS4 or Switch Pro");
+		Expect(!LegacyPad::IsBluetoothHidPath(TEXT("\\\\?\\hid#vid_054c&pid_0ce6&mi_03#8&1234&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}")), "USB DualSense path is allowed for HID rumble");
+		Expect(LegacyPad::IsBluetoothHidPath(TEXT("\\\\?\\hid#{00001124-0000-1000-8000-00805f9b34fb}_vid&0002054c_pid&0ce6#9&abc")), "Bluetooth HID service GUID path is rejected for HID rumble");
+		Expect(LegacyPad::IsBluetoothHidPath(TEXT("\\\\?\\hid#bth_vid&0002054c_pid&0ce6")), "Bluetooth bth path is rejected for HID rumble");
+		uint8 Report[64];
+		FMemory::Memset(Report, 0xAA, sizeof(Report));
+		Expect(LegacyPad::BuildDualSenseUsbRumble(Report, 48, 0.5f, 1.0f) == 48, "48-byte USB report builds cleanly");
+		Expect(Report[0] == 0x02 && Report[1] == 0x03 && Report[2] == 0x00 && Report[3] == 255 && Report[4] == 128, "USB report bytes match hid-playstation layout");
+		bool bZeroTail = true;
+		for (int32 i = 5; i < 48; ++i) bZeroTail &= Report[i] == 0;
+		Expect(bZeroTail, "remaining USB report bytes stay zero (LEDs/triggers untouched)");
+		Expect(LegacyPad::BuildDualSenseUsbRumble(Report, 64, 0.f, 0.f) == 64 && Report[3] == 0 && Report[4] == 0, "64-byte zero-motor stop report zeroes both actuators");
+		Expect(LegacyPad::BuildDualSenseUsbRumble(Report, 78, 1.f, 1.f) == 0 && LegacyPad::BuildDualSenseUsbRumble(Report, 32, 1.f, 1.f) == 0, "rejects Bluetooth (78) and invalid buffer lengths");
+		LegacyPad::bBluetoothDualSense = true; LegacyPad::bUsbDualSenseRumble = false;
+		Expect(LegacyPad::NeedsCableForRumble(), "Bluetooth DualSense reports cable-needed note");
+		LegacyPad::bUsbDualSenseRumble = true;
+		Expect(!LegacyPad::NeedsCableForRumble(), "USB DualSense does not show cable-needed note");
+		LegacyPad::bBluetoothDualSense = LegacyPad::bUsbDualSenseRumble = false;
+
+		// 2. Round events, F1 strength lines, Vibration setting, non-constant boost, and stop on pause/over.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 822);
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		Expect(PC != nullptr, "Round controller exists");
+		if (!PC) return;
+		if (!PC->Panel) PC->Panel = MakeShared<SRoundScreens>();
+		if (!PC->Panel->Owner.IsValid()) PC->Panel->Construct(SRoundScreens::FArguments(), PC);
+		PC->Panel->Round = Round;
+		FApp::Delta_ = 1.f / 60.f;
+		const float OldVib = FGameSettings::Live.Vibration;
+		FGameSettings::Live.Vibration = 0.7f;
+		PadRumble::ResetState();
+		PC->bPadNow = false;
+		PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Hit);
+		Expect(PadRumble::State().Pulses == 0, "keyboard/mouse never rumbles");
+		PC->bPadNow = true;
+		FGameSettings::Live.Vibration = 0.f;
+		PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Hit);
+		Expect(PadRumble::State().Pulses == 0, "Vibration=0% silences rumble");
+		FGameSettings::Live.Vibration = 0.8f;
+
+		// F1 strength line scales live.
+		const float OldHitStrength = PadRumble::Strength(PadRumble::EKind::Hit);
+		PadRumble::SetStrength(PadRumble::EKind::Hit, 0.f);
+		PadRumble::Pulse(PC, true, PadRumble::EKind::Hit);
+		Expect(PadRumble::State().Pulses == 0, "F1 Hit strength 0% silences hit rumble");
+		PadRumble::SetStrength(PadRumble::EKind::Hit, OldHitStrength);
+
+		// Round landing, hit, wreck, and non-constant boost kick.
+		FBuggyLanding Hard; Hard.Impact = 12.f;
+		Car->OnLanded.Broadcast(Hard, 0.f);
+		Expect(PadRumble::State().Pulses == 1 && PadRumble::State().LastKind == PadRumble::EKind::Landing && PadRumble::State().bActive, "hard landing rumbles in round");
+		PadRumble::Tick(0.25f);
+		Expect(!PadRumble::State().bActive, "rumble expires automatically after its short pulse");
+
+		PC->SeenHit = Round->News.CarHit;
+		Round->News.CarHit += 1.0;
+		PC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::Hit && PadRumble::State().bActive, "car hit rumbles in round");
+
+		// Pausing / building immediately stops motors.
+		const int32 StopsBefore = PadRumble::State().Stops;
+		Round->SetBuilding(true);
+		PC->PlayerTick(1.f / 60.f);
+		Expect(!PadRumble::State().bActive && PadRumble::State().Stops > StopsBefore, "entering build/pause stops rumble motors immediately");
+		Round->SetBuilding(false);
+		PC->PlayerTick(1.f / 60.f);
+
+		// Boost fires once on leading edge and stays soft, never constant while held.
+		const int32 BeforeBoost = PadRumble::State().Pulses;
+		Car->State.bBoosting = true;
+		PC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().Pulses == BeforeBoost + 1 && PadRumble::State().LastKind == PadRumble::EKind::Boost && PadRumble::State().LastLevel < 0.25f, "boost kick pulses softly once on start");
+		for (int32 i = 0; i < 30; ++i) PC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().Pulses == BeforeBoost + 1 && !PadRumble::State().bActive, "holding boost never rumbles constantly");
+		Car->State.bBoosting = false;
+
+		// Hard wall crash triggers Crash rumble; ReleaseControls stops it.
+		Car->State.Velocity = FVector(1000.f, 0.f, 0.f);
+		Car->WallRumbleAt = -10.f;
+		FHitResult WallHit; WallHit.ImpactNormal = FVector(-1.f, 0.f, 0.f); WallHit.ImpactPoint = Car->GetActorLocation() + FVector(100.f, 0.f, 0.f);
+		Car->HitBody(nullptr, nullptr, nullptr, FVector::ZeroVector, WallHit);
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::Crash && PadRumble::State().bActive, "hard wall crash triggers Crash rumble");
+		PC->ReleaseControls();
+		Expect(!PadRumble::State().bActive, "ReleaseControls stops rumble motors");
+
+		// 3. Race settings show Vibration, and race events (landing, hit, item hit, wipeout, boost, stop on pause/again/leave) all work.
+		FRaceSettings RaceMenu;
+		RaceMenu.Page = 1;
+		bool bHasVibRow = false;
+		for (const FSettingRow* R : RaceMenu.Shown()) if (R && R->Key == "vib") bHasVibRow = true;
+		Expect(bHasVibRow, "Race settings Driving page shows Vibration");
+
+		PC->bPadNow = false;
+		ARaceController* RC = W->SpawnActor<ARaceController>();
+		if (!RC->Panel) RC->Panel = MakeShared<SRaceScreens>();
+		if (!RC->Panel->Owner.IsValid()) RC->Panel->Construct(SRaceScreens::FArguments(), RC);
+		RC->Possess(Car);
+		RC->bPadNow = true;
+		RC->BindCarRumble();
+		PadRumble::ResetState();
+		Car->OnLanded.Broadcast(Hard, 0.f);
+		Expect(PadRumble::State().Pulses == 1 && PadRumble::State().LastKind == PadRumble::EKind::Landing && PadRumble::State().bActive, "hard landing rumbles in race");
+		RC->Stop(true);
+		Expect(!PadRumble::State().bActive, "pausing a race stops rumble motors");
+		RC->Stop(false);
+
+		// Race hit, item hit, and wipeout through ARaceDirector.
+		ARaceDirector* Dir = W->SpawnActor<ARaceDirector>();
+		ARaceTrack* Track = W->SpawnActor<ARaceTrack>();
+		Track->Length = 1000.f;
+		Track->Grid.Add(FTransform(Car->GetActorLocation()));
+		Dir->Track = Track;
+		Dir->Phase = ERacePhase::Race;
+		FRacer& P = Dir->Racers.AddDefaulted_GetRef();
+		P.Id = 0; P.bPlayer = true; P.Car = Car; P.MostHealth = 100.f; P.Health = 100.f;
+		P.Spot.Dir = FVector::ForwardVector; P.Spot.Right = FVector::RightVector;
+		Dir->PlayerId = 0;
+		Dir->bFirstHitTaken = true;
+		int32 Victims = 0;
+		PadRumble::ResetState();
+		Expect(Dir->Hit(P, -1, 15.f, FVector(200.f, 0.f, 0.f), 0.f, "Ram", Victims), "race ram hit applies to player");
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::Hit && PadRumble::State().bActive, "race ram hit pulses Hit rumble");
+		P.Mercy = 0.f;
+		Expect(Dir->Hit(P, -1, 15.f, FVector(200.f, 0.f, 0.f), 0.f, "Balloon", Victims), "race item hit applies to player");
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::ItemHit && PadRumble::State().bActive, "race item hit pulses ItemHit rumble");
+		P.Mercy = 0.f;
+		Expect(Dir->Hit(P, -1, 200.f, FVector(200.f, 0.f, 0.f), 0.f, "Ram", Victims), "lethal hit triggers wipeout");
+		Expect(PadRumble::State().LastKind == PadRumble::EKind::Crash && PadRumble::State().bActive, "race wipeout pulses Crash rumble");
+		RC->Again();
+		Expect(!PadRumble::State().bActive, "restarting a race stops rumble motors");
+
+		// Race boost leading edge pulses softly once.
+		PadRumble::ResetState();
+		Car->State.bBoosting = true;
+		RC->bStopped = false; RC->Resume = 0.f; RC->bBoostWas = false; RC->BoostRumbleRest = 0.f;
+		RC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().Pulses == 1 && PadRumble::State().LastKind == PadRumble::EKind::Boost && PadRumble::State().LastLevel < 0.25f, "race boost pulses softly on start");
+		RC->PlayerTick(1.f / 60.f);
+		Expect(PadRumble::State().Pulses == 1, "holding race boost does not re-trigger rumble");
+		RC->PauseForPad();
+		Expect(!PadRumble::State().bActive, "disconnecting gamepad in race stops rumble motors");
+
+		Car->State.bBoosting = false;
+		FGameSettings::Live.Vibration = OldVib;
+		PadRumble::ResetState();
+	}
+
 	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */
 	static void TestBossInTheWay()
 	{
@@ -4728,6 +5119,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "recovery_does_not_buy_distance_or_speed", TestRecoveryDoesNotBuyDistanceOrSpeed },
 		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },
 		{ "RaceControls", TestRaceControls },
+		{ "PadRumble", TestPadRumble },
 		{ "RivalsAndMistakes", TestRivalsAndMistakes },
 		{ "BumperCarAndRivals", TestBumperCarAndRivals },
 		{ "LookBehind", TestLookBehind },
@@ -4740,6 +5132,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 		{ "crowd_cell_order", TestCrowdCellOrder },
 		{ "prepare_crowd", TestPreparedCrowd },
+		{ "surfer_in_one_pool_only", TestSurferInOnePoolOnly },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

@@ -7,7 +7,7 @@
 
 Every round and every race is a start of its own, so the save is read from its files each time, the way it is after the game was closed.
 A round starts from the save like the menus start it (garage, towers, difficulty), is paid like they pay it, and is kept between waves like they keep it.
-A race is driven by the game's robot and counts as the player's own, like in the game's -RaceTrip: in the car from the garage, paid into the save, and the first win opens the next map. What this can't play is at the end of docs/harness.md, "One save from zero".
+A race is driven by the game's robot and counts as the player's own, like in the game's -RaceTrip: in the car from the garage, paid into the save, and it opens nothing: a won map opens the next one. What this can't play is at the end of docs/harness.md, "One save from zero".
 """
 import argparse, csv, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
@@ -159,8 +159,8 @@ class Trip:
             if not after["stars_on"][where] & 1:
                 self.bad(f"won {where} and it has no star")
             nxt = ORDER[ORDER.index(where) + 1] if ORDER.index(where) + 1 < len(ORDER) else None
-            if nxt and nxt not in after["races_open"] and nxt not in after["maps"]:
-                self.bad(f"won {where}, and the race to {nxt} isn't open")
+            if nxt and (nxt not in after["maps"] or nxt not in after["races_open"]):
+                self.bad(f"won {where}, and {nxt} or the course there isn't open")
         self.owed(after)
         return step
 
@@ -180,11 +180,11 @@ class Trip:
         has = self.profile()
         game = re.search(r"then ([0-9.]+) s of the game", r.stdout)
         step = {"no": self.no, "kind": "race", "seconds": float(game.group(1)) if game else 0, "earned": has.get("totals", {}).get("pointsEarned"), "race": name, "to": to, "who": who, "place": races[0]["player_place"] if races else None, "sign": races[0].get("garage") if races else None,
-                "points": [had.get("points"), has.get("points")], "opened": to in has.get("unlocked", {}).get("maps", []), "took": round(time.time() - start)}
+                "points": [had.get("points"), has.get("points")], "took": round(time.time() - start)}
         self.steps.append(step)
-        print(f"{self.no:3d} race {name:18s} {who:8s} place {step['place']}  {step['points'][0]} to {step['points'][1]} points, {to} {'open' if step['opened'] else 'still locked'}  ({step['took']} s)", flush=True)
+        print(f"{self.no:3d} race {name:18s} {who:8s} place {step['place']}  {step['points'][0]} to {step['points'][1]} points  ({step['took']} s)", flush=True)
         self.hours += step["seconds"] / 3600
-        step["new"] = [f"{to} opens"] if step["opened"] and to not in had.get("unlocked", {}).get("maps", []) else []
+        step["new"] = []
         if not races:
             self.bad(f"the race {name} didn't finish: {r.stderr[-300:]}")
             return step
@@ -197,8 +197,8 @@ class Trip:
                 self.bad(f"won {name} but no valid time for the track driven")
         if step["points"][1] - step["points"][0] != step["sign"]:
             self.bad(f"the race's sign says {step['sign']} garage points, the save got {step['points'][1] - step['points'][0]}")
-        if (won != step["opened"] or (step["place"] == 1) != won) and to not in had.get("unlocked", {}).get("maps", []):
-            self.bad(f"place {step['place']} in {name}, and {to} is {'open' if step['opened'] else 'still locked'}")
+        if (step["place"] == 1) != won and name not in had.get("racesWon", []):
+            self.bad(f"place {step['place']} in {name}, and the save says {'won' if won else 'not won'}")
         for k in ("records", "garage", "stickers", "endless", "totals"):
             if k == "totals":
                 if {x: v for x, v in had[k].items() if x != "pointsEarned"} != {x: v for x, v in has[k].items() if x != "pointsEarned"}:
@@ -206,8 +206,7 @@ class Trip:
             elif had.get(k) != has.get(k):
                 self.bad(f"the race changed {k} in the save")
         if self.last is not None:
-            self.last = {**self.last, "points": has["points"], "maps": self.last["maps"] + ([to] if step["opened"] and to not in self.last["maps"] else []),
-                         "races_won": self.last["races_won"] + ([name] if won and name not in self.last["races_won"] else [])}
+            self.last = {**self.last, "points": has["points"], "races_won": self.last["races_won"] + ([name] if won and name not in self.last["races_won"] else [])}
         step["won"] = won
         return step
 
@@ -237,15 +236,7 @@ class Trip:
             reached.append(where)
             if i + 1 == len(ORDER):
                 break
-            nxt, through = ORDER[i + 1], False
-            for n in range(self.tries * 4):
-                s = self.race(nxt, "good" if self.who == "good" or n >= self.tries * 2 else "average")
-                through = bool(s.get("opened"))
-                if through:
-                    break
-            if not through:
-                self.bad(f"the race to {nxt} wasn't won in {self.tries * 4} tries, so the trip ends here")
-                break
+            self.race(ORDER[i + 1], self.who if self.who == "good" else "average")  # once on the new course, in the race club
         self.reached = reached
         self.stars = {}
         if len(reached) == len(ORDER) or self.start:
@@ -309,7 +300,7 @@ def main():
     a.add_argument("--skip", default="", help="maps to leave out after the last map, with commas")
     a.add_argument("--medium", type=int, default=1, help="how often each map is tried on Medium until it's won")
     a.add_argument("--seed", type=int, default=0, help="another number gives other rounds")
-    a.add_argument("--tries", type=int, default=3, help="how often a map is tried before the trip gives up. A race is tried four times as often")
+    a.add_argument("--tries", type=int, default=3, help="how often a map is tried before the trip gives up.")
     args = a.parse_args()
     harness.build(quiet=True)
     missing = [m for m in ORDER + list(RACE_TO.values()) if not (harness.maps() / f"{m}.bin").exists()]

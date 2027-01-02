@@ -5,6 +5,7 @@ MidBoss,40,boss,
 EndBoss,80,boss,
 Win,100,round,
 FirstWinOnMap,150,once,Once per map and difficulty
+NewMap,250,once,When a win opens the next map
 EndlessWave,16,wave,Endless waves
 EndlessEveryFive,80,five waves,Bonus at every fifth endless wave
 RaceFirstWin,250,once,First win of each race

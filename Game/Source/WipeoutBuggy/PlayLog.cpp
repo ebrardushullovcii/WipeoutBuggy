@@ -1,5 +1,6 @@
 // Writes down the rounds a person plays. See PlayLog.h and docs/play-log.md.
 #include "PlayLog.h"
+#include "PhoneSleep.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
@@ -113,6 +114,10 @@ void UPlayLog::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	bRobot = FSafeFile::IsTest();
 	bLogs = !bRobot || FParse::Param(FCommandLine::Get(), TEXT("PlayLog"));
+#if PLATFORM_IOS && UE_BUILD_SHIPPING
+	// 15-hidden-power.md: avoid continuous play-log file writes on iPhone Shipping builds unless explicitly asked.
+	if (!FParse::Param(FCommandLine::Get(), TEXT("PlayLog"))) bLogs = false;
+#endif
 	if (IsRunningCommandlet() || !bLogs) return;
 	Last = FPlatformTime::Seconds();
 	Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UPlayLog::Tick));
@@ -129,8 +134,9 @@ void UPlayLog::Deinitialize()
 bool UPlayLog::Tick(float)
 {
 	using namespace PlayLines;
-	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double T = FPlatformTime::Seconds();
+	if (FPhoneSleep::SleepIdle() && !bOpen && T < NextIdlePoll) return true;
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const float Real = FMath::Min(float(T - Last), 1.f);
 	Last = T;
 	UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
@@ -163,7 +169,7 @@ bool UPlayLog::Tick(float)
 		if (Spots.Num() >= 60) Spots.RemoveAt(0);
 		Spots.Add(MoveTemp(S));
 	}
-	if (!bPlays) return true;
+	if (!bPlays) { if (FPhoneSleep::SleepIdle() && !bOpen) NextIdlePoll = T + 0.25; return true; }
 	if (!bOpen) { if (R->IsOver()) return true; Begin(*R, *Car); }
 	EveryFrame(*R, *Car, Real);
 	if (T < NextLook) return true;

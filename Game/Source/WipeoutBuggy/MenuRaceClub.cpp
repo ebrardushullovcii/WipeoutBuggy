@@ -94,6 +94,7 @@ void FRaceClubPage::Prize()
 
 bool FRaceClubPage::Press(bool bBack, int32 Way)
 {
+	if (bWelcome) { if (bBack) Welcomed(); return bBack; }
 	if (Won) { if (bBack) { Won.Reset(); Show(Cups); return true; } return false; }
 	if (Way) { Menu.Sound(TEXT("ui_click"), 3); Show(Tab + Way); return true; }
 	return false;
@@ -102,7 +103,7 @@ bool FRaceClubPage::Press(bool bBack, int32 Way)
 /** Left and right change a row of your own race. */
 bool FRaceClubPage::Step(FVector2f D)
 {
-	if (Won || Tab != Free || D.X == 0.f) return false;
+	if (bWelcome || Won || Tab != Free || D.X == 0.f) return false;
 	for (int32 i = 0; i < 4; ++i) if (Menu.On(Id(TEXT("Row"), i))) { Change(i, D.X > 0.f ? 1 : -1); return true; }
 	return false;
 }
@@ -159,6 +160,8 @@ void FRaceClubPage::Paint(FPainter& P)
 	const float K1 = P.Key(Set.Hint(EAct::Previous), { 40, Y + 2 });
 	P.Key(Set.Hint(EAct::Next), { 52 + K1, Y + 2 });
 
+	Menu.Button(P, "Together", EPlate::Teal, { 30, H - 30 - 236 - 22 - 84 }, { 300, 84 }, TEXT("With friends"), 30, [this] { Menu.Sound(TEXT("ui_click"), 3); Menu.OpenTogether(); });
+
 	// Who you are here, and how far it is to the next rank.
 	const int32 Has = FRaceClub::Stamps(Me), Rank = FRaceClub::RankOf(Has);
 	const TArray<FRaceRankRow>& Ranks = FRaceRankRow::All();
@@ -185,7 +188,8 @@ void FRaceClubPage::Paint(FPainter& P)
 	case Free: PaintFree(P); break;
 	default: PaintCard(P); break;
 	}
-	if (Won) PaintPrize(P);
+	if (bWelcome) PaintWelcome(P);
+	else if (Won) PaintPrize(P);
 }
 
 /** The red button at the bottom right of every page. */
@@ -558,7 +562,7 @@ void FRaceClubPage::PaintCard(FPainter& P)
 		if (const int32 M = FRaceClub::Medal(Me, T.Name)) Medal(P, M, { S.X + Room - 36, Y + Line * .5f + 2 }, FMath::Min(Line * .36f, 14.f));
 		Y += Line;
 	}
-	P.Text(FString::Printf(TEXT("%d races, %d won, %d cups, %d days"), FRaceClub::Mark(Me, TEXT("count.races")), FRaceClub::Mark(Me, TEXT("count.wins")), FRaceClub::Mark(Me, TEXT("count.cups")), FRaceClub::Mark(Me, TEXT("count.days"))), { S.X, H - 30 - 26 - 30 }, EFont::ExtraBold, 27, Mustard);
+	P.Text(FString::Printf(TEXT("Races: %d   Won: %d   Cups: %d   Days: %d"), FRaceClub::Mark(Me, TEXT("count.races")), FRaceClub::Mark(Me, TEXT("count.wins")), FRaceClub::Mark(Me, TEXT("count.cups")), FRaceClub::Mark(Me, TEXT("count.days"))), { S.X, H - 30 - 26 - 30 }, EFont::ExtraBold, 27, Mustard);
 }
 
 /** Reading a record asks the save, so once for each visit is enough. */
@@ -587,6 +591,43 @@ void FRaceClubPage::PaintPrize(FPainter& P)
 	Menu.Button(P, "Thanks", EPlate::Mustard, At + FVector2f(Size.X - 60 - 420, 756), { 420, 96 }, Won->Trophy ? TEXT("Put it on the shelf") : TEXT("Fine"), 32, [this] { const bool bShelf = Won->Trophy > 0; Won.Reset(); Menu.Sound(TEXT("ui_click"), 3); Show(bShelf ? Card : Cups); }, &Key);
 }
 
+void FRaceClubPage::Welcomed()
+{
+	bWelcome = false;
+	FRaceClub::SetMark(Menu.Me(), TEXT("met"), 1);
+	Menu.Me().Keep();
+	Menu.Sound(TEXT("ui_click"), 3);
+	Show(Cups);
+}
+
+void FRaceClubPage::PaintWelcome(FPainter& P)
+{
+	Menu.Spots.Begin();
+	const float W = Menu.W, H = Menu.H;
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .7f));
+	const FVector2f Size(1120, 850), At((W - Size.X) * .5f, 115);
+	P.Plate(EPlate::Rivets, At, Size);
+	Fit(P, TEXT("Welcome to the Race club"), At + FVector2f(Size.X * .5f, 30), Size.X - 100, EFont::Sign, 66, Mustard, EAlign::Center);
+	P.Wrapped(TEXT("Seven rivals live here. They don't brake, and they don't say sorry."), At + FVector2f(60, 128), Size.X - 120, EFont::Bold, 32, Cream, 1.18f, EAlign::Center);
+	bool bRaced = false;
+	for (const FRaceTrackRow& T : Courses()) bRaced |= Menu.Me().HasWonRace(T.Name);
+	const TPair<FString, FString> Lines[] = {
+		{ TEXT("Cups"), TEXT("A few races in a row. Every place brings points, and the best three get a trophy.") },
+		{ TEXT("Time trials"), TEXT("Just you and the ghost of your best time. Medals for the quick.") },
+		{ TEXT("Duels"), TEXT("One rival at a time, for garage points and bragging rights.") },
+		{ TEXT("Courses"), bRaced ? TEXT("The races you've won and your best times came along. More courses open with every new map.") : TEXT("The first one is open. Every new map you reach brings its own course.") } };
+	float Y = At.Y + 200;
+	for (const auto& L : Lines)
+	{
+		P.Plate(EPlate::Navy, { At.X + 50, Y }, { Size.X - 100, 110 });
+		Fit(P, L.Key, { At.X + 82, Y + 34 }, 250, EFont::Sign, 34, Mustard);
+		P.Wrapped(L.Value, { At.X + 350, Y + 20 }, Size.X - 100 - 330, EFont::Bold, 28, Cream, 1.15f);
+		Y += 122;
+	}
+	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
+	Menu.Button(P, "Thanks", EPlate::Mustard, { At.X + (Size.X - 520) * .5f, At.Y + Size.Y - 130 }, { 520, 96 }, TEXT("Show me the cups"), 34, [this] { Welcomed(); }, &Key);
+}
+
 // ---------------------------------------------------------------- hooked into the menus
 
 void SMenuScreens::OpenRaceClub()
@@ -595,6 +636,8 @@ void SMenuScreens::OpenRaceClub()
 	ClubPage->Times.Reset();
 	ClubPage->Won.Reset();
 	ClubPage->Show(ClubPage->Tab);
+	ClubPage->bWelcome = !FRaceClub::Mark(Me(), TEXT("met"));
+	if (ClubPage->bWelcome) { Spots.ForgetButtons(); Spots.Focus("Thanks"); }
 }
 void SMenuScreens::RaceClub(FPainter& P) { if (ClubPage) ClubPage->Paint(P); }
 
@@ -602,6 +645,6 @@ FString FRaceClubPage::News(const UProfile& P)
 {
 	const FRaceCupRun Run = FRaceClub::Run(P);
 	if (Run.IsOn()) return FRaceCupRow::Of(Run.Cup)->Title + (Run.IsOver() ? FString(TEXT(": your prize waits")) : FString::Printf(TEXT(": race %d of %d"), Run.Done + 1, FRaceCupRow::Of(Run.Cup)->Legs.Num()));
-	if (!FRaceClub::DroveToday(P)) return TEXT("Today: ") + CourseTitle(FRaceClub::DailyRace(FRaceClub::Today() + FRaceClub::DayOff).Setup.Course);
+	if (FRaceClub::Mark(P, TEXT("met")) && !FRaceClub::DroveToday(P)) return TEXT("Today: ") + CourseTitle(FRaceClub::DailyRace(FRaceClub::Today() + FRaceClub::DayOff).Setup.Course);
 	return TEXT("Cups, time trials and duels");
 }

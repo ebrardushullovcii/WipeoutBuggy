@@ -1,0 +1,7 @@
+Name,DisplayName,Get,Cost,Icon,Color,ParamA,ParamB,ParamC,Duration
+CursedCard,Shady upgrade,Strong upgrade now,Surfers hit 22% harder,wheel-of-misfortune,A832D6,0.22,0.10,0.12,0
+BloodChest,Pay with parts,Golden chest now,Costs 35% health,chest,D62839,0.35,0.05,0,0
+EliteBet,Elite bet,3x gas and a chest,Stake 15 gas and beat in 28s,trophy,F0A500,15,45,1.45,28
+EarlyBoss,Early boss,Double boss prize,Boss wakes right now,enemy-boss,E85D04,0.15,16,0.20,0
+ScrapSwap,Chop shop,Level up and +18% damage,18% less max health,shop-tuning,00A896,0.18,0.18,0.12,0
+RushHour,Double trouble,2x XP and gas for 40s,Huge angry crowd for 40s,wild-animals,E01A7B,1.0,0.65,0.25,40

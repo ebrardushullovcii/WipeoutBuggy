@@ -59,7 +59,7 @@ const TArray<FRaceDuelRow>& FRaceDuelRow::All()
 	static const TArray<FRaceDuelRow> Rows = []
 	{
 		TArray<FRaceDuelRow> Out;
-		for (const FDataRow& R : FGameData::Get().Table("race_duels").Rows) Out.Add({ R.Name("Rival"), R.Name("Course"), R.Int("Stake"), R.Text("Dare"), R.Text("Won") });
+		for (const FDataRow& R : FGameData::Get().Table("race_duels").Rows) Out.Add({ R.Name("Name"), R.Name("Course"), R.Name("Class"), R.Int("Stake"), R.Text("Dare"), R.Text("Won") });
 		return Out;
 	}();
 	return Rows;
@@ -134,13 +134,11 @@ void FRaceClub::PayRank(UProfile& P, FRaceClubPay& Pay)
 
 // ---------------------------------------------------------------- what is open
 
-static bool WonOnTheWay(const UProfile& P, FName Course) { return P.HasWonRace(Course) || P.Owns("Map", FRaceData::Get().Track(Course).OpensMap); }
-
 bool FRaceClub::IsCupOpen(const UProfile& P, const FRaceCupRow& C)
 {
 	if (bAllOpen || C.Needs.IsNone() || Trophy(P, C.Name) || Trophy(P, C.Needs)) return true;
-	// Whoever has been through all of its courses on the way to the maps doesn't have to start small.
-	return !C.Legs.ContainsByPredicate([&](const FRaceCupRow::FLeg& L) { return !WonOnTheWay(P, L.Course); });
+	// Whoever has won on all of its courses already doesn't have to start small.
+	return !C.Legs.ContainsByPredicate([&](const FRaceCupRow::FLeg& L) { return !P.HasWonRace(L.Course); });
 }
 
 bool FRaceClub::IsDuelOpen(const UProfile& P, int32 Row)
@@ -152,7 +150,7 @@ bool FRaceClub::IsDuelOpen(const UProfile& P, int32 Row)
 bool FRaceClub::IsCourseOpen(const UProfile& P, FName Course)
 {
 	const FRaceTrackRow& T = FRaceData::Get().Track(Course);
-	return bAllOpen || Course == FRaceData::Get().Tracks[0].Name || Mark(P, TEXT("seen.") + Course.ToString()) || P.CanRace(T.OpensMap) || WonOnTheWay(P, Course);
+	return bAllOpen || Course == FRaceData::Get().Tracks[0].Name || Mark(P, TEXT("seen.") + Course.ToString()) || P.Owns("Map", T.OpensMap) || P.HasWonRace(Course);
 }
 
 // ---------------------------------------------------------------- cups
@@ -292,16 +290,16 @@ FName FRaceClub::TrialRecord(FName Course) { return FRaceFeel::RecordOf(Course);
 float FRaceClub::MedalSeconds(FName Course, int32 Medal)
 {
 	const FDataRow* R = FGameData::Get().Table("race_medals").Find(Course);
-	if (!R || Medal < 1 || Medal > 3) return 0.f;
+	if (!R || Medal < 1 || Medal > 3 || !FRaceFeel::FastFor(Course)) return 0.f; // the shorter versions have no medals
 	static const float Times[] = { 0.f, 1.16f, 1.07f, 1.f };
-	return FMath::RoundToFloat(R->Num(FRaceFeel::FastFor(Course) ? "GoldLong" : "Gold") * Times[Medal] * MedalTime);
+	return FMath::RoundToFloat(R->Num("GoldLong") * Times[Medal] * MedalTime);
 }
 
 FRaceClub::FStart FRaceClub::DuelRace(const FRaceDuelRow& D)
 {
 	FStart S;
 	S.For = ERaceFor::Duel; S.Name = D.Rival;
-	S.Setup.Course = D.Course; S.Setup.Rule = "Duel"; S.Setup.Rivals = 1; S.Setup.Rival = D.Rival;
+	S.Setup.Course = D.Course; S.Setup.Class = D.Class; S.Setup.Rule = "Duel"; S.Setup.Rivals = 1; S.Setup.Rival = D.Rival;
 	return S;
 }
 

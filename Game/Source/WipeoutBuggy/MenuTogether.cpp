@@ -5,6 +5,7 @@
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "MenuScreens.h"
+#include "RaceClub.h"
 #include "RaceData.h"
 #include "RaceHomeLink.h"
 #include "RoundController.h"
@@ -73,7 +74,7 @@ void SMenuScreens::LeaveTogether()
 		if (Friends && Friends->Link) Friends->Link->Look(false);
 		Friends.Reset();
 		Sound(TEXT("ui_back"), 2);
-		Open(EMenu::Title);
+		Open(EMenu::Races);
 		return;
 	}
 	if (Net.GetState() != EState::Lobby || Net.GetPeople().Num() < 2) { Out(); return; }
@@ -135,7 +136,7 @@ void SMenuScreens::Together(FPainter& P)
 	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
 	Backdrop(P, HasPicture(TEXT("race-start")) ? TEXT("race-start") : TEXT("race-map"), true, .42f);
 	P.Text(TEXT("Race with friends"), { W * .5f, 24 }, EFont::Sign, 56, Mustard, EAlign::Center, 6);
-	Button(P, "Back", EPlate::Cream, { 30, 30 }, { 270, 66 }, Net.GetState() == EState::Off ? TEXT("Main menu") : TEXT("Leave"), 26, [this] { LeaveTogether(); }, &KeyBack, true, true);
+	Button(P, "Back", EPlate::Cream, { 30, 30 }, { 270, 66 }, Net.GetState() == EState::Off ? TEXT("Race club") : TEXT("Leave"), 26, [this] { LeaveTogether(); }, &KeyBack, true, true);
 	if (Net.GetState() == EState::Lobby || Net.GetState() == EState::Loading) Lobby(P); else Doors(P);
 }
 
@@ -158,8 +159,9 @@ void SMenuScreens::Doors(FPainter& P)
 	Button(P, "Host", EPlate::Mustard, { X0 + 40, Top + 40 }, { Half - 80, 116 }, TEXT("Open a race"), 48, [this]
 	{
 		FRaceSetup Race = Friends->Setup;
-		if (Race.Course.IsNone() || !WhyClosed(Race.Course).IsEmpty()) for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (WhyClosed(T.Name).IsEmpty()) { Race.Course = T.Name; break; }
-		if (Race.Course.IsNone() || !WhyClosed(Race.Course).IsEmpty()) Race.Course = FRaceData::Get().Tracks[0].Name; // friends may always race on the first course
+		const auto MayRace = [this](FName Course) { return IsRaceThere(Course) && FRaceClub::IsCourseOpen(Me(), Course); };
+		if (Race.Course.IsNone() || !MayRace(Race.Course)) for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (MayRace(T.Name)) { Race.Course = T.Name; break; }
+		if (Race.Course.IsNone() || !MayRace(Race.Course)) Race.Course = FRaceData::Get().Tracks[0].Name; // friends may always race on the first course
 		Race.Seed = FMath::RandRange(1, 1000000);
 		Sound(TEXT("ui_click"), 3);
 		FRaceNet::Get().Host(Friends->Link.ToSharedRef(), FTogether::Who(Me()), Race);
@@ -286,8 +288,9 @@ void SMenuScreens::Lobby(FPainter& P)
 	Row("Course", TEXT("Course"), FRaceData::Get().Track(Set.Course).Title, [this](FRaceSetup& S)
 	{
 		const TArray<FRaceTrackRow>& All = FRaceData::Get().Tracks;
+		const auto MayRace = [this](FName Course) { return IsRaceThere(Course) && FRaceClub::IsCourseOpen(Me(), Course); };
 		const int32 Is = All.IndexOfByPredicate([&S](const FRaceTrackRow& T) { return T.Name == S.Course; });
-		for (int32 i = 1; i <= All.Num(); ++i) if (const FName N = All[(Is + i) % All.Num()].Name; WhyClosed(N).IsEmpty()) { S.Course = N; return; }
+		for (int32 i = 1; i <= All.Num(); ++i) if (const FName N = All[(Is + i) % All.Num()].Name; MayRace(N)) { S.Course = N; return; }
 	});
 	Row("Chasers", TEXT("Tank Chasers"), FString::FromInt(Chasers), [Most = FRaceNet::Most - People.Num()](FRaceSetup& S) { S.Rivals = Most > 0 ? (FMath::Min(S.Rivals, Most) + 1) % (Most + 1) : 0; });
 	Row("Fair", TEXT("Cars"), Set.bFullCar ? TEXT("All fully upgraded") : TEXT("As in your garage"), [](FRaceSetup& S) { S.bFullCar = !S.bFullCar; });

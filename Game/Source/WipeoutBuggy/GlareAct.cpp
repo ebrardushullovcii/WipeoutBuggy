@@ -1,6 +1,7 @@
 // Glare, the lighthouse. One enormous eye that is also the lamp, and whoever she looks at catches fire. Follows Lighthouse in sim/more-towers.mjs.
 #include "GlareAct.h"
 #include "InstancePool.h"
+#include "MovingWater.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
@@ -387,7 +388,13 @@ private:
 		const FVector From = A >= 6 ? Spot("S6_SmallEye") : A >= 5 ? Spot("S5_Eye") : Lamp();
 		const float Far = T.Range() * 0.75f, Way = FMath::DegreesToRadians(Sweep);
 		const FVector2f End = Flat(T.GetActorLocation()) + FVector2f(FMath::Cos(Way), FMath::Sin(Way)) * Far;
-		const FVector Ground(End.X, End.Y, C->Ground(End, T.GetActorLocation().Z + 600.f));
+		// Visual beam/spot height: read the static WalkGrid without mutating ACrowd::Heights (so visual throttling never affects surfer ground heights).
+		const auto VisualGround = [this](const FVector2f& Pt, float FromZ) -> float
+		{
+			if (C->Grid.IsLoaded()) return FMath::Max(C->Grid.HeightAt(Pt), AMovingWater::SwimZ);
+			return C->Ground(Pt, FromZ);
+		};
+		const FVector Ground(End.X, End.Y, VisualGround(End, T.GetActorLocation().Z + 600.f));
 
 		if (FTowerArt::bCleanTowerFx && T.IsInstanced())
 		{
@@ -419,14 +426,19 @@ private:
 			}
 			else PutPooled(BeamHandle, "GL_FX_Beam", false, FTransform::Identity);
 
-			const auto SpotTf = [this](const FVector& At, float Radius, float Speed) -> FTransform
+			const auto SpotTf = [this, &VisualGround](const FVector& At, float Radius, float Speed) -> FTransform
 			{
-				return FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f));
+				return FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, VisualGround(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius * OnStage() / SpotWide, Radius * OnStage() / SpotWide, 1.f));
 			};
 			const bool bCar = bShines && bAimed && !bFocus;
 			const bool bSpot0 = bShines && bSweeps && !bFocusTwo;
 			const bool bSpot1 = bCar || (bShines && bFocus);
 			const bool bSpot2 = bShines && bFocusTwo;
+			if (R.bStage)
+			{
+				Pools(Ground, bSpot0, bSpot1, bSpot2);
+				return;
+			}
 			PutPooled(DiscHandles[0], "GL_FX_Spot", bSpot0, bSpot0 ? SpotTf(Ground, T.Stat("BeamWidth", 5.f) * 62.f, 1.f) : FTransform::Identity);
 			PutPooled(DiscHandles[1], "GL_FX_Spot", bSpot1, bSpot1 ? SpotTf(bFocus ? FocusAt : AimAt, bFocus ? T.Stat("FocusRadius", 6.f) * 100.f : T.Stat("FollowRadius", 8.f) * 100.f, bFocus ? 3.f : 0.8f) : FTransform::Identity);
 			PutPooled(DiscHandles[2], "GL_FX_Spot", bSpot2, bSpot2 ? SpotTf(FocusTwoAt, T.Stat("FocusRadius", 6.f) * 100.f, -3.f) : FTransform::Identity);
@@ -441,20 +453,35 @@ private:
 			const float Wide = FMath::Sqrt(T.Stat("BeamWidth", 5.f) / 5.f) * 0.8f;
 			M->SetWorldTransform(Along(From, To, FVector(Wide, FVector::Dist(From, To) / BeamLong, Wide)));
 		}
-		const auto Put = [this](UStaticMeshComponent* M, const FVector& At, float Radius, float Speed)
+		const auto Put = [this, &VisualGround](UStaticMeshComponent* M, const FVector& At, float Radius, float Speed)
 		{
 			if (M)
 			{
 				if (!M->CastShadow) M->SetCastShadow(true);
-				M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f)));
+				M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, VisualGround(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius * OnStage() / SpotWide, Radius * OnStage() / SpotWide, 1.f)));
 			}
 		};
 		const bool bCar = bShines && bAimed && !bFocus;
+		if (R.bStage) { for (UStaticMeshComponent* D : Discs) if (D && D->GetVisibleFlag()) D->SetVisibility(false); Pools(Ground, bShines && bSweeps && !bFocusTwo, bCar || (bShines && bFocus), bShines && bFocusTwo); return; }
 		Put(Loose(Discs[0], "GL_FX_Spot", bShines && bSweeps && !bFocusTwo), Ground, T.Stat("BeamWidth", 5.f) * 62.f, 1.f);
 		Put(Loose(Discs[1], "GL_FX_Spot", bCar || (bShines && bFocus)), bFocus ? FocusAt : AimAt, bFocus ? T.Stat("FocusRadius", 6.f) * 100.f : T.Stat("FollowRadius", 8.f) * 100.f, bFocus ? 3.f : 0.8f);
 		Put(Loose(Discs[2], "GL_FX_Spot", bShines && bFocusTwo), FocusTwoAt, T.Stat("FocusRadius", 6.f) * 100.f, -3.f);
 	}
 
+	/** On a stage the spots are soft pools of light. From above the bright plate hides the road and whoever stands in it. */
+	void Pools(const FVector& Swept, bool b0, bool b1, bool b2)
+	{
+		const auto Pool = [this](const FVector& At, float Radius)
+		{
+			const FVector Foot(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 30.f);
+			const float Across = Radius * OnStage();
+			for (int32 i = 0; i < 8; ++i) R.Fx()->Disc(Foot + FVector(0, 0, i * 2.f), Across * (1.35f - i * .13f), FLinearColor(1.f, .78f, .3f), .045f);
+		};
+		if (b0) Pool(Swept, T.Stat("BeamWidth", 5.f) * 62.f);
+		if (b1) Pool(bFocus ? FocusAt : AimAt, bFocus ? T.Stat("FocusRadius", 6.f) * 100.f : T.Stat("FollowRadius", 8.f) * 100.f);
+		if (b2) Pool(FocusTwoAt, T.Stat("FocusRadius", 6.f) * 100.f);
+	}
+	float OnStage() const { return R.bStage ? FGlare::StageSpot : 1.f; }
 	/** A loose copy, made the first time it is needed. None while it is hidden. */
 	UStaticMeshComponent* Loose(UStaticMeshComponent*& M, FName Part, bool bOn)
 	{

@@ -14,8 +14,10 @@
 #include "TowerSize.h"
 #include "TowerSigns.h"
 #include "Tutorial.h"
+#include "Input/Events.h"
 #include "Widgets/SLeafWidget.h"
 
+class APlayerController;
 class ARoundController;
 class ARoundGame;
 class ATowerActor;
@@ -43,12 +45,33 @@ public:
 	virtual void Tick(const FGeometry& Geo, const double Time, const float Dt) override;
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
 
+	/** A tower is in the hand and a finger may move it. */
+	bool Placing() const;
+	/** Moves it to just above this finger. It snaps to good places close by. */
+	void PlaceFinger(FVector2f Pixels);
+	/** The same place right here, for a tap, or moved by this much, for a drag beside it. */
+	void PlacePoint(FVector2f Pixels);
+	void NudgePlace(FVector2f Pixels);
+	/** Where it stood before a second finger came: that one only wants to zoom. */
+	void KeepPlace(bool bBack);
+	/** A finger went down on a card, the tick or another sign, and not on the island. */
+	bool OnSign(FVector2f Pixels) const;
+	/** A card was dragged onto the island: it stays in the hand, or goes back when it was let go over the cards. */
+	void LetCardStand(FVector2f Pixels);
+	/** Cancels an in-progress card drag when interrupted by a second finger or pause/background. */
+	void CancelDrag();
 	/** Keys for menus. Returns true when the key was used. */
 	bool Press(const FKey& Key);
 	void Step(FVector2f Direction);
 	void StepTower(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
+	/** A finger while a chest is open: a tap takes. */
+	void PickFinger(ETouchType::Type Type, FVector2f Pixels);
+	/** Where a button of the building view is, in pixels. For tests. */
+	FVector2f PixelsOf(FName Id) const;
+	/** A finger on this page, from the controller. A tap points and presses in one go. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 	/** A drag belongs to the card where the press began, otherwise it pans the ground. */
 	FName CardUnderMouse() const;
 	bool DragCard(FName Type, FVector2f Pixels);
@@ -59,6 +82,8 @@ public:
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
 	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true, bPairLines = true, bAttention = true, bBuyPulse = true;
+	/** F1, on a phone: the corner with words, and the calls under the tank. */
+	static inline bool bPhoneWords = true, bPhoneCalls = true;
 	static inline bool bIdleGrace = true, bBuildHelp = true, bPrices = true, bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline bool bRiderForecast = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
@@ -73,7 +98,7 @@ public:
 	bool IsThrowingLoot() const { return Loot.IsThrowing(); }
 	bool IsBoardOpen() const { return Chosen.IsValid(); }
 	/** Esc has something to close here before it opens the menu. */
-	bool HasSomethingOpen() const { return Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || bHeld || Now - SixAt < 60.0; }
+	bool HasSomethingOpen() const { return bPhoneAll || Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || bHeld || Now - SixAt < 60.0; }
 	void Opened();
 	/** The closest empty square that a road passes where surfers already walk. */
 	int32 CloseToRoad(const FVector& From) const;
@@ -127,6 +152,7 @@ public:
 	/** F1: the waiting sign breaks a wave's line in two when one line would need letters smaller than this. 0 = never. */
 	static inline float WaveLineTwo = 20.f;
 	/** HUD Slate invalidation-panel repaint rate while driving (0 = every frame, 30/60 = cached Hz). */
+	static inline float FingerSheet = 1.2f; // how much bigger the building view is with fingers
 	static inline float HudCacheHz = 0.f;
 	bool IsMapOpen() const;
 
@@ -143,15 +169,29 @@ public:
 	FVector2f TestSpot(FName Spot) const { return Spots.MiddleOf(Spot); }
 
 private:
+	/** Road Trip drives with these same signs, see TripHud.cpp. It has no round controller, so it says who looks at them, and what else its arrows point at. */
+	friend class STripHud;
+	TWeakObjectPtr<APlayerController> Viewer;
+	struct FArrowTo { FIntPoint Key; FVector At; float Half, Tall; const TCHAR* Piece; FString Icon, Word; int32 Rank; };
+	TArray<FArrowTo> MoreArrows;
+	/** How many chests in the picture carry their time, the closest first. A round shows all of them. */
+	int32 MostChestTags = MAX_int32;
+	APlayerController* Eyes() const;
 	void Drive(Sign::FPainter& P);
 	// ---- few signs, in RoundCalm.cpp
 	FCalmScreen Signs;
 	FCrowdArrow ToCrowd;
-	int32 SeenSerial = -1;
-	float BoostWas = 1.f;
+	int32 SeenSerial = -1, WatchPhase = -1;
+	float BoostWas = 1.f, WatchSleepAccum = 0.f;
 	/** Tells the signs what has changed. */
 	void Watch(float Pace);
+	/** The part of it that is about the car: health, boost, weapons and its trick. */
+	void WatchCar();
 	void DriveCalm(const Sign::FPainter& P);
+	/** Paints a sign where it always was, but with the whole sheet shrunk into the corner the sign belongs to. Down moves it, in pixels of the small sign. */
+	void InCorner(const Sign::FPainter& P, FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const Sign::FPainter&)> Paint, float By) const;
+	/** The phone's own few signs, in RoundPhone.cpp. */
+	void DrivePhone(const Sign::FPainter& P);
 	void WaveLine(const Sign::FPainter& P) const;
 	void WeaponRow(const Sign::FPainter& P) const;
 	/** A call is on the screen, like a trick or somebody's arrival. Arrows make room for it. */
@@ -171,7 +211,9 @@ private:
 	};
 	bool FillNote(ENote Kind, FNote& N) const;
 	bool PickNote(FNote& N) const;
+	bool PhoneNote(FNote& N) const;
 	float Notes(const Sign::FPainter& P, float Top) const;
+	float PaintNote(const Sign::FPainter& P, float Top, const FNote& N) const;
 	/** Somebody has arrived, and the corner says so instead of a call. */
 	bool IsArrival() const;
 	mutable FString NoteSeen;
@@ -221,6 +263,8 @@ private:
 	void WeaponCorner(const Sign::FPainter& P) const;
 	void Evolved(const Sign::FPainter& P) const;
 	void Fixing(const Sign::FPainter& P) const;
+	/** Something that takes a few seconds, at the bottom in the middle. */
+	void Underway(const Sign::FPainter& P, const FString& What, float SecondsLeft, float Share) const;
 	/** At the open gate, between waves: the race, its key, and what happens to the round. */
 	void RaceSign(const Sign::FPainter& P) const;
 	/** In the tutorial: one line at the bottom about what helps right now. */
@@ -255,6 +299,8 @@ private:
 public:
 	/** For the test: the arrows at the edge in the last frame, and how many of them lay on the sign at the race's gate. */
 	static inline int32 ArrowsDrawn = 0, ArrowsOnSign = 0;
+	/** On a phone: words at the edge, and how many of them lie on a button, the stick, a sign or the map. For tests. */
+	static inline int32 WordsDrawn = 0, WordsOnSigns = 0;
 private:
 	void Banner(const Sign::FPainter& P) const;
 	/** One line about an enemy who comes for the first time, with its top in the middle at this height. Returns how high it is, or 0 when nobody is new. */
@@ -282,6 +328,21 @@ private:
 	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
 	void QuickBoard(Sign::FPainter& P);
 	void Compare(Sign::FPainter& P);
+	/** The same on a phone, in BuildPhone.cpp. */
+	void PhoneCard(Sign::FPainter& P);
+	void PayerSwitch(const Sign::FPainter& P, FVector2f At, FVector2f Size);
+	/** Auto-upgrades for many towers at once, on a phone. Kind none: all kinds. */
+	void PhoneAll(Sign::FPainter& P);
+	struct FPhoneOrder { int32 Towers = 0, Needs = 0, Planned = 0; };
+	FPhoneOrder PhoneOrder(FName Kind, bool bSteps) const;
+	void PickGroupStep(int32 Path, int32 Tier);
+	void ApplyPhoneAll();
+	void StopPhoneAll();
+	bool bPhoneAll = false;
+	FName PhoneKind;
+	/** The tower on the phone's card and its steps, to notice another one. */
+	TWeakObjectPtr<ATowerActor> PhoneFor;
+	int32 PhoneSteps = -1;
 	void Overview(Sign::FPainter& P);
 	void WaveBoard(const Sign::FPainter& P);
 	void Census(const Sign::FPainter& P);
@@ -296,7 +357,7 @@ private:
 	bool bViewHeld = false;
 	TArray<TWeakObjectPtr<ATowerActor>> Selected;
 	bool MultiSelect(ATowerActor& T);
-	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const;
+	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier, float PhoneWide = 0.f) const;
 	void QuickPreview();
 	void HoverRange(const Sign::FPainter& P, const ATowerActor& T) const;
 	void TierStats(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, bool bSmall, bool bPreview, int32 Path, int32 Tier) const;
@@ -399,11 +460,35 @@ private:
 	FLinearColor PathColor(FName Type, int32 Path) const;
 
 	TWeakObjectPtr<ARoundController> Owner;
+	FVector2f FingerFrom = FVector2f::ZeroVector;
+	bool bFingerMoved = false;
 	ARoundGame* Round = nullptr;
 	mutable Sign::FSpots Spots;
 	FLootScreen Loot;
+	/** Chests have a sheet of their own on a phone, inside the round corners and with everything bigger. */
+	FVector2f PickAt = FVector2f::ZeroVector, PickSize = FVector2f::ZeroVector, PickTouched = FVector2f::ZeroVector;
+	float PickFit = 1.f;
+	bool bPickMoved = false;
+	FVector2f PickPoint(FVector2f Pixels) const;
 	mutable int32 SeenRefused = 0;
 	float W = 1920, H = 1080, Scale = 1, Dt = 0, HudScale = 1;
+	/** While building with fingers the whole sheet is bigger (HudScale) and begins beside the camera island, this many pixels of the big sheet from the left. */
+	float SheetX = 0.f;
+	FVector2f PlaceWas = FVector2f::ZeroVector, PlacePx = FVector2f::ZeroVector;
+	FVector2f ToSheet(FVector2f Pixels) const;
+	/** With fingers a tower in the hand stands on a place of its own, above the thumb, until somebody taps the tick or the cross. */
+	bool bPlaced = false;
+	FVector2f PlaceAt = FVector2f::ZeroVector;
+	/** The good place it has snapped to, or INDEX_NONE. */
+	int32 PlaceOn = INDEX_NONE;
+	void ConfirmPlace();
+	void PlaceSigns(Sign::FPainter& P);
+	/** Plus and minus for the map, for whoever doesn't think of two fingers. */
+	void ZoomSigns(Sign::FPainter& P);
+	/** Two rows of towers. A phone is wide enough for eight in one. */
+	bool TwoRows() const;
+	/** With fingers a tower's card has the sheet for itself. */
+	bool CardAlone() const;
 	double Now = 0;
 
 	float ShownBoost = 0, ShownXp = 0, ShownTank = 1, LagTank = 1, HelpFade = 1, OpenedAt = 0;

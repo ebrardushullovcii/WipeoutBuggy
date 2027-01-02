@@ -233,6 +233,7 @@ namespace BlackBoxLocal
 
 	static void KickBgGpuSampleIfIdle()
 	{
+#if PLATFORM_WINDOWS
 		if (bBgGpuShutdown.load()) return;
 		bool bExpected = false;
 		if (!bBgGpuRunning.compare_exchange_strong(bExpected, true)) return;
@@ -241,6 +242,7 @@ namespace BlackBoxLocal
 			SampleBgGpuWorker();
 			bBgGpuRunning.store(false);
 		});
+#endif
 	}
 
 	static FString CopyLatestBgGpuApp()

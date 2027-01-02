@@ -77,6 +77,47 @@ On 27 December, across those 12 Coast rounds, chests appeared 50.67 times per ro
 
 Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe Dream averaged 187.29 → 188.03 seconds and 19 → 16 wins out of 32. These runs test the first two tracks only.
 
+## Road Trip
+
+`harness/build/play trips . player 4 600` drives the endless mode four times for up to ten minutes and prints one JSON line for each trip: how long it lasted, the levels, the crowd, how often nobody was near the car, and how long the bosses lived. The drivers are `player`, `ram`, `shy`, `straight` and `still`, and `player` takes its upgrades at random. Three more differ in skill: `new` doesn't notice what lights up on the ground, `player` notices half of it, and `good` notices all of it, boosts through lines and shock waves and picks good cards. `TRIP_SHOP=1` in front gives them everything from the shop, and `TRIP_ENDLESS=1` lets `trip_builds.py` go on after a win. Behind them go the numbers from F1, like `-TripPair Density=1.5 BossTough=2`. A change to the crowd or the upgrades shows here in half a minute.
+
+`harness/build/play surround .` puts 70 people around a car without weapons at six moments of a trip. It prints how long the car lasts standing still, how close they come, and what boosting out costs. Settings go at the end, such as `Keep=0`.
+
+`harness/build/play bosses . player 1` lets every boss of Road Trip fight a car of the strength it usually has by then, and prints how long it took, how much he was in the picture, how often he was rammed and what it cost. Settings go at the end, such as `BossOpen=6`.
+
+`harness/build/play foes .` sends every event, elite, theme and boss of Road Trip once at a car that can't break, and drives seven minutes into the endless part. Run it after a change to the enemies.
+
+`harness/build/play feel . <maps folder>` drives the same way in a few rounds and in every land of Road Trip and compares speed, time in the air, hops and how much the car goes up and down. Run it after a change to the land or the car.
+
+**Road Trip's land** has a test drive of its own: `harness/build/play land . 40 200` drives 40 cars for 200 seconds each, with sharp turns at full boost and jumps to other lands. It fails when a car gets below the ground, stands still for more than 6 seconds or finds a step between two pieces of land. It also checks the formula: the same seed is the same land, no cliffs, every land as common as the others and no two sights in each other's way. `LAND_FROM=100` starts at another seed. `node harness/web/zones.js <page.html> <folder>` takes pictures of all eight lands in the browser version.
+
+`python3 harness/trip_builds.py all 6 720` plays Road Trip with ten plans, such as drifting, ramming, jumping or only weapons. Each plan drives its own way and takes the cards it likes. It says how often each one wins, what did the damage, and which cards help or never get taken. A few plans with commas between them work too, and `Name=value` changes a line of the F1 page.
+
+`harness/build/play tripkeys .` presses the keys in Road Trip through the game's own controller: on the road, in the pause and at the cards. It shows whether held keys drive on after a page and whether Esc, looking behind and the cards work.
+
+`build/play tidetape <repo> tape.txt [island] [level] [seed] [speed] [first wave] [last wave]` lets a bot play Tower Defense and writes down every sound, loop and part of the music. `python3 harness/sound_mix.py tape.txt out.wav` mixes them from the files in art/sound, and says how loud the whole is, how often each sound comes and how far it stands above the rest.
+
+`python3 harness/trip_screens.py <folder>` makes pictures of every screen of Road Trip: driving, cards, pause, garage, challenges and end. The game's own code paints them and [SlateTape.cpp](../harness/engine/SlateTape.cpp) writes down every plate, picture and word, so they look like the game without Unreal. The pictures called `round-...` show the same moments of a normal round, to hold the two against each other. The world behind the signs is a still picture. It needs `pip install fonttools` and Playwright.
+
+**The same mode in a browser.** Everything that happens is the game's own code. The page only draws it, plays its sounds and reads the keys, fingers and gamepad. `harness/web/out` holds what gets built and stays out of Git, except for the scenery.
+
+1. `python harness/web/art/icons.py . harness/web/out` and `sounds.py` with the same two folders make the icons and sounds, and `screens.py` the pictures and fonts of the game's own screens. `cars.py . <name from data/cars.csv> harness/web/out` makes one car, and needs Blender's Python like `scenery.py`.
+2. `models.py . <crowd> <weapons> harness/web/out` makes everybody and every weapon with their real movements. Its two folders come from the game's own importer: `bake_crowd.py`, `bake_reactions.py` and `bake_enemies.py` write the first, `bake_props.py` the second.
+3. `make -C harness/web -j4` builds the game's code with Emscripten.
+4. `python3 harness/web/pack.py <folder with three and esbuild>` puts it all into `harness/web/out/road-trip.html`, which opens with a double click. With `--site <folder>` it writes separate files for a web server.
+
+With a keyboard the page shows the game's own screens: they paint as on the PC, and `screen.js` draws that again. Phones keep simple ones with big buttons, and so does `?simple`. Add `?auto` to the address and a test driver plays. `?seed=5` picks the trip, `?touch` shows the phone's buttons, and M opens the page's own things to try. `harness/web/shoot.js` takes pictures and films.
+
+## The modes and the main game together
+
+**`harness/build/play modes . <maps>`** plays Tower Defense in its own level and a trip, and then the same round and the same race before and after each of them. The state has to match to the last bit, so a mode can't leave anything behind that changes how the main game plays. One of `tide`, `trip`, `files`, `round` and `race` (needs `PipeDream`) at the end plays only that.
+
+`files` saves into a folder of its own and then plays both modes: the player's points and a round left in the middle have to stay as they are, and what the modes write has to open again at the next start.
+
+`statics` lists every variable of the whole program that a mode leaves changed, for everything that changes only looks or sound. It's a list to read and never fails.
+
+**`python3 harness/same_as.py <other checkout> <scenario files>`** plays the same rounds with two builds and names the first step that differs, and what. Use it for a branch that must leave rounds and races alone.
+
 ## A scenario
 
 A small text file. Every line is optional, `#` starts a comment.
@@ -239,7 +280,7 @@ It only measures. The tables say what did how much damage with which towers side
 `python3 harness/journey.py --first-hour` plays one empty save to the end: every map on Easy, every race to the next one, then five endless waves and every map on Medium. `--no-first-hour` plays it with the gentler start switched off, and without either it's whatever `FirstHour` in `data/rules.csv` says. `--player good` takes the big count's good setup, which chooses four towers, and the good race driver. The average player brings every tower there is room for, in the table's order, and that loses far more often on Medium: 7 of 32 against 22 of 32 from the same save. `--shop cars` saves the garage points for cars instead of upgrades. A whole trip takes about ten minutes. `--from <folder> --medium 5` starts from a copy of the save in that folder and plays only what comes after the last map: every map on Medium, up to five tries each, and says how many it took. `--seed 100` gives other rounds. `--player average-four` is the big count's average player, who picks four towers by chance, and `--skip Ski` leaves a map out of that part.
 
 - **Every round and every race is a start of its own on one save folder,** so the save is read from its files each time, like after closing the game. A round starts from the save the way `SMenuScreens::StartRound` does (garage, towers that are open, difficulty), is paid by the same calls as the menus, and is kept between waves by `FRoundSave::Watch`. Once, on Redwater, the game is closed between two waves and the round goes on from its file.
-- **A race counts as the player's own,** like in the game's `-RaceTrip`: in the car from the garage, paid by the race itself, and the first win opens the next map. `-RacePays` after the race's name does that for any race started with `harness/build/play`.
+- **A race counts as the player's own,** like in the game's `-RaceTrip`: in the car from the garage, paid by the race itself, and it opens no map. After each new map the trip drives its course once. `-RacePays` after the race's name does that for any race started with `harness/build/play`.
 - **It checks** that every map and race opens when it should, that a round is paid once and counted once, that the points on the results are the points in the save, that nothing is lost between two starts, that the towers and tower spots the stars owe are there, and that a race changes nothing but points, the race and the map it opens.
 - **It reports** rounds, races, hours of play, the longest stretch with nothing new, and points against the prices of cars. `report.txt` and `steps.json` are in `harness/runs/journey` or the folder after `--out`.
 - **It needs all eight maps and all seven races.** Export the ones that are missing with `sim/drive/export_world.py <name> <folder>` and point `HARNESS_MAPS` at the folder. The ship's race also needs `scipy`, Black Run `scikit-image`.

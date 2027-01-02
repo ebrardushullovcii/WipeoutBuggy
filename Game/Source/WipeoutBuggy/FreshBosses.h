@@ -33,6 +33,9 @@ public:
 	void Clear();
 	bool HasMinds() const { return !Minds.IsEmpty(); }
 
+	/** Road Trip moves them itself. Then their armor and what they do on a map don't count, and one hit takes a boss 8% of his health at most. */
+	bool bOnlyLooks = false;
+
 	// ---- asked by the crowd
 	static EFreshBoss WhoIs(const FSurfer& S);
 	static bool Knows(const FSurfer& S) { return WhoIs(S) != EFreshBoss::None; }
@@ -91,6 +94,7 @@ public:
 	FString Say(EFreshBoss Who) const;
 
 private:
+	friend class ATideCrew;
 	/** What one of them is up to. */
 	struct FMind
 	{
@@ -200,6 +204,8 @@ private:
 	void DrawMark(const FSurfer& S, const FMind& M);
 	/** A loose piece of theirs, or a simple shape for as long as there is none. */
 	void Show(FName Piece, const FVector& At, const FQuat& Turn, float Size, float Radius, const FLinearColor& Color, bool bFlat = false);
+	/** Pieces that a stage without real bosses wants to see. */
+	TMap<FName, TArray<FTransform>> Staged;
 
 	// FreshFights.cpp
 	bool Lobster(FSurfer& S, FMind& M, float Dt);

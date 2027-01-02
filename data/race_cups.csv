@@ -1,5 +1,5 @@
 Name,DisplayName,Races,Needs,Gold,Silver,Bronze,Again,Line
-SaltyCup,Salty Cup,SaltRush PipeDream DownTheDrain,,500,300,150,60,Three races for people with dry socks. You won't need the socks.
+SaltyCup,Salty Cup,SaltRush PipeDream DownTheDrain,None,500,300,150,60,Three races for people with dry socks. You won't need the socks.
 LuggageCup,Lost Luggage Cup,AbandonShip ShortCut FinalBoardingCall,SaltyCup,600,350,180,70,A ship and a cornfield and a plane. Your bags took another route.
 OddCup,Odd Sock Cup,SaltRush:AllBananas PipeDream:LastOneSwims ShortCut:BottomlessTank AbandonShip:HandleWithCare,SaltyCup,700,420,210,80,Four races. Four different sets of rules. One sock.
 ColdFeetCup,Cold Feet Cup,BlackRun FinalBoardingCall:BadMood DownTheDrain:CleanRace BlackRun:LastOneSwims,LuggageCup,800,480,240,90,Bring a scarf. It starts cold and ends wet.

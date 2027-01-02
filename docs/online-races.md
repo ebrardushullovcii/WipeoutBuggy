@@ -6,7 +6,7 @@ Two to eight people race together, with Tank Chasers on the places that are left
 
 ## How it plays
 
-- **Main menu, Race with friends.** One player opens a race and gets a code of four letters. The others type it, or pick the race from the list, which shows every open race at home.
+- **Main menu, Races, With friends.** One player opens a race and gets a code of four letters. The others type it, or pick the race from the list, which shows every open race at home.
 - **In the lobby** everybody picks a driver and a car and says when they're ready. The host chooses the course, the rules, how many Tank Chasers come along, and whether everybody gets a fully upgraded car.
 - **The countdown waits** until the course has loaded for everybody.
 - **In the race** the names stand over the cars. There's no pause, but the menu still opens. Nobody can start over alone.
@@ -91,7 +91,7 @@ A client's secret ends up inside every copy of a game that uses Epic, so it isn'
 
 ## Trying it
 
-- **Two people at home:** both start the game and choose **Race with friends**. Windows asks once whether the game may use the network, and both have to say yes.
+- **Two people at home:** both start the game and choose **Races**, then **With friends**. Windows asks once whether the game may use the network, and both have to say yes.
 - **Alone on one PC:** start the game twice. The F1 page **Race with friends** then makes the connection as bad as you like.
 - **The real game by itself:** start it once with `-Together=host` and once more with `-Together=join`, both with `-TogetherPeople=2 -TogetherOut=<folder>` and a `-ProfileDir` of their own. It goes through the menus, races, takes pictures, and writes `together.txt`. `-TogetherRaces=2` races twice, `-TogetherPace=<folder>` lets a slow computer take its time, `-TogetherLeave=30` leaves after half a minute, and `-TogetherCut=30` stops dead.
 - **In the harness:** `build/play net . maps SaltRush players=4 rivals=4 delay=50 uneven=10 lost=0.01`. With `home` instead of the course it tries the real home network. `online_races.py` runs many and measures, and `online_film.py` makes a film from above.
