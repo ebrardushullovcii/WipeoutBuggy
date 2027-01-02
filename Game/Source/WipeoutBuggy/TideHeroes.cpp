@@ -54,6 +54,74 @@ namespace Tide
 		}
 		return End;
 	}
+	namespace
+	{
+		constexpr int RouteCell = 20, RouteW = 96, RouteH = 54;
+		inline Point RouteMid(int I) { return Point{ (I % RouteW + .5f) * RouteCell, (I / RouteW + .5f) * RouteCell }; }
+
+		inline bool RouteDry(const Match& M, Point P)
+		{
+			if (Distance(P,M.Road.Nodes.back()) < 104) return false;
+			bool bWet = Inland(M.Map,P) < 14;
+			for (const Pool& X : Islands[M.Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+18;
+			for (const Pool& X : Islands[M.Map].Stands) if (Distance(P,X.At) < X.Radius+18) return false;
+			return !bWet || (Inland(M.Map,P) >= -110 && M.From(P) <= 24); // over the bridges and out on the piers is fine
+		}
+
+		void BuildOpen(const Match& M, std::vector<char>& Open)
+		{
+			// Where land and road corridors are only changes with the roads, so both squares grids are kept until then.
+			thread_local std::vector<float> Known, Here;
+			thread_local std::vector<char> Solid, OnRoad;
+			Here.clear();
+			Here.push_back(float(M.Map));
+			for (const Trail& R : M.Roads) for (const Point& N : R.Nodes) { Here.push_back(N.X); Here.push_back(N.Y); }
+			if (Here != Known)
+			{
+				Solid.assign(RouteW * RouteH, 0);
+				OnRoad.assign(RouteW * RouteH, 0);
+				for (int I = 0; I < RouteW * RouteH; ++I)
+				{
+					const Point P = RouteMid(I);
+					if (RouteDry(M, P)) { Solid[size_t(I)] = 1; OnRoad[size_t(I)] = M.From(P) < 20 ? 1 : 0; }
+				}
+				Known = Here;
+			}
+			Open = Solid;
+			constexpr float Outer = DriveWide + 16, Inner = DriveWide + 6, OuterSq = Outer * Outer;
+			for (const auto& T : M.Towers)
+			{
+				if (T.Star >= 0) continue;
+				const int X0 = std::max(0, int(std::floor((T.Pos.X - Outer) / RouteCell)) - 1);
+				const int X1 = std::min(RouteW - 1, int(std::floor((T.Pos.X + Outer) / RouteCell)) + 1);
+				const int Y0 = std::max(0, int(std::floor((T.Pos.Y - Outer) / RouteCell)) - 1);
+				const int Y1 = std::min(RouteH - 1, int(std::floor((T.Pos.Y + Outer) / RouteCell)) + 1);
+				for (int Y = Y0; Y <= Y1; ++Y) for (int X = X0; X <= X1; ++X)
+				{
+					const int I = Y * RouteW + X;
+					if (!Open[size_t(I)]) continue;
+					const Point P = RouteMid(I);
+					const float Dx = P.X - T.Pos.X, Dy = P.Y - T.Pos.Y, D2 = Dx * Dx + Dy * Dy;
+					if (D2 >= OuterSq) continue;
+					const float D = std::sqrt(D2);
+					if (D < Inner || (D < Outer && !OnRoad[size_t(I)])) Open[size_t(I)] = 0;
+				}
+			}
+		}
+
+		int ClosestOpen(const std::vector<char>& Open, Point At)
+		{
+			int First = -1; float CloseSq = 1e18f;
+			for (int I = 0; I < RouteW * RouteH; ++I)
+			{
+				if (!Open[size_t(I)]) continue;
+				const Point P = RouteMid(I);
+				const float Dx = P.X - At.X, Dy = P.Y - At.Y, D2 = Dx * Dx + Dy * Dy;
+				if (D2 < CloseSq) { CloseSq = D2; First = I; }
+			}
+			return First;
+		}
+	}
 	std::vector<Point> Match::Route(Point From, Point To) const
 	{
 		// A net of small squares over the board, the closest free one to either end, and a search from the start outwards.
@@ -211,11 +279,54 @@ namespace Tide
 		if (H < 0) return false;
 		const Point From = Towers[size_t(H)].Pos;
 		const auto Lucky = [this] { Fortune = Fortune*1664525u + 1013904223u; return float(Fortune >> 8) / 16777216.f; };
+		thread_local std::vector<char> Open, Seen;
+		thread_local std::vector<int> Queue;
+		bool bBuilt = false;
+		int First = -1;
+		const auto Reaches = [&](Point P)
+		{
+			if (!bBuilt)
+			{
+				bBuilt = true;
+				BuildOpen(*this, Open);
+				First = ClosestOpen(Open, From);
+				if (First >= 0)
+				{
+					Seen.assign(RouteW * RouteH, 0);
+					Queue.clear();
+					Seen[size_t(First)] = 1;
+					Queue.push_back(First);
+					for (size_t Q = 0; Q < Queue.size(); ++Q)
+					{
+						const int Cur = Queue[Q], CX = Cur % RouteW, CY = Cur / RouteW;
+						for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
+						{
+							const int A = CX + X, B = CY + Y, J = B * RouteW + A;
+							if ((!X && !Y) || A < 0 || B < 0 || A >= RouteW || B >= RouteH || !Open[size_t(J)] || Seen[size_t(J)]) continue;
+							if (X && Y && (!Open[size_t(Cur + X)] || !Open[size_t(Cur + Y * RouteW)])) continue;
+							Seen[size_t(J)] = 1;
+							Queue.push_back(J);
+						}
+					}
+				}
+			}
+			if (First < 0) return false;
+			const int X0 = std::max(0, int(std::floor((P.X - 30.f) / RouteCell)) - 1);
+			const int X1 = std::min(RouteW - 1, int(std::floor((P.X + 30.f) / RouteCell)) + 1);
+			const int Y0 = std::max(0, int(std::floor((P.Y - 30.f) / RouteCell)) - 1);
+			const int Y1 = std::min(RouteH - 1, int(std::floor((P.Y + 30.f) / RouteCell)) + 1);
+			for (int Y = Y0; Y <= Y1; ++Y) for (int X = X0; X <= X1; ++X)
+			{
+				const int J = Y * RouteW + X;
+				if (Seen[size_t(J)] && Distance(RouteMid(J), P) <= 30.f) return true;
+			}
+			return false;
+		};
 		for (int I = 0; I < 60; ++I)
 		{
 			const Point P{ 110 + Lucky()*1260, 190 + Lucky()*710 };
 			if (Inland(Map,P) < 40 || !Rolls(P) || Distance(P,From) < 330) continue;
-			if (const auto Way = Route(From,P); Way.empty() || Distance(Way.back(),P) > 30) continue;
+			if (!Reaches(P)) continue;
 			const float L = Lucky();
 			const Treat What = L < (Pay() > 0 ? .5f : 0.f) ? Treat::Coins : L < .78f ? Treat::Hurry : Treat::Sea;
 			Parcels.push_back({ P,What });
