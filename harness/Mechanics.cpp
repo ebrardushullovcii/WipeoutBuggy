@@ -44,7 +44,9 @@
 #include "NewCars.h"
 #include "NewCarLooks.h"
 #include "PhoneCpu.h"
+#include "PhoneSleep.h"
 #include "PhoneUnseen.h"
+#include "WeaponStormGrid.h"
 #include "Profile.h"
 #include "SeeCar.h"
 #include "ViewCull.h"
@@ -5745,6 +5747,74 @@ namespace
 		Expect(Me->Loadout().Driver == "BellaForte", "Drivers15 AfterRace: FinishRace preserves selected driver");
 	}
 
+	static void TestPhoneSleepStormGridFires()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 71);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_sleep_storm_grid_fires: Coast failed to open"); return; }
+
+		const TGuardValue<int32> SleepModeGuard(FPhoneSleep::Mode, 1);
+		const TGuardValue<bool> SleepIdleGuard(FPhoneSleep::bSleepIdle, true);
+		const TGuardValue<bool> SleepRhythmGuard(FPhoneSleep::bSlowRhythms, true);
+		const TGuardValue<float> TowerHzGuard(FPhoneSleep::TowerTargetHz, 10.f);
+		FPhoneSleep::Refresh();
+
+		// Find two build sites far enough apart that a surfer next to Tower B is outside Tower A's range.
+		const TArray<FTowerSite>& Sites = Round->Map().Sites;
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		double BestDistSq = 0.0;
+		for (int32 i = 0; i < Sites.Num(); ++i)
+		{
+			for (int32 j = i + 1; j < Sites.Num(); ++j)
+			{
+				const double D2 = FVector::DistSquared2D(Sites[i].Where, Sites[j].Where);
+				if (D2 > BestDistSq) { BestDistSq = D2; SiteA = i; SiteB = j; }
+			}
+		}
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "phone_sleep_storm_grid_fires: need two sites"); FPhoneSleep::Refresh(); return; }
+
+		Round->Xp = 99999;
+		ATowerActor* T0 = Round->Build(SiteA, "LightningTower");
+		ATowerActor* T1 = Round->Build(SiteB, "LightningTower");
+		if (!T0 || !T1) { Expect(false, "phone_sleep_storm_grid_fires: build failed"); FPhoneSleep::Refresh(); return; }
+		Expect(FVector::Dist2D(T0->GetActorLocation(), T1->GetActorLocation()) > T0->Range() + 400.f,
+			"phone_sleep_storm_grid_fires: sites must be separated beyond Tower A range");
+
+		// Step once while Alive()==0 so Tower A enters bRangeSleeping (just like at wave start).
+		Round->Crowd()->Clear();
+		T0->Think(1.f / 60.f);
+		Expect(T0->bRangeSleeping, "phone_sleep_storm_grid_fires: expected Tower A to enter bRangeSleeping when crowd is empty");
+
+		// Plug Tower A into Tower B via Storm Grid and spawn a surfer right beside Tower B.
+		FPluggedIn::Unplug();
+		FPluggedIn::Exits.Add(T0->Index, T1->Index);
+		FPluggedIn::DamageShare = 0.7f;
+
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+		const FVector NearB = T1->GetActorLocation() + FVector(300.0, 0.0, 0.0);
+		S.Pos = S.Was = FVector(NearB.X, NearB.Y, double(Round->Crowd()->Ground(FVector2f(float(NearB.X), float(NearB.Y)), float(NearB.Z))));
+		S.Health = S.MaxHealth = 5000.f;
+		Round->Crowd()->FillCells();
+
+		const float BeforeHp = S.Health;
+		T0->Cooldown = 0.f;
+		bool bFired = false;
+		for (int32 Step = 0; Step < 180; ++Step)
+		{
+			Round->Beat.Steps = uint32(Step);
+			const float BeforeCd = T0->Cooldown;
+			T0->Think(1.f / 60.f);
+			if (T0->Cooldown > BeforeCd) bFired = true;
+		}
+		Expect(bFired && S.Health < BeforeHp,
+			"phone_sleep_storm_grid_fires: plugged-in tower failed to fire through Storm Grid under FPhoneSleep (hp="
+			+ std::to_string(S.Health) + "/" + std::to_string(BeforeHp) + ")");
+
+		FPluggedIn::Unplug();
+		FPhoneSleep::Refresh();
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -5884,6 +5954,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "frying_pan_figure_eight_and_burn_rest", TestFryingPanFigureEightAndBurnRest },
 		{ "sunscreen_evolved_fallback_stops", TestSunscreenEvolvedFallbackStops },
 		{ "kicker_flips_reset_on_takeoff", TestKickerFlipsResetOnTakeoff },
+		{ "phone_sleep_storm_grid_fires", TestPhoneSleepStormGridFires },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

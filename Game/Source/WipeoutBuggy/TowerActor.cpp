@@ -1075,6 +1075,8 @@ void ATowerActor::Think(float Dt)
 			}
 		}
 	}
+	const bool bWantTargets = bNeedGather;
+	if (bPlugged) bRangeSleeping = false;
 	if (bNeedGather && bPhoneSleep && Round->Crowd()->Alive() == 0)
 	{
 		bNeedGather = false;
@@ -1151,7 +1153,7 @@ void ATowerActor::Think(float Dt)
 	const float Before = Cooldown;
 	if (!Act)
 	{
-		if (!bNeedGather) Lump = -1.f;
+		if (!bWantTargets || !bPlugged || Round->Crowd()->Alive() == 0) Lump = -1.f;
 		else if (Targets.IsEmpty()) PlugIn(Dt, Targets);
 		else Lump = -1.f; // the Storm grid only knows the four towers from the start
 	}
