@@ -11,6 +11,16 @@ struct FDataRow
 	mutable TArray<FName> CachedNames;
 	mutable TArray<uint8> HasCachedName;
 
+	FDataRow() = default;
+	FDataRow(const FDataRow& Other) : Columns(Other.Columns), Cells(Other.Cells) {}
+	FDataRow& operator=(const FDataRow& Other)
+	{
+		if (this != &Other) { Columns = Other.Columns; Cells = Other.Cells; CachedNames.Reset(); HasCachedName.Reset(); }
+		return *this;
+	}
+	FDataRow(FDataRow&&) = default;
+	FDataRow& operator=(FDataRow&&) = default;
+
 	const FString& Text(FName Column) const;
 	/** Notes how the table spells it, so that FSpelled::Of() can show it that way. */
 	FName Name(FName Column) const;

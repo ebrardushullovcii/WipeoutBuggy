@@ -168,6 +168,7 @@ namespace
 		struct FHeardEntry { FVector Loc = FVector::ZeroVector; FHeard Val; TWeakObjectPtr<ATowerActor> From; bool bHadFrom = false; };
 		mutable double SnapNow = -1.0;
 		mutable uint32 SnapRev = 0;
+		mutable uint64 SnapSig = 0;
 		mutable float SnapFar = -1.f, SnapNear = -1.f, SnapTape = -1.f, SnapFarPct = -2.f;
 		mutable bool bSnapSquaresOn = false;
 		mutable TArray<FTalkerSnap> Snaps;
@@ -222,21 +223,22 @@ namespace
 				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixDoubleBits(MLoc.X);
 				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixDoubleBits(MLoc.Y);
 				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ (MixFloatBits(M->Stat(PepRadiusName)) | (MixFloatBits(M->Stat(PepDamageName)) << 32));
+				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixFloatBits(TowerSquares::Farther(*M));
 				if (bLoud) Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixFloatBits(K.LoudBy);
 			}
 		}
 		return Sig;
 	}
 
-	void RefreshSnaps(const FStage& S, double Now)
+	void RefreshSnaps(const FStage& S, double Now, uint64 Sig)
 	{
 		const float FarPct = TowerSquares::Percent[TowerSigns::Far];
-		if (S.SnapNow == Now && S.SnapRev == S.Rev && S.SnapFar == FMax::Far && S.SnapNear == FMax::Near && S.SnapTape == FMax::Tape
+		if (S.SnapNow == Now && S.SnapRev == S.Rev && S.SnapSig == Sig && S.SnapFar == FMax::Far && S.SnapNear == FMax::Near && S.SnapTape == FMax::Tape
 			&& S.bSnapSquaresOn == TowerSquares::bOn && S.SnapFarPct == FarPct)
 		{
 			return;
 		}
-		S.SnapNow = Now; S.SnapRev = S.Rev; S.SnapFar = FMax::Far; S.SnapNear = FMax::Near; S.SnapTape = FMax::Tape;
+		S.SnapNow = Now; S.SnapRev = S.Rev; S.SnapSig = Sig; S.SnapFar = FMax::Far; S.SnapNear = FMax::Near; S.SnapTape = FMax::Tape;
 		S.bSnapSquaresOn = TowerSquares::bOn; S.SnapFarPct = FarPct;
 		S.Snaps.Reset();
 		S.HeardByTower.Reset();
@@ -261,9 +263,10 @@ namespace
 		if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return H;
 		const FVector TLoc = T.GetActorLocation();
 		const bool bTalksT = Talks(T);
+		const uint64 Sig = TalkerStateSig(S, Now);
 		if (FPhoneRealCpu::HotNames())
 		{
-			RefreshSnaps(S, Now);
+			RefreshSnaps(S, Now, Sig);
 			if (!To)
 			{
 				if (const FStage::FHeardEntry* Entry = S.HeardByTower.Find(&T); Entry && Entry->Loc == TLoc && (!Entry->bHadFrom || Entry->From.IsValid()))
@@ -303,7 +306,6 @@ namespace
 			}
 			return H;
 		}
-		const uint64 Sig = TalkerStateSig(S, Now);
 		if (!To && S.HeardTower.Get() == &T && S.bHeardTalks == bTalksT
 			&& (!S.bHeardHadFrom || S.HeardFrom.IsValid())
 			&& S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig

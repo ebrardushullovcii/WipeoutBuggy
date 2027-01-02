@@ -52,13 +52,15 @@ FName FDataRow::Name(FName Column) const
 	const int32* I = Columns ? Columns->Find(Column) : nullptr;
 	if (!I || !Cells.IsValidIndex(*I)) return NAME_None;
 	const int32 Idx = *I;
-	if (HasCachedName.IsValidIndex(Idx) && HasCachedName[Idx]) return CachedNames[Idx];
-	const FName Val = FSpelled::Note(Cells[Idx]);
-	if (CachedNames.IsValidIndex(Idx) && HasCachedName.IsValidIndex(Idx))
+	if (HasCachedName.Num() != Cells.Num())
 	{
-		CachedNames[Idx] = Val;
-		HasCachedName[Idx] = 1;
+		CachedNames.SetNum(Cells.Num());
+		HasCachedName.SetNumZeroed(Cells.Num());
 	}
+	if (HasCachedName[Idx]) return CachedNames[Idx];
+	const FName Val = FSpelled::Note(Cells[Idx]);
+	CachedNames[Idx] = Val;
+	HasCachedName[Idx] = 1;
 	return Val;
 }
 
@@ -186,6 +188,7 @@ bool FGameData::Load(const FString& From)
 	TankLooks.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; });
 	MergedTowers::AddTo(Files["merged_towers"], Towers); // after the towers they are made of
 	AFinds::AddData(Files, Towers);
+	for (TPair<FName, FDataTableFile>& F : Files) for (FDataRow& R : F.Value.Rows) { R.CachedNames.Reset(); R.HasCachedName.Reset(); }
 	TowerStatRows.Reset();
 	const FDataTableFile& StatTable = Table("tower_stats");
 	const FName BaseName("Base");
