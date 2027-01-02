@@ -6,7 +6,7 @@ on:
     # Check the second batch against its release base before either lands on next.
     branches: [next, main, play/everything-after-137]
   push:
-    branches: [next, main, balance/three-merges]
+    branches: [next, main]
 
 permissions:
   contents: read
@@ -233,7 +233,6 @@ jobs:
         run: node --test sim/test/check-data.test.mjs sim/ground.test.mjs
 
       - name: Test the harness, real game start files, simulation and game tools
-        continue-on-error: true
         run: |
           python3 -m pip install -q numpy pyyaml
           for suite in harness sim Game/Tools; do
@@ -365,122 +364,6 @@ jobs:
       - *runs
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
-
-      - name: Paired benchmark for Bad Hair Day, Snow Globe, and Slushie Machine
-        run: |
-          python3 - <<'PY'
-          import sys, concurrent.futures
-          from pathlib import Path
-          from collections import defaultdict
-          sys.path.insert(0, "harness")
-          import harness, scenario, towers_together as tt
-          towers, price_fn, merged_raw, merge_xp, diffs, _ = tt.load_tables()
-          merge_round_xp = 1500
-          maps_dir = harness.maps()
-          cache = Path("/tmp/bench_3m"); cache.mkdir(parents=True, exist_ok=True)
-          fp = tt.data_fingerprint()
-          BEFORE_F1 = {
-              "BadHairDay": [
-                  ("Bad Hair Day: static arcs from each hairball zap", "0"),
-              ],
-              "SnowGlobe": [
-                  ("Snow Globe: shatter burst damage", "0"),
-              ],
-              "SlushieMachine": [
-                  ("Slushie Machine: brain-freeze health drain per second", "0"),
-                  ("Slushie Machine: slush road washes armor", "0"),
-              ],
-          }
-          def with_f1(job, extra_f1, seed):
-              j = dict(job)
-              j["seed"] = seed
-              first = list(j.get("first") or [])
-              for line, val in extra_f1:
-                  first.append({"do": "f1", "line": line, "to": val})
-              j["first"] = first
-              return j
-          def build_uncapped_duel(name, specs, mpair, seed, hp_mult=6.0):
-              d = diffs["Medium"]
-              eh = round(float(d["EnemyHealth"]) * hp_mult, 3)
-              bh = round(float(d["BossHealth"]) * max(2.5, hp_mult * 0.6), 3)
-              lines = [
-                  f"name: {name}", "map: Coast", "difficulty: Medium", "fps: 120",
-                  "waves: 6-6", "player: idle", "xp: 0", "drop: SquirtGun", "place: 32 96 0",
-                  "seconds: 45", "rounds: 1", f"seed: {seed}", "set: rules.NonstopFirstSeconds = 0.5",
-                  "wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1",
-              ]
-              for i in range(4):
-                  t = round(0.5 + i * 9.0, 2)
-                  lines.append(f"in wave 6 after {t}: enemies 10 SurferNoodles on road 1 at 212 health {eh}")
-                  lines.append(f"in wave 6 after {round(t + 1.0, 2)}: enemies 3 SurferKitchen on road 1 at 212 health {eh}")
-                  lines.append(f"in wave 6 after {round(t + 2.0, 2)}: enemies 8 RubberSurfer on road 1 at 212 health {eh}")
-                  lines.append(f"in wave 6 after {round(t + 3.0, 2)}: enemies 8 KiteSurfer on road 1 at 212 health {eh}")
-                  lines.append(f"in wave 6 after {round(t + 4.0, 2)}: enemies 2 TowerBreaker on road 1 at 212 health {eh}")
-              lines.append(f"in wave 6 after 5.0: enemies 1 SurfVan on road 1 at 212 health {bh}")
-              lines.append(f"in wave 6 after 22.0: enemies 1 SurfVan on road 1 at 212 health {bh}")
-              for kind, (a, b), sq in specs: lines.append(f"tower: {kind} {a}/{b} on square {sq}")
-              if mpair: lines.append(f"merge: {mpair[0]} and {mpair[1]}")
-              return scenario.parse("\n".join(lines), name)["jobs"][0]
-          tasks = []
-          targets = [r for r in merged_raw if r["Name"] in ("BadHairDay", "SnowGlobe", "SlushieMachine")]
-          MODES = ("duel_A", "duel6x_A", "boss_ko", "w23", "w23_4x")
-          for row in targets:
-              mname, t1, t2 = row["Name"], row["Tower1"], row["Tower2"]
-              for seed in (1, 2, 3):
-                  for mode in MODES:
-                      tier = (6, 2)
-                      for variant in ("unmerged", "before", "after"):
-                          is_m = variant != "unmerged"
-                          extra = BEFORE_F1[mname] if variant == "before" else []
-                          key = f"3m_{mname}_{mode}_{variant}_s{seed}"
-                          if mode == "w23":
-                              job = tt.build_real_waves_job(key, [(t1,tier,12),(t2,tier,14)], (1,2) if is_m else None, 120, "Medium", wave_spec="23-23", seconds=60)
-                          elif mode == "w23_4x":
-                              eh4 = round(float(diffs["Medium"]["EnemyHealth"]) * 4.0, 3)
-                              bh4 = round(float(diffs["Medium"]["BossHealth"]) * 4.0, 3)
-                              wlines = [
-                                  f"name: {key}", "map: Coast", "difficulty: Medium", "fps: 120",
-                                  "waves: 23-23", "player: idle", "xp: 0", "drop: SquirtGun", "place: 32 96 0",
-                                  "rounds: 1", f"seed: {seed}", "seconds: 60", "set: rules.NonstopFirstSeconds = 0.5",
-                                  f"set: difficulties.Medium.EnemyHealth = {eh4}",
-                                  f"set: difficulties.Medium.BossHealth = {bh4}",
-                                  f"tower: {t1} {tier[0]}/{tier[1]} on square 12",
-                                  f"tower: {t2} {tier[0]}/{tier[1]} on square 14",
-                              ]
-                              if is_m: wlines.append("merge: 1 and 2")
-                              job = scenario.parse("\n".join(wlines), key)["jobs"][0]
-                          elif mode == "duel_A":
-                              job = tt.build_mixed_duel_job(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, 120, "Medium", diffs)
-                          elif mode == "duel6x_A":
-                              job = build_uncapped_duel(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, seed, hp_mult=6.0)
-                          else:
-                              job = tt.build_boss_ko_job(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, 120, "Medium", diffs)
-                          job = with_f1(job, extra, seed)
-                          base_xp = price_fn(t1, *tier) + price_fn(t2, *tier)
-                          xp = base_xp + (merge_xp if is_m else 0)
-                          tasks.append((key, {"mname": mname, "mode": mode, "variant": variant, "seed": seed, "real_all": False, "base_xp": base_xp, "_xp": xp}, job, seed, tt.cache_path(cache, fp, key, job, seed), maps_dir))
-          by = defaultdict(lambda: defaultdict(list))
-          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-              for key, meta, res, _ in ex.map(tt.run_single, tasks):
-                  xp = meta.pop("_xp")
-                  m = tt.extract_metrics(meta, res, xp)
-                  by[(meta["mname"], meta["mode"])][meta["variant"]].append(m)
-          print("\n### THREE MERGES PAIRED RESULTS (3 seeds averaged)")
-          print(f"{'Merge':15s} {'Mode':9s} | {'UnmDmg':>9s} {'BefDmg':>9s} {'AftDmg':>9s} | {'Aft/Bef':>7s} | {'EndBef':>6s} {'EndAft':>6s} | {'NrmBef':>6s} {'NrmAft':>6s} | {'Waves(U/B/A)'}")
-          for row in targets:
-              mname = row["Name"]
-              for mode in MODES:
-                  d = by[(mname, mode)]
-                  avg = lambda v, k: sum(x[k] for x in d[v]) / len(d[v])
-                  u, b, a = avg("unmerged", "tower_damage"), avg("before", "tower_damage"), avg("after", "tower_damage")
-                  bxp = d["unmerged"][0]["base_xp"]
-                  end_b = (b / (bxp + merge_xp)) / (u / bxp) if u > 0 else 0
-                  end_a = (a / (bxp + merge_xp)) / (u / bxp) if u > 0 else 0
-                  nrm_b = (b / (bxp + merge_round_xp)) / (u / bxp) if u > 0 else 0
-                  nrm_a = (a / (bxp + merge_round_xp)) / (u / bxp) if u > 0 else 0
-                  wu, wb, wa = avg("unmerged", "wave"), avg("before", "wave"), avg("after", "wave")
-                  print(f"{mname:15s} {mode:9s} | {u:9.1f} {b:9.1f} {a:9.1f} | {a/b:7.2f} | {end_b:6.2f} {end_a:6.2f} | {nrm_b:6.2f} {nrm_a:6.2f} | {wu:.1f}/{wb:.1f}/{wa:.1f}")
-          PY
 
       - name: Compare evolved weapons with and without their bonuses
         if: github.head_ref == 'audit/evolved-companions'
