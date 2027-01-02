@@ -872,6 +872,7 @@ namespace
 			Want(Tap(B, M, P, "TourOn") && B.bSetup, "journey: the last page leads on");
 			B.Update(M, .05f); { Sign::FPainter Q = P; B.Paint(M, Q); }
 			++Island_;
+			if (Island_ < Tide::Stops) Want(M.Spots.Current.ToString().StartsWith(*FString::Printf(TEXT("Stop%d_"), Island_)), "journey: the map opens on the next island");
 			if (Island_ == Tide::Stops)
 			{
 				Want(B.Tour.Now == FStage::Won && B.ToursWon == 1, "journey: won, and the next step is open");

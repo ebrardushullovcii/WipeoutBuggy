@@ -236,9 +236,9 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 	const int At = int(Tour.Path.size()); // the column that comes next
 	const bool bMap = Tour.Now == FStage::Map;
 	// A step further, and it is about the next island.
-	if (Turn != At)
+	if (const int Now_ = At*2+(bMap ? 1 : 0); Turn != Now_)
 	{
-		Turn = At;
+		Turn = Now_;
 		if (bMap && At < Tide::Stops) { Column = At; for (int L = Tide::Lanes-1; L >= 0; --L) if (Tour.Open() >> L & 1) Lane = L; M.Spots.Focus(Spot(Column,Lane)); }
 	}
 	// With keys the page talks about whatever they are on.
