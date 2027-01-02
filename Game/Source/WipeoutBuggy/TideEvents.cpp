@@ -18,7 +18,7 @@ namespace Tide
 		{ Happens::Plane, "Flight 9", "Flight 9 has nowhere to land. It will take the road!", "It comes in from the lower right, straight over the crossing.", 3, 4, 20, 6,
 			{ {1640,1560}, {890,690}, {740,520}, {590,350}, {-60,-390} }, 560, 74, 60, false, .5f, 200, 3 },
 		{ Happens::Ferry, "The ferry", "The ferry is coming. Everybody gets off at the same pier!", "The sign says which pier. Get that side ready.", 3, 3, 0, 1.e6f },
-		{ Happens::KingTide, "King tide", "King tide! Both roads go under, and surfers are fast on water.", "Wet surfers get twice as much from Livewire.", 4, 4, 9, 13,
+		{ Happens::KingTide, "King tide", "King tide! Both roads go under, and surfers are fast on water.", "Wet surfers take twice as much from Lightning.", 4, 4, 9, 13,
 			{}, 0, 0, 0, false, 0, 0, 0, 1.3f, 1 },
 		{ Happens::Avalanche, "Avalanche", "The snow on the summit is loose. It will come down the front!", "It sweeps three parts of the road, and puts towers in its way to sleep.", 3, 4, 20, 9,
 			{ {1235,120}, {1160,290}, {1090,430}, {1030,570}, {1000,700}, {985,840}, {975,1000} }, 190, 78, 320, false, .4f, 240, 5 },
