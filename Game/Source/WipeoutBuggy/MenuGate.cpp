@@ -8,6 +8,7 @@
 #include "MenuScreens.h"
 #include "MenuTest.h"
 #include "Profile.h"
+#include "RaceClub.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RoundScreens.h"
@@ -46,14 +47,14 @@ void AMenuTest::FillGate()
 		{ TEXT("switched_off"), 1.f, [this] { UMapGate::bOffers = false; Press(SMenuScreens::RaceKey(false)); }, [Plays, IsHidden] { return Plays() && IsHidden(); }, false },
 		{ TEXT("in_a_wave"), 2.f, [this, ToGate, Press1] { UMapGate::bOffers = true; Round->StartWave(); ToGate(); Press1(); }, [this, Plays, IsHidden, Gate] { return Plays() && Round->GetPhase() == ERoundPhase::Fighting && Gate()->Left > 0.f && IsHidden(); } },
 		{ TEXT("wave_over"), 25.f, [this, Away] { Round->SkipQueue(); Round->Crowd()->Clear(); Away(); }, [this, Plays, IsHidden] { return Plays() && Round->GetPhase() == ERoundPhase::Ready && IsHidden(); }, false, true },
-		// With four stars asked for, one win on easy isn't enough. Where a race arrives, the map is open already, and so is its race.
-		{ TEXT("locked"), 25.f, [ToGate] { UProfile::RaceStars = 4; ToGate(); }, [this, IsShown, Race] { return IsShown() && Menu->OfferRace().bOpen == Menu->WhyClosed(Race()).IsEmpty(); }, true, true },
+		// With four stars asked for, one win on easy isn't enough for the next map, so its course stays closed too.
+		{ TEXT("locked"), 25.f, [ToGate] { UProfile::MapStars = 4; ToGate(); }, [this, IsShown, Race] { return IsShown() && Menu->OfferRace().bOpen == FRaceClub::IsCourseOpen(Me(), Race()); }, true, true },
 		{ TEXT("locked_key"), .8f, [this, Press1] { if (!Menu->OfferRace().bOpen) Press1(); }, Plays, false },
-		{ TEXT("key"), 2.5f, [this, ToGate, Press1] { UProfile::RaceStars = 0; ToGate(); Then(Press1); },
-			[this, Race, Plays] { return Menu->WhyClosed(Race()).IsEmpty() ? Menu->IsOpen() && Menu->Racing == Race() && FRoundSave::Get().Has(Me()) : Plays(); }, false },
+		{ TEXT("key"), 2.5f, [this, ToGate, Press1] { UProfile::MapStars = 0; ToGate(); Then(Press1); },
+			[this, Race, Plays] { return Menu->OfferRace().bOpen ? Menu->IsOpen() && Menu->Racing == Race() && FRoundSave::Get().Has(Me()) : Plays(); }, false },
 		// Somebody who was just earned is introduced first, and the race still comes after that.
 		{ TEXT("driver_and_car"), 25.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Menu->Current() == EMenu::Meet) Press(EKeys::Escape); },
-			[this, Race, Plays] { return Menu->WhyClosed(Race()).IsEmpty() ? Menu->Current() == EMenu::Ride && Menu->Racing == Race() : Plays(); }, true, true },
+			[this, Race, Plays] { return Menu->OfferRace().bOpen ? Menu->Current() == EMenu::Ride && Menu->Racing == Race() : Plays(); }, true, true },
 		{ TEXT("round_goes_on"), 15.f, [this] { if (!Menu->IsOpen()) return; Menu->Open(EMenu::Title); Menu->Continue(); }, Plays, true, true },
 		// A battered car gets an arrow home to the repairs. With the switch off it lies on the sign, as it did before.
 		{ TEXT("arrow_as_before"), 8.f, [this, TankBehind]

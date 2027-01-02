@@ -60,9 +60,8 @@ static void TestDriverGoals(const std::string& Repo)
 	{
 		Win.Map = R->MapName();
 		P->FinishRound(Win);
-		const FName Track = SMenuScreens::NextRace(*P, Win.Map);
-		Expect(!Track.IsNone() && FRaceData::Get().Track(Track).OpensMap == Next, "one race to the next map");
-		P->FinishRace(Track, Next, true, 0);
+		Expect(P->Owns("Map", Next), "the win opens the next map");
+		P->FinishRace(SMenuScreens::RaceTo(Next), true, 0);
 		Map->MapName = Next;
 		R->Restart();
 		Tick();
@@ -181,6 +180,13 @@ static void TestLastFrameDrivers(const std::string& Repo)
 
 // A working garage, with the same purchases and levels the menu uses. Pay
 // for it with rounds and races only, keeping the optional bonuses separate.
+/** The map that a win on this one opens. */
+static FName NextOf(FName Map)
+{
+	for (const auto& Row : FGameData::Get().Table("unlocks").Rows) if (Row.Name("Kind") == "Map" && Row.Name("OpensWith") == Map) return Row.Name("Unlocks");
+	return NAME_None;
+}
+
 static void TestWholeGarage(const std::string& Repo)
 {
 	const auto Dir = TempDir("whole_garage");
@@ -195,19 +201,18 @@ static void TestWholeGarage(const std::string& Repo)
 		Expect(P->FinishRound(R).Points == 300, "20 waves and the mid boss");
 		const bool First = !P->HasWon(R.Map, R.Difficulty);
 		R.Cleared = R.Waves; R.bWon = R.bEndBoss = true;
-		Expect(P->FinishRound(R).Points == (First ? 915 : 690), "Medium round income");
+		Expect(P->FinishRound(R).Points == (First ? 915 + (NextOf(R.Map).IsNone() ? 0 : 250) : 690), "Medium round income");
 	};
 	for (const auto& M : D.Table("maps").Rows)
 	{
 		R.Map = M.Name("Name");
 		Expect(P->CanUse("Map", R.Map), "garage route is open");
 		Pair();
-		const FName Race = SMenuScreens::NextRace(*P, R.Map);
+		const FName Race = SMenuScreens::RaceTo(NextOf(R.Map));
 		if (Race.IsNone()) continue;
-		const FName To = FRaceData::Get().Track(Race).OpensMap;
-		Expect(P->FinishRace(Race, To, false, 3).Points == 22 && P->FinishRace(Race, To, true, 3).Points == 292, "race income");
+		Expect(P->FinishRace(Race, false, 3).Points == 22 && P->FinishRace(Race, true, 3).Points == 292, "race income");
 	}
-	Expect(P->Stars() == 16 && P->Points() == 12118, "eight Medium wins, eight losses, fourteen races and the tutorial");
+	Expect(P->Stars() == 16 && P->Points() == 12118 + 7 * 250, "eight Medium wins, eight losses, fourteen races and the tutorial");
 	// The last car has no price. Its parts are separate from the starting car.
 	for (int i = 1; i <= 4; ++i) P->Unlock("Car", FName(*FString::Printf(TEXT("CartWheel_%02d"), i)));
 	int32 Spend = 0, Levels = 0;
@@ -226,7 +231,7 @@ static void TestWholeGarage(const std::string& Repo)
 		const int32 Bank = P->Points();
 		Expect(P->BuyCar(Name) && !P->BuyCar(Name) && P->Points() == Bank - Cost, "car charged once");
 	}
-	Expect(Spend == 36600 && P->Rounds() == 66, "cost of all cars in pairs of rounds");
+	Expect(Spend == 36600 && P->Rounds() == 62, "cost of all cars in pairs of rounds, got " + std::to_string(P->Rounds()));
 	for (const auto& Row : Cars)
 	{
 		const FName Name = Row.Name("Name");
@@ -255,7 +260,7 @@ static void TestWholeGarage(const std::string& Repo)
 		Expect(!P->Cheapest(Name).Level && !P->CanAfford(Name), "fully upgraded after restart");
 	}
 	Expect(Cars.Num() == 16 && Levels == 640 && Spend == 203640, "full collection");
-	Expect(P->Rounds() == 404 && P->Points() == 538, "balance after 202 pairs of rounds");
+	Expect(P->Rounds() == 400 && P->Points() == 308, "balance after 200 pairs of rounds, got " + std::to_string(P->Rounds()) + " and " + std::to_string(P->Points()));
 	for (const auto& Row : Cars) for (const FName Part : UProfile::Parts())
 		Expect(P->Level(Row.Name("Name"), Part) == 10, "every purchased level survived");
 }
@@ -502,7 +507,7 @@ static void CheckMapRewards(ARoundGame& R, UProfile& P, const std::string& Repo,
 	for (const auto& H : FTankHats::All()) if (H.Map == Here && (!H.Foe.IsNone() || H.Goal == "ShipCaptain" || H.Goal == "CleanTank"))
 		Expect(FTankHats::Owns(H.Name), "hat earned by the real defeat handler: " + ToUtf8(*H.Name.ToString()));
 	const auto Pay = P.FinishRound(Result);
-	Expect(Pay.bFirstWin && Pay.Stars == 1 && Pay.Points == 810, "Easy win with the first 200 points");
+	Expect(Pay.bFirstWin && Pay.Stars == 1 && Pay.Points == 810 + (NextOf(Here).IsNone() || !P.Owns("Map", Here) ? 0 : 250), "Easy win with the first 200 points");
 	R.KeepGoing();
 	Expect(FTankHats::NewLines().IsEmpty(), "win announcements do not repeat in endless");
 	for (int i = 1; i <= 5; ++i)
@@ -513,7 +518,7 @@ static void CheckMapRewards(ARoundGame& R, UProfile& P, const std::string& Repo,
 	R.StartWave(); R.Lose(false);
 	const auto Extra = P.FinishEndless(Here, R.DifficultyName(), R.ExtraCleared());
 	auto* Loaded = NewProfile(Repo, Dir);
-	Expect(Extra.Points == 160 && Loaded->StarsOn(Here) == 9 && Loaded->BestExtra(Here) == 5 && Loaded->Points() == 970, "only five completed extra waves paid and saved");
+	Expect(Extra.Points == 160 && Loaded->StarsOn(Here) == 9 && Loaded->BestExtra(Here) == 5 && Loaded->Points() == Pay.Points + 160, "only five completed extra waves paid and saved");
 }
 
 // SPOILERS. Exercise the actual markers, collision checks and round-save
@@ -640,9 +645,9 @@ static void TestStarRoute(const std::string& Repo)
 		{
 			const auto N = Row.Name("Name"), Kind = Row.Name("Kind"), Item = Row.Name("Unlocks");
 			if (Kind == "Driver") continue;
-			const bool Owned = Kind == "Race" ? Reloaded->CanRace(Item) : Kind == "TowerSpot" ? Reloaded->TowerSpots() >= Row.Int("Unlocks") : Reloaded->CanUse(Kind, Item);
+			const bool Owned = Kind == "TowerSpot" ? Reloaded->TowerSpots() >= Row.Int("Unlocks") : Reloaded->CanUse(Kind, Item);
 			Expect(Shown.Contains(N) == Owned, "access matches announcement: " + ToUtf8(*N.ToString()));
-			if (Owned && Kind != "Race" && N != "Tower_Decoy" && N != "Tower_RampTower")
+			if (Owned && N != "Tower_Decoy" && N != "Tower_RampTower")
 				Expect(Row.Int("Amount") <= Reloaded->Stars(), "no early stars: " + ToUtf8(*N.ToString()));
 		}
 	};
@@ -655,14 +660,12 @@ static void TestStarRoute(const std::string& Repo)
 		const FName Map = Row.Name("Name");
 		if (Map != "Coast")
 		{
-			const FName Race = M->RaceTo(Map);
-			Expect(M->WhyClosed(Race).IsEmpty() && P->CanRace(Map) && !P->CanUse("Map", Map), "can enter, destination still locked");
-			P->FinishRace(Race, Map, true, 0);
+			Expect(FRaceClub::IsCourseOpen(*P, M->RaceTo(Map)), "the course there is open too");
 		}
 		Result.Map = Map;
 		Expect(P->CanUse("Map", Map) && !P->StarsOn(Map), "fresh map");
 		for (const auto& Race : FRaceData::Get().Tracks)
-			if (UProfile::RaceFrom(Race.OpensMap) == Map) Expect(!M->WhyClosed(Race.Name).IsEmpty(), "locked race has a hint");
+			if (UProfile::MapBefore(Race.OpensMap) == Map) Expect(!P->Owns("Map", Race.OpensMap), "the next map waits for a win");
 		int32 Mask = 0;
 		for (const FName Level : { FName("Easy"), FName("Medium"), FName("Hard") })
 		{
@@ -677,7 +680,7 @@ static void TestStarRoute(const std::string& Repo)
 		Expect(Extra.Points == 360 && Extra.Stars == 15 && Extra.bBestWave && UProfile::EndlessGoal(P->BestExtra(Map), 0) == 6, "endless star, bonus and next goal");
 		Check(Extra);
 	}
-	Expect(Shown.Num() == 22 && P->Stars() == 32 && !P->NextForStars(), "all seven race gates, eleven towers and four additional slots");
+	Expect(Shown.Num() == 22 && P->Stars() == 32 && !P->NextForStars(), "all seven maps, eleven towers and four additional slots");
 }
 
 static void TestGeyserHat(const std::string&)
@@ -713,7 +716,7 @@ static void TestInterruptedRecord(const std::string& Repo)
 	const FName Record("SaltRushLong");
 	P->RememberTime("SaltRush", 71.f);
 	P->RememberTime(Record, 160.f);
-	const auto Paid = P->FinishRace("SaltRush", "Redwater", true, 3, Record, 150.75f);
+	const auto Paid = P->FinishRace("SaltRush", true, 3, Record, 150.75f);
 	Expect(Paid.Points == 292 && P->RaceTime(Record) == 150.75f, "finish paid and timed");
 	WriteRaw(Dir + "/SaltRushLong.txt", "160.0");
 	WriteRaw(Dir + "/SaltRushLong.copy.txt", "160.0");
@@ -726,5 +729,5 @@ static void TestInterruptedRecord(const std::string& Repo)
 	P = NewProfile(Repo, Dir);
 	Expect(!P->HasUnwrittenProgress() && P->RaceTime(Record) == 145.f, "older version's improvement wins");
 	P->Keep();
-	Expect(P->Points() == 292 && P->CanUse("Map", "Redwater") && !P->FinishRace("SaltRush", "Redwater", true, 0).bFirstWin && P->Points() == 322, "no repeated race bonus");
+	Expect(P->Points() == 292 && !P->FinishRace("SaltRush", true, 0).bFirstWin && P->Points() == 322, "no repeated race bonus");
 }

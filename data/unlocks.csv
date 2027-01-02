@@ -1,11 +1,11 @@
 Name,Kind,Unlocks,Needs,Amount,OpensWith,What
-Race_Redwater,Race,Redwater,StarsForRace,0,Coast,The race from Sunbreak Cay. Win Sunbreak Cay to enter and win the race to open Redwater
-Race_Dam,Race,Dam,StarsForRace,0,Redwater,The race from Redwater. Win Redwater to enter and win the race to open the giant dam
-Race_Ship,Race,Ship,StarsForRace,0,Dam,The race from the giant dam. Win the giant dam to enter and win the race to open Unsinkable 7
-Race_Corn,Race,Corn,StarsForRace,0,Ship,The race from Unsinkable 7. Win Unsinkable 7 to enter and win the race to open Crop Circle County
-Race_Airport,Race,Airport,StarsForRace,0,Corn,The race from Crop Circle County. Win Crop Circle County to enter and win the race to open Lost Luggage International
-Race_Ski,Race,Ski,StarsForRace,0,Airport,The race from Lost Luggage International. Win Lost Luggage International to enter and win the race to open Off-Piste
-Race_Moon,Race,Moon,StarsForRace,0,Ski,The race from Off-Piste. Win Off-Piste to enter and win the race to open Moon Beach
+Map_Redwater,Map,Redwater,StarsForMap,0,Coast,Redwater. Opens with the first win on Sunbreak Cay
+Map_Dam,Map,Dam,StarsForMap,0,Redwater,The giant dam. Opens with the first win on Redwater
+Map_Ship,Map,Ship,StarsForMap,0,Dam,Unsinkable 7. Opens with the first win on the giant dam
+Map_Corn,Map,Corn,StarsForMap,0,Ship,Crop Circle County. Opens with the first win on Unsinkable 7
+Map_Airport,Map,Airport,StarsForMap,0,Corn,Lost Luggage International. Opens with the first win on Crop Circle County
+Map_Ski,Map,Ski,StarsForMap,0,Airport,Off-Piste. Opens with the first win on Lost Luggage International
+Map_Moon,Map,Moon,StarsForMap,0,Ski,Moon Beach. Opens with the first win on Off-Piste
 Tower_Decoy,Tower,Decoy,Stars,1,Coast,Your first win on any map
 Tower_RampTower,Tower,RampTower,Stars,2,Coast,
 Tower_Whirlpool,Tower,Whirlpool,Stars,4,Coast,
