@@ -175,6 +175,7 @@ namespace
 			{ "LullabySong", { { TEXT("lullaby_song") } } }, { "LullabyBroken", { { TEXT("lullaby_broken") } } }, { "LullabySleeps", { { TEXT("lullaby_sleeps") } } }, { "LullabyWakes", { { TEXT("lullaby_wakes") } } }, { "LullabyDown", { { TEXT("lullaby_down") } } },
 			{ "TwinDown", { { TEXT("twins_one_down") } } }, { "TwinWaking", { { TEXT("twins_waking") } } }, { "TireRammed", { { TEXT("tire_rammed") } } }, { "TireFalls", { { TEXT("tire_falls") } } }, { "TireTank", { { TEXT("tire_tank") } } }, { "StrikePin", { { TEXT("strike_pin") } } },
 			{ "Win", { { TEXT("music_win") } } }, { "Lose", { { TEXT("music_lose"), 1.f, 1.f, 1.8f } } },
+			{ "TripWin", { { TEXT("music_trip_win") } } }, { "TripLose", { { TEXT("music_trip_lose"), 1.f, 1.f, 1.8f } } },
 		};
 		return Map;
 	}
@@ -413,6 +414,9 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Requested) Requested(Event);
 #endif
 	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
+	// A Road Trip ends with tunes of its own.
+	if (Mix && Event == "Win" && Find("music_trip_win")) Event = "TripWin";
+	else if (Mix && Event == "Lose" && Find("music_trip_lose")) Event = "TripLose";
 	const TArray<FCue>* List = Cues().Find(Event);
 	if (!List)
 	{
@@ -763,7 +767,7 @@ void USoundBoard::Music(float Dt)
 	const bool bTravels = !Round->SoundPlace().IsNone(); // from land to land without a pause, so one song has to fade into the next
 	const FName Home = bTravels ? Round->SoundPlace() : Round->MapName();
 	if (bTravels && Now - Round->News.CarHit < 4.0) Wild += .3f; // there is no tank to worry about, only the car
-	const int32 Asked = FMapMusic::PieceFor(Home, Round->SongTurn(), !bTravels && Round->Wave() == Round->WaveCount());
+	const int32 Asked = Round->Song() != INDEX_NONE ? Round->Song() : FMapMusic::PieceFor(Home, Round->SongTurn(), !bTravels && Round->Wave() == Round->WaveCount());
 	if (Piece < 0 || (Asked != Piece && (PieceSince != Round->News.WaveStarted || Asked != PieceAsked)))
 	{
 		const int32 Previous = Piece;
@@ -807,7 +811,8 @@ void USoundBoard::Music(float Dt)
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood || bRests ? 0.001f : bHeld ? 1.f : 0.001f;
 		if (bLayers) Loop(FMapMusic::Layer(Piece, i), Ducked(Level), Dt, Round->IsOver() ? 4.f : Round->IsBuilding() || bRests ? 1.7f : bHeld ? (bTravels && Now - SongSince < 3.0 ? .5f : 8.f) : .33f);
 	}
-	static const FName BuildMusic(TEXT("music_build"));
+	const FName BuildMusic = Round->CalmTune();
+	if (BuildMusic != "music_build") Bring(BuildMusic);
 	// The boss's layer runs along from the start like the others. It used to begin when the boss came, in the middle of the others' song.
 	if (bLayers) Loop(FMapMusic::Layer(Piece, 4), Ducked(bBoss ? (Round->IsBuilding() || bRests ? .001f : 1.f) : Round->IsOver() || Round->Mood == 2 ? 0.f : .001f), Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out. When the next wave comes by itself, only before the first one: two seconds of it would be silly.

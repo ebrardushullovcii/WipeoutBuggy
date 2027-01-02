@@ -45,7 +45,7 @@ void FSoundTape::Step(UWorld* World, float Dt)
 	const auto Plays = [&](FName Name)
 	{
 		if (FMapMusic::AllSurroundings().Contains(Name)) return Name == FMapMusic::Surroundings(Board->PlaceName());
-		if (!Name.ToString().StartsWith(TEXT("music")) || Name == "music_build") return true;
+		if (!Name.ToString().StartsWith(TEXT("music")) || Name == Round->CalmTune()) return true;
 		for (int i = 0; i < FMapMusic::Layers; ++i) if (Name == FMapMusic::Layer(Board->Piece, i)) return true;
 		return false;
 	};

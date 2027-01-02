@@ -23,6 +23,8 @@
 #include "SoundBoard.h"
 #include "TripGround.h"
 #include "WeaponShow.h"
+#include "MapMusic.h"
+#include "ModeMusic.h"
 #include "TripSettings.h"
 #include "TripSound.h"
 #include "TripFilm.h"
@@ -289,6 +291,15 @@ void ARoadTrip::Quiet(float RealDt)
 	if (LastWords <= 0.f || (LastWords -= RealDt) > 0.f || !FGameSettings::Live.bTalk) return;
 	if (UDriverVoice* Voice = GetWorld()->GetSubsystem<UDriverVoice>()) Voice->Now(!IsOver() && bAtFinish ? EDriverLine::Win : EDriverLine::Lose);
 }
+
+int32 ARoadTrip::Song() const
+{
+	if (!TripSettings::bLandMusic || FMapMusic::OnlyPiece > 0) return INDEX_NONE;
+	const FSurfer* Boss = BossId && Surfers ? Surfers->Find(BossId) : nullptr;
+	return FModeMusic::TripPiece(SoundPlace(), SongTurn(), Boss && Boss->Info->Name == "SurferKing");
+}
+
+FName ARoadTrip::CalmTune() const { return FModeMusic::Tune(FModeMusic::ETune::TripGarage); }
 
 FName ARoadTrip::SoundPlace() const
 {

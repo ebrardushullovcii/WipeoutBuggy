@@ -222,9 +222,11 @@ private:
 	void FaceBoss(float Dt);
 	/** The land whose music plays: it changes once the car has really arrived, and coming back brings that land's other song. */
 	virtual FName SoundPlace() const override;
+	virtual int32 Song() const override;
+	virtual FName CalmTune() const override;
 	virtual int32 SongTurn() const override { return SongVisits.IsValidIndex(SongZone) ? SongVisits[SongZone] : 1; }
 	int32 SongZone = 0;
-	float SongHere = 0.f;
+	float SongHere = 0.f, SongTime = 0.f;
 	TArray<int32> SongVisits;
 	/** Until the driver says something about the end, in seconds. The world stands still by then. */
 	float LastWords = 0.f;

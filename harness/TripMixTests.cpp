@@ -1,5 +1,7 @@
 // What a Road Trip sounds like, without speakers.
 // play triptape <repo> <out file> [route] [seconds] [from] [bot] [seed]    a bot drives, and every sound, loop and layer of music is written down. harness/sound_mix.py makes a WAV of it and measures it
+#include "MapMusic.h"
+#include "ModeMusic.h"
 #include "Stage.h"
 #include "SoundTape.h"
 #include "TripBot.h"
@@ -59,12 +61,16 @@ int TestTripSound(const std::string& Repo)
 	// The garage has the calm tune, before a trip and in the middle of one, and the road has the battle.
 	{
 		const auto Plays = [&](const TCHAR* Of) { float Most = 0.f; for (const auto& S : T.GetSounds()->All) if (S.Key.ToString().StartsWith(Of)) Most = FMath::Max(Most, S.Value.Level); return Most; };
+		const auto Battle = [&] { float Most = 0.f; for (int k = 0; k < FMapMusic::Layers; ++k) if (const auto* S = T.GetSounds()->All.Find(FMapMusic::Layer(T.Song(), k))) Most = FMath::Max(Most, S->Level); return Most; };
 		for (int k = 0; k < 400; ++k) Q.Step(1 / 60.f);
-		Expect(Plays(TEXT("music_build")) == 0.f && Plays(TEXT("music_battle")) > .3f, "the road has no music");
+		Expect(Plays(TEXT("music_trip_garage")) == 0.f && Battle() > .3f, "the road has no music");
 		T.Screens().Open(T); UGameplayStatics::SetGamePaused(Q.W, true); for (int k = 0; k < 240; ++k) Q.Step(1 / 60.f);
-		Expect(Plays(TEXT("music_build")) > .5f, "the garage has no music"); Expect(Plays(TEXT("music_battle")) < .01f, "the battle goes on in the garage");
+		Expect(Plays(TEXT("music_trip_garage")) > .5f, "the garage has no music"); Expect(Battle() < .01f, "the battle goes on in the garage");
 		T.Screens().bOpen = false; UGameplayStatics::SetGamePaused(Q.W, false); for (int k = 0; k < 120; ++k) Q.Step(1 / 60.f);
-		Expect(Plays(TEXT("music_build")) == 0.f, "the garage's tune goes on on the road");
+		Expect(Plays(TEXT("music_trip_garage")) == 0.f, "the garage's tune goes on on the road");
+		// A long stay in one land brings other songs, one after another.
+		std::set<int> Heard; for (int k = 0; k < 5; ++k) { Heard.insert(T.Song()); T.SongTime = 1000.f; for (int n = 0; n < 4; ++n) Q.Step(1 / 60.f); }
+		Expect(Heard.size() == 4, "a land has " + std::to_string(Heard.size()) + " songs, not 4");
 	}
 	// Every name in quotes after one of the calls that play something, and those in the table of shows.
 	std::set<std::string> All;

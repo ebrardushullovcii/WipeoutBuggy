@@ -40,19 +40,18 @@ def limit(x, top=-2.):
     for i, v in enumerate(low): now = min(v, 1 - (1 - now) * up); g[i] = now
     return x * np.repeat(g, step)[:len(x)], g
 def main(tape, out=None):
-    notes, beds, parts = [], [], []
+    notes, beds = [], []
     for line in open(tape):
         w = line.split()
         if w[0] == 'N': notes.append((float(w[1]), w[2], float(w[3]), float(w[4])))
         elif w[0] == 'B': beds.append((float(w[1]), {k: float(v) for k, v in (x.split('=') for x in w[2:])}))
-        elif w[0] == 'M': parts = w[1:]
     end = max(beds[-1][0], notes[-1][0]) + 3; size = int(end * RATE); t = np.arange(size) / RATE; at = np.array([b[0] for b in beds])
     groups = defaultdict(lambda: np.zeros(size, np.float32)); single = []
-    for key in sorted({k for _, b in beds for k in b} | ({'beach_loop'} if parts else set())):
-        level = np.array([b.get(key, .35 if key == 'beach_loop' else 0) for _, b in beds])
+    for key in sorted({k for _, b in beds for k in b}):
+        level = np.array([b.get(key, 0) for _, b in beds])
         if level.max() <= 0: continue
-        a = load(parts[int(key[4:])] if key.startswith('part') else key)
-        groups['music' if key.startswith(('part', 'music')) else 'loops'] += np.resize(a, size) * np.interp(t, at, level).astype(np.float32)
+        a = load(key)
+        groups['music' if key.startswith('music') else 'loops'] += np.resize(a, size) * np.interp(t, at, level).astype(np.float32)
     playing = defaultdict(list); skipped = 0
     for when, f, vol, pitch in notes:
         a = load(f); row = TABLE.get(family(f), {}); now = playing[family(f)] = [x for x in playing[family(f)] if x > when]
