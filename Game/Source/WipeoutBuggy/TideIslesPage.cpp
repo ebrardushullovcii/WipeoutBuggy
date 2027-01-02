@@ -1,6 +1,7 @@
 // The page in front of Tower Defense: the real island behind everything, its cards along the bottom, and what waits there on the right. It is laid out like the main game's map page.
 #include "TideBoard.h"
 #include "TideArt.h"
+#include "GameSettings.h"
 #include "TideCareer.h"
 #include "MenuKit.h"
 
@@ -19,7 +20,7 @@ namespace TideIslesLocal
 
 FString FTideBoard::Photo(int Which)
 {
-	return TEXT("isle-") + FString(UTF8_TO_TCHAR(Tide::Islands[Which].Name)).ToLower().Replace(TEXT(" "),TEXT("-")).Replace(TEXT("'"),TEXT(""));
+	return TEXT("place-") + FString(UTF8_TO_TCHAR(Tide::Islands[Which].Name)).ToLower().Replace(TEXT(" "),TEXT("-")).Replace(TEXT("'"),TEXT(""));
 }
 
 /** Nobody has played here yet, so the page shows the islands and how to start, and nothing else. */
@@ -32,7 +33,7 @@ bool FTideBoard::FirstTime() const
 /** The picture of an island that fills the page, when the real one isn't there. */
 void FTideBoard::Scenery(SMenuScreens& M, Sign::FPainter& P, int Which, bool bBlurred, float Dim) const
 {
-	if (Eye) { P.Fill({0,0},{M.W,M.H},Sign::Hex(0x0E1B28,bBlurred ? FMath::Max(Dim,.62f) : Dim)); return; }
+	if (Eye) { if (bBlurred) MenuKit::Blur(P,{M.W,M.H}); P.Fill({0,0},{M.W,M.H},Sign::Hex(0x0E1B28,Dim)); return; }
 	TideIslesLocal::Scene.Show(Photo(Which),M.Now);
 	TideIslesLocal::Scene.Paint(P,{M.W,M.H},M.Now,bBlurred,Dim,FGameSettings::Live.bCalm);
 }

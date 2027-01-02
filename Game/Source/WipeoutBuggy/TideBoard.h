@@ -30,8 +30,6 @@ struct FTideBoard
 	int Best[Tide::Maps][Tide::Levels] = {};
 	/** The last wave anybody saw there. */
 	int Farthest[Tide::Maps][Tide::Levels] = {};
-	static constexpr int PerPage = 6;
-	int Shelf = 0;
 	TArray<FVector2f> Plants;
 	int Island = 0, Level = 0, Tool = -1, Selected = -1, Page = 0, Speed = 1;
 	Tide::Point Cursor{ 530, 367 };
@@ -90,6 +88,10 @@ struct FTideBoard
 	static FString Photo(int Which);
 	static FName CardId(int Which) { return Which == Tide::Throne ? FName("King") : FName(*FString::Printf(TEXT("Island%d"),Which)); }
 	bool FirstTime() const;
+	// TidePages.cpp: what is behind the signs, and how a game ends.
+	void Frame(SMenuScreens& M, Sign::FPainter& P, const FString& Title, int Which);
+	void ShellPurse(const Sign::FPainter& P, float Right) const;
+	void ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X);
 	void PointAt(SMenuScreens& M);
 	void Pick(int Type);
 	void Place(SMenuScreens& M);
@@ -280,7 +282,6 @@ struct FTideBoard
 	static inline int Benchful = 0;
 	/** What there was when this game began, for the last page. */
 	int ShellsBefore = 0;
-	void EndShells(SMenuScreens& M, Sign::FPainter& P, float X);
 	int ShellsEarned() const;
 	int ShellsLeft() const;
 	unsigned long long Improved() const;
@@ -288,7 +289,6 @@ struct FTideBoard
 	void ShowJobs(SMenuScreens& M, const Sign::FPainter& P, FVector2f At, bool bLive) const;
 	void JobHud(SMenuScreens& M, Sign::FPainter& P);
 	void ShowShop(SMenuScreens& M, Sign::FPainter& P, float X);
-	void ShopDoor(SMenuScreens& M, Sign::FPainter& P, float X);
 	static void ClubTuning(class FTunePage& P);
 	/** Storm is for islands that were won on Hard. */
 	bool Dares(int Which, int Hardness) const { return Hardness < 3 || bAll || Best[Which][2] > 0; }
@@ -338,7 +338,6 @@ struct FTideBoard
 	void WinDay();
 	/** The days won in a row, if today can still carry them on. */
 	int InRow() const { return LastDay >= Today() - 1 ? Streak : 0; }
-	void Doors(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowShelf(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowDay(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Warn(SMenuScreens& M, Sign::FPainter& P, float X);
