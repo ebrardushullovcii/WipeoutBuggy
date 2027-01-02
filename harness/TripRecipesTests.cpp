@@ -64,7 +64,7 @@ static FTripMore Recipes("recipes", [](FTripCheck& Say)
 		const bool bFound = !bEarly && bSmell && TripRecipes::Known(R.Name);
 		Found += bFound;
 		const int32 Before = TripRecipes::Went.FindRef(R.Name);
-		Play(T, 12.f);
+		Play(T, 13.5f); // some come every twelve
 		const bool bDoes = TripRecipes::Went.FindRef(R.Name) > Before;
 		Does += bDoes;
 		if (!bFound || !bDoes) Say(false, Str(R.Name.ToString()) + (bFound ? " does something" : " is found when both are there, and not before"));
