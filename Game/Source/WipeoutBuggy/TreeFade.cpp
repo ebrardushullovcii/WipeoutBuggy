@@ -67,7 +67,7 @@ namespace TreeFadeLocal
 		{
 			CachedWorld = World;
 			CachedRound.Reset();
-			for (TActorIterator<ARoundGame> It(World); It; ++It) { CachedRound = *It; break; }
+			if (const TActorIterator<ARoundGame> It(World); It) CachedRound = *It;
 		}
 		return CachedRound.IsValid() && CachedRound->IsBuilding();
 	}
