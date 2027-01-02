@@ -138,8 +138,8 @@ namespace Tide
 	void Match::Bend(unsigned Seed)
 	{
 		const Twist& R = Rule();
-		Dice = Luck = Seed ? Seed : 77;
-		for (int I = 0; I < 5; ++I) Roll();
+		Luck = Seed ? Seed : 77;
+		Dice = Luck * 2654435761u; Dice ^= Dice >> 16; Dice *= 2246822519u; Dice ^= Dice >> 13;
 		Banned = R.Banned;
 		if (R.Lives) Life = Full = R.Lives;
 		if (R.Purse[Level]) Coins = R.Purse[Level];
