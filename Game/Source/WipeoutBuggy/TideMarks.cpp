@@ -176,6 +176,7 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 		Pool(EShape::Sphere, TideGold, .8f).Add(FTransform(FQuat::Identity, At, FVector(.75f + .2f * FMath::Sin(Clock * 6.f + i))));
 		Pool(EShape::Sphere, Color, .8f).Add(FTransform(FQuat::Identity, At + FVector(FMath::Sin(A), -FMath::Cos(A), 0) * 90.f, FVector(.42f)));
 	}
+	if (S.bLegend && bLegendHeads) return; // somebody stands up there
 	const FVector Head(Foot.X, Foot.Y, Top + 230.f + 35.f * FMath::Sin(Clock * 2.2f + S.Id));
 	Pool(EShape::Cylinder, TideGold, .25f).Add(FTransform(FRotator(0, Turn, 0), Head, FVector(R * .02f, R * .02f, .8f)));
 	for (int32 i = 0; i < 6; ++i)
@@ -220,6 +221,20 @@ void FTideMarks::Ring(const FVector& Middle, float Radius, float Yaw)
 	{
 		const float A = FMath::DegreesToRadians(Yaw + i * 45.f);
 		Pool(EShape::Sphere, i % 2 ? TideCream : FLinearColor(1.f, .03f, .02f)).Add(FTransform(FRotator(0, Yaw + i * 45.f, 0), Middle + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Radius, FVector(.62f, .9f, .62f) * (Radius / 100.f)));
+	}
+}
+
+void FTideMarks::Sun(const FVector& Middle, float Across, float Clock)
+{
+	const FLinearColor Yellow(1.f, .62f, .04f), Orange(1.f, .28f, .01f);
+	const float Big = Across / 100.f;
+	Pool(EShape::Sphere, Yellow, 1.f).Add(FTransform(FQuat::Identity, Middle, FVector(Big)));
+	// Around the middle, standing up, so that it is a sun from where the camera looks.
+	for (int32 i = 0; i < 12; ++i)
+	{
+		const float A = Clock * .6f + i * PI / 6.f, Long = (i % 2 ? .55f : .8f) + .08f * FMath::Sin(Clock * 5.f + i);
+		const FVector Way = FVector(.6f * FMath::Sin(A), FMath::Cos(A), .8f * FMath::Sin(A)).GetSafeNormal();
+		Pool(EShape::Cone, i % 2 ? Orange : Yellow, 1.f).Add(FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Way), Middle + Way * Across * (.52f + Long * .5f), FVector(.3f, .3f, Long) * Big));
 	}
 }
 
