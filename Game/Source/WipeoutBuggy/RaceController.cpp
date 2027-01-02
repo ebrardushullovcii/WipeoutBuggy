@@ -177,6 +177,7 @@ void ARaceController::Again()
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
 	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
+	FWorldOff::Update(GetWorld());
 }
 
 void ARaceController::GoOn()

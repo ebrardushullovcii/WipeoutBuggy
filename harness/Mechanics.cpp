@@ -80,6 +80,8 @@
 #include "RoundController.h"
 #include "LensClear.h"
 #include "RaceSettings.h"
+#include "RaceSound.h"
+#include "Surprises.h"
 #include "LegacyPad.h"
 #include "RacePlane.h"
 #include "RaceTrack.h"
@@ -4858,10 +4860,10 @@ namespace
 
 	static void TestWorldOffPagesToRound()
 	{
-		FCommandLine::Set(TEXT("-PhoneHeat -faketouches"));
+		FWorldOff::ForcePhone = 1;
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
-		OpenCleanCoast(Round, Car);
-		if (!Round || !Car) return;
+		OpenCleanCoast(Round, Car, 825);
+		if (!Round || !Car) { FWorldOff::ForcePhone = -1; return; }
 		UWorld* W = Round->GetWorld();
 		UGameViewportClient* VP = NewObject<UGameViewportClient>(W);
 		W->GameViewport_ = VP;
@@ -4871,9 +4873,13 @@ namespace
 		W->Player_ = RC;
 		RC->Round = Round;
 		TSharedPtr<SMenuScreens> Menu = MakeShared<SMenuScreens>();
-		Menu->Owner = RC;
+		Menu->Construct(SMenuScreens::FArguments(), RC);
 		Menu->Round = Round;
 		Menu->bArriving = false;
+		Menu->Pick.Map = Round->MapName();
+		Menu->Pick.Difficulty = "Medium";
+		Menu->Pick.Car = "Buggy";
+		Menu->Pick.Driver = "NanaNitro";
 		RC->Menus = Menu;
 
 		FWorldOff::Reset();
@@ -4902,46 +4908,63 @@ namespace
 		for (const EMenu P : OpaquePages)
 		{
 			Menu->From = EMenu::Title;
-			Menu->Page = P;
+			Menu->Open(P);
 			CheckOpaque("opaque page " + std::to_string(int(P)));
-			Menu->Page = EMenu::None;
+			Menu->Open(EMenu::None);
 			CheckLive("closing opaque page " + std::to_string(int(P)) + " straight into round");
 		}
 		// Settings & Book opened from Title -> straight into round.
 		for (const EMenu P : { EMenu::Settings, EMenu::Book })
 		{
 			Menu->From = EMenu::Title;
-			Menu->Page = P;
+			Menu->Open(P);
 			Menu->Tabs = 0;
 			CheckOpaque("title-side settings/book");
-			Menu->Page = EMenu::None;
+			Menu->Open(EMenu::None);
 			CheckLive("closing title-side settings/book into round");
 		}
 
-		// 2. Continue from Title straight into a round on the loaded map.
-		Menu->From = EMenu::Title;
-		Menu->Page = EMenu::Title;
-		CheckOpaque("Title before Continue");
-		Menu->Page = EMenu::None;
-		CheckLive("Continue into loaded map");
+		// 2. Real Continue of a saved round on the already-loaded map (FRoundSave::Keep -> Title opaque -> Menu->Continue() -> live world).
+		Menu->StartRound();
+		Round->bEndlessHealth = false;
+		Round->StartWave();
+		Round->SkipQueue();
+		RoundClock::SendHome(*Round->Crowd());
+		StepWorld(W, 0.25f);
+		UProfile* Prof = UProfile::Get(W);
+		Expect(Prof != nullptr && FRoundSave::CanKeep(*Round), "saved round can be kept after wave 1");
+		if (Prof && FRoundSave::CanKeep(*Round))
+		{
+			FRoundSave::Get().Keep(*Round, *Prof);
+			FRoundSave::Get().Finish();
+			Expect(Menu->HasContinue(), "Title shows Continue for the saved round");
+			Menu->Open(EMenu::Title);
+			CheckOpaque("Title opaque before Continue");
+			Menu->Continue();
+			Menu->Watch(1.f / 60.f);
+			StepWorld(W, 0.05f);
+			Expect(!Menu->IsOpen(), "Continue closed Title into the round");
+			CheckLive("Continue saved round onto loaded map draws live world");
+			FRoundSave::Get().Forget(Prof);
+		}
 
 		// 3. Pause -> Settings (opaque) -> Settings Picture (LIVE!) -> Pause (sharp still) -> Resume (LIVE!).
 		Menu->From = EMenu::None;
-		Menu->Page = EMenu::Pause;
+		Menu->PauseGame();
 		CheckStill(false, "Pause sharp still");
 		Menu->From = EMenu::Pause;
-		Menu->Page = EMenu::Settings;
+		Menu->Open(EMenu::Settings);
 		Menu->Tabs = 0;
 		CheckOpaque("in-round Settings Comfort opaque on phone");
 		Menu->Tabs = 3; // Picture tab: live round shows beside it!
 		Expect(Menu->ShowsPicture(), "Menu->ShowsPicture() active on phone Settings tab 3");
 		CheckLive("in-round Settings Picture tab keeps world drawn");
-		Menu->Page = EMenu::Pause;
+		Menu->Open(EMenu::Pause);
 		CheckStill(false, "returning from Picture tab to Pause restores sharp still");
-		Menu->Page = EMenu::None;
+		Menu->Resume();
 		CheckLive("resuming from Pause draws live world");
 
-		// 4. Same-frame page swaps: Pause -> Book -> None; Title -> Pause -> None; Chest -> Pause -> None.
+		// 4. Same-frame page swaps: Pause -> Book -> None; Title -> Pause -> None.
 		Menu->From = EMenu::Pause;
 		Menu->Page = EMenu::Pause; FWorldOff::Update(W);
 		Menu->Page = EMenu::Book; CheckOpaque("same-frame Pause -> Book");
@@ -4951,41 +4974,78 @@ namespace
 		Menu->Page = EMenu::Pause; CheckStill(false, "same-frame Title -> Pause");
 		Menu->Page = EMenu::None; CheckLive("same-frame Pause -> None");
 
-		// 5. Chest picking: soft still, world off, then closing chest -> live world; Chest -> Pause -> None.
-		Round->bLooting = true;
-		Menu->Page = EMenu::None;
-		CheckStill(true, "regular Chest soft still");
-		Menu->Page = EMenu::Pause;
-		CheckStill(false, "Chest -> Pause sharp still");
-		Menu->Page = EMenu::None;
-		CheckStill(true, "Pause -> back to Chest soft still");
-		Round->bLooting = false;
-		CheckLive("closing Chest draws live world");
+		// 5. Runaway chest opening a page in the middle of a round:
+		//    Must keep the world LIVE so the chest trips and wiggles on real time behind its cards,
+		//    still allow Pause over it (sharp still) -> back to live runaway chest -> close both picks -> live round!
+		Round->StartWave();
+		StepWorld(W, 0.1f);
+		ASurprises* Surprises = ASurprises::Of(Round);
+		if (!Surprises) { Surprises = W->SpawnActor<ASurprises>(); Surprises->Round = Round; }
+		Surprises->NewRound();
+		Surprises->Chest.CatchNow(*Round);
+		Expect(Round->IsPicking() && ASurprises::Header(*Round) != nullptr, "Runaway chest opened mid-round loot page");
+		CheckLive("Runaway chest keeps world live while tripping/spilled behind cards");
+		Menu->PauseGame();
+		CheckStill(false, "Pause over Runaway chest takes sharp still");
+		Menu->Resume();
+		Expect(Round->IsPicking() && ASurprises::Header(*Round) != nullptr, "Runaway chest still open after resuming Pause");
+		CheckLive("Resuming Pause back to Runaway chest keeps world live");
+		// Pick both runaway chest rewards (first pick opens second via ASurprises::PickDone, second closes loot).
+		for (int32 PickIdx = 0; PickIdx < 4 && Round->IsPicking(); ++PickIdx)
+		{
+			Round->Loot()->Take(0);
+			Round->Loot()->Close();
+			FWorldOff::Update(W);
+		}
+		Expect(!Round->IsPicking(), "Runaway chest finished all picks cleanly");
+		CheckLive("Closing Runaway chest returns to live round");
 
-		// 6. Again after a win (sharp still -> live), Again after a defeat (soft still -> live), Endless (soft still -> live).
+		// Regular chest mid-round: soft still, Pause over it -> sharp still -> back to regular chest soft still -> close -> live.
+		Round->Loot()->Open(false);
+		Expect(Round->IsPicking() && ASurprises::Header(*Round) == nullptr, "Regular chest opened mid-round");
+		CheckStill(true, "regular Chest soft still");
+		Menu->PauseGame();
+		CheckStill(false, "regular Chest -> Pause sharp still");
+		Menu->Resume();
+		CheckStill(true, "Pause -> back to regular Chest soft still");
+		Round->Loot()->Take(0);
+		Round->Loot()->Close();
+		Expect(!Round->IsPicking(), "Regular chest closed cleanly");
+		CheckLive("closing regular Chest draws live world");
+
+		// 6. Real "Again" directly after a defeat: hurt tank to 0 -> Result opens -> Soft still -> Menu->StartRound() -> live round!
+		Round->bEndlessHealth = false;
+		Round->HurtTank(1000000.f, FVector::ZeroVector);
+		Expect(Round->IsOver() && Round->GetPhase() == ERoundPhase::Lost, "Round ended in defeat");
+		Menu->Watch(0.1f);
+		Menu->Now += 2.0;
+		Menu->Watch(0.1f);
+		Expect(Menu->Current() == EMenu::Result && !Menu->WonLast(), "Defeat opened Result page");
+		CheckStill(true, "Defeat Result soft still");
+		Menu->StartRound();
+		Menu->Watch(1.f / 60.f);
+		StepWorld(W, 0.05f);
+		Expect(!Menu->IsOpen() && !Round->IsOver(), "Again after defeat started a fresh live round");
+		CheckLive("Again directly after defeat draws live world");
+
+		// Again after a win (sharp still -> live) and Go on in Endless (soft still -> live).
 		Menu->Page = EMenu::Result;
 		Menu->Last.bWon = true;
 		Round->bEndless = false;
 		CheckStill(false, "Victory Result sharp still");
-		Menu->Page = EMenu::None;
+		Menu->StartRound();
+		Menu->Watch(1.f / 60.f);
 		CheckLive("Again after Win draws live world");
-
-		Menu->Page = EMenu::Result;
-		Menu->Last.bWon = false;
-		Round->bEndless = false;
-		CheckStill(true, "Defeat Result soft still");
-		Menu->Page = EMenu::None;
-		CheckLive("Again after Defeat draws live world");
 
 		Menu->Page = EMenu::Result;
 		Menu->Last.bWon = true;
 		Round->bEndless = true;
 		CheckStill(true, "Endless Result soft still");
-		Menu->Page = EMenu::None;
+		Menu->Open(EMenu::None);
 		CheckLive("Go on in Endless draws live world");
 
 		// 7. F1 open overrides any cover/opaque page so live tweaks show immediately, and live bStill toggle restores world.
-		Menu->Page = EMenu::Pause;
+		Menu->Open(EMenu::Pause);
 		CheckStill(false, "Pause before F1");
 		UTunePanel* Panel = W->GetGameInstance() ? W->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 		if (Panel)
@@ -4997,14 +5057,14 @@ namespace
 		}
 		FWorldOff::bStill = false;
 		CheckLive("live F1 bStill=false restores live world over Pause");
-		Menu->Page = EMenu::Title;
+		Menu->Open(EMenu::Title);
 		CheckOpaque("opaque Title stays off even when bStill=false");
 		FWorldOff::bStill = true;
-		Menu->Page = EMenu::None;
+		Menu->Open(EMenu::None);
 		CheckLive("final live check");
 
 		// 8. App going into background and returning.
-		Menu->Page = EMenu::Pause;
+		Menu->Open(EMenu::Pause);
 		CheckStill(false, "Pause before background");
 		FWorldOff::SetBackground(true);
 		Expect(!FWorldOff::Is() && !FWorldOff::HasStill() && !VP->bDisableWorldRendering, "background drops still and clears world-off");
@@ -5020,31 +5080,51 @@ namespace
 
 		FWorldOff::Reset();
 		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Reset restores live world");
+		FWorldOff::ForcePhone = -1;
 	}
 
 	static void TestWorldOffRacesAndBackground()
 	{
-		FCommandLine::Set(TEXT("-PhoneHeat -faketouches"));
+		FWorldOff::ForcePhone = 1;
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
-		OpenCleanCoast(Round, Car);
-		if (!Round || !Car) return;
+		OpenCleanCoast(Round, Car, 826);
+		if (!Round || !Car) { FWorldOff::ForcePhone = -1; return; }
 		UWorld* W = Round->GetWorld();
 		UGameViewportClient* VP = NewObject<UGameViewportClient>(W);
 		W->GameViewport_ = VP;
 		if (GEngine) GEngine->GameViewport = VP;
 
-		// Simulate transitioning from a full-screen menu directly into a race on the loaded map.
+		// Build a real race director, track, controller, and screens for a full race lifecycle -> finish -> Again.
+		ARaceTrack* Track = W->SpawnActor<ARaceTrack>();
+		Track->TrackName = "SaltRush";
+		Track->First = 0.f; Track->Step = 10.f; Track->Length = 100.f;
+		Track->Points = { FVector(0, 0, 100), FVector(10000, 0, 100) };
+		Track->Half = { 8.f, 8.f }; Track->Bank = { 0.f, 0.f };
+		Track->Grid.Add(FTransform(FVector(0, 0, 100)));
+
 		ARaceGameMode* Mode = W->SpawnActor<ARaceGameMode>();
 		ARaceDirector* Race = W->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		Race->Track = Track;
+		Race->Sound = NewObject<URaceSound>(Race);
 		Race->Phase = ERacePhase::Race;
+		Race->Clock = 35.f;
 		Race->DoneAge = 0.f;
+		FRacer& PlayerRacer = Race->Racers.AddDefaulted_GetRef();
+		PlayerRacer.Id = 0;
+		PlayerRacer.bPlayer = true;
+		PlayerRacer.Car = Car;
+		PlayerRacer.Place = 1;
+		PlayerRacer.Spot.S = 105.f;
+		PlayerRacer.Vel = FVector(1800, 0, 0);
+		Race->PlayerId = 0;
 		Mode->Director = Race;
 		W->Mode_ = Mode;
 
 		ARaceController* RacePC = W->SpawnActor<ARaceController>();
+		RacePC->Possess(Car);
 		W->Player_ = RacePC;
 		TSharedPtr<SRaceScreens> Screens = MakeShared<SRaceScreens>();
-		Screens->Owner = RacePC;
+		Screens->Construct(SRaceScreens::FArguments(), RacePC);
 		Screens->Race = Race;
 		RacePC->Panel = Screens;
 
@@ -5056,58 +5136,59 @@ namespace
 		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "active race draws live world");
 
 		// 2. Race Pause -> sharp still -> Race Settings Comfort (still) -> Race Settings Picture (LIVE!) -> Resume (LIVE!).
-		RacePC->bStopped = true;
-		FWorldOff::Update(W);
+		RacePC->Stop(true);
 		Expect(FWorldOff::Is() && FWorldOff::HasStill() && !FWorldOff::IsSoft() && VP->bDisableWorldRendering, "Race Pause takes sharp still");
 
-		Screens->Settings.bOpen = true;
-		Screens->Settings.Page = 0;
+		Screens->Settings.Open(RacePC);
+		Screens->Settings.Turn(0);
 		FWorldOff::Update(W);
 		Expect(FWorldOff::Is() && FWorldOff::HasStill() && VP->bDisableWorldRendering, "Race Settings Comfort keeps sharp still");
 
-		Screens->Settings.Page = 3; // Picture tab
+		Screens->Settings.Turn(3); // Picture tab
 		Expect(Screens->ShowsPicture(), "SRaceScreens::ShowsPicture active on tab 3");
 		FWorldOff::Update(W);
 		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Race Settings Picture tab draws live race");
 
-		Screens->Settings.bOpen = false;
-		RacePC->bStopped = false;
-		FWorldOff::Update(W);
+		Screens->Settings.Close();
+		RacePC->Stop(false);
 		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "resuming race draws live world");
 
-		// 3. Race Finish: live while coasting & sign drops (<= 2.3s), sharp still once settled (> 2.3s), live on Again!
-		Race->Phase = ERacePhase::Done;
+		// 3. Whole race to the finish with its finish page:
+		//    Finish() -> EndRace() (ERacePhase::Done, DoneAge=0) -> coasting (<= 2.3s) stays LIVE -> settled (> 2.3s) takes sharp still -> Again() restores LIVE!
+		Race->Finish(Race->Racers[Race->PlayerId]);
+		Expect(Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() == 0.f, "Finish() transitioned race to Done finish page");
+		FWorldOff::Update(W);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Race Finish at t=0 keeps live coasting world");
+
 		Race->DoneAge = 1.5f;
 		FWorldOff::Update(W);
-		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Race Finish coasting keeps live world");
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Race Finish coasting at 1.5s keeps live world");
 
 		Race->DoneAge = 2.6f;
 		FWorldOff::Update(W);
-		Expect(FWorldOff::Is() && FWorldOff::HasStill() && !FWorldOff::IsSoft() && VP->bDisableWorldRendering, "settled Race Finish uses sharp still");
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && !FWorldOff::IsSoft() && VP->bDisableWorldRendering, "settled Race Finish (> 2.3s) uses sharp still");
 
-		// Race Again restarts into countdown -> live world!
-		Race->Phase = ERacePhase::Count;
-		Race->DoneAge = 0.f;
-		FWorldOff::Update(W);
-		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Race Again draws live world");
+		// Clicking "Race again" from the settled finish page calls ARaceController::Again() -> Race->Restart() -> live countdown!
+		RacePC->Again();
+		Expect(Race->GetPhase() == ERacePhase::Count && Race->GetDoneAge() == 0.f, "Again() restarted race into countdown");
+		Expect(!FWorldOff::Is() && !FWorldOff::HasStill() && !VP->bDisableWorldRendering, "Race Again from finish page draws live world immediately");
 
 		// 4. App background during Race Pause -> foreground resume -> live racing.
-		RacePC->bStopped = true;
-		FWorldOff::Update(W);
+		Race->Phase = ERacePhase::Race;
+		RacePC->Stop(true);
 		Expect(FWorldOff::Is() && VP->bDisableWorldRendering, "Race Pause off before background");
 		FWorldOff::SetBackground(true);
 		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "background clears race world-off");
 		FWorldOff::SetBackground(false);
 		Expect(FWorldOff::Is() && FWorldOff::HasStill() && VP->bDisableWorldRendering, "foreground on Race Pause restores sharp still");
-		RacePC->bStopped = false;
-		FWorldOff::Update(W);
+		RacePC->Stop(false);
 		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "unpausing race after foreground draws live world");
 
 		// 5. Leaving level via Reset clears everything cleanly.
-		RacePC->bStopped = true;
-		FWorldOff::Update(W);
+		RacePC->Stop(true);
 		FWorldOff::Reset();
 		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Reset on leaving race restores live world");
+		FWorldOff::ForcePhone = -1;
 	}
 
 	static void TestPhoneEyeAdaptationSwitch()

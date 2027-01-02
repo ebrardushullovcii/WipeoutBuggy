@@ -127,8 +127,9 @@ namespace WorldOffLocal
 				if (!Menu->IsOpen() && Round && Round->IsPicking())
 				{
 					if (!FWorldOff::bStill) return {};
-					const bool bCaught = ASurprises::Header(*Round) != nullptr;
-					return { bCaught ? FWorldOff::EMode::StillSharp : FWorldOff::EMode::StillSoft, RC };
+					// The runaway chest trips and wiggles on real time behind its cards (FRunawayChest::Draw); keep the world live for it.
+					if (ASurprises::Header(*Round) != nullptr) return {};
+					return { FWorldOff::EMode::StillSoft, RC };
 				}
 				return {};
 			}
