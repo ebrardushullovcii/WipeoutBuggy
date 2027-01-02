@@ -1,6 +1,7 @@
 #include "Nonstop.h"
 #include "Crowd.h"
 #include "GameData.h"
+#include "PhoneRealCpu.h"
 #include "RoundGame.h"
 
 namespace
@@ -33,12 +34,12 @@ bool FNonstop::IsNearlyOver(const ARoundGame& Round)
 	if (!Runs(Round) || Round.QueueLeft()) return false;
 	if (Round.Wave() >= Round.AllWaves().Num() && !Round.IsEndless()) return false; // the last one has to be won
 	if (bWaitsForBoss && Round.Crowd()->Boss()) return false;
-	return Round.Crowd()->Alive() <= FMath::FloorToInt(Round.SurfersInWave() * Num("NonstopShareLeft"));
+	return Round.Crowd()->Alive() <= FMath::FloorToInt(Round.SurfersInWave() * Num(WB_HOT_NAME("NonstopShareLeft")));
 }
 
 void FNonstop::Wait(bool bLong)
 {
-	Seconds = Whole = FMath::Max(double(Num(bLong ? "NonstopFirstSeconds" : "NonstopNextSeconds")), 0.0);
+	Seconds = Whole = FMath::Max(double(Num(bLong ? WB_HOT_NAME("NonstopFirstSeconds") : WB_HOT_NAME("NonstopNextSeconds"))), 0.0);
 	if (bLong) { LastResume = LastRide = -1000.; Riders = 0; }
 }
 
@@ -46,13 +47,13 @@ void FNonstop::Resume(double Now, bool bLeftBuild)
 {
 	LastResume = Now;
 	if (!bLeftBuild) return;
-	Seconds = FMath::Max(Seconds, double(Num("NonstopAfterBuild")));
+	Seconds = FMath::Max(Seconds, double(Num(WB_HOT_NAME("NonstopAfterBuild"))));
 	Whole = FMath::Max(Whole, Seconds);
 }
 
 bool FNonstop::CanSendRiders(double Now) const
 {
-	return Now - LastResume >= Num("SurfQuiet") && Now - LastRide >= Num("SurfInterval");
+	return Now - LastResume >= Num(WB_HOT_NAME("SurfQuiet")) && Now - LastRide >= Num(WB_HOT_NAME("SurfInterval"));
 }
 
 bool FNonstop::Advance(ARoundGame& Round, float Dt)
@@ -61,6 +62,6 @@ bool FNonstop::Advance(ARoundGame& Round, float Dt)
 	const double Was = Seconds;
 	Seconds = FMath::Max(Seconds - double(Dt), 0.0);
 	// The last three seconds can be heard.
-	if (Seconds > 0.0 && Seconds < 3.0 && (Was >= 3.0 || FMath::CeilToInt(Was) != FMath::CeilToInt(Seconds))) Round.Noise2D("Click");
+	if (Seconds > 0.0 && Seconds < 3.0 && (Was >= 3.0 || FMath::CeilToInt(Was) != FMath::CeilToInt(Seconds))) Round.Noise2D(WB_HOT_NAME("Click"));
 	return Seconds <= 0.0;
 }

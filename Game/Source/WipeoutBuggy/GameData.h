@@ -8,10 +8,12 @@ struct FDataRow
 {
 	const TMap<FName, int32>* Columns = nullptr;
 	TArray<FString> Cells;
+	mutable TArray<FName> CachedNames;
+	mutable TArray<uint8> HasCachedName;
 
 	const FString& Text(FName Column) const;
 	/** Notes how the table spells it, so that FSpelled::Of() can show it that way. */
-	FName Name(FName Column) const { return FSpelled::Note(Text(Column)); }
+	FName Name(FName Column) const;
 	float Num(FName Column) const { return FCString::Atof(*Text(Column)); }
 	int32 Int(FName Column) const { return FMath::RoundToInt(Num(Column)); }
 	bool Flag(FName Column) const { return Text(Column).Equals(TEXT("True"), ESearchCase::IgnoreCase); }

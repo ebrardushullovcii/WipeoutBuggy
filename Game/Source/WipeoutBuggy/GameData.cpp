@@ -1,5 +1,6 @@
 #include "GameData.h"
 #include "PhoneQuickStart.h"
+#include "PhoneRealCpu.h"
 #include "CarModels.h"
 #include "CarStart.h"
 #include "MergedTowers.h"
@@ -43,6 +44,22 @@ const FString& FDataRow::Text(FName Column) const
 	static const FString Empty;
 	const int32* I = Columns ? Columns->Find(Column) : nullptr;
 	return I && Cells.IsValidIndex(*I) ? Cells[*I] : Empty;
+}
+
+FName FDataRow::Name(FName Column) const
+{
+	if (!FPhoneRealCpu::HotNames()) return FSpelled::Note(Text(Column));
+	const int32* I = Columns ? Columns->Find(Column) : nullptr;
+	if (!I || !Cells.IsValidIndex(*I)) return NAME_None;
+	const int32 Idx = *I;
+	if (HasCachedName.IsValidIndex(Idx) && HasCachedName[Idx]) return CachedNames[Idx];
+	const FName Val = FSpelled::Note(Cells[Idx]);
+	if (CachedNames.IsValidIndex(Idx) && HasCachedName.IsValidIndex(Idx))
+	{
+		CachedNames[Idx] = Val;
+		HasCachedName[Idx] = 1;
+	}
+	return Val;
 }
 
 const FDataRow& FDataTableFile::Get(FName Name) const
@@ -114,6 +131,8 @@ bool FGameData::Load(const FString& From)
 			if (Lines[i].TrimStartAndEnd().IsEmpty()) continue;
 			FDataRow& R = T.Rows.AddDefaulted_GetRef();
 			R.Cells = Split(Lines[i]);
+			R.CachedNames.SetNum(R.Cells.Num());
+			R.HasCachedName.SetNumZeroed(R.Cells.Num());
 			T.ByName.Add(FSpelled::Note(R.Cells[0]), T.Rows.Num() - 1);
 		}
 	}

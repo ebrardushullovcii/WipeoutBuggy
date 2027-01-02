@@ -1,5 +1,6 @@
 #include "TowerActor.h"
 #include "PhoneCpu.h"
+#include "PhoneRealCpu.h"
 #include "PhoneSleep.h"
 #include "TowerFlight.h"
 #include "TowerSquares.h"
@@ -442,7 +443,11 @@ void ATowerActor::LoadPieces()
 			SolidComp->SetCastShadow(false);
 			SolidComp->SetPhysMaterialOverride(CachedWood.Get());
 			SolidComp->SetUsingAbsoluteLocation(true); SolidComp->SetUsingAbsoluteRotation(true); SolidComp->SetUsingAbsoluteScale(true);
-			const bool bStaticSolid = FPhoneCpu::Physics() && Index != INDEX_NONE && Info && Info->Name != "HermitCrab";
+			static const FName N_KickerBody("KK_Col_Body");
+			static const FName N_Signpost("Signpost");
+			static const FName N_HermitCrab("HermitCrab");
+			const bool bLiveToggleSolid = FPhoneRealCpu::ChaosTowers() && Info && (Entry.Name == N_KickerBody || Info->Name == N_Signpost);
+			const bool bStaticSolid = FPhoneCpu::Physics() && Index != INDEX_NONE && Info && Info->Name != N_HermitCrab && !bLiveToggleSolid;
 			if (bStaticSolid) SolidComp->SetMobility(EComponentMobility::Static);
 			else SolidComp->SetupAttachment(RootComponent);
 			SolidComp->SetWorldTransform(FTransform(GetActorRotation(), GetActorLocation()));

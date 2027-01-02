@@ -4,6 +4,7 @@
 #include "EnemyDress.h"
 #include "Nonstop.h"
 #include "NorbertAct.h"
+#include "PhoneRealCpu.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -34,10 +35,10 @@ float ACrowd::LeftToTank(const FSurfer& S) const { return S.Info->bFlies ? FVect
 bool ACrowd::TurnBack(FSurfer& S, int32 ByTower)
 {
 	// Nobody runs forever: twice at most, and not when the wave is nearly over. Whoever already hits the tank stays there.
-	if (!IsFoe(S) || S.Info->bBoss || S.BackLeft > 0.f || S.Turns >= FMath::RoundToInt(Round->Rule("TurnMost")) || Round->SurfersLeft() < Round->Rule("TurnNotBelow")) return false;
+	if (!IsFoe(S) || S.Info->bBoss || S.BackLeft > 0.f || S.Turns >= FMath::RoundToInt(Round->Rule(WB_HOT_NAME("TurnMost"))) || Round->SurfersLeft() < Round->Rule(WB_HOT_NAME("TurnNotBelow"))) return false;
 	if (S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Cheer) return false;
 	++S.Turns;
-	S.BackLeft = Round->Rule("TurnBackMeters");
+	S.BackLeft = Round->Rule(WB_HOT_NAME("TurnBackMeters"));
 	S.Lure = 0; S.bLureThere = false; S.Tower = INDEX_NONE; S.AngryUntil = 0;
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
 	if (S.Mood == ESurferMood::Gather || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Chase) SetMood(S, OnTheWay(S));
@@ -59,7 +60,7 @@ bool ACrowd::Slip(FSurfer& S, float Seconds, int32 ByTower)
 	S.Vel = FVector(FMath::Cos(A), FMath::Sin(A), 0) * 420.f;
 	SetMood(S, ESurferMood::Slide);
 	Play(S, ESurferClip::Slide, 1.f, true);
-	Round->Noise("Slide", S.Pos);
+	Round->Noise(WB_HOT_NAME("Slide"), S.Pos);
 	return true;
 }
 
@@ -94,7 +95,7 @@ float ACrowd::Taken(const FSurfer& S) const
 
 float ACrowd::Force(const FSurfer& S) const
 {
-	return S.Hits * (S.bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f) * (Now < S.WeakUntil ? S.Weak : 1.f);
+	return S.Hits * (S.bRodeToCar ? FNonstop::Num(WB_HOT_NAME("SurfHitShare")) : 1.f) * (Now < S.WeakUntil ? S.Weak : 1.f);
 }
 
 bool ACrowd::IsTricked(const FSurfer& S) const { return S.BackLeft > 0.f || Now < S.WrongUntil || Now < S.DizzyUntil || S.Lure || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Slide; }
@@ -134,7 +135,7 @@ bool ACrowd::MoveTricked(FSurfer& S, float Dt, float Pace, const FVector2f& Away
 	const bool bBack = S.BackLeft > 0.f, bWrong = Now < S.WrongUntil;
 	if (!bBack && !bWrong) return false;
 
-	const float Run = Pace * (bBack ? Round->Rule("TurnSpeed") : 1.f);
+	const float Run = Pace * (bBack ? Round->Rule(WB_HOT_NAME("TurnSpeed")) : 1.f);
 	const FVector2f To = BackFrom(S, 2.5f) - S.Flat();
 	const FVector2f V = To.GetSafeNormal() * Run + Away;
 	S.Pos.X += V.X * Dt; S.Pos.Y += V.Y * Dt;

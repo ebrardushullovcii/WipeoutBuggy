@@ -4,6 +4,7 @@
 #include "RoundGame.h"
 #include "TunePanel.h"
 #include "WeaponMerge.h"
+#include "PhoneRealCpu.h"
 #include "WeaponTrick.h"
 
 /**
@@ -178,9 +179,9 @@ public:
 			const float Gone = Ball.Out >= 0.f ? FMath::Clamp(1.f - Ball.Out / 0.5f, 0.f, 1.f) : 1.f;
 			const float Yaw = YawAlong(CarPos - Ball.At);
 			if (!Ball.bBonk)
-				Put("Boing", FTransform(FPropArt::Facing(Yaw), Ball.At, FVector(Ball.Radius / 200.f * Gone * Ball.W.Look)), Ball.Hits % 4 == 3 ? FName("Boing_Flip") : FName("Boing_Bounce"), Ball.Time * ClipSeconds("Boing", "Boing_Bounce"), &Ball.Memo);
+				Put(WB_HOT_NAME("Boing"), FTransform(FPropArt::Facing(Yaw), Ball.At, FVector(Ball.Radius / 200.f * Gone * Ball.W.Look)), Ball.Hits % 4 == 3 ? WB_HOT_NAME("Boing_Flip") : WB_HOT_NAME("Boing_Bounce"), Ball.Time * ClipSeconds(WB_HOT_NAME("Boing"), WB_HOT_NAME("Boing_Bounce")), &Ball.Memo);
 			else
-				Put("Bonk", FTransform(FPropArt::Facing(Yaw + Ball.Spin * 0.4f), Ball.At, FVector(Ball.Radius / 225.f * Gone * Ball.W.Look)), "Bonk_Bounce", Ball.Time * ClipSeconds("Bonk", "Bonk_Bounce"), &Ball.Memo);
+				Put(WB_HOT_NAME("Bonk"), FTransform(FPropArt::Facing(Yaw + Ball.Spin * 0.4f), Ball.At, FVector(Ball.Radius / 225.f * Gone * Ball.W.Look)), WB_HOT_NAME("Bonk_Bounce"), Ball.Time * ClipSeconds(WB_HOT_NAME("Bonk"), WB_HOT_NAME("Bonk_Bounce")), &Ball.Memo);
 		}
 		if (Show.Time < 0.f || !Car()) return;
 		if (!Show.bChest)

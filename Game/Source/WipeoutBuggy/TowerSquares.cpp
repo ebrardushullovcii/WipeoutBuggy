@@ -10,6 +10,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "MapActors.h"
+#include "PhoneRealCpu.h"
 #include "PathLines.h"
 #include "MergedTowers.h"
 #include "RoadMap.h"
@@ -21,7 +22,36 @@
 
 namespace TowerSquares
 {
-	static const FDataRow* RowOf(int32 Kind) { return Kind >= 0 && Kind < Kinds ? FGameData::Get().Table("square_kinds").Find(FName(Name(Kind))) : nullptr; }
+	struct FSquareCache
+	{
+		const FDataTableFile* Table = nullptr;
+		const FDataRow* Rows[Kinds] = {};
+		float Amounts[Kinds] = {};
+		float SlowSeconds = 0.f;
+
+		void Refresh()
+		{
+			const FDataTableFile* NowTable = &FGameData::Get().Table(WB_HOT_NAME("square_kinds"));
+			if (Table == NowTable) return;
+			Table = NowTable;
+			const FName AmountCol = WB_HOT_NAME("Amount");
+			const FName SecondsCol = WB_HOT_NAME("Seconds");
+			for (int32 K = 0; K < Kinds; ++K)
+			{
+				Rows[K] = Table->Find(FName(Name(K)));
+				Amounts[K] = Rows[K] ? Rows[K]->Num(AmountCol) : 0.f;
+			}
+			SlowSeconds = Rows[TowerSigns::Slow] ? Rows[TowerSigns::Slow]->Num(SecondsCol) : 0.f;
+		}
+	};
+	static FSquareCache SquareCache;
+
+	static const FDataRow* RowOf(int32 Kind)
+	{
+		if (Kind < 0 || Kind >= Kinds) return nullptr;
+		if (FPhoneRealCpu::HotNames()) { SquareCache.Refresh(); return SquareCache.Rows[Kind]; }
+		return FGameData::Get().Table("square_kinds").Find(FName(Name(Kind)));
+	}
 
 	const TCHAR* Name(int32 Kind) { return Kind == Xp ? TEXT("Xp") : TowerSigns::Name(Kind); }
 
@@ -48,6 +78,7 @@ namespace TowerSquares
 	{
 		if (Kind < 0 || Kind >= Kinds) return 0.f;
 		if (Percent[Kind] >= 0.f) return Percent[Kind] * .01f;
+		if (FPhoneRealCpu::HotNames()) { SquareCache.Refresh(); return SquareCache.Amounts[Kind]; }
 		const FDataRow* R = RowOf(Kind);
 		return R ? R->Num("Amount") : 0.f;
 	}
@@ -138,10 +169,15 @@ namespace TowerSquares
 		const ATowerActor* T = S.bDead ? nullptr : By(Round, From.Tower);
 		if (!T || !Has(*T, TowerSigns::Slow)) return;
 		const float Share = Amount(TowerSigns::Slow);
-		const FDataRow* R = RowOf(TowerSigns::Slow);
 		if (Share <= 0.f || !ACrowd::IsFoe(S)) return;
-		S.SquareSlow = FMath::Min(Round.Rule("MostSlow"), Share * S.Info->SlowTaken);
-		S.SquareSlowUntil = Crowd.Clock() + (SlowFor >= 0.f ? SlowFor : R ? R->Num("Seconds") : 0.f);
+		float Dur = SlowFor;
+		if (Dur < 0.f)
+		{
+			if (FPhoneRealCpu::HotNames()) { SquareCache.Refresh(); Dur = SquareCache.SlowSeconds; }
+			else { const FDataRow* R = RowOf(TowerSigns::Slow); Dur = R ? R->Num("Seconds") : 0.f; }
+		}
+		S.SquareSlow = FMath::Min(Round.Rule(WB_HOT_NAME("MostSlow")), Share * S.Info->SlowTaken);
+		S.SquareSlowUntil = Crowd.Clock() + Dur;
 	}
 
 	void DrawGround(ARoundGame& Round)

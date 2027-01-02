@@ -3,6 +3,7 @@
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "OnePaint.h"
 #include "PhoneCpu.h"
+#include "PhoneRealCpu.h"
 #include "PhonePace.h"
 #include "ViewCull.h"
 #include "SpeedSwitches.h"
@@ -335,7 +336,8 @@ void AMovingWater::FindFloaters()
 					UInstancedStaticMeshComponent* Plain = NewObject<UInstancedStaticMeshComponent>(OwnerActor, UInstancedStaticMeshComponent::StaticClass(), MakeUniqueObjectName(OwnerActor, UInstancedStaticMeshComponent::StaticClass(), Hism->GetStaticMesh()->GetFName()));
 					Plain->ShadowCacheInvalidationBehavior = Hism->ShadowCacheInvalidationBehavior;
 					Plain->SetWorldPositionOffsetDisableDistance(Hism->WorldPositionOffsetDisableDistance);
-					Plain->SetMobility(Hism->Mobility);
+					const bool bMoveNow = FPhoneRealCpu::ChaosFloaters() && Hism->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+					Plain->SetMobility(bMoveNow ? EComponentMobility::Movable : Hism->Mobility);
 					Plain->SetStaticMesh(Hism->GetStaticMesh());
 					for (int32 m = 0; m < Hism->OverrideMaterials.Num(); ++m) if (Hism->OverrideMaterials[m]) Plain->SetMaterial(m, Hism->OverrideMaterials[m]);
 					Plain->BodyInstance.CopyBodyInstancePropertiesFrom(&Hism->BodyInstance);
@@ -370,7 +372,7 @@ void AMovingWater::FindFloaters()
 			C->SetCanEverAffectNavigation(false);
 			if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C); Many && Many->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
 				Many->bDisableCollision = true;
-			if (!FPhoneCpu::Physics() && C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
+			if ((!FPhoneCpu::Physics() || (FPhoneRealCpu::ChaosFloaters() && C->GetCollisionEnabled() != ECollisionEnabled::NoCollision)) && C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
 			FFloater F;
 			F.Mesh = C; F.Draft = Kind->Draft * 100.f; F.Bob = Kind->Bob;
 			F.SavedCol = C->GetCollisionEnabled();
@@ -404,19 +406,45 @@ void AMovingWater::MoveFloaters()
 			if (bHigh && Z <= F.MinZ + F.Draft && !F.bMoved) continue;
 			if (!bHigh)
 			{
-				if (F.bPhoneColOff) { F.bPhoneColOff = false; C->SetCollisionEnabled(F.SavedCol); }
+				if (F.bPhoneColOff)
+				{
+					if (FPhoneRealCpu::ChaosFloaters() && C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
+					F.bPhoneColOff = false;
+					C->SetCollisionEnabled(F.SavedCol);
+				}
 			}
 			else
 			{
 				const FBoxSphereBounds& B = C->Bounds;
-				const bool bNearCar = Car && FVector::DistSquared(CarAt, B.Origin) < FMath::Square(B.SphereRadius + (F.bPhoneColOff ? 3500.0 : 4200.0));
+				bool bNearCar = false;
+				if (Car)
+				{
+					if (FPhoneRealCpu::ChaosFloaters() && F.Rest.Num() > 1)
+					{
+						// ISM floaters span the whole coastline, so Bounds.SphereRadius covers the entire map.
+						// Check per-instance distance instead so distant boats/buckets actually stay collision-free.
+						const double NearSq = FMath::Square(F.bPhoneColOff ? 2400.0 : 3000.0);
+						for (const FTransform& RestTf : F.Rest)
+						{
+							if (FVector::DistSquared(CarAt, RestTf.GetLocation()) < NearSq) { bNearCar = true; break; }
+						}
+					}
+					else
+					{
+						const double Pad = FPhoneRealCpu::ChaosFloaters() ? (F.bPhoneColOff ? 2200.0 : 2800.0) : (F.bPhoneColOff ? 3500.0 : 4200.0);
+						bNearCar = FVector::DistSquared(CarAt, B.Origin) < FMath::Square(B.SphereRadius + Pad);
+					}
+				}
 				if (!bNearCar && F.SavedCol != ECollisionEnabled::NoCollision && !F.bPhoneColOff)
 				{
+					// Leave Static Bucket 0 before toggling collision so Chaos never rebuilds the static AABB tree.
+					if (FPhoneRealCpu::ChaosFloaters() && C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
 					F.bPhoneColOff = true;
 					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				}
 				else if (bNearCar && F.bPhoneColOff)
 				{
+					if (FPhoneRealCpu::ChaosFloaters() && C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
 					F.bPhoneColOff = false;
 					C->SetCollisionEnabled(F.SavedCol);
 				}

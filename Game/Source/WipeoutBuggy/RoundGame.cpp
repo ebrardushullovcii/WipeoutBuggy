@@ -4,6 +4,7 @@
 #include "PhoneHeat.h"
 #include "PhonePace.h"
 #include "PhoneQuickStart.h"
+#include "PhoneRealCpu.h"
 #include "PhoneSleep.h"
 #include "PhoneUnseen.h"
 #include "BreakingWaves.h"
@@ -1133,12 +1134,12 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 	const FName* Cry = Ouch.Find(S.Info->Name);
 	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss)
 	{
-		const bool bWings = S.Info->Name == "SurferNoodles" || Surfers->Newer.Dress.Outfits.FindRef(S.Id) == 1;
-		if (!bWings || !Detail("tough_hit", S.Pos, .28f)) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
+		const bool bWings = S.Info->Name == WB_HOT_NAME("SurferNoodles") || Surfers->Newer.Dress.Outfits.FindRef(S.Id) == 1;
+		if (!bWings || !Detail(WB_HOT_NAME("tough_hit"), S.Pos, .28f)) Noise(Cry ? *Cry : WB_HOT_NAME("WaterHit"), S.Pos);
 	}
 	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp * XpShare(S);
 	// When the car beats a rider, pass the unused tower XP to towers still defending the roads this wave.
-	if (S.bRodeToCar && From.IsCar()) RiderCredit += Share * FNonstop::Num("SurfTowerShare");
+	if (S.bRodeToCar && From.IsCar()) RiderCredit += Share * FNonstop::Num(WB_HOT_NAME("SurfTowerShare"));
 	if (ATowerActor* T = Tower(From.Tower))
 	{
 		const float Credit = FMath::Min(RiderCredit, Share);
@@ -1147,7 +1148,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 	}
 	FMax::Paid(*this, From, Share, Real, &S);
 	if (S.HeldBy != INDEX_NONE && S.HeldBy != From.Tower && Surfers->Clock() < S.HeldUntil)
-		if (ATowerActor* Helper = Tower(S.HeldBy)) Helper->Feed(Share * Rule("TowerAssistShare"));
+		if (ATowerActor* Helper = Tower(S.HeldBy)) Helper->Feed(Share * Rule(WB_HOT_NAME("TowerAssistShare")));
 }
 
 FVector FXpDrop::BirdLanding(const FWalkGrid& Grid, const FVector& Down, float Reach)
@@ -1168,7 +1169,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	if (S.Info->bBoss) if (ASurprises* Odd = ASurprises::Of(this)) Odd->BossBeaten(S.Info->Name);
 	// EndBossEndsRound in the maps table: the last wave is won when its final boss falls. The dam does that in its own ending.
 	if (bBossEndsRound && !bEndless && WaveNow >= Waves.Num() && S.Info->bBoss && !ADamFinale::Get(GetWorld()))
-		if (const FDataRow* Place = FGameData::Get().Table("maps").Find(MapName()); Place && Place->Flag("EndBossEndsRound") && S.Info->Name == Place->Name("EndBoss")) bCrowned = true;
+		if (const FDataRow* Place = FGameData::Get().Table(WB_HOT_NAME("maps")).Find(MapName()); Place && Place->Flag(WB_HOT_NAME("EndBossEndsRound")) && S.Info->Name == Place->Name(WB_HOT_NAME("EndBoss"))) bCrowned = true;
 	if (S.Info->bBoss && !Surfers->Boss()) ReleaseEscort();
 	++News.Kills; ++News.WaveKills;
 	const float KillXp = S.Info->KillXp * XpShare(S) * FNewCars::Worth(*this, From);
@@ -1186,38 +1187,38 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		const float StarFloor = bAirborne ? Weapons->Floor(S.Flat(), S.Pos.Z) : (float)S.Pos.Z;
 		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
 		// The usual star follows the car that beat its rider, even if it has already driven past.
-		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num("SurfStars") * 100.f);
+		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num(WB_HOT_NAME("SurfStars")) * 100.f);
 		// The gulls fetch a star at the victim's position themselves. Keep that handoff
 		// and the rider's automatic pickup intact. Only a stranded loose star may move.
-		const bool bBird = From.IsCar() && (From.Weapon == "SeagullSwarm" || From.Weapon == "CrabBombers");
+		const bool bBird = From.IsCar() && (From.Weapon == WB_HOT_NAME("SeagullSwarm") || From.Weapon == WB_HOT_NAME("CrabBombers"));
 		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1.
 			? FXpDrop::BirdLanding(Surfers->Grid, Down, (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f) : Down;
 		Drops.Add({ Star, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Star });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
 	const float Share = ALootField::bCarriers ? XpShare(S) * ALootField::LooseFraction() : XpShare(S);
-	const int32 Usual = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), Share);
+	const int32 Usual = S.Info->bBoss ? FMath::RoundToInt(Rule(WB_HOT_NAME("BossChests"))) : Surfers->Newer.Chests(S, Dice.FRand(), Share);
 	const int32 Boxes = S.bChestCarrier ? FMath::Max(1, Usual) : Usual;
 	Chests->EnemyDrops += Boxes;
 	if (S.bChestCarrier) Chests->MarkedDrops += Boxes;
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z, true)), false, S.bChestCarrier ? ALootField::CarrierSeconds() : 0.f); }
 	Weapons->SurferBeaten(S, From);
-	if (From.IsCar() && From.Weapon == "Ram") ++News.Rammed;
-	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
+	if (From.IsCar() && From.Weapon == WB_HOT_NAME("Ram")) ++News.Rammed;
+	if (From.IsCar() && S.Info->Name == WB_HOT_NAME("CarHunter")) ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" }, { "KiteCaptain", "CaptainDown" }, { "SharkRider", "SharkDown" }, { "SurferKing", "KingDown" },
 		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" } };
 	const FName* End = Ends.Find(S.Info->Name);
-	const bool bToldLater = S.Info->Name == "SurferKing" && USoundBoard::bOwnEnd; // the dam's long ending has the king's own sound
-	if (S.Info->Name == "SurferLeader")
+	const bool bToldLater = S.Info->Name == WB_HOT_NAME("SurferKing") && USoundBoard::bOwnEnd; // the dam's long ending has the king's own sound
+	if (S.Info->Name == WB_HOT_NAME("SurferLeader"))
 	{
-		const bool bHeard = Detail("leader_beaten", S.Pos, 1.f);
-		if (Boxes > 0) Detail("leader_chest", S.Pos, 1.5f);
+		const bool bHeard = Detail(WB_HOT_NAME("leader_beaten"), S.Pos, 1.f);
+		if (Boxes > 0) Detail(WB_HOT_NAME("leader_chest"), S.Pos, 1.5f);
 		if (bHeard) return;
 	}
-	if (S.Info->Name == "Builder" && Detail("builder_down", S.Pos, 1.f)) return;
-	if (S.Info->Name == "Twins" && USoundBoard::bDetails && Sounds && Sounds->IsThere("twins_hug")) return;
-	Noise(End && !bToldLater ? *End : FName("Wipeout"), S.Pos);
+	if (S.Info->Name == WB_HOT_NAME("Builder") && Detail(WB_HOT_NAME("builder_down"), S.Pos, 1.f)) return;
+	if (S.Info->Name == WB_HOT_NAME("Twins") && USoundBoard::bDetails && Sounds && Sounds->IsThere(WB_HOT_NAME("twins_hug"))) return;
+	Noise(End && !bToldLater ? *End : WB_HOT_NAME("Wipeout"), S.Pos);
 }
 
 void ARoundGame::Splash(const FVector& At, float Size) { Effects->Splash(At, Size); }

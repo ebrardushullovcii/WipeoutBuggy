@@ -1,10 +1,13 @@
 #include "LooseThings.h"
 #include "PhonePace.h"
+#include "PhoneRealCpu.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -68,19 +71,26 @@ void ULooseThings::Tick(float Dt)
 	if (!bRest || Clock < LookEvery) return;
 	const float Passed = Clock;
 	Clock = 0.f;
+	const bool bLeanSleep = FPhoneRealCpu::RaceLooseSleep();
+	const APawn* Car = bLeanSleep ? UGameplayStatics::GetPlayerPawn(GetWorld(), 0) : nullptr;
+	const FVector CarAt = Car ? Car->GetActorLocation() : FVector::ZeroVector;
+	const double SleepFarSq = FMath::Square(5500.0);
+	const int32 CalmNeed = bLeanSleep ? 1 : 2;
+	const float RollLimit = bLeanSleep ? 2.0f : RollsFor;
 	for (FThing& T : Things)
 	{
 		UStaticMeshComponent* M = T.Mesh.Get();
 		if (!M || !M->IsSimulatingPhysics()) continue;
 		if (!M->IsAnyRigidBodyAwake()) { T.Slow(*M, false); T.Since = T.Speed = 0.f; T.Calm = 0; continue; }
+		if (bLeanSleep && Car && FVector::DistSquared(CarAt, M->GetComponentLocation()) > SleepFarSq) { T.Sleep(*M); continue; }
 		const float Speed = M->GetPhysicsLinearVelocity().Size();
 		if (Speed > T.Speed + HitBy) { T.Since = 0.f; T.Slow(*M, false); }
 		T.Speed = Speed;
 		T.Since += Passed;
 		// Twice in a row, or it could be the top of a flight.
 		T.Calm = Speed < StandsBelow && M->GetPhysicsAngularVelocityInDegrees().Size() < TurnsBelow ? T.Calm + 1 : 0;
-		if (T.Calm >= 2) T.Sleep(*M);
-		else if (T.Since > RollsFor) T.Slow(*M, true); // a barrel on a slope would never stop
+		if (T.Calm >= CalmNeed) T.Sleep(*M);
+		else if (T.Since > RollLimit) T.Slow(*M, true); // a barrel on a slope would never stop
 	}
 }
 

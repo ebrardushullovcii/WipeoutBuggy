@@ -10,6 +10,7 @@
 #include "NewCarLooks.h"
 #include "NewCars.h"
 #include "PhoneCpu.h"
+#include "PhoneRealCpu.h"
 #include "Sea.h"
 #include "TunePanel.h"
 
@@ -72,7 +73,7 @@ void AWaterSkin::Tick(float Dt)
 	const FFinalePlan& Plan = FFinalePlan::Get();
 	// The art says how high the wheels stand above the water on this car's board.
 	const bool bBoat = Car->Model().bFloats && !FNewCarTry::bLilyPad;
-	const float Level = Map->WaterLevel, Deep = Plan.IsReady() ? Plan.Rule("SurfDeep") * 100.f : 6.f, Deck = Level + (bBoat ? -Car->Model().Draft : bBoards ? Plan.Car(Car->Model().Name).OverWater * 100.f : 0.f);
+	const float Level = Map->WaterLevel, Deep = Plan.IsReady() ? Plan.Rule(WB_HOT_NAME("SurfDeep")) * 100.f : 6.f, Deck = Level + (bBoat ? -Car->Model().Draft : bBoards ? Plan.Car(Car->Model().Name).OverWater * 100.f : 0.f);
 	const FVector At = Car->GetActorLocation();
 	const float Foot = At.Z - Car->Model().HullHeight, Pace = Car->GetState().Velocity.Size() * .01f;
 	const bool bWas = bUp;
@@ -119,9 +120,27 @@ void AWaterSkin::Draw(float Dt, float Level, float Deck)
 	if (!bArt) { if (!bNow) return; bArt = true; Art.Setup(this, TEXT("finale.json")); }
 	Art.Begin();
 	const FName Name = Car->Model().Name;
-	const FName Piece(*(TEXT("Board_") + Name.ToString())), Foam(*(TEXT("Wake_") + Name.ToString()));
-	const FName Move = bSurfs ? (Since < Art.Seconds(Piece, "Board_Flip_Out") ? FName("Board_Flip_Out") : FName("Board_Surf")) : FName("Board_Fold_In");
-	if (bSurfs || Since < Art.Seconds(Piece, "Board_Fold_In"))
+	FName Piece, Foam;
+	if (FPhoneRealCpu::HotNames())
+	{
+		static FName LastCarName = NAME_None;
+		static FName CachedPiece = NAME_None, CachedFoam = NAME_None;
+		if (LastCarName != Name)
+		{
+			LastCarName = Name;
+			CachedPiece = FName(*(TEXT("Board_") + Name.ToString()));
+			CachedFoam = FName(*(TEXT("Wake_") + Name.ToString()));
+		}
+		Piece = CachedPiece;
+		Foam = CachedFoam;
+	}
+	else
+	{
+		Piece = FName(*(TEXT("Board_") + Name.ToString()));
+		Foam = FName(*(TEXT("Wake_") + Name.ToString()));
+	}
+	const FName Move = bSurfs ? (Since < Art.Seconds(Piece, WB_HOT_NAME("Board_Flip_Out")) ? WB_HOT_NAME("Board_Flip_Out") : WB_HOT_NAME("Board_Surf")) : WB_HOT_NAME("Board_Fold_In");
+	if (bSurfs || Since < Art.Seconds(Piece, WB_HOT_NAME("Board_Fold_In")))
 	{
 		const FQuat Turn = FPropArt::Facing(Car->GetActorRotation().Yaw);
 		const FTransform T(Turn, FVector(At.X, At.Y, FMath::Max(Foot, Deck)));

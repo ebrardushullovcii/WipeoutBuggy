@@ -1,4 +1,5 @@
 #include "RaceRival.h"
+#include "PhoneRealCpu.h"
 #include "RaceFeel.h"
 #include "BuggyPawn.h"
 #include "PutBack.h"
@@ -92,6 +93,7 @@ void ARaceRival::Setup(const FRaceRivalRow& Who, const FRaceType& What)
 	HullHeight = B.Height; WheelRadius = B.Radius; PivotHeight = B.Pivot; LeanAmount = B.Lean;
 
 	Hull->SetBoxExtent(B.Box);
+	Hull->BodyInstance.bUseCCD = !FPhoneRealCpu::RaceRivalLean();
 	UPhysicalMaterial* Slick = NewObject<UPhysicalMaterial>(this);
 	Slick->Friction = 0.12f;
 	Slick->bOverrideFrictionCombineMode = true;
@@ -189,6 +191,19 @@ void ARaceRival::Tick(float Dt)
 		}
 	}
 	for (const FBuggyLanding& L : Landed) OnLand.ExecuteIfBound(this, L);
+	const bool bLeanRival = FPhoneRealCpu::RaceRivalLean();
+	const bool bWantCcd = !bLeanRival;
+	if (Hull->BodyInstance.bUseCCD != bWantCcd)
+	{
+#if !defined(WB_HARNESS)
+		Hull->BodyInstance.SetUseCCD(bWantCcd);
+#else
+		Hull->BodyInstance.bUseCCD = bWantCcd;
+#endif
+	}
+	const bool bNeedTop = !bLeanRival || bDown || GetActorUpVector().Z < 0.72 || State.GroundedWheels < 2;
+	const ECollisionEnabled::Type WantTop = bNeedTop ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
+	if (Top->GetCollisionEnabled() != WantTop) Top->SetCollisionEnabled(WantTop);
 	// On its roof or side: hop, and the car rights itself in the air, the same as the player's buggy.
 	const bool bLying = !bHold && !bDown && State.GroundedWheels < 2 && State.Velocity.Size() < 350.f && !ABuggyPawn::InBounce(State, GetActorUpVector().Z);
 	LyingTime = bLying ? LyingTime + Dt : 0.f;

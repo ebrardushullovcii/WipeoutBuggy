@@ -27,6 +27,7 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "MovingWater.h"
+#include "PhoneRealCpu.h"
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -583,6 +584,12 @@ bool AArsenal::RestOnSlope(FTransform& Pose, const FVector& Foot, float MaxGap) 
 
 FQuat AArsenal::SlopeQuat(const FVector& At) const
 {
+	if (FPhoneRealCpu::FastSlope())
+	{
+		FQuat Tilt;
+		FloorAndSlope(FVector2f(At.X, At.Y), At.Z, Tilt);
+		return Tilt;
+	}
 	const FVector2f P(At.X, At.Y);
 	constexpr float D = 120.f;
 	const float X = Floor(P + FVector2f(D, 0), At.Z) - Floor(P - FVector2f(D, 0), At.Z), Y = Floor(P + FVector2f(0, D), At.Z) - Floor(P - FVector2f(0, D), At.Z);

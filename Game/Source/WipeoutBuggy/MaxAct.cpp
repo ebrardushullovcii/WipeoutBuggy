@@ -11,6 +11,7 @@
 #include "InstancePool.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MergedTowers.h"
+#include "PhoneRealCpu.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
@@ -163,6 +164,14 @@ namespace
 		mutable bool bHeardTalks = false;
 		mutable FVector HeardLoc = FVector::ZeroVector;
 		mutable FHeard HeardVal;
+		struct FTalkerSnap { TWeakObjectPtr<ATowerActor> Who; FVector Loc = FVector::ZeroVector; float ReachCm = 0.f; float Add = 0.f; bool bLoud = false; };
+		struct FHeardEntry { FVector Loc = FVector::ZeroVector; FHeard Val; TWeakObjectPtr<ATowerActor> From; bool bHadFrom = false; };
+		mutable double SnapNow = -1.0;
+		mutable uint32 SnapRev = 0;
+		mutable float SnapFar = -1.f, SnapNear = -1.f, SnapTape = -1.f, SnapFarPct = -2.f;
+		mutable bool bSnapSquaresOn = false;
+		mutable TArray<FTalkerSnap> Snaps;
+		mutable TMap<const ATowerActor*, FHeardEntry> HeardByTower;
 	};
 	FStage StageNow;
 	void StartOver(FStage& S, const ARoundGame& R);
@@ -219,6 +228,32 @@ namespace
 		return Sig;
 	}
 
+	void RefreshSnaps(const FStage& S, double Now)
+	{
+		const float FarPct = TowerSquares::Percent[TowerSigns::Far];
+		if (S.SnapNow == Now && S.SnapRev == S.Rev && S.SnapFar == FMax::Far && S.SnapNear == FMax::Near && S.SnapTape == FMax::Tape
+			&& S.bSnapSquaresOn == TowerSquares::bOn && S.SnapFarPct == FarPct)
+		{
+			return;
+		}
+		S.SnapNow = Now; S.SnapRev = S.Rev; S.SnapFar = FMax::Far; S.SnapNear = FMax::Near; S.SnapTape = FMax::Tape;
+		S.bSnapSquaresOn = TowerSquares::bOn; S.SnapFarPct = FarPct;
+		S.Snaps.Reset();
+		S.HeardByTower.Reset();
+		for (const FTalker& K : S.Talkers)
+		{
+			ATowerActor* M = K.Who.Get();
+			if (!M || M->IsKnockedOut()) continue;
+			FTalkerSnap Snap;
+			Snap.Who = M;
+			Snap.Loc = M->GetActorLocation();
+			Snap.ReachCm = M->Stat(PepRadiusName) * FMax::Far * TowerSquares::Farther(*M);
+			Snap.bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
+			Snap.Add = (M->Stat(PepDamageName) + (Snap.bLoud ? K.LoudBy : 0.f)) * FMax::Near / 100.f;
+			S.Snaps.Add(Snap);
+		}
+	}
+
 	/** With To and Round: against this surfer, when somebody who cheers stands on a special square. Then nothing is remembered. */
 	FHeard Hear(const FStage& S, const ATowerActor& T, double Now, const ARoundGame* Round = nullptr, const FSurfer* To = nullptr)
 	{
@@ -226,6 +261,48 @@ namespace
 		if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return H;
 		const FVector TLoc = T.GetActorLocation();
 		const bool bTalksT = Talks(T);
+		if (FPhoneRealCpu::HotNames())
+		{
+			RefreshSnaps(S, Now);
+			if (!To)
+			{
+				if (const FStage::FHeardEntry* Entry = S.HeardByTower.Find(&T); Entry && Entry->Loc == TLoc && (!Entry->bHadFrom || Entry->From.IsValid()))
+				{
+					FHeard Out = Entry->Val;
+					Out.From = Entry->bHadFrom ? Entry->From.Get() : nullptr;
+					return Out;
+				}
+			}
+			if (!bTalksT)
+			{
+				float Best = 0.f;
+				const auto Take = [&H, &Best, Round, To](float By, ATowerActor* From, bool bLoud)
+				{
+					if (To && Round && From) By *= TowerSquares::Grip(*Round, *To, From->Index);
+					if (By <= 0.f) return;
+					if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; H.By = Best; }
+				};
+				for (const FStage::FTalkerSnap& Snap : S.Snaps)
+				{
+					if (FVector::Dist2D(Snap.Loc, TLoc) > Snap.ReachCm) continue;
+					ATowerActor* M = Snap.Who.Get();
+					if (!M) continue;
+					H.bNear = true;
+					Take(Snap.Add, M, Snap.bLoud);
+				}
+				if (const FListener* L = Listening(S, T, Now)) Take(L->Tape.Damage * FMax::Tape / 100.f, L->Tape.From.Get(), false);
+			}
+			if (!To)
+			{
+				FStage::FHeardEntry& Entry = S.HeardByTower.FindOrAdd(&T);
+				Entry.Loc = TLoc;
+				Entry.Val = H;
+				Entry.Val.From = nullptr;
+				Entry.From = H.From;
+				Entry.bHadFrom = H.From != nullptr;
+			}
+			return H;
+		}
 		const uint64 Sig = TalkerStateSig(S, Now);
 		if (!To && S.HeardTower.Get() == &T && S.bHeardTalks == bTalksT
 			&& (!S.bHeardHadFrom || S.HeardFrom.IsValid())
@@ -288,6 +365,7 @@ public:
 
 	virtual void TiersChanged() override
 	{
+		++StageOf(R).Rev;
 		if (T.Pieces.IsEmpty()) Dress();
 		T.SetBlock(400.f);
 		Girth = 520.f;
@@ -304,7 +382,7 @@ public:
 
 	virtual void KnockedOut(bool bOut) override
 	{
-		if (!bOut) { R.Noise2D("MaxRevives"); Play("Revive"); SayTime = 0.f; return; }
+		if (!bOut) { ++StageOf(R).Rev; R.Noise2D("MaxRevives"); Play("Revive"); SayTime = 0.f; return; }
 		R.Noise2D("MaxOut");
 		Play("KnockedOut");
 		if (FTalker* K = Mine()) { K->LoudUntil = 0; ++StageOf(R).Rev; }
@@ -327,6 +405,7 @@ public:
 			{
 				// The needle needs a moment to climb. Then it stays up for the whole time.
 				K->LoudFrom = Now + NeedleHits; K->LoudUntil = K->LoudFrom + T.Stat("KeynoteSeconds", 6.f); K->LoudBy = T.Stat("KeynoteDamage", 0.6f);
+				++S.Rev;
 				++S.Rev;
 				LoudTime = 0.f; Loudest = NeedleHits + T.Stat("KeynoteSeconds", 6.f);
 				Play("Keynote"); R.Noise2D("MaxKeynote");

@@ -1,4 +1,5 @@
 #include "WeaponStorm.h"
+#include "PhoneRealCpu.h"
 #include "RoundGame.h"
 
 /**
@@ -64,8 +65,8 @@ public:
 			FFin& F = Moat[i];
 			const bool bBite = F.T >= 0.f;
 			const FVector At = F.At - Skyward(62.f * FinSize * F.Deep);
-			Put("Shark", FTransform(FPropArt::Facing(F.Yaw), At, FVector(FinSize)), bBite ? FName("Shark_Bite") : FName("Shark_Swim"), bBite ? F.T * 1.55f : Clock() * 1.4f + i * 0.37f, &F.Memo);
-			Put("Shark_Ripple", FTransform(OnSlope(F.At, F.Yaw), F.At + Skyward(3), FVector(FinSize * (1.f - 0.4f * F.Deep))), NAME_None, 0.f, &F.Water);
+			Put(WB_HOT_NAME("Shark"), FTransform(FPropArt::Facing(F.Yaw), At, FVector(FinSize)), bBite ? WB_HOT_NAME("Shark_Bite") : WB_HOT_NAME("Shark_Swim"), bBite ? F.T * 1.55f : Clock() * 1.4f + i * 0.37f, &F.Memo);
+			Put(WB_HOT_NAME("Shark_Ripple"), FTransform(OnSlope(F.At, F.Yaw), F.At + Skyward(3), FVector(FinSize * (1.f - 0.4f * F.Deep))), NAME_None, 0.f, &F.Water);
 		}
 	}
 
@@ -74,10 +75,10 @@ private:
 	{
 		if (!EffectOn()) { Moat.Reset(); NextStay = 0; return; }
 		const double T = Now();
-		const int32 Most = FMath::RoundToInt(Effect(TEXT("Most")));
+		const int32 Most = FMath::RoundToInt(Effect(WB_HOT_NAME("Most")));
 		int32 New = 0;
 		if (AskedFor()) New = Most;
-		else if (Out() && T >= NextStay) { if (NextStay > 0.0) New = FMath::RoundToInt(Effect(TEXT("StayCount"))); NextStay = T + FMath::Max(Effect(TEXT("StayEvery")), 0.2f); }
+		else if (Out() && T >= NextStay) { if (NextStay > 0.0) New = FMath::RoundToInt(Effect(WB_HOT_NAME("StayCount"))); NextStay = T + FMath::Max(Effect(WB_HOT_NAME("StayEvery")), 0.2f); }
 		for (int32 i = 0; i < New && Moat.Num() < Most; ++i)
 		{
 			FFin F;
@@ -93,7 +94,7 @@ private:
 		if (Moat.IsEmpty()) return;
 
 		const FVector Tank = TankAt();
-		Hum("moat_loop", Tank, FMath::Lerp(0.5f, 1.f, FMath::Clamp((Moat.Num() - 3) / 21.f, 0.f, 1.f)));
+		Hum(WB_HOT_NAME("moat_loop"), Tank, FMath::Lerp(0.5f, 1.f, FMath::Clamp((Moat.Num() - 3) / 21.f, 0.f, 1.f)));
 		for (int32 k = 0; k < Moat.Num(); ++k)
 		{
 			FFin& F = Moat[k];
@@ -123,7 +124,7 @@ private:
 			if (FVector::Dist2D(F.At, Was) > 1.) F.Yaw += FMath::FindDeltaAngleDegrees(F.Yaw, YawAlong(F.At - Was)) * FMath::Min(Dt * 9.f, 1.f);
 			F.Deep = FMath::FInterpTo(F.Deep, 1.f, Dt, 5.f);
 			if (T < F.Next || Way.Size() > 600.) continue;
-			F.Next = T + FMath::Max(Effect(TEXT("BiteEvery")), 0.8f);
+			F.Next = T + FMath::Max(Effect(WB_HOT_NAME("BiteEvery")), 0.8f);
 			if (const FSurfer* S = Prey(Tank)) { F.Target = S->Id; F.Aim = S->Pos; F.From = F.At; F.T = 0.f; F.bBit = false; }
 		}
 	}
