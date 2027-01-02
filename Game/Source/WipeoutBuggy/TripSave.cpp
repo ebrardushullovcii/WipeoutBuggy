@@ -154,8 +154,8 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	O.SetNumberField(TEXT("kills"), R.News.Kills); O.SetNumberField(TEXT("rammed"), R.News.Rammed); O.SetNumberField(TEXT("earned"), R.News.XpEarned);
 	O.SetNumberField(TEXT("stars"), R.News.DropsTaken); O.SetNumberField(TEXT("peak"), R.News.Peak);
 	PutMap(O, TEXT("doneBy"), R.News.DoneBy);
-	// What lies there and nobody has opened yet
-	int32 Plain = M.About() == ETripPick::Chest ? 1 : 0, Gold = 0;
+	// What lies there and nobody has opened yet (an open chest screen was already applied when the lid opened).
+	int32 Plain = FMath::Max(R.Chests->Incoming, 0), Gold = 0;
 	for (const FChest& C : R.Chests->Boxes) if (!C.bLeaving) ++(C.bGold ? Gold : Plain);
 	O.SetNumberField(TEXT("opened"), R.Chests->Opened); O.SetNumberField(TEXT("chests"), Plain); O.SetNumberField(TEXT("goldChests"), Gold);
 	// The car
@@ -175,7 +175,7 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	PutHas(O, TEXT("stunts"), M.Stunted); PutHas(O, TEXT("souvenirs"), M.Souvenirs); PutHas(O, TEXT("rules"), M.Rules); PutHas(O, TEXT("tuneUps"), M.TuneUps);
 	PutMap(O, TEXT("golds"), M.Golds); PutMap(O, TEXT("counted"), M.Counted); PutMap(O, TEXT("paid"), FTripBook::Get().PaidSoFar());
 	::Put(O, TEXT("out"), Sorted(M.Out)); ::Put(O, TEXT("evolvedOnes"), Sorted(M.Evolved));
-	O.SetNumberField(TEXT("rolls"), M.Rolls); O.SetNumberField(TEXT("throws"), M.Throws); O.SetNumberField(TEXT("rulesOwed"), M.RulesOwed);
+	O.SetNumberField(TEXT("rolls"), M.Rolls); O.SetNumberField(TEXT("throws"), M.Throws); O.SetNumberField(TEXT("rulesOwed"), M.RulesOwed + (M.About() == ETripPick::Rule ? 1 : 0));
 	::Put(O, TEXT("gun"), M.PickedGun); ::Put(O, TEXT("badge"), M.Badge);
 	O.SetNumberField(TEXT("special"), M.Special.Charge); O.SetNumberField(TEXT("specials"), M.Special.Used);
 	TripExtras::Keep(O);
@@ -314,7 +314,7 @@ void FTripSave::Put(ARoadTrip& R, const FJsonObject& O)
 	M.Sets.Recount(R, M);
 	M.AddUp(R);
 	R.Weapons->Refresh();
-	R.Xp = Num(O, TEXT("xp"));
+	R.Xp = FMath::Max(Whole(O, TEXT("xp")), 0);
 	R.Health = R.MaxHealth * FMath::Clamp(Num(O, TEXT("health"), 1.f), .05f, 1.f);
 	M.HealthWas = R.Health;
 	R.Breathe();

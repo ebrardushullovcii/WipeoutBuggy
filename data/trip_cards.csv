@@ -76,3 +76,31 @@ Pothole,Rule,Potholes,1,None,0,0,0,None,0,True,Holes open where the crowd is thi
 TrafficLight,Rule,Traffic light,1,None,0,0,0,None,0,True,At red everybody stops for 4 seconds. Stop too and weapons fire much faster
 EmergencyLane,Rule,Emergency lane,1,None,0,0,0,None,0,True,"Below 30% health everybody is thrown aside and the car gets 25% back, once a minute"
 Crosswind,Rule,Crosswind,1,None,0,0,0,None,0,True,The wind pushes the crowd around. Weapons hit 40% harder while you drive with it
+BuoyBell,Souvenir,Buoy bell,2,BoostRefill,0.1,0,0,Ram,0.15,True,Boost fills 10% faster and ramming hits 15% harder
+CanyonCompass,Souvenir,Canyon compass,2,TopSpeed,0.06,0,0,Area,0.08,True,The car is 6% faster and weapons cover 8% more ground
+ButterCharm,Souvenir,Butter charm,2,XpGain,0.1,0,0,Money,0.15,True,10% more XP and 15% more gas money
+MoonCheese,Souvenir,Moon cheese,2,AirDamage,0.3,0,0,Luck,0.1,True,30% more damage in the air and 10% more luck
+SecretMap,Souvenir,Folded map,2,Luck,0.08,0,0,PickupRadius,2,True,8% more luck and picks up stars from 2 m farther away
+SluiceRush,Rule,Sluice rush,1,FireRate,0.35,0,0,DamageTaken,0.15,True,Weapons fire 35% faster and boost fills 25% faster but hits hurt 15% more
+BlackDiamond,Rule,Black diamond,1,DamageAtTopSpeed,0.6,0,0,MaxHealth,-0.15,True,Hits 60% harder at top speed and 10% faster car with 15% less health
+TouristTrap,Rule,Tourist trap,1,Money,0.25,0,0,Luck,0.15,True,25% more gas money and 15% more luck with 25% bigger crowds
+PicnicBox,Souvenir,Picnic box,0,None,0,0,0,None,0,True,Park beside a roadside sight and the car repairs itself steadily
+DashCam,Souvenir,Dashboard camera,1,None,0,0,0,None,0,True,Every few close shaves slow time for a second with a bright flash
+BowlingBall,Souvenir,Bowling ball,0,None,0,0,0,None,0,True,Brake hard and a heavy bowling ball rolls off the hood into the crowd
+LostSock,Souvenir,Lost sock,0,None,0,0,0,None,0,True,One surfer in fifty near the car slips and slides out of your way
+BeachUmbrella,Souvenir,Beach umbrella,0,None,0,0,0,None,0,True,Every jump landing pops a chilly gust that shoves the crowd back
+RubberChicken,Souvenir,Rubber chicken,0,None,0,0,0,None,0,True,Taking a hit lets out a loud honk that makes nearby surfers stop and laugh
+ThermosFlask,Souvenir,Hot thermos,0,None,0,0,0,None,0,True,Ending a drift spills a hot coffee puddle that burns whoever steps in it
+Kazoo,Souvenir,Party kazoo,0,None,0,0,0,None,0,True,Every 25 stars picked up blast confetti ahead and make surfers dance
+BeachTowel,Souvenir,Wet towel,0,None,0,0,0,None,0,True,Ending a boost snaps soaking towels to both sides of the car
+SpareBattery,Souvenir,Car battery,1,None,0,0,0,None,0,True,Hold top speed and lightning arcs to nearby surfers while refilling boost
+PlasticFlamingo,Souvenir,Lawn flamingo,0,None,0,0,0,None,0,True,Spinning a doughnut drops a pink whirl that pulls the crowd in and bursts
+DiscoKeychain,Souvenir,Disco keychain,1,None,0,0,0,None,0,True,Every level up flashes a disco beam and fires all weapons at once
+RustyAnchor,Souvenir,Rusty anchor,1,None,0,0,0,None,0,True,Landing a flip drops a heavy anchor splash right ahead of the car
+CampfireMarshmallow,Souvenir,Toasted marshmallow,0,None,0,0,0,None,0,True,Every 40 knockouts lob a blazing fireball down the road
+SqueakyHorn,Souvenir,Clown horn,1,None,0,0,0,None,0,True,Ram 8 surfers quickly for a honking shockwave and a small repair
+PaperAirplane,Souvenir,Paper airplane,1,None,0,0,0,None,0,True,Swooping paper darts dive at the toughest surfers while you fly
+CrystalBall,Souvenir,Crystal ball,2,None,0,0,0,None,0,True,Marks a glowing spot ahead. Drive into it for a burst and stars
+Pinata,Souvenir,Paper donkey,2,None,0,0,0,None,0,True,Every boss or 150 knockouts bursts in confetti and a shower of stars
+MagnetBell,Souvenir,Cowbell,1,None,0,0,0,None,0,True,Stop briefly to ring the bell and yank nearby stars straight to the car
+NitroSticker,Souvenir,Flame decal,2,None,0,0,0,None,0,True,Hold top speed for 4 seconds to light an afterburner trail and fire faster

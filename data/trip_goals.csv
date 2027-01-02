@@ -191,7 +191,7 @@ OpenDiscountGas,It was cheaper,BoostRammed,Total,20000,Card,DiscountGas,None,Fal
 OpenMegaphone,Did you hear me?,Rammed,Total,16000,Card,Megaphone,None,False,False,"Ram 16,000 surfers"
 OpenBlackCat,Nine lives,LowSeconds,Total,240,Card,BlackCat,None,False,False,Drive for 4 minutes in total with less than a quarter of your health
 OpenTinCans,Honeymoon,DriftSeconds,Total,1500,Card,TinCans,None,False,False,Drift for 25 minutes
-OpenJackInTheBox,Surprise inside,Chests,Total,90,Card,JackInTheBox,None,False,False,Open 90 chests
+OpenJackInTheBox,Surprise inside,Chests,Total,150,Card,JackInTheBox,None,False,False,Open 150 chests
 OpenLawnSprinkler,Keep off the grass,Kills@Coast,Total,120000,Card,LawnSprinkler,None,False,False,"Beat 120,000 surfers on the coast"
 OpenTrafficCone,Men at work,Jobs,Total,10,Card,TrafficCone,None,False,False,Finish 10 jobs
 OpenHulaHoop,Loop the hoop,AirSeconds,Total,700,Card,HulaHoop,None,False,False,Spend 700 seconds in the air
@@ -202,9 +202,41 @@ OpenWateringCan,Green thumb,Kills@Corn,Total,30000,Card,WateringCan,None,False,F
 OpenDominoes,One thing leads to another,Rammed,Total,4500,Card,Dominoes,None,False,False,"Ram 4,500 surfers"
 OpenOneWayStreet,Do not turn around,Metres,Total,120000,Card,OneWayStreet,None,False,False,Drive 120 km
 OpenHolidayTraffic,Everybody is here,Kills,Total,1000000,Card,HolidayTraffic,None,False,False,Beat a million surfers
-OpenNoParking,Keep it moving,TopSpeedSeconds,Total,6000,Card,NoParking,None,False,False,Drive at top speed for 100 minutes in total
+OpenNoParking,Keep it moving,TopSpeedSeconds,Total,7500,Card,NoParking,None,False,False,Drive at top speed for 125 minutes in total
 OpenTrafficCircle,Third exit,Doughnuts,Total,15,Card,TrafficCircle,None,False,False,Do 15 doughnuts
 OpenPothole,Thanks for the report,Sights,Total,30,Card,Pothole,None,False,False,Visit 30 sights
 OpenTrafficLight,Waiting for green,Bosses,Total,90,Card,TrafficLight,None,False,False,Beat 90 bosses
 OpenEmergencyLane,Tape and hope,LowSeconds,Total,120,Card,EmergencyLane,None,False,False,Drive for 2 minutes in total with less than a quarter of your health
 OpenCrosswind,Mind your umbrella,Kills@Ski,Total,60000,Card,Crosswind,None,False,False,"Beat 60,000 surfers in the snow"
+SecretCoast,Buoy ringer,SecretCoast,Total,1,Card,BuoyBell,None,True,False,Solve the secret of Sunburn Beach
+SecretMoon,Goose herder,SecretMoon,Total,1,Card,MoonCheese,None,True,False,Solve the secret of Cheddar Moon
+SecretRedwater,Dry sailor,SecretRedwater,Total,1,Card,CanyonCompass,None,True,False,Solve the secret of Redwater Canyon
+SecretDam,Duck parade,SecretDam,Total,1,Card,SluiceRush,None,True,False,Solve the secret of the Spillway
+SecretShip,Captain's tour,SecretShip,Total,1,Look,DeckCaptain,None,True,False,Solve the secret of All Aboard
+SecretCorn,Circle maker,SecretCorn,Total,1,Card,ButterCharm,None,True,False,Solve the secret of Popcorn County
+SecretAirport,Valid ticket,SecretAirport,Total,1,Look,RunwayLights,None,True,False,Solve the secret of Last Call
+SecretSki,Clean gates,SecretSki,Total,1,Card,BlackDiamond,None,True,False,Solve the secret of Powder Pass
+SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve secrets in 2 different lands
+SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
+SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
+SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
+CurioPicnicBox,Scenic lunch,Sights,Total,10,Card,PicnicBox,None,False,False,Stop at 10 roadside sights
+CurioDashCam,Caught on tape,Shaves,Total,40000,Card,DashCam,None,False,False,"Race closely past 40,000 surfers"
+CurioBowlingBall,Spare lane,Rammed,Total,12000,Card,BowlingBall,None,False,False,"Ram 12,000 surfers"
+CurioLostSock,Missing pair,Chests,Total,90,Card,LostSock,None,False,False,Open 90 chests
+CurioBeachUmbrella,Shade from above,AirSeconds,Total,600,Card,BeachUmbrella,None,False,False,Spend 10 minutes in the air
+CurioRubberChicken,Comedy timing,Damage,Total,6000,Card,RubberChicken,None,False,False,"Take 6,000 damage and keep driving"
+CurioThermosFlask,Sideways coffee,DriftSeconds,Total,420,Card,ThermosFlask,None,False,False,Drift for 7 minutes in total
+CurioKazoo,Noisy passenger,Stars,Total,80000,Card,Kazoo,None,False,False,"Pick up 80,000 stars"
+CurioBeachTowel,Wet slap,BoostRammed,Total,6000,Card,BeachTowel,None,False,False,"Ram 6,000 surfers while boosting"
+CurioSpareBattery,Jump start,TopSpeedSeconds,Total,2400,Card,SpareBattery,None,False,False,Drive at top speed for 40 minutes in total
+CurioPlasticFlamingo,Yard ornament,Doughnuts,Total,20,Card,PlasticFlamingo,None,False,False,Drive 20 full circles
+CurioDiscoKeychain,Pocket mirror ball,Level,Trip,34,Card,DiscoKeychain,None,False,False,Reach level 34
+CurioRustyAnchor,Drop the hook,Flips,Total,140,Card,RustyAnchor,None,False,False,Land 140 flips
+CurioMarshmallow,Campfire snacks,Kills,Total,150000,Card,CampfireMarshmallow,None,False,False,"Beat 150,000 surfers"
+CurioSqueakyHorn,Honk if you ram,Rammed,Total,25000,Card,SqueakyHorn,None,False,False,"Ram 25,000 surfers"
+CurioPaperAirplane,Folded wings,BestAir,Trip,5,Card,PaperAirplane,None,False,False,Stay in the air for 5 seconds
+CurioCrystalBall,Roadside fortune,Zones,Trip,6,Card,CrystalBall,None,False,False,See 6 lands in one trip
+CurioPinata,Party smash,Bosses,Total,16,Card,Pinata,None,False,False,Beat 16 bosses
+CurioMagnetBell,Dinner bell,Stars,Total,200000,Card,MagnetBell,None,False,False,"Pick up 200,000 stars"
+CurioNitroSticker,Painted faster,TopSpeedSeconds,Total,6000,Card,NitroSticker,None,False,False,Drive at top speed for 125 minutes in total
