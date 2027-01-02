@@ -15,6 +15,9 @@ namespace MenuKit
 	/** A picture that fills a box like a wallpaper. Zoom from 1 up shows less of it, and Look says which part: 0 is left or top, 1 is right or bottom. */
 	void Photo(const FPainter& P, const FString& Name, FVector2f At, FVector2f Size, float Zoom = 1.f, FVector2f Look = FVector2f(.5f, .5f), const FLinearColor& Tint = FLinearColor::White);
 
+	/** Everything painted so far gets soft. */
+	void Blur(const FPainter& P, FVector2f Screen);
+
 	/** Darker towards one side, so that words can be read on a picture. */
 	void ShadeDown(const FPainter& P, FVector2f At, FVector2f Size, float From, float To, const FLinearColor& Color = Ink);
 	void ShadeAcross(const FPainter& P, FVector2f At, FVector2f Size, float From, float To, const FLinearColor& Color = Ink);

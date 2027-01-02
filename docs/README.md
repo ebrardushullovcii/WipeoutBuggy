@@ -227,9 +227,11 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/tide-08-special-rules-and-jobs.md](findings/tide-08-special-rules-and-jobs.md) | How often the special rules, the game of the day and the 52 island jobs of the tower defense are won |
 | [findings/tide-10-browser-by-clicks.md](findings/tide-10-browser-by-clicks.md) | The browser version of the tower defense played by clicks on six screen sizes |
 | [findings/tide-11-every-word.md](findings/tide-11-every-word.md) | The tower defense texts that changed, old and new |
+| [findings/tide-12-faster-rules.md](findings/tide-12-faster-rules.md) | How the rules of the tower defense got up to 18 percent faster without changing a game |
 | [findings/tide-13-windows-review.md](findings/tide-13-windows-review.md) | What Windows would complain about in the tower defense code |
 | [findings/tide-14-unreal-review-by-reading.md](findings/tide-14-unreal-review-by-reading.md) | Bugs found by reading the tower defense code in Unreal |
 | [findings/tide-15-tests-that-stay.md](findings/tide-15-tests-that-stay.md) | The tower defense tests that stay: what `harness/tide/run-tests.sh` covers |
+| [findings/tide-16-colors-for-everybody.md](findings/tide-16-colors-for-everybody.md) | Which colors of the tower defense look the same to color-blind players, and what to do about it |
 | [findings/tide-22-legends.md](findings/tide-22-legends.md) | The fifteen legendary towers: what each costs, does and is worth |
 | [findings/tide-07-prizes-and-workshop.md](findings/tide-07-prizes-and-workshop.md) | What every prize and workshop step is worth, and how long the workshop takes to finish |
 | [findings/tide-21-hero-talents.md](findings/tide-21-hero-talents.md) | The drivers' 54 talents and how each pair was balanced |

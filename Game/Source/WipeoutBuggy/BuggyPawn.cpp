@@ -813,6 +813,7 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor* Other, UPrimitiveComponen
 		const float Scale = FMath::Clamp((IntoWall - 500.f) / 1000.f, 0.35f, 1.f);
 		if (ARaceController* RC = Cast<ARaceController>(GetController())) PadRumble::Pulse(RC, RC->UsingGamepad(), PadRumble::EKind::Crash, Scale);
 		else if (ARoundController* PC = Cast<ARoundController>(GetController())) PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Crash, Scale);
+		else if (ATripController* TC = Cast<ATripController>(GetController())) PadRumble::Pulse(TC, TC->UsingGamepad(), PadRumble::EKind::Crash, Scale);
 	}
 	if (Bounce(Away, Other)) return;
 	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween())

@@ -4,8 +4,8 @@
 #include "CoreMinimal.h"
 #include "SignKit.h"
 
-enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Menu, Accept, Path1, Path2, Undo, Goal, Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10 };
-struct FLiveSettings { float Dead = .2f; bool bAutoGas = false; };
+enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Menu, Accept, Back, Path1, Path2, Undo, Goal, Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10 };
+struct FLiveSettings { float Dead = .2f; bool bAutoGas = false, bCalm = false; };
 class FGameSettings
 {
 public:
@@ -39,6 +39,7 @@ public:
 		{
 		case EAct::Build: return { TEXT("B"), TEXT("Y") };
 		case EAct::Accept: return { TEXT("Enter"), TEXT("A") };
+		case EAct::Back: return { TEXT("Esc"), TEXT("B") };
 		case EAct::Path1: return { TEXT("Q"), TEXT("LB") };
 		case EAct::Path2: return { TEXT("E"), TEXT("RB") };
 		case EAct::Goal: return { TEXT(""), TEXT("X") };
