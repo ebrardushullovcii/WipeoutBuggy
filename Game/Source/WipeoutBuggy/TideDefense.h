@@ -223,6 +223,7 @@ namespace Tide
 		float Rides = 0, Shakes = 0;
 		/** The boss of the week: which tier he is, or 0 for everybody else. */
 		int Titan = 0;
+		bool bNonRamHit = false;
 		bool Is(int What) const { return Visitors[Type].Is(What); }
 		bool Boss() const { return Is(Chief); }
 		bool Away() const { return !Ashore || Health <= 0 || Down > 0 || Under > 0 || Side > 0 || Rides > 0; }
@@ -253,9 +254,9 @@ namespace Tide
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; /* the board has played it */ bool bHeard = false; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; /* how tough the boss of the week is, and how much he drinks */ float Giant = 1, Thirst = 1; };
-	/** What happened in this game so far, for the jobs and the last page. */
-	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; };
+	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* 12 rule-changing keepsake souvenirs, see TideMilestones.h */ unsigned Extras = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; /* how tough the boss of the week is, and how much he drinks */ float Giant = 1, Thirst = 1; };
+	/** What happened in this game so far, for the jobs, milestones and the last page. */
+	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; int Built = 0, Duplicates = 0, Sold = 0, OffSquare = 0, Abilities = 0, Broken = 0, GnomeHooks = 0, CarBosses = 0, WetShocks = 0, Shatters = 0, BurnKills = 0, BankEarned = 0; unsigned MergesMask = 0; bool bEverNextDoor = false; };
 	/** Gnorman the garden gnome sits there and does nothing at all, until a boss walks past. Then he throws them back into the sea. He hides on one island, and belongs to whoever finds him. */
 	struct Angler
 	{
@@ -365,7 +366,7 @@ namespace Tide
 		bool Take(int Which);
 		/** What the Backwash and merging need in this game. */
 		int SeaAt() const;
-		int Glue() const { return Won(Prize::Glue) ? MergeCost/2 : MergeCost; }
+		int Glue() const;
 		bool Owns(Gift G) const { return (Tune.Gifts >> int(G) & 1) != 0; }
 		/** Somebody in the next wave whom no tower here can hit yet, or -1. */
 		int Blind() const;
@@ -533,6 +534,7 @@ namespace Tide
 		float Feast = 0;
 		// TideTalents.cpp
 		bool bAnyTalent = false;
+		bool bRamHit = false;
 		void TalentStep(Structure& T, float Dt);
 		float TalentSpeed(const Structure& T) const;
 		bool TalentKeepSpeedOnRam(const Structure& T) const;

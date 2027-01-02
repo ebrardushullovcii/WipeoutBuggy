@@ -1,5 +1,6 @@
 // The match itself: money, waves, steps, winning and losing. Towers, riders and islands have files of their own.
 #include "TideCareer.h"
+#include "TideMilestones.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -150,6 +151,9 @@ namespace Tide
 		const int StartSteps = (Has(Tune.Shop,Type,Gain::Head) ? 1 : 0) + (Won(Prize::Starter) ? 1 : 0);
 		if (StartSteps > 0) T.A = T.B = StartSteps;
 		Towers.insert(Towers.begin()+At,T);
+		if (Book.Used >> Type & 1u) ++Book.Duplicates;
+		++Book.Built; if (!T.Under) ++Book.OffSquare;
+		if (!Book.bEverNextDoor && Beside(Towers[size_t(At)]) > 0) Book.bEverNextDoor = true;
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
 		if (H >= 0)
 		{
@@ -367,7 +371,7 @@ namespace Tide
 				U.Washed = true;
 				U.Wet = 5.f; U.Shown = 1.e6f;
 				const float WasGrip = Grip; Grip = 4;
-				Hurt(nullptr,U,Water,42.f + 9*Deep());
+				Hurt(nullptr,U,Water,(42.f + 9*Deep()) * (Tune.Extras ? KeepsakeBackwashMult(*this) : 1.f));
 				Grip = WasGrip;
 				U.Along = std::max(0.f, U.Along - (U.Boss() ? 45.f : 225.f));
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
@@ -424,7 +428,7 @@ namespace Tide
 		const bool bKeep = Then >= 0 || (Rule().Nonstop && Special.Count == 0 && (Wave < Last() || Endless));
 		const bool bOn = bKeep && WaveAge > Calm + (Then >= 0 ? Then : 5.f);
 		if (!Pack.empty() && !bOn) return;
-		Saved = int((62 + Deep()*5) * Pay());
+		Saved = int((62 + Deep()*5) * Pay() * (Tune.Extras ? KeepsakeWavePayMult(*this) : 1.f));
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
 		if (Won(Prize::Piggy) && Pay() > 0 && Coins > 0) Saved += std::min(120, Coins*15/100);
 		if (Won(Prize::Breath) && Book.Leaked == LostBefore) Life = std::min(Full, Life+1);

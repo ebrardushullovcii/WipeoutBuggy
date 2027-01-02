@@ -1,6 +1,7 @@
 // Towers: what they cost, their upgrade paths, merges and selling. What they do is in TideAttack.cpp.
 #include "TideDefense.h"
 #include "TideLegends.h"
+#include "TideMilestones.h"
 #include <algorithm>
 #include <cmath>
 
@@ -249,7 +250,7 @@ namespace Tide
 	bool Match::Sell(int Index)
 	{
 		if (Finished() || !Valid(Index) || Rule().Pure || More.bNoSelling || Towers[Index].Star >= 0) return false;
-		const int Refund = Towers[Index].Paid * 3 / 4;
+		const int Refund = Tune.Extras ? KeepsakeSellRefund(*this, Towers[Index].Paid) : Towers[Index].Paid * 3 / 4;
 		if (Coins + Refund < 0)
 		{
 			int Left = 0;
@@ -259,6 +260,7 @@ namespace Tide
 			if (Coins + Refund < -Left) return false;
 		}
 		Coins += Refund;
+		++Book.Sold;
 		const unsigned Id = Towers[Index].Id;
 		Things.erase(std::remove_if(Things.begin(), Things.end(), [Id](const Thing& X) { return X.Owner == Id; }), Things.end());
 		Towers.erase(Towers.begin()+Index);
@@ -287,7 +289,7 @@ namespace Tide
 		Coins -= Glue(); T.Paid += Glue() + R.Paid;
 		T.Mate = R;
 		if (T.Type != Recipes[M].A) std::swap(static_cast<Arm&>(T), T.Mate);
-		++Book.Merged;
+		++Book.Merged; Book.MergesMask |= 1u << M;
 		T.Merge = M; T.Kills += R.Kills; T.Dealt += R.Dealt; T.Ready = std::max(T.Ready, R.Ready); T.Special = 2; T.Under |= R.Under; T.Goal[0] = T.Goal[1] = 0;
 		for (Thing& X : Things) if (X.Owner == R.Id) X.Owner = T.Id;
 		EffectAt(Cue::Merge,R.Pos,T.Pos,M,.62f);

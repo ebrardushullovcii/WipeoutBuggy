@@ -1,6 +1,7 @@
 // Jobs, shells and the workshop of the tower defense. See TideCareer.h.
 #include "TideCareer.h"
 #include "TideFarIslands.h"
+#include "TideMilestones.h"
 #include "TideMoreIslands.h"
 #include <algorithm>
 
@@ -102,13 +103,23 @@ namespace Tide
 		}
 		return "";
 	}
-	int Match::SeaAt() const { return (Won(Prize::Sea) ? 20 : 30) - (Has(Tune.Shop,TankBench,Sea) ? 4 : 0) + 8*More.Rank(Curse::Strike); }
+	int Match::SeaAt() const
+	{
+		const int Base = (Won(Prize::Sea) ? 20 : 30) - (Has(Tune.Shop,TankBench,Sea) ? 4 : 0) + 8*More.Rank(Curse::Strike);
+		return Tune.Extras ? KeepsakeSeaAt(*this, Base) : Base;
+	}
+	int Match::Glue() const
+	{
+		const int Base = Won(Prize::Glue) ? MergeCost/2 : MergeCost;
+		return Tune.Extras ? KeepsakeGlueCost(*this, Base) : Base;
+	}
 	int Match::Cost(int Type) const
 	{
 		int C = Kits[Type].Cost;
 		for (int N = Times(Tune.Shop,Type,Cheap); N > 0; --N) C = C*9/10;
 		if (Halved(Type)) C /= 2;
-		return (C+2)/5*5;
+		C = (C+2)/5*5;
+		return Tune.Extras ? KeepsakeBuildCost(*this, C) : C;
 	}
 	int Spent(Work W)
 	{

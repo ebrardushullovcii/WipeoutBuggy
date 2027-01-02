@@ -1,5 +1,6 @@
 // Heroes: one driver without a car. Learns after every wave and has two tricks.
 #include "TideCareer.h"
+#include "TideMilestones.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -564,7 +565,7 @@ namespace Tide
 	{
 		if (T.Asleep > 0) { T.Pace = 0; return; }
 		T.Bump -= Dt;
-		if (!T.bBoost || !T.bWheel) T.Fuel = std::min(1.f,T.Fuel + Dt/((Won(Prize::Bumper) ? 4.5f : 9.f)/(Has(Tune.Shop,CarBench,Gain::Boost) ? 1.5f : 1.f)));
+		if (!T.bBoost || !T.bWheel) T.Fuel = std::min(1.f,T.Fuel + Dt*(Tune.Extras ? KeepsakeBoostFillMult(*this) : 1.f)/((Won(Prize::Bumper) ? 4.5f : 9.f)/(Has(Tune.Shop,CarBench,Gain::Boost) ? 1.5f : 1.f)));
 		if (T.bWheel)
 		{
 			const bool bFast = T.bBoost && T.Fuel > 0;
@@ -650,8 +651,10 @@ namespace Tide
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
 			Grip = 5;
-			const float RamHit = DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage;
+			const float RamHit = DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*(Tune.Extras ? KeepsakeRamMult(*this) : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage;
+			bRamHit = true;
 			Hurt(&T,U,bAnyTalent ? TalentRamHarm(T) : Blow,RamHit);
+			bRamHit = false;
 			Grip = 1;
 			if (U.Health <= 0) { ++Book.Rammed; if (U.Boss()) ++Book.Toppled; }
 			U.Floats = false; // and the swim ring flies off

@@ -1,5 +1,6 @@
 // Whoever comes up the path: their table, how fast they go and what they get up to.
 #include "TideDefense.h"
+#include "TideMilestones.h"
 #include <algorithm>
 #include <cmath>
 
@@ -168,6 +169,7 @@ namespace Tide
 		const int Was = U.Plan;
 		U.Plan = NoMove; U.Wind = 0; U.Trick = std::max(U.Trick,5.f);
 		if (!bLoud) return;
+		++Book.Broken;
 		U.Soft = 2.6f; U.Held = std::max(U.Held,1.8f);
 		if (Was == Strike || Was == Midnight) { U.Soft = 4; U.Held = 3; U.Throws = 0; U.Health = std::max(1.f,U.Health - U.Max*.05f); ++U.Did; }
 		if (Was == Inhale) U.Ring = 0;
@@ -272,6 +274,7 @@ namespace Tide
 			U.Health *= 1 - Angler::Share;
 			U.Along = U.Far = 1; U.Stray = {}; U.Stuck = U.Held = U.Slow = 0; U.Wet = 12; U.Ashore = false; U.Trick = 5;
 			U.Pos = Roads[size_t(U.Way)].At(U.Along);
+			++Book.GnomeHooks;
 			EffectAt(Cue::Splash,Gnome.Pos,U.Pos,U.Type,1.6f);
 		}
 	}
@@ -526,7 +529,7 @@ namespace Tide
 		if (U.Type != Comber && !U.Boss())
 			for (Unit& F : Pack) if (F.Type == Comber && !F.Away() && &F != &U && Distance(F.Pos,U.Pos) < 135) { F.Purse += Drop; bStolen = true; break; }
 		if (U.Type == Comber) Drop += U.Purse*5/4; else if (!bStolen) Drop += U.Purse;
-		if (!bStolen) Coins += int(std::lround(Pay() * float(Drop) * Worth(U.Way,U.Along)));
+		if (!bStolen) Coins += int(std::lround(Pay() * (Tune.Extras ? KeepsakeBountyMult(*this) : 1.f) * float(Drop) * Worth(U.Way,U.Along)));
 		++Popped; if (U.Boss()) { Bow(U); ++Book.Bosses; if (Won(Prize::Wanted)) Coins += int(300*Pay()); }
 		Charge = std::min(SeaAt(),Charge+1);
 		return true;

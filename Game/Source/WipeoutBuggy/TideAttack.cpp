@@ -1,6 +1,7 @@
 // What towers do: aiming, attacks, what they give each other, things on the path, abilities and what merges do together.
 #include "TideCareer.h"
 #include "TideLegends.h"
+#include "TideMilestones.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -137,18 +138,20 @@ namespace Tide
 	void Match::Hurt(Structure* T, Unit& U, int What, float Power, bool Quiet)
 	{
 		if (U.Health <= 0 || U.Down > 0 || U.Rides > 0) return;
+		if (!bRamHit) U.bNonRamHit = true;
 		const Visitor& V = Visitors[U.Type];
 		if (V.Weak & What) Power *= 1.6f;
 		if (V.Tough & What) Power *= .35f;
 		if (More.bCursed) Power *= Shrugs(What);
 		if (T && Won(Prize::Bosses) && (U.Boss() || U.Is(Large))) Power *= 1.25f;
+		const float Sq = Tune.Extras ? Tune.Squares * KeepsakeSquareMult(*this) : Tune.Squares;
 		if (T && T->Under)
 		{
 			const bool bBig = U.Boss() || U.Is(Large), bHigh = U.Is(Flies);
-			if (T->On(ForCrowds) && !bBig && !bHigh) Power *= 1 + Bonus[ForCrowds]*Tune.Squares;
-			if (T->On(ForStrong) && bBig) Power *= 1 + Bonus[ForStrong]*Tune.Squares;
-			if (T->On(ForFlyers) && bHigh) Power *= 1 + Bonus[ForFlyers]*Tune.Squares;
-			if (T->On(ForSlow)) Chill(U,1.5f,Bonus[ForSlow]*Tune.Squares);
+			if (T->On(ForCrowds) && !bBig && !bHigh) Power *= 1 + Bonus[ForCrowds]*Sq;
+			if (T->On(ForStrong) && bBig) Power *= 1 + Bonus[ForStrong]*Sq;
+			if (T->On(ForFlyers) && bHigh) Power *= 1 + Bonus[ForFlyers]*Sq;
+			if (T->On(ForSlow)) Chill(U,1.5f,Bonus[ForSlow]*Sq);
 		}
 		if (bAnyTalent && T && T->Star < 0) TalentHurt(T,U,What,Power);
 		if ((What & Shock) && U.Wet > 0) Power *= 2;
@@ -156,6 +159,7 @@ namespace Tide
 		if (U.Iced > 0 && U.Held > 0) Power *= 2;
 		if (U.Soft > 0) Power *= 1.6f;
 		if (U.Slow > 0 && Won(Prize::Ice)) Power *= 1.2f;
+		if (Tune.Extras) KeepsakeHurt(*this,T,U,What,Power);
 		if (!(What & (Spine | Heat)) && !Quiet && U.Armour > 0) Power = std::max(Power*.2f, Power - U.Armour);
 		if (U.Type == Giant && T && U.Soft <= 0 && U.Plan != Smash)
 		{
@@ -175,10 +179,13 @@ namespace Tide
 		if (T) T->Dealt += Took;
 		if (U.Plan && U.Health > 0 && (U.Grit -= Meant*Grip) <= 0) Break(U);
 		if (U.Health > 0) return;
+		if ((What & Shock) && U.Wet > 0) ++Book.WetShocks;
+		if (U.Hot > 0) ++Book.BurnKills;
+		if (U.Boss() && bRamHit && !U.bNonRamHit) ++Book.CarBosses;
 		if (T)
 		{
 			++T->Kills;
-			if (T->On(ForXp)) { T->Spare += float(V.Bounty)*Bonus[ForXp]*Tune.Squares; const int Whole = int(T->Spare); U.Purse += Whole; T->Spare -= float(Whole); }
+			if (T->On(ForXp)) { T->Spare += float(V.Bounty)*Bonus[ForXp]*Sq; const int Whole = int(T->Spare); U.Purse += Whole; T->Spare -= float(Whole); }
 			for (Arm* W : Arms(*T)) if (W->Type == Ramp) W->Rush = std::min(5.f, W->Rush+1);
 		}
 		if (Won(Prize::Domino) && !bTumbling)
@@ -192,6 +199,7 @@ namespace Tide
 		if (U.Iced >= 2 && U.Held > 0)
 		{
 			U.Iced = 0;
+			++Book.Shatters;
 			EffectAt(Cue::Blast,U.Pos,U.Pos,Ice,.35f,95);
 			for (Unit* F : Near(U.Pos,95)) Hurt(T,*F,Cold,std::min(U.Max*.35f, 260.f));
 		}
@@ -230,6 +238,7 @@ namespace Tide
 		if (U.Boss()) By *= .4f;
 		if (More.Rank(Curse::Coffee)) By *= 1 - .28f*float(More.Rank(Curse::Coffee));
 		if (Won(Prize::Frost)) { Seconds *= 1.5f; By = std::min(.75f, By + .12f); }
+		if (Tune.Extras) KeepsakeChill(*this,Seconds);
 		if (U.Slow <= 0 || By >= U.SlowBy) U.SlowBy = By;
 		U.Slow = std::max(U.Slow, Seconds);
 	}
@@ -240,6 +249,7 @@ namespace Tide
 	}
 	void Match::Ignite(Structure& T, Unit& U, float Seconds, float Each)
 	{
+		if (Tune.Extras) KeepsakeIgnite(*this,Seconds,Each);
 		if (U.Hot <= 0 || Each >= U.Burn) { U.Burn = Each; U.Burner = T.Id; }
 		U.Hot = std::max(U.Hot, Seconds);
 	}
@@ -247,7 +257,8 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
-		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; T.Far *= View(T.Pos); if (Halved(T.Type)) T.Cheap *= .5f; }
+		const float Sq = Tune.Extras ? Tune.Squares * KeepsakeSquareMult(*this) : Tune.Squares;
+		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Sq; T.Far *= View(T.Pos); if (Halved(T.Type)) T.Cheap *= .5f; }
 		for (auto& T : Towers) if (T.Star < 0)
 		{
 			// What the workshop did for this kind, and for its partner after merging.
@@ -324,11 +335,12 @@ namespace Tide
 		if (Legends) SupportLegends();
 		if (bAnyTalent) TalentSupport();
 		if (More.bCursed) Jam();
+		if (Tune.Extras) KeepsakeSupport(*this);
 	}
 
 	void Match::Work(Structure& T, float Dt)
 	{
-		const float Rest = (Owns(Gift::Hourglass) ? Dt*1.12f : Dt) / (1 + .5f*float(More.Rank(Curse::Strike)));
+		const float Rest = (Owns(Gift::Hourglass) ? Dt*1.12f : Dt) * (Tune.Extras ? KeepsakeAbilityRestMult(*this) : 1.f) / (1 + .5f*float(More.Rank(Curse::Strike)));
 		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Rest); T.Again = std::max(0.f, T.Again-Rest); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
 		if ((T.Asleep -= Owns(Gift::Stopwatch) ? Dt*1.5f : Dt) > 0) return;
 		T.bPacked = false;
@@ -937,7 +949,7 @@ namespace Tide
 		if (T.Star >= 0)
 		{
 			const bool bDid = Encore(T,Slot);
-			if (bDid) Clap();
+			if (bDid) { ++Book.Abilities; if (Tune.Extras) KeepsakeOnAbility(*this,T); Clap(); }
 			return bDid;
 		}
 		float Cool = 0;
@@ -1025,6 +1037,8 @@ namespace Tide
 		Grip = WasGrip;
 		const bool bQuicker = Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready));
 		T.Ready = bQuicker ? Cool*.65f : Cool;
+		++Book.Abilities;
+		if (Tune.Extras) KeepsakeOnAbility(*this,T);
 		Clap();
 		return true;
 	}
@@ -1043,7 +1057,8 @@ namespace Tide
 				if (W->Type == Guard && !Rule().Pure) Life = std::min(Full, Life + 1 + (W->B >= 1 ? 1 : 0) + (W->B >= 4 ? 1 : 0));
 				if (W->Type == Bank)
 				{
-					Paid += int((float(Tide::Rent(W->A)) + (W->A >= 2 ? std::min(45.f, float(Deep())*1.1f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay());
+					const int BankPay = int((float(Tide::Rent(W->A)) + (W->A >= 2 ? std::min(45.f, float(Deep())*1.1f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay() * (Tune.Extras ? KeepsakeWavePayMult(*this) : 1.f));
+					Paid += BankPay; Book.BankEarned += BankPay;
 					bGift |= W->A >= 6;
 				}
 			}
