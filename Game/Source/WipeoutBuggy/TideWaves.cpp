@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <mutex>
 
 namespace Tide
 {
@@ -225,8 +226,10 @@ namespace Tide
 		Number = std::max(1, Number);
 		if (Number <= Full) return Table[size_t(Number-1)];
 		// Endless: the last twenty waves again, each round with more riders, closer together.
+		static std::mutex Lock;
 		static std::map<int, Set> Made;
 		const int Key = Number*Maps + std::clamp(Map, 0, Maps-1);
+		std::lock_guard<std::mutex> Sync(Lock);
 		auto Found = Made.find(Key);
 		if (Found == Made.end())
 		{
