@@ -59,9 +59,10 @@ def moved(t, m):
 
 def convert(folder, name, out):
     layout = json.loads((folder / "layout.json").read_text(encoding="utf-8"))
-    own = TOOLS / "races" / f"{name}.json"
+    base = name[:-4] if name.endswith("Long") else name
+    own = TOOLS / "races" / f"{base}.json"
     rules = json.loads((TOOLS / "map_settings.json").read_text(encoding="utf-8")) | (json.loads(own.read_text(encoding="utf-8")) if own.exists() else {})
-    trunks = json.loads((HERE / "race-trunks.json").read_text(encoding="utf-8"))[name]
+    trunks = json.loads((HERE / "race-trunks.json").read_text(encoding="utf-8"))[base]
     info = {m["file"]: m for m in layout["meshes"].values()}
     pieces, tris, which, surf, known, bare = [], [], [], [], {}, set()
 

@@ -1,0 +1,414 @@
+# Seeded impatient/chaotic player fuzzing across all 8 defense maps, all 14 race tracks,
+# all 16 cars, every difficulty, endless mode, and multi-map/race sessions.
+# Triggers ONLY when harness/impatient-run.json changes on test/impatient-next (or manual dispatch).
+# Uses at most 5 runners concurrently (strictly under the 6-machine cap).
+name: Impatient player fuzz
+
+on:
+  push:
+    branches: ['test/impatient-next']
+    paths: ['harness/impatient-run.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: impatient-player-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CODE: |
+    /.github/workflows/**
+    /Game/Config/**
+    /Game/Source/**
+    /Game/Tools/**
+    /data/**
+    /sim/**
+    /harness/**
+    /art/race-*/source/route.py
+  ART: |
+    /art/map-coast/map-coast.blend
+    /art/plants/*.blend
+    /art/map-redwater/redwater-look.blend
+    /art/map-redwater/look/plants/*.blend
+    /art/map-dam/map-dam.blend
+    /art/plants-dam/*.blend
+    /art/map-ship/map-ship.blend
+    /art/map-corn/corn-look.blend
+    /art/map-corn/look/plants/*.blend
+    /art/map-airport/map-airport.blend
+    /art/map-airport/plants/*.blend
+    /art/map-ski/ski-look.blend
+    /art/map-ski/look/plants/*.blend
+    /art/map-moon/moon-look.blend
+
+jobs:
+  tracks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only reads draft release race-films; no game code runs here
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+      wave: ${{ steps.plan.outputs.wave }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /harness/impatient-run.json
+
+      - id: plan
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          cfg = json.load(open("harness/impatient-run.json", encoding="utf-8"))
+          print("wave=" + str(cfg.get("wave", 1)))
+          print("shards=" + json.dumps(cfg["shards"], separators=(",", ":")))
+          PY
+
+      - name: Restore converted 14 race tracks cache
+        id: race-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/race-maps-cached
+          key: impatient-race-tracks-v1
+
+      - name: Download raw race track archives only on cache miss
+        if: steps.race-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/race-raw
+          for f in race_SaltRush-kerbs.tar.gz race_PipeDream.tar.gz race_DownTheDrain.tar.gz race_AbandonShip.tar.gz race_ShortCut.tar.gz race_FinalBoardingCall.tar.gz race_BlackRun.tar.gz; do
+            gh release download race-films -R "$GITHUB_REPOSITORY" -p "$f" -D /tmp/race-raw &
+          done
+          wait
+          for f in race_SaltRush-kerbs.tar.gz race_PipeDream.tar.gz race_DownTheDrain.tar.gz race_AbandonShip.tar.gz race_ShortCut.tar.gz race_FinalBoardingCall.tar.gz race_BlackRun.tar.gz; do
+            test -s "/tmp/race-raw/$f"
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.race-cache.outputs.cache-hit != 'true'
+        with:
+          name: race-raw
+          path: /tmp/race-raw
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  prepare:
+    needs: tracks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Key defense maps identically to build-check
+        id: def-key
+        shell: bash
+        run: |
+          paths=(sim/drive/export_world.py Game/Tools/export_art.py Game/Tools/map_settings.json
+                 Game/Tools/map_shapes.json Game/Tools/maps Game/Tools/round_scenery.csv data/race_tracks.csv)
+          while read -r p; do
+            if [ -n "$p" ]; then paths+=(":(glob)${p#/}"); fi
+          done <<< "$ART"
+          hash=$(git ls-files -s -z -- "${paths[@]}" | sha256sum | cut -d' ' -f1)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          echo "key=defense-maps-v1-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore 8 defense maps
+        id: def-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/defense-maps
+          key: ${{ steps.def-key.outputs.key }}
+          restore-keys: |
+            impatient-def-maps-v1-${{ steps.def-key.outputs.hash }}
+
+      - name: Export 8 defense maps on cache miss
+        if: steps.def-cache.outputs.cache-hit != 'true'
+        run: |
+          printf '%s' "$ART" | git sparse-checkout add --stdin
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+          python3 -m pip install -q uv
+          uv venv --python 3.13 /tmp/bpy-venv
+          uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+          mkdir -p harness/defense-maps
+          for map in Coast Redwater Dam Ship Corn Airport Ski Moon; do
+            /tmp/bpy-venv/bin/python -I sim/drive/export_world.py "$map" harness/defense-maps
+          done
+          rm -rf harness/defense-maps/exporter harness/defense-maps/Coast-tank.npz /tmp/bpy-venv
+
+      - name: Save 8 defense maps cache
+        if: steps.def-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/defense-maps
+          key: impatient-def-maps-v1-${{ steps.def-key.outputs.hash }}
+
+      - name: Restore converted 14 race tracks
+        id: race-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/race-maps-cached
+          key: impatient-race-tracks-v1
+
+      - name: Download raw race track archives on miss
+        if: steps.race-cache.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: race-raw
+          path: /tmp/race-raw
+
+      - name: Convert all 14 race tracks (7 normal + 7 stretched long) on miss
+        if: steps.race-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m pip install -q numpy scipy
+          mkdir -p /tmp/race-maps-cached
+          python3 - <<'PY'
+          import subprocess, tarfile
+          from pathlib import Path
+
+          tracks = [
+              ("SaltRush", "race_SaltRush-kerbs.tar.gz", 4140, "art/race-coast/source/route.py"),
+              ("PipeDream", "race_PipeDream.tar.gz", 4200, "art/race-canyon/source/route.py"),
+              ("DownTheDrain", "race_DownTheDrain.tar.gz", 4300, "art/race-drain/source/route.py"),
+              ("AbandonShip", "race_AbandonShip.tar.gz", 4200, "art/race-ship/source/route.py"),
+              ("ShortCut", "race_ShortCut.tar.gz", 4170, "art/race-corn/source/route.py"),
+              ("FinalBoardingCall", "race_FinalBoardingCall.tar.gz", 4350, "art/race-airport/source/route.py"),
+              ("BlackRun", "race_BlackRun.tar.gz", 4200, "art/race-black-run/source/route.py"),
+          ]
+          raw = Path("/tmp/race-raw")
+          out = Path("/tmp/race-maps-cached")
+          for name, arc, metres, route in tracks:
+              work = Path(f"/tmp/work-{name}")
+              work.mkdir(parents=True, exist_ok=True)
+              with tarfile.open(raw / arc, "r:gz") as tf:
+                  tf.extractall(work)
+              folder = next(work.rglob("layout.json")).parent
+              subprocess.run(["python3", "harness/race_track.py", str(folder), name, str(out)], check=True)
+              longer = Path(f"/tmp/longer-{name}")
+              subprocess.run(["python3", "Game/Tools/stretch_race.py", str(folder), str(longer), str(metres), "--route", route], check=True)
+              subprocess.run(["python3", "harness/race_track.py", str(longer), f"{name}Long", str(out)], check=True)
+          PY
+
+      - name: Save converted 14 race tracks cache
+        if: steps.race-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/race-maps-cached
+          key: impatient-race-tracks-v1
+
+      - name: Merge defense maps and race tracks
+        run: |
+          mkdir -p /tmp/all-maps
+          cp -f harness/defense-maps/* /tmp/all-maps/
+          cp -f /tmp/race-maps-cached/* /tmp/all-maps/
+          ls -lh /tmp/all-maps/*.json | wc -l
+
+      - name: Install build tools
+        run: |
+          packages=()
+          compiler=$(command -v clang++-21 || command -v clang++ || true)
+          [ -n "$compiler" ] || packages+=(clang)
+          command -v make || packages+=(make)
+          [ -f /usr/include/zlib.h ] || packages+=(zlib1g-dev)
+          command -v ccache || packages+=(ccache)
+          if (( ${#packages[@]} )); then sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "${packages[@]}"; fi
+          echo "REAL_CXX=${compiler:-$(command -v clang++)}" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: impatient-ccache-${{ github.sha }}
+          restore-keys: |
+            impatient-ccache-
+            harness-ccache-v2-Linux-
+
+      - name: Build harness play binary
+        env:
+          MARCH: x86-64-v2
+          CCACHE_COMPILERCHECK: '%compiler% --version'
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: 'true'
+          CCACHE_COMPRESS: 'true'
+          CCACHE_MAXSIZE: 400M
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        run: |
+          mkdir -p ~/.cache/ccache /tmp/ccache-bin
+          cat > /tmp/ccache-bin/clang++ << 'SH'
+          #!/bin/sh
+          case " $* " in
+            *" -c "*|*" -x c++-header "*) exec ccache "$REAL_CXX" -Xclang -fno-pch-timestamp "$@" ;;
+            *) exec "$REAL_CXX" "$@" ;;
+          esac
+          SH
+          chmod +x /tmp/ccache-bin/clang++
+          PATH="/tmp/ccache-bin:$PATH" python3 harness/harness.py build
+          ccache -s
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: impatient-ccache-${{ github.sha }}
+
+      - name: Upload play binary and all 22 maps/tracks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: impatient-bundle
+          path: |
+            harness/build/play
+            /tmp/all-maps/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+          overwrite: true
+
+  fuzz:
+    name: ${{ matrix.shard.name }}
+    needs: [tracks, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        shard: ${{ fromJSON(needs.tracks.outputs.shards) }}
+    env:
+      SHARD_ID: ${{ matrix.shard.id }}
+      SHARD_ARGS: ${{ matrix.shard.args }}
+      HARNESS_MAPS: /tmp/all-maps
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Game/Config/**
+            /data/**
+            /harness/**
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: impatient-bundle
+          path: /tmp/bundle
+
+      - name: Unpack binary and maps
+        run: |
+          mkdir -p harness/build /tmp/all-maps /tmp/out/reproducers
+          find /tmp/bundle -name play -exec cp {} harness/build/play \;
+          chmod +x harness/build/play
+          find /tmp/bundle \( -name '*.bin' -o -name '*.json' \) -exec cp {} /tmp/all-maps/ \;
+          ls /tmp/all-maps/*.json | wc -l
+
+      - name: Run impatient player shard
+        id: run
+        shell: bash
+        run: |
+          set +e
+          python3 harness/random_player.py $SHARD_ARGS \
+            --out "/tmp/out/results-${SHARD_ID}.json" \
+            --repro-dir "/tmp/out/reproducers" \
+            2>&1 | tee "/tmp/out/log-${SHARD_ID}.txt"
+          code=${PIPESTATUS[0]}
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          tail -n 60 "/tmp/out/log-${SHARD_ID}.txt" >> "$GITHUB_STEP_SUMMARY" || true
+          exit 0
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fuzz-${{ matrix.shard.id }}
+          path: /tmp/out
+          retention-days: 7
+          overwrite: true
+
+  report:
+    needs: [tracks, fuzz]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: fuzz-*
+          path: /tmp/all-out
+          merge-multiple: true
+
+      - name: Aggregate wave results
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, json
+          from pathlib import Path
+
+          root = Path("/tmp/all-out")
+          rows = []
+          for f in sorted(root.glob("results-*.json")):
+              try:
+                  rows.extend(json.loads(f.read_text(encoding="utf-8")))
+              except Exception as e:
+                  print(f"Failed to read {f}: {e}")
+
+          total_sim = sum(r.get("round_seconds", 0.0) for r in rows)
+          total_real = sum(r.get("real_seconds", 0.0) for r in rows)
+          maps = collections.Counter(r.get("map", "?") for r in rows)
+          cars = collections.Counter(r.get("car", "?") for r in rows if r.get("car"))
+          outcomes = collections.Counter(r.get("result", "?") for r in rows)
+          findings = collections.defaultdict(list)
+          for r in rows:
+              for f in r.get("findings", []):
+                  findings[(f["kind"], bool(f.get("after_f1")))].append((r, f))
+
+          print(f"## Impatient Player Wave Report")
+          print(f"- **Rounds/Sessions:** {len(rows)}")
+          print(f"- **Simulated play time:** {total_sim/3600:.2f} hours ({total_sim:.0f} s)")
+          print(f"- **Real sim time:** {total_real/3600:.2f} hours")
+          print(f"- **Maps/Tracks covered ({len(maps)}):** {dict(sorted(maps.items()))}")
+          print(f"- **Cars covered ({len(cars)}):** {len(cars)}")
+          print(f"- **Outcomes:** {dict(outcomes)}")
+
+          repros = sorted((root / "reproducers").glob("*.json")) if (root / "reproducers").exists() else []
+          print(f"- **Auto-shrunk reproducers:** {len(repros)}")
+
+          if not findings:
+              print("\n**NO BUGS FOUND IN THIS WAVE.**")
+          else:
+              print(f"\n### Findings ({sum(len(v) for v in findings.values())} total, {len(findings)} distinct)")
+              for (kind, f1), items in sorted(findings.items(), key=lambda kv: (kv[0][1], -len(kv[1]))):
+                  tag = "AFTER-F1" if f1 else "VANILLA PLAYER"
+                  print(f"- **[{tag}] `{kind}`** x{len(items)}")
+                  for r, f in items[:5]:
+                      print(f"  - map=`{r.get('map')}` diff=`{r.get('difficulty')}` mode=`{r.get('mode')}` habit=`{r.get('habit')}` seed=`{r.get('seed')}` car=`{r.get('car')}` wave=`{f.get('wave')}` step=`{f.get('step')}`: {f.get('detail')}")
+
+          summary = {
+              "rounds": len(rows),
+              "sim_hours": round(total_sim / 3600.0, 3),
+              "real_hours": round(total_real / 3600.0, 3),
+              "maps": dict(maps),
+              "cars": dict(cars),
+              "outcomes": dict(outcomes),
+              "findings": {f"{k}|f1={int(f1)}": len(v) for (k, f1), v in findings.items()},
+              "reproducers": [p.name for p in repros],
+          }
+          Path("/tmp/all-out/wave-summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+          PY
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: impatient-report
+          path: |
+            /tmp/all-out/wave-summary.json
+            /tmp/all-out/reproducers/
+          retention-days: 14
+          overwrite: true
