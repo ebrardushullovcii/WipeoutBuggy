@@ -18,6 +18,8 @@
 #include "SignKit.h"
 #include "TideArt.h"
 #include "TideBoard.h"
+#include "TideSound.h"
+#include "SoundBoard.h"
 #include "TunePanel.h"
 #include "UObject/ConstructorHelpers.h"
 #if __has_include("TideLand.h")
@@ -246,6 +248,9 @@ void ATideWorld::BeginPlay()
 	Eye->GetCameraComponent()->bConstrainAspectRatio = false;
 	Sight = MakeShared<FTideSight>(*this);
 	FTideBoard::Eye = Sight.Get();
+	Ears = NewObject<USoundBoard>(this);
+	Ears->OpenFor(this, FTideSound::Used());
+	FTideSound::Ears = Ears;
 #if TIDE_LAND
 	Land = GetWorld()->SpawnActor<ATideLand>();
 #endif
@@ -254,6 +259,7 @@ void ATideWorld::BeginPlay()
 void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (FTideBoard::Eye == Sight.Get()) FTideBoard::Eye = nullptr;
+	if (FTideSound::Ears == Ears) FTideSound::Ears = nullptr;
 	Super::EndPlay(Reason);
 }
 

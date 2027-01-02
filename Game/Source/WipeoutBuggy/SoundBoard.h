@@ -49,6 +49,8 @@ public:
 	void Setup(ARoundGame* InRound);
 	/** Reads the table and loads either the race's sounds or everyone else's. */
 	void Open(AActor* InPlace, bool bRace);
+	/** For a mode that plays only some of them, such as Tower Defense: those come in the background, and any other once somebody asks for it. */
+	void OpenFor(AActor* InPlace, const TSet<FName>& These);
 	/** From the F1 menu. */
 	static inline float MusicVolume = 1.f, EffectVolume = 1.f;
 	/** F1 "What costs speed": 10 Hz combined crowd audio scan, silent loop skip and cached volume updates. */
@@ -121,6 +123,8 @@ protected:
 	/** The same, but one that isn't here yet comes in the background, and this gives nothing until then. */
 	USoundWave* FileIfHere(const FSound& S, int32 Index);
 	TSharedPtr<struct FStreamableHandle> Coming;
+	/** Set while OpenFor reads the table. */
+	const TSet<FName>* Few = nullptr;
 	/** Those that somebody wanted before they were here. */
 	TMap<FSoftObjectPath, TSharedPtr<struct FStreamableHandle>> Wanted;
 	/** The last step of Start: a voice for this file. */

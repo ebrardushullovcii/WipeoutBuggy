@@ -300,7 +300,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.IsEmpty()) continue;
 		// The music and what the car, the menus and the start of a round play come first. Only one of the drivers will talk, and UDriverVoice fetches whoever it is.
-		if (S.Group == "Drivers") {} else if (S.bLoop || S.bMusic || S.bAlways) { Paths.Insert(S.Files, 0); First += S.Files.Num(); } else Paths.Append(S.Files);
+		if (Few) { if (Few->Contains(FName(*Name))) Paths.Append(S.Files); }
+		else if (S.Group == "Drivers") {} else if (S.bLoop || S.bMusic || S.bAlways) { Paths.Insert(S.Files, 0); First += S.Files.Num(); } else Paths.Append(S.Files);
 		All.Add(FName(*Name), MoveTemp(S));
 	}
 	VoicePool.Reset(); VoicePlays.Reset();
@@ -325,9 +326,17 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		}
 	}
 	if (Paths.IsEmpty()) return;
+	if (Few) { Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths)); return; }
 	if (!bRace && RoundPreload::How == RoundPreload::EHow::Round) { FRoundArt::Sounds(MoveTemp(Paths), First); return; }
 	Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate(), FStreamableManager::DefaultAsyncLoadPriority + 2);
 	if (RoundPreload::How != RoundPreload::EHow::Round && Coming) Coming->WaitUntilComplete(); // as before: all of them before the first picture
+}
+
+void USoundBoard::OpenFor(AActor* InPlace, const TSet<FName>& These)
+{
+	Few = &These;
+	Open(InPlace, false);
+	Few = nullptr;
 }
 
 USoundWave* USoundBoard::LoadedFile(const FSound& S, int32 Index)

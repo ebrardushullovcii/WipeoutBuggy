@@ -1,6 +1,8 @@
 #pragma once
 
 // The islands of the overhead game: their roads, water, looks and waves. No Unreal in here, so the counting tool can use it too.
+#include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace Tide
@@ -12,14 +14,20 @@ namespace Tide
 		Point operator-(Point B) const { return { X-B.X, Y-B.Y }; }
 		Point operator*(float V) const { return { X*V, Y*V }; }
 	};
-	float Distance(Point A, Point B);
+	inline float DistSq(Point A, Point B) { const float X = A.X - B.X, Y = A.Y - B.Y; return X * X + Y * Y; }
+	inline float Distance(Point A, Point B) { const Point D = A - B; return std::sqrt(D.X * D.X + D.Y * D.Y); }
 
 	/** One road with rounded bends. The last point is the tank. */
 	struct Trail
 	{
+		static constexpr int Buckets = 128;
 		std::vector<Point> Nodes;
 		std::vector<float> Lengths;
+		std::vector<Point> SegDelta;
+		std::vector<float> SegLenSq;
 		float Length = 0;
+		float BucketStep = 0;
+		uint16_t Bucket[Buckets + 1] = {};
 		void Layout(int Map, int Road = 0);
 		Point At(float Along) const;
 		/** Sideways from the middle of the road, one unit long. */
