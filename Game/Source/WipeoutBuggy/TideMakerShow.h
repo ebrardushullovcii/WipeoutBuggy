@@ -24,7 +24,7 @@ struct FTideMaker
 	enum class ETool : uint8 { Draw, Bend, Pond, Square, Rubber };
 	enum class ETab : uint8 { Draw, Looks, Surfers, Towers, Rules };
 
-	/** The part of the screen the camera leaves for the island, in design pixels from the left edge of the 1920. Nothing where the usual one is right. */
+	/** The part of the screen the camera leaves for the island, in design pixels from the left edge of the 1920. */
 	TOptional<FBox2f> Room() const;
 	/** From the island page. Somebody's first visit goes straight to work. */
 	void Open(SMenuScreens& M);
@@ -82,7 +82,7 @@ private:
 	float KeepIn = 0, Since = 0, SaidFor = 0;
 	Tide::Match Walk;
 	int WalksOn = 0, NextWho = 0;
-	int StartPage = 0;
+	int StartPage = 0, LooksPage = 0, LooksFor = -1;
 	float Rest = 0;
 	EPage CameFrom = EPage::Bench;
 	/** What is being typed: nothing, the name, or who made it. */

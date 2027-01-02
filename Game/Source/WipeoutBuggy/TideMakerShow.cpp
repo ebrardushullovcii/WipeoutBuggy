@@ -188,7 +188,7 @@ void FTideMaker::TurnDial(SMenuScreens& M, Tide::Dial Which, int Way)
 TOptional<FBox2f> FTideMaker::Room() const
 {
 	if (Page == EPage::Bench || Page == EPage::Friend || (Page == EPage::Share && CameFrom != EPage::Shelf)) return FBox2f(FVector2f(20, 112), FVector2f(1440, 965));
-	return {};
+	return FBox2f(FVector2f(20, 112), FVector2f(1330, 745)); // between the cards and the plate
 }
 
 FVector2f FTideMaker::Spot(const SMenuScreens& M, Tide::Point Place) const
@@ -897,15 +897,24 @@ void FTideMaker::TabDraw(SMenuScreens& M, FPainter& P, FVector2f At)
 
 void FTideMaker::TabLooks(SMenuScreens& M, FPainter& P, FVector2f At)
 {
+	// Ten at a time, and the page with the chosen one comes by itself.
+	constexpr int Each = 10;
+	constexpr int Pages = (Tide::DressKinds + Each - 1) / Each;
+	if (LooksFor != D.Look) { LooksFor = D.Look; LooksPage = D.Look / Each; }
+	LooksPage = FMath::Clamp(LooksPage, 0, Pages - 1);
 	TideMakerHead(P, TEXT("It looks like"), At);
-	for (int I = 0; I < Tide::DressKinds; ++I)
+	for (const int Way : { -1, 1 }) Chip(M, P, Way < 0 ? "LooksBack" : "LooksOn", { At.X + (Way < 0 ? 312.f : 360.f), At.Y - 8 }, { 44, 42 }, Way < 0 ? TEXT("<") : TEXT(">"), false, [this, Way] { LooksPage = (LooksPage + Way + Pages) % Pages; }, 24);
+	for (int K = 0; K < Each; ++K)
 	{
-		const FVector2f C = At + FVector2f(I % 2 * 206.f, 36 + I / 2 * 47.f);
-		Chip(M, P, Numbered(TEXT("Dress"), I), C, { 198, 43 }, Uni(Tide::Dresses[I]), D.Look == I, [this, I] { Change([I](Tide::Draft& N) { N.Look = I; }); }, 22);
+		const int I = LooksPage * Each + K;
+		if (I >= Tide::DressKinds) break;
+		const FVector2f C = At + FVector2f(K % 2 * 206.f, 40 + K / 2 * 47.f);
+		Chip(M, P, Numbered(TEXT("Dress"), I), C, { 198, 43 }, FString(), D.Look == I, [this, I] { Change([I](Tide::Draft& N) { N.Look = I; }); }, 22);
 		const Tide::Look& Paint_ = Tide::Islands[Tide::DressOf(I)].Paint;
-		P.Circle(C + FVector2f(17, 21), 9, Hex(Paint_.Lawn), 3, Hex(Paint_.Sand));
+		P.Circle(C + FVector2f(23, 21), 9, Hex(Paint_.Lawn), 3, Hex(Paint_.Sand));
+		Fitted(P, Uni(Tide::Dresses[I]), C + FVector2f(110, 7), 146, EFont::ExtraBold, 22, Ink);
 	}
-	float Y = At.Y + 42 + (Tide::DressKinds + 1) / 2 * 47.f;
+	float Y = At.Y + 50 + Each / 2 * 47.f;
 	const auto Choices_ = [&](const TCHAR* Head, const TCHAR* Id, std::initializer_list<const TCHAR*> Words, int Now, TFunction<void(Tide::Draft&, int)> Set)
 	{
 		TideMakerHead(P, Head, { At.X, Y });
