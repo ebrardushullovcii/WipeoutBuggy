@@ -5,9 +5,9 @@ Dares,Dares,Odd trips and ways to make one harder for more pay
 Daily,Trip of the day,The same trip for everybody and a new one every day
 Luggage,Extra luggage,Ways to make a trip harder for more gas money
 HeadMechanic,Head mechanic,Every car begins at step 2 and every driver at step 1
-LongWay,The long way round,Cars and drivers get a quarter more out of every mile
+LongWay,The long way round,Cars and drivers get a quarter more out of every kilometer
 Borrow,Borrowed rule,Put the step 5 rule of a car that has climbed to the top on all the others
-Passenger,Back seat,A driver who has climbed to the top rides along and brings a souvenir
+Passenger,Co-driver,A driver who has climbed to the top rides along and brings a souvenir
 Fleet,The whole fleet,Every car at step 10 makes weapons 1% stronger in all of them
 Carpool,Carpool,The specials of all drivers are ready 10% sooner
 LapTurbo,Overtime engine,Start endless lap 1 with 10 seconds of free boost
@@ -15,16 +15,16 @@ LapChoice4,Wider prize rack,Endless lap prize choices offer four great prizes in
 LapSpare,Pit crew patch,Finishing an endless lap patches half the car and drops a golden chest
 LapBounty,Overtime tip jar,Finishing an endless lap pays a sack of gas money
 LapHeadStart,Early charge,Start endless lap 1 with a full driver special and full boost
-LapVeto,Toss a lap prize,Every new endless lap gives an extra swap and toss
-LapTwinBounty,Double trouble pay,Beating both bosses of a pair drops a golden chest and fills your boost
+LapVeto,Toss a lap prize,Every new endless lap gives one more roll and one more throw out
+LapTwinBounty,Twin boss pay,Beating both bosses of a pair drops a golden chest and fills your boost
 LapSouvenir,Trophy shelf,Every endless lap trophy in the album gives +2% boss damage
 DealDiscount,Regular customer,Paying with parts costs 5% less health and elite bets stake 5 less gas money
 DealInsurance,Fine print,Curses from shady upgrades hit a quarter softer
-DealGrace,Extra minutes,Elite bets give 6 extra seconds on the clock
+DealGrace,Borrowed time,Elite bets give 6 extra seconds on the clock
 DealBossLoot,Early bird,Waking a boss early also drops bonus gas money when he falls
 DealPayout,House edge,Double trouble pays an extra 25% XP and gas money
 DealShopper,Loyalty card,Chop shop takes 3% less max health
-Breakfast,Breakfast to go,A medal on the trip of the day puts a souvenir on the seat of every other trip until midnight
+Breakfast,Breakfast to go,A medal on the trip of the day puts a souvenir on the seat of every normal trip until midnight
 Surprise,Surprise trips,Six made-up trips at a time and there is no end to them
 PostCard,Collector's album,Medals pay half again as much gas money
 Veteran,Veteran,Every trip starts three levels up
@@ -32,11 +32,11 @@ TailWind,Tail wind,Every new land repairs 30% of the car
 GoldenStart,Golden start,A golden chest waits at the start of every trip
 OldHand,Old hand,One more roll and one more card to throw out on every trip
 Vacations,Vacations,Journeys of seven stops with a map. You take the car along from stop to stop
-KeepOne,Something in the glove box,Every other trip starts with a random keepsake from your vacations
-KeepTwo,Glove box that won't close,One more random keepsake on every other trip
+KeepOne,Something in the glove box,Every normal trip starts with a random keepsake from your vacations
+KeepTwo,Glove box that won't close,One more random keepsake on every normal trip
 LatePass,A note for the boss,Every vacation has one more spare day
 Allowance,Money from Grandma,Every vacation starts with 90 vacation money instead of 30
-SideTrip,Insider tip,One more keepsake to choose from after every stop
+SideTrip,Insider tip,One more keepsake to choose from after every stop you drive
 RoomService,Room service,Boosting through a sandcastle repairs 10% of the car
 EarPlugs,Earplugs,Songs slow the car half as much
 HotAir,Hot air,Beating a balloon seller gives you 35% boost

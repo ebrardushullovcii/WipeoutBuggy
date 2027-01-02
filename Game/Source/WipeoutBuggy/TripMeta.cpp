@@ -556,7 +556,8 @@ void FTripMeta::Give(ARoadTrip& Trip, FName Name, int32 Many)
 	else if (P->Kind == ETripCard::Souvenir)
 	{
 		Add(Souvenirs, Name, Many); Count("Souvenirs", float(Many));
-		if (Name == "SpareKey") Rolls += int32(P->Value) * Many;
+		if (P->Stat == "Rolls") Rolls += FMath::RoundToInt(P->Value) * Many;
+		if (P->Stat2 == "Rolls") Rolls += FMath::RoundToInt(P->Value2) * Many;
 	}
 	else if (P->Kind == ETripCard::Rule) { if (!Rule(Name)) Add(Rules, Name, 1); }
 	else { Add(TuneUps, Name, Many); if (Name == "TuneHealth") Trip.HealCar(Trip.MaxHealth * .25f); }
