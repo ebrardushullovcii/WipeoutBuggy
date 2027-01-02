@@ -27,7 +27,7 @@ fi
 
 echo "==> [1/3] Building pure C++20 rules + towers + stay ($JOBS jobs)..."
 # The rules are all files that need nothing of Unreal, so a new one is in by itself.
-PURE_SRCS=($(grep -LE '#include "([A-SU-Z]|Tide(Board|Art|World|Crew|Marks|Land|Looks|IslandShow|Lens)\.h|Tune|Tower)' "$S"/Tide*.cpp | sed 's|.*/Tide||; s|\.cpp$||'))
+PURE_SRCS=($(bash "$(dirname "$0")/rules.sh" | sed 's|.*/Tide||; s|\.cpp$||'))
 build_pure_list() {
 	for f in "${PURE_SRCS[@]}"; do
 		if [ ! -f "$B/pure/Tide$f.o" ] || [ "$S/Tide$f.cpp" -nt "$B/pure/Tide$f.o" ] || [ "$S/TideDefense.h" -nt "$B/pure/Tide$f.o" ] || [ "$S/TideCareer.h" -nt "$B/pure/Tide$f.o" ]; then

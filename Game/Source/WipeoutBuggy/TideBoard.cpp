@@ -747,6 +747,15 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 		return false; // the menu goes through the cards
 	}
 	if (!bSetup && WheelKey(M,Key)) return true;
+	if (!bSetup && !Game.Finished() && (Key == EKeys::V || Key == EKeys::Gamepad_DPad_Up) && !bBag) { OpenBag(M,true); return true; }
+	if (bBag && !bSetup)
+	{
+		// While it is open the keys belong to it, and the menu goes through the six.
+		if (Key == EKeys::V || Key == EKeys::Escape || Key == EKeys::RightMouseButton || Key == EKeys::Gamepad_FaceButton_Right) { bBag = false; return true; }
+		static const FKey Six[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six };
+		for (int I = 0; I < Tide::Helpers; ++I) if (Key == Six[I]) { UseHelper(M,I); return true; }
+		if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Up || Key == EKeys::Down || Key == EKeys::Left || Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Up || Key == EKeys::Gamepad_DPad_Down || Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_DPad_Right) return false;
+	}
 	// The right button sends the driver, unless there is something to put away first.
 	if (Key == EKeys::RightMouseButton && Eye && !bSetup && !bRules && !Game.Finished() && Tool < 0 && !bMerge && Game.Hired() >= 0) { Send(M,Eye->Under(M.MouseAt)); return true; }
 	if (Key == EKeys::Gamepad_FaceButton_Left && !bSetup && !Game.Finished() && Tool < 0 && (Selected < 0 || (Game.Valid(Selected) && Game.Towers[Selected].Star >= 0))) { Send(M,Cursor); return true; }

@@ -5,7 +5,7 @@
 //
 // Build:
 //   S=Game/Source/WipeoutBuggy
-//   g++ -std=c++20 -O3 -march=native -pthread -Wshadow -I$S harness/tide/legends.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Curses}.cpp -o /tmp/legends
+//   g++ -std=c++20 -O3 -march=native -pthread -Wshadow -I$S harness/tide/legends.cpp $(bash harness/tide/rules.sh) -o /tmp/legends
 #include "TideCareer.h"
 #include "TideLegends.h"
 #include <algorithm>

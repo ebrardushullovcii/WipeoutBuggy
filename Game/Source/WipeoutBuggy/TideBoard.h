@@ -270,6 +270,7 @@ struct FTideBoard
 	void FillBag(bool bFirst);
 	void BagHud(SMenuScreens& M, Sign::FPainter& P);
 	void UseHelper(SMenuScreens& M, int Which);
+	void OpenBag(SMenuScreens& M, bool bOpen);
 	/** Free play: all the XP, a tank that holds, any wave and any surfer. Nothing of it counts. */
 	bool bPlayful = false;
 	int Guinea = 0;
