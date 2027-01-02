@@ -6,7 +6,7 @@
 set -u
 cd "$(dirname "$0")/../.."
 S=Game/Source/WipeoutBuggy; O=${OUT:-harness/build/tide}; GAMES=${GAMES:-12}; mkdir -p "$O"
-RULES=$(echo $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp)
+RULES=$(echo $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,MoreIslands,Career,Waves,Events,Shape}.cpp)
 CXX=${CXX:-g++}; BAD=0
 one() { $CXX -std=c++20 -O2 -pthread -Wshadow -I$S "harness/tide/$1.cpp" $RULES -o "$O/$1" 2> "$O/$1.err" || { echo "$1 does not compile, see $O/$1.err"; return 1; }; }
 for T in towers merges fuzz play; do one $T & done

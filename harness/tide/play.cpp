@@ -1,5 +1,6 @@
 // Standalone harness for the overhead mode. Build with the game's TideDefense, TideTowers, TideRiders and TideIslands.cpp, no Unreal headers needed.
 #include "TideCareer.h"
+#include "TideMoreIslands.h"
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
@@ -264,12 +265,15 @@ namespace
 				{
 					const Trail& R = Game.Roads[I];
 					float One = 0.f;
+					const bool bRing = Events[Game.Map].What == Happens::Roundabout;
+					const LoopSpan Span = bRing ? RingSpan(R) : LoopSpan{};
 					for (float S = 0.f; S < R.Length; S += 40.f)
 					{
 						if (Distance(P, R.At(S)) >= EffReach * .94f) continue;
 						const float Share = S / std::max(1.f, R.Length);
 						float Zone = Share < .27f ? .28f : Share < .33f ? 1.15f : Share <= .84f ? 1.75f : Share <= .95f ? 1.25f : .75f;
 						if (Isl.Fast.Pace > 1.05f && Share >= Isl.Fast.From - .15f && Share <= Isl.Fast.From + .12f) Zone *= 1.22f;
+						if (bRing && std::abs(S - Span.Exit) < 180.f) Zone *= 1.15f;
 						One += Zone;
 					}
 					if (One > 0.f) { ++RoadsSeen; RoadScore += One * Need[I]; }

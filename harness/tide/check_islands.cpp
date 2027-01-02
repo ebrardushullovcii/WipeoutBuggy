@@ -1,12 +1,13 @@
 // Verifies Surfer King island decoupling, bit-for-bit 200-game invariance on original islands, and new island rules.
 // Build:
 //   S=Game/Source/WipeoutBuggy
-//   g++ -std=c++20 -O3 -pthread -Wshadow -I$S harness/tide/check_islands.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/check_islands
+//   g++ -std=c++20 -O3 -pthread -Wshadow -I$S harness/tide/check_islands.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,MoreIslands,Career,Waves,Events,Shape}.cpp -o /tmp/check_islands
 // Usage:
 //   /tmp/check_islands checksum [runs=200]
 //   /tmp/check_islands verify
 #include "TideCareer.h"
 #include "TideDefense.h"
+#include "TideMoreIslands.h"
 #include "TideShape.h"
 #include <algorithm>
 #include <atomic>
@@ -232,6 +233,44 @@ namespace
 					Steep = std::max(Steep, std::abs(S.Climb[R][K] - S.Climb[R][K - 1]));
 			Want(Steep < 0.65f, Name + " slope is reasonable (" + std::to_string(Steep) + ")");
 		}
+
+		// Island 14 (Roundabout): closed ring & Missed the exit event checks.
+		{
+			constexpr int RingMap = 12;
+			Match G; G.Begin(RingMap, 1, 0, 77);
+			Want(std::strcmp(Islands[RingMap].Name, "Roundabout") == 0, "Island 14 is Roundabout at index 12");
+			Want(Events[RingMap].What == Happens::Roundabout, "Roundabout uses Happens::Roundabout event");
+			const LoopSpan Span = RingSpan(G.Road);
+			const float Lap = Span.Exit - Span.Start;
+			Want(Span.Start > 900.f && Lap > 1800.f && Distance(G.Road.At(Span.Start), G.Road.At(Span.Exit)) < 40.f,
+				"Roundabout road closes a real ring loop");
+
+			// Trigger Missed the exit and verify a non-boss surfer loops back once without spiking Stuck, while a boss does not loop.
+			G.Tune.Invincible = true;
+			G.Skip(3); G.Send(); G.Sent = G.Total();
+			G.Pack.clear();
+			G.Stir();
+			Unit S; S.Type = Surfer; S.Id = 101; S.Way = 0; S.Along = Span.Exit - 10.f; S.Far = S.Along;
+			S.Health = S.Max = 500.f; S.Own = 1.f; S.Ashore = true; S.Pos = G.Road.At(S.Along);
+			Unit B; B.Type = Van; B.Id = 102; B.Way = 0; B.Along = Span.Exit - 10.f; B.Far = B.Along;
+			B.Health = B.Max = 5000.f; B.Own = 1.f; B.Ashore = true; B.Pos = G.Road.At(B.Along);
+			G.Pack = { S, B };
+			G.Advance(1.0 / 30.0);
+			Want(G.Pack.size() == 2 && G.Pack[0].Along < Span.Start + 60.f && G.Pack[0].Stuck < 1.f,
+				"Missed the exit sends non-boss surfer back one full lap without spiking Stuck");
+			Want(G.Pack[1].Along >= Span.Exit - 10.f,
+				"Missed the exit does not loop bosses");
+			// Move the same surfer back to Exit during the same event: must NOT loop a second time.
+			G.Pack[0].Along = Span.Exit - 10.f; G.Pack[0].Pos = G.Road.At(G.Pack[0].Along);
+			G.Advance(1.0 / 30.0);
+			Want(G.Pack[0].Along >= Span.Exit - 10.f,
+				"Missed the exit loops each surfer at most once per event");
+			// Verify 6 own waves exist on Roundabout.
+			Want(std::strcmp(WaveAt(16, RingMap).Name, "Turning circle") == 0 &&
+				std::strcmp(WaveAt(38, RingMap).Name, "Rush hour ring") == 0,
+				"Roundabout has its 6 own waves");
+		}
+
 		std::puts(Failed ? "some island checks failed" : "all island checks passed");
 	}
 }

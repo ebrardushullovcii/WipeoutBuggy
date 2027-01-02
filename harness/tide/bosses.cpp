@@ -1,5 +1,5 @@
 // Measures every boss and every boss move across all levels, islands, and crew styles.
-// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/bosses.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/bosses
+// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/bosses.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,MoreIslands,Career,Waves,Events,Shape}.cpp -o /tmp/bosses
 // Usage:
 //   /tmp/bosses games [runs_per_island] [skill]      full games across all 13 islands and 4 levels (skill 1=average, 2=careful, 3=reactive)
 //   /tmp/bosses signs [runs]                         controlled test of every boss move against ordinary crews on Easy/Medium/Hard/Storm
