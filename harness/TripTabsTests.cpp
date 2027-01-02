@@ -4,6 +4,7 @@
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripScreens.h"
+#include "TripSets.h"
 #include "TripTables.h"
 #include "TripTabs.h"
 
@@ -33,13 +34,23 @@ static FTripMore Tabs("tabs", [](FTripCheck& Say)
 	Trip({ { FName("Bosses"), 2.f }, { FName("Money"), 50.f } });
 	bool bHeld = false; for (const FTripGoal& G : Book.Fresh()) bHeld |= TripTabs::IsHeldBack(G); bool bTold = false; for (const FTripGoal& G : P::Opened()) bTold |= G.Thing == "Dares";
 	Say(bHeld && !bTold && P::Exists(P::Goals) && P::Exists(P::Records) && !P::Exists(P::Dares), "what has to wait for its turn isn't promised yet");
-	TArray<int32> Was; bool bKeeps = true, bEach = true; int32 Trips = 2;
-	while (Here() < P::Count && Trips < 20) { Was.Reset(); for (int32 i = 0; i < P::Count; ++i) if (P::Exists(P::EPage(i))) Was.Add(i); Trip({ { FName("Bosses"), 1.f } }); ++Trips; for (const int32 i : Was) bKeeps &= P::Exists(P::EPage(i)); bEach &= Here() > Was.Num(); }
-	Say(bKeeps && bEach, "every trip brings something, and nothing goes away"); Say(Trips >= 7 && Trips <= 9, "all of it is there after trip " + std::to_string(Trips));
+	// Little by little everything is found. No page comes empty, and none goes away.
+	const auto Empty = [] { for (const int32 i : TripTabs::Came()) { FTripGoal How; FString What; if (P::IsLocked(P::EPage(i), How, What)) return true; } return false; };
+	TArray<int32> Was; bool bKeeps = true, bFull = true; int32 Trips = 2; Book.LearnedTrick("SquirtGun"); Book.SetNote("Scrap.News", 1.f);
+	const FName Badge(*(TEXT("Set@") + FTripSets::All()[0].Name.ToString()));
+	while (Here() < P::Count && Trips < 20)
+	{
+		Was.Reset(); for (int32 i = 0; i < P::Count; ++i) if (P::Exists(P::EPage(i))) Was.Add(i);
+		++Trips; if (Trips == 8) Say(!P::Exists(P::Freight) && !P::Exists(P::Badges), "what has nothing in it waits");
+		Trip({ { FName("Bosses"), 1.f }, { FName("Souvenirs"), 20.f }, { FName("Ranks"), 1.f }, { FName("Jobs"), Trips == 9 ? 3.f : 0.f }, { Badge, Trips == 10 ? 6.f : 1.f } });
+		for (const int32 i : Was) bKeeps &= P::Exists(P::EPage(i)); bFull &= !Empty();
+		if (Trips == 9) Say(TripTabs::Came().Contains(int32(P::Freight)) && TripTabs::News().Contains(TEXT("Three people")), "freight comes right after the third job");
+	}
+	Say(bKeeps && bFull, "no page comes empty, and nothing goes away"); Say(Trips == 10, "the last one is there after the trip that fills it: " + std::to_string(Trips));
 	Trip({}); Say(TripTabs::Came().IsEmpty() && TripTabs::News().IsEmpty(), "and then nothing more is announced");
 
 	// The worst driver of all: no boss, no coin.
-	Book.Forget(); Trips = 0; bool bHow = false; while (Here() < P::Count && Trips < 20) { Trip({}); ++Trips; bHow |= TripTabs::News().Contains(TEXT("and it's yours")); } Say(bHow, "a page that comes empty says what to do for it"); Say(Trips <= 9, "somebody who never beats a boss has all pages after trip " + std::to_string(Trips));
+	Book.Forget(); for (Trips = 0; Trips < 12; ++Trips) Trip({}); Say(!P::Exists(P::Dares) && !P::Exists(P::Vacation) && !P::Exists(P::Shop) && P::Exists(P::Goals) && P::Exists(P::Album) && P::Exists(P::Daily), "somebody who never beats a boss sees no locked page");
 	// Somebody from before.
 	Book.Read(TEXT("{\"Totals\":{\"Trips\":4}}")); Say(Here() == P::Count && !TripTabs::IsNew(P::Shop), "who has played before keeps everything");
 	Book.Forget(); Say(Here() == 2, "and a new book starts small again"); { const TGuardValue<bool> Every(TripTabs::bAll, true); Say(Here() == P::Count, "F1 shows all of it"); } Say(Here() == 2, "and takes it back");
@@ -50,6 +61,6 @@ static FTripMore Tabs("tabs", [](FTripCheck& Say)
 	Book.OpenAll(); Say(Here() == P::Count, "opening everything opens the garage too");
 
 	// Every line of the table is a page with something to say.
-	int32 Lines = 0; bool bGood = true; TripTables::Read(TEXT("trip_tabs.csv"), [&](const FDataRow& R) { ++Lines; bGood &= !R.Text("Line").IsEmpty() && !R.Text("DisplayName").IsEmpty() && R.Int("From") <= R.Int("Latest") && R.Int("Latest") <= 8; }); Say(bGood && Lines == 14, "the table has all pages");
+	int32 Lines = 0; bool bGood = true; TripTables::Read(TEXT("trip_tabs.csv"), [&](const FDataRow& R) { ++Lines; bGood &= !R.Text("Line").IsEmpty() && !R.Text("DisplayName").IsEmpty(); }); Say(bGood && Lines == 14, "the table has all pages");
 	Book.Forget(); Book.Read(Kept);
 });

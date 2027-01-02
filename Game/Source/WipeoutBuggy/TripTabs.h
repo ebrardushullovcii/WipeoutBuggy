@@ -6,7 +6,7 @@ class ARoadTrip;
 struct FTripGoal;
 
 /**
- * The garage starts small: before the first trip there are only Route and Car. Every trip brings one or two more pages, each together with the thing that fills it, as data/trip_tabs.csv says.
+ * The garage starts small: before the first trip there are only Route and Car. Every trip brings one or two more pages, each together with the thing that fills it and never empty, as data/trip_tabs.csv says.
  * What is there never goes away again, and whoever has played before there was this has everything. FTripBook keeps it in the notes that begin with "Tab.".
  * A page is a number of FTripPages::EPage.
  */

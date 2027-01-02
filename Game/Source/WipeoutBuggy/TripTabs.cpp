@@ -15,7 +15,7 @@ namespace
 	static_assert(UE_ARRAY_COUNT(Names) == FTripPages::Count);
 
 	/** One line of the table: a page, and one that comes along without a word. */
-	struct FTab { int32 Page = INDEX_NONE, With = INDEX_NONE, From = 1, Latest = 8; FName Fills; FString Name, Line; };
+	struct FTab { int32 Page = INDEX_NONE, With = INDEX_NONE, From = 1; FName Fills; FString Name, Line; };
 
 	int32 PageOf(const FString& Name) { for (int32 i = 0; i < UE_ARRAY_COUNT(Names); ++i) if (Name == Names[i]) return i; return INDEX_NONE; }
 
@@ -24,7 +24,7 @@ namespace
 		TArray<FTab> Out;
 		TripTables::Read(TEXT("trip_tabs.csv"), [&Out](const FDataRow& R)
 		{
-			FTab T; T.Page = PageOf(R.Text("Page")); T.With = PageOf(R.Text("With")); T.From = R.Int("From"); T.Latest = R.Int("Latest"); T.Fills = R.Name("Fills"); T.Line = R.Text("Line"); T.Name = R.Text("DisplayName");
+			FTab T; T.Page = PageOf(R.Text("Page")); T.With = PageOf(R.Text("With")); T.From = R.Int("From"); T.Fills = R.Name("Fills"); T.Line = R.Text("Line"); T.Name = R.Text("DisplayName");
 			if (T.Page != INDEX_NONE) Out.Add(T);
 		});
 		return Out;
@@ -83,17 +83,15 @@ void TripTabs::GrowNow()
 	Settle(); New.Reset();
 	const int32 Trip = FMath::RoundToInt(Book().Note(Trips)) + 1;
 	Book().SetNote(Trips, float(Trip));
-	// What has something in it comes first, then what has waited long enough. If there's nothing at all, the one that would wait the shortest comes, because every trip brings something.
-	TArray<FTab> Full, Late, Rest;
-	for (const FTab& T : Tabs()) if (!IsHere(T.Page)) (Trip >= T.From && Has(T) ? Full : Trip >= T.Latest ? Late : Rest).Add(T);
-	Full.Append(Late);
-	Rest.StableSort([](const FTab& A, const FTab& B) { return A.Latest < B.Latest; });
-	if (Full.IsEmpty() && Rest.Num()) Full.Add(Rest[0]);
+	// Nothing comes empty. When all that could come is still too early, the first of it comes anyway.
+	TArray<FTab> Full, Early;
+	for (const FTab& T : Tabs()) if (!IsHere(T.Page) && Has(T)) (Trip >= T.From ? Full : Early).Add(T);
+	if (Full.IsEmpty() && Early.Num()) Full.Add(Early[0]);
 	// A driver who was just won can be picked right away, so that page never waits for its turn.
 	int32 Places = Trip < 3 ? 1 : Trip < 8 ? 2 : 3;
 	for (int32 i = 0; i < Full.Num(); ++i)
 	{
-		if (Full[i].Fills == "Driver" && Has(Full[i])) { if (Trip > 2) --Places; }
+		if (Full[i].Fills == "Driver") { if (Trip > 2) --Places; }
 		else if (--Places < 0) continue;
 		New.Add(Full[i].Page); Book().SetNote(Key(Full[i].Page), 1.f);
 		if (Full[i].With != INDEX_NONE) Book().SetNote(Key(Full[i].With), 2.f);
@@ -110,9 +108,6 @@ FString TripTabs::News()
 	const auto Small = [](int32 Page) { const FString T = Title(Page); return T.Left(1).ToLower() + T.RightChop(1); };
 	FString Out = TEXT("New in the garage: ") + Small(Came()[0]);
 	for (int32 i = 1; i < Came().Num(); ++i) Out += (i + 1 < Came().Num() ? TEXT(", ") : TEXT(" and ")) + Small(Came()[i]);
-	// What has come without anything in it says what to do for it.
-	FTripGoal How; const TCHAR* Feature = TripGarage::Pages[Came()[0]].Feature;
-	if (Feature && Book().HowToOpen("Feature", Feature, How)) return Out + TEXT(". ") + How.What + TEXT(" and it's yours.");
 	return Out + TEXT(". ") + Line(Came()[0]) + TEXT(".");
 }
 FString TripTabs::Title(int32 Page) { for (const FTab& T : Tabs()) if (T.Page == Page) return T.Name; return TripGarage::Pages[Page].Title; }
