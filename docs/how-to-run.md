@@ -154,7 +154,7 @@ F1 follows the gamepad bindings for menus. With the default layout, move up and 
 
 On the ship, corn field, airport, ski valley and moon, **Garage test drive** puts the car facing either door. **Ship test drives** starts on either side of the round jump or the folding pool sign. **Airport test drives** puts you at the runway chevrons, the engine test circle, the back of the HOME sign or the view of the terminal from the garage. **Ski test drives** starts beside the red or blue piste markings. **Moon test drives** faces Earth on the climb out of the crater. Press Enter to return to the same approach.
 
-**The pages stand in groups:** Driving, Cars, Weapons, Towers, Surfers & bosses, Rounds, Maps & races, Picture, sound & speed, and Tests. Click a group and its pages stand below. It opens the page of that group you used last. Groups and pages together never take more than a third of the panel. If a group ever outgrows that, its pages scroll with the wheel.
+**The pages stand in groups:** Driving, Cars, Weapons, Towers, Surfers & bosses, Rounds, Maps & races, Game modes, Picture, sound & speed, and Tests. Everything about Tower Defense and Road Trip stands under Game modes. Click a group and its pages stand below. It opens the page of that group you used last. Groups and pages together never take more than a third of the panel. If a group ever outgrows that, its pages scroll with the wheel.
 
 **The search** is at the top, or Ctrl+F. Type a few letters and it shows every page and every single line that fits, with its value. The pages you used last come first, and before you type anything it lists them. Several words narrow it down, also across page and line: "camera height". Enter or a click goes there. Left and right change a line right in the list, and Delete resets it. While you type, the keyboard is only for the text: the car doesn't drive, and Backspace only erases letters. Esc or a click beside the menu gives the keyboard back. Backspace right after Enter goes back to the search.
 
@@ -392,6 +392,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Any of the newer enemies changed: rubber surfers, leaders, chains, their gear, or the ten with a job of their own | `.\Import-Enemies.ps1` |
 | A map's own clothes for the basic enemies or for the boss who comes back halfway changed | `.\Import-Clothes.ps1` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
+| Anything Tower Defense or Road Trip brought: pictures, their two levels, their paints | `.\Import-Art.ps1 -Only modes` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Only the animals changed | `.\Import-Wildlife.ps1` |

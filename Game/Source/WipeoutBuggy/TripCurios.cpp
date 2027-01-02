@@ -799,7 +799,7 @@ namespace
 {
 	FTunePageMaker CuriosPage(TEXT("Road Trip curios"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		P.Number(TEXT("How strong the 20 new souvenirs are"), TEXT("%"), "TripCurioPower", 10, 0, 300, 0,

@@ -380,7 +380,7 @@ namespace
 	FTunePageMaker RanksPage(TEXT("Road Trip ranks"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
 		using namespace TripLadders;
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Steps = [&](const TCHAR* Line, const TCHAR* Key, int32& Of, int32 Most)
 		{

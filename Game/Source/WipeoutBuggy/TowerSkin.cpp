@@ -1,5 +1,6 @@
 #include "TowerSkin.h"
 #include "PhoneCpu.h"
+#include "PhoneHeat.h"
 #include "TowerFade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -129,6 +130,11 @@ int32 FTowerSkin::PickLod(double DistCm, int32 Now, double Scale)
 
 int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod, bool bShade, bool bThin)
 {
+	if (Meshes.IsEmpty())
+	{
+		FPhoneHeat::ApplyTowerShadowDefaultOnce();
+		ShadeVersion = FMath::Clamp(FTowerShadows::Version, 0, 4);
+	}
 	for (int32 Idx = 0; Idx < Meshes.Num(); ++Idx) if (Meshes[Idx].Look == Look && Meshes[Idx].Lod == Lod && Meshes[Idx].bShade == bShade && Meshes[Idx].bThin == bThin && Meshes[Idx].Mesh.IsValid()) return Idx;
 	AActor* On = Owner.Get();
 	UStaticMesh* Model = Cast<UStaticMesh>(FSoftObjectPath(Look->MeshPath).TryLoad());
