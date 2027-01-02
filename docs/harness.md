@@ -371,6 +371,10 @@ When you add a stand-in that isn't in the list, add its rows and let the real Un
 
 **Then play a round before trusting it.** A file that compiles can still stop the first round: the new shadow code asked every object for its package, and the stand-in gave it nothing. `gdb -batch -ex run -ex bt --args build/play job ...` with the line `harness.py` prints names the place.
 
+## Looking for memory mistakes
+
+`make -C harness -j4 SAN=address,undefined` builds a second harness in `build-san-address-undefined/` that stops nothing and writes down every read outside of memory, every use of something already gone and every number that overflows, with file and line. `SAN=thread` does the same for threads. On Ubuntu it needs `libclang-rt-18-dev`. Start it with `ASAN_OPTIONS=detect_leaks=0:halt_on_error=0`, because the small engine never cleans up its objects. Null pointers in `SignKit.cpp` in risk tests that draw signs are false alarms: the small engine has no renderer. What was found so far: [findings/sanitizers.md](findings/sanitizers.md).
+
 ## One slow step in a late fight
 
 Build with `python3 harness/harness.py build`. With the exported Coast, Dam and Ship maps, run these from the repo root, rebuilding after the change.
