@@ -5,6 +5,7 @@
 #include "GameSettings.h"
 #include "TideCareer.h"
 #include "MenuKit.h"
+#include "TideMakerShow.h"
 
 namespace TideClubLocal { void Shell(const Sign::FPainter& P, FVector2f C, float R); FString Words(const std::string& S); FString BenchName(int B); FString BenchArt(int B); }
 
@@ -305,7 +306,14 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	if (Event.On()) { if (bTop && L > 0) EndShow(P.Faded(L),{A.X+Large.X*.5f,A.Y-10},Age); }
 	else if (bWon)
 	{
-		if (Game.Play)
+		if (Drawn())
+		{
+			const FVector2f C(A.X+Large.X*.5f,A.Y-12);
+			const float U = FMath::Clamp((Age-.8f)/.24f,0.f,1.f);
+			if (U > 0) { P.Star(C,79*(1+1.1f*(1-U)),Ink,(1-U)*70); P.Star(C,70*(1+1.1f*(1-U)),Mustard,(1-U)*70); }
+			if (U >= 1 && !Rang) { Rang = 1; M.Sound(TEXT("pick_difficulty"),3,1); }
+		}
+		else if (Game.Play)
 		{
 			if (const float U = FMath::Clamp((Age-.7f)/.3f,0.f,1.f); U > 0)
 			{
@@ -337,7 +345,8 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 		MenuKit::Tag(Q,{30,30},After >= 0 ? TEXT("Next stop") : Event.Giant() ? TEXT("Nobody is thirsty now") : TEXT("Safe and dry"),EPlate::Teal,FString(),false,28);
 		MenuKit::Fitted(Q,UTF8_TO_TCHAR(Tide::Islands[Shown].Name),{30,412},Right-360,EFont::Sign,46,Ink);
 		if (Event.Giant()) Q.Standing(RiderArt(Event.Boss),{Right-60-330,60},{300,330}); // he had to stay for the picture
-		if (!Event.On()) MenuKit::Stars(Q,{Right-60-110,444},24,Best[Shown][Level],3,false);
+		if (Drawn()) { if (Maker) Maker->OnCard(Q,{Right-60,498},378); }
+		else if (!Event.On()) MenuKit::Stars(Q,{Right-60-110,444},24,Best[Shown][Level],3,false);
 		else if (Event.Trial() && Game.Book.Leaked > 0) MenuKit::Fitted(Q,FString::Printf(TEXT("%d seconds of it for lost lives"),Game.Book.Leaked*Tide::TrialFine),{Right-90,428},370,EFont::ExtraBold,27,Ink,EAlign::Right);
 		P.Layer = Q.Layer;
 	}
@@ -382,13 +391,14 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	const auto Islands_ = [this,&M] { bSetup = true; if (Event.On()) { View = EView::Today; EventCard = Event.Giant() ? 1 : 2; M.PageAt = M.Now; M.Spots.Focus(EventCard == 1 ? "EventBoss" : "EventTrial"); return; } M.Spots.Focus("StartTide"); };
 	const auto Repeat = [this,&M] { if (Event.On()) StartShow(M,Event); else if (Day >= 0) StartDay(M); else Begin(Island,Level,Game.Play); };
 	const float GoY = Top+750, RowY = Top+876;
+	if (Drawn() && Maker) { Maker->Ending(M,P,Mid,GoY); return; }
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	if (After >= 0) M.Button(P,"Onward",EPlate::Mustard,{Mid+34,GoY},{Right-60,108},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[After].Name)),42,[this,&M,After] { Island = After; bSetup = true; M.Spots.Focus("StartTide"); },&Key,false);
 	else M.Button(P,"Again",EPlate::Mustard,{Mid+34,GoY},{Right-60,108},bWon ? TEXT("Play again") : TEXT("Try again"),46,Repeat,&Key,false);
 	bool bCan = false;
 	for (int I = 0; I < Tide::Benches; ++I) bCan |= Tide::Bought(Shop,I) < Tide::BenchSteps && Left >= Tide::BenchCost[Tide::Bought(Shop,I)];
 	if (Event.On()) M.Button(P,"Islands",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("All events"),34,Islands_,nullptr,true);
-	else if (bWon) M.Button(P,"Endless",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Keep going, as long as it holds"),34,[this,&M] { GoOn(M); },nullptr,true);
+	else if (bWon) M.Button(P,"Endless",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Keep going for a high score"),34,[this,&M] { GoOn(M); },nullptr,true);
 	else if (Lost.Len()) M.Button(P,"Retry",EPlate::Cream,{Mid-880,GoY},{840,108},TEXT("Only that wave again, for one star"),34,[this,&M] { TryAgain(M); },nullptr,true);
 	if (bCan)
 	{

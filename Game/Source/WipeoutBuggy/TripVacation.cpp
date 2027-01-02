@@ -773,7 +773,7 @@ namespace
 			.OnEnter([] { if (Vacations().IsValidIndex(TestVacation)) TripVacation::Begin(Vacations()[TestVacation].Name); });
 		P.Number(TEXT("Stamps on that one"), TEXT("stamps"), NAME_None, 1, 0, MostStamps, 0, [] { return Vacations().IsValidIndex(TestVacation) ? float(TripVacation::Stamps(Vacations()[TestVacation].Name)) : 0.f; }, [](double V) { if (Vacations().IsValidIndex(TestVacation)) FTripBook::Get().SetNote(StampKey(Vacations()[TestVacation].Name), float(V)); });
 		P.Number(TEXT("Spare days"), TEXT("days"), NAME_None, 1, 0, 9, 0, [] { return float(Tour().Spare); }, [](double V) { Tour().Spare = int32(V); Tour().Write(); }).Starts(FirstSpare);
-		P.Number(TEXT("Vacation money"), TEXT(""), NAME_None, 10, 0, 999, 0, [] { return float(Tour().Cash); }, [](double V) { Tour().Cash = int32(V); Tour().Write(); }).Starts(30);
+		P.Number(TEXT("Vacation money"), TEXT(""), NAME_None, 10, 0, 999, 0, [] { return float(Tour().Cash); }, [](double V) { Tour().Cash = int32(V); Tour().Write(); }).Starts(0);
 		P.Action(TEXT("One more keepsake"), [] { if (Tour().IsOn()) { Give("Keep", 1.f); Tour().Write(); } }, [] { return Number(Tour().Keeps.Num()); });
 		P.Choice(TEXT("Meet somebody at the roadside now (Enter)"), NAME_None, [] { TArray<FString> All; for (const FMeeting& M : Meetings()) All.Add(M.Title); return All; }, [] { return TestStop; }, [](int32 I) { TestStop = I; }).Starts(0)
 			.OnEnter([] { if (Tour().IsOn() && Tour().Car && Meetings().IsValidIndex(TestStop)) { Tour().Met = Meetings()[TestStop].Name; Tour().Phase = EPhase::Meet; Tour().Write(); } });

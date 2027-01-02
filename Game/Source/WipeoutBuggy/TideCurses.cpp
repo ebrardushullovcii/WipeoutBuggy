@@ -11,7 +11,7 @@ namespace Tide
 		{ "Raincoats", "shower-cap", { "Water and cold do 40% less.", "Water and cold do 60% less.", "Water and cold do 75% less." }, "Lightning, blows, spines and heat" },
 		{ "Rubber boots", "moon-boot", { "Lightning does 40% less.", "Lightning does 60% less.", "Lightning does 75% less." }, "Anything but lightning" },
 		{ "Helmets", "cowboy-hat", { "Blows and spines do 40% less.", "Blows and spines do 60% less.", "Blows and spines do 75% less." }, "Water, cold, lightning and heat" },
-		{ "Strong coffee", "late", { "Slowing, holding and pushing works 28% less.", "Slowing, holding and pushing works 56% less.", "Slowing, holding and pushing works 84% less." }, "Hit hard instead of holding" },
+		{ "Strong coffee", "cup-holder", { "Slowing, holding and pushing works 28% less.", "Slowing, holding and pushing works 56% less.", "Slowing, holding and pushing works 84% less." }, "Hit hard instead of holding" },
 		{ "Beach rent", "roof-tower", { "Each tower past the sixth costs 12 XP a wave.", "Each tower past the sixth costs 24 XP a wave.", "Each tower past the sixth costs 36 XP a wave." }, "Few towers, but big ones" },
 		{ "Good glue", "life-ring-8", { "Swim rings hold for 43% of the road.", "Swim rings hold for 56% of the road.", "Swim rings hold for 69% of the road." }, "Build close to the tank, or ram them" },
 		{ "Prima donna", "disco-ball", { "Your best tower sleeps for the first 12 seconds of a wave.", "Your best tower sleeps for the first 24 seconds of a wave.", "Your best tower sleeps for the first 36 seconds of a wave." }, "Max Volume wakes it, a second star helps" },

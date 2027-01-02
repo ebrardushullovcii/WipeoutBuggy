@@ -110,7 +110,7 @@ namespace TideGround
 		T.LawnA = 0xc2e2f4; T.LawnB = 0xeef8fe; T.Shade = 0x86bfe4; T.SandA = 0x9fd2ec; T.SandB = 0xc8e8f6; T.WetA = 0x6fb4dc; T.WetB = 0x86c4e6; T.DeepC = 0x3f8cc0; T.TrailA = 0x8fb4da; T.TrailB = 0xb4d0ec; T.MudA = 0x5f8cc4; T.MudB = 0x7ca6d6; T.RockA = 0x2f7fb8; T.RockB = 0xb8e4f6;
 		T.Trees = {}; T.Bushes = { { SKI("Snow_heap_#"), 3, .5f, 1.f, 5 } }; T.Cover = {}; T.Groves = 8; T.Blades = 0;
 		T.Stacks = {}; T.Homes = {};
-		T.Marks = { { { SKI("Frozen_bar") }, { 740, 410 }, 180, 1.3f, 10, 5 }, { { SKI("Mountains_2") }, { 1640, 120 }, 30, .05f, 300, 20, EWhere::Water }, { { SHIP("Wreck_2") }, { 60, 900 }, 250, .2f, 700, 12, EWhere::Water }, { { RED("Submarine_Optimist") }, { 760, 1020 }, 80, .6f, 260, 10, EWhere::Water }, { { SKI("Snowman_body"), SKI("Snowman_head_float"), SKI("Snowman_things") }, { 620, 680 }, 180, .3f, 40, 6 } };
+		T.Marks = { { { SKI("Frozen_bar") }, { 740, 410 }, 180, 1.3f, 10, 5 }, { { TEXT("Stone/2") }, { 1590, 150 }, 30, 15.f, 500, 20, EWhere::Water }, { { TEXT("Stone/5") }, { 1700, 250 }, 80, 9.f, 300, 12, EWhere::Water }, { { SHIP("Wreck_2") }, { 60, 900 }, 250, .2f, 700, 12, EWhere::Water }, { { RED("Submarine_Optimist") }, { 760, 1020 }, 80, .6f, 260, 10, EWhere::Water }, { { SKI("Snowman_body"), SKI("Snowman_head_float"), SKI("Snowman_things") }, { 620, 680 }, 180, .3f, 40, 6 } };
 		T.Finds = { { { SKI("Snowballs") }, 1.2f, 8, 3, EWhere::Rim }, { { SKI("Surfer_in_the_snow") }, 1.5f, 3, 3, EWhere::Rim }, { { SKI("Sledge") }, 1.7f, 5, 3, EWhere::Meadow }, { { SKI("Hockey_goal") }, 1.6f, 3, 3, EWhere::Meadow }, { { RED("Deck_chairs") }, 1.2f, 4, 3.6f, EWhere::Rim }, { { SKI("Snow_heap_#") }, 1.8f, 16, 6, EWhere::Water }, { { RED("Rubber_duck") }, 1.f, 3, 6, EWhere::Water } };
 		return T;
 	}
@@ -147,13 +147,7 @@ namespace TideGround
 		T.Homes = { { { CORN("Farm_0"), CORN("Farm_0_windows") }, .7f, 10, 7, 0 }, { { CORN("Popcorn_silo") }, .6f, 10, 5, 0 }, { { CORN("Farm_1"), CORN("Farm_1_windows") }, .7f, 10, 7, 0 }, { { CORN("Wind_pump") }, .8f, 10, 4, 20 }, { { CORN("Farm_2"), CORN("Farm_2_windows") }, .7f, 10, 7, 0 } };
 		T.Marks = { { { CORN("Scarecrow") }, { 1040, 700 }, 180, .36f, 40, 4 }, { { CORN("Tractor") }, { 120, 860 }, 60, 1.5f, 10, 5 }, { { CORN("Popcorn_silo") }, { 1365, 680 }, 0, .5f, 40, 7 }, { { RED("Rowing_boat_0") }, { 1480, 300 }, 30, 2.f, 10, 5, EWhere::Water } };
 		T.Gates = { { { CORN("Gate_County_Fair") }, 0, .05f, .55f, 60 } };
-		// The hedges of the rule, thick and taller than a tower
-		const Tide::Custom C = Tide::FarCustom(int(Tide::Far::Maze));
-		for (size_t I = 0; I + 1 < C.Where.size(); I += 2)
-		{
-			const FVector2D A(C.Where[I].At.X, C.Where[I].At.Y), D = FVector2D(C.Where[I + 1].At.X, C.Where[I + 1].At.Y) - A;
-			T.Fields.Add({ { TEXT("Maps/Corn/Plants/Corn_LOD0"), 1, 1.5f, 1.9f, 5 }, A + D * .5, { D.Size() * .5 + 12, 15 }, 7, 7.5f, float(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X))) });
-		}
+		// The corn of the rule is in TideQuirkShow.cpp, because it can be pressed flat.
 		T.Finds = { { { CORN("Drum_hay_bale") }, 1.9f, 9, 3, EWhere::Meadow }, { { CORN("Cow") }, 1.15f, 5, 4, EWhere::Meadow }, { { CORN("Drum_milk_can") }, 1.5f, 6, 2, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { RED("Drum_buoy_#") }, 1.2f, 4, 4, EWhere::Water } };
 		return T;
 	}

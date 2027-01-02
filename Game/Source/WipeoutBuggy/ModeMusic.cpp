@@ -53,6 +53,13 @@ int32 FModeMusic::TripPiece(FName Land, int32 Turn, bool bLast)
 
 FName FModeMusic::Layer(int32 Piece, int32 Which) { return Songs[FMath::Clamp(Piece - First, 0, Pieces - 1)][FMath::Clamp(Which, 0, FMapMusic::Layers - 1)]; }
 
+float FModeMusic::GoesOnAt(float Played)
+{
+	constexpr float Part = 12.f, Song = 6.f * Part;
+	const float At = FMath::Fmod(FMath::Max(Played, 0.f), Song);
+	return FMath::Fmod(Part * FMath::FloorToFloat((At + Part - 4.f) / Part), Song);
+}
+
 bool FModeMusic::Has(FName Sound)
 {
 	static const TSet<FName> All = [] { TSet<FName> Out; for (const auto& Song : Songs) for (const FName& L : Song) Out.Add(L); return Out; }();
@@ -84,5 +91,6 @@ namespace
 		P.Choice(TEXT("Survival plays"), "TripSongs", [] { return TArray<FString>{ TEXT("All in turn"), TEXT("The land's own song"), TEXT("Windows down"), TEXT("The night shift"), TEXT("The last exit"), TEXT("The land's map"), TEXT("The land's map, second piece") }; },
 			[] { return FModeMusic::OnlyTrip; }, [](int32 I) { FModeMusic::OnlyTrip = I; }).Starts(0);
 		P.Number(TEXT("Survival: the next song after"), TEXT("times"), "TripSongRounds", 1, 1, 10, 0, [] { return FModeMusic::TripRounds; }, [](double V) { FModeMusic::TripRounds = float(V); }).Starts(2);
+		P.Switch(TEXT("Tower Defense: a song goes on where it stopped the last time"), "TideSongGoesOn", [] { return FModeMusic::bGoesOn; }, [](bool b) { FModeMusic::bGoesOn = b; }).Starts(1);
 	});
 }
