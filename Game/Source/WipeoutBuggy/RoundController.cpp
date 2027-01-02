@@ -100,7 +100,7 @@ void ARoundController::BeginPlay()
 			{
 				bPadNow = true;
 				Fingers::Note(true);
-				if (Touch) Touch->LetGo();
+				ReleaseControls();
 			}
 			return;
 		}
@@ -218,6 +218,7 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 	if (Touch->IsArranging()) { Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Type == ETouchType::Began)
 	{
+		if (PageFinger != INDEX_NONE && !Fingers::IsTouchActive(PageFinger)) PageFinger = INDEX_NONE;
 		const bool bMenu = Menus && Menus->IsOpen();
 		const ETouched Kind = bMenu ? ETouched::Menu : Touch->Finger(Index, Type, Pixels) ? ETouched::Drive : Round->IsBuilding() ? ETouched::Build : ETouched::Page;
 		Touched.Add(Index, Kind);
@@ -267,6 +268,10 @@ void ARoundController::BuildFinger(int32 Index, ETouchType::Type Type, FVector2f
 	}
 	if (Type == ETouchType::Began)
 	{
+		TArray<int32, TInlineAllocator<4>> Dead;
+		for (const TPair<int32, FVector2f>& P : BuildFingers) if (P.Key != Index && !Fingers::IsTouchActive(P.Key)) Dead.Add(P.Key);
+		for (const int32 D : Dead) BuildFingers.Remove(D);
+		if (BuildFingers.IsEmpty()) bPinch = bPlacing = false;
 		BuildFingers.Add(Index, Pixels);
 		if (BuildFingers.Num() > 1) { if (bPlacing && FPlatformTime::Seconds() - PlacingSince < .25) Panel->KeepPlace(true); // both came down for a zoom, so the first one didn't mean to move it
 			 bPlacing = false; bPinch = true; Forget(); return; }
@@ -461,7 +466,7 @@ void ARoundController::PlayerTick(float Dt)
 			if (Round->Items()) Round->Items()->Cancel();
 			Panel->Opened();
 		}
-		bDrag = bFromTray = false; DragType = NAME_None;
+		bDrag = bFromTray = bPinch = bPlacing = false; DragType = NAME_None; BuildFingers.Reset();
 		Panel->BuildSky(bBuild);
 	}
 	bWasBuilding = bBuild;
@@ -511,6 +516,7 @@ void ARoundController::PlayerTick(float Dt)
 		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
 	}
 	const bool bModal = bMenu || Panel->IsModal();
+	if (!bModal && !Round->IsOver()) PageFinger = INDEX_NONE;
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	const ADamFinale* Finale = ADamFinale::Get(GetWorld());

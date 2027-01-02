@@ -74,7 +74,7 @@ void ARaceController::BeginPlay()
 			{
 				bPadNow = true;
 				Fingers::Note(true);
-				if (Touch) Touch->LetGo();
+				ReleaseControls();
 			}
 			return;
 		}
@@ -180,6 +180,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	if (Race && Race->GetSound()) Race->GetSound()->Say(bOn ? "ui_pause" : "ui_resume");
 	bStopped = bOn;
 	if (!bOn) bPadGone = false;
+	PageFinger = INDEX_NONE;
 	Resume = !bOn && FGameSettings::Live.bCountdown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
 	if (bOn && Panel) Panel->Paused(bAskAgain);
 	if (bOn) PadRumble::Stop(this);
@@ -194,7 +195,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 void ARaceController::Again()
 {
 	PadRumble::Stop(this);
-	bPadGone = bStopped = false; Resume = 0.f;
+	bPadGone = bStopped = false; Resume = 0.f; PageFinger = INDEX_NONE;
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
@@ -274,6 +275,7 @@ bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type 
 	}
 	if (Touch->IsArranging()) { PageFinger = INDEX_NONE; Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Touch->Finger(Index, Type, Pixels)) return true;
+	if (Type == ETouchType::Began && PageFinger != INDEX_NONE && !Fingers::IsTouchActive(PageFinger)) PageFinger = INDEX_NONE;
 	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
 	if (PageFinger != Index) return true;
 	if (Type == ETouchType::Ended) PageFinger = INDEX_NONE;
@@ -392,7 +394,7 @@ void ARaceController::PlayerTick(float Dt)
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->KeepHolding(Resume > 0.f ? FBuggyInput() : Still);
 	}
 	LookAround(!bMouse && MayLook() && Resume <= 0.f);
-	if (!bModal) { StepWait = 0.f; bStickFree = false; return; }
+	if (!bModal) { PageFinger = INDEX_NONE; StepWait = 0.f; bStickFree = false; return; }
 	double X, Y;
 	if (!Fingers::Used() && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && Pointer.Moved(FVector2D(X, Y)))
 	{

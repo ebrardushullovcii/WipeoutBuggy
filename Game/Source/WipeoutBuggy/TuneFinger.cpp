@@ -186,6 +186,7 @@ bool UTunePanel::Finger(ETouchType::Type Type, int32 Index, const FVector2D& At)
 	{
 		const FTuneSpot S = Panel->Find(At);
 		if (S.Part == ETunePart::None) return false; // beside the menu it's the game's
+		if (Hand.Index != INDEX_NONE && Hand.Index != Index && !Fingers::IsTouchActive(Hand.Index)) { Panel->Held = Panel->Under = {}; Hand.Index = INDEX_NONE; }
 		if (Hand.Index != INDEX_NONE && Hand.Index != Index) return true;
 		Fingers::Note(false);
 		FPhoneHeat::Busy();

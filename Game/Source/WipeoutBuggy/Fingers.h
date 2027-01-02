@@ -23,6 +23,8 @@ namespace Fingers
 	bool Three(const APlayerController& Who, int32 Index, ETouchType::Type Type);
 	/** Drop tracked touches (call, lock screen, app switch) so no phantom finger stays stuck. */
 	void Reset();
+	/** False on an iPhone when iOS no longer reports this touch pointer active (cancelled by system gesture, screenshot, or palm rejection). */
+	bool IsTouchActive(int32 Index);
 	/** A short vibration of the phone: Tick for a button, Bump for a landing or somebody rammed, Thump for a hard one, Cheer for a chest. The setting for vibration counts. */
 	enum class EBuzz : uint8 { Tick, Bump, Thump, Cheer };
 	void Buzz(EBuzz How);

@@ -6373,6 +6373,40 @@ namespace
 		Expect(Tune->Finger(ETouchType::Moved, 1, FVector2D::ZeroVector), "unowned Moved over F1 panel stays absorbed");
 		Expect(!Tune->Finger(ETouchType::Ended, 1, FVector2D::ZeroVector), "unowned Ended over F1 panel must not be swallowed");
 	}
+
+	/** A dropped Ended event on a modal or in Build mode must not permanently lock out taps or stick pinch-zoom. */
+	static void TestPhoneStuckPageFinger(const std::string&)
+	{
+		const std::string Dir = TempDir("phone_stuck_finger");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -faketouches -ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (!PC || !R || !PC->Touch || !PC->Panel) { Expect(false, "opened phone round controller"); return; }
+		Expect(Fingers::Has(), "-faketouches must enable Fingers::Has()");
+
+		// 1. Finger 0 starts in Build mode and its Ended is dropped by iOS. Leaving and re-entering Build must clear BuildFingers so finger 1 doesn't pinch-zoom.
+		R->SetBuilding(true);
+		PC->PlayerTick(0.016f);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch1), ETouchType::Began, FVector2D(960., 540.), 1.f, 1);
+		Expect(PC->BuildFingers.Num() == 1, "finger 0 recorded in BuildFingers");
+		R->SetBuilding(false);
+		PC->PlayerTick(0.016f);
+		Expect(PC->BuildFingers.IsEmpty() && !PC->bPinch, "leaving Build mode must clear stale BuildFingers");
+		R->SetBuilding(true);
+		PC->PlayerTick(0.016f);
+		PC->InputTouch(FTouchId(FInputDeviceId(), ETouchIndex::Touch2), ETouchType::Began, FVector2D(960., 540.), 1.f, 2);
+		Expect(PC->BuildFingers.Num() == 1 && !PC->bPinch, "fresh single finger after stale Build touch must not trigger pinch-zoom");
+		R->SetBuilding(false);
+		PC->PlayerTick(0.016f);
+
+		// 2. Stale PageFinger from a dropped modal Ended must clear once no modal is open.
+		PC->PageFinger = 0;
+		PC->PlayerTick(0.016f);
+		Expect(PC->PageFinger == INDEX_NONE, "PageFinger must clear once modal closes");
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6630,6 +6664,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
 		{ "phone_good_app", false, TestPhoneGoodApp },
 		{ "phone_three_finger_f1", false, TestPhoneThreeFingerF1 },
+		{ "phone_stuck_page_finger", true, TestPhoneStuckPageFinger },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

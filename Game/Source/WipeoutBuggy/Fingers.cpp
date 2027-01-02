@@ -4,6 +4,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 #include "Misc/CommandLine.h"
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
@@ -49,9 +50,31 @@ namespace Fingers
 		ThreeSince = -1.;
 	}
 
+	bool IsTouchActive(int32 Index)
+	{
+#if PLATFORM_IOS
+#if !UE_BUILD_SHIPPING
+		FString Script;
+		static const bool bScripted = FParse::Value(FCommandLine::Get(), TEXT("FingerPlay="), Script);
+		if (bScripted) return true;
+#endif
+		// Slate knows which touches are still live on iOS, including ones iOS cancelled without sending Ended.
+		struct FAsk : FSlateUser { static bool IsThere(const FSlateUser& Who, int32 Touch) { return (Who.*&FAsk::IsTouchPointerActive)(Touch); } };
+		const TSharedPtr<const FSlateUser> User = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetUser(0) : nullptr;
+		return !User || FAsk::IsThere(*User, Index);
+#else
+		(void)Index;
+		return true;
+#endif
+	}
+
 	bool Three(const APlayerController& Who, int32 Index, ETouchType::Type Type)
 	{
-		if (Type == ETouchType::Began) ThreeDown.Add(Index, FPlatformTime::Seconds()); else if (Type == ETouchType::Ended) ThreeDown.Remove(Index);
+		const double Now = FPlatformTime::Seconds();
+		if (Type == ETouchType::Began) ThreeDown.Add(Index, Now); else if (Type == ETouchType::Ended) ThreeDown.Remove(Index);
+		TArray<int32, TInlineAllocator<4>> Dead;
+		for (const TPair<int32, double>& P : ThreeDown) if (P.Key != Index && Now - P.Value > .15 && !IsTouchActive(P.Key)) Dead.Add(P.Key);
+		for (const int32 D : Dead) ThreeDown.Remove(D);
 		if (ThreeDown.Num() < 3) { ThreeSince = -1.; return false; }
 		if (ThreeSince < 0.)
 		{
