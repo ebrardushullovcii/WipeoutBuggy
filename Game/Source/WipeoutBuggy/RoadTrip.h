@@ -14,6 +14,7 @@
 #include "TripScreens.h"
 #include "TripExits.h"
 #include "TripShows.h"
+#include "TripToys.h"
 #include "RoadTrip.generated.h"
 
 class FEndlessLand;
@@ -118,6 +119,8 @@ public:
 	FTripExits Exits;
 	/** What the lands do to everybody. */
 	FTripShows Shows;
+	/** What the things along the road do when the car comes by. */
+	FTripToys Toys;
 	/** On to another land, with the car at its start. Whoever is around stays where he is, so do it while nobody matters. */
 	void Visit(int32 Zone);
 	/** The crowd puts on what people wear in this land. */
@@ -170,6 +173,7 @@ private:
 	friend class FTripTips;
 	friend class FTripExits;
 	friend class FTripShows;
+	friend class FTripToys;
 	friend struct FTripSave;
 	friend struct FTripLadders;
 	friend struct FTripDares;

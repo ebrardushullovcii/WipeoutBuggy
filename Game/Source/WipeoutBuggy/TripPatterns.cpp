@@ -16,7 +16,7 @@ namespace
 	{
 		static const TMap<FName, FPattern> All = {
 			{ "Donuts", { 2, 1.35f, 1, false } }, { "Fins", { 2, 1.3f, 1, false } }, { "Rows", { 3, 1.25f, 1, false } }, { "Swing", { 2, 1.2f, 1, true } }, { "Bombs", { 3, 1.05f, 1, false } },
-			{ "Pincers", { 2, 1.15f, 1, false } }, { "Carousel", { 1, 6.2f, 0, true } }, { "Clock", { 14, .27f, 3, true } }, { "Ripples", { 4, .6f, 2, true } } };
+			{ "Pincers", { 2, 1.15f, 1, false } }, { "Carousel", { 1, 6.2f, 0, true } }, { "Clock", { 14, .27f, 3, true } }, { "Ripples", { 4, .6f, 2, true } }, { "Claw", { 1, 1.7f, 1, true } } };
 		return All.Find(Act);
 	}
 	float Angle(const FVector2f& V) { return FMath::Atan2(V.Y, V.X); }
@@ -102,6 +102,13 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		const int32 Ring = i < 4 ? i : 7 - i;
 		if (Ring == 0) Mark(Trip, EKind::Circle, S.Flat(), 720.f, 1.2f, 11.f, By, S.Id);
 		else Mark(Trip, EKind::Donut, S.Flat(), (Ring + 1) * 720.f, 1.2f, 11.f, By, S.Id).Length = Ring * 720.f;
+	}
+	else if (B.Act == "Claw")
+	{
+		// The big claw hangs over the car and comes along, then it stops and drops. TripShowsNew.cpp draws it.
+		FTripDanger& D = Mark(Trip, EKind::Circle, Soon(Trip, .4f), 420.f, 2.2f, 14.f, By, S.Id);
+		D.Kick = 1100.f; D.bFollows = true;
+		Trip.Noise("CaptainSwitch", S.Pos);
 	}
 }
 

@@ -219,7 +219,7 @@ SecretSki,Clean gates,SecretSki,Total,1,Card,BlackDiamond,None,True,False,Solve 
 SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve secrets in 2 different lands
 SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
 SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
-SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
+SecretsAll,Knows every trick,Secrets,Total,9,Look,GrandExplorer,None,False,False,Solve the secret of every land
 CurioPicnicBox,Scenic lunch,Sights,Total,10,Card,PicnicBox,None,False,False,Stop at 10 roadside sights
 CurioDashCam,Caught on tape,Shaves,Total,40000,Card,DashCam,None,False,False,"Race closely past 40,000 surfers"
 CurioBowlingBall,Spare lane,Rammed,Total,12000,Card,BowlingBall,None,False,False,"Ram 12,000 surfers"
@@ -295,3 +295,5 @@ StampAll,Never went to work again,Stamps,Total,32,Money,12000,StampTwentyFour,Fa
 StampHard,Vacation from hell,StampTop,Trip,4,Money,2500,StampFour,False,False,Get the wipeout stamp of any vacation
 CleanVacation,Perfect weather,CleanVacations,Total,1,Money,800,StampOne,False,False,Finish a vacation without losing a spare day
 Hoarder,Trunk full of junk,Keepsakes,Trip,9,Money,900,StampOne,False,False,Come home with 9 keepsakes
+SecretPark,Human pinball,SecretPark,Total,1,Card,GoldenTicket,None,True,False,Solve the secret of Lunatic Park
+LocalPark,Season ticket,Kills@Park,Total,200000,Local,Park,None,False,False,"Beat 200,000 surfers at Lunatic Park"

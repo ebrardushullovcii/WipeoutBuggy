@@ -190,6 +190,11 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 			}
 			continue;
 		}
+		if (D.bFollows && D.Share(Clock) < .42f)
+		{
+			// It aims at where the car will be, so going straight on gets you caught and a turn or the brake doesn't.
+			D.At += (Soon(Trip, float(D.Lands - D.Born) * .58f) - D.At).GetClampedToMaxSize(6500.f * Dt);
+		}
 		if (D.Turns != 0.f)
 		{
 			if (Clock < D.Lands) continue;

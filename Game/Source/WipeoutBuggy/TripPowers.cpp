@@ -59,6 +59,19 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 		Blast(18.f, 50.f + 30.f * Flips);
 		Effects->Splash(Buggy->GetActorLocation(), 1.4f, EFxLook::Snow);
 	}
+	// In the park every clean landing sets off a ring of fireworks.
+	if (TripSettings::bPowers && Land->AllZones()[ZoneIndex].Name == "Park")
+	{
+		Blast(13.f, 45.f + 30.f * Flips);
+		const FLinearColor Sparks[] = { FLinearColor(1.f, .28f, .5f), FLinearColor(1.f, .72f, .2f), FLinearColor(.25f, .8f, 1.f), FLinearColor(.55f, 1.f, .45f), FLinearColor(.75f, .45f, 1.f) };
+		const FVector P = Buggy->GetActorLocation();
+		for (int32 i = 0; i < 5; ++i)
+		{
+			const float A = i * UE_TWO_PI / 5.f + News.RoundSeconds;
+			Effects->Burst(P + FVector(FMath::Cos(A) * 800., FMath::Sin(A) * 800., 520.), 26, 2.f, Sparks[i], Sparks[(i + 2) % 5], 1.6f, 420.f);
+		}
+		Noise("LootDrop", P);
+	}
 }
 
 namespace

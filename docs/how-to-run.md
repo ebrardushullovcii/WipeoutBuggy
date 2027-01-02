@@ -199,6 +199,7 @@ Blue lines differ from the default.
 | Road Trip dares | Start any of the 40 dares, win the running one, turn all weapons into other ones, and pack or unpack each piece of extra luggage for the next trip |
 | Road Trip days | Play as if it were some days later, start the trip of any day, of the week or any surprise trip by its number, and forget the medals of this week |
 | Road Trip detours | Start any of the ten steps on any route, and set how many are done there |
+| Road Trip vacations | Pack for any of the eight vacations, set its stamps, spare days and vacation money, one more keepsake, meet any of the 16 people at the roadside, or end the vacation |
 | Road Trip deals | Deals at the roadside on or off, when the first comes and how long until the next, where the sign stands and how wide it is, how much deals give and cost, and a button that puts up any of the six right now |
 | Road Trip laps | Endless laps after the win on or off, minutes per lap, how hard laps escalate, show or hide the lap counter and records board, jump to the next lap or any lap 1 to 10, offer or grant any of the twelve lap-only prizes, and reset lap records |
 | Road Trip stops | Only on a trip: jump to any of the eight lands |
@@ -207,6 +208,7 @@ Blue lines differ from the default.
 | Tower Defense: view | Hidden like the page above. Where the camera stands from above and behind the car, the sun, its shade and how late it gets by the last wave, rings, health bars, faces over bosses. Also how big surfers, bosses, towers and the tank are, and a switch for each kind of effect |
 | Tower Defense: islands | Hidden like the pages above. Plants, hills, things on the beach and brush strokes on the ground |
 | Tower Defense: what the islands do | Hidden like the pages above. How often each island's own event comes, how big it looks, the water on flooded roads and the warning before it |
+| Road Trip toys | Only on a trip: whether the things along the road react to the car, how high trampolines throw it, how hard they hit the crowd, and a tour that goes to the next kind of toy in this land. It also shows which one went off last, how many were used and how many people flew |
 | Inspect scenery | On the Maps page, enter a spot in metres (X east, Y north, Z up) and turn the view on. Orbit it, change the distance or look down. The starting spot is a poplar south of the Corn field. Close F1 to see the buggy again. The view leaves the car where it is and play continues. |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Trees and plants | Only where plants grow: whether the graphics card or the processor picks what to draw, how far away they keep their detail, and their shadows |
