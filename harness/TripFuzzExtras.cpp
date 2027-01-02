@@ -88,6 +88,7 @@ namespace
 	bool Finite(double V) { return std::isfinite(V); }
 	bool Finite(float V) { return std::isfinite(V); }
 	bool Finite(const FVector& V) { return Finite(V.X) && Finite(V.Y) && Finite(V.Z); }
+	bool Finite(const FVector2f& V) { return Finite(V.X) && Finite(V.Y); }
 	bool Finite(const FRotator& R) { return Finite(R.Pitch) && Finite(R.Yaw) && Finite(R.Roll); }
 
 	struct FCachedMap
