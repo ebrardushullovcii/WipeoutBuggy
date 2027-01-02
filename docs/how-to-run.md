@@ -210,7 +210,7 @@ Blue lines differ from the default.
 | Tower Defense: islands | Hidden like the pages above. Plants, hills, things on the beach, small scenes on open lawns, big patterns and brush strokes on the ground |
 | Tower Defense: life around the islands | Hidden like the pages above. Boats, planes, gulls, clouds and far islands, and how fast they go |
 | Tower Defense: what the islands do | Hidden like the pages above. How often each island's own event comes, how big it looks, the water on flooded roads and the warning before it |
-| Tower Defense: islands with a rule | Hidden like the pages above. What shows the rules of the ten islands that have one |
+| Tower Defense: islands with a rule | Hidden like the pages above. What shows the rules of the eleven islands that have one |
 | Inspect scenery | On the Maps page, enter a spot in metres (X east, Y north, Z up) and turn the view on. Orbit it, change the distance or look down. The starting spot is a poplar south of the Corn field. Close F1 to see the buggy again. The view leaves the car where it is and play continues. |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Trees and plants | Only where plants grow: whether the graphics card or the processor picks what to draw, how far away they keep their detail, and their shadows |

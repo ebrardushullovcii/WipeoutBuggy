@@ -214,15 +214,14 @@ struct FTideScene : FTideEye
 		for (const auto& A : G.Towers) if (A.Merge >= 0) { Disc(P, A.Pos, 62, FTideBoard::Shade(A.Merge), .5f); }
 		struct FOne { float Y; int Kind, Index; };
 		std::vector<FOne> All;
-		const Tide::Point End = G.Road.Nodes.back();
-		All.push_back({ End.Y, 0, 0 });
+		for (int I = 0; I < G.Tanks(); ++I) All.push_back({ G.Roads[I].Nodes.back().Y, 0, I });
 		for (int I = 0; I < int(G.Towers.size()); ++I) All.push_back({ G.Towers[I].Pos.Y, 1, I });
 		for (int I = 0; I < int(G.Pack.size()); ++I) All.push_back({ G.Pack[I].Pos.Y, 2, I });
 		if (bPlaces) All.push_back({ C.Y, 3, 0 });
 		std::stable_sort(All.begin(), All.end(), [](const FOne& A, const FOne& Z) { return A.Y < Z.Y; });
 		for (const FOne& X : All) switch (X.Kind)
 		{
-		case 0: Stand(P, G.Life * 3 > G.Full * 2 ? "tank0" : G.Life * 3 > G.Full ? "tank1" : "tank2", End); break;
+		case 0: Stand(P, G.Filled(X.Index) * 3 > 2 ? "tank0" : G.Filled(X.Index) * 3 > 1 ? "tank1" : "tank2", G.Roads[X.Index].Nodes.back()); break;
 		case 1:
 		{
 			const Tide::Structure& A = G.Towers[X.Index];
@@ -244,7 +243,7 @@ struct FTideScene : FTideEye
 		using namespace Sign;
 		TGuardValue<bool> Through(FTideBoard::bThrough, true);
 		const Tide::Match& G = B.Game;
-		P.Bar(Spot(G.Road.Nodes.back()) + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
+		for (int I = 0; I < G.Tanks(); ++I) P.Bar(Spot(G.Roads[I].Nodes.back()) + FVector2f(-59, 30), { 118, 18 }, G.Filled(I), Green);
 		B.Tags(P);
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs, as in the real level.
 		TArray<const Tide::Unit*> Hurt;

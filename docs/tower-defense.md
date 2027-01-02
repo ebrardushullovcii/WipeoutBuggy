@@ -56,8 +56,9 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 | Lighthouse Point | Full beam: the light gets twice as wide | More towers are in it than ever |
 | Bargain Bay | A closing sale: for a few seconds everything is half price | Buy while they walk |
 | Lost in the Corn | Something presses the corn flat | Everybody sees everything |
+| Twin Tanks | Somebody fills one tank with lemonade, and the whole wave goes there | The sign says which tank. Get that side ready |
 
-**Ten islands have a rule of their own** that changes how you build there. The sign says it when a game begins, and so does the island page. The rules are in `TideQuirks.cpp`, the islands with their roads, waves, events and jobs in `TideFarIslands.cpp`, how they look in `TideFarLooks.cpp`, and what shows the rule in `TideQuirkShow.cpp`. An island gets one by a `Custom` in its table, and all others play exactly as before.
+**Eleven islands have a rule of their own** that changes how you build there. The sign says it when a game begins, and so does the island page. The rules are in `TideQuirks.cpp`, the islands with their roads, waves, events and jobs in `TideFarIslands.cpp`, how they look in `TideFarLooks.cpp`, and what shows the rule in `TideQuirkShow.cpp`. An island gets one by a `Custom` in its table, and all others play exactly as before.
 
 | Island | Its rule |
 |---|---|
@@ -71,6 +72,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 | Lighthouse Point | A beam goes round. In it, towers work twice as fast |
 | Bargain Bay | Every wave another tower is half price, upgrades too |
 | Lost in the Corn | Towers can't see through the corn |
+| Twin Tanks | The road forks, and a tank stands at either end. At the fork, surfers go for the fuller one, and the two together are your lives |
 
 **How `TideCrew` shows a match:** it reads `Tide::Match` and never changes it. It fills a round that isn't played (`ARoundGame::bStage`) with the real classes: `ATowerActor` for towers, `ACrowd` for surfers and bosses, `AFxField` for effects. Each tower attacks with its own real act, and damage there counts for nothing, because the match decides who is hit. A merged tower is two real halves joined by the game's own merging. Heroes are the drivers (`FShownCar`), each in a car of their own, because from above nobody sees who's at the wheel. Everything is shown larger than it is, or it would be too small from up there. Some effects are smaller on a stage, because a cloud or tornado seen from above hides who is under it.
 
@@ -166,7 +168,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 | Back | Esc | B |
 
 - **A game** is 20 waves on Easy, 30 on Medium, 40 on Hard and 50 on Storm, with a boss every tenth, and the rules can go on for ever after that. A new kind of surfer comes on its own first, and after a hard wave comes an easy one. All lives left give three stars, 10 or more two.
-- **Twenty-three islands and the king's own.** Ten have a rule of their own. The others ask for different plans: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). How many wins open an island is its `Opens` in the tables. There are always a few new ones to choose from, and the king waits behind 13 wins.
+- **Twenty-four islands and the king's own.** Eleven have a rule of their own. The others ask for different plans: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). How many wins open an island is its `Opens` in the tables. There are always a few new ones to choose from, and the king waits behind 13 wins.
 - **How hard it is,** counted over 200 games for each island and level: a bot that plans, hires a hero and finishes its upgrades wins 100, 98, 97 and 80 of 100 on Easy, Medium, Hard and Storm, one that only looks for good places 99, 81, 62 and 14, and one that builds anywhere 95, 30, 7 and 0. Each island is balanced with its own health in `TideIslands.cpp`. A boss has less health on a short road, because there is less time to beat it. Count again after every change to towers or riders.
 - **Where on the road waves are stopped:** about 70% of them between a third and three quarters of the way (`play reach`). Before that, half of them never got past the first third, and four towers at the entrance won nearly every game on all three levels. Three things changed that. New surfers wear a swim ring that lets only a quarter of every hit through, until it slips off after 30% of the road (bosses have none). Whoever loses too many seconds in one place gets stubborn and walks on, and can be held again further along. And everybody walks at a slightly different pace, so a wave stretches out. Four towers at the entrance now win about 55, 10 and 10 of 100.
 - **How many surfers one can still tell apart:** about 35 to 45 at 1080p. It isn't the number that hides them, it's the pile: where towers hold a crowd, only a third of 45 kites could be seen well. So surfers push apart, whoever is held in one place for long gets stubborn, and waves are spread out so that few have more on the road at once.

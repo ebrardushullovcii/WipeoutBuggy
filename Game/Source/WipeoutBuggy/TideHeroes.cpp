@@ -65,7 +65,7 @@ namespace Tide
 		inline float Edge(int Map, float In, float Usual) { return In > -22 && CustomOf(Map).What == Quirk::Rocks ? 50 : Usual; }
 		inline bool RouteDry(const Match& M, Point P)
 		{
-			if (PtDistSq(P, M.Road.Nodes.back()) < 104.f * 104.f) return false;
+			if (M.NearTank(P, 104.f)) return false;
 			const float In = Inland(M.Map, P);
 			bool bWet = In < 14;
 			if (!bWet)
@@ -182,7 +182,7 @@ namespace Tide
 				for (int I = 0; I < FineW * FineH; ++I)
 				{
 					const Point P{ (I % FineW + .5f) * float(FineCell), (I / FineW + .5f) * float(FineCell) };
-					if (PtDistSq(P, M.Road.Nodes.back()) < 88.f * 88.f) continue;
+					if (M.NearTank(P, 88.f)) continue;
 					bool bWet = Inland(M.Map, P) < 4;
 					for (const Pool& X : Islands[M.Map].Pools)
 					{
@@ -406,7 +406,7 @@ namespace Tide
 			const auto Clears = [this](Point P) { for (const auto& F : Towers) if (F.Star < 0 && PtDistSq(P, F.Pos) < DriveWide * DriveWide) return false; return true; };
 			const auto CanSqueeze = [this, &Clears](Point P)
 			{
-				if (PtDistSq(P, Road.Nodes.back()) < 88.f * 88.f || !Clears(P)) return false;
+				if (NearTank(P, 88.f) || !Clears(P)) return false;
 				const float In = Inland(Map, P);
 				bool bWet = In < 4;
 				if (!bWet)
@@ -452,7 +452,7 @@ namespace Tide
 	}
 	bool Match::Rolls(Point P) const
 	{
-		if (PtDistSq(P, Road.Nodes.back()) < 92.f * 92.f) return false;
+		if (NearTank(P, 92.f)) return false;
 		const float In = Inland(Map, P);
 		bool bWet = In < 8;
 		if (!bWet)
