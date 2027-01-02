@@ -1300,6 +1300,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Cached levels + fast shadow slope"), 1.f }, { TEXT("Trace each level + 4x OnSlope, as before"), 0.f } },
 		[](float V) { AArsenal::bFloorCache = V > 0.5f; });
 
+	AddOpt("FloorMisses", TEXT("OPT: Remember where weapon effects find no ground"),
+		{ { TEXT("Rays remembered"), 1.f }, { TEXT("Three rays every time, as in 13.10"), 0.f } },
+		[](float V) { AArsenal::bFloorMisses = V > 0.5f; });
+
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
 		[](float V) { FInstancePool::bFastBounds = V > 0.5f; });

@@ -164,6 +164,8 @@ public:
 	static inline int32 WeaponShadowMode = 1;
 	/** F1 "What costs speed": fill proven empty-air floor levels below a traced height and reuse the 1 m quad slope for soft weapon shadows. */
 	static inline bool bFloorCache = true;
+	/** Where a ray finds no ground, over the sea or beyond an edge, what the rays hit is remembered too. Off: three rays again every time. */
+	static inline bool bFloorMisses = true;
 	/** F1 "What costs speed": skip empty weapon draw setups, off-screen shadow floor probes, and extra trig in weapon draw. */
 	static inline bool bDrawFast = true;
 	void SyncWeaponShadows() { Props.SetShadows(WeaponShadowMode == 0); }
@@ -369,6 +371,9 @@ private:
 	TArray<FBossInView> BossScratch;
 	FRandomStream Dice;
 	mutable TMap<int32, FGroundHeights> Floors;
+	/** What the three rays of a square found where at least one of them found nothing. Not the height itself: that depends on who asks. */
+	struct FFloorMiss { float Z[3] = { 0.f, 0.f, 0.f }; uint8 Hits = 0; };
+	mutable TMap<FIntVector, FFloorMiss> Misses;
 	mutable int32 LastFloorLevel = MIN_int32;
 	mutable FGroundHeights* LastFloorPtr = nullptr;
 	/** Looked for once per square metre and deck: the floor below it, or far below zero where there is none. */

@@ -463,8 +463,16 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 		// The middle of three points off the grid, like for the surfers. The gaps between a bridge's planks can lie exactly on whole metres, and then the ground would be the river below.
 		static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
 		float Found[3];
+		if (bFloorMisses)
+			if (const FFloorMiss* Known = Misses.Find(FIntVector(CX, CY, Level)))
+			{
+				for (int32 i = 0; i < 3; ++i) Found[i] = Known->Hits & (1 << i) ? Known->Z[i] : FromZ;
+				return FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
+			}
 		bool bAllHit = true;
 		float MaxHit = -1e30f;
+		FFloorMiss Miss;
+		int32 Traced = 0;
 		for (int32 RayIdx = 0; RayIdx < 3; ++RayIdx)
 		{
 			// Two equal heights settle the median. We still need the third hit
@@ -481,7 +489,8 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 			if (bHit)
 			{
 				const float HitZ = (float)Hit.ImpactPoint.Z;
-				Found[RayIdx] = HitZ;
+				Found[RayIdx] = Miss.Z[RayIdx] = HitZ;
+				Miss.Hits |= 1 << RayIdx;
 				if (HitZ > MaxHit) MaxHit = HitZ;
 			}
 			else
@@ -489,11 +498,18 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 				Found[RayIdx] = FromZ;
 				bAllHit = false;
 			}
+			++Traced;
 		}
 		const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
 		// Only cache cells where all 3 rays hit solid ground (matching ACrowd::Ground): miss cells fall back to
 		// FromZ, so caching a miss would let visual DrawWeapons()/RestOnSlope() queries leak FromZ into gameplay.
 		if (bAllHit) LevelHeights.Add(CX, CY, Mid);
+		// So a miss remembers the rays. Without the third one only if both others found nothing: then the middle is FromZ, whatever the third says.
+		else if (bFloorMisses && (Traced == 3 || Miss.Hits == 0))
+		{
+			if (Misses.Num() > 200000) Misses.Reset(); // a round that goes on for hours
+			Misses.Add(FIntVector(CX, CY, Level), Miss);
+		}
 		// Every lower level whose Top lies strictly above MaxHit (by >=5 cm) traversed proven empty air on all 3 rays and must yield the exact same Mid.
 		if (bFloorCache && bAllHit && MaxHit <= Top)
 		{
