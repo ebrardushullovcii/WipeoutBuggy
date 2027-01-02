@@ -309,6 +309,7 @@ namespace Tide
 			const size_t At = size_t(K)*Count + I;
 			Towers[I].Fast *= 1 + FastBuf[At]; Towers[I].Strong *= 1 + StrongBuf[At]; Towers[I].Far *= 1 + FarBuf[At];
 		}
+		Track.ApplySupport(*this);
 	}
 
 	void Match::Work(Structure& T, float Dt)

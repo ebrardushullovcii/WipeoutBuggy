@@ -471,7 +471,8 @@ namespace Tide
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
 			Grip = 5;
-			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
+			const float StreakMul = Track.OnWheelRam(*this, T);
+			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage*StreakMul);
 			Grip = 1;
 			if (U.Health <= 0) { ++Book.Rammed; if (U.Boss()) ++Book.Toppled; }
 			U.Floats = false; // and the swim ring flies off

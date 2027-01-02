@@ -4,6 +4,7 @@
 // The overhead board and the balance player call the same operations in 1920 by 1080 design pixels.
 #include "TideIslands.h"
 #include "TideEvents.h"
+#include "TideRaces.h"
 #include <vector>
 
 namespace Tide
@@ -230,7 +231,7 @@ namespace Tide
 	/** A crate that falls from the sky. The driver opens it by driving there. */
 	enum class Treat { Coins, Hurry, Sea, Count };
 	struct Parcel { Point Pos; Treat What; float Age = 0, Left = 45; bool Landed() const { return Age >= .95f; } };
-	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board, Hook, Splash };
+	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board, Hook, Splash, Gate, Medal };
 	/** A hero's car: pixels a second at full speed, and how far from its middle it hits people. */
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
@@ -279,6 +280,9 @@ namespace Tide
 		void Begin(int Which, int Difficulty, int Special = 0, unsigned Seed = 77);
 		// TideEvents.cpp: what the island does by itself.
 		Happening Act;
+		// TideRaces.cpp: between-wave buggy courses and manual wheel incentives.
+		Course Track;
+		bool LayCourse(unsigned Salt = 0) { return Track.Prepare(*this, Salt); }
 		/** Whether that wave brings it, the seconds until it starts or -1, and the road that wave gets for it. */
 		bool Stirs(int Number) const;
 		float Until() const;

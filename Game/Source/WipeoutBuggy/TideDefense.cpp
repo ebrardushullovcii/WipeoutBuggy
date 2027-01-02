@@ -56,6 +56,7 @@ namespace Tide
 		Falls = Won(Prize::Crates) ? 2 : 1;
 		Due = Wave >= 2 && !Rule().Pure && Special.Count == 0 ? 5.f + float((Fortune >> 9) % 8) : -1;
 		if (Rule().Parade && Wave%5 == 0) Coming.push_back({ Van + std::min(King-Van, Wave/7), 1, -1 });
+		Track.OnWaveStart(*this);
 		return true;
 	}
 	void Match::Skip(int Number)
@@ -63,6 +64,7 @@ namespace Tide
 		Pack.clear(); Effects.clear(); Things.clear(); Parcels.clear(); Coming.clear(); Surge = -1;
 		State = Phase::Ready; Life = Full;
 		Wave = std::max(Number, 1)-1;
+		Track.Clear();
 	}
 	void Match::Only(int Type, int Count)
 	{
@@ -163,6 +165,7 @@ namespace Tide
 			}
 		}
 		Support();
+		Track.OnTowerBuilt(*this);
 		EffectAt(Cue::Build,P,P,Type,.38f);
 		return At;
 	}
@@ -282,6 +285,7 @@ namespace Tide
 		for (auto& T : Towers) T.Kick = std::max(0.f, T.Kick-Dt);
 		for (Unit& U : Pack) U.Hit -= Dt;
 		for (auto& T : Towers) if (T.Star >= 0) Drive(T,Dt);
+		Track.Tick(*this, Dt);
 		Unpack(Dt);
 		Fish(Dt);
 		if (State != Phase::Running) return;
@@ -376,6 +380,7 @@ namespace Tide
 		if (Act.On()) { Act.Age = -1; Act.Leaps.clear(); Support(); }
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
 		Deal();
+		Track.OnWaveEnd(*this);
 		if (bKeep) Send();
 	}
 }
