@@ -27,6 +27,8 @@ namespace
 			int32 Is = 0;
 			if (Read->TryGetNumberField(TEXT("kind"), Is) && Is == Kind) Held = Read;
 		}
+		/** Once, for the next trip: FTripSave::GoOnFrom. */
+		TSharedPtr<FJsonObject> Next;
 		static FGoing& Get() { static FGoing Only; return Only; }
 	};
 
@@ -207,8 +209,11 @@ bool FTripSave::Has()
 	return D.Table(TEXT("cars")).Find(Word(*O, TEXT("car"))) && D.Table(TEXT("drivers")).Find(Word(*O, TEXT("driver"))) && TripRoutes::Route(Word(*O, TEXT("route"))).Name == Word(*O, TEXT("route"));
 }
 
+void FTripSave::GoOnFrom(const TSharedRef<FJsonObject>& From) { PayOut(); FGoing::Get().Next = From; }
+
 TSharedPtr<FJsonObject> FTripSave::Take()
 {
+	if (const TSharedPtr<FJsonObject> Next = MoveTemp(FGoing::Get().Next)) { FGoing::Get().Next.Reset(); bGoesOn = false; return Next; }
 	const bool bWants = bGoesOn && Has();
 	bGoesOn = false;
 	return bWants ? FGoing::Get().Held : nullptr;

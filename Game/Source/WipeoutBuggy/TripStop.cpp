@@ -14,6 +14,7 @@
 #include "TripDares.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
+#include "TripVacation.h"
 
 using namespace TripSigns;
 
@@ -48,7 +49,12 @@ void FTripPages::GoOn(ARoadTrip& Trip)
 		UGameplayStatics::SetGamePaused(&Trip, false);
 }
 
-void FTripPages::Again(ARoadTrip& Trip) { if (const FName Lent = FTripBook::Get().Loan.Dare; Lent.IsNone() || Lent == TripDares::Running()) TripDares::SameAgain(); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); }
+void FTripPages::Again(ARoadTrip& Trip)
+{
+	if (TripVacation::IsStop(TripDares::Running())) { Open(Trip, Vacation); return; } // the map says what comes next
+	if (const FName Lent = FTripBook::Get().Loan.Dare; Lent.IsNone() || Lent == TripDares::Running()) TripDares::SameAgain();
+	Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld());
+}
 
 void FTripPages::Leave(ARoadTrip& Trip)
 {
@@ -283,10 +289,11 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	S.Rope(120, 0); S.Rope(838, 0); S.Plate(EPlate::Rivets, { 0, 0 }, { 976, 206 });
 	TripDares::FOver Dare;
 	const bool bDare = TripDares::Is(Dare);
-	const FString Head = !bDare ? FString(TEXT("WHAT A ROAD TRIP!")) : Dare.bDay ? FString(TEXT("GOLD MEDAL!")) : Dare.bMet ? FString(TEXT("DARE WON!")) : FString(TEXT("TIME IS UP!"));
+	FString StopHead, StopLine; if (bDare && Dare.bStop) TripVacation::Words(Dare.bMet, StopHead, StopLine);
+	const FString Head = !StopHead.IsEmpty() ? StopHead : !bDare ? FString(TEXT("WHAT A ROAD TRIP!")) : Dare.bDay ? FString(TEXT("GOLD MEDAL!")) : Dare.bMet ? FString(TEXT("DARE WON!")) : FString(TEXT("TIME IS UP!"));
 	S.Text(Head, { 488, 28 }, EFont::Sign, Fit(Head, EFont::Sign, 92, 880.f), Mustard, EAlign::Center);
 	FString Detour, After; const bool bDetour = TripDares::Detour(Detour, After);
-	const FString Line = bDetour ? Detour + TEXT(" done. ") + (After.IsEmpty() ? FString(TEXT("There is nothing harder on this route")) : After) : bDare && Dare.bDay ? Dare.Title + TEXT(". There is a new one every day") : bDare ? Dare.Title + TEXT(". ") + (Dare.bMet ? Dare.Line : FString(TEXT("So close. Or maybe not"))) : FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
+	const FString Line = !StopLine.IsEmpty() ? StopLine : bDetour ? Detour + TEXT(" done. ") + (After.IsEmpty() ? FString(TEXT("There is nothing harder on this route")) : After) : bDare && Dare.bDay ? Dare.Title + TEXT(". There is a new one every day") : bDare ? Dare.Title + TEXT(". ") + (Dare.bMet ? Dare.Line : FString(TEXT("So close. Or maybe not"))) : FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
 	S.Text(Line, { 488, 138 }, EFont::Bold, Fit(Line, EFont::Bold, 34, 880.f), Cream, EAlign::Center);
 	P.Layer = S.Layer;
 
@@ -321,7 +328,7 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	if (T > 1.1f)
 	{
 		const FKeyName KeyAgain = FGameSettings::Get().Hint(EAct::Result3);
-		Button(P, Spots, "Third", EPlate::Cream, { W - 556, 560 }, { 516, 92 }, bDare ? TEXT("Once more") : !After.IsEmpty() ? TEXT("On to the next detour") : TEXT("Start a new trip"), 32, [this, Trip] { Again(*Trip); }, &KeyAgain);
+		Button(P, Spots, "Third", EPlate::Cream, { W - 556, 560 }, { 516, 92 }, bDare && Dare.bStop ? TEXT("On with the vacation") : bDare ? TEXT("Once more") : !After.IsEmpty() ? TEXT("On to the next detour") : TEXT("Start a new trip"), 32, [this, Trip] { Again(*Trip); }, &KeyAgain);
 	}
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
 	FCard Cards[2] = {
@@ -329,6 +336,7 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 		{ EPlate::Teal, TEXT("buggy-side"), TEXT("Pack for the next one"), FString::Printf(TEXT("%s gas money to spend on cars and upgrades."), *Number(Book.Money() + 0)), TEXT("To the garage"), FGameSettings::Get().Hint(EAct::Result2), [this, Trip] { Open(*Trip, Shop); } } };
 	if (bDare) { Cards[0].Title = TEXT("More dares"); Cards[0].What = TEXT("Every one has a trophy for the shelf, and each makes all your trips a little easier."); Cards[0].Go = TEXT("I dare"); Cards[0].Act = [this, Trip] { Open(*Trip, Dares); }; }
 	if (bDare && Dare.bDay) { Cards[0].Title = TEXT("More of these"); Cards[0].What = TEXT("The last seven days, the long one of the week, and surprise trips without end."); Cards[0].Go = TEXT("Show me"); Cards[0].Act = [this, Trip] { Open(*Trip, Daily); }; }
+	if (bDare && Dare.bStop) { Cards[0].Title = TEXT("On with the vacation"); Cards[0].What = TEXT("Look at the map, pick a keepsake and choose where the road goes. The car stays just as it is now."); Cards[0].Go = TEXT("To the map"); Cards[0].Act = [this, Trip] { Open(*Trip, Vacation); }; }
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)
 	{
@@ -386,8 +394,9 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	S.Rope(130, 0); S.Rope(712, 0); S.Plate(EPlate::Navy, { 0, 0 }, { 860, 806 });
 	for (const FVector2f& O : { FVector2f(-6, 0), FVector2f(6, 0), FVector2f(0, -6), FVector2f(0, 6), FVector2f(-4, -4), FVector2f(4, 4), FVector2f(-4, 4), FVector2f(4, -4) }) S.Text(TEXT("WIPEOUT!"), FVector2f(50, 30) + O, EFont::Sign, 108, Cream);
 	S.Text(TEXT("WIPEOUT!"), { 50, 30 }, EFont::Sign, 108, Red);
-	TripDares::FOver Dare; const bool bDay = TripDares::Is(Dare) && Dare.bDay;
-	const FString Why = bDay ? FString::Printf(TEXT("You lasted %s and beat %s. "), *Watch(R.News.RoundSeconds), *Few(R.BossCount, TEXT("boss"), TEXT("bosses"))) + (Dare.Medal ? Dare.Line + TEXT("!") : FString(TEXT("No medal yet."))) : R.bWonTrip ? FString::Printf(TEXT("Your win is safe. You lasted %s."), *Watch(R.News.RoundSeconds)) : FString::Printf(TEXT("Your car got wrecked after %s in %s."), *Watch(R.News.RoundSeconds), *R.Land->AllZones()[R.ZoneIndex].DisplayName);
+	TripDares::FOver Dare; const bool bDare = TripDares::Is(Dare), bDay = bDare && Dare.bDay, bStop = bDare && Dare.bStop;
+	FString StopHead, StopLine; if (bStop) TripVacation::Words(Dare.bMet, StopHead, StopLine);
+	const FString Why = !StopLine.IsEmpty() ? StopLine : bDay ? FString::Printf(TEXT("You lasted %s and beat %s. "), *Watch(R.News.RoundSeconds), *Few(R.BossCount, TEXT("boss"), TEXT("bosses"))) + (Dare.Medal ? Dare.Line + TEXT("!") : FString(TEXT("No medal yet."))) : R.bWonTrip ? FString::Printf(TEXT("Your win is safe. You lasted %s."), *Watch(R.News.RoundSeconds)) : FString::Printf(TEXT("Your car got wrecked after %s in %s."), *Watch(R.News.RoundSeconds), *R.Land->AllZones()[R.ZoneIndex].DisplayName);
 	float L = 168 + S.Wrapped(Why, { 50, 168 }, 764, EFont::Sign, Fit(Why, EFont::Sign, 36, 750.f)) + 14;
 	L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(R.News.Kills) + (R.News.Kills >= R.Record ? TEXT(", your best") : TEXT("")));
 	L += Dotted(S, { 50, L }, 760, TEXT("Bosses sent home"), FString::FromInt(R.BossCount));
@@ -415,7 +424,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	P.Layer = S.Layer;
 	if (T < .5f) return;
 	Found(P, R, { W - 576, 884 }, false);
-	Button(P, Spots, "First", EPlate::Mustard, At + FVector2f(50, L), { 270, 92 }, TEXT("Try again"), 29, [this, Trip] { Again(*Trip); });
+	Button(P, Spots, "First", EPlate::Mustard, At + FVector2f(50, L), { 270, 92 }, bStop ? TEXT("To the map") : TEXT("Try again"), 29, [this, Trip] { Again(*Trip); });
 	Button(P, Spots, "Second", Can ? EPlate::Teal : EPlate::Cream, At + FVector2f(340, L), { 230, 92 }, TEXT("Garage"), 29, [this, Trip] { Open(*Trip, Shop); });
 	Button(P, Spots, "Third", EPlate::Cream, At + FVector2f(590, L), { 220, 92 }, TEXT("Challenges"), 27, [this, Trip] { Open(*Trip, Goals); });
 }

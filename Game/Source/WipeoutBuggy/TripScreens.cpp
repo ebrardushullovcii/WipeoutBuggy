@@ -26,7 +26,7 @@ namespace
 	const FPageInfo PageInfos[] =
 	{
 		{ TEXT("Route"), 0, TEXT("Route"), nullptr }, { TEXT("Cars"), 0, TEXT("Car"), nullptr }, { TEXT("Drivers"), 0, TEXT("Driver"), nullptr }, { TEXT("First weapon"), 0, TEXT("Weapon"), nullptr },
-		{ TEXT("Badges"), 0, TEXT("Badge"), TEXT("Badges") }, { TEXT("Dares"), 0, TEXT("Dare"), TEXT("Dares") }, { TEXT("Trip of the day"), 0, TEXT("Day"), TEXT("Daily") },
+		{ TEXT("Badges"), 0, TEXT("Badge"), TEXT("Badges") }, { TEXT("Dares"), 0, TEXT("Dare"), TEXT("Dares") }, { TEXT("Trip of the day"), 0, TEXT("Day"), TEXT("Daily") }, { TEXT("Vacations"), 0, TEXT("Vacation"), TEXT("Vacations") },
 		{ TEXT("Shop"), 1, TEXT("Ware"), nullptr }, { TEXT("Ranks"), 1, TEXT("Rank"), nullptr }, { TEXT("Leave at home"), 1, TEXT("Home"), TEXT("Home") },
 		{ TEXT("Challenges"), 2, TEXT("Goal"), nullptr }, { TEXT("Album"), 2, TEXT("Card"), nullptr }, { TEXT("Secrets"), 2, TEXT("Secret"), nullptr }, { TEXT("Records"), 2, TEXT("Record"), nullptr }
 	};
@@ -96,6 +96,7 @@ FTripTilePage* FTripPages::TilesOf(EPage Of)
 	case Album: return &TripAlbum::Album();
 	case Dares: return TripExtras::Page(ETripShelf::Dares);
 	case Daily: return TripExtras::Page(ETripShelf::Daily);
+	case Vacation: return TripExtras::Page(ETripShelf::Vacation);
 	case Ranks: return TripExtras::Page(ETripShelf::Ranks);
 	case Secrets: return TripExtras::Page(ETripShelf::Secrets);
 	default: return nullptr;
@@ -104,7 +105,7 @@ FTripTilePage* FTripPages::TilesOf(EPage Of)
 
 bool FTripPages::Exists(EPage Of)
 {
-	if (Of != Dares && Of != Daily && Of != Ranks && Of != Secrets) return true;
+	if (Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets) return true;
 	const FTripTilePage* Tiles = TilesOf(Of);
 	return Tiles && Tiles->Tiles(0).Num() > 0;
 }

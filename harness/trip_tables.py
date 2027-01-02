@@ -65,6 +65,22 @@ for g in goals:
         if 'unlock' in g[c].lower(): bad.append(f'{who}: "{g[c]}" says unlock')
     if g['DisplayName'] in words: bad.append(f'{who} and {words[g["DisplayName"]]} are both called {g["DisplayName"]}')
     words[g['DisplayName']] = who
+# Vacations: every car, driver, route and land is there, and every keepsake raises something the trip knows.
+known = set(re.findall(r'(?:Sum|Mult|Stat)\("(\w+)"', code)) | {r.get('Stat') for r in T['trip_cards']} | {r.get('Stat2') for r in T['trip_cards']}
+for v in T.get('trip_vacations', []):
+    for c, of in (('Car', cars), ('Driver', drivers), ('Route', routes)):
+        if v[c] not in of: bad.append(f'vacation {v["Name"]}: {c} {v[c]} is not there')
+    for l in v['Lands'].split('|'):
+        if l not in lands: bad.append(f'vacation {v["Name"]}: land {l} is not there')
+for s in T.get('trip_stops', []):
+    if s['Count'] not in counted | {'None', 'King'}: bad.append(f'stop {s["Name"]}: nothing counts {s["Count"]}')
+for k in T.get('trip_keepsakes', []):
+    for c in ('Stat', 'Stat2'):
+        if k[c] != 'None' and k[c] not in known: bad.append(f'keepsake {k["Name"]}: nothing uses {k[c]}')
+for m in T.get('trip_meetings', []):
+    for c in ('GetA', 'GetB'):
+        for e in m[c].split('|'):
+            if not re.fullmatch(r'None|(Luck [\d.]+ )?(Heal|Hurt|Cash|Keep|Lose|Pick|Spare|Up|Chest|Gold) -?[\d.]+', e): bad.append(f'meeting {m["Name"]}: {c} says {e}')
 # A circle can never be started.
 after = {g['Name']: g.get('After', 'None') for g in goals}
 for g in after:

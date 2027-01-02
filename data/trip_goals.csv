@@ -282,3 +282,16 @@ DetourThirty,No map needed,Detours,Total,30,Feature,GoldenStart,DetourFifteen,Fa
 DetourSixty,Been everywhere twice,Detours,Total,60,Feature,OldHand,DetourThirty,False,False,Win 60 steps of detours
 DetourNinety,The very long way home,Detours,Total,90,Money,9000,DetourSixty,False,False,Win all ten steps on nine routes
 DetourTop,End of the detour,DetourTop,Trip,10,Money,2500,DetourFive,False,False,Win step 10 on any route
+PackTheCar,Out of office,Bosses,Total,6,Feature,Vacations,None,False,False,Beat 6 bosses
+StopFirst,Are we there yet,Stops,Total,1,Money,200,PackTheCar,False,False,Finish the first stop of a vacation
+StopThirty,Seen it all from the car,Stops,Total,30,Money,1200,StopFirst,False,False,Finish 30 stops
+StopHundred,Professional tourist,Stops,Total,100,Money,4000,StopThirty,False,False,Finish 100 stops
+StampOne,Stamped,Stamps,Total,1,Feature,Allowance,PackTheCar,False,False,Finish a vacation
+StampFour,Frequent driver,Stamps,Total,4,Feature,KeepOne,StampOne,False,False,Collect 4 stamps
+StampEight,Passport control knows you,Stamps,Total,8,Feature,SideTrip,StampFour,False,False,Collect 8 stamps
+StampSixteen,Half the passport,Stamps,Total,16,Feature,LatePass,StampEight,False,False,Collect 16 stamps
+StampTwentyFour,No pages left,Stamps,Total,24,Feature,KeepTwo,StampSixteen,False,False,Collect 24 stamps
+StampAll,Never went to work again,Stamps,Total,32,Money,12000,StampTwentyFour,False,False,Collect all 32 stamps
+StampHard,Vacation from hell,StampTop,Trip,4,Money,2500,StampFour,False,False,Get the wipeout stamp of any vacation
+CleanVacation,Perfect weather,CleanVacations,Total,1,Money,800,StampOne,False,False,Finish a vacation without losing a spare day
+Hoarder,Trunk full of junk,Keepsakes,Trip,9,Money,900,StampOne,False,False,Come home with 9 keepsakes

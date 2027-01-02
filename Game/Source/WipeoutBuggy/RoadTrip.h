@@ -173,6 +173,7 @@ private:
 	friend struct FTripDares;
 	friend struct FTripDaily;
 	friend struct FTripDetours;
+	friend struct FTripVacation;
 	friend struct FTripLaps;
 	friend struct FTripSecrets;
 	friend struct FTripDeals;

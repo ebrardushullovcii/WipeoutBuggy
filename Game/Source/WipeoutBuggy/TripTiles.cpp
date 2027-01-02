@@ -45,9 +45,10 @@ void FTripPages::PaintTiles(const FPainter& P, ARoadTrip& Trip, const FTripTileP
 		}
 		Y += 52.f;
 	}
+	const bool bOwn = Of.Draw(P, Filter, Selected, { Left, Y }, { Grid, Low - Y }, [&](int32 i, FVector2f At, FVector2f Size) { Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; Press(*T, EKeys::Enter); }, true }); });
 	const float TileW = (Grid - Space * (Wide - 1)) / Wide, High = FMath::Min(TileW * .92f, 196.f);
 	const int32 Rows = FMath::Max(FMath::FloorToInt((Low - Y + Space) / (High + Space)), 1), Last = FMath::Max(0, (All.Num() + Wide - 1) / Wide - Rows), First = FMath::Clamp(Selected / Wide - Rows / 2, 0, Last);
-	for (int32 i = First * Wide; i < FMath::Min(All.Num(), (First + Rows) * Wide); ++i)
+	for (int32 i = First * Wide; i < FMath::Min(All.Num(), (First + Rows) * Wide) && !bOwn; ++i)
 	{
 		const FTripTile& C = All[i];
 		const FVector2f At(Left + (i % Wide) * (TileW + Space), Y + (i / Wide - First) * (High + Space)), Size(TileW, High);
@@ -64,13 +65,13 @@ void FTripPages::PaintTiles(const FPainter& P, ARoadTrip& Trip, const FTripTileP
 		else if (C.bNew) P.Circle(At + FVector2f(TileW - 20, 20), 10.f, Red, 3.f, Cream);
 	}
 	// Where the list goes on, above or below.
-	if (Last > 0)
+	if (Last > 0 && !bOwn)
 	{
 		const float Tall = Rows * (High + Space) - Space, Part = Tall / (Last + Rows);
 		P.Fill({ Left - 18.f, Y }, { 7.f, Tall }, Ink, 3.5f);
 		P.Fill({ Left - 18.f, Y + First * Part }, { 7.f, Rows * Part }, Mustard, 3.5f);
 	}
-	if (const FString Line = Of.Line(); !Line.IsEmpty()) P.Text(Line, { Left + Grid * .5f, H - 112.f }, EFont::Sign, 28, Mustard, EAlign::Center, 4);
+	if (const FString Line = Of.Line(); !Line.IsEmpty() && !bOwn) P.Text(Line, { Left + Grid * .5f, H - 112.f }, EFont::Sign, 28, Mustard, EAlign::Center, 4);
 
 	const FVector2f Side(Left + Grid + 24.f, Top);
 	const float Room = 1800.f - Grid - 24.f, Tall = Low - Top;
