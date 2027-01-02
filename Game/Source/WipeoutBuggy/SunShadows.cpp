@@ -1109,19 +1109,22 @@ void USunShadowsSubsystem::UpdateProxyPools(bool bForceStaticRebuild)
 	{
 		const ACrowd* CrowdPtr = *CrowdIt;
 		if (!IsValid(CrowdPtr)) continue;
-		for (const FSurfer& Unit : CrowdPtr->Surfers)
+		static const FName N_SurfVan("SurfVan"), N_SurferKing("SurferKing");
+		for (const int32 BossIdx : CrowdPtr->BossIndices())
 		{
+			if (!CrowdPtr->Surfers.IsValidIndex(BossIdx)) continue;
+			const FSurfer& Unit = CrowdPtr->Surfers[BossIdx];
 			if (Unit.bDead || !Unit.Info || !Unit.Info->bBoss) continue;
 			const FQuat UnitQ(FRotator(0.f, Unit.Yaw, 0.f));
 			const float UnitScale = FMath::Max(Unit.Size, 0.5f);
-			if (Unit.Info->Name == "SurfVan")
+			if (Unit.Info->Name == N_SurfVan)
 			{
 				BoxTfs.Emplace(UnitQ, Unit.Pos + FVector(0.0, 0.0, 260.0 * UnitScale), FVector(9.2 * UnitScale, 4.4 * UnitScale, 4.8 * UnitScale));
 			}
 			else
 			{
-				const double Rad = Unit.Info->Name == "SurferKing" ? 5.6 : 4.2;
-				const double Tall = Unit.Info->Name == "SurferKing" ? 11.5 : 8.5;
+				const double Rad = Unit.Info->Name == N_SurferKing ? 5.6 : 4.2;
+				const double Tall = Unit.Info->Name == N_SurferKing ? 11.5 : 8.5;
 				CylTfs.Emplace(UnitQ, Unit.Pos + FVector(0.0, 0.0, Tall * 50.0 * UnitScale), FVector(Rad * UnitScale, Rad * UnitScale, Tall * UnitScale));
 			}
 		}

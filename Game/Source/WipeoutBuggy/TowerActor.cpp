@@ -888,6 +888,7 @@ void ATowerActor::Upgrade(int32 Path)
 	LockId = INDEX_NONE;
 	bRangeSleeping = false;
 	CachedTargetIds.Reset();
+	if (Round && Round->Crowd()) Round->Crowd()->MarkTowersDirty();
 }
 
 void ATowerActor::TakeNumbers()
@@ -924,7 +925,7 @@ void ATowerActor::HurtTower(float Damage)
 	if (IsKnockedOut()) return;
 	Health -= Damage * Stat(N_DamageTaken, 1.f) * FWhistler::Jackets(*this) * FNewCars::Guarded(*Round, *this);
 	Kick = FMath::Max(Kick, 0.5f);
-	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
+	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); if (Round && Round->Crowd()) Round->Crowd()->MarkTowersDirty(); Round->TowerOut(*this); }
 }
 
 void ATowerActor::Tow()
@@ -934,6 +935,7 @@ void ATowerActor::Tow()
 	HideBase(true);
 	SetActorHiddenInGame(true);
 	SetActorEnableCollision(false);
+	if (Round && Round->Crowd()) Round->Crowd()->MarkTowersDirty();
 }
 
 void ATowerActor::Repair()
@@ -943,6 +945,7 @@ void ATowerActor::Repair()
 	bOut = false; Health = MaxHealth; ParkTime = 0.f; Squash = 0.3f;
 	bRangeSleeping = false;
 	CachedTargetIds.Reset();
+	if (Round && Round->Crowd()) Round->Crowd()->MarkTowersDirty();
 	if (Act && bHadOut) Act->KnockedOut(false);
 }
 

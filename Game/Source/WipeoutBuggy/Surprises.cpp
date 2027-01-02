@@ -48,8 +48,9 @@ ASurprises* ASurprises::Of(const ARoundGame* Game)
 float ASurprises::Num(FName Name)
 {
 	if (const float* Mine = Changed.Find(Name)) return *Mine;
-	const FDataRow* R = FGameData::Get().Table("surprises").Find(Name);
-	return R ? R->Num("Value") : 0.f;
+	static const FName K_Surprises("surprises"), K_Value("Value");
+	const FDataRow* R = FGameData::Get().Table(K_Surprises).Find(Name);
+	return R ? R->Num(K_Value) : 0.f;
 }
 
 void ASurprises::SetNum(FName Name, float To)

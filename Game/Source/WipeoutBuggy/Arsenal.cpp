@@ -569,11 +569,71 @@ float AArsenal::FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope,
 	return Ground;
 }
 
+float AArsenal::VisualFloor(const FVector2f& At, float FromZ, bool bBed) const
+{
+	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
+	const float GridX = At.X / 100.f, GridY = At.Y / 100.f;
+	const int32 CellI = FMath::FloorToInt(GridX), CellJ = FMath::FloorToInt(GridY);
+	const FGroundHeights* LevelHeightsPtr = Level == LastFloorLevel ? LastFloorPtr : Floors.Find(Level);
+	float H00, H10, H01, H11;
+	if (LevelHeightsPtr && LevelHeightsPtr->FindQuad(CellI, CellJ, H00, H10, H01, H11))
+	{
+		const float Above = FromZ + 150.f;
+		if (H00 <= Above && H10 <= Above && H01 <= Above && H11 <= Above)
+		{
+			const float Bed = FMath::BiLerp(H00, H10, H01, H11, GridX - CellI, GridY - CellJ);
+			return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
+		}
+	}
+	if (Crowd && Crowd->Grid.IsLoaded() && Crowd->Grid.IsInside(At))
+	{
+		const float GridZ = Crowd->Grid.HeightAt(At);
+		if (FMath::Abs(GridZ - FromZ) <= 250.f)
+			return bBed ? GridZ : FMath::Max(GridZ, AMovingWater::SwimZ);
+	}
+	return Floor(At, FromZ, bBed);
+}
+
+float AArsenal::VisualFloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope, bool bBed) const
+{
+	if (Crowd && Crowd->Grid.IsLoaded() && Crowd->Grid.IsInside(At))
+	{
+		const FWalkGrid& G = Crowd->Grid;
+		const float CenterZ = G.HeightAt(At);
+		if (FMath::Abs(CenterZ - FromZ) <= 250.f)
+		{
+			const FVector2f PX0(At.X - 50.f, At.Y), PX1(At.X + 50.f, At.Y), PY0(At.X, At.Y - 50.f), PY1(At.X, At.Y + 50.f);
+			if (G.IsInside(PX0) && G.IsInside(PX1) && G.IsInside(PY0) && G.IsInside(PY1))
+			{
+				const float Water = AMovingWater::SwimZ;
+				const float Ground = bBed ? CenterZ : FMath::Max(CenterZ, Water);
+				const float HX0 = bBed ? G.HeightAt(PX0) : FMath::Max(G.HeightAt(PX0), Water);
+				const float HX1 = bBed ? G.HeightAt(PX1) : FMath::Max(G.HeightAt(PX1), Water);
+				const float HY0 = bBed ? G.HeightAt(PY0) : FMath::Max(G.HeightAt(PY0), Water);
+				const float HY1 = bBed ? G.HeightAt(PY1) : FMath::Max(G.HeightAt(PY1), Water);
+				const float SlopeX = HX1 - HX0;
+				const float SlopeY = HY1 - HY0;
+				if (FMath::Abs(SlopeX) > 125.f || FMath::Abs(SlopeY) > 125.f)
+				{
+					OutSlope = FQuat::Identity;
+				}
+				else
+				{
+					const FVector Up = FVector(-SlopeX, -SlopeY, 100.f).GetSafeNormal();
+					OutSlope = FQuat(-Up.Y, Up.X, 0.0, 1.0 + Up.Z).GetNormalized();
+				}
+				return Ground;
+			}
+		}
+	}
+	return FloorAndSlope(At, FromZ, OutSlope, bBed);
+}
+
 bool AArsenal::RestOnSlope(FTransform& Pose, const FVector& Foot, float MaxGap) const
 {
 	if (!bRestOnSlopes) return false;
 	FQuat Tilt;
-	const float FloorZ = FloorAndSlope(FVector2f(Foot.X, Foot.Y), Foot.Z, Tilt);
+	const float FloorZ = VisualFloorAndSlope(FVector2f(Foot.X, Foot.Y), Foot.Z, Tilt);
 	// Keep airborne and deliberately raised props where they are. Don't lean into walls.
 	if (FMath::Abs(FloorZ - Foot.Z) > MaxGap || Tilt.GetUpVector().Z < .8) return false;
 	Pose.SetLocation(FVector(Foot.X, Foot.Y, FloorZ) + Tilt.RotateVector(Pose.GetLocation() - Foot));
@@ -585,7 +645,8 @@ FQuat AArsenal::SlopeQuat(const FVector& At) const
 {
 	const FVector2f P(At.X, At.Y);
 	constexpr float D = 120.f;
-	const float X = Floor(P + FVector2f(D, 0), At.Z) - Floor(P - FVector2f(D, 0), At.Z), Y = Floor(P + FVector2f(0, D), At.Z) - Floor(P - FVector2f(0, D), At.Z);
+	const float X = VisualFloor(P + FVector2f(D, 0), At.Z) - VisualFloor(P - FVector2f(D, 0), At.Z);
+	const float Y = VisualFloor(P + FVector2f(0, D), At.Z) - VisualFloor(P - FVector2f(0, D), At.Z);
 	// Beside a wall the difference is huge. Things then lie flat instead of standing up.
 	if (FMath::Abs(X) > 300.f || FMath::Abs(Y) > 300.f) return FQuat::Identity;
 	const FVector Up = FVector(-X, -Y, 2.f * D).GetSafeNormal();

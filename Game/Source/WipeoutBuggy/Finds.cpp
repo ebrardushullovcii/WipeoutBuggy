@@ -173,37 +173,69 @@ const FFindSpot* AFinds::Spot(FName Kind, int32 Number) const
 	return Spots.FindByPredicate([&](const FFindSpot& S) { return S.Kind == Kind && (!Number || S.Number == Number); });
 }
 
-bool AFinds::IsTaken(const FVector2f& At, float Pad) const
+void AFinds::RebuildTaken() const
 {
-	const auto Far2 = [&At](const FVector& P) { return FVector2f::DistSquared(At, FVector2f(P.X, P.Y)); };
-	const auto NearSeg = [&At](const FVector2f& A, const FVector2f& B, float Reach)
+	TakenCircles.Reset();
+	TakenSegs.Reset();
+	TakenSpots = Spots.Num();
+	TakenHoops = Hoops.Num();
+	TakenHung = HungFor;
+	bTakenJury = bJury;
+	const auto AddSeg = [this](const FVector2f& A, const FVector2f& B, float BaseRad)
 	{
 		const FVector2f AB = B - A;
 		const float L2 = AB.SizeSquared();
-		const float T = L2 > 1e-4f ? FMath::Clamp(FVector2f::DotProduct(At - A, AB) / L2, 0.f, 1.f) : 0.f;
-		return FVector2f::DistSquared(At, A + AB * T) < FMath::Square(Reach);
+		TakenSegs.Add({ A, AB, L2 > 1e-4f ? 1.f / L2 : 0.f, BaseRad });
 	};
 	static const FName N_Sandcastle("Sandcastle"), N_Wheel("Wheel"), N_GoldenDuck("GoldenDuck"), N_DuckPond("DuckPond"), N_LeapOfShame("LeapOfShame"), N_CartWheel("CartWheel"), N_Gnorman("Gnorman");
 	for (const FFindSpot& S : Spots)
 	{
-		if (S.Kind == N_Sandcastle) { if (Far2(S.At) < FMath::Square((S.bMarker ? 1800.f : 1600.f) + Pad)) return true; }
+		const FVector2f Mid(float(S.At.X), float(S.At.Y));
+		if (S.Kind == N_Sandcastle) TakenCircles.Add({ Mid, S.bMarker ? 1800.f : 1600.f });
 		else if (S.Kind == N_Wheel)
 		{
-			const FVector2f Mid(S.At.X, S.At.Y), Way(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw)));
-			if (FVector2f::DistSquared(At, Mid) < FMath::Square(700.f + Pad) || NearSeg(Mid, Mid + Way * 1400.f, 400.f + Pad)) return true;
+			const FVector2f Way(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw)));
+			TakenCircles.Add({ Mid, 700.f });
+			AddSeg(Mid, Mid + Way * 1400.f, 400.f);
 		}
-		else if (S.Kind == N_GoldenDuck) { if (Far2(S.At) < FMath::Square(300.f + Pad)) return true; }
-		else if (S.Kind == N_DuckPond) { if (Far2(S.At) < FMath::Square(550.f + Pad)) return true; }
+		else if (S.Kind == N_GoldenDuck) TakenCircles.Add({ Mid, 300.f });
+		else if (S.Kind == N_DuckPond) TakenCircles.Add({ Mid, 550.f });
 		else if (S.Kind == N_LeapOfShame)
 		{
-			const FVector2f Mid(S.At.X, S.At.Y), Way(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw))), Side(-Way.Y, Way.X);
-			if (NearSeg(Mid - Way * 1200.f, Mid, 500.f + Pad) || FVector2f::DistSquared(At, Mid + Side * 700.f - Way * 200.f) < FMath::Square(350.f + Pad)) return true;
+			const FVector2f Way(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw))), Side(-Way.Y, Way.X);
+			AddSeg(Mid - Way * 1200.f, Mid, 500.f);
+			TakenCircles.Add({ Mid + Side * 700.f - Way * 200.f, 350.f });
 		}
-		else if (S.Kind == N_CartWheel) { if (Far2(S.At) < FMath::Square(300.f + Pad)) return true; }
-		else if (S.Kind == N_Gnorman) { if (Far2(S.At) < FMath::Square(350.f + Pad)) return true; }
+		else if (S.Kind == N_CartWheel) TakenCircles.Add({ Mid, 300.f });
+		else if (S.Kind == N_Gnorman) TakenCircles.Add({ Mid, 350.f });
 	}
-	for (const FHoop& H : Hoops) if (Far2(H.At.GetLocation()) < FMath::Square(600.f + Pad)) return true;
-	if (bJury && Far2(Jury.GetLocation()) < FMath::Square(750.f + Pad)) return true;
+	for (const FHoop& H : Hoops)
+	{
+		const FVector P = H.At.GetLocation();
+		TakenCircles.Add({ FVector2f(float(P.X), float(P.Y)), 600.f });
+	}
+	if (bJury)
+	{
+		const FVector P = Jury.GetLocation();
+		TakenCircles.Add({ FVector2f(float(P.X), float(P.Y)), 750.f });
+	}
+}
+
+bool AFinds::IsTaken(const FVector2f& At, float Pad) const
+{
+	if (TakenSpots != Spots.Num() || TakenHoops != Hoops.Num() || TakenHung != HungFor || bTakenJury != bJury)
+		RebuildTaken();
+	for (const FTakenCircle& C : TakenCircles)
+	{
+		const float R = C.BaseRad + Pad;
+		if (FVector2f::DistSquared(At, C.Center) < R * R) return true;
+	}
+	for (const FTakenSeg& Seg : TakenSegs)
+	{
+		const float T = Seg.InvLen2 > 0.f ? FMath::Clamp(FVector2f::DotProduct(At - Seg.A, Seg.AB) * Seg.InvLen2, 0.f, 1.f) : 0.f;
+		const float R = Seg.BaseRad + Pad;
+		if (FVector2f::DistSquared(At, Seg.A + Seg.AB * T) < R * R) return true;
+	}
 	return false;
 }
 

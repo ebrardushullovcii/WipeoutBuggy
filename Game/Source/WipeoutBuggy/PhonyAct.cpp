@@ -272,8 +272,12 @@ public:
 	{
 		if (T.IsKnockedOut()) return;
 
+		static const FName K_SelfRepair("SelfRepair"), K_FlashEvery("FlashEvery"), K_FlashRadius("FlashRadius"), K_Flash("flash");
+		static const FName K_PremiereEvery("PremiereEvery"), K_Premiere("premiere"), K_SwingEvery("SwingEvery"), K_Swing("swing");
+		static const FName K_RocketEvery("RocketEvery"), K_Damage("Damage"), K_Interval("Interval"), K_Punch("Punch"), K_Throw("Throw"), K_DecoyThrow("DecoyThrow");
+
 		// ---- self-repair (10/s)
-		if (const float HealRate = T.Stat("SelfRepair"); HealRate > 0.f && T.Health < T.MaxHealth)
+		if (const float HealRate = T.Stat(K_SelfRepair); HealRate > 0.f && T.Health < T.MaxHealth)
 			T.Health = FMath::Min(T.MaxHealth, T.Health + HealRate * Dt);
 
 		// ---- merged tower check: cancel personal hand-bag / rocket if just merged, and let FMergedAct throw the big bag
@@ -321,46 +325,46 @@ public:
 		if (!bNowMerged) AdvanceBag(Dt, bFighting);
 
 		// ---- Superstar 3+: Paparazzi Flashes
-		if (T.Stat("FlashEvery") > 0.f && bFighting)
+		if (T.Stat(K_FlashEvery) > 0.f && bFighting)
 		{
-			const float FlashR = T.Stat("FlashRadius", 12.f) * 100.f;
+			const float FlashR = T.Stat(K_FlashRadius, 12.f) * 100.f;
 			const FAttraction* Attr = LureId ? C->Attraction(LureId) : nullptr;
 			const bool bAnyNear = (Attr && Attr->There > 0) || C->AnyNear(Here(), FlashR, [](const FSurfer& S) { return !S.bDead; });
-			if (bAnyNear && T.Every("flash", T.Stat("FlashEvery") / T.Rate)) DoFlash();
+			if (bAnyNear && T.Every(K_Flash, T.Stat(K_FlashEvery) / T.Rate)) DoFlash();
 		}
 
 		// ---- Superstar 6: World Premiere
-		if (T.Stat("PremiereEvery") > 0.f && bFighting && InRange.Num() > 3 && T.Every("premiere", T.Stat("PremiereEvery") / T.Rate))
+		if (T.Stat(K_PremiereEvery) > 0.f && bFighting && InRange.Num() > 3 && T.Every(K_Premiere, T.Stat(K_PremiereEvery) / T.Rate))
 			DoPremiere();
 
 		// ---- Stuntman 3+: Wobble man automatic topple
-		if (!bToppling && !bNowMerged && T.Stat("SwingEvery") > 0.f && bFighting)
+		if (!bToppling && !bNowMerged && T.Stat(K_SwingEvery) > 0.f && bFighting)
 		{
 			FVector2f ToppleDir;
 			int32 CrowdCnt = 0;
-			if (FindToppleDir(ToppleDir, CrowdCnt) && CrowdCnt >= 4 && T.Every("swing", T.Stat("SwingEvery") / T.Rate))
+			if (FindToppleDir(ToppleDir, CrowdCnt) && CrowdCnt >= 4 && T.Every(K_Swing, T.Stat(K_SwingEvery) / T.Rate))
 				StartTopple(ToppleDir, 1.f);
 		}
 
 		// ---- Stuntman 6: Blockbuster rocket
-		if (!bToppling && !bNowMerged && T.Stat("RocketEvery") > 0.f && bFighting && RocketCooldown <= 0.f)
+		if (!bToppling && !bNowMerged && T.Stat(K_RocketEvery) > 0.f && bFighting && RocketCooldown <= 0.f)
 			TryStartRocket(false);
 
 		// ---- base ranged attack: tomato throw
-		if (!bToppling && !bTomatoPending && T.Cooldown <= 0.f && InRange.Num() && T.Stat("Damage") > 0.f)
+		if (!bToppling && !bTomatoPending && T.Cooldown <= 0.f && InRange.Num() && T.Stat(K_Damage) > 0.f)
 		{
 			if (FSurfer* Victim = T.First(InRange))
 			{
-				T.Cooldown = T.Stat("Interval", 1.4f) / T.Rate;
+				T.Cooldown = T.Stat(K_Interval, 1.4f) / T.Rate;
 				TomatoTargetId = Victim->Id;
 				TomatoTargetPos = Victim->Pos;
-				const bool bHandsFree = BagPhase == EBagPhase::Waiting && Playing("Punch") < 0.f;
+				const bool bHandsFree = BagPhase == EBagPhase::Waiting && Playing(K_Punch) < 0.f;
 				if (bHandsFree)
 				{
 					bTomatoPending = true;
 					TomatoTimer = 0.f;
-					Play("Throw");
-					R.Noise("DecoyThrow", T.GetActorLocation() + FVector(0, 0, 900));
+					Play(K_Throw);
+					R.Noise(K_DecoyThrow, T.GetActorLocation() + FVector(0, 0, 900));
 				}
 				else
 				{

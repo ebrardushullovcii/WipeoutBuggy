@@ -589,7 +589,7 @@ void ACrowd::MeasureAgain()
 void ACrowd::Clear()
 {
 	ForgetStep();
-	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; AirClear.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
 	Widest = 1.f;
@@ -763,6 +763,22 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 		return FMath::Max(FMath::BiLerp(H00, H10, H01, H11, X - i, Y - j), AMovingWater::SwimZ);
 	// Where the water is too deep to wade, they swim.
 	return FMath::Max(FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j), AMovingWater::SwimZ);
+}
+
+float ACrowd::VisualGround(const FVector2f& At, float FromZ)
+{
+	const float X = At.X / 100.f, Y = At.Y / 100.f;
+	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
+	float H00, H10, H01, H11;
+	if (Heights.FindQuad(i, j, H00, H10, H01, H11))
+		return FMath::Max(FMath::BiLerp(H00, H10, H01, H11, X - i, Y - j), AMovingWater::SwimZ);
+	if (Grid.IsLoaded() && Grid.IsInside(At))
+	{
+		const float GridZ = Grid.HeightAt(At);
+		if (FMath::Abs(GridZ - FromZ) <= 250.f)
+			return FMath::Max(GridZ, AMovingWater::SwimZ);
+	}
+	return Ground(At, FromZ);
 }
 
 float ACrowd::RoadGround(int32 Road, float Along, float SideCm)
@@ -1338,10 +1354,44 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	const FVector2f Here(At.X, At.Y), Start = S.Flat();
 	// Small solid props and overhangs can be absent from the walking grid.
 	// Stop on the near side. Even the last step of a turn must clear the deck.
+	// Prove open 2 m cells empty once with a box overlap; any occupied or out-of-band cell runs the exact trace.
 	const auto Blocked = [&](const FVector2f& To, float Height)
 	{
+		const FVector A = S.Pos + FVector(0, 0, 65);
+		const FVector B(To.X, To.Y, Height + 65.f);
+		const float MinZ = float(FMath::Min(A.Z, B.Z));
+		const float MaxZ = float(FMath::Max(A.Z, B.Z));
+		const int32 CX0 = FMath::FloorToInt(float(FMath::Min(A.X, B.X)) / 200.f);
+		const int32 CX1 = FMath::FloorToInt(float(FMath::Max(A.X, B.X)) / 200.f);
+		const int32 CY0 = FMath::FloorToInt(float(FMath::Min(A.Y, B.Y)) / 200.f);
+		const int32 CY1 = FMath::FloorToInt(float(FMath::Max(A.Y, B.Y)) / 200.f);
+		if ((CX1 - CX0) <= 1 && (CY1 - CY0) <= 1)
+		{
+			bool bAllClear = true;
+			for (int32 cx = CX0; cx <= CX1 && bAllClear; ++cx)
+			{
+				for (int32 cy = CY0; cy <= CY1 && bAllClear; ++cy)
+				{
+					const FIntPoint Key(cx, cy);
+					FAirBand* Band = AirClear.Find(Key);
+					if (!Band)
+					{
+						const float MidZ = 0.5f * (MinZ + MaxZ);
+						const float HalfZ = FMath::Max(0.5f * (MaxZ - MinZ) + 10.f, 20.f);
+						const FVector Center((cx + 0.5) * 200.0, (cy + 0.5) * 200.0, double(MidZ));
+						const FVector Half(102.0, 102.0, double(HalfZ + 2.f));
+						const bool bHit = GetWorld()->OverlapAnyTestByObjectType(Center, FQuat::Identity,
+							FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(Half),
+							FCollisionQueryParams(SCENE_QUERY_STAT(CrestRoute), true));
+						Band = &AirClear.Add(Key, bHit ? FAirBand{ -1e30f, -1e30f } : FAirBand{ MidZ - HalfZ, MidZ + HalfZ });
+					}
+					if (Band->ZLo > MinZ || Band->ZHi < MaxZ) bAllClear = false;
+				}
+			}
+			if (bAllClear) return false;
+		}
 		FHitResult Hit;
-		return GetWorld()->LineTraceSingleByObjectType(Hit, S.Pos + FVector(0, 0, 65), FVector(To.X, To.Y, Height + 65.f),
+		return GetWorld()->LineTraceSingleByObjectType(Hit, A, B,
 			FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(CrestRoute), true));
 	};
 	const float Pace = FMath::Clamp(SpeedScale, 0.f, 1.f);

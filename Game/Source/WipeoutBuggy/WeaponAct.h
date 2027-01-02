@@ -115,6 +115,8 @@ protected:
 	float DriftSeconds() const;
 	/** Height of the ground. FromZ is about where you are, so that a bridge isn't mistaken for the gorge below it. */
 	float Floor(const FVector2f& At, float FromZ) const;
+	/** Fast visual-only floor height (no raycasts on walkable ground near FromZ). */
+	float VisualFloor(const FVector2f& At, float FromZ) const;
 	/** Lies flat on the ground there, looking along this yaw. For rings, shadows and puddles. */
 	FQuat OnSlope(const FVector& At, float Yaw) const;
 
@@ -177,7 +179,19 @@ class FWeaponActMaker
 public:
 	FWeaponActMaker(const TCHAR* InWeapon, const TCHAR* InMany, TFunction<FWeaponAct*()> InMake) : Weapon(InWeapon), Many(InMany), Make(MoveTemp(InMake)) { All().Add(this); }
 	static TArray<FWeaponActMaker*>& All() { static TArray<FWeaponActMaker*> List; return List; }
-	static const FWeaponActMaker* Find(FName Name) { for (const FWeaponActMaker* M : All()) if (Name == M->Weapon) return M; return nullptr; }
+	static const FWeaponActMaker* Find(FName Name)
+	{
+		if (Name.IsNone()) return nullptr;
+		static TMap<FName, const FWeaponActMaker*> ByName;
+		if (ByName.Num() != All().Num())
+		{
+			ByName.Reset();
+			ByName.Reserve(All().Num());
+			for (const FWeaponActMaker* M : All()) ByName.Add(FName(M->Weapon), M);
+		}
+		const FWeaponActMaker* const* Found = ByName.Find(Name);
+		return Found ? *Found : nullptr;
+	}
 
 	const TCHAR* Weapon;
 	const TCHAR* Many;

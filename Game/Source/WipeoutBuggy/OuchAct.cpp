@@ -74,55 +74,64 @@ public:
 
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
 	{
+		static const FName N_NapMost("NapMost"), N_Clear("Clear"), N_Fill("Fill"), N_Move("Move"), N_KnockedOut("knocked_out");
+		static const FName N_Bell("bell"), N_Nap("nap"), N_NapEvery("NapEvery"), N_NapCount("NapCount"), N_SisterEvery("SisterEvery"), N_Sister("sister");
+		static const FName N_Moment("Moment"), N_SchoolEvery("SchoolEvery"), N_School("school"), N_SitEvery("SitEvery"), N_Look("look"), N_SitDown("OuchSitDown");
+		static const FName N_Talk("talk"), N_Voice("OuchVoice");
 		const bool bFight = R.GetPhase() == ERoundPhase::Fighting;
-		const int32 Most = FMath::RoundToInt(T.Stat("NapMost") * FOuch::Many / 100.f);
-		if (Wants("Clear")) { Children.Reset(); Big = FSister(); }
-		if (Wants("Fill")) { for (int32 i = Count(); i < Most; ++i) Send(true); }
-		if (Wants("Move"))
+		const int32 Most = FMath::RoundToInt(T.Stat(N_NapMost) * FOuch::Many / 100.f);
+		if (Wants(N_Clear)) { Children.Reset(); Big = FSister(); }
+		if (Wants(N_Fill)) { for (int32 i = Count(); i < Most; ++i) Send(true); }
+		if (Wants(N_Move))
 		{
 			const int32 I = FMath::Clamp(FOuch::Move, 0, int32(UE_ARRAY_COUNT(MenuMoves)) - 1);
-			Halt("knocked_out"); Play(Own(MenuMoves[I]));
+			Halt(N_KnockedOut); Play(Own(MenuMoves[I]));
 			if (!MoveSounds[I].IsNone()) R.Noise(MoveSounds[I], T.GetActorLocation());
 		}
 
 		// ---- to bed
 		// Before a wave they take their time and leave room for more. When it starts, half of them already lie there.
 		if (bFight && !bFought) for (int32 i = Count(); i < Most / 2; ++i) Send(true);
-		if (bFight && !bFought && A >= 4) Play("bell"); // recess
+		if (bFight && !bFought && A >= 4) Play(N_Bell); // recess
 		bFought = bFight;
-		if (Due("nap", T.Stat("NapEvery") * (bFight ? 1.f : 2.f)))
-			for (int32 i = 0; i < FMath::Max(FMath::RoundToInt(T.Stat("NapCount")), 1) && Count() < (bFight ? Most : Most / 2); ++i) Send(false, i * 0.3f);
+		if (Due(N_Nap, T.Stat(N_NapEvery) * (bFight ? 1.f : 2.f)))
+			for (int32 i = 0; i < FMath::Max(FMath::RoundToInt(T.Stat(N_NapCount)), 1) && Count() < (bFight ? Most : Most / 2); ++i) Send(false, i * 0.3f);
 
 		// ---- Big Sister
-		if (T.Stat("SisterEvery") > 0.f && !Big.bThere && Due("sister", T.Stat("SisterEvery")))
+		const float SisterEveryVal = T.Stat(N_SisterEvery);
+		if (SisterEveryVal > 0.f && !Big.bThere && Due(N_Sister, SisterEveryVal))
 		{
 			FVector At;
 			if (Cluster(Here(), Reach(), 800.f, 14, At) || FindBed(false, At)) WakeSister(At);
 		}
 
 		// ---- the whole school
-		const bool bNow = Wants("Moment");
-		if (T.Stat("SchoolEvery") > 0.f && C->Alive() > (bNow ? 0 : SchoolCrowd) && (bNow || Due("school", T.Stat("SchoolEvery")))) SchoolsOut();
+		const bool bNow = Wants(N_Moment);
+		const float SchoolEveryVal = T.Stat(N_SchoolEvery);
+		if (SchoolEveryVal > 0.f && C->Alive() > (bNow ? 0 : SchoolCrowd) && (bNow || Due(N_School, SchoolEveryVal))) SchoolsOut();
 
 		// ---- please sit down
-		if (T.Stat("SitEvery") > 0.f && Sit.Time < 0.f && (bNow || Due("look", 1.f)) && (bNow || Now() >= SitRest))
+		const float SitEveryVal = T.Stat(N_SitEvery);
+		if (SitEveryVal > 0.f && Sit.Time < 0.f && (bNow || Due(N_Look, 1.f)) && (bNow || Now() >= SitRest))
 		{
 			FSurfer* Best = nullptr;
 			C->Near(Here(), Reach() + 1000.f, [&](FSurfer& S) { if (OnFoot(S) && (S.MaxHealth > SitHealth || S.Info->bBoss) && (!Best || S.Health > Best->Health)) Best = &S; });
 			if (Best)
 			{
-				SitRest = Now() + Wait(T.Stat("SitEvery"));
+				SitRest = Now() + Wait(SitEveryVal);
 				Sit.Who = Best->Id; Sit.At = Best->Pos; Sit.Time = 0.f;
-				R.Noise("OuchSitDown", Sit.At);
+				R.Noise(N_SitDown, Sit.At);
 			}
 		}
-		if (InRange.Num() && T.Every("talk", 14.f)) R.Noise("OuchVoice", T.GetActorLocation() + FVector(0, 0, 900));
+		if (InRange.Num() && T.Every(N_Talk, 14.f)) R.Noise(N_Voice, T.GetActorLocation() + FVector(0, 0, 900));
 	}
 
 	/** Children who already lie somewhere work on while she is out. */
 	virtual void Always(float Dt) override
 	{
+		static const FName N_NapSeconds("NapSeconds");
 		const bool bFight = R.GetPhase() == ERoundPhase::Fighting;
+		const float MaxNap = T.Stat(N_NapSeconds) * FOuch::Sleep / 100.f;
 		FOuch::Lying = 0;
 		// Steps can beat people, which throws nobody out of the list, so going through it once is safe.
 		for (int32 i = Children.Num() - 1; i >= 0; --i)
@@ -145,7 +154,7 @@ public:
 			if (K.Is == ENap::Awake) { if (K.Time > Stepped) Children.RemoveAtSwap(i); continue; }
 			if (K.Is == ENap::Pops) { if (K.Time > Pops) { R.Fx()->Foam(K.At + FVector(0, 0, 40), 0.3f); Children.RemoveAtSwap(i); } continue; }
 			if (bFight) K.Slept += Dt;
-			if (K.Slept > T.Stat("NapSeconds") * FOuch::Sleep / 100.f) { K.Is = ENap::Pops; K.Time = 0.f; K.bRolls = false; continue; }
+			if (K.Slept > MaxNap) { K.Is = ENap::Pops; K.Time = 0.f; K.bRolls = false; continue; }
 			if (bFight || C->Alive()) Listen(K, Dt);
 		}
 		if (Big.bThere) SisterWakes(Dt, bFight);
@@ -323,8 +332,9 @@ private:
 	/** Has somebody come close to this one? */
 	void Listen(FChild& K, float Dt)
 	{
+		static const FName N_RollReach("RollReach"), N_NapRadius("NapRadius"), N_Damage("Damage"), N_HopNext("HopNext");
 		const FVector2f At(K.At.X, K.At.Y);
-		const float Rolls = Cm("RollReach") * FShore::Far / 100.f;
+		const float Rolls = Cm(N_RollReach) * FShore::Far / 100.f;
 		const FSurfer* Close = nullptr;
 		float Best = 1e9f;
 		C->Near(At, FMath::Max(Rolls, Foot), [&](FSurfer& S)
@@ -344,9 +354,9 @@ private:
 		}
 		// Ouch. Everybody around it gets some of the spines.
 		K.Is = ENap::Awake; K.Time = 0.f; K.bRolls = false;
-		const float Wide = Cm("NapRadius"), Damage = T.Stat("Damage");
+		const float Wide = Cm(N_NapRadius), Damage = T.Stat(N_Damage);
 		const FChild* Next = nullptr;
-		if (T.Stat("HopNext") > 0.f)
+		if (T.Stat(N_HopNext) > 0.f)
 		{
 			double Least = FMath::Square(700.);
 			for (const FChild& O : Children) if (O.Is == ENap::Asleep) if (const double D = FVector::DistSquared2D(O.At, K.At); D < Least) { Least = D; Next = &O; }

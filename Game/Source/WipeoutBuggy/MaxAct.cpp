@@ -81,8 +81,13 @@ namespace
 	UMaterialInterface* CachedAtlas()
 	{
 		static TWeakObjectPtr<UMaterialInterface> Atlas;
-		if (!Atlas.IsValid()) Atlas = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Atlas.M_Atlas")).TryLoad());
-		return Atlas.Get();
+		static bool bMissing = false;
+		if (UMaterialInterface* Existing = Atlas.Get()) return Existing;
+		if (bMissing) return nullptr;
+		UMaterialInterface* Loaded = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Atlas.M_Atlas")).TryLoad());
+		if (Loaded) Atlas = Loaded;
+		else bMissing = true;
+		return Loaded;
 	}
 
 	/** A plain shape of the engine in one color. */

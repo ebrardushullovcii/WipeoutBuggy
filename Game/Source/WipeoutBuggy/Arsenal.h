@@ -111,6 +111,10 @@ public:
 	float Floor(const FVector2f& At, float FromZ, bool bBed = false) const;
 	/** Same height as Floor(), plus the local ground slope from the same 1 m cell without four extra Floor() queries. */
 	float FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope, bool bBed = false) const;
+	/** Visual-only floor height: uses cached Floors or WalkGrid near FromZ without triggering raycasts, falling back to Floor() off-grid or near multi-level decks. */
+	float VisualFloor(const FVector2f& At, float FromZ, bool bBed = false) const;
+	/** Visual-only floor height + slope using WalkGrid when near FromZ, falling back to FloorAndSlope(). */
+	float VisualFloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope, bool bBed = false) const;
 	/** Visual only. Rotate a whole flat-ground pose around its foot, including any offset from that foot. */
 	static inline bool bRestOnSlopes = true;
 	bool RestOnSlope(FTransform& Pose, const FVector& Foot, float MaxGap) const;

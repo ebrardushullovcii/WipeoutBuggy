@@ -43,17 +43,16 @@ TArray<FString> FRoundRules::Check(const ARoundGame& Round, const ABuggyPawn& Ca
 	for (const FSurfer& S : Crowd->Surfers)
 	{
 		if (S.bDead || S.bOurs || !S.Info) continue;
-		const FString Who = S.Info->Name.ToString();
-		if (S.Pos.ContainsNaN()) { Broken("SurferNowhere", FString::Printf(TEXT("The place of a %s isn't a number any more"), *Who)); continue; }
+		if (S.Pos.ContainsNaN()) { Broken("SurferNowhere", FString::Printf(TEXT("The place of a %s isn't a number any more"), *S.Info->Name.ToString())); continue; }
 		const float WithArmour = S.MaxHealth * (1.f + Crowd->Special.Armour(S));
-		if (!FMath::IsFinite(S.Health) || S.Health > WithArmour * 1.001f + 0.01f) Broken("SurferHealth", FString::Printf(TEXT("A %s has %.1f of %.1f health"), *Who, S.Health, WithArmour));
+		if (!FMath::IsFinite(S.Health) || S.Health > WithArmour * 1.001f + 0.01f) Broken("SurferHealth", FString::Printf(TEXT("A %s has %.1f of %.1f health"), *S.Info->Name.ToString(), S.Health, WithArmour));
 		// Walking, and nothing slows, stops, holds or distracts this one, and no job of their own keeps them where they are. Then it has to get somewhere.
 		const bool bFreeToGo = ACrowd::IsWalking(S) && !S.Info->bBoss && !S.Lure && !Crowd->Special.AtWork(S) && !S.IsSlowed(Clock) && Clock >= S.StopUntil && Clock >= S.FrozenUntil && Clock >= S.HoldUntil && Clock >= S.HeldUntil && Clock >= S.WrongUntil && Clock >= S.DizzyUntil && S.BackLeft <= 0.f && ACrowd::SpeedScale > 0.2f;
 		if (!bFreeToGo) continue;
 		const FStill* Was = Still.Find(S.Id);
 		FStill Is = Was && FVector2f::Distance(Was->At, S.Flat()) < 200.f ? *Was : FStill{ S.Flat(), 0.f };
 		Is.Time += Seconds;
-		if (Is.Time > 15.f) Broken("SurferStuck", FString::Printf(TEXT("A %s has been standing at %.0f, %.0f for 15 seconds without a reason"), *Who, S.Pos.X / 100.f, -S.Pos.Y / 100.f));
+		if (Is.Time > 15.f) Broken("SurferStuck", FString::Printf(TEXT("A %s has been standing at %.0f, %.0f for 15 seconds without a reason"), *S.Info->Name.ToString(), S.Pos.X / 100.f, -S.Pos.Y / 100.f));
 		Next.Add(S.Id, Is);
 	}
 	Still = MoveTemp(Next);

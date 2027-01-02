@@ -313,4 +313,13 @@ private:
 	float FisherYaw = 0, FisherFrom = 0;
 	FVector BossFrom = FVector::ZeroVector;
 	bool bFished = false, bLetGo = false, bSplashed = false;
+
+	struct FTakenCircle { FVector2f Center; float BaseRad; };
+	struct FTakenSeg { FVector2f A, AB; float InvLen2, BaseRad; };
+	mutable TArray<FTakenCircle> TakenCircles;
+	mutable TArray<FTakenSeg> TakenSegs;
+	mutable int32 TakenSpots = -1, TakenHoops = -1;
+	mutable float TakenHung = -2.f;
+	mutable bool bTakenJury = false;
+	void RebuildTaken() const;
 };

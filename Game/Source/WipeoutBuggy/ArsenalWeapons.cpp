@@ -652,7 +652,7 @@ void AArsenal::MoveStorms(float Dt)
 		Crowd->Near(S.At, 3000.f, [&](FSurfer& V) { const float D = FVector2f::DistSquared(V.Flat(), S.At); if (D > FMath::Square(180.f) && D < Best && V.Mood != ESurferMood::Held) { Best = D; To = &V; } });
 		if (To) S.At += (To->Flat() - S.At).GetSafeNormal() * 600.f * Dt;
 		S.Spin += Dt;
-		const FVector At(S.At.X, S.At.Y, Floor(S.At, CarAt().Z));
+		const FVector At(S.At.X, S.At.Y, VisualFloor(S.At, CarAt().Z));
 		Hum("tornado_loop", At);
 		const float Scale = S.W.Radius / 300.f * S.W.Look;
 		if (S.bSeen && FMath::FRand() < Dt * 24.f) { const float A = FMath::FRand() * 2.f * PI; Round->Fx()->Puff(At + FVector(FMath::Cos(A), FMath::Sin(A), 0) * S.W.Radius * 0.7f + Skyward(25), 45.f, FLinearColor(0.8f, 0.62f, 0.5f), 0.5f, 0.5f, 0.05f, FVector(-FMath::Sin(A), FMath::Cos(A), 0.4f) * 600.f); }
@@ -1321,7 +1321,7 @@ void AArsenal::DrawWeapons()
 		{
 			FVector P = R.At + Toward(Yaw) * (R.Front - 200.f * Size * Part);
 			if (OffView && !OffView->InViewOrShadow(P, 650.f * Size * Part, 320.f * Size * Part)) return;
-			P.Z = Floor(FVector2f(P.X, P.Y), R.At.Z);
+			P.Z = VisualFloor(FVector2f(P.X, P.Y), R.At.Z);
 			if (Props.Recording) Props.Recording->Add("PersonalWave", "GhostWave", NAME_None, FTransform(FRotator(0, Yaw, 0), P, FVector(Size * Part)), Rise, 1.f);
 			Fx->Wave({ P, Yaw, Size * Part, FCalmView::bOn ? Rise * 0.6f : Rise });
 		};
@@ -1404,7 +1404,7 @@ void AArsenal::DrawWeapons()
 		if (!S.bSeen) continue;
 		if (OffView && !OffView->InViewOrShadow(FVector(S.At.X, S.At.Y, CarPos.Z), FMath::Max(S.W.Radius * 1.4f, 600.f), 1100.f)) continue;
 		const float Age = float(T - S.Born), Bye = float(T - S.Until), In = Props.Seconds("Tornado", "Tornado_Appear");
-		const FVector At(S.At.X, S.At.Y, Floor(S.At, CarAt().Z));
+		const FVector At(S.At.X, S.At.Y, VisualFloor(S.At, CarAt().Z));
 		const FTransform W(FPropArt::Facing(YawAlong(CarAt() - At)), At, FVector(S.W.Radius / 300.f * S.W.Look));
 		if (S.W.Look < 0.95f && Bye <= 0.f) MarkReach(S.At, At.Z, S.W.Radius, Pinky);
 		if (!Props.Has("Tornado")) { FWeaponStage::Funnel(*Fx, At, S.W.Radius, 800.f, S.Spin * 7.f); continue; }
@@ -1420,7 +1420,7 @@ void AArsenal::DrawWeapons()
 		const float Grow = B.Mood == 0 ? 0.35f + 0.65f * Eased(B.T / 0.45f) : 1.f;
 		Props.Put("Bubble", FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(1.05f * Grow * B.W.Look)), B.Mood == 2 ? FName("Bubble_Pop") : FName("Bubble_Float"), B.Mood == 2 ? B.T * 1.4f : Blink + B.Yaw, &B.Memo);
 		// Somebody floats in this one.
-		if (B.Mood == 1) FWeaponStage::Ray(*Round->Fx(), FVector(B.At.X, B.At.Y, Floor(FVector2f(B.At.X, B.At.Y), B.At.Z)), B.At, 170.f, B.Yaw > 0.f ? Pinky : Froth, 0.4f);
+		if (B.Mood == 1) FWeaponStage::Ray(*Round->Fx(), FVector(B.At.X, B.At.Y, VisualFloor(FVector2f(B.At.X, B.At.Y), B.At.Z)), B.At, 170.f, B.Yaw > 0.f ? Pinky : Froth, 0.4f);
 	}
 	if (!bDrawFast || Blaze > 0.05f || !Fires.IsEmpty())
 	{
@@ -1494,7 +1494,7 @@ void AArsenal::DrawWeapons()
 			for (int32 k = 0; k < 20; ++k) { const float Rad = FMath::DegreesToRadians(k * 18.f); RingDir[k] = FVector2f(FMath::Cos(Rad), FMath::Sin(Rad)); }
 		}
 		const FVector2f Center2D(R.At.X, R.At.Y);
-		const auto GroundDir = [&](const FVector2f& Dir) { const FVector2f P = Center2D + Dir * R.Front; return FVector(P.X, P.Y, Floor(P, R.At.Z)); };
+		const auto GroundDir = [&](const FVector2f& Dir) { const FVector2f P = Center2D + Dir * R.Front; return FVector(P.X, P.Y, VisualFloor(P, R.At.Z)); };
 		if (OffView)
 		{
 			const float SegRad = FMath::Max(R.Front * 0.36f, 450.f) + 350.f * Size;
@@ -1525,7 +1525,7 @@ void AArsenal::DrawWeapons()
 	}
 	if (!bDrawFast || !Beats.IsEmpty()) Whose("LoudSpeakers");
 	// As wide as the beat goes. At first it's a low, faint ring on the ground.
-	for (FBeat& B : Beats) if (B.bSeen) Props.Put("BeatRing", FTransform(FQuat::Identity, FVector(B.At.X, B.At.Y, Floor(CarFlat(), B.At.Z) + 8.f), FVector(1.f, 1.f, FMath::Min(FWeaponShow::Part(0.2f), 1.f)) * (B.W.Reach / 800.f)), "BeatRing_Pulse", B.T * 1.25f, &B.Memo, FMath::Min(FWeaponShow::Part(0.35f), 1.f));
+	for (FBeat& B : Beats) if (B.bSeen) Props.Put("BeatRing", FTransform(FQuat::Identity, FVector(B.At.X, B.At.Y, VisualFloor(CarFlat(), B.At.Z) + 8.f), FVector(1.f, 1.f, FMath::Min(FWeaponShow::Part(0.2f), 1.f)) * (B.W.Reach / 800.f)), "BeatRing_Pulse", B.T * 1.25f, &B.Memo, FMath::Min(FWeaponShow::Part(0.35f), 1.f));
 	if (!bDrawFast || Party.bOn) Whose("DiscoBall");
 	if (Party.bOn)
 	{
@@ -1559,7 +1559,7 @@ void AArsenal::DrawWeapons()
 				const float Ang = Spin * (k % 2 ? 1.f : -0.8f) + k * UE_TWO_PI / Spots;
 				const float Out = Party.W.Reach * (k % 2 ? 0.72f : 0.44f);
 				const FVector2f Flat(Party.At.X + FMath::Cos(Ang) * Out, Party.At.Y + FMath::Sin(Ang) * Out);
-				Fx->Disc(FVector(Flat.X, Flat.Y, Floor(Flat, Party.At.Z)), SpotR, SpotColors[(k + Party.Beats) % 4], 0.36f * FadeIn);
+				Fx->Disc(FVector(Flat.X, Flat.Y, VisualFloor(Flat, Party.At.Z)), SpotR, SpotColors[(k + Party.Beats) % 4], 0.36f * FadeIn);
 			}
 		}
 	}

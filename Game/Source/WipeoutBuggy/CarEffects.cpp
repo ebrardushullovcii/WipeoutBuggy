@@ -194,6 +194,7 @@ void FCarEffects::WatchDrift(float Dt)
 
 void FCarEffects::MoveHotDogs(float Dt)
 {
+	if (HotDogs.IsEmpty()) return;
 	const FPower& P = Arms->Power();
 	const FVector C = CarAt();
 	const float Reach = (Round().CarStats().PickupRadius + P.PickupRadius) * 100.f, Lies = Round().Rule("XpDropSeconds");
@@ -248,6 +249,7 @@ void FCarEffects::Move(float Dt)
 
 void FCarEffects::MoveSigns()
 {
+	if (Marks.IsEmpty() && Closest.IsEmpty()) return;
 	const double T = Now();
 	const FPower& P = Arms->Power();
 	// Whoever is already flying off keeps their socks on.

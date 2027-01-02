@@ -438,9 +438,10 @@ private:
 
 	void DrawBends()
 	{
-		if (!Car()) return;
+		if (!Car() || (Zigzags.IsEmpty() && Vains.IsEmpty())) return;
+		static const FName N_Rainbow1("RainbowBeam_1"), N_BeamRun("Beam_Run"), N_BounceFlash("BounceFlash"), N_FlashPop("Flash_Pop"), N_PocketMirror("PocketMirror"), N_SurferAdmire("Surfer_Admire");
 		const double T = Now();
-		const float Time = FMath::Fmod(Clock(), FMath::Max(ClipSeconds("RainbowBeam_1", "Beam_Run"), 0.05f)), Wide = Tuned(MirrorWide), Bright = Tuned(MirrorFlash), Pops = ClipSeconds("BounceFlash", "Flash_Pop");
+		const float Time = FMath::Fmod(Clock(), FMath::Max(ClipSeconds(N_Rainbow1, N_BeamRun), 0.05f)), Wide = Tuned(MirrorWide), Bright = Tuned(MirrorFlash), Pops = ClipSeconds(N_BounceFlash, N_FlashPop);
 		const FVector Eye = Car()->CameraPlace().GetLocation();
 		const FViewCull* View = !Zigzags.IsEmpty() && FDrivingEffects::bOn && FDrivingEffects::bWeaponBeams && !Round().IsBuilding()
 			? &FViewCull::Current(Fx().GetWorld()) : nullptr;
@@ -458,15 +459,15 @@ private:
 				const FVector D = (P.To - From) * FMath::Clamp((Age + 0.02f) / Beat, 0.1f, 1.f);
 				// The glass around the core is 92 cm across. Preserve the original fade at the end of each bounce.
 				const float RadiusScale = View ? Slim * FDrivingEffects::Beam(*View, From, From + D, 92.f * Wide) : Slim;
-				Put(Colors[i % 6], FTransform(Along(D), From, FVector(RadiusScale, FMath::Max(D.Size() / StretchLong, 0.01), RadiusScale)), "Beam_Run", Time, &P.Memo);
+				Put(Colors[i % 6], FTransform(Along(D), From, FVector(RadiusScale, FMath::Max(D.Size() / StretchLong, 0.01), RadiusScale)), N_BeamRun, Time, &P.Memo);
 				const FVector ToEye = (Eye - P.To).GetSafeNormal();
-				if (P.Host && Age >= Beat && Age - Beat < Pops && Bright > 0.f) Put("BounceFlash", FTransform(Along(ToEye), P.To + ToEye * 40., FVector(Bright)), "Flash_Pop", Age - Beat, &P.Bend);
+				if (P.Host && Age >= Beat && Age - Beat < Pops && Bright > 0.f) Put(N_BounceFlash, FTransform(Along(ToEye), P.To + ToEye * 40., FVector(Bright)), N_FlashPop, Age - Beat, &P.Bend);
 				From = P.To;
 			}
 		}
 		for (FVain& V : Vains)
 			if (const FSurfer* S = Who(V.Id); S && !S->bDead && S->Clip == AdmireClip)
-				Put("PocketMirror", FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(S->Size)), "Surfer_Admire", FMath::Fmod(S->ClipTime, FMath::Max(ClipSeconds("PocketMirror", "Surfer_Admire"), 0.1f)), &V.Memo);
+				Put(N_PocketMirror, FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(S->Size)), N_SurferAdmire, FMath::Fmod(S->ClipTime, FMath::Max(ClipSeconds(N_PocketMirror, N_SurferAdmire), 0.1f)), &V.Memo);
 	}
 	static inline const FLinearColor Rainbow[6] = { FLinearColor(1.f, 0.08f, 0.05f), FLinearColor(1.f, 0.4f, 0.03f), FLinearColor(1.f, 0.85f, 0.05f), FLinearColor(0.1f, 0.9f, 0.15f), FLinearColor(0.1f, 0.35f, 1.f), FLinearColor(0.6f, 0.15f, 1.f) };
 };

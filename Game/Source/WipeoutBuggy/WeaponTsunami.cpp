@@ -3,8 +3,10 @@
 #include "FxField.h"
 #include "PhoneHeat.h"
 #include "PhonePace.h"
+#include "PhoneUnseen.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 #include "WaveFoot.h"
 #include "WeaponDriversView.h"
 #include "WeaponMapShow.h"
@@ -671,7 +673,7 @@ private:
 		const FVector2f Flat = Below(Tide.At + Toward(Yaw) * (Tide.Front + 0.2f * RingHigh(Tide)) + Side * (Long * (U - 0.3f) * 2.f));
 		float Rise = 0.f;
 		const float Up = LeapUp(U, 330.f * L.Size, 700.f * L.Size, &Rise);
-		L.Mid = FVector(Flat.X, Flat.Y, Floor(Flat, Tide.At.Z) + RingHigh(Tide) * 0.5f + Up);
+		L.Mid = FVector(Flat.X, Flat.Y, VisualFloor(Flat, Tide.At.Z) + RingHigh(Tide) * 0.5f + Up);
 		// Seen from the side, so you see all of her.
 		L.Yaw = Yaw + 68.f * Way;
 		L.Tip = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Rise, Long * 2.4f)), -62.f, 62.f);
@@ -690,7 +692,7 @@ private:
 			{
 				if (RingLeap(Before, i) >= U || RingLeap(Tide.Time, i) < U) continue;
 				const FLeaper L = RingLeaper(Tide, i, Count, U);
-				const FVector At(L.Mid.X, L.Mid.Y, Floor(Below(L.Mid), Tide.At.Z) + RingHigh(Tide));
+				const FVector At(L.Mid.X, L.Mid.Y, VisualFloor(Below(L.Mid), Tide.At.Z) + RingHigh(Tide));
 				Fx().Splash(At, (U < 0.5f ? 1.5f : 2.2f) * L.Size * 2.f, EFxLook::Water, Toward(Tide.Yaw) * 150.);
 				Fx().Foam(At, 1.6f * L.Size);
 				if (i == 0 && U > 0.5f) { Say("WhaleFlop", At, 0.35f, 1.3f); Shake(At, 0.12f); }
@@ -699,7 +701,7 @@ private:
 			for (int32 k = -2; k <= 2; ++k)
 			{
 				const FVector2f P = Below(Tide.At + Toward(Tide.Yaw + k * 17.f) * Tide.Front);
-				Fx().Splash(FVector(P.X, P.Y, Floor(P, Tide.At.Z) + 60.f), 1.3f);
+				Fx().Splash(FVector(P.X, P.Y, VisualFloor(P, Tide.At.Z) + 60.f), 1.3f);
 			}
 	}
 
@@ -714,7 +716,7 @@ private:
 		for (int32 i = 0; i < Parts; ++i)
 		{
 			const FVector2f P = Below(Tide.At + Toward(Spin + (i + 0.5f) * Step) * Tide.Front);
-			Edges[i] = FVector(P.X, P.Y, Floor(P, Tide.At.Z));
+			Edges[i] = FVector(P.X, P.Y, VisualFloor(P, Tide.At.Z));
 		}
 		const bool bKnown = Tide.WasAt + FPhonePace::FrameGap() >= GFrameCounter;
 		float Tips[Parts];
@@ -744,12 +746,15 @@ private:
 		RingWater.Begin();
 		if (!Round().IsOver() && Car())
 		{
+			const FViewCull* OffView = (FPhoneUnseen::OffscreenSkip() && !Arms->Art().Recording) ? &FViewCull::Current(Round().GetWorld()) : nullptr;
+			if (OffView && !OffView->bValid) OffView = nullptr;
 			const FDriversView View(*Car());
 			// She has her own rules for staying out of the way. The calm view would shrink her to a toy whenever there's a lot going on.
 			const TGuardValue<bool> Clearly(FWeaponShow::bSolid, true);
 			for (FTide& Tide : Tides)
 			{
 				if (!Tide.bSeen || Tide.Time < 0.f) continue;
+				if (OffView && !OffView->InViewOrShadow(Tide.At, Tide.Front + 900.f, 700.f)) continue;
 				DrawRing(Tide);
 				const int32 Count = RingCount();
 				for (int32 i = 0; i < Count; ++i)
@@ -905,13 +910,16 @@ private:
 				RingDir[k] = FVector2f(FMath::Cos(Rad), FMath::Sin(Rad));
 			}
 		}
+		const FViewCull* OffView = (FPhoneUnseen::OffscreenSkip() && !Arms->Art().Recording) ? &FViewCull::Current(Round().GetWorld()) : nullptr;
+		if (OffView && !OffView->bValid) OffView = nullptr;
 		for (FTide& Tide : Tides)
 		{
 			if (!Tide.bSeen || Tide.Time < 0.f) continue;
+			if (OffView && !OffView->InViewOrShadow(Tide.At, Tide.Front + 900.f, 700.f)) continue;
 			const float Scale = Tide.Front / 3000.f;
 			const float Sink = FMath::Clamp((Tide.Time - 2.f) / 0.4f, 0.f, 1.f);
 			const FVector2f Center2D(Tide.At.X, Tide.At.Y);
-			const auto GroundDir = [&](const FVector2f& Dir) { const FVector2f FlatP = Center2D + Dir * Tide.Front; return FVector(FlatP.X, FlatP.Y, Floor(FlatP, Tide.At.Z)); };
+			const auto GroundDir = [&](const FVector2f& Dir) { const FVector2f FlatP = Center2D + Dir * Tide.Front; return FVector(FlatP.X, FlatP.Y, VisualFloor(FlatP, Tide.At.Z)); };
 			FVector Edges[10];
 			for (int32 i = 0; i < 10; ++i) Edges[i] = GroundDir(RingDir[i * 2 + 1]);
 			for (int32 i = 0; i < 10; ++i)
@@ -1085,7 +1093,7 @@ private:
 			// He goes back down his road, so that is where his wave rolls.
 			const FVector2f Dir = -Roads[S->Road].Forward(S->Along), Side(-Dir.Y, Dir.X);
 			const FVector2f Mid = S->Flat() - Dir * (CrestAhead * BossWave);
-			const float Low = Floor(Mid, S->Pos.Z), Half = SpanWide * 0.19f;
+			const float Low = VisualFloor(Mid, S->Pos.Z), Half = SpanWide * 0.19f;
 			const FQuat Turn = FPropArt::Facing(FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X)) + 180.f);
 			const FVector Scale(0.4f, BossWave, BossWave * Grown);
 			Put("BigWave", FTransform(Turn, FVector(Mid.X, Mid.Y, Low), Scale * FVector(1.f, Outer, Outer)));

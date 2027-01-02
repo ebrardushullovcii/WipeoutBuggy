@@ -318,7 +318,7 @@ private:
 			// A smaller cat jumps less far inside her clip, so the rest of the way comes from here.
 			const float Left = 1.f - Eased(Cat.T / Lands);
 			P += (Cat.Slip - Toward(Cat.Yaw) * (Leap * (1.f - Size))) * Left;
-			P.Z = FMath::Lerp(double(Floor(FVector2f(P.X, P.Y), Cat.At.Z)), Cat.At.Z, double(1.f - Left));
+			P.Z = FMath::Lerp(double(VisualFloor(FVector2f(P.X, P.Y), Cat.At.Z)), Cat.At.Z, double(1.f - Left));
 		}
 		Put("StormCat", FTransform(FPropArt::Facing(Cat.Yaw), P, FVector(Size)), Clip, Time, &Cat.Memo);
 		if (!Out()) return;

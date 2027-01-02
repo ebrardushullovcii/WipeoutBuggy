@@ -439,7 +439,7 @@ public:
 		MarkTowersDirty();
 	}
 	/** Call whenever a tower is built, sold, merged, split, knocked out, repaired, or moves. */
-	void MarkTowersDirty() { bTowersDirty = true; }
+	void MarkTowersDirty() { bTowersDirty = true; AirClear.Reset(); }
 	/** Call whenever a surfer's Road or Along changes outside ACrowd::Advance(). */
 	void MarkRoadDirty() const { bRoadDirty = true; }
 	/** First non-knocked-out tower within 20 m of Road and within 3 m of Along. */
@@ -682,6 +682,8 @@ public:
 	inline static int32 MostHere = 0;
 	double Clock() const { return Now; }
 	float Ground(const FVector2f& At, float FromZ);
+	/** Fast visual-only ground height: checks cached Heights, then WalkGrid when near FromZ, falling back to Ground(). */
+	float VisualGround(const FVector2f& At, float FromZ);
 	/**
 	 * For whoever knows the place but not how high it is. Never ask Ground from a height that merely sounds high enough: Ski Lift's roads start 40 m up,
 	 * and somebody who asks from below the ground gets put inside the mountain.
@@ -848,6 +850,8 @@ private:
 	mutable int32 BuiltForTowers = -1;
 	mutable bool bTowersDirty = true;
 	FGroundHeights Heights;
+	struct FAirBand { float ZLo = 0.f, ZHi = 0.f; };
+	TMap<FIntPoint, FAirBand> AirClear;
 	TSet<int32> TakenSlots;
 	UE::Tasks::TTask<FCrowdFast::FSpacing> SpacingWork;
 	TArray<FCrowdFast::FSepItem> SepScratch;

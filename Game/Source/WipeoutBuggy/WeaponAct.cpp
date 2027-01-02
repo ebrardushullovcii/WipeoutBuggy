@@ -25,6 +25,7 @@ FVector FWeaponAct::Ahead() const { return Car() ? Car()->GetActorForwardVector(
 bool FWeaponAct::Airborne() const { return Arms->Airborne(); }
 float FWeaponAct::DriftSeconds() const { return Arms->DriftTime; }
 float FWeaponAct::Floor(const FVector2f& At, float FromZ) const { return Arms->Floor(At, FromZ); }
+float FWeaponAct::VisualFloor(const FVector2f& At, float FromZ) const { return Arms->VisualFloor(At, FromZ); }
 FQuat FWeaponAct::OnSlope(const FVector& At, float Yaw) const { return Arms->OnSlope(At, Yaw); }
 
 FSurfer* FWeaponAct::Who(int32 Id) const { return Arms->Who(Id); }

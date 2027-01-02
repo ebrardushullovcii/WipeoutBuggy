@@ -388,7 +388,7 @@ void AFxField::DrawDisc(const FVector& At, float Radius, const FLinearColor& Col
 				float Sin, Cos;
 				FMath::SinCos(&Sin, &Cos, UE_TWO_PI * i / Count);
 				const FVector2f P(float(At.X) + Cos * Radius, float(At.Y) + Sin * Radius);
-				Discs.Add(FTransform(FQuat::Identity, FVector(P.X, P.Y, Floor->Ground(P, float(At.Z) + 600.f) + 16.f), FVector(Dot, Dot, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Out });
+				Discs.Add(FTransform(FQuat::Identity, FVector(P.X, P.Y, Floor->VisualGround(P, float(At.Z) + 600.f) + 16.f), FVector(Dot, Dot, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Out });
 			}
 			return;
 		}

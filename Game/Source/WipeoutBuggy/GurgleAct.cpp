@@ -271,12 +271,19 @@ private:
 
 	void RunWhirls(float Dt)
 	{
+		bool bAnyActive = false;
+		for (const FWhirl& W : Whirls) if (W.bOn && !W.bCloses) { bAnyActive = true; break; }
+		if (!bAnyActive) return;
+
+		static const FName K_StirDamage("StirDamage"), K_StirReach("StirReach"), K_WornSeconds("WornSeconds"), K_WetSeconds("WetSeconds");
+		static const FName K_DizzyDamage("DizzyDamage"), K_FlushBelow("FlushBelow"), K_BigSlow("BigSlow"), K_HoldsBig("HoldsBig");
+		static const FName K_WashesArmor("WashesArmor"), K_StirRadius("StirRadius"), K_DizzySeconds("DizzySeconds");
 		const double Now = C->Clock();
 		const ABuggyPawn* Car = R.Car();
-		const float Stir = T.Stat("StirDamage"), Reach = T.Stat("StirReach", 20.f) * 100.f;
-		const float Wear = T.Stat("WornSeconds"), Wet = T.Stat("WetSeconds"), Dizzy = T.Stat("DizzyDamage"), Below = T.Stat("FlushBelow");
-		const float Wade = T.Stat("BigSlow", 0.4f) * FGurgle::Wade / 100.f;
-		const bool bBig = T.Stat("HoldsBig") > 0.f, bWash = T.Stat("WashesArmor") > 0.f;
+		const float Stir = T.Stat(K_StirDamage), Reach = T.Stat(K_StirReach, 20.f) * 100.f;
+		const float Wear = T.Stat(K_WornSeconds), Wet = T.Stat(K_WetSeconds), Dizzy = T.Stat(K_DizzyDamage), Below = T.Stat(K_FlushBelow);
+		const float Wade = T.Stat(K_BigSlow, 0.4f) * FGurgle::Wade / 100.f;
+		const bool bBig = T.Stat(K_HoldsBig) > 0.f, bWash = T.Stat(K_WashesArmor) > 0.f;
 		for (int32 w = 0; w < Whirls.Num(); ++w)
 		{
 			FWhirl& W = Whirls[w];
@@ -285,7 +292,7 @@ private:
 			if (W.bLooks) continue;
 			W.bStirred = Stir > 0.f && Car && Car->GetState().bDrifting && FVector::Dist2D(Car->GetActorLocation(), W.At) < Reach;
 			if (W.bStirred) { StirUntil = Now + 0.3; FGurgle::Stirred += Dt; }
-			W.Grow = FMath::FInterpTo(W.Grow, W.bStirred ? T.Stat("StirRadius", 1.f) : 1.f, Dt, 7.f);
+			W.Grow = FMath::FInterpTo(W.Grow, W.bStirred ? T.Stat(K_StirRadius, 1.f) : 1.f, Dt, 7.f);
 			W.Tick += Dt;
 			const float Hit = W.Tick >= Beat ? W.Tick : 0.f;
 			if (Hit > 0.f) W.Tick = 0.f;
@@ -302,7 +309,7 @@ private:
 					{
 						C->Stop(*S, Left, false, T.Index);
 						S->StopClip = ESurferClip::Spun;
-						if (Dizzy > 0.f) C->MakeDizzy(*S, Left + T.Stat("DizzySeconds", 3.f), Dizzy, T.Index);
+						if (Dizzy > 0.f) C->MakeDizzy(*S, Left + T.Stat(K_DizzySeconds, 3.f), Dizzy, T.Index);
 					}
 					// Whoever just got out of one has to rest from being held, but still wades.
 					else if (Now >= S->StopUntil) C->Chill(*S, Wade, 0.5f, T.Index);

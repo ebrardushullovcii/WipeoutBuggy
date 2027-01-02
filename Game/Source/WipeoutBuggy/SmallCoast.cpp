@@ -226,8 +226,8 @@ public:
 			if (State == EState::Steals && (Left <= 0.f || (Taken <= 0.f && !bBusy && Age > 8.f))) Give(EState::Keeps);
 		}
 		// Frame 5: from here on there is nothing left to drive on.
-		if (State == EState::Bursts && Over >= CoastFacts::At(5)) DropSolid();
-		if (State == EState::Keeps && Over > 0.6f) DropSolid();
+		if (State == EState::Bursts && Over >= CoastFacts::At(5)) DropSolid(&Game);
+		if (State == EState::Keeps && Over > 0.6f) DropSolid(&Game);
 		// What they kept comes back when the wave is over, so until then this isn't.
 		// While they steal, only the lines above end it: the first gull needs longer to its star than three seconds.
 		return State == EState::Bursts ? Over < 2.6f : State == EState::Steals || Taken > 0.f || Over < 3.f;
@@ -250,7 +250,7 @@ public:
 
 	virtual void Stop(ARoundGame& Game) override
 	{
-		DropSolid();
+		DropSolid(&Game);
 		Birds.Reset();
 		const ABuggyPawn* Car = Game.Car();
 		if (Car && Taken > 0.f && State != EState::Bursts && !Game.IsOver() && !bRoundGone)
@@ -406,8 +406,17 @@ private:
 		C->SetHiddenInGame(true);
 		C->RegisterComponent();
 		Solid = C;
+		if (Game.Crowd()) Game.Crowd()->MarkTowersDirty();
 	}
-	void DropSolid() { if (Solid.IsValid()) Solid->DestroyComponent(); Solid = nullptr; }
+	void DropSolid(ARoundGame* Game = nullptr)
+	{
+		if (Solid.IsValid())
+		{
+			Solid->DestroyComponent();
+			if (Game && Game->Crowd()) Game->Crowd()->MarkTowersDirty();
+		}
+		Solid = nullptr;
+	}
 
 	TArray<FBird> Birds;
 	EState State = EState::Steals;

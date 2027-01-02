@@ -117,12 +117,21 @@ void AWaterSkin::Draw(float Dt, float Level, float Deck)
 	if (bNow != bSurfs) { bSurfs = bNow; Since = 0.f; }
 	Since += Dt;
 	if (!bArt) { if (!bNow) return; bArt = true; Art.Setup(this, TEXT("finale.json")); }
-	Art.Begin();
 	const FName Name = Car->Model().Name;
-	const FName Piece(*(TEXT("Board_") + Name.ToString())), Foam(*(TEXT("Wake_") + Name.ToString()));
-	const FName Move = bSurfs ? (Since < Art.Seconds(Piece, "Board_Flip_Out") ? FName("Board_Flip_Out") : FName("Board_Surf")) : FName("Board_Fold_In");
-	if (bSurfs || Since < Art.Seconds(Piece, "Board_Fold_In"))
+	if (Name != CachedCarName)
 	{
+		CachedCarName = Name;
+		const FString NameStr = Name.ToString();
+		CachedBoardPiece = FName(*(TEXT("Board_") + NameStr));
+		CachedWakePiece = FName(*(TEXT("Wake_") + NameStr));
+	}
+	static const FName N_FlipOut("Board_Flip_Out"), N_Surf("Board_Surf"), N_FoldIn("Board_Fold_In");
+	const FName Piece = CachedBoardPiece, Foam = CachedWakePiece;
+	const bool bShow = bSurfs || Since < Art.Seconds(Piece, N_FoldIn);
+	Art.Begin();
+	if (bShow)
+	{
+		const FName Move = bSurfs ? (Since < Art.Seconds(Piece, N_FlipOut) ? N_FlipOut : N_Surf) : N_FoldIn;
 		const FQuat Turn = FPropArt::Facing(Car->GetActorRotation().Yaw);
 		const FTransform T(Turn, FVector(At.X, At.Y, FMath::Max(Foot, Deck)));
 		Art.Put(Piece, T, Move, Since, &Board);

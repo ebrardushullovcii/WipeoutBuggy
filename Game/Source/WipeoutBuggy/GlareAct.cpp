@@ -245,21 +245,34 @@ protected:
 		OutTime = bOut ? FMath::Min(OutTime + Dt, 0.9f) : FMath::Max(OutTime - Dt * 0.5f, 0.f);
 
 		// ---- her face
+		static const FName N_LidTops[] = { "GL_LidTop", "S4_LidTop", "S6_LidTop" };
+		static const FName N_LidBots[] = { "GL_LidBottom", "S4_LidBottom", "S6_LidBottom" };
+		static const FName N_BrowL("GL_Brow_L"), N_BrowR("GL_Brow_R"), N_Pupil("GL_Pupil"), N_Crane("GL_Crane"), N_Sway("GL_Sway");
+		static const FName N_Yaw("GL_Yaw"), N_Pitch("GL_Pitch"), N_Eye("GL_Eye"), N_S3Glass("S3_Glass"), N_BeamWidth("BeamWidth");
+		static const FName N_FXBeam("GL_FX_Beam"), N_S3FXBeam("S3_FX_Beam"), N_S3FXFocus("S3_FX_Focus");
+		static const FName N_SmallEyes[] = { "S5_Eye", "S6_SmallEye" };
+		static const FName N_RingA("L6_Ring_A"), N_RingB("L6_Ring_B"), N_Moons("L6_Moons"), N_LampL("L4_Lamp_L"), N_LampR("L4_Lamp_R");
+		static const FName N_Vane("GL_Vane"), N_S6Flames("S6_Flames"), N_L6Glow("L6_Glow");
+		static const FName N_FlapT("S2_Flap_T"), N_FlapB("S2_Flap_B"), N_FlapL("S2_Flap_L"), N_FlapR("S2_Flap_R");
+		static const FName N_L5Horn("L5_Horn"), N_L5FXHonk("L5_FX_Honk"), N_Counter("GL_Counter"), N_KOCounter("GL_KO_Counter");
+		static const FName N_SweepLoop("lighthouse_sweep_loop"), N_SpotLoop("lighthouse_spot_loop");
 		const bool bShines = bLive && bBeam && OutTime <= 0.f;
 		const FMood Want = OutTime > 0.f ? Face(Outs, OutTime) : HonkTime >= 0.f ? Face(HonkKeys, HonkTime) : SpotTime >= 0.f ? Face(Spots, SpotTime) : bShines && Now < HotUntil ? Burning : bShines ? Watching : Face(Idles, FMath::Fmod(Clock, 9.f));
 		Mood = Mix(Mood, Want, 1.f - FMath::Exp(-Dt * (OutTime > 0.f || HonkTime >= 0.f || SpotTime >= 0.f ? 24.f : 6.f)));
-		for (const TCHAR* N : { TEXT("GL_LidTop"), TEXT("S4_LidTop"), TEXT("S6_LidTop") }) Turn(N, Gaze(0.f, -Mood.Top));
-		for (const TCHAR* N : { TEXT("GL_LidBottom"), TEXT("S4_LidBottom"), TEXT("S6_LidBottom") }) Turn(N, Gaze(0.f, -FMath::Min(Mood.Bottom + 0.8f * FMath::Max(-EyePitch, 0.f), 20.f)));
-		Turn("GL_Brow_L", FQuat(FVector::RightVector, FMath::DegreesToRadians(Mood.Brow))); Turn("GL_Brow_R", FQuat(FVector::RightVector, -FMath::DegreesToRadians(Mood.Brow)));
-		for (const TCHAR* N : { TEXT("GL_Brow_L"), TEXT("GL_Brow_R") }) if (const int32 I = Piece(N); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, Mood.BrowUp));
-		if (const int32 I = Piece("GL_Pupil"); I != INDEX_NONE) Pose[I].SetScale3D(FVector(Mood.Pupil, 1.f, Mood.Pupil));
+		const FQuat LidTopQ = Gaze(0.f, -Mood.Top), LidBotQ = Gaze(0.f, -FMath::Min(Mood.Bottom + 0.8f * FMath::Max(-EyePitch, 0.f), 20.f));
+		for (const FName N : N_LidTops) Turn(N, LidTopQ);
+		for (const FName N : N_LidBots) Turn(N, LidBotQ);
+		Turn(N_BrowL, FQuat(FVector::RightVector, FMath::DegreesToRadians(Mood.Brow))); Turn(N_BrowR, FQuat(FVector::RightVector, -FMath::DegreesToRadians(Mood.Brow)));
+		if (const int32 I = Piece(N_BrowL); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, Mood.BrowUp));
+		if (const int32 I = Piece(N_BrowR); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, Mood.BrowUp));
+		if (const int32 I = Piece(N_Pupil); I != INDEX_NONE) Pose[I].SetScale3D(FVector(Mood.Pupil, 1.f, Mood.Pupil));
 
 		// ---- her neck. The steel frame of Lookout 3 doesn't bend.
 		const float High = (A >= 6 ? 260.f : 0.f) + (B >= 6 ? 520.f : 0.f) + Mood.Up;
 		const FQuat Lean = Gaze(0.f, -Mood.Lean);
-		if (const int32 I = Piece("GL_Crane"); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, High));
-		Turn("GL_Crane", Lean);
-		if (B < 3) Turn("GL_Sway", Gaze(0.f, -Mood.Sway) * FQuat(FVector::RightVector, FMath::DegreesToRadians(Mood.Sway)));
+		if (const int32 I = Piece(N_Crane); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, High));
+		Turn(N_Crane, Lean);
+		if (B < 3) Turn(N_Sway, Gaze(0.f, -Mood.Sway) * FQuat(FVector::RightVector, FMath::DegreesToRadians(Mood.Sway)));
 
 		// ---- where she looks
 		const FVector Middle = FVector(0, 0, Neck + High) + Lean.RotateVector(FVector(0, 0, Eye));
@@ -285,50 +298,51 @@ protected:
 		HeadPitch = FMath::FInterpTo(HeadPitch, Nod, Dt, 6.f);
 		const float Side = bGlass ? 6.f : 28.f, WantSide = bShines || bLooks ? FMath::Clamp(FMath::FindDeltaAngleDegrees(HeadYaw, Yaw), -Side, Side) : Mood.EyeSide, WantUp = bShines || bLooks ? FMath::Clamp(Pitch - HeadPitch, bGlass ? -23.f : -28.f, bGlass ? 10.f : 28.f) : -Mood.EyeDown;
 		EyeYaw = FMath::FInterpTo(EyeYaw, bOut ? 0.f : WantSide, Dt, 16.f); EyePitch = FMath::FInterpTo(EyePitch, bOut ? 0.f : WantUp, Dt, 16.f);
-		Turn("GL_Yaw", Gaze(HeadYaw, 0.f)); Turn("GL_Pitch", Gaze(0.f, HeadPitch)); Turn("GL_Eye", Gaze(EyeYaw, EyePitch)); Turn("S3_Glass", Gaze(0.f, EyePitch));
+		Turn(N_Yaw, Gaze(HeadYaw, 0.f)); Turn(N_Pitch, Gaze(0.f, HeadPitch)); Turn(N_Eye, Gaze(EyeYaw, EyePitch)); Turn(N_S3Glass, Gaze(0.f, EyePitch));
 
 		// ---- the light itself, as long as she looks where she wants to look
-		const float Width = FMath::Sqrt(T.Stat("BeamWidth", 5.f) / 5.f);
-		Show("GL_FX_Beam", bShines && !(bGlass && bFocus)); Stretch("GL_FX_Beam", Width, FMath::Max(Long - Pupil, 100.f) / BeamLong);
-		Show("S3_FX_Beam", bShines && bGlass && bFocus); Show("S3_FX_Focus", bShines && bGlass && bFocus); Stretch("S3_FX_Focus", 1.f, FMath::Max(Long - Glass, 100.f) / FocusLong);
+		const float Width = FMath::Sqrt(T.Stat(N_BeamWidth, 5.f) / 5.f);
+		Show(N_FXBeam, bShines && !(bGlass && bFocus)); Stretch(N_FXBeam, Width, FMath::Max(Long - Pupil, 100.f) / BeamLong);
+		Show(N_S3FXBeam, bShines && bGlass && bFocus); Show(N_S3FXFocus, bShines && bGlass && bFocus); Stretch(N_S3FXFocus, 1.f, FMath::Max(Long - Glass, 100.f) / FocusLong);
 		DrawLoose(bShines, bLive);
 		DrawShorts(bLive);
 
 		// ---- the second eye looks where the big one doesn't
 		const float There = bFocusTwo && bShines ? LocalYaw(FocusTwoAt) : bShines && bSweeps && bAimed ? Around : HeadYaw - 128.f;
-		for (const TCHAR* N : { TEXT("S5_Eye"), TEXT("S6_SmallEye") }) Turn(N, Gaze(There - HeadYaw, bShines && bSweeps ? -18.f : -4.f));
+		const FQuat SmallEyeQ = Gaze(There - HeadYaw, bShines && bSweeps ? -18.f : -4.f);
+		for (const FName N : N_SmallEyes) Turn(N, SmallEyeQ);
 
 		// ---- everything that turns, swings and flickers
 		const auto Round = [this](float Speed) { return FMath::DegreesToRadians(FMath::Fmod(Clock * Speed, 360.f)); };
 		if (!bOut)
 		{
-			Turn("L6_Ring_A", FQuat(FVector::UpVector, Round(40.f))); Turn("L6_Ring_B", FQuat(FVector::UpVector, -Round(31.f))); Turn("L6_Moons", FQuat(FVector::UpVector, Round(13.f)));
-			Turn("L4_Lamp_L", Gaze(0.f, 9.f * FMath::Sin(Clock * 1.9f))); Turn("L4_Lamp_R", Gaze(0.f, 9.f * FMath::Sin(Clock * 1.9f + 0.7f)));
+			Turn(N_RingA, FQuat(FVector::UpVector, Round(40.f))); Turn(N_RingB, FQuat(FVector::UpVector, -Round(31.f))); Turn(N_Moons, FQuat(FVector::UpVector, Round(13.f)));
+			Turn(N_LampL, Gaze(0.f, 9.f * FMath::Sin(Clock * 1.9f))); Turn(N_LampR, Gaze(0.f, 9.f * FMath::Sin(Clock * 1.9f + 0.7f)));
 		}
-		Turn("GL_Vane", FQuat(FVector::UpVector, -FMath::DegreesToRadians(Mood.Vane) + 0.5f * FMath::Sin(Clock * 0.37f) + 0.2f * FMath::Sin(Clock * 1.3f)));
-		Turn("S6_Flames", FQuat(FVector::RightVector, FMath::DegreesToRadians(6.f * FMath::Sin(Clock * 1.1f))));
-		if (const int32 I = Piece("S6_Flames"); I != INDEX_NONE) Pose[I].SetScale3D(FVector(1.f + 0.05f * FMath::Sin(Clock * 19.f) * (NoonTime < 1.6f ? 4.f : 1.f)));
-		if (const int32 I = Piece("L6_Glow"); I != INDEX_NONE) { const float G = 1.f + 0.1f * FMath::Sin(Clock * 2.1f); Pose[I].SetScale3D(FVector(G, G, 1.f)); }
+		Turn(N_Vane, FQuat(FVector::UpVector, -FMath::DegreesToRadians(Mood.Vane) + 0.5f * FMath::Sin(Clock * 0.37f) + 0.2f * FMath::Sin(Clock * 1.3f)));
+		Turn(N_S6Flames, FQuat(FVector::RightVector, FMath::DegreesToRadians(6.f * FMath::Sin(Clock * 1.1f))));
+		if (const int32 I = Piece(N_S6Flames); I != INDEX_NONE) Pose[I].SetScale3D(FVector(1.f + 0.05f * FMath::Sin(Clock * 19.f) * (NoonTime < 1.6f ? 4.f : 1.f)));
+		if (const int32 I = Piece(N_L6Glow); I != INDEX_NONE) { const float G = 1.f + 0.1f * FMath::Sin(Clock * 2.1f); Pose[I].SetScale3D(FVector(G, G, 1.f)); }
 		// The flaps of the theater lamp open wide to burn somebody.
 		const float Shuts = bShines && Now < HotUntil ? 2.f : 13.f;
 		Flaps = FMath::FInterpTo(Flaps, bOut ? 28.f : Shuts, Dt, 6.f);
-		Turn("S2_Flap_T", Gaze(0.f, -Flaps)); Turn("S2_Flap_B", Gaze(0.f, Flaps)); Turn("S2_Flap_L", Gaze(-Flaps, 0.f)); Turn("S2_Flap_R", Gaze(Flaps, 0.f));
+		Turn(N_FlapT, Gaze(0.f, -Flaps)); Turn(N_FlapB, Gaze(0.f, Flaps)); Turn(N_FlapL, Gaze(-Flaps, 0.f)); Turn(N_FlapR, Gaze(Flaps, 0.f));
 
 		// ---- the horn kicks back and swells
 		const float Honk = HonkTime < 0.24f ? 0.f : FMath::Clamp((HonkTime - 0.24f) / 0.06f, 0.f, 1.f) * (1.f - FMath::Clamp((HonkTime - 0.7f) / 0.5f, 0.f, 1.f));
-		if (const int32 I = Piece("L5_Horn"); I != INDEX_NONE) { Pose[I].AddToTranslation(FVector(0, -30.f * Honk, 0)); Pose[I].SetScale3D(FVector(1.f + 0.08f * Honk)); }
+		if (const int32 I = Piece(N_L5Horn); I != INDEX_NONE) { Pose[I].AddToTranslation(FVector(0, -30.f * Honk, 0)); Pose[I].SetScale3D(FVector(1.f + 0.08f * Honk)); }
 		const bool bRings = HonkTime >= Honks && HonkTime < 1.f && B == 5;
-		Show("L5_FX_Honk", bRings);
-		if (const int32 I = Piece("L5_FX_Honk"); I != INDEX_NONE && bRings) Pose[I].SetScale3D(FVector(FMath::Lerp(0.6f, 3.f, (HonkTime - Honks) / 0.7f)));
+		Show(N_L5FXHonk, bRings);
+		if (const int32 I = Piece(N_L5FXHonk); I != INDEX_NONE && bRings) Pose[I].SetScale3D(FVector(FMath::Lerp(0.6f, 3.f, (HonkTime - Honks) / 0.7f)));
 
 		// The sign by her door counts the days since her last blink.
-		if (const int32 I = Piece("GL_Counter"); I != INDEX_NONE && Shown[I] && OutTime >= 0.85f) { Show("GL_Counter", false); Show("GL_KO_Counter", true); }
+		if (const int32 I = Piece(N_Counter); I != INDEX_NONE && Shown[I] && OutTime >= 0.85f) { Show(N_Counter, false); Show(N_KOCounter, true); }
 
 		if (AArsenal* Arms = R.Arms(); Arms && Car && bShines)
 		{
 			const float Close = 1.f - (float)FVector::Dist2D(Car->GetActorLocation(), T.GetActorLocation()) / 6500.f, Hot = bFocus ? 1.f - (float)FVector::Dist2D(Car->GetActorLocation(), FocusAt) / 5000.f : 0.f;
-			float& Hum = Arms->Loops.FindOrAdd("lighthouse_sweep_loop"); Hum = FMath::Max(Hum, Close);
-			float& Hiss = Arms->Loops.FindOrAdd("lighthouse_spot_loop"); Hiss = FMath::Max(Hiss, Hot);
+			float& Hum = Arms->Loops.FindOrAdd(N_SweepLoop); Hum = FMath::Max(Hum, Close);
+			float& Hiss = Arms->Loops.FindOrAdd(N_SpotLoop); Hiss = FMath::Max(Hiss, Hot);
 		}
 	}
 
@@ -343,8 +357,10 @@ private:
 	void Burn(FSurfer& S)
 	{
 		if (S.bDead) return;
+		static const FName N_BurnDps("BurnDps"), N_BurnSeconds("BurnSeconds"), N_LitDamageTaken("LitDamageTaken"), N_LitSeconds("LitSeconds");
+		static const FName N_GlareLit("GlareLit"), N_GlareBurn("GlareBurn"), N_SpreadRadius("SpreadRadius"), N_SpreadShare("SpreadShare");
 		const double Now = C->Clock();
-		const float Hot = T.Stat("BurnDps") * T.Rate, Seconds = T.Stat("BurnSeconds", 3.f), Lit = T.Stat("LitDamageTaken");
+		const float Hot = T.Stat(N_BurnDps) * T.Rate, Seconds = T.Stat(N_BurnSeconds, 3.f), Lit = T.Stat(N_LitDamageTaken);
 		HotUntil = Now + 0.5;
 		// Somebody who stays in the light doesn't have to be lit again in every frame.
 		if (S.BurnBy == T.Index && S.BurnUntil > Now + Seconds - 0.2) return;
@@ -353,22 +369,23 @@ private:
 		Mine(S);
 		if (Lit > 0.f)
 		{
-			if (Now >= S.LitUntil) R.Noise("GlareLit", S.Pos);
-			if (Now >= S.LitUntil || Lit >= S.LitTaken) { S.LitTaken = Lit; S.LitUntil = Now + T.Stat("LitSeconds", 4.f); }
+			if (Now >= S.LitUntil) R.Noise(N_GlareLit, S.Pos);
+			if (Now >= S.LitUntil || Lit >= S.LitTaken) { S.LitTaken = Lit; S.LitUntil = Now + T.Stat(N_LitSeconds, 4.f); }
 		}
 		if (bNew)
 		{
 			++FGlare::Lit;
-			R.Noise("GlareBurn", S.Pos);
+			R.Noise(N_GlareBurn, S.Pos);
 			R.Fx()->Burst(S.Pos + FVector(0, 0, 90), 7, 0.5f, Flame, Lantern, 1.2f, 200.f);
 		}
-		if (const float Far = T.Stat("SpreadRadius") * 100.f; Far > 0.f)
+		if (const float Far = T.Stat(N_SpreadRadius) * 100.f; Far > 0.f)
 		{
 			int32 Friends = 6;
+			const float Share = T.Stat(N_SpreadShare);
 			for (FSurfer* O : C->Gather(S.Flat(), Far))
 			{
 				if (Friends-- <= 0) break;
-				if (Now >= O->BurnUntil) { Ignite(*O, Hot * T.Stat("SpreadShare"), Seconds); Mine(*O); }
+				if (Now >= O->BurnUntil) { Ignite(*O, Hot * Share, Seconds); Mine(*O); }
 			}
 		}
 	}

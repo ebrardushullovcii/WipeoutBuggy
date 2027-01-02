@@ -160,6 +160,9 @@ public:
 
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
 	{
+		static const FName N_ThrowRing("throw_ring"), N_Point("point"), N_Whistle("whistle"), N_Voice("WhistlerVoice"), N_Head("LP_Head");
+		static const FName N_RingAnywhere("RingAnywhere"), N_RingDamage("RingDamage"), N_Ring("ring"), N_RingEvery("RingEvery"), N_RingRadius("RingRadius"), N_RingCount("RingCount");
+		static const FName N_RepairRadius("RepairRadius"), N_Repair("repair"), N_RepairEvery("RepairEvery"), N_HealPerSecond("HealPerSecond");
 		const double Now = C->Clock();
 		const bool bNow = FWhistler::bNow && InRange.Num() > 0;
 		if (bNow) FWhistler::bNow = false;
@@ -168,9 +171,9 @@ public:
 		if (InRange.Num())
 		{
 			// NO RUNNING! But not in the middle of a throw.
-			const bool bBusy = Playing("throw_ring") >= 0.f || Playing("point") >= 0.f || Playing("whistle") >= 0.f;
-			if (!bBusy && A < 3 && Now > SeenUntil) Play("whistle");
-			else if (!bBusy && T.Every("point", 9.f)) { Play("point"); R.Noise("WhistlerVoice", Spot("LP_Head")); }
+			const bool bBusy = Playing(N_ThrowRing) >= 0.f || Playing(N_Point) >= 0.f || Playing(N_Whistle) >= 0.f;
+			if (!bBusy && A < 3 && Now > SeenUntil) Play(N_Whistle);
+			else if (!bBusy && T.Every(N_Point, 9.f)) { Play(N_Point); R.Noise(N_Voice, Spot(N_Head)); }
 			if (A >= 3 && Now > SeenUntil) Whistle();
 			SeenUntil = Now + 6.0;
 		}
@@ -180,14 +183,14 @@ public:
 		Crew.RemoveAll([](const FGuard& G) { return G.Duty == EDuty::Leave && G.T > 2.6f; });
 
 		// ---- rings
-		const bool bAnywhere = T.Stat("RingAnywhere") > 0.f;
+		const bool bAnywhere = T.Stat(N_RingAnywhere) > 0.f;
 		const bool bRemote = FWhistler::bRemoteRings && bAnywhere && C->Alive() > 0;
-		if (T.Stat("RingDamage") > 0.f && (InRange.Num() || bRemote) && Due("ring", T.Stat("RingEvery", 2.f) / T.Rate))
+		if (T.Stat(N_RingDamage) > 0.f && (InRange.Num() || bRemote) && Due(N_Ring, T.Stat(N_RingEvery, 2.f) / T.Rate))
 		{
-			const float Wide = T.Stat("RingRadius", 3.5f) * 100.f;
+			const float Wide = T.Stat(N_RingRadius, 3.5f) * 100.f;
 			const float Speed = FMath::Clamp(T.Rate, 1.f, 2.f);
 			TArray<FVector> Taken;
-			for (int32 i = 0; i < FMath::RoundToInt(T.Stat("RingCount", 1.f)); ++i)
+			for (int32 i = 0; i < FMath::RoundToInt(T.Stat(N_RingCount, 1.f)); ++i)
 			{
 				FVector To;
 				// The next one looks for somebody else first.
@@ -200,18 +203,21 @@ public:
 				if (bAnywhere && i == 0) Send(To, 5.0);
 				++FWhistler::Rings;
 			}
-			if (Taken.Num() && A < 3) Play("throw_ring", Speed, 0.06f);
+			if (Taken.Num() && A < 3) Play(N_ThrowRing, Speed, 0.06f);
 		}
 		for (int32 i = 0; i < Rings.Num(); ++i) Fly(Rings[i], Dt);
 		for (int32 i = Rings.Num() - 1; i >= 0; --i) if (Rings[i].T >= Rings[i].Long + 0.7f) { Store(Rings[i]); Rings.RemoveAt(i); }
 
 		// ---- other towers
-		const bool bEverywhere = T.Stat("RingAnywhere") > 0.f;
+		const float RepairRadCm = T.Stat(N_RepairRadius) * 100.f;
+		const float RepairRadSq = RepairRadCm * RepairRadCm;
+		const float HealVal = T.Stat(N_HealPerSecond);
+		const FVector MyLoc = T.GetActorLocation();
 		for (ATowerActor* O : R.AllTowers())
 		{
-			if (O == &T || MergedTowers::Whole(R, *O) || (!bEverywhere && FVector::Dist2D(O->GetActorLocation(), T.GetActorLocation()) > T.Stat("RepairRadius") * 100.f)) continue;
-			if (O->IsBroken()) { if (T.Every("repair", T.Stat("RepairEvery", 18.f))) { PatchUp(*O); if (bEverywhere) Send(O->GetActorLocation(), 4.0); } }
-			else if (const float Heal = T.Stat("HealPerSecond"); Heal > 0.f && O->Health < O->MaxHealth) O->Health = FMath::Min(O->Health + Heal * Dt, O->MaxHealth);
+			if (O == &T || MergedTowers::Whole(R, *O) || (!bAnywhere && FVector::DistSquared2D(O->GetActorLocation(), MyLoc) > RepairRadSq)) continue;
+			if (O->IsBroken()) { if (T.Every(N_Repair, T.Stat(N_RepairEvery, 18.f))) { PatchUp(*O); if (bAnywhere) Send(O->GetActorLocation(), 4.0); } }
+			else if (HealVal > 0.f && O->Health < O->MaxHealth) O->Health = FMath::Min(O->Health + HealVal * Dt, O->MaxHealth);
 		}
 		for (FHelper& H : Helpers) H.T += Dt;
 		Helpers.RemoveAll([](const FHelper& H) { return H.T > 3.f; });

@@ -52,5 +52,6 @@ private:
 	bool bUp = false, bFlood = false, bArt = false, bSurfs = false;
 	/** Where the floor is now. It rises under a car that stands on the ground. */
 	float Top = 0.f, Since = 100.f;
+	FName CachedCarName, CachedBoardPiece, CachedWakePiece;
 	FPropMemo Board, Wake;
 };
