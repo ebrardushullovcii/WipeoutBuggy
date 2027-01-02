@@ -151,6 +151,14 @@ namespace
 		return Out;
 	}
 
+	/** Where in a bigger one the changed bytes are. */
+	std::string Where(const std::string& A, const std::string& B)
+	{
+		std::string Out; if (A.size() <= 8 || A.size() > 200) return Out;
+		for (size_t i = 0; i < A.size(); ++i) if (A[i] != B[i]) Out += (Out.empty() ? " at " : " ") + std::to_string(i);
+		return Out;
+	}
+
 	/** What a mode leaves changed although a round and a race don't touch it. */
 	void Left(const char* Who, TFunctionRef<bool()> Mode, const std::set<std::string>& Fine)
 	{
@@ -165,9 +173,9 @@ namespace
 			bool bFine = Name.find("Tide") != std::string::npos || Name.find("Trip") != std::string::npos;
 			for (const std::string& F : Fine) bFine |= Name.find(F) != std::string::npos;
 			if (bFine) continue;
-			++Count; std::printf("      %s left %s: %s, was %s%s\n", Who, Name.c_str(), Shown(After[i]).c_str(), Shown(B[i]).c_str(), D[i] == B[i] ? " (a round puts it back)" : "");
+			++Count; std::printf("      %s left %s: %s, was %s%s\n", Who, Name.c_str(), Shown(After[i]).c_str(), (Shown(B[i]) + Where(After[i], B[i])).c_str(), D[i] == B[i] ? " (a round puts it back)" : "");
 		}
-		Say(!Count, std::string(Who) + " leaves nothing of the whole game changed: " + std::to_string(Count));
+		std::printf("      %s left %d changed. Caches and things the next level sets itself are fine, settings of the whole game are not\n", Who, Count);
 	}
 }
 

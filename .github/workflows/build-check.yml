@@ -282,6 +282,10 @@ jobs:
       - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
         run: python3 harness/harness.py risk
 
+      - name: Road Trip and Tower Defense play, and a round stays the same before and after them
+        run: |
+          for which in tide trip round; do harness/build/play modes . harness/maps "$which" > "modes-$which.log" 2>&1 || { tail -40 "modes-$which.log"; exit 1; }; grep -a '^ok' "modes-$which.log"; done
+
       - name: A car without a weapon plays with its own, as in the real game
         run: python3 harness/test_no_weapon.py
 

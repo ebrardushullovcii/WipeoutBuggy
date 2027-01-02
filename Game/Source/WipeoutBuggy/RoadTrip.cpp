@@ -181,6 +181,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	Film.Reset();
 	Ground.Reset();
 	Meta.Leave();
+	FWeaponShow::CalmWithin = FWeaponShow::MostOfView = 0.f; // a race and Tower Defense never set them
 	Super::EndPlay(Reason);
 }
 
