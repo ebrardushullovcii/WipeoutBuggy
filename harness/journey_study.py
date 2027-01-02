@@ -177,8 +177,9 @@ def load_tables():
     towers = [r["Unlocks"] for r in unlocks if r["Kind"] == "Tower"]
     spots = [int(r["Unlocks"]) for r in unlocks if r["Kind"] == "TowerSpot"]
     drivers = [r["Unlocks"] for r in unlocks if r["Kind"] == "Driver"]
+    hats = [r["Name"] for r in csv.DictReader(open(REPO / "data" / "tank_hats.csv", encoding="utf-8-sig")) if r.get("Ready", "True").strip().lower() in ("true", "1", "yes")]
     maps = [m for m in journey.ORDER if m != "Coast"]
-    return {"cars": cars, "towers": towers, "spots": spots, "drivers": drivers, "maps": maps, "unlocks": unlocks}
+    return {"cars": cars, "towers": towers, "spots": spots, "drivers": drivers, "hats": hats, "maps": maps, "unlocks": unlocks}
 
 
 def analyze_run(data, tables):
@@ -365,7 +366,7 @@ def cmd_report(args):
         by_player[d["player"]].append(analyze_run(d, tables))
         raw_by_player[d["player"]].append(d)
 
-    all_hats = sorted({k for runs in by_player.values() for r in runs for k in r["first_seen"] if k.startswith("hat:")})
+    all_hats = [f"hat:{h}" for h in tables["hats"]]
 
     for player in ("beginner", "average", "good"):
         runs = by_player.get(player, [])
@@ -410,7 +411,7 @@ def cmd_report(args):
             ("Towers", [f"tower:{t}" for t in tables["towers"]]),
             ("Tower Spots", [f"spot:{sp}" for sp in tables["spots"]]),
             ("Drivers", [f"driver:{d}" for d in tables["drivers"]]),
-            ("Hats (seen)", all_hats),
+            ("Tank Hats (all 24 ready)", all_hats),
             ("Cars (cumulative earned >= single price)", [f"car_alone:{c}" for c, _ in tables["cars"]]),
             ("Cars (cumulative earned >= cumulative all-cars)", [f"car_cum:{c}" for c, _ in tables["cars"]]),
             ("Cars (unspent pts after Buggy upgrades >= price)", [f"car_spare:{c}" for c, _ in tables["cars"]]),
