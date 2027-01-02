@@ -746,6 +746,7 @@ namespace Tide
 			for (Unit* U : Near(T.Pos,T.Reach())) if (const auto G = Near(U->Pos,R.Radius); G.size() > Most) { Most = G.size(); C = U->Pos; In = G; }
 		}
 		if (R.A == Cannon && R.B == Zap) In.erase(std::remove_if(In.begin(),In.end(),[](Unit* U){ return U->Wet <= 0; }),In.end());
+		if (T.Merge == 5 || T.Merge == 11) In.erase(std::remove_if(In.begin(),In.end(),[](Unit* U){ return U->Aloft(); }),In.end());
 		if (In.empty()) { T.Special = .3f; return; }
 		T.Special = R.Every;
 		EffectAt(Cue::Merge,T.Pos,C,T.Merge,.55f,R.Radius > 0 && R.Radius < Anywhere ? R.Radius : T.Reach());
