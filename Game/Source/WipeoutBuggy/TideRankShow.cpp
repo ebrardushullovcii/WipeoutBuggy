@@ -39,7 +39,7 @@ void ATideCrew::DrawRank(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	Marks.Rank(Beneath, S.Level, Own, Now, Size, FMath::Sin(Shown.Pop * PI));
 	if (S.Level < Tide::TopLevel || Down > .5f) return;
 	// The best there is: a crown, and gold dust behind.
-	Marks.Crown(Here + Up * ((S.Talent[0] >= 0 ? 290. : 215.) * Size + 30. * FMath::Sin(Now * 2.2f)), 70.f * Size, Now * 50.f, .85f, Own);
+	Marks.Crown(Here + Up * ((S.Talent[0] >= 0 ? 190. : 120.) * Size + 30. * FMath::Sin(Now * 2.2f)), 70.f * Size, Now * 50.f, .85f, Own);
 	if (FMath::Abs(S.Pace) > 30.f && FMath::FloorToInt(Now * 9.f) != FMath::FloorToInt((Now - Dt) * 9.f))
 		AFxStrips::Play(this, FStrip("Twinkle", Here - Ride->GetActorForwardVector() * (160. * Size) + Up * FMath::FRandRange(40., 260.), 2.4f).Tinted(Gold));
 }

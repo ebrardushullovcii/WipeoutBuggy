@@ -18,6 +18,14 @@ namespace TideKeepsakeLocal
 		{ Tide::Volume, { { TEXT("SpeakerTower_A"), TEXT("Tower_A_Beat"), 620.f }, { TEXT("HotEar"), TEXT(""), 480.f } } } };
 }
 
+/** They come from the disk ahead of time, so the first upgrade shows at once. */
+void ATideCrew::NeedKeepsakes()
+{
+	if (bKeepsakesAsked) return;
+	bKeepsakesAsked = true;
+	for (const auto& Pair : TideKeepsakeLocal::Pairs) for (const auto& K : Pair.Of) if (K.Piece) Plays.Props.Need(K.Piece);
+}
+
 void ATideCrew::DrawKeepsakes(const Tide::Structure& S, const FVector& Foot, float Pop)
 {
 	using namespace TideKeepsakeLocal;

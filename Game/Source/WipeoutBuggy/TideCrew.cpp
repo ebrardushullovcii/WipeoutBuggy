@@ -1603,6 +1603,7 @@ void ATideCrew::Draw(float Dt)
 	}
 	Plays.Setup(this);
 	Plays.Props.Need("LootBox");
+	NeedKeepsakes();
 	Plays.Begin();
 	DrawStages(Dt);
 	TMap<const ATowerActor*, const FTowerShown*> Known;

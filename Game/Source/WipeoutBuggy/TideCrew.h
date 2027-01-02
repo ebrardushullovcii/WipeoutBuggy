@@ -203,6 +203,8 @@ private:
 	/** Puts a boss on the hook where the line has them. */
 	void Hang(const Tide::Unit& U, FSurfer& S) const;
 	void DrawStages(float Dt);
+	void NeedKeepsakes();
+	bool bKeepsakesAsked = false;
 	void DrawKeepsakes(const Tide::Structure& S, const FVector& Foot, float Pop);
 	FTideMarks Marks;
 	void SetRiders(float Dt);
