@@ -1031,6 +1031,46 @@ namespace
 			S.TearDown();
 		}
 
+		// Regression 4: Opening Garage directly mid-trip (e.g. from F1) and closing with Esc must unpause back to driving
+		{
+			ResetTripSettings();
+			FTripSave::Forget();
+			FTripBook::Get().Forget();
+			FTripBook::Get().OpenAll();
+			FTripSession S;
+			bool bOk = S.Open(TEXT("-TripSeed=7"), 7);
+			for (int32 i = 0; bOk && i < 15; ++i) bOk = S.Step(1.f / 60.f, true);
+			if (bOk)
+			{
+				S.T->Pages.Open(*S.T);
+				bOk = S.Step(1.f / 60.f, true) && S.T->Pages.IsOpen() && FStage::World->IsPaused();
+			}
+			if (bOk)
+			{
+				S.Tap(EKeys::Escape);
+				bOk = S.Step(1.f / 60.f, true) && !S.T->Pages.IsOpen() && !FStage::World->IsPaused();
+			}
+			// Opening Garage from Pause and pressing Esc must return to Pause and stay paused
+			if (bOk)
+			{
+				S.Tap(EKeys::Escape);
+				bOk = S.Step(1.f / 60.f, true) && S.T->bPauseTrip && FStage::World->IsPaused();
+			}
+			if (bOk)
+			{
+				S.Tap(EKeys::G);
+				bOk = S.Step(1.f / 60.f, true) && S.T->Pages.IsOpen() && S.T->bPauseTrip && FStage::World->IsPaused();
+			}
+			if (bOk)
+			{
+				S.Tap(EKeys::Escape);
+				bOk = S.Step(1.f / 60.f, true) && !S.T->Pages.IsOpen() && S.T->bPauseTrip && FStage::World->IsPaused();
+			}
+			if (bOk) bOk = S.CloseAllModals() && !FStage::World->IsPaused();
+			Say(bOk, "bug4: closing mid-trip Garage with Esc unpauses when no other modal is active, stays paused over Pause");
+			S.TearDown();
+		}
+
 		std::printf("%d failed\n", Failed);
 		return Failed ? 1 : 0;
 	}

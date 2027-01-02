@@ -121,7 +121,12 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	{
 		bOpen = false;
 		// Back to the page it came from. In front of a new trip there is none, so that's the title.
-		if (Trip.News.RoundSeconds > 0.f) return true;
+		if (Trip.News.RoundSeconds > 0.f)
+		{
+			if (!IsStopped(Trip) && !Trip.IsPicking() && !Trip.Journey.IsBetween() && !Settings.IsOpen())
+				UGameplayStatics::SetGamePaused(&Trip, false);
+			return true;
+		}
 		Trip.bStopping = true;
 		UGameplayStatics::SetGamePaused(&Trip, false);
 		UGameplayStatics::OpenLevel(&Trip, TEXT("/Game/Maps/Coast"));
