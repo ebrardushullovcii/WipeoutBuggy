@@ -217,7 +217,7 @@ namespace Tide
 	void Match::Chill(Unit& U, float Seconds, float By)
 	{
 		if (U.Boss()) By *= .4f;
-		if (Won(Prize::Frost)) Seconds *= 1.5f;
+		if (Won(Prize::Frost)) { Seconds *= 1.5f; By = std::min(.75f, By + .12f); }
 		if (U.Slow <= 0 || By >= U.SlowBy) U.SlowBy = By;
 		U.Slow = std::max(U.Slow, Seconds);
 	}
@@ -250,7 +250,7 @@ namespace Tide
 		{
 			const int N = Beside(T);
 			if (!N && Won(Prize::Lonely)) T.Strong *= 1.35f;
-			if (N && Won(Prize::Neighbours)) T.Strong *= 1 + .05f*float(std::min(4,N));
+			if (N && Won(Prize::Neighbours)) T.Strong *= 1 + .08f*float(std::min(4,N));
 		}
 		const size_t Count = Towers.size();
 		thread_local std::vector<float> FastBuf, StrongBuf, FarBuf;
@@ -818,7 +818,7 @@ namespace Tide
 		if (T.Merge == 13) for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= T.Reach()) F.Hurry = std::max(F.Hurry,2.f);
 	}
 
-	void Match::Clap() { if (Won(Prize::Applause)) for (auto& F : Towers) F.Hurry = std::max(F.Hurry,4.f); }
+	void Match::Clap() { if (Won(Prize::Applause)) for (auto& F : Towers) F.Hurry = std::max(F.Hurry,7.f); }
 	bool Match::Use(int Index, int Slot)
 	{
 		if (State != Phase::Running || !Ability(Index,Slot) || (Slot ? Towers[Index].Again : Towers[Index].Ready) > 0 || Towers[Index].Asleep > 0) return false;
@@ -913,7 +913,7 @@ namespace Tide
 		}
 		Grip = WasGrip;
 		const bool bQuicker = Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready));
-		T.Ready = bQuicker ? Cool*.8f : Cool;
+		T.Ready = bQuicker ? Cool*.65f : Cool;
 		Clap();
 		return true;
 	}
@@ -937,7 +937,11 @@ namespace Tide
 				}
 			}
 			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); if (bAnyTalent) TalentEvening(T); }
-			if (bQuiet) { T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0; }
+			if (bQuiet)
+			{
+				T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0;
+				if (T.Star < 0 && (Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready)))) T.Ready = 0;
+			}
 		}
 		if (bGift)
 		{

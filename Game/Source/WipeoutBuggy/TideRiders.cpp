@@ -508,7 +508,7 @@ namespace Tide
 			for (Unit& F : Pack) if (F.Type == Comber && !F.Away() && &F != &U && Distance(F.Pos,U.Pos) < 135) { F.Purse += Drop; bStolen = true; break; }
 		if (U.Type == Comber) Drop += U.Purse*5/4; else if (!bStolen) Drop += U.Purse;
 		if (!bStolen) Coins += int(std::lround(Pay() * float(Drop)));
-		++Popped; if (U.Boss()) { ++Book.Bosses; if (Won(Prize::Wanted)) Coins += int(120*Pay()); }
+		++Popped; if (U.Boss()) { ++Book.Bosses; if (Won(Prize::Wanted)) Coins += int(300*Pay()); }
 		Charge = std::min(SeaAt(),Charge+1);
 		return true;
 	}
