@@ -3,7 +3,9 @@
 #   1. harness/tide/towers.cpp     - rules, towers, upgrades, merges, abilities, heroes, riders, islands
 #   2. harness/tide/stay.cpp       - career, all 24 prizes, undo after each action, merge + saved goals, leave/return mid-wave
 #   3. harness/tide/weekly.cpp     - the boss of the week and the time trials: calendar, drinking, rings, clock
-#   4. harness/tide/board_stay.cpp - real FTideBoard JSON career save/load, TakePrize, Undo, SaveUp+merge, Keep/Resume/TryAgain
+#   4. harness/tide/journeys.cpp   - the journey: maps, saving, shops, events, the whole way to the king
+#   5. harness/tide/puzzles.cpp    - every puzzle's answer still holds, and the obvious tries still fail
+#   6. harness/tide/board_stay.cpp - real FTideBoard JSON career save/load, TakePrize, Undo, SaveUp+merge, Keep/Resume/TryAgain
 #
 # Usage:
 #   bash harness/tide/run-tests.sh
@@ -37,7 +39,7 @@ build_pure_list() {
 			printf '%s\n%s\n' "$S/Tide$f.cpp" "$B/pure/Tide$f.o"
 		fi
 	done
-	for f in towers stay weekly; do
+	for f in towers stay weekly journeys puzzles; do
 		if [ ! -f "$B/pure/$f.o" ] || [ "$H/tide/$f.cpp" -nt "$B/pure/$f.o" ] || [ "$PURE_NEW" -nt "$B/pure/$f.o" ]; then
 			printf '%s\n%s\n' "$H/tide/$f.cpp" "$B/pure/$f.o"
 		fi
@@ -50,6 +52,8 @@ for f in "${PURE_SRCS[@]}"; do CORE_OBJS+=("$B/pure/Tide$f.o"); done
 g++ $PURE_FLAGS "$B/pure/towers.o" "${CORE_OBJS[@]}" -o "$B/towers"
 g++ $PURE_FLAGS "$B/pure/stay.o" "${CORE_OBJS[@]}" -o "$B/stay"
 g++ $PURE_FLAGS "$B/pure/weekly.o" "${CORE_OBJS[@]}" -o "$B/weekly"
+g++ $PURE_FLAGS "$B/pure/journeys.o" "${CORE_OBJS[@]}" -o "$B/journeys"
+g++ $PURE_FLAGS "$B/pure/puzzles.o" "${CORE_OBJS[@]}" -o "$B/puzzles"
 
 echo "==> [2/3] Building native FTideBoard integration test (board_stay)..."
 if [ ! -f "$B/board/inc/stamp" ] || [ "$H/engine/generate.py" -nt "$B/board/inc/stamp" ]; then
@@ -123,6 +127,12 @@ echo "--- stay ---"
 
 echo "--- weekly ---"
 "$B/weekly"
+
+echo "--- journeys ---"
+"$B/journeys" check
+
+echo "--- puzzles ---"
+"$B/puzzles" check
 
 echo "--- board_stay ---"
 "$B/board_stay"
