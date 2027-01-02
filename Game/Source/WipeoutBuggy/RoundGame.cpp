@@ -692,7 +692,9 @@ void ARoundGame::Tick(float Dt)
 		}
 	}
 	else if (LastPausedCamRound.Get() == this) LastPausedCamRound.Reset();
-	if (!bQuietPause || bBuilding != bLastPausedBuilding || Serial != LastPausedSerial || bBuildCamMoved)
+	const UTunePanel* TunePanel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	const bool bTuneOpen = TunePanel && TunePanel->IsOpen();
+	if (!bQuietPause || bTuneOpen || bBuilding != bLastPausedBuilding || Serial != LastPausedSerial || bBuildCamMoved)
 	{
 		PausedDrawFrames = 0;
 		bLastPausedBuilding = bBuilding;

@@ -279,9 +279,9 @@ crab_out,effects,4,False,0.42,-28,1,300,5,False,Weapons,Crab crew: the toolbox f
 crab_run_loop,effects,1,True,3.0,-35,1,0,0,False,Weapons,Crab crew: many small feet and one loose spanner. One loop for the whole crew.,,,0
 crab_pinch,effects,9,False,0.41,-28.5,3,90,7,False,Weapons,Crab crew: got it. A quarter turn at a time. Ow.,On frame 7 of Crab_Pinch,,0
 crab_king,effects,3,False,0.81,-23,1,600,5,False,Weapons,Crab crew: the king himself. A much bigger spanner.,"On frame 7 of King_Pinch, level 5",,0
-sharknado_start,effects,2,False,1.4,-20,1,500,0,False,Super weapons,"Sharknado: the swing ride starts up, tickets please.","On frame 1 of Sharknado_Appear. Start the loop 1.0 s later, on a beat if you can",,0
-sharknado_loop,effects,1,True,6.0,-23.5,1,0,0,True,Super weapons,Sharknado: the sharks are having the best day of their lives. One loop for all tornadoes.,"6 s, four bars of the battle music, like the ride. Fade in 0.2 s, out 0.5 s. shark_bite as before for each bite",,0
-sharknado_end,effects,2,False,1.23,-23,1,500,0,False,Super weapons,"Sharknado: the ride is over, please leave your shark in the seat.",On frame 1 of Sharknado_Vanish,,0
+sharknado_start,effects,2,False,1.4,-20,1,500,0,False,Super weapons,"Shark-go-round: the swing ride starts up, tickets please.","On frame 1 of Sharknado_Appear. Start the loop 1.0 s later, on a beat if you can",,0
+sharknado_loop,effects,1,True,6.0,-23.5,1,0,0,True,Super weapons,Shark-go-round: the sharks are having the best day of their lives. One loop for all tornadoes.,"6 s, four bars of the battle music, like the ride. Fade in 0.2 s, out 0.5 s. shark_bite as before for each bite",,0
+sharknado_end,effects,2,False,1.23,-23,1,500,0,False,Super weapons,"Shark-go-round: the ride is over, please leave your shark in the seat.",On frame 1 of Sharknado_Vanish,,0
 shower_fire,effects,4,False,1.2,-24,1,500,5,False,Super weapons,Meteor shower: T-rex finally gets to throw them. Five coconuts.,"On frame 1 of RexMortar_Fire, shots on frames 5, 10, 15, 20 and 25",,0
 shower_fall,effects,4,False,0.85,-30,2,200,6,False,Super weapons,Meteor shower: a giant coconut comes down on a cocktail umbrella.,"0.8 s, ends with the landing",,0
 shower_land,effects,8,False,1.1,-25,3,110,6,False,Super weapons,"Meteor shower: the coconut lands, and becomes a cocktail.","On frame 1 of Coco_Land. Straw on frame 8, umbrella on frame 12",,0
@@ -825,8 +825,8 @@ foamparty_patch,effects,6,False,0.77,-27,2,250,7,False,Super weapons,Nuclear duc
 foamparty_wade_loop,effects,1,True,5.0,-30,1,0,0,False,Super weapons,Nuclear ducks: Foam party. A crowd wades through a bubble bath.,In 3D on the closest patch with surfers in it,,0
 foamparty_goes,effects,8,False,0.8,-20.5,4,80,0,True,Super weapons,"Nuclear ducks: Foam party. Something heavy steps in, and one patch after the other goes up.","One for each patch in a chain, 1 for the first, stay on 8 after that. The notes climb",step up,0
 bobrun_catches,effects,6,False,1.15,-24.5,2,250,7,False,Super weapons,"Slip and slide: your own bobsleigh run. Somebody steps in, and off he goes in a coffin.",When the run catches somebody. Then slide_bob_loop on the coffin,,0
-moat_loop,effects,1,True,8.0,-28,1,0,0,True,Super weapons,"Sharknado: the tank has a moat. Fins cut through the grass, round and round.","In 3D on the tank while sharks are there. From 3 sharks volume 0.5, from 24 volume 1.0",,0
-moat_bite,effects,8,False,0.95,-24,3,120,8,False,Super weapons,Sharknado: a shark jumps out of the lawn and bites.,"On each bite, the jaws snap at 0.18 s",,0
+moat_loop,effects,1,True,8.0,-28,1,0,0,True,Super weapons,"Shark-go-round: the tank has a moat. Fins cut through the grass, round and round.","In 3D on the tank while sharks are there. From 3 sharks volume 0.5, from 24 volume 1.0",,0
+moat_bite,effects,8,False,0.95,-24,3,120,8,False,Super weapons,Shark-go-round: a shark jumps out of the lawn and bites.,"On each bite, the jaws snap at 0.18 s",,0
 moon_starts,effects,1,False,2.47,-18,1,0,0,True,Super weapons,Meteor shower: Moon gravity. Everybody's feet leave the ground. Slowly.,"2D, every 30 s. Then moon_loop for 8 s",,0
 moon_loop,effects,1,True,8.0,-24.5,1,0,0,True,Super weapons,Meteor shower: Moon gravity. Hop... hop... hop.,"2D for 8 s. It's one full round, so start it once and let it run out. Put a low-pass at 1500 Hz on the battle music meanwhile, if you can",,0
 moon_ends,effects,1,False,0.93,-19.5,1,0,0,True,Super weapons,Meteor shower: Moon gravity is over. Plonk. All of them.,"2D, 0.4 s before it ends",,0

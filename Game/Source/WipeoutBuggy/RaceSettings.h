@@ -20,6 +20,8 @@ public:
 	FRaceSettings& operator=(const FRaceSettings&) = delete;
 
 	bool IsOpen() const { return bOpen; }
+	/** True when the Picture tab is open on a phone so the live race stays visible behind it. */
+	bool ShowsPicture() const;
 	void Open(APlayerController* InOwner);
 	void Close();
 	/** For the F1 menu: pauses the race and opens the page right away. */

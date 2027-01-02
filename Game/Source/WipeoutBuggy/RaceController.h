@@ -35,6 +35,8 @@ public:
 	bool UsingGamepad() const { return bPadNow; }
 	/** The pause menu is open. */
 	bool IsStopped() const { return bStopped; }
+	/** The race screens widget (pause, settings, result). */
+	const SRaceScreens* Screens() const { return Panel.Get(); }
 	bool LostPad() const { return bPadGone; }
 	/** Somebody drives, so the mouse and the right stick may turn the view. */
 	bool MayLook() const;

@@ -436,9 +436,12 @@ void ARaceTest::Trip(UWorld* Coast)
 	// -RaceTripLeave=25: out of the race so many seconds after its level opened, in the middle of it, and back to the maps. The game closes after that as well.
 	float LeaveAt = 0.f;
 	FParse::Value(FCommandLine::Get(), TEXT("RaceTripLeave="), LeaveAt);
+	// -RaceTripRound=60: a round of so many seconds first, and the race comes right after it. To see what a round leaves behind.
+	float RoundFirst = 0.f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("RaceTripRound="), RoundFirst)) T->Step = 10;
 	const auto Check = [](const TCHAR* What, bool bOk) { UE_LOG(LogTemp, Display, TEXT("RaceTrip: %s %s"), bOk ? TEXT("ok   ") : TEXT("WRONG"), What); };
 	const auto Picture = [](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/trip_") + Name + TEXT(".png")), true, false); };
-	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, To, LeaveAt, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, To, LeaveAt, RoundFirst, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
 	{
 		UWorld* W = Game.IsValid() ? Game->GetWorld() : nullptr;
 		if (!W || (T->Wait -= FMath::Min(Dt, 0.1f)) > 0.f) return true;
@@ -447,6 +450,10 @@ void ARaceTest::Trip(UWorld* Coast)
 		ARaceDirector* Director = Mode ? Mode->GetDirector() : nullptr;
 		switch (T->Step)
 		{
+		case 10:
+			if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); C && C->Menu()) C->Menu()->StartRound();
+			T->Step = 0; T->Wait = RoundFirst;
+			break;
 		case 0:
 			Me.WinMap("Coast", "Medium");
 			if (To == "Dam") { Me.Unlock("Map", "Redwater"); Me.WinMap("Redwater", "Medium"); }

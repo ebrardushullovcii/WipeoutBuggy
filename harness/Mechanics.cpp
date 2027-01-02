@@ -35,6 +35,7 @@
 #include "EngineSound.h"
 #include "EngineUtils.h"
 #include "GameData.h"
+#include "HomeCars.h"
 #include "InputCoreTypes.h"
 #include "Items.h"
 #include "Loadout.h"
@@ -43,18 +44,27 @@
 #include "Moments.h"
 #include "NewCars.h"
 #include "NewCarLooks.h"
+#include "HeightOccluder.h"
 #include "PhoneCpu.h"
+#include "PhoneHeat.h"
+#include "PhoneSettings.h"
 #include "PhoneUnseen.h"
+#include "WorldOff.h"
+#include "PhonePoseCache.h"
+#include "PhoneSleep.h"
+#include "WeaponStormGrid.h"
 #include "Profile.h"
 #include "SeeCar.h"
 #include "ViewCull.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RouteFinder.h"
+#include "SoundBoard.h"
 #include "TankGuards.h"
 #include "ShutIn.h"
 #include "MapActors.h"
 #include "MapTrick.h"
+#include "WaterShow.h"
 #include "MapGuards.h"
 #include "TownGuards.h"
 #include "CreekGuards.h"
@@ -79,12 +89,17 @@
 #include "RaceRival.h"
 #include "RaceWatch.h"
 #include "CarModels.h"
+#include "MenuScreens.h"
 #include "RaceController.h"
 #include "RoundController.h"
 #include "RoundScreens.h"
 #include "RaceDirector.h"
+#include "RaceGameMode.h"
+#include "RoundController.h"
 #include "LensClear.h"
 #include "RaceSettings.h"
+#include "RaceSound.h"
+#include "Surprises.h"
 #include "LegacyPad.h"
 #include "PadRumble.h"
 #include "RacePlane.h"
@@ -5745,6 +5760,967 @@ namespace
 		Expect(Me->Loadout().Driver == "BellaForte", "Drivers15 AfterRace: FinishRace preserves selected driver");
 	}
 
+	static void TestRoofTowerCopiesNewerTowers()
+	{
+		const auto CheckNewerTower = [](int32 Seed, FName Kind, int32 Mode)
+		{
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* W = OpenCleanCoast(Round, Car, Seed);
+			if (!Round || !Car) return;
+			Round->Phase = ERoundPhase::Fighting;
+			Round->Xp = 10000;
+			FVector CrowdCenter = FVector::ZeroVector;
+			PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 0, false, false, CrowdCenter);
+
+			int32 FarSite = INDEX_NONE; double BestDist = -1.;
+			for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+			{
+				if (Round->TowerAt(i) || !TowerFit::Fits(*Round, Round->Map().Sites[i], Kind)) continue;
+				const double D = FVector::Dist2D(Round->Map().Sites[i].Where, CrowdCenter);
+				if (D > BestDist) { BestDist = D; FarSite = i; }
+			}
+			ATowerActor* Built = FarSite != INDEX_NONE ? Round->Build(FarSite, Kind) : nullptr;
+			ExpectText(Built != nullptr, FString::Printf(TEXT("RoofTower: failed to build %s"), *Kind.ToString()));
+			if (!Built) return;
+			if (Built->CanUpgrade(0)) Built->Upgrade(0);
+			Built->Cooldown = 999.f;
+
+			AArsenal* Arms = Round->Arms();
+			Arms->Load.Give("RoofTower", 1);
+			Arms->Refresh();
+			StepWorld(W, 0.1f); // triggers initial TakeAfter()
+
+			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+			S.MaxHealth = S.Health = 5000.f;
+			S.Pos = S.Was = CrowdCenter;
+			const int32 Id = S.Id;
+			Round->Crowd()->FillCells();
+			Expect(Arms->Fire("RoofTower", Arms->MakeShot("RoofTower")), "RoofTower: failed to fire");
+			StepWorld(W, 0.8f);
+
+			const FSurfer* Found = Round->Crowd()->Find(Id);
+			ExpectText(Found != nullptr, FString::Printf(TEXT("RoofTower: %s test target missing"), *Kind.ToString()));
+			if (!Found) return;
+			const double Now = Round->Crowd()->Clock();
+			const bool bOk = Mode == 0 ? (Found->StopUntil > Now && Found->WetUntil <= Now)
+				: Mode == 1 ? (Found->WornUntil > Now && Found->WetUntil <= Now)
+				: (Found->SlowUntil > Now && Found->WetUntil <= Now);
+			ExpectText(bOk, FString::Printf(TEXT("RoofTower: did not copy %s (Stop=%.2f Worn=%.2f Slow=%.2f Wet=%.2f Now=%.2f)"),
+				*Kind.ToString(), Found->StopUntil, Found->WornUntil, Found->SlowUntil, Found->WetUntil, Now));
+		};
+
+		CheckNewerTower(941, "UrchinNursery", 0);
+		CheckNewerTower(945, "ShirtCannon", 1);
+		CheckNewerTower(946, "Signpost", 2);
+	}
+
+	static void TestHomeCarsAndMotoTreatMergedAsWhole()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 942);
+		if (!Round || !Car) return;
+		const TGuardValue<float> Chance(FMerged::RoundChance, 100.f);
+		ATowerActor* Water = nullptr; ATowerActor* Freezer = nullptr;
+		Expect(BuildLinkedPair(*Round, "WaterCannon", "Freezer", Water, Freezer), "Merged cars: failed to build linked pair");
+		if (!Water || !Freezer) return;
+		for (ATowerActor* T : { Water, Freezer }) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+		ATowerActor* Whole = MergedTowers::Merge(*Round, *Water, *Freezer);
+		Expect(Whole != nullptr, "Merged cars: failed to merge SlushieMachine");
+		if (!Whole) return;
+		const FVector ToWater = (Water->GetActorLocation() - Whole->GetActorLocation()).GetSafeNormal2D();
+		Expect(FVector::Dist2D(Water->GetActorLocation(), Whole->GetActorLocation()) > 250., "Merged cars: halves too close for edge test");
+
+		// ---- Motorcycle Delivery (Reach = 20 m)
+		Car->DriveThis("Motorcycle");
+		FNewCars::Reset(*Round);
+		Car->PlaceAt(Whole->GetActorLocation() + ToWater * (20.f * 100.f + 150.f), FVector::ForwardVector, 12.f);
+		Car->State.Velocity = FVector(1200., 0., 0.);
+		FNewCars::Advance(*Round, 1.f / 60.f);
+		Expect(Water->Rate < 1.05f, "Merged cars: Motorcycle Delivery boosted hidden merged half outside Whole reach");
+
+		Car->PlaceAt(Whole->GetActorLocation() + FVector(300., 0., 100.), FVector::ForwardVector, 12.f);
+		Car->State.Velocity = FVector(1200., 0., 0.);
+		FNewCars::Advance(*Round, 1.f / 60.f);
+		Expect(Whole->Rate > 1.2f && Water->Rate > 1.2f && Freezer->Rate > 1.2f, "Merged cars: Motorcycle Delivery did not boost Whole and both halves together");
+
+		// ---- Runaway Piano Encore (Reach = 30 m)
+		Car->DriveThis("RunawayPiano");
+		FNewCars::Reset(*Round);
+		FHomeCars::Reset();
+		Whole->Cooldown = Water->Cooldown = Freezer->Cooldown = 5.f;
+		Car->PlaceAt(Whole->GetActorLocation() + ToWater * (30.f * 100.f + 150.f), FVector::ForwardVector, 0.f);
+		Round->Crowd()->PassTime(0.25f);
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		Expect(Water->Cooldown > 4.f, "Merged cars: Runaway Piano Encore triggered hidden merged half outside Whole reach");
+
+		Car->PlaceAt(Whole->GetActorLocation() + FVector(300., 0., 100.), FVector::ForwardVector, 0.f);
+		Round->Crowd()->PassTime(0.25f);
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		Expect(Whole->Cooldown <= 0.01f && Water->Cooldown <= 0.01f && Freezer->Cooldown <= 0.01f, "Merged cars: Runaway Piano Encore did not reload Whole and both halves");
+
+		// ---- Lost Luggage LostAndFound (Reach = 12 m)
+		Car->DriveThis("LostLuggage");
+		FNewCars::Reset(*Round);
+		FHomeCars::Reset();
+		Water->Bar = Freezer->Bar = 0.f;
+		Car->PlaceAt(Whole->GetActorLocation() + ToWater * (12.f * 100.f + 150.f), FVector::ForwardVector, 12.f);
+		Car->State.Velocity = FVector(1200., 0., 0.);
+		Round->Crowd()->PassTime(0.25f);
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		Expect(Water->Bar <= 0.01f && Freezer->Bar <= 0.01f, "Merged cars: Lost Luggage fed hidden merged half outside Whole reach");
+
+		Car->PlaceAt(Whole->GetActorLocation() + FVector(300., 0., 100.), FVector::ForwardVector, 12.f);
+		Car->State.Velocity = FVector(1200., 0., 0.);
+		Round->Crowd()->PassTime(0.25f);
+		FHomeCars::Advance(*Round, *Car, 0.25f);
+		const int32 FedHalves = (Water->Bar > 0.f ? 1 : 0) + (Freezer->Bar > 0.f ? 1 : 0);
+		ExpectText(FedHalves == 1, FString::Printf(TEXT("Merged cars: Lost Luggage should feed a merged tower once (fed %d halves)"), FedHalves));
+	}
+
+	static void TestGrandpaWakesOnceAndGoatRuns()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 943);
+		if (!Round || !Car) return;
+		AItemThrower* Thrower = Round->Items();
+		USoundBoard* Board = Round->GetSounds();
+		Expect(Thrower != nullptr && Board != nullptr, "Grandpa wake sound: missing Items or SoundBoard");
+		if (!Thrower || !Board) return;
+
+		TMap<FName, int32> Sounds;
+		Board->Requested = [&](FName Name) { ++Sounds.FindOrAdd(Name); };
+
+		Round->StartWave();
+		StepWorld(W, 0.1f);
+		Round->Crowd()->Clear();
+		FVector CrowdCenter = FVector::ZeroVector;
+		PlaceCarAndCrowd(W, Round, Car, 220.f, 0.f, 0.f, 2, false, false, CrowdCenter);
+		StepWorld(W, 0.1f);
+
+		Thrower->Press(0, EKeys::Q);
+		Thrower->Aim(FVector2f::ZeroVector, 0.25f);
+		Thrower->Throw(0, CrowdCenter, false);
+		Thrower->Cancel();
+		StepWorld(W, 2.5f);
+		Expect(Sounds.FindRef("GrandpaWakes") == 0, "Grandpa wake sound: woke early while asleep");
+
+		const FVector2f GrandpaAt = Thrower->LastAt(0);
+		const FVector2f WakeSpot = GrandpaAt.IsNearlyZero() ? FVector2f(CrowdCenter.X, CrowdCenter.Y) : GrandpaAt;
+		for (int32 i = 0; i < 8; ++i)
+		{
+			const float A = float(i) * (2.f * PI / 8.f);
+			const FVector2f P = WakeSpot + FVector2f(FMath::Cos(A) * 120.f, FMath::Sin(A) * 120.f);
+			FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", 0, 226.f, 0.f, 1.f, 0.1f);
+			S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + S.Lift);
+			Round->Crowd()->Stop(S, 3.f, false);
+			++Round->WaveSize;
+		}
+		Round->Crowd()->FillCells();
+		StepWorld(W, 3.5f);
+		const int32 Wakes = Sounds.FindRef("GrandpaWakes");
+		const int32 Shouts = Sounds.FindRef("GrandpaShouts");
+		ExpectText(Wakes == 1 && Shouts == 1, FString::Printf(TEXT("Grandpa wake sound: expected 1 wake & 1 shout, got Wakes=%d Shouts=%d"), Wakes, Shouts));
+	}
+
+	static void TestEndlessReactionsMergedAndNewerTowers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 944);
+		if (!Round || !Car) return;
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Fighting;
+		const TGuardValue<float> Chance(FMerged::RoundChance, 100.f);
+		AEndless* Endless = AEndless::Of(Round);
+		Expect(Endless != nullptr, "Endless reactions: AEndless missing");
+		if (!Endless) return;
+
+		ATowerActor* Water = nullptr; ATowerActor* Freezer = nullptr;
+		Expect(BuildLinkedPair(*Round, "WaterCannon", "Freezer", Water, Freezer), "Endless reactions: failed to build linked pair");
+		if (!Water || !Freezer) return;
+		for (ATowerActor* T : { Water, Freezer }) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+		ATowerActor* Whole = MergedTowers::Merge(*Round, *Water, *Freezer);
+		Expect(Whole != nullptr, "Endless reactions: failed to merge SlushieMachine");
+		if (!Whole) return;
+
+		const TArray<EReaction> Opened = Endless->Opens("SlushieMachine");
+		Expect(Opened.Contains(EReaction::BellyFlop) && Opened.Contains(EReaction::Curling), "Endless reactions: Opens(SlushieMachine) missed Wet/Cold reactions with Ram");
+
+		// Merged tower hit leaves both halves' states (Wet + Cold) and reacts with incoming Hot.
+		FSurfer& S1 = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+		S1.MaxHealth = S1.Health = 5000.f;
+		S1.Pos = S1.Was = Whole->GetActorLocation() + FVector(300., 0., 0.);
+		AEndless::Touched(Round, S1, FDamageFrom{ Whole->Index });
+		AEndless::Touched(Round, S1, FDamageFrom{ INDEX_NONE, "FireTrail" });
+		StepWorld(W, 0.1f);
+		const int32 HotMask = (1 << (int32)EReaction::Geyser) | (1 << (int32)EReaction::IceCrack);
+		Expect((Endless->Seen & HotMask) != 0, "Endless reactions: merged SlushieMachine hit did not react with Hot");
+
+		// Second hit from SlushieMachine reacts Wet + Cold -> Popsicle.
+		FSurfer& S2 = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+		S2.MaxHealth = S2.Health = 5000.f;
+		S2.Pos = S2.Was = Whole->GetActorLocation() + FVector(400., 0., 0.);
+		AEndless::Touched(Round, S2, FDamageFrom{ Whole->Index });
+		AEndless::Touched(Round, S2, FDamageFrom{ Whole->Index });
+		StepWorld(W, 0.1f);
+		Expect((Endless->Seen & (1 << (int32)EReaction::Popsicle)) != 0, "Endless reactions: merged SlushieMachine did not leave both Wet and Cold");
+
+		// All 5 newer towers must leave a valid state.
+		for (const FName Kind : { FName("UrchinNursery"), FName("HermitCrab"), FName("ShirtCannon"), FName("Signpost"), FName("Bank") })
+			ExpectText(AEndless::LeftBy(Kind) != ESurferState::Num, FString::Printf(TEXT("Endless reactions: %s has no state in data/leaves.csv"), *Kind.ToString()));
+	}
+
+	static void TestWorldOffPagesToRound()
+	{
+		FWorldOff::ForcePhone = 1;
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 825);
+		if (!Round || !Car) { FWorldOff::ForcePhone = -1; return; }
+		UWorld* W = Round->GetWorld();
+		UGameViewportClient* VP = NewObject<UGameViewportClient>(W);
+		W->GameViewport_ = VP;
+		if (GEngine) GEngine->GameViewport = VP;
+
+		ARoundController* RC = W->SpawnActor<ARoundController>();
+		W->Player_ = RC;
+		RC->Round = Round;
+		TSharedPtr<SMenuScreens> Menu = MakeShared<SMenuScreens>();
+		Menu->Construct(SMenuScreens::FArguments(), RC);
+		Menu->Round = Round;
+		Menu->bArriving = false;
+		Menu->Pick.Map = Round->MapName();
+		Menu->Pick.Difficulty = "Medium";
+		Menu->Pick.Car = "Buggy";
+		Menu->Pick.Driver = "NanaNitro";
+		RC->Menus = Menu;
+
+		FWorldOff::Reset();
+		FWorldOff::bStill = true;
+		FWorldOff::bSoftBackdrops = true;
+		FWorldOff::RestPictures = 10;
+
+		const auto CheckLive = [&](const std::string& Label)
+		{
+			FWorldOff::Update(W);
+			Expect(!FWorldOff::Is() && !FWorldOff::HasStill() && !VP->bDisableWorldRendering, Label + ": world must be drawn");
+		};
+		const auto CheckOpaque = [&](const std::string& Label)
+		{
+			FWorldOff::Update(W);
+			Expect(FWorldOff::Is() && !FWorldOff::HasStill() && VP->bDisableWorldRendering, Label + ": opaque page must disable world");
+		};
+		const auto CheckStill = [&](bool bExpectSoft, const std::string& Label)
+		{
+			FWorldOff::Update(W);
+			Expect(FWorldOff::Is() && FWorldOff::HasStill() && FWorldOff::IsSoft() == bExpectSoft && VP->bDisableWorldRendering, Label + ": still cover mismatch");
+		};
+
+		// 1. Every opaque full-screen page closing straight into a round on the already-loaded map.
+		const EMenu OpaquePages[] = { EMenu::Title, EMenu::Map, EMenu::Hard, EMenu::Ride, EMenu::Towers, EMenu::Garage, EMenu::Meet };
+		for (const EMenu P : OpaquePages)
+		{
+			Menu->From = EMenu::Title;
+			Menu->Open(P);
+			CheckOpaque("opaque page " + std::to_string(int(P)));
+			Menu->Open(EMenu::None);
+			CheckLive("closing opaque page " + std::to_string(int(P)) + " straight into round");
+		}
+		// Settings & Book opened from Title -> straight into round.
+		for (const EMenu P : { EMenu::Settings, EMenu::Book })
+		{
+			Menu->From = EMenu::Title;
+			Menu->Open(P);
+			Menu->Tabs = 0;
+			CheckOpaque("title-side settings/book");
+			Menu->Open(EMenu::None);
+			CheckLive("closing title-side settings/book into round");
+		}
+
+		// 2. Real Continue of a saved round on the already-loaded map (FRoundSave::Keep -> Title opaque -> Menu->Continue() -> live world).
+		Menu->StartRound();
+		Round->bEndlessHealth = false;
+		Round->StartWave();
+		Round->SkipQueue();
+		RoundClock::SendHome(*Round->Crowd());
+		StepWorld(W, 0.25f);
+		UProfile* Prof = UProfile::Get(W);
+		Expect(Prof != nullptr && FRoundSave::CanKeep(*Round), "saved round can be kept after wave 1");
+		if (Prof && FRoundSave::CanKeep(*Round))
+		{
+			FRoundSave::Get().Keep(*Round, *Prof);
+			FRoundSave::Get().Finish();
+			Expect(Menu->HasContinue(), "Title shows Continue for the saved round");
+			Menu->Open(EMenu::Title);
+			CheckOpaque("Title opaque before Continue");
+			Menu->Continue();
+			Menu->Watch(1.f / 60.f);
+			StepWorld(W, 0.05f);
+			Expect(!Menu->IsOpen(), "Continue closed Title into the round");
+			CheckLive("Continue saved round onto loaded map draws live world");
+			FRoundSave::Get().Forget(Prof);
+		}
+
+		// 3. Pause -> Settings (opaque) -> Settings Picture (LIVE!) -> Pause (sharp still) -> Resume (LIVE!).
+		Menu->From = EMenu::None;
+		Menu->PauseGame();
+		CheckStill(false, "Pause sharp still");
+		Menu->From = EMenu::Pause;
+		Menu->Open(EMenu::Settings);
+		Menu->Tabs = 0;
+		CheckOpaque("in-round Settings Comfort opaque on phone");
+		Menu->Tabs = 3; // Picture tab: live round shows beside it!
+		Expect(Menu->ShowsPicture(), "Menu->ShowsPicture() active on phone Settings tab 3");
+		CheckLive("in-round Settings Picture tab keeps world drawn");
+		Menu->Open(EMenu::Pause);
+		CheckStill(false, "returning from Picture tab to Pause restores sharp still");
+		Menu->Resume();
+		CheckLive("resuming from Pause draws live world");
+
+		// 4. Same-frame page swaps: Pause -> Book -> None; Title -> Pause -> None.
+		Menu->From = EMenu::Pause;
+		Menu->Page = EMenu::Pause; FWorldOff::Update(W);
+		Menu->Page = EMenu::Book; CheckOpaque("same-frame Pause -> Book");
+		Menu->Page = EMenu::None; CheckLive("same-frame Book -> None");
+
+		Menu->Page = EMenu::Title; FWorldOff::Update(W);
+		Menu->Page = EMenu::Pause; CheckStill(false, "same-frame Title -> Pause");
+		Menu->Page = EMenu::None; CheckLive("same-frame Pause -> None");
+
+		// 5. Runaway chest opening a page in the middle of a round:
+		//    Must keep the world LIVE so the chest trips and wiggles on real time behind its cards,
+		//    still allow Pause over it (sharp still) -> back to live runaway chest -> close both picks -> live round!
+		Round->StartWave();
+		StepWorld(W, 0.1f);
+		ASurprises* Surprises = ASurprises::Of(Round);
+		if (!Surprises) { Surprises = W->SpawnActor<ASurprises>(); Surprises->Round = Round; }
+		Surprises->NewRound();
+		Surprises->Chest.CatchNow(*Round);
+		Expect(Round->IsPicking() && ASurprises::Header(*Round) != nullptr, "Runaway chest opened mid-round loot page");
+		CheckLive("Runaway chest keeps world live while tripping/spilled behind cards");
+		Menu->PauseGame();
+		CheckStill(false, "Pause over Runaway chest takes sharp still");
+		Menu->Resume();
+		Expect(Round->IsPicking() && ASurprises::Header(*Round) != nullptr, "Runaway chest still open after resuming Pause");
+		CheckLive("Resuming Pause back to Runaway chest keeps world live");
+		// Pick both runaway chest rewards (first pick opens second via ASurprises::PickDone, second closes loot).
+		for (int32 PickIdx = 0; PickIdx < 4 && Round->IsPicking(); ++PickIdx)
+		{
+			Round->Loot()->Take(0);
+			Round->Loot()->Close();
+			FWorldOff::Update(W);
+		}
+		Expect(!Round->IsPicking(), "Runaway chest finished all picks cleanly");
+		CheckLive("Closing Runaway chest returns to live round");
+		// Let the runaway chest finish lying there and vanish before opening a regular chest.
+		Surprises->Chest.TakeAway(*Round);
+		Expect(ASurprises::Header(*Round) == nullptr, "Runaway chest cleared before regular chest");
+
+		// Regular chest mid-round: soft still, Pause over it -> sharp still -> back to regular chest soft still -> close -> live.
+		Round->Loot()->Open(false);
+		Expect(Round->IsPicking() && ASurprises::Header(*Round) == nullptr, "Regular chest opened mid-round");
+		CheckStill(true, "regular Chest soft still");
+		Menu->PauseGame();
+		CheckStill(false, "regular Chest -> Pause sharp still");
+		Menu->Resume();
+		CheckStill(true, "Pause -> back to regular Chest soft still");
+		Round->Loot()->Take(0);
+		Round->Loot()->Close();
+		Expect(!Round->IsPicking(), "Regular chest closed cleanly");
+		CheckLive("closing regular Chest draws live world");
+
+		// 6. Real "Again" directly after a defeat: hurt tank to 0 -> Result opens -> Soft still -> Menu->StartRound() -> live round!
+		Round->bEndlessHealth = false;
+		Round->HurtTank(1000000.f, FVector::ZeroVector);
+		Expect(Round->IsOver() && Round->GetPhase() == ERoundPhase::Lost, "Round ended in defeat");
+		Menu->Watch(0.1f);
+		Menu->Now += 2.0;
+		Menu->Watch(0.1f);
+		Expect(Menu->Current() == EMenu::Result && !Menu->WonLast(), "Defeat opened Result page");
+		CheckStill(true, "Defeat Result soft still");
+		Menu->StartRound();
+		Menu->Watch(1.f / 60.f);
+		StepWorld(W, 0.05f);
+		Expect(!Menu->IsOpen() && !Round->IsOver(), "Again after defeat started a fresh live round");
+		CheckLive("Again directly after defeat draws live world");
+
+		// Again after a win (sharp still -> live) and Go on in Endless (soft still -> live).
+		Menu->Page = EMenu::Result;
+		Menu->Last.bWon = true;
+		Round->bEndless = false;
+		CheckStill(false, "Victory Result sharp still");
+		Menu->StartRound();
+		Menu->Watch(1.f / 60.f);
+		CheckLive("Again after Win draws live world");
+
+		Menu->Page = EMenu::Result;
+		Menu->Last.bWon = true;
+		Round->bEndless = true;
+		CheckStill(true, "Endless Result soft still");
+		Menu->Open(EMenu::None);
+		CheckLive("Go on in Endless draws live world");
+
+		// 7. F1 open overrides any cover/opaque page so live tweaks show immediately, and live bStill toggle restores world.
+		Menu->Open(EMenu::Pause);
+		CheckStill(false, "Pause before F1");
+		UTunePanel* Panel = W->GetGameInstance() ? W->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+		if (Panel)
+		{
+			Panel->bOpen = true;
+			CheckLive("F1 open over Pause draws live world");
+			Panel->bOpen = false;
+			CheckStill(false, "closing F1 over Pause restores sharp still");
+		}
+		FWorldOff::bStill = false;
+		CheckLive("live F1 bStill=false restores live world over Pause");
+		Menu->Open(EMenu::Title);
+		CheckOpaque("opaque Title stays off even when bStill=false");
+		FWorldOff::bStill = true;
+		Menu->Open(EMenu::None);
+		CheckLive("final live check");
+
+		// 8. App going into background and returning.
+		Menu->Open(EMenu::Pause);
+		CheckStill(false, "Pause before background");
+		FWorldOff::SetBackground(true);
+		Expect(!FWorldOff::Is() && !FWorldOff::HasStill() && !VP->bDisableWorldRendering, "background drops still and clears world-off");
+		FWorldOff::Update(W);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "staying in background never re-disables or captures");
+		FWorldOff::SetBackground(false);
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && !FWorldOff::IsSoft() && VP->bDisableWorldRendering, "returning to foreground on Pause re-captures fresh sharp still");
+		// Background -> unpause while away -> foreground: world must be drawn!
+		FWorldOff::SetBackground(true);
+		Menu->Page = EMenu::None;
+		FWorldOff::SetBackground(false);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "returning to foreground directly into round draws live world");
+
+		FWorldOff::Reset();
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Reset restores live world");
+		FWorldOff::ForcePhone = -1;
+	}
+
+	static void TestWorldOffRacesAndBackground()
+	{
+		FWorldOff::ForcePhone = 1;
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 826);
+		if (!Round || !Car) { FWorldOff::ForcePhone = -1; return; }
+		UWorld* W = Round->GetWorld();
+		UGameViewportClient* VP = NewObject<UGameViewportClient>(W);
+		W->GameViewport_ = VP;
+		if (GEngine) GEngine->GameViewport = VP;
+
+		// Build a real race director, track, controller, and screens for a full race lifecycle -> finish -> Again.
+		ARaceTrack* Track = W->SpawnActor<ARaceTrack>();
+		Track->TrackName = "SaltRush";
+		Track->First = 0.f; Track->Step = 10.f; Track->Length = 100.f;
+		for (int32 i = 0; i <= 10; ++i)
+		{
+			Track->Points.Add(FVector(i * 1000., 0., 100.));
+			Track->Half.Add(8.f);
+			Track->Bank.Add(0.f);
+		}
+		Track->Grid.Add(FTransform(FVector(0, 0, 100)));
+
+		ARaceGameMode* Mode = W->SpawnActor<ARaceGameMode>();
+		ARaceDirector* Race = W->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		Race->Track = Track;
+		Race->Sound = NewObject<URaceSound>(Race);
+		Race->Sound->Race = Race;
+		Race->Phase = ERacePhase::Race;
+		Race->Clock = 35.f;
+		Race->DoneAge = 0.f;
+		FRacer& PlayerRacer = Race->Racers.AddDefaulted_GetRef();
+		PlayerRacer.Id = 0;
+		PlayerRacer.bPlayer = true;
+		PlayerRacer.Car = Car;
+		PlayerRacer.Place = 1;
+		PlayerRacer.Spot.S = 105.f;
+		PlayerRacer.Vel = FVector(1800, 0, 0);
+		Race->PlayerId = 0;
+		Mode->Director = Race;
+		W->Mode_ = Mode;
+
+		ARaceController* RacePC = W->SpawnActor<ARaceController>();
+		RacePC->Possess(Car);
+		W->Player_ = RacePC;
+		TSharedPtr<SRaceScreens> Screens = MakeShared<SRaceScreens>();
+		Screens->Construct(SRaceScreens::FArguments(), RacePC);
+		Screens->Race = Race;
+		RacePC->Panel = Screens;
+
+		FWorldOff::Reset();
+		FWorldOff::bStill = true;
+
+		// 1. Live racing draws the world.
+		FWorldOff::Update(W);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "active race draws live world");
+
+		// 2. Race Pause -> sharp still -> Race Settings Comfort (still) -> Race Settings Picture (LIVE!) -> Resume (LIVE!).
+		RacePC->Stop(true);
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && !FWorldOff::IsSoft() && VP->bDisableWorldRendering, "Race Pause takes sharp still");
+
+		Screens->Settings.Open(RacePC);
+		Screens->Settings.Turn(0);
+		FWorldOff::Update(W);
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && VP->bDisableWorldRendering, "Race Settings Comfort keeps sharp still");
+
+		Screens->Settings.Turn(3); // Picture tab
+		Expect(Screens->ShowsPicture(), "SRaceScreens::ShowsPicture active on tab 3");
+		FWorldOff::Update(W);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Race Settings Picture tab draws live race");
+
+		Screens->Settings.Close();
+		RacePC->Stop(false);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "resuming race draws live world");
+
+		// 3. Whole race to the finish with its finish page:
+		//    Finish() -> EndRace() (ERacePhase::Done, DoneAge=0) -> coasting (<= 2.3s) stays LIVE -> settled (> 2.3s) takes sharp still -> Again() restores LIVE!
+		Race->Finish(Race->Racers[Race->PlayerId]);
+		Expect(Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() == 0.f, "Finish() transitioned race to Done finish page");
+		FWorldOff::Update(W);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Race Finish at t=0 keeps live coasting world");
+
+		Race->DoneAge = 1.5f;
+		FWorldOff::Update(W);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Race Finish coasting at 1.5s keeps live world");
+
+		Race->DoneAge = 2.6f;
+		FWorldOff::Update(W);
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && !FWorldOff::IsSoft() && VP->bDisableWorldRendering, "settled Race Finish (> 2.3s) uses sharp still");
+
+		// Clicking "Race again" from the settled finish page calls ARaceController::Again() -> Race->Restart() -> live countdown!
+		RacePC->Again();
+		Expect(Race->GetPhase() == ERacePhase::Count && Race->GetDoneAge() == 0.f, "Again() restarted race into countdown");
+		Expect(!FWorldOff::Is() && !FWorldOff::HasStill() && !VP->bDisableWorldRendering, "Race Again from finish page draws live world immediately");
+
+		// 4. App background during Race Pause -> foreground resume -> live racing.
+		Race->Phase = ERacePhase::Race;
+		RacePC->Stop(true);
+		Expect(FWorldOff::Is() && VP->bDisableWorldRendering, "Race Pause off before background");
+		FWorldOff::SetBackground(true);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "background clears race world-off");
+		FWorldOff::SetBackground(false);
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && VP->bDisableWorldRendering, "foreground on Race Pause restores sharp still");
+		RacePC->Stop(false);
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "unpausing race after foreground draws live world");
+
+		// 5. Leaving level via Reset clears everything cleanly.
+		RacePC->Stop(true);
+		FWorldOff::Reset();
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "Reset on leaving race restores live world");
+		FWorldOff::ForcePhone = -1;
+	}
+
+	static void TestPhoneEyeAdaptationSwitch()
+	{
+		Expect(FPhoneSettings::bNoEyeAdaptation && FPhoneSettings::WantedEyeAdaptation() == 0, "EyeAdaptation starts off (0) on phone");
+		FPhoneSettings::SetNoEyeAdaptation(false);
+		Expect(!FPhoneSettings::bNoEyeAdaptation && FPhoneSettings::WantedEyeAdaptation() == 2, "turning switch off restores EyeAdaptationQuality=2");
+		FPhoneSettings::SetNoEyeAdaptation(true);
+		Expect(FPhoneSettings::bNoEyeAdaptation && FPhoneSettings::WantedEyeAdaptation() == 0, "turning switch back on restores EyeAdaptationQuality=0");
+	}
+
+	static void TestPhoneLutSizeSwitch()
+	{
+		Expect(FPhoneSettings::bSmallLut && FPhoneSettings::WantedLutSize() == 16, "LUT size starts at 16 on phone");
+		FPhoneSettings::SetSmallLut(false);
+		Expect(!FPhoneSettings::bSmallLut && FPhoneSettings::WantedLutSize() == 32, "turning switch off restores r.LUT.Size=32");
+		FPhoneSettings::SetSmallLut(true);
+		Expect(FPhoneSettings::bSmallLut && FPhoneSettings::WantedLutSize() == 16, "turning switch back on restores r.LUT.Size=16");
+	}
+
+	static void TestPhoneSleepStormGridFires()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 71);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_sleep_storm_grid_fires: Coast failed to open"); return; }
+
+		const TGuardValue<int32> SleepModeGuard(FPhoneSleep::Mode, 1);
+		const TGuardValue<bool> SleepIdleGuard(FPhoneSleep::bSleepIdle, true);
+		const TGuardValue<bool> SleepRhythmGuard(FPhoneSleep::bSlowRhythms, true);
+		const TGuardValue<float> TowerHzGuard(FPhoneSleep::TowerTargetHz, 10.f);
+		FPhoneSleep::Refresh();
+
+		// Find two build sites far enough apart that a surfer next to Tower B is outside Tower A's range.
+		const TArray<FTowerSite>& Sites = Round->Map().Sites;
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		double BestDistSq = 0.0;
+		for (int32 i = 0; i < Sites.Num(); ++i)
+		{
+			for (int32 j = i + 1; j < Sites.Num(); ++j)
+			{
+				const double D2 = FVector::DistSquared2D(Sites[i].Where, Sites[j].Where);
+				if (D2 > BestDistSq) { BestDistSq = D2; SiteA = i; SiteB = j; }
+			}
+		}
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "phone_sleep_storm_grid_fires: need two sites"); FPhoneSleep::Refresh(); return; }
+
+		Round->Xp = 99999;
+		ATowerActor* T0 = Round->Build(SiteA, "LightningTower");
+		ATowerActor* T1 = Round->Build(SiteB, "LightningTower");
+		if (!T0 || !T1) { Expect(false, "phone_sleep_storm_grid_fires: build failed"); FPhoneSleep::Refresh(); return; }
+		Expect(FVector::Dist2D(T0->GetActorLocation(), T1->GetActorLocation()) > T0->Range() + 400.f,
+			"phone_sleep_storm_grid_fires: sites must be separated beyond Tower A range");
+
+		// Step once while Alive()==0 so Tower A enters bRangeSleeping (just like at wave start).
+		Round->Crowd()->Clear();
+		T0->Think(1.f / 60.f);
+		Expect(T0->bRangeSleeping, "phone_sleep_storm_grid_fires: expected Tower A to enter bRangeSleeping when crowd is empty");
+
+		// Plug Tower A into Tower B via Storm Grid and spawn a surfer right beside Tower B.
+		FPluggedIn::Unplug();
+		FPluggedIn::Exits.Add(T0->Index, T1->Index);
+		FPluggedIn::DamageShare = 0.7f;
+
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+		const FVector NearB = T1->GetActorLocation() + FVector(300.0, 0.0, 0.0);
+		S.Pos = S.Was = FVector(NearB.X, NearB.Y, double(Round->Crowd()->Ground(FVector2f(float(NearB.X), float(NearB.Y)), float(NearB.Z))));
+		S.Health = S.MaxHealth = 5000.f;
+		Round->Crowd()->FillCells();
+
+		const float BeforeHp = S.Health;
+		T0->Cooldown = 0.f;
+		bool bFired = false;
+		for (int32 Step = 0; Step < 180; ++Step)
+		{
+			Round->Beat.Steps = uint32(Step);
+			const float BeforeCd = T0->Cooldown;
+			T0->Think(1.f / 60.f);
+			if (T0->Cooldown > BeforeCd) bFired = true;
+		}
+		Expect(bFired && S.Health < BeforeHp,
+			"phone_sleep_storm_grid_fires: plugged-in tower failed to fire through Storm Grid under FPhoneSleep (hp="
+			+ std::to_string(S.Health) + "/" + std::to_string(BeforeHp) + ")");
+
+		FPluggedIn::Unplug();
+		FPhoneSleep::Refresh();
+	}
+
+	static void TestPhonePhysicsBoundsCull()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 72);
+		if (!W || !Round || !Car) { Expect(false, "phone_physics_bounds_cull: Coast failed to open"); return; }
+
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 1);
+		const TGuardValue<bool> CpuPhysGuard(FPhoneCpu::bPhysics, true);
+		FPhoneCpu::Refresh();
+
+		// 70 m long solid (like Flight 9 airliner): pivot is 50 m away from car, nose is only ~15 m away.
+		UStaticMesh* BigMesh = NewObject<UStaticMesh>(Round);
+		BigMesh->Box_ = FBox(FVector(-3500.0, -1000.0, -500.0), FVector(3500.0, 1000.0, 500.0));
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Round);
+		Comp->SetStaticMesh(BigMesh);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->RegisterComponent();
+
+		const FVector CarPos = Car->GetActorLocation();
+		const FTransform NearEdge(FQuat::Identity, CarPos + FVector(5000.0, 0.0, 0.0));
+		const FTransform VeryFar(FQuat::Identity, CarPos + FVector(12000.0, 0.0, 0.0));
+
+		FMapTrick::Place(Comp, NearEdge, true);
+		Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics,
+			"phone_physics_bounds_cull: FMapTrick::Place disabled collision on a 70 m mesh only 15 m from the car");
+		FMapTrick::Place(Comp, VeryFar, true);
+		Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::NoCollision,
+			"phone_physics_bounds_cull: FMapTrick::Place kept collision enabled 120 m away");
+
+		AWaterShow* Show = AWaterShow::Get(W);
+		if (!Show) Show = W->SpawnActor<AWaterShow>();
+		if (Show)
+		{
+			Show->Place(Comp, NearEdge, true);
+			Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics,
+				"phone_physics_bounds_cull: AWaterShow::Place disabled collision on a 70 m mesh only 15 m from the car");
+			Show->Place(Comp, VeryFar, true);
+			Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::NoCollision,
+				"phone_physics_bounds_cull: AWaterShow::Place kept collision enabled 120 m away");
+		}
+		else
+		{
+			Expect(false, "phone_physics_bounds_cull: AWaterShow missing");
+		}
+
+		FPhoneCpu::Refresh();
+	}
+
+	static void TestPhoneStaticTowerSolidsSync()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 73);
+		if (!W || !Round || !Car) { Expect(false, "phone_static_tower_solids_sync: Coast failed to open"); return; }
+
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 1);
+		const TGuardValue<bool> CpuPhysGuard(FPhoneCpu::bPhysics, true);
+		FPhoneCpu::Refresh();
+
+		Round->Xp = 99999;
+		ATowerActor* T = Round->Build(0, "RampTower");
+		if (!T) { Expect(false, "phone_static_tower_solids_sync: Build(RampTower) failed"); FPhoneCpu::Refresh(); return; }
+
+		// Ensure at least one detached Static solid exists (as LoadPieces creates for RampTower/Norbert/Ouch/Whistler).
+		FName SolidKey("KK_Col_Ramp");
+		UStaticMeshComponent* Solid = nullptr;
+		if (const TObjectPtr<UStaticMeshComponent>* Found = T->Solids.Find(SolidKey); Found && *Found) Solid = Found->Get();
+		if (!Solid && !T->Solids.IsEmpty())
+		{
+			auto It = T->Solids.CreateConstIterator();
+			SolidKey = It.Key();
+			Solid = It.Value().Get();
+		}
+		if (!Solid)
+		{
+			Solid = NewObject<UStaticMeshComponent>(T);
+			Solid->SetMobility(EComponentMobility::Static);
+			Solid->SetUsingAbsoluteLocation(true);
+			Solid->SetUsingAbsoluteRotation(true);
+			Solid->SetUsingAbsoluteScale(true);
+			Solid->SetWorldTransform(FTransform(T->GetActorQuat(), T->GetActorLocation()));
+			Solid->RegisterComponent();
+			T->Solids.Add(SolidKey, Solid);
+		}
+		Expect(Solid->GetAttachParent() != T->GetRootComponent() && Solid->Mobility == EComponentMobility::Static,
+			"phone_static_tower_solids_sync: expected detached Static solid under FPhoneCpu::Physics()");
+
+		const FVector MovedLoc = T->GetActorLocation() + FVector(420.0, -310.0, 0.0);
+		const FQuat MovedRot = FRotator(0.0, 90.0, 0.0).Quaternion();
+		T->MoveTo(FTransform(MovedRot, MovedLoc));
+		Expect(Solid->GetComponentLocation().Equals(MovedLoc, 1.0) && Solid->GetComponentQuat().Equals(MovedRot, 1e-3),
+			"phone_static_tower_solids_sync: MoveTo left detached Static solid stranded at old transform");
+
+		const FQuat TurnedRot = FRotator(0.0, 180.0, 0.0).Quaternion();
+		T->SetActorRotation(TurnedRot);
+		T->SetSolid(SolidKey, true, 50.f);
+		Expect(Solid->GetComponentLocation().Equals(MovedLoc + FVector(0.0, 0.0, 50.0), 1.0) && Solid->GetComponentQuat().Equals(TurnedRot, 1e-3),
+			"phone_static_tower_solids_sync: SetSolid failed to sync location+rotation of detached Static solid");
+
+		FPhoneCpu::Refresh();
+	}
+
+	static void TestPhoneHeightOccluderFlyAndClear()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 74);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_height_occluder_fly_and_clear: Coast failed to open"); return; }
+
+		ACrowd& C = *Round->Crowd();
+		if (!C.Grid.IsLoaded()) { Expect(false, "phone_height_occluder_fly_and_clear: WalkGrid not loaded"); return; }
+		const int32 SurferKind = C.KindOf("Surfer");
+		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+
+		UStaticMesh* DummyMesh = NewObject<UStaticMesh>(&C);
+		for (int32 L = 0; L < 4; ++L)
+		{
+			if (!C.Kinds[SurferKind].Looks[0].Pools[L].Mesh)
+			{
+				C.Kinds[SurferKind].Looks[0].Pools[L].Mesh = FInstancePool::Make(&C, DummyMesh, 9, L < 3, L < 2, 8);
+				C.Meshes.Add(C.Kinds[SurferKind].Looks[0].Pools[L].Mesh);
+			}
+		}
+		C.BindAllCrowdPools();
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> OccGuard(FPhoneUnseen::bHeightOcclude, true);
+		const TGuardValue<bool> RateGuard(FPhoneUnseen::bDistantRate, false);
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 0);
+		const TGuardValue<bool> CutGuard(FViewCull::bCutSafe, false);
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+
+		const FViewCull& View = FViewCull::Current(W);
+		const FVector Eye = View.Eye;
+		const FVector Fwd = View.Forward;
+		const FVector Target = Eye + Fwd * 4000.0;
+		const int32 GW = C.Grid.Width();
+		const int32 GH = C.Grid.Height();
+		const float Cell = C.Grid.CellSize();
+		const float X0 = C.Grid.OriginX();
+		const float Y0 = C.Grid.OriginY();
+
+		// Build a 12 m ridge halfway between Eye and Target so the grounded surfer is genuinely terrain-occluded.
+		for (int32 s = 0; s < 16; ++s)
+		{
+			const double T = 0.25 + 0.50 * (double(s) / 15.0);
+			const FVector P = Eye + (Target - Eye) * T;
+			const int32 GX = FMath::FloorToInt((float(P.X) - X0) / Cell);
+			const int32 GY = FMath::FloorToInt((-float(P.Y) - Y0) / Cell);
+			for (int32 dy = -3; dy <= 3; ++dy)
+				for (int32 dx = -3; dx <= 3; ++dx)
+					if (GX + dx >= 0 && GX + dx < GW && GY + dy >= 0 && GY + dy < GH)
+						C.Grid.Fine.Z[(GY + dy) * GW + (GX + dx)] = int16(FMath::Clamp(Eye.Z + 1200.0, -30000.0, 30000.0));
+		}
+
+		C.Clear();
+		C.Now = 100.0;
+		FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z - 100.0);
+		S.Model = 0;
+		const int32 SavedId = S.Id;
+
+		++GFrameCounter;
+		FHeightOccluder::BeginCrowdFrame(W, C, Eye, Fwd, false);
+		Expect(FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: expected grounded surfer behind ridge to be occluded");
+
+		// A: Launch surfer high into the air (Mood=Fly): must become visible immediately on both Fast and Serial draw paths.
+		S.Mood = ESurferMood::Fly;
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z + 1500.0);
+		for (const bool bFast : { true, false })
+		{
+			const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, bFast);
+			++GFrameCounter;
+			C.Draw(1.f / 60.f);
+			int32 Shown = 0;
+			for (int32 L = 0; L < 4; ++L)
+			{
+				const FInstancePool& Pool = C.Kinds[SurferKind].Looks[0].Pools[L];
+				if (Pool.Mesh && Pool.Mesh->IsVisible()) Shown += Pool.Shown;
+			}
+			Expect(Shown == 1,
+				std::string("phone_height_occluder_fly_and_clear [") + (bFast ? "fast" : "serial") + "]: airborne surfer stayed hidden behind stale ridge cache");
+		}
+		Expect(!FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: BeginCrowdFrame left stale hidden flag on Fly surfer");
+
+		// B: Re-occlude at Now=100.0, then Clear() (same-map restart rewinding Now to 0.0 and reusing Id=1): must not stay hidden!
+		S.Mood = ESurferMood::Walk;
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z - 100.0);
+		++GFrameCounter;
+		FHeightOccluder::BeginCrowdFrame(W, C, Eye, Fwd, false);
+		Expect(FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: expected re-grounded surfer to be occluded before Clear");
+
+		C.Clear();
+		Expect(!FHeightOccluder::IsSurferHidden(W, SavedId, 0.5),
+			"phone_height_occluder_fly_and_clear: Crowd::Clear() left stale ValidUntil=100.5 occlusion entry after restart");
+
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+	}
+
+	static void TestPhonePoseCacheLiftAndReset()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 75);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_pose_cache_lift_and_reset: Coast failed to open"); return; }
+
+		ACrowd& C = *Round->Crowd();
+		const int32 SurferKind = C.KindOf("Surfer");
+		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+
+		UStaticMesh* DummyMesh = NewObject<UStaticMesh>(&C);
+		for (int32 L = 0; L < 4; ++L)
+		{
+			if (!C.Kinds[SurferKind].Looks[0].Pools[L].Mesh)
+			{
+				C.Kinds[SurferKind].Looks[0].Pools[L].Mesh = FInstancePool::Make(&C, DummyMesh, 9, L < 3, L < 2, 8);
+				C.Meshes.Add(C.Kinds[SurferKind].Looks[0].Pools[L].Mesh);
+			}
+		}
+		C.BindAllCrowdPools();
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> RateGuard(FPhoneUnseen::bDistantRate, true);
+		const TGuardValue<bool> OccGuard(FPhoneUnseen::bHeightOcclude, false);
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 0);
+		const TGuardValue<bool> CutGuard(FViewCull::bCutSafe, false);
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+
+		const FViewCull& View = FViewCull::Current(W);
+		const FVector FarPos = View.Eye + View.Forward * 5000.0;
+		const double DistSq = FVector::DistSquared(View.Eye, FarPos);
+		const int32 Stride = FPhonePoseCache::SurferStride(DistSq, 1.f, View.TanV);
+		Expect(Stride > 1, "phone_pose_cache_lift_and_reset: expected Stride > 1 at 50 m");
+
+		auto DrawnZ = [&]() -> double
+		{
+			for (int32 L = 0; L < 4; ++L)
+			{
+				const FInstancePool& Pool = C.Kinds[SurferKind].Looks[0].Pools[L];
+				if (Pool.Mesh && Pool.Mesh->IsVisible() && Pool.Shown > 0 && Pool.Now.Num() > 0)
+					return Pool.Now[0].GetLocation().Z;
+			}
+			return -1e9;
+		};
+
+		for (const bool bFast : { true, false })
+		{
+			const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, bFast);
+			C.Clear();
+			FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+			S.Pos = S.Was = FarPos;
+			S.Model = 0;
+			S.Size = 1.f;
+			S.Mood = ESurferMood::Fly;
+			S.Clip = ESurferClip::Flying;
+			C.Kinds[SurferKind].Clips[(int32)ESurferClip::Flying].bReal = true;
+
+			// Advance GFrameCounter to a turn frame so the pose is evaluated fresh and stored, then draw on the next cached frame.
+			while (!FPhoneUnseen::IsTurn(uint32(S.Id), GFrameCounter, Stride)) ++GFrameCounter;
+			C.Draw(1.f / 60.f);
+			const double ZTurn = DrawnZ();
+
+			++GFrameCounter;
+			Expect(!FPhoneUnseen::IsTurn(uint32(S.Id), GFrameCounter, Stride), "phone_pose_cache_lift_and_reset: expected cached non-turn frame");
+			C.Draw(1.f / 60.f);
+			const double ZCached = DrawnZ();
+
+			Expect(ZTurn > FarPos.Z + 80.0 && FMath::Abs(ZCached - ZTurn) < 1.0,
+				std::string("phone_pose_cache_lift_and_reset [") + (bFast ? "fast" : "serial")
+				+ "]: cached frame dropped clip Z lift (turn=" + std::to_string(ZTurn - FarPos.Z)
+				+ ", cached=" + std::to_string(ZCached - FarPos.Z) + ")");
+
+			// Crowd::Clear() must invalidate cached poses so a same-map restart never reuses old poses for reused IDs.
+			const int32 SavedId = S.Id;
+			C.Clear();
+			const uint32 Hash = FPhonePoseCache::HashWorld(W);
+			Expect(FPhonePoseCache::TryReuse(SavedId, Hash, GFrameCounter + 1, Stride) == nullptr,
+				"phone_pose_cache_lift_and_reset: Crowd::Clear() left stale pose cache entry");
+		}
+
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+	}
+
+	static void TestPhoneUnseenAllowsF1WhilePaused()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 76);
+		if (!W || !Round || !Car) { Expect(false, "phone_unseen_allows_f1_while_paused: Coast failed to open"); return; }
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> MenuStopGuard(FPhoneUnseen::bMenuStop, true);
+		FPhoneUnseen::Refresh();
+
+		UTunePanel* Panel = W->GetGameInstance() ? W->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+		if (!Panel) { Expect(false, "phone_unseen_allows_f1_while_paused: UTunePanel missing"); FPhoneUnseen::Refresh(); return; }
+
+		UGameplayStatics::SetGamePaused(W, true);
+		Panel->bOpen = false;
+		++GFrameCounter;
+		Expect(FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: expected paused world to be covered when F1 is closed");
+
+		Panel->bOpen = true;
+		++GFrameCounter;
+		Expect(!FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: FPhoneUnseen::IsWorldCovered froze live redraws while F1 menu was open during pause");
+
+		Panel->bOpen = false;
+		++GFrameCounter;
+		Expect(FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: expected paused world to be covered again after closing F1");
+
+		UGameplayStatics::SetGamePaused(W, false);
+		FPhoneUnseen::Refresh();
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -5884,6 +6860,20 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "frying_pan_figure_eight_and_burn_rest", TestFryingPanFigureEightAndBurnRest },
 		{ "sunscreen_evolved_fallback_stops", TestSunscreenEvolvedFallbackStops },
 		{ "kicker_flips_reset_on_takeoff", TestKickerFlipsResetOnTakeoff },
+		{ "roof_tower_copies_newer_towers", TestRoofTowerCopiesNewerTowers },
+		{ "home_cars_and_moto_treat_merged_as_whole", TestHomeCarsAndMotoTreatMergedAsWhole },
+		{ "grandpa_wakes_once_and_goat_runs", TestGrandpaWakesOnceAndGoatRuns },
+		{ "endless_reactions_merged_and_newer_towers", TestEndlessReactionsMergedAndNewerTowers },
+		{ "world_off_pages_to_round", TestWorldOffPagesToRound },
+		{ "world_off_races_and_background", TestWorldOffRacesAndBackground },
+		{ "phone_eye_adaptation_switch", TestPhoneEyeAdaptationSwitch },
+		{ "phone_lut_size_switch", TestPhoneLutSizeSwitch },
+		{ "phone_sleep_storm_grid_fires", TestPhoneSleepStormGridFires },
+		{ "phone_physics_bounds_cull", TestPhonePhysicsBoundsCull },
+		{ "phone_static_tower_solids_sync", TestPhoneStaticTowerSolidsSync },
+		{ "phone_height_occluder_fly_and_clear", TestPhoneHeightOccluderFlyAndClear },
+		{ "phone_pose_cache_lift_and_reset", TestPhonePoseCacheLiftAndReset },
+		{ "phone_unseen_allows_f1_while_paused", TestPhoneUnseenAllowsF1WhilePaused },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

@@ -1,4 +1,5 @@
 #include "RaceScreens.h"
+#include "PhoneScreen.h"
 #include "Misc/CoreDelegates.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -20,6 +21,9 @@
 #include "RaceSound.h"
 #include "RaceTrack.h"
 #include "ShaderPrep.h"
+#include "PhoneHeat.h"
+#include "WorldOff.h"
+#include "Engine/World.h"
 
 using namespace Sign;
 
@@ -57,6 +61,12 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
 	if (Me) ShownBoost = FMath::FInterpTo(ShownBoost, Me->State().Boost, Dt, 12.f);
 	if (Me && Race->GetTrack()) Watch();
+	if (Owner.IsValid() && FWorldOff::Enabled())
+	{
+		FWorldOff::Update(Owner->GetWorld());
+		const bool bDone = Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > ResultTakesKeys;
+		if (!FWorldOff::Is() || (bDone && Race->GetDoneAge() < 4.f) || Settings.IsOpen()) FWorldOff::Busy(.3);
+	}
 }
 
 void SRaceScreens::Watch()
@@ -130,7 +140,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		FShaderPrep::Paint(P, { W * .5f, H * .5f + 80 });
 	}
 	if (FGameSettings::Live.bFrames && !IsModal())
-		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
+		P.Text(FPhoneScreen::Counter(FrameTime), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
 	const bool bResult = Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > 1.2f, bStopped = Owner.IsValid() && Owner->IsStopped();
 	Sheet = FPhoneSheet();
 	if (Fingers::Used() && (Settings.IsOpen() || bStopped || bResult))
@@ -895,6 +905,8 @@ bool SRaceScreens::Press(const FKey& K)
 void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
 	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
 	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;

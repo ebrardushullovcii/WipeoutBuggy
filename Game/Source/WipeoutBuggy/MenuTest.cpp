@@ -121,6 +121,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("bossway")) { FillBossWay(); return; }
 	if (Name == TEXT("trophies")) { FillTrophies(); return; }
 	if (Name == TEXT("towerwindow")) { FillTowerWindow(); return; }
+	if (Name == TEXT("flashes")) { FillFlashes(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
 	if (Name == TEXT("mergeonce")) { FillMergeOnce(); return; }
 	if (Name == TEXT("clothes")) { FillClothes(); return; }

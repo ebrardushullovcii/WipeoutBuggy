@@ -61,7 +61,7 @@ namespace ProblemKey
 		const FString File = FProblemZip::ForFriend(Of, bElsewhere);
 		if (P) P->Say(File.IsEmpty() ? FString(TEXT("Written down, but the zip couldn't be saved. Is the disk full?"))
 			: bElsewhere ? TEXT("The desktop is locked, so the zip is in the folder that opens now:\n") + FPaths::GetCleanFilename(File)
-			: TEXT("It's on your desktop. Send it to whoever gave you the game:\n") + FPaths::GetCleanFilename(File), 8.f);
+			: FString(UPlayLog::ForStore() ? TEXT("It's on your desktop. You can send it to the address on the game's store page:\n") : TEXT("It's on your desktop. Send it to whoever gave you the game:\n")) + FPaths::GetCleanFilename(File), 8.f);
 		if (bElsewhere && !File.IsEmpty() && !FSafeFile::IsTest()) FPlatformProcess::ExploreFolder(*FPaths::GetPath(File));
 		return !File.IsEmpty();
 	}

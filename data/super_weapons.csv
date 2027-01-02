@@ -1,6 +1,6 @@
 Name,DisplayName,Weapon1,Weapon2,EffectNeeded,Effect2,EffectLevelNeeded,Ready
 FireTornado,Fire tornado,FireTrail,TornadoDrift,LongerLasting,BigTank,1,True
-Sharknado,Sharknado,SharkPack,TornadoDrift,MoreAtOnce,None,1,True
+Sharknado,Shark-go-round,SharkPack,TornadoDrift,MoreAtOnce,None,1,True
 MeteorShower,Meteor shower,MeteorLanding,CoconutMortar,AirTime,ShowOff,1,True
 GhostArmy,Ghost army,GhostCars,RoofTower,LongerLasting,None,1,True
 Tsunami,Tsunami,PersonalWave,WhaleDrop,BiggerArea,WetSocks,1,True

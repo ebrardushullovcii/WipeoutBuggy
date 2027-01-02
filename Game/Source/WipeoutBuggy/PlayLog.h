@@ -36,6 +36,10 @@ public:
 	static TSharedPtr<FJsonObject> Stamp();
 	/** Whether this is the copy that Game/Tools/make_zip.py packed for friends. */
 	static bool ForFriends();
+	/** The copy that is sold. Game/Tools/make_store.py makes it. */
+	static bool ForStore();
+	/** Somebody other than the owner plays this copy: no test menu, and F3 makes a zip to send. */
+	static bool ForOthers() { return ForFriends() || ForStore(); }
 	/** Towers and what the car carries, in a word each. */
 	static void Standing(const ARoundGame& Round, FJsonObject& Into);
 	/** The last 15 seconds of driving, also in a race: seconds, x, y, height, speed in m/s, the car's health and the tank in percent, and G gas, B boost, D drift, A in the air. */

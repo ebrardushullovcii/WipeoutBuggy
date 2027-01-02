@@ -1,6 +1,8 @@
 #include "RoundScreens.h"
 #include "PhonePace.h"
+#include "PhoneHeat.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "TowerSquares.h"
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
@@ -209,7 +211,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 		BuildFraming::Wider = Wide / HudScale / FMath::Max(W, 1.f);
 	}
 	if (!Round || !Round->Car()) return;
-	if (!Round->IsPicking()) Loot.Reset();
+	if (!Round->IsPicking()) Loot.Reset(); else FWorldOff::Busy(.3); // chest cards stay lively at 60 fps
 	const FBuggyState& S = Round->Car()->GetState();
 	ShownBoost = FMath::FInterpTo(ShownBoost, S.Boost, Dt, 12.f);
 	const float Xp = Round->Xp;
@@ -3550,6 +3552,8 @@ FVector2f SRoundScreens::PickPoint(FVector2f Pixels) const { return (Pixels / FM
 void SRoundScreens::PickFinger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	bMouse = true; MousePx = Pixels;
 	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Spots.Hover(PickPoint(Pixels)); return; }
 	if (FVector2f::Distance(Pixels, PickTouched) > 30.f * Owner->ViewScale()) bPickMoved = true;
