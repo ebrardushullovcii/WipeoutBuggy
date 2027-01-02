@@ -8,8 +8,10 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "RaceDirector.h"
+#include "RaceHomeLink.h"
 #include "RaceNet.h"
 #include "RaceRival.h"
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -47,6 +49,8 @@ namespace
 		std::vector<int> To;
 		std::vector<double> Seen;
 		double Time = 0., Skew = 0., Delay = 0., Uneven = 0., Lost = 0., CutFrom = 1e18, CutTo = 1e18;
+		/** How many packets arrive with wrong bytes on top, which nobody can do on the way but a broken or hostile game can. */
+		double Garbage = 0.;
 		std::mt19937_64 Dice;
 		struct FPacket { double At; int From; TArray<uint8> Bytes; };
 		std::vector<FPacket> In;
@@ -76,7 +80,9 @@ namespace
 			size_t Best = In.size();
 			for (size_t i = 0; i < In.size(); ++i) if (In[i].At <= Time && (Best == In.size() || In[i].At < In[Best].At)) Best = i;
 			if (Best == In.size()) return false;
-			From = FString::Printf(TEXT("p%d"), In[Best].From); Bytes = In[Best].Bytes; In.erase(In.begin() + long(Best));
+			From = FString::Printf(TEXT("p%d"), In[Best].From); Bytes = In[Best].Bytes;
+			if (Garbage > 0. && Roll() < Garbage) { for (int n = 1 + int(Dice() % 6); n > 0; --n) Bytes[int32(size_t(Dice() % 3 ? Dice() % 20 + 14 : Dice()) % size_t(Bytes.Num()))] = uint8(Dice()); if (Dice() % 4 == 0) Bytes.SetNum(int32(Dice() % uint64(Bytes.Num())) + 1); return true; }
+			In.erase(In.begin() + long(Best));
 			return true;
 		}
 		/** On to this moment, as soon as everybody else has said all they had to say before it. */
@@ -100,7 +106,7 @@ namespace
 	{
 		TSharedRef<FTestLink> Link = MakeShared<FTestLink>();
 		Link->I = I; Link->To = std::move(Sockets); Link->Seen.assign(size_t(Players), -1.);
-		Link->Delay = std::atof(W.For("delay", I, "0").c_str()); Link->Uneven = std::atof(W.For("uneven", I, "0").c_str()); Link->Lost = std::atof(W.For("lost", I, "0").c_str());
+		Link->Delay = std::atof(W.For("delay", I, "0").c_str()); Link->Uneven = std::atof(W.For("uneven", I, "0").c_str()); Link->Lost = std::atof(W.For("lost", I, "0").c_str()); Link->Garbage = std::atof(W.For("garbage", I, "0").c_str());
 		if (const std::string Cut = W.For("cut", I, ""); !Cut.empty()) std::sscanf(Cut.c_str(), "%lf-%lf", &Link->CutFrom, &Link->CutTo);
 		const uint64 Seed = uint64(W.Num("seed", 1));
 		Link->Dice.seed(Seed * 1000 + uint64(I));
@@ -182,6 +188,65 @@ namespace
 	}
 }
 
+/** The home network for real: games in processes of their own find each other through this computer's sockets, meet, talk and leave. In real time, a few seconds. */
+struct FRealHome : FRaceHomeLink { virtual double Now() const override { return Clock(); } static double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); } };
+static int PlayHome()
+{
+	constexpr int Games = 4;
+	int P[2]; if (pipe(P)) return 1;
+	std::fflush(stdout);
+	std::vector<pid_t> Kids;
+	for (int I = 0; I < Games; ++I)
+	{
+		const pid_t Kid = fork();
+		if (Kid) { Kids.push_back(Kid); continue; }
+		FRaceNet& Net = FRaceNet::Get();
+		TSharedRef<FRaceHomeLink> Link = MakeShared<FRealHome>();
+		const auto Check = [I](bool b, const char* What) { if (!b) { std::printf("game %d: NOT %s\n", I, What); std::fflush(stdout); _exit(1); } };
+		const auto Until = [&](double Most, auto&& Is) { for (const double End = FRealHome::Clock() + Most; FRealHome::Clock() < End;) { ++GFrameCounter; Link->Tick(); Net.Tick(); if (Is()) return true; usleep(5000); } return false; };
+		FRacePerson Me; Me.Name = TEXT("Nana Nitro"); Me.Levels = FCarModel::Levels(2);
+		if (I == 0)
+		{
+			Net.Host(Link, Me, FRaceNetSetup());
+			Check(Until(1, [&] { return Net.GetState() == FRaceNet::EState::Lobby; }), "open");
+			const std::string Code = TCHAR_TO_UTF8(*Net.GetCode());
+			Check(Link->IsCode(Net.GetCode()) && write(P[1], (Code + Code).data(), 8) == 8, "a good code");
+			Check(Until(8, [&] { return Net.GetPeople().Num() == Games; }), "everybody here");
+			Check(Until(8, [&] { int N = 0; for (const FRacePerson& X : Net.GetPeople()) N += X.bReady; return N == Games - 1; }), "everybody ready");
+			Check(Until(8, [&] { return Net.GetPeople().Num() == 2; }), "one left after two went");
+			Net.Leave();
+			_exit(0);
+		}
+		if (I == 1)
+		{
+			// From the list
+			Link->Look(true);
+			Check(Until(4, [&] { return Link->Nearby().Num() == 1; }), "one race nearby");
+			const IRaceLink::FOpenRace R = Link->Nearby()[0];
+			std::printf("nearby: %s \"%s\" with %d\n", TCHAR_TO_UTF8(*R.Code), TCHAR_TO_UTF8(*R.About), R.People); std::fflush(stdout);
+			Net.Join(Link, Me, R.Code);
+		}
+		else if (I == 2) { char C[5] = {}; Check(read(P[0], C, 4) == 4, "a code"); Net.Join(Link, Me, FString(C).ToLower()); }
+		else { usleep(300000); Net.Join(Link, Me, TEXT("127.0.0.1")); } // the host is the first to take a port, so it's the first one
+		Check(Until(6, [&] { return Net.GetState() == FRaceNet::EState::Lobby && Net.GetPeople().Num() == Games; }), "in the lobby with everybody");
+		// Everybody hears everybody, and not only the host.
+		Check(Until(4, [&] { int N = 0; for (const FRacePerson& X : Net.GetPeople()) N += Net.PingOf(X.Slot) >= 0.f; return N == Games - 1; }), "in touch with everybody");
+		for (const FRacePerson& X : Net.GetPeople()) for (const FRacePerson& Y : Net.GetPeople()) Check(&X == &Y || X.Name != Y.Name, "told apart");
+		if (I == 1) { for (const FRacePerson& X : Net.GetPeople()) std::printf("  %d %s at %s, %.1f ms\n", X.Slot, TCHAR_TO_UTF8(*X.Name), TCHAR_TO_UTF8(*X.Address), Net.PingOf(X.Slot)); std::fflush(stdout); }
+		Net.SetReady(true);
+		Until(I == 3 ? 3.5 : 2., [] { return false; });
+		if (I < 3) { Net.Leave(); _exit(0); }
+		Check(Until(4, [&] { return Net.GetPeople().Num() == 1 && Net.IsHost(); }), "the host now");
+		FRealHome Late; Late.Look(true);
+		Check(Until(4, [&] { Late.Tick(); return Late.Nearby().Num() == 1; }) && Late.Nearby()[0].Code == Net.GetCode() && Late.Nearby()[0].People == 1, "still found by others, under the same code");
+		_exit(0);
+	}
+	int Bad = 0;
+	for (const pid_t K : Kids) { int C = 0; waitpid(K, &C, 0); Bad += C != 0; }
+	std::puts(Bad ? "home network: FAILED" : "home network: all good");
+	return Bad ? 1 : 0;
+}
+
 int PlayNet(const std::string& Repo, const std::string& Maps, const std::string& Map, const std::vector<std::string>& Args)
 {
 	FWishes W;
@@ -190,6 +255,7 @@ int PlayNet(const std::string& Repo, const std::string& Maps, const std::string&
 	const std::string Out = W.Text("out", "saved") + "/";
 	FStage::Wake(Repo);
 	FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str())));
+	if (Map == "home") return PlayHome();
 	if (!FStage::LoadMap(Maps, FString(Map.c_str()))) { std::puts("no such map"); return 1; }
 	std::vector<std::vector<int>> S(size_t(Players), std::vector<int>(size_t(Players), -1));
 	for (int A = 0; A < Players; ++A) for (int B = A + 1; B < Players; ++B)

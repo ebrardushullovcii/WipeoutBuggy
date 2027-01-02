@@ -303,8 +303,9 @@ void ARaceDirector::DressPlayer()
 	// A new or a finished car from the F1 menu wins over the garage.
 	const int32 Stage = Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
-	RaceLevels = bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage);
-	ApplyRaceCar(Driver, bGarage ? Panel : nullptr);
+	RaceLevels = Net ? Net->MyLevels() : bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage);
+	// Online the car is the one that everybody else calculates with, without changes from F1.
+	ApplyRaceCar(Driver, bGarage && !Net ? Panel : nullptr);
 }
 
 void ARaceDirector::TuneAgain()

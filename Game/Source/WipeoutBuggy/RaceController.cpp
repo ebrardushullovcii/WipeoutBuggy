@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
+#include "MenuTogether.h"
 #include "Profile.h"
 #include "Misc/App.h"
 #include "RaceData.h"
@@ -35,6 +36,7 @@ void ARaceController::BeginPlay()
 	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(Panel);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Holder.ToSharedRef(), 10);
 	SetInputMode(FInputModeGameOnly());
+	if (FRaceNet::Now()) FTogether::OpensFor(this);
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
@@ -65,6 +67,7 @@ void ARaceController::ReleaseControls()
 void ARaceController::PauseForWindow(const TCHAR* Why)
 {
 	ReleaseControls();
+	if (FRaceNet::Now()) return; // the others drive on, and so does the race
 	const bool bWas = bStopped;
 	Stop(true);
 	// The PC's tests of Alt+Tab look for this line.
@@ -94,10 +97,12 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	if (Race && Race->GetSound()) Race->GetSound()->Say(bOn ? "ui_pause" : "ui_resume");
 	bStopped = bOn;
 	if (!bOn) bPadGone = false;
-	Resume = !bOn && FGameSettings::Live.bCountdown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
+	const bool bOnline = FRaceNet::Now() != nullptr;
+	Resume = !bOn && !bOnline && FGameSettings::Live.bCountdown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
 	if (bOn && Panel) Panel->Paused(bAskAgain);
-	SetPause(bOn || Resume > 0.f);
-	if (Race && Race->GetSound()) Race->GetSound()->Hold(bOn || Resume > 0.f);
+	// Online nothing stops: the menu opens, and the car rolls on.
+	if (!bOnline) SetPause(bOn || Resume > 0.f);
+	if (!bOnline && Race && Race->GetSound()) Race->GetSound()->Hold(bOn || Resume > 0.f);
 	// Keys that were down when the game paused must not stay stuck afterwards.
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
@@ -105,6 +110,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 
 void ARaceController::Again()
 {
+	if (FRaceNet::Now()) return;
 	bPadGone = bStopped = false; Resume = 0.f;
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
@@ -130,8 +136,30 @@ void ARaceController::GoRace(FName Race)
 	UGameplayStatics::OpenLevel(this, FName(*FRaceData::Get().Track(Race).Level()));
 }
 
+void ARaceController::LeaveTogether(bool bToLobby)
+{
+	FRaceNet& Net = FRaceNet::Get();
+	if (!bToLobby) { Net.Leave(); Leave(); return; }
+	Net.Busy();
+	Net.BackToLobby();
+	SMenuScreens::FirstPage = EMenu::Together;
+	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
+}
+
+void ARaceController::AgainTogether()
+{
+	FRaceNet& Net = FRaceNet::Get();
+	if (!Net.IsHost()) return;
+	Net.BackToLobby();
+	FRaceNetSetup Race = Net.GetSetup();
+	++Race.Seed;
+	Net.ChangeSetup(Race);
+	Net.Start();
+}
+
 void ARaceController::Leave(bool bGarage)
 {
+	FRaceNet::Get().Leave();
 	if (GetRace()) SMenuScreens::LastRace = GetRace()->Course().Name;
 	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Map;
 	SetPause(false);

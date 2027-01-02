@@ -8,10 +8,12 @@
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
+#include "RaceNet.h"
 #include "RaceSpectators.h"
 #include "RaceTest.h"
 #include "SpeedSwitches.h"
 #include "SpeedTest.h"
+#include "TogetherTest.h"
 
 void ARaceGameMode::InitGame(const FString& MapName, const FString& Options, FString& Error)
 {
@@ -36,7 +38,7 @@ void ARaceGameMode::StartPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("RaceTest="), Races)) { Test = GetWorld()->SpawnActor<ARaceTest>(); Test->Prepare(*Director, Races); }
 	FString SpeedPlan;
 	const bool bSpeedTest = FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), SpeedPlan) || ASpeedTest::IsRunning();
-	if (bSpeedTest && !Races)
+	if ((bSpeedTest || FTogetherTest::IsOn()) && !Races)
 	{
 		FRaceRivalRow SpeedBot;
 		SpeedBot.Pace = 1.f; SpeedBot.Fight = 0.35f; SpeedBot.Brave = 0.45f; SpeedBot.Slips = 1.2f; SpeedBot.ItemWait = 1.6f; SpeedBot.Tricks = 0.45f;
@@ -52,6 +54,6 @@ void ARaceGameMode::StartPlay()
 	}
 	if (Races) return;
 	FGameSettings::Get().Start(GetWorld()); // the player's volume, view and buttons
-	if (!FRaceMoment::Arrive(*Director)) ARaceFlight::Begin(Director);
+	if (!FRaceNet::Now() && !FRaceMoment::Arrive(*Director)) ARaceFlight::Begin(Director); // online the countdown waits for nobody's camera
 	if (FParse::Param(FCommandLine::Get(), TEXT("RaceLook"))) ARaceTest::Look(GetWorld());
 }

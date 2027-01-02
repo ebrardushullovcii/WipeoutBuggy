@@ -1,5 +1,6 @@
 // The races on the map page: a row of their own below the maps, and the way from a card to the start line. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "MenuTogether.h"
 #include "EndlessScreen.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -247,6 +248,7 @@ void SMenuScreens::TakeRace()
 
 void SMenuScreens::GoRace()
 {
+	if (FRaceNet::Get().GetState() == FRaceNet::EState::Lobby) { OpenTogether(); return; } // only picked a car for it
 	const FRaceTrackRow* T = CourseOf(Racing);
 	if (!T || !Owner.IsValid() || bGoing) return;
 	Keep();

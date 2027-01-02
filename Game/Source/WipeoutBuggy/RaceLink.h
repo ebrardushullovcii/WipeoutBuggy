@@ -16,6 +16,8 @@ public:
 	static constexpr int32 MostBytes = 1100;
 
 	virtual ~IRaceLink() = default;
+	/** The best way there is on this computer right now. */
+	static TSharedRef<IRaceLink> Make();
 	virtual FString Name() const = 0;
 	/** Seconds, always going up, from any start. Every game has its own. */
 	virtual double Now() const { return FPlatformTime::Seconds(); }
@@ -34,6 +36,17 @@ public:
 	/** To an address: whatever the service calls a player. The host passes on the addresses it sees, so everybody can reach everybody. */
 	virtual void Send(const FString& To, const TArray<uint8>& Bytes) = 0;
 	virtual bool Receive(FString& From, TArray<uint8>& Bytes) = 0;
+
+	/** Races somebody could join without typing a code: on this home network, or from friends on Steam. Look turns the looking on and off. */
+	struct FOpenRace { FString Code, About; int32 People = 0; };
+	virtual void Look(bool) {}
+	virtual TArray<FOpenRace> Nearby() const { return {}; }
+	/** What the others read about this race before they join. Only the host says it. */
+	virtual void Describe(const FString& About, int32 People) {}
+	/** The host is gone and this game is the host from now on, so whoever looks for the race has to find this one. */
+	virtual void TakeOver(const FString& Code) {}
+	/** Whether this text could be a code, so the menu knows when to try it. */
+	virtual bool IsCode(const FString& Text) const { return !Text.IsEmpty(); }
 };
 
 /** A connection that is worse than the real one, for testing: longer, uneven and with holes. Wraps any other. From F1, page "Online race". */
@@ -56,6 +69,11 @@ public:
 	virtual FString HostAddress() const override { return Real->HostAddress(); }
 	virtual void Send(const FString& To, const TArray<uint8>& Bytes) override;
 	virtual bool Receive(FString& From, TArray<uint8>& Bytes) override { return Real->Receive(From, Bytes); }
+	virtual void Look(bool bOn) override { Real->Look(bOn); }
+	virtual TArray<FOpenRace> Nearby() const override { return Real->Nearby(); }
+	virtual void Describe(const FString& About, int32 People) override { Real->Describe(About, People); }
+	virtual void TakeOver(const FString& Code) override { Real->TakeOver(Code); }
+	virtual bool IsCode(const FString& Text) const override { return Real->IsCode(Text); }
 	void Roll(int32 Seed) { Dice.Initialize(Seed); }
 
 private:

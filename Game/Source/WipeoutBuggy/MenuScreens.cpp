@@ -203,6 +203,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
 	if (bListening) { if (!bRepeat) Heard(Raw); return true; }
+	if (Page == EMenu::Together && !bRepeat && TogetherKey(Raw)) return true;
 	const FKey K = FGameSettings::Get().PageKey(Raw, Page == EMenu::Result ? EButtonGroup::Results : EButtonGroup::Menus);
 	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
 	if (bAsking && Asked.bPad && Raw.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
@@ -251,6 +252,10 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		// Enter, Space and A choose here, whatever else the player gave them to do.
 		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, K) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		break;
+	case EMenu::Together:
+		if (bBack) { LeaveTogether(); return true; }
+		if (K == EKeys::Gamepad_Special_Right) { Spots.Focus("Ready"); if (Spots.Is("Ready")) Spots.Act(); return true; }
 		break;
 	case EMenu::Meet:
 		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
@@ -534,6 +539,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Result: My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
 	case EMenu::Book: My->Book(P); break;
+	case EMenu::Together: My->Together(P); break;
 	default: break;
 	}
 	My->bUnder = false;
@@ -688,6 +694,7 @@ void SMenuScreens::Title(FPainter& P)
 		const float Books = Y;
 		Y = Plank(Q, "Book", 58, Y, bWaits ? Wide - 230 : Wide, TEXT("All upgrades"), [this] { OpenBook(); });
 		if (bWaits) Tutorial(58 + Wide - 210, Books, 210); else if (!bFirst) Y = Tutorial(58, Y, Wide);
+		Button(Q, "Together", EPlate::Teal, { 58 + Wide + 40, 452 }, { 360, 92 }, TEXT("Race with friends"), 32, [this] { Sound(TEXT("ui_click"), 3); OpenTogether(); });
 		Plank(Q, "Settings", 58, Y, Wide - 172, TEXT("Settings"), [this] { OpenSettings(); });
 		Plank(Q, "Quit", 58 + Wide - 152, Y, 152, TEXT("Quit"), [this] { Press(EKeys::Escape); });
 		DriverBadge(Q);

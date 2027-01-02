@@ -43,8 +43,13 @@ public:
 	void GoRace(FName Race);
 	/** Back to the menus: the maps and races, or the garage. */
 	void Leave(bool bGarage = false);
+	/** From an online race: to the lobby with everybody, or away from them. */
+	void LeaveTogether(bool bToLobby);
+	/** The host starts the same course once more, and everybody comes along. */
+	void AgainTogether();
 
 private:
+	friend struct FTogetherTest;
 	TSharedPtr<SRaceScreens> Panel;
 	TSharedPtr<SWidget> Holder;
 	FDelegateHandle WindowFocus, Pads;

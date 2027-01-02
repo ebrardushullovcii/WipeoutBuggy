@@ -565,7 +565,7 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 	{
 		const FVector NewPos = InWorldTransform.GetTranslation();
 		const int32 OldPoolIdx = Slot.Pool;
-		const bool bSkipFxCells = Pools[OldPoolIdx].bThin || bCleanTowerFx && IsNonShadowTowerFx(Pools[OldPoolIdx].Mesh.Get());
+		const bool bSkipFxCells = Pools[OldPoolIdx].bThin || (bCleanTowerFx && IsNonShadowTowerFx(Pools[OldPoolIdx].Mesh.Get()));
 		const double MinX = double(Pools[OldPoolIdx].CellX) * CellSizeCm - CellHysteresisCm;
 		const double MaxX = double(Pools[OldPoolIdx].CellX + 1) * CellSizeCm + CellHysteresisCm;
 		const double MinY = double(Pools[OldPoolIdx].CellY) * CellSizeCm - CellHysteresisCm;

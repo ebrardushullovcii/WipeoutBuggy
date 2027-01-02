@@ -63,12 +63,16 @@ public:
 	void Leave(const FString& Why = FString());
 	void SetReady(bool bReady);
 	/** Another car or driver. Not while racing. */
-	void Dress(FName Car, FName Driver, const TMap<FName, int32>& Levels);
+	void Dress(const FRacePerson& Who);
 	void ChangeSetup(const FRaceNetSetup& Race);
 	/** Host only: everybody loads the course. */
 	bool Start();
 	/** Host only: somebody has to go. */
 	void Remove(int32 Slot);
+	/** Right before a level loads and this game can't say anything for a while. The others wait instead of giving up. */
+	void Busy();
+	/** The others are in a race that began without us. */
+	bool IsWaitingForNext() const { return State == EState::Lobby && bOthersRace; }
 	/** After a race: back to waiting for the next one. */
 	void BackToLobby();
 	EState GetState() const { return State; }
@@ -78,7 +82,9 @@ public:
 	const TArray<FRacePerson>& GetPeople() const { return People; }
 	const FRacePerson* Person(int32 Slot) const { return People.FindByPredicate([Slot](const FRacePerson& P) { return P.Slot == Slot; }); }
 	const FRaceNetSetup& GetSetup() const { return Setup; }
-	FString GetCode() const { return Link ? Link->GetCode() : FString(); }
+	const FString& GetCode() const { return Code; }
+	/** What's built into this player's car in this race. */
+	TMap<FName, int32> MyLevels() const;
 	/** Why it ended, in words for the player. Stays until the next try. */
 	const FString& GetProblem() const { return Problem; }
 	/** The round trip to somebody, in ms, or -1. */
@@ -134,6 +140,8 @@ private:
 		double Heard = 0., SentAt = 0.;
 		uint16 SeqOut = 0, SeqIn = 0;
 		bool bAny = false;
+		/** When they said that a level loads, or 0. */
+		double BusyAt = 0.;
 		/** What has to arrive, in order. Goes along with every packet until the other one says it's there. */
 		struct FNews { uint16 Id; bool bMore; TArray<uint8> Bytes; };
 		TArray<FNews> Out;
@@ -146,7 +154,7 @@ private:
 		TArray<FPing> Pings;
 		double Trip = -1., Ahead = 0.;
 	};
-	enum class ENews : uint8 { Welcome = 1, People, Ready, Dress, Setup, Load, Loaded, Go, Bye, Out, Ram, Stomp, Hurt, Item, Box, Bridge, Gone, Loot, Finish, Lobby };
+	enum class ENews : uint8 { Welcome = 1, People, Ready, Dress, Setup, Load, Loaded, Go, Bye, Out, Ram, Stomp, Hurt, Item, Box, Bridge, Gone, Loot, Finish, Busy };
 
 	void Reset();
 	void Fail(const FString& Why);
@@ -161,6 +169,8 @@ private:
 	void Tell(int32 Slot, const FRaceWriter& News);
 	void TellAll(const FRaceWriter& News);
 	void TellPeople();
+	/** Two people with the same driver get a number, so everybody can be told apart. */
+	void NameApart();
 	void WritePeople(FRaceWriter& W) const;
 	void Lost(int32 Slot, bool bSaid);
 	void TakeOver(ARaceDirector& Race, int32 Slot);
@@ -180,13 +190,13 @@ private:
 	TArray<FRacePerson> People;
 	TMap<int32, FTalk> Talks;
 	FRaceNetSetup Setup;
-	FString Problem;
+	FString Problem, Code;
 	int32 Me = -1, HostSlot = 0, RivalCount = 0, Thrown = 0;
 	uint32 Session = 0, Hello = 0;
 	double HelloAt = 0., Since = 0.;
 	/** The moment of GO on the host's clock, and how far the host's clock is ahead of ours. */
 	double GoAt = 0., Ahead = 0.;
-	bool bClock = false;
+	bool bClock = false, bOthersRace = false;
 	TWeakObjectPtr<ARaceDirector> Racing;
 	TArray<int32> Roster;
 	/** From the clock of the physics to the race's. */

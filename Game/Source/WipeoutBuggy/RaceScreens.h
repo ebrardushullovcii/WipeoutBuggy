@@ -35,6 +35,8 @@ public:
 	enum EMapSpot : int32 { MapRight, MapMiddle, MapNowhere };
 	static inline int32 MapSpot = MapRight;
 	static inline float MapSize = .7f;
+	/** F1: who drives that car, over the cars of an online race. */
+	static inline bool bNameTags = true;
 	/** F1: the sign at the end says this place, only to look at it. 0 is the real one. */
 	static inline int32 ShowPlace = 0;
 
@@ -44,6 +46,7 @@ public:
 	void Paused(bool bAskAgain = false) { PausePage(bAskAgain ? EAsk::Again : EAsk::Nothing); }
 
 private:
+	friend struct FTogetherTest;
 	/** Streaks that run from the middle of the picture to its edges while it goes fast. Under every sign. */
 	void SpeedLines(const Sign::FPainter& P) const;
 	void Racing(const Sign::FPainter& P) const;
@@ -72,6 +75,10 @@ private:
 	void Pause(const Sign::FPainter& P) const;
 	void Controls(const Sign::FPainter& P, FVector2f At, float Size) const;
 	void Result(const Sign::FPainter& P) const;
+	/** Only in online races, in RaceTogether.cpp. */
+	void ResultTogether(const Sign::FPainter& P) const;
+	void NameTags(const Sign::FPainter& P) const;
+	static FString FaceOf(const ARaceDirector& Of, const FRacer& X);
 	void Head(const Sign::FPainter& P, const FRacer& X, FVector2f Middle, float Radius, const FLinearColor& Ring, float Line) const;
 	FVector2f OnMap(float S) const;
 	/** The small map's sign. Its lines, faces and text shrink less than the sign itself, so they stay readable. */
