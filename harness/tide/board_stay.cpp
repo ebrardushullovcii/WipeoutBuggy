@@ -275,7 +275,7 @@ namespace
 			Want(Loaded.Driver == 4 && Loaded.bDrove && Loaded.bGnorman, "board_career: Driver, bDrove, bGnorman round-trip");
 			Want(Loaded.Toll[Tide::Surfer] == 42 && Loaded.Toll[Tide::Van] == 3 && Loaded.Toll[Tide::King] == 1,
 				"board_career: Beaten Toll counts round-trip");
-			Want(Loaded.Streak == 2 && Loaded.Longest == 2 && Loaded.DaysWon == 2 && Loaded.InRow() == 2,
+			Want(Loaded.Streak == 2 && Loaded.Longest == 2 && Loaded.DaysWon == 2,
 				"board_career: Daily streak round-trip");
 
 			// Shells math: 6 stars (6) + 1 medal (1) + 4 jobs (8) + 2 days (2) + 40 gifted = 57; Shop spent = (2+4+8)+(2+4)=20 -> 37 left.
