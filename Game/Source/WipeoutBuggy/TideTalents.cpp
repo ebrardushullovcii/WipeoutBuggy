@@ -235,7 +235,7 @@ namespace Tide
 		// Nana L9-1 (Clear the aisle): 6s speed surge after What's in that bag?
 		if (T.Star == 0 && T.Talent[2] == 1 && T.TalentClock > 0) Mult *= 1.3f;
 		// Pinchy L3-0 (Sideways scuttle): drives faster
-		if (T.Star == 4 && T.Talent[0] == 0) Mult *= 1.25f;
+		if (T.Star == 4 && T.Talent[0] == 0) Mult *= 1.2f;
 		// Kevin L3-0 (Coffee run): drives faster
 		if (T.Star == 8 && T.Talent[0] == 0) Mult *= 1.2f;
 		return Mult;
@@ -262,7 +262,7 @@ namespace Tide
 			for (Unit* F : Near(T.Pos, 80))
 			{
 				Hold(*F, .7f);
-				if (F != &U) Hurt(&T, *F, Blow, RamHit * .4f);
+				if (F != &U) Hurt(&T, *F, Blow, RamHit * .3f);
 			}
 		}
 		// DJ Coconut L6-1 (Syncopation): ramming builds a groove that hurries nearby towers.
@@ -711,8 +711,14 @@ namespace Tide
 		// Nana Nitro L3-1 (Front porch): parked, nearby towers are immune to sleep/daze.
 		if (HeroT.Star == 0 && HeroT.Talent[0] == 1 && bParked)
 		{
+			const float PorchR = std::max(AuraR, PitReach);
 			for (size_t I = 0; I < Towers.size(); ++I)
-				if (int(I) != H && Distance(Towers[I].Pos, HeroT.Pos) <= AuraR) Towers[I].Steady = true;
+				if (int(I) != H && Distance(Towers[I].Pos, HeroT.Pos) <= PorchR) Towers[I].Steady = true;
+		}
+		// Pinchy L3-1 (Ambush claw): parked, reaches a bit further to snap passers-by.
+		if (HeroT.Star == 4 && HeroT.Talent[0] == 1 && bParked)
+		{
+			HeroT.Far *= 1.15f;
 		}
 		// DJ Coconut L3-1 (Request line): parked, nearby towers reach further and spot boxes.
 		if (HeroT.Star == 1 && HeroT.Talent[0] == 1 && bParked)
@@ -771,8 +777,8 @@ namespace Tide
 		const float D = Distance(T->Pos, HeroT.Pos);
 
 		// Nana Nitro L3-1 (Front porch): nearby towers hit bosses & large surfers harder.
-		if (HeroT.Star == 0 && HeroT.Talent[0] == 1 && D <= HeroT.Reach() && (U.Boss() || U.Is(Large)))
-			Power *= 1.12f;
+		if (HeroT.Star == 0 && HeroT.Talent[0] == 1 && D <= std::max(HeroT.Reach(), PitReach) && (U.Boss() || U.Is(Large)))
+			Power *= 1.18f;
 		// Professor Puddle L3-1 (Lab assistant): nearby towers soak every surfer they hit.
 		if (HeroT.Star == 3 && HeroT.Talent[0] == 1 && D <= PitReach)
 			U.Wet = std::max(U.Wet, 3.f);
