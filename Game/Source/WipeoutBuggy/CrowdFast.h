@@ -43,6 +43,7 @@ struct FCrowdFast
 		FTransform Tf, Was;
 		float Data[9];
 		float Keep = 1.f;
+		float LiftZ = 0.f;
 		int32 Model = 0, Lod = 0;
 		bool bSkip = true;
 		bool bFront = true;

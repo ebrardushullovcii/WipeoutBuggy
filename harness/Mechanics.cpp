@@ -44,11 +44,15 @@
 #include "Moments.h"
 #include "NewCars.h"
 #include "NewCarLooks.h"
+#include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
 #include "PhoneSettings.h"
 #include "PhoneUnseen.h"
 #include "WorldOff.h"
+#include "PhonePoseCache.h"
+#include "PhoneSleep.h"
+#include "WeaponStormGrid.h"
 #include "Profile.h"
 #include "SeeCar.h"
 #include "ViewCull.h"
@@ -60,6 +64,7 @@
 #include "ShutIn.h"
 #include "MapActors.h"
 #include "MapTrick.h"
+#include "WaterShow.h"
 #include "MapGuards.h"
 #include "TownGuards.h"
 #include "CreekGuards.h"
@@ -6323,6 +6328,399 @@ namespace
 		Expect(FPhoneSettings::bSmallLut && FPhoneSettings::WantedLutSize() == 16, "turning switch back on restores r.LUT.Size=16");
 	}
 
+	static void TestPhoneSleepStormGridFires()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 71);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_sleep_storm_grid_fires: Coast failed to open"); return; }
+
+		const TGuardValue<int32> SleepModeGuard(FPhoneSleep::Mode, 1);
+		const TGuardValue<bool> SleepIdleGuard(FPhoneSleep::bSleepIdle, true);
+		const TGuardValue<bool> SleepRhythmGuard(FPhoneSleep::bSlowRhythms, true);
+		const TGuardValue<float> TowerHzGuard(FPhoneSleep::TowerTargetHz, 10.f);
+		FPhoneSleep::Refresh();
+
+		// Find two build sites far enough apart that a surfer next to Tower B is outside Tower A's range.
+		const TArray<FTowerSite>& Sites = Round->Map().Sites;
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		double BestDistSq = 0.0;
+		for (int32 i = 0; i < Sites.Num(); ++i)
+		{
+			for (int32 j = i + 1; j < Sites.Num(); ++j)
+			{
+				const double D2 = FVector::DistSquared2D(Sites[i].Where, Sites[j].Where);
+				if (D2 > BestDistSq) { BestDistSq = D2; SiteA = i; SiteB = j; }
+			}
+		}
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) { Expect(false, "phone_sleep_storm_grid_fires: need two sites"); FPhoneSleep::Refresh(); return; }
+
+		Round->Xp = 99999;
+		ATowerActor* T0 = Round->Build(SiteA, "LightningTower");
+		ATowerActor* T1 = Round->Build(SiteB, "LightningTower");
+		if (!T0 || !T1) { Expect(false, "phone_sleep_storm_grid_fires: build failed"); FPhoneSleep::Refresh(); return; }
+		Expect(FVector::Dist2D(T0->GetActorLocation(), T1->GetActorLocation()) > T0->Range() + 400.f,
+			"phone_sleep_storm_grid_fires: sites must be separated beyond Tower A range");
+
+		// Step once while Alive()==0 so Tower A enters bRangeSleeping (just like at wave start).
+		Round->Crowd()->Clear();
+		T0->Think(1.f / 60.f);
+		Expect(T0->bRangeSleeping, "phone_sleep_storm_grid_fires: expected Tower A to enter bRangeSleeping when crowd is empty");
+
+		// Plug Tower A into Tower B via Storm Grid and spawn a surfer right beside Tower B.
+		FPluggedIn::Unplug();
+		FPluggedIn::Exits.Add(T0->Index, T1->Index);
+		FPluggedIn::DamageShare = 0.7f;
+
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+		const FVector NearB = T1->GetActorLocation() + FVector(300.0, 0.0, 0.0);
+		S.Pos = S.Was = FVector(NearB.X, NearB.Y, double(Round->Crowd()->Ground(FVector2f(float(NearB.X), float(NearB.Y)), float(NearB.Z))));
+		S.Health = S.MaxHealth = 5000.f;
+		Round->Crowd()->FillCells();
+
+		const float BeforeHp = S.Health;
+		T0->Cooldown = 0.f;
+		bool bFired = false;
+		for (int32 Step = 0; Step < 180; ++Step)
+		{
+			Round->Beat.Steps = uint32(Step);
+			const float BeforeCd = T0->Cooldown;
+			T0->Think(1.f / 60.f);
+			if (T0->Cooldown > BeforeCd) bFired = true;
+		}
+		Expect(bFired && S.Health < BeforeHp,
+			"phone_sleep_storm_grid_fires: plugged-in tower failed to fire through Storm Grid under FPhoneSleep (hp="
+			+ std::to_string(S.Health) + "/" + std::to_string(BeforeHp) + ")");
+
+		FPluggedIn::Unplug();
+		FPhoneSleep::Refresh();
+	}
+
+	static void TestPhonePhysicsBoundsCull()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 72);
+		if (!W || !Round || !Car) { Expect(false, "phone_physics_bounds_cull: Coast failed to open"); return; }
+
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 1);
+		const TGuardValue<bool> CpuPhysGuard(FPhoneCpu::bPhysics, true);
+		FPhoneCpu::Refresh();
+
+		// 70 m long solid (like Flight 9 airliner): pivot is 50 m away from car, nose is only ~15 m away.
+		UStaticMesh* BigMesh = NewObject<UStaticMesh>(Round);
+		BigMesh->Box_ = FBox(FVector(-3500.0, -1000.0, -500.0), FVector(3500.0, 1000.0, 500.0));
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Round);
+		Comp->SetStaticMesh(BigMesh);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->RegisterComponent();
+
+		const FVector CarPos = Car->GetActorLocation();
+		const FTransform NearEdge(FQuat::Identity, CarPos + FVector(5000.0, 0.0, 0.0));
+		const FTransform VeryFar(FQuat::Identity, CarPos + FVector(12000.0, 0.0, 0.0));
+
+		FMapTrick::Place(Comp, NearEdge, true);
+		Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics,
+			"phone_physics_bounds_cull: FMapTrick::Place disabled collision on a 70 m mesh only 15 m from the car");
+		FMapTrick::Place(Comp, VeryFar, true);
+		Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::NoCollision,
+			"phone_physics_bounds_cull: FMapTrick::Place kept collision enabled 120 m away");
+
+		AWaterShow* Show = AWaterShow::Get(W);
+		if (!Show) Show = W->SpawnActor<AWaterShow>();
+		if (Show)
+		{
+			Show->Place(Comp, NearEdge, true);
+			Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics,
+				"phone_physics_bounds_cull: AWaterShow::Place disabled collision on a 70 m mesh only 15 m from the car");
+			Show->Place(Comp, VeryFar, true);
+			Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::NoCollision,
+				"phone_physics_bounds_cull: AWaterShow::Place kept collision enabled 120 m away");
+		}
+		else
+		{
+			Expect(false, "phone_physics_bounds_cull: AWaterShow missing");
+		}
+
+		FPhoneCpu::Refresh();
+	}
+
+	static void TestPhoneStaticTowerSolidsSync()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 73);
+		if (!W || !Round || !Car) { Expect(false, "phone_static_tower_solids_sync: Coast failed to open"); return; }
+
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 1);
+		const TGuardValue<bool> CpuPhysGuard(FPhoneCpu::bPhysics, true);
+		FPhoneCpu::Refresh();
+
+		Round->Xp = 99999;
+		ATowerActor* T = Round->Build(0, "RampTower");
+		if (!T) { Expect(false, "phone_static_tower_solids_sync: Build(RampTower) failed"); FPhoneCpu::Refresh(); return; }
+
+		// Ensure at least one detached Static solid exists (as LoadPieces creates for RampTower/Norbert/Ouch/Whistler).
+		FName SolidKey("KK_Col_Ramp");
+		UStaticMeshComponent* Solid = nullptr;
+		if (const TObjectPtr<UStaticMeshComponent>* Found = T->Solids.Find(SolidKey); Found && *Found) Solid = Found->Get();
+		if (!Solid && !T->Solids.IsEmpty())
+		{
+			auto It = T->Solids.CreateConstIterator();
+			SolidKey = It.Key();
+			Solid = It.Value().Get();
+		}
+		if (!Solid)
+		{
+			Solid = NewObject<UStaticMeshComponent>(T);
+			Solid->SetMobility(EComponentMobility::Static);
+			Solid->SetUsingAbsoluteLocation(true);
+			Solid->SetUsingAbsoluteRotation(true);
+			Solid->SetUsingAbsoluteScale(true);
+			Solid->SetWorldTransform(FTransform(T->GetActorQuat(), T->GetActorLocation()));
+			Solid->RegisterComponent();
+			T->Solids.Add(SolidKey, Solid);
+		}
+		Expect(Solid->GetAttachParent() != T->GetRootComponent() && Solid->Mobility == EComponentMobility::Static,
+			"phone_static_tower_solids_sync: expected detached Static solid under FPhoneCpu::Physics()");
+
+		const FVector MovedLoc = T->GetActorLocation() + FVector(420.0, -310.0, 0.0);
+		const FQuat MovedRot = FRotator(0.0, 90.0, 0.0).Quaternion();
+		T->MoveTo(FTransform(MovedRot, MovedLoc));
+		Expect(Solid->GetComponentLocation().Equals(MovedLoc, 1.0) && Solid->GetComponentQuat().Equals(MovedRot, 1e-3),
+			"phone_static_tower_solids_sync: MoveTo left detached Static solid stranded at old transform");
+
+		const FQuat TurnedRot = FRotator(0.0, 180.0, 0.0).Quaternion();
+		T->SetActorRotation(TurnedRot);
+		T->SetSolid(SolidKey, true, 50.f);
+		Expect(Solid->GetComponentLocation().Equals(MovedLoc + FVector(0.0, 0.0, 50.0), 1.0) && Solid->GetComponentQuat().Equals(TurnedRot, 1e-3),
+			"phone_static_tower_solids_sync: SetSolid failed to sync location+rotation of detached Static solid");
+
+		FPhoneCpu::Refresh();
+	}
+
+	static void TestPhoneHeightOccluderFlyAndClear()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 74);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_height_occluder_fly_and_clear: Coast failed to open"); return; }
+
+		ACrowd& C = *Round->Crowd();
+		if (!C.Grid.IsLoaded()) { Expect(false, "phone_height_occluder_fly_and_clear: WalkGrid not loaded"); return; }
+		const int32 SurferKind = C.KindOf("Surfer");
+		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+
+		UStaticMesh* DummyMesh = NewObject<UStaticMesh>(&C);
+		for (int32 L = 0; L < 4; ++L)
+		{
+			if (!C.Kinds[SurferKind].Looks[0].Pools[L].Mesh)
+			{
+				C.Kinds[SurferKind].Looks[0].Pools[L].Mesh = FInstancePool::Make(&C, DummyMesh, 9, L < 3, L < 2, 8);
+				C.Meshes.Add(C.Kinds[SurferKind].Looks[0].Pools[L].Mesh);
+			}
+		}
+		C.BindAllCrowdPools();
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> OccGuard(FPhoneUnseen::bHeightOcclude, true);
+		const TGuardValue<bool> RateGuard(FPhoneUnseen::bDistantRate, false);
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 0);
+		const TGuardValue<bool> CutGuard(FViewCull::bCutSafe, false);
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+
+		const FViewCull& View = FViewCull::Current(W);
+		const FVector Eye = View.Eye;
+		const FVector Fwd = View.Forward;
+		const FVector Target = Eye + Fwd * 4000.0;
+		const int32 GW = C.Grid.Width();
+		const int32 GH = C.Grid.Height();
+		const float Cell = C.Grid.CellSize();
+		const float X0 = C.Grid.OriginX();
+		const float Y0 = C.Grid.OriginY();
+
+		// Build a 12 m ridge halfway between Eye and Target so the grounded surfer is genuinely terrain-occluded.
+		for (int32 s = 0; s < 16; ++s)
+		{
+			const double T = 0.25 + 0.50 * (double(s) / 15.0);
+			const FVector P = Eye + (Target - Eye) * T;
+			const int32 GX = FMath::FloorToInt((float(P.X) - X0) / Cell);
+			const int32 GY = FMath::FloorToInt((-float(P.Y) - Y0) / Cell);
+			for (int32 dy = -3; dy <= 3; ++dy)
+				for (int32 dx = -3; dx <= 3; ++dx)
+					if (GX + dx >= 0 && GX + dx < GW && GY + dy >= 0 && GY + dy < GH)
+						C.Grid.Fine.Z[(GY + dy) * GW + (GX + dx)] = int16(FMath::Clamp(Eye.Z + 1200.0, -30000.0, 30000.0));
+		}
+
+		C.Clear();
+		C.Now = 100.0;
+		FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z - 100.0);
+		S.Model = 0;
+		const int32 SavedId = S.Id;
+
+		++GFrameCounter;
+		FHeightOccluder::BeginCrowdFrame(W, C, Eye, Fwd, false);
+		Expect(FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: expected grounded surfer behind ridge to be occluded");
+
+		// A: Launch surfer high into the air (Mood=Fly): must become visible immediately on both Fast and Serial draw paths.
+		S.Mood = ESurferMood::Fly;
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z + 1500.0);
+		for (const bool bFast : { true, false })
+		{
+			const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, bFast);
+			++GFrameCounter;
+			C.Draw(1.f / 60.f);
+			int32 Shown = 0;
+			for (int32 L = 0; L < 4; ++L)
+			{
+				const FInstancePool& Pool = C.Kinds[SurferKind].Looks[0].Pools[L];
+				if (Pool.Mesh && Pool.Mesh->IsVisible()) Shown += Pool.Shown;
+			}
+			Expect(Shown == 1,
+				std::string("phone_height_occluder_fly_and_clear [") + (bFast ? "fast" : "serial") + "]: airborne surfer stayed hidden behind stale ridge cache");
+		}
+		Expect(!FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: BeginCrowdFrame left stale hidden flag on Fly surfer");
+
+		// B: Re-occlude at Now=100.0, then Clear() (same-map restart rewinding Now to 0.0 and reusing Id=1): must not stay hidden!
+		S.Mood = ESurferMood::Walk;
+		S.Pos = S.Was = FVector(Target.X, Target.Y, Eye.Z - 100.0);
+		++GFrameCounter;
+		FHeightOccluder::BeginCrowdFrame(W, C, Eye, Fwd, false);
+		Expect(FHeightOccluder::IsSurferHidden(W, SavedId, C.Now),
+			"phone_height_occluder_fly_and_clear: expected re-grounded surfer to be occluded before Clear");
+
+		C.Clear();
+		Expect(!FHeightOccluder::IsSurferHidden(W, SavedId, 0.5),
+			"phone_height_occluder_fly_and_clear: Crowd::Clear() left stale ValidUntil=100.5 occlusion entry after restart");
+
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+	}
+
+	static void TestPhonePoseCacheLiftAndReset()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 75);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_pose_cache_lift_and_reset: Coast failed to open"); return; }
+
+		ACrowd& C = *Round->Crowd();
+		const int32 SurferKind = C.KindOf("Surfer");
+		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+
+		UStaticMesh* DummyMesh = NewObject<UStaticMesh>(&C);
+		for (int32 L = 0; L < 4; ++L)
+		{
+			if (!C.Kinds[SurferKind].Looks[0].Pools[L].Mesh)
+			{
+				C.Kinds[SurferKind].Looks[0].Pools[L].Mesh = FInstancePool::Make(&C, DummyMesh, 9, L < 3, L < 2, 8);
+				C.Meshes.Add(C.Kinds[SurferKind].Looks[0].Pools[L].Mesh);
+			}
+		}
+		C.BindAllCrowdPools();
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> RateGuard(FPhoneUnseen::bDistantRate, true);
+		const TGuardValue<bool> OccGuard(FPhoneUnseen::bHeightOcclude, false);
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 0);
+		const TGuardValue<bool> CutGuard(FViewCull::bCutSafe, false);
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+
+		const FViewCull& View = FViewCull::Current(W);
+		const FVector FarPos = View.Eye + View.Forward * 5000.0;
+		const double DistSq = FVector::DistSquared(View.Eye, FarPos);
+		const int32 Stride = FPhonePoseCache::SurferStride(DistSq, 1.f, View.TanV);
+		Expect(Stride > 1, "phone_pose_cache_lift_and_reset: expected Stride > 1 at 50 m");
+
+		auto DrawnZ = [&]() -> double
+		{
+			for (int32 L = 0; L < 4; ++L)
+			{
+				const FInstancePool& Pool = C.Kinds[SurferKind].Looks[0].Pools[L];
+				if (Pool.Mesh && Pool.Mesh->IsVisible() && Pool.Shown > 0 && Pool.Now.Num() > 0)
+					return Pool.Now[0].GetLocation().Z;
+			}
+			return -1e9;
+		};
+
+		for (const bool bFast : { true, false })
+		{
+			const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, bFast);
+			C.Clear();
+			FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+			S.Pos = S.Was = FarPos;
+			S.Model = 0;
+			S.Size = 1.f;
+			S.Mood = ESurferMood::Fly;
+			S.Clip = ESurferClip::Flying;
+			C.Kinds[SurferKind].Clips[(int32)ESurferClip::Flying].bReal = true;
+
+			// Advance GFrameCounter to a turn frame so the pose is evaluated fresh and stored, then draw on the next cached frame.
+			while (!FPhoneUnseen::IsTurn(uint32(S.Id), GFrameCounter, Stride)) ++GFrameCounter;
+			C.Draw(1.f / 60.f);
+			const double ZTurn = DrawnZ();
+
+			++GFrameCounter;
+			Expect(!FPhoneUnseen::IsTurn(uint32(S.Id), GFrameCounter, Stride), "phone_pose_cache_lift_and_reset: expected cached non-turn frame");
+			C.Draw(1.f / 60.f);
+			const double ZCached = DrawnZ();
+
+			Expect(ZTurn > FarPos.Z + 80.0 && FMath::Abs(ZCached - ZTurn) < 1.0,
+				std::string("phone_pose_cache_lift_and_reset [") + (bFast ? "fast" : "serial")
+				+ "]: cached frame dropped clip Z lift (turn=" + std::to_string(ZTurn - FarPos.Z)
+				+ ", cached=" + std::to_string(ZCached - FarPos.Z) + ")");
+
+			// Crowd::Clear() must invalidate cached poses so a same-map restart never reuses old poses for reused IDs.
+			const int32 SavedId = S.Id;
+			C.Clear();
+			const uint32 Hash = FPhonePoseCache::HashWorld(W);
+			Expect(FPhonePoseCache::TryReuse(SavedId, Hash, GFrameCounter + 1, Stride) == nullptr,
+				"phone_pose_cache_lift_and_reset: Crowd::Clear() left stale pose cache entry");
+		}
+
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+	}
+
+	static void TestPhoneUnseenAllowsF1WhilePaused()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 76);
+		if (!W || !Round || !Car) { Expect(false, "phone_unseen_allows_f1_while_paused: Coast failed to open"); return; }
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> MenuStopGuard(FPhoneUnseen::bMenuStop, true);
+		FPhoneUnseen::Refresh();
+
+		UTunePanel* Panel = W->GetGameInstance() ? W->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+		if (!Panel) { Expect(false, "phone_unseen_allows_f1_while_paused: UTunePanel missing"); FPhoneUnseen::Refresh(); return; }
+
+		UGameplayStatics::SetGamePaused(W, true);
+		Panel->bOpen = false;
+		++GFrameCounter;
+		Expect(FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: expected paused world to be covered when F1 is closed");
+
+		Panel->bOpen = true;
+		++GFrameCounter;
+		Expect(!FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: FPhoneUnseen::IsWorldCovered froze live redraws while F1 menu was open during pause");
+
+		Panel->bOpen = false;
+		++GFrameCounter;
+		Expect(FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: expected paused world to be covered again after closing F1");
+
+		UGameplayStatics::SetGamePaused(W, false);
+		FPhoneUnseen::Refresh();
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -6470,6 +6868,12 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "world_off_races_and_background", TestWorldOffRacesAndBackground },
 		{ "phone_eye_adaptation_switch", TestPhoneEyeAdaptationSwitch },
 		{ "phone_lut_size_switch", TestPhoneLutSizeSwitch },
+		{ "phone_sleep_storm_grid_fires", TestPhoneSleepStormGridFires },
+		{ "phone_physics_bounds_cull", TestPhonePhysicsBoundsCull },
+		{ "phone_static_tower_solids_sync", TestPhoneStaticTowerSolidsSync },
+		{ "phone_height_occluder_fly_and_clear", TestPhoneHeightOccluderFlyAndClear },
+		{ "phone_pose_cache_lift_and_reset", TestPhonePoseCacheLiftAndReset },
+		{ "phone_unseen_allows_f1_while_paused", TestPhoneUnseenAllowsF1WhilePaused },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

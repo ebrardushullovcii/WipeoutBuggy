@@ -207,8 +207,11 @@ void AWaterShow::Place(UStaticMeshComponent* Piece, const FTransform& At, bool b
 		// Only blocks ECC_Vehicle: keep off Chaos's broadphase while the car is far away.
 		if (const APawn* PlayerCar = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
 		{
-			const double MaxD = bWas ? 5500.0 : 4500.0;
-			if (FVector::DistSquared(PlayerCar->GetActorLocation(), At.GetLocation()) > MaxD * MaxD) bThere = false;
+			const FBoxSphereBounds WorldBounds = Piece->GetStaticMesh()
+				? Piece->GetStaticMesh()->GetBounds().TransformBy(At)
+				: FBoxSphereBounds(At.GetLocation(), FVector::ZeroVector, Piece->Bounds.SphereRadius);
+			const double MaxD = (bWas ? 5500.0 : 4500.0) + WorldBounds.SphereRadius;
+			if (FVector::DistSquared(PlayerCar->GetActorLocation(), WorldBounds.Origin) > MaxD * MaxD) bThere = false;
 		}
 	}
 	if (!bThere && !bWas) return;
