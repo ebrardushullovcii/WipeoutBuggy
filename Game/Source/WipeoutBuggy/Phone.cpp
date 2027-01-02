@@ -118,7 +118,7 @@ namespace Phone
 	static void DropHapticEngine()
 	{
 		if (Player) { [Player stopAtTime:0 error:nil]; [Player release]; Player = nil; }
-		if (Engine) { Engine.resetHandler = nil; [Engine release]; Engine = nil; }
+		if (Engine) { Engine.resetHandler = ^{}; [Engine release]; Engine = nil; }
 	}
 
 	static bool EnsureHapticEngine()

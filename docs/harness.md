@@ -108,6 +108,16 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 With a keyboard the page shows the game's own screens: they paint as on the PC, and `screen.js` draws that again. Phones keep simple ones with big buttons, and so does `?simple`. Add `?auto` to the address and a test driver plays. `?seed=5` picks the trip, `?touch` shows the phone's buttons, and M opens the page's own things to try. `harness/web/shoot.js` takes pictures and films.
 
+## The modes and the main game together
+
+**`harness/build/play modes . <maps>`** plays Tower Defense in its own level and a trip, and then the same round and the same race before and after each of them. The state has to match to the last bit, so a mode can't leave anything behind that changes how the main game plays. One of `tide`, `trip`, `files`, `round` and `race` (needs `PipeDream`) at the end plays only that.
+
+`files` saves into a folder of its own and then plays both modes: the player's points and a round left in the middle have to stay as they are, and what the modes write has to open again at the next start.
+
+`statics` lists every variable of the whole program that a mode leaves changed, for everything that changes only looks or sound. It's a list to read and never fails.
+
+**`python3 harness/same_as.py <other checkout> <scenario files>`** plays the same rounds with two builds and names the first step that differs, and what. Use it for a branch that must leave rounds and races alone.
+
 ## A scenario
 
 A small text file. Every line is optional, `#` starts a comment.

@@ -931,7 +931,7 @@ namespace
 
 	FTunePageMaker SecretsTunePage(TEXT("Road Trip secrets"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		P.Switch(TEXT("Secrets in every land"), "TripSecretsOn", [] { return bSecretsOn; }, [](bool b) { bSecretsOn = b; }).Starts(1).EveryCar();

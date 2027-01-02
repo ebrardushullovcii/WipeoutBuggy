@@ -28,6 +28,7 @@
 #include "SharedSettings.h"
 #include "SoftSpots.h"
 #include "SpeedSwitches.h"
+#include "TowerShadows.h"
 #include "TuneMenu.h"
 #include "ViewCull.h"
 #include "WeaponCalm.h"
@@ -318,6 +319,7 @@ namespace PhoneHeatLocal
 		FLensClear::Near = 170.f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
+		FPhoneHeat::ApplyTowerShadowDefaultOnce();
 		for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(Want))) FPhonePicture::Set(One.Key, One.Value);
 		FPhoneDetail::Start();
 		FPhonePicture::FromCommandLine();
@@ -386,6 +388,17 @@ bool FPhoneHeat::On()
 	if (Phone::Is()) return true;
 	static const bool bTry = FParse::Param(FCommandLine::Get(), TEXT("PhoneHeat"));
 	return bTry;
+}
+
+void FPhoneHeat::ApplyTowerShadowDefaultOnce()
+{
+	if (!On()) return;
+	static bool bApplied = false;
+	if (bApplied) return;
+	bApplied = true;
+	const int32 TowerVer = FParse::Param(FCommandLine::Get(), TEXT("NoPhoneTowerShadow")) ? 0 : 3;
+	FTowerShadows::Version = TowerVer;
+	if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("wb.TowerShadowVersion"))) Var->Set(TowerVer, ECVF_SetByCode);
 }
 
 void FPhoneHeat::Choose(EWant To, bool bApplyPreset)

@@ -40,7 +40,7 @@ int TestTripMore(const std::string& Repo, const std::string& Only);
 int TestTripFuzz(const std::string& Repo, const std::vector<std::string>& Args);
 int TestLand(const std::string& Repo, int Seeds, double Seconds);
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More);
-int DrawTripScreens(const std::string& Repo, const std::string& Out);
+int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::string& Only = "");
 int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::string& Only);
 int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, double Seconds, const std::vector<std::string>& More);
 std::string HashRaceWorld(UWorld* W);
@@ -172,7 +172,7 @@ int main(int N, char** A)
 	if (N >= 5 && std::string(A[1]) == "long-endless") return PlayLongEndless(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N >= 5 && std::string(A[1]) == "long-rounds") return PlayLongRounds(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N == 5 && std::string(A[1]) == "long-precision") return PlayLongPrecision(A[2], A[3], A[4]);
-	if (N == 4 && std::string(A[1]) == "tripscreens") return DrawTripScreens(A[2], A[3]);
+	if (N >= 4 && std::string(A[1]) == "tripscreens") return DrawTripScreens(A[2], A[3], N > 4 ? A[4] : "");
 	if (N >= 4 && std::string(A[1]) == "menushots") return DrawMenuShots(A[2], A[3], N > 4 ? A[4] : "");
 	if (N >= 5 && std::string(A[1]) == "builds") return PlayBuilds(A[2], A[3], std::atoi(A[4]), N > 5 ? std::atof(A[5]) : 720., std::vector<std::string>(A + std::min(6, N), A + N));
 	if (N >= 3 && std::string(A[1]) == "surround") return TestSurround(A[2], std::vector<std::string>(A + 3, A + N));
