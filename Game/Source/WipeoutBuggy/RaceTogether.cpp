@@ -44,7 +44,7 @@ void SRaceScreens::ResultTogether(const FPainter& P) const
 	const float T = Race->GetDoneAge() - 1.2f;
 	TArray<const FRacer*> List;
 	for (const FRacer& X : Race->GetRacers()) List.Add(&X);
-	List.StableSort([](const FRacer& A, const FRacer& B) { return A.bFinished != B.bFinished ? A.bFinished : A.bFinished ? A.Time < B.Time : A.Spot.S > B.Spot.S; });
+	List.StableSort([](const FRacer& A, const FRacer& B) { return A.bGone != B.bGone ? B.bGone : A.bGone ? A.Time > B.Time : A.bFinished != B.bFinished ? A.bFinished : A.bFinished ? A.Time < B.Time : A.Spot.S > B.Spot.S; });
 	const bool bOver = !Net->AnyoneDriving(*Race);
 	float Y, An; Drop(T / .75f, Y, An);
 	const float Wide = 940.f, Tall = 176.f + List.Num() * 74.f + 232.f;
@@ -53,7 +53,7 @@ void SRaceScreens::ResultTogether(const FPainter& P) const
 	S.Plate(EPlate::Navy, { 0, 0 }, { Wide, Tall });
 	const int32 Mine = List.IndexOfByKey(Me);
 	static const TCHAR* Ends[] = { TEXT("th"), TEXT("st"), TEXT("nd"), TEXT("rd") };
-	S.Text(!Me->bFinished ? FString(TEXT("OUT OF TIME")) : Mine == 0 ? FString(TEXT("YOU WIN!")) : FString::Printf(TEXT("YOU'RE %d%s"), Mine + 1, Ends[Mine < 3 ? Mine + 1 : 0]), { 48, 26 }, EFont::Sign, 76, Mustard);
+	S.Text(Me->bGone ? FString(TEXT("SPLASH!")) : !Me->bFinished ? FString(TEXT("OUT OF TIME")) : Mine == 0 ? FString(TEXT("YOU WIN!")) : FString::Printf(TEXT("YOU'RE %d%s"), Mine + 1, Ends[Mine < 3 ? Mine + 1 : 0]), { 48, 26 }, EFont::Sign, 76, Mustard);
 	S.Text(bOver ? FString::Printf(TEXT("+%d garage points"), Race->GetGaragePoints()) : FString(TEXT("The others are still racing.")), { 50, 122 }, EFont::Bold, 30);
 	for (int32 i = 0; i < List.Num(); ++i)
 	{
@@ -66,8 +66,8 @@ void SRaceScreens::ResultTogether(const FPainter& P) const
 		const FRacePerson* Self = X.bPlayer ? Net->Person(Net->GetMe()) : nullptr;
 		S.Text(Self ? Self->Name + TEXT(" (you)") : X.Row.Title, At + FVector2f(148, 14), EFont::ExtraBold, 31, X.bPlayer ? Mustard : Cream);
 		const float Time = FMath::RoundToFloat(X.Time * 100.f) / 100.f;
-		const FString Is = X.bFinished ? FString::Printf(TEXT("%d:%05.2f"), int32(Time) / 60, FMath::Fmod(Time, 60.f)) : bOver ? FString(TEXT("-")) : FString::Printf(TEXT("%d%%"), FMath::Clamp(FMath::FloorToInt(X.Spot.S / FMath::Max(Race->LineFor(X), 1.f) * 100.f), 0, 99));
-		const float Used = S.Text(Is, At + FVector2f(Wide - 88 - 24, 12), EFont::Black, 34, X.bFinished ? Cream : Hex(0xAAB4B9), EAlign::Right);
+		const FString Is = X.bGone ? FString(TEXT("went for a swim")) : X.bFinished ? FString::Printf(TEXT("%d:%05.2f"), int32(Time) / 60, FMath::Fmod(Time, 60.f)) : bOver ? FString(TEXT("-")) : FString::Printf(TEXT("%d%%"), FMath::Clamp(FMath::FloorToInt(X.Spot.S / FMath::Max(Race->LineFor(X), 1.f) * 100.f), 0, 99));
+		const float Used = S.Text(Is, At + FVector2f(Wide - 88 - 24, 12), EFont::Black, 34, X.bFinished && !X.bGone ? Cream : Hex(0xAAB4B9), EAlign::Right);
 		if (X.bLeft) S.Text(TEXT("left"), At + FVector2f(Wide - 88 - 44 - Used, 18), EFont::Bold, 26, Hex(0xAAB4B9), EAlign::Right);
 	}
 	float L = 176 + List.Num() * 74.f + 14;

@@ -1,0 +1,89 @@
+# Races with friends
+
+**Built by agents, 2 January 2027, after the owner asked for multiplayer to be taken as far as it goes.** Which service it will use over the internet is open, see [what it costs and what works here](research/multiplayer.md).
+
+Two to eight people race together, with Tank Chasers on the places that are left. Today that works between computers in the same home network, and wherever one can reach the other by its address. Over the internet it waits for Epic or Steam, which is one new file.
+
+## How it plays
+
+- **Main menu, Race with friends.** One player opens a race and gets a code of four letters. The others type it, or pick the race from the list, which shows every open race at home.
+- **In the lobby** everybody picks a driver and a car and says when they're ready. The host chooses the course, the rules, how many Tank Chasers come along, and whether everybody gets a fully upgraded car.
+- **The countdown waits** until the course has loaded for everybody.
+- **In the race** the names stand over the cars. There's no pause, but the menu still opens. Nobody can start over alone.
+- **Afterwards** the table fills up while the others come in. Then the host starts the next one, or all go back to the lobby.
+- **Who leaves** hands their car to a Tank Chaser's brain. If the host leaves, the next player takes over, in the lobby or in the middle of a race.
+- **It pays garage points** like other races, but sets no records and opens no maps.
+
+## The files
+
+| File | Job |
+|---|---|
+| `RaceLink.h` | The layer between the game and whatever carries the packets: open, join, send, listen, who's nearby. **A service is one new class here**, and `IRaceLink::Make()` picks it |
+| `RaceHomeLink` | The one for the home network, with plain UDP. Ports 47870 to 47877 |
+| `RaceNet` | The online race itself: people, clock, cars, news, who decides what, leaving and taking over |
+| `RaceNetCar.cpp` | What goes into a packet about a car |
+| `RaceWire.h` | Writing and reading packets. A reader never reads past the end |
+| `RaceTape` | Takes news that are a moment old, and calculates on from there without the car jumping |
+| `MenuTogether`, `RaceTogether.cpp` | The page with the lobby, and names and results in the race |
+| `RaceNetPage.cpp` | The F1 page **Race with friends** |
+| `TogetherTest` | The real game plays through all of it by itself, see [trying it](#trying-it) |
+
+`FRaceSetup` from the Race club describes the race. The host sends it as its line of text, and a game that doesn't know everything in it leaves with a reason.
+
+## Who decides what
+
+Every game talks to every other one. Nobody waits for the host, and the host isn't faster than the others.
+
+| What | Who decides |
+|---|---|
+| A car: where it is, its boost, its health | The game of whoever drives it |
+| The Tank Chasers, and the cars of those who left | The host |
+| A ram | The one who rams, because they aimed at what they saw |
+| Everything else that hurts: balloons, bananas, waves, bridges | The one who gets hurt, because they steered around what they saw |
+| The time at the finish | The one who finishes |
+| When it starts, and who was last in Last One Swims | The host |
+
+All clocks follow the host's. Packets with cars go out 30 times a second, and when one gets lost, the next one makes up for it. News such as a hit or a finish go along with every packet until the other side says it has them.
+
+**When you change the race,** ask this: does something happen that only one game can know? Dice, a hit, something picked up? Then the one who decides tells the others with a `Tell...` of `FRaceNet`, and `X.bAway` says that a car belongs to somebody else. Everything that follows from the clock and the course needs nothing.
+
+## How well it works
+
+Robots drove Salt Rush against each other over a made-up network, with the game's own C++. The numbers say how far a car stands from where it really is, for the players who look at it.
+
+| Two players | There and back | Usually | 19 of 20 times under | Most |
+|---|---|---|---|---|
+| Same city | 34 ms | 2 cm | 5 cm | 58 cm |
+| Same country | 67 ms | 3 cm | 10 cm | 90 cm |
+| Across Europe | 116 ms | 7 cm | 22 cm | 1.0 m |
+| Bad Wi-Fi, every 20th packet lost | 98 ms | 8 cm | 23 cm | 1.0 m |
+| Across the Atlantic | 165 ms | 13 cm | 38 cm | 1.7 m |
+| Terrible, every 10th packet lost | 240 ms | 29 cm | 85 cm | 3.1 m |
+
+A car is about four metres long, so up to Europe nobody sees any of it. Across the Atlantic a bump may feel a little late. The biggest errors are rams: for a moment the other game doesn't know yet that its car was hit.
+
+| More people, 50 ms one way | Usually | 19 of 20 times under | Rams that counted | Upload each |
+|---|---|---|---|---|
+| Eight people | 7 cm | 26 cm | 54 of 55 | 116 kbit/s |
+| Four and four Tank Chasers, the host leaves | 7 cm | 28 cm | 53 of 54 | 127 kbit/s |
+| Three and five Tank Chasers, one game crashes | 6 cm | 26 cm | 34 of 35 | 75 kbit/s |
+
+In every one of these races all players saw the same order and the same times at the end.
+
+@@REAL@@
+
+## Trying it
+
+- **Two people at home:** both start the game and choose **Race with friends**. Windows asks once whether the game may use the network, and both have to say yes.
+- **Alone on one PC:** start the game twice. The F1 page **Race with friends** then makes the connection as bad as you like.
+- **The real game by itself:** start it once with `-Together=host` and once more with `-Together=join`, both with `-TogetherPeople=2 -TogetherOut=<folder>` and a `-ProfileDir` of their own. It goes through the menus, races, takes pictures, and writes `together.txt`. `-TogetherRaces=2` races twice, `-TogetherLeave=30` leaves after half a minute, and `-TogetherCut=30` stops dead.
+- **In the harness:** `build/play net . maps SaltRush players=4 rivals=4 delay=50 uneven=10 lost=0.01`. With `home` instead of the course it tries the real home network. `online_races.py` runs many and measures.
+
+## What's missing
+
+- **The internet.** One class for Epic or Steam, and a product at Epic, which needs the owner.
+- **On an iPhone** the search at home needs Apple's permission for multicast, which has to be asked for. Typing an address works without it.
+- **Other people's engines are silent.** Their cars make the Tank Chasers' sounds.
+- **Cheating is possible** for somebody who changes their own game.
+- **F1 changes to the driving** aren't told to the others. Their picture of your car is then corrected more often.
+- **If one player loses only the host** and nobody else does, that game takes somebody else for the host. Both races go on, but no longer as one. I've never seen it happen in a test, and I haven't tried to provoke it.

@@ -180,7 +180,7 @@ void SMenuScreens::PickRace(FName Race)
 	const FRaceTrackRow* T = CourseOf(Race);
 	ShownRace = Race;
 	if (!T || !IsRaceThere(Race) || !Me().CanRace(T->OpensMap)) { Shake("Info"); return; }
-	Racing = Race;
+	Racing = Race; ClubRace.Reset();
 	Sound(TEXT("ui_click"), 3);
 	Keep();
 	Open(EMenu::Ride);
@@ -253,6 +253,7 @@ void SMenuScreens::GoRace()
 	if (!T || !Owner.IsValid() || bGoing) return;
 	Keep();
 	Sound(TEXT("ui_click"), 3);
+	FRaceClub::Next = ClubRace; // none for a race between two maps
 	bGoing = true; // the page stays until the race is there, and takes no more keys
-	UGameplayStatics::OpenLevel(Owner.Get(), FName(*T->Level()));
+	UGameplayStatics::OpenLevel(Owner.Get(), FName(*(ClubRace ? ClubRace->Setup.Level() : T->Level())));
 }

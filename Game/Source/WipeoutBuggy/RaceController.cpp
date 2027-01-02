@@ -13,6 +13,7 @@
 #include "MenuTogether.h"
 #include "Profile.h"
 #include "Misc/App.h"
+#include "RaceClub.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "ShaderPrep.h"
@@ -108,9 +109,30 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	FlushPressedKeys();
 }
 
+int32 ARaceController::AgainLeft() const
+{
+	const UProfile* Mine = UProfile::Get(this);
+	const ARaceDirector* Race = GetRace();
+	if (FRaceClub::Now.For != ERaceFor::Cup || !Mine || !Race || Race->IsTest()) return 99;
+	const FRaceCupRun Cup = FRaceClub::Run(*Mine);
+	return Cup.IsOn() && Cup.Again > 0 ? Cup.Again : -1;
+}
+
 void ARaceController::Again()
 {
 	if (FRaceNet::Now()) return;
+	if (AgainLeft() < 99)
+	{
+		// Before GO nothing has happened yet, so that costs nothing.
+		UProfile* Mine = UProfile::Get(this);
+		const ARaceDirector* Race = GetRace();
+		if (Race->GetPhase() != ERacePhase::Count && !FRaceClub::DriveAgain(*Mine, Race->HasSettled()))
+		{
+			if (Race->GetSound()) Race->GetSound()->Say("ui_denied");
+			return;
+		}
+	}
+	if (Panel) Panel->ForgetClub();
 	bPadGone = bStopped = false; Resume = 0.f;
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
@@ -133,6 +155,7 @@ void ARaceController::GoOn()
 void ARaceController::GoRace(FName Race)
 {
 	SetPause(false);
+	FRaceClub::Next.Reset();
 	UGameplayStatics::OpenLevel(this, FName(*FRaceData::Get().Track(Race).Level()));
 }
 
@@ -151,17 +174,25 @@ void ARaceController::AgainTogether()
 	FRaceNet& Net = FRaceNet::Get();
 	if (!Net.IsHost()) return;
 	Net.BackToLobby();
-	FRaceNetSetup Race = Net.GetSetup();
+	FRaceSetup Race = Net.GetSetup();
 	++Race.Seed;
 	Net.ChangeSetup(Race);
 	Net.Start();
+}
+
+void ARaceController::GoClub(const FRaceStart& Race)
+{
+	SetPause(false);
+	FRaceClub::Next = Race;
+	UGameplayStatics::OpenLevel(this, FName(*Race.Setup.Level()));
 }
 
 void ARaceController::Leave(bool bGarage)
 {
 	FRaceNet::Get().Leave();
 	if (GetRace()) SMenuScreens::LastRace = GetRace()->Course().Name;
-	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Map;
+	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : FRaceClub::IsOn() ? EMenu::Races : EMenu::Map;
+	if (FRaceClub::IsOn()) SMenuScreens::LastRace = NAME_None;
 	SetPause(false);
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
 }

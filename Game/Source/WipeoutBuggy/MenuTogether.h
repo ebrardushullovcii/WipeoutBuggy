@@ -11,7 +11,7 @@ struct FTogether
 	TSharedPtr<IRaceLink> Link;
 	/** What has been typed so far. */
 	FString Code;
-	FRaceNetSetup Setup;
+	FRaceSetup Setup = FRaceNet::Usual();
 	FRaceNet::EState Was = FRaceNet::EState::Off;
 
 	/** This player, as the others see them. */

@@ -87,3 +87,5 @@ inline const FString GRHIAdapterName(TEXT("Harness card")), GRHIAdapterUserDrive
 class FDynamicRHI { public: const TCHAR* GetName() { return TEXT("Harness"); } }; inline FDynamicRHI* GDynamicRHI = nullptr;
 struct FTextureMemoryStats { int64 DedicatedVideoMemory = 0; }; inline void RHIGetTextureMemoryStats(FTextureMemoryStats&) {}
 struct FSystemResolution { int32 ResX = 1920, ResY = 1080, WindowMode = 1; }; inline FSystemResolution GSystemResolution; inline double GStartTime = 0;
+// ---- light and lens of the tower defense islands
+namespace ConstructorHelpers { template <class T> struct FObjectFinder { T* Object = nullptr; explicit FObjectFinder(const TCHAR*) {} bool Succeeded() const { return Object != nullptr; } }; }

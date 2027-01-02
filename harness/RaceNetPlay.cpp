@@ -118,9 +118,9 @@ namespace
 		FRacePerson Me;
 		Me.Name = FString::Printf(TEXT("Player %d"), I + 1);
 		Me.Car = FName(W.For("car", I, "Buggy").c_str()); Me.Driver = FName(W.For("driver", I, "NanaNitro").c_str()); Me.Levels = FCarModel::Levels(2);
-		FRaceNetSetup Race; Race.Course = FName(Map.c_str()); Race.Rivals = int32(W.Num("rivals", 4)); Race.Seed = int32(Seed);
+		FRaceSetup Race = FRaceNet::Usual(); Race.Course = FName(Map.c_str()); Race.Rule = FName(W.Text("rule", "Classic").c_str()); Race.Class = FName(W.Text("class", "Salty").c_str()); Race.Rivals = int32(W.Num("rivals", 4)); Race.Seed = int32(Seed);
 		bool bOpen = false;
-		Net.Open = [&](FName) { bOpen = true; };
+		Net.Open = [&](const FString&) { bOpen = true; };
 		double T = 0.;
 		const auto Wait = [&](double Dt) { T += Dt; ++GFrameCounter; Link->Until(T); Net.Tick(); };
 		if (I == 0) Net.Host(Link, Me, Race);
@@ -139,6 +139,14 @@ namespace
 		for (double Load = 0.2 + 0.5 * I; Load > 0.; Load -= 1 / 60.) { T += 1 / 60.; Link->Until(T); } // a level loads, and nothing else happens
 
 		const std::string Who = W.For("who", I, "good"), Switches = " -RaceTest=1 -RacePlayer=" + Who + " -RaceTag=race -RaceGarage=" + W.For("car", I, "Buggy") + ":full -RaceDriver=" + W.For("driver", I, "NanaNitro") + " " + W.Text("more", "");
+		// hands=keys: somebody on a keyboard, who only knows all the way left, straight and all the way right, and taps now and then for no reason.
+		if (W.For("hands", I, "") == "keys")
+			ARaceDirector::Hands = [Dice = std::mt19937_64(Seed * 31 + uint64(I)), Left = 0, Steer = 0.f](FBuggyInput& In) mutable
+			{
+				const auto Roll = [&] { return float(Dice() % 1000) * 0.001f; };
+				if (--Left < 0) { Left = 4 + int(Dice() % 6); Steer = Roll() < 0.06f ? (Roll() < 0.5f ? -1.f : 1.f) : Roll() < FMath::Abs(In.Steer) * 1.3f ? FMath::Sign(In.Steer) : 0.f; }
+				In.Steer = Steer;
+			};
 		UWorld* World = FStage::Open(FString(Switches.c_str()), Seed * 100 + uint64(I));
 		ARaceDirector* Director = nullptr;
 		for (TActorIterator<ARaceDirector> It(World); It; ++It) Director = *It;
@@ -178,7 +186,7 @@ namespace
 		for (const int32 Id : Director->GetOrder())
 		{
 			const FRacer& X = Director->Racers[Id]; const FRaceTape* Tape = X.Rival ? X.Rival->GetTape() : nullptr;
-			F << (bFirst ? "" : ",") << "{\"id\":" << Id << ",\"name\":\"" << TCHAR_TO_UTF8(*X.Row.Title) << "\",\"slot\":" << X.Slot << ",\"away\":" << X.bAway << ",\"left\":" << X.bLeft << ",\"finished\":" << X.bFinished << ",\"time\":" << X.Time << ",\"hits\":" << X.Hits << ",\"taken\":" << X.HitsTaken
+			F << (bFirst ? "" : ",") << "{\"id\":" << Id << ",\"name\":\"" << TCHAR_TO_UTF8(*X.Row.Title) << "\",\"slot\":" << X.Slot << ",\"away\":" << X.bAway << ",\"left\":" << X.bLeft << ",\"gone\":" << X.bGone << ",\"finished\":" << X.bFinished << ",\"time\":" << X.Time << ",\"hits\":" << X.Hits << ",\"taken\":" << X.HitsTaken
 				<< ",\"wipeouts\":" << X.Wipeouts << ",\"falls\":" << X.Falls << ",\"rammed\":" << X.Rammed << ",\"s\":" << X.Spot.S;
 			if (Tape && X.bAway) F << ",\"off\":" << Tape->OffSum / std::max(Tape->OffCount, 1) << ",\"offmost\":" << Tape->OffMost << ",\"jumps\":" << Tape->Jumps;
 			F << "}"; bFirst = false;
@@ -207,7 +215,7 @@ static int PlayHome()
 		FRacePerson Me; Me.Name = TEXT("Nana Nitro"); Me.Levels = FCarModel::Levels(2);
 		if (I == 0)
 		{
-			Net.Host(Link, Me, FRaceNetSetup());
+			Net.Host(Link, Me, FRaceNet::Usual());
 			Check(Until(1, [&] { return Net.GetState() == FRaceNet::EState::Lobby; }), "open");
 			const std::string Code = TCHAR_TO_UTF8(*Net.GetCode());
 			Check(Link->IsCode(Net.GetCode()) && write(P[1], (Code + Code).data(), 8) == 8, "a good code");

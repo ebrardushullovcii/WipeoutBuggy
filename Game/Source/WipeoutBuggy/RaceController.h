@@ -41,6 +41,10 @@ public:
 	void GoOn();
 	/** Straight to another race. */
 	void GoRace(FName Race);
+	/** Another race of the race club, from the sign at the end. */
+	void GoClub(const struct FRaceStart& Race);
+	/** In a cup only some races may be driven again, and then it says so with -1 when there are none left. Anywhere else it is always 99. */
+	int32 AgainLeft() const;
 	/** Back to the menus: the maps and races, or the garage. */
 	void Leave(bool bGarage = false);
 	/** From an online race: to the lobby with everybody, or away from them. */

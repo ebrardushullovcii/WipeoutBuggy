@@ -45,11 +45,11 @@ FRacePerson FTogether::Who(const UProfile& Me)
 
 void FTogether::OpensFor(APlayerController* Who)
 {
-	FRaceNet::Get().Open = [Weak = TWeakObjectPtr<APlayerController>(Who)](FName Course)
+	FRaceNet::Get().Open = [Weak = TWeakObjectPtr<APlayerController>(Who)](const FString& Level)
 	{
 		if (!Weak.IsValid()) return;
 		Weak->SetPause(false);
-		UGameplayStatics::OpenLevel(Weak.Get(), FName(*FRaceData::Get().Track(Course).Level()));
+		UGameplayStatics::OpenLevel(Weak.Get(), FName(*Level));
 	};
 }
 
@@ -157,7 +157,7 @@ void SMenuScreens::Doors(FPainter& P)
 	P.Plate(EPlate::Rivets, { X0, Top }, { Half, 800 });
 	Button(P, "Host", EPlate::Mustard, { X0 + 40, Top + 40 }, { Half - 80, 116 }, TEXT("Open a race"), 48, [this]
 	{
-		FRaceNetSetup Race = Friends->Setup;
+		FRaceSetup Race = Friends->Setup;
 		if (Race.Course.IsNone() || !WhyClosed(Race.Course).IsEmpty()) for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (WhyClosed(T.Name).IsEmpty()) { Race.Course = T.Name; break; }
 		if (Race.Course.IsNone() || !WhyClosed(Race.Course).IsEmpty()) Race.Course = FRaceData::Get().Tracks[0].Name; // friends may always race on the first course
 		Race.Seed = FMath::RandRange(1, 1000000);
@@ -221,7 +221,7 @@ void SMenuScreens::Doors(FPainter& P)
 void SMenuScreens::Lobby(FPainter& P)
 {
 	FRaceNet& Net = FRaceNet::Get();
-	const FRaceNetSetup Set = Net.GetSetup();
+	const FRaceSetup Set = Net.GetSetup();
 	const TArray<FRacePerson>& People = Net.GetPeople();
 	const bool bHost = Net.IsHost();
 	const float Right = 640.f, Left = FMath::Min(W - Right - 120.f, 1080.f), X0 = (W - Left - Right - 30.f) * .5f, X1 = X0 + Left + 30.f, Top = 130.f;
@@ -268,7 +268,7 @@ void SMenuScreens::Lobby(FPainter& P)
 	P.Text(bAddress ? TEXT("Joined at") : TEXT("The code for friends"), { X1 + Right * .5f, Top + 28 }, EFont::ExtraBold, 28, Cream, EAlign::Center);
 	P.Text(Net.GetCode(), { X1 + Right * .5f, Top + 54 }, EFont::Sign, bAddress ? 46.f : 92.f, Mustard, EAlign::Center);
 	float Y = Top + 196;
-	const auto Row = [&](FName Id, const TCHAR* What, const FString& Is, TFunction<void(FRaceNetSetup&)> Change)
+	const auto Row = [&](FName Id, const TCHAR* What, const FString& Is, TFunction<void(FRaceSetup&)> Change)
 	{
 		const FVector2f At(X1 + 34, Y), Size(Right - 68, 84);
 		if (bHost && On(Id)) P.FocusRing(At, Size);
@@ -279,18 +279,25 @@ void SMenuScreens::Lobby(FPainter& P)
 		{
 			const FVector2f A = At + FVector2f(Size.X - 38, 28);
 			P.Shape({ A, A + FVector2f(18, 14), A + FVector2f(0, 28) }, Mustard);
-			Add(Id, At, Size, [this, Change] { FRaceNetSetup S = FRaceNet::Get().GetSetup(); Change(S); FRaceNet::Get().ChangeSetup(S); if (Friends) Friends->Setup = S; Sound(TEXT("ui_click"), 3); }, true);
+			Add(Id, At, Size, [this, Change] { FRaceSetup S = FRaceNet::Get().GetSetup(); Change(S); FRaceNet::Get().ChangeSetup(S); if (Friends) Friends->Setup = S; Sound(TEXT("ui_click"), 3); }, true);
 		}
 		Y += 96;
 	};
-	Row("Course", TEXT("Course"), FRaceData::Get().Track(Set.Course).Title, [this](FRaceNetSetup& S)
+	Row("Course", TEXT("Course"), FRaceData::Get().Track(Set.Course).Title, [this](FRaceSetup& S)
 	{
 		const TArray<FRaceTrackRow>& All = FRaceData::Get().Tracks;
 		const int32 Is = All.IndexOfByPredicate([&S](const FRaceTrackRow& T) { return T.Name == S.Course; });
 		for (int32 i = 1; i <= All.Num(); ++i) if (const FName N = All[(Is + i) % All.Num()].Name; WhyClosed(N).IsEmpty()) { S.Course = N; return; }
 	});
-	Row("Chasers", TEXT("Tank Chasers"), FString::FromInt(Chasers), [Most = FRaceNet::Most - People.Num()](FRaceNetSetup& S) { S.Rivals = Most > 0 ? (FMath::Min(S.Rivals, Most) + 1) % (Most + 1) : 0; });
-	Row("Fair", TEXT("Cars"), Set.bFair ? TEXT("All fully upgraded") : TEXT("As in your garage"), [](FRaceNetSetup& S) { S.bFair = !S.bFair; });
+	Row("Chasers", TEXT("Tank Chasers"), FString::FromInt(Chasers), [Most = FRaceNet::Most - People.Num()](FRaceSetup& S) { S.Rivals = Most > 0 ? (FMath::Min(S.Rivals, Most) + 1) % (Most + 1) : 0; });
+	Row("Fair", TEXT("Cars"), Set.bFullCar ? TEXT("All fully upgraded") : TEXT("As in your garage"), [](FRaceSetup& S) { S.bFullCar = !S.bFullCar; });
+
+	Row("Rule", TEXT("Rules"), Set.Rules().Title, [](FRaceSetup& S)
+	{
+		const TArray<const FRaceRuleRow*> All = FRaceNet::Rules();
+		const int32 Is = All.IndexOfByPredicate([&S](const FRaceRuleRow* X) { return X->Name == S.Rule; });
+		if (!All.IsEmpty()) S.Rule = All[(Is + 1) % All.Num()]->Name;
+	});
 
 	int32 Waiting = 0;
 	FString For;

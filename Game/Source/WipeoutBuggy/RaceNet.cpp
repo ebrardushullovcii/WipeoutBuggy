@@ -8,11 +8,7 @@
 #include "RaceRival.h"
 #include "BuggyPawn.h"
 #include "ShaderPrep.h"
-#if defined(WB_HARNESS)
 #include <random>
-#else
-#include "Misc/Guid.h"
-#endif
 
 namespace
 {
@@ -24,15 +20,8 @@ namespace
 	/** The race's clock begins below zero. */
 	constexpr double Bias = 1000.;
 	enum EFlag : uint32 { FBoost = 1, FDrift = 2, FDown = 4, FFall = 8, FGhost = 16, FMercy = 32, FHold = 64, FSpin = 128 };
-	/** A number nobody can guess, and never zero. */
-	uint32 Secret()
-	{
-#if defined(WB_HARNESS)
-		static std::random_device Dice; return Dice() | 1;
-#else
-		return FGuid::NewGuid().A | 1;
-#endif
-	}
+	/** A number nobody can guess, and never zero. Not from FGuid: on Linux that one begins with the time, so two games that open together got the same. */
+	uint32 Secret() { static std::random_device Dice; return Dice() | 1; }
 	float R(const TCHAR* Key) { return FRaceData::Get().Rule(Key); }
 
 	FString Clean(const FString& Name)
@@ -62,11 +51,36 @@ namespace
 		if (!FGameData::Get().Table("drivers").Find(P.Driver)) P.Driver = "NanaNitro";
 		if (P.Slot < 0 || P.Slot >= FRaceNet::Most) In.bBad = true;
 	}
-	void Write(FRaceWriter& W, const FRaceNetSetup& S) { W.Name(S.Course); W.U8(S.Rivals); W.U32(S.Seed); W.U8(S.bFair); }
-	void Read(FRaceReader& In, FRaceNetSetup& S) { S.Course = In.Name(); S.Rivals = FMath::Clamp(int32(In.U8()), 0, 7); S.Seed = int32(In.U32()); S.bFair = In.U8() != 0; }
+	void Write(FRaceWriter& W, const FRaceSetup& S) { W.Text(S.ToText(), 200); }
 }
 
 FRaceNet& FRaceNet::Get() { static FRaceNet One; return One; }
+
+FRaceSetup FRaceNet::Usual() { FRaceSetup S; S.Rivals = 4; S.Seed = 1; S.bFullCar = true; return S; }
+
+TArray<const FRaceRuleRow*> FRaceNet::Rules()
+{
+	TArray<const FRaceRuleRow*> Out;
+	for (const FRaceRuleRow& X : FRaceRuleRow::All()) if (X.Rivals == 7) Out.Add(&X); // the others are for one rival or none
+	return Out;
+}
+
+FRaceSetup FRaceNet::Settled(FRaceSetup S)
+{
+	S.bLong = S.bLong && FRaceFeel::bFast && FRaceFeel::HasLong(S.Course);
+	S.Seed = FMath::Max(S.Seed, 1);
+	if (!S.FixedCar.IsNone()) S.bFullCar = true;
+	return S;
+}
+
+bool FRaceNet::HearSetup(FRaceReader& In)
+{
+	const FString Said = In.Text(200);
+	if (!In.bBad && FRaceSetup::FromText(Said, Setup)) return true;
+	In.bBad = true;
+	Leave(TEXT("The host has another version of the game."));
+	return false;
+}
 
 // ---------------------------------------------------------------- coming and going
 
@@ -98,10 +112,10 @@ void FRaceNet::Begin(TSharedRef<IRaceLink> Over, const FRacePerson& Who)
 	Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([this](float) { if (Ticked != GFrameCounter) Tick(); return true; }));
 }
 
-void FRaceNet::Host(TSharedRef<IRaceLink> Over, const FRacePerson& Who, const FRaceNetSetup& Race)
+void FRaceNet::Host(TSharedRef<IRaceLink> Over, const FRacePerson& Who, const FRaceSetup& Race)
 {
 	Begin(Over, Who);
-	Setup = Race;
+	Setup = Settled(Race);
 	State = EState::Opening;
 	Link->Host();
 }
@@ -146,10 +160,10 @@ void FRaceNet::Dress(const FRacePerson& To)
 	FRaceWriter W = News(ENews::Dress); Write(W, Told); Tell(HostSlot, W);
 }
 
-void FRaceNet::ChangeSetup(const FRaceNetSetup& Race)
+void FRaceNet::ChangeSetup(const FRaceSetup& Race)
 {
 	if (!IsHost() || State != EState::Lobby) return;
-	Setup = Race;
+	Setup = Settled(Race);
 	NameApart();
 	FRaceWriter W = News(ENews::Setup); Write(W, Setup); TellAll(W);
 }
@@ -177,7 +191,7 @@ bool FRaceNet::Start()
 
 void FRaceNet::LoadRace(FRaceReader& In)
 {
-	Read(In, Setup);
+	if (!HearSetup(In)) return;
 	Roster.Reset();
 	for (int32 i = FMath::Min(int32(In.U8()), Most); i > 0 && !In.bBad; --i) Roster.AddUnique(In.U8());
 	if (In.bBad) return;
@@ -190,7 +204,7 @@ void FRaceNet::LoadRace(FRaceReader& In)
 	State = EState::Loading;
 	Since = Link->Now();
 	Busy();
-	if (Open) Open(Setup.Course);
+	if (Open) Open(FRaceData::Get().Track(Setup.Course).LevelOf(Setup.bLong));
 }
 
 void FRaceNet::Busy()
@@ -515,7 +529,7 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 		if (!bFromHost || State != EState::Joining) return;
 		Me = In.U8();
 		Code = In.Text(16);
-		Read(In, Setup);
+		if (!HearSetup(In)) return;
 		if (Me == From || Me < 0 || Me >= Most) { In.bBad = true; return; }
 		State = EState::Lobby;
 		TakePeople();
@@ -531,7 +545,7 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 			if (!In.bBad) { Who->Name = P.Name; Who->Car = P.Car; Who->Driver = P.Driver; Who->Levels = P.Levels; TellPeople(); }
 		}
 		return;
-	case ENews::Setup: if (bFromHost) Read(In, Setup); return;
+	case ENews::Setup: if (bFromHost) HearSetup(In); return;
 	case ENews::Load: if (bFromHost) LoadRace(In); return;
 	case ENews::Loaded: if (Who) Who->bLoaded = true; return;
 	case ENews::Go:
@@ -631,6 +645,12 @@ void FRaceNet::HearNews(int32 From, FRaceReader& In)
 		if (X->Rival) X->Rival->SetGhost(true);
 		return;
 	}
+	case ENews::Swim:
+	{
+		FRacer* X = Racer(In.U8());
+		if (bFromHost && !In.bBad && X && !X->bFinished && !X->bGone) { Race->TakeOut(*X); Race->LastOneHome(); }
+		return;
+	}
 	default: return;
 	}
 }
@@ -652,7 +672,7 @@ void FRaceNet::Exit(const ARaceDirector& Race)
 	if (State == EState::Racing) BackToLobby(); // while it loads the next one, nothing changes
 }
 
-TMap<FName, int32> FRaceNet::MyLevels() const { return Setup.bFair ? FCarModel::Levels(2) : Mine.Levels; }
+TMap<FName, int32> FRaceNet::MyLevels() const { return Setup.bFullCar ? FCarModel::Levels(2) : Mine.Levels; }
 
 void FRaceNet::FillGrid(ARaceDirector& Race)
 {
@@ -673,8 +693,8 @@ void FRaceNet::FillGrid(ARaceDirector& Race)
 		FActorSpawnParameters Spawn;
 		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		ARaceRival* A = Race.GetWorld()->SpawnActor<ARaceRival>(ARaceRival::StaticClass(), At.GetLocation() + FVector(0, 0, 120), At.Rotator(), Spawn);
-		const FCarModel& Shape = FCarModel::Of(P->Car);
-		FCarInfo Info = FGameData::Get().Car(Shape.Name, Setup.bFair ? FCarModel::Levels(2) : P->Levels);
+		const FCarModel& Shape = FCarModel::Of(CarOf(*P));
+		FCarInfo Info = FGameData::Get().Car(Shape.Name, Setup.bFullCar ? FCarModel::Levels(2) : P->Levels);
 		FName Pick; FRandomStream NoDice(1);
 		FRaceBonuses::Apply(Info, P->Driver, Pick, NoDice);
 		FRaceFeel::Lift(Info);
@@ -745,13 +765,13 @@ void FRaceNet::After(ARaceDirector& Race)
 int32 FRaceNet::Focus(const ARaceDirector& Race) const
 {
 	int32 Best = -1;
-	for (const FRacer& X : Race.Racers) if (X.IsHuman() && !X.bFinished && (Best < 0 || X.Spot.S > Race.Racers[Best].Spot.S)) Best = X.Id;
+	for (const FRacer& X : Race.Racers) if (X.IsHuman() && !X.bFinished && !X.bGone && (Best < 0 || X.Spot.S > Race.Racers[Best].Spot.S)) Best = X.Id;
 	return Best >= 0 ? Best : Race.PlayerId;
 }
 
 bool FRaceNet::AnyoneDriving(const ARaceDirector& Race) const
 {
-	return Race.Clock < ARaceDirector::MostSeconds && Race.Racers.ContainsByPredicate([](const FRacer& X) { return X.IsHuman() && !X.bFinished; });
+	return Race.Clock < ARaceDirector::MostSeconds && Race.Racers.ContainsByPredicate([](const FRacer& X) { return X.IsHuman() && !X.bFinished && !X.bGone; });
 }
 
 void FRaceNet::WriteCars(ARaceDirector& Race, FRaceWriter& W, bool bRivals)
@@ -908,4 +928,5 @@ void FRaceNet::TellBox(int32 Box, int32 Racer, float Clock) { FRaceWriter W = Ne
 void FRaceNet::TellBridge(int32 Bridge, int32 Racer, float Clock) { FRaceWriter W = News(ENews::Bridge); W.U8(Bridge); W.U8(Racer); W.F32(Clock); TellAll(W); }
 void FRaceNet::TellGone(int32 Thing) { FRaceWriter W = News(ENews::Gone); W.U32(Thing); TellAll(W); }
 void FRaceNet::TellLoot(int32 Thing, int32 Owner, int32 Loot) { FRaceWriter W = News(ENews::Loot); W.U32(Thing); W.U8(Loot); TellAll(W); }
+void FRaceNet::TellSwim(const FRacer& X) { FRaceWriter W = News(ENews::Swim); W.U8(X.Id); TellAll(W); }
 void FRaceNet::TellFinish(const FRacer& X) { FRaceWriter W = News(ENews::Finish); W.U8(X.Id); W.F32(X.Time); TellAll(W); }

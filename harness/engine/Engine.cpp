@@ -145,11 +145,11 @@ static bool bByPhysics = false;
 void UPrimitiveComponent::Moved_(ETeleportType)
 {
 	if (Rigid && !bByPhysics) { const FTransform& X = GetComponentTransform(); Rigid->GivePlace(X.T, X.R); }
-	if (Ground_ >= 0) if (UWorld* W = GetWorld(); W && W->bBegun_) if (!W->GroundLoose_[Ground_]) { W->GroundLoose_[Ground_] = 1; if (auto* M = Cast<UStaticMeshComponent>(this); M && GroundShape_) M->Mesh_->Solid_ = GroundShape_(); Stale_(); W->Solids_.push_back(this); }
+	if (Ground_ >= 0) if (UWorld* W = GetWorld(); W && W->bBegun_) if (!W->GroundLoose_[Ground_]) { W->GroundLoose_[Ground_] = 1; if (auto* M = Cast<UStaticMeshComponent>(this); M && GroundShape_) M->Mesh_->Solid_ = GroundShape_(); W->Solids_.push_back(this); Stale_(); }
 	if (Solid_ && !(Rel_.S == FVector(1, 1, 1))) Stale_();
 }
-void UPrimitiveComponent::Join_() { if (bInWorld_) return; bInWorld_ = true; if (Ground_ < 0) GetWorld()->Solids_.push_back(this); if (Rigid) Weigh_(); }
-void UPrimitiveComponent::Leave_() { if (!bInWorld_) return; bInWorld_ = false; std::erase(GetWorld()->Solids_, this); }
+void UPrimitiveComponent::Join_() { if (bInWorld_) return; bInWorld_ = true; if (Ground_ < 0) { GetWorld()->Solids_.push_back(this); ++Shapes_; } if (Rigid) Weigh_(); }
+void UPrimitiveComponent::Leave_() { if (!bInWorld_) return; bInWorld_ = false; std::erase(GetWorld()->Solids_, this); ++Shapes_; }
 void UPrimitiveComponent::SetSimulatePhysics(bool b) { if (!b) { Rigid.reset(); return; } if (Rigid) return; Rigid = std::make_shared<FRigid>(); const FTransform& X = GetComponentTransform(); Rigid->GivePlace(X.T, X.R); Weigh_(); }
 /**
  * The weight of a body with everything solid that hangs on it, as Unreal 5.9 works it out (BodyInstance.cpp, UpdateMassProperties, and BodyUtils.cpp).
@@ -255,6 +255,20 @@ bool APlayerController::SetPause(bool b, TDelegate<bool()> D) { UWorld* W = GetW
 bool APlayerController::IsPaused() const { return GetWorld()->IsPaused(); }
 APawn* AHUD::GetOwningPawn() const { APlayerController* C = GetOwningPlayerController(); return C ? C->GetPawn() : nullptr; }
 static FTransform CameraAt(const APlayerController* C) { AActor* A = C ? C->GetViewTarget() : nullptr; if (!A) return FTransform(); if (auto* K = A->FindComponentByClass<UCameraComponent>()) return K->GetComponentTransform(); return A->GetActorTransform(); }
+FMatrix FSceneViewProjectionData::Lens_(const FVector& Eye, const FRotator& Way, double Fov)
+{
+	const FMatrix Axes = FRotationMatrix(Way); const FVector F = Axes.GetScaledAxis(EAxis::X), R = Axes.GetScaledAxis(EAxis::Y), U = Axes.GetScaledAxis(EAxis::Z);
+	const double T = std::tan(FMath::DegreesToRadians(Fov * .5)); const FVector X = R * (1. / T), Y = U * (1920. / 1080. / T); FMatrix M;
+	const double Col[4][4] = { { X.X, X.Y, X.Z, -(X | Eye) }, { Y.X, Y.Y, Y.Z, -(Y | Eye) }, { 0, 0, 0, 10 }, { F.X, F.Y, F.Z, -(F | Eye) } };
+	for (int c = 0; c < 4; ++c) for (int r = 0; r < 4; ++r) M.M[r][c] = Col[c][r];
+	return M;
+}
+bool ULocalPlayer::GetProjectionData(FViewport*, FSceneViewProjectionData& Out, int32) const
+{
+	if (!FSlateTape::On || !PlayerController || !PlayerController->PlayerCameraManager) return false;
+	Out.All_ = FSceneViewProjectionData::Lens_(PlayerController->PlayerCameraManager->GetCameraLocation(), PlayerController->PlayerCameraManager->GetCameraRotation(), PlayerController->PlayerCameraManager->GetFOVAngle());
+	return true;
+}
 FVector APlayerCameraManager::GetCameraLocation() const { return CameraAt(Of_).T; } FRotator APlayerCameraManager::GetCameraRotation() const { return CameraAt(Of_).R.Rotator(); }
 
 // ---- time
@@ -323,10 +337,15 @@ bool UWorld::Ray_(FHitResult& H, const FVector& A, const FVector& B, double Radi
 	FTouch Best; UPrimitiveComponent* Who = nullptr; bool bGround = false; H = FHitResult(1.f); H.TraceStart = A; H.TraceEnd = B;
 	if (Ground_ && Ground_->Mesh.Sweep(A, B, Radius, Best, [&](int32 P) { return !GroundLoose_[P] && Counts_(GroundParts_[P], Channel, Types, Q, ECR_Block); })) { Who = GroundParts_[Best.Piece]; bGround = true; }
 	const FVector Lo(std::min(A.X, B.X) - Radius, std::min(A.Y, B.Y) - Radius, std::min(A.Z, B.Z) - Radius), Hi(std::max(A.X, B.X) + Radius, std::max(A.Y, B.Y) + Radius, std::max(A.Z, B.Z) + Radius);
-	for (UPrimitiveComponent* C : Solids_)
+	// Most parts of a world have no shape at all, and a crowd asks for the ground a few hundred times a frame.
+	if (ShapesAt_ != UPrimitiveComponent::Shapes_) { Shapes_.clear(); for (UPrimitiveComponent* C : Solids_) if (C->Solid()) Shapes_.push_back(C); ShapesAt_ = UPrimitiveComponent::Shapes_; }
+	for (UPrimitiveComponent* C : Shapes_)
 	{
-		const FSolid* S = C->bSolidStale_ ? C->Solid() : C->Solid_; if (!S) continue; const FVector& P = C->GetComponentTransform().T; const double R = S->Reach;
-		if (P.X - R > Hi.X || P.X + R < Lo.X || P.Y - R > Hi.Y || P.Y + R < Lo.Y || P.Z - R > Hi.Z || P.Z + R < Lo.Z || !Counts_(C, Channel, Types, Q, ECR_Block)) continue; if (S->Sweep(Bare(C), A, B, Radius, Best)) { Who = C; bGround = false; }
+		const FSolid* S = C->Solid_; const FVector& P = C->GetComponentTransform().T; const double R = S->Reach;
+		if (P.X - R > Hi.X || P.X + R < Lo.X || P.Y - R > Hi.Y || P.Y + R < Lo.Y || P.Z - R > Hi.Z || P.Z + R < Lo.Z || !Counts_(C, Channel, Types, Q, ECR_Block)) continue;
+		// The ball around a wide flat piece of land reaches over a dozen of its neighbours. Its box doesn't.
+		const FQuat& Turn = C->GetComponentTransform().R; const FBox& L = S->Local; if (!Turn.X && !Turn.Y && !Turn.Z && (P.X + L.Min.X - 1 > Hi.X || P.X + L.Max.X + 1 < Lo.X || P.Y + L.Min.Y - 1 > Hi.Y || P.Y + L.Max.Y + 1 < Lo.Y || P.Z + L.Min.Z - 1 > Hi.Z || P.Z + L.Max.Z + 1 < Lo.Z)) continue;
+		if (S->Sweep(Bare(C), A, B, Radius, Best)) { Who = C; bGround = false; }
 	}
 	H.Location = Who ? Best.Center : B; if (!Who) return false; H.bBlockingHit = 1; H.bStartPenetrating = Best.bInside; H.Time = float(Best.Time); H.Distance = float((B - A).Size() * Best.Time); H.ImpactPoint = Best.Point; H.Normal = H.ImpactNormal = Best.Normal; H.PenetrationDepth = float(Best.Depth); H.Comp_ = Who; H.FaceIndex = Best.Face; H.BoneName = NAME_None;
 	if (Q.bReturnPhysicalMaterial) H.PhysMaterial = Who->Phys_ ? Who->Phys_.Get() : bGround || Best.Surface ? UPhysicalMaterial::Of_(Best.Surface) : UPhysicalMaterial::Of_(-1); return true;

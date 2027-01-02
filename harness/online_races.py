@@ -79,8 +79,9 @@ def agree(games):
     """Whether all games tell the same story at the end: the order of those who finished, and their times."""
     stayed = [g for g in games if g["clock"] >= max(g["clock"] for g in games) - 10]
     # What the Tank Chasers do after the last person has finished is nobody's business any more.
-    last = min(max([r["time"] for r in g["order"] if r["finished"] and r["slot"] >= 0] or [0]) for g in stayed)
-    lists = [[(r["id"], round(r["time"], 2)) for r in g["order"] if r["finished"] and r["time"] <= last] for g in stayed]
+    last = min(max([r["time"] for r in g["order"] if r["finished"] and not r["gone"] and r["slot"] >= 0] or [0]) for g in stayed)
+    # Whoever was last in Last One Swims has no time, only a place.
+    lists = [[(r["id"], r["gone"] or round(r["time"], 2)) for r in g["order"] if r["gone"] or (r["finished"] and r["time"] <= last)] for g in stayed]
     return all(l == lists[0] for l in lists)
 
 

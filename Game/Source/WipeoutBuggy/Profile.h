@@ -198,7 +198,10 @@ public:
 	FPay FinishEndless(FName Map, FName Difficulty, int32 Extra);
 	static int32 PointsForExtra(int32 Extra, FName Difficulty);
 	/** For the race: pays, and the first win opens the next map. */
-	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits, FName Record = NAME_None, float SecondsTaken = 0.f);
+	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits, FName Record = NAME_None, float SecondsTaken = 0.f, bool bStory = true);
+	/** What the race club keeps in this file, see RaceClub.h. Whoever changes it calls Keep(), or leaves that to the next payment. */
+	TSharedPtr<FJsonObject> Club() const;
+	void Earn(int32 More) { Bank += More; Earned += More; }
 	static int32 PointsFor(const FRoundResult& R, bool bFirstWin);
 	/** The first time with this super weapon or merged tower. Pays at once and says how much, or 0 when it isn't the first time. */
 	int32 GiveSticker(FName What);

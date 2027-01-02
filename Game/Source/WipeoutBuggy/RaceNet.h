@@ -4,6 +4,7 @@
 #include "Containers/Ticker.h"
 #include "RaceBrain.h"
 #include "RaceLink.h"
+#include "RaceSetup.h"
 #include "RaceTape.h"
 #include "RaceWire.h"
 
@@ -21,16 +22,6 @@ struct FRacePerson
 	/** A number only the people in this race know, so nobody else can speak for them. */
 	uint32 Key = 0;
 	bool bReady = false, bLoaded = false;
-};
-
-/** What the host has chosen. */
-struct FRaceNetSetup
-{
-	FName Course = "SaltRush";
-	/** Tank Chasers on top of the people. There are eight places on the grid. */
-	int32 Rivals = 4, Seed = 1;
-	/** Everybody's own car, but fully upgraded, so the garage doesn't decide. */
-	bool bFair = true;
 };
 
 /**
@@ -57,14 +48,14 @@ public:
 	static FRaceNet* Now() { FRaceNet& N = Get(); return N.State == EState::Loading || N.State == EState::Racing ? &N : nullptr; }
 
 	// ---- For the menus
-	void Host(TSharedRef<IRaceLink> Over, const FRacePerson& Who, const FRaceNetSetup& Race);
+	void Host(TSharedRef<IRaceLink> Over, const FRacePerson& Who, const FRaceSetup& Race);
 	void Join(TSharedRef<IRaceLink> Over, const FRacePerson& Who, const FString& Code);
 	/** Tells the others and goes. */
 	void Leave(const FString& Why = FString());
 	void SetReady(bool bReady);
 	/** Another car or driver. Not while racing. */
 	void Dress(const FRacePerson& Who);
-	void ChangeSetup(const FRaceNetSetup& Race);
+	void ChangeSetup(const FRaceSetup& Race);
 	/** Host only: everybody loads the course. */
 	bool Start();
 	/** Host only: somebody has to go. */
@@ -81,7 +72,7 @@ public:
 	int32 GetHost() const { return HostSlot; }
 	const TArray<FRacePerson>& GetPeople() const { return People; }
 	const FRacePerson* Person(int32 Slot) const { return People.FindByPredicate([Slot](const FRacePerson& P) { return P.Slot == Slot; }); }
-	const FRaceNetSetup& GetSetup() const { return Setup; }
+	const FRaceSetup& GetSetup() const { return Setup; }
 	const FString& GetCode() const { return Code; }
 	/** What's built into this player's car in this race. */
 	TMap<FName, int32> MyLevels() const;
@@ -91,8 +82,12 @@ public:
 	float PingOf(int32 Slot) const;
 	/** Somebody in this race hasn't been heard for this long, in seconds. */
 	float SilenceOf(int32 Slot) const;
-	/** Opens the course. Set by whoever runs the menus. */
-	TFunction<void(FName Course)> Open;
+	/** What the host starts with: a course, four Tank Chasers, and everybody's own car fully upgraded, so the garage doesn't decide. */
+	static FRaceSetup Usual();
+	/** The rules that work with friends. */
+	static TArray<const FRaceRuleRow*> Rules();
+	/** Opens the level. Set by whoever runs the menus. */
+	TFunction<void(const FString& Level)> Open;
 	/** Once a picture while no race runs. The race calls Before and After instead. */
 	void Tick();
 
@@ -121,6 +116,8 @@ public:
 	void TellGone(int32 Thing);
 	void TellLoot(int32 Thing, int32 Owner, int32 Loot);
 	void TellFinish(const FRacer& X);
+	/** Last One Swims: the host says who that is. */
+	void TellSwim(const FRacer& X);
 	/** A number for everything that is thrown or dropped, the same in every game. */
 	int32 NextThing() { return (Me + 1) * 100000 + ++Thrown; }
 	/** This player's car passes through everyone for a moment, as the others see it do. False while somebody is still inside it. */
@@ -154,9 +151,15 @@ private:
 		TArray<FPing> Pings;
 		double Trip = -1., Ahead = 0.;
 	};
-	enum class ENews : uint8 { Welcome = 1, People, Ready, Dress, Setup, Load, Loaded, Go, Bye, Out, Ram, Stomp, Hurt, Item, Box, Bridge, Gone, Loot, Finish, Busy };
+	enum class ENews : uint8 { Welcome = 1, People, Ready, Dress, Setup, Load, Loaded, Go, Bye, Out, Ram, Stomp, Hurt, Item, Box, Bridge, Gone, Loot, Finish, Busy, Swim };
 
 	void Reset();
+	/** The host decides about the longer course for everybody. */
+	static FRaceSetup Settled(FRaceSetup Race);
+	/** False, and out of the race, if this version doesn't know what the host has chosen. */
+	bool HearSetup(FRaceReader& In);
+	/** The car somebody drives in this race. */
+	FName CarOf(const FRacePerson& P) const { return Setup.FixedCar.IsNone() ? P.Car : Setup.FixedCar; }
 	void Fail(const FString& Why);
 	void Begin(TSharedRef<IRaceLink> Over, const FRacePerson& Who);
 	void Listen();
@@ -189,7 +192,7 @@ private:
 	FRacePerson Mine;
 	TArray<FRacePerson> People;
 	TMap<int32, FTalk> Talks;
-	FRaceNetSetup Setup;
+	FRaceSetup Setup;
 	FString Problem, Code;
 	int32 Me = -1, HostSlot = 0, RivalCount = 0, Thrown = 0;
 	uint32 Session = 0, Hello = 0;

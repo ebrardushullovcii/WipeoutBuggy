@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "CalmScreen.h"
 #include "EdgeGuide.h"
+#include "RaceClub.h"
 #include "RaceSettings.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
@@ -43,6 +44,9 @@ public:
 	/** The hint about looking behind, by its name in the settings file. It comes once, in the first race. */
 	static constexpr const TCHAR* BehindHint = TEXT("LookBehind");
 
+	/** A new start: the sign at the end begins with its first page again. */
+	void ForgetClub() { ClubSheet = 0; }
+
 	void Paused(bool bAskAgain = false) { PausePage(bAskAgain ? EAsk::Again : EAsk::Nothing); }
 
 private:
@@ -79,6 +83,20 @@ private:
 	void ResultTogether(const Sign::FPainter& P) const;
 	void NameTags(const Sign::FPainter& P) const;
 	static FString FaceOf(const ARaceDirector& Of, const FRacer& X);
+	// ---- races of the race club, in RaceClubScreens.cpp
+	friend struct FClubShots;
+	struct FResultButton { FName Id; FString Text; TFunction<void()> Act; };
+	/** Seconds until the last one has to go, or the time trial's clock and how far the ghost is. */
+	void ClubHud(const Sign::FPainter& P) const;
+	FString ClubHead() const;
+	FString ClubWords() const;
+	TArray<FResultButton> ClubButtons() const;
+	/** The cup's table, and after its last race the podium. */
+	void ClubTable(const Sign::FPainter& P) const;
+	void TurnClub(int32 Sheet);
+	int32 ClubSheet = 0;
+	double ClubSheetAt = 0;
+	TOptional<FRaceClub::FPrize> ClubPrize;
 	void Head(const Sign::FPainter& P, const FRacer& X, FVector2f Middle, float Radius, const FLinearColor& Ring, float Line) const;
 	FVector2f OnMap(float S) const;
 	/** The small map's sign. Its lines, faces and text shrink less than the sign itself, so they stay readable. */

@@ -275,6 +275,7 @@ void SMenuScreens::BackOne()
 	if (Page == EMenu::Ride && FRaceNet::Get().GetState() != FRaceNet::EState::Off) { OpenTogether(); return; }
 	if (Page == EMenu::Garage) Open(Racing.IsNone() ? GarageFrom : EMenu::Ride);
 	else if (Page == EMenu::Ride && Racing.IsNone()) Open(EMenu::Garage);
+	else if (Page == EMenu::Ride && ClubRace) Open(EMenu::Races);
 	else Open(Page == EMenu::Map ? EMenu::Title : EMenu::Map);
 }
 
@@ -652,7 +653,7 @@ FString FMenuRaceCar::UpgradeOffer(const FMenuRaceCar& Next) const
 
 FMenuRaceCar SMenuScreens::RaceCarFor(FName Car, FName Part, int32 Level) const
 {
-	TMap<FName, int32> Levels = Me().Levels(Car);
+	TMap<FName, int32> Levels = ClubRace && ClubRace->Setup.bFullCar ? FCarModel::Levels(2) : Me().Levels(Car);
 	if (!Part.IsNone()) Levels.Add(Part, Level);
 	const UGameInstance* Game = Owner.IsValid() ? Owner->GetGameInstance() : nullptr;
 	return FMenuRaceCar::Preview(Racing, Car, Pick.Driver, Levels, Game ? Game->GetSubsystem<UTunePanel>() : nullptr);
