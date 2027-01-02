@@ -366,6 +366,68 @@ jobs:
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
 
+      - name: Temporary paired counts for Endless reactions and three merges baseline
+        run: |
+          python3 harness/towers_together.py --suite reactions --fps 120 --json /tmp/reactions.json
+          python3 - <<'PY'
+          import sys, json, concurrent.futures
+          from pathlib import Path
+          sys.path.insert(0, "harness")
+          import harness, towers_together as tt
+          towers, price_fn, merged_raw, merge_xp, diffs, _ = tt.load_tables()
+          maps_dir = harness.maps()
+          cache = Path("/tmp/bench_cache"); cache.mkdir(parents=True, exist_ok=True)
+          fp = tt.data_fingerprint()
+          tasks = []
+          def add(key, meta, job, xp):
+              tasks.append((key, {**meta, "_xp": xp}, job, 1, tt.cache_path(cache, fp, key, job, 1), maps_dir))
+          # Extra reaction pairs: Bank 0/6 (LoanShark) + WaterCannon, and SlushieMachine (merged) OFF vs ON
+          for lbl, specs, mpair in [
+              ("Bank06+WaterCannon", [("WaterCannon",(6,0),11), ("Bank",(0,6),9)], None),
+              ("Merged_Slushie+Lighthouse", [("WaterCannon",(6,0),11), ("Freezer",(6,0),9), ("Lighthouse",(0,6),10)], (1,2)),
+              ("Merged_BadHair+WaterCannon", [("GiantFan",(6,0),11), ("LightningTower",(6,0),9), ("WaterCannon",(6,0),10)], (1,2)),
+          ]:
+              for on in (False, True):
+                  job = tt.build_mixed_duel_job(f"rx_{lbl}_{on}", specs, mpair, 120, "Medium", diffs, reactions_on=on)
+                  xp = sum(price_fn(t, *b) for t, b, _ in specs) + (merge_xp if mpair else 0)
+                  add(f"rx_{lbl}_{on}", {"suite": "reactions", "label": lbl, "reactions_on": on}, job, xp)
+          # Baseline paired counts for BadHairDay, SnowGlobe, SlushieMachine, and FlumeOfDoom
+          for row in merged_raw:
+              mname = row["Name"]
+              if mname not in ("BadHairDay", "SnowGlobe", "SlushieMachine", "FlumeOfDoom"):
+                  continue
+              t1, t2 = row["Tower1"], row["Tower2"]
+              for mode, tier in [("duel_A", (6,2)), ("duel_B", (2,6))]:
+                  for is_m in (False, True):
+                      job = tt.build_mixed_duel_job(f"m_{mode}_{mname}_{is_m}", [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, 120, "Medium", diffs)
+                      xp = price_fn(t1,*tier) + price_fn(t2,*tier) + (merge_xp if is_m else 0)
+                      add(f"m_{mode}_{mname}_{is_m}", {"suite":"merged","mode":mode,"merge_name":mname,"merged":is_m}, job, xp)
+              for is_m in (False, True):
+                  job = tt.build_boss_ko_job(f"m_bko_{mname}_{is_m}", [(t1,(6,2),11),(t2,(6,2),9)], (1,2) if is_m else None, 120, "Medium", diffs)
+                  xp = price_fn(t1,6,2) + price_fn(t2,6,2) + (merge_xp if is_m else 0)
+                  add(f"m_bko_{mname}_{is_m}", {"suite":"merged","mode":"boss_ko","merge_name":mname,"merged":is_m}, job, xp)
+              for is_m in (False, True):
+                  job = tt.build_real_waves_job(f"m_real_{mname}_{is_m}", [(t1,(6,2),12),(t2,(6,2),14)], (1,2) if is_m else None, 120, "Medium", wave_spec="all")
+                  xp = price_fn(t1,6,2) + price_fn(t2,6,2) + (merge_xp if is_m else 0)
+                  add(f"m_real_{mname}_{is_m}", {"suite":"merged","mode":"real","real_all":True,"merge_name":mname,"merged":is_m}, job, xp)
+          rows = []
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+              for key, meta, res, _ in ex.map(tt.run_single, tasks):
+                  xp = meta.pop("_xp")
+                  rows.append(tt.extract_metrics(meta, res, xp))
+          tt.print_summary(rows, {"commit": "head", "fps": 120, "map": "Coast", "difficulty": "Medium", "seed": 1})
+          print("\n### MERGE VALUE RATIOS (Mrg/XP / Unm/XP)")
+          from collections import defaultdict
+          by = defaultdict(dict)
+          for r in rows:
+              if r["suite"] == "merged":
+                  by[(r["mode"], r["merge_name"])][r["merged"]] = r
+          for (mode, mname), d in sorted(by.items()):
+              u, m = d[False], d[True]
+              ratio = m["dmg_per_xp"] / u["dmg_per_xp"] if u["dmg_per_xp"] > 0 else 0
+              print(f"  {mode:8s} {mname:16s} UnmDmg={u['tower_damage']:8.1f} MrgDmg={m['tower_damage']:8.1f} Unm/XP={u['dmg_per_xp']:6.3f} Mrg/XP={m['dmg_per_xp']:6.3f} Ratio={ratio:.3f} UnmW={u['wave']} MrgW={m['wave']} UnmK={u['kills']} MrgK={m['kills']}")
+          PY
+
       - name: Compare evolved weapons with and without their bonuses
         if: github.head_ref == 'audit/evolved-companions'
         run: python3 harness/evolution_comparison.py
