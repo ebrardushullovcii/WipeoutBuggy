@@ -47,8 +47,11 @@ struct FMenuWay
 	static void Tick(SMenuScreens& M);
 	/** On the way, so nothing can be pressed any more. */
 	static bool Leaving();
+	/** The same postcard once more in the level it led to, until the first pictures there run smoothly. Shown goes from 1 to 0, and at 0 it is forgotten. False when nobody came by a postcard. */
+	static bool Arrives(const Sign::FPainter& P, FName Door, float W, float H, float Shown);
 	/** The last one that was taken, so that its card is chosen when the page opens. */
 	static FName LastTaken();
 private:
+	static void Words(const Sign::FPainter& P, const FMenuDoor& D, float W, float H, float Says);
 	static void OnTheWay(SMenuScreens& M, Sign::FPainter& P);
 };

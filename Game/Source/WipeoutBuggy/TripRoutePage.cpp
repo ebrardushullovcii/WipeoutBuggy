@@ -10,6 +10,7 @@
 #include "TripSigns.h"
 #include "Challenges.h"
 #include "MenuKit.h"
+#include "MenuWay.h"
 #include "ShaderPrep.h"
 #include "TripGarageLook.h"
 
@@ -309,7 +310,14 @@ void FTripPages::PaintWaiting(const FPainter& P, ARoadTrip& Trip, float W, float
 
 void FTripPages::Arriving(const FPainter& P, const ARoadTrip& R, float W, float H, float Shown)
 {
-	if (Shown <= 0.f || !R.Land) return;
+	if (!R.Land) return;
+	{
+		// From "Where to?" the postcard simply stays. It was painted for the menus' size.
+		const float K = FMath::Min(W / 1920.f, 1.f);
+		const FPainter Card = P.Group({ 0, 0 }, { W / K, H / K }, K, 0.f, { 0, 0 });
+		if (FMenuWay::Arrives(Card, "RoadTrip", W / K, H / K, Shown)) { P.Layer = Card.Layer; return; }
+	}
+	if (Shown <= 0.f) return;
 	const TArray<FLandZone>& Zones = R.Land->AllZones();
 	const FLandZone& In = Zones[FMath::Clamp(R.ZoneIndex, 0, Zones.Num() - 1)];
 	const FPainter Q = P.Faded(Shown);

@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "GameModes.h"
 #include "PhoneApp.h"
 #include "PhoneQuickStart.h"
 #include "Algo/Find.h"
