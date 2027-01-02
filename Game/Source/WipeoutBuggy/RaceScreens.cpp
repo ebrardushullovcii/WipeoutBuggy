@@ -113,6 +113,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 			FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
 			Q.Thin = K;
 			if (FCalmScreen::IsOn()) RacingCalm(Q); else Racing(Q);
+			ClubHud(Q);
 			Self->W = Full; Self->H = FullH;
 			P.Layer = Q.Layer;
 		}
@@ -254,6 +255,7 @@ void SRaceScreens::WrongWay(const FPainter& P) const
 
 void SRaceScreens::PlaceSign(const FPainter& P0) const
 {
+	if (Race->GetRacers().Num() < 2) return; // first of one is no news, there the clock hangs instead
 	const bool bFirst = Me->Place == 1;
 	float An = 0.f; const float Sc = FGameSettings::Live.bCalm ? 1.f : Race->GetPlaceAge() < .35f ? FMath::Lerp(1.f, Slam(Race->GetPlaceAge() / .35f, An), .25f) : 1.f;
 	const FPainter P = P0.Group({ 30, 28 }, { 330, 226 }, Sc, 0.f);
@@ -554,7 +556,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 	P.Rope(W * .5f - 150, 40); P.Rope(W * .5f + 140, 40);
 	P.Plate(EPlate::Navy, { W * .5f - 330, 40 }, { 660, 156 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
-	P.Text(Owner.IsValid() && Owner->LostPad() ? TEXT("Gamepad lost. Reconnect or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
+	P.Text(Owner.IsValid() && Owner->LostPad() ? FString(TEXT("Gamepad lost. Reconnect or use the keyboard.")) : Race->GetRacers().Num() == 8 ? FString(TEXT("Seven surfers are revving politely")) : Race->GetRacers().Num() < 2 ? FString(TEXT("The bedsheet is waiting too")) : Race->GetRacers().Num() == 2 ? Race->GetRacers()[0].Row.Title + TEXT(" is checking their hair") : FString(TEXT("The surfers are revving politely")), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
 	SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };
@@ -565,8 +567,9 @@ void SRaceScreens::Pause(const FPainter& P) const
 		const FVector2f At(W * .5f - 380, 260);
 		P.Plate(EPlate::Navy, At, { 760, 190 });
 		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Restart the race?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
-		P.Text(TEXT("This race won't count."), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
-		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", TEXT("Back to maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
+		const int32 Again = C ? C->AgainLeft() : 99;
+		P.Text(Again == 99 || Race->GetPhase() == ERacePhase::Count ? FString(TEXT("This race won't count.")) : bLeave ? FString(TEXT("The cup waits for you at the club.")) : Again < 0 ? FString(TEXT("No second tries left in this cup.")) : FString::Printf(TEXT("That's one of your %d second tries in this cup."), Again), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
+		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", FRaceClub::IsOn() ? TEXT("Back to the club") : TEXT("Back to maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
 	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
 	float Y = bAsk ? 538.f : 280.f;
@@ -640,6 +643,8 @@ void SRaceScreens::Controls(const FPainter& P, FVector2f At, float Size) const
 
 void SRaceScreens::Result(const FPainter& P) const
 {
+	const bool bClub = Race->GetSetup() && FRaceClub::IsOn();
+	if (bClub && ClubSheet > 0) { ClubTable(P); return; }
 	const float T = Race->GetDoneAge() - 1.2f;
 	const TArray<int32>& Order = Race->GetFinal();
 	const int32 Place = FMath::Clamp(Order.Find(Me->Id) + 1, 1, 8);
@@ -652,15 +657,16 @@ void SRaceScreens::Result(const FPainter& P) const
 	// As tall as what's on it: a first win has more to say than an eighth place.
 	// Out of time with no rival at the finish either: then nobody "got there first".
 	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
-	const FString Words = Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(TEXT("No points for a missed flight. Boost to the door before it shuts."))
+	const bool bAlone = Order.Num() < 2;
+	const FString Words = bClub ? ClubWords() : Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(TEXT("No points for a missed flight. Boost to the door before it shuts."))
 		: bWon ? Race->Course().Won : FString(bNobody ? TEXT("Time ran out. ") : TEXT("Finish first. ")) + SMenuScreens::RaceTip(Race->Course().OpensMap);
-	const float Rest = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 104 + FCalmScreen::DuckRoom + 92 + 40;
+	const float Rest = (bAlone ? 0 : 150) + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 104 + FCalmScreen::DuckRoom + 92 + 40;
 	// A first win that also opens something has so many lines that they move closer together.
 	const int32 Lines = Race->GetResultLines().Num();
 	const float LineH = FMath::Min(66.f, (H - 64 - 14 - Rest) / FMath::Max(Lines, 1)), Tall = Rest + LineH * Lines;
 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
 	// "SEVENTH PLACE" is wider than the sign in full size. A smaller one stands on the same line.
-	const FString Head = ShowPlace > 0 ? Places[FMath::Clamp(ShowPlace, 1, 8)] : Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME");
+	const FString Head = bClub && !ClubHead().IsEmpty() ? ClubHead() : ShowPlace > 0 ? Places[FMath::Clamp(ShowPlace, 1, 8)] : Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME");
 	const float HeadPx = FMath::Min(92.f, 92.f * 756.f / FMath::Max(Measure(Head, Font(EFont::Sign, 92)).X, 1.f));
 	S.Text(Head, { 52, 26 + (92.f - HeadPx) * .7f }, EFont::Sign, HeadPx, Mustard);
 	float L = 150;
@@ -670,6 +676,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	for (int32 i = 0; i < FMath::Min(4, Order.Num()); ++i) Heads.Add(i);
 	if (Place > 4) Heads.Add(Place - 1);
 	const float Wide = 756.f / Heads.Num();
+	if (bAlone) { Heads.Reset(); L -= 150; }
 	for (int32 k = 0; k < Heads.Num(); ++k)
 	{
 		const FRacer& X = Race->GetRacers()[Order[Heads[k]]];
@@ -699,13 +706,13 @@ void SRaceScreens::Result(const FPainter& P) const
 	const UProfile* Mine = UProfile::Get(C);
 	const bool bMap = bWon && !Race->FromMoment() && Mine && Mine->CanUse("Map", To);
 	const FName Next = bWon && !Race->FromMoment() && Mine && !Race->HasOpenedMap() ? SMenuScreens::NextRace(*Mine, To) : NAME_None;
-	struct FButton { FName Id; FString Text; TFunction<void()> Act; };
-	TArray<FButton> Buttons;
-	if (!Next.IsNone()) Buttons.Add({ "Onward", TEXT("Next: ") + FRaceData::Get().Track(Next).Title, [C, Next] { C->GoRace(Next); } });
+	TArray<FResultButton> Buttons;
+	if (bClub) Buttons = ClubButtons();
+	else if (!Next.IsNone()) Buttons.Add({ "Onward", TEXT("Next: ") + FRaceData::Get().Track(Next).Title, [C, Next] { C->GoRace(Next); } });
 	else if (bMap) Buttons.Add({ "Onward", TEXT("Defend ") + SMenuScreens::MapInWords(To), [C] { C->GoOn(); } });
-	Buttons.Add({ "Again", TEXT("Race again"), [C] { C->Again(); } });
-	if (Buttons.Num() < 2) Buttons.Add({ "Garage", TEXT("Garage"), [C] { C->Leave(true); } });
-	Buttons.Add({ "Menu", TEXT("Maps"), [C] { C->Leave(); } });
+	if (!bClub) Buttons.Add({ "Again", TEXT("Race again"), [C] { C->Again(); } });
+	if (!bClub && Buttons.Num() < 2) Buttons.Add({ "Garage", TEXT("Garage"), [C] { C->Leave(true); } });
+	if (!bClub) Buttons.Add({ "Menu", TEXT("Maps"), [C] { C->Leave(); } });
 	const float Wides[3] = { 316, 230, 178 };
 	for (int32 i = 0; i < Buttons.Num(); ++i)
 	{

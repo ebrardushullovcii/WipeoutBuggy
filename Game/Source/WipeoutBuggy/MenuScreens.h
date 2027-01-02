@@ -5,6 +5,7 @@
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
+#include "RaceClub.h"
 #include "Settle.h"
 #include "SignKit.h"
 #include "TitleCar.h"
@@ -20,7 +21,7 @@ struct FMenuRaceCar;
 /** The page with all upgrades, in MenuBook.cpp. */
 #define WB_UPGRADE_BOOK 1
 
-enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Races };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -59,7 +60,7 @@ public:
 	/** While a menu is open it gets every key, and the round's own signs are hidden. */
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Races || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
@@ -79,6 +80,8 @@ public:
 	void SkipToEndless();
 	/** The five short waves, from the title, the question before the first round, or F1. Nothing else ever starts them. */
 	void StartTutorial();
+	/** Whose save the club's postcard on the page with all ways to play reads. */
+	static UProfile* ClubPlayer() { return Newest; }
 	/** This level was opened to play right away: no title, and the round starts with the saved choice. */
 	void Arrive();
 	/** A map by the name on its card. */
@@ -110,6 +113,8 @@ private:
 	friend class AMenuTest;
 	friend class ARaceTest;
 	friend struct FUpgradeBook;
+	friend struct FRaceClubPage;
+	friend struct FClubShots;
 	struct FAsk
 	{
 		FString Title, Text, Lose, Keep, Yes, No;
@@ -235,6 +240,13 @@ private:
 	void TurnBook(int32 Way);
 	TSharedPtr<struct FUpgradeBook> UpgradeSigns;
 
+	// ---- the race club, in MenuRaceClub.cpp
+	void OpenRaceClub();
+	void RaceClub(Sign::FPainter& P);
+	TSharedPtr<struct FRaceClubPage> ClubPage;
+	/** The club's race that somebody is picking a car for. Empty when Racing is the one between two maps. */
+	TOptional<FRaceStart> ClubRace;
+
 	// ---- pause and the end
 	void Pause(Sign::FPainter& P);
 	void Resume();
@@ -270,6 +282,7 @@ private:
 	TWeakObjectPtr<ARoundController> Owner;
 	ARoundGame* Round = nullptr;
 	UProfile* Profile = nullptr;
+	static inline UProfile* Newest = nullptr;
 	mutable Sign::FSpots Spots;
 	float W = 1920, H = 1080, Fit = 1, Dt = 0;
 	double Now = 0, PageAt = 0;

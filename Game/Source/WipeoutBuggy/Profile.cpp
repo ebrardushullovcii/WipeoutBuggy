@@ -804,14 +804,17 @@ FPay UProfile::FinishEndless(FName Map, FName Difficulty, int32 Extra)
 	return Pay;
 }
 
-FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits, FName Record, float SecondsTaken)
+TSharedPtr<FJsonObject> UProfile::Club() const { return Child(Raw.ToSharedRef(), TEXT("raceClub")); }
+
+/** Without bStory it pays like any race, but is no first win and opens nothing: a race that wasn't driven the way the ones between the maps are. */
+FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits, FName Record, float SecondsTaken, bool bStory)
 {
 	FPay Pay;
 	Pay.Before = Bank;
-	Pay.bFirstWin = bWon && !RacesWon.Contains(Race);
+	Pay.bFirstWin = bStory && bWon && !RacesWon.Contains(Race);
 	Pay.Points = FMath::RoundToInt(PointsOf(TEXT("RaceFinish")) + PointsOf(TEXT("RaceStyleHit")) * FMath::Clamp((float)StyleHits, 0.f, PointsOf(TEXT("RaceMostStyleHits"))) + (bWon ? PointsOf(TEXT("RaceWin")) : 0.f) + (Pay.bFirstWin ? PointsOf(TEXT("RaceFirstWin")) : 0.f));
 	Bank += Pay.Points; Earned += Pay.Points;
-	if (bWon) { RacesWon.Add(Race); if (!OpensMap.IsNone()) Open.FindOrAdd(KMap).Add(OpensMap); }
+	if (bWon && bStory) { RacesWon.Add(Race); if (!OpensMap.IsNone()) Open.FindOrAdd(KMap).Add(OpensMap); }
 	if (!Record.IsNone() && SecondsTaken > 0.f && SecondsTaken <= 86400.f) PendingTimes.Add(Record, SecondsTaken);
 	Save();
 	if (!bUnsaved) RetryTimes();

@@ -6,6 +6,7 @@
 #include "RaceBonuses.h"
 #include "CornField.h"
 #include "RaceCorn.h"
+#include "RaceSetup.h"
 #include "RaceDirector.generated.h"
 
 /** The finish can move, and a race can end without you: art/race-airport/game/plane.patch. */
@@ -205,11 +206,27 @@ public:
 	/** Leaves the player out, for races between rivals only. */
 	void BenchPlayer();
 	int32 Seed = 0;
+
+	// ---- a race with rules of its own, in RaceClubDirector.cpp
+	/** What this race is when it isn't the one that leads to the next map. Before BeginPlay. */
+	void Give(const FRaceSetup& To);
+	const FRaceSetup* GetSetup() const { return bSetup ? &Setup : nullptr; }
+	/** Seconds until whoever is last has to go, below 0 if that doesn't happen here. */
+	float GetNextOut() const;
+	/** This race has been written down at the club, so driving it again takes that back first. */
+	bool HasSettled() const { return bSettled; }
 	URaceSound* GetSound() const { return Sound; }
 
 private:
 	friend struct FRaceMoment;
 	friend class ATrapTest;
+	FRaceSetup Setup;
+	bool bSetup = false, bSettled = false;
+	float NextOut = -1.f;
+	void BeginRules();
+	void StepRules(float Step);
+	void TakeOut(FRacer& X);
+	void EndSetup();
 	void Begin(FRacer& R);
 	void StepRace(float Step);
 	const UBuggyTuning& PlayerTuning() const;

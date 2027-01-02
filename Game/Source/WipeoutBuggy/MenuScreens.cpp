@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "MenuRaceClub.h"
 #include "ControlsPage.h"
 #include "Dom/JsonObject.h"
 #include "PlayLog.h"
@@ -35,7 +36,7 @@ namespace
 void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 {
 	Owner = InOwner;
-	Profile = UProfile::Get(InOwner);
+	Newest = Profile = UProfile::Get(InOwner);
 	Pick = Me().Loadout();
 	ShownRace = LastRace; LastRace = NAME_None;
 	ShownPoints = Me().Points();
@@ -173,7 +174,7 @@ void SMenuScreens::Open(EMenu To)
 	// Garage from the results goes back to this race. A practice report may have taken us to a locked course.
 	if (Was == EMenu::None && To == EMenu::Garage && !ShownRace.IsNone() && WhyClosed(ShownRace).IsEmpty()) Racing = ShownRace;
 	// Somebody new goes first.
-	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
+	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage || To == EMenu::Races) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)
 		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map || (Was == EMenu::None && !ShownRace.IsNone()) ? EMenu::Map : EMenu::Title;
 	Page = To; PageAt = Now; StepKey = FKey();
@@ -184,6 +185,8 @@ void SMenuScreens::Open(EMenu To)
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	ListOf = NAME_None; Draft.Reset();
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
+	if (To == EMenu::Map || To == EMenu::Title || To == EMenu::Races) ClubRace.Reset();
+	if (To == EMenu::Races) { ShownRace = Racing = NAME_None; OpenRaceClub(); }
 	if (To == EMenu::Map) { bPointing = false; Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); }
 	else if (To == EMenu::Hard) Spots.Focus(LastLevel());
 	else if (To == EMenu::Ride) { bCarInfo = false; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Pick.Driver), 0); Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
@@ -238,6 +241,11 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 			Next(); return true;
 		}
 		break;
+	case EMenu::Races:
+		if (ClubPage && ClubPage->Press(bBack, bLeft ? -1 : bRight ? 1 : 0)) return true;
+		if (bBack) { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); return true; }
+		if (K == EKeys::Gamepad_Special_Right) { Spots.Focus("Go"); Spots.Act(); return true; }
+		break;
 	case EMenu::Settings:
 		if (bLeft || bRight) { TurnSettings((Tabs + (bRight ? 1 : 4)) % 5); return true; }
 		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveSettings(); return true; }
@@ -271,6 +279,7 @@ void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
+	if (Page == EMenu::Races && !bAsking && ClubPage && ClubPage->Step(D)) return;
 	if (Page == EMenu::Map && !bAsking)
 	{
 		bPointing = false;
@@ -534,6 +543,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Result: My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
 	case EMenu::Book: My->Book(P); break;
+	case EMenu::Races: My->RaceClub(P); break;
 	default: break;
 	}
 	My->bUnder = false;
@@ -679,6 +689,9 @@ void SMenuScreens::Title(FPainter& P)
 		if (bWaits) Y = ContinuePlanks(Q, Y);
 		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
 		const auto Tutorial = [&](float X, float At, float Size) { return Plank(Q, "Tutorial", X, At, Size, TEXT("Tutorial"), [this] { StartTutorial(); }, false, bFirst ? EPlate::Teal : EPlate::Navy); };
+#if !__has_include("MenuWay.h")
+		Plank(Q, "Races", 58 + Wide + 34, 452.f + (1.f - Rise) * 60.f, 440, TEXT("Races"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Races); }, true, EPlate::Mustard, FRaceClubPage::News(Me()));
+#endif
 		if (bFirst) Y = Tutorial(58, Y, Wide);
 		const float GarageY = Y;
 		Y = Plank(Q, "Garage", 58, Y, Wide, TEXT("Garage"), [this] { GarageDoor(); });

@@ -17,4 +17,5 @@ struct FStage
 	static UWorld* World;
 	/** Set when the game asks to quit. */
 	static bool bQuit; static int32 QuitCode;
+	/** The level the game asked for when it ended. */ static inline FName Wanted;
 };

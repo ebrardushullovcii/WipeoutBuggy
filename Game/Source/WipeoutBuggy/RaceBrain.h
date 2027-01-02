@@ -73,6 +73,8 @@ struct FRacer
 	int32 HitBy = -1;
 	float HitAge = 100.f;
 	bool bFinished = false;
+	/** Sent off the road by the rules, see RaceClubDirector.cpp. */
+	bool bGone = false;
 	float Time = 0.f;
 	/** Furthest point reached and when, to notice someone going nowhere. */
 	float Mark = 0.f, MarkAge = 0.f;

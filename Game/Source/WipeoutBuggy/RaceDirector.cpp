@@ -95,7 +95,7 @@ void ARaceDirector::BeginPlay()
 	BoxFrames->SetStaticMesh(Meshes["ItemBox_Frame"]);
 	BoxPanels->SetStaticMesh(Meshes["ItemBox_Panels"]);
 	BoxMarks->SetStaticMesh(Meshes["ItemBox_Question"]);
-	for (const FVector& P : Track->Boxes)
+	if (!bSetup || Setup.Rules().Items != "None") for (const FVector& P : Track->Boxes)
 	{
 		const FTrackSpot Spot = Track->Find(P);
 		Boxes.Add({ Track->At(Spot.S, Spot.U) + FVector(0, 0, 105), Spot.S, Spot.U, 0.f });
@@ -136,10 +136,11 @@ void ARaceDirector::BeginPlay()
 
 	// ---- Everyone
 	const FRaceData& Data = FRaceData::Get();
-	const int32 OnGrid = FRaceMoment::GridRivals(Track->TrackName, RivalCount);
+	const int32 OnGrid = bSetup ? Setup.Rivals : FRaceMoment::GridRivals(Track->TrackName, RivalCount);
 	for (const FRaceRivalRow& Row : Data.Rivals)
 	{
 		if (Racers.Num() >= OnGrid) break;
+		if (bSetup && !Setup.Rival.IsNone() && Row.Name != Setup.Rival) continue;
 		FActorSpawnParameters Spawn;
 		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		const FTransform At = Track->Grid.IsValidIndex(Row.Grid - 1) ? Track->Grid[Row.Grid - 1] : FTransform::Identity;
@@ -200,13 +201,18 @@ void ARaceDirector::TellTop(FRacer& X) const { X.CarTop = X.Rival->OwnTop(); X.C
 
 void ARaceDirector::Begin(FRacer& X)
 {
+	if (X.bGone && X.Rival) X.Rival->SetActorHiddenInGame(false);
+	X.bGone = false;
+	// Few cars start in the front row, the player behind the rival.
+	const int32 FrontRow = bSetup && Racers.Num() < 8 ? Racers.Num() : 0;
+	if (FrontRow && X.Rival) X.Row.Grid = X.Id + 1;
 	const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
 	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->ResetState(); X.Rival->TuneTo(X.Type, PlayerTuning()); X.Rival->SetGhost(false); TellTop(X); X.Want = 0.f; X.Keeps = 0.93f; X.Rival->SetSpeed(X.CarTop, X.CarBoost); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; X.Rival->bManualLatch = true; X.Rival->LatchInput(); }
-	else { X.Car->ForgetKeys(); X.Car->ResetState(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->bRaceAutoLatch = true; X.Car->AutoInput = FBuggyInput(); if (X.Car->bAutoDrive) X.Car->LatchAutoInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
+	else { X.Car->ForgetKeys(); X.Car->ResetState(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->bRaceAutoLatch = true; X.Car->AutoInput = FBuggyInput(); if (X.Car->bAutoDrive) X.Car->LatchAutoInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = FrontRow ? FrontRow : 8; }
 	X.AddBoost(-1.f);
 	X.AddBoost(X.bPlayer ? 0.35f : 0.3f);
 	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
-	X.MostHealth = X.Type.Toughness;
+	X.MostHealth = X.Type.Toughness * (bSetup ? Setup.Rules().Health : 1.f);
 	X.Health = X.MostHealth;
 	X.Item = ERaceItem::None; X.ItemAge = 0.f;
 	X.Mercy = X.Down = X.Fall = X.Ghost = X.Stuck = X.Away = X.Time = X.MarkAge = X.RoamAge = 0.f; X.Roam = FVector::ZeroVector;
@@ -287,12 +293,12 @@ void ARaceDirector::DressPlayer()
 	if (!bDressed)
 	{
 		bDressed = true;
-		if (Mine) { Driver = Mine->Loadout().Driver; Me.Car->SetDriver(Driver); Me.Car->DriveThis(Mine->Loadout().Car); }
+		if (Mine) { Driver = Mine->Loadout().Driver; Me.Car->SetDriver(Driver); Me.Car->DriveThis(bSetup && !Setup.FixedCar.IsNone() ? Setup.FixedCar : Mine->Loadout().Car); }
 		Me.Car->OnCarChanged.AddWeakLambda(this, [this] { SeenTuning = -1; });
 	}
 	const FName Which = Me.Car->Model().Name;
 	// A new or a finished car from the F1 menu wins over the garage.
-	const int32 Stage = Panel ? Panel->PickedCar() : 1;
+	const int32 Stage = bSetup && Setup.bFullCar ? 2 : Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
 	RaceLevels = bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage);
 	ApplyRaceCar(Driver, bGarage ? Panel : nullptr);
@@ -397,6 +403,7 @@ void ARaceDirector::Restart()
 		}
 		Begin(X);
 	}
+	if (bSetup) BeginRules();
 	bFromMoment = bKeepPractice;
 }
 
@@ -477,6 +484,7 @@ void ARaceDirector::StepRace(float Step)
 	Watch(Step);
 	MoveItems(Step);
 	MoveBridges(Step);
+	if (bSetup && Phase == ERacePhase::Race) StepRules(Step);
 
 	if (Phase == ERacePhase::Race)
 	{
@@ -546,6 +554,8 @@ TArray<int32> ARaceDirector::GetOrder() const
 	Order.Sort([this](int32 A, int32 B)
 	{
 		const FRacer& X = Racers[A]; const FRacer& Y = Racers[B];
+		if (X.bGone != Y.bGone) return Y.bGone;
+		if (X.bGone) return X.Time > Y.Time;
 		if (X.bFinished != Y.bFinished) return X.bFinished;
 		if (X.bFinished) return X.Time < Y.Time;
 		return X.Spot.S != Y.Spot.S ? X.Spot.S > Y.Spot.S : A < B;
@@ -569,7 +579,7 @@ void ARaceDirector::PlayerKeys(float Dt)
 	{
 		// Once the race is on, better ask first.
 		ARaceController* C = Phase == ERacePhase::Race ? Cast<ARaceController>(Me.Car->GetController()) : nullptr;
-		if (C) C->Stop(true, true); else Restart();
+		if (C) C->Stop(true, true); else if (ARaceController* Own = bSetup ? Cast<ARaceController>(Me.Car->GetController()) : nullptr) Own->Again(); else Restart();
 		return;
 	}
 	if (Phase == ERacePhase::Count)
@@ -587,7 +597,7 @@ void ARaceDirector::Drive(float Dt)
 	const FName Model = PlayerId >= 0 && Racers[PlayerId].Car ? Racers[PlayerId].Car->Model().Name : NAME_None;
 	Hunt.CarPace = Model.IsNone() ? 1.f : FRaceData::Get().CarOf(Model);
 	Hunt.Help = FRaceData::Get().HelpOf(Course().Name, FRaceFeel::IsFast(), Model);
-	if (Phase != ERacePhase::Count) Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight, R("LevelPace") * FRaceData::Get().PaceOf(Course().Name, FRaceFeel::IsFast()));
+	if (Phase != ERacePhase::Count) Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight * (bSetup ? Setup.Rules().Fight * Setup.Speed().Fight : 1.f), R("LevelPace") * FRaceData::Get().PaceOf(Course().Name, FRaceFeel::IsFast()) * (bSetup ? Setup.Speed().Pace : 1.f));
 	// Nobody waits for the player until the plane has left without them. A rival waits as long as it can afford to and then goes for the door,
 	// so it gets there at the last moment: whoever is on board before that is ahead of it as before.
 	if (ARacePlane* Plane = Phase == ERacePhase::Race && R("PlaneSpare") >= 0.f ? ARacePlane::Of(GetWorld()) : nullptr)
@@ -825,6 +835,7 @@ void ARaceDirector::EndRace()
 	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
 	const auto Clock2 = [](float T) { T = FMath::RoundToFloat(T * 10.f) / 10.f; return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
 	if (bFromMoment) { ResultLines.Add({ TEXT("Practice from a report"), 0, TEXT("-") }); return; }
+	if (bSetup) { EndSetup(); return; }
 	if (bFoundCart) ResultLines.Add({ TEXT("Shopping cart, beside your buggy"), 0, TEXT("Unlocked!") });
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
@@ -1302,9 +1313,10 @@ void ARaceDirector::MoveItems(float Dt)
 			Bits(B.Pos, 0.8f, Mustard, 10, 420.f); Bits(B.Pos, 0.7f, Red, 8, 420.f);
 			if (X.Item == ERaceItem::None)
 			{
+				static const FName ItemNames[5] = { NAME_None, "Balloon", "Banana", "Wave", "Gull" };
 				const float Back = Racers.Num() > 1 ? (X.Place - 1.f) / (Racers.Num() - 1.f) : 0.f;
 				float Weights[5] = {}, Sum = 0.f;
-				for (int32 k = 1; k < 5; ++k) { const FRaceItemRow& W = Data.Items[k]; Weights[k] = Back < 0.25f ? W.Front : Back < 0.65f ? W.Middle : W.Back; Sum += Weights[k]; }
+				for (int32 k = 1; k < 5; ++k) { const FRaceItemRow& W = Data.Items[k]; Weights[k] = Back < 0.25f ? W.Front : Back < 0.65f ? W.Middle : W.Back; if (bSetup && Setup.Rules().Items != "All" && Setup.Rules().Items != ItemNames[k]) Weights[k] = 0.f; Sum += Weights[k]; }
 				float Roll = Dice.FRand() * Sum;
 				for (int32 k = 1; k < 5; ++k) { Roll -= Weights[k]; if (Roll <= 0.f) { X.Item = (ERaceItem)k; break; } }
 				if (X.Item == ERaceItem::None) X.Item = ERaceItem::Banana;

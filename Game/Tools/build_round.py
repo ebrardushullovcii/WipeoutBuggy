@@ -516,6 +516,10 @@ def make_item_pictures():
     for name, f in (('item-grandpa', 'road-items/icons/grandpas-nap.png'), ('item-goat', 'angry-goat/icons/angry-goat.png')): named_picture('items', name, f)
 
 
+def make_trophies():
+    for metal in ('gold', 'silver', 'bronze'): named_picture('items', f'trophy-{metal}', f'race-club/icons/trophy-{metal}.png')
+
+
 def make_big_chest(): named_picture('weapons', 'chest-big', 'screens/img/props/chest.png')
 
 
@@ -567,7 +571,7 @@ def make_screens():
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
     for f in glob.glob(img + '/fonts/*'): shutil.copy(f, fonts)
     # These belong to other imports too. Here they get new settings along with all other pictures, without their models.
-    make_cards(); make_item_pictures(); make_big_chest(); make_title_car()
+    make_cards(); make_item_pictures(); make_trophies(); make_big_chest(); make_title_car()
     loose = [p.split('.')[-1] for p in EAL.list_assets(dest) if (t := EAL.load_asset(p)) and isinstance(t, ue.Texture2D) and t.get_editor_property('compression_settings') == TEX.TC_EDITOR_ICON]
     if loose: say('still not compressed, because this import no longer makes them:', ' '.join(sorted(loose)))
     say('screens', n)
