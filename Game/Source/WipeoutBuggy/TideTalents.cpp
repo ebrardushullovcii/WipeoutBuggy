@@ -193,6 +193,7 @@ namespace Tide
 	{
 		if (!T.HasAnyTalent()) return;
 		if (T.TalentClock > 0) T.TalentClock = std::max(0.f, T.TalentClock - Dt);
+		if (T.TalentCool > 0) T.TalentCool = std::max(0.f, T.TalentCool - Dt);
 		if (State != Phase::Running) return;
 
 		// Kevin L6-1 (Read the manual): driving shakes off hitchhikers quickly via normal throw-off.
@@ -254,9 +255,9 @@ namespace Tide
 	{
 		if (!T.HasAnyTalent()) return;
 		// Nana L3-0 (Heavy shopping): drops a heavy bag stunning nearby surfers (1.4s cooldown).
-		if (T.Star == 0 && T.Talent[0] == 0 && T.TalentClock <= 0)
+		if (T.Star == 0 && T.Talent[0] == 0 && T.TalentCool <= 0)
 		{
-			T.TalentClock = 1.4f;
+			T.TalentCool = 1.4f;
 			EffectAt(Cue::Blast, T.Pos, T.Pos, Kinds, .35f, 80);
 			for (Unit* F : Near(T.Pos, 80))
 			{
@@ -453,7 +454,7 @@ namespace Tide
 			{
 				// Clean clip: finish non-bosses under 25% health; extra spine bite on bosses.
 				if (!First.Boss() && !First.Floats && First.Health > 0 && First.Health < First.Max * .25f)
-					Hurt(&T, First, Spine, First.Health + 1.f);
+					Hurt(&T, First, Spine, First.Health * 40.f + 1.f); // no pan and no helmet helps against it
 				else if (First.Boss() && First.Health > 0)
 					Hurt(&T, First, Spine, P * 1.0f);
 			}
@@ -591,7 +592,7 @@ namespace Tide
 		{
 			if (T.Talent[2] == 0 && Slot == 0)
 			{
-				if (!Rule().Pure) Drop();
+				if (!Rule().Pure && !More.bNoCrates) Drop();
 				T.TalentClock = 10.f;
 				Support();
 			}
@@ -802,6 +803,7 @@ namespace Tide
 			T.Role = (T.Role + 1) % (Heroes - 1);
 			T.Ready *= .5f;
 			T.Again *= .5f;
+			Support();
 		}
 	}
 }

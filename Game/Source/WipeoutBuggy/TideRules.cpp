@@ -74,7 +74,9 @@ namespace Tide
 	{
 		if (More.bNoPrizes && !bGift) return false;
 		if (Endless && Wave >= Last() && !bGift) return DealBargain();
-		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
+		// A drawn island may begin later, and only the waves that were played count.
+		const int Played = Map == Homemade ? std::max(0, Wave - (OwnFirst-1)) : Wave;
+		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Played/PrizeEvery)) return false;
 		const auto Bad = [this](int I)
 		{
 			return (Taken >> I & 1) != 0

@@ -215,7 +215,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 /** Everybody beaten goes into the book. Written down with the next save. */
 void FTideBoard::Note(const Tide::Effect& E)
 {
-	if (!Drawn() && E.What == Tide::Cue::Pop && E.Type >= 0 && E.Type < Tide::Riders) ++Toll[E.Type];
+	if (!Drawn() && !bPretend && E.What == Tide::Cue::Pop && E.Type >= 0 && E.Type < Tide::Riders) { ++Toll[E.Type]; bTolled = true; }
 }
 
 FString FTideBoard::Tolls() const

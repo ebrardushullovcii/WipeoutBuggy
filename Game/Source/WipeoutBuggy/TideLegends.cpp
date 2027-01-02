@@ -462,7 +462,7 @@ namespace Tide
 			EffectAt(Cue::Blast, Tower.Pos, Center, Decoy, .75f, Info.Radius);
 			for (Unit* Target : Near(Center, Info.Radius))
 			{
-				if (Target->Way == AnchorWay && !Target->Boss() && !Target->Is(Large) && !Target->Linked)
+				if (Target->Way == AnchorWay && !Target->Boss() && !Target->Is(Large) && !Target->Is(Stays) && !Target->Linked)
 				{
 					Target->Along += (AnchorAlong - Target->Along) * .75f / (1.f + Target->Tired * .5f);
 				}
@@ -496,7 +496,7 @@ namespace Tide
 			std::vector<Unit*> CaughtUnits = Near(Center, Info.Radius);
 			for (Unit* Target : CaughtUnits)
 			{
-				if (Target->Way == AnchorWay && !Target->Boss() && !Target->Linked)
+				if (Target->Way == AnchorWay && !Target->Boss() && !Target->Is(Stays) && !Target->Linked)
 				{
 					Target->Along += (AnchorAlong - Target->Along) * .8f / (1.f + Target->Tired * .5f);
 				}

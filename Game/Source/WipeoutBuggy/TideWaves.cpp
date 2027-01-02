@@ -209,9 +209,9 @@ namespace Tide
 		static const std::vector<Set> All = Tables();
 		Number = std::max(1, Number);
 		if (Number <= int(All.size())) return All[size_t(Number-1)];
-		const int Past = Number - int(All.size()) - 1, Lap = std::min(Past / 20 + 1, 40);
+		const int Past = Number - int(All.size()) - 1, Times = std::min(Past / 20 + 1, 40);
 		Set S = All[All.size() - 20 + size_t(Past % 20)];
-		for (Group& G : S.Groups) if (G.Type != Local && G.Type < Van) { G.Count = std::min(80, int(float(G.Count) * (1 + .25f * float(Lap)))); G.Gap = std::max(.28f, G.Gap / (1 + .25f * float(Lap))); }
+		for (Group& G : S.Groups) if (G.Type != Local && G.Type < Van) { G.Count = std::min(80, int(float(G.Count) * (1 + .25f * float(Times)))); G.Gap = std::max(.28f, G.Gap / (1 + .25f * float(Times))); }
 		return S;
 	}
 	void CloseWave(Set& S) { Close(S); }
@@ -268,13 +268,13 @@ namespace Tide
 		auto Found = Made.find(Key);
 		if (Found == Made.end())
 		{
-			const int Past = Number - Full - 1, Lap = Past / 20 + 1;
+			const int Past = Number - Full - 1, Times = Past / 20 + 1;
 			Set S = Table[size_t(Full - 20 + Past % 20)];
 			for (Group& G : S.Groups)
 			{
 				const bool bBoss = G.Type >= Van;
-				G.Count = bBoss ? G.Count + Lap : std::min(80, int(G.Count * (1 + .25f * Lap)));
-				G.Gap = bBoss ? G.Gap : std::max(.28f, G.Gap / (1 + .25f * Lap));
+				G.Count = bBoss ? G.Count + Times : std::min(80, int(G.Count * (1 + .25f * Times)));
+				G.Gap = bBoss ? G.Gap : std::max(.28f, G.Gap / (1 + .25f * Times));
 			}
 			Close(S);
 			Found = Made.emplace(Key, std::move(S)).first;

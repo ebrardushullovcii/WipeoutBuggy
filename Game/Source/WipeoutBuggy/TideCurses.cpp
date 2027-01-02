@@ -67,7 +67,7 @@ namespace Tide
 		const auto Bad = [this](int I)
 		{
 			return (Taken >> I & 1) != 0 || ((Prize(I) == Prize::Tips || Prize(I) == Prize::Piggy || Prize(I) == Prize::Wanted) && Pay() <= 0)
-				|| ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives);
+				|| ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives == 1);
 		};
 		std::vector<int> Good, Ill;
 		for (int I = 0; I < Prizes; ++I) if (!Bad(I)) Good.push_back(I);
