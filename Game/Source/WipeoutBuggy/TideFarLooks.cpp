@@ -57,7 +57,7 @@ namespace TideGround
 		T.Homes = { { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 }, { { DAM("Gift_Shop") }, .6f, 10, 7, 180 }, { { TEXT("Map/Town_house_1") }, .8f, -604, 7, 0 }, { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 } };
 		// Shops on both sides of the street and a fountain in the middle of it
 		T.Marks = { { { TEXT("Map/Town_house_1") }, { 640, 150 }, 0, .7f, 20, 7 }, { { TEXT("Map/Town_house_2") }, { 880, 150 }, 0, .7f, 20, 7 }, { { TEXT("Props/Arcade") }, { 1345, 205 }, 190, 3.f, 10, 6 }, { { DAM("Gift_Shop") }, { 105, 740 }, 80, .42f, 10, 6 }, { { MOON("Popcorn_bucket") }, { 1360, 640 }, 180, .4f, 20, 6 },
-			{ { DAM("Town_fountain_steps"), DAM("Town_fountain_fish") }, { 430, 690 }, 180, .5f, 0, 6 }, { { RED("Express_ferry") }, { 1540, 430 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Regatta_boat_5") }, { -50, 480 }, 30, 1.8f, 20, 6, EWhere::Water } };
+			{ { DAM("Town_fountain_steps"), DAM("Town_fountain_fish") }, { 445, 745 }, 180, .5f, 0, 6 }, { { RED("Express_ferry") }, { 1540, 430 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Regatta_boat_5") }, { -50, 480 }, 30, 1.8f, 20, 6, EWhere::Water } };
 		T.Finds = { { { SHIP("Flower_box") }, 1.f, 16, 2.4f, EWhere::Rim, true }, { { AIR("Bags_#_float") }, 1.2f, 10, 2.4f, EWhere::Rim }, { { AIR("Trolley_float") }, 1.6f, 6, 2.6f, EWhere::Meadow }, { { SHIP("Drum_Parasol_c") }, 1.f, 7, 3.4f, EWhere::Meadow }, { { SHIP("Drum_Lounger_a") }, 1.2f, 7, 2.4f, EWhere::Sand }, { { TEXT("Map/Parasol_1") }, 1.6f, 6, 3.6f, EWhere::Sand }, { { RED("Drum_buoy_#") }, 1.2f, 4, 4, EWhere::Water } };
 		T.Stakes = TEXT("Map/Link_lamp"); T.StakeSize = 1.6f;
 		return T;
