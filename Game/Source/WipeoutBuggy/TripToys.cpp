@@ -316,7 +316,7 @@ namespace
 {
 	FTunePageMaker ToyPage(TEXT("Road Trip toys"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		P.Switch(TEXT("Things along the road react to the car"), "TripToys", [] { return TripSettings::bToys; }, [](bool b) { TripSettings::bToys = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Trampolines throw the car"), TEXT("x"), "TripToyPower", .1, 0, 3, 1,

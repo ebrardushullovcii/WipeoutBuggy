@@ -11,6 +11,7 @@
 #include "TripAlbum.h"
 #include "TripDares.h"
 #include "TripExtras.h"
+#include "TripScrapbook.h"
 #include "TripSets.h"
 #include "TripSettings.h"
 #include "TripShop.h"
@@ -32,7 +33,8 @@ namespace TripGarage
 		{ TEXT("Shop"), TEXT("It stays on every car"), 1, TEXT("Ware"), nullptr, TEXT("shop-toolbox") }, { TEXT("Ranks"), TEXT("Driving makes them better"), 1, TEXT("Rank"), nullptr, TEXT("racing-stripes") },
 		{ TEXT("Leave at home"), TEXT("Cards you don't want to see"), 1, TEXT("Home"), TEXT("Home"), TEXT("lost-sock") },
 		{ TEXT("Challenges"), TEXT("Each opens something"), 2, TEXT("Goal"), nullptr, TEXT("bumper-sticker") }, { TEXT("Album"), TEXT("Everything there is to find"), 2, TEXT("Card"), nullptr, TEXT("dash-cam") },
-		{ TEXT("Secrets"), TEXT("One in every land"), 2, TEXT("Secret"), nullptr, TEXT("crystal-ball") }, { TEXT("Records"), TEXT("Your best so far"), 2, TEXT("Record"), nullptr, TEXT("paper-crown") }
+		{ TEXT("Secrets"), TEXT("One in every land"), 2, TEXT("Secret"), nullptr, TEXT("crystal-ball") }, { TEXT("Scrapbook"), TEXT("Plates, letters and recipes"), 2, TEXT("Scrap"), nullptr, TEXT("keep-postcard") },
+		{ TEXT("Records"), TEXT("Your best so far"), 2, TEXT("Record"), nullptr, TEXT("paper-crown") }
 	};
 	static_assert(UE_ARRAY_COUNT(Pages) == FTripPages::Count);
 	const TCHAR* const GoalFilters[7] = { TEXT("All"), TEXT("Still open"), TEXT("Done"), TEXT("New cards"), TEXT("In the garage"), TEXT("Stronger"), TEXT("Gas money") };
@@ -113,18 +115,19 @@ FTripTilePage* FTripPages::TilesOf(EPage Of)
 	case Vacation: return TripExtras::Page(ETripShelf::Vacation);
 	case Ranks: return TripExtras::Page(ETripShelf::Ranks);
 	case Secrets: return TripExtras::Page(ETripShelf::Secrets);
+	case Scrapbook: return TripExtras::Page(ETripShelf::Scrapbook);
 	default: return nullptr;
 	}
 }
 
 bool FTripPages::Exists(EPage Of)
 {
-	if (Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets) return true;
+	if (Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets && Of != Scrapbook) return true;
 	const FTripTilePage* Tiles = TilesOf(Of);
 	return Tiles && Tiles->Tiles(0).Num() > 0;
 }
 
-int32 FTripPages::NewOn(EPage Of) { return FTripBook::Get().News(TripGarage::Pages[Of].Kind) + FTripBook::Get().IsNew("Feature", TripGarage::Pages[Of].Feature ? FName(TripGarage::Pages[Of].Feature) : NAME_None); }
+int32 FTripPages::NewOn(EPage Of) { return (Of == Scrapbook ? TripScrapbook::News() : 0) + FTripBook::Get().News(TripGarage::Pages[Of].Kind) + FTripBook::Get().IsNew("Feature", TripGarage::Pages[Of].Feature ? FName(TripGarage::Pages[Of].Feature) : NAME_None); }
 
 bool FTripPages::IsLocked(EPage Of, FTripGoal& How, FString& What)
 {
@@ -138,6 +141,7 @@ void FTripPages::TurnTo(EPage To)
 {
 	Page = To; LastIn[TripGarage::Pages[To].Part] = To; TurnedAt = Now;
 	Selected = 0; Filter = 0; FirstRow = 0;
+	if (To == Scrapbook) TripScrapbook::Seen();
 	if (const TCHAR* Feature = TripGarage::Pages[To].Feature) FTripBook::Get().Seen("Feature", Feature);
 	const FTripBook& Book = FTripBook::Get();
 	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : Page == Badges ? Book.Badges() : TArray<FTripChoice>();

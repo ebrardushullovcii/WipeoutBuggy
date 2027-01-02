@@ -1,0 +1,37 @@
+Name,DisplayName,A,B,When,Amount,Rest,Do,Times,Metres,Power,Color,Sound,What,Hint
+DuckOnIce,Duck on ice,RubberDuckArmy,CoolBox,Every,0,9,Moat,6,9,.12,8FE3FF,DuckHop,Cold puddles pop up all around the car,Ducks feel better when the drinks are cold
+PicnicDisaster,Picnic disaster,SeagullSwarm,PicnicBox,Chest,1,1,Juggle,1,20,.5,FFD34D,GooseHonk,Every chest throws everybody around you into the air,Never open your lunch near these birds
+LoanSharks,Loan sharks,SharkPack,PawnShark,Kills,500,6,Coins,7,8,0,4CB8FF,ClamPay,Every 500 beaten surfers drop a pile of money,A whole pack of them and one who wants it back with interest
+TowelWhip,Towel whip,SunscreenSlick,BeachTowel,Drift,1,1,Back,3,4,.35,FFF0C8,Slide,The end of a drift snaps three waves out behind the car,After the lotion you will want to dry off
+CoconutMarch,Coconut with a straw,CoconutMortar,CupHolder,Every,0,8,March,6,5.5,.35,B9814B,DecoyRocketLand,Six coconuts come down in a row in front of the car,The drink falls from the sky and needs somewhere to stand
+BeachBowling,Beach bowling,BeachBall,Trophy,Rams,60,3,Ball,1,5,.5,FF6A5C,StrikePin,After 60 rams one huge ball rolls ahead of you,It is round and light and it still wants to win a cup
+GhostLaundry,Ghost laundry,GhostCars,LostSock,Every,0,10,Sides,4,4,.3,E9F2FF,PianoHighNote,Sheets fly out on both sides of the car,They never scare anybody with only one sock on
+BeachOrchestra,Beach orchestra,LoudSpeakers,Tuba,Every,0,12,Dance,1,22,.1,FF73C6,SpeakerLoud,Everybody around the car stops and dances,The bass is there and now it needs brass
+ExtraSpicy,Extra spicy,FireTrail,HotSauce,Boosting,0,.5,Tail,1,4.5,.14,FF5A1A,ChainBoom,Boosting leaves burning puddles that stay,It burns on the road. Now make it burn on the tongue
+CheeseFondue,Cheese fondue,MeteorLanding,MoonCheese,Land,.9,1,Star,8,3.6,.4,FFD65A,DecoyRocketLand,A high landing throws hot cheese in eight directions,Something falls from the sky. Something else was up there all the time
+LaserPointer,Laser pointer,LaserHeadlights,BlackCat,Every,0,6,Chain,8,16,.45,FF3B4E,CatCough,A red dot jumps through the crowd and something chases it,Every cat knows what to do with a small red light
+SpinCycle,Spin cycle,TornadoDrift,VacuumCleaner,Circle,1,2,Halo,1,18,.5,9AD8E6,RepairDone,A full circle pulls everybody in and spins them dry,One of them turns and the other one sucks. Drive in a circle
+CatchOfTheDay,Catch of the day,HarpoonChain,FishingMagnet,Every,0,11,Whirl,1,15,.45,3E8FC4,ClamSnap,A net ahead of the car pulls the crowd together,Two ways to fish and no bait
+BladeYoYo,Blade yo yo,SawWheels,YoYo,Drifting,0,.8,Orbit,3,7,.22,D7DEE6,StrikePin,Three blades swing around the car while it drifts,It comes back on a string and it is very sharp
+ColdShoulder,Cold shoulder,FrostExhaust,SnowGlobe,Hurt,.02,7,Freeze,1,17,.2,CFF4FF,IceBurst,"Whoever hurts you stands still, and so do all the others",Winter in the back and winter on the dash
+EightPies,"Eight arms, eight pies",GiantOctopus,Bobblehead,Every,0,7,Fan,8,3,.3,C85BE8,ScoopLands,Eight pies fly out ahead of the car,It nods every time one of the arms throws
+PullThePlug,Pull the plug,BlackHoleDrain,RustyAnchor,Kills,700,8,Whirl,1,24,.6,3A4FA0,ClamBite,Every 700 beaten surfers open a giant drain ahead,The hole is there. Something heavy should hang in it
+TheyComeInPeace,They come in peace,UFO,CrystalBall,Every,0,12,Juggle,1,15,.4,8CFF9A,PianoHighNote,Everybody near you floats up and comes down again,Somebody saw them coming
+CrabCrossing,Crab crossing,CrabCrew,TrafficCone,Rams,80,4,Sides,6,3.5,.35,FF7A3C,ClamSnap,After 80 rams crabs run out to the left and the right,They only walk sideways. Close the road for them
+SaturdayNight,Saturday night,DiscoBall,DiscoKeychain,Level,1,3,Dance,1,30,.2,FF9CF0,RaceCrowdCheer,Every new level makes the whole beach dance,One big one on the roof and one small one on the keys
+BubbleBath,Bubble bath,BubbleBlower,LawnSprinkler,Every,0,9,Rain,9,4.5,.3,BFEFFF,BubblePop,Nine soap bubbles drop on the crowd and burst,Just add water
+WhaleOfATip,Whale of a tip,WhaleDrop,LuckyPenny,Land,1.1,4,Coins,4,7,0,FFD84A,ClamPay,High jumps end in a splash of coins,Something very big found something very small
+FlamingoFamily,Flamingo family,InflatableFlamingo,PlasticFlamingo,Every,0,6,Orbit,5,9,.3,FF8AB8,GooseHonk,Five flamingos run circles around the car,One is full of air and one stands in a garden. They are related
+NowWithButter,Now with butter,PopcornCannon,ButterCharm,Chest,1,1,Star,12,3,.5,FFE27A,DecoyFireworks,Every chest bursts into popcorn,The snack is dry
+WaterFight,Water fight,SquirtGun,WateringCan,Every,0,7,Wave,1,26,.3,4CC9FF,CannonSplash,A wall of water sweeps the road ahead,Two ways to get wet and no roses
+Slapstick,Slapstick,FlipFlopLauncher,RubberChicken,Shaves,60,3,Fan,5,3.4,.35,FFE14D,StrikePin,After 60 near misses five chickens fly out ahead,Shoes are funny. Poultry is funnier. Drive close
+ChainReaction,Chain reaction,Pinball,Dominoes,Kills,300,4,Chain,14,16,.4,FFB02E,StrikePin,Every 300 beaten surfers start a chain of fourteen more,It bounces and the others fall over one by one
+JumpStart,Jump start,LightningLink,SpareBattery,Fast,0,3,Chain,6,15,.35,9FE8FF,PianoHighNote,At full speed sparks jump from surfer to surfer,All this power and nowhere to store it. Drive fast
+ReturnToSender,Return to sender,BoomerangSurfboard,PaperAirplane,Fast,0,4,Back,4,4.2,.35,F3F7FF,Slide,At full speed four boards come out at the back,One comes back and the other one never does. Drive fast
+HoopHop,Hoop hop,BunnyHop,HulaHoop,Land,.3,.8,Ring,1,11,.35,FF5FA8,DuckHop,Every hop sends a hoop rolling outwards,Jump through it
+AvalancheWarning,Avalanche warning,Snowball,Megaphone,Rams,120,5,Loud,1,24,.3,F4FBFF,SpeakerLoud,After 120 rams one shout stops everybody in front of you,It gets bigger and bigger. You should never shout near it
+MakeASplash,Make a splash,SidewaysSplash,BeachUmbrella,Drift,1.4,1,Wave,1,20,.4,39B7E8,CannonSplash,The end of a long drift throws a wave over the road ahead,You will need something to hide under. Drift for a while
+WithSprinkles,With sprinkles,Doughnut,SundaeDash,Circle,1,5,Snack,1,9,.25,FFB3D1,ScoopLands,A full circle repairs a bit of the car,Two desserts. One of them is made with tires
+PartyInTheAir,Party in the air,FlipBombs,Pinata,Flip,1,1,Rain,8,5,.45,FF6FD0,DecoyFireworks,Every flip drops a party on the crowd,Hang it up high and hit it upside down
+ExcuseMe,Excuse me,Backfire,WhoopeeCushion,Boosting,0,1,Sneeze,1,10,.18,B6E36A,CatHairball,Boosting blows everybody away from the car,Two noises nobody wants to explain
+RoofParty,Roof party,RoofTower,FireworkCrate,Kills,600,6,Rain,12,5,.4,FFC93C,DecoyFireworks,Every 600 beaten surfers start fireworks over the crowd,There is somebody up there and the party is in a box
