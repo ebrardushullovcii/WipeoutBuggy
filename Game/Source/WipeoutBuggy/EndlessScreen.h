@@ -58,7 +58,7 @@ private:
 	static FString TowerPicture(const ATowerActor& T);
 	FString NameOf(FName Piece) const;
 	/** A finger has no way of only pointing: what can't be taken back shows itself at the first tap and happens at the second. */
-	void Tap();
+	void Tap(bool bFinger);
 	void Turn(bool bToTowers);
 	void Back();
 
