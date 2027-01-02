@@ -12,7 +12,7 @@ namespace
 	/** The second special while it runs. */
 	FName Runs;
 	float Left = 0.f, Every = 0.f, Turned = 0.f;
-	int32 Used = 0, Count = 0, Steps = 0;
+	int32 Used = 0, TripSpecialBeatCount = 0, Steps = 0;
 	FVector2f Spot = FVector2f::ZeroVector;
 	FRandomStream Coin;
 
@@ -32,7 +32,7 @@ namespace
 FString TripDriverRanks::SecondTitle(FName Driver) { const FTripStep* S = TripLadders::Find(Driver, 7); return S ? S->Title : FString(); }
 bool TripDriverRanks::HasSecond(FName Driver) { return TripLadders::Rank(Driver) >= 7 && TripLadders::Picked(TEXT("Special"), Driver) > 0; }
 int32 TripDriverRanks::Seconds() { return Used; }
-void TripDriverRanks::Leave() { Runs = FName(); Left = Every = Turned = 0.f; Used = Count = Steps = 0; Spot = FVector2f::ZeroVector; }
+void TripDriverRanks::Leave() { Runs = FName(); Left = Every = Turned = 0.f; Used = TripSpecialBeatCount = Steps = 0; Spot = FVector2f::ZeroVector; }
 
 void TripDriverRanks::Start(ARoadTrip& Trip, int32 Rank)
 {
@@ -88,7 +88,7 @@ bool TripDriverRanks::Second(ARoadTrip& Trip, FTripSpecial& Special)
 	const FVector At = Car.GetActorLocation();
 	const FVector2f C(At.X, At.Y), Way = FVector2f(Car.GetActorForwardVector().X, Car.GetActorForwardVector().Y).GetSafeNormal();
 	const double Now = Crowd.Clock();
-	Runs = Special.Who; Left = S->Value; Every = 0.f; Count = 0; Turned = 0.f; Spot = C; ++Used;
+	Runs = Special.Who; Left = S->Value; Every = 0.f; TripSpecialBeatCount = 0; Turned = 0.f; Spot = C; ++Used;
 	Special.Left = Special.Lasts = Left;
 	TripLadders::Tell(Trip, S->Title + TEXT("!")); Trip.Noise2D("TripSecond"); Car.Shake(.25f);
 	const auto Roll = [&](const FVector2f& To, float Pace, float Seconds, float Wide, float Flat, float Share, const FLinearColor& Color) -> FTripPush::FRoll&
@@ -153,7 +153,7 @@ void TripDriverRanks::Step(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& D
 		Fx.Disc(Ground(Trip, Did.C, 16.f), 3000.f, Fire, .08f);
 		if (bLast) { Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), Did.C - Did.Way * 1500.f, Did.Way, 3600.f, 1300.f, TripLadders::Power(200.f), TripLadders::Power(1.1f), "Special", 1500.f); Trip.Noise("TripBurnout", Did.At); Fx.Ring(Did.At, 1600.f, Fire, .5f); }
 	}
-	else if (Runs == "DJCoconut" && bNow) { Every = .85f; ++Count; Bang(Trip, Did.At, 8.f + 4.f * Count, 50.f, .3f, Count % 2 ? Pink : Gold, 500.f); Trip.Noise("SpeakerLoud", Did.At, 1.f, 1.15f - .05f * Count); }
+	else if (Runs == "DJCoconut" && bNow) { Every = .85f; ++TripSpecialBeatCount; Bang(Trip, Did.At, 8.f + 4.f * TripSpecialBeatCount, 50.f, .3f, TripSpecialBeatCount % 2 ? Pink : Gold, 500.f); Trip.Noise("SpeakerLoud", Did.At, 1.f, 1.15f - .05f * TripSpecialBeatCount); }
 	else if (Runs == "TinaTorque") // four wrenches go round the car
 	{
 		Turned += 5.5f * Dt;
@@ -172,7 +172,7 @@ void TripDriverRanks::Step(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& D
 		Fx.Snowman(P, float(Crowd.Clock()) * 60.f, 1.6f); Fx.Disc(P + FVector(0, 0, 18), 3800.f, Violet, .07f);
 		if (bLast) { Bang(Trip, P, 15.f, 170.f, 1.f, Violet, 1200.f); Fx.Splash(P, 2.2f, EFxLook::Snow); Trip.Noise("GlareHorn", P, 1.f, 1.2f); }
 	}
-	else if (Runs == "BellaForte" && Did.Rams && bNow) { Every = .2f; Bang(Trip, Did.At, 8.f, 55.f, .5f, Pink, 800.f); Trip.Noise("PianoHighNote", Did.At, .7f, 1.f + .1f * (Count++ % 6)); }
+	else if (Runs == "BellaForte" && Did.Rams && bNow) { Every = .2f; Bang(Trip, Did.At, 8.f, 55.f, .5f, Pink, 800.f); Trip.Noise("PianoHighNote", Did.At, .7f, 1.f + .1f * (TripSpecialBeatCount++ % 6)); }
 	else if (Runs == "CaptainJetlag" && bNow) { Every = .4f; for (FSurfer* S : Crowd.Gather(Did.C, 7000.f)) if (!S->bDead) Crowd.Chill(*S, S->Info->bBoss ? .45f : .8f, 1.f); }
 	else if (Runs == "AuntieGravity" && bNow) // stars fall on the biggest ones
 	{

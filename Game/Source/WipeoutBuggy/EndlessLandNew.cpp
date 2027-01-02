@@ -8,7 +8,7 @@ namespace
 	/** The park's plazas stand in rows like bottles in a crate, so straight paths lead from each one to the six around it. Shaders/trip_park.hlsl has the same numbers. */
 	constexpr double PlazaStep = 150., PlazaRow = 129.9038;
 	/** How wide a square of the quilt is. Shaders/trip_nap.hlsl has the same number. */
-	constexpr double Square = 24.;
+	constexpr double SquareMetres = 24.;
 	double ToLine(double At, double Every) { return FMath::Abs(At - FMath::FloorToDouble(At / Every + .5) * Every); }
 }
 
@@ -84,7 +84,7 @@ float FEndlessLand::NewHeight(const FLandZone& Z, int32 Index, double X, double 
 	else if (Z.Pattern == ELandPattern::Nap)
 	{
 		// Stuffed squares with a seam between them, and the legs of somebody tall. The road is ironed flat.
-		const float Seam = float(FMath::Min(ToLine(X, Square), ToLine(Y, Square))), Road = Smooth(float(FMath::Abs(PisteAt(X, Y)) - 5.) / 7.f);
+		const float Seam = float(FMath::Min(ToLine(X, SquareMetres), ToLine(Y, SquareMetres))), Road = Smooth(float(FMath::Abs(PisteAt(X, Y)) - 5.) / 7.f);
 		H += .9f * Road * (Smooth(Seam / 7.f) - .6f);
 		const double Across = X * .9211 + Y * .3894 + 22. * Noise(X / 240., Y / 240., 9300u), Leg = FMath::Abs(FMath::Abs(Across - (FMath::FloorToDouble(Across / 330.) + .5) * 330.) - 27.);
 		H += 7.5f * Smooth(float(20. - Leg) / 18.f) * Smooth(.35f + 1.2f * Noise(X / 210., Y / 210., 9301u));
@@ -121,7 +121,7 @@ bool FEndlessLand::NewPaint(const FLandZone& Z, double X, double Y, FLinearColor
 	if (Z.Pattern == ELandPattern::Nap)
 	{
 		static const FLinearColor Cloth[] = { FLinearColor(.72f, .25f, .25f), FLinearColor(.75f, .55f, .28f), FLinearColor(.25f, .45f, .5f), FLinearColor(.65f, .6f, .48f), FLinearColor(.4f, .3f, .55f), FLinearColor(.35f, .5f, .3f) };
-		C = FMath::Abs(PisteAt(X, Y)) < 5. ? FLinearColor(.25f, .3f, .36f) : Cloth[int32(Chance(FMath::FloorToInt32(X / Square), FMath::FloorToInt32(Y / Square), 64) * 6.f) % 6];
+		C = FMath::Abs(PisteAt(X, Y)) < 5. ? FLinearColor(.25f, .3f, .36f) : Cloth[int32(Chance(FMath::FloorToInt32(X / SquareMetres), FMath::FloorToInt32(Y / SquareMetres), 64) * 6.f) % 6];
 		return true;
 	}
 	return false;

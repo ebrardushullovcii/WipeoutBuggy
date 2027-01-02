@@ -43,7 +43,7 @@ namespace ModeTrophiesLocal
 		Mine.SetBoolField(Name, true);
 		return true;
 	}
-	int32 Count(double Of) { return int32(FMath::CountBits(uint64(Of))); }
+	int32 Count(double Of) { return int32(FMath::CountBits64(uint64(Of))); }
 	FObj FileOf(const TCHAR* Name) { FSafeFile File(Name, FSafeFile::IsTest()); FSafeFile::EFound Found; return File.Load(Found); }
 
 	// ---------------------------------------------------------------- Tower Defense

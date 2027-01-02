@@ -11,7 +11,7 @@
 
 namespace
 {
-	TSet<FName> In;
+	TSet<FName> PackedIn;
 	FTripBook& Book() { return FTripBook::Get(); }
 	FName PinKey(FName Card) { return FName(*(TEXT("Pin.") + Card.ToString())); }
 	FName HadKey(FName Card) { return FName(*(TEXT("Had@") + Card.ToString())); }
@@ -59,7 +59,7 @@ namespace
 
 int32 TripPacking::Most(ETripCard Kind) { return Kind == ETripCard::Weapon ? Weapons : Kind == ETripCard::Effect ? Effects : Kind == ETripCard::Souvenir ? Souvenirs : 0; }
 bool TripPacking::IsPinned(FName Card) { return Book().Note(PinKey(Card)) > 0.f; }
-const TSet<FName>& TripPacking::Packed() { return In; }
+const TSet<FName>& TripPacking::Packed() { return PackedIn; }
 
 int32 TripPacking::Pinned(ETripCard Kind)
 {
@@ -79,18 +79,18 @@ bool TripPacking::Pin(FName Card, ETripCard Kind, bool bPin)
 struct FTripPacking : FTripExtra
 {
 	virtual FName Name() const override { return "Packing"; }
-	virtual void Leave() override { In.Reset(); }
+	virtual void Leave() override { PackedIn.Reset(); }
 
 	virtual bool Allows(FName Card) const override
 	{
-		if (In.IsEmpty() || In.Contains(Card)) return true;
+		if (PackedIn.IsEmpty() || PackedIn.Contains(Card)) return true;
 		const ETripCard Kind = KindOf(Card);
 		return Kind == ETripCard::Weapon ? !bGuns : Kind == ETripCard::Effect ? !bHelps : Kind != ETripCard::Souvenir || !bGifts;
 	}
 
 	virtual void Start(ARoadTrip& Trip) override
 	{
-		In.Reset();
+		PackedIn.Reset();
 		const FLoadout& Load = Trip.Arms()->Load;
 		FRandomStream Dice(Trip.Seed() * 41 + 23);
 		TSet<FName> Now;
@@ -130,14 +130,14 @@ struct FTripPacking : FTripExtra
 			Helps.Rest();
 		}
 		if (bGifts) { for (const FTripHas& H : Trip.Meta.Souvenirs) Gifts.Put(H.Name, true); Gifts.Wanted(); Gifts.Rest(); }
-		In = Now;
+		PackedIn = Now;
 	}
 
 	virtual void Keep(FJsonObject& Out) const override
 	{
-		if (In.IsEmpty()) return;
+		if (PackedIn.IsEmpty()) return;
 		FString All;
-		TArray<FName> Names = In.Array();
+		TArray<FName> Names = PackedIn.Array();
 		Names.Sort([](const FName& A, const FName& B) { return A.ToString() < B.ToString(); });
 		for (const FName N : Names) All += (All.IsEmpty() ? TEXT("") : TEXT(" ")) + N.ToString();
 		Out.SetStringField(TEXT("in"), All);
@@ -148,7 +148,7 @@ struct FTripPacking : FTripExtra
 		FString All; double Kinds = 0.;
 		if (!From.TryGetStringField(TEXT("in"), All) || !From.TryGetNumberField(TEXT("kinds"), Kinds)) return;
 		TArray<FString> Names; All.ParseIntoArray(Names, TEXT(" "));
-		In.Reset(); for (const FString& S : Names) In.Add(FName(*S));
+		PackedIn.Reset(); for (const FString& S : Names) PackedIn.Add(FName(*S));
 		bGuns = int32(Kinds) & 1; bHelps = int32(Kinds) & 2; bGifts = int32(Kinds) & 4;
 	}
 
@@ -183,6 +183,6 @@ namespace
 		Many(TEXT("Souvenirs a trip takes along (0 takes all)"), TEXT("TripPackSouvenirs"), TripPacking::Souvenirs);
 		Many(TEXT("How many of a kind can be pinned"), TEXT("TripPackPins"), TripPacking::Pins);
 		Many(TEXT("How many you never had come along by themselves"), TEXT("TripPackFresh"), TripPacking::Fresh);
-		P.Action(TEXT("What is in the trunk"), [] {}, [] { return In.Num() ? FString::Printf(TEXT("%d cards"), In.Num()) : FString(TEXT("Everything")); }).Live();
+		P.Action(TEXT("What is in the trunk"), [] {}, [] { return PackedIn.Num() ? FString::Printf(TEXT("%d cards"), PackedIn.Num()) : FString(TEXT("Everything")); }).Live();
 	}, [](UWorld* World) { return FGameModes::InMenu("RoadTrip") || ARoadTrip::In(World) != nullptr; });
 }

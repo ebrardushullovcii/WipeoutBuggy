@@ -21,7 +21,7 @@ using namespace TripFreight;
 
 namespace
 {
-	TArray<FPiece> Kept;
+	TArray<FPiece> KeptPieces;
 	TArray<FCustomer> KeptCustomers;
 
 	FTripBook& Book() { return FTripBook::Get(); }
@@ -42,7 +42,7 @@ namespace
 
 const TArray<FPiece>& TripFreight::All()
 {
-	if (Kept.Num()) return Kept;
+	if (KeptPieces.Num()) return KeptPieces;
 	TripTables::Read(TEXT("trip_freight.csv"), [](const FDataRow& R)
 	{
 		FPiece P;
@@ -50,9 +50,9 @@ const TArray<FPiece>& TripFreight::All()
 		P.Stops = FMath::Max(R.Int("Stops"), 1); P.Pay = R.Int("Pay"); P.Rules = TripRules::In(R.Text("Rules")); P.Stats = TripRules::In(R.Text("Stats"));
 		P.Trim.Name = P.Name; P.Trim.Piece = R.Name("Piece"); P.Trim.Clip = R.Name("Clip"); P.Trim.Kind = TripTrims::EKind::Tow; P.Trim.Move = TripTrims::EMove::Wheels; P.Trim.Title = P.Title; P.Trim.Icon = P.Icon;
 		P.Trim.Scale = R.Num("Scale"); P.Trim.Up = R.Num("Up");
-		Kept.Add(P);
+		KeptPieces.Add(P);
 	});
-	return Kept;
+	return KeptPieces;
 }
 
 const TArray<FCustomer>& TripFreight::Customers()
@@ -69,7 +69,7 @@ const FPiece* TripFreight::Find(FName Name) { return Name.IsNone() ? nullptr : A
 const FCustomer* TripFreight::Customer(FName Name) { return Name.IsNone() ? nullptr : Customers().FindByPredicate([Name](const FCustomer& C) { return C.Name == Name; }); }
 int32 TripFreight::For(FName Customer) { return FMath::RoundToInt(Book().Note(Key(TEXT("For"), Customer))); }
 float TripFreight::Best(FName Piece) { return Book().Note(Key(TEXT("Best"), Piece)); }
-void TripFreight::Reload() { Kept.Reset(); KeptCustomers.Reset(); }
+void TripFreight::Reload() { KeptPieces.Reset(); KeptCustomers.Reset(); }
 bool TripFreight::IsOpen() { return bFreight && Book().IsOpenAlways("Feature", "Freight"); }
 
 bool TripFreight::IsKnown(const FPiece& P)

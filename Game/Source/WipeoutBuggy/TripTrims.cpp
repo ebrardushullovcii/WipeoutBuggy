@@ -18,15 +18,15 @@ using namespace TripTrims;
 
 namespace
 {
-	constexpr int32 Kinds = int32(EKind::Count), MostNodes = 8, RodParts = 5, RopeParts = 3;
-	const TCHAR* const KindWords[Kinds] = { TEXT("Top"), TEXT("Air"), TEXT("Tow"), TEXT("Fall"), TEXT("Horn") };
-	const TCHAR* const Shelves[Kinds] = { TEXT("Antenna"), TEXT("In the air"), TEXT("On a string"), TEXT("Boss falls"), TEXT("Horns") };
-	const FLinearColor Colors[Kinds] = { FLinearColor(.1f, .45f, .5f), FLinearColor(.13f, .33f, .7f), FLinearColor(.75f, .17f, .1f), FLinearColor(.42f, .25f, .7f), FLinearColor(.9f, .5f, .08f) };
+	constexpr int32 TrimKinds = int32(EKind::Count), MostNodes = 8, RodParts = 5, RopeParts = 3;
+	const TCHAR* const KindWords[TrimKinds] = { TEXT("Top"), TEXT("Air"), TEXT("Tow"), TEXT("Fall"), TEXT("Horn") };
+	const TCHAR* const Shelves[TrimKinds] = { TEXT("Antenna"), TEXT("In the air"), TEXT("On a string"), TEXT("Boss falls"), TEXT("Horns") };
+	const FLinearColor TrimColors[TrimKinds] = { FLinearColor(.1f, .45f, .5f), FLinearColor(.13f, .33f, .7f), FLinearColor(.75f, .17f, .1f), FLinearColor(.42f, .25f, .7f), FLinearColor(.9f, .5f, .08f) };
 
 	/** In the art's own axes and in metres: where the antenna stands, how high the whole car is, and where it ends at the back. */
 	struct FMast { float Back = 1.5f, Left = .75f, Up = 1.2f, Top = 2.1f, Tail = 1.9f, Wide = 1.25f; };
 
-	TArray<FTrim> Kept;
+	TArray<FTrim> KeptTrims;
 	TMap<FName, FMast> Masts;
 
 	FTripBook& Book() { return FTripBook::Get(); }
@@ -44,7 +44,7 @@ namespace
 	/** The body without the art's own axes: it faces +X, and its place is the middle of the ground under the car. */
 	FTransform FrameOf(const ABuggyPawn& Car) { const FTransform T = Car.GetBody()->GetComponentTransform(); return FTransform(T.GetRotation() * FRotator(0., 90., 0.).Quaternion(), T.GetLocation()); }
 
-	float Hash(int32 i, int32 k) { const float X = FMath::Sin(i * 12.9898f + k * 78.233f) * 43758.5453f; return X - FMath::FloorToFloat(X); }
+	float HashOf(int32 i, int32 k) { const float X = FMath::Sin(i * 12.9898f + k * 78.233f) * 43758.5453f; return X - FMath::FloorToFloat(X); }
 
 	/** Where a car is and how it moves. */
 	struct FCarNow
@@ -60,7 +60,7 @@ namespace
 	/** Everything that hangs on one car. The road has one, and the picture in the garage another. */
 	struct FRig
 	{
-		const FTrim* Is[Kinds] = {};
+		const FTrim* Is[TrimKinds] = {};
 		FVector2f Lean = FVector2f::ZeroVector, LeanBy = FVector2f::ZeroVector;
 		FVector Was = FVector::ZeroVector, Push = FVector::ZeroVector;
 		FQuat Face = FQuat::Identity;
@@ -139,7 +139,7 @@ namespace
 					// Nothing on a string stays down for long.
 					if (T.Move != EMove::Walk && Fast > 500.f && (N.Next -= Dt) <= 0.f)
 					{
-						N.Next = .25f + .9f * Hash(int32(Clock * 60.f), i);
+						N.Next = .25f + .9f * HashOf(int32(Clock * 60.f), i);
 						N.Fall = FMath::Min(Fast * .12f, 330.f) * (T.Move == EMove::Roll ? .7f : 1.f);
 					}
 				}
@@ -260,7 +260,7 @@ namespace
 	FTripTile TileOf(const FTrim& T)
 	{
 		FTripTile Out;
-		Out.Name = T.Name; Out.Title = T.Title; Out.What = T.What; Out.Icon = T.Icon; Out.Color = Colors[int32(T.Kind)]; Out.bDisc = true;
+		Out.Name = T.Name; Out.Title = T.Title; Out.What = T.What; Out.Icon = T.Icon; Out.Color = TrimColors[int32(T.Kind)]; Out.bDisc = true;
 		const int32 Price = Costs(T);
 		if (Has(T)) { Out.bPicked = Worn(T.Kind) == &T; return Out; }
 		if (FTripGoal How; Book().HowToOpen("Trim", T.Name, How)) { Out.bOpen = false; Out.How = How.What; Out.Now = How.Now; Out.Need = How.Need; return Out; }
@@ -273,22 +273,22 @@ namespace
 
 const TArray<FTrim>& TripTrims::All()
 {
-	if (Kept.Num()) return Kept;
+	if (KeptTrims.Num()) return KeptTrims;
 	TripTables::Read(TEXT("trip_trims.csv"), [](const FDataRow& R)
 	{
 		FTrim T;
 		T.Name = FName(*R.Cells[0]); T.Piece = R.Name("Piece"); T.Clip = R.Name("Clip"); T.Title = R.Text("DisplayName"); T.What = R.Text("What"); T.Icon = R.Text("Icon");
 		T.Scale = R.Num("Scale"); T.Up = R.Num("Up"); T.Gap = R.Num("Gap"); T.Many = R.Int("Many"); T.Price = R.Int("Price");
-		for (int32 i = 0; i < Kinds; ++i) if (R.Text("Kind") == KindWords[i]) T.Kind = EKind(i);
+		for (int32 i = 0; i < TrimKinds; ++i) if (R.Text("Kind") == KindWords[i]) T.Kind = EKind(i);
 		static const TCHAR* const Ways[] = { TEXT(""), TEXT("Fly"), TEXT("Hover"), TEXT("Bump"), TEXT("Roll"), TEXT("Wheels"), TEXT("Walk") };
 		const FString Move = R.Text("Move");
 		if (T.Kind == EKind::Horn) T.Sound = FName(*Move);
 		else for (int32 i = 1; i < UE_ARRAY_COUNT(Ways); ++i) if (Move == Ways[i]) T.Move = EMove(i);
-		Kept.Add(T);
+		KeptTrims.Add(T);
 	});
 	Masts.Reset();
 	TripTables::Read(TEXT("trip_masts.csv"), [](const FDataRow& R) { Masts.Add(FName(*R.Cells[0]), { R.Num("Back"), R.Num("Left"), R.Num("Up"), R.Num("Top"), R.Num("Tail"), R.Num("Wide") }); });
-	return Kept;
+	return KeptTrims;
 }
 
 const FTrim* TripTrims::Find(FName Name) { return All().FindByPredicate([Name](const FTrim& T) { return T.Name == Name; }); }
@@ -318,7 +318,7 @@ bool TripTrims::Buy(const FTrim& T)
 }
 
 int32 TripTrims::Owned() { int32 Out = 0; for (const FTrim& T : All()) Out += Has(T); return Out; }
-void TripTrims::Reload() { Kept.Reset(); Masts.Reset(); }
+void TripTrims::Reload() { KeptTrims.Reset(); Masts.Reset(); }
 
 /** The trip calls it like every other extra. */
 struct FTripTrims : FTripExtra
@@ -375,11 +375,11 @@ struct FTripTrims : FTripExtra
 		for (int32 i = 0; i < Many; ++i)
 		{
 			FBit B;
-			const float A = (i + Hash(i, 1)) / Many * UE_TWO_PI, Out = 260.f + 420.f * Hash(i, 2);
+			const float A = (i + HashOf(i, 1)) / Many * UE_TWO_PI, Out = 260.f + 420.f * HashOf(i, 2);
 			B.At = At + FVector(FMath::Cos(A) * 90.f, FMath::Sin(A) * 90.f, 130.f);
-			B.Speed = With + FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, 750.f + 700.f * Hash(i, 3));
-			B.Axis = FVector(Hash(i, 4) - .5f, Hash(i, 5) - .5f, Hash(i, 6) * .4f).GetSafeNormal();
-			B.Spin = 3.f + 7.f * Hash(i, 7); B.Born = Clock + .025f * i;
+			B.Speed = With + FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, 750.f + 700.f * HashOf(i, 3));
+			B.Axis = FVector(HashOf(i, 4) - .5f, HashOf(i, 5) - .5f, HashOf(i, 6) * .4f).GetSafeNormal();
+			B.Spin = 3.f + 7.f * HashOf(i, 7); B.Born = Clock + .025f * i;
 			Bits.Add(B);
 		}
 	}
@@ -527,8 +527,8 @@ namespace
 		UTunePanel* Me = &Panel;
 		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		P.Switch(TEXT("Things on the car that only look good"), "TripTrims", [] { return bTrims; }, [](bool b) { bTrims = b; }).Starts(1).EveryCar();
-		static const TCHAR* const Says[Kinds] = { TEXT("Try the next one on the antenna"), TEXT("Try the next one in the air"), TEXT("Try the next one on a string"), TEXT("Try what flies when a boss falls"), TEXT("Try the next horn") };
-		for (int32 i = 0; i < Kinds; ++i)
+		static const TCHAR* const Says[TrimKinds] = { TEXT("Try the next one on the antenna"), TEXT("Try the next one in the air"), TEXT("Try the next one on a string"), TEXT("Try what flies when a boss falls"), TEXT("Try the next horn") };
+		for (int32 i = 0; i < TrimKinds; ++i)
 			P.Action(Says[i], [i]
 			{
 				const TArray<FTrim>& List = All();

@@ -18,38 +18,38 @@ using namespace TripBossPhotos;
 
 namespace
 {
-	TArray<FRow> Kept;
-	TArray<FFight> Log;
+	TArray<FRow> KeptPhotos;
+	TArray<FFight> FightLog;
 	const int32 Pays[Shots] = { 400, 300, 300 };
 	FTripBook& Book() { return FTripBook::Get(); }
 	FName Key(FName Boss, int32 Shot) { return FName(*FString::Printf(TEXT("Photo.%s.%d"), *Boss.ToString(), Shot)); }
 	FString Called(FName Boss) { const FEnemyInfo* Info = FGameData::Get().Enemies.Find(Boss); return Info ? Info->DisplayName : Boss.ToString(); }
-	float Time(const FRow& R) { return R.Seconds * Slower; }
+	float TimeOf(const FRow& R) { return R.Seconds * Slower; }
 }
 
 const TArray<FRow>& TripBossPhotos::All()
 {
-	if (Kept.Num()) return Kept;
+	if (KeptPhotos.Num()) return KeptPhotos;
 	TripTables::Read(TEXT("trip_boss_photos.csv"), [](const FDataRow& R)
 	{
 		FRow P;
 		P.Boss = FName(*R.Cells[0]); P.Seconds = R.Num("Seconds"); P.Need = FMath::Max(R.Int("Need"), 1); P.bRam = R.Text("Way") == TEXT("Ram"); P.Ask = R.Text("Ask");
 		P.Titles[0] = R.Text("Untouched"); P.Titles[1] = R.Text("Fast"); P.Titles[2] = R.Text("Own");
-		Kept.Add(P);
+		KeptPhotos.Add(P);
 	});
-	return Kept;
+	return KeptPhotos;
 }
 
 bool TripBossPhotos::Has(FName Boss, EShot Shot) { return Book().Note(Key(Boss, int32(Shot))) > .5f; }
 int32 TripBossPhotos::Taken() { int32 N = 0; for (const FRow& R : All()) for (int32 i = 0; i < Shots; ++i) N += Has(R.Boss, EShot(i)); return N; }
-void TripBossPhotos::Reload() { Kept.Reset(); }
-const TArray<FFight>& TripBossPhotos::Fights() { return Log; }
+void TripBossPhotos::Reload() { KeptPhotos.Reset(); }
+const TArray<FFight>& TripBossPhotos::Fights() { return FightLog; }
 
 int32 TripBossPhotos::Worth(const FFight& Of)
 {
 	const FRow* R = All().FindByPredicate([&Of](const FRow& X) { return X.Boss == Of.Boss; });
 	if (!R || Of.Level == "Easy") return 0;
-	return (Of.Hurt <= .05f ? 1 : 0) | (Of.Seconds <= Time(*R) ? 2 : 0) | ((R->bRam ? Of.Rams : Of.Tricks) >= R->Need ? 4 : 0);
+	return (Of.Hurt <= .05f ? 1 : 0) | (Of.Seconds <= TimeOf(*R) ? 2 : 0) | ((R->bRam ? Of.Rams : Of.Tricks) >= R->Need ? 4 : 0);
 }
 
 struct FTripBossPhotos : FTripExtra
@@ -61,7 +61,7 @@ struct FTripBossPhotos : FTripExtra
 	TArray<FPrint> Prints;
 
 	virtual FName Name() const override { return "BossPhotos"; }
-	virtual void Start(ARoadTrip& Trip) override { Watches.Reset(); Prints.Reset(); Log.Reset(); }
+	virtual void Start(ARoadTrip& Trip) override { Watches.Reset(); Prints.Reset(); FightLog.Reset(); }
 	virtual void Leave() override { Watches.Reset(); Prints.Reset(); }
 
 	virtual void Step(ARoadTrip& Trip, float Dt) override
@@ -92,7 +92,7 @@ struct FTripBossPhotos : FTripExtra
 		FFight F;
 		F.Boss = Who; F.Level = Trip.Journey.Level.Name; F.Seconds = Trip.News.RoundSeconds - W.Began; F.Hurt = Trip.Foes.Hurts.FindRef(Who) - W.HurtWas; F.Tricks = W.Tricks; F.Rams = W.Rams;
 		if (bPhotos) F.Got = Worth(F);
-		Log.Add(F);
+		FightLog.Add(F);
 		int32 New = 0, Pay = 0;
 		for (int32 i = 0; i < Shots; ++i)
 		{
@@ -148,8 +148,8 @@ TArray<FTripTile> TripScrapbook::PhotoTiles()
 		T.Name = Key(R.Boss, i); T.Icon = SRoundScreens::EnemyIcon(R.Boss); T.Color = Colors[i]; T.bDisc = true;
 		T.bOpen = TripBossPhotos::Has(R.Boss, EShot(i));
 		T.Title = T.bOpen ? R.Titles[i] : Who;
-		T.Note = i == 0 ? FString(TEXT("No hit")) : i == 1 ? FString::Printf(TEXT("%d seconds"), FMath::RoundToInt(Time(R))) : FString(TEXT("Own trick"));
-		const FString Ask = i == 0 ? Who + TEXT(": win without being hit by a single move of this boss") : i == 1 ? FString::Printf(TEXT("%s: win in %d seconds"), *Who, FMath::RoundToInt(Time(R))) : Who + TEXT(": ") + R.Ask;
+		T.Note = i == 0 ? FString(TEXT("No hit")) : i == 1 ? FString::Printf(TEXT("%d seconds"), FMath::RoundToInt(TimeOf(R))) : FString(TEXT("Own trick"));
+		const FString Ask = i == 0 ? Who + TEXT(": win without being hit by a single move of this boss") : i == 1 ? FString::Printf(TEXT("%s: win in %d seconds"), *Who, FMath::RoundToInt(TimeOf(R))) : Who + TEXT(": ") + R.Ask;
 		T.What = T.bOpen ? Ask + TEXT("\n\nDone, and here is the picture") : FString(TEXT("A photo for the scrapbook. Easy trips don't count"));
 		T.How = Ask;
 		Out.Add(T);
@@ -168,7 +168,7 @@ namespace
 		P.Switch(TEXT("Photos of beaten bosses"), "TripPhotos", [] { return bPhotos; }, [](bool b) { bPhotos = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Time for a quick one"), TEXT("x"), "TripPhotoTime", .1, .3, 5, 1, [] { return Slower; }, [](double V) { Slower = float(V); }).Starts(1).EveryCar();
 		P.Action(TEXT("Show the next photo"), [] { static int32 Next = 0; if (All().Num()) { Show(All()[Next / Shots % All().Num()].Boss, EShot(Next % Shots)); ++Next; } }).Live().When(OnRoad);
-		P.Action(TEXT("The last fight"), [] {}, [] { return Log.IsEmpty() ? FString(TEXT("None yet")) : FString::Printf(TEXT("%s: %.0f seconds, hit for %.0f, own trick %d times, %d rams"), *Called(Log.Last().Boss), Log.Last().Seconds, Log.Last().Hurt, Log.Last().Tricks, Log.Last().Rams); }).Live().When(OnRoad);
+		P.Action(TEXT("The last fight"), [] {}, [] { return FightLog.IsEmpty() ? FString(TEXT("None yet")) : FString::Printf(TEXT("%s: %.0f seconds, hit for %.0f, own trick %d times, %d rams"), *Called(FightLog.Last().Boss), FightLog.Last().Seconds, FightLog.Last().Hurt, FightLog.Last().Tricks, FightLog.Last().Rams); }).Live().When(OnRoad);
 		P.Action(TEXT("Get all photos"), [] { for (const FRow& R : All()) for (int32 i = 0; i < Shots; ++i) Book().SetNote(Key(R.Boss, i), 1.f); }, [] { return FString::Printf(TEXT("%d of %d"), Taken(), Most()); }).Live();
 		P.Action(TEXT("Forget all photos"), [] { Book().Prune([](FName K) { return K.ToString().StartsWith(TEXT("Photo.")); }); }).Live();
 	}, ShowPhotoPage);
