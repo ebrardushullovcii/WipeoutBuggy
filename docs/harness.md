@@ -256,6 +256,15 @@ It only measures. The tables say what did how much damage with which towers side
 
 **Spoiler warning.** The cases beginning with `finds_` and `race_find` check the locations and saved rewards by placing a car along the route. The `after_win_` group covers the ending, including interrupted and repeated play. Their source and failure messages can reveal details.
 
+## Two thumbs on a phone
+
+`thumbs: normal` in a scenario lets two thumbs drive instead of keys, through the game's own `STouchControls`. They react late, slide, slip off and let go now and then. `good` and `clumsy` do that less and more. `python3 harness/thumb_bench.py` plays the same seeds with keys and with thumbs and compares them.
+
+- **How clumsy a thumb is, was guessed.** Nobody has measured a real player yet, so a difference between keys and thumbs shows a direction and no exact number.
+- **Don't count on Easy.** Both win nearly every round there: 99 and 100 of 100.
+- **Boost and drift together** are one thumb sliding from one button to the other, as in the game.
+- **`flips_attempted` also counts the thumb trembling in the air.** `flips_landed` is the one to compare.
+
 ## Random player
 
 ```
