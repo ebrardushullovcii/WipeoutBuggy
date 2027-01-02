@@ -37,13 +37,13 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 
 ## How hard it is
 
-**Newest count, 2 January,** with the small pool at the start, the ladders, the dares and tougher levels. Eight players from nothing, 193 trips in total: two beginners, two average drivers who take any card, two average ones who choose, and two good ones. They took every new route first, drove a dare about every fourth trip and went to easy after three wrecks in a row.
+**Newest count, 2 January,** with the small pool at the start, the ladders, the dares and tougher levels. Eight players from nothing, 195 trips in total: two beginners, two average drivers who take any card, two average ones who choose, and two good ones. They took every new route first, drove a dare about every fourth trip and went to easy after three wrecks in a row.
 
 | Trips | Won on medium | Nothing new to try |
 |---|---|---|
 | 1 to 5 | 13 of 32 | 2 of 40 |
 | 6 to 12 | 4 of 20 | 3 of 56 |
-| 13 to 25 | 33 of 61 | 7 of 97 or so |
+| 13 to 25 | 33 of 61 | 7 of 99 |
 
 - **Why the levels got tougher.** With a small pool a car is full and its weapons learn their tricks sooner, so 26 of 32 first trips on medium were won. Hard and wipeout went up with medium.
 - **Hard and wipeout with the shop** are only roughly known: 5 of 6 on hard and 1 of 5 on wipeout, with medium a little harder than now.

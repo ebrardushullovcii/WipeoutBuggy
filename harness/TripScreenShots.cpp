@@ -13,6 +13,7 @@
 #include "RoundController.h"
 #include "RoundScreens.h"
 #include "SignKit.h"
+#include "TripCurios2.h"
 #include "TripBook.h"
 #include "TripDares.h"
 #include "TripDeals.h"
@@ -76,6 +77,18 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	DriveTo(620.f, [&] { return T->News.RoundSeconds > 560.f && T->Hurts.Num() > 0 && T->Chain > 1; }); Save(*Screen, "drive-late");
 	{ const TGuardValue<int32> Limo(TripLadders::TryRule, TripLadders::Cars().IndexOfByKey(FName("StretchLimo")) + 1); DriveTo(T->News.RoundSeconds + 1.f, nullptr); for (FTripCarRules::FRule& R : TheTripCarRules().On) if (R.bBig) R.N = 6; Save(*Screen, "drive-rule"); FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-rule-all"); FCalmScreen::ShowAll(-1.f); }
 	{ const TGuardValue<int32> None(T->BossId, 0); T->Moment.SignLeft = 0.f; T->Merged = "DanceFloor"; T->MergeLands(); T->Moment.SignLeft = 1.4f; Save(*Screen, "merge-sign"); T->Moment.SignLeft = 0.f; T->Moment.Wave = -1.f; }
+	{
+		// The souvenirs and rules with the longest words, as cards, and what they say while driving.
+		TArray<FName> Long[2]; for (const FName N : TripCurios2::Names()) Long[TripCurios2::IsRule(N)].Add(N);
+		for (const bool bRule : { false, true })
+		{
+			Long[bRule].Sort([](FName A, FName B) { return TripCards::Find(A)->What.Len() > TripCards::Find(B)->What.Len(); });
+			T->Meta.Deck.Reset(); for (int32 i = 0; i < (bRule ? 3 : 5); ++i) T->Meta.Deck.Add(T->Meta.Card(*TripCards::Find(Long[bRule][i])));
+			T->Meta.Now = bRule ? ETripPick::Rule : ETripPick::Chest; ++T->Meta.Dealt; T->SelectedCard = 1; const TGuardValue<bool> Open(T->Loot()->bPicking, true), Loot(T->bLooting, true); Save(*Screen, bRule ? "cards-curios-rules" : "cards-curios"); T->Meta.Close(); T->SelectedCard = 0;
+		}
+		const TArray<FTripHas> Was = T->Meta.Souvenirs, Rules = T->Meta.Rules; for (const FName N : { FName("SundaeDash"), FName("GlassDuck"), FName("FortuneCookie"), FName("PawnShark"), FName("HolidayTraffic"), FName("TrafficLight") }) T->Meta.Give(*T, N);
+		DriveTo(T->News.RoundSeconds + 15.f, nullptr); Save(*Screen, "drive-curios"); T->Meta.Souvenirs = Was; T->Meta.Rules = Rules; T->Meta.Refresh(*T);
+	}
 	FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-all"); FCalmScreen::ShowAll(-1.f);
 	T->bPauseTrip = true; Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-settings"); T->Pages.Settings.Close();
 	Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-ask"); T->Press(EKeys::Escape); Save(*Screen, "pause"); T->bPauseTrip = false;
