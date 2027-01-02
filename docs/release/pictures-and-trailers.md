@@ -46,7 +46,7 @@ People see the first four without clicking. At least four have to be suitable fo
 
 ## Trailer, 60 seconds
 
-Play from the first second, no logo first. Cuts on the music, with the game's own sounds. All songs in the game are our own. Don't use the earlier ones from Google Flow Music, which can get a film taken down or claimed.
+Play from the first second, no logo first. Cuts on the music, with the game's own sounds. The songs made with Google Flow Music can get a film taken down or claimed, so use one of our own pieces.
 
 | Seconds | What |
 |---|---|

@@ -56,7 +56,7 @@ Everything here describes what is in the game today. Put a line in for achieveme
 
 Steam asks about AI that made something players see or hear, also on the store page. Tools that only make the work faster don't count. Answer yes to pre-generated, no to live-generated.
 
-> AI tools helped to make this game. Its 3D models, textures, icons, sound effects and songs come from programs written with the help of AI. Recorded instruments play the songs. Texts were written with the help of AI. Driver voices are synthesized and are not based on real people. Everything was chosen, changed and tested for this game, and nothing is generated while you play.
+> AI tools helped to make this game. Its 3D models, textures, icons and sound effects come from programs written with the help of AI. Some of the songs were generated with Google Flow Music. Texts were written with the help of AI. Driver voices are synthesized and are not based on real people. Everything was chosen, changed and tested for this game, and nothing is generated while you play.
 
 If the capsule pictures are made with an image generator, add: "The store pictures were made with the help of AI."
 
