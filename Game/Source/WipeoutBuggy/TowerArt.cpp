@@ -103,7 +103,7 @@ bool FTowerArt::IsNonShadowTowerFx(const UStaticMesh* InMesh)
 		|| MeshName.Contains(TEXT("_Mark")) || MeshName.Contains(TEXT("_Splat"));
 }
 
-ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm, uint32 InStaggerId) const
+ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm, uint32 InStaggerId, bool bKeepOffscreen) const
 {
 	if (!bHasCam)
 	{
@@ -142,20 +142,21 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 
 	if (bOutside)
 	{
-		// Far behind or outside the generous frustum: pause visual updates completely until re-entry.
+		// Far behind or outside the generous frustum: pause visual updates completely until re-entry,
+		// unless bKeepOffscreen signals an active road effect that may still be visible (stepped at 10 Hz, never 60 Hz).
 		// On phones r.Shadow.DistanceScale=0.4 (~25 m), so off-screen towers > 25 m cast no shadow.
 		const double BehindCut = bPhoneInst ? -1200.0 : -3000.0;
 		const double OutCut = bPhoneInst ? 2500.0 : 5000.0;
-		if (Fwd < BehindCut || OutDistCm > OutCut)
+		if (!bKeepOffscreen && (Fwd < BehindCut || OutDistCm > OutCut))
 		{
 			InOutWasCulled = true;
 			return ETowerStep::Skip;
 		}
-		// Close off-screen towers can still cast shadows into view, so step them at 10 Hz (staggered on phone).
+		// Close off-screen towers (or towers with active road shows) step at 10 Hz.
 		const bool bDoShadowStep = bStagger ? FPhoneUnseen::IsTurn(InStaggerId, Frame, 6) : bFarTick;
 		if (!bDoShadowStep)
 		{
-			InOutWasCulled = true;
+			if (!bKeepOffscreen) InOutWasCulled = true;
 			return ETowerStep::Skip;
 		}
 		InOutWasCulled = false;

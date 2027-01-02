@@ -1575,7 +1575,8 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	const bool bPrevCulled = bWasCulled;
 	if (View && View->bHasCam)
 	{
-		StepMode = View->Evaluate(GetActorLocation() + FVector(0.0, 0.0, 900.0), 2200.0, FTowerArt::bThrottleFar, bPopChanged || bVisualDirty, bWasCulled, DistCm, uint32(FMath::Max(Index, 0)));
+		const uint32 StaggerId = (FPhoneCpu::Instances() && Info) ? GetTypeHash(Info->Name) : uint32(FMath::Max(Index, 0));
+		StepMode = View->Evaluate(GetActorLocation() + FVector(0.0, 0.0, 900.0), 2200.0, FTowerArt::bThrottleFar, bPopChanged || bVisualDirty, bWasCulled, DistCm, StaggerId);
 		if (StepMode == ETowerStep::Skip) return;
 		if (bInstanced) UpdateLodFromDistance(DistCm, View->LodDistScale);
 	}

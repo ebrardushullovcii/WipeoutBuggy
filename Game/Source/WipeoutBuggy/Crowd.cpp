@@ -745,7 +745,6 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 		FGroundHeights::FHoles Holes;
 		Holes.From = FromZ;
 		bool bAll = true;
-		bool bAnyHit = false;
 		for (int32 i = 0; i < 3; ++i)
 		{
 			FHitResult Hit;
@@ -755,11 +754,10 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 			Found[i] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
 			Holes.Found[i] = Found[i]; Holes.bHit[i] = bHit;
 			bAll &= bHit;
-			bAnyHit |= bHit;
 		}
 		const float Mid = Middle(Found);
-		// On a repeat open-sky miss (ocean/void with rising FromZ), prove the empty sky ceiling once so higher queries reuse it cleanly.
-		if (bWasHole && !bAnyHit && FromZ < 9700.f)
+		// On a repeat hole miss (ocean/void or partial edge with rising FromZ), prove the empty sky ceiling once so higher queries reuse it cleanly.
+		if (bWasHole && !bAll && FromZ < 9700.f)
 		{
 			float SafeCeiling = 9700.f;
 			for (int32 i = 0; i < 3; ++i)
@@ -1495,19 +1493,20 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	// The road's measured height follows a bridge or deck, even over a second road.
 	// Only leave it where the walking surface matches. Test each rider's own lane,
 	// including the landing spot, so a row can narrow at the edge of a wall.
+	const AFinds* Finds = AFinds::Of(Round);
 	const auto ClearLane = [&](const FVector2f& From, const FVector2f& To)
 	{
 		const FVector2f D = To - From;
 		const float Len2 = D.SizeSquared();
-		if (!Grid.CanWalk(From) || !Grid.CanWalk(To) || Grid.Left(To) < 0.f) return false;
+		float Prev = 0.f, EndZ = 0.f;
+		if (!Grid.SampleWalk(From, Prev) || !Grid.SampleWalk(To, EndZ) || Grid.Left(To) < 0.f) return false;
 		const int32 Steps = BreakingWaves::LaneSamples(D.Size(), Grid.CellSize());
-		float Prev = Grid.HeightAt(From);
-		const AFinds* Finds = AFinds::Of(Round);
+		const float InvSteps = 1.f / float(Steps);
 		for (int32 i = 1; i <= Steps; ++i)
 		{
-			const FVector2f P = From + D * (float(i) / Steps);
-			const float Z = Grid.HeightAt(P);
-			if (!Grid.CanWalk(P) || FMath::Abs(Z - Prev) > 55.f) return false;
+			const FVector2f P = From + D * (float(i) * InvSteps);
+			float Z = 0.f;
+			if (!Grid.SampleWalk(P, Z) || FMath::Abs(Z - Prev) > 55.f) return false;
 			if (Finds && (i == Steps || i % 5 == 0) && Finds->IsTaken(P, 30.f)) return false;
 			Prev = Z;
 		}

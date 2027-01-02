@@ -13,12 +13,6 @@ namespace
 
 // ---------------------------------------------------------------- one layer of squares
 
-int32 FWalkGrid::FLayer::Of(const FVector2f& At) const
-{
-	const int32 X = FMath::FloorToInt((At.X - X0) / Cell), Y = FMath::FloorToInt((-At.Y - Y0) / Cell);
-	return X < 0 || Y < 0 || X >= W || Y >= H ? INDEX_NONE : Y * W + X;
-}
-
 FVector2f FWalkGrid::FLayer::Middle(int32 i) const { return FVector2f(X0 + (i % W + 0.5f) * Cell, -(Y0 + (i / W + 0.5f) * Cell)); }
 
 template <class F> void FWalkGrid::FLayer::Around(int32 i, F&& Do) const

@@ -2,6 +2,7 @@
 #include "GlareAct.h"
 #include "InstancePool.h"
 #include "MovingWater.h"
+#include "PhoneUnseen.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
@@ -232,7 +233,21 @@ public:
 	}
 
 protected:
-	virtual bool KeepShapeWhenOffscreen() const override { return bBeam || Shorts.Num() > 0; }
+	virtual bool KeepShapeWhenOffscreen() const override
+	{
+		if (!bBeam && Shorts.IsEmpty()) return false;
+		if (FPhoneUnseen::OffscreenSkip())
+		{
+			const FViewCull& View = FViewCull::Current(R.GetWorld());
+			if (View.bValid)
+			{
+				if (bBeam && bAimed && View.InFrustum(AimAt, 1400.f)) return true;
+				for (const FShort& S : Shorts) if (View.InFrustum(S.At, 900.f)) return true;
+				return false;
+			}
+		}
+		return true;
+	}
 
 	virtual void Shape(float Dt) override
 	{

@@ -31,6 +31,14 @@ public:
 
 	bool CanWalk(const FVector2f& At) const;
 	bool IsInside(const FVector2f& At) const { return Fine.Of(At) != INDEX_NONE; }
+	/** Single-lookup walkability + ground height check (avoids calling Of() twice). */
+	FORCEINLINE bool SampleWalk(const FVector2f& At, float& OutZ) const
+	{
+		const int32 i = Fine.Of(At);
+		if (i == INDEX_NONE || !Fine.Dry.IsValidIndex(i) || !Fine.Dry[i]) return false;
+		OutZ = Fine.Z[i];
+		return true;
+	}
 	/** How high the water stands right now, in cm. */
 	float Water() const { return Stages.IsValidIndex(Now) ? Stages[Now].Water : -1e6f; }
 	/** How high the ground is, in cm. Zero outside of the map. */
@@ -72,7 +80,11 @@ private:
 		TArray<int16> Z;
 		TArray<uint8> Dry;
 
-		int32 Of(const FVector2f& At) const;
+		FORCEINLINE int32 Of(const FVector2f& At) const
+		{
+			const int32 X = FMath::FloorToInt((At.X - X0) / Cell), Y = FMath::FloorToInt((-At.Y - Y0) / Cell);
+			return X < 0 || Y < 0 || X >= W || Y >= H ? INDEX_NONE : Y * W + X;
+		}
 		FVector2f Middle(int32 i) const;
 		bool Linked(int32 A, int32 B, float Long) const { return Dry[A] && Dry[B] && FMath::Abs(Z[A] - Z[B]) <= FMath::Max(0.84f * Long, 35.f); }
 		/** Every neighbour that can be reached from a cell without cutting a corner. */

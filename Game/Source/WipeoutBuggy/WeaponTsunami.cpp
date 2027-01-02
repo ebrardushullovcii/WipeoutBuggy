@@ -288,7 +288,7 @@ private:
 			{
 				const float Ang = FMath::FRand() * 2.f * PI;
 				const FVector2f FlatAt = Center + FVector2f(FMath::Cos(Ang), FMath::Sin(Ang)) * Tide.Front;
-				Fx().Splash(FVector(FlatAt.X, FlatAt.Y, Floor(FlatAt, Tide.At.Z) + 100.f * Scale), 0.8f);
+				Fx().Splash(FVector(FlatAt.X, FlatAt.Y, VisualFloor(FlatAt, Tide.At.Z) + 100.f * Scale), 0.8f);
 			}
 		}
 		Tides.RemoveAll([](const FTide& Tide) { return Tide.Time >= 2.4f; });

@@ -460,8 +460,16 @@ UTexture2D* UTexture2D::CreateTransient(int32 X, int32 Y, EPixelFormat F, const 
 void UInstancedStaticMeshComponent::NoteBatch_(uint64_t N) const
 {
 	if (!FHarnessCounters::bTraceAllocs.load(std::memory_order_relaxed)) return;
-	const char* CC = Class_ ? Class_->CppName.c_str() : "?";
-	const char* OC = (Owner_ && Owner_->Class_) ? Owner_->Class_->CppName.c_str() : "?";
-	const std::string MN = Mesh_ ? ToUtf8(*Mesh_->GetName()) : std::string();
-	FHarnessCounters::RecordInstBatch(CC, OC, MN, N);
+	bool bNew = false;
+	FHarnessBatchSite* Site = FHarnessCounters::FindOrAddBatch(uintptr_t(this), bNew);
+	if (!Site) return;
+	if (bNew)
+	{
+		const char* CC = Class_ ? Class_->CppName.c_str() : "?";
+		const char* OC = (Owner_ && Owner_->Class_) ? Owner_->Class_->CppName.c_str() : "?";
+		const std::string MN = Mesh_ ? ToUtf8(*Mesh_->GetName()) : std::string("?");
+		std::snprintf(Site->Label, sizeof(Site->Label), "%s::%s/%s", OC, CC, MN.c_str());
+	}
+	++Site->Batches;
+	Site->Transforms += N;
 }
