@@ -48,13 +48,15 @@ $(OUT)/own/LandTests.o: LandTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/SurroundTests.o: SurroundTests.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
-$(OUT)/own/BossTests.o: BossTests.cpp TripBot.h $(OUT)/game.pch
+$(OUT)/own/BossTests.o: BossTests.cpp TripBot.h TripPerson.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/FoeTests.o: FoeTests.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/FeelTests.o: FeelTests.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
-$(OUT)/own/TripRuns.o: TripRuns.cpp TripBot.h $(OUT)/game.pch
+$(OUT)/own/TripPerson.o: TripPerson.cpp TripPerson.h TripBot.h $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/TripRuns.o: TripRuns.cpp TripBot.h TripPerson.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripBuilds.o: TripBuilds.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@

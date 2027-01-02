@@ -2,6 +2,7 @@
 // Each run is a process of its own and prints one line of JSON.
 #include "Stage.h"
 #include "TripBot.h"
+#include "TripPerson.h"
 #include "TripBook.h"
 #include "EndlessLand.h"
 #include "TripSettings.h"
@@ -36,13 +37,14 @@ namespace
 		for (const auto& [Kind, Env] : { std::pair{ "Level", "TRIP_LEVEL" }, { "Route", "TRIP_ROUTE" }, { "Car", "TRIP_CAR" } }) if (const char* Is = std::getenv(Env)) if (!FTripBook::Get().Pick(FName(Kind), FName(Is))) { std::printf("No %s called %s\n", Kind, Is); return 1; }
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Seed, *FString(Switches.c_str())), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FTripBot Bot; Bot.Who = FName(FString(Who.c_str())); Bot.Dice.Initialize(Seed);
+		const bool bPerson = FTripPerson::IsPerson(Bot.Who); FTripPerson Person; if (bPerson) Person.Reset(Bot.Who, Seed);
 		double BossTime = 0, BossSeen = 0, Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<int, std::string> Fights; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;
 		// Where the trip goes: one letter for every ten seconds, and how long the longest stay in one piece of land was.
 		std::string Lands; FIntPoint Patch(99999, 99999); double Stay = 0, Longest = 0;
 		std::string Work; int Worked = 0, DoneWas = 0;
 		while (T->News.RoundSeconds < Seconds && !T->IsOver() && W->RealTimeSeconds < Seconds * 4)
 		{
-			const float Dt = 1.f / 60.f; const float Before = T->News.RoundSeconds; Bot.Drive(*T, Dt); W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0.f) continue; ++Frames;
+			const float Dt = 1.f / 60.f; const float Before = T->News.RoundSeconds; if (bPerson) Person.Drive(*T, Dt); else Bot.Drive(*T, Dt); W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0.f) continue; ++Frames;
 			const FVector At = T->Car()->GetActorLocation(); Metres += FVector::Dist2D(At, Last) * .01; Last = At; Fast += T->Car()->GetState().Velocity.Size2D() * .01 * D; Air += T->Car()->GetState().GroundedWheels ? 0 : D; Worst = FMath::Max(Worst, double(T->FloorAt(FVector2f(At.X, At.Y))) - At.Z);
 			if (const FSurfer* Boss = T->BossId ? T->Crowd()->Find(T->BossId) : nullptr) { const FVector To = Boss->Pos - At, V = T->Car()->GetState().Velocity; BossTime += D; if (!Boss->bUnder && InPicture(*T, Boss->Pos)) BossSeen += D; }
 			if (T->Jobs.Done + T->Jobs.Failed > Worked) { Worked = T->Jobs.Done + T->Jobs.Failed; if (const FTripJobInfo* J = T->Jobs.Info()) Work += (Work.empty() ? "\"" : ",\"") + ToUtf8(*J->Name.ToString()) + (T->Jobs.Done > DoneWas ? " +\"" : " -" + std::to_string(int(T->Jobs.Did)) + "\""); DoneWas = T->Jobs.Done; }
@@ -64,8 +66,17 @@ namespace
 		const double S = FMath::Max(T->News.RoundSeconds, .1f);
 		// Every fight: who, seconds, rams, what the rams took, what the weapons took, what was left at the last look, and how close his health was to its limit.
 		std::string Each; for (const auto& F : Fights) Each += (Each.empty() ? "" : ",") + F.second;
-		std::printf("{\"lands\":\"%s\",\"stay\":%.0f,\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"jobs\":%d,\"jobsFailed\":%d,\"bossSeconds\":[%s],\"bossSeen\":%.2f,\"fights\":[%s],\"by\":{%s},\"dealt\":{%s},\"work\":[%s],\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]}\n",
-			Lands.c_str(), Longest, Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, T->Jobs.Done, T->Jobs.Failed, Bosses.c_str(), BossTime > 0 ? BossSeen / BossTime : 0., Each.c_str(), By.c_str(), Done.c_str(), Work.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str());
+		std::string PersonJson;
+		if (bPerson)
+		{
+			const FPersonStats& PS = Person.Stats;
+			char PBuf[320];
+			std::snprintf(PBuf, sizeof PBuf, ",\"person\":{\"offscreen\":%d,\"late\":%d,\"tunnel\":%d,\"mistakes\":%d,\"switches\":%d,\"keyChanges\":%d,\"specials\":%d,\"specialIdle\":%.0f,\"cards\":%d,\"funCards\":%d,\"rerolls\":%d}",
+				PS.OffscreenDangers, PS.LateDangers, PS.TunnelMisses, PS.Mistakes, PS.FocusSwitches, PS.KeySteerChanges, PS.SpecialsUsed, PS.SpecialReadySeconds, PS.CardsPicked, PS.FunCardsPicked, PS.RerollsUsed);
+			PersonJson = PBuf;
+		}
+		std::printf("{\"lands\":\"%s\",\"stay\":%.0f,\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"minuteOne\":%d,\"speed\":%.1f,\"metres\":%.0f,\"near\":%.1f,\"alone\":%.3f,\"air\":%.3f,\"lost\":%.0f,\"peak\":%d,\"below\":%.0f,\"put back\":%d,\"bosses\":%d,\"jobs\":%d,\"jobsFailed\":%d,\"bossSeconds\":[%s],\"bossSeen\":%.2f,\"fights\":[%s],\"by\":{%s},\"dealt\":{%s},\"work\":[%s],\"last\":{%s},\"weapons\":[%s],\"minutes\":[%s]%s}\n",
+			Lands.c_str(), Longest, Seed, S, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, FirstAt, First, Fast / S, Metres, Close / S, Quiet / S, Air / S, Lost, T->News.Peak, Worst, T->Car()->Recoveries, T->BossCount, T->Jobs.Done, T->Jobs.Failed, Bosses.c_str(), BossTime > 0 ? BossSeen / BossTime : 0., Each.c_str(), By.c_str(), Done.c_str(), Work.c_str(), Final.c_str(), Load.c_str(), Minutes.c_str(), PersonJson.c_str());
 		std::fflush(stdout); return 0;
 	}
 }
@@ -75,7 +86,9 @@ bool SetTripLine(const std::string& Name, float V) { return SetLine(Name, V); }
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More)
 {
 	std::string Switches; for (const std::string& M : More) { const size_t E = M.find('='); if (M[0] == '-') Switches += " " + M; else if (E == std::string::npos || !SetTripLine(M.substr(0, E), float(std::atof(M.c_str() + E + 1)))) { std::printf("don't know %s\n", M.c_str()); return 1; } }
-	int Live = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4); std::fflush(stdout);
-	for (int S = 1; S <= Seeds; ++S) { if (Live >= AtOnce) { wait(nullptr); --Live; } const pid_t P = fork(); if (!P) _exit(One(Repo, Who, S, Seconds, Switches)); if (P > 0) ++Live; }
+	int Live = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4);
+	const int From = std::max(1, std::getenv("TRIP_SEED_FROM") ? std::atoi(std::getenv("TRIP_SEED_FROM")) : 1);
+	std::fflush(stdout);
+	for (int S = From; S < From + Seeds; ++S) { if (Live >= AtOnce) { wait(nullptr); --Live; } const pid_t P = fork(); if (!P) _exit(One(Repo, Who, S, Seconds, Switches)); if (P > 0) ++Live; }
 	int Bad = 0, St = 0; while (wait(&St) > 0) Bad += St != 0; return Bad ? 1 : 0;
 }

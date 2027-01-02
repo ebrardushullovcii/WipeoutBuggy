@@ -4,7 +4,9 @@
     make -C harness GAME=../Game/Source/WipeoutBuggy OUT=build          builds it once
     python3 harness/trip_count.py <driver> <how many> <level> [route=LastCall] [car=Dragster] [shop] [at=4] [Name=value]
 
-Drivers: new (beginner), player (average), good, ram, shy, worker (does every job). Levels: Easy, Medium, Hard, Wipeout.
+Drivers: new (beginner), player (average), good, ram, shy, worker (does every job),
+         evening (first evening at the keyboard), regular (human regular), fan (genre fan).
+Levels: Easy, Medium, Hard, Wipeout.
 Routes, cars: the names in data/trip_routes.csv and data/trip_cars.csv. shop: everything bought. at: trips at the same time.
 The rows per trip stay in /tmp/trip-count.txt: what did the damage, the bosses' seconds and every minute are in there.
 """
