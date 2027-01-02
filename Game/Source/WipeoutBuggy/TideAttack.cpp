@@ -351,7 +351,7 @@ namespace Tide
 				else if (!Spot(T,Reach,Way,Along)) break;
 				Shoot(Roads[Way].At(Along),.35f);
 				if (bSister) Lay(T,Item::Sister,Way,Along,1.e6f,44,P*4.6f,0,14,W.Top()*16+B);
-				else Lay(T,Item::Urchin,Way,Along,1.e6f,24,P*(B >= 1 ? 1.7f : 1.f),0,A >= 3 ? 4 : 3,A >= 3 ? 48 : B);
+				else Lay(T,Item::Urchin,Way,Along,1.e6f,24,P*(B >= 1 ? 1.7f : 1.f),0,A >= 3 ? 4 : 3,(A >= 3 ? 48 : 0) + B);
 				bDid = true;
 			}
 			if (A >= 4)
