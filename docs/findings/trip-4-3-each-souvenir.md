@@ -47,7 +47,7 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 
 ## Measured Results (Updated Per Batch)
 
-Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **15/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
+Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **17/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
 
 | Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -58,4 +58,5 @@ Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean
 | `SundaeDash` | 1 | Speed | 4/4 | 100.0% (+25.0) | 0.00% | 2.95 | 0 | 0 | 100.0% (+25.0) | 0.00% | 2.91 | 0 | 0 |
 | `PawnShark` | 2 | Water,Animals | 4/4 | 75.0% (+0.0) | 1.17% | 7.41 | 0 | 2 | 50.0% (-25.0) | 1.85% | 8.35 | 0 | 2 |
 | `GlassDuck` | 2 | Weird | 4/4 | 100.0% (+25.0) | 0.62% | 2.44 | 0 | 0 | 75.0% (+0.0) | 2.01% | 3.06 | 0 | 0 |
-| `DiscountGas` | 1 | Fire | 4/0 | 75.0% (+0.0) | 0.61% | 33.93 | 0 | 155 | - | - | - | - | - |
+| `DiscountGas` | 1 | Fire | 4/4 | 75.0% (+0.0) | 0.61% | 33.93 | 0 | 155 | 75.0% (+0.0) | 1.38% | 34.27 | 0 | 155 |
+| `Megaphone` | 1 | Speed | 4/0 | 75.0% (+0.0) | 0.41% | 5.96 | 0 | 0 | - | - | - | - | - |
