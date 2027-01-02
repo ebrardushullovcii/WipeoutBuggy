@@ -110,6 +110,10 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `trip_dares.csv`, `trip_luggage.csv` | Road Trip's odd trips with a trophy each, and what makes an ordinary trip harder for more pay. The rules they are made of are explained at the top of `TripDares.cpp`. `python3 harness/dare_count.py` drives them |
 | `passport` | The numbers of the passport for all modes: what brings a stamp, how many fill a page, and how many pages bring a gift. [docs/four-modes.md](../docs/four-modes.md) explains it |
 | `trip_days` | One headline of Road Trip's trips of the day, the week and surprises. `Rules` are those of the dares, `Stats` are numbers against the usual (with `\|` between), `Cars` the ones it works with (`None` for all), and `Long` whether it can be half of a week's trip |
+| `trip_habits` | One bad habit: another way to drive, switched on before a trip. Rules and Stats as in `trip_dares`, and `TripHabits.cpp` says at its top which rules only exist here. With a Route it's won by that route's wrong turn, which has a name (Turn), rules and numbers of its own. Without one it costs Price |
+| `trip_ideas` | A terrible idea: two bad habits. After a win with both on they take one place together |
+| `trip_buckets` | One deed of a car's bucket list: what is counted in one trip (Count) and how much. Two for each car, and the three for `All` belong to every list |
+| `trip_versions` | The other version of a car, for a finished bucket list, with Rules and Stats as in `trip_habits` |
 | `trip_detours` | One of the ten steps that make a won Road Trip route harder. Each keeps all steps before it. `Pay` is the gas money for the first win |
 | `trip_vacations`, `trip_stops`, `trip_keepsakes`, `trip_meetings` | Vacations in Road Trip: the journeys, the kinds of stops, what one brings home and who stands at the roadside. [road-trip-garage.md](../docs/road-trip-garage.md) explains them |
 | `trip_deals` | One deal at the roadside in Road Trip: what you get, what it costs in words, and its numbers, which `TripDeals.cpp` explains |

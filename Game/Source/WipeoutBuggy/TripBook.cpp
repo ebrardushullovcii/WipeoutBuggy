@@ -1,4 +1,5 @@
 #include "TripBook.h"
+#include "TripHabits.h"
 #include "Crossing.h"
 #include "ModeTrophies.h"
 #include "SignKit.h"
@@ -106,6 +107,7 @@ namespace
 			return Out;
 		}
 		if (Kind == "Trim") { const TripTrims::FTrim* T = TripTrims::Find(Name); return T ? T->Title : Name.ToString(); }
+		if (Kind == "Habit") { const TripHabits::FHabit* H = TripHabits::Find(Name); return H ? H->Title : Name.ToString(); }
 		if (Kind == "Badge") { const FTripSet* Set = FTripSets::Find(Name); return Set ? Set->Title : Name.ToString(); }
 		if (Kind == "Car" || Kind == "Driver")
 		{
@@ -127,6 +129,7 @@ namespace
 		if (Kind == "Dare") return TEXT("Dare");
 		if (Kind == "Look") return TEXT("Look");
 		if (Kind == "Trim") return TEXT("Car stuff");
+		if (Kind == "Habit") return TEXT("Bad habit");
 		if (const FTripPart* P = TripCards::Find(Name)) return TripCards::KindName(P->Kind);
 		return FGameData::Get().TripTable(TEXT("weapons")).Find(Name) ? TEXT("Weapon") : TEXT("Effect");
 	}
@@ -299,17 +302,30 @@ TArray<FTripGoal> FTripBook::Goals() const
 
 TArray<FTripGoal> FTripBook::Next(int32 Many) const
 {
-	TArray<FTripGoal> Out;
+	// Numbers that grow in every trip, whatever somebody does. They are always the closest, so a list of the closest would never say what to do.
+	static const TSet<FString> ByItself = { TEXT("With"), TEXT("Beat"), TEXT("Kills"), TEXT("Rammed"), TEXT("BoostRammed"), TEXT("Chests"), TEXT("Metres"), TEXT("TopSpeedSeconds"), TEXT("Money"), TEXT("Stars"), TEXT("AirSeconds"), TEXT("Flips"), TEXT("Shaves"), TEXT("Souvenirs"), TEXT("Evolutions"), TEXT("Gold"), TEXT("Damage"), TEXT("LowSeconds"), TEXT("Ranks"), TEXT("Trips"), TEXT("Minutes") };
+	TArray<FTripGoal> Deeds, Numbers;
 	bool bMoney = false;
 	for (const FTripGoal& G : Goals())
 	{
-		if (G.bDone || G.bSecret || Out.Num() >= Many) break;
-		if (G.Kind == "Trophy") continue; // they have a page of their own
-		// Something new comes before money, so only one of them pays.
+		if (G.bDone || Deeds.Num() >= Many) break;
+		if (G.bSecret || G.Kind == "Trophy") continue; // dares have a page of their own
 		const FTripGoalInfo* Info = All().FindByPredicate([&G](const FTripGoalInfo& X) { return X.Name == G.Name; });
-		if (Info && Info->Kind == "Money") { if (bMoney) continue; bMoney = true; }
-		Out.Add(G);
+		if (!Info) continue;
+		FString Of = Info->Count.ToString(), Rest; Of.Split(TEXT("@"), &Of, &Rest);
+		const bool bNumber = Info->bTotal && ByItself.Contains(Of);
+		// Something new comes before money, so only one of them pays.
+		if (Info->Kind == "Money") { if (bMoney || (bNumber && Numbers.Num())) continue; bMoney = true; }
+		if (!bNumber) Deeds.Add(G); else if (Numbers.Num() < Many) Numbers.Add(G);
 	}
+	if (Many < 2) { Deeds.Append(Numbers); Deeds.StableSort([](const FTripGoal& A, const FTripGoal& B) { return A.Now / FMath::Max(A.Need, .001f) > B.Now / FMath::Max(B.Need, .001f); }); Deeds.SetNum(FMath::Min(Deeds.Num(), Many)); return Deeds; }
+	// One thing to do, one that is nearly there by itself, and one for a longer while.
+	TArray<FTripGoal> Out;
+	FTripGoal Long; const bool bLong = TripHabits::Nearest(Long);
+	if (Deeds.Num()) { Out.Add(Deeds[0]); Deeds.RemoveAt(0); }
+	if (Numbers.Num()) { Out.Add(Numbers[0]); Numbers.RemoveAt(0); }
+	if (bLong && Out.Num() < Many) Out.Add(Long);
+	for (TArray<FTripGoal>* From : { &Deeds, &Numbers }) for (const FTripGoal& G : *From) if (Out.Num() < Many) Out.Add(G);
 	return Out;
 }
 

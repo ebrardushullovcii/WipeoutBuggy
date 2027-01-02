@@ -1,0 +1,16 @@
+Car,DisplayName,Rules,Stats,What
+Buggy,No roof,None,MaxHealth -.35|FireRate .3|TopSpeed .08,A third less car and everything on it is quicker
+Motorcycle,On one wheel,Comet .6,MaxHealth -.15,It hits as hard as it's fast. Don't look down
+MonsterTruck,Even more monster,None,CarSize .5|CrushDamage 70|TopSpeed -.12|FireRate -.2,Bigger than the road and about as smart
+TowTruck,Repo man,Fangs .7,Repairs -.9|Ram .5,It takes what it needs from whoever it hits
+IceCreamTruck,Meltdown,Fuse 32,DamageTaken .12,Every 32nd surfer goes off with sprinkles on top
+Lawnmower,Ride sideways,Sidewinder 1,None,Cuts twice as fast sideways and hardly at all straight on
+BumperCar,No insurance,Unarmed,Ram 2.6|MaxHealth .7|Stunts .6,No weapons at all. That's how bumper cars work
+SwanBoat,Ugly duckling,None,CarSize -.4|TopSpeed .22|MaxHealth -.2|Damage .1,Small and quick and a little offended
+Dragster,No parachute,Fast 42,Damage .35|Repairs .2,It never stops and everything hits a third harder
+StretchLimo,After party,Wheel 32,Luck .1,Somebody brought a wheel. It spins every 32 seconds
+SnowCat,Cabin fever,Mood 1.2,Repairs -.4,The more dents it has the more it means it
+PopcornHarvester,Extra salty,Fuse 28,Crowd .35|FoeHits .1,A third more guests and every 28th of them pops
+RunawayPiano,Out of tune,Breath 6 3.2,None,Six seconds of silence and then the whole song at once
+LostLuggage,Return to sender,Swap 75|Levels 4,Damage .1,New weapons every 75 seconds. None of them are yours
+FlyingSaucer,Gravity denied,Hops 5,AirDamage .55,It hops every 5 seconds and hits much harder up there

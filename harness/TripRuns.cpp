@@ -7,6 +7,8 @@
 #include "EndlessLand.h"
 #include "TripDares.h"
 #include "TripFreight.h"
+#include "TripHabits.h"
+#include "TripDares.h"
 #include "TripDeals.h"
 #include "TripTables.h"
 #include "TripLadders.h"
@@ -45,6 +47,16 @@ namespace
 		if (std::getenv("TRIP_SHOP")) FTripBook::Get().BuyAll();
 		if (std::getenv("TRIP_ROUTE")) for (const FName L : TripTables::Lands()) FTripBook::Get().Totals.FindOrAdd(FName(*(TEXT("Land@") + L.ToString()))) += 1.f; // any route, also the locked ones
 		if (std::getenv("TRIP_CAR")) TripSettings::bChallenges = false; // every car is open
+		// TRIP_HABIT=LeadFoot,@Buggy: bad habits, and the other version of a car. TRIP_TURN=1: the wrong turn of the route.
+		if (const char* Bad = std::getenv("TRIP_HABIT"))
+		{
+			TArray<FString> Each; FString(Bad).ParseIntoArray(Each, TEXT(",")); FTripBook& Book = FTripBook::Get();
+			for (const FString& E : Each)
+			{
+				if (E.StartsWith(TEXT("@"))) { for (int i = 0; i < TripHabits::Deeds; ++i) Book.SetNote(FName(*(TEXT("Deed.") + E.RightChop(1) + FString::Printf(TEXT(".%d"), i))), 1.f); TripHabits::SetVersion(FName(*E.RightChop(1)), true); }
+				else { Book.SetNote(FName(*(TEXT("Habit.Has.") + E)), 1.f); Book.SetNote(FName(*(TEXT("Habit.On.") + E)), 1.f); if (!TripHabits::Find(FName(*E))) { std::fprintf(stderr, "no habit %s\n", ToUtf8(*E).c_str()); return 1; } }
+			}
+		}
 		// TRIP_OPEN=Weapon,Effect,Stunt,Souvenir,Rule,Feature or all: a book that earned all of these and nothing else, without any steps of the car.
 		if (const char* Open = std::getenv("TRIP_OPEN"))
 		{

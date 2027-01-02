@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 class ARoadTrip;
+struct FTripRule;
 
 /** What the end of a trip, the book and the pages have to know about dares. The dares themselves are in TripDares.cpp and data/trip_dares.csv. */
 namespace TripDares
@@ -28,6 +29,12 @@ namespace TripDares
 	/** What was won and bought counts on the next trip, or on this one while it starts. Not on dares and trips of the day. */
 	bool IsOrdinary();
 	bool HasRule(FName What);
+	/** The same with its numbers, for the trip on the road: from a dare, from the luggage or from a bad habit. Null when it has none. */
+	const FTripRule* RuleNow(FName What);
+	/** The bad habits and the version of the car this trip began with, as in TripHabits::On. */
+	const FString& Habits();
+	/** F1: these on top of what the trip has, in place of what was tried before. */
+	void TryNow(ARoadTrip& Trip, const TArray<FTripRule>& Rules, const TArray<FTripRule>& Stats);
 	/** False when this trip isn't a step of a detour. Next is empty when there is none. */
 	bool Detour(FString& Title, FString& Next);
 	/** Somebody leaves the running stop of a vacation for another one: it counts as lost. False when there was nothing to give up. */

@@ -35,6 +35,7 @@ namespace TripGarage
 		{ TEXT("Today"), TEXT("New every day"), 1, TEXT("Day"), TEXT("Daily"), TEXT("fortune-cookie") },
 		{ TEXT("Vacation"), TEXT("Seven stops"), 1, TEXT("Vacation"), TEXT("Vacations"), TEXT("stamp-long-weekend") },
 		{ TEXT("Shop"), TEXT("It stays on every car"), 2, TEXT("Ware"), nullptr, TEXT("shop-toolbox") }, { TEXT("Car stuff"), TEXT("It only looks good"), 2, TEXT("Trim"), TEXT("Trimmings"), TEXT("trim-duck") }, { TEXT("Ranks"), TEXT("Driving makes them better"), 2, TEXT("Rank"), nullptr, TEXT("racing-stripes") },
+		{ TEXT("Bad habits"), TEXT("Other ways to drive"), 2, TEXT("Habit"), nullptr, TEXT("hot-potato") },
 		{ TEXT("Packing"), TEXT("Pin cards or leave them at home"), 2, TEXT("Home"), TEXT("Home"), TEXT("lost-sock") },
 		{ TEXT("Challenges"), TEXT("Each opens something"), 3, TEXT("Goal"), nullptr, TEXT("bumper-sticker") }, { TEXT("Album"), TEXT("Everything there is to find"), 3, TEXT("Card"), nullptr, TEXT("dash-cam") },
 		{ TEXT("Secrets"), TEXT("One in every land"), 3, TEXT("Secret"), nullptr, TEXT("crystal-ball") }, { TEXT("Scrapbook"), TEXT("Plates, letters and recipes"), 3, TEXT("Scrap"), nullptr, TEXT("keep-postcard") },
@@ -126,6 +127,7 @@ FTripTilePage* FTripPages::TilesOf(EPage Of)
 	case Secrets: return TripExtras::Page(ETripShelf::Secrets);
 	case Scrapbook: return TripExtras::Page(ETripShelf::Scrapbook);
 	case Trims: return TripExtras::Page(ETripShelf::Trims);
+	case Habits: return TripExtras::Page(ETripShelf::Habits);
 	default: return nullptr;
 	}
 }
@@ -154,7 +156,7 @@ bool FTripPages::HasBare() { return Exists(Shop); }
 bool FTripPages::Exists(EPage Of)
 {
 	if (!TripTabs::IsHere(Of)) return false;
-	if (Of != Freight && Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets && Of != Scrapbook && Of != Trims) return true;
+	if (Of != Freight && Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets && Of != Scrapbook && Of != Trims && Of != Habits) return true;
 	const FTripTilePage* Tiles = TilesOf(Of);
 	return Tiles && Tiles->Tiles(0).Num() > 0;
 }

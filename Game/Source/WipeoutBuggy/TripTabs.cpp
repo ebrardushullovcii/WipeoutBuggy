@@ -4,6 +4,7 @@
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripGarageLook.h"
+#include "TripHabits.h"
 #include "TripScrapbook.h"
 #include "TripScreens.h"
 #include "TripTables.h"
@@ -11,7 +12,7 @@
 
 namespace
 {
-	const TCHAR* const Names[] = { TEXT("Routes"), TEXT("Cars"), TEXT("Drivers"), TEXT("Weapons"), TEXT("Badges"), TEXT("Freight"), TEXT("Dares"), TEXT("Daily"), TEXT("Vacation"), TEXT("Shop"), TEXT("Trims"), TEXT("Ranks"), TEXT("Home"), TEXT("Goals"), TEXT("Album"), TEXT("Secrets"), TEXT("Scrapbook"), TEXT("Records") };
+	const TCHAR* const Names[] = { TEXT("Routes"), TEXT("Cars"), TEXT("Drivers"), TEXT("Weapons"), TEXT("Badges"), TEXT("Freight"), TEXT("Dares"), TEXT("Daily"), TEXT("Vacation"), TEXT("Shop"), TEXT("Trims"), TEXT("Ranks"), TEXT("Habits"), TEXT("Home"), TEXT("Goals"), TEXT("Album"), TEXT("Secrets"), TEXT("Scrapbook"), TEXT("Records") };
 	static_assert(UE_ARRAY_COUNT(Names) == FTripPages::Count);
 
 	/** One line of the table: a page, and one that comes along without a word. */
@@ -50,6 +51,7 @@ namespace
 		if (T.Fills == "Weapon") return Open(Book().Weapons()) > 0;
 		if (T.Fills == "Badge") return Open(Book().Badges()) > 0;
 		if (T.Fills == "Rank") return Book().Total("Ranks") >= 1.f;
+		if (T.Fills == "Habit") return TripHabits::IsHere();
 		if (T.Fills == "Scrap") return TripScrapbook::News() > 0 || TripScrapbook::PlatesFound() > 0;
 		if (T.Fills == "Feature") { FTripGoal How; return !Book().HowToOpen("Feature", TripGarage::Pages[T.Page].Feature, How); }
 		return true;

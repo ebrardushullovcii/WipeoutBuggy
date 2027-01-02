@@ -9,6 +9,7 @@
 #include "TripBook.h"
 #include "TripDares.h"
 #include "TripExtras.h"
+#include "TripHabits.h"
 #include "TripGround.h"
 #include "TripLaps.h"
 #include "TripRecipes.h"
@@ -258,9 +259,9 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	TripExtras::Step(Trip, Dt);
 
 	// ---- what changes while driving
-	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits64(uint64(Trip.SeenZones)) : 0.f);
+	Harder = Sum("Damage") + Stunts.Damage() + TripHabits::Harder() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits64(uint64(Trip.SeenZones)) : 0.f);
 	Load.Power.Harder = Harder;
-	Load.Power.Faster = (Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f) + Special.Faster() * (1.f + Load.Power.FireRate);
+	Load.Power.Faster = (Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f) + (Special.Faster() + TripHabits::Faster()) * (1.f + Load.Power.FireRate);
 	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .065f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder + Sum("Ram")) * Special.Ram();
 	const float Easy = (1.f - .8f * Stunts.Snow) * (Stunts.bRamming ? .3f : 1.f);
 	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy * (Trip.Buggy->GetState().bBoosting ? .3f : 1.f); // boost ploughs through a crowd

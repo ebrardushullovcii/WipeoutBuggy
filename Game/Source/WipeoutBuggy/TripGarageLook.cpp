@@ -1,6 +1,7 @@
 // How every page of the garage looks: the land of the chosen route behind it, four parts with their pages on top, cards to choose from at the left,
 // the one that is looked at on a plate at the right, and one big sign for driving off. It is the same order as on the islands of Tower Defense and the maps of the main game.
 #include "TripGarageLook.h"
+#include "TripHabits.h"
 #include "Challenges.h"
 #include "GameSettings.h"
 #include "InputCoreTypes.h"
@@ -138,6 +139,7 @@ void FTripPages::PaintTabs(const FPainter& P, ARoadTrip& Trip, float W)
 			case Shop: case Ranks: case Album: if (const FTripTilePage* Tiles = TilesOf(EPage(k))) S.Line = Tiles->Line(); break;
 			case Freight: if (const TripFreight::FPiece* F = TripFreight::Find(TripFreight::Picked())) { S.Line = TEXT("Packed"); S.Icon = F->Icon; } else S.Line = TEXT("3 offers"); break;
 			case Trims: S.Line = FString::Printf(TEXT("%d of %d"), TripTrims::Owned(), TripTrims::All().Num()); break;
+			case Habits: S.Line = TripHabits::HowManyOn() ? FString::Printf(TEXT("%d on"), TripHabits::HowManyOn()) : FString::Printf(TEXT("%d of 12 turns"), TripHabits::TurnsWon()); break;
 			case Scrapbook: S.Line = FString::Printf(TEXT("%d of %d found"), TripScrapbook::LettersAnswered() + TripScrapbook::PlatesFound() + TripRecipes::Found() + TripBossPhotos::Taken(), TripScrapbook::Letters().Num() + TripScrapbook::Plates().Num() * TripScrapbook::PlateLevels + TripRecipes::All().Num() + TripBossPhotos::Most()); break;
 			default: S.Line = TripGarage::Pages[k].About; break;
 			}

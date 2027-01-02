@@ -11,6 +11,14 @@
 #include "TripScrapbook.h"
 #include "TripSettings.h"
 #include "TripTables.h"
+#include "TripDetours.h"
+#include "TripFreight.h"
+#include "TripHabits.h"
+#include "TripLadders.h"
+#include "TripScreens.h"
+#include "TripTabs.h"
+#include <filesystem>
+#include <fstream>
 #include <cstdio>
 #include <cstring>
 #include <sstream>
@@ -68,6 +76,41 @@ namespace
 	/** With the tables there already, because the book is asked before the level opens. */
 	void Wake(const std::string& Repo) { FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank")); FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str()))); }
 
+	/** A trip that was driven before, as Career() writes it down. */
+	struct FDriven { std::string Who, Level, Route, Dare; int Trip = 0, Seconds = 0, Bosses = 0; bool bWon = false; TMap<FName, float> Counts; };
+	/** All of a folder's. The quick careers take their trips from here, so that the two hundredth trip costs a second and not two minutes. */
+	const std::vector<FDriven>& Driven(const std::string& Folder)
+	{
+		static std::vector<FDriven> All; if (All.size()) return All;
+		const auto Text = [](const std::string& L, const char* K) { const size_t At = L.find(std::string("\"") + K + "\":"); if (At == std::string::npos) return std::string(); size_t From = At + strlen(K) + 3; const bool bText = L[From] == '"'; From += bText; return L.substr(From, L.find_first_of(bText ? "\"" : ",}", From) - From); };
+		for (const auto& F : std::filesystem::directory_iterator(Folder))
+		{
+			if (F.path().extension() != ".trips") continue;
+			std::ifstream In(F.path()); for (std::string L; std::getline(In, L);)
+			{
+				FDriven D; D.Who = Text(L, "who"); D.Level = Text(L, "level"); D.Route = Text(L, "route"); D.Dare = Text(L, "dare"); D.Trip = std::atoi(Text(L, "trip").c_str()); D.Seconds = std::atoi(Text(L, "seconds").c_str()); D.Bosses = std::atoi(Text(L, "bosses").c_str()); D.bWon = Text(L, "won") == "true";
+				// What the trip's own end works out again isn't taken over.
+				static const char* const Own[] = { "Wins", "Route@", "Car@", "Bosses@", "Plates", "Letters", "Ranks", "Full", "CarRules", "Detour", "Dare", "Stamp", "Freight", "Carried", "Won", "Habit", "Deeds", "Ideas", "Bucket", "WrongTurns", "LuggageWin", "Day", "Week" };
+				size_t At = L.find("\"counts\":{"); if (At == std::string::npos) continue; At += 10;
+				while (L[At] == '"' || L[At] == ',') { At += L[At] == ','; const size_t End = L.find('"', At + 1); const std::string K = L.substr(At + 1, End - At - 1); char* Stop = nullptr; const float V = std::strtof(L.c_str() + End + 2, &Stop); At = Stop - L.c_str(); bool bOwn = false; for (const char* O : Own) bOwn |= K.rfind(O, 0) == 0; if (!bOwn) D.Counts.Add(FName(FString(K.c_str())), V); }
+				All.push_back(std::move(D));
+			}
+		}
+		return All;
+	}
+	/** Somebody like this, on a level like this, after about as many trips. The same route if there is one. */
+	const FDriven* LikeThis(const std::string& Folder, const std::string& Who, const std::string& Level, FName Route, FName Dare, int Trip, FRandomStream& Dice)
+	{
+		const FDriven* Out = nullptr; float Worst = 1e9f;
+		for (const FDriven& D : Driven(Folder))
+		{
+			if (Dare.IsNone() != D.Dare.empty() || D.Dare.find('@') != std::string::npos) continue;
+			const float Far = (D.Who != Who) * 30.f + (D.Level != Level) * 60.f + (D.Route != ToUtf8(*Route.ToString())) * 4.f + FMath::Abs(FMath::Min(Trip, 40) - FMath::Min(D.Trip, 40)) * .5f + Dice.FRand() * 14.f;
+			if (Far < Worst) { Worst = Far; Out = &D; }
+		}
+		return Out;
+	}
+
 	/** One player from the very first trip on, with challenges that open things: what each trip opened, and how far it got. */
 	int Career(const std::string& Repo, int Seed, int Trips)
 	{
@@ -76,7 +119,11 @@ namespace
 		// Four kinds of people: a beginner who takes any card, somebody who drives and picks like a person, an average and a good driver who know what they want.
 		static const char* const People[] = { "good", "new", "regular", "player" }; const int Kind = Seed % 4; const char* Env = std::getenv("TRIP_WHO"); const bool bAnyCard = Kind == 1 || Kind == 2;
 		struct FDareRow { FName Name; int32 Needs; }; TArray<FDareRow> AllDares; TripTables::Read(TEXT("trip_dares.csv"), [&](const FDataRow& R) { AllDares.Add({ FName(*R.Cells[0]), R.Int("Needs") }); });
-		for (int i = 1; i <= Trips; ++i)
+		// TRIP_KEEP=folder: the book is written down after every trip, and the next call goes on from there. Every trip also leaves a line of JSON in <seed>.trips.
+		const std::string Keep = std::getenv("TRIP_KEEP") ? std::string(std::getenv("TRIP_KEEP")) + "/" + std::to_string(Seed) : ""; int First = 1;
+		if (std::ifstream In(Keep + ".book"); !Keep.empty() && In) { In >> First >> Step >> Wrecks; In.ignore(); std::stringstream All; All << In.rdbuf(); if (!Book.Read(FString(All.str().c_str()))) return 1; Dice.Initialize(Seed * 1000 + First); }
+		if (!Keep.empty()) Trips = FMath::Min(Trips, First - 1 + (std::getenv("TRIP_ATONCE") ? std::atoi(std::getenv("TRIP_ATONCE")) : 12));
+		for (int i = First; i <= Trips; ++i)
 		{
 			// Whoever unlocks a car wants to drive it. Else any that is open.
 			TArray<FName> Cars, Drivers; for (const FTripChoice& C : Book.Cars()) if (C.bOpen) Cars.Add(C.Name); for (const FTripChoice& C : Book.Drivers()) if (C.bOpen) Drivers.Add(C.Name);
@@ -89,15 +136,55 @@ namespace
 			if (!Book.Pick("Route", Road) || !Book.Pick("Level", Levels[Level + 1])) { std::fprintf(stderr, "can't pick the route or the level\n"); return 1; }
 			// Every fourth trip is a dare, once the garage has them: the first that is open and hasn't been won.
 			FName Dare; if (i % 4 == 0 && Book.IsOpen("Feature", "Dares")) { TArray<FName> Can; for (const FDareRow& D : AllDares) if (D.Needs <= Book.Total("Dares") && Book.Total(FName(*(TEXT("Dare@") + D.Name.ToString()))) <= 0.f) Can.Add(D.Name); if (Can.Num()) Dare = Can[Dice.RandHelper(FMath::Min(Can.Num(), 4))]; }
+			// Now and then something else the garage has: a step of a detour, the trip of the day, a piece of freight.
+			if (!Keep.empty() && Dare.IsNone() && !NewRoads.Num())
+			{
+				if (i % 8 == 6) { TArray<FName> Can; for (const FName R : Roads) if (TripDetours::IsOpen(R) && TripDetours::Done(R) < TripDetours::Steps()) Can.Add(R); if (Can.Num()) { const FName R = Can[Dice.RandHelper(Can.Num())]; Dare = FName(*FString::Printf(TEXT("Detour@%s@%d"), *R.ToString(), TripDetours::Done(R) + 1)); } }
+				else if (i % 12 == 3 && TripTabs::IsHere(FTripPages::Daily)) Dare = FName(*FString::Printf(TEXT("Day@%d"), 20820 + i));
+			}
+			// A wrong turn now and then, and a bad habit on most trips once there are some.
+			if (!Keep.empty() && Dare.IsNone() && !NewRoads.Num() && TripTabs::IsHere(FTripPages::Habits))
+			{
+				if (i % 5 == 1) { TArray<FName> Can; for (const TripHabits::FHabit& H : TripHabits::All()) if (TripHabits::IsTurnOpen(H) && !TripHabits::IsTurnWon(H)) Can.Add(TripHabits::NameOf(H)); if (Can.Num()) Dare = Can[Dice.RandHelper(Can.Num())]; }
+				TArray<const TripHabits::FHabit*> Mine; for (const TripHabits::FHabit& H : TripHabits::All()) { TripHabits::Turn(H, false); if (TripHabits::Has(H)) Mine.Add(&H); }
+				TArray<const TripHabits::FIdea*> New; for (const TripHabits::FIdea& I : TripHabits::Ideas()) if (!TripHabits::IsHad(I) && TripHabits::Has(*TripHabits::Find(I.One)) && TripHabits::Has(*TripHabits::Find(I.Two))) New.Add(&I);
+				if (New.Num() && TripHabits::Places() > 1 && Dice.FRand() < .4f) { const TripHabits::FIdea* I = New[Dice.RandHelper(New.Num())]; TripHabits::Turn(*TripHabits::Find(I->One), true); TripHabits::Turn(*TripHabits::Find(I->Two), true); }
+				else if (Mine.Num() && Dice.FRand() < .5f) TripHabits::Turn(*Mine[Dice.RandHelper(Mine.Num())], true);
+				TripHabits::SetVersion(Book.Car(), Dice.FRand() < .5f);
+			}
+			if (!Keep.empty() && Book.IsOpen("Feature", "Freight")) { const TArray<FName> On = TripFreight::Board(); if (On.Num()) TripFreight::Pick(On[Dice.RandHelper(On.Num())]); }
 			TripDares::Want(Dare);
 			const int Way = Ways[Dice.RandHelper(6)]; const FPlan& Plan = Plans[bAnyCard ? 0 : Way]; const int Now = Seed * 100 + i; UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Now), Now); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 			FRunner Runner(Plan, Now); FTripBot Bot; Bot.Who = FName(FString(Env ? Env : Kind == 3 ? Plan.Bot : People[Kind])); Bot.Dice.Initialize(Now); const bool bPerson = FTripPerson::IsPerson(Bot.Who); FTripPerson Person; if (bPerson) Person.Reset(Bot.Who, Now); T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { return bPerson ? Person.PickCard(*T) : Runner.Pick(Cards); };
+			if (const char* Fast = std::getenv("TRIP_FAST"))
+			{
+				const FDriven* D = LikeThis(Fast, ToUtf8(*Bot.Who.ToString()), ToUtf8(*T->Journey.Level.Name.ToString()), T->Journey.Route.Name, Dare.ToString().Contains(TEXT("@")) ? FName() : Dare, i, Dice); if (!D) { std::fprintf(stderr, "no trip like this\n"); return 1; }
+				const auto Short = [&] { for (int f = 0; f < 80; ++f) { T->Health = T->MaxHealth; W->Step(1.f / 60.f); } }; Short();
+				for (const auto& C : D->Counts) T->Meta.Counted.FindOrAdd(C.Key) = C.Value;
+				T->News.RoundSeconds = D->Seconds; T->News.ExactSeconds = D->Seconds; T->BossCount = D->Bosses; Short();
+				const bool bWhole = Dare.IsNone() || Dare.ToString().Contains(TEXT("@")); if (bWhole) T->bWonTrip = D->bWon; else if (D->bWon) { T->Meta.Counted.FindOrAdd(FName(*(TEXT("Dare@") + Dare.ToString()))) = 1.f; T->Meta.Counted.FindOrAdd("Dares") = 1.f; }
+				T->bAtFinish = true;
+			}
 			while (T->News.RoundSeconds < 1500 && !T->IsOver() && !T->bAtFinish) { if (bPerson) Person.Drive(*T, 1.f / 60.f); else { Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); } W->Step(1.f / 60.f); }
 			if (!T->IsOver()) T->SaveTrip();
 			TripDares::FOver Over; const bool bMet = !Dare.IsNone() && TripDares::Is(Over) && Over.bMet; if (Dare.IsNone()) { Wrecks = T->bWonTrip ? 0 : Wrecks + 1; Step = T->bWonTrip ? FMath::Min(Level + 1, 2) : Level > 0 ? Level - 1 : Wrecks >= 3 ? -1 : Level; }
 			std::string Line = std::to_string(Seed) + " trip " + std::to_string(i) + "  " + ToUtf8(*Bot.Who.ToString()) + "-" + Plan.Name + ", " + ToUtf8(*T->Setup.Car.ToString()) + ", " + (Dare.IsNone() ? ToUtf8(*Road.ToString()) + (Level == 2 ? " wipeout" : Level == 1 ? " hard" : Level < 0 ? " easy" : "") : ToUtf8(*Dare.ToString()) + " dare") + "  " + ToUtf8(*FString::Printf(TEXT("%.1f min%s"), T->News.RoundSeconds / 60.f, (Dare.IsNone() ? T->bWonTrip : bMet) ? TEXT(" WON") : TEXT(""))) + ", level " + std::to_string(T->Rank) + ", earned " + std::to_string(Book.Earned()) + ", scrapbook " + std::to_string(TripScrapbook::LettersAnswered()) + "/" + std::to_string(TripScrapbook::PlatesFound()) + "/" + std::to_string(TripRecipes::Found()) + "  opened: ";
-			std::string Bags; for (bool bMore = true; bMore;) { bMore = false; TArray<FTripWare> Can; for (const FTripWare& W : Book.Shop()) if (W.bCanBuy) Can.Add(W); if (Can.Num()) { const FTripWare W = Can[Dice.RandHelper(Can.Num())]; bMore = Book.Buy(W.Key); Bags += ToUtf8(*W.Key.ToString()) + " "; } }
-			for (const FTripGoal& G : Book.Fresh()) Line += ToUtf8(*G.Name.ToString()) + " "; Line += " bought: " + Bags + "\n"; std::fwrite(Line.data(), 1, Line.size(), stdout); std::fflush(stdout);
+			// Every third trip or so somebody saves up for a habit and leaves the rest of the shop alone.
+			const TripHabits::FHabit* Wish = nullptr; if (!Keep.empty() && TripTabs::IsHere(FTripPages::Habits)) for (const TripHabits::FHabit& H : TripHabits::All()) if (H.Price > 0 && !TripHabits::Has(H) && (!Wish || H.Price < Wish->Price)) Wish = &H;
+			int32 Worth = 0; for (const FTripWare& X : Book.Shop()) Worth += !X.IsFull() && !X.IsEndless(); const bool bSaves = Wish && (Worth < 6 || Dice.FRand() < .35f);
+			if (Wish && Book.Money() >= Wish->Price) TripHabits::Buy(*Wish);
+			std::string Bags; for (bool bMore = !bSaves; bMore;) { bMore = false; TArray<FTripWare> Can; for (const FTripWare& W : Book.Shop()) if (W.bCanBuy) Can.Add(W); if (Can.Num()) { const FTripWare W = Can[Dice.RandHelper(Can.Num())]; bMore = Book.Buy(W.Key); Bags += ToUtf8(*W.Key.ToString()) + " "; } }
+			for (const FTripGoal& G : Book.Fresh()) Line += ToUtf8(*G.Name.ToString()) + " "; Line += " bought: " + Bags + "\n";
+			if (!Keep.empty())
+			{
+				const auto Esc = [](const FString& In) { return ToUtf8(*In.Replace(TEXT("\""), TEXT("'"))); }; std::string J = "{\"trip\":" + std::to_string(i) + ",\"who\":\"" + ToUtf8(*Bot.Who.ToString()) + "\",\"car\":\"" + ToUtf8(*T->Setup.Car.ToString()) + "\",\"driver\":\"" + ToUtf8(*T->DriverName().ToString()) + "\",\"route\":\"" + ToUtf8(*T->Journey.Route.Name.ToString()) + "\",\"level\":\"" + ToUtf8(*T->Journey.Level.Name.ToString()) + "\",\"dare\":\"" + (Dare.IsNone() ? "" : ToUtf8(*Dare.ToString())) + "\",\"won\":" + (T->bWonTrip || bMet ? "true" : "false") + ",\"seconds\":" + std::to_string(int(T->News.RoundSeconds)) + ",\"bosses\":" + std::to_string(T->BossCount) + ",\"earned\":" + std::to_string(Book.Earned()) + ",\"money\":" + std::to_string(Book.Money()) + ",\"spent\":" + std::to_string(Book.Spent()) + ",\"opened\":[";
+				bool bMore = false; for (const FTripGoal& G : Book.Fresh()) { J += std::string(bMore ? "," : "") + "[\"" + ToUtf8(*G.Name.ToString()) + "\",\"" + ToUtf8(*G.Kind.ToString()) + "\"]"; bMore = true; } J += "],\"bought\":\"" + Bags + "\",\"next\":["; bMore = false;
+				for (const FTripGoal& G : Book.Next(3)) { J += std::string(bMore ? "," : "") + "[\"" + ToUtf8(*G.Name.ToString()) + "\",\"" + Esc(G.What) + "\",\"" + Esc(G.Opens) + "\"," + std::to_string(G.Now / FMath::Max(G.Need, .001f)).substr(0, 5) + "]"; bMore = true; }
+				int32 Steps = 0, Top = 0, Detours = 0; for (const TArray<FName>* Of : { &TripLadders::Cars(), &TripLadders::Drivers() }) for (const FName N : *Of) { Steps += TripLadders::Rank(N); Top += TripLadders::Rank(N) >= TripLadders::Most(N); } for (const FTripRoute& R : TripRoutes::All()) Detours += TripDetours::Done(R.Name);
+				int32 Wares = 0; for (const FTripWare& X : Book.Shop()) Wares += !X.IsFull() && !X.IsEndless(); J += "],\"steps\":" + std::to_string(Steps) + ",\"full\":" + std::to_string(Top) + ",\"detours\":" + std::to_string(Detours) + ",\"dares\":" + std::to_string(int(Book.Total("Dares"))) + ",\"wares\":" + std::to_string(Wares) + ",\"turns\":" + std::to_string(TripHabits::TurnsWon()) + ",\"deeds\":" + std::to_string(int(Book.Total("Deeds"))) + ",\"lists\":" + std::to_string(int(Book.Total("BucketLists"))) + ",\"ideas\":" + std::to_string(int(Book.Total("Ideas"))) + ",\"habits\":" + std::to_string([] { int N = 0; for (const TripHabits::FHabit& H : TripHabits::All()) N += TripHabits::Has(H); return N; }()) + ",\"letters\":" + std::to_string(TripScrapbook::LettersAnswered()) + ",\"plates\":" + std::to_string(TripScrapbook::PlatesFound()) + ",\"recipes\":" + std::to_string(TripRecipes::Found()) + ",\"counts\":{";
+				bMore = false; for (const auto& C : T->Meta.Counts()) { J += std::string(bMore ? ",\"" : "\"") + ToUtf8(*C.Key.ToString()) + "\":" + std::to_string(C.Value); bMore = true; } J += "}}\n";
+				{ std::ofstream Out(Keep + ".trips", std::ios::app); Out << J; } { std::ofstream Out(Keep + ".new"); Out << i + 1 << " " << Step << " " << Wrecks << "\n" << ToUtf8(*Book.Text()); } std::rename((Keep + ".new").c_str(), (Keep + ".book").c_str());
+			} std::fwrite(Line.data(), 1, Line.size(), stdout); std::fflush(stdout);
 		}
 		std::string Left = std::to_string(Seed) + " not yet: "; for (const FTripGoal& G : Book.Goals()) if (!G.bDone) Left += ToUtf8(*G.Name.ToString()) + ToUtf8(*FString::Printf(TEXT(" %.0f/%.0f, "), G.Now, G.Need)); std::puts(Left.c_str()); std::fflush(stdout); return 0;
 	}
@@ -177,6 +264,7 @@ int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, dou
 	for (const std::string& M : More) { const size_t E = M.find('='); if (E == std::string::npos || !SetTripLine(M.substr(0, E), float(std::atof(M.c_str() + E + 1)))) { std::printf("don't know %s\n", M.c_str()); return 1; } }
 	TripSettings::bChallenges = false; // the plans play with everything open
 	int Live = 0, Bad = 0, St = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4); std::fflush(stdout);
+	if (const char* Only = std::getenv("TRIP_SEED"); Only && Which == "career") return Career(Repo, std::atoi(Only), int(Seconds));
 	if (Which == "career") { for (int S = 1; S <= Seeds; ++S) { if (Live >= AtOnce) { wait(&St); Bad += St != 0; --Live; } const pid_t Pid = fork(); if (!Pid) _exit(Career(Repo, S, int(Seconds))); if (Pid > 0) ++Live; } while (wait(&St) > 0) Bad += St != 0; return Bad ? 1 : 0; }
 	// play builds <repo> weigh <seeds> [level] weighs every weapon alone; weigh:SharkPack only that one.
 	if (Which.rfind("weigh", 0) == 0)

@@ -219,6 +219,7 @@ Blue lines differ from the default.
 | Survival weapon numbers, Survival merges | Only on a trip: every number of their tricks, and of the merges' own effects |
 | Survival dares | Start any of the 40 dares, win the running one, turn all weapons into other ones, and pack or unpack each piece of extra luggage for the next trip |
 | Survival days | Play as if it were some days later, start the trip of any day, of the week or any surprise trip by its number, and forget the medals of this week |
+| Survival bad habits | Try any bad habit or the other version of the car in the middle of a trip, take any wrong turn, how much habits do, how many at once, their plate on the screen, get all of them, finish the picked car's bucket list, and forget it all |
 | Survival detours | Start any of the ten steps on any route, and set how many are done there |
 | Survival vacations | Pack for any of the eight vacations, set its stamps, spare days and vacation money, one more keepsake, meet any of the 16 people at the roadside, or end the vacation |
 | Survival deals | Deals at the roadside on or off, when the first comes and how long until the next, where the sign stands and how wide it is, how much deals give and cost, and a button that puts up any of the six right now |

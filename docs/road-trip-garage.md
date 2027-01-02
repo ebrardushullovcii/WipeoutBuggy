@@ -116,6 +116,16 @@ A dare doesn't count as a win, and it doesn't change what was picked in the gara
 
 Ten steps for every route, 90 in all, from `data/trip_detours.csv`. The first one opens with a win there. Each step adds something and keeps everything from the steps before, with the car, driver and shop you own. It counts as an ordinary win for challenges, and each step pays once. They are on the page of the dares.
 
+## Wrong turns, bad habits and bucket lists
+
+For whoever has been everywhere, which is after about ten hours. One page of the garage (`TripHabits.cpp`), there from the sixth trip on once a route was won on medium.
+
+- **Wrong turns:** every route has an odd version of itself with a rule of its own, on the level that is picked but never on easy. Winning it pays 800 and brings a bad habit. It counts as an ordinary win too.
+- **Bad habits** change how a trip is driven, with something good and something bad about each: weapons that only work in a drift, coins that make weapons stronger until a hit shakes them out, a wheel that spins every 40 seconds, no weapons at all. Twelve come from wrong turns and eight cost 2,500 to 7,500. One can be on at a time, two after four wrong turns and three after all twelve.
+- **Bucket lists:** five deeds for every car, two of them its own. All five bring another version of the car, such as a bumper car without insurance and without weapons. Deeds count on medium or harder and pay 250 each.
+- Dares, trips of the day, vacations and barefoot have none of it. What is on is kept with a saved trip.
+- The garage shows one of them as the third of the nearest goals. The other two are something to do and something that fills by itself.
+
 ## Endless laps
 
 After the win the trip goes on in laps of four minutes (`TripLaps.cpp`, `data/trip_laps.csv`). Each of the ten laps brings a twist that stays, a trophy in the album and a choice of three great prizes that only exist there. After the tenth everything keeps getting harder, so nobody drives forever. Records are kept for every car and every route. `harness/lap_count.py` says how far test drivers get.

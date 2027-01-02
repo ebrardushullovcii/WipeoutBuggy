@@ -381,3 +381,15 @@ FreightKinds,One of everything,FreightKinds,Total,18,Trim,TowSofa,FreightTen,Fal
 SignOne,Somebody's favorite,FreightSigns,Total,1,Money,500,FreightOne,False,False,Get a sign for the door from a customer
 SignAll,All over the door,FreightSigns,Total,6,Money,4000,SignOne,False,False,Get the signs of all 6 customers
 SignGold,Employee of the year,FreightGold,Total,3,Trim,AirPiano,SignOne,False,False,Get 3 golden signs
+TurnOne,Left at the wrong sign,WrongTurns,Total,1,Money,500,None,False,False,Win a wrong turn
+TurnFour,No sense of direction,WrongTurns,Total,4,Money,1500,TurnOne,False,False,Win 4 wrong turns
+TurnAll,Lost on purpose,WrongTurns,Total,12,Money,5000,TurnFour,False,False,Win all 12 wrong turns
+HabitFive,Set in your ways,HabitWins,Total,5,Money,1000,TurnOne,False,False,Win 5 trips with a bad habit
+HabitTwenty,Beyond help,HabitWins,Total,20,Money,3000,HabitFive,False,False,Win 20 trips with a bad habit
+DeedsTen,Things to do before the scrapyard,Deeds,Total,10,Money,1000,None,False,False,Do 10 things from bucket lists
+DeedsAll,Nothing left to do,Deeds,Total,75,Money,6000,DeedsTen,False,False,Do everything on all 15 bucket lists
+BucketOne,One more before we go,BucketLists,Total,1,Money,1000,DeedsTen,False,False,Finish the bucket list of a car
+BucketFive,A full garage of memories,BucketLists,Total,5,Money,3000,BucketOne,False,False,Finish 5 bucket lists
+IdeaOne,It seemed like a good idea,Ideas,Total,1,Money,1000,TurnFour,False,False,Win with a terrible idea
+IdeaFive,Bad influence,Ideas,Total,5,Money,2500,IdeaOne,False,False,Win with 5 different terrible ideas
+IdeaAll,Should know better,Ideas,Total,14,Money,8000,IdeaFive,False,False,Win with all 14 terrible ideas

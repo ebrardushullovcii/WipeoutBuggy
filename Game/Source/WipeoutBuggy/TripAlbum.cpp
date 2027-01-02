@@ -13,6 +13,7 @@
 #include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripTables.h"
+#include "TripHabits.h"
 #include "TripTrims.h"
 
 namespace
@@ -199,6 +200,7 @@ FTripTile TripAlbum::TileOf(FName Kind, FName Name)
 	}
 	if (Kind == "Feature") { TripTables::Read(TEXT("trip_features.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Color = Sign::Hex(0x2F7DB8); return T; }
 	if (Kind == "Look") { T.Icon = TEXT("air-freshener"); T.What = TEXT("Something for the car to wear. It is on the page of secrets"); T.Color = Sign::Hex(0xD4A024); return T; }
+	if (Kind == "Habit") { if (const TripHabits::FHabit* H = TripHabits::Find(Name)) { T.Icon = H->Icon; T.What = H->What; } T.Color = Sign::Hex(0xC8361F); T.bDisc = true; return T; }
 	if (Kind == "Trim") { if (const TripTrims::FTrim* X = TripTrims::Find(Name)) { T.Icon = X->Icon; T.What = X->What; } T.Color = Sign::Hex(0x1A7F8C); T.bDisc = true; return T; }
 	if (Kind == "Trophy") { if (TripDares::Trophy(Name, T.Title, T.What)) T.Icon = TripDares::Icon(Name); else if (TripLaps::Trophy(Name, T.Title, T.What)) T.Icon = TripLaps::IconOf(Name); T.Color = Sign::Hex(0xB8860B); return T; }
 	if (Kind == "Badge") { T.What = TEXT("Wear it and start every trip with one card of this set"); T.Color = Sign::Hex(0xB23A48); return T; }

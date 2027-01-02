@@ -1,0 +1,34 @@
+Name,Car,Count,Amount,What
+Buggy1,Buggy,Doughnuts,12,Drive 12 full circles in one trip
+Buggy2,Buggy,AirSeconds,380,Spend 380 seconds in the air in one trip
+Motorcycle1,Motorcycle,Shaves,4000,"Race closely past 4,000 surfers in one trip"
+Motorcycle2,Motorcycle,TopSpeedSeconds,840,Drive at top speed for 14 minutes in one trip
+MonsterTruck1,MonsterTruck,Rammed,3000,"Ram 3,000 surfers in one trip"
+MonsterTruck2,MonsterTruck,Kills,105000,"Beat 105,000 surfers in one trip"
+TowTruck1,TowTruck,Jobs,2,Finish 2 jobs on the road in one trip
+TowTruck2,TowTruck,Doughnuts,20,Drive 20 full circles in one trip
+IceCreamTruck1,IceCreamTruck,Chests,35,Open 35 chests in one trip
+IceCreamTruck2,IceCreamTruck,Beat@SmallSurfer,28000,"Serve 28,000 small surfers in one trip"
+Lawnmower1,Lawnmower,Kills@Corn,18000,"Mow down 18,000 surfers in the corn in one trip"
+Lawnmower2,Lawnmower,Rammed,2500,"Ram 2,500 surfers in one trip"
+BumperCar1,BumperCar,BoostRammed,7000,"Ram 7,000 surfers with boost in one trip"
+BumperCar2,BumperCar,BossTricks,5,Beat 5 bosses with their own trick in one trip
+SwanBoat1,SwanBoat,Kills@Dam,18000,"Beat 18,000 surfers at the dam in one trip"
+SwanBoat2,SwanBoat,BestUnhurt,115,Go 115 seconds without a scratch
+Dragster1,Dragster,Metres,26000,Drive 26 km in one trip
+Dragster2,Dragster,TopSpeedSeconds,900,Drive at top speed for 15 minutes in one trip
+StretchLimo1,StretchLimo,Beat@WorriedMum,180,Calm down 180 worried moms in one trip
+StretchLimo2,StretchLimo,Souvenirs,40,Collect 40 souvenirs in one trip
+SnowCat1,SnowCat,Kills@Ski,9000,"Beat 9,000 surfers in the snow in one trip"
+SnowCat2,SnowCat,BestHops,20,20 jumps in a row right after each other
+PopcornHarvester1,PopcornHarvester,Kills@Corn,20000,"Pop 20,000 surfers in the corn in one trip"
+PopcornHarvester2,PopcornHarvester,Stars,27000,"Pick up 27,000 stars in one trip"
+RunawayPiano1,RunawayPiano,Flips,90,Land 90 flips in one trip
+RunawayPiano2,RunawayPiano,SellersDown,30,Pop 30 balloon sellers in one trip
+LostLuggage1,LostLuggage,Zones,7,See 7 different lands in one trip
+LostLuggage2,LostLuggage,Evolutions,8,Teach 8 weapons their trick in one trip
+FlyingSaucer1,FlyingSaucer,BestAir,9,Stay in the air for 9 seconds
+FlyingSaucer2,FlyingSaucer,Kills@Moon,16000,"Beat 16,000 surfers on the moon in one trip"
+All1,All,WonMedium,1,Win a trip with it on medium or harder
+All2,All,WonTurn,1,Win a wrong turn with it
+All3,All,WonHabit,1,Win on hard or Storm with it and a bad habit

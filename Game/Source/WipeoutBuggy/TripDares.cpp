@@ -34,6 +34,7 @@
 #include "TripDaily.h"
 #include "TripDetours.h"
 #include "TripExtras.h"
+#include "TripHabits.h"
 #include "TripRules.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
@@ -86,7 +87,7 @@ namespace
 		const TSharedPtr<FDare> D = MakeShared<FDare>(); D->Name = Name;
 		// An ordinary trip with nothing from the shop, no steps and no trophies.
 		if (Name == Bare) { D->bFair = D->bWhole = true; D->Title = TEXT("Barefoot"); }
-		else if (!TripDaily::Make(Name, *D) && !TripDetours::Make(Name, *D) && !TripVacation::Make(Name, *D)) return nullptr;
+		else if (!TripDaily::Make(Name, *D) && !TripDetours::Make(Name, *D) && !TripHabits::Make(Name, *D) && !TripVacation::Make(Name, *D)) return nullptr;
 		Made.Add(Name, D);
 		return D.Get();
 	}
@@ -132,6 +133,9 @@ struct FTripDares : FTripExtra
 	// ---- this trip
 	FName Mine;
 	TArray<FTripRule> Rules, Extra;
+	/** What is on in this trip, see TripHabits::On, and how many of the rules and numbers are only tried from the F1 menu. */
+	FString Habits;
+	int32 TriedRules = 0, TriedStats = 0;
 	/** Trophies that were on the shelf when the trip began. */
 	TMap<FName, float> Won;
 	float Pay = 0.f;
@@ -145,13 +149,14 @@ struct FTripDares : FTripExtra
 
 	const FTripRule* Rule(FName What) const { return Rules.FindByPredicate([What](const FTripRule& R) { return R.What == What; }); }
 
-	void Take(const FDare* D, FName Route)
+	void Take(const FDare* D, FName Route, const FString& With)
 	{
 		*this = FTripDares();
 		const FTripBook& Book = FTripBook::Get();
 		if (!D || !D->bFair) for (const FDare& One : Dares()) if (IsMet(One)) Won.FindOrAdd(One.Prize) += One.Value;
 		if (D) { Mine = D->Name; Rules = D->Rules; Extra = D->Stats; }
 		if (D && !D->bWhole) return;
+		if (!D || !D->bFair) { Habits = With; TripHabits::Pack(Habits, Rules, Extra); }
 		// An own route brings one along, and the route itself pays for it.
 		const FName Trouble = D ? FName() : TripOwnRoute::Trouble(Route);
 		if (!Trouble.IsNone()) for (const FBag& B : Bags()) if (B.Name == Trouble) { Rules.Append(B.Rules); Extra.Append(B.Stats); }
@@ -159,12 +164,22 @@ struct FTripDares : FTripExtra
 		for (const FBag& B : Bags()) if (B.Name != Trouble && IsPacked(B)) { Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
 	}
 
+	/** F1. */
+	void Try(ARoadTrip& Trip, const TArray<FTripRule>& More, const TArray<FTripRule>& Numbers)
+	{
+		Rules.SetNum(Rules.Num() - TriedRules); Extra.SetNum(Extra.Num() - TriedStats);
+		Rules.Append(More); Extra.Append(Numbers); TriedRules = More.Num(); TriedStats = Numbers.Num();
+		if (const FTripRule* R = More.Num() ? Rule("Levels") : nullptr) LevelsLeft = int32(R->Num(0));
+		if (More.Num() && Rule("Unarmed")) { Trip.Weapons->Load.Clear(); Trip.Weapons->Refresh(); }
+		Trip.Meta.Refresh(Trip);
+	}
+
 	virtual void Leave() override { *this = FTripDares(); }
 
 	virtual void Start(ARoadTrip& Trip) override
 	{
 		const FDare* D = Find(FTripBook::Get().Loan.Dare);
-		Take(D, Trip.Journey.Route.Name);
+		Take(D, Trip.Journey.Route.Name, TripHabits::On(Trip.Setup.Car));
 		// Some cars begin with a weapon that needs a hand, and nobody has bought anything here.
 		if (D && D->bFair && Trip.Weapons->Load.Weapons.Num()) Trip.Weapons->Load.Weapons[0].Level = FMath::Max(Trip.Weapons->Load.Weapons[0].Level, 2);
 		if (const FTripRule* R = Rule("Fuel")) Fuel = FuelMost = R->Num(0, 30.f);
@@ -333,12 +348,12 @@ struct FTripDares : FTripExtra
 		if (D->bStop) { bPaid = true; bMet = bMet || (D->Count == "King" && Trip.bWonTrip); TripVacation::Arrive(Trip, *D, bMet); }
 		else if (D->Medals.Num()) { bPaid = true; TripDaily::Bank(Trip, *D, Medal, Now(Trip, *D)); }
 		else if (Mine == Bare) { if (Trip.bWonTrip) { bPaid = true; if (Trip.Journey.Level.Name != "Easy" && !TripOwnRoute::IsOwn(Trip.Journey.Route.Name)) Barefoot::Win("Survival", Trip.Journey.Route.Name); } }
-		else if (D->bWhole && Trip.bWonTrip) { bPaid = true; TripDetours::Won(Trip, *D); }
+		else if (D->bWhole && Trip.bWonTrip) { bPaid = true; TripDetours::Won(Trip, *D); TripHabits::Won(Trip, *D); }
 	}
 
 	virtual void Keep(FJsonObject& Out) const override
 	{
-		Out.SetStringField(TEXT("dare"), Mine.ToString());
+		Out.SetStringField(TEXT("dare"), Mine.ToString()); Out.SetStringField(TEXT("dareHabits"), Habits);
 		Out.SetNumberField(TEXT("dareFuel"), Fuel); Out.SetNumberField(TEXT("dareLevels"), LevelsLeft); Out.SetBoolField(TEXT("dareCalled"), bCalled); Out.SetNumberField(TEXT("dareBoss"), NextBoss); Out.SetNumberField(TEXT("dareSwap"), NextSwap); Out.SetNumberField(TEXT("dareGrown"), GrownAt); Out.SetBoolField(TEXT("dareMet"), bMet);
 		Out.SetNumberField(TEXT("dareMedal"), Medal); Out.SetNumberField(TEXT("dareElite"), NextElite); Out.SetBoolField(TEXT("darePaid"), bPaid); Out.SetNumberField(TEXT("dareFrom"), From);
 	}
@@ -347,7 +362,8 @@ struct FTripDares : FTripExtra
 	{
 		FString Which; From_.TryGetStringField(TEXT("dare"), Which);
 		const FDare* D = Find(FName(*Which));
-		Take(D, Trip.Journey.Route.Name);
+		FString With; From_.TryGetStringField(TEXT("dareHabits"), With);
+		Take(D, Trip.Journey.Route.Name, With);
 		FTripBook::Get().Loan = LoanOf(D);
 		const auto Num = [&From_](const TCHAR* Of) { double V = 0.; From_.TryGetNumberField(Of, V); return float(V); };
 		if (const FTripRule* R = Rule("Fuel")) FuelMost = R->Num(0, 30.f);
@@ -511,6 +527,9 @@ bool TripDares::GiveUpStop(ARoadTrip& Trip)
 
 void TripDares::SameAgain() { Want(TripDetours::After(Only().Mine)); }
 void TripDares::Restore() { Want(Only().Mine); }
+const FTripRule* TripDares::RuleNow(FName What) { return Only().Rule(What); }
+const FString& TripDares::Habits() { return Only().Habits; }
+void TripDares::TryNow(ARoadTrip& Trip, const TArray<FTripRule>& Rules, const TArray<FTripRule>& Stats) { Only().Try(Trip, Rules, Stats); }
 FName TripDares::Running() { return Only().Mine; }
 bool TripDares::IsOrdinary() { const FDare* D = Find(FTripBook::Get().Loan.Dare); return !D || D->bWhole; }
 bool TripDares::HasRule(FName What) { const FDare* D = Find(FTripBook::Get().Loan.Dare); return D ? D->Rules.ContainsByPredicate([What](const FTripRule& R) { return R.What == What; }) : Only().Rule(What) != nullptr; }

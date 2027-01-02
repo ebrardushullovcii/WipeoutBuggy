@@ -505,6 +505,7 @@ private:
 	friend struct FTripLadders;
 	friend struct FTripDriverRanks;
 	friend struct FTripDares;
+	friend struct FTripHabits;
 	friend struct FTripDaily;
 	friend struct FTripDetours;
 	friend struct FTripLaps;

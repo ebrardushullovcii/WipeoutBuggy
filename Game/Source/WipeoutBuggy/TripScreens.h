@@ -19,9 +19,10 @@ struct FTripPages
 {
 	friend struct FTripDares;
 	friend struct FTripDaily;
+	friend struct FTripHabits;
 	friend class FTripWalk;
 	/** In the order of the garage: drive, grow, collect. Those from Dares on are made of tiles, see TripExtras.h. */
-	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Freight, Dares, Daily, Vacation, Shop, Trims, Ranks, Home, Goals, Album, Secrets, Scrapbook, Records, Count };
+	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Freight, Dares, Daily, Vacation, Shop, Trims, Ranks, Habits, Home, Goals, Album, Secrets, Scrapbook, Records, Count };
 
 	/** Set by the menu: the next trip opens with the garage. Whoever restarts goes straight back on the road. */
 	static inline bool bFirst = false;
