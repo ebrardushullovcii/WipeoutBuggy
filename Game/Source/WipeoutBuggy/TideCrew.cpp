@@ -463,7 +463,7 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	if (S.bDrives) Fx.Disc(At(S.Goto) + TideUp * 25., 210.f + 40.f * FMath::Sin(float(Clock) * 9.f), TideHeroColors[Who], .55f);
 }
 
-void ATideCrew::Veil(const FVector* From, float Dt)
+void ATideCrew::Veil(const FVector* From, float Dt, double Slim)
 {
 	FVector To = FVector::ZeroVector; float Yaw = 0, Speed = 0;
 	const bool bLooks = From && Car(To, Yaw, Speed);
@@ -478,7 +478,7 @@ void ATideCrew::Veil(const FVector* From, float Dt)
 			const Tide::Structure* const Last = Who ? Who + Match->Towers.size() : nullptr;
 			while (Who != Last && Who->Id != Pair.Key) ++Who;
 			const bool bBig = Who != Last && (Who->Merge >= 0 || Who->bLegend || FMath::Max(Who->A, Who->B) > 4);
-			const double Wide = bBig ? 1000. : 700.;
+			const double Wide = (bBig ? 1000. : 700.) * Slim;
 			const FVector Foot(FVector2D(T->GetActorLocation()), 0), A(FVector2D(*From), 0), B(FVector2D(To), 0);
 			if (FVector::Dist(Foot, A) < Wide * 1.35) Want = .03f;
 			else if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < Wide) Want = .25f;

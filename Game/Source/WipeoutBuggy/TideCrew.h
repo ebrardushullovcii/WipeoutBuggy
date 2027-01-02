@@ -67,8 +67,8 @@ public:
 	/** 0 to 1, for the camera: how much the ground shakes right now. */
 	float Rumble = 0.f;
 	/** The driver's car, for the camera behind it: where, which way, how fast in cm/s. False without one. */
-	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. */
-	void Veil(const FVector* From, float Dt);
+	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. Slim is how near to the line of sight they have to be: the real car of a race is smaller and passes them closely. */
+	void Veil(const FVector* From, float Dt, double Slim = 1.);
 	bool Car(FVector& At, float& Yaw, float& Speed) const;
 	/** The real car of a race is out there, so the one from the board stays out of the picture. And which car and driver somebody is. See TideRaceWorld.h. */
 	static inline bool bHeroAway = false;
