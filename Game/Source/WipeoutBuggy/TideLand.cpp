@@ -1,6 +1,7 @@
 // The islands of Tower Defense, built like the Coast: the same layered noise and colours for the ground, the same plants, rocks, props and sea.
 #include "TideLand.h"
 #include "TideShape.h"
+#include "TideQuirks.h"
 #include "TideLooks.h"
 #include "TideIslandShow.h"
 #include "Sea.h"
