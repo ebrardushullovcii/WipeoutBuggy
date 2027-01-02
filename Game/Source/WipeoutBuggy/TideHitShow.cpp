@@ -128,6 +128,7 @@ bool ATideCrew::Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float 
 	const float Rocks = R.Stagger * FMath::Sin(R.Stagger * 26.f);
 	S.Pos += FRotator(0, S.Yaw + 90.f, 0).Vector() * (Rocks * 90.f);
 	S.Tilt = Rocks * 9.f;
+	if (!R.Move.IsNone()) return true; // it's in one of its own movements, see BossMove
 	if (const ESurferClip Clip = Crowd.Has(S, ESurferClip::Hit) ? ESurferClip::Hit : ESurferClip::Dazed; Crowd.Has(S, Clip)) { Crowd.Play(S, Clip, 1.2f); return true; }
 	return false;
 }
@@ -141,7 +142,7 @@ void ATideCrew::Flavour(FSurfer& S, const FRiderShown& R, const FVector2f& Dir, 
 	S.Kick = FVector(Dir.X * Luck.FRandRange(700.f, 1400.f) * Far + Luck.FRandRange(-250.f, 250.f), Dir.Y * Luck.FRandRange(700.f, 1400.f) * Far + Luck.FRandRange(-250.f, 250.f), Luck.FRandRange(850.f, 1250.f) * High);
 	S.EndClip = F.End;
 	if (GFrameCounter != Flavoured) { Flavoured = GFrameCounter; Flavours = 0; }
-	if (!bPopsShow || ++Flavours > 5) return; // a whole crowd at once needs no more
+	if (!bPopsShow || ++Flavours > (Hush > .5f ? 1 : 5)) return; // a whole crowd at once needs no more
 	FStrip Burst(F.Strip, S.Pos + FVector(0, 0, FCString::Strcmp(F.Strip, TEXT("Spark_Burst")) == 0 || FCString::Strcmp(F.Strip, TEXT("Shock_Ball")) == 0 ? 220.f : 20.f), F.Size, F.Paint ? FName(F.Paint) : FName(NAME_None));
 	AFxStrips::Play(this, Burst.Lasting(.5f));
 	if (R.By == Tide::Ice)

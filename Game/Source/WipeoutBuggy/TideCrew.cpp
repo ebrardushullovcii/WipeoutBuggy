@@ -1220,6 +1220,9 @@ void ATideCrew::Show(float Dt)
 		Life = Match->Life; // the board plays the sound
 	}
 	FGlare::StageSpot = FMath::Lerp(1.f, .5f, Down);
+	float Winds = 0.f;
+	if (bHush && !bEnded) for (const Tide::Unit& U : Match->Pack) if (U.Plan && U.Boss() && U.Health > 0) Winds = 1.f;
+	Hush = FMath::FInterpTo(Hush, Winds, Dt, Winds > Hush ? 8.f : 2.5f);
 	for (int32 I = 0; I < Tanks().Num(); ++I)
 	{
 		const float Now = Match->Filled(I);
@@ -1350,7 +1353,7 @@ void ATideCrew::Trace(const Tide::Effect& E)
 void ATideCrew::DrawTracers(float Dt)
 {
 	AFxField& Fx = *Round->Effects;
-	const float Big = TracerSize * Share();
+	const float Big = TracerSize * Share() * (1.f - .4f * Hush), Marked = 1.f - .5f * Hush;
 	for (int32 i = Tracers.Num() - 1; i >= 0; --i)
 	{
 		FTracer& T = Tracers[i];
@@ -1359,9 +1362,9 @@ void ATideCrew::DrawTracers(float Dt)
 		T.Time += Dt;
 		if (T.Time >= T.Flight)
 		{
-			AFxStrips::Play(this, FStrip("Spark_Burst", T.To, .75f * More * TracerSize).Tinted(C));
+			AFxStrips::Play(this, FStrip("Spark_Burst", T.To, .75f * More * TracerSize * Marked).Tinted(C));
 			Fx.Ring(T.To - TideUp * 150., 260.f * More * Big, C, .25f);
-			if (T.Step >= 4) AFxStrips::Play(this, FStrip("Shock_Ring", T.To - TideUp * 140., .22f * More * TracerSize).Tinted(C));
+			if (T.Step >= 4 && Hush < .5f) AFxStrips::Play(this, FStrip("Shock_Ring", T.To - TideUp * 140., .22f * More * TracerSize).Tinted(C));
 			Tracers.RemoveAtSwap(i, EAllowShrinking::No);
 			continue;
 		}
@@ -1418,6 +1421,7 @@ void ATideCrew::DrawStates(float Dt)
 				if (Tide::Distance(U.Mark, U.Pos) > 40.f) Marks.Bang(Mark + TideUp * 500., 1.1f, Left, Now);
 			}
 			else Fx.WarningDisc(At(U.Pos) + TideUp * 30., 500.f + 900.f * Left, FLinearColor(1.f, .6f, .02f), .5f);
+			if (U.Under <= 0.f && bHush) Fx.Disc(S->Pos + TideUp * 26., (700.f + 120.f * FMath::Sin(Now * 14.f)) * FMath::Min(Big / 8.f, 1.3f), FLinearColor(1.f, .75f, .05f), .75f);
 			if (U.Under <= 0.f) Marks.Bang(S->Pos + TideUp * (Tall + 260.), 1.2f, Left, Now);
 		}
 		if (!bStatesShow || U.Under > 0.f) continue;
@@ -1752,6 +1756,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("For how long"), TEXT("s"), "TideAftermathSeconds", .1, .2, 5, 1, [] { return double(AftermathSeconds); }, [](double V) { AftermathSeconds = float(V); }).Starts(1.3);
 	P.Number(TEXT("How big that is"), TEXT("x"), "TideAftermathSize", .1, .2, 3, 1, [] { return double(AftermathSize); }, [](double V) { AftermathSize = float(V); }).Starts(1);
 	P.Switch(TEXT("Bosses use their own moves, and their looks wear down"), "TideBossMoves", [] { return bBossMoves; }, [](bool b) { bBossMoves = b; }).Starts(1);
+	P.Switch(TEXT("Everything else gets quieter while a boss winds up"), "TideHush", [] { return bHush; }, [](bool b) { bHush = b; }).Starts(1);
 	P.Switch(TEXT("Bosses burst at every quarter of their health"), "TideBossActs", [] { return bBossActs; }, [](bool b) { bBossActs = b; }).Starts(1);
 	P.Number(TEXT("Beaten surfers go the way their tower sends them"), TEXT("%"), "TideWipeStyle", 10, 0, 200, 0, [] { return double(WipeStyle) * 100.; }, [](double V) { WipeStyle = float(V * .01); }).Starts(100);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);

@@ -56,7 +56,7 @@ void ATideCrew::DrawDanger(float Dt)
 			for (const float Side : { -1.f, 1.f })
 			{
 				const FVector Where = Mid + Out * (Side * Aside * Unit);
-				Marks.Curb(FVector(Where.X, Where.Y, At(Road.At(S) + Tide::Point{ float(Where.Y - Mid.Y), float(Mid.X - Where.X) } * (1.f / Unit)).Z), Way.Rotation().Yaw, FVector::Dist2D(Back, Front) * 1.02f, (.35f + .65f * D) * (.25f + .75f * Lit), In * FMath::Lerp(.7f, 1.35f, D));
+				Marks.Curb(FVector(Where.X, Where.Y, At(Road.At(S) + Tide::Point{ float(Where.Y - Mid.Y), float(Mid.X - Where.X) } * (1.f / Unit)).Z), Way.Rotation().Yaw, FVector::Dist2D(Back, Front) * 1.02f, (.35f + .65f * D) * (.25f + .75f * Lit * (1.f - Hush)), In * FMath::Lerp(.7f, 1.35f, D) * (1.f - .3f * Hush));
 			}
 		}
 	}

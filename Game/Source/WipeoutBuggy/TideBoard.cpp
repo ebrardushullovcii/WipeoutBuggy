@@ -569,7 +569,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (bPlayful) { Game.Tune.Invincible = true; Game.Coins = 99999; }
 	if (Greets >= 0) { FTideSound::Say(M,Greets,TEXT("start")); Greets = -1; Spoke = 5; }
 	CheckJobs(M); JobFor -= Dt; Learn(Dt);
-	Spoke -= Dt; if ((Entering <= 0 && Falling <= 0) || !Below()) Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
+	Spoke -= Dt; if ((Entering <= 0 && Falling <= 0 && !Plotting()) || !Below()) Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
 	if (Riddle >= 0 && Game.State == Tide::Phase::Lost && Ended > 1.8f) { PlanPuzzle(); return; }
 	// In the real world the last one falls before the page comes, so it begins below zero.
 	const float Before = Ended;

@@ -106,6 +106,9 @@ bool ATideCrew::BossMove(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float 
 		R.Plan = 0;
 		return false;
 	}
+	// It grows while it winds up, or it gets lost between the towers.
+	R.Looms = FMath::FInterpTo(R.Looms, U.Plan && U.Plan != Tide::Dive && U.Type != Tide::King && bHush ? 1.f : 0.f, Dt, 6.f);
+	S.Size *= 1.f + .22f * R.Looms;
 	const auto Begin = [&R](const TCHAR* Clip, float Since = 0.f, const TCHAR* Next = nullptr) { R.Move = Clip; R.MoveTime = Since; R.MoveNext = Next ? FName(Next) : FName(); };
 
 	// The looks wear down. The king tears his robe for it, the others lose something in a cloud of foam.

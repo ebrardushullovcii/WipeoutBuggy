@@ -130,6 +130,8 @@ struct FTideBoard
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
+	/** A boss is winding up, so its sign hangs where the news would be. The news waits. */
+	bool Plotting() const { for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && U.Plan > 0 && U.Wind > 0) return true; return false; }
 	/** Says why not, and it sounds like that. */
 	void Refuse(const FString& Words) { Tell(Words); FTideSound::Did = FTideSound::EDid::Refused; }
 	void Backwash();

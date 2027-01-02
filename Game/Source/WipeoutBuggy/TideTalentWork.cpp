@@ -128,8 +128,8 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 		TalentsLanded += W.Glow > .6f;
 		if (!W.bLanded && W.Whom) for (const Tide::Unit& U : Match->Pack) if (U.Id == W.Whom) W.Spot = U.Pos;
 		// Nobody has to ask who did that. At the wheel it's clear anyway.
-		if (Down < .5f) TalentFaces.Add({ W.Spot, S.Star, FMath::Min(W.Age / ((bHuge ? Grows + Hangs : Flies) + Stays), 1.f), Own });
-		if (W.Glow > 0.f) Round->Effects->Disc(W.To + Up * 24., (bHuge ? 900.f : 520.f) * Big, Own, .75f * FMath::Sqrt(W.Glow));
+		if (Down < .5f && Hush < .5f) TalentFaces.Add({ W.Spot, S.Star, FMath::Min(W.Age / ((bHuge ? Grows + Hangs : Flies) + Stays), 1.f), Own });
+		if (W.Glow > 0.f) Round->Effects->Disc(W.To + Up * 24., (bHuge ? 900.f : 520.f) * Big, Own, .75f * FMath::Sqrt(W.Glow) * (1.f - .6f * Hush));
 		const float There = bHuge ? Grows + Hangs : Flies, Over = There + Stays;
 		if (W.Age >= Over) { W.Age = -1.f; continue; }
 		if (W.Age < There) if (FRiderShown* R = W.Whom ? Riders.Find(W.Whom) : nullptr) if (const FSurfer* Whom = SurferOf(*R)) W.To = Whom->Pos;

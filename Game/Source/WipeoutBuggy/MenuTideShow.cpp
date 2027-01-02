@@ -121,6 +121,8 @@ namespace MenuTideShowLocal
 			for (Tide::Unit& U : G.Pack) if (U.Boss()) { U.Along = U.Far = G.Road.Length * .58f; U.Ashore = true; U.Did = Did; U.Trick = .35f; U.Ring = Did % 2 ? 4 : U.Ring; U.Health = U.Max = 1.e7f; }
 			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; // no entrance
 			G.Advance(1.1); // some seconds of waiting are only a few pictures here
+			// The hen only flaps when something holds somebody up.
+			for (Tide::Unit& U : G.Pack) if (U.Type == Tide::Brenda && Did == 2) { U.Plan = Tide::Flap; U.Wind = U.WindFull = 1.9f; U.Mark = U.Pos; U.MarkWide = 250; U.Grit = U.GritFull = 1e9f; }
 		}); };
 		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
 			if (const FString Which = FString::Printf(TEXT("boss%d_%d"), K - Tide::Van, Did); Picked(Which)) Add(Which, 1.5f, Boss(K, Did == 0 && K == Tide::Klaus ? 2 : Did), Yes);
@@ -145,12 +147,16 @@ namespace MenuTideShowLocal
 			Add(Which + TEXT("half"), .2f, Winds(.5f), Yes);
 			Add(Which + TEXT("hit"), .2f, Winds(.1f), Yes);
 			Add(Which + TEXT("land"), .2f, Winds(-1.f), Yes, false);
+			if (K == Tide::King) { Add(Which + TEXT("wave"), 2.f, nullptr, Yes); Add(Which + TEXT("roll"), 5.f, nullptr, Yes); }
 			Add(Which + TEXT("after"), 5.f, nullptr, Yes);
 		}
-		if (Picked(TEXT("worn"))) for (int K = Tide::Van; K <= Tide::King; ++K)
+		for (int K = Tide::Van; K <= Tide::King; ++K)
 		{
+			if (!Picked(TEXT("worn")) && !Picked(FString::Printf(TEXT("worn%d"), K - Tide::Van))) continue;
 			Add(TEXT("worngo"), .2f, Boss(K, 0), Yes, false);
 			Add(FString::Printf(TEXT("worn%d"), K - Tide::Van), 6.f, [Board] { if (FTideBoard* D = Board()) for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) { U.Plan = 0; U.Trick = 9.f; U.Stage = 2; U.Health = U.Max * .3f; } }, Yes);
+			Add(FString::Printf(TEXT("worn%d_later"), K - Tide::Van), 12.f, nullptr, Yes);
+			Add(FString::Printf(TEXT("worn%d_calls"), K - Tide::Van), 6.f, [Board] { if (FTideBoard* D = Board()) for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) U.Health = U.Max * .2f; }, Yes);
 		}
 		// Gnorman: hidden in his corner, on his bucket, and with each kind of catch on the line.
 		const auto Gnome = [Board](int Kind, float When) { return TFunction<void()>([Board, Kind, When]
@@ -461,6 +467,29 @@ namespace MenuTideShowLocal
 		{
 			TArray<FString> W; Block[0].ParseIntoArrayWS(W);
 			if (!Picked(W[1])) continue;
+			// -TideBrace: as thick as it gets while its boss winds up, right before it hits, and after.
+			if (FParse::Param(FCommandLine::Get(), TEXT("TideBrace")))
+			{
+				const auto Winds = [Board](float Until) { return TFunction<void()>([Board, Until]
+				{
+					FTideBoard* D = Board();
+					if (!D) return;
+					D->Game.Tune.Invincible = true;
+					for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) { U.Health = U.Max; if (!U.Plan) U.Trick = FMath::Min(U.Trick, 1.f); }
+					for (int I = 0; I < 3000; ++I)
+					{
+						bool bThere = false;
+						for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) { U.Grit = U.GritFull = 1.e9f; U.Health = U.Max; bThere |= U.Plan && U.Wind <= U.WindFull * Until && U.Along > D->Game.Roads[U.Way].Length * .25f; }
+						if (bThere) break;
+						D->Game.Advance(.02);
+					}
+				}); };
+				Add(FString::Printf(TEXT("wave%s_go"), *W[1]), .5f, Put(Block, .6f), Yes, false);
+				Add(FString::Printf(TEXT("wave%s_brace"), *W[1]), .5f, Winds(.5f), Yes);
+				Add(FString::Printf(TEXT("wave%s_hit"), *W[1]), .5f, Winds(.12f), Yes);
+				Add(FString::Printf(TEXT("wave%s_after"), *W[1]), 6.f, nullptr, Yes);
+				continue;
+			}
 			Add(FString::Printf(TEXT("wave%s_early"), *W[1]), 1.5f, Put(Block, .35f), Yes);
 			Add(FString::Printf(TEXT("wave%s_thick"), *W[1]), 1.5f, Put(Block, 1.f), Yes);
 			Add(FString::Printf(TEXT("wave%s_fight"), *W[1]), 1.5f, Put(Block, 1.f, true), Yes);
@@ -565,7 +594,7 @@ void AMenuTest::FillTideShow()
 		Stops.Add({ MoveTemp(StopName), Seconds, MoveTemp(Do), MoveTemp(Check), bShot, bUntil });
 	};
 	const MenuTideShowLocal::FStopSink Add{ Push };
-	if (Part == 4 || Part == 7) Stops.SetNum(7); // no film, so once through is enough
+	if (Part >= 4) Stops.SetNum(7); // no film, so once through is enough
 	if (Part == 4)
 	{
 		MenuTideShowLocal::FillPart4(Add, Board, Yes, Picked, Calm, Ready, Only);
