@@ -57,7 +57,7 @@ const M = await window.Tide({
 	pic: n => META.pics[n], isle: n => META.isles.includes(n), sound, band, keep: (n, t) => { kept[n] = t; try { localStorage.setItem('tide-' + n, t); } catch {} return true; }, kept: n => kept[n] || store(n) || '',
 });
 const c = (n, r, a) => M.cwrap('tide_' + n, r, a), num = 'number', str = 'string';
-const T = { open: c('open', null, []), frame: c('frame', num, [num, num, num, num]), touch: c('touch', null, [num]), key: c('key', null, [str]), move: c('move', null, [num, num]), click: c('click', null, [num, num]), under: c('under', str, [num, num]), spot: c('spot', null, [str, num]), state: c('state', str, []), pack: c('pack', str, []), lines: c('lines', num, []), line: c('line', str, [num]), change: c('change', null, [num, num]), put: c('put', null, [num, num]), panel: c('panel', null, [num]), place: c('place', null, [num, num, num]) };
+const T = { open: c('open', null, []), frame: c('frame', num, [num, num, num, num]), touch: c('touch', null, [num]), key: c('key', null, [str]), move: c('move', null, [num, num]), click: c('click', null, [num, num]), up: c('up', null, [num, num]), under: c('under', str, [num, num]), spot: c('spot', null, [str, num]), state: c('state', str, []), pack: c('pack', str, []), lines: c('lines', num, []), line: c('line', str, [num]), change: c('change', null, [num, num]), put: c('put', null, [num, num]), panel: c('panel', null, [num]), place: c('place', null, [num, num, num]) };
 const pN = M._malloc(16);
 
 // ---- the window. Upright phones get the picture turned, so nobody has to unlock anything.
@@ -115,16 +115,18 @@ const onBoard = n => n === 'Island' || n === '';
 canvas.addEventListener('pointerdown', e => {
 	wake(); audio?.resume?.(); touch = e.pointerType !== 'mouse'; T.touch(touch ? 1 : 0); if (e.button === 2) { const [x, y] = spot(e.clientX, e.clientY); T.move(x, y); T.key('RightMouseButton'); return; }
 	canvas.setPointerCapture(e.pointerId); const [x, y] = spot(e.clientX, e.clientY), name = T.under(x, y); held = { name, x, y, far: false }; T.move(x, y);
+	if (name === 'Canvas') { T.key('LeftMouseButton'); held.pen = true; return; } // drawing an island
 	if (/^(TideKit|Hero\d)/.test(name)) { T.click(x, y); held.tray = true; }
 });
 /** A finger hides what's under it, so the tower hangs a little above. */
-const lift = () => touch && held && (held.tray || held.far) ? 90 : 0;
+const lift = () => touch && held && !held.pen && (held.tray || held.far) ? 90 : 0;
 canvas.addEventListener('pointermove', e => {
 	const [x, y] = spot(e.clientX, e.clientY); if (held && Math.hypot(x - held.x, y - held.y) > 40) held.far = true;
 	if (!touch || held) T.move(x, y - lift());
 });
 canvas.addEventListener('pointerup', e => {
 	if (!held) return; const [x, y] = spot(e.clientX, e.clientY), up = lift(), name = T.under(x, y), was = held; held = null;
+	if (was.pen) { T.up(x, y); return; }
 	if (was.tray) { if (was.far && onBoard(name)) T.click(x, y - up); }
 	else if (was.name === name && (!was.far || onBoard(name))) T.click(x, y - (was.far ? up : 0));
 	if (touch) T.move(-500, -500);
