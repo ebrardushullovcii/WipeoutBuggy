@@ -90,7 +90,7 @@ function draw(at, n) {
 		case 1: g.fillStyle = col(i + 6); roundRect(D[i + 1], D[i + 2], D[i + 3], D[i + 4], D[i + 5]); g.globalAlpha = 1; i += 10; break;
 		case 2: {
 			const id = D[i + 1], name = words[id], x = D[i + 2], y = D[i + 3], w = D[i + 4], h = D[i + 5], turn = D[i + 6], r = D[i + 7], q = D[i + 8], b = D[i + 9]; g.globalAlpha = D[i + 10]; i += 11;
-			if (name.startsWith('isle')) { const p = isle(name); if (p) { if (y > 0) { const sy = Math.min(p.height, Math.ceil(y * p.height / h)); g.save(); g.translate(0, y); g.scale(1, -1); g.drawImage(p, 0, 0, p.width, sy, x, 0, w, y + 1); g.restore(); } g.drawImage(p, x, y, w, h); } g.globalAlpha = 1; break; }
+			if (name.startsWith('isle')) { const p = isle(name); if (p) { if (y > 0) { const sy = Math.min(p.height, Math.ceil(y * p.height / h)); g.save(); g.translate(0, y); g.scale(1, -1); g.drawImage(p, 0, 0, p.width, sy, x, 0, w, y + 1); g.restore(); } if (x > 0) { const sx = Math.min(p.width, Math.ceil(x * p.width / w)), rx = W - (x + w); g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(p, 0, 0, sx, p.height, 0, y, x + 1, h); g.restore(); if (rx > 0) { g.save(); g.translate(x + w, 0); g.scale(-1, 1); g.drawImage(p, p.width - sx, 0, sx, p.height, -rx - 1, y, rx + 1, h); g.restore(); } } g.drawImage(p, x, y, w, h); } g.globalAlpha = 1; break; }
 			if (name.endsWith('~soft')) { g.drawImage(blurred(name.slice(0, -5)), x, y, w, h); g.globalAlpha = 1; break; }
 			const a = art(name); if (!a) { g.globalAlpha = 1; break; }
 			if (turn) { g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(turn); g.translate(-x - w / 2, -y - h / 2); }
