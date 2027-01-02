@@ -16,5 +16,7 @@ void AMenuTest::FillFlashes()
 		{ TEXT("calm"), 1.5f, [this] { Menu->Answer(true); }, Answered(1) },
 		{ TEXT("only_once"), 1.5f, [] {}, Answered(1), false },
 		{ TEXT("again"), 1.5f, Again, Asks, false },
-		{ TEXT("everything"), 1.5f, [this] { Press(EKeys::Escape); }, Answered(0), false } };
+		{ TEXT("everything"), 1.5f, [this] { Press(EKeys::Escape); }, Answered(0), false },
+		// The credits are legal text, so a picture shows that all of it fits on the plate.
+		{ TEXT("credits"), 1.5f, [this] { Point("Credits"); Press(EKeys::Enter); }, [this] { return Menu->bCredits && !Menu->bAsking; } } };
 }
