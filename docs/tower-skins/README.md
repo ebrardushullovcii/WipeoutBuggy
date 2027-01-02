@@ -18,6 +18,9 @@ The cloud's software graphics card can't read meshes with more than 21,845 point
 1. Compile the editor, then make the meshes. They land in `Content/Art/TowerSkins`, 154 MB, in about 10 minutes, without Blender. **Run it again after an update that changes `build_tower_skins.py`**, or towers on their way up are still drawn part by part:
    `UnrealEditor-Cmd.exe Game/WipeoutBuggy.uproject -ExecutePythonScript=<repo>/Game/Tools/build_tower_skins.py -unattended -nosplash`
 2. Look for `WB: OK tower skins` in the log.
+3. When only the paint changed, set `WB_SKINS=paints` first. That takes a minute and leaves the meshes as they are. Run `build_tower_fade.py` after it, for the see-through copy.
+
+Tower defense joins its towers too. Each kind wears its own colour there, and that colour is a number per tower in the same paint (`Dye` in `M_TowerSkin`), so no tower goes back to parts for it. Without that number in the paint, tower defense draws its towers part by part.
 
 ## Measure it
 

@@ -61,6 +61,8 @@ public:
 
 	// For F1
 	static inline float Pitch = 40.f, Fov = 36.f, Near = 1.f;
+	/** While somebody chooses an island, the camera drifts a little to and fro, in metres. What is near then moves past what is far. */
+	static inline float Drift = 9.f;
 	static inline bool bRings = true;
 	/** So many health bars at once. The toughest keep theirs. */
 	static inline int32 MostBars = 8;
@@ -89,6 +91,8 @@ private:
 	float Hour = 0.f;
 	/** 0 to 1: the camera goes to the tank for the end of a game. */
 	float Finale = 0.f;
+	/** How much of the drift there is right now. */
+	float Drifts = 0.f;
 	FRotator OwnSun = FRotator::ZeroRotator;
 	FVector2f OwnLight = FVector2f(1, 1);
 	FVector4f Lit = FVector4f(-1, 0, 0, 0);

@@ -91,6 +91,8 @@ private:
 	bool FillTideLegends();
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
+	/** In MenuTidePace.cpp. */
+	void FillTidePace();
 	void FillTideTrip();
 	/** In MenuTideMaker.cpp. */
 	void FillTideMaker();
