@@ -14,6 +14,12 @@ static FTripMore Toys("toys", [](FTripCheck& Say)
 	for (int32 Zone = 0; Zone < Lands; ++Zone)
 	{
 		T->Visit(Zone); Say.Drive(T, .2f);
+		if (std::getenv("TOYS"))
+		{
+			int32 Sets = 0; const FVector Here = T->Car()->GetActorLocation();
+			for (int32 X = -6; X <= 6; ++X) for (int32 Y = -6; Y <= 6; ++Y) { int32 Set = 0; FVector2D Mid; float Yaw = 0.f; Sets += T->Ground->Scenery().PlaceOn(FIntPoint(int32(Here.X / FLandScenery::Tile) + X, int32(Here.Y / FLandScenery::Tile) + Y), TripSettings::Scenery, Set, Mid, Yaw); }
+			std::printf("      %s: %d of 169 tiles have a small place\n", Str(T->Land->AllZones()[Zone].DisplayName).c_str(), Sets);
+		}
 		TSet<FName> Seen, Missed, Off; float Slowest = 1e9f, Highest = 0.f; int32 Kinds = 0;
 		for (int32 Try = 0; Try < 60; ++Try)
 		{
