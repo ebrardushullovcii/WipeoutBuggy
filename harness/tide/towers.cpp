@@ -93,6 +93,12 @@ namespace
 		int Cheaper = 0;
 		for (int K = 0; K < Kinds; ++K) { Want(Rich.Cost(K) <= Plain.Cost(K) && Rich.Cost(K) > 0, "no tower gets dearer"); Cheaper += Rich.Cost(K) < Plain.Cost(K); }
 		Want(Cheaper > 0, "some tower gets cheaper");
+		{
+			Match S1, S2; S1.Tune.Shop = With(0ull,Bank,1); S2.Tune.Shop = With(0ull,Bank,2);
+			S1.Begin(0,1); S2.Begin(0,1); S1.Coins = S2.Coins = 10000;
+			const int I1 = S1.Build(Bank,{ 500,360 }), I2 = S2.Build(Bank,{ 500,360 });
+			Want(I1 >= 0 && I2 >= 0 && S2.Towers[size_t(I2)].Price(0) < S1.Towers[size_t(I1)].Price(0), "Bank second Cheap discounts upgrades");
+		}
 		for (int I = 0; I < Maps; ++I) for (const Job& J : Jobs[I])
 		{
 			const std::string Who = std::string(Islands[I].Name) + ", " + J.Name;

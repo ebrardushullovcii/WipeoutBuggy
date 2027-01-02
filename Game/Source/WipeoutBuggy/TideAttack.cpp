@@ -226,7 +226,7 @@ namespace Tide
 			if (Has(Tune.Shop,T.Type,Gain::Far)) T.Far *= 1.08f;
 			if (Has(Tune.Shop,T.Type,Gain::Strong)) T.Strong *= 1.08f;
 			if (Has(Tune.Shop,T.Type,Gain::Fast)) T.Fast *= 1.08f;
-			if (Has(Tune.Shop,T.Type,Gain::Cheap)) T.Cheap *= .9f;
+			for (int N = Times(Tune.Shop,T.Type,Gain::Cheap); N > 0; --N) T.Cheap *= .9f;
 		}
 		if (Won(Prize::Lonely) || Won(Prize::Neighbours)) for (auto& T : Towers) if (T.Star < 0)
 		{
