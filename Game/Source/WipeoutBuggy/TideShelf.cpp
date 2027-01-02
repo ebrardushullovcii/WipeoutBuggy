@@ -130,8 +130,6 @@ void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
 
 void FTideBoard::Bosses(SMenuScreens& M, float Dt)
 {
-	// The van honks by itself.
-	static const TCHAR* const Entrances[] = { nullptr, TEXT("kite_captain_entrance"), TEXT("shark_rider_entrance"), TEXT("tiny_entrance"), TEXT("thermidor_entrance"), TEXT("brenda_entrance"), TEXT("baggage_entrance"), TEXT("klaus_entrance"), TEXT("gouda_entrance"), TEXT("king_entrance") };
 	Entering = FMath::Max(Entering-Dt,0.f); Falling = FMath::Max(Falling-Dt,0.f);
 	unsigned Latest = Newcomer;
 	for (const Tide::Unit& U : Game.Pack)
@@ -141,7 +139,7 @@ void FTideBoard::Bosses(SMenuScreens& M, float Dt)
 		if (U.Id <= Newcomer) continue;
 		Latest = FMath::Max(Latest,U.Id);
 		const int Which = U.Type-Tide::Van;
-		if (Entrances[Which]) Play(M,Entrances[Which],1,.8f*Loud);
+		FTideSound::Enters(M,Which);
 		// The camera only leans in for the first of a kind. Later ones are old friends.
 		bStares = !(Greeted >> Which & 1); Greeted |= 1u << Which;
 		Guest = U.Type; Spotlit = U.Pos; Entering = Enters; Falling = 0;
@@ -236,7 +234,7 @@ void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 		Dealt = 0;
 		Undone.Reset();
 		Play(M,TEXT("loot_choose"),3,.8f);
-		Say(M,Star,TEXT("boost"));
+		FTideSound::Say(M,Star,TEXT("boost"));
 		Tell(FString::Printf(TEXT("%s learned: %s"),UTF8_TO_TCHAR(Tide::Cast[Star].Name),UTF8_TO_TCHAR(Tide::TalentOf(Star,Tier,Which).Name)));
 		Delay = FMath::Max(Delay,2.f);
 		Keep();

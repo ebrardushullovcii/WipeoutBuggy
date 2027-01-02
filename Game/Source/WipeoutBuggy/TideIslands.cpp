@@ -138,7 +138,7 @@ namespace Tide
 	void Trail::Layout(int Map, int Road) { Lay(Islands[Map].Roads[size_t(Road)]); }
 	void Trail::Lay(const std::vector<Point>& Turns)
 	{
-		Length = 0; Nodes.clear(); Lengths.clear(); SegDelta.clear(); SegLenSq.clear(); BucketStep = 0;
+		Length = 0; Nodes.clear(); Lengths.clear(); SegDelta.clear(); SegLenSq.clear(); Spots.clear(); BucketStep = 0;
 		const auto Add = [this](Point P)
 		{
 			if (!Nodes.empty()) Length += Distance(P, Nodes.back());
@@ -175,6 +175,7 @@ namespace Tide
 				while (Pos + 1 < Lengths.size() && Lengths[Pos + 1] <= Target) ++Pos;
 				Bucket[B] = uint16_t(Pos);
 			}
+			for (float S = 30; S < Length - 40; S += 27) Spots.push_back(At(S));
 		}
 	}
 	Point Trail::At(float Along) const
@@ -234,6 +235,6 @@ namespace Tide
 	float Match::PaceAt(float Along, int Which) const
 	{
 		const Island& I = Islands[Map];
-		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f);
+		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f) * (More.Rank(Curse::Downhill) && Along > Roads[Which].Length * .7f ? 1 + .35f*float(More.Rank(Curse::Downhill)) : 1.f);
 	}
 }

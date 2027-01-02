@@ -644,7 +644,7 @@ void FTideBoard::Rules(SMenuScreens& M, FPainter& P, float X)
 	{
 		// The usual game is one wide button below the twelve.
 		const int K = I - 1;
-		const FVector2f At = I ? FVector2f(X+114+572*(K%3),188+183*(K/3)) : FVector2f(X+674,930), Size = I ? FVector2f(544,166) : FVector2f(572,100);
+		const FVector2f At = I ? FVector2f(X+114+572*(K%3),188+183*(K/3)) : FVector2f(X+114,930), Size = I ? FVector2f(544,166) : FVector2f(1116,100);
 		const FName Id(*FString::Printf(TEXT("Rule%d"),I));
 		if (M.On(Id)) P.FocusRing(At,Size);
 		P.Plate(Twist == I ? EPlate::Mustard : I ? EPlate::Navy : EPlate::Cream,At,Size);
@@ -657,9 +657,10 @@ void FTideBoard::Rules(SMenuScreens& M, FPainter& P, float X)
 			Fitted(P,UTF8_TO_TCHAR(Tide::Twists[I].Name),At+FVector2f(134,22),385,EFont::Sign,33,C,EAlign::Left);
 			P.Wrapped(UTF8_TO_TCHAR(Tide::Twists[I].Line),At+FVector2f(134,70),385,EFont::Bold,26,C,1.08f);
 		}
-		else P.Text(TEXT("The usual game"),At+FVector2f(286,26),EFont::Sign,36,C,EAlign::Center);
+		else P.Text(TEXT("The usual game"),At+FVector2f(558,26),EFont::Sign,36,C,EAlign::Center);
 		M.Add(Id,At,Size,[this,&M,I] { Twist = I; bRules = false; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("StartTide"); },true);
 	}
+	M.Button(P,"FreePlay",EPlate::Teal,{X+1258,930},{544,100},TEXT("Free play"),36,[this,&M] { bRules = false; StartFree(); M.Sound(TEXT("ui_click"),3); },nullptr,true);
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
 }
 
@@ -884,7 +885,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		}
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
 		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
-		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { if (!Game.Ring()) Tell(FString::Printf(TEXT("Wash out %d surfers, then send the sea back!"),Game.SeaAt())); },nullptr,true);
+		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { Backwash(); },nullptr,true);
 		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		// What was won so far. Pointing at one says what it does.
 		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
@@ -900,7 +901,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			}
 		}
 		Warn(M,P,X); ShowRing(P,X);
-		if (bLow) { JobHud(M,P); BagHud(M,P); }
+		if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
 		return;

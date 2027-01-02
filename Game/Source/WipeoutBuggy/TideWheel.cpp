@@ -16,7 +16,7 @@ void FTideBoard::AtWheel(SMenuScreens& M, bool bOn)
 	Selected = Tool = -1; bMerge = false; bPaused = false; Card = -1;
 	if (!bOn) { Game.Park(); return; }
 	if (!bDrove) { bDrove = true; Write(); }
-	Say(M,Game.Towers[Game.Hired()].Star,TEXT("start")); Spoke = 8;
+	FTideSound::Say(M,Game.Towers[Game.Hired()].Star,TEXT("start")); Spoke = 8;
 }
 
 bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
@@ -30,7 +30,7 @@ bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
 	if (Key == EKeys::Escape || Set.Uses(EAct::Menu,Key)) AtWheel(M,false);
 	else if (Set.Uses(EAct::Wave,Key)) { if (Game.State == Tide::Phase::Ready) Launch(M); }
 	else if (Set.Uses(EAct::Item1,Key) || Set.Uses(EAct::Item2,Key)) { if (const int H = Game.Hired(); H >= 0) Unleash(M,H,Set.Uses(EAct::Item1,Key) ? 0 : 1); }
-	else if (Set.Uses(EAct::Trick,Key)) Game.Ring();
+	else if (Set.Uses(EAct::Trick,Key)) Backwash();
 	return true;
 }
 

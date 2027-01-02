@@ -1,5 +1,5 @@
 // Tests and measures all 54 hero talents (9 heroes x 3 tiers x 2 choices). No Unreal needed.
-// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -Wshadow -I$S harness/tide/talents.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Talents,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/talents
+// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -Wshadow -I$S harness/tide/talents.cpp $(bash harness/tide/rules.sh) -o /tmp/talents
 // Usage:
 //   talents                             unit checks for all 54 talents + API + texts
 //   talents rates [games=200] [bot=1] [level=2]   per-talent pick & win-share audit across all 9 heroes
@@ -770,7 +770,7 @@ namespace
 			Want(Run(true) > Run(false) + 1.f, "Kevin L6-0 Borrowed notes triggers borrowed hero trick on 5th shot");
 		}
 		{
-			// 8-3 Read the manual: ramming teaches Kevin faster and shakes hitchhikers
+			// 8-3 Read the manual: ramming teaches Kevin faster and driving cleanly shakes off hitchhikers
 			auto Run = [&](bool bPick) {
 				Match G = MakeHeroMatch(8, 6, MidRoad(MakeHeroMatch(8, 6), 260.f));
 				if (bPick) Want(G.PickTalent(1, 1), "Kevin 1-1 pick");
@@ -781,6 +781,15 @@ namespace
 				return G.Towers.back().Learned;
 			};
 			Want(Run(true) > Run(false), "Kevin L6-1 Read the manual grants extra XP on ram");
+			Match G = MakeHeroMatch(8, 6, MidRoad(MakeHeroMatch(8, 6), 260.f));
+			Want(G.PickTalent(1, 1), "Kevin 1-1 hitcher pick");
+			G.State = Phase::Running; G.Wave = 10; G.Sent = G.Total();
+			G.Towers.back().Wait = 99.f;
+			Unit H = MakeUnit(G, Hitcher, 260.f, 1000.f); H.Rides = .1f; G.Towers.back().Riding = 1;
+			G.Pack.push_back(H);
+			G.Go(MidRoad(G, 620.f));
+			for (int I = 0; I < 24; ++I) G.Advance(1.0 / 30.0);
+			Want(G.Towers.back().Riding == 0 && G.Pack[0].Rides < 0.f, "Kevin L6-1 Read the manual throws hitchhiker off with cooldown");
 		}
 		{
 			// 8-4 Temp cover: using Slot 0 shaves 25% off Slot 1 wait
@@ -882,15 +891,14 @@ namespace
 			const bool bActiveL3 = (Car.Star == 2) ? (Car.Talent[0] == 1) : (Car.Talent[0] == 0);
 			if (Tier == 0)
 			{
-				if (Car.Star == 2) { Bias0 += bMultiRoad ? .25f : -.10f; Bias0 += (Skill == 1) ? .15f : -.15f; }
+				if (Car.Star == 2) { Bias0 += bMultiRoad ? .18f : -.12f; }
 				else
 				{
-					Bias0 += (Skill == 2 ? .22f : Skill == 1 ? -.18f : 0.f);
-					Bias0 += bMultiRoad ? .20f : -.10f;
-					Bias0 += (NearTowers >= 3) ? -.25f : .15f;
-					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .20f;
-					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .20f;
-					if (Car.Star == 7 && FlySoon && AirTowers < 2) Bias0 += .20f;
+					Bias0 += bMultiRoad ? .15f : -.10f;
+					Bias0 += (NearTowers >= 2) ? -.18f : .12f;
+					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .15f;
+					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .15f;
+					if (Car.Star == 7 && FlySoon && AirTowers < 2) Bias0 += .15f;
 				}
 			}
 			else if (Tier == 1)

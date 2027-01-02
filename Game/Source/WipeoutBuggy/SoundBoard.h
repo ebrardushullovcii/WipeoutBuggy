@@ -84,6 +84,8 @@ public:
 #endif
 	/** A family from sounds.csv works too, and "king_burp#2" is its second version. */
 	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
+	/** For a mode that looks after its own loops: this one, as loud as it should be now. At zero it stops. */
+	void Hum(FName Name, float Want, float Dt) { Loop(Name, Want, Dt); }
 	// ---- for the drivers' lines, see DriverVoice.h. Open leaves their files where they are, because only one driver talks
 	/** Its files come in the background and stay. */
 	void Fetch(FName Name);

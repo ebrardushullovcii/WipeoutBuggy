@@ -2,6 +2,7 @@
 
 #include "MenuScreens.h"
 #include "TideDefense.h"
+#include "TideSound.h"
 #include "SafeFile.h"
 
 struct FTideBoard;
@@ -114,6 +115,9 @@ struct FTideBoard
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
+	/** Says why not, and it sounds like that. */
+	void Refuse(const FString& Words) { Tell(Words); FTideSound::Did = FTideSound::EDid::Refused; }
+	void Backwash();
 	/** The riders this player has met, one bit each, and whose card is up. */
 	uint32 Met = 0;
 	int Card = -1;
@@ -164,8 +168,8 @@ struct FTideBoard
 	void TakePrize(SMenuScreens& M, int Which);
 	float Dealt = 0;
 	/** What lies on the table now. The driver's talents wait until the wave is over and the prize is taken. */
-	enum class EAsk : uint8 { Nothing, Prize, Talent };
-	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
+	enum class EAsk : uint8 { Nothing, Prize, Talent, Bargain };
+	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Bargaining() ? EAsk::Bargain : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
 	EAsk Asked = EAsk::Nothing;
 	void Talents(SMenuScreens& M, Sign::FPainter& P);
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
@@ -203,7 +207,6 @@ struct FTideBoard
 	/** The way in and out, as a button. */
 	void WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }
-	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
 	// TideCard.cpp: what a tower does and what an upgrade changes.
 	/** Towers along the bottom, in the real level. The browser keeps them on the right, because its pictures were taken for that. */
 	bool Below() const { return Eye && !bThrough; }
@@ -251,7 +254,7 @@ struct FTideBoard
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
-	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Maker };
+	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Puzzles, Journey, Maker };
 	EView View = EView::Islands;
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;
@@ -270,6 +273,12 @@ struct FTideBoard
 	void FillBag(bool bFirst);
 	void BagHud(SMenuScreens& M, Sign::FPainter& P);
 	void UseHelper(SMenuScreens& M, int Which);
+	void OpenBag(SMenuScreens& M, bool bOpen);
+	/** Free play: all the XP, a tank that holds, any wave and any surfer. Nothing of it counts. */
+	bool bPlayful = false;
+	int Guinea = 0;
+	void StartFree();
+	void FreeHud(SMenuScreens& M, Sign::FPainter& P);
 	FString JobWords;
 	float JobFor = 0;
 	static inline int Benchful = 0;

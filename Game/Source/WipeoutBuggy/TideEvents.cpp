@@ -40,18 +40,26 @@ namespace Tide
 	Gap ShortCut(const Trail& Road)
 	{
 		// The two places on either side of the biggest hole, where the road comes close to it and where it leaves it.
+		thread_local float LastLen = -1.f;
+		thread_local Point LastFirst{}, LastBack{};
+		thread_local Gap Cached{};
+		if (!Road.Nodes.empty() && Road.Length == LastLen && Road.Nodes.front().X == LastFirst.X && Road.Nodes.front().Y == LastFirst.Y && Road.Nodes.back().X == LastBack.X && Road.Nodes.back().Y == LastBack.Y)
+			return Cached;
 		float A = 0, B = 0, Near = 1e9f, Far = 1e9f;
 		for (float X = 0; X < Road.Length; X += 8)
 		{
-			if (const float D = Distance(Road.At(X), { 430, 435 }); D < Near) { Near = D; A = X; }
-			if (const float D = Distance(Road.At(X), { 958, 600 }); D < Far) { Far = D; B = X; }
+			const Point P = Road.At(X);
+			if (const float D = Distance(P, { 430, 435 }); D < Near) { Near = D; A = X; }
+			if (const float D = Distance(P, { 958, 600 }); D < Far) { Far = D; B = X; }
 		}
-		return { A, B };
+		Cached = { A, B };
+		if (!Road.Nodes.empty()) { LastLen = Road.Length; LastFirst = Road.Nodes.front(); LastBack = Road.Nodes.back(); }
+		return Cached;
 	}
 	bool Match::Stirs(int Number) const
 	{
 		const Event& E = Events[Map];
-		if (E.What == Happens::Nothing || Tune.Events <= 0 || Special.Count) return false;
+		if (E.What == Happens::Nothing || Tune.Events <= 0 || More.bNoEvents || Special.Count) return false;
 		return Tune.Events >= 2 || (Number >= E.First && (Number - E.First) % E.Every == 0);
 	}
 	float Match::Until() const { return State == Phase::Running && !bActed && Stirs(Wave) ? std::max(0.f, Events[Map].At - WaveAge) : -1; }
@@ -97,12 +105,13 @@ namespace Tide
 		{
 			const Gap G = ShortCut(Road);
 			for (Unit& U : Pack) if (!U.Boss() && !U.Away() && U.Held <= 0 && U.Along >= G.From && U.Along < G.From + 40 && Act.Age < E.Lasts - 1.5f && New(U.Id)) Act.Leaps.push_back({ U.Id, 0 });
+			const Point A = Road.At(G.From), B = Road.At(G.To);
 			for (auto& L : Act.Leaps)
 			{
 				L.Share += Dt / 1.4f;
 				for (Unit& U : Pack) if (U.Id == L.Id)
 				{
-					const float T = std::min(L.Share, 1.f); const Point A = Road.At(G.From), B = Road.At(G.To);
+					const float T = std::min(L.Share, 1.f);
 					U.Along = G.From + (G.To - G.From) * T; U.Pos = A + (B - A) * T;
 				}
 			}
@@ -112,8 +121,21 @@ namespace Tide
 		if (E.Fast <= 0 || (E.Harm <= 0 && E.Back <= 0)) return;
 		// Something comes along.
 		Act.Gone = Act.Age * E.Fast;
-		std::vector<Point> Way = E.Path;
-		if (Way.empty()) for (float A = Road.Length - 130; A > 0; A -= 24) Way.push_back(Road.At(A));
+		thread_local float RingLen = -1.f;
+		thread_local Point RingFirst{}, RingBack{};
+		thread_local std::vector<Point> RingWay;
+		const std::vector<Point>* WayPtr = &E.Path;
+		if (E.Path.empty())
+		{
+			if (Road.Nodes.empty() || Road.Length != RingLen || Road.Nodes.front().X != RingFirst.X || Road.Nodes.front().Y != RingFirst.Y || Road.Nodes.back().X != RingBack.X || Road.Nodes.back().Y != RingBack.Y)
+			{
+				RingWay.clear();
+				for (float A = Road.Length - 130; A > 0; A -= 24) RingWay.push_back(Road.At(A));
+				if (!Road.Nodes.empty()) { RingLen = Road.Length; RingFirst = Road.Nodes.front(); RingBack = Road.Nodes.back(); }
+			}
+			WayPtr = &RingWay;
+		}
+		const std::vector<Point>& Way = *WayPtr;
 		float Left = Act.Gone;
 		size_t I = 1;
 		for (; I < Way.size() && Left > Distance(Way[I-1], Way[I]); ++I) Left -= Distance(Way[I-1], Way[I]);

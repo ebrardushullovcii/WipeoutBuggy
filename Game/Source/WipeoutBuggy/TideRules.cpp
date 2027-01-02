@@ -51,27 +51,28 @@ namespace Tide
 		{ "Snow plough", "part-armor", "Your car hits twice as hard, and boost fills twice as fast." },
 		{ "Tip jar", "xp-star", "12% more XP for everything." },
 		{ "Spare tank", "big-tank", "Six more lives." },
-		{ "Cold feet", "frost-exhaust", "Whoever is slowed stays slow half as long again." },
+		{ "Cold feet", "frost-exhaust", "Slows last half as long again and slow 12% more." },
 		{ "Spring tide", "tsunami", "The Backwash is ready after 20 surfers instead of 30." },
-		{ "Air mail", "chest", "Two crates in every wave instead of one." },
+		{ "Air mail", "chest", "Every second wave brings two crates instead of one." },
 		{ "Giant slayer", "giant-mode", "Every tower hits bosses and big ones 25% harder." },
 		{ "Super glue", "magnetic-personality", "Merging costs half as much." },
 		{ "Summer sale", "magnet", "Every upgrade costs 10% less." },
 		{ "Domino day", "chain-reaction", "Whoever is washed out knocks over those beside them." },
 		{ "Lone wolf", "last-stand", "Towers that stand alone hit 35% harder." },
-		{ "Good neighbours", "more-at-once", "Towers hit 5% harder for each tower next door, up to 20%." },
+		{ "Good neighbours", "more-at-once", "Towers hit 8% harder for each tower next door, up to 32%." },
 		{ "Starter kit", "garage-bolt", "New towers come with the first step of both paths." },
-		{ "Savings jar", "golden-duck", "After every wave you earn 6% on saved XP, up to 80 XP." },
+		{ "Savings jar", "golden-duck", "After every wave you earn 15% on saved XP, up to 120 XP." },
 		{ "Second wind", "life-ring-8", "Every wave that loses no life brings one back." },
 		{ "Last straw", "hot-potato", "Surfers under an eighth of their health fold on the next hit." },
 		{ "Thin ice", "ice-crack", "Slowed surfers take 20% more damage." },
 		{ "Pit crew", "repair", "Towers near your car work 30% faster." },
-		{ "Applause", "loud-speakers", "Every ability makes all towers twice as fast for 4 seconds." },
+		{ "Applause", "loud-speakers", "Every ability makes all towers twice as fast for 7 seconds." },
 		{ "Second helping", "personal-wave", "The Backwash comes back a second time." },
-		{ "Wanted poster", "enemy-boss", "Every boss pays 120 XP more." }
+		{ "Wanted poster", "enemy-boss", "Every boss pays 300 XP more." }
 	};
 	bool Match::Deal(bool bGift)
 	{
+		if (More.bNoPrizes && !bGift) return false;
 		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
 		const auto Bad = [this](int I)
 		{
@@ -97,6 +98,8 @@ namespace Tide
 	{
 		if (!Choosing() || Which < 0 || Which > 2) return false;
 		const Prize P = Prize(Three[Which]);
+		if (Bargaining()) { Hex(Curse(More.Offered[Which])); ++More.Bargains; for (int& I : More.Offered) I = -1; }
+		if (int(P) >= Prizes) { Coins += int(BagOfXp * std::max(.2f,Pay())); for (int& I : Three) I = -1; return true; }
 		Taken |= 1u << int(P);
 		for (int& I : Three) I = -1;
 		if (P == Prize::Lives) { Full += 6; Life += 6; }
@@ -135,7 +138,8 @@ namespace Tide
 		for (const Group& G : Next().Groups)
 		{
 			if (!bHigh && Visitors[G.Type].Is(Flies)) return G.Type;
-			if (!bSight && (Visitors[G.Type].Is(Hides) || (Rule().Boxes && !Visitors[G.Type].Is(Chief | Stays))))
+			if (!bHigh && More.Rank(Curse::Kites)) return Kite;
+			if (!bSight && (Visitors[G.Type].Is(Hides) || ((Rule().Boxes || More.Rank(Curse::Boxes)) && !Visitors[G.Type].Is(Chief | Stays))))
 				return Visitors[G.Type].Is(Hides) ? G.Type : Sneak;
 		}
 		return -1;
