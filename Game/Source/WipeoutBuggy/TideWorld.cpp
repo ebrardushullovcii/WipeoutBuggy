@@ -1,5 +1,6 @@
 #include "TideWorld.h"
 #include "KeptJson.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -35,6 +36,7 @@
 #endif
 #if __has_include("TideCrew.h")
 #include "TideCrew.h"
+#include "TideRaceWorld.h"
 #define TIDE_CREW 1
 #else
 #define TIDE_CREW 0
@@ -267,6 +269,10 @@ void ATideWorld::BeginPlay()
 #if TIDE_LAND
 	Land = GetWorld()->SpawnActor<ATideLand>();
 #endif
+#if TIDE_CREW
+	Race = GetWorld()->SpawnActor<ATideRace>();
+	AddTickPrerequisiteActor(Race);
+#endif
 }
 
 void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
@@ -274,6 +280,39 @@ void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 	if (FTideBoard::Eye == Sight.Get()) FTideBoard::Eye = nullptr;
 	if (FTideSound::Ears == Ears) FTideSound::Ears = nullptr;
 	Super::EndPlay(Reason);
+}
+
+void ATideWorld::Sweep(const std::vector<Tide::Point>& Way)
+{
+#if TIDE_LAND
+	ATideLand* L = Cast<ATideLand>(Land);
+	if (!L) return;
+	for (const FVector2D& P : Swept) L->MakeRoom(P, 450, false);
+	// Around the towers it stays clear, and Tick sees to that once it thinks that none stand there yet.
+	if (!Swept.IsEmpty()) Stood.Reset();
+	Swept.Reset();
+	for (const FAside& A : Cleared) if (UInstancedStaticMeshComponent* C = A.In.Get()) C->UpdateInstanceTransform(A.Index, A.Was, true, true, true);
+	Cleared.Reset();
+	if (Way.empty()) return;
+	TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Kinds(L); // the wood of the bridges is not one of these
+	for (const Tide::Point& P : Way)
+	{
+		const FVector2D At(P.X, P.Y);
+		if (!Swept.IsEmpty() && FVector2D::Distance(Swept.Last(), At) < 45.) continue;
+		Swept.Add(At); L->MakeRoom(At, 450, true, false);
+		const FVector Here = Tide::Place(P, L->Height(At) + 60.);
+		for (UHierarchicalInstancedStaticMeshComponent* C : Kinds)
+		{
+			if (!C->GetStaticMesh() || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+			for (const int32 I : C->GetInstancesOverlappingSphere(Here, 260.f))
+			{
+				FTransform Is; C->GetInstanceTransform(I, Is, true);
+				if (Is.GetMaximumAxisScale() < .01f) continue;
+				Cleared.Add({ C, I, Is }); Is.SetScale3D(FVector(.001f)); C->UpdateInstanceTransform(I, Is, true, true, true);
+			}
+		}
+	}
+#endif
 }
 
 double ATideWorld::Height(Tide::Point At) const
@@ -468,6 +507,9 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 #endif
 	Eye->SetActorLocation(Seen + Off);
 	Follow(!bPicking && FTideBoard::Live && FTideBoard::Live->bWheel, Dt);
+#if TIDE_CREW
+	if (Race) { Race->Crew = Cast<ATideCrew>(Crew); Race->See(*Eye, Dt); }
+#endif
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
 
