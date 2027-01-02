@@ -43,6 +43,13 @@ void ARoadTrip::Show(ETripPick About)
 	Meta.Deal(*this, About);
 	if (Meta.Cards(*this).IsEmpty()) { Choose(0); return; } // without a card nobody could answer, and the trip would stand still for good
 	for (const FTripCard& C : Meta.Cards(*this)) if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Merge) Chests->PendingPreloads.AddUnique(C.Name);
+	// A chest with one more of a souvenir that the car already has: nothing to choose and nothing new to read, so nobody has to stop for it.
+	if (const TArray<FTripCard>& Only = Meta.Cards(*this); TripSettings::bOnlyCard && !Meta.Decide && About == ETripPick::Chest && Chests->Asks().IsEmpty() && Only.Num() == 1 && Only[0].Kind == ETripCard::Souvenir && Only[0].From > 0)
+	{
+		const FString Got = FString::Printf(TEXT("%s, number %d   /   %s"), *Only[0].Title, Only[0].Level, *Only[0].What);
+		Choose(0);
+		if (!Chests->IsPicking()) { Say(Got); return; }
+	}
 	if (Meta.Decide) while (Chests->IsPicking()) Choose(FMath::Clamp(Meta.Decide(Meta.Cards(*this)), 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)));
 }
 

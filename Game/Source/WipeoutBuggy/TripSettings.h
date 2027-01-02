@@ -11,6 +11,8 @@ namespace TripSettings
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
 	/** How much of the car a new level repairs. */
 	inline float LevelHeal = .1f;
+	/** A chest with one more of a souvenir you have goes into the car without a stop. */
+	inline bool bOnlyCard = true;
 	/** How hard the crowd hits. */
 	inline float Contact = .85f;
 	/** The crowd around the car: metres they keep from it, how many jump at it at once, how hard one such jump hits, how long you see it coming, and how long a full car lasts among them at least. */
