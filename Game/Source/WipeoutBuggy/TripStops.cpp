@@ -4,6 +4,7 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "LootField.h"
+#include "TripDetours.h"
 #include "TripGround.h"
 #include "TripScenery.h"
 #include "TripSettings.h"
@@ -11,7 +12,7 @@
 void ARoadTrip::StopStep(float Dt)
 {
 	StopName.Reset();
-	bNeedsFix = TripSettings::Fix > 0.f && (Health < MaxHealth * .5f || (bNeedsFix && Health < MaxHealth * .9f));
+	bNeedsFix = !TripDetours::NoWrench() && TripSettings::Fix > 0.f && (Health < MaxHealth * .5f || (bNeedsFix && Health < MaxHealth * .9f));
 	FIntPoint Patch;
 	FLandThing Thing;
 	const FVector At = Buggy->GetActorLocation();
@@ -52,7 +53,11 @@ void ARoadTrip::StopStep(float Dt)
 void ARoadTrip::PayStop(FName Prize, const FString& Where)
 {
 	FString What;
-	if (Prize == "Repair") { HealCar(MaxHealth * .35f); What = TEXT("Repairs +35%"); }
+	if (Prize == "Repair")
+	{
+		if (TripDetours::NoWrench()) { Buggy->AddBoost(1.f); What = TEXT("No wrench on this detour. Full boost instead"); }
+		else { HealCar(MaxHealth * .35f); What = TEXT("Repairs +35%"); }
+	}
 	else if (Prize == "Boost") { Buggy->AddBoost(1.f); Weapons->FireNow(); Blast(26.f, 60.f + 20.f * WaveNow); What = TEXT("Full boost and everything fires"); }
 	else if (Prize == "Stars")
 	{

@@ -6,6 +6,7 @@
 #include "TripSave.h"
 #include "RoundScreens.h"
 #include "TripBook.h"
+#include "TripDetours.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
 
@@ -54,6 +55,7 @@ void FTripPages::TakeRoute(ARoadTrip& Trip)
 		const FTripLevel& L = TripRoutes::Levels()[FMath::Min(Selected - N - 1, TripRoutes::Levels().Num() - 1)];
 		if (L.Name == Book.Hardness()) { Drive(Trip); return; }
 		Book.Pick("Level", L.Name);
+		if (L.Name != "Hard" && L.Name != "Wipeout") TripDetours::Pick(Book.Route(), 0);
 		Trip.Noise2D("Trick");
 		return;
 	}
@@ -104,6 +106,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 		if (C.bPicked) P.Piece(TEXT("check"), At + FVector2f(TileW - 50, 16), { 38, 38 });
 		// A star for every level it was finished on.
 		for (int32 L = 0, X = 0; L < Levels.Num(); ++L) if (Book.Finished(C.Name, Levels[L].Name)) P.Star(At + FVector2f(34.f + 36.f * X++, 34.f), 16.f, L == 0 ? Foam : L == 1 ? Mustard : L == 2 ? Orange : Red);
+		TripDetours::PaintBadge(P, C.Name, At, Size);
 	}
 	// How hard, below the routes.
 	const float Y = Top + 2 * (High + Space) + 48.f, Lw = (Grid - Space * (Levels.Num() - 1)) / FMath::Max(Levels.Num(), 1);
@@ -131,7 +134,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	Cover(P, I.Picture, Side + FVector2f(22, 22), { Room - 44.f, 170 }, C.bOpen ? FLinearColor::White : FLinearColor(.35f, .37f, .42f));
 	P.Text(C.Title, Side + FVector2f(Room * .5f, 204), EFont::Sign, Fit(C.Title, EFont::Sign, 42, Wide), Navy, EAlign::Center);
 	Block(P, C.What, Side + FVector2f(30, 260), { Wide, 66 }, EFont::Bold, 25, Ink, EAlign::Center);
-	float Down = 334.f;
+	float Down = 324.f;
 	if (!C.bOpen)
 	{
 		P.Text(TEXT("Locked"), Side + FVector2f(Room * .5f, Down), EFont::Sign, 30, DarkRed, EAlign::Center);
@@ -143,19 +146,19 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	int32 Half = 0;
 	const auto Fact = [&](const TCHAR* Word, const FString& Says, bool bShort = true)
 	{
-		if (!bShort && Half) { Down += 72.f; Half = 0; }
-		const float Px = 23.f, X = Half ? 30.f + Wide * .5f : 30.f, Of = bShort ? Wide * .5f - 10.f : Wide;
-		P.Text(Word, Side + FVector2f(X, Down), EFont::Sign, Fit(Word, EFont::Sign, 21, Of), Teal);
+		if (!bShort && Half) { Down += 60.f; Half = 0; }
+		const float Px = 22.f, X = Half ? 30.f + Wide * .5f : 30.f, Of = bShort ? Wide * .5f - 10.f : Wide;
+		P.Text(Word, Side + FVector2f(X, Down), EFont::Sign, Fit(Word, EFont::Sign, 20, Of), Teal);
 		if (bShort)
 		{
-			P.Text(Says, Side + FVector2f(X, Down + 28), EFont::Bold, Fit(Says, EFont::Bold, Px, Of), Ink);
-			if (Half) Down += 72.f;
+			P.Text(Says, Side + FVector2f(X, Down + 25), EFont::Bold, Fit(Says, EFont::Bold, Px, Of), Ink);
+			if (Half) Down += 60.f;
 			Half = !Half;
 			return;
 		}
-		const float Tall1 = FMath::Min(LineCount(Says, Wide, Font(EFont::Bold, Px)), 3) * Px * 1.2f;
-		Block(P, Says, Side + FVector2f(X, Down + 28), { Wide, Tall1 + 2.f }, EFont::Bold, Px, Ink, EAlign::Left);
-		Down += Tall1 + 44.f;
+		const float Tall1 = FMath::Min(LineCount(Says, Wide, Font(EFont::Bold, Px)), 3) * Px * 1.18f;
+		Block(P, Says, Side + FVector2f(X, Down + 25), { Wide, Tall1 + 2.f }, EFont::Bold, Px, Ink, EAlign::Left);
+		Down += Tall1 + 36.f;
 	};
 	FString On;
 	for (const FName L : I.Lands) On += (On.IsEmpty() ? TEXT("") : TEXT(", ")) + LandTitle(Trip, Zones, L);
@@ -166,7 +169,12 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	if (const float Pays = I.Money * TripRoutes::Level(Book.Hardness()).Money; FMath::Abs(Pays - 1.f) > .01f) Fact(TEXT("Gas money"), FString::Printf(TEXT("%d%% of the usual"), FMath::RoundToInt(Pays * 100.f)));
 	if (const int32 Best = Book.BossesOn(C.Name, Book.Hardness()); Best > 0)
 		Fact(TEXT("Your best"), Book.Finished(C.Name, Book.Hardness()) ? FString(TEXT("Finished")) : FString::Printf(TEXT("%d of %d bosses"), FMath::Min(Best, TripSettings::BossGoal), TripSettings::BossGoal));
-	P.Text(P.bPad ? TEXT("A  Pick, and again to drive      Y  Drive      B  Back") : TEXT("Enter  Pick, and again to drive      Space  Drive      Esc  Back"), { W * .5f, H - 72.f }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4);
+	if (C.bOpen) TripDetours::PaintCard(P, Spots, Trip, C.Name, Side + FVector2f(30.f, Tall - 126.f), Wide);
+	const bool bHasDetours = C.bOpen && TripDetours::IsOpen(C.Name);
+	P.Text(P.bPad
+		? (bHasDetours ? TEXT("A  Pick, and again to drive      X  Detour      Y  Drive      B  Back") : TEXT("A  Pick, and again to drive      Y  Drive      B  Back"))
+		: (bHasDetours ? TEXT("Enter  Pick, and again to drive      F  Detour      Space  Drive      Esc  Back") : TEXT("Enter  Pick, and again to drive      Space  Drive      Esc  Back")),
+		{ W * .5f, H - 72.f }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4);
 }
 
 void FTripPages::GoOnLater(ARoadTrip& Trip)

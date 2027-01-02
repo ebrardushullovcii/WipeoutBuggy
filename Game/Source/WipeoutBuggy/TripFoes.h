@@ -221,6 +221,7 @@ struct FTripFoes
 
 	/** What is left of a big hit. All of them together take about a third of the car within 14 seconds at most, so nobody loses a full car to one boss who stands on it. */
 	float Spare(const ARoadTrip& Trip, float Damage);
+	ETripTwist TwistOf(int32 Id) const { const FTripMind* M = Minds.Find(Id); return M ? M->Twist : ETripTwist::None; }
 	/** One of the land's patterns on the ground is running. */
 	bool HasShow() const { return Show.Left > 0; }
 private:
@@ -231,6 +232,7 @@ private:
 	void MoveShow(ARoadTrip& Trip, float Dt);
 	friend class FTripShows;
 	friend struct FTripSave;
+	friend struct FTripDetours;
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
 	TArray<FTripBoss> Alive;

@@ -10,6 +10,7 @@
 #include "Misc/Parse.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
+#include "TripDetours.h"
 #include "TripGround.h"
 #include "TripSettings.h"
 #include "TripTables.h"
@@ -119,7 +120,7 @@ void FTripJourney::Begin(ARoadTrip& Trip)
 void FTripJourney::Step(ARoadTrip& Trip, float Dt)
 {
 	const int32 Bosses = Trip.BossCount;
-	if (Bosses > BossesWas) { BossesWas = Bosses; if (bExits) OpenIn = OpensAfter; }
+	if (Bosses > BossesWas) { BossesWas = Bosses; if (bExits && !TripDetours::NoExits()) OpenIn = OpensAfter; }
 	// A jump, a card or the next boss can wait for them, they wait for none of these.
 	if (OpenIn >= 0.f && Trip.Moment.HoldLeft <= 0.f && (OpenIn -= Dt) < 0.f) { OpenIn = -1.f; if (!Trip.BossId) Open(Trip); }
 	if (Exits.IsEmpty()) return;

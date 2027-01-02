@@ -180,3 +180,15 @@ CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,
 OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
 FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
 OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
+DetourFirst,Wrong turn,DetourStep,Trip,1,Feature,BackRoad,None,False,False,Win any route on detour 1
+DetourStep3,Dry run,DetourStep,Trip,3,Money,300,DetourFirst,False,False,Win any route on detour 3
+DetourStep5,No way home,DetourStep,Trip,5,Feature,RoadsideWrench,DetourStep3,False,False,Win any route on detour 5
+DetourStep8,Keep the paint,DetourStep,Trip,8,Money,1000,DetourStep5,False,False,Win any route on detour 8
+DetourStep10,All ten detours,DetourStep,Trip,10,Feature,DetourGuide,DetourStep8,False,False,Win any route on detour 10
+DetourSteps5,Off the main road,Detours,Total,5,Money,400,DetourFirst,False,False,Clear 5 detour steps in total
+DetourSteps15,Scenic bypass,Detours,Total,15,Feature,TollPass,DetourSteps5,False,False,Clear 15 detour steps in total
+DetourSteps40,Never takes the highway,Detours,Total,40,Money,2000,DetourSteps15,False,False,Clear 40 detour steps in total
+DetourRoutes3,Three ways round,DetourRoutes,Total,3,Feature,LongHaul,DetourFirst,False,False,Win a detour on 3 different routes
+DetourRoutesAll,Every back road,DetourRoutes,Total,9,Money,2500,DetourRoutes3,False,False,Win a detour on all 9 routes
+DetourCatchThief,Hands off my levels,DetourThieves,Total,5,Money,500,DetourStep3,False,False,Catch 5 chest thieves on detour 3 or higher
+DetourMaster,King of the detours,DetourTops,Total,9,Money,5000,DetourStep10,False,False,Win all 9 routes on detour 10

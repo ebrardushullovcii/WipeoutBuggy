@@ -10,6 +10,7 @@
 #include "TripBook.h"
 #include "TripAlbum.h"
 #include "TripDares.h"
+#include "TripDetours.h"
 #include "TripExtras.h"
 #include "TripSets.h"
 #include "TripSettings.h"
@@ -138,7 +139,7 @@ void FTripPages::Drive(ARoadTrip& Trip)
 	TripDares::Want(NAME_None);
 	const FName Gun = Book.Weapon();
 	// The trip behind the garage hasn't begun and is the right one already.
-	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Trip.Journey.Route.Name == Book.Route() && Trip.Journey.Level.Name == Book.Hardness() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
+	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Trip.Journey.Route.Name == Book.Route() && Trip.Journey.Level.Name == Book.Hardness() && Gun == Trip.Meta.FirstGun() && TripDetours::Active() == TripDetours::Picked(Book.Route())) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
 	Trip.bGivesUp = true;
 	Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld());
 }
@@ -163,6 +164,13 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if (Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right) Selected = N ? (Selected + 1) % N : 0;
 	else if (Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up) { if (Selected >= Wide) Selected -= Wide; }
 	else if (Key == EKeys::Down || Key == EKeys::S || Key == EKeys::Gamepad_DPad_Down) { if (Selected + Wide < N) Selected += Wide; else if (N && Selected / Wide < (N - 1) / Wide) Selected = N - 1; }
+	else if (Page == Routes && (Key == EKeys::F || Key == EKeys::Gamepad_FaceButton_Left || Key == EKeys::PageUp || Key == EKeys::PageDown))
+	{
+		const TArray<FTripRoute>& RoutesAll = TripRoutes::All();
+		const FName OnRoute = RoutesAll.IsValidIndex(Selected) ? RoutesAll[Selected].Name : FTripBook::Get().Route();
+		TripDetours::StepPick(Trip, OnRoute, Key == EKeys::PageDown ? -1 : 1);
+		return true;
+	}
 	else if ((Key == EKeys::F || Key == EKeys::Gamepad_FaceButton_Left) && (Page == Goals || TilesOf(Page)))
 	{
 		const int32 Many = Page == Goals ? int32(UE_ARRAY_COUNT(GoalFilters)) : TilesOf(Page)->Filters().Num();

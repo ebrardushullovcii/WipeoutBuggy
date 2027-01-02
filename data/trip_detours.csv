@@ -1,0 +1,11 @@
+Name,Step,DisplayName,Pay,Stats,Rule,Icon,What
+NoWrench,1,Dry stops,150,FoeHits .15|FoeHealth .15,NoWrench,shop-breakdown,Sights never repair the car
+NoRolls,2,Short deck,200,FoeHealth .15,NoRolls,shop-spare-cards,No rolling cards again or throwing them out
+LevelThief,3,Sticky fingers,250,FoeHits .15,LevelThief,seagull-thief,A chest thief who gets away steals a weapon level
+NoExits,4,Road closed,300,Crowd .1,NoExits,dead-end,The road home is closed. No exits open after a boss
+ExtraElites,5,Rush hour,400,FoeHealth .15,ExtraElites 45,enemy-tough,An extra elite joins the road every 45 seconds
+KeepRolling,6,No parking,500,FoeHits .15,KeepRolling 28,speed-ticket,Slower than 28 km/h for three seconds hurts the car
+BossPairs,7,Double trouble,650,BossHealth .15,BossPairs,enemy-twins,Every boss brings a second one along
+WatchPaint,8,Fender bender,800,FoeHits .15,WatchPaint .012,cracked-windshield,Ramming surfers without boost scrapes the paint
+RoadBlocks,9,Detour signs,1000,Crowd .15|FoeHealth .2,RoadBlocks 35,road-works,Extra crossing walls and rings block the road
+ElitesOnly,10,VIP lane,1500,FoeHits .2|BossHealth .2,ElitesOnly 22,enemy-boss,Nonstop elites crowd the road and every group brings escorts
