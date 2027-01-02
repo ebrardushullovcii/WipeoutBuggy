@@ -112,7 +112,6 @@ namespace Tide
 			{ { {412,640}, 52 }, { {520,640}, 52 }, { {506,755}, 9 }, { {490,859}, 9 }, { {688,917}, 9 }, { {792,917}, 9 }, { {993,858}, 9 }, { {975,756}, 9 }, { {1330,344}, 27 }, { {1303,335}, 27 }, { {1277,325}, 27 }, { {1250,316}, 27 }, { {205,361}, 27 }, { {178,370}, 27 }, { {152,380}, 27 }, { {125,389}, 27 }, { {940,665}, 42 }, { {700,200}, 42 }, { {340,628}, 37 }, { {592,638}, 35 } } }
 	};
 
-	float Distance(Point A, Point B) { const Point D = A-B; return std::sqrt(D.X*D.X + D.Y*D.Y); }
 	static float Segment(Point P, Point A, Point B)
 	{
 		const Point D = B-A, E = P-A;
@@ -135,7 +134,7 @@ namespace Tide
 	void Trail::Layout(int Map, int Road)
 	{
 		const auto& Turns = Islands[Map].Roads[Road];
-		Length = 0; Nodes.clear(); Lengths.clear();
+		Length = 0; Nodes.clear(); Lengths.clear(); SegDelta.clear(); SegLenSq.clear(); BucketStep = 0;
 		const auto Add = [this](Point P)
 		{
 			if (!Nodes.empty()) Length += Distance(P, Nodes.back());
@@ -154,13 +153,43 @@ namespace Tide
 			}
 		}
 		Add(Turns.back());
+		SegDelta.resize(Nodes.size());
+		SegLenSq.resize(Nodes.size(), .01f);
+		for (size_t I = 1; I < Nodes.size(); ++I)
+		{
+			const Point D = Nodes[I] - Nodes[I-1];
+			SegDelta[I] = D;
+			SegLenSq[I] = std::max(.01f, D.X*D.X + D.Y*D.Y);
+		}
+		if (Length > 0.f && Nodes.size() >= 2)
+		{
+			BucketStep = Length / float(Buckets);
+			size_t Pos = 0;
+			for (int B = 0; B <= Buckets; ++B)
+			{
+				const float Target = float(B) * BucketStep;
+				while (Pos + 1 < Lengths.size() && Lengths[Pos + 1] <= Target) ++Pos;
+				Bucket[B] = uint16_t(Pos);
+			}
+		}
 	}
 	Point Trail::At(float Along) const
 	{
 		if (Along <= 0) return Nodes.front();
 		if (Along >= Length) return Nodes.back();
-		const int N = int(std::upper_bound(Lengths.begin(), Lengths.end(), Along) - Lengths.begin());
-		return Nodes[N-1] + (Nodes[N]-Nodes[N-1]) * ((Along-Lengths[N-1]) / (Lengths[N]-Lengths[N-1]));
+		int N = 1;
+		if (BucketStep > 0.f)
+		{
+			int B = int(Along / BucketStep);
+			if (B < 0) B = 0;
+			else if (B >= Buckets) B = Buckets - 1;
+			N = int(Bucket[B]) + 1;
+			const int Count = int(Lengths.size());
+			while (N > 1 && Lengths[size_t(N-1)] > Along) --N;
+			while (N < Count && Lengths[size_t(N)] <= Along) ++N;
+		}
+		else N = int(std::upper_bound(Lengths.begin(), Lengths.end(), Along) - Lengths.begin());
+		return Nodes[size_t(N-1)] + (Nodes[size_t(N)]-Nodes[size_t(N-1)]) * ((Along-Lengths[size_t(N-1)]) / (Lengths[size_t(N)]-Lengths[size_t(N-1)]));
 	}
 	Point Trail::Side(float Along) const
 	{
@@ -170,12 +199,30 @@ namespace Tide
 	}
 	float Trail::From(Point Place) const
 	{
-		float D = 1.e6f;
-		for (size_t I = 1; I < Nodes.size(); ++I)
+		float D = 1.e6f, D2 = 1.e12f;
+		const size_t Count = Nodes.size();
+		const bool bCached = SegDelta.size() == Count && SegLenSq.size() == Count;
+		for (size_t I = 1; I < Count; ++I)
 		{
-			D = std::min(D, Segment(Place, Nodes[I-1], Nodes[I]));
+			const Point A = Nodes[I-1];
+			const Point Delta = bCached ? SegDelta[I] : Nodes[I] - A;
+			const float LenSq = bCached ? SegLenSq[I] : std::max(.01f, Delta.X*Delta.X + Delta.Y*Delta.Y);
+			const Point E = Place - A;
+			const float T = std::clamp((Delta.X*E.X + Delta.Y*E.Y) / LenSq, 0.f, 1.f);
+			const Point C = A + Delta * T;
+			const float S2 = DistSq(Place, C);
+			if (S2 < D2) { D = std::sqrt(S2); D2 = S2; }
 			// Whoever is far from here can't be near the next bit of road either.
-			for (const float Free = Lengths[I] + Distance(Place, Nodes[I]) - D - .1f; I+1 < Nodes.size() && Lengths[I+1] < Free;) ++I;
+			if (I + 1 < Count)
+			{
+				const float End2 = DistSq(Place, Nodes[I]);
+				const float Need = D + .1f;
+				if (End2 > Need * Need)
+				{
+					const float Free = Lengths[I] + std::sqrt(End2) - D - .1f;
+					while (I + 1 < Count && Lengths[I+1] < Free) ++I;
+				}
+			}
 		}
 		return D;
 	}
@@ -183,6 +230,6 @@ namespace Tide
 	float Match::PaceAt(float Along, int Which) const
 	{
 		const Island& I = Islands[Map];
-		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f);
+		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f) * (More.Rank(Curse::Downhill) && Along > Roads[Which].Length * .7f ? 1 + .35f*float(More.Rank(Curse::Downhill)) : 1.f);
 	}
 }
