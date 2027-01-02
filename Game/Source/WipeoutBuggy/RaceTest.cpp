@@ -8,6 +8,7 @@
 #include "Containers/Ticker.h"
 #include "Dom/JsonObject.h"
 #include "EngineSound.h"
+#include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
@@ -44,6 +45,7 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	Who = TEXT("average");
 	const TCHAR* Line = FCommandLine::Get();
 	FParse::Value(Line, TEXT("RacePlayer="), Who);
+	if (FParse::Param(Line, TEXT("RaceAutoGas"))) FGameSettings::Live.bAutoGas = true;
 	if (FParse::Param(Line, TEXT("RaceOldLandings")))
 	{
 		FBuggySim::CalmLanding = 0.f;

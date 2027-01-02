@@ -343,6 +343,7 @@ void ABuggyPawn::ReadInput(float Dt)
 void ABuggyPawn::LatchAutoInput()
 {
 	FBuggyInput Now = AutoInput;
+	if (FGameSettings::Live.bAutoGas && FMath::Abs(Now.Throttle) < 0.1f) Now.Throttle = 1.f;
 	if (bWrecked || bHeld || bWaits) { Now = FBuggyInput(); Now.bDrift = true; }
 	AFinds::Steer(this, Now);
 	Used = Now;

@@ -609,7 +609,7 @@ void ARaceDirector::Drive(float Dt)
 		}
 		if (X.bPlayer && bBotStands) { In = FBuggyInput(); In.Throttle = (X.Vel | X.Spot.Dir) > 100.f ? -1.f : 0.f; }
 		if (X.bPlayer && bBotBoosts && !In.bDrift && In.Throttle > 0.f) In.bBoost = true;
-		if (X.bPlayer) { X.Car->bAutoDrive = true; X.Car->AutoInput = In; continue; }
+		if (X.bPlayer) { X.Car->bAutoDrive = true; if (FGameSettings::Live.bAutoGas && In.Throttle > 0.f) In.Throttle = 0.f; X.Car->AutoInput = In; continue; }
 		X.Rival->Input = In;
 		if (X.bFinished) X.Rival->SetSpeed(X.CarTop, X.CarBoost);
 		else if (Phase != ERacePhase::Count) X.Rival->SetSpeed(X.Top * RivalSpeed, X.BoostTop * RivalSpeed, FMath::Lerp(1.f, R("ChasePull"), X.Eager));
