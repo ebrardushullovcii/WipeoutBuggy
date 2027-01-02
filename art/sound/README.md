@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1250 effects in 4100 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1265 effects in 4176 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -155,7 +155,7 @@ Both modes have songs of their own, **all made with code and none with Flow Musi
 | `music_tide_…` | The guard of the sandcastle: a toy march with a tuba and hammers | Tower Defense, every fourth wave from the first |
 | `music_tide_b_…` | The bucket brigade: ska with two trombones | Every fourth wave from the third |
 | `music_tide_king_…` | The king dances: a tango with castanets | Waves with the king |
-| `music_tide_build`, `_win`, `_lose` | Marimba and a hammer in no hurry, and two endings | Between waves, at the end |
+| `music_tide_build` | Tower Defense, between the waves: marimba, electric piano and a hammer in no hurry. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, like music_build |
 | `music_trip_coast_…` and seven more | Each land's own song, with one musician too many | The first song in a land |
 | `music_trip_…` | Windows down: road rock with a bottle neck guitar | In turn with the land's song |
 | `music_trip_b_…` | The night shift: disco on a surf board | The same |
@@ -2048,10 +2048,25 @@ The speeds and distances are proposals.
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
-| `tide_wave_go` **!** | A wave is coming: two beats on a bucket, and a toy trumpet that isn't afraid of anything. | 7 | no | 0.9 s | -17.5 | 1 | 500 ms | - | Instead of wave_start, once a wave |
+| `tide_wave_go` **!** | A wave is coming: two beats on a bucket, and a toy trumpet that isn't afraid of anything. | 7 | no | 0.8 s | -17.5 | 1 | 500 ms | - | Instead of wave_start, once a wave |
 | `tide_wave_done` **!** | The beach is clear: a small run on the marimba, and a few people who never doubted it. | 7 | no | 1.2 s | -18.5 | 1 | 800 ms | - | Instead of wave_clear, once a wave |
 | `tide_wakes` | A tower wakes up: a yawn, and it stands straight again. | 6 | no | 0.7 s | -21 | 1 | 200 ms | ±4% | Instead of tower_repair_done after a lullaby. Several at once are normal |
 | `tide_level` **!** | Your hired driver reaches a new level, or somebody new sits down in the workshop. | 5 | no | 1.2 s | -18.5 | 1 | 1000 ms | - | Instead of loot_rare |
+| `tide_bargain` **!** | Three prizes and three curses are on the table: a paper, three notes that promise a lot, and then a key turns or somebody says aha. | 4 | no | 1.6 s | -19 | 1 | 1500 ms | - | When the bargains after the last wave open |
+| `tide_curse` **!** | You take a prize, and the curse that comes with it says what it is. One for each of the fifteen, in the order of Tide::Hexes. | 15 | no | 1.1 s | -18.5 | 1 | 1500 ms | - | Union rules, sea fog, raincoats, rubber boots, helmets, strong coffee, beach rent, good glue, prima donna, kite fever, cardboard season, tin hats, lazy day, stowaways, downhill |
+| `tide_far` **!** | Something happens on one of the ten newer islands. One for each, in the order of Tide::Happens from FreeRide on. | 10 | no | 1.7 s | -18 | 1 | 1500 ms | - | Free rides, the whale, happy hour, power cut, low clouds, flea market, black ice, full beam, closing sale, crop circles |
+| `tide_turn_go` | The turntable under your towers starts to turn: a lever, old gears, and a bit of barrel organ. | 3 | no | 1.1 s | -20 | 1 | 600 ms | - | Instead of TireTank, once a turn |
+| `tide_turn_stop` | The turntable stops, a bit too far, and a bit back. | 3 | no | 0.7 s | -20.5 | 1 | 600 ms | - | Instead of CastleBoing, once a turn |
+| `tide_tidy` | The junk is gone and the place is yours: a broom, a last tin, and two notes that are proud of it. | 4 | no | 1.6 s | -19 | 1 | 1000 ms | - | Instead of KickerGold |
+| `tide_plug` | A tower gets its cable: the plug goes in, and something behind the wall begins to hum. | 4 | no | 0.6 s | -20.5 | 1 | 150 ms | ±3% | When one more tower has power on Extension Cord Island |
+| `tide_floe_crack` **!** | The red floe has a crack. It won't be here tomorrow. | 3 | no | 1.5 s | -18.5 | 1 | 1500 ms | - | Instead of TowerAlarm, one wave ahead |
+| `tide_floe_off` **!** | The floe breaks off and sails away with everything you built. It waves, in its way. | 3 | no | 2.1 s | -18 | 1 | 1500 ms | - | Instead of WhaleFall and KingWaveBreaks |
+| `tide_half_price` | One kind of tower is half price this wave: a price tag, a stamp, and a small till. | 5 | no | 0.7 s | -20.5 | 1 | 1500 ms | - | Instead of NorbertBell, once a wave on that island. Five versions, since it comes so often |
+| `tide_ring_bursts` **!** | One of the rubber rings around the giant bursts. It was under a lot of pressure. | 6 | no | 0.9 s | -17 | 1 | 200 ms | ±3% | Instead of balloon_pops and strike_sign. Many times a game |
+| `tide_giant_drinks` **!** | The giant puts his mouth to your tank and drinks. He doesn't use a straw. | 4 | no | 1.8 s | -18 | 1 | 500 ms | - | Instead of whirlpool_gulp |
+| `tide_tier` **!** | A tier of the giant is done, and the next one is bigger. Each of the five is one step higher. | 5 | no | 1.8 s | -17 | 1 | 2000 ms | - | Version 1 is the first tier, version 5 the last one |
+| `tide_medal` **!** | A medal for the time trial: it is put around your neck, and it is heavier than it looks. | 3 | no | 1.8 s | -17.5 | 1 | 3000 ms | - | Version 1 is bronze, 2 silver, 3 gold |
+| `tide_pair` | These two towers would fit together: two looks, and a hum that can't wait. | 4 | no | 1.0 s | -21 | 1 | 300 ms | - | When the merge page opens and there is somebody to merge with |
 
 ## Music
 
@@ -2217,7 +2232,7 @@ The speeds and distances are proposals.
 | `music_tide_3_tune` | Tower Defense, the guard of the sandcastle, layer 3: the tune on a trumpet, with a recorder and somebody whistling. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
 | `music_tide_4_wild` | Tower Defense, the guard of the sandcastle, layer 4: a fast marimba, trumpets, more hammers. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
 | `music_tide_5_boss` | Tower Defense, the guard of the sandcastle, extra layer while a boss is there: tubas, kettle drums, an anvil and a choir of guards. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
-| `music_tide_b_1_groove` | Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_tide_b_1_groove` | Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer and a solo on beach buckets. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
 | `music_tide_b_2_drive` | Tower Defense, the bucket brigade, layer 2: four on the floor, a chopping guitar and trombones. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
 | `music_tide_b_3_tune` | Tower Defense, the bucket brigade, layer 3: the tune on two trombones. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
 | `music_tide_b_4_wild` | Tower Defense, the bucket brigade, layer 4: a fast organ, trumpets and a cowbell. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |

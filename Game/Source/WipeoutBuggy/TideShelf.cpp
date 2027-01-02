@@ -27,7 +27,7 @@ int FTideBoard::AllStars() const
 
 unsigned FTideBoard::Taken() const
 {
-	// The game of the day is the same for everybody.
+	// The game of the day is the same for everybody, and so is an island somebody drew.
 	return Shared() || Pockets == 2 ? 0u : Pockets == 1 ? (1u << Tide::Souvenirs) - 1 : Gifts;
 }
 
@@ -55,6 +55,7 @@ void FTideBoard::WinDay()
 FString FTideBoard::WonLine() const
 {
 	if (!bSaved) return TEXT("Could not save it");
+	if (Drawn()) return TEXT("Now everybody knows that it can be done.");
 	if (Event.On()) return EventNews;
 	if (Day >= 0) return Ahead ? FString(TEXT("Only a try, so it doesn't count.")) : InRow() > 1 ? FString::Printf(TEXT("%s in a row!"),*Days(InRow())) : FString(TEXT("Today's game is won. Another one waits tomorrow."));
 	FString Line;

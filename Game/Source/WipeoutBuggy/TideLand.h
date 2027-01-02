@@ -38,8 +38,8 @@ public:
 	float Height(FVector2D Board) const;
 	/** Height at which something stands there. On a steep bank that's its upper edge, and MakeRoom puts stone below it. */
 	float Stand(FVector2D Board) const;
-	/** Low plants within this many cm make room for a tower, or come back when it's gone. */
-	void MakeRoom(FVector2D Board, float Radius, bool bRoom);
+	/** Low plants within this many cm make room for a tower, or come back when it's gone. A tower on a steep bank also gets stone under it. */
+	void MakeRoom(FVector2D Board, float Radius, bool bRoom, bool bStone = true);
 
 	/** Boats and birds come, with what F1 says about them. */
 	void Enliven();
@@ -48,6 +48,8 @@ public:
 	/** The water's height in cm. */
 	static constexpr float Level = -150.f;
 	static FVector2D ToWorld(FVector2D Board) { return FVector2D(-(Board.Y - 540.) * Unit, (Board.X - 740.) * Unit); }
+	/** The weapons' models bend by one shared table of movements. This sets one of them to its own first picture, or its points end up somewhere else. Name is the mesh, as in Props/Arcade. */
+	static void Pose(UInstancedStaticMeshComponent& C, int32 Index, const FString& Name, bool bLast = true);
 	static FVector2D ToBoard(FVector2D World) { return FVector2D(World.Y / Unit + 740., 540. - World.X / Unit); }
 
 	/** For the F1 test menu, 1 is how it was made. How many plants there are, and how many things lie on the beach. */
@@ -57,6 +59,7 @@ public:
 	/** How many small scenes stand on open lawns, and how strong the patterns painted on the ground are. */
 	static inline float Scenes = 1.f;
 	static inline float Patterns = 1.f;
+	static inline float Walls = 1.f;
 	/** The sea next to how each island has it. */
 	static inline float SeaWaves = 1.f, SeaClear = 1.f, SeaGlow = 1.f;
 	void Wash();

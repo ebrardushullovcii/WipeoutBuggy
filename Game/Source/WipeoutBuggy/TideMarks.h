@@ -22,6 +22,9 @@ public:
 	static const FLinearColor Towers[Tide::Kinds], Merged[Tide::Merges];
 	static FLinearColor Of(const Tide::Structure& S) { return S.Merge >= 0 ? Merged[S.Merge] : Towers[FMath::Clamp(S.Type, 0, Tide::Kinds - 1)]; }
 
+	/** The same colour for light, shots and rings: as bright as it gets, because a dark one doesn't glow. */
+	static FLinearColor Glow(const FLinearColor& C) { const float Most = FMath::Max3(C.R, C.G, C.B); FLinearColor Out = C / FMath::Max(Most, .01f); Out.A = 1.f; return Out; }
+
 	/** What of a merged model is its one big thing: from and to across and everything above a height, in the model's own cm, and how big that is drawn. */
 	struct FBig { float From, To, Over, Size, Down = 0.f; float Middle() const { return From < -5.e5f ? 0.f : (From + To) * .5f; } };
 	static const FBig BigThings[Tide::Merges];
@@ -37,7 +40,17 @@ public:
 	bool bFromTheCar = false;
 	/** Somebody of their own stands on legendary towers, so they wear no crown. */
 	bool bLegendHeads = false;
+	/** Twenty towers side by side hide the road, so from eight on all of them get a little smaller, and the flags more than that. 1 is full size. */
+	static inline float Thins = 1.f;
+	void Count(int32 Towers_, float Dt);
+	static float Room() { return Roomy; }
 	void Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop);
+	/** A turning gold crown, R cm across from its middle to its rim. */
+	void Crown(const FVector& Head, float R, float Turn, float Size, const FLinearColor& Color);
+	/** A driver from level 6 on: a ring of lamps around the car, one for each level, all of them gold at the top one. */
+	void Rank(const FVector& Middle, int32 Level, const FLinearColor& Color, float Clock, float Size, float Pop);
+	/** A red and white lifebuoy that stands on a stage. */
+	void Buoy(const FVector& Foot, float Size, float Turn);
 	/** Something is about to land: a red exclamation mark as high as a tower, and a ring that closes until it does. Left is 1 at first and 0 when it lands. */
 	void Bang(const FVector& Over, float Size, float Left, float Clock);
 	/** What a tower throws, in its color, with a short tail. */
@@ -88,4 +101,8 @@ private:
 	TArray<FDyed> All;
 	TWeakObjectPtr<AActor> Owner;
 	float WasStrong = -1.f, WasBright = -1.f, WasLifted = -1.f;
+	/** How big everything is with so many towers, and how big the flags. */
+	static inline float Roomy = 1.f;
+	float Flags = 1.f, Calm = 0.f;
+	int32 Before = 0;
 };

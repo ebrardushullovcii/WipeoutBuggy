@@ -103,12 +103,22 @@ void FTideMarks::End()
 	for (const FDyed& D : All) if (UMaterialInstanceDynamic* M = D.Paint.Get()) M->SetVectorParameterValue(D.Name, Mix(D));
 }
 
+void FTideMarks::Count(int32 Many, float Dt)
+{
+	const float Full = FMath::Clamp((Many - 7) / 9.f, 0.f, 1.f) * Thins, Want = 1.f - .22f * Full;
+	Roomy = FMath::Abs(Roomy - Want) < .004f ? Want : FMath::FInterpTo(Roomy, Want, Dt, 3.f);
+	Flags = FMath::FInterpTo(Flags, FMath::Max(1.f - .8f * Full, 0.f), Dt, 6.f);
+	// A whole team at once is a saved game, and nobody has just been upgraded.
+	if (Many > Before + 3) { Flags = FMath::Max(1.f - .8f * Full, 0.f); Roomy = Want; Calm = 2.f; }
+	Before = Many; Calm = FMath::Max(Calm - Dt, 0.f);
+}
+
 void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop)
 {
 	const bool bMerged = S.Merge >= 0;
 	const FLinearColor Color = Of(S), Second = bMerged ? Towers[FMath::Clamp(S.Mate.Type, 0, Tide::Kinds - 1)] : Color;
 	const int32 Most = bMerged ? FMath::Max(FMath::Max(S.A, S.B), FMath::Max(S.Mate.A, S.Mate.B)) : FMath::Max(S.A, S.B);
-	const float Wide = (bMerged ? 1340.f : S.bLegend ? 1480.f : 1130.f) * (1.f + .12f * Pop);
+	const float Wide = (bMerged ? 1340.f : S.bLegend ? 1480.f : 1130.f) * (1.f + .12f * Pop) * Roomy;
 	const auto Drum = [&](const FLinearColor& C, float Across, float From, float To, float Glow = 0.f)
 	{
 		Pool(EShape::Cylinder, C, Glow).Add(FTransform(FQuat::Identity, Foot + FVector(0, 0, (From + To) * .5f), FVector(Across / 100.f, Across / 100.f, (To - From) / 100.f)));
@@ -145,21 +155,29 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 		}
 	}
 	if (!bCrowns) return;
-	// One flag for each side that got to its third step: left is the first path, right the second.
+	// One flag for each side: left is the first path, right the second. It gets longer with the first three steps and climbs with the others.
 	const int32 Steps[] = { bMerged ? FMath::Max(S.A, S.B) : S.A, bMerged ? FMath::Max(S.Mate.A, S.Mate.B) : S.B };
+	// A lamp at the front of the stage for every step it has made, to the left for the first path and to the right for the second. The newest one blinks.
+	if (bStages && !bFromTheCar) for (int32 Side = 0; Side < 2; ++Side) for (int32 i = 0; i < FMath::Min(Steps[Side], 6); ++i)
+	{
+		const float Freed = 1.f - FMath::Min(Flags, 1.f), A = FMath::DegreesToRadians(32.f + i * (17.f + 5.f * Freed)), More = 1.f + .25f * Freed, Big = More * (i + 1 == Steps[Side] ? 1.75f + .2f * FMath::Sin(Clock * 3.f) + 1.2f * Pop : 1.55f); // beside the number, not behind it
+		const FVector At = Foot + FVector(-FMath::Cos(A), (Side ? 1.f : -1.f) * FMath::Sin(A), 0) * (Wide * .455f) + FVector(0, 0, 140.f);
+		Pool(EShape::Sphere, TideInk).Add(FTransform(FQuat::Identity, At - FVector(-12.f, 0, 22.f), FVector(Big * 1.28f, Big * 1.28f, Big)));
+		Pool(EShape::Sphere, i + 1 > 5 ? TideGold : TideCream, .8f).Add(FTransform(FQuat::Identity, At, FVector(Big)));
+	}
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		if (Steps[Side] < 3 || bFromTheCar) continue; // from the road they would only be in the way
-		const float Left = Side ? 1.f : -1.f, High = 900.f + 130.f * FMath::Min(Steps[Side], 6);
+		if (Steps[Side] < 1 || bFromTheCar || (Flags < .5f && (Pop < .5f || Calm > 0.f))) continue; // from the road they would only be in the way
+		const float Left = Side ? 1.f : -1.f, Cut = Pop < .05f ? Flags : 1.f, High = (Steps[Side] < 3 ? 560.f + 170.f * Steps[Side] : 900.f + 130.f * FMath::Min(Steps[Side], 6)) * (.4f + .6f * Cut);
 		const FVector At = Foot + FVector(-Wide * .1f, 0, 0) + FVector(0, Left * Wide * .46f, 0);
 		Pool(EShape::Cylinder, TideCream).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High * .5f), FVector(.34f, .34f, High / 100.f)));
 		Pool(EShape::Sphere, TideGold, .25f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High + 30.f), FVector(.85f)));
 		// Three boards that swing one after the other look like cloth from up there.
 		const FLinearColor Cloth = Side ? Second : Color;
-		for (int32 i = 0; i < 3; ++i)
+		for (int32 i = 0; i < FMath::Min(Steps[Side], 3); ++i)
 		{
 			const float Sway = 26.f * FMath::Sin(Clock * 5.f - i * 1.1f + S.Id) * (i + 1) / 3.f;
-			Pool(EShape::Cube, Cloth).Add(FTransform(FRotator(0, Sway * .6f, 0), At + FVector(Sway, Left * (110.f + i * 190.f), High - 200.f), FVector(.14f, 2.05f, 3.7f - i * .55f)));
+			Pool(EShape::Cube, Cloth).Add(FTransform(FRotator(0, Sway * .6f, 0), At + FVector(Sway, Left * (110.f + i * 190.f) * Cut, High - 200.f * Cut), FVector(.14f, 2.05f * Cut, (3.7f - i * .55f) * Cut)));
 		}
 	}
 	if (Most < 6) return;
@@ -174,14 +192,46 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 		Pool(EShape::Sphere, Color, .8f).Add(FTransform(FQuat::Identity, At + FVector(FMath::Sin(A), -FMath::Cos(A), 0) * 90.f, FVector(.42f)));
 	}
 	if (S.bLegend && bLegendHeads) return; // somebody stands up there
-	const FVector Head(Foot.X, Foot.Y, Top + 230.f + 35.f * FMath::Sin(Clock * 2.2f + S.Id));
-	Pool(EShape::Cylinder, TideGold, .25f).Add(FTransform(FRotator(0, Turn, 0), Head, FVector(R * .02f, R * .02f, .8f)));
+	Crown(FVector(Foot.X, Foot.Y, Top + 230.f + 35.f * FMath::Sin(Clock * 2.2f + S.Id)), R, Turn, 1.f, Color);
+}
+
+void FTideMarks::Crown(const FVector& Head, float R, float Turn, float Size, const FLinearColor& Color)
+{
+	Pool(EShape::Cylinder, TideGold, .25f).Add(FTransform(FRotator(0, Turn, 0), Head, FVector(R * .02f, R * .02f, .8f * Size)));
 	for (int32 i = 0; i < 6; ++i)
 	{
 		const float A = FMath::DegreesToRadians(Turn + i * 60.f);
-		const FVector Tooth = Head + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (R * .86f) + FVector(0, 0, 110.f);
-		Pool(EShape::Cone, TideGold, .25f).Add(FTransform(FQuat::Identity, Tooth, FVector(1.1f, 1.1f, 1.85f)));
-		Pool(EShape::Sphere, Color, .2f).Add(FTransform(FQuat::Identity, Tooth + FVector(0, 0, 110.f), FVector(.7f)));
+		const FVector Tooth = Head + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (R * .86f) + FVector(0, 0, 110.f * Size);
+		Pool(EShape::Cone, TideGold, .25f).Add(FTransform(FQuat::Identity, Tooth, FVector(1.1f, 1.1f, 1.85f) * Size));
+		Pool(EShape::Sphere, Color, .2f).Add(FTransform(FQuat::Identity, Tooth + FVector(0, 0, 110.f * Size), FVector(.7f * Size)));
+	}
+}
+
+void FTideMarks::Rank(const FVector& Middle, int32 Level, const FLinearColor& Color, float Clock, float Size, float Pop)
+{
+	if (Level < 6 || bFromTheCar) return;
+	const bool bTop = Level >= Tide::TopLevel;
+	const float R = (bTop ? 205.f : 190.f) * Size * (1.f + .25f * Pop);
+	// A lamp for each level, in a ring around the car: cream ones first, and all in gold at the top.
+	for (int32 i = 0; i < Level; ++i)
+	{
+		const float A = FMath::DegreesToRadians(Clock * (bTop ? 40.f : 22.f) + i * 360.f / Level), Big = (bTop ? .40f : .36f) * Size * (1.f + .8f * Pop + (bTop ? .18f * FMath::Sin(Clock * 6.f + i * 1.7f) : 0.f));
+		const FVector At = Middle + FVector(FMath::Cos(A), FMath::Sin(A), 0) * R + FVector(0, 0, 40.f * Size);
+		Pool(EShape::Sphere, TideInk).Add(FTransform(FQuat::Identity, At + FVector(8.f, 0, -14.f) * Size, FVector(Big * 1.3f, Big * 1.3f, Big)));
+		Pool(EShape::Sphere, bTop ? TideGold : i % 2 ? Color : TideCream, .9f).Add(FTransform(FQuat::Identity, At, FVector(Big)));
+	}
+}
+
+void FTideMarks::Buoy(const FVector& Foot, float Size, float Turn)
+{
+	// A lifebuoy that leans back a little, so the camera looks through its hole.
+	const FQuat Lean = FRotator(-35.f, Turn, 0).Quaternion();
+	const float R = 230.f * Size;
+	for (int32 i = 0; i < 20; ++i)
+	{
+		const float A = i * PI / 10.f;
+		const FVector At = Foot + FVector(0, 0, R + 60.f * Size) + Lean.RotateVector(FVector(0, FMath::Cos(A), FMath::Sin(A)) * R);
+		Pool(EShape::Sphere, i % 5 < 2 ? FLinearColor(1.f, .04f, .015f) : TideCream, .15f).Add(FTransform(FQuat::Identity, At, FVector(1.45f * Size)));
 	}
 }
 

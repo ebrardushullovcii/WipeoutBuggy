@@ -18,4 +18,6 @@ namespace RoundPreload
 	int32 Left();
 	/** The names of everything in /Game/Art/<Folder>. */
 	const TArray<FString>& NamesIn(const TCHAR* Folder);
+	/** Whether one of them is there. Asking the disk for each of hundreds that could be there is much slower. */
+	bool IsIn(const TCHAR* Folder, const FString& Name);
 }

@@ -1,4 +1,6 @@
 #include "TideWorld.h"
+#include "KeptJson.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -27,12 +29,14 @@
 #include "UObject/ConstructorHelpers.h"
 #if __has_include("TideLand.h")
 #include "TideLand.h"
+#include "TideMakerShow.h"
 #define TIDE_LAND 1
 #else
 #define TIDE_LAND 0
 #endif
 #if __has_include("TideCrew.h")
 #include "TideCrew.h"
+#include "TideRaceWorld.h"
 #define TIDE_CREW 1
 #else
 #define TIDE_CREW 0
@@ -265,6 +269,10 @@ void ATideWorld::BeginPlay()
 #if TIDE_LAND
 	Land = GetWorld()->SpawnActor<ATideLand>();
 #endif
+#if TIDE_CREW
+	Race = GetWorld()->SpawnActor<ATideRace>();
+	AddTickPrerequisiteActor(Race);
+#endif
 }
 
 void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
@@ -272,6 +280,39 @@ void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 	if (FTideBoard::Eye == Sight.Get()) FTideBoard::Eye = nullptr;
 	if (FTideSound::Ears == Ears) FTideSound::Ears = nullptr;
 	Super::EndPlay(Reason);
+}
+
+void ATideWorld::Sweep(const std::vector<Tide::Point>& Way)
+{
+#if TIDE_LAND
+	ATideLand* L = Cast<ATideLand>(Land);
+	if (!L) return;
+	for (const FVector2D& P : Swept) L->MakeRoom(P, 450, false);
+	// Around the towers it stays clear, and Tick sees to that once it thinks that none stand there yet.
+	if (!Swept.IsEmpty()) Stood.Reset();
+	Swept.Reset();
+	for (const FAside& A : Cleared) if (UInstancedStaticMeshComponent* C = A.In.Get()) C->UpdateInstanceTransform(A.Index, A.Was, true, true, true);
+	Cleared.Reset();
+	if (Way.empty()) return;
+	TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Kinds(L); // the wood of the bridges is not one of these
+	for (const Tide::Point& P : Way)
+	{
+		const FVector2D At(P.X, P.Y);
+		if (!Swept.IsEmpty() && FVector2D::Distance(Swept.Last(), At) < 45.) continue;
+		Swept.Add(At); L->MakeRoom(At, 450, true, false);
+		const FVector Here = Tide::Place(P, L->Height(At) + 60.);
+		for (UHierarchicalInstancedStaticMeshComponent* C : Kinds)
+		{
+			if (!C->GetStaticMesh() || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+			for (const int32 I : C->GetInstancesOverlappingSphere(Here, 260.f))
+			{
+				FTransform Is; C->GetInstanceTransform(I, Is, true);
+				if (Is.GetMaximumAxisScale() < .01f) continue;
+				Cleared.Add({ C, I, Is }); Is.SetScale3D(FVector(.001f)); C->UpdateInstanceTransform(I, Is, true, true, true);
+			}
+		}
+	}
+#endif
 }
 
 double ATideWorld::Height(Tide::Point At) const
@@ -289,9 +330,13 @@ void ATideWorld::Tick(float Dt)
 	FTideBoard* B = FTideBoard::Live;
 	if (!B) return;
 	const int32 Which = B->bSetup ? B->Island : B->Game.Map;
-	if (Which != Shown)
+	// Whoever leafs through islands or draws one line after the other doesn't wait for each of them.
+	const bool bNewGround = Which == Tide::Homemade && ShownGround != Tide::Grounds;
+	if (bNewGround && Awaited != Tide::Grounds) { Awaited = Tide::Grounds; Settles = 0; }
+	const bool bLater = bNewGround && B->bSetup && (Settles += Dt) < .15f;
+	if ((Which != Shown || bNewGround) && !bLater)
 	{
-		Shown = Which; Stood.Reset();
+		Shown = Which; ShownGround = Tide::Grounds; Stood.Reset();
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
@@ -307,17 +352,28 @@ void ATideWorld::Tick(float Dt)
 		TArray<FString> Things;
 		ATideCrew::ArtOf(Things);
 		FRoundArt::Stage(*C->GetRound(), Things);
+		FKeptJson::Ahead({ TEXT("crowd.json"), TEXT("props.json") });
 	}
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
 		if (B->bSetup)
 		{
-			if (C->Stage()) C->Clear();
+			const auto Next = [] { FKeptJson::Ahead({ TEXT("crowd.json"), TEXT("props.json") }); }; // the next match or the next road wants them again
+			// On the workbench somebody walks along the new road, and the tank waits at its end.
+			const Tide::Match* Walk = B->View == FTideBoard::EView::Maker && B->Maker && !bLater ? B->Maker->Walkers() : nullptr;
+			if (!Walk) { if (C->Stage()) { C->Clear(); Next(); } ShownWalk = -1; }
+			else
+			{
+				if (ShownWalk != ShownGround || !C->Stage()) { ShownWalk = ShownGround; ShownTime = Walk->Time; C->Clear(); C->Setup(Walk, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); Next(); }
+				C->Show(Walk->Time - ShownTime);
+				ShownTime = Walk->Time;
+				C->Ghost(-1, {}, false);
+			}
 			ShownGame = FTideBoard::Games;
 		}
 		else
 		{
-			if (ShownGame != FTideBoard::Games || !C->Stage()) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+			if (ShownGame != FTideBoard::Games || ShownWalk >= 0 || !C->Stage()) { ShownWalk = -1; ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
 			// After the last hit the game stands still, but whoever flies through the air has to land.
 			C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
 			ShownTime = B->Game.Time;
@@ -357,13 +413,18 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	if (!C) return;
 	const FVector4f Want(Wide, Pitch, Fov, Near);
 	const bool bFirst = Framed.X <= 0;
-	if (Want != Framed || Tall != FramedTall || bPicking != bPicked || FramedFor != Shown)
+	// Whoever makes an island has its pages on the right.
+	const FTideBoard* Live_ = FTideBoard::Live;
+	const TOptional<FBox2f> Room = Live_ && bPicking && Live_->View == FTideBoard::EView::Maker && Live_->Maker ? Live_->Maker->Room() : TOptional<FBox2f>();
+	const float Side = Room.IsSet() ? Room->Max.X : 0.f;
+	if (Want != Framed || Tall != FramedTall || Side != FramedSide || bPicking != bPicked || FramedFor != Shown)
 	{
-		Framed = Want; FramedTall = Tall; bPicked = bPicking; FramedFor = Shown;
+		Framed = Want; FramedTall = Tall; FramedSide = Side; bPicked = bPicking; FramedFor = Shown;
 		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
 		// While choosing, the island stands between the signs on the left and the ones on the right, so that none of its road is behind them.
-		const float X0 = bPicking ? 410 : (Wide - 1920) * .5f + 20, X1 = bPicking ? FMath::Max(Wide - 620, X0 + 500) : X0 + 1880, Y0 = 108, Y1 = bPicking ? 740 : 950;
+		const float Edge = (Wide - 1920) * .5f, X0 = Room.IsSet() ? Edge + Room->Min.X : bPicking ? 410 : Edge + 20, X1 = Room.IsSet() ? Edge + Side : bPicking ? FMath::Max(Wide - 620, X0 + 500) : X0 + 1880;
+		const float Y0 = Room.IsSet() ? Room->Min.Y : 108, Y1 = Room.IsSet() ? Room->Max.Y : bPicking ? 740 : 950;
 		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
 		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);
@@ -392,6 +453,14 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 			const double Full = FMath::Max((Max.X - Min.X) / (High.X - Low.X), (Max.Y - Min.Y) / (High.Y - Low.Y));
 			At += Ahead * Deep * (1 - Full / Near) * .8;
 		}
+		// The tank is what everybody looks at, so it never stands behind the buttons at the bottom right.
+		if (const FTideBoard* Its = FTideBoard::Live; Its && !bPicking)
+		{
+			const Tide::Point End = Its->Game.Road.Nodes.back();
+			const FVector D = Tide::Place(End, Height(End)) - At;
+			const double Far = D | Ahead, PixelX = ((D | Right) / Far / H + 1) * .5 * Wide, PixelY = (1 - (D | Up) / Far / V) * .5 * Tall;
+			if (PixelY > 700) At += Right * FMath::Clamp(PixelX + 130 - (X1 - 310), 0., 220.) / Wide * 2 * H * Far;
+		}
 		Stand = At;
 		if (bFirst) Eye->SetActorLocation(Stand);
 		Eye->SetActorRotation(Turn);
@@ -417,6 +486,12 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 			Seen = FMath::Lerp(Steady, Him - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Him) * .3, double(Share));
 		}
 	FVector Off = FVector::ZeroVector;
+	Drifts = FMath::FInterpTo(Drifts, bPicking && !FGameSettings::Live.bCalm ? 1.f : 0.f, Dt, 1.5f);
+	if (Drifts > .001f)
+	{
+		const double T = FMath::Fmod(GetWorld()->GetTimeSeconds(), 3600.);
+		Off = (Eye->GetActorRightVector() * FMath::Sin(T * .23) + Eye->GetActorUpVector() * (.4 * FMath::Sin(T * .17 + 1.))) * (Drift * 100. * Drifts);
+	}
 #if TIDE_CREW
 	// Big things shake the ground: a boss who comes or falls, and the strongest abilities.
 	const ATideCrew* Hands = Cast<ATideCrew>(Crew);
@@ -432,6 +507,9 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 #endif
 	Eye->SetActorLocation(Seen + Off);
 	Follow(!bPicking && FTideBoard::Live && FTideBoard::Live->bWheel, Dt);
+#if TIDE_CREW
+	if (Race) { Race->Crew = Cast<ATideCrew>(Crew); Race->See(*Eye, Dt); }
+#endif
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
 
@@ -463,6 +541,10 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 		const float Open = GetWorld()->SweepSingleByChannel(Hit, Lens, At, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(90.f), Skips) ? FMath::Max(Hit.Time, .22f) : 1.f;
 		Boom = Was <= 0.f ? Open : FMath::FInterpTo(Boom, Open, Dt, Open < Boom ? 22.f : 2.5f);
 		At = FMath::Lerp(Lens, At, double(Boom));
+		// Rocks at the edge of the island would fill the lower half of the picture: it rises until it looks over them.
+		const bool bOver = GetWorld()->SweepSingleByChannel(Hit, Behind + FVector(0, 0, 260.), At - FVector(0, 0, 330.), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(70.f), Skips);
+		Rise = Was <= 0.f ? 0.f : FMath::FInterpTo(Rise, bOver ? 1.f : 0.f, Dt, bOver ? 5.f : 1.2f);
+		At.Z += 620. * Rise;
 	}
 	const float Share = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
 	const FQuat From = FRotator(-Pitch, 0, 0).Quaternion();
@@ -568,6 +650,7 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How steeply the camera looks down"), TEXT("degrees"), "TidePitch", 1, 30, 85, 0, [] { return double(ATideWorld::Pitch); }, [](double V) { ATideWorld::Pitch = float(V); }).Starts(40);
 	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(36);
 	P.Number(TEXT("How near the island is"), TEXT("%"), "TideNear", 5, 40, 250, 0, [] { return ATideWorld::Near * 100.; }, [](double V) { ATideWorld::Near = float(V * .01); }).Starts(100);
+	P.Number(TEXT("How far the camera drifts while you choose an island"), TEXT("m"), "TideDrift", 1, 0, 40, 0, [] { return double(ATideWorld::Drift); }, [](double V) { ATideWorld::Drift = float(V); }).Starts(9);
 	P.Number(TEXT("How high the sun stands, 0 is the map's own"), TEXT("degrees"), "TideSunHigh", 2, 0, 85, 0, [] { return double(ATideWorld::SunHigh); }, [](double V) { ATideWorld::SunHigh = float(V); }).Starts(30);
 	P.Number(TEXT("How late it gets by the last wave"), TEXT("%"), "TideDayPart", 10, 0, 100, 0, [] { return ATideWorld::DayPart * 100.; }, [](double V) { ATideWorld::DayPart = float(V * .01); }).Starts(100);
 	P.Number(TEXT("Turn the sun"), TEXT("degrees"), "TideSunTurn", 10, -180, 180, 0, [] { return double(ATideWorld::SunTurn); }, [](double V) { ATideWorld::SunTurn = float(V); }).Starts(0);

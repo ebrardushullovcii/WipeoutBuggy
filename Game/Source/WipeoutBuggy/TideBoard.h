@@ -27,9 +27,9 @@ struct FTideBoard
 {
 	Tide::Match Game;
 	FSafeFile Scores{ TEXT("Tide"), FSafeFile::IsTest() };
-	int Best[Tide::Maps][Tide::Levels] = {};
+	int Best[Tide::Places][Tide::Levels] = {};
 	/** The last wave anybody saw there. */
-	int Farthest[Tide::Maps][Tide::Levels] = {};
+	int Farthest[Tide::Places][Tide::Levels] = {};
 	TArray<FVector2f> Plants;
 	int Island = 0, Level = 0, Tool = -1, Selected = -1, Page = 0, Speed = 1;
 	Tide::Point Cursor{ 530, 367 };
@@ -116,6 +116,14 @@ struct FTideBoard
 	void Launch(SMenuScreens& M);
 	void Back(SMenuScreens& M);
 	bool Press(SMenuScreens& M, FKey Key);
+	/** In TideMakerShow.cpp: keys for the page where players make islands, before the menus turn them into steps. */
+	bool Makes(SMenuScreens& M, FKey Key, bool bRepeat);
+	bool Makes(SMenuScreens& M, FVector2f Way);
+	TSharedPtr<struct FTideMaker> Maker;
+	void MakerPage(SMenuScreens& M, Sign::FPainter& P, float X);
+	void OpenMaker(SMenuScreens& M);
+	/** This game is on an island a player has drawn. It earns nothing. */
+	bool Drawn() const { return Island == Tide::Homemade; }
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
@@ -219,6 +227,33 @@ struct FTideBoard
 	bool WheelKey(SMenuScreens& M, FKey Key);
 	void Hold(FKey Key, bool bDown) { if (bDown) Pressed.Add(Key); else Pressed.Remove(Key); }
 	void WheelHud(SMenuScreens& M, Sign::FPainter& P);
+	// TideRaceShow.cpp: the races between the waves.
+	/** What the player holds down at the wheel. The real car of a race listens to it, see TideRaceWorld.h. */
+	struct FHeld { float Gas = 0, Turn = 0; bool bBoost = false, bDrift = false; } Held;
+	/** How the real car of this driver drives. Nothing where there is no such car, as in the browser, and then the board's own car races. */
+	static inline Tide::Wheels (*RealCar)(int Star) = nullptr;
+	/** F1 and tests: a robot is at the wheel in races. */
+	static inline bool bRobot = false;
+	Tide::Pilot Robot;
+	/** The player wants back to the last gate. */
+	bool bPutBack = false;
+	/** The three courses lie on the table, since so many seconds, and the one that is pointed at. */
+	bool bCourses = false;
+	float CoursesFor = 0;
+	int Looking = 0;
+	/** The course whose gates stand on the island before anybody has started. */
+	const Tide::Course* Shown() const;
+	bool StartRace(int Which);
+	void RaceStep(SMenuScreens& M, float Dt);
+	void RaceDoor(SMenuScreens& M, Sign::FPainter& P);
+	void RaceCards(SMenuScreens& M, Sign::FPainter& P);
+	void RaceHud(SMenuScreens& M, Sign::FPainter& P);
+	/** Best times on each course, in hundredths of a second, and the best medals. */
+	int Fastest[Tide::Places][Tide::CoursesEach] = {}, Shiny[Tide::Places][Tide::CoursesEach] = {};
+	/** What the last frame of a race looked like, to hear what has changed. */
+	int RaceHeard = -1, Gone = 0;
+	float RaceOver = 0;
+	bool bRecord = false;
 	/** The way in and out, as a button. */
 	void WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }
@@ -272,12 +307,12 @@ struct FTideBoard
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
-	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Puzzles, Journey };
+	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Puzzles, Journey, Maker };
 	EView View = EView::Islands;
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;
 	// TideClub.cpp: jobs, shells and the workshop.
-	uint32 JobsDone[Tide::Maps] = {};
+	uint32 JobsDone[Tide::Places] = {};
 	uint32 NewJobs = 0;
 	unsigned long long Shop = 0;
 	int Gifted = 0, Bench = 0;
@@ -364,7 +399,7 @@ struct FTideBoard
 	/** The event this game belongs to, and the one the next game begins with. */
 	Tide::Contest Event, Ticket;
 	/** The same game for everybody, so nothing comes along that somebody else may not have. */
-	bool Shared() const { return Day >= 0 || Event.On(); }
+	bool Shared() const { return Day >= 0 || Event.On() || Drawn(); }
 	/** The best anybody did in one event. Mark is how far they got with a giant, Time in seconds and 0 without one. */
 	struct FShowRecord { int Number = 0, Medal = 0; float Mark = 0, Time = 0; TArray<float> Splits; };
 	/** Giants, giants in extra large and time trials, the newest last. */
@@ -382,6 +417,7 @@ struct FTideBoard
 	int Wanted = 0;
 	/** Since when the ring that burst last and the last drink were seen. */
 	float SawBurst = 1.e6f, SawDrink = 1.e6f;
+	int SawBeaten = 99;
 	static inline int WeeksOn = 0, TrialsOn = 0, TierFrom = 1;
 	/** Events open with the first island that was won. */
 	bool Festive() const { return bAll || Wins() > 0; }
@@ -411,13 +447,14 @@ struct FTideBoard
 	FString WonLine() const;
 	static void ShelfTuning(class FTunePage& P);
 	/** A small picture of an island, 318 by 226 at size 1. In TidePaint.cpp. */
+	static void Little(const Sign::FPainter& P, int Which, FVector2f At, float Size = 1);
 	/** The special rule picked for the next game, the page they stand on, and what was won with them: one bit each. */
 	/** Lives lost to each rider in this game. */
 	int Leaks[Tide::Riders] = {};
 	FString Advice() const;
 	int Twist = 0;
 	bool bRules = false;
-	uint32 Medals[Tide::Maps] = {};
+	uint32 Medals[Tide::Places] = {};
 	unsigned Seed = 77;
 	void Rules(SMenuScreens& M, Sign::FPainter& P, float X);
 	/** Special rules open on an island once it was won. */
