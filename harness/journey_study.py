@@ -455,11 +455,22 @@ def cmd_run(args):
     missing = [m for m in journey.ORDER + list(journey.RACE_TO.values()) if not (maps_dir / f"{m}.bin").exists()]
     if missing:
         sys.exit(f"Missing map bins in {maps_dir}: {', '.join(missing)}")
-    seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
-    print(f"Running {len(seeds)} {args.player} journeys (tries={args.tries}, race_tries={args.race_tries}, medium={args.medium}, shop={args.shop}, maps={maps_dir}, workers={args.workers})", flush=True)
+    pairs = []
+    if args.jobs:
+        for item in args.jobs.split(","):
+            item = item.strip()
+            if not item:
+                continue
+            pl, sd = item.split(":", 1)
+            pairs.append((pl.strip(), int(sd.strip())))
+    else:
+        if not args.player or not args.seeds:
+            sys.exit("Pass either --jobs player:seed,... or both --player and --seeds")
+        pairs = [(args.player, int(x)) for x in args.seeds.split(",") if x.strip()]
+    print(f"Running {len(pairs)} journeys {pairs} (tries={args.tries}, race_tries={args.race_tries}, medium={args.medium}, shop={args.shop}, maps={maps_dir}, workers={args.workers})", flush=True)
     t0 = time.time()
     with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futs = [pool.submit(run_one, args.player, sd, args.tries, args.race_tries, args.medium, args.shop, str(maps_dir)) for sd in seeds]
+        futs = [pool.submit(run_one, pl, sd, args.tries, args.race_tries, args.medium, args.shop, str(maps_dir)) for pl, sd in pairs]
         for fut in concurrent.futures.as_completed(futs):
             res = fut.result()
             print("DONE:", json.dumps(res), flush=True)
@@ -470,11 +481,12 @@ def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
-    r.add_argument("--player", required=True, choices=["beginner", "average", "average-four", "good"])
-    r.add_argument("--seeds", required=True, help="Comma-separated starting seeds (space by 1000 so runs never overlap)")
+    r.add_argument("--player", choices=["beginner", "average", "average-four", "good"])
+    r.add_argument("--seeds", help="Comma-separated starting seeds (space by 1000 so runs never overlap)")
+    r.add_argument("--jobs", help="Comma-separated player:seed pairs (e.g. beginner:1000,average:21000,good:41000)")
     r.add_argument("--tries", type=int, default=6)
     r.add_argument("--race-tries", type=int, default=12)
-    r.add_argument("--medium", type=int, default=3)
+    r.add_argument("--medium", type=int, default=1)
     r.add_argument("--shop", default="upgrades", choices=["upgrades", "cars", "nothing"])
     r.add_argument("--workers", type=int, default=4)
     sub.add_parser("report")
