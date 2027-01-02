@@ -3725,6 +3725,38 @@ namespace
 		Expect(!PC->bShowMouseCursor && PC->bMouseInMenus, "Dam win postcard hides cursor on gamepad while keeping UI input mode");
 		Finale->Now = EFinaleAct::None;
 		Finale->Destroy();
+
+		// 6. Race Pause / Result confirms with SpaceBar, and "How to race" lists RB/R1 for drifting while unbound.
+		S.DefaultKeys();
+		const TArray<FString> DefaultDrifts = SRaceScreens::DriftPadLabels();
+		Expect(DefaultDrifts.Contains(TEXT("RB")) && DefaultDrifts.Contains(TEXT("X")), "How to race shows RB/R1 and X as extra drift buttons by default");
+		S.Bind(EAct::RaceAlt, true, EKeys::Gamepad_RightShoulder);
+		Expect(!SRaceScreens::DriftPadLabels().Contains(TEXT("RB")), "How to race hides RB/R1 drift once another race action takes RB/R1");
+		S.DefaultKeys();
+		TSharedRef<SRaceScreens> RaceUi = MakeShared<SRaceScreens>();
+		bool bSpaceActed = false;
+		RaceUi->Spots.Begin();
+		RaceUi->Spots.Add({ "Resume", { 100.f, 100.f }, { 200.f, 80.f }, [&] { bSpaceActed = true; } });
+		RaceUi->Spots.End();
+		RaceUi->Spots.Focus("Resume");
+		Expect(RaceUi->Press(EKeys::SpaceBar) && bSpaceActed, "SpaceBar confirms focused button on Race Pause / Result");
+
+		// 7. LegacyPad hotplug scan retries at 0, 0.5, 1.5, and 4 s while no pad is found, then stays quiet.
+		LegacyPad::FScanRetry Retry;
+		Expect(!Retry.Pending() && !Retry.Consume(10.0), "retry starts idle");
+		Retry.Arm(10.0);
+		Expect(Retry.Consume(10.0), "immediate scan on device change");
+		Expect(!Retry.Consume(10.4), "no scan before 0.5 s");
+		Expect(Retry.Consume(10.5), "first retry at 0.5 s");
+		Expect(!Retry.Consume(11.4), "no scan before 1.5 s");
+		Expect(Retry.Consume(11.5), "second retry at 1.5 s");
+		Expect(!Retry.Consume(13.9), "no scan before 4.0 s");
+		Expect(Retry.Consume(14.0), "third retry at 4.0 s");
+		Expect(!Retry.Pending() && !Retry.Consume(20.0), "quiet after final retry");
+		Retry.Arm(20.0);
+		Expect(Retry.Consume(20.0), "re-armed immediate scan");
+		Retry.Clear();
+		Expect(!Retry.Pending() && !Retry.Consume(21.0), "finding a pad cancels further retries");
 	}
 
 	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */
