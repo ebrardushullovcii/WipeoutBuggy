@@ -69,12 +69,19 @@ namespace Tide
 	bool Match::Deal(bool bGift)
 	{
 		if (Choosing() || Rule().Pure || Finished() || Prized() >= Prizes-2 || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
+		const auto Bad = [this](int I)
+		{
+			return (Taken >> I & 1) != 0 || ((Prize(I) == Prize::Tips || Prize(I) == Prize::Piggy || Prize(I) == Prize::Wanted) && Pay() <= 0) || ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives);
+		};
+		int Left = 0;
+		for (int I = 0; I < Prizes; ++I) Left += !Bad(I);
+		if (Left < 3) return false;
 		unsigned D = Luck*2654435761u + unsigned(Prized()+1)*40503u;
 		for (int N = 0; N < 3;)
 		{
 			D = D*1664525u + 1013904223u;
 			const int I = int((D >> 10) % unsigned(Prizes));
-			bool bBad = (Taken >> I & 1) != 0 || ((Prize(I) == Prize::Tips || Prize(I) == Prize::Piggy || Prize(I) == Prize::Wanted) && Pay() <= 0) || ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives);
+			bool bBad = Bad(I);
 			for (int J = 0; J < N; ++J) bBad |= Three[J] == I;
 			if (!bBad) Three[N++] = I;
 		}
