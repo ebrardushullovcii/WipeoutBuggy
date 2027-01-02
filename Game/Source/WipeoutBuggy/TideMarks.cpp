@@ -164,26 +164,26 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 		}
 	}
 	if (!bCrowns) return;
-	// One flag for each side that got to its third step: left is the first path, right the second.
+	// One flag for each side: left is the first path, right the second. It gets longer with the first three steps and climbs with the others.
 	const int32 Steps[] = { bMerged ? FMath::Max(S.A, S.B) : S.A, bMerged ? FMath::Max(S.Mate.A, S.Mate.B) : S.B };
 	// A lamp at the front of the stage for every step it has made, to the left for the first path and to the right for the second. The newest one blinks.
 	if (bStages && !bFromTheCar) for (int32 Side = 0; Side < 2; ++Side) for (int32 i = 0; i < FMath::Min(Steps[Side], 6); ++i)
 	{
-		const float A = FMath::DegreesToRadians(9.f + i * 14.f), Big = i + 1 == Steps[Side] ? 1.35f + .2f * FMath::Sin(Clock * 3.f) + 1.2f * Pop : 1.2f;
+		const float A = FMath::DegreesToRadians(32.f + i * 17.f), Big = i + 1 == Steps[Side] ? 1.75f + .2f * FMath::Sin(Clock * 3.f) + 1.2f * Pop : 1.55f; // beside the number, not behind it
 		const FVector At = Foot + FVector(-FMath::Cos(A), (Side ? 1.f : -1.f) * FMath::Sin(A), 0) * (Wide * .455f) + FVector(0, 0, 140.f);
 		Pool(EShape::Sphere, TideInk).Add(FTransform(FQuat::Identity, At - FVector(-12.f, 0, 22.f), FVector(Big * 1.28f, Big * 1.28f, Big)));
 		Pool(EShape::Sphere, i + 1 > 5 ? TideGold : TideCream, .8f).Add(FTransform(FQuat::Identity, At, FVector(Big)));
 	}
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		if (Steps[Side] < 3 || bFromTheCar) continue; // from the road they would only be in the way
-		const float Left = Side ? 1.f : -1.f, High = 900.f + 130.f * FMath::Min(Steps[Side], 6);
+		if (Steps[Side] < 1 || bFromTheCar) continue; // from the road they would only be in the way
+		const float Left = Side ? 1.f : -1.f, High = Steps[Side] < 3 ? 560.f + 170.f * Steps[Side] : 900.f + 130.f * FMath::Min(Steps[Side], 6);
 		const FVector At = Foot + FVector(-Wide * .1f, 0, 0) + FVector(0, Left * Wide * .46f, 0);
 		Pool(EShape::Cylinder, TideCream).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High * .5f), FVector(.34f, .34f, High / 100.f)));
 		Pool(EShape::Sphere, TideGold, .25f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High + 30.f), FVector(.85f)));
 		// Three boards that swing one after the other look like cloth from up there.
 		const FLinearColor Cloth = Side ? Second : Color;
-		for (int32 i = 0; i < 3; ++i)
+		for (int32 i = 0; i < FMath::Min(Steps[Side], 3); ++i)
 		{
 			const float Sway = 26.f * FMath::Sin(Clock * 5.f - i * 1.1f + S.Id) * (i + 1) / 3.f;
 			Pool(EShape::Cube, Cloth).Add(FTransform(FRotator(0, Sway * .6f, 0), At + FVector(Sway, Left * (110.f + i * 190.f), High - 200.f), FVector(.14f, 2.05f, 3.7f - i * .55f)));
