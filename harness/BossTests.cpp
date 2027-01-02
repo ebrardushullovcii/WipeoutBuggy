@@ -5,6 +5,7 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 #include "TripBot.h"
+#include "TripPerson.h"
 #include "TripFoes.h"
 #include "TripSettings.h"
 #include <cstdio>
@@ -21,10 +22,11 @@ namespace
 		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return;
 		FTripBot Bot; Bot.Who = FName(FString(Who.c_str())); Bot.Dice.Initialize(Seed);
+		const bool bPerson = FTripPerson::IsPerson(Bot.Who); FTripPerson Person; if (bPerson) Person.Reset(Bot.Who, Seed);
 		const FTripBossInfo Info = T->Enemies().Bosses[Boss]; const bool bKing = Info.Land == "Last";
 		const int32 Turn = bKing ? 5 : FMath::Clamp((Boss + Seed) % 5, Info.From, 4); static const int32 Levels[] = { 13, 22, 28, 32, 36, 40 };
 		const float Period = TripSettings::BossPeriod; TripSettings::BossPeriod = 1e9f;
-		const auto Step = [&](float Dt) { Bot.Drive(*T, Dt); W->Step(Dt); T->HealCar(T->MaxHealth); };
+		const auto Step = [&](float Dt) { if (bPerson) Person.Drive(*T, Dt); else Bot.Drive(*T, Dt); W->Step(Dt); T->HealCar(T->MaxHealth); };
 		for (int32 i = 0; i < 120; ++i) Step(1.f / 60.f);
 		for (int32 i = 0; i < 40 * 60 * 6 && T->Rank < Levels[Turn]; ++i) { if (!T->Loot()->IsPicking()) T->GiveLevel(); Step(1.f / 60.f); }
 		TripSettings::BossPeriod = Period; const float Begin = T->BossTime(Turn); TripSettings::BossPeriod = 1e9f;
@@ -38,7 +40,7 @@ namespace
 			for (const FTripBoss& B : T->Enemies().BossesHere()) if (B.Id == Id) { Rams = B.Rams; ByRam = B.ByRam; bKneels = B.bKneels; if (B.Act != Last) { Last = B.Act; if (!Last.IsNone()) ++Acts.FindOrAdd(Last); } }
 			Full = S->MaxHealth; const float Before = T->News.RoundSeconds;
 			const FVector To = S->Pos - T->Car()->GetActorLocation();
-			Bot.Drive(*T, 1.f / 60.f); const float Had = T->Health; W->Step(1.f / 60.f); Lost += FMath::Max(Had - T->Health, 0.f); T->HealCar(T->MaxHealth);
+			if (bPerson) Person.Drive(*T, 1.f / 60.f); else Bot.Drive(*T, 1.f / 60.f); const float Had = T->Health; W->Step(1.f / 60.f); Lost += FMath::Max(Had - T->Health, 0.f); T->HealCar(T->MaxHealth);
 			const float D = T->News.RoundSeconds - Before; Time += D; Near += D * To.Size2D() * .01; if (!S->bUnder && InPicture(*T, S->Pos)) { Seen += D; Gone = 0.; } else { Gone += D; LongGone = FMath::Max(LongGone, Gone); FName K = "between"; for (const FTripBoss& B : T->Enemies().BossesHere()) if (B.Id == Id) { if (B.Open > 0.f) K = "open"; else if (!B.Act.IsNone()) K = B.Act; } Out.FindOrAdd(K) += D; }
 		}
 		const bool bDown = !T->Crowd()->Find(Id); FString What; for (const auto& A : Acts) What += FString::Printf(TEXT(" %s %d"), *A.Key.ToString(), A.Value);

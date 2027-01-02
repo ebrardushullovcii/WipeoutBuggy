@@ -11,7 +11,7 @@ class ARoadTrip;
 struct FBuggyLanding;
 
 /** What the cards on the screen are about. */
-enum class ETripPick : uint8 { None, Level, Chest, Rule, Merge };
+enum class ETripPick : uint8 { None, Level, Chest, Rule, Merge, Lap };
 
 /**
  * How the player gets stronger in a trip: the cards, stunts, souvenirs and rules, what the car and the driver add, and what a trip counts for its challenges.
