@@ -100,7 +100,7 @@ void FTripPages::PaintTiles(const FPainter& P, ARoadTrip& Trip, const FTripTileP
 	const auto Say = [&Keys](const FString& Key, const FString& What) { Keys += (Keys.IsEmpty() ? TEXT("") : TEXT("      ")) + Key + TEXT("  ") + What; };
 	if (!Verb.IsEmpty()) Say(P.bPad ? TEXT("A") : TEXT("Enter"), Verb);
 	if (Filters.Num() > 1) Say(P.bPad ? TEXT("X") : TEXT("F"), TEXT("Show others"));
-	Say(P.bPad ? TEXT("Y") : TEXT("Space"), TEXT("Drive"));
+	if (Of.CanDriveOff(Filter)) Say(P.bPad ? TEXT("Y") : TEXT("Space"), TEXT("Drive"));
 	Say(P.bPad ? TEXT("B") : TEXT("Esc"), TEXT("Back"));
 	P.Text(Keys, { W * .5f, H - 64.f }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4);
 }

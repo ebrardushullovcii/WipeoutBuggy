@@ -509,6 +509,7 @@ struct FTripVacation : FTripExtra
 	struct FPage : FTripTilePage
 	{
 		virtual TArray<FString> Filters() const override { return TripVacation::IsOn() ? TArray<FString>{ TEXT("Under way"), TEXT("All vacations") } : TArray<FString>{ TEXT("All vacations") }; }
+		virtual bool CanDriveOff(int32 Filter) const override { return !IsMap(Filter); }
 		static bool IsMap(int32 Filter) { return Filter == 0 && TripVacation::IsOn(); }
 		virtual int32 Columns() const override { return 4; }
 
@@ -650,7 +651,7 @@ bool FTripVacation::FPage::Draw(const FPainter& P, int32 Filter, int32 Selected,
 	P.Text(TEXT("Car"), Low + FVector2f(26, 14), EFont::ExtraBold, 22, Foam); P.Bar(Low + FVector2f(26, 48), { 190, 22 }, CarHealth(), CarHealth() < .35f ? Red : Teal, 8, true);
 	P.Text(TEXT("Spare days"), Low + FVector2f(246, 14), EFont::ExtraBold, 22, Foam);
 	for (int32 i = 0; i < FMath::Min(FMath::Max(T.Spare, FullSpare()), 5); ++i) { P.Circle(Low + FVector2f(262 + i * 34, 60), 13.f, i < T.Spare ? Mustard : Ink, 3.f, Cream); }
-	P.Text(TEXT("Vacation money"), Low + FVector2f(436, 14), EFont::ExtraBold, 22, Foam); P.Text(Number(T.Cash), Low + FVector2f(436, 40), EFont::Black, 34, Mustard);
+	P.Text(TEXT("Vacation money"), Low + FVector2f(436, 14), EFont::ExtraBold, 22, Foam); P.Text(T.Phase == EPhase::Done || T.Phase == EPhase::Over ? FString(TEXT("All spent")) : Number(T.Cash), Low + FVector2f(436, 40), EFont::Black, 34, Mustard);
 	P.Text(TEXT("Keepsakes"), Low + FVector2f(626, 14), EFont::ExtraBold, 22, Foam);
 	if (T.Keeps.IsEmpty()) P.Text(TEXT("None yet"), Low + FVector2f(626, 48), EFont::Bold, 24, Cream);
 	const float Step = FMath::Min(54.f, (Size.X - 660.f) / FMath::Max(T.Keeps.Num(), 1));
@@ -665,7 +666,7 @@ bool FTripVacation::FPage::Draw(const FPainter& P, int32 Filter, int32 Selected,
 		if (!T.News.IsEmpty()) P.Text(T.News, At + FVector2f(Box.X * .5f, Box.Y - 48), EFont::ExtraBold, Fit(T.News, EFont::ExtraBold, 26, Box.X - 60), DarkRed, EAlign::Center);
 		const FMap& M = TripVacation::MapOf(T.Name, T.Seed);
 		// Places on a drawn map don't stand in rows, so each is a little off.
-		const auto Where = [&](int32 R, int32 L) { const float A = FMath::Frac(FMath::Sin(float(R * 37 + L * 91 + T.Seed % 97)) * 43758.f) - .5f, B = FMath::Frac(FMath::Sin(float(R * 71 + L * 29 + T.Seed % 89)) * 24634.f) - .5f; return At + FVector2f(96.f + R * (Box.X - 200.f) / (Rows - 1) + (R && R < Rows - 1 ? A * 38.f : 0.f), 176.f + L * (Box.Y - 330.f) * .5f + B * 34.f); };
+		const auto Where = [&](int32 R, int32 L) { const float A = FMath::Frac(FMath::Sin(float(R * 37 + L * 91 + T.Seed % 97)) * 43758.f) - .5f, B = FMath::Frac(FMath::Sin(float(R * 71 + L * 29 + T.Seed % 89)) * 24634.f) - .5f; return At + FVector2f(96.f + R * (Box.X - 200.f) / (Rows - 1) + (R && R < Rows - 1 ? A * 38.f : 0.f), 186.f + L * (Box.Y - 356.f) * .5f + B * 34.f); };
 		const TArray<int32> Ways = NextLanes();
 		for (int32 R = 0; R + 1 < Rows; ++R) for (int32 L = 0; L < Lanes; ++L) for (const int32 To : M[R * Lanes + L].To)
 		{
@@ -691,12 +692,27 @@ bool FTripVacation::FPage::Draw(const FPainter& P, int32 Filter, int32 Selected,
 			Disc(Face, Mid, Big);
 			if (bLost) P.Circle(Mid, Big, Cream.CopyWithNewOpacity(.72f));
 			if (bBeen) P.Piece(TEXT("check"), Mid + FVector2f(12, -46), { 38, 38 });
-			if (Pick >= 0 || R == Rows - 1) P.Text(K->Title, Mid + FVector2f(0, Big + 16), EFont::ExtraBold, 21, Ink, EAlign::Center);
 			if (Pick >= 0) Spot(Pick, Mid - FVector2f(56, 56), { 112, 130 });
+		}
+		// The names come last, so no other stop lies on them.
+		for (int32 R : { FMath::Max(T.Row + 1, 0), Rows - 1 }) for (int32 L = 0; L < Lanes; ++L)
+		{
+			const FStop& S = M[R * Lanes + L];
+			const FStopInfo* K = S.IsThere() ? KindOf(S.Kind) : nullptr;
+			const int32 Pick = R == T.Row + 1 ? Ways.IndexOfByKey(L) : INDEX_NONE;
+			const float Big = R == Rows - 1 ? 52.f : 46.f;
+			const FVector2f Mid = Where(R, L);
+			if (K && (Pick >= 0 || R == Rows - 1))
+			{
+				// Above in the first lane and below in the others, on a strip of its own so that the road doesn't run through it.
+				const float TW = Measure(K->Title, Font(EFont::ExtraBold, 23)).X, Up = L ? Big + 15.f : -Big - 47.f;
+				P.Fill(Mid + FVector2f(-TW * .5f - 10.f, Up), { TW + 20.f, 32.f }, Ink, 10.f);
+				P.Text(K->Title, Mid + FVector2f(0, Up + 3.f), EFont::ExtraBold, 23, Pick >= 0 && Pick == Selected ? Mustard : Cream, EAlign::Center);
+			}
 		}
 		// The car stands where the last stop was.
 		if (T.Row >= 0) { const FVector2f Mid = Where(T.Row, T.Lane); P.Standing(CarIcon(V.Car), Mid + FVector2f(-54, 20), { 108, 62 }); }
-		const FVector2f Out(At.X + 30, At.Y + Box.Y - 74), Plank(250, 52);
+		const FVector2f Out(At.X + Box.X - 280, At.Y + Box.Y - 74), Plank(250, 52);
 		if (Selected == Ways.Num()) P.FocusRing(Out, Plank);
 		P.Plate(EPlate::Red, Out, Plank); P.Text(TEXT("End the vacation"), Out + FVector2f(125, 11), EFont::Sign, 21, Cream, EAlign::Center);
 		Spot(Ways.Num(), Out, Plank);
@@ -717,11 +733,11 @@ bool FTripVacation::FPage::Draw(const FPainter& P, int32 Filter, int32 Selected,
 	P.Plate(EPlate::Navy, At, Box);
 	P.Text(Head, At + FVector2f(Box.X * .5f, 30), EFont::Sign, Fit(Head, EFont::Sign, 46, Box.X - 80), Mustard, EAlign::Center);
 	Block(P, Story, At + FVector2f(90, 100), { Box.X - 180, 84 }, EFont::Bold, 29, Cream, EAlign::Center);
-	if (!T.News.IsEmpty() && T.Phase != EPhase::Done && T.Phase != EPhase::Over) P.Text(T.News, At + FVector2f(Box.X * .5f, 192), EFont::ExtraBold, 25, Foam, EAlign::Center);
+	if (!T.News.IsEmpty() && T.Phase != EPhase::Done && T.Phase != EPhase::Over) P.Text(T.News, At + FVector2f(Box.X * .5f, 180), EFont::ExtraBold, 25, Foam, EAlign::Center);
 	if (T.Phase == EPhase::Done || T.Phase == EPhase::Over)
 	{
-		const FVector2f Mid = At + FVector2f(Box.X * .5f, 372);
-		if (HasPicture(V.Icon)) P.Image(V.Icon, Mid - FVector2f(130, 130), { 260, 260 }, T.Phase == EPhase::Done ? FLinearColor::White : FLinearColor(.3f, .32f, .36f, .8f), -9.f);
+		const FVector2f Mid = At + FVector2f(Box.X * .5f, 200.f + (Box.Y - 320.f) * .5f);
+		if (HasPicture(V.Icon)) P.Image(V.Icon, Mid - FVector2f(112, 112), { 224, 224 }, T.Phase == EPhase::Done ? FLinearColor::White : FLinearColor(.3f, .32f, .36f, .8f), -9.f);
 		else { P.Circle(Mid, 110.f, T.Phase == EPhase::Done ? Hex(0x12938C) : Hex(0x33465C), 10.f, Cream); P.Star(Mid, 64.f, Mustard); }
 		const FVector2f B(Mid.X - 150, At.Y + Box.Y - 104), BS(300, 68);
 		P.FocusRing(B, BS); P.Plate(EPlate::Mustard, B, BS); P.Text(TEXT("Unpack"), B + FVector2f(150, 15), EFont::Sign, 30, Ink, EAlign::Center);
@@ -729,15 +745,15 @@ bool FTripVacation::FPage::Draw(const FPainter& P, int32 Filter, int32 Selected,
 		return true;
 	}
 	const int32 N = All.Num();
-	const float Wide = FMath::Min((Box.X - 60.f - (N - 1) * 16.f) / FMath::Max(N, 1), 380.f), High = Box.Y - 270.f, X0 = At.X + (Box.X - N * Wide - (N - 1) * 16.f) * .5f;
+	const float Wide = FMath::Min((Box.X - 60.f - (N - 1) * 16.f) / FMath::Max(N, 1), 380.f), High = Box.Y - 244.f, X0 = At.X + (Box.X - N * Wide - (N - 1) * 16.f) * .5f;
 	for (int32 i = 0; i < N; ++i)
 	{
 		const FTripTile& C = All[i];
-		const FVector2f B(X0 + i * (Wide + 16.f), At.Y + 232.f), BS(Wide, High);
-		const FPainter Q = C.bFaint ? P.Faded(.5f) : P;
-		P.Plate(EPlate::Cream, B, BS);
+		const FVector2f B(X0 + i * (Wide + 16.f), At.Y + 218.f), BS(Wide, High);
 		if (i == Selected) P.FocusRing(B, BS);
+		P.Plate(EPlate::Cream, B, BS);
 		Disc(C, B + FVector2f(Wide * .5f, 74), 52.f);
+		const FPainter Q = C.bFaint ? P.Faded(.5f) : P;
 		Block(Q, C.Title, B + FVector2f(16, 138), { Wide - 32, 62 }, EFont::Sign, 27, Navy, EAlign::Center);
 		Block(Q, C.What, B + FVector2f(18, 206), { Wide - 36, FMath::Max(High - 216.f - (C.Note.IsEmpty() ? 0.f : 52.f), 40.f) }, EFont::Bold, 24, Ink, EAlign::Center);
 		if (!C.Note.IsEmpty()) P.Text(C.Note, B + FVector2f(Wide * .5f, High - 52), EFont::Black, 34, C.bFaint ? DarkRed : Navy, EAlign::Center);

@@ -43,6 +43,8 @@ struct FTripTilePage
 	virtual int32 Columns() const { return 6; }
 	/** One line below the tiles: "112 of 214 found". */
 	virtual FString Line() const { return FString(); }
+	/** False when the key for a new trip should do the same as Enter here. */
+	virtual bool CanDriveOff(int32 Filter) const { return true; }
 	/** For a page that draws its left side itself, such as a map: everything in this box, and Spot for each of Tiles that can be clicked. False leaves it to the tiles. */
 	virtual bool Draw(const Sign::FPainter& P, int32 Filter, int32 Selected, FVector2f At, FVector2f Size, TFunctionRef<void(int32, FVector2f, FVector2f)> Spot) const { return false; }
 };

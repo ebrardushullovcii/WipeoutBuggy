@@ -176,7 +176,12 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		if (FTripTilePage* Tiles = TilesOf(Page))
 		{
 			const TArray<FTripTile> All = Tiles->Tiles(Filter);
-			if (All.IsValidIndex(Selected) && !Tiles->Verb(All[Selected]).IsEmpty()) Trip.Noise2D(Tiles->Take(Trip, All[Selected]) ? "Trick" : "Denied");
+			if (All.IsValidIndex(Selected) && !Tiles->Verb(All[Selected]).IsEmpty()) 
+			{
+				const bool bTook = Tiles->Take(Trip, All[Selected]);
+				Trip.Noise2D(bTook ? "Trick" : "Denied");
+				if (bTook && Page == Vacation) Selected = 0; // every choice there brings others
+			}
 			return true;
 		}
 		if (Page == Routes) { TakeRoute(Trip); return true; }
@@ -189,7 +194,12 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		}
 		else Drive(Trip);
 	}
-	else if (Key == EKeys::SpaceBar || Key == EKeys::Gamepad_Special_Right || Key == EKeys::Gamepad_FaceButton_Top) Drive(Trip);
+	else if (Key == EKeys::SpaceBar || Key == EKeys::Gamepad_Special_Right || Key == EKeys::Gamepad_FaceButton_Top)
+	{
+		const FTripTilePage* Tiles = TilesOf(Page);
+		if (Tiles && !Tiles->CanDriveOff(Filter)) return Press(Trip, EKeys::Enter);
+		Drive(Trip);
+	}
 	else if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
 	{
 		bOpen = false;

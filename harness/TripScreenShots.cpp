@@ -22,6 +22,7 @@
 #include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripTips.h"
+#include "TripRules.h"
 #include "TripVacation.h"
 #include <filesystem>
 #include <fstream>
