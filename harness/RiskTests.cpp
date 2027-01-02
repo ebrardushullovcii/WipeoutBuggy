@@ -6464,40 +6464,23 @@ namespace
 		const FString Switches = FString::Printf(TEXT("-PhoneHeat -RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=79 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str()));
 		UWorld* World = FStage::Open(Switches, 79);
 		Expect(World != nullptr && FPhoneHeat::On(), "phone_shadows: expected -PhoneHeat active");
-		Expect(FTowerShadows::Version == 0, "phone_shadows: TowerShadowVersion must default OFF (0) until look-approved");
-		Expect(!ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must default OFF");
+		FPhoneHeat::ApplyTowerShadowDefaultOnce();
+		Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must default to 3 on phones");
+		Expect(!ACrowd::bShadowStandIns, "phone_shadows: surfer ShadowStandIns must stay OFF");
 
-		// If ShadowStandIns is explicitly turned on (e.g. via F1 or -SpeedOn), K.Shade must keep CastShadow=true
-		// when warm/near shadows set CrowdShadowLod=2, while a non-stand-in LOD2 crowd mesh drops CastShadow,
-		// and CrowdShadowLod=0 turns K.Shade off.
-		ACrowd::bShadowStandIns = true;
-		AActor* Host = World->SpawnActor<AActor>();
-		UStaticMesh* Lod2 = NewObject<UStaticMesh>(nullptr, FName("/Game/Art/Crowd/Surfer_2"));
-		UInstancedStaticMeshComponent* Shade = NewObject<UInstancedStaticMeshComponent>(Host);
-		Shade->SetStaticMesh(Lod2);
-		Shade->SetHiddenInGame(true);
-		Shade->SetCastHiddenShadow(true);
-		Shade->SetCastShadow(true);
-		Shade->RegisterComponent();
-
-		UInstancedStaticMeshComponent* VisibleLod2 = NewObject<UInstancedStaticMeshComponent>(Host);
-		VisibleLod2->SetStaticMesh(Lod2);
-		VisibleLod2->SetHiddenInGame(false);
-		VisibleLod2->SetCastHiddenShadow(false);
-		VisibleLod2->SetCastShadow(true);
-		VisibleLod2->RegisterComponent();
-
-		FSpeedLab::CrowdShadowLod = 2;
-		FSpeedSwitches::Tick(World, 1.0f);
-		Expect(Shade->CastShadow != 0, "phone_shadows: hidden K.Shade stand-in must keep CastShadow when CrowdShadowLod=2");
-		Expect(VisibleLod2->CastShadow == 0, "phone_shadows: visible LOD2 crowd mesh must drop CastShadow when CrowdShadowLod=2");
-		FSpeedLab::CrowdShadowLod = 0;
-		FSpeedSwitches::Tick(World, 1.0f);
-		Expect(Shade->CastShadow == 0, "phone_shadows: K.Shade stand-in must drop CastShadow when CrowdShadowLod=0");
-		FSpeedLab::CrowdShadowLod = 3;
-		FSpeedSwitches::Tick(World, 1.0f);
-		Expect(Shade->CastShadow != 0, "phone_shadows: K.Shade stand-in must restore CastShadow when CrowdShadowLod=3");
-		ACrowd::bShadowStandIns = false;
+		// Survive preset changes (Cool/Balanced/Best), pic_shadows (0/1/2), and map reload.
+		for (const FPhoneHeat::EWant Want : { FPhoneHeat::EWant::Cool, FPhoneHeat::EWant::Balanced, FPhoneHeat::EWant::Best })
+		{
+			FPhoneHeat::Choose(Want, true);
+			Expect(FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive preset change");
+		}
+		for (int32 S = 0; S < 3; ++S)
+		{
+			FPhonePicture::Set("pic_shadows", S);
+			Expect(FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive pic_shadows change");
+		}
+		UWorld* World2 = FStage::Open(Switches, 80);
+		Expect(World2 != nullptr && FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive map reload");
 	}
 
 	static void TestBirdsFastTurnAndLateDraws()

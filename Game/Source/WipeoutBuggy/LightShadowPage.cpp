@@ -13,6 +13,7 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "PhoneHeat.h"
 #include "QualityShadows.h"
 #include "SceneryCasters.h"
 #include "SharedSettings.h"
@@ -208,7 +209,7 @@ namespace LightShadows
 		P.Number(TEXT("Shadows of small things left out below"), TEXT("% of the screen"), "LightShadowSmall", 0.5, 0, 10, 1,
 			[] { return FCString::Atod(*FSharedSettings::Own(TEXT("r.Shadow.RadiusThreshold"), TEXT("0.03"))) * 100.0; },
 			[](double V) { FSharedSettings::SetOwn(TEXT("r.Shadow.RadiusThreshold"), FString::SanitizeFloat(V / 100.0)); FSunShadows::RefreshAllWorlds(false); }).EveryCar();
-		P.Switch(TEXT("One simple mesh casts each kind of surfer's shadows"), "LightStandIns", [] { return ACrowd::bShadowStandIns; }, [](bool bOn) { SetStandIns(bOn); }).Starts(0).EveryCar();
+		P.Switch(TEXT("One simple mesh casts each kind of surfer's shadows"), "LightStandIns", [] { return ACrowd::bShadowStandIns; }, [](bool bOn) { SetStandIns(bOn); }).EveryCar();
 		P.Choice(TEXT("One-mesh towers: shadow version"), "LightTowerShadow",
 			[] { return TArray<FString>{ TEXT("Always their own (0)"), TEXT("At least LOD 1"), TEXT("At least LOD 2"), TEXT("At least LOD 3"), TEXT("At least LOD 4") }; },
 			[] { return FMath::Clamp(FTowerShadows::Version, 0, 4); },
@@ -217,7 +218,7 @@ namespace LightShadows
 				const int32 V = FMath::Clamp(ChoiceIdx, 0, 4);
 				FTowerShadows::Version = V;
 				if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("wb.TowerShadowVersion"))) Var->Set(V, ECVF_SetByCode);
-			}).Starts(0).EveryCar();
+			}).Starts(FPhoneHeat::On() ? 3 : 0).EveryCar();
 		P.Number(TEXT("Newest kind: size of the shadow picture"), TEXT("%"), "LightShadowLookup", 5, 25, 100, 0,
 			[] { return double(GetFloat(TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), 1.f)) * 100.0; }, [](double V) { Set(TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), float(V / 100.0)); }).EveryCar();
 		P.Number(TEXT("Newest kind: softer and cheaper by"), TEXT("steps"), "LightShadowSoft", 0.5, -2, 2, 1,

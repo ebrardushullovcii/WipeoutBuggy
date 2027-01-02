@@ -2887,7 +2887,7 @@ void ACrowd::Draw(float Dt)
 		// Only the nearby body gets a face in number 8. A team shirt borrows the skin material but uses different UVs.
 		Pools[L].Add(Tf, Was, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, FaceVal, Fade });
 		S.DrawLod = int8(L);
-		if (bShadowStandIns && L < FSpeedLab::CrowdShadowLod) K.Shade.Add(Tf, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
+		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, PrevFrame, HitFlash, Ice, Now < S.WetUntil ? 1.f : 0.f, 0.f, Fade });
 		if (!bNoGear && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, PrevFrame, HitFlash, 0.f, 0.f, 0.f, Fade }); }
 		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, PrevFrame, 0.f, 0.f, 0.f, 0.f, Fade });
