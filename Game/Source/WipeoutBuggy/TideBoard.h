@@ -208,6 +208,7 @@ struct FTideBoard
 	void PuzzleEnd(SMenuScreens& M, Sign::FPainter& P, float X);
 	/** The places to build on, as rings. */
 	void ShowPads(const Sign::FPainter& P) const;
+	FString PlacesLeft() const;
 	// TideJourneyShow.cpp: seven islands in a row on a map with forks. The rules are in TideJourney.h.
 	Tide::Journey Tour;
 	/** A journey is under way, the game on the board is one of its islands, the next game begins as one, and F1 helped with it. */

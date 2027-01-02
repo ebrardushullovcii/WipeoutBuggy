@@ -343,7 +343,7 @@ namespace
 			P.Best = Cheapest(P);
 			if (P.Best.empty()) { std::printf("%d %s: its answer is gone\n",I+1,S.Name); continue; }
 			// Few answers make it hard, and so does everything there is to look at. What it was written for counts too: the first ones teach one thing each.
-			const double Hard = -std::log(double(FullFound)/double(std::max(1,Full)))*.45 + .35*double(Pads) + .3*double(P.Waves.size()) + (S.Shift >= 9 ? .4 : 0) + (S.bMerge ? .5 : 0) + .4*double(S.Hexes.size()) + 4.*I/double(Specs.size());
+			const double Hard = -std::log(double(FullFound)/double(std::max(1,Full)))*.45 + .35*double(Pads) + .3*double(P.Waves.size()) + (S.Shift >= 9 ? .4 : 0) + (S.bMerge ? .5 : 0) + .4*double(S.Hexes.size()) + 4.*I/double(Specs.size()) + (S.Map == Throne ? 9 : 0); // the king comes last
 			All.push_back({ P, Hard });
 		}
 		std::stable_sort(All.begin(),All.end(),[](const One& A, const One& B){ return A.Hard < B.Hard; });

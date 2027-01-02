@@ -756,6 +756,7 @@ void FTideBoard::Buy(SMenuScreens& M, int Path)
 
 void FTideBoard::Backwash()
 {
+	if (Riddle >= 0) { Refuse(TEXT("Only your towers count here")); return; }
 	if (Game.Ring()) return;
 	if (Game.Rule().Pure) Refuse(TEXT("One life, and no Backwash")); else if (Game.State != Tide::Phase::Running) Refuse(TEXT("Save it for the wave"));
 	else Refuse(FString::Printf(TEXT("Wash out %d surfers, then send the sea back!"),Game.SeaAt()));
@@ -920,7 +921,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 	}
 	else if (Key == EKeys::Gamepad_FaceButton_Left) SaveUp(M);
 	else if (Key == EKeys::G || Key == EKeys::Gamepad_RightStick_Up) Unleash(M);
-	else if (Key == EKeys::H) { Page = 2; Selected = Tool = -1; }
+	else if (Key == EKeys::H && Riddle < 0) { Page = 2; Selected = Tool = -1; }
 	else if (Key == EKeys::T || Key == EKeys::Gamepad_RightStick_Down) Aim();
 	else if (Key == EKeys::M || Key == EKeys::Gamepad_FaceButton_Top) Merge();
 	else if (Key == EKeys::Delete || Key == EKeys::Gamepad_RightThumbstick) Sell();
