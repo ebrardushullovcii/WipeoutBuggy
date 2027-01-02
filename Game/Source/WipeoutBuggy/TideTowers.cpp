@@ -87,7 +87,7 @@ namespace Tide
 			  { "Growing pains", "Big Sister hurts more with every step" }, { "Steel toecaps", "Takes the armour off and hits the big ones harder" }, { "Please Sit Down", "Ability: a giant beanbag under the strongest. It is not a beanbag", 25 } } },
 		{ // Sublet
 			{ { "Door knocker", "His claw hits harder" }, { "Housewarming", "Hot coals burn whoever he hits" }, { "Beach villa", "Sits on a whole group" },
-			  { "Nosy neighbors", "Two old lobsters throw flowerpots too" }, { "Extension", "Flattens the big ones" }, { "Grand Hotel", "Ability: the strongest eight check in", 30 } },
+			  { "Nosy neighbours", "Two old lobsters throw flowerpots too" }, { "Extension", "Flattens the big ones" }, { "Grand Hotel", "Ability: the strongest eight check in", 30 } },
 			{ { "Running shoes", "Hits faster" }, { "Long lease", "Goes farther from home" }, { "Camper van", "Runs people over on the way" },
 			  { "House keys", "His claw hits 50% harder" }, { "Flatmates", "Three small crabs come along" }, { "Worldwide Shipping", "Mails himself under the biggest group anywhere" } } },
 		{ // Tank Topps
