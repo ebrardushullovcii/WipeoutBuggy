@@ -178,6 +178,7 @@ void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 		return;
 	}
 	if (!Game.Choosing() || Which < 0 || Which > 2) return;
+	if (Game.Bargaining()) { TakeBargain(M,Which); return; }
 	const Tide::Reward& R = Tide::Rewards[Game.Three[Which]];
 	if (!Game.Take(Which)) return;
 	Dealt = 0;

@@ -152,6 +152,7 @@ void AMenuTest::FillTide()
 	// -TideBlind draws only the buttons. A whole game takes minutes then and not hours on a computer without a graphics card, and every click still goes through the real camera.
 	if (FParse::Param(FCommandLine::Get(), TEXT("TideBlind"))) SMenuScreens::bBlind = true;
 	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
+	if (FillTideModes()) return;
 	if (Name == TEXT("tideweek")) { FillTideWeek(); return; }
 	if (Name == TEXT("tidemenus")) { FillTideMenus(); return; }
 	if (Name == TEXT("tidepad"))
@@ -455,7 +456,7 @@ void AMenuTest::FillTideGame(bool bWin)
 }
 
 /** A crew all along the road, each a different way up. */
-static void TideTeam(FTideBoard* D, int Most, int Star, int Wave, float Tough)
+void TideTeam(FTideBoard* D, int Most, int Star, int Wave, float Tough)
 {
 	if (!D) return;
 	Tide::Match& G = D->Game;
@@ -481,7 +482,7 @@ static void TideTeam(FTideBoard* D, int Most, int Star, int Wave, float Tough)
 }
 
 /** Nothing left to load for a few pictures in a row. */
-static bool TideStill(int32& Calm)
+bool TideStill(int32& Calm)
 {
 #if WITH_EDITOR
 	const bool bBusy = GShaderCompilingManager->IsCompiling() || FTextureCompilingManager::Get().GetNumRemainingTextures() || FStaticMeshCompilingManager::Get().GetNumRemainingMeshes();
@@ -836,7 +837,8 @@ void AMenuTest::FillTideFilm()
 			FTideBoard::bAll = true;
 			struct FPart { const TCHAR* Word; int Most, Wave; float Tough, Time; FVector2f Near; };
 			static const FPart Parts[] = { { TEXT("early"), 4, 3, 1.5f, 9, { 480, 400 } }, { TEXT("late"), 20, 33, 9.f, 16, { 800, 480 } }, { TEXT("boss"), 20, 39, 9.f, 12, { 400, 680 } } };
-			for (int32 I = From; I <= To; ++I) for (const FPart& P : Parts) Stops.Append({
+			FString Only; FParse::Value(FCommandLine::Get(), TEXT("TidePart="), Only); // -TidePart=late takes only those
+			for (int32 I = From; I <= To; ++I) for (const FPart& P : Parts) if (Only.IsEmpty() || Only.Contains(P.Word)) Stops.Append({
 				{ TEXT("pick"), 1.f, [this, Board, I] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; D->Settings.Events = 0; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.f, Crew(P.Most, I % Tide::Heroes, P.Wave, P.Tough), Yes, false },

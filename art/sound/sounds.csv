@@ -1303,6 +1303,10 @@ trip_geese_honk,effects,4,False,1.0,-22,1,600,4,False,Road Trip: merges,"Wild go
 trip_geese_loop,effects,1,True,2.4,-25,1,0,0,False,Road Trip: merges,Wild goose chase: eighteen wings just above the road.,On the flock,,0
 trip_house_loop,effects,1,True,12.0,-26,1,0,0,False,Road Trip: merges,Moving house: the chair ride at the fair. An organ that has been going round for a hundred years.,"On the car while the furniture flies around it. A waltz in G, 12 s",,0
 trip_tv_laughs,effects,5,False,1.91,-24.5,1,4000,4,False,Road Trip: merges,"Couch potato: whatever is on TV, the audience loves it.","Now and then, at most every 6 s",,0
+tide_wave_go,effects,7,False,0.89,-17.5,1,500,0,True,Tower Defense,"A wave is coming: two beats on a bucket, and a toy trumpet that isn't afraid of anything.","Instead of wave_start, once a wave",,0
+tide_wave_done,effects,7,False,1.16,-18.5,1,800,0,True,Tower Defense,"The beach is clear: a small run on the marimba, and a few people who never doubted it.","Instead of wave_clear, once a wave",,0
+tide_wakes,effects,6,False,0.67,-21,1,200,4,False,Tower Defense,"A tower wakes up: a yawn, and it stands straight again.",Instead of tower_repair_done after a lullaby. Several at once are normal,,0
+tide_level,effects,5,False,1.19,-18.5,1,1000,0,True,Tower Defense,"Your hired driver reaches a new level, or somebody new sits down in the workshop.",Instead of loot_rare,,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0

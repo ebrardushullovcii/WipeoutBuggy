@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1304 effects in 4285 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1308 effects in 4310 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -2111,6 +2111,15 @@ The speeds and distances are proposals.
 | `place_airport_loop` | The airport: air conditioning, small wheels on tiles, planes that leave without you, and a voice nobody understands. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the airport and in Final Boarding Call, with the same rules |
 | `place_ski_loop` | The ski valley: thin cold wind, a chairlift that ticks over its pylons, cowbells far below. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the ski valley and in Black Run, with the same rules |
 | `place_moon_loop` | Moon Beach: the big quiet, somebody breathing in a goldfish bowl, a radio that beeps, and cheese that settles. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the moon, with the same rules |
+
+### Tower Defense
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `tide_wave_go` **!** | A wave is coming: two beats on a bucket, and a toy trumpet that isn't afraid of anything. | 7 | no | 0.9 s | -17.5 | 1 | 500 ms | - | Instead of wave_start, once a wave |
+| `tide_wave_done` **!** | The beach is clear: a small run on the marimba, and a few people who never doubted it. | 7 | no | 1.2 s | -18.5 | 1 | 800 ms | - | Instead of wave_clear, once a wave |
+| `tide_wakes` | A tower wakes up: a yawn, and it stands straight again. | 6 | no | 0.7 s | -21 | 1 | 200 ms | ±4% | Instead of tower_repair_done after a lullaby. Several at once are normal |
+| `tide_level` **!** | Your hired driver reaches a new level, or somebody new sits down in the workshop. | 5 | no | 1.2 s | -18.5 | 1 | 1000 ms | - | Instead of loot_rare |
 
 ## Music
 

@@ -9,11 +9,13 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "TowerActor.h"
+#include "FrameCost.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
 #include "PadRumble.h"
+#include "RoundArt.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SignKit.h"
@@ -283,6 +285,7 @@ double ATideWorld::Height(Tide::Point At) const
 void ATideWorld::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	FTideBoard* B = FTideBoard::Live;
 	if (!B) return;
 	const int32 Which = B->bSetup ? B->Island : B->Game.Map;
@@ -298,7 +301,13 @@ void ATideWorld::Tick(float Dt)
 	Pass(*B, Dt, false);
 	Shine(false);
 #if TIDE_CREW
-	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound()) Crew = GetWorld()->SpawnActor<ATideCrew>();
+	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound())
+	{
+		Crew = GetWorld()->SpawnActor<ATideCrew>();
+		TArray<FString> Things;
+		ATideCrew::ArtOf(Things);
+		FRoundArt::Stage(*C->GetRound(), Things);
+	}
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
 		if (B->bSetup)
@@ -382,6 +391,14 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 			At += Right * Off.X * H * Deep + Up * Off.Y * V * Deep;
 			const double Full = FMath::Max((Max.X - Min.X) / (High.X - Low.X), (Max.Y - Min.Y) / (High.Y - Low.Y));
 			At += Ahead * Deep * (1 - Full / Near) * .8;
+		}
+		// The tank is what everybody looks at, so it never stands behind the buttons at the bottom right.
+		if (const FTideBoard* Its = FTideBoard::Live; Its && !bPicking)
+		{
+			const Tide::Point End = Its->Game.Road.Nodes.back();
+			const FVector D = Tide::Place(End, Height(End)) - At;
+			const double Far = D | Ahead, PixelX = ((D | Right) / Far / H + 1) * .5 * Wide, PixelY = (1 - (D | Up) / Far / V) * .5 * Tall;
+			if (PixelY > 700) At += Right * FMath::Clamp(PixelX + 130 - (X1 - 310), 0., 220.) / Wide * 2 * H * Far;
 		}
 		Stand = At;
 		if (bFirst) Eye->SetActorLocation(Stand);

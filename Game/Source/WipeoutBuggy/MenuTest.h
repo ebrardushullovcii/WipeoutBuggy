@@ -90,7 +90,11 @@ private:
 	bool FillTideLegends();
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
+	/** In MenuTidePace.cpp. */
+	void FillTidePace();
 	void FillTideTrip();
+	/** In MenuTideModes.cpp: the bargains after the last wave, the puzzles and the journey. */
+	bool FillTideModes();
 	/** In MenuTideWeek.cpp. */
 	void FillTideWeek();
 	void FillTideMenus(); void WaitForPictures(int32 Count = MAX_int32);

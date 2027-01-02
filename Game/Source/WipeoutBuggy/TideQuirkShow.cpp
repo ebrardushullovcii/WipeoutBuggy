@@ -234,8 +234,8 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		{
 			for (size_t I = 0; I < G.Towers.size(); ++I) if (From[I] != -1000)
 			{
-				const TArray<Tide::Point> Line = Lay(SourceOf(G, From[I]), G.Towers[I].Pos); const FLinearColor Color = bCut && Links[I] > Tide::SafeLinks ? FLinearColor(.08f, .07f, .08f) : FLinearColor(1.f, .22f, .01f);
-				const float Thick = 85.f * Cable; constexpr int32 Sides = 7; const int32 First = M.At.Num();
+				const TArray<Tide::Point> Line = Lay(SourceOf(G, From[I]), G.Towers[I].Pos); const FLinearColor Color = bCut && Links[I] > Tide::SafeLinks ? FLinearColor(.08f, .07f, .08f) : FLinearColor(.01f, .42f, 1.f);
+				const float Thick = 105.f * Cable; constexpr int32 Sides = 7; const int32 First = M.At.Num();
 				for (int32 K = 0; K < Line.Num(); ++K)
 				{
 					const Tide::Point D = Line[FMath::Min(K + 1, Line.Num() - 1)] - Line[FMath::Max(K - 1, 0)]; const FVector Way = FVector(ATideLand::ToWorld({ D.X, D.Y }) - ATideLand::ToWorld({ 0, 0 }), 0).GetSafeNormal(), Side(-Way.Y, Way.X, 0), Mid = Place(Line[K], .75f);
@@ -283,7 +283,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 					for (int32 E = 0; E < 4; ++E) { const float A = Up[K[E]], D = Up[K[(E + 1) % 4]]; if ((A < Z) != (D < Z)) Cut.Add(Q[E] + (Q[(E + 1) % 4] - Q[E]) * ((Z - A) / (D - A))); }
 					for (int32 E = 0; E + 1 < Cut.Num(); E += 2)
 					{
-						const FVector A = Place(Cut[E], .35f), D = Place(Cut[E + 1], .35f), Side = FVector::CrossProduct(D - A, FVector::UpVector).GetSafeNormal() * (22.f + 14.f * T) * Lines;
+						const FVector A = Place(Cut[E], .6f), D = Place(Cut[E + 1], .6f), Side = FVector::CrossProduct(D - A, FVector::UpVector).GetSafeNormal() * (58.f + 22.f * T) * Lines;
 						Quad(M, A - Side, A + Side, D + Side, D - Side, FVector::UpVector, Color);
 					}
 				}

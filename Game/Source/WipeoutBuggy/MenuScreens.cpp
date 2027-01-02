@@ -1,5 +1,6 @@
 #include "MenuScreens.h"
 #include "MenuRaceClub.h"
+#include "PaceTest.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
 #include "PhoneQuickStart.h"
@@ -167,7 +168,7 @@ void SMenuScreens::Watch(float RealDt)
 	FNonstop::bOn = FGameSettings::Live.bNonstop;
 	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
 	Round->Mood = Mood;
-	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || bBlind || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book) && !ShowsPicture()); // a phone draws nothing behind a full page
+	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || bBlind || FPaceTest::bBlind || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book) && !ShowsPicture()); // a phone draws nothing behind a full page
 
 	const bool bWorld = !CoversWorld();
 	if (bWorld && !bWorldShown) { bWorldShown = true; Settle.Begin(true); }
