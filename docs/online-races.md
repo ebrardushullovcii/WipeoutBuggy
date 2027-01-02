@@ -10,8 +10,9 @@ Two to eight people race together, with Tank Chasers on the places that are left
 - **In the lobby** everybody picks a driver and a car and says when they're ready. The host chooses the course, the rules, how many Tank Chasers come along, and whether everybody gets a fully upgraded car.
 - **The countdown waits** until the course has loaded for everybody.
 - **In the race** the names stand over the cars. There's no pause, but the menu still opens. Nobody can start over alone.
-- **Afterwards** the table fills up while the others come in. Then the host starts the next one, or all go back to the lobby.
-- **Who leaves** hands their car to a Tank Chaser's brain. If the host leaves, the next player takes over, in the lobby or in the middle of a race.
+- **Afterwards** the table fills up while the others come in. Then the host starts the next one, or all go back to the lobby. The host stays until everybody is home, because their game drives the Tank Chasers. Whoever needs much longer than the first one is out of time, so nobody waits for them.
+- **Who leaves** hands their car to a Tank Chaser's brain. If the host leaves, the next player takes over, in the lobby or in the middle of a race. The next one is the first of those who still drive, and nobody who waits in the lobby. Places stay taken until the race is over.
+- **Thrown out or cut off:** the game goes back to the page for friends, which says why.
 - **It pays garage points** like other races, but sets no records and opens no maps.
 
 ## The files
@@ -44,7 +45,7 @@ Every game talks to every other one. Nobody waits for the host, and the host isn
 | The time at the finish | The one who finishes |
 | When it starts, and who was last in Last One Swims | The host |
 
-All clocks follow the host's. Packets with cars go out 30 times a second, and when one gets lost, the next one makes up for it. News such as a hit or a finish go along with every packet until the other side says it has them.
+All clocks follow the host's. Packets with cars go out 30 times a second, and when one gets lost, the next one makes up for it. News such as a hit or a finish go along with every packet until the other side says it has them. Only the distance between two times goes over the line, so it makes no difference how long a computer has been on. A new host's clock counts from the first answer on, and until then everybody's own goes on.
 
 **When you change the race,** ask this: does something happen that only one game can know? Dice, a hit, something picked up? Then the one who decides tells the others with a `Tell...` of `FRaceNet`, and `X.bAway` says that a car belongs to somebody else. Everything that follows from the clock and the course needs nothing.
 
@@ -100,7 +101,7 @@ A client's secret ends up inside every copy of a game that uses Epic, so it isn'
 ## What's missing
 
 - **The internet for real.** The game's product at Epic, which needs the owner, and a first try between two homes. Friends on Steam's list can come later, as one more class like `RaceEpicLink`.
-- **Somebody without the internet can't join a race that is open at Epic,** even in the same home. When the host is offline too, it works.
+- **Somebody without the internet can't join a race that is open at Epic,** even in the same home. When the host is offline too, it works. The game says so right away.
 - **Your internet address** is visible to the others in a race when the connection is direct. Epic can send everything over its relays instead (`EOS_P2P_SetRelayControl`), which takes a little longer. With friends and a code I left it direct.
 - **On an iPhone** the search at home needs Apple's permission for multicast, which has to be asked for. Typing an address works without it.
 - **Other people's engines are silent.** Their cars make the Tank Chasers' sounds.
