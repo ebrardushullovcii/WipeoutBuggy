@@ -370,4 +370,4 @@ CrownsForAll,Out of a job,Bosses,Total,120,Trim,FallCrowns,None,False,False,Beat
 PhotoOne,Say cheese and run,Photos,Total,1,Money,300,None,False,False,Take a photo of a boss for the scrapbook
 PhotoTen,Boss paparazzi,Photos,Total,10,Money,1500,PhotoOne,False,False,Take 10 photos of bosses
 PhotoTwenty,They know your face now,Photos,Total,20,Trim,TowFans,PhotoTen,False,False,Take 20 photos of bosses
-PhotoAll,Full album,Photos,Total,33,Trim,TowBand,PhotoTwenty,False,False,Take all 33 photos of bosses
+PhotoAll,Full album,Photos,Total,39,Trim,TowBand,PhotoTwenty,False,False,Take all 39 photos of bosses

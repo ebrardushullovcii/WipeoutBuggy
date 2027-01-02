@@ -90,6 +90,16 @@ const FLandPlace* FLandScenery::Around(FIntPoint Patch) const
 
 bool FLandScenery::PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middle, float& Yaw) const
 {
+	if (!PickPlace(K, More, Set, Middle, Yaw)) return false;
+	// A giant that stands there has the ground to itself, so whoever asks gets the same answer as the land.
+	const FIntPoint Cell(FMath::FloorToInt32(Middle.X / (GiantStep * 100.)), FMath::FloorToInt32(Middle.Y / (GiantStep * 100.)));
+	for (int32 Y = -1; Y <= 1; ++Y) for (int32 X = -1; X <= 1; ++X)
+		if (FLandThing G; Giant(Cell + FIntPoint(X, Y), G) && (Middle - FVector2D(G.At)).SizeSquared() < FMath::Square(All[G.Model].Solid * 100. + 2600.)) return false;
+	return true;
+}
+
+bool FLandScenery::PickPlace(FIntPoint K, float More, int32& Set, FVector2D& Middle, float& Yaw) const
+{
 	if (Sets.IsEmpty() || More <= 0.f) return false;
 	// What stands on a plaza stands in the middle of it, and nearly every plaza has something. A tile never holds two of them.
 	const FVector2D Center((K.X + .5) * Tile, (K.Y + .5) * Tile);
@@ -335,7 +345,7 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 	int32 Set = 0;
 	FVector2D Middle(0., 0.);
 	float Turned = 0.f;
-	const bool bPlace = PlaceOn(K, More, Set, Middle, Turned) && !Under(Middle, 2200.);
+	const bool bPlace = PickPlace(K, More, Set, Middle, Turned) && !Under(Middle, 2200.);
 	if (bPlace) for (const FLandPlace::FPart& Part : Sets[Set].Parts)
 	{
 		const FVector2D P = Middle + Part.At.GetRotated(Turned) * 100.;

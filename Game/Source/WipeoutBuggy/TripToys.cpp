@@ -34,7 +34,7 @@ namespace
 void FTripToys::Start(ARoadTrip& Trip)
 {
 	Dice.Initialize(Trip.Seed() * 29 + 11);
-	Lines.Reset(); Told.Reset(); Used = Flew = Kicked = 0; Last = NAME_None; Land = nullptr;
+	Lines.Reset(); Told.Reset(); Used = Flew = Kicked = 0; Last = NAME_None; Land = 0;
 	TripTables::Read(TEXT("trip_toys.csv"), [&](const FDataRow& R)
 	{
 		static const FName Does[] = { "Turn", "Sway", "Bob", "Drop", "Bounce", "Spin", "Pop", "Shoot", "Jump", "Spout", "Wobble", "Tip", "Fly" };
@@ -69,7 +69,7 @@ void FTripToys::NewLand(ARoadTrip& Trip)
 		Is[i] = FMath::Max<uint8>(Is[i], Lines[k].IsIdle() ? 1 : 2);
 	}
 	Trip.Ground->SetToys(Is);
-	Land = Trip.Land.Get();
+	Land = Trip.Land->Id();
 }
 
 void FTripToys::Blast(ARoadTrip& Trip, const FTripToy& T, const FVector& At, const FVector2f& Away)
@@ -204,7 +204,7 @@ void FTripToys::Pose(ARoadTrip& Trip, FLive& L, bool bFar)
 void FTripToys::Step(ARoadTrip& Trip, float Dt)
 {
 	if (!Trip.Ground || Lines.IsEmpty()) return;
-	if (Land != Trip.Land.Get()) NewLand(Trip);
+	if (Land != Trip.Land->Id()) NewLand(Trip);
 	Clock += Dt;
 	const ABuggyPawn& Car = *Trip.Car();
 	const FVector At = Car.GetActorLocation();
