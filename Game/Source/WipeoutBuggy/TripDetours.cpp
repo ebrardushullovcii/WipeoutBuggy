@@ -134,6 +134,8 @@ struct FTripDetours : FTripExtra
 		Trip.Meta.Count("Money", AllSteps()[Step - 1].Pay);
 	}
 
+	virtual void Leave() override { *this = FTripDetours(); }
+
 	virtual void Keep(FJsonObject& Out) const override
 	{
 		Out.SetNumberField(TEXT("levels"), LevelsLeft); Out.SetNumberField(TEXT("lands"), LandsWas); Out.SetBoolField(TEXT("golden"), bGolden);

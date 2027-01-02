@@ -332,6 +332,8 @@ struct FTripDares : FTripExtra
 		else if (D->bWhole && Trip.bWonTrip) { bPaid = true; TripDetours::Won(Trip, *D); }
 	}
 
+	virtual void Leave() override { *this = FTripDares(); }
+
 	virtual void Keep(FJsonObject& Out) const override
 	{
 		Out.SetStringField(TEXT("dare"), Mine.ToString());
