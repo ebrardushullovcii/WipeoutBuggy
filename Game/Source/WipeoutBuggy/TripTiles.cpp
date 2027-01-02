@@ -68,7 +68,7 @@ void FTripPages::PaintChoices(const FPainter& P, ARoadTrip& Trip, float W, float
 	}
 	const float Room = TripGarage::Room(W);
 	PaintShelf(P, Trip, All, { 34, TripGarage::Top }, { Room, H - TripGarage::Top - 190.f });
-	PaintNext(P, { 34, H - 168.f }, Room);
+	if (Exists(Goals)) PaintNext(P, { 34, H - 168.f }, Room);
 	if (!All.IsValidIndex(Selected)) return;
 	FTripTile& C = All[Selected];
 	FTripBook::Get().Seen(TripGarage::Pages[Page].Kind, C.Name);

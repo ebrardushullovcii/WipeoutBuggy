@@ -27,6 +27,8 @@
 #include "TripSave.h"
 #include "TripSettings.h"
 #include "TripTips.h"
+#include "TripTabs.h"
+#include "TripPerson.h"
 #include "TripRules.h"
 #include "TripVacation.h"
 #include <filesystem>
@@ -60,12 +62,12 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 		for (int i = 0; i < Seen.Num(); ++i) for (const FVector2f D : { FVector2f(1, 0), FVector2f(-1, 0), FVector2f(0, 1), FVector2f(0, -1) }) { Spots.Current = Seen[i]; Spots.Step(D); Seen.AddUnique(Spots.Current); }
 		for (const auto& S : Spots.All) if (++Walked; !Seen.Contains(S.Id)) { ++Lost; printf("out of reach on %s: %s\n", Name, TCHAR_TO_UTF8(*S.Id.ToString())); }
 	};
-	const auto Save = [&](SWidget& Screen, const char* Name, const char* Behind = "drive", FVector2D Sheet = FVector2D(1920, 1080))
+	const auto Save = [&](SWidget& Screen, const char* Name, const char* Behind = "drive", FVector2D Sheet = FVector2D(1920, 1080), int Frames = 90)
 	{
 		if (!Only.empty() && !bGarage) return;
 		FSlateTape Tape; FSlateTape::On = &Tape; const FGeometry Geo = FGeometry::MakeRoot(FVector2f(Sheet), FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
 		// A second of the clock, so that everything is where it comes to rest.
-		for (int i = 0; i < 90; ++i) { FApp::Now_ += 1. / 60.; Screen.Tick(Geo, FApp::Now_, 1.f / 60.f); Tape.Items.clear(); Screen.OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1920, 1080), List, 0, FWidgetStyle(), true); }
+		for (int i = 0; i < Frames; ++i) { FApp::Now_ += 1. / 60.; Screen.Tick(Geo, FApp::Now_, 1.f / 60.f); Tape.Items.clear(); Screen.OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1920, 1080), List, 0, FWidgetStyle(), true); }
 		std::ofstream F(Out + "/" + Name + ".html"); F << "<meta charset=utf-8><style>body{margin:0}"; const char* Faces[] = { "Sign", "BowlbyOne-Regular", "Bold", "BarlowSemiCondensed-Bold", "ExtraBold", "BarlowSemiCondensed-ExtraBold", "Black", "BarlowSemiCondensed-Black" };
 		for (int i = 0; i < 8; i += 2) F << "@font-face{font-family:" << Faces[i] << ";src:url(" << Art << "screens/fonts/" << Faces[i + 1] << ".ttf)}";
 		F << "</style>" << Tape.Page(*Behind ? Art + "screens/img/bg/" + Behind + ".jpg" : std::string(), int(Sheet.X)); FSlateTape::On = nullptr;
@@ -80,6 +82,33 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 		UWorld* A = FStage::Open(TEXT("-TripSeed=3 -Settle"), 3); ATripHud* Board = A->SpawnActor<ATripHud>(); Board->SetOwner(Eyes(A)); const TSharedRef<SWidget> Paper = TripScreen(Board);
 		bGarage = true; Save(*Paper, "arrive"); Save(*Paper, "arrive-small", "drive", { 1280, 800 }); return 0;
 	}
+	if (Only == "newcomer")
+	{
+		// Somebody who has never played, trip after trip with the same book: how each one ends, and what the garage looks like then.
+		TripSettings::bChallenges = true; FTripBook& Book = FTripBook::Get(); Book.Forget(); bGarage = true;
+		const char* Who = std::getenv("TRIP_WHO") ? std::getenv("TRIP_WHO") : "evening"; const int Many = std::getenv("TRIP_MANY") ? std::atoi(std::getenv("TRIP_MANY")) : 8; const float Longest = std::getenv("TRIP_SECONDS") ? std::atof(std::getenv("TRIP_SECONDS")) : 1290.f;
+		for (int Trip = 1; Trip <= Many; ++Trip)
+		{
+			FStage::LoadMap("", TEXT("Blank")); UWorld* A = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Trip + 20), Trip + 20); ARoadTrip* R = ARoadTrip::In(A); if (!R) return 1;
+			ATripHud* Board = A->SpawnActor<ATripHud>(); Board->SetOwner(Eyes(A)); const TSharedRef<SWidget> Paper = TripScreen(Board); const std::string N = "new" + std::to_string(Trip);
+			if (Trip == 1) { Garage = &R->Pages.Spots; R->Pages.Open(*R); Save(*Paper, "new0-garage"); R->Pages.TurnTo(FTripPages::Cars); Save(*Paper, "new0-car"); R->Pages.bOpen = false; UGameplayStatics::SetGamePaused(R, false); Garage = nullptr; }
+			FTripPerson Person; Person.Reset(FName(Who), Trip + 20);
+			while (R->News.RoundSeconds < Longest && !R->IsOver() && !R->bAtFinish) { Person.Drive(*R, 1.f / 60.f); A->Step(1.f / 60.f); }
+			if (!R->IsOver() && !R->bAtFinish) { R->Meta.End(*R); R->Phase = ERoundPhase::Lost; }
+			printf("trip %d: %.0f s, %d bosses, level %d, %d gas money. New:", Trip, R->News.RoundSeconds, R->BossCount, R->Rank, Book.Money()); for (const int32 i : TripTabs::Came()) printf(" %s", TCHAR_TO_UTF8(*TripTabs::Title(i))); printf(". Here:"); for (int i = 0; i < FTripPages::Count; ++i) if (TripTabs::IsHere(i)) printf(" %s", TCHAR_TO_UTF8(*TripTabs::Title(i)));
+			printf(". Opened:"); for (const FTripGoal& G : Book.Fresh()) if (G.Kind != "Money") printf(" %s", TCHAR_TO_UTF8(*G.Opens)); printf("\n"); std::fflush(stdout);
+			if (R->Pages.HasReveal(*R)) { Save(*Paper, (N + "-a-won").c_str(), "wipeout"); R->Pages.EndReveal(); }
+			Save(*Paper, (N + "-b-end").c_str(), "wipeout");
+			Garage = &R->Pages.Spots; R->Pages.Spots.Focus("Second"); R->Pages.Spots.Act(); if (Trip < 3) Save(*Paper, (N + "-c-comes").c_str(), "drive", FVector2D(1920, 1080), 40); Save(*Paper, (N + "-c-garage").c_str()); R->Pages.TurnTo(FTripPages::Routes); Save(*Paper, (N + "-d-route").c_str());
+			for (int i = 0; i < FTripPages::Count; ++i) if (FTripPages::Exists(FTripPages::EPage(i)) && TripTabs::IsNew(i)) { R->Pages.TurnTo(FTripPages::EPage(i)); Save(*Paper, (N + "-e-" + std::to_string(i)).c_str()); }
+			Garage = nullptr;
+			// Whoever has money spends it, and takes the newest car.
+			for (bool bMore = FTripPages::Exists(FTripPages::Shop); bMore;) { bMore = false; for (const FTripWare& X : Book.Shop()) if (X.bCanBuy && !X.IsFull() && Book.Buy(X.Key)) { bMore = true; break; } }
+			R->Pages.bOpen = false; UGameplayStatics::SetGamePaused(R, false);
+		}
+		printf("%d of %d buttons out of reach\n", Lost, Walked); return 0;
+	}
+	TripTabs::bAll = true;
 	UWorld* W = FStage::Open(TEXT("-TripSeed=3"), 3); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 	APlayerController* C = Eyes(W); FTripBot Bot; bool bPad = false;
 	ATripHud* Hud = W->SpawnActor<ATripHud>(); Hud->SetOwner(C); const TSharedRef<SWidget> Screen = TripScreen(Hud);

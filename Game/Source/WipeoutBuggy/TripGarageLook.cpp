@@ -15,6 +15,7 @@
 #include "TripScreens.h"
 #include "TripSets.h"
 #include "TripSigns.h"
+#include "TripTabs.h"
 #include "TripTrims.h"
 #include "TripFreight.h"
 
@@ -88,12 +89,22 @@ void FTripPages::PaintFrame(const FPainter& P, ARoadTrip& Trip, float W, float H
 	ARoadTrip* T = &Trip;
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Back);
 	Button(P, Spots, "Back", EPlate::Cream, { 30, 24 }, { 240, 66 }, TEXT("Back"), 26, [this, T] { Say(T, TEXT("ui_back"), 2); Press(*T, EKeys::Escape); }, &Key, true);
-	MenuKit::Purse(P, W - 30.f, 16.f, FString(), Number(Book.Money()), TEXT("gas"), TEXT("money"), [](const FPainter& On, FVector2f Mid, float R) { Gas(On, Mid, R); });
-	PaintTabs(P, W);
+	if (Exists(Shop) || Book.Money() > 0) MenuKit::Purse(P, W - 30.f, 16.f, FString(), Number(Book.Money()), TEXT("gas"), TEXT("money"), [](const FPainter& On, FVector2f Mid, float R) { Gas(On, Mid, R); });
+	PaintTabs(P, Trip, W);
+}
+
+float FTripPages::Landed(ARoadTrip& Trip, int32 Of, int32 Order)
+{
+	double* Since = Landing.Find(Of);
+	if (!Since) return 1.f;
+	if (*Since == 0.) *Since = Now + .35 + .3 * Order;
+	const float T = float(Now - *Since) / .6f, Last = float(Now - Dt - *Since) / .6f;
+	if (T >= .5f && Last < .5f) Trip.Noise2D("TripPickBadge");
+	return FMath::Clamp(FGameSettings::Live.bCalm && T > 0.f ? 1.f : T, 0.f, 1.f);
 }
 
 /** Three parts, and below them the pages of the open one: each says what is picked there or how far one is. A red number says how much is new. */
-void FTripPages::PaintTabs(const FPainter& P, float W)
+void FTripPages::PaintTabs(const FPainter& P, ARoadTrip& Trip, float W)
 {
 	static const TCHAR* const Parts[] = { TEXT("Drive"), TEXT("Grow"), TEXT("Collect") };
 	static FTabSays Says[Count];
@@ -134,21 +145,29 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 	}
 
 	const float Mid = W * .5f;
-	for (int32 i = 0; i < 3; ++i)
+	TArray<int32, TInlineAllocator<3>> There;
+	for (int32 i = 0; i < 3; ++i) if (FirstIn(i) != Count) There.Add(i);
+	// On the first day there is only one part, so its name would say nothing.
+	if (There.Num() < 2) { P.Text(TripGarage::Pages[Page].About, { Mid, 24.f }, EFont::Sign, 46, Mustard, EAlign::Center, 6); There.Reset(); }
+	for (int32 n = 0; n < There.Num(); ++n)
 	{
+		const int32 i = There[n];
 		const FName Id(*FString::Printf(TEXT("Part%d"), i));
-		const FVector2f At(Mid + (i - 1.5f) * 250.f + 6.f, 22.f), Size(238, 70);
+		const FVector2f At(Mid + (n - There.Num() * .5f) * 250.f + 6.f, 22.f), Size(238, 70);
 		const FPainter Q = P.Group(At, Size, Spots.Is(Id) && i != Part ? 1.04f : 1.f);
 		if (Spots.Is(Id)) Q.FocusRing({ 0, 0 }, Size);
 		Q.Plate(i == Part ? EPlate::Mustard : EPlate::Navy, { 0, 0 }, Size);
 		MenuKit::Fitted(Q, Parts[i], { Size.X * .5f, 13 }, Size.X - 60.f, EFont::Sign, 34, i == Part ? Ink : Cream, EAlign::Center);
 		MenuKit::News(Q, { Size.X - 12.f, 12.f }, int32(PartNew[i]), Now, FGameSettings::Live.bCalm);
 		P.Layer = Q.Layer;
-		Spots.Add({ Id, At, Size, [this, i] { if (TripGarage::Pages[Page].Part != i) TurnTo(LastIn[i]); }, true });
+		Spots.Add({ Id, At, Size, [this, i] { if (TripGarage::Pages[Page].Part != i) TurnTo(Exists(LastIn[i]) ? LastIn[i] : FirstIn(i)); }, true });
 	}
 
 	TArray<int32, TInlineAllocator<16>> Here;
 	for (int32 k = 0; k < Count; ++k) if (TripGarage::Pages[k].Part == Part && Exists(EPage(k))) Here.Add(k);
+	// An empty place says that there is more to come here.
+	if (Here.Num() < 8 && TripTabs::IsMore(Part)) Here.Add(Count);
+	int32 Order = 0;
 	const FKeyName Back = FGameSettings::Get().Hint(EAct::Previous), Next = FGameSettings::Get().Hint(EAct::Next);
 	const float KB = FPainter::KeyWidth(Back, P.bPad), KN = FPainter::KeyWidth(Next, P.bPad), Space = 10.f;
 	const float Each = FMath::Min((W - 68.f - KB - KN - 24.f + Space) / Here.Num(), 380.f), Wide = Each * Here.Num() - Space;
@@ -157,12 +176,26 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 	P.Key(Next, { X + Wide + 12.f, 133.f });
 	for (const int32 k : Here)
 	{
+		if (k == Count)
+		{
+			const FPainter Q = P.Group({ X, 112.f }, { Each - Space, 84.f }).Faded(.8f);
+			Q.Fill({ 0, 0 }, { Each - Space, 84.f }, Ink.CopyWithNewOpacity(.55f), 16);
+			Q.Text(TEXT("?"), { 44, 12 }, EFont::Sign, 42, Mustard, EAlign::Center);
+			MenuKit::Fitted(Q, TEXT("Comes with more trips"), { 78, 28 }, Each - Space - 92.f, EFont::ExtraBold, 24, Cream);
+			P.Layer = Q.Layer;
+			continue;
+		}
+		const bool bCame = Landing.Contains(k);
+		const float Down = Landed(Trip, k, bCame ? Order++ : 0);
 		const FTabSays& S = Says[k];
 		const FName Id(*FString::Printf(TEXT("Tab%d"), k));
 		const FVector2f At(X, 112.f), Size(Each - Space, 84.f);
 		const bool bHere = k == Page;
 		X += Each;
-		const FPainter Q = P.Group(At, Size, Spots.Is(Id) && !bHere ? 1.03f : 1.f);
+		if (Down <= 0.f) continue;
+		float Y = 0.f, Angle = 0.f;
+		if (Down < 1.f) Drop(Down, Y, Angle);
+		const FPainter Q = P.Group(At + FVector2f(0.f, Y * .4f), Size, Spots.Is(Id) && !bHere ? 1.03f : 1.f, Angle);
 		if (Spots.Is(Id)) Q.FocusRing({ 0, 0 }, Size);
 		Q.Plate(bHere ? EPlate::Mustard : EPlate::Navy, { 0, 0 }, Size);
 		if (!S.Photo.IsEmpty()) { Q.Fill({ 13, 15 }, { 62, 54 }, bHere ? Ink : Cream, 8); MenuKit::Photo(Q, S.Photo, { 16, 18 }, { 56, 48 }); }
@@ -171,7 +204,8 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 		const float Left = 86.f, Long = Size.X - Left - 16.f;
 		MenuKit::Fitted(Q, TripGarage::Pages[k].Title, { Left, 11 }, Long, EFont::Sign, 27, bHere ? Ink : Cream);
 		MenuKit::Fitted(Q, S.Line, { Left, 45 }, Long, EFont::ExtraBold, 24, bHere ? Ink : Mustard);
-		MenuKit::News(Q, { Size.X - 8.f, 10.f }, S.New, Now, FGameSettings::Live.bCalm);
+		if (bCame) MenuKit::Tag(Q, { Size.X + 6.f, -14.f }, TEXT("New"), EPlate::Mustard, FString(), true, 22, EAlign::Right);
+		else MenuKit::News(Q, { Size.X - 8.f, 10.f }, S.New, Now, FGameSettings::Live.bCalm);
 		P.Layer = Q.Layer;
 		Spots.Add({ Id, At, Size, [this, k] { TurnTo(EPage(k)); }, true });
 	}

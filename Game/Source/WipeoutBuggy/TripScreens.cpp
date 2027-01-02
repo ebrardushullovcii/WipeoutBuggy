@@ -15,6 +15,7 @@
 #include "TripExtras.h"
 #include "TripScrapbook.h"
 #include "TripSets.h"
+#include "TripTabs.h"
 #include "TripSettings.h"
 #include "TripShop.h"
 #include "TripSigns.h"
@@ -69,6 +70,9 @@ void FTripPages::Open(ARoadTrip& Trip, EPage At)
 	bWaiting = At == Routes && Trip.News.RoundSeconds <= 0.f && FTripSave::Has();
 	if (bWaiting) Spots.Focus("GoOn");
 	Desk.Close();
+	Landing.Reset();
+	for (int32 i = 0; i < Count; ++i) if (Exists(EPage(i)) && TripTabs::IsNew(i)) Landing.Add(i, 0.);
+	if (!Exists(At)) Page = Routes;
 	Turn(0);
 	UGameplayStatics::SetGamePaused(&Trip, true);
 }
@@ -79,7 +83,7 @@ int32 FTripPages::Many() const
 	if (const FTripTilePage* Tiles = TilesOf(Page)) return Tiles->Tiles(Filter).Num();
 	switch (Page)
 	{
-	case Routes: return TripRoutes::All().Num() + 3 + TripRoutes::Levels().Num(); // and the own one, "Surprise me" and the barefoot switch
+	case Routes: return TripRoutes::All().Num() + 2 + TripRoutes::Levels().Num() + HasBare(); // and the own one, "Surprise me" and the barefoot switch
 	case Cars: return Book.Cars().Num();
 	case Drivers: return Book.Drivers().Num();
 	case Weapons: return Book.Weapons().Num();
@@ -126,14 +130,36 @@ FTripTilePage* FTripPages::TilesOf(EPage Of)
 	}
 }
 
+FTripPages::EPage FTripPages::FirstIn(int32 Part)
+{
+	for (int32 i = 0; i < Count; ++i) if (TripGarage::Pages[i].Part == Part && Exists(EPage(i))) return EPage(i);
+	return Count;
+}
+
+FTripPages::EPage FTripPages::NewOr(EPage Usual)
+{
+	for (const int32 i : TripTabs::Came()) if (TripTabs::IsNew(i) && Exists(EPage(i))) return EPage(i);
+	return Exists(Usual) ? Usual : Routes;
+}
+
+TArray<FTripGoal> FTripPages::Opened()
+{
+	TArray<FTripGoal> Out = FTripBook::Get().Fresh();
+	Out.RemoveAll([](const FTripGoal& G) { return TripTabs::IsHeldBack(G); });
+	return Out;
+}
+
+bool FTripPages::HasBare() { return Exists(Shop); }
+
 bool FTripPages::Exists(EPage Of)
 {
+	if (!TripTabs::IsHere(Of)) return false;
 	if (Of != Freight && Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets && Of != Scrapbook && Of != Trims) return true;
 	const FTripTilePage* Tiles = TilesOf(Of);
 	return Tiles && Tiles->Tiles(0).Num() > 0;
 }
 
-int32 FTripPages::NewOn(EPage Of) { return (Of == Scrapbook ? TripScrapbook::News() : 0) + FTripBook::Get().News(TripGarage::Pages[Of].Kind) + FTripBook::Get().IsNew("Feature", TripGarage::Pages[Of].Feature ? FName(TripGarage::Pages[Of].Feature) : NAME_None); }
+int32 FTripPages::NewOn(EPage Of) { return int32(TripTabs::IsNew(Of)) + (Of == Scrapbook ? TripScrapbook::News() : 0) + FTripBook::Get().News(TripGarage::Pages[Of].Kind) + FTripBook::Get().IsNew("Feature", TripGarage::Pages[Of].Feature ? FName(TripGarage::Pages[Of].Feature) : NAME_None); }
 
 bool FTripPages::IsLocked(EPage Of, FTripGoal& How, FString& What)
 {
@@ -147,11 +173,15 @@ void FTripPages::TurnTo(EPage To)
 {
 	Page = To; LastIn[TripGarage::Pages[To].Part] = To; TurnedAt = Now;
 	Selected = 0; Filter = 0; FirstRow = 0;
+	const bool bJustCame = TripTabs::IsNew(To);
+	TripTabs::Seen(To);
 	if (To == Scrapbook) TripScrapbook::Seen();
 	if (const TCHAR* Feature = TripGarage::Pages[To].Feature) FTripBook::Get().Seen("Feature", Feature);
 	const FTripBook& Book = FTripBook::Get();
 	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : Page == Badges ? Book.Badges() : TArray<FTripChoice>();
 	for (int32 i = 0; i < All.Num(); ++i) if (All[i].bPicked) Selected = i;
+	// Whoever comes here for the first time looks at the new one and not at what is there already.
+	if (bJustCame) for (int32 i = 0; i < All.Num(); ++i) if (!All[i].bPicked && All[i].bOpen && !All[i].Name.IsNone()) { Selected = i; break; }
 	if (Page == Routes) Selected = TripOwnRoute::IsOwn(Book.Route()) ? TripRoutes::All().Num() : FMath::Max(TripRoutes::All().IndexOfByPredicate([&Book](const FTripRoute& R) { return R.Name == Book.Route(); }), 0);
 }
 
@@ -201,7 +231,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	{
 		// Rows of routes, and below them one of levels that are wider.
 		const bool bUp = Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up;
-		const int32 Levels = FMath::Max(TripRoutes::Levels().Num(), 1), Tiles = N - Levels - 1, Last = (Tiles - 1) / Wide, Bare = N - 1; // the switch lies between both, on the right
+		const int32 Levels = FMath::Max(TripRoutes::Levels().Num(), 1), Tiles = N - Levels - HasBare(), Last = (Tiles - 1) / Wide, Bare = HasBare() ? N - 1 : -9; // the switch lies between both, on the right
 		if (Selected == Bare) Selected = bUp ? Tiles - 1 : Bare - 1;
 		else if (bUp && Selected == Bare - 1) Selected = Bare;
 		else if (Selected >= Tiles) { if (bUp) Selected = FMath::Min(Last * Wide + FMath::FloorToInt((Selected - Tiles + .5f) * Wide / Levels), Tiles - 1); }

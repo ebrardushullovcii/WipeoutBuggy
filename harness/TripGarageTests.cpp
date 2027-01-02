@@ -1,5 +1,6 @@
 // The garage between trips: challenges that open things, cards that stay at home, the album, and that no piece leaves something behind. Part of: play tripmore <repo>
 #include "TripMore.h"
+#include "TripTabs.h"
 #include "TripAlbum.h"
 #include <algorithm>
 #include <chrono>
@@ -11,6 +12,7 @@ int TestTripMore(const std::string& Repo, const std::string& Only)
 {
 	FHarnessFiles::Saved = "/tmp/tripmore/" + std::to_string(getpid()) + "/";
 	FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
+	TripTabs::bAll = true; // only the piece "tabs" begins with a small garage
 	std::vector<FTripMore*> List = FTripMore::All(); std::sort(List.begin(), List.end(), [](FTripMore* A, FTripMore* B) { return A->Name < B->Name; });
 	// No world is ever given back, so all pieces together need more memory than a small machine has. Each gets a process of its own, two at a time.
 	if (const char* Self = "/proc/self/exe"; Only.empty() && access(Self, X_OK) == 0)

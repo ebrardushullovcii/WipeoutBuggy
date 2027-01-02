@@ -15,7 +15,7 @@ namespace { constexpr int32 MostCards = 5; }
 TArray<FTripGoal> FTripPages::Unwrapped() const
 {
 	TArray<FTripGoal> Out;
-	for (const FTripGoal& G : FTripBook::Get().Fresh()) if (!Shown.Contains(G.Name) && !G.bHad) Out.Add(G);
+	for (const FTripGoal& G : Opened()) if (!Shown.Contains(G.Name) && !G.bHad) Out.Add(G);
 	return Out;
 }
 

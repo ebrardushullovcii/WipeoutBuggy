@@ -72,6 +72,14 @@ private:
 	static FTripTilePage* TilesOf(EPage Of);
 	/** Whether there is anything on it at all. */
 	static bool Exists(EPage Of);
+	/** The first page of a part of the garage that is there, or Count. */
+	static EPage FirstIn(int32 Part);
+	/** The page to begin with after a trip: what has just come, or else this one if it's there. */
+	static EPage NewOr(EPage Usual);
+	/** What the trip has opened, without what belongs to a page that isn't there yet. */
+	static TArray<FTripGoal> Opened();
+	/** The switch for a trip with nothing bought. It comes with the shop. */
+	static bool HasBare();
 	/** How many new things wait on it. */
 	static int32 NewOn(EPage Of);
 	/** It has to be opened by a challenge first. */
@@ -79,7 +87,7 @@ private:
 	// What every page of the garage has: TripGarageLook.cpp.
 	/** The land behind it, the way back, the three parts with their pages, and the gas money. */
 	void PaintFrame(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
-	void PaintTabs(const Sign::FPainter& P, float W);
+	void PaintTabs(const Sign::FPainter& P, ARoadTrip& Trip, float W);
 	/** The big sign in the lower right corner: off on the road. */
 	void PaintDrive(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	/** Words to choose from, in one row. Returns how high it is. */
@@ -131,6 +139,10 @@ private:
 	/** Which tiles or challenges show, and the page that was open last in each part of the garage. */
 	int32 Filter = 0;
 	EPage LastIn[3] = { Routes, Shop, Goals };
+	/** When a new tab began to come down, or 0 as long as it waits for somebody to look. */
+	TMap<int32, double> Landing;
+	/** How far down it is, from 0 to 1. Order is its place among those that come at once. */
+	float Landed(ARoadTrip& Trip, int32 Of, int32 Order);
 	bool bOpen = false, bWaiting = false;
 	/** The last thing that moved in the garage was a key and not the mouse. */
 	bool bKeys = true;
