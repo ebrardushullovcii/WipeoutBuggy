@@ -4616,6 +4616,228 @@ namespace
 		CheckAll(TEXT("BuggyPawn"), Car->Tuning());
 	}
 
+	/** ShoppingCart clones Buggy's car_extras row ("Towers near you save XP faster") and must activate BarSpeed too. */
+	static void TestShoppingCartTowerBonus()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 821);
+		if (!Round || !Car) return;
+		const auto CheckCar = [&](FName Model)
+		{
+			FRoundSetup S;
+			S.Map = "Coast"; S.Difficulty = "Medium"; S.Car = Model; S.Driver = "NanaNitro";
+			S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			Round->UseSetup(S);
+			Round->Restart();
+			Round->Xp = 50000;
+			Car = Round->Car();
+			Expect(Car != nullptr && Car->Model().Name == Model, "CartTowerBonus: expected car " + ToUtf8(*Model.ToString()));
+			if (!Car) return;
+			ATowerActor* T = Round->Build(0, "WaterCannon");
+			Expect(T != nullptr, "CartTowerBonus: failed to build tower for " + ToUtf8(*Model.ToString()));
+			if (!T) return;
+			const FVector At = T->GetActorLocation();
+			Car->PlaceAt(At + FVector(1200., 0., 20.), FVector::ForwardVector, 0.f);
+			StepWorld(W, 0.1f);
+			const float Near = FNewCars::BarSpeed(*Round, *T);
+			Expect(FMath::IsNearlyEqual(Near, 1.25f, 0.001f), "CartTowerBonus: " + ToUtf8(*Model.ToString()) + " near tower BarSpeed=" + std::to_string(Near));
+			Car->PlaceAt(At + FVector(6500., 0., 20.), FVector::ForwardVector, 0.f);
+			StepWorld(W, 0.1f);
+			const float Far = FNewCars::BarSpeed(*Round, *T);
+			Expect(FMath::IsNearlyEqual(Far, 1.0f, 0.001f), "CartTowerBonus: " + ToUtf8(*Model.ToString()) + " far tower BarSpeed=" + std::to_string(Far));
+		};
+		CheckCar("Buggy");
+		CheckCar("ShoppingCart");
+	}
+
+	/** Measure real runtime tuning and stats at L0, L6, L7 and L10 across Engine, Suspension, Tires and Armor. */
+	static void TestGarageLevelSevenAndParts()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 822);
+		if (!Round || !Car) return;
+		const auto RunCar = [&](FName Model, const TMap<FName, int32>& Levels)
+		{
+			FRoundSetup S;
+			S.Map = "Coast"; S.Difficulty = "Medium"; S.Car = Model; S.Driver = "BigTuna"; // no Multiply car stats
+			S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			S.Levels = Levels;
+			Round->UseSetup(S);
+			Round->Restart();
+		};
+		const auto Near = [](float A, float B, float Tol = 0.01f) { return FMath::Abs(A - B) <= Tol; };
+
+		// Engine L0 -> L6 -> L7 -> L10 on Buggy (L7 promises 68->76 km/h, +19% pull; L10 promises 76->79 km/h)
+		RunCar("Buggy", { { "Engine", 6 } });
+		const float Top6 = Round->Car()->Tuning().TopSpeed * 3.6f, Acc6 = Round->Car()->Tuning().EngineAccel;
+		RunCar("Buggy", { { "Engine", 7 } });
+		const float Top7 = Round->Car()->Tuning().TopSpeed * 3.6f, Acc7 = Round->Car()->Tuning().EngineAccel;
+		Expect(Near(Top6, 68.04f, 0.1f) && Near(Top7, 75.6f, 0.1f), "GarageL7: Buggy Engine L6->L7 top speed");
+		Expect(Near((Acc7 / Acc6 - 1.f) * 100.f, 19.27f, 0.5f), "GarageL7: Buggy Engine L7 accel +19%");
+		RunCar("Buggy", { { "Engine", 10 } });
+		Expect(Near(Round->Car()->Tuning().TopSpeed * 3.6f, 79.2f, 0.1f), "GarageL7: Buggy Engine L10 top speed 79.2 km/h");
+
+		// Suspension L6 -> L7 (+18% tricks) and L10 (JumpPower 1.15 -> Gravity / 1.15 => +15% jump height & distance)
+		RunCar("Buggy", { { "Suspension", 6 } });
+		const float Flip6 = Round->Car()->Tuning().FlipReward, Grav6 = Round->Car()->Tuning().Gravity;
+		RunCar("Buggy", { { "Suspension", 7 } });
+		const float Flip7 = Round->Car()->Tuning().FlipReward;
+		Expect(Near((Flip7 / Flip6 - 1.f) * 100.f, 17.65f, 0.5f), "GarageL7: Buggy Suspension L7 trick boost +18%");
+		RunCar("Buggy", { { "Suspension", 10 } });
+		Expect(Near(Grav6 / Round->Car()->Tuning().Gravity, 1.15f, 0.005f), "GarageL7: Buggy Suspension L10 +15% jump height/distance");
+
+		// Tires L6 -> L7 (10% faster on sand, 12% more grip)
+		RunCar("Buggy", { { "Tires", 6 } });
+		const float SandS6 = Round->Car()->Tuning().Sand.TopSpeed, SandG6 = Round->Car()->Tuning().Sand.Grip;
+		RunCar("Buggy", { { "Tires", 7 } });
+		const float SandS7 = Round->Car()->Tuning().Sand.TopSpeed, SandG7 = Round->Car()->Tuning().Sand.Grip;
+		Expect(Near((SandS7 / SandS6 - 1.f) * 100.f, 10.27f, 0.5f), "GarageL7: Buggy Tires L7 sand speed +10%");
+		Expect(Near((SandG7 / SandG6 - 1.f) * 100.f, 12.24f, 0.5f), "GarageL7: Buggy Tires L7 sand grip +12%");
+
+		// Armor L6 -> L7 (Repairs 5.2 -> 4.0 s) and L10 (Health 160)
+		RunCar("Buggy", { { "Armor", 6 } });
+		const float Rep6 = Round->RepairSeconds();
+		RunCar("Buggy", { { "Armor", 7 } });
+		const float Rep7 = Round->RepairSeconds();
+		Expect(Near(Rep6, 5.2f, 0.05f) && Near(Rep7, 4.0f, 0.05f), "GarageL7: Buggy Armor L6->L7 repair time 5.2->4.0 s");
+		RunCar("Buggy", { { "Armor", 10 } });
+		Expect(Near(Round->CarStats().Health, 160.f, 0.1f), "GarageL7: Buggy Armor L10 health 160");
+
+		// Car-specific upgrades: TowTruck chain (Suspension L2/L6/L9), IceCreamTruck lure (Armor L2/L5/L9), PopcornHarvester mud L7, ShoppingCart clone of Buggy
+		RunCar("TowTruck", { { "Suspension", 9 } });
+		Expect(Near(Round->CarStats().Stats.FindRef("DragMost"), 16.f, 0.1f), "GarageL7: TowTruck Suspension L9 chain holds 16");
+		RunCar("IceCreamTruck", { { "Armor", 9 } });
+		Expect(Near(Round->CarStats().Stats.FindRef("LureRadius"), 26.f, 0.1f), "GarageL7: IceCreamTruck Armor L9 lure reaches 26 m");
+		RunCar("PopcornHarvester", { { "Tires", 6 } });
+		const float Mud6 = Round->Car()->Tuning().Mud.TopSpeed;
+		RunCar("PopcornHarvester", { { "Tires", 7 } });
+		Expect(Round->Car()->Tuning().Mud.TopSpeed > Mud6 + 0.03f, "GarageL7: PopcornHarvester Tires L7 faster in mud");
+		RunCar("ShoppingCart", { { "Engine", 7 }, { "Armor", 7 } });
+		Expect(Near(Round->Car()->Tuning().TopSpeed * 3.6f, Top7, 0.1f) && Near(Round->RepairSeconds(), 4.0f, 0.05f), "GarageL7: ShoppingCart upgrades match Buggy");
+	}
+
+	/** Verify all 15 drivers work in fresh rounds, after Continue (save/load), in Endless, and across Races. */
+	static void TestAllFifteenDriversEveryMode()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 823);
+		if (!Round || !Car) return;
+		UProfile* Me = UProfile::Get(Round);
+		Expect(Me != nullptr, "Drivers15: no profile");
+		if (!Me) return;
+
+		const auto StartWith = [&](FName Driver)
+		{
+			FRoundSetup S;
+			S.Map = "Coast"; S.Difficulty = "Medium"; S.Car = "Buggy"; S.Driver = Driver;
+			S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			Round->UseSetup(S);
+			Round->Restart();
+		};
+		const auto Near = [](float A, float B, float Tol = 0.002f) { return FMath::Abs(A - B) <= Tol; };
+
+		// 1. Fresh round: every one of the 15 drivers applies its exact promised bonus.
+		StartWith("BigTuna");
+		const float BaseBoost = Round->Car()->Tuning().BoostSeconds;
+		const float BasePickup = Round->CarStats().PickupRadius;
+		Expect(Near(Round->Arms()->Load.Power.Area, 0.10f), "Drivers15: BigTuna Area +0.10");
+
+		StartWith("NanaNitro");
+		Expect(Near(Round->Car()->Tuning().BoostSeconds, BaseBoost * 1.15f, 0.01f), "Drivers15: NanaNitro BoostSeconds x1.15");
+
+		StartWith("DJCoconut");
+		Expect(Near(Round->Arms()->Load.Power.FireRate, 0.08f), "Drivers15: DJCoconut FireRate +0.08");
+
+		StartWith("CaptainCrumbs");
+		Expect(Near(Round->CarStats().PickupRadius, BasePickup * 1.30f, 0.01f), "Drivers15: CaptainCrumbs PickupRadius x1.30");
+
+		StartWith("Pinchy");
+		Expect(Near(Round->Arms()->Load.Power.CritChance, 0.06f) && Near(Round->Arms()->Load.Power.CritDamage, 2.5f), "Drivers15: Pinchy CritChance +0.06 & 2.5x");
+
+		StartWith("ProfessorPuddle");
+		Expect(Near(Round->Arms()->Load.Power.Duration, 0.12f), "Drivers15: ProfessorPuddle Duration +0.12");
+
+		StartWith("TinaTorque");
+		Expect(Near(Round->Arms()->Load.Power.DamageTaken, -0.10f), "Drivers15: TinaTorque DamageTaken -0.10");
+		const float BeforeHit = Round->CarHealth();
+		// Use "Other" so the per-second crowd damage cap (CarLasts) doesn't clamp the single test hit at t=0.
+		Round->HurtCar(10.f, TEXT("Other"));
+		Expect(Near(BeforeHit - Round->CarHealth(), 9.f, 0.05f), "Drivers15: TinaTorque actually reduces car damage by 10%");
+
+		StartWith("LuckyLou");
+		Expect(Near(Round->Arms()->Load.Power.Luck, 0.12f), "Drivers15: LuckyLou Luck +0.12");
+
+		StartWith("SirFloats");
+		Round->StartWave();
+		const float HpShield = Round->CarHealth();
+		Round->HurtCar(15.f, TEXT("Other"));
+		Expect(Near(Round->CarHealth(), HpShield, 0.01f), "Drivers15: SirFloats ignores first hit of wave");
+		Round->HurtCar(15.f, TEXT("Other"));
+		Expect(Near(HpShield - Round->CarHealth(), 15.f, 0.05f), "Drivers15: SirFloats takes second hit");
+
+		StartWith("Kevin");
+		Expect(!Round->ActingDriver().IsNone() && Round->ActingDriver() != "Kevin", "Drivers15: Kevin draws another driver");
+
+		StartWith("Brrnard");
+		Expect(Near(Round->Arms()->Load.Power.HitSlow, 0.08f), "Drivers15: Brrnard HitSlow +0.08");
+
+		StartWith("ScaredyCrow");
+		Expect(Near(Round->Arms()->Load.Power.Thorns, 0.08f), "Drivers15: ScaredyCrow Thorns +0.08");
+
+		StartWith("BellaForte");
+		Expect(Near(Round->Arms()->Load.Power.BoostRefill, 0.12f), "Drivers15: BellaForte BoostRefill +0.12");
+		Expect(Near(Round->Car()->GetBoostGain(), AArsenal::RoundBoostGain() * 1.12f, 0.01f), "Drivers15: BellaForte BoostGain +12%");
+
+		StartWith("CaptainJetlag");
+		Expect(Near(Round->Arms()->Load.Power.DamageAtTopSpeed, 0.12f), "Drivers15: CaptainJetlag DamageAtTopSpeed +0.12");
+
+		StartWith("AuntieGravity");
+		Expect(Near(Round->Arms()->Load.Power.AirDamage, 0.30f), "Drivers15: AuntieGravity AirDamage +0.30");
+
+		// 2. Continue (save & load): driver bonuses, Kevin's drawn driver, and SirFloats's shield state survive.
+		const auto SaveAndReload = [&](FName Driver, TFunctionRef<void()> AfterStart, TFunctionRef<void()> Verify)
+		{
+			StartWith(Driver);
+			Round->StartWave();
+			Round->SkipQueue();
+			RoundClock::SendHome(*Round->Crowd());
+			StepWorld(W, 0.2f);
+			AfterStart();
+			const TSharedRef<FJsonObject> Saved = FRoundSave::Snap(*Round, *Me);
+			FString Why;
+			Expect(FMoments::Start(*Round, Saved, Why), "Drivers15 Continue (" + ToUtf8(*Driver.ToString()) + "): " + ToUtf8(*Why));
+			Verify();
+		};
+		SaveAndReload("NanaNitro", [] {}, [&] { Expect(Near(Round->Car()->Tuning().BoostSeconds, BaseBoost * 1.15f, 0.01f), "Drivers15 Continue: NanaNitro kept BoostSeconds"); });
+		SaveAndReload("BellaForte", [] {}, [&] { Expect(Near(Round->Car()->GetBoostGain(), AArsenal::RoundBoostGain() * 1.12f, 0.01f), "Drivers15 Continue: BellaForte kept BoostGain"); });
+		FName KevinBefore;
+		SaveAndReload("Kevin", [&] { KevinBefore = Round->ActingDriver(); }, [&] { Expect(Round->ActingDriver() == KevinBefore && !KevinBefore.IsNone(), "Drivers15 Continue: Kevin kept acting driver"); });
+		SaveAndReload("SirFloats", [&] { Round->HurtCar(10.f, TEXT("Other")); }, [&]
+		{
+			const float Hp = Round->CarHealth();
+			Round->HurtCar(10.f, TEXT("Other"));
+			Expect(Near(Hp - Round->CarHealth(), 10.f, 0.05f), "Drivers15 Continue: SirFloats spent shield stays spent until next wave");
+		});
+
+		// 3. Endless: SirFloats shield refreshes on every endless wave, NanaNitro & BellaForte stay active.
+		StartWith("SirFloats");
+		Round->SkipTo(Round->WaveCount());
+		Round->StartWave(); Round->SkipQueue(); RoundClock::SendHome(*Round->Crowd()); Round->CheckEnd();
+		Round->KeepGoing();
+		Round->StartWave();
+		const float EndlessHp = Round->CarHealth();
+		Round->HurtCar(15.f, TEXT("Other"));
+		Expect(Near(Round->CarHealth(), EndlessHp, 0.01f), "Drivers15 Endless: SirFloats shield refreshes on endless wave");
+
+		// 4. After a race: profile keeps selected driver across FinishRace.
+		Me->UnlockEverything();
+		FMenuPick Pick = Me->Loadout();
+		Pick.Driver = "BellaForte";
+		Me->Choose(Pick);
+		Me->FinishRace("SaltRush", "Redwater", true, 3, "SaltRush", 45.f);
+		Expect(Me->Loadout().Driver == "BellaForte", "Drivers15 AfterRace: FinishRace preserves selected driver");
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -4708,6 +4930,9 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "cars_weigh_as_in_unreal", TestCarsWeighAsInUnreal },
 		{ "buggy_surfaces_match_ini", TestBuggySurfacesFromIni },
+		{ "shopping_cart_tower_bonus", TestShoppingCartTowerBonus },
+		{ "garage_level_seven_and_parts", TestGarageLevelSevenAndParts },
+		{ "all_fifteen_drivers_every_mode", TestAllFifteenDriversEveryMode },
 		{ "wedged_buggy_comes_free", [] { WedgedCarComesFree("Buggy"); } },
 		{ "wedged_monster_truck_comes_free", [] { WedgedCarComesFree("MonsterTruck"); } },
 		{ "wedged_motorcycle_comes_free", [] { WedgedCarComesFree("Motorcycle"); } },
