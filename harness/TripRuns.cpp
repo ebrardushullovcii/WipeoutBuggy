@@ -44,7 +44,14 @@ namespace
 		if (Dare)
 		{
 			TripDares::FOver Is;
-			while (TripDares::Is(Is) && !Is.bMet && !Is.bLate && !T->IsOver() && W->RealTimeSeconds < 1500.) { Bot.Drive(*T, 1.f / 60.f); W->Step(1.f / 60.f); }
+			while (TripDares::Is(Is) && !Is.bMet && !Is.bLate && !T->IsOver() && W->RealTimeSeconds < 1500.)
+			{
+				Bot.Drive(*T, 1.f / 60.f);
+				// A driver who turns circles or drifts now and then, for the dares that ask for it: TRIP_STYLE=circle or drift.
+				static const std::string Style = std::getenv("TRIP_STYLE") ? std::getenv("TRIP_STYLE") : ""; FBuggyInput& In = T->Car()->AutoInput; const double Clock = W->RealTimeSeconds;
+				if (Style == "circle" && std::fmod(Clock, 9.) < 5.) { In.Steer = 1.f; In.bBoost = false; In.Throttle = T->Car()->GetState().Velocity.Size2D() > 1600.f ? .3f : 1.f; }
+				if (Style == "drift" && std::fmod(Clock, 2.4) < 1.3) { In.bDrift = true; if (FMath::Abs(In.Steer) < .5f) In.Steer = In.Steer < 0.f ? -.8f : .8f; }
+			 W->Step(1.f / 60.f); }
 			FName Count; float Need = 1.f; TripTables::Read(TEXT("trip_dares.csv"), [&](const FDataRow& R) { if (R.Cells[0] == Dare) { Count = R.Name("Count"); Need = R.Num("Amount"); } });
 			std::printf("{\"dare\":\"%s\",\"met\":%d,\"late\":%d,\"wrecked\":%d,\"seconds\":%.0f,\"has\":%.2f}\n", Dare, Is.bMet, Is.bLate, T->IsOver(), T->News.RoundSeconds, T->Meta.Counts().FindRef(Count) / Need);
 			std::fflush(stdout); return 0;
