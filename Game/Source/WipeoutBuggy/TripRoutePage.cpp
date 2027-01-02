@@ -53,7 +53,7 @@ void FTripPages::TakeRoute(ARoadTrip& Trip)
 		const FTripLevel& L = TripRoutes::Levels()[FMath::Min(Selected - N - 1, TripRoutes::Levels().Num() - 1)];
 		if (L.Name == Book.Hardness()) { Drive(Trip); return; }
 		Book.Pick("Level", L.Name);
-		Trip.Noise2D("Trick");
+		Trip.Noise2D("TripPickLevel");
 		return;
 	}
 	if (Selected == N)
@@ -65,12 +65,12 @@ void FTripPages::TakeRoute(ARoadTrip& Trip)
 		const FName Goes = Can[FMath::RandRange(0, Can.Num() - 1)];
 		Book.Pick("Route", Goes);
 		Selected = All.IndexOfByPredicate([Goes](const FTripRoute& R) { return R.Name == Goes; });
-		Trip.Noise2D("Trick");
+		Trip.Noise2D("TripPickRoute");
 		return;
 	}
 	if (All[Selected].Name == Book.Route()) { Drive(Trip); return; }
 	const bool bPicked = Book.Pick("Route", All[Selected].Name);
-	Trip.Noise2D(bPicked ? "Trick" : "Denied");
+	Trip.Noise2D(bPicked ? "TripPickRoute" : "Denied");
 }
 
 namespace

@@ -423,6 +423,10 @@ public:
 	bool IsBuilding() const { return bBuilding; }
 	/** Whose music and background play, for a mode without a map of its own. None is this map's. */
 	virtual FName SoundPlace() const { return NAME_None; }
+	/** A piece of FModeMusic or FMapMusic that plays instead of the map's. */
+	virtual int32 Song() const { return INDEX_NONE; }
+	/** What plays when nobody fights. */
+	virtual FName CalmTune() const { return "music_build"; }
 	/** Which of that place's two songs: even numbers get the second one. */
 	virtual int32 SongTurn() const { return WaveNow; }
 	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }
@@ -486,6 +490,8 @@ public:
 private:
 	friend class ARoadTrip;
 	friend struct FTripFoes;
+	friend struct FTripFolk;
+	friend struct FTripSecondHalf;
 	friend struct FTripMeta;
 	friend struct FTripJourney;
 	friend struct FTripJobs;

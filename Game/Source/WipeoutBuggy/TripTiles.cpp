@@ -23,6 +23,11 @@ void FTripPages::PaintTiles(const FPainter& P, ARoadTrip& Trip, const FTripTileP
 	if (Filters.Num() > 1) Y += PaintFilters(P, Filters, { 34, Y }, Room);
 	// Most pages say in their tab how far one is. What doesn't fit there stands below the cards.
 	const FString Line = Page == Shop || Page == Ranks || Page == Album ? FString() : Of.Line();
+	if (ARoadTrip* T = &Trip; Of.Draw(P, Filter, Selected, { 34, Y }, { Room, H - Y - 40.f }, [&](int32 i, FVector2f At, FVector2f Size) { Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; Press(*T, EKeys::Enter); }, true }); }))
+	{
+		if (All.IsValidIndex(Selected)) PaintSide(P, Trip, All[Selected], Of.Verb(All[Selected]), W, H);
+		return;
+	}
 	PaintShelf(P, Trip, All, { 34, Y }, { Room, H - Y - (Line.IsEmpty() ? 40.f : 86.f) });
 	if (!Line.IsEmpty()) MenuKit::Fitted(P, Line, { 38, H - 70.f }, Room - 8.f, EFont::ExtraBold, 29, Cream, EAlign::Left, 5);
 	if (All.IsValidIndex(Selected)) PaintSide(P, Trip, All[Selected], Of.Verb(All[Selected]), W, H);

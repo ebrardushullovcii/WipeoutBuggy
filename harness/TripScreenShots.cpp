@@ -24,6 +24,8 @@
 #include "TripSave.h"
 #include "TripSettings.h"
 #include "TripTips.h"
+#include "TripRules.h"
+#include "TripVacation.h"
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -122,6 +124,15 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 		T->bAtFinish = true; Day("Day@20820", 3, true); T->Pages.EndReveal(); Save(*Screen, "day-won"); T->bAtFinish = false;
 		FTripBook::Get().SetNote("Detour.CoastRoad", 3.f); Day("Detour@CoastRoad@3", 0, false); Save(*Screen, "detour-drive"); T->bAtFinish = true; Save(*Screen, "detour-won"); T->bAtFinish = false;
 		TripDares::Want(NAME_None); TheTripDares().Leave(); TheTripDares().Resume(*T, None);
+	}
+	{
+		// A vacation: the map at the start and in the middle, a prize, somebody at the roadside, the motel, the gift shop, the road and the three ends of a stop.
+		const TGuardValue<bool> Locks(TripSettings::bChallenges, false);
+		TripVacation::Begin("LongWeekend", 11); T->Pages.Open(*T, FTripPages::Vacation); Save(*Screen, "vacation-map", "");
+		TripVacation::GoHome(); Save(*Screen, "vacation-list", "");
+		const auto At = [&](TripVacation::EPhase Phase, const char* Name) { for (int Seed = 1; Seed < 60; ++Seed) { TripVacation::Begin("LongWeekend", Seed); FRandomStream Dice(Seed); for (int i = 0; i < 24 && TripVacation::IsOn(); ++i) { if (TripVacation::Phase() == Phase && i > 4) { Save(*Screen, Name, ""); return; } const bool bWay = TripVacation::Phase() == TripVacation::EPhase::Way; TripVacation::Choose(*T, Dice.RandHelper(TripVacation::Choices())); if (bWay && !FTripBook::Get().Loan.Dare.IsNone()) { FTripDare D; TripVacation::Make(FTripBook::Get().Loan.Dare, D); D.Name = FTripBook::Get().Loan.Dare; TripVacation::Arrive(*T, D, true); } TripDares::Want(NAME_None); } } };
+		At(TripVacation::EPhase::Prize, "vacation-prize"); At(TripVacation::EPhase::Meet, "vacation-meet"); At(TripVacation::EPhase::Inn, "vacation-inn"); At(TripVacation::EPhase::Shop, "vacation-shop"); At(TripVacation::EPhase::Way, "vacation-way"); At(TripVacation::EPhase::Done, "vacation-home");
+		TripVacation::GoHome(); T->Pages.Shown.Reset(); T->bGivesUp = T->bStopping = false;
 	}
 	{
 		// Endless laps: driving with the lap board, choosing a lap-only prize, and lap trophies in the album.
