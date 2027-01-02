@@ -210,7 +210,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const FPlace Places[] =
 	{
 		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()) },
-		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shells to spend"),ShellsLeft()), FString(), EView::Workshop, "Bench0", bCan },
+		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shell%s to spend"),ShellsLeft(),ShellsLeft() == 1 ? TEXT("") : TEXT("s")), FString(), EView::Workshop, "Bench0", bCan },
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
 		{ TEXT("Maker"), TEXT("Your islands"), TEXT("Draw one, or paste one"), FString(), EView::Maker, "Maker", false },

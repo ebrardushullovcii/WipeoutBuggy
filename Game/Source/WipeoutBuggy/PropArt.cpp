@@ -1,4 +1,5 @@
 #include "PropArt.h"
+#include "KeptJson.h"
 #include "LensRoom.h"
 #include "PhonePace.h"
 #include "GhostReplay.h"
@@ -96,10 +97,9 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File, bool bInWhenAsked)
 	Pieces.Reset();
 	LastPieceName = NAME_None;
 	LastPiecePtr = nullptr;
-	FString Text;
-	TSharedPtr<FJsonObject> Root;
+	const TSharedPtr<FJsonObject> Root = FKeptJson::Read(File);
 	const TSharedPtr<FJsonObject>* All = nullptr;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data") / File)) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("pieces"), All))
+	if (!Root || !Root->TryGetObjectField(TEXT("pieces"), All))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Models: no %s, so they work but can't be seen"), File);
 		return;
