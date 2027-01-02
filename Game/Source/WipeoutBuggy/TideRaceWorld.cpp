@@ -12,6 +12,7 @@
 #include "TideBoard.h"
 #include "TideCrew.h"
 #include "TideIslands.h"
+#include "TideLand.h"
 #include "TideWorld.h"
 #include "TowerActor.h"
 #include "TuneMenu.h"
@@ -118,6 +119,7 @@ void ATideRace::Arrive(FTideBoard& B)
 	const Tide::Structure& T = B.Game.Towers[H];
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	for (TActorIterator<ATideLand> Land(GetWorld()); Land; ++Land) Land->Firm();
 	if (!Buggy)
 	{
 		Buggy = GetWorld()->SpawnActor<ABuggyPawn>(Ground(T.Pos, 150), Way(T.Heading).Rotation(), Params);
