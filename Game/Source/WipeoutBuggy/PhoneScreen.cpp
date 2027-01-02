@@ -213,8 +213,17 @@ void FPhoneScreen::Look(float Dt, int32 Pictures, bool bMakesUp, bool bDrives)
 	}
 	if (bDrives)
 	{
-		const auto Calm = [](float& Was, uint32 Cycles) { const float Ms = FPlatformTime::ToMilliseconds(Cycles); Was = Was <= 0.f ? Ms : FMath::Lerp(Was, Ms, .15f); };
-		Calm(Seen.Game, GGameThreadTime); Calm(Seen.Draw, GRenderThreadTime); Calm(Seen.Chip, RHIGetGPUFrameCycles());
+		// The average of each whole second, and shown one second late: opening a page takes the game a moment itself, and that isn't driving.
+		static FVector3f Sum = FVector3f::ZeroVector, Before = FVector3f::ZeroVector;
+		static int32 Looks = 0;
+		Sum += FVector3f(float(FPlatformTime::ToMilliseconds(GGameThreadTime)), float(FPlatformTime::ToMilliseconds(GRenderThreadTime)), float(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())));
+		++Looks;
+		if (bCounted)
+		{
+			if (!Before.IsZero()) { Seen.Game = Before.X; Seen.Draw = Before.Y; Seen.Chip = Before.Z; }
+			Before = Sum / float(Looks);
+			Sum = FVector3f::ZeroVector; Looks = 0;
+		}
 		if (bCounted) { Seen.Why = FPhoneHeat::Why(); Seen.Hz = Hz(); Seen.Rate = Rate; Seen.Made = MadeRate; }
 	}
 	if (Pictures <= 60 || Trusts()) { Since = 0.; BadScreen = BadPhone = GoodFor = 0.f; return; }
