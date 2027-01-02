@@ -69,6 +69,10 @@ private:
 	FString PlacesOf;
 	/** -Postcards: without anything over the picture. */
 	bool bPostcards = false;
+	/** -LandShots: so many pictures of each land along its roads instead, to lay beside the main maps' (MapShots.h). */
+	bool bLandShots = false;
+	int32 Spots = 4;
+	void AlongRoads(ARoadTrip& Trip);
 	// ---- -TripShows
 	int32 Act = INDEX_NONE, ActShots = 0, ShotAt = 0;
 	float ActTime = 0.f;

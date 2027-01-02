@@ -30,5 +30,18 @@ TArray<FLandZone> FEndlessLand::ReadZones(bool bPair)
 		for (const FString& F : Fits) Z.Fits.Add(FName(*F));
 		Z.Surface = R.Int("Surface"); Z.AirGravity = R.Num("AirGravity"); Z.Grip = R.Num("Grip");
 	});
+	TripTables::Read(TEXT("trip_roads.csv"), [&](const FDataRow& R)
+	{
+		if (FLandZone* Z = Result.FindByPredicate([&](const FLandZone& Known) { return Known.Name == R.Name("Name"); })) Z->RoadPale = R.Num("Pale");
+	});
+	static const FName Forms[] = { "Flat", "Hill", "Crater", "Ring", "Jump", "Canyon", "Island", "Dam" };
+	TripTables::Read(TEXT("trip_yards.csv"), [&](const FDataRow& R)
+	{
+		FLandZone* Z = Result.FindByPredicate([&](const FLandZone& Known) { return Known.Name == R.Name("Zone"); });
+		if (!Z) return;
+		FLandYard& Y = Z->Yards.AddDefaulted_GetRef();
+		Y.Sight = R.Name("Sight"); Y.High = R.Num("High");
+		for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Forms)); ++i) if (R.Name("Form") == Forms[i]) Y.Form = EYardForm(i);
+	});
 	return Result;
 }

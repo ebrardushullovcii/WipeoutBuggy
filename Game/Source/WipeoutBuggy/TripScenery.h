@@ -18,7 +18,9 @@ struct FLandModel
 		/** Grass and flowers in little groups. They only bend. */
 		Tuft,
 		/** As tall as a skyscraper, one or two in every view: you always know where you are and how far you have come. */
-		Giant
+		Giant,
+		/** Flowers in thick beds along the roads, all kinds of a land mixed in one. PerTile of its first line is how many beds. */
+		Bed
 	};
 	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road };
 	FName Name, Prize;
@@ -81,6 +83,8 @@ public:
 	/** The giant of a square of GiantStep metres. They stand where four patches meet, beside the roads. */
 	bool Giant(FIntPoint Cell, FLandThing& Out) const;
 	static constexpr double GiantStep = FEndlessLand::ZoneSize * 2.;
+	/** What stands around a sight and belongs to it, lines of data/trip_sights.csv with the same sight. Nullptr for none. */
+	const FLandPlace* Around(FIntPoint Patch) const;
 	/** How far away its reward starts, in cm. */
 	float YardOf(const FLandModel& M) const { return (FMath::Max(M.Solid, 10.f) + 17.f) * 100.f; }
 
@@ -88,7 +92,7 @@ private:
 	bool Suits(FLandModel::EWhere Where, const FVector2D& At, const FLandMix& Mix, float Height) const;
 	TSharedPtr<const FEndlessLand> Land;
 	TArray<FLandModel> All;
-	TArray<FLandPlace> Sets;
+	TArray<FLandPlace> Sets, SightSets;
 	/** The models of each zone, by kind. */
-	TArray<TArray<int32>> Of[6];
+	TArray<TArray<int32>> Of[7];
 };

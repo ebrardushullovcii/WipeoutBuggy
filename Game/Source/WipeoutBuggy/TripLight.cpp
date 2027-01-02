@@ -25,7 +25,7 @@ namespace
 	constexpr int32 PerKind = 3, Around = 5;
 }
 
-FTripLight::FTripLight(AActor& InOwner, TSharedPtr<const FEndlessLand> InLand) : Owner(InOwner), Land(InLand)
+FTripLight::FTripLight(AActor& InOwner, TSharedPtr<const FEndlessLand> InLand) : Owner(InOwner), Land(InLand), Horizon(InOwner, InLand)
 {
 	TMap<FName, FTripSky> Known;
 	TripTables::Read(TEXT("trip_light.csv"), [&](const FDataRow& R)
@@ -199,6 +199,7 @@ void FTripLight::Follow(const FVector& Car, float Dt)
 		Settings = Now;
 		Was = FVector2D(Car);
 	}
+	Horizon.Follow(Car, Dt, Shown.Dir, Shown.SunColor);
 	ShowClouds(Car, S.Night > .4f ? -1 : S.Clouds, Dt);
 	const float Dark = FMath::Clamp((S.Night - .3f) / .6f, 0.f, 1.f);
 	for (int32 i = 0; i < Night.Num(); ++i) if (UStaticMeshComponent* C = Night[i].Get())

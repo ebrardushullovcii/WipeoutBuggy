@@ -24,7 +24,7 @@ namespace
 			[] { return FLandScenery::PlaceShare; }, [Again](double V) { FLandScenery::PlaceShare = float(V); Again(); }).Starts(55).EveryCar();
 		P.Action(TEXT("Go to the next kind of small place"), [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->NextPlace(); },
 			[Me] { const ARoadTrip* R = ARoadTrip::In(Me->World()); return R ? R->PlaceName() : FString(); }).Live();
-		P.Number(TEXT("Dirt roads show"), TEXT("%"), "TripRoads", 10, 0, 100, 0,
+		P.Number(TEXT("Roads show"), TEXT("%"), "TripRoads", 10, 0, 100, 0,
 			[] { return TripSettings::Roads * 100.; }, [](double V) { TripSettings::Roads = float(V) / 100.f; }).Starts(100).EveryCar();
 		P.Switch(TEXT("Houses and rocks are solid"), "TripSolid",
 			[] { return bSolid; }, [Again](bool b) { bSolid = b; Again(); }).Starts(1).EveryCar();
@@ -32,6 +32,7 @@ namespace
 			[] { return Knock * 100.; }, [](double V) { Knock = float(V) / 100.f; }).Starts(3).EveryCar();
 		P.Switch(TEXT("Every land has its own map's light"), "TripLight", [] { return bOwnLight; }, [](bool b) { bOwnLight = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Clouds"), "TripClouds", [] { return bClouds; }, [](bool b) { bClouds = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Mountains and sea behind the land"), "TripHorizon", [] { return bHorizon; }, [](bool b) { bHorizon = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Things make room for the camera"), "TripClearView", [] { return bClearView; }, [](bool b) { bClearView = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("They turn see-through instead of small"), "TripSeeThrough", [] { return bSeeThrough; }, [](bool b) { bSeeThrough = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Things in the way stay visible"), TEXT("%"), "TripSeen", 5, 0, 100, 0,

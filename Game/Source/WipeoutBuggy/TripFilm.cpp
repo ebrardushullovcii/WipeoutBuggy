@@ -45,6 +45,8 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		Film->Sight = 0;
 		FParse::Value(Line, TEXT("PlacesOf="), Film->PlacesOf);
 		Film->bPostcards = FParse::Param(Line, TEXT("Postcards"));
+		FParse::Value(Line, TEXT("Spots="), Film->Spots);
+		if (FParse::Param(Line, TEXT("LandShots"))) Film->bLandShots = Film->bPostcards = true;
 		FTripTips::bOn = false;
 		return Film;
 	}
@@ -192,10 +194,40 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 	Driver.Drive(Trip, Dt);
 }
 
+void FTripFilm::AlongRoads(ARoadTrip& Trip)
+{
+	// Spots of each land after the other, along its roads where it has any. Main maps have the same with -MapShots.
+	const auto& Zones = Trip.Land->AllZones();
+	while (Zones.IsValidIndex(Sight / Spots) && !PlacesOf.IsEmpty() && !(TEXT("+") + PlacesOf + TEXT("+")).Contains(TEXT("+") + Zones[Sight / Spots].Name.ToString() + TEXT("+"))) Sight += Spots;
+	const int32 Zone = Sight / Spots, Spot = Sight % Spots;
+	if (!Zones.IsValidIndex(Zone)) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
+	if (Warmed == 0)
+	{
+		if (Spot == 0) Trip.Visit(Zone);
+		const FEndlessLand& Land = *Trip.Land;
+		// The first spot is the start. The others lie around it, each about 300 m from the last.
+		FVector2D P(Land.Start().GetLocation());
+		float Yaw = float(Land.Start().Rotator().Yaw);
+		for (int32 Try = 0; Spot > 0 && Try < 40; ++Try)
+		{
+			P = FVector2D(Land.Start().GetLocation()) + FVector2D(30000. * FMath::Sqrt(double(Spot)) + Try * 2500., 0.).GetRotated(Spot * 137.5 + Try * 11.);
+			if (Land.MixAt(P).Main != Zone || Land.MixAt(P).ShareOf(Zone) < .9f) continue;
+			Yaw = Spot * 75.f;
+			if (!FEndlessLand::HasRoad(Land.AllZones()[Zone]) || Land.ToRoad(P, 0., Yaw)) break;
+		}
+		const FVector Where(P.X, P.Y, Trip.Land->Height(P) + 120.f);
+		Trip.Ground->PrepareLanding(Where);
+		Trip.Car()->PlaceAt(Where, FRotator(0., Yaw, 0.).Vector());
+	}
+	if (++Warmed == 24) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%s-%d.png"), *Zones[Zone].Name.ToString(), Spot), false, false);
+	if (Warmed > 26) { Warmed = 0; ++Sight; }
+}
+
 void FTripFilm::Places(ARoadTrip& Trip)
 {
 	Trip.HealCar(Trip.CarMax());
 	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
+	if (bLandShots) { AlongRoads(Trip); return; }
 	const auto All = Trip.Ground->Scenery().Places(); // a copy: going to another land makes new ones
 	// The land comes in and the picture settles over several frames.
 	if (Warmed == 0)
