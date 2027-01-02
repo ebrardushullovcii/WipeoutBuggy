@@ -180,3 +180,15 @@ CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,
 OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
 FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
 OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
+SecretCoast,Buoy ringer,SecretCoast,Total,1,Card,BuoyBell,None,True,False,Solve the secret of Sunburn Beach
+SecretMoon,Goose herder,SecretMoon,Total,1,Card,MoonCheese,None,True,False,Solve the secret of Cheddar Moon
+SecretRedwater,Dry sailor,SecretRedwater,Total,1,Card,CanyonCompass,None,True,False,Solve the secret of Redwater Canyon
+SecretDam,Duck parade,SecretDam,Total,1,Card,SluiceRush,None,True,False,Solve the secret of the Spillway
+SecretShip,Captain's tour,SecretShip,Total,1,Look,DeckCaptain,None,True,False,Solve the secret of All Aboard
+SecretCorn,Circle maker,SecretCorn,Total,1,Card,ButterCharm,None,True,False,Solve the secret of Popcorn County
+SecretAirport,Valid ticket,SecretAirport,Total,1,Look,RunwayLights,None,True,False,Solve the secret of Last Call
+SecretSki,Clean gates,SecretSki,Total,1,Card,BlackDiamond,None,True,False,Solve the secret of Powder Pass
+SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve secrets in 2 different lands
+SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
+SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
+SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
