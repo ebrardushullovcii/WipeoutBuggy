@@ -53,44 +53,70 @@ def run_batch(args):
         sys.exit("Pass --list or --slice")
 
     t_batch = time.monotonic()
+    chunk = max(1, args.chunk)
     with out_path.open("a", encoding="utf-8") as f:
         for name, copies in items:
             missing = [s for s in range(args.start, args.start + args.seeds) if (name, copies, s) not in done]
             if not missing:
                 print(f"skip {name} x{copies} (already {args.seeds} seeds)", flush=True)
                 continue
-            if args.max_minutes > 0 and (time.monotonic() - t_batch) >= args.max_minutes * 60.0:
-                print(f"budget reached ({args.max_minutes:.1f}m), stopping before {name} x{copies}", flush=True)
+            # Split missing seeds into contiguous runs, then into chunks of size `chunk`.
+            runs = []
+            cur = [missing[0], missing[0]]
+            for s in missing[1:]:
+                if s == cur[1] + 1:
+                    cur[1] = s
+                else:
+                    runs.append(tuple(cur))
+                    cur = [s, s]
+            runs.append(tuple(cur))
+
+            stopped = False
+            for lo, hi in runs:
+                s = lo
+                while s <= hi:
+                    if args.max_minutes > 0 and (time.monotonic() - t_batch) >= args.max_minutes * 60.0:
+                        print(f"budget reached ({args.max_minutes:.1f}m), stopping before {name} x{copies} seed {s}", flush=True)
+                        stopped = True
+                        break
+                    cnt = min(chunk, hi - s + 1)
+                    t0 = time.monotonic()
+                    env = {
+                        **os.environ,
+                        "SOUV_NAME": name,
+                        "SOUV_COPIES": str(copies),
+                        "SOUV_SEEDS": str(cnt),
+                        "SOUV_FROM": str(s),
+                        "SOUV_AT": str(args.at),
+                        "SOUV_SECONDS": str(args.seconds),
+                        "SOUV_REPO": str(REPO),
+                    }
+                    proc = subprocess.Popen(
+                        [str(PLAY), "tripmore", str(REPO), "souvenirs"],
+                        env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1
+                    )
+                    added = 0
+                    wins = 0
+                    assert proc.stdout is not None
+                    for line in proc.stdout:
+                        line = line.rstrip("\r\n")
+                        if line.startswith("{"):
+                            r = json.loads(line)
+                            k = (r["souvenir"], int(r["copies"]), int(r["seed"]))
+                            if k not in done:
+                                done.add(k)
+                                f.write(line + "\n")
+                                f.flush()
+                                added += 1
+                                wins += int(bool(r.get("won")))
+                    rc = proc.wait()
+                    dt = time.monotonic() - t0
+                    print(f"done {name} x{copies} seeds {s}..{s+cnt-1}: +{added} rows ({wins}/{added} wins) in {dt:.1f}s (exit {rc})", flush=True)
+                    s += cnt
+                if stopped:
+                    break
+            if stopped:
                 break
-            t0 = time.monotonic()
-            env = {
-                **os.environ,
-                "SOUV_NAME": name,
-                "SOUV_COPIES": str(copies),
-                "SOUV_SEEDS": str(missing[-1] - missing[0] + 1),
-                "SOUV_FROM": str(missing[0]),
-                "SOUV_AT": str(args.at),
-                "SOUV_SECONDS": str(args.seconds),
-                "SOUV_REPO": str(REPO),
-            }
-            proc = subprocess.run(
-                [str(PLAY), "tripmore", str(REPO), "souvenirs"],
-                env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
-            )
-            added = 0
-            wins = 0
-            for line in proc.stdout.splitlines():
-                if line.startswith("{"):
-                    r = json.loads(line)
-                    k = (r["souvenir"], int(r["copies"]), int(r["seed"]))
-                    if k not in done:
-                        done.add(k)
-                        f.write(line + "\n")
-                        added += 1
-                        wins += int(bool(r.get("won")))
-            f.flush()
-            dt = time.monotonic() - t0
-            print(f"done {name} x{copies}: +{added} rows ({wins}/{added} wins) in {dt:.1f}s (exit {proc.returncode})", flush=True)
 
 def summarize(args):
     _, rows = load_existing(pathlib.Path(args.inp))
@@ -207,6 +233,7 @@ def main():
     r.add_argument("--seeds", type=int, default=40)
     r.add_argument("--from", dest="start", type=int, default=1)
     r.add_argument("--at", type=int, default=4)
+    r.add_argument("--chunk", type=int, default=8)
     r.add_argument("--seconds", type=float, default=1340.0)
     r.add_argument("--max-minutes", type=float, default=0.0)
     s = sub.add_parser("summary")

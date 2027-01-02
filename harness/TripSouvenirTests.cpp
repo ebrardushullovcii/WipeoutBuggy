@@ -74,7 +74,7 @@ namespace
 		float PrevGlobe = T->Meta.Stunts.Globe;
 		float PrevVacuum = T->Meta.Stunts.Vacuum;
 
-		while (T->News.RoundSeconds < Seconds && !T->IsOver() && W->RealTimeSeconds < Seconds * 4.0)
+		while (T->News.RoundSeconds < Seconds && !T->IsOver() && !T->bWonTrip && W->RealTimeSeconds < Seconds * 4.0)
 		{
 			const float Dt = 1.f / 60.f;
 			const float Before = T->News.RoundSeconds;
