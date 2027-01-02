@@ -120,7 +120,14 @@ void AMenuTest::FillTune()
 	};
 	Stops = {
 		{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-		{ TEXT("old_list"), 1.f, Show(TEXT("Driving"), false), [Say, Count] { Say(TEXT("old list, Driving")); return Count(ETunePart::Row) > 0 && !Count(ETunePart::Group) && !Count(ETunePart::Search); } },
+		{ TEXT("old_list"), 1.f, Show(TEXT("Driving"), false), [Say, Count, Names] { Say(TEXT("old list, Driving")); return Count(ETunePart::Row) > 5 && Names() <= 560.f && !Count(ETunePart::Group) && !Count(ETunePart::Search); } },
+		// The names scroll with the wheel, and the page that opens is always among those in view.
+		{ TEXT("old_list_end"), .6f, [F1] { const TArray<int32> All = F1->ShownPages(); F1->Page = All.Last(); }, [F1, Say, Count]
+		{
+			Say(TEXT("old list, last page"));
+			FVector2D At;
+			return F1->Panel->Middle(ETunePart::Tab, F1->Page, At) && Count(ETunePart::Row) > 0;
+		} },
 		{ TEXT("groups"), 1.f, Show(TEXT("Driving"), true), [Say, Count, Names] { Say(TEXT("groups, Driving")); return Count(ETunePart::Row) > 12 && Count(ETunePart::Group) >= 8 && Names() <= 340.f; } },
 		{ TEXT("weapons"), .6f, [F1, Click] { Click(ETunePart::Group, (int32)ETuneGroup::Weapons); }, [F1, Say] { Say(TEXT("Weapons")); return F1->Pages[F1->Page].Group == ETuneGroup::Weapons; } },
 		{ TEXT("maps"), .6f, [F1, Click] { Click(ETunePart::Group, (int32)ETuneGroup::Maps); }, [F1, Say] { Say(TEXT("Maps & races")); return F1->Pages[F1->Page].Group == ETuneGroup::Maps; } },

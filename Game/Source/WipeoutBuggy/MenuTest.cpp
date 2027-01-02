@@ -1953,7 +1953,16 @@ void AMenuTest::FillRest()
 				}, .2f, true);
 			}, [this, Was] { UE_LOG(LogTemp, Display, TEXT("MENU: %d opened, %d stayed shut, %d still there"), Round->Loot()->Opened, KillsWas, Round->Loot()->Chests().Num()); return KillsWas == 0 && Round->Loot()->Opened >= Was->Chests.Num(); }, false },
 			{ TEXT("three"), 2.6f, [this] { Round->Loot()->Clear(); Round->Car()->BackToStart(); Then([this] { Round->Loot()->DropTogether(); }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d on one spot, the closest two are %.1f m apart"), Round->Loot()->Chests().Num(), Round->Loot()->Closest()); return Round->Loot()->Chests().Num() == 3 && Round->Loot()->Closest() >= 3.f; } },
-			{ TEXT("drive_in"), 3.5f, [this] { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = .6f; }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: driving straight at them opened %d"), Round->Loot()->Opened); return Round->Loot()->Opened >= 1; } },
+			// They lie where a car gets to easily, which can be a little beside the straight way. So it looks at the closest one first.
+			{ TEXT("drive_in"), 3.5f, [this]
+			{
+				ABuggyPawn* Car = Round->Car();
+				const FVector From = Car->GetActorLocation();
+				const FChest* To = nullptr;
+				for (const FChest& C : Round->Loot()->Chests()) if (!To || FVector::DistSquared2D(C.At, From) < FVector::DistSquared2D(To->At, From)) To = &C;
+				if (To) Car->PlaceAt(From, (To->At - From).GetSafeNormal2D(), 0.f);
+				Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = .6f;
+			}, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: driving straight at them opened %d"), Round->Loot()->Opened); return Round->Loot()->Opened >= 1; } },
 			{ TEXT("over"), .5f, [this] { Round->Car()->AutoInput = FBuggyInput(); Round->Car()->bAutoDrive = false; Round->Loot()->Decide = nullptr; Round->Restart(); }, nullptr, false } };
 		if (FParse::Param(FCommandLine::Get(), TEXT("DesktopCheck")))
 		{
