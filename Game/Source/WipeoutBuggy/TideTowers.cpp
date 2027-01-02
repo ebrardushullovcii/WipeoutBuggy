@@ -144,7 +144,7 @@ namespace Tide
 		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom", "In at the bottom of the slide, out at the top. Even the big ones.", 3.6f, 165, 330, .9f, 420, 0 },
 		{ Light, Guard, "Speed Trap", "speed-trap", "NO RUNNING! Everyone stops and pays a fine.", 5.5f, 0, 100, 1.8f, 0, 0 },
 		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 5.5f, 185, 130, 2.6f, 0, .5f },
-		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 5.5f, 160, 130, 0, 240, 0 }
+		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 4.5f, 180, 190, 0, 310, 0 }
 	};
 
 	static float Extra(const Arm& W)
