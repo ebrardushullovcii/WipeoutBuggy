@@ -300,6 +300,16 @@ namespace
 			for (int S = 0; S < 900 && G.State == Phase::Running; ++S) { G.Life = 20; G.Advance(.1); }
 			if (bBlind != (G.Towers[0].Dealt <= 0)) { Want(false,std::string(Kits[K].Name) + (bBlind ? " can hit " : " can't hit ") + Visitors[R].Name); }
 		}
+		{
+			// A Lifeguard helicopter carrying a hidden surfer back to the start ruins its cardboard box so towers can hit it.
+			Match G; G.Begin(0,1); G.Coins = 20000;
+			const int A = G.Build(Guard,{ 462,350 }), B = G.Build(Zap,{ 618,350 });
+			for (int I = 0; I < Steps; ++I) G.Upgrade(A,1);
+			for (int I = 0; I < 3; ++I) G.Upgrade(B,0);
+			G.Skip(11); G.Only(Sneak,1);
+			for (int S = 0; S < 1200 && G.State == Phase::Running; ++S) G.Advance(.1);
+			Want(G.State == Phase::Ready && G.Popped == 1 && G.Life == G.Full, "rescue reveals hidden surfers instead of looping them unseen");
+		}
 		// Every rider alone against a mixed team. Nobody may get stuck or be impossible.
 		for (int R = 0; R < Riders; ++R) if (R != Castle && R != Egg)
 		{

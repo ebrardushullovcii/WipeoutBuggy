@@ -515,7 +515,7 @@ namespace Tide
 				{
 					++T.Caught;
 					EffectAt(Cue::Save,T.Pos,U.Pos,Guard,.8f);
-					U.Along = U.Far = U.Stuck = 0; U.Ashore = false; U.Throws = 0; U.Age = 0; U.Struck = 0;
+					U.Along = U.Far = U.Stuck = 0; U.Ashore = false; U.Throws = 0; U.Age = 0; U.Struck = 0; U.Shown = 1.e6f;
 					return true;
 				}
 		return false;
