@@ -118,6 +118,8 @@ namespace SpeedTestLocal
 		int32 ShadowShotIdx = 0, ShadowShotPhase = 0, ShadowShotWait = 0, ShadowShotModeIdx = 0;
 		float ShadowShotClock = 0.f;
 		FString FastShotsDir;
+		FString SharpFastShotsDir;
+		int32 SharpFastModeIdx = 0;
 		FString SpeedVideoPath;
 		FString SpeedVideoFFmpeg;
 		bool bSpeedVideoLockedCam = false;
@@ -377,6 +379,13 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		{
 			Session.FastShotsDir = Session.FastShotsDir.TrimQuotes();
 			if (!Session.FastShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.FastShotsDir, true);
+		}
+		Session.SharpFastShotsDir.Reset();
+		Session.SharpFastModeIdx = 0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("SharpFastShots="), Session.SharpFastShotsDir))
+		{
+			Session.SharpFastShotsDir = Session.SharpFastShotsDir.TrimQuotes();
+			if (!Session.SharpFastShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.SharpFastShotsDir, true);
 		}
 		Session.SpeedVideoPath.Reset();
 		Session.SpeedVideoFFmpeg = TEXT("D:/UnrealSetup/ffmpeg/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe");
@@ -806,6 +815,110 @@ void ASpeedTest::Tick(float Dt)
 					if (Session.ShadowShotIdx >= ShotSpecs.Num())
 					{
 						FinishShadowScene();
+					}
+				}
+			}
+		}
+		return;
+	}
+
+	if (!Session.SharpFastShotsDir.IsEmpty() && !Scene->bRace)
+	{
+		// Captures exact same-moment Fast 75% comparison PNGs: Low TSR vs FXAA+SGSR vs FXAA+FSR vs FXAA+UE.
+		// For map_* scenes: stage 0 = standing (stopped behind car), stage 1 = driving (moving fast).
+		// For late_* / wave scenes: stage 0 = fullwave (driving camera in full 35-tower / 600-surfer fight).
+		const bool bTwoStage = Scene->Name.ToString().StartsWith(TEXT("map_"));
+		const int32 MaxStages = bTwoStage ? 2 : 1;
+		const TCHAR* StageTag = bTwoStage ? (Session.ShotStage == 0 ? TEXT("standing") : TEXT("driving")) : TEXT("fullwave");
+		struct FSharpFastShotMode { const TCHAR* Tag; int32 SmoothPreset; };
+		static const FSharpFastShotMode Modes[] = {
+			{ TEXT("fast_tsr"), 0 },
+			{ TEXT("fast_fxaa_sgsr"), 5 },
+			{ TEXT("fast_fxaa_fsr"), 6 },
+			{ TEXT("fast_fxaa_ue"), 3 },
+		};
+		const int32 NumModes = int32(UE_ARRAY_COUNT(Modes));
+		const auto ApplyShotMode = [](int32 Idx)
+		{
+			FFastMode::SmoothPreset = Modes[Idx].SmoothPreset;
+			FFastMode::SetEnabledWithScale(true, 75);
+			FFastMode::Refresh();
+		};
+		if (Session.ShotPhase == 0)
+		{
+			if (ARoundController* SharpPC = Player()) SharpPC->Watch.Reset();
+			TopUpCrowd(*Scene);
+			if (bTwoStage && Session.ShotStage == 0)
+			{
+				Car->AutoInput = FBuggyInput();
+			}
+			else
+			{
+				DriveLoop(*Scene, Dt);
+			}
+			if (!bTwoStage && Session.ShotClock >= Session.ShotNextFire)
+			{
+				Round->Arms()->FireNow();
+				Session.ShotNextFire = Session.ShotClock + 1.1f;
+			}
+			Session.ShotClock += Dt;
+			const float SpeedMps = Car ? Car->GetState().Velocity.Size2D() / 100.f : 0.f;
+			const bool bReady = (bTwoStage && Session.ShotStage == 0)
+				? (Session.ShotClock >= 4.0f)
+				: ((Session.ShotClock >= 3.5f && SpeedMps >= 6.5f) || Session.ShotClock >= 5.5f);
+			if (bReady)
+			{
+				UE_LOG(LogTemp, Display, TEXT("SharpFastShots %s (%s): freezing at t=%.2fs speed=%.1fm/s"),
+					*Scene->Name.ToString(), StageTag, Session.ShotClock, SpeedMps);
+				ARoundGame::bFreezeVisuals = true;
+				UGameplayStatics::SetGamePaused(GetWorld(), true);
+				Session.SharpFastModeIdx = 0;
+				ApplyShotMode(0);
+				Session.ShotPhase = 1;
+				Session.ShotWait = 16;
+			}
+		}
+		else if (Session.ShotPhase == 1)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				const FString ShotPath = Session.SharpFastShotsDir / FString::Printf(TEXT("%s_%s_%s.png"),
+					*Scene->Name.ToString(), StageTag, Modes[Session.SharpFastModeIdx].Tag);
+				FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
+				UE_LOG(LogTemp, Display, TEXT("SharpFastShots: requested %s"), *ShotPath);
+				Session.ShotPhase = 2;
+				Session.ShotWait = 5;
+			}
+		}
+		else if (Session.ShotPhase == 2)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				++Session.SharpFastModeIdx;
+				if (Session.SharpFastModeIdx < NumModes)
+				{
+					ApplyShotMode(Session.SharpFastModeIdx);
+					Session.ShotPhase = 1;
+					Session.ShotWait = 14;
+				}
+				else
+				{
+					FFastMode::SmoothPreset = 0;
+					FFastMode::SetEnabled(false);
+					ARoundGame::bFreezeVisuals = false;
+					UGameplayStatics::SetGamePaused(GetWorld(), false);
+					++Session.ShotStage;
+					Session.ShotPhase = 0;
+					Session.ShotClock = 0.f;
+					Session.ShotNextFire = 0.5f;
+					if (Session.ShotStage >= MaxStages)
+					{
+						Session.ShotStage = 0;
+						RecordScene(*Scene);
+						++Session.Index;
+						bSceneReady = false;
+						Rest = 0.6f;
+						AdvanceOrFinish();
 					}
 				}
 			}

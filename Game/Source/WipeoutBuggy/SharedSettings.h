@@ -28,7 +28,7 @@ class FSharedSettings
 {
 public:
 	/** Who can want something. Where no value is the cheaper one, the earlier owner wins. */
-	enum class EOwner : uint8 { Phone, FastMode, SunShadows, SoftSpots, SpeedSwitches, Quality, LookOne, TsrPair, RaceFeel, PhoneCores, Count };
+	enum class EOwner : uint8 { Phone, FastMode, SunShadows, SoftSpots, SpeedSwitches, Quality, LookOne, TsrPair, RaceFeel, PhoneCores, LowVram, Count };
 
 	/** The owner wants this value for this setting, in place of what it wanted before. */
 	static void Want(EOwner Owner, const TCHAR* Setting, const FString& Value);

@@ -3,6 +3,7 @@
 #include "HAL/PlatformMemory.h"
 #include "FirstLook.h"
 #include "LoadBook.h"
+#include "LowVramPool.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "RoundArt.h"
@@ -61,6 +62,14 @@ namespace LoadPage
 		Show(TEXT("All of them were here after"), TEXT(" s"), 1, [] { return double(FRoundArt::LastSeconds); });
 		Show(TEXT("Files the game stopped and waited for since then"), TEXT(""), 0, [] { return double(FLoadBook::Now().Waited.Num()); });
 		Show(TEXT("Memory the game uses"), TEXT(" MB"), 0, [] { return FPlatformMemory::GetStats().UsedPhysical / 1048576.0; });
+		P.Action(TEXT("Graphics card memory & texture cap"), [] {}, [] { return FLowVramPool::StatusText(); }).OnlyShown();
+		P.Choice(TEXT("Texture pool cap for small cards"), "LowVramCapMode",
+			[] { return TArray<FString>{ TEXT("Auto by card memory"), TEXT("Off (never cap)"), TEXT("Pretend 4 GB card"), TEXT("Pretend 8 GB shared laptop"), TEXT("Pretend 16 GB shared laptop") }; },
+			[] { return int32(FLowVramPool::Mode()); },
+			[](int32 To) { FLowVramPool::SetMode(FLowVramPool::EMode(FMath::Clamp(To, 0, 4))); }).Starts(0).EveryCar();
+		P.Number(TEXT("Texture pool cap override (0 = auto)"), TEXT(" MB"), "LowVramPoolMB", 50, 0, 1400, 0,
+			[] { return double(FLowVramPool::OverridePoolMB()); },
+			[](double V) { FLowVramPool::SetOverridePoolMB(FMath::RoundToInt(V)); }).Starts(0).EveryCar();
 
 		UTunePanel* Me = &Panel;
 		P.Action(TEXT("Count what lies in memory"), [Me]

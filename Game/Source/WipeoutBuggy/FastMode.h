@@ -32,7 +32,7 @@ public:
 	static inline int32 ShadowPreset = 0;
 	/** When on, uses SunShadows simple invisible shadow-only shapes for big multi-part objects in Fast mode. */
 	static inline bool bBigShadowProxies = false;
-	/** 0 = Low TSR 100% (fast, clean clouds), 1 = Lean TSR 100%, 2 = TAA + sharpen, 3 = FXAA + sharpen, 4 = Keep Ultra TSR. */
+	/** 0 = Low TSR 100% (fast, clean clouds), 1 = Lean TSR 100%, 2 = TAA + sharpen, 3 = FXAA + sharpen, 4 = Keep Ultra TSR, 5 = FXAA + SGSR 1 (no TSR), 6 = FXAA + FSR 1 (no TSR). */
 	static inline int32 SmoothPreset = 0;
 	/** 0 = SSAO off (clean bright toy look), 1 = SSAO 1-level, 2 = Keep Ultra SSAO. */
 	static inline int32 AoPreset = 0;

@@ -9,7 +9,7 @@ namespace SharedSettingsLocal
 {
 	using EOwner = FSharedSettings::EOwner;
 	constexpr int32 Owners = int32(EOwner::Count);
-	static const TCHAR* const OwnerNames[Owners] = { TEXT("the phone's heat"), TEXT("Fast mode"), TEXT("sun shadows"), TEXT("soft spots"), TEXT("speed switches"), TEXT("low quality"), TEXT("look 1"), TEXT("TSR pair"), TEXT("race feel"), TEXT("phone cores") };
+	static const TCHAR* const OwnerNames[Owners] = { TEXT("the phone's heat"), TEXT("Fast mode"), TEXT("sun shadows"), TEXT("soft spots"), TEXT("speed switches"), TEXT("low quality"), TEXT("look 1"), TEXT("TSR pair"), TEXT("race feel"), TEXT("phone cores"), TEXT("low card memory") };
 	static const FName Tag(TEXT("WipeoutShared"));
 
 	/** Which of two values costs less. */
@@ -87,6 +87,11 @@ namespace SharedSettingsLocal
 			{ TEXT("wb.CrowdLodScale"), EPrice::Lower },
 			{ TEXT("wb.MergedLodScale"), EPrice::Lower },
 			{ TEXT("wb.CrowdShadowLod"), EPrice::Lower },
+			{ TEXT("r.Streaming.PoolSize"), EPrice::Lower },
+			{ TEXT("r.Streaming.MipBias"), EPrice::Higher },
+			{ TEXT("r.Streaming.LimitPoolSizeToVRAM"), EPrice::Higher },
+			{ TEXT("r.Streaming.AmortizeCPUToGPUCopy"), EPrice::Higher },
+			{ TEXT("r.Tonemapper.Sharpen"), EPrice::Lower },
 		};
 		const EPrice* Found = Prices.Find(Setting);
 		return Found ? *Found : EPrice::None;

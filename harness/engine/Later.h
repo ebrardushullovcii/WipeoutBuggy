@@ -85,5 +85,5 @@ inline int GetCurrentMaterialQualityLevelChecked() { return 0; }
 // ---- which computer it is, for the zip after F3
 inline const FString GRHIAdapterName(TEXT("Harness card")), GRHIAdapterUserDriverVersion(TEXT("1.0")), GRHIAdapterInternalDriverVersion(TEXT("1.0")), GRHIAdapterDriverDate(TEXT("2026"));
 class FDynamicRHI { public: const TCHAR* GetName() { return TEXT("Harness"); } }; inline FDynamicRHI* GDynamicRHI = nullptr;
-struct FTextureMemoryStats { int64 DedicatedVideoMemory = 0; }; inline void RHIGetTextureMemoryStats(FTextureMemoryStats&) {}
+struct FTextureMemoryStats { int64 DedicatedVideoMemory = 0, DedicatedSystemMemory = 0, SharedSystemMemory = 0, TotalGraphicsMemory = 0; }; inline void RHIGetTextureMemoryStats(FTextureMemoryStats&) {}
 struct FSystemResolution { int32 ResX = 1920, ResY = 1080, WindowMode = 1; }; inline FSystemResolution GSystemResolution; inline double GStartTime = 0;

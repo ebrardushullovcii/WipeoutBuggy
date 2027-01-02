@@ -26,6 +26,8 @@
 #include "CrowdFast.h"
 #include "Endless.h"
 #include "EndlessScreen.h"
+#include "FastMode.h"
+#include "LowVramPool.h"
 #include "TankHats.h"
 #include "GameSettings.h"
 #include "BuggySim.h"
@@ -6502,6 +6504,68 @@ namespace
 		FSharpUpscale::SetStrength(0.45f);
 	}
 
+	static void TestLowVramPoolPolicyAndFastSmooth()
+	{
+		using EMode = FLowVramPool::EMode;
+		using FMem = FLowVramPool::FCardMemory;
+		using FPol = FLowVramPool::FPolicy;
+
+		// 6 GB and 8 GB discrete cards must stay completely untouched.
+		{
+			const FPol P6 = FLowVramPool::ComputePolicy(FMem{ 6000, 8192, 16384 }, EMode::Auto);
+			const FPol P8 = FLowVramPool::ComputePolicy(FMem{ 7956, 8140, 16384 }, EMode::Auto);
+			const FPol P55 = FLowVramPool::ComputePolicy(FMem{ 5500, 8192, 16384 }, EMode::Auto);
+			Expect(!P6.bCap && P6.PoolMB == 0, "low_vram: 6 GB card must not be capped");
+			Expect(!P8.bCap && P8.PoolMB == 0, "low_vram: 8 GB card must not be capped");
+			Expect(!P55.bCap && P55.PoolMB == 0, "low_vram: 6 GB card with OS reserve (5.5 GB) must not be capped");
+		}
+		// 4 GB discrete card (e.g. GTX 1650 / RTX 3050 4 GB) gets 600 MB pool, no forced MipBias.
+		{
+			const FPol P4 = FLowVramPool::ComputePolicy(FMem{ 3950, 8192, 16384 }, EMode::Auto);
+			Expect(P4.bCap && P4.PoolMB == 600 && P4.MipBias == 0, "low_vram: 4 GB card must cap to 600 MB, MipBias 0");
+		}
+		// 3 GB discrete card gets 500 MB pool + MipBias 1.
+		{
+			const FPol P3 = FLowVramPool::ComputePolicy(FMem{ 3000, 8192, 16384 }, EMode::Auto);
+			Expect(P3.bCap && P3.PoolMB == 500 && P3.MipBias == 1 && P3.bAmortize, "low_vram: 3 GB card must cap to 500 MB, MipBias 1");
+		}
+		// Shared-memory laptop (Iris Xe / Vega iGPU): 8 GB RAM -> 500 MB + MipBias 1; 16 GB RAM -> 800 MB + MipBias 0.
+		{
+			const FPol L8 = FLowVramPool::ComputePolicy(FMem{ 128, 4096, 8192 }, EMode::Auto);
+			Expect(L8.bCap && L8.PoolMB == 500 && L8.MipBias == 1 && L8.bAmortize, "low_vram: 8 GB shared laptop must cap to 500 MB, MipBias 1");
+			const FPol L16 = FLowVramPool::ComputePolicy(FMem{ 128, 8192, 16384 }, EMode::Auto);
+			Expect(L16.bCap && L16.PoolMB == 800 && L16.MipBias == 0, "low_vram: 16 GB shared laptop must cap to 800 MB, MipBias 0");
+			const FPol Deck = FLowVramPool::ComputePolicy(FMem{ 1024, 7168, 16384 }, EMode::Auto);
+			Expect(Deck.bCap && Deck.PoolMB == 800 && Deck.MipBias == 0, "low_vram: 16 GB UMA device (1 GB carve-out) must cap to 800 MB, MipBias 0");
+		}
+		// Unknown / headless card memory must not cap; Off mode never caps; override clamps cleanly.
+		{
+			const FPol Unk = FLowVramPool::ComputePolicy(FMem{ 0, 0, 16384 }, EMode::Auto);
+			Expect(!Unk.bCap, "low_vram: unknown card memory must not cap");
+			const FPol Off4 = FLowVramPool::ComputePolicy(FMem{ 4096, 8192, 16384 }, EMode::Off);
+			Expect(!Off4.bCap, "low_vram: Off mode must disable cap");
+			const FPol OvrLow = FLowVramPool::ComputePolicy(FMem{ 4096, 8192, 16384 }, EMode::Auto, 100);
+			const FPol OvrHigh = FLowVramPool::ComputePolicy(FMem{ 4096, 8192, 16384 }, EMode::Auto, 5000);
+			Expect(OvrLow.bCap && OvrLow.PoolMB == 300, "low_vram: pool override must clamp low to 300 MB");
+			Expect(OvrHigh.bCap && OvrHigh.PoolMB == 1400, "low_vram: pool override must clamp high to 1400 MB");
+			const FPol Pret4 = FLowVramPool::ComputePolicy(FMem{ 7956, 8140, 16384 }, EMode::Pretend4GB);
+			Expect(Pret4.bCap && Pret4.PoolMB == 600, "low_vram: Pretend4GB must cap even on 8 GB host");
+		}
+		// FastMode FXAA+SGSR (5) and FXAA+FSR (6) presets toggle cleanly and restore off.
+		{
+			const int32 PrevSmooth = FFastMode::SmoothPreset;
+			FFastMode::SmoothPreset = 5;
+			FFastMode::SetEnabledWithScale(true, 75);
+			Expect(FFastMode::IsEnabled() && FFastMode::SmoothPreset == 5, "fast_smooth: SGSR preset must enable cleanly");
+			FFastMode::SmoothPreset = 6;
+			FFastMode::Refresh();
+			Expect(FFastMode::IsEnabled() && FFastMode::SmoothPreset == 6, "fast_smooth: FSR preset must refresh cleanly");
+			FFastMode::SetEnabled(false);
+			FFastMode::SmoothPreset = PrevSmooth;
+			Expect(!FFastMode::IsEnabled(), "fast_smooth: disabling FastMode must leave it off");
+		}
+	}
+
 	static void TestMenuSpotStep()
 	{
 		struct FBox { const char* Id; float X, Y, W, H; };
@@ -7621,6 +7685,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "car_looks_reset_home_and_truck_moves", TestCarLooksResetHomeAndTruckMoves },
 		{ "buggy_reset_state_clears_nowhere_and_boost_kick", TestBuggyResetStateClearsNowhereAndBoostKick },
 		{ "sharp_upscale_switches", TestSharpUpscaleSwitches },
+		{ "low_vram_pool_and_fast_smooth", TestLowVramPoolPolicyAndFastSmooth },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

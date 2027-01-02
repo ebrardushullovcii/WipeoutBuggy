@@ -7,6 +7,7 @@
 #include "Misc/Parse.h"
 #include "PuffField.h"
 #include "SafeFile.h"
+#include "SharpUpscalePage.h"
 #include "SharedSettings.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
@@ -150,6 +151,17 @@ namespace FastModeLocal
 			SetVarInt(TEXT("r.AntiAliasingMethod"), 1);
 			SetVarInt(TEXT("r.FXAA.Quality"), 3);
 			SetVarFloat(TEXT("r.Tonemapper.Sharpen"), 0.25f);
+			return;
+		}
+		if (SmoothPresetIdx == 5 || SmoothPresetIdx == 6)
+		{
+			// Fast without TSR: FXAA before our single-pass edge-aware spatial upscaler (SGSR 1 or FSR 1).
+			// Zero Tonemapper.Sharpen so nothing is sharpened twice; WildPicture's FSharpUpscaler handles PrimaryUpscale.
+			SetVarInt(TEXT("r.AntiAliasingMethod"), 1);
+			SetVarInt(TEXT("r.FXAA.Quality"), 4);
+			SetVarFloat(TEXT("r.Tonemapper.Sharpen"), 0.f);
+			SetVarInt(TEXT("r.Sharp.Method"), SmoothPresetIdx == 5 ? 1 : 2);
+			SetVarFloat(TEXT("r.Sharp.Strength"), FSharpUpscale::Strength());
 			return;
 		}
 		// Lean / Low TSR at 100% history: keeps edges crisp & dithered weapon clouds translucent.
@@ -358,7 +370,9 @@ namespace FastModeLocal
 				{ TEXT("Fast + Big shadow proxies"), 3.f },
 				{ TEXT("Fast + Lean TSR"), 4.f },
 				{ TEXT("Fast + FXAA"), 5.f },
-				{ TEXT("Fast + No occlusion queries"), 6.f }
+				{ TEXT("Fast + No occlusion queries"), 6.f },
+				{ TEXT("Fast + FXAA + SGSR 1 (no TSR)"), 7.f },
+				{ TEXT("Fast + FXAA + FSR 1 (no TSR)"), 8.f }
 			};
 			Sw.Apply = [](float ModeVal)
 			{
@@ -366,7 +380,7 @@ namespace FastModeLocal
 				FFastMode::StylePreset = 0;
 				FFastMode::ShadowPreset = (ModeIdx == 2) ? 1 : 0;
 				FFastMode::bBigShadowProxies = (ModeIdx == 3);
-				FFastMode::SmoothPreset = (ModeIdx == 4) ? 1 : (ModeIdx == 5) ? 3 : 0;
+				FFastMode::SmoothPreset = (ModeIdx == 4) ? 1 : (ModeIdx == 5) ? 3 : (ModeIdx == 7) ? 5 : (ModeIdx == 8) ? 6 : 0;
 				FFastMode::OccPreset = (ModeIdx == 6) ? 1 : 0;
 				if (ModeIdx <= 0)
 				{
@@ -380,6 +394,26 @@ namespace FastModeLocal
 				{
 					FFastMode::Refresh();
 				}
+			};
+		}
+		{
+			FSpeedSwitch& Sw = SwitchList.AddDefaulted_GetRef();
+			Sw.Key = "FastSmooth";
+			Sw.Category = TEXT("FastTweak");
+			Sw.Title = TEXT("Edge smoothing in Fast mode");
+			Sw.Choices = {
+				{ TEXT("Low TSR (100%)"), 0.f },
+				{ TEXT("Lean TSR (100%)"), 1.f },
+				{ TEXT("TAA + sharpen"), 2.f },
+				{ TEXT("FXAA + sharpen"), 3.f },
+				{ TEXT("Ultra TSR"), 4.f },
+				{ TEXT("FXAA + SGSR 1 (no TSR)"), 5.f },
+				{ TEXT("FXAA + FSR 1 (no TSR)"), 6.f }
+			};
+			Sw.Apply = [](float Val)
+			{
+				FFastMode::SmoothPreset = FMath::Clamp(FMath::RoundToInt(Val), 0, 6);
+				if (FFastMode::IsEnabled()) FFastMode::Refresh();
 			};
 		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("FastMode")))
@@ -422,9 +456,9 @@ namespace FastModeLocal
 			[](bool bToggleOn) { FFastMode::bBigShadowProxies = bToggleOn; FFastMode::Refresh(); }).Starts(0).EveryCar();
 
 		FastPage.Choice(TEXT("Edge smoothing in Fast"), "FastSmoothPreset",
-			[] { return TArray<FString>{ TEXT("Low TSR (100%)"), TEXT("Lean TSR (100%)"), TEXT("TAA + sharpen"), TEXT("FXAA + sharpen"), TEXT("Ultra TSR") }; },
+			[] { return TArray<FString>{ TEXT("Low TSR (100%)"), TEXT("Lean TSR (100%)"), TEXT("TAA + sharpen"), TEXT("FXAA + sharpen"), TEXT("Ultra TSR"), TEXT("FXAA + SGSR 1 (no TSR)"), TEXT("FXAA + FSR 1 (no TSR)") }; },
 			[] { return FFastMode::SmoothPreset; },
-			[](int32 ChoiceIdx) { FFastMode::SmoothPreset = FMath::Clamp(ChoiceIdx, 0, 4); FFastMode::Refresh(); }).Starts(0).EveryCar();
+			[](int32 ChoiceIdx) { FFastMode::SmoothPreset = FMath::Clamp(ChoiceIdx, 0, 6); FFastMode::Refresh(); }).Starts(0).EveryCar();
 
 		FastPage.Choice(TEXT("Dark corners (SSAO) in Fast"), "FastAoPreset",
 			[] { return TArray<FString>{ TEXT("Off (brightest)"), TEXT("1 step"), TEXT("Ultra (2 steps)") }; },

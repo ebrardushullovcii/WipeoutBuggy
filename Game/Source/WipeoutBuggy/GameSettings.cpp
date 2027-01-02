@@ -17,6 +17,7 @@
 #include "Engine/World.h"
 #include "FastMode.h"
 #include "GameFramework/GameUserSettings.h"
+#include "LowVramPool.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
@@ -473,6 +474,7 @@ void FGameSettings::ApplyPicture(bool bScreen, bool bWindow)
 	if (bScreen && bWindow) S->ApplySettings(false);
 	else { S->ApplyNonResolutionSettings(); S->SaveSettings(); }
 	if (bFast) FFastMode::SetEnabled(true);
+	FLowVramPool::Refresh();
 }
 
 void FGameSettings::Apply(UWorld* World)
