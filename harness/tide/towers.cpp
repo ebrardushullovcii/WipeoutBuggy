@@ -353,6 +353,12 @@ namespace
 			H.Advance(.05);
 			Want(H.Wave == 2 && H.Towers[0].Asleep > 2.f && H.Towers[0].Ramp > 3.f, "No breaks preserves tower sleep and ramp when waves overlap");
 		}
+		{
+			// Winning-wave payout must update Book.Richest immediately (single 60Hz frame, as FTideBoard stops calling Advance on Phase::Won).
+			Match G; G.Begin(2,0,0,1); G.Skip(G.Last()); G.Send(); G.Sent = G.Total(); G.Coins = 1450; G.Book.Richest = 1450;
+			G.Advance(1./60.);
+			Want(G.State == Phase::Won && G.Coins >= 1500 && Judge(Jobs[2][3], G).Done, "winning wave payout counts toward Rich island jobs");
+		}
 		// Every rider alone against a mixed team. Nobody may get stuck or be impossible.
 		for (int R = 0; R < Riders; ++R) if (R != Castle && R != Egg)
 		{
