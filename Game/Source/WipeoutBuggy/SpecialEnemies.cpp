@@ -156,7 +156,7 @@ void FSpecialEnemies::Clear()
 {
 	if (!Crowd) return;
 	Table(true);
-	Jobs.Reset(); Melons.Reset(); Castles.Reset(); Naps.Reset(); Shows.Reset(); Alone.Reset();
+	Jobs.Reset(); Melons.Reset(); Castles.Reset(); TripCastles.Reset(); Naps.Reset(); Shows.Reset(); Alone.Reset();
 	CarInAir = CarDrifts = 0.f;
 	NextSweep = 0;
 	SeatsOf = NAME_None; // the car may be another one now
@@ -826,7 +826,9 @@ void FSpecialEnemies::DrawProps()
 		// Where it is going to be, so whoever drives there can leave.
 		if (M.bAtCar) Fx->Disc(FVector(M.To.X, M.To.Y, AttackMarks::Surface(M.To.Z)), Num("MelonRadius") * 100.f, Pink, 0.35f);
 	}
-	for (const FCastle& C : Castles)
+	TArray<FCastle> All = Castles;
+	for (const FTripCastle& T : TripCastles) { FCastle& C = All.AddDefaulted_GetRef(); C.At = T.At; C.Yaw = T.Yaw; C.Built = T.Built; C.Opened = T.Opened; C.Left = T.Built >= 1.f; }
+	for (const FCastle& C : All)
 	{
 		const FName Stage = Local(C.Built < 0.4f ? TEXT("CastleHeap") : C.Left <= 0 ? TEXT("CastleHalf") : TEXT("CastleOpen"));
 		if (Props.Has(Stage))

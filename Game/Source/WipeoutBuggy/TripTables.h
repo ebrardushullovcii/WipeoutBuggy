@@ -44,4 +44,12 @@ namespace TripTables
 		}
 		for (const FDataRow& Row : Table->Rows) Visit(Row);
 	}
+
+	/** Every land of the trip, in the table's order. */
+	inline TArray<FName> Lands()
+	{
+		TArray<FName> Out;
+		Read(TEXT("trip_zones.csv"), [&Out](const FDataRow& R) { Out.Add(FName(*R.Cells[0])); });
+		return Out;
+	}
 }

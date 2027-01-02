@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1282 effects in 4242 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1340 effects in 4452 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -1959,6 +1959,74 @@ The speeds and distances are proposals.
 | `wave_last_rush` **!** | LAST RUSH! drops in during the final wave. | 1 | no | 3.0 s | -15.5 | 1 | - | - |  |
 | `road_open` **!** | A new road opens. Play it at the new landing, and quieter for everyone. | 1 | no | 2.7 s | -17 | 1 | - | - |  |
 | `wave_clear` **!** | All clear: the wave is beaten. | 1 | no | 3.5 s | -16 | 1 | - | - | The battle music goes back to its first layer |
+
+### Road Trip: weapons
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_goose_peck` | Angry goose: she pecks somebody. Short, dry, and a little remark. | 6 | no | 0.1 s | -25.5 | 2 | 90 ms | ±5% | Every 0.15 to 0.6 s. The code lifts the pitch with her anger |
+| `trip_goose_cross` | Angry goose: the same from half anger on. Now she says what she thinks of them. | 6 | no | 0.2 s | -25 | 2 | 110 ms | ±5% | Instead of trip_goose_peck when her anger is over a half |
+| `trip_goose_honk` **!** | Angry goose: enough! The honk that blows everybody over. | 3 | no | 1.2 s | -17.5 | 2 | 400 ms | ±3% | When her anger is full |
+| `trip_goose_charge_loop` | Angry goose, Traffic Control: she charges. Flat feet, very fast, and a lot of swearing. | 1 | yes | 2.4 s | -25 | 1 | - | - | On her while she rages |
+| `trip_phone_ring_loop` | Hold the line: it rings. Somebody should pick up. | 1 | yes | 2.0 s | -25 | 2 | - | - | On the box, louder the closer the cord is to its end |
+| `trip_phone_lands` | Hold the line: a telephone box is put down. Glass, a door, and the bell says ding. | 3 | no | 0.5 s | -23 | 2 | 150 ms | ±4% | When the box stands, and a bit higher when it is back |
+| `trip_phone_cord` | Hold the line: the cord goes through somebody's legs. Twang. | 5 | no | 0.4 s | -26.5 | 2 | 130 ms | ±7% | At most one in 0.13 s |
+| `trip_phone_hangs_up` **!** | Hold the line: he hangs up, and not gently. Clack, and the bell shivers. | 3 | no | 0.5 s | -19.5 | 2 | 250 ms | ±3% | When the call ends and the ring hits everybody around |
+| `trip_shark_signs` | Loan shark: sign here. A pen on paper, and a stamp. | 4 | no | 0.6 s | -25 | 1 | 250 ms | ±4% | Once for all contracts of a shot |
+| `trip_shark_collects` | Loan shark: he collects. Snap goes the briefcase, ka-ching goes the till. | 4 | no | 0.5 s | -21 | 2 | 160 ms | ±4% | For every debt that is due |
+| `trip_move_falls` | Moving day: something heavy is on its way, and it whistles. | 4 | no | 1.0 s | -25 | 1 | 400 ms | ±4% | 0.95 s, the time from the shadow to the crash |
+| `trip_move_fridge` **!** | Moving day: the fridge lands. Everything that was in the door isn't any more. | 3 | no | 0.9 s | -20 | 1 | 150 ms | ±5% | Instead of runaway_piano_land when the piece is a fridge |
+| `trip_move_tub` **!** | Moving day: the bathtub lands. Cast iron, and it has perfect pitch. | 3 | no | 0.8 s | -19 | 1 | 150 ms | ±5% | Instead of runaway_piano_land when the piece is a bathtub |
+| `trip_move_sofa` **!** | Moving day: the sofa lands. All springs at once. | 3 | no | 0.6 s | -19.5 | 1 | 150 ms | ±5% | Instead of runaway_piano_land when the piece is a sofa |
+| `trip_couch_hit` | Couch surfing: the couch picks somebody up at the knees. Poomf, and a spring. | 8 | no | 0.2 s | -25 | 2 | 110 ms | ±7% | Louder the faster it swings |
+| `trip_couch_whee` | Couch surfing, Full House: everybody flies off the couch. Wheee! | 5 | no | 0.8 s | -23.5 | 2 | 300 ms | ±5% | When the guests are thrown off |
+| `trip_tub_in` | Bathtub express: one more in the tub. Plop. | 6 | no | 0.3 s | -25 | 2 | 120 ms | ±6% | Every time the tub picks somebody up |
+| `trip_tub_slide` | Bathtub express: off it goes. Iron on a wet road, and nobody can steer. | 3 | no | 1.0 s | -23 | 2 | 250 ms | ±4% | When the tub leaves the car |
+| `trip_tub_tips` | Bathtub express: the tub tips over, the plug comes out, and it says so. | 4 | no | 1.1 s | -20 | 2 | 200 ms | ±4% | Where the slide ends |
+| `trip_bus_horn` **!** | Bus line: the number 9 is coming, and it isn't going to stop. Heard from far. | 3 | no | 1.3 s | -21 | 1 | 400 ms | ±3% | 0.45 s before it drives. Deeper for the double-decker |
+| `trip_bus_passes` | Bus line: and there it goes. Forty years of diesel at 220 km/h. | 2 | no | 1.2 s | -20 | 2 | 250 ms | ±3% | When the bus starts on its lane. It's next to you after 0.5 s |
+| `trip_bus_brakes` **!** | Bus line, Last Stop: a double-decker stands on the brakes. Psssh, and everybody gets out. | 3 | no | 0.9 s | -18.5 | 2 | 400 ms | ±3% | At the end of its lane, with the blast |
+| `trip_mice_dig` | Crater mice: small paws, much earth, no permit. | 5 | no | 0.5 s | -25.5 | 1 | 250 ms | ±6% | 0.45 s, as long as the hole takes |
+| `trip_mice_bonk` | Crater mice: a hard hat from below. Bonk, and a proud little squeak. | 9 | no | 0.2 s | -25 | 3 | 70 ms | ±8% | Every time one comes up. With the last trick a whole row, 0.07 s apart |
+| `trip_mice_all` | Crater mice, Whack a Human: the foreman blows his tiny whistle, and up they all come. | 2 | no | 0.5 s | -24 | 1 | 800 ms | ±3% | Before a chain |
+| `trip_lost_rummage` | Lost property: a hand in a box full of everything, and out comes something. | 6 | no | 0.4 s | -27.5 | 1 | 160 ms | ±6% | Once for each shot |
+| `trip_lost_jackpot` **!** | Lost property: somebody lost a treasure chest. A jingle, once. | 2 | no | 1.3 s | -18.5 | 1 | 1500 ms | - | When the chest lands. About one throw in many |
+| `trip_lost_sale` | Lost property, Everything Must Go: the whole office empties itself. A roller door and a landslide. | 2 | no | 1.1 s | -21 | 1 | 1000 ms | ±3% | Every 7 s with the last trick |
+| `trip_corn_throw` | Pass the corn: a hot cob leaves the car. Toonk, and it sizzles. | 4 | no | 0.3 s | -26 | 2 | 120 ms | ±6% | Once for each shot. Couch potato uses it too |
+| `trip_corn_ouch` | Pass the corn: hot, hot, hot! Somebody has it in their hands, and not for long. | 8 | no | 0.2 s | -25.5 | 2 | 100 ms | ±3% | Every 0.24 s. The code lifts the pitch with every pass |
+| `trip_corn_pop` | Pass the corn: the cob has had enough and goes off. All kernels at once. | 5 | no | 0.5 s | -22 | 2 | 110 ms | ±5% | Deeper and louder the more hands it went through |
+
+### Road Trip: merges
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_finale_lands` **!** | Grand finale: the piano lands, on its feet for once. | 1 | no | 1.2 s | -19.5 | 1 | 300 ms | ±3% | 0.7 s after it was called |
+| `trip_finale_beat` | Grand finale: a beat of the concert. One chord with both hands, and everybody jumps. | 1 | no | 0.6 s | -22 | 3 | 120 ms | - | Every 0.375 s. The code plays the riff with the pitch |
+| `trip_finale_end` **!** | Grand finale, Bring the House Down: the last chord, and the disco ball falls on it. | 2 | no | 1.5 s | -15.5 | 1 | 500 ms | - | Instead of DiscoEnd |
+| `trip_night_horn` **!** | Night bus: its horn. It sounded like this in 1963, and it hasn't stopped since. | 3 | no | 2.0 s | -22.5 | 1 | 500 ms | ±3% | When the route starts |
+| `trip_night_loop` | Night bus: an engine that isn't there, and somebody hums along. | 1 | yes | 4.0 s | -27.5 | 1 | - | - | On the bus while it drives |
+| `trip_night_stop` | Night bus: ding. Somebody pressed the button, and everybody gets off. | 4 | no | 0.7 s | -23 | 2 | 180 ms | - | At every stop |
+| `trip_scheme_up` | Pyramid scheme: two more are in. Plink plink. | 1 | no | 0.3 s | -23.5 | 2 | 90 ms | - | For every new row, 0.24 s apart. The code climbs with the pitch |
+| `trip_scheme_down` | Pyramid scheme: a whole row finds out. | 4 | no | 0.3 s | -22.5 | 2 | 80 ms | ±3% | From the bottom up, 0.13 s apart. The code falls with the pitch |
+| `trip_scheme_pays` **!** | Pyramid scheme, The Top Pays: ka-ching, and this time for everybody below as well. | 2 | no | 1.0 s | -18 | 1 | 250 ms | ±2% | When the row at the top falls |
+| `trip_call_rings` | Conference call: five telephones, and every one of them is in a hurry. | 4 | no | 0.5 s | -25 | 2 | 200 ms | ±3% | Every 0.42 s. The code lifts the pitch from ring to ring |
+| `trip_call_ends` **!** | Conference call, Bad Connection: all five hang up. Clack-clack-clack-clack-CLACK, and the line is dead. | 1 | no | 1.2 s | -17 | 1 | 400 ms | ±2% | At the end, with the blast |
+| `trip_cob_lands` **!** | Blockbuster: a corn cob as tall as a house lands in the crowd. | 2 | no | 0.8 s | -18.5 | 1 | 300 ms | ±3% | 0.8 s after the shot |
+| `trip_cob_pops` | Blockbuster: fat kernels go off, one after the other, until nobody can count them. | 10 | no | 0.1 s | -26.5 | 4 | 45 ms | ±9% | One for each kernel, few at first and then all of them |
+| `trip_cob_blast` **!** | Blockbuster, The Big Finish: the whole cob goes up. | 2 | no | 1.5 s | -16 | 1 | 400 ms | ±2% | At the end |
+| `trip_pawn_chomp` | Pawn shop: the old chest swallows whoever stands there. Chomp, gulp. | 7 | no | 0.2 s | -26 | 2 | 110 ms | ±7% | Every time a chest lands, 0.38 s apart for each of them |
+| `trip_pawn_burp` **!** | Pawn shop, No Returns: it's full. Everything comes back, with a burp nobody will forget. | 3 | no | 1.0 s | -17.5 | 1 | 350 ms | ±3% | With the blast |
+| `trip_regatta_starts` **!** | Bathtub regatta: bang! The starter's pistol, the wave, and five captains. | 3 | no | 1.3 s | -19 | 1 | 300 ms | ±3% | When the wave starts |
+| `trip_regatta_ends` **!** | Bathtub regatta, Photo Finish: five tubs tip over in a row, and somebody takes the picture. | 2 | no | 1.5 s | -17.5 | 1 | 400 ms | ±2% | Where the race ends |
+| `trip_sale_loop` | Garage sale: a whirlwind with somebody's whole garage in it. | 1 | yes | 4.0 s | -24 | 1 | - | - | On the whirlwind |
+| `trip_sale_lands` | Garage sale: something from the whirlwind comes down on somebody. Could be a pot, a bell or a boot. | 8 | no | 0.3 s | -23.5 | 2 | 80 ms | ±8% | Twelve of them within half a second when the wind lets go |
+| `trip_sale_clears` | Garage sale, Clearance: the wind lets go. For a moment it's very quiet, and then it isn't. | 1 | no | 0.9 s | -20 | 1 | 400 ms | ±3% | When the whirlwind ends. Its things land 0.55 s later |
+| `trip_cheese_opens` | Swiss cheese: the road turns into cheese. Blop, blop, blop, one hole after the other. | 2 | no | 0.8 s | -22 | 1 | 300 ms | ±4% | When the holes open |
+| `trip_cheese_pop` | Swiss cheese: in at one hole and out of another. Shlup... pop! | 8 | no | 0.3 s | -24 | 2 | 110 ms | ±7% | When somebody falls in, at most one in 0.11 s |
+| `trip_geese_honk` | Wild goose chase: nine geese, and all of them know the way. | 4 | no | 1.0 s | -22 | 1 | 600 ms | ±4% | When the flock comes and at every turn, about every 2 s |
+| `trip_geese_loop` | Wild goose chase: eighteen wings just above the road. | 1 | yes | 2.4 s | -25 | 1 | - | - | On the flock |
+| `trip_house_loop` | Moving house: the chair ride at the fair. An organ that has been going round for a hundred years. | 1 | yes | 12.0 s | -26 | 1 | - | - | On the car while the furniture flies around it. A waltz in G, 12 s |
+| `trip_tv_laughs` | Couch potato: whatever is on TV, the audience loves it. | 5 | no | 1.9 s | -24.5 | 1 | 4000 ms | ±4% | Now and then, at most every 6 s |
 
 ### Race
 

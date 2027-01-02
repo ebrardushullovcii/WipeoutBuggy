@@ -117,8 +117,26 @@ bool FGameData::Load(const FString& From)
 			T.ByName.Add(FSpelled::Note(R.Cells[0]), T.Rows.Num() - 1);
 		}
 	}
+	// What only Road Trip has goes behind a copy of the usual rows, so that a round's tables stay exactly as they are.
+	WithTrip.Reset();
+	for (const TPair<FName, FName>& Arm : TripArms())
+	{
+		FDataTableFile& T = WithTrip.Add(Arm.Value, Files.FindRef(Arm.Value));
+		TArray<FString> Lines;
+		if (!FFileHelper::LoadFileToStringArray(Lines, *(From / Arm.Key.ToString() + TEXT(".csv"))) || Lines.Num() < 2) continue;
+		const TArray<FString> Head = Split(Lines[0]);
+		for (int32 i = 1; i < Lines.Num(); ++i)
+		{
+			if (Lines[i].TrimStartAndEnd().IsEmpty()) continue;
+			const TArray<FString> Cells = Split(Lines[i]);
+			FDataRow& R = T.Rows.AddDefaulted_GetRef();
+			R.Cells.SetNum(T.Columns.Num());
+			for (int32 c = 0; c < Head.Num() && c < Cells.Num(); ++c) if (const int32* To = T.Columns.Find(FName(*Head[c].TrimStartAndEnd()))) R.Cells[*To] = Cells[c];
+			T.ByName.Add(FSpelled::Note(R.Cells[0]), T.Rows.Num() - 1);
+		}
+	}
 	// Rows point at their file's columns, which have settled now.
-	for (TPair<FName, FDataTableFile>& F : Files) for (FDataRow& R : F.Value.Rows) R.Columns = &F.Value.Columns;
+	for (TMap<FName, FDataTableFile>* All : { &Files, &WithTrip }) for (TPair<FName, FDataTableFile>& F : *All) for (FDataRow& R : F.Value.Rows) R.Columns = &F.Value.Columns;
 
 	Rules.Reset(); // read once, because the crowd asks for them hundreds of times a frame
 	if (const FDataTableFile* T = Files.Find("rules")) for (const FDataRow& R : T->Rows) Rules.Add(FName(*R.Cells[0]), R.Num("Value"));
@@ -153,7 +171,7 @@ bool FGameData::Load(const FString& From)
 	for (const FDataRow& R : Files["difficulties"].Rows)
 		Difficulties.Add(FName(*R.Cells[0]), { R.Text("DisplayName"), R.Num("EnemyHealth"), R.Num("BossHealth"), R.Num("EnemyDamage"), R.Num("EnemyCount"), R.Num("StartXp"), R.Num("GaragePoints"), R.Num("LateHealth") > 0.f ? R.Num("LateHealth") : 1.f, R.Int("LateFromWave"),
 			R.Num("GrowHealth") > 0.f ? R.Num("GrowHealth") : 1.f, R.Num("GrowDamage") > 0.f ? R.Num("GrowDamage") : 1.f, R.Int("GrowFromWave"), R.Int("GrowFullWave"), R.Num("CarLasts"), R.Num("StarXp") > 0.f ? R.Num("StarXp") : 1.f });
-	for (const FDataRow& R : Files["weapon_levels"].Rows)
+	for (const FDataRow& R : TripTable("weapon_levels").Rows) // only ever asked for by name
 	{
 		FWeaponLevelInfo L;
 		L.Level = R.Int("Level"); L.Count = R.Int("Count"); L.Damage = R.Num("Damage"); L.Interval = R.Num("Interval"); L.Radius = R.Num("Radius"); L.Reach = R.Num("Reach");
@@ -199,8 +217,22 @@ float FGameData::Rule(FName Name) const
 const FDataTableFile& FGameData::Table(FName Name) const
 {
 	static const FDataTableFile Empty;
+	if (bTripArms) if (const FDataTableFile* T = WithTrip.Find(Name)) return *T;
 	const FDataTableFile* T = Files.Find(Name);
 	return T ? *T : Empty;
+}
+
+const FDataTableFile& FGameData::TripTable(FName Name) const
+{
+	const FDataTableFile* T = WithTrip.Find(Name);
+	return T ? *T : Table(Name);
+}
+
+const TMap<FName, FName>& FGameData::TripArms()
+{
+	static const TMap<FName, FName> All = { { "trip_arms", "weapons" }, { "trip_arm_levels", "weapon_levels" }, { "trip_arm_merges", "super_weapons" }, { "trip_arm_evolutions", "weapon_evolutions" },
+		{ "trip_arm_evolution_stats", "weapon_evolution_stats" }, { "trip_arm_signs", "card_signs" }, { "trip_arm_leaves", "leaves" } };
+	return All;
 }
 
 const FEnemyInfo& FGameData::Enemy(FName Name) const

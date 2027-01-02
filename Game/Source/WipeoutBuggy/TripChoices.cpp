@@ -12,6 +12,7 @@ int32 ARoadTrip::Need() const
 {
 	// Four picks in the first minute. Until level 29 each costs a fifth more than the last, while the crowd grows. From there on it slows, so a car is full around minute 15 of 20.
 	const float Cost = Rank <= 4 ? 18.f + (Rank - 1) * 24.f : 120.f * FMath::Pow(1.2f, float(FMath::Min(Rank, 29) - 5)) * FMath::Pow(1.055f, float(FMath::Max(Rank - 29, 0)));
+	if (TripSettings::XpRate <= 0.f) return MAX_int32 / 2; // no more levels, where dividing would have made every one of them free
 	return FMath::Max(1, FMath::RoundToInt(Cost / TripSettings::XpRate));
 }
 
@@ -42,6 +43,13 @@ void ARoadTrip::Show(ETripPick About)
 	Meta.Deal(*this, About);
 	if (Meta.Cards(*this).IsEmpty()) { Choose(0); return; } // without a card nobody could answer, and the trip would stand still for good
 	for (const FTripCard& C : Meta.Cards(*this)) if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Merge) Chests->PendingPreloads.AddUnique(C.Name);
+	// A chest with one more of a souvenir that the car already has: nothing to choose and nothing new to read, so nobody has to stop for it.
+	if (const TArray<FTripCard>& Only = Meta.Cards(*this); TripSettings::bOnlyCard && !Meta.Decide && About == ETripPick::Chest && Chests->Asks().IsEmpty() && Only.Num() == 1 && Only[0].Kind == ETripCard::Souvenir && Only[0].From > 0)
+	{
+		const FString Got = FString::Printf(TEXT("%s, number %d   /   %s"), *Only[0].Title, Only[0].Level, *Only[0].What);
+		Choose(0);
+		if (!Chests->IsPicking()) { Say(Got); return; }
+	}
 	if (Meta.Decide) while (Chests->IsPicking()) Choose(FMath::Clamp(Meta.Decide(Meta.Cards(*this)), 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)));
 }
 

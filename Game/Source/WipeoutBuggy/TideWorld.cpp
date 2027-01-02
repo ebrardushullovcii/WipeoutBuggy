@@ -674,6 +674,7 @@ void ATideWorld::Rings(const FTideBoard& B)
 		{
 			// A special square lies in its colour, fainter once a tower stands on it.
 			const auto& Q = Tide::Islands[G.Map].Squares[I];
+			if (!G.More.Pads.empty() && std::none_of(G.More.Pads.begin(), G.More.Pads.end(), [&Q](Tide::Point A) { return Tide::Distance(A, Q.At) < 1; })) continue; // in a puzzle nobody can build there, and it would look like a place
 			const FLinearColor Color = FTideBoard::Tint(Q.Kind);
 			Want.Add({ Q.At, 46, Color, G.Free(I) ? .75f : .4f });
 		}
