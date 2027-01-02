@@ -84,6 +84,8 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RoundScreens.h"
+#include "SharedSettings.h"
+#include "SharpUpscalePage.h"
 #include "ShoreKit.h"
 #include "SignRoom.h"
 #include "SunShadows.h"
@@ -6476,6 +6478,30 @@ namespace
 			"ResetState left stale BoostKick/KickLeft/BoostRest values");
 	}
 
+	static void TestSharpUpscaleSwitches()
+	{
+		Expect(FSharpUpscale::Method() == 0, "sharp_upscale: method must default OFF (0)");
+		Expect(FMath::IsNearlyEqual(FSharpUpscale::Strength(), 0.45f), "sharp_upscale: strength must default to 0.45");
+
+		FSharpUpscale::SetMethod(1); // SGSR 1
+		Expect(FSharpUpscale::Method() == 1, "sharp_upscale: SGSR 1 did not stick");
+		FSharpUpscale::SetMethod(2); // FSR 1
+		FSharpUpscale::SetStrength(0.65f);
+		Expect(FSharpUpscale::Method() == 2 && FMath::IsNearlyEqual(FSharpUpscale::Strength(), 0.65f),
+			"sharp_upscale: FSR 1 + strength did not stick");
+
+		// Clamping & clean reset back to OFF.
+		FSharpUpscale::SetMethod(99);
+		FSharpUpscale::SetStrength(2.5f);
+		Expect(FSharpUpscale::Method() == 2 && FMath::IsNearlyEqual(FSharpUpscale::Strength(), 1.f),
+			"sharp_upscale: out-of-range values must clamp");
+		FSharpUpscale::SetMethod(-5);
+		FSharpUpscale::SetStrength(-1.f);
+		Expect(FSharpUpscale::Method() == 0 && FMath::IsNearlyEqual(FSharpUpscale::Strength(), 0.f),
+			"sharp_upscale: negative values must clamp to 0");
+		FSharpUpscale::SetStrength(0.45f);
+	}
+
 	static void TestMenuSpotStep()
 	{
 		struct FBox { const char* Id; float X, Y, W, H; };
@@ -7594,6 +7620,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "free_look_clamps_pitch_before_glide", TestFreeLookClampsPitchBeforeGlide },
 		{ "car_looks_reset_home_and_truck_moves", TestCarLooksResetHomeAndTruckMoves },
 		{ "buggy_reset_state_clears_nowhere_and_boost_kick", TestBuggyResetStateClearsNowhereAndBoostKick },
+		{ "sharp_upscale_switches", TestSharpUpscaleSwitches },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
