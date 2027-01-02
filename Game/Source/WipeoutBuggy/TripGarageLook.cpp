@@ -8,7 +8,9 @@
 #include "RoadTrip.h"
 #include "TripAlbum.h"
 #include "TripExtras.h"
+#include "TripRecipes.h"
 #include "TripRoute.h"
+#include "TripScrapbook.h"
 #include "TripScreens.h"
 #include "TripSets.h"
 #include "TripSigns.h"
@@ -120,6 +122,7 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 			case Badges: if (const FTripSet* Set = FTripSets::Find(Picked(Book.Badges()))) { S.Icon = FLootScreen::Icon(Set->Members[0]); S.Color = Set->Color; S.bDisc = true; } break;
 			case Goals: { int32 Done = 0, All = 0; for (const FTripGoal& G : Book.Goals()) { Done += G.bDone; ++All; } S.Line = FString::Printf(TEXT("%d of %d done"), Done, All); break; }
 			case Shop: case Ranks: case Album: if (const FTripTilePage* Tiles = TilesOf(EPage(k))) S.Line = Tiles->Line(); break;
+			case Scrapbook: S.Line = FString::Printf(TEXT("%d of %d found"), TripScrapbook::LettersAnswered() + TripScrapbook::PlatesFound() + TripRecipes::Found(), TripScrapbook::Letters().Num() + TripScrapbook::Plates().Num() * TripScrapbook::PlateLevels + TripRecipes::All().Num()); break;
 			default: S.Line = TripGarage::Pages[k].About; break;
 			}
 		}

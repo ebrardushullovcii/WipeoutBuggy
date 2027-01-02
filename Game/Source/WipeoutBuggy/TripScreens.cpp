@@ -33,7 +33,7 @@ namespace TripGarage
 		{ TEXT("Shop"), TEXT("It stays on every car"), 1, TEXT("Ware"), nullptr, TEXT("shop-toolbox") }, { TEXT("Ranks"), TEXT("Driving makes them better"), 1, TEXT("Rank"), nullptr, TEXT("racing-stripes") },
 		{ TEXT("Leave at home"), TEXT("Cards you don't want to see"), 1, TEXT("Home"), TEXT("Home"), TEXT("lost-sock") },
 		{ TEXT("Challenges"), TEXT("Each opens something"), 2, TEXT("Goal"), nullptr, TEXT("bumper-sticker") }, { TEXT("Album"), TEXT("Everything there is to find"), 2, TEXT("Card"), nullptr, TEXT("dash-cam") },
-		{ TEXT("Secrets"), TEXT("One in every land"), 2, TEXT("Secret"), nullptr, TEXT("crystal-ball") }, { TEXT("Scrapbook"), TEXT("Plates, letters and recipes"), 2, TEXT("Scrap"), nullptr, TEXT("keep-postcard") },
+		{ TEXT("Secrets"), TEXT("One in every land"), 2, TEXT("Secret"), nullptr, TEXT("crystal-ball") }, { TEXT("Scrapbook"), TEXT("Letters, plates and recipes"), 2, TEXT("Scrap"), nullptr, TEXT("paper-airplane") },
 		{ TEXT("Records"), TEXT("Your best so far"), 2, TEXT("Record"), nullptr, TEXT("paper-crown") }
 	};
 	static_assert(UE_ARRAY_COUNT(Pages) == FTripPages::Count);

@@ -291,10 +291,11 @@ struct FTripRecipes : FTripExtra
 
 	// ---------------------------------------------------------------- the trip
 
+	/** Also on a dare, a vacation or the trip of the day: knowing one makes no car stronger. */
 	void Discover(ARoadTrip& Trip, const TripRecipes::FRow& R)
 	{
 		FTripBook& Book = FTripBook::Get();
-		if (Book.Loan.bFair || TripRecipes::Known(R.Name) || TripRecipes::Try == R.Name) return;
+		if (TripRecipes::Known(R.Name) || TripRecipes::Try == R.Name) return;
 		Book.SetNote(Note(R.Name), 1.f);
 		Book.SetNote("Scrap.News", Book.Note("Scrap.News") + 1.f);
 		Trip.Meta.Count("Recipes", 1.f);
