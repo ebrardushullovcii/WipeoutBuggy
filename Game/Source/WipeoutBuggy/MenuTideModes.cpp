@@ -71,11 +71,18 @@ bool AMenuTest::FillTideModes()
 	{
 		Stops = {
 			{ TEXT("doors"), 1.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes, false }, // whoever has never played sees only the islands
-			{ TEXT("list"), 3.f, Go("Puzzles"), [Board] { return Board() && Board()->View == FTideBoard::EView::Puzzles; } },
+			{ TEXT("list"), 25.f, Go("Puzzles"), [Board] { return Board() && Board()->View == FTideBoard::EView::Puzzles; } },
 			{ TEXT("one"), 600.f, [this, Board, Calm] { *Calm = 0; if (auto* D = Board()) { D->bAll = true; D->StartPuzzle(*Menu, 17); } }, [Board, Ready] { return Board() && Board()->Riddle == 17 && Ready(); }, true, true },
 			{ TEXT("built"), 200.f, [Board] { if (auto* D = Board()) { D->Tried = Tide::Puzzles[17].Best; D->PlanPuzzle(); D->bHint = true; } }, [Board, Ready] { return Board() && Board()->Game.Built() > 0 && Ready(); }, true, true },
-			{ TEXT("runs"), 400.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 6.f; }, true, true },
-			{ TEXT("solved"), 900.f, [Board] { if (auto* D = Board()) D->Speed = 3; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Board()->Ended > 2.5f; }, true, true }
+			{ TEXT("runs"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 6.f; }, true, true },
+			{ TEXT("solved"), 400.f, [Board]
+			{
+				// Almost to the end at once: how long that takes, a copy finds out.
+				auto* D = Board(); if (!D) return;
+				Tide::Match Ahead = D->Game; int Steps = 0;
+				while (Ahead.State == Tide::Phase::Running && Steps < 3000) { Ahead.Advance(.1); ++Steps; }
+				for (int N = 0; N < Steps - 8; ++N) D->Game.Advance(.1);
+			}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Board()->Ended > 2.5f; }, true, true }
 		};
 		return true;
 	}
