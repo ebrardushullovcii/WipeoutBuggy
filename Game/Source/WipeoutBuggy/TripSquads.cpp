@@ -531,7 +531,8 @@ struct FTripSquads : FTripExtra
 			const FSurfer* S = N.C.Find(M.Id);
 			const bool bAlive = S && !S->bDead;
 			const bool bRides = bAlive && Mind && Mind->Job == ETripJob::Hitch && Mind->State == 1;
-			bOff |= M.bRides && !bRides;
+			// One who was shot off the roof doesn't count: only driving shakes them off.
+			bOff |= M.bRides && Mind && Mind->Job == ETripJob::Hitch && Mind->State == 2;
 			M.bRides = bRides;
 			Left += bAlive;
 		}
