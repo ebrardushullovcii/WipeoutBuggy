@@ -46,7 +46,7 @@ FTransform FTripArmAct::Seat() const
 }
 
 /** Every one of them: take it at any level, with its last trick as the step after the last one, and make it stronger, wider or bigger. */
-static FTunePageMaker TripArmGive(TEXT("Road Trip weapons"), 46, [](FTunePage& P, UTunePanel& Panel)
+static FTunePageMaker TripArmGive(TEXT("Survival weapons"), 46, [](FTunePage& P, UTunePanel& Panel)
 {
 	UTunePanel* Me = &Panel;
 	const FDataTableFile& Cards = FGameData::Get().TripTable("weapons");

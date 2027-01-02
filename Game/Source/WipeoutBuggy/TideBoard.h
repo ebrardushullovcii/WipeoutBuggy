@@ -97,6 +97,12 @@ struct FTideBoard
 	void Place(SMenuScreens& M);
 	void Buy(SMenuScreens& M, int Path);
 	void Merge();
+	static inline int MostTags = 10;
+	/** What the first picture of a game needs. It is loaded before the game begins, or the first lesson would have holes. */
+	void Fetch() const;
+	/** The towers it can merge with, the closest of each kind. */
+	TArray<int> Partners() const;
+	void FuseWith(int Partner);
 	/** Makes the chosen tower a legend, for two others of its kind. */
 	void Ascend(SMenuScreens& M);
 	/** The mouse is on that button, so the two that would go are marked. */
@@ -143,6 +149,8 @@ struct FTideBoard
 	bool Resume();
 	/** What the button says: the island, the wave. Empty without one. */
 	FString Waiting() const;
+	/** What the game of the day is, as long as it isn't won and somebody has played here before. */
+	FString DayWaits() const;
 	/** Sets off a tower's ability. Below zero: the next one that is ready. */
 	void Unleash(SMenuScreens& M, int Index = -1, int Slot = 0);
 	/** Heroes are tools too, after the towers. Another one opens with every island that was won. */
@@ -214,6 +222,7 @@ struct FTideBoard
 	void Tags(const Sign::FPainter& P) const;
 	static FLinearColor Shade(int Merge);
 	void Compare(SMenuScreens& M, Sign::FPainter& P, float Low, float Right);
+	void MergeSheet(SMenuScreens& M, Sign::FPainter& P, float Low, float Right);
 	void Wave(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	/** Where the tray begins, whether its card covers what is said there, and which tower the card beside it belongs to. */
 	float Rim = 842;
@@ -297,6 +306,7 @@ struct FTideBoard
 	float Breath = 0, Lasts[16] = {};
 	Tide::Point Good;
 	void Learn(float Dt);
+	bool Hushed() const;
 	bool Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At);
 	static void SchoolTuning(class FTunePage& P);
 	/** The tower the mouse is over: it says its name and what it does. */
@@ -311,6 +321,8 @@ struct FTideBoard
 	uint32 Glued = 0, Crowned = 0;
 	/** Gnorman was found on his island, and may be placed once in every game. */
 	bool bGnorman = false;
+	/** This game is played with nothing from the workshop and no souvenirs, see Barefoot.h. */
+	bool bBare = false;
 	void Meet(SMenuScreens& M);
 	/** Lets him hide, if this is his island and nobody found him yet. */
 	void Hide();
@@ -323,6 +335,8 @@ struct FTideBoard
 	static inline int Pockets = 0;
 	/** F1: how many days from now the game of the day is. */
 	static inline int Ahead = 0;
+	/** From the title's page for today: the next one opens with its game of the day. */
+	static inline bool bOpensDay = false;
 	/** The day this game belongs to, or -1 for any other game. */
 	int Day = -1;
 	/** The island and level that were picked before the game of the day, or -1. */
@@ -336,8 +350,6 @@ struct FTideBoard
 	bool Beaten(int Which) const { return LastDay >= Which; }
 	void StartDay(SMenuScreens& M);
 	void WinDay();
-	/** The days won in a row, if today can still carry them on. */
-	int InRow() const { return LastDay >= Today() - 1 ? Streak : 0; }
 	void ShowShelf(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowDay(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Warn(SMenuScreens& M, Sign::FPainter& P, float X);

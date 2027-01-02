@@ -64,7 +64,7 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 		if (bOut && (Me->HitAge < 3.f || bHunted)) ++TookOut;
 		bHurt = bOut || (Me->HitsTaken > SeenHits && Me->Mercy > 0.f);
 		SeenHits = Me->HitsTaken; SeenFalls = Me->Falls; SeenWipeouts = Me->Wipeouts;
-		if (bHurt || Me->Down > 0.f || Me->Fall > 0.f) Break = FMath::Max(Break, Num(TEXT("HuntBreak")) / Easy);
+		if (bHurt || Me->Down > 0.f || Me->Fall > 0.f) Break = FMath::Max(Break, Num(TEXT("HuntBreak")) / Easy / FMath::Max(Mood, 0.1f));
 	}
 	const bool bPrey = Me && Fight > 0.f && Break <= 0.f && Clock > Num(TEXT("HuntFrom")) && !Me->State().bSpinning && Along(*Me) > 5.f;
 	// Nobody starts anything right before the finish, where there's no time left to make up for it.
@@ -83,7 +83,7 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 	}
 
 	// ---- The next one. Never more than a few at once, and never two in the same moment.
-	if (bCanStart && Next <= 0.f && Busy < FMath::RoundToInt(Num(TEXT("HuntAtOnce"))))
+	if (bCanStart && Next <= 0.f && Busy < FMath::RoundToInt(Num(TEXT("HuntAtOnce")) * FMath::Max(Mood, 1.f)))
 	{
 		FRacer* Best = nullptr; EHuntMove How = EHuntMove::None; float Most = 0.f;
 		for (FRacer& X : All)
@@ -171,7 +171,7 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	{
 		const float Kept = X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f;
 		X.Eager = 0.f;
-		X.Want = X.Top = X.CarTop * (bRunUp ? FMath::Max(Kept, 0.95f) : Kept);
+		X.Want = X.Top = X.CarTop * Faster * (bRunUp ? FMath::Max(Kept, 0.95f) : Kept);
 		X.BoostTop = bRunUp ? X.Top : X.CarBoost * Kept;
 		return;
 	}
@@ -191,7 +191,7 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	X.Eager = Me ? Chase * (1.f - Fade) : 0.f;
 	// A mistake of the player's slows down whoever is ahead, so it can be made up for. Whoever is behind doesn't wait for anybody and drives past.
 	// A rival the player has just hit drives slower for a while, so a ram gains ground.
-	const float Base = (Me && Gap < 0.f ? Normal : Pace) * (Me ? Copied() * (X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f) : 1.f);
+	const float Base = Faster * (Me && Gap < 0.f ? Normal : Pace) * (Me ? Copied() * (X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f) : 1.f);
 	float Share = Gap > 0.f ? FMath::Lerp(Ahead, Far, FMath::SmoothStep(0.f, Ease, Gap) - FMath::SmoothStep(FMath::Max(Lost * 0.5f, Ease), Lost, Gap))
 		: FMath::Lerp(Ahead, Behind, Chase);
 	Share *= X.Row.Pace;
@@ -199,7 +199,7 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	float Want = Base * Share;
 	// The course's usual finish pace. With a sprint the pack settles before the line,
 	// using this course's existing easing for rivals far ahead. This also ends the chase.
-	const float Own = X.CarTop * Level * X.Row.Pace * (Me ? Copied() * (X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f) : 1.f);
+	const float Own = X.CarTop * Level * Faster * X.Row.Pace * (Me ? Copied() * (X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f) : 1.f);
 	if (!Me) Want = Own * FMath::GetMappedRangeValueClamped(FVector2f(-80.f, 80.f), FVector2f(1.08f, 0.92f), Gap);
 	else
 	{

@@ -3,6 +3,7 @@
 #include "TripDaily.h"
 #include "Arsenal.h"
 #include "GameModes.h"
+#include "Passport.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripCards.h"
@@ -172,6 +173,7 @@ struct FTripDaily : FTripExtra
 		FTripBook& Book = FTripBook::Get();
 		if (const FName Key = BestKey(D.Name); Has > Book.Note(Key)) Book.SetNote(Key, Has);
 		const int32 Had = TripDaily::BestMedal(D.Name);
+		if (Medal > 0 && Kind != TEXT("Mix") && !TripDaily::DaysLater) Passport::DayDone("Survival"); // one of the last days is as good as today's
 		if (Medal <= Had) return;
 		Book.SetNote(D.Name, float(Medal));
 		int32 Pays[3]; PayOf(Kind, Pays);
@@ -200,10 +202,11 @@ struct FTripDaily : FTripExtra
 			T.Icon = D.Car == "Buggy" ? FString(TEXT("buggy")) : TEXT("car-") + FLootScreen::Icon(D.Car);
 			T.Most = 3; T.Level = TripDaily::BestMedal(Name); T.bPicked = T.Level == 3;
 			const float Best = FTripBook::Get().Note(BestKey(Name));
+			const int32 BestBosses = FMath::FloorToInt(Best);
 			T.What = (When.IsEmpty() ? FString() : When + TEXT("\n")) + D.What + TEXT("\n") + TripRoutes::Route(D.Route).Title + TEXT(", ") + TripRoutes::Level(D.Level).Title.ToLower() + TEXT(". ") + FTripBook::TitleOf("Driver", D.Driver) + TEXT(" drives")
-				+ (D.Rules.ContainsByPredicate([](const FTripRule& R) { return R.What == "Unarmed"; }) ? FString() : TEXT(" and starts with the ") + FTripBook::TitleOf("Card", D.Gun).ToLower())
+				+ (D.Rules.ContainsByPredicate([](const FTripRule& R) { return R.What == "Unarmed"; }) ? FString() : TEXT(" and starts with ") + FTripBook::TitleOf("Card", D.Gun))
 				+ (D.Count == "Bosses" ? TEXT("\nMedals for 2, 4 and 6 bosses. Nothing from the shop counts") : TEXT("\nMedals at 4, 7 and 10 minutes. Nothing from the shop counts"))
-				+ (Best <= 0.f ? FString() : D.Count == "Bosses" ? FString::Printf(TEXT("\nYour best: %d bosses"), FMath::FloorToInt(Best)) : TEXT("\nYour best: ") + Watch(Best * 60.f));
+				+ (Best <= 0.f ? FString() : D.Count == "Bosses" ? FString::Printf(TEXT("\nYour best: %d %s"), BestBosses, BestBosses == 1 ? TEXT("boss") : TEXT("bosses")) : TEXT("\nYour best: ") + Watch(Best * 60.f));
 			return T;
 		}
 
@@ -245,8 +248,8 @@ struct FTripDaily : FTripExtra
 		virtual FString Line() const override
 		{
 			const FTripBook& Book = FTripBook::Get();
-			const int32 Left = 86400 - int32(FDateTime::Now().ToUnixTimestamp() % 86400), Days = FMath::RoundToInt(Book.Total("Days"));
-			return FString::Printf(TEXT("New in %d h %d min      %d medals on %d %s"), Left / 3600, Left / 60 % 60, FMath::RoundToInt(Book.Total("DayMedals")), Days, Days == 1 ? TEXT("day") : TEXT("days"));
+			const int32 Left = 86400 - int32(FDateTime::Now().ToUnixTimestamp() % 86400), Days = FMath::RoundToInt(Book.Total("Days")), Medals = FMath::RoundToInt(Book.Total("DayMedals"));
+			return FString::Printf(TEXT("New in %d h %d min      %d %s on %d %s"), Left / 3600, Left / 60 % 60, Medals, Medals == 1 ? TEXT("medal") : TEXT("medals"), Days, Days == 1 ? TEXT("day") : TEXT("days"));
 		}
 	} Shown;
 
@@ -259,7 +262,7 @@ FTripExtra& TheTripDaily() { static FTripDaily Only; return Only; }
 
 namespace
 {
-	FTunePageMaker DaysPage(TEXT("Road Trip days"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker DaysPage(TEXT("Survival days"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

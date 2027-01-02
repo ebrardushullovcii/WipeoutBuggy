@@ -49,10 +49,12 @@ public:
 private:
 	FMenuPointer Pointer;
 	FHeldKeys Held;
-	FDelegateHandle WindowFocus;
+	FDelegateHandle WindowFocus, Pads;
+	/** Nobody is there to drive: the window or the pad went away. */
+	void PauseAway();
 	FVector2f Looked = FVector2f::ZeroVector;
-	bool bPadNow = false, bMouseFree = false, bPageWas = false, bStickFree = false;
-	float StepWait = 0.f, SeenSpeed = -1.f;
+	bool bPadNow = false, bMouseFree = false, bPageWas = false, bStickFree = false, bBoostWas = false;
+	float StepWait = 0.f, BoostRest = 0.f, SeenSpeed = -1.f;
 	double SeenHit = -100;
 };
 
@@ -187,7 +189,12 @@ private:
 	friend struct FTripCurios;
 	friend struct FTripCurios2;
 	friend struct FTripScrapbook;
+	friend struct FTripTrims;
+	friend struct FTripBossPhotos;
 	friend struct FTripRecipes;
+	friend struct FTripPacking;
+	friend struct FTripOwnRoute;
+	friend struct FTripMapDesk;
 	friend struct FTripDriverRanks;
 	friend struct FTripSecondHalf;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */

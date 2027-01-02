@@ -102,7 +102,7 @@ struct FTripRecipes : FTripExtra
 	// ---------------------------------------------------------------- what starts it
 
 	/** How much of what a recipe waits for has come in this step, and how much it takes. */
-	static void Read(const TripRecipes::FRow& R, const FTripMoves& M, float DriftNow, int32 Chests, float& More, float& Needs)
+	static void Read(const TripRecipes::FRow& R, const FTripMoves& M, float Drifting, int32 Chests, float& More, float& Needs)
 	{
 		const FName W = R.When;
 		Needs = 1.f; More = 0.f;
@@ -113,7 +113,7 @@ struct FTripRecipes : FTripExtra
 		else if (W == "Land") More = M.bLanded && M.Air >= R.Amount ? 1.f : 0.f;
 		else if (W == "Flip") More = float(M.Flips);
 		else if (W == "Drift") More = M.Drift >= R.Amount ? 1.f : 0.f;
-		else if (W == "Drifting") More = DriftNow > .2f ? 1.f : 0.f;
+		else if (W == "Drifting") More = Drifting > .2f ? 1.f : 0.f;
 		else if (W == "Boosting") More = M.bBoost ? 1.f : 0.f;
 		else if (W == "Fast") More = M.Pace > .9f ? 1.f : 0.f;
 		else if (W == "Hurt") More = M.Hurt >= R.Amount ? 1.f : 0.f;
@@ -291,10 +291,11 @@ struct FTripRecipes : FTripExtra
 
 	// ---------------------------------------------------------------- the trip
 
+	/** Also on a dare, a vacation or the trip of the day: knowing one makes no car stronger. */
 	void Discover(ARoadTrip& Trip, const TripRecipes::FRow& R)
 	{
 		FTripBook& Book = FTripBook::Get();
-		if (Book.Loan.bFair || TripRecipes::Known(R.Name) || TripRecipes::Try == R.Name) return;
+		if (TripRecipes::Known(R.Name) || TripRecipes::Try == R.Name) return;
 		Book.SetNote(Note(R.Name), 1.f);
 		Book.SetNote("Scrap.News", Book.Note("Scrap.News") + 1.f);
 		Trip.Meta.Count("Recipes", 1.f);
@@ -381,11 +382,10 @@ namespace
 	bool OnRoad(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowRecipePage(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnRoad(World); }
 
-	FTunePageMaker RecipePage(TEXT("Road Trip recipes"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker RecipePage(TEXT("Survival recipes"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		using namespace TripRecipes;
 		P.Group = ETuneGroup::Modes;
-		UTunePanel* Me = &Panel;
 		P.Switch(TEXT("Recipes: two things that do something together"), "TripRecipes", [] { return bOn; }, [](bool b) { bOn = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("How hard recipes hit"), TEXT("x"), "TripRecipePower", .1, 0, 5, 1, [] { return Power; }, [](double V) { Power = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How often recipes come"), TEXT("x"), "TripRecipePace", .1, .2, 5, 1, [] { return Pace; }, [](double V) { Pace = float(V); }).Starts(1).EveryCar();

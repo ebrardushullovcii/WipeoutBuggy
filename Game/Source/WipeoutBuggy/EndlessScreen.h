@@ -69,7 +69,7 @@ private:
 	mutable FGeometry SignGeo;
 	mutable FBox2f SignBox = FBox2f(ForceInit);
 	mutable double SignSeen = -1.;
-	bool bOpen = false, bTowers = false, bPad = false, bMoving = false, bSure = false;
+	bool bOpen = false, bTowers = false, bPad = false, bMoving = false, bSure = false, bStickFree = false;
 	/** What is about to be replaced, and the chosen tower. */
 	FName Picked;
 	TWeakObjectPtr<ATowerActor> Chosen;

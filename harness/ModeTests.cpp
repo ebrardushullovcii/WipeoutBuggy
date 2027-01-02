@@ -1,9 +1,13 @@
-// Goes from one way to play into another in one process, like somebody who never closes the game: play modes <repo> <maps> [round | race | statics | tide | trip]
+// Goes from one way to play into another in one process, like somebody who never closes the game: play modes <repo> <maps> [round | race | statics | tide | trip | files | curtain]
 // A round and a race have to play the very same after Road Trip and Tower Defense as before them, and nothing that belongs to the whole game may still be changed.
 #include <iterator>
 #include <fstream>
 #include <filesystem>
 #include "Stage.h"
+#include "GiftShow.h"
+#include "PassportGifts.h"
+#include "RoundOfWeek.h"
+#include "Passport.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Checksum.h"
@@ -32,6 +36,7 @@
 
 void CloseLevel();
 std::string HashRaceWorld(UWorld* W);
+TSharedRef<SWidget> TripScreen(ATripHud* Hud);
 
 namespace
 {
@@ -193,6 +198,27 @@ namespace
 		}
 		std::printf("      %s left %d changed. Caches and things the next level sets itself are fine, settings of the whole game are not\n", Who, Count);
 	}
+
+	/** -Settle says that somebody plays. Then a trip waits behind its loading screen, and nothing moves and no key counts until it goes. */
+	void Curtain()
+	{
+		UWorld* W = Go(TEXT("Blank"), TEXT("-TripSeed=1 -Settle"), 1); ARoadTrip* T = W ? ARoadTrip::In(W) : nullptr; ABuggyPawn* Car = T ? T->Car() : nullptr;
+		if (!Car) { Say(false, "a trip opens"); return; }
+		APlayerController* C = W->GetFirstPlayerController(); ATripHud* Hud = W->SpawnActor<ATripHud>(); Hud->SetOwner(C);
+		const TSharedRef<SWidget> Screen = TripScreen(Hud); const FGeometry Geo = FGeometry::MakeRoot({ 1920, 1080 }, FSlateLayoutTransform(1.f));
+		const auto Step = [&] { W->Step(1.f / 60.f); FSlateWindowElementList List; Screen->Tick(Geo, FApp::Now_, 1.f / 60.f); Screen->OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1920, 1080), List, 0, FWidgetStyle(), true); };
+		Step(); Say(T->bSettling, "a trip starts behind its loading screen");
+		const float Clock = T->News.RoundSeconds; const FVector At = Car->GetActorLocation();
+		C->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W, IE_Pressed, 1.f));
+		C->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f));
+		for (int i = 0; i < 10; ++i) Step();
+		Say(T->bSettling && T->News.RoundSeconds == Clock && FVector::Dist2D(At, Car->GetActorLocation()) < 50. && !T->Pages.WantsMouse(*T), "nothing moves and no key counts behind it");
+		const double Until = FPlatformTime::Seconds() + 8.;
+		while (T->bSettling && FPlatformTime::Seconds() < Until) { Step(); usleep(4000); }
+		Say(!T->bSettling, "it goes by itself");
+		for (int i = 0; i < 60; ++i) Step();
+		Say(T->News.RoundSeconds > Clock + .5f, "and then the trip runs");
+	}
 }
 
 int TestModes(const std::string& InRepo, const std::string& InMaps, const std::string& Only)
@@ -202,8 +228,66 @@ int TestModes(const std::string& InRepo, const std::string& InMaps, const std::s
 	FHarnessFiles::Saved = "/tmp/modes/" + std::to_string(getpid()) + "/";
 	FStage::Wake(Repo);
 	FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str())));
+	if (Only == "curtain") { Curtain(); std::printf("%d failed\n", Failed); return Failed ? 1 : 0; } // on its own, because only the first level of a run can say that somebody plays
 	if (Runs("tide")) Say(Defense(40), "tower defense plays in its own level, with its towers, crowd and car");
 	if (Runs("trip")) Say(Trip(60), "a road trip plays");
+	if (Runs("passport"))
+	{
+		// The passport finds out by itself what is being played.
+		const auto Sees = [](const char* Mode) { for (int i = 0; i < 3; ++i) Passport::Watch(FStage::World, .5f); Say(Passport::Running() == FName(Mode), std::string("the passport sees ") + Mode + ", got " + std::string(TCHAR_TO_UTF8(*Passport::Running().ToString()))); };
+		Round(8); Sees("Wipeout");
+		Trip(8); Sees("Survival");
+		Defense(20); Sees("TowerDefense");
+		Always = TEXT(" -RaceTrip"); Race(12); Sees("Races"); Always.Reset();
+		CloseLevel(); Passport::Watch(nullptr, .5f); Passport::Watch(nullptr, .5f); Passport::Watch(nullptr, .5f);
+		Say(Passport::Running().IsNone(), "and nothing once it's over");
+	}
+	if (Runs("gifts"))
+	{
+		// Every figure, horn and show from the passport in every mode. They only look and sound: a round plays the same with and without them.
+		const std::string Plain = Round(40);
+		PassportGifts::Try[int32(EGift::Roof)] = "Duck"; PassportGifts::Try[int32(EGift::Horn)] = "HornGoose";
+		const std::string With = Round(40);
+		Say(Plain == With, "a round plays the same with somebody on the roof: " + Plain + " and " + With);
+		const auto All = [](const char* Mode)
+		{
+			UWorld* W = FStage::World; AGiftShow* Show = AGiftShow::Make(W); ABuggyPawn* Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(W, 0));
+			int Shows = 0, Ends = 0, Roofs = 0, Horns = 0;
+			for (const FPassportGift& G : PassportGifts::All())
+			{
+				PassportGifts::Try[int32(G.Kind)] = G.Name;
+				if (G.Kind == EGift::Show)
+				{
+					if (Car) Show->Celebrate(); else Show->Celebrate(FVector(0, 0, 500), 0.f, 3.f);
+					Shows += Show->IsCelebrating();
+					for (int i = 0; i < 60 * 12 && Show->IsCelebrating(); ++i) W->Step(1.f / 60.f);
+					Ends += !Show->IsCelebrating();
+				}
+				else if (G.Kind != EGift::Title) { Horns += G.Kind == EGift::Horn && AGiftShow::Honk(W); for (int i = 0; i < 40; ++i) W->Step(1.f / 60.f); Roofs += G.Kind == EGift::Roof; }
+			}
+			Say(Shows == 8 && Ends == 8 && Roofs == 20 && Horns == 12, std::string(Mode) + ": 20 figures, 12 horns and 8 shows play, got " + std::to_string(Roofs) + ", " + std::to_string(Horns) + ", " + std::to_string(Shows) + " and " + std::to_string(Ends) + " ended");
+		};
+		Round(4); All("Wipeout");
+		Trip(4); All("Survival");
+		Defense(6); All("Tower Defense");
+		Race(6); All("Races");
+		for (FName& N : PassportGifts::Try) N = NAME_None;
+	}
+	if (Runs("week"))
+	{
+		Round(1);
+		ARoundGame* R = Cast<ARoundController>(FStage::World->GetFirstPlayerController())->GetRound(); R->bQuiet = false;
+		const FMenuPick P = RoundOfWeek::Pick();
+		FRoundSetup S; S.Map = P.Map; S.Difficulty = P.Difficulty; S.Car = P.Car; S.Driver = P.Driver; S.Towers = P.Towers;
+		R->UseSetup(S); Say(RoundOfWeek::Is(*R), "the week's round is known when it's played");
+		S.Levels.Add("Engine", 2); R->UseSetup(S); Say(!RoundOfWeek::Is(*R), "and with an upgrade it isn't that round");
+		S.Levels.Reset(); S.Car = S.Car == "Buggy" ? FName("SnowCat") : FName("Buggy"); R->UseSetup(S); Say(!RoundOfWeek::Is(*R), "nor in another car");
+		S.Car = P.Car; R->UseSetup(S);
+		FRoundResult Lost; Lost.Cleared = 12; RoundOfWeek::Ended(*R, Lost);
+		Say(!RoundOfWeek::Done() && RoundOfWeek::BestWave() == 12, "a lost one keeps how far it got");
+		FRoundResult Won; Won.bWon = true; Won.Cleared = 30; RoundOfWeek::Ended(*R, Won); RoundOfWeek::Ended(*R, Won);
+		Say(RoundOfWeek::Done() && RoundOfWeek::Won() == 1 && Passport::DidToday(), "a won one counts once, and for today");
+	}
 	if (Runs("round"))
 	{
 		const std::string Before = Round(75), Again = Round(75);
@@ -235,7 +319,7 @@ int TestModes(const std::string& InRepo, const std::string& InMaps, const std::s
 			const auto Was = Before.find(Name);
 			if (Was != Before.end() && Was->second == Text) continue;
 			if (Name.find(".previous") != std::string::npos || Name.find(".older-") != std::string::npos || Name.rfind("player/Runs/", 0) == 0) continue; // copies of the same, and the log of the round that was left
-			const bool bOwn = Name.find("Trip") != std::string::npos || Name.find("Tide") != std::string::npos;
+			const bool bOwn = Name.find("Trip") != std::string::npos || Name.find("Tide") != std::string::npos || Name.rfind("player/Trophies", 0) == 0; // achievements and the passport belong to all modes
 			(bOwn ? Own : Changed) += " " + Name;
 		}
 		std::string Kept; for (const auto& [Name, Text] : Before) Kept += " " + Name + " (" + std::to_string(Text.size()) + ")";

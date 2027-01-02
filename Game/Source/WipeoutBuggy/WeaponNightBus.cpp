@@ -19,17 +19,18 @@ public:
 	virtual bool Fire(const FShot& W) override
 	{
 		if (!Car() || Routes.Num() >= Most) return false;
-		TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+		const TArray<FSurfer*> List = Seen(Near(CarFlat(), W.Reach, W), 2300.f); // across the picture, and not right at the lens
 		if (List.IsEmpty() && !Always()) return false;
 		FRoute R; R.W = W;
-		R.Stops.Add(Grounded(CarAt() - Ahead() * 1300.));
+		const double Hand = Dice().FRand() < 0.5f ? -1. : 1.;
+		R.Stops.Add(Grounded(CarAt() + Ahead() * 1700. + FVector(-Ahead().Y, Ahead().X, 0) * Hand * 2200.)); // it comes in from the side
 		for (int32 k = 0; k < FMath::Clamp(W.Count, 2, 10); ++k)
 		{
 			// The next stop: where many wait, and not right next to one it already has.
 			const FSurfer* S = Choose(List, 14, [&](const FSurfer& O)
 			{
 				double Close = 1e9; for (const FVector& P : R.Stops) Close = FMath::Min(Close, FVector::Dist2D(P, O.Pos));
-				return Close < 1100. ? -1e9f : float(Around(O.Flat(), 700.f)) * (InView(O.Pos) ? 2.5f : 1.f) + (O.Info->bBoss ? 12.f : 0.f) - float(FVector::Dist2D(R.Stops.Last(), O.Pos)) / 900.f;
+				return Close < 1100. ? -1e9f : float(Around(O.Flat(), 700.f)) + (O.Info->bBoss ? 12.f : 0.f) - float(FVector::Dist2D(R.Stops.Last(), O.Pos)) / 900.f;
 			});
 			const FVector P = S ? Grounded(S->Pos) : Grounded(CarAt() + Toward(Car()->GetActorRotation().Yaw + 70.f * k) * 2000.);
 			double Close = 1e9; for (const FVector& Q : R.Stops) Close = FMath::Min(Close, FVector::Dist2D(Q, P));

@@ -1,0 +1,16 @@
+Name,Land,Models,Many,Far,Scale,Z,Sea
+CoastSea,Coast,,0,0,1,-1.2,1
+CoastRocks,Coast,Map/Tuff_00+Map/Tuff_03+Map/Tuff_05,9,950,55,-12,0
+CoastLight,Coast,Map/Sunbreak_Light,2,1150,3.2,0,0
+MoonPeaks,Moon,Maps/Moon/Meshes/Cheese_peak_3+Maps/Moon/Meshes/Cheese_peak_2,8,820,2.6,-30,0
+RedwaterButtes,Redwater,Maps/Redwater/Meshes/Red_butte_0+Maps/Redwater/Meshes/Red_butte_1+Maps/Redwater/Meshes/Red_butte_2,15,900,1.7,-10,0
+DamMountains,Dam,Maps/Dam/Meshes/Far_mountains,2,0,1,-20,0
+DamLake,Dam,,0,0,1,-9,1
+ShipSea,Ship,,0,0,1,-26,1
+ShipWrecks,Ship,Maps/Ship/Meshes/Wreck_1+Maps/Ship/Meshes/Wreck_3+Maps/Ship/Meshes/Wreck_5,6,1000,1.5,-26,0
+CornLand,Corn,Maps/Corn/Meshes/Far_land,0,0,1,-9,0
+AirportLand,Airport,Maps/Airport/Meshes/Far_land,0,0,1,-8,0
+SkiMountains,Ski,Maps/Ski/Meshes/Mountains_1+Maps/Ski/Meshes/Mountains_2+Maps/Ski/Meshes/Mountains_3+Maps/Ski/Meshes/Mountains_4,0,0,1,-14,0
+ParkRides,Park,Trip/Park/Coaster_frame+Trip/Park/BigTop+Trip/Park/Coaster_frame,9,900,3.6,-8,0
+CitySkyline,City,Trip/City/Sky_coral+Trip/City/Sky_mint+Trip/City/Sky_violet,24,820,2.6,-10,0
+NapPillows,Nap,Trip/Nap/Pillows+Trip/Nap/Teddy+Trip/Nap/BedLamp,10,880,3.4,-12,0

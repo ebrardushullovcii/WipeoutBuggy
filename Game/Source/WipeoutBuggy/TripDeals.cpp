@@ -805,7 +805,7 @@ void TripDeals::ClearNow(ARoadTrip& Trip)
 
 namespace
 {
-	FTunePageMaker DealsPage(TEXT("Road Trip deals"), 48, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker DealsPage(TEXT("Survival deals"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

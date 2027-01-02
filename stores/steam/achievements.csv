@@ -1,0 +1,95 @@
+API Name,Display Name,Description,Hidden,Progress Stat,Min,Max,Icon,Icon while locked
+FirstWave,Lifeguard on Duty,Clear your first wave,No,,,,icons/FirstWave_ACHIEVED.png,icons/FirstWave_UNACHIEVED.png
+FirstFlip,Objects in Mirror Are Upside Down,Land a flip,No,,,,icons/FirstFlip_ACHIEVED.png,icons/FirstFlip_UNACHIEVED.png
+FirstUpgrade,It Makes a Noise Now,Buy your first upgrade in the garage,No,,,,icons/FirstUpgrade_ACHIEVED.png,icons/FirstUpgrade_UNACHIEVED.png
+FirstLoss,Learning Experience,Lose a round. The tank forgives you,No,,,,icons/FirstLoss_ACHIEVED.png,icons/FirstLoss_UNACHIEVED.png
+FirstSuper,"Two Bad Ideas, One Good One",Merge your first super weapon,No,,,,icons/FirstSuper_ACHIEVED.png,icons/FirstSuper_UNACHIEVED.png
+SecondDriver,Carpool,Get a second driver,No,n_SecondDriver,0,2,icons/SecondDriver_ACHIEVED.png,icons/SecondDriver_UNACHIEVED.png
+WinCoast,Beach Property,Win on Sunbreak Cay,No,,,,icons/WinCoast_ACHIEVED.png,icons/WinCoast_UNACHIEVED.png
+WinRedwater,Dry Humor,Win in Redwater,No,,,,icons/WinRedwater_ACHIEVED.png,icons/WinRedwater_UNACHIEVED.png
+WinDam,Nobody Pulled the Plug,Win at the giant dam,No,,,,icons/WinDam_ACHIEVED.png,icons/WinDam_UNACHIEVED.png
+WinShip,Still Floating,Win on Unsinkable 7,No,,,,icons/WinShip_ACHIEVED.png,icons/WinShip_UNACHIEVED.png
+WinCorn,All Ears,Win in Crop Circle County,No,,,,icons/WinCorn_ACHIEVED.png,icons/WinCorn_UNACHIEVED.png
+WinAirport,Nothing to Declare,Win at Lost Luggage International,No,,,,icons/WinAirport_ACHIEVED.png,icons/WinAirport_UNACHIEVED.png
+WinSki,All Downhill from Here,Win at Off-Piste,No,,,,icons/WinSki_ACHIEVED.png,icons/WinSki_UNACHIEVED.png
+WinMoon,One Small Bump for a Buggy,Win on Moon Beach,No,,,,icons/WinMoon_ACHIEVED.png,icons/WinMoon_UNACHIEVED.png
+HardOnce,Factor Zero,Win a map on Hard,No,,,,icons/HardOnce_ACHIEVED.png,icons/HardOnce_UNACHIEVED.png
+HardAll,Third-Degree Sunburn,Win every map on Hard,No,,,,icons/HardAll_ACHIEVED.png,icons/HardAll_UNACHIEVED.png
+StarsAll,Would Stay Again,Earn every star on every map,No,,,,icons/StarsAll_ACHIEVED.png,icons/StarsAll_UNACHIEVED.png
+CleanTank,Not a Drop Spilled,Win a full round without a scratch on the tank,No,,,,icons/CleanTank_ACHIEVED.png,icons/CleanTank_UNACHIEVED.png
+FewTowers,Less Is More,Win a full round after building 3 towers at most,No,,,,icons/FewTowers_ACHIEVED.png,icons/FewTowers_UNACHIEVED.png
+AirTime,Frequent Flyer Smiles,Stay in the air for 4 seconds in one jump,No,n_AirTime,0,4,icons/AirTime_ACHIEVED.png,icons/AirTime_UNACHIEVED.png
+TwentyFlips,Motion Sickness Bag,Land 20 flips in one round,No,n_TwentyFlips,0,20,icons/TwentyFlips_ACHIEVED.png,icons/TwentyFlips_UNACHIEVED.png
+RamRound,No Brakes Required,Ram 500 surfers in one round,No,n_RamRound,0,500,icons/RamRound_ACHIEVED.png,icons/RamRound_UNACHIEVED.png
+BigCrowd,Personal Space,"Have 1,500 surfers on the map at the same time",No,n_BigCrowd,0,1500,icons/BigCrowd_ACHIEVED.png,icons/BigCrowd_UNACHIEVED.png
+BossLanding,Boss on Your Bumper,Land on a boss,No,,,,icons/BossLanding_ACHIEVED.png,icons/BossLanding_UNACHIEVED.png
+FourTricks,Show-Offs,Have 4 evolved weapons on your car at the same time,No,n_FourTricks,0,4,icons/FourTricks_ACHIEVED.png,icons/FourTricks_UNACHIEVED.png
+Endless5,Unpaid Overtime,Clear 5 extra waves in Endless,No,n_Endless5,0,5,icons/Endless5_ACHIEVED.png,icons/Endless5_UNACHIEVED.png
+Endless10,We Live Here Now,Clear 10 extra waves in Endless,No,n_Endless10,0,10,icons/Endless10_ACHIEVED.png,icons/Endless10_UNACHIEVED.png
+Endless20,Please Go Home,Clear 20 extra waves in Endless,No,n_Endless20,0,20,icons/Endless20_ACHIEVED.png,icons/Endless20_UNACHIEVED.png
+CarsAll,No Room for the Car,Own every car from the garage,No,,,,icons/CarsAll_ACHIEVED.png,icons/CarsAll_UNACHIEVED.png
+DriversAll,Full Minibus,Bring every driver on board,No,,,,icons/DriversAll_ACHIEVED.png,icons/DriversAll_UNACHIEVED.png
+CarFinished,Warranty Void,Upgrade everything on one car,No,,,,icons/CarFinished_ACHIEVED.png,icons/CarFinished_UNACHIEVED.png
+HatsAll,One Head Too Few,Win every hat for the water tank,No,,,,icons/HatsAll_ACHIEVED.png,icons/HatsAll_UNACHIEVED.png
+SupersAll,Mad Scientist's License,Have every super weapon once,No,,,,icons/SupersAll_ACHIEVED.png,icons/SupersAll_UNACHIEVED.png
+MergesOne,Renovation,Merge two towers in Endless,No,,,,icons/MergesOne_ACHIEVED.png,icons/MergesOne_UNACHIEVED.png
+MergesAll,Urban Planning,Have every merged tower once,No,,,,icons/MergesAll_ACHIEVED.png,icons/MergesAll_UNACHIEVED.png
+GuestList,Guest List,Meet every special kind of surfer,No,,,,icons/GuestList_ACHIEVED.png,icons/GuestList_UNACHIEVED.png
+Kills1M,Population: You,"Beat 1,000,000 surfers",No,n_Kills1M,0,1000000,icons/Kills1M_ACHIEVED.png,icons/Kills1M_UNACHIEVED.png
+Rounds50,Season Ticket,Play 50 rounds,No,n_Rounds50,0,50,icons/Rounds50_ACHIEVED.png,icons/Rounds50_UNACHIEVED.png
+DriftHour,The Long Way Around,Drift for an hour in total,No,n_DriftHour,0,3600,icons/DriftHour_ACHIEVED.png,icons/DriftHour_UNACHIEVED.png
+FarDrive,"Oil Change, Please","Drive 1,000 km in total",No,n_FarDrive,0,1000,icons/FarDrive_ACHIEVED.png,icons/FarDrive_UNACHIEVED.png
+CartFound,Ten Items or Less,Put the shopping cart back together,Yes,,,,icons/CartFound_ACHIEVED.png,icons/CartFound_UNACHIEVED.png
+SeaDives,Not a Boat,Drive into the sea 25 times,Yes,,,,icons/SeaDives_ACHIEVED.png,icons/SeaDives_UNACHIEVED.png
+IdleWave,Management Material,Do nothing for a whole wave and survive it,Yes,,,,icons/IdleWave_ACHIEVED.png,icons/IdleWave_UNACHIEVED.png
+WaveOneLoss,Speed Run,Lose the round in the very first wave,Yes,,,,icons/WaveOneLoss_ACHIEVED.png,icons/WaveOneLoss_UNACHIEVED.png
+LastWaveLoss,You Had One Job,Lose the round in the very last wave,Yes,,,,icons/LastWaveLoss_ACHIEVED.png,icons/LastWaveLoss_UNACHIEVED.png
+HonkFifty,They Can Hear You,Honk 50 times,Yes,,,,icons/HonkFifty_ACHIEVED.png,icons/HonkFifty_UNACHIEVED.png
+TripFirst,Are We There Yet?,Go on your first road trip,No,,,,icons/TripFirst_ACHIEVED.png,icons/TripFirst_UNACHIEVED.png
+TripWin,We Are There,Finish a road trip,No,,,,icons/TripWin_ACHIEVED.png,icons/TripWin_UNACHIEVED.png
+TripWins10,Frequent Driver Program,Finish 10 road trips,No,n_TripWins10,0,10,icons/TripWins10_ACHIEVED.png,icons/TripWins10_UNACHIEVED.png
+RoutesAll,Every Exit,Finish every route,No,,,,icons/RoutesAll_ACHIEVED.png,icons/RoutesAll_UNACHIEVED.png
+HardestOne,No Refunds on Gas,Finish a route on the hardest level,No,,,,icons/HardestOne_ACHIEVED.png,icons/HardestOne_UNACHIEVED.png
+HardestAll,The Road Gives Up,Finish every route on the hardest level,No,,,,icons/HardestAll_ACHIEVED.png,icons/HardestAll_UNACHIEVED.png
+TripKills1M,Roadside Assistance,"Beat 1,000,000 surfers on road trips",No,n_TripKills1M,0,1000000,icons/TripKills1M_ACHIEVED.png,icons/TripKills1M_UNACHIEVED.png
+TripKills10M,Traffic Report,"Beat 10,000,000 surfers on road trips",No,n_TripKills10M,0,10000000,icons/TripKills10M_ACHIEVED.png,icons/TripKills10M_UNACHIEVED.png
+TripFar,Are We Still in the Same Country?,"Drive 1,000 km on road trips",No,n_TripFar,0,1000,icons/TripFar_ACHIEVED.png,icons/TripFar_UNACHIEVED.png
+TripBossOne,Roadblock Removed,Beat a boss on the road,No,,,,icons/TripBossOne_ACHIEVED.png,icons/TripBossOne_UNACHIEVED.png
+TripBosses100,Hundred-Boss Pileup,Beat 100 bosses on the road,No,n_TripBosses100,0,100,icons/TripBosses100_ACHIEVED.png,icons/TripBosses100_UNACHIEVED.png
+Challenges25,Bucket List,Complete 25 challenges in Survival,No,n_Challenges25,0,25,icons/Challenges25_ACHIEVED.png,icons/Challenges25_UNACHIEVED.png
+Challenges100,Bigger Bucket,Complete 100 challenges in Survival,No,n_Challenges100,0,100,icons/Challenges100_ACHIEVED.png,icons/Challenges100_UNACHIEVED.png
+ChallengesAll,Nothing Left to Tow,Complete every challenge in Survival,No,,,,icons/ChallengesAll_ACHIEVED.png,icons/ChallengesAll_UNACHIEVED.png
+DareOne,Hold My Popsicle,Win a dare,No,,,,icons/DareOne_ACHIEVED.png,icons/DareOne_UNACHIEVED.png
+DaresAll,Insurance Hung Up,Win every dare,No,,,,icons/DaresAll_ACHIEVED.png,icons/DaresAll_UNACHIEVED.png
+AlbumAll,Wish You Were Here,Fill the whole album,No,,,,icons/AlbumAll_ACHIEVED.png,icons/AlbumAll_UNACHIEVED.png
+TripLong,I Said No Bathroom Breaks,Last 25 minutes on one road trip,No,n_TripLong,0,25,icons/TripLong_ACHIEVED.png,icons/TripLong_UNACHIEVED.png
+TideFirst,Low Tide,Hold your first island,No,,,,icons/TideFirst_ACHIEVED.png,icons/TideFirst_UNACHIEVED.png
+TideFive,Island Hopping,Hold 5 islands,No,n_TideFive,0,5,icons/TideFive_ACHIEVED.png,icons/TideFive_UNACHIEVED.png
+TideAll,The Whole Archipelago,Hold every island,No,,,,icons/TideAll_ACHIEVED.png,icons/TideAll_UNACHIEVED.png
+StormOne,Umbrella Optional,Hold an island on Storm,No,,,,icons/StormOne_ACHIEVED.png,icons/StormOne_UNACHIEVED.png
+StormAll,Weather Permitting,Hold every island on Storm,No,,,,icons/StormAll_ACHIEVED.png,icons/StormAll_UNACHIEVED.png
+TideStars60,Three Out of Three Lifeguards,Earn 60 stars in Tower Defense,No,n_TideStars60,0,60,icons/TideStars60_ACHIEVED.png,icons/TideStars60_UNACHIEVED.png
+TideStarsAll,Clear Night Sky,Earn every star in Tower Defense,No,,,,icons/TideStarsAll_ACHIEVED.png,icons/TideStarsAll_UNACHIEVED.png
+FirstJob,Odd Jobs,Do a job on an island,No,,,,icons/FirstJob_ACHIEVED.png,icons/FirstJob_UNACHIEVED.png
+JobsAll,Employee of the Decade,Do every job on every island,No,,,,icons/JobsAll_ACHIEVED.png,icons/JobsAll_UNACHIEVED.png
+Medals10,Heavy Shirt,Earn 10 medals in Tower Defense,No,n_Medals10,0,10,icons/Medals10_ACHIEVED.png,icons/Medals10_UNACHIEVED.png
+DayOne,Tide of the Day,Win a game of the day,No,,,,icons/DayOne_ACHIEVED.png,icons/DayOne_UNACHIEVED.png
+DayWeek,No Day at the Beach,Win 7 games of the day,No,n_DayWeek,0,7,icons/DayWeek_ACHIEVED.png,icons/DayWeek_UNACHIEVED.png
+MergeOne,Load-Bearing Glue,Glue two towers together,No,,,,icons/MergeOne_ACHIEVED.png,icons/MergeOne_UNACHIEVED.png
+MergeAll,Glued to the Job,Build every glued tower,No,,,,icons/MergeAll_ACHIEVED.png,icons/MergeAll_UNACHIEVED.png
+LegendOne,Tower With a Capital T,Turn a tower into a legend,No,,,,icons/LegendOne_ACHIEVED.png,icons/LegendOne_UNACHIEVED.png
+GnormanMet,Gnome Man Is an Island,Find Gnorman,Yes,,,,icons/GnormanMet_ACHIEVED.png,icons/GnormanMet_UNACHIEVED.png
+FirstRace,Left Lane Enthusiast,Win your first race,No,,,,icons/FirstRace_ACHIEVED.png,icons/FirstRace_UNACHIEVED.png
+CupFirst,It Holds Two Pints,Win a trophy in any cup,No,,,,icons/CupFirst_ACHIEVED.png,icons/CupFirst_UNACHIEVED.png
+CupGold,Mostly Gold Paint,Win a cup,No,,,,icons/CupGold_ACHIEVED.png,icons/CupGold_UNACHIEVED.png
+CupStorm,They Did Not Bring Sandwiches,Win a cup on Storm Warning,No,,,,icons/CupStorm_ACHIEVED.png,icons/CupStorm_UNACHIEVED.png
+WholeTank,Every Last Drop,Win The Whole Tank,No,,,,icons/WholeTank_ACHIEVED.png,icons/WholeTank_UNACHIEVED.png
+DuelsAll,Nobody Left to Honk At,Beat all seven Tank Chasers in a duel,No,,,,icons/DuelsAll_ACHIEVED.png,icons/DuelsAll_UNACHIEVED.png
+MedalGold,Faster Than My Own Shadow,Win a gold medal in a time trial,No,,,,icons/MedalGold_ACHIEVED.png,icons/MedalGold_UNACHIEVED.png
+MedalsAll,Metal Detector Goes Wild,Win a medal on every course,No,,,,icons/MedalsAll_ACHIEVED.png,icons/MedalsAll_UNACHIEVED.png
+RacesAll,Traffic Was Terrible,Win every race,No,,,,icons/RacesAll_ACHIEVED.png,icons/RacesAll_UNACHIEVED.png
+RaceStyle,Points for Presentation,Score 10 style hits in a race you finish,No,n_RaceStyle,0,10,icons/RaceStyle_ACHIEVED.png,icons/RaceStyle_UNACHIEVED.png
+CartRace,Express Checkout,Win a race in the shopping cart,Yes,,,,icons/CartRace_ACHIEVED.png,icons/CartRace_UNACHIEVED.png
+LastPlace,Scenic Route,Finish a race in last place,Yes,,,,icons/LastPlace_ACHIEVED.png,icons/LastPlace_UNACHIEVED.png
+FourModes,Jack of All Tires,Play all four modes,No,n_FourModes,0,4,icons/FourModes_ACHIEVED.png,icons/FourModes_UNACHIEVED.png
+Barefoot,Look Ma No Upgrades,Win something barefoot,No,,,,icons/Barefoot_ACHIEVED.png,icons/Barefoot_UNACHIEVED.png

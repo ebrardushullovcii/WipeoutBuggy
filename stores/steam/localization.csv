@@ -1,0 +1,189 @@
+api_name,field,english
+FirstWave,name,Lifeguard on Duty
+FirstWave,description,Clear your first wave
+FirstFlip,name,Objects in Mirror Are Upside Down
+FirstFlip,description,Land a flip
+FirstUpgrade,name,It Makes a Noise Now
+FirstUpgrade,description,Buy your first upgrade in the garage
+FirstLoss,name,Learning Experience
+FirstLoss,description,Lose a round. The tank forgives you
+FirstSuper,name,"Two Bad Ideas, One Good One"
+FirstSuper,description,Merge your first super weapon
+SecondDriver,name,Carpool
+SecondDriver,description,Get a second driver
+WinCoast,name,Beach Property
+WinCoast,description,Win on Sunbreak Cay
+WinRedwater,name,Dry Humor
+WinRedwater,description,Win in Redwater
+WinDam,name,Nobody Pulled the Plug
+WinDam,description,Win at the giant dam
+WinShip,name,Still Floating
+WinShip,description,Win on Unsinkable 7
+WinCorn,name,All Ears
+WinCorn,description,Win in Crop Circle County
+WinAirport,name,Nothing to Declare
+WinAirport,description,Win at Lost Luggage International
+WinSki,name,All Downhill from Here
+WinSki,description,Win at Off-Piste
+WinMoon,name,One Small Bump for a Buggy
+WinMoon,description,Win on Moon Beach
+HardOnce,name,Factor Zero
+HardOnce,description,Win a map on Hard
+HardAll,name,Third-Degree Sunburn
+HardAll,description,Win every map on Hard
+StarsAll,name,Would Stay Again
+StarsAll,description,Earn every star on every map
+CleanTank,name,Not a Drop Spilled
+CleanTank,description,Win a full round without a scratch on the tank
+FewTowers,name,Less Is More
+FewTowers,description,Win a full round after building 3 towers at most
+AirTime,name,Frequent Flyer Smiles
+AirTime,description,Stay in the air for 4 seconds in one jump
+TwentyFlips,name,Motion Sickness Bag
+TwentyFlips,description,Land 20 flips in one round
+RamRound,name,No Brakes Required
+RamRound,description,Ram 500 surfers in one round
+BigCrowd,name,Personal Space
+BigCrowd,description,"Have 1,500 surfers on the map at the same time"
+BossLanding,name,Boss on Your Bumper
+BossLanding,description,Land on a boss
+FourTricks,name,Show-Offs
+FourTricks,description,Have 4 evolved weapons on your car at the same time
+Endless5,name,Unpaid Overtime
+Endless5,description,Clear 5 extra waves in Endless
+Endless10,name,We Live Here Now
+Endless10,description,Clear 10 extra waves in Endless
+Endless20,name,Please Go Home
+Endless20,description,Clear 20 extra waves in Endless
+CarsAll,name,No Room for the Car
+CarsAll,description,Own every car from the garage
+DriversAll,name,Full Minibus
+DriversAll,description,Bring every driver on board
+CarFinished,name,Warranty Void
+CarFinished,description,Upgrade everything on one car
+HatsAll,name,One Head Too Few
+HatsAll,description,Win every hat for the water tank
+SupersAll,name,Mad Scientist's License
+SupersAll,description,Have every super weapon once
+MergesOne,name,Renovation
+MergesOne,description,Merge two towers in Endless
+MergesAll,name,Urban Planning
+MergesAll,description,Have every merged tower once
+GuestList,name,Guest List
+GuestList,description,Meet every special kind of surfer
+Kills1M,name,Population: You
+Kills1M,description,"Beat 1,000,000 surfers"
+Rounds50,name,Season Ticket
+Rounds50,description,Play 50 rounds
+DriftHour,name,The Long Way Around
+DriftHour,description,Drift for an hour in total
+FarDrive,name,"Oil Change, Please"
+FarDrive,description,"Drive 1,000 km in total"
+CartFound,name,Ten Items or Less
+CartFound,description,Put the shopping cart back together
+SeaDives,name,Not a Boat
+SeaDives,description,Drive into the sea 25 times
+IdleWave,name,Management Material
+IdleWave,description,Do nothing for a whole wave and survive it
+WaveOneLoss,name,Speed Run
+WaveOneLoss,description,Lose the round in the very first wave
+LastWaveLoss,name,You Had One Job
+LastWaveLoss,description,Lose the round in the very last wave
+HonkFifty,name,They Can Hear You
+HonkFifty,description,Honk 50 times
+TripFirst,name,Are We There Yet?
+TripFirst,description,Go on your first road trip
+TripWin,name,We Are There
+TripWin,description,Finish a road trip
+TripWins10,name,Frequent Driver Program
+TripWins10,description,Finish 10 road trips
+RoutesAll,name,Every Exit
+RoutesAll,description,Finish every route
+HardestOne,name,No Refunds on Gas
+HardestOne,description,Finish a route on the hardest level
+HardestAll,name,The Road Gives Up
+HardestAll,description,Finish every route on the hardest level
+TripKills1M,name,Roadside Assistance
+TripKills1M,description,"Beat 1,000,000 surfers on road trips"
+TripKills10M,name,Traffic Report
+TripKills10M,description,"Beat 10,000,000 surfers on road trips"
+TripFar,name,Are We Still in the Same Country?
+TripFar,description,"Drive 1,000 km on road trips"
+TripBossOne,name,Roadblock Removed
+TripBossOne,description,Beat a boss on the road
+TripBosses100,name,Hundred-Boss Pileup
+TripBosses100,description,Beat 100 bosses on the road
+Challenges25,name,Bucket List
+Challenges25,description,Complete 25 challenges in Survival
+Challenges100,name,Bigger Bucket
+Challenges100,description,Complete 100 challenges in Survival
+ChallengesAll,name,Nothing Left to Tow
+ChallengesAll,description,Complete every challenge in Survival
+DareOne,name,Hold My Popsicle
+DareOne,description,Win a dare
+DaresAll,name,Insurance Hung Up
+DaresAll,description,Win every dare
+AlbumAll,name,Wish You Were Here
+AlbumAll,description,Fill the whole album
+TripLong,name,I Said No Bathroom Breaks
+TripLong,description,Last 25 minutes on one road trip
+TideFirst,name,Low Tide
+TideFirst,description,Hold your first island
+TideFive,name,Island Hopping
+TideFive,description,Hold 5 islands
+TideAll,name,The Whole Archipelago
+TideAll,description,Hold every island
+StormOne,name,Umbrella Optional
+StormOne,description,Hold an island on Storm
+StormAll,name,Weather Permitting
+StormAll,description,Hold every island on Storm
+TideStars60,name,Three Out of Three Lifeguards
+TideStars60,description,Earn 60 stars in Tower Defense
+TideStarsAll,name,Clear Night Sky
+TideStarsAll,description,Earn every star in Tower Defense
+FirstJob,name,Odd Jobs
+FirstJob,description,Do a job on an island
+JobsAll,name,Employee of the Decade
+JobsAll,description,Do every job on every island
+Medals10,name,Heavy Shirt
+Medals10,description,Earn 10 medals in Tower Defense
+DayOne,name,Tide of the Day
+DayOne,description,Win a game of the day
+DayWeek,name,No Day at the Beach
+DayWeek,description,Win 7 games of the day
+MergeOne,name,Load-Bearing Glue
+MergeOne,description,Glue two towers together
+MergeAll,name,Glued to the Job
+MergeAll,description,Build every glued tower
+LegendOne,name,Tower With a Capital T
+LegendOne,description,Turn a tower into a legend
+GnormanMet,name,Gnome Man Is an Island
+GnormanMet,description,Find Gnorman
+FirstRace,name,Left Lane Enthusiast
+FirstRace,description,Win your first race
+CupFirst,name,It Holds Two Pints
+CupFirst,description,Win a trophy in any cup
+CupGold,name,Mostly Gold Paint
+CupGold,description,Win a cup
+CupStorm,name,They Did Not Bring Sandwiches
+CupStorm,description,Win a cup on Storm Warning
+WholeTank,name,Every Last Drop
+WholeTank,description,Win The Whole Tank
+DuelsAll,name,Nobody Left to Honk At
+DuelsAll,description,Beat all seven Tank Chasers in a duel
+MedalGold,name,Faster Than My Own Shadow
+MedalGold,description,Win a gold medal in a time trial
+MedalsAll,name,Metal Detector Goes Wild
+MedalsAll,description,Win a medal on every course
+RacesAll,name,Traffic Was Terrible
+RacesAll,description,Win every race
+RaceStyle,name,Points for Presentation
+RaceStyle,description,Score 10 style hits in a race you finish
+CartRace,name,Express Checkout
+CartRace,description,Win a race in the shopping cart
+LastPlace,name,Scenic Route
+LastPlace,description,Finish a race in last place
+FourModes,name,Jack of All Tires
+FourModes,description,Play all four modes
+Barefoot,name,Look Ma No Upgrades
+Barefoot,description,Win something barefoot

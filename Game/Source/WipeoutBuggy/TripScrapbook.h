@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 class ARoadTrip;
+struct FTripTile;
 
 /** What is collected over many trips: a license plate for every car and level that was finished, and letters from the drivers. In TripScrapbook.cpp. */
 namespace TripScrapbook
@@ -43,6 +44,8 @@ namespace TripScrapbook
 	/** Things that came since somebody last looked at the page. */
 	int32 News();
 	void Seen();
+	/** The photos of bosses, from TripBossPhotos.cpp. */
+	TArray<FTripTile> PhotoTiles();
 	void Reload();
 
 	// ---- for F1 and the tests

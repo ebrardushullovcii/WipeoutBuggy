@@ -159,7 +159,7 @@ void SRoundScreens::Opened()
 	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = bViewHeld = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = bPhoneAll = false;
 	RepeatKey = FKey(); bRepeated = false;
-	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
+	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = bMouse = false;
 	PanBy = FVector2f::ZeroVector;
 	bFollow = false;
 	ResetBuildView();
@@ -1694,7 +1694,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
 {
 	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite-captain") }, { "SharkRider", TEXT("enemy-boss-shark-rider") }, { "SurferKing", TEXT("enemy-boss-surfer-king") },
-		{ "RiggedRita", TEXT("enemy-boss-rigged-rita") }, { "PlanetGouda", TEXT("enemy-boss-planet-gouda") }, { "LordThermidor", TEXT("enemy-boss-lord-thermidor") }, { "CuckooKlaus", TEXT("enemy-boss-cuckoo-klaus") }, { "BigBrenda", TEXT("enemy-boss-big-brenda") }, { "ExcessBaggage", TEXT("enemy-boss-excess-baggage") },
+		{ "RedLightFred", TEXT("enemy-boss-red-light-fred") }, { "Lefty", TEXT("enemy-boss-lefty") }, { "RiggedRita", TEXT("enemy-boss-rigged-rita") }, { "PlanetGouda", TEXT("enemy-boss-planet-gouda") }, { "LordThermidor", TEXT("enemy-boss-lord-thermidor") }, { "CuckooKlaus", TEXT("enemy-boss-cuckoo-klaus") }, { "BigBrenda", TEXT("enemy-boss-big-brenda") }, { "ExcessBaggage", TEXT("enemy-boss-excess-baggage") },
 		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-noodles") }, { "SurferKitchen", TEXT("enemy-tough") }, { "WorriedMum", TEXT("enemy-mum") }, { "MelonDad", TEXT("enemy-melon-dad") }, { "Twins", TEXT("enemy-twins") }, { "Builder", TEXT("enemy-builder") }, { "Lullaby", TEXT("enemy-lullaby") }, { "Beachcomber", TEXT("enemy-beachcomber") }, { "Sneak", TEXT("enemy-sneak") }, { "Hitchhiker", TEXT("enemy-hitchhiker") }, { "TireRoller", TEXT("enemy-tire-roller") }, { "BalloonSeller", TEXT("enemy-balloon-seller") } };
 	const TCHAR* const* I = Icons.Find(Enemy);
 	if (!I) return TEXT("enemy-surfer");
@@ -3606,6 +3606,7 @@ void SRoundScreens::Click()
 bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
+	if (K.IsGamepadKey()) bMouse = false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
 	if (K == EKeys::Gamepad_Special_Left && Round->IsBuilding()) bViewHeld = true;
 	if (Round->IsBuilding() && !Round->IsPaused() && !Selling() && Purchases.Available() &&

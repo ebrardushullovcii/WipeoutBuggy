@@ -9,7 +9,7 @@ Overtime,Are we there yet?,Minutes,Trip,25,Card,Trophy,Last 25 minutes
 FiveTrips,Back on the road,Trips,Total,10,Driver,Kevin,Start 10 trips
 HundredKos,Excuse me,Kills,Trip,3000,Card,CoconutMortar,"Beat 3,000 surfers in one trip"
 FiveHundred,Coming through,Kills,Trip,90000,Driver,Pinchy,"Beat 90,000 surfers in one trip"
-TwoThousand,Rush hour,Kills,Trip,150000,Card,ChainReaction,"Beat 150,000 surfers in one trip"
+TwoThousand,Bumper crop,Kills,Trip,150000,Card,ChainReaction,"Beat 150,000 surfers in one trip"
 TenThousand,Everybody off the beach,Kills,Total,2000000,Card,WhaleDrop,Beat 2 million surfers in total
 HighLevel,Overqualified,Level,Trip,52,Car,StretchLimo,Reach level 52
 Bulldozer,Bull in a beach shop,Rammed,Trip,2000,Car,MonsterTruck,"Ram 2,000 surfers in one trip"
@@ -26,7 +26,7 @@ DoubleFlip,Three times around,BestFlips,Trip,3,Card,ShowOff,Land a triple flip
 FastLane,Fast lane,TopSpeedSeconds,Trip,780,Car,Dragster,Drive at top speed for 13 minutes in one trip
 FarAway,Far from home,Metres,Trip,24000,Card,NoSpeedLimit,Drive 24 km in one trip
 Tourist,Tourist,Zones,Trip,7,Car,LostLuggage,See 7 kinds of land in one trip
-WorldTour,World tour,Zones,Trip,8,Card,ScenicRoute,See all 8 kinds of land in one trip
+WorldTour,World tour,Zones,Trip,8,Card,ScenicRoute,See 8 kinds of land in one trip
 FiveChests,Finders keepers,Chests,Trip,70,Car,IceCreamTruck,Open 70 chests in one trip
 FiftyChests,Souvenir shop,Chests,Total,700,Card,TollRoad,Open 700 chests in total
 ThiefCatcher,Stop thief!,Thieves,Total,25,Driver,LuckyLou,Catch 25 chest thieves in total

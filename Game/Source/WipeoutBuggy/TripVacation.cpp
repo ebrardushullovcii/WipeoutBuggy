@@ -8,6 +8,7 @@
 //   Up 2, Chest 1, Gold 1   levels and chests at the start of the next drive
 //   Luck .5 Heal 1          the rest of it only happens so often. All Luck of one choice is one throw: .5 and .5 are either the one or the other
 #include "TripVacation.h"
+#include "Misc/ScopeExit.h"
 #include "Arsenal.h"
 #include "Dom/JsonObject.h"
 #include "GameModes.h"
@@ -95,7 +96,7 @@ namespace
 	const FStopInfo* KindOf(FName N) { return Named(StopKinds(), N); }
 
 	bool Has(FName Feature) { return FTripBook::Get().IsOpenAlways("Feature", Feature); }
-	const TCHAR* LevelNames[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Wipeout") };
+	const TCHAR* LevelNames[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Storm") };
 	constexpr int32 MostStamps = 4, FirstSpare = 2;
 	FName StampKey(FName Vacation) { return FName(*(TEXT("Stamp.") + Vacation.ToString())); }
 
@@ -253,7 +254,8 @@ namespace
 	{
 		const float N = S.Amount + S.PerRow * Row;
 		const int32 Sec = FMath::RoundToInt(N * 60.f);
-		const FString Time = Sec % 60 ? FString::Printf(TEXT("%d:%02d minutes"), Sec / 60, Sec % 60) : FString::Printf(TEXT("%d minutes"), Sec / 60);
+		const int32 Min = Sec / 60;
+		const FString Time = Sec % 60 ? FString::Printf(TEXT("%d:%02d minutes"), Min, Sec % 60) : FString::Printf(TEXT("%d %s"), Min, Min == 1 ? TEXT("minute") : TEXT("minutes"));
 		return S.What.Replace(TEXT("{T}"), *Time).Replace(TEXT("{N}"), *Number(FMath::RoundToInt(N)));
 	}
 
@@ -277,6 +279,7 @@ namespace
 		if (Trip) MetaOf(*Trip).Count("Money", Pays);
 		T.Cash = FMath::RoundToInt(Pays);
 		T.Phase = bWon ? EPhase::Done : EPhase::Over;
+		if (Trip) Trip->Noise2D(bWon ? "trip_stamp" : "trip_tow_truck");
 	}
 
 	int32 TestVacation = 0, TestStop = 0;
@@ -595,9 +598,14 @@ namespace
 	void Restart(ARoadTrip& Trip) { FTripVacation::Restart(Trip); }
 }
 
+namespace { FName Chosen = "TripBuys"; }
+FName TripVacation::ChoiceSound() { return Chosen; }
+
 bool FTripVacation::Choose(ARoadTrip& Trip, int32 i)
 {
 	FTour& T = Tour();
+	const int32 Had = T.Keeps.Num();
+	ON_SCOPE_EXIT { Chosen = T.Keeps.Num() > Had ? FName("trip_keepsake") : T.Phase == EPhase::Meet ? FName("trip_meeting") : FName("TripBuys"); };
 	if (i < 0 || i >= TripVacation::Choices()) return false;
 	const auto OnTheRoad = [&T] { T.Phase = EPhase::Way; T.Offer.Reset(); T.Met = NAME_None; T.Write(); return true; };
 	switch (T.Phase)
@@ -766,7 +774,7 @@ FTripExtra& TheTripVacation() { static FTripVacation Only; return Only; }
 
 namespace
 {
-	FTunePageMaker VacationsPage(TEXT("Road Trip vacations"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker VacationsPage(TEXT("Survival vacations"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		P.Choice(TEXT("Pack for this one now (Enter)"), NAME_None, [] { TArray<FString> All; for (const FVacationInfo& V : Vacations()) All.Add(V.Title); return All; }, [] { return TestVacation; }, [](int32 I) { TestVacation = I; }).Starts(0)

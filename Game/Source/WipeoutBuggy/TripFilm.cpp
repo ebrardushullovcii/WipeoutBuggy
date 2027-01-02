@@ -1,4 +1,5 @@
 #include "TripFilm.h"
+#include "TripSecondHalf.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -45,6 +46,11 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		Film->Sight = 0;
 		FParse::Value(Line, TEXT("PlacesOf="), Film->PlacesOf);
 		Film->bPostcards = FParse::Param(Line, TEXT("Postcards"));
+		FParse::Value(Line, TEXT("Spots="), Film->Spots);
+		FParse::Value(Line, TEXT("Try="), Film->TryOut, false);
+		if ((Film->bSightShots = FParse::Param(Line, TEXT("Sights")))) Film->Spots = 8;
+		FParse::Value(Line, TEXT("SightFrom="), Film->SightFrom); FParse::Value(Line, TEXT("SightBack="), Film->SightBack);
+		if (FParse::Param(Line, TEXT("LandShots"))) Film->bLandShots = Film->bPostcards = true;
 		FTripTips::bOn = false;
 		return Film;
 	}
@@ -66,6 +72,8 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		FParse::Value(Line, TEXT("ShowsOf="), Film->PlacesOf);
 		Film->bLate = FParse::Param(Line, TEXT("ShowsLate"));
 		Film->bStill = FParse::Param(Line, TEXT("ShowsStill"));
+		Film->bSecond = FParse::Param(Line, TEXT("ShowsSecond"));
+		Film->bBosses = Film->bSecond || FParse::Param(Line, TEXT("ShowsBosses"));
 		FTripTips::bOn = false;
 		TripSettings::ShowEvery = 0.f;
 		TripSettings::BossPeriod = 1e6f;
@@ -191,6 +199,7 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 	if (bFilms && Now.During) Now.During(Age);
 	const FBuggyState& Car = Trip.Car()->GetState();
 	if (bFilms) { Air = FMath::Max(Air, Car.AirTime); Boosted += Car.bBoosting ? Real : 0.f; }
+#if !NO_LOGGING
 	if (bFilms && int32(Age) != int32(Age - Real))
 	{
 		const FSurfer* Boss = Trip.Crowd()->Find(Trip.BossId);
@@ -198,16 +207,75 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 		UE_LOG(LogTemp, Display, TEXT("FILM: %2.0f s, %.0f km/h, land %d, health %.0f, %d here, %s"), Age, Car.Velocity.Size() * .036, Trip.ZoneIndex, Trip.CarHealth() / FMath::Max(Trip.CarMax(), 1.f) * 100.f, Trip.Crowd()->Alive(),
 			Trip.Loot()->IsPicking() ? TEXT("cards") : Boss ? *FString::Printf(TEXT("the boss has %.0f of %.0f, %.0f m away, %.0f degrees beside the bonnet"), Boss->Health, Boss->MaxHealth, To.Size2D() * .01, FMath::UnwindDegrees(To.Rotation().Yaw - Trip.Car()->GetActorRotation().Yaw)) : TEXT(""));
 	}
+#endif
 	if (Trip.Loot()->IsPicking()) { bWantsCards = false; Cards(Trip, Real); return; }
 	Thinking = 0.f; Moved = 0;
 	if (!bWantsCards) Trip.Xp = FMath::Min(Trip.Xp, Trip.Need() * 7 / 10);
 	Driver.Drive(Trip, Dt);
 }
 
+void FTripFilm::AlongRoads(ARoadTrip& Trip)
+{
+	// Spots of each land after the other, along its roads where it has any. Main maps have the same with -MapShots.
+	const auto& Zones = Trip.Land->AllZones();
+	while (Zones.IsValidIndex(Sight / Spots) && !PlacesOf.IsEmpty() && !(TEXT("+") + PlacesOf + TEXT("+")).Contains(TEXT("+") + Zones[Sight / Spots].Name.ToString() + TEXT("+"))) Sight += Spots;
+	const int32 Zone = Sight / Spots, Spot = Sight % Spots;
+	if (!Zones.IsValidIndex(Zone)) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
+	if (Warmed == 0)
+	{
+		if (Spot == 0) Trip.Visit(Zone);
+		const FEndlessLand& Land = *Trip.Land;
+		// The first spot is the start. The others lie around it, each about 300 m from the last.
+		FVector2D P(Land.Start().GetLocation());
+		float Yaw = float(Land.Start().Rotator().Yaw);
+		for (int32 Try = 0; Spot > 0 && Try < 40; ++Try)
+		{
+			P = FVector2D(Land.Start().GetLocation()) + FVector2D(30000. * FMath::Sqrt(double(Spot)) + Try * 2500., 0.).GetRotated(Spot * 137.5 + Try * 11.);
+			if (Land.MixAt(P).Main != Zone || Land.MixAt(P).ShareOf(Zone) < .9f) continue;
+			Yaw = Spot * 75.f;
+			if (!FEndlessLand::HasRoad(Land.AllZones()[Zone]) || Land.ToRoad(P, 0., Yaw)) break;
+		}
+		FString Name = FString::FromInt(Spot);
+		if (bSightShots)
+		{
+			// The land's big sights one after the other, each from the way that leads to it.
+			const FLandScenery& Scene = Trip.Ground->Scenery();
+			TArray<int32> Own;
+			for (int32 i = 0; i < Scene.Models().Num(); ++i) if (Scene.Models()[i].Zone == Zone && Scene.Models()[i].Kind == FLandModel::EKind::Sight) Own.Add(i);
+			if (!Own.IsValidIndex(Spot)) { Sight = (Zone + 1) * Spots; return; }
+			Name = Scene.Models()[Own[Spot]].Name.ToString();
+			for (int32 R = 1; R <= 24; ++R) for (int32 Y = -R; Y <= R; ++Y) for (int32 X = -R; X <= R; ++X)
+			{
+				FLandThing One;
+				if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != R || !Scene.Sight({ X, Y }, One) || One.Model != Own[Spot]) continue;
+				const FVector2D Out = FVector2D(0., 1.).GetRotated(One.Yaw + SightFrom) * (Scene.YardOf(Scene.Models()[One.Model]) + 3200. + SightBack * 100.);
+				P = FVector2D(One.At) + Out;
+				Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(-Out.Y, -Out.X)));
+				R = 99; Y = X = 99;
+			}
+		}
+		ShotName = Name;
+		const FVector Where(P.X, P.Y, Trip.Land->Height(P) + 120.f);
+		Trip.Ground->PrepareLanding(Where);
+		Trip.Car()->PlaceAt(Where, FRotator(0., Yaw, 0.).Vector());
+	}
+	// Each console command of -Try=A|B gets a picture of its own, one on top of the other, to find out what makes a colour what it is.
+	TArray<FString> Tries;
+	TryOut.ParseIntoArray(Tries, TEXT("|"));
+	// Nothing is drawn until all the land is there, and then it gets a few pictures to settle in.
+	if (Warmed != 12 || Trip.Ground->IsWhole()) ++Warmed;
+	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = Warmed < 13;
+	const int32 Since = Warmed - 24, One = Since / 8;
+	if (Since >= 0 && Since % 8 == 0) FScreenshotRequest::RequestScreenshot(Folder / (FString::Printf(TEXT("%s-%s"), *Zones[Zone].Name.ToString(), *ShotName) + (One ? FString::Printf(TEXT("-%d.png"), One) : FString(TEXT(".png")))), false, false);
+	if (Since >= 0 && Since % 8 == 2 && Tries.IsValidIndex(One) && GEngine) GEngine->Exec(Trip.GetWorld(), *Tries[One]);
+	if (Since > 1 + 8 * Tries.Num()) { Warmed = 0; ++Sight; }
+}
+
 void FTripFilm::Places(ARoadTrip& Trip)
 {
 	Trip.HealCar(Trip.CarMax());
 	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
+	if (bLandShots) { AlongRoads(Trip); return; }
 	const auto All = Trip.Ground->Scenery().Places(); // a copy: going to another land makes new ones
 	// The land comes in and the picture settles over several frames.
 	if (Warmed == 0)
@@ -352,6 +420,40 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 	Driver.Drive(Trip, Dt);
 	bool bSoon = false;
 	const auto Due = [&](float Seconds) { bSoon |= ActTime > Seconds - .6f && ActTime < Seconds + .15f; return Was < Seconds && ActTime >= Seconds; };
+	if (bBosses)
+	{
+		// He comes, does what only he does, and that's it.
+		FTripFoes& Foes = Trip.Enemies();
+		const double Watch = Trip.Crowd()->Clock();
+		if (Due(1.5f)) for (FTripBossInfo& B : Foes.Bosses) if (B.Land == Lands[Act].Name)
+		{
+			if (B.Acts.Num() && B.Acts[0].Num()) { const FName First = B.Acts[0][0]; B.Acts = { { First } }; }
+			Trip.CallBoss(B.Name);
+			break;
+		}
+		if (bSecond)
+		{
+			// Straight to what changes at half health.
+			if (Due(3.f)) FTripSecondHalf::TriggerNow(Trip);
+			for (const float Look : { 3.8f, 5.5f, 7.5f, 10.f, 13.f, 17.f }) if (Due(Look)) Shoot(FString::Printf(TEXT("g-second-%d"), FMath::RoundToInt(Look)));
+			if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
+			if (ActTime > 18.f) { ++Act; ActShots = 0; }
+			return;
+		}
+		for (const float Look : { 3.2f, 4.2f, 6.f }) if (Due(Look)) Shoot(FString::Printf(TEXT("e-boss-%d"), FMath::RoundToInt(Look)));
+		for (const FTripDanger& D : Foes.Dangers) if (D.Born > SeenDanger && !D.By.IsNone())
+		{
+			// Halfway, just before it lands, and right after.
+			const float Share = D.Share(Watch);
+			bSoon |= Share > .2f;
+			if (Share > .55f && ActShots % 3 == 1) { ++ActShots; Shoot(FString::Printf(TEXT("f-move-%d"), ActShots)); }
+			if (Share > .96f && ActShots % 3 == 2) { ++ActShots; Shoot(FString::Printf(TEXT("f-move-%d"), ActShots)); SeenDanger = Watch; NextShot = ActTime + .35f; }
+		}
+		if (ActShots % 3 == 0) { bSoon = true; if (ActTime > NextShot) { ++ActShots; Shoot(FString::Printf(TEXT("f-move-%d"), ActShots)); } }
+		if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
+		if (ActShots >= 7 || ActTime > 60.f) { ++Act; ActShots = 0; }
+		return;
+	}
 	if (Due(1.f)) Shoot(TEXT("a-start"));
 	if (Due(9.f)) Shoot(TEXT("b-crowd"));
 	for (int32 i = 0; i < Own.Num(); ++i)
@@ -424,6 +526,7 @@ void FTripFilm::Gates(ARoadTrip& Trip)
 	const double Over = Eye.Z - Trip.FloorAt(FVector2f(Eye.X, Eye.Y));
 	const bool bSolid = Trip.GetWorld()->OverlapBlockingTestByChannel(Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(15.f));
 	if (Over > 15. && !bSolid) return;
+#if !NO_LOGGING
 	FString In;
 	if (TArray<FOverlapResult> Hits; bSolid && Trip.GetWorld()->OverlapMultiByChannel(Hits, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(15.f)))
 		for (const FOverlapResult& Hit : Hits)
@@ -432,6 +535,7 @@ void FTripFilm::Gates(ARoadTrip& Trip)
 			In += TEXT(" ") + (Mesh ? GetNameSafe(Mesh->GetStaticMesh()) : GetNameSafe(Hit.GetComponent()));
 		}
 	UE_LOG(LogTemp, Display, TEXT("WHOLE: %.1f s, land %d, the camera is %.0f cm over the ground%s%s"), Now, Trip.ZoneIndex, Over, bSolid ? TEXT(" and inside") : TEXT(""), *In);
+#endif
 	if (Extra.IsEmpty()) Extra = bSolid ? TEXT("-inside") : TEXT("-ground");
 	NextLook = Now + 8.f;
 }
@@ -450,8 +554,8 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 	// Up to five times a trip: six pictures in three seconds when he comes between the camera and the car.
 	if (Boss && !bOver && !bCards && Row <= 0 && Rows < 5 && Trips > NextRow)
 	{
-		FVector Eye;
-		FRotator Aim;
+		FVector Eye = FVector::ZeroVector;
+		FRotator Aim = FRotator::ZeroRotator;
 		if (const APlayerController* PC = Trip.GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(Eye, Aim);
 		const FVector To = Trip.Car()->GetActorLocation() - Eye, Him = Boss->Pos - Eye;
 		const double Along = (Him | To) / FMath::Max(To.SizeSquared(), 1.), Beside = FVector2D(Him - To * Along).Size();

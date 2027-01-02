@@ -10,7 +10,10 @@
 #include "FirstHour.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "MenuWay.h"
+#include "RoundOfWeek.h"
 #include "PhoneApp.h"
+#include "RaceClub.h"
 #include "RaceData.h"
 #include "RoundController.h"
 #include "RoundSave.h"
@@ -33,8 +36,8 @@ namespace
 	{
 		if (FRaceResume::Get().Has(Me))
 		{
-			const FRaceTrackRow& Track = FRaceData::Get().Track(FRaceResume::Get().Pending());
-			return (Track.Title.IsEmpty() ? Track.Name.ToString() : Track.Title) + TEXT(", race");
+			const FRaceStart Race = FRaceResume::Get().Start(Me);
+			return FRaceData::Get().Track(Race.Setup.Course).Title + TEXT(", ") + (Race.For == ERaceFor::Free ? FString(TEXT("race")) : FRaceClub::TitleOf(Race));
 		}
 		return SavedRoundWaits();
 	}
@@ -44,24 +47,25 @@ bool SMenuScreens::HasContinue() const { return FRaceResume::Get().Has(Me()) || 
 bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*Round, Me()); }
 
 /** The title's first plank while a round is waiting. Returns the next y. */
-float SMenuScreens::ContinuePlank(FPainter& P, float Y)
+float SMenuScreens::ContinuePlank(FPainter& P, float Y, float Wide)
 {
-	return Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
+	return Plank(P, "Continue", 58, Y, Wide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
 }
 
 void SMenuScreens::Continue()
 {
 	if (!Round || bGoing) return;
+	FMenuWay::Forget();
 	// An interrupted race returns straight to the start of that race, leaving any saved defense round intact underneath.
 	if (FRaceResume::Get().Has(Me()))
 	{
-		const FName RaceName = FRaceResume::Get().Pending();
-		const FRaceTrackRow& Track = FRaceData::Get().Track(RaceName);
-		if (Owner.IsValid() && !Track.Level().IsEmpty())
+		const FRaceStart Race = FRaceResume::Get().Start(Me());
+		if (Owner.IsValid() && IsRaceThere(Race.Setup.Course))
 		{
 			Sound(TEXT("ui_click"), 3);
 			bGoing = true;
-			UGameplayStatics::OpenLevel(Owner.Get(), FName(*Track.Level()));
+			FRaceClub::Next = Race;
+			UGameplayStatics::OpenLevel(Owner.Get(), FName(*Race.Setup.Level()));
 			return;
 		}
 	}
@@ -101,8 +105,10 @@ void SMenuScreens::Continue()
 }
 
 /** All starts come through here, including a race win, a retry and the result cards. */
-void SMenuScreens::StartRound() { FFirstHour::bTutorialNext = false; StartOrAsk(); }
-void SMenuScreens::StartTutorial() { FFirstHour::bTutorialNext = true; StartOrAsk(); }
+void SMenuScreens::StartRound() { FFirstHour::bTutorialNext = RoundOfWeek::bNext = false; StartOrAsk(); }
+void SMenuScreens::StartTutorial() { FFirstHour::bTutorialNext = true; RoundOfWeek::bNext = false; StartOrAsk(); }
+void SMenuScreens::StartWeek() { FFirstHour::bTutorialNext = false; RoundOfWeek::bNext = true; StartOrAsk(); }
+void SMenuScreens::PlaySame() { if (Last.bShort) StartTutorial(); else if (Round && RoundOfWeek::Is(*Round)) StartWeek(); else StartRound(); }
 
 void SMenuScreens::StartOrAsk()
 {
@@ -122,8 +128,8 @@ void SMenuScreens::AskToReplace(bool bIncompatible)
 	FRoundSave& Saved = FRoundSave::Get();
 	// A race arrives without a page behind the question. Cancel lands on Continue.
 	const FMenuPick Requested = Pick;
-	const bool bTutorial = FFirstHour::bTutorialNext;
-	FFirstHour::bTutorialNext = false; // a no, or any other way out of the question, starts nothing
+	const bool bTutorial = FFirstHour::bTutorialNext, bWeek = RoundOfWeek::bNext;
+	FFirstHour::bTutorialNext = RoundOfWeek::bNext = false; // a no, or any other way out of the question, starts nothing
 	if (!IsOpen() || Page == EMenu::Pause) Open(EMenu::Title);
 	const int32 Worth = Saved.Worth(Me());
 	FAsk Q;
@@ -136,13 +142,14 @@ void SMenuScreens::AskToReplace(bool bIncompatible)
 	else if (Worth && !Saved.IsEndless()) ExplainForfeit(Q);
 	Q.Yes = bIncompatible ? TEXT("Give up round") : TEXT("Start a new one");
 	Q.No = bIncompatible ? TEXT("Keep save") : Page == EMenu::Title ? TEXT("Keep saved round") : TEXT("Go back");
-	Q.OnYes = [this, bIncompatible, Requested, bTutorial]
+	Q.OnYes = [this, bIncompatible, Requested, bTutorial, bWeek]
 	{
 		FRoundSave::Get().CashIn(Me());
 		if (bIncompatible) { Open(EMenu::Title); return; }
 		Pick = Requested;
 		ShowMap(Pick.Map);
 		FFirstHour::bTutorialNext = bTutorial;
+		RoundOfWeek::bNext = bWeek;
 		BeginDefense();
 	};
 	Ask(MoveTemp(Q));

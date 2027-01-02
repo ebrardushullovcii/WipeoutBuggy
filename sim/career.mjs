@@ -7,7 +7,7 @@ export function points(d, difficulty, r, firstWin) {
 }
 // plan: a part to finish first, or 'mix' for whatever is cheapest. climbs: Medium until the first win, then Hard, and back to Medium for one round after losing twice in a row on Hard.
 // today: whatever is cheapest, but up to the 65% buggy first.
-// races: after winning a map you race for the next one, and there's a race just for fun after every third round.
+// races: a win opens the next map, and there's a race for its first win and one just for fun after every third round.
 // Nobody has raced yet, so the chance to win is a guess: 35% in a new car, about 65% in today's and 80% in a full one. Later maps are played as if they were the coast.
 const RACES = 4, RACE_MINUTES = 3;
 export function career(d, o) {
@@ -18,7 +18,7 @@ export function career(d, o) {
     let difficulty = o.level; if (o.level === 'climbs') { difficulty = won.has('Medium') && bad < 2 && (!o.races || maps >= RACES) ? 'Hard' : 'Medium'; }
     const style = ['car', 'mixed', 'tower'][(o.seed + n) % 3], r = playRound(d, {car: o.car, garage: PARTS.map(p => have[p]).join('-'), difficulty, style, skill: o.skill, seed: o.seed*1000 + n});
     const first = r.won && !won.has(difficulty), got = points(d, difficulty, r, first); if (r.won) won.add(difficulty); bad = difficulty === 'Hard' && !r.won ? bad + 1 : 0; bank += got; let bought = 0; raced = 0;
-    if (o.races) { if (maps < RACES && won.size) { for (let k = 0; k < 3; k++) if (race(true)) { maps++; won.clear(); bad = 0; break; } } else if (n % 3 === 0) race(false); }
+    if (o.races) { if (maps < RACES && won.size) { maps++; won.clear(); bad = 0; bank += p.NewMap; race(true); } else if (n % 3 === 0) race(false); }
     for (;;) { const short = PARTS.filter(p => have[p] < TODAY[p]), from = o.plan === 'today' && short.length ? short : PARTS, p = have[o.plan] < LEVELS ? o.plan : from.reduce((a, b) => cost(b) < cost(a) ? b : a); if (cost(p) > bank) break; bank -= cost(p); have[p]++; bought++; }
     log.push({difficulty, won: !!r.won, got, bought, levels: PARTS.reduce((q, p) => q + have[p], 0), today: PARTS.every(p => have[p] >= TODAY[p]), races, maps, minutes: r.minutes + raced*RACE_MINUTES});
   }

@@ -1,4 +1,5 @@
 // The pause and the end of a trip. The boards hang where a round's do (MenuResults.cpp), and the mouse, the arrows and the duck choose from them.
+#include "TripPacking.h"
 #include "TripScreens.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -39,6 +40,7 @@ void FTripPages::Tick(ARoadTrip& Trip, double InNow)
 		if (Is && Is < 4) { Asked = FAsk(); Spots.Focus("First"); }
 	}
 	Deck.Watch(Trip, Now);
+	ShowModel(Trip);
 	// Behind a wreck the world goes soft, like in a round. The cards look after their own blur.
 	if (Trip.Car() && !(Trip.Loot() && Trip.Loot()->IsPicking())) if (const float To = Is == 3 ? .8f * FMath::Clamp(float(Now - PageAt) / .5f, 0.f, 1.f) : 0.f; To != Soft) { Soft = To; Trip.Car()->SetBlur(Soft); }
 }
@@ -226,7 +228,7 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	const FString BossIcon = Boss ? FString(SRoundScreens::EnemyIcon(Boss->Info->Name)) : FString(TEXT("enemy-boss"));
 	if (bDare) Row(1, 0, [&](FVector2f Mid) { P.Star(Mid, 36.f, Mustard); }, Dare.Title, Dare.Line);
 	else Row(1, 0, [&](FVector2f Mid) { P.Image(BossIcon, Mid - FVector2f(39, 39), { 78, 78 }); }, Boss ? Boss->Info->DisplayName + TEXT(" is here") : FString::Printf(TEXT("Next boss in %s"), *Watch(Wait)),
-		R.bWonTrip ? FString(TEXT("The trip is won. From here on it only gets harder.")) : FString::Printf(TEXT("%s down so far. Six of them and 20 minutes win the trip."), *Few(R.BossCount - (Boss ? 1 : 0), TEXT("boss"), TEXT("bosses"))));
+		R.bWonTrip ? FString(TEXT("The trip is won. From here on it only gets harder.")) : FString::Printf(TEXT("%s down so far. %d of them and %d minutes win the trip."), *Few(R.BossCount - (Boss ? 1 : 0), TEXT("boss"), TEXT("bosses")), TripSettings::BossGoal, FMath::RoundToInt(TripSettings::GoalSeconds / 60.f)));
 	int32 Next = 1;
 	if (FTripGoal Goal; Book.Closest(Goal))
 	{
@@ -240,7 +242,18 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 		P.Fill(L, { Wide, Tall }, NavyLight, 12);
 		TArray<const FTripHas*> Has;
 		for (const TArray<FTripHas>* From : { &Meta.Rules, &Meta.Souvenirs }) for (const FTripHas& One : *From) Has.Add(&One);
-		if (Has.IsEmpty()) Block(P, TEXT("Souvenirs from chests and house rules from bosses show up here."), L + FVector2f(24, 28), { Wide - 48.f, RowHigh - 48.f }, EFont::Bold, 26, Cream, EAlign::Left);
+		// At the start there is room to show what came along this time.
+		TArray<FName> Trunk;
+		if (Has.IsEmpty() && TripPacking::Packed().Num())
+			for (const TArray<FName>* From : { &R.Arms()->Load.WeaponNames(), &R.Arms()->Load.EffectNames() }) for (const FName N : *From) if (TripPacking::Packed().Contains(N)) Trunk.Add(N);
+		if (Trunk.Num())
+		{
+			P.Text(TEXT("In the trunk this time"), L + FVector2f(24, 12), EFont::Sign, 25, Mustard);
+			const int32 Rows = Tall > 220.f ? 3 : 2, Each = FMath::Max((Trunk.Num() + Rows - 1) / Rows, 1);
+			const float Gap = (Wide - 24.f) / Each, Px = FMath::Min(Gap - 8.f, (Tall - 56.f) / Rows - 6.f);
+			for (int32 i = 0; i < Trunk.Num(); ++i) P.Image(FLootScreen::Icon(Trunk[i]), L + FVector2f(12.f + (i % Each) * Gap + (Gap - Px) * .5f, 50.f + (i / Each) * (Px + 6.f)), { Px, Px });
+		}
+		else if (Has.IsEmpty()) Block(P, TEXT("Souvenirs from chests and house rules from bosses show up here."), L + FVector2f(24, 28), { Wide - 48.f, RowHigh - 48.f }, EFont::Bold, 26, Cream, EAlign::Left);
 		const int32 Rows = Tall > 150.f ? 2 : 1, Fits = FMath::Max(FMath::FloorToInt((Wide - 24.f) / 78.f), 1), Shows = FMath::Min(Has.Num(), Rows * Fits);
 		// The first ones say what they do. Later there are too many, and by then you know them.
 		const bool bFew = Has.Num() <= Rows;
@@ -295,7 +308,9 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	const FString Head = !StopHead.IsEmpty() ? StopHead : !bDare ? FString(TEXT("WHAT A ROAD TRIP!")) : Dare.bDay ? FString(TEXT("GOLD MEDAL!")) : Dare.bMet ? FString(TEXT("DARE WON!")) : FString(TEXT("TIME IS UP!"));
 	S.Text(Head, { 488, 28 }, EFont::Sign, Fit(Head, EFont::Sign, 92, 880.f), Mustard, EAlign::Center);
 	FString Detour, After; const bool bDetour = TripDares::Detour(Detour, After);
-	const FString Line = !StopLine.IsEmpty() ? StopLine : bDetour ? Detour + TEXT(" done. ") + (After.IsEmpty() ? FString(TEXT("There is nothing harder on this route")) : After) : bDare && Dare.bDay ? Dare.Title + TEXT(". There is a new one every day") : bDare ? Dare.Title + TEXT(". ") + (Dare.bMet ? Dare.Line : FString(TEXT("So close. Or maybe not"))) : FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
+	const FString Running = TripDares::Running().ToString();
+	const TCHAR* DayTail = Running.StartsWith(TEXT("Week@")) ? TEXT(". There is a new one every week") : Running.StartsWith(TEXT("Mix@")) ? TEXT(". Deal six more whenever you like") : TEXT(". There is a new one every day");
+	const FString Line = !StopLine.IsEmpty() ? StopLine : bDetour ? Detour + TEXT(" done. ") + (After.IsEmpty() ? FString(TEXT("There is nothing harder on this route")) : After) : bDare && Dare.bDay ? Dare.Title + DayTail : bDare ? Dare.Title + TEXT(". ") + (Dare.bMet ? Dare.Line : FString(TEXT("So close. Or maybe not"))) : FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
 	S.Text(Line, { 488, 138 }, EFont::Bold, Fit(Line, EFont::Bold, 34, 880.f), Cream, EAlign::Center);
 	P.Layer = S.Layer;
 
@@ -422,7 +437,8 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 		if (HasPicture(Icon)) S.Standing(Icon, { 62, L + 14 }, { 96, 88 }); else Gas(S, { 110, L + 58 }, 38.f);
 	}
 	else S.Star({ 110, L + 58 }, 38, Mustard);
-	const FString Tip = Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + TEXT(". ") + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
+	const TCHAR* GoalSep = Goal.Title.EndsWith(TEXT("!")) || Goal.Title.EndsWith(TEXT("?")) ? TEXT(" ") : TEXT(". ");
+	const FString Tip = Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + GoalSep + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
 	Block(S, Tip, { 170, L + 22 }, { 620, 76 }, EFont::Bold, 28, Cream, EAlign::Left);
 	L += 182; // room for the duck
 	P.Layer = S.Layer;

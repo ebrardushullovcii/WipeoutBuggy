@@ -15,7 +15,7 @@ enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, It
 	Path1, Path2, Goal, Wallet, Sell, Group, Undo, Attention, Merge,
 	Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10,
 	Reroll, Banish, Pick1, Pick2, Pick3, Pick4,
-	Gate, SwapKit, Details, Result1, Result2, Result3, Count };
+	Gate, SwapKit, Details, Horn, Result1, Result2, Result3, Count };
 
 enum class EButtonGroup : uint8 { Drive, Round, Race, Menus, Towers, Tray, Chests, Results, Count };
 enum class EPadStyle : uint8 { Auto, Positions, Xbox, PlayStation, Switch };

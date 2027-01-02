@@ -22,3 +22,9 @@ LowOrbit,Air,Low orbit,Spend this long in the air,Moon|Ski,6,50,Stars,air-time
 CottonCandy,Deliver,Cotton candy,Bring it to the marker before somebody eats it,Park,1,0,Money,popcorn
 PrizeBears,Collect,Bears on the run,The prizes have left. Pick all of them up,Park|Corn,5,60,Chest,pinball
 RingToss,Rings,Ring toss,You are what gets thrown. Through every ring,Park,8,11,Chest,trophy
+LateForWork,Deliver,The big presentation,The meeting started in 1987. Bring it to the marker,City|Airport,1,0,Money,roof-rack
+LostPigeons,Collect,Pigeon census,City Hall counts them every year. Pick all of them up,City,5,60,Stars,duck
+GreenWave,Rings,The green wave,Through every ring before it turns red,City,8,11,Chest,trophy
+WarmMilk,Deliver,Warm milk,Somebody can't sleep. Bring it to the marker,Nap|Ski,1,0,Repair,brain-freeze
+LostSheep,Collect,Sheep number nine,Nobody can sleep until all of them are counted. Pick them up,Nap|Corn,5,62,Stars,duck
+ThreadTheNeedle,Rings,Thread the needle,Through every ring and don't drop the thread,Nap,8,11,Chest,trophy

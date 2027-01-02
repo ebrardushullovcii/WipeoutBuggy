@@ -47,6 +47,7 @@
 #include "Profile.h"
 #include "PipeDreamShows.h"
 #include "RaceCartWheel.h"
+#include "RaceClub.h"
 #include "RaceDirector.h"
 #include "RaceController.h"
 #include "RaceData.h"
@@ -1799,6 +1800,34 @@ namespace
 		Expect(Wrong == 0, std::to_string(Wrong) + " lines came back changed:" + Bad);
 	}
 
+	/** Playground jump records are saved as OnlyShown lines and must survive restart without being clamped to 0. */
+	static void TestTunePanelJumpRecordsSurviveRestart(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_records") + "/DrivingTune.json";
+		const auto Find = [](UTunePanel* Panel, FName Key) -> FTuneLine*
+		{
+			for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == Key) return &L;
+			return nullptr;
+		};
+		UTunePanel* P = NewTunePanel(Repo, File);
+		FTuneLine* Len = Find(P, "RecordLength");
+		FTuneLine* Air = Find(P, "RecordAir");
+		Expect(Len && Len->Set && Len->Get && Air && Air->Set && Air->Get, "Playground record lines exist");
+		if (!Len || !Air) return;
+		Len->Set(64.5);
+		Air->Set(3.2);
+		P->Save();
+		Len->Set(0.0);
+		Air->Set(0.0);
+		P->Deinitialize();
+		UTunePanel* Q = NewTunePanel(Repo, File);
+		FTuneLine* Len2 = Find(Q, "RecordLength");
+		FTuneLine* Air2 = Find(Q, "RecordAir");
+		Expect(Len2 && FMath::IsNearlyEqual(Len2->Get(), 64.5, 0.1), "RecordLength survived restart");
+		Expect(Air2 && FMath::IsNearlyEqual(Air2->Get(), 3.2, 0.1), "RecordAir survived restart");
+		Q->Deinitialize();
+	}
+
 	/**
 	 * "Windows lets the game go first" has a line on two pages, Engine & picture and What costs speed.
 	 * Whatever was chosen last on either one is what both show, what "Reset every switch" undoes and what the next start reads.
@@ -2135,7 +2164,7 @@ namespace
 		FRoundSave& Saved = FRoundSave::Get();
 		FRoundSave::Example(*R);
 		Menu->SaveAndLeave();
-		P->FinishRace("SaltRush", "Redwater", true, 2);
+		P->FinishRace("SaltRush", true, 2);
 		const int32 Bank = P->Points(), Paid = P->Payouts(), Worth = Saved.Worth(*P);
 		const std::string Before = ReadRaw(Dir + "/Round.json");
 		Expect(Worth > 0 && !Before.empty() && Saved.Has(*P), "there is a payable defense after winning the race");
@@ -2356,7 +2385,7 @@ namespace
 		const auto Retry = M->Asked.OnRetry;
 		M->Answer(false);
 		if (Retry) Retry();
-		Expect(M->ShownRace == "SaltRush" && FRoundSave::Get().Has(*P) && P->Payouts() == Paid, "the retry remembers the race and saves endless without paying it");
+		Expect(M->Racing == "SaltRush" && FRoundSave::Get().Has(*P) && P->Payouts() == Paid, "the retry remembers the race and saves endless without paying it");
 	}
 
 	static void TestProfileFieldTypes(const std::string& Repo)
@@ -2366,7 +2395,7 @@ namespace
 		P->SetPoints(1132);
 		Expect(P->Buy("Buggy", "Engine"), "buy an engine before corruption");
 		P->WinMap("Coast", "Easy");
-		P->FinishRace("SaltRush", "Redwater", true, 0);
+		P->FinishRace("SaltRush", true, 0);
 		const std::string Damaged = R"({"version":1,"points":"unreadable","garage":[],"totals":false})";
 		WriteRaw(Dir + "/Profile.json", Damaged);
 		WriteRaw(Dir + "/Profile.new.json", R"({"version":1,"totals":{"rounds":"0"}})");
@@ -2466,22 +2495,18 @@ namespace
 		UProfile* P = nullptr;
 		ARoundGame* R = OpenCoastNormal(TempDir("race_garage_return"), P);
 		if (!R || !P) { Expect(false, "opened the menu world"); return; }
-		const TGuardValue<bool> RegularRaces(UProfile::bAllRaces, false);
-		// Arrive from the Garage button of a practice report for a race we haven't unlocked.
-		SMenuScreens::LastRace = "SaltRush";
 		auto* Menu = MenusOver(R);
+		Menu->Open(EMenu::Title);
+		Menu->PickRace("PipeDream");
+		Expect(Menu->Racing.IsNone() && Menu->Current() == EMenu::Races, "a closed course leads to the race club");
+		Menu->PickRace("SaltRush");
+		Expect(Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush", "an open one leads to the car");
 		Menu->Open(EMenu::Garage);
-		Expect(Menu->Racing.IsNone(), "a report cannot open a locked race via its garage");
-		P->WinMap("Coast", "Easy");
-		while (P->NewDrivers().Num()) P->Met(P->NewDrivers()[0]);
-		SMenuScreens::LastRace = "SaltRush";
-		Menu = MenusOver(R);
-		Menu->Open(EMenu::Garage);
-		Expect(Menu->Current() == EMenu::Garage && Menu->Racing == "SaltRush", "Garage after a loss shows this race's upgrades");
+		Expect(Menu->Current() == EMenu::Garage && Menu->Racing == "SaltRush", "the garage shows this race's upgrades");
 		Menu->BackOne();
 		Expect(Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush", "Back to race returns to the same start screen");
 		Menu->BackOne();
-		Expect(Menu->Current() == EMenu::Map && Menu->Racing.IsNone() && Menu->ShownRace == "SaltRush", "leaving the race clears the garage bonus but keeps the map selection");
+		Expect(Menu->Current() == EMenu::Races && Menu->Racing.IsNone(), "leaving the race clears the garage bonus and leads to the club");
 	}
 
 	/** Paints the open question once, so its buttons can be walked to and pressed. */
@@ -2569,7 +2594,7 @@ namespace
 			R->Xp = 4321;
 			R->WaveNow = 30; R->Phase = ERoundPhase::Won;
 			M->Watch(.01f);
-			Expect(P->HasWon("Coast", "Medium") && P->CanRace("Redwater"), "the first win opens the race, and it was on Medium");
+			Expect(P->HasWon("Coast", "Medium") && P->Owns("Map", "Redwater"), "the first win opens the next map, and it was on Medium");
 			const int32 Serial = R->Serial;
 			M->Stay();
 			Expect(R->IsEndless() && R->Serial == Serial && R->Xp == 4321, "endless is the same round going on");
@@ -2885,8 +2910,8 @@ namespace
 		if (!F1 || !D->GetPlayer()) { Expect(false, "race with a player and F1"); return; }
 		const float Sprint = FRaceData::Get().Rule("SprintMetres");
 		Expect(Sprint > 0.f && D->GetHunt().SprintMetres() == 0.f, "the first attempt keeps the original finish");
-		P->FinishRace("SaltRush", "Redwater", false, 0);
-		P->FinishRace("PipeDream", "Dam", true, 0);
+		P->FinishRace("SaltRush", false, 0);
+		P->FinishRace("PipeDream", true, 0);
 		D->Restart();
 		Expect(D->GetHunt().SprintMetres() == 0.f, "a loss or another course's win cannot start the sprint");
 		int32 Found = 0;
@@ -2903,7 +2928,7 @@ namespace
 		const auto FirstTry = FRaceMoment::Take(*D, TEXT("First attempt"));
 		if (!FirstTry) { Expect(false, "captured the first attempt"); return; }
 		const auto Report = ParseJson(ToJsonStr(FirstTry.ToSharedRef()));
-		P->FinishRace("SaltRush", "Redwater", true, 0);
+		P->FinishRace("SaltRush", true, 0);
 		D->Restart();
 		Expect(D->GetHunt().SprintMetres() == Sprint, "the first win enables the sprint on the next start");
 		FString Why;
@@ -3045,9 +3070,6 @@ namespace
 		D->EndRace();
 		Expect(P->Points() == Points && !P->HasWonRace("SaltRush") && !P->Owns("Map", "Redwater") && D->GetGaragePoints() == 0, "no points or unlocks for a replay");
 		Expect(FRoundSave::Get().Has(*P) && ReadRaw(Dir + "/Round.json") == Before, "a race report leaves Continue alone");
-		D->Restart();
-		Expect(D->FromMoment() && !P->CanRace("Redwater"), "a report cannot start a paying race on a locked course");
-		const TGuardValue<bool> OpenRaces(UProfile::bAllRaces, true);
 		{
 			const TGuardValue<int32> DifferentGrid(ARaceDirector::RivalCount, 0);
 			D->Restart();
@@ -3926,7 +3948,7 @@ namespace
 		FRoundResult R;
 		R.Map = "Coast"; R.Difficulty = "Easy"; R.bWon = R.bMidBoss = R.bShort = true; R.Cleared = R.Waves = 5;
 		P->FinishRound(R);
-		Expect(P->Stars() == 0 && P->Points() == 200 && !P->IsRaceOpen("Redwater"), "the tutorial never skips the first full defense");
+		Expect(P->Stars() == 0 && P->Points() == 200 && !P->Owns("Map", "Redwater"), "the tutorial never skips the first full defense");
 		R.Cleared = R.Waves = 30; R.bShort = false; R.bEndBoss = true;
 		for (int32 i = 0; i < Maps.Num(); ++i)
 		{
@@ -3938,16 +3960,16 @@ namespace
 				Challenges.Count(*P, N, FChallenges::Need(N));
 			}
 			const FName Next = Maps.IsValidIndex(i + 1) ? Maps[i + 1].Name("Name") : FName();
-			if (!Next.IsNone()) Expect(!P->CanRace(Next) && !P->CanUse("Map", Next), "next race and destination start locked");
+			if (!Next.IsNone()) Expect(!P->CanUse("Map", Next), "the next map starts locked");
 			const FPay Pay = P->FinishRound(R);
-			Expect(Pay.Points == 610 && Pay.bFirstWin && P->StarsOn(R.Map) == 1, "first full Easy win");
+			Expect(Pay.Points == (Next.IsNone() ? 610 : 860) && Pay.bFirstWin && P->StarsOn(R.Map) == 1, "first full Easy win");
 			if (!Next.IsNone())
 			{
-				const FName Track = SMenuScreens::NextRace(*P, R.Map);
-				Expect(!Track.IsNone() && FRaceData::Get().Track(Track).OpensMap == Next && P->IsRaceOpen(Next), "race to " + ToUtf8(*Next.ToString()));
-				Expect(P->FinishRace(Track, Next, false, 3).Points == 22 && !P->CanUse("Map", Next), "finishing second pays but keeps the map locked");
-				Expect(P->FinishRace(Track, Next, true, 11).Points == 320 && P->CanUse("Map", Next), "first win opens the map and caps style hits");
-				Expect(P->FinishRace(Track, Next, true, 0).Points == 30, "the first-win bonus never repeats");
+				const FName Track = SMenuScreens::RaceTo(Next);
+				Expect(!Track.IsNone() && P->CanUse("Map", Next) && FRaceClub::IsCourseOpen(*P, Track), "the win opens " + ToUtf8(*Next.ToString()));
+				Expect(P->FinishRace(Track, false, 3).Points == 22, "finishing second pays");
+				Expect(P->FinishRace(Track, true, 11).Points == 320, "the first win pays once more and caps style hits");
+				Expect(P->FinishRace(Track, true, 0).Points == 30, "the first-win bonus never repeats");
 			}
 			P = NewProfile(Repo, Dir);
 			Expect(P->HasWon(R.Map) && P->Stars() == i + 1, "stars persist");
@@ -3988,7 +4010,7 @@ namespace
 		P->WinMap("Coast", "Easy");
 		FSafeFile::bPretendFull = true;
 		P->RememberTime("SaltRush", 98.f);
-		P->FinishRace("SaltRush", "Redwater", true, 3);
+		P->FinishRace("SaltRush", true, 3);
 		Expect(P->HasUnwrittenProgress() && P->RaceTime("SaltRush") == 98.f && ARaceDirector::BestOn("SaltRush") == 0.f, "a blocked best time stays visible");
 		FSafeFile::bPretendFull = false;
 		P->TryAgain(6.f); FSaveWriter::Get().Wait(); P->TryAgain(.01f);
@@ -4025,13 +4047,13 @@ namespace
 		D->EndRace();
 		Expect(P->Points() == 302 && P->HasWonRace(Race) && P->bUnsaved && P->RaceTime(Record) == 98.f, "win credited while disk is full");
 		D->EndRace();
-		Expect(D->GetGaragePoints() == 280 && D->bOpenedMap && P->Points() == 302, "finish is shown and paid once");
+		Expect(D->GetGaragePoints() == 280 && P->Points() == 302, "finish is shown and paid once");
 		FSafeFile::bPretendFull = false;
 		for (int i = 0; i < 200; ++i) W->Step(.05f);
 		FSaveWriter::Get().Wait();
 		auto* Next = NewProfile(Repo, Dir);
 		Expect(Next->RaceTime(Other) == 64.f, "the other route keeps its own time");
-		Expect(Next->Points() == 302 && Next->HasWonRace(Race) && Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
+		Expect(Next->Points() == 302 && Next->HasWonRace(Race) && !Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
 	}
 
 
@@ -5830,6 +5852,7 @@ namespace
 		TSharedPtr<FJsonObject> Was;
 		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Field), Was) && Was, "the field can be read back");
 		if (!Was) return;
+		Was->RemoveField(TEXT("version")); // MakeText gives it to any file, and in the save it stands outside of the round
 		Expect((*Kept)->GetIntegerField(TEXT("xp")) == 4321, "the newest state, not the one from before");
 		for (const auto& V : Was->Values)
 		{
@@ -6447,6 +6470,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "healthy_large_round_loads_whole", true, TestHealthyLargeRoundLoadsWhole },
 		{ "tunepanel_reset_is_exact", false, TestTunePanelResetIsExact },
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
+		{ "tunepanel_jump_records_survive_restart", false, TestTunePanelJumpRecordsSurviveRestart },
 		{ "tunepanel_game_first_on_two_pages", false, TestTunePanelGameFirstOnTwoPages },
 		{ "tunepanel_groups_keep_everything", false, TestTunePanelGroupsKeepEverything },
 		{ "robot_round_plays_without_cheats", true, TestRobotRoundPlaysWithoutCheats },

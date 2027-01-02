@@ -231,7 +231,7 @@ struct FTripCurios2 : FTripExtra
 		X.A = 0.f;
 		float& Purse = N.Meta.Counted.FindOrAdd("Money");
 		const float Due = FMath::RoundToFloat(5.f * TripCurios2::Price);
-		if (Purse >= Due) { Purse -= Due; N.Trip.Noise("ClamPay", N.At, .8f); N.Fx.Burst(N.At + FVector(0, 0, 140), 8, .9f, Royal, Royal, .6f); Done(N, TEXT("The shark takes his rate"), Wet); ++TripCurios2::Bad.FindOrAdd(N.Who); }
+		if (Purse >= Due) { Purse -= Due; N.Trip.Noise("ClamPay", N.At, .8f); N.Fx.Burst(N.At + FVector(0, 0, 140), 8, .9f, Royal, Royal, .6f); Done(N, TEXT("The shark takes his cut"), Wet); ++TripCurios2::Bad.FindOrAdd(N.Who); }
 		else { N.Trip.Noise("ClamBite", N.At, 1.f); Costs(N, .1f, TEXT("No money? The shark bites!")); }
 	}
 
@@ -403,7 +403,7 @@ struct FTripCurios2 : FTripExtra
 		const FVector2f P = N.C + N.Way * 300.f;
 		Bang(N, P, 6.f + 10.f * Lungs, 22.f + 40.f * Lungs, .2f + .35f * Lungs, Brass, 600.f + 500.f * Lungs);
 		for (int32 i = 1; i <= 3; ++i) N.Fx.Ring(Floor(N.Trip, P, 40.f + 40.f * i), (200.f + 330.f * Lungs) * i, Brass, .2f + .1f * i);
-		N.Trip.Noise("LunchHorn", N.At, .6f + .4f * Lungs, 1.1f - .5f * Lungs);
+		N.Trip.Noise("GlareHorn", N.At, .6f + .4f * Lungs, 1.1f - .5f * Lungs);
 		Done(N, Lungs > .9f ? TEXT("TOOOOT!") : nullptr, Brass);
 	}
 
@@ -782,7 +782,7 @@ float TripCurios2::WeaponMore(const ARoadTrip& Trip, const FSurfer& S)
 
 namespace
 {
-	FTunePageMaker Souvenirs2(TEXT("Road Trip souvenirs 2"), 49, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker Souvenirs2(TEXT("Survival souvenirs 2"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

@@ -86,7 +86,7 @@ const partOf = {Weapon1: 'weapons', Weapon2: 'weapons', EffectNeeded: 'effects',
 const FIXES = [ // the words of load.mjs -> how to fix it
   [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
   [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
-  [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Race, Tower or Driver.'],
+  [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Map, Tower or Driver.'],
   [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost', 'Spray', 'Jet', 'Chain'])],
   [/cells, expected/, () => 'Every row needs as many commas as the first line. Put a text with a comma in it between "quotes".'], [/is used twice$/, () => 'Give one of them another name.'],
   [/^missing (\S+) (\S+) (\d)/, m => `Add the row ${m[1]}_${m[2]}_${m[3]} to tower_upgrades. Every path in towers needs tiers 1 to 6.`],
@@ -163,7 +163,7 @@ for (const [t, rows] of Object.entries(d)) {
     const cells = rows.filter(r => r[c] !== undefined), of = kind => cells.filter(r => typeof r[c] === kind).length, numbers = of('number') > cells.length / 2, flags = of('boolean') > cells.length / 2;
     for (const r of cells) {
       const v = r[c];
-      if (numbers && !(t === 'balance_before' && (c === 'Before' || c === 'Now')) && !(t === 'trip_awards' && c === 'Opens')) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
+      if (numbers && !(t === 'balance_before' && (c === 'Before' || c === 'Now')) && !(t === 'trip_awards' && c === 'Opens') && !(t === 'trophies' && c === 'Amount' && v === 'All')) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
       else if (flags) need(typeof v === 'boolean', at(t, r), `${c} is "${v}".`, 'Write True or False, exactly like that.');
       if (typeof v !== 'string') continue;
       need(v === v.trim(), at(t, r), `${c} has a space at the start or end.`, 'Remove it.');
@@ -241,6 +241,25 @@ for (const h of table('tank_hats')) {
   if (h.Foe) points('tank_hats', h, 'Foe', names('enemies'), 'enemies');
 }
 
+// Achievements. Game Center takes 100 of them with 1,000 points, and Steam shows 100 until Valve has looked at the game. docs/store-features.md has the sources.
+const trophies = table('trophies'), trophyPictures = new Set(['', 'icons', 'towers'].flatMap(f => files(path.join(ART, 'screens/unreal', f), '.png').map(x => x.slice(0, -4))));
+need(trophies.length <= 100, 'data/trophies.csv', `It has ${trophies.length} achievements.`, 'Game Center takes 100 at most. Take some out.');
+need(trophies.reduce((sum, t) => sum + t.Points, 0) <= 1000, 'data/trophies.csv', `Its points add up to ${trophies.reduce((sum, t) => sum + t.Points, 0)}.`, 'Game Center takes 1,000 at most. Lower some.');
+trophies.forEach((t, i) => {
+  const same = trophies.slice(0, i).find(o => String(o.Name).toLowerCase() === String(t.Name).toLowerCase() || o.DisplayName === t.DisplayName || (o.Stat === t.Stat && o.Amount === t.Amount));
+  need(!same, at('trophies', t), `It's the same as ${same?.Name}: one name, or one number to reach.`, 'Change one of them.');
+  need(t.Points >= 1 && t.Points <= 100, at('trophies', t), `${t.Points} points.`, 'Game Center takes 1 to 100.');
+  need(t.DisplayName && t.What && String(t.DisplayName).length <= 50 && String(t.What).length <= 120, at('trophies', t), 'Its name or text is missing or too long for the signs.', 'At most 50 letters for the name and 120 for the text.');
+  need(!/wipeout/i.test(`${t.Name} ${t.DisplayName} ${t.What}`), at('trophies', t), "It has the game's name in it.", 'The name may still change, and what the stores have can never be renamed. Use other words.');
+  need(!trophyPictures.size || trophyPictures.has(t.Icon), at('trophies', t), `There is no picture ${t.Icon}.`, 'Take one from art/screens/unreal.');
+  if (/^Won_/.test(t.Stat)) need(mapNames.includes(t.Stat.slice(4)), at('trophies', t), `There is no map ${t.Stat.slice(4)}.`, 'Use a name from data/maps.csv.');
+});
+for (const b of table('boards')) {
+  need(['Time', 'ExtraWaves'].includes(b.Kind), at('boards', b), `There is no kind ${b.Kind}.`, 'Write Time or ExtraWaves.');
+  need((b.Kind === 'Time' ? trackNames : [...mapNames]).includes(b.Of), at('boards', b), `There is no ${b.Kind === 'Time' ? 'race' : 'map'} ${b.Of}.`, 'Use a name from data/race_tracks.csv or data/maps.csv.');
+  need(b.Name === `${b.Kind === 'Time' ? 'Race' : 'Endless'}_${b.Of}`, at('boards', b), 'The game looks for it under another name.', 'Call it Race_ or Endless_ and then what it is of.');
+}
+
 // ---------------------------------------------------------------- levels, tiers, waves and roads without gaps
 
 // Within every group the numbers have to run from first without a gap and without a double.
@@ -303,12 +322,12 @@ for (const e of table('weapon_evolutions')) {
 for (const s of table('weapon_evolution_stats')) need(row('weapon_evolutions', s.Weapon) && s.Name === `${s.Weapon}_${s.Stat}`, at('weapon_evolution_stats', s), `Its Name should be ${s.Weapon}_${s.Stat}, and ${s.Weapon} should have a row in weapon_evolutions.`, 'Correct Name, Weapon or Stat.');
 // Everything that isn't there from the start needs a way to open it, one that players can reach.
 const order = names('maps'), opens = kind => table('unlocks').filter(u => u.Kind === kind).map(u => u.Unlocks);
-for (const [t, kind] of [['maps', 'Race'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));
+for (const [t, kind] of [['maps', 'Map'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));
 for (const r of table('towers')) if (!r.Ready && !opens('Tower').includes(r.Name)) say(todo, at('towers', r), 'It has no row in unlocks, so it would be there from the start.', 'Add a row with Kind Tower to unlocks if players should earn it.');
 table('unlocks').forEach((u, i, all) => { need(!all.slice(0, i).some(x => x.Kind === u.Kind && x.Unlocks === u.Unlocks), at('unlocks', u), `Another row already unlocks ${u.Unlocks}.`, 'Remove one of them.');
-  if (u.Kind === 'Race') { need(u.Needs === 'StarsForRace' && !u.Amount, at('unlocks', u), 'All races share one rule, StarsForRace in rules.', 'Write StarsForRace under Needs and leave Amount at 0.'); return; }
+  if (u.Kind === 'Map') { need(u.Needs === 'StarsForMap' && !u.Amount, at('unlocks', u), 'All maps share one rule, StarsForMap in rules.', 'Write StarsForMap under Needs and leave Amount at 0.'); return; }
   if (u.Needs !== 'Stars') return; need(u.Amount <= 4*order.length, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*order.length}.`, 'Every map has 4 stars. Lower Amount.'); });
-for (const r of table('rules').filter(r => r.Name === 'StarsForRace')) need(r.Value >= 1 && r.Value <= 4, at('rules', r), `A map has 4 stars, so nobody can get ${r.Value}.`, 'Use 1 to 4.');
+for (const r of table('rules').filter(r => r.Name === 'StarsForMap')) need(r.Value >= 1 && r.Value <= 4, at('rules', r), `A map has 4 stars, so nobody can get ${r.Value}.`, 'Use 1 to 4.');
 
 // ---------------------------------------------------------------- words that the game or the simulation has to know
 

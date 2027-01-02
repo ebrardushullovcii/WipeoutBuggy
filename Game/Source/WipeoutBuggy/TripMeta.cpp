@@ -239,7 +239,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	HealthWas = Trip.Health;
 	Best("BestUnhurt", Unhurt);
 	if (Trip.Health < Trip.MaxHealth * .25f) Count("LowSeconds", Dt);
-	Best("Minutes", News.RoundSeconds / 60.f); Best("Level", float(Trip.Rank)); Best("Zones", float(FMath::CountBits(uint64(Trip.SeenZones))));
+	Best("Minutes", News.RoundSeconds / 60.f); Best("Level", float(Trip.Rank)); Best("Zones", float(FMath::CountBits64(uint64(Trip.SeenZones))));
 
 	// ---- the more XP
 	if (const float Gain = Sum("XpGain") + Special.Xp() + Trip.Journey.XpNow() - 1.f + LandMore; Gain > 0.f)
@@ -258,7 +258,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	TripExtras::Step(Trip, Dt);
 
 	// ---- what changes while driving
-	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits(uint64(Trip.SeenZones)) : 0.f);
+	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits64(uint64(Trip.SeenZones)) : 0.f);
 	Load.Power.Harder = Harder;
 	Load.Power.Faster = (Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f) + Special.Faster() * (1.f + Load.Power.FireRate);
 	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .05f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder + Sum("Ram")) * Special.Ram();
@@ -558,7 +558,8 @@ void FTripMeta::Give(ARoadTrip& Trip, FName Name, int32 Many)
 	else if (P->Kind == ETripCard::Souvenir)
 	{
 		Add(Souvenirs, Name, Many); Count("Souvenirs", float(Many));
-		if (Name == "SpareKey") Rolls += int32(P->Value) * Many;
+		if (P->Stat == "Rolls") Rolls += FMath::RoundToInt(P->Value) * Many;
+		if (P->Stat2 == "Rolls") Rolls += FMath::RoundToInt(P->Value2) * Many;
 	}
 	else if (P->Kind == ETripCard::Rule) { if (!Rule(Name)) Add(Rules, Name, 1); }
 	else { Add(TuneUps, Name, Many); if (Name == "TuneHealth") Trip.HealCar(Trip.MaxHealth * .25f); }

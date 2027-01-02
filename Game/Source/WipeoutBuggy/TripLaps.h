@@ -8,7 +8,7 @@ namespace Sign { class FPainter; }
 
 /**
  * Endless laps after the win (TripLaps.cpp and data/trip_laps.csv).
- * Every five minutes brings a new named lap with a lasting twist, bosses in pairs from lap two, a lap-only prize choice, a board of your own records, and a trophy for the album.
+ * Every four minutes brings a new named lap with a lasting twist, bosses in pairs from lap two, a lap-only prize choice, a board of your own records, and a trophy for the album.
  */
 namespace TripLaps
 {
@@ -27,8 +27,10 @@ namespace TripLaps
 	};
 
 	inline bool bEnabled = true;
-	/** Minutes per lap (default 5). */
-	inline float LapMinutes = 5.f;
+	/** Minutes per lap. */
+	inline float LapMinutes = 4.f;
+	/** How much later a minute after the win makes the crowd. Before the win it's .57. */
+	inline float LateHeat = .4f;
 	/** Extra lap danger scaling (default 1). */
 	inline float LapBite = 1.f;
 	/** Show the lap counter and records board on screen. */

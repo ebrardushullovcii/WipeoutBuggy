@@ -1,4 +1,4 @@
-// Road Trip bosses' second halves: every one of the ten bosses changes the fight once at <= 50% health,
+// Road Trip bosses' second halves: every one of the bosses changes the fight once at <= 50% health,
 // in a way that fits who they are and that the player answers by driving (not waiting).
 // Every damaging hazard warns on the ground via FTripDanger with escape room for the slowest car (Lawnmower, 11 m/s)
 // and routes damage through FTripFoes::Hit -> Spare (at most ~1/3 of a car in 14 seconds).
@@ -33,6 +33,9 @@ namespace
 		if (Boss == "ExcessBaggage") return FLinearColor(.88f, .45f, 1.f);
 		if (Boss == "CuckooKlaus") return FLinearColor(.35f, .95f, .85f);
 		if (Boss == "PlanetGouda") return FLinearColor(1.f, .82f, .15f);
+		if (Boss == "RiggedRita") return FLinearColor(1.f, .35f, .8f);
+		if (Boss == "RedLightFred") return FLinearColor(.25f, 1.f, .35f);
+		if (Boss == "Lefty") return FLinearColor(.25f, .85f, .75f);
 		return FLinearColor(1.f, .72f, .1f);
 	}
 
@@ -432,10 +435,8 @@ void FTripSecondHalf::Keep(const ARoadTrip& Trip, FJsonObject& Out)
 		Row->SetNumberField(TEXT("rams"), B.Rams);
 		Row->SetNumberField(TEXT("spin"), B.Spin);
 		Row->SetBoolField(TEXT("rewound"), B.SecondHalf.bRewound);
-		Row->SetNumberField(TEXT("state"), B.SecondHalf.State);
 		Row->SetNumberField(TEXT("answered"), B.SecondHalf.Answered);
 		Row->SetNumberField(TEXT("next"), FMath::Max(B.SecondHalf.Next, .5f));
-		Row->SetNumberField(TEXT("angle"), B.SecondHalf.Angle);
 		Row->SetBoolField(TEXT("court"), B.Court > 0.f);
 		List.Add(MakeShared<FJsonValueObject>(Row));
 	}
@@ -459,8 +460,8 @@ void FTripSecondHalf::Resume(ARoadTrip& Trip, const FJsonObject& From)
 		if (!Trip.BossId) Trip.BossId = S.Id;
 		FTripBoss* Found = Trip.Foes.Alive.FindByPredicate([&S](const FTripBoss& X) { return X.Id == S.Id; });
 		if (!Found) continue;
-		double Share = .45, Fought = 0., Spin = 1., Next = 4., Angle = 0.;
-		int32 Phase = 1, Rams = 0, State = 0, Answered = 0;
+		double Share = .45, Fought = 0., Spin = 1., Next = 4.;
+		int32 Phase = 1, Rams = 0, Answered = 0;
 		bool bRewound = false, bCourt = false;
 		(*Obj)->TryGetNumberField(TEXT("healthShare"), Share);
 		(*Obj)->TryGetNumberField(TEXT("phase"), Phase);
@@ -468,10 +469,8 @@ void FTripSecondHalf::Resume(ARoadTrip& Trip, const FJsonObject& From)
 		(*Obj)->TryGetNumberField(TEXT("rams"), Rams);
 		(*Obj)->TryGetNumberField(TEXT("spin"), Spin);
 		(*Obj)->TryGetBoolField(TEXT("rewound"), bRewound);
-		(*Obj)->TryGetNumberField(TEXT("state"), State);
 		(*Obj)->TryGetNumberField(TEXT("answered"), Answered);
 		(*Obj)->TryGetNumberField(TEXT("next"), Next);
-		(*Obj)->TryGetNumberField(TEXT("angle"), Angle);
 		(*Obj)->TryGetBoolField(TEXT("court"), bCourt);
 
 		S.Health = S.MaxHealth * FMath::Clamp(float(Share), .02f, 1.f);
@@ -483,10 +482,9 @@ void FTripSecondHalf::Resume(ARoadTrip& Trip, const FJsonObject& From)
 		Found->Spin = float(Spin);
 		Found->SecondHalf.bActive = true;
 		Found->SecondHalf.bRewound = bRewound;
-		Found->SecondHalf.State = State;
+		// Whatever he was in the middle of starts over: its eggs, pegs and puddles stayed behind.
 		Found->SecondHalf.Answered = Answered;
 		Found->SecondHalf.Next = FMath::Max(float(Next), .5f);
-		Found->SecondHalf.Angle = float(Angle);
 		if (bCourt && TripSettings::KingCourt > 0.f)
 		{
 			const FVector CarAt = Trip.Car()->GetActorLocation();
@@ -556,6 +554,7 @@ void FTripSecondHalf::Begin(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 		Trip.Noise("GoudaRingBack", S.Pos);
 	}
 	else if (Boss == "SurferKing") { H.Spot[0] = Here; H.Fuse[0] = 0.f; H.Fuse[1] = 0.f; Trip.Noise("KingTantrum", S.Pos); }
+	else BeginNew(Trip, Foes, S, B, Row);
 }
 
 void FTripSecondHalf::Finish(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss& B, const FTripSecondHalfInfo& Row)
@@ -625,7 +624,7 @@ bool FTripSecondHalf::Go(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss
 			if (const FVector2f Off = H.Spot[i] - Here; !Way.IsZero() && FVector2f::DotProduct(Off, Way) < -1300.f) H.Spot[i] = Here + Way * (3000.f + 1000.f * i) + Perp(Way) * (i % 2 ? 400.f : -400.f);
 			if (FVector2f::Distance(H.Spot[i], Here) < 460.f)
 			{
-				H.bAlive[i] = false; Fx.Burst(Ground(H.Spot[i], 80.f), 24, 1.2f, Accent, FLinearColor::White, .6f); Trip.Noise("CaptainSwitch", Ground(H.Spot[i], 0.f)); Trip.TakeStars(3, 0);
+				H.bAlive[i] = false; Fx.Burst(Ground(H.Spot[i], 80.f), 24, 1.2f, Accent, FLinearColor::White, .6f); Trip.Noise("trip_kite_peg", Ground(H.Spot[i], 0.f)); Trip.TakeStars(3, 0);
 				S.Lift = FMath::Max(S.Lift - 420.f, 500.f);
 				continue;
 			}
@@ -778,5 +777,5 @@ bool FTripSecondHalf::Go(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss
 		D.Length = Calm; H.Fuse[0] = float(D.Lands - D.Born);
 		return true;
 	}
-	return false;
+	return GoNew(Trip, Foes, S, B, Row, Dt);
 }

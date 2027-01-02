@@ -20,6 +20,8 @@
 //   Rust .0016              the car loses this share every second, down to a third
 // Trips of the day, detours and the stops of a vacation are made of them too, see TripRules.h.
 #include "TripDares.h"
+#include "Barefoot.h"
+#include "TripOwnRoute.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -74,6 +76,7 @@ namespace
 		});
 		return Out;
 	}
+	const FName Bare("Barefoot");
 	const FDare* Find(FName Name)
 	{
 		if (Name.IsNone()) return nullptr;
@@ -81,7 +84,9 @@ namespace
 		if (const TSharedPtr<FDare>* Has = Made.Find(Name)) return Has->Get();
 		if (const FDare* D = Dares().FindByPredicate([Name](const FDare& X) { return X.Name == Name; })) return D;
 		const TSharedPtr<FDare> D = MakeShared<FDare>(); D->Name = Name;
-		if (!TripDaily::Make(Name, *D) && !TripDetours::Make(Name, *D) && !TripVacation::Make(Name, *D)) return nullptr;
+		// An ordinary trip with nothing from the shop, no steps and no trophies.
+		if (Name == Bare) { D->bFair = D->bWhole = true; D->Title = TEXT("Barefoot"); }
+		else if (!TripDaily::Make(Name, *D) && !TripDetours::Make(Name, *D) && !TripVacation::Make(Name, *D)) return nullptr;
 		Made.Add(Name, D);
 		return D.Get();
 	}
@@ -140,22 +145,26 @@ struct FTripDares : FTripExtra
 
 	const FTripRule* Rule(FName What) const { return Rules.FindByPredicate([What](const FTripRule& R) { return R.What == What; }); }
 
-	void Take(const FDare* D)
+	void Take(const FDare* D, FName Route)
 	{
-		const FName Was = Mine;
 		*this = FTripDares();
 		const FTripBook& Book = FTripBook::Get();
 		if (!D || !D->bFair) for (const FDare& One : Dares()) if (IsMet(One)) Won.FindOrAdd(One.Prize) += One.Value;
 		if (D) { Mine = D->Name; Rules = D->Rules; Extra = D->Stats; }
 		if (D && !D->bWhole) return;
+		// An own route brings one along, and the route itself pays for it.
+		const FName Trouble = D ? FName() : TripOwnRoute::Trouble(Route);
+		if (!Trouble.IsNone()) for (const FBag& B : Bags()) if (B.Name == Trouble) { Rules.Append(B.Rules); Extra.Append(B.Stats); }
 		if (!Book.IsOpen("Feature", "Luggage")) return;
-		for (const FBag& B : Bags()) if (IsPacked(B)) { Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
+		for (const FBag& B : Bags()) if (B.Name != Trouble && IsPacked(B)) { Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
 	}
+
+	virtual void Leave() override { *this = FTripDares(); }
 
 	virtual void Start(ARoadTrip& Trip) override
 	{
 		const FDare* D = Find(FTripBook::Get().Loan.Dare);
-		Take(D);
+		Take(D, Trip.Journey.Route.Name);
 		// Some cars begin with a weapon that needs a hand, and nobody has bought anything here.
 		if (D && D->bFair && Trip.Weapons->Load.Weapons.Num()) Trip.Weapons->Load.Weapons[0].Level = FMath::Max(Trip.Weapons->Load.Weapons[0].Level, 2);
 		if (const FTripRule* R = Rule("Fuel")) Fuel = FuelMost = R->Num(0, 30.f);
@@ -290,7 +299,7 @@ struct FTripDares : FTripExtra
 			Trip.Meta.Count(D.Key(), 1.f);
 			if (!IsMet(D)) Trip.Meta.Count("Dares", 1.f);
 		}
-		Trip.Noise2D("Win");
+		Trip.Noise2D(D.bStop ? "trip_stop_sign" : "Win");
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 90);
 		Trip.bAtFinish = true;
 	}
@@ -323,6 +332,7 @@ struct FTripDares : FTripExtra
 		if (!D || bPaid) return;
 		if (D->bStop) { bPaid = true; bMet = bMet || (D->Count == "King" && Trip.bWonTrip); TripVacation::Arrive(Trip, *D, bMet); }
 		else if (D->Medals.Num()) { bPaid = true; TripDaily::Bank(Trip, *D, Medal, Now(Trip, *D)); }
+		else if (Mine == Bare) { if (Trip.bWonTrip) { bPaid = true; if (Trip.Journey.Level.Name != "Easy" && !TripOwnRoute::IsOwn(Trip.Journey.Route.Name)) Barefoot::Win("Survival", Trip.Journey.Route.Name); } }
 		else if (D->bWhole && Trip.bWonTrip) { bPaid = true; TripDetours::Won(Trip, *D); }
 	}
 
@@ -337,7 +347,7 @@ struct FTripDares : FTripExtra
 	{
 		FString Which; From_.TryGetStringField(TEXT("dare"), Which);
 		const FDare* D = Find(FName(*Which));
-		Take(D);
+		Take(D, Trip.Journey.Route.Name);
 		FTripBook::Get().Loan = LoanOf(D);
 		const auto Num = [&From_](const TCHAR* Of) { double V = 0.; From_.TryGetNumberField(Of, V); return float(V); };
 		if (const FTripRule* R = Rule("Fuel")) FuelMost = R->Num(0, 30.f);
@@ -504,7 +514,7 @@ void TripDares::Restore() { Want(Only().Mine); }
 FName TripDares::Running() { return Only().Mine; }
 bool TripDares::IsOrdinary() { const FDare* D = Find(FTripBook::Get().Loan.Dare); return !D || D->bWhole; }
 bool TripDares::HasRule(FName What) { const FDare* D = Find(FTripBook::Get().Loan.Dare); return D ? D->Rules.ContainsByPredicate([What](const FTripRule& R) { return R.What == What; }) : Only().Rule(What) != nullptr; }
-bool TripDares::Detour(FString& Title, FString& Next) { const FDare* D = Find(Only().Mine); if (!D || !D->bWhole) return false; Title = D->Title; const FDare* N = Find(TripDetours::After(D->Name)); Next = N && N != D ? N->Title + TEXT(": ") + N->What : FString(); return true; }
+bool TripDares::Detour(FString& Title, FString& Next) { const FDare* D = Find(Only().Mine); if (!D || !D->bWhole || D->Name == Bare) return false; Title = D->Title; const FDare* N = Find(TripDetours::After(D->Name)); Next = N && N != D ? N->Title + TEXT(": ") + N->What : FString(); return true; }
 
 float TripDares::Packed() { return Only().Pay; }
 float TripDares::ExtraPay() { float More = 0.f; if (FTripBook::Get().IsOpen("Feature", "Luggage")) for (const FBag& B : Bags()) if (IsPacked(B)) More += B.Pay; return More; }
@@ -521,7 +531,7 @@ bool TripDares::Trophy(FName Dare, FString& Title, FString& What)
 
 namespace
 {
-	FTunePageMaker DaresPage(TEXT("Road Trip dares"), 47, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker DaresPage(TEXT("Survival dares"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

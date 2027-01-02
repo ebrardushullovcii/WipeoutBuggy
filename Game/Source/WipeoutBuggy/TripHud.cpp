@@ -9,7 +9,9 @@
 #include "Engine/World.h"
 #include "LootField.h"
 #include "LootScreen.h"
+#include "MenuWay.h"
 #include "RoundScreens.h"
+#include "Settle.h"
 #include "SignKit.h"
 #include "SpeedSwitches.h"
 #include "TripSettings.h"
@@ -59,6 +61,11 @@ public:
 		S.Round = Trip.Get();
 		if (!IsReady()) return;
 		ARoadTrip& R = *Trip.Get();
+		// Nobody drives through the first pictures of a level. They come slowly, and things are still missing in them.
+		if (!bSettled) { bSettled = true; Settle.Begin(true); if (Settle.IsUp()) Curtain = 1.f; }
+		else Settle.Step(FMenuWay::NameOf("RoadTrip"));
+		R.bSettling = Settle.IsUp();
+		if (!R.bSettling) Curtain = FMath::Max(Curtain - Sign::FrameStep(InDt) / .45f, 0.f);
 		S.Viewer = Owner.IsValid() ? Owner->GetOwningPlayerController() : nullptr;
 		S.Now = Sign::Clock(Time); S.Dt = Sign::FrameStep(InDt);
 		S.W = Geo.GetLocalSize().X; S.H = Geo.GetLocalSize().Y; S.Scale = Geo.Scale;
@@ -102,6 +109,7 @@ public:
 			P.Layer = Q.Layer;
 			R.Pages.Deck.PaintGone(P, R, W, H, S.Dt);
 		}
+		FTripPages::Arriving(P, R, W, H, Curtain);
 		if (FGameSettings::Live.bFrames) P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
 		return P.Layer + 1;
 	}
@@ -114,7 +122,9 @@ private:
 	TSharedPtr<SRoundScreens> Signs;
 	FTripTips Tips;
 	float FrameTime = .016f, ShownLevel = 0.f, ForecastLeft = 0.f, ForecastQuiet = 0.f;
-	bool bBorderWas = false;
+	FSettle Settle;
+	float Curtain = 0.f;
+	bool bBorderWas = false, bSettled = false;
 	mutable FName CardWas;
 
 	/** The garage, the pause, the end and the cards. */

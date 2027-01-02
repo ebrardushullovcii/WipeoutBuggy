@@ -53,6 +53,7 @@ namespace Sign
 		const float Wide = float(js_measure(Id, Face, Px, Gap)); Known[Key] = Wide; return { Wide, Px * 1.2f };
 	}
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& F) { return SizeOf(Text, FCString::Atoi(*F.TypefaceFontName.ToString()), F.Size, F.LetterSpacing); }
+	FVector2f PictureStart(const FString&) { return FVector2f::ZeroVector; }
 	FVector2f PictureSize(const FString& Name)
 	{
 		static TMap<FString, FVector2f> Sizes; if (const FVector2f* S = Sizes.Find(Name)) return *S;

@@ -31,6 +31,7 @@ env:
     /data/**
     /sim/**
     /harness/**
+    /stores/**
   ART: |
     /art/map-coast/map-coast.blend
     /art/plants/*.blend
@@ -226,6 +227,9 @@ jobs:
       - name: Check data tables
         run: node sim/check-data.mjs
 
+      - name: Check that the lists for Steam and the App Store fit the tables
+        run: python3 stores/make.py --check
+
       - name: Check that the line under each upgrade path still fits the tower table
         run: python3 harness/path_lines_check.py
 
@@ -270,6 +274,9 @@ jobs:
       - name: Test that the gentler first hour never changes a save that wasn't empty
         run: python3 harness/harness.py firsthour
 
+      - name: Test achievements, leaderboards and cloud saves on several computers
+        run: python3 harness/harness.py trophies
+
       - name: Test that the zip a friend sends after F3 has no names or folder paths in it
         run: python3 harness/harness.py problemzip
 
@@ -284,7 +291,7 @@ jobs:
 
       - name: Road Trip and Tower Defense play, and a round stays the same before and after them
         run: |
-          for which in tide trip round files; do harness/build/play modes . harness/maps "$which" > "modes-$which.log" 2>&1 || { tail -40 "modes-$which.log"; exit 1; }; grep -a '^ok' "modes-$which.log"; done
+          for which in tide trip round files curtain; do harness/build/play modes . harness/maps "$which" > "modes-$which.log" 2>&1 || { tail -40 "modes-$which.log"; exit 1; }; grep -a '^ok' "modes-$which.log"; done
 
       - name: A car without a weapon plays with its own, as in the real game
         run: python3 harness/test_no_weapon.py

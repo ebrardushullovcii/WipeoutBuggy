@@ -97,6 +97,8 @@ struct FTripDetours : FTripExtra
 
 	static bool Has(const TCHAR* Feature) { return TripSettings::bChallenges && FTripBook::Get().IsOpen("Feature", FName(Feature)); }
 
+	virtual void Leave() override { *this = FTripDetours(); }
+
 	virtual void Start(ARoadTrip& Trip) override
 	{
 		*this = FTripDetours();
@@ -155,7 +157,7 @@ FTripExtra& TheTripDetours() { static FTripDetours Only; return Only; }
 
 namespace
 {
-	FTunePageMaker DetoursPage(TEXT("Road Trip detours"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker DetoursPage(TEXT("Survival detours"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

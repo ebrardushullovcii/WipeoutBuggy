@@ -11,11 +11,14 @@ class FMovingDayAct : public FTripArmAct
 {
 	struct FDrop { FShot W; int32 Target = 0, Piece = 0, House = -1; FVector At = FVector::ZeroVector; float T = 0, Spin = 0, Yaw = 0; FPropMemo Memo, Shade; };
 	struct FHouse { FShot W; FVector At = FVector::ZeroVector; int32 Piece = 0, Lure = 0, Id = 0; float T = 0, Yaw = 0; FPropMemo Memo; };
+	/** What has landed stands there for a moment, so that you see what hit them. */
+	struct FLanded { FVector At = FVector::ZeroVector; int32 Piece = 0; float T = 0, Yaw = 0, Size = 1; FPropMemo Memo; };
 	TArray<FDrop> Drops;
+	TArray<FLanded> Landed;
 	TArray<FHouse> Houses;
 	int32 Next = 0, LastHouse = 0;
 	FPropMemo Carried;
-	static constexpr float FallFor = 0.45f, High = 3600.f;
+	static constexpr float FallFor = 0.45f, High = 3600.f, StandsFor = 1.1f;
 	static constexpr int32 Most = 12;
 
 public:
@@ -28,7 +31,7 @@ public:
 	static inline FTrickNumber HousesAtOnce = FTrickNumber(TEXT("HousesAtOnce"), 2.f);
 
 	virtual TArray<FName> Pieces() const override { TArray<FName> All; for (const FFurniture& F : FFurniture::All()) All.Add(F.Piece); All.Append({ "Burp_Shadow" }); return All; }
-	virtual void Forget() override { Drops.Reset(); Houses.Reset(); Next = 0; }
+	virtual void Forget() override { Drops.Reset(); Landed.Reset(); Houses.Reset(); Next = 0; }
 
 	virtual bool Fire(const FShot& W0) override
 	{
@@ -60,6 +63,7 @@ public:
 	virtual void Move(float Dt) override
 	{
 		WatchPart();
+		for (int32 i = Landed.Num() - 1; i >= 0; --i) if ((Landed[i].T += Dt) > StandsFor) Landed.RemoveAtSwap(i);
 		for (int32 i = Houses.Num() - 1; i >= 0; --i)
 		{
 			FHouse& H = Houses[i];
@@ -96,6 +100,11 @@ public:
 			Put(FFurniture::All()[D.Piece].Piece, FTransform(FPropArt::Facing(D.Yaw) * FQuat(FVector::ForwardVector, D.Spin * 1.6f * (1.f - F)) * FQuat(FVector::RightVector, D.Spin * 2.2f * (1.f - F)), At, FVector(Size)), NAME_None, 0.f, &D.Memo);
 			FWeaponStage::Tail(Fx(), At + Skyward(60), -FVector::UpVector, 700.f, 110.f * Size, Sun, Froth);
 		}
+		for (FLanded& L : Landed)
+		{
+			const float Squash = 1.f - 0.3f * FMath::Exp(-L.T * 12.f) * FMath::Cos(L.T * 34.f), Gone = FMath::Clamp((StandsFor - L.T) / 0.25f, 0.05f, 1.f);
+			Put(FFurniture::All()[L.Piece].Piece, FTransform(FPropArt::Facing(L.Yaw), Grounded(L.At, FFurniture::All()[L.Piece].Half * L.Size * Squash), FVector(L.Size, L.Size, L.Size * Squash) * Gone), NAME_None, 0.f, &L.Memo);
+		}
 		for (FHouse& H : Houses)
 		{
 			const float Size = SizeOf(H.W), Left = Tuned(Stays) - H.T, Squash = H.T < 0.3f ? 1.f - 0.25f * FMath::Exp(-H.T * 14.f) * FMath::Cos(H.T * 34.f) : 1.f, Gone = FMath::Clamp(Left / 0.25f, 0.05f, 1.f);
@@ -114,13 +123,15 @@ private:
 		Fx().Foam(At, 1.1f); Fx().Burst(At + Skyward(60), 14, 1.2f, FLinearColor(0.6f, 0.36f, 0.16f), Froth, 0.2f);
 		Fx().Ring(At, D.W.Radius * Tuned(EdgeWide), Sun, 0.4f);
 		const int32 Was = Life;
+		bool bHouse = false;
 		// A new house where the old one stood, or a first one.
 		if (IsOn() && Level() > 0)
 		{
 			const int32 Old = Houses.IndexOfByPredicate([&D](const FHouse& H) { return H.Id == D.House; });
 			if (Old != INDEX_NONE) { if (Houses[Old].Lure) Crowd().StopAttracting(Houses[Old].Lure); Houses.RemoveAtSwap(Old); }
-			if (Houses.Num() < FMath::RoundToInt(Tuned(HousesAtOnce))) Warm(D, At);
+			if (Houses.Num() < FMath::RoundToInt(Tuned(HousesAtOnce))) { Warm(D, At); bHouse = true; }
 		}
+		if (!bHouse) { FLanded L; L.At = At; L.Piece = D.Piece; L.Yaw = D.Yaw; L.Size = SizeOf(D.W); Landed.Add(L); }
 		if (!Smack(At, D.W.Radius, D.W.Damage, D.W, [&](const FSurfer& S) { FBlow Blow = Away(S, At, 260.f, 420.f); Blow.bFlat = !TooHeavy(S) && !Crowd().InAir(S) && S.Mood != ESurferMood::Held; Blow.bAlone = true; return Blow; })) return false;
 		TArray<int32, TInlineAllocator<64>> Rim;
 		for (const FSurfer* S : Near(At, D.W.Radius * Tuned(EdgeWide), D.W)) if (!S->bDead && FVector::Dist2D(S->Pos, At) > D.W.Radius) Rim.Add(S->Id);

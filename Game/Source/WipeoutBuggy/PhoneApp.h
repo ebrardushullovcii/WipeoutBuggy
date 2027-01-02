@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RaceSetup.h"
+#include "RaceClub.h"
 #include "SafeFile.h"
 
 class UProfile;
@@ -15,12 +17,14 @@ class FRaceResume
 public:
 	static FRaceResume& Get();
 
-	/** Record the active race right away (on start and before entering background). */
+	/** Record the active race right away (on start and before entering background), with what it is driven for. */
 	void Keep(FName InRace);
 	/** Clear once the race finishes, the player leaves, or a new defense round starts. */
 	void Clear();
 	/** Saved race name, or NAME_None. Lazily loads Race.json beside Profile.json. */
 	FName Pending();
+	/** The same race again. A cup goes by its card in the save, and a race of the day is today's. */
+	FRaceStart Start(const UProfile& Me);
 	/** True when a valid, playable race is waiting to be continued. */
 	bool Has(const UProfile& Me);
 	/** Reload on next query (for tests switching -ProfileDir=). */
@@ -33,6 +37,7 @@ private:
 	FSafeFile File;
 	FString LastFolder;
 	FName Race = NAME_None;
+	FRaceStart What;
 	bool bRead = false, bLastTest = false;
 };
 

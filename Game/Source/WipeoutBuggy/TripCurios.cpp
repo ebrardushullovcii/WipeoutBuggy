@@ -190,52 +190,13 @@ struct FTripCurios : FTripExtra
 		}
 	}
 
-	virtual void Step(ARoadTrip& Trip, float Dt) override
+	void StepFirstFive(ARoadTrip& Trip, const FTripMoves& Moves, float Dt, const FVector2f& Way, bool bHardBrake)
 	{
-		if (Dt <= 0.f || !Trip.Car() || !Trip.Crowd() || !Trip.Fx()) return;
-		Did.Read(Trip, Dt);
-		const FTripMoves& Moves = PretendTripMoves ? *PretendTripMoves : Did;
-		ABuggyPawn& Car = *Trip.Car();
 		ACrowd& Crowd = *Trip.Crowd();
 		AFxField& Fx = *Trip.Fx();
 		const FTripMeta& Meta = Trip.Upgrades();
 		const FVector& At = Moves.At;
 		const FVector2f& C = Moves.C;
-		const FVector2f Way = Moves.Way.IsNearlyZero() ? FVector2f(1.f, 0.f) : Moves.Way;
-		const double Now = Crowd.Clock();
-
-		Push.Step(Trip, Dt);
-
-		for (auto It = Slipped.CreateIterator(); It; ++It)
-		{
-			if ((It.Value() -= Dt) <= 0.f) It.RemoveCurrent();
-		}
-		DashCd = FMath::Max(DashCd - Dt, 0.f);
-		BallCd = FMath::Max(BallCd - Dt, 0.f);
-		ChickenCd = FMath::Max(ChickenCd - Dt, 0.f);
-		BatteryCd = FMath::Max(BatteryCd - Dt, 0.f);
-		HornCd = FMath::Max(HornCd - Dt, 0.f);
-		BellCd = FMath::Max(BellCd - Dt, 0.f);
-		KazooCd = FMath::Max(KazooCd - Dt, 0.f);
-		MarshCd = FMath::Max(MarshCd - Dt, 0.f);
-		PinataCd = FMath::Max(PinataCd - Dt, 0.f);
-		PicnicPassCd = FMath::Max(PicnicPassCd - Dt, 0.f);
-		CallLeft = FMath::Max(CallLeft - Dt, 0.f);
-
-		const float SpeedDrop = bFirstMotion ? 0.f : (SpeedWas - Moves.Speed);
-		const bool bHardBrake = TripCurios::bPretendBrake || (!bFirstMotion && !Moves.bAir && SpeedWas >= 10.f && (SpeedDrop >= 2.0f || (Car.GetInput().Throttle < -.4f && Moves.Speed >= 8.f)));
-		const bool bBoostEnded = bBoostWas && !Moves.bBoost && BoostTime >= .35f;
-		if (Moves.bBoost) BoostTime += Dt;
-		else BoostTime = 0.f;
-		bBoostWas = Moves.bBoost;
-		SpeedWas = Moves.Speed;
-		bFirstMotion = false;
-
-		if ((Meta.Souvenir("PicnicBox") > 0 || Meta.Souvenir("MagnetBell") > 0) && !Moves.bAir && Moves.Speed < 3.5f) StillSec += Dt;
-		else StillSec = 0.f;
-
-		if ((Meta.Souvenir("SpareBattery") > 0 || Meta.Souvenir("NitroSticker") > 0) && !Moves.bAir && Moves.Pace >= .85f) FastHeld += Dt;
-		else FastHeld = FMath::Max(FastHeld - Dt * 2.f, 0.f);
 
 		// 1. PicnicBox: stand still beside a sight to heal steadily (and grab a quick snack burst when passing one).
 		if (const int32 N = Meta.Souvenir("PicnicBox"); N > 0)
@@ -349,6 +310,16 @@ struct FTripCurios : FTripExtra
 			Trip.Noise("ParasolOpens", At, .9f);
 			Note("BeachUmbrella", TEXT("Beach umbrella! Landing gust"), CurioTeal);
 		}
+	}
+
+	void StepSecondFive(ARoadTrip& Trip, const FTripMoves& Moves, const FVector2f& Way, double Now, bool bBoostEnded)
+	{
+		ABuggyPawn& Car = *Trip.Car();
+		ACrowd& Crowd = *Trip.Crowd();
+		AFxField& Fx = *Trip.Fx();
+		const FTripMeta& Meta = Trip.Upgrades();
+		const FVector& At = Moves.At;
+		const FVector2f& C = Moves.C;
 
 		// 6. RubberChicken: taking a hit honks loudly and makes nearby surfers stop and laugh.
 		if (const int32 N = Meta.Souvenir("RubberChicken"); N > 0 && Moves.Hurt > .01f && ChickenCd <= 0.f)
@@ -458,6 +429,15 @@ struct FTripCurios : FTripExtra
 				Note("SpareBattery", TEXT("Car battery! Static zap"), CurioIce);
 			}
 		}
+	}
+
+	void StepThirdFive(ARoadTrip& Trip, const FTripMoves& Moves, float Dt, const FVector2f& Way, double Now)
+	{
+		ACrowd& Crowd = *Trip.Crowd();
+		AFxField& Fx = *Trip.Fx();
+		const FTripMeta& Meta = Trip.Upgrades();
+		const FVector& At = Moves.At;
+		const FVector2f& C = Moves.C;
 
 		// 11. PlasticFlamingo: every doughnut drops a pink pulling whirl in the middle.
 		if (const int32 N = Meta.Souvenir("PlasticFlamingo"); N > 0 && Moves.Circles > 0)
@@ -569,6 +549,16 @@ struct FTripCurios : FTripExtra
 				Note("SqueakyHorn", TEXT("Clown horn! Honk wave"), CurioRed);
 			}
 		}
+	}
+
+	void StepLastFive(ARoadTrip& Trip, const FTripMoves& Moves, float Dt, const FVector2f& Way, double Now)
+	{
+		ABuggyPawn& Car = *Trip.Car();
+		ACrowd& Crowd = *Trip.Crowd();
+		AFxField& Fx = *Trip.Fx();
+		const FTripMeta& Meta = Trip.Upgrades();
+		const FVector& At = Moves.At;
+		const FVector2f& C = Moves.C;
 
 		// 16. PaperAirplane: flying launches swooping paper darts at surfers below.
 		if (const int32 N = Meta.Souvenir("PaperAirplane"); N > 0)
@@ -708,6 +698,55 @@ struct FTripCurios : FTripExtra
 		{
 			TurboLeft = 0.f;
 		}
+	}
+
+	virtual void Step(ARoadTrip& Trip, float Dt) override
+	{
+		if (Dt <= 0.f || !Trip.Car() || !Trip.Crowd() || !Trip.Fx()) return;
+		Did.Read(Trip, Dt);
+		const FTripMoves& Moves = PretendTripMoves ? *PretendTripMoves : Did;
+		ABuggyPawn& Car = *Trip.Car();
+		const FTripMeta& Meta = Trip.Upgrades();
+		const FVector2f Way = Moves.Way.IsNearlyZero() ? FVector2f(1.f, 0.f) : Moves.Way;
+		const double Now = Trip.Crowd()->Clock();
+
+		Push.Step(Trip, Dt);
+
+		for (auto It = Slipped.CreateIterator(); It; ++It)
+		{
+			if ((It.Value() -= Dt) <= 0.f) It.RemoveCurrent();
+		}
+		DashCd = FMath::Max(DashCd - Dt, 0.f);
+		BallCd = FMath::Max(BallCd - Dt, 0.f);
+		ChickenCd = FMath::Max(ChickenCd - Dt, 0.f);
+		BatteryCd = FMath::Max(BatteryCd - Dt, 0.f);
+		HornCd = FMath::Max(HornCd - Dt, 0.f);
+		BellCd = FMath::Max(BellCd - Dt, 0.f);
+		KazooCd = FMath::Max(KazooCd - Dt, 0.f);
+		MarshCd = FMath::Max(MarshCd - Dt, 0.f);
+		PinataCd = FMath::Max(PinataCd - Dt, 0.f);
+		PicnicPassCd = FMath::Max(PicnicPassCd - Dt, 0.f);
+		CallLeft = FMath::Max(CallLeft - Dt, 0.f);
+
+		const float SpeedDrop = bFirstMotion ? 0.f : (SpeedWas - Moves.Speed);
+		const bool bHardBrake = TripCurios::bPretendBrake || (!bFirstMotion && !Moves.bAir && SpeedWas >= 10.f && (SpeedDrop >= 2.0f || (Car.GetInput().Throttle < -.4f && Moves.Speed >= 8.f)));
+		const bool bBoostEnded = bBoostWas && !Moves.bBoost && BoostTime >= .35f;
+		if (Moves.bBoost) BoostTime += Dt;
+		else BoostTime = 0.f;
+		bBoostWas = Moves.bBoost;
+		SpeedWas = Moves.Speed;
+		bFirstMotion = false;
+
+		if ((Meta.Souvenir("PicnicBox") > 0 || Meta.Souvenir("MagnetBell") > 0) && !Moves.bAir && Moves.Speed < 3.5f) StillSec += Dt;
+		else StillSec = 0.f;
+
+		if ((Meta.Souvenir("SpareBattery") > 0 || Meta.Souvenir("NitroSticker") > 0) && !Moves.bAir && Moves.Pace >= .85f) FastHeld += Dt;
+		else FastHeld = FMath::Max(FastHeld - Dt * 2.f, 0.f);
+
+		StepFirstFive(Trip, Moves, Dt, Way, bHardBrake);
+		StepSecondFive(Trip, Moves, Way, Now, bBoostEnded);
+		StepThirdFive(Trip, Moves, Dt, Way, Now);
+		StepLastFive(Trip, Moves, Dt, Way, Now);
 
 		const bool bTurboNow = TurboLeft > 0.f;
 		if (bTurboNow != bTurboWas)
@@ -797,7 +836,7 @@ FTripExtra& TheTripCurios() { static FTripCurios Only; return Only; }
 
 namespace
 {
-	FTunePageMaker CuriosPage(TEXT("Road Trip curios"), 49, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker CuriosPage(TEXT("Survival curios"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
