@@ -1,5 +1,6 @@
 #include "Birds.h"
 #include "PhoneCpu.h"
+#include "PhoneHeat.h"
 #include "PhonePace.h"
 #include "PhoneUnseen.h"
 #include "SpeedSwitches.h"
@@ -14,6 +15,7 @@
 #include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "Misc/App.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
 #include "Sea.h"
@@ -54,6 +56,15 @@ ABirds::ABirds()
 void ABirds::BeginPlay()
 {
 	Super::BeginPlay();
+	if (FPhoneHeat::On())
+	{
+		if (Flying) Flying->SetCastShadow(false);
+		if (Sitting) Sitting->SetCastShadow(false);
+	}
+	if (Flying) Flying->SetVisibility(false);
+	if (Sitting) Sitting->SetVisibility(false);
+	FlyState = FGroupState();
+	SitState = FGroupState();
 	Sea = ASea::Get(GetWorld());
 	Dice.Initialize(FMath::Rand());
 	FindPerches();
@@ -66,13 +77,11 @@ void ABirds::SetCount(int32 Many)
 {
 	Count = FMath::Clamp(Many, 0, 400);
 	Many = Count;
-	bFlyAllCulled = bSitAllCulled = false;
 	if (Flocks.IsEmpty()) return;
 	while (Birds.Num() > Many)
 	{
 		if (Birds.Last().Perch >= 0) Perches[Birds.Last().Perch].By = -1;
 		Birds.Pop();
-		for (UInstancedStaticMeshComponent* C : { Flying.Get(), Sitting.Get() }) C->RemoveInstance(Birds.Num());
 	}
 	for (int32 i = Birds.Num(); i < Many; ++i)
 	{
@@ -93,8 +102,88 @@ void ABirds::SetCount(int32 Many)
 			const int32 P = F.Perches[Dice.RandHelper(F.Perches.Num())];
 			if (Perches[P].By < 0) { B.Perch = P; Perches[P].By = i; B.Mood = EMood::Sit; B.Pos = Perches[P].At; B.Yaw = Dice.FRandRange(0.f, 360.f); B.Wait = Dice.FRandRange(8.f, 45.f); }
 		}
-		for (UInstancedStaticMeshComponent* C : { Flying.Get(), Sitting.Get() }) C->AddInstance(FTransform(FQuat::Identity, FVector(0, 0, -100000), FVector(.001f)), true);
 	}
+	if (Birds.IsEmpty())
+	{
+		if (Flying) { Flying->ClearInstances(); Flying->SetVisibility(false); }
+		if (Sitting) { Sitting->ClearInstances(); Sitting->SetVisibility(false); }
+		FlyState = FGroupState();
+		SitState = FGroupState();
+	}
+}
+
+void ABirds::SyncGroup(UInstancedStaticMeshComponent* Comp, TArray<FTransform>& Transforms, const TArray<float>& CustomData, FGroupState& State, int32 MaxBirds, float Dt)
+{
+	if (!Comp) return;
+	// Scale zero marks the slot with INSTANCE_SCENE_DATA_FLAG_HIDDEN in UE's GPUScene so GPU instance culling discards it before vertex shading.
+	static const FTransform ZeroHidden(FQuat::Identity, FVector(0, 0, -100000), FVector::ZeroVector);
+	const int32 Want = Transforms.Num();
+	const double EffectiveIdle = FPhoneCpu::Instances() ? 1.0 : FInstancePool::IdleSeconds;
+	if (Want > 0)
+	{
+		State.LastUsed = FApp::GetCurrentTime();
+		if (!Comp->IsVisible()) Comp->SetVisibility(true);
+	}
+	else if (FViewCull::bHideEmptyPools)
+	{
+		if (FApp::GetCurrentTime() - State.LastUsed >= EffectiveIdle && Comp->IsVisible()) Comp->SetVisibility(false);
+	}
+	else if (!Comp->IsVisible())
+	{
+		Comp->SetVisibility(true);
+	}
+
+	int32 Have = Comp->GetInstanceCount();
+	if (Want > Have)
+	{
+		const int32 Target = FMath::Min(MaxBirds, FMath::Max(Want + 4, Have + 4));
+		TArray<FTransform> Extra;
+		Extra.Init(ZeroHidden, Target - Have);
+		Comp->AddInstances(Extra, false, false, false);
+		Have = Comp->GetInstanceCount();
+		State.Peak = 0;
+		State.Quiet = 0.f;
+	}
+	else if (Have > 0)
+	{
+		State.Peak = FMath::Max(State.Peak, Want);
+		State.Quiet += Dt;
+		if (State.Quiet >= 5.0f)
+		{
+			const int32 Target = State.Peak == 0 ? 0 : FMath::Min(MaxBirds, State.Peak + 4);
+			if (Target < Have)
+			{
+				if (Target == 0)
+				{
+					Comp->ClearInstances();
+					Have = 0;
+					State.Shown = 0;
+				}
+				else
+				{
+					TArray<int32> Drop;
+					Drop.Reserve(Have - Target);
+					for (int32 k = Target; k < Have; ++k) Drop.Add(k);
+					Comp->RemoveInstances(Drop);
+					Have = Comp->GetInstanceCount();
+					State.Shown = FMath::Min(State.Shown, Have);
+				}
+			}
+			State.Peak = Want;
+			State.Quiet = 0.f;
+		}
+	}
+
+	const int32 Touch = FMath::Min(Have, FMath::Max(Want, State.Shown));
+	if (Touch == 0)
+	{
+		State.Shown = 0;
+		return;
+	}
+	if (Want > 0) Comp->SetCustomData(0, Want - 1, CustomData, false);
+	while (Transforms.Num() < Touch) Transforms.Add(ZeroHidden);
+	Comp->BatchUpdateInstancesTransforms(0, Transforms, true, FInstancePool::bRebuild, true);
+	State.Shown = Want;
 }
 
 void ABirds::FindPerches()
@@ -282,23 +371,19 @@ void ABirds::Tick(float Dt)
 	for (FFlock& F : Flocks) F.Clock += Dt;
 	const FViewCull& View = FViewCull::Current(GetWorld());
 	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip() && FViewCull::bNatureCull && View.bValid;
+	const bool bCastShadow = !FPhoneHeat::On();
 	const int32 NumBirds = Birds.Num();
-	UpBuf.SetNumUninitialized(NumBirds, EAllowShrinking::No);
-	DownBuf.SetNumUninitialized(NumBirds, EAllowShrinking::No);
-	if (bFastWorld)
-	{
-		FlyDataBuf.SetNumZeroed(NumBirds * 3, EAllowShrinking::No);
-		SitDataBuf.SetNumZeroed(NumBirds * 3, EAllowShrinking::No);
-	}
-	int32 VisibleFly = 0, VisibleSit = 0;
-	const FTransform Gone(FQuat::Identity, FVector(0, 0, -100000), FVector(.001f));
+	UpBuf.Reset();
+	DownBuf.Reset();
+	FlyDataBuf.Reset();
+	SitDataBuf.Reset();
 	for (int32 i = 0; i < NumBirds; ++i)
 	{
 		FBird& B = Birds[i];
 		const FFlock& F = Flocks[B.Flock];
 		B.Clock += Dt;
 		// Phone: off-screen sitting or circling birds advance analytically from the clock and skip steering, ground probes, and wing/head animation.
-		if (bPhoneOff && (B.Mood == EMood::Sit || B.Mood == EMood::Circle) && !View.InViewOrShadow(B.Pos, 240.f * B.Size, 240.f * B.Size))
+		if (bPhoneOff && (B.Mood == EMood::Sit || B.Mood == EMood::Circle) && !View.InViewOrShadow(B.Pos, 240.f * B.Size, bCastShadow ? 240.f * B.Size : 0.f))
 		{
 			if (B.Mood == EMood::Circle)
 			{
@@ -313,8 +398,6 @@ void ABirds::Tick(float Dt)
 				Leave(B, B.Pos + Dice.GetUnitVector() * 300.f);
 				B.Vel *= .7f;
 			}
-			UpBuf[i] = Gone;
-			DownBuf[i] = Gone;
 			continue;
 		}
 		float Beat = 0.f;
@@ -395,81 +478,27 @@ void ABirds::Tick(float Dt)
 		B.Beat = FMath::FInterpTo(B.Beat, Beat, Dt, 6.f);
 		B.Phase = FMath::Fmod(B.Phase + Dt * (7.f + 11.f * B.Beat) * B.Pace, 2.f * PI);
 		const bool bSit = B.Mood == EMood::Sit;
-		if (FViewCull::bNatureCull && !View.InViewOrShadow(B.Pos, 160.f * B.Size, 180.f * B.Size))
+		if (FViewCull::bNatureCull && !View.InViewOrShadow(B.Pos, 160.f * B.Size, bCastShadow ? 180.f * B.Size : 0.f))
 		{
-			UpBuf[i] = Gone;
-			DownBuf[i] = Gone;
 			continue;
 		}
 		const FVector Bob(0, 0, bSit && Perches[B.Perch].bWater ? 5.f * FMath::Sin(Time * 1.4f + i) : 0.f);
 		const FTransform T(FRotator(B.Pitch, B.Yaw, B.Bank), B.Pos + Bob, FVector(B.Size));
-		UpBuf[i] = bSit ? Gone : T;
-		DownBuf[i] = bSit ? T : Gone;
-		if (bFastWorld)
+		if (bSit)
 		{
-			if (bSit)
-			{
-				++VisibleSit;
-				SitDataBuf[i * 3 + 0] = B.LookAt;
-				SitDataBuf[i * 3 + 1] = FMath::Sin(B.Nod * PI);
-				SitDataBuf[i * 3 + 2] = (float)i;
-			}
-			else
-			{
-				++VisibleFly;
-				FlyDataBuf[i * 3 + 0] = B.Phase;
-				FlyDataBuf[i * 3 + 1] = B.Beat;
-				FlyDataBuf[i * 3 + 2] = (float)i;
-			}
+			DownBuf.Add(T);
+			SitDataBuf.Add(B.LookAt);
+			SitDataBuf.Add(FMath::Sin(B.Nod * PI));
+			SitDataBuf.Add((float)i);
 		}
 		else
 		{
-			if (bSit) Sitting->SetCustomData(i, { B.LookAt, FMath::Sin(B.Nod * PI), (float)i }); else Flying->SetCustomData(i, { B.Phase, B.Beat, (float)i });
+			UpBuf.Add(T);
+			FlyDataBuf.Add(B.Phase);
+			FlyDataBuf.Add(B.Beat);
+			FlyDataBuf.Add((float)i);
 		}
 	}
-	if (bFastWorld)
-	{
-		if (VisibleFly > 0)
-		{
-			if (!Flying->IsVisible()) Flying->SetVisibility(true);
-			Flying->SetCustomData(0, NumBirds - 1, FlyDataBuf, false);
-			Flying->BatchUpdateInstancesTransforms(0, UpBuf, true, FInstancePool::bRebuild, true);
-			bFlyAllCulled = false;
-		}
-		else if (!bFlyAllCulled)
-		{
-			Flying->BatchUpdateInstancesTransforms(0, UpBuf, true, FInstancePool::bRebuild, true);
-			if (FViewCull::bHideEmptyPools && Flying->IsVisible()) Flying->SetVisibility(false);
-			bFlyAllCulled = true;
-		}
-		else if (!FViewCull::bHideEmptyPools && !Flying->IsVisible())
-		{
-			Flying->SetVisibility(true);
-		}
-		if (VisibleSit > 0)
-		{
-			if (!Sitting->IsVisible()) Sitting->SetVisibility(true);
-			Sitting->SetCustomData(0, NumBirds - 1, SitDataBuf, false);
-			Sitting->BatchUpdateInstancesTransforms(0, DownBuf, true, FInstancePool::bRebuild, true);
-			bSitAllCulled = false;
-		}
-		else if (!bSitAllCulled)
-		{
-			Sitting->BatchUpdateInstancesTransforms(0, DownBuf, true, FInstancePool::bRebuild, true);
-			if (FViewCull::bHideEmptyPools && Sitting->IsVisible()) Sitting->SetVisibility(false);
-			bSitAllCulled = true;
-		}
-		else if (!FViewCull::bHideEmptyPools && !Sitting->IsVisible())
-		{
-			Sitting->SetVisibility(true);
-		}
-	}
-	else
-	{
-		if (!Flying->IsVisible()) Flying->SetVisibility(true);
-		if (!Sitting->IsVisible()) Sitting->SetVisibility(true);
-		bFlyAllCulled = bSitAllCulled = false;
-		Flying->BatchUpdateInstancesTransforms(0, UpBuf, true, FInstancePool::bRebuild, true);
-		Sitting->BatchUpdateInstancesTransforms(0, DownBuf, true, FInstancePool::bRebuild, true);
-	}
+	SyncGroup(Flying, UpBuf, FlyDataBuf, FlyState, NumBirds, Dt);
+	SyncGroup(Sitting, DownBuf, SitDataBuf, SitState, NumBirds, Dt);
 }
