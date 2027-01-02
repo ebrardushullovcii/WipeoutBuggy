@@ -1,5 +1,5 @@
 Name,DisplayName,Pay,Stats,Rules,Icon,What
-TourBus,A tour bus behind you,0.2,Crowd .35,None,enemy-carrier,A third more people on the road
+TourBus,A tour bus behind you,0.2,Crowd .35,None,enemy-carrier,35% more people on the road
 Vitamins,Vitamin surfers,0.25,FoeHealth .4,None,popsicle,Everybody takes 40% more to beat
 Elbows,Elbows out,0.25,FoeHits .4,None,enemy-tough,Everybody hits 40% harder
 NoSpares,No spare parts,0.4,Repairs -1,None,part-engine,Nothing repairs the car

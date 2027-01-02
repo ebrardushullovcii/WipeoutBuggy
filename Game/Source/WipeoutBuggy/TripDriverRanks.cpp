@@ -39,7 +39,9 @@ void TripDriverRanks::Start(ARoadTrip& Trip, int32 Rank)
 	Leave();
 	Steps = Rank; Used = 0; Coin.Initialize(Trip.Seed() * 17 + 5);
 	FTripSpecial& Special = Trip.Upgrades().Special;
-	if (const FTripStep* S = HasSecond(Special.Who) ? TripLadders::Find(Special.Who, 7) : nullptr) { Special.Title = S->Title; Special.What = S->Words; }
+	if (const FTripStep* S = HasSecond(Special.Who) ? TripLadders::Find(Special.Who, 7) : nullptr) { Special.Title = S->Title; Special.What = S->Words;
+		// The garage says that it's one to choose. On the road it is the one.
+		int32 Colon; if (Special.What.StartsWith(TEXT("A second special to choose: ")) && Special.What.FindChar(TEXT(':'), Colon)) { Special.What = Special.What.Mid(Colon + 2); Special.What = Special.What.Left(1).ToUpper() + Special.What.Mid(1); } }
 }
 
 void TripDriverRanks::Better(ARoadTrip& Trip, FTripSpecial& Special)

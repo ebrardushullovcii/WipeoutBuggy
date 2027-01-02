@@ -180,7 +180,7 @@ namespace
 		{
 			int32 N = 0, At = 0;
 			for (const FMine& M : Mine()) { ++N; At += FTripBook::Get().StaysHome(M.Name); }
-			if (TripPacking::Weapons <= 0 && TripPacking::Effects <= 0) return FString::Printf(TEXT("%d of %d cards come along, and 8 of a kind always do"), N - At, N);
+			if (TripPacking::Weapons <= 0 && TripPacking::Effects <= 0) return FString::Printf(TEXT("%d of %d cards come along. A few of every kind always do"), N - At, N);
 			return FString::Printf(TEXT("Every trip packs %d weapons and %d effects that go together. %d pinned, %d at home"), TripPacking::Weapons, TripPacking::Effects, TripPacking::Pinned(ETripCard::Weapon) + TripPacking::Pinned(ETripCard::Effect), At);
 		}
 	};
