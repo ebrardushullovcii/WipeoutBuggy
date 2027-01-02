@@ -30,6 +30,12 @@ public:
 	/** The player's own question has to be answered, see Accept(). */
 	bool Asks() const { return AskedEra > 0; }
 
+	/**
+	 * Another mode with a save of its own. Write gives what goes into this computer's letter, or nothing. Read gets the same from another computer, as often as it likes to come,
+	 * and adds what isn't there yet. Nothing may get lost in it and nothing may count twice: take the better one, or keep a share for each Device(), as Merge() does.
+	 */
+	static void Provide(FName Mode, TFunction<TSharedPtr<FJsonObject>()> Write, TFunction<void(const FJsonObject&)> Read);
+
 	// ---- for UProfile
 	/** Adds what the letters of the others have. True when that changed something. */
 	bool Join(const TSharedRef<FJsonObject>& Profile);

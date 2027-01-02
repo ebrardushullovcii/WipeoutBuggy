@@ -102,6 +102,9 @@ namespace
 		for (const TCHAR* N : Totals) Do(FString(TEXT("totals.")) + N, Num(All, N));
 		for (const TCHAR* N : Sums) Do(FString(TEXT("challenges.")) + N, Num(Tried, N));
 	}
+	struct FMode { TFunction<TSharedPtr<FJsonObject>()> Write; TFunction<void(const FJsonObject&)> Read; };
+	TMap<FName, FMode>& Modes() { static TMap<FName, FMode> Map; return Map; }
+
 	double ShareOf(const FJsonObject& P, const FString& Name, const FString& NotOf)
 	{
 		double Sum = 0.;
@@ -110,6 +113,8 @@ namespace
 		return Sum;
 	}
 }
+
+void FCloudSaves::Provide(FName Mode, TFunction<TSharedPtr<FJsonObject>()> Write, TFunction<void(const FJsonObject&)> Read) { Modes().Add(Mode, { MoveTemp(Write), MoveTemp(Read) }); }
 
 int32 FCloudSaves::EraOf(const FJsonObject& P) { const FObj Cloud = At(P, TEXT("cloud")); return FMath::Max(int32(FMath::Min(Num(Cloud, TEXT("era")), 1000000.)), 1); }
 
@@ -335,6 +340,7 @@ bool FCloudSaves::Join(const TSharedRef<FJsonObject>& Profile)
 				const float Theirs = float(Num(Times, Key)), Best = ARaceDirector::BestOn(FName(*Key));
 				if (Theirs > 0.f && Theirs <= 86400.f && (Best <= 0.f || Theirs < Best)) ARaceDirector::WriteBest(FName(*Key), Theirs);
 			}
+		if (const FObj All_ = At(*L.Root, TEXT("modes"))) for (const auto& M : Modes()) if (const FObj Theirs = At(*All_, M.Key.ToString())) M.Value.Read(*Theirs);
 		if (const FObj T = At(*L.Root, TEXT("trophies"))) FTrophies::Get().TakeIn(*T);
 	}
 	if (bAny) UE_LOG(LogTemp, Display, TEXT("Cloud: took in what %d other computers have done"), Others);
@@ -371,6 +377,7 @@ void FCloudSaves::Post(const TSharedRef<FJsonObject>& Profile)
 	Trophies->RemoveField(TEXT("owner")); // nobody else needs to know who that is
 	Trophies->RemoveField(TEXT("sent")); Trophies->RemoveField(TEXT("given"));
 	Root->SetObjectField(TEXT("trophies"), Trophies);
+	for (const auto& M : Modes()) if (const FObj Own = M.Value.Write()) Open(*Root, TEXT("modes"))->SetObjectField(M.Key.ToString(), Own);
 	FString Text = FSafeFile::MakeText(Root);
 	if (Text == LastPosted && !bFailed) return;
 	bFailed = !FStores::Get().PutLetter(Me, Text);
