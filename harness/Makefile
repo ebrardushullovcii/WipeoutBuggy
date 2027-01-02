@@ -115,6 +115,8 @@ $(OUT)/own/RaceNetPlay.o: RaceNetPlay.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TideSoundTests.o: TideSoundTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/TideFriendsTests.o: TideFriendsTests.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 ifeq ($(shell uname),Darwin)
 # Apple's linker has no --wrap. The files that define those functions get them under the name __real_..., and the wrapped one takes the plain name.
 WRAPPED := $(patsubst -Wl$(COMMA)--wrap=%,%,$(filter -Wl$(COMMA)--wrap=%,$(WRAP)))
