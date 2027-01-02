@@ -1,8 +1,9 @@
 # Review of All Player-Facing Texts (All Modes)
 
-**Coverage status (Batch 1 of 3 — Main Game complete):**
-- **Read in full (`origin/next` at `66e7260bd`):** All 39 player-facing CSV tables in `data/` (`weapons.csv`, `weapon_evolutions.csv`, `effects.csv`, `towers.csv`, `tower_upgrades.csv` [180 rows], `merged_towers.csv`, `cars.csv`, `car_extras.csv`, `garage_upgrades.csv` [600 rows, math-verified against `cars.csv` + `garage_stats.csv`], `drivers.csv`, `enemies.csv`, `enemy_tips.csv`, `boss_tips.csv`, `maps.csv`, `map_roads.csv`, `unlocks.csv`, `tank_hats.csv`, `items.csv`, `wheel_fields.csv`, `reactions.csv`, `race_tracks.csv`, `race_places.csv`, `race_rivals.csv`, `race_items.csv`, `difficulties.csv`, `merge_effect_stats.csv`, plus cross-checks against `Challenges.cpp`, `TankHats.cpp`, `MaxAct.cpp`, `Weapon*.cpp`) and player-facing strings across 61 UI/gameplay C++ files in `Game/Source/WipeoutBuggy/` (`MenuScreens.cpp`, `MenuPrep.cpp`, `MenuResults.cpp`, `MenuBook.cpp`, `MenuDrivers.cpp`, `MenuContinue.cpp`, `MenuSettings.cpp`, `MenuHats.cpp`, `MenuRaces.cpp`, `BuildBoard.cpp`, `BuildRules.cpp`, `BuildCompare.cpp`, `BuildGuides.cpp`, `RoundScreens.cpp`, `LootScreen.cpp`, `EndlessScreen.cpp`, `RaceScreens.cpp`, `RaceDirector.cpp`, `FullChest.cpp`, `Tutorial.cpp`, `FirstHour.cpp`, `FinaleScreen.cpp`, `GameSettings.cpp`, `DriveHud.cpp`, `FindsWheel.cpp`, `MapTrick.cpp`, `StormTide.cpp`, `CarTrick.cpp`, `RoundGame.cpp`, `ProblemZip.cpp`, etc.).
-- **Not read yet (coming in Batches 2 & 3):** Tower Defense (`origin/claude/project-thread-u5ix0m` at `e83f3d55a` — `Tide*.cpp` and `data/modes.csv`), Road Trip (`origin/claude/project-thread-9mcjwf` at `18c58f3a4` — `data/trip_*.csv` and `Trip*.cpp`), and the cross-mode comparison across all three modes.
+**Coverage status (Batch 2 of 3 — Main Game & Tower Defense complete):**
+- **Read in full — Main Game (`origin/next` at `66e7260bd`):** All 39 player-facing CSV tables in `data/` (`weapons.csv`, `weapon_evolutions.csv`, `effects.csv`, `towers.csv`, `tower_upgrades.csv` [180 rows], `merged_towers.csv`, `cars.csv`, `car_extras.csv`, `garage_upgrades.csv` [600 rows, math-verified against `cars.csv` + `garage_stats.csv`], `drivers.csv`, `enemies.csv`, `enemy_tips.csv`, `boss_tips.csv`, `maps.csv`, `map_roads.csv`, `unlocks.csv`, `tank_hats.csv`, `items.csv`, `wheel_fields.csv`, `reactions.csv`, `race_tracks.csv`, `race_places.csv`, `race_rivals.csv`, `race_items.csv`, `difficulties.csv`, `merge_effect_stats.csv`, plus cross-checks against `Challenges.cpp`, `TankHats.cpp`, `MaxAct.cpp`, `Weapon*.cpp`) and player-facing strings across 61 UI/gameplay C++ files in `Game/Source/WipeoutBuggy/`.
+- **Read in full — Tower Defense (`origin/claude/project-thread-u5ix0m` at `e83f3d55a`):** `data/modes.csv` and all player-facing strings across the 94 `Tide*` files (including `TideTowers.cpp`, `TideHeroes.cpp`, `TideRiders.cpp`, `TideCurses.cpp`, `TideLegends.cpp`, `TideTalents.cpp`, `TideRules.cpp`, `TideWaves.cpp`, `TideIslands.cpp`, `TideMoreIslands.cpp`, `TideFarIslands.cpp`, `TideBag.cpp`, `TideCareer.cpp`, `TideEvents.cpp`, `TideBook.cpp`, `TideCard.cpp`, `TideBoard.cpp`, `TideClub.cpp`, `TideCurseShow.cpp`, `TideMaker.cpp`, `TideMakerShow.cpp`, `TidePaint.cpp`, `TidePages.cpp`, `TideQuirkShow.cpp`, `TideRace.cpp`, `TideRaceShow.cpp`, `TideSchool.cpp`, `TideShelf.cpp`, `TideWeek.cpp`, `TideWeekShow.cpp`, `TideWheel.cpp`), with numeric/mechanic cross-checks against `TideDefense.cpp`, `TideAttack.cpp`, `TideCurses.cpp`, `TideRules.cpp`, `TideBag.cpp`, `TideCareer.cpp`, `TideLegends.cpp`, `TideTalents.cpp`, `TideHeroes.cpp`, and `TideWeek.cpp`.
+- **Not read yet (coming in Batch 3):** Road Trip (`origin/claude/project-thread-9mcjwf` at `18c58f3a4` — `data/trip_*.csv` and `Trip*.cpp`) and the unified Cross-Mode Summary.
 
 Findings are ordered **worst first**: factual/mechanic contradictions, wrong/internal names exposed to players, broken wording/typos, naming/spelling inconsistencies, and phone-width length issues. No game code or data is changed on this branch; suggested fixes are given as diffs inside this report.
 
@@ -204,4 +205,165 @@ On a narrow phone viewport (especially portrait or small landscape cards/tooltip
 
 ---
 
-*(Batches 2 & 3 — Tower Defense `e83f3d55a`, Road Trip `18c58f3a4`, and Cross-Mode Summary — will be appended next.)*
+## Part 2 — Tower Defense (`origin/claude/project-thread-u5ix0m` at `e83f3d55a`)
+
+### 1. [HIGH — Misleading wording / reads like the opposite effect] Auntie Gravity's `Hard landing` talent says `"doubles bosses"`
+- **Where:** `Game/Source/WipeoutBuggy/TideTalents.cpp:128` (code at `TideTalents.cpp:684-689`, base ability at `TideHeroes.cpp:756`)
+- **How to trigger:** Level Auntie Gravity to level 9 in Tower Defense and read the second talent choice (`Hard landing`).
+- **How bad:** `"doubles bosses"` reads as if casting Zero Gravity duplicates every boss or doubles their health/strength. In reality (`TideTalents.cpp:684-689`), it halves armor (`U->Armour *= .5f`), breaks boss wind-ups (`if (U->Boss() && U->Plan) Break(*U)`), and deals bonus damage to bosses (`if (U->Boss()) Hurt(&T, *U, Blow, 40 * M)`). Also `"breaks stunts"` is vague compared to `"breaks boss wind-ups"` used on lines 82 and 112, and uses British `armour`.
+- **Old vs New:**
+
+| Old | New |
+|---|---|
+| `Zero gravity halves armour, breaks stunts and doubles bosses.` | `Zero gravity halves armor, breaks boss wind-ups and hits bosses much harder.` |
+
+```diff
+--- a/Game/Source/WipeoutBuggy/TideTalents.cpp
++++ b/Game/Source/WipeoutBuggy/TideTalents.cpp
+@@ -125,7 +125,7 @@
+ 		{
+ 			{ "Lead boots", "big-boot", "Heavy feet holds surfers still and cools down sooner." },
+-			{ "Hard landing", "meteor-landing", "Zero gravity halves armour, breaks stunts and doubles bosses." }
++			{ "Hard landing", "meteor-landing", "Zero gravity halves armor, breaks boss wind-ups and hits bosses much harder." }
+ 		}
+```
+
+---
+
+### 2. [HIGH — Wrong platform/input hints on phones & gamepads] Hardcoded `"Click"` / `"mouse"` prompts in TD tutorial, tower cards, crates, and Island Maker
+- **Where:**
+  - `Game/Source/WipeoutBuggy/TideSchool.cpp:14, 21, 22, 23` (only line 16 has a touch/gamepad override at `TideSchool.cpp:151`)
+  - `Game/Source/WipeoutBuggy/TideBoard.cpp:440` (`"A crate! Click it, and your driver gets it"`)
+  - `Game/Source/WipeoutBuggy/TideCard.cpp:460` (`"Click: save up for %d"` — compare line 542 right below it, which checks `bTouch ? "Tap the ground..." : "Right click..."`)
+  - `Game/Source/WipeoutBuggy/TideMakerShow.cpp:107, 638, 810, 838, 839, 1052` (`"Draw with the mouse"`, `"Click to give it a name."`, `"The right button rubs out."`, `"Click for a pond"`, `"The right mouse button always does."`, `"Click to send somebody else."`)
+- **How to trigger:** Play Tower Defense on a phone (touch) or gamepad. Open the first tutorial wave, let a crate drop, select a tower card to set a savings goal, or open the Island Maker.
+- **How bad:** Players on iPhone/touch or gamepad are told to `"Click"` or `"Draw with the mouse"` / use `"The right mouse button"`.
+- **Old vs New:**
+
+| File & Line | Old | New (when `bTouch` / device-neutral) |
+|---|---|---|
+| `TideSchool.cpp:14` | `Click the one with the ring, there's enough XP` | `Pick the one with the ring, there's enough XP` (or `bTouch ? "Tap..." : "Click..."`) |
+| `TideSchool.cpp:21` | `Click one and press Merge. It shows what they become` | `Pick one and choose Merge. It shows what they become` |
+| `TideSchool.cpp:22` | `Click it, or take the wheel. It doesn't stay for long` | `Tap it, or take the wheel...` (`bTouch`) / `Pick it, or take the wheel...` |
+| `TideSchool.cpp:23` | `Click a later number on its card, and it buys every step on the way` | `Pick a later step on its card, and it saves up automatically` |
+| `TideBoard.cpp:440` | `A crate! Click it, and your driver gets it` | `bTouch ? "A crate! Tap it, and your driver gets it" : "A crate! Click it, and your driver gets it"` |
+| `TideCard.cpp:460` | `Click: save up for %d` | `bTouch ? "Tap: save up for %d" : "Click: save up for %d"` |
+| `TideMakerShow.cpp:107` | `Draw with the mouse, right on the island. Start in the sea, end where the tank goes.` | `Draw right on the island, from the sea to where the tank goes.` |
+| `TideMakerShow.cpp:638` | `Click to give it a name.` | `Select to give it a name.` (or `bTouch ? "Tap..." : "Click..."`) |
+| `TideMakerShow.cpp:838` | `Click for a pond, pull for a river. A road over it gets a bridge.` | `Tap or click for a pond, drag for a river. A road over it gets a bridge.` |
+| `TideMakerShow.cpp:1052` | `%s. Click to send somebody else.` | `%s. Pick to send somebody else.` |
+
+---
+
+### 3. [HIGH — Awkward British slang in US-English game] Island Maker's eraser tool is labeled `"Rubber"` (`"Rubs out"`)
+- **Where:** `Game/Source/WipeoutBuggy/TideMakerShow.cpp:798, 810, 837, 839`
+- **How to trigger:** Open Tower Defense → Your islands → New island → Draw tab, and read the 5th tool button and its help lines.
+- **How bad:** `"Rubber"` is British school slang for an eraser, and in American English (the game's primary spelling dialect) `"Rubber"` means something completely different (and also collides with the `"Rubber"` surfer enemy in `TideRiders.cpp:14`!).
+- **Old vs New:**
+
+| File & Line | Old | New |
+|---|---|---|
+| `TideMakerShow.cpp:798` | `rub out` | `erase` |
+| `TideMakerShow.cpp:810` | `Draw on the island. The right button rubs out.` | `Draw on the island. Right-click erases.` |
+| `TideMakerShow.cpp:837` | `Rubber` | `Eraser` |
+| `TideMakerShow.cpp:839` | `Rubs out water, squares and corners. The right mouse button always does.` | `Erases water, squares and corners. Right-click always erases.` |
+
+```diff
+--- a/Game/Source/WipeoutBuggy/TideMakerShow.cpp
++++ b/Game/Source/WipeoutBuggy/TideMakerShow.cpp
+@@ -834,9 +834,9 @@
+-	// 'Draw a road' | 'Bend it' | 'Water' | 'Special squares' | 'Rubber'
++	// 'Draw a road' | 'Bend it' | 'Water' | 'Special squares' | 'Eraser'
+-	// 'Rubs out water, squares and corners. The right mouse button always does.'
++	// 'Erases water, squares and corners. Right-click always erases.'
+```
+
+---
+
+### 4. [HIGH — Systematic British English vs Main Game's US English (45+ player-facing strings)]
+- **Where:** Throughout `Tide*.cpp`, conflicting directly with the Main Game's US English (`armor`, `color`, `Worried mom`, `favorite`, `parking`, `snowplow`, `sled`, `vacation`).
+- **How to trigger:** Play Tower Defense — visible immediately in the tutorial (`Coloured places`), the Book (`Worried mum`, `armour`), wave banners (`Mum brought snacks`, `Everyone's favourite boss`, `Full car park`, `Sledge race`, `Candy floss`), Curses (`armour`), Talents (`armour`, `neighbours`, `Harbour raid`, `Snowplough`), Prizes (`Snow plough`, `Good neighbours`), Towers (`armour`, `Nosy neighbours`), Legends (`armour`, `armoured`), and Island Maker (`holiday`).
+- **How bad:** Same enemy is **`Worried mom`** in Main Game & Road Trip (`data/enemies.csv:15`) and **`Worried mum`** in Tower Defense (`TideRiders.cpp:16`, `TideWaves.cpp:27`). `armour` appears **23 times** in player-facing TD strings vs `armor` in Main Game (`data/enemies.csv`, `data/effects.csv`, `data/wheel_fields.csv`). Even within TD, `Snow plough` (`TideRules.cpp:51`) and `Snowplough` (`TideTalents.cpp:89`) disagree on spacing!
+- **Old vs New (complete list of player-facing occurrences):**
+
+| Category | Places (File:Line) | Old | New |
+|---|---|---|---|
+| Enemy name | `TideRiders.cpp:16`, `TideWaves.cpp:27` | `Worried mum` / `Mum brought snacks` | `Worried mom` / `Mom brought snacks` |
+| `armour` / `armoured` (23 places) | `TideBook.cpp:162` (×2), `TideCurses.cpp:20` (×3), `TideHeroes.cpp:17`, `TideLegends.cpp:38,43,48`, `TideRiders.cpp:12,19`, `TideTalents.cpp:18,48,64,74,79,94,108,128`, `TideTowers.cpp:20,56,83,103,116,131` | `armour` / `Armour` / `armoured` | `armor` / `Armor` / `armored` |
+| `neighbours` (4 places) | `TideHeroes.cpp:24`, `TideRules.cpp:62`, `TideTalents.cpp:83`, `TideTowers.cpp:86` | `neighbours` | `neighbors` |
+| `Coloured` | `TideSchool.cpp:18` | `Coloured places help a tower` | `Colored spots help a tower` |
+| `Harbour` | `TideTalents.cpp:53` | `Harbour raid` | `Harbor raid` |
+| `Snow plough` / `Snowplough` | `TideRules.cpp:51`, `TideTalents.cpp:89` | `Snow plough` / `Snowplough` | `Snowplow` (and rename one of the two to avoid collision!) |
+| `Centre` | `TideMoreIslands.cpp:113` | `Centre lane` | `Center lane` |
+| `favourite` | `TideWaves.cpp:58` | `Everyone's favourite boss` | `Everyone's favorite boss` |
+| British idioms (5 places) | `TideFarIslands.cpp:184` (`Candy floss`), `TideWaves.cpp:84` (`Full car park`), `TideWaves.cpp:110` (`Sledge race`), `TideMaker.cpp:274` (`that much holiday`) | `Candy floss` / `Full car park` / `Sledge race` / `holiday` | `Cotton candy` / `Full parking lot` / `Sled race` / `vacation` |
+
+*(Note: `TideCrew.cpp:1684,1687,1689`, `TideMarks.cpp:420,423`, and `TideWorld.cpp:664-665` also use `colour`/`armour`/`metres`, though those are F1 menu lines.)*
+
+---
+
+### 5. [MEDIUM — Cryptic developer shorthand & missing mechanic nuance]
+1. **Kevin's `Shadowing` talent (`TideTalents.cpp:135`):**
+   - **Old:** `Parked beside a tower, copies sight and air and helps it.`
+   - **Why it confuses players:** `"copies sight and air"` mirrors the internal booleans `T.Sight` and `T.High`. Players don't know what `"air"` means on its own.
+   - **New:** `Parked beside a tower, copies its camo sight and anti-air, and boosts it.`
+2. **`Ice bucket` Beach Bag helper (`TideBag.cpp:12` vs `TideBag.cpp:48`):**
+   - **Old:** `Everybody on the island freezes for 4 seconds.`
+   - **What code does (`L48`):** `U.Held = std::max(U.Held, U.Boss() ? 1.2f : 4.f);` — bosses only freeze for 1.2 seconds.
+   - **New:** `Freezes every surfer for 4 seconds (bosses briefly).`
+3. **Inconsistent capitalization of `Backwash` (`TideMakerShow.cpp:653, 1105`):**
+   - **Old:** `No crates, no backwash, no selling` (`L653`), `No crates, no backwash, no selling and no lives back.` (`L1105`)
+   - **Everywhere else** (`TideBoard.cpp:444,744`, `TideRules.cpp:27,40,55,70`, `TideBag.cpp:14`, `TideSchool.cpp:19`, `TidePaint.cpp:754`): capitalized `Backwash`.
+   - **New:** `No crates, no Backwash, no selling` / `No crates, no Backwash, no selling and no lives back.`
+4. **Singular/plural edge case in `TidePages.cpp:259` and `TideShelf.cpp:198` (low-probability edge cases):**
+   - `TidePages.cpp:259`: `FString::Printf(TEXT("%s held for %d waves"), ..., FMath::Max(Game.Wave-1, 0))` — only shown when `Game.Endless` is true, where `Wave - 1 >= 10` on normal islands, though a custom 1-wave island continuing to Endless could display `1 waves`.
+   - `TideShelf.cpp:198`: `FString::Printf(TEXT("%d waves held!"), ...)` — triggered on prize waves (wave 5, 10, ...) normally, or on wave 1 if forced via F1 menu (`Pick a prize now`).
+   - `TideWeekShow.cpp:232`: `FString::Printf(TEXT("Slurp! %d lives!"), C.Sip)` — normally `Sip >= 2`, only hits `1 lives!` if F1 `Tune.Thirst` is lowered.
+5. **Unused/mismatched difficulty array (`TidePaint.cpp:193` vs `194`):**
+   - `TidePaint.cpp:193` defines `Tiers[] = { "Easy", "Medium", "Hard", "Expert" }` right above `Titles[] = { "Easy", "Medium", "Hard", "Storm" }` (`L194`), while every other file (`TideMakerShow.cpp:20`, `TideShelf.cpp:11`, `TideWeekShow.cpp:18`, `TidePages.cpp:15`) calls the 4th level `Storm`. Worth cleaning up if `Tiers` is displayed anywhere or dead.
+
+---
+
+### 6. [MEDIUM — One name used in two places inside Tower Defense (15 collisions)]
+Players see the exact same title for two unrelated things within Tower Defense:
+
+| Duplicate Name | Place 1 | Place 2 |
+|---|---|---|
+| `Snow plough` / `Snowplough` | `TideRules.cpp:51` (Prize) | `TideTalents.cpp:89` (Brrnard Talent) |
+| `King Tide` / `King tide` | `TideLegends.cpp:38` (Water Cannon Legend) | `TideEvents.cpp:23` (Island Event) |
+| `Sandcastle` | `TideIslands.cpp:80` (Island) | `TideRiders.cpp:31` (Enemy) |
+| `Rush Hour` / `Rush hour` | `TideIslands.cpp:86` (Island) | `TideTowers.cpp:23, 98` (Norbert path & tier 6) |
+| `Roundabout` | `TideMoreIslands.cpp:22` (Island) | `TideTowers.cpp:95` (Norbert tier 3) |
+| `Encore` | `TideHeroes.cpp:13` (DJ Coconut ability) | `TideEvents.cpp:35` (The King's Stage Event) |
+| `Thin ice` | `TideRules.cpp:67` (Prize) | `TideFarIslands.cpp:271` (Iceberg Job) |
+| `Snowball fight` | `TideTalents.cpp:98` (Brrnard Talent) | `TideWaves.cpp:111` (Wave name) |
+| `Coffee run` | `TideTalents.cpp:134` (Kevin Talent) | `TideCourses.cpp:176` (Race course) |
+| `Scenic route` | `TideTowers.cpp:23` (Norbert path) | `TideCourses.cpp:178` (Race course) |
+| `Royal Flush` / `Royal flush` | `TideTowers.cpp:58` (Whirlpool tier 6) | `TideCareer.cpp:24` (The King's Stage Job) |
+| `Night shift` | `TideFarIslands.cpp:204` (Extension Cord Wave) | `TideFarIslands.cpp:272` (Lighthouse Point Job) |
+| `Balloon seller` | `TideRiders.cpp:22` (Enemy) | `TideFarIslands.cpp:185` (Carousel Wave) |
+| `Demolition derby` | `TideWaves.cpp:54` (Wave name) | `TideCareer.cpp:16` (Low Tide Job) |
+| `Minimalist` / `Smugglers` | `TideCareer.cpp:13` / `TideWaves.cpp:122` | `TideFarIslands.cpp:270` / `TideFarIslands.cpp:228` |
+
+---
+
+### 7. [MEDIUM — Texts too long for a phone screen (Tower Defense)]
+
+| File & Line | Len | Old | Suggested shorter New |
+|---|---|---|---|
+| `Game/Source/WipeoutBuggy/TideBook.cpp:170` | 210 | `Unless a boss walks past. Those are too small, so he throws them back into the sea: the whole way once more, with a third less health. Then he needs three waves of rest. He's free, and sits down once in a game.` | `Until a boss passes. Too small, he says, and tosses them back to the start with a third less health, then rests 3 waves. Free, once per game.` (141c) |
+| `Game/Source/WipeoutBuggy/TideBook.cpp:99` | 184 | `Late in a game, one tower of each kind can become a legend. It takes a tower with six steps on one path, and two more of its kind with five steps on the other. Those two are gone then.` | `One tower per kind can become a legend: one at tier 6 plus two of the same kind at tier 5 on the other path (consumed).` (119c) |
+| `Game/Source/WipeoutBuggy/TideWeekShow.cpp:433` | 113 | `A giant that drinks at the tank and comes round again until it's beaten. Every sixth wave it's back, and tougher.` | `Drinks at the tank and loops until beaten. Returns tougher every 6 waves.` (73c) |
+| `Game/Source/WipeoutBuggy/TideWeekShow.cpp:456` | 100 | `Send the next wave as soon as you dare. The clock waits between waves. A lost life costs %d seconds.` | `Send waves as fast as you dare. The clock pauses between waves; each lost life adds %d s.` (89c) |
+| `Game/Source/WipeoutBuggy/TideRiders.cpp:10` | 93 | `Hits bounce off the swim rings. They slip off a third of the way along, or when the car hits.` | `Swim rings block hits until a third of the road, or until your car rams them.` (77c) |
+| `Game/Source/WipeoutBuggy/TideRiders.cpp:37` | 93 | `Push him often enough and he lands on his back. Surfers race over his butter, and slip on it.` | `Push him enough to flip him on his back. Surfers speed up and slip on his butter.` (81c) |
+| `Game/Source/WipeoutBuggy/TideRiders.cpp:41` | 89 | `Every hit breaks one thing in her ring. She eats surfers to mend it, unless you stop her.` | `Every hit breaks a piece of her ring. Stop her before she eats surfers to rebuild it.` (85c) |
+| `Game/Source/WipeoutBuggy/TideRiders.cpp:42` | 89 | `His wave rolls ahead of him and puts towers out of action. Hit him hard while he plunges.` | `His wave knocks out towers ahead of him. Hit him hard while he plunges.` (71c) |
+
+### Note on verified TD numbers
+All numeric claims in `TideCurses.cpp` (all 15 curses × 3 ranks), `TideRules.cpp` (all 12 rules, 12 souvenirs, 24 prizes), `TideCareer.cpp` (all 12 workshop gains), `TideTowers.cpp` (Max Volume 15/22/28/40/52/66/85% & Audiobook 20/35/45/60%, Clamantha 20/26/30+45/44 XP, 15% discount, 700 XP free upgrade, 150/700 credit, 1/3 & 1/10 takeover), `TideHeroes.cpp` (Nana 6s, Crumbs 10s/+1 XP, Puddle 10 targets, Pinchy 20 pinches), `TideLegends.cpp` (Central Bank dividend/discount/free upgrade), and `TideWeek.h` (`GiantEvery = 6`, `TrialFine = 3`) were checked against the C++ implementation and match.
+
+---
+
+*(Batch 3 — Road Trip `18c58f3a4` and Cross-Mode Summary — will be appended next.)*
+
