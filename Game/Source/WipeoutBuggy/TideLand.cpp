@@ -581,11 +581,12 @@ void ATideLand::BuildGround()
 
 UStaticMesh* ATideLand::Model(const FString& Name)
 {
-	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/"));
-	if (!bFloe && !bWall && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
+	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/"));
+	if (!bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
 	if (const TObjectPtr<UStaticMesh>* Is = Cuts.Find(Name)) return *Is;
 	if (bFloe) return Cuts.Add(Name, CutStone(this, EStone::Floe, FCString::Atoi(*Name.RightChop(5)), 0x7fb8dc, 0xe2f2ff, 0xf6fbff));
 	const FTheme& L = Theme(Map);
+	if (bPlinth) return Cuts.Add(Name, CutStone(this, EStone::Plinth, FCString::Atoi(*Name.RightChop(7)), L.RockA, L.RockB, L.StoneTop));
 	return Cuts.Add(Name, CutStone(this, L.Stone, FCString::Atoi(*Name.RightChop(bWall ? 5 : 6)), L.RockA, L.RockB, L.StoneTop, bWall));
 }
 
@@ -1098,10 +1099,11 @@ void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom)
 		{
 			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
 			C->SetupAttachment(RootComponent);
-			C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder")));
-			if (const UStaticMesh* Rock = Cast<UStaticMesh>(Asset(TEXT("Map/Tuff_00")))) C->SetMaterial(0, Rock->GetMaterial(0));
+			// In the stone of this island: columns where its cliffs are columns, big stones everywhere else
+			const EStone Kind = Theme(Map).Stone; const int32 Some = FMath::Abs(FMath::RoundToInt32(Board.X * 7 + Board.Y * 3)) % (PlinthCuts / 2);
+			C->SetStaticMesh(Model(FString::Printf(TEXT("Plinth/%d"), Some * 2 + (Kind == EStone::Column || Kind == EStone::Crystal ? 1 : 0))));
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			C->SetRelativeTransform(FTransform(FQuat::Identity, FVector(P, (Top + Low - 60.f) * .5f), FVector(8.6f, 8.6f, (Top - Low + 60.f) * .01f)));
+			C->SetRelativeTransform(FTransform(FQuat::Identity, FVector(P, Top), FVector(1.f, 1.f, FMath::Max(1.f, (Top - Low + 60.f) / 1380.f))));
 			C->RegisterComponent();
 			Stones.Add(Board, C);
 		}
