@@ -256,7 +256,7 @@ namespace Tide
 					{
 						constexpr float Talk[Steps+1] = { .15f, .22f, .28f, .4f, .52f, .66f, .85f };
 						if ((I != G || Giver.Merge >= 0) && (bNear || B >= 6)) { Give(Strong,Volume,Giver.Loud > 0 ? 1.4f : Talk[A]); T.Steady = true; }
-						if (I != G && B >= 1 && (bNear || B >= 5) && T.Type != Volume && T.Type != Bank) Best.push_back({ -T.Paid, I });
+						if ((I != G || Giver.Merge >= 0) && B >= 1 && (bNear || B >= 5) && ((T.Type != Volume && T.Type != Bank) || T.Merge >= 0)) Best.push_back({ -T.Paid, I });
 					}
 					if (Giver.Star >= 0 && bNear && I != G)
 					{
@@ -265,7 +265,7 @@ namespace Tide
 						if (Giver.Role == 7) T.High = true;
 						continue;
 					}
-					if (I == G || !bNear) { if (I == G && W->Type == Guard && B >= 4) T.Steady = true; if (!(W->Type == Light && B >= 6)) continue; }
+					if ((I == G && Giver.Merge < 0) || !bNear) { if (I == G && W->Type == Guard && B >= 4) T.Steady = true; if (!(W->Type == Light && B >= 6)) continue; }
 					if (W->Type == Fan) { if (B >= 1) Give(Fast,Fan,.1f); if (B >= 2) T.High = true; if (B >= 5) Give(Far,Fan,.2f); }
 					if (W->Type == Zap && B >= 4) Give(Fast,Zap,B >= 5 ? .25f : .2f);
 					if (W->Type == Light) { if (B >= 1) Give(Far,Light,B >= 6 ? .25f : .12f); if (B >= 2) T.Sight = true; }
