@@ -151,34 +151,25 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 4
       matrix:
         one:
-          - {"build": "idea", "map": "Coast", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
-          - {"build": "idea", "map": "Redwater", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
-          - {"build": "idea", "map": "Dam", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
-          - {"build": "idea", "map": "Ship", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
-          - {"build": "idea", "map": "Corn", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
-          - {"build": "idea", "map": "Airport", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
-          - {"build": "idea", "map": "Ski", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
-          - {"build": "idea", "map": "Moon", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
-          - {"build": "now", "map": "Ship", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Corn", "cars": "Buggy Motorcycle MonsterTruck TowTruck", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Corn", "cars": "IceCreamTruck Lawnmower BumperCar SwanBoat", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Corn", "cars": "Dragster StretchLimo SnowCat PopcornHarvester", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Corn", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Airport", "cars": "Buggy Motorcycle MonsterTruck TowTruck", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Airport", "cars": "IceCreamTruck Lawnmower BumperCar SwanBoat", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Airport", "cars": "Dragster StretchLimo SnowCat PopcornHarvester", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Airport", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Ski", "cars": "Buggy Motorcycle MonsterTruck TowTruck", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Ski", "cars": "IceCreamTruck Lawnmower BumperCar SwanBoat", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Ski", "cars": "Dragster StretchLimo SnowCat PopcornHarvester", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Ski", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Moon", "cars": "Buggy Motorcycle MonsterTruck TowTruck", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Moon", "cars": "IceCreamTruck Lawnmower BumperCar SwanBoat", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Moon", "cars": "Dragster StretchLimo SnowCat PopcornHarvester", "first": 0, "rounds": 56}
-          - {"build": "now", "map": "Moon", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
+          - {"build": "strong", "map": "Coast", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "strong", "map": "Redwater", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "strong", "map": "Dam", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "strong", "map": "Ship", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "strong", "map": "Corn", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "strong", "map": "Airport", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "strong", "map": "Ski", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "strong", "map": "Moon", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "now", "map": "Coast", "cars": "MonsterTruck Dragster Lawnmower BumperCar", "first": 56, "rounds": 56}
+          - {"build": "now", "map": "Redwater", "cars": "MonsterTruck Dragster Lawnmower BumperCar", "first": 56, "rounds": 56}
+          - {"build": "now", "map": "Dam", "cars": "MonsterTruck Dragster Lawnmower BumperCar", "first": 56, "rounds": 56}
+          - {"build": "now", "map": "Ship", "cars": "MonsterTruck Dragster Lawnmower BumperCar", "first": 56, "rounds": 56}
+          - {"build": "now", "map": "Corn", "cars": "MonsterTruck Dragster Lawnmower BumperCar", "first": 56, "rounds": 56}
+          - {"build": "now", "map": "Airport", "cars": "MonsterTruck Dragster Lawnmower BumperCar", "first": 56, "rounds": 56}
+          - {"build": "now", "map": "Ski", "cars": "MonsterTruck Dragster Lawnmower BumperCar", "first": 56, "rounds": 56}
+          - {"build": "now", "map": "Moon", "cars": "MonsterTruck Dragster Lawnmower BumperCar", "first": 56, "rounds": 56}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -202,7 +193,22 @@ jobs:
           MAP: ${{ matrix.one.map }}
         run: |
           mkdir -p harness/build
-          cp "/tmp/pair-kit/play-$BUILD" harness/build/play
+          if [ "$BUILD" = strong ]; then
+            python3 - << 'PY'
+          import csv
+          with open("data/car_extras.csv", newline="", encoding="utf-8") as f: rows = list(csv.DictReader(f))
+          new = {"Dragster": {"HabitRadius": "6", "HabitHealthShare": ".25"}, "MonsterTruck": {"TrickEvery": "8", "TrickRadius": "11", "TrickHealthShare": ".7", "TrickSlams": "4"}}
+          for r in rows:
+              for k, v in new.get(r["Name"], {}).items():
+                  assert k in r
+                  r[k] = v
+          with open("data/car_extras.csv", "w", newline="", encoding="utf-8") as f:
+              w = csv.DictWriter(f, rows[0].keys(), lineterminator="\n"); w.writeheader(); w.writerows(rows)
+          PY
+            cp /tmp/pair-kit/play-idea harness/build/play
+          else
+            cp "/tmp/pair-kit/play-$BUILD" harness/build/play
+          fi
           chmod +x harness/build/play
           python3 harness/count_cars.py play now --first "$FIRST" --rounds "$ROUNDS" --here "$MAP" --cars $CARS -j 4 --minutes 80
           python3 harness/count_cars.py show now
