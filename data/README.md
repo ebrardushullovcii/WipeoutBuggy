@@ -611,7 +611,7 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 Gzipped, little-endian, no padding. **Header, 28 bytes:** the letters `WBCG`, then int32 each: version (1), width, height, cell size in cm (200), x0 and y0 in cm. Then one byte per square, and then one uint16 per square with the metres to drive from the tank, 65535 for none. The bits of the byte:
 
 - **1:** a car gets here somehow, also steeply or through a narrow gap. Stars that lie farther away from this than a car reaches move closer.
-- **4:** a brand new car gets here easily and back: nothing steeper than 1 in 2, nothing in the way from a kerb to the roof, and at least some six metres of room on the whole way. The gangways on which surfers land don't count, and neither does the outside of a railing.
+- **4:** a brand new car gets here easily and back: nothing steeper than 1 in 2, nothing in the way from a kerb to the roof, and at least some six metres of room on the whole way. The gangways on which surfers land don't count, and on the ship neither does anything within 36 m of its outer edge: that's the walk and the nets outside of the railing, where a car gets to through the openings but nobody fights.
 - **2:** a chest may lie here. Five metres around it are just as easy, without an edge, and it's 25 m from the border.
 
 These axes are the game's own, so Y points the other way than in the `map_*.csv` files.

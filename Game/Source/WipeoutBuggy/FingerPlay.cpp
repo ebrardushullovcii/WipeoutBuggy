@@ -1,9 +1,11 @@
 // Fingers that play by themselves: -faketouches -FingerPlay=<file>. A mouse is only one finger, and two thumbs have to be tried together.
-// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "set hints 0", "shove 8 0" (m/s to the right and up), "film name 6" (seconds), "lose 0" (the end of a touch gets lost), "chest" (opens one), "away" (another app comes in front), "quit".
+// One order per line, places as shares of the picture: "wait 3", "down 0 .2 .7", "move 0 .3 .7 .5" (in half a second), "up 0", "tap .5 .5", "shot name", "log name" (only the numbers), "set straight .3", "set hints 0", "shove 8 0" (m/s to the right and up), "film name 6" (seconds), "lose 0" (the end of a touch gets lost), "chest" (opens one), "stand 185 125 90" (metres and degrees), "lost 20" (somebody loses one 20 m after the closest landing), "away" (another app comes in front), "quit".
 // Pictures go to Saved/Fingers.
 #include "CoreMinimal.h"
 #if !UE_BUILD_SHIPPING
+#include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Crowd.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -104,6 +106,27 @@ namespace
 					UE_LOG(LogTemp, Display, TEXT("FINGERS: %s: %.1f m/s, gas %.2f, steer %.2f, boost %d, drift %d, view %.0f, turns %.0f deg/s, slides %.0f deg, %d wheels, car at %.2f %.2f, air %.2f, flips %.2f, time for one %.2f, up %.2f"), *W[1], Car->GetState().Velocity.Size() / 100., In.Throttle, In.Steer, In.bBoost, In.bDrift, Car->View.Turned(), FMath::RadiansToDegrees(Car->GetState().AngularVelocity.Z), Car->GetState().SlipAngle, Car->GetState().GroundedWheels, Is.X, Is.Y, Car->GetState().AirTime, Car->GetState().AirFlips, Car->FlipTimeLeft(), Car->GetActorUpVector().Z);
 				}
 				Wait = bPicture ? .4f : 0.f;
+			}
+			else if (W[0] == TEXT("stand"))
+			{
+				// The car stands here, in metres, and looks this way, in degrees.
+				const APlayerController* PC = GEngine->GameViewport->GetWorld()->GetFirstPlayerController();
+				if (ABuggyPawn* Car = PC ? Cast<ABuggyPawn>(PC->GetPawn()) : nullptr) if (const ARoundController* C = Cast<ARoundController>(PC); C && C->GetRound())
+				{
+					const FVector2f P(Num(1) * 100., Num(2) * 100.);
+					Car->PlaceAt(FVector(P.X, P.Y, C->GetRound()->Crowd()->Grid.HeightAt(P) + 90.), FRotator(0., Num(3), 0.).Vector(), 0.f);
+				}
+			}
+			else if (W[0] == TEXT("lost"))
+			{
+				// Somebody is beaten so many metres after the landing closest to the car, and loses a chest.
+				if (ARoundController* C = Cast<ARoundController>(GEngine->GameViewport->GetWorld()->GetFirstPlayerController())) if (ARoundGame* R = C->GetRound(); R && R->Car())
+				{
+					const FVector2f Here(R->Car()->GetActorLocation().X, R->Car()->GetActorLocation().Y);
+					const FRoad* Near = nullptr;
+					for (const FRoad& Road : R->Map().Roads) if (Road.Points.Num() && (!Near || FVector2f::Distance(Road.Points[0], Here) < FVector2f::Distance(Near->Points[0], Here))) Near = &Road;
+					if (Near) { const FVector2f P = Near->Points[FMath::Clamp(int32(Num(1)), 0, Near->Points.Num() - 1)]; R->Loot()->Drop(FVector(P.X, P.Y, R->Arms()->Floor(P, R->Crowd()->Grid.HeightAt(P) + 200.f, true)), false); }
+				}
 			}
 			else if (W[0] == TEXT("chest"))
 			{
