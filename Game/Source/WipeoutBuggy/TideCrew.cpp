@@ -692,8 +692,9 @@ void ATideCrew::SetRiders(float Dt)
 		else if (bIce) S.FrozenUntil = Now + U.Held;
 
 		Aftermath(R, S, Dt);
-		const bool bFlinches = Flinches(U, R, S, Dt);
-		if (R.Hop > 0.f) Crowd.Play(S, ESurferClip::Spun);
+		const bool bMoves = U.Boss() && BossMove(U, R, S, Dt), bFlinches = Flinches(U, R, S, Dt);
+		if (bMoves) {}
+		else if (R.Hop > 0.f) Crowd.Play(S, ESurferClip::Spun);
 		else if (bIce) { Crowd.Play(S, ESurferClip::Run); S.ClipRate = 0.f; }
 		else if (R.Lying > .15f) Crowd.Play(S, ESurferClip::Slide);
 		else if (R.Lying > 0.f) Crowd.Play(S, ESurferClip::GetUp, 2.2f);
@@ -932,7 +933,7 @@ void ATideCrew::ShowCues(float Dt)
 			if (E.Total > .5f) Beacons.Add({ At(E.To), 0.f, .7f, 300.f, FLinearColor(1.f, .85f, .35f) }); // a hero learned something
 			break;
 		case Tide::Cue::Warn:
-			for (TPair<unsigned, FRiderShown>& R : Riders) if (FSurfer* S = SurferOf(R.Value); S && S->Info->bBoss && FVector::Dist2D(S->Pos, At(E.From)) < 500.f) Round->Surfers->Play(*S, ESurferClip::Attack, .7f, true);
+			if (!bBossMoves) for (TPair<unsigned, FRiderShown>& R : Riders) if (FSurfer* S = SurferOf(R.Value); S && S->Info->bBoss && FVector::Dist2D(S->Pos, At(E.From)) < 500.f) Round->Surfers->Play(*S, ESurferClip::Attack, .7f, true);
 			break;
 		case Tide::Cue::Land:
 			if (E.Size <= 0.f) break;
@@ -964,7 +965,18 @@ void ATideCrew::ShowCues(float Dt)
 			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(.05f, .8f, .8f) });
 			Fx.Confetti(At(E.To) + TideUp * 500., 20 + 10 * E.Type);
 			break;
-		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
+		case Tide::Cue::Leak:
+			Rumble = FMath::Max(Rumble, .35f);
+			// The more lives it takes, the more water leaves the tank.
+			if (bDanger)
+			{
+				const float Much = FMath::Clamp(E.Size / 10.f, .1f, 1.f);
+				FVector Closest = At(E.To); double Far = 1.e30;
+				for (const ATankActor* Its : Tanks()) if (const double D = FVector::DistSquared2D(Its->GetActorLocation(), At(E.To)); D < Far) { Far = D; Closest = Its->GetActorLocation(); }
+				Round->Effects->Splash(Closest + TideUp * (2200. * TankSize), 1.3f + 2.4f * Much);
+				Round->Effects->Ring(Closest + TideUp * 50., 1500.f + 1800.f * Much, FLinearColor(1.f, .08f, .03f), .5f);
+			}
+			break;
 		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
 		case Tide::Cue::Opened:
 			if (E.Type < 0 && Match->Race.bTowed) break; // a race gate bursts by itself, and a pillar of light would hide the real car behind it
@@ -1053,7 +1065,7 @@ void ATideCrew::ShowTrick(const Tide::Effect& E, const Tide::Structure* By)
 			Rumble = FMath::Max(Rumble, .5f);
 			AFxStrips::Play(this, FStrip("Shock_Ring", Where + TideUp * 30., 1.1f, "Red"));
 			Fx.Foam(Where + TideUp * 100., 1.6f);
-			for (TPair<unsigned, FRiderShown>& R : Riders) if (FSurfer* S = SurferOf(R.Value); S && S->Info->bBoss && FVector::Dist2D(S->Pos, Where) < 400.f) Round->Surfers->Play(*S, ESurferClip::Attack, 1.f, true);
+			if (!bBossMoves) for (TPair<unsigned, FRiderShown>& R : Riders) if (FSurfer* S = SurferOf(R.Value); S && S->Info->bBoss && FVector::Dist2D(S->Pos, Where) < 400.f) Round->Surfers->Play(*S, ESurferClip::Attack, 1.f, true);
 			return;
 		}
 		// Somebody uses an ability: light from above, and a ring that runs out as far as it works.
@@ -1570,6 +1582,15 @@ void ATideCrew::DrawThings()
 			FFxWave W; W.At = Where; W.Yaw = Yaw; W.Size = Wide / 420.f; W.Rise = FMath::Min(1.f, 3.f * X.Life / FMath::Max(X.Total, .1f)); Fx.Wave(W); break; }
 		case Tide::Item::Swell: // rolls the other way, and higher
 		{
+			if (bBossMoves)
+			{
+				// The one he rides in a round: it rises behind him, rolls down the road and breaks at the end.
+				const float Gone = X.Total - X.Life;
+				Plays.Put("KingsWave", Where, Yaw + 180.f, 1500.f * Share(), X.Life < .5f ? FName("Break") : Gone < .5f ? FName("Rise") : FName("Roll"), X.Life < .5f ? .5f - X.Life : Gone < .5f ? Gone : Gone - .5f);
+				Fx.WarningDisc(Where + TideUp * 22., Wide, FLinearColor(1.f, .12f, .03f), .3f);
+				if (Turn % 3 == 0) Fx.Foam(Where + TideUp * 100., 1.6f);
+				break;
+			}
 			FFxWave W; W.At = Where; W.Yaw = Yaw + 180.f; W.Size = Wide / 300.f; W.Rise = FMath::Min(1.f, 3.f * X.Life / FMath::Max(X.Total, .1f)); Fx.Wave(W);
 			Fx.WarningDisc(Where + TideUp * 22., Wide, FLinearColor(1.f, .12f, .03f), .3f);
 			break;
@@ -1647,6 +1668,7 @@ void ATideCrew::Draw(float Dt)
 	NeedKeepsakes();
 	Plays.Begin();
 	DrawStages(Dt);
+	DrawDanger(Dt);
 	TMap<const ATowerActor*, const FTowerShown*> Known;
 	for (const TPair<unsigned, FTowerShown>& Shown : Towers) Known.Add(Shown.Value.Actor.Get(), &Shown.Value);
 	for (ATowerActor* T : Round->Towers)
@@ -1705,6 +1727,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Switch(TEXT("A small thing for each path on the towers' stages"), "TideKeepsakes", [] { return bKeepsakes; }, [](bool b) { bKeepsakes = b; }).Starts(1);
 	P.Number(TEXT("How blue slowed surfers turn"), TEXT("x"), "TideColdLook", .1, 0, 1, 1, [] { return double(FCrowdClothes::ColdOnBoard); }, [](double V) { FCrowdClothes::ColdOnBoard = float(V); }).Starts(.2);
 	P.Switch(TEXT("A driver's talent shows when it works"), "TideTalentWork", [] { return bTalentWork; }, [](bool b) { bTalentWork = b; }).Starts(1);
+	P.Switch(TEXT("Road and tank warn when a crowd gets close"), "TideDanger", [] { return bDanger; }, [](bool b) { bDanger = b; }).Starts(1);
 	P.Switch(TEXT("Lamps and a crown for drivers of level 6 and 12"), "TideRanks", [] { return bRanks; }, [](bool b) { bRanks = b; }).Starts(1);
 	P.Number(TEXT("With many towers: how much smaller they and their flags get"), TEXT("%"), "TideRoom", 10, 0, 200, 0, [] { return double(FTideMarks::Thins * 100.f); }, [](double V) { FTideMarks::Thins = float(V) / 100.f; }).Starts(100);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);
@@ -1727,6 +1750,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Switch(TEXT("A hit leaves something on surfers, so you see which tower it was"), "TideAftermath", [] { return bAftermath; }, [](bool b) { bAftermath = b; }).Starts(1);
 	P.Number(TEXT("For how long"), TEXT("s"), "TideAftermathSeconds", .1, .2, 5, 1, [] { return double(AftermathSeconds); }, [](double V) { AftermathSeconds = float(V); }).Starts(1.3);
 	P.Number(TEXT("How big that is"), TEXT("x"), "TideAftermathSize", .1, .2, 3, 1, [] { return double(AftermathSize); }, [](double V) { AftermathSize = float(V); }).Starts(1);
+	P.Switch(TEXT("Bosses use their own moves, and their looks wear down"), "TideBossMoves", [] { return bBossMoves; }, [](bool b) { bBossMoves = b; }).Starts(1);
 	P.Switch(TEXT("Bosses burst at every quarter of their health"), "TideBossActs", [] { return bBossActs; }, [](bool b) { bBossActs = b; }).Starts(1);
 	P.Number(TEXT("Beaten surfers go the way their tower sends them"), TEXT("%"), "TideWipeStyle", 10, 0, 200, 0, [] { return double(WipeStyle) * 100.; }, [](double V) { WipeStyle = float(V * .01); }).Starts(100);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);
