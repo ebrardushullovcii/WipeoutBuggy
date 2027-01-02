@@ -204,6 +204,16 @@ struct FTideSight : FTideEye
 			P.Image(TideArt::RiderArt(U.Type), Mid - FVector2f(R, R) * .88f, FVector2f(R, R) * 1.76f);
 			if (U.Plan) P.Text(TEXT("!"), Mid + FVector2f(R + 9, -R - 16), EFont::Black, 48, Sign::Red, EAlign::Center, 6);
 		}
+		// The driver's face where a talent of the driver has just worked.
+		for (const ATideCrew::FTalentFace& F : ATideCrew::TalentFaces)
+		{
+			const float In = FMath::Clamp(F.Share * 7, 0.f, 1.f) * FMath::Clamp((1 - F.Share) * 7, 0.f, 1.f), R = 29 * In;
+			if (R < 2) continue;
+			const FVector2f Mid = Spot(F.Where, 1500) - FVector2f(0, 14 + 10 * F.Share);
+			P.Shape({ Mid + FVector2f(-.45f * R, R * .86f), Mid + FVector2f(.45f * R, R * .86f), Mid + FVector2f(0, R * 1.6f) }, F.Color);
+			P.Circle(Mid, R + 2, Navy, 5, F.Color);
+			P.Standing(UTF8_TO_TCHAR(Tide::Cast[F.Driver].Art), Mid - FVector2f(R, R) * 1.02f, FVector2f(R, R) * 2.04f);
+		}
 		for (const auto& X : G.Effects)
 		{
 			const float U = 1 - X.Life / X.Total;
@@ -633,7 +643,14 @@ void ATideWorld::Rings(const FTideBoard& B)
 	TArray<FDisc, TInlineAllocator<8>> Want;
 	const Tide::Match& G = B.Game;
 	// The only places to build on.
-	if (!B.bSetup && !G.Finished()) for (const Tide::Point A : G.More.Pads) Want.Add({ A, 44, FLinearColor(1, .9f, .6f), G.Ground(A) == Tide::Site::Clear ? .7f : .25f });
+	if (!B.bSetup && !G.Finished()) for (const Tide::Point A : G.More.Pads)
+	{
+		// They shine, because they have to stand out from the special squares and the stones.
+		const bool bFree = G.Ground(A) == Tide::Site::Clear;
+		const float Beat = bFree && !FGameSettings::Live.bCalm ? .5f + .5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 3.f) : 0.f;
+		Want.Add({ A, 52 + 5 * Beat, FLinearColor(.02f, .9f, .8f), bFree ? .95f : .25f });
+		if (bFree) Want.Add({ A, 34, FLinearColor(1, .97f, .85f), .95f });
+	}
 	if (bRings && !B.bSetup && !G.Finished())
 	{
 		const Tide::Point C = B.Aimed();

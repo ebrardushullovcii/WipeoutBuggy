@@ -117,6 +117,13 @@ void FTideBoard::ShowPads(const FPainter& P) const
 	}
 }
 
+FString FTideBoard::PlacesLeft() const
+{
+	int Free = 0;
+	for (const Tide::Point A : Game.More.Pads) Free += Game.Ground(A) == Tide::Site::Clear;
+	return Free ? FString::Printf(TEXT("%d of %d places free"),Free,int(Game.More.Pads.size())) : FString(TEXT("Every place is taken"));
+}
+
 void FTideBoard::ShowPuzzles(SMenuScreens& M, FPainter& P, float X)
 {
 	namespace L = TidePuzzleShowLocal;
@@ -170,7 +177,13 @@ void FTideBoard::ShowPuzzles(SMenuScreens& M, FPainter& P, float X)
 	float Y = In.Y+74+226*Size+18;
 	if (!bOpen) { P.Wrapped(TEXT("Solve one of the earlier ones first."),{In.X,Y+40},492,EFont::Bold,32,Cream,1.15f,EAlign::Center); return; }
 	Y += P.Wrapped(UTF8_TO_TCHAR(Z.Ask),{In.X,Y},492,EFont::Bold,30,Cream,1.12f,EAlign::Center)+14;
-	L::Crowd(P,Z,{In.X+10,Y});
+	Y = L::Crowd(P,Z,{In.X+10,Y});
+	// What it lends you.
+	const float Shelf = M.H-150-58-92;
+	if (Y+float(Z.Hexes.size())*58 < Shelf) L::Curses(P,Z,{In.X+10,Y+4},480);
+	int Lent = 0, Nth = 0;
+	for (int T = 0; T < Tide::Kinds; ++T) Lent += Z.Kinds >> T & 1;
+	for (int T = 0; T < Tide::Kinds; ++T) if (Z.Kinds >> T & 1) P.Standing(TideArt::Art(T),{Mid-45+(float(Nth++)-float(Lent-1)*.5f)*94,Shelf},{90,84});
 	for (int S = 3; S > 1; --S)
 	{
 		const FVector2f Row(In.X+6+float(3-S)*256,M.H-150-58);

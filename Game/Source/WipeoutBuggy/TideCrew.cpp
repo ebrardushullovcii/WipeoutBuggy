@@ -1287,6 +1287,8 @@ void ATideCrew::DrawStages(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::TowerParts);
 	Marks.bFromTheCar = Down > .5f;
 	Marks.bLegendHeads = bLegendShow;
+	TalentsLanded = 0;
+	TalentFaces.Reset();
 	Marks.Begin();
 	{
 		int32 Many = 0;

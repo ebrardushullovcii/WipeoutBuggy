@@ -5,6 +5,7 @@
 #include "FxField.h"
 #include "FxStrips.h"
 #include "RoundGame.h"
+#include "TideSound.h"
 #include "TideTalents.h"
 #include "TowerActor.h"
 
@@ -69,6 +70,7 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 			// One above every tower it helps, for as long as the car stands there.
 			W.Share = FMath::Clamp(W.Share + (bParked ? Dt * 4.f : Dt * -6.f), 0.f, 1.f);
 			if (W.Share <= 0.f) continue;
+			bool bNew = W.Share <= Dt * 4.f && bParked; // heard once, with the first tower
 			const float Pop = FMath::InterpEaseOut(0.f, 1.f, W.Share, 2.f);
 			for (const Tide::Structure& F : Match->Towers)
 			{
@@ -78,7 +80,9 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 				if (!T) continue;
 				const FVector Foot = At(F.Pos) + Tower->Aside;
 				const double Top = FMath::Clamp(T->VisibleTopZ(), Foot.Z + 800., Foot.Z + 3600.);
+				Round->Effects->Disc(FVector(Foot.X, Foot.Y, Foot.Z + 30.), 640.f * TowerSize * Pop, Own, .5f);
 				const float Beat = float(Clock) * 2.4f + float(F.Id);
+				if (bNew) { bNew = false; FTideSound::Works(FTideSound::EWork::Help); }
 				Plays.PutIn(Thing.Piece, FVector(Foot.X, Foot.Y, Top + (330. + 50. * FMath::Sin(Beat)) * Big), South + 14.f * FMath::Sin(Beat * .5f), Thing.Tall * 1.3f * Big * Pop, Thing.Idle, float(Clock));
 			}
 			continue;
@@ -102,9 +106,9 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 		if (bNow && W.Age < 0.f && (W.Wait <= 0.f || bHuge))
 		{
 			W = FTalentWork();
-			W.Age = 0.f; W.Wait = Rests;
+			W.Age = 0.f; W.Wait = Rests; W.Spot = S.Pos;
 			W.From = Here + Up * (420. * Big);
-			W.To = bThrown && Does.When == EWhen::Crate ? Fetched : Road + Ride->GetActorForwardVector().GetSafeNormal2D() * (bHuge ? 0. : 420. * Big);
+			W.To = bThrown && Does.When == EWhen::Crate ? Fetched : Road + Ride->GetActorForwardVector().GetSafeNormal2D() * (bHuge ? 0. : FMath::Lerp(420., 1700., double(Down)) * Big);
 			if (bThrown && Does.When == EWhen::Shot)
 			{
 				// At whoever a driver has hit last.
@@ -115,15 +119,27 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 			}
 		}
 		if (W.Age < 0.f) continue;
+		// Something that slams down is heard when it lands.
+		if (W.Age == 0.f && (bHuge || bThrown || Does.When == EWhen::Crate)) FTideSound::Works(bHuge ? FTideSound::EWork::Grow : Does.When != EWhen::Crate ? FTideSound::EWork::Throw : S.Star == 8 ? FTideSound::EWork::Pays : FTideSound::EWork::Crate);
+		// The driver's own color, like the ring under the car: a ray from the car when it leaves, and a disc where it lands.
+		if (W.Age == 0.f && !bHuge) { FTideRay Ray; Ray.From = Here + Up * (200. * Big); Ray.To = W.To + Up * 150.; Ray.Color = Own; Ray.Lasts = Flies; Ray.Width = 130.f * Big; Plays.Add(Ray); }
 		W.Age += Dt;
+		W.Glow = FMath::Max(W.Glow - Dt / Stays, 0.f);
+		TalentsLanded += W.Glow > .6f;
+		if (!W.bLanded && W.Whom) for (const Tide::Unit& U : Match->Pack) if (U.Id == W.Whom) W.Spot = U.Pos;
+		// Nobody has to ask who did that. At the wheel it's clear anyway.
+		if (Down < .5f) TalentFaces.Add({ W.Spot, S.Star, FMath::Min(W.Age / ((bHuge ? Grows + Hangs : Flies) + Stays), 1.f), Own });
+		if (W.Glow > 0.f) Round->Effects->Disc(W.To + Up * 24., (bHuge ? 900.f : 520.f) * Big, Own, .75f * FMath::Sqrt(W.Glow));
 		const float There = bHuge ? Grows + Hangs : Flies, Over = There + Stays;
 		if (W.Age >= Over) { W.Age = -1.f; continue; }
 		if (W.Age < There) if (FRiderShown* R = W.Whom ? Riders.Find(W.Whom) : nullptr) if (const FSurfer* Whom = SurferOf(*R)) W.To = Whom->Pos;
 		if (bHuge) { W.From = Here + Up * (900. * Big); W.To = Road; }
-		const float Full = Thing.Tall * Does.Size * Big * (bHuge ? FMath::Lerp(2.6f, 1.4f, Down) : 2.1f); // whoever drives still has to see the road
+		const float Full = Thing.Tall * Does.Size * Big * (bHuge ? FMath::Lerp(2.6f, 1.4f, Down) : FMath::Lerp(2.1f, 3.2f, Down)); // whoever drives still has to see the road
 		if (!W.bLanded && W.Age >= There)
 		{
 			W.bLanded = true;
+			if (!bHuge && !bThrown && Does.When != EWhen::Crate) FTideSound::Works(FTideSound::EWork::Slam);
+			W.Glow = 1.f;
 			AFxStrips::Play(this, FStrip("Shock_Ring", W.To + Up * 40., (bHuge ? 1.5f : .7f) * Big).Tinted(Own));
 			Round->Effects->Ring(W.To + Up * 40., (bHuge ? 2200.f : 800.f) * Big, Own, .45f);
 			Round->Effects->Burst(W.To + Up * 120., bHuge ? 22 : 8, (bHuge ? 1700.f : 900.f) * Big, Own, FLinearColor(1.f, .9f, .6f), .5f);

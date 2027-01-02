@@ -132,6 +132,11 @@ struct FTideBoard
 	/** Says why not, and it sounds like that. */
 	void Refuse(const FString& Words) { Tell(Words); FTideSound::Did = FTideSound::EDid::Refused; }
 	void Backwash();
+	/** A crowd is getting through: how many lives there were when the wave began, and the wave that was called out. While it lasts, whatever could still help flashes. */
+	int LifeWas = 0, Breached = 0;
+	static inline float BreachAt = .2f;
+	void Breaking();
+	bool Flashing(float Seconds) const { return Breached == Game.Wave && Breached > 0 && Game.State == Tide::Phase::Running && FMath::Fmod(Seconds,.5f) < .28f; }
 	/** The riders this player has met, one bit each, and whose card is up. */
 	uint32 Met = 0;
 	int Card = -1;
@@ -210,6 +215,7 @@ struct FTideBoard
 	void PuzzleEnd(SMenuScreens& M, Sign::FPainter& P, float X);
 	/** The places to build on, as rings. */
 	void ShowPads(const Sign::FPainter& P) const;
+	FString PlacesLeft() const;
 	// TideJourneyShow.cpp: seven islands in a row on a map with forks. The rules are in TideJourney.h.
 	Tide::Journey Tour;
 	/** A journey is under way, the game on the board is one of its islands, the next game begins as one, and F1 helped with it. */
