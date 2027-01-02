@@ -28,7 +28,7 @@ namespace TripGarage
 		{ TEXT("Driver"), TEXT("Who drives?"), 0, TEXT("Driver"), nullptr, TEXT("driver-nitro") }, { TEXT("Weapon"), TEXT("What's on the roof?"), 0, TEXT("Weapon"), nullptr, TEXT("roof-rack") },
 		{ TEXT("Badge"), TEXT("One card of a set from the start"), 0, TEXT("Badge"), TEXT("Badges"), TEXT("nitro-sticker") }, { TEXT("Dares"), TEXT("Odd trips"), 0, TEXT("Dare"), TEXT("Dares"), TEXT("dead-end") },
 		{ TEXT("Today"), TEXT("New every day"), 0, TEXT("Day"), TEXT("Daily"), TEXT("fortune-cookie") },
-		{ TEXT("Vacation"), TEXT("Seven stops and a map"), 0, TEXT("Vacation"), TEXT("Vacations"), TEXT("stamp-long-weekend") },
+		{ TEXT("Vacation"), TEXT("Seven stops"), 0, TEXT("Vacation"), TEXT("Vacations"), TEXT("stamp-long-weekend") },
 		{ TEXT("Shop"), TEXT("It stays on every car"), 1, TEXT("Ware"), nullptr, TEXT("shop-toolbox") }, { TEXT("Ranks"), TEXT("Driving makes them better"), 1, TEXT("Rank"), nullptr, TEXT("racing-stripes") },
 		{ TEXT("Leave at home"), TEXT("Cards you don't want to see"), 1, TEXT("Home"), TEXT("Home"), TEXT("lost-sock") },
 		{ TEXT("Challenges"), TEXT("Each opens something"), 2, TEXT("Goal"), nullptr, TEXT("bumper-sticker") }, { TEXT("Album"), TEXT("Everything there is to find"), 2, TEXT("Card"), nullptr, TEXT("dash-cam") },
