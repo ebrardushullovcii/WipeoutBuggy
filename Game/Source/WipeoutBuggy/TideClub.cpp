@@ -26,7 +26,7 @@ namespace TideClubLocal
 
 int FTideBoard::ShellsEarned() const
 {
-	int N = AllStars() * Tide::ShellsStar + DaysWon * Tide::ShellsDay;
+	int N = AllStars() * Tide::ShellsStar + DaysWon * Tide::ShellsDay + EventShells;
 	for (int I = 0; I < Tide::Maps; ++I) N += FMath::CountBits64(uint64(Medals[I])) * Tide::ShellsMedal + FMath::CountBits64(uint64(JobsDone[I])) * Tide::ShellsJob;
 	return N + Gifted;
 }
@@ -36,12 +36,12 @@ int FTideBoard::ShellsLeft() const { return ShellsEarned() - Tide::Spent(Shop); 
 unsigned long long FTideBoard::Improved() const
 {
 	// The game of the day is the same for everybody.
-	return Day >= 0 || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
+	return Shared() || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
 }
 
 void FTideBoard::CheckJobs(SMenuScreens& M)
 {
-	if (bSetup || Day >= 0 || bHelped || bPretend || Game.Play) return;
+	if (bSetup || Shared() || bHelped || bPretend || Game.Play) return;
 	for (int I = 0; I < Tide::JobsEach; ++I)
 	{
 		if (JobsDone[Island] >> I & 1) continue;
@@ -68,7 +68,7 @@ void FTideBoard::ShowJobs(SMenuScreens& M, const Sign::FPainter& P, FVector2f At
 		const Tide::Job& J = Tide::Jobs[Island][I];
 		const bool bDone = (JobsDone[Island] >> I & 1) != 0;
 		const Tide::Progress Far = bLive ? Tide::Judge(J, Game) : Tide::Progress();
-		const bool bGone = bLive && !bDone && (Far.Fails || bHelped || Day >= 0);
+		const bool bGone = bLive && !bDone && (Far.Fails || bHelped || Shared());
 		const FVector2f A = At + FVector2f(22, 58 + I * 74);
 		P.Circle(A + FVector2f(22, 30), 20, bDone ? Green : Ink, 3, bGone ? Sign::Hex(0x5B7288) : Cream);
 		if (bDone) P.Piece(TEXT("check"), A + FVector2f(5, 13), { 34, 34 });
@@ -87,7 +87,7 @@ void FTideBoard::ShowJobs(SMenuScreens& M, const Sign::FPainter& P, FVector2f At
 void FTideBoard::JobHud(SMenuScreens& M, Sign::FPainter& P)
 {
 	using namespace Sign;
-	if (Day < 0 && !Game.Play && !bWheel)
+	if (!Shared() && !Game.Play && !bWheel)
 	{
 		const int Done = FMath::CountBits64(uint64(JobsDone[Island]));
 		const FVector2f At(Undone.Num() && Game.State == Tide::Phase::Ready ? 224.f : 20.f, 112);
@@ -125,7 +125,7 @@ void FTideBoard::FillBag(bool bFirst)
 void FTideBoard::UseHelper(SMenuScreens& M, int Which)
 {
 	const FName Id(*FString::Printf(TEXT("Helper%d"), Which));
-	if (Day >= 0 || Bag[Which] <= 0 || !Game.Help(Tide::Helper(Which))) { M.Shake(Id); return; }
+	if (Shared() || Bag[Which] <= 0 || !Game.Help(Tide::Helper(Which))) { M.Shake(Id); return; }
 	--Bag[Which];
 	bBag = false;
 	Undone.Reset(); // or the last step back would bring what it gave, and not the helper
@@ -139,7 +139,7 @@ void FTideBoard::BagHud(SMenuScreens& M, Sign::FPainter& P)
 {
 	using namespace Sign;
 	using namespace TideArt;
-	if (Day >= 0 || Game.Play || bWheel || (!InBag() && !Game.Helped)) { bBag = false; return; }
+	if (Shared() || Game.Play || bWheel || (!InBag() && !Game.Helped)) { bBag = false; return; }
 	const FVector2f At(Undone.Num() && Game.State == Tide::Phase::Ready ? 408.f : 204.f, 112);
 	const int Left = Tide::MostHelp - Game.Helped;
 	M.Button(P, "Bag", bBag ? EPlate::Mustard : Left > 0 ? EPlate::Navy : EPlate::Off, At, { 150, 58 }, FString::Printf(TEXT("Bag  %d"), InBag()), 24, [this] { bBag = !bBag; bJobs = false; }, nullptr, true);

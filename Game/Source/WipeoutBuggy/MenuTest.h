@@ -91,6 +91,8 @@ private:
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
 	void FillTideTrip();
+	/** In MenuTideWeek.cpp. */
+	void FillTideWeek();
 	void InTheLevel();
 	FVector2f Aimed(float X, float Y) const;
 	void FillScreenWalk();

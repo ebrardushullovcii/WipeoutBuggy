@@ -60,14 +60,14 @@ namespace
 
 bool FTideBoard::Open(int Type) const
 {
-	if (bAll || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
+	if (bAll || Game.Play || Shared() || Type >= Tide::Kinds) return true;
 	for (int I = 0; I < Tide::Kinds; ++I) if (Tide::Arrives[I] == Type) return I < Crew;
 	return true;
 }
 
 void FTideBoard::Meet()
 {
-	if (bAll || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
+	if (bAll || Game.Play || Shared() || Crew >= Tide::Kinds) return;
 	Fresh = Tide::Arrives[Crew++]; FreshFor = 14;
 	Write();
 }
@@ -535,7 +535,7 @@ void FTideBoard::Wave(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size
 	if (Big)
 	{
 		// What is worth preparing for, a few waves before it's there.
-		const auto& Then = Tide::WaveAt(Big,Game.Map);
+		const auto& Then = Game.Bill(Big);
 		const int Who = Then.Boss >= 0 ? Then.Boss : Then.Lead, In = Big-Game.Wave;
 		const FVector2f A = At+FVector2f(Size.X-Room,8);
 		P.Fill(A-FVector2f(6,-4),{3,Size.Y-24},Cream.CopyWithNewOpacity(.35f),1);

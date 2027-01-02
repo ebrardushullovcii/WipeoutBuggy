@@ -63,7 +63,7 @@ namespace Tide
 	{
 		Pack.clear(); Effects.clear(); Things.clear(); Parcels.clear(); Coming.clear(); Surge = -1;
 		for (auto& T : Towers) T.Riding = 0;
-		State = Phase::Ready; Life = Full;
+		State = Phase::Ready; Life = Full; Fair.Id = 0;
 		Wave = std::max(Number, 1)-1;
 	}
 	void Match::Only(int Type, int Count)

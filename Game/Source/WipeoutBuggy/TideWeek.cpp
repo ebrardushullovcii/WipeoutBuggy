@@ -19,7 +19,7 @@ namespace Tide
 		{ "The king of the sea", "He borrows a trick", "First kites, then suitcases, then a harder shell. Have a bit of everything." }
 	};
 
-	float GiantNeeds[GiantTiers] = { 7000, 26000, 75000, 160000, 300000 };
+	float GiantNeeds[GiantTiers] = { 7000, 25000, 71000, 150000, 275000 };
 	float GiantOwn[Giants] = { 1.9f, .75f, .87f, 1.5f, 1.38f, 1.2f, 1.45f, 2.3f, 1.2f, 1.95f };
 
 	namespace
@@ -160,7 +160,7 @@ namespace Tide
 		Fair.Id = U.Id; Fair.Laps = 0; Fair.Left = 1; Fair.Used = 0; Fair.Ticks = 0; Fair.Tick = 0; Fair.Drank = Fair.Burst = 1.e6f;
 		for (float& T : Fair.Took) T = 0;
 		// All ten are about as hard to beat, so the boss's own health doesn't count. Each tier asks for what a good crew has by then.
-		U.Health = U.Max = GiantNeeds[Tier-1] * GiantOwn[U.Type-Van] * Islands[Map].Health * Tune.Health * (Fair.bLarge ? 1.6f : 1.f);
+		U.Health = U.Max = GiantNeeds[Tier-1] * GiantOwn[U.Type-Van] * Islands[Map].Health * Tune.Health * Tune.Giant * (Fair.bLarge ? 1.6f : 1.f);
 		U.Armour = Visitors[U.Type].Armour * (1 + float(Tier)*.25f);
 		if (U.Type == Gouda) U.Ring = 20 + 8*Tier;
 	}
@@ -243,14 +243,15 @@ namespace Tide
 		U->Health = std::max(U->Health,Had);
 		if (U->Health > Had) EffectAt(Cue::Horn,U->Pos,U->Pos,U->Type,.5f);
 	}
+	int Match::Thirst(const Unit& U) const { return int(std::ceil((3 + 2*float(U.Titan) + 2*float(Fair.Laps)) * Tune.Thirst * (Fair.bLarge ? 1.4f : 1.f) * (.4f + .6f*U.Health/U.Max))); }
 	/** At the tank he drinks, and then he comes round again. */
 	bool Match::Gulp(Unit& U)
 	{
 		if (!U.Titan) return false;
-		const int Takes = int(std::ceil((3 + 2*float(U.Titan) + 2*float(Fair.Laps)) * (Fair.bLarge ? 1.4f : 1.f) * (.4f + .6f*U.Health/U.Max)));
+		const int Takes = Thirst(U);
 		if (!Tune.Invincible) Life = std::max(0,Life-Takes);
 		Book.Leaked += Takes;
-		++Fair.Laps; Fair.Drank = 0;
+		++Fair.Laps; Fair.Drank = 0; Fair.Sip = Takes;
 		EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.9f,float(Takes));
 		U.Along = U.Far = U.Stuck = U.Held = U.Slow = U.Soft = 0; U.Stray = {}; U.Ashore = false; U.Plan = NoMove; U.Wind = 0; U.Trick = 4; U.Washed = true;
 		U.Pos = Roads[size_t(U.Way)].At(0);

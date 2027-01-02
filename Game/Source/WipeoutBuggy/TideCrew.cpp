@@ -535,7 +535,7 @@ void ATideCrew::SetRiders(float Dt)
 		}
 		else if (R.bNew || U.Health > R.Health) R.Health = U.Health;
 		R.Hit = FMath::Max(R.Hit - Dt * 6.f, 0.f);
-		S.Size = R.Size * (U.Boss() ? BossSize * FMath::Lerp(1.f, .8f, Down) : SurferSize * Share()) * R.Fit * (1.f + .22f * R.Hit);
+		S.Size = R.Size * (U.Boss() ? BossSize * (U.Titan ? 1.3f + .12f * U.Titan : 1.f) * FMath::Lerp(1.f, .8f, Down) : SurferSize * Share()) * R.Fit * (1.f + .22f * R.Hit);
 
 		// A tower may just have thrown him up. He comes down again wherever the match has him by then.
 		if (S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held)

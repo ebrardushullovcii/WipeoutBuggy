@@ -68,6 +68,8 @@ namespace Tide
 		float Tick = 0;
 		/** Seconds since he last drank, or since a ring burst, for the picture. Large numbers mean long ago. */
 		float Drank = 1.e6f, Burst = 1.e6f;
+		/** How many lives he took the last time. */
+		int Sip = 0;
 
 		// The clock, which only runs during a wave.
 		float Clock = 0;

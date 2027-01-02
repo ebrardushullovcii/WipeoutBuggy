@@ -97,6 +97,8 @@ namespace Tide
 		if (U.Stray.X*U.Stray.X + U.Stray.Y*U.Stray.Y > 400) return 0;
 		float Pace = Visitors[U.Type].Pace * U.Own * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
 		Pace *= Rule().Pace * (Owns(Gift::Sandcastle) ? .985f : 1.f);
+		// Once he's the last one on the road, a giant has no patience left. Nobody wants to watch him stroll.
+		if (U.Titan && Pack.size() == 1 && Sent >= Total() && Follows() < 0) Pace *= 1.8f;
 		return Rushed > 0 ? Pace*1.6f : Pace;
 	}
 	float Match::Stride(const Unit& U) const
