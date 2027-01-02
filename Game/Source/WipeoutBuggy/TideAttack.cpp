@@ -410,10 +410,10 @@ namespace Tide
 			{
 				Shoot(First.Pos,.32f);
 				First.Iced = std::max(First.Iced, B >= 5 ? 2 : B >= 4 ? 1 : 0);
-				if (First.Boss() || First.Is(Large) || First.Linked || First.Type == Roller) { Chill(First,1,.6f); Hold(First,.3f); }
+				if (First.Boss() || First.Is(Large) || First.Linked || First.Type == Roller) { Chill(First,1,A >= 1 ? .7f : .6f); Hold(First,.3f); }
 				else First.Held = std::max(First.Held,.36f);
 				Hurt(&T,First,Cold,P*(B >= 5 ? 2.f : 1.35f));
-				for (Unit* U : Group(First.Pos,62)) if (U != &First) { Chill(*U,1.5f,.35f); Hurt(&T,*U,Cold,P*.35f); }
+				for (Unit* U : Group(First.Pos,62)) if (U != &First) { Chill(*U,1.5f,A >= 1 ? .5f : .35f); Hurt(&T,*U,Cold,P*.35f); }
 				break;
 			}
 			Shoot(First.Pos); Blast(First.Pos,A >= 3 ? 88.f : 62.f);
