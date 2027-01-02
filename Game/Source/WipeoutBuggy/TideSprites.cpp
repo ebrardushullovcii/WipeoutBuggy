@@ -156,7 +156,7 @@ namespace TideSprites
 			const Tide::Lens L = Tide::Lens::Frame(View == 1);
 			Aim(L, L.V, 0, Pixels);
 			if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0) { Waited = 0; return; } // unfinished ones are grey
-			if (++Waited < (View ? 12 : 42)) return;
+			if (++Waited < (View ? 9 : 24)) return;
 			Waited = 0;
 			Shoot(FString::Printf(TEXT("isle%d-%s"), Isle, View ? TEXT("pick") : TEXT("play")));
 			if (++View < 2) return;
