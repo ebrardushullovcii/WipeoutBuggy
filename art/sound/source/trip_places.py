@@ -27,7 +27,8 @@ def voice(r, vow, pts, d, small=.95, breath=.15, v=1.0):
 
 @fx("trip_fred_comes", F, "Red Light Fred is on duty: a whistle, three relays, heavy boots, and his bell.", 1, -15.5, 1, 1500, 0, prio="high", real=((1.8, 4.0), (150, 2800), (0, 1.8), (.1, 3.4), "a traffic light that takes its job seriously"), note="When he appears. Carries far")
 def _(r, i):
-    x = np.zeros(secs(3.4)); add(x, whistle([(0, 2150), (.35, 2230)], .35, .05, .02, r), .05, .55); add(x, whistle([(0, 2150), (.18, 2000)], .18, .05, .02, r), .46, .5)
+    x = np.zeros(secs(3.4)); 
+    for at, l in ((.05, .30), (.46, .18)): add(x, lp(whistle([(0, 1620), (l, 1700)], l, .05, .09, r), 2400), at, .5); add(x, bp(white(r, secs(l)), 1100, 2500, 1) * env([(0, 0), (.03, 1), (l * .8, .7), (l, 0)], l), at, .4)
     for k in range(3): add(x, relay(r), .80 + .30 * k, 1.0); add(x, _thunk(r, .8, .75), .82 + .30 * k, 1.0); add(x, bell(r, 980 + 130 * k, .5, .3), .82 + .30 * k)
     add(x, voice(r, "oa", [(0, 120), (.25, 175), (.7, 105)], .7, .8, .2), 1.8, 1.1)
     for k in range(7): add(x, bell(r, 1320, .5, .18), 2.35 + .075 * k)
@@ -42,13 +43,13 @@ def _(r, i):
     return x
 
 
-@fx("trip_fred_red", F, "RED. A relay falls, his buzzer hums, and a clock counts down what you still may drive. At the end it turns green.", 2, -17, 1, 800, 0, prio="high", real=((2.0, 2.8), (200, 2800), (0, 2.3), (.3, 2.6), "a crossing you know too well"), note="2.1 s until he looks. The bell is the green light")
+@fx("trip_fred_red", F, "RED. Two hard knocks that mean stop, and then a clock that is in no hurry. At the end it turns green.", 2, -17, 1, 800, 0, prio="high", real=((2.0, 2.8), (200, 2800), (0, 2.3), (.1, 2.6), "a crossing you know too well"), note="2.1 s until he looks. The two knocks are the brake. The bell is the green light")
 def _(r, i):
-    d = 2.1; f = (1, 1.12)[i]; x = np.zeros(secs(2.7)); t = tline(d - .05)
-    add(x, relay(r), 0, 1.4); add(x, lp(np.tanh(2 * np.sin(TAU * 118 * f * t) + np.sin(TAU * 236 * f * t)), 800, 1) * env([(0, 0), (.02, 1), (d - .1, .8), (d - .05, 0)], d - .05), .02, .30)
-    at, g = .12, .34
-    while at < d - .06: add(x, modes(np.array([1020, 2050]) * f, [.05, .02], [1, .4], .09, .0006), at, .75); add(x, _thunk(r, .08, 2.4), at, .3); at += g; g = max(.08, g * .84)
-    add(x, relay(r), d, 1.2); add(x, bell(r, 1480 * f, .55, .5), d + .02); add(x, bell(r, 1980 * f, .4, .5), d + .12)
+    d = 2.1; f = (1, .89)[i]; x = np.zeros(secs(2.7))
+    for at in (.0, .17): q = tline(.13); add(x, relay(r), at, 1.5); add(x, _thunk(r, .3, .8), at, 1.3); add(x, lp(np.sign(np.sin(TAU * 196 * f * q)) + np.sign(np.sin(TAU * 207.6 * f * q)), 1500, 1) * env([(0, 0), (.006, 1), (.10, .9), (.13, 0)], .13), at, .42)   # STOP. And in case you didn't hear: STOP
+    add(x, creak(r, .3, [(0, 120), (.3, 45)]), .33, .35)
+    for k in range(7): at = .62 + .21 * k; add(x, modes(np.array([1020, 2050]) * f * (1, .84)[k % 2], [.05, .02], [1, .4], .09, .0006), at, 1.1); add(x, _thunk(r, .08, 2.4), at, .45)   # even steps, so nobody hears "faster"
+    add(x, relay(r), d, 1.2); add(x, bell(r, 1480 * f, 1.1, .5), d + .02); add(x, bell(r, 1980 * f, .8, .5), d + .12)
     return x
 
 
@@ -74,7 +75,7 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(3.4))
     for k in range(3): at = .05 + .48 * k; add(x, rubber(r, 110 + 12 * k, .3, .5, .2, .5), at, .8); add(x, _thunk(r, .7, .7), at + .24, 1.1); add(x, bp(white(r, secs(.18)), 250, 1300, 1) * np.exp(-tline(.18) / .05), at + .24, .7)
-    add(x, voice(r, "ou", [(0, 190), (.3, 290), (.8, 240), (1.3, 130)], 1.3, .8, .25), 1.6, 1.2); add(x, squeak(r, [(0, 420), (.2, 560), (.4, 380)], .42, .3, 900), 2.85, .35)
+    add(x, voice(r, "ou", [(0, 190), (.3, 290), (.8, 240), (1.3, 130)], 1.3, .8, .25), 1.6, 1.2); y = lp(voice(r, "ou", [(0, 200), (.2, 300), (.6, 150)], .6, .8, .5), 900); add(x, y, 2.72, .32); add(x, y, 2.95, .12)   # only his echo answers
     return x
 
 
@@ -87,8 +88,10 @@ def _(r, i):
 @fx("trip_lefty_snap", L, "He holds on with his toe and stretches ... and stretches ... and lets go. SNAP!", 3, -16.5, 1, 800, 0, prio="high", real=((1.6, 2.5), (150, 2600), (0, 2.0), (.1, 2.2), "a rubber band you can drive on"), note="1.7 s of stretching, then it snaps")
 def _(r, i):
     f = (1, 1.18, .86)[i]; d = 1.7; t = tline(d); x = np.zeros(secs(2.4))
-    p = np.interp(t, [0, 1.5, d], [95, 290, 310]) * f; ph = TAU * np.cumsum(p * (1 + .03 * np.sin(TAU * 11 * t))) / SR
-    add(x, bp(np.tanh(2.2 * np.sin(ph) + .8 * np.sin(2 * ph)) * (.5 + .5 * np.abs(np.sin(ph / 9))), 130, 1900, 1) * env([(0, 0), (.1, .35), (1.6, 1), (d, 0)], d), 0, .55); add(x, creak(r, 1.5, [(0, 25), (1.5, 130)]), .1, .5)
+    p = np.interp(t, [0, .5, 1.0, 1.5, d], [210, 300, 420, 640, 690]) * f * (1 + .025 * np.sin(TAU * 7 * t)); ph = TAU * np.cumsum(p) / SR          # rubber under tension sings, and it slips a little now and then
+    slip = .25 + .75 * np.clip(1.25 * np.abs(np.sin(np.pi * np.cumsum(np.interp(t, [0, d], [3.2, 9])) / SR)), 0, 1)
+    add(x, lp(np.sin(ph) + .55 * np.sin(2 * ph) + .25 * np.sin(3 * ph) + .2 * svf(white(r, len(t)), p * 2, 6)[1], 2400, 1) * slip * env([(0, 0), (.1, .3), (1.6, 1), (d, 0)], d), 0, .42)
+    for k in range(4): add(x, rubber(r, (150 + 45 * k) * f, .2, .3, .1, .4), .08 + .42 * k, .35)
     add(x, _thunk(r, .7, .8 * f), d, 1.2); add(x, bp(white(r, secs(.1)), 500, 2600, 1) * np.exp(-tline(.1) / .015), d, 1.2); add(x, lp(boing(r, 150 * f, .6), 2400, 1), d + .01, .8)
     return x
 
@@ -219,12 +222,15 @@ def _(r, i):
 
 @fx("trip_light_green", E, "The light is green for the first time since 1987. Ding, a second of disbelief, and then all of them at once.", 1, -16.5, 1, 4000, 0, prio="high", real=((4.0, 7.0), (150, 2800), (0, 5.0), (.5, 6.0), "every driver in town"), note="2D with its sign. They come 3 s later")
 def _(r, i):
-    x = np.zeros(secs(6.4)); add(x, relay(r), .02, 1.2); add(x, bell(r, 1480, .8, .7), .05); add(x, bell(r, 1980, .6, .7), .22)
+    x = np.zeros(secs(6.4)); add(x, relay(r), .02, .6); add(x, bell(r, 1480, .8, .7), .05); add(x, bell(r, 1980, .6, .7), .22)
     for k in range(6): add(x, ratchet(r, .22, 9), 1.0 + .17 * k, .25)                                  # starters
     w = 5.0; t = tline(w)
-    for k, f in enumerate((58, 71, 83)): ph = TAU * np.cumsum(np.interp(t, [0, 1.2, 3.2, w], [f * .8, f, f * 2.2, f * 1.9])) / SR; add(x, lp(np.tanh(2.5 * np.sin(ph) + np.sin(2 * ph + k)), 700, 1) * env([(0, 0), (.8, .5), (2.4, 1), (w - .8, .8), (w, 0)], w), 1.3, .32)
-    at = 1.4
-    while at < 5.6: add(x, honk(r, r.choice([262, 294, 330, 349, 392, 440, 494]), r.uniform(.10, .4)), at, r.uniform(.3, .6)); at += r.uniform(.12, .42)
+    for k, f in enumerate((58, 71, 83)): ph = TAU * np.cumsum(np.interp(t, [0, 1.2, 3.2, w], [f * .8, f, f * 2.2, f * 1.9])) / SR; add(x, lp(np.tanh(2.5 * np.sin(ph) + np.sin(2 * ph + k)), 900, 1) * env([(0, 0), (.8, .5), (2.0, 1), (3.0, .5), (w, 0)], w), 1.3, .17)
+    at = 1.3
+    while at < 2.7: add(x, honk(r, r.choice([262, 294, 330, 349, 392, 440, 494]), r.uniform(.10, .3)), at, r.uniform(.4, .65)); at += r.uniform(.10, .25)   # everybody at once
+    for at, f, v in ((2.9, 392, .5), (3.35, 330, .42), (3.8, 440, .32), (4.35, 294, .22), (4.9, 349, .14)):                                              # and off they go, past you and away
+        l = .42; y = honk(r, f, l); q = np.cumsum(np.interp(np.arange(len(y)) / len(y), [0, .35, .65, 1], [1.08, 1.07, .90, .88])); add(x, lp(np.interp(q[q < len(y) - 1], np.arange(len(y)), y), 2600 * v + 900), at, v)
+        add(x, whoosh(r, .8, 1500, 260, .35), at - .1, .9 * v ** .5)
     return x
 
 
@@ -237,17 +243,20 @@ def _(r, i):
     return x
 
 
-@fx("trip_roll_over", E, "Somebody turns over: a snore that gets stuck, the springs of the largest bed there is, and a blanket like surf.", 1, -16.5, 1, 4000, 0, prio="high", real=((4.0, 7.0), (120, 2400), (0, 5.0), (.5, 6.2), "a giant who sleeps on his other side now"), note="2D with its sign. The wave comes 3 s later")
+@fx("trip_roll_over", E, "Somebody turns over: a snore that gets stuck, the springs of the largest bed there is, and a blanket the size of a field.", 1, -16.5, 1, 4000, 0, prio="high", real=((4.0, 7.0), (120, 2400), (0, 5.0), (.4, 6.2), "a giant who sleeps on his other side now"), note="2D with its sign. The wave comes 3 s later")
 def _(r, i):
     x = np.zeros(secs(6.3)); add(x, voice(r, "oa", [(0, 72), (.9, 88), (1.2, 60)], 1.2, .62, .7), .05, 1.2); add(x, voice(r, "u", [(0, 95), (.3, 120), (.7, 80)], .7, .62, .3), 1.5, 1.2)
     for k in range(4): add(x, lp(boing(r, (88, 70, 102, 78)[k], .9), 1500, 1), 2.1 + .32 * k, .6); add(x, creak(r, .5, [(0, 30), (.5, 55)]), 2.1 + .32 * k, .5)
-    w = 3.6; add(x, bp(pink(r, secs(w), -.9), 180, 1700) * env([(0, 0), (1.3, 1), (2.1, .8), (w, 0)], w), 2.6, 1.7); add(x, voice(r, "ou", [(0, 130), (.9, 75)], .9, .62, .6), 5.1, .9); return x
+    for at, l, v in ((2.5, .9, .6), (3.15, .8, .9), (3.75, 1.0, 1.0)): q = tline(l); rub = np.maximum(lp(white(r, len(q) + 4800), 22)[4800:], 0); add(x, bp(white(r, len(q)), 220, 1250, 1) * rub / (rub.max() + 1e-9) * env([(0, 0), (l * .3, 1), (l, 0)], l), at, 1.5 * v)   # the blanket is dragged along, in three goes
+    add(x, _thunk(r, 1.0, .45), 4.45, 1.5); add(x, bp(pink(r, secs(.6), -1), 120, 700) * env([(0, 0), (.04, 1), (.6, 0)], .6), 4.45, 1.0); add(x, lp(boing(r, 62, .8), 900, 1), 4.55, .5); add(x, voice(r, "ou", [(0, 130), (.9, 75)], .9, .62, .6), 5.1, .9); return x
 
 
 @fx("trip_cat_bed", E, "The cat is on the bed. It purrs, it has seen you, and it is a big one.", 1, -17, 1, 4000, 0, prio="high", real=((2.5, 5.0), (120, 2600), (0, 3.4), (.2, 4.4), "a cat as large as a weather front"), note="2D with its sign. The first paw comes 1.7 s later")
 def _(r, i):
     d = 4.3; t = tline(d); x = np.zeros(secs(d))
-    add(x, say(r, [(0, "i"), (.25, "a"), (.7, "a"), (1.1, "u")], [(0, 230), (.3, 340), (.7, 310), (1.1, 170)], [(0, 0), (.08, .8), (.4, 1), (1.1, 0)], 1.1, .8, .2), .05, 1.0)
+    l = 1.35; q = tline(l); p = np.interp(q, [0, .12, .45, .8, l], [330, 470, 560, 430, 190]) * (1 + .012 * np.sin(TAU * 6 * q)); ph = TAU * np.cumsum(p) / SR   # me-OW: a thin start, an open middle, and it sinks into the purr
+    src = sum(np.sin(h * ph) / h ** .7 for h in range(1, 12)); cut = np.interp(q, [0, .15, .5, .9, l], [700, 1900, 1650, 950, 420])
+    add(x, lp(svf(src, cut, 3.2)[1] + .35 * src * (p / 560), 3200, 1) * env([(0, 0), (.06, .6), (.4, 1), (.9, .8), (l, 0)], l), .05, .75)
     add(x, bp(pink(r, len(t), -1), 90, 620) * (.5 + .5 * np.sin(TAU * 23 * t)) ** 2 * (.55 + .45 * np.sin(TAU * .9 * t + 2)) * env([(0, 0), (1.3, 1), (3.5, .9), (d, 0)], d), 0, 2.6)
     for k in range(5): add(x, bp(white(r, secs(.06)), 900, 2600, 1) * np.exp(-tline(.06) / .012), 1.25 + .07 * k, .5)
     return x
@@ -255,7 +264,7 @@ def _(r, i):
 
 @fx("trip_cat_paw", E, "A paw comes down on the blanket. Soft, and far too large.", 5, -17.5, 1, 150, 4, real=((.3, 1.0), (80, 1700), (0, .2), (.02, .8), "a mattress that fell on a mattress"), note="Up to 16 of them, one after the other")
 def _(r, i):
-    f = (1, .88, 1.1, .94, 1.18)[i]; x = np.zeros(secs(.9)); add(x, _thunk(r, .6, (.95, .78, 1.1, .85, 1.25)[i]), 0, .9); add(x, bp(white(r, secs(.25)), 150, 1100, 1) * np.exp(-tline(.25) / .06), 0, 1.0); add(x, lp(boing(r, 95 * f, .5), 1300, 1), .06, .3)
+    f = (1, .72, 1.25, .84, 1.5)[i]; x = np.zeros(secs(.9)); add(x, _thunk(r, .6, (.95, .65, 1.2, .78, 1.45)[i]), 0, .9); add(x, bp(white(r, secs(.28)), 130 * f, 850 * f, 1) * env([(0, 0), (.022, 1), (.08, .5), (.28, 0)], .28), 0, 1.5); x[:secs(.03)] *= np.linspace(.15, 1, secs(.03)); add(x, lp(boing(r, 95 * f, .5), 1300, 1), .06, (.3, .5, .15, .7, .3)[i])
     if i % 2: add(x, bell(r, 1700 * f, .12, .12), .05)                                                 # it wears a collar
     return x
 
@@ -328,7 +337,7 @@ def _(r, i):
         if i % 4 == 2: add(x, marimba(m + 12, .3), at, .5)
         add(x, tootle(m - 12, l, .3), at); add(x, _thunk(r, .18, 1.3), at, .45); at += l
     add(x, _thunk(r, .4, .8), at - .4, .9)
-    if i % 2: add(x, lp(people(r, .5, 4, lambda q: q.uniform(0, .06), .85, 1.3), 3000), at - .35, .5)
+    if i % 2: add(x, lp(people(r, .5, 6, lambda q: q.uniform(0, .04), .8, 1.1), 3000), at - .35, .6)
     else: add(x, bp(white(r, secs(.5)), 1500, 3600, 1) * np.exp(-tline(.5) / .14), at - .4, .35)
     return x
 
@@ -337,7 +346,8 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(1.9)); ns = ((67, 74, 78, 83), (64, 71, 76, 79), (69, 76, 79, 84), (67, 71, 76, 81))[i]; add(x, bp(white(r, secs(.14)), 700, 2600, 1) * np.exp(-tline(.14) / .04), .01, .6)
     for k, m in enumerate(ns): add(x, vibes(m, 1.2), .08 + .07 * k, .6); add(x, marimba(m, .5), .08 + .07 * k, .5); add(x, bell(r, float(hz(m + 12)), .25, .4), .09 + .07 * k)
-    add(x, voice(r, "oa", [(0, 240 + 20 * i), (.25, 380 + 20 * i)], .25, 1.05, .35), .42, .6); add(x, coins(r, 5, .3, 1700, 3200), .5, .25)
+    if i != 1: add(x, voice(r, "oa", [(0, 240 + 20 * i), (.25, 380 + 20 * i)], .25, 1.05, .35), .42, .6)
+    add(x, coins(r, 5, .3, 1700, 3200), .5, .25)
     return x
 
 
